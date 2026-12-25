@@ -14444,6 +14444,7 @@ function drawDriver() {
           t.to_place ? h('a', { class: 'btn ghost', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.to_place), target: '_blank', rel: 'noopener' }, 'افتح الوجهة في خرائط جوجل') : null)
         : h('div', { class: 'panel', style: 'text-align:center' }, h('h3', { style: 'margin:6px 0' }, 'لا توجد رحلة جارية الآن'), h('div', { class: 'muted' }, 'أول ما الشركة تسجّل لك رحلة وتعتمدها هتظهر هنا.'), h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => driverApp() }, 'تحديث')),
       h('div', { class: 'cards' }, h('div', { class: 'card' }, h('div', { class: 'n' }, d.stats.month), h('div', { class: 'l' }, 'رحلات سلّمتها هذا الشهر')), h('div', { class: 'card' }, h('div', { class: 'n' }, d.stats.total), h('div', { class: 'l' }, 'إجمالي رحلاتك'))),
+      waitingTripsBox(d),
       rtPendingBox('driver'),
       rtMyBox('drivers', d.driver.driver_code || d.driver.code),
       d.history.length ? h('div', {}, h('h4', { style: 'margin:4px 0 8px;color:var(--navy)' }, 'رحلاتك السابقة — كل الشاحنات التي عملت عليها'), h('div', { class: 'p-list' }, d.history.map(tripLine))) : null,
@@ -14476,6 +14477,24 @@ function sosBox(d, t) {
   paint(false);
   api('driver/sos').then((r) => { const open = !!(r && (r.open || r.code || (r.rows && r.rows.length))); if (open) { paint(true); startPing(r && (r.code || (r.rows && r.rows[0] && r.rows[0].code))); } }).catch(() => { });
   return box;
+}
+// UI-148 (قرار محمد ٢٥ ديسمبر): رحلات مستنية قبول السواق — كانت بتتحط تحت «السابقة» من غير زرار قبول.
+function waitingTripsBox(d) {
+  const rows = (d && d.waiting) || [];
+  if (!rows.length) return null;
+  const card = (w0) => {
+    const accept = h('button', { class: 'btn gold sm' }, 'اقبل الرحلة');
+    const reject = h('button', { class: 'btn ghost sm' }, 'ارفض');
+    accept.onclick = async () => { if (!await askConfirm('تقبل الرحلة ' + w0.code + '؟')) return;
+      try { await api('driver/ops/' + encodeURIComponent(w0.code) + '/accept', { method: 'POST', body: { ok: true } }); toast('قبلت الرحلة'); driverApp(); } catch (e) { toast(tr(e.message), true); } };
+    reject.onclick = async () => { const n = await askText('سبب الرفض (هيوصل للتشغيل):', '', { required: true, ok: 'رفض الرحلة' }); if (n === null) return;
+      try { await api('driver/ops/' + encodeURIComponent(w0.code) + '/accept', { method: 'POST', body: { ok: false, note: n } }); toast('اترفضت — التشغيل هيرشح غيرها'); driverApp(); } catch (e) { toast(tr(e.message), true); } };
+    return h('div', { style: 'border:1px solid #eef1f5;border-radius:10px;padding:8px;margin-bottom:8px' },
+      h('b', {}, w0.code + ' — ' + (w0.from_place || '؟') + ' ← ' + (w0.to_place || '؟')),
+      h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0' }, [w0.date || w0.start_date, w0.truck, w0.tons ? fmtNum(w0.tons) + ' طن' : ''].filter(Boolean).join(' · ')),
+      h('div', { class: 'dz-acts' }, accept, reject));
+  };
+  return h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', { style: 'margin:0 0 8px' }, 'رحلات مستنية قبولك (' + rows.length + ')'), rows.map(card));
 }
 async function driverApp() {
   clearInterval(DRV.timer);
