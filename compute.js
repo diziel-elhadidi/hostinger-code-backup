@@ -166,7 +166,15 @@ function _scopeLoad(sc) {
 function creditNoteLedgerRows() {
   const out = [];
   let rows = [];
-  try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); } catch (e) { return out; }
+  // بند LAZY-TABLES-SILENT-EMPTY (٢٠٢٥-١٢-٢٥): الجدول بيتعمل كسول، فقراءة قبل أول فتح لشاشته
+  // كانت بترجع فاضي **بصمت** — إشعارات دائنة تختفي من الدفتر. بنعمل الجدول ونقرا تاني مرة،
+  // ولو الفشل مش «جدول مش موجود» بنسجّل ملاحظة بدل البلع.
+  try { rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); }
+  catch (e) {
+    let fixed = false;
+    try { if (/no such table/i.test(String((e && e.message) || e))) { require('./creditnotes').ensure(); rows = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + D.noTest('credit_notes')).all(); fixed = true; } } catch (e2) { fixed = false; }
+    if (!fixed) { try { require('./procsafe').note('credit_notes_read_failed', e, { where: 'compute.creditNoteLedgerRows' }); } catch (x) { } return out; }
+  }
   for (const n of rows) {
     out.push({ code: n.code, date: n.issue_date, type: 'فاتورة عميل', party: n.party, operation: null, net: -N(n.subtotal), vat: -N(n.vat_amount), total: -N(n.total), cur: String(n.currency || BASE), payment: 0, review: 'معتمد', _void: false, void: null, _credit_note: n.code });
   }
