@@ -104,6 +104,10 @@ async function route(ctx) {
     const noteParts = [];
     if (isBelow) noteParts.push('قبول تحت التكلفة: ' + whyBelow);
     if (isOver) noteParts.push('تجاوز حد الائتمان: ' + whyBelow + ' (بعد الطلب ' + cg.after + ' على حد ' + cg.limit + ')');
+    // 2026-12-25 (قرار محمد ٦:٤٥ م): بوابة اعتماد السعر على الانتقال لـ«تم الاتفاق» — من البوابة كمان.
+    // القبول ده بيكتب الحالة بـSQL مباشر (مش D.update)، فالبوابة بتتنادى هنا صراحةً.
+    try { require('./priceapprove').requireApproved(D.db.prepare('SELECT code, price, unit_price FROM offers WHERE code=?').get(code)); }
+    catch (e1) { deny('offers_accept_denied', 'price_not_approved', { price: row.price, status: row.status }); throw e1; }
     D.db.prepare("UPDATE offers SET status='تم الاتفاق', approval='معتمد', approval_by=?, approval_at=?, approval_note=? WHERE code=?").run(me, at, noteParts.length ? noteParts.join(' · ') : null, code);
     D.audit(me, 'offers_accept', 'offers', code, { ip: ip || null, from: row.status, price: g ? g.price : null, cost: g ? g.cost : null, below: isBelow, credit_over: isOver, credit_after: cg && cg.ok ? cg.after : null, credit_limit: cg && cg.ok ? cg.limit : null });
     send(res, 200, { ok: true, code: code, action: 'accept', status: 'تم الاتفاق', next: '#/offers/' + encodeURIComponent(code) });

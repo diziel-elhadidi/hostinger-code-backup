@@ -7,8 +7,11 @@
 const D = require('./db');
 const MODES = ['off', 'warn', 'block'];
 // 2026-12-21 (بند ٣٦٦): بوابة التعاقد التزام مش تحذير — تقفل افتراضيًا، والباقي زي ما هو.
+// ٢٥ ديسمبر ٢٠٢٦ ٦:٤٥ م (قرار محمد): بوابة اعتماد السعر = **منع من أول يوم في النشرة دي** —
+// «تم الاتفاق» مايبقاش اتفاق ملزم من غير اعتماد مدير الحساب. المفتاح `priceapprove_gate_mode`
+// لسه بيغيّرها من الإعدادات لو احتاج.
 // ٢٥ ديسمبر: اتنقلت لمستوى الموديول عشان شاشة البوابات تقرا مصدر الوضع.
-const HARD = { contractgate: 'block', closedocs: 'block' };
+const HARD = { contractgate: 'block', closedocs: 'block', priceapprove: 'block' };
 const DEF_MODE = 'warn';   // 313 (٢٥ ديسمبر): البوابات مايصحّ ترجع مطفية بالسكوت. warn = تسجل كل حالة كانت هتترفض في dz_<name>_warn + audit، ومش بتمنع. بعد ما الأرقام تتجمع القرار block بمحمد.
 const NAMES = ['periodlock', 'ownerlock', 'linking_pay', 'priceapprove', 'customerowner', 'contractgate',
   'closeguard', 'closedocs', 'places_docs', 'ownergate', 'linking_owner', 'orgteam', 'axleload', 'axleweigh', 'credithold',

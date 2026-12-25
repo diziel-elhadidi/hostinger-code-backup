@@ -266,7 +266,10 @@ function convert(t, b, u, bad) {
         cargo: x.cargo || null, truck_type: x.truck_type || null, tons: x.tons || null,
         trucks_needed: Math.max(1, Math.trunc(Number(x.trips) || 1)),
         unit: 'طن', calc: 'بالوزن (طن)', qty_plan: x.tons || null, weigh_tol: 0.003,
-        price, status: 'تم الاتفاق', open_contract: ocCode, price_basis: 'شامل',
+        // 2026-12-25 (قرار محمد ٦:٤٥ م): العرض بيتعمل ويتحفظ عادي — بس **مش اتفاق ملزم**.
+        // مكان البوابة = الانتقال لـ«تم الاتفاق» (D.update)، فالمولّد من مناقصة بيبدأ «جديد»
+        // وبيمشي على نفس مسار اعتماد السعر + القبول زي أي عرض تاني.
+        price, status: 'جديد', open_contract: ocCode, price_basis: 'شامل',
         notes: 'من مناقصة ' + t.code + ' — ' + (t.title || '') + (t.ref_no ? ' (رقم ' + t.ref_no + ')' : '') + ' — بند ' + (x.seq || '')
       }, u.username);
       made.push(code);
