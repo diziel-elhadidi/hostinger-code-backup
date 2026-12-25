@@ -1,9 +1,9 @@
 # محتاج تأكيد من محمد
 
 ## عناوين الاتصال
-- **`info@diziel.com`** — منشور في صفحات الخصوصية الإنجليزية وحذف الحساب (`public/en/privacy.html` · `public/account-deletion-en.html`)،
-  لكن **مفيش تأكيد إنه بيستقبل بريد فعلًا**. في UI-195 استخدمت `diziel.eg@gmail.com` كبديل في `public/how-we-work.html`
-  لأنه العنوان اللي كان شغّال أصلًا. محتاج تأكيد محمد: هل `info@diziel.com` شغّال ونستخدمه كعنوان رسمي؟
+- **`info@diziel.com`** — **مؤكد إنه بيستقبل — قرار محمد ٢٥ ديسمبر ٩:٠٤ م.** هو العنوان الرسمي المنشور
+  (`public/en/privacy.html` · `public/account-deletion-en.html` · `public/how-we-work.html`). الجيميل مش عنوان الشركة،
+  ومتحاولش ترجّع `diziel.eg@gmail.com` تاني.
 
 ## UI-209 — قالب عرض السعر SNT
 1. القالب `public/snt-quote.html` مكتوب عليه **«SNT / Spider Network Transportation»** و**«أسطول متنوّع… من 2010»**.
