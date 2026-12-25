@@ -3627,6 +3627,12 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const tfoot = tfootCols.length && slice.length ? (() => { const fm = cols.findIndex(f => f.t === 'money'), st = Math.max(fm, 1), tot = (f) => h('td', { class: 'num' }, f.t === 'money' ? fmtNum(slice.reduce((s, r) => s + (f.cur && curOf(r[f.cur]) !== BASE_CUR ? 0 : (+r[f.k] || 0)), 0), 0) : '');   // p54h37: خلية «المجموع» بتاخد colspan لحد أول عمود إجمالي (كانت 48px بعرض عمود التشيك بوكس فبتتكسر حرف حرف)
       return h('tfoot', {}, h('tr', {}, h('td', { class: 'tf-lbl', colspan: (bulk ? 1 : 0) + st }, list.some(isFx) ? 'المجموع (بالجنيه فقط)' : 'المجموع'), ...cols.slice(st).map(tot))); })() : null;
     const pagerNode = h('div', { class: 'pager' }, h('span', {}, `${slice.length} من ${totalN} سجل`), pages > 1 ? [h('button', { class: 'btn ghost sm', disabled: ui.page === 0, onclick: () => { ui.page--; reload(); } }, 'السابق'), `صفحة ${ui.page + 1} من ${pages}`, h('button', { class: 'btn ghost sm', disabled: ui.page >= pages - 1, onclick: () => { ui.page++; reload(); } }, 'التالي')] : null);
+    // UI-064: عطل التحميل (pageData.err) مش «قسم فاضي» — نفس الرسالة وزرار «إعادة المحاولة» على الكمبيوتر
+    // والموبايل. قبل كده الموبايل كان بيقول «تعذر تحميل البيانات» والكمبيوتر بيقول «لا توجد بيانات بعد».
+    const loadErrNode = pageData.err ? h('div', { class: 'err', style: 'padding:14px 8px;line-height:1.9' },
+      h('div', {}, 'تعذر تحميل البيانات — ' + (pageData.err.message || '')),
+      h('button', { class: 'btn ghost sm', style: 'margin-top:8px', onclick: () => reload() }, 'إعادة المحاولة')) : null;
+    const emptyNote = h('p', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.');
     // h58: على الموبايل الجدول بيتحول كروت — 4 بيانات في الكارت والباقي لما يتفتح
     const mobile = (() => { try { return window.matchMedia('(max-width:720px)').matches; } catch { return false; } })();
     if (mobile) {
@@ -3638,12 +3644,9 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
           h('div', { class: 'mc-body' }, four.map(f => h('div', { class: 'mc-r' }, h('span', {}, f.l), h('b', {}, cell(ent, f, r[f.k], r) || '—')))),
           open ? h('div', { class: 'mc-rest' }, rest.map(f => h('div', { class: 'mc-r' }, h('span', {}, f.l), h('b', {}, cell(ent, f, r[f.k], r) || '—'))), h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: (e) => { e.stopPropagation(); openRow(r); } }, 'فتح السجل')) : (rest.length ? h('div', { class: 'mc-hint', onclick: () => { ui.openCard = r.code; draw(); } }, `+ ${rest.length} بيانات — اضغط للتفاصيل`) : null));
       }));
-      return { list, pages, node: h('div', {}, bulkBar, pageData.err ? h('div', { class: 'err', style: 'padding:14px 8px;line-height:1.9' },   // عطل مش قسم فاضي
-          h('div', {}, 'تعذر تحميل البيانات — ' + (pageData.err.message || '')),
-          h('button', { class: 'btn ghost sm', style: 'margin-top:8px', onclick: () => reload() }, 'إعادة المحاولة'))
-        : !all.length ? h('p', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.') : null, cards, pagerNode), cols };
+      return { list, pages, node: h('div', {}, bulkBar, loadErrNode || (!all.length ? emptyNote : null), cards, pagerNode), cols };
     }
-    return { list, pages, node: h('div', {}, bulkBar, !all.length ? h('p', { class: 'muted', style: 'padding:14px 8px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:6px 0' }, 'لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. بمجرد تسجيل أول سجل سيظهر هنا فورًا.') : null, h('div', { class: 'tbl' }, h('table', {}, thead, tbody, tfoot)), pagerNode), cols };
+    return { list, pages, node: h('div', {}, bulkBar, loadErrNode || (!all.length ? emptyNote : null), h('div', { class: 'tbl' }, h('table', {}, thead, tbody, tfoot)), pagerNode), cols };
   }
   // h55: فلاتر محفوظة لكل مستخدم (مش مشتركة) — بتتحفظ باسم وتتفتح بضغطة
   function dateSegCtl() {   // شرائح تاريخ سريعة على أول عمود تاريخ في الكيان
