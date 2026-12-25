@@ -17,6 +17,13 @@ const { EventEmitter } = require('node:events');
 
 const ROOT = path.join(__dirname, '..');
 
+// 2026-12-25 (PROOF-HARNESS-EXIT): عدّاد الملف المحلي مش بيوصل للهارنس، فتيست بيطبع ✗ وبيرجّع
+// exit 0 — ودليل زائف زي ده بيفسد أي إقفال. بنلتقط سطور الفشل المطبوعة من أي عدّاد، وبنحكم بيها.
+const _printed = [];
+const _origLog = console.log.bind(console);
+console.log = function () { try { _printed.push(Array.prototype.map.call(arguments, (x) => (typeof x === 'string' ? x : String(x))).join(' ')); } catch (e) { } return _origLog.apply(null, arguments); };
+function _strayFails() { let x = 0, n = 0; for (const l of _printed) { const t = String(l).trim(); if (/^✗/.test(t)) x++; const m = t.match(/^FAILED[:=]?\s*(\d+)/); if (m) n = Math.max(n, Number(m[1]) || 0); if (/^FAIL\b/.test(t)) n = Math.max(n, 1); } return x || n; }
+
 function stub(mod, exports) {
   try { const p = require.resolve(path.join(ROOT, mod)); require.cache[p] = { id: p, filename: p, loaded: true, exports }; } catch (e) { }
 }
@@ -115,15 +122,22 @@ function boot(tag) {
     });
   }
 
-  function done(extra) {
+  function done(extra, counter) {
     try { server.close(); } catch (e) { }
-    if (T.fail.length) {
-      console.log('\nFAIL ' + T.fail.length + '\n' + T.fail.map((f) => '  - ' + f).join('\n'));
+    // counter اختياري: {pass, fail} أو رقم فشل — للتيستات اللي بتعدّ بنفسها
+    const c = counter || {};
+    const extFail = Number(c.fail != null ? c.fail : (c.fails != null ? c.fails : counter)) || 0;
+    const extPass = Number(c.pass != null ? c.pass : (c.passes || 0)) || 0;
+    const fails = Math.max(T.fail.length, extFail, _strayFails());
+    const pass = Math.max(T.pass, extPass);
+    if (fails) {
+      if (T.fail.length) console.log('\nFAIL ' + T.fail.length + '\n' + T.fail.map((f) => '  - ' + f).join('\n'));
       process.exitCode = 1;
     } else {
-      console.log('\nOK ' + (tag || '') + ' — ' + T.pass + ' فحص ناجح' + (extra ? ' · ' + extra : ''));
+      console.log('\nOK ' + (tag || '') + ' — ' + pass + ' فحص ناجح' + (extra ? ' · ' + extra : ''));
     }
-    process.exit(T.fail.length ? 1 : 0);
+    console.log('النتيجة: نجح ' + pass + ' · فشل ' + fails);
+    process.exit(fails ? 1 : 0);
   }
 
   return { DIR, D, db: D.db, server, ins, user, sess, call, ok, T, done, cols, schema };
