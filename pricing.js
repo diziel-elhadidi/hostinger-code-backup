@@ -647,6 +647,9 @@ function quote(cfg, input, bad) {
       if (+axleRow.add) { price += +axleRow.add; lines.push({ label: `المحور: ${axleRow.label}`, detail: `${+axleRow.add > 0 ? '+' : '−'} ${Math.abs(+axleRow.add)} جنيه`, value: r2(price) }); }
     }
   }
+  // ٢٢ ديسمبر ٢٠٢٦ (قرار محمد): صف محور موجود بحد = ٠ معناه «الحد مش متقرر»، مش «بلا حد».
+  // الواجهة بتشيل الصف (publicOptions بتفلتر max_tons>0)، فالسيرفر لازم ينبّه بدل ما يعدّي بصمت.
+  const limitUnknown = !!(axleRow && !(+axleRow.max_tons > 0));
   const maxTons = (axleRow && +axleRow.max_tons > 0) ? +axleRow.max_tons : (+policy.max_weight_tons > 0 ? +policy.max_weight_tons : 0);
   if (maxTons > 0 && tons > maxTons) {
     const over = r2(tons - maxTons), why = axleRow ? ` لـ${axleRow.label}` : '';
@@ -665,6 +668,10 @@ function quote(cfg, input, bad) {
     if (_ref && tons > _ref.tons) { const _need = Math.max(1, Math.ceil(tons / _ref.tons));
       out.over_capacity = { tons: r2(tons), cap: r2(_ref.tons), trucks, need: _need, label: _ref.label, basis: _ref.basis };
       out.warn = `الحمل المعلن ${r2(tons)} طن أعلى من ${_ref.why} لـ${_ref.label} (${r2(_ref.tons)} طن) — محتاج ${_need} عربيات، أو العربية هتتحمّل فوق المسموح.`; } }
+  if (limitUnknown) {
+    out.limit_unknown = true;
+    out.limit_unknown_reason = `حد الحمولة لـ${axleRow.label} مش متقرر في الإعدادات (max_tons = 0) — السعر اتحسب من غير فحص وزن.`;
+  }
   if (sp > 0) { out.low = rnd(total * (1 - sp)); out.high = rnd(total * (1 + sp)); }
   if (_fuelMeasured) out.fuel_measured = _fuelMeasured;
   // ---- التكلفة والهامش (بالجنيه والنسبة) ----
@@ -702,7 +709,7 @@ function publicOptions(cfg) {
     axles: (cfg.axles && cfg.axles.on ? (cfg.axles.options || []).filter(o => +o.max_tons > 0).map(o => +o.n) : []),
     tariff: null };
 }
-function publicQuote(cfg, q) { if (q.on_request) return q; const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exact, km_auto: q.km_auto, tons: q.tons, tons_charged: q.tons_charged, trucks: q.trucks || 1, truck_capacity: q.truck_capacity || null, price: q.price, per_ton: q.per_ton, note: q.note }; if (q.low !== undefined) { o.low = q.low; o.high = q.high; } if (q.demurrage_terms) o.demurrage_terms = q.demurrage_terms; if (q.demurrage && q.demurrage.on && q.demurrage.amount != null) o.demurrage = { label: q.demurrage.label, hours: q.demurrage.hours, free_hours: q.demurrage.free_hours, amount: q.demurrage.amount, currency: q.demurrage.currency, provisional: !!q.demurrage.provisional }; return o; }   // 2026-12-05 (قرار محمد 64443656/64524741): العامة تشوف سعر واحد بس، من غير شرائح ولا تفاصيل
+function publicQuote(cfg, q) { if (q.on_request) return q; const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exact, km_auto: q.km_auto, tons: q.tons, tons_charged: q.tons_charged, trucks: q.trucks || 1, truck_capacity: q.truck_capacity || null, price: q.price, per_ton: q.per_ton, note: q.note }; if (q.low !== undefined) { o.low = q.low; o.high = q.high; } if (q.demurrage_terms) o.demurrage_terms = q.demurrage_terms; if (q.limit_unknown) { o.limit_unknown = true; o.limit_unknown_reason = q.limit_unknown_reason; } if (q.demurrage && q.demurrage.on && q.demurrage.amount != null) o.demurrage = { label: q.demurrage.label, hours: q.demurrage.hours, free_hours: q.demurrage.free_hours, amount: q.demurrage.amount, currency: q.demurrage.currency, provisional: !!q.demurrage.provisional }; return o; }   // 2026-12-05 (قرار محمد 64443656/64524741): العامة تشوف سعر واحد بس، من غير شرائح ولا تفاصيل
 
 
 // 2026-12-10: نفس المصدر (places-extra.js) — مدن جديدة + أسماء بديلة، من غير أي إعادة تسمية للأصل

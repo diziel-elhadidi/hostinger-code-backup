@@ -495,8 +495,10 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const _price = (o.client_price != null ? N(o.client_price) : subtotal) + PL.premiumOf(o);   // الوعاء قبل الضريبة = الريت + قسط التأمين
     const _ins = 0;   // قرار محمد ٢١ ديسمبر (نهائي): الوعاء = الريت + القسط، بلا خصم — القسط مدفون في الإجمالي
     // 2026-12-21: نسبة النقلة الخاصة (op_split) لازم تدخل الحساب — كانت بتتجاهل في الفاتورة.
-    const _rv = (() => { try { return require('./tripsplit').resolve(opCode); } catch (e) { return null; } })();
-    const _ovp = _rv && _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
+    // MONEY-CATCH-1222: كان catch صامت بيرجّع null → التوزيع بيتحسب بنسب الإعدادات بدل نسب النقلة.
+    // بقى fail-closed: فشل قراءة النسب بيوقف الحساب بدل ما يعدّي بصمت.
+    const _ovp = require('./invoicesplit').resolveOrThrow(opCode);
+    const _rv = _ovp ? { source: 'trip' } : { source: 'settings' };
     // سعر المورد بيدخل قاعدة العمولة، والرسوم المارّة (البوليصة الورقية) بتتستبعد منها
     _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFee });
     if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins, rates_source: (_rv && _rv.source) || 'settings', rates: _ovp || null });
@@ -894,7 +896,7 @@ function ymdOf(v) { const s = String(v || '').slice(0, 10); return /^\d{4}-\d{2}
 // طابور النقلات اللي مستحقة فاتورة (قراءة وحساب بس — مفيش كتابة)
 function autoCandidates(opts) {
   const nowMs = (opts && opts.now) || Date.now();
-  let c = null; try { c = require('./compute').computeAll(); } catch (e) { c = null; }
+  let c = null; try { c = require('./compute').computeAll(); } catch (e) { require('./moneyfail').throwMoney('invoices.js:871', e); }   // كان c = null: طابور الفواتير المستحقة يبان فاضي
   const ops = (c && c.R && c.R.operations) || [];
   const invoiced = new Set(db.prepare("SELECT DISTINCT op_code FROM invoices WHERE op_code IS NOT NULL AND COALESCE(status,'')<>'ملغاة'").all().map((r) => r.op_code));
   const drafts = new Set(db.prepare("SELECT op_code FROM invoices WHERE status='مسودة' AND op_code IS NOT NULL").all().map((r) => r.op_code));
