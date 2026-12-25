@@ -22,5 +22,9 @@ const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'po
 const line = src.split('\n').find((l) => /hazardous !== undefined/.test(l)) || '';
 ok(/require\('\.\/hazmat'\)\.assertAllowed/.test(line), '٨) بوابة portal.js بتستخدم hazmat قبل الحفظ', line.slice(0, 90));
 
+// ٩) مسار التعديل كمان بيرفض صريح (كان بيبلّع hazardous صامت)
+const guardLines = src.split('\n').filter((l) => /require\('\.\/hazmat'\)\.assertAllowed/.test(l));
+ok(guardLines.length >= 2, '٩) الحارس موجود في مسارين (إنشاء + تعديل)', guardLines.length);
+
 if (fail) { console.log('FAIL ' + fail); process.exit(1); }
-console.log('PASS 8/8');
+console.log('PASS 9/9');

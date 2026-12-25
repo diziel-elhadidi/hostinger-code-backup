@@ -1414,6 +1414,9 @@ async function route(ctx) {
         else if (_up) { const _c = PD.canon(_up); if (!_c) throw bad('البوليصة: القيم المقبولة ' + PD.VALUES.join(' · ') + ' — و«نعم» تتحول لورقية من العميل، و«لا» لتسليم واتساب.'); b.unload_papers = _c; }
         const _cl = String(b.calc == null ? '' : b.calc).trim();
         if (_cl && !M.CALCS.includes(_cl)) throw bad('وحدة الحساب (calc): القيم المقبولة ' + M.CALCS.join(' · '));   // d43-values
+        // HAZARDOUS-CLIENT-ONLY: مسار التعديل كان بيبلّع hazardous صامت (prepare بيرميه لأنه مش حقل في meta).
+        // الرفض الصريح أحسن من السكوت: العميل مايفتكرش إنه أعلن مواد خطرة ومحصلش حاجة.
+        if (b.hazardous !== undefined) require('./hazmat').assertAllowed(b.hazardous, bad);
         const _known = new Set(['custody_amount', 'settle_amount', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'expenses', 'note', 'draft', 'photos', 'advance_pct_x', 'code', 'cargo_type', 'load_confirm', 'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'].concat(D.stored('offers').map(f => f.k), [...PORTAL_ALLOW]));   // UJ-CLIENT-06: أي حقل في قايمة سماح العميل مقبول — كانت cargo_w/cargo_h بترجع ٤٠٠ «حقل غير معروف»   /* UJ-HAZ-01: hazardous كان بيترفض «حقل غير معروف» مع إن التطبيق بيبعته */   // 2026-12-14: cargo_type كود نوع البضاعة (cargo_type_other عمود على offers)
         // UJ-PORTAL-FIELDS-01 (قرار محمد 2026-12-22): قايمة حقول البوابة = قايمة سماح العميل.
         //   ممنوع يكتب قرار داخلي أو سعر أو مسافة أو نسبة: سعر يوم العطلة · المسافة (السيرفر بيحسبها) ·
