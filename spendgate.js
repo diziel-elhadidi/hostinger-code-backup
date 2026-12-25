@@ -46,10 +46,14 @@ function gate() {
 // لو ownerlock لسه مش على الفرع بيرجّع skipped — مفيش تعطيل لمسار شغال بسب موديول ناقص.
 function guardEntitlement({ entity, code, amount, operation, user, bad, alreadyPaid }) {
   if (!operation) return { skipped: true, why: 'NO_OPERATION' };
-  let OL; try { OL = require('./ownerlock'); } catch (e) { return { skipped: true, why: 'NO_MODULE' }; }
-  if (!OL || typeof OL.guardPayout !== 'function') return { skipped: true, why: 'NO_GUARD' };
+  // ٢٦ ديسمبر ٢٠٢٦ (fail-closed): الحارس اللي مش قادر يتأكد من حق صاحب العربية مايعدّيش الصرف.
+  // قبل كده: موديول ناقص ⇒ skipped، و`guardPayout` رجّع falsy ⇒ { ok: true } — صرف من غير قفل.
+  let OL; try { OL = require('./ownerlock'); } catch (e) { throw bad('حارس حق صاحب العربية مش محمّل (ownerlock) — الصرف متوقف لحد ما الحارس يرجع.'); }
+  if (!OL || typeof OL.guardPayout !== 'function') throw bad('حارس حق صاحب العربية مش متاح (guardPayout) — الصرف متوقف.');
   try {
-    return OL.guardPayout(String(operation), amount, user, {}, Number(alreadyPaid) || 0) || { ok: true };
+    const _r = OL.guardPayout(String(operation), amount, user, {}, Number(alreadyPaid) || 0);
+    if (!_r || _r.ok !== true) throw bad((_r && (_r.msg || _r.message || _r.why)) || 'حارس حق صاحب العربية مارجّعش نتيجة — الصرف متوقف.');
+    return _r;
   } catch (e) {
     const msg = String((e && e.message) || 'الصرف مرفوض: حق صاحب العربية مش مقفول أو المبلغ أكبر من المقفول.');
     throw bad(msg);
