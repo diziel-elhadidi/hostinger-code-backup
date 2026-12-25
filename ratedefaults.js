@@ -13,6 +13,10 @@
 const DEFAULT_AGENT_PCT = 0.02;          // عمولة الوكيل (من نصيب ديزل)
 const DEFAULT_ADMIN_ON_TOP_PCT = 0.03;   // مصاريف إدارية — فوق سعر العميل
 const DEFAULT_COMM_PCT = 0.05;           // عمولة ديزل — بتتخصم من سعر العميل
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من **مبلغ المالك** كسطر منفصل.
+// الافتراضي صفر = مفيش خصم ومفيش سطر. الأساس إعداد تاني: 'trip' (سعر النقلة) أو 'cargo' (قيمة البضاعة).
+const DEFAULT_INSURANCE_PCT = 0;
+const DEFAULT_INSURANCE_BASE = 'trip';
 
 // 0.02 → { pct: 0.02, value: 2, ar: '٢٪', en: '2%' }
 function fmt(pct) {
@@ -21,4 +25,4 @@ function fmt(pct) {
   return { pct: +pct || 0, value: val, ar: num.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]) + '٪', en: num + '%' };
 }
 
-module.exports = { DEFAULT_AGENT_PCT, DEFAULT_ADMIN_ON_TOP_PCT, DEFAULT_COMM_PCT, fmt };
+module.exports = { DEFAULT_AGENT_PCT, DEFAULT_ADMIN_ON_TOP_PCT, DEFAULT_COMM_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, fmt };
