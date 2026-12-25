@@ -123,8 +123,8 @@ function calc(price, pct, insurance) {
     agent_commission: r2(s.agent),
     diesel_net: r2(s.dizel_take),
     pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_commission_pct: pct100(s.agent_pct) },
-    rule: 'العميل بيدفع السعر + المصاريف الإدارية · التأمين بيتخصم قبل التوزيع · العربية بتاخد السعر − التأمين − العمولة · الوكيل بيتخصم من نصيب ديزل · صافي ديزل = الإداري + العمولة − الوكيل',
-    rule_en: 'Customer pays the price + admin fee · insurance deducted before the split · truck takes price − insurance − commission · agent is deducted from Diesel share · Diesel net = admin + commission − agent',
+    rule: 'العميل بيدفع السعر + المصاريف الإدارية · التوزيع على السعر كامل والتأمين بيتخصم من نصيب العربية بس · العربية بتاخد السعر − العمولة − التأمين · الوكيل بيتخصم من نصيب ديزل · صافي ديزل = الإداري + العمولة − الوكيل',
+    rule_en: 'Customer pays the price + admin fee · split on the full price, insurance comes off the truck share only · truck takes price − commission − insurance · agent is deducted from Diesel share · Diesel net = admin + commission − agent',
     // الحساب مقفول لما سطور النقلة تساوي اللي العميل بيدفعه ناقص قسط التأمين (القسط مش جزء من التوزيع)
     check: r2(r2(s.cost_budget) + r2(s.dizel_take) + r2(s.agent)) === r2(r2(s.invoice) - r2(s.insurance)),
   };
@@ -138,7 +138,8 @@ function linesFor(operation, price, insurance) {
   const rows = [
     { k: 'client_account', label: LABELS.client_account, pct: null, amount: c.client_account, sign: 0, total: true },
   ];
-  if (c.insurance > 0) rows.push({ k: 'insurance', label: LABELS.insurance, pct: null, amount: c.insurance, sign: -1 });
+  // قرار محمد ٢٥ ديسمبر (INSURANCE-BEFORE-SPLIT): كشف العربية مايطلّعش سطر التأمين للمالك — يظهرله الصافي بس.
+  // القسط لسه بيبان في التحذير النصي تحت (warn) للحسابات، لكنه مش سطر في الكشف.
   rows.push(
     { k: 'base', label: LABELS.base, pct: null, amount: c.base, sign: 0, total: c.insurance > 0 },
     { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: 1 },   // ٢٥ ديسمبر: إضافة فوق السعر مش خصم
@@ -153,8 +154,8 @@ function linesFor(operation, price, insurance) {
   }
   rows.push({ k: 'diesel_net', label: LABELS.diesel_net, pct: null, amount: c.diesel_net, sign: 0, total: true });
   // 2026-12-21 (قرار محمد): القسط مدفون في الريت — لازم يبان للمستخدم بالأرقام قبل ما يكتب الريت.
-  const warn = c.insurance > 0 ? ('قسط تأمين ' + c.insurance + ' هيتخصم من الريت — الوعاء بعد الخصم ' + c.base) : '';
-  const warn_en = c.insurance > 0 ? ('Insurance ' + c.insurance + ' is deducted from the rate — base after deduction ' + c.base) : '';
+  const warn = c.insurance > 0 ? ('قسط تأمين ' + c.insurance + ' هيتخصم من نصيب العربية بس — التوزيع على السعر كامل ' + c.base) : '';
+  const warn_en = c.insurance > 0 ? ('Insurance ' + c.insurance + ' comes off the truck share only — split on the full price ' + c.base) : '';
   return { operation: String(operation || '') || null, source: r.source, pct: r.pct_text, override: r.override, lines: rows, calc: c, warn, warn_en };
 }
 
