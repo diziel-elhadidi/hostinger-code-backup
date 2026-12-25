@@ -28,7 +28,7 @@ D.db.prepare('UPDATE truck_positions SET ts=? WHERE truck=?').run(Date.now() - 1
 const after = RC.render(data());
 ok(count(after) === 1, 'بعد: القديمة ماتحسبتش — العدّاد ١', count(after));
 ok(/موقعها قديم/.test(after) && /ط|TR-B/.test(after), 'بس لسه ظاهرة في الجدول ومعلّمة', null);
-ok(/1 عربية موقعها قديم — مش محسوبة في المتاح/.test(after), 'وفيها سطر بيشرح الفرق', null);
+ok(/عربية واحدة موقعها قديم — مش محسوبة في المتاح/.test(after), 'وفيها سطر بيشرح الفرق', null);
 const api = R.emptyTrucks({ lat: 30.04, lng: 31.23, radius_km: 100 });
 ok(api.filter((t) => t.last && !(t.last.stale || t.last.state === 'stale')).length === 1, 'ونفس الحساب في الـAPI (متاح = غير قديم)', api.length);
 console.log('\n' + pass + ' ✓ / ' + fail + ' ✗');
