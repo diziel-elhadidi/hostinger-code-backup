@@ -15,6 +15,9 @@ const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const AR_CAP = ['لا تتجاوز مسؤولية', 'سقف المسؤولية', 'ثلث قيمة', 'عمولة الوساطة'];
 const EN_CAP = ['liability cap', 'brokerage commission', 'declared value'];
 const DECL_AR = 'القيمة المعلنة في البوليصة';
+// أمر-٣٩٨ (محمد، ٢٥ ديسمبر): جملة «إقرار تحمّل المسؤولية قبل الإسناد» التزام جديد مالوش مصدر معتمد ومحمد رفضها.
+// الفحص بيمسكها لو رجعت في نص البوليصة (مش في بند مسؤولية الناقل في كتالوج الشروط).
+const EXTRA_WAYBILL = ['إقرار تحمّل المسؤولية قبل الإسناد', 'بيوقّع الناقل إقرار'];
 const DECL_EN = 'declared value in the bill of lading';
 
 let pass = 0, fail = 0;
@@ -27,6 +30,7 @@ function scanLine(file, ln, text, phrases, why) {
 function scanText(file, ln, text, why) {
   scanLine(file, ln, text, AR_CAP, why);
   scanLine(file, ln, text, EN_CAP, why);
+  if (why !== 'شروط الموقع' && why !== 'بند مسؤولية ديزل') scanLine(file, ln, text, EXTRA_WAYBILL, why + ' (التزام بلا مصدر — أمر-٣٩٨)');
   if (String(text).includes(DECL_AR)) hits.push({ file, line: ln, phrase: DECL_AR, why: why + ' (سقف)' });
   if (String(text).includes(DECL_EN)) hits.push({ file, line: ln, phrase: DECL_EN, why: why + ' (سقف)' });
 }
