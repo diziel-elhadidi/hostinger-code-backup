@@ -18,7 +18,7 @@ function readiness(input) {
   const add = (key, label, ok, why, extra) => cond.push(Object.assign({ key, label, ok: !!ok, why: ok ? null : (why || null) }, extra || {}));
 
   add('assign', 'عربية وسواق مسندين للنقلة', !!(i.has_truck && i.has_driver), !i.has_truck ? 'مفيش عربية على النقلة' : 'مفيش سواق على النقلة');
-  add('client', 'موافقة العميل على الشاحنة', String(i.client_ok || '') === 'موافق', i.client_ok ? 'العميل رد بـ«' + i.client_ok + '»' : 'العميل لسه ماوافقش');
+  add('client', 'موافقة العميل على الشاحنة', require('./statuskeys').isApproved(i.client_ok), i.client_ok ? 'العميل رد بـ«' + i.client_ok + '»' : 'العميل لسه ماوافقش');
   const acc = String(i.accept_state || '');
   add('accept', 'موافقة مالك العربية وقبول السواق', acc === 'accepted', acc === 'pending_owner' ? 'مستنية موافقة مالك العربية' : acc === 'pending_driver' ? 'مستنية قبول السواق' : 'الرحلة لسه ما اتقبلتش من الطرفين');
 

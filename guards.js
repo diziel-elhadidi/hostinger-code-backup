@@ -71,13 +71,19 @@ function isVerified(u) {
   return Number(u.email_verified) === 1 || Number(u.phone_verified) === 1;
 }
 function verifyGate(u, p, method) {
-  if (!u || isVerified(u)) return null;
+  // UJ-GUARD-NOUSER (٢٥ ديسمبر ٢٠٢٦): كان `if (!u ...) return null` — أي طلب من غير مستخدم
+  // بيعدّي الحاجز. الحاجز بيتنادى في server.js:1357 قبل أي راوت وقبل حارس الدخول،
+  // فطلب مجهول على شاشة محمية (caps/itperms/users/pricing/partnergrants) كان بيعدّي منه.
+  // الرفض للمجهول على الشاشات بس. الأفعال الحساسة (approve/pay/settle...) فيها مسارات
+  // عامة مقصودة (لينك اعتماد بالإيميل وwebhook دفع) — تتقرر بعد قايمة المسارات العامة.
+  if (u && isVerified(u)) return null;
   const segs = (p || []).map((x) => String(x == null ? '' : x).trim().toLowerCase()).filter(Boolean);
   if (!segs.length) return null;
   const m = String(method || '').toUpperCase();
   const first = segs[0], last = segs[segs.length - 1];
   const act = (k) => Array.isArray(VERIFY_SENSITIVE[k]) && VERIFY_SENSITIVE[k].includes(m);
   const mod = (k) => Array.isArray(VERIFY_MODULES[k]) && VERIFY_MODULES[k].includes(m);
+  if (!u) return mod(first) ? { need_verify: true, msg: VERIFY_MSG } : null;   // UJ-GUARD-NOUSER
   const hit = mod(first) || act(first) || act(last);
   return hit ? { need_verify: true, msg: VERIFY_MSG } : null;
 }

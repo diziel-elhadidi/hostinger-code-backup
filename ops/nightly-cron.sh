@@ -33,6 +33,11 @@ case "$MODE" in
 if [ $rc -eq 0 ]; then echo "$(stamp) RUN ok" >> "$RUNLOG"; else echo "$(stamp) RUN FAILED rc=$rc" >> "$RUNLOG"; fi
     node ops/nightly-delivery.js 2>&1 | tee -a "$RUNLOG"
     node ops/offsite-push.js 2>&1 | tee -a "$RUNLOG"   # تحقق + سطر PENDING_OFFSITE — الرفع من برّه
+    # INFRA-MIGRATE-NOTIF (٢٥ ديسمبر ٢٠٢٦): فحص ALTER TABLE بلا حماية pragma_table_info.
+    # كان السكربت مبني ومذكور في ops/prove-ops-items.sh بس — يعني عمره ما اشتغل في مسار حقيقي.
+    # تقريري: نتيجته تتسجل في اللوج ومابتوقفش النسخة (rc بيتكتب، مفيش exit).
+    node ops/migrations-audit.js 2>&1 | tee -a "$RUNLOG"
+    echo "$(stamp) MIGRATE-AUDIT rc=${PIPESTATUS[0]}" >> "$RUNLOG"
     ;;
   --check)
     node ops/nightly-delivery.js --check 2>&1 | tee -a "$RUNLOG"
