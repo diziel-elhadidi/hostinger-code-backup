@@ -126,4 +126,45 @@ const entries2 = J.build({});
 const bal2 = (es) => r2(es.reduce((a, e) => a + e.lines.filter((l) => l.party === 'CL-S1').reduce((x, l) => x + r2(l.debit) - r2(l.credit), 0), 0));
 ok(money(bal2(entries2)) === '21800.00', '(٥) ورصيد العميل على النقلتين = ١٠٬٩٠٠ × ٢ — كل عجز نزّل رصيده لوحده', money(bal2(entries2)));
 
+
+// ---------- ٦) إشعار واحد لكل نقلة بالمبلغ الصح لما العجز يتغيّر ----------
+// العجز بعد القرار مابيتعدلش في مكانه (moneyguard: «التصحيح بقرار إلغاء بسبب لا بتعديل الصف»).
+// فالتغيير الحقيقي = بند عجز تاني بيتقرر، أو بند بيتلغى والباقي لسه معتمد. في الحالتين لازم يفضل
+// إشعار واحد **سارية** بالمبلغ الصح — مش إشعارين ولا مبلغ قديم.
+mkOp('OP-S3');
+mkPod('OP-S3');
+try { IN.createFromOp({ opCode: 'OP-S3', dueDays: null, user: 'acc-short', notes: 'multi shortage' }); } catch (e) { }
+mkShort('SH-S3a', 'OP-S3', 500);
+callShortage('OP-S3', '(٦) مزامنة إشعار العجز');
+const activeCN = (op) => D.db.prepare("SELECT code, subtotal, status FROM credit_notes WHERE op_code=? AND COALESCE(status,'')<>'ملغاة' ORDER BY id").all(op);
+const allCN = (op) => D.db.prepare('SELECT code, subtotal, status FROM credit_notes WHERE op_code=? ORDER BY id').all(op);
+const custBalOf = (op, party) => r2(J.build({}).reduce((a, e) => a + (e.operation === op ? e.lines.filter((l) => l.party === party).reduce((x, l) => x + r2(l.debit) - r2(l.credit), 0) : 0), 0));
+ok(activeCN('OP-S3').length === 1 && money(activeCN('OP-S3')[0].subtotal) === '500.00', '(٦) بعد أول بند عجز: إشعار ساري واحد بـ٥٠٠', JSON.stringify(activeCN('OP-S3')));
+
+mkShort('SH-S3b', 'OP-S3', 300);
+callShortage('OP-S3', '(٦) مزامنة إشعار العجز');
+const act2 = activeCN('OP-S3');
+ok(act2.length === 1, '(٦) بند عجز تاني (٣٠٠) → إشعار ساري واحد بس، مش اتنين', JSON.stringify(allCN('OP-S3')));
+ok(act2.length === 1 && money(act2[0].subtotal) === '800.00', '(٦) والمبلغ بقى ٨٠٠ (٥٠٠ + ٣٠٠)', act2[0] && money(act2[0].subtotal));
+ok(allCN('OP-S3').length === 2 && allCN('OP-S3').filter((x) => x.status === 'ملغاة').length === 1, '(٦) القديم اتلغى بالتصحيح (مفيش تعديل على مستند مرقّم)', JSON.stringify(allCN('OP-S3')));
+ok(money(custBalOf('OP-S3', 'CL-S1')) === '10600.00', '(٦) ورصيد العميل ١٠٬٦٠٠ (١١٬٤٠٠ − ٨٠٠)', money(custBalOf('OP-S3', 'CL-S1')));
+{ const cnE2 = J.build({}).filter((e) => e.operation === 'OP-S3' && e.kind === 'إشعار دائن');
+  ok(cnE2.length === 1, '(٦) وفي الدفتر قيد إشعار واحد بس للنقلة', cnE2.length); }
+
+// البند التاني اتلغى: الباقي المعتمد ٥٠٠ → الإشعار يرجع ٥٠٠، مش يتلغى بالكامل
+D.db.prepare("UPDATE shortages SET status='ملغى' WHERE code='SH-S3b'").run(); D.bump();
+const voidShort = (op, why, label) => { if (typeof CN.voidShortageFor !== 'function') { ok(false, label + ' — creditnotes.voidShortageFor مش موجودة في الشجرة دي'); return; } CN.voidShortageFor(op, why, { username: 'acc-short' }); };
+voidShort('OP-S3', 'البند التاني اتلغى', '(٦) إلغاء بند عجز');
+const act3 = activeCN('OP-S3');
+ok(act3.length === 1 && money(act3[0].subtotal) === '500.00', '(٦) بند اتلغى والباقي ٥٠٠ → إشعار ساري واحد بـ٥٠٠', JSON.stringify(act3));
+ok(money(custBalOf('OP-S3', 'CL-S1')) === '10900.00', '(٦) ورصيد العميل رجع ١٠٬٩٠٠', money(custBalOf('OP-S3', 'CL-S1')));
+
+// كل بنود العجز اتلغت: مفيش عجز ⇒ مفيش إشعار ساري، والرصيد يرجع كامل
+D.db.prepare("UPDATE shortages SET status='ملغى' WHERE operation='OP-S3'").run(); D.bump();
+voidShort('OP-S3', 'كل بنود العجز اتلغت', '(٦) إلغاء كل بنود العجز');
+ok(activeCN('OP-S3').length === 0, '(٦) مفيش عجز معتمد → مفيش إشعار ساري', JSON.stringify(activeCN('OP-S3')));
+ok(money(custBalOf('OP-S3', 'CL-S1')) === '11400.00', '(٦) ورصيد العميل رجع ١١٬٤٠٠ كامل', money(custBalOf('OP-S3', 'CL-S1')));
+{ const cnE3 = J.build({}).filter((e) => e.operation === 'OP-S3' && e.kind === 'إشعار دائن');
+  ok(cnE3.length === 0, '(٦) ومفيش قيد إشعار في الدفتر خالص', cnE3.length); }
+
 H.done('SHORTAGE-CREDIT-NOTE');

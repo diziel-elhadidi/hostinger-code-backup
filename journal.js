@@ -201,12 +201,12 @@ function build(opts) {
   // ---- UJ-CP-6.1 (2026-12-22): إشعار دائن للعميل — مستند مرقّم، والقيد مربوط برقم الإشعار نفسه ----
   // من ح/ الإيرادات (قبل الضريبة) + من ح/ الضريبة (لو فيه) إلى ح/ العميل. الملغى مابيدخلش (البطلان مش الحذف).
   try {
-    const _cns = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + noTestSql('credit_notes')).all();
+    const _cns = D.db.prepare("SELECT code, party, currency, issue_date, subtotal, vat_amount, total, op_code FROM credit_notes WHERE COALESCE(status,'')<>'ملغاة'" + noTestSql('credit_notes')).all();
     for (const n of _cns) {
       const _cur = String(n.currency || K.BASE);
       const _lines = [[cl(n.party), 0, N(n.total)], [{ account: ACC.rev, group: ACC.rev }, N(n.subtotal), 0]];
       if (N(n.vat_amount)) _lines.push([g(ACC.vat), N(n.vat_amount), 0]);
-      add(n.issue_date, n.code, KIND.cn, 'إشعار دائن ' + n.code + ' — ' + pname(n.party), _lines, { cur: _cur, party: n.party, credit_note: n.code });
+      add(n.issue_date, n.code, KIND.cn, 'إشعار دائن ' + n.code + ' — ' + pname(n.party), _lines, { cur: _cur, party: n.party, credit_note: n.code, operation: n.op_code || null });   // SHORTAGE-CREDIT-NOTE: الإشعار المربوط بنقلة بيطلع بكودها في الدفتر (زي المصروف المعتمد) عشان حساب النقلة يشوفه
     }
   } catch (e) { noteMissingLedger('credit_notes', e); }
   // ---- أرباح الشركاء: اعتماد التوزيع (حقوق ملكية ← التزام) وصرف السحب (التزام ← نقدية) ----
