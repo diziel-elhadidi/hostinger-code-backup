@@ -691,6 +691,11 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
     const b = await readBody(req);
     const amount = r2(N(b && b.amount));
     if (!(amount > 0)) throw bad('المبلغ لازم يكون أكبر من صفر');
+    // 303 PAY-METHOD-UNVALIDATED (٢٥ ديسمبر): وسيلة الدفع نص حر كان بيتحفظ زي ما هو
+    // («شيك مؤجل ٩٠ يوم» اتسجل كأنه تحويل بنكي). الفحص على نفس قايمة payfields.js
+    // اللي شاشة الفاتورة بتعرضها — مصدر واحد، مفيش قايمة تانية هنا.
+    const payMethod = String((b && b.method) || '').trim().slice(0, 40) || null;
+    if (payMethod && require('./payfields').METHODS.indexOf(payMethod) < 0) throw bad('وسيلة دفع غير معتمدة: ' + payMethod + ' — المسموح: ' + require('./payfields').METHODS.join(' / '));
     const idem = String((b && b.idempotency_key) || '').trim().slice(0, 120) || null;
     if (idem) {
       const dup = db.prepare('SELECT * FROM invoice_payments WHERE invoice_no=? AND idem_key=?').get(inv.invoice_no, idem);
@@ -706,14 +711,14 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
         const applied = Math.min(amount, r2(cur));
         const excess = r2(amount - applied);
         const r = db.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,currency,method,reference,note,received_by,idem_key) VALUES(?,?,?,?,?,?,?,?,?)')
-          .run(inv.invoice_no, now(), applied, inv.currency, String((b && b.method) || '').slice(0, 40) || null, String((b && b.reference) || '').slice(0, 80) || null, String((b && b.note) || '').slice(0, 200) || null, u.username, idem);
+          .run(inv.invoice_no, now(), applied, inv.currency, payMethod, String((b && b.reference) || '').slice(0, 80) || null, String((b && b.note) || '').slice(0, 200) || null, u.username, idem);
         id = Number(r.lastInsertRowid);
         // 2026-12-19 (مراجعة أمنية — بند 6 + قرار محمد): دفعة الفاتورة بتتعمل قيد تحصيل في دفتر اليومية
         //   وتظهر في كشف الحساب — قبل كده كانت بتتسجل في invoice_payments وبس، والدفتر والكشف مش شايفينها.
         try {
           const _lg = D.insert('ledger', {
             date: now().slice(0, 10), type: 'تحصيل من عميل', party: inv.party_code, operation: inv.op_code || null,
-            net: applied, currency: inv.currency, method: String((b && b.method) || '').slice(0, 40) || null,
+            net: applied, currency: inv.currency, method: payMethod,
             ref_no: String((b && b.reference) || '').slice(0, 80) || null, pay_proof: 'مرجع',
             pay_by: u.name || u.username, pay_at: now().slice(0, 10), review: 'معتمد',
             is_test: Number(inv.is_test) ? 1 : 0,

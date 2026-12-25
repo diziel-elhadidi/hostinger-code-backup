@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ديزل — بوابات التحقق</title>
+<link rel="stylesheet" href="/identity-tokens.css?v=3f6ca88b">
+<link rel="stylesheet" href="/tech-table.css?v=3f6ca88b">
+<link rel="stylesheet" href="/style.css?v=3f6ca88b">
+<style>
+  html,body{margin:0;width:100%!important;max-width:none!important;display:block!important;background:#0B1B24!important;color:#E9F3F6}
+  body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:14px}
+  .gw{max-width:1100px;margin:0 auto;padding:14px 16px 60px}
+  .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0 12px;border-bottom:1px solid #1F4556}
+  .top .t{font-weight:900;font-size:20px}
+  .top .s{font-size:12px;color:#93AEBA;margin-top:3px}
+  .sp{flex:1}
+  .btn{border:1px solid #24576B;background:#12313F;color:#E9F3F6;border-radius:10px;padding:7px 13px;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+  .btn:hover{background:#173F51}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:14px 0}
+  .kpi{padding:13px 14px;border:1px solid #24576B;border-radius:12px;background:#12313F}
+  .kpi .n{font-size:26px;font-weight:900;color:#E9F3F6}
+  .kpi .n.ok{color:#7BE0A2}.kpi .n.bad{color:#FF8A80}.kpi .n.warn{color:#FFD479}
+  .kpi .l{font-size:12px;color:#B9CED7;margin-top:4px;font-weight:700}
+  .card{background:#0F2C3C;border:1px solid #1F4556;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .card h3{margin:0 0 8px;font-size:15px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:9px 8px;border-bottom:1px solid #1B3D4E;text-align:start}
+  th{font-size:11.5px;color:#93AEBA;font-weight:800;background:#0C2634}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800;border:1px solid #24576B}
+  .pill.block{color:#7BE0A2;border-color:#2F7D52}
+  .pill.warn{color:#FFD479;border-color:#8A6A1F}
+  .pill.off{color:#FF8A80;border-color:#8A3B34}
+  .muted{color:#93AEBA;font-size:12.5px}
+  .err{color:#FF8A80;font-weight:800}
+</style>
+</head>
+<body>
+<div class="gw">
+  <div class="top">
+    <div>
+      <div class="t">بوابات التحقق</div>
+      <div class="s">وضع كل بوابة في مكان واحد — من الإعدادات أو افتراضي الكود</div>
+    </div>
+    <div class="sp"></div>
+    <button class="btn" id="r">تحديث</button>
+  </div>
+  <div id="msg" class="muted" style="margin-top:10px">بيحمّل…</div>
+  <div class="grid" id="kpis"></div>
+  <div class="card">
+    <h3>العائلات</h3>
+    <div id="fam" class="muted">—</div>
+  </div>
+  <div class="card">
+    <h3>البوابات (١٥)</h3>
+    <table>
+      <thead><tr><th>البوابة</th><th>الوضع</th><th>المصدر</th><th>المفتاح في الإعدادات</th><th>حالات كانت هتترفض (٧ أيام)</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="5" class="muted">—</td></tr></tbody>
+    </table>
+  </div>
+  <div class="muted">warn = بتسجل ومش بتمنع · block = بتمنع · off = مطفية. تغيير الوضع من الإعدادات للمالك/الأدمن، وكل تغيير بيتسجل في التدقيق.</div>
+</div>
+<script>
+(function () {
+  var AR = { block: 'تمنع', warn: 'تحذير', off: 'مطفية' };
+  function el(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function kpi(n, l, cls) { return '<div class="kpi"><div class="n ' + (cls || '') + '">' + esc(n) + '</div><div class="l">' + esc(l) + '</div></div>'; }
+  function load() {
+    el('msg').textContent = 'بيحمّل…';
+    fetch('/api/gates', { credentials: 'same-origin' })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { el('msg').innerHTML = '<span class="err">' + esc(x.j && (x.j.error || x.j.message) || 'مش قادر أقرا البوابات') + '</span>'; return; }
+        var d = x.j || {};
+        var c = d.counts || {};
+        el('msg').textContent = 'افتراضي الكود: ' + (d.code_default || '—') + ' · ' + (d.gates || []).length + ' بوابة';
+        el('kpis').innerHTML = kpi(c.total || 0, 'إجمالي البوابات') + kpi(c.blocking || 0, 'بتمنع', 'ok') + kpi(c.warning || 0, 'تحذير', 'warn') + kpi(c.off || 0, 'مطفية', 'bad');
+        var f = d.families || {};
+        var lm = f.load_move || {}, cr = f.credit || {};
+        el('fam').innerHTML = 'بوابة التحميل: <b>' + esc(AR[lm.load] || lm.load || lm.error || '—') + '</b> · بوابة التحرك: <b>' + esc(AR[lm.move] || lm.move || '—') + '</b> · بوابة الائتمان: <b>' + esc(AR[cr.mode] || cr.mode || cr.error || '—') + '</b>';
+        var rows = (d.gates || []).map(function (g) {
+          return '<tr><td>' + esc(g.name) + '</td><td><span class="pill ' + esc(g.mode) + '">' + esc(AR[g.mode] || g.mode) + '</span></td><td class="muted">' + esc(g.source) + '</td><td class="muted">' + esc(g.setting || '—') + '</td><td>' + esc(g.warns == null ? '—' : g.warns) + '</td></tr>';
+        }).join('');
+        el('rows').innerHTML = rows || '<tr><td colspan="5" class="muted">مفيش بوابات</td></tr>';
+      })
+      .catch(function (e) { el('msg').innerHTML = '<span class="err">' + esc(e && e.message || 'خطأ') + '</span>'; });
+  }
+  el('r').addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>
