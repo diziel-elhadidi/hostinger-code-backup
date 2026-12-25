@@ -428,7 +428,10 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const ins = +(insurance) > 0 ? +(+insurance).toFixed(2) : 0;
   if (ins > P) return { ok: false, code: 'INSURANCE_OVER_PRICE', price: P, insurance: ins,
     message: 'قسط التأمين ' + ins + ' أكبر من سعر النقلة ' + P + ' — مرفوض قبل أي توزيع' };
-  const base = +(P - ins).toFixed(2);
+  // قرار محمد ٢٥ ديسمبر ٢٠٢٦ (INSURANCE-BEFORE-SPLIT): التوزيع بيتحسب على السعر **كامل**، وقسط التأمين
+  //   بيتخصم من نصيب العربية بس (تحت في cost_budget). قبل كده كان بيتخصم من السعر قبل التوزيع،
+  //   فالتأمين كان بينزل من نصيب كل الأطراف: العمولة والوكيل والإداري كلهم بيقلّوا بسببه.
+  const base = +P.toFixed(2);
   // قرار محمد ٢٢ ديسمبر ٢٠٢٦: العمولة (هامش ديزل) بتتحسب على **سعر المورد**، وسعر العميل = سعر المورد + الهامش.
   // والرسوم اللي بتعدّي على العميل زي ما هي (رسم إيزي كاش + رسم البوليصة الورقية) **مش عليها عمولة**.
   // من غير سعر مورد (cost) بنرجع للقاعدة القديمة: السعر − التأمين − الرسوم المارّة.
@@ -451,11 +454,11 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     //     العقد = فرق لا نسبة (محمد، 2026-12-10): نصيب ديزل = رقم العقد − تكلفة المورد − الوكيل.
     // أقصى تكلفة = رقم العقد − الوكيل، والوكيل دايمًا من الفرق.
     const c = +cost > 0 ? +cost : null;
-    cost_budget = +(base - agent).toFixed(2);
+    cost_budget = +(base - agent - ins).toFixed(2);   // التأمين من نصيب العربية بس
     dizel_take = c == null ? null : +(base - c - agent).toFixed(2);
   } else {
     // الإداري مش بيتخصم من السعر (فوقه) — فميزانية العربية = السعر − العمولة − الوكيل (لو من السعر).
-    cost_budget = +(base - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
+    cost_budget = +(base - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0) - ins).toFixed(2);   // التأمين من نصيب العربية بس
     dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
     if (dizel_take < -1e-9) {   // حماية عامة: ممنوع أي توزيع يجعل نصيب ديزل سالبًا (ليست خاصة بالعقد)
       return { ok: false, code: 'NEGATIVE_TAKE', case: r.key, price: P, admin, comm, agent, dizel_take, cost_budget,
