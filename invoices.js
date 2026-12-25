@@ -16,7 +16,7 @@ const db = D.db;   // الـPRAGMA (WAL / foreign_keys / busy_timeout) بيتظ�
 const ETA = require('./eta-invoice-service');   // بند 465: موديول نقي مستقل — إعدادات ETA_* كلها بتتقرا من settings.js، مفيش أي مفتاح مكتوب هنا
 // بند 465: تسجيل أسماء أسرار ETA في خزنة secrets.js (اسم وتصنيف بس — مفيش قيمة) عشان تظهر جاهزة في شاشة المالك
 // الحالية لخزنة الأسرار (secretsui.js، مش بتتعدّل هنا) أول ما المفاتيح الحقيقية توصل، من غير أي تعديل كود.
-try { const SEC = require('./secrets'); SEC.register('ETA_CLIENT_ID', { cls: 'داخلي', note: 'بند 465 — عميل OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل' }); SEC.register('ETA_CLIENT_SECRET', { cls: 'سري', note: 'بند 465 — سر OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل' }); } catch (e) {}
+try { const SEC = require('./secrets'); SEC.register('ETA_CLIENT_ID', { cls: 'داخلي', note: 'بند 465 — عميل OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل' }); SEC.register('ETA_CLIENT_SECRET', { cls: 'سري', note: 'بند 465 — سر OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل' }); } catch (e) { require('./procsafe').note('invoices', e, { where: 'invoices.js' }); }
 
 const now = () => new Date().toISOString();
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
@@ -350,7 +350,7 @@ function dwellInvoiceLine(o) {
   if (!raw) return null;
   // (أ) العطلة القديمة (c_det) اللي اتخصمت قبل كده ماتتخصمش تاني كعطلة جديدة — قرار عمل مشي، ومسجّل.
   if (N(raw.c_det) > 0 || N(raw.det_hours_c_amt) > 0) {
-    try { D.audit('system', 'dwell_line_skipped_legacy', 'operations', String(raw.code || (o && o.code) || ''), { c_det: raw.c_det || null, det_hours_c_amt: raw.det_hours_c_amt || null }); } catch (e) {}
+    try { D.audit('system', 'dwell_line_skipped_legacy', 'operations', String(raw.code || (o && o.code) || ''), { c_det: raw.c_det || null, det_hours_c_amt: raw.det_hours_c_amt || null }); } catch (e) { require('./procsafe').note('invoices', e, { where: 'invoices.js' }); }
     return null;
   }
   // (ب) 2026-12-25 (قرار محمد ٣:١٧م): مبلغ العطلة مايدخلش الفاتورة غير بعد اعتماد الأدمن للمبلغ.
@@ -518,12 +518,12 @@ function creditGateOrThrow(user, partyCode, terms, amount, ref) {
   const cr = creditCheck(partyCode, amount);
   const mode = require('./credit-gate').mode();
   if (cr && cr.block && mode === 'block') {
-    try { audit(user, 'invoice_credit_blocked', 'invoices', ref || '', { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, amount: amount, terms: terms }); } catch (e) { }
+    try { audit(user, 'invoice_credit_blocked', 'invoices', ref || '', { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, amount: amount, terms: terms }); } catch (e) { require('./procsafe').note('invoices', e, { where: 'invoices.js' }); }
     const err = new Error('حد ائتمان العميل ' + String(partyCode || '') + ': الالتزام بعده ' + cr.after + ' والحد ' + cr.limit + ' — الفاتورة مش بتطلع بالأجل فوق الحد. ارفع الحد أو خلّي الدفع كاش/عند التسليم.');
     err.status = 402; err.code = 'CREDIT_OVER_LIMIT'; err.extra = { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, terms: terms };
     throw err;
   }
-  if (cr && cr.block) { try { audit(user, 'credit_over_no_block', 'invoices', ref || '', { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, amount: amount, mode: mode }); } catch (e) { } }
+  if (cr && cr.block) { try { audit(user, 'credit_over_no_block', 'invoices', ref || '', { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, amount: amount, mode: mode }); } catch (e) { require('./procsafe').note('invoices', e, { where: 'invoices.js' }); } }
   return cr;
 }
 
@@ -615,7 +615,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   const cr = creditGateOrThrow(user, o.client, _terms, subtotal, (o && (o.code || o.op_code)) || '');
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
   const vb = vatBaseFor(serviceCode);
-  if (vb.defaulted) { try { audit(user, 'vat_base_default', 'invoices', serviceCode, { reason: vb.defaulted, invalid: vb.invalid || null, base: vb.base, op: opCode }); } catch (e) {} }
+  if (vb.defaulted) { try { audit(user, 'vat_base_default', 'invoices', serviceCode, { reason: vb.defaulted, invalid: vb.invalid || null, base: vb.base, op: opCode }); } catch (e) { require('./procsafe').note('invoices', e, { where: 'invoices.js' }); } }
   // 2026-12-12 (قرار محمد): الوعاء يُحفظ على الفاتورة وقت الإصدار — الإعداد العام للفواتير الجديدة فقط،
   //   والفاتورة الصادرة معناها لا تتغير إن تغيّر الإعداد بعد ذلك.
   const vatBase = vb.set ? vb.base : 'undetermined';
