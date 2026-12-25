@@ -240,7 +240,13 @@ async function route(ctx) {
     if (CLOSED(o)) throw forbid('النقلة خلصت، فمفيش علامات عطلة جديدة. لو محتاج تسجّل وقت فات، كلّم التشغيل يفتح النقلة.');
     if (method === 'GET') return send(res, 200, driverView(o)), true;   // 2026-12-19: عرض السواق — العطلة مخفية قبل انتهاء السماح
     const b = (await readBody(req, 4000)) || {};
-    try { return send(res, 200, driverView(Object.assign({}, opRow(o.code)))), true; }   // 2026-12-19: نفس العرض المخفي للسواق بعد التسجيل
+    try {
+      // DWELL-MARKS-NEVER-RECORDED (٢٥ ديسمبر ٢٠٢٦): المسار كان بيقرا الجسم وبس ويرجّع العرض من غير ما ينادي
+      // record() — يعني علامات العطلة من تطبيق السواق عمرها ما اتسجلت، فالعطلة ما اتحسبتش ولا اتخصمت.
+      // التطبيق بيبعت {stage, at, lat, lng} بمفاتيح المراحل الستة نفسها (dwell.dart:118-122).
+      const _out = record({ op: o.code, stage: b.stage, at: b.at || b.time || null, lat: b.lat, lng: b.lng, user: u, ip });
+      return send(res, 200, Object.assign({ mark: { stage: _out.stage, at: _out.at, state: _out.state } }, driverView(Object.assign({}, opRow(o.code)))), true);   // 2026-12-19: نفس العرض المخفي للسواق بعد التسجيل
+    }
     catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: ET.en(e.message), code: 'DWELL_DUPLICATE', stage: e.extra && e.extra.stage, at: e.extra && e.extra.at }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
   }
   // الستاف: /api/ops/<op>/dwell (قراءة) — 2026-12-17: الشاشة محتاجة الرسم قبل/بعد قبل الخصم
