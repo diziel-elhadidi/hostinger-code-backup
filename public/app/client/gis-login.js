@@ -2,17 +2,17 @@
    مفيش GIS ولا popup: زرار عادي بينقل الصفحة لجوجل، وجوجل بترجّع
    #id_token=… على نفس الصفحة، والكود هنا يبعته POST /api/login/google. */
 (function () {
-  // 2026-12-21 (أمر main): زرار عائم بكلمة «تيست» ممنوع يظهر على برود — بيشتغل على التيست بس.
-  if (location.hostname === 'dashboard.diziel.app') return;
-  // 2026-12-21: كان الـclient والـredirect مكتوبين بالإيد على تيست، فزرار جوجل على برود
-  // كان بيرجّع العميل على test.diziel.app. دلوقتي الاتنين من السيرفر نفسه.
-  var CLIENT_ID = '422196958857-b2s788nso89n5fmku6nf15gthrkn4eop.apps.googleusercontent.com';
+  // 2026-12-25 (قرار محمد عبر main): الدخول بجوجل شغال على برود.
+  //   الـreturn اللي كان هنا كان بيدفن الدخول كله على برود (حتى معالجة #id_token) —
+  //   ده كان عيب في الكود، مش قرار. الممنوع على برود هو الزرار العائم بكلمة «تيست» بس (أمر ٢١ ديسمبر).
+  var IS_PROD = location.hostname === 'dashboard.diziel.app';
+  // 2026-12-21: العميل والـredirect من السيرفر نفسه (settings.google_client_id عبر /api/public،
+  //   server.js:1875)، والسيرفر بيتحقق من التوكن بنفس العميل (onboard.js:232 googleVerify(token, clientId)).
+  //   فالعميل الصح بيتحدد حسب الهوست لأن كل سيرفر بيرجّع عميله هو.
+  //   الافتراضي المكتوب ده **للتيست بس**: على برود ممنوع نستخدم عميل التيست لو النداء اتأخر أو فشل.
+  var TEST_CLIENT = '422196958857-b2s788nso89n5fmku6nf15gthrkn4eop.apps.googleusercontent.com';
+  var CLIENT_ID = IS_PROD ? '' : TEST_CLIENT;
   var REDIRECT = location.origin + '/app/client/';
-  fetch('/api/public', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j || !j.google_client_id) return;
-    CLIENT_ID = j.google_client_id;
-    var a = document.querySelector('a[data-gis]'); if (a) a.href = buildHref();
-  }).catch(function () {});
   function buildHref() {
     return 'https://accounts.google.com/o/oauth2/v2/auth'
       + '?client_id=' + encodeURIComponent(CLIENT_ID)
@@ -51,7 +51,8 @@
     }
   }
 
-  // 2) الزرار
+  // 2) الزرار العائم — على برود ممنوع (أمر ٢١ ديسمبر). الدخول نفسه (فوق) شغال.
+  if (IS_PROD) return;
   var box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:2147483647;background:#fff;border:1px solid #d0d7de;border-radius:10px;padding:8px 10px;font:13px system-ui,sans-serif;direction:rtl;box-shadow:0 2px 10px rgba(0,0,0,.15)';
   var a = document.createElement('a');
@@ -62,5 +63,10 @@
   box.appendChild(a);
   function mount() { document.body.appendChild(box); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+  fetch('/api/public', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.google_client_id) return;
+    CLIENT_ID = j.google_client_id;
+    var el = document.querySelector('a[data-gis]'); if (el) el.href = buildHref();
+  }).catch(function () {});
   fetch('/api/me', { credentials: 'same-origin' }).then(function (r) { if (r.ok) box.style.display = 'none'; }).catch(function () {});
 })();
