@@ -94,7 +94,7 @@ const PDF = 'JVBERi0xLjQKJcOkw7zDtsOfCjEgMCBvYmoKPDwvVHlwZSAvQ2F0YWxvZz4+CmVuZG9
 
   await t('التنبيه بيظهر للورقة القريبة من الانتهاء بس', async () => {
     const soon = new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10);
-    const r = await call('POST', '/api/company-docs', { cookie: 'sid=' + tokAdmin, body: { title: 'تأمين المعدات', number: 'INS-1', expiry: soon, owner_name: 'أ. كريم' } });
+    const r = await call('POST', '/api/company-docs', { cookie: 'sid=' + tokAdmin, body: { title: 'تأمين المعدات', number: 'INS-1', issue: '2025-01-01', expiry: soon, owner_name: 'أ. كريم', file: { name: 'ins.pdf', data: PDF } } });   // UJ-OFF-2.2: الورقة بقت محتاجة إصدار + مرفق
     eq(r.status, 200, 'الرد: ' + String(r.body).slice(0, 160));
     const g = await call('GET', '/api/company-docs', { cookie: 'sid=' + tokOps });
     eq(g.status, 200, 'قراءة الأوبريشن');
