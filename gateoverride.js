@@ -33,6 +33,8 @@ function rows() {
 function has(u) {
   const un = norm(u && u.username);
   if (!un) return false;
+  // قرار محمد ٢٥ ديسمبر: الاستثناء بالاسم من قايمة gate_override_allow (مش بالدور)
+  try { if (require('./warngate').overrideAllowed(u)) return true; } catch (e) {}
   try {
     return !!D.db.prepare(
       "SELECT 1 FROM caps WHERE subject=? AND cap=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) LIMIT 1"

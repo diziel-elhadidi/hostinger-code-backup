@@ -1436,9 +1436,7 @@ function expireBols() {   // البوليصة المنتهية تتحول مسو
 function gateMode() {
   try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_gate_mode'").get(); if (r && r.v != null) { let v = r.v; try { v = JSON.parse(v); } catch (e) {} v = String(v || '').trim(); if (BOL_GATE_MODES.includes(v)) return v; } } catch (e) {}
   const env = String(process.env.BOL_GATE_MODE || '').trim(); if (BOL_GATE_MODES.includes(env)) return env;
-  let dd = String(process.env.DATA_DIR || '');
-  try { if (!dd) dd = String(require('./db').DATA_DIR || ''); } catch (e) {}
-  return dd.indexOf('ops.diziel') > -1 ? 'warn' : 'block';   // برود warn، التيست block
+  return 'block';   // قرار محمد ٢٥ ديسمبر: bol_gate بوابة دفع ⇒ منع. فرع DATA_DIR اتشال (كان بيسلّك برود على warn بالسكوت)
 }
 function gateStatus() {   // عدّاد البوابة: الأرقام التي تتحرك حتى تصل صفرًا
   const one = (q) => { try { const r = db.prepare(q).get(); return r ? r.n : null; } catch (e) { return null; } };   // null = العمود غير موجود على هذه القاعدة
