@@ -38,6 +38,21 @@ for (const [t, d] of [['TR-N1','DR-R1'],['TR-N2','DR-R2'],['TR-N3','DR-R3']]) db
 db.prepare('INSERT INTO device_locs(user_id,lat,lng,ts) VALUES(?,?,?,?)').run(u1, 30.05, 31.24, nowIso);
 db.prepare('INSERT INTO device_locs(user_id,lat,lng,ts) VALUES(?,?,?,?)').run(u2, 30.06, 31.25, oldIso);
 db.prepare('INSERT INTO device_locs(user_id,lat,lng,ts) VALUES(?,?,?,?)').run(u3, 30.07, 31.26, nowIso);
+// DEF-RADAR-01 (٢٥ ديسمبر ٢٠٢٦): نبضة السواق بتتحفظ كمان في truck_positions (رادار العمليات، radar.js:36).
+//   TR-N4: نبضة truck_positions جديدة ومفيش device_locs خالص  → لازم تظهر (كانت مش بتظهر = العيب)
+//   TR-N5: device_locs قديمة (٣٠ دقيقة) + truck_positions جديدة → الأحدث بيفوز → تظهر
+//   TR-N6: device_locs جديدة + truck_positions قديمة         → الأحدث بيفوز → تظهر
+const u4 = mkDriver('DR-R4', 'drv_r4'), u5 = mkDriver('DR-R5', 'drv_r5'), u6 = mkDriver('DR-R6', 'drv_r6');
+db.exec("CREATE TABLE IF NOT EXISTS truck_positions (truck TEXT PRIMARY KEY, lat REAL, lng REAL, acc REAL, speed REAL, ts INTEGER, source TEXT, driver TEXT, updated_at TEXT)");
+insT({ code: 'TR-N4', type: 'تريلا ستارة', plate: 'A4', rated_capacity_ton: 30, status: 'متاحة' });
+insT({ code: 'TR-N5', type: 'تريلا ستارة', plate: 'A5', rated_capacity_ton: 30, status: 'متاحة' });
+insT({ code: 'TR-N6', type: 'تريلا ستارة', plate: 'A6', rated_capacity_ton: 30, status: 'متاحة' });
+for (const [t, d] of [['TR-N4','DR-R4'],['TR-N5','DR-R5'],['TR-N6','DR-R6']]) db.prepare("INSERT INTO driver_links(truck,driver,status) VALUES(?,?,'active')").run(t, d);
+db.prepare('INSERT INTO truck_positions(truck,lat,lng,ts,source,driver) VALUES(?,?,?,?,?,?)').run('TR-N4', 30.08, 31.27, nowIso, 'driver_app', 'DR-R4');
+db.prepare('INSERT INTO device_locs(user_id,lat,lng,ts) VALUES(?,?,?,?)').run(u5, 30.09, 31.28, oldIso);
+db.prepare('INSERT INTO truck_positions(truck,lat,lng,ts,source,driver) VALUES(?,?,?,?,?,?)').run('TR-N5', 30.10, 31.29, nowIso, 'driver_app', 'DR-R5');
+db.prepare('INSERT INTO device_locs(user_id,lat,lng,ts) VALUES(?,?,?,?)').run(u6, 30.11, 31.30, nowIso);
+db.prepare('INSERT INTO truck_positions(truck,lat,lng,ts,source,driver) VALUES(?,?,?,?,?,?)').run('TR-N6', 30.12, 31.31, oldIso, 'driver_app', 'DR-R6');
 const opc = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
 const row = { code: 'OP-R3', status: 'في الطريق', approval: 'معتمد', truck: 'TR-N3', start_date: '2026-12-18' };
 const use = Object.keys(row).filter((k) => opc.includes(k));
@@ -61,6 +76,12 @@ const call = async (pp, query) => {
   const t1 = (r.out.trucks || []).find((x) => x.code === 'TR-N1') || {};
   ok(typeof t1.distance_km === 'number' && t1.distance_km >= 0, 'المسافة محسوبة', String(t1.distance_km));
   ok(!!t1.last_seen && t1.minutes_ago <= 10, 'آخر ظهور ظاهر', String(t1.minutes_ago));
+  // DEF-RADAR-01: المصدرين — truck_positions (رادار العمليات) كمان مش device_locs بس
+  ok(codes.includes('TR-N4'), 'DEF-RADAR-01: نبضة truck_positions لوحدها (مفيش device_locs) → ظاهرة');
+  ok(codes.includes('TR-N5'), 'DEF-RADAR-01: truck_positions أحدث من device_locs القديمة → ظاهرة');
+  ok(codes.includes('TR-N6'), 'DEF-RADAR-01: device_locs أحدث من truck_positions القديمة → ظاهرة');
+  const t4 = (r.out.trucks || []).find((x) => x.code === 'TR-N4') || {};
+  ok(t4.minutes_ago <= 10 && typeof t4.distance_km === 'number', 'DEF-RADAR-01: النبضة الجديدة بتظهر بعمرها ومسافتها', JSON.stringify({ m: t4.minutes_ago, d: t4.distance_km }));
   r = await call(['trucks','nearby'], '?lat=30.0444');
   ok(r.code === 400, 'من غير lng → ٤٠٠', String(r.code));
   r = await call(['trucks','nearby'], '?lat=30.0444&lng=31.2357&tons=100');

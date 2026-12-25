@@ -14,6 +14,18 @@ const FUEL = require('./fuel');   // وحدة الوقود (بترو اب): تس
 const OT = require('./orgteam');   // UJ-ORG-16..22: أدوار فريق الوكيل والمالك وصلاحياتهم وسجل تدقيقهم
 try { require('./transportplans').ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:transportplans' }); }
 
+// DEF-RADAR-01 (٢٥ ديسمبر ٢٠٢٦): نبضة السواق بتتحفظ في truck_positions (رادار العمليات) كمان،
+// مش في device_locs بس — فالرادار بيقرا المصدرين وياخد الأحدث، والقِدَم بيتقاس على الأحدث.
+const radarFresh = (dev, tp) => {
+  const atOf = (o) => (o ? (Date.parse(String(o.at || '')) || Number(o.ts) || Number(o.at) || 0) : 0);
+  const posOf = (o) => (o && isFinite(Number(o.lat)) && isFinite(Number(o.lng)) ? { lat: Number(o.lat), lng: Number(o.lng), at: atOf(o) } : null);
+  const a = posOf(dev), b = posOf(tp);
+  if (!a && !b) return null;
+  if (a && !b) return a;
+  if (b && !a) return b;
+  return a.at >= b.at ? a : b;
+};
+
 // UJ-NOTIF-TYPE (2026-12-22): كل إشعار من بوابة الأطراف بياخد نوعه من المركز،
 //   ولو مستلمه فاضي بيتسجل notify_skipped_no_recipients بدل ما يضيع في سلة واحدة.
 function _notifyTyped(to, n, type) {
@@ -2814,10 +2826,12 @@ async function route(ctx) {
         let drv = '';
         try { const r = D.db.prepare("SELECT driver FROM driver_links WHERE truck=? AND status='active' LIMIT 1").get(String(t.code)); if (r) drv = String(r.driver || ''); } catch (e) {}
         if (!drv) continue;
-        const uid = userOfDriver(drv); if (!uid) continue;
-        let loc = null; try { loc = D.db.prepare('SELECT lat,lng,ts AS at FROM device_locs WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); } catch (e) {}
+        const uid = userOfDriver(drv);
+        let devLoc = null; if (uid) { try { devLoc = D.db.prepare('SELECT lat,lng,ts AS at FROM device_locs WHERE user_id=? ORDER BY id DESC LIMIT 1').get(uid); } catch (e) {} }
+        let tpLoc = null; try { tpLoc = D.db.prepare('SELECT lat,lng,ts FROM truck_positions WHERE truck=?').get(String(t.code)); } catch (e) {}
+        const loc = radarFresh(devLoc, tpLoc);
         if (!loc) continue;
-        const at = Date.parse(String(loc.at || '')) || Number(loc.at) || 0;
+        const at = loc.at;
         if (!at || (now - at) > FRESH) continue;
         const cap = Number(t.rated_capacity_ton) || Number(t.tons) || 0;
         if (tons > 0 && cap > 0 && cap < tons) continue;
