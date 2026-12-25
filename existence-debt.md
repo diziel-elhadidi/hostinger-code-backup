@@ -69,7 +69,8 @@
 
 **تصحيح مهم:** مفيش بند واحد منهم «مش مبني». اللي كان ناقص هو قياس صح.
 
-## ٣) عيوب/ملاحظات مسجّلة بالاسم
+## ٣) عيوب مسجّلة بالاسم
 
-- `public/site-preview-v1/prerender/ar.html` و`en.html` — مفيش JSON-LD (Organization/BreadcrumbList/FAQPage) زي باقي صفحات المعاينة. (متأكد من قراءة الملفين.)
-- `UJ-LEGAL-TRACK-90` — **مش عيب محتوى.** اتقاس بجلب ٤ روابط وقراءة السطر بسياقه ٢٥ ديسمبر ٨:١٤ م: `www.diziel.com/account-deletion/` و`diziel.com/account-deletion/index.html` و`.../en/` كلهم ٩٠ يوم ✅، و`diziel.com/account-deletion/` (أبيكس بسلاش) بيرجّع نسخة قديمة بـ«٣٠ يومًا». القرار ٩٠ مطبّق؛ اللي محتاج نظرة هو نسخة الأبيكس بالسلاش (كاش/نسخة قديمة على نفس المسار).
+- **`LEGAL-APEX-STALE-COPY`** — نفس الصفحة القانونية بنسختين على هوستين: `https://diziel.com/account-deletion/` (أبيكس بسلاش) بيرجّع «نقاط موقع الرحلة: بتتمسح تلقائيًا بعد ٣٠ يومًا»، بينما `https://www.diziel.com/account-deletion/` و`https://diziel.com/account-deletion/index.html` و`.../en/` كلهم «٩٠ يومًا» / «90 days». اتأكد مرتين ٢٥ ديسمبر ٨:١٤ م. القرار ٩٠ مطبّق في الملفات، والمشكلة في نسخة الأبيكس.
+- `public/site-preview-v1/prerender/ar.html` و`en.html` — مفيش JSON-LD (Organization/BreadcrumbList/FAQPage) زي باقي صفحات المعاينة.
+- `UJ-UNIT-01` — التيست واقع على كوميته وعلى أبوه. السبب: التيست بيوقف على `DATA_DIR under /tmp refused` (envguard) مش على عيب في السلوك — محتاج إعادة قياس بعد تظبيط المسار.
