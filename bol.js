@@ -763,8 +763,9 @@ function printHtmlRaw(bol, copyKey, opts) {
   const _wtTerms = String(((typeof D !== 'undefined' && D.getSettings && D.getSettings()) || {}).waybill_terms || '').trim();
   // 2026-12-18 (بند ١٧٠): سطر الإحالة في خانة بارزة على البوليصة
   const refLineTxt = String(s && s.ref_line || '').trim();
-  // 2026-12-18 (قرار مؤقت عبر main — بند ٥٦٦): جملة سقف عمولة الوساطة بتتعارض مع صندوق السقف المعتمد، فمش بتطبع. الإعداد نفسه ما اتغيّرش.
-  const _wtPrinted = _wtTerms ? (require('./termsfilter').stripBrokerCap(_wtTerms) || {}).text || '' : '';
+  // 2026-12-25 (أمر-٢٧٢): الإعداد بقى ٦ نقاط بلا أي سقف، وفلتر سقف العمولة (termsfilter) اتشال من مسار الطباعة — اللي في الإعداد بيتطبع بالحرف.
+  // العنوان «المسؤولية عن البضاعة» بيتشال من أول النص بس، لأنه هو نفسه عنوان البند في termsFor.
+  const _wtPrinted = _wtTerms ? String(_wtTerms).replace(/^المسؤولية عن البضاعة\s*\n+/, '') : '';
   const terms = BT.termsFor(C.agr, _wtPrinted, TERMS);   // 2026-12-21: التذكرة تتضاف على الكتالوج، ما تستبدلوش
   // 2026-12-07 (قواعد محمد): بند العطلة الافتراضي من جدول التسعير بيتطبع مع شروط البوليصة
   try { const PRc = require('./pricing'); const _ds = ((typeof D !== 'undefined' && D.getSettings && D.getSettings()) || {}); const dt = PRc.demurrageDefaultsText(PRc.get(), { bearer: _ds.det_rate_bearer, blockHours: _ds.det_block_hours }); if (dt && !terms.some(t => /^العطلة/.test(String(t[0] || '')))) terms.push(['العطلة (غرامة التأخير)', dt]); } catch (e) {}
