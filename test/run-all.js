@@ -88,7 +88,7 @@ if (!tpl.template) {
 console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'tables=' + tpl.tables + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
 if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه ' + tpl.tables + ' جدول — أقل من مخطط برود (548).');
 
-let bad = 0, checks = 0, skipped = 0, okFiles = 0; const rows = [];
+let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; const warnFiles = [];
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
 let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
@@ -138,23 +138,32 @@ for (const f of files) {
     if (m) return { pass: +m[1], fail: +m[2], src: 'summary-ar' };
     m = o.match(/(\d+)\s*pass\b[^\n]*?(\d+)\s*fail/i);
     if (m) return { pass: +m[1], fail: +m[2], src: 'summary-en' };
-    const pass = (o.match(/✓/g) || []).length + (o.match(/^\s*ok\s/gm) || []).length;
-    const fail = (o.match(/✗/g) || []).length + (o.match(/^\s*(not ok|fail)\b/gm) || []).length;
-    return { pass, fail, src: 'markers' };
+    // 2026-12-25 (أمر main): «✓N ✗M» ملخص مش علامة، وسطر الملخص نفسه ما بيتعدّش علامات حرة.
+    const SUM1 = /✓\s*(\d+)[^\n]{0,24}?✗\s*(\d+)/;
+    const SUM2 = /(\d+)\s*✓[^\n]{0,24}?(\d+)\s*✗/;
+    let sumPass = 0, sumFail = 0, hasSum = false;
+    { const a = o.match(SUM1); const b = a ? null : o.match(SUM2); const mm = a || b; if (mm) { hasSum = true; sumPass = +mm[1]; sumFail = +mm[2]; } }
+    const oNoSum = o.split('\n').filter((l) => !SUM1.test(l) && !SUM2.test(l)).join('\n');
+    const freePass = (oNoSum.match(/✓(?!\s*\d)/g) || []).length + (oNoSum.match(/^\s*ok\s/gm) || []).length;
+    const freeFail = (oNoSum.match(/✗(?!\s*\d)/g) || []).length + (oNoSum.match(/^\s*(not ok|fail)\b/gm) || []).length;
+    const pass = Math.max(freePass, sumPass);
+    const fail = Math.max(freeFail, sumFail);
+    return { pass, fail, src: hasSum ? 'summary-marks' : 'markers' };
   };
   const cc = counts(out); const pass = cc.pass; const fail = cc.fail;
   checks += pass + fail;
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
   const saidSkip = /^\s*SKIP/m.test(out);
-  // RUNALL-COUNTS-X-MARK-AS-OK: علامة فشل واحدة في المخرَج = FAIL، حتى لو التيست خرج 0.
-  const marksFail = fail > 0 && r.status === 0;
-  const status = r.status === 0 ? (marksFail ? 'FAIL' : 'OK')
+  // 2026-12-25 (أمر main): كود الخروج هو الحكم الوحيد — مفيش استنتاج من نص التيست.
+  // ملف خرج ٠ وفيه سطر بيبدأ بـ✗ = WARN في تقرير منفصل (تيست بايظ محتاج إصلاح)، مش فشل.
+  const warnMark = r.status === 0 && /^\s*✗/m.test(out);
+  const status = r.status === 0 ? 'OK'
     : r.status === 1 ? 'FAIL'
     : (r.status === 2 && saidSkip) ? 'SKIP'
     : 'CRASH';
   if (status === 'SKIP') skipped++;
-  else if (status === 'OK') okFiles++;
+  else if (status === 'OK') { okFiles++; if (warnMark) { warned++; warnFiles.push(f); } }
   else { bad++; if (status === 'CRASH') crashed++; }
   rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
   finished++;
@@ -164,6 +173,7 @@ for (const f of files) {
 sweepDrills('end');
 seed.dropTemplate();
 console.log('\n' + rows.join('\n'));
+if (warnFiles.length) console.log('\nWARN-FILES ' + warned + ' — خرجوا ٠ وفيهم سطر ✗ (تيستات محتاجة إصلاح، مش دليل نجاح):\n' + warnFiles.map((x) => 'WARN  ' + x).join('\n'));
 printTotal(null);
 
 // (٣) صفر فحص = مفيش دليل. فشل صريح بدل «كله تمام».
