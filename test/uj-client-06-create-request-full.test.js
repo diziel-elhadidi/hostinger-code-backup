@@ -57,7 +57,13 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const eq = (k, v, label) => ok(String(row[k] ?? '') === String(v), label, row[k]);
   eq('from_place', 'القاهرة', 'من');
   eq('to_place', 'أسيوط', 'إلى');
-  eq('cargo', 'حديد', 'البضاعة');
+  // قرار محمد ٢٥ ديسمبر (CARGO-FREE-TEXT): التخزين كود النوع، واللافتة العربية للعرض بس.
+  // «حديد» بديل معروف ⇒ بيتخزن STEEL، والتحويل بيتسجل في التدقيق باللي اتكتب واللي اتخزن.
+  eq('cargo', 'STEEL', 'البضاعة — بتتخزن كود النوع (حديد ⇒ STEEL)');
+  let cargoAudit = null;
+  try { cargoAudit = D.db.prepare("SELECT detail FROM audit WHERE action='offer_cargo_normalized' AND code=? ORDER BY id DESC LIMIT 1").get(code); } catch (e) {}
+  let cargoMeta = null; try { cargoMeta = cargoAudit ? JSON.parse(cargoAudit.detail) : null; } catch (e) {}
+  ok(!!cargoMeta && cargoMeta.got === 'حديد' && cargoMeta.stored === 'STEEL', 'البضاعة — التحويل متسجل في التدقيق (اتكتب حديد · اتخزن STEEL)', cargoMeta || cargoAudit);
   eq('tons', 6, 'الوزن');
   eq('trucks_needed', 2, 'عدد الشاحنات');
   eq('deliver_by', '2026-12-30', 'التاريخ');
