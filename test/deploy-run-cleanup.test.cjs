@@ -40,6 +40,8 @@ ok(fs.readdirSync(bk).length === 1 && fs.readdirSync(bk)[0] === 'pre-deploy-tree
 // ————— ٢) فشل: نسخة الران الحالي تفضل للتشخيص —————
 fs.mkdirSync(path.join(root, 'gate-cur'));
 fs.mkdirSync(path.join(root, 'gate-old'));
+// أمر main 2026-12-25: mtime صريح — من غيره ترتيب «الأحدث» عشوائي في نفس الثانية
+try { const _tc = Date.now() / 1000; fs.utimesSync(path.join(root, 'gate-cur'), _tc, _tc); fs.utimesSync(path.join(root, 'gate-old'), _tc - 3600, _tc - 3600); } catch (e) {}
 r = run(['--done', '0', '--gate-run', path.join(root, 'gate-cur')]);
 ok(/CLEANUP_OK removed=1/.test(r.out), 'الفشل بيمسح القديم بس', r.out);
 ok(fs.existsSync(path.join(root, 'gate-cur')) && !fs.existsSync(path.join(root, 'gate-old')), 'نسخة الران الحالي فضلت والباقي اتمسح', fs.readdirSync(root));
@@ -106,7 +108,10 @@ ok(iTrap > 0 && iTrap < iGuards, 'الـtrap بيتنصب قبل أي تعديل
 ok(iDone > 0 && iDone < iOk, 'DEPLOY_DONE=1 قبل سطر DEPLOY_OK مباشرة', { iDone, iOk });
 ok(/RUNNING_SHA=.*api\/health/s.test(dg), 'RUNNING_SHA بيتقرا من /api/health (الشغّال فعلًا)', null);
 const pg = fs.readFileSync(path.join(ROOT, 'scripts', 'predeploy-gate.sh'), 'utf8');
-ok(/trap 'rm -rf "\$RUN"/.test(pg), 'predeploy-gate بيمسح نسخته في النجاح والفشل', null);
+// أمر main 2026-12-25 (ب): السلوك اتغيّر بقرار — النجاح بيمسح، الفشل بيسيب الدليل. الفحص بقى أقوى: بيختبر الفرعين.
+ok(/trap '[^']*_grc=\$\?/.test(pg) && /rm -rf "\$RUN"/.test(pg), 'predeploy-gate بيمسح نسخته في النجاح', null);
+ok(/GATE_RUN_KEPT/.test(pg), 'predeploy-gate بيسيب مجلد الران في الفشل (حفظ دليل)', null);
+ok(/if \[ "\$_grc" -eq 0 \]/.test(pg), 'predeploy-gate بيفرّق بين النجاح والفشل بالكود الفعلي', null);
 
 try { fs.rmSync(base, { recursive: true, force: true }); } catch (e) {}
 console.log('deploy-run-cleanup: ' + n + ' فحص');
