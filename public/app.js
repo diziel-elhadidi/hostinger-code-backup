@@ -14912,10 +14912,17 @@ async function pageApprovals(main) {
   const E = await load('employees').catch(() => []);
   const decide = async (r, action, body, done) => { try { await api(`approvals/${r.entity}/${encodeURIComponent(r.code)}/${action}`, { method: 'POST', body: body || {} }); toast(done); closeModal(); invalidate(); route(); } catch (e) { fail(e); } };
   const approve = async (r) => {
-    const role = r.entity === 'trucks' ? 'أوبريشن' : r.is_client ? 'سيلز' : null; if (!role) { if (await askConfirm(`اعتماد ${r.kind} ${r.code} — ${r.label}؟`)) decide(r, 'approve', {}, 'تم الاعتماد'); return; }
-    const sel = h('select', {}, h('option', { value: '' }, '— بدون —'), E.filter(x => x.role === role && x.status !== 'غير نشط').map(x => h('option', { value: x.code }, `${x.code} — ${x.name}`)));
-    modal(`اعتماد ${r.kind} ${r.code}`, h('div', {}, h('p', {}, h('b', {}, r.label), h('br'), h('span', { class: 'muted' }, r.sub)), h('div', { class: 'field' }, h('label', {}, role === 'سيلز' ? 'موظف السيلز المسؤول (اختياري)' : 'موظف الأوبريشن للمتابعة (اختياري)'), sel)),
-      [h('button', { class: 'btn', onclick: () => decide(r, 'approve', role === 'سيلز' ? { sales_emp: sel.value } : { ops_emp: sel.value }, 'تم الاعتماد') }, 'اعتماد')], 520);
+    // UI-122: كل نوع بيتفتح للمراجعة قبل الاعتماد — مفيش اعتماد على طول من askConfirm.
+    const role = r.entity === 'trucks' ? 'أوبريشن' : r.is_client ? 'سيلز' : null;
+    const meta = 'النوع: ' + (r.kind || r.entity || '—') + ' · الكود: ' + (r.code || '—') + (r.by ? ' · أضافه: ' + r.by : '') + (r.at ? ' · ' + String(r.at).slice(0, 16).replace('T', ' ') : '');
+    const sel = role ? h('select', {}, h('option', { value: '' }, '— بدون —'), E.filter(x => x.role === role && x.status !== 'غير نشط').map(x => h('option', { value: x.code }, `${x.code} — ${x.name}`))) : null;
+    modal(`مراجعة واعتماد ${r.kind} ${r.code}`, h('div', {},
+      h('p', {}, h('b', {}, r.label), h('br'), h('span', { class: 'muted' }, r.sub || '')),
+      h('p', { class: 'muted', style: 'margin:6px 0 0' }, meta),
+      r.blocks && r.blocks.length ? h('p', { class: 'err' }, 'موانع: ' + r.blocks.map(b => b.why + (b.n ? ' (' + b.n + ')' : '')).join(' · ')) : null,
+      sel ? h('div', { class: 'field' }, h('label', {}, role === 'سيلز' ? 'موظف السيلز المسؤول (اختياري)' : 'موظف الأوبريشن للمتابعة (اختياري)'), sel) : null),
+      [h('button', { class: 'btn', onclick: () => decide(r, 'approve', role === 'سيلز' ? { sales_emp: sel.value } : role ? { ops_emp: sel.value } : {}, 'تم الاعتماد') }, 'اعتماد'),
+        h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'رجوع')], 520);
   };
   const reject = async (r) => { const note = await askText(`سبب رفض ${r.kind} ${r.code}:`, ''); if (note === null) return; if (!note.trim()) { toast('لازم تكتب السبب', true); return; } decide(r, 'reject', { note }, 'تم الرفض'); };
   const LINK = { parties: 'party', trucks: 'trucks', drivers: 'drivers', offers: 'offers', operations: 'operations' };
