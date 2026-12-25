@@ -1599,6 +1599,7 @@ async function apiInner(req, res, url) {
   if (await require('./landing-rfq').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;   // ويدجت الموقع: طلب عرض سعر + مساعد + خيط الزائر (2026-12-10)
   if (await require('./intlprice').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
   if (await require('./lockouts').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;   // UJ-SC-08: عرض/فك أقفال الدخول (أدمن أو تنفيذي بس)
+  if (await require('./acqcost').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf: (m) => new HttpErr(404, m || 'مسار غير معروف'), url: new URL(String(req.url || '/'), 'http://x') })) return;   // UJ-AQC-6: تكلفة اكتساب العميل — الموديول كان جاهز (acqcost.js) ومش متوصل بأي راوت
   if (await require('./followups').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;   // شاشة المتابعات (بند محمد 92447053)
   if (await require('./leadform').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;
   if (await require('./report').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
