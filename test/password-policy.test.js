@@ -16,8 +16,8 @@ const signup = async (body, ip) => {
 };
 
 (async () => {
-  const PP = require('../pwpolicy');
-  H.ok('PW-POLICY · الافتراضي: شريك ٨ · ستاف ١٦', PP.minFor('client') === 8 && PP.minFor('admin') === 16 && PP.minFor('driver') === 8 && PP.minFor('owner') === 8, JSON.stringify(PP.cfg()));
+  let PP = null; try { PP = require('../pwpolicy'); } catch (e) { PP = null; }   // على faf21856 الموديول مش موجود — الفحص السلوكي تحت هو الحكم
+  H.ok('PW-POLICY · الافتراضي: شريك ٨ · ستاف ١٦', !!PP && PP.minFor('client') === 8 && PP.minFor('admin') === 16 && PP.minFor('driver') === 8 && PP.minFor('owner') === 8, PP ? JSON.stringify(PP.cfg()) : 'pwpolicy مش موجود');
 
   // ١) عميل بـ٨ يعدّي · بـ٧ يترفض
   const c8 = await signup({ kind: 'client', name: 'عميل باسورد ٨', phone: '01011110001', password: 'Abcd1234', email: 'p8@example.com', client_class: 'فرد' });
