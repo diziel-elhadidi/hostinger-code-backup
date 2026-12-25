@@ -11,7 +11,7 @@ const N = require('./_named')('CREATE-GUARD-PATHS');
 const H = require('./_evharness').boot('cgpaths');
 const T = require('../tenders');
 const TP = require('../transportplans');
-const BO = require('../bulkorders').setDb(H.D);   // نفس اتصال القاعدة اللي الـharness بيكتب فيه
+const BO = require('../bulkorders');   // بدون setDb — بنختبر الـadapter الحقيقي بتاع الموديول
 const run = (fn) => { try { return { err: null, val: fn() }; } catch (e) { return { err: e, val: null }; } };
 const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
 (async () => {
@@ -53,6 +53,15 @@ const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
   const why = JSON.stringify((mix.val && mix.val.failed && mix.val.failed[0]) || {});
   N.ok(mix.val && mix.val.created_count === 1 && mix.val.failed_count === 1 && /الحد الائتماني|موقوفة|الخدمة/.test(why), 'طلبات مجمّعة: صف العميل المتأخر سقط لوحده والباقي اتحفظ', JSON.stringify(mix.val && { c: mix.val.created_count, f: mix.val.failed_count }) + ' ' + why.slice(0, 160) + (mix.err ? ' ERR=' + String(mix.err.message).slice(0, 140) : ''));
   H.D.setSetting('collect', { service_stop_mode: 'warn' });
+
+  // ---------- عيب المنتج: الـcontext الناقص كان بيرجّع «العميل غير موجود» ويداري العطل ----------
+  const plain = run(() => BO.commit({ rows: [row('GP-ZERO')] }, u));
+  N.ok(!plain.err && plain.val && plain.val.created_count === 1, 'طلبات مجمّعة: طلب ببيانات صح بيتسجل من غير أي setDb', plain.err ? 'ERR=' + String(plain.err.message).slice(0, 160) : JSON.stringify(plain.val && { c: plain.val.created_count, f: plain.val.failed_count, failed: (plain.val.failed || [])[0] }));
+  BO.setDb({ db: H.D.db, insert: H.D.insert, tx: H.D.tx, now: H.D.now, audit: H.D.audit, getSettings: H.D.getSettings });   // context ناقص عن قصد (نفس الـadapter القديم)
+  const broke = run(() => BO.preview({ rows: [row('GP-ZERO')] }));
+  BO.setDb(H.D);
+  const msg = broke.err ? String(broke.err.message) : JSON.stringify(broke.val);
+  N.ok(!!broke.err && /context ناقص|تعذّر تحميل قايمة العملاء/.test(msg) && !/العميل غير موجود/.test(msg), 'طلبات مجمّعة: context ناقص ⇒ رفض بخطأ واضح مش «العميل غير موجود»', msg.slice(0, 200));
 
   N.done();
 })();
