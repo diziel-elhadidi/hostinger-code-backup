@@ -12,7 +12,7 @@ const HARD = { contractgate: 'block', closedocs: 'block' };
 const DEF_MODE = 'warn';   // 313 (٢٥ ديسمبر): البوابات مايصحّ ترجع مطفية بالسكوت. warn = تسجل كل حالة كانت هتترفض في dz_<name>_warn + audit، ومش بتمنع. بعد ما الأرقام تتجمع القرار block بمحمد.
 const NAMES = ['periodlock', 'ownerlock', 'linking_pay', 'priceapprove', 'customerowner', 'contractgate',
   'closeguard', 'closedocs', 'places_docs', 'ownergate', 'linking_owner', 'orgteam', 'axleload', 'axleweigh', 'credithold',
-  'finclose'];   // 429-ب (٢٥ ديسمبر): الإقفال المالي من غير فاتورة — بوابة جديدة، وضعها من finclose_gate_mode
+  'finclose', 'offerpayterms'];   // OFFERS-EMPTY-PAY-TERMS (٢٥ ديسمبر): قبول عرض من غير شروط دفع   // 429-ب (٢٥ ديسمبر): الإقفال المالي من غير فاتورة — بوابة جديدة، وضعها من finclose_gate_mode
 const key = (name) => String(name).replace(/[^a-z0-9_]/gi, '') + '_gate_mode';
 const tbl = (name) => 'dz_' + String(name).replace(/[^a-z0-9_]/gi, '') + '_warn';
 function mode(name) {
