@@ -19073,8 +19073,26 @@ async function pageBulkOrders(main) {
 
 // ---------- #/pay-reminders — تذكير سداد آلي متدرّج ----------
 async function pagePayReminders(main) {
-  const date = h('input', { type: 'date', value: new Date().toISOString().slice(0, 10) });
+  const date = h('input', { type: 'date', value: todayISO() });   // UI-113: يوم القاهرة مش يوم UTC
   const box = h('div', {});
+  // UI-113: النص اللي اتولد يتعرض قبل ما نسجل «اتبعت»، ومعاه طريق فعلي للعميل.
+  const openReminder = (p) => {
+    const ar = String(p.body_ar || ''), en = String(p.body_en || ''), ph = String(p.client_phone || '');
+    const ta = h('textarea', { rows: 6, dir: 'rtl', readonly: 'readonly', style: 'width:100%;font:inherit;line-height:1.8' });
+    ta.value = ar || '—';
+    const acts = [];
+    if (ar) acts.push(h('button', { class: 'btn ghost sm', onclick: async () => { if (await dzCopy(ar)) toast('اتنسخ النص'); } }, 'انسخ النص'));
+    if (ph) acts.push(h('a', { class: 'btn ghost sm', href: waLink(ph, ar), target: '_blank', rel: 'noopener' }, 'افتح واتساب العميل'));
+    acts.push(h('a', { class: 'btn ghost sm', href: '#/clients/' + encodeURIComponent(p.client || ''), onclick: () => closeModal() }, 'كارت العميل'));
+    modal('تذكير السداد — ' + (p.client_name || p.client || ''), h('div', {},
+      h('p', { class: 'muted' }, 'ده النص اللي اتولد (' + (p.doc || '') + ' · درجة ' + (p.tier || '') + ' · ' + fmtNum(p.amount, 2) + '). النظام مابيبعتش لوحده — ابعته وارجع سجّل.'),
+      ta,
+      en ? h('details', {}, h('summary', {}, 'النص الإنجليزي'), h('div', { class: 'muted', style: 'white-space:pre-wrap' }, en)) : null,
+      ph ? null : h('p', { class: 'muted' }, 'مفيش رقم مسجل للعميل — سجّله من كارت العميل عشان يبقى للواتساب طريق.'),
+      h('div', { class: 'bar', style: 'margin-top:8px;justify-content:flex-start;gap:8px;flex-wrap:wrap' }, acts)), [
+      h('button', { class: 'btn', onclick: async () => { try { await api('pay-reminders/sent', { method: 'POST', body: { id: p.id } }); toast('اتسجل الإرسال'); closeModal(); load(); } catch (e) { toast(e.message, true); } } }, 'أيوه، اتبعت'),
+      h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'رجوع')], 560);
+  };
   const load = async () => {
     box.replaceChildren(h('div', { class: 'muted' }, 'جاري التحميل…'));
     try {
@@ -19084,7 +19102,7 @@ async function pagePayReminders(main) {
         h('td', {}, x.due), h('td', {}, fmtNum(x.days_late)), h('td', {}, dzBadge('درجة ' + x.tier, x.tier >= 15 ? '#F8CBAD' : '#FFF2CC'))));
       const pend = (r.pending || []).map(p => h('tr', { style: 'cursor:default' },
         h('td', { dir: 'ltr' }, p.doc), h('td', {}, p.client_name || p.client || '—'), h('td', {}, 'درجة ' + p.tier),
-        h('td', {}, fmtNum(p.amount, 2)), h('td', {}, dzBadge(p.state)), h('td', {}, h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('pay-reminders/sent', { method: 'POST', body: { id: p.id } }); toast('اتسجل الإرسال'); load(); } catch (e) { toast(e.message, true); } } }, 'سجّل إرسال'))));
+        h('td', {}, fmtNum(p.amount, 2)), h('td', {}, dzBadge(p.state)), h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => openReminder(p) }, 'اعرض النص وسجّل الإرسال'))));
       box.replaceChildren(
         h('div', { class: 'info', style: 'margin:8px 0' }, 'الدرجات: ' + (r.tiers || []).join(' / ') + ' يوم · مستحقات: ' + fmtNum(r.receivable_count) + ' · وصلت درجة تذكير: ' + fmtNum(r.due_count)),
         h('h3', {}, 'مستحق التذكير النهاردة'), due.length ? dzFeatTbl(['المستند', 'العميل', 'الباقي', 'ميعاد الاستحقاق', 'متأخر (يوم)', 'الدرجة'], due) : h('p', { class: 'muted' }, 'مفيش مستندات وصلت درجة تذكير في التاريخ ده.'),
