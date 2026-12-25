@@ -15645,20 +15645,22 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
       const socActs = socBox.querySelector('.dz-acts'); if (socActs) socActs.append(socVerify);
       socBox.append(socStat); loadChecks();
       const money2 = (v) => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });   // credit
-      const creditLimitBox = h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الحد الائتماني'), h('div', { class: 'muted' }, 'جاري التحميل…'));
+      // CREDIT-GATE (قرار محمد ٢٥ ديسمبر ٢٠٢٦ عبر main): العميل مايشوفش المصطلح المحظور ولا رقم الحد.
+      // الشاشة بقت «شروط السداد»، ولو الحد صفر بتقول الرسالة المحايدة بدل رقم.
+      const creditLimitBox = h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'شروط السداد'), h('div', { class: 'muted' }, 'جاري التحميل…'));
       api('portal/credit-limit').then((cr) => {
         const row = (k, v, cls) => h('div', { class: 'dz-sec-row' }, h('div', {}, k), h('div', { class: cls || '' }, v));
         const over = cr.status === 'تجاوز الحد';
         creditLimitBox.replaceChildren(
-          h('h4', {}, 'الحد الائتماني'),
-          h('small', { class: 'muted', style: 'display:block;margin-bottom:6px' }, 'الحد بيتقارن بالرصيد المستحق. قيمة أوامر الشغل اللي لسه ما اتنفذتش معروضة للتوضيح — الرصيد المستحق أصلاً شاملها.'),
-          row('الحد الائتماني', cr.limit > 0 ? money2(cr.limit) : 'غير محدد'),
+          h('h4', {}, 'شروط السداد'),
+          h('small', { class: 'muted', style: 'display:block;margin-bottom:6px' }, 'الرصيد المستحق وقيمة أوامر الشغل اللي لسه ما اتنفذتش معروضة للتوضيح.'),
+          cr.limit > 0 ? row('المتاح للدفع الآجل', money2(cr.limit)) : h('div', { class: 'muted', style: 'margin:6px 0' }, 'الطلبات الآجلة مش متاحة لحسابك دلوقتي — تواصل مع المبيعات.'),
           row('الرصيد المستحق', money2(cr.balance), over ? 'err' : ''),
           row('قيمة أوامر شغل لم تُنفَّذ بعد', money2(cr.open_wo_value), 'muted'),
           cr.days ? row('أيام السماح للسداد', cr.days + ' يوم') : null,
-          cr.status ? row('الحالة', cr.status, over ? 'err' : 'muted') : null,
-          (cr.decisions && cr.decisions.length) ? h('div', { style: 'margin-top:8px' }, h('small', { class: 'muted', style: 'display:block;margin-bottom:4px' }, 'آخر قرارات الحد:'), ...cr.decisions.map((d) => h('div', { class: 'muted', style: 'font-size:12.5px' }, '• ' + d.label))) : null);
-      }).catch(() => creditLimitBox.replaceChildren(h('h4', {}, 'الحد الائتماني'), h('div', { class: 'muted' }, 'غير متاح الآن.')));
+          over ? row('ملاحظة', 'على حسابك متأخرات محتاجة مراجعة — كلّم المبيعات.', 'err') : null,
+          (cr.decisions && cr.decisions.length) ? h('div', { style: 'margin-top:8px' }, h('small', { class: 'muted', style: 'display:block;margin-bottom:4px' }, 'آخر تحديثات شروط السداد:'), ...cr.decisions.map((d) => h('div', { class: 'muted', style: 'font-size:12.5px' }, '• ' + d.label))) : null);
+      }).catch(() => creditLimitBox.replaceChildren(h('h4', {}, 'شروط السداد'), h('div', { class: 'muted' }, 'غير متاح الآن.')));
       box.replaceChildren(
         h('div', { class: 'info' }, h('div', {}, h('span', {}, 'اسم المستخدم'), h('b', { dir: 'ltr' }, p.username || m.user.username)), h('div', {}, h('span', {}, 'نوع الحساب'), KIND_LBL[d.party.kind] || 'حساب'), h('div', {}, h('span', {}, 'كود الحساب'), d.party.code)),
         h('div', { class: 'grid' }, fld('name', 'الاسم *', 'text'), fld('phone', 'الموبايل', 'tel'), fld('email', 'الإيميل', 'email', 'نرسل عليه أكواد الدخول والإشعارات'), fld('address', 'العنوان'), fld('contact', 'مسؤول التواصل', 'text', 'الاسم الذي نتواصل به في مؤسستك')),

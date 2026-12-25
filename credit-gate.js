@@ -11,11 +11,19 @@ const CASH_TERMS = ['immediate', 'on_delivery', 'advance', 'cash', 'فوري', '
 function termsClass(v) { const s = String(v == null ? '' : v).trim(); if (!s) return 'unknown'; return CASH_TERMS.includes(s) ? 'cash' : 'credit'; }
 const r2 = (v) => Math.round(v * 100) / 100;
 
-// قرار محمد 2026-12-22 (أمر 046 — عبر main): مفيش ائتمان عملاء في النظام.
-// جداول الديون والأقساط (credit_notes · debt_plans · debt_installments · debt_invoices) مابتمنعش أي عميل،
-// فقبول العرض (وبعده النقلة) مايتقفلش بسبب أقساط. الدالة بترجع مسموح من أول سطر ومن غير أي حساب.
-function check() {
-  return { ok: true, over: false, limit: null, after: null };
+// قرار محمد 2026-12-25 (عبر main): الحد الافتراضي صفر لكل عميل، والبوابة لازم تشتغل عند صفر.
+// NULL مش معناه «البوابة متعطلة» — معناه صفر، أي ممنوع أي بيع بالأجل لحد ما الأدمن يحدد حد للعميل.
+// البند: CREDIT-GATE-IS-DOC-NOT-GATE — check() كانت بوابة توثيق مش بوابة منع (بترجع مسموح دايمًا).
+// اللي اتغير: check(code) بقت بتحسب فعليًا من صف العرض (قيمة الالتزام + شروط الدفع) وبترجّع
+// over/limit/after/ratio. الكاش/الدفع عند التسليم مش بيع بالأجل، فمابيتقفلش (نفس قاعدة evaluate).
+function check(code) {
+  let row = null;
+  try { row = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code || '')); } catch (e) { row = null; }
+  if (!row || !row.client) return { ok: true, over: false, limit: null, after: null };
+  const ev = evaluate(row.client, orderValue(row), { payTerms: row.pay_terms });
+  if (!ev) return { ok: true, over: false, limit: null, after: null };
+  const ratio = ev.limit > 0 ? Math.round((ev.after / ev.limit) * 100) / 100 : null;
+  return { ok: true, over: !!ev.over, limit: ev.limit, open: ev.open, order: ev.order, after: ev.after, ratio, client: ev.client, client_name: ev.client_name, msg: ev.msg, terms: ev.terms };
 }
 
 // قرار main ٢٢ ديسمبر ٢٠٢٦: الالتزام الائتماني بيعدّ كل النقلات غير الملغاة، معتمدة أو لأ.
