@@ -1916,7 +1916,8 @@ async function route(ctx) {
         ensureTripCols(); normalizeStops(b, bad); normalizeContainer(b, bad);
         // UJ-HAZ-01 (2026-12-22): تصريح المواد الخطرة لازم يتسجل على الطلب — التطبيق بيبعته والسيرفر كان بيرفضه كحقل غريب.
         { try { const _hc = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name)); if (!_hc.has('hazardous')) D.db.exec('ALTER TABLE offers ADD COLUMN hazardous TEXT'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.col' }); } catch (_) {} }
-          if (b.hazardous !== undefined) { b.hazardous = (b.hazardous === true || b.hazardous === 'true' || b.hazardous === 1 || b.hazardous === '1') ? 'نعم' : 'لا';
+          // HAZARDOUS-CLIENT-ONLY: التطبيق بيرفض المواد الخطرة، والسيرفر كان بيقبلها من الـAPI.
+          if (b.hazardous !== undefined) { require('./hazmat').assertAllowed(b.hazardous, bad); b.hazardous = (b.hazardous === true || b.hazardous === 'true' || b.hazardous === 1 || b.hazardous === '1') ? 'نعم' : 'لا';
             try { D.audit(u.username, b.hazardous === 'نعم' ? 'request_hazardous_declared' : 'request_hazardous_no', 'offers', null, { ip: clientIp(req, 60), cargo: b.cargo || null, cargo_codes: b.cargo_codes || null }); } catch (e) {} } }
         // UJ-HAZ-02 (قرار محمد 2026-12-22): تفويض الحمولة (permit_cargo_auth) بيتحط من موظف بعد ما يشوف
         // التصريح الكتابي — مش من العميل. فمش مقبول في جسم طلب البوابة (لا إنشاء ولا تعديل).
