@@ -21,7 +21,13 @@ let listRaw;
 if (LIST_OVERRIDE) listRaw = fs.readFileSync(path.resolve(LIST_OVERRIDE), 'utf8');
 else {
   try { listRaw = g('show', sha + ':test/gate-mandatory.txt'); }
-  catch (e) { console.error('GATE_LIST_MISSING ' + sha + ':test/gate-mandatory.txt — الكوميت مش فيه قايمة التيستات الإلزامية، النشر مرفوض'); process.exit(1); }
+  catch (e) {
+    console.error('GATE_LIST_MISSING ' + sha + ':test/gate-mandatory.txt');
+    console.error('  الناقص: قايمة التيستات الإلزامية test/gate-mandatory.txt في الكوميت ' + sha.slice(0, 8) + '.');
+    console.error('  الحل: اعمل دمج من الفرع اللي فيه القايمة (release-merge-1225) أو كوميت على الفرع ده بيضيف test/gate-mandatory.txt، وبعدين أعد المحاولة.');
+    console.error('  مفيش نشر قبل كده — البوابة بتوقف قبل أي لمس للشجرة الحية.');
+    process.exit(1);
+  }
 }
 const lines = listRaw.split('\n').map((s) => s.trim()).filter((s) => s && !s.startsWith('#'));
 if (!lines.length) { console.error('GATE_LIST_EMPTY — مفيش تيستات إلزامية، النشر مرفوض'); process.exit(1); }
@@ -38,7 +44,11 @@ try {
     }
     else {
       try { src = g('show', sha + ':' + tfile); }
-      catch (e) { console.error('GATE_TEST_MISSING ' + tfile + ' في ' + sha.slice(0, 8)); bad++; continue; }
+      catch (e) {
+        console.error('GATE_TEST_MISSING ' + tfile + ' في ' + sha.slice(0, 8));
+        console.error('  الناقص: ملف التيست ' + tfile + ' في الكوميت. الحل: ضيفه في كوميت على الفرع أو اعمل دمج من الفرع اللي فيه القايمة.');
+        bad++; continue;
+      }
     }
     const m = src.match(/NEEDS:\s*([^\n]+)/);
     const needs = m ? m[1].replace(/\*\/.*$/, '').replace(/\/\/.*$/, '').split(',').map((s) => s.trim()).filter(Boolean) : [];
@@ -48,7 +58,7 @@ try {
       const dest = path.join(tmp, n);
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       try { fs.writeFileSync(dest, g('show', sha + ':' + n)); }
-      catch (e) { console.error('GATE_NEED_MISSING ' + n + ' في ' + sha.slice(0, 8) + ' — التيست هيحكم بنفسه'); }
+      catch (e) { console.error('GATE_NEED_MISSING ' + n + ' في ' + sha.slice(0, 8) + ' — الملف اللي التيست بيقراه مش في الكوميت (التيست هيحكم بنفسه)'); }
     }
     const r = spawnSync(process.execPath, [path.join(tmp, tfile), tmp, ...flags], { encoding: 'utf8' });
     process.stdout.write(r.stdout || '');
