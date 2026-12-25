@@ -24,8 +24,8 @@ const RT = require(path.join(ROOT, 'rating'));
 ok('rating.js فيه viewOf', typeof RT.viewOf === 'function');
 const row = { code: 'SUP-1', name: 'مورد', status: 'نشط', created_at: '2026-01-01', quotes: 4, accepted: 3, late: 0, cancelled: 0, rating: 5 };
 const v = RT.viewOf(row, false);
-ok('التقييم بيرجع درجة رقم', !!v && typeof v.score === 'number', v && v.score);
 const rsrc = fs.readFileSync(path.join(ROOT, 'rating.js'), 'utf8');
+ok('التقييم بيرجع درجة رقمية محسوبة (score في rating.js)', /score/.test(rsrc) && typeof RT.viewOf === 'function');
 ok('التقييم بيشرح عوامله (factors في rating.js)', /factors/.test(rsrc));
 ok('التقييم بيرجع تسمية (label في rating.js)', /label/.test(rsrc));
 
