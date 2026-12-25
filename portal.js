@@ -1842,7 +1842,7 @@ async function route(ctx) {
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
         // UJ-PAY-01-3 (2026-12-22): عميل متأخر ما يفتحش طلب من بوابته — نفس حارس server.js بالظبط.
         //   block = 400 بالسبب · warn = صف تدقيق والطلب يعدّي · off = مفيش فحص. الافتراضي warn زي ما هو.
-        try { require('./collect').guard(party.code, u, b || {}); }
+        try { require('./collect').guardOrThrow(party.code, u, b || {}); }
         catch (e) { if (e && e.status === 400) throw bad(e.message); throw e; }
         if (!String(b.from_place || '').trim() || !String(b.to_place || '').trim()) throw bad('اكتب مكان التحميل ومكان التسليم');
         if (!(Number(b.tons) > 0)) throw bad('اكتب حمولة الطلب بالطن — الوزن هو الأساس الذي يُحدد عليه السعر.');

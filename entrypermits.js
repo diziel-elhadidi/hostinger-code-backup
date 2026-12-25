@@ -3,6 +3,7 @@
 // لكل نقلة لوحدها، بيانات بس (من غير QR ولا نسخة مطبوعة)، ومربوط بالنقلة والسواق والعربية وجهة التحميل.
 // ليست تصاريح الطريق الرسمية (permit_req / permit_no) — هذا تصريح دخول من العميل لجهة التحميل.
 const D = require('./db'); const K = require('./compute');
+const FR = require('./faceref');   // FACE-REF-DEAD-READERS
 // 2026-12-14 (قاعدة محمد): التخزين إنجليزي والعرض عربي
 const STATUS = ['active', 'cancelled', 'expired'];
 const LABEL = { active: 'ساري', cancelled: 'ملغي', expired: 'منتهي' };
@@ -67,7 +68,8 @@ function checks(opCode, c) {
     const nid = String(d.national_id || '').replace(/\s/g, '');
     if (!/^\d{14}$/.test(nid)) blockers.push('الرقم القومي للسائق غير مسجَّل (١٤ رقمًا)');
     if (String(d.status || '').trim() === 'غير نشط') warnings.push('حساب السواق موقوف/غير نشط');
-    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim()) warnings.push('لا صورة وجه مرجعية معتمدة للسائق');
+    // FACE-REF-DEAD-READERS (٢٥ ديسمبر ٢٠٢٦): مرجع لمستند محذوف = نفس تحذير «مفيش صورة معتمدة»
+    if (!String(d.face_ref_doc || '').trim() || !String(d.face_ref_approved || '').trim() || !FR.alive(d.face_ref_doc)) warnings.push('لا صورة وجه مرجعية معتمدة للسائق');
     if (d.approval && d.approval !== 'معتمد') warnings.push('بيانات السائق غير معتمدة (' + (d.approval || '') + ')');
   }
   if (t) {
