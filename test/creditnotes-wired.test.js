@@ -14,9 +14,8 @@ const eq = (g, w, l) => ok(Math.abs((+g) - (+w)) <= 0.011, l, `متوقع ${w} �
 const same = (g, w, l) => ok(String(g) === String(w), l, `متوقع ${w} · طلع ${g}`);
 
 const ROOT = path.join(__dirname, '..');
-const CAPROOM = fs.readFileSync(path.join(ROOT, 'caproom.js'), 'utf8');
 const SERVER = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-ok(/require\('\.\/creditnotes'\)\.route\(ctx\)/.test(CAPROOM), 'CREDIT-NOTES-SILENT-SKIP: المسار مركّب في سلسلة التوجيه (caproom → creditnotes)');
+ok(/EXT_CN = optReq\('\.\/creditnotes\.js'\)/.test(SERVER) && /'credit-notes' \? EXT_CN/.test(SERVER), 'CREDIT-NOTES-SILENT-SKIP: المسار مركّب في التوجيه (EXT_CN في server.js)');
 ok(/require\('\.\/creditnotes'\)\.ensure\(\)/.test(SERVER), 'CREDIT-NOTES-SILENT-SKIP: ensure() بتتنادى عند الإقلاع (الجدول على أي قاعدة)');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'creditnotes-'));
