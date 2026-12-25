@@ -96,7 +96,7 @@ function emptyTrucks(opts) {
   // آخر موقع تحميل معروف للعربية (من آخر نقلة مرتبطة بطلب له إحداثيات)
   const pick = new Map();
   try {
-    for (const r of D.db.prepare("SELECT o.truck, f.from_lat, f.from_lng FROM operations o JOIN offers f ON f.code=o.offer WHERE COALESCE(o.truck,'')<>'' AND f.from_lat IS NOT NULL AND f.from_lng IS NOT NULL ORDER BY o.id DESC").all()) {
+    for (const r of D.db.prepare("SELECT o.truck, f.from_lat, f.from_lng FROM operations o JOIN offers f ON f.code=o.offer WHERE COALESCE(o.truck,'')<>'' AND " + require('./opsfilter').active('o') + " AND f.from_lat IS NOT NULL AND f.from_lng IS NOT NULL ORDER BY o.id DESC").all()) {
       if (!pick.has(r.truck)) pick.set(r.truck, { lat: +r.from_lat, lng: +r.from_lng });
     }
   } catch (e) { /* مفيش طلبات مربوطة */ }
@@ -123,7 +123,7 @@ function emptyTrucks(opts) {
     const party = String(o.party || '').trim();
     if (party) {
       try {
-        for (const r of D.db.prepare("SELECT DISTINCT o.truck FROM operations o JOIN offers f ON f.code=o.offer WHERE COALESCE(o.truck,'')<>'' AND f.client=? AND f.status IN ('تم الاتفاق','مقفول','مقفلة مالياً','تم التسليم')").all(party)) agreed.add(r.truck);
+        for (const r of D.db.prepare("SELECT DISTINCT o.truck FROM operations o JOIN offers f ON f.code=o.offer WHERE COALESCE(o.truck,'')<>'' AND " + require('./opsfilter').active('o') + " AND f.client=? AND f.status IN ('تم الاتفاق','مقفول','مقفلة مالياً','تم التسليم')").all(party)) agreed.add(r.truck);
       } catch (e) { /* مفيش جدول = مفيش اتفاق معروف = الحجب بيفضل */ }
     }
   }
