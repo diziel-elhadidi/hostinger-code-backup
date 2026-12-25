@@ -18511,11 +18511,15 @@ async function pageContractBatch(main, code) {
 // 2026-12-20: منقولة من app.js — /staff/ بيقدم public/app.js
 async function pageProjects(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المشاريع')), h('p', { class: 'muted' }, 'جاري تحميل المشاريع…'));
-  let rows = [], tasks = [];
+  let rows = [], tasks = [], _tasksTimedOut = false;
   try {
     const r = await api('projects');
     rows = Array.isArray(r) ? r : ((r && r.rows) || []);
-    tasks = await api('tasks').catch(() => []);
+    // PROJECTS-SCREEN-STUCK-LOADING (٢٥ ديسمبر ٢٠٢٦): الشاشة كانت بتفضل على «جاري تحميل المشاريع…» للأبد
+    // لو نداء المهام اتعلّق (catch بيمسك الرفض بس، مش التعليق). دلوقتي للمهام مهلة، وبعدها الشاشة بترسم
+    // المشاريع من غير مهام مع تنبيه — مفيش انتظار مفتوح.
+    tasks = await Promise.race([api('tasks').catch(() => []), new Promise((res) => setTimeout(() => res(null), 8000))]);
+    if (tasks == null) { tasks = []; _tasksTimedOut = true; }
   } catch (e) {
     main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المشاريع')),
       h('div', { class: 'card' }, h('div', { class: 'err' }, (e && e.message) || 'تعذر تحميل المشاريع'), h('button', { class: 'btn', onclick: () => route() }, 'إعادة المحاولة')));
