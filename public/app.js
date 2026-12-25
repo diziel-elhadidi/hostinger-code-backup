@@ -12147,6 +12147,35 @@ function closeBox(s) {
       h('button', { class: 'btn gold', onclick: () => go(true) }, 'موافق على الإقفال'),
       h('button', { class: 'btn ghost', onclick: () => go(false) }, 'اعتراض')) : null);
 }
+// CUSTODY-ACK-SCREEN (٢٥ ديسمبر ٢٠٢٦ · مسار العميل): العميل يقر بدفع العهدة من شاشة الرحلة.
+// قبل كده الراوت (portal/ops/:code/custody-ack) كان موجود ومفيش أي واجهة بتناديه،
+// فبوابة العهدة (custodyflow.gate) كانت مستنية إقرار العميل والسواق يقف في التحميل.
+function custodyAckBox(s) {
+  const cs = s && s.custody_state; if (!cs || !cs.gate || !cs.gate.required) return null;
+  const mny = (v) => pMoney(v, s.currency);
+  const line = (l, v) => h('div', {}, h('span', {}, l), v);
+  const acked = !!cs.client_ack, driverAcked = !!cs.driver_ack;
+  const info = h('div', { class: 'info' },
+    line('مبلغ العهدة', cs.custody && cs.custody.amount != null ? mny(cs.custody.amount) : 'حسب الاتفاق'),
+    line('مكان الاستلام', (cs.custody && cs.custody.place) || 'غير مسجل'),
+    line('وقت الاستلام', (cs.custody && cs.custody.at) ? pTime(cs.custody.at) : 'غير مسجل'),
+    line('إقرارك بدفع العهدة', acked ? ('تم — ' + pTime(cs.client_ack.at) + (cs.client_ack.signer_name ? ' (' + cs.client_ack.signer_name + ')' : '')) : 'لسه مطلوب'),
+    line('إقرار السواق بالاستلام', driverAcked ? ('تم — ' + pTime(cs.driver_ack.at)) : 'لسه مطلوب'));
+  if (acked) return h('div', { class: 'panel' }, h('h4', {}, 'إقرار العهدة'), info,
+    h('div', { class: 'muted', style: 'margin-top:8px' }, cs.gate.ok ? 'الطرفين أقروا — الشاحنة مسموح لها تتحرك من التحميل.' : 'إقرارك متسجل. الشاحنة بتتحرك لما السواق يقر باستلام العهدة كمان.'));
+  if (!cs.can || !cs.can.client_ack_electronic) return h('div', { class: 'panel' }, h('h4', {}, 'إقرار العهدة'), info,
+    h('div', { class: 'asst-chk warn', style: 'margin-top:8px' }, 'مسار الإقرار الحالي ورقي موقّع — الشركة بتسجله من عندها.'));
+  const note = h('input', { type: 'text', placeholder: 'ملاحظة — اختياري', 'aria-label': 'ملاحظة على إقرار العهدة' });
+  const send = async () => {
+    try {
+      await api('portal/ops/' + encodeURIComponent(s.code) + '/custody-ack', { method: 'POST', body: { note: note.value.trim() || null, signer_kind: 'client' } });
+      toast('تم تسجيل إقرارك بدفع العهدة'); PORTAL.home = null; portalRoute();
+    } catch (e) { fail(e); }
+  };
+  return h('div', { class: 'panel' }, h('h4', {}, 'إقرار العهدة'),
+    h('div', { class: 'muted', style: 'margin-bottom:6px' }, 'العهدة بتتسلم للسواق في موقع التحميل. إقرارك إنك دفعت العهدة شرط إن الشاحنة تتحرك — والسواق بيكمل إقرار الاستلام من تطبيقه.'),
+    info, h('div', { class: 'dz-acts', style: 'margin-top:8px' }, note, h('button', { class: 'btn gold', onclick: send }, 'أقر إن العهدة اتدفعت')));
+}
 async function portalShipment(code) {
   let s; try { s = await api('portal/shipment/' + encodeURIComponent(code)); } catch (e) { portalShell('shipment', h('a', { class: 'btn ghost sm dz-back', href: '#/home' }, '→ كل الرحلات'), h('p', { class: 'err' }, e.message)); return; }
   const times = {}; for (const t of s.timeline) times[t.status] = pTime(t.at);
@@ -12157,6 +12186,7 @@ async function portalShipment(code) {
     (s.accept && s.accept.can_act) ? ownerAcceptBox(s) : null,
     (s.close && (s.close.need || s.close.decided)) ? closeBox(s) : null,
     podBoxFor(s.code, String(s.pod || '') === 'مرفوع' || s.pod === true),
+    custodyAckBox(s),
     s.settle_status && s.settle_status !== 'معتمد للصرف' && s.stage === 3 ? h('div', { class: 'asst-chk warn' }, s.settle_status === 'ناقص إثبات التسليم' ? 'مستحق الرحلة هيتحسب لك بعد رفع إثبات التسليم (إيصال الاستلام) واعتماد الحسابات. ابعته للشركة أو خلّي السائق يرفعه من تطبيقه.' : 'مستحق الرحلة تحت التسوية عند الحسابات.') : null,
     s.client_ok ? h('div', { class: 'panel truck-ok' }, h('h4', {}, 'السيارة المرشحة لرحلتك'), h('div', { class: 'info' }, row('لوحة الشاحنة', s.plate), row('نوع السيارة', s.truck_type), row('لوحة المقطورة', s.trailer), row('السائق', s.driver_name)),
       s.client_ok === 'موافق' ? h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'وافقت على السيارة') : !s.can_decide ? h('span', { class: 'badge' }, s.client_ok) : [

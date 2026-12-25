@@ -1275,7 +1275,15 @@ async function route(ctx) {
       const bc = (await readBody(req, 4000)) || {};
       try {
         const ack = require('./custodyflow').recordClientAck(code, { mode: 'electronic', signer_kind: bc.signer_kind === 'delegate' ? 'delegate' : 'client', signer_name: bc.signer_name || xc.p.name || u.name, signer_role: bc.signer_role || null, note: bc.note || null, by_user: u.username, ip: require('./netip').clientIp(req) });
-        return send(res, 200, { ok: true, ack: { at: ack.at, signer_name: ack.signer_name, signer_kind: ack.signer_kind }, custody_state: require('./custodyflow').summary(code) }), true;
+        // CUSTODY-ACK-SCREEN (٢٥ ديسمبر ٢٠٢٦ · مسار العميل): نفس الإقرار يتسجل في custodyack
+        // (custody_client_ack) — السجل اللي driver.js:202 بيقراه في الإقرار المزدوج.
+        // من غير الكتابة دي السجلين بيفضلوا منفصلين: العميل أقر في custody_acks والسواق مش شايفه.
+        let _double = null;
+        try {
+          const CA = require('./custodyack');
+          _double = CA.clientAck({ op: code, user: u, note: bc.note || null, ip: require('./netip').clientIp(req) });
+        } catch (e2) { try { D.audit(u.username, 'custody_ack_double_write_failed', 'operations', code, { err: String((e2 && e2.message) || e2).slice(0, 200) }); } catch (e3) {} }
+        return send(res, 200, { ok: true, ack: { at: ack.at, signer_name: ack.signer_name, signer_kind: ack.signer_kind }, custody_state: require('./custodyflow').summary(code), double_ack: _double ? { client_ok: !!_double.client_ok, driver_ok: !!_double.driver_ok, both: !!_double.both } : null }), true;
       } catch (e) { if (e.status === 403) throw forbid(e.message); throw bad(e.message); }
     }
     // ---- موافقة/رفض المالك على رحلة شاحنته (قرار محمد 2026-12-07) ----
