@@ -1377,7 +1377,7 @@ async function route(ctx) {
           return send(res, 200, { claims: rows.map((r) => {
             const docs = _cJSON(r.docs); const hist = _cJSON(r.history);
             const lastAt = (hist.length && (hist[hist.length - 1].at || hist[hist.length - 1].created_at)) || r.decided_at || r.notified_at || r.created_at || r.date || null;
-            return { code: r.code, type: _cType(r.incident), status: r.status || null, created_at: r.created_at || r.date || null, amount: r.amount == null ? null : +r.amount, docs_count: docs.length + _cAtts(r.code).length, last_update: lastAt };
+            return { code: r.code, invoice_no: ((require('./claimstore').invoiceOf(r) || {}).invoice_no || null), type: _cType(r.incident), status: r.status || null, created_at: r.created_at || r.date || null, amount: r.amount == null ? null : +r.amount, docs_count: docs.length + _cAtts(r.code).length, last_update: lastAt };
           }) }), true;
         }
         if (p[2] && !p[3]) {
@@ -1391,6 +1391,7 @@ async function route(ctx) {
             code: row.code, type: _cType(row.incident), status: row.status || null,
             timeline, docs: legacy.concat(files),
             amount: row.amount == null ? null : +row.amount,
+            invoice_no: ((require('./claimstore').invoiceOf(row) || {}).invoice_no || null),
             payout: { amount: null, paid_at: null, status: null }   // مفيش صرف مطالبة مسجّل في claims — بيتسجل في الحسابات
           }), true;
         }

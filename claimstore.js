@@ -65,6 +65,24 @@ function nextSeq() {
   return m ? (+m[1] + 1) : 1;
 }
 
+
+// UJ-PAY-08-1 (٢٥ ديسمبر ٢٠٢٦): المطالبة كانت «قيمة على السجل» من غير أي ربط بالفاتورة أو بكشف الحساب.
+//   كل مطالبة بتتحل لفاتورة نقلتها (نفس النقلة + نفس الطرف) — قراءة بس: مفيش أي كتابة في ledger
+//   أو client_credits أو invoices. المطالبة مستند، مش فلوس.
+function invoiceOf(row) {
+  try {
+    if (!row) return null;
+    const inc = D.db.prepare('SELECT operation FROM incidents WHERE code=?').get(String(row.incident || ''));
+    const op = inc && inc.operation ? String(inc.operation) : '';
+    if (!op) return null;
+    const r = row.party
+      ? D.db.prepare("SELECT invoice_no,issue_date,due_date,total,subtotal,status FROM invoices WHERE op_code=? AND UPPER(COALESCE(party_code,''))=UPPER(?) ORDER BY id DESC LIMIT 1").get(op, String(row.party))
+      : D.db.prepare('SELECT invoice_no,issue_date,due_date,total,subtotal,status FROM invoices WHERE op_code=? ORDER BY id DESC LIMIT 1').get(op);
+    if (!r) return null;
+    return { invoice_no: r.invoice_no, issue_date: r.issue_date || null, due_date: r.due_date || null, total: r.total == null ? null : +r.total, subtotal: r.subtotal == null ? null : +r.subtotal, status: r.status || null, op_code: op };
+  } catch (e) { return null; }
+}
+
 function view(row) {
   if (!row) return null;
   const claim = {
@@ -74,7 +92,9 @@ function view(row) {
     notifyBy: row.notify_by || null, history: parse(row.history, [])
   };
   const s = CF.summary(claim) || {};
+  const inv = invoiceOf(row);
   return Object.assign({}, claim, {
+    invoice: inv, invoice_no: inv ? inv.invoice_no : null,
     missing: s.missing || [], daysToNotify: s.daysToNotify, late: CF.isLate(claim, new Date().toISOString()),
     decision_note: row.decision_note || null, decided_by: row.decided_by || null, decided_at: row.decided_at || null,
     created_by: row.created_by || null, created_at: row.created_at || null
@@ -245,4 +265,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   return false;
 }
 
-module.exports = { ensure, open, get, list, addDoc, markNotified, setStatus, dueList, overdue, alertOverdue, monthly, route, view, STAFF, MANAGERS };
+module.exports = { invoiceOf, ensure, open, get, list, addDoc, markNotified, setStatus, dueList, overdue, alertOverdue, monthly, route, view, STAFF, MANAGERS };
