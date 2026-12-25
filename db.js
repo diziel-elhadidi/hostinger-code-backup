@@ -76,6 +76,13 @@ function migrate() {
   // EX-124: نطاق النقلة (داخلي/دولي/رفح) + دولة المكان — الحقيقة التي كانت ناقصة بدل مطابقة اسم الوجهة كنص
   if (hasTbl('operations')) { const h1 = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
     if (!h1.has('trip_scope')) db.exec('ALTER TABLE "operations" ADD COLUMN "trip_scope" TEXT'); }
+  // 2026-12-25 (قرار محمد ٣:١٧م · DWELL-FEE-APPROVAL): مبلغ العطلة الجديدة (dwell_fee) مايدخلش فاتورة
+  // النقلة غير بعد اعتماد الأدمن للمبلغ. قبل الاعتماد: مش في الفاتورة خالص.
+  if (hasTbl('operations')) { const hdw = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
+    // dwell_system: الكود بيكتبه على كل نقلة جديدة (server.js:613) ومكانش في migrate — قاعدة مبنية
+    // من schema.sql كانت بترمي «no column named dwell_system» على أي نقلة جديدة.
+    for (const c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp', 'dwell_fee_approved_by', 'dwell_fee_approved_at'])
+      if (!hdw.has(c)) db.exec(`ALTER TABLE "operations" ADD COLUMN "${c}" TEXT`); }
   // EX-124: جدول أسعار النقل الدولي المجمد — تخزين فقط في البداية (لا حساب ولا هامش ولا تحويل عملة)
   db.exec(`CREATE TABLE IF NOT EXISTS intl_rates(id INTEGER PRIMARY KEY AUTOINCREMENT,
     destination TEXT NOT NULL, country TEXT NOT NULL, dest_key TEXT NOT NULL,
