@@ -264,7 +264,21 @@ async function route(ctx) {
     if (!clientOwns(u, o)) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (p[3] === 'dwell' && method === 'GET') return send(res, 200, view(o)), true;
     // 2026-12-19: تأكيد العميل لكل علامة اتشال نهائيًا — المسار بقى بلاغ على مرحلة
-    if (p[3] === 'dwell-ack' && method === 'POST') return send(res, 410, { error: 'تأكيد العميل لكل علامة اتلغى. لو عندك خلاف على مرحلة، ابعت بلاغ على المرحلة دي من نفس الشاشة.', error_en: 'Client confirmation per mark was removed. File a report on the stage instead.', code: 'DWELL_ACK_REMOVED' }), true;
+    // 2026-12-25: إعادة فتح تأكيد العميل — تطبيق العميل المنشور لسه بيبعت POST على المسار ده
+    // (portal_service.dart dwellAck)، والرفض 410 بيكسر الشاشة عنده. التأكيد بيتسجل في dwell_json.acks
+    // كسجل فقط ومش بيدخل حساب العطلة (الحساب بيعتمد على علامات السواق + البلاغات).
+    // ملاحظة: إحياء مؤقت لحد ما محمد يقرر: نفتح المسار دائمًا ولا نشيل النداء من التطبيق.
+    if (p[3] === 'dwell-ack' && method === 'POST') {
+      const b = (await readBody(req, 4000)) || {};
+      const st = String(b.stage || '');
+      if (!STAGES.includes(st)) throw bad('مرحلة غير معروفة: ' + (st || '(فاضي)'));
+      const d = parse(o.dwell_json);
+      d.acks = d.acks || {};
+      d.acks[st] = { at: b.at ? String(b.at).slice(0, 40) : now(), at_server: now(), by: u.username, role: String(u.role || 'client'), ip: ip || null };
+      try { D.db.prepare('UPDATE operations SET dwell_json=? WHERE code=?').run(JSON.stringify(d), o.code); D.bump(); } catch (e) {}
+      const fresh = opRow(o.code) || o;
+      return send(res, 200, view(fresh)), true;
+    }
     if (p[3] === 'dwell-report' && method === 'POST') {
       const b = (await readBody(req, 4000)) || {};
       try { return send(res, 200, report({ op: o.code, stage: b.stage, note: b.note, user: u, ip })), true; }
