@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 let pass = 0, fail = 0;
-const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('x  ' + l + (x ? ' — ' + x : '')); } };
+const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } };
 
 // ---------- سيناريو ١٩: اعتماد السعر ----------
 const PG = require(path.join(ROOT, 'pricegate'));
@@ -47,4 +47,5 @@ const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 ok(/require\('\.\/payduty'\)\.assertNotSelf\(r, u\)/.test(SRV), 'سيناريو ٢٠: مسار اعتماد القيود بينادي الفحص المشترك');
 
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
+console.log('COUNTER ok=' + pass + ' bad=' + fail);
 process.exit(fail ? 1 : 0);
