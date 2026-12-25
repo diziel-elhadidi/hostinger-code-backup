@@ -10402,10 +10402,28 @@ async function pageBoard(main, key) {
       else fail(e); draw(); }
   }
   const base = (o) => (!ui.fk || o[cfg.fk] === ui.fk) && (!cfg.date || ((!ui.from || (o[cfg.date] || '') >= ui.from) && (!ui.to || (o[cfg.date] || '') <= ui.to)));
-  function filtered() { const q = ui.q.trim(); return rows.filter(o => base(o) && (!ui.st || o[cfg.st] === ui.st) && (!q || cfg.search.some(k => String(o[k] || '').includes(q)))); }
+  // UI-254: مؤشر تأخير عن ميعاد التسليم/التحميل + ترتيب بالأخطر (المتأخر الأول). «الموقع متوقف من X دقيقة»
+  // محتاج حقل عمر آخر موقع على صف النقلة من السيرفر — مش موجود على الصفوف دلوقتي، فمش مزوّد هنا.
+  const lateDays = (o) => {
+    if (key !== 'operations') return null;
+    if (['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(o.status || ''))) return null;
+    const due = o.delivery_date || o.start_date; if (!due) return null;
+    const d0 = Date.parse(String(due).slice(0, 10) + 'T00:00:00Z'), t0 = Date.parse(todayISO() + 'T00:00:00Z');
+    if (!isFinite(d0) || !isFinite(t0)) return null;
+    const d = Math.round((t0 - d0) / 86400000);
+    return d >= 0 ? d : null;
+  };
+  const lateBadge = (o) => {
+    const d = lateDays(o); if (d == null) return null;
+    if (d === 0) return h('span', { class: 'badge', style: 'background:#FFE699;color:#7a5200;font-size:.75em' }, 'مستحق النهاردة');
+    return h('span', { class: 'badge', style: 'background:#F8CBAD;color:#8a1c14;font-size:.75em;font-weight:700' }, 'متأخر ' + d + ' يوم');
+  };
+  function filtered() { const q = ui.q.trim(); const out = rows.filter(o => base(o) && (!ui.st || o[cfg.st] === ui.st) && (!q || cfg.search.some(k => String(o[k] || '').includes(q))));
+    const sev = (o) => { const d = lateDays(o); return d == null ? -1 : d; };
+    return out.slice().sort((a, b) => sev(b) - sev(a)); }
   function card(o) {
     return h('div', { class: 'opb-card', draggable: can ? 'true' : null, 'data-st': o[cfg.st], ondragstart: (e) => { e.dataTransfer.setData('text/plain', o.code); e.dataTransfer.effectAllowed = 'move'; } },
-      h('a', { href: url(o), class: 'opb-code' }, o.code), h('div', {}, cfg.name(o) || '—'), h('small', {}, cfg.sub(o) || ''), cfg.date ? h('small', {}, o[cfg.date] || '') : null,
+      h('a', { href: url(o), class: 'opb-code' }, o.code), h('div', {}, cfg.name(o) || '—'), h('small', {}, cfg.sub(o) || ''), cfg.date ? h('small', {}, o[cfg.date] || '') : null, lateBadge(o),
       bolOf(o) ? h('a', { href: '#/bol/' + encodeURIComponent(bolOf(o)), style: 'font-size:.78em;display:inline-block;margin:2px 0;font-weight:700' }, 'بوليصة ' + bolOf(o)) : null,
       can ? h('select', { class: 'opb-mv', title: 'نقل إلى حالة', onchange: (e) => { const v = e.target.value; e.target.value = ''; move(o, v); } }, h('option', { value: '' }, 'نقل إلى…'), ...STS.filter(s => s !== o[cfg.st]).map(s => h('option', { value: s }, s))) : null);
   }
