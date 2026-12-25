@@ -210,7 +210,8 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
   // ١٣) warngate: تلات أوضاع — warn (افتراضي من ٢٥ ديسمبر) / block / off — الهدف النهائي block (بند PAYMENT-GATES-13-OF-15-WARN مفتوح)
   const WG = require(path.join(ROOT, 'warngate.js'));
-  ok(WG.NAMES.length === 16 && !WG.NAMES.includes('easykash_withdraw') && WG.NAMES.includes('axleload') && WG.NAMES.includes('axleweigh') && WG.NAMES.includes('credithold'), 'warngate: ١٦ بوابة (easykash_withdraw اتشالت، axleload + axleweigh + credithold اتضافوا)', WG.NAMES);
+  // ٢٥ ديسمبر: البوابات بقت ١٧ (زادوا finclose وofferpayterms)
+  ok(WG.NAMES.length === 17 && !WG.NAMES.includes('easykash_withdraw') && WG.NAMES.includes('axleload') && WG.NAMES.includes('axleweigh') && WG.NAMES.includes('credithold') && WG.NAMES.includes('finclose') && WG.NAMES.includes('offerpayterms'), 'warngate: ١٧ بوابة (easykash_withdraw مشيلة، axleload + axleweigh + credithold + finclose + offerpayterms)', WG.NAMES);
   const HARD = ['contractgate', 'closedocs'];   // 2026-12-21: البوابتين دول HARD في warngate.js (block بالقرار) — التيست كان بيفترض إن كلهم off
   ok(WG.NAMES.every((n) => (HARD.includes(n) ? WG.mode(n) === 'block' : WG.mode(n) === 'warn')), 'warngate: الافتراضي warn لكل البوابات ما عدا بوابتين HARD (contractgate، closedocs)', WG.NAMES.filter((n) => WG.mode(n) !== 'off' && !HARD.includes(n)));
   SETTINGS.periodlock_gate_mode = 'off';   // ٢٥ ديسمبر: الافتراضي بقى warn — بنثبّت off عشان نقيس سلوكه
