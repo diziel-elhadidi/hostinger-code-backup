@@ -1122,73 +1122,82 @@
 | WP-13 ⚠️ | `wp-13.named.test.cjs` | `43ce263e` | ✗ x WP-13: roadexp.test.cjs وقع (1) — Error: Cannot find module '../roadexp' | `b0e36178` |
 | WP-27 ⚠️ | `wp-27.named.test.cjs` | `612b0a81` | ✗ x WP-27: wp27-fund.test.js وقع (1) — TypeError: P.distributionEntries is not a function | `1f3bbc58` |
 
-## تيست بيفشل على HEAD — محتاج مراجعة
+## الإصلاح مش مدموج في الفرع (44)
 
-| البند | التيست | سطر الفشل على HEAD |
+تيستها بيفشل على HEAD لأن كوميت الإصلاح مش من أسلاف HEAD. ممكن يكون اتعمل نفس الحاجة بطريقة تانية؛ ماراجعتش ده.
+
+| البند | الإصلاح | الفرع |
 |---|---|---|
-| ARCHIVE-NAME-COLLISION | `test/archive-name-collision.test.cjs` | ✗ x ARCHIVE-NAME-COLLISION: (١) archiveName موجودة وبترجّع اسم |
-| AUDIT-NO-CODE | `test/audit-no-code.test.js` | ✗ x AUDIT-NO-CODE: ٢) التسجيل بقى في after(code) —     const _uv = String(input.unit).trim();     if (_allowed. |
-| BACKUP-CHECK-FALSE-DELIVERED | `test/backup-check-false-delivered.test.cjs` | ✗ x BACKUP-CHECK-FALSE-DELIVERED: (أ) بصمة غلط = مش DELIVERED — "DELIVERED ¦ name=dz-2026-12-25-0300.dzbk ¦ kid=k1 ¦ age_h=2.0 ¦ file=presen |
-| BOL-AND-INSURE-GATES-DENY | `test/gates-bol-insure-deny-1222.test.js` | ✗ x BOL-AND-INSURE-GATES-DENY: غياب المفتاح: تحميل من غير بوليصة = مرفوض — عدّى من غير بوليصة: {"ok":true,"off":true} |
-| BOL-OFFER-READ-SILENT | `test/bol-offer-read-silent.test.js` | ✗ x BOL-OFFER-READ-SILENT: فشل القراءة مسجَّل سبب منع واحد صريح في snapshot.missing  ["parties.operator.name","route.distance_km","truck.hea |
-| BULK-CTX | `test/createguard-paths.named.test.cjs` | ✗ x BULK-CTX: CREATE-GUARD-PATHS: مناقصة: عميل حده ٥٠٠٠ وطلب ٦٠٠٠ ⇒ مرفوض — null |
-| CARGO-FREE-TEXT | `test/cargo-free-text.test.js` | ✗ x CARGO-FREE-TEXT: cargo-free-text.test.js وقع (1) — Error: Cannot find module '../cargotext' |
-| CLOSE-GUARD-BOOT | `test/closeguard-boot-and-precheck.test.js` | ✗ x CLOSE-GUARD-BOOT: ١) الـtriggers موجودة على القاعدة بعد تحميل السيرفر :: عدد: 0 |
-| COLLECT-FAIL-LOUD | `test/collect-fail-loud-1225.test.js` | ✗ x COLLECT-FAIL-LOUD: ١) فشل قراءة التحصيل بيرمي — مش بيرجّع نقلة «مدفوع صفر» في السكوت — returned undefined rows |
-| COMPUTED-OP-404 | `test/computed-op-404-message-1225.test.js` | ✗ x COMPUTED-OP-404: ١) ٤٠٩ — مش ٤٠٤ (كان بيقول النقلة مش موجودة) — 404 |
-| CREATE-GUARD-ONE-DOOR | `test/createguard.named.test.cjs` | ✗ x CREATE-GUARD-ONE-DOOR: الفحص وقع — Cannot find module '../createguard' |
-| CREATE-GUARD-PATHS | `test/createguard-paths.named.test.cjs` | ✗ x CREATE-GUARD-PATHS: مناقصة: عميل حده ٥٠٠٠ وطلب ٦٠٠٠ ⇒ مرفوض — null |
-| CREDIT-LIMIT-NOT-ON-PORTAL-PATH | `test/credit-limit-portal-path.test.js` | ✗ x CREDIT-LIMIT-NOT-ON-PORTAL-PATH: البوابة متنادية على مسار طلب العميل (portal.js) — مش متنادية |
-| CUSTODY-ACK-SCREEN | `test/custody-ack-screen.test.js` | ✗ x CUSTODY-ACK-SCREEN: ونفس الإقرار في custodyack (custody_client_ack) — السجلين متطابقين |
-| CUSTODYACK-SWALLOWED-AUDIT | `test/custodyack-swallowed-audit.test.js` | ✗ x CUSTODYACK-SWALLOWED-AUDIT: ٣) لو التدقيق وقع، الإقرار مابينجحش بصمت :: null |
-| DATA-CARGO-VALUE | `test/data-cargo-value-web-field.test.js` | ✗ x DATA-CARGO-VALUE: خانة قيمة الشحنة في بوابة الويب بعنوانها الجديد |
-| DELIVER-GATE | `test/uj-deliver-gate.test.js` | ✗ x DELIVER-GATE: سيناريو ٥: شركة آجل (credit30 من العرض) ومتحصّل صفر → التسليم يعدي |
-| DOC-HTTP-EVIDENCE-DEAD | `test/doc-http-evidence-dead.test.js` | ✗ x DOC-HTTP-EVIDENCE-DEAD: ١) الدوال مصدّرة |
-| DOCS-GATE-READ | `test/docsgate-read-1222.test.js` | ✗ x DOCS-GATE-READ: - رخصة عربية: مرفق مرفوع وحالته فاضية (مش معتمد) = مرفوضة — الثغرة مقفولة |
-| DOCS-GATE-READ-2 | `test/docsgate-read-1222.test.js` | ✗ x DOCS-GATE-READ-2: - رخصة عربية: مرفق مرفوع وحالته فاضية (مش معتمد) = مرفوضة — الثغرة مقفولة |
-| DRILL-TEMPLATE | `test/drill-template.test.js` | ✗ x DRILL-TEMPLATE: تعليق شبه جدول مابيكسرش العدّ (rc=0) — {"rc":3,"names":3,"tables":1,"stdout":"TPL_NAMES=3 TPL_TABLES=1\n"} |
-| DRIVER-CUSTODY-ACK-MISSING | `test/custody-ack-screen.test.js` | ✗ x DRIVER-CUSTODY-ACK-MISSING: CUSTODY-ACK-SCREEN: ونفس الإقرار في custodyack (custody_client_ack) — السجلين متطابقين |
-| DRIVER-ROUTER-SWALLOWS-NAMESPACE | `test/driver-router-fallthrough.test.cjs` | ✗ x DRIVER-ROUTER-SWALLOWS-NAMESPACE: DRIVER-ROUTER: المسار بيوصل للراوتر اللي بعد driver.js (مش 404 من driver.js)  — 404 غير موجود |
-| DWELL-LINE-UNAVAILABLE | `test/dwell-line-unavailable.test.js` | ✗ x DWELL-LINE-UNAVAILABLE: فشل حساب العطلة مارجّعش فاتورة ناقصة في السكوت  [{"description":"نولون النقل","qty":1,"unit":"نقلة","unit_price" |
-| EASYCASH-FEE | `test/easykash-fee-setting.test.js` | ✗ x EASYCASH-FEE: easykash-fee-setting.test.js وقع (1) — TypeError: PL.feePct is not a function |
-| EASYCASH-FEE-NOT-ON-CLIENT | `test/easycash-fee-not-on-client.test.js` | ✗ x EASYCASH-FEE-NOT-ON-CLIENT: الفرق الكبير مش بيرمي AMOUNT_MISMATCH :: المبلغ في الـ callback 1100 غير مطابق للمستحق 1000 |
-| FM-41 | `test/agent-targets-203.test.cjs` | ✗ x FM-41: agent-targets-203.test.cjs وقع (1) — TypeError: A.thisPeriod is not a function |
-| GATES-DENY-DEFAULT | `test/gates-deny-default-1222.test.js` | ✗ x GATES-DENY-DEFAULT: norm: true = منع — WG.norm is not a function |
-| GL-AUDIT-1225 | `test/gl-audit-trail-1225.test.js` | ✗ x GL-AUDIT-1225: ١) صف تدقيق واحد بعد الإنشاء — 0 |
-| GL-FOUR-EYES-1225 | `test/gl-four-eyes-null-maker-1225.test.js` | ✗ x GL-FOUR-EYES-1225: ٢) اعتماد قيد بلا منشئ -> 403 (كان 200 على الأب) — 200 {"id":2,"no":"JE-00002","entry_date":"2026-12-25","memo":"قيد  |
-| GUARDS-CREDIT-OFFERS | `test/credit-block-offers.test.js` | ✗ x GUARDS-CREDIT-OFFERS: ٢) الرفض اتسجل في التدقيق :: مفيش صف audit |
-| JOURNAL-INVOICE-SILENT | `test/silent-catch-money-1225.test.js` | ✗ x JOURNAL-INVOICE-SILENT: ١) فشل قراءة الفواتير الصادرة بيرمي — مش _invOf فاضية في السكوت — returned 0 entries |
-| MONEY-CATCHES-1223 | `test/money-catches-1223.test.js` | ✗ x MONEY-CATCHES-1223: ١) مفيش catch فاضي في opCollected (كان بيفضي خريطة المحصّل) |
-| NOTEST-FAIL-CLOSED | `test/collect-fail-loud-1225.test.js` | ✗ x NOTEST-FAIL-CLOSED: ١) فشل قراءة التحصيل بيرمي — مش بيرجّع نقلة «مدفوع صفر» في السكوت — returned undefined rows |
-| PAYMENT-GATES-13-OF-15-WARN | `test/payment-gates-all-block.test.js` | ✗ x PAYMENT-GATES-13-OF-15-WARN: PAYMENT-GATES: عدد البوابات ١٥ — 17 |
-| PAYTRANSFER-EXPIRE-SILENT | `test/silent-catch-money-1225.test.js` | ✗ x PAYTRANSFER-EXPIRE-SILENT: ١) فشل قراءة الفواتير الصادرة بيرمي — مش _invOf فاضية في السكوت — returned 0 entries |
-| PRICE-APPROVAL-ON-AGREEMENT | `test/price-approval-on-agreement.named.test.cjs` | ✗ x PRICE-APPROVAL-ON-AGREEMENT: «تم الاتفاق» من غير اعتماد ⇒ مرفوض — 200 {"ok":true,"changed":["status"]} |
-| SEED-DATA-NOT-FLAGGED-TEST | `test/health-orphans-ignores-disabled.test.js` | ✗ x SEED-DATA-NOT-FLAGGED-TEST: SEED-DATA · حساب معطّل بلا طرف مش بيخلّي الحالة degraded :: ["C-GONE-OFF","C-GONE-ON"] |
-| TARIFF-RANGE-NOT-PERSISTED | `test/tariff-range-persisted.test.js` | ✗ x TARIFF-RANGE-NOT-PERSISTED: TARIFF-RANGE: النطاق الأدنى −١٥٪ = ١٧٠٠٠ (كان مش موجود خالص) — متوقع 17000 · طلع undefined |
-| TAX-SCREEN-VS-INVOICES-API-MISMATCH | `test/tax-screen-vs-invoices.test.js` | ✗ x TAX-SCREEN-VS-INVOICES-API-MISMATCH: TAX-SCREEN: عمود الشاشة اسمه «عدد الحركات الضريبية» مش «عدد الفواتير» |
-| UA-BLOCK-LOGIN | `test/ua-block-login.test.js` | ✗ x UA-BLOCK-LOGIN: (١) UA diziel-ai-staff/1 => 403 — status 401 body={"error":"اسم المستخدم أو كلمة المرور غير صحيحة","error_en":"Wrong use |
-| UI-009 | `test/ui-009.test.js` | ✗ x UI-009: قبل الإلغاء فيه askConfirm |
-| UI-231 | `test/ui-231.test.js` | ✗ x UI-231: «الصفحة غير موجودة» موجودة |
-| UI-264 | `test/ui-264.test.js` | ✗ x UI-264: مفيش err.textContent = e.message غير محمي — باقي: 3 |
-| UJ-AGENT-12 | `test/uj-shipment-source.test.js` | ✗ x UJ-AGENT-12: UJ-ORDER-20 النقلة في شاشة العمليات بتورّث مصدر الطلب وشروطه — شروط الطلب مش واصلة للنقلة: {"pay_terms":null,"pay_method":n |
-| UJ-AQC-7 | `test/uj-aqc-7-client-retention.test.js` | ✗ x UJ-AQC-7: القيمة الافتراضية ٩٠ من الإعدادات مش من الكود — {} |
-| UJ-CLIENT-08 | `test/uj-hide-commission.test.js` | ✗ x UJ-CLIENT-08: النولون لسه ظاهر للعميل |
-| UJ-CLIENT-10 | `test/track-client-hidden-fields.test.js` | ✗ x UJ-CLIENT-10: TRACK-CLIENT-HIDDEN-FIELDS: حمولة العميل بترجع — null |
-| UJ-DISP-03 | `test/uj-disp-03-agent-report.test.js` | ✗ x UJ-DISP-03: الوكيل بيرفع بلاغ من تطبيقه :: 404 {"error":"غير موجود","error_en":"Not found"} |
-| UJ-DRIVER-08 | `test/uj-driver-08.test.js` | ✗ x UJ-DRIVER-08: /supplier/ زي ما هو (مالوش علاقة بالبند) |
-| UJ-L10N-TEXT | `test/uj-l10n-text-match.test.js` | ✗ x UJ-L10N-TEXT: نص التعليق بيتعرض خام (dzRaw) |
-| UJ-MGR-1 | `test/uj-mgr-1.test.js` | ✗ x UJ-MGR-1: شاشة المدير مربوطة في قايمة الداشبورد للمدير بس — لينك الشاشة مش متوصل بالصفحة |
-| UJ-OFF-2.2 | `test/uj-off-2-2-company-doc-fields.test.js` | ✗ x UJ-OFF-2.2: ورقة من غير بيانات → مرفوضة — 200 {"ok":true,"doc":{"id":1,"title":"موافقة الوزارة","number":"","category":"","issue":null," |
-| UJ-ORDER-20 | `test/uj-shipment-source.test.js` | ✗ x UJ-ORDER-20: UJ-ORDER-20 النقلة في شاشة العمليات بتورّث مصدر الطلب وشروطه — شروط الطلب مش واصلة للنقلة: {"pay_terms":null,"pay_method":n |
-| UJ-OWNER-14 | `test/uj-shipment-source.test.js` | ✗ x UJ-OWNER-14: UJ-ORDER-20 النقلة في شاشة العمليات بتورّث مصدر الطلب وشروطه — شروط الطلب مش واصلة للنقلة: {"pay_terms":null,"pay_method":n |
-| UJ-PAY-08-1 | `test/uj-pay-08-1-claim-invoice-link.test.js` | ✗ x UJ-PAY-08-1: uj-pay-08-1-claim-invoice-link.test.js وقع (1) — Error: NOT NULL constraint failed: invoices.created_at |
-| UJ-PRICE-17 | `test/uj-price-17-confirm-price.test.js` | ✗ x UJ-PRICE-17: تأكيد السعر المرسل بيعدي :: 400 {"error":"تعديل مبلغ بعد الإصدار أو التحصيل محتاج سبب مكتوب — ابعت الهيدر X-Edit-Reason."," |
-| UJ-SEC-PARTYROLES | `test/partyroles.test.cjs` | ✗ x UJ-SEC-PARTYROLES: المالك: أسطول وطلب نقل بدون موافقة عربية — {"driver_phone":true,"map":true,"request":true,"approve_truck":false,"flee |
-| UJ-SET-02-1 | `test/uj-set-02-settings-atomic.test.js` | ✗ x UJ-SET-02-1: كل مفتاح محمي موجود في الفحوص المسبقة — dwell_fee_invoice |
-| UJ-SOC-3 | `test/ujmisc-soc3-job.test.js` | ✗ x UJ-SOC-3: socialTick مصدَّر |
-| UJ-TRUCK-09 | `test/uj-truck-09-10-accept.test.js` | ✗ x UJ-TRUCK-09: UJ-TRUCK-10: وعربية الشركة بتبدأ على طول :: لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة. |
-| UJ-TRUCK-10 | `test/uj-truck-09-10-accept.test.js` | ✗ x UJ-TRUCK-10: وعربية الشركة بتبدأ على طول :: لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة. |
-| WB-03-06 | `test/wb-03-06-tel-links-exist.test.js` | ✗ x WB-03-06: ٣) زر «اتصال» بتاع الشركة موجود |
+| ARCHIVE-NAME-COLLISION | `3e5a1602` | `instinct/proof-builds-batch2` |
+| AUDIT-NO-CODE | `33b5606e` | `instinct/staff-path-1225` |
+| BACKUP-CHECK-FALSE-DELIVERED | `48c52d86` | `instinct/proof-builds-batch2` |
+| BOL-AND-INSURE-GATES-DENY | `90259329` | `instinct/gates-failclosed-1222` |
+| BOL-OFFER-READ-SILENT | `5bf7954b` | `instinct/journal-audit-1225` |
+| BULK-CTX | `ce5bd092` | `instinct/createguard-1225` |
+| CARGO-FREE-TEXT | `83107855` | `instinct/staff-path-1225` |
+| CLOSE-GUARD-BOOT | `b42f0323` | `instinct/it-path-20261225` |
+| COLLECT-FAIL-LOUD | `31cae0e5` | `instinct/journal-audit-1225` |
+| COMPUTED-OP-404 | `3a54a1c0` | `instinct/journal-audit-1225` |
+| CREATE-GUARD-ONE-DOOR | `d333f61e` | `instinct/createguard-1225` |
+| CREATE-GUARD-PATHS | `0771aec9` | `instinct/createguard-1225` |
+| CREDIT-LIMIT-NOT-ON-PORTAL-PATH | `04928967` | `instinct/client-path-1225` |
+| CUSTODY-ACK-SCREEN | `80c80d42` | `instinct/client-path-1225` |
+| DATA-CARGO-VALUE | `87e53925` | `instinct/client-path-1225` |
+| DOC-HTTP-EVIDENCE-DEAD | `2f33156f` | `instinct/staff-path-1225` |
+| DOCS-GATE-READ | `6cc9c85f` | `instinct/docsgate-read-1222` |
+| DOCS-GATE-READ-2 | `eec1e6c3` | `instinct/docsgate-read-1222` |
+| DRILL-TEMPLATE | `8d458b3a` | `instinct/drill-template-1225` |
+| DRIVER-CUSTODY-ACK-MISSING | `80c80d42` | `instinct/client-path-1225` |
+| DRIVER-ROUTER-SWALLOWS-NAMESPACE | `95244fde` | `instinct/driver-router-fallthrough` |
+| DWELL-LINE-UNAVAILABLE | `b417969f` | `instinct/journal-audit-1225` |
+| EASYCASH-FEE | `f8c3f653` | `instinct/client-path-1225` |
+| EASYCASH-FEE-NOT-ON-CLIENT | `00685810` | `instinct/client-path-1225` |
+| GATES-DENY-DEFAULT | `0072b865` | `instinct/gates-failclosed-1222` |
+| GL-AUDIT-1225 | `0d195261` | `instinct/journal-audit-1225` |
+| GL-FOUR-EYES-1225 | `e19706e5` | `instinct/journal-audit-1225` |
+| JOURNAL-INVOICE-SILENT | `f8af5e21` | `instinct/journal-audit-1225` |
+| NOTEST-FAIL-CLOSED | `31cae0e5` | `instinct/journal-audit-1225` |
+| PAYMENT-GATES-13-OF-15-WARN | `58afeeba` | `instinct/accountant-6a` |
+| PAYTRANSFER-EXPIRE-SILENT | `f8af5e21` | `instinct/journal-audit-1225` |
+| PRICE-APPROVAL-ON-AGREEMENT | `f58ed891` | `instinct/createguard-1225` |
+| SEED-DATA-NOT-FLAGGED-TEST | `8f49fd51` | `instinct/admin-agent-path` |
+| TARIFF-RANGE-NOT-PERSISTED | `82e6c457` | `instinct/accountant-6a` |
+| TAX-SCREEN-VS-INVOICES-API-MISMATCH | `abf42362` | `instinct/accountant-6a` |
+| UA-BLOCK-LOGIN | `15cb3747` | `instinct/money-sec-1225` |
+| UJ-AQC-7 | `cc848d75` | `instinct/client-path-1225` |
+| UJ-CLIENT-10 | `798a8dfb` | `instinct/client-path-1225` |
+| UJ-DISP-03 | `6faaa9df` | `instinct/client-path-1225` |
+| UJ-OFF-2.2 | `26028e4c` | `instinct/client-path-1225` |
+| UJ-PAY-08-1 | `fd133a6e` | `instinct/client-path-1225` |
+| UJ-PRICE-17 | `cf8ef2f6` | `instinct/client-path-1225` |
+| UJ-TRUCK-09 | `7c6f9e33` | `instinct/client-path-1225` |
+| UJ-TRUCK-10 | `7c6f9e33` | `instinct/client-path-1225` |
+
+## مدموج واتكسر بعد كده (19) — محتاج مراجعة
+
+«الكوميت» = أول كوميت بعد الإصلاح التيست بيفشل عنده (بحث تنصيف). ممكن يكون تغيير مقصود والتيست قديم، أو عيب.
+
+| البند | الكوميت | رسالته |
+|---|---|---|
+| CUSTODYACK-SWALLOWED-AUDIT | `29705c7c` | merge instinct/staff-path-1225 (58b4d6cf) |
+| DELIVER-GATE | `f2ca7557` | merge build/GUARDS-ZERO-1222 (9e01dda6) — ضمانات fail-closed |
+| FM-41 | `c6d2b26b` | تفصيح ٣٢ نص ظاهر + بند الفاتورة الضريبية · بند ٢٠٣ على مواصفة البوابة · 121: الشريط أول عنصر. wording 32/32 · agenttargets 32/32 · 121 21/21 |
+| GUARDS-CREDIT-OFFERS | `7b4065bc` | GUARDS-CREDIT-REVERT: شيل حاجز الائتمان الميت — قرار محمد مفيش حجب ائتمان خالص |
+| MONEY-CATCHES-1223 | `cdbea778` | دمج build/AGENT-COMM-SETTING-1224 (a7b902ea) في release-merge-1225 — نسب النقلة ٣/٥/٢ (أمر main ٢٥ ديسمبر) |
+| UI-009 | `cdbea778` | دمج build/AGENT-COMM-SETTING-1224 (a7b902ea) في release-merge-1225 — نسب النقلة ٣/٥/٢ (أمر main ٢٥ ديسمبر) |
+| UI-231 | `78ecd965` | merge instinct/proof-sharp-1225 (0255cfde): ١٣ تيست إثبات سلوكي، كوميت لكل بند — ملفات test/ بس |
+| UI-264 | `0a2f1296` | merge instinct/proof-builds-batch2 (16adcc10): collect.js اتحاد — فشل القراءة 409 في كل الأوضاع (بما فيها warn) · مفيش عميل 400 · warn للسيا |
+| UJ-AGENT-12 | `659e3ae5` | PORTAL-PRICE-FIELDS-WRITABLE — العميل مايكتبش حقول فلوس على طلبه (قرار محمد 2026-12-25) |
+| UJ-CLIENT-08 | `a3a9ef52` | UJ-CLIENT-08: العمولة متضمّنة في نولون العميل — البنود بتجمع للإجمالي ومفيش سطر عمولة |
+| UJ-DRIVER-08 | `78ecd965` | merge instinct/proof-sharp-1225 (0255cfde): ١٣ تيست إثبات سلوكي، كوميت لكل بند — ملفات test/ بس |
+| UJ-L10N-TEXT | `cdbea778` | دمج build/AGENT-COMM-SETTING-1224 (a7b902ea) في release-merge-1225 — نسب النقلة ٣/٥/٢ (أمر main ٢٥ ديسمبر) |
+| UJ-MGR-1 | `78ecd965` | merge instinct/proof-sharp-1225 (0255cfde): ١٣ تيست إثبات سلوكي، كوميت لكل بند — ملفات test/ بس |
+| UJ-ORDER-20 | `659e3ae5` | PORTAL-PRICE-FIELDS-WRITABLE — العميل مايكتبش حقول فلوس على طلبه (قرار محمد 2026-12-25) |
+| UJ-OWNER-14 | `659e3ae5` | PORTAL-PRICE-FIELDS-WRITABLE — العميل مايكتبش حقول فلوس على طلبه (قرار محمد 2026-12-25) |
+| UJ-SEC-PARTYROLES | `cdbea778` | دمج build/AGENT-COMM-SETTING-1224 (a7b902ea) في release-merge-1225 — نسب النقلة ٣/٥/٢ (أمر main ٢٥ ديسمبر) |
+| UJ-SET-02-1 | `78ecd965` | merge instinct/proof-sharp-1225 (0255cfde): ١٣ تيست إثبات سلوكي، كوميت لكل بند — ملفات test/ بس |
+| UJ-SOC-3 | `0b7ad7c1` | Merge remote-tracking branch 'origin/batch-money-fixes-1225' into HEAD |
+| WB-03-06 | `fad98b08` | دمج instinct/staff-path-1225 في release-merge-1225 (آخر دمج في الدفعة) |
 
 ## ليه تيست بس مطلعش منه دليل
 
