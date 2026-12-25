@@ -29,7 +29,6 @@ function usedFor(code, m) {
 async function route(ctx) {
   const { res, p, method, send, readBody, bad, forbid, nf, u } = ctx;
   if (await require('./periodlock').route(ctx)) return true;   // قفل الفترات: /api/periodlock (قرار محمد ٩ ديسمبر)
-  if (await require('./creditnotes').route(ctx)) return true;   // CREDIT-NOTES-SILENT-SKIP (بند 73): إشعارات الدائن كانت مكتوبة ومش موصولة بأي مسار
   if (p[0] !== 'spend-caps') return false;
   if (!u) throw forbid('سجّل الدخول');
   if (!isOwner(u)) throw forbid('سقف المصروف يحدده صاحب الشاحنة وحده — وهذه الشاشة للمالك.');
