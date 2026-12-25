@@ -1,7 +1,8 @@
 'use strict';
 // test/dwell-fee-invoice.test.cjs — DWELL-FEE-NOT-INVOICED (٢٥ ديسمبر ٢٠٢٦ — قرار محمد عبر main).
-// أربع حالات: مقفول = صفر سطور عطلة · مفتوح = سطر واحد بقيمة أيام × سعر يوم العقد · مفيش سطرين أبدًا ·
-// مفتاح الفتح للمالك/المفوّض بالاسم بس (الأدمن لأ) وكل تغيير ليه سطر تدقيق.
+// القاعدة: نظام العطلة بيتثبت على النقلة وقت إنشائها (dwell_system). القديم c_det · الجديد dwell_fee.
+// خمس حالات: قديمة = c_det بس · جديدة = dwell_fee بس · مفيش نقلة بتاخد الاتنين · المفتاح مقفول = صفر سطور ·
+// الأدمن مش قادر يفتح المفتاح (مالك أو مفوّض بالاسم بس).
 const H = require('./_ujops');
 const { D } = H.boot('dwellinv');
 const t = H.harness();
@@ -11,7 +12,7 @@ const IV = require('../invoices');
 const DW = require('../dwell');
 DW.ensure();
 
-// عطلة حقيقية من علامات السواق: ٢٤ ساعة انتظار على التحميل (سماح ٦) = ١٨ ساعة بلوكات = يوم واحد
+// عطلة حقيقية من علامات السواق: ٢٤ ساعة انتظار على التحميل (سماح ٦) = ١٨ ساعة = يوم واحد
 D.db.prepare('UPDATE operations SET dwell_json=? WHERE code=?')
   .run(JSON.stringify({ marks: { load_arrived: { at: '2026-12-20T00:00:00Z' }, load_done: { at: '2026-12-21T00:00:00Z' } } }), s.op);
 const raw = D.db.prepare('SELECT * FROM operations WHERE code=?').get(s.op);
@@ -19,45 +20,43 @@ const dwl = DW.invoiceLines(raw);
 const billedHours = (dwl.lines || []).filter((l) => l.kind === 'dwell').reduce((a, l) => a + (+l.billed_hours || 0), 0);
 t.ok(billedHours === 18, 'عطلة السواق بتحسب ١٨ ساعة بلوكات (٢٤ انتظار − ٦ سماح)', billedHours);
 
-// c_det عمود محسوب مش مخزّن — بنحطه على صف الحساب زي ما compute بيرجّعه
-// client_price في compute بيضم c_det جوّاه (compute.js:379) — بنحاكي ده: ١٠٠ نولون + ٧٠٠ عطلة
-const _base = K.computeAll().maps.ops.get(s.op);
-const op = Object.assign({}, _base, { c_det: 700, c_det_rate: 700, client_price: Number(_base.client_price || 0) + 700 });
-const dwellLines = (r) => (r.lines || []).filter((l) => /عطلة/.test(String(l.description || '')));
+const base = K.computeAll().maps.ops.get(s.op);
+// نقلة قديمة: نظامها c_det، وعطلة قديمة ٧٠٠ جوه client_price
+const opOld = Object.assign({}, base, { dwell_system: 'c_det', c_det: 700, c_det_rate: 700, client_price: Number(base.client_price || 0) + 700 });
+// نقلة جديدة: نظامها dwell_fee، وبنحط c_det=700 برضه عشان نثبت إنه بيتشال
+const opNew = Object.assign({}, base, { dwell_system: 'dwell_fee', c_det: 700, c_det_rate: 700, client_price: Number(base.client_price || 0) + 700 });
+const oldLine = (r) => (r.lines || []).filter((l) => String(l.description) === 'عطلة');
+const newLine = (r) => (r.lines || []).filter((l) => l.unit === 'يوم' && /عطلة/.test(String(l.description)));
 
-// ١) المفتاح مقفول (الافتراضي) = صفر سطور عطلة، والوعاء مشلول منه c_det
-const off = IV.linesFor(op);
-t.ok(dwellLines(off).length === 0, 'المفتاح مقفول: صفر سطور عطلة في الفاتورة', JSON.stringify(dwellLines(off)));
-t.ok(off.subtotal < Number(op.client_price), 'المفتاح مقفول: إجمالي الفاتورة أقل من client_price بمقدار العطلة القديمة (اتشالت)', JSON.stringify({ subtotal: off.subtotal, price: op.client_price }));
-t.ok(off.subtotal > 0, 'الوعاء بعد شيل العطلة القديمة فضل موجب (مفيش سالب)', off.subtotal);
+// ١) المفتاح مقفول (الافتراضي) = صفر سطور عطلة للنقلتين
+const offOld = IV.linesFor(opOld), offNew = IV.linesFor(opNew);
+t.ok(oldLine(offOld).length === 0 && newLine(offOld).length === 0, 'المفتاح مقفول: صفر سطور عطلة للنقلة القديمة', JSON.stringify(offOld.lines));
+t.ok(oldLine(offNew).length === 0 && newLine(offNew).length === 0, 'المفتاح مقفول: صفر سطور عطلة للنقلة الجديدة', JSON.stringify(offNew.lines));
 
-// ٢) المفتاح مفتوح = سطر واحد بس بقيمة يوم × سعر يوم العقد
+// ٢) المفتاح مفتوح
 D.setSetting('dwell_fee_invoice', 'on');
-const on = IV.linesFor(op);
-const dl = dwellLines(on);
-t.ok(dl.length === 1, 'المفتاح مفتوح: سطر عطلة واحد بس', dl.length);
-t.ok(!!dl[0] && dl[0].qty === 1 && dl[0].unit_price === 700 && dl[0].line_total === 700, 'السطر = يوم واحد × سعر يوم العقد ٧٠٠', JSON.stringify(dl[0]));
-t.ok(!!dl[0] && /يوم/.test(String(dl[0].description)), 'وصف السطر بيقول الأيام والسعر', dl[0] && dl[0].description);
-t.ok(Math.abs((on.subtotal - off.subtotal) - 700) < 0.01, 'الفرق بين المفتاح المفتوح والمقفول = سطر العطلة بالظبط (٧٠٠)', JSON.stringify({ off: off.subtotal, on: on.subtotal }));
+const onOld = IV.linesFor(opOld), onNew = IV.linesFor(opNew);
+t.ok(oldLine(onOld).length === 1 && oldLine(onOld)[0].line_total === 700, 'نقلة قديمة: سطر العطلة القديم (c_det = ٧٠٠) بس', JSON.stringify(oldLine(onOld)));
+t.ok(newLine(onOld).length === 0, 'نقلة قديمة: مفيش سطر dwell_fee', newLine(onOld).length);
+t.ok(newLine(onNew).length === 1 && newLine(onNew)[0].qty === 1 && newLine(onNew)[0].line_total === 700, 'نقلة جديدة: سطر عطلة واحد = يوم × سعر يوم العقد (٧٠٠)', JSON.stringify(newLine(onNew)));
+t.ok(oldLine(onNew).length === 0, 'نقلة جديدة: مفيش سطر c_det القديم', oldLine(onNew).length);
 
-// ٣) مفيش حالة سطرين
-t.ok(dwellLines(off).length <= 1 && dwellLines(on).length <= 1, 'مفيش أي حالة يطلع فيها أكتر من سطر عطلة', JSON.stringify({ off: dwellLines(off).length, on: dwellLines(on).length }));
+// ٣) أهم فحص: مفيش نقلة بتاخد الاتنين
+for (const [name, r] of [['قديمة', onOld], ['جديدة', onNew], ['قديمة/مقفول', offOld], ['جديدة/مقفول', offNew]]) {
+  t.ok(oldLine(r).length + newLine(r).length <= 1, 'مفيش نقلة بتاخد سطرين عطلة — ' + name, oldLine(r).length + '/' + newLine(r).length);
+}
 
-// ٤) نقلة من غير عطلة: المفتاح مفتوح برضه = صفر سطور
-const op2 = H.code(D.insert('operations', { offer: s.offer, client: s.client, supplier: s.supplier, truck: s.truck, driver: s.driver, status: 'جاري التنفيذ', start_date: '2026-12-20', c_rate: 100, s_rate: 80, c_cur: 'جنيه', s_cur: 'جنيه', has_custody: 'لا' }, 'test'));
-t.ok(dwellLines(IV.linesFor(Object.assign({}, K.computeAll().maps.ops.get(op2), { c_det: 0 }))).length === 0, 'نقلة بدون عطلة: مفيش سطر عطلة حتى لو المفتاح مفتوح', '');
+// ٤) الفرق بين المفتاح المفتوح والمقفول = قيمة العطلة بالظبط
+t.ok(Math.abs((onNew.subtotal - offNew.subtotal) - 700) < 0.01, 'النقلة الجديدة: الفرق بين المفتاحين = ٧٠٠ بالظبط', JSON.stringify({ off: offNew.subtotal, on: onNew.subtotal }));
 
-// ٥) صلاحية المفتاح: مالك أو مفوّض بالاسم — الأدمن لأ (قاعدة أمر-٢٧٧)
+// ٥) صلاحية المفتاح: مالك أو مفوّض بالاسم — الأدمن لأ
 const CAP = 'settings:dwell_fee_invoice';
-const adm = { id: 1, username: 'admin1', role: 'admin' };
-// المالك في النظام = أدمن + اسمه في قايمة المالكين (backupx.ownerNames) — الفحص هنا إن الراوت بيستخدم isOwner مش الدور
-const srvOwner = /_isOwner = require\('\.\/itperms'\)\.isOwner\(u\)/.test(H.read('server.js'));
-t.ok(srvOwner, 'مسار المالك في الراوت بيستخدم isOwner (مش الدور)', '');
-t.ok(require('../caps').can(adm, CAP) === false, 'الأدمن لوحده مش قادر يفتح المفتاح', '');
+t.ok(require('../caps').can({ id: 1, username: 'admin1', role: 'admin' }, CAP) === false, 'الأدمن لوحده مش قادر يفتح المفتاح', '');
 require('../caps').grant({ subject: 'fin1', cap: CAP, by: 'owner1', note: 'اختبار تفويض بالاسم' });
 t.ok(require('../caps').can({ id: 3, username: 'fin1', role: 'accountant' }, CAP) === true, 'شخص مفوّض بالاسم بيقدر يفتح المفتاح', '');
 const srv = H.read('server.js');
-t.ok(/'dwell_fee_invoice' in b[\s\S]{0,900}caps'\)\.can\(u, _CAP_DW\)/.test(srv), 'الراوت بيستخدم منحة صريحة (caps.can) مش الدور', '');
+t.ok(/_isOwner = require\('\.\/itperms'\)\.isOwner\(u\)/.test(srv) && /caps'\)\.can\(u, _CAP_DW\)/.test(srv), 'الراوت: مالك أو منحة صريحة (مش الدور)', '');
 t.ok(/dwell_fee_invoice_set'[\s\S]{0,300}before: _was2, after: _v2, at:/.test(srv), 'كل فتح/قفل بيتسجل بالاسم والوقت', '');
+t.ok(/dwell_system = full\.dwell_system = _dwOn \? 'dwell_fee' : 'c_det'/.test(srv), 'نظام العطلة بيتثبت على النقلة وقت الإنشاء', '');
 D.setSetting('dwell_fee_invoice', 'off');
 t.done();
