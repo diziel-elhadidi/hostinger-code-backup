@@ -35,6 +35,7 @@ function ensureWarehouses() {
 // الترحيل: نفس الجدول الجديد + نسخ + rename في transaction واحدة
 function migrateItems() {
   return D.tx(() => {
+    // schema-exempt: ميجريشن مقصود — جدول _new بيتعمل ويتنقل بالـRENAME جوه موديول الترقية، مش جزء من مخطط التثبيت الجديد
     D.db.exec(`CREATE TABLE part_items_new(
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       warehouse_id INTEGER NOT NULL,

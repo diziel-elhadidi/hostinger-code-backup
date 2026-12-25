@@ -4857,3 +4857,156 @@ CREATE TABLE IF NOT EXISTS dz_payplan_warn (
 CREATE TABLE IF NOT EXISTS trip_calls (id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, gid INTEGER NOT NULL DEFAULT 0, from_user INTEGER NOT NULL, from_role TEXT, to_user INTEGER, state TEXT NOT NULL DEFAULT 'ringing', created_at TEXT NOT NULL, answered_at TEXT, ended_at TEXT, ended_by INTEGER);
 -- من chat.js
 CREATE TABLE IF NOT EXISTS trip_call_signals (id INTEGER PRIMARY KEY AUTOINCREMENT, call_id INTEGER NOT NULL, from_user INTEGER NOT NULL, kind TEXT NOT NULL, payload TEXT, created_at TEXT NOT NULL);
+
+-- 2026-12-25 (SCHEMA-CODE-ONLY-TABLES-40): ٢٩ جدول بيعملهم الكود بـCREATE TABLE IF NOT EXISTS جوه ensure()
+-- ومكانوش في schema.sql. النص منقول حرفيًا من الموديول. الاستثناءات المكتوبة (migration مقصود) عليها
+-- تعليق «schema-exempt» في الموديول نفسه، والتيست test/schema-code-only-tables.test.js بيفرض الاتنين.
+-- من agent-actions.js
+CREATE TABLE IF NOT EXISTS agent_actions (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, agent TEXT, action TEXT NOT NULL, target TEXT, allowed INTEGER NOT NULL DEFAULT 0, reason TEXT, source TEXT);
+-- من backupotp.js
+CREATE TABLE IF NOT EXISTS backup_otp(
+  user_id INTEGER NOT NULL, purpose TEXT NOT NULL, hash TEXT NOT NULL, csalt TEXT NOT NULL,
+  expires INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, sent_at INTEGER NOT NULL,
+  PRIMARY KEY(user_id, purpose));
+-- من bkconfirm.js
+CREATE TABLE IF NOT EXISTS bk_confirm_code (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, action TEXT NOT NULL,
+  code TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL, used_at TEXT
+);
+-- من campaignpage.js
+CREATE TABLE IF NOT EXISTS campaign_views (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, at TEXT NOT NULL, ref TEXT, ua TEXT);
+-- من coord.js
+CREATE TABLE IF NOT EXISTS dz_coord (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL, sender TEXT NOT NULL, kind TEXT NOT NULL,
+    text TEXT NOT NULL, ref TEXT, to_agent TEXT NOT NULL);
+-- من creditnotes.js
+CREATE TABLE IF NOT EXISTS credit_notes(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT UNIQUE,
+    party TEXT NOT NULL,
+    party_name TEXT,
+    currency TEXT,
+    issue_date TEXT NOT NULL,
+    invoice_no TEXT,
+    op_code TEXT,
+    reason TEXT,
+    subtotal REAL NOT NULL DEFAULT 0,
+    vat_rate REAL NOT NULL DEFAULT 0,
+    vat_amount REAL NOT NULL DEFAULT 0,
+    total REAL NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'صادرة',
+    void_reason TEXT,
+    void_by TEXT,
+    void_at TEXT,
+    created_by TEXT,
+    created_at TEXT,
+    is_test INTEGER NOT NULL DEFAULT 0
+  );
+-- من customerowner.js
+CREATE TABLE IF NOT EXISTS dz_customer_owner (customer TEXT PRIMARY KEY, owner TEXT NOT NULL, at TEXT, by TEXT);
+-- من idem.js
+CREATE TABLE IF NOT EXISTS idem_keys (k TEXT PRIMARY KEY, at TEXT NOT NULL, scope TEXT);
+-- من keyaccounts.js
+CREATE TABLE IF NOT EXISTS ka_tier_log(id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT NOT NULL, at TEXT, by TEXT, from_tier TEXT, to_tier TEXT, mode TEXT, reason TEXT, metrics TEXT);
+-- من keyaccounts.js
+CREATE TABLE IF NOT EXISTS ka_credit_reviews(id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT NOT NULL, at TEXT, by TEXT,
+    status TEXT NOT NULL DEFAULT 'بانتظار الاعتماد', old_limit REAL, new_limit REAL, old_days REAL, new_days REAL,
+    guarantee_kind TEXT, guarantee_amount REAL, guarantee_exp TEXT, guarantee_ref TEXT, note TEXT,
+    decided_by TEXT, decided_at TEXT, decision_note TEXT);
+-- من keyaccounts.js
+CREATE TABLE IF NOT EXISTS ka_manager_log(id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT NOT NULL, at TEXT, by TEXT,
+    manager TEXT, backup TEXT, scope TEXT, action TEXT);
+-- من moneyevents.js
+CREATE TABLE IF NOT EXISTS money_events(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    op_code TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    amount REAL,
+    actor TEXT,
+    ts TEXT NOT NULL,
+    ref TEXT,
+    note TEXT
+  );
+-- من ops/agent_roster.js
+CREATE TABLE IF NOT EXISTS agent_nudges(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, at TEXT NOT NULL,
+      reason TEXT, last_run_before TEXT, resolved_at TEXT, ran_after_at TEXT, escalated_at TEXT);
+-- من ops/agent_roster.js
+CREATE TABLE IF NOT EXISTS knowledge_entries(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, scope TEXT NOT NULL DEFAULT 'all',
+      title TEXT NOT NULL, reason TEXT, owner TEXT, happened_at TEXT, source TEXT,
+      fix TEXT, avoid TEXT, agent TEXT, created_at TEXT NOT NULL);
+-- من ops/roster.js
+CREATE TABLE IF NOT EXISTS ops_roles (
+  code TEXT PRIMARY KEY, name TEXT NOT NULL, cadence TEXT NOT NULL, at_time TEXT, weekday INTEGER,
+  interval_min INTEGER, enabled INTEGER NOT NULL DEFAULT 1, paused_reason TEXT,
+  fails INTEGER NOT NULL DEFAULT 0, last_run_at TEXT, last_ok_at TEXT, last_status TEXT,
+  last_summary TEXT, last_ms INTEGER, created_at TEXT
+);
+-- من ops/roster.js
+CREATE TABLE IF NOT EXISTS ops_role_runs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, slot TEXT, started_at TEXT NOT NULL,
+  finished_at TEXT, ms INTEGER, status TEXT NOT NULL, summary TEXT, error TEXT
+);
+-- من ownerinc.js
+CREATE TABLE IF NOT EXISTS owner_incentive_rules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL DEFAULT 'trips',
+  threshold INTEGER NOT NULL DEFAULT 1,
+  amount REAL NOT NULL DEFAULT 0,
+  active INTEGER NOT NULL DEFAULT 1,
+  note TEXT,
+  created_at TEXT NOT NULL,
+  created_by TEXT
+);
+-- من ownerinc.js
+CREATE TABLE IF NOT EXISTS owner_incentive_awards (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  month TEXT NOT NULL,
+  party TEXT NOT NULL,
+  rule_id INTEGER NOT NULL,
+  amount REAL NOT NULL DEFAULT 0,
+  basis INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'مستحق',
+  created_at TEXT NOT NULL
+);
+-- من paydemand.js
+CREATE TABLE IF NOT EXISTS payment_demands(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT UNIQUE,
+    party TEXT NOT NULL,
+    amount REAL NOT NULL,
+    currency TEXT,
+    due_date TEXT,
+    status TEXT NOT NULL DEFAULT 'مفتوحة',
+    opened_at TEXT,
+    opened_by TEXT,
+    closed_at TEXT,
+    closed_by TEXT,
+    close_ref TEXT,
+    note TEXT
+  );
+-- من planproof.js
+CREATE TABLE IF NOT EXISTS plan_proofs (id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER NOT NULL, kind TEXT NOT NULL, ref TEXT NOT NULL, added_by TEXT, added_at TEXT NOT NULL, decision TEXT, reason TEXT, reviewed_by TEXT, reviewed_at TEXT);
+-- من planproof.js
+CREATE TABLE IF NOT EXISTS plan_upload (item_id INTEGER PRIMARY KEY, state TEXT NOT NULL, updated_at TEXT NOT NULL, uploaded_at TEXT, fail_reason TEXT);
+-- من planproof.js
+CREATE TABLE IF NOT EXISTS plan_decisions (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, item_id INTEGER, at TEXT NOT NULL, source TEXT, msg_id TEXT, text TEXT, logged_at TEXT NOT NULL);
+-- من priceapprove.js
+CREATE TABLE IF NOT EXISTS offer_price_approvals(id INTEGER PRIMARY KEY AUTOINCREMENT, offer TEXT NOT NULL, price REAL, unit_price REAL, by TEXT, at TEXT, note TEXT, revoked_at TEXT, revoked_by TEXT);
+-- من reviewnote.js
+CREATE TABLE IF NOT EXISTS task_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, task_code TEXT NOT NULL, body TEXT NOT NULL, by TEXT, at TEXT);
+-- من reviewnote.js
+CREATE TABLE IF NOT EXISTS task_edits (id INTEGER PRIMARY KEY AUTOINCREMENT, task_code TEXT NOT NULL, field TEXT NOT NULL, old_value TEXT, new_value TEXT, by TEXT, at TEXT);
+-- من roadmap.js
+CREATE TABLE IF NOT EXISTS roadmap_imports (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, by TEXT, file TEXT, rows INTEGER, matched INTEGER, updated INTEGER, phase_changed INTEGER, added INTEGER, note TEXT);
+-- من s14plates.js
+CREATE TABLE IF NOT EXISTS truck_plate_ops (operator TEXT NOT NULL, plate_key TEXT NOT NULL, truck TEXT NOT NULL, UNIQUE(operator, plate_key));
+-- من speed.js
+CREATE TABLE IF NOT EXISTS seo_speed (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL, path TEXT NOT NULL, status INTEGER, ms REAL, bytes INTEGER, ok INTEGER NOT NULL DEFAULT 0, note TEXT);
+-- من tripproblems.js
+CREATE TABLE IF NOT EXISTS op_issue_alerts (sig TEXT PRIMARY KEY, at TEXT, code TEXT, sent INTEGER);
