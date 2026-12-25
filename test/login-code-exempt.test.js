@@ -162,9 +162,9 @@ const login = (name, ip) => call('POST', '/api/login', { body: { username: name,
   const src = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
   ok(!/===\s*'shot'/.test(src), 'server.js مافيهوش مقارنة بالاسم shot');
   ok(/_skipLoginCode = _loginCodeExempt \|\|/.test(src), 'server.js بيقرا الإعفاء من عمود البيانات');
-  const tf = fs.readFileSync(path.join(ROOT, 'twofa.js'), 'utf8');
+  const tf = fs.readFileSync(path.join(ROOT, 'templates', 'twofa.js'), 'utf8');
   ok(/login_code_exempt_reason/.test(tf) && /login_code_exempt_at/.test(tf), 'الشاشة الإدارية بترجّع السبب والتاريخ');
-  const tfui = fs.readFileSync(path.join(ROOT, 'public', 'twofa.js'), 'utf8');
+  const tfui = fs.readFileSync(path.join(ROOT, 'templates', 'twofa.js'), 'utf8');
   ok(/login_code_exempt_reason/.test(tfui) && /معفي من كود الدخول/.test(tfui), 'شاشة الأدمن بتعرض الإعفاء بسببه وتاريخه');
 
   console.log('login-code-exempt: ' + pass + ' pass, ' + fail + ' fail');

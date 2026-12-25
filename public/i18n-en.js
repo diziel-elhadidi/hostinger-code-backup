@@ -18095,5 +18095,9 @@ window.I18N_EN={
   "تأمين المالك: اكتب نسبة من 0 لـ 0.5 (مثال 0.01 يعني 1%)":"Owner insurance: enter a rate from 0 to 0.5 (for example 0.01 means 1%)",
   "أساس تأمين المالك: trip أو cargo":"Owner insurance base: trip or cargo",
   "عمولة الوكيل: اكتب نسبة من 0 لـ 0.5 (مثال 0.02 يعني 2%)":"Agent commission: enter a rate from 0 to 0.5 (for example 0.02 means 2%)",
-  "عنوان المهمة مطلوب":"The task title is required"
+  "عنوان المهمة مطلوب":"The task title is required",
+  "صلاحية الكود بالأيام":"Code validity in days",
+  "رقم الموظف غلط":"The employee number is wrong",
+  "صلاحية الكود من ١ لـ٣٦٥ يوم — ومفيش أي حاجة اتغيرت.":"Code validity is from 1 to 365 days — nothing was changed.",
+  "credit_gate_off يقبل on أو off بس — ومفيش أي حاجة اتغيرت.":"credit_gate_off accepts only on or off — nothing was changed."
 };
