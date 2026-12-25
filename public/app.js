@@ -16051,32 +16051,55 @@ async function pageInvoices(main) {
   const me = (S.meta && S.meta.user) || {};
   const canWrite = !!(me.finance || me.money_boss);
   const methods = await pfMethods();
-  let list = []; try { list = (await api('payfields/invoices' + (me.role === 'admin' ? '?show_test=1' : ''))).invoices || []; } catch (e) { }
+  // UI-109: فشل التحميل ≠ «مفيش فواتير» — الحالتين مفصولين
+  let list = [], loadWhy = '';
+  try { const r = await api('payfields/invoices' + (me.role === 'admin' ? '?show_test=1' : '')); list = r.invoices || []; }
+  catch (e) { loadWhy = (e && e.message) || 'تعذر تحميل الفواتير'; }
   const err = h('div', { class: 'err' });
   const methodSel = (v) => h('select', { 'aria-label': 'وسيلة الدفع' }, h('option', { value: '' }, '— بدون —'), methods.map((m) => h('option', { value: m, selected: m === v }, m)));
-  const save = async (no, sel, termsIn, cdIn) => {
-    err.textContent = '';
-    try { await api('payfields/invoice/' + encodeURIComponent(no), { method: 'POST', body: { method: sel.value, pay_terms: termsIn.value, credit_days: cdIn.value } }); toast('اتحفظ على ' + no); route(); }
-    catch (e) { err.textContent = e.message; }
-  };
-  const rows = list.map((r) => {
+  const rowOf = (r) => {
+    const rowErr = h('span', { class: 'err', style: 'font-size:.85em;display:block' });   // UI-109: خطأ الحفظ في صف الفاتورة نفسه
     const sel = methodSel(r.method || ''); sel.disabled = !canWrite;
     const tIn = h('input', { type: 'text', value: r.pay_terms || '', placeholder: 'شرط السداد', 'aria-label': 'شرط السداد', style: 'min-width:150px', disabled: !canWrite });
     const cdIn = h('input', { type: 'text', inputmode: 'numeric', value: r.credit_days == null ? '' : r.credit_days, placeholder: 'أيام', 'aria-label': 'أيام السماح', style: 'width:70px', disabled: !canWrite });
+    const save = async () => {
+      rowErr.textContent = '';
+      try { await api('payfields/invoice/' + encodeURIComponent(r.invoice_no), { method: 'POST', body: { method: sel.value, pay_terms: tIn.value, credit_days: cdIn.value } }); toast('اتحفظ على ' + r.invoice_no); route(); }
+      catch (e) { rowErr.textContent = tr(e.message); }
+    };
     return h('tr', { style: 'cursor:default' },
       h('td', { dir: 'ltr' }, r.invoice_no), h('td', {}, r.party_name || r.party_code || ''),
       h('td', {}, fmtDate(r.issue_date)), h('td', {}, fmtDate(r.due_date)),
       h('td', { class: 'num' }, fmtNum(r.total, 2)), h('td', {}, r.status || ''),
       h('td', {}, sel), h('td', {}, tIn), h('td', {}, cdIn),
-      h('td', {}, canWrite ? h('button', { class: 'btn sm gold', onclick: () => save(r.invoice_no, sel, tIn, cdIn) }, 'حفظ') : null));
-  });
-  main.replaceChildren(
-    h('div', { class: 'head' }, h('h2', {}, 'الفواتير — وسيلة الدفع وشرط السداد'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost', href: '#/installments' }, 'جدول الأقساط')),
-    h('div', { class: 'panel' }, h('h4', {}, 'الفواتير (' + list.length + ')'),
+      h('td', {}, canWrite ? h('button', { class: 'btn sm gold', onclick: save }, 'حفظ') : null, rowErr));
+  };
+  // UI-109: بحث + فلتر حالة + إجمالي المعروض (كانت قايمة سايبة بلا أي حاجة من التلاتة)
+  const q = h('input', { type: 'search', placeholder: 'بحث: رقم الفاتورة أو الطرف', 'aria-label': 'بحث في الفواتير', style: 'min-width:220px' });
+  const sts = Array.from(new Set(list.map((r) => String(r.status || '')).filter(Boolean)));
+  const stSel = h('select', { 'aria-label': 'فلتر الحالة' }, h('option', { value: '' }, 'كل الحالات'), sts.map((x) => h('option', { value: x }, x)));
+  const sumEl = h('div', { class: 'muted' });
+  const tbody = h('tbody', {});
+  const apply = () => {
+    const term = String(q.value || '').trim().toLowerCase(); const st = stSel.value;
+    const shown = list.filter((r) => (!st || String(r.status || '') === st) && (!term || [r.invoice_no, r.party_name, r.party_code].some((v) => String(v || '').toLowerCase().includes(term))));
+    tbody.replaceChildren(...shown.map(rowOf));
+    const tot = shown.reduce((a, r) => a + (+r.total || 0), 0);
+    sumEl.textContent = 'معروض ' + shown.length + ' من ' + list.length + ' فاتورة • إجمالي المعروض ' + fmtNum(tot, 2);
+  };
+  q.addEventListener('input', apply); stSel.addEventListener('change', apply);
+  if (!loadWhy) apply();
+  const panel = loadWhy
+    ? h('div', { class: 'panel' }, h('h4', {}, 'الفواتير'), h('p', { class: 'err' }, tr(loadWhy)), h('button', { class: 'btn sm', type: 'button', onclick: () => route() }, tr('حاول تاني')))
+    : h('div', { class: 'panel' }, h('h4', {}, 'الفواتير (' + list.length + ')'),
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px' }, q, stSel, sumEl),
       list.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
         h('thead', {}, h('tr', {}, ['الفاتورة', 'الطرف', 'الإصدار', 'الاستحقاق', 'الإجمالي', 'الحالة', 'وسيلة الدفع', 'شرط السداد', 'سماح (يوم)', ''].map((x) => h('th', {}, x)))),
-        h('tbody', {}, rows))) : h('p', { class: 'muted' }, 'لا توجد فواتير مسجلة. تُولَّد الفاتورة من النقلة (أمر التشغيل ← فاتورة).'),
-      err));
+        tbody)) : h('p', { class: 'muted' }, 'لا توجد فواتير مسجلة. تُولَّد الفاتورة من النقلة (أمر التشغيل ← فاتورة).'),
+      err);
+  main.replaceChildren(
+    h('div', { class: 'head' }, h('h2', {}, 'الفواتير — وسيلة الدفع وشرط السداد'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost', href: '#/installments' }, 'جدول الأقساط')),
+    panel);
 }
 
 async function pageInstallments(main) {
