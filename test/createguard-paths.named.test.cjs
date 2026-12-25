@@ -1,6 +1,6 @@
 'use strict';
 // CREATE-GUARD-PATHS — حارس واحد على مسارات إنشاء الطلبات اللي كانت مكشوفة (SERVICE-STOP-NOT-ON-ALL-CREATION-PATHS).
-// المسارات المتغطية في الملف ده: tenders.convert · transportplans.order.
+// المسارات المتغطية في الملف ده: tenders.convert · transportplans.order · bulkorders.commit.
 //   ١) عميل حده > ٠ ويعدّيه ⇒ منع (٤٠٠ «الحد الائتماني») — ده الدليل على إن البوابة شغالة.
 //   ٢) عميل ائتمانه صفر ⇒ يعدّي (صفر = مفيش بوابة) — ده بيثبت إننا مش بنقفل الجداد.
 //   ٣) عميل متأخر ووضع إيقاف الخدمة block ⇒ منع.
@@ -11,6 +11,7 @@ const N = require('./_named')('CREATE-GUARD-PATHS');
 const H = require('./_evharness').boot('cgpaths');
 const T = require('../tenders');
 const TP = require('../transportplans');
+const BO = require('../bulkorders').setDb(H.D);   // نفس اتصال القاعدة اللي الـharness بيكتب فيه
 const run = (fn) => { try { return { err: null, val: fn() }; } catch (e) { return { err: e, val: null }; } };
 const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
 (async () => {
@@ -44,6 +45,14 @@ const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
   N.ok(!!e2 && e2.status === 400 && /الحد الائتماني/.test(e2.message), 'خطة نقل: عميل حده ٥٠٠٠ وطلب ٦٠٠٠ ⇒ مرفوض', e2 && (e2.status + ' ' + e2.message));
   const o2 = run(() => TP.get().order('GP-ZERO', planB, {}, u.username)).err;
   N.ok(!o2, 'خطة نقل: عميل ائتمانه صفر ⇒ عدّى', o2 && o2.message);
+
+  // ---------- مسار ثالث: طلبات مجمّعة (صف متأخر بيسقط لوحده، والباقي يتحفظ) ----------
+  H.D.setSetting('collect', { service_stop_mode: 'block' });
+  const row = (client) => ({ date: '2026-12-22', client, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, pay_terms: 'كاش' });
+  const mix = run(() => BO.commit({ rows: [row('GP-LATE'), row('GP-ZERO')] }, u));
+  const why = JSON.stringify((mix.val && mix.val.failed && mix.val.failed[0]) || {});
+  N.ok(mix.val && mix.val.created_count === 1 && mix.val.failed_count === 1 && /الحد الائتماني|موقوفة|الخدمة/.test(why), 'طلبات مجمّعة: صف العميل المتأخر سقط لوحده والباقي اتحفظ', JSON.stringify(mix.val && { c: mix.val.created_count, f: mix.val.failed_count }) + ' ' + why.slice(0, 160) + (mix.err ? ' ERR=' + String(mix.err.message).slice(0, 140) : ''));
+  H.D.setSetting('collect', { service_stop_mode: 'warn' });
 
   N.done();
 })();
