@@ -15,7 +15,9 @@ const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 // ١) الشاشة موجودة ومسجّلة
 ok('١) صفحة الإسناد الجماعي موجودة', /async function pageBulkAssign\(main\)/.test(app));
 ok('١) الراوت بيوصلها', /if \(k === 'bulkassign'\) \{ await pageBulkAssign\(main\); return; \}/.test(app));
-ok('١) في القايمة', /\['bulkassign', 'إسناد جماعي'\]/.test(app));
+// القايمة الجانبية بتتبني من NAV_GROUPS مش NAV — والفحص البصري أثبت إن المدخل في NAV لوحده مش بيظهر
+ok('١) في NAV_GROUPS (اللي بيتبني منه القايمة)', /\['التشغيل', \[\s*'workorders',[^\]]*'bulkassign'/.test(app));
+ok('١) في NAV كمان (مش بيضر)', /\['bulkassign', 'إسناد جماعي'\]/.test(app));
 ok('١) ليها صلاحية محددة', /k === 'bulkassign' \? \['admin', 'executive', 'ops_mgr', 'operations'\]/.test(app));
 
 // ٢) بتقرا النقلات الشغالة والعربيات والسواقين
