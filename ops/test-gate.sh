@@ -42,6 +42,17 @@ while [ $# -gt 0 ]; do
 done
 case "$BUDGET" in ''|*[!0-9]*) echo "BAD_BUDGET $BUDGET"; exit 2 ;; esac
 [ "$BUDGET" -ge 15 ] || { echo "BAD_BUDGET_TOO_SMALL $BUDGET"; exit 2; }
+# 2026-12-25 (أمر main): python3 مش على PATH على السيرفر (Hostinger بتحطه في /opt/alt).
+# بنعمل shim اسمه python3 في /tmp وبنحطه أول الـPATH — مفيش فحص اتغيّر ومفيش skip.
+if ! command -v python3 >/dev/null 2>&1; then
+  for _p in /opt/alt/python311/bin/python3.11 /opt/alt/python38/bin/python3.8 /opt/alt/python37/bin/python3.7 /opt/cloudlinux/venv/bin/python3; do
+    [ -x "$_p" ] || continue
+    mkdir -p /tmp/dz-pyshim && ln -sfn "$_p" /tmp/dz-pyshim/python3
+    PATH="/tmp/dz-pyshim:$PATH"; export PATH
+    echo "PYTHON3_SHIM $_p"
+    break
+  done
+fi
 command -v python3 >/dev/null || { echo "NO_PYTHON3"; exit 2; }
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)" || exit 2
