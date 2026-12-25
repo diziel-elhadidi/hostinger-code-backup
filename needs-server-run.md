@@ -16,3 +16,8 @@
   JSON-LD خالص، بينما باقي صفحات الـprerender فيها `Organization` + `BreadcrumbList`
   (و`faq.html` فيها `FAQPage`). يعني الصفحتين اللي عليهم السيو كله هما الوحيدين الناقصين
   في البيانات المنظمة. اتلاحظ في تيست `test/uj-seo-6-sharp.test.js` (UJ-SEO-6).
+
+## عيب نشر — UJ-LEGAL-TRACK-90 (اتقاس مباشر على الموقع ٢٥ ديسمبر)
+- `https://diziel.com/account-deletion/` (العربي) لسه مكتوب فيه «نقاط موقع الرحلة: بتتمسح تلقائيًا بعد ٣٠ يومًا».
+- `https://diziel.com/account-deletion/en/` (الإنجليزي) صح: «Trip location points: deleted automatically 90 days after capture».
+- النسخة الصح الاتنين موجودة في كوميت `65e31234` (ops/patch-diziel-com-legal-20261222) — العربي مااتطبقش على الموقع.
