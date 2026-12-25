@@ -14448,8 +14448,34 @@ function drawDriver() {
       rtMyBox('drivers', d.driver.driver_code || d.driver.code),
       d.history.length ? h('div', {}, h('h4', { style: 'margin:4px 0 8px;color:var(--navy)' }, 'رحلاتك السابقة — كل الشاحنات التي عملت عليها'), h('div', { class: 'p-list' }, d.history.map(tripLine))) : null,
       (typeof window.drvDocsPanel === 'function' ? window.drvDocsPanel() : null),
-      d.whatsapp ? h('div', { class: 'p-sos' }, waButton(d.whatsapp, 'للطوارئ: واتساب الشركة', `طوارئ - السائق ${d.driver.name}${t ? ' - رحلة ' + t.code : ''}: `)) : null)));
+      sosBox(d, t),
+      d.whatsapp ? h('div', { class: 'p-sos' }, waButton(d.whatsapp, 'واتساب الشركة (بديل)', `طوارئ - السائق ${d.driver.name}${t ? ' - رحلة ' + t.code : ''}: `)) : null)));
   if (DRV.sharing) drvState(DRV.lastSent ? 'on' : 'warn', DRV.lastSent ? 'جاري مشاركة موقعك' : 'جاري تحديد موقعك…');
+}
+// UI-147 (قرار محمد ٢٥ ديسمبر): الويب كان فيه لينك واتساب بس. الاستغاثة الحقيقية (driver/sos: تنبيه فوري + حادث + موقع)
+//   موجودة على السيرفر وبيستخدمها تطبيق الشريك — بقت هنا كمان: زرار استغاثة + تحديث موقع كل دقيقة لحد الإقفال.
+function sosBox(d, t) {
+  const box = h('div', { class: 'panel p-sos', style: 'margin:8px 0' });
+  const paint = (open) => {
+    box.replaceChildren(
+      h('h4', { style: 'margin:0 0 6px' }, '🚨 استغاثة'),
+      h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px' }, open
+        ? 'استغاثتك مفتوحة — التشغيل شايفها، وموقعك بيتبعت كل دقيقة.'
+        : 'لو حصل حادث أو خطر: اضغط الزرار. التشغيل بيوصله تنبيه فوري + حادث مفتوح + موقعك، وبيفضل يتحدّث كل دقيقة.'),
+      h('div', { class: 'dz-acts' }, open ? null : h('button', { class: 'btn', style: 'background:#b3261e;color:#fff', onclick: async () => {
+        if (!await askConfirm('تبعت استغاثة للتشغيل بموقعك دلوقتي؟')) return;
+        const pos = await new Promise((res) => { try { navigator.geolocation.getCurrentPosition((p2) => res({ lat: p2.coords.latitude, lng: p2.coords.longitude, acc: p2.coords.accuracy }), () => res(null), { timeout: 8000, enableHighAccuracy: true }); } catch (e) { res(null); } });
+        try { const r = await api('driver/sos', { method: 'POST', body: { op: t ? t.code : null, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null, accuracy: pos ? pos.acc : null } }); toast('اتبلّغ التشغيل — حد هيتواصل معاك'); paint(true); startPing(r && (r.code || r.id)); }
+        catch (e) { toast(tr(e.message), true); }
+      } }, 'استغاثة — بلّغ التشغيل دلوقتي'),
+      d && d.whatsapp ? waButton(d.whatsapp, 'واتساب الشركة (بديل)', `طوارئ - السائق ${(d.driver && d.driver.name) || ''}${t ? ' - رحلة ' + t.code : ''}: `) : null));
+  };
+  const startPing = (code) => { clearInterval(sosBox._t); sosBox._t = setInterval(async () => {
+    try { const p3 = await new Promise((res) => { try { navigator.geolocation.getCurrentPosition((x) => res({ lat: x.coords.latitude, lng: x.coords.longitude, acc: x.coords.accuracy }), () => res(null), { timeout: 8000 }); } catch (e) { res(null); } });
+      await api('driver/sos/ping', { method: 'POST', body: { code: code || null, lat: p3 ? p3.lat : null, lng: p3 ? p3.lng : null } }); } catch (e) { } }, 60000); };
+  paint(false);
+  api('driver/sos').then((r) => { const open = !!(r && (r.open || r.code || (r.rows && r.rows.length))); if (open) { paint(true); startPing(r && (r.code || (r.rows && r.rows[0] && r.rows[0].code))); } }).catch(() => { });
+  return box;
 }
 async function driverApp() {
   clearInterval(DRV.timer);
