@@ -273,7 +273,10 @@ function gate(op) {
   const delegation = { name: head.delegate_name || '', role: head.delegate_role || '', at: head.delegate_at || '', doc: head.delegate_doc || '' };
   const needsDelegation = !!(cAck && cAck.signer_kind === 'delegate');
   const delegationOk = !needsDelegation || (!!delegation.name && !!delegation.role && !!delegation.at);
-  const modeOk = !!cAck && (c.mode === 'both' ? ['electronic', 'paper'].includes(cAck.mode) : cAck.mode === c.mode);
+  // UJ-EXP-01-7: الإعداد بيحكم **تسجيل** إقرار جديد (recordClientAck بيرفض أي مسار غير المضبوط)،
+  // ومايبطّلش إقرار صحيح اتسجل قبل كده برقم مستنده — وإلا تغيير الإعداد بيقفل نقلات عليها عهدة
+  // وهي متوقفة على التحميل، والإقرار موجود ومتسجل.
+  const modeOk = !!cAck && ['electronic', 'paper'].includes(String(cAck.mode || ''));
   const paperOk = !cAck || cAck.mode !== 'paper' || !!(String(cAck.doc_no || '').trim() || cAck.attachment_id);
   const signerOk = !!cAck && (c.signer === 'either' ? ['client', 'delegate'].includes(cAck.signer_kind) : cAck.signer_kind === c.signer);
 
