@@ -65,4 +65,32 @@ function shortfallOf(payment, due) {
   };
 }
 
-module.exports = { feeLines, statementView, shortfallOf, FREE_ALT };
+// سطور الكشف من صفوف bol_payments (نفس الشكل اللي compute.statement بيرجّعه).
+// invoice/payment = null عن قصد: الرصيد بيتحسب من (invoice − payment)، فالسطر بأثر صفر.
+function statementLines(rows, cur) {
+  return (rows || []).map((r) => ({
+    kind: 'provider_fee',
+    code: 'EK-' + String(r.ref || r.pid || ''),
+    date: String(r.paid_at || '').slice(0, 10) || null,
+    type: 'رسم مزود EasyKash',
+    doc_no: r.ref || null,
+    bol_no: r.bol_no || null,
+    operation: r.op_code || r.operation || null,
+    cur: cur || r.cur || 'EGP',
+    total: r2(r.fee),
+    invoice: null,          // مش دين على العميل
+    payment: null,          // ومش تحصيل جديد — مدفوع ضمن نفس الدفعة
+    due: null,
+    source: 'bol_payments.fee',
+    balance_effect: 0,
+    notes: 'رسم مزود مدفوع ضمن التحصيل — مش دين على العميل (أثر صفر على الرصيد)',
+    _id: 9e6 + Number(r.pid || r.id || 0),
+  })).filter((l) => l.total > 0);
+}
+
+// سطر ملاحظة الكشف: البديل المجاني
+function freeAltLine(balance) {
+  return { kind: 'note', code: 'FREE-ALT', type: 'بديل بدون رسوم', total: 0, invoice: null, payment: null, due: null, notes: FREE_ALT, balance_effect: 0, balance: balance == null ? null : balance };
+}
+
+module.exports = { feeLines, statementView, shortfallOf, statementLines, freeAltLine, FREE_ALT };
