@@ -1,11 +1,19 @@
 # إقفالات مش صح — بند اتقال عليه «مقفول» والكود مش فيه الحماية
 
 الغرض: إثبات إن التدقيق لازم يكون **على الكود** مش على خلية في شيت.
+
+**اتراجع: 4 · طلع مقفول كذب: 4 · النسبة: 100%**
+
+مجموع البنود «مقفول بدليل» في قايمة البناء (٤٢٢ بند): **١٠ أكواد** — الباقي منهم: `CARGO-FREE-TEXT` · `UJ-DUP-FUNCTIONS` · `GL-FOUR-EYES-BYPASS` · `MONEY-CATCHES-1223-FAILING` · `COLLECT-OPCOLLECTED-SILENT` · `BOL-QUOTE-SILENT`.
+
+
 كل صف هنا اتقال عليه «مقفول» من ترياج حد تاني، ولما رحنا للكود لقينا الحماية مش موجودة.
 
 | البند | مين قال مقفول | تاريخ/فرع | اللي لقيناه في الكود | الحالة |
 |---|---|---|---|---|
 | `CUSTODYACK-SWALLOWED-AUDIT` | ترياج وكيل A (`blockers23-status`) | ٢٥ ديسمبر · `instinct/staff-path-1225` · «مقفول — بدليل وجود» | `custodyack.js` الدالة `save()`: `try { D.audit(...) } catch (e) {}` — سطر التدقيق بيتبلع لو فشل، والإقرار بيرجع نجاح بلا أثر (مين أكّد · امتى · جهاز إيه) | **اتبنى** — التدقيق جوه `D.tx` قبل النجاح + fail-closed · كوميت `60d4732d` · تيست `test/custodyack-swallowed-audit.test.js` |
+| `ARCHIVE-NAME-COLLISION` | شيت «القايمة الرئيسية» · «مقفول بدليل» | ٢٥ ديسمبر · `instinct/build-431-b-1225` | `backuparchive.js:43`: الاسم `dz-<يوم>-<ساعةدقيقة>` بلا ثواني + `writeFileSync` عادي → نسختين في نفس الدقيقة بيكتبوا على نفس الملف والأولى تضيع | **اتبنى** — اسم فريد `dz-YYYYMMDD-HHMM-<6hex>` + حجز `wx` + حارس قراءة · كوميت `6919a69f` · تيست `test/archive-name-collision.test.js` |
+| `BACKUP-CHECK-FALSE-DELIVERED` | شيت «القايمة الرئيسية» · «مقفول بدليل» | ٢٥ ديسمبر · `instinct/build-431-b-1225` | `ops/nightly-delivery.js`: `hashOk` محسوب ومطبوع في اللوج بس **مش داخل في `status`** — ملف بصمته غلط كان بيطلع `DELIVERED` (اللوج نفسه بيقول `DELIVERED … sha_match=false`) | **اتبنى** — بصمة غلط = `DELIVERY_FAILED` + سبب مسجّل · كوميت `%SHA2%` · تيست `test/backup-check-false-delivered.test.js` |
 | `AUDIT-NO-CODE` | شيت «بنود الكود» صف ٧١٢ · «مقفول — بدليل» | ٢٥ ديسمبر · `instinct/build-431-b-1225` | `server.js` `prepare('offers', ...)`: سطر `offer_unit_normalized` كان بيتكتب **قبل** `D.insert` فعمود `code` بيطلع فاضي (`(existing && existing.code) || ''`) — التحويل مش مربوط بأي طلب | **اتبنى** — السطر اتأجّل لـ`after(code)` جوه نفس المعاملة · كوميت `314e63b8` · تيست `test/audit-no-code.test.js` (١٠ فحوص) |
 
 ## تيستات بتحرس الباج
