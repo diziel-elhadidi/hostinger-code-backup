@@ -16088,8 +16088,12 @@ async function siteAppsPage() {
 }
 
 // ---------- /terms و /privacy (P1 — بدون إعلانات نهائياً) ----------
+// UI-186 (قرار محمد ٢٥ ديسمبر): كان فيه نسختين من النص القانوني — مختصرة جوه الموقع وكاملة على /terms.html.
+//   من دلوقتي في نسخة واحدة: الزائر بيتبعت للنص الكامل المعتمد، مفيش نص مختصر بيلغي أو يغيّر اللي في الملف الرسمي.
 async function siteTermsPage() {
-  assistRemove(); const pub = await publicInfo(); if (S.meta) return;
+  assistRemove(); if (S.meta) return;
+  if (location.pathname !== '/terms.html') { location.replace('/terms.html'); return; }
+  const pub = await publicInfo();
   document.title = 'الشروط والأحكام | Diziel - ديزل';
   mount(h('div', { class: 'dz site sb lx-site' }, siteTop(pub),
     h('main', { class: 'dz-wrap12', style: 'padding-top:26px;padding-bottom:34px' },
@@ -16105,6 +16109,9 @@ async function siteTermsPage() {
 }
 
 async function sitePrivacyPage() {
+  assistRemove(); if (S.meta) return;
+  if (location.pathname !== '/privacy.html') { location.replace('/privacy.html'); return; }   // UI-186: نسخة واحدة بس
+
   assistRemove(); const pub = await publicInfo(); if (S.meta) return;
   document.title = 'سياسة الخصوصية | Diziel - ديزل';
   mount(h('div', { class: 'dz site sb lx-site' }, siteTop(pub),
