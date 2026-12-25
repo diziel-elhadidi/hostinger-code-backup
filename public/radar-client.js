@@ -138,32 +138,54 @@
   function placeLabels(pts) {
     var boxes = [];
     function hit(a, b) { return !(a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1); }
-    pts.forEach(function (p) { var b = { x1: p.x - 5, x2: p.x + 5, y1: p.y - 5, y2: p.y + 5 }; boxes.push(b); });
+    pts.forEach(function (p) { boxes.push({ x1: p.x - 6, x2: p.x + 6, y1: p.y - 6, y2: p.y + 6 }); });
+    boxes.push({ x1: 112, x2: 188, y1: 166, y2: 180 });   // نص «موقعك» تحت المركز — الوسم مايركبش عليه
+    var CAND = [{ dx: 0, dy: -11, a: 'middle' }, { dx: 0, dy: 16, a: 'middle' }, { dx: 14, dy: 4, a: 'start' }, { dx: -14, dy: 4, a: 'end' },
+      { dx: 11, dy: -9, a: 'start' }, { dx: -11, dy: -9, a: 'end' }, { dx: 11, dy: 13, a: 'start' }, { dx: -11, dy: 13, a: 'end' }];
     return pts.map(function (p) {
       var w = Math.max(18, 5.2 * String(p.label || '').length), h = 9;
-      var cands = [{ dx: 0, dy: -10, a: 'middle' }, { dx: 0, dy: 15, a: 'middle' }, { dx: 13, dy: 3, a: 'start' }, { dx: -13, dy: 3, a: 'end' }];
-      for (var i = 0; i < cands.length; i++) {
-        var c = cands[i], cx = p.x + c.dx, cy = p.y + c.dy;
+      var best = null;
+      for (var i = 0; i < CAND.length; i++) {
+        var c = CAND[i], cx = p.x + c.dx, cy = p.y + c.dy;
         var box = { x1: cx - w / 2, x2: cx + w / 2, y1: cy - h, y2: cy + 2 };
         var clash = false;
         for (var j = 0; j < boxes.length; j++) { if (hit(box, boxes[j])) { clash = true; break; } }
-        if (!clash) { boxes.push(box); return { x: cx, y: cy, anchor: c.a }; }
+        var own = Math.hypot(cx - p.x, cy - p.y), other = 1e9;
+        pts.forEach(function (q) { if (q.truck !== p.truck) other = Math.min(other, Math.hypot(cx - q.x, cy - q.y)); });
+        var centre = Math.hypot(cx - CX, cy - CY);
+        var ownOk = own < other && own < centre;
+        var score = (clash ? 1000 : 0) + (ownOk ? 0 : 500) + own;
+        if (!best || score < best.score) best = { score: score, x: cx, y: cy, anchor: c.a, box: box };
+        if (!clash && ownOk) break;
       }
-      var f = { x: p.x, y: p.y + 20, anchor: 'middle' };
-      boxes.push({ x1: f.x - w / 2, x2: f.x + w / 2, y1: f.y - h, y2: f.y + 2 });
-      return f;
+      boxes.push(best.box);
+      return { x: best.x, y: best.y, anchor: best.anchor };
     });
   }
+
   // «لقينا ٣ عربيات» — الجمع العربي الصح (وقرار محمد: مش «٣ عربية»)
+  // قرار محمد ٩:٥٥م: ١ = «عربية واحدة» · ٢ = «عربيتين» (من غير رقم) · ٣–١٠ = «٣ عربيات» · ١١+ = «١١ عربية»
   function countWord(n) {
     var v = +n || 0;
     if (v === 2) return 'عربيتين';
     if (v >= 3 && v <= 10) return 'عربيات';
     return 'عربية';
   }
+  function countText(n) {
+    var v = +n || 0;
+    if (v === 1) return 'عربية واحدة';
+    if (v === 2) return 'عربيتين';
+    return v + ' ' + countWord(v);
+  }
+  function oldText(n) {
+    var v = +n || 0;
+    return countText(v) + (v === 2 ? ' موقعهم قديم' : ' موقعها قديم');
+  }
   function foundHtml(n) {
     var v = +n || 0;
     if (v <= 0) return 'مفيش عربيات';
+    if (v === 1) return 'لقينا عربية واحدة';
+    if (v === 2) return 'لقينا عربيتين';
     return 'لقينا <b data-found>' + v + '</b> ' + countWord(v);
   }
   function foundText(n) {
@@ -281,7 +303,7 @@
         '<circle cx="' + p.x + '" cy="' + p.y + '" r="5" data-truck="' + esc(p.truck) + '" data-kind="' + (p.stale ? 'old' : 'live') + '" fill="' + (p.stale ? OLD_COLOR : LIVE_COLOR) + '" stroke="#fff" stroke-width="1"/>' +
         '<text x="' + labels[i].x + '" y="' + labels[i].y + '" text-anchor="' + labels[i].anchor + '" font-size="8" fill="#31485a" data-label="' + esc(p.truck) + '">' + esc(p.label) + '</text></g>';
     }).join('');
-    var oldLine = old.length ? '<details class="rdr-old"><summary>' + old.length + ' ' + countWord(old.length) + ' موقعها قديم — مش محسوبة في المتاح</summary><ul>' +
+    var oldLine = old.length ? '<details class="rdr-old"><summary>' + oldText(old.length) + ' — مش محسوبة في المتاح</summary><ul>' +
       old.map(function (p) {
         return '<li>' + esc(p.label) + ' · ' + esc(p.type || '—') + ' · ' + (p.distance_km != null ? km(p.distance_km) + ' كم' : '—') + ' · موقع قديم · ' + esc(ago(p.age_min)) + '</li>';
       }).join('') + '</ul></details>' : '';
@@ -373,7 +395,7 @@
   var api = { render: render, dots: dots, ago: ago, countFound: countFound, liveOf: liveOf, oldOf: oldOf, isStale: isStale,
     typeColors: typeColors, colorOf: colorOf, legend: legend, rangeBar: rangeBar, nextRadius: nextRadius, withRange: withRange,
     orderHref: orderHref, reachText: reachText, cardOf: cardOf, emptyState: emptyState,
-    series: series, placeLabels: placeLabels, foundText: foundText, foundHtml: foundHtml, countWord: countWord, needType: needType, typeChooser: typeChooser, LIVE_COLOR: LIVE_COLOR, OLD_COLOR: OLD_COLOR,
+    series: series, placeLabels: placeLabels, foundText: foundText, foundHtml: foundHtml, countWord: countWord, countText: countText, oldText: oldText, needType: needType, typeChooser: typeChooser, LIVE_COLOR: LIVE_COLOR, OLD_COLOR: OLD_COLOR,
     appearPlan: appearPlan, animate: animate, prefersReduced: prefersReduced, mount: mount, css: css,
     PALETTE: PALETTE, STAGGER_MS: STAGGER_MS, BASE_MS: BASE_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
