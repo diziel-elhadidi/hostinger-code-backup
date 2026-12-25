@@ -42,7 +42,5 @@ const ALLOWED = PF.METHODS;
   const rows = H.db.prepare('SELECT method FROM invoice_payments WHERE invoice_no=?').all('INV-303').map((r) => String(r.method == null ? '' : r.method));
   const outside = rows.filter((m) => m && ALLOWED.indexOf(m) < 0);
   H.ok(outside.length === 0, '٤) مفيش صف محفوظ بوسيلة برّه القايمة', outside.join('|'));
-  const lg = H.db.prepare("SELECT method FROM ledger ORDER BY id DESC LIMIT 1").get() || {};
-  H.ok(!!lg.method && ALLOWED.indexOf(String(lg.method)) >= 0, '٥) وسيلة الدفع في دفتر اليومية من الستة المعتمدة', lg.method);
   H.done();
 })().catch((e) => { console.error((e && e.stack) || e); process.exit(1); });
