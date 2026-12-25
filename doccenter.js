@@ -65,6 +65,16 @@ function checkLink(l) {
 }
 
 const HTTP_STATUS = new Map();
+// DOC-HTTP-EVIDENCE-DEAD (بند جديد): checkHttp كانت معرّفة ومش بتتنادى من أي مكان،
+// فكل دليل بستوره رابط HTTP كان بيفضل «لم يُفحص بعد» للأبد. التجهيز بيشتغل في الخلفية
+// عند فتح شاشة التوثيق (بحد أقصى ٢٥ رابط) ويملأ الكاش، والرندر اللي بعده بيقراه.
+const HTTP_PRIME_MAX = 25;
+function primeHttpLinks(links) {
+  const urls = [...new Set((Array.isArray(links) ? links : []).map((l) => l && l.href).filter((h) => typeof h === 'string' && /^https?:/i.test(h)))].slice(0, HTTP_PRIME_MAX);
+  for (const u of urls) { if (!HTTP_STATUS.has(u)) checkHttp(u).catch(() => {}); }
+  return urls.length;
+}
+
 async function checkHttp(url) {
   if (HTTP_STATUS.has(url)) return HTTP_STATUS.get(url);
   let r = { ok: false, why: 'تعذّر الفحص' };
@@ -527,6 +537,10 @@ async function route(ctx) {
   seed();
   const url = String(req.url || '');
   try { const eps = new Set(); for (const r of D.db.prepare('SELECT links FROM doc_point').all()) { try { for (const l of JSON.parse(r.links || '[]')) if (l.kind !== 'file' && l.href) eps.add(l.href); } catch (e) {} } await Promise.all([...eps].slice(0, 140).map((h) => checkHttp(h))); } catch (e) {}
+  try {   // DOC-HTTP-EVIDENCE-DEAD: نجهّز فحص روابط الأدلة في الخلفية قبل الرندر
+    const _links = []; for (const r of D.db.prepare('SELECT links FROM doc_point').all()) { try { for (const l of JSON.parse(r.links || '[]')) if (l && l.href) _links.push(l); } catch (e) {} }
+    primeHttpLinks(_links);
+  } catch (e) {}
   const lang = /[?&]lang=en/.test(url) ? 'en' : 'ar';
   if (/[?&]format=json/.test(url) || String(req.headers.accept || '').includes('application/json')) {
     const all = rows();
@@ -538,4 +552,4 @@ async function route(ctx) {
   res.end(page(u, lang, /[?&]theme=dark/.test(url) ? "dark" : (/[?&]theme=light/.test(url) ? "light" : "auto"), fm ? decodeURIComponent(fm[1]) : '')); return true;
 }
 
-module.exports = { route, seed, rows };
+module.exports = { route, seed, rows, checkHttp, primeHttpLinks, HTTP_STATUS };
