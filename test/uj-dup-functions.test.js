@@ -70,3 +70,18 @@ if (realDb) require.cache[dbPath] = realDb; else delete require.cache[dbPath];
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
 console.log('COUNTER ok=' + pass + ' bad=' + fail);
 process.exit(fail ? 1 : 0);
+
+// ---------------------------------------------------------------------------
+// إثبات إن الحارس حارس (٢٥ ديسمبر ٢٠٢٦) — البند نوعه «حارس دائم» مش «بناء»، فتيست بيعدّي
+// على الاتجاهين مش دليل. الإثبات اللي اتعمل على S=6d71d589 (والأب b07fe179):
+//   ١) الأساس: ٨ ✓ / ٠ ✗.
+//   ٢) زوّدنا تعريفين مكررين `dupProbe` في custodycap.js → ٧ ✓ / ١ ✗ (مسك التكرار).
+//   ٣) عطّلنا scan() نفسها (ترجّع []) → ٦ ✓ / ٢ ✗ (مسك الحارس المتعطّل).
+//   ٤) رجّعنا التعديلين → ٨ ✓ / ٠ ✗.
+// التعديلات كانت في الـworktree مؤقتًا (مش commit). أعِدها بنفس الترتيب لو عايز تتأكد:
+//   python3 - <<'PY'
+//   open('custodycap.js','a').write("\nfunction dupProbe(){}\nfunction dupProbe(){}\n")
+//   PY
+//   node test/uj-dup-functions.test.js   # لازم يفشل في «مفيش تعريف مكرر جديد برّه خط الأساس»
+//   git checkout -- custodycap.js
+// ---------------------------------------------------------------------------
