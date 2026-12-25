@@ -35,10 +35,33 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   ins('drivers', { code: DR, name: 'سواق قبول', phone: '01000000210', status: 'نشط', approval: 'معتمد', is_test: 0 });
   ins('offers', { code: 'OF-T10', client: C, from_place: 'القاهرة', to_place: 'أسيوط', status: 'تم الاتفاق', approval: 'معتمد', cargo: 'بضاعة', is_test: 0 });
   ins('operations', { code: OP, offer: 'OF-T10', client: C, supplier: S, truck: TR, driver: DR, status: 'جاري التنفيذ', start_date: '2026-12-25', c_rate: 1000, c_cur: 'جنيه', s_rate: 800, s_cur: 'جنيه', owner_ok: 'نعم', approval: 'معتمد', is_test: 0 });
-  const U = Number(ins('users', { username: 't10_drv', name: 'سواق قبول', role: 'driver', salt: 's', hash: 'h', active: 1, must_change: 0, party: DR, phone_verified: 1 }).lastInsertRowid);
+  const U = Number(ins('users', { username: 't10_drv', name: 'سواق قبول', role: 'driver', salt: 's', hash: 'h', active: 1, must_change: 0, party: DR, phone: '01000000210' }).lastInsertRowid);
   ins('attachments', { entity: 'operations', ref_code: OP, kind: 'صور التحميل', name: 'load.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: new Date().toISOString(), created_by: 'drv' });
   const T = ses(U, 't10');
+  // ٢٥ ديسمبر ٢٠٢٦ (أمر main): ممنوع تعليم phone_verified=1 في سكربت تيست — ده تحايل على بوابة أمنية.
+  // الحساب بيتوثّق من المسار الحقيقي: السواق يطلب → التشغيل يولّد ويبعت → السواق يأكد الكود.
+  const STAFF = Number(ins('users', { username: 't10_ops', name: 'تشغيل توثيق', role: 'operations', salt: 's', hash: 'h', active: 1, must_change: 0 }).lastInsertRowid);
+  const TS = ses(STAFF, 't10ops');
   D.bump();
+
+  console.log('== قبل التوثيق: الحساب مقفول بالبوابة ==');
+  let r0 = await call('GET', '/api/driver/home', T);
+  ok(r0.status === 403 && /تأكد رقم موبايلك/.test(String(r0.body || '')), 'سواق غير موثّق = ٤٠٣ قفل التوثيق', { s: r0.status, b: String(r0.body).slice(0, 120) });
+
+  console.log('== التوثيق من المسار الحقيقي (طلب -> توليد -> إرسال -> تأكيد) ==');
+  let rq = await call('POST', '/api/phone-verify/request', T, {});
+  ok(rq.status === 200, 'السواق طلب كود التوثيق', { s: rq.status, b: String(rq.body).slice(0, 140) });
+  const gen = await call('POST', '/api/phone-verify/generate', TS, { user_id: U });
+  const code = (J(gen) || {}).code;
+  ok(gen.status === 200 && !!code, 'التشغيل ولّد الكود', { s: gen.status, b: String(gen.body).slice(0, 140) });
+  const snt = await call('POST', '/api/phone-verify/sent', TS, { user_id: U });
+  ok(snt.status === 200, 'التشغيل سجّل إن الكود اتبعت', { s: snt.status });
+  const cf = await call('POST', '/api/phone-verify/confirm', T, { code });
+  ok(cf.status === 200, 'السواق أكّد الكود', { s: cf.status, b: String(cf.body).slice(0, 140) });
+  const pv = D.db.prepare('SELECT phone_verified FROM users WHERE id=?').get(U);
+  ok(pv && Number(pv.phone_verified) === 1, 'الحساب بقى موثّق من المسار — مش بتعليم يدوي', pv);
+  const r1 = await call('GET', '/api/driver/home', T);
+  ok(r1.status !== 403, 'بعد التوثيق القفل اتفك', { s: r1.status });
 
   console.log('== قبل القبول: المراحل مقفولة ==');
   let r = await call('POST', '/api/driver/status', T, { to: 'تم التحميل' });
