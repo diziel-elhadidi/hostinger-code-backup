@@ -73,6 +73,29 @@ const sha = (p) => crypto.createHash('sha256').update(fs.readFileSync(p)).digest
     const left = fs.readdirSync(A.DIR).filter((f) => /^dz-.*\.dzbk$/.test(f));
     ok('النسختين فضلوا على القرص', left.length === 2, JSON.stringify(left));
 
+    // قرار main 2026-12-25: تصادم واحد = إشارة، اتنين في ٢٤ ساعة = كرون مكرر → تحذير ظاهر في /api/health
+    const a0 = A.collisionAlert();
+    ok('من غير تصادمات: مفيش تحذير', a0.alert === false && a0.count === 0, JSON.stringify(a0));
+    const DD = require(path.join(ROOT, 'db'));
+    const ins = (at) => DD.db.prepare('INSERT INTO audit(at,user,action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(at, 'النظام', 'backup_archive_name_collision', 'settings', 'x', null, null);
+    ins(new Date(Date.now() - 60 * 1000).toISOString());
+    const a1 = A.collisionAlert();
+    ok('تصادم واحد: إشارة مش تحذير', a1.count === 1 && a1.alert === false, JSON.stringify(a1));
+    ins(new Date(Date.now() - 2 * 60 * 1000).toISOString());
+    const a2 = A.collisionAlert();
+    ok('تصادمين في ٢٤ ساعة: تحذير ظاهر', a2.count === 2 && a2.alert === true, JSON.stringify(a2));
+    ins(new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString());
+    const a3 = A.collisionAlert();
+    ok('تصادم أقدم من ٢٤ ساعة مش بيتحسب', a3.count === 2 && a3.alert === true, JSON.stringify(a3));
+
+    // التحذير لازم يبان في /api/health نفسه، مش في التدقيق وبس
+    try {
+      const H = require(path.join(ROOT, 'health'));
+      let body = null;
+      H.serve({ req: { method: 'GET' }, url: new URL('http://x/api/health'), D: DD, PUB: ROOT, appDir: ROOT, staffOf: () => false, adminOf: () => false, send: (r, c, b) => { body = b; } });
+      ok('التحذير ظاهر في /api/health', !!(body && body.archive_name_collisions && body.archive_name_collisions.alert === true && (body.reasons || []).some((x) => String(x).indexOf('archive_name_collision') === 0)), JSON.stringify(body && { ac: body.archive_name_collisions, reasons: body.reasons }));
+    } catch (e) { ok('التحذير ظاهر في /api/health', false, 'ERR ' + (e && e.message)); }
+
     console.log('archive-name-collision: ' + pass + ' pass, ' + fail + ' fail');
     process.exit(fail ? 1 : 0);
   } catch (e) {
