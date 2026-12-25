@@ -1839,7 +1839,8 @@ async function apiInner(req, res, url) {
   if (await require('./ledgerexport').route({ res, p, method, u: getUser(req), forbid, nf, url: req.url })) return;   // UJ-LEDGER-PAGE: تصدير الدفتر كامل
   if (await require('./latepenalty').route({ res, p, method, u: getUser(req), send, forbid, nf, url: req.url })) return;   // UJ-LOAD-35: غرامة التأخير
   if (await require('./partnerexport').route({ req, res, p, method, u: getUser(req), forbid, nf, bad, url: req.url })) return;   // UJ-PTN-5: تصدير بيانات الشريك
-  if (await require('./companydocs').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, url: req.url })) return;   // UJ-OFF-10: أرشيف أوراق الشركة
+  if (await require('./companydocs').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, url: req.url })) return;
+  if (await require('./retention').route({ req, res, p, method, u: getUser(req), send, forbid, url: req.url })) return;   // UJ-AQC-7: تقرير الاحتفاظ بالعميل   // UJ-OFF-10: أرشيف أوراق الشركة
   if (await require('./agentfuel').route({ res, p, method, u: getUser(req), send, forbid, nf, url: req.url })) return;   // UJ-RP-12: تقرير الوكيل والوقود
   if (await require('./noproof').route({ res, p, method, u: getUser(req), send, forbid, nf })) return;   // UJ-LOAD-36: تقرير النقلات المقفولة بلا إثبات
   if (await require('./partners').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // WP-27: حوكمة الشركاء — /api/partners/overview · me · distribute · report · performance
