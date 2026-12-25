@@ -589,6 +589,16 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const _g = _PL.insuranceGuard(o, _p0);
     if (!_g.ok) { const e = new Error(_g.message); e.status = 400; throw e; }
   }
+  // بند محمد ١١:٣٥م (٢٥ ديسمبر): نسب النقلة مش مقروءة من الداتابيز ⇒ الفاتورة ماتطلعش.
+  //   كان resolveOrThrow بيترمي جوه try/catch اللي تحت، والـcatch بيسجل وينسى ⇒ الفاتورة بتطلع بنسب الإعدادات.
+  //   دلوقتي القراءة بره الـcatch: فشلها = ٤٠٩ + تنبيه بالسبب والنقلة، ومفيش أي رجوع لنسب الإعدادات.
+  let _ovp;
+  try { _ovp = require('./invoicesplit').resolveOrThrow(opCode); }
+  catch (e) {
+    try { audit(user, 'invoice_rates_unreadable', opCode, { err: String((e && e.message) || e).slice(0, 200), code: (e && e.code) || null }); } catch (e2) {}
+    const err = new Error('نسب النقلة مش مقروءة من الداتابيز — الفاتورة ماتطلعش. النقلة: ' + opCode + ' · السبب: ' + String((e && e.message) || e).slice(0, 160));
+    err.status = 409; err.code = 'INVOICE_RATES_UNREADABLE'; err.op_code = opCode; throw err;
+  }
   let _split = null;
   try {
     const PL = require('./pricelayer');
@@ -597,7 +607,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     // 2026-12-21: نسبة النقلة الخاصة (op_split) لازم تدخل الحساب — كانت بتتجاهل في الفاتورة.
     // MONEY-CATCH-1222: كان catch صامت بيرجّع null → التوزيع بيتحسب بنسب الإعدادات بدل نسب النقلة.
     // بقى fail-closed: فشل قراءة النسب بيوقف الحساب بدل ما يعدّي بصمت.
-    const _ovp = require('./invoicesplit').resolveOrThrow(opCode);
+    // (القراءة اتنقلت فوق الـtry — فشلها ٤٠٩ ومش بيتسجل وينسى)
     const _rv = _ovp ? { source: 'trip' } : { source: 'settings' };
     // سعر المورد بيدخل قاعدة العمولة، والرسوم المارّة (البوليصة الورقية) بتتستبعد منها
     _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFee });
