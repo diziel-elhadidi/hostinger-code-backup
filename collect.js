@@ -97,7 +97,11 @@ function opCollected() {
   const m = new Map();
   try {
     for (const r of x.db.prepare("SELECT l.operation, SUM(l.net) s FROM ledger l WHERE l.type='تحصيل من عميل' AND COALESCE(l.void,'')<>'نعم' AND COALESCE(l.review,'')='معتمد' AND COALESCE(l.operation,'')<>''" + x.noTest('ledger', 'l') + " GROUP BY l.operation").all()) m.set(String(r.operation), N(r.s));
-  } catch (e) { }
+  } catch (e) {
+    // بند COLLECT-OPCOLLECTED-SILENT (2026-12-25): كان catch فاضي — قراءة الدفتر لو فشلت بترجع خريطة
+    // فاضية، فالتحصيل بيطلع صفر والفلوس اللي متحصّلة بتظهر ناقصة في السكوت. fail-closed زي باقي الملف.
+    const _u3 = unavailable('opCollected.ledger', e); if (_u3) throw _u3;
+  }
   return m;
 }
 function deliveredOps(from, to) {
@@ -165,7 +169,7 @@ function ops(period, onlyNoDue) {
     for (const r of DB().db.prepare("SELECT op_code, total FROM invoices WHERE COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND COALESCE(op_code,'')<>'' AND issue_date >= ? AND issue_date <= ?" + DB().noTest('invoices', 'invoices')).all(p.from, p.to)) {
       const k = String(r.op_code); invByOp.set(k, (invByOp.get(k) || 0) + N(r.total));
     }
-  } catch (e) { process.stderr.write('collect: قراءة فواتير النقلات فشلت\n'); }
+  } catch (e) { process.stderr.write('collect: قراءة فواتير النقلات فشلت\n'); try { require('./procsafe').note('collect_inv_by_op_failed', e, { where: 'ops.invByOp' }); } catch (x) { } }
   const out = rows.map((o) => {
     const invTotal = invByOp.get(String(o.code)) || 0;
     const due = N(o.c_amt) || N(o.client_price) || N(invTotal) || N(o.qty_plan) * N(o.c_rate);   // آخر حل: الكمية × النولون لما السعر المحسوب مش متاح
