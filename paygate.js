@@ -80,13 +80,9 @@ function required(comp, opCode) {
   return r2(num(o.client_price) * (p[0] + p[1]) / 100);
 }
 
-// المستحق قبل التحرك = العربون فقط (أول نسبة في جدول السداد) × سعر النقلة للعميل قبل الضريبة
-function requiredDeposit(comp, opCode) {
-  const o = comp.maps.ops.get(opCode);
-  if (!o) return 0;
-  return r2(num(o.client_price) * PS.pcts()[0] / 100);
-}
-
+// DEAD-GUARDS-NEVER-WIRED (٢٥ ديسمبر ٢٠٢٦): اتشالت requiredDeposit — كانت نسخة بالحرف من
+// requiredMove (نفس المعادلة) وصفر نداءات. التحصيل الفعلي في checkMove/guardMove
+// (stages.js:164 و٢٧٩) اللي بيستخدموا requiredMove، فمفيش أي نقص تغطية.
 
 // فحص من غير أي كتابة. why موجود = الحالة مش قابلة للحساب (مش خطأ في النقلة)
 function check(opCode, comp) {
@@ -260,4 +256,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { mode, moveMode, check, checkMove, guard, guardMove, paidFor, required, requiredMove, requiredDeposit, status, route, MODES, KEY, MOVE_KEY, DEF_MODE };
+module.exports = { mode, moveMode, check, checkMove, guard, guardMove, paidFor, required, requiredMove, status, route, MODES, KEY, MOVE_KEY, DEF_MODE };
