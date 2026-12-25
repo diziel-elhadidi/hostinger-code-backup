@@ -225,6 +225,7 @@ let isoDay = '';
 // 2026-12-16: نسخة يومية للقاعدة المخدومة (VACUUM INTO) — مرة كل يوم بتاريخ القاهرة
 let servedDay = '';
 let planDay = '';   // UJ-PLAN-8/9: خطط النقل المتكررة — مرة كل يوم (تنبيه الموعد + توليد نسخة)
+let stallDay = '';   // PROJ-STALL-ALERT: بنود لوحة الموقف اللي موعدها فات — مرة كل يوم
 const LOG_MAX = 10 * 1024 * 1024;   // سقف 10 ميجا لكل لوج + نسخة واحدة قديمة (copytruncate)
 function rotateLogs() {
   const out = [];
@@ -352,6 +353,9 @@ async function tick(src) {
     for (const d of dueR) { try { NT.safe(() => NT.notify(NT.party(d.party, 'request'), { title: 'موعد خطة نقل', body: 'خطة النقل #' + d.plan + ' موعدها ' + d.next_date + (d.days_left === 0 ? ' (النهاردة)' : ' (بعد ' + d.days_left + ' يوم)'), url: '/#/plans', tag: 'plan-' + d.plan + '-' + d.next_date , type: 'trip'})); } catch (e) {} }
     if (dueR.length || (gen.generated || []).length) D.audit('النظام', 'transport_plans_daily', 'transport_plans', 'tick', { reminders: dueR.length, generated: (gen.generated || []).length });
   } } catch (e) { try { D.audit('النظام', 'transport_plans_daily_error', 'transport_plans', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
+  // PROJ-STALL-ALERT (2026-12-25): بند في لوحة الموقف موعده عدّى وحالته مش «خلص» → تنبيه للإدارة وغرفة العمليات،
+  // مرة واحدة لكل بند/موعد (dash_stall_alerts). اللي فشل إرساله قبل كده بيتحاول تاني في نفس الفحص.
+  try { const _dsd = cairo().day; if (stallDay !== _dsd) { stallDay = _dsd; const _o = require('./dashstall').dueScan(_dsd); if (_o && (_o.sent || _o.pending || _o.error)) D.audit('النظام', 'dash_stall_scan', 'dash_items', 'tick', { sent: _o.sent, pending: _o.pending, error: _o.error || null }); } } catch (e) { try { D.audit('النظام', 'dash_stall_scan_error', 'dash_items', 'tick', { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {} }
   const r = row(); if (!due(r)) return { skipped: true };
   if (r.last_attempt_at && Date.now() - new Date(r.last_attempt_at).getTime() < RETRY_MIN * 60000) return { throttled: true };
   try { D.db.prepare('UPDATE backup_auto SET last_attempt_at=? WHERE id=1').run(new Date().toISOString()); } catch {}

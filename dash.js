@@ -152,9 +152,16 @@ async function route(ctx) {
         if (/CHECK|constraint/i.test(String(e && e.message))) throw new H(400, 'التغيير اترفض: الحالة «خلص» تحتاج مراجعة كاملة');
         throw e;
       }
+      // PROJ-STALL-ALERT (2026-12-25): الحالة اتحولت لـ«موقوف …» ⇒ تنبيه فوري للإدارة وغرفة العمليات.
+      // لو التنبيه ماوصلش بنقولها صريحة للشاشة — مفيش «اتحفظ» ساكت على تنبيه ضايع.
+      let stallAlert = null;
+      try { stallAlert = require('./dashstall').onStatusChange(Object.assign({ code }, cur), Object.assign({ code }, cur, patch), actor); }
+      catch (e) { stallAlert = { ok: false, error: String((e && e.message) || e).slice(0, 200) }; }
       try { const AL = require('./actionlog'); const before = {}; sets.forEach((k) => { before[k] = cur[k]; });
         AL.log({ action: 'update', surface: 'dashboard', entity: 'dash_items', entity_id: code, item_code: code, username: actor, role: u.role, before, after: patch, detail: 'dashboard edit: ' + sets.join(' | ') }); } catch (e) { }   // GOV-003
-      send(res, 200, itemWithEvents(code)); return true;
+      const _out = itemWithEvents(code);
+      if (stallAlert && stallAlert.ok === false) _out.alert_warning = 'اتحفظ، بس تنبيه الوقف ماوصلش: ' + String(stallAlert.error || '').slice(0, 200);
+      send(res, 200, _out); return true;
     }
   }
   if (!p[1]) return false;   // 2026-12-13: /api/dashboard الفارغ يخدمه server.js:1498 لا هذا الموديول
