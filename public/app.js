@@ -829,12 +829,16 @@ const allowed = (k) => (k === 'my2fa' ? !!(m.user && m.user.id) : k === 'acctdel
   if (window.DZTOUR) DZTOUR.maybeAuto();
 }
 function unameModal() {
-  const cur = (S.meta && S.meta.user && S.meta.user.username) || '', nu = h('input', { value: cur, dir: 'ltr', autocomplete: 'off', maxlength: 30 }), ap = h('input', { type: 'password', placeholder: 'كلمة مرورك الحالية', autocomplete: 'current-password' });
-  modal('تغيير اسم المستخدم', h('div', { class: 'form' }, h('p', { class: 'muted' }, 'اسم الدخول بس هو اللي بيتغير. بياناتك وصلاحياتك وحساب المالك (لو إنت المالك) بيتنقلوا تلقائي. بتحتاج تدخل بالاسم الجديد المرة الجاية.'), nu, ap), [h('button', { class: 'btn', onclick: async () => { try { const r = await api('my-username', { method: 'POST', body: { username: nu.value, account_password: ap.value } }); toast('تغيّر اسم المستخدم إلى ' + r.username); setTimeout(() => location.reload(), 800); } catch (e) { toast(e.message || 'تعذر التغيير', true); } } }, 'حفظ')], 460);
+  const cur = (S.meta && S.meta.user && S.meta.user.username) || '', nu = h('input', { value: cur, dir: 'ltr', autocomplete: 'off', maxlength: 30, 'aria-label': 'اسم المستخدم' }), ap = h('input', { type: 'password', placeholder: 'كلمة مرورك الحالية', autocomplete: 'current-password', 'aria-label': 'كلمة المرور الحالية' });
+  const err = h('div', { class: 'err' });   // UI-213: الخطأ جنب الخانات مش toast بعيد
+  modal('تغيير اسم المستخدم', h('div', { class: 'form' }, h('p', { class: 'muted' }, 'اسم الدخول بس هو اللي بيتغير. بياناتك وصلاحياتك وحساب المالك (لو إنت المالك) بيتنقلوا تلقائي. بتحتاج تدخل بالاسم الجديد المرة الجاية.'),
+    h('div', { class: 'field' }, h('label', {}, 'اسم المستخدم (الدخول)'), nu),
+    h('div', { class: 'field' }, h('label', {}, 'كلمة المرور الحالية'), ap), err), [h('button', { class: 'btn', onclick: async () => { err.textContent = ''; try { const r = await api('my-username', { method: 'POST', body: { username: nu.value, account_password: ap.value } }); toast('تغيّر اسم المستخدم إلى ' + r.username); setTimeout(() => location.reload(), 800); } catch (e) { err.textContent = (e && e.message) || 'تعذر التغيير'; } } }, 'حفظ')], 460);
 }
 function nameModal() {   // تعديل الاسم الكامل (بيظهر في الهيدر)
+  const nerr = h('div', { class: 'err' });
   const cur = (S.meta && S.meta.user && S.meta.user.name) || '', inp = h('input', { value: (cur === 'مدير النظام' || cur === 'admin') ? '' : cur, placeholder: 'الاسم الكامل (مثلًا: محمد الحديدي)', maxlength: 60 });
-  modal('تعديل اسمي', h('div', { class: 'form' }, h('p', { class: 'muted' }, 'هذا الاسم يظهر أعلى الصفحة بجوار صورتك.'), inp), [h('button', { class: 'btn', onclick: async () => { try { await api('my-name', { method: 'POST', body: { name: inp.value } }); toast('اتحفظ الاسم'); location.reload(); } catch (e) { toast(e.message || 'تعذر الحفظ'); } } }, 'حفظ')], 420);
+  modal('تعديل اسمي', h('div', { class: 'form' }, h('p', { class: 'muted' }, 'هذا الاسم يظهر أعلى الصفحة بجوار صورتك.'), h('div', { class: 'field' }, h('label', {}, 'الاسم الكامل'), inp), nerr), [h('button', { class: 'btn', onclick: async () => { nerr.textContent = ''; try { await api('my-name', { method: 'POST', body: { name: inp.value } }); toast('اتحفظ الاسم'); location.reload(); } catch (e) { nerr.textContent = (e && e.message) || 'تعذر الحفظ'; toast((e && e.message) || 'تعذر الحفظ', true); } } }, 'حفظ')], 420);
 }
   async function notifPrefsModal() {   // 2026-12-06 (تليجرام 67758968): تفضيلات الإشعارات لكل نوع حدث
     const box = h('div', {}, h('div', { class: 'muted' }, 'جاري التحميل…'));
