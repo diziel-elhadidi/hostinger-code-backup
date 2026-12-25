@@ -137,7 +137,8 @@ function warnLog(op, dep, why) {
   } catch (e) { process.stderr.write('payplan init: ' + (e && e.message) + '\n'); }   // 2026-12-21: فشل إنشاء جدول التحذيرات كان بيختفي في صمت
 }
 function warnCount() {
-  try { return D.db.prepare('SELECT COUNT(*) c FROM dz_payplan_warn').get().c; } catch (e) { return 0; }
+  ensure();   // الجدول بيتعمل لو مش موجود — فاللي بعده فشل حقيقي مش «مفيش تحذيرات»
+  try { return D.db.prepare('SELECT COUNT(*) c FROM dz_payplan_warn').get().c; } catch (e) { require('./moneyfail').throwMoney('payplan.js:132', e); }   // كان catch → 0: تحذيرات العربون كانت تبان صفر
 }
 // البوابة: النقلة ماتتحركش من غير العربون — الوضع من payplan_gate_mode
 function canStart(opCode, opts) {

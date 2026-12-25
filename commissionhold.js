@@ -43,7 +43,7 @@ function row(opCode) {
   try {
     ensure();
     return D.db.prepare("SELECT * FROM commission_holds WHERE operation=?").get(String(opCode || '')) || null;
-  } catch (e) { throw new Error('commissionhold: قراءة حجز العمولة فشلت — null معناها «مفيش حجز» وده مش صحيح: ' + ((e && e.message) || e)); }
+  } catch (e) { require('./moneyfail').throwMoney('commissionhold.js:46', e, { op: String(opCode || '') }); }   // كان return null: حجز قايم يبان مش قايم
 }
 
 // بيفتح حجز للعمولة على النقلة. idempotent: لو مفتوح مابيغيّرش المبلغ المستحق.

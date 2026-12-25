@@ -43,7 +43,7 @@ function rows() {
     const total = num((sn.money || sn).client_prevat);
     if (!(total > 0)) continue;
     let paid = 0;
-    try { paid = num(D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'").get(r.bol_id).s); } catch (e) { throw new Error('dueswatch: قراءة مدفوعات البوليصة فشلت — paid=0 بيخلي المتبقي أكبر من الحقيقة: ' + ((e && e.message) || e)); }
+    try { paid = num(D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'").get(r.bol_id).s); } catch (e) { require('./moneyfail').throwMoney('dueswatch.js:46', e, { bol: r.bol_no, op: r.op_code }); }   // كان paid = 0: المتأخرات كانت تبان أكبر من حقيقتها
     const remaining = Math.round((total - paid) * 100) / 100;
     if (!(remaining > 0)) continue;
     const d = dueOfRow(r);
