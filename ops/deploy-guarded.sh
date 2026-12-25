@@ -275,6 +275,10 @@ htguard
 FULL=$(git rev-parse HEAD)
 printf '%s\n' "$FULL" > "$HB/.deployed_sha.tmp" && chmod 644 "$HB/.deployed_sha.tmp" && mv -f "$HB/.deployed_sha.tmp" "$HB/.deployed_sha"
 [ "$(cat "$HB/.deployed_sha" 2>/dev/null)" = "$FULL" ] || fail_closed "deployed_sha_write"
+# بند DEPLOYED-COMMIT-NOT-WRITTEN (2026-12-25): حارس البصمات بيقرا `.deployed-commit` — والسكربت ده كان
+# بيكتب `.deployed_sha` بس، فالحارس كان بيقرا ملف مش موجود ويعدّي في صمت. الاتنين بيتكتبوا ويتأكدوا.
+printf '%s\n' "$FULL" > "$HB/.deployed-commit.tmp" && chmod 644 "$HB/.deployed-commit.tmp" && mv -f "$HB/.deployed-commit.tmp" "$HB/.deployed-commit"
+[ "$(cat "$HB/.deployed-commit" 2>/dev/null)" = "$FULL" ] || fail_closed "deployed_commit_write"
 # 2026-12-24 (قرار محمد صف ١٢١): الكوميت المنشور لازم يطابق اللي السيرفر الشغال بيقوله — مش متطابق أو مش مقاس = رجوع فوري لـBASE
 bash "$TREE/ops/post-deploy-sha-gate.sh" "$FULL" || fail_closed "sha_mismatch"
 printf '%s\n' "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$TARGET | base=$BASE | what=نشر بالغلاف المحروس | verify=pid جديد بعد ${I}ث · health 200 · restart_rc=$RC · htaccess=644${HT_FIX:+ (اتصلحت من $HT_FIX)} | rollback=git reset --hard $BASE + restart" >> "$LOG"
