@@ -4380,6 +4380,10 @@ const SETTINGS_NOT_SAVED = [];
       const _og2 = require('./ownergate').checkTruck(String(out.truck));
       if (_og2 && _og2.ok === false && _og2.enforce) throw bad('بيانات مالك العربية ناقصة: ' + (_og2.violations || []).map((v) => v.ar).join(' · '));
     }
+    // DEAD-EXPORT-OFFER-ALERT (٢٥ ديسمبر ٢٠٢٦): notifyNewOffer كانت مكتوبة ومصدّرة في ops/offeralert.js وصفر نداءات —
+    //   طلب جديد كان بيوصل جرس التطبيق بس، فممكن يقعد ساعات من غير ما حد في التشغيل يشوفه. التنبيه fire-and-forget
+    //   (فشل التليجرام مايفشّلش إنشاء الطلب).
+    if (e === 'offers' && !existing) { try { Promise.resolve(require('./ops/offeralert').notifyNewOffer({ code, row: out })).catch(() => {}); } catch (er) {} }
     if (e === 'operations' && out.driver) NT.driverAssigned(code, out, u);   // إشعار السواق: نقلة جديدة اتسندت له
     if (e === 'operations') NT.tripParty(code, out, u);
     if (e === 'operations') { try { bolAutoTry(code, u, 'create'); } catch (e2) {} }   // bol-auto
