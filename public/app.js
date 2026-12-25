@@ -516,6 +516,13 @@ function fmt(f, v) {
 }
 // العملات: الجنيه عملة الأساس. المبلغ اللي بعملة تانية بتتكتب عملته جنبه، والمجاميع تفضل بالجنيه فقط
 const BASE_CUR = 'جنيه'; const curOf = (v) => v || BASE_CUR; const curSfx = (c) => c && c !== BASE_CUR ? ' ' + c : ''; const moneyC = (v, cur, d) => fmtNum(v, d) + '\u00A0' + curOf(cur);   // PH-MONEYNBSP
+
+// UI-199: نطاق من–إلى لو فيه حد أدنى وأقصى، ومن غير رقم خالص لو مفيش سعر (نفس قاعدة pricelabel.js)
+function offerPriceLabel(r) { const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(String(v).replace(/[^\d.-]/g, '')); return Number.isFinite(x) && x > 0 ? x : null; };
+  const lo = n(r && r.price_min), hi = n(r && r.price_max), one = n(r && r.price);
+  if (lo != null && hi != null) { const a = Math.min(lo, hi), b = Math.max(lo, hi); return a === b ? moneyC(a, r.currency) : 'من ' + moneyC(a, r.currency) + ' إلى ' + moneyC(b, r.currency); }
+  if (lo != null) return 'من ' + moneyC(lo, r.currency); if (hi != null) return 'حتى ' + moneyC(hi, r.currency);
+  if (one != null) return moneyC(one, r.currency); return 'السعر بيوصلك بعد المراجعة'; }
 const CURK = ['c_cur', 'k_cur', 's_cur']; const inCur = (f) => f.group === 'cur' || CURK.includes(f.k);   // خانات العملة: بتتطوي في النماذج
 const isFx = (r) => !!r && [r.c_cur, r.s_cur, r.k_cur, r.currency, r.s_currency, r.comm_currency, r.cur].some(c => c && c !== BASE_CUR);
 function curTabs(d, onPick) { const cs = (d.currencies || []).map(x => typeof x === 'string' ? x : x.cur); if (cs.length < 2) return null;   // تبديل العملة في كشف الحساب / اليومية / الضرايب
@@ -3113,7 +3120,7 @@ const BOARDS = {
     only: (r, ui) => !ui.only || (ui.only === 'open' ? OFFER_OPEN.includes(r.status) : ui.only === 'wait' ? ['مرسل للعميل', 'تفاوض'].includes(r.status) : ui.only === 'stale' ? offerStale(r) : ui.only === 'pend' ? r.approval === 'بانتظار الموافقة' : true), top: offerInsights,
     card: (r) => { const wait = r.approval && r.approval !== 'معتمد', stale = offerStale(r);
       return { title: r.client_name || r.client, sub: `${r.from_place || '؟'} ← ${r.to_place || '؟'}${r.cargo ? ' • ' + r.cargo : ''}`, tag: wait ? r.approval : r.market ? 'منشور للموردين' : r.ops_count ? `${r.ops_count} رحلة` : '', tagBg: wait ? '#FFE699' : r.market ? '#DCE9FB' : '#DDF3E4', who: r.sales_name,
-        count: r.price_rounds || null, extra: [r.trucks_needed ? `${r.trucks_needed} شاحنة` : '', 'price' in r && r.price ? moneyC(r.price, r.currency) : ''].filter(Boolean).join(' • '), next: stale ? `محتاج متابعة: ${r.idle_days} يوم من غير حركة` : (r.code + ' • ' + fmtDate(r.date)), late: stale }; },
+        count: r.price_rounds || null, extra: [r.trucks_needed ? `${r.trucks_needed} شاحنة` : '', offerPriceLabel(r)].filter(Boolean).join(' • '), next: stale ? `محتاج متابعة: ${r.idle_days} يوم من غير حركة` : (r.code + ' • ' + fmtDate(r.date)), late: stale }; },
     move: offerMove },
   leads: { col: 'stage', cols: () => S.meta.lists.lead_stages || [], colors: { 'جديدة': '#6C5CE7', 'تم التواصل': '#2D8CFF', 'اجتماع ومعاينة': '#00A3A3', 'تم إرسال العرض': '#F39C12', 'قيد التفاوض': '#E67E22', 'تم الفوز': '#27AE60', 'مفقودة': '#95A0B4' }, addIn: (c) => !['تم الفوز', 'مفقودة'].includes(c), addLabel: 'عميل محتمل جديد',
     card: (r) => { const dq = r.data_quality === 'محتاجة تصحيح', iss = dq ? String(r.issues || '').split(' • ') : [];
