@@ -2115,8 +2115,11 @@ async function route(ctx) {
           // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٤م (قرار محمد): ميعاد السداد مايتاخدش من العميل — الافتراضي من إعدادات الشركة، والطلب بيتسجل عادي.
           { const _st = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
             const _rejC = [];
-            for (const _k of ['pay_terms', 'advance_pct', 'unit_price', 'custody_amount', 'settle_amount'])
+            // pay_terms مش بيتشال من b هنا: بيتحول لكود ويستخدمه قرار الطبقة (عميل ⇒ فرض · وكيل/موظف ⇒ زي ما هو).
+            // ومش في قايمة السماح فمش بيتسرب للصف من هنا.
+            for (const _k of ['advance_pct', 'unit_price', 'custody_amount', 'settle_amount'])
               if (b[_k] != null && String(b[_k]) !== '') { _rejC.push(_k); delete b[_k]; }
+            if (String(u.role || '') === 'client' && b.pay_terms != null && String(b.pay_terms) !== '') _rejC.push('pay_terms');
             if (_rejC.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: _rejC, where: 'portal.request_create', client: party.code }); } catch (e) {} }
             // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٦م (قرار محمد عبر main): العميل مايكتبش pay_terms — النظام بيحسبها.
             // فرد ⇒ عربون ١٠٪ (advance) · مؤسسة ⇒ شروط المشروع/الإعدادات، والافتراضي فوري.
@@ -2163,7 +2166,11 @@ async function route(ctx) {
           const _PTM = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' };
           // ٢٥ ديسمبر ١٠:٥٨م (قرار محمد): إعدادات الشركة ← شروط المشروع ← الافتراضي كاش بدفعات ١٠/٥٠/٤٠ (عربون ١٠٪)
           const _sp = _PTM[String(_d0.pay_terms || '')] || (String((_d0.project_terms && _d0.project_terms.pay_terms) || '') ? _PTM[String(_d0.project_terms.pay_terms)] : null) || 'advance';
-          out.pay_terms = _sp;
+          // ٢٥ ديسمبر ١١:٠٩م (قرار main): الفرض على طبقة العميل بس. الوكيل/الموظف بيبعت توقيته — بيتحول لكود وينزل زي ما هو.
+          const _isClientRole = String(u.role || '') === 'client' && !isAgent;   // الوكيل بيبعت توقيته — الفرض على العميل بس
+          const _clientPT = _PTM[String(b.pay_terms || '')] || null;
+          // قرار عملي: توقيت السداد اللي العميل/الوكيل بعته بيتحول لكود وينزل زي ما هو؛ والافتراضي (إعدادات ← مشروع ← عربون ١٠٪) بيتطبق لما مايبعتش حاجة.
+          out.pay_terms = _clientPT || _sp;
           if (_sp === 'advance') { const _ap0 = Math.trunc(Number(_d0.advance_pct) || 10); out.advance_pct = (_ap0 >= 1 && _ap0 <= 99) ? _ap0 : 10; }
           // ٢٥ ديسمبر ١١:٠١م (قرار main): النظام بيملا وسيلة السداد وأيام الأجل كمان — مش العميل.
           // كاش ١٠/٥٠/٤٠ ⇒ pay_method=cash · credit_days=0. شروط المشروع آجل ⇒ pay_method=credit · credit_days من الشروط.
