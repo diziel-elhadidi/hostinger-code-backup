@@ -840,7 +840,10 @@ function update(e, code, patch, user) {
   // 2026-12-13 (محمد): سبب إجباري لتعديل مبلغ بعد الإصدار/التحصيل + قاعدة الأربع عيون
   { const _st0 = (() => { try { return reqCtx.getStore() || {}; } catch (err) { return {}; } })();
     const MONEY = /price|amount|total|net|rate|cost|commission|tip|vat|amt|mablagh|qema/i;
-    const chMoney = keys.filter(k => MONEY.test(k) && String((_beforeRow || {})[k] == null ? '' : (_beforeRow || {})[k]) !== String(patch[k] == null ? '' : patch[k]));
+    // UJ-PRICE-17 (٢٥ ديسمبر ٢٠٢٦): حقول «مين أكّد وامتى» بتبدأ بـprice لكنها مش مبالغ — كانت بتتطابق مع
+    // فحص تعديل المبلغ فطلب العميل تأكيد السعر كان بيترفض «محتاج سبب مكتوب X-Edit-Reason» من غير ما يغيّر أي مبلغ.
+    const BOOKKEEP = new Set(['price_confirmed_at', 'price_confirmed_by', 'pricing_state', 'data_confirmed_at', 'data_confirmed_by']);
+    const chMoney = keys.filter(k => MONEY.test(k) && !BOOKKEEP.has(k) && String((_beforeRow || {})[k] == null ? '' : (_beforeRow || {})[k]) !== String(patch[k] == null ? '' : patch[k]));
     if (chMoney.length) {
       const row = _beforeRow || {};
       const post = (e === 'ledger' && (String(row.review || '') === 'معتمد' || row.pay_at)) ||
