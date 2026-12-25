@@ -155,9 +155,12 @@ function orphansCheck(D) {
     // 2026-12-15: حساب السواق يحمل كود السائق في users.party (driver.js: myDriver = u.party)، والكود هذا مكانه جدول drivers لا parties.
     let rows;
     try {
-      rows = D.db.prepare("SELECT u.party AS code, u.role AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party)) GROUP BY u.party, u.role ORDER BY accounts DESC").all();
+      // SEED-DATA-NOT-FLAGGED-TEST (٢٥ ديسمبر ٢٠٢٦): الفحص كان بيعدّ الحسابات المعطّلة كمان،
+      // فحساب واحد معطّل بلا طرف كان بيخلّي /api/health = degraded للأبد حتى بعد ما الحساب يتعطّل.
+      // الحساب المعطّل مش شغّال ومش بيدخل أي تقرير فلوس، فمش من حقه يخلّي الحالة degraded.
+      rows = D.db.prepare("SELECT u.party AS code, u.role AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND COALESCE(u.active,1)=1 AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party)) GROUP BY u.party, u.role ORDER BY accounts DESC").all();
     } catch (e) {
-      rows = D.db.prepare("SELECT u.party AS code, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) GROUP BY u.party ORDER BY accounts DESC").all();
+      rows = D.db.prepare("SELECT u.party AS code, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND COALESCE(u.active,1)=1 AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) GROUP BY u.party ORDER BY accounts DESC").all();
     }
     const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client)").get().n;
     return { status: (rows.length || offers) ? 'warn' : 'up', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
