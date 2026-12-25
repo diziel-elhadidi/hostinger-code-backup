@@ -40,6 +40,13 @@ ok(c && c.plate === 'ط ح 777', 'بعد «تم الاتفاق» اللوحة ظ
 ok(c && c.owner === 'مالك سر', 'واسم المالك ظاهر', c && c.owner);
 const staff = find(R.emptyTrucks());
 ok(staff && staff.plate === 'ط ح 777', 'فريق العمليات لسه شايف اللوحة عادي', staff && staff.plate);
+// الحجب من الدور/الجلسة مش من الريكوست
+const q = new URLSearchParams('hideIdentity=false&party=C-2&lat=30.04&lng=31.23');
+const co = R.clientOpts({ role: 'portal', party: 'C-1' }, q);
+ok(co.hideIdentity === true, 'hideIdentity جاي من الدور — باراميتر false في الطلب مايفتحهوش', co.hideIdentity);
+ok(co.party === 'C-1', 'والطرف من الجلسة مش من الطلب (party=C-2 اتلغى)', co.party);
+const staffOpts = R.emptyTrucks({ lat: 30.04, lng: 31.23 });
+ok(!!find(staffOpts) && 'plate' in find(staffOpts), 'فريق العمليات (بدون خيارات العميل) لسه شايف اللوحة', find(staffOpts) && find(staffOpts).plate);
 console.log('\n' + pass + ' ✓ / ' + fail + ' ✗');
 fs.rmSync(DIR, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);
