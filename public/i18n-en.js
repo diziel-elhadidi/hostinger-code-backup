@@ -18027,5 +18027,7 @@ window.I18N_EN={
   "ادخل برقم موبايلك أو اسم المستخدم":"Enter your mobile number or username",
   "محاولات كتير على كود الإحالة — استنى ربع ساعة وجرب تاني.":"Too many referral-code attempts — wait 15 minutes and try again.",
   "لم تسجّل عربية بعد. اضغط «تسجيل عربية» وسجّل عربيتك باسمك، وستنتظر اعتماد الإدارة كأي عربية على المنصة.":"You haven't registered a vehicle yet. Press \"Register a vehicle\" and register it under your name; it will await admin approval like any vehicle on the platform.",
-  "رقم اللوحة":"Plate number"
+  "رقم اللوحة":"Plate number",
+  "شهادة ميلاد العربية (مستند الملكية)":"Vehicle registration (proof of ownership)",
+  "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.":"The document proving the vehicle is yours — the sale contract or the source document."
 };

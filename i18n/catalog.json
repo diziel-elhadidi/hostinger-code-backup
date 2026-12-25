@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92612,
+   "ui": 92614,
    "enum": 1
   },
   "counts": {
-   "total": 18213,
+   "total": 18215,
    "error": 2082,
-   "ui": 15847,
+   "ui": 15849,
    "enum": 148
   }
  },
@@ -91256,6 +91256,16 @@
   "ui.92611": {
    "ar": "رقم اللوحة",
    "en": "Plate number",
+   "src": "ui"
+  },
+  "ui.92612": {
+   "ar": "شهادة ميلاد العربية (مستند الملكية)",
+   "en": "Vehicle registration (proof of ownership)",
+   "src": "ui"
+  },
+  "ui.92613": {
+   "ar": "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.",
+   "en": "The document proving the vehicle is yours — the sale contract or the source document.",
    "src": "ui"
   }
  }
