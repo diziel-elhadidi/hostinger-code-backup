@@ -57,6 +57,24 @@ function radii() {
   const clean = arr.map((x) => String(x).trim()).filter(Boolean).map((x) => (/^[0-9]+$/.test(x) ? +x : x)).filter((x) => (typeof x === "number" ? x > 0 && x <= 2000 : x === "مصر كل"));
   return clean.length ? clean : RADII_DEFAULT.slice();
 }
+// UJ-RADAR-RETURNING-EMPTY (قرار محمد ٢٥ ديسمبر): العربية الفاضية الراجعة في اتجاه موقع التحميل
+// تظهر في الرادار **باتجاهها** — مش نقطة سايبة. الاتجاه من آخر نقطتين في السجل.
+const R_EARTH = 6371;
+const toRad = (d) => (d * Math.PI) / 180;
+const toDeg = (r) => (r * 180) / Math.PI;
+function bearingDeg(a, b) {   // من نقطة لنقطة (٠ = شمال)
+  const y = Math.sin(toRad(b.lng - a.lng)) * Math.cos(toRad(b.lat));
+  const x = Math.cos(toRad(a.lat)) * Math.sin(toRad(b.lat)) - Math.sin(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.cos(toRad(b.lng - a.lng));
+  return (toDeg(Math.atan2(y, x)) + 360) % 360;
+}
+function kmBetween(a, b) {
+  const dLat = toRad(b.lat - a.lat), dLng = toRad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R_EARTH * Math.asin(Math.min(1, Math.sqrt(h))) * 10) / 10;
+}
+const DIRS = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
+function dirAr(deg) { return DIRS[Math.round(((deg % 360) + 360) % 360 / 45) % 8]; }
+
 function emptyTrucks() {
   ensure();
   const rows = D.db.prepare("SELECT code, head_plate, type, tons, status, supplier, owner1, agent FROM trucks WHERE COALESCE(is_archived,0)=0" + D.noTest('trucks')).all();
@@ -65,11 +83,41 @@ function emptyTrucks() {
   // UJ-DEP-22 (2026-12-21): الوكيل المسؤول عن العربية بيظهر بالاسم في الرادار — مش كود لوحده
   let agents = new Map(); try { agents = new Map(D.db.prepare('SELECT code, name FROM agents WHERE 1=1' + D.noTest('agents')).all().map((r) => [r.code, r.name])); } catch (e) { agents = new Map(); }
   const now = Date.now();
+  // آخر نقطتين لكل عربية → الاتجاه
+  const hist = new Map();
+  try {
+    for (const r of D.db.prepare('SELECT truck,lat,lng,ts FROM truck_position_history ORDER BY ts DESC').all()) {
+      const a = hist.get(r.truck) || []; if (a.length < 2) a.push(r); hist.set(r.truck, a);
+    }
+  } catch (e) { /* السجل مش موجود = مفيش اتجاه */ }
+  // آخر موقع تحميل معروف للعربية (من آخر نقلة مرتبطة بطلب له إحداثيات)
+  const pick = new Map();
+  try {
+    for (const r of D.db.prepare("SELECT o.truck, f.from_lat, f.from_lng FROM operations o JOIN offers f ON f.code=o.offer WHERE COALESCE(o.truck,'')<>'' AND f.from_lat IS NOT NULL AND f.from_lng IS NOT NULL ORDER BY o.id DESC").all()) {
+      if (!pick.has(r.truck)) pick.set(r.truck, { lat: +r.from_lat, lng: +r.from_lng });
+    }
+  } catch (e) { /* مفيش طلبات مربوطة */ }
+  function headingOf(code) {
+    const a = hist.get(code); if (!a || a.length < 2) return null;
+    const [nowPt, prevPt] = a; if (!nowPt || !prevPt || (nowPt.ts === prevPt.ts)) return null;
+    const deg = bearingDeg({ lat: +prevPt.lat, lng: +prevPt.lng }, { lat: +nowPt.lat, lng: +nowPt.lng });
+    const km = kmBetween({ lat: +prevPt.lat, lng: +prevPt.lng }, { lat: +nowPt.lat, lng: +nowPt.lng });
+    if (!(km > 0.05)) return null;   // مفيش حركة = مفيش اتجاه
+    return { deg: Math.round(deg), label: dirAr(deg), since_min: Math.max(0, Math.round((now - prevPt.ts) / 60000)), moved_km: km };
+  }
+  function returningOf(code) {
+    const h = headingOf(code), pk = pick.get(code), p = pos.get(code);
+    if (!h || !pk || !p) return null;
+    const toPick = bearingDeg({ lat: +p.lat, lng: +p.lng }, pk);
+    let d = Math.abs(((h.deg - toPick) % 360 + 540) % 360 - 180);
+    return { yes: d <= 45, to_pickup_deg: Math.round(toPick), pickup_km: kmBetween({ lat: +p.lat, lng: +p.lng }, pk) };
+  }
   return rows.filter((t) => !busy.has(t.code)).map((t) => {
     const p = pos.get(t.code) || null; const age = p ? Math.max(0, Math.round((now - p.ts) / 60000)) : null;
     return { truck: t.code, plate: t.head_plate || '', type: t.type || '', tons: t.tons == null ? null : +t.tons, status: t.status || '',
       supplier: t.supplier || '', owner: t.owner1 || '', agent: t.agent || '', agent_name: t.agent ? (agents.get(t.agent) || '') : '',
-      last: p ? { lat: p.lat, lng: p.lng, acc: p.acc, speed: p.speed, at: new Date(p.ts).toISOString(), age_min: age, state: age <= staleMin() ? 'live' : 'stale', stale: age > staleMin(), source: p.source, driver: p.driver } : null };
+      last: p ? { lat: p.lat, lng: p.lng, acc: p.acc, speed: p.speed, at: new Date(p.ts).toISOString(), age_min: age, state: age <= staleMin() ? 'live' : 'stale', stale: age > staleMin(), source: p.source, driver: p.driver } : null,
+      heading: headingOf(t.code), returning: returningOf(t.code) };
   });
 }
 async function route(ctx) {
