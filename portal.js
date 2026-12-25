@@ -629,7 +629,7 @@ function requestView(f, perms, c, owner) {
   if (f.calc_terms) r.calc = { terms: f.calc_terms, label: f.calc_terms, unit: K.calcUnit(f), unit_price: 'price' in r && K.calcBasis(f) ? f.unit_price ?? null : null };   // طريقة الحساب: البند للكل، وسعر الوحدة لمن يرى السعر   // بند العطلات: الشرط للكل، وسعر اليوم لمن يرى السعر
   // الطلب منشور للموردين: العميل يشوف العروض بسعر العميل ويختار
   // state-agreed (2026-12-10): override السوق يعمل على الطلبات التي ما زالت تُسعّر — وطلب «تم الاتفاق» تبقى حالته الحقيقية كما هي
-  if (c && perms.offers && !['مرفوض', 'ملغي'].includes(f.status)) { const m = require('./quotes').forClient(c, f, D.now()); if (m) { r.market = m; if (m.chosen > 0 && f.status !== 'تم الاتفاق') r.state = m.left > 0 ? 'اتفق جزئيًا — ناقص ' + m.left + ' شاحنة' : 'محجوز'; else if (m.left > 0 && f.status !== 'تم الاتفاق' && f.approval !== AP.PENDING && f.approval !== AP.NO) r.state = m.offers.some(o => o.can_choose) ? 'اختار من العروض' : 'بنجمع لك عروض'; } }   // عرض حُجز = الحالة «محجوز» وليس «مستني عروض»
+  if (c && perms.offers && ![STG.OFFER_REJECTED, STG.OFFER_CANCELED].includes(f.status)) { const m = require('./quotes').forClient(c, f, D.now()); if (m) { r.market = m; if (m.chosen > 0 && f.status !== 'تم الاتفاق') r.state = m.left > 0 ? 'اتفق جزئيًا — ناقص ' + m.left + ' شاحنة' : 'محجوز'; else if (m.left > 0 && f.status !== 'تم الاتفاق' && f.approval !== AP.PENDING && f.approval !== AP.NO) r.state = m.offers.some(o => o.can_choose) ? 'اختار من العروض' : 'بنجمع لك عروض'; } }   // عرض حُجز = الحالة «محجوز» وليس «مستني عروض»
   { const _ops = (c.R.operations || []).filter((o) => String(o.offer || '').toUpperCase() === String(f.code || '').toUpperCase()); r.trips = _ops.filter((o) => o.status !== STG.OP_CANCELED).length; r.trips_total = _ops.length; }   // 2026-12-14 (أمر المالك): trips = النقلات الحية بس، والملغاة بتظهر في children بحالة «ملغاة»
   r.children = reqChildren(f, perms, c);   // أبناء الطلب: كل نقلة بسطورها (كود/حالة/مرحلة/كمية/سعر/فاتورة)
   Object.assign(r, cancelInfo(f, c));   // بند ٥: هل الطلب ما زال في فترة السماح؟
@@ -746,7 +746,7 @@ function home(u) {
       : (Array.isArray(_it) && _it.length ? _it : M.DEFAULT_LISTS.incident_types);
     out.report_types = (_rt || []).filter((t) => typeof t === 'string' && t.trim()).map((t) => String(t).trim()).slice(0, 15); }
   if (kind === 'client' && (perms.accounts || perms.owner)) out.payments_sent = D.db.prepare('SELECT id, note, created_at FROM attachments WHERE entity=? AND ref_code=? AND kind=? ORDER BY id DESC LIMIT 20').all('parties', p.code, PAY_KIND).map(r => ({ id: r.id, note: r.note || '', at: r.created_at }));
-  if (kind === 'client') out.can_cancel = c.R.offers.filter(f => f.client === p.code && !['مرفوض', 'ملغي'].includes(f.status) && !c.R.operations.some(o => o.offer === f.code && o.status !== STG.OP_CANCELED)).map(f => f.code);
+  if (kind === 'client') out.can_cancel = c.R.offers.filter(f => f.client === p.code && ![STG.OFFER_REJECTED, STG.OFFER_CANCELED].includes(f.status) && !c.R.operations.some(o => o.offer === f.code && o.status !== STG.OP_CANCELED)).map(f => f.code);
   if (kind === 'client') {   // 2026-12-06 (تليجرام 67220358): أرقام التابات + الملخص السريع في الرئيسية
     try { out.summary.bols_pending = D.db.prepare("SELECT COUNT(*) c FROM bols b JOIN operations o ON o.code=b.op_code JOIN offers f ON f.code=o.offer LEFT JOIN bol_decisions d ON d.bol_no=b.bol_no AND d.version=b.version WHERE 1=1" + (ownTestOk(p.code) ? '' : D.noTest('bols','b')) + " AND UPPER(COALESCE(f.client,''))=UPPER(?) AND b.status='valid' AND d.id IS NULL").get(p.code).c; } catch (e) { out.summary.bols_pending = 0; }
     try { out.summary.projects_open = D.db.prepare("SELECT COUNT(*) c FROM projects WHERE UPPER(COALESCE(client,''))=UPPER(?)" + (_scope ? " AND code IN (" + [..._scope].map(() => '?').join(',') + ")" : '')).get(p.code, ...(_scope ? [..._scope] : [])).c; } catch (e) { out.summary.projects_open = 0; }
@@ -1772,7 +1772,7 @@ async function route(ctx) {
       }
       if (p[1] === 'requests' && p[2] === 'draft' && !p[3] && REQ_ACCT(x)) {   // 2026-12-06 (تليجرام 67459358): مسودة برقم من أول الفلو   // WP-01: الوكيل بيطلب كعميل
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
-        if (waiting('offers', r => r.client === party.code && r.status === 'مسودة') >= 5) throw bad('عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.');
+        if (waiting('offers', r => r.client === party.code && r.status === STG.OFFER_DRAFT) >= 5) throw bad('عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.');
         const dr = ctx.prepare('offers', { client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق' }, { role: 'sales', username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null });
         const dcode = D.tx(() => D.insert('offers', dr.out, u.username));
         OT.stampRequester(dcode, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب على العرض
@@ -1856,9 +1856,9 @@ async function route(ctx) {
         if (String(b.code || '').trim()) {
           draftRow = D.db.prepare('SELECT * FROM offers WHERE 1=1' + D.noTest('offers') + ' AND code=? AND client=?').get(String(b.code).trim(), party.code);
           if (!draftRow) throw bad('رقم الطلب غير معروف.');
-          if (draftRow.status !== 'مسودة') throw bad('هذا الطلب أُرسل بالفعل.');
+          if (draftRow.status !== STG.OFFER_DRAFT) throw bad('هذا الطلب أُرسل بالفعل.');
         }
-        if (!draftRow && waiting('offers', r => r.client === party.code && r.status !== 'مسودة' && !K.TEST_FLAG(r)) >= 20) throw bad('لديك طلبات كثيرة ما زالت قيد المراجعة. انتظر الرد عليها أولًا.');
+        if (!draftRow && waiting('offers', r => r.client === party.code && r.status !== STG.OFFER_DRAFT && !K.TEST_FLAG(r)) >= 20) throw bad('لديك طلبات كثيرة ما زالت قيد المراجعة. انتظر الرد عليها أولًا.');
         {   // p54h30 (PH-19-F22): منع طلب متطابق ما زال تحت المراجعة من العميل نفسه
           const nz = (v) => String(v == null ? '' : v).trim().toLowerCase(), same = ['from_place', 'to_place', 'cargo', 'tons', 'trucks_needed'];
           const dup = D.db.prepare("SELECT * FROM offers WHERE 1=1" + D.noTest('offers') + " AND client=? AND status='جديد'").all(party.code).find((r) => same.every((k) => nz(r[k]) === nz(b[k])));
@@ -2021,7 +2021,7 @@ async function route(ctx) {
         if (c.R.operations.some(o => o.offer === cur.code && o.status !== STG.OP_CANCELED)) throw bad('فُتحت رحلة على هذا الطلب — التعديل يتم من التشغيل.');
 
         if (!['مسودة', 'جديد', 'ناقص بيانات'].includes(curSt) && !_safeOnly) throw bad('هذا الطلب خرج من مرحلة التعديل (' + curSt + '). كلّم التشغيل لو محتاج تغيير.');
-        if (String(cur.approval || '') === 'معتمد' && !_safeOnly) throw bad('الطلب اعتمد بالفعل — التعديل يتم من التشغيل.');
+        if (String(cur.approval || '') === STG.APPROVED && !_safeOnly) throw bad('الطلب اعتمد بالفعل — التعديل يتم من التشغيل.');
         if (isPriced(cur) && !_safeOnly) throw bad('الطلب سُعِّر بالفعل — التعديل يتم من التشغيل.');
         const patch = pick([...PORTAL_FIELDS_EDIT]);
         if (b.note != null && !String(b.notes || '').trim()) patch.notes = String(b.note).trim().slice(0, 500);
@@ -2452,7 +2452,7 @@ async function route(ctx) {
         const OB = require('./onboard'); const ph = OB.phoneNorm(q);
         const d = c.R.drivers.find(dr => dr.code.toUpperCase() === q.toUpperCase() || (ph && OB.phoneNorm(dr.phone) === ph));
         if (!d) throw nf('السائق غير مسجّل. السائق يسجّل نفسه أولاً ثم أرسل له دعوة ربط.');
-        if (!AP.isApproved(d) || d.status === 'غير نشط') throw bad('حساب السائق غير نشط أو بانتظار اعتماد الإدارة');
+        if (!AP.isApproved(d) || d.status === STG.INACTIVE) throw bad('حساب السائق غير نشط أو بانتظار اعتماد الإدارة');
         if (D.db.prepare("SELECT 1 FROM driver_invites WHERE party=? AND driver=? AND status='بانتظار الرد'").get(party.code, d.code)) throw bad('توجد دعوة ربط مفتوحة لهذا السائق بالفعل');
         const note = String(b.note || '').trim().slice(0, 200) || null;
         const id = Number(D.db.prepare("INSERT INTO driver_invites(party,driver,status,note,created_at,created_by) VALUES(?,?,'بانتظار الرد',?,?,?)").run(party.code, d.code, note, D.now(), u.username).lastInsertRowid);
@@ -2524,7 +2524,7 @@ async function route(ctx) {
       const _raw = rawPerms(u);
       return send(res, 200, {
         profile: { name: ur.name || mx.p.name || '', username: ur.username || u.username, phone: ur.phone || mx.p.phone || '', email: ur.email || '', address: mx.p.address || '', contact: mx.p.contact || '' },
-        party: { name: mx.p.name, name_en: (mx.p.name_en || mx.p.name || ''), code: mx.p.code, kind: mx.kind, verified: String(mx.p.approval || '') === 'معتمد', approval: mx.p.approval || '' },
+        party: { name: mx.p.name, name_en: (mx.p.name_en || mx.p.name || ''), code: mx.p.code, kind: mx.kind, verified: String(mx.p.approval || '') === STG.APPROVED, approval: mx.p.approval || '' },
         roles: _roles,
         active_role: mx.role,
         active_party: mx.p.code,
@@ -2989,7 +2989,7 @@ async function route(ctx) {
       for (const k of ['request', 'approve_truck', 'fleet']) o[k] = c0.member ? !!(x && x[k]) : !(x && x[k] === false);
       o.owner = c0.member ? false : !(x && x.owner === false); for (const k of ['member', 'pending', 'rejected', 'by']) if (c0[k] !== undefined) o[k] = c0[k]; return JSON.stringify(o); };
     if (method === 'POST' && !p[1]) {
-      const party = D.getRow('parties', String(b.party || '')); if (!party) throw bad('الطرف غير موجود'); if (party.status === 'غير نشط') throw bad('الطرف غير نشط'); if (!AP.isApproved(party)) throw bad('الطرف ما زال ينتظر موافقة الإدارة');
+      const party = D.getRow('parties', String(b.party || '')); if (!party) throw bad('الطرف غير موجود'); if (party.status === STG.INACTIVE) throw bad('الطرف غير نشط'); if (!AP.isApproved(party)) throw bad('الطرف ما زال ينتظر موافقة الإدارة');
       const em = String(b.email || '').trim().toLowerCase();   // قرار محمد 110220055: إيميل إجباري — الكود يُرسَل عليه عند الدخول
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) throw bad('بريد العميل إجباري عند إنشاء الحساب — يُرسل إليه كود الدخول.');
       if (D.db.prepare('SELECT 1 FROM users WHERE lower(email)=?').get(em)) throw bad('هذا البريد مستخدم على حساب آخر. اكتب بريدًا آخر.');
