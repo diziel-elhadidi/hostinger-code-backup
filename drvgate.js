@@ -37,7 +37,13 @@ function faceDoc(d) {
     const row = D.db.prepare("SELECT id, kind, stored FROM attachments WHERE entity='drivers' AND ref_code=? AND kind IN ('صورة','صورة وجه','وش') AND COALESCE(review,'')='معتمد' ORDER BY id DESC LIMIT 1").get(String(d.code || ''));
     if (row) return row;
   } catch (e) { }
-  if (String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()) return { id: d.face_ref_doc, kind: 'legacy' };
+  if (String(d.face_ref_doc || '').trim() && String(d.face_ref_approved || '').trim()) {
+    // ٢٥ ديسمبر ٢٠٢٦ (FACE-REF-NOT-LINKED): المرجع القديم كان بيتقبل كنص غير فاضي — حتى لو المستند
+    // نفسه اتحذف من المستودع. يعني سواق بيعدّي بوابة الإسناد على صورة مش موجودة. دلوقتي المرجع لازم
+    // يكون موجود فعلًا في documents (deleted_at فاضي)؛ ولو المستودع نفسه مش متاح بنرجع للسلوك القديم
+    // بدل ما نقفل كل السواق — القفل على دليل، مش على غياب جدول.
+    if (require('./faceref').alive(d.face_ref_doc)) return { id: d.face_ref_doc, kind: 'legacy' };
+  }
   return null;
 }
 // بند 384/495 (الموانع): نفس أسلوب faceDoc فوق — مستند معتمد من نوع معيّن. بيتفعّل بعد إصلاح بند 495

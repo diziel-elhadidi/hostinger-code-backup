@@ -226,26 +226,22 @@ function guard(partyCode, u, input, statusFn) {
   const c = cfg();
   if (c.service_stop_mode === 'off') return { ok: true, why: 'OFF' };
   const _code = String(partyCode || '').trim();
-  // قرار محمد ٢٥ ديسمبر (ب): الحالتين بيتفرّقوا.
-  // (أ) مفيش حساب عميل على المستند = حارس بيرفض، والكود القديم زي ما هو (COLLECT_GUARD 400).
-  if (!_code) { const e = new Error('مفيش حساب عميل على المستند — مينفعش أتأكد من حالة التحصيل.'); e.status = 400; e.code = 'COLLECT_GUARD'; throw e; }
+  // 2026-12-25 (قرار محمد عبر main): الدالة بترجّع كائن والراوت هو اللي بيحوّله لـ400/409.
+  // (أ) مفيش حساب عميل على المستند = 400 COLLECT_NO_CLIENT.
+  if (!_code) return { ok: false, code: 'COLLECT_NO_CLIENT', status: 400, why: 'مفيش حساب عميل على المستند — مينفعش أتأكد من حالة التحصيل.' };
   let st;
   try { st = (statusFn || status)(_code); }
   catch (e) {
-    // COLLECT-GUARD-FAIL-CLOSED: التحقق نفسه وقع (قراءة فواتير فشلت). المنع بيفضل زي ما هو —
-    // سلوك التحصيل ما اتغيّرش — بس الرسالة بتقول الحقيقة للموظف، وكل مرة بتتسجل في التدقيق
-    // باسم العميل والوقت والمسار، بدل ما العميل يتّهم بعطل عندنا.
+    // (ب) فشل قراءة الحالة = خطأ مش قرار سياسة: 409 في **كل** الأوضاع — بما فيها warn.
+    // ممنوع أي تحصيل يعدّي على حالة مش متأكدين منها. التدقيق: db.audit أساسًا، وauditfail.write لو هو فشل.
     const who = (u && (u.username || u.name)) || 'system';
-    try {
-      require('./db').audit(who, 'service_stop_check_failed', 'parties', String(partyCode), {
-        at: new Date().toISOString(), where: 'collect.guard', mode: c.service_stop_mode,
-        error: String((e && e.message) || e).slice(0, 300), error_code: (e && e.code) || null
-      });
-    } catch (x) { }
-    const err = new Error('التحقق من مديونية العميل مش شغال دلوقتي — كلّم المسؤول المالي.');
-    err.status = 409; err.code = 'COLLECT_UNAVAILABLE'; err.where = 'collect.guard';
-    err.cause_code = (e && e.code) || null;
-    throw err;
+    const meta = { at: new Date().toISOString(), where: 'collect.guard', mode: c.service_stop_mode,
+      error: String((e && e.message) || e).slice(0, 300), error_code: (e && e.code) || null };
+    let audited = false;
+    try { require('./db').audit(who, 'service_stop_check_failed', 'parties', _code, meta); audited = true; } catch (x) { audited = false; }
+    if (!audited) { try { require('./auditfail').write({ action: 'collect_guard_read_failed', entity: 'parties', entity_id: _code, username: who, detail: meta }, e); } catch (y) { } }
+    return { ok: false, code: 'COLLECT_UNAVAILABLE', status: 409, read_failed: true, cause_code: (e && e.code) || null,
+      why: 'التحقق من مديونية العميل مش شغال دلوقتي — كلّم المسؤول المالي.' };
   }
   const me = st.clients.find((x) => String(x.party) === String(partyCode));
   if (!me || !me.suspended) return { ok: true, why: 'OK' };
@@ -259,7 +255,7 @@ function guard(partyCode, u, input, statusFn) {
   }
   if (c.service_stop_mode === 'warn') {
     try { require('./db').audit(who, 'service_stop_warn', 'parties', partyCode, { overdue: me.overdue, oldest_days: me.oldest_days, role: (u && u.role) || null }); } catch (e) { }
-    return { ok: true, warn: true, why: 'WARN', client: me };
+    return { ok: true, mode: 'warn', would_block: true, warn: true, why: 'WARN', client: me };   // 2026-12-25 (قرار محمد عبر main): warn للقرار السياسي بس
   }
   const e = new Error('الخدمة موقوفة للعميل ' + me.client + ': متأخر ' + me.overdue.toLocaleString('en-US') + ' من ' + me.oldest_days + ' يوم (الحد ' + c.service_stop_days + ' يوم). ' +
     'حصّل المتأخر أو خُد استثناء بسبب مكتوب من مسؤول مالي.');
@@ -414,4 +410,10 @@ function blockReason(clientCode, order, opts) {
     unknown: !!c.unknown, terms: c.terms, kind: c.info ? 'info' : (c.reason ? 'warn' : null), note: c.note || '' };
 }
 
-module.exports = { setDb, supplierPayDecision, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, creditMode, creditCheck, blockReason, saveSettings, route, start, SWEEP_KEY, DEFAULTS, skippedReads, isMissingTable };
+// 2026-12-25: الغلاف اللي الراوت بيستخدمه — بيحوّل كائن الرفض لخطأ بالحالة الصح (400/409).
+function guardOrThrow(partyCode, u, input, statusFn) {
+  const r = guard(partyCode, u, input, statusFn);
+  if (r && r.ok === false) { const e = new Error(r.why); e.status = r.status || 400; e.code = r.code || 'COLLECT_GUARD'; e.read_failed = !!r.read_failed; e.cause_code = r.cause_code || null; throw e; }
+  return r;
+}
+module.exports = { setDb, guardOrThrow, supplierPayDecision, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, creditMode, creditCheck, blockReason, saveSettings, route, start, SWEEP_KEY, DEFAULTS, skippedReads, isMissingTable };
