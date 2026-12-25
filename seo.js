@@ -118,7 +118,11 @@ function orgLd(base) {
   if (open247()) o.openingHoursSpecification = ALWAYS;
   return o;
 }
-const cta = (t) => `<div class="sx-cta"><div><b>${esc(t || 'عايز سعر دقيق لشحنتك؟')}</b><span>الحاسبة بتطلع السعر الاسترشادي في ثواني من غير تسجيل، وبعد التأكيد بتتابع الشاحنة على الخريطة.</span></div><div class="sx-cta-b"><a class="sx-btn" href="/#calc">احسب السعر</a>${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">كلّمنا واتساب</a>` : ''}</div></div>`;
+const cta = (t) => { const on = pricesOn();
+  const head = esc(t || (on ? 'عايز سعر دقيق لشحنتك؟' : 'عايز عرض سعر لشحنتك؟'));
+  const sub = on ? 'الحاسبة بتطلع السعر الاسترشادي في ثواني من غير تسجيل، وبعد التأكيد بتتابع الشاحنة على الخريطة.' : 'ابعت تفاصيل الشحنة وهنرد عليك بعرض سعر، وبعد التأكيد بتتابع الشاحنة على الخريطة.';
+  const btn = on ? '<a class="sx-btn" href="/#calc">احسب السعر</a>' : '<a class="sx-btn" href="/quote.html">اطلب عرض سعر</a>';
+  return `<div class="sx-cta"><div><b>${head}</b><span>${sub}</span></div><div class="sx-cta-b">${btn}${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">كلّمنا واتساب</a>` : ''}</div></div>`; };
 const faqHtml = (items) => `<section class="sx-faq" id="faq"><h2>أسئلة شائعة</h2>${items.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`;
 const faqLd = (items) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map(([qq, a]) => ({ '@type': 'Question', name: qq, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 function tiersText(c) { let prev = 0; return c.tiers.map(t => { const s = t.upto === null ? `بعد ${n0(prev)} كم` : `من ${n0(prev)} لـ ${n0(t.upto)} كم`; if (t.upto !== null) prev = t.upto; return `${s}: ${t.rate} جنيه للطن لكل كيلو`; }).join('، '); }
