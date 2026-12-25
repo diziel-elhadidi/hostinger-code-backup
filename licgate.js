@@ -300,7 +300,7 @@ function cfg() {
 }
 function carrier(p) {
   if (!p) return { ok: true, state: 'بدون طرف', days: null };
-  if (String(p.supplier_class || '') !== 'عام') return { ok: true, state: 'ليست شركة نقل', days: null };
+  if (!require('./statuskeys').isGeneral(p.supplier_class)) return { ok: true, state: 'ليست شركة نقل', days: null };
   const dl = daysLeft(p.transport_license_exp);
   if (dl === null) return { ok: true, state: 'غير مسجل', days: null, missing: true };
   if (dl < 0) return { ok: false, state: 'منتهي', days: dl, why: `رخصة النقل البري للناقل ${p.code} (${p.name || ''}) منتهية من ${-dl} يوم (${p.transport_license_exp})` };
@@ -311,7 +311,7 @@ function gate(truck, comp) {
   const t = truck ? (c.maps.trk.get(String(truck.code || truck)) || null) : null;
   const sp = t ? (c.maps.par.get(String(t.supplier || '')) || null) : null;
   const why = [];
-  if (t && t.license_status === 'منتهي') why.push(`ترخيص الشاحنة ${t.code} منتهي`);
+  if (t && require('./statuskeys').isExpired(t.license_status)) why.push(`ترخيص الشاحنة ${t.code} منتهي`);
   const cg = carrier(sp);
   if (!cg.ok) why.push(cg.why);
   return { ok: why.length === 0, why, truck: t || null, carrier: sp || null, carrier_state: cg };

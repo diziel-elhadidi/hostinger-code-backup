@@ -55,7 +55,7 @@ function gate(o, c) {
   const missing = [];
   if (!d) missing.push('driver');
   else {
-    if (String(d.status || '').trim() === 'غير نشط') missing.push('account');
+    if (require('./statuskeys').isInactive(d.status)) missing.push('account');
     const exp = String(d.license_exp || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(exp) || exp < today()) missing.push('license');
     { const NG = require('./nidguard'); const nid = String(d.national_id || '').replace(/\s/g, ''); if (!/^\d{14}$/.test(nid) || (NG.isPh(d) && !NG.allowsPlaceholder())) missing.push('nid'); }   // 2026-12-09: الرقم المؤقت يعدّي على تيست بس

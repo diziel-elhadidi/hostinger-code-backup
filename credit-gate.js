@@ -28,7 +28,7 @@ function holdValue(R, clientCode) {
   for (const f of (R.offers || [])) if (N(f.wo_quote) > 0) wq.add(f.code);
   for (const o of (R.operations || [])) {
     if (String(o.client || '') !== String(clientCode)) continue;
-    if (String(o.status || '') === 'ملغاة') continue;
+    if (require('./statuskeys').isCanceled(o.status)) continue;
     if (o._due) continue;
     if (wq.has(o.offer)) continue;
     const v = N(o.c_rate || o.client_price); if (v > 0) s += v;
@@ -41,7 +41,7 @@ function orderValue(o) {
   if (!o) return 0;
   const p = N(o.price), up = N(o.unit_price), tons = N(o.tons), trucks = N(o.trucks_needed) > 0 ? N(o.trucks_needed) : 1;
   let per = p;
-  if (up > 0 && String(o.unit || '').trim() === 'طن' && tons > 0) per = r2(up * (tons / trucks));
+  if (up > 0 && require('./statuskeys').isTonUnit(o.unit) && tons > 0) per = r2(up * (tons / trucks));
   return r2(N(per) * trucks);
 }
 // قيمة نقلة: نولون العميل لو موجود، وإلا سعر شاحنة العرض

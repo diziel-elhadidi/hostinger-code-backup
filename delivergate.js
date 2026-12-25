@@ -37,7 +37,7 @@ function check(opCode, comp, deps) {
   const out = { ok: true, why: null, due: null, collected: null, missing: null, cur: 'جنيه', terms: null, message: null };
   const o = comp && comp.maps && comp.maps.ops ? comp.maps.ops.get(String(opCode || '')) : null;
   if (!o) { out.ok = false; out.why = 'NO_OP'; out.message = 'مش قادر أقرا النقلة ' + opCode + ' — بوابة التسليم مقفولة.'; return out; }
-  if (String(o.status || '') === 'ملغاة') { out.ok = false; out.why = 'CANCELED'; out.message = 'النقلة ' + opCode + ' ملغاة.'; return out; }
+  if (require('./statuskeys').isCanceled(o.status)) { out.ok = false; out.why = 'CANCELED'; out.message = 'النقلة ' + opCode + ' ملغاة.'; return out; }
   out.cur = String(o.c_cur || 'جنيه');
   // شروط الدفع مش على النقلة — على العرض (offers.pay_terms). النقلة ممكن يكون عندها نسخة، وإلا نقراها من العرض.
   const off = o.offer && comp && comp.maps && comp.maps.off ? comp.maps.off.get(String(o.offer)) : null;

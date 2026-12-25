@@ -64,7 +64,7 @@ function collectedFor(opCode) {
     let trips = [];
     try {
       const c = _injected ? null : require('./compute').computeAll();
-      if (c && c.R && Array.isArray(c.R.operations)) trips = c.R.operations.filter((o) => o.offer === op.offer && String(o.status || '') !== 'ملغاة');
+      if (c && c.R && Array.isArray(c.R.operations)) trips = c.R.operations.filter((o) => o.offer === op.offer && !require('./statuskeys').isCanceled(o.status));
       else trips = x.db.prepare("SELECT * FROM operations WHERE offer=? AND COALESCE(status,'')<>'ملغاة'" + x.noTest('operations', 'operations')).all(op.offer);
     } catch (e) { require('./gatefail').throwGate('payoutgate.trips', e, { offer: String(op.offer || '') }); }   // كان trips = []: نصيب النقلة يتحسب على إجمالي صفر
     const total = trips.reduce((a, t) => a + (N(t.client_price) || N(t.agreed_price) || N(t.qty_plan) * N(t.c_rate)), 0);
@@ -89,7 +89,7 @@ function check(opCode) {
   // UJ-PAYOUT-FAILCLOSED (قرار محمد 2026-12-22): الحارس يفضل مقفول عند العطل.
   // قبل كده كان بيرجع ok:true على NO_OP و NO_AMOUNT و CANCELED — يعني أي عطل في القراءة بيفتح الصرف.
   if (!p) return { ok: false, why: 'NO_OP', mode: m, payout: 0, collected: 0, missing: 0, cur: '' };
-  if (p.status === 'ملغاة') return { ok: false, why: 'CANCELED', mode: m, payout: 0, collected: 0, missing: 0, cur: p.cur };
+  if (require('./statuskeys').isCanceled(p.status)) return { ok: false, why: 'CANCELED', mode: m, payout: 0, collected: 0, missing: 0, cur: p.cur };
   if (!(p.amount > 0)) return { ok: false, why: 'NO_AMOUNT', mode: m, payout: 0, collected: 0, missing: 0, cur: p.cur };
   const c = collectedFor(opCode);
   const missing = R2(Math.max(0, p.amount - c.collected));
