@@ -136,12 +136,14 @@ async function api(p, opts) {
   return j;
 }
 const curMonth = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+let REQ_ROWS = [];   // UI-120: صفوف طلبات السواقين — عشان تأكيد فك الربط يسمّي السواق والعربية
 
 async function loadReq() {
   err('');
   try {
     const j = await api('driver-req/all');
     const rows = j.rows || [];
+    REQ_ROWS = rows;
     $('r-pend').textContent = rows.filter((x) => x.status === 'pending').length;
     $('r-acc').textContent = rows.filter((x) => x.status === 'accepted').length;
     $('r-exp').textContent = rows.filter((x) => x.status === 'expired').length;
@@ -164,7 +166,13 @@ async function loadReq() {
 
 async function unlinkReq(id) {
   err('');
-  try { await api('driver-req/' + id + '/unlink', { method: 'POST', body: JSON.stringify({ reason: 'فك ربط من شاشة الملاك' }) }); loadReq(); }
+  const r = (REQ_ROWS || []).find((x) => x.id === id) || {};
+  const who = (r.driver_name || 'السواق') + ' من ' + (r.plate || 'العربية');
+  const why = prompt('سبب فك ربط ' + who + ' (بيتسجل في سجل التدقيق باسمك ووقته):', '');
+  if (why === null) return;
+  if (!String(why).trim()) return err('لازم تكتب سبب فك الربط');
+  if (!confirm('فك ربط ' + who + '؟ السواق مش هيشوف العربية دي تاني.')) return;
+  try { await api('driver-req/' + id + '/unlink', { method: 'POST', body: JSON.stringify({ reason: String(why).trim() }) }); loadReq(); }
   catch (e) { err(e.message); }
 }
 async function cancelReq(id) {
