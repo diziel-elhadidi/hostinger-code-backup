@@ -7965,7 +7965,7 @@ async function pageSalesQuote(main, code) {
         return h('div', { class: 'sq-line' }, h('span', { class: 'sq-n' }, gi + 1),
           sel(places, f.from, 'place', (v) => pickRoute(g, 'from', v)), sel(places, f.to, 'place', (v) => pickRoute(g, 'to', v)),
           h('div', { class: 'sq-cells' }, g.map(l => cell(l, g)), add),
-          ro ? h('span') : h('button', { class: 'sq-x', title: 'حذف الخط بالكامل', onclick: () => { g.forEach(l => lines.splice(lines.indexOf(l), 1)); dirty = true; drawLines(); } }, '×'),
+          ro ? h('span') : h('button', { class: 'sq-x', title: 'حذف الخط بالكامل', 'aria-label': 'حذف الخط بالكامل', onclick: async () => { const types = g.map(l => l.truck || 'نوع غير محدد').join(' · '); if (!await askConfirm(`تحذف خط ${f.from || '؟'} ← ${f.to || '؟'} بكل أنواع العربيات وأسعارها (${types})؟ الحذف بيتطبق لما تحفظ.`, 'احذف الخط', true)) return; g.forEach(l => lines.splice(lines.indexOf(l), 1)); dirty = true; drawLines(); } }, '×'),
           (f.note || !ro) ? h('div', { class: 'sq-notew' }, nt) : null,
           g.filter(l => l.open && l.hist).map(l => histTable(l)));
       }),
