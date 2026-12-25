@@ -135,31 +135,30 @@
     });
   }
   // وسم النقطة: بنجرّب ٤ مواضع وناخد أول واحد مش راكب على وسم تاني (ولا على النقط)
+  var CENTRE_BOX = { x1: 110, x2: 190, y1: 164, y2: 182 };
   function placeLabels(pts) {
-    var boxes = [];
-    function hit(a, b) { return !(a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1); }
-    pts.forEach(function (p) { boxes.push({ x1: p.x - 6, x2: p.x + 6, y1: p.y - 6, y2: p.y + 6 }); });
-    boxes.push({ x1: 112, x2: 188, y1: 166, y2: 180 });   // نص «موقعك» تحت المركز — الوسم مايركبش عليه
-    var CAND = [{ dx: 0, dy: -11, a: 'middle' }, { dx: 0, dy: 16, a: 'middle' }, { dx: 14, dy: 4, a: 'start' }, { dx: -14, dy: 4, a: 'end' },
-      { dx: 11, dy: -9, a: 'start' }, { dx: -11, dy: -9, a: 'end' }, { dx: 11, dy: 13, a: 'start' }, { dx: -11, dy: 13, a: 'end' }];
-    return pts.map(function (p) {
+    var placed = [];
+    function inter(a, b, gap) {
+      var g = gap || 0;
+      return !(a.x2 + g <= b.x1 || b.x2 + g <= a.x1 || a.y2 + g <= b.y1 || b.y2 + g <= a.y1);
+    }
+    var dotsBoxes = pts.map(function (p) { return { x1: p.x - 7, x2: p.x + 7, y1: p.y - 7, y2: p.y + 7 }; });
+    return pts.map(function (p, idx) {
       var w = Math.max(18, 5.2 * String(p.label || '').length), h = 9;
-      var best = null;
-      for (var i = 0; i < CAND.length; i++) {
-        var c = CAND[i], cx = p.x + c.dx, cy = p.y + c.dy;
-        var box = { x1: cx - w / 2, x2: cx + w / 2, y1: cy - h, y2: cy + 2 };
-        var clash = false;
-        for (var j = 0; j < boxes.length; j++) { if (hit(box, boxes[j])) { clash = true; break; } }
-        var own = Math.hypot(cx - p.x, cy - p.y), other = 1e9;
-        pts.forEach(function (q) { if (q.truck !== p.truck) other = Math.min(other, Math.hypot(cx - q.x, cy - q.y)); });
-        var centre = Math.hypot(cx - CX, cy - CY);
-        var ownOk = own < other && own < centre;
-        var score = (clash ? 1000 : 0) + (ownOk ? 0 : 500) + own;
-        if (!best || score < best.score) best = { score: score, x: cx, y: cy, anchor: c.a, box: box };
-        if (!clash && ownOk) break;
+      var radii = [18, 26, 34, 42, 50];
+      for (var ri = 0; ri < radii.length; ri++) {
+        for (var a = 0; a < 8; a++) {
+          var ang = (a * 45 - 90) * Math.PI / 180;
+          var cx = Math.round((p.x + radii[ri] * Math.cos(ang)) * 10) / 10;
+          var cy = Math.round((p.y + radii[ri] * Math.sin(ang)) * 10) / 10;
+          var box = { x1: cx - w / 2, x2: cx + w / 2, y1: cy - h, y2: cy + 2 };
+          var bad = inter(box, CENTRE_BOX, 4);
+          if (!bad) for (var d = 0; d < dotsBoxes.length && !bad; d++) { if (inter(box, dotsBoxes[d], 4)) bad = true; }
+          if (!bad) for (var q = 0; q < placed.length && !bad; q++) { if (inter(box, placed[q], 4)) bad = true; }
+          if (!bad) { placed.push(box); return { x: cx, y: cy, anchor: 'middle', hidden: false }; }
+        }
       }
-      boxes.push(best.box);
-      return { x: best.x, y: best.y, anchor: best.anchor };
+      return { x: p.x, y: p.y + 2.5, anchor: 'middle', hidden: true };
     });
   }
 
@@ -301,7 +300,9 @@
         p.stale ? 'موقع قديم' : ago(p.age_min)].filter(Boolean).join(' · ');
       return '<g class="rdr-dot" data-dot="' + i + '" data-truck="' + esc(p.truck) + '" role="button" tabindex="0" aria-expanded="false" aria-controls="rdr-c-' + i + '" aria-label="' + esc(aria) + '">' +
         '<circle cx="' + p.x + '" cy="' + p.y + '" r="5" data-truck="' + esc(p.truck) + '" data-kind="' + (p.stale ? 'old' : 'live') + '" fill="' + (p.stale ? OLD_COLOR : LIVE_COLOR) + '" stroke="#fff" stroke-width="1"/>' +
-        '<text x="' + labels[i].x + '" y="' + labels[i].y + '" text-anchor="' + labels[i].anchor + '" font-size="8" fill="#31485a" data-label="' + esc(p.truck) + '">' + esc(p.label) + '</text></g>';
+        (labels[i].hidden
+          ? '<text x="' + p.x + '" y="' + (p.y + 2.5) + '" text-anchor="middle" font-size="6" font-weight="700" fill="#fff" data-label="' + esc(p.truck) + '" data-inside="1">' + esc(String(p.index)) + '</text>'
+          : '<text x="' + labels[i].x + '" y="' + labels[i].y + '" text-anchor="' + labels[i].anchor + '" font-size="8" fill="#31485a" data-label="' + esc(p.truck) + '">' + esc(p.label) + '</text>') + '</g>';
     }).join('');
     var oldLine = old.length ? '<details class="rdr-old"><summary>' + oldText(old.length) + ' — مش محسوبة في المتاح</summary><ul>' +
       old.map(function (p) {

@@ -90,31 +90,36 @@ ok(/<b>3<\/b> متاحة الآن/.test(H), 'و«متاحة الآن» ٣', null
 ok(RC.foundHtml(1) === 'لقينا عربية واحدة' && RC.foundHtml(2) === 'لقينا عربيتين' && RC.foundHtml(7) === 'لقينا <b data-found>7</b> عربيات' && RC.foundHtml(12) === 'لقينا <b data-found>12</b> عربية', 'العدّاد بالجمع الصح: ١ · ٢ · ٧ · ١٢', [RC.foundHtml(1), RC.foundHtml(2), RC.foundHtml(7), RC.foundHtml(12)]);
 
 // ---------- أسامي النقط مابتركبش على بعض (من إحداثيات النص المرسوم) ----------
-const labels = (H.match(/<text x="([\d.-]+)" y="([\d.-]+)" text-anchor="(\w+)" font-size="8"[^>]*data-label="([^"]*)"[^>]*>([^<]*)<\/text>/g) || []).map((s) => ({
+const labels = (H.match(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*data-label="([^"]*)"[^>]*>([^<]*)<\/text>/g) || []).map((s) => ({
   x: +(s.match(/x="([\d.-]+)"/) || [])[1], y: +(s.match(/y="([\d.-]+)"/) || [])[1],
-  truck: (s.match(/data-label="([^"]*)"/) || [])[1], txt: (s.match(/>([^<]*)<\/text>/) || [])[1] }));
-ok(labels.length === 5, '٥ وسوم مرسومة', labels.length);
+  truck: (s.match(/data-label="([^"]*)"/) || [])[1], txt: (s.match(/>([^<]*)<\/text>/) || [])[1],
+  inside: /data-inside="1"/.test(s) }));
+ok(labels.length === 5, '٥ وسوم مرسومة (ظاهرة أو رقم جوه النقطة)', labels.length);
 const boxOf = (l) => { const w = Math.max(18, 5.2 * l.txt.length); return { x1: l.x - w / 2, x2: l.x + w / 2, y1: l.y - 9, y2: l.y + 2 }; };
+const vis = labels.filter((l) => !l.inside);
 const overlaps = [];
-for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j++) {
-  const a = boxOf(labels[i]), b = boxOf(labels[j]);
-  if (!(a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1)) overlaps.push([labels[i].txt, labels[j].txt]);
+for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) {
+  const a = boxOf(vis[i]), b = boxOf(vis[j]);
+  if (!(a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1)) overlaps.push([vis[i].txt, vis[j].txt]);
 }
-ok(overlaps.length === 0, 'ومفيش وسمين راكبين على بعض', overlaps);
+ok(overlaps.length === 0, 'مفيش مستطيلَي وسم بيتقاطعوا (فحص كل الأزواج)', overlaps);
+const CENTRE = { x1: 110, x2: 190, y1: 164, y2: 182 };
+const nearCentre = vis.filter((l) => { const a = boxOf(l); return !(a.x2 + 4 <= CENTRE.x1 || CENTRE.x2 + 4 <= a.x1 || a.y2 + 4 <= CENTRE.y1 || CENTRE.y2 + 4 <= a.y1); });
+ok(nearCentre.length === 0, 'وكل وسم بعيد ٤ بكسل على الأقل عن مستطيل «موقعك»', nearCentre.map((l) => l.txt));
+const dotsOverlap = [];
+for (const l of vis) { const a = boxOf(l); for (const c of dotCircles) { const bx = { x1: c.cx - 5, x2: c.cx + 5, y1: c.cy - 5, y2: c.cy + 5 }; if (!(a.x2 <= bx.x1 || bx.x2 <= a.x1 || a.y2 <= bx.y1 || bx.y2 <= a.y1)) dotsOverlap.push([l.txt, c.truck]); } }
+ok(dotsOverlap.length === 0, 'ولا وسم راكب على نقطة', dotsOverlap);
+ok(labels.length === dotCircles.length && labels.every((l) => l.txt && l.txt.length > 0), 'وكل نقطة ليها تعريف (وسم ظاهر أو رقم جوه النقطة)', labels.map((l) => [l.truck, l.txt, l.inside]));
 const ownBad = [];
-for (const l of labels) {
+for (const l of vis) {
   const ownDot = dotCircles.find((c) => c.truck === l.truck);
-  if (!ownDot) { ownBad.push([l.txt, 'مفيش نقطة بالترتيب']); continue; }
+  if (!ownDot) { ownBad.push([l.txt, 'مفيش نقطة']); continue; }
   const dOwn = Math.hypot(l.x - ownDot.cx, l.y - ownDot.cy);
   let dOther = 1e9;
   dotCircles.forEach((c) => { if (c !== ownDot) dOther = Math.min(dOther, Math.hypot(l.x - c.cx, l.y - c.cy)); });
-  const dCentre = Math.hypot(l.x - 150, l.y - 150);
-  if (!(dOwn < dOther && dOwn < dCentre)) ownBad.push([l.txt, Math.round(dOwn), Math.round(dOther), Math.round(dCentre)]);
+  if (!(dOwn < dOther)) ownBad.push([l.txt, Math.round(dOwn), Math.round(dOther)]);
 }
-ok(ownBad.length === 0, 'وكل وسم أقرب لنقطته من أي نقطة تانية، وبعيد عن مركز «موقعك»', ownBad);
-const dotsOverlap = [];
-for (const l of labels) { const a = boxOf(l); for (const c of dotCircles) { if (c.x1 === undefined) { const bx = { x1: c.cx - 5, x2: c.cx + 5, y1: c.cy - 5, y2: c.cy + 5 }; if (!(a.x2 <= bx.x1 || bx.x2 <= a.x1 || a.y2 <= bx.y1 || bx.y2 <= a.y1)) dotsOverlap.push([l.txt, c.truck]); } } }
-ok(dotsOverlap.length === 0, 'ولا وسم راكب على نقطة', dotsOverlap);
+ok(ownBad.length === 0, 'وكل وسم ظاهر أقرب لنقطته من أي نقطة تانية', ownBad);
 
 // ---------- (هـ) من غير نوع: اختيار النوع الأول، ومفيش رادار ----------
 const NEED = RC.render({ need_type: true, types: ['جامبو', 'تريلا', 'قلاب'], radii: [25, 50, 100, 250], trucks: [] });
