@@ -211,8 +211,11 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
       contact = String(b.contact);
     }
     const MLm = require('./mail'); const email = String(b.email || '').trim().toLowerCase().slice(0, 120);
-    if (!MLm.EMAIL_RE.test(email)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com — كود التحقق بيتبعت عليه.');
-    if (D.db.prepare('SELECT 1 FROM users WHERE lower(email)=?').get(email)) throw bad('هذا الإيميل مستخدم على حساب آخر. اكتب إيميلًا آخر أو سجّل الدخول.');
+    // EMAIL-OPTIONAL (قرار محمد ٢٥٧٩٢٩٧٣٩ · ٢٦ ديسمبر): الإيميل اختياري للعميل والشريك في التسجيل.
+    // لو اتبعت لازم يكون شكله صح؛ لو مش موجود الحساب بيتعمل من غير كود بريد (الدخول بالموبايل).
+    // الستاف والأدمن ليهم مسار تاني (POST /api/users) والإيميل لسه إجباري فيه.
+    if (email && !MLm.EMAIL_RE.test(email)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com — أو سيبه فاضي.');
+    if (email && D.db.prepare('SELECT 1 FROM users WHERE lower(email)=?').get(email)) throw bad('هذا الإيميل مستخدم على حساب آخر. اكتب إيميلًا آخر أو سجّل الدخول.');
     const tc = Math.trunc(+b.trucks_count);
     if (noPw) {   // طلب انضمام مورد: سجل بانتظار المراجعة من غير حساب، والحساب يُعمل وقت الموافقة
       const sid = Number(D.db.prepare('INSERT INTO signups(user_id,kind,name,phone,contact,address,note,trucks_count,status,created_at,ip,agent,client_class,supplier_class,provider_specialty,email,no_account) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(0, kind, name, phone, contact, clip(b.address, 200), clip(b.note, 500), Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ST.pending, D.now(), ip || null, agent || null, null, scls, scls === 'خدمة' ? pspec : null, email, 1).lastInsertRowid);
@@ -231,7 +234,11 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     else { try { D.db.prepare('UPDATE users SET terms_need=1 WHERE id=?').run(uid); } catch (e) { require('./procsafe').note('terms_need_flag', e); } }
     trackSignup(uid, b, req);
     if (INV) { try { require('./invites').markSignup(INV.code, { sid: (signupOf(uid) || {}).id, uid, phone }); } catch (e) {} }
-    D.db.prepare('UPDATE users SET email=? WHERE id=?').run(email, uid);
+    if (email) D.db.prepare('UPDATE users SET email=? WHERE id=?').run(email, uid);
+    if (!email) {   // مفيش إيميل ⇒ مفيش كود تحقق بريد. الحساب بيتعمل «بانتظار الموافقة» زي أي تسجيل، والدخول بعد الاعتماد.
+      try { D.audit(phone, 'signup_no_email', 'signups', String(uid), { kind }); } catch (e) {}
+      return send(res, 200, { ok: true, no_email: true, phone }), true;
+    }
     const urow = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
     const rr = await require('./emailauth').issueAndDeliver(urow, 'كود تأكيد الحساب — ديزل', require('./otp').bindOf(req).did); const via = rr.via;
     D.audit(phone, 'signup_otp', 'signups', String(uid), { email, via });
