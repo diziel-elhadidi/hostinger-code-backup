@@ -219,6 +219,23 @@ function autoOkCheck(db, trip, stage) {
   return { ok: reasons.length === 0, reasons: reasons };
 }
 
+// DRIVER-STAGE-EVENTS-SILENT-CATCH: كان الـcatch بيرمي الخطأ في رد JSON بس
+// (autoOk = { ok:false, error }) — مفيش سجل ولا علم على النقلة، فلو التطبيق تجاهل
+// الحقل ده، مراجعة المرحلة مااتفتحش أبدًا ومحدش يعرف. دلوقتي الخطأ بيتسجل في التدقيق
+// وبيتحط على النقلة كسبب مراجعة (fail-visible).
+function markStageAutoError(db, trip, stage, e) {
+  const msg = String((e && e.message) || e).slice(0, 200);
+  const code = String(trip || '').toUpperCase();
+  let flagged = false;
+  try {
+    db.prepare('UPDATE operations SET stage_review_reason=?, stage_review_at=?, stage_review_stage=? WHERE code=?')
+      .run('فشل الفحص التلقائي للمرحلة: ' + msg, new Date().toISOString(), String(stage || ''), code);
+    flagged = true;
+  } catch (e2) { flagged = false; }
+  try { require('./db').audit('system', 'driver_stage_auto_ok_error', 'operations', code, { stage: stage || null, err: msg, flagged: flagged }); } catch (e3) {}
+  return { ok: false, error: msg, flagged: flagged };
+}
+
 function handleStageEvent(db, body, opts) {
   opts = opts || {};
   const now = opts.now || (() => new Date());
@@ -346,7 +363,7 @@ function handleStageEvent(db, body, opts) {
         autoOk = { ok: false, reasons: chk.reasons };
       }
     } catch (e) {
-      autoOk = { ok: false, error: String((e && e.message) || e) };
+      autoOk = markStageAutoError(db, trip, stage, e);
     }
   }
 
@@ -514,4 +531,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { route, isActive, defaultOn, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };
+module.exports = { markStageAutoError, route, isActive, defaultOn, SLOT_CAP, PHOTO_STAGES, STAGES, STAGE_AR, ensureSchema, handleStageEvent, handleStageTimes, stageTimes, stageTimesFor, stageExtras, OVERRIDE_ROLES, OVERRIDE_MIN_REASON, SKEW_WARN_S, COVERAGE_SQL };
