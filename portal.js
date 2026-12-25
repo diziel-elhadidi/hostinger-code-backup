@@ -98,6 +98,8 @@ const PORTAL_FIELDS_CREATE = new Set([
   'to_place', 'cargo', 'trip_type', 'truck_type', 'pay_method', 'tons', 'trucks_needed', 'has_custody', 'need_waybill', 'notes',
   'pickup_mode', 'pickup_at', 'max_load', 'calc', 'country', 'customs_port', 'customs_bearer', 'from_lat', 'from_lng', 'to_lat', 'to_lng',
   'from_desc', 'to_desc', 'distance_kind', 'truck_desc', 'temp_req', 'trailer_len', 'ins_type', 'cargo_value', 'pay_notes', 'pay_due_date', 'credit_kind', 'cargo_codes', 'cargo_safety',
+  // PAY-TERMS-CODES (٢٥ ديسمبر): شروط الدفع كانت في قايمة التعديل بس — يعني أي طلب **جديد** كان بيرميها في السكوت.
+  'pay_terms', 'advance_pct', 'credit_days',
   'trip_days', 'det_on', 'det_bearer', 'permit_req', 'permit_type', 'permit_no', 'permit_exp',
   'safety_tools', 'pricing_state', 'counter_price', 'price_hint', 'expense_bearer', 'qty_plan', 'unload_papers', 'unload_papers_addr',
   'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'
@@ -233,6 +235,14 @@ const placeI18n = (v) => ({ ar: placeNameOf(v), en: placeNameEnOf(v) });
 const KIND_EN = { 'رخصة عربية': 'Vehicle licence', 'التأمين': 'Insurance', 'رخصة قيادة': 'Driving licence', 'بطاقة / سجل تجاري': 'ID / commercial register', 'صورة': 'Photo', 'شهادة تحليل مخدرات': 'Drug test certificate', 'فيش جنائي': 'Criminal record', 'تصريح دخول': 'Entry permit', 'تأشيرة': 'Visa', 'بوليصة شحن': 'Waybill', 'مرفقات الطلب': 'Request attachments' };
 const kindI18n = (k) => ({ ar: String(k || ''), en: KIND_EN[String(k || '').trim()] || '' });
 const DIRECTION_EN = { 'المستحق عليك للشركة': 'Due from you to the company', 'المستحق لك على الشركة': 'Due to you from the company' };
+// قرار محمد ٢٥ ديسمبر: لافتة عربية → كود التخزين (نفس أكواد offers.pay_terms على برود)
+const PAY_TERMS_CODE = {
+  'فوري': 'immediate', 'immediate': 'immediate',
+  'مقدم': 'advance', 'advance': 'advance',
+  'بعد التفريغ': 'on_delivery', 'عند التسليم': 'on_delivery', 'دفع عند التسليم': 'on_delivery', 'on_delivery': 'on_delivery',
+  'آجل': 'credit', 'credit': 'credit',
+  'آجل بعدد أيام': 'credit30', 'credit30': 'credit30'
+};
 const PAY_TERMS_EN = { 'فوري': 'Immediate', 'مقدم': 'Advance', 'بعد التفريغ': 'On delivery', 'آجل بعدد أيام': 'Credit with days', 'آجل': 'Credit', 'قسط': 'Instalments' };
 const pairI18n = (map, v) => ({ ar: String(v || ''), en: map[String(v || '').trim()] || '' });
 
@@ -1477,6 +1487,8 @@ async function route(ctx) {
         else if (_up) { const _c = PD.canon(_up); if (!_c) throw bad('البوليصة: القيم المقبولة ' + PD.VALUES.join(' · ') + ' — و«نعم» تتحول لورقية من العميل، و«لا» لتسليم واتساب.'); b.unload_papers = _c; }
         const _cl = String(b.calc == null ? '' : b.calc).trim();
         if (_cl && !M.CALCS.includes(_cl)) throw bad('وحدة الحساب (calc): القيم المقبولة ' + M.CALCS.join(' · '));   // d43-values
+        // PAY-TERMS-CODES (قرار محمد ٢٥ ديسمبر): اللافتة العربية بتتحول لكود قبل التخزين — نفس مفردات برود
+        if (b.pay_terms != null && String(b.pay_terms).trim()) { const _pt0 = String(b.pay_terms).trim(); b.pay_terms = (PAY_TERMS_CODE[_pt0] || _pt0); }
         // HAZARDOUS-CLIENT-ONLY: مسار التعديل كان بيبلّع hazardous صامت (prepare بيرميه لأنه مش حقل في meta).
         // الرفض الصريح أحسن من السكوت: العميل مايفتكرش إنه أعلن مواد خطرة ومحصلش حاجة.
         if (b.hazardous !== undefined) require('./hazmat').assertAllowed(b.hazardous, bad);
