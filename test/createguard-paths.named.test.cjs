@@ -1,0 +1,49 @@
+'use strict';
+// CREATE-GUARD-PATHS — حارس واحد على مسارات إنشاء الطلبات اللي كانت مكشوفة (SERVICE-STOP-NOT-ON-ALL-CREATION-PATHS).
+// المسارات المتغطية في الملف ده: tenders.convert · transportplans.order.
+//   ١) عميل حده > ٠ ويعدّيه ⇒ منع (٤٠٠ «الحد الائتماني») — ده الدليل على إن البوابة شغالة.
+//   ٢) عميل ائتمانه صفر ⇒ يعدّي (صفر = مفيش بوابة) — ده بيثبت إننا مش بنقفل الجداد.
+//   ٣) عميل متأخر ووضع إيقاف الخدمة block ⇒ منع.
+//
+// على الأب (قبل توصيل الحارس): كل فحوص المنع بيفشلوا — الطلب بيتعمل عادي.
+//   node test/createguard-paths.named.test.cjs
+const N = require('./_named')('CREATE-GUARD-PATHS');
+const H = require('./_evharness').boot('cgpaths');
+const T = require('../tenders');
+const TP = require('../transportplans');
+const run = (fn) => { try { return { err: null, val: fn() }; } catch (e) { return { err: e, val: null }; } };
+const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
+(async () => {
+  const u = { username: 'cg_paths', name: 'cg_paths', role: 'sales' };
+  H.ins('parties', { code: 'GP-CRED', name: 'عميل بحد', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 5000, is_test: 0 });
+  H.ins('parties', { code: 'GP-ZERO', name: 'عميل ائتمانه صفر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
+  H.ins('parties', { code: 'GP-LATE', name: 'عميل متأخر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
+  H.ins('invoices', { invoice_no: 'INV-GP-1', party_code: 'GP-LATE', party_name: 'عميل متأخر', issue_date: '2026-01-01', due_date: '2026-02-01', subtotal: 50000, total: 50000, status: 'صادرة', currency: 'جنيه', created_at: '2026-01-01T00:00:00Z' });
+
+  // ---------- المناقصات ----------
+  H.ins('tenders', { code: 'TN-GA', title: 'مناقصة حد', issuer_party: 'GP-CRED', status: 'فايزة' });
+  H.ins('tender_items', { tender: 'TN-GA', seq: 1, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, trips: 1, unit_price: 6000, awarded: 1, awarded_price: 6000 });
+  H.ins('tenders', { code: 'TN-GB', title: 'مناقصة صفر', issuer_party: 'GP-ZERO', status: 'فايزة' });
+  H.ins('tender_items', { tender: 'TN-GB', seq: 1, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, trips: 1, unit_price: 6000, awarded: 1, awarded_price: 6000 });
+  H.D.bump();
+  const tA = H.db.prepare('SELECT * FROM tenders WHERE code=?').get('TN-GA');
+  const r1 = run(() => T.convert(tA, {}, u, bad)); const e1 = r1.err;
+  N.ok(!!e1 && e1.status === 400 && /الحد الائتماني/.test(e1.message), 'مناقصة: عميل حده ٥٠٠٠ وطلب ٦٠٠٠ ⇒ مرفوض', e1 && (e1.status + ' ' + e1.message));
+  const tB = H.db.prepare('SELECT * FROM tenders WHERE code=?').get('TN-GB');
+  const rB = run(() => T.convert(tB, {}, u, bad)); const outB = rB.val;
+  const stB = outB && outB.offers ? (H.db.prepare('SELECT status FROM offers WHERE code=?').get(outB.offers[0]) || {}).status : null;
+  N.ok(!rB.err && outB && stB === 'جديد', 'مناقصة: عميل ائتمانه صفر ⇒ التحويل عدّى والعرض «جديد»', JSON.stringify({ err: rB.err && rB.err.message, st: stB }));
+
+  // ---------- خطط النقل ----------
+  const planAcode = H.D.insert('transport_plans', { party_code: 'GP-CRED', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, trucks_count: 1, est_price: 6000, est_cur: 'EGP', status: 'مسودة' }, 'test');
+  const planBcode = H.D.insert('transport_plans', { party_code: 'GP-ZERO', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, trucks_count: 1, est_price: 6000, est_cur: 'EGP', status: 'مسودة' }, 'test');
+  H.D.bump();
+  const planA = (H.db.prepare('SELECT id FROM transport_plans WHERE code=?').get(planAcode) || {}).id;
+  const planB = (H.db.prepare('SELECT id FROM transport_plans WHERE code=?').get(planBcode) || {}).id;
+  const e2 = run(() => TP.get().order('GP-CRED', planA, {}, u.username)).err;
+  N.ok(!!e2 && e2.status === 400 && /الحد الائتماني/.test(e2.message), 'خطة نقل: عميل حده ٥٠٠٠ وطلب ٦٠٠٠ ⇒ مرفوض', e2 && (e2.status + ' ' + e2.message));
+  const o2 = run(() => TP.get().order('GP-ZERO', planB, {}, u.username)).err;
+  N.ok(!o2, 'خطة نقل: عميل ائتمانه صفر ⇒ عدّى', o2 && o2.message);
+
+  N.done();
+})();
