@@ -4438,7 +4438,7 @@ function crmSection(c, card, bars, tbl, fm) {
   const mgr = ['admin', 'executive'].includes(S.meta.user.role);
   const webBadge = (st) => h('span', { class: 'badge', style: 'background:' + (st === 'جديدة' ? '#FFE699' : st === 'تم الفوز' ? '#C6EFCE' : st === 'مفقودة' ? '#F8CBAD' : '#E3EEF2') }, st || '');
   const web = mgr && c.web_bookings ? tbl(`حجوزات النقل الدولي من الموقع (${c.web_total})`, ['الكود', 'الاسم', 'التليفون', 'الخط', 'السعر', 'المرحلة', 'التاريخ'],
-    c.web_bookings.map(x => [h('a', { href: '#/leads/' + x.code }, x.code), x.name, h('a', { href: 'tel:' + x.phone, dir: 'ltr' }, x.phone) /* WB-06: خارج النطاق — حجز ويب بلا نقلة، فمفيش محادثة تفتح عليه */, x.route, x.price, webBadge(x.stage), fmtDate(x.at)])) : null;
+    c.web_bookings.map(x => [h('a', { href: '#/leads/' + x.code }, x.code), x.name, h('a', { href: waLink(x.phone, 'تواصل بخصوص الطلب ' + x.code), dir: 'ltr' }, x.phone) /* WB-06: خارج النطاق — حجز ويب بلا نقلة، فمفيش محادثة تفتح عليه */, x.route, x.price, webBadge(x.stage), fmtDate(x.at)])) : null;
   return h('div', { class: 'crm' }, h('h3', {}, 'متابعة العملاء (CRM)'),
     h('div', { class: 'cards' }, mgr && c.web_new != null ? card('حجوزات الموقع الجديدة', c.web_new, c.web_new > 0, '#/leads') : null, card('متابعات متأخرة', c.overdue, c.overdue > 0), card('متابعات اليوم', c.today, false), card('عملاء بلا متابعة (خاملين)', c.idle_clients, c.idle_clients > 0, '#/clients'),
       c.leads_open != null ? [card('عملاء محتملون مفتوحون', c.leads_open, false, '#/leads', () => { (S.ui.leads || (S.ui.leads = { filters: {}, sort: 'code', page: 0, search: '', hidden: new Set(), quick: '' })).quick = '__open'; }), card('شاحنات متوقعة شهرياً', fm(c.pipeline_trucks)), c.pipeline_value != null ? card('قيمة الفرص المتوقعة', fm(c.pipeline_value)) : null, card('نسبة التحويل', c.conversion == null ? '—' : Math.round(c.conversion * 100) + '%')] : null),
@@ -15538,10 +15538,11 @@ function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('butto
 
 // شريط الأزرار تحت الشاشة على الموبايل: أهم 4 حاجات في متناول الصباع
 // WB-06: خارج النطاق — رقم الشركة المعلن على صفحة عامة، مش وسيلة تعامل مع السواق.
-const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); return d ? 'tel:' + (d.startsWith('0') ? '+2' + d : d) : ''; };
+// UI-196: مفيش روابط tel: — الدالة بترجع الرقم كنص للعرض بس
+const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); return d ? (d.startsWith('0') ? '+2' + d : d) : ''; };
 function siteDock(pub) {
   const it = (ic, t, fn) => h('button', { type: 'button', onclick: fn }, icon(ic, 22), h('span', {}, t));
-  const num = pub && (pub.emergency_whatsapp || pub.company_phone); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; const tel = pub && pub.company_phone ? telHref(pub.company_phone) : '';
+  const num = pub && (pub.emergency_whatsapp || pub.company_phone); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; const tel = '';   // UI-196 (قرار محمد ٢١ ديسمبر): مفيش مكالمات تليفون في ديزل — ولا روابط tel: في صفحات الموقع
   return h('nav', { class: 'lx-dock', 'aria-label': 'اختصارات' }, it(NAV_IC.pricing, 'احسب السعر', () => siteGo('calc')), it(IC.pin, 'تتبع شحنة', () => siteGo('track')), tel ? h('a', { href: tel, 'aria-label': 'اتصل بينا' }, icon(IC.phone, 22), h('span', {}, 'اتصال')) : null,
     wa ? h('a', { href: wa, target: '_blank', rel: 'noopener' }, icon(IC.chat, 22), h('span', {}, 'واتساب')) : null, S.account ? it(IC.user, 'حسابي', openAccount) : it(IC.user, 'دخول', () => showLogin()));
 }
