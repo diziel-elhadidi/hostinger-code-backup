@@ -1962,11 +1962,18 @@ async function apiInner(req, res, url) {
     if (u) { try { const _AI = require('./aistaff'); if (_AI.isBlocked(u.username)) { D.audit(u.username, 'login_blocked_ai_staff', 'users', String(u.id), failDetail(req, 'ai_staff_blocked')); throw new HttpErr(403, 'هذا الحساب للاستخدام الآلي — الدخول التفاعلي مقفول. استخدم مفتاح الخدمة.'); } } catch (e) { if (e && e.status === 403) throw e; } }
     // 2026-12-18 (أمر main): حارس الحسابات التجريبية — على أي بيئة مش تيست.
     // الحساب التجريبي عمره ما بيتصادق، والرد نفس رسالة كلمة السر الغلط (مفيش استدلال بالاسم).
+    // ISTEST-FLAG-UNRELIABLE (٢٥ ديسمبر ٢٠٢٦): الحارس ده كان بيقفل حسابات حقيقية في صمت (اسم بيبدأ
+    // بـ clean-/seed-/test.) ويرد «اسم المستخدم أو كلمة المرور غير صحيحة»، فصاحب الحساب الحقيقي يفضل
+    // يجرّب باسورد صح ومش فاهم. بقى: (١) الفلاج بيتقري بأنواعه (1 · '1' · '1.0' · true) مش Number() بس،
+    // (٢) حارس الاسم بيشتغل على حساب عمره ما دخل بس — أي حساب دخل قبل كده مبيتقفلش باسمه،
+    // (٣) الرد 403 برسالة حقيقية + سبب واضح في التدقيق (مفيش قفل في صمت).
     if (u && !_sgIsTestEnv()) {
-      const _isTestAcct = Number(u.is_test) === 1 || /^(test\.|tst\.|seed[-_]|clean[-_])/i.test(String(u.username || ''));
-      if (_isTestAcct) {
-        D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_test', 'users', String(u.id), failDetail(req, 'test_account'));
-        throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة');
+      const _flagTest = (() => { const v = String(u.is_test == null ? '' : u.is_test).trim().toLowerCase(); return v === '1' || v === '1.0' || v === 'true' || v === 'yes' || v === 'on'; })();
+      const _neverLogged = !String(u.last_login || '').trim();
+      const _nameTest = _neverLogged && /^(test\.|tst\.|seed[-_]|clean[-_])/i.test(String(u.username || ''));
+      if (_flagTest || _nameTest) {
+        D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_test', 'users', String(u.id), failDetail(req, _flagTest ? 'is_test_flag' : 'seed_name_never_used'));
+        throw new HttpErr(403, 'الحساب ده حساب تجريبي على بيئة غير تجريبية فالدخول مقفول. لو ده حسابك الحقيقي كلّم مدير النظام يرفع الفلاج عنك.');
       }
     }
     if (dupPhone) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, 'ambiguous_phone')); throw new HttpErr(409, 'هذا الرقم مسجل على أكثر من حساب. ادخل باسم المستخدم بدلًا من الرقم.'); }
