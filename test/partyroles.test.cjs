@@ -25,16 +25,20 @@ const ok = (cond, name, extra) => { if (cond) { pass++; console.log('✓ ' + nam
 // يطلب شحنة من حسابه (partyroles.js:14 «كان ممنوع في المصفوفة»)، فبقى request=true. الاعتماد على العربية
 // مش في المصفوفة: مربوط بالعربية في opsaccept.approveAuthority (test/uj-sec-partyroles).
 const owner = PR.permsFor('owner', {});
-ok(owner.fleet === true && owner.request === true && owner.approve_truck === false, 'المالك: أسطول وطلب نقل بدون موافقة عربية', owner);
+// ٢٥ ديسمبر ٢٠٢٦: fleet بقى **منح صريح** بقرار محمد ٢٢ ديسمبر (partyroles.js:52 EXPLICIT_GRANT) —
+// المصفوفة بتقول مسموح، لكن من غير منحة صريحة الناتج false. التيست كان بيقيس سلوك ما قبل القرار.
+ok(owner.fleet === false && owner.request === true && owner.approve_truck === false, 'المالك: أسطول بمنحة صريحة بس، وطلب نقل بدون موافقة عربية', owner);
+ok(PR.permsFor('owner', { fleet: true }).fleet === true, 'المالك بمنحة أسطول صريحة بياخدها');
 const client = PR.permsFor('client', {});
 ok(client.request === true && client.approve_truck === true && client.fleet === false && client.quote === false, 'العميل: طلب وموافقة عربية بدون أسطول', client);
 const agent = PR.permsFor('agent', {});
-ok(agent.request === true && agent.fleet === true && agent.approve_truck === false, 'الوكيل: طلب نقل + أسطول بدون موافقة عربية', agent);
+ok(agent.request === true && agent.fleet === false && agent.approve_truck === false, 'الوكيل: طلب نقل بدون موافقة عربية، وأسطول بمنحة صريحة بس', agent);
+ok(PR.permsFor('agent', { fleet: true }).fleet === true, 'الوكيل بمنحة أسطول صريحة بياخدها');
 const drv = PR.permsFor('driver', {});
 ok(drv.request === false && drv.accounts === false, 'السائق: مفيش طلبات ولا فلوس', drv);
 // ---- ١ب) المورد (مالك أسطول) — UJ-SEC-PARTYROLES: كان ساقط من المصفوفة فبيرجع لمصفوفة العميل وfleet=false ----
 const sup = PR.permsFor('supplier', {});
-ok(sup.fleet === true && sup.quote === true && sup.request === true, 'المورد: أسطول ورد على عروض وطلب — صلاحيات الأسطول رجعت', sup);
+ok(sup.fleet === false && sup.quote === true && sup.request === true, 'المورد: رد على عروض وطلب — والأسطول بمنحة صريحة بس', sup);
 ok(sup.approve_truck === false && sup.offers === false, 'المورد ماياخدش صلاحيات العميل (موافقة عربية / اختيار عرض)', sup);
 ok(PR.permsFor('supplier', { member: true }).fleet === false, 'عضو فريق المورد ماياخدش الأسطول من غير منحة', PR.permsFor('supplier', { member: true }));
 ok(PR.permsFor('supplier', { member: true, fleet: true }).fleet === true, 'منحة الأسطول لعضو المورد بتتنفذ', PR.permsFor('supplier', { member: true, fleet: true }));

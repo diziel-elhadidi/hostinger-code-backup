@@ -22,6 +22,20 @@ function stampCairo() {
 }
 function audit(ok, name, detail) { try { D.audit('النظام', ok ? 'backup_archive_built' : 'backup_archive_failed', 'settings', name || 'archive', detail || {}); } catch (e) {} }
 
+// ٢٥ ديسمبر ٢٠٢٦ (ARCHIVE-NAME-COLLISION): الاسم كان `dz-<يوم>-<ساعة:دقيقة>`، فنسختين في نفس الدقيقة
+// التانية بتكتب على الأولى — والأسوأ إن ده بيعدّي في سكوت: النسخة «نجحت» والملف القديم راح.
+// دلوقتي الاسم بيتأكد إنه مش موجود قبل الاستخدام، ولو موجود بياخد لاحقة -2 · -3 …
+function archiveName(dir, day, hm) {
+  const base = `dz-${day}-${hm}`;
+  for (let i = 1; i < 1000; i++) {
+    const n = i === 1 ? base + '.dzbk' : base + '-' + i + '.dzbk';
+    let exists = false;
+    try { exists = fs.existsSync(path.join(dir, n)); } catch (e) { exists = false; }
+    if (!exists) return n;
+  }
+  return base + '-' + Date.now() + '.dzbk';
+}
+
 function latest() {
   try { return JSON.parse(fs.readFileSync(LATEST, 'utf8')); } catch (e) { return null; }
 }
@@ -52,7 +66,7 @@ async function build(by, opts) {
   const SRC_FILES = opts.srcFiles || path.join(D.DATA_DIR, 'files');
   const SRC_APP = opts.srcApps || process.env.DZ_APP_BUILD_DIR || path.join(__dirname, 'public', 'apps');
   const { day, hm } = stampCairo();
-  const name = `dz-${day}-${hm}.dzbk`;
+  const name = archiveName(DIR, day, hm);   // ARCHIVE-NAME-COLLISION: اسم مش متكرر دايمًا
   const tmp = fs.mkdtempSync(path.join(D.DATA_DIR, 'archive-tmp-'));
   try {
     fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
@@ -131,7 +145,7 @@ async function dailyTick() {
   } catch (e) { return { built: false, reason: 'error', error: e.message }; }
 }
 
-module.exports = { build, latest, dailyTick, sourceManifest, DIR, KEEP };
+module.exports = { build, latest, dailyTick, sourceManifest, archiveName, DIR, KEEP };
 
 // مسار HTTP: نفس توكن الكرون (ملف 600 جوه مجلد البيانات). POST يبني، GET ينزّل آخر أرشيف.
 function _token() { try { return require('./nightly').tickToken(); } catch (e) { try { return fs.readFileSync(path.join(D.DATA_DIR, 'keys', 'tick.token'), 'utf8').trim(); } catch (e2) { return ''; } } }
