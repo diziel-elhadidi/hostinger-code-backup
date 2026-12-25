@@ -108,10 +108,27 @@ ok(iTrap > 0 && iTrap < iGuards, 'الـtrap بيتنصب قبل أي تعديل
 ok(iDone > 0 && iDone < iOk, 'DEPLOY_DONE=1 قبل سطر DEPLOY_OK مباشرة', { iDone, iOk });
 ok(/RUNNING_SHA=.*api\/health/s.test(dg), 'RUNNING_SHA بيتقرا من /api/health (الشغّال فعلًا)', null);
 const pg = fs.readFileSync(path.join(ROOT, 'scripts', 'predeploy-gate.sh'), 'utf8');
-// أمر main 2026-12-25 (ب): السلوك اتغيّر بقرار — النجاح بيمسح، الفشل بيسيب الدليل. الفحص بقى أقوى: بيختبر الفرعين.
-ok(/trap '[^']*_grc=\$\?/.test(pg) && /rm -rf "\$RUN"/.test(pg), 'predeploy-gate بيمسح نسخته في النجاح', null);
-ok(/GATE_RUN_KEPT/.test(pg), 'predeploy-gate بيسيب مجلد الران في الفشل (حفظ دليل)', null);
-ok(/if \[ "\$_grc" -eq 0 \]/.test(pg), 'predeploy-gate بيفرّق بين النجاح والفشل بالكود الفعلي', null);
+// نشغّل الدالة والـtrap الفعليين في مساحة مؤقتة، من غير تشغيل أي بوابة على الإنتاج.
+const finish = pg.match(/^finish_predeploy_run\(\) \{[\s\S]*?^\}\ntrap .* EXIT$/m);
+ok(Boolean(finish), 'مسار التنضيف متصل بحارس الخروج', null);
+if (finish) {
+  for (const rc of [0, 1, 2]) {
+    const fixture = path.join(base, 'exit ' + rc);
+    fs.mkdirSync(fixture);
+    fs.writeFileSync(path.join(fixture, 'step.log'), 'evidence\n');
+    const result = spawnSync('bash', ['-u', '-c', `${finish[0]}\nexit "$1"`, 'trap-test', String(rc)], {
+      encoding: 'utf8', env: { ...process.env, RUN: fixture, BACKUPS: bk }
+    });
+    const line = `GATE_RUN_KEPT ${fixture} rc=${rc}`;
+    const logfile = path.join(bk, 'deploy.log');
+    const logged = fs.existsSync(logfile) && fs.readFileSync(logfile, 'utf8').includes(line);
+    ok(result.status === rc && !result.stderr, 'حارس الخروج يحفظ الكود الأصلي ' + rc, result.stderr);
+    ok(rc === 0 ? !fs.existsSync(fixture) : fs.existsSync(path.join(fixture, 'step.log')),
+      'حذف نسخة النجاح وحفظ دليل الفشل (رمز الخروج ' + rc + ')', null);
+    ok(rc === 0 ? !logged && !result.stdout : logged && result.stdout.includes(line),
+      'السجل يعكس رمز الخروج ' + rc, result.stdout);
+  }
+}
 
 try { fs.rmSync(base, { recursive: true, force: true }); } catch (e) {}
 console.log('deploy-run-cleanup: ' + n + ' فحص');

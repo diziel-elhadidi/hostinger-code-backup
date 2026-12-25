@@ -72,9 +72,19 @@ export GATE_SHA=$(git -C "$REPO" rev-parse HEAD)   # 2026-12-21: النسخة ب
 export GATE_REPO="$REPO"   # 2026-12-24: التيستات اللي بتقرا git log (cleanup-csrf) تقيس على .git بتاع الشجرة الأصلية
 RUN="$TESTROOT/gate-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "$RUN" || exit 2
-# 2026-12-24 (أمر main): كل ران **فاشل** كان بيسيب نسخة ~١ جيجا (الفشل بيخرج من سطر ١٣٦ قبل المسح)،
-# والحساب وصل لحد الـdown. الـtrap بيمسح النسخة في النجاح والفشل.
-trap '_grc=$?; if [ "$_grc" -eq 0 ]; then rm -rf "$RUN" 2>/dev/null || true; else printf 'GATE_RUN_KEPT %s rc=%s\n' "$RUN" "$_grc" >> "$BACKUPS/deploy.log"; echo "GATE_RUN_KEPT $RUN rc=$_grc"; fi' EXIT
+# نحذف نسخة الفحص بعد النجاح فقط، ونحتفظ بها وبالسجل عند الفشل.
+finish_predeploy_run() {
+  local rc="$1"
+  if [ "$rc" -eq 0 ]; then
+    rm -rf -- "$RUN" || echo "GATE_RUN_CLEANUP_WARN $RUN" >&2
+  else
+    printf 'GATE_RUN_KEPT %s rc=%s\n' "$RUN" "$rc" || :
+    printf 'GATE_RUN_KEPT %s rc=%s\n' "$RUN" "$rc" >> "$BACKUPS/deploy.log" ||
+      echo "GATE_RUN_LOG_WARN $RUN" >&2
+  fi
+  return "$rc"
+}
+trap 'finish_predeploy_run "$?"' EXIT
 echo "بوابة الرفعة — كوميت $SHA — $(date -u +%FT%TZ)"
 echo "نسخة الفحص: $RUN"
 rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$REPO/" "$RUN/" || { echo "FAIL نسخ الكود"; exit 2; }
@@ -146,5 +156,4 @@ if [ $DEPLOY -eq 1 ]; then
   NEW=$(git -C /home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs rev-parse --short HEAD)
   echo "DEPLOYED $NEW"
 fi
-rm -rf "$RUN" 2>/dev/null
 exit 0
