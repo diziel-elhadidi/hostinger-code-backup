@@ -18302,5 +18302,13 @@ window.I18N_EN={
   "المستخلص":"Statement",
   "الخصومات":"Deductions",
   "مفيش طلبات آجل لسه.":"No credit requests yet.",
-  "مفيش مستخلصات لسه.":"No statements yet."
+  "مفيش مستخلصات لسه.":"No statements yet.",
+  "خدمة":"Service",
+  "إداري":"Admin fee",
+  "بياتة":"Detention",
+  "طريق":"Road",
+  "خدمة لكل عربية (ج.م)":"Service per truck (EGP)",
+  "رسوم تحويل إيزي كاش (٪)":"Easy Cash transfer fee (%)",
+  "بتتضاف على كل نقلة في المستخلص — اسمها «خدمة» قدام العميل":"Added to every trip on the statement, called service in front of the client",
+  "بتتحسب لو العميل دفع بتحويل كاش":"Applied when the client pays by cash transfer"
 };

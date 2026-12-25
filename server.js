@@ -3581,6 +3581,8 @@ const SETTINGS_NOT_SAVED = [];
         stop_service_days: Math.trunc(nC('stop_service_days', 1, 365, baseC.stop_service_days)),
         ladder_days: Array.isArray(rawC.ladder_days) ? rawC.ladder_days.map(Number).filter((x) => x > 0).sort((a, b2) => a - b2) : (curC.ladder_days || baseC.ladder_days),
         legal_action_authorized: Array.isArray(rawC.legal_action_authorized) ? rawC.legal_action_authorized.map(Number).filter((x) => x > 0) : (curC.legal_action_authorized || baseC.legal_action_authorized),
+        service_fee_per_truck: nC('service_fee_per_truck', 0, 1000000, baseC.service_fee_per_truck),
+        cash_transfer_fee_pct: nC('cash_transfer_fee_pct', 0, 100, baseC.cash_transfer_fee_pct),
       };
       if (!['weekly', 'monthly'].includes(nextC.statement_cycle)) throw bad('دورة المستخلص لازم تكون weekly أو monthly — مفيش أي حاجة اتغيرت.');
       if (nextC.supplier_share_pct + nextC.agent_share_pct > 100) throw bad('نصيب المورد + نصيب الوكيل أكبر من ١٠٠٪ — مفيش أي حاجة اتغيرت.');

@@ -16,6 +16,7 @@ const ok = H.ok;
   await S.approveLimit(H, ctx, 'C1', 500000);
   const mk = await H.call('POST', '/api/credit-requested/statements', { cookie: ctx.ck.adm, body: { client: 'C1', from: '2026-12-01', to: '2026-12-31' } });
   const code = mk.json.code;
+  const net = mk.json.net;                 // ٢٦ ديسمبر: الصافي بقى فيه بنود (خدمة ٢٬٢٠٠ + إداري ٣٪) — الحساب كله على الصافي
   await H.call('POST', '/api/credit-requested/statements/' + code + '/approve', { cookie: ctx.ck.c1, body: { on: '2026-12-01' } });
 
   // ١٠ أيام تأخير: لسه مفيش إيقاف خدمة
@@ -32,7 +33,8 @@ const ok = H.ok;
   ok(!!ctx.db.prepare("SELECT 1 FROM cr_events WHERE statement=? AND kind='stop_service'").get(code), 'CR-05: الإيقاف له صف في سجل الأحداث');
 
   // الخطر على المورد: نصيبه من المتأخر، وديزل مابتدفعش من جيبها
-  ok(d15.supplier_bears === 240000, 'CR-05: المورد شايل ٨٠٪ من المتأخر (٢٤٠٬٠٠٠)', d15.supplier_bears);
+  const r2 = (x) => Math.round(x * 100) / 100;
+  ok(d15.supplier_bears === r2(net * 0.8), 'CR-05: المورد شايل ٨٠٪ من المتأخر (٨٠٪ من ' + net + ')', d15.supplier_bears);
   ok(d15.dzl_out_of_pocket === 0, 'CR-05: ديزل مابتدفعش من جيبها — صفر', d15.dzl_out_of_pocket);
   const terms = CR.supplierTerms();
   ok(/ديزل مابتدفعش من جيبها/.test(terms.text_ar) && /bear the risk/.test(terms.text_en), 'CR-05: الشرط مكتوب للمورد عربي وإنجليزي قبل الموافقة', terms.version);
@@ -58,8 +60,8 @@ const ok = H.ok;
   ok(col.status === 200 && col.json.supplier === 80000 && col.json.dzl === 18000 && col.json.agent === 2000,
     'CR-05: ١٠٠٬٠٠٠ اتحصلت = ٨٠٬٠٠٠ مورد · ١٨٬٠٠٠ ديزل · ٢٬٠٠٠ وكيل', col.json);
   const pv = CR.penaltyView(code, '2027-02-14');
-  ok(pv.outstanding === 200000 && pv.overdue === 200000, 'CR-05: المستحق قل بالمتحصل (٣٠٠٬٠٠٠ − ١٠٠٬٠٠٠) والمتأخر = المستحق بعد الميعاد', [pv.outstanding, pv.overdue]);
-  ok(pv.amount === 2000, 'CR-05: الغرامة اتحسبت على المتأخر الجديد (٢٠٠٬٠٠٠ × ٢٪ ÷ ٣٠ × ١٥)', pv.amount);
+  ok(pv.outstanding === r2(net - 100000) && pv.overdue === r2(net - 100000), 'CR-05: المستحق قل بالمتحصل (الصافي − ١٠٠٬٠٠٠) والمتأخر = المستحق بعد الميعاد', [pv.outstanding, pv.overdue]);
+  ok(pv.amount === r2(r2(net - 100000) * 2 / 100 / 30 * 15), 'CR-05: الغرامة اتحسبت على المتأخر الجديد (٢٪ ÷ ٣٠ × ١٥ يوم)', pv.amount);
 
   const over = await H.call('POST', '/api/credit-requested/statements/' + code + '/collect', { cookie: ctx.ck.adm, body: { amount: 500000 } });
   ok(over.status === 422, 'CR-05: تحصيل أكبر من الصافي مرفوض (٤٢٢)', over.status);

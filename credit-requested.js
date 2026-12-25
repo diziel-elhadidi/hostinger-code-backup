@@ -14,6 +14,7 @@
 //   ٦) السقف: أقصى مبلغ = الحد الائتماني المعتمد، والآجل المفتوح كله مايعدّيهوش · أقصى مدة من الإعداد (٦٠ يوم افتراضي).
 // كل رقم في الملف ده بيتقري من إعدادات `credit_requested` (meta.DEFAULT_SETTINGS) — مفيش رقم حاكم مكتوب هنا.
 const D = require('./db');
+const C = require('./compute');
 const M = require('./meta');
 
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
@@ -51,7 +52,10 @@ CREATE TABLE IF NOT EXISTS cr_statements (
 CREATE INDEX IF NOT EXISTS cr_statements_client ON cr_statements(client, id);
 CREATE TABLE IF NOT EXISTS cr_statement_lines (
   id INTEGER PRIMARY KEY AUTOINCREMENT, statement TEXT NOT NULL, operation TEXT, op_date TEXT,
-  amount REAL NOT NULL DEFAULT 0, deduction REAL NOT NULL DEFAULT 0, net REAL NOT NULL DEFAULT 0
+  amount REAL NOT NULL DEFAULT 0, deduction REAL NOT NULL DEFAULT 0, net REAL NOT NULL DEFAULT 0,
+  price REAL DEFAULT 0, service REAL DEFAULT 0, admin_fee REAL DEFAULT 0, detention REAL DEFAULT 0,
+  road REAL DEFAULT 0, other_costs REAL DEFAULT 0, bol_fee REAL DEFAULT 0, transfer_fee REAL DEFAULT 0,
+  tax REAL DEFAULT 0, total REAL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS cr_lines_stmt ON cr_statement_lines(statement);
 CREATE TABLE IF NOT EXISTS cr_events (
@@ -67,7 +71,22 @@ CREATE INDEX IF NOT EXISTS cr_approvals_client ON cr_approvals(client, kind, id)
 `);
 }
 function exists() { return !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='cr_requests'").get(); }
-function ready() { if (!exists()) ensure(); }
+function ready() { if (!exists()) ensure(); try { notePenaltyTaxDecision(); } catch (e) { } }
+
+// قرار محمد ١١:٤٢م: الغرامة من غير ضريبة «لحد ما المحاسب يقول غير كده» — القرار بيتسجّل عند الحسابات مرة واحدة
+// على كل قاعدة، ومش بينفّذ حاجة: لو المحاسب قال تتحسب، بتتضاف نسبة في الإعدادات مش في الكود.
+function notePenaltyTaxDecision() {
+  const S = D.getSettings() || {};
+  if (S.cr_penalty_tax_decision) return;
+  const due = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  require('./decisions').save({
+    dept: 'accountant', subject: 'الآجل المطلوب — الغرامة', kind: 'اعتماد معالجة محاسبية',
+    title: 'الغرامة محسوبة من غير ضريبة — هل عليها ضريبة؟',
+    details: 'قرار محمد ٢٥ ديسمبر ٢٠٢٦: الغرامة = نسبة الشهر ÷ ٣٠ × أيام التأخير، على المبلغ المتأخر بس، ومن غير ضريبة على الغرامة. لو المحاسب قال إن الضريبة تتحسب على الغرامة، المطلوب نسبة ضريبة على الغرامة في الإعدادات (مش رقم في الكود) وتعديل معادلة penaltyAmount.',
+    status: 'مسودة', owner: 'المحاسب', due_on: due,
+  }, 'system', (m) => { throw new Error(m); });
+  D.setSetting('cr_penalty_tax_decision', due);
+}
 
 // ---------- الإعدادات: كل رقم من هنا ----------
 function cfg() {
@@ -89,6 +108,9 @@ function cfg() {
     max_days: num('max_days'),
     stop_service_days: num('stop_service_days'),
     ladder_days: ladder.sort((a, b) => a - b),
+    // بنود المستخلص (قرار محمد ٢٥ ديسمبر ١١:٤٢م): كل رقم من الإعدادات — مفيش ثابت في الكود.
+    service_fee_per_truck: num('service_fee_per_truck'),
+    cash_transfer_fee_pct: num('cash_transfer_fee_pct'),
     // قرار محمد ٢٥ ديسمبر (١١:١٨م، عبر main): الإجراء القانوني لـ id ٣ و١٥٩ بس — الدور التنفيذي لوحده مش كفاية.
     legal_action_authorized: (Array.isArray(s.legal_action_authorized) && s.legal_action_authorized.length ? s.legal_action_authorized : (base.legal_action_authorized || [])).map(Number).filter((x) => x > 0),
   };
@@ -266,6 +288,23 @@ function consent(code, supplier, decision, opts, actor) {
 }
 
 // ---------- (٣) المستخلص ----------
+// بنود كل نقلة من فاتورتها (قرار محمد ٢٥ ديسمبر ١١:٤٢م): السعر · الخدمة · الإداري · البياتة (بعد اعتماد الأدمن) ·
+// الطريق والأخرى · البوليصة الورق (لو اتطلبت) · تحويل إيزي كاش (لو اتدفع بيها) · الضريبة (من الفاتورة) · الخصومات.
+// الأرقام كلها من إعدادات النظام: admin_fee_pct وpaper_bol_fee من الإعدادات العامة، والخدمة والتحويل من credit_requested.
+function itemsCfg() {
+  const c = cfg();
+  let S = {};
+  try { S = D.getSettings() || {}; } catch (e) { S = {}; }
+  const base = (M.DEFAULT_SETTINGS || {});
+  const pick = (v, d) => (v == null || v === '' || !Number.isFinite(Number(v))) ? d : Number(v);
+  return {
+    service_per_truck: c.service_fee_per_truck,
+    admin_fee_pct: pick(S.admin_fee_pct, pick(base.admin_fee_pct, 0)),      // ٠٫٠٣ = ٣٪
+    paper_bol_fee: pick(S.paper_bol_fee, pick(base.paper_bol_fee, 0)),      // ٢٥٠
+    cash_transfer_fee_pct: c.cash_transfer_fee_pct,
+  };
+}
+
 function periodOf(cycle, ref) {
   const c = String(cycle || 'monthly');
   const d = isDate(ref) ? day(ref) : new Date().toISOString().slice(0, 10);
@@ -285,20 +324,37 @@ function periodOf(cycle, ref) {
 function statementLines(client, from, to) {
   let ops = [];
   try {
-    ops = D.db.prepare(`SELECT o.code, o.delivery_date, o.c_rate, o.tons, o.qty_plan, o.status
+    ops = D.db.prepare(`SELECT o.code, o.delivery_date, o.c_rate, o.tons, o.qty_plan, o.status,
+        o.det_hours_c_amt, o.det_load_days, o.det_unload_days, o.c_det_rate, o.c_road, o.other_costs, o.det_review, o.need_waybill
       FROM operations o JOIN offers of ON of.code=o.offer
       WHERE of.client=? AND COALESCE(o.delivery_date,'')<>'' AND substr(o.delivery_date,1,10) >= ? AND substr(o.delivery_date,1,10) <= ?
       ORDER BY substr(o.delivery_date,1,10), o.code`).all(String(client || ''), day(from), day(to));
-  } catch (e) { ops = []; }
+  } catch (e) { throw fail(500, 'تعذر قراءة نقلات العميل — ' + e.message); }   // ٢٦ ديسمبر: كان catch فاضي بيسكت على عمود مش موجود ويطلّع «مفيش نقلات» كذب
+  const it = itemsCfg();
   const lines = [];
   for (const o of ops) {
     if (/ملغي|ملغاة/.test(String(o.status || ''))) continue;
     const qty = N(o.tons) || N(o.qty_plan) || 0;
-    const amount = r2(N(o.c_rate) * qty);
-    if (!(amount > 0)) continue;
+    const price = r2(N(o.c_rate) * qty);
+    if (!(price > 0)) continue;
+    const service = r2(it.service_per_truck);                                  // ٢٬٢٠٠ للعربية — اسمها «خدمة» في الشاشة
+    const admin = r2(price * it.admin_fee_pct);                                // ٣٪ من السعر
+    // البياتة/العطلة: بتحسب بعد اعتماد الأدمن بس (DET_OK = «معتمدة»)
+    // البياتة: بالساعات من المتخزّن وقت الاعتماد (det_hours_c_amt)، وبالأيام = أيام الانتظار × سعر يوم العميل
+    const detApproved = String(o.det_review || '') === 'معتمدة';
+    const detByDays = () => { try { const t = C.detDays(o, o.det_load_days, o.det_unload_days); return r2(N(t && t.total) * N(o.c_det_rate)); } catch (e) { return 0; } };
+    const detention = detApproved ? (r2(N(o.det_hours_c_amt)) || detByDays()) : 0;
+    const road = r2(N(o.c_road));                                              // مصاريف الطريق (مش داخلة في السعر)
+    const other = r2(N(o.other_costs));                                        // أي مصاريف تانية
+    const bol = (String(o.need_waybill || '') === 'نعم') ? r2(it.paper_bol_fee) : 0;   // البوليصة الورق لو اتطلبت
+    // الضريبة من فاتورة النقلة نفسها (أيوه/لأ — الافتراضي لأ). بتظهر صفر لو مفيش.
+    let tax = 0;
+    try { tax = r2(D.db.prepare("SELECT COALESCE(SUM(vat_amount),0) AS v FROM invoices WHERE op_code=? AND status<>'ملغاة'").get(o.code).v); } catch (e) { tax = 0; }
+    const transfer = 0;                                                        // بتتحسب على المتحصل (طريقة السداد) تحت
     let deduction = 0;
     try { deduction = r2(D.db.prepare("SELECT COALESCE(SUM(total),0) AS s FROM credit_notes WHERE op_code=? AND status<>'ملغاة'").get(o.code).s); } catch (e) { deduction = 0; }
-    lines.push({ operation: o.code, op_date: day(o.delivery_date), amount, deduction, net: r2(amount - deduction) });
+    const total = r2(price + service + admin + detention + road + other + bol + transfer + tax);
+    lines.push({ operation: o.code, op_date: day(o.delivery_date), price, service, admin_fee: admin, detention, road, other_costs: other, bol_fee: bol, transfer_fee: transfer, tax, total, deduction, net: r2(total - deduction), amount: price });
   }
   return lines;
 }
@@ -313,15 +369,15 @@ function createStatement(input, actor) {
   const period = (input && isDate(input.from) && isDate(input.to)) ? { from: day(input.from), to: day(input.to) } : periodOf(cycle, input && input.ref);
   const lines = statementLines(client, period.from, period.to);
   if (!lines.length) throw fail(422, 'مفيش نقلات منفذة في الفترة ' + period.from + ' → ' + period.to, 'CR_EMPTY');
-  const gross = r2(lines.reduce((s, l) => s + l.amount, 0));
+  const gross = r2(lines.reduce((s, l) => s + l.total, 0));          // الإجمالي = مجموع بنود كل نقلة
   const deductions = r2(lines.reduce((s, l) => s + l.deduction, 0));
   const net = r2(gross - deductions);
   const at = D.now();
   const code = nextCode('CRS', 'cr_statements');
   D.db.prepare('INSERT INTO cr_statements(code,client,client_name,cycle,period_from,period_to,gross,deductions,net,currency,status,created_by,created_at,credit_days) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(code, client, el.name || client, cycle, period.from, period.to, gross, deductions, net, el.currency, 'مقدم للعميل', actor || null, at, 0);
-  const ins = D.db.prepare('INSERT INTO cr_statement_lines(statement,operation,op_date,amount,deduction,net) VALUES(?,?,?,?,?,?)');
-  for (const l of lines) ins.run(code, l.operation, l.op_date, l.amount, l.deduction, l.net);
+  const ins = D.db.prepare('INSERT INTO cr_statement_lines(statement,operation,op_date,amount,deduction,net,price,service,admin_fee,detention,road,other_costs,bol_fee,transfer_fee,tax,total) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+  for (const l of lines) ins.run(code, l.operation, l.op_date, l.amount, l.deduction, l.net, l.price, l.service, l.admin_fee, l.detention, l.road, l.other_costs, l.bol_fee, l.transfer_fee, l.tax, l.total);
   D.audit(actor || 'system', 'cr_statement_created', 'cr_statements', code, { client, cycle, period, gross, deductions, net, lines: lines.length });
   return { code, client, cycle, period, gross, deductions, net, lines, status: 'مقدم للعميل', currency: el.currency };
 }
@@ -518,7 +574,8 @@ function statementsOverview(filter) {
   let rows = [];
   try { rows = D.db.prepare('SELECT * FROM cr_statements' + (where.length ? ' WHERE ' + where.join(' AND ') : '') + ' ORDER BY id DESC LIMIT 200').all(...args); } catch (e) { rows = []; }
   const today = new Date().toISOString().slice(0, 10);
-  return rows.map((s) => { let pv = null; try { pv = penaltyView(s.code, today); } catch (e) { pv = null; } return { code: s.code, client: s.client, client_name: s.client_name, cycle: s.cycle, period_from: s.period_from, period_to: s.period_to, gross: r2(s.gross), deductions: r2(s.deductions), net: r2(s.net), currency: s.currency, status: s.status, approved_at: s.approved_at, due_date: s.due_date, credit_days: s.credit_days, penalty: pv }; });
+  const withLines = rows.length <= 20;   // الشاشة بتعرض بنود كل مستخلص — العدد محدود عشان مفيش استعلامات كتير
+  return rows.map((s) => { let pv = null; try { pv = penaltyView(s.code, today); } catch (e) { pv = null; } return { code: s.code, client: s.client, client_name: s.client_name, cycle: s.cycle, period_from: s.period_from, period_to: s.period_to, gross: r2(s.gross), deductions: r2(s.deductions), net: r2(s.net), currency: s.currency, status: s.status, approved_at: s.approved_at, due_date: s.due_date, credit_days: s.credit_days, penalty: pv, lines: withLines ? statementLinesOf(s.code) : [] }; });
 }
 
 // ---------- الراوت ----------
@@ -624,6 +681,6 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { ensure, cfg, eligibility, onTimeTrips, openCredit, createRequest, consent, supplierTerms, setSupplierPref, dispatchList, supplierAccepts,
+module.exports = { ensure, cfg, itemsCfg, eligibility, onTimeTrips, openCredit, createRequest, consent, supplierTerms, setSupplierPref, dispatchList, supplierAccepts,
   createStatement, approveStatement, statementLines, periodOf, penaltyAmount, ladderStage, penaltyView, collect, distribution, action,
   approveLimit, approveException, clientsOverview, requestsOverview, statementsOverview, route, TERMS_VERSION };

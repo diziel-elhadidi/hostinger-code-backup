@@ -158,7 +158,7 @@ const DEFAULT_SETTINGS = {
   //   penalty_pct_per_month: نسبة الغرامة الشهرية · penalty_days_base: ٣٠ ثابت الشهر (قرار محمد ١١:٠٥م: النسبة ÷ ٣٠ × الأيام)
   //   supplier_share_pct: نصيب المورد من المتأخر ومن الغرامة · agent_share_pct: نصيب الوكيل · الباقي لديزل
   //   statement_cycle: أسبوعي/شهري · max_days: أقصى مدة آجل · stop_service_days: إيقاف الخدمة بعدها · ladder_days: سلّم التحصيل
-  credit_requested: { min_on_time_trips: 3, require_commercial_reg: true, require_tax_card: true, penalty_pct_per_month: 2, penalty_days_base: 30, supplier_share_pct: 80, agent_share_pct: 2, statement_cycle: 'monthly', max_days: 60, stop_service_days: 15, ladder_days: [3, 7, 15, 30], legal_action_authorized: [3, 159] },
+  credit_requested: { min_on_time_trips: 3, require_commercial_reg: true, require_tax_card: true, penalty_pct_per_month: 2, penalty_days_base: 30, supplier_share_pct: 80, agent_share_pct: 2, statement_cycle: 'monthly', max_days: 60, stop_service_days: 15, ladder_days: [3, 7, 15, 30], legal_action_authorized: [3, 159], service_fee_per_truck: 2200, cash_transfer_fee_pct: 0 },
   // DWELL-FEE-NOT-INVOICED (٢٥ ديسمبر ٢٠٢٦ — قرار محمد): العطلة تدخل الفاتورة ولا لأ.
   //   'off' (افتراضي) = صفر سطور عطلة (لا القديم ولا الجديد) · 'on' = سطر واحد من عطلة السواق بسعر يوم العقد.
   dwell_fee_invoice: 'off',

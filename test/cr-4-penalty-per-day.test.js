@@ -31,8 +31,11 @@ const ok = H.ok;
   await S.approveLimit(H, ctx, 'C1', 500000);
   const mk = await H.call('POST', '/api/credit-requested/statements', { cookie: ctx.ck.adm, body: { client: 'C1', from: '2026-12-01', to: '2026-12-31' } });
   const code = mk.json.code;
+  // ٢٦ ديسمبر: المستخلص بقى ببنود (خدمة ٢٬٢٠٠ + إداري ٣٪) — بنحصل الصافي ناقص ١٠٠٬٠٠٠ عشان الفاضل يفضل ١٠٠٬٠٠٠
+  const net = mk.json.net;
+  ok(net > 300000 && mk.json.lines.every((l) => l.service > 0 && l.admin_fee > 0), 'CR-04: صافي المستخلص فيه بنود الخدمة والإداري فوق السعر', net);
   await H.call('POST', '/api/credit-requested/statements/' + code + '/approve', { cookie: ctx.ck.c1, body: { on: '2026-12-01' } });
-  const col = await H.call('POST', '/api/credit-requested/statements/' + code + '/collect', { cookie: ctx.ck.adm, body: { amount: 200000 } });
+  const col = await H.call('POST', '/api/credit-requested/statements/' + code + '/collect', { cookie: ctx.ck.adm, body: { amount: net - 100000 } });
   ok(col.status === 200 && col.json.remaining === 100000, 'CR-04: اتحصل ٢٠٠٬٠٠٠ والفاضل ١٠٠٬٠٠٠', col.json);
 
   const pv = await H.call('GET', '/api/credit-requested/statements/' + code + '/penalty?as_of=2027-02-11', { cookie: ctx.ck.adm });
@@ -48,6 +51,18 @@ const ok = H.ok;
   ok(set.status === 200, 'CR-04: النسبة اتغيرت من شاشة الإعدادات', set.status);
   ok(CR.penaltyAmount(100000, 12).amount === 1200, 'CR-04: نفس المعادلة بالنسبة الجديدة = ١٢٠٠', CR.penaltyAmount(100000, 12));
   ok(CR.penaltyAmount(100000, 12).pct === 1.2, 'CR-04: ٣٪ ÷ ٣٠ × ١٢ = ١٫٢٪', CR.penaltyAmount(100000, 12).pct);
+
+  // قرار محمد ١١:٤٢م: مفيش ضريبة على الغرامة «لحد ما المحاسب يقول غير كده» — القرار معلّق عنده ومسجّل
+  const own = H.user('own-cr4', 'admin');
+  H.ins('owner_accounts', { username: 'own-cr4' });
+  const ckO = H.sess(own);
+  await H.call('PUT', '/api/settings', { cookie: ckO, body: { vat_rate: 14, credit_requested: { penalty_pct_per_month: 2 } } });
+  const pNoVat = CR.penaltyAmount(100000, 12);
+  ok(pNoVat.amount === 800 && pNoVat.vat === undefined, 'CR-04: الغرامة من غير ضريبة — الضريبة ١٤٪ في الإعدادات والغرامة زي ما هي (٨٠٠)', pNoVat);
+  const pv2 = await H.call('GET', '/api/credit-requested/statements/' + code + '/penalty?as_of=2027-02-11', { cookie: ctx.ck.adm });
+  ok(pv2.json.amount === 800 && pv2.json.vat === undefined, 'CR-04: شاشة الغرامة مابتضيفش ضريبة على الغرامة', pv2.json && pv2.json.amount);
+  const dec = ctx.db.prepare("SELECT title,status,owner FROM dept_decisions WHERE dept='accountant' AND title LIKE '%ضريبة%' ORDER BY id DESC").get();
+  ok(!!dec && dec.status === 'مسودة' && /المحاسب/.test(String(dec.owner || '')), 'CR-04: القرار مسجّل معلّق عند المحاسب (قرارات الحسابات)', dec);
 
   H.done();
 })().catch((e) => { console.error('ERR', (e && e.stack) || e); process.exit(1); });

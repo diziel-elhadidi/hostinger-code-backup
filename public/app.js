@@ -20138,10 +20138,41 @@ async function pageCreditRequested(main) {
     const tbl = rows.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini' },
       h('thead', {}, h('tr', {}, ['المستخلص', 'العميل', 'الفترة', 'الإجمالي', 'الخصومات', 'الصافي', 'مدفوع', 'الحالة', 'ميعاد الدفع', 'مستحق', 'متأخر', 'أيام', 'الغرامة', ''].map((x) => h('th', {}, x)))),
       h('tbody', {}, rows.flatMap(rowOf)))) : h('div', { class: 'muted' }, 'مفيش مستخلصات لسه.');
+    // بنود كل مستخلص — نقلة بنقلة (قرار محمد ١١:٤٢م)
+    const LW = { style: 'white-space:nowrap' };
+    const linesTbl = (r) => {
+      const ls = r.lines || [];
+      if (!ls.length) return null;
+      const tot = (k) => ls.reduce((a, x) => a + (Number(x[k]) || 0), 0);
+      const cell = (v) => h('td', { class: 'num' }, h('span', LW, nf(v, 2)));
+      const head = h('tr', {}, ['النقلة', 'التاريخ', 'السعر', 'خدمة', 'إداري', 'بياتة', 'طريق', 'أخرى', 'بوليصة', 'تحويل', 'ضريبة', 'الإجمالي', 'خصم', 'الصافي'].map((x) => h('th', {}, x)));
+      const rows2 = ls.map((l) => h('tr', {},
+        h('td', { style: 'white-space:nowrap' }, h('b', {}, l.operation)),
+        h('td', { style: 'white-space:nowrap' }, fmtDate(l.op_date)),
+        cell(l.price), cell(l.service), cell(l.admin_fee), cell(l.detention), cell(l.road), cell(l.other_costs),
+        cell(l.bol_fee), cell(l.transfer_fee), cell(l.tax),
+        h('td', { class: 'num' }, h('b', { style: 'white-space:nowrap' }, nf(l.total, 2))),
+        cell(l.deduction),
+        h('td', { class: 'num' }, h('b', { style: 'white-space:nowrap' }, nf(l.net, 2)))
+      ));
+      const sumRow = h('tr', {},
+        h('td', { colspan: 2 }, h('b', {}, 'الإجمالي')),
+        cell(tot('price')), cell(tot('service')), cell(tot('admin_fee')), cell(tot('detention')),
+        cell(tot('road')), cell(tot('other_costs')), cell(tot('bol_fee')), cell(tot('transfer_fee')), cell(tot('tax')),
+        h('td', { class: 'num' }, h('b', { style: 'white-space:nowrap' }, nf(tot('total'), 2))),
+        cell(tot('deduction')),
+        h('td', { class: 'num' }, h('b', { style: 'white-space:nowrap' }, nf(tot('net'), 2)))
+      );
+      const table = h('table', { class: 'mini' }, h('thead', {}, head), h('tbody', {}, rows2.concat([sumRow])));
+      return h('div', { style: 'margin:6px 0 14px' },
+        h('div', { class: 'muted', style: 'margin-bottom:4px' }, 'بنود المستخلص ' + r.code + ' — ' + ls.length + ' نقلة'),
+        h('div', { class: 'tblin' }, table));
+    };
     body.replaceChildren(
-      h('p', { class: 'muted' }, 'المستخلص: النقلات المنفذة في الفترة ومبالغها وخصوماتها وصافيها. العميل بيعتمده، ومن يوم الاعتماد بيتحسب ميعاد الدفع. الغرامة ' + nf(c.penalty_pct_per_month, 2) + '٪ ÷ ' + nf(c.penalty_days_base, 0) + ' × أيام التأخير على المتأخر بس (اللي عدّى ميعاد دفعه — مش على المستحق كله)، وتتوزع ' + nf(c.supplier_share_pct, 0) + '٪ للمورد والباقي لديزل والوكيل. سلّم التحصيل ' + (c.ladder_days || []).join(' / ') + ' يوم، وإيقاف الخدمة بعد ' + nf(c.stop_service_days, 0) + ' يوم.'),
+      h('p', { class: 'muted' }, 'المستخلص: كل نقلة ببنودها — السعر · خدمة · إداري · بياتة (بعد اعتماد الأدمن) · طريق وأخرى · بوليصة الورق (لو اتطلبت) · تحويل (لو اتدفع بيها) · ضريبة الفاتورة (بتظهر صفر لو مفيش) · الخصومات. الإجمالي = مجموع البنود، والصافي = الإجمالي − الخصومات، والمستحق = الصافي − المدفوع. العميل بيعتمده، ومن يوم الاعتماد بيتحسب ميعاد الدفع. الغرامة ' + nf(c.penalty_pct_per_month, 2) + '٪ ÷ ' + nf(c.penalty_days_base, 0) + ' × أيام التأخير على المتأخر بس (اللي عدّى ميعاد دفعه — مش على المستحق كله) ومن غير ضريبة على الغرامة (القرار معلّق عند المحاسب)، وتتوزع ' + nf(c.supplier_share_pct, 0) + '٪ للمورد والباقي لديزل والوكيل. سلّم التحصيل ' + (c.ladder_days || []).join(' / ') + ' يوم، وإيقاف الخدمة بعد ' + nf(c.stop_service_days, 0) + ' يوم.'),
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px' }, sel, from, to, mk, h('span', { class: 'muted' }, 'الفترة: ' + fmtDate(from.value) + ' → ' + fmtDate(to.value))),
-      tbl);
+      tbl,
+      rows.length ? h('div', {}, rows.map(linesTbl).filter(Boolean)) : null);
   }
 
   async function paint() {
@@ -20165,16 +20196,19 @@ function creditRequestedCard(s) {
   const [f4, agPct] = f('agent_share_pct', 'نصيب الوكيل (٪)', '');
   const [f5, maxDays] = f('max_days', 'أقصى مدة آجل (يوم)', '');
   const [f6, stopDays] = f('stop_service_days', 'إيقاف الخدمة بعد (يوم)', '');
+  const [f7, svcFee] = f('service_fee_per_truck', 'خدمة لكل عربية (ج.م)', 'بتتضاف على كل نقلة في المستخلص — اسمها «خدمة» قدام العميل');
+  const [f8, xferPct] = f('cash_transfer_fee_pct', 'رسوم تحويل إيزي كاش (٪)', 'بتتحسب لو العميل دفع بتحويل كاش');
   const cycle = h('select', {}, ['monthly', 'weekly'].map((x) => h('option', { value: x, selected: (c.statement_cycle || 'monthly') === x }, x === 'monthly' ? 'شهري' : 'أسبوعي')));
   const e2 = h('div', { class: 'muted' });
   const save = h('button', { class: 'btn', onclick: async () => {
     try {
-      await api('settings', { method: 'PUT', body: { credit_requested: { min_on_time_trips: +minTrips.value, penalty_pct_per_month: +pct.value, supplier_share_pct: +supPct.value, agent_share_pct: +agPct.value, max_days: +maxDays.value, stop_service_days: +stopDays.value, statement_cycle: cycle.value } } });
+      await api('settings', { method: 'PUT', body: { credit_requested: { min_on_time_trips: +minTrips.value, penalty_pct_per_month: +pct.value, supplier_share_pct: +supPct.value, agent_share_pct: +agPct.value, max_days: +maxDays.value, stop_service_days: +stopDays.value, statement_cycle: cycle.value, service_fee_per_truck: +svcFee.value, cash_transfer_fee_pct: +xferPct.value } } });
       e2.textContent = 'اتحفظ';
     } catch (ex) { e2.textContent = tr(ex.message); }
   } }, 'حفظ إعدادات الآجل');
   return h('div', { class: 'card' }, h('h3', {}, 'الآجل المطلوب — الأرقام'),
     h('p', { class: 'muted' }, 'كل رقم هنا بيتحكم في الآجل من غير كود: شرط العميل الموثوق · الغرامة · التوزيع · المدة · إيقاف الخدمة · دورة المستخلص.'),
-    h('div', { class: 'grid' }, f1, f2, f3, f4, f5, f6, h('div', { class: 'field' }, h('label', {}, 'دورة المستخلص'), cycle)),
+    h('div', { class: 'grid' }, f1, f2, f3, f4, f5, f6, f7, f8, h('div', { class: 'field' }, h('label', {}, 'دورة المستخلص'), cycle)),
+    h('p', { class: 'muted' }, 'الإداري ٪ ورسم البوليصة الورق أرقام مالية في الإعدادات العامة — للمالك فقط، وبيتقروا منها على المستخلص مباشرة. الغرامة بتتحسب من غير ضريبة — القرار معلّق عند المحاسب.'),
     save, e2);
 }
