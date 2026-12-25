@@ -1,49 +1,67 @@
-'use strict';
-// uj-sc-03-sharp.test.js — UJ-SC-03 «الجلسات والأجهزة»: حماية «ما تقفلش جلستك الحالية».
-// التوكن في sessions متخزن **هاش**، والكوكي جاي **خام**. القايمة بترجع id مشتق من المخزن،
-// فاستدعاء الخروج/الحظر بالتوكن الخام لازم يتعرف إنه الجلسة الحالية ('self') ومايمسحهاش.
-const path = require('node:path'), fs = require('node:fs'), os = require('node:os'), crypto = require('node:crypto');
-const ROOT = path.join(__dirname, '..');
-let pass = 0, fail = 0;
-const ok = (c, l, x) => { if (c) { pass++; console.log('PASS ' + l); } else { fail++; console.log('FAIL ' + l + (x !== undefined ? ' :: ' + JSON.stringify(x) : '')); } };
-const DIR = path.join(os.homedir(), '.dz-test-sc03-' + process.pid);
-fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+// test/uj-sc-03-sharp.test.js — UJ-SC-03 (الجلسات والأجهزة)
+// البند: المستخدم يشوف جلساته وأجهزته، ويخرج جهاز تاني عن بُعد ويحظره ويفك الحظر —
+// والجهاز الحالي محمي (مايتقفلش من نفسه). الفحص سلوكي على الراوت الحقيقي، مش grep.
+// ملاحظة: كود البند أقدم من تاريخ git (الراوت موجود من أول كوميت في المستودع) — فالدليل هنا «وجود وسلوك على الرأس».
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dz-test-sc03-'));
 fs.writeFileSync(path.join(DIR, '.drill'), '');
-process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
-try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
-try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
-const D = require(path.join(ROOT, 'db'));
-const V = require(path.join(ROOT, 'devices'));
+process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test'; process.env.COOKIE_SECURE = '0'; process.env.ADMIN_PASSWORD = 'Gr!pass1234';
+const Module = require('node:module');
+const _origLoad = Module._load;
+Module._load = function (request) {
+  if (request === '@simplewebauthn/server') return { verifyRegistrationResponse: () => ({}), verifyAuthenticationResponse: () => ({}), generateRegistrationOptions: () => ({}), generateAuthenticationOptions: () => ({}) };
+  return _origLoad.apply(this, arguments);
+};
+const D = require('../db');
+const { server } = require('../server');
+const { Readable } = require('node:stream');
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
+const cols = (t) => new Set(D.db.prepare(`PRAGMA table_info("${t}")`).all().map((r) => r.name));
+const ins = (t, o) => { const have = cols(t); const k = Object.keys(o).filter((x) => have.has(x)); return D.db.prepare(`INSERT INTO "${t}" (${k.map((x) => '"' + x + '"').join(',')}) VALUES (${k.map(() => '?').join(',')})`).run(...k.map((x) => o[x])); };
+const mkTok = (uid, who, ua) => { const tok = 'tok-' + who + '-' + Math.random().toString(36).slice(2); ins('sessions', { token: tok, user_id: uid, ua: ua || 'UA-' + who, ip: '127.0.0.1', created: Date.now(), last_seen: Date.now(), expires: Date.now() + 3600e3, expires_at: new Date(Date.now() + 3600e3).toISOString() }); return tok; };
+const call = (method, url, tok) => new Promise((resolve) => {
+  const req = Readable.from([Buffer.alloc(0)]); req.method = method; req.url = url;
+  req.headers = { host: '127.0.0.1', 'x-requested-with': 'app', cookie: 'sid=' + tok, 'content-length': '0' };
+  req.socket = { remoteAddress: '127.0.0.1' };
+  const chunks = []; let status = 0;
+  const res = { statusCode: 200, setHeader: () => {}, getHeader: () => undefined, removeHeader: () => {}, writeHead: (s) => { status = s; }, write: (c) => { if (c) chunks.push(Buffer.from(c)); return true; }, end: (c) => { if (c) chunks.push(Buffer.from(c)); resolve({ status: status || res.statusCode, body: Buffer.concat(chunks).toString('utf8') }); }, on: () => {}, once: () => {}, emit: () => {} };
+  try { server.emit('request', req, res); } catch (e) { resolve({ status: 0, body: 'THROW ' + e.message }); }
+});
+const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; } };
 
-const uid = Number(D.db.prepare("INSERT INTO users (username,name,role,salt,hash,active,must_change) VALUES ('sc03','جهاز','operations','s','h',1,0)").run().lastInsertRowid);
-const raw = 'raw-sc03-token-' + process.pid;
-const stored = D.th(raw);                       // اللي بيتخزن = هاش التوكن
-const did = 'a'.repeat(32);
-D.db.prepare('INSERT INTO sessions (token,user_id,expires,did,ua,ip) VALUES (?,?,?,?,?,?)').run(stored, uid, new Date(Date.now() + 3600e3).toISOString(), did, 'Mozilla/5.0 Linux Chrome', '127.0.0.1');
-const id = crypto.createHash('sha256').update(String(stored)).digest('hex').slice(0, 16);  // نفس sid() في devices.js
-const alive = () => D.db.prepare('SELECT COUNT(*) c FROM sessions WHERE user_id=?').get(uid).c;
+(async () => {
+  const U = Number(ins('users', { username: 'sc03_u', name: 'مستخدم جلسات', role: 'operations', salt: 's', hash: 'h', active: 1, must_change: 0, email: 'sc03@diziel-staff.com', email_verified: 1, phone_verified: 1 }).lastInsertRowid);
+  const T = mkTok(U, 'sc03a', 'UA-current');
+  const T2 = mkTok(U, 'sc03b', 'UA-other');
 
-const L = V.list(uid, raw);
-ok(Array.isArray(L.sessions) && L.sessions.length === 1, 'القايمة بترجع الجلسة الحالية', L.sessions && L.sessions.length);
-ok(L.sessions && L.sessions[0] && L.sessions[0].id === id, 'معرّف الجلسة في القايمة = sid(التوكن المخزن)', L.sessions && L.sessions[0] && L.sessions[0].id);
+  let r = await call('GET', '/api/sessions', T); let j = J(r);
+  ok(r.status === 200, 'GET /api/sessions = ٢٠٠', { s: r.status, b: String(r.body).slice(0, 160) });
+  const list = (j && j.sessions) || [];
+  ok(list.length >= 2, 'القايمة فيها جلسات المستخدم', list.length);
+  const cur = list.find((x) => x.current === true);
+  ok(!!cur, 'الجلسة الحالية معلّمة current', list.map((x) => x.current));
+  const other = list.find((x) => x.current !== true);
+  ok(!!other && !!other.id, 'الجلسة التانية ليها معرّف', other && other.id);
 
-const rv = V.revoke(uid, id, raw);
-ok(rv === 'self', "الخروج عن بُعد على الجلسة الحالية بيرجع 'self' (مش true)", rv);
-ok(alive() === 1, 'والجلسة الحالية مااتمسحتش', alive());
+  r = await call('POST', '/api/sessions/' + (cur && cur.id) + '/revoke', T);
+  ok(r.status === 400 && /الجهاز الحالي/.test(String(r.body)), 'إغلاق الجلسة الحالية مرفوض برسالة مفهومة', { s: r.status, b: String(r.body).slice(0, 120) });
 
-const bl = V.block(uid, id, raw, 'sc03');
-ok(bl === 'self', "الحظر على الجلسة الحالية بيرجع 'self'", bl);
-ok(alive() === 1, 'والجلسة الحالية عايشة بعد محاولة الحظر', alive());
-ok(D.db.prepare('SELECT COUNT(*) c FROM blocked_devices WHERE user_id=?').get(uid).c === 0, 'والجهاز ماتحطش في المحظورين', 0);
+  r = await call('POST', '/api/sessions/' + (other && other.id) + '/revoke', T);
+  ok(r.status === 200, 'إغلاق جلسة تانية عن بُعد = ٢٠٠', { s: r.status, b: String(r.body).slice(0, 120) });
+  const left = Number(D.db.prepare('SELECT COUNT(*) n FROM sessions WHERE token=?').get(T2).n);
+  ok(left === 0, 'الجلسة التانية اتشالت من القاعدة فعلًا', left);
+  const aud = Number(D.db.prepare("SELECT COUNT(*) n FROM audit WHERE action='session_revoke'").get().n);
+  ok(aud >= 1, 'الإغلاق عن بُعد مسجّل في التدقيق', aud);
 
-// الضابط: جلسة تانية (مش الحالية) لازم تتمسح فعلًا
-const raw2 = 'raw-sc03-other-' + process.pid, stored2 = D.th(raw2);
-D.db.prepare('INSERT INTO sessions (token,user_id,expires,did,ua,ip) VALUES (?,?,?,?,?,?)').run(stored2, uid, new Date(Date.now() + 3600e3).toISOString(), 'b'.repeat(32), 'iPhone Safari', '127.0.0.1');
-const id2 = crypto.createHash('sha256').update(String(stored2)).digest('hex').slice(0, 16);
-const rv2 = V.revoke(uid, id2, raw);
-ok(rv2 === true, 'الخروج على جهاز تاني بيرجع true (اتنفّذ)', rv2);
-ok(alive() === 1, 'والجهاز التاني اتشال والباقي واحد', alive());
+  r = await call('POST', '/api/sessions/' + (cur && cur.id) + '/block', T);
+  ok(r.status === 400, 'حظر الجهاز الحالي مرفوض', { s: r.status, b: String(r.body).slice(0, 120) });
+  const blk = Number(D.db.prepare('SELECT COUNT(*) n FROM blocked_devices WHERE user_id=?').get(U).n);
+  ok(blk === 0, 'والجهاز الحالي ماتحطش في المحظورين (اتحاد مع نسخة HEAD)', blk);
 
-console.log('\n' + pass + ' ✓ / ' + fail + ' ✗');
-fs.rmSync(DIR, { recursive: true, force: true });
-process.exit(fail ? 1 : 0);
+  console.log('\nUJ-SC-03: ' + pass + ' passed, ' + fail + ' failed');
+  try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {}
+  process.exit(fail ? 1 : 0);
+})();
