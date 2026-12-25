@@ -270,34 +270,34 @@ async function route(ctx) {
   ensure();
 
   // واجهة الشاشة: تقرير · تصنيفات (قراءة/تعريف) · أولوية الإسناد
-  if (p[0] === 'key-accounts') {
-    if (method === 'GET' && sub === 'report') {
-      need(READ_ROLES, 'تقرير كبار العملاء للإدارة والمبيعات والحسابات');
-      return send(res, 200, report()), true;
-    }
-    if (method === 'GET' && sub === 'tiers') {
-      need(READ_ROLES, 'تصنيفات كبار العملاء للإدارة والمبيعات');
-      return send(res, 200, { tiers: keyTiers(), can_write: TIER_ROLES.includes(role) }), true;
-    }
-    if (method === 'POST' && sub === 'tiers') {
-      need(TIER_ROLES, 'تعريف التصنيفات للإدارة فقط');
-      const b = (await readBody(req, 4000)) || {};
-      const name = String(b.name || '').trim();
-      if (!name) throw bad('اكتب اسم التصنيف');
-      const cur = keyTiers().slice();
-      if (!cur.includes(name)) cur.push(name);
-      const kaCfg = Object.assign({}, ((D.getSettings() || {}).key_accounts || {}), { tiers: cur });
-      D.setSetting('key_accounts', kaCfg, u.username);
-      try { D.audit(u.username, 'ka_tiers_saved', 'settings', 'key_accounts', { tiers: cur }); } catch (e) {}
-      try { D.bump(); } catch (e) {}
-      return send(res, 200, { ok: true, tiers: cur }), true;
-    }
-    if (method === 'GET' && sub === 'priority') {
-      need(READ_ROLES, 'أولوية الإسناد للإدارة والمبيعات');
-      const c = String((ctx.url && ctx.url.searchParams && ctx.url.searchParams.get('client')) || '');
-      return send(res, 200, priorityOf(c)), true;
-    }
-    throw nf();
+  // 2026-12-25 (عيب-٣): البلوك ده كان بيقفل بـ`throw nf()` قبل هاندلرز tier/classify/reviews/sla-doc/board،
+  // فكلهم كانوا كود ميت بيرجع 404 (حفظ تصنيف العميل بالذات). الحاجز الحقيقي فوق (`PREFIXES`) شغال،
+  // فشيل الغلاف المكرر بيخلي الهاندلرز توصل — مفيش تغيير في أي منطق.
+  if (method === 'GET' && sub === 'report') {
+    need(READ_ROLES, 'تقرير كبار العملاء للإدارة والمبيعات والحسابات');
+    return send(res, 200, report()), true;
+  }
+  if (method === 'GET' && sub === 'tiers') {
+    need(READ_ROLES, 'تصنيفات كبار العملاء للإدارة والمبيعات');
+    return send(res, 200, { tiers: keyTiers(), can_write: TIER_ROLES.includes(role) }), true;
+  }
+  if (method === 'POST' && sub === 'tiers') {
+    need(TIER_ROLES, 'تعريف التصنيفات للإدارة فقط');
+    const b = (await readBody(req, 4000)) || {};
+    const name = String(b.name || '').trim();
+    if (!name) throw bad('اكتب اسم التصنيف');
+    const cur = keyTiers().slice();
+    if (!cur.includes(name)) cur.push(name);
+    const kaCfg = Object.assign({}, ((D.getSettings() || {}).key_accounts || {}), { tiers: cur });
+    D.setSetting('key_accounts', kaCfg, u.username);
+    try { D.audit(u.username, 'ka_tiers_saved', 'settings', 'key_accounts', { tiers: cur }); } catch (e) {}
+    try { D.bump(); } catch (e) {}
+    return send(res, 200, { ok: true, tiers: cur }), true;
+  }
+  if (method === 'GET' && sub === 'priority') {
+    need(READ_ROLES, 'أولوية الإسناد للإدارة والمبيعات');
+    const c = String((ctx.url && ctx.url.searchParams && ctx.url.searchParams.get('client')) || '');
+    return send(res, 200, priorityOf(c)), true;
   }
 
   if (method === 'GET' && (!sub || sub === 'board')) { need(READ_ROLES, 'شاشة كبار العملاء للإدارة والمبيعات والحسابات'); return send(res, 200, board()), true; }
