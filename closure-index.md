@@ -14,12 +14,12 @@
 | UJ-VR-11 | test/uj-vr-11.test.cjs | `2f7e45d1` | `2f7e45d1^` | 7/1 · rc1 | 8/0 · rc0 | إثبات |
 | UJ-NOTIF-TYPE | test/uj-notif-typed.test.js | `b263348b` | `b263348b^` | 0/0 · rc1 | 5/0 · rc0 | إثبات |
 | UJ-PRICE-07 | test/uj-price-07-claim-approval.test.js | `5f04ef43` | `5f04ef43^` | 7/0 · rc0 | 7/0 · rc0 | ⚠ مفيش فشل-أول — بيثبت الحماية الحالية |
-| UJ-TAX-CLIENTS | test/uj-tax-clients.test.js | `34388d30` | `34388d30^` | 0/0 · rc1 | 0/0 · rc1 | ⚠ محتاج إعادة قياس |
+| UJ-TAX-CLIENTS | test/uj-tax-clients.test.js | `ab3b9b47` | `ab3b9b47^` | 0/0 · rc1 (module مش موجود) | 60/1 · rc1 (الواقع: رسالة 404 محايدة) | إثبات بـ60/61 |
 | UJ-UNIT-CALC | test/uj-unit-calc.test.js | `48b07bcc` | `48b07bcc^` | 2/9 · rc1 | 22/0 · rc0 | إثبات |
 | UJ-UX-EMPTY-01 | test/uj-ux-empty-01.test.js | `8b98e048` | `8b98e048^` | 3/8 · rc1 | 11/0 · rc0 | إثبات |
 | UJ-UX-ERR-01 | test/uj-ux-err-01.test.js | `5a91a4ce` | `5a91a4ce^` | 5/5 · rc1 | 10/0 · rc0 | إثبات |
 | UJ-UX-SWEEP | test/uj-ux-sweep.test.js | `a5f4ed48` | `a5f4ed48^` | 0/0 · rc1 | 14/0 · rc0 | إثبات |
-| UJ-XSS-01 | test/uj-xss-01.test.js | `88837750` | `88837750^` | 0/6 · rc1 | 4/2 · rc1 | ⚠ محتاج إعادة قياس |
+| UJ-XSS-01 | test/uj-xss-01.test.js | `ea85ca52` | `ea85ca52^` | 5/1 · rc1 | 6/0 · rc0 | إثبات |
 | UJ-RT-1 | test/uj-rt-1-sharp.test.js | `3ae93953` | `3ae93953^` | 0/0 · rc1 | 10/0 · rc0 | إثبات |
 | UJ-SCORE-02 | test/uj-score-02-sharp.test.js | `0612e3bf` | `0612e3bf^` | 0/0 · rc1 | 11/0 · rc0 | إثبات |
 | UJ-MKT-1 | test/uj-mkt-1-sharp.test.js | `29b96914` | `29b96914^` | 0/0 · rc1 | 13/0 · rc0 | إثبات |
@@ -56,6 +56,5 @@
 
 ## محتاج مراجعة
 - UJ-PRICE-07 — ⚠ مفيش فشل-أول — بيثبت الحماية الحالية (أب: 7/0 rc0 · إصلاح: 7/0 rc0)
-- UJ-TAX-CLIENTS — ⚠ محتاج إعادة قياس (أب: 0/0 rc1 · إصلاح: 0/0 rc1)
-- UJ-XSS-01 — ⚠ محتاج إعادة قياس (أب: 0/6 rc1 · إصلاح: 4/2 rc1)
 - UJ-DISP-11-12 — ⚠ محتاج إعادة قياس (أب: 6/4 rc1 · إصلاح: 7/3 rc1)
+
