@@ -68,6 +68,8 @@
   var code = (q.get('c') || '').trim();
   var kind = '', kindAr = '';
   var $ = function (id) { return document.getElementById(id); };
+  // UI-311: أي نص جاي من السيرفر (اسم الشركة، الحملة، رسائل الخطأ، الإيميل) بيتعمله escape قبل innerHTML
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function show(el, on) { el.classList.toggle('hide', !on); }
   if (!code) { $('top').textContent = 'الرابط ناقص كود الدعوة. اطلب اللينك من اللي بعتلك.'; return; }
   fetch('/api/public/join/' + encodeURIComponent(code), { headers: { 'X-Requested-With': 'app' } })
@@ -77,10 +79,10 @@
       kind = x.j.kind; kindAr = x.j.kind_ar || '';
       $('top').classList.add('hide');
       show($('h1'), true); show($('sub'), true); show($('f'), true);
-      $('sub').innerHTML = 'دعوة من <b>' + (x.j.company || 'ديزل') + '</b>' + (x.j.campaign ? ' — ' + x.j.campaign : '');
+      $('sub').innerHTML = 'دعوة من <b>' + esc(x.j.company || 'ديزل') + '</b>' + (x.j.campaign ? ' — ' + esc(x.j.campaign) : '');
       var kl = document.createElement('div');
       kl.style.marginTop = '8px';
-      kl.innerHTML = 'نوع الحساب: <span class="pill">' + kindAr + '</span> <span class="muted">(محدد من اللينك ومش بيتغير)</span>';
+      kl.innerHTML = 'نوع الحساب: <span class="pill">' + esc(kindAr) + '</span> <span class="muted">(محدد من اللينك ومش بيتغير)</span>';
       $('sub').appendChild(kl);
       if (kind === 'supplier') { show($('pwbox'), false); show($('sclsbox'), true); }
     })
@@ -99,12 +101,12 @@
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         $('go').disabled = false;
-        if (!x.ok) { $('msg').innerHTML = '<div class="err">' + (x.j.error || 'حصلت مشكلة.') + '</div>'; return; }
+        if (!x.ok) { $('msg').innerHTML = '<div class="err">' + esc(x.j.error || 'حصلت مشكلة.') + '</div>'; return; }
         if (x.j.pending) { show($('f'), false); $('msg').innerHTML = '<div class="ok">تم استلام طلبك ✓<br>هنتواصل معاك بعد المراجعة.</div>'; return; }
         if (x.j.need_email_otp || x.j.email) {
           // UI-023: خطوة كود حقيقية — من غيرها المسجّل كان بيقف هنا
           show($('f'), false);
-          $('msg').innerHTML = '<div class="ok">تم إنشاء الحساب ✓<br>بعتنالك كود تحقق على ' + (x.j.email || 'إيميلك') + '.</div>';
+          $('msg').innerHTML = '<div class="ok">تم إنشاء الحساب ✓<br>بعتنالك كود تحقق على ' + esc(x.j.email || 'إيميلك') + '.</div>';
           show($('otp'), true);
           try { $('otpcode').focus(); } catch (e) {}
           var uname = body.username || body.phone || '', pw = body.password || '', em = x.j.email || body.email || '';
@@ -116,7 +118,7 @@
               .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
               .then(function (y) {
                 $('otpgo').disabled = false;
-                if (!y.ok) { $('otpmsg').innerHTML = '<div class="err">' + (y.j.error || 'الكود مش صح.') + '</div>'; return; }
+                if (!y.ok) { $('otpmsg').innerHTML = '<div class="err">' + esc(y.j.error || 'الكود مش صح.') + '</div>'; return; }
                 show($('otp'), false);
                 $('msg').innerHTML = '<div class="ok">تم تأكيد حسابك ✓<br>تقدر تدخل دلوقتي من <a href="/staff/">صفحة الدخول</a>.</div>';
               })
@@ -125,7 +127,7 @@
           $('otpresend').onclick = function () {
             fetch('/api/signup/resend', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: uname, email: em }) })
               .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-              .then(function (z) { $('otpmsg').innerHTML = z.ok ? '<div class="ok">أُرسل كود جديد.</div>' : '<div class="err">' + (z.j.error || 'تعذّر الإرسال.') + '</div>'; })
+              .then(function (z) { $('otpmsg').innerHTML = z.ok ? '<div class="ok">أُرسل كود جديد.</div>' : '<div class="err">' + esc(z.j.error || 'تعذّر الإرسال.') + '</div>'; })
               .catch(function () { $('otpmsg').innerHTML = '<div class="err">مش قادر أوصل للسيرفر.</div>'; });
           };
           return;
