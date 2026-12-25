@@ -54,6 +54,9 @@ function ensure() {
     is_test INTEGER NOT NULL DEFAULT 0
   );
   CREATE INDEX IF NOT EXISTS credit_notes_party ON credit_notes(party, issue_date);`);
+  // SHORTAGE-CREDIT-NOTE (قرار محمد ٢٥ ديسمبر ٢٠٢٦): الإشعار ممكن ينشأ من مصدر آلي (عجز نقلة)،
+  //   والمصدر بيتسجل عشان الإعادة ماتعملش إشعار تاني ولا تلغي إشعار يدوي.
+  try { if (!D.db.prepare('PRAGMA table_info(credit_notes)').all().map((c) => c.name).includes('source')) D.db.exec('ALTER TABLE credit_notes ADD COLUMN source TEXT'); } catch (e) {}
   _ok = true;
 }
 
@@ -75,7 +78,7 @@ function view(code) {
     code: r.code, party: r.party, party_name: r.party_name || partyName(r.party), currency: r.currency || 'جنيه',
     issue_date: r.issue_date, invoice_no: r.invoice_no || null, op_code: r.op_code || null, reason: r.reason || null,
     subtotal: r2(r.subtotal), vat_rate: N(r.vat_rate), vat_amount: r2(r.vat_amount), total: r2(r.total),
-    status: r.status, void_reason: r.void_reason || null, void_by: r.void_by || null, void_at: r.void_at || null,
+    status: r.status, void_reason: r.void_reason || null, void_by: r.void_by || null, void_at: r.void_at || null, source: r.source || null,
     created_by: r.created_by || null, created_at: r.created_at || null, is_test: Number(r.is_test || 0) ? 1 : 0,
   };
 }
@@ -95,7 +98,8 @@ function list(q) {
 }
 
 // إصدار إشعار دائن: المبلغ قبل الضريبة + نسبة الضريبة (الضريبة بتتخصم من المستحق، مش بتتزود)
-function create(input, u) {
+// opts.inTx: التنفيذ جوّه معاملة مفتوحة عند المنادي (الفاتورة + إشعار العجز بيتكتبوا مع بعض أو ما بيتكتبوش)
+function create(input, u, opts) {
   ensure();
   const b = input || {};
   const party = String(b.party || '').trim();
@@ -109,33 +113,71 @@ function create(input, u) {
   const date = String(b.issue_date || today()).slice(0, 10);
   const cur = String(b.currency || 'جنيه').slice(0, 12);
   const at = D.now();
+  const source = b.source ? String(b.source).slice(0, 30) : null;
   let code = null;
-  D.tx(() => {
+  const work = () => {
     code = nextCode(date);
-    D.db.prepare('INSERT INTO credit_notes(code,party,party_name,currency,issue_date,invoice_no,op_code,reason,subtotal,vat_rate,vat_amount,total,status,created_by,created_at,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    D.db.prepare('INSERT INTO credit_notes(code,party,party_name,currency,issue_date,invoice_no,op_code,reason,subtotal,vat_rate,vat_amount,total,status,created_by,created_at,is_test,source) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(code, party, partyName(party), cur, date, b.invoice_no ? String(b.invoice_no).slice(0, 40) : null, b.op_code ? String(b.op_code) : null,
-        b.reason ? String(b.reason).slice(0, 300) : null, subtotal, vatRate, vat, total, 'صادرة', WHO(u), at, TESTF());
+        b.reason ? String(b.reason).slice(0, 300) : null, subtotal, vatRate, vat, total, 'صادرة', WHO(u), at, TESTF(), source);
     if (MEV) MEV.record({ op: b.op_code || null, kind: 'credit_note', amount: total, actor: WHO(u), ref: code, note: b.reason ? String(b.reason).slice(0, 120) : 'إشعار دائن للعميل' });
-    D.audit(WHO(u), 'credit_note_create', 'credit_notes', code, { party, subtotal, vat_rate: vatRate, vat, total, currency: cur });
-  });
-  D.bump();
+    D.audit(WHO(u), 'credit_note_create', 'credit_notes', code, { party, subtotal, vat_rate: vatRate, vat, total, currency: cur, source });
+  };
+  if (opts && opts.inTx) work(); else { D.tx(work); D.bump(); }
   return view(code);
 }
 
+// ---- SHORTAGE-CREDIT-NOTE (قرار محمد ٢٥ ديسمبر ٢٠٢٦) -------------------------------------
+//   العجز **مابيخصمش من الفاتورة**: الفاتورة بتفضل زي ما اتعملت (إجماليها وضريبتها زي ما هما).
+//   العجز بيطلع **إشعار دائن منفصل** مربوط بالفاتورة والنقلة، وليه قيده الخاص:
+//     من ح/ إيرادات النقل (بقيمة العجز)  ·  إلى ح/ العملاء (بقيمة العجز)
+//   فاللي بينزل هو رصيد العميل، مش مستند الفاتورة. مثال محمد: نقلة ١٠٬٠٠٠ + ضريبة ١٤٪ = ١١٬٤٠٠،
+//   عجز ٥٠٠ ⇒ رصيد العميل ١٠٬٩٠٠ (الإشعار ٥٠٠ بضريبة صفر — الضريبة على الفاتورة زي ما هي).
+//   إعادة النداء مابتكررش الإشعار: إشعار واحد لكل نقلة، والملغى مش بيرجع.
+function shortageFor(opCode, u, opts) {
+  ensure();
+  const op = String(opCode || '').trim();
+  if (!op) return null;
+  // قيمة العجز على العميل = مجموع بنود العجز المعتمدة على النقلة — نفس مصدر compute (status='معتمد' بس)
+  let amount = 0;
+  try { const r = D.db.prepare("SELECT COALESCE(SUM(c_amount),0) amt FROM shortages WHERE operation=? AND status='معتمد'" + NO_TEST('shortages')).get(op); amount = r2(r && r.amt); }
+  catch (e) { return null; }
+  if (!(amount > 0)) return null;
+  const had = D.db.prepare("SELECT code FROM credit_notes WHERE op_code=? AND source='shortage' AND COALESCE(status,'')<>'ملغاة' ORDER BY id DESC LIMIT 1").get(op);
+  if (had) return view(had.code);
+  // لازم فاتورة صادرة تربط الإشعار بيها — من غير فاتورة مفيش مستند يتخصم منه
+  const inv = D.db.prepare("SELECT invoice_no, party_code, currency FROM invoices WHERE op_code=? AND COALESCE(status,'') NOT IN ('ملغاة','محذوفة') ORDER BY id DESC LIMIT 1").get(op);
+  if (!inv || !inv.party_code) return null;
+  return create({
+    party: inv.party_code, subtotal: amount, vat_rate: 0,
+    currency: inv.currency || 'جنيه', issue_date: today(),
+    invoice_no: inv.invoice_no, op_code: op, source: 'shortage',
+    reason: 'عجز على النقلة ' + op + ' — إشعار دائن على الفاتورة ' + inv.invoice_no,
+  }, u, opts);
+}
+
+// إلغاء قرار العجز بعد ما الإشعار طلع ⇒ الإشعار بيتلغى بنفس السبب (البطلان مش الحذف)، والقيد بيسقط معاه
+function voidShortageFor(opCode, reason, u, opts) {
+  ensure();
+  const r = D.db.prepare("SELECT code FROM credit_notes WHERE op_code=? AND source='shortage' AND COALESCE(status,'')<>'ملغاة' ORDER BY id DESC LIMIT 1").get(String(opCode || ''));
+  if (!r) return null;
+  return voidNote(r.code, { reason: String(reason || 'إلغاء قرار العجز') }, u, opts);
+}
+
 // الإلغاء = بطلان المستند بسبب (مفيش حذف) — والقيد بيسقط معاه لأنه مشتق
-function voidNote(code, input, u) {
+function voidNote(code, input, u, opts) {
   ensure();
   const v = view(code);
   if (!v) { const e = new Error('الإشعار غير موجود'); e.status = 404; throw e; }
   if (v.status === 'ملغاة') { const e = new Error('الإشعار ملغى بالفعل'); e.status = 400; throw e; }
   const reason = String((input && (input.reason || input.note)) || '').trim().slice(0, 300);
   if (reason.length < 3) { const e = new Error('اكتب سبب الإلغاء'); e.status = 400; throw e; }
-  D.tx(() => {
+  const work = () => {
     D.db.prepare("UPDATE credit_notes SET status='ملغاة', void_reason=?, void_by=?, void_at=? WHERE code=?").run(reason, WHO(u), D.now(), String(code));
     if (MEV) MEV.record({ op: v.op_code || null, kind: 'credit_note_void', amount: v.total, actor: WHO(u), ref: String(code), note: reason });
     D.audit(WHO(u), 'credit_note_void', 'credit_notes', String(code), { reason, total: v.total });
-  });
-  D.bump();
+  };
+  if (opts && opts.inTx) work(); else { D.tx(work); D.bump(); }
   return view(code);
 }
 
@@ -156,6 +198,16 @@ async function route(ctx) {
     if (!WRITE.includes(role)) throw forbid('إصدار إشعار دائن للحسابات والإدارة');
     return send(res, 200, create(await readBody(req), u)), true;
   }
+  // إصدار إشعار العجز يدويًا (لعجز اتقرر بعد ما الفاتورة طلعت) — نفس الدالة اللي الفاتورة بتنادي عليها
+  if (method === 'POST' && p[1] === 'shortage') {
+    if (!WRITE.includes(role)) throw forbid('إصدار إشعار دائن للحسابات والإدارة');
+    const b = await readBody(req);
+    const op = String((b && (b.op_code || b.operation)) || '').trim();
+    if (!op) throw bad('op_code مطلوب');
+    const v = shortageFor(op, u);
+    if (!v) throw bad('مفيش عجز معتمد على النقلة دي، أو مفيش فاتورة صادرة تتخصم منها');
+    return send(res, 200, v), true;
+  }
   if (method === 'POST' && p[1] && p[2] === 'void') {
     if (!WRITE.includes(role)) throw forbid('إلغاء إشعار الدائن للحسابات والإدارة');
     return send(res, 200, voidNote(decodeURIComponent(p[1]), await readBody(req), u)), true;
@@ -163,4 +215,4 @@ async function route(ctx) {
   throw nf('المسار غير موجود');
 }
 
-module.exports = { ensure, create, view, list, voidNote, route, READ, WRITE };
+module.exports = { ensure, create, view, list, voidNote, shortageFor, voidShortageFor, route, READ, WRITE };
