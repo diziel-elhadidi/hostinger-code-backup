@@ -17374,6 +17374,7 @@ async function pageContracts(main) {
       h('td', {}, canPrice && r.status !== 'مرفوض' ? h('button', { class: 'btn sm' + (r.status === 'متسعّر' ? ' ghost' : ' gold'), onclick: () => priceModal(r) }, r.status === 'متسعّر' ? 'تعديل السعر' : 'تسعير') : null,
         canPrice && r.status === 'بانتظار تسعير' ? h('button', { class: 'btn danger sm', onclick: () => reject(r) }, 'رفض') : null,
         ['متسعّر', 'بانتظار العميل', 'بانتظار الإدارة', 'معتمد'].includes(String(r.status)) ? h('button', { class: 'btn sm ghost', onclick: () => contractDoc(r) }, 'العقد') : null,
+        ['متسعّر', 'بانتظار العميل'].includes(String(r.status)) ? h('button', { class: 'btn sm ghost', onclick: () => clauseLibraryModal(r, () => route()) }, 'أضف بند') : null,
         r.status === 'بانتظار الإدارة' ? h('button', { class: 'btn sm', onclick: () => clauseDecisionsModal(r, () => route()) }, 'طلبات التعديل') : null)))))) : h('div', { class: 'panel muted' }, F === 'بانتظار تسعير' ? 'مفيش عقود مستنية تسعير دلوقتي.' : 'مفيش عقود في الحالة دي.');
   main.replaceChildren(
     h('div', { class: 'head' }, h('h2', {}, 'عروض عقود'), h('span', { class: 'muted', style: 'font-size:12px' }, 'عرض سعر عقد لخط واحد — يمر في موافقات'),
@@ -17609,6 +17610,32 @@ async function pageContractTemplates(main) {
         h('td', {}, t.count), h('td', {}, t.active ? 'شغال' : 'موقوف'),
         h('td', { style: 'white-space:normal;font-size:12.5px' }, t.note || ''),
         h('td', {}, h('button', { class: 'btn sm ghost', onclick: () => editor(t) }, 'تعديل'), h('button', { class: 'btn sm ghost', onclick: () => toggle(t) }, t.active ? 'إيقاف' : 'تشغيل'))))))) : h('div', { class: 'panel muted' }, 'لا توجد قوالب بعد.'));
+}
+
+// CLAUSE-LIBRARY: بنود جاهزة من المكتبة تتضاف للعقد. القفل بعد التوقيع من السيرفر (409)،
+// وهنا بنعرض سبب الرفض زي ما رجع — مش بنخفي الفشل.
+async function clauseLibraryModal(r, after) {
+  let rows = [];
+  try { const j = await api('clause-lib'); rows = j.rows || []; } catch (e) { toast(e.message); return; }
+  const used = (() => { try { return (JSON.parse(r.clause_votes || '[]') || []).map((x) => String(x.id)); } catch (e) { return []; } })();
+  const err = h('div', { class: 'err' });
+  const box = h('div', { style: 'display:grid;gap:8px;max-height:56vh;overflow:auto' },
+    ...(rows.length ? rows.map((c) => {
+      const already = used.indexOf(String(c.key)) >= 0;
+      return h('div', { style: 'border:1px solid #e5e5e5;border-radius:10px;padding:8px' },
+        h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' }, h('b', {}, c.title),
+          h('span', { class: 'badge', style: 'background:#E2D9F3' }, 'نسخة ' + c.version),
+          !c.active ? h('span', { class: 'badge', style: 'background:#eee' }, 'موقوف') : null,
+          h('span', { class: 'sp', style: 'flex:1' }),
+          already ? h('span', { class: 'muted', style: 'font-size:12px' }, 'مضاف بالفعل')
+            : h('button', { class: 'btn sm', onclick: async (e) => {
+              e.target.disabled = true;
+              try { await api('client-contracts/' + r.id + '/clauses', { method: 'POST', body: { clause_key: c.key } }); toast('اتضاف: ' + c.title); if (after) after(); }
+              catch (er) { e.target.disabled = false; err.textContent = er.message; }
+            } }, 'أضف للعقد')),
+        h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:4px' }, c.body));
+    }) : [h('p', { class: 'muted' }, 'المكتبة فاضية — ضيف بنود من «قوالب بنود العقد».')]));
+  modal('مكتبة بنود العقد', h('div', {}, h('p', { class: 'muted' }, 'العقد: ' + (r.party_code || '—') + ' · البنود بتتضاف كطلب مراجعة (pending) وبتتقفل بعد توقيع العقد.'), err, box), []);
 }
 
 async function clauseDecisionsModal(r, after) {

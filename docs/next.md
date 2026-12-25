@@ -94,3 +94,16 @@
 ## نمط في أوصاف البنود: الأرقام مبالغ فيها — قيسها قبل ما تبني عليها
 - `DEAD-MODULES-11` (الوصف ١١ · الواقع ١٥) · `L10N-TEXT-COMPARE-APPJS` (الوصف ٤ · الواقع ١ عيب حقيقي من ٤ سطور فيهم النمط) · `INFRA-HALFMERGED-CALL` (وصف «فئة» بدون موضع).
 - **القاعدة: أي بند جاي فيه رقم، يتقاس قبل ما يتبني عليه.** الوصف بيعدّ النمط، مش العيب.
+
+## CLAUSE-LIBRARY — خطة تنفيذ (مكتوبة قبل البناء، ٢٥ ديسمبر ١٠:٠٦م)
+- **الوضع الحالي:** `ctrtpl.js` فيه قوالب (`contract_templates.terms_json`) وتصويت بنود لكل عقد (`client_contracts.clause_votes`) وقرار إداري (`contract_clause_decision`). **مفيش مكتبة بنود مستقلة** — كل قالب بيدفن بنوده جوّه `terms_json`، ومفيش نسخ (version) لأي بند.
+- **المطلوب:** بنود جاهزة تتضاف للعقد · مقفولة بعد السناب شوت · وليها نسخ.
+- **السناب شوت موجود:** `contractsign.js` — `contract_signatures.snapshot/snapshot_hash` و`currentHash(id)`. يعني «مقفول بعد السناب» = لو فيه توقيع/هاش مطابق، الإضافة تترفض بـ409.
+- **التصميم المقترح (كوميت واحد):**
+  1. جدول `clause_lib(id, key, title, body, active, version, created_by, created_at, updated_at)` + `clause_lib_hist(clause_id, version, title, body, by, at)`.
+  2. Seed من `DEFAULT_TERMS` (٢٤ بند) بمفاتيح ثابتة `t1..t24` لو الجدول فاضي — عشان المكتبة تبدأ مليانة مش فاضية.
+  3. راوتات: `GET /api/clause-lib` · `POST /api/clause-lib` (إنشاء/تعديل — التعديل `version++` + صف تاريخ + `D.audit`) · `POST /api/client-contracts/:id/clauses` (إضافة بند من المكتبة للعقد — **409 بعد السناب**).
+  4. الواجهة: قسم في شاشة العقود (`public/app.js` ~17300) بيعرض بنود المكتبة وزرار «أضف للعقد».
+  5. تيست: `test/clause-library.test.js` — إنشاء بند · تعديل ⇒ version 2 + صف تاريخ · إضافة لعقد مسودة تنجح · إضافة بعد التوقيع تترفض 409 · التدقيق مسجّل.
+- **قاعدة محمد:** مفيش كتابة في أي شيت — البند ده كود بس.
+- **CLAUSE-LIBRARY اتبنى (٢٥ ديسمبر ١٠:١٣م):** `clauselib.js` (جدولين + بذرة ٢٦ بند من القالب الافتراضي + راوتات) · الراوت مسجّل في `server.js` بعد `ctrtpl` · الواجهة: زرار «أضف بند» في صف العقد + مودال «مكتبة بنود العقد» · القفل بعد التوقيع 409 `SIGNED_LOCKED` من `contractsign.isSigned` · التيست `test/clause-library.test.js` (٢٣ تأكيد).
