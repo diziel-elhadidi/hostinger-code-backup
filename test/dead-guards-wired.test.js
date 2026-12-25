@@ -3,9 +3,9 @@
 // الستة اللي كانوا في ops/dead-guards-baseline.json مش زي بعض:
 //   ownergate.checkTruck · ownerlock.guardChange  → اتوصلوا (warngate افتراضي off ⇒ محايد)
 //   closedocs.assertClose                        → على فرع لوحده، محتاج قياس على تيست قبل الدمج
-//   docscore.assertGate                          → مش محتاج: الحارس الفعلي docGate متوصّل في server.js:1339
+//   docscore.assertGate                          → اتقفل «التشخيص قديم»: الحارس الفعلي docGate متوصّل في server.js:1339
 //   dqtrig.assertClean                           → ممنوع يتوصل: متضارب مع UJ-DB-TRIG-01 (٤ triggers معطوبين على برود)
-//   seedfleet.assertFleet                        → مش مسار إنتاج
+//   seedfleet.assertFleet                        → اتقفل «مش عيب»: مكتبة زرع مش مسار إنتاج
 const fs = require('node:fs'), path = require('node:path');
 require('./_harness').prepare('deadguards');   // DATA_DIR تدريب قبل أي require بيفتح قاعدة
 const ROOT = path.join(__dirname, '..');
