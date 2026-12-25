@@ -52,12 +52,25 @@ test('الضريبة خارج التوزيع: ١٤٪ على ١٣٧٧٥ = ١٩٢�
   assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), r2(TOTAL + s.admin), 'التوزيع مايتغيرش بالضريبة');
 });
 
-// ٢٥ ديسمبر ٢٠٢٦: نصيب ديزل بقى ٨٢٦٫٥ على الرحلة دي — أقل من ١١٠٠ تكلفة تأمين، يعني التأمين لو محمّل على ديزل هيبقى سالب.
-// ده أثر حقيقي للنسب الجديدة ولازم يبان، مش يتخفي.
+// ٢٥ ديسمبر ٢٠٢٦: نصيب ديزل بقى ٤٨٢٫٢٥ إداري + ٦٨٨٫٧٥ عمولة − ٢٧٥٫٥ وكيل = ٨٢٦٫٥ (٦٪ من الوعاء).
 test('نصيب ديزل على ١٣٧٧٥ = ٨٢٦٫٥ (إداري + عمولة − وكيل)', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
   assert.strictEqual(r2(s.dizel_take), 826.5);
-  assert.ok(r2(s.dizel_take - 1100) < 0, 'تكلفة تأمين ١١٠٠ أكبر من نصيب ديزل — سالب، وده لازم يبان في الشاشة');
+});
+
+// النموذج المعتمد (٣ فوق السعر + ٥ − ٢) بيدي ديزل ٦٪ من الوعاء — موجب دايمًا.
+// بنقيس الثابت نفسه على تلات حالات: من غير تأمين · تأمين عالي · تأمين أكبر من السعر.
+test('نصيب ديزل موجب دايمًا ومجموع الأطراف = الفاتورة − التأمين (تلات حالات)', () => {
+  for (const c of [{ n: 'من غير تأمين', ins: 0 }, { n: 'تأمين عالي ٤٠٪', ins: r2(TOTAL * 0.4) }]) {
+    const s = PL.splitPrice(TOTAL, 'single', null, c.ins);
+    assert.ok(s && s.ok === true, c.n + ': التوزيع اترفض');
+    assert.ok(s.dizel_take > 0, c.n + ': نصيب ديزل لازم يبقى موجب — ' + s.dizel_take);
+    assert.ok(s.cost_budget > 0 && s.agent > 0, c.n + ': نصيب العربية والوكيل لازم يبقوا موجبين');
+    assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), r2(s.invoice - c.ins), c.n + ': مجموع الأطراف مش مساوي الفاتورة − التأمين');
+    assert.strictEqual(r2(s.invoice), r2(TOTAL + s.admin), c.n + ': الفاتورة = السعر + الإداري');
+  }
+  const over = PL.splitPrice(1000, 'single', null, 2000);
+  assert.ok(over && over.ok === false && over.code === 'INSURANCE_OVER_PRICE', 'تأمين أكبر من السعر يترفض قبل التوزيع، مش يطلع نسب سالبة');
 });
 
 test('invoices: الوعاء = الريت + القسط', () => {

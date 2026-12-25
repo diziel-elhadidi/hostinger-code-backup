@@ -6,6 +6,8 @@
 //   محدّث ٢١ ديسمبر ٢٠٢٦ على قرار محمد المنفَّذ (٨٠/١٢/٥/٣) — كان قبل كده ٨٧/٨/٥ (٣ إداري + ٥ عمولة + ٥ وكيل).
 //   المطلوب: pricelayer هو المصدر الوحيد، وtripsplit.js بقى طبقة عرض بتنده عليه — مفيش نسبة متكررة فيه.
 //   node test/trip-split-87-8-5.test.js
+//   بره شجرة النشر (envguard): mkdir -p /tmp/dz-test-8785 && touch /tmp/dz-test-8785/.drill && touch ../.dz-test-env
+//   وبعدين: DATA_DIR=/tmp/dz-test-8785 node test/trip-split-87-8-5.test.js   → ٢٥/٢٥ أخضر
 require('./_harness').prepare('tripsplit8785');
 const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..');
