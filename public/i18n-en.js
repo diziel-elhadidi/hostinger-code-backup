@@ -18024,5 +18024,6 @@ window.I18N_EN={
   "سبب الرفض (بيوصل لمقدم الطلب)":"Rejection reason (sent to the requester)",
   "اكتب سبب الرفض — ٣ أحرف على الأقل":"Write the rejection reason — at least 3 characters",
   "اترفض — السبب اتسجل":"Rejected — the reason was recorded",
-  "ادخل برقم موبايلك أو اسم المستخدم":"Enter your mobile number or username"
+  "ادخل برقم موبايلك أو اسم المستخدم":"Enter your mobile number or username",
+  "محاولات كتير على كود الإحالة — استنى ربع ساعة وجرب تاني.":"Too many referral-code attempts — wait 15 minutes and try again."
 };
