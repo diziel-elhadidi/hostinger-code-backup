@@ -45,12 +45,14 @@ function sha256(p) {
     const h = await sha256(f);
     hashOk = h === last.sha256;
   }
-  // بند BACKUP-CHECK-FALSE-DELIVERED (2026-12-25): hashOk كان محسوب وطبوع في اللوج بس **مش داخل في الحكم**،
-  // فملف بصمته غلط كان يطلع DELIVERED. الملف المحلي لازم يكون هو نفسه اللي اتبصم عليه واترفع.
-  const hashMismatch = fileOk === 'present' && !hashOk;
-  // قرار main ٢٥ ديسمبر: حالتين مختلفتين — التوصيل فشل (DELIVERY_FAILED) ≠ التوصيل تم والمحتوى مختلف (HASH_MISMATCH)
-  const status = hashMismatch ? 'HASH_MISMATCH'
-    : uploaded ? 'DELIVERED'
+  // 2026-12-22: DELIVERED لازم يكون متحقَّق **وحديث**. القديم المتسلّم = STALE.
+  // ٢٥ ديسمبر ٢٠٢٦ (BACKUP-CHECK-FALSE-DELIVERED): الحكم كان من «فيه سطر رفع + العمر» بس،
+  // والـsha اللي بيتحسب فوق مش مستخدم في أي حالة — يعني ملف اتغيّر أو اتلف بيتقال عليه DELIVERED.
+  // دلوقتي تطابق البصمة شرط للنجاح، واختلافها حالة فشل صريحة.
+  const hashMismatch = (fileOk === 'present' && !hashOk);
+  const status = (uploaded && ageH <= MAX_DELIVERED_AGE_H && !hashMismatch) ? 'DELIVERED'
+    : hashMismatch ? 'HASH_MISMATCH'
+    : uploaded ? 'STALE'
     : (upRec && !verifiedOk) ? 'DELIVERY_FAILED'
     : (fileOk === 'missing' && ageH > MAX_AGE_H) ? 'DELIVERY_FAILED'
     : (ageH > MAX_AGE_H ? 'DELIVERY_FAILED' : 'PENDING');
@@ -68,7 +70,7 @@ function sha256(p) {
         uploaded: false,
         delivery_failed: true,
         reason: hashMismatch
-          ? 'بصمة الملف المحلي مش مطابقة للبصمة المسجّلة — الملف اللي على القرص مش هو اللي اتبصم عليه/اترفع'
+          ? 'بصمة الملف المحلي مش مطابقة للمسجّل في اللوج — الملف اتغيّر أو اتلف'
           : (upRec && !verifiedOk)
           ? 'سطر الرفع موجود uploaded:true بس مفيش verified (مجلد درايف ما اتأكدش) — مش نجاح'
           : (fileOk === 'missing'
