@@ -83,7 +83,36 @@ function num(v, dflt) { const n = Number(v); return Number.isFinite(n) ? n : dfl
 function r2(n) { return n == null ? null : Math.round(Number(n) * 100) / 100; }
 
 // كل صفوف v_fin_by_currency لعملة/بيئة، مع تحويل total_egp لـnull عندما لا يوجد سعر
+// 2026-12-23 (بند SCHEMA-MISSING-COLUMNS-29): الـview ده معرّف في schema.sql بس db.js بينادي
+// schemaboot.applyOn(db,{schema:false}) — يعني الـviews ما بتتنفّذش أبدًا، فشاشة العملات كانت بتقع.
+let _viewReady = false;
+function ensureView() {
+  if (_viewReady) return; _viewReady = true;
+  try { D.db.exec(`CREATE VIEW IF NOT EXISTS v_fin_by_currency AS
+WITH x AS (
+  SELECT currency_code, is_test, net, net_egp, rate_date_used,
+    CASE WHEN COALESCE(void,'')='نعم' THEN 1 ELSE 0 END AS is_void,
+    CASE WHEN COALESCE(void,'')<>'نعم' AND COALESCE(review,'') NOT IN ('بانتظار الاعتماد','مرفوض') THEN 1 ELSE 0 END AS is_live
+  FROM v_ledger_unified
+)
+SELECT currency_code, is_test,
+  COUNT(*) AS n_rows,
+  SUM(is_live) AS n_counted,
+  ROUND(SUM(CASE WHEN is_live=1 THEN net ELSE 0 END),2) AS total_original,
+  ROUND(SUM(CASE WHEN is_live=1 AND net_egp IS NOT NULL THEN net ELSE 0 END),2) AS covered_original,
+  ROUND(SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN net ELSE 0 END),2) AS uncovered_original,
+  ROUND(SUM(CASE WHEN is_live=1 THEN COALESCE(net_egp,0) ELSE 0 END),2) AS total_egp,
+  SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) AS n_uncovered,
+  ROUND(SUM(CASE WHEN is_void=1 THEN net ELSE 0 END),2) AS void_total,
+  MIN(CASE WHEN is_live=1 THEN rate_date_used END) AS first_rate_date,
+  MAX(CASE WHEN is_live=1 THEN rate_date_used END) AS last_rate_date,
+  CASE WHEN SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) > 0 THEN 'ناقص' ELSE 'مكتمل' END AS fx_status,
+  CASE WHEN SUM(CASE WHEN is_live=1 AND net_egp IS NULL THEN 1 ELSE 0 END) > 0 THEN 0 ELSE 1 END AS included_in_unified
+FROM x GROUP BY currency_code, is_test;`); } catch (e) { try { console.error('fxcenter: v_fin_by_currency — ' + e.message); } catch (x) {} }
+}
+
 function centers(isTest, currency) {
+  ensureView();
   const sql = "SELECT currency_code, is_test, n_rows, n_counted, total_original, covered_original, uncovered_original, total_egp, n_uncovered, void_total, first_rate_date, last_rate_date, fx_status, included_in_unified FROM v_fin_by_currency WHERE is_test = ?" + (currency ? " AND currency_code = ?" : "") + " ORDER BY currency_code";
   const args = currency ? [isTest, currency] : [isTest];
   const rows = D.db.prepare(sql).all(...args);

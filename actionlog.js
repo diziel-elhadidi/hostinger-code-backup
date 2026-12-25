@@ -106,7 +106,55 @@ function log(o) {
       clean(o.err || '', 300) || null,
     );
     return true;
-  } catch (e) { console.error('action_log:', e && e.message); return false; }
+  } catch (e) {
+    console.error('action_log:', e && e.message);
+    // 2026-12-23 (قرار main): سجل الإجراءات ما يتبلعش في صمت.
+    // العمليات التدميرية بتنادي mustLog ⇒ تفشل. العمليات الروتينية (فلوس/تحصيل) بتكمل،
+    // بس السطر بيتكتب في ملف fallback + عدّاد بيظهر في /api/health — مش هنوقف تحصيل عشان اللوج وقع.
+    try { _fallbackWrite(o, e); } catch (e2) { }
+    return false;
+  }
+}
+
+// ملف الطوارئ: كل سطر JSON كامل عشان يترحّل لـaction_log بعدين من غير فقد
+function _fallbackWrite(o, err) {
+  const fs = require('node:fs'), path = require('node:path');
+  const dir = D.DATA_DIR || path.join(__dirname, 'data');
+  const f = path.join(dir, 'audit-fallback.log');
+  const line = JSON.stringify({ at: nowIso(), err: String((err && err.message) || err).slice(0, 200), row: o || {} });
+  fs.appendFileSync(f, line + '\n', { mode: 0o600 });
+  _fallbackN++;
+}
+let _fallbackN = 0;
+function fallbackCount() {
+  const fs = require('node:fs'), path = require('node:path');
+  const f = path.join(D.DATA_DIR || path.join(__dirname, 'data'), 'audit-fallback.log');
+  let lines = 0, bytes = 0, oldest_at = null, oldest_age_h = 0;
+  try {
+    const st = fs.statSync(f); bytes = st.size;
+    const rows = fs.readFileSync(f, 'utf8').split('\n').filter(Boolean);
+    lines = rows.length;
+    // 2026-12-23 (أمر main): تراكم صامت = نفس عيب البلع. عمر أقدم سطر لازم يبان.
+    try { const first = JSON.parse(rows[0]); oldest_at = first && first.at ? String(first.at) : null; } catch (e) { oldest_at = null; }
+    if (!oldest_at) { try { oldest_at = st.mtime.toISOString(); } catch (e) { } }
+    if (oldest_at) oldest_age_h = Math.max(0, Math.round((Date.now() - new Date(oldest_at).getTime()) / 3600000));
+  } catch (e) { }
+  return { lines: lines, bytes: bytes, in_process: _fallbackN, oldest_at: oldest_at, oldest_age_h: oldest_age_h, file: f };
+}
+// فحص قبل العملية التدميرية: لو السجل مش بيكتب خالص، الحذف ما يبدأش
+function healthcheck() {
+  if (log({ action: 'audit_probe', entity: 'system', entity_id: 'probe' }) !== false) return true;
+  const e = new Error('سجل الإجراءات ما بيكتبش — العملية التدميرية اتوقفت قبل ما تبدأ (حذف بلا أثر ممنوع).');
+  e.status = 500;
+  throw e;
+}
+
+// للعمليات التدميرية: حذف بلا أثر أسوأ من حذف ما حصلش
+function mustLog(o) {
+  if (log(o) !== false) return true;
+  const e = new Error('سجل الإجراءات ما اتكتبش — العملية التدميرية اتوقفت (حذف بلا أثر ممنوع).');
+  e.status = 500;
+  throw e;
 }
 
 
@@ -297,4 +345,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { snapDeleted, snapEnsure, restoreDeleted, log, timeline, route, screenHtml, ensure, SURFACES, ACTIONS, purgeRows, purgeFile, purgeFileSafe, newRequestId, isProtectedPath };
+module.exports = { fallbackWrite: _fallbackWrite, snapDeleted, snapEnsure, restoreDeleted, log, mustLog, healthcheck, fallbackCount, timeline, route, screenHtml, ensure, SURFACES, ACTIONS, purgeRows, purgeFile, purgeFileSafe, newRequestId, isProtectedPath };

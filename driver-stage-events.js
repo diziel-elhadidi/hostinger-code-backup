@@ -424,11 +424,19 @@ function defaultOn(db) {
 }
 
 function isActive(db, tripCode) {
-  // 2026-12-15 (main): الفشل مقفول بهدوء — أي خطأ قراءة = المسار غير نشط (الأزرار القديمة).
+  // 2026-12-15 (main): كان «الفشل مقفول بهدوء» — أي خطأ قراءة = المسار غير نشط.
+  // 2026-12-23 (أمر main): ده كان **فتح على العطل**: النقلة تتعامل كأنها على المسار القديم،
+  // فمتطلبات المسار الجديد (صور · عداد · تسلسل المراحل) تتخطى بهدوء. بقت fail-closed:
+  // خطأ القراءة = المسار نشط (منع) + سطر في سجل الحركة بدل الصمت.
   try {
     const o = db.prepare('SELECT stage_events_on FROM operations WHERE code = ?').get(String(tripCode));
     return !!(o && Number(o.stage_events_on) === 1);
-  } catch (e) { console.error('dse isActive read ' + String(tripCode) + ': ' + (e && e.message)); return false; }
+  } catch (e) {
+    // fail-closed: مش عارفين النقلة على أنهي مسار ⇒ نتعامل معاها كأنها على الجديد (منع)
+    try { require('./auditfail').write({ action: 'stage_path_read_failed', entity: 'operations', entity_id: String(tripCode) }, e); } catch (x) {}
+    try { console.error('dse isActive read ' + String(tripCode) + ': ' + (e && e.message)); } catch (x) {}
+    return true;
+  }
 }
 
 // مسار الأدمن: POST /api/stage-events/activate { code, on } بيضبط operations.stage_events_on على رحلة (أدمن أو مدير تنفيذي بس)

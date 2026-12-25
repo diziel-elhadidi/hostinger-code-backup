@@ -43,7 +43,13 @@ const ins = (un, party, referrer) => D.db.prepare('INSERT INTO users(username,sa
 const refId = ins('rf-ref-1', null, null);
 const kidId = ins('rf-kid-1', 'CD-001', refId);
 const ops = [{ code: 'OP-RF-1', status: 'مقفلة مالياً', client: 'CD-001', delivery_date: '2026-12-19' }];
-const out = RF.sweep(ops);
+// UJ-RF-4.1 + PAY-GATE-FAIL-CLOSED (قرار ٢٢ ديسمبر ٢٠٢٦): المكافأة بتتسجل blocked لو بوابة الدفع
+// شايفة ناقص، ولو مفيش snapshot خالص بتتقفل كمان (الفشل يقفل). النقلة الوهمية دي مش موجودة في
+// compute، فبنبني snapshot بيوصف الواقع اللي بيتكافأ عليه: النقلة مقفولة والحساب متحصّل بالكامل.
+D.db.prepare("INSERT INTO ledger(code,date,type,party,operation,net,currency,review,void) VALUES(?,?,?,?,?,?,?,?,?)")
+  .run('TX-RF-1', D.now().slice(0, 10), 'تحصيل من عميل', 'CD-001', 'OP-RF-1', 20000, 'جنيه', 'معتمد', 'لا');
+const comp = { maps: { ops: new Map([['OP-RF-1', { code: 'OP-RF-1', status: 'مقفلة مالياً', client_price: 20000, c_rate: 20000, c_cur: 'جنيه', offer: null }]]), off: new Map() }, R: { operations: [] } };
+const out = RF.sweep(ops, comp);
 ok(out.added === 2, 'sweep سجّل مكافأتين (مُحيل + مُحال)', JSON.stringify(out));
 const rows = D.db.prepare('SELECT * FROM rewards WHERE trip=? ORDER BY side').all('OP-RF-1');
 ok(rows.length === 2, 'صفين على نفس النقلة', String(rows.length));
@@ -53,7 +59,7 @@ ok(refRow.amount === 300, 'مكافأة المُحيل اتحط عليها ال�
 ok(kidRow.amount === 200, 'مكافأة المُحال بقيمتها', String(kidRow.amount));
 ok(+kidRow.beneficiary_user === +kidId && +refRow.beneficiary_user === +refId, 'كل صف مستفيده صح');
 ok(!!refRow.expires_at && !!kidRow.expires_at, 'المدة اتسجلت على الصفين');
-const again = RF.sweep(ops);
+const again = RF.sweep(ops, comp);
 ok(again.added === 0, 'sweep تاني مش بيكرر (التفرّد على النقلة + الناحية)', JSON.stringify(again));
 
 // ---------- RF-5: الصرف قيد مالي ----------
