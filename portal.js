@@ -241,7 +241,9 @@ const PORTAL_FIELDS_EDIT = new Set([
   'unload_papers_addr',
   'price_reason'
 ]);
-const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous']);
+// ٢٥ ديسمبر ١١:١٢م: pay_terms في PORTAL_ALLOW بس (مش في CREATE/EDIT) — عشان يوصل لقرار الطبقة قبل الحفظ،
+// ومايتكتبش على الصف من المدخل مباشرة (مش في قوايم الـpick).
+const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'pay_terms', 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous']);
 const PAY_KIND = 'إيصال تحويل من العميل';
 const PERM_LABELS = { owner: 'شخص مفوَّض: يضيف موظفي مؤسسته ويحدد صلاحياتهم', accounts: 'رؤية الحسابات والأسعار', driver_phone: 'رؤية تليفون السائق أثناء الرحلة', map: 'رؤية موقع الشاحنة على الخريطة أثناء الرحلة', request: 'طلب نقل جديد', approve_truck: 'الموافقة على السيارة المرشّحة أو رفضها', fleet: 'إضافة شاحنات وسائقين', quote: 'الرد على طلبات عروض الأسعار', offers: 'اختيار عرض السعر على الطلب (قبول أو رفض)', trusted: 'عميل موثوق: يقدر يطلب آجل أو قسط', fuel_wallet: 'محفظة الوقود: تسجيل الشحن ورؤية رصيد المحفظة', approve_shipment: 'يوافق على الشحنة (بدء الرحلة)', accountant: 'محاسب: يسجل قيود ومصروفات ودفعات صيانة ويشوف الحسابات', finance_read: 'مراجع: يقرا كل الماليات من غير أي كتابة' };   // 2026-12-07 (74474946)   // UJ-ORG-16/18/19/20 (٢٠ ديسمبر ٢٠٢٦): مفاتيح فريق الوكيل والمالك
 // أي صلاحية تخص أي نوع طرف (العميل يطلب ويوافق على السيارة، المورد يضيف شاحنات وسائقين)
@@ -2127,7 +2129,8 @@ async function route(ctx) {
             const _isIndiv = String(party.type || '').includes('فرد') || String(party.tax_class || '').trim() === 'فرد';
             const _defPT = PT_MAP[String(_def.pay_terms || '')] || (String(b.project || '').trim() ? 'advance' : (_isIndiv ? 'advance' : 'advance'));   // ٢٥ ديسمبر ١٠:٥٨م: الافتراضي كاش بدفعات ١٠/٥٠/٤٠ = عربون ١٠٪
             if (b.pay_terms != null && String(b.pay_terms) !== '') { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: ['pay_terms'], where: 'portal.request_create', got: String(b.pay_terms).slice(0, 40) }); } catch (e) {} }
-            b.pay_terms = _defPT; delete b.advance_pct_x;
+            // ٢٥ ديسمبر ١١:١٢م: ممنوع نكتب على b.pay_terms هنا — ده كان بيمسح قيمة الطالب قبل قرار الطبقة في سطر ~٢١٧٣.
+            b._defPT = _defPT; delete b.advance_pct_x;
             if (_defPT === 'advance') { const _ap = Math.trunc(Number(_def.advance_pct) || 10); b.advance_pct = (_ap >= 1 && _ap <= 99) ? _ap : 10; } }
           const pt = b.pay_terms;
           if (pt === 'credit' && isAgent) throw bad('الوكيل بيسدد فوري أو بعد التفريغ — الآجل للعملاء المعتمدين بس.');   // WP-01: شروط الوكيل مفيش فيها آجل (قبل أي تحقق تاني عشان الرسالة تبان)
@@ -2169,8 +2172,9 @@ async function route(ctx) {
           // ٢٥ ديسمبر ١١:٠٩م (قرار main): الفرض على طبقة العميل بس. الوكيل/الموظف بيبعت توقيته — بيتحول لكود وينزل زي ما هو.
           const _isClientRole = String(u.role || '') === 'client' && !isAgent;   // الوكيل بيبعت توقيته — الفرض على العميل بس
           const _clientPT = _PTM[String(b.pay_terms || '')] || null;
+          const _fallback = b._defPT || _sp;
           // قرار عملي: توقيت السداد اللي العميل/الوكيل بعته بيتحول لكود وينزل زي ما هو؛ والافتراضي (إعدادات ← مشروع ← عربون ١٠٪) بيتطبق لما مايبعتش حاجة.
-          out.pay_terms = _clientPT || _sp;
+          out.pay_terms = _clientPT || _fallback;
           if (_sp === 'advance') { const _ap0 = Math.trunc(Number(_d0.advance_pct) || 10); out.advance_pct = (_ap0 >= 1 && _ap0 <= 99) ? _ap0 : 10; }
           // ٢٥ ديسمبر ١١:٠١م (قرار main): النظام بيملا وسيلة السداد وأيام الأجل كمان — مش العميل.
           // كاش ١٠/٥٠/٤٠ ⇒ pay_method=cash · credit_days=0. شروط المشروع آجل ⇒ pay_method=credit · credit_days من الشروط.
