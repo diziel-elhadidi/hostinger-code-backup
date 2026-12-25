@@ -151,7 +151,6 @@ function seedTasks() {
 }
 
 // ---------- صفحة ----------
-function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 function page(deptLabels) {
   const rows = list();

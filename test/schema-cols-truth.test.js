@@ -6,6 +6,10 @@
 // مش عمود فاضي بيتضاف للقاعدة. كل تأكيد هنا بيفشل قبل الإصلاح وبينجح بعده.
 const H = require('./_ujops');
 const { D } = H.boot('cols-truth');
+// SCHEMA-COLS-TRUTH-TEST-BROKEN (2026-12-25): البوت كان بيعمل قاعدة من تعريفات الكيانات بس (db.js:482 بينادي
+// schemaboot بـschema:false)، فالجداول اللي في schema.sql بس (load_posts · campaigns · client_addresses …)
+// مش موجودة، وأول INSERT في الفيكستشر كان بيموت بـERR_SQLITE_ERROR قبل أي تأكيد. المخطط الكامل (IF NOT EXISTS) هنا.
+require('../schemaboot').applyOn(D.db);
 const h = H.harness();
 const db = D.db;
 const s = H.seed(D);

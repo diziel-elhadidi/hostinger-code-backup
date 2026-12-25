@@ -26,6 +26,37 @@ if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
 
 function q(name) { return '"' + String(name).replace(/"/g, '""') + '"'; }
 
+// بيقرا schema.sql ويطلع كل CREATE TABLE كامل (بقوس متوازن) — وبيعمل بس اللي جدوله مش موجود.
+// مش بينفّذ الملف كله: مفيش triggers/views/indexes هنا، عشان الإقلاع يفضل خفيف وآمن على قاعدة قديمة.
+function createMissingTables(db, schemaPath) {
+  let text;
+  try { text = fs.readFileSync(schemaPath, 'utf8'); } catch (e) { return 0; }
+  const have = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => r.name));
+  const re = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["'`\[]?([A-Za-z_][A-Za-z0-9_]*)["'`\]]?\s*\(/gi;
+  let n = 0, m;
+  while ((m = re.exec(text))) {
+    const name = m[1];
+    if (have.has(name)) continue;
+    const open = m.index + m[0].length - 1;
+    let depth = 0, i = open, qc = null;
+    for (; i < text.length; i++) {
+      const ch = text[i];
+      if (qc) { if (ch === qc) qc = null; continue; }
+      if (ch === "'" || ch === '"' || ch === '`') { qc = ch; continue; }
+      if (ch === '(') depth++;
+      else if (ch === ')') { depth--; if (depth === 0) break; }
+    }
+    if (depth !== 0) continue;
+    let stmt = text.slice(m.index, i + 1).trim();
+    const tail = text.slice(i + 1).match(/^\s*;/);
+    stmt += ';';
+    if (tail) re.lastIndex = i + 1 + tail[0].length;
+    try { db.exec(stmt); have.add(name); n++; }
+    catch (e) { /* الجدول هيتبني في الـfull schema أو في ensure بتاع الموديول */ }
+  }
+  return n;
+}
+
 function applyOn(db, opts = {}) {
   const schemaPath = opts.schemaPath || path.join(__dirname, 'schema.sql');
   const colsPath = opts.colsPath || path.join(__dirname, 'schema-cols.json');
@@ -56,6 +87,16 @@ function applyOn(db, opts = {}) {
       }
     };
     addMissing();
+    // 2026-12-25 (SILENT-CATCH-MASKS-SCHEMA): الإقلاع كان بيضيف أعمدة بس (schema:false)، فقاعدة
+    // جديدة كانت بتفتقد ~٤٦٠ جدول موجودين في schema.sql. الجداول دي كان الكود بيعملها في ensure()
+    // جوه try/catch بيرجّع null، و ALTER TABLE ... ADD COLUMN is_test عليها كان بيفشل بصمت
+    // («[SCHEMA] جدول ناقص» + procsafe swallowed_write). هنا بنعمل **الجداول الناقصة بس** من
+    // schema.sql (مش الـtriggers/views/full file) عشان مفيش تغيير على قاعدة قديمة كل جداولها موجودة.
+    if (opts.createMissingTables !== false) {
+      try { out.createdTables += createMissingTables(db, schemaPath); }
+      catch (e) { out.failed.push('createMissingTables: ' + (e && e.message)); }
+      addMissing();
+    }
     if (!skipSchema) db.exec(schema);
     const after = snap();
     for (const k of after) if (!before.has(k)) { if (k.startsWith('table:')) out.createdTables++; else out.createdOther++; }

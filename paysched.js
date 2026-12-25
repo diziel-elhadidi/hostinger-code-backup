@@ -6,20 +6,21 @@
 // آخر بند بيمسك فرق التقريب، فالمجموع دايماً = إجمالي العرض بالظبط.
 const D = require('./db');
 
-const DEF = [10, 50, 40];
+// أمر-٢٨٣: الافتراضي **مكان واحد** — meta.js DEFAULT_SETTINGS. مفيش أرقام مكتوبة هنا تاني.
+const DEF = () => { const d = require('./meta').DEFAULT_SETTINGS || {}; return [+d.pay_sched_deposit, +d.pay_sched_after_load, +d.pay_sched_before_unload]; };
 let _cache = null, _at = 0;
 function pcts() {
   const now = Date.now();
   if (_cache && now - _at < 30000) return _cache;
-  let out = DEF;
+  let out = DEF();
   try {
     const s = D.getSettings() || {};
     const a = s.pay_sched_deposit != null && s.pay_sched_deposit !== '' ? s.pay_sched_deposit : s.pay_sched_contract;
     const b = s.pay_sched_after_load, c = s.pay_sched_before_unload;
     const A = a == null || a === '' ? NaN : +a, B = b == null || b === '' ? NaN : +b, C = c == null || c === '' ? NaN : +c;
     const ok = [A, B, C].every((x) => Number.isFinite(x) && x >= 0) && Math.abs(A + B + C - 100) < 1e-9;
-    out = ok ? [A, B, C] : DEF;
-  } catch (e) { out = DEF; }
+    out = ok ? [A, B, C] : DEF();
+  } catch (e) { out = DEF(); }
   _cache = out; _at = now;
   return out;
 }
