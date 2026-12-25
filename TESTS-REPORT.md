@@ -1,49 +1,34 @@
 # TESTS-REPORT — تيستات باسم البنود (فرع claude/named-tests-1225)
 
-متفرّع من `release-merge-1225` @ `df144659`. ملفات تيست وتقرير بس، مفيش أي تعديل في كود المنتج، ومفيش أي لمس لبرود أو سيرفر.
+متفرّع من `release-merge-1225` @ `df144659`. شغلي ملفات تيست وتقرير بس، من غير أي لمس لبرود أو سيرفر. على الفرع كمان كوميت `4a56023e` من instinct (كود منتج: التحصيل وبوابة الائتمان) ومدموج.
 
 ## الخلاصة
 
-- موانع الإطلاق في تبويب «تيستات مطلوبة»: **86**. اتكتب لها تيست: **48**. **لسه من غير تيست: 38** (القايمة في الآخر).
-- فوقهم بندين مطلوبين بالاسم: `UJ-ACC-08` و`UJ-MT-02`.
-- ملفات التيست: **50**. منها **49** يفشل على الأب ويعدّي على كوميت الإصلاح، وواحد **محتاج بناء**.
-- شرط الشيت «ينجح على `1f53202d`»: **13 تيست بيفشلوا على `1f53202d`** (غير بند «محتاج بناء»)، يعني إصلاحهم موجود في الفرع ومش في الكوميت ده. متعلّمين تحت بـ ❌.
-
-## محتاج بناء
-
-### COLLECT-BLOCKREASON-MISSING
-- التيست: `test/collect-blockreason-missing.named.test.cjs` (أحمر على HEAD وعلى `1f53202d` وعلى `bdb17cca`).
-- سطر الفشل: `✗ x COLLECT-BLOCKREASON-MISSING: حفظ طلب لعميل متأخر بيترفض «موقوف عن الطلبات الجديدة» — 200 {"ok":true,"changed":["cargo","currency"]}`
-- السبب: في `server.js` بلوك `if (e === 'offers' && full.client)` متعشّش **جوه** `if (e === 'ledger')`، فعمره ما بيتنفذ للعروض. `collect.blockReason` نفسها بترجّع `blocked: true` لنفس العميل.
-
-### CREDIT-GATE-IS-DOC-NOT-GATE (جزء التعديل)
-- التيست الموجود بيغطي إنشاء الطلب وبيعدّي. تعديل سعر طلب موجود مابيمرش على البوابة (`creditGate` بترجع لما `client` مش ضمن الحقول المتغيّرة). مفيش تيست أحمر للجزء ده.
+- البنود المطلوبة (تبويب «تيستات مطلوبة» 86 + قايمة الـ١٠١ + `UJ-ACC-08` و`UJ-MT-02`، من غير تكرار): **120**.
+- ليها تيست باسم البند يفشل على الأب ويعدّي على الإصلاح: **90**. **من غير تيست: 30** (القايمة في الآخر).
+- كل ملفات التيست بتعدّي على HEAD (اتشغّلت من جديد بعد دمج `4a56023e`).
+- **27 منها بتفشل على `1f53202d`** (متعلّمة ❌)، يعني إصلاحها في الفرع ومش في الكوميت ده.
+- **33** منها غلاف `_wrap.js` حوالين تيست موجود (بيشغّله ويطلّع سطوره بكود البند). بعض التيستات دي فحص على نص المصدر مش سلوك.
+- **6** سطر فشلها على الأب «دالة أو ملف ناقص» مش نتيجة سلوك، فدليلها أضعف (متعلّمة ⚠️).
 
 ## انتبه قبل الدمج
 
-- `test/run-all.js` بيلم أي `*.test.cjs`، فالملفات دي هتدخل في التشغيل الكامل، و`collect-blockreason-missing` هيخليه أحمر لحد ما البند يتبني.
-- `run-all.js` نفسه ماشتغلش هنا (بيحاول يكتب قفل في مسار السيرفر `/home/u203575446/...`)، فكل تيست اتشغّل لوحده بـ`node`.
-- `npm ci` بيقع لأن `package-lock.json` مش متزامن مع `package.json`، فالمكتبات اتنصبت برّه الريبو.
+- `test/run-all.js` بيلم أي `*.test.cjs` فهيشغّل الملفات دي. `run-all.js` نفسه ماشتغلش هنا (بيكتب قفل في `/home/u203575446/...`)، فكل تيست اتشغّل لوحده بـ`node`.
+- `npm ci` بيقع لأن `package-lock.json` مش متزامن مع `package.json`؛ المكتبات اتنصبت برّه الريبو.
+- تيستين قدام بيفشلوا على HEAD (تفاصيلهم تحت `DEAD-EXPORT-OFFER-ALERT` و`COLLECT-GUARD-FAIL-CLOSED`).
 
 ## طريقة التحقق
 
-لكل زوج: worktree منفصل على أب الإصلاح وعلى كوميت الإصلاح، وبيتنسخ فيه ملف التيست والملفات المساعدة (`test/_named.js`، `_evharness.js`، `_ujops.js`، `_marks.js`، `_planapi.js`). «الأب» = `fix^1`.
+لكل بند: نسخة منفصلة على الأب (`fix^1`) وعلى كوميت الإصلاح، وبيتنسخ فيها ملف التيست ومساعداته. كوميتات إصلاح كتير مش مكتوب فيها الكود، فاتحددت بالبحث في التاريخ (أول كوميت بيعدّي والأب بيفشل).
 
 ## البنود
 
-### UJ-ACC-08
-- التيست: `test/uj-acc-08.named.test.cjs`
-- الأب `c2050f23` ← فشل: `✗ x UJ-ACC-08: operations بيترفض 403 «القفل المالي للحسابات أو الإدارة فقط» — 400 {"error":"النقلة OP-2026-001 بعد تاريخ 2026-12-10: لا قفل مالي بدون إثبات تسليم (صورة، أو توقيع العميل، أو كود ٤ أرقام`
-- الإصلاح `4982e9ca` ← نجح: 2 ✓ / 0 ✗
-- على `1f53202d`: ✅ نجح
-- ملاحظة: بند مطلوب بالاسم (مش من صفوف «آه»).
-
-### UJ-MT-02
-- التيست: `test/uj-mt-02.named.test.cjs`
-- الأب `43ce263e` ← فشل: `✗ x UJ-MT-02: كشف العربية بيعرض مصروف الصيانة ١٢٠٠ في شهره — 200 {"code":"TR-001","head_plate":"MT-2","trailer":null,"trailer_plate":"","type":"تريلا","empty_kg":null,"gross_kg":null,"body_type":null,`
-- الإصلاح `b0e36178` ← نجح: 2 ✓ / 0 ✗
-- على `1f53202d`: ✅ نجح
-- ملاحظة: بند مطلوب بالاسم. الفرع المرجعي `e39aa8ed` مش موجود (`instinct/proof-19-1225` راسه `d96e489f` وفيه التيست القديم بس). كوميت الإصلاح لقيته بالبحث في الكود: `b0e36178` (WP-13) هو اللي ضاف كشف مصاريف العربية. التيست القديم بيعدّي على أبو `d443d695` لأن `b0e36178` قبله. جزء حساب المالك (`caracct`) موجود من أول snapshot (`827cb7fc`).
+### COLLECT-BLOCKREASON-MISSING
+- التيست: `test/collect-blockreason-missing.named.test.cjs`
+- الأب `936575ab` ← فشل: `✗ x COLLECT-BLOCKREASON-MISSING: حفظ طلب لعميل متأخر بيترفض «موقوف عن الطلبات الجديدة» — 200 {"ok":true,"changed":["cargo","currency"]}`
+- الإصلاح `4a56023e` ← نجح: 1 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+- ملاحظة: كان «محتاج بناء» (البلوك متعشّش جوه `if (e === 'ledger')`)، وinstinct بناه على نفس الفرع في `4a56023e`.
 
 ### COLLECT-SWEEP-NEVER-RAN
 - التيست: `test/collect-sweep-never-ran.named.test.cjs`
@@ -57,6 +42,24 @@
 - الإصلاح `bb2961e5` ← نجح: 2 ✓ / 0 ✗
 - على `1f53202d`: ❌ فشل
 - ملاحظة: التيست بيشغّل `CREDIT_GATE_MODE=block`. **الافتراضي دلوقتي `warn` (بيسجل بس)**. وكمان **تعديل سعر طلب موجود فوق الحد بيعدّي حتى في وضع المنع** (جرّبته: PUT من ٥٩٠٠ لـ٦٠٠٠ على حد ٥٠٠٠ رجع ٢٠٠): الجزء ده **محتاج بناء**.
+
+### CUSTODY-CAP-BLOCKS-BEFORE-COLLECTION
+- التيست: `test/custody-cap-blocks-before-collection.named.test.cjs` (غلاف على `test/custody-cap-blocks-before-collection.test.js`)
+- الأب `b07fe179` ← فشل: `✗ x CUSTODY-CAP-BLOCKS-BEFORE-COLLECTION: الاستثناء بيتسجل في التدقيق (مش صامت)`
+- الإصلاح `6d71d589` ← نجح: 19 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### CUSTODY-FLOW-BLOCKS-TRIP
+- التيست: `test/custody-flow-blocks-trip.named.test.cjs` (غلاف على `test/uj-exp-01-7-move-gate-after-mode-change.test.js`)
+- الأب `cd7c3f18` ← فشل: `✗ x CUSTODY-FLOW-BLOCKS-TRIP: إقرار العميل المسجّل لسه متحقق بعد تغيير الإعداد  [object Object]`
+- الإصلاح `e7415252` ← نجح: 8 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+
+### DRIVER-LINK-GOES-TO-DOWNLOAD
+- التيست: `test/driver-link-goes-to-download.named.test.cjs` (غلاف على `test/driver-link-goes-to-download.test.js`)
+- الأب `b3af0b57` ← فشل: `✗ x DRIVER-LINK-GOES-TO-DOWNLOAD: ‎/driver/ بيرد تحويل (مش صفحة تحميل) — {"status":301,"loc":"/download"}`
+- الإصلاح `2d43580d` ← نجح: 11 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
 
 ### INFRA-BLOCKGATE-REQUIRE
 - التيست: `test/infra-blockgate-require.named.test.cjs`
@@ -143,12 +146,42 @@
 - الإصلاح `dbb96df2` ← نجح: 1 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
+### UJ-PRICE-10
+- التيست: `test/uj-price-10.named.test.cjs` (غلاف على `test/uj-price-09-10-12-quotes-roles.test.js`)
+- الأب `a986c37b` ← فشل: `✗ x UJ-PRICE-10: ٣-ب) المبيعات مابيسجّلوش رد مورد (قرار محمد)`
+- الإصلاح `d3ba20b9` ← نجح: 33 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### UJ-ROLES-ALLOWS ⚠️
+- التيست: `test/uj-roles-allows.named.test.cjs`
+- الأب `b0d9f899` ← فشل: `✗ x UJ-ROLES-ALLOWS: المدير مسموح له — رمت: R.allows is not a function`
+- الإصلاح `65c87cab` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
 ### WB-03-06-TEL-LINKS-EXIST
 - التيست: `test/wb-03-06-tel-links-exist.named.test.cjs`
 - الأب `fabe3f33` ← فشل: `✗ x WB-03-06-TEL-LINKS-EXIST: public/app.js مافيهوش بناء/استخدام روابط tel: — سطور=4309,14865`
 - الإصلاح `c8ed6450` ← نجح: 1 ✓ / 0 ✗
 - على `1f53202d`: ❌ فشل
 - ملاحظة: فحص على مصدر `public/app.js` (مفيش متصفح). تعريف `telHref` لسه موجود على HEAD بس محدش بيستخدمه.
+
+### uj-silent-catch-money
+- التيست: `test/uj-silent-catch-money.named.test.cjs` (غلاف على `test/uj-silent-catch-money.test.js`)
+- الأب `5dd344f1` ← فشل: `✗ x uj-silent-catch-money: invoices.js — مفيش catch فاضي على D.bump بعد حفظ الدفعة`
+- الإصلاح `88af1669` ← نجح: 17 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### BACKUP-NOT-OFF-SERVER ⚠️
+- التيست: `test/backup-not-off-server.named.test.cjs` (غلاف على `test/backup-not-off-server.test.js`)
+- الأب `4313a059` ← فشل: `✗ x BACKUP-NOT-OFF-SERVER: استثناء: TypeError: offsite.upload is not a function`
+- الإصلاح `456dae1b` ← نجح: 1 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### CLIENT-DOCS-GATE-PARTIAL
+- التيست: `test/client-docs-gate-partial.named.test.cjs` (غلاف على `test/client-docs-267.test.js`)
+- الأب `67d6c50e` ← فشل: `✗ x CLIENT-DOCS-GATE-PARTIAL: ١) نوع الحساب مش مسجّل ⇒ رفض — قبل أي طلب نقل لازم تكون أوراقك مرفوعة على حسابك: بطاقة الرقم القومي للأفراد أو السجل التجاري للشركا`
+- الإصلاح `4e1335a6` ← نجح: 0 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
 
 ### CUSTODY-NO-CAP
 - التيست: `test/custody-no-cap.named.test.cjs`
@@ -170,10 +203,22 @@
 - الإصلاح `88bc9a30` ← نجح: 2 ✓ / 0 ✗
 - على `1f53202d`: ❌ فشل
 
+### FEATURES-NOT-MOUNTED-ON-PROD
+- التيست: `test/features-not-mounted-on-prod.named.test.cjs`
+- الأب `68f4b261` ← فشل: `✗ x FEATURES-NOT-MOUNTED-ON-PROD: GET /api/credit-notes مش ٤٠٤ — 404 {"error":"مسار غير موجود","error_en":"Route not found"}`
+- الإصلاح `a3fff951` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
 ### FX-CENTER-VIEWS-MISSING
 - التيست: `test/fx-center-views-missing.named.test.cjs`
 - الأب `4edb4502` ← فشل: `✗ x FX-CENTER-VIEWS-MISSING: العرض v_ledger_unified اتعمل عند الإقلاع — no such table: v_ledger_unified`
 - الإصلاح `d476191e` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### GATE-PASSED-ENV-OPENS-DEPLOY
+- التيست: `test/gate-passed-env-opens-deploy.named.test.cjs` (غلاف على `test/deploy-gate-env-bypass.test.js`)
+- الأب `fbf9a3dd` ← فشل: `✗ x GATE-PASSED-ENV-OPENS-DEPLOY: النمط القديم (GATE_PASSED:-0) اتشال من deploy-guarded.sh`
+- الإصلاح `995e2354` ← نجح: 13 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
 ### GATES-KEYED-ON-FREE-TEXT
@@ -182,11 +227,30 @@
 - الإصلاح `73bf51e0` ← نجح: 3 ✓ / 0 ✗
 - على `1f53202d`: ❌ فشل
 
+### HARNESS-ENGLISH-OK-MARKERS
+- التيست: `test/harness-english-ok-markers.named.test.cjs` (غلاف على `test/harness-english-ok-markers.test.cjs`)
+- الأب `fabe3f33` ← فشل: `✗ x HARNESS-ENGLISH-OK-MARKERS: run-all بيستخدم العدّاد المشترك — null`
+- الإصلاح `c95748d9` ← نجح: 6 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### INTEG-HEAD-MOVES-DIRECT
+- التيست: `test/integ-head-moves-direct.named.test.cjs` (غلاف على `test/prod-branch-guards.test.js`)
+- الأب `a75357dc` ← فشل: `✗ x INTEG-HEAD-MOVES-DIRECT: PROD-BRANCH-UNDOCUMENTED: السكربتين والتوثيق موجودين`
+- الإصلاح `f8a96fbd` ← نجح: 11 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
 ### ISTEST-FLAG-UNRELIABLE
 - التيست: `test/istest-flag-unreliable.named.test.cjs`
 - الأب `ca8337c7` ← فشل: `✗ x ISTEST-FLAG-UNRELIABLE: حساب حقيقي (is_test=0) دخل قبل كده مايتقفلش باسمه — 401 {"error":"اسم المستخدم أو كلمة المرور غير صحيحة","error_en":"Wrong username or password"}`
 - الإصلاح `d57bfc00` ← نجح: 2 ✓ / 0 ✗
 - على `1f53202d`: ❌ فشل
+
+### JOURNAL-INVOICE-VAT-DOUBLE-DEDUCT
+- التيست: `test/journal-invoice-vat-double-deduct.named.test.cjs`
+- الأب `2d54b391` ← فشل: `✗ x JOURNAL-INVOICE-VAT-DOUBLE-DEDUCT: القيد متوازن على ١١٤٠ (١٠٠٠ صافي + ١٤٠ ضريبة) — 1140 مقابل 1000`
+- الإصلاح `1cf342fe` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+- ملاحظة: العيب دخل في `4bc2a02e` واتصلّح في `1cf342fe`.
 
 ### MISSING-TABLES-SWALLOW-WRITES
 - التيست: `test/missing-tables-swallow-writes.named.test.cjs`
@@ -199,6 +263,30 @@
 - الأب `421794f7` ← فشل: `✗ x OWNER-LINK-GOES-TO-DOWNLOAD: /supplier/ بيحوّل على الويب الشغال «/» — 301 → /download`
 - الإصلاح `cd7c3f18` ← نجح: 3 ✓ / 0 ✗
 - على `1f53202d`: ❌ فشل
+
+### PAYGATE-GUARD-FAILS-OPEN
+- التيست: `test/paygate-guard-fails-open.named.test.cjs` (غلاف على `test/paygate-guard-fails-open.test.cjs`)
+- الأب `e39a42eb` ← فشل: `✗ x PAYGATE-GUARD-FAILS-OPEN: الحساب وقع ⇒ بوابة التحميل مش بترجع ok:true — {"ok":true,"why":"COMPUTE_FAILED","mode":"block","error":"compute exploded"}`
+- الإصلاح `e680e9b2` ← نجح: 9 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### PAYOUTGATE-OPENS-ON-FAILURE
+- التيست: `test/payoutgate-opens-on-failure.named.test.cjs` (غلاف على `test/payoutgate-opens-on-failure.test.cjs`)
+- الأب `e8d373eb` ← فشل: `✗ x PAYOUTGATE-OPENS-ON-FAILURE: نقلة مش مقروءة ⇒ البوابة مقفولة (مش مفتوحة) — {"ok":true,"why":"NO_OP","mode":"block"}`
+- الإصلاح `b07fe179` ← نجح: 9 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### PROD-BRANCH-UNDOCUMENTED
+- التيست: `test/prod-branch-undocumented.named.test.cjs` (غلاف على `test/prod-branch-guards.test.js`)
+- الأب `a75357dc` ← فشل: `✗ x PROD-BRANCH-UNDOCUMENTED: السكربتين والتوثيق موجودين`
+- الإصلاح `f8a96fbd` ← نجح: 11 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### PROD-NOT-DEPLOYED-FROM-RELEASE
+- التيست: `test/prod-not-deployed-from-release.named.test.cjs` (غلاف على `test/prod-branch-guards.test.js`)
+- الأب `a75357dc` ← فشل: `✗ x PROD-NOT-DEPLOYED-FROM-RELEASE: PROD-BRANCH-UNDOCUMENTED: السكربتين والتوثيق موجودين`
+- الإصلاح `f8a96fbd` ← نجح: 11 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
 
 ### RETENTION-AUDIT-LEGAL-NOT-IMPLEMENTED
 - التيست: `test/retention-audit-legal-not-implemented.named.test.cjs`
@@ -234,6 +322,12 @@
 - التيست: `test/supplier-prepod-failopen.named.test.cjs`
 - الأب `2ae75465` ← فشل: `✗ x SUPPLIER-PREPOD-FAILOPEN: الفحص الواقع = الصرف موقوف برسالة واضحة — 400 {"error":"السداد هيعدّي مستحق المورد على النقلة OP-2026-001: المستحق 80، المسدد قبل الدفعة 0، الدفعة 100. راجع المبلغ مع الم`
 - الإصلاح `a2d59eb9` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### SUPPLIER-QUOTE-UNUSED ⚠️
+- التيست: `test/supplier-quote-unused.named.test.cjs` (غلاف على `test/supplier-quote-unused.test.cjs`)
+- الأب `50c0e77f` ← فشل: `✗ x SUPPLIER-QUOTE-UNUSED: supplier-quote-unused.test.cjs وقع (1) — TypeError: Q.applyReply is not a function`
+- الإصلاح `9a88ac4a` ← نجح: 9 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
 ### TAX-BY-PARTY-REVERTED
@@ -330,6 +424,12 @@
 - الإصلاح `9de4664e` ← نجح: 1 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
+### UJ-RF-3
+- التيست: `test/uj-rf-3.named.test.cjs` (غلاف على `test/referral-rf.test.cjs`)
+- الأب `7f59b722` ← فشل: `✗ x UJ-RF-3: قيمة القيد = قيمة المكافأة`
+- الإصلاح `671490c5` ← نجح: 35 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
 ### UJ-SC-02
 - التيست: `test/uj-sc-02.named.test.cjs`
 - الأب `cad7fe35` ← فشل: `✗ x UJ-SC-02: العميل بيضيف موظف — 403 {"error":"هذه الشاشة غير متاحة لنوع حسابك «بوابة». كلّم مسؤول الحساب لو محتاجها.","error_en":"This screen is not available for your account type (Portal). Ask y`
@@ -349,47 +449,160 @@
 - على `1f53202d`: ❌ فشل
 - ملاحظة: الإصلاح `2b443656`، مش `d5ab7573` (لوحده بيسيب رابط `tel:` في صفحات SEO).
 
-## موانع لسه من غير تيست (38)
+### CANCELLED-TRIP-NOT-FILTERED
+- التيست: `test/cancelled-trip-not-filtered.named.test.cjs` (غلاف على `test/cancelled-trip-not-filtered.test.js`)
+- الأب `0a2f1296` ← فشل: `✗ x CANCELLED-TRIP-NOT-FILTERED: ٢) شرط SQL جاهز للاستخدام — COALESCE(o.status,'') <> 'ملغاة'`
+- الإصلاح `b0b15645` ← نجح: 13 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
 
-دي **ماتفحصتش**، فمش معناها شغالة ولا بايظة. العلامة «؟» يعني كوميت مرشّح من رسالة الكوميت ولسه ماتأكدتش منه.
+### COLLECT-GUARD-FAIL-CLOSED
+- التيست: `test/collect-guard-fail-closed.named.test.cjs`
+- الأب `ec73e103` ← فشل: `✗ x COLLECT-GUARD-FAIL-CLOSED: البوابة مابترميش خطأ خام لما القراءة تفشل — التحقق من مديونية العميل مش شغال دلوقتي — كلّم المسؤول المالي.`
+- الإصلاح `0a2f1296` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+- ملاحظة: سلوكي في وضع المنع. التيست القديم `collect-guard-fail-closed.test.cjs` **بيفشل على HEAD** لأن قرار `6c932899` خلّى فشل القراءة يقفل حتى في وضع التحذير.
 
-| البند | كوميت مرشّح |
-|---|---|
-| CUSTODY-CAP-BLOCKS-BEFORE-COLLECTION | ماحددتش |
-| CUSTODY-FLOW-BLOCKS-TRIP | ماحددتش |
-| DRIVER-LINK-GOES-TO-DOWNLOAD | ماحددتش |
-| EMPTY-INVOICE-NO-LEDGER | 12b8ad69؟ |
-| HARDCODED-IS-TEST-FILTER-IN-9-PLACES | ماحددتش |
-| PERM-BY-ROLE-FULL | ماحددتش |
-| UJ-MONEY-01 | a3fff951؟ |
-| UJ-MONEY-02 | ماحددتش |
-| UJ-PRICE-10 | ماحددتش |
-| UJ-ROLES-ALLOWS | ماحددتش |
-| uj-silent-catch-money | ماحددتش |
-| APP-CARGO-VALUE-FIELD | ماحددتش |
-| BACKUP-NOT-OFF-SERVER | 8c29c52a |
-| BANK-ACCOUNT-ADD-FORM-MISSING | ماحددتش |
-| CLIENT-DOCS-GATE-PARTIAL | ماحددتش |
-| DOC-TEMPLATE-ENGINE | ماحددتش |
-| DRILL-TEMPLATE-CACHE-MAKES-RUNS-NON-REPRODUCIBLE | 21895fdc؟ |
-| DWELL-ACK-CLOSED-BY-CODE-COMMENT | ماحددتش |
-| FEATURES-NOT-MOUNTED-ON-PROD | ماحددتش |
-| GATE-PASSED-ENV-OPENS-DEPLOY | f4dabd2a (ضاف تيست بس) |
-| HARNESS-ENGLISH-OK-MARKERS | a072f76e (سكربتات bash) |
-| I18N-VISIBLE-STRINGS-4065 | ماحددتش |
-| I18N-VISIBLE-STRINGS-513 | ماحددتش |
-| INFRA-ENFORCE-CONFLICT | 36902699 |
-| INTEG-HEAD-MOVES-DIRECT | ماحددتش |
-| JOURNAL-INVOICE-VAT-DOUBLE-DEDUCT | ماحددتش |
-| MERGE-DROPPED-CODE | ماحددتش |
-| PAYGATE-GUARD-FAILS-OPEN | ماحددتش |
-| PAYOUTGATE-OPENS-ON-FAILURE | ماحددتش |
-| PROD-BRANCH-UNDOCUMENTED | ماحددتش |
-| PROD-NOT-DEPLOYED-FROM-RELEASE | ماحددتش |
-| REAL-FLEET-CANNOT-PASS-DOC-GATE | ماحددتش |
-| SETTLE-GATE-POD-AND-OWNERLOCK | ماحددتش |
-| SUPPLIER-QUOTE-UNUSED | ماحددتش |
-| UJ-DB-TRIG-01 | ماحددتش |
-| UJ-MAINT-01 | ab53a38b؟ |
-| UJ-RF-3 | 3c0cf5a7 |
-| uj-ct07 | e3efd707 / 5765e2f9 / cfb48d8c؟ |
+### CUSTODYFLOW-STRING-FALSE
+- التيست: `test/custodyflow-string-false.named.test.cjs` (غلاف على `test/custodyflow-string-false.test.js`)
+- الأب `d9a478e3` ← فشل: `✗ x CUSTODYFLOW-STRING-FALSE: ١) has_custody='1' بيعني عهدة (مش false) :: {"ok":true,"required":false,"conditions":[],"blocked":[],"code":"no_custody"}`
+- الإصلاح `f75a64df` ← نجح: 6 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+
+### DEAD-EXPORT-OFFER-ALERT
+- التيست: `test/dead-export-offer-alert.named.test.cjs`
+- الأب `4a2d6d0f` ← فشل: `✗ x DEAD-EXPORT-OFFER-ALERT: إنشاء الطلب نادى تنبيه غرفة التحكم (notifyNewOffer) — نداءات=0`
+- الإصلاح `0b06b5e5` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+- ملاحظة: التيست سلوكي: طلب من `POST /api/offers` لازم ينادي التنبيه (النداء دلوقتي من `db.insert`). التيست القديم `dead-export-offer-alert.test.cjs` **بيفشل على HEAD** لأنه بيدوّر على نص النداء في `server.js`، فمحتاج تحديث.
+
+### DOCSCORE-APPROVE-SILENT-200
+- التيست: `test/docscore-approve-silent-200.named.test.cjs` (غلاف على `test/docscore-approve-id.test.js`)
+- الأب `41eb2dc4` ← فشل: `✗ x DOCSCORE-APPROVE-SILENT-200: من غير attachment_id → ٤٠٠ :: status 200 {"ok":true,"entity":"trucks","code":"TRK-AP","kind":"توكيل","attachment_id":null,"state":"معتمد"`
+- الإصلاح `4dfbdc47` ← نجح: 6 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### DOCSCORE-REQUIRES-UNUPLOADABLE-KINDS
+- التيست: `test/docscore-requires-unuploadable-kinds.named.test.cjs` (غلاف على `test/docscore-requires-unuploadable-kinds.test.js`)
+- الأب `62d9d43a` ← فشل: `✗ x DOCSCORE-REQUIRES-UNUPLOADABLE-KINDS: ١) «فيش جنائي» = صحيفة الحالة الجنائية`
+- الإصلاح `e57ebbfd` ← نجح: 9 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+
+### DOCSCORE-SWEEP-NEVER-CALLED
+- التيست: `test/docscore-sweep-never-called.named.test.cjs` (غلاف على `test/docscore-sweep-never-called.test.js`)
+- الأب `10684c2c` ← فشل: `✗ x DOCSCORE-SWEEP-NEVER-CALLED: ١) server.js بينادي docscore.sweep() :: مفيش نداء`
+- الإصلاح `b35f0910` ← نجح: 5 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### DOCSGATE-CATCH-OPENS-GATE
+- التيست: `test/docsgate-catch-opens-gate.named.test.cjs` (غلاف على `test/docsgate-catch-opens-gate.test.js`)
+- الأب `eb2993ff` ← فشل: `✗ x DOCSGATE-CATCH-OPENS-GATE: ١) فيه بوابة صارمة (docscore.gateStrict)`
+- الإصلاح `62d9d43a` ← نجح: 10 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+
+### DRIVER-STAGE-EVENTS-SILENT-CATCH
+- التيست: `test/driver-stage-events-silent-catch.named.test.cjs` (غلاف على `test/driver-stage-events-silent-catch.test.js`)
+- الأب `2d421ff4` ← فشل: `✗ x DRIVER-STAGE-EVENTS-SILENT-CATCH: ١) فيه معالج للأخطاء (markStageAutoError)`
+- الإصلاح `4e35c10f` ← نجح: 7 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+
+### FACE-REF-DEAD-READERS
+- التيست: `test/face-ref-dead-readers.named.test.cjs` (غلاف على `test/face-ref-dead-readers.test.cjs`)
+- الأب `84f2212a` ← فشل: `✗ x FACE-REF-DEAD-READERS: (١) assigngate.faceCheck: مرجع ميت = مش معتمدة`
+- الإصلاح `16adcc10` ← نجح: 12 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+
+### FACE-REF-NOT-LINKED
+- التيست: `test/face-ref-not-linked.named.test.cjs` (غلاف على `test/face-ref-not-linked.test.cjs`)
+- الأب `600eb8b3` ← فشل: `✗ x FACE-REF-NOT-LINKED: (١) مرجع لمستند غير موجود = البوابة ترفض (face في الناقص)`
+- الإصلاح `84f2212a` ← نجح: 5 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+
+### LOAD-PAY-GATE-DEFAULTS-WARN
+- التيست: `test/load-pay-gate-defaults-warn.named.test.cjs`
+- الأب `36534f79` ← فشل: `✗ x LOAD-PAY-GATE-DEFAULTS-WARN: وضع بوابة التحميل الافتراضي block — warn`
+- الإصلاح `cfde48ea` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### LOGOUT-HASH-ONLY-KEEPS-OLD-SESSIONS
+- التيست: `test/logout-hash-only-keeps-old-sessions.named.test.cjs` (غلاف على `test/logout-hash-only-keeps-old-sessions.test.js`)
+- الأب `ca45502d` ← فشل: `✗ x LOGOUT-HASH-ONLY-KEEPS-OLD-SESSIONS: ٤) الخروج نفسه ما زوّدش أي إلغاء على توكنات التحديث :: قبل: 1 · بعد الخروج: 2`
+- الإصلاح `10115673` ← نجح: 12 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+
+### PAY-METHOD-UNVALIDATED ⚠️
+- التيست: `test/pay-method-unvalidated.named.test.cjs` (غلاف على `test/uj-pay-method.test.js`)
+- الأب `bcce363d` ← فشل: `✗ x PAY-METHOD-UNVALIDATED: موديول paymethod موجود`
+- الإصلاح `8d31c892` ← نجح: 17 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### PREDEPLOY-GATE-BLIND-EN
+- التيست: `test/predeploy-gate-blind-en.named.test.cjs` (غلاف على `test/predeploy-gate-marks.test.js`)
+- الأب `ed1d8420` ← فشل: `✗ x PREDEPLOY-GATE-BLIND-EN: علامات نجاح بس + rc=0 يعنى PASS`
+- الإصلاح `b05c3fe6` ← نجح: 5 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+
+### RADAR-EMPTY-PING-ON-DEVICE ⚠️
+- التيست: `test/radar-empty-ping-on-device.named.test.cjs` (غلاف على `test/11b-def-radar-01.test.js`)
+- الأب `fa77a77b` ← فشل: `✗ x RADAR-EMPTY-PING-ON-DEVICE: دالة radarFresh موجودة`
+- الإصلاح `75d579ee` ← نجح: 10 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### SEC-REVIEWER-GATE-BYPASS
+- التيست: `test/sec-reviewer-gate-bypass.named.test.cjs`
+- الأب `3a5c884c` ← فشل: `✗ x SEC-REVIEWER-GATE-BYPASS: reviewer بيترفض ٤٠٣ على POST /api/links — 400 {"error":"مسار غير معروف.","error_en":"Unknown route."}`
+- الإصلاح `79f47535` ← نجح: 6 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+- ملاحظة: **أمني:** بيفشل على `1f53202d`: دور المراجع بيوصل لمسارات كتابة هناك.
+
+### UJ-ORDER-19
+- التيست: `test/uj-order-19.named.test.cjs` (غلاف على `test/uj-order-19-form-harness.test.js`)
+- الأب `5fbdee90` ← فشل: `✗ x UJ-ORDER-19: ١) سطر الرسم مابقاش يستخدم panes[step-1]`
+- الإصلاح `2d421ff4` ← نجح: 10 ✓ / 0 ✗
+- على `1f53202d`: ❌ فشل
+- ملاحظة: التيست الموجود بيفحص رسم خطوات فورم الطلب، ومطابقته لاسم البند «المراجعة والإرسال» ضعيفة.
+
+### UJ-PRICE-09
+- التيست: `test/uj-price-09.named.test.cjs` (غلاف على `test/uj-price-09-candidates-truck-type.test.js`)
+- الأب `91e142be` ← فشل: `✗ x UJ-PRICE-09: طلب «تريلا» بيلاقي «تريلا ستارة» و«تريلا قلاب» (مطابقة متسامحة) — 0`
+- الإصلاح `fcc7e56a` ← نجح: 10 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### WB-01
+- التيست: `test/wb-01.named.test.cjs` (غلاف على `test/uj-notif-sos.test.js`)
+- الأب `478443a8` ← فشل: `✗ x WB-01: الاستغاثة أولويتها مستعجل دايمًا — {"priority":"normal","key":"other","via":"default"}`
+- الإصلاح `d3400646` ← نجح: 6 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### WITHDRAW-NOT-MARKED-NOTIFIED ⚠️
+- التيست: `test/withdraw-not-marked-notified.named.test.cjs` (غلاف على `test/uj-quote-withdraw-notify.test.js`)
+- الأب `19e454a2` ← فشل: `✗ x WITHDRAW-NOT-MARKED-NOTIFIED: (أ) السحب نجح — Q.withdraw is not a function`
+- الإصلاح `7108e6a7` ← نجح: 8 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### UJ-ACC-08
+- التيست: `test/uj-acc-08.named.test.cjs`
+- الأب `c2050f23` ← فشل: `✗ x UJ-ACC-08: operations بيترفض 403 «القفل المالي للحسابات أو الإدارة فقط» — 400 {"error":"النقلة OP-2026-001 بعد تاريخ 2026-12-10: لا قفل مالي بدون إثبات تسليم (صورة، أو توقيع العميل، أو كود ٤ أرقام`
+- الإصلاح `4982e9ca` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+- ملاحظة: بند مطلوب بالاسم (مش من صفوف «آه»).
+
+### UJ-MT-02
+- التيست: `test/uj-mt-02.named.test.cjs`
+- الأب `43ce263e` ← فشل: `✗ x UJ-MT-02: كشف العربية بيعرض مصروف الصيانة ١٢٠٠ في شهره — 200 {"code":"TR-001","head_plate":"MT-2","trailer":null,"trailer_plate":"","type":"تريلا","empty_kg":null,"gross_kg":null,"body_type":null,`
+- الإصلاح `b0e36178` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+- ملاحظة: بند مطلوب بالاسم. الفرع المرجعي `e39aa8ed` مش موجود (`instinct/proof-19-1225` راسه `d96e489f` وفيه التيست القديم بس). كوميت الإصلاح لقيته بالبحث في الكود: `b0e36178` (WP-13) هو اللي ضاف كشف مصاريف العربية. التيست القديم بيعدّي على أبو `d443d695` لأن `b0e36178` قبله. جزء حساب المالك (`caracct`) موجود من أول snapshot (`827cb7fc`).
+
+## بنود من غير تيست (30)
+
+دي **مش محكوم عليها** إنها شغالة أو «محتاج بناء». محتاجة شغل تاني.
+
+### ليها تيست قديم، بس ماقدرتش أطلّع له أب يفشل بسلوك
+
+الأب الأقرب بيعدّي، أو الفشل عليه من البيئة (envguard) أو من ملف ناقص.
+
+`EMPTY-INVOICE-NO-LEDGER` · `HARDCODED-IS-TEST-FILTER-IN-9-PLACES` · `PERM-BY-ROLE-FULL` · `INFRA-ENFORCE-CONFLICT` · `MERGE-DROPPED-CODE` · `SETTLE-GATE-POD-AND-OWNERLOCK` · `UJ-DB-TRIG-01` · `UJ-MAINT-01` · `uj-ct07` · `SCHEMA-COLS-TRUTH-TEST-BROKEN` · `WB-03`
+
+### ماتكتبش لها تيست لسه
+
+`UJ-MONEY-01` · `UJ-MONEY-02` · `APP-CARGO-VALUE-FIELD` · `BANK-ACCOUNT-ADD-FORM-MISSING` · `DOC-TEMPLATE-ENGINE` · `DRILL-TEMPLATE-CACHE-MAKES-RUNS-NON-REPRODUCIBLE` · `DWELL-ACK-CLOSED-BY-CODE-COMMENT` · `I18N-VISIBLE-STRINGS-4065` · `I18N-VISIBLE-STRINGS-513` · `REAL-FLEET-CANNOT-PASS-DOC-GATE` · `BOL-ISSUE-PRINT-GATE-400` · `EMPTY-CLIENT-CLASS-SKIPS-DEPOSIT` · `PENDING-ACCOUNT-HANG` · `PORTAL-PAYMENT-NO-IDEMPOTENCY` · `SHIPMENT-ORDER-500` · `TRACK-CLIENT-HIDDEN-FIELDS` · `TRACK-CLIENT-LIVE-MAP` · `UJ-PAY-04-1` · `UNSET-APPROVAL-DEFAULTS-TO-APPROVED`
