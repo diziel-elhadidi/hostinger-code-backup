@@ -4733,19 +4733,6 @@ function _sgIsTestEnv() {
   if (/test\.diziel\.app/.test(dd)) return true;
   return String(process.env.DZ_GATE || '') === '1';
 }
-// 2026-12-18 (قرار Main): نسخة تدريب محلية على نفس الصندوق مش محتاجة نافذة — بشرطين إجباريين مع بعض:
-//   ١) العملية NODE_ENV=test  ٢) الاتصال من 127.0.0.1 أو ::1 (عنوان الاتصال نفسه، مش x-forwarded-for).
-// أي شرط ناقص ⇒ البوابة تقفل زي ما هي. ده استثناء للاختبار الداخلي، مش باب خلفي.
-function _sgPeerIp(req) {
-  try { return String((req.socket && req.socket.remoteAddress) || '').replace(/^::ffff:/, ''); } catch (e) { return ''; }
-}
-function _sgDrillLocal(req) {
-  if (String(process.env.NODE_ENV || '') !== 'test') return false;
-  let drill = false; try { const EG = require('./envguard'); drill = !!(EG && EG.drillActive && EG.drillActive()); } catch (e) { drill = false; }
-  if (!drill) return false;
-  const ip = _sgPeerIp(req);
-  return ip === '127.0.0.1' || ip === '::1';
-}
 // 2026-12-18 (قرار Main): جلسة اختبار بدون لوجين — للاختبارات اللي بتختبر حاجة تانية غير اللوجين.
 // شروط إجبارية مع بعض: NODE_ENV=test · DIZIEL_TEST_FAST_LOGIN=1 · اتصال من loopback · مستخدم اختبار معروف بس.
 const TEST_SESSION_USER = 'dz_test_session';
