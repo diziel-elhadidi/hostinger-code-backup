@@ -35,6 +35,17 @@ ok(noAddr.indexOf('__ADDR') === -1, 'من غير عنوان: مفيش __ADDR');
 ok(noAddr.indexOf('<dt>العنوان</dt>') === -1, 'من غير عنوان: بلوك العنوان اتشال بالكامل');
 ok(noAddr.indexOf('ديزل — شركة الشبكة العنكبوتية للنقل البري.') > 0, 'من غير عنوان: باقي الفوتر زي ما هو');
 
+// 2026-12-22 (PROD-TERMS-NO-ADDRESS): الفوتر الحقيقي بيحط «·» جنب العنوان.
+// لما العنوان يفضى، الفاصل لازم يمشي معاه — مش يفضل معلق في الفراغ.
+const REAL = '<footer>ديزل — شركة الشبكة العنكبوتية للنقل البري. __ADDR__ · <a href="https://diziel.com/account-deletion/">حذف الحساب</a>.</footer>';
+const realWith = L.fill(REAL, ADDR);
+ok(realWith.indexOf(ADDR + ' · ') > 0, 'الفوتر بعنوان: العنوان وبعده الفاصل زي ما هو', realWith);
+const realEmpty = L.fill(REAL, '');
+ok(realEmpty.indexOf('·') === -1, 'الفوتر من غير عنوان: مفيش فاصل معلق', realEmpty);
+ok(realEmpty.indexOf('  ') === -1, 'الفوتر من غير عنوان: مفيش مسافة مزدوجة', realEmpty);
+ok(/البري\. <a /.test(realEmpty), 'الفوتر من غير عنوان: مسافة واحدة بين النقطة والرابط', realEmpty);
+ok(realEmpty.indexOf('حذف الحساب') > 0, 'الفوتر من غير عنوان: رابط حذف الحساب باقي');
+
 // ملفات المصدر اللي فيها placeholders: لازم تطلع نضيفة بعد الاستبدال
 const files = ['templates/legal/account-deletion.html', 'public/account-deletion-en.html', 'templates/legal/terms.html', 'templates/legal/privacy.html', 'public/en/privacy.html']
   .filter((f) => { try { return rd(f).indexOf('__ADDR__') > 0; } catch (e) { return false; } });
