@@ -1690,8 +1690,11 @@ async function apiInner(req, res, url) {
     if (!IV.KINDS_AR[kind]) throw bad('اختار نوع المستخدم');
     const count = Math.trunc(+b.count); if (!(count > 0)) throw bad('اكتب عدد اللينكات');
     if (count > 500) throw bad('الحد الأقصى 500 لينك في الحملة');
-    let c; try { c = IV.create(name, kind, count, u.username); } catch (e) { throw bad(e.message || 'تعذر إنشاء الحملة'); }
-    D.audit(u.username, 'invite_campaign', 'settings', String(c.id), { name, kind, count });
+    // UJ-VR-02: صلاحية الكود بتتحدد وقت التوليد — افتراضي ٣٠ يوم، والمدى ١..٣٦٥
+    const days = (b.days == null || String(b.days).trim() === '') ? IV.DEFAULT_DAYS : Math.trunc(+b.days);
+    if (!(days >= 1 && days <= 365)) throw bad('صلاحية الكود من ١ لـ٣٦٥ يوم — ومفيش أي حاجة اتغيرت.');
+    let c; try { c = IV.create(name, kind, count, u.username, days); } catch (e) { throw bad(e.message || 'تعذر إنشاء الحملة'); }
+    D.audit(u.username, 'invite_campaign', 'settings', String(c.id), { name, kind, count, days });
     return send(res, 200, c), true;
   }
   // 2026-12-08: صفحة «المفتوح» — البنود تُخزن في قاعدة البيانات (دفع من المالك)، وأي ملف قديم في DATA_DIR يبقى احتياطيًا
@@ -1808,6 +1811,8 @@ async function apiInner(req, res, url) {
   // الجوب بيولّد التقرير وبس (مفيش إيميل)، والإقفال التلقائي للمهام وراء aihq_close_auto_tick (off افتراضيًا).
   // UJ-DEP-27-1 (2026-12-22): طلبات موافقة العميل على العربية — قراءة + إرسال بزرار
   if (p[0] === 'client-approvals') { if (await require('./clientapprove').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf, readBody })) return; }
+  // UJ-SC-02 (٢٥ ديسمبر ٢٠٢٦): موظفي العميل على السيرفر — /api/client-employees (إضافة · تعديل · تعطيل · عرض)
+  if (p[0] === 'client-employees') { if (await require('./clientemployees').route({ req, res, p, method, u: getUser(req), send, forbid, bad, nf, readBody })) return; }
   // UJ-TX-07 (2026-12-22): تقرير ضريبي لكل عميل — موديول منفصل (taxclients.js) عشان tax.js يفضل نسخة release بالظبط
   if (p[0] === 'tax-clients') { if (await require('./taxclients').route({ req, res, url, p, method, u: getUser(req), send, readBody, forbid, nf })) return; }
   // UJ-TX-07 (2026-12-25): /api/tax/by-party — نفس تقرير الضريبة لكل عميل بالشكل اللي شاشة الضرايب بتنادي عليه
@@ -1824,7 +1829,10 @@ async function apiInner(req, res, url) {
   if (p[0] === 'public' && p[1] === 'join' && p[2] && method === 'GET') {   // 2026-12-08: كود الدعوة للصفحة العامة /join
     if (TR.tooMany('join|' + clientIp(req), 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
     const IV = require('./invites'); const L = IV.byCode(p[2]);
-    if (!L) return send(res, 404, { error: 'كود الدعوة غير صحيح أو أُلغي.' }), true;
+    if (!L) {
+      const _raw = IV.byCodeRaw(p[2]);   // UJ-VR-02: كود موجود بس عدّت صلاحيته ≠ كود غلط
+      return send(res, _raw ? 410 : 404, { error: _raw ? 'كود الدعوة انتهت صلاحيته. اطلب كود جديد من اللي بعتلك الدعوة.' : 'كود الدعوة غير صحيح أو أُلغي.', expired: !!_raw }), true;
+    }
     const cc = IV.campaign(L.campaign_id); const S = D.getSettings();
     return send(res, 200, { ok: true, kind: L.kind, kind_ar: IV.KINDS_AR[L.kind] || L.kind, campaign: cc ? cc.name : '', company: S.brand_name || S.company_name || 'ديزل', used: !!L.signup_at }), true;
   }
@@ -3392,7 +3400,7 @@ const SETTINGS_NOT_SAVED = [];
       if (_ad.length && !_adm) _deny('الإعداد ده لمدير النظام فقط: ' + _ad.join(' · '), 'settings_admin_denied', _ad.join(','));
     }
     {   // 2026-12-14: لا 200 كاذبة — أي مفتاح غير معروف يُرفض باسمه، ولا صف تدقيق ولا رد «نجح» بدون تغيير فعلي
-      const KNOWN = ['ai_staff_block','otp_channel','late_delivery','reftariff_spread','vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','discount_cap','maint_intervals','equip_kinds','equip_check_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','axle_allow_pct','axle_grace_pct','axle_fine_egp_per_ton','axle_block_pct','axle_susp_single_tons','axle_susp_bogie_tons','axle_default_limit_ton','axleload_gate_mode','axleweigh_gate_mode','credithold_gate_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until','eta_enabled','ETA_MODE','ETA_DRY_RUN','ETA_LIVE_SEND_CONFIRMED','ETA_SELLER_TRN','ETA_SELLER_NAME','ETA_SELLER_BRANCH_ID','ETA_ACTIVITY_CODE','ETA_SELLER_ADDRESS','gl_approve_limit','install_ledger_mode','insure_policy_gate','pi_insurer','pi_policy_no','pi_exp','sales_enabled','custody_client_ack_mode','custody_client_ack_signer','custody_client_ack_gate','custody_client_ack_decided','truck_photos_required','whatsapp_enabled','eta_receipt_enabled','contract_esign_enabled','insurance_sale_enabled','telematics_enabled','iscore_enabled','wallet_payout_enabled','invoice_factoring_enabled','iscore_cfg','notif_priority','notif_quiet','notif_whatsapp','move_pay_gate_mode','load_pay_gate_mode','payout_gate_mode','payplan_gate_mode','credit_gate_mode','paper_bol_fee','agent_commission_pct','insurance_pct','insurance_base','account_password'];   // بند 500: سقف اعتماد ترحيل قيود اليومية (gl.js) — موجود على برود بقيمة افتراضية، الناقص عرضه/تعديله من شاشة الإعدادات   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد ؛ بند 465 (فاتورة إلكترونية ETA، وضع sandbox): مفاتيح الإعداد فقط — مفيش سر مكتوب هنا، الأسرار (ETA_CLIENT_ID/SECRET) من خزنة secrets.js
+      const KNOWN = ['ai_staff_block','otp_channel','late_delivery','reftariff_spread','vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','discount_cap','maint_intervals','equip_kinds','equip_check_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','axle_allow_pct','axle_grace_pct','axle_fine_egp_per_ton','axle_block_pct','axle_susp_single_tons','axle_susp_bogie_tons','axle_default_limit_ton','axleload_gate_mode','axleweigh_gate_mode','credithold_gate_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until','eta_enabled','ETA_MODE','ETA_DRY_RUN','ETA_LIVE_SEND_CONFIRMED','ETA_SELLER_TRN','ETA_SELLER_NAME','ETA_SELLER_BRANCH_ID','ETA_ACTIVITY_CODE','ETA_SELLER_ADDRESS','gl_approve_limit','install_ledger_mode','insure_policy_gate','pi_insurer','pi_policy_no','pi_exp','sales_enabled','custody_client_ack_mode','custody_client_ack_signer','custody_client_ack_gate','custody_client_ack_decided','truck_photos_required','whatsapp_enabled','eta_receipt_enabled','contract_esign_enabled','insurance_sale_enabled','telematics_enabled','iscore_enabled','wallet_payout_enabled','invoice_factoring_enabled','iscore_cfg','notif_priority','notif_quiet','notif_whatsapp','move_pay_gate_mode','load_pay_gate_mode','payout_gate_mode','payplan_gate_mode','credit_gate_mode','paper_bol_fee','agent_commission_pct','insurance_pct','insurance_base','account_password','credit_gate_off'];   // بند 500: سقف اعتماد ترحيل قيود اليومية (gl.js) — موجود على برود بقيمة افتراضية، الناقص عرضه/تعديله من شاشة الإعدادات   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد ؛ بند 465 (فاتورة إلكترونية ETA، وضع sandbox): مفاتيح الإعداد فقط — مفيش سر مكتوب هنا، الأسرار (ETA_CLIENT_ID/SECRET) من خزنة secrets.js
       const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
       if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — لم يتغير أي شيء.'); }
       { const _ns = Object.keys(b || {}).filter((k) => SETTINGS_NOT_SAVED.includes(k)); if (_ns.length) { try { D.audit(u.username, 'settings_not_saved', 'settings', _ns.slice(0, 5).join(','), { keys: _ns }); } catch (e) {} throw bad('الإعداد ده مش بيتحفظ لسه — محتاج كود: ' + _ns.join('، ') + '. مفيش أي حاجة اتغيرت.'); } }
@@ -3563,6 +3571,21 @@ const SETTINGS_NOT_SAVED = [];
         const _before = String((D.getSettings() || {})[k] || 'off');
         if (_before !== v) { D.setSetting(k, v); try { D.audit(u.username, 'settings_axle_gate_mode', 'settings', k, { before: _before, after: v }); } catch (e) { } }
       }
+    }
+    // CREDIT-GATE-REMOVED-UNLOGGED (٢٥ ديسمبر ٢٠٢٦، أمر main): تعطيل بوابة الائتمان بقى تحويل صريح من هنا بس.
+    //   المفتاح credit_gate_off ('off' افتراضي = البوابة شغالة · 'on' = مطفية)، والصلاحية owner/admin،
+    //   وكل تحويل بيتسجل في audit — وأي تخطي بعد كده بيتسجل كمان من credit-gate.js.
+    if ('credit_gate_off' in b) {
+      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) {
+        try { D.audit(u.username, 'credit_gate_off_denied', 'settings', 'credit_gate_off', { role: u.role }); } catch (e) { }
+        throw forbid('تعطيل بوابة الائتمان للمالك أو الأدمن فقط');
+      }
+      const _raw = b.credit_gate_off;
+      const _v = (typeof _raw === 'boolean') ? (_raw ? 'on' : 'off') : String(_raw == null ? '' : _raw).trim().toLowerCase();
+      if (!['on', 'off'].includes(_v)) throw bad('credit_gate_off يقبل on أو off بس — ومفيش أي حاجة اتغيرت.');
+      const _was = String((D.getSettings() || {}).credit_gate_off || 'off').toLowerCase();
+      // setGateOff بتحفظ الإعداد (setSetting بيسجل setting_update) وبعدها بتسجل credit_gate_disabled/enabled
+      if (_was !== _v) require('./credit-gate').setGateOff(_v === 'on', u.username);
     }
     // UJ-NT-01 / UJ-NT-03 / UJ-NT-04 / UJ-NT-07 (2026-12-22): سياسة الإشعارات من الـAPI.
     //   المفاتيح الثلاثة كانت مش في KNOWN فكل PUT كان بيرجع 400 «مفتاح إعداد غير معروف»،
