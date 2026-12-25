@@ -487,7 +487,9 @@ try { const _mt = require('./schemaboot').createMissingTables(db); if (_mt && _m
 catch (e) { console.error('[schemaboot] createMissingTables ' + (e && e.message)); }
 
 // 2026-12-23 (أمر main): الـviews/triggers/indexes اللي في schema.sql مش بتتنفّذ لأن schemaboot بيتنادى بـschema:false.
-try { const _so = require('./ops/schema-objects').applyMissing(db); if (_so.created && _so.created.length) console.log('[schema-objects] اتعمل ' + _so.created.length + ': ' + _so.created.join(' , ')); } catch (e) { console.error('[schema-objects] ' + (e && e.message)); }// 2026-12-18 (بند ثغرة التدقيق): بصمة سلامة عند الإقلاع — بعد migrate وقبل أي كتابة تانية.
+try { const _so = require('./ops/schema-objects').applyMissing(db); if (_so.created && _so.created.length) console.log('[schema-objects] اتعمل ' + _so.created.length + ': ' + _so.created.join(' , ')); } catch (e) { console.error('[schema-objects] ' + (e && e.message)); }// 2026-12-25 (INFRA-COLD-BOOT-IDLE): قياس وقت الإقلاع نفسه — أول طلب بعد خمول LiteSpeed. تقريري، مابيوقفش الإقلاع.
+try { console.log('[boot] db ready in ' + Math.round(process.uptime() * 1000) + 'ms'); } catch (e) { }
+// 2026-12-18 (بند ثغرة التدقيق): بصمة سلامة عند الإقلاع — بعد migrate وقبل أي كتابة تانية.
 // تقريري مش حاجز: لو فشل بنسجّل في اللوج والإقلاع بيكمل.
 try {
   const _bfPath = path.join(__dirname, 'ops', 'bootfp.js');
