@@ -36,12 +36,21 @@ const ok = H.ok;
   const terms = CR.supplierTerms();
   ok(/ديزل مابتدفعش من جيبها/.test(terms.text_ar) && /bear the risk/.test(terms.text_en), 'CR-5: الشرط مكتوب للمورد عربي وإنجليزي قبل الموافقة', terms.version);
 
-  // الإجراء القانوني: أدمن مرفوض، التنفيذي (محمد) مسموح
+  // الإجراء القانوني: قايمة المصرّح لهم بالأسماء (id ٣ و١٥٩) — الدور التنفيذي لوحده مش كفاية
   const admLegal = await H.call('POST', '/api/credit-requested/statements/' + code + '/action', { cookie: ctx.ck.adm, body: { kind: 'legal' } });
   ok(admLegal.status === 403 && admLegal.json.code === 'CR_LEGAL_NEEDS_OWNER', 'CR-5: الإجراء القانوني مرفوض لأي حساب غير مصرّح (٤٠٣)', admLegal.status);
-  ok(!!ctx.db.prepare("SELECT 1 FROM audit WHERE action='cr_legal_refused'").get(), 'CR-5: الرفض نفسه متسجل في التدقيق');
   const execLegal = await H.call('POST', '/api/credit-requested/statements/' + code + '/action', { cookie: ctx.ck.exec, body: { kind: 'legal' } });
-  ok(execLegal.status === 200, 'CR-5: بموافقة محمد (تنفيذي) الإجراء بيمشي', execLegal.status);
+  ok(execLegal.status === 403, 'CR-5: حساب «تنفيذي» مش في القايمة ⇒ ٤٠٣ (الدور لوحده مش كفاية)', execLegal.status + ' ' + String(execLegal.body || '').slice(0, 140));
+  ok(CR.cfg().legal_action_authorized.join(',') === '3,159', 'CR-5: القايمة الافتراضية للمصرّح لهم ٣ و١٥٩', CR.cfg().legal_action_authorized);
+  ok(!!ctx.db.prepare("SELECT 1 FROM audit WHERE action='cr_legal_refused'").get(), 'CR-5: الرفض نفسه متسجل في التدقيق');
+  // id مصرّح له في القايمة ⇒ ٢٠٠ وبيتسجل
+  const authUser = H.user('auth-legal', 'executive');
+  const ckAuth = H.sess(authUser);
+  const setLegal = await H.call('PUT', '/api/settings', { cookie: ctx.ck.adm, body: { credit_requested: { legal_action_authorized: [authUser] } } });
+  ok(setLegal.status === 200 && CR.cfg().legal_action_authorized.join(',') === String(authUser), 'CR-5: القايمة اتظبطت على الـid المصرّح له من الإعدادات', CR.cfg().legal_action_authorized);
+  const execLegal2 = await H.call('POST', '/api/credit-requested/statements/' + code + '/action', { cookie: ckAuth, body: { kind: 'legal' } });
+  ok(execLegal2.status === 200, 'CR-5: الحساب اللي في القايمة بيمشي الإجراء القانوني', execLegal2.status + ' ' + String(execLegal2.body || '').slice(0, 140));
+  ok(!!ctx.db.prepare("SELECT 1 FROM audit WHERE action='cr_legal_approved'").get(), 'CR-5: الموافقة على الإجراء متسجلة في التدقيق');
 
   // أي فلوس تتحصل بتتوزع بنسب كل واحد
   const col = await H.call('POST', '/api/credit-requested/statements/' + code + '/collect', { cookie: ctx.ck.adm, body: { amount: 100000 } });

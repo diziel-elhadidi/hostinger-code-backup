@@ -89,6 +89,8 @@ function cfg() {
     max_days: num('max_days'),
     stop_service_days: num('stop_service_days'),
     ladder_days: ladder.sort((a, b) => a - b),
+    // قرار محمد ٢٥ ديسمبر (١١:١٨م، عبر main): الإجراء القانوني لـ id ٣ و١٥٩ بس — الدور التنفيذي لوحده مش كفاية.
+    legal_action_authorized: (Array.isArray(s.legal_action_authorized) && s.legal_action_authorized.length ? s.legal_action_authorized : (base.legal_action_authorized || [])).map(Number).filter((x) => x > 0),
   };
 }
 
@@ -437,18 +439,17 @@ function action(code, kind, opts, actor, user) {
   }
   if (k === 'legal') {
     if (st.status !== 'معتمد') throw fail(409, 'الإجراء القانوني على مستخلص معتمد بس', 'CR_NOT_APPROVED');
-    // الإجراء القانوني بموافقة محمد بس — محمد = المالك أو المدير التنفيذي، ومفيش أي دور تاني
-    const role = String((user && user.role) || '');
-    let owner = false;
-    try { owner = require('./backupx').isOwner(user || {}); } catch (e) { owner = false; }
-    const ok = owner || role === 'executive';
-    if (!ok) {
-      try { D.audit(actor || 'system', 'cr_legal_refused', 'cr_statements', code, { role, why: 'legal_needs_owner' }); } catch (e) {}
-      throw fail(403, 'الإجراء القانوني بموافقة محمد بس — حسابك (' + (role || 'بدون دور') + ') مش مصرّح له', 'CR_LEGAL_NEEDS_OWNER');
+    // قرار محمد ٢٥ ديسمبر (عبر main): الإجراء القانوني بموافقة محمد بس — والمصرّح لهم بالاسم في القايمة
+    // `legal_action_authorized` (افتراضي [3, 159]). الدور التنفيذي لوحده مش كفاية.
+    const allowed = (cfg().legal_action_authorized || []).map(Number);
+    const uid = Number((user && user.id) || 0);
+    if (!uid || !allowed.includes(uid)) {
+      try { D.audit(actor || 'system', 'cr_legal_refused', 'cr_statements', code, { uid, role: String((user && user.role) || ''), why: 'legal_needs_named_approver' }); } catch (e) {}
+      throw fail(403, 'الإجراء القانوني بموافقة محمد بس — الحساب (' + (uid || 'بدون رقم') + ') مش في قايمة المصرّح لهم', 'CR_LEGAL_NEEDS_OWNER');
     }
     D.db.prepare('INSERT INTO cr_events(statement,request,kind,amount,days,at,by,detail) VALUES(?,?,?,?,?,?,?,?)')
-      .run(code, null, 'legal', null, null, at, actor || '', JSON.stringify({ approved_by: actor || '', role }));
-    D.audit(actor || 'system', 'cr_legal_approved', 'cr_statements', code, { role, at });
+      .run(code, null, 'legal', null, null, at, actor || '', JSON.stringify({ approved_by: actor || '', uid }));
+    D.audit(actor || 'system', 'cr_legal_approved', 'cr_statements', code, { uid, at });
     return { code, action: 'legal', at, approved_by: actor || '' };
   }
   throw fail(400, 'إجراء غير معروف: ' + k);
