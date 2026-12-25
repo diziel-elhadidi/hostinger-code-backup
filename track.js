@@ -97,7 +97,7 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
 function summary(o, c, u) {
   const seePhone = u.role === 'admin';   // الرقم الحقيقي للإدارة فقط (بند كود السائق)
   const d = c.maps.drv.get(o.driver); const active = ACTIVE.includes(o.status); const L = linkOf(o.code);
-  return { code: o.code, client_name: o.client_name || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', truck: o.truck, driver_name: (d && d.display_handle) || o.driver_name || '', driver_code: (d && d.driver_code) || o.driver || '', driver_phone: seePhone && d ? (d.phone || '') : '',
+  return { code: o.code, client_name: o.client_name || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', truck: o.truck, driver_name: ((d && d.display_handle && !/^[0-9٠-٩+\s-]{8,}$/.test(String(d.display_handle))) ? d.display_handle : (o.driver_name || '')), driver_code: (d && d.driver_code) || o.driver || '', driver_phone: '',   // قرار محمد ٧:١٢م (WB-03): مفيش رقم سواق في أي رد للعميل — حتى صفحة التتبع
     status: o.status, active, has_link: !!L, has_app: !!D.db.prepare("SELECT 1 FROM users WHERE role='driver' AND party=? AND active=1").get(o.driver || ''), started: !!(L && L.first_at), live: live(o.code, active) };
 }
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
