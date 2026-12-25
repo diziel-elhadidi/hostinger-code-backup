@@ -12188,6 +12188,15 @@ function contractDoc(c) {
   document.body.append(ov);
 }
 
+// UI-282: التحقق من الحمولة قبل إنشاء طلب من عقد — مفيش إرسال tons=0، وفيه تأكيد قبل الإنشاء.
+async function portalOrderAsk(ti, c) {
+  const raw = String(arDigits(String((ti && ti.value) || ''))).replace(/[,٬\s]/g, '');
+  const tons = Number(raw);
+  if (!raw || !(tons > 0)) { toast('اكتب الحمولة بالطن — لازم رقم أكبر من صفر'); try { ti.focus(); } catch (e) { } return null; }
+  const ok = await askConfirm('إنشاء طلب نقل بحمولة ' + fmtNum(tons) + ' طن على العقد #' + c.id + '؟');
+  return ok ? tons : null;
+}
+
 async function contractsSheet() {
   let list = [];
   try { const j = await api('portal/contracts'); list = (j && j.contracts) || []; } catch (e) {}
@@ -12200,7 +12209,7 @@ async function contractsSheet() {
       if (['متسعّر', 'بانتظار العميل', 'بانتظار الإدارة', 'معتمد'].includes(String(c.status))) {
         const ti = h('input', { placeholder: 'الحمولة (طن)', inputmode: 'decimal', style: 'flex:1' });
         const btn = h('button', { type: 'button', class: 'btn sm gold' }, 'اطلب نقلة');
-        btn.onclick = async () => { try { const r = await api('portal/contracts/' + c.id + '/order', { method: 'POST', body: { tons: +ti.value || 0 } }); toast('اتعمل طلب ' + r.code); contractsSheet(); } catch (e) { toast(tr(e.message), true); } };
+        btn.onclick = async () => { const tons = await portalOrderAsk(ti, c); if (!tons) return; try { const r = await api('portal/contracts/' + c.id + '/order', { method: 'POST', body: { tons } }); toast('اتعمل طلب ' + r.code); contractsSheet(); } catch (e) { toast(tr(e.message), true); } };
         kids.push(h('div', { style: 'margin-top:6px;display:flex;gap:6px;flex-wrap:wrap' }, ti, btn, h('button', { type: 'button', class: 'btn sm ghost', onclick: () => contractDoc(c) }, 'العقد'), ['متسعّر', 'بانتظار العميل', 'بانتظار الإدارة'].includes(String(c.status)) ? h('button', { type: 'button', class: 'btn sm', onclick: () => clauseReviewModal(c, contractsSheet) }, c.status === 'بانتظار الإدارة' ? 'البنود عند العمليات' : 'مراجعة البنود') : null));
       }
       return h('div', { class: 'doc', style: 'padding:8px 4px;border-bottom:1px solid #e5e5e5' }, kids);
@@ -17439,7 +17448,7 @@ async function portalContracts() {
       if (c.valid_until) kids.push(h('div', { class: 'muted', style: 'font-size:12.5px' }, 'العرض صالح حتى: ' + fmtDate(c.valid_until)));
       const ti = h('input', { placeholder: 'الحمولة (طن)', inputmode: 'decimal', style: 'flex:1' });
       const btn = h('button', { type: 'button', class: 'btn sm gold' }, 'اطلب نقلة');
-      btn.onclick = async () => { if (btn.disabled) return; btn.disabled = true; const lbl = btn.textContent; btn.textContent = 'جارٍ الإنشاء…'; try { const r = await api('portal/contracts/' + c.id + '/order', { method: 'POST', body: { tons: +ti.value || 0 } }); toast(r.duplicate ? 'الطلب ده اتعمل بالفعل: ' + r.code : 'اتعمل طلب ' + r.code); portalContracts(); } catch (e) { btn.disabled = false; btn.textContent = lbl; toast(tr(e.message), true); } };
+      btn.onclick = async () => { if (btn.disabled) return; const tons = await portalOrderAsk(ti, c); if (!tons) return; btn.disabled = true; const lbl = btn.textContent; btn.textContent = 'جارٍ الإنشاء…'; try { const r = await api('portal/contracts/' + c.id + '/order', { method: 'POST', body: { tons } }); toast(r.duplicate ? 'الطلب ده اتعمل بالفعل: ' + r.code : 'اتعمل طلب ' + r.code); portalContracts(); } catch (e) { btn.disabled = false; btn.textContent = lbl; toast(tr(e.message), true); } };
       kids.push(h('div', { style: 'margin-top:8px;display:flex;gap:6px' }, ti, btn, h('button', { type: 'button', class: 'btn sm ghost', onclick: () => contractDoc(c) }, 'العقد / طباعة')));
     } else if (c.status === 'مرفوض') {
       kids.push(h('div', { class: 'asst-chk warn' }, h('span', {}, 'اترفض: ' + (c.price_note || 'بدون سبب مكتوب'))));
