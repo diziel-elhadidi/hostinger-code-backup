@@ -9,7 +9,7 @@ const SRC = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
 
-const iA = SRC.indexOf('async function route() {');
+const iA = SRC.indexOf('async function route() {\n  closeOverlay();');
 const body = SRC.slice(iA, iA + 4000);
 ok(iA > 0, 'route() موجودة');
 ok(body.indexOf('const _navScroll') > 0 && body.indexOf("document.querySelector('.side')") > 0, 'مكان تمرير القايمة بيتقرا قبل shell()');
