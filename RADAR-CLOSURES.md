@@ -18,7 +18,6 @@
 | TRACK-CLIENT-ONE-TIMELINE | test/track-client-one-timeline.test.js | 02e20799 | 608c169f | CRASH (track-client.js مش موجود) | 11 ✓ / 0 ✗ | نعم |
 | TRACK-TIMELINE-API-PLATE | test/track-timeline-api-plate-hidden.test.js | 97b53902 | 02e20799 | CRASH (trackdata.js مش موجود) | 8 ✓ / 0 ✗ | نعم |
 | RADAR-FOOTER-FOLLOWS-SOURCE | test/radar-footer-follows-distance-source.test.js | 97b53902 | 02e20799 | 2 ✓ / 3 ✗ | 5 ✓ / 0 ✗ | نعم |
-| RADAR-ANIMATED | test/radar-animated.test.js | abc70f30 | 30360fed | 9 ✓ / 13 ✗ ثم وقف (RC.foundHtml مش موجودة) | 63 ✓ / 0 ✗ | نعم |
 
 ## الـ١٤ بتوع خطط النقل (WP) — تيستات موجودة، وفشل-أول متحقق على شجرة الأب
 
@@ -54,6 +53,7 @@
 
 يعني التيستات دي ماسكة الدالة نفسها: تشيلها ⇒ يقع. الدرجة: **فشل-أول (دالة)**.
 الباقي من الـ١٤: **فشل-أول (موديول)** — الأب مفيهوش `transportplans.js` أصلاً.
+| RADAR-ANIMATED | test/radar-animated.test.js | ae941a2c | 30360fed | 7 ✓ / 12 ✗ ثم وقف (RC.countWord مش موجودة) | 66 ✓ / 0 ✗ | نعم |
 
 **ملاحظات:**
 - «CRASH» يعني التيست وقف قبل ما يطبع العدّاد لأن الدالة/الملف اللي بيقيسه مش موجود في شجرة الأب — ده فشل-أول، مش خطأ بيئة (نفس التيست بيعدّي على الإصلاح بنفس الشجرة والمجلد).
