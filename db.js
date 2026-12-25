@@ -876,7 +876,13 @@ function update(e, code, patch, user) {
   // server.js PUT · approve.js · portal.js · transportplans · bulkorders. البوابة نفسها في priceapprove.js
   // (requireApproved + canApprove الموجودين). فشل القراءة = منع (stateOf بترجع no_approval).
   if (e === 'offers' && patch && patch.status === 'تم الاتفاق' && _prevStatus !== 'تم الاتفاق') {
-    require('./priceapprove').requireApproved(db.prepare('SELECT code, price, unit_price FROM offers WHERE code=?').get(code));
+    // السعر المحاسب عليه = السعر اللي بيتكتب في نفس التعديل لو موجود (انتقال العميل بيكتب السعر والحالة مع بعض)
+    const _row = db.prepare('SELECT code, price, unit_price FROM offers WHERE code=?').get(code) || { code };
+    const _eff = Object.assign({}, _row, {
+      price: ('price' in patch ? patch.price : _row.price),
+      unit_price: ('unit_price' in patch ? patch.unit_price : _row.unit_price),
+    });
+    require('./priceapprove').requireApproved(_eff);
   }
   if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];
