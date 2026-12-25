@@ -48,7 +48,10 @@ function ensure() {
   try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_incident ON claims(incident)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:48' }); } catch (x) {} }
   try { D.db.exec('CREATE INDEX IF NOT EXISTS claims_status ON claims(status)'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:49' }); } catch (x) {} }
   // حقول الحادث اللي المطالبة بتحتاجها — إضافة فقط، NULL على الصفوف القديمة
-  try { D.db.exec('ALTER TABLE claims ADD COLUMN deadline_alert_at TEXT'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:51' }); } catch (x) {} }
+  // CLAIMSTORE-DUPLICATE-COLUMN-BOOT (٢٥ ديسمبر ٢٠٢٦): العمود بقى في CREATE TABLE فوق، فالـALTER هنا
+  // للقواعد القديمة بس. كان بيترمي على كل بوت على قاعدة جديدة والـduplicate column بيتبلع في procsafe،
+  // فاللوج مليان «كتابة مبتلعة» مش عيب. الفحص قبل الـALTER زي باقي الملف.
+  try { if (!D.db.prepare('PRAGMA table_info(claims)').all().some((c) => c.name === 'deadline_alert_at')) D.db.exec('ALTER TABLE claims ADD COLUMN deadline_alert_at TEXT'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:51' }); } catch (x) {} }
   const have = new Set(D.db.prepare('PRAGMA table_info(incidents)').all().map((c) => c.name));
   for (const [c, t] of [['policy_no', 'TEXT'], ['insurer', 'TEXT'], ['claim_amount', 'REAL']]) if (!have.has(c)) { try { D.db.exec('ALTER TABLE incidents ADD COLUMN ' + c + ' ' + t); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'claimstore.js:53' }); } catch (x) {} } }
   _ok = true;
