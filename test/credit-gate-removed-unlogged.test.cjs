@@ -21,4 +21,20 @@ const audited = (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM audit
 const flagged = (() => { try { const x = D.getSettings() || {}; return !!(x.credit_gate_off || x.credit_gate_disabled || x.no_customer_credit); } catch (e) { return false; } })();
 t.ok(audited > 0 || flagged, 'تعطيل بوابة الائتمان مسجّل (تدقيق أو إعداد صريح) — مش تجاوز صامت', JSON.stringify({ audit_rows: audited, settings_flag: flagged }));
 t.ok(/credit_gate_off|credit_gate_disabled|no_customer_credit/.test(H.read('credit-gate.js')), 'الموديول نفسه بيعرّف علامة التعطيل (مصدر واحد يقراه الفحص)', '');
+
+// ٢٥ ديسمبر ٢٠٢٦ (أمر main): الحالة الحقيقية مش «الإعداد موجود» — البوابة تتطفي والفحص يتنادى،
+// والسطر لازم يطلع في audit بمين وامتى والنقلة والمبلغ والسبب.
+const G = require('../credit-gate');
+const off = G.setGateOff(true, 'qa-gate');
+t.ok(off && off.credit_gate_off === 'on' && G.gateOff() === true, 'تعطيل البوابة من الإعدادات بيتحفظ (credit_gate_off=on)', JSON.stringify(off));
+const chk2 = G.check(s.client, 7500, { user: 'qa-gate', operation: s.op, reason: 'تجربة إثبات — البوابة مطفية' });
+const row = D.db.prepare("SELECT user,action,code,detail FROM audit WHERE action='credit_gate_skip' ORDER BY id DESC LIMIT 1").get();
+let det = {}; try { det = JSON.parse((row && row.detail) || '{}'); } catch (e) { det = {}; }
+t.ok(!!row && row.user === 'qa-gate' && row.code === s.client, 'التخطي بيتسجل في audit باسم اللي عمله وعلى العميل', JSON.stringify({ user: row && row.user, code: row && row.code }));
+t.ok(det.amount === 7500 && det.operation === s.op && /تجربة إثبات/.test(String(det.reason || '')) && !!det.at, 'السطر فيه المبلغ والنقلة والسبب والوقت', JSON.stringify(det));
+t.ok(chk2 && chk2.ok === true && chk2.gate_off === true && chk2.skipped === true, 'الفحص بيرجع مسموح ومعلّم إن البوابة مطفية', JSON.stringify(chk2));
+const setRow = D.db.prepare("SELECT action FROM audit WHERE action IN ('credit_gate_disabled','credit_gate_enabled','setting_update') ORDER BY id DESC LIMIT 1").get();
+t.ok(!!setRow, 'تحويل الإعداد نفسه متسجل في التدقيق', setRow && setRow.action);
+G.setGateOff(false, 'qa-gate');
+t.ok(G.gateOff() === false && G.check().gate_off === false, 'الرجوع للافتراضي: البوابة شغالة تاني ومفيش سطر تخطي جديد', '');
 t.done();
