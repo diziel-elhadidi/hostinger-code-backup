@@ -46,14 +46,19 @@ function sha256(p) {
     hashOk = h === last.sha256;
   }
   // 2026-12-22: DELIVERED لازم يكون متحقَّق **وحديث**. القديم المتسلّم = STALE.
-  const status = (uploaded && ageH <= MAX_DELIVERED_AGE_H) ? 'DELIVERED'
+  // ٢٥ ديسمبر ٢٠٢٦ (BACKUP-CHECK-FALSE-DELIVERED): الحكم كان من «فيه سطر رفع + العمر» بس،
+  // والـsha اللي بيتحسب فوق مش مستخدم في أي حالة — يعني ملف اتغيّر أو اتلف بيتقال عليه DELIVERED.
+  // دلوقتي تطابق البصمة شرط للنجاح، واختلافها حالة فشل صريحة.
+  const hashMismatch = (fileOk === 'present' && !hashOk);
+  const status = (uploaded && ageH <= MAX_DELIVERED_AGE_H && !hashMismatch) ? 'DELIVERED'
+    : hashMismatch ? 'HASH_MISMATCH'
     : uploaded ? 'STALE'
     : (upRec && !verifiedOk) ? 'DELIVERY_FAILED'
     : (fileOk === 'missing' && ageH > MAX_AGE_H) ? 'DELIVERY_FAILED'
     : (ageH > MAX_AGE_H ? 'DELIVERY_FAILED' : 'PENDING');
   console.log([status, 'name=' + last.name, 'kid=' + (last.kid || '-'), 'age_h=' + ageH.toFixed(1), 'file=' + fileOk, 'sha_match=' + hashOk].join(' | '));
 
-  if (check && (status === 'DELIVERY_FAILED' || status === 'STALE')) {
+  if (check && (status === 'DELIVERY_FAILED' || status === 'STALE' || status === 'HASH_MISMATCH')) {
     const already = all.some((x) => x.delivery_failed === true && x.name === last.name);
     if (!already) {
       const rec = {
@@ -64,7 +69,9 @@ function sha256(p) {
         kid: last.kid || null,
         uploaded: false,
         delivery_failed: true,
-        reason: (upRec && !verifiedOk)
+        reason: hashMismatch
+          ? 'بصمة الملف المحلي مش مطابقة للمسجّل في اللوج — الملف اتغيّر أو اتلف'
+          : (upRec && !verifiedOk)
           ? 'سطر الرفع موجود uploaded:true بس مفيش verified (مجلد درايف ما اتأكدش) — مش نجاح'
           : (fileOk === 'missing'
             ? 'النسخة المحلية مش موجودة ومفيش رفع متحقق'
