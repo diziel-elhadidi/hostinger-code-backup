@@ -10,14 +10,14 @@ const path = require('node:path');
 
 const t = (() => { let ok = 0, bad = 0; return {
   ok(c, m, d) { if (c) { ok++; console.log('  ✓ ' + m); } else { bad++; console.log('  ✗ ' + m + (d ? ' — ' + d : '')); } },
-  done() { console.log('\nالنتيجة: ' + ok + ' ✓ / ' + bad + ' ✗'); console.log('COUNTER ok=' + ok + ' bad=' + bad); process.exit(bad ? 1 : 0); },
+  done() { console.log('\nالنتيجة: ' + ok + ' ✓ / ' + bad + ' ✗'); console.log('CHECKS=' + (ok + bad)); console.log('COUNTER ok=' + ok + ' bad=' + bad); process.exit(bad || (ok + bad) === 0 ? 1 : 0); },
 }; })();
 
 // السيرفر بيقدّم /app/* من app-private/app (server.js:5037)، و public/app نسخة بناء مش متتبَّعة في git.
 // فالمقاس هو app-private، وبنشترط إن النسختين متطابقتين (انحراف بينهم = اللي بيتحط في الإنتاج مش اللي اتقاس).
 const FILE = path.join(__dirname, '..', 'app-private', 'app', 'client', 'gis-login.js');
 const PUBLIC_COPY = path.join(__dirname, '..', 'public', 'app', 'client', 'gis-login.js');
-const HARNESS = process.env.GIS_HARNESS || '/workspace/harness/gis-harness.cjs';
+const HARNESS = process.env.GIS_HARNESS || path.join(__dirname, 'harness', 'gis-harness.cjs');
 const NODE_PATH = process.env.GIS_NODE_PATH || '/workspace/harness/node_modules';
 
 function run(which) {
@@ -27,11 +27,8 @@ function run(which) {
   return { rc: r.status, out, get: g };
 }
 
-if (!fs.existsSync(HARNESS)) {
-  console.log('SKIP: هارنس jsdom مش موجود في البيئة دي (' + HARNESS + ') — التيست محتاج jsdom.');
-  console.log('COUNTER ok=0 bad=0');
-  process.exit(0);
-}
+// تيست من غير هارنس = إشارة خضراء كدابة. لازم يفشل.
+if (!fs.existsSync(HARNESS)) { console.error('HARNESS MISSING: ' + HARNESS); console.log('CHECKS=0'); process.exit(1); }
 
 if (fs.existsSync(PUBLIC_COPY)) {
   t.ok(fs.readFileSync(FILE, 'utf8') === fs.readFileSync(PUBLIC_COPY, 'utf8'), 'نسخة app-private (اللي بتتقدم) ونسخة public/app متطابقتين', 'انحراف بين النسختين');
