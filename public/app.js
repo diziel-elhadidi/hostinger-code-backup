@@ -16036,26 +16036,18 @@ async function siteCalcPage() {
 
 // ---------- صفحة التطبيقات /apps (P1) ----------
 function simpleQrSvg(text) {
-  // QR-style deterministic visual matrix (safe offline fallback, zero CDN)
+  // UI-200 (قرار محمد ٢٥ ديسمبر): الـQR كان مصفوفة عشوائية من hash (QR-style visual matrix) — أي حد يصوّره مايوصلش لحاجة.
+  //   بقى QR حقيقي من qr-mini.js (نفس المكتبة اللي شاشة التحقق بخطوتين بتستخدمها)، والاحتياطي نص واضح لو المكتبة مش محمّلة.
   try {
-    let hash = 2166136261;
-    for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
-    const N = 21, cell = 4; let rects = '';
-    const finder = (ox, oy) => {
-      rects += `<rect x="${ox * cell}" y="${oy * cell}" width="${7 * cell}" height="${7 * cell}" fill="#0E1330"/>`;
-      rects += `<rect x="${(ox + 1) * cell}" y="${(oy + 1) * cell}" width="${5 * cell}" height="${5 * cell}" fill="#fff"/>`;
-      rects += `<rect x="${(ox + 2) * cell}" y="${(oy + 2) * cell}" width="${3 * cell}" height="${3 * cell}" fill="#0E1330"/>`;
-    };
-    finder(0, 0); finder(N - 7, 0); finder(0, N - 7);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      if ((x < 8 && y < 8) || (x >= N - 8 && y < 8) || (x < 8 && y >= N - 8)) continue;
-      hash ^= (x * 31 + y * 17); hash = Math.imul(hash, 16777619);
-      if ((hash >>> 30) & 1) rects += `<rect x="${x * cell}" y="${y * cell}" width="${cell}" height="${cell}" fill="#0E1330"/>`;
+    const M = window.dzQR && window.dzQR.matrix ? window.dzQR.matrix(text) : null;
+    if (M && M.length) {
+      const N = M.length, cell = 4; let rects = '';
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (M[y][x]) rects += `<rect x="${x * cell}" y="${y * cell}" width="${cell}" height="${cell}" fill="#0E1330"/>`;
+      return svgEl(`<svg viewBox="0 0 ${N * cell} ${N * cell}" width="96" height="96" role="img" aria-label="QR ${text}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/>${rects}</svg>`);
     }
-    return svgEl(`<svg viewBox="0 0 ${N * cell} ${N * cell}" width="76" height="76" role="img" aria-label="QR ${text}">${rects}</svg>`);
-  } catch { return h('small', { dir: 'ltr', style: 'font-size:10px;word-break:break-all' }, text); }
+  } catch (e) { }
+  return h('small', { dir: 'ltr', style: 'font-size:10px;word-break:break-all' }, text);
 }
-
 async function siteAppsPage() {
   assistRemove(); const pub = await publicInfo(); if (S.meta) return;
   siteEvent('apps');
