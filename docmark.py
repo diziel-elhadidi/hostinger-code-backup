@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 import os as _os
 _CANDS = [_os.environ.get('DIZIEL_WM_FONT'),
+          _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'fonts', 'NotoNaskhArabic-Regular.ttf'),   # 2026-12-25 (DOCMARK-WATERMARK-BROKEN-PROD): الفونت اللي في الشجرة — كان مش في القايمة فبرود كان بيقع على load_default
           '/home/u203575446/diziel-assets/fonts/NotoNaskhArabic-Regular.ttf',
           _os.path.expanduser('~/diziel-assets/fonts/NotoNaskhArabic-Regular.ttf'),
           '/home/u203575446/domains/test.diziel.app/nodejs/fonts/NotoNaskhArabic-Regular.ttf']
@@ -73,7 +74,12 @@ def main():
         except Exception:
             pass
     fs = max(20, int(min(W, H) * 0.036))
-    font = ImageFont.truetype(FONT, fs) if FONT else ImageFont.load_default()
+    # 2026-12-25 (DOCMARK-WATERMARK-BROKEN-PROD): كان بيرجع لـload_default لو الفونت مش موجود —
+    # ده فونت لاتيني من غير أي حرف عربي، فكل حرف عربي بيتحول tofu وsanitize بيحوّله فاصلة عربية،
+    # والنتيجة صورة مختومة بنقط فاضية والبرنامج بيقول ok. الفشل الصامت ده هو العيب: بقى يرمي.
+    if not FONT:
+        raise SystemExit('DOCMARK: مفيش فونت عربي. حط DIZIEL_WM_FONT أو الملف fonts/NotoNaskhArabic-Regular.ttf في الشجرة.')
+    font = ImageFont.truetype(FONT, fs)
     text = sanitize(text, font)
     probe = ImageDraw.Draw(Image.new('RGBA', (8, 8)))
     b = probe.textbbox((0, 0), text, font=font, **_KT)
