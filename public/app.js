@@ -1564,11 +1564,15 @@ function dzLoadFrame(main, k) {
   try { const old = document.getElementById('dzLoad'); if (old) old.remove(); } catch (e) {}
   const box = h('div', { id: 'dzLoad', style: 'position:sticky;top:0;z-index:6' }, h('div', { class: 'panel', style: 'display:flex;gap:8px;align-items:center;background:#FFF8E6;border:1px solid #F0D488;margin:0 0 8px' }, h('b', {}, label || 'بيتحمّل'), h('span', { class: 'muted' }, '— بيتحمّل… (الصفحة اللي فاتت لسه ظاهرة)')));
   main.prepend(box);
+  // UI-230: الشاشة القديمة تفضل ظاهرة (طلب المستخدم ١٩ ديسمبر) بس مش قابلة للضغط وهي قديمة — الضغط عليها كان
+  // بينفّذ إجراءات على بيانات الشاشة اللي فاتت. بنقفل المؤشر لحد ما المحتوى الجديد يرسم.
+  try { main.style.pointerEvents = 'none'; main.setAttribute('aria-busy', 'true'); } catch (e) {}
+  const _unbusy = () => { try { main.style.pointerEvents = ''; main.removeAttribute('aria-busy'); } catch (e) {} };
   try {
-    const mo = new MutationObserver(() => { if (!document.getElementById('dzLoad') || main.children.length > 1 || main.firstElementChild !== box) { box.remove(); mo.disconnect(); } });
+    const mo = new MutationObserver(() => { if (!document.getElementById('dzLoad') || main.children.length > 1 || main.firstElementChild !== box) { box.remove(); _unbusy(); mo.disconnect(); } });
     mo.observe(main, { childList: true });
-    setTimeout(() => { try { if (document.getElementById('dzLoad')) box.remove(); } catch (e) {} }, 15000);
-  } catch (e) {}
+    setTimeout(() => { try { if (document.getElementById('dzLoad')) box.remove(); } catch (e) {} _unbusy(); }, 15000);
+  } catch (e) { _unbusy(); }
 }
 // ---------- ملحق (أ): حدود الحمولة القانونية ----------
 const AXLEMETA = () => (S.meta && S.meta.axle) || { configs: [], ladder: [], rules: [] };
@@ -2487,7 +2491,11 @@ function exportBar(k) {
 
 async function route() {
   closeOverlay(); S.routeN = (S.routeN || 0) + 1; recEl = null;
-  if (!S.meta || S.meta.user.must_change || S.meta.applicant || S.meta.driver || S.meta.agent) return; clearInterval(trkTimer); if (S.meta.portal) return portalRoute(); pillsOwner(); shell();
+  if (!S.meta || S.meta.user.must_change || S.meta.applicant || S.meta.driver || S.meta.agent) return; clearInterval(trkTimer); if (S.meta.portal) return portalRoute(); pillsOwner();
+  // UI-230: shell() بيعيد بناء القايمة والهيدر مع كل تنقل، فمكان التمرير في القايمة كان بيرجع. بنحفظه ونرجّعه.
+  const _navScroll = (() => { try { const el = document.querySelector('.side'); return el ? el.scrollTop : null; } catch (e) { return null; } })();
+  shell();
+  if (_navScroll != null) { try { const el = document.querySelector('.side'); if (el) el.scrollTop = _navScroll; } catch (e) {} }
   const parts = location.hash.replace(/^#\//, '').split('?')[0].split('/'); const k = parts[0] || 'dashboard'; const main = $('#main'); dzLoadFrame(main, k);
   if (DZ_SAMPLE_API[k]) { let __st = 0; const __tick = async () => { try { const m = $('#main'); if (!m || m !== main) return; if (!window.__dzSample) window.__dzSample = await api('sample-status'); const n = ((window.__dzSample || {}).screens || {})[DZ_SAMPLE_API[k]] || 0; if (n > 0 && !m.querySelector('.dz-sample')) m.prepend(dzSampleBadge()); } catch (e) { } if (++__st < 8) setTimeout(__tick, 700); }; setTimeout(__tick, 900); }
   if (DZ_EMPTY_NOTE.includes(k)) setTimeout(() => { try { const m = $('#main'); if (!m || m !== main) return; if (m.querySelector('table tbody tr') || m.querySelector('.kcard')) return; const tx = (m.innerText || ''); if (/مفيش|لا توجد|لسه/.test(tx)) return; m.prepend(h('p', { class: 'muted', style: 'padding:12px 6px;line-height:1.9;border:1px dashed #c8a24a;border-radius:8px;margin:8px 0' }, 'مفيش بيانات لسه — الشاشة شغالة ومفيش أي سجل مسجل فيها لحد دلوقتي. أول ما يتسجل أول سجل هيتضاف، هيظهر هنا فورًا. مفيش أرقام وهمية ولا بيانات مزروعة.')); } catch (e) { } }, 1700);   // h55: الفلتر في الرابط بعد ? مش جزء من المسار
