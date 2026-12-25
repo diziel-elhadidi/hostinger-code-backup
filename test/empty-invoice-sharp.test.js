@@ -32,5 +32,4 @@ try { IN.createFromOp({ opCode: 'OP-S-OK', dueDays: null, user: 'admin', notes: 
 ok(!e2, 'النقلة المعتمدة بتصدر عادي (الحارس مش بيمنع الكل)', e2 && e2.message);
 
 console.log('\nEMPTY-INVOICE: ' + (fails ? 'FAILED ' + fails : 'ALL PASS'));
-try { H.done(); } catch (e3) {}
 process.exit(fails ? 1 : 0);
