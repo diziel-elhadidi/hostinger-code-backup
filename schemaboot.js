@@ -26,6 +26,63 @@ if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
 
 function q(name) { return '"' + String(name).replace(/"/g, '""') + '"'; }
 
+// MISSING-TABLES-SWALLOW-WRITES (بند 55، مسار المحاسب والمراجع):
+// الإقلاع بينفّذ applyOn بـ{schema:false} (أعمدة بس) عشان مايشغّلش schema.sql كله على قاعدة موجودة.
+// النتيجة: أي جدول اتضاف لـschema.sql بعد ما القاعدة اتعملت (debt_plans · debt_invoices · debt_installments ·
+// deposit_receipts · client_truck_asks · campaigns · content_items · doc_decision …) عمره ما بيتعمل،
+// والكود بيحاول يكتب فيه والخطأ بيتبلع (swallowed_write) ⇒ الشاشة بتقول «تم» ومفيش حاجة اتحفظت.
+// الحل: إنشاء **الجداول الناقصة بس** من schema.sql — مفيش ALTER، مفيش DROP، مفيش كتابة بيانات.
+// مفيش لمس جدول موجود، فمفيش خطر على برود.
+function splitCreateTables(sql) {
+  const out = [];
+  const kw = 'CREATE TABLE IF NOT EXISTS';
+  let i = sql.toUpperCase().indexOf(kw);
+  while (i >= 0) {
+    const start = i;
+    let j = i + kw.length;
+    while (j < sql.length && /\s/.test(sql[j])) j++;
+    let name = '';
+    if (sql[j] === '"' || sql[j] === '`' || sql[j] === '[') {
+      const q = sql[j] === '[' ? ']' : sql[j]; let k = j + 1;
+      while (k < sql.length && sql[k] !== q) k++;
+      name = sql.slice(j + 1, k); j = k + 1;
+    } else {
+      let k = j; while (k < sql.length && !/[\s(]/.test(sql[k])) k++;
+      name = sql.slice(j, k); j = k;
+    }
+    while (j < sql.length && /\s/.test(sql[j])) j++;
+    if (sql[j] !== '(') { i = sql.toUpperCase().indexOf(kw, start + kw.length); continue; }
+    let depth = 0, end = -1;
+    for (let k = j; k < sql.length; k++) {
+      const ch = sql[k];
+      if (ch === '(') depth++;
+      else if (ch === ')') { depth--; if (depth === 0) { end = k; break; } }
+    }
+    if (end < 0) break;
+    let semi = sql.indexOf(';', end);
+    if (semi < 0) semi = sql.length - 1;
+    out.push({ name: name, sql: sql.slice(start, semi + 1) });
+    i = sql.toUpperCase().indexOf(kw, semi + 1);
+  }
+  return out;
+}
+
+function createMissingTables(db, opts = {}) {
+  const schemaPath = opts.schemaPath || path.join(__dirname, 'schema.sql');
+  if (!fs.existsSync(schemaPath)) return { skipped: 'no schema.sql at ' + schemaPath, created: [], failed: [] };
+  const sql = fs.readFileSync(schemaPath, 'utf8');
+  const have = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => String(r.name)));
+  const out = { created: [], failed: [] };
+  for (const t of splitCreateTables(sql)) {
+    if (have.has(t.name)) continue;
+    try { db.exec(t.sql); out.created.push(t.name); have.add(t.name); }
+    catch (e) { out.failed.push(t.name + ': ' + String((e && e.message) || e)); }
+  }
+  if (out.created.length) console.log('[schemaboot] جداول ناقصة اتعملت (' + out.created.length + '): ' + out.created.join(', '));
+  if (out.failed.length) console.error('[schemaboot] فشل إنشاء جداول ناقصة: ' + out.failed.join(' | '));
+  return out;
+}
+
 function applyOn(db, opts = {}) {
   const schemaPath = opts.schemaPath || path.join(__dirname, 'schema.sql');
   const colsPath = opts.colsPath || path.join(__dirname, 'schema-cols.json');
@@ -90,7 +147,7 @@ function apply(opts = {}) {
   return out;
 }
 
-module.exports = { apply, applyOn, DATA_DIR };
+module.exports = { apply, applyOn, createMissingTables, splitCreateTables, DATA_DIR };
 
 if (require.main === module) {
   const r = apply();
