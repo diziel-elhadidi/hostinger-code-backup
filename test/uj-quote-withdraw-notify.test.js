@@ -34,6 +34,10 @@ ins('offers', { code: 'OF-W1', client: 'CL-W1', market: 'نعم', status: 'مف�
 ins('supplier_quotes', { code: 'SQ-W1', offer: 'OF-W1', supplier: 'SP-W1', status: Q.ST ? Q.ST.accepted : 'مقبول', price: 5000, client_price: 5500, trucks: 1, accepted_via: 'العميل', accepted_at: D.now(), cancel_until: future });
 const h = D.hashPw('pw');
 db.prepare('INSERT INTO users(username,name,role,party,salt,hash,active,must_change) VALUES(?,?,?,?,?,?,1,0)').run('clw1', 'عميل سحب', 'portal', 'CL-W1', h.salt, h.hash);
+// 2026-12-25 (PERMS-5-FAILCLOSED = قرار أمني صح): الإشعار للعميل بيمشي على صلاحية «عروض»،
+// وهي منح صريح (partyroles.js:52 EXPLICIT_GRANT) — مش افتراضي من المصفوفة. الفيكستشر كان
+// بيزرع مستخدم بوابة بلا perms، فبقى صفر مستلمين بعد القرار. بنزرع المنح صريح هنا.
+db.prepare("UPDATE users SET perms=? WHERE username='clw1'").run(JSON.stringify({ offers: true }));
 
 const c = K.computeAll();
 const qrow = () => db.prepare("SELECT * FROM supplier_quotes WHERE code='SQ-W1'").get();
