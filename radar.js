@@ -48,7 +48,7 @@ function save(truck, driver, body) {
 }
 // UJ-RADAR-RADIUS-SETTINGS (قرار محمد ٢٥ ديسمبر): العميل يختار نطاق البحث من قايمة في الإعدادات.
 // القايمة من settings.radar_radii — أرقام بالكيلومتر أو «مصر كل»؛ ولو الإعداد غلط بنرجع الافتراضي.
-const RADII_DEFAULT = [10, 50, 100, 250, 500, 'مصر كل'];
+const RADII_DEFAULT = [25, 50, 100, 250];   // UJ-RADAR-RADIUS-FROM-SETTINGS (قرار محمد ٢٥ ديسمبر): بذرة الأدمن — بتتعدل من الإعدادات
 function radii() {
   let v = null;
   try { v = (D.getSettings() || {}).radar_radii; } catch (e) { v = null; }
