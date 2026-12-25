@@ -26,22 +26,24 @@ function countMarks(out) {
 // `ok `/`x ` إنجليزي، `PASS `/`FAIL ` (١٢٢ ملف)، `OK — … N/N فحص` (٣٠+ ملف)، `YES`/`NO` + `RESULT PASS n/n`،
 // و`N passed, M failed`. النسخة الأولى كانت بتعرف العربي والإنجليزي بس، فسجّلت ~٣٩ ملف سليم «no-verdict».
 // ده نفس نوع الغلط اللي كلود لقطه: الحكم لازم يقرأ اللي الملف بيقوله فعلاً، مش لهجة واحدة.
-const FAIL_LINE = /^(?:✗|✘|✖|×|x[ \t]|X[ \t]|FAIL\b|FAILED\b|not ok\b|NO[ \t]|NO$|RESULT\s+FAIL)/;
+// MARKS-START-OF-LINE-ONLY: العلامة لازم تكون في أول السطر — `x ` أو `✗` جوه نص أو مصفوفة مش فشل.
+// و`x` متبوعة بـ`=` أو رقم = بيانات (x = 5)، مش علامة.
+const FAIL_LINE = /^(?:✗|✘|✖|×|x[ \t](?![=\d])|X[ \t](?![=\d])|FAIL\b|FAILED\b|not ok\b|NO[ \t]|NO$|RESULT[ \t]+FAIL)/;
 const PASS_LINE = /^(?:✓|✔|ok[ \t]|ok$|OK[ \t]|OK$|pass[ \t]|pass$|PASS[ \t]|PASS$|PASSED\b|YES[ \t]|YES$|RESULT\s+PASS)/;
 function judge(out, rc) {
   const s = String(out || '');
   const lines = s.split('\n').map((l) => l.replace(/^[ \t]+/, ''));
   // (١) ملخصات عددية بكل لهجات الشجرة
   let sumFail = null, sumPass = 0, m;
-  if ((m = s.match(/(\d+)\s*ناجح\s*[،,]\s*(\d+)\s*فاشل/))) { sumPass = +m[1]; sumFail = +m[2]; }
-  else if ((m = s.match(/(\d+)\s*passed?\s*[،,·]\s*(\d+)\s*failed?/i))) { sumPass = +m[1]; sumFail = +m[2]; }
-  else if ((m = s.match(/pass\s*=\s*(\d+)\s*fail\s*=\s*(\d+)/i))) { sumPass = +m[1]; sumFail = +m[2]; }
-  else if ((m = s.match(/RESULT\s+(PASS|FAIL)\s+(\d+)\s*\/\s*(\d+)/i))) {
+  if ((m = s.match(/(\d+)[ \t]*ناجح[ \t]*[،,][ \t]*(\d+)[ \t]*فاشل/))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/(\d+)[ \t]*passed?[ \t]*[،,·][ \t]*(\d+)[ \t]*failed?/i))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/pass[ \t]*=[ \t]*(\d+)[ \t]*fail[ \t]*=[ \t]*(\d+)/i))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/RESULT[ \t]+(PASS|FAIL)[ \t]+(\d+)[ \t]*\/[ \t]*(\d+)/i))) {
     if (m[1].toUpperCase() === 'PASS') { sumPass = +m[2]; sumFail = Math.max(0, +m[3] - +m[2]); }
     else { sumPass = 0; sumFail = 1; }
   }
   else if ((m = s.match(/✓\s*(\d+)[^\n]{0,24}?✗\s*(\d+)/)) || (m = s.match(/(\d+)\s*✓[^\n]{0,24}?(\d+)\s*✗/))) { sumPass = +m[1]; sumFail = +m[2]; }
-  else if ((m = s.match(/(\d+)\s*\/\s*(\d+)\s*(?:فحص|ok\b|OK\b)/))) { sumPass = +m[1]; sumFail = Math.max(0, +m[2] - +m[1]); }
+  else if ((m = s.match(/(\d+)[ \t]*\/[ \t]*(\d+)[ \t]*(?:فحص|ok\b|OK\b)/))) { sumPass = +m[1]; sumFail = Math.max(0, +m[2] - +m[1]); }
   // (٢) سطور العلامات — سطر بيبدأ بالعلامة، مش أي علامة في نص السطر
   const failLines = lines.filter((l) => FAIL_LINE.test(l)).length;
   const passLines = lines.filter((l) => PASS_LINE.test(l)).length;
