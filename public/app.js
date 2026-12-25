@@ -11643,7 +11643,7 @@ async function portalProject(code) {
     h('div', { class: 'p-list' }, (d.team || []).length ? d.team.map(t => h('div', { class: 'ship', style: 'cursor:default' },
       h('div', { class: 'ship-h' }, h('b', {}, t.name || t.username), h('span', { class: 'badge' }, t.role)),
       h('div', { class: 'muted' }, [t.username, (t.perms || []).map(k => (PERM_AR[k] || k)).join('، ')].filter(Boolean).join(' • ')),
-      h('div', { style: 'margin-top:6px' }, h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('portal/projects/' + encodeURIComponent(code) + '/team/' + t.id + '/delete', { method: 'POST', body: {} }); toast('اتشال من المشروع'); portalProject(code); } catch (e) { toast(tr(e.message), true); } } }, 'شيل من المشروع')))
+      h('div', { style: 'margin-top:6px' }, h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm(`تشيل ${t.name || t.username || 'الموظف'} (${t.role || 'بدون دور'}) من فريق المشروع؟ مش هيشوف نقلات ولا فلوس المشروع تاني.`, 'شيله', true)) return; try { await api('portal/projects/' + encodeURIComponent(code) + '/team/' + t.id + '/delete', { method: 'POST', body: {} }); toast('اتشال من المشروع'); portalProject(code); } catch (e) { toast(tr(e.message), true); } } }, 'شيل من المشروع')))
       ) : h('div', { class: 'panel muted' }, 'مفيش موظفين مسندين على المشروع. الموظف المسند بيشوف نقلات وفلوس المشروع ده بس.'))) : null;
   portalShell('projects', back,
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, d.name), h('span', { class: 'badge', style: 'background:' + (BG[d.status] || '#eee') }, d.status)),
