@@ -5,11 +5,53 @@
 ## الخلاصة
 
 - البنود المطلوبة (تبويب «تيستات مطلوبة» 86 + قايمة الـ١٠١ + `UJ-ACC-08` و`UJ-MT-02`، من غير تكرار): **120**.
-- ليها تيست باسم البند يفشل على الأب ويعدّي على الإصلاح: **90**. **من غير تيست: 30** (القايمة في الآخر).
+- ليها تيست باسم البند يفشل على الأب ويعدّي على الإصلاح: **93**. **وبتيست موجود على instinct: 6. من غير دليل: 21** (القايمة في الآخر).
 - كل ملفات التيست بتعدّي على HEAD (اتشغّلت من جديد بعد دمج `4a56023e`).
 - **27 منها بتفشل على `1f53202d`** (متعلّمة ❌)، يعني إصلاحها في الفرع ومش في الكوميت ده.
 - **33** منها غلاف `_wrap.js` حوالين تيست موجود (بيشغّله ويطلّع سطوره بكود البند). بعض التيستات دي فحص على نص المصدر مش سلوك.
 - **6** سطر فشلها على الأب «دالة أو ملف ناقص» مش نتيجة سلوك، فدليلها أضعف (متعلّمة ⚠️).
+
+## تيستات موجودة على فروع instinct (سجّلتها وماكتبتش غيرها)
+
+اتشغّلت بملف الفرع على الأب (خرج بكود ١) وعلى الإصلاح (كود ٠). الملفات **مش منسوخة** على فرعي (ماعدا `i18n-visible-strings.test.js` الموجود أصلًا).
+
+### BANK-ACCOUNT-ADD-FORM-MISSING
+- التيست: `test/bank-account-add-form.test.js` على `instinct/accountant-6a`
+- الأب `82e6c457` ← فشل: `✗ BANK-FORM: الفورم مضاف في شاشة المطابقة البنكية`
+- الإصلاح `f85468b2` ← نجح
+- الإصلاح **مش مدموج** هنا؛ التيست بيفشل على release-merge (df144659) وعلى 1f53202d.
+
+### UNSET-APPROVAL-DEFAULTS-TO-APPROVED
+- التيست: `test/unset-approval-not-auto-approved.test.js` على `instinct/accountant-6a`
+- الأب `2d92a8a5` ← فشل: `✗ UNSET-APPROVAL: كل D.insert لعرض/نقلة بيكتب approval وقت الإنشاء`
+- الإصلاح `022fb4b5` ← نجح
+- الإصلاح **مش مدموج**؛ بيفشل على release-merge وعلى 1f53202d. الفحص على نص المصدر.
+
+### I18N-VISIBLE-STRINGS-513
+- التيست: `test/i18n-visible-strings.test.js` على `instinct/accountant-6a`
+- الأب `5cb92cf4` ← فشل: `✗ سكربت البوابة موجود (scripts/i18n-visible-strings.js)`
+- الإصلاح `2ea63452` ← نجح
+- الإصلاح مدموج، بس **البوابة حمرا على HEAD**: نسخة التيست اللي في الفرع فيها FAIL 2 (نصوص ظاهرة جديدة من غير ترجمة). فشل الأب ملف ناقص ⚠️.
+
+### UJ-MONEY-01
+- التيست: `test/uj-money-01-client-credit-source.test.js` على `instinct/client-path-1225`
+- الأب `87e53925` ← فشل: `✗ UJ-MONEY-01: الرصيد الدائن المتاح على الطرف من client_credits = ٣٠٠`
+- الإصلاح `fdedec5e` ← نجح
+- الإصلاح **مش مدموج**؛ بيفشل على release-merge وعلى 1f53202d.
+
+### UJ-PAY-04-1
+- التيست: `test/uj-pay-04-1-physical-holder-required.test.js` على `instinct/client-path-1225`
+- الأب `ebaa5b6e` ← فشل: `x UJ-PAY-04-1: مستند ورقي من غير اسم المسؤول → مرفوض`
+- الإصلاح `5ee3a971` ← نجح
+- الإصلاح **مش مدموج**؛ بيفشل على release-merge وعلى 1f53202d.
+
+### PORTAL-PAYMENT-NO-IDEMPOTENCY
+- التيست: `test/portal-payment-no-idempotency.test.js` على `instinct/client-path-1225`
+- الأب `51befe5e` ← فشل: `✗ PORTAL-PAYMENT-NO-IDEMPOTENCY: الإعادة ٢٠٠ مش ٤٠٩ :: 409`
+- الإصلاح `26b727a8` ← نجح
+- الإصلاح مدموج وبيعدّي على release-merge.
+
+تيستات instinct تانية مش دليل (بتعدّي على الأب): `uj-empty-invoice-no-ledger.test.js` · `uj-maint-01-sharp/route.test.js` · `uj-money-02-*.test.js`. و`empty-client-class-skips-deposit-code.test.js` بيفشل حتى على إصلاحه (متوقع إن المقاول معفي)، فكتبت تيست تاني.
 
 ## انتبه قبل الدمج
 
@@ -233,6 +275,12 @@
 - الإصلاح `c95748d9` ← نجح: 6 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
+### INFRA-ENFORCE-CONFLICT
+- التيست: `test/infra-enforce-conflict.named.test.cjs`
+- الأب `963a7a8f` ← فشل: `✗ x INFRA-ENFORCE-CONFLICT: الاعتماد بيعدّي والرخصة مرفوعة — 400 {"error":"ارفع مستندات الشاحنة المطلوبة قبل الاعتماد: ترخيص (نوع المركبة: تريلا)","error_en":"Something w`
+- الإصلاح `36902699` ← نجح: 1 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
 ### INTEG-HEAD-MOVES-DIRECT
 - التيست: `test/integ-head-moves-direct.named.test.cjs` (غلاف على `test/prod-branch-guards.test.js`)
 - الأب `a75357dc` ← فشل: `✗ x INTEG-HEAD-MOVES-DIRECT: PROD-BRANCH-UNDOCUMENTED: السكربتين والتوثيق موجودين`
@@ -251,6 +299,12 @@
 - الإصلاح `1cf342fe` ← نجح: 2 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 - ملاحظة: العيب دخل في `4bc2a02e` واتصلّح في `1cf342fe`.
+
+### MERGE-DROPPED-CODE
+- التيست: `test/merge-dropped-code.named.test.cjs`
+- الأب `fd8acd8a` ← فشل: `✗ x MERGE-DROPPED-CODE: kaVolumeTiers متصدّرة من pricing — undefined`
+- الإصلاح `f9d08c0a` ← نجح: 3 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
 
 ### MISSING-TABLES-SWALLOW-WRITES
 - التيست: `test/missing-tables-swallow-writes.named.test.cjs`
@@ -505,6 +559,12 @@
 - الإصلاح `4e35c10f` ← نجح: 7 ✓ / 0 ✗
 - على `1f53202d`: ❌ فشل
 
+### EMPTY-CLIENT-CLASS-SKIPS-DEPOSIT
+- التيست: `test/empty-client-class-skips-deposit.named.test.cjs`
+- الأب `e39a42eb` ← فشل: `✗ x EMPTY-CLIENT-CLASS-SKIPS-DEPOSIT: فئة فاضية = البوابة مقفولة (بيدفع عربون) — {"ok":true,"why":"CLIENT_EXEMPT","mode":"warn","client_class":null}`
+- الإصلاح `e680e9b2` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
 ### FACE-REF-DEAD-READERS
 - التيست: `test/face-ref-dead-readers.named.test.cjs` (غلاف على `test/face-ref-dead-readers.test.cjs`)
 - الأب `84f2212a` ← فشل: `✗ x FACE-REF-DEAD-READERS: (١) assigngate.faceCheck: مرجع ميت = مش معتمدة`
@@ -593,7 +653,7 @@
 - على `1f53202d`: ✅ نجح
 - ملاحظة: بند مطلوب بالاسم. الفرع المرجعي `e39aa8ed` مش موجود (`instinct/proof-19-1225` راسه `d96e489f` وفيه التيست القديم بس). كوميت الإصلاح لقيته بالبحث في الكود: `b0e36178` (WP-13) هو اللي ضاف كشف مصاريف العربية. التيست القديم بيعدّي على أبو `d443d695` لأن `b0e36178` قبله. جزء حساب المالك (`caracct`) موجود من أول snapshot (`827cb7fc`).
 
-## بنود من غير تيست (30)
+## بنود من غير تيست (21)
 
 دي **مش محكوم عليها** إنها شغالة أو «محتاج بناء». محتاجة شغل تاني.
 
@@ -601,8 +661,12 @@
 
 الأب الأقرب بيعدّي، أو الفشل عليه من البيئة (envguard) أو من ملف ناقص.
 
-`EMPTY-INVOICE-NO-LEDGER` · `HARDCODED-IS-TEST-FILTER-IN-9-PLACES` · `PERM-BY-ROLE-FULL` · `INFRA-ENFORCE-CONFLICT` · `MERGE-DROPPED-CODE` · `SETTLE-GATE-POD-AND-OWNERLOCK` · `UJ-DB-TRIG-01` · `UJ-MAINT-01` · `uj-ct07` · `SCHEMA-COLS-TRUTH-TEST-BROKEN` · `WB-03`
+`EMPTY-INVOICE-NO-LEDGER` · `HARDCODED-IS-TEST-FILTER-IN-9-PLACES` · `PERM-BY-ROLE-FULL` · `UJ-MONEY-02` · `SETTLE-GATE-POD-AND-OWNERLOCK` · `UJ-DB-TRIG-01` · `UJ-MAINT-01` · `uj-ct07` · `SCHEMA-COLS-TRUTH-TEST-BROKEN` · `WB-03`
+
+ملاحظات: `UJ-DB-TRIG-01` كتبت له فحص إن كل triggers الحذف بتترجم، وعدّى على كل الأنواع في التاريخ (العيب على قاعدة برود القديمة، مش على مخطط جديد)، فمسحت التيست. `uj-ct07`: الأب مافيهوش `contractarchive.js` خالص.
 
 ### ماتكتبش لها تيست لسه
 
-`UJ-MONEY-01` · `UJ-MONEY-02` · `APP-CARGO-VALUE-FIELD` · `BANK-ACCOUNT-ADD-FORM-MISSING` · `DOC-TEMPLATE-ENGINE` · `DRILL-TEMPLATE-CACHE-MAKES-RUNS-NON-REPRODUCIBLE` · `DWELL-ACK-CLOSED-BY-CODE-COMMENT` · `I18N-VISIBLE-STRINGS-4065` · `I18N-VISIBLE-STRINGS-513` · `REAL-FLEET-CANNOT-PASS-DOC-GATE` · `BOL-ISSUE-PRINT-GATE-400` · `EMPTY-CLIENT-CLASS-SKIPS-DEPOSIT` · `PENDING-ACCOUNT-HANG` · `PORTAL-PAYMENT-NO-IDEMPOTENCY` · `SHIPMENT-ORDER-500` · `TRACK-CLIENT-HIDDEN-FIELDS` · `TRACK-CLIENT-LIVE-MAP` · `UJ-PAY-04-1` · `UNSET-APPROVAL-DEFAULTS-TO-APPROVED`
+ما لقيتش كوميت إصلاح أقدر أثبت عليه أب يفشل. `DWELL-ACK` الـ410 فيه مقصود والاعتراض على غياب قرار موثق، فمحتاج قرار مش تيست.
+
+`APP-CARGO-VALUE-FIELD` · `DOC-TEMPLATE-ENGINE` · `DRILL-TEMPLATE-CACHE-MAKES-RUNS-NON-REPRODUCIBLE` · `DWELL-ACK-CLOSED-BY-CODE-COMMENT` · `I18N-VISIBLE-STRINGS-4065` · `REAL-FLEET-CANNOT-PASS-DOC-GATE` · `BOL-ISSUE-PRINT-GATE-400` · `PENDING-ACCOUNT-HANG` · `SHIPMENT-ORDER-500` · `TRACK-CLIENT-HIDDEN-FIELDS` · `TRACK-CLIENT-LIVE-MAP`
