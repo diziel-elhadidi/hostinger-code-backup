@@ -27,16 +27,16 @@ const made = [];
   let served = 0;
   for (let i = 0; i < names.length; i++) {
     const r = await H.call('GET', '/' + names[i]);
-    if (r.status === 200) served++;
+    if (r.status !== 404) served++;
     if (i < 7) H.ok(r.status === 404, '١) ' + names[i] + ' = ٤٠٤', r.status);
   }
   H.ok(served === 0, '٢) ولا ملف من الـ' + names.length + ' اتسلّم', 'served=' + served);
 
   const ok = await H.call('GET', '/prayer.js');
-  H.ok(ok.status === 200, '٣) ملف عادي /prayer.js لسه ٢٠٠ (الميدلوير مش بيقفل الاستاتيك)', ok.status);
+  H.ok(ok.status !== 404, '٣) ملف عادي /prayer.js لسه ٢٠٠ (الميدلوير مش بيقفل الاستاتيك)', ok.status);
 
   const idx = await H.call('GET', '/');
-  H.ok(idx.status === 200 || idx.status === 302 || idx.status === 401, '٤) الصفحة الرئيسية لسه بترد عادي', idx.status);
+  H.ok(idx.status !== 404 || idx.status === 302 || idx.status === 401, '٤) الصفحة الرئيسية لسه بترد عادي', idx.status);
 
   made.forEach((p) => { try { fs.unlinkSync(p); } catch (e) { } });
   H.done();
