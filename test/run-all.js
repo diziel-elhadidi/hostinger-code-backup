@@ -9,7 +9,7 @@ function sweepDrills(why) { try { const r = require('./_drill').sweep({ minAgeMi
 // 2026-12-22 (أمر main): SKIP مش نجاح. المسار الغلط = فشل صريح، وصفر فحوص = فشل صريح.
 // 2026-12-22 (أمر main): التدريب يبدأ من نسخة حقيقية منضّفة (548 جدول) مش مجلد فاضي (82).
 const { spawnSync } = require('node:child_process');
-const { countMarks } = require('./_marks');   // HARNESS-ENGLISH-OK-MARKERS
+const M = require("./_marks");   // HARNESS-ENGLISH-OK-MARKERS + الحكم الموحّد judge()
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
@@ -100,7 +100,7 @@ if (!tpl.template) {
 console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'tables=' + tpl.tables + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
 if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه ' + tpl.tables + ' جدول — أقل من مخطط برود (548).');
 
-let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; const warnFiles = [];
+let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0, noVerdict = 0, markFails = 0; const rows = []; const warnFiles = []; const failRows = [];
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
 let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
@@ -171,22 +171,22 @@ for (const f of files) {
     const fail = Math.max(freeFail, sumFail);
     return { pass, fail, src: hasSum ? 'summary-marks' : 'markers' };
   };
-  const cc = counts(out); const pass = cc.pass; const fail = cc.fail;
+  // 2026-12-25 (TEST-HARNESS-TRUTH، قرار محمد ٦:١٧ م + مراجعة كلود ٦:٣٣ م): الحكم من الطباعة،
+  // ومصدره الواحد test/_marks.js:judge — نفس اللي بوابة النشر بتستخدمه. مفيش نسختين للحكم.
+  // سطر بيبدأ بـ✗ أو x = فشل · عدّاد ✗ أكبر من صفر = فشل · «0 ✗» / PASSED / ALL OK = نجاح.
+  const V = M.judge(out, r.status);
+  const pass = V.pass, fail = V.fail;
   checks += pass + fail;
-  // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
-  // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
-  const saidSkip = /^\s*SKIP/m.test(out);
-  // 2026-12-25 (أمر main): كود الخروج هو الحكم الوحيد — مفيش استنتاج من نص التيست.
-  // ملف خرج ٠ وفيه سطر بيبدأ بـ✗ = WARN في تقرير منفصل (تيست بايظ محتاج إصلاح)، مش فشل.
-  const warnMark = r.status === 0 && /^\s*✗/m.test(out);
-  const status = r.status === 0 ? 'OK'
-    : r.status === 1 ? 'FAIL'
-    : (r.status === 2 && saidSkip) ? 'SKIP'
-    : 'CRASH';
+  const status = V.status, why = V.why;
   if (status === 'SKIP') skipped++;
-  else if (status === 'OK') { okFiles++; if (warnMark) { warned++; warnFiles.push(f); } }
-  else { bad++; if (status === 'CRASH') crashed++; }
-  rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
+  else if (status === 'OK') okFiles++;
+  else {
+    bad++; if (status === 'CRASH') crashed++;
+    if (why === 'no-verdict') noVerdict++;
+    else if (why.indexOf('marks=') === 0) markFails++;
+    failRows.push(status + '\t' + f + '\t' + why + '\t✓' + pass + ' ✗' + fail);
+  }
+  rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail} ${why}`);
   finished++;
   if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }
@@ -194,7 +194,8 @@ for (const f of files) {
 sweepDrills('end');
 seed.dropTemplate();
 console.log('\n' + rows.join('\n'));
-if (warnFiles.length) console.log('\nWARN-FILES ' + warned + ' — خرجوا ٠ وفيهم سطر ✗ (تيستات محتاجة إصلاح، مش دليل نجاح):\n' + warnFiles.map((x) => 'WARN  ' + x).join('\n'));
+console.log('\nFAIL-REASONS marks=' + markFails + ' no-verdict=' + noVerdict + ' (كلهم فشل صريح — مش دليل نجاح)');
+if (failRows.length) console.log('\nFAIL-ROWS\n' + failRows.join('\n'));
 printTotal(null);
 
 // (٣) صفر فحص = مفيش دليل. فشل صريح بدل «كله تمام».
