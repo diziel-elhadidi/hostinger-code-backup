@@ -8,3 +8,4 @@
 ops-smoke.test.js|ENV_NO_LIVE_SERVER|رسالة التيست نفسها: «فشل عند: /api/version · /api/health · / · /staff/ · /client/» و«/api/health رجّع 000 (متوقع 200)» — التيست بيضرب سيرفر حي على 127.0.0.1 ومفيش سيرفر شغال جوه نسخة البوابة
 uj-load-23-verify-page.test.cjs|ENV_LOOPBACK_BLOCKED|نص التيست نفسه: «SKIP: البيئة دي بتمنع الاتصال على 127.0.0.1 — صفحة التحقق مش قابلة للاختبار»
 uj-ci-01.test.cjs|ENV_NO_LIVE_SERVER|مخرجات التيست نفسها: «FAIL فحص الصحة — /api/health رجّع 000 (متوقع 200) | FAIL الصفحة الرئيسية — / رجّع 000 (متوقع 200)» على http://127.0.0.1:33729
+uj-docviewer-20261222.test.js|ENV_NO_PY39|pylibs/PIL مبني لـcpython-39 ومفيش python 3.9 على السيرفر (٣٫٧/٣٫٨/٣٫١١ بس؛ /opt/venv/sockfence/bin/python3.9 سمبوليك مكسور) — docmark.py مش قادر يقوم، والختم المائي واقف على برود كمان (DOCMARK-WATERMARK-BROKEN-PROD)
