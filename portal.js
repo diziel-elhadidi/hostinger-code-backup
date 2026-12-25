@@ -2978,14 +2978,14 @@ async function route(ctx) {
       const sum = rows.reduce((z, r) => z + Number(r.amount || 0), 0);
       return send(res, 200, { rows, total: Math.round(sum * 100) / 100, today, kind: xc.kind }), true;
     }
-    if (p[1] === 'credit-limit' && !p[2] && method === 'GET') {   // credit-limit: الحد الائتماني والتعرّض وسجل القرار
-      const xc2 = context(u); if (!xc2) throw noParty(); if (!xc2.perms.accounts) throw forbid('الحد الائتماني محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
+    if (p[1] === 'credit-limit' && !p[2] && method === 'GET') {   // credit-limit: شروط السداد للعميل والتعرّض وسجل القرار
+      const xc2 = context(u); if (!xc2) throw noParty(); if (!xc2.perms.accounts) throw forbid('شروط السداد محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
       const pc2 = xc2.p;
       let decisions = [];
       try {
         decisions = D.db.prepare("SELECT at, user, detail FROM audit WHERE action='credit_change' AND entity='parties' AND code=? ORDER BY id DESC LIMIT 5").all(pc2.code).map((r) => {
           let dd = {}; try { dd = JSON.parse(r.detail || '{}'); } catch (e) { dd = {}; }
-          const nm = dd.field === 'credit_limit' ? 'حد الائتمان' : dd.field === 'credit_days' ? 'أيام السماح' : (dd.field || '');
+          const nm = dd.field === 'credit_limit' ? 'شروط السداد' : dd.field === 'credit_days' ? 'أيام السماح' : (dd.field || '');   // CREDIT-GATE: العميل مايشوفش المصطلح المحظور
           const to = (dd.to == null || dd.to === '') ? 'غير محدد' : Number(dd.to).toLocaleString('en-US');
           return { at: r.at, by: r.user || '', field: dd.field || '', to: dd.to, label: nm + ' ← ' + to + ' — اعتمده ' + (r.user || '-') + ' في ' + String(r.at || '').slice(0, 10) };
         });

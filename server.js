@@ -443,10 +443,9 @@ const ownerShield = (u, t) => { if (!t) return; const on = require('./backupx').
 const qtyAsk = (u, code, qty, unit) => NT.safe(() => NT.notify(NT.staff(['operations', 'acc_mgr', 'admin', 'executive']).filter(id => id !== u.id), { title: 'كمية فعلية بانتظار الاعتماد', body: `${u.name || u.username} سجّل ${qty} ${unit} على النقلة ${code} بعد التحميل. اعتمدها أو ارفضها.`, url: '/staff/#/operations/' + code, tag: 'qty-' + code + '-pending' , type: 'trip'}));
 // يرجع الكائن المُنقّى للحفظ
 function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بوابة واحدة للحد الائتماني — المفتوح + قيمة الالتزام الجديد
-  // 046 (قرار محمد 2026-12-22): مفيش ائتمان عملاء خالص — البوابة مابتمنعش، ومابتطلبش موافقة مدير،
-  // وفشل الحساب مابيوقفش الطلب. الدالة سايبينها بتوقيعها لأن النداءات كتير (offers/operations).
-  return;
-  // eslint-disable-next-line no-unreachable
+  // قرار محمد 2026-12-25 (عبر main): الحد الافتراضي صفر والبوابة شغالة عند صفر — اتشال الـreturn اللي
+  // كان بيعطّل البوابة كلها (CREDIT-GATE-IS-DOC-NOT-GATE). الكاش/عند التسليم مابيتقفلش (evaluate)،
+  // والتجاوز بيتطلب له سبب مكتوب، وCREDIT_GATE_MODE=warn/off لسه بيوقفها لو احتجنا.
   opts = opts || {};
   let client = out && out.client ? out.client : null; let ofRow = null;
   if (!client && out && out.offer) { try { ofRow = D.getRow('offers', out.offer); } catch (e) {} client = ofRow && ofRow.client; }
@@ -1355,7 +1354,8 @@ function truckAssignMsg(tl) { return require('./licgate').assignMsg(tl); }   // 
 function docGate(kind, code) {
   const c = String(code == null ? '' : code).trim();
   if (!c) return;
-  let g = null; try { g = require('./docscore').gate(kind, c); } catch (e) { return; }
+  // DOCSGATE-CATCH-OPENS-GATE: كان catch بيرجع بصمت ⇒ خطأ الحساب بيفتح البوابة. دلوقتي بيقفلها ويسجل.
+  const g = require('./docscore').gateStrict(kind, c);
   if (!g || g.ok !== false) return;
   const min = Number(g.min); if (!(min > 0)) return;
   const miss = (g.missing || []).join('، ') || 'مستندات مستنية اعتماد';
@@ -3810,6 +3810,7 @@ const SETTINGS_NOT_SAVED = [];
   if (await require('./payfields').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;   // وسيلة الدفع وشرط السداد   // دفتر الأستاذ: القيود اليدوية (إضافة فوق الدفتر المشتق)
   if (await require('./statements').route({ res, url, p, method, u, send, forbid })) return;   // القوائم المالية
   if (await require('./creditscore').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // التقييم الائتماني (بند ٢٤)
+  if (await require('./creditlimits').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // قايمة حدود الائتمان — قراءة بس (CREDIT-GATE-IS-DOC-NOT-GATE)
   if (await require('./cashproj').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // التوقعات النقدية (cash projection): ١٢ شهر — إيرادات/التزامات/صافي/رصيد تراكمي
   if (await require('./tax').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
   if (await require('./exportkit').route({ req, res, url, p, method, u, send, bad, forbid })) return;   // UJ-CORE-03: تصدير موحّد Excel/CSV + الملف الشهري الشامل

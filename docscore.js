@@ -194,6 +194,24 @@ function gate(kind, code) {
     why: g.ok ? '' : 'نسبة التوثيق ' + c.score + '٪ أقل من الحد ' + g.min + '٪ — الناقص: ' + (c.missing.join('، ') || 'مستندات مستنية اعتماد'),
     why_en: g.ok ? '' : 'Documentation score ' + c.score + '% is below the minimum ' + g.min + '%' };
 }
+// DOCSGATE-CATCH-OPENS-GATE: server.js كان بيلفّ نداء البوابة في try/catch فاضي
+// (`catch (e) { return; }`) — أي خطأ في حساب التوثيق كان بيفتح البوابة ويسيب الإسناد يعدي.
+// دلوقتي الخطأ بيقفلها: بيتسجل في التدقيق والطلب بيترفض برسالة مفهومة.
+// impl اختياري للحقن في التيست.
+function gateStrict(kind, code, impl) {
+  const c = String(code == null ? '' : code).trim();
+  if (!c) return null;
+  const f = typeof impl === 'function' ? impl : gate;
+  try { return f(kind, c); }
+  catch (e) {
+    try { D().audit('system', 'docgate_error', kind, c, { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {}
+    const who = kind === 'trucks' ? 'العربية' : kind === 'drivers' ? 'السواق' : 'السجل';
+    const x = new Error('تعذر حساب توثيق ' + who + ' ' + c + ' — الإسناد متوقف لحد ما المشكلة تتصلح. (' + String((e && e.message) || e).slice(0, 120) + ')');
+    x.status = 400; x.code = 'DOCGATE_ERROR';
+    throw x;
+  }
+}
+
 function assertGate(kind, code) {
   const g = gate(kind, code);
   if (!g.ok) throw Object.assign(new Error(g.why || 'البوابة مقفولة'), { status: 400, gate: g });
@@ -389,4 +407,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { badge, badgeList, BADGES, sweep, compute, gate, assertGate, projectScore, report, clientView, approve, reject, route, cfg, view, levelOf, canSee, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };
+module.exports = { badge, badgeList, BADGES, sweep, compute, gate, gateStrict, assertGate, projectScore, report, clientView, approve, reject, route, cfg, view, levelOf, canSee, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };

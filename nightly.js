@@ -318,6 +318,19 @@ function dzOpen(blob) {
   return Buffer.concat([d.update(b.subarray(34)), d.final()]);
 }
 
+// DOCSCORE-SWEEP-NEVER-CALLED: docscore.sweep() كانت مكتوبة ومصدّرة وصفر نداءات،
+// فنوع إشعار «sweep» ظاهر في الشاشة وعمره ما اتبعت. النداء اليومي بقى من هنا،
+// مع حارس يوم واحد (نفس نمط باقي مهام الليل).
+let dsDay = null;
+function docScoreDaily(day) {
+  const d = String(day || cairo().day);
+  if (dsDay === d) return { skipped: true, day: d };
+  dsDay = d;
+  const o = require('./docscore').sweep();
+  try { D.audit('النظام', 'docscore_sweep', 'settings', d, { expired: (o.expired || []).length, expiring: (o.expiring || []).length, fresh: o.fresh || 0, notified: o.notified || 0 }); } catch (e) {}
+  return o;
+}
+
 async function tick(src) {
   // 2026-12-14 (main): نبض ساعة للفحص المالي — fin_audit يُكتب بالـtriggers، فغياب الصفوف ليس دليلًا على أن المسار حي.
   try {
@@ -334,6 +347,7 @@ async function tick(src) {
   try { const _ir = cairo().day; if (imgDay !== _ir) { imgDay = _ir; const _o = imgRetention(); if (_o) D.audit('النظام', 'img_retention_run', 'attachments', String(_o.due || _o.deleted || 0), { dry_run: !!_o.dry_run, due: _o.due, due_mb: _o.due_mb, deleted: _o.deleted, freed_mb: _o.freed_mb, keep_days: _o.keep_days, mode: _o.mode }); } } catch (e) { try { D.audit('النظام', 'img_retention_error', 'attachments', 'tick', { err: String(e && e.message || e).slice(0, 160) }); } catch (e2) {} }
   // 2026-12-16: نسخة القاعدة المخدومة — مرة كل يوم، معزولة تمامًا عن نسخة التطبيق
   try { const _sd = cairo().day; if (servedDay !== _sd) { servedDay = _sd; const _o = await servedDbCopy(); if (_o && _o.skipped) { D.audit('النظام', 'served_db_copy_skip', 'settings', _o.file, { day: _o.day }); } else { D.audit('النظام', 'served_db_copy', 'settings', _o.file, { integrity: _o.integrity, tables: _o.tables, operations: _o.operations, gz: _o.gz }); } } } catch (e) { try { D.audit('النظام', 'served_db_copy_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
+  try { docScoreDaily(cairo().day); } catch (e) { try { D.audit('النظام', 'docscore_sweep_error', 'settings', 'docscore', { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }   // DOCSCORE-SWEEP-NEVER-CALLED
   try { auditPlainBackups(); } catch (e) { try { D.audit('النظام', 'backup_guard_error', 'settings', 'nightly', { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }   // حارس النسخ الفاضية
   try { D.db.prepare('UPDATE backup_auto SET last_tick_at=? WHERE id=1').run(new Date().toISOString()); } catch {}
   try { const a = alertState(), cd = cairo().day; if (a && alertDay !== cd) { alertDay = cd; D.audit('النظام', 'backup_alert', 'settings', 'nightly', { level: a.level, msg: a.msg }); } } catch (e) { D.audit('النظام', 'backup_tick_error', 'settings', 'nightly', { err: String(e && e.message || e).slice(0, 160) }); }
@@ -399,4 +413,4 @@ async function tickApi(req, res, send, readBody, ip) {   // endpoint الكرو�
 }
 // بند 432: ما فيش password() بعد كده — محدش غير المالك بالخاص بتاعه يقدر يفك كلمة سر أو مفتاح النسخة الليلية.
 // landing.js بقى ليه كلمة سره المستقلة (landing-pw.js)، مش من هنا.
-module.exports = { socialTick, purgeStoredPassword, withRetry, retryGapMs, RETRY_TRIES, auditPlainBackups, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, info, setup, registerKeypair, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
+module.exports = { docScoreDaily, socialTick, purgeStoredPassword, withRetry, retryGapMs, RETRY_TRIES, auditPlainBackups, servedDbCopy, dzOpen, sealChecked, unsealForTest: unseal, rotateLogs, pruneAutoTasks, why, diag, verifyLatest, alertState, info, setup, registerKeypair, run, start, prune, AUTO_RE, weekKey, tick, lightTick, tickApi, tickToken, due };
