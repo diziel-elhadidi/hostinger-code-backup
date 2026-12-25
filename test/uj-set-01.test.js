@@ -133,6 +133,32 @@ const stored = (k) => (D.getSettings() || {})[k];
     ok(!known.includes("'account_password'"), 'account_password رجعت KNOWN (أمر-٢٥٢ بيقول لأ)');
   });
 
+  // 2026-12-23: الستة تأكيدات دي كانت في النسخة المكررة uj-set-01.test.cjs — اتنقلت هنا قبل ما تتمسح.
+  // كل واحد في t() لوحده عشان يتعدّ في العدّاد (ok هنا بترمي، مش بتعدّ).
+  const SRCX = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  const routeAt = SRCX.indexOf('const SETTINGS_NOT_SAVED');
+  const guardAt = SRCX.indexOf('settings_not_saved', routeAt);
+  const writeAt = SRCX.indexOf('setSetting', routeAt) >= 0 ? SRCX.indexOf('setSetting', routeAt) : SRCX.indexOf('INSERT OR REPLACE INTO settings', routeAt);
+  await t('قايمة SETTINGS_NOT_SAVED موجودة في server.js', () => { ok(routeAt > 0, 'مش موجودة'); });
+  await t('في بوابة بترفض المفاتيح دي', () => { ok(guardAt > routeAt, 'مفيش بوابة'); });
+  await t('البوابة بترفض قبل أي كتابة (مفيش نص حفظ ثم رفض)', () => { ok(writeAt > guardAt, 'guard=' + guardAt + ' write=' + writeAt); });
+  await t('الرفض برسالة صريحة «الإعداد ده مش بيتحفظ لسه»', () => { const gg = SRCX.slice(guardAt - 600, guardAt + 400); ok(/bad\(/.test(gg) && /مش بيتحفظ/.test(gg), 'الصياغة اتغيرت'); });
+  await t('كل رفض بيتسجل في التدقيق (settings_not_saved)', () => { ok(/audit\([^)]*settings_not_saved/.test(SRCX), 'مفيش صف تدقيق'); });
+  await t('الـ١٣ مفتاح اللي اتعمل لهم معالج فعلاً ليهم معالج', () => {
+    // نفس منطق settings-handlers: معالج مباشر ('k' in b) أو جوه حلقة for (const k of [...]).
+    const hasHandler = (k) => {
+      if (SRCX.includes("'" + k + "' in b") || SRCX.includes('"' + k + '" in b')) return true;
+      const re = /for \(const (k|_k) of \[([^\]]*)\]\)/g; let mm;
+      while ((mm = re.exec(SRCX))) {
+        const v = mm[1];
+        if (mm[2].includes("'" + k + "'") && SRCX.slice(mm.index, mm.index + 400).includes(v + ' in b')) return true;
+      }
+      return false;
+    };
+    const THIRTEEN = ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains', 'lists', 'move_pay_gate_mode', 'load_pay_gate_mode', 'payout_gate_mode', 'payplan_gate_mode', 'axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode'];
+    const miss = THIRTEEN.filter((k) => !hasHandler(k));
+    ok(miss.length === 0, miss.join(' · '));
+  });
   console.log('\nuj-set-01: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log('✗ استثناء: ' + (e && e.stack || e)); process.exit(1); });

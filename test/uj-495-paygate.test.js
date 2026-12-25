@@ -12,12 +12,12 @@ let fails = 0, checks = 0;
 const ok = (c, l, x) => { checks++; if (c) console.log('✓ ' + l); else { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
 
 // --- ٠) LOAD-PAY-GATE-SWITCH — التوقع اتحدّث ٢٣ ديسمبر ٢٠٢٦ بقرار محمد 224344404:
-// الافتراضي **warn** (تسجّل ومش بتمنع) زي 6b4d42c0، ومفيش مفتاح افتراضي في meta.js. المفتاح لسه
+// الافتراضي بقى **block** بأمر-٢٦٨ (محمد، ٢٣ ديسمبر ٢٠٢٦) — كان warn بقرار 224344404 واتلغى. المفتاح لسه
 // موجود في الشاشة ويتحول لـblock/off بقرار صريح. (كان 'block' بقرار main ٢٢ ديسمبر — اتلغى.)
 const META = require('../meta');
 const APPSRC = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
-ok(!('load_pay_gate_mode' in META.DEFAULT_SETTINGS), '٠) مفيش مفتاح افتراضي في meta.js — الغياب = warn (قرار 224344404)', META.DEFAULT_SETTINGS.load_pay_gate_mode);
-ok(PG.mode() === 'warn', '٠) على قاعدة نضيفة البوابة بتسجّل ومش بتمنع (warn)', PG.mode());
+ok(!('load_pay_gate_mode' in META.DEFAULT_SETTINGS), '٠) مفيش مفتاح افتراضي في meta.js — الغياب = block (أمر-٢٦٨، بدل قرار 224344404)', META.DEFAULT_SETTINGS.load_pay_gate_mode);
+ok(PG.mode() === 'block', '٠) على قاعدة نضيفة البوابة بتمنع (block) — أمر-٢٦٨', PG.mode());
 ok(/function loadGateCard\(s\)/.test(APPSRC), '٠) كارت وضع بوابة التحميل في شاشة الإعدادات');
 ok(/if \(isAdmin\) main\.appendChild\(loadGateCard\(s\)\)/.test(APPSRC), '٠) الكارت مركّب في الإعدادات للأدمن');
 ok(/\{ load_pay_gate_mode: sel\.value \}/.test(APPSRC), '٠) الكارت بيحفظ load_pay_gate_mode من نفس مسار PUT settings');
