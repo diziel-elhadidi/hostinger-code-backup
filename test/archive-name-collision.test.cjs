@@ -62,7 +62,10 @@ ok(n4 === 'dz-2026-12-26-0900.dzbk', '(٦) دقيقة تانية = الاسم ا
 // (٧) build() بيستخدم الدالة دي فعلًا (مش الاسم القديم)
 let src = '';
 try { src = fs.readFileSync(path.join(__dirname, '..', 'backuparchive.js'), 'utf8'); } catch (e) { src = ''; }
-ok(/const name = archiveName\(DIR, day, hm\)/.test(src), '(٧) build() بياخد الاسم من archiveName');
+// ٢٥ ديسمبر ٢٠٢٦: السلوك اتغيّر بقصد في فرع ARCHIVE-NAME-COLLISION — build() بياخد الاسم من reserveName
+// (dz-YYYYMMDD-HHMM-6hex مع حجز wx) بدل archiveName. الاتنين بيمنعوا التصادم؛ reserveName هو الأحدث والمعتمد.
+ok(/reserveName\(day, hm\)/.test(src) && /function reserveName\(/.test(src), '(٧) build() بياخد الاسم من reserveName (السلوك الجديد)');
+ok(/function archiveName\(/.test(src), '(٧-ب) archiveName لسه موجودة للتوافق');
 ok(!/const name = `dz-\$\{day\}-\$\{hm\}\.dzbk`/.test(src), '(٧) الاسم القديم بالدقيقة اتشال');
 
 try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
