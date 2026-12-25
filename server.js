@@ -519,11 +519,16 @@ function prepare(e, input, u, existing, opts = {}) {
       const _prevAfterUn = after;
       after = (code) => { if (_prevAfterUn) _prevAfterUn(code); try { D.audit((u && u.username) || 'system', 'cargo_unmatched', 'offers', String(code || ''), _un); } catch (e5) { } };
     }
-    if (_hitCargo && _hitCargo.ar !== _rawCargo) {
-      const _cargoNote = { got: _rawCargo, stored: _hitCargo.ar, code: _hitCargo.code };
+    if (_hitCargo && _hitCargo.code !== _rawCargo) {
+      // التدقيق بيتسجل بس لو النص اللي اتكتب مش اللافتة الرسمية (بديل معروف أو شكل مختلف) —
+      // تحويل اللافتة الرسمية لكود هو المسار العادي، مش تغيير محتاج أثر.
+      const _isCanonLabel = require('./cargotypes').normAr(_hitCargo.ar) === require('./cargotypes').normAr(_rawCargo);
+      // قرار محمد ٢٥ ديسمبر: التخزين **كود** النوع، واللافتة العربية للعرض بس
+      const _cargoNote = { got: _rawCargo, stored: _hitCargo.code, label: _hitCargo.ar };
       const _prevAfterCargo = after;
-      after = (code) => { if (_prevAfterCargo) _prevAfterCargo(code); try { D.audit((u && u.username) || 'system', 'offer_cargo_normalized', 'offers', String(code || ''), _cargoNote); } catch (e4) { } };
-      input = Object.assign({}, input, { cargo: _hitCargo.ar });
+      if (!_isCanonLabel) after = (code) => { if (_prevAfterCargo) _prevAfterCargo(code); try { D.audit((u && u.username) || 'system', 'offer_cargo_normalized', 'offers', String(code || ''), _cargoNote); } catch (e4) { } };
+      else if (_prevAfterCargo) after = _prevAfterCargo;
+      input = Object.assign({}, input, { cargo: _hitCargo.code });
     }
   }
   const nz = (v) => v != null && v !== '' && Number(v) !== 0; const sameNum = (a, b2) => (a == null || a === '') ? (b2 == null || b2 === '') : (b2 != null && b2 !== '' && +a === +b2);

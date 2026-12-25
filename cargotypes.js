@@ -91,4 +91,13 @@ function canonOf(v) {
   return code ? BY_CODE.get(code) || null : null;
 }
 
-module.exports = { CANON, arList, i18nMap, seedRows, byAr, byCode, enOf, canonOf, normAr, AR };
+// بند CARGO-FREE-TEXT (قرار محمد ٢٥ ديسمبر): التخزين كود، والقراية بتحوّل النص القديم.
+// resolve() بيشتغل على أي قيمة مخزّنة (كود أو نص حر قديم) وبيرجع الكود الرسمي — من غير أي تعديل داتا.
+function resolve(v) {
+  const raw = String(v == null ? '' : v).trim();
+  if (!raw) return { code: null, ar: null, raw: '', canonical: false };
+  const hit = canonOf(raw);
+  return hit ? { code: hit.code, ar: hit.ar, raw, canonical: true } : { code: null, ar: null, raw, canonical: false };
+}
+
+module.exports = { CANON, arList, i18nMap, seedRows, byAr, byCode, enOf, canonOf, normAr, resolve, AR };

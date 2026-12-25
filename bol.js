@@ -391,7 +391,18 @@ function buildSnapshot(trip, extra) {
       unload: { arrived_at: trip.unload_arrived_at || null, started_at: trip.unload_started_at || null, done_at: trip.unload_done_at || null, source: trip.unload_time_source || null, allowed_h: trip.det_free_unload != null ? trip.det_free_unload : null },
     },
     cargo: {
-      desc: req(trip.cargo, 'cargo.desc'), qty: trip.qty != null ? trip.qty : null, tons: trip.tons != null ? trip.tons : null,
+      // قرار محمد ٢٥ ديسمبر: التخزين كود واللافتة للعرض. القراية بتحوّل النص القديم بكود معياري
+      // (بدون migration وبدون تعديل أي صف على برود) — و«اللي مش متطابق» يفضل نص حر زي ما هو.
+      desc: (function () { try { const r = require('./cargotypes').resolve(trip.cargo); return req(r.ar || r.raw || null, 'cargo.desc'); } catch (e) { return req(trip.cargo, 'cargo.desc'); } })(),
+      code: (function () { try { return require('./cargotypes').resolve(trip.cargo).code; } catch (e) { return null; } })(),
+      safety: (function () {
+        try {
+          const r = require('./cargotypes').resolve(trip.cargo);
+          if (r.code) { const x = db.prepare('SELECT safety_rules FROM cargo_types WHERE code=?').get(String(r.code)); if (x && x.safety_rules && String(x.safety_rules).trim()) return String(x.safety_rules).trim(); }
+        } catch (e) { }
+        return trip.cargo_safety || null;
+      })(),
+      qty: trip.qty != null ? trip.qty : null, tons: trip.tons != null ? trip.tons : null,
       declared_value: trip.declared_value != null ? trip.declared_value : null,
       condition: trip.cargo_condition_loading || null,
       pack: trip.cargo_pack || null,
@@ -718,7 +729,7 @@ function docData(s) {
       operator: P.operator || {},
     },
     R: { from: g(R, 'from') || g(R, 'from_place'), to: g(R, 'to') || g(R, 'to_place'), distance_km: g(R, 'distance_km'), distance_source: R.distance_source || null, note: g(R, 'note'), load_times: tm(LOAD), unload_times: tm(UN) },
-    CG: { type: g(CG, 'type') || g(CG, 'desc'), container: { no: g(CG.container || {}, 'no'), type: g(CG.container || {}, 'type'), weight: g(CG.container || {}, 'weight') }, stops: Array.isArray(CG.stops) ? CG.stops : [],
+    CG: { type: g(CG, 'type') || g(CG, 'desc'), code: g(CG, 'code'), safety: g(CG, 'safety'), container: { no: g(CG.container || {}, 'no'), type: g(CG.container || {}, 'type'), weight: g(CG.container || {}, 'weight') }, stops: Array.isArray(CG.stops) ? CG.stops : [],
       intl: { country: g(CG.intl || {}, 'country'), port: g(CG.intl || {}, 'port') || g(CG.intl || {}, 'customs_port'), bearer: g(CG.intl || {}, 'bearer') || g(CG.intl || {}, 'customs_bearer') }, condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
     T: T, M: M,
     DL: { status: g(DL, 'status'), received_full: DL.received_full != null ? DL.received_full : (DL.status === 'كاملة' || DL.status === 'اتسلمت كاملة'), count: g(DL, 'count'), weight: g(DL, 'weight') || g(DL, 'received'), shortage: g(DL, 'shortage') || g(DL, 'short'), notes: g(DL, 'notes'), photos: DL.photos || (DL.pod ? [DL.pod] : []) },
@@ -831,9 +842,9 @@ function printHtmlRaw(bol, copyKey, opts) {
 
   // 2026-12-15 (قرار main): قسم الشحنة per-copy بقائمة بيضاء — الحقل غير الموجود في القائمة لا يُطبع حتى لو كان ممتلئًا
   const CARGO_WHITE = {
-    client: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'insurance', 'requirements'],
-    consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value'],   //     consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value'],   // قرار محمد 2026-12-15: المستلم يمضي على التسليم، فقيمة البضاعة يجب أن تكون على الورقة التي مضى عليها
-    carrier: ['type', 'count', 'weight', 'pack', 'declared_value'],   // قرار محمد 2026-12-15: قيمة البضاعة تظهر للسواق — المخفي أسرار تجارية بس (هامش/نولون/إدارية)
+    client: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'insurance', 'requirements', 'safety'],
+    consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'safety'],   //     consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value'],   // قرار محمد 2026-12-15: المستلم يمضي على التسليم، فقيمة البضاعة يجب أن تكون على الورقة التي مضى عليها
+    carrier: ['type', 'count', 'weight', 'pack', 'declared_value', 'safety'],   // قرار محمد 2026-12-15: قيمة البضاعة تظهر للسواق — المخفي أسرار تجارية بس (هامش/نولون/إدارية)
   };
   const _cw = CARGO_WHITE[copyKey] || CARGO_WHITE.carrier;
   const _cargoPairs = [
@@ -845,6 +856,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     ['declared_value', 'القيمة المعلنة', CG.declared_value != null ? num(CG.declared_value) + ' ج.م' : '—'],
     ['insurance', 'تأمين على البضاعة لحساب العميل', esc(CG.insurance || 'لا يوجد')],
     ['requirements', 'اشتراطات', esc(CG.requirements || '—')],
+    ['safety', 'متطلبات أمان البضاعة', esc(CG.safety || '—')],
   ].filter((x) => _cw.includes(x[0]));
   // بند BOL-PRINT-FIELDS: الحاويات/الجمارك/البلد تتطبع لو موجودة (مش صفوف «—» على كل بوليصة)
   {
