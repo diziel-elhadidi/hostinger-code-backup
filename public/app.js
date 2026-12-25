@@ -18827,7 +18827,7 @@ async function pagePrivacyDesk(main) {
     if (v == null || v === '') return h('td', { class: 'muted' }, '—');
     const label = (PRV_REVEAL_FIELDS.find(x => x[0] === field) || [field, field])[1];
     const td = h('td', { dir: 'ltr' }, h('span', {}, String(v)));
-    td.append(h('button', { class: 'btn ghost sm', style: 'margin-inline-start:6px;padding:1px 8px;font-size:11px', onclick: () => reveal(row.code, field, label, td) }, 'كشف'));
+    td.append(h('button', { class: 'btn ghost sm dz-reveal-btn', 'aria-label': 'كشف ' + label, style: 'margin-inline-start:6px;min-height:44px;min-width:44px;padding:0 12px;font-size:13px', onclick: () => reveal(row.code, field, label, td) }, 'كشف'));
     return td;
   };
   const search = async () => {
@@ -18848,7 +18848,7 @@ async function pagePrivacyDesk(main) {
   const officers = (ov && ov.officer) || [];
   const last = (ov && ov.last_reveals) || [];
   main.replaceChildren(
-    h('div', { class: 'head' }, h('h2', {}, 'خصوصية الأطراف'), h('span', { class: 'sp' }), h('button', { class: 'btn sm', onclick: search }, 'بحث')),
+    h('div', { class: 'head' }, h('h2', {}, 'خصوصية الأطراف'), h('span', { class: 'sp' })),
     h('p', { class: 'muted' }, (ov && ov.policy) || 'البيانات الشخصية بتظهر مقنعة، والكشف الكامل بيتسجل باسم المستخدم والسبب والوقت.'),
     h('div', { style: 'display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin:8px 0' },
       stat(cnt.parties, 'طرف مسجّل'), stat(cnt.drivers, 'سائق'), stat(cnt.users_with_phone, 'حساب برقم موبايل'), h('div', { class: 'card', style: 'padding:12px;margin:0' }, revealsN, h('div', { class: 'muted' }, 'عملية كشف مسجّلة'))),
