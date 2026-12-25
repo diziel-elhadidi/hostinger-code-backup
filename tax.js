@@ -5,6 +5,7 @@
 //   POST /api/tax_payments                 { date, period: 'YYYY-MM', amount, method, ref_no?, notes? }   (المسار العام)
 //   POST /api/tax_payments/<code>/void     { reason }
 const M = require('./meta'); const D = require('./db'); const K = require('./compute'); const SC = require('./scope');
+const PCTX = require('./pct');   // UI-098: مصدر واحد لعرض النسب (كسر في التخزين · نسبة في العرض)
 const { N, round2, blank } = K; const who = (u) => u.name || u.username;
 
 // كل الضريبة المؤكدة (من النقلات، فواتير الإيجار، والمستحقات اليدوية) وكل السداد
@@ -38,8 +39,8 @@ function account(curArg) {
   const inputVat = round2(c.R.operations.reduce((a, o) => a + (o._due && !blank(o.c_rate) && o.c_cur === cur ? N(o.s_vat_amt) : 0), 0));
   const netDue = round2(vat - inputVat);
   return { currency: cur, currencies: curs, wht_out: wht(c, M.WHT_S, counted(allPays.filter(x => kindOf(x) === M.TAX_WHT)), payRow, byDate, cur), wht_in: wht(c, M.WHT_C, counted(allPays.filter(x => kindOf(x) === M.TAX_SETTLE)), payRow, byDate, cur), wht_rates: { client: N(c.S.wht_client_rate), supplier: N(c.S.wht_supplier_rate) },
-    rate: N(c.S.vat_rate), totals: { vat, input_vat: inputVat, net_due: netDue, ins_vat: insVat, ins_vat_counted: false, paid, pending, balance: round2(netDue - paid), invoices: its.length }, months: [...months.values()].map(m => Object.assign(m, { remaining: round2(m.vat - m.paid) })).sort((a, b) => b.period.localeCompare(a.period)),
-    items: its.slice(0, 500), payments: pays.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).map(p => ({ code: p.code, date: p.date, period: p.period, amount: p.amount, method: p.method, ref_no: p.ref_no || '', notes: p.notes || '', review: p.review || '', review_by: p.review_by || '' })), open: open.slice(0, 200) };
+    rate: N(c.S.vat_rate), rate_text: PCTX.pctText(N(c.S.vat_rate), 1), totals: { vat, input_vat: inputVat, net_due: netDue, ins_vat: insVat, ins_vat_counted: false, paid, pending, balance: round2(netDue - paid), invoices: its.length }, months: [...months.values()].map(m => Object.assign(m, { remaining: round2(m.vat - m.paid) })).sort((a, b) => b.period.localeCompare(a.period)),
+    items: its.slice(0, 500).map((x) => Object.assign(x, { rate_text: PCTX.pctText(x.rate, 1) })), payments: pays.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).map(p => ({ code: p.code, date: p.date, period: p.period, amount: p.amount, method: p.method, ref_no: p.ref_no || '', notes: p.notes || '', review: p.review || '', review_by: p.review_by || '' })), open: open.slice(0, 200) };
 }
 // ---------------------------------------------------------------- UJ-TX-07: تقرير ضريبي لكل عميل
 // نفس مصدر حساب الضريبة (items) مجمّعًا بالطرف: عدد الحركات · الوعاء · الضريبة · النسبة الفعلية · آخر حركة.
@@ -70,10 +71,12 @@ function byParty(arg) {
   const par = c.maps.par || new Map();
   const rows = [...m.values()].map((e) => {
     const p = par.get(e.party) || {};
-    return Object.assign(e, { tax_no: p.tax_no || p.national_id || '', rate: e.base > 0 ? Math.round((e.vat / e.base) * 1000) / 10 : null });
+    // UI-098: العرض من مكان واحد — pct.js. rate_text نسبة مئوية جاهزة، و rate فضلت زي ما هي للتوافق.
+    return Object.assign(e, { tax_no: p.tax_no || p.national_id || '', rate: e.base > 0 ? Math.round((e.vat / e.base) * 1000) / 10 : null, rate_text: PCTX.pctText(e.base > 0 ? e.vat / e.base : null, 1) });
   }).sort((x, y) => y.vat - x.vat);
   const t = rows.reduce((s, r) => ({ clients: s.clients + 1, invoices: s.invoices + r.invoices, base: round2(s.base + r.base), vat: round2(s.vat + r.vat) }), { clients: 0, invoices: 0, base: 0, vat: 0 });
   t.rate = t.base > 0 ? Math.round((t.vat / t.base) * 1000) / 10 : null;
+  t.rate_text = PCTX.pctText(t.base > 0 ? t.vat / t.base : null, 1);   // UI-098
   return { currency: cur, currencies: curs, period: per || null, from: from || null, to: to || null, rows, totals: t };
 }
 // ضريبة الخصم والتحصيل: كل قيد خصم ضريبي في الحسابات (type) مجمّع بالربع، وما اتسدد أو اتسوّى منه (rows). للموردين: مستحق علينا للمصلحة. للعملاء: رصيد لنا عند المصلحة
