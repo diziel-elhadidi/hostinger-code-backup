@@ -399,6 +399,10 @@ function buildSnapshot(trip, extra) {
       condition_note: trip.cargo_condition_loading_note || null,
       insurance: (trip.ins_company) ? { company: trip.ins_company, price: trip.ins_price != null ? trip.ins_price : null } : null,
       requirements: trip.cargo_requirements || null,
+      // بند BOL-PRINT-FIELDS (2026-12-25): حقول موجودة في الداتا ومكانتش بتوصل للمستند
+      container: { no: trip.container_no || null, type: trip.container_type || null, weight: trip.container_weight != null ? trip.container_weight : null },
+      stops: (function () { try { const v = trip.stops ? (typeof trip.stops === 'string' ? JSON.parse(trip.stops) : trip.stops) : null; return Array.isArray(v) ? v.slice(0, 12) : []; } catch (e) { return []; } })(),
+      intl: { country: trip.country || null, customs_port: trip.customs_port || null, customs_bearer: trip.customs_bearer || null },
     },
     truck: {
       type: (truck && truck.type) || trip.truck || null, plate: (truck && truck.head_plate) || trip.plate || null,
@@ -714,7 +718,8 @@ function docData(s) {
       operator: P.operator || {},
     },
     R: { from: g(R, 'from') || g(R, 'from_place'), to: g(R, 'to') || g(R, 'to_place'), distance_km: g(R, 'distance_km'), distance_source: R.distance_source || null, note: g(R, 'note'), load_times: tm(LOAD), unload_times: tm(UN) },
-    CG: { type: g(CG, 'type') || g(CG, 'desc'), condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
+    CG: { type: g(CG, 'type') || g(CG, 'desc'), container: { no: g(CG.container || {}, 'no'), type: g(CG.container || {}, 'type'), weight: g(CG.container || {}, 'weight') }, stops: Array.isArray(CG.stops) ? CG.stops : [],
+      intl: { country: g(CG.intl || {}, 'country'), port: g(CG.intl || {}, 'port') || g(CG.intl || {}, 'customs_port'), bearer: g(CG.intl || {}, 'bearer') || g(CG.intl || {}, 'customs_bearer') }, condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
     T: T, M: M,
     DL: { status: g(DL, 'status'), received_full: DL.received_full != null ? DL.received_full : (DL.status === 'كاملة' || DL.status === 'اتسلمت كاملة'), count: g(DL, 'count'), weight: g(DL, 'weight') || g(DL, 'received'), shortage: g(DL, 'shortage') || g(DL, 'short'), notes: g(DL, 'notes'), photos: DL.photos || (DL.pod ? [DL.pod] : []) },
   };
@@ -841,12 +846,27 @@ function printHtmlRaw(bol, copyKey, opts) {
     ['insurance', 'تأمين على البضاعة لحساب العميل', esc(CG.insurance || 'لا يوجد')],
     ['requirements', 'اشتراطات', esc(CG.requirements || '—')],
   ].filter((x) => _cw.includes(x[0]));
+  // بند BOL-PRINT-FIELDS: الحاويات/الجمارك/البلد تتطبع لو موجودة (مش صفوف «—» على كل بوليصة)
+  {
+    const _ct = CG.container || {}, _in = CG.intl || {};
+    if (_ct.no) _cargoPairs.push(['container_no', 'رقم الحاوية', esc(_ct.no)]);
+    if (_ct.type) _cargoPairs.push(['container_type', 'نوع الحاوية', esc(_ct.type)]);
+    if (_ct.weight != null) _cargoPairs.push(['container_weight', 'وزن الحاوية', num(_ct.weight) + ' كجم']);
+    if (_in.country) _cargoPairs.push(['country', 'الدولة', esc(_in.country)]);
+    if (_in.port) _cargoPairs.push(['customs_port', 'المنفذ الجمركي', esc(_in.port)]);
+    if (_in.bearer) _cargoPairs.push(['customs_bearer', 'مين يتحمل التخليص', esc(_in.bearer)]);
+  }
   const _cargoRows = [];
   for (let _i = 0; _i < _cargoPairs.length; _i += 2) {
     const _a = _cargoPairs[_i], _b = _cargoPairs[_i + 1];
     _cargoRows.push(_b ? row2(_a[1], _a[2], _b[1], _b[2]) : row2(_a[1], _a[2], '', ''));
   }
   secs.push(section(N(), 'الشحنة', `<table class="t">${_cargoRows.join('')}</table>`));
+  // بند BOL-PRINT-FIELDS: نقاط الرحلة (تحميل/تفريغ) موجودة في الداتا — تتطبع لو فيه أكتر من نقطتين أساسيتين
+  if (Array.isArray(CG.stops) && CG.stops.length) {
+    const _stRows = CG.stops.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x && x.type === 'load' ? 'تحميل' : 'تفريغ')}</td><td>${esc((x && x.place) || '—')}</td><td>${esc((x && x.date) || '—')}</td><td>${esc((x && x.notes) || '')}</td></tr>`).join('');
+    secs.push(section(N(), 'نقاط الرحلة', `<table class="t"><tr><th>#</th><th>النوع</th><th>المكان</th><th>التاريخ</th><th>ملاحظات</th></tr>${_stRows}</table>`));
+  }
 
   secs.push(section(N(), 'العربية والسائق', `<table class="t">
     ${row2('النوع', esc(T.type || '—'), 'اللوحة', `${esc(T.plate || '—')} · المقطورة: ${esc(T.trailer || '—')}`)}
