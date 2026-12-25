@@ -12,6 +12,14 @@
 //
 // التشغيل: node test/owner-recovery-8cols.test.js
 // ============================================================================
+// 2026-12-25 (PROOF-HARNESS-EXIT): بيئة التيست محمية ببوابة staging (server.js:stagingGate) والقفل مقصود.
+// البوابة بتشتغل لما DATA_DIR يحتوي test.diziel.app — والهارنس بيحط بياناته جوه شجرة الكود،
+// فكل طلبات التيست كانت بترجع 401 «البيئة دي مقفولة» والمسار يبان عطلان.
+// الحل: مجلد بيانات دريل بره اسم الـdeployment، فالتيست بيقيس المسار مش بوابة النشر.
+{
+  const _fs = require('node:fs'), _os = require('node:os'), _p = require('node:path');
+  process.env.DATA_DIR = _fs.mkdtempSync(_p.join(_os.tmpdir(), 'dz-test-ownerrec-'));
+}
 const H = require('./_evharness').boot('ownerrec');
 let fails = 0;
 const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 220) : '')); } else console.log('✓ ' + l); };
@@ -78,6 +86,6 @@ ok(!!idCol && idCol.pk === 1, '(١) و id مفتاح أساسي', idCol && idCol
   ok(pg2 && pg2.status === 200, '(٥) و /recover.html كذلك', pg2 && pg2.status);
 
   console.log('\nOWNER-RECOVERY-8COLS: ' + (fails ? 'FAILED: ' + fails : 'ALL PASS'));
-  try { H.done(); } catch (e) {}
+  try { H.done(undefined, { fail: fails }); } catch (e) {}
   process.exit(fails ? 1 : 0);
 })();
