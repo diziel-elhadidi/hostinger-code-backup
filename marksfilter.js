@@ -57,11 +57,17 @@ module.exports = function install(D) {
   // بيتسأل جوه rewrite نفسها، النداء بيتلف على نفسه (recursion) لحد ما الذاكرة تخلص.
   // الحل: نتيجة متخزنة + قفل إعادة دخول.
   const envCache = { at: 0, on: true };
+  // MARKSFILTER-FORCE-TEST-NO-ENV-CHECK (2026-12-25): نفس قاعدة db.js:_forceFilterAllowed (قرار محمد 218010972،
+  // 22 ديسمبر) — المفتاح القسري مايشتغلش بره بيئة التيست. كان هنا لسه بيفعّل الفلتر بمتغير البيئة لوحده،
+  // فأي حد يحط FORCE_TEST_FILTER على برود بيصفّر الشاشات كلها.
+  const _forceAllowed = () => {
+    try { const G = require('./envguard'); return G.forceFilterAllowed(process.env.FORCE_TEST_FILTER, G.envOfCode(__dirname)); } catch (e) { return false; }
+  };
   function filterOn() {
-    if (process.env.FORCE_TEST_FILTER === '1') return true;
+    if (_forceAllowed()) return true;
     const now = Date.now();
     if (now - envCache.at < 5000) return envCache.on;
-    try { envCache.on = process.env.FORCE_TEST_FILTER === '1'; } catch (e) { envCache.on = false; }   // EX-132 (2026-12-12): الفلتر يعمل في بيئة test فقط. على برود (env_name=ops) test_row_marks فيه 9796 صف فكل البيانات والـusers استُبعدوا. ممنوع أن يعمل على برود.
+    try { envCache.on = _forceAllowed(); } catch (e) { envCache.on = false; }   // EX-132 (2026-12-12): الفلتر يعمل في بيئة test فقط. على برود (env_name=ops) test_row_marks فيه 9796 صف فكل البيانات والـusers استُبعدوا. ممنوع أن يعمل على برود.
     envCache.at = now;
     return envCache.on;
   }
@@ -142,7 +148,7 @@ module.exports = function install(D) {
     };
   };
   //   stats() ينادي marksCache أولًا لتبقى الأرقام حقيقية حتى لو لم يُلف استعلام بعد
-  db.__marksFilter = { marksCache, refreshMarks, stats: () => { const m = marksCache(); return Object.assign({}, stats, { on: filterOn(), mode: m.mode, marked_tables: m.tables.size, marked_rows: m.rows, refreshes: m.refreshes, cache: stmtCache.size }); } };
+  db.__marksFilter = { forceFilterAllowed: (e, c) => { try { return require('./envguard').forceFilterAllowed(e, c); } catch (_e) { return false; } }, marksCache, refreshMarks, stats: () => { const m = marksCache(); return Object.assign({}, stats, { on: filterOn(), mode: m.mode, marked_tables: m.tables.size, marked_rows: m.rows, refreshes: m.refreshes, cache: stmtCache.size }); } };
   D.refreshMarks = refreshMarks;                 // للاستخدام بعد أي ترحيل علامات
   D.marksFilterStats = db.__marksFilter.stats;
   return db.__marksFilter;

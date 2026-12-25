@@ -112,6 +112,12 @@ function envOfCode(dir) {
   return null;
 }
 
+// MARKSFILTER-FORCE-TEST-NO-ENV-CHECK (2026-12-25): قاعدة واحدة لمفتاح الفلتر القسري FORCE_TEST_FILTER —
+// المتغير + الكود على بيئة التيست. نفس قاعدة db.js:_forceFilterAllowed (قرار محمد 218010972، 22 ديسمبر).
+function forceFilterAllowed(envVar, codeEnv) {
+  return String(envVar || '') === '1' && String(codeEnv || '') === 'test';
+}
+
 // ختم القاعدة: settings.env_name
 function stampOf(dbFile) {
   let DatabaseSync;
@@ -210,7 +216,7 @@ function copyCheck(src, dst) {
   return res;
 }
 
-module.exports = { ROOTS, DRILL_ROOT, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
+module.exports = { forceFilterAllowed, ROOTS, DRILL_ROOT, isDrillDir, drillActive, assertNotProdWrite, envOfPath, envOfCode, stampOf, check, assertBoot, copyCheck };
 
 if (require.main === module) {
   const cmd = process.argv[2] || 'check';
