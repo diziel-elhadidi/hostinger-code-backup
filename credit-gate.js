@@ -176,7 +176,7 @@ function evaluate(clientCode, value, opts) {
   return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, warn: first, info: false, first, msg, terms, status: p.credit_status || null };
 }
 
-// وضع البوابة: warn (افتراضي — قرار محمد ٢٥ ديسمبر ٢٠٢٦) يسجل تنبيهًا فقط ويترك العملية تمر،
-// block يوقف العملية (مش مفعّل — مستني قراره بعد credit-impact.js)، off يقفلها.
-function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'warn').trim().toLowerCase(); return (m === 'block' || m === 'off') ? m : 'warn'; }
+// وضع البوابة: block (افتراضي — قرار محمد ٢٥ ديسمبر ٢٠٢٦ ٥:١٢ م «منع فوق الحد») يوقف العملية،
+// warn يسجل تنبيهًا فقط ويترك العملية تمر، off يقفل البوابة. القيمة الغلط = الافتراضي (منع).
+function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'block').trim().toLowerCase(); return (m === 'block' || m === 'warn' || m === 'off') ? m : 'block'; }
 module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG };
