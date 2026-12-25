@@ -78,16 +78,17 @@
   // «اطلب عربية زي دي»: بيفتح شاشة الطلب بنوع العربية في اللينك.
   function orderHref(type) { return '/app/client/?truck_type=' + encodeURIComponent(String(type == null ? '' : type)) + '&from=radar'; }
 
+  // قرار محمد ٩:٥١م: «توصلك خلال» ماتظهرش غير لما يبقى فيه وقت طريق فعلي — مفيش عنوان فاضي.
   function reachText(t) {
     if (t && t.distance_kind === 'road' && Number.isFinite(+t.road_minutes)) return 'توصلك خلال ' + Math.round(+t.road_minutes) + ' دقيقة';
-    return 'توصلك خلال — (المسافة خط مستقيم)';
+    return '';
   }
   function cardOf(t, i) {
     var d = Number.isFinite(+t.distance_km) ? km(t.distance_km) + ' كم' : '—';
     return '<div class="rdr-card" id="rdr-c-' + i + '" role="dialog" aria-label="تفاصيل عربية" hidden>' +
       '<b class="rdr-card-type">' + esc(t.type || '—') + '</b>' +
       '<span class="rdr-card-km">' + d + '</span>' +
-      '<span class="rdr-card-reach">' + esc(reachText(t)) + '</span>' +
+      (reachText(t) ? '<span class="rdr-card-reach">' + esc(reachText(t)) + '</span>' : '') +
       '<span class="rdr-card-age">' + esc(ago(t.age_min != null ? t.age_min : (t.last && t.last.age_min))) + '</span>' +
       '<a class="rdr-order" href="' + esc(orderHref(t.type || '')) + '" data-type="' + esc(t.type || '') + '">احجز العربية دي</a>' +
       '</div>';
@@ -154,11 +155,16 @@
     });
   }
   // «لقينا ٣ عربيات» — الجمع العربي الصح (وقرار محمد: مش «٣ عربية»)
+  function countWord(n) {
+    var v = +n || 0;
+    if (v === 2) return 'عربيتين';
+    if (v >= 3 && v <= 10) return 'عربيات';
+    return 'عربية';
+  }
   function foundHtml(n) {
     var v = +n || 0;
     if (v <= 0) return 'مفيش عربيات';
-    var word = v === 1 ? 'عربية' : (v === 2 ? 'عربيتين' : (v <= 10 ? 'عربيات' : 'عربية'));
-    return 'لقينا <b data-found>' + v + '</b> ' + word;
+    return 'لقينا <b data-found>' + v + '</b> ' + countWord(v);
   }
   function foundText(n) {
     var v = +n || 0;
@@ -275,7 +281,7 @@
         '<circle cx="' + p.x + '" cy="' + p.y + '" r="5" data-truck="' + esc(p.truck) + '" data-kind="' + (p.stale ? 'old' : 'live') + '" fill="' + (p.stale ? OLD_COLOR : LIVE_COLOR) + '" stroke="#fff" stroke-width="1"/>' +
         '<text x="' + labels[i].x + '" y="' + labels[i].y + '" text-anchor="' + labels[i].anchor + '" font-size="8" fill="#31485a" data-label="' + esc(p.truck) + '">' + esc(p.label) + '</text></g>';
     }).join('');
-    var oldLine = old.length ? '<details class="rdr-old"><summary>' + old.length + ' عربية موقعها قديم — مش محسوبة في المتاح</summary><ul>' +
+    var oldLine = old.length ? '<details class="rdr-old"><summary>' + old.length + ' ' + countWord(old.length) + ' موقعها قديم — مش محسوبة في المتاح</summary><ul>' +
       old.map(function (p) {
         return '<li>' + esc(p.label) + ' · ' + esc(p.type || '—') + ' · ' + (p.distance_km != null ? km(p.distance_km) + ' كم' : '—') + ' · موقع قديم · ' + esc(ago(p.age_min)) + '</li>';
       }).join('') + '</ul></details>' : '';
@@ -287,7 +293,7 @@
       '<span class="kpi"><b>' + (nearest && nearest.distance_km != null ? km(nearest.distance_km) + ' كم' : '—') + '</b> أقرب شاحنة</span>' +
       '<span class="kpi">' + esc(d.updated_label || ago(d.updated_min)) + '</span>' +
       '</div>' +
-      '<div class="rdr-found" aria-live="polite">' + foundHtml(live.length) + '</div>' +
+      '<div class="rdr-found" aria-live="polite" hidden>' + foundHtml(0) + '</div>' +
       '</div>' +
       rangeBar(d) +
       '<div class="rdr-body"><svg class="rdr-map" viewBox="0 0 300 300" width="360" height="360" role="img" aria-label="خريطة الرادار">' +
@@ -354,14 +360,20 @@
       })(i);
     }
     var counter = typeof host.querySelector === 'function' ? host.querySelector('[data-found]') : null;
-    var anim = animate(countFound(data), { reduced: reduced, schedule: o.schedule, onStep: function (s) { if (counter) counter.textContent = String(s.count); } });
+    var counterBox = typeof host.querySelector === 'function' ? host.querySelector('.rdr-found') : null;
+    var n = countFound(data);
+    if (counterBox) counterBox.hidden = false;
+    var anim = animate(n, { reduced: reduced, schedule: o.schedule, onStep: function (s) {
+      if (counter) counter.textContent = String(s.count);
+      if (s.count >= n && counterBox) counterBox.hidden = true;   // النهاية: «N متاحة الآن» بس
+    } });
     return { reduced: reduced, anim: anim, show: show };
   }
 
   var api = { render: render, dots: dots, ago: ago, countFound: countFound, liveOf: liveOf, oldOf: oldOf, isStale: isStale,
     typeColors: typeColors, colorOf: colorOf, legend: legend, rangeBar: rangeBar, nextRadius: nextRadius, withRange: withRange,
     orderHref: orderHref, reachText: reachText, cardOf: cardOf, emptyState: emptyState,
-    series: series, placeLabels: placeLabels, foundText: foundText, foundHtml: foundHtml, needType: needType, typeChooser: typeChooser, LIVE_COLOR: LIVE_COLOR, OLD_COLOR: OLD_COLOR,
+    series: series, placeLabels: placeLabels, foundText: foundText, foundHtml: foundHtml, countWord: countWord, needType: needType, typeChooser: typeChooser, LIVE_COLOR: LIVE_COLOR, OLD_COLOR: OLD_COLOR,
     appearPlan: appearPlan, animate: animate, prefersReduced: prefersReduced, mount: mount, css: css,
     PALETTE: PALETTE, STAGGER_MS: STAGGER_MS, BASE_MS: BASE_MS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -79,11 +79,12 @@ ok(!/ط ج 4444|ط ج 5555/.test(tbody), 'ومفيش عربية قديمة في 
 ok(!/موقع قديم/.test(tbody), 'ولا أي سطر «موقع قديم» جوه الجدول', null);
 const alerts = (H.match(/موقعها قديم — مش محسوبة في المتاح/g) || []).length;
 ok(alerts === 1, 'والتنبيه ظاهر مرة واحدة بس', alerts);
-ok(/<details class="rdr-old"><summary>2 عربية موقعها قديم/.test(H), 'والقديمة متلمومة في سطر واحد بيتفتح', (H.match(/<summary>[^<]*/) || [])[0]);
+ok(/<details class="rdr-old"><summary>2 عربيتين موقعها قديم/.test(H), 'والقديمة متلمومة في سطر واحد، والجمع «٢ عربيتين»', (H.match(/<summary>[^<]*/) || [])[0]);
+ok(RC.countWord(1) === 'عربية' && RC.countWord(2) === 'عربيتين' && RC.countWord(5) === 'عربيات' && RC.countWord(12) === 'عربية', 'والجمع مضبوط (١ · ٢ · ٥ · ١٢)', [RC.countWord(1), RC.countWord(2), RC.countWord(5), RC.countWord(12)]);
 ok(/ط ج 4444/.test(H) && /ط ج 5555/.test(H), 'والقديمة لسه موجودة جوه السطر المتلموم', null);
 
 // ---------- العدّاد: من غير القديمة، وبالجمع الصح ----------
-ok(/<b data-found>3<\/b> عربيات/.test(H), 'العدّاد «لقينا ٣ عربيات» (مش «٣ عربية»)', (H.match(/rdr-found[^>]*>[\s\S]{0,60}/) || [])[0]);
+ok(/<div class="rdr-found"[^>]*hidden/.test(H), 'العدّاد المتحرك مخفي في الحالة النهائية — العدد مايتكتبش مرتين', (H.match(/rdr-found[^>]*>/) || [])[0]);
 ok(/<b>3<\/b> متاحة الآن/.test(H), 'و«متاحة الآن» ٣', null);
 ok(RC.foundHtml(1) === 'لقينا <b data-found>1</b> عربية' && RC.foundHtml(2) === 'لقينا <b data-found>2</b> عربيتين' && RC.foundHtml(7) === 'لقينا <b data-found>7</b> عربيات', 'والجمع العربي صح ١ · ٢ · ٧', [RC.foundHtml(1), RC.foundHtml(2), RC.foundHtml(7)]);
 
@@ -115,7 +116,10 @@ ok(!/اطلب عربية زي دي/.test(H), 'النص القديم «اطلب �
 const book = H.match(/<a class="rdr-order" href="[^"]*" data-type="([^"]*)">احجز العربية دي<\/a>/g) || [];
 ok(book.length === 5, 'زرار «احجز العربية دي» على كل نقطة', book.length);
 ok(book.every((b) => /data-type="جامبو"/.test(b) && /truck_type=%D8%AC%D8%A7%D9%85%D8%A8%D9%88/.test(b)), 'وكلهم بيكمّلوا بنفس نوع العربية', book[0]);
-ok(/توصلك خلال/.test(H) && /آخر تحديث/.test(H) && /8.2 كم/.test(H), 'والكارت فيه المسافة و«توصلك خلال» وآخر تحديث', null);
+ok(!/توصلك خلال/.test(H), 'من غير مسافة طريق: «توصلك خلال» مش موجودة خالص', null);
+ok(/آخر تحديث/.test(H) && /8.2 كم/.test(H), 'والكارت فيه المسافة وآخر تحديث', null);
+const HR = RC.render(Object.assign({}, DATA, { trucks: [truck({ truck: 'R1', plate: 'ط ج 9', distance_km: 41.7, distance_kind: 'road', road_minutes: 38 })] }));
+ok(/توصلك خلال 38 دقيقة/.test(HR), 'ولما المحرك يرجّع وقت طريق: «توصلك خلال» بترجع لوحدها', (HR.match(/rdr-card-reach">[^<]*/) || [])[0]);
 
 // ---------- حالة «مفيش عربيات» ----------
 const EMPTY = RC.render({ type: 'جامبو', radius_km: 25, radii: [25, 50, 100, 250], trucks: [] });
@@ -169,12 +173,13 @@ function el() { const h = {}, attrs = {}; return { hidden: true, textContent: ''
 const dotEls = [el(), el(), el()];
 const cardEls = { '#rdr-c-0': el(), '#rdr-c-1': el(), '#rdr-c-2': el() };
 const counterEl = el();
-const host = { querySelectorAll: () => dotEls, querySelector: (s) => (s === '[data-found]' ? counterEl : (cardEls[s] || null)) };
+const counterBox = el(); counterBox.hidden = true;
+const host = { querySelectorAll: () => dotEls, querySelector: (s) => (s === '[data-found]' ? counterEl : (s === '.rdr-found' ? counterBox : (cardEls[s] || null))) };
 const calls = [];
 const m1 = RC.mount(host, DATA, { schedule: (fn, ms) => { calls.push({ fn, ms }); return calls.length; }, reduced: false });
 ok(calls.length === 3 && calls[0].ms < calls[1].ms && calls[1].ms < calls[2].ms, 'الحركة جدولت ظهور ٣ بفواصل متزايدة', calls.map((c) => c.ms));
 calls.slice().sort((a, b) => a.ms - b.ms).forEach((c) => c.fn());
-ok(counterEl.textContent === '3', 'والعدّاد خلص على ٣', counterEl.textContent);
+ok(counterEl.textContent === '3' && counterBox.hidden === true, 'وفي النهاية: العدّاد وصل ٣ واتخفى (العدد مرة واحدة)', [counterEl.textContent, counterBox.hidden]);
 dotEls[1].fire('click');
 ok(cardEls['#rdr-c-1'].hidden === false && dotEls[1].attrs['aria-expanded'] === 'true', 'الضغط على النقطة بيفتح كارتها', null);
 dotEls[0].fire('keydown', { key: 'Enter', preventDefault: () => { } });
