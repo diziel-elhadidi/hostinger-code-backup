@@ -523,6 +523,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   const _vt = vatOf(o, vb, subtotal);
   const vatAmount = _vt.amount;
   const total = r2(subtotal + vatAmount);
+  require('./vatguard').assertTotal({ base: subtotal, vat: vatAmount, total: total, on: vatOf(o, vb, subtotal).applies, where: 'فاتورة العميل ' + opCode });   // VAT-NO-HIDDEN-ANYWHERE
   const issue = now().slice(0, 10);
   const due = dueDays != null && dueDays !== '' ? require('./dzday').addDays(require('./dzday').today(), N(dueDays)) : null;   // 2026-12-18: ميعاد الاستحقاق من يوم القاهرة
   let invNo = null;
@@ -936,6 +937,7 @@ function createDraftFromOp({ opCode, user, notes }) {
   const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
   const vatAmount = vatOf(o, vb, subtotal).amount;
   const total = r2(subtotal + vatAmount);
+  require('./vatguard').assertTotal({ base: subtotal, vat: vatAmount, total: total, on: vatOf(o, vb, subtotal).applies, where: 'فاتورة العميل ' + opCode });   // VAT-NO-HIDDEN-ANYWHERE
   const issue = now().slice(0, 10);
   const invNo = AUTO_DRAFT_PREFIX + opCode;
   D.tx(() => {
@@ -982,6 +984,7 @@ function issueDraft({ opCode, dueDays, user, notes }) {
   const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
   const vatAmount = vatOf(o, vb, subtotal).amount;
   const total = r2(subtotal + vatAmount);
+  require('./vatguard').assertTotal({ base: subtotal, vat: vatAmount, total: total, on: vatOf(o, vb, subtotal).applies, where: 'فاتورة العميل ' + opCode });   // VAT-NO-HIDDEN-ANYWHERE
   const issue = now().slice(0, 10);
   const due = dueDays != null && dueDays !== '' ? require('./dzday').addDays(require('./dzday').today(), N(dueDays)) : null;
   let invNo = null;
