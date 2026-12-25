@@ -6,8 +6,8 @@
 //   ٢) reviewer على ٣ قراءات = 200 (ماليات · سجل تدقيق · عمليات)
 //   ٣) logout لسه شغال لـreviewer
 //   ٤) مفيش دور تاني اتأثر: كل أدوار meta/roles على البوابة + admin سلوكيًا على نفس المسارات
-//   ٥) حساب review_account=1 باسم play-review* بيدخل البوابة، ونفس الاسم من غير العلامة مابيدخلش
-//   ٦) حارس على المصدر: البوابة قبل أول راوت موديول، ومفيش سطر _playReview قديم
+//   ٥) حسابات مراجعة المتاجر (play-review* + review_account=1) سلوكها زي ما كان: البوابة المبكرة مابتلمسهمش
+//   ٦) حارس على المصدر: البوابة قبل أول راوت موديول، وسطر _playReview فضل في مكانه القديم
 const fs = require('node:fs');
 const path = require('node:path');
 const { EventEmitter } = require('node:events');
@@ -133,6 +133,8 @@ const READS = ['/api/ledger', '/api/audit', '/api/operations'];
   ok(lo.status === 200 && !gateMsg(lo), 'reviewer POST /api/logout لسه شغال', { status: lo.status, body: String(lo.body || '').slice(0, 160) });
   const tf = await call('POST', '/api/2fa', { cookie: ck, body: {} });
   ok(!(tf.status === 403 && gateMsg(tf)), 'مسارات الجلسة (2fa) مش بتتقفل ببوابة المراجع', { status: tf.status, body: String(tf.body || '').slice(0, 160) });
+  const rf = await call('POST', '/api/auth/refresh', { cookie: ck, body: {} });
+  ok(!(rf.status === 403 && gateMsg(rf)), 'مسارات الجلسة (refresh) مش بتتقفل ببوابة المراجع', { status: rf.status, body: String(rf.body || '').slice(0, 160) });
   const sg = await call('POST', '/api/signup', { cookie: ck, body: { name: 'x' } });
   ok(sg.status === 403 && gateMsg(sg), 'reviewer مابيفتحش حساب جديد (signup اتقفل)', { status: sg.status, body: String(sg.body || '').slice(0, 160) });
 
@@ -157,14 +159,24 @@ const READS = ['/api/ledger', '/api/audit', '/api/operations'];
   }
   ok(admWrites.length === 0, 'admin مبيتقفلش ببوابة المراجع على أي مسار', admWrites);
 
-  // ---- ٧) review_account: الاسم + العلامة ----
+  // ---- ٧) حسابات مراجعة المتاجر: سلوكها زي ما كان بالحرف (قرار محمد ٢٥ ديسمبر) ----
   const q = (n) => D.db.prepare('SELECT id,username,role FROM users WHERE username=?').get(n);
   const pr1 = q('play-review-1'), pr2 = q('play-review-2'), pl1 = q('plain1');
-  ok(RG.blocks(pr1, 'POST', ['links', 'request']) === true, 'play-review-1 + review_account=1 = مقفول');
-  ok(RG.blocks(pr2, 'POST', ['links', 'request']) === false, 'نفس الاسم من غير العلامة = مفتوح');
-  ok(RG.blocks(pl1, 'POST', ['links', 'request']) === false, 'العلامة من غير الاسم = مفتوح');
+  ok(RG.blocks(pr1, 'POST', ['links', 'request']) === false, 'البوابة المبكرة مابتلمسش play-review — مراجعة جوجل بلاي تمشي مسارها');
+  ok(RG.isPlayReview(pr1) === true, 'play-review-1 + review_account=1 = حساب مراجعة متاجر');
+  ok(RG.isPlayReview(pr2) === false, 'نفس الاسم من غير العلامة = مش حساب مراجعة');
+  ok(RG.isPlayReview(pl1) === false, 'العلامة من غير الاسم = مش حساب مراجعة');
   ok(RG.blocks(q('rev1'), 'GET', ['ledger']) === false, 'reviewer GET = مفتوح');
   ok(RG.blocks(null, 'POST', ['links', 'settlement']) === false, 'بدون جلسة البوابة مابتقررش (401 من بوابة الجلسة)');
+
+  // سلوكيًا: play-review لسه بيكتب على مسار قبل البوابة القديمة، ولسه مقفول على مسار بعدها
+  const prl = await login('play-review-1');
+  const pck = cookieOf(prl);
+  ok(prl.status === 200 && !!pck, 'play-review بيدخل', { status: prl.status, body: String(prl.body || '').slice(0, 160) });
+  const pre = await call('POST', '/api/links/settlement', { cookie: pck, body: { truck: 'TR-1' } });
+  ok(!(pre.status === 403 && gateMsg(pre)), 'play-review لسه بيكتب على مسار قبل البوابة القديمة زي ما كان', { status: pre.status, body: String(pre.body || '').slice(0, 160) });
+  const post = await call('POST', '/api/portal/credit-ack', { cookie: pck, body: {} });
+  ok(post.status === 403 && gateMsg(post), 'play-review لسه مقفول على المسارات بعد البوابة القديمة', { status: post.status, body: String(post.body || '').slice(0, 160) });
 
   // ---- ٨) حارس على المصدر ----
   const src = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
@@ -172,7 +184,9 @@ const READS = ['/api/ledger', '/api/audit', '/api/operations'];
   const firstRouter = src.indexOf("require('./licinput').route(");
   ok(gateAt > 0, 'server.js بينادي بوابة reviewgate');
   ok(firstRouter > 0 && gateAt < firstRouter, 'البوابة قبل أول راوت موديول في apiInner', { gateAt: gateAt, firstRouter: firstRouter });
-  ok(!/const _playReview =/.test(src), 'سطر _playReview القديم اتشال (البوابة بقت في reviewgate)');
+  const playAt = src.indexOf('const _playReview =');
+  ok(playAt > firstRouter, 'سطر _playReview فضل في مكانه القديم بعد الراوترات (مراجعة المتاجر زي ما كانت)', { playAt: playAt, firstRouter: firstRouter });
+  ok(RG.blocks({ id: 1, username: 'someone', role: 'portal' }, 'POST', ['links', 'request']) === false, 'البوابة المبكرة لدور reviewer بس');
 
   console.log('SEC-REVIEWER-GATE-BYPASS: ' + pass + ' pass, ' + fail + ' fail');
   process.exit(fail ? 1 : 0);
