@@ -1299,4 +1299,8 @@ try { require('./taskplan').bootBackfill(); } catch (e) { console.error('db.js: 
 
   // 2026-12-23 (بند TRUCKS-TRAILER-PLATE-COLUMN-MISSING): trucks.trailer_plate بيُقرا في 4 مواضع
   // (db.js:357 · assist.js:31 · links.js:361 · portal.js:388) ومش موجود في أي تعريف ولا ALTER — فشل صامت.
-  try { const _th = new Set(db.prepare('PRAGMA table_info("trucks")').all().map((r) => r.name)); if (_th.size && !_th.has('trailer_plate')) { db.exec('ALTER TABLE "trucks" ADD COLUMN "trailer_plate" TEXT'); _added++; } } catch (e) { console.error('db.js: trucks.trailer_plate — ' + (e && e.message)); }
+  // 2026-12-25 (أمر main): العدّاد هنا كان بيزوّد _added اللي معرّفة في بلوك تاني ⇒ بعد ما الـALTER
+  // بينجح بيرمي ReferenceError ويتاكل في catch، فيطبع «_added is not defined» في كل بوت والعدّاد ينقص.
+  let _addedTp = 0;
+  try { const _th = new Set(db.prepare('PRAGMA table_info("trucks")').all().map((r) => r.name)); if (_th.size && !_th.has('trailer_plate')) { db.exec('ALTER TABLE "trucks" ADD COLUMN "trailer_plate" TEXT'); _addedTp++; } } catch (e) { console.error('db.js: trucks.trailer_plate — ' + (e && e.message)); }
+  if (_addedTp && process.env.DZ_SCHEMA_VERBOSE === '1') console.log('db.js: أعمدة trucks.trailer_plate المضافة = ' + _addedTp);
