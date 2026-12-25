@@ -145,7 +145,7 @@ function migrate() {
     // ٢٥ ديسمبر ٢٠٢٦ (أمر-٢٤٩ · تيست ujmisc-i18n7): نوع الطرف إجباري على مستوى القاعدة كمان، مش على الواجهة بس.
     //   كان ممكن أي مسار يكتب طرف من غير نوع (meta بيمنعه في الـAPI بس)، والطرف بلا نوع بيكسر التصنيف والائتمان.
     try { db.exec("CREATE TRIGGER IF NOT EXISTS parties_type_required_ins BEFORE INSERT ON parties FOR EACH ROW WHEN COALESCE(NEW.type,'')='' BEGIN SELECT RAISE(ABORT,'نوع الطرف مطلوب'); END"); } catch (e) { require('./procsafe').note('parties_type_trigger', e, { where: 'db.js:parties-type' }); }
-    try { db.exec("CREATE TRIGGER IF NOT EXISTS parties_type_required_upd BEFORE UPDATE ON parties FOR EACH ROW WHEN COALESCE(NEW.type,'')='' BEGIN SELECT RAISE(ABORT,'نوع الطرف مطلوب'); END"); } catch (e) { require('./procsafe').note('parties_type_trigger_upd', e, { where: 'db.js:parties-type' }); } }
+    try { db.exec("DROP TRIGGER IF EXISTS parties_type_required_upd; CREATE TRIGGER parties_type_required_upd BEFORE UPDATE ON parties FOR EACH ROW WHEN (COALESCE(OLD.type,'')<>'' AND COALESCE(NEW.type,'')='') BEGIN SELECT RAISE(ABORT,'نوع الطرف مطلوب'); END"); } catch (e) { require('./procsafe').note('parties_type_trigger_upd', e, { where: 'db.js:parties-type' }); } }
   db.exec(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE NOT NULL, name TEXT, role TEXT NOT NULL, salt TEXT, hash TEXT, active INTEGER DEFAULT 1, employee TEXT, created_at TEXT);
     CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT);
