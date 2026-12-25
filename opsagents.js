@@ -666,8 +666,17 @@ function capHit(key) {
   const day = today(), mon = day.slice(0, 7);
   let d = 0, m = 0;
   try {
-    d = (D.db.prepare('SELECT COUNT(*) n FROM agent_suggestions WHERE agent=? AND substr(created_at,1,10)=?').get(key, day) || {}).n || 0;
-    m = (D.db.prepare('SELECT COUNT(*) n FROM agent_suggestions WHERE agent=? AND substr(created_at,1,7)=?').get(key, mon) || {}).n || 0;
+    // AGENT-DAILY-CAP-NOT-ENFORCED (٢٥ ديسمبر): created_at مخزّن UTC، والسقف بيتحسب بيوم القاهرة.
+    // substr على النص كان بياخد يوم UTC — فبين ١٢ و٢ الفجر القاهرة الصفوف بتتحسب على إمبارح والسقف مايتطبقش.
+    // الحل: كل صف بيتحوّل ليوم القاهرة قبل العد (مصدر واحد للتوقيت: dzday).
+    const DZ = require('./dzday');
+    const rows = D.db.prepare('SELECT created_at FROM agent_suggestions WHERE agent=?').all(key);
+    for (const r of rows) {
+      const ymd = DZ.today(r.created_at);   // يوم القاهرة للصف
+      if (!ymd) continue;
+      if (ymd === day) d++;
+      if (ymd.slice(0, 7) === mon) m++;
+    }
   } catch (e) { return null; }
   if (d >= c.day) return { cap: 'day', used: d, limit: c.day };
   if (m >= c.month) return { cap: 'month', used: m, limit: c.month };
