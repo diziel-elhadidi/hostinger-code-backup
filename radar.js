@@ -75,7 +75,10 @@ function kmBetween(a, b) {
 const DIRS = ['شمال', 'شمال شرق', 'شرق', 'جنوب شرق', 'جنوب', 'جنوب غرب', 'غرب', 'شمال غرب'];
 function dirAr(deg) { return DIRS[Math.round(((deg % 360) + 360) % 360 / 45) % 8]; }
 
-function emptyTrucks() {
+function emptyTrucks(opts) {
+  const o = opts || {};
+  const ref = (Number.isFinite(+o.lat) && Number.isFinite(+o.lng)) ? { lat: +o.lat, lng: +o.lng } : null;
+  const radius = Number.isFinite(+o.radius_km) && +o.radius_km > 0 ? +o.radius_km : null;
   ensure();
   const rows = D.db.prepare("SELECT code, head_plate, type, tons, status, supplier, owner1, agent FROM trucks WHERE COALESCE(is_archived,0)=0" + D.noTest('trucks')).all();
   const busy = new Set(D.db.prepare("SELECT DISTINCT truck FROM operations WHERE COALESCE(truck,'')<>'' AND status NOT IN " + BUSY).all().map((r) => r.truck));
@@ -112,13 +115,16 @@ function emptyTrucks() {
     let d = Math.abs(((h.deg - toPick) % 360 + 540) % 360 - 180);
     return { yes: d <= 45, to_pickup_deg: Math.round(toPick), pickup_km: kmBetween({ lat: +p.lat, lng: +p.lng }, pk) };
   }
-  return rows.filter((t) => !busy.has(t.code)).map((t) => {
+  const out = rows.filter((t) => !busy.has(t.code)).map((t) => {
     const p = pos.get(t.code) || null; const age = p ? Math.max(0, Math.round((now - p.ts) / 60000)) : null;
     return { truck: t.code, plate: t.head_plate || '', type: t.type || '', tons: t.tons == null ? null : +t.tons, status: t.status || '',
       supplier: t.supplier || '', owner: t.owner1 || '', agent: t.agent || '', agent_name: t.agent ? (agents.get(t.agent) || '') : '',
       last: p ? { lat: p.lat, lng: p.lng, acc: p.acc, speed: p.speed, at: new Date(p.ts).toISOString(), age_min: age, state: age <= staleMin() ? 'live' : 'stale', stale: age > staleMin(), source: p.source, driver: p.driver } : null,
-      heading: headingOf(t.code), returning: returningOf(t.code) };
+      heading: headingOf(t.code), returning: returningOf(t.code),
+      ...(ref && p ? { distance_km: kmBetween(ref, { lat: +p.lat, lng: +p.lng }), distance_kind: 'straight', approx: true } : {}) };
   });
+  if (!ref || !radius) return out;
+  return out.filter((t) => Number.isFinite(t.distance_km) && t.distance_km <= radius);
 }
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid } = ctx;
@@ -136,8 +142,11 @@ async function route(ctx) {
   if (p[0] === 'radar' && p[1] === 'empty-trucks' && method === 'GET') {
     if (!u) throw forbid('سجّل الدخول');
     if (['operations', 'ops_mgr', 'admin', 'executive', 'fleet_mgr', 'data'].indexOf(String(u.role || '')) < 0) throw forbid('شاشة الرادار للعمليات والإدارة');
-    const list = emptyTrucks();
-    return send(res, 200, { ok: true, count: list.length, with_position: list.filter((x) => x.last).length, radii: radii(), trucks: list }), true;
+    const q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return new URLSearchParams(''); } })();
+    const _ref = !!(q.get('lat') && q.get('lng'));
+    const list = emptyTrucks({ lat: q.get('lat'), lng: q.get('lng'), radius_km: q.get('radius_km') });
+    return send(res, 200, { ok: true, count: list.length, with_position: list.filter((x) => x.last).length, radii: radii(),
+      distance_kind: _ref ? 'straight' : null, approx: _ref, radius_km: q.get('radius_km') || null, trucks: list }), true;
   }
   return false;
 }
