@@ -1687,8 +1687,11 @@ async function apiInner(req, res, url) {
     if (!IV.KINDS_AR[kind]) throw bad('اختار نوع المستخدم');
     const count = Math.trunc(+b.count); if (!(count > 0)) throw bad('اكتب عدد اللينكات');
     if (count > 500) throw bad('الحد الأقصى 500 لينك في الحملة');
-    let c; try { c = IV.create(name, kind, count, u.username); } catch (e) { throw bad(e.message || 'تعذر إنشاء الحملة'); }
-    D.audit(u.username, 'invite_campaign', 'settings', String(c.id), { name, kind, count });
+    // UJ-VR-02: صلاحية الكود بتتحدد وقت التوليد — افتراضي ٣٠ يوم، والمدى ١..٣٦٥
+    const days = (b.days == null || String(b.days).trim() === '') ? IV.DEFAULT_DAYS : Math.trunc(+b.days);
+    if (!(days >= 1 && days <= 365)) throw bad('صلاحية الكود من ١ لـ٣٦٥ يوم — ومفيش أي حاجة اتغيرت.');
+    let c; try { c = IV.create(name, kind, count, u.username, days); } catch (e) { throw bad(e.message || 'تعذر إنشاء الحملة'); }
+    D.audit(u.username, 'invite_campaign', 'settings', String(c.id), { name, kind, count, days });
     return send(res, 200, c), true;
   }
   // 2026-12-08: صفحة «المفتوح» — البنود تُخزن في قاعدة البيانات (دفع من المالك)، وأي ملف قديم في DATA_DIR يبقى احتياطيًا
@@ -1821,7 +1824,10 @@ async function apiInner(req, res, url) {
   if (p[0] === 'public' && p[1] === 'join' && p[2] && method === 'GET') {   // 2026-12-08: كود الدعوة للصفحة العامة /join
     if (TR.tooMany('join|' + clientIp(req), 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
     const IV = require('./invites'); const L = IV.byCode(p[2]);
-    if (!L) return send(res, 404, { error: 'كود الدعوة غير صحيح أو أُلغي.' }), true;
+    if (!L) {
+      const _raw = IV.byCodeRaw(p[2]);   // UJ-VR-02: كود موجود بس عدّت صلاحيته ≠ كود غلط
+      return send(res, _raw ? 410 : 404, { error: _raw ? 'كود الدعوة انتهت صلاحيته. اطلب كود جديد من اللي بعتلك الدعوة.' : 'كود الدعوة غير صحيح أو أُلغي.', expired: !!_raw }), true;
+    }
     const cc = IV.campaign(L.campaign_id); const S = D.getSettings();
     return send(res, 200, { ok: true, kind: L.kind, kind_ar: IV.KINDS_AR[L.kind] || L.kind, campaign: cc ? cc.name : '', company: S.brand_name || S.company_name || 'ديزل', used: !!L.signup_at }), true;
   }
