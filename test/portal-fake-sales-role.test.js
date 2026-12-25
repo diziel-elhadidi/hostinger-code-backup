@@ -40,15 +40,17 @@ ok(/role:\s*u\.role/.test(P), '١٠) البوابة بتبعت رول المست
 // ٥) القايمة نفسها مش أوسع من الأول: أسعار المورد مش فيها
 const m = P.match(/const PORTAL_FIELDS_CREATE = new Set\(\[([\s\S]*?)\]\);/);
 const list = new Set((m ? m[1].match(/'[^']+'/g) || [] : []).map((x) => x.slice(1, -1)));
-ok(list.size > 80, '١١) القايمة اتقرأت', list.size);
+ok(list.size >= 70, '١١) القايمة اتقرأت', list.size);
 ok(!list.has('supplier_price') && !list.has('margin') && !list.has('supplier_paid'), '١٢) سعر المورد/الهامش مش في قايمة البوابة');
-// تسريب معروف ومُبلَّغ لـ main (مستني قرار محمد): unit_price موجود في القايمة
-ok(list.has('unit_price'), '١٣) unit_price لسه في القايمة — تسريب مُبلَّغ ومستني قرار محمد (مش هنشيله من غير قرار)', list.has('unit_price'));
+// قرار محمد 2026-12-25 (PORTAL-PRICE-FIELDS-WRITABLE): حقول الفلوس اتشالت من القايمة.
+// السلوك القديم (unit_price مسموح للعميل) اتلغى بقرار — مش عيب في التيست.
+ok(!list.has('unit_price'), '١٣) unit_price اتشال من القايمة بقرار محمد 2026-12-25');
+ok(list.has('cargo_value'), '١٣-ب) cargo_value فضل (قيمة معلنة للتأمين)');
 
 // ٦) server.js بيستخدم البوابة الجديدة
 const S = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 ok(/require\('\.\/fieldgate'\)\.canWriteField\(f, u, def, existing, opts\)/.test(S), '١٤) prepare() بقت بتحكم بالقايمة مش بالرول');
 
 if (fail) { console.log('FAIL ' + fail); process.exit(1); }
-console.log('PASS 14/14');
+console.log('PASS 15/15');
 process.exit(0);

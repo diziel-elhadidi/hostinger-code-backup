@@ -93,14 +93,13 @@ const PORTAL_FIELDS_CREATE = new Set([
   'weigh_tol',
   'pickup_from', 'pickup_to', 'client_ref', 'deliver_by', 'notify_name', 'notify_phone', 'installment_count', 'pay_method', 'parcels', 'return_leg',
   'receiver_name', 'receiver_phone', 'receiver_note', 'weight_kg', 'pieces', 'pallets', 'cargo_type_other', 'cargo_codes', 'weight_kg', 'pieces',
-  'pallets', 'price_basis', 'unit', 'unit_price', 'special_terms', 'excl_items', 'cargo_l', 'cargo_w', 'cargo_h', 'cargo_overhang', 'from_place',
-  'to_place', 'cargo', 'trip_type', 'truck_type', 'pay_method', 'tons', 'trucks_needed', 'has_custody', 'custody_hint', 'need_waybill', 'notes',
+  'pallets', 'price_basis', 'unit', 'special_terms', 'excl_items', 'cargo_l', 'cargo_w', 'cargo_h', 'cargo_overhang', 'from_place',
+  'to_place', 'cargo', 'trip_type', 'truck_type', 'pay_method', 'tons', 'trucks_needed', 'has_custody', 'need_waybill', 'notes',
   'pickup_mode', 'pickup_at', 'max_load', 'calc', 'country', 'customs_port', 'customs_bearer', 'from_lat', 'from_lng', 'to_lat', 'to_lng',
-  'from_desc', 'to_desc', 'distance_kind', 'truck_desc', 'temp_req', 'trailer_len', 'ins_type', 'cargo_value', 'pay_terms',
-  'advance_pct', 'credit_days', 'custody_amount', 'settle_amount', 'pay_notes', 'pay_due_date', 'credit_kind', 'cargo_codes', 'cargo_safety',
+  'from_desc', 'to_desc', 'distance_kind', 'truck_desc', 'temp_req', 'trailer_len', 'ins_type', 'cargo_value', 'pay_notes', 'pay_due_date', 'credit_kind', 'cargo_codes', 'cargo_safety',
   'trip_days', 'det_on', 'det_bearer', 'permit_req', 'permit_type', 'permit_no', 'permit_exp',
   'safety_tools', 'pricing_state', 'counter_price', 'price_hint', 'expense_bearer', 'qty_plan', 'unload_papers', 'unload_papers_addr',
-  'unload_papers_cost', 'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'
+  'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'
 ]);
 const PORTAL_FIELDS_EDIT = new Set([
   'weigh_tol',
@@ -1872,7 +1871,14 @@ async function route(ctx) {
         if (b.trip_days != null && String(b.trip_days).trim() !== '') { const td = +b.trip_days; if (!(td > 0) || td > 365) throw bad('مدة الرحلة (أيام): رقم بين 1 و365.'); b.trip_days = td; } else delete b.trip_days;
         // 2026-12-06 (تليجرام 67707384): رد العميل على السعر الاسترشادي
         if (b.pricing_state && !['accepted', 'counter', 'needs_quotes'].includes(String(b.pricing_state))) delete b.pricing_state;
-        if (b.pricing_state === 'counter') { const cp = +b.counter_price; if (!(cp > 0)) throw bad('السعر المقترح: اكتب رقم أكبر من صفر.'); b.counter_price = cp; } else delete b.counter_price;
+        // PORTAL-PRICE-FIELDS-WRITABLE (قرار محمد 2026-12-25): السعر المقترح من العميل بيتسجل
+        // طلب للمراجعة في ملاحظات الطلب — ومش بيتحفظ كسعر على النقلة (isPriced كانت بتعدّه سعرًا).
+        if (b.pricing_state === 'counter') {
+          const cp = +b.counter_price; if (!(cp > 0)) throw bad('السعر المقترح: اكتب رقم أكبر من صفر.');
+          b.notes = [String(b.notes || '').trim(), 'سعر مقترح من العميل: ' + cp + ' ج.م — للمراجعة (مش سعر على النقلة)'].filter(Boolean).join(' · ').slice(0, 900);
+          delete b.pricing_state;
+        }
+        delete b.counter_price;
         if (b.price_hint != null && String(b.price_hint).trim() !== '' && +b.price_hint > 0) b.price_hint = +b.price_hint; else delete b.price_hint;
         {   // request_ins_required: التأمين إجباري قبل التسعير (قرار محمد 9:40). مؤمن = القيمة المعلنة إجبارية
           const it = String(b.ins_type || ''); if (it !== 'insured' && it !== 'uninsured') throw bad('حدد التأمين (ins_type): insured (مؤمن) أو uninsured (غير مؤمن).');
