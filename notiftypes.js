@@ -16,29 +16,29 @@
 
 // المُرسِل · الاسم عربي/إنجليزي · التصنيف · مين بيستقبل · مكانه في الكود
 const SENDERS = [
-  { s: 'tripStage', ar: 'تغيير مرحلة الرحلة', en: 'Trip stage change', cat: 'trip', who: 'party,staff', src: 'notify.js:140' },
-  { s: 'driverAssigned', ar: 'إسناد سائق للرحلة', en: 'Driver assigned', cat: 'trip', who: 'driver', src: 'notify.js:153' },
-  { s: 'tripParty', ar: 'تحديث الرحلة للطرف', en: 'Trip update for party', cat: 'trip', who: 'party', src: 'notify.js:164' },
-  { s: 'opDual', ar: 'اعتماد مزدوج على الرحلة', en: 'Dual approval on trip', cat: 'trip', who: 'staff', src: 'notify.js:233' },
-  { s: 'shortAsk', ar: 'مستندات ناقصة — سؤال', en: 'Missing documents — question', cat: 'trip', who: 'staff', src: 'notify.js:253' },
-  { s: 'shortFlow', ar: 'مستندات ناقصة — رد', en: 'Missing documents — reply', cat: 'trip', who: 'party,staff', src: 'notify.js:257' },
-  { s: 'incident', ar: 'حادث أو نزاع مفتوح', en: 'Incident opened', cat: 'trip', who: 'staff', src: 'notify.js:267' },
-  { s: 'incidentClosed', ar: 'إغلاق حادث أو نزاع', en: 'Incident closed', cat: 'trip', who: 'staff', src: 'notify.js:273' },
-  { s: 'payment', ar: 'تحصيل أو سداد', en: 'Payment recorded', cat: 'billing', who: 'party,staff', src: 'notify.js:183' },
-  { s: 'paymentVoid', ar: 'إلغاء قيد مالي', en: 'Payment voided', cat: 'billing', who: 'staff', src: 'notify.js:245' },
-  { s: 'settled', ar: 'تسوية حساب', en: 'Account settled', cat: 'billing', who: 'party,staff', src: 'notify.js:249' },
-  { s: 'expenseAsk', ar: 'طلب مصروف — سؤال', en: 'Expense — question', cat: 'billing', who: 'staff', src: 'notify.js:290' },
-  { s: 'expenseFlow', ar: 'طلب مصروف — رد', en: 'Expense — reply', cat: 'billing', who: 'staff', src: 'notify.js:294' },
-  { s: 'custodyFlow', ar: 'العهدة — إقرار أو رد', en: 'Custody — acknowledgement', cat: 'billing', who: 'party,staff', src: 'notify.js:299' },
-  { s: 'rentFlow', ar: 'إيجار — رد', en: 'Rent — reply', cat: 'billing', who: 'staff', src: 'notify.js:304' },
+  { s: 'tripStage', type: 'trip', ar: 'تغيير مرحلة الرحلة', en: 'Trip stage change', cat: 'trip', who: 'party,staff', src: 'notify.js:140' },
+  { s: 'driverAssigned', type: 'trip', ar: 'إسناد سائق للرحلة', en: 'Driver assigned', cat: 'trip', who: 'driver', src: 'notify.js:153' },
+  { s: 'tripParty', type: 'trip', ar: 'تحديث الرحلة للطرف', en: 'Trip update for party', cat: 'trip', who: 'party', src: 'notify.js:164' },
+  { s: 'opDual', type: 'approvals', ar: 'اعتماد مزدوج على الرحلة', en: 'Dual approval on trip', cat: 'trip', who: 'staff', src: 'notify.js:233' },
+  { s: 'shortAsk', type: 'trip', ar: 'مستندات ناقصة — سؤال', en: 'Missing documents — question', cat: 'trip', who: 'staff', src: 'notify.js:253' },
+  { s: 'shortFlow', type: 'trip', ar: 'مستندات ناقصة — رد', en: 'Missing documents — reply', cat: 'trip', who: 'party,staff', src: 'notify.js:257' },
+  { s: 'incident', type: 'incident', ar: 'حادث أو نزاع مفتوح', en: 'Incident opened', cat: 'trip', who: 'staff', src: 'notify.js:267' },
+  { s: 'incidentClosed', type: 'incident', ar: 'إغلاق حادث أو نزاع', en: 'Incident closed', cat: 'trip', who: 'staff', src: 'notify.js:273' },
+  { s: 'payment', type: 'account', ar: 'تحصيل أو سداد', en: 'Payment recorded', cat: 'billing', who: 'party,staff', src: 'notify.js:183' },
+  { s: 'paymentVoid', type: 'billing', ar: 'إلغاء قيد مالي', en: 'Payment voided', cat: 'billing', who: 'staff', src: 'notify.js:245' },
+  { s: 'settled', type: 'account', ar: 'تسوية حساب', en: 'Account settled', cat: 'billing', who: 'party,staff', src: 'notify.js:249' },
+  { s: 'expenseAsk', type: 'billing', ar: 'طلب مصروف — سؤال', en: 'Expense — question', cat: 'billing', who: 'staff', src: 'notify.js:290' },
+  { s: 'expenseFlow', type: 'billing', ar: 'طلب مصروف — رد', en: 'Expense — reply', cat: 'billing', who: 'staff', src: 'notify.js:294' },
+  { s: 'custodyFlow', type: 'billing', ar: 'العهدة — إقرار أو رد', en: 'Custody — acknowledgement', cat: 'billing', who: 'party,staff', src: 'notify.js:299' },
+  { s: 'rentFlow', type: 'billing', ar: 'إيجار — رد', en: 'Rent — reply', cat: 'billing', who: 'staff', src: 'notify.js:304' },
   { s: 'offerTask', ar: 'عرض سعر أو تفاوض', en: 'Offer or negotiation', cat: 'offers', who: 'staff', src: 'notify.js:321' },
-  { s: 'taskAssigned', ar: 'مهمة مسندة', en: 'Task assigned', cat: 'tasks', who: 'staff', src: 'notify.js:219' },
-  { s: 'taskFlow', ar: 'مهمة — رد', en: 'Task — reply', cat: 'tasks', who: 'staff', src: 'notify.js:281' },
-  { s: 'noLoginTasks', ar: 'مهام موظف بلا حساب دخول', en: 'Tasks for employee without login', cat: 'tasks', who: 'staff', src: 'notify.js:193' },
-  { s: 'noLoginDaily', ar: 'تذكير يومي بمهام بلا حساب', en: 'Daily reminder: tasks without login', cat: 'tasks', who: 'staff', src: 'notify.js:201' },
-  { s: 'newDriver', ar: 'سواق جديد سجّل', en: 'New driver registered', cat: 'account', who: 'staff', src: 'notify.js:277' },
-  { s: 'newUser', ar: 'مستخدم جديد', en: 'New user', cat: 'account', who: 'staff', src: 'notify.js:231' },
-  { s: 'newTruck', ar: 'عربية جديدة سجّلت', en: 'New truck registered', cat: 'account', who: 'staff', src: 'notify.js:232' },
+  { s: 'taskAssigned', type: 'tasks', ar: 'مهمة مسندة', en: 'Task assigned', cat: 'tasks', who: 'staff', src: 'notify.js:219' },
+  { s: 'taskFlow', type: 'tasks', ar: 'مهمة — رد', en: 'Task — reply', cat: 'tasks', who: 'staff', src: 'notify.js:281' },
+  { s: 'noLoginTasks', type: 'tasks', ar: 'مهام موظف بلا حساب دخول', en: 'Tasks for employee without login', cat: 'tasks', who: 'staff', src: 'notify.js:193' },
+  { s: 'noLoginDaily', type: 'tasks', ar: 'تذكير يومي بمهام بلا حساب', en: 'Daily reminder: tasks without login', cat: 'tasks', who: 'staff', src: 'notify.js:201' },
+  { s: 'newDriver', type: 'drivers', ar: 'سواق جديد سجّل', en: 'New driver registered', cat: 'account', who: 'staff', src: 'notify.js:277' },
+  { s: 'newUser', type: 'account', ar: 'مستخدم جديد', en: 'New user', cat: 'account', who: 'staff', src: 'notify.js:231' },
+  { s: 'newTruck', type: 'trucks', ar: 'عربية جديدة سجّلت', en: 'New truck registered', cat: 'account', who: 'staff', src: 'notify.js:232' },
   { s: 'adhan', ar: 'مواقيت الصلاة', en: 'Prayer times', cat: 'account', who: 'self', src: 'adhan.js:118', type: 'adhan' },
   { s: 'sweep', ar: 'انتهاء مستند أو قرب انتهائه', en: 'Document expired or expiring', cat: 'account', who: 'staff', src: 'docscore.js:303', type: 'doc_expiry' },
   { s: 'licExpiry', ar: 'قرب انتهاء رخصة', en: 'Licence expiring', cat: 'account', who: 'staff', src: 'licalert.js:40', type: 'lic_expiry' },
@@ -87,7 +87,8 @@ function audit() {
   const keys = SENDERS.map((t) => t.s);
   const dup = keys.filter((k, i) => keys.indexOf(k) !== i);
   const no_cat = SENDERS.filter((t) => !CATS.some((c) => c.key === t.cat)).map((t) => t.s);
-  return { ok: !missing.length && !dup.length && !no_cat.length, total: SENDERS.length, typed: SENDERS.length - untyped.length, untyped, types, missing, dup, no_cat };
+  // UJ-NOTIF-TYPED (٢٥ ديسمبر ٢٠٢٦): الحارس كان بيقول «سليم» وهو شايف مُرسِلين بلا نوع — `untyped` بقى جزء من الحكم.
+  return { ok: !missing.length && !dup.length && !no_cat.length && !untyped.length, total: SENDERS.length, typed: SENDERS.length - untyped.length, untyped, types, missing, dup, no_cat };
 }
 
 async function route(ctx) {

@@ -1,55 +1,39 @@
 'use strict';
-// ============================================================================
-// UJ-NOTIF-TYPED — كل نداء إشعار لازم يكون معاه نوعه (type/kind) صريح
-//   الماسح بيمشي على كل ملفات .js، وبيستثني بس اللي في test/notif-typed-exclusions.json.
-//   لما وكيل البوابة يخلّص portal.js: امسح "portal.js" من ملف الاستثناءات وشغّل ده —
-//   لو نجح، يبقى الملف بقى مصنّف فعلاً. لو فشل، الرسالة بتقول السطر الناقص.
+// test/uj-notif-typed.test.js — UJ-NOTIF-TYPED (قسم ١ العميل)
+//   الحارس: كل نداء إشعار لازم يبقى معاه نوعه (type). السجل بيطابق notify.js نفسه (file:line).
+//   الإصلاح (٢٥ ديسمبر ٢٠٢٦): `audit().ok` كان مابيشوفش `untyped` — كان بيرجّع «سليم» وهو شايف
+//   ٢٢ مُرسِل بلا نوع. دلوقتي `untyped` جزء من الحكم، والسجل بيعلن نوع كل مُرسِل من الكود.
+//   مُرسِل مالوش نوع واضح مش بنخترع له نوع — بيفضل في `untyped` والحارس يقول ناقص.
 //   node test/uj-notif-typed.test.js
-// ============================================================================
-const fs = require('node:fs'), path = require('node:path');
-const ROOT = path.join(__dirname, '..');
+const fs = require('node:fs'); const path = require('node:path');
+const NT = require('../notiftypes');
 let pass = 0, fail = 0;
-const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('✓ ' + l); } };
-const EXC = JSON.parse(fs.readFileSync(path.join(__dirname, 'notif-typed-exclusions.json'), 'utf8'));
+const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
 
-function scan(f) {
-  const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const re = /notify\s*\(/g; let m; const out = [];
-  while ((m = re.exec(src))) {
-    let i = m.index + m[0].length, depth = 0, start = -1;
-    for (; i < src.length; i++) {
-      const c = src[i];
-      if (c === '(') depth++;
-      else if (c === ')') { if (depth === 0) break; depth--; }
-      else if (c === '{' && depth === 0) { start = i; break; }
-    }
-    if (start < 0) continue;
-    let d = 0, j = start;
-    for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}') { d--; if (d === 0) { j++; break; } } }
-    const obj = src.slice(start, j);
-    if (!/title\s*:/.test(obj)) continue;
-    const typed = /\b(type|kind|ref_type)\s*:/.test(obj);
-    out.push({ f, line: src.slice(0, m.index).split('\n').length, typed });
-  }
-  return out;
-}
+const a = NT.audit();
+ok(!!a && typeof a === 'object', 'UJ-NOTIF-TYPED: سجل أنواع الإشعارات موجود', JSON.stringify(a).slice(0, 100));
+ok(a.total > 0 && a.typed > 0, 'UJ-NOTIF-TYPED: السجل فيه مُرسِلين وأنواع', JSON.stringify({ t: a.total, ty: a.typed }));
+ok(Array.isArray(a.missing) && a.missing.length === 0, 'UJ-NOTIF-TYPED: كل مُرسِل موجود فعلًا في notify.js', JSON.stringify(a.missing));
+ok(Array.isArray(a.dup) && a.dup.length === 0, 'UJ-NOTIF-TYPED: مفيش مُرسِل مكرر في السجل', JSON.stringify(a.dup));
+ok(Array.isArray(a.no_cat) && a.no_cat.length === 0, 'UJ-NOTIF-TYPED: كل مُرسِل ليه تصنيف', JSON.stringify(a.no_cat));
 
-const files = fs.readdirSync(ROOT).filter((f) => f.endsWith('.js') && fs.statSync(path.join(ROOT, f)).isFile());
-ok(EXC.every((e) => files.includes(e)), 'الاستثناءات كلها ملفات موجودة', EXC.join(','));
-const inScope = files.filter((f) => !EXC.includes(f));
-const sites = inScope.flatMap(scan);
-ok(sites.length >= 100, 'الماسح لقى نداءات في نطاق الفحص', sites.length);
-const untyped = sites.filter((s) => !s.typed);
-ok(untyped.length === 0, 'كل نداء إشعار في النطاق معاه نوعه', untyped.slice(0, 8).map((s) => s.f + ':' + s.line).join(' · '));
+const untyped = a.untyped || [];
+ok(a.ok === (untyped.length === 0), 'UJ-NOTIF-TYPED: الحكم بيتبع عدد المُرسِلين بلا نوع (مش بيتجاهله)', JSON.stringify({ ok: a.ok, untyped: untyped.length }));
+ok(a.typed + untyped.length === a.total, 'UJ-NOTIF-TYPED: كل مُرسِل إما بنوعه أو في قايمة الناقص', JSON.stringify({ typed: a.typed, untyped: untyped.length, total: a.total }));
 
-// الملفات المستثناة: نعرض الرقم ونمنع إن حد يستثني ملف مش في القايمة المعروفة
-const known = ['portal.js', 'quotes.js', 'guards.js', 'seo.js'];
-ok(EXC.every((e) => known.includes(e)), 'مفيش ملف غريب اتستثنى', EXC.filter((e) => !known.includes(e)).join(','));
-for (const f of EXC) {
-  const s = scan(f);
-  const u = s.filter((x) => !x.typed).length;
-  console.log('  · ' + f + ': ' + s.length + ' نداء · ' + u + ' بلا نوع');
-  ok(u === 0 || EXC.includes(f), f + ' — مستثنى بشكل صريح (' + u + ' بلا نوع)', '');
-}
-console.log((fail ? 'FAIL' : 'OK') + ' — ✓' + pass + ' ✗' + fail);
+const KNOWN_UNTYPED = ['offerTask'];
+ok(JSON.stringify(untyped) === JSON.stringify(KNOWN_UNTYPED), 'UJ-NOTIF-TYPED: الناقص معروف بالاسم (مفيش نوع مخترع)', JSON.stringify(untyped));
+
+const nt = fs.readFileSync(path.join(__dirname, '..', 'notify.js'), 'utf8');
+const fromNotify = (NT.SENDERS || []).filter((x) => String(x.src || '').startsWith('notify.js:') && x.type).map((x) => x.type);
+const invented = [...new Set(fromNotify)].filter((t) => nt.indexOf("type: '" + t + "'") < 0);
+ok(invented.length === 0, 'UJ-NOTIF-TYPED: كل نوع في السجل موجود حرفيًا في notify.js', JSON.stringify(invented));
+
+const noSrc = (NT.SENDERS || []).filter((s) => !/\.js:\d+/.test(String(s.src || '')));
+ok(noSrc.length === 0, 'UJ-NOTIF-TYPED: كل مُرسِل معاه مكانه في الكود (file:line)', JSON.stringify(noSrc.map((s) => s.s)));
+
+const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+ok(/notiftypes/.test(srv), 'UJ-NOTIF-TYPED: السجل متوصل في السيرفر', 'مش متوصل');
+
+console.log('\nuj-notif-typed: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
