@@ -39,7 +39,7 @@ function mkInv(no, total) { db.prepare("INSERT INTO invoices(invoice_no,party_co
 async function payRoute(no, amount) {
   let out = null;
   const ctx = { req: {}, res: {}, p: ['invoices', no, 'payments'], method: 'POST', u: { id: 1, username: 'acc', role: 'accountant', name: 'acc' },
-    send: (res, code, body) => { out = { code: code, body: body }; }, readBody: async () => ({ amount: amount, method: 'تحويل' }), bad: (m) => { const e = new Error(m); e.status = 400; return e; }, forbid: (m) => { const e = new Error(m); e.status = 403; return e; }, nf: (m) => { const e = new Error(m || 'nf'); e.status = 404; return e; } };
+    send: (res, code, body) => { out = { code: code, body: body }; }, readBody: async () => ({ amount: amount, method: 'تحويل بنكي' }), bad: (m) => { const e = new Error(m); e.status = 400; return e; }, forbid: (m) => { const e = new Error(m); e.status = 403; return e; }, nf: (m) => { const e = new Error(m || 'nf'); e.status = 404; return e; } };
   try { await IV.route(ctx); } catch (e) { out = { code: e.status || 500, body: { error: e.message } }; }
   return out;
 }
