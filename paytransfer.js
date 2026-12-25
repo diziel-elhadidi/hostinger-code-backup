@@ -213,7 +213,7 @@ function mine(partyCode) {
 // ---------- الحسابات ----------
 function queue(status) {
   up();
-  try { expireConfirms(); } catch (e) {}
+  try { const _ex = expireConfirms(); if (_ex < 0) throw new Error('فحص انتهاء مهلة التحويلات فشل — التحويلات المعلّقة لسه مفتوحة (التفاصيل في التدقيق)'); } catch (e) { try { D.audit('system', 'client_transfer_expire_queue_warn', 'client_transfers', 'queue', { error: String((e && e.message) || e).slice(0, 200) }); } catch (e2) { } }
   const st = status && status !== 'all' ? String(status) : PENDING;
   const rows = D.db.prepare('SELECT * FROM client_transfers WHERE status=? ORDER BY id ASC LIMIT 200').all(st);
   return rows.map((r) => {
@@ -424,7 +424,15 @@ function expireConfirms() {
       D.audit('system', 'client_transfer_expired', 'client_transfers', String(r.id), { hours: CONFIRM_HOURS(), requested_at: x.requested_at });
     }
     return rows.length;
-  } catch (e) { return 0; }
+  } catch (e) {
+    // PAYTRANSFER-EXPIRE-ZERO (2026-12-25): كان `return 0` — نفس رقم «مفيش حاجة انتهت»، فالفحص لما يفشل
+    // التحويل المعلّق يقعد مفتوح للأبد ومحدش يعرف إن الفحص نفسه وقع. دلوقتي: 0 = اتنفّذ ومفيش حاجة انتهت،
+    // -1 = الفحص فشل (وبيتسجّل في التدقيق وprocsafe). المستدعي الوحيد queue() مش بيقرا الرقم كـ«انتهى».
+    const why = String((e && e.message) || e).slice(0, 300);
+    try { D.audit('system', 'client_transfer_expire_failed', 'client_transfers', 'expire', { error: why }); } catch (e2) { }
+    try { require('./procsafe').note('client_transfer_expire_failed', e, {}); } catch (e2) { }
+    return -1;
+  }
 }
 
 module.exports = { clientPermsOk, CHANNELS: DEFAULT_CHANNELS, channels, PENDING, PAID, REJECTED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject, expireConfirms, CONFIRM_HOURS };
