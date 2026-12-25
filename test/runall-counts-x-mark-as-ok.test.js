@@ -29,7 +29,11 @@ ok(c.pass === 2 && c.fail === 2, 'countMarks counts both marker styles', c);
 // ٧) الحالة الحقيقية للتوصل: run-all.js بيستورد العدّاد، والحكم لسه بكود الخروج (قرار مفتوح عند main)
 const ra = fs.readFileSync(path.join(__dirname, 'run-all.js'), 'utf8');
 ok(/require\('\.\/_marks'\)/.test(ra), 'run-all.js imports the shared counter');
-ok(!/M\.summarize\(|summarize\(out/.test(ra), 'run-all.js does not judge with summarize() yet — exit code is still the judge (open decision)');
+// ٨) مرحلة ١ (أمر main ٢٥ ديسمبر): summarize() بيتنادي ويطبع تقرير قياس منفصل — من غير تغيير كود الخروج
+ok(/const \{ countMarks, summarize \} = require\('\.\/_marks'\)/.test(ra), 'run-all.js imports summarize() as well as countMarks');
+ok(/SUMMARIZE-FAIL-EXIT0/.test(ra), 'run-all.js prints the SUMMARIZE-FAIL-EXIT0 measurement report');
+ok(/summarize\(out, r\.status\)/.test(ra), 'run-all.js calls summarize(out, r.status) for every finished file');
+ok(/r\.status === 0 \? 'OK'/.test(ra), 'exit code is still the judge — the measurement report does not change the verdict');
 
 console.log('\nrunall-counts-x-mark-as-ok: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
