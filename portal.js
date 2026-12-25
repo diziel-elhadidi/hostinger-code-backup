@@ -1429,8 +1429,13 @@ async function route(ctx) {
         if (_up === 'نعم') b.unload_papers = PD.VALUES[0];
         else if (_up === 'لا') b.unload_papers = PD.VALUES[1];
         else if (_up) { const _c = PD.canon(_up); if (!_c) throw bad('البوليصة: القيم المقبولة ' + PD.VALUES.join(' · ') + ' — و«نعم» تتحول لورقية من العميل، و«لا» لتسليم واتساب.'); b.unload_papers = _c; }
+        // CALC-UNIT-MAP (٢٥ ديسمبر ٢٠٢٦ · عيب لايف): الفورم بيبعت الوحدة (طن · شحنه · حاوية 40 …)
+        // والسيرفر كان بيقبل خمس قيم بس — فكل طلب من البوابة كان بيترفض. الخريطة في calcunits.js (مكان واحد).
+        const CU = require('./calcunits');
         const _cl = String(b.calc == null ? '' : b.calc).trim();
-        if (_cl && !M.CALCS.includes(_cl)) throw bad('وحدة الحساب (calc): القيم المقبولة ' + M.CALCS.join(' · '));   // d43-values
+        const _clC = _cl ? CU.toCalc(_cl) : null;
+        if (_cl && !_clC) throw bad('وحدة الحساب (calc): القيم المقبولة ' + CU.ACCEPTED.join(' · '));   // d43-values
+        if (_clC) b.calc = _clC;   // بيتخزّن بالمفردات القديمة زي ما هو
         const _known = new Set(['custody_amount', 'settle_amount', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'expenses', 'note', 'draft', 'photos', 'advance_pct_x', 'code', 'cargo_type', 'load_confirm', 'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'].concat(D.stored('offers').map(f => f.k), [...PORTAL_ALLOW]));   // UJ-CLIENT-06: أي حقل في قايمة سماح العميل مقبول — كانت cargo_w/cargo_h بترجع ٤٠٠ «حقل غير معروف»   /* UJ-HAZ-01: hazardous كان بيترفض «حقل غير معروف» مع إن التطبيق بيبعته */   // 2026-12-14: cargo_type كود نوع البضاعة (cargo_type_other عمود على offers)
         // UJ-PORTAL-FIELDS-01 (قرار محمد 2026-12-22): قايمة حقول البوابة = قايمة سماح العميل.
         //   ممنوع يكتب قرار داخلي أو سعر أو مسافة أو نسبة: سعر يوم العطلة · المسافة (السيرفر بيحسبها) ·
@@ -1865,7 +1870,11 @@ async function route(ctx) {
             else throw bad('اكتب أقصى حمولة لكل شاحنة (الحمولة الكلية ÷ عدد الشاحنات).');
           }
           else b.max_load = Number(b.tons) || null;
-          if (!String(b.calc || '').trim()) throw bad('اختار وحدة الحساب (calc). القيم المقبولة: ' + M.CALCS.join(' · '));
+          if (!String(b.calc || '').trim()) {   // CALC-UNIT-MAP: لو الفورم بعت الوحدة بس، بنشتق منها طريقة الحساب
+            const _cu = require('./calcunits').toCalc(b.unit);
+            if (!_cu) throw bad('اختار وحدة الحساب (calc). القيم المقبولة: ' + require('./calcunits').ACCEPTED.join(' · '));
+            b.calc = _cu;
+          }
         }
         let draftRow = null;   // 2026-12-06 (تليجرام 67459358): لو الطلب جاي من مسودة، بنكمّلها بدل ما نعمل صف جديد
         if (String(b.code || '').trim()) {
