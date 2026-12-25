@@ -457,7 +457,9 @@ function computeAll(opts) {
     // FIX(camt-live): o.camt كان داخل تعليق فلم يكن يُحسب
     o._clinked = paid(M.PAY_C, x => x.party === o.client && x.cur === cc); o.camt = o._clinked;
     o.kinv = o._due && kx ? round2(o.commission_amt + o.k_vat_amt) : (kx ? 0 : null); o._klinked = kx ? paid(M.PAY_C, x => x.party === o.client && x.cur === kc) : 0; o.kamt = kx ? o._klinked : null;
-    o.sinv = o._due && hasS ? round2(o.supplier_price - o._sded) : 0; o._slinked = paid(M.PAY_S, x => x.party === o.supplier && x.cur === sc); o.samt = o._slinked;
+    o.sinv = o._due && hasS ? round2(o.supplier_price - o._sded) : 0;
+    // أمر-٢٨٠/أ: مستحق الناقل بيحجز لو فيه شكوى مفتوحة على النقلة — sinv مابيتغيرش
+    try { const _h = require('./claimhold').holdFor(o.code); if (_h) { o.held = true; o.hold_reason = _h; } } catch (e) { } o._slinked = paid(M.PAY_S, x => x.party === o.supplier && x.cur === sc); o.samt = o._slinked;
     o.s_payable = o._spay ? o.sinv : 0;                                                          // المستحق للصرف فعلاً (بعد اعتماد التسوية)
     o._others = paid(M.PAY_S, x => x.party !== o.supplier);                                    // دفعات لملاك أو بروكر على نفس النقلة
     const busy = ACTIVE.has(o.status) && (activeByTruck.get(o.truck) || 0) > 1;
@@ -559,6 +561,9 @@ function computeAll(opts) {
   for (const o of R.operations) { const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate);
     o.crem = round2(o.cinv - o.camt); o.cst = !hasC ? 'لم يُسعَّر' : !o._due ? 'غير مستحق' : o.camt >= o.cinv ? 'محصّل بالكامل' : o.camt > 0 ? 'محصّل جزئياً' : 'لم يُحصّل';
     o.srem = round2(o.s_payable - o.samt); o.sst = !hasS ? 'لم يُسعَّر' : !o._due ? 'غير مستحق' : !o._spay ? (o.samt > 0 ? 'دفعة مقدمة (تحت التسوية)' : 'تحت التسوية') : o.samt >= o.sinv ? 'مسدد بالكامل' : o.samt > 0 ? 'مسدد جزئياً' : 'لم يُسدد';
+    // أمر-٢٨٠/أ: المستحق الموقوف بشكوى مفتوحة. المستحق والرصيد ما بيقلّوش — القابل للصرف هو اللي بيقل.
+    o.s_hold = o.held ? round2(Math.max(0, o.srem)) : 0;
+    o.s_avail = round2(Math.max(0, o.srem - o.s_hold));
     o.krem = o._kx ? round2(o.kinv - o.kamt) : null;
     o.cash = o.c_cur === o.s_cur ? round2(o.camt - o.samt - o._others - N(o.other_costs)) : null; }
   // ---- CRM: سجل التواصل والعملاء المحتملون ----
@@ -708,7 +713,10 @@ function statement(code, curArg, period) {
     return { kind: 'trip', code: o.code, date: o.start_date, type: 'نقلة', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '',
       qty: isCl ? o._qc : o._qs, unit: o.unit || 'طن', unit_review: !!o.unit_review, unit_mismatch: (() => { try { const _f = D.getRow('offers', o.offer) || {}; return !!(_f.unit && o.unit && String(_f.unit) !== String(o.unit)); } catch (e) { return false; } })(), rate: N(isCl ? o.c_rate : o.s_rate), overnight: N(isCl ? o.c_overnight : o.s_overnight), detention: N(isCl ? o.c_det : o.s_det), det_days: o._det_on ? (isCl ? o.det_days : o.det_days_s) : null, road: N(isCl ? o.c_road : o.s_road), extra: isCl ? N(o._kx ? 0 : o.commission_amt) : 0, total: isCl ? o.client_price : o.supplier_price, vat: isCl ? o.c_vat_amt : 0,
       custody: N(isCl ? o.c_custody : o.s_custody), office: N(isCl ? o.c_office : o.s_office), short: N(isCl ? o.c_short : o.s_short), invoice: pending ? null : val, hold: pending ? val : null, pending: !!pending, settle_status: isCl ? '' : o.settle_status, payment: null,
-      due: pending ? null : addDays((isCl ? o.start_date : (o.settled_at || o.start_date)) || c.today, N(p.credit_days)), notes: o.notes || '', _id: o.id }; };
+      due: pending ? null : addDays((isCl ? o.start_date : (o.settled_at || o.start_date)) || c.today, N(p.credit_days)),
+      notes: (isCl || !o.held) ? (o.notes || '') : ((o.notes ? String(o.notes) + ' • ' : '') + 'مستحق موقوف — شكوى ' + String(o.hold_reason || '')), _id: o.id,
+      // أمر-٢٨٠/أ: المستحق الموقوف بشكوى مفتوحة — السطر بيفضل في الكشف بنفس القيمة، والقابل للصرف بيقل
+      claim_hold: (!isCl && o.held) ? String(o.hold_reason || '') : null, hold_note: (!isCl && o.held) ? ('مستحق موقوف — شكوى ' + String(o.hold_reason || '')) : null, payable: (!isCl && o.held) ? 0 : null }; };
   // الإيجار الدوري: سطر لكل فاتورة إيجار (المعتمدة تدخل الرصيد، واللي بانتظار الاعتماد تظهر للمورد تحت التسوية)، وسطر للإضافات والخصومات على النقلة لو فيه
   const rentLines = (o) => { if (isCl ? blank(o.c_rate) : blank(o.s_rate)) return []; const cr = N(p.credit_days); const base = { kind: 'trip', operation: o.code, driver: o.driver_name, cargo: o.cargo, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate, trailer: o.trailer, company_permit: o.company_permit || '', contractor_permit: o.contractor_permit || '', overnight: 0, detention: 0, det_days: null, road: 0, extra: 0, custody: 0, office: 0, short: 0, payment: null, settle_status: isCl ? '' : o.settle_status };
     const ls = []; let done = 0;
@@ -745,11 +753,15 @@ function statement(code, curArg, period) {
   const rows = [...trips, ...insLines, ...wol, ...moves].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
   const _pr = periodRows(rows, period);
   let bal = round2(_pr.before.reduce((a, r) => a + N(r.invoice) - N(r.payment), 0)); const opening = bal;
+  // أمر-٢٨٠/أ: المستحق الموقوف بشكوى مفتوحة ظاهر في الكشف — «اللي علينا» ما بينقصش، والقابل للصرف بيقل
+  const _heldTrips = isCl ? [] : (p._trips || []).filter(o => o.held && tcur(o) === cur);
+  const heldTotal = round2(_heldTrips.reduce((a, o) => a + Math.max(0, N(o.sinv) - N(o.samt)), 0));
   const lines = _pr.inRange.map(r => { bal = round2(bal + N(r.invoice) - N(r.payment)); const { _id, ...x } = r; return Object.assign(x, { balance: bal }); });
   return { party: { code: p.code, name: p.name, type: p.type, phone: p.phone, sales_name: p.sales_name, tax_class: p.tax_class || '', credit_limit: p.credit_limit, credit_days: p.credit_days, invoiced: fig.invoiced, paid: fig.paid, balance: fig.balance, overdue: fig.overdue, pending: fig.pending, credit_status: p.credit_status, open_wo_value: p.open_wo_value || 0, credit_suggest: p.credit_suggest || null, commit_pct: p.commit_pct, commit_label: p.commit_label, ops_finished: p.ops_finished },
     currency: cur, base_currency: BASE, currencies: [...p._cur.values()].filter(x => x.cur === BASE || x.cur === cur || x.invoiced || x.paid || x.pending).map(x => ({ cur: x.cur, balance: x.balance, invoiced: x.invoiced, paid: x.paid })),
     insurance: isCl ? { total: insTotal, approved: insOK, status: insOK ? 'معتمد' : 'بانتظار اعتماد المحاسب القانوني' } : null,
     is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف',
+    held_total: heldTotal, payable_now: round2(fig.balance - heldTotal),
     period: (_pr.from || _pr.to) ? { from: _pr.from, to: _pr.to } : null, opening, closing: bal, lines };
 }
 

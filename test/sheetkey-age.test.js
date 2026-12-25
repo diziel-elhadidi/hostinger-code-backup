@@ -1,3 +1,4 @@
+// بند SEC-FIXES (ج) — sheet-export.keyAge: آخر تدوير + العمر + stale عند ٩٠ يوم في /api/sheet-key. متحقق على برود 3c375fa7 كمان.
 'use strict';
 // needs: empty-db — التيست بيفترض قاعدة فاضية (بيانات البذر من القاعدة الحقيقية بتخليه يفشل في الران الكامل).
 // test/sheetkey-age.test.js — عمر مفتاح تصدير الشيت (٢٢ ديسمبر ٢٠٢٦، أمر main):

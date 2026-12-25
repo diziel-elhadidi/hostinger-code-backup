@@ -9,7 +9,15 @@
 const ORIGIN = 'الصالحية الجديدة';
 const TRUCK = 'تريلا فرش (سطحة)';
 const TONS = 30;
-const SPREAD = 0.15;
+const SPREAD = 0.15;   // الافتراضي — REFTARIFF-SPREAD-SETTING: القيمة السارية من الإعدادات (settings.reftariff_spread)
+// رقم واحد في مكان واحد: أي حساب للاسترشادي بيقرا من هنا، والشاشة بتعدّل نفس الإعداد.
+function spread() {
+  try {
+    const D = require('./db');
+    const v = Number(((D.getSettings && D.getSettings()) || {}).reftariff_spread);
+    return Number.isFinite(v) && v >= 0 && v <= 1 ? v : SPREAD;
+  } catch (e) { return SPREAD; }
+}
 const STEP = 25;
 const NOTE = 'تعريفة مرادكو المعتمدة — عربية فرش ٣٠ طن، سعر النقلة كاملة بدون ضريبة';
 
@@ -45,7 +53,8 @@ function round25(v) { return Math.round((+v || 0) / STEP) * STEP; }
 
 function indicative(price) {
   const p = +price || 0;
-  return { price: p, indicative_min: round25(p * (1 - SPREAD)), indicative_max: round25(p * (1 + SPREAD)) };
+  const sp = spread();
+  return { price: p, indicative_min: round25(p * (1 - sp)), indicative_max: round25(p * (1 + sp)) };
 }
 
 function matchList(list, value) {
@@ -71,7 +80,7 @@ function lookup(input) {
     return {
       to: r.name, km: r.km, tons: TONS, truck_type: TRUCK,
       price: p.price, indicative_min: p.indicative_min, indicative_max: p.indicative_max,
-      spread: SPREAD, cur: 'EGP', note: NOTE, tariff: true,
+      spread: spread(), cur: 'EGP', note: NOTE, tariff: true,
     };
   }
   return null;
@@ -84,4 +93,4 @@ function forEstimate(input, engine) {
   return typeof engine === 'function' ? engine() : null;
 }
 
-module.exports = { ORIGIN, TRUCK, TONS, SPREAD, STEP, NOTE, ROWS, lookup, indicative, forEstimate, round25, norm };
+module.exports = { ORIGIN, TRUCK, TONS, SPREAD, STEP, NOTE, ROWS, lookup, indicative, forEstimate, round25, norm, spread };
