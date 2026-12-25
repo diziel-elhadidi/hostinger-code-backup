@@ -137,8 +137,7 @@ function boot(tag) {
       // TEST-SELF-COUNTER-WRONG: T.pass بيعدّ H.ok بس. ملفات كتير بتعدّ فحوصها بـok() محلي،
       // فكانت بتطبع «0 فحص ناجح» وهي طابعة ٨ ✓ — سطر بيعلّم الناس إن النجاح مش مهم. لو صفر، بنقولها صريح.
       // PROOF-BATCH-A: العدّاد بياخد extPass كمان، فبنستخدم pass (أعلى من T.pass وextPass) بدل T.pass.
-      console.log(
-OK  + (tag || ) + (pass > 0 ?  —  + pass +  فحص ناجح :  — الفحوص معدودة في الملف نفسه) + (extra ?  ·  + extra : ));
+      console.log('\nOK ' + (tag || '') + (pass > 0 ? ' — ' + pass + ' فحص ناجح' : ' — الفحوص معدودة في الملف نفسه') + (extra ? ' · ' + extra : ''));
     }
     console.log('النتيجة: نجح ' + pass + ' · فشل ' + fails);
     process.exit(fails ? 1 : 0);
