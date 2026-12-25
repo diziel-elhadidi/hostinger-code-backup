@@ -52,6 +52,12 @@ bytes_of() { du -sb "$1" 2>/dev/null | awk '{print $1}' | head -1; }
 
 CANDIDATES=()
 # ١) نسخ البوابات: نجاح ⇒ كلها تتمسح (مفيش ران تاني شغّال). فشل ⇒ الكل ما عدا نسخة الران الحالي، والأقدم من AGE_MIN.
+# 2026-12-25 (أمر main): الران الفاشل لازم يسيب نسخة الفحص بتاعته للأدلة — تتمسح في الران اللي بعده.
+KEEP_PRE=""
+if [ "$DONE" != "1" ]; then
+  KEEP_PRE="$(find "$TESTROOT" -maxdepth 1 -name 'gate-*' -type d -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -1 | cut -d' ' -f2-)"
+  [ -n "$KEEP_PRE" ] && echo "KEEP_PRE_RUN_DIR $KEEP_PRE"
+fi
 LIST1="$(mktemp)"; LIST2="$(mktemp)"
 trap 'rm -f "$LIST1" "$LIST2"' EXIT
 find "$TESTROOT" -maxdepth 1 \( -name 'deploygate-*' -o -name 'gate-*' \) -type d 2>/dev/null | sort > "$LIST1"
@@ -61,6 +67,7 @@ while IFS= read -r d; do
     safe_target "$d" && CANDIDATES+=("$d")
   else
     [ "$d" = "$GATE_RUN" ] && continue
+    [ -n "$KEEP_PRE" ] && [ "$d" = "$KEEP_PRE" ] && continue
     safe_target "$d" && CANDIDATES+=("$d")
   fi
 done < "$LIST1"
