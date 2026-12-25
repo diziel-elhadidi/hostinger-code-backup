@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92657,
+   "ui": 92680,
    "enum": 1
   },
   "counts": {
-   "total": 18258,
+   "total": 18281,
    "error": 2082,
-   "ui": 15892,
+   "ui": 15915,
    "enum": 148
   }
  },
@@ -91481,6 +91481,121 @@
   "ui.92656": {
    "ar": "النسخة دي من التطبيق قديمة ومش مسموحة بالدخول. حدّث التطبيق.",
    "en": "This app version is old and is not allowed to sign in. Update the app.",
+   "src": "ui"
+  },
+  "ui.92657": {
+   "ar": "المسؤولية عن البضاعة ١. ديزل وسيط شحن بين الشاحن والجهة المشغّلة وهي الناقل، وليست ناقلًا. النقل بتنفّذه الجهة المشغّلة المذكورة في هذه البوليصة. ٢. الجهة المشغّلة مسؤولة عن البضاعة من وقت استلامها من الشاحن حتى تسليمها للمرسل إليه بنفس الحالة والعدد أو الوزن المثبت في هذه البوليصة، ومسؤوليتها في حدود القيمة المعلنة في البوليصة. ٣. مسؤولية ديزل مقصورة على اختيار جهة مشغّلة مرخصة والتعاقد معها وتوثيق النقلة، وتعويضها في حدود عمولة الوساطة عن هذه النقلة. ولا تتحمل تعويضًا عن تلف أو نقص أو ضياع أو تأخير إلا إذا ثبت خطؤها الجسيم أو غشها. ٤. أي عجز أو تلف أو ضياع يُثبت كتابةً على هذه البوليصة وقت الاستلام مع الكمية والسبب والصور، ويُخطر به ديزل كتابةً خلال ٧ أيام من التسليم، وتُوجّه المطالبة إلى الجهة المشغّلة وتأمينها. ولا يُعتد بأي مطالبة لم تُثبت وقت الاستلام أو لم تُخطر في الميعاد. ٥. التأمين على البضاعة اختيار الشاحن، وإن وُجد يُكتب رقم وثيقته على البوليصة. ديزل تتعاون في استكمال مستندات المطالبة، وليست طرفًا فيها ولا مسؤولة عن قرار شركة التأمين. ٦. لا شيء في هذه البوليصة يعفي من المسؤولية المترتبة على الغش أو الخطأ الجسيم.",
+   "en": "Liability for the cargo 1. Diziel is a freight broker between the shipper and the operating carrier, and is not a carrier. Carriage is performed by the operating carrier named in this bill of lading. 2. The operating carrier is responsible for the cargo from receipt from the shipper until delivery to the consignee in the same condition and count or weight stated in this bill of lading, within the value declared in the bill of lading. 3. Diziel's liability is limited to selecting a licensed operating carrier, contracting with it and documenting the trip, and to compensation within the brokerage commission for that trip. Diziel bears no compensation for damage, shortage, loss or delay unless its gross negligence or fraud is proven. 4. Any shortage, damage or loss must be recorded in writing on this bill of lading at the time of receipt with the quantity, cause and photos, and notified to Diziel in writing within 7 days of delivery; the claim is directed to the operating carrier and its insurer. No claim not recorded at receipt or not notified within that period will be accepted. 5. Cargo insurance is the shipper's choice; where taken, the policy number is written on this bill of lading. Diziel assists in completing claim documents but is not a party to the claim and is not responsible for the insurer's decision. 6. Nothing in this bill of lading exempts from liability arising from fraud or gross negligence.",
+   "src": "ui"
+  },
+  "ui.92658": {
+   "ar": "مسؤولية الشركة عن البضاعة محدودة بما هو مكتوب صراحةً وبسقف المسؤولية المتفق عليه، وليست مسؤولة عن التلف الناتج عن طبيعة ال",
+   "en": "The company's liability for the cargo is limited to what is expressly written and to the agreed liability cap, and it is not responsible for damage caused by the nature of the",
+   "src": "ui"
+  },
+  "ui.92659": {
+   "ar": "عمولة الوكيل %",
+   "en": "Agent commission %",
+   "src": "ui"
+  },
+  "ui.92660": {
+   "ar": "من عمولة ديزل — مش بتتضاف على العميل. الرقم ده الافتراضي لكل الرحلات، وأي رحلة ليها نسبة خاصة من شاشة النقلة بتغلب الافتراضي.",
+   "en": "Paid out of Dizel commission — never added to the customer. This is the default for every trip; a trip with its own rate on the trip screen overrides the default.",
+   "src": "ui"
+  },
+  "ui.92661": {
+   "ar": "نسب النقلة",
+   "en": "Trip rates",
+   "src": "ui"
+  },
+  "ui.92662": {
+   "ar": "مصاريف إدارية %",
+   "en": "Administrative fee %",
+   "src": "ui"
+  },
+  "ui.92663": {
+   "ar": "اكتب نسبة من ٠ لـ ٥٠",
+   "en": "Enter a percentage between 0 and 50",
+   "src": "ui"
+  },
+  "ui.92664": {
+   "ar": "سبب تعديل نسب النقلة (مطلوب — بيتسجل في التدقيق)",
+   "en": "Reason for changing the trip rates (required — recorded in the audit log)",
+   "src": "ui"
+  },
+  "ui.92665": {
+   "ar": "حفظ النسب",
+   "en": "Save rates",
+   "src": "ui"
+  },
+  "ui.92666": {
+   "ar": "نسب النقلة اتحدثت",
+   "en": "Trip rates updated",
+   "src": "ui"
+  },
+  "ui.92667": {
+   "ar": "رجع للنسب الافتراضية",
+   "en": "Back to default rates",
+   "src": "ui"
+  },
+  "ui.92668": {
+   "ar": "نسب محفوظة على النقلة",
+   "en": "Rates saved on this trip",
+   "src": "ui"
+  },
+  "ui.92669": {
+   "ar": "النسب الافتراضية من الإعدادات",
+   "en": "Default rates from settings",
+   "src": "ui"
+  },
+  "ui.92670": {
+   "ar": "تأمين على المالك %",
+   "en": "Insurance on the owner %",
+   "src": "ui"
+  },
+  "ui.92671": {
+   "ar": "بتتخصم من مبلغ المالك (نصيب العربية) كسطر منفصل في كشف المالك وحساب النقلة. صفر = مفيش خصم ومفيش سطر.",
+   "en": "Deducted from the owner amount (the truck share) as a separate line in the owner statement and the trip account. Zero = no deduction and no line.",
+   "src": "ui"
+  },
+  "ui.92672": {
+   "ar": "أساس التأمين",
+   "en": "Insurance base",
+   "src": "ui"
+  },
+  "ui.92673": {
+   "ar": "سعر النقلة (بعد قسط التأمين) أو قيمة البضاعة المعلنة على النقلة.",
+   "en": "The trip price (after the insurance premium) or the value of the goods declared on the trip.",
+   "src": "ui"
+  },
+  "ui.92674": {
+   "ar": "ملف رجوع لسكربت rates-rollout-1225 — استخدمه مع --rollback --backup <الملف ده>",
+   "en": "Rollback file for the rates-rollout-1225 script — use it with --rollback --backup <this file>",
+   "src": "ui"
+  },
+  "ui.92675": {
+   "ar": "تأمين المالك",
+   "en": "Owner insurance",
+   "src": "ui"
+  },
+  "ui.92676": {
+   "ar": "تأمين المالك: اكتب نسبة من 0 لـ 0.5 (مثال 0.01 يعني 1%)",
+   "en": "Owner insurance: enter a rate from 0 to 0.5 (for example 0.01 means 1%)",
+   "src": "ui"
+  },
+  "ui.92677": {
+   "ar": "أساس تأمين المالك: trip أو cargo",
+   "en": "Owner insurance base: trip or cargo",
+   "src": "ui"
+  },
+  "ui.92678": {
+   "ar": "عمولة الوكيل: اكتب نسبة من 0 لـ 0.5 (مثال 0.02 يعني 2%)",
+   "en": "Agent commission: enter a rate from 0 to 0.5 (for example 0.02 means 2%)",
+   "src": "ui"
+  },
+  "ui.92679": {
+   "ar": "عنوان المهمة مطلوب",
+   "en": "The task title is required",
    "src": "ui"
   }
  }

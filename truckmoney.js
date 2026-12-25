@@ -51,7 +51,8 @@ function agentLine(o, calc) {
   return {
     present: !!row, agent: row ? row.agent || null : null, agent_name: row ? agentName(row.agent) : null, party: row ? row.party || null : null,
     pct, amount: commission, paid_by: { ar: 'ديزل — من هامشها', en: 'Diesel — from its margin' },
-    owner_net: calc ? calc.truck_take : null,
+    owner_net: calc ? calc.owner_net : null,
+    owner_insurance: calc ? calc.owner_insurance : null,
     status: row ? row.status || null : null, status_label: st,
     why: row ? null : { ar: 'الشاحنة ليس عليها وكيل مسجّل — العمولة بتتحسب على النقلة لو فيه وكيل', en: 'No agent recorded on this truck' },
   };
@@ -85,11 +86,14 @@ function lines(code, u) {
   out.supplier = freight ? {
     label: T.supplier, total: st, currency: o.s_cur || M.BASE_CUR,
     truck_take: calc ? calc.truck_take : null,
-    gap: calc && st != null ? r2(st - calc.truck_take) : null,
+    // ٢٥ ديسمبر ٢٠٢٦: المالك بياخد نصيبه ناقص نسبة التأمين — السطر بيظهر بس لو النسبة > ٠
+    owner_insurance: calc ? calc.owner_insurance : 0,
+    owner_net: calc ? calc.owner_net : null,
+    gap: calc && st != null ? r2(st - calc.owner_net) : null,
   } : null;
   const sameCur = (o.c_cur || M.BASE_CUR) === (o.s_cur || M.BASE_CUR);
   out.total = freight ? {
-    label: T.total, client_account: calc ? calc.client_account : null, truck_take: calc ? calc.truck_take : null,
+    label: T.total, client_account: calc ? calc.client_account : null, truck_take: calc ? calc.owner_net : null,
     currency: sameCur ? (o.c_cur || M.BASE_CUR) : null,
     why: !sameCur ? { ar: 'عملة العميل مختلفة عن عملة المورد — مفيش جمع', en: 'Different currencies — no sum' } : (calc ? null : { ar: 'ناقص نولون للنقلة', en: 'Missing freight' }),
   } : null;

@@ -459,10 +459,11 @@ function computeAll(opts) {
     // 2026-12-21: نسبة النقلة الخاصة (op_split) بتدخل حساب النصيب — مش العرض بس.
     try { const _rv = require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
       if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
-        const _sp = require('./pricelayer').splitPrice(round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)), 'single', null, 0, _ovp);
+        const _sp = require('./pricelayer').splitPrice(round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)), 'single', null, 0, _ovp, { cargoValue: N(o.declared_value) });
         if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent;
-          // 2026-12-21 (قرار محمد): فاتورة المورد = نصيب العربية + الوكيل، وضريبتها مدخلات على إجمالي الفاتورة.
-          o.s_inv_base = round2(_sp.cost_budget + _sp.agent);
+          // 2026-12-25 (قرار محمد 250146681): عمولة الوكيل بقت من نصيب ديزل، فخرجت من أساس فاتورة المورد.
+          // قبل كده كانت نصيب العربية + الوكيل. الفرق ضريبة مدخلات ~٤٤ جنيه على النقلة ١٣٬٧٧٥.
+          o.s_inv_base = round2(_sp.cost_budget);
           o.s_vat_amt = String(o.s_vat || '') === 'نعم' ? round2(o.s_inv_base * (N(o.c_vat_rate) > 0 ? N(o.c_vat_rate) : N(S.vat_rate))) : 0; } } } catch (e) { }
     // FIX(camt-live): o.camt كان داخل تعليق فلم يكن يُحسب
     o._clinked = paid(M.PAY_C, x => x.party === o.client && x.cur === cc); o.camt = o._clinked;

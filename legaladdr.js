@@ -12,8 +12,20 @@
 //     قبل كده الفوتر كان بيطلع «البري.  · حذف الحساب» — فاصل معلق ومسافتين، وده أسوأ من السكوت
 //     لأنه بيقول للزائر «فيه حاجة ناقصة هنا».
 // ============================================================================
+// ٢٣ ديسمبر ٢٠٢٦ (قرار محمد): نسبة عمولة الوكيل في صفحة الشروط بتتقرا من الإعداد.
+// السيرفر بيسجّل المزوّد عند البوت (server.js)؛ ولو مش مسجّل (فحص الريبو/التيستات)
+// بنستخدم الافتراضي من ratedefaults.js — نفس الرقم، مش رقم تاني.
+let agentPctProvider = null;
+function setAgentPctProvider(fn) { agentPctProvider = typeof fn === 'function' ? fn : null; }
+function agentPctText() {
+  try {
+    const v = agentPctProvider ? agentPctProvider() : require('./ratedefaults').fmt(require('./ratedefaults').DEFAULT_AGENT_PCT).ar;
+    return String(v == null ? '' : v).trim();
+  } catch (e) { return require('./ratedefaults').fmt(require('./ratedefaults').DEFAULT_AGENT_PCT).ar; }
+}
+
 function fill(htm, address, phone) {
-  const s0 = String(htm == null ? '' : htm);
+  const s0 = String(htm == null ? '' : htm).replace(/__AGENT_COMM_PCT__/g, agentPctText());
   const ph = String(phone == null ? '' : phone).trim();
   // PROD-PERSONAL-PHONE (2026-12-22): رقم الشركة من الإعدادات؛ company_phone فاضي للأبد
   // فبلوك التليفون بيتشال بالكامل (مش بيسيب خانة فاضية ولا فاصل معلّق).
@@ -34,4 +46,4 @@ function fill(htm, address, phone) {
     .replace(/__ADDR__\s*[·|•]\s*/g, '')
     .replace(/__ADDR__/g, '');
 }
-module.exports = { fill };
+module.exports = { fill, setAgentPctProvider };
