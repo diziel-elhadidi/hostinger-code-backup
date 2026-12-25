@@ -45,7 +45,9 @@ function gate(name, blocked, ref, detail) {
 }
 // قرار محمد ٢٥ ديسمبر: الاستثناء **بالاسم** — قايمة في الإعدادات، مش دور ومش صلاحية عامة.
 const ALLOW_KEY = 'gate_override_allow';
-const OWNER_NAME = 'melhadidi93@gmail.com';   // محمد — الاسم الوحيد في القايمة دلوقتي
+// محمد — حسابه في جدول users: melhadidi (melhadidi93@gmail.com) و elhadidi (diziel.eg@gmail.com).
+// القايمة بتطابق username أو email. لو القايمة فاضية أو مفيش حد منها في users ⇒ تحذير صريح في اللوج.
+const OWNER_NAMES = ['melhadidi', 'elhadidi', 'melhadidi93@gmail.com', 'diziel.eg@gmail.com'];
 function allowList() {
   try {
     const v = (D.getSettings() || {})[ALLOW_KEY];
@@ -53,10 +55,26 @@ function allowList() {
     if (typeof v === 'string') { try { a = JSON.parse(v); } catch (e) { a = String(v).split(/[,\s]+/); } }
     if (!Array.isArray(a)) a = [];
     const out = a.map((x) => String(x == null ? '' : x).trim().toLowerCase()).filter(Boolean);
-    return out.length ? out : [OWNER_NAME];
-  } catch (e) { return [OWNER_NAME]; }
+    return out.length ? out : OWNER_NAMES.slice();
+  } catch (e) { return OWNER_NAMES.slice(); }
 }
-function overrideAllowed(u) { const un = String((u && u.username) || '').trim().toLowerCase(); return !!un && allowList().includes(un); }
+function overrideAllowed(u) {
+  const un = String((u && u.username) || '').trim().toLowerCase();
+  const em = String((u && u.email) || '').trim().toLowerCase();
+  const L = allowList();
+  return (!!un && L.includes(un)) || (!!em && L.includes(em));
+}
+// تعديل القايمة نفسها: حساب محمد بالاسم بس — مفيش دور مالك ولا admin
+function canEditGateAllowlist(u) { return overrideAllowed(u); }
+// حارس الإقلاع: القايمة مفيهاش أي حساب موجود ⇒ كل البوابات هتمنع حتى محمد. تحذير مش إيقاف.
+function auditAllowlist() {
+  try {
+    const L = allowList();
+    const hit = L.some((x) => { try { return !!D.db.prepare('SELECT 1 FROM users WHERE lower(username)=? OR lower(COALESCE(email,\'\'))=? LIMIT 1').get(x, x); } catch (e) { return false; } });
+    if (!hit) console.error('GATE_ALLOWLIST_EMPTY — مفيش حد في gate_override_allow موجود في جدول المستخدمين: كل البوابات هتمنع حتى محمد. القايمة: ' + JSON.stringify(L));
+  } catch (e) { console.error('GATE_ALLOWLIST_EMPTY — تعذّر فحص القايمة: ' + (e && e.message)); }
+}
+try { auditAllowlist(); } catch (e) {}
 function list() { return NAMES.map((n) => ({ name: n, mode: mode(n), warns: count(n) })); }
 // 313 (٢٥ ديسمبر): شاشة البوابات الموحدة — وضع كل بوابة في مكان واحد.
 // قبل كده كل عائلة بوابات كان وضعها في موديول مختلف، فرقم «١٣ من ١٥» مكانش قابل للتحقق من مكان واحد.
@@ -85,4 +103,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { MODES, DEF_MODE, WARN_ONLY, NAMES, mode, gate, log, count, list, key, tbl, screen, route, allowList, overrideAllowed, ALLOW_KEY };
+module.exports = { MODES, DEF_MODE, WARN_ONLY, NAMES, mode, gate, log, count, list, key, tbl, screen, route, allowList, overrideAllowed, canEditGateAllowlist, auditAllowlist, ALLOW_KEY, OWNER_NAMES };
