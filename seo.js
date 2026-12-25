@@ -88,15 +88,15 @@ ${['/wa-track.js', ...scripts].map(x => `<script src="${esc(x)}?v=${v}" defer></
 </head>
 <body class="sx">
 <header class="sx-top"><a class="sx-logo" href="/" aria-label="${esc(b)} — الرئيسية">${b === 'ديزل' ? '<img class="lg-l" src="/img/logo-v2.png" alt="Diziel - ديزل" width="767" height="220"><img class="lg-d" src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220">' : `<b>${esc(b)}</b><i></i>`}</a>
-<nav class="sx-nav" aria-label="روابط الموقع"><a href="/heavy-transport-egypt">النقل الثقيل</a><a href="/cargo">الحمولات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/trucks">أنواع الشاحنات</a><a href="/faq">أسئلة شائعة</a></nav>
-<a class="sx-btn line" href="/staff/">دخول لوحة التشغيل</a><a class="sx-btn" href="/#calc">احسب السعر</a></header>
+<nav class="sx-nav" aria-label="روابط الموقع"><a href="/heavy-transport-egypt">النقل الثقيل</a><a href="/cargo">الحمولات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/trucks">أنواع الشاحنات</a><a href="/faq">أسئلة شائعة</a><a href="/contact">تواصل معنا</a></nav>
+<a class="sx-btn line" href="/staff/">دخول لوحة التشغيل</a>${/* UI-180 (قرار محمد ٢٥ ديسمبر): الزرار الوحيد كان بيروح /staff/ — العميل والمورد اللي جاي من جوجل مالوش دخول ولا طلب */ ''}<a class="sx-btn line" href="/?login=1">تسجيل الدخول</a><a class="sx-btn" href="/quote.html">اطلب رحلة</a><a class="sx-btn" href="/calculator">احسب السعر</a>${menuHtml()}</header>
 ${band}<main class="sx-main">${rest}</main>
-<footer class="sx-foot"><div class="sx-foot-in"><div class="sx-fc">${b === 'ديزل' ? '<img src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220" class="sx-flogo">' : `<b>${esc(b)}</b>`}<p>نقل بري للبضائع بين محافظات مصر، مع تتبع مباشر لشحنتك.</p><div class="sx-nap">${legal() ? `<span>${esc(legal())}</span>` : ''}${napHtml()}</div></div>
+<footer class="sx-foot" id="about"><div class="sx-foot-in"><div class="sx-fc">${b === 'ديزل' ? '<img src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220" class="sx-flogo">' : `<b>${esc(b)}</b>`}<p>نقل بري للبضائع بين محافظات مصر، مع تتبع مباشر لشحنتك.</p><div class="sx-nap">${legal() ? `<span>${esc(legal())}</span>` : ''}${napHtml()}</div></div>
 <nav class="sx-fc" aria-label="خدماتنا"><h4>خدماتنا</h4><a href="/heavy-transport-egypt">النقل الثقيل في مصر</a><a href="/international">النقل الدولي (السعودية، ليبيا، السودان)</a><a href="/road-freight-egypt">النقل البري للبضائع</a><a href="/heavy-loads">الحمولات الثقيلة</a><a href="/cargo">أنواع الحمولات</a><a href="/trucks">أنواع الشاحنات</a></nav>
 <nav class="sx-fc" aria-label="روابط مهمة"><h4>روابط مهمة</h4><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/cities">المحافظات والمدن</a><a href="/faq">أسئلة شائعة</a><a href="/become-agent">اصبح وكيل ديزل</a></nav>
 <div class="sx-fc"><h4>تطبيقات الموبايل</h4><p>حمّل تطبيقات ديزل على موبايلك أو افتحها من المتصفح: للعملاء وأصحاب الشاحنات.</p>${b === 'ديزل' ? `<a class="sx-play" href="/#about">${IC.app}<span><small>أندرويد • آيفون • ويب</small><b>حمّل التطبيقات على جهازك</b></span></a>` : ''}${waLink() ? `<a href="${esc(waLink())}" rel="nofollow">واتساب الشركة</a>` : ''}</div></div>
 <div class="sx-copy">© ${new Date().getFullYear()} ${esc(b)}. كل الحقوق محفوظة.</div></footer>
-<nav class="sx-dock" aria-label="اختصارات"><a href="/#calc">${IC.calc}<span>احسب السعر</span></a><a href="/#track">${IC.pin}<span>تتبع شحنة</span></a>${waLink() ? `<a href="${esc(waLink())}" rel="nofollow">${IC.wa}<span>واتساب</span></a>` : ''}${b === 'ديزل' ? `<a href="/#about">${IC.app}<span>التطبيق</span></a>` : ''}</nav>
+<nav class="sx-dock" aria-label="اختصارات"><a href="/calculator">${IC.calc}<span>احسب السعر</span></a><a href="/track">${IC.pin}<span>تتبع شحنة</span></a>${waLink() ? `<a href="${esc(waLink())}" rel="nofollow">${IC.wa}<span>واتساب</span></a>` : ''}${b === 'ديزل' ? `<a href="/#about">${IC.app}<span>التطبيق</span></a>` : ''}</nav>
 </body>
 </html>`;
 }
@@ -118,7 +118,11 @@ function orgLd(base) {
   if (open247()) o.openingHoursSpecification = ALWAYS;
   return o;
 }
-const cta = (t) => `<div class="sx-cta"><div><b>${esc(t || 'عايز سعر دقيق لشحنتك؟')}</b><span>الحاسبة بتطلع السعر الاسترشادي في ثواني من غير تسجيل، وبعد التأكيد بتتابع الشاحنة على الخريطة.</span></div><div class="sx-cta-b"><a class="sx-btn" href="/#calc">احسب السعر</a>${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">كلّمنا واتساب</a>` : ''}</div></div>`;
+const cta = (t) => { const on = pricesOn();
+  const head = esc(t || (on ? 'عايز سعر دقيق لشحنتك؟' : 'عايز عرض سعر لشحنتك؟'));
+  const sub = on ? 'الحاسبة بتطلع السعر الاسترشادي في ثواني من غير تسجيل، وبعد التأكيد بتتابع الشاحنة على الخريطة.' : 'ابعت تفاصيل الشحنة وهنرد عليك بعرض سعر، وبعد التأكيد بتتابع الشاحنة على الخريطة.';
+  const btn = on ? '<a class="sx-btn" href="/calculator">احسب السعر</a>' : '<a class="sx-btn" href="/quote.html">اطلب عرض سعر</a>';
+  return `<div class="sx-cta"><div><b>${head}</b><span>${sub}</span></div><div class="sx-cta-b">${btn}${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">كلّمنا واتساب</a>` : ''}</div></div>`; };
 const faqHtml = (items) => `<section class="sx-faq" id="faq"><h2>أسئلة شائعة</h2>${items.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`;
 const faqLd = (items) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map(([qq, a]) => ({ '@type': 'Question', name: qq, acceptedAnswer: { '@type': 'Answer', text: a } })) });
 function tiersText(c) { let prev = 0; return c.tiers.map(t => { const s = t.upto === null ? `بعد ${n0(prev)} كم` : `من ${n0(prev)} لـ ${n0(t.upto)} كم`; if (t.upto !== null) prev = t.upto; return `${s}: ${t.rate} جنيه للطن لكل كيلو`; }).join('، '); }
@@ -133,7 +137,7 @@ function commonFaq(c) {
     out.push(['هل السعر اللي في الموقع نهائي؟', 'لأ، ده سعر استرشادي وغير ملزم، وهو قبل ضريبة القيمة المضافة. السعر النهائي بيتأكد بعد مراجعة فريق ' + brand() + ' لتفاصيل الشحنة: نوع البضاعة، مواعيد التحميل، وظروف الطريق.']);
     out.push(['أقل وزن وأقل مسافة بيتحاسبوا كام؟', `الوزن الأقل من ${c.base_tons} طن بيتحاسب كرحلة كاملة (${c.base_tons} طن)، وأقل مسافة بتتحاسب ${n0(c.min_km)} كم.`]);
   }
-  out.push(['إزاي أتابع شحنتي؟', 'بعد ما الرحلة تبدأ، السائق بيشارك موقعه من تطبيق السائقين أو رابط التتبع، والموقع بيتحدّث كل 20 ثانية على الخريطة عندك وعند عميلك. وكمان بتشوف مراحل الرحلة: بدأت، اتحمّلت، في الطريق، اتسلّمت. وتقدر تتابع رحلتك بعد ما تسجّل دخولك بحسابك: اكتب رقم الرحلة من الصفحة الرئيسية وسجّل دخولك.']);
+  out.push(['إزاي أتابع شحنتي؟', 'بعد ما الرحلة تبدأ، السائق بيشارك موقعه من تطبيق السائقين أو رابط التتبع، والموقع بيتحدّث كل 20 ثانية على الخريطة عندك وعند عميلك. وكمان بتشوف مراحل الرحلة: بدأت، اتحمّلت، في الطريق، اتسلّمت. وتقدر تتابع رقم التتبع (DZ…) من صفحة التتبع من غير تسجيل دخول، ولو عندك حساب بتشوف كل رحلاتك ومستنداتك.']);
   if (hours()) out.push(['إيه مواعيد العمل؟', open247() ? `${brand()} شغالة 24 ساعة طوال أيام الأسبوع. تقدر تطلب نقلة أو عرض سعر، وتتابع شحنتك على الخريطة في أي وقت، والتواصل متاح على التليفون والواتساب طول اليوم.` : `مواعيد العمل: ${hours()}. طلب النقل وتتبع الشحنة متاحين من الموقع والتطبيق في أي وقت.`]);
   out.push(['بتنقلوا لأي محافظات؟', 'نقل بري بين كل محافظات مصر، من موانئ الإسكندرية ودمياط وبورسعيد والعين السخنة والمناطق الصناعية لحد الصعيد والبحر الأحمر وسيناء والوادي الجديد.']);
   out.push(['إيه المستندات المطلوبة لفتح حساب؟', `للعميل (شركة): ${docs.client.join('، ')}. لصاحب الشاحنات (مورد): ${docs.supplier.join('، ')}. للسائق: ${docs.driver.join('، ')}. المستندات بتتراجع قبل تفعيل الحساب.`]);
@@ -251,7 +255,7 @@ function homeHtml(base, raw) {
     // اللي server.js بياكلها قبل ما الدالة تشتغل، فالصفحة كانت بتطلع بدون canonical خالص.
     // دلوقتي بيتحط قبل </head> مباشرة — مش معتمد على علامة حد تاني.
     .replace('</head>', head + '\n</head>')
-    .replace('<div id="app"></div>', `<a class="dz-login-fab" href="/staff/" style="position:fixed;top:22px;left:20px;z-index:2147483000;display:inline-flex;align-items:center;background:#4CB3CD;color:#06121a;font:600 14px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;padding:11px 18px;border-radius:999px;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.35)">دخول لوحة التشغيل</a><div id="app">${s.html}</div>`);
+    .replace('<div id="app"></div>', `<div id="app"><div class="dz-ssr-staff" style="text-align:center;padding:6px 10px"><a href="/staff/" style="color:#0B2240;font:600 12px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;text-decoration:underline;opacity:.75">دخول لوحة التشغيل (للفريق)</a></div>${s.html}</div>`);
   return _homeOut.indexOf(head) >= 0 ? _homeOut : head + _homeOut;   // شبكة أمان: لو مفيش </head> الـhead بيتحط في الأول
 }
 
@@ -345,6 +349,22 @@ function truckPage(base, t) {
   const body = `<h1>${esc(t.n)}: الاستخدامات والبضائع المناسبة</h1><p class="sx-lead">${esc(t.d)}</p><h2>مناسبة لنقل</h2><p>${esc(t.use)}</p>
 <h2>أنواع تانية</h2><ul class="sx-grid">${TRUCKS.filter(x => x !== t).map(x => `<li><a href="/trucks/${x.s}">${esc(x.n)}</a></li>`).join('')}</ul>${cta(`اطلب ${t.n}`)}${faqHtml(faq)}`;
   return page(base, { title: `${t.n} لنقل البضائع — الاستخدامات والسعر | ${brandT()}`, desc: `${t.n}: ${t.d} مناسبة لـ ${t.use}`.slice(0, 160), canon: `/trucks/${t.s}`, body, ld: [vehicleLd(t, base), faqLd(faq)], crumbs: [['أنواع الشاحنات', '/trucks'], [t.n, `/trucks/${t.s}`]] });   // GEO-7
+}
+// UI-193 (قرار محمد ٢٥ ديسمبر): مفيش صفحة «تواصل معنا» في الموقع خالص — المورد اللي اتعطل في التسجيل مالوش طريق.
+//   الصفحة دي بتجمع قنوات التواصل الحقيقية (واتساب · إيميل) وبتوجّه كل حالة للمكان الصح.
+function contactPage(base) {
+  const b = brand(); const wa = waLink('استفسار من موقع ' + b + ': ');
+  const mail = 'info@diziel.com';
+  const items = [
+    ['تعطّل في التسجيل؟', 'ابعتلنا اسمك ورقمك ونوع حسابك (عميل · مالك عربية · سواق · وكيل)، وهنكمّل التسجيل معاك.', wa],
+    ['عايز سعر نقل؟', 'اطلب عرض سعر من الفورم وهنرد عليك بسعر مكتوب.', base + '/quote.html'],
+    ['متابعة شحنة؟', 'رقم التتبع (DZ…) بيتابع من صفحة التتبع من غير تسجيل دخول.', base + '/track'],
+    ['شكوى أو مطالبة؟', 'اكتب التفاصيل ورقم النقلة، وهنفتح ملف ونرد عليك.', 'mailto:' + mail],
+  ];
+  const cards = items.map(([t0, d0, href]) => `<div class="sx-card" style="margin:10px 0"><h3 style="margin:0 0 6px">${esc(t0)}</h3><p style="margin:0 0 10px">${esc(d0)}</p><a class="sx-btn" href="${esc(href || ('mailto:' + mail))}" rel="nofollow">تواصل</a></div>`).join('');
+  const body = `<h1>تواصل مع ${esc(b)}</h1><p>احنا هنا. اختار حالتك من اللي تحت، وكل قناة بتوصل لفريق مختص.</p>${cards}`
+    + `<div class="sx-card"><h3 style="margin:0 0 6px">الإيميل</h3><p style="margin:0"><a href="mailto:${mail}">${mail}</a></p></div>`;
+  return page(base, { title: `تواصل معنا | ${brandT()}`, desc: 'قنوات التواصل مع ديزل: واتساب، إيميل، طلب عرض سعر، ومتابعة شحنة — ولمين تلجأ لو تعطّلت في التسجيل.', body });
 }
 function faqPage(base) {
   const faq = commonFaq(cfg()); const body = `<h1>أسئلة شائعة عن نقل البضائع مع ${esc(brand())}</h1>${faqHtml(faq).replace('<h2>أسئلة شائعة</h2>', '')}${cta()}`;
@@ -547,6 +567,12 @@ function llms(base) {
 }
 
 // ---- الراوتر: يرجّع true لو الصفحة اتخدمت ----
+// UI-179 (قرار محمد ٢٥ ديسمبر): تحت 900px كان الـCSS بيخفي .sx-nav و.sx-btn من غير أي بديل،
+//   فالموبايل مالوش قائمة ولا زرار دخول/تسجيل. القائمة دي بتظهر على الموبايل بس وبتفتح كل اللينكات والأزرار.
+function menuHtml() {
+  const links = [['/heavy-transport-egypt', 'النقل الثقيل'], ['/cargo', 'الحمولات'], ['/prices', 'أسعار النقل'], ['/routes', 'خطوط النقل'], ['/trucks', 'أنواع الشاحنات'], ['/faq', 'أسئلة شائعة'], ['/track', 'تتبع شحنة'], ['/calculator', 'احسب السعر'], ['/contact', 'تواصل معنا'], ['/?login=1', 'تسجيل الدخول'], ['/quote.html', 'اطلب رحلة'], ['/staff/', 'دخول لوحة التشغيل']];
+  return '<details class="sx-menu"><summary aria-label="القائمة" aria-haspopup="true">☰</summary><nav class="sx-menu-p" aria-label="قائمة الموقع">' + links.map(([h, t]) => '<a href="' + h + '">' + t + '</a>').join('') + '</nav></details>';
+}
 function handle(req, res, url, SEC) {
   const p = decodeURIComponent(url.pathname).replace(/\/+$/, '') || '/'; const base = baseOf(req);
   const html = (s, code = 200) => { res.writeHead(code, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' })); res.end(s); return true; };
@@ -559,6 +585,7 @@ function handle(req, res, url, SEC) {
   if (p === '/cities') return html(citiesIndex(base));
   if (p === '/trucks') return html(trucksIndex(base));
   if (p === '/faq') return html(faqPage(base));
+  if (p === '/contact') return html(contactPage(base));   // UI-193: صفحة تواصل
   if (p === '/become-agent') return html(agentPage(base));
   if (p === '/heavy-transport-egypt') return html(heavyPage(base));
   if (p === '/road-freight-egypt') return html(roadPage(base));

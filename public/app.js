@@ -519,6 +519,13 @@ function fmt(f, v) {
 }
 // العملات: الجنيه عملة الأساس. المبلغ اللي بعملة تانية بتتكتب عملته جنبه، والمجاميع تفضل بالجنيه فقط
 const BASE_CUR = 'جنيه'; const curOf = (v) => v || BASE_CUR; const curSfx = (c) => c && c !== BASE_CUR ? ' ' + c : ''; const moneyC = (v, cur, d) => fmtNum(v, d) + '\u00A0' + curOf(cur);   // PH-MONEYNBSP
+
+// UI-199: نطاق من–إلى لو فيه حد أدنى وأقصى، ومن غير رقم خالص لو مفيش سعر (نفس قاعدة pricelabel.js)
+function offerPriceLabel(r) { const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(String(v).replace(/[^\d.-]/g, '')); return Number.isFinite(x) && x > 0 ? x : null; };
+  const lo = n(r && r.price_min), hi = n(r && r.price_max), one = n(r && r.price);
+  if (lo != null && hi != null) { const a = Math.min(lo, hi), b = Math.max(lo, hi); return a === b ? moneyC(a, r.currency) : 'من ' + moneyC(a, r.currency) + ' إلى ' + moneyC(b, r.currency); }
+  if (lo != null) return 'من ' + moneyC(lo, r.currency); if (hi != null) return 'حتى ' + moneyC(hi, r.currency);
+  if (one != null) return moneyC(one, r.currency); return 'السعر بيوصلك بعد المراجعة'; }
 const CURK = ['c_cur', 'k_cur', 's_cur']; const inCur = (f) => f.group === 'cur' || CURK.includes(f.k);   // خانات العملة: بتتطوي في النماذج
 const isFx = (r) => !!r && [r.c_cur, r.s_cur, r.k_cur, r.currency, r.s_currency, r.comm_currency, r.cur].some(c => c && c !== BASE_CUR);
 function curTabs(d, onPick) { const cs = (d.currencies || []).map(x => typeof x === 'string' ? x : x.cur); if (cs.length < 2) return null;   // تبديل العملة في كشف الحساب / اليومية / الضرايب
@@ -531,6 +538,8 @@ function cell(ent, f, v, row) {
   const map = f.badge || (f.k === 'status' || f.k === 'type' ? ent.badge_status : null);
   if (cellTxt && map && map[v]) return h('span', { class: 'badge', style: `background:${map[v]}` }, cellTxt);
   if (cellTxt && f.badBad) return h('span', { class: 'badge', style: `background:${v === 'سليم' ? '#C6EFCE' : '#F8CBAD'}` }, cellTxt);
+  // UI-160: أرقام الموبايل بتتقلب مع النص العربي — أي خلية موبايل/تليفون بتتعرض ltr معزولة
+  if (cellTxt && (/(^|_)(phone|phone2|mobile|tel|whatsapp|contact)$/i.test(String((f && f.k) || '')) || /^\+?\d[\d\s-]{8,14}$/.test(String(v || '').trim()))) return h('span', { dir: 'ltr', style: 'unicode-bidi:isolate' }, cellTxt);
   return cellTxt;
 }
 const todayISO = () => { try { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).reduce((o, v) => (o[v.type] = v.value, o), {}); return `${p.year}-${p.month}-${p.day}`; } catch (e) { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); } };   // PL-575: تاريخ القاهرة
@@ -595,7 +604,9 @@ function otpCells(onFull) {
   cells.forEach((c, i) => {
     c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(-1); if (c.value && i < 5) cells[i + 1].focus(); /* 2026-12-18 (أمر main): ممنوع الإرسال التلقائي عند اكتمال 6 أرقام — الإرسال بزر أو Enter بس */ });
     c.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !c.value && i > 0) { cells[i - 1].focus(); cells[i - 1].value = ''; } });
-    c.addEventListener('paste', (e) => { const t = String((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '').slice(0, 6); if (t) { e.preventDefault(); [...t].forEach((ch, j) => { if (cells[j]) cells[j].value = ch; }); cells[Math.min(t.length, 5)].focus(); if (t.length === 6 && onFull) onFull(val()); } });
+    c.addEventListener('paste', (e) => { const t = String((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '').slice(0, 6); if (t) { e.preventDefault(); [...t].forEach((ch, j) => { if (cells[j]) cells[j].value = ch; }); cells[Math.min(t.length, 5)].focus();
+      // UI-211 (قرار محمد ٢٥ ديسمبر): اللصق مايبعتش تلقائي — نفس سلوك الكتابة. الزائر يراجع الأرقام ويضغط «تأكيد».
+    } });
   });
   return { el: h('div', { class: 'otp-cells', dir: 'ltr' }, ...cells), value: val, clear() { cells.forEach(c => { c.value = ''; }); cells[0].focus(); }, focus() { cells[0].focus(); } };
 }
@@ -707,7 +718,8 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
     SITE ? h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12px' }, 'الموظف يدخل من نفس الصفحة بنفس رقمه.') : null,
     h('div', { class: 'or' }, 'ليس لديك حساب بعد؟'),
-    h('button', { class: 'btn ghost', onclick: () => showSignup(SITE ? 'client' : (APP === 'driver' || APP === 'supplier' ? APP : 'client')) }, SITE ? 'اطلب رحلة / إنشاء حساب' : 'إنشاء حساب جديد'), (SITE || APP === 'driver') ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
+    h('a', { class: 'btn ghost', href: '/quote.html' }, SITE ? 'اطلب رحلة — من غير حساب' : 'طلب سعر سريع'),
+    h('button', { class: 'btn ghost', onclick: () => showSignup(SITE ? 'client' : (APP === 'driver' || APP === 'supplier' ? APP : 'client')) }, SITE ? 'إنشاء حساب' : 'إنشاء حساب جديد'), (SITE || APP === 'driver') ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
   publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (j.emergency_whatsapp) box.append(waButton(j.emergency_whatsapp, 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); if (googleBox && j.google_client_id && !googleBox.querySelector('.or')) { googleBox.append(h('div', { class: 'or', style: 'margin:0 0 8px' }, SITE ? 'أو تسجيل الدخول باستخدام جوجل' : 'أو الدخول بجوجل (للموظفين بإيميل مسجل على حسابهم)')); googleButton(googleBox, j.google_client_id, null, $('#google-login')?.closest('.login')?.querySelector('.err')); } });
 }
 // كلمة تأكيد حذف الحساب تتبع لغة الواجهة: delete في الإنجليزي و«حذف» في العربي
@@ -762,7 +774,6 @@ NAV.push(['monitorstatus', 'حالة الخدمة']);
 NAV.push(['docaccess', 'سجل الوصول للمستندات'], ['privacy', 'خصوصية الأطراف'], ['secrets', 'خزنة الأسرار']);
 NAV.push(['price-policy', 'انحراف الأسعار']);   // UJ-RT-6: صفحة تقرير انحراف الأسعار كانت مبنية وشغالة بس مش مربوطة بأي قايمة
 NAV.push(['payplan', 'خطة سداد النقلات'], ['owneraccounts', 'حسابات الملاك'], ['dueswatch', 'التحصيل المستحق'], ['bulk-orders', 'bulk-orders'], ['client-plans', 'باقات العملاء'], ['fuel-deviation', 'انحراف استهلاك السولار'], ['pallets', 'البالتات'], ['pay-reminders', 'pay-reminders'], ['route-index', 'route-index'], ['tires', 'الإطارات'], ['agentfuel', 'الوكيل والوقود'], ['latepenalty', 'غرامة التأخير'], ['companydocs', 'أرشيف أوراق الشركة'], ['phoneverify', 'تأكيد أرقام السواقين']);   // خطة السداد · حسابات الملاك · التحصيل المستحق   // 2026-12-20: التلات شاشات كانت في app.js بس
-NAV.push(['payplan', 'خطة سداد النقلات'], ['owneraccounts', 'حسابات الملاك'], ['dueswatch', 'التحصيل المستحق'], ['bulk-orders', 'bulk-orders'], ['client-plans', 'باقات العملاء'], ['fuel-deviation', 'انحراف استهلاك السولار'], ['pallets', 'البالتات'], ['pay-reminders', 'pay-reminders'], ['route-index', 'route-index'], ['tires', 'الإطارات'], ['agentfuel', 'الوكيل والوقود'], ['latepenalty', 'غرامة التأخير'], ['companydocs', 'أرشيف أوراق الشركة'], ['phoneverify', 'تأكيد أرقام السواقين'], ['taxclients', 'الضريبة لكل عميل']);   // خطة السداد · حسابات الملاك · التحصيل المستحق   // 2026-12-20: التلات شاشات كانت في app.js بس
 const HR_ALLOW = { cargotypes: (u) => ['admin', 'executive', 'operations', 'data'].includes(u.role), places: (u) => ['admin', 'executive', 'operations', 'data', 'accountant'].includes(u.role), placeshub: (u) => ['admin', 'executive', 'operations', 'data', 'accountant'].includes(u.role), myhr: (u) => !!(u.hr && u.hr.self), employees: (u) => !!(u.hr && u.hr.team), attendance: (u) => !!(u.hr && u.hr.team), leaves: (u) => !!(u.hr && (u.hr.self || u.hr.approve)), payroll: (u) => !!(u.hr && u.hr.pay) };
 // p54h20 (طلب المالك 51831038): إعادة تنظيم القائمة الجانبية — أقسام أصغر بأسماء أوضح مرتبة بأولوية الاستخدام اليومي، وبنود كانت يتيمة اتوزعت على أقسامها (squotes/custody/rent_bills/accounts-import)
 function dzSampleBadge(){ return h('span', { class: 'chip dz-sample', style: 'background:#FDE3C8;color:#8a5a00;font-weight:800;margin:0 8px' }, 'بيانات مقترحة — غير حقيقية'); }
@@ -770,7 +781,7 @@ const DZ_SAMPLE_API = { rent_bills: 'rent_bills', expenses: 'expenses', tax: 'ta
 const DZ_EMPTY_NOTE = ['expenses','rent_bills','interactions','supplier_change_requests','tax','attendance','leaves','partners','reviews','journal','trialbal','income','balancesheet','aging','statement','custody','cashbook','contracts'];
 const NAV_GROUPS = [['', ['dashboard', 'openitems', 'invites', 'depts', 'approvals', 'tasks', 'ratings']], ['المستندات', ['library', 'guide', 'changelog', 'reviews', 'driverdocs', 'faceapprovals', 'docaccess', 'companydocs']], ['التشغيل', ['workorders', 'projects', 'operations', 'parts', 'places', 'cargotypes', 'opsboard', 'tracking', 'devicesmap', 'waybills', 'bol', 'noproof', 'shortages', 'incidents', 'capacity', 'sop', 'radar', 'optruck', 'fueladmin', 'fuel-deviation', 'pallets', 'route-index', 'opsagents', 'agentwa', 'phoneverify']], ['المبيعات والعملاء', ['clients', 'keyaccounts', 'leads', 'offers', 'reqchanges', 'tenders', 'contracts', 'opencontracts', 'contractrequests', 'interactions', 'incomplete', 'acquirers', 'growth', 'csdesk', 'bulk-orders', 'client-plans', 'ctrtpl']], ['العروض والتسعير', ['quotes', 'squotes', 'pricing', 'pricelog', 'intlprices']], ['الملاك والأسطول', ['fleet', 'mapplan', 'suppliers', 'trucks', 'truck-photos', 'truckmaint', 'maintorders', 'license-entry', 'trailers', 'links', 'owner-hub', 'drivers', 'agents', 'agentroom', 'supplier_change_requests', 'tires']], ['الحسابات', ['ledger', 'journal', 'bank', 'invoices', 'installments', 'payplan', 'owneraccounts', 'statement', 'aging', 'custody', 'rent_bills', 'expenses', 'pay-reminders', 'depositreceipts', 'paymentreceipts', 'creditnotes', 'taxclients']], ['التقارير والضرايب', ['reports', 'kpi', 'collect', 'price-policy', 'dueswatch', 'agentfuel', 'latepenalty', 'trialbal', 'income', 'cashproj', 'balancesheet', 'tax']], ['الموظفين', ['myhr', 'employees', 'attendance', 'leaves', 'payroll', 'team', 'myroom', 'mgrdesk']], ['التسويق', ['features']], ['الحوكمة والشركاء', ['partnerships', 'partnerfinance', 'partnerfund', 'partner_shares', 'partner_meetings', 'governance']], ['الإدارة', ['admin', 'hq', 'decisions', 'users', 'acctdel', 'settings', 'partners', 'security', 'my2fa', 'twofaadmin', 'testcreds', 'apikeys', 'audit', 'actlog', 'itperms', 'privacy', 'secrets']], ['النظام', ['docs', 'workflow', 'devdocs', 'automation', 'sitestats', 'demo', 'toolshub', 'sysdec', 'consistency', 'opslog', 'backup', 'leads-import', 'accounts-import', 'dashapp', 'testsite', 'instinct', 'monitorstatus']]];const NAV_IC = { hq: ['M12 3l9 5v8l-9 5-9-5V8z', 'M3 8l9 5 9-5'], documents: ['M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'], intlprices: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3 12h18', 'M12 3a14 14 0 0 1 0 18', 'M12 3a14 14 0 0 0 0 18'], sitestats: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M22 20H2'], ratings: ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'], dashboard: ['M4 4h7v7H4z', 'M13 4h7v4h-7z', 'M13 10h7v10h-7z', 'M4 13h7v7H4z'], approvals: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M8.5 12.5l2.5 2.5 4.5-5'], tasks: ['M9 6h11', 'M9 12h11', 'M9 18h11', 'M4 6h.01', 'M4 12h.01', 'M4 18h.01'],
   offers: ['M6 2h8l4 4v16H6z', 'M14 2v4h4', 'M9 13h6', 'M9 17h6'], squotes: ['M6 2h12v20H6z', 'M9 7h6', 'M9 11h6', 'M9 15h3', 'M14 15h1'], quotes: ['M4 5h16v11H9l-5 4z', 'M8 9h8', 'M8 12.5h5'], pricelog: ['M4 20V10', 'M10 20V4', 'M16 20v-7', 'M21 20H3'], operations: ['M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M8 17h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6'], tracking: ['M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z', 'M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
-  pricing: ['M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M8 7h8', 'M8 12h.01', 'M12 12h.01', 'M16 12h.01', 'M8 16h.01', 'M12 16h.01', 'M16 16h.01'], trucks: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7z', 'M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', ['bulk-orders', 'bulk-orders'], ['client-plans', 'باقات العملاء'], ['fuel-deviation', 'انحراف استهلاك السولار'], ['pay-reminders', 'pay-reminders'], ['route-index', 'route-index']],  drivers: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3.5 11c5-2.5 12-2.5 17 0', 'M10.5 14.5 8 20', 'M13.5 14.5 16 20', 'M12 14.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], supplier_change_requests: ['M7 4 3 8l4 4', 'M3 8h14', 'M17 12l4 4-4 4', 'M21 16H7'], driver_moves: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5', 'M12 8v4l3 2'],
+  pricing: ['M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M8 7h8', 'M8 12h.01', 'M12 12h.01', 'M16 12h.01', 'M8 16h.01', 'M12 16h.01', 'M16 16h.01'], trucks: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7z', 'M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],  drivers: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3.5 11c5-2.5 12-2.5 17 0', 'M10.5 14.5 8 20', 'M13.5 14.5 16 20', 'M12 14.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], supplier_change_requests: ['M7 4 3 8l4 4', 'M3 8h14', 'M17 12l4 4-4 4', 'M21 16H7'], driver_moves: ['M3 12a9 9 0 1 0 3-6.7', 'M3 4v5h5', 'M12 8v4l3 2'],
   parties: ['M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M2 21a7 7 0 0 1 14 0', 'M17 11a3.5 3.5 0 1 0-1-6.8', 'M22 21a6 6 0 0 0-5-5.9'], leads: ['M3 5h18l-7 8v6l-4-2v-4z'], interactions: ['M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z'],
   ledger: ['M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z', 'M9 8h6', 'M9 12h6'], statement: ['M5 3h14v18H5z', 'M9 8h6', 'M9 12h6', 'M9 16h4'], expenses: ['M3 7a2 2 0 0 1 2-2h13v4', 'M3 7v10a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z', 'M16 14h.01'],
   employees: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'], users: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', 'M9 12l2 2 4-4'], settings: ['M4 6h10', 'M18 6h2', 'M4 12h4', 'M12 12h8', 'M4 18h12', 'M16 4v4', 'M10 10v4', 'M18 16v4'], audit: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7v5l3 2'], actlog: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7v5l3 2'], security: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', 'M9 12l2 2 4-4'], itperms: ['M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', 'M9 12l2 2 4-4'],
@@ -814,14 +825,39 @@ const allowed = (k) => (k === 'my2fa' ? !!(m.user && m.user.id) : k === 'acctdel
   const navSet = (g) => { S.navOpen = g; for (const el of document.querySelectorAll('.side .grp.acc')) { const on = el.getAttribute('data-g') === g; el.classList.toggle('open', on); el.querySelector('.sep').setAttribute('aria-expanded', on ? 'true' : 'false'); } };
   const groups = NAV_GROUPS.map(([g, keys]) => { const ks = keys.filter(allowed); if (!ks.length) return null; if (!g) return h('div', { class: 'grp' }, ks.map(link)); const open = S.navOpen === g;
     return h('div', { class: 'grp acc' + (open ? ' open' : ''), 'data-g': g }, h('button', { class: 'sep', 'aria-expanded': open ? 'true' : 'false', onclick: () => navSet(S.navOpen === g ? '' : g) }, h('span', { class: 'lb' }, g), h('span', { class: 'pill gp', hidden: true }), icon(['M6 9l6 6 6-6'], 16)), h('div', { class: 'grp-b' }, ks.map(link))); });
+  // UI-223 (قرار محمد ٢٥ ديسمبر): القايمة فيها ~١٥٠ شاشة من غير بحث ولا مفضلة ولا «آخر اللي فتحته».
+  //   البوكس ده بيضيف التلاتة: بحث فوري في أسماء الشاشات، مفضلة (نجمة)، وآخر ٥ شاشات اتفتحت على الجهاز.
+  const navFind = () => {
+    const allKeys = NAV.map(([k]) => k).filter(allowed);
+    const lblOf = (k) => LBL[k] || k;
+    const LS_FAV = 'dz_nav_fav', LS_REC = 'dz_nav_rec';
+    const rd = (key, dflt) => { try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(dflt)); } catch (e) { return dflt; } };
+    const wr = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { } };
+    const favs = new Set(rd(LS_FAV, [])); const recs = rd(LS_REC, []);
+    const list = h('div', { class: 'dz-navfind-l', style: 'display:none;max-height:46vh;overflow:auto;padding:4px 6px' });
+    const row = (k) => { const a = h('a', { href: '#/' + k, style: 'display:flex;align-items:center;gap:8px;padding:8px 6px;text-decoration:none;color:inherit;border-radius:8px' }, h('span', { style: 'flex:1' }, lblOf(k)));
+      const st = h('button', { type: 'button', class: 'btn ghost sm', style: 'min-width:44px;min-height:32px', 'aria-pressed': favs.has(k) ? 'true' : 'false', title: favs.has(k) ? 'شيل من المفضلة' : 'ضيف للمفضلة' }, favs.has(k) ? '★' : '☆');
+      st.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); if (favs.has(k)) favs.delete(k); else favs.add(k); wr(LS_FAV, [...favs]); st.textContent = favs.has(k) ? '★' : '☆'; st.setAttribute('aria-pressed', favs.has(k) ? 'true' : 'false'); draw(); };
+      a.append(st); return a; };
+    const q = h('input', { type: 'search', placeholder: 'ابحث في الشاشات…', 'aria-label': 'بحث في شاشات القائمة', style: 'width:100%;padding:8px;border-radius:8px;border:1px solid var(--line)' });
+    const draw = () => { const t = String(q.value || '').trim(); let keys;
+      if (t) keys = allKeys.filter((k) => lblOf(k).includes(t) || k.includes(t)).slice(0, 20);
+      else { const f = [...favs].filter((k) => allKeys.includes(k)); keys = f.length ? f : recs.filter((k) => allKeys.includes(k)).slice(0, 5); }
+      list.style.display = (t || keys.length) ? '' : 'none';
+      list.replaceChildren(h('div', { class: 'muted', style: 'font-size:11px;padding:2px 6px' }, t ? 'نتايج البحث' : (favs.size ? 'المفضلة' : 'آخر اللي فتحته')), ...keys.map(row)); };
+    q.oninput = draw; draw();
+    return h('div', { class: 'grp dz-navfind', style: 'padding:4px 10px 6px' }, q, list);
+  };
+  // تسجيل آخر شاشة اتفتحت (٥ بالكتير) عشان تظهر في «آخر اللي فتحته»
+  try { const k0 = curKey; const prev = JSON.parse(localStorage.getItem('dz_nav_rec') || '[]').filter((x) => x !== k0); prev.unshift(k0); localStorage.setItem('dz_nav_rec', JSON.stringify(prev.slice(0, 5))); } catch (e) { }
   const title = LBL[curKey]; const ini = String(m.user.name || '').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('‌');
-  const pf = m.user.profile || {}, who = whoLines(m.user); const umenu = h('details', { class: 'umenu' }, h('summary', {}, avatarEl(m.user, 36, ini), h('span', {}, who.name, h('small', { dir: 'ltr', style: 'text-align:start' }, who.line1), h('small', {}, who.role))), h('div', { class: 'umenu-b' }, h('div', { class: 'muted', style: 'padding:6px 12px;font-size:12px;line-height:1.6' }, who.detail.map(x => h('div', {}, x))), h('button', { onclick: photoModal }, 'تغيير الصورة'), h('button', { onclick: () => { umenu.open = false; location.hash = '#/my2fa'; } }, 'التحقق بخطوتين'), ...(m.user.role === 'admin' ? [h('button', { onclick: () => { umenu.open = false; location.hash = '#/settings'; } }, 'الإعدادات'), h('button', { onclick: () => { umenu.open = false; location.hash = '#/backup'; } }, 'النسخ الاحتياطي')] : []), h('button', { onclick: changePw }, 'تغيير كلمة المرور'), h('button', { onclick: nameModal }, 'تعديل اسمي'), h('button', { onclick: unameModal }, 'تغيير اسم المستخدم'), h('button', { onclick: devicesModal }, 'أجهزتي'), h('button', { onclick: () => { umenu.open = false; deleteMyAccount(); } }, 'حذف حسابي'), h('button', { onclick: logout }, 'خروج')));
+  const pf = m.user.profile || {}, who = whoLines(m.user); const umenu = h('details', { class: 'umenu' }, h('summary', {}, avatarEl(m.user, 36, ini), h('span', {}, who.name, h('small', { dir: 'ltr', style: 'text-align:start' }, who.line1), h('small', {}, who.role))), h('div', { class: 'umenu-b' }, h('div', { class: 'muted', style: 'padding:6px 12px;font-size:12px;line-height:1.6' }, who.detail.map(x => h('div', {}, x))), h('button', { onclick: photoModal }, 'تغيير الصورة'), h('button', { onclick: () => { umenu.open = false; location.hash = '#/my2fa'; } }, 'التحقق بخطوتين'), ...(m.user.role === 'admin' ? [h('button', { onclick: () => { umenu.open = false; location.hash = '#/settings'; } }, 'الإعدادات'), h('button', { onclick: () => { umenu.open = false; location.hash = '#/backup'; } }, 'النسخ الاحتياطي')] : []), h('button', { onclick: changePw }, 'تغيير كلمة المرور'), h('button', { onclick: nameModal }, 'تعديل اسمي'), h('button', { onclick: unameModal }, 'تغيير اسم المستخدم'), h('button', { onclick: devicesModal }, 'أجهزتي'), h('div', { class: 'umenu-sep', style: 'height:1px;background:#0002;margin:6px 0' }), h('button', { class: 'umenu-del danger', style: 'color:#b3261e', onclick: () => { umenu.open = false; deleteMyAccount(); } }, 'حذف حسابي'), h('button', { onclick: logout }, 'خروج')));
   document.body.classList.add('brand', 'lx'); themeApply(); hideSplash(); $('#app').replaceChildren(h('div', { class: 'shell' }, h('div', { class: 'mtop' }, h('button', { class: 'mbtn', id: 'dz-side-btn-m', 'aria-label': 'القائمة', onclick: dzSideToggle }, icon(IC.menu, 24)), h('button', { class: 'sys-search nav-search mtop-search', title: 'ابحث باسم أو كود أو لوحة، أو اسأل سؤال (Ctrl K)', onclick: () => globalSearch() }, icon(NAV_IC.search, 18), h('span', {}, 'بحث في كل النظام'), h('kbd', {}, 'Ctrl K')), ntfBell(), h('span', { class: 'sp' }), h('span', { class: 'mtop-user' }, (S.meta.user.name || S.meta.user.username))), h('div', { class: 'mshade', onclick: () => { $('.shell').classList.remove('open'); sideApply(); } }), h('nav', { class: 'side', onclick: (e) => { const a = e.target && e.target.closest ? e.target.closest('a') : null; if (a) $('.shell').classList.remove('open'); } },
     h('button', { class: 'side-burger', type: 'button', 'aria-label': 'فتح القائمة', onclick: dzSideToggle }, '☰'),
     h('button', { class: 'side-x', type: 'button', 'aria-label': 'قفل القائمة', onclick: () => $('.shell').classList.remove('open') }, '✕'),
-    h('div', { class: 'brand' }, brandLogo('#/dashboard', () => { location.hash = '#/dashboard'; $('.shell')?.classList.remove('open'); }), h('small', {}, m.settings.company_name)),  groups,   // البحث العام في القايمة الجانبية، عشان ميتلخبطش مع بحث الصفحة
+    h('div', { class: 'brand' }, brandLogo('#/dashboard', () => { location.hash = '#/dashboard'; $('.shell')?.classList.remove('open'); }), h('small', {}, m.settings.company_name)), navFind(), groups,   // البحث العام في القايمة الجانبية، عشان ميتلخبطش مع بحث الصفحة
     // بند 34: ٣ اختصارات سريعة ثابتة فوق القايمة — قايمة واحدة على الموبايل والديسكتوب
-    h('div', { class: 'quick3', style: 'display:flex;gap:6px;padding:2px 10px 8px' }, [['offers', 'الطلبات'], ['operations', 'العمليات'], ['openitems', 'التنبيهات']]
+    h('div', { class: 'quick3', style: 'display:flex;gap:6px;padding:2px 10px 8px' }, [['offers', 'الطلبات'], ['operations', 'العمليات'], ['openitems', 'المفتوح']]
       .filter(([k]) => allowed(k)).map(([k, l]) => h('a', { class: 'btn ghost sm', style: 'flex:1;text-align:center;padding:6px 4px', href: '#/' + k }, l))),
     m.settings.emergency_whatsapp ? h('div', { class: 'sosnav' }, waButton(m.settings.emergency_whatsapp, 'واتساب الطوارئ', `طوارئ - ${m.user.name}: `)) : null,
     shareIndicator(),
@@ -833,12 +869,16 @@ const allowed = (k) => (k === 'my2fa' ? !!(m.user && m.user.id) : k === 'acctdel
   if (window.DZTOUR) DZTOUR.maybeAuto();
 }
 function unameModal() {
-  const cur = (S.meta && S.meta.user && S.meta.user.username) || '', nu = h('input', { value: cur, dir: 'ltr', autocomplete: 'off', maxlength: 30 }), ap = h('input', { type: 'password', placeholder: 'كلمة مرورك الحالية', autocomplete: 'current-password' });
-  modal('تغيير اسم المستخدم', h('div', { class: 'form' }, h('p', { class: 'muted' }, 'اسم الدخول بس هو اللي بيتغير. بياناتك وصلاحياتك وحساب المالك (لو إنت المالك) بيتنقلوا تلقائي. بتحتاج تدخل بالاسم الجديد المرة الجاية.'), nu, ap), [h('button', { class: 'btn', onclick: async () => { try { const r = await api('my-username', { method: 'POST', body: { username: nu.value, account_password: ap.value } }); toast('تغيّر اسم المستخدم إلى ' + r.username); setTimeout(() => location.reload(), 800); } catch (e) { toast(e.message || 'تعذر التغيير', true); } } }, 'حفظ')], 460);
+  const cur = (S.meta && S.meta.user && S.meta.user.username) || '', nu = h('input', { value: cur, dir: 'ltr', autocomplete: 'off', maxlength: 30, 'aria-label': 'اسم المستخدم' }), ap = h('input', { type: 'password', placeholder: 'كلمة مرورك الحالية', autocomplete: 'current-password', 'aria-label': 'كلمة المرور الحالية' });
+  const err = h('div', { class: 'err' });   // UI-213: الخطأ جنب الخانات مش toast بعيد
+  modal('تغيير اسم المستخدم', h('div', { class: 'form' }, h('p', { class: 'muted' }, 'اسم الدخول بس هو اللي بيتغير. بياناتك وصلاحياتك وحساب المالك (لو إنت المالك) بيتنقلوا تلقائي. بتحتاج تدخل بالاسم الجديد المرة الجاية.'),
+    h('div', { class: 'field' }, h('label', {}, 'اسم المستخدم (الدخول)'), nu),
+    h('div', { class: 'field' }, h('label', {}, 'كلمة المرور الحالية'), ap), err), [h('button', { class: 'btn', onclick: async () => { err.textContent = ''; try { const r = await api('my-username', { method: 'POST', body: { username: nu.value, account_password: ap.value } }); toast('تغيّر اسم المستخدم إلى ' + r.username); setTimeout(() => location.reload(), 800); } catch (e) { err.textContent = (e && e.message) || 'تعذر التغيير'; } } }, 'حفظ')], 460);
 }
 function nameModal() {   // تعديل الاسم الكامل (بيظهر في الهيدر)
+  const nerr = h('div', { class: 'err' });
   const cur = (S.meta && S.meta.user && S.meta.user.name) || '', inp = h('input', { value: (cur === 'مدير النظام' || cur === 'admin') ? '' : cur, placeholder: 'الاسم الكامل (مثلًا: محمد الحديدي)', maxlength: 60 });
-  modal('تعديل اسمي', h('div', { class: 'form' }, h('p', { class: 'muted' }, 'هذا الاسم يظهر أعلى الصفحة بجوار صورتك.'), inp), [h('button', { class: 'btn', onclick: async () => { try { await api('my-name', { method: 'POST', body: { name: inp.value } }); toast('اتحفظ الاسم'); location.reload(); } catch (e) { toast(e.message || 'تعذر الحفظ'); } } }, 'حفظ')], 420);
+  modal('تعديل اسمي', h('div', { class: 'form' }, h('p', { class: 'muted' }, 'هذا الاسم يظهر أعلى الصفحة بجوار صورتك.'), h('div', { class: 'field' }, h('label', {}, 'الاسم الكامل'), inp), nerr), [h('button', { class: 'btn', onclick: async () => { nerr.textContent = ''; try { await api('my-name', { method: 'POST', body: { name: inp.value } }); toast('اتحفظ الاسم'); location.reload(); } catch (e) { nerr.textContent = (e && e.message) || 'تعذر الحفظ'; toast((e && e.message) || 'تعذر الحفظ', true); } } }, 'حفظ')], 420);
 }
   async function notifPrefsModal() {   // 2026-12-06 (تليجرام 67758968): تفضيلات الإشعارات لكل نوع حدث
     const box = h('div', {}, h('div', { class: 'muted' }, 'جاري التحميل…'));
@@ -852,6 +892,31 @@ function nameModal() {   // تعديل الاسم الكامل (بيظهر في 
     };
     modal('تفضيلات الإشعارات', box, [], 560); draw();
   }
+// UI-154 (قرار محمد ٢٥ ديسمبر): الوكيل كان عنده كلمة المرور/حذف/خروج بس — مفيش إيميل ولا تحقق بخطوتين ولا أجهزة.
+//   شاشة بيانات حساب واحدة بتجمعهم، وبتستخدم المسارات الموجودة (sessions · pwreset/email-request · كلمة المرور).
+function myAccountModal(extra) {
+  const u0 = (S.meta && S.meta.user) || {}; const x0 = extra || {};
+  const rows = h('div', {});
+  const row = (l, v, btn) => h('div', { class: 'dz-sec-row', style: 'display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #0001' }, h('div', {}, h('b', {}, l), h('div', { class: 'muted', style: 'font-size:12px' }, v)), btn || null);
+  const mail = u0.email || '';
+  const addMail = h('button', { class: 'btn ghost sm' }, mail ? 'تغيير الإيميل' : 'أضف إيميل');
+  addMail.onclick = async () => {
+    const v = await askText('الإيميل اللي عايز تضيفه لحسابك:', mail || '', { required: true, ok: 'أرسل الطلب' });
+    if (v === null) return;
+    try { await api('pwreset/email-request', { method: 'POST', body: { key: u0.username || x0.username || '', email: String(v).trim() } }); toast('وصل طلب الإضافة للإدارة'); }
+    catch (e) { toast(tr(e.message), true); }
+  };
+  const tf = u0.twofa_info || {};
+  const tfOn = !!(tf.enabled || tf.on || u0.twofa);
+  rows.append(
+    row('الاسم', (u0.name || '') + (x0.code ? ' · ' + x0.code : '') + (u0.role_name ? ' · ' + u0.role_name : ''), null),
+    row('الإيميل', mail || 'مفيش إيميل على الحساب — ضيفه عشان تقدر تستلم إشعارات وإعادة تعيين كلمة المرور', addMail),
+    row('التحقق بخطوتين', tfOn ? 'مفعّل على حسابك — أي دخول جديد بيطلب كود' : 'مش مفعّل — ننصحك تفعّله', h('a', { class: 'btn ghost sm', href: '/twofa.html' }, tfOn ? 'إدارة' : 'فعّله')),
+    row('الأجهزة الداخلة', 'شوف الأجهزة اللي فاتحة حسابك واقفل اللي مش بتاعك', h('button', { class: 'btn ghost sm', onclick: () => devicesModal('staff') }, 'الأجهزة')),
+    row('كلمة المرور', 'تقدر تغيّرها في أي وقت', h('button', { class: 'btn ghost sm', onclick: changePw }, 'تغيير')),
+    row('حذف حسابي', 'بنسجّل طلب حذف وبنخرجك من كل الأجهزة', h('button', { class: 'btn ghost sm', onclick: () => deleteMyAccount() }, 'طلب حذف')));
+  modal('بيانات حسابي', rows, [], 520);
+}
 async function devicesModal(scope) {   // PH-09-F03: أجهزتي
   const box = h('div', {}), fmt = (s) => s ? fmtCairo(s) : '-', base = scope === 'portal' ? 'portal/sessions' : 'sessions';   // 2026-12-06: العميل بيقرا من مساره هو
   const draw = async () => { box.textContent = ''; let r; try { r = await api(base); } catch (x) { box.append(h('div', { class: 'err' }, tr(x.message))); return; }
@@ -1013,6 +1078,8 @@ async function pageSosList(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الطوارئ'), h('span', { class: 'sp' })));
   const box = h('div', {}); main.append(box);
   let all = false;
+  // UI-233: القايمة بتتحدّث لوحدها كل ٢٠ ثانية — الاستغاثة الجديدة لازم تظهر للي فاتح الشاشة.
+  const _sosT = setInterval(() => { if (!document.body.contains(box)) { clearInterval(_sosT); return; } if (document.hidden) return; draw().catch(() => {}); }, 20000);
   const draw = async () => {
     box.replaceChildren(h('div', { class: 'muted' }, 'يحمّل…'));
     let d; try { d = await api('sos?status=' + (all ? 'all' : 'open')); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
@@ -1301,6 +1368,20 @@ const shareAge = (sec) => (sec == null ? '—' : sec < 90 ? Math.round(sec) + ' 
 async function pageShare(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المشاركة الحية'), h('span', { class: 'sp' })));
   const box = h('div', {}); main.append(box);
+  // بند ٢٤٦: «مشاركة حية» كانت بتتبعت بضغطة يدوية كل مرة. بقى فيه إرسال تلقائي كل دقيقة طول ما
+  // الصفحة مفتوحة والمشاركة شغالة (وبيتوقف أول ما تسيب الصفحة)، ومفتاح يوقفه لو المستخدم عايز يدوي.
+  let autoTimer = null;
+  const stopAuto = () => { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } };
+  const autoOn = () => S.shareAuto !== false;
+  const startAuto = () => {
+    stopAuto();
+    if (!autoOn()) return;
+    autoTimer = setInterval(async () => {
+      if (!document.body.contains(box) || !S.meta) { stopAuto(); return; }
+      const g = await geoNow(); if (g.error) return;
+      try { await api('share/ping', { method: 'POST', body: { lat: g.lat, lng: g.lng, acc: g.acc, auto: 1 } }); } catch (e) { }
+    }, 60000);
+  };
   const draw = async () => {
     box.replaceChildren(h('div', { class: 'muted' }, 'يحمّل…'));
     let d; try { d = await api('share/mine'); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
@@ -1319,6 +1400,9 @@ async function pageShare(main) {
           h('div', {}, h('b', {}, 'عدد النبضات'), h('div', {}, String(cur.pings || 0))),
           h('div', {}, h('b', {}, 'آخر نبضة'), h('div', {}, shareAge(cur.age_seconds) + ' قبل كده')),
           h('div', {}, h('b', {}, 'بدأت'), h('div', { dir: 'ltr' }, fmtAt(cur.started_at)))),
+        h('label', { style: 'display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.92em' },
+          h('input', { type: 'checkbox', checked: autoOn() ? '' : null, onchange: (e) => { S.shareAuto = !!e.target.checked; if (S.shareAuto) startAuto(); else stopAuto(); } }),
+          'إرسال موقعي تلقائي كل دقيقة (طول ما الصفحة مفتوحة)'),
         h('div', { class: 'bar', style: 'margin-top:12px;flex-wrap:wrap;gap:8px' },
           h('button', { class: 'btn', onclick: async (e) => {
             e.target.disabled = true;
@@ -1327,15 +1411,17 @@ async function pageShare(main) {
             catch (x) { err.textContent = tr(x.message); e.target.disabled = false; }
           } }, 'أرسل موقعي الآن'),
           h('button', { class: 'btn danger', onclick: async (e) => {
-            const why = prompt('سبب الإيقاف (اختياري):', ''); if (why === null) return;
+            const why = await askText('سبب الإيقاف (اختياري):', '', { ok: 'إيقاف المشاركة' }); if (why === null) return;
             e.target.disabled = true;
-            try { await api('share/stop', { method: 'POST', body: { reason: why } }); toast('توقفت المشاركة'); draw(); }
+            try { stopAuto(); await api('share/stop', { method: 'POST', body: { reason: why } }); toast('توقفت المشاركة'); draw(); }
             catch (x) { err.textContent = tr(x.message); e.target.disabled = false; }
           } }, 'إيقاف فوري'),
           cur.lat != null ? h('a', { class: 'btn ghost', href: 'https://maps.google.com/?q=' + cur.lat + ',' + cur.lng, target: '_blank', rel: 'noopener' }, 'موقعي على جوجل') : null),
         err));
+      startAuto();
       return;
     }
+    stopAuto();
     // مفيش مشاركة: نجهز البدء
     let ops = []; try { const r = await api('operations'); ops = (Array.isArray(r) ? r : (r && r.rows) || []).filter(o => ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(String(o.status || ''))).slice(0, 60); } catch (e) { ops = []; }
     const opSel = h('select', {}, h('option', { value: '' }, '— بدون نقلة (الجمهور: العمليات فقط) —'), ops.map(o => h('option', { value: o.code }, o.code + ' · ' + (o.from_place || '') + ' ← ' + (o.to_place || ''))));
@@ -1745,9 +1831,12 @@ async function portalReqEdit(code) {
     else if (kind === 'select' && k === 'pay_terms') el = h('select', {}, [['', '—'], ['immediate', 'فوري'], ['advance', 'مقدم'], ['on_delivery', 'بعد التفريغ'], ['credit', 'آجل بعدد أيام']].map(([v, l]) => h('option', { value: v, selected: cur === v ? '' : null }, l)));
     else el = h('input', { type: kind === 'number' ? 'number' : (kind === 'datetime-local' ? 'datetime-local' : (kind === 'date' ? 'date' : 'text')), value: cur, dir: k === 'from_place' || k === 'to_place' ? 'auto' : null });
     const editable = stage === 1 || (stage === 2 && REQ_EDIT_SAFE.indexOf(k) >= 0);
-    if (!editable) { el.setAttribute('disabled', ''); el.setAttribute('title', 'التعديل على الحقل ده بيبقى طلب تعديل للتشغيل'); }
+    // UI-136 (قرار محمد ٢٥ ديسمبر): الحقل المقفول مايتقفلش (disabled) — يتكتب فيه اقتراح، والزرار يجمعه ويبعته طلب تعديل للتشغيل.
+    //   قبل كده الحقول كانت disabled فالزرار ماكانش بيلاقي أي تغيير ويفضل يقول «غيّر حقل واحد على الأقل».
+    if (!editable) { el.setAttribute('data-change-request', '1'); el.setAttribute('title', 'أي تعديل هنا بيروح طلب تعديل للتشغيل'); }
     IN[k] = { el, cur, editable };
-    return h('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px' }, label, el);
+    return h('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px' },
+      editable ? label : h('span', {}, label, h('small', { class: 'muted', style: 'font-weight:400;margin-inline-start:6px' }, '(تعديله بيروح طلب للتشغيل)')), el);
   };
   const tone = stage === 1 ? 'green' : stage === 2 ? 'yellow' : 'orange';
   const form = h('div', { class: 'panel' },
@@ -2018,12 +2107,21 @@ async function pageMaintOrders(main) {
     const acts = h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0' });
     if (canWrite && status === 'مفتوح') acts.append(h('button', { class: 'btn sm', onclick: () => move(r.code, 'start', {}, 'بدأ التنفيذ') }, 'ابدأ التنفيذ'));
     if (canWrite && (status === 'مفتوح' || status === 'قيد التنفيذ')) {
-      const pP = h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'قطع الغيار', style: 'width:130px', value: String(r.parts_cost || '') });
-      const pL = h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'المصنعية', style: 'width:130px', value: String(r.labor_cost || '') });
-      const pO = h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'مصاريف أخرى', style: 'width:140px', value: String(r.other_cost || '') });
-      acts.append(pP, pL, pO, h('button', { class: 'btn sm', onclick: () => move(r.code, 'submit', { parts_cost: pP.value, labor_cost: pL.value, other_cost: pO.value }, 'اتقدم للاعتماد') }, 'قدّم للاعتماد بالتكلفة'));
+      // UI-249: الخانات بقت لها ليبل ظاهر + aria-label (placeholder كان بيختفي أول ما تكتب)،
+      // والتقديم والاعتماد بيعرضوا الإجمالي قبل التنفيذ.
+      const costIn = (lbl, val) => h('label', { class: 'cost-fld', style: 'display:flex;flex-direction:column;gap:2px;font-size:11px' },
+        h('span', { class: 'muted' }, lbl),
+        h('input', { type: 'number', min: '0', step: '0.01', 'aria-label': lbl, placeholder: lbl, style: 'width:130px', value: String(val || '') }));
+      const pP = costIn('قطع الغيار', r.parts_cost), pL = costIn('المصنعية', r.labor_cost), pO = costIn('مصاريف أخرى', r.other_cost);
+      const costOf = (el) => +String(el.querySelector('input').value || 0) || 0;
+      const totalOf = () => Math.round((costOf(pP) + costOf(pL) + costOf(pO)) * 100) / 100;
+      acts.append(pP, pL, pO, h('button', { class: 'btn sm', onclick: async () => {
+        const t = totalOf();
+        if (!await askConfirm(`تقديم أمر ${r.code} للاعتماد بتكلفة ${fmtNum(t)} ج.م (قطع غيار ${fmtNum(costOf(pP))} + مصنعية ${fmtNum(costOf(pL))} + أخرى ${fmtNum(costOf(pO))})؟`, 'قدّم للاعتماد')) return;
+        move(r.code, 'submit', { parts_cost: pP.querySelector('input').value, labor_cost: pL.querySelector('input').value, other_cost: pO.querySelector('input').value }, 'اتقدم للاعتماد');
+      } }, 'قدّم للاعتماد بالتكلفة'));
     }
-    if (canApprove && status === 'بانتظار الاعتماد') acts.append(h('button', { class: 'btn sm gold', onclick: () => move(r.code, 'approve', {}, 'اتعتمدت التكلفة') }, 'اعتماد التكلفة'));
+    if (canApprove && status === 'بانتظار الاعتماد') acts.append(h('button', { class: 'btn sm gold', onclick: async () => { if (!await askConfirm(`اعتماد تكلفة أمر ${r.code} بإجمالي ${fmtNum(r.total_cost || 0)} ج.م؟ المبلغ هيدخل حساب العربية.`, 'اعتمد التكلفة')) return; move(r.code, 'approve', {}, 'اتعتمدت التكلفة'); } }, 'اعتماد التكلفة'));
     if (canWrite && MAINT_ORDER_OPEN.indexOf(status) >= 0) acts.append(h('button', { class: 'btn sm danger', onclick: () => { const why = prompt('سبب إلغاء أمر الصيانة (إجباري)'); if (why === null) return; if (!String(why).trim()) return toast('اكتب سبب الإلغاء', true); move(r.code, 'cancel', { reason: why }, 'اتلغى الأمر'); } }, 'إلغاء الأمر'));
     if (acts.childNodes.length) detailBox.append(acts);
     detailBox.append(h('h4', { style: 'margin:8px 0 4px' }, 'سجل الأمر'),
@@ -2260,7 +2358,15 @@ async function pageOwnerAccounts(main) {
     }
     const cards = accs.map((a) => {
       const on = Number(a.active) === 1;
+      // UI-114 (قرار محمد ٢٥ ديسمبر): الحساب مابيتفعّلش غير بموافقتين من شخصين مختلفين.
+      const waiting2 = !on && !a.approved_by2;
+      const me = (S.me && (S.me.username || S.me.name)) || '';
+      const can2 = canWrite && waiting2 && String(a.approved_by || '') !== String(me);
       const act = h('span', {});
+      if (can2) act.append(h('button', { class: 'btn gold sm', onclick: async () => {
+        try { await api('owner-accounts/' + a.id + '/approve2', { method: 'POST', body: {} }); toast('اتعتمد الحساب بالموافقة التانية'); await load(); }
+        catch (e) { toast(tr(e.message), true); }
+      } }, 'موافقة تانية'));
       if (canWrite && on) act.append(h('button', { class: 'btn danger sm', onclick: async () => {
         const why = await askText('سبب إيقاف حساب الصرف للمالك ' + (a.owner_code || '') + ':', '', { required: true, ok: 'أوقف الحساب' });
         if (why === null) return;
@@ -2270,13 +2376,13 @@ async function pageOwnerAccounts(main) {
       return h('div', { class: 'kcard', style: 'cursor:default;display:block;margin:6px 0;opacity:' + (on ? '1' : '.62') },
         h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' },
           h('b', { dir: 'ltr', style: 'font-size:14px' }, a.owner_code || '—'),
-          on ? dzBadge('معتمد وشغال', 'green') : dzBadge('موقوف', 'grey'),
+          on ? dzBadge('معتمد وشغال', 'green') : waiting2 ? dzBadge('بانتظار موافقة تانية', 'orange') : dzBadge('موقوف', 'grey'),
           h('span', { class: 'sp', style: 'flex:1' }), act),
         h('div', { style: 'font-size:12px;margin-top:4px;white-space:normal' }, (a.label || '—') + ' · ' + (a.bank || '—')),
         h('div', { dir: 'ltr', style: 'font-size:12px;margin-top:2px;word-break:break-all' }, a.account_no || a.iban || '—'),
         a.iban && a.account_no ? h('div', { dir: 'ltr', style: 'font-size:10px;color:#6b7385;word-break:break-all' }, a.iban) : null,
         h('div', { class: 'muted', style: 'font-size:10px;margin-top:4px;white-space:normal' },
-          'اعتمده ' + (a.approved_by || '—') + (a.approved_at ? ' · ' + dzDmy(a.approved_at) : '') + ' · آخر تغيير ' + (a.changed_by || '—') + (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '')));
+          'الموافقة الأولى ' + (a.approved_by || '—') + (a.approved_at ? ' · ' + dzDmy(a.approved_at) : '') + (a.approved_by2 ? ' · الموافقة التانية ' + a.approved_by2 + (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '') : ' · مستنية موافقة شخص تاني') + ' · آخر تغيير ' + (a.changed_by || '—') + (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '')));
     });
     tblBox.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('h4', { style: 'margin:0 0 6px' }, 'الحسابات المعتمدة'),
@@ -2295,10 +2401,10 @@ async function pageOwnerAccounts(main) {
           const body = { owner_code: oc.value, label: lb.value, bank: bk.value, account_no: ac.value, iban: ib.value };
           if (!String(body.owner_code || '').trim()) return toast('كود مالك السيارة مطلوب', true);
           if (!String(body.account_no || '').trim() && !String(body.iban || '').trim()) return toast('رقم الحساب أو الآيبان مطلوب', true);
-          try { await api('owner-accounts', { method: 'POST', body }); toast('اتسجل الحساب واتعتمد'); oc.value = ''; lb.value = ''; bk.value = ''; ac.value = ''; ib.value = ''; await load(); }
+          try { await api('owner-accounts', { method: 'POST', body }); toast('اتسجل الحساب — مستني موافقة شخص تاني عشان يتفعّل'); oc.value = ''; lb.value = ''; bk.value = ''; ac.value = ''; ib.value = ''; await load(); }
           catch (e) { toast(tr(e.message), true); }
-        } }, 'أضف واعتمد')),
-      h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الإضافة بتعتمد الحساب فورًا باسمك، وبتتسجل في سجل النشاط.')));
+        } }, 'أضف (موافقة أولى)')),
+      h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.')));
   }
   await load();
 }
@@ -2850,7 +2956,7 @@ async function route() {
     else if (k === 'docs') await pageDocs(main);
     else if (k === 'features') await pageFeatures(main);
     else if (k === 'ctrtpl') await pageContractTemplates(main);
-    else if (k === 'tasks') await pageTasksTabs(main, parts[1]);
+    else if (k === 'tasks') { S.dzTaskStatsCache = null; await pageTasksTabs(main, parts[1]); }   // بند ٢٣٨: فتح الشاشة من القايمة بيجيب الأرقام من جديد
     else if (k === 'taskcheck') await pageTaskCheck(main);
     else if (k === 'driverdocs') { if (typeof window.pageDriverDocs === 'function') await window.pageDriverDocs(main); else main.append(h('p', { class: 'err' }, 'صفحة مستندات السائقين لم تُحمّل.')); }
     else if (k === 'faceapprovals') await pageFaceApprovals(main);
@@ -2944,7 +3050,7 @@ let AC = null; const acx = () => { try { AC = AC || new (window.AudioContext || 
 // ترحيب بالصوت: كل مستخدم بيسمع مارش العربية مرة واحدة على الجهاز، مع أول ضغطة بعد الدخول (المتصفح ما بيسمحش بالصوت قبل أول ضغطة)
 const sndHello = () => { acx(); const u = S.meta && S.meta.user; if (!u || !u.username) return; const k = 'dz_hello_' + u.username; if (localStorage.getItem(k)) { document.removeEventListener('pointerdown', sndHello); return; }
   localStorage.setItem(k, '1'); document.removeEventListener('pointerdown', sndHello); setTimeout(() => { truckSound(true); toast(tr('أهلاً بك في ديزل 🚛 هذا صوت الإشعارات الجديدة')); }, 150); };
-document.addEventListener('pointerdown', sndHello);
+// UI-212: مفيش ترحيب بصوت شاحنة واهتزاز من أول ضغطة — الصوت بيشتغل بس مع إشعار جديد فعلي (الصوت نفسه زي ما هو)
 function truckSound(force) {
   if (!force && localStorage.getItem('dz_snd') === 'off') return; if (navigator.vibrate) try { navigator.vibrate([90, 60, 90, 60, 90, 120, 260]); } catch {}
   const c = acx(); if (!c) return; const t = c.currentTime + 0.02;
@@ -3042,9 +3148,9 @@ async function pushAuto() {
   const p0 = Notification.permission;
   if (p0 === 'granted') { pushSync(); return; }          // الجهاز مفعّل قبل كده: بنربطه بالمستخدم الحالي
   if (p0 === 'denied') return;                            // مقفولة من إعدادات المتصفح
-  pushAutoDone = true;
-  let perm = p0;
-  try { perm = await Notification.requestPermission(); } catch (e) { perm = Notification.permission; }
+  // UI-212 (قرار محمد ٢٥ ديسمبر): مفيش طلب إذن إشعارات من أول ضغطة في أي مكان من غير شرح.
+  //   الطلب بيحصل بس لما الزائر يضغط «فعّل الإشعارات» بنفسه من الإعدادات أو من التنبيه اللي بيشرح الفايدة.
+  return;
   if (perm === 'granted') { try { await pushEnable(); appSetupRefresh(); } catch (e) {} return; }
   if (perm === 'denied') { try { localStorage.setItem('dz_push_no', '1'); } catch (e) {} return; }
   pushAutoDone = false;                                   // لسه محتاجة ضغطة من المستخدم
@@ -3100,7 +3206,7 @@ const BOARDS = {
     only: (r, ui) => !ui.only || (ui.only === 'open' ? OFFER_OPEN.includes(r.status) : ui.only === 'wait' ? ['مرسل للعميل', 'تفاوض'].includes(r.status) : ui.only === 'stale' ? offerStale(r) : ui.only === 'pend' ? r.approval === 'بانتظار الموافقة' : true), top: offerInsights,
     card: (r) => { const wait = r.approval && r.approval !== 'معتمد', stale = offerStale(r);
       return { title: r.client_name || r.client, sub: `${r.from_place || '؟'} ← ${r.to_place || '؟'}${r.cargo ? ' • ' + r.cargo : ''}`, tag: wait ? r.approval : r.market ? 'منشور للموردين' : r.ops_count ? `${r.ops_count} رحلة` : '', tagBg: wait ? '#FFE699' : r.market ? '#DCE9FB' : '#DDF3E4', who: r.sales_name,
-        count: r.price_rounds || null, extra: [r.trucks_needed ? `${r.trucks_needed} شاحنة` : '', 'price' in r && r.price ? moneyC(r.price, r.currency) : ''].filter(Boolean).join(' • '), next: stale ? `محتاج متابعة: ${r.idle_days} يوم من غير حركة` : (r.code + ' • ' + fmtDate(r.date)), late: stale }; },
+        count: r.price_rounds || null, extra: [r.trucks_needed ? `${r.trucks_needed} شاحنة` : '', offerPriceLabel(r)].filter(Boolean).join(' • '), next: stale ? `محتاج متابعة: ${r.idle_days} يوم من غير حركة` : (r.code + ' • ' + fmtDate(r.date)), late: stale }; },
     move: offerMove },
   leads: { col: 'stage', cols: () => S.meta.lists.lead_stages || [], colors: { 'جديدة': '#6C5CE7', 'تم التواصل': '#2D8CFF', 'اجتماع ومعاينة': '#00A3A3', 'تم إرسال العرض': '#F39C12', 'قيد التفاوض': '#E67E22', 'تم الفوز': '#27AE60', 'مفقودة': '#95A0B4' }, addIn: (c) => !['تم الفوز', 'مفقودة'].includes(c), addLabel: 'عميل محتمل جديد',
     card: (r) => { const dq = r.data_quality === 'محتاجة تصحيح', iss = dq ? String(r.issues || '').split(' • ') : [];
@@ -3323,7 +3429,9 @@ async function pageTaskCheck(main) {
   let d = null; try { d = await api('taskcheck'); } catch (e) { main.replaceChildren(h('p', { class: 'err' }, (e && e.message) || 'تعذر تحميل شاشة التحقق')); return; }
   const nm = (r) => r.assignee_name || r.assignee || '—';
   const dt = (v) => v ? fmtDate(v) : '—';
-  const pf = (r) => String(r.proof_url || '').trim() ? h('a', { href: String(r.proof_url).trim(), target: '_blank', rel: 'noopener' }, 'فتح الإثبات') : h('b', { class: 'err' }, 'لا يوجد إثبات');
+  // UI-239: رابط الإثبات بيجي من المستخدم — بنسمح بـhttp/https بس (javascript:/data: بتتنفذ عند الضغط)
+  const dzSafeHref = (u) => { const s = String(u || '').trim(); return /^https?:\/\//i.test(s) ? s : ''; };
+  const pf = (r) => { const u = dzSafeHref(r.proof_url); return u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, 'فتح الإثبات') : (String(r.proof_url || '').trim() ? h('b', { class: 'err' }, 'رابط الإثبات مش http/https — مرفوض') : h('b', { class: 'err' }, 'لا يوجد إثبات')); };
   const tbl = (list, kind) => h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' },
     h('thead', {}, h('tr', {}, h('th', {}, 'المهمة'), h('th', {}, 'العنوان'), h('th', {}, 'المكلّف'), h('th', {}, 'الاستحقاق'), h('th', {}, 'أنشأها'), h('th', {}, 'القرار'), h('th', {}, 'الإثبات'), kind === 'late' ? h('th', {}, 'متأخرة') : null)),
     h('tbody', {}, list.map((r) => h('tr', {}, h('td', {}, h('a', { href: '#/tasks/' + r.code }, r.code)), h('td', { style: 'white-space:normal' }, r.title), h('td', {}, nm(r)), h('td', {}, dt(r.due)),
@@ -3392,12 +3500,21 @@ function appTopBlock(ui, draw) {
   box.append(h('div', { style: 'padding:2px 2px 0' }, h('a', { class: 'btn ghost sm', href: '#/tasks/apps' }, 'تاب التطبيقات الكامل')));
   return box;
 }
+// بند ٢٣٨: كل ضغطة تاب كانت بتعيد بناء الشاشة وتنده /api/taskstats من جديد. الأرقام بقت تتخزن ٢٠ ثانية،
+// والكاش بيتلغى كل مرة الشاشة بتتفتح من القايمة — فالرقم ما يبقاش قديم بعد تعديل.
+async function fetchTaskStats(force) {
+  const c = S.dzTaskStatsCache, now = Date.now();
+  if (!force && c && c.at && (now - c.at) < 20000 && c.data) return c.data;
+  const d = await fetch('/api/taskstats', { headers: { 'x-requested-with': 'app' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (d) S.dzTaskStatsCache = { at: Date.now(), data: d };
+  return d;
+}
 async function pageTasksTabs(main, openCode, appKey) {
   const ui = S.ui.tasks || (S.ui.tasks = { filters: {}, sort: '-id', page: 0, search: '', hidden: new Set(), quick: '' });
   if (!ui.filters) ui.filters = {};
   const scope = ui.scope || 'الكل'; ui.scope = scope;   // 2026-12-19 (طلب المالك): الشاشة تفتح على «الكل» — الإجمالي المعروض = إجمالي الجدول   // فلتر داخلي للشاشة (مش عمود في الكيان) — مايتحطّش في ui.filters عشان مايتبعتش للسيرفر كـf.scope ويرجّع صفر   // الافتراضي: المهام المولّدة من الشغل الحقيقي
   const autoOnly = !!ui.autoOnly;
-  const stats = await fetch('/api/taskstats', { headers: { 'x-requested-with': 'app' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null); S.dzTaskStats = stats;   // 2026-12-19 (طلب المالك): مصدر عدّ واحد لكل الشاشات   // عدادات التابات (إجمالي + تفريد حالات)
+  const stats = await fetchTaskStats(); S.dzTaskStats = stats;   // 2026-12-19 (طلب المالك): مصدر عدّ واحد لكل الشاشات   // عدادات التابات (إجمالي + تفريد حالات)
   const isAutoRow = (r) => (r && r._cls ? r._cls === 'auto' : (() => { const s = String(r.created_by || '').trim(); return /^(system|instinct|النظام|EM-097)$/i.test(s) || /مولّد آلي|وكيل|instinct/i.test(s) || /^agent/i.test(s) || /^main$/i.test(s) || /^النظام/.test(s); })());   // 2026-12-19: التصنيف من السيرفر (_cls)
   // 2026-12-19 (عيب تاب «مهام بشرية»: عدّاد ٣٣ وصفوف صفر): القاعدة تبقى نفس قاعدة العدّاد على السيرفر —
   // منشئ «المالك» = بشري دايمًا، ولو _cls مش موجودة أو غلط مينفعش الصف يختفي.
@@ -3673,7 +3790,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const thead = h('thead', {}, h('tr', {}, cols.map(f => h('th', { onclick: () => { ui.sort = ui.sort === f.k ? '-' + f.k : f.k; ui.page = 0; draw(); } }, f.l, ui.sort === f.k ? ' ▲' : ui.sort === '-' + f.k ? ' ▼' : ''))),
       h('tr', { class: 'f' }, cols.map(f => { let inp; const vals = selVals.get(f.k);
         if (vals) { inp = h('select', { onchange: (e) => { ui.filters[f.k] = e.target.value; apply(); } }, h('option', { value: '' }, 'الكل'), vals.map(v => h('option', { value: v, selected: ui.filters[f.k] === v }, v))); }
-        else { inp = h('input', { placeholder: isNum(f.t) ? '>100 أو 10-50' : 'بحث', value: ui.filters[f.k] || '', onchange: (e) => { ui.filters[f.k] = e.target.value; apply(); } }); }
+        else { inp = h('input', { placeholder: isNum(f.t) ? '>100 أو 10-50' : 'تصفية العمود ده', title: 'تصفية الصفوف المعروضة في الجدول (مش بحث على السيرفر)', value: ui.filters[f.k] || '', onchange: (e) => { ui.filters[f.k] = e.target.value; apply(); } }); }
         return h('th', {}, inp); })));
     const tfootCols = cols.filter(f => f.t === 'money'); 
     const sel = ui.sel || (ui.sel = new Set()); const canArch = !ent.custom && (S.meta.user.role === 'admin' || S.meta.user.manager) && !ent.system, stF = fields.find(f => f.k === 'stage' && f.t === 'select') || fields.find(f => f.k === 'status' && f.t === 'select'), canStage = !!stF && ent.can.update, bulk = canArch || canStage;   // UI-253: التحديد الجماعي كان بيشتغل للكيانات اللي فيها stage بس — العمليات حقلها status   // PH-02-F11: أرشفة ونقل مرحلة جماعي. الحذف فردي بس
@@ -3742,8 +3859,11 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const key2 = uiKey;
     const loaded = list[key2] != null;
     const rows = list[key2] || [];
+    const errs = S.savedFErr || (S.savedFErr = {});
+    const loadF = async () => { errs[key2] = ''; try { const d = await api('savedfilters?entity=' + encodeURIComponent(key)); list[key2] = d.rows || []; draw(); } catch (e) { errs[key2] = (e && e.message) || 'تعذّر التحميل'; draw(); } };   // UI-235: الفشل بيتقال مش بيتحول لقايمة فاضية
     const picker = !loaded
-      ? h('button', { class: 'btn ghost', onclick: async () => { try { const d = await api('savedfilters?entity=' + encodeURIComponent(key)); list[key2] = d.rows || []; draw(); } catch { list[key2] = []; } } }, 'فلاتر محفوظة')
+      ? h('button', { class: 'btn ghost', onclick: loadF }, 'فلاتر محفوظة')
+      : errs[key2] ? h('span', { class: 'err', style: 'font-size:12px;display:inline-flex;gap:6px;align-items:center' }, 'تعذّر تحميل الفلاتر: ' + errs[key2], h('button', { class: 'btn ghost sm', onclick: () => { delete list[key2]; loadF(); } }, 'حاول تاني'))
       : (rows.length ? h('select', { style: 'width:auto;min-width:170px', onchange: (e) => {
         const f = rows.find(x => String(x.id) === e.target.value); e.target.value = ''; if (!f) return;
         const sp = new URLSearchParams(f.query); const nf = {};
@@ -3762,7 +3882,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     };
     return h('div', { style: 'display:flex;gap:6px;align-items:center' },
       picker,
-      h('button', { class: 'btn ghost', onclick: saveF(false) }, 'حفظ الفلتر'), h('button', { class: 'btn ghost', title: 'كل من بنفس دورك يراه ويستخدمه', onclick: saveF(true) }, 'حفظ ومشاركة'));
+      ...(listHasFilter(ui) ? [h('button', { class: 'btn ghost', onclick: saveF(false) }, 'حفظ الفلتر'), h('button', { class: 'btn ghost', title: 'كل من بنفس دورك يراه ويستخدمه', onclick: saveF(true) }, 'حفظ ومشاركة')] : []));   // UI-234: مش بنعرض «حفظ» من غير فلتر
   }
   // 2026-12-08: فلتر متقدم — شروط متعددة بـ«و/أو»، فاضي/مش فاضي، بين تاريخين
   function advFilterCtl() {
@@ -3810,6 +3930,10 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const tab = (v, l) => h('button', { class: 'chip' + (cur === v ? ' on' : ''), onclick: () => { if (v === '__none') { delete ui.filters.supplier_class; ui.supcls = '__none'; } else { ui.supcls = null; if (v) ui.filters.supplier_class = v; else delete ui.filters.supplier_class; } apply(); } }, l);
     return h('div', { class: 'chips', style: 'margin:2px 0 8px' }, tab('', 'الكل'), tab('عام', 'عام'), tab('فرد', 'فرد'), tab('__none', 'غير مصنّف'));
   }
+// بند ٢٣٧: أرقام تشخيص داخلية (إجمالي السيرفر مقابل عدّاد /api/taskstats · ✗ عند عدم التطابق ·
+// «سجل آلي» · «بلا حالة») كانت ظاهرة لكل موظف فوق الجدول ومش مفهومة للمستخدم العادي. بتظهر لأدوار
+// التشغيل والأدمن بس. العدّادات اللي الموظف محتاجها لشغله (شريط «الإجمالي» وشرائح الحالة) زي ما هي.
+function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'data'].includes(u.role); }
   function draw() {
     if (key === 'tasks' && ui.view === 'byemp') { if (typeof window.tasksByEmpView === 'function') { window.tasksByEmpView(main, { ui, draw, rows }); } else main.replaceChildren(h('p', { class: 'err' }, 'عرض الموظفين مش متحمّل.')); return; }   // عرض «بالموظف» في شاشة المهام (19 ديسمبر)
     if (BOARDS[key] && ui.view !== 'table') { [0, 250, 900, 2000].forEach(ms => setTimeout(() => { try { let rr = (pageData && pageData.rows) || []; try { rr = rows; } catch (e2) { } dzTasksRevChips(main, { facets: pageData.facets, rows: rr }, ui, apply); } catch (e) { } }, ms)); const out = boardView(main, { key, ent, rows, ui, openForm, draw, reload, pageData }); const hd = main.querySelector('.head'), at = archTgl(); if (hd && at) hd.append(at); return out; }
@@ -3824,12 +3948,12 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
       const autoN = (((S.dzTaskStats || {}).groups || {}).auto) || 0;   // 2026-12-19: ٧٧ سجل آلي — عدّاد مستقل مش داخل في الإجمالي
       const gap = grand ? grand - tot : 0;
       return h('div', { class: 'chips' }, [''].concat(vals).map(q => h('button', { class: 'chip' + ((ui.filters.review_state || '') === q ? ' on' : ''), onclick: () => { ui.filters.closure = (q === 'مكتمل بدليل' ? 'done' : q === 'غير مكتمل' ? 'open' : ''); apply(); } }, q || 'كل البنود', h('small', {}, q ? (fc[q] || 0) : tot))),
-        gap > 0 ? h('span', { class: 'badge', style: 'background:#FDE2E2;color:#C0392B' }, 'بلا حالة ' + gap) : null,
-        h('span', { class: 'muted', style: 'font-size:.8em' }, 'مجموع المجموعة ' + tot + (grand ? (' من ' + grand + (tot === grand ? ' ✓' : ' ✗')) : '') + (autoN ? (' · ' + autoN + ' سجل آلي') : ''))); };
-    const search = h('input', { type: 'search', placeholder: 'بحث في كل البيانات…', value: ui.search, oninput: (e) => { ui.search = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { apply(); const s = $('input[type=search]'); if (s) { const pos = e.target.selectionStart; s.focus(); s.setSelectionRange(pos, pos); } }, 300); } });
+        canSeeDiag() && gap > 0 ? h('span', { class: 'badge', style: 'background:#FDE2E2;color:#C0392B' }, 'بلا حالة ' + gap) : null,
+        canSeeDiag() ? h('span', { class: 'muted', style: 'font-size:.8em' }, 'مجموع المجموعة ' + tot + (grand ? (' من ' + grand + (tot === grand ? ' ✓' : ' ✗')) : '') + (autoN ? (' · ' + autoN + ' سجل آلي') : '')) : null); };
+    const search = h('input', { type: 'search', placeholder: 'بحث في كل البيانات (السيرفر) — بيدوّر في كل الصفحات', title: 'بحث على السيرفر: بيدوّر في كل البيانات مش في الصفوف المعروضة بس', 'aria-label': 'بحث في كل البيانات', value: ui.search, oninput: (e) => { ui.search = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { apply(); const s = $('input[type=search]'); if (s) { const pos = e.target.selectionStart; s.focus(); s.setSelectionRange(pos, pos); } }, 300); } });
     main.replaceChildren(
-      h('div', { class: 'head' }, h('h2', {}, pv ? pv.title : (accTabs(key) && key === 'ledger') ? 'الحسابات' : ent.title), all.some(r => r.sample) ? dzSampleBadge() : null,
-        key === 'tasks' ? (() => { const _n = (rows || []).length, _t = (pageData && (pageData.total || 0)) || 0, _a = (((S.dzTaskStats || {}).all) || {}).total || 0; const _ok = _t === _a && _a > 0; return h('span', { class: 'badge', title: 'عداد تشخيصي: إجمالي السيرفر مقابل عدّاد /api/taskstats', style: 'background:' + (_ok ? '#DDF3E4' : '#FDE2E2') + ';color:' + (_ok ? '#1B2A31' : '#C0392B') + ';font-weight:700' }, 'السيرفر ' + _t + ' = العدّاد ' + _a + (_ok ? ' ✓' : ' ✗') + ' · معروض ' + _n + ' من ' + (_a || _t)); })() : null, BOARDS[key] ? viewTabs(ui, draw, reload, key === 'tasks' ? [['byemp', 'بالموظف']] : null) : null, BOARD_CFG[key] && !BOARDS[key] ? h('a', { class: 'btn ghost', href: BOARD_HASH(key) }, 'عرض كانبان') : null, h('span', { class: 'sp' }), orderCtl(key, ui, rows, draw),
+      h('div', { class: 'head' }, h('h2', {}, pv ? pv.title : (accTabs(key) && key === 'ledger') ? 'الحسابات' : ent.title), all.length && all.every(r => r.sample) ? dzSampleBadge() : null,
+        key === 'tasks' && canSeeDiag() ? (() => { const _n = (rows || []).length, _t = (pageData && (pageData.total || 0)) || 0, _a = (((S.dzTaskStats || {}).all) || {}).total || 0; const _ok = _t === _a && _a > 0; return h('span', { class: 'badge', title: 'عداد تشخيصي: إجمالي السيرفر مقابل عدّاد /api/taskstats', style: 'background:' + (_ok ? '#DDF3E4' : '#FDE2E2') + ';color:' + (_ok ? '#1B2A31' : '#C0392B') + ';font-weight:700' }, 'السيرفر ' + _t + ' = العدّاد ' + _a + (_ok ? ' ✓' : ' ✗') + ' · معروض ' + _n + ' من ' + (_a || _t)); })() : null, BOARDS[key] ? viewTabs(ui, draw, reload, key === 'tasks' ? [['byemp', 'بالموظف']] : null) : null, BOARD_CFG[key] && !BOARDS[key] ? h('a', { class: 'btn ghost', href: BOARD_HASH(key) }, 'عرض كانبان') : null, h('span', { class: 'sp' }), orderCtl(key, ui, rows, draw),
         ent.can.create && !ent.system ? [h('button', { class: 'btn', onclick: () => openForm(null) }, '+ جديد'), h('button', { class: 'btn ghost', onclick: () => importSheet() }, 'استيراد Excel / CSV')] : null,
         h('button', { class: 'btn ghost', onclick: () => exportCsv(v.list, v.cols) }, 'تصدير CSV'), ent.system ? null : h('button', { class: 'btn ghost', onclick: () => colsDialog() }, 'الأعمدة'), archTgl(), advFilterCtl(), savedFiltersCtl(),
         listHasFilter(ui) || ui.quick ? h('button', { class: 'btn ghost', onclick: () => { ui.filters = {}; ui.search = ''; ui.quick = ''; ui.late = false; ui.adv = null; ui.page = 0; listSyncUrl(key, ui, navKey); reload(); } }, 'مسح الفلاتر') : null),
@@ -3896,7 +4020,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
         w = refCombo(src.map(r => refLabel(f.ref, r)), cur, ro); w._get = () => refCode(src, w.querySelector('input').value);
         // 2026-12-14 (طلب محمد عبر main): المكان بيتحدد من الخريطة بنفس الخطوة، ومكان جديد بيتسجل بإحداثياته —
         // يعني البوابة ما تقفش قصاد حد عشان «المكان مش مسجّل».
-        if (f.ref === 'places' && !ro) { const _w = w; const btn = h('button', { type: 'button', class: 'btn ghost sm', title: 'اختار النقطة على الخريطة', 'aria-label': 'اختار النقطة على الخريطة', onclick: () => pickPoint(f.l, null, (p) => placePickInto(_w, f.k === 'to_place_id' ? 'تنزيل' : 'تحميل', p)) }, '📍');
+        if (f.ref === 'places' && !ro) { const _w = w; const btn = h('button', { type: 'button', class: 'btn ghost sm', title: 'اختار النقطة على الخريطة', 'aria-label': 'اختار النقطة على الخريطة', onclick: () => pickPoint(f.l, null, (p) => placePickInto(_w, f.k === 'to_place_id' ? 'تنزيل' : 'تحميل', p)) }, emoIcon('pin'));
           const wrap2 = h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' }, w, btn); wrap2._get = w._get; w = wrap2; } }
       else if (f.t === 'textarea') w = h('textarea', { rows: 2, autocomplete: 'off', disabled: ro }, val || '');
       else if (f.t === 'date') w = h('input', { type: 'date', autocomplete: 'off', value: val || '', disabled: ro });
@@ -4376,7 +4500,7 @@ function crmSection(c, card, bars, tbl, fm) {
   const mgr = ['admin', 'executive'].includes(S.meta.user.role);
   const webBadge = (st) => h('span', { class: 'badge', style: 'background:' + (st === 'جديدة' ? '#FFE699' : st === 'تم الفوز' ? '#C6EFCE' : st === 'مفقودة' ? '#F8CBAD' : '#E3EEF2') }, st || '');
   const web = mgr && c.web_bookings ? tbl(`حجوزات النقل الدولي من الموقع (${c.web_total})`, ['الكود', 'الاسم', 'التليفون', 'الخط', 'السعر', 'المرحلة', 'التاريخ'],
-    c.web_bookings.map(x => [h('a', { href: '#/leads/' + x.code }, x.code), x.name, h('a', { href: 'tel:' + x.phone, dir: 'ltr' }, x.phone) /* WB-06: خارج النطاق — حجز ويب بلا نقلة، فمفيش محادثة تفتح عليه */, x.route, x.price, webBadge(x.stage), fmtDate(x.at)])) : null;
+    c.web_bookings.map(x => [h('a', { href: '#/leads/' + x.code }, x.code), x.name, h('a', { href: waLink(x.phone, 'تواصل بخصوص الطلب ' + x.code), dir: 'ltr' }, x.phone) /* WB-06: خارج النطاق — حجز ويب بلا نقلة، فمفيش محادثة تفتح عليه */, x.route, x.price, webBadge(x.stage), fmtDate(x.at)])) : null;
   return h('div', { class: 'crm' }, h('h3', {}, 'متابعة العملاء (CRM)'),
     h('div', { class: 'cards' }, mgr && c.web_new != null ? card('حجوزات الموقع الجديدة', c.web_new, c.web_new > 0, '#/leads') : null, card('متابعات متأخرة', c.overdue, c.overdue > 0), card('متابعات اليوم', c.today, false), card('عملاء بلا متابعة (خاملين)', c.idle_clients, c.idle_clients > 0, '#/clients'),
       c.leads_open != null ? [card('عملاء محتملون مفتوحون', c.leads_open, false, '#/leads', () => { (S.ui.leads || (S.ui.leads = { filters: {}, sort: 'code', page: 0, search: '', hidden: new Set(), quick: '' })).quick = '__open'; }), card('شاحنات متوقعة شهرياً', fm(c.pipeline_trucks)), c.pipeline_value != null ? card('قيمة الفرص المتوقعة', fm(c.pipeline_value)) : null, card('نسبة التحويل', c.conversion == null ? '—' : Math.round(c.conversion * 100) + '%')] : null),
@@ -5000,11 +5124,17 @@ async function pagePaymentReceipts(main) {
   if (err) box.appendChild(h('div', { class: 'card err' }, tr((err && err.data && err.data.error) || err.message)));
   const rows = err ? [] : ((d && d.rows) || []);
   const pending = err ? 0 : (+((d && d.pending_count) || 0));
+  // بند ٢٤٢: الاعتماد كان بضغطة واحدة من غير تأكيد، والرفض كان بياخد سبب فاضي، وأي خطأ كان بيطلع
+  // توست عادي بلون النجاح. بقى: تأكيد بيوريه رقم الإيصال والعميل والمبلغ، سبب إجباري للرفض، وخطأ أحمر.
   const act = async (r, what, body, ask) => {
     let payload = body || {};
-    if (ask) { const why = await askText(ask, '', { ok: what === 'reject' ? 'رفض الإيصال' : 'إلغاء الإيصال' }); if (why === null) return; payload = { reason: why }; }
+    if (what === 'approve') {
+      const okA = await askConfirm('اعتماد الإيصال ' + (r.receipt_no || '') + ' — ' + (r.client_name || r.client_id || '') + ' — ' + M(r.amount) + '؟');
+      if (!okA) return;
+    }
+    if (ask) { const why = await askText(ask, '', { required: true, ok: what === 'reject' ? 'رفض الإيصال' : 'إلغاء الإيصال' }); if (why === null) return; payload = { reason: why }; }
     try { await api('payment-receipts/' + encodeURIComponent(r.receipt_no) + '/' + what, { method: 'POST', body: payload }); toast(what === 'approve' ? 'اتعمد الإيصال' : what === 'reject' ? 'اترفض الإيصال' : 'اتلغى الإيصال'); route(); }
-    catch (e) { toast(tr((e && e.data && e.data.error) || e.message)); }
+    catch (e) { toast(tr((e && e.data && e.data.error) || e.message), true); }
   };
   const cols = ['رقم الإيصال', 'التاريخ', 'العميل', 'المبلغ', 'الطريقة', 'المرجع', 'الحالة', 'اعتمده', ''];
   const trs = rows.map((r) => h('tr', { style: r.status === 'void' ? 'opacity:.55' : '' },
@@ -7821,12 +7951,24 @@ async function pageQuotes(main) {
       h('small', { class: 'muted' }, 'نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البت فيها. "أغلى من الأقل" متوسط فرق سعره عن أقل عرض في الطلب نفسه.')));
 }
 // ---------- سجل أسعار السوق: كل سعر من مورد أو لعميل، للقراءة فقط (يزيد ولا ينقص) ----------
+// بند ٢٣٦: خانات البحث في الجداول كانت بتطبّق على onchange (لازم Enter أو تسيب الخانة) بينما
+// البحث العام بيطبّق وانت بتكتب — سلوكين مختلفين، وخانة ليبلها placeholder بس. الدالة دي بتوحّد
+// السلوك: ليبل ظاهر مقروء + تطبيق فوري بعد ٢٥٠ms من آخر حرف + رجوع التركيز مكانه بعد الرسم.
+let SF_SEQ = 0;
+function searchField(opts) {
+  const label = opts.label || 'بحث في الجدول', key = 'sf' + (++SF_SEQ);
+  const inp = h('input', { type: 'search', placeholder: opts.placeholder || 'بحث', value: opts.value || '', 'aria-label': label, 'data-sf': key,
+    oninput: (e) => { const v = e.target.value; clearTimeout(inp._t);
+      inp._t = setTimeout(() => { opts.onInput(v); const n = document.querySelector('input[data-sf="' + key + '"]');
+        if (n && n !== document.activeElement) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (_) { } } }, 250); } });
+  return h('label', { class: 'dz-searchf', style: 'display:inline-flex;align-items:center;gap:6px;font-size:.9em' }, h('span', { class: 'muted' }, label), inp);
+}
 async function pagePriceLog(main) {
   const ui = S.ui.plog || (S.ui.plog = { side: '', q: '' }); const d = await api('price-log?limit=500' + (ui.side ? '&side=' + encodeURIComponent(ui.side) : '') + (ui.q ? '&q=' + encodeURIComponent(ui.q) : ''));
   const card = (l, v) => h('div', { class: 'card' }, h('div', { class: 'n' }, fmtNum(v) || '0'), h('div', { class: 'l' }, l)); const both = d.sides.length > 1;
   const chip = (k, l) => h('button', { class: 'chip' + (ui.side === k ? ' on' : ''), onclick: () => { ui.side = k; route(); } }, l);
   const sBadge = (s) => h('span', { class: 'badge', style: 'background:' + (s === 'مورد' ? '#FFE699' : '#BDD7EE') }, s);
-  const srch = h('input', { type: 'search', placeholder: 'بحث بالخط أو الطرف أو البضاعة أو كود الطلب…', value: ui.q, onchange: (e) => { ui.q = e.target.value.trim(); route(); } });
+  const srch = searchField({ label: 'بحث في سجل الأسعار', placeholder: 'بحث بالخط أو الطرف أو البضاعة أو كود الطلب…', value: ui.q, onInput: (v) => { ui.q = v.trim(); route(); } });
   const cols = [['at', 'التاريخ'], ['side', 'الجانب'], ['kind', 'النوع'], ['party_name', 'الطرف'], ['from_place', 'من'], ['to_place', 'إلى'], ['cargo', 'البضاعة'], ['tons', 'الحمولة (طن)'], ['price', 'السعر'], ['basis', 'محسوب'], ['per_truck', 'للشاحنة'], ['per_ton', 'للطن'], ['trucks', 'شاحنات'], ['offer', 'الطلب'], ['ref', 'المرجع'], ['via', 'الوسيلة'], ['by', 'سجّله']];
   const csv = () => download(`price-log-${todayISO()}.csv`, [cols.map(c => csvEscape(c[1])).join(','), ...d.rows.map(r => cols.map(c => csvEscape(r[c[0]])).join(','))].join('\r\n'));
   const mm = (x, k) => x ? fmtNum(x[k], 2) : '—';
@@ -7856,7 +7998,7 @@ async function pageSalesQuotes(main, code) {
   const rows = d.rows.filter(r => (!ui.st || r.status === ui.st) && (!ui.q || [r.client_name, r.no, r.code, ...r.routes].some(v => String(v || '').includes(ui.q))));
   const n = (st) => d.rows.filter(r => r.status === st).length;
   const chip = (k, l) => h('button', { class: 'chip' + (ui.st === k ? ' on' : ''), onclick: () => { ui.st = k; route(); } }, l);
-  const srch = h('input', { type: 'search', placeholder: 'بحث باسم العميل أو رقم العرض أو الخط…', value: ui.q, onchange: (e) => { ui.q = e.target.value.trim(); route(); } });
+  const srch = searchField({ label: 'بحث في عروض الأسعار', placeholder: 'بحث باسم العميل أو رقم العرض أو الخط…', value: ui.q, onInput: (v) => { ui.q = v.trim(); route(); } });
   navMark('offers');
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, ui.arch ? 'أرشيف عروض الأسعار' : 'عروض الأسعار للعملاء'), h('span', { class: 'sp' }),
     (ui.arch || d.archived) ? h('button', { class: 'btn ghost', onclick: () => { ui.arch = !ui.arch; ui.st = ''; route(); } }, ui.arch ? '→ رجوع للعروض' : `الأرشيف (${fmtNum(d.archived)})`) : null, d.can_write && !ui.arch ? h('a', { class: 'btn', href: '#/squotes/new' }, '+ عرض سعر جديد') : null),
@@ -7953,7 +8095,7 @@ async function pageSalesQuote(main, code) {
         return h('div', { class: 'sq-line' }, h('span', { class: 'sq-n' }, gi + 1),
           sel(places, f.from, 'place', (v) => pickRoute(g, 'from', v)), sel(places, f.to, 'place', (v) => pickRoute(g, 'to', v)),
           h('div', { class: 'sq-cells' }, g.map(l => cell(l, g)), add),
-          ro ? h('span') : h('button', { class: 'sq-x', title: 'حذف الخط بالكامل', onclick: () => { g.forEach(l => lines.splice(lines.indexOf(l), 1)); dirty = true; drawLines(); } }, '×'),
+          ro ? h('span') : h('button', { class: 'sq-x', title: 'حذف الخط بالكامل', 'aria-label': 'حذف الخط بالكامل', onclick: async () => { const types = g.map(l => l.truck || 'نوع غير محدد').join(' · '); if (!await askConfirm(`تحذف خط ${f.from || '؟'} ← ${f.to || '؟'} بكل أنواع العربيات وأسعارها (${types})؟ الحذف بيتطبق لما تحفظ.`, 'احذف الخط', true)) return; g.forEach(l => lines.splice(lines.indexOf(l), 1)); dirty = true; drawLines(); } }, '×'),
           (f.note || !ro) ? h('div', { class: 'sq-notew' }, nt) : null,
           g.filter(l => l.open && l.hist).map(l => histTable(l)));
       }),
@@ -8829,7 +8971,7 @@ async function pageRatings(main, tab, open) {
       h('p', { class: 'muted', style: 'margin-top:-4px' }, 'درجة من 100 لكل عميل ومورد وسائق، محسوبة من حركة النظام نفسها: السداد، الالتزام بالميعاد، حجم الشغل، القدرة، والمشاكل. اضغط على أي اسم عشان تشوف سبب كل عامل.'),
       tabs.length > 1 ? h('div', { class: 'chips', style: 'margin-bottom:10px' }, tabs.map(k => h('button', { class: 'chip' + (ui.tab === k ? ' on' : ''), onclick: () => { ui.tab = k; ui.only = ''; ui.open = ''; route(); } }, T[k]))) : null,
       h('div', { class: 'cards' }, h('div', { class: 'card' }, h('div', { class: 'n' }, s.avg == null ? '—' : s.avg), h('div', { class: 'l' }, 'متوسط التقييم')), card('strong', s.strong, 'قوي (80 فأكثر)'), card('weak', s.weak, 'ضعيف (أقل من 40)', s.weak ? 'warn' : ''), card('none', s.total - s.rated, 'بلا تقييم بعد')),
-      h('div', { class: 'bar' }, h('input', { type: 'search', placeholder: 'بحث بالاسم أو الكود…', value: ui.q, onchange: (e) => { ui.q = e.target.value; draw(); } })),
+      h('div', { class: 'bar' }, searchField({ label: 'بحث في التقييم', placeholder: 'بحث بالاسم أو الكود…', value: ui.q, onInput: (v) => { ui.q = v; draw(); } })),
       list.length ? h('div', { class: 'wo-list' }, list.map(rowEl)) : h('div', { class: 'panel muted' }, 'لا توجد نتائج.'));
     if (ui.open) { const el = main.querySelector('.rt.open'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } };
   draw();
@@ -9456,7 +9598,7 @@ async function pageJournal(main) {
   const setRange = (k) => { const t = todayISO(); ui.range = k; ui.to = ''; ui.from = k === 'month' ? t.slice(0, 8) + '01' : k === 'year' ? t.slice(0, 5) + '01-01' : k === '30' ? (() => { const x = new Date(); x.setDate(x.getDate() - 30); return new Date(x - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); })() : ''; route(); };
   const chip = (k, l) => h('button', { class: 'chip' + (ui.range === k ? ' on' : ''), onclick: () => setRange(k) }, l);
   const fr = h('input', { type: 'date', value: ui.from, 'aria-label': 'من تاريخ', onchange: (e) => { ui.from = e.target.value; ui.range = ''; route(); } }), to = h('input', { type: 'date', value: ui.to, 'aria-label': 'إلى تاريخ', onchange: (e) => { ui.to = e.target.value; ui.range = ''; route(); } });
-  const srch = h('input', { type: 'search', placeholder: 'بحث بالحساب أو الطرف أو كود الرحلة أو البيان…', value: ui.q, onchange: (e) => { ui.q = e.target.value.trim(); route(); } });
+  const srch = searchField({ label: 'بحث في اليومية', placeholder: 'بحث بالحساب أو الطرف أو كود الرحلة أو البيان…', value: ui.q, onInput: (v) => { ui.q = v.trim(); route(); } });
   const KBG = { 'فاتورة عميل': '#BDD7EE', 'اعتراف إيراد': '#D9E1F2', 'فاتورة مورد': '#FFE699', 'فاتورة مورد (تحت التسوية)': '#FCE4D6', 'عهدة': '#E4DFEC', 'تحصيل من عميل': '#C6EFCE', 'سداد لمورد': '#E2EFDA', 'مستحق يدوي': '#EDEDED', 'مصروف عام': '#F8CBAD', 'خصم ضريبي': '#E4DFEC', 'ضريبة مؤكدة': '#DDEBF7', 'سداد ضريبة': '#D9D9D9' };
   const refLink = (e) => { const ent = e.kind === 'عهدة' ? 'custody' : e.kind === 'مصروف عام' ? 'expenses' : /^RB-/.test(e.ref) ? 'rent_bills' : /^TP-/.test(e.ref) ? 'tax_payments' : ['تحصيل من عميل', 'سداد لمورد', 'مستحق يدوي', 'خصم ضريبي'].includes(e.kind) ? 'ledger' : 'operations'; return S.meta.entities[ent] ? h('a', { href: `#/${ent}/${encodeURIComponent(e.ref)}`, dir: 'ltr' }, e.ref) : h('span', { dir: 'ltr' }, e.ref); };
   const money = (v) => v ? fmtNum(v, 2) : '';
@@ -10215,6 +10357,26 @@ async function pagePlaces(main) {
     main.replaceChildren(h('div', { class: 'dz-dash-load', role: 'status' }, h('span', { class: 'dz-spin', 'aria-hidden': 'true' }), h('span', {}, tr('بنجيب الأماكن…'))));
     let d; try { d = await api('places'); } catch (e) { pageErr(main, e, draw); return; }
     const rows = d.rows || [];
+    // بند ٢٤٧: كل الأماكن كانت في جدول واحد من غير بحث ولا ترقيم ولا فلتر نوع، ورقم جهة الاتصال نص عادي.
+    const PER = 25;
+    const kinds = [...new Set(rows.map(r => String(r.kind || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+    const plQ = String(S.plq || '').trim(), plKind = String(S.plkind || '');
+    const list = rows.filter((r) => {
+      if (S.plMissOnly && (String(r.name_en || '').trim() || ['PL-001', 'PL-002'].includes(r.code))) return false;
+      if (plKind && String(r.kind || '') !== plKind) return false;
+      if (!plQ) return true;
+      return [r.code, r.name, r.name_en, r.kind, r.contact_name, r.contact_phone, r.address].some((v) => String(v || '').includes(plQ));
+    });
+    const pages = Math.max(1, Math.ceil(list.length / PER));
+    const page = Math.min(Math.max(1, S.plpage || 1), pages);
+    const pageRows = list.slice((page - 1) * PER, page * PER);
+    const phoneCell = (r) => {
+      const ph = String(r.contact_phone || '').trim();
+      if (!ph) return h('span', {}, r.contact_name || '—');
+      const digits = ph.replace(/[^+\d]/g, '');
+      return h('span', {}, [r.contact_name ? h('span', {}, r.contact_name + ' • ') : null,
+        digits ? h('a', { href: 'tel:' + digits, dir: 'ltr', style: 'direction:ltr;unicode-bidi:isolate' }, ph) : h('span', { dir: 'ltr' }, ph)]);
+    };
     main.replaceChildren(
       (() => {
         const SPECIAL = ['PL-001', 'PL-002'];   // اسم اختبار + اسم الشركة — مستثنيين من عدّاد «ناقص ترجمة»
@@ -10223,12 +10385,20 @@ async function pagePlaces(main) {
           h('button', { class: 'btn ghost sm' + (S.plMissOnly ? ' on' : ''), onclick: () => { S.plMissOnly = !S.plMissOnly; draw(); } }, 'ناقص ترجمة (' + miss.length + ')'),
           h('button', { class: 'btn', onclick: () => placeForm(null, draw) }, '+ مكان جديد'));
       })(),
+      h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px' },
+        searchField({ label: 'بحث في الأماكن', placeholder: 'بحث بالكود أو الاسم أو جهة الاتصال…', value: plQ, onInput: (v) => { S.plq = v; S.plpage = 1; draw(); } }),
+        h('div', { class: 'chips' }, h('button', { class: 'chip' + (!plKind ? ' on' : ''), onclick: () => { S.plkind = ''; S.plpage = 1; draw(); } }, 'كل الأنواع'),
+          ...kinds.map((k) => h('button', { class: 'chip' + (plKind === k ? ' on' : ''), onclick: () => { S.plkind = plKind === k ? '' : k; S.plpage = 1; draw(); } }, k))),
+        h('span', { style: 'flex:1' }),
+        h('span', { class: 'muted', style: 'font-size:.85em' }, list.length + ' مكان · صفحة ' + page + ' من ' + pages),
+        h('button', { class: 'btn ghost sm', disabled: page <= 1 ? '' : null, onclick: () => { S.plpage = page - 1; draw(); } }, 'السابق'),
+        h('button', { class: 'btn ghost sm', disabled: page >= pages ? '' : null, onclick: () => { S.plpage = page + 1; draw(); } }, 'التالي')),
       h('p', { class: 'muted' }, 'المكان يُخزَّن مرة واحدة ويُستخدم في كل الشحنات بعده. وصف العنوان بالعربي إلزامي، والإحداثيات وحدها لا تكفي.'),
       rows.length ? h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['الكود', 'الاسم', 'الاسم الإنجليزي', 'النوع', 'الإحداثيات', 'جهة الاتصال', 'المستندات', ''].map(x => h('th', {}, x)))),
-        h('tbody', {}, (S.plMissOnly ? rows.filter(r => !String(r.name_en || '').trim() && !['PL-001', 'PL-002'].includes(r.code)) : rows).map(r => h('tr', {},
+        h('tbody', {}, pageRows.map(r => h('tr', {},
           h('td', { dir: 'ltr' }, r.code), h('td', {}, r.name), h('td', { dir: 'ltr' }, String(r.name_en || '').trim() || h('span', { class: 'badge', style: 'background:#FFE699' }, 'ناقص ترجمة')), h('td', {}, r.kind || ''),
           h('td', { dir: 'ltr' }, r.lat != null && r.lng != null ? (+r.lat).toFixed(4) + ', ' + (+r.lng).toFixed(4) : '—'),
-          h('td', {}, [r.contact_name, r.contact_phone].filter(Boolean).join(' • ') || '—'),
+          h('td', {}, phoneCell(r)),
           h('td', {}, plBadge(r)),
           h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => placeDocs(r, draw) }, 'المستندات'), ' ', h('button', { class: 'btn ghost sm', onclick: () => placeForm(r, draw) }, 'تعديل')))))))
         : h('div', { class: 'panel muted' }, 'لا توجد أماكن مسجلة بعد. أضف أول مكان من الزر أعلاه.'),
@@ -10252,8 +10422,8 @@ async function pagePlacesHub(main) {
     const d = list; const T = d.totals;
     const chip = (v, t) => h('button', { class: 'ph-chip' + (st.type === v ? ' on' : ''), onclick: () => { st.type = v; load(); } }, t);
     const rg = h('select', { 'aria-label': 'المنطقة', onchange: (e) => { st.region = e.target.value; load(); } }, h('option', { value: '' }, 'كل المناطق'), d.regions.map(r => h('option', { value: r, selected: st.region === r ? '' : null }, r)));
-    const sr = h('input', { type: 'search', placeholder: 'بحث بالاسم أو الكود…', value: st.q, 'aria-label': 'بحث' });
-    sr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { st.q = sr.value; load(); } });
+    // بند ٢٣٦: كانت بتطبّق على Enter بس — بقت زي أي خانة بحث تانية: ليبل ظاهر وتطبيق وانت بتكتب
+    const sr = searchField({ label: 'بحث في الأماكن', placeholder: 'بحث بالاسم أو الكود…', value: st.q, onInput: (v) => { st.q = v; load(); } });
     const cards = d.rows.map(r => h('button', { class: 'ph-card' + (r.code === st.sel ? ' sel' : '') + (r.active ? '' : ' off'), onclick: () => { st.sel = r.code; paint(); } },
       h('div', { class: 'ph-ct' }, h('i', { style: 'background:' + PH_COL[r.site_type] }), h('b', {}, r.name), h('small', { dir: 'ltr' }, r.code)),
       h('div', { class: 'ph-cs' }, h('span', {}, r.site_type + (r.region ? ' • ' + r.region : ''))),
@@ -10284,7 +10454,7 @@ async function pagePlacesHub(main) {
     const th = (a) => h('thead', {}, h('tr', {}, a.map(x => h('th', {}, x)))); const tb = (rows, f) => rows.length ? h('div', { class: 'tbl' }, rows) : h('div', { class: 'muted pad' }, 'لا توجد بيانات مربوطة بهذا المكان');
     const opT = (rows) => rows.length ? h('div', { class: 'tbl' }, h('table', {}, th(['العملية', 'الحالة', 'من', 'إلى', 'الشاحنة', 'السائق', 'التاريخ']), h('tbody', {}, rows.map(o => h('tr', {}, h('td', { dir: 'ltr' }, o.code), h('td', {}, o.status || ''), h('td', {}, o.from_place || ''), h('td', {}, o.to_place || ''), h('td', {}, o.plate || ''), h('td', {}, o.driver_name || ''), h('td', { dir: 'ltr' }, String(o.start_date || '').slice(0, 10))))))) : h('div', { class: 'muted pad' }, 'لا توجد رحلات مربوطة بهذا المكان');
     const linker = (entity, items, label) => { if (!items.length) return null; const sel = h('select', { 'aria-label': label }, h('option', { value: '' }, label), items.map(x => h('option', { value: x.code }, x.code + ' — ' + (x.plate || x.title || '')))); return h('div', { class: 'ph-link' }, sel, h('button', { class: 'btn sm', onclick: async () => { if (!sel.value) return; try { await api('places/' + encodeURIComponent(p.code) + '/link', { method: 'POST', body: { entity, code: sel.value } }); toast('اتربط'); load(); } catch (e) { toast(e.message); } } }, 'ربط')); };
-    const unl = (entity, code) => h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('places/' + encodeURIComponent(p.code) + '/link', { method: 'POST', body: { entity, code, unlink: true } }); load(); } catch (e) { toast(e.message); } } }, 'فك الربط');
+    const unl = (entity, code) => h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm(`تفك ربط ${entity === 'hq' ? 'المقر' : 'الفرع'} «${code}» عن المكان «${p.name || p.code}»؟`, 'فك الربط', true)) return; try { await api('places/' + encodeURIComponent(p.code) + '/link', { method: 'POST', body: { entity, code, unlink: true } }); load(); } catch (e) { toast(e.message, true); } } }, 'فك الربط');
     let body = null;
     if (st.tab === 'trucks') body = h('div', {}, linker('trucks', d.free.trucks, '+ ربط شاحنة بالمكان'), d.trucks.length ? h('div', { class: 'tbl' }, h('table', {}, th(['الكود', 'اللوحة', 'الحالة', 'المورد', 'الحمولة', '']), h('tbody', {}, d.trucks.map(t => h('tr', {}, h('td', { dir: 'ltr' }, t.code), h('td', {}, t.head_plate || ''), h('td', {}, t.status || ''), h('td', {}, t.supplier_name || ''), h('td', {}, t.tons != null ? t.tons + ' طن' : ''), h('td', {}, unl('trucks', t.code))))))) : h('div', { class: 'muted pad' }, 'لا توجد شاحنات مرتبطة بهذا المكان'));
     else if (st.tab === 'tasks') { const op = d.tasks.filter(t => ['جديدة', 'قيد التنفيذ', 'بانتظار الاعتماد'].includes(t.status)); body = h('div', {}, linker('tasks', d.free.tasks, '+ ربط مهمة مفتوحة بالمكان'), op.length ? h('div', { class: 'tbl' }, h('table', {}, th(['الرقم', 'المهمة', 'الحالة', 'الأولوية', 'الموعد', 'المكلّف', '']), h('tbody', {}, op.map(t => h('tr', {}, h('td', { dir: 'ltr' }, t.code), h('td', {}, h('a', { href: '#/tasks/' + encodeURIComponent(t.code) }, t.title || '')), h('td', {}, t.status || ''), h('td', {}, t.priority || ''), h('td', { dir: 'ltr' }, String(t.due || '—').slice(0, 10)), h('td', {}, t.assignee_name || ''), h('td', {}, unl('tasks', t.code))))))) : h('div', { class: 'muted pad' }, 'لا توجد مهام مفتوحة مرتبطة بهذا المكان')); }
@@ -10574,11 +10744,15 @@ const BOARD_BRIEF = { operations: 1 };
 async function bolIssueBar(opsIn) {   // شريط البوالص فوق شاشة العمليات: إصدار بوليصة لرحلة من غير بوليصة، ولينك لكل بوليصة موجودة
   try {
     const role = (S.meta && S.meta.user && S.meta.user.role) || '';
-    if (!['admin', 'executive'].includes(role)) return h('div', {});
+    // بند ٢٤٤: الشريط كان للأدمن والتنفيذي بس رغم إن الأوبريشن هو اللي بيصدر البوليصة.
+    const canIssue = !!(S.meta && S.meta.user && (S.meta.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations'].includes(role)));
+    if (!canIssue) return h('div', {});
     const bols = await api('bol/list');
     let ops = Array.isArray(opsIn) ? opsIn : null; if (!ops) { try { ops = await api('operations?brief=1'); } catch (e) { toast('مقدرناش نجيب قائمة العمليات — الاختيارات تحت ناقصة'); } }   // 2026-12-21: بيلاقي الصفوف جاهزة من البورد — مفيش نداء كامل تاني
     const have = new Set((bols || []).map(b => b.op_code));
-    const free = (ops || []).filter(o => !have.has(o.code));
+    // الرحلات الجديدة (لسه ما اتحمّلتش) والملغاة مش محتاجة بوليصة — كانت بتزحم القايمة
+    const BOL_SKIP = ['جديدة', 'ملغاة'];
+    const free = (ops || []).filter(o => !have.has(o.code) && !BOL_SKIP.includes(String(o.status || '').trim()));
     const sel = h('select', { style: 'min-width:220px;max-width:340px' }, free.length ? free.map(o => h('option', { value: o.code }, o.code + ' · ' + (o.client || 'بدون عميل') + ' · ' + (o.status || ''))) : h('option', { value: '' }, 'كل الرحلات لها بوليصة'));
     const btn = h('button', { class: 'btn', disabled: free.length ? null : '', onclick: async () => {
       const code = sel.value; if (!code) return; btn.disabled = true;
@@ -10605,8 +10779,10 @@ async function bolIssueBar(opsIn) {   // شريط البوالص فوق شاشة
           can ? [okBtn, whyErr] : null);
       }
     } }, 'إصدار بوليصة');
-    return h('div', { class: 'panel', style: 'margin-bottom:10px' },
-      h('div', { class: 'bar' }, h('b', {}, 'البوالص'), h('span', { class: 'muted' }, (bols || []).length + ' بوليصة مسجّلة · ' + free.length + ' رحلة بدون بوليصة'), h('span', { class: 'sp' }), sel, btn),
+    // الشريط مطوي على سطر واحد (كان تالت شريط دايم فوق اللوحة) — كل اللي جواه لسه موجود لما تفتحه
+    return h('details', { class: 'panel', style: 'margin-bottom:10px' },
+      h('summary', { style: 'cursor:pointer;font-size:.9em' }, 'البوالص — ' + (bols || []).length + ' بوليصة مسجّلة · ' + free.length + ' رحلة محتاجة بوليصة'),
+      h('div', { class: 'bar', style: 'margin-top:8px' }, h('b', {}, 'البوالص'), h('span', { class: 'muted' }, (bols || []).length + ' بوليصة مسجّلة · ' + free.length + ' رحلة بدون بوليصة'), h('span', { class: 'sp' }), sel, btn),
       (bols || []).length ? h('div', { style: 'font-size:.85em;margin-top:6px' }, (bols || []).slice(0, 8).map(b => h('a', { href: '#/bol/' + encodeURIComponent(b.bol_no), style: 'margin-inline-end:12px' }, b.bol_no + (b.is_test ? ' (تجريبي)' : '')))) : null);
   } catch (e) { return h('div', {}); }
 }
@@ -10665,8 +10841,11 @@ async function pageBoard(main, key) {
   function filtered() { const q = ui.q.trim(); const out = rows.filter(o => base(o) && (!ui.st || o[cfg.st] === ui.st) && (!q || cfg.search.some(k => String(o[k] || '').includes(q))));
     const sev = (o) => { const d = lateDays(o); return d == null ? -1 : d; };
     return out.slice().sort((a, b) => sev(b) - sev(a)); }
+  // بند ٢٤٣: السحب والإفلات HTML5 مش شغال باللمس، وكان اللي بيفضل «نقل إلى…» جوه سكرول أفقي طويل.
+  // دلوقتي: كارت يتعلّم باللمس (tap) وشريط نقل ثابت فوق اللوحة بينقل الكارت المعلَّم — والسحب بالماوس زي ما هو.
+  let tapCard = null;
   function card(o) {
-    return h('div', { class: 'opb-card', draggable: can ? 'true' : null, 'data-st': o[cfg.st], ondragstart: (e) => { e.dataTransfer.setData('text/plain', o.code); e.dataTransfer.effectAllowed = 'move'; } },
+    return h('div', { class: 'opb-card', draggable: can ? 'true' : null, 'data-st': o[cfg.st], 'data-code': o.code, onclick: can ? (e) => { if (e && e.target && e.target.closest && e.target.closest('select,a')) return; tapCard = o; const mv = box.querySelector('.opb-move'); if (mv) { mv.hidden = false; const lb = mv.querySelector('.opb-move-l'); if (lb) lb.textContent = 'الكارت المعلَّم: ' + o.code; } } : null, ondragstart: (e) => { e.dataTransfer.setData('text/plain', o.code); e.dataTransfer.effectAllowed = 'move'; } },
       h('a', { href: url(o), class: 'opb-code' }, o.code), h('div', {}, cfg.name(o) || '—'), h('small', {}, cfg.sub(o) || ''), cfg.date ? h('small', {}, o[cfg.date] || '') : null, lateBadge(o),
       bolOf(o) ? h('a', { href: '#/bol/' + encodeURIComponent(bolOf(o)), style: 'font-size:.78em;display:inline-block;margin:2px 0;font-weight:700' }, 'بوليصة ' + bolOf(o)) : null,
       can ? h('select', { class: 'opb-mv', title: 'نقل إلى حالة', onchange: (e) => { const v = e.target.value; e.target.value = ''; move(o, v); } }, h('option', { value: '' }, 'نقل إلى…'), ...STS.filter(s => s !== o[cfg.st]).map(s => h('option', { value: s }, s))) : null);
@@ -10675,23 +10854,31 @@ async function pageBoard(main, key) {
     const list = filtered(), fks = cfg.fk ? [...new Set(rows.map(o => o[cfg.fk]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'ar')) : [];
     const sel = cfg.fk ? h('select', { onchange: (e) => { ui.fk = e.target.value; draw(); } }, h('option', { value: '' }, cfg.fl), ...fks.map(c => h('option', { value: c, selected: c === ui.fk ? '' : null }, c))) : null;
     const fr = cfg.date ? h('input', { type: 'date', value: ui.from, onchange: (e) => { ui.from = e.target.value; draw(); } }) : null, to = cfg.date ? h('input', { type: 'date', value: ui.to, onchange: (e) => { ui.to = e.target.value; draw(); } }) : null;
-    const q = h('input', { type: 'search', placeholder: 'بحث', value: ui.q, oninput: (e) => { ui.q = e.target.value; clearTimeout(q._t); q._t = setTimeout(() => { draw(); const n = box.querySelector('input[type=search]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); } });
+    const q = searchField({ label: 'بحث في الجدول', placeholder: 'بحث', value: ui.q, onInput: (v) => { ui.q = v; draw(); } });
     const cnt = (s) => rows.filter(o => base(o) && o[cfg.st] === s).length;
     const chips = h('div', { class: 'opb-chips' }, h('button', { class: 'chip' + (!ui.st ? ' on' : ''), onclick: () => { ui.st = ''; draw(); } }, `كل الحالات (${list.length})`), ...STS.map(s => h('button', { class: 'chip' + (ui.st === s ? ' on' : ''), onclick: () => { ui.st = ui.st === s ? '' : s; draw(); } }, `${s} (${cnt(s)})`)));
     let body;
     if (ui.view === 'board') {
-      body = h('div', { class: 'opb-board', style: `grid-template-columns:repeat(${STS.length},minmax(190px,1fr))` }, ...STS.map(s => { const cs = list.filter(o => o[cfg.st] === s);
-        return h('div', { class: 'opb-col', 'data-st': s, ondragover: (e) => { if (can) { e.preventDefault(); e.currentTarget.classList.add('over'); } }, ondragleave: (e) => e.currentTarget.classList.remove('over'),
+      body = h('div', { class: 'opb-board', style: `grid-template-columns:repeat(${STS.length},minmax(150px,1fr));overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity` }, ...STS.map(s => { const cs = list.filter(o => o[cfg.st] === s);
+        return h('div', { class: 'opb-col', 'data-st': s, style: 'scroll-snap-align:start;min-width:150px', ondragover: (e) => { if (can) { e.preventDefault(); e.currentTarget.classList.add('over'); } }, ondragleave: (e) => e.currentTarget.classList.remove('over'),
           ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove('over'); const o = rows.find(x => x.code === e.dataTransfer.getData('text/plain')); if (o) move(o, s); } },
           h('div', { class: 'opb-h' }, h('b', {}, s), h('span', {}, String(cs.length))), ...(cs.length ? cs.map(card) : [h('div', { class: 'muted', style: 'padding:8px' }, 'لا توجد عناصر')])); }));
     } else {
       body = h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'الكود'), h('th', {}, 'البوليصة'), ...cfg.cols.map(c => h('th', {}, c[1])), h('th', {}, 'الحالة'))),
         h('tbody', {}, list.length ? list.map(o => h('tr', { onclick: () => { location.hash = url(o); } }, h('td', {}, h('b', {}, o.code)), h('td', {}, bolOf(o) ? h('a', { href: '#/bol/' + encodeURIComponent(bolOf(o)) }, bolOf(o)) : '—'), ...cfg.cols.map(c => h('td', {}, String(val(o, c[0])))), h('td', {}, h('b', {}, o[cfg.st])))) : [h('tr', {}, h('td', { colspan: cfg.cols.length + 3, class: 'muted' }, 'لا توجد عناصر بهذه الفلاتر'))])));
     }
+    // شريط نقل الكارت المعلَّم — بيشتغل باللمس والماوس، ومش جوه السكرول الأفقي
+    const moveBar = () => h('div', { class: 'opb-move', hidden: tapCard ? null : '', style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surf)' },
+      h('b', { class: 'opb-move-l', style: 'font-size:.9em' }, 'الكارت المعلَّم: ' + (tapCard ? tapCard.code : '—')),
+      h('label', { style: 'display:inline-flex;align-items:center;gap:6px;font-size:.9em' }, h('span', { class: 'muted' }, 'نقل الكارت إلى'),
+        h('select', { 'aria-label': 'نقل الكارت المعلَّم إلى حالة', onchange: (e) => { const v = e.target.value; e.target.value = ''; if (!v || !tapCard) return; const o = tapCard; tapCard = null; move(o, v); } },
+          h('option', { value: '' }, 'اختار الحالة…'), ...STS.filter(x => !tapCard || x !== tapCard[cfg.st]).map(x => h('option', { value: x }, x)))),
+      h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { tapCard = null; draw(); } }, 'إلغاء التعلّم'));
     box.replaceChildren(h('div', { class: 'bar' }, h('button', { class: 'btn' + (ui.view === 'board' ? '' : ' ghost'), onclick: () => { ui.view = 'board'; draw(); } }, 'كانبان'), h('button', { class: 'btn' + (ui.view === 'table' ? '' : ' ghost'), onclick: () => { ui.view = 'table'; draw(); } }, 'الجدول'),
       h('a', { class: 'btn ghost', href: key === 'operations' ? '#/operations' : '#/' + key }, 'القايمة العادية'),
       h('span', { class: 'sp' }), sel ? h('label', {}, sel) : null, fr ? h('label', {}, 'من ', fr) : null, to ? h('label', {}, 'إلى ', to) : null, q,
       h('button', { class: 'btn ghost', onclick: () => { Object.assign(ui, { fk: '', from: '', to: '', q: '', st: '' }); draw(); } }, 'مسح الفلاتر')), chips,
+      ui.view === 'board' && can ? moveBar() : null,
       ui.view === 'board' && can ? h('p', { class: 'muted' }, 'اسحب الكارت لعمود تاني (أو اختار من «نقل إلى…»). النظام بيطبّق نفس قواعد الانتقال والصلاحيات، ولو الانتقال مش مسموح هتظهر رسالة السبب والكارت يرجع مكانه.') : null, body);
   }
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, cfg.title)), box); draw();
@@ -10775,7 +10962,17 @@ async function pageTracking(main, sel) {
       h('div', { class: 'muted' }, [t.client_name, t.plate ? 'الشاحنة ' + t.plate : '', t.driver_name ? 'السائق ' + t.driver_name : '', t.status].filter(Boolean).join(' • ')),
       lv ? h('div', { style: 'margin:6px 0' }, `آخر موقع: ${new Date(lv.at).toLocaleString(dzLoc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, lv.speed != null ? ` • السرعة ${lv.speed} كم/س` : '', lv.acc != null ? ` • الدقة ${lv.acc} متر` : '') : h('div', { style: 'margin:6px 0' }, t.active ? (t.has_link || t.has_app ? 'السائق لم يبدأ مشاركة الموقع بعد (من تطبيقه أو من الرابط).' : 'أرسل رابط التتبع للسائق، أو أنشئ له حساباً على تطبيق السائقين، ليظهر موقعه هنا.') : 'لا توجد مواقع مسجّلة لهذه الرحلة.'),
       lv && lv.state === 'stale' && t.active ? h('div', { class: 'asst-chk warn' }, 'المشاركة متوقفة: غالباً السائق أغلق الصفحة أو انقطع النت. كلّمه ليفتح الرابط مرة أخرى.') : null,
+      // بند ٢٤٥: الخريطة كانت بتعرض آخر موقع والسرعة بس — مفيش وقت وصول متوقع ولا تأخير عن الميعاد،
+      // ومفيش رابط تتبع للعميل من هنا (كان فيه رابط للسائق بس). الأرقام بتظهر لما الرد يجيبها (مش مخترعة).
+      (t.eta_minutes != null || t.eta_at || t.due_at) ? h('div', { class: 'muted', style: 'margin:4px 0' }, (() => {
+        const parts = [];
+        if (t.eta_minutes != null) parts.push('الوصول المتوقع: ' + (t.eta_at ? fmtAt(t.eta_at) : 'بعد ' + t.eta_minutes + ' دقيقة'));
+        if (t.due_at) parts.push('الميعاد: ' + fmtAt(t.due_at));
+        if (t.eta_at && t.due_at) { const dmin = Math.round((Date.parse(t.eta_at) - Date.parse(t.due_at)) / 60000); parts.push(dmin > 0 ? 'متأخر ' + dmin + ' دقيقة عن الميعاد' : 'في الميعاد'); }
+        return parts.join(' • ');
+      })()) : null,
       h('div', { class: 'actions' }, t.can_manage && t.active ? h('button', { class: 'btn', onclick: () => driverLink(t).then(() => refresh()) }, t.has_link ? 'رابط السائق' : 'إنشاء رابط للسائق') : null,
+        h('button', { class: 'btn ghost', onclick: () => shareLinkDialog(t) }, 'رابط تتبع للعميل'),
         lv ? h('a', { class: 'btn ghost', href: gmaps(lv), target: '_blank', rel: 'noopener' }, 'فتح في خرائط جوجل') : null, h('a', { class: 'btn ghost', href: '#/operations/' + t.code }, 'فتح العملية'))));   // WB-06: شيلنا زرار الواتساب بتاع السواق
   }
   async function refresh() {
@@ -11175,13 +11372,15 @@ function portalAgentInvite(reload) {
   const err = h('div', { class: 'err' });
   const go = async () => {
     const v = String(tgt.value || '').trim(); if (v.length < 3) { err.textContent = 'اكتب موبايل الوكيل أو كوده'; tgt.focus(); return; }
+    if (btn.disabled) return; btn.disabled = true;   // UI-162: قفل ضد التكرار
     try { await api('portal/agent-invites', { method: 'POST', body: { agent: v, note: String(note.value || '').trim() } }); closeModal(); toast('اتبعتت الدعوة — مستنية رد الوكيل'); reload(); }
-    catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    catch (e) { btn.disabled = false; err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
+  const btn = h('button', { class: 'btn', onclick: go }, 'ابعت الدعوة');
   modal('دعوة وكيل', h('div', { class: 'grid' },
     h('div', { class: 'field' }, h('label', {}, 'موبايل الوكيل أو كوده *'), tgt),
     h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), err),
-    [h('button', { class: 'btn', onclick: go }, 'ابعت الدعوة')], 520);
+    [btn], 520);
 }
 async function portalAssignCancel(id, reload) {
   if (!await askConfirm('هل تلغي تعيين الشاحنة؟ الوكيل لن يديرها.')) return;
@@ -11293,7 +11492,6 @@ function portalHome() {
     hm.terms ? h('div', { class: 'panel', style: 'margin:8px 0' },   // WP-01: شروط الوكيل على طلبه
       h('div', { class: 'dz-sec-row' }, h('div', {}, h('b', {}, 'شرطك كـوكيل'), h('small', { class: 'muted', style: 'display:block' }, h('b', {}, hm.terms.trip_pct + '%'), ' — عمولتك على النقلات المنفذة — بتتخصم من حساب العربية وبتستحق لك. مفيش آجل على طلباتك.')),
         (hm.requests && hm.requests.length) ? h('a', { class: 'btn sm ghost', href: '#/requests' }, 'طلباتي (' + hm.requests.length + ')') : null)) : null,
-    s.offers_gone ? h('a', { class: 'asst-chk warn q-go', href: '#/requests' }, h('span', {}, 'المورد اللي اخترت عرضه اعتذر عن التنفيذ.'), h('span', { class: 'muted' }, 'اضغط هنا واختار عرض تاني.')) : null,
     s.offers_open ? h('a', { class: 'asst-chk warn q-go', href: '#/requests' }, h('span', {}, s.offers_open === 1 ? 'وصلك عروض أسعار على طلبك.' : `وصلك عروض أسعار على ${s.offers_open} طلبات.`), h('span', { class: 'muted' }, 'اضغط هنا واختار العرض المناسب.')) : null,
     s.quotes_open ? h('a', { class: 'asst-chk warn q-go', href: '#/quotes' }, h('span', {}, s.quotes_open === 1 ? 'فيه طلب عرض سعر مستني ردّك.' : `فيه ${s.quotes_open} طلبات عروض أسعار مستنية ردّك.`), h('span', { class: 'muted' }, 'اضغط هنا وابعت سعرك.')) : null,
     s.need_ok ? h('div', { class: 'asst-chk warn' }, h('span', {}, s.need_ok === 1 ? 'توجد رحلة بانتظار موافقتك على الشاحنة.' : `فيه ${s.need_ok} رحلات مستنية موافقتك على السيارة.`), h('span', { class: 'muted' }, 'افتح الرحلة وراجع السيارة والسائق.')) : null,
@@ -11322,10 +11520,11 @@ function reqStatus7(x) {   // سبع حالات واضحة للعميل
 }
 function portalHomeClient() {
   const hm = PORTAL.home, s = hm.summary, a = hm.account, R = (hm.requests || []).slice();
-  const types = [['محلي', 'طلب نقل محلي', 'شاحنات جوّه مصر — تحميل وتسليم في نفس البلد'], ['دولي', 'طلب نقل دولي', 'شحن بري بين مصر والدول المجاورة'], ['نقلات متعددة', 'نقلات متعددة', 'أكتر من نقلة على نفس المسار — العمليات تسعّرها'], ['عقود طويلة', 'عقود طويلة', 'عقد نقل دائم بأسعار متفق عليها']];   // 2026-12-07 (محمد): الرئيسية بقت 4 أزرار أنواع
+  // UI-134 (قرار محمد ٢٥ ديسمبر): أسماء واحدة في كل الشاشات — «طلبات متعددة» و«عقد مفتوح» زي ما هي في شاشة نوع الطلب.
+  const types = [['محلي', 'طلب نقل محلي', 'شاحنات جوّه مصر — تحميل وتسليم في نفس البلد'], ['دولي', 'طلب نقل دولي', 'شحن بري بين مصر والدول المجاورة'], ['طلبات متعددة', 'طلبات متعددة', 'أكتر من نقلة على نفس المسار — العمليات تسعّرها'], ['عقد مفتوح', 'عقد مفتوح', 'عقد نقل دائم بأسعار متفق عليها']];
   const pick = (k) => {
-    if (k === 'نقلات متعددة') { PORTAL.reqType = ''; PORTAL.reqKind = 'open'; contractForm('open'); return; }
-    if (k === 'عقود طويلة') { PORTAL.reqType = ''; PORTAL.reqKind = 'long'; contractForm('long'); return; }
+    if (k === 'طلبات متعددة' || k === 'نقلات متعددة') { PORTAL.reqType = ''; PORTAL.reqKind = 'open'; contractForm('open'); return; }
+    if (k === 'عقد مفتوح' || k === 'عقود طويلة') { PORTAL.reqType = ''; PORTAL.reqKind = 'long'; contractForm('long'); return; }
     PORTAL.reqType = k;   // محلي / دولي — النوع بيتسجل والنموذج يفتح عليه
     if (hm.perms.request) startRequest(); else location.hash = '#/projects';
   };
@@ -11646,7 +11845,7 @@ async function portalProject(code) {
     h('div', { class: 'p-list' }, (d.team || []).length ? d.team.map(t => h('div', { class: 'ship', style: 'cursor:default' },
       h('div', { class: 'ship-h' }, h('b', {}, t.name || t.username), h('span', { class: 'badge' }, t.role)),
       h('div', { class: 'muted' }, [t.username, (t.perms || []).map(k => (PERM_AR[k] || k)).join('، ')].filter(Boolean).join(' • ')),
-      h('div', { style: 'margin-top:6px' }, h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('portal/projects/' + encodeURIComponent(code) + '/team/' + t.id + '/delete', { method: 'POST', body: {} }); toast('اتشال من المشروع'); portalProject(code); } catch (e) { toast(tr(e.message), true); } } }, 'شيل من المشروع')))
+      h('div', { style: 'margin-top:6px' }, h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm(`تشيل ${t.name || t.username || 'الموظف'} (${t.role || 'بدون دور'}) من فريق المشروع؟ مش هيشوف نقلات ولا فلوس المشروع تاني.`, 'شيله', true)) return; try { await api('portal/projects/' + encodeURIComponent(code) + '/team/' + t.id + '/delete', { method: 'POST', body: {} }); toast('اتشال من المشروع'); portalProject(code); } catch (e) { toast(tr(e.message), true); } } }, 'شيل من المشروع')))
       ) : h('div', { class: 'panel muted' }, 'مفيش موظفين مسندين على المشروع. الموظف المسند بيشوف نقلات وفلوس المشروع ده بس.'))) : null;
   portalShell('projects', back,
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, d.name), h('span', { class: 'badge', style: 'background:' + (BG[d.status] || '#eee') }, d.status)),
@@ -11707,6 +11906,9 @@ function portalOrder(code) {
   const req = (hm.requests || []).find(x => x.code === code);
   if (!req) return portalShell('order', back, h('div', { class: 'panel muted' }, 'هذا الطلب غير ظاهر على حسابك. راجع «طلباتي».'));
   const waNo = (hm.settings && (hm.settings.cancel_whatsapp || hm.settings.emergency_whatsapp)) || '';
+  // UI-136 (قرار محمد ٢٥ ديسمبر): الشاشة كانت موجودة ومحدش يقدر يوصلها — زرار واضح من صفحة الطلب.
+  const editBox = h('div', { class: 'dz-acts', style: 'margin:8px 0' },
+    h('a', { class: 'btn ghost sm', href: '#/requests/' + encodeURIComponent(code) + '/edit' }, 'تعديل بيانات الطلب'));
   const cancelBox = (!req.cancelled && (req.can_cancel || waNo)) ? h('div', { class: 'dz-acts', style: 'margin:8px 0' },
     req.can_cancel
       ? h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('سبب الإلغاء (اختياري):', '', { ok: 'إلغاء الطلب' }); if (n === null) return; try { await api('portal/requests/' + encodeURIComponent(code) + '/cancel', { method: 'POST', body: { reason: n } }); toast('تم إلغاء الطلب'); } catch (e) { fail(e); } portalRoute(); } }, 'إلغاء الطلب' + (req.cancel_left ? ` (متبقي ${req.cancel_left})` : ''))
@@ -11749,7 +11951,7 @@ function portalOrder(code) {
       x.can_decide && x.client_ok !== 'مرفوض' ? h('button', { class: 'btn ghost', onclick: async () => { const n = await askText('سبب رفض السيارة (هنرشح لك غيرها):', '', { required: true, ok: 'رفض السيارة' }); if (n === null) return; try { await api(`portal/shipments/${encodeURIComponent(x.code)}/truck`, { method: 'POST', body: { ok: false, note: n } }); toast('تم إبلاغ الشركة'); PORTAL.home = null; portalRoute(); } catch (e) { fail(e); } } }, 'رفض') : null,
       h('a', { class: 'btn ghost', href: '#/shipment/' + encodeURIComponent(x.code) }, 'تفاصيل الرحلة')));
   const slot = (i) => h('div', { class: 'panel muted' }, h('b', {}, `شاحنة ${i} — بلا تعيين بعد`), h('div', {}, 'التشغيل سيرشح شاحنة وسائقاً، وستراهما هنا للموافقة قبل التحرك.'));
-  portalShell('order', h('div', {}, back, cancelBox),
+  portalShell('order', h('div', {}, back, editBox, cancelBox),
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(req)),
       h('div', { class: 'muted' }, [`طلب ${req.code}`, fmtDate(req.date), req.state].filter(Boolean).join(' • ')),
       h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('يتحمل التخليص', req.customs_bearer), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
@@ -11857,6 +12059,21 @@ function closeFacts(c, s, mny) {
     h('div', {}, h('span', {}, 'إثبات التسليم'), pod.ok === true ? ('موجود' + (pod.via === 'pod' ? ' — مستند POD' : pod.via === 'bol' ? ' — بوليصة موقّعة' : '')) : 'غير متاح'),
     h('div', {}, h('span', {}, 'حق صاحب العربية'), own.locked === true ? ('محجوز' + (own.amount != null ? ' — ' + mny(own.amount) : '')) : 'غير محجوز'));
 }
+// UI-138 (قرار محمد ٢٥ ديسمبر): العميل كان بيشوف «ناقص إثبات التسليم» ومايقدرش يفتح الصورة/التوقيع من صفحة الرحلة.
+//   الصندوق ده بيجيب مستندات الرحلة من نفس مصدر «غرفتي» (portal/client-room) ويفتحها، ولو الإثبات لسه مرفوعش بيقولها بوضوح.
+function podBoxFor(code, hasPod) {
+  const wrap = h('div', { class: 'panel', style: 'margin:8px 0' },
+    h('h4', { style: 'margin:0 0 6px' }, 'إثبات التسليم (POD)'),
+    h('div', { class: 'muted', style: 'font-size:12px' }, hasPod ? 'مرفوع — بيتحمّل من هنا.' : 'لسه مرفوعش. أول ما يترفع هيظهر هنا وفي «غرفتي».'),
+    h('div', { class: 'dz-acts', style: 'margin-top:6px' }, h('a', { class: 'btn ghost sm', href: '#/room' }, 'افتح «غرفتي» — مستندات الرحلة')));
+  const listBox = h('div', { style: 'margin-top:6px' }); wrap.append(listBox);
+  api('portal/client-room').then((d) => {
+    const docs = ((d && d.docs) || []).filter((x) => String((x && (x.op || x.code || x.ref)) || '') === String(code) || String((x && x.name) || '').indexOf(String(code)) >= 0);
+    if (!docs.length) return;
+    listBox.replaceChildren(...docs.map((x) => h('a', { class: 'rv-doc', href: x.url, target: '_blank', rel: 'noopener', style: 'display:block;padding:8px 0;border-bottom:1px solid #eef1f5' }, h('b', {}, x.name || 'مستند'), h('span', { class: 'muted' }, ' · ' + (x.kind || '') + ' · ' + String(x.at || '').slice(0, 10)))));
+  }).catch(() => { });
+  return wrap;
+}
 function closeBox(s) {
   const c = s.close; if (!c) return null;
   const mny = (v) => pMoney(v, s.currency);
@@ -11904,6 +12121,7 @@ async function portalShipment(code) {
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(s)), h('div', { class: 'muted' }, `رحلة ${s.code} • بدأت ${fmtDate(s.start_date)}`), null   /* 2026-12-14: شريط الـ١٢ مرحلة القديم اتشال — الستيبر بقى ١٠ مراحل من السيرفر */, stepper(s, s.stages, times)),
     (s.accept && s.accept.can_act) ? ownerAcceptBox(s) : null,
     (s.close && (s.close.need || s.close.decided)) ? closeBox(s) : null,
+    podBoxFor(s.code, String(s.pod || '') === 'مرفوع' || s.pod === true),
     s.settle_status && s.settle_status !== 'معتمد للصرف' && s.stage === 3 ? h('div', { class: 'asst-chk warn' }, s.settle_status === 'ناقص إثبات التسليم' ? 'مستحق الرحلة هيتحسب لك بعد رفع إثبات التسليم (إيصال الاستلام) واعتماد الحسابات. ابعته للشركة أو خلّي السائق يرفعه من تطبيقه.' : 'مستحق الرحلة تحت التسوية عند الحسابات.') : null,
     s.client_ok ? h('div', { class: 'panel truck-ok' }, h('h4', {}, 'السيارة المرشحة لرحلتك'), h('div', { class: 'info' }, row('لوحة الشاحنة', s.plate), row('نوع السيارة', s.truck_type), row('لوحة المقطورة', s.trailer), row('السائق', s.driver_name)),
       s.client_ok === 'موافق' ? h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'وافقت على السيارة') : !s.can_decide ? h('span', { class: 'badge' }, s.client_ok) : [
@@ -12001,8 +12219,10 @@ const CTR_TERMS = [
   ['licensure', 'رخصة وتأمين', 'رخصة سارية للشاحنة والسائق وتأمين ساري.'],
   ['incident', 'الإبلاغ عن الحوادث', 'إبلاغ العميل فورًا بأي حادث أو تأخير.'],
   ['privacy', 'سرية البيانات', 'سرية بيانات العميل ومستنداته.'],
-  ['liab', 'المسؤولية', 'الشركة مسؤولة عن البضاعة أثناء النقل بما لا يخالف قواعد النقل.'],
-  ['liability', 'مسؤولية الشركة', 'مسؤولية ديزل مقصورة على التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.'],
+  // UI-135 (قرار محمد ٢٥ ديسمبر): البندين المتعارضين («الشركة مسؤولة عن البضاعة» و«مسؤولية محدودة») اتوحدوا في بند واحد.
+  //   البند القديم 'liab' فضل في الخريطة للقراءة بس (عقود قديمة مطبوعة) — مش بيتطبع في أي عقد جديد.
+  ['liab', 'المسؤولية', 'مسؤولية ديزل بتشمل التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.', 'legacy'],
+  ['liability', 'مسؤولية الشركة', 'مسؤولية ديزل بتشمل التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.'],
   ['cancel', 'الإلغاء والإنهاء', 'الإلغاء بإشعار كتابي قبل 15 يوم، وبعد التحميل يتحمل العميل التكاليف الفعلية، ويُحاسب المنفذ فعليًا حتى تاريخ الإنهاء.'],
   ['force', 'القوة القاهرة', 'لا يُسأل أي طرف عن تعطل بسبب قوة قاهرة خارجة عن إرادته، مع إشعار الطرف الآخر كتابيًا.'],
   ['disputes', 'النزاعات', 'تفاوض ودي 30 يوم، وبعدها الجهة القضائية المختصة.'],
@@ -12069,13 +12289,14 @@ async function contractForm(kind) {
   // البنود القياسية
   const terms = {};
   const termsBlock = h('div', { class: 'field full' }, h('label', {}, 'بنود العقد القياسية (معتمدة — احذف ما لا يناسب)'),
-    h('div', { style: 'display:grid;gap:6px' }, CTR_TERMS.map(([id, t, txt]) => {
-      const cb = h('input', { type: 'checkbox' });
-      cb.checked = true;   // البنود السبعة معتمدة من محمد 2026-12-07 — بتتعلّم افتراضيًا وتقدر تشيلها
+    h('div', { style: 'display:grid;gap:6px' }, CTR_TERMS.filter((x) => x[3] !== 'legacy').map(([id, t, txt]) => {
+      // UI-135 (قرار محمد ٢٥ ديسمبر): البنود القياسية معتمدة من الإدارة ومابتتشالش ولا تتعدل من العميل — بتتطبع كلها.
+      const cb = h('input', { type: 'checkbox', disabled: true, 'data-locked': 'standard' });
+      cb.checked = true;
       terms[id] = cb;
-      return h('label', { style: 'display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:6px 8px;border:1px solid #e5e5e5;border-radius:8px' }, cb, h('span', {}, h('b', {}, t), h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, txt)));
+      return h('label', { style: 'display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:6px 8px;border:1px solid #e5e5e5;border-radius:8px;opacity:.9' }, cb, h('span', {}, h('b', {}, t), h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, txt)));
     })),
-    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, 'هذه البنود معتمدة من الإدارة وتُطبع في العقد. البنود معلّمة افتراضيًا — احذف أي بند غير مناسب لحالتك.'));
+    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, 'هذه البنود قياسية ومعتمدة من الإدارة وتُطبع كلها في العقد — مابتتشالش ولا تتعدل من هنا. لو محتاج بند إضافي اكتبه تحت.'));
   const termsText = h('textarea', { rows: 3, placeholder: 'أي بنود إضافية تريد إضافتها (اختياري)' });
   const termsTextBlock = h('div', { class: 'field full' }, h('label', {}, 'بنود إضافية من عندك'), termsText);
   const fields = isOpen
@@ -12096,7 +12317,7 @@ async function contractForm(kind) {
     if (ptC.value === 'advance' && !(b.advance_pct >= 1 && b.advance_pct <= 99)) { err.textContent = 'نسبة المقدم من ١ إلى ٩٩'; return; }
     b.pay_method = ptC.value === 'credit' ? 'credit' : payM.value;
     b.pay_days = ptC.value === 'credit' ? (Number(payD.value) || 0) : 0;
-    b.terms = CTR_TERMS.map((x) => x[0]).filter((id) => terms[id] && terms[id].checked);
+    b.terms = CTR_TERMS.filter((x) => x[3] !== 'legacy').map((x) => x[0]).filter((id) => terms[id] && terms[id].checked);
     b.veh_body = vb.value || '';
     b.veh_tons = String(vt.value || '').trim();
     b.veh_axles = String(vx.value || '').trim();
@@ -12217,7 +12438,7 @@ async function placesSheet(title, onPick) {
     box.replaceChildren(...(list.length ? list.map((p) => h('div', { class: 'pl-row' },
       h('button', { type: 'button', class: 'spk-item', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); close(); if (typeof onPick === 'function') onPick({ name: p.name, lat: +p.lat, lng: +p.lng, desc: p.addr || '' }); } },
         h('span', {}, p.name), p.addr ? h('small', { class: 'muted' }, p.addr) : null, p.label ? h('small', { class: 'pl-lbl' }, p.label) : null),
-      h('button', { type: 'button', class: 'pl-del', title: 'حذف المكان', onclick: async (ev) => { ev.preventDefault(); ev.stopPropagation(); try { const j = await api('portal/places/' + p.id + '/delete', { method: 'POST', body: {} }); MYPLACES.list = (j && j.places) || []; MYPLACES.at = Date.now(); draw(); toast('أُزيل من أماكني'); } catch (e) { toast(tr(e.message), true); } } }, '×')))
+      h('button', { type: 'button', class: 'pl-del', title: 'حذف المكان', 'aria-label': 'حذف المكان من أماكني', onclick: async (ev) => { ev.preventDefault(); ev.stopPropagation(); if (!await askConfirm(`تحذف «${p.name || 'المكان'}» من أماكني؟ بيتشال من القايمة المحفوظة — الطلبات القديمة مش بتتأثر.`, 'احذف', true)) return; try { const j = await api('portal/places/' + p.id + '/delete', { method: 'POST', body: {} }); MYPLACES.list = (j && j.places) || []; MYPLACES.at = Date.now(); draw(); toast('أُزيل من أماكني'); } catch (e) { toast(tr(e.message), true); } } }, '×')))
       : [h('div', { class: 'spk-empty' }, String(q.value || '').trim() ? 'مفيش نتايج للبحث.' : 'مفيش أماكن محفوظة لسه — أي مكان بتستخدمه في طلب بيتحفظ هنا لوحده.')]));
   };
   q.oninput = () => draw();   // places-search
@@ -12405,6 +12626,19 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const modePicked = () => !!mode.value || !!(modeSeg && modeSeg.querySelector('.dz-s2b.on')) || !!(PORTAL.reqDraft && PORTAL.reqDraft.mode);   // PH-REQMSG: الميعاد بيتقري من الشاشة الحية مش من حالة قديمة
   const needsLen = () => { let s = ''; try { s = ' ' + String((w.truck_type && w.truck_type.value) || '') + ' ' + String((tDescSel && tDescSel.value) || ''); } catch (e) {} return /جامبو|جابو|ترلة|ترلا|تريلا|براد|مبردة|مبرد|مجمد/.test(s); };   // PH-REQMSG: الطول شرطي — بس للأنواع اللي بيفرق فيها
   const missMsg = (a) => { const veh = a.filter((x) => x === 'طول الشاحنة'), rest = a.filter((x) => x !== 'طول الشاحنة'); let s = 'لازم تكمل: ' + rest.join('، '); if (veh.length) s += (rest.length ? '\n' : '') + 'مطلوب لنوع المركبة المختار: ' + veh.join('، '); return s; };   // PH-REQMSG
+  // UI-133 (قرار محمد ٢٥ ديسمبر): علامة حمرا جنب كل حقل ناقص، مش سطر أخطاء واحد تحت الفورم الطويل.
+  const clearMissMarks = () => { const root = (typeof modalEl !== 'undefined' && modalEl) ? modalEl : document;
+    root.querySelectorAll('.dz-miss-mark').forEach((n) => n.remove());
+    root.querySelectorAll('[data-miss=1]').forEach((n) => { n.style.borderColor = ''; n.style.background = ''; delete n.dataset.miss; }); };
+  const markMissing = (a) => { clearMissMarks(); const root = (typeof modalEl !== 'undefined' && modalEl) ? modalEl : document;
+    const labels = [...root.querySelectorAll('label')]; let n = 0;
+    for (const raw of (a || [])) { const name = String(raw || '').trim(); if (!name) continue;
+      const el = labels.find((l) => String(l.textContent || '').includes(name)); if (!el) continue;
+      el.appendChild(h('span', { class: 'dz-miss-mark', title: 'ناقص: ' + name, 'aria-label': 'ناقص: ' + name, style: 'color:#b3261e;font-weight:700;margin-inline-start:4px' }, '●'));
+      const box = el.parentElement; const inp = box && box.querySelector('input,select,textarea');
+      if (inp) { inp.style.borderColor = '#b3261e'; inp.style.background = 'rgba(179,38,30,.05)'; inp.dataset.miss = '1'; }
+      n++; }
+    return n; };
   /* 20261222-0500 */ const focusMissing = (a) => { try { const lb = String((a && a[0]) || '').trim(); if (!lb) { err.scrollIntoView({ block: 'center' }); return; } const els = (typeof modalEl !== 'undefined' && modalEl ? modalEl : document).querySelectorAll('label'); for (const el of els) { if (String(el.textContent || '').trim().replace(' *', '') === lb) { const f = el.parentElement && el.parentElement.querySelector('input,select,textarea,button'); if (f) { f.scrollIntoView({ block: 'center' }); try { f.focus(); } catch (e) {} return; } } } err.scrollIntoView({ block: 'center' }); } catch (e) {} };
   // UI-131: تاريخ التحميل كان خانة نص «يوم/شهر/سنة» والتسليم منتقي تاريخ — شكلين مختلفين ومفيش مقارنة بينهم في الواجهة.
   // الاتنين بقوا منتقي تاريخ، والتسليم مالوش قيمة أصغر من التحميل، والمقارنة بتتراجع قبل الإرسال مش بس على السيرفر.
@@ -12416,19 +12650,29 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز الآن', onclick: (e) => { e.preventDefault(); mode.value = 'حجز الآن'; mode.onchange(); } }, 'حجز الآن'),
     h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز مسبق', onclick: (e) => { e.preventDefault(); mode.value = 'حجز مسبق'; mode.onchange(); } }, 'حجز مسبق'));   // 2026-12-07 (محمد): اختيار صغير من اتنين
   mode.style.display = 'none';
+  try { mode.onchange(); } catch (e) { }   // UI-169: aria-pressed وعلامة ✓ من أول عرض
   mode.onchange = () => {
     whenBox.style.display = mode.value === 'حجز مسبق' ? '' : 'none';
-    for (const b2 of modeSeg.querySelectorAll('.dz-s2b')) b2.classList.toggle('on', b2.dataset.v === mode.value);
+    for (const b2 of modeSeg.querySelectorAll('.dz-s2b')) {
+      // UI-169 (قرار محمد ٢٥ ديسمبر): الاختيار مايبقاش بالألوان بس — aria-pressed وعلامة ✓ ظاهرة
+      const on = b2.dataset.v === mode.value;
+      b2.classList.toggle('on', on);
+      b2.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b2.setAttribute('role', 'button');
+      let mk = b2.querySelector('.dz-pick-mark');
+      if (on && !mk) { mk = h('span', { class: 'dz-pick-mark', 'aria-hidden': 'true', style: 'margin-inline-start:6px;font-weight:800' }, '✓'); b2.append(mk); }
+      else if (!on && mk) mk.remove();
+    }
   };
   const tons = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal' });
   const trucks = h('input', { type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: '—' });
   const maxLoad = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal' });
   const tripDays = h('input', { type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: 'مثال: 2' });   // 2026-12-06 (تليجرام 67385248): مدة الرحلة
   const detLoad = sel(['نعم', 'لا'], '— اختار —'), detUnload = sel(['نعم', 'لا'], '— اختار —');
-  let priceState = '', priceHint = null, hintTried = false, priceRange = null;   // UI-011: النطاق لما spread>0
+  let priceState = 'needs_quotes', priceHint = null, hintTried = false, priceRange = null;   // UI-125: الافتراضي «أطلب تسعير» مش «اكتب سعرك»   // UI-011: النطاق لما spread>0
   const counterIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'اكتب السعر الذي تقترحه', style: 'margin-top:8px' });
   const priceMsg = h('div', { class: 'muted', style: 'font-size:13px;line-height:1.6' }, 'نجهّز السعر الاسترشادي…');
-  const priceBtns = [['accepted', 'أوافق على السعر *'], ['counter', 'أقترح سعر'], ['needs_quotes', 'أطلب تسعير من الوكلاء']].map(([k, l]) => { const b = h('button', { type: 'button', class: 'btn ghost sm', 'aria-pressed': 'false', onclick: () => { priceState = k; paintPrice(); try { err.textContent = ''; } catch (e) {} } }, l); b.dataset.k = k; return b; });
+  const priceBtns = [['accepted', 'أوافق على السعر *'], ['counter', 'أقترح سعر'], ['needs_quotes', 'أطلب تسعير من الموردين']].map(([k, l]) => { const b = h('button', { type: 'button', class: 'btn ghost sm', 'aria-pressed': 'false', onclick: () => { priceState = k; paintPrice(); try { err.textContent = ''; } catch (e) {} } }, l); b.dataset.k = k; return b; });
   const paintPrice = () => {
     try { if (priceBtns[0]) priceBtns[0].textContent = priceRange ? 'أوافق على النطاق *' : 'أوافق على السعر *'; } catch (e) {}   // UI-011
     priceBtns.forEach(b => { const on = b.dataset.k === priceState; b.className = 'btn sm' + (on ? ' gold' : ' ghost'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.disabled = false; });
@@ -12591,10 +12835,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     return h('div', { class: 'field full' }, h('label', {}, label + ' *'),
       h('div', { class: 'dz-ptrow' }, addrEl,
       h('div', { class: 'pt-btns' },   // 2026-12-07 (محمد): أزرار المكان بقت أيقونات صغيرة
-        h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'حدد النقطة على الخريطة', 'aria-label': 'حدد النقطة على الخريطة', onclick: () => pickPoint(label, pts[key], (p) => { pts[key] = p; paint(); distPaint(); }) }, '📍'),
-        h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'اختار من أماكني', 'aria-label': 'اختار من أماكني', onclick: () => placesSheet('أماكني — ' + label, (p) => { pts[key] = { lat: p.lat, lng: p.lng, name: p.name, desc: p.desc || '' }; if (!String(addrEl.value || '').trim()) addrEl.value = p.name || ''; paint(); distPaint(); }) }, '📌'),
+        h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'حدد النقطة على الخريطة', 'aria-label': 'حدد النقطة على الخريطة', onclick: () => pickPoint(label, pts[key], (p) => { pts[key] = p; paint(); distPaint(); }) }, emoIcon('pin')),
+        h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'اختار من أماكني', 'aria-label': 'اختار من أماكني', onclick: () => placesSheet('أماكني — ' + label, (p) => { pts[key] = { lat: p.lat, lng: p.lng, name: p.name, desc: p.desc || '' }; if (!String(addrEl.value || '').trim()) addrEl.value = p.name || ''; paint(); distPaint(); }) }, emoIcon('bookmark')),
         h('button', { type: 'button', class: 'btn ghost sm pt-ico', title: 'احفظ المكان', 'aria-label': 'احفظ المكان', onclick: async () => { const q = pts[key]; if (!q) { toast('حدد النقطة أولاً', true); return; } const nm = String(addrEl.value || '').trim() || q.name || 'مكان';
-          try { await api('portal/places', { method: 'POST', body: { name: nm, addr: q.desc || '', lat: q.lat, lng: q.lng } }); MYPLACES.at = 0; toast('حُفظ في أماكني'); } catch (e) { toast(tr(e.message), true); } } }, '💾'))), st, warnEl, descWrap2);
+          try { await api('portal/places', { method: 'POST', body: { name: nm, addr: q.desc || '', lat: q.lat, lng: q.lng } }); MYPLACES.at = 0; toast('حُفظ في أماكني'); } catch (e) { toast(tr(e.message), true); } } }, emoIcon('save')))), st, warnEl, descWrap2);
   };
   const distLine = h('div', { class: 'dz-dist muted' }, '');
   const havKm = (a, b) => { const R = 6371, rad = (x) => x * Math.PI / 180; const dLa = rad(b.lat - a.lat), dLo = rad(b.lng - a.lng); const s = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.min(1, Math.sqrt(s))); };
@@ -12627,9 +12871,24 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // 2026-12-07 (محمد — 74412431): نوع الشاحنة قايمة قصيرة، والماركات مكانها صفحة تسجيل العربية
   const TRUCK_KINDS = ['ترلة', 'جامبو'];   // CLIENT-TRUCK-TYPES-HIDE: «جرار فرداني» اتشال — فرداني من الأنواع الممنوعة على العميل
   const vehP = sheetPicker(() => TRUCK_KINDS.concat(['أخرى']), 'اختار نوع الشاحنة');
-  const capOf = () => null;   // الحمولات اتشالت من الطلب
+  // UI-132 (قرار محمد ٢٥ ديسمبر): حمولة نوع الشاحنة بترجع من إعدادات الإدارة (truck_type_min_tons)، وافتراضيًا ترلة ٣٠ طن وجامبو ١٠.
+  const TRUCK_CAP_DEF = { 'ترلة': 30, 'جامبو': 10 };
+  // UI-134 (قرار محمد ٢٥ ديسمبر): العميل مابيتسألش «محلي ولا دولي» تاني جوه الفورم — النوع جاي من أول اختيار.
+  const prefType = String((typeof PORTAL !== 'undefined' && PORTAL && PORTAL.reqType) || '');
+  if (prefType) { scopeP.value = prefType; }
+  const scopeChip = prefType ? h('div', { class: 'spk spk-fixed', style: 'pointer-events:none;opacity:.85' }, h('span', { class: 'spk-txt' }, 'نوع النقل: ' + prefType)) : null;
+  const capOf = () => {
+    const v = String((vehP && vehP.value) || '');
+    const map = Object.assign({}, TRUCK_CAP_DEF, ((S.meta && S.meta.settings && S.meta.settings.truck_type_min_tons) || {}));
+    let best = null;
+    for (const k of Object.keys(map)) { if (k && v.indexOf(k) >= 0) { const n = +map[k]; if (n > 0 && (best == null || n > best)) best = n; } }
+    return best;
+  };
+  // عدد العربيات المطلوب فعليًا من الوزن والحمولة (100 طن على ترلة = 4 عربيات، مش واحدة)
+  const trucksFor = (t, cap) => { const n = +t, c = +cap; if (!(n > 0) || !(c > 0)) return 1; return Math.max(1, Math.ceil(n / c)); };
   const tempP = sheetPicker(() => TEMP_STATES, 'حالة البضاعة: جاف / مبرد / مجمد');
-  const ttSel = h('div', { class: 'tpk' }, scopeP, tempP);
+  const ttSel = h('div', { class: 'tpk' }, scopeChip || scopeP, tempP);
+  if (prefType) scopeP.style.display = 'none';   // UI-134: مفيش سؤال تالت لنوع النقل
   const syncScope = () => { tempP.style.display = (scopeP.value === 'دولي') ? '' : 'none'; if (!scopeP.value) vehP.value = ''; };
   scopeP.addEventListener('change', () => { vehP.value = ''; tempP.value = ''; syncScope(); ttSel.dispatchEvent(new Event('change')); });
   vehP.addEventListener('change', () => { tempP.value = ''; syncScope(); ttSel.dispatchEvent(new Event('change')); });
@@ -12731,7 +12990,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const payMoney = (n) => fmtNum(Math.round(n)) + ' ج.م';
   const payNum = (el) => { const v = String((el && el.value) || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660); return v && +v > 0 ? +v : 0; };
   const custodyIn = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'مثال: 5000' });
-  const settleIn = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'المبلغ المدفوع فعليًا' });
+  // UI-128: مش في فورم الإنشاء — التصفية الفعلية عند التفريغ بتتسجل في خطوة التفريغ (payplan.js).
+  const settleIn = h('input', { type: 'hidden', 'data-moved-to': 'unload-step' });
   const payNotesIn = h('textarea', { rows: 2, placeholder: 'تفاصيل الدفع: تحويل من حساب، رقم إيصال…' });
   const payLoadEl = h('div', { style: 'font-weight:700;font-size:15px;padding:6px 0' }, '—');
   const payRestEl = h('div', { style: 'font-weight:700;font-size:15px;padding:6px 0' }, '—');
@@ -12768,7 +13028,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const payBlock = h('div', {},
     h('div', { class: 'dz-sec-h' }, 'الدفع'),
     h('div', { class: 'grid g2' }, fld('custody_amount', 'قيمة عهدة عند التحميل (ج.م)', custodyIn, false, 'ما سيُدفع وقت التحميل. اتركها فارغة إذا لم توجد عهدة.')),
-    h('div', { class: 'grid g2' }, fld('settle_amount', 'التصفية عند التفريغ (ج.م)', settleIn, false, 'ما دُفع فعلاً عند التفريغ — قد يساوي الباقي أو أقل.')),
+    // UI-128 (قرار محمد ٢٥ ديسمبر): «ما دُفع فعلاً عند التفريغ» مابقاش يُسأل وقت إنشاء الطلب — بيتسجل في خطوة التفريغ
+    //   على قسط «قبل التفريغ» في خطة سداد النقلة (payplan.js: paid_amount). مفيش ميزة اتشالت، الحقل بس اتنقل مكانه.
     h('div', { class: 'grid g2' },
       h('div', { class: 'field' }, h('label', {}, 'إجمالي عند التحميل'), payLoadEl),
       h('div', { class: 'field' }, h('label', {}, 'الباقي عند التفريغ'), payRestEl)),
@@ -12876,7 +13137,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const syncDims = () => { dimsWrap.style.display = isDimCargo() ? '' : 'none'; };
   // 2026-12-07 (محمد — 74386013): الترتيب الجديد للأماكن أول، وبعدها الميعاد والنقل والشاحنة
   const capNote = h('div', { class: 'muted', style: 'display:none;color:#b3261e;font-size:12px;margin:0 0 6px' }, 'الوزن أكبر من حمولة الشاحنة — ستحتاج أكثر من شاحنة');   // 2026-12-07 (محمد): تنبيه ناعم، مش بيمنع الإرسال
-  const syncCap = () => { const c = capOf(); const t = +tons.value; capNote.style.display = (c && t > c) ? '' : 'none'; };
+  const syncCap = () => { const c = capOf(); const t = +tons.value; const need = trucksFor(t, c);
+    capNote.style.display = (c && t > c) ? '' : 'none';
+    if (c && t > c) capNote.textContent = 'الوزن أكبر من حمولة الشاحنة (' + fmtNum(c, 0) + ' طن) — الطلب محتاج ' + need + ' عربيات.'; };
   tons.addEventListener('input', syncCap); vehP.addEventListener('change', syncCap);
   // 2026-12-07 (محمد — 74560989): الترتيب النهائي 1 الميعاد · 2 المكان · 3 الشاحنة والبضاعة · 4 الحساب والدفع
   const dzAcc = (num, title, open, body) => {
@@ -12898,6 +13161,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'field full' }, h('label', {}, '7. سفتي / مهمات أمان (مجانية)'), safetyIn));
   const secGoods = h('div', {},
     h('div', { class: 'dz-sec-h' }, '8. البضاعة (النوع + الوصف)'), cargoSlot,
+    h('div', { class: 'dz-sec-h' }, 'بيانات المستلم ومرجع العميل (اختياري)'),
+    h('div', { class: 'grid' }, fld('receiver_name', 'اسم المستلم', rcvName), fld('receiver_phone', 'تليفون المستلم', rcvPhone)),
+    h('div', { class: 'grid' }, fld('receiver_note', 'ملاحظة للمستلم', rcvNote), fld('client_ref', 'مرجع العميل / أمر الشراء', clientRefIn)),
     h('div', { class: 'grid' }, fld('tons', '9. وزن الشحنة التقريبي', h('div', {}, tons, weightNote))),
     h('div', { class: 'grid' }, fld('unit', '10. وحدة الحساب *', unitSel)),
     capNote,
@@ -12925,7 +13191,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const km = (road && road.km) ? road.km : distKm();
     const per = +(((PORTAL.home && PORTAL.home.settings && PORTAL.home.settings.expense_per_km) || 0));
     if (v !== 'غير شامل' || !km || !per) { expLine.style.display = 'none'; return; }
-    expLine.textContent = '17. مصروف الطريق: ' + fmtNum(Math.round(km)) + ' كم × ' + fmtNum(per) + ' ج.م/كم = ' + fmtNum(Math.round(km * per)) + ' ج.م — بيتضاف على السعر لأنه غير شامل.';
+    expLine.textContent = 'مصروف الطريق: ' + fmtNum(Math.round(km)) + ' كم × ' + fmtNum(per) + ' ج.م/كم = ' + fmtNum(Math.round(km * per)) + ' ج.م — بيتضاف على السعر لأنه غير شامل.';
     expLine.style.display = '';
   };
   const paintBasis = () => {
@@ -13042,9 +13308,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   addExpRow();
   const expAdd = h('button', { type: 'button', class: 'btn ghost sm', onclick: addExpRow }, '+ أضف مصروفاً');
-  const secMoney = h('div', {},
-    h('div', { class: 'dz-sec-h' }, '9. المصروف (نوع + مبلغ)'), expList, expAdd, expSumEl,
-    h('div', { class: 'dz-sec-h' }, '10. التأمين على البضاعة'), insWrap);
+  // UI-127: حقول التشغيل/الحسابات في قسم مقفول — مفيش حقل اتشال ولا اتغيّر منطق حسابه،
+  // الخانات لسه في الـDOM وبتتقري زي الأول، بس مش بتربك العميل وسط حقول الحجز.
+  // UI-129: بيانات المستلم ومرجع العميل — اختياري في الإنشاء (الكيان والسيرفر بيقبلوهم أصلًا)
+  const rcvName = h('input', { type: 'text', maxlength: '120', 'aria-label': 'اسم المستلم' });
+  const rcvPhone = h('input', { type: 'tel', maxlength: '30', dir: 'ltr', 'aria-label': 'تليفون المستلم' });
+  const rcvNote = h('input', { type: 'text', maxlength: '200', 'aria-label': 'ملاحظة للمستلم' });
+  const clientRefIn = h('input', { type: 'text', maxlength: '60', 'aria-label': 'مرجع العميل أو أمر الشراء' });
+  const secMoney = h('details', { class: 'ops-extra' },
+    h('summary', { class: 'dz-sec-h', style: 'cursor:pointer' }, 'تشغيل/حسابات (اختياري)'),
+    h('div', { class: 'dz-sec-h' }, 'المصروف (نوع + مبلغ)'), expList, expAdd, expSumEl,
+    h('div', { class: 'dz-sec-h' }, 'التأمين على البضاعة'), insWrap);
   const accMoney = dzAcc('4', 'المصروف والتأمين', true, secMoney);
   const accPay = dzAcc('5', 'الدفع والسداد والعطلة والتصاريح', true, paneB);
   accs.push(accMoney, accPay); paneA.append(accMoney, accPay);
@@ -13109,7 +13383,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         const isTon = /طن/.test(String(unitSel.value));
       // 2026-12-07: الوزن والعدد مش بيوقفوا الإرسال — الناقص يمشي «ناقص بيانات»
       }
-      if (!(+unitPriceIn.value > 0)) miss.push('سعر الوحدة');   // 2026-12-07 (محمد): سعر الوحدة بقى إجباري
+      // UI-125 (قرار محمد): سعر الوحدة مابقاش إجباري — «العميل يطلب وديزل تسعّر». لو اتكتب بيتبعت زي الأول.
       if (w.permit_req && w.permit_req.value === 'مطلوب') {
         if (!w.permit_type.value.trim()) miss.push('نوع التصريح');
         if (!w.permit_no.value.trim()) miss.push('رقم التصريح');
@@ -13125,7 +13399,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!w.det_unload_yn.value) miss.push('حسبة عطلة التفريغ');
       const tdv = String(w.trip_days.value || '').trim(); if (tdv && !(+tdv > 0)) miss.push('مدة الرحلة (أيام)');
       if (papersReq() && !w.unload_papers.value) miss.push('البوليصة: إزاي تتسلم؟');
-      if (!priceState) miss.push('ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من الوكلاء)');
+      if (!priceState) miss.push('ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من الموردين)');
       if (priceState === 'counter' && !(+counterIn.value > 0)) miss.push('السعر المقترح');
     }
     return miss;
@@ -13140,10 +13414,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const back = () => { step--; snapshot(); render(); const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0; };
   const send = async () => {
-    { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); focusMissing(m2); return; } } }   // PH-REQMSG
+    clearMissMarks();   // UI-133: كل إرسال بيبدأ من غير علامات قديمة
+    { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
     if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
-    const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: String(unitSel.value || ''), tons: +tons.value, trucks_needed: 1, from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: String(unitSel.value || ''), tons: +tons.value, trucks_needed: trucksFor(+tons.value, capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = String(unitSel.value || '');   // UJ-UNIT-CALC: القيمة المختارة زي ما هي (قايمة CALCS نفسها)
@@ -13155,6 +13430,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (isCeramic() && +palletsIn.value > 0) b.pallets = Math.round(+palletsIn.value);
       if (+unitPriceIn.value > 0) b.unit_price = Math.round(+unitPriceIn.value * 100) / 100;
       b.price_basis = String(basisSel.value || '');
+      const rcName = String(rcvName.value || '').trim(); if (rcName) b.receiver_name = rcName.slice(0, 120);
+      const rcPhone = String(rcvPhone.value || '').trim(); if (rcPhone) b.receiver_phone = rcPhone.slice(0, 30);
+      const rcNote = String(rcvNote.value || '').trim(); if (rcNote) b.receiver_note = rcNote.slice(0, 200);
+      const cref = String(clientRefIn.value || '').trim(); if (cref) b.client_ref = cref.slice(0, 60);
       if (b.price_basis === 'غير شامل') { const ex = exclIn.values(); if (ex.length) b.excl_items = ex.join('، '); b.ins_type = 'uninsured'; delete b.cargo_value; }
       const st = String(specialTermsIn.value || (PORTAL.reqDraft && PORTAL.reqDraft.special) || '').trim(); if (st) b.special_terms = st.slice(0, 300);   // 2026-12-07: لو الخانة اتبنت تاني، بناخد القيمة المحفوظة في المسودة
       const spec = [String(brandSel.value || ''), String(trBrandSel.value || ''), equipIn.values().join('/'), safetyIn.values().join('/')].filter(Boolean).join(' · ');
@@ -13179,7 +13458,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (w.pay_method.value) b.pay_method = w.pay_method.value;
     b.pay_terms = ptCode(); if (b.pay_terms === 'advance') b.advance_pct = String(toN(advIn.value)); if (b.pay_terms === 'credit') b.credit_days = String(toN(credIn.value));
     { const exs = expRows.map((r) => { const k = String(r.kind.value || ''); return { kind: k, bearer: k === 'شامل' ? 'company' : 'customer', amount: Math.round((+r.amt.value || 0) * 100) / 100 }; }).filter((x) => x.kind && (x.amount > 0 || x.bearer === 'company')); if (exs.length) { b.expenses = exs; b.expense_bearer = exs.some((x) => x.bearer === 'company') ? 'company' : 'customer'; } }
-    { const _cn = payNum(custodyIn), _sn = payNum(settleIn), _pn = String(payNotesIn.value || '').trim(); const _ex = []; if (_cn) _ex.push('عهدة مطلوبة: ' + _cn + ' ج.م'); if (_sn) _ex.push('تصفية عند التفريغ: ' + _sn + ' ج.م'); if (_pn) _ex.push(_pn); if (_ex.length) { const _b0 = String(b.notes || '').trim(); b.notes = (_b0 ? _b0 + ' · ' : '') + _ex.join(' · '); } }
+    { const _cn = payNum(custodyIn), _pn = String(payNotesIn.value || '').trim(); const _ex = []; if (_cn) _ex.push('عهدة مطلوبة: ' + _cn + ' ج.م'); if (_pn) _ex.push(_pn); if (_ex.length) { const _b0 = String(b.notes || '').trim(); b.notes = (_b0 ? _b0 + ' · ' : '') + _ex.join(' · '); } }
     if (CRED_OK && creditKind.value) { b.credit_kind = creditKind.value; b.pay_due_date = String(payDue.value || ''); }   // آجل/قسط للعميل الموثوق بس
 
     b.ins_type = w.ins_type.value === 'مؤمن' ? 'insured' : 'uninsured'; if (b.ins_type === 'insured') b.cargo_value = String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660);
@@ -13284,14 +13563,14 @@ function clientOffers(x) {
         : (!o.accepted && o.expired) ? h('div', { class: 'q-acts' }, h('small', { class: 'q-warn' }, 'انتهت صلاحية العرض (تجاوز آخر موعد للرد) — السعر غير ملزم للمورد ويمكنه الاعتذار'), h('button', { class: 'btn gold', onclick: () => accept(o) }, 'اقبل مع التحذير'), h('button', { class: 'btn ghost', onclick: () => reject(o) }, 'ارفض')) : null))
       : h('div', { class: 'muted' }, m.waiting ? `نجمع لك عروضًا من الموردين (${m.waiting} لم يردوا بعد). ستظهر هنا بمجرد وصولها.` : 'لا توجد عروض متاحة بعد. سنبلّغك بمجرد وصول عرض.'));
 }
-// 2026-12-06 (تليجرام 67767629): صفحة «العروض الواردة» للعميل — عروض الوكلاء على طلباته في مكان واحد
+// 2026-12-06 (تليجرام 67767629): صفحة «العروض الواردة» للعميل — عروض الموردين على طلباته في مكان واحد   // UI-137: اسم واحد للطرف
 function portalOffersIn() {
   const hm = PORTAL.home, R = (hm.requests || []).filter(x => x.market && (x.market.offers.length || x.market.waiting));
   const open = R.reduce((a, x) => a + x.market.offers.filter(o => o.can_choose).length, 0);
   const wait = R.reduce((a, x) => a + (x.market.waiting || 0), 0);
   portalShell('offers',
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'العروض الواردة'), h('span', { class: 'sp' }), open ? h('span', { class: 'badge', style: 'background:#F4B183' }, `${open} محتاج قرارك`) : null),
-    h('div', { class: 'muted dz-hello' }, 'عروض الوكلاء على طلباتك، بسعر الشاحنة شاملاً عمولة Diziel (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.'),
+    h('div', { class: 'muted dz-hello' }, 'عروض الموردين على طلباتك، بسعر الشاحنة شاملاً عمولة Diziel (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.'),
     h('div', { class: 'p-list', style: 'padding-bottom:calc(96px + env(safe-area-inset-bottom))' }, R.length ? R.map(x => {
       const st = reqStatus7(x);
       return h('div', { class: 'ship', style: 'cursor:default' },
@@ -13299,7 +13578,7 @@ function portalOffersIn() {
         h('div', { class: 'muted' }, [tripTitle(x), fmtDate(x.date), x.cargo, x.tons ? x.tons + ' طن' : '', x.trucks_needed ? trucksWord(x.trucks_needed) : ''].filter(Boolean).join(' • ')),
         clientOffers(x),
         h('div', { class: 'dz-acts' }, h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(x.code) }, 'تفاصيل الطلب')));
-    }) : h('div', { class: 'panel muted' }, wait ? `نجمع لك عروضًا من الوكلاء (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.` : 'لا توجد عروض واردة بعد. بمجرد أن يرسل وكيل عرضاً على أحد طلباتك سيظهر هنا.')));
+    }) : h('div', { class: 'panel muted' }, wait ? `نجمع لك عروضًا من الموردين (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.` : 'لا توجد عروض واردة بعد. بمجرد أن يرسل وكيل عرضاً على أحد طلباتك سيظهر هنا.')));
 }
 function ctrKindBox() {   // طلبات متعددة / عقود مفتوحة جوه «طلباتي» + المتوقع في كل نوع
   const box = h('div', {});
@@ -13382,6 +13661,62 @@ function expHint(node, v) {   // شريط تحذير تحت حقل التاري�
   node.addEventListener('change', paint); node.addEventListener('input', paint); paint();
   return box;
 }
+// UI-165 (قرار محمد ٢٥ ديسمبر): المالك ماكانش شايف اقتراحات الوكيل على الويب — المسار portal/truck-requests
+//   كان موجود على السيرفر ومحدش بينادي عليه. البوكس ده بيعرض الطلبات ويقبل/يرفض (الرفض بسببه).
+function ownerTruckRequestsBox() {
+  const box = h('div', { class: 'panel', style: 'margin:8px 0' }, h('div', { class: 'muted' }, 'جاري تحميل اقتراحات الوكلاء…'));
+  const draw = async () => {
+    let r = null; try { r = await api('portal/truck-requests'); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+    const rows = (r && r.requests) || []; const pend = rows.filter((x) => String(x.status || '') === 'pending');
+    if (!rows.length) { box.replaceChildren(); box.style.display = 'none'; return; }
+    box.style.display = '';
+    const card = (x) => {
+      const acc = h('button', { class: 'btn gold sm' }, 'اقبل'), rej = h('button', { class: 'btn ghost sm' }, 'ارفض');
+      acc.onclick = async () => { if (!await askConfirm('تقبل اقتراح الوكيل وتتسجل العربية على حسابك؟')) return;
+        try { await api('portal/truck-requests/' + x.id + '/accept', { method: 'POST', body: {} }); toast('اتقبل الاقتراح'); await draw(); } catch (e) { toast(tr(e.message), true); } };
+      rej.onclick = async () => { const why = await askText('سبب الرفض (هيوصل للوكيل):', '', { required: true, ok: 'ارفض' }); if (why === null) return;
+        try { await api('portal/truck-requests/' + x.id + '/reject', { method: 'POST', body: { reason: why } }); toast('اترفض — الوكيل هيعرف السبب'); await draw(); } catch (e) { toast(tr(e.message), true); } };
+      return h('div', { style: 'border:1px solid #eef1f5;border-radius:10px;padding:8px;margin-bottom:8px' },
+        h('b', {}, (x.truck && (x.truck.plate || x.truck.code)) || x.truck_code || 'عربية'),
+        h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0' }, [x.agent_name || x.agent, x.type || (x.truck && x.truck.type), x.created_at ? String(x.created_at).slice(0, 10) : ''].filter(Boolean).join(' · ')),
+        String(x.status || '') === 'pending' ? h('div', { class: 'dz-acts' }, acc, rej) : dzBadge(x.status === 'accepted' ? 'مقبول' : x.status === 'rejected' ? 'مرفوض' : x.status, x.status === 'accepted' ? 'green' : x.status === 'rejected' ? 'red' : 'grey'));
+    };
+    box.replaceChildren(h('h4', { style: 'margin:0 0 8px' }, 'اقتراحات الوكلاء على عربياتك (' + pend.length + ' مستنية قرارك)'), rows.slice(0, 20).map(card));
+  };
+  draw();
+  return box;
+}
+// UI-167 (قرار محمد ٢٥ ديسمبر): صور الزوايا الخمسة الإجبارية كانت للستاف بس — المالك ماكانش يعرف يرفعها،
+//   ولو truck_photos_required اتفعّل العربية مش هتتعتمد. البانل ده بيقرا الناقص ويرفع كل زاوية من عند المالك.
+const TP_ANGLES = [['front', 'أمامية'], ['rear', 'خلفية'], ['right', 'يمين'], ['left', 'شمال'], ['plate', 'اللوحة']];
+function truckAnglesPanel(truckCode) {
+  const box = h('div', { class: 'panel', style: 'margin:8px 0' }, h('div', { class: 'muted' }, 'جاري تحميل صور الزوايا…'));
+  const draw = async () => {
+    let d = null;
+    try { d = await api('truck-photos/gaps/' + encodeURIComponent(truckCode)); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+    const missing = (d && (d.missing || d.gaps)) || [];
+    const enforce = !!(d && d.enforce);
+    const has = (k) => !missing.includes(k);
+    const up = (angle) => async () => {
+      const f = await new Promise((ok) => { const inp = h('input', { type: 'file', accept: 'image/*' }); inp.onchange = () => ok(inp.files && inp.files[0]); inp.click(); setTimeout(() => { if (!inp.files || !inp.files.length) ok(null); }, 60000); });
+      if (!f) return;
+      try {
+        const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || '').split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
+        const att = await api('attachments', { method: 'POST', body: { entity: 'trucks', code: truckCode, kind: 'صورة', name: f.name, note: 'زاوية ' + angle, data } });
+        await api('truck-photos', { method: 'POST', body: { truck: truckCode, angle, attachment_id: att.id } });
+        toast('اترفعت صورة ' + angle); await draw();
+      } catch (e) { toast(tr(e.message), true); }
+    };
+    box.replaceChildren(
+      h('h4', { style: 'margin:0 0 6px' }, 'صور الزوايا (٥)' + (enforce ? ' — إجبارية قبل الاعتماد' : '')),
+      missing.length ? h('div', { class: 'asst-chk warn' }, h('span', {}, enforce ? 'ناقص ' + missing.length + ' صورة — العربية مش هتتعتمد قبل ما ترفعها.' : 'ناقص ' + missing.length + ' صورة (مش إجبارية دلوقتي).')) : h('div', { class: 'asst-chk' }, h('span', {}, 'كل الزوايا مرفوعة ✓')),
+      h('div', {}, TP_ANGLES.map(([k, l]) => h('div', { style: 'display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #eef1f5' },
+        h('b', { style: 'min-width:70px' }, l), has(k) ? h('span', { class: 'badge', style: 'background:#D4EDDA' }, 'مرفوعة') : h('span', { class: 'badge', style: 'background:#F8D7DA' }, 'ناقصة'),
+        h('button', { class: 'btn ghost sm', onclick: up(l) }, has(k) ? 'استبدال' : 'ارفع')))));
+  };
+  draw();
+  return box;
+}
 async function portalTrucks() {
   const hm = PORTAL.home;
   if (!hm) return portalShell('trucks', h('h1', { class: 'dz-h1' }, 'عربياتي'), h('div', { class: 'panel' }, h('p', { class: 'err' }, 'تعذر جلب بيانات شاحناتك الآن.'), h('button', { class: 'btn', onclick: () => { PORTAL.home = null; portalRoute(); } }, 'جرّب تاني')));
@@ -13390,6 +13725,7 @@ async function portalTrucks() {
   const canAdd = !!(L && hm.perms && hm.perms.fleet);
   const add = canAdd ? h('button', { class: 'btn', onclick: () => truckNewForm() }, icon(IC.plus, 18), h('span', {}, 'ضيف عربية')) : null;
   const head = ['الكود', 'لوحة الرأس', 'المقطورة', 'النوع', 'الحالة', 'الاعتماد', 'التراخيص', 'أقرب انتهاء', ''].map(x => h('th', {}, x));
+  const reqBox = (hm.kind === 'owner') ? ownerTruckRequestsBox() : null;   // UI-165: اقتراحات الوكلاء للمالك
   const rows = T.map(t => h('tr', { style: 'cursor:pointer', onclick: () => truckFile(t.code) },
     h('td', {}, h('b', {}, t.code)),
     h('td', {}, t.head_plate || '—'),
@@ -13410,7 +13746,7 @@ async function portalTrucks() {
     h('div', { class: 'p-list' }, soon.map(t => h('div', { class: 'ship', style: 'cursor:pointer', onclick: () => truckFile(t.code) },
       h('div', { class: 'ship-h' }, h('b', {}, t.head_plate || t.code), t.days_left < 0 ? h('span', { class: 'badge', style: 'background:var(--id-bad-bg);color:var(--bad)' }, 'منتهٍ من ' + Math.abs(t.days_left) + ' يوم') : h('span', { class: 'badge', style: 'background:var(--id-warn-bg);color:var(--warn-fg)' }, 'فاضل ' + t.days_left + ' يوم')),
       h('div', { class: 'muted' }, ['أقرب انتهاء: ' + fmtDate(t.nearest_exp), t.type || ''].filter(Boolean).join(' • ')))))) : null;
-  portalShell('trucks', h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, `عربياتي (${T.length})`), h('span', { class: 'sp' }), add),
+  portalShell('trucks', reqBox, h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, `عربياتي (${T.length})`), h('span', { class: 'sp' }), add),
     h('p', { class: 'muted', style: 'margin-top:-4px' }, 'اضغط على أي شاحنة لفتح ملفها: البيانات، المستندات، الرخصة، المقطورة، السائق، والرحلات.'),
     soonBox, lkPending(lk), body);
 }
@@ -13496,9 +13832,10 @@ function truckNewForm() {
   });
   const safety = {};
   const safeRows = TRUCK_SAFETY.map(([k, label]) => {
-    const s2 = h('select', {}, h('option', { value: 'نعم' }, 'نعم'), h('option', { value: 'لا' }, 'لا'));
-    s2.addEventListener('change', () => { safety[k] = s2.value; });
-    safety[k] = 'نعم';
+    // UI-168 (قرار محمد ٢٥ ديسمبر): مهمات الأمان كانت متعلّمة «نعم» من الأول فالمالك بيقر بوجودها من غير ما يختار.
+    //   دلوقتي بتبدأ فاضية، ولازم يجاوب على كل بند بنفسه قبل ما يسجّل العربية.
+    const s2 = h('select', {}, h('option', { value: '' }, '— اختر —'), h('option', { value: 'نعم' }, 'نعم'), h('option', { value: 'لا' }, 'لا'));
+    s2.addEventListener('change', () => { if (s2.value) safety[k] = s2.value; else delete safety[k]; });
     return h('div', { class: 'field' }, h('label', {}, label), s2);
   });
   const step5 = panel('5) التشغيل ومهمات الأمان',
@@ -13548,6 +13885,9 @@ function truckNewForm() {
   async function submit() {
     if (noTypes) { err.textContent = 'قائمة أنواع الشاحنات غير محمّلة — أعد تحميل الصفحة.'; return; }
     if (!check()) return;
+    // UI-168: مفيش تسجيل من غير إجابة صريحة على كل مهمة أمان
+    { const missSafe = TRUCK_SAFETY.map(([k, l]) => [k, l]).filter(([k]) => !safety[k]);
+      if (missSafe.length) { err.textContent = 'لسه مااخترتش: ' + missSafe.map(([, l]) => l).join('، '); return; } }
     const body = { has_trailer: hasTr.value === 'أيوه' ? 'yes' : 'no', type: typeSel.value, body_type: bodyOf(typeSel.value), work_areas: [...areas], safety };
     ['head_plate', 'tons', 'len_m', 'axles', 'traffic_dept', 'license_unit', 'license_start', 'head_exp', 'insurance_exp', 'brand', 'model', 'year', 'chassis', 'motor', 'color', 'license_owner_name', 'cool_brand', 'cool_no', 'trailer_plate', 'trailer_type', 'trailer_len', 'trailer_axles', 'trailer_exp'].forEach(k => { if (F[k] && String(F[k].value).trim() !== '') body[k] = String(F[k].value).trim(); });
     if (hasTr.value !== 'أيوه') { delete body.trailer_plate; delete body.trailer_type; delete body.trailer_len; delete body.trailer_axles; delete body.trailer_exp; }
@@ -13647,6 +13987,7 @@ async function truckFile(code) {
       (t.cool_brand || t.cool_no) ? row('ماكينة التبريد', [t.cool_brand, t.cool_no].filter(Boolean).join(' — ')) : null,
       Object.keys(t.safety || {}).length ? h('div', { style: 'margin-top:4px' }, Object.keys(t.safety).map(k => row(((TRUCK_SAFETY.find(x => x[0] === k) || [k, k])[1]), t.safety[k]))) : row('مهمات الأمان', 'مش مسجلة'))),
     sec('المستندات', docs),
+    truckAnglesPanel(code),   // UI-167: صور الزوايا الخمسة من عند المالك
     sec('المقطورة', h('div', {},
       t.trailer ? h('div', {}, row('لوحة المقطورة', t.trailer.plate), row('نوع المقطورة', t.trailer.type), row('الكود', t.trailer.code),
         h('div', { class: 'det-line' }, h('span', { class: 'muted' }, 'ترخيص المقطورة: '), expChip(t.trailer.license_exp)))
@@ -13868,6 +14209,15 @@ const appInstalled = () => { try { return standalone() || !!localStorage.getItem
 window.addEventListener('appinstalled', () => { try { localStorage.setItem('dz_installed', '1'); } catch {} });
 try { if (standalone()) localStorage.setItem('dz_installed', '1'); } catch {}
 if (navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then((apps) => { try { if (apps && apps.length && !localStorage.getItem('dz_installed')) { localStorage.setItem('dz_installed', '1'); const b = document.querySelector('.app-ban'); if (b) b.remove(); } } catch {} }).catch(() => {});   // النتيجة الفاضية غير حاسمة (مش كل المتصفحات بتدعم الكشف)، فمابتمسحش العلامة
+// UI-226 (قرار محمد ٢٥ ديسمبر): أزرار المكان والمساعد والمحادثة كانت إيموجي (📍📌💾💬) — شكلها بيتغير حسب الجهاز
+//   ومساحة اللمس أقل من 44px. الأيقونات دي SVG ثابتة، والمساحة اللمس بتتظبط في CSS.
+const EMO_ICON = {
+  pin: ['M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z', 'M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
+  bookmark: ['M7 4h10a1 1 0 0 1 1 1v16l-6-4-6 4V5a1 1 0 0 1 1-1z'],
+  save: ['M5 4h11l3 3v13H5z', 'M8 4v5h7V4', 'M8 14h8'],
+  chat: ['M4 5h16v10H9l-5 4z']
+};
+const emoIcon = (name, size) => icon(EMO_ICON[name] || EMO_ICON.chat, size || 18);
 function icon(paths, size = 20) { const ns = 'http://www.w3.org/2000/svg'; const s = document.createElementNS(ns, 'svg'); for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', width: size, height: size, fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v); for (const d of paths) { const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); s.append(p); } return s; }
 const IC = { phone: ['M6 3h3l2 5-2 1a12 12 0 0 0 6 6l1-2 5 2v3a2 2 0 0 1-2 2A17 17 0 0 1 4 5a2 2 0 0 1 2-2z'], install: ['M12 3v12', 'M7 10l5 5 5-5', 'M5 21h14'], menu: ['M4 6h16', 'M4 12h16', 'M4 18h16'], plus: ['M12 5v14', 'M5 12h14'], upload: ['M12 16V4', 'M7 9l5-5 5 5', 'M5 20h14'], pin: ['M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z', 'M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'] };
 const olist = (items) => h('ol', { class: 'asst-steps' }, items.map(x => h('li', {}, x)));
@@ -14309,7 +14659,7 @@ function drawDriver() {
   const d = DRV.home, m = S.meta, t = d.current; const tripLine = (x) => h('div', { class: 'ship', style: 'cursor:default' }, h('div', { class: 'ship-h' }, h('b', {}, tripTitle(x)), h('span', { class: 'badge', style: 'background:' + (PSTATUS[x.cancelled ? 'ملغاة' : x.status] || '#eee') }, x.cancelled ? 'ملغاة' : x.status), x.pod ? h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'إثبات التسليم مرفوع') : null), h('div', { class: 'muted' }, [x.code, fmtDate(x.start_date), x.truck ? 'عربية ' + x.truck : '', x.plate ? 'شاحنة ' + x.plate : '', x.cargo].filter(Boolean).join(' • ')), x.can_pod ? podButton(x) : null, x.status === 'تم التسليم' ? ratingBox(x.code, 'driver') : null);
   const nx = t && t.next ? DRV_NEXT[t.next] : null;
   mount(h('div', { class: 'portal' },
-    h('header', { class: 'dz-top' }, brandLogo('#/', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); }), h('div', { class: 'dz-sub' }, d.driver.name, h('small', {}, 'سائق' + (d.driver.driver_code ? ' · ' + d.driver.driver_code : '') + (d.driver.username ? ' · ' + d.driver.username : ''))), h('span', { class: 'sp' }), h('button', { type: 'button', class: 'btn ghost sm asst-hbtn', title: 'المساعد', onclick: () => assistToggle() }, '💬'), prefsBar('compact'), h('button', { class: 'btn ghost sm', onclick: changePw }, 'كلمة المرور'), h('button', { class: 'btn ghost sm', onclick: () => deleteMyAccount() }, 'حذف حسابي'), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
+    h('header', { class: 'dz-top' }, brandLogo('#/', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); }), h('div', { class: 'dz-sub' }, d.driver.name, h('small', {}, 'سائق' + (d.driver.driver_code ? ' · ' + d.driver.driver_code : '') + (d.driver.username ? ' · ' + d.driver.username : ''))), h('span', { class: 'sp' }), h('button', { type: 'button', class: 'btn ghost sm asst-hbtn', title: 'المساعد', onclick: () => assistToggle() }, emoIcon('chat')), prefsBar('compact'), h('button', { class: 'btn ghost sm', onclick: changePw }, 'كلمة المرور'), h('button', { class: 'btn ghost sm', onclick: () => deleteMyAccount() }, 'حذف حسابي'), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
     h('main', { class: 'p-main' },
       drvLinkPanel(),
       t ? h('div', { class: 'panel drv-trip' }, h('small', { class: 'muted' }, 'رحلتك الحالية'), h('h3', {}, tripTitle(t)), h('div', { class: 'muted' }, [t.truck ? 'عربية ' + t.truck : '', t.plate ? 'الشاحنة ' + t.plate : '', t.cargo, t.tons ? t.tons + ' طن' : '', 'رحلة ' + t.code].filter(Boolean).join(' • ')), stepper(t, P_STAGES), chatBtn(t.code),
@@ -14336,12 +14686,86 @@ function drawDriver() {
           t.to_place ? h('a', { class: 'btn ghost', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.to_place), target: '_blank', rel: 'noopener' }, 'افتح الوجهة في خرائط جوجل') : null)
         : h('div', { class: 'panel', style: 'text-align:center' }, h('h3', { style: 'margin:6px 0' }, 'لا توجد رحلة جارية الآن'), h('div', { class: 'muted' }, 'أول ما الشركة تسجّل لك رحلة وتعتمدها هتظهر هنا.'), h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => driverApp() }, 'تحديث')),
       h('div', { class: 'cards' }, h('div', { class: 'card' }, h('div', { class: 'n' }, d.stats.month), h('div', { class: 'l' }, 'رحلات سلّمتها هذا الشهر')), h('div', { class: 'card' }, h('div', { class: 'n' }, d.stats.total), h('div', { class: 'l' }, 'إجمالي رحلاتك'))),
+      waitingTripsBox(d),
       rtPendingBox('driver'),
       rtMyBox('drivers', d.driver.driver_code || d.driver.code),
       d.history.length ? h('div', {}, h('h4', { style: 'margin:4px 0 8px;color:var(--navy)' }, 'رحلاتك السابقة — كل الشاحنات التي عملت عليها'), h('div', { class: 'p-list' }, d.history.map(tripLine))) : null,
       (typeof window.drvDocsPanel === 'function' ? window.drvDocsPanel() : null),
-      d.whatsapp ? h('div', { class: 'p-sos' }, waButton(d.whatsapp, 'للطوارئ: واتساب الشركة', `طوارئ - السائق ${d.driver.name}${t ? ' - رحلة ' + t.code : ''}: `)) : null)));
+      roadExpenseBox(d, t),
+      sosBox(d, t),
+      d.whatsapp ? h('div', { class: 'p-sos' }, waButton(d.whatsapp, 'واتساب الشركة (بديل)', `طوارئ - السائق ${d.driver.name}${t ? ' - رحلة ' + t.code : ''}: `)) : null)));
   if (DRV.sharing) drvState(DRV.lastSent ? 'on' : 'warn', DRV.lastSent ? 'جاري مشاركة موقعك' : 'جاري تحديد موقعك…');
+}
+// UI-147 (قرار محمد ٢٥ ديسمبر): الويب كان فيه لينك واتساب بس. الاستغاثة الحقيقية (driver/sos: تنبيه فوري + حادث + موقع)
+//   موجودة على السيرفر وبيستخدمها تطبيق الشريك — بقت هنا كمان: زرار استغاثة + تحديث موقع كل دقيقة لحد الإقفال.
+function sosBox(d, t) {
+  const box = h('div', { class: 'panel p-sos', style: 'margin:8px 0' });
+  const paint = (open) => {
+    box.replaceChildren(
+      h('h4', { style: 'margin:0 0 6px' }, '🚨 استغاثة'),
+      h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px' }, open
+        ? 'استغاثتك مفتوحة — التشغيل شايفها، وموقعك بيتبعت كل دقيقة.'
+        : 'لو حصل حادث أو خطر: اضغط الزرار. التشغيل بيوصله تنبيه فوري + حادث مفتوح + موقعك، وبيفضل يتحدّث كل دقيقة.'),
+      h('div', { class: 'dz-acts' }, open ? null : h('button', { class: 'btn', style: 'background:#b3261e;color:#fff', onclick: async () => {
+        if (!await askConfirm('تبعت استغاثة للتشغيل بموقعك دلوقتي؟')) return;
+        const pos = await new Promise((res) => { try { navigator.geolocation.getCurrentPosition((p2) => res({ lat: p2.coords.latitude, lng: p2.coords.longitude, acc: p2.coords.accuracy }), () => res(null), { timeout: 8000, enableHighAccuracy: true }); } catch (e) { res(null); } });
+        try { const r = await api('driver/sos', { method: 'POST', body: { op: t ? t.code : null, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null, accuracy: pos ? pos.acc : null } }); toast('اتبلّغ التشغيل — حد هيتواصل معاك'); paint(true); startPing(r && (r.code || r.id)); }
+        catch (e) { toast(tr(e.message), true); }
+      } }, 'استغاثة — بلّغ التشغيل دلوقتي'),
+      d && d.whatsapp ? waButton(d.whatsapp, 'واتساب الشركة (بديل)', `طوارئ - السائق ${(d.driver && d.driver.name) || ''}${t ? ' - رحلة ' + t.code : ''}: `) : null));
+  };
+  const startPing = (code) => { clearInterval(sosBox._t); sosBox._t = setInterval(async () => {
+    try { const p3 = await new Promise((res) => { try { navigator.geolocation.getCurrentPosition((x) => res({ lat: x.coords.latitude, lng: x.coords.longitude, acc: x.coords.accuracy }), () => res(null), { timeout: 8000 }); } catch (e) { res(null); } });
+      await api('driver/sos/ping', { method: 'POST', body: { code: code || null, lat: p3 ? p3.lat : null, lng: p3 ? p3.lng : null } }); } catch (e) { } }, 60000); };
+  paint(false);
+  api('driver/sos').then((r) => { const open = !!(r && (r.open || r.code || (r.rows && r.rows.length))); if (open) { paint(true); startPing(r && (r.code || (r.rows && r.rows[0] && r.rows[0].code))); } }).catch(() => { });
+  return box;
+}
+// UI-148 (قرار محمد ٢٥ ديسمبر): رحلات مستنية قبول السواق — كانت بتتحط تحت «السابقة» من غير زرار قبول.
+function waitingTripsBox(d) {
+  const rows = (d && d.waiting) || [];
+  if (!rows.length) return null;
+  const card = (w0) => {
+    const accept = h('button', { class: 'btn gold sm' }, 'اقبل الرحلة');
+    const reject = h('button', { class: 'btn ghost sm' }, 'ارفض');
+    accept.onclick = async () => { if (!await askConfirm('تقبل الرحلة ' + w0.code + '؟')) return;
+      try { await api('driver/ops/' + encodeURIComponent(w0.code) + '/accept', { method: 'POST', body: { ok: true } }); toast('قبلت الرحلة'); driverApp(); } catch (e) { toast(tr(e.message), true); } };
+    reject.onclick = async () => { const n = await askText('سبب الرفض (هيوصل للتشغيل):', '', { required: true, ok: 'رفض الرحلة' }); if (n === null) return;
+      try { await api('driver/ops/' + encodeURIComponent(w0.code) + '/accept', { method: 'POST', body: { ok: false, note: n } }); toast('اترفضت — التشغيل هيرشح غيرها'); driverApp(); } catch (e) { toast(tr(e.message), true); } };
+    return h('div', { style: 'border:1px solid #eef1f5;border-radius:10px;padding:8px;margin-bottom:8px' },
+      h('b', {}, w0.code + ' — ' + (w0.from_place || '؟') + ' ← ' + (w0.to_place || '؟')),
+      h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0' }, [w0.date || w0.start_date, w0.truck, w0.tons ? fmtNum(w0.tons) + ' طن' : ''].filter(Boolean).join(' · ')),
+      h('div', { class: 'dz-acts' }, accept, reject));
+  };
+  return h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', { style: 'margin:0 0 8px' }, 'رحلات مستنية قبولك (' + rows.length + ')'), rows.map(card));
+}
+// UI-151 (قرار محمد ٢٥ ديسمبر): السواق على الويب ماكانش عنده طريقة يرفع إيصال مصروف طريق،
+//   مع إن driver/docs بيقبل «مصروفات طريق» بمبلغ. الصندوق ده بيرفع إيصال على الرحلة الجارية بنفس المسار.
+function roadExpenseBox(d, t) {
+  if (!t || !t.code) return null;
+  const btn = h('button', { class: 'btn ghost sm' }, 'ارفع إيصال مصروف طريق');
+  btn.onclick = () => {
+    const file = h('input', { type: 'file', accept: 'image/*,.pdf,application/pdf' });
+    const amt = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'المبلغ (ج.م)' });
+    const note = h('input', { type: 'text', maxlength: '200', placeholder: 'ملاحظة (اختياري)' });
+    const er = h('div', { class: 'err' });
+    const go = h('button', { class: 'btn gold' }, 'ارفع الإيصال');
+    go.onclick = async () => {
+      const f = file.files && file.files[0];
+      if (!f) { er.textContent = 'اختار صورة أو PDF للإيصال'; return; }
+      if (!(+amt.value > 0)) { er.textContent = 'اكتب مبلغ المصروف'; return; }
+      go.disabled = true; er.textContent = '';
+      try {
+        const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || '').split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
+        await api('driver/docs', { method: 'POST', body: { code: t.code, kind: 'مصروفات طريق', name: f.name, data, amount: +amt.value, note: String(note.value || '').trim() } });
+        closeModal(); toast('اترفع الإيصال — التشغيل والحسابات شايفينه');
+      } catch (e) { go.disabled = false; er.textContent = tr(e.message); }
+    };
+    modal('مصروف طريق — الرحلة ' + t.code, h('div', { class: 'field' }, h('label', {}, 'الإيصال (صورة أو PDF)'), file),
+      h('div', { class: 'field' }, h('label', {}, 'المبلغ (ج.م)'), amt),
+      h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), er, [go], 460);
+  };
+  return h('div', { class: 'dz-acts', style: 'margin:6px 0' }, btn);
 }
 async function driverApp() {
   clearInterval(DRV.timer);
@@ -14397,13 +14821,15 @@ function agInviteSheet(reload) {
   const go = async () => {
     const ph = String(phone.value || '').trim().replace(/\s+/g, '');
     if (ph.length < 8) { err.textContent = 'اكتب رقم موبايل المالك كامل'; phone.focus(); return; }
+    if (btn.disabled) return; btn.disabled = true;   // UI-162: قفل ضد التكرار
     try { await api('agent/invites', { method: 'POST', body: { phone: ph, note: String(note.value || '').trim() } }); closeModal(); toast('أُرسلت الدعوة — بانتظار رد المالك'); reload(); }
-    catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    catch (e) { btn.disabled = false; err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
+  const btn = h('button', { class: 'btn', onclick: go }, 'ابعت الدعوة');
   modal('دعوة مالك أو مورد', h('div', { class: 'grid' },
     h('div', { class: 'field' }, h('label', {}, 'موبايل المالك أو المورد *'), phone),
     h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), err),
-    [h('button', { class: 'btn', onclick: go }, 'ابعت الدعوة')], 520);
+    [btn], 520);
 }
 async function agLinkAct(id, action, reload) {
   const q = action === 'accept' ? 'تقبل الدعوة؟ هتبقى مربوطة بحسابك وتقدر تدير عربياته.' : action === 'reject' ? 'ترفض الدعوة؟' : 'تنهي التعامل مع المالك؟';
@@ -14450,11 +14876,30 @@ function agAssignPanel(trucks, requests, reload) {
       h('td', {}, agBadge2(t.status_label, AG_TA_BG[t.status])), h('td', {}, fmtDate(t.created_at)),
       h('td', {}, t.can_decide ? agTwo(h('button', { class: 'btn sm', onclick: () => agAssignAct(t.id, 'accept', reload) }, 'قبول'), h('button', { class: 'btn ghost sm', onclick: () => agAssignAct(t.id, 'reject', reload) }, 'رفض')) : null))), 'مفيش طلبات إدارة عربيات لسه.'),
     requests.length ? h('div', { style: 'margin-top:14px' },
-      h('h4', { style: 'margin:0 0 8px;font-size:14px' }, `عربيات اقترحتها على ملّاك (${requests.length})`),
+      h('div', { style: 'display:flex;align-items:center;gap:8px;margin:0 0 8px' }, h('h4', { style: 'margin:0;font-size:14px' }, `عربيات اقترحتها على ملّاك (${requests.length})`), h('span', { style: 'flex:1' }), h('button', { class: 'btn sm', onclick: () => agTruckRequestForm(reload) }, '+ اقترح عربية')),
       agTbl(['اللوحة', 'النوع', 'المالك', 'الحالة', 'التاريخ', ''], requests.map(r => { const st = AG_REQ_ST[r.status] || [r.status, '#eee']; return h('tr', {},
         h('td', {}, r.plate || '—'), h('td', {}, r.type || '—'), h('td', {}, r.other_name || '—'),
         h('td', {}, agBadge2(st[0], st[1])), h('td', {}, fmtDate(r.created_at)),
-        h('td', {}, r.can_cancel ? h('button', { class: 'btn ghost sm', onclick: () => agReqCancel(r.id, reload) }, 'إلغاء') : null)); }), '')) : null);
+        h('td', {}, r.can_cancel ? h('button', { class: 'btn ghost sm', onclick: () => agReqCancel(r.id, reload) }, 'إلغاء') : null)); }), '')) : h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn sm', onclick: () => agTruckRequestForm(reload) }, '+ اقترح عربية على مالك')));
+}
+// UI-163 (قرار محمد ٢٥ ديسمبر): الوكيل كان يقدر يلغي الاقتراح بس — مفيش زرار يعمل اقتراح جديد على الويب.
+//   المسار POST /api/agent/truck-requests موجود على السيرفر، والنموذج ده بينادي عليه بنفس حقول links.js TRUCK_KEYS.
+function agTruckRequestForm(reload) {
+  const party = h('select', { class: 'dlg-in' }); const er = h('div', { class: 'err' });
+  api('agent/links').then((r) => { const rows = (r && (r.links || r.rows)) || []; party.replaceChildren(h('option', { value: '' }, '— اختار المالك —'), ...rows.filter((x) => String(x.status || '') === 'active' || x.active).map((x) => h('option', { value: x.party || x.code }, x.other_name || x.name || x.party))); }).catch(() => { });
+  const f = (k, label, type) => { const el = h('input', { type: type || 'text', class: 'dlg-in' }); el.dataset.k = k; return h('div', { class: 'field' }, h('label', {}, label), el); };
+  const fields = [f('head_plate', 'لوحة الرأس *'), f('type', 'النوع (ترلة/جامبو)'), f('brand', 'الماركة'), f('model', 'الموديل'), f('year', 'سنة الصنع'), f('tons', 'الحمولة (طن)', 'number'), f('head_exp', 'انتهاء ترخيص الرأس', 'date'), f('insurance_exp', 'انتهاء التأمين', 'date'), f('trailer_plate', 'لوحة المقطورة'), f('trailer_exp', 'انتهاء ترخيص المقطورة', 'date'), f('notes', 'ملاحظة للمالك')];
+  const go = h('button', { class: 'btn gold' }, 'ابعت الاقتراح للمالك');
+  go.onclick = async () => {
+    const body = { party: String(party.value || '') };
+    for (const d of fields) { const el = d.querySelector('input'); if (el && String(el.value || '').trim()) body[el.dataset.k] = String(el.value).trim(); }
+    if (!body.party) { er.textContent = 'اختار المالك'; return; }
+    if (!body.head_plate) { er.textContent = 'لوحة الرأس مطلوبة'; return; }
+    go.disabled = true; er.textContent = '';
+    try { await api('agent/truck-requests', { method: 'POST', body }); closeModal(); toast('راح الاقتراح للمالك للموافقة'); reload(); }
+    catch (e) { go.disabled = false; er.textContent = tr(e.message); }
+  };
+  modal('اقترح عربية على مالك مربوط بيك', h('div', {}, h('div', { class: 'field' }, h('label', {}, 'المالك *'), party), fields, er), [go], 560);
 }
 function agChangesPanel(changes, reload) {
   return h('div', { class: 'panel' },
@@ -14472,7 +14917,8 @@ function agChangesPanel(changes, reload) {
 // ---------- أقسام تطبيق الوكيل: شريط تنقّل + بلوكات القسم بس ----------
 let AG_SEC = 'home', AG_D = null;
 const AG_SECTIONS = [['home', 'الرئيسية'], ['fleet', 'أسطولي'], ['join', 'طلبات انضمام'], ['owners', 'ملاك'], ['drivers', 'سائقين'], ['account', 'الحساب'], ['maint', 'صيانة']];
-const AG_SEC_MARK = [['fleet', ['عربياتي', 'طلبات إدارة عربيات']], ['join', ['سجّل سائقين وملاك باسمك', 'الذين سجّلوا عن طريقك']], ['owners', ['الدعوات والربط', 'طلبات تغيير الوكيل']], ['account', ['المدفوع لك', 'حساب العربية الخاص']]];
+// UI-155: «الملاك تحت وكالتك» اتضاف لقسم «ملاك» — القايمة كانت بتقع في «الرئيسية»
+const AG_SEC_MARK = [['fleet', ['عربياتي', 'طلبات إدارة عربيات']], ['join', ['سجّل سائقين وملاك باسمك', 'الذين سجّلوا عن طريقك']], ['owners', ['الدعوات والربط', 'طلبات تغيير الوكيل', 'الملاك تحت وكالتك']], ['account', ['المدفوع لك', 'حساب العربية الخاص']]];
 function agSecOf(el) { const t = el.textContent || ''; for (const [k, ms] of AG_SEC_MARK) if (ms.some(m => t.includes(m))) return k; return 'home'; }
 // بند ٥٢٩ (قرار محمد 2026-12-17): «حسابي» (الحساب) عنصر مستقل في صف لوحده، أول حاجة، مش مخلوط جوه صف الإدارات
 // (أسطولي/طلبات انضمام/ملاك/سواقين/صيانة). الراوت والمنطق (AG_SEC/agApplySection) زي ما هو بالظبط، شكل بس.
@@ -14498,7 +14944,18 @@ function agSecPanel(k) {
             h('td', {}, x.code), h('td', {}, x.name || '—'), h('td', {}, x.phone || '—'), h('td', {}, x.license_no || '—'),
             h('td', {}, x.status || '—'), h('td', {}, x.approval || '—'), h('td', {}, fmtNum(x.docs || 0)),
             h('td', {}, h('div', { style: 'display:flex;gap:6px' },
-              h('button', { class: 'btn sm ghost', onclick: async () => { try { const on = x.status !== 'نشط'; await api('agent/drivers/' + encodeURIComponent(x.code) + '/status', { method: 'POST', body: { active: on } }); toast(on ? 'اتشغل ' + x.name : 'اتوقف ' + x.name); load(); } catch (e) { toast(e.message || 'تعذر التحديث', true); } } }, x.status === 'نشط' ? 'إيقاف' : 'تشغيل'),
+              h('button', { class: 'btn sm ghost', onclick: async () => {
+                // UI-158 (قرار محمد ٢٥ ديسمبر): مفيش إيقاف بضغطة من غير تأكيد ولا سبب — ولو عليه رحلة جارية بيتأكد صريح والسيرفر بيمنع.
+                const on = x.status !== 'نشط';
+                let body = { active: on };
+                if (!on) {
+                  if (!await askConfirm('توقف السواق ' + (x.name || x.code) + '؟ هيتسجل باسمك.')) return;
+                  const why = await askText('سبب الإيقاف (مطلوب — بيتسجل في سجل النشاط ويوصل للتشغيل):', '', { required: true, ok: 'أوقف السواق' });
+                  if (why === null) return;
+                  body = { active: false, reason: why, confirm_open: true };
+                }
+                try { await api('agent/drivers/' + encodeURIComponent(x.code) + '/status', { method: 'POST', body }); toast(on ? 'اتشغل ' + x.name : 'اتوقف ' + x.name); load(); } catch (e) { toast(e.message || 'تعذر التحديث', true); }
+              } }, x.status === 'نشط' ? 'إيقاف' : 'تشغيل'),
               h('button', { class: 'btn sm ghost', onclick: () => agDriverDocs(x, load) }, 'المستندات'))))))
             : h('p', { class: 'muted', style: 'margin:0' }, 'لا يوجد سائقون تحت وكالتك بعد. اضغط «إضافة سائق» أو أرسل رابط التسجيل من قسم «طلبات انضمام».'),
           inv.length ? h('div', { style: 'margin-top:14px' }, h('h4', { style: 'margin:0 0 8px;font-size:14px' }, `دعوات ربط للسائقين (${inv.length})`), agTbl(['السائق', 'الحالة', 'التاريخ'], inv.map(v => h('tr', {}, h('td', {}, v.driver_name || v.driver), h('td', {}, v.status), h('td', {}, fmtDate(v.created_at)))))) : null);
@@ -14722,7 +15179,7 @@ async function agentApp() {
     return h('div', { class: 'doc' }, h('div', { class: 'doc-h' }, h('b', {}, l)), h('div', { class: 'muted', style: 'font-size:.85em' }, 'الرابط لا يُعرض هنا — اضغط «نسخ الرابط» وأرسله كما هو، أو أرسله على واتساب مباشرة.'), h('div', { class: 'doc-a' }, h('button', { class: 'btn ghost sm', onclick: () => copyText(url) }, 'نسخ الرابط'), h('a', { class: 'btn wa sm', href: 'https://wa.me/?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'ابعته على واتساب'))); };
   AG_D = d;
   mount(h('div', { class: 'portal' },
-    h('header', { class: 'dz-top' }, brandLogo('#/', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); }), h('div', { class: 'dz-sub' }, a.name, h('small', {}, 'وكيل ديزل — ' + a.code)), h('span', { class: 'sp' }), prefsBar('compact'), h('button', { class: 'btn ghost sm', onclick: changePw }, 'كلمة المرور'), h('button', { class: 'btn ghost sm', onclick: () => deleteMyAccount() }, 'حذف حسابي'), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
+    h('header', { class: 'dz-top' }, brandLogo('#/', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); }), h('div', { class: 'dz-sub' }, a.name, h('small', {}, 'وكيل ديزل — ' + a.code)), h('span', { class: 'sp' }), prefsBar('compact'), h('button', { class: 'btn ghost sm', onclick: () => myAccountModal({ code: a.code }) }, 'بيانات حسابي'), h('button', { class: 'btn ghost sm', onclick: changePw }, 'كلمة المرور'), h('button', { class: 'btn ghost sm', onclick: () => deleteMyAccount() }, 'حذف حسابي'), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
     h('main', { class: 'p-main ag-grid' },
       agNav(),
       a.status !== 'نشط' ? h('div', { class: 'asst-chk warn' }, 'حساب الوكالة موقوف حالياً. تواصل مع الشركة.') : null,
@@ -15129,7 +15586,7 @@ function svgEl(markup) { const d = document.createElement('div'); d.innerHTML = 
 Object.assign(IC, { doc: ['M6 2h8l4 4v16H6z', 'M14 2v4h4', 'M9 13h6', 'M9 17h6'], req: ['M3 7h11v9H3z', 'M14 10h4l3 3v3h-7z', 'M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', 'M17.5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], list: ['M3 6h18v4H3z', 'M3 14h18v4H3z', 'M7 8h.01', 'M7 16h.01'], acct: ['M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z', 'M9 8h6', 'M9 12h6'],
   wheel: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M3.5 11c5-2.5 12-2.5 17 0', 'M10.5 14.5 8 20', 'M13.5 14.5 16 20', 'M12 14.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'], user: ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0'], phone: ['M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z'], app: ['M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z', 'M11 18h2'] });
 
-const SITE_NAV = [['/', 'الرئيسية'], ['/calculator', 'حاسبة السعر'], ['/cargo', 'أنواع الحمولات'], ['/track', 'التتبع'], ['/apps', 'التطبيقات'], ['/download', 'تحميل التطبيقات']];   // بند ٥٦٥: /cargo رجع بعد ما الصفحة اتبنت (public/cargo.html)
+const SITE_NAV = [['/', 'الرئيسية'], ['/calculator', 'حاسبة السعر'], ['/cargo', 'أنواع الحمولات'], ['/track', 'التتبع'], ['/apps', 'التطبيقات']]   // UI-202: بند واحد للتطبيقات بدل بندين بيعملوا نفس الحاجة;   // بند ٥٦٥: /cargo رجع بعد ما الصفحة اتبنت (public/cargo.html)
 const SPA_PATHS = new Set(['/', '/track', '/calculator', '/apps', '/terms', '/privacy']);
 function siteNavTo(to, push = true) {
   if (to === 'mine') { if (S.account) openAccount(); else showLogin('سجّل دخولك لمتابعة شحناتك'); return; }
@@ -15166,7 +15623,8 @@ function annBar(pub) {
   if (S.meta && S.meta.user) return null;   // 2026-12-09: بانر الموقع التسويقي ممنوع جوه التطبيق (طلب محمد)
   if (/^#\/aihq/.test(location.hash || '')) return null;   // المقر: مفيش بانرات
   try { if (sessionStorage.getItem('dz-ann-closed') === '1') return null; } catch {}
-  const text = (pub && pub.announcement) || 'أسعار شرائح النقل البري محدثة لعام 2026 · تتبع مباشر لكل شحنة على الخريطة';
+  // UI-197: النص من الإعدادات (settings.announcement) — والافتراضي بلا أسعار ولا شرائح (قرار عدم النشر)
+  const text = (pub && pub.announcement) || 'تتبع مباشر لكل شحنة على الخريطة · دعم على مدار الساعة';
   const bar = h('div', { class: 'dz-ann', role: 'region', 'aria-label': 'إعلان' },
     h('span', {}, text),
     h('button', { type: 'button', class: 'dz-ann-x', 'aria-label': 'إغلاق الإعلان', onclick: () => { try { sessionStorage.setItem('dz-ann-closed', '1'); } catch {} bar.remove(); } }, '×'));
@@ -15189,7 +15647,7 @@ function siteFoot(pub) {
     // بند ٥٦٥: الصفحات السبعة اتبنت (public/cargo.html · heavy-transport-egypt · international · trucks · prices · routes · faq)
     // واتوصلت في server.js، فلينكاتها رجعت للفوتر والهيدر. حارس test/footer-links.test.js بيمنع أي لينك يرجع 404.
     h('nav', { class: 'lx-fc', 'aria-label': 'خدماتنا' }, h('h4', {}, 'خدماتنا'), L('/calculator', 'حاسبة السعر'), L('/track', 'تتبع شحنة'), L('/cargo', 'أنواع الحمولات'), L('/heavy-transport-egypt', 'النقل الثقيل'), L('/international', 'النقل الدولي'), L('/trucks', 'أنواع الشاحنات')),
-    h('nav', { class: 'lx-fc', 'aria-label': 'روابط مهمة' }, h('h4', {}, 'روابط مهمة'), h('a', { href: '/partners.html' }, 'انضم كمورد'), L('/apps', 'التطبيقات'), h('a', { href: '/download' }, 'تحميل التطبيقات'), L('/how-we-work', 'كيف نعمل معك'), L('/prices', 'أسعار النقل'), L('/routes', 'خطوط النقل'), L('/faq', 'أسئلة شائعة'), L('/terms', 'الشروط والأحكام'), L('/privacy', 'سياسة الخصوصية')),
+    h('nav', { class: 'lx-fc', 'aria-label': 'روابط مهمة' }, h('h4', {}, 'روابط مهمة'), h('a', { href: '/partners.html' }, 'انضم كمورد'), L('/apps', 'التطبيقات والتحميل'), L('/how-we-work', 'كيف نعمل معك'), L('/prices', 'أسعار النقل'), L('/routes', 'خطوط النقل'), L('/faq', 'أسئلة شائعة'), L('/terms', 'الشروط والأحكام'), L('/privacy', 'سياسة الخصوصية')),
     h('div', { class: 'lx-fc' }, h('h4', {}, 'واجهات ديزل'), h('p', {}, 'أربع واجهات من نفس الحساب: للعميل والسائق/الشريك والوكيل والمالك.'), L('/apps', 'افتح صفحة التطبيقات'),
       pub.emergency_whatsapp ? waButton(pub.emergency_whatsapp, 'واتساب الشركة', `استفسار من موقع ${brand()}: `, 'btn gold') : null)),
     h('p', { class: 'lx-disc' }, "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط نقل، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms."), h('div', { class: 'lx-copy' }, h('span', {}, `© ${year} ${brand()}. كل الحقوق محفوظة.`), pub.company_name ? h('span', {}, pub.company_name) : null,
@@ -15217,17 +15675,19 @@ function appsSheet() {
     card('client', 'تطبيق العميل', 'اطلب رحلة، واختر العرض، وتابع شحنتك وحسابك.'),
     card('partner', 'تطبيق مؤدي الخدمة', 'لأصحاب الشاحنات والسائقين: طلبات الأسعار، والشاحنات، والرحلة.'),
     isIos ? h('div', { class: 'apps-how on' }, h('b', {}, tr('على الآيفون')), h('span', {}, tr('افتح "نسخة الويب" من Safari، ودوس مشاركة ثم "إضافة إلى الشاشة الرئيسية"، وهيبقى زي التطبيق بالظبط.'))) : null,
-    h('div', { class: 'apps-how' }, h('b', {}, tr('على أندرويد')), h('span', {}, tr('دوس "أندرويد" ونزل الملف، وافتحه. لو الموبايل سألك، اسمح بتثبيت التطبيقات من المتصفح.'))),
-    h('p', { class: 'muted' }, tr('النسخ على جوجل بلاي وآب ستور جاية قريب.'))), null, 560);
+    h('div', { class: 'apps-how' }, h('b', {}, tr('على أندرويد')), h('span', {}, tr('دوس «أندرويد» ونزّل الملف وافتحه — أندرويد هيسألك تأكيد التثبيت من المتصفح، وده إجراء عادي لنفس التطبيق. ولو مش عايز تنزّل ملف، استخدم «نسخة الويب» على طول من غير أي تثبيت.'))),
+    // UI-201 (قرار محمد ٢٥ ديسمبر): مفيش ادعاء بنشر على جوجل بلاي/آب ستور — التطبيقين بيتنزّلوا من الموقع أو نسخة ويب
+    h('p', { class: 'muted' }, tr('التطبيقين متاحين من الموقع: ملف أندرويد أو نسخة ويب. مش منشورين على جوجل بلاي أو آب ستور دلوقتي.'))), null, 560);
 }
 function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('button', { type: 'button', class: 'lx-play apps-btn' + (cls ? ' ' + cls : ''), onclick: appsSheet }, svgEl('<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'), h('span', {}, h('small', {}, tr('أندرويد • آيفون • ويب')), h('b', {}, tr('حمّل التطبيقات على جهازك')))); }
 
 // شريط الأزرار تحت الشاشة على الموبايل: أهم 4 حاجات في متناول الصباع
 // WB-06: خارج النطاق — رقم الشركة المعلن على صفحة عامة، مش وسيلة تعامل مع السواق.
-const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); return d ? 'tel:' + (d.startsWith('0') ? '+2' + d : d) : ''; };
+// UI-196: مفيش روابط tel: — الدالة بترجع الرقم كنص للعرض بس
+const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); return d ? (d.startsWith('0') ? '+2' + d : d) : ''; };
 function siteDock(pub) {
   const it = (ic, t, fn) => h('button', { type: 'button', onclick: fn }, icon(ic, 22), h('span', {}, t));
-  const num = pub && (pub.emergency_whatsapp || pub.company_phone); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; const tel = pub && pub.company_phone ? telHref(pub.company_phone) : '';
+  const num = pub && (pub.emergency_whatsapp || pub.company_phone); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; const tel = '';   // UI-196 (قرار محمد ٢١ ديسمبر): مفيش مكالمات تليفون في ديزل — ولا روابط tel: في صفحات الموقع
   return h('nav', { class: 'lx-dock', 'aria-label': 'اختصارات' }, it(NAV_IC.pricing, 'احسب السعر', () => siteGo('calc')), it(IC.pin, 'تتبع شحنة', () => siteGo('track')), tel ? h('a', { href: tel, 'aria-label': 'اتصل بينا' }, icon(IC.phone, 22), h('span', {}, 'اتصال')) : null,
     wa ? h('a', { href: wa, target: '_blank', rel: 'noopener' }, icon(IC.chat, 22), h('span', {}, 'واتساب')) : null, S.account ? it(IC.user, 'حسابي', openAccount) : it(IC.user, 'دخول', () => showLogin()));
 }
@@ -15244,6 +15704,7 @@ function showEntry() {
     return siteNavTo(location.pathname + location.search, false);
   }
   else if (AGENT_URL && /^#\/?signup/.test(location.hash)) showSignup(APP);   // 2026-12-09: التسجيل بقى بمطلب صريح #/signup
+  else if (AGENT_URL && (APP === 'driver' || APP === 'supplier') && !/^#\//.test(location.hash)) return showSignup(APP);   // UI-157: رابط دعوة الوكيل من غير هاش بيفتح التسجيل على طول (كود الوكيل بيتحفظ لوحده)
   else if (AGENT_URL && (APP === 'driver' || APP === 'supplier')) showLogin();   // 2026-12-09: تطبيق السائق/المورد بيفتح شاشة دخول حقيقية (كان بيفتح فورم تسجيل فمافيش سائق يقدر يدخل)
   else showLogin();
 }
@@ -15376,14 +15837,39 @@ function getAdsConfig() {
 }
 const LAND_MORE = {"problem": "إدارة شحنات النقل البري بتتوزع عادة على مكالمات متفرقة ورسايل واتساب وورق وملفات إكسل منفصلة، وده بيخلي متابعة كل رحلة ومستنداتها وحساباتها مجهود يومي محتاج وقت وتركيز، خصوصًا لما يبقى فيه أكتر من مورد وأكتر من عربية في نفس الوقت.", "solution": "ديزل منصة واحدة بتجمع صاحب البضاعة مع موردين النقل المعتمدين وأصحاب العربيات والوكلاء، وبتدي مساحة لإدارة الرحلة من الطلب لحد التسليم، مع متابعة للمستندات والحسابات الخاصة بكل عملية في مكان واحد.", "who": "المنصة موجهة لأصحاب البضاعة اللي محتاجين ينقلوا شحناتهم براحة، وكمان لموردين النقل وأصحاب العربيات والوكلاء اللي بيدوروا على عمل وتنسيق أوضح لرحلاتهم.", "features": [["شبكة موردين معتمدين", "وصول لمجموعة من موردين النقل وأصحاب العربيات والوكلاء المعتمدين على المنصة، بدل ما تدور وتتأكد من كل جهة لوحدها."], ["إدارة الرحلات في مكان واحد", "متابعة كل رحلة من لحظة الطلب لحد التسليم من خلال المنصة، من غير ما تتوه بين وسايل تواصل مختلفة."], ["تنظيم المستندات", "مستندات كل رحلة (زي الأوراق المرتبطة بالشحنة والتسليم) متجمعة ومرتبطة بالعملية نفسها، سهل ترجع لها وقت ما تحتاج."], ["متابعة الحسابات", "حسابات كل عملية نقل مربوطة بالرحلة، وده بيسهّل عليك متابعة الالتزامات المالية الخاصة بكل طرف."], ["ربط أطراف العملية", "صاحب البضاعة والمورد وصاحب العربية والوكيل، كل واحد بيشتغل من خلال نفس المنصة على نفس العملية."], ["مرونة التعامل مع أكتر من طرف", "المنصة مبنية لاستيعاب تعاملك مع أكثر من مورد وأكثر من شاحنة في الوقت نفسه دون تعارض في المتابعة."]], "steps": ["سجّل طلب النقل: تدخل بيانات الشحنة والرحلة المطلوبة على المنصة.", "اختار المورد أو العربية المناسبة: تشوف الموردين وأصحاب العربيات والوكلاء المتاحين على المنصة وتختار المناسب للرحلة.", "تابع الرحلة أول بأول: تتابع حالة الرحلة من خلال المنصة لحد ما توصل وتتسلّم.", "راجع المستندات والحسابات: بعد التسليم، تراجع مستندات الرحلة وحساباتها من نفس المكان."], "faq": [["ديزل منصة إيه بالظبط؟", "منصة بتربط صاحب البضاعة بموردين نقل معتمدين وأصحاب عربيات ووكلاء، ومعاها إدارة للرحلات والمستندات والحسابات."], ["مين يقدر يستخدم المنصة؟", "أصحاب البضاعة الذين يحتاجون إلى نقل شحناتهم، وكذلك موردو النقل وأصحاب الشاحنات والوكلاء."], ["كيف تتابع الرحلة بعد التسجيل؟", "من خلال المنصة نفسها، هتقدر تتابع حالة الرحلة من التسجيل لحد التسليم."], ["المستندات بتتسجل فين؟", "كل رحلة ليها مستنداتها الخاصة متجمعة ومرتبطة بيها جوه المنصة."], ["فيه متابعة للحسابات الخاصة بكل رحلة؟", "أيوه، حسابات كل عملية نقل مربوطة بالرحلة الخاصة بيها على المنصة."], ["لو عندي أكتر من شحنة في نفس الوقت؟", "المنصة مصممة لاستيعاب متابعة أكثر من رحلة ومورد وشاحنة في الوقت نفسه."]]};
 
+// بند ٢٠٣: العناوين كانت تلات كلمات من ورقة الكتابة (مشكلة · حل · لمين) والصفحة نص طويل من غير
+// أرقام ولا دليل. العناوين بقت بلغة الزائر، والأرقام محسوبة من بيانات المنصة نفسها (مش مكتوبة بإيد)،
+// والدليل روابط لأدوات شغالة الزائر يقدر يجرّبها بنفسه — مفيش رقم أو شهادة من عندنا.
+function statRow(C) {
+  const card = (v, l, s) => h('div', { class: 'dz-stat-c' },
+    h('div', { class: 'dz-stat-v' }, String(v)), h('div', { class: 'dz-stat-l' }, l), h('small', { class: 'dz-stat-s' }, s));
+  return h('div', { class: 'dz-stats4', style: 'margin:14px 0 0;padding:0;max-width:none;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))' },
+    card(EG_GOVS.length, 'محافظة في شبكة النقل', 'من أسوان لمطروح'),
+    card(C.steps.length, 'خطوات من الطلب للتسليم', 'طلب ← مورد ← متابعة'),
+    card(0, 'تسجيل دخول لمتابعة الرحلة', 'التتبع برقم الرحلة بس'));
+}
+function proofRow() {
+  const link = (href, label, nav) => h('a', { class: 'btn line sm', href: href, onclick: nav ? (e) => { e.preventDefault(); siteNavTo(href); } : null },
+    icon(IC.check, 14), label);
+  return h('div', { style: 'margin:12px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)' },
+    h('b', { style: 'font-size:.95em' }, 'دليل تقدر تتأكد منه بنفسك'),
+    h('div', { class: 'dz-acts', style: 'margin-top:8px;flex-wrap:wrap;gap:8px' },
+      link('/calculator', 'احسب السعر', true),
+      link('/track', 'تتبع رحلة برقمها', true),
+      link('/quote.html', 'اطلب رحلة من غير حساب', false)));
+}
 function landSections() {
   const C = LAND_MORE;
   return h('section', { class: 'dz-wrap12', style: 'margin:22px auto 0' },
     h('div', { class: 'dz-page-card', style: 'padding:18px 20px' },
-      h('h2', { style: 'margin:0 0 8px;font-size:1.1em' }, 'المشكلة / الحل / لمين'),
-      h('p', { style: 'margin:0 0 6px;font-size:.95em' }, h('b', {}, 'المشكلة: '), C.problem),
-      h('p', { style: 'margin:0 0 6px;font-size:.95em' }, h('b', {}, 'الحل: '), C.solution),
-      h('p', { style: 'margin:0;font-size:.95em' }, h('b', {}, 'لمين: '), C.who),
+      h('h2', { style: 'margin:0 0 6px;font-size:1.1em' }, 'المشكلة اللي بتواجه أصحاب الشحنات'),
+      h('p', { style: 'margin:0 0 12px;font-size:.95em' }, C.problem),
+      h('h2', { style: 'margin:0 0 6px;font-size:1.1em' }, 'إزاي ديزل بتحلها'),
+      h('p', { style: 'margin:0 0 10px;font-size:.95em' }, C.solution),
+      h('h2', { style: 'margin:0 0 6px;font-size:1.1em' }, 'مين بيستخدم ديزل'),
+      h('p', { style: 'margin:0;font-size:.95em' }, C.who),
+      statRow(C),
+      proofRow(),
       h('h2', { style: 'margin:14px 0 8px;font-size:1.1em' }, 'المميزات'),
       h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 16px' },
         C.features.map(([t, x]) => h('div', { style: 'font-size:.93em' }, h('b', {}, t + ': '), h('span', { class: 'muted' }, x)))),
@@ -15509,7 +15995,8 @@ async function siteHome() {
       h('h1', {}, "ديزل... منصتك لإدارة النقل البري الثقيل من أول نقطة للتحميل لحد التسليم"),
       h('p', {}, "بتربطك بموردين نقل معتمدين وأصحاب عربيات ووكلاء في مكان واحد، ومعاك خطوة بخطوة في متابعة الرحلة والمستندات والحسابات من البداية للنهاية."),
       h('div', { class: 'dz-p1-ctas' },
-        h('button', { type: 'button', class: 'btn purple', onclick: () => showSignup('client') }, 'اطلب رحلة'),
+        h('a', { class: 'btn purple', href: '/quote.html' }, 'اطلب رحلة — من غير حساب'),
+        h('button', { type: 'button', class: 'btn ghost', onclick: () => showSignup('client') }, 'أو اعمل حساب عميل'),
         h('a', { class: 'btn line', href: '/calculator', onclick: (e) => { e.preventDefault(); siteNavTo('/calculator'); } }, 'احسب السعر'))),
       // 2) كارت التتبع السريع
       h('div', { class: 'dz-qtrack', id: 'quick-track' },
@@ -15665,7 +16152,8 @@ async function siteCalcPage() {
         h('div', { style: 'font-size:15px;color:#CBD5E1' }, `${q.from || from.value} ← ${q.to || to.value} · ${pcMoney(q.km)} كم / ${pcMoney(q.tons_charged || q.tons)} طن`),
         h('div', { class: 'dz-calc-price' }, (q.low !== undefined && q.high !== undefined && +q.low !== +q.high) ? `من ${pcMoney(q.low)} إلى ${pcMoney(q.high)} جنيه` : `${pcMoney(q.price)} جنيه`),   // UI-021: السعر استرشادي من-إلى، مش رقم واحد
         h('p', { style: 'color:#CBD5E1;font-size:13px;margin:0 0 14px' }, 'سعر استرشادي معلن قبل ضريبة القيمة المضافة — نفس تسعيرة تطبيق العميل.'),
-        h('button', { type: 'button', class: 'btn purple', style: 'width:100%', onclick: () => showSignup('client') }, 'اطلب الرحلة')),
+        h('a', { class: 'btn purple', style: 'width:100%', href: '/quote.html' }, 'اطلب الرحلة — من غير حساب'),
+        h('button', { type: 'button', class: 'btn ghost', style: 'width:100%;margin-top:6px', onclick: () => showSignup('client') }, 'أو اعمل حساب عميل')),
       q.slabs || q.lines ? h('div', { class: 'dz-page-card', style: 'margin-top:14px' },
         h('h3', { style: 'margin:0 0 8px' }, 'لماذا السعر كذلك؟ (تفصيل الشرائح)'),
         h('table', { class: 'dz-why-tbl' },
@@ -15718,26 +16206,18 @@ async function siteCalcPage() {
 
 // ---------- صفحة التطبيقات /apps (P1) ----------
 function simpleQrSvg(text) {
-  // QR-style deterministic visual matrix (safe offline fallback, zero CDN)
+  // UI-200 (قرار محمد ٢٥ ديسمبر): الـQR كان مصفوفة عشوائية من hash (QR-style visual matrix) — أي حد يصوّره مايوصلش لحاجة.
+  //   بقى QR حقيقي من qr-mini.js (نفس المكتبة اللي شاشة التحقق بخطوتين بتستخدمها)، والاحتياطي نص واضح لو المكتبة مش محمّلة.
   try {
-    let hash = 2166136261;
-    for (let i = 0; i < text.length; i++) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 16777619); }
-    const N = 21, cell = 4; let rects = '';
-    const finder = (ox, oy) => {
-      rects += `<rect x="${ox * cell}" y="${oy * cell}" width="${7 * cell}" height="${7 * cell}" fill="#0E1330"/>`;
-      rects += `<rect x="${(ox + 1) * cell}" y="${(oy + 1) * cell}" width="${5 * cell}" height="${5 * cell}" fill="#fff"/>`;
-      rects += `<rect x="${(ox + 2) * cell}" y="${(oy + 2) * cell}" width="${3 * cell}" height="${3 * cell}" fill="#0E1330"/>`;
-    };
-    finder(0, 0); finder(N - 7, 0); finder(0, N - 7);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      if ((x < 8 && y < 8) || (x >= N - 8 && y < 8) || (x < 8 && y >= N - 8)) continue;
-      hash ^= (x * 31 + y * 17); hash = Math.imul(hash, 16777619);
-      if ((hash >>> 30) & 1) rects += `<rect x="${x * cell}" y="${y * cell}" width="${cell}" height="${cell}" fill="#0E1330"/>`;
+    const M = window.dzQR && window.dzQR.matrix ? window.dzQR.matrix(text) : null;
+    if (M && M.length) {
+      const N = M.length, cell = 4; let rects = '';
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (M[y][x]) rects += `<rect x="${x * cell}" y="${y * cell}" width="${cell}" height="${cell}" fill="#0E1330"/>`;
+      return svgEl(`<svg viewBox="0 0 ${N * cell} ${N * cell}" width="96" height="96" role="img" aria-label="QR ${text}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/>${rects}</svg>`);
     }
-    return svgEl(`<svg viewBox="0 0 ${N * cell} ${N * cell}" width="76" height="76" role="img" aria-label="QR ${text}">${rects}</svg>`);
-  } catch { return h('small', { dir: 'ltr', style: 'font-size:10px;word-break:break-all' }, text); }
+  } catch (e) { }
+  return h('small', { dir: 'ltr', style: 'font-size:10px;word-break:break-all' }, text);
 }
-
 async function siteAppsPage() {
   assistRemove(); const pub = await publicInfo(); if (S.meta) return;
   siteEvent('apps');
@@ -15771,8 +16251,12 @@ async function siteAppsPage() {
 }
 
 // ---------- /terms و /privacy (P1 — بدون إعلانات نهائياً) ----------
+// UI-186 (قرار محمد ٢٥ ديسمبر): كان فيه نسختين من النص القانوني — مختصرة جوه الموقع وكاملة على /terms.html.
+//   من دلوقتي في نسخة واحدة: الزائر بيتبعت للنص الكامل المعتمد، مفيش نص مختصر بيلغي أو يغيّر اللي في الملف الرسمي.
 async function siteTermsPage() {
-  assistRemove(); const pub = await publicInfo(); if (S.meta) return;
+  assistRemove(); if (S.meta) return;
+  if (location.pathname !== '/terms.html') { location.replace('/terms.html'); return; }
+  const pub = await publicInfo();
   document.title = 'الشروط والأحكام | Diziel - ديزل';
   mount(h('div', { class: 'dz site sb lx-site' }, siteTop(pub),
     h('main', { class: 'dz-wrap12', style: 'padding-top:26px;padding-bottom:34px' },
@@ -15788,6 +16272,9 @@ async function siteTermsPage() {
 }
 
 async function sitePrivacyPage() {
+  assistRemove(); if (S.meta) return;
+  if (location.pathname !== '/privacy.html') { location.replace('/privacy.html'); return; }   // UI-186: نسخة واحدة بس
+
   assistRemove(); const pub = await publicInfo(); if (S.meta) return;
   document.title = 'سياسة الخصوصية | Diziel - ديزل';
   mount(h('div', { class: 'dz site sb lx-site' }, siteTop(pub),
@@ -15873,7 +16360,7 @@ function portalShell(cur, ...body) {
   document.title = tr(brand());
   mount(h('div', { class: 'dz' },
     annBar(),
-    h('header', { class: 'dz-top' }, h('div', { class: 'dz-brandline' }, brandLogo('#/home'), hm ? h('a', { class: 'dz-org', href: '#/home', title: 'الرئيسية' }, hm.party.name) : null, hm && hm.roles && hm.roles.length > 1 ? h('a', { class: 'badge dz-rolechip', href: '#/roles', title: 'الدور النشط والصلاحيات', style: 'margin-inline-start:8px' }, ((hm.role_label && hm.role_label.ar) ? tr(hm.role_label.ar) : '') + ' · ' + hm.roles.length + ' أدوار') : null), h('span', { class: 'sp' }), isClient ? null : h('button', { type: 'button', class: 'btn ghost sm dz-guide-hbtn', onclick: () => guideOpen() }, icon(IC.doc, 16), h('span', { class: 'g-lbl' }, 'دليل الخطوات')), h('button', { type: 'button', class: 'btn ghost sm asst-hbtn', title: 'المساعد', 'aria-label': 'المساعد', onclick: () => assistToggle() }, '💬'), ntfBell(), isClient ? null : prefsBar('compact'), h('a', { class: 'dz-me', href: '#/me', title: 'حسابي', onclick: isClient ? (e) => { e.preventDefault(); clientQuick(); } : null }, h('span', {}, name, h('small', {}, hm ? `${KIND_LBL[hm.kind]} • ${hm.party.code}` : '')), h('u', {}, String((isClient && hm && hm.party.name) ? hm.party.name : (name || '?')).trim().charAt(0))), isClient ? h('button', { type: 'button', class: 'btn ghost sm dz-ham', title: 'القائمة', 'aria-label': 'القائمة', onclick: () => clientMenu() }, icon(IC.menu, 20)) : null,),
+    h('header', { class: 'dz-top' }, h('div', { class: 'dz-brandline' }, brandLogo('#/home'), hm ? h('a', { class: 'dz-org', href: '#/home', title: 'الرئيسية' }, hm.party.name) : null, hm && hm.roles && hm.roles.length > 1 ? h('a', { class: 'badge dz-rolechip', href: '#/roles', title: 'الدور النشط والصلاحيات', style: 'margin-inline-start:8px' }, ((hm.role_label && hm.role_label.ar) ? tr(hm.role_label.ar) : '') + ' · ' + hm.roles.length + ' أدوار') : null), h('span', { class: 'sp' }), isClient ? null : h('button', { type: 'button', class: 'btn ghost sm dz-guide-hbtn', onclick: () => guideOpen() }, icon(IC.doc, 16), h('span', { class: 'g-lbl' }, 'دليل الخطوات')), h('button', { type: 'button', class: 'btn ghost sm asst-hbtn', title: 'المساعد', 'aria-label': 'المساعد', onclick: () => assistToggle() }, emoIcon('chat')), ntfBell(), isClient ? null : prefsBar('compact'), h('a', { class: 'dz-me', href: '#/me', title: 'حسابي', onclick: isClient ? (e) => { e.preventDefault(); clientQuick(); } : null }, h('span', {}, name, h('small', {}, hm ? `${KIND_LBL[hm.kind]} • ${hm.party.code}` : '')), h('u', {}, String((isClient && hm && hm.party.name) ? hm.party.name : (name || '?')).trim().charAt(0))), isClient ? h('button', { type: 'button', class: 'btn ghost sm dz-ham', title: 'القائمة', 'aria-label': 'القائمة', onclick: () => clientMenu() }, icon(IC.menu, 20)) : null,),
     h('div', { class: 'dz-wrap' },
       // UI-010 (2026-12-22): شريط جانبي واحد بس — الجريد عمودين (236px + الباقي)، فشريط تاني
       // بينزل بالمحتوى لعمود 236px تحت ويبوّظ كل شاشات الديسكتوب. رابط «الأدوار» اندمج في الأول.
@@ -15881,7 +16368,19 @@ function portalShell(cur, ...body) {
       h('aside', { class: 'dz-rail' }, items.map(link), (hm && Array.isArray(hm.roles) && hm.roles.length > 1) ? link(['roles', 'الأدوار والصلاحيات', 'user']) : null, isClient ? null : link(['guide', 'دليل الاستخدام', 'doc']), h('hr'), null, acctItem ? link(acctItem) : null, wa ? h('a', { href: waLink(wa, `استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}: `), target: '_blank', rel: 'noopener' }, icon(IC.phone, 21), h('span', {}, 'واتساب الشركة')) : null, link(['me', 'حسابي وخروج', 'user'])),
       h('main', { class: 'dz-main p-main', id: 'pmain' }, body)),
     isClient
-      ? h('nav', { class: 'dz-tabs dz-tabs4', 'aria-label': 'التنقل الرئيسي' }, [['home', 'الطلبات', 'req', hm && hm.summary.requests_active], ['trips', 'الرحلات', 'doc', hm && hm.summary.active], ['bols', 'البوالص', 'bol', hm && hm.summary.bols_pending], ['projects', 'المشاريع', 'proj']].map(link))
+      ? h('nav', { class: 'dz-tabs dz-tabs4 dz-tabs-more', 'aria-label': 'التنقل الرئيسي' }, (() => {
+        // UI-142 (قرار محمد ٢٥ ديسمبر): على الموبايل كان فيه ٤ تابات بس والباقي مالوش طريق.
+        //   «المزيد» بيفتح كل الأقسام: غرفتي · العجز والشكاوي · خطط النقل · عقودي · الأماكن · طلباتي · العروض · طلب جديد · كشف الحساب.
+        const first4 = [['home', 'الطلبات', 'req', hm && hm.summary.requests_active], ['trips', 'الرحلات', 'doc', hm && hm.summary.active], ['bols', 'البوالص', 'bol', hm && hm.summary.bols_pending], ['projects', 'المشاريع', 'proj']];
+        const shown = new Set(first4.map((x) => x[0]));
+        const rest = items.filter((x) => !shown.has(x[0]));
+        if (acctItem && !shown.has(acctItem[0])) rest.push(acctItem);
+        const more = h('button', { type: 'button', class: 'dz-more-b', 'aria-label': 'كل الأقسام', onclick: () => {
+          const box = h('div', { class: 'dz-more-list' }, rest.map(([k, l, ic, n]) => h('a', { href: '#/' + k, class: on(k) ? 'on' : '', style: 'display:flex;align-items:center;gap:8px;padding:12px 10px;border-bottom:1px solid #eef1f5;text-decoration:none;color:inherit' }, icon(IC[ic], 20), h('span', {}, l), n ? h('span', { class: 'n' }, n) : null)));
+          modal('كل الأقسام', box, [], 460);
+        } }, icon(IC.doc, 21), h('span', {}, 'المزيد'));
+        return [...first4.map(link), more];
+      })())
       : h('nav', { class: 'dz-tabs' }, [...items.slice(0, 4), ['guide', 'الدليل', 'doc'], acctItem || null, ['me', 'حسابي', 'user']].filter(Boolean).map(link))));
   guideBoot();
   // 2026-12-07 (قرار محمد): مفيش جولة تعريفية تفتح لوحدها في تطبيق العميل

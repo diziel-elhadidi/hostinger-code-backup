@@ -77,7 +77,14 @@ body.sx{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.85 "Cairo
 .sx-nav a{color:var(--ink)!important;font-weight:600}.sx-nav a:hover{color:var(--accent-ink)!important}
 .sx-wa{width:42px;height:42px;border-radius:50%;background:#25D366;color:#fff!important;display:inline-grid;place-items:center;flex-shrink:0;margin-inline-start:auto}
 .sx-wa+.sx-btn{margin-inline-start:0}
-@media (max-width:899px){.sx-nav{display:none}.sx-top{flex-wrap:nowrap}.sx-top .sx-btn{display:none}.sx-wa{margin-inline-start:auto}}
+/* UI-179: قائمة الموبايل — تحت 900px كان مفيش أي طريق للينكات ولا للدخول */
+.sx-menu{display:none;position:relative;margin-inline-start:auto}
+.sx-menu>summary{list-style:none;cursor:pointer;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--line);border-radius:12px;font-size:20px;line-height:1}
+.sx-menu>summary::-webkit-details-marker{display:none}
+.sx-menu-p{position:absolute;inset-inline-end:0;top:52px;min-width:220px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.18);padding:8px;display:flex;flex-direction:column;z-index:50}
+.sx-menu-p a{padding:11px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-size:15px}
+.sx-menu-p a:hover{background:rgba(0,0,0,.05)}
+@media (max-width:899px){.sx-nav{display:none}.sx-top{flex-wrap:nowrap}.sx-top .sx-btn{display:none}.sx-wa{margin-inline-start:auto}.sx-menu{display:block}}
 /* شريط عنوان الصفحة */
 .sx-band{background:radial-gradient(rgba(255,255,255,.08) 1.2px,transparent 1.4px) 0 0/20px 20px,radial-gradient(60% 90% at 90% 0%,rgba(74,179,203,.3),transparent 70%),var(--navy);color:#fff;padding:30px 16px 34px}
 .sx-band-in{max-width:1080px;margin:0 auto;padding:0 clamp(0px,2vw,16px)}

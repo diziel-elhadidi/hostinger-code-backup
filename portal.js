@@ -1698,7 +1698,10 @@ async function route(ctx) {
           const ptm = String(b.pay_terms || ''); if (!['advance', 'on_delivery', 'credit'].includes(ptm)) throw bad('حدد ميعاد الدفع (pay_terms): advance (مقدم) أو on_delivery (عند التسليم) أو credit (آجل).');
           const advPct = ptm === 'advance' ? Math.trunc(+b.advance_pct) : 0; if (ptm === 'advance' && !(advPct >= 1 && advPct <= 99)) throw bad('نسبة المقدم لازم تكون من 1 لـ99.');
           if ((ptm === 'credit') !== (payM === 'credit')) throw bad('موعد الدفع وطريقة السداد غير متطابقين.');
-          const termsJson = JSON.stringify(Array.isArray(b.terms) ? b.terms.slice(0, 40).map((x) => cl(x, 40)) : ['scope', 'qty', 'sched', 'prices', 'vat', 'roadfees', 'permits', 'fines', 'pay', 'clientdata', 'packing', 'prohibited', 'docs', 'receipt', 'delivery', 'licensure', 'incident', 'privacy', 'liab', 'liability', 'cancel', 'force', 'disputes', 'amend']);   // البنود السبعة المعتمدة = الافتراضي
+          // UI-135 (قرار محمد ٢٥ ديسمبر): البنود القياسية مقفولة — العميل مايقدرش يشيل أي بند منها ولو بعت قائمة ناقصة من الـAPI.
+          //   البنود الإضافية بتتبعت في terms_text. 'liab' بند قديم اتوحد في 'liability' فمش بيتطبع في عقود جديدة.
+          const CTR_STD = ['scope', 'qty', 'sched', 'prices', 'vat', 'roadfees', 'permits', 'fines', 'pay', 'clientdata', 'packing', 'prohibited', 'docs', 'receipt', 'delivery', 'licensure', 'incident', 'privacy', 'liability', 'cancel', 'force', 'disputes', 'amend'];
+          const termsJson = JSON.stringify(CTR_STD);
           if (String(b.ins_type) !== 'insured' && String(b.ins_type) !== 'uninsured') throw bad('حدد التأمين (ins_type): insured (مؤمن) أو uninsured (غير مؤمن).');
           const insType = String(b.ins_type);
           const cargoVal = Number(b.cargo_value) > 0 ? Number(b.cargo_value) : null;

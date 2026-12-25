@@ -158,6 +158,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
           stage_clock: (() => { try { return require('./driver-stage-events').stageTimesFor(D.db, cur.code); } catch (e) { return { source: null, times: {}, skew_s: {}, warn: [] }; } })(),
           weigh: (() => { try { const WM = require('./weighmatch'); const d = WM.diffOf(cur); const st = d.out === true ? 'pending_approval' : (d.out === false ? 'ok' : 'no_data');
             return { tolerance: d.tol, load_kg: d.load, unload_kg: d.unload, diff_kg: d.diff, allowed_kg: d.allowed, state: st, label: st === 'pending_approval' ? 'مستنية موافقة' : (st === 'ok' ? 'مطابقة' : 'لا يوجد وزن بعد') }; } catch (e) { return null; } })() }) : null, history: ops.filter(o => o !== cur).slice(0, 30).map(o => Object.assign(tripView(c, o, _plc), { accept: OA.view(o, 'driver', d.code) })),
+        // UI-148 (قرار محمد ٢٥ ديسمبر): السيرفر كان بيختار رحلة جارية واحدة والباقي — حتى الجديدة المستنية قبولك —
+        //   كان بيتحط تحت «السابقة» من غير زرار قبول. دلوقتي المستني قبولك بيتبعت في قايمة لوحدها مع زرار.
+        waiting: (() => { try { return ops.filter((o) => (!cur || o.code !== cur.code) && String(o.driver || '') === String(d.code) && !TR.ACTIVE.includes(o.status)).map((o) => Object.assign(tripView(c, o, _plc), { accept: OA.view(o, 'driver', d.code) })).filter((o) => o.accept && o.accept.can_act); } catch (e) { return []; } })(),
         invites, stats: { total: ops.filter(o => o.status !== 'ملغاة').length, month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length } }), true;
     }
     if (p[1] === 'points' && method === 'POST') {

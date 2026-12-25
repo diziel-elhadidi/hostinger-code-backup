@@ -2824,7 +2824,8 @@ html[data-theme="dark"] #main .seg[aria-label="نوع المهام"] > .btn:not(
 .dz-ptrow{display:flex;gap:6px;align-items:center}
 .dz-ptrow>input{flex:1 1 auto;min-width:0}
 .dz-ptrow .pt-btns{margin-top:0;flex:0 0 auto;display:flex;gap:4px}
-.dz-ptrow .pt-ico{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1}
+.dz-ptrow .pt-ico{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1}   /* UI-226: مساحة لمس 44px */
+.dz-ptrow .pt-ico svg{width:18px;height:18px}   /* UI-226: أيقونة SVG ثابتة بدل الإيموجي */
 
 /* 2026-12-07 (محمد): الزرار الثابت ما يغطيش آخر خانة */
 .dz-req-modal .modal-b{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
