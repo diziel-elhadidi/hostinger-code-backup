@@ -123,7 +123,7 @@ function serve(p, method, c) {
       cargo: row.cargo || null, truck_type: row.truck_type || null,
       tons: Number(b && b.tons) > 0 ? Number(b.tons) : null,
       trucks_needed: Math.max(1, Number(b && b.trucks_needed) || 1),
-      status: 'جديد', source: 'تطبيق',
+      status: 'جديد', source: 'تطبيق', approval: 'بانتظار الموافقة',   // UNSET-APPROVAL: كان بيطلع من غير approval ⇒ يتعامل «معتمد» تلقائيًا
       notes: 'من عرض سعر #' + row.id + ' — سعر معروض ' + row.price + ' ' + (row.price_cur || 'EGP')
     }, u.username);
     D.db.prepare('UPDATE client_contracts SET decided_at=? WHERE id=?').run(D.now(), row.id);

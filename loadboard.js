@@ -287,7 +287,7 @@ function decide(cc, action, b, u) {
       cargo: load.cargo || null, tons: load.tons || null,
       truck_type: load.truck_type || truck.type || null,
       calc: 'بالوزن (طن)', unit: 'طن', weigh_tol: 0.003,
-      status: 'جديد',
+      status: 'جديد', approval: 'بانتظار الموافقة',   // UNSET-APPROVAL: الطلب لازم يعدي الموافقة زي أي طلب تاني
       notes: 'لوحة الأحمال ' + load.code + ' — المالك ' + (p && p.name || c.party) + ' — عربية ' + (truck.head_plate || truck.code),
     }, (u && u.username) || 'system');
   } catch (e) { throw err('مقدرتش أفتح الطلب من الحمل: ' + (e && e.message)); }

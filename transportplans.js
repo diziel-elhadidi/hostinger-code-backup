@@ -389,7 +389,7 @@ function create(opts) {
     const row = {
       date: isoDay(b.date || now()), client: String(party), from_place: r.from_place, to_place: r.to_place,
       cargo: r.cargo || r.cargo_type || null, truck_type: r.truck_type || null, tons: tons, trucks_needed: trucks,
-      status: 'جديد', source: 'تطبيق', notes: note, plan_id: r.id,
+      status: 'جديد', source: 'تطبيق', notes: note, plan_id: r.id, approval: 'بانتظار الموافقة',   // UNSET-APPROVAL
     };
     let code;
     if (insertOffer) code = insertOffer(row, by);

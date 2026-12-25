@@ -266,6 +266,7 @@ function convert(t, b, u, bad) {
         cargo: x.cargo || null, truck_type: x.truck_type || null, tons: x.tons || null,
         trucks_needed: Math.max(1, Math.trunc(Number(x.trips) || 1)),
         unit: 'طن', calc: 'بالوزن (طن)', qty_plan: x.tons || null, weigh_tol: 0.003,
+        approval: 'بانتظار الموافقة',   // UNSET-APPROVAL: الفاضي كان بيتعامل «معتمد» — الطلب لازم يعدي الموافقة
         price, status: 'تم الاتفاق', open_contract: ocCode, price_basis: 'شامل',
         notes: 'من مناقصة ' + t.code + ' — ' + (t.title || '') + (t.ref_no ? ' (رقم ' + t.ref_no + ')' : '') + ' — بند ' + (x.seq || '')
       }, u.username);
