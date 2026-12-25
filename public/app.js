@@ -2934,7 +2934,7 @@ async function route() {
     else if (k === 'docs') await pageDocs(main);
     else if (k === 'features') await pageFeatures(main);
     else if (k === 'ctrtpl') await pageContractTemplates(main);
-    else if (k === 'tasks') await pageTasksTabs(main, parts[1]);
+    else if (k === 'tasks') { S.dzTaskStatsCache = null; await pageTasksTabs(main, parts[1]); }   // بند ٢٣٨: فتح الشاشة من القايمة بيجيب الأرقام من جديد
     else if (k === 'taskcheck') await pageTaskCheck(main);
     else if (k === 'driverdocs') { if (typeof window.pageDriverDocs === 'function') await window.pageDriverDocs(main); else main.append(h('p', { class: 'err' }, 'صفحة مستندات السائقين لم تُحمّل.')); }
     else if (k === 'faceapprovals') await pageFaceApprovals(main);
@@ -3478,12 +3478,21 @@ function appTopBlock(ui, draw) {
   box.append(h('div', { style: 'padding:2px 2px 0' }, h('a', { class: 'btn ghost sm', href: '#/tasks/apps' }, 'تاب التطبيقات الكامل')));
   return box;
 }
+// بند ٢٣٨: كل ضغطة تاب كانت بتعيد بناء الشاشة وتنده /api/taskstats من جديد. الأرقام بقت تتخزن ٢٠ ثانية،
+// والكاش بيتلغى كل مرة الشاشة بتتفتح من القايمة — فالرقم ما يبقاش قديم بعد تعديل.
+async function fetchTaskStats(force) {
+  const c = S.dzTaskStatsCache, now = Date.now();
+  if (!force && c && c.at && (now - c.at) < 20000 && c.data) return c.data;
+  const d = await fetch('/api/taskstats', { headers: { 'x-requested-with': 'app' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (d) S.dzTaskStatsCache = { at: Date.now(), data: d };
+  return d;
+}
 async function pageTasksTabs(main, openCode, appKey) {
   const ui = S.ui.tasks || (S.ui.tasks = { filters: {}, sort: '-id', page: 0, search: '', hidden: new Set(), quick: '' });
   if (!ui.filters) ui.filters = {};
   const scope = ui.scope || 'الكل'; ui.scope = scope;   // 2026-12-19 (طلب المالك): الشاشة تفتح على «الكل» — الإجمالي المعروض = إجمالي الجدول   // فلتر داخلي للشاشة (مش عمود في الكيان) — مايتحطّش في ui.filters عشان مايتبعتش للسيرفر كـf.scope ويرجّع صفر   // الافتراضي: المهام المولّدة من الشغل الحقيقي
   const autoOnly = !!ui.autoOnly;
-  const stats = await fetch('/api/taskstats', { headers: { 'x-requested-with': 'app' } }).then((r) => (r.ok ? r.json() : null)).catch(() => null); S.dzTaskStats = stats;   // 2026-12-19 (طلب المالك): مصدر عدّ واحد لكل الشاشات   // عدادات التابات (إجمالي + تفريد حالات)
+  const stats = await fetchTaskStats(); S.dzTaskStats = stats;   // 2026-12-19 (طلب المالك): مصدر عدّ واحد لكل الشاشات   // عدادات التابات (إجمالي + تفريد حالات)
   const isAutoRow = (r) => (r && r._cls ? r._cls === 'auto' : (() => { const s = String(r.created_by || '').trim(); return /^(system|instinct|النظام|EM-097)$/i.test(s) || /مولّد آلي|وكيل|instinct/i.test(s) || /^agent/i.test(s) || /^main$/i.test(s) || /^النظام/.test(s); })());   // 2026-12-19: التصنيف من السيرفر (_cls)
   // 2026-12-19 (عيب تاب «مهام بشرية»: عدّاد ٣٣ وصفوف صفر): القاعدة تبقى نفس قاعدة العدّاد على السيرفر —
   // منشئ «المالك» = بشري دايمًا، ولو _cls مش موجودة أو غلط مينفعش الصف يختفي.
