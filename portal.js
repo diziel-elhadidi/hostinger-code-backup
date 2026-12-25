@@ -1692,12 +1692,16 @@ async function route(ctx) {
           const ed = /^\d{4}-\d{2}-\d{2}$/.test(String(b.end_date || '')) ? String(b.end_date) : '';
           if (!sd || !ed) throw bad('اكتب تاريخ بداية ونهاية العقد');
           if (ed <= sd) throw bad('تاريخ النهاية لازم يكون بعد تاريخ البداية');
+          // ٢٥ ديسمبر ٢٠٢٦ (PORTAL-PRICE-FIELDS-WRITABLE — قرار main ١٠:٤٠م): العميل مايحددش شروطه ولا مقدمه ولا أيام الأجل بنفسه.
+          // pay_terms · advance_pct · pay_days بتتجاهل من مدخل العميل وبتتسجل في التدقيق كـ«مرفوضة»، والقيمة بتتحدد من شروط المشروع/التسعير بعد كده.
           const payM = ['cash', 'transfer', 'credit'].includes(String(b.pay_method)) ? String(b.pay_method) : 'cash';
-          const payD = Math.trunc(+b.pay_days) || 0;
-          if (payM === 'credit' && !(payD > 0)) throw bad('السداد الآجل محتاج عدد أيام');
-          const ptm = String(b.pay_terms || ''); if (!['advance', 'on_delivery', 'credit'].includes(ptm)) throw bad('حدد ميعاد الدفع (pay_terms): advance (مقدم) أو on_delivery (عند التسليم) أو credit (آجل).');
-          const advPct = ptm === 'advance' ? Math.trunc(+b.advance_pct) : 0; if (ptm === 'advance' && !(advPct >= 1 && advPct <= 99)) throw bad('نسبة المقدم لازم تكون من 1 لـ99.');
-          if ((ptm === 'credit') !== (payM === 'credit')) throw bad('موعد الدفع وطريقة السداد غير متطابقين.');
+          const _rejected = [];
+          if (b.pay_terms != null && String(b.pay_terms) !== '') _rejected.push('pay_terms');
+          if (b.advance_pct != null && String(b.advance_pct) !== '') _rejected.push('advance_pct');
+          if (b.pay_days != null && String(b.pay_days) !== '') _rejected.push('credit_days');
+          const payD = 0;
+          const ptm = null;
+          const advPct = null;
           // UI-135 (قرار محمد ٢٥ ديسمبر): البنود القياسية مقفولة — العميل مايقدرش يشيل أي بند منها ولو بعت قائمة ناقصة من الـAPI.
           //   البنود الإضافية بتتبعت في terms_text. 'liab' بند قديم اتوحد في 'liability' فمش بيتطبع في عقود جديدة.
           const CTR_STD = ['scope', 'qty', 'sched', 'prices', 'vat', 'roadfees', 'permits', 'fines', 'pay', 'clientdata', 'packing', 'prohibited', 'docs', 'receipt', 'delivery', 'licensure', 'incident', 'privacy', 'liability', 'cancel', 'force', 'disputes', 'amend'];
@@ -1720,6 +1724,7 @@ async function route(ctx) {
           ensureCtPayCols(); D.db.prepare('UPDATE client_contracts SET pay_terms=?, advance_pct=? WHERE id=?').run(ptm, advPct || null, id);
 
           try { const NTc = require('./notify'); _notifyTyped(NTc.staffExact(['sales', 'admin', 'executive']), { title: kind2 === 'open' ? 'طلبات متعددة جديدة محتاج تسعير' : 'عقد مفتوح جديد — طلب عرض', body: `${party.name}: ${from} ← ${to} • ${dur}${kind2 === 'open' ? ' • ' + tc + ' عربية' : ''}`, url: '/staff/#/contracts', tag: 'contract-' + id }, 'offers'); } catch (e) {}
+          if (_rejected.length) { try { D.audit(u.username, 'client_payfields_rejected', 'client_contracts', String(id), { fields: _rejected, note: 'العميل بعت شروط دفع/مقدم/أجل — اترفضت واتسجلت، والقيمة بتتحدد من التسعير' }); } catch (e) {} }
           D.audit(u.username, 'contract_create', 'client_contracts', String(id), { kind: kind2 });
           return send(res, 200, { ok: true, id, contracts: contractsOf(party.code) }), true;
         }
