@@ -108,7 +108,7 @@ step() {
   local t1=$(date +%s); local dt=$((t1-t0))
   local res="PASS"
   if [ $rc -eq 124 ]; then res="FAIL(timeout)"; FAILED=1
-  elif [ $rc -eq 2 ] && [ "${ALLOW_SKIP:-0}" = "1" ]; then res="SKIP"   # INFRA-GUARD-SKIP: rc=2 يعدّي بس للخطوة المعلّمة صريحًا
+  elif [ $rc -eq 2 ] && [ "${ALLOW_SKIP:-0}" = "1" ]; then res="FAIL(SKIP-غير-مُثبت)"; FAILED=1   # 2026-12-25 (أمر محمد): التخطي في البوابة = فشل، مش نجاح
   elif [ $rc -eq 2 ]; then res="FAIL(rc2-بلا-إذن)"; FAILED=1
   elif [ $rc -ne 0 ]; then res="FAIL"; FAILED=1; fi
   # 2026-12-25 (أمر main): علامة فشل في اللوج = FAIL حتى لو rc=0 — البوابة كانت بتاخد كود الخروج بس
@@ -157,6 +157,13 @@ t1=$(date +%s); dt=$((t1-t0))
 res="PASS"
 if [ $SWEEP_RC -eq 124 ]; then res="FAIL(timeout)"; FAILED=1
 elif [ $BASE_RC -ne 0 ]; then res="FAIL(بيزلاين)"; FAILED=1; fi
+# 2026-12-25 (أمر محمد): تخطي = فشل. البوابة مايعدّيهاش حاجة مش متأكدة، حتى لو التيست نفسه
+# بيسمح بـSKIP لما البيئة ناقصة. الـSKIP يفضل مسموح في ران التيست، مش هنا.
+if [ "$res" = "PASS" ] && grep -qE "^SKIP " "$RUN/step.log"; then
+  res="FAIL(SKIP-غير-مُثبت)"; FAILED=1
+  echo "    SKIP في البوابة = فشل:"
+  grep -E "^SKIP " "$RUN/step.log" | head -10 | sed "s/^/      /"
+fi
 NAMES+=("regression-sweep (مقابل البيزلاين)"); RESULTS+=("$res"); TIMES+=("${dt}s")
 printf '%-42s %-14s %ss\n' "regression-sweep (مقابل البيزلاين)" "$res" "${dt}"
 if [ "$res" != "PASS" ] && [ "$res" != "SKIP" ]; then tail -12 "$RUN/step.log" | sed 's/^/    /'; fi
@@ -165,8 +172,8 @@ if [ "$res" != "PASS" ] && [ "$res" != "SKIP" ]; then tail -12 "$RUN/step.log" |
 if [ -n "${SHEET_SYNC_KEY:-}" ] && [ -n "${SHEET_SYNC_URL:-}" ]; then
   ALLOW_SKIP=1 step "sheet-guard" 1800 node tools/sheet-guard/guard.mjs --strict --run-tests --budget 1500 --test-timeout 180 --url "$SHEET_SYNC_URL" --header "X-Sync-Key: $SHEET_SYNC_KEY"
 else
-  NAMES+=("sheet-guard"); RESULTS+=("SKIP(مفيش أسرار)"); TIMES+=("0s")
-  printf '%-42s %-14s\n' "sheet-guard" "SKIP(مفيش أسرار)"
+  NAMES+=("sheet-guard"); RESULTS+=("FAIL(مفيش أسرار)"); TIMES+=("0s"); FAILED=1   # 2026-12-25: SKIP في البوابة = فشل
+  printf '%-42s %-14s\n' "sheet-guard" "FAIL(مفيش أسرار)"
 fi
 
 # ٤) النسخة الاحتياطية: آخر نسخة موجودة وسليمة
