@@ -24,6 +24,8 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var el = function (tag, attrs, html) { var n = document.createElement(tag); if (attrs) for (var k in attrs) { if (k === 'class') n.className = attrs[k]; else if (k === 'html') n.innerHTML = attrs[k]; else n.setAttribute(k, attrs[k]); } if (html != null) n.innerHTML = html; return n; };
+  // UI-278: dd/mm/yyyy بأرقام لاتينية باصفار — ممنوع MM/DD/YYYY (قرار ٢٠ ديسمبر ٢٠٢٦)
+  var dmy = function (v) { var d = v instanceof Date ? v : new Date(String(v).replace(' ', 'T')); if (isNaN(d.getTime())) return String(v == null ? '' : v); var p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear(); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
   var S = { me: null, admin: null, setup: null, filter: 'all', tab: 'me' };
 
@@ -352,7 +354,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         + '<td>' + esc(u.name) + '</td><td>' + esc(u.role_name) + '</td>'
         + '<td><span class="tf-badge ' + (u.class === 'mandatory' ? 'tf-off' : 'tf-opt') + '">' + esc(u.class_name) + '</span></td>'
         + '<td><span class="tf-badge ' + st[1] + '">' + st[0] + '</span>' + (!u.enabled && u.grace_until ? '<div class="tf-muted" style="font-size:12px">لحد ' + esc(u.grace_until) + '</div>' : '') + (u.login_code_exempt ? '<div class="tf-badge tf-opt" style="margin-top:4px">معفي من كود الدخول</div><div class="tf-muted" style="font-size:12px">' + esc(u.login_code_exempt_reason || 'بدون سبب مسجل') + (u.login_code_exempt_at ? ' — ' + esc(String(u.login_code_exempt_at).slice(0, 10)) : '') + '</div>' : '') + '</td>'
-        + '<td class="tf-muted">' + esc(u.last_used_at ? new Date(u.last_used_at).toLocaleDateString(dzLoc()) : '—') + '</td>'
+        + '<td class="tf-muted">' + esc(u.last_used_at ? dmy(u.last_used_at) : '—') + '</td>'
         + '<td>' + (u.enabled ? (u.recovery_left + '/8') : '—') + '</td><td class="acts" data-id="' + u.id + '"></td></tr>';
     });
     html += '</tbody></table>';

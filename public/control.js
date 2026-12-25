@@ -24,7 +24,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     if (!s) return '—';
     var d = s instanceof Date ? s : new Date(String(s).replace(' ', 'T'));
     if (isNaN(d.getTime())) return String(s);
-    return '\u200e' + d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear() + ' · ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '\u200e';
+    return '\u200e' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' · ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + '\u200e';   // UI-278: dd/mm/yyyy باصفار زي باقي الشاشات
   }
   function ago(s) {
     if (!s) return '—'; var d = new Date(String(s).replace(' ', 'T')); if (isNaN(d.getTime())) return '—';

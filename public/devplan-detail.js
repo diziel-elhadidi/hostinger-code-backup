@@ -160,7 +160,8 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     if (!v) return null;
     var d = new Date(v);
     if (isNaN(d)) return String(v);
-    try { return d.toLocaleDateString(dzLoc(), { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return String(v); }
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();   // UI-278: dd/mm/yyyy ثابتة — التنسيق المحلي القديم كان بيطلع MM/DD/YYYY على en-US
   }
 
   var ui = null;
