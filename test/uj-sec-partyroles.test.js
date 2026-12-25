@@ -125,7 +125,9 @@ const ownerOk = (code) => String((D.getRow('operations', code) || {}).owner_ok |
   const PR = require('../partyroles');
   const src = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
   const fleetGate = /kind === 'supplier' && !x\.perms\.fleet/.test(src);   // بوابة إضافة العربية/السواق بقت على perms.fleet
-  ok(PR.permsFor('supplier', {}).fleet === true && fleetGate, 'المورد بيقدر يضيف عربية (بوابة الأسطول مفتوحة)', { fleet: PR.permsFor('supplier', {}).fleet, fleetGate });
+  // ٢٥ ديسمبر ٢٠٢٦: قرار محمد ٢٢ ديسمبر خلّى الأسطول **منح صريح** (partyroles.js:52 EXPLICIT_GRANT)،
+  // فالمورد من غير منحة = false. البوابة على perms.fleet موجودة وبتنفّذ المنحة — وده اللي بيتقاس هنا.
+  ok(PR.permsFor('supplier', {}).fleet === false && PR.permsFor('supplier', { fleet: true }).fleet === true && fleetGate, 'المورد بيضيف عربية بمنحة أسطول صريحة بس، والبوابة على perms.fleet', { bare: PR.permsFor('supplier', {}).fleet, granted: PR.permsFor('supplier', { fleet: true }).fleet, fleetGate });
   const op9 = mkOp(T1);   // عربية OW-1 ومفيش عليها مورد
   const r9 = await callPortal(uSp, ['ops', op9, 'owner'], 'POST', { ok: true });
   ok(r9.code === 403 && ownerOk(op9) !== 'نعم', 'المورد مايعتمدش شحنة عربية مش بتاعته', r9);

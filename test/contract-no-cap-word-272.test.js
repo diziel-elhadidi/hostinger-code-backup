@@ -14,6 +14,9 @@ const ROOT = args.find((a) => !a.startsWith('--')) || path.join(__dirname, '..')
 const R = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const AR_CAP = ['لا تتجاوز مسؤولية', 'سقف المسؤولية', 'ثلث قيمة', 'عمولة الوساطة'];
 const EN_CAP = ['liability cap', 'brokerage commission', 'declared value'];
+// «declared value» لوحدها مش سقف — «القيمة المعلنة» اسم حقل تأمين (٤ سطور في الـi18n).
+// المسح الواسع بيستخدم النسخة الصارمة اللي بدونها، وسطور البوليصة بتفضل تمسكها.
+const EN_CAP_STRICT = EN_CAP.filter((p) => p !== 'declared value');
 const DECL_AR = 'القيمة المعلنة في البوليصة';
 const DECL_EN = 'declared value in the bill of lading';
 
@@ -42,8 +45,15 @@ const wtLine = wtIdx >= 0 ? meta[wtIdx] : '';
 if (wtIdx >= 0) scanText('meta.js', wtIdx + 1, wtLine, 'waybill_terms');
 
 // ٣) i18n-en.js وcatalog.json — كل سطر فيه نص البوليصة (فيه نسخة مسطّحة قديمة ui.92657)
+// ٢٥ ديسمبر ٢٠٢٦ (CONTRACT-NO-CAP-WORD-WIDE): الفحص كان بيبص على سطور «ديزل وسيط شحن» بس،
+// فسطر سقف مدسوس في أي مدخل تاني في الترجمة كان بيعدّي — وده اللي حصل فعلًا في i18n-en.js:18077
+// («وبسقف المسؤولية المتفق عليه» / "the agreed liability cap"). دلوقتي **كل سطر** في الملفين
+// بيتفحص بصيغ السقف، مش سطور البوليصة بس.
 for (const f of ['public/i18n-en.js', 'i18n/catalog.json']) {
-  R(f).split('\n').forEach((l, i) => { if (l.includes('ديزل وسيط شحن بين الشاحن')) scanText(f, i + 1, l, 'نص البوليصة في الترجمة'); });
+  R(f).split('\n').forEach((l, i) => {
+    if (l.includes('ديزل وسيط شحن بين الشاحن')) scanText(f, i + 1, l, 'نص البوليصة في الترجمة');
+    else { scanLine(f, i + 1, l, AR_CAP, 'صيغة سقف في الترجمة (أي مدخل)'); scanLine(f, i + 1, l, EN_CAP_STRICT, 'صيغة سقف في الترجمة (أي مدخل)'); }
+  });
 }
 
 // ٤+٥) عقدا العميل والجهة المشغّلة — بند «مسؤولية ديزل وحدودها» بس (بند الناقل في §٢ له سقفه القانوني)
