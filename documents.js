@@ -391,6 +391,8 @@ const canSection = (u, key) => !!u && (u.role === 'admin' || rolesOf(key).includ
 const uploadRolesOf = (key) => { const s = sectionOf(key); return s ? String(s.upload_roles || '').split(',').map((x) => x.trim()).filter(Boolean) : []; };
 const canUploadSec = (u, key) => !!u && (u.role === 'admin' || uploadRolesOf(key).includes(u.role));
 const canDeleteDoc = (u) => !!u && u.role === 'admin';   // الحذف أدمن بس في كل الأقسام
+// ٢٥ ديسمبر ٢٠٢٦ (UJ-DOCS-02): الحذف مقفول بقرار المالك 110220055 — الأرشفة هي البديل، وبرضه أدمن بس.
+const canArchiveDoc = (u) => !!u && u.role === 'admin';
 const visibleSections = (u) => sections().filter((s) => canSection(u, s.key)).map((s) => s.key);
 
 const normIp = (ip) => String(ip || '').replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1');
@@ -420,6 +422,8 @@ const row = (r) => r && Object.assign({}, r, {
   review: r.review || DEF_REVIEW, review_by: r.review_by || null, review_at: r.review_at || null, review_note: r.review_note || null,
   roles: String(r.visible_roles || '').split(',').filter(Boolean),
 });
+// ٢٥ ديسمبر ٢٠٢٦ (UJ-DOCS-02): الأرشفة بديل الحذف — عمود مستقل، مش deleted_at.
+try { D.db.exec('ALTER TABLE documents ADD COLUMN archived_at TEXT'); } catch (e) { /* العمود موجود */ }
 const getDoc = (id) => D.db.prepare('SELECT * FROM documents WHERE id=? AND deleted_at IS NULL').get(+id);
 
 // ---------- اقتراح الحقول (قراءة آلية — اقتراحات فقط، لا كتابة على السجل) ----------
@@ -682,6 +686,8 @@ function query(u, params, onlySections) {
   const vis = Array.isArray(onlySections) && onlySections.length ? onlySections.filter((k) => sectionOf(k)) : visibleSections(u);
   if (!vis.length) return { rows: [], total: 0, sections: [], hidden: true };
   const where = ['d.deleted_at IS NULL', `d.section IN (${vis.map(() => '?').join(',')})`];
+  // ٢٥ ديسمبر ٢٠٢٦: المؤرشف بيتشال من القائمة الافتراضية، وبيظهر بـ?archived=1
+  if (String(params.get('archived') || '') !== '1') where.push('d.archived_at IS NULL');
   const args = [...vis];
   if (section) { if (!vis.includes(section)) return { rows: [], total: 0, sections: [], forbidden: true }; where.push('d.section=?'); args.push(section); }
   if (review && REVIEW_STATES.includes(review)) { where.push('COALESCE(d.review,?) = ?'); args.push(DEF_REVIEW, review); }
@@ -1122,9 +1128,19 @@ async function route(ctx) {
       logAccess({ docId: d.id, action: 'update', u, ip, detail: keys.join(',') });
       return send(res, 200, { ok: true, doc: row(getDoc(d.id)) }), true;
     }
+    if (p[2] === 'archive' && (method === 'POST' || method === 'DELETE')) {
+      if (!canArchiveDoc(u)) throw forbid('أرشفة المستندات لمدير النظام بس.');
+      const at = method === 'POST' ? now() : null;
+      D.db.prepare('UPDATE documents SET archived_at=?, updated_at=? WHERE id=?').run(at, now(), d.id);
+      try { D.audit(u.username, at ? 'doc_archive' : 'doc_unarchive', 'documents', d.code, { name: d.name, section: d.section }); } catch {}
+      logAccess({ docId: d.id, action: at ? 'archive' : 'unarchive', u, ip });
+      return send(res, 200, { ok: true, archived_at: at }), true;
+    }
     if (method === 'DELETE') {
-      if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام بس.');   // قرار محمد 6/12
-      D.db.prepare('UPDATE documents SET deleted_at=?, updated_at=? WHERE id=?').run(now(), now(), d.id);
+      // ٢٥ ديسمبر ٢٠٢٦ (UJ-DOCS-02): الحذف العام مقفول بقرار المالك 110220055، والقفل ماكانش واصل للمستندات
+      //   لأن ليها راوت حذف خاص (كان بيسمح للأدمن يمسح أي مستند من أي قسم). مفيش deleted_at ومفيش مسح ملفات.
+      if (!canDeleteDoc(u)) throw forbid('الحذف لمدير النظام بس.');
+      throw forbid('حذف المستندات مقفول بقرار المالك 110220055 — استخدم الأرشفة بدل الحذف (POST /api/documents/:id/archive)، والأرشيف بيتشاف بـ?archived=1.');
       try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.stored))), 'حذف مستند', { by: 'system', role: 'system' }); } catch {}
       if (d.orig_stored && d.orig_stored !== d.stored) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(d.orig_stored))), 'حذف نسخة أصلية لمستند', { by: 'system', role: 'system' }); } catch {} }
       for (const v of D.db.prepare('SELECT stored FROM document_variants WHERE doc_id=?').all(d.id)) { try { require('./actionlog').purgeFileSafe(path.join(DIR, path.basename(String(v.stored))), 'حذف نسخة مستند', { by: 'system', role: 'system' }); } catch {} }
