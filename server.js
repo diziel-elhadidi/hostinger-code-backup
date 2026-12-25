@@ -70,6 +70,7 @@ try { require('./ownerrecovery').ensure(); } catch (e) { console.error('ownerrec
 try { require('./legal').warnIfMissing(); } catch (e) { console.error('legal.enforceState', e.message); }   // 2026-12-15: تحذير واضح في اللوج لو مفتاح الإجبار القانوني غايب
 try { require('./combination').ensure(); } catch (e) { console.error('combination.ensure', e.message); }   // 2026-12-15: تشكيلة الرحلة (قاطرة + مقطورة)
 try { require('./periodlock').ensure(); } catch (e) { console.error('periodlock.ensure', e.message); }
+try { require('./creditnotes').ensure(); } catch (e) { console.error('creditnotes.ensure', e.message); }   // CREDIT-NOTES-SILENT-SKIP (بند 73): جدول credit_notes على أي قاعدة — كان مش موجود على برود
 try { const _fx = require('./fxcenter').ensure(); if (_fx.failed && _fx.failed.length) console.error('fxcenter.ensure: ' + _fx.failed.join(' | ')); } catch (e) { console.error('fxcenter.ensure', e.message); }   // FX-CENTER-VIEWS-MISSING (بند 37): الـviews على أي قاعدة موجودة، مش على الجديدة بس   // 2026-12-19 (مراجعة أمنية — بند ٤): ensure() مكانش بيتنادى خالص، فجدول الأقفال والترجرز ماكانوش موجودين وقفل الفترات مش شغال
 // 2026-12-15 17:54 (main، رسالة «ضيف TM.ensure() وقت البوت» + مراجعة مستقلة): الجداول التي كانت تُنشأ كسولًا تُوجد وقت البوت.
 // جدول جديد على برود (truck_managers): أي فشل في إنشائه = البوت لا يقلع، والترانزاكشن يرجّع كل شيء.
