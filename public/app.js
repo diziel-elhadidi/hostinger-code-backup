@@ -2015,12 +2015,21 @@ async function pageMaintOrders(main) {
     const acts = h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0' });
     if (canWrite && status === 'مفتوح') acts.append(h('button', { class: 'btn sm', onclick: () => move(r.code, 'start', {}, 'بدأ التنفيذ') }, 'ابدأ التنفيذ'));
     if (canWrite && (status === 'مفتوح' || status === 'قيد التنفيذ')) {
-      const pP = h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'قطع الغيار', style: 'width:130px', value: String(r.parts_cost || '') });
-      const pL = h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'المصنعية', style: 'width:130px', value: String(r.labor_cost || '') });
-      const pO = h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'مصاريف أخرى', style: 'width:140px', value: String(r.other_cost || '') });
-      acts.append(pP, pL, pO, h('button', { class: 'btn sm', onclick: () => move(r.code, 'submit', { parts_cost: pP.value, labor_cost: pL.value, other_cost: pO.value }, 'اتقدم للاعتماد') }, 'قدّم للاعتماد بالتكلفة'));
+      // UI-249: الخانات بقت لها ليبل ظاهر + aria-label (placeholder كان بيختفي أول ما تكتب)،
+      // والتقديم والاعتماد بيعرضوا الإجمالي قبل التنفيذ.
+      const costIn = (lbl, val) => h('label', { class: 'cost-fld', style: 'display:flex;flex-direction:column;gap:2px;font-size:11px' },
+        h('span', { class: 'muted' }, lbl),
+        h('input', { type: 'number', min: '0', step: '0.01', 'aria-label': lbl, placeholder: lbl, style: 'width:130px', value: String(val || '') }));
+      const pP = costIn('قطع الغيار', r.parts_cost), pL = costIn('المصنعية', r.labor_cost), pO = costIn('مصاريف أخرى', r.other_cost);
+      const costOf = (el) => +String(el.querySelector('input').value || 0) || 0;
+      const totalOf = () => Math.round((costOf(pP) + costOf(pL) + costOf(pO)) * 100) / 100;
+      acts.append(pP, pL, pO, h('button', { class: 'btn sm', onclick: async () => {
+        const t = totalOf();
+        if (!await askConfirm(`تقديم أمر ${r.code} للاعتماد بتكلفة ${fmtNum(t)} ج.م (قطع غيار ${fmtNum(costOf(pP))} + مصنعية ${fmtNum(costOf(pL))} + أخرى ${fmtNum(costOf(pO))})؟`, 'قدّم للاعتماد')) return;
+        move(r.code, 'submit', { parts_cost: pP.querySelector('input').value, labor_cost: pL.querySelector('input').value, other_cost: pO.querySelector('input').value }, 'اتقدم للاعتماد');
+      } }, 'قدّم للاعتماد بالتكلفة'));
     }
-    if (canApprove && status === 'بانتظار الاعتماد') acts.append(h('button', { class: 'btn sm gold', onclick: () => move(r.code, 'approve', {}, 'اتعتمدت التكلفة') }, 'اعتماد التكلفة'));
+    if (canApprove && status === 'بانتظار الاعتماد') acts.append(h('button', { class: 'btn sm gold', onclick: async () => { if (!await askConfirm(`اعتماد تكلفة أمر ${r.code} بإجمالي ${fmtNum(r.total_cost || 0)} ج.م؟ المبلغ هيدخل حساب العربية.`, 'اعتمد التكلفة')) return; move(r.code, 'approve', {}, 'اتعتمدت التكلفة'); } }, 'اعتماد التكلفة'));
     if (canWrite && MAINT_ORDER_OPEN.indexOf(status) >= 0) acts.append(h('button', { class: 'btn sm danger', onclick: () => { const why = prompt('سبب إلغاء أمر الصيانة (إجباري)'); if (why === null) return; if (!String(why).trim()) return toast('اكتب سبب الإلغاء', true); move(r.code, 'cancel', { reason: why }, 'اتلغى الأمر'); } }, 'إلغاء الأمر'));
     if (acts.childNodes.length) detailBox.append(acts);
     detailBox.append(h('h4', { style: 'margin:8px 0 4px' }, 'سجل الأمر'),
