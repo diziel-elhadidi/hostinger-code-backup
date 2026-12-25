@@ -44,6 +44,11 @@ ok(near(a.agent, agent1), 'عمولة الوكيل = ' + agent1, a && a.agent);
 ok(near(a.admin, admin1) && near(a.comm, comm1), 'الإداري ' + admin1 + ' والعمولة ' + comm1, a && [a.admin, a.comm]);
 ok(near(a.invoice, inv1), 'فاتورة العميل = السعر + الإداري فوقه = ' + inv1, a && a.invoice);
 
+// المثال المعتمد بالحرف (محمد، ٢٥ ديسمبر ٢:١٧ م — «٨٠/٢/١٨»): نقلة ١٠٬٠٠٠ ←
+//   العميل ١٠٬٣٠٠ · العربية ٨٬٠٠٠ · الوكيل ٢٠٠ · ديزل ١٬٨٠٠ + ٣٠٠ إداري.
+ok(near(a.comm - a.agent, r2(P * (r.comm_pct - r.agent_pct))), 'نصيب ديزل = العمولة − الوكيل = ' + r2(P * (r.comm_pct - r.agent_pct)) + ' (١٨٪ في المثال المعتمد)', a && r2(a.comm - a.agent));
+ok(near(a.cost_budget + a.comm, P), 'العربية + العمولة = سعر العميل (٨٠٪ + ٢٠٪)', a && [a.cost_budget, a.comm]);
+
 // نفس النقلة بتأمين — بيتخصم قبل التوزيع
 const INS = 2000;
 const base2 = r2(P - INS);
