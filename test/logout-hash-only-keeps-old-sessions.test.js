@@ -47,6 +47,13 @@ const D = H.D;
   const afterRot = AT.rotate(beforeRot.refresh_token, 'dev-integration');
   H.ok('٤) بعد الخروج: توكن التحديث لسه بيطلّع access token', !!afterRot.access_token, JSON.stringify(afterRot).slice(0, 160));
 
+  // ٤ب) الحماية الحقيقية: endSessions (تغيير باسورد / تعطيل / حذف حساب) لازم تلغي التوكنات
+  const rt2 = AT.mintRefresh(uid, 'dev-stolen');
+  AT.endSessions(uid);
+  const rotAfterEnd = AT.rotate(rt2, 'dev-stolen');
+  H.ok('٤ب) endSessions بيلغي توكن التحديث (لو الجهاز اتسرق)', !!rotAfterEnd.err, JSON.stringify(rotAfterEnd).slice(0, 140));
+  H.ok('٤ب) والسبب إلغاء مش توكن غلط', rotAfterEnd.err === 'revoked', 'err=' + rotAfterEnd.err);
+
   // ٥) جلسة حساب تاني مش بتتأثر بخروج ده
   const uid2 = H.user('out-other', 'operations');
   const ck3 = H.sess(uid2);
