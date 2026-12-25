@@ -212,6 +212,10 @@ bash "$(cd "$(dirname "$0")/.." && pwd)/ops/gate-proof.sh" write "$(git -C "$REP
 if [ $DEPLOY -eq 1 ]; then
   PROD_SHA=$(git -C /home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs rev-parse --short HEAD)
   echo "بنشر فوق $PROD_SHA ..."
+  # ٢٥ ديسمبر ٢٠٢٦ (أمر محمد عبر main): نسخة قبل النشر. آخر مجلد predeploy على برود كان ٢٠٢٦-١٢-١٥،
+  # والبند رقم ٤ فوق بيفحص آخر نسخة موجودة بس — مابيعملش نسخة. الفشل هنا = ممنوع النشر.
+  SNAP_OUT=$(bash "$GATE_ROOT/ops/predeploy-snapshot.sh" "$(git -C "$REPO" rev-parse --short HEAD)" 2>&1) || { echo "ممنوع النشر — نسخة ما قبل النشر فشلت: $SNAP_OUT"; exit 1; }
+  echo "$SNAP_OUT"
   GATE_PASSED=1 bash "$REPO/ops/deploy-guarded.sh" "$PROD_SHA"   # INFRA-GUARD-SKIP: البوابة عدّت — الغلاف ما يعيدهاش || { echo "النشر فشل"; exit 1; }
   NEW=$(git -C /home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs rev-parse --short HEAD)
   echo "DEPLOYED $NEW"
