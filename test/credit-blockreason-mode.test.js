@@ -20,6 +20,6 @@ ok(/const MODES = \['warn', 'block', 'off'\]/.test(COL), 'الأوضاع الت�
 // وفحص «إيقاف الخدمة» مكانه guard() — بنقيس الاتنين في مكانهم.
 ok(/function blockReason\(clientCode, order, opts\)[\s\S]{0,160}creditCheck\(clientCode, order, opts\)/.test(COL), 'blockReason عقدها بوابة الائتمان (creditCheck) زي برود');
 ok(/if \(c\.service_stop_mode === 'off'\) return \{ ok: true, why: 'OFF' \}/.test(COL), 'وضع off في guard بيرجّع مسموح صريح');
-ok(/module\.exports = \{ setDb, supplierPayDecision, cfg,[\s\S]{0,200}\bblockReason\b/.test(COL), 'blockReason لسه مصدّرة (مش كود ميت)');
+ok(/module\.exports = \{[\s\S]{0,300}\bblockReason\b/.test(COL), 'blockReason لسه مصدّرة (مش كود ميت)');
 console.log('\nCREDIT-BLOCKREASON-MODE: '+pass+' passed, '+fail+' failed');
 process.exit(fail?1:0);

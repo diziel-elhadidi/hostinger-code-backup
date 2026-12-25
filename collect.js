@@ -379,13 +379,14 @@ function supplierPayDecision(lookup) {
 }
 
 // ---- بوابة الائتمان (2026-12-23 · أمر main) ---------------------------------
-// الإعداد credit_gate_mode: off (افتراضي) | warn | block.
-// الافتراضي off لأن حد الائتمان الافتراضي صفر (قرار محمد 230447727: الحد بيتحدد لكل عميل)
-// — تشغيل المنع على صفر بيقفل كل طلب جديد.
+// الإعداد credit_gate_mode: block (افتراضي) | warn | off.
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٢ م — «منع فوق الحد»): الافتراضي منع، مش تحذير.
+// الائتمان صفر = مفيش بوابة خالص (credit-gate.evaluate بيرجّع مسموح من أول سطر)، فالمنع الافتراضي
+// ما بيقفلش العملاء الجداد. القيمة الغلط في الإعداد بترجع للافتراضي (منع) — مش تفتح بالغلط.
 function creditMode() {
-  let m = 'off';
-  try { const s = DB().getSettings() || {}; m = String(s.credit_gate_mode || 'off').trim().toLowerCase(); } catch (e) { m = 'off'; }
-  return (m === 'warn' || m === 'block') ? m : 'off';
+  let m = 'block';
+  try { const s = DB().getSettings() || {}; m = String(s.credit_gate_mode == null ? 'block' : s.credit_gate_mode).trim().toLowerCase(); } catch (e) { m = 'block'; }
+  return (m === 'warn' || m === 'block' || m === 'off') ? m : 'block';
 }
 // الأرقام والسبب — مش بترمي. reason = null يعني مسموح.
 function creditCheck(clientCode, order, opts) {
