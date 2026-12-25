@@ -62,8 +62,8 @@
     <h3>استثناءات البوابة (آخر ٣٠ يوم)</h3>
     <div id="ovrmsg" class="muted">—</div>
     <table>
-      <thead><tr><th>مين</th><th>إمتى</th><th>النقلة</th><th>المبلغ الناقص</th><th>السبب</th></tr></thead>
-      <tbody id="ovrrows"><tr><td colspan="5" class="muted">—</td></tr></tbody>
+      <thead><tr><th>مين</th><th>إمتى</th><th>النقلة</th><th>المبلغ الناقص</th><th>السبب</th><th>الصلاحية دلوقتي</th></tr></thead>
+      <tbody id="ovrrows"><tr><td colspan="6" class="muted">—</td></tr></tbody>
     </table>
   </div>
   <div class="muted">warn = بتسجل ومش بتمنع · block = بتمنع · off = مطفية. تغيير الوضع من الإعدادات للمالك/الأدمن، وكل تغيير بيتسجل في التدقيق.</div>
@@ -97,9 +97,12 @@
         el('ovrmsg').textContent = ov.error ? ('مش قادر أقرا الاستثناءات: ' + ov.error) : (orows.length + ' استثناء في آخر ' + (ov.days || 30) + ' يوم');
         el('ovrrows').innerHTML = orows.length
           ? orows.map(function (x) {
-              return '<tr><td>' + esc(x.username || '—') + '</td><td class="muted">' + esc(x.at ? String(x.at).slice(0, 16).replace('T', ' ') : '—') + '</td><td>' + esc(x.op || '—') + '</td><td>' + esc(x.missing == null ? '—' : x.missing) + '</td><td class="muted">' + esc(x.reason || '—') + '</td></tr>';
+              var st = x.state || {};
+              var ST = { active: 'مفتوحة', revoked: 'اتسحبت', expired: 'انتهت', none: 'مفيش منحة', unknown: 'مش معروف' };
+              var stTxt = ST[st.status] || ST.unknown;
+              return '<tr><td>' + esc(x.username || '—') + '</td><td class="muted">' + esc(x.at ? String(x.at).slice(0, 16).replace('T', ' ') : '—') + '</td><td>' + esc(x.op || '—') + '</td><td>' + esc(x.missing == null ? '—' : x.missing) + '</td><td class="muted">' + esc(x.reason || '—') + '</td><td><span class="pill ' + (st.active ? 'block' : 'off') + '">' + esc(stTxt) + '</span></td></tr>';
             }).join('')
-          : '<tr><td colspan="5" class="muted">مفيش استثناءات</td></tr>';
+          : '<tr><td colspan="6" class="muted">مفيش استثناءات</td></tr>';
       })
       .catch(function (e) { el('msg').innerHTML = '<span class="err">' + esc(e && e.message || 'خطأ') + '</span>'; });
   }

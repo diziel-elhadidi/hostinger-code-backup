@@ -60,6 +60,7 @@ function overrides() {
           op: r.code || d.op || d.operation || d.code || '',
           missing: d.missing != null ? d.missing : (d.missing_amount != null ? d.missing_amount : null),
           reason: d.reason || d.why || d.note || '',
+          state: (() => { try { return require('./gateoverride').stateOf(r.username || d.username || ''); } catch (e) { return { active: false, status: 'unknown' }; } })(),
         };
       }),
     };

@@ -47,5 +47,23 @@ ok('شاشة البوابات فيها قسم الاستثناءات', /استث
 ok('القسم بيعرض «مفيش استثناءات» بدل ما يختفي', /مفيش استثناءات/.test(hsrc));
 ok('العمود الأربعة + السبب موجودين', /مين/.test(hsrc) && /إمتى/.test(hsrc) && /النقلة/.test(hsrc) && /المبلغ الناقص/.test(hsrc) && /السبب/.test(hsrc));
 
+// ٤) حالة الصلاحية دلوقتي (تحديث main ٢٥ ديسمبر): الصف لازم يقول إن الاستثناء **لسه مفتوح**
+// ولا **اتشال** — استثناء اتمنح واتسحب يبان «اتسحبت»، مش يبان كأنه مفتوح.
+const GO = require('../gateoverride');
+const caps = require('../caps');
+ok('من غير منحة: الحالة none', GO.stateOf('ops9').status === 'none', JSON.stringify(GO.stateOf('ops9')));
+ok('الصف في الشاشة شايل الحالة', !!r0.state && r0.state.status === 'none', JSON.stringify(r0.state));
+caps.grant({ subject: 'ops9', cap: GO.CAP, by: 'owner', until: null, note: 'test' });
+ok('بعد المنح: active', GO.stateOf('ops9').status === 'active' && GO.stateOf('ops9').active === true, JSON.stringify(GO.stateOf('ops9')));
+ok('الشاشة بتوري الصف مفتوح', WG.overrides().rows.find((r) => r.username === 'ops9').state.active === true);
+D.db.prepare('UPDATE caps SET revoked_at=? WHERE subject=? AND cap=?').run(new Date().toISOString(), 'ops9', GO.CAP);
+const stR = GO.stateOf('ops9');
+ok('بعد السحب: revoked مش active', stR.status === 'revoked' && stR.active === false, JSON.stringify(stR));
+ok('الشاشة بتوري الصف اتسحب', WG.overrides().rows.find((r) => r.username === 'ops9').state.status === 'revoked');
+caps.grant({ subject: 'ops7', cap: GO.CAP, by: 'owner', until: new Date(Date.now() - 864e5).toISOString(), note: 'test' });
+ok('منحة منتهية: expired', GO.stateOf('ops7').status === 'expired', JSON.stringify(GO.stateOf('ops7')));
+const hsrc2 = fs.readFileSync(path.join(__dirname, '..', 'public', 'gates.html'), 'utf8');
+ok('الشاشة فيها عمود الصلاحية بالحالات', /الصلاحية دلوقتي/.test(hsrc2) && /اتسحبت/.test(hsrc2) && /انتهت/.test(hsrc2) && /مفتوحة/.test(hsrc2));
+
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

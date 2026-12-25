@@ -40,6 +40,21 @@ function has(u) {
   } catch (e) { return false; }
 }
 
+// حالة الصلاحية دلوقتي لشخص بالاسم — للعرض في شاشة البوابات (أمر-٢٧٧):
+// استثناء اتمنح واتشال لازم يبان «اتسحبت»، مش يبان كأنه مفتوح.
+// status: active (شغالة) · revoked (اتسحبت) · expired (انتهت) · none (مفيش منحة) · unknown (تعذّر القراءة)
+function stateOf(username) {
+  const un = norm(username);
+  if (!un) return { active: false, status: 'unknown' };
+  try {
+    const r = D.db.prepare('SELECT granted_at, revoked_at, expires_at FROM caps WHERE subject=? AND cap=? ORDER BY id DESC LIMIT 1').get(un, CAP);
+    if (!r) return { active: false, status: 'none' };
+    if (r.revoked_at) return { active: false, status: 'revoked', at: r.revoked_at };
+    if (r.expires_at && String(r.expires_at) <= nowISO()) return { active: false, status: 'expired', at: r.expires_at };
+    return { active: true, status: 'active', at: r.granted_at || null };
+  } catch (e) { return { active: false, status: 'unknown' }; }
+}
+
 function bad(msg, status) { const e = new Error(msg); e.status = status || 400; return e; }
 
 // المنح: المالك وحده، لحساب موجود بالاسم، بسبب مكتوب
@@ -105,4 +120,4 @@ function decide(u, input, opCode, r) {
   return { ok: true, allowed: true, why, log };
 }
 
-module.exports = { CAP, LABEL, MIN_REASON, has, grant, revoke, rows, decide, reasonOf };
+module.exports = { CAP, LABEL, MIN_REASON, has, grant, revoke, rows, stateOf, decide, reasonOf };
