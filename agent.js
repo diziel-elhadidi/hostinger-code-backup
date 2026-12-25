@@ -197,6 +197,39 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         EX.sendStored(res, url, row.stored, row.name || 'file', nf); return true;
       }
     }
+    // UJ-DISP-03 (٢٥ ديسمبر ٢٠٢٦ · قرار main): بلاغ الوكيل من تطبيقه — نفس شكل بلاغ العميل:
+    // نفس جدول النزاعات والحوادث، مربوط بالنقلة وبالمرحلة المسجّلة، وبيروح لنفس فريق التشغيل.
+    if (p[1] === 'reports' && !p[2] && method === 'POST') {
+      const b = await readBody(req);
+      const SG = require('./stages');
+      const c = K.computeAll();
+      const LK = require('./links'); const dset = LK.agentDriverSet(a.code), pset = LK.agentPartySet(a.code);
+      const myOps = c.R.operations.filter((o) => (!K.TEST_FLAG(o) || require('./db').isTestVal(a.is_test)) && o.status !== 'ملغاة' && (dset.has(o.driver) || pset.has(o.supplier)));
+      const _LS = D.getSettings().lists || {}; const types = _LS.incident_types || [];
+      const type = types.includes(String(b.type || '').trim()) ? String(b.type).trim() : (types[0] || 'أخرى');
+      const details = String(b.details || '').trim().slice(0, 1500); if (details.length < 5) throw bad('اكتب تفاصيل المشكلة');
+      let op = null; if (b.shipment) { const o = myOps.find((r) => String(r.code) === String(b.shipment)); if (!o) throw nf('الرحلة غير موجودة'); op = o.code; }
+      let opStage = null;
+      if (b.stage != null && String(b.stage).trim() !== '') {
+        if (!op) throw bad('اختار الرحلة الأول عشان البلاغ يتربط بالمرحلة');
+        const st = Number(b.stage); if (!SG.CLIENT_STAGES.includes(st)) throw bad('المرحلة دي مش من مراحل الشحنة');
+        let rec = false; try { rec = SG.has(op, st); } catch (e) { rec = false; }
+        if (!rec) throw bad('المرحلة «' + (SG.NAMES[st] || st) + '» لسه ما اتسجلتش على الرحلة — اختار مرحلة وصلتلها فعلاً.');
+        opStage = st;
+      }
+      const openCnt = D.db.prepare("SELECT COUNT(*) c FROM incidents WHERE party=? AND status='مفتوح'").get(a.code).c;
+      if (openCnt >= 20) throw bad('عندك بلاغات كتير مفتوحة. فريق ديزل هيراجعها ويرد عليك قبل ما ترفع بلاغ جديد.');
+      const NTm = require('./notify');
+      const code = D.tx(() => D.insert('incidents', {
+        date: K.todayISO(), type, status: 'مفتوح', severity: 'متوسط',
+        title: (type + (op ? ' • ' + op : '') + (opStage ? ' • ' + SG.NAMES[opStage] : '') + ' • ' + a.name).slice(0, 120),
+        operation: op, op_stage: opStage, party: a.code, details, reported_by: 'من التطبيق: ' + (u.name || u.username)
+      }, u.username));
+      try { NTm.safe(() => NTm.notify(NTm.staff([...M.MANAGERS, 'operations']), { title: 'بلاغ جديد من وكيل', body: a.name + ': ' + details.slice(0, 120), url: '/staff/#/incidents/' + encodeURIComponent(code), type: 'incident' })); } catch (e) {}
+      if (opStage) { try { require('./pflow').event(op, 'agent_report', 'agent', u.username, null, 'بلاغ الوكيل على المرحلة «' + SG.NAMES[opStage] + '»: ' + details.slice(0, 120), 'agent'); } catch (e) {} }
+      D.audit(u.username, 'agent_report', 'incidents', code, { operation: op, stage: opStage, type });
+      return send(res, 200, { ok: true, code, operation: op, stage: opStage }), true;
+    }
     throw nf();
   }
   if (p[0] !== 'agents') return false;
