@@ -324,8 +324,8 @@ function linesFor(o) {
     lines = [{ description: 'قيمة النقل (الإجمالي المحسوب على النقلة)', qty: null, unit: null, unit_price: null, line_total: sub0 }];
   }
   if (adminAmt > 0) {
-    const pctTxt = String(Math.round(afp * 1000) / 10);
-    lines = lines.concat([{ description: 'رسوم إدارية ' + pctTxt + '٪', qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
+    // UI-098: النسبة على سطر الفاتورة من pct.js (كسر في التخزين · نسبة في العرض)
+    lines = lines.concat([{ description: 'رسوم إدارية ' + require('./pct').pctText(afp, 1), qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
     subtotal = r2(subtotal + adminAmt);
   }
   // رسم البوليصة الورقية بند مارّ على العميل — بيتضاف بعد أي إعادة بناء للسطور (سطر «قيمة النقل»)
@@ -575,7 +575,8 @@ function printHtml(inv) {
   const _baseLabel = (_base === 'undetermined' && N(inv.vat_amount) > 0) ? 'محسوب وقت الإصدار' : VAT_BASE_LABEL[_base];
   const vatNote = ' — الوعاء: ' + _baseLabel;
   // 2026-12-17 (قرار محمد): صفر يبقى صفر — نسبة النقلة ٠ ما ترجعش لنسبة الإعداد العام في الطباعة
-  const vatRateShow = (inv.vat_rate != null && inv.vat_rate !== '') ? Math.round(N(inv.vat_rate) * 1000) / 10 : Math.round(N(setting('vat_rate') || 0.14) * 1000) / 10;
+  // UI-098: عرض النسبة من مكان واحد (pct.js) — كسر في التخزين، نسبة في العرض.
+  const vatRateText = require('./pct').pctText((inv.vat_rate != null && inv.vat_rate !== '') ? N(inv.vat_rate) : N(setting('vat_rate') || 0.14), 1);
   const rows = lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${l.qty != null ? esc(l.qty) : '—'}</td><td>${esc(l.unit || '—')}</td><td>${l.unit_price != null ? money(l.unit_price, inv.currency) : '—'}</td><td>${money(l.line_total, inv.currency)}</td></tr>`).join('');
   const payRows = pays.length ? pays.map((p) => `<tr><td>${esc(p.at.slice(0, 10))}</td><td>${esc(p.method || '—')}</td><td><span dir="ltr" style="unicode-bidi:isolate">${esc(p.reference || '—')}</span></td><td>${money(p.amount, p.currency || inv.currency)}</td></tr>`).join('') : '<tr><td colspan="4">لا توجد دفعات مسجلة</td></tr>';
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة ${esc(inv.invoice_no)}</title>
@@ -601,7 +602,7 @@ th{background:#eef2f6}
 <table><tr><th style="width:70px">العميل</th><td>${esc(inv.party_name || inv.party_code || '—')}</td><th style="width:70px">النقلة</th><td><span dir="ltr" style="unicode-bidi:isolate">${esc(inv.op_code || '—')}</span></td></tr></table>
 <table><thead><tr><th>البند</th><th style="width:60px">الكمية</th><th style="width:60px">الوحدة</th><th style="width:110px">السعر</th><th style="width:120px">الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
 <table class="tot"><tr><td class="k">الإجمالي قبل الضريبة</td><td class="v">${money(inv.subtotal, inv.currency)}</td></tr>
-<tr><td class="k">ضريبة القيمة المضافة (${vatRateShow}٪)${vatNote}</td><td class="v">${money(inv.vat_amount, inv.currency)}</td></tr>
+<tr><td class="k">ضريبة القيمة المضافة (${vatRateText})${vatNote}</td><td class="v">${money(inv.vat_amount, inv.currency)}</td></tr>
 <tr class="big"><td class="k">الإجمالي</td><td class="v">${money(inv.total, inv.currency)}</td></tr>
 <tr><td class="k">المدفوع</td><td class="v">${money(paid, inv.currency)}</td></tr>
 <tr><td class="k">المتبقي</td><td class="v">${money(r2(N(inv.total) - paid), inv.currency)}</td></tr></table>
