@@ -608,7 +608,9 @@ function otpSay(el, txt) {
 }
 function showLogin(note) { siteEvent('login'); siteEntryState('#login');
   assistRemove(); const app = APP || 'staff';
-  const err = h('div', { class: 'err' }); const u = h('input', { autocomplete: 'username', autofocus: true, dir: 'auto' }), p = h('input', { type: 'password', autocomplete: 'current-password', 'data-dz-eye': '1' });
+  const err = h('div', { class: 'err' }); const u = h('input', { autocomplete: 'username', autofocus: true, dir: 'auto', inputmode: 'text', autocapitalize: 'off', spellcheck: false }), p = h('input', { type: 'password', autocomplete: 'current-password', 'data-dz-eye': '1' });
+  // UI-292: أرقام عربي (٠١٠…) ما كانتش بتتحول — اللي بيكتب رقمه بأرقام عربي كان بيفشل دخول من غير ما يفهم ليه
+  const dzDigits = (x) => String(x || '').replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
   // مراحل الدخول (51835528 + 51845370): بيانات → كود تحقق (إيميل/تطبيق) → أو إضافة إيميل جوجل للموظف اللي مالوش
   // 2026-12-19 (عيب: شاشة الدخول مش بتنقل لخطوة الكود): لو السيرفر طلب كود، الخطوة تتخزن في متغيّر عام
   // فلو الشاشة اتعادت (boot/401/رسم تاني) ترجع على خطوة الكود مش على اليوزر/الباسورد.
@@ -668,7 +670,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     if (stage === 'totp') { if (!totpTimer) startTotp(); } else if (totpTimer) { clearInterval(totpTimer); totpTimer = null; }
     resendLine.style.display = (stage === 'otp' || stage === 'addmail-otp') ? '' : 'none';
     backRow.style.display = stage ? '' : 'none';
-    if (titleEl) { const ft = FG_T[stage]; titleEl.textContent = ft ? ft[0] : (SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); noteEl.textContent = ft ? ft[1] : noteTxt; }
+    if (titleEl) { const ft = FG_T[stage]; titleEl.textContent = ft ? ft[0] : (SITE ? 'ادخل برقم موبايلك أو اسم المستخدم' : APPS[APP].t); noteEl.textContent = ft ? ft[1] : noteTxt; }
     fgReqPane.style.display = stage === 'fg-req' ? '' : 'none';
     fgCodePane.style.display = stage === 'fg-code' ? '' : 'none';
     fgNewPane.style.display = stage === 'fg-new' ? '' : 'none';
@@ -682,7 +684,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
       if (stage === 'fg-code') { const j = await api('pwreset/verify', { method: 'POST', body: { key: fgKey, code: cells2.value() } }); fgToken = j.reset_token; stage = 'fg-new'; draw(); setTimeout(() => pw1.focus(), 30); return; }
       if (stage === 'fg-new') { await api('pwreset/confirm', { method: 'POST', body: { reset_token: fgToken, password: pw1.value, password2: pw2.value } }); showLogin('اتغيرت كلمة المرور. ادخل بالجديدة.'); return; }
       if (stage === 'fg-email') { const jm = await api('pwreset/email-request', { method: 'POST', body: { key: fgPhone.value.trim(), email: fgMailIn.value.trim() } }); if (jm && jm.ok) { stage = 'fg-req'; fgNoEmail = false; err.textContent = ''; fgMsg.textContent = tr(jm.msg || 'تم تسجيل طلبك.'); draw(); return; } err.textContent = tr((jm && jm.msg) || 'تعذّر تسجيل الطلب الآن، حاول مرة أخرى أو تواصل مع الدعم'); return; }
-      const body = { username: u.value, password: p.value };
+      const body = { username: dzDigits(u.value).trim(), password: p.value };   // UI-292
       if (stage === 'otp') { if (S.devCode) body.device_code = cells.value(); else body.otp = cells.value(); if (rem.checked) body.remember = 1; }
       if (stage === 'totp') { body.code = cells.value(); if (rem.checked) body.remember = 1; }
       if (stage === 'addmail' || stage === 'addmail-otp') { body.new_email = emIn.value.trim(); if (stage === 'addmail-otp') body.new_email_otp = cells.value(); }
