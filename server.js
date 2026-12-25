@@ -4243,6 +4243,14 @@ const SETTINGS_NOT_SAVED = [];
           const _pg = require('./payoutgate').enforce(o.code, u, b);
           if (!_pg.ok) throw bad(_pg.message);
         }
+        {   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): حارس حق صاحب العربية (ownerlock) بيتوصل بمسار الصرف الحقيقي —
+          //   اعتماد التسوية هو اللي بيفتح صرف مستحق المالك. الحارس كان مبني ونداءاته صفر.
+          //   الفشل = ٤٠٩ OWNERLOCK_* (مش ٤٠٠ ومش عدّي).
+          const _SG = require('./spendgate');
+          let _paid = 0;
+          try { _paid = Number(D.db.prepare("SELECT COALESCE(SUM(net),0) n FROM ledger WHERE operation=? AND type='سداد لمورد' AND COALESCE(void,'')<>'نعم'").get(o.code).n) || 0; } catch (e) { _paid = 0; }
+          _SG.check({ entity: 'operations', code: o.code, amount: o.sinv, cur: 'EGP', requester: o.created_by || null, party: o.supplier || null, operation: o.code, user: u, bad: bad, NT: NT, payout: true, alreadyPaid: _paid });
+        }
         {
           const owners = [o._o1, o._o2].filter(Boolean);
           if (!owners.length) throw bad('النقلة ليس لها مالك سيارة مسجل — لا يوجد حساب معتمد للصرف.');
