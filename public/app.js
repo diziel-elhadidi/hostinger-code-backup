@@ -3747,8 +3747,11 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const key2 = uiKey;
     const loaded = list[key2] != null;
     const rows = list[key2] || [];
+    const errs = S.savedFErr || (S.savedFErr = {});
+    const loadF = async () => { errs[key2] = ''; try { const d = await api('savedfilters?entity=' + encodeURIComponent(key)); list[key2] = d.rows || []; draw(); } catch (e) { errs[key2] = (e && e.message) || 'تعذّر التحميل'; draw(); } };   // UI-235: الفشل بيتقال مش بيتحول لقايمة فاضية
     const picker = !loaded
-      ? h('button', { class: 'btn ghost', onclick: async () => { try { const d = await api('savedfilters?entity=' + encodeURIComponent(key)); list[key2] = d.rows || []; draw(); } catch { list[key2] = []; } } }, 'فلاتر محفوظة')
+      ? h('button', { class: 'btn ghost', onclick: loadF }, 'فلاتر محفوظة')
+      : errs[key2] ? h('span', { class: 'err', style: 'font-size:12px;display:inline-flex;gap:6px;align-items:center' }, 'تعذّر تحميل الفلاتر: ' + errs[key2], h('button', { class: 'btn ghost sm', onclick: () => { delete list[key2]; loadF(); } }, 'حاول تاني'))
       : (rows.length ? h('select', { style: 'width:auto;min-width:170px', onchange: (e) => {
         const f = rows.find(x => String(x.id) === e.target.value); e.target.value = ''; if (!f) return;
         const sp = new URLSearchParams(f.query); const nf = {};
