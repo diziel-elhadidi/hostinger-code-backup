@@ -55,14 +55,21 @@ function quotaRefresh(home, dataDir) {
     // 2026-12-15 18:08 (main): مجلدات الحفر المؤقتة مستبعدة — وجودها وقت القياس بيدي رقم كاذب
     // قرار main 2026-12-20: du -sk بيعدّ بلوكات ٤ كيلو فبيقرا أعلى من الحقيقة (٩٣.٣٩ مقابل ٩١.١٤).
     // -sb بيرجّع مجموع البايتات الفعلية، فالمؤشر مايكذبش في الاتجاهين.
-    const p = spawn('du', ['-sb', '--max-depth=0', home], { stdio: ['ignore', 'pipe', 'ignore'] });
+    // 2026-12-22 (أمر محمد 221884181 · بند ٣): مصدر واحد للرقم. القياس بقى من نفس دالة الحارس
+    // (quotaguard.realBytes: كتلة حقيقية، بلا symlink، والهارد-لينك مرة) مش du -sb.
+    // بنشغّله في عملية منفصلة عشان المشي على ٨٨ جيجا مايقفلش الـevent loop ٦ ثواني.
+    const qgPath = path.join(__dirname, 'quotaguard');
+    const script = 'const Q=require(process.argv[1]);process.stdout.write(String(Q.realBytes(process.argv[2])))';
+    const p = spawn(process.execPath, ['-e', script, qgPath, home], { stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', (b) => { out += b; });
     p.on('close', () => {
-      const bytes = parseInt(String(out).trim().split(/\s+/)[0], 10);
+      const bytes = parseInt(String(out).trim(), 10);
       if (bytes > 0) {
         _q.used = bytes / 1073741824; _q.at = Date.now();
-        try { fs.writeFileSync(quotaStateFile(dataDir), JSON.stringify({ used: _q.used, at: _q.at })); } catch (e) {}
+        // بنحافظ على أي مفاتيح تانية في الملف (زي reclaimable اللي بيكتبه الحارس)
+        let prev = {}; try { prev = JSON.parse(fs.readFileSync(quotaStateFile(dataDir), 'utf8')) || {}; } catch (e) { prev = {}; }
+        try { fs.writeFileSync(quotaStateFile(dataDir), JSON.stringify(Object.assign({}, prev, { used: _q.used, at: _q.at }))); } catch (e) {}
       }
       _q.busy = false;
     });
