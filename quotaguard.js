@@ -29,14 +29,22 @@ const KEEP_NAMES = new Set([
   'private-backups-diziel', 'nodejs', 'ops-data', 'backups', 'backups-protected',
   'backups-archive', 'arch', 'ts-work', 'prod6b', 'proddata-relA', 'wt-c51', 'wt-merge-integ-1222',
 ]);
-const isProtectedName = (name) => {
+// 2026-12-25: الاستثناء بقى بالقايمة مش بالاسم. النسخ الشرعية بس هي المحمية،
+// ومجلدات النسخ بتتعدّ وتتبلّغ (تحذير) — مش بتتمسح.
+const PROTECTED_DIRS = new Set([
+  'private-backups-diziel', 'nodejs', 'ops-data', 'backups', 'backups-protected', 'backups-archive',
+  'arch', 'ts-work', 'prod6b', 'proddata-relA', 'wt-c51', 'wt-merge-integ-1222',
+]);
+// أسماء النسخ الشرعية الفعلية (سلسلة الليلية + أرشيف اليوم)
+const PROTECTED_RE = /^(Diziel-backup-auto-\d{4}-\d\d-\d\d-\d{4}\.(dzbk|zip)|dz-\d{4}-\d\d-\d\d-\d{4}\.dzbk)$/;
+function isProtectedName(name) {
   const n = String(name || '');
-  if (KEEP_NAMES.has(n)) return true;
-  if (/backup/i.test(n)) return true;                 // أي اسم فيه backup
-  if (/\.db$/i.test(n)) return true;                  // أي داتابيز
-  if (/^proddata-/.test(n)) return true;              // نسخ داتا برود
-  return false;
-};
+  if (PROTECTED_DIRS.has(n)) return true;
+  if (PROTECTED_RE.test(n)) return true;                 // النسخ الشرعية بالاسم الدقيق
+  if (/^proddata-/.test(n)) return true;
+  if (/\.(db|dzbk)$/i.test(n)) return true;              // الداتابيز والنسخ المشفرة
+  return false;                                          // ← أي اسم تاني (فيه backup أو لأ) قابل للفحص
+}
 
 function pctOf(usedGb, quotaGb) { return quotaGb > 0 ? (usedGb * 100) / quotaGb : 0; }
 
@@ -117,6 +125,25 @@ function isPushed(dir) {
 }
 
 const LOG_FILE = '/home/u203575446/private-backups-diziel/quota-guard.log';
+// عدّاد بصمة النسخ — قراءة فقط، بيتنادى من tick()
+const BACKUP_ROOTS = [
+  '/home/u203575446/private-backups-diziel',
+  '/home/u203575446/domains/dashboard.diziel.app/ops-data/backups',
+  '/home/u203575446/domains/dashboard.diziel.app/ops-data/backups-protected',
+  '/home/u203575446/domains/dashboard.diziel.app/ops-data/backups-archive',
+  '/home/u203575446/domains/test.diziel.app/ops-data/backups',
+  '/home/u203575446/domains/test.diziel.app/ops-data/backups-protected',
+  '/home/u203575446/domains/test.diziel.app/private-backups-diziel',
+  '/home/u203575446/.cagefs/tmp/diziel-archive',
+];
+function backupFootprint() {
+  const rows = []; let total = 0;
+  for (const r of BACKUP_ROOTS) { let mb = 0; try { mb = Math.round(realBytes(r) / 1048576); } catch (e) { mb = 0; } rows.push({ path: r, mb }); total += mb; }
+  const rec = { at: new Date().toISOString(), total_mb: total, rows };
+  try { fs.appendFileSync(LOG_FILE, 'BACKUP-FOOTPRINT ' + total + 'MB ' + rows.map((x) => x.path.split('/').slice(-2).join('/') + '=' + x.mb).join(' . ') + '\n'); } catch (e) {}
+  return rec;
+}
+
 const DEFAULT_STATE_FILE = path.join(__dirname, '..', 'ops-data', 'quota-state.json');
 function audit(rec, logFile) { try { fs.appendFileSync(logFile || LOG_FILE, JSON.stringify(rec) + '\n'); } catch (e) { } }
 // 2026-12-22 (قاعدة محمد 221862580): الووركتري مايتمسحش بحارس أوتوماتيك — بيتبلّغ عنه بس.
@@ -258,7 +285,12 @@ function tick(opts) {
   const quota = o.quotaGb || QUOTA_GB;
   const used = o.usedGb != null ? o.usedGb : dirGb(o.home || '/home/u203575446');
   const pct = pctOf(used, quota);
-  if (!shouldClean(used, quota, o.triggerPct)) return { cleaned: false, pct: Math.round(pct * 10) / 10, used: Math.round(used * 10) / 10 };
+  const bf = (o.backupFootprint === false) ? null : backupFootprint();
+  const reasons = [];
+  const acctdel = bf && bf.rows.find((r) => /account-deletions$/.test(r.path));
+  if (acctdel && acctdel.mb > 2048) reasons.push('acctdel:>2G');
+  const _bfTail = { backup_mb: bf ? bf.total_mb : null, acctdel_mb: acctdel ? acctdel.mb : null, reasons };
+  if (!shouldClean(used, quota, o.triggerPct)) return Object.assign({ cleaned: false, pct: Math.round(pct * 10) / 10, used: Math.round(used * 10) / 10 }, _bfTail);
   const r = sweep(root, Date.now(), o.drillAgeMin == null ? 60 : o.drillAgeMin, o.gateAgeMin == null ? 360 : o.gateAgeMin, {
     workRoot: o.workRoot === undefined ? WORK_ROOT : o.workRoot,
     tmpRoot: o.tmpRoot === undefined ? TMP_ROOT : o.tmpRoot,
@@ -266,13 +298,13 @@ function tick(opts) {
     wtAgeMin: o.wtAgeMin, tmpLogAgeMin: o.tmpLogAgeMin, tmpLogMinMb: o.tmpLogMinMb, logFile: o.logFile, busy: o.busy, dryRun: o.dryRun,
     quotaStateFile: o.quotaStateFile,
   });
-  const tail = { reclaimable_count: r.reclaimable_count, reclaimable_mb: r.reclaimable_mb };
+  const tail = Object.assign({ reclaimable_count: r.reclaimable_count, reclaimable_mb: r.reclaimable_mb }, _bfTail);
   if (o.dryRun) return Object.assign({ cleaned: false, dry_run: true, pct: Math.round(pct * 10) / 10, used: Math.round(used * 10) / 10, would_remove: r.would_remove, freed_mb: r.freed_mb }, tail);
   return Object.assign({ cleaned: true, pct: Math.round(pct * 10) / 10, used: Math.round(used * 10) / 10, removed: r.removed, freed_mb: r.freed_mb }, tail);
 }
 
 module.exports = {
   tick, sweep, shouldClean, pctOf, isCleanable, TEST_ROOT, QUOTA_GB, LOG_FILE,
-  realBytes, dirGb, openPaths, isBusy, registeredWorktrees, isClean, isPushed, isProtectedName, KEEP_NAMES,
+  realBytes, dirGb, openPaths, isBusy, registeredWorktrees, isClean, isPushed, isProtectedName, KEEP_NAMES, backupFootprint, BACKUP_ROOTS, PROTECTED_DIRS,
   reportReclaimable, DEFAULT_STATE_FILE,
 };

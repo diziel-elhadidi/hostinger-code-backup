@@ -205,19 +205,57 @@ function targetOf(userId) {
   return { kind: (u.role === 'applicant' ? 'applicant' : 'employee'), code: u.username, user: u };   // 2026-12-15: حساب ستاف من غير كود موظف يُعامل كموظف لا كمتقدم
 }
 
-function backupNow(tag) {
-  // 2026-12-25 (أمر main): كل ران تيست كان بيحط نسخ الـVACUUM (١٦٣ ميجا للنسخة) في مجلد مشترك جنب
-  // DATA_DIR — ١٣ جيجا في يوم. المسار بقى قابل للتحديد من البيئة، والافتراضي زي ما هو للإنتاج.
-  const dir = process.env.DZ_ACCT_DEL_BACKUP_DIR || path.join(path.dirname(D.DATA_DIR), 'private-backups-diziel', 'account-deletions');   // 2026-12-14: مسار ثابت غير معتمد على HOME (كان يختلف بين الـservice والشل)
-  fs.mkdirSync(dir, { recursive: true });
-  const f = path.join(dir, 'acctdel-' + String(tag).replace(/[^0-9A-Za-z._-]/g, '') + '-' + Date.now() + '.db');
-  D.db.exec("VACUUM INTO '" + f.replace(/'/g, "''") + "'"); try { require('fs').chmodSync(f, 0o600); } catch (e) { }
-  const st = fs.statSync(f);
+// 2026-12-25 (أمر main): نسخة واحدة في اليوم (بتوقيت القاهرة) بدل نسخة لكل طلب.
+// السبب: كل نداء كان بيعمل VACUUM INTO كامل (١٦٣ ميجا) ⇒ ١٢٫٢ جيجا في يومين.
+// النسخة اليومية بتاخد أول لحظة في اليوم، فبترجّع الحالة قبل أي حذف اتنفّذ في نفس اليوم.
+const ACCTDEL_KEEP_DAYS = 14;      // للعرض بس — مفيش مسح تلقائي
+function cairoDayNow() {
+  const p = {};
+  for (const x of new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date())) p[x.type] = x.value;
+  return `${p.year}-${p.month}-${p.day}`;
+}
+function integrityOrThrow(file) {
+  const st = fs.statSync(file);
   if (!st.size || st.size < 65536) throw new Error('backup too small: ' + st.size);
   const { DatabaseSync } = require('node:sqlite');
-  const c = new DatabaseSync(f, { readOnly: true });
-  try { const r = c.prepare('PRAGMA integrity_check').get(); const v = r ? Object.values(r)[0] : null; if (!/^ok$/i.test(String(v))) throw new Error('integrity_check=' + v); } finally { try { c.close(); } catch (e) {} }
+  const c = new DatabaseSync(file, { readOnly: true });
+  try { const r = c.prepare('PRAGMA integrity_check').get(); const v = r ? Object.values(r)[0] : null; if (!/^ok$/i.test(String(v))) throw new Error('integrity_check=' + v); }
+  finally { try { c.close(); } catch (e) {} }
+}
+function acctdelDir() {
+  return process.env.DZ_ACCT_DEL_BACKUP_DIR || path.join(path.dirname(D.DATA_DIR), 'private-backups-diziel', 'account-deletions');
+}
+function backupNow(tag) {
+  const dir = acctdelDir();
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const day = cairoDayNow();
+  const f = path.join(dir, 'acctdel-' + day + '.db');           // ← اسم ثابت في اليوم
+  if (fs.existsSync(f)) {                                        // ← نسخة اليوم موجودة: نعيد استخدامها
+    try { integrityOrThrow(f); return f; } catch (e) { /* تالفة ⇒ نعيد البناء */ }
+  }
+  const tmp = f + '.tmp-' + process.pid;
+  try {
+    D.db.exec("VACUUM INTO '" + tmp.replace(/'/g, "''") + "'");
+    try { fs.chmodSync(tmp, 0o600); } catch (e) {}
+    integrityOrThrow(tmp);
+    fs.renameSync(tmp, f);                                       // ← ذرّي: مفيش ملف نص-مكتوب
+  } finally { for (const x of [tmp, tmp + '-wal', tmp + '-shm', tmp + '-journal']) { try { fs.unlinkSync(x); } catch (e) {} } }
   return f;
+}
+// تقرير مسح — مفيش حذف. بيكتب المرشحين في ملف + سطر في لوج الحارس.
+function acctdelPruneReport() {
+  const dir = acctdelDir();
+  const out = { at: new Date().toISOString(), keep_days: ACCTDEL_KEEP_DAYS, candidates: [], total_mb: 0 };
+  let fl = []; try { fl = fs.readdirSync(dir).filter((x) => /^acctdel-\d{4}-\d\d-\d\d\.db$/.test(x)); } catch (e) { return out; }
+  const cut = Date.now() - ACCTDEL_KEEP_DAYS * 86400000;
+  for (const name of fl) {
+    const p = path.join(dir, name); let st; try { st = fs.statSync(p); } catch (e) { continue; }
+    out.total_mb += Math.round(st.size / 1048576);
+    if (st.mtimeMs < cut) out.candidates.push({ name, mb: Math.round(st.size / 1048576), at: new Date(st.mtimeMs).toISOString() });
+  }
+  try { fs.writeFileSync(path.join(dir, 'prune-candidates.json'), JSON.stringify(out)); } catch (e) {}
+  try { fs.appendFileSync(path.join(path.dirname(path.dirname(dir)), 'quota-guard.log'), 'ACCTDEL ' + out.total_mb + 'MB files=' + fl.length + ' candidates=' + out.candidates.length + ' (report only)\n'); } catch (e) {}
+  return out;
 }
 
 function deletedRowRow(o) {
