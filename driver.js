@@ -114,7 +114,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!['جاري التنفيذ', 'تم التحميل'].includes(String(o2.status || ''))) throw bad('تسجيل الوصول متاح بعد ما تبدأ الرحلة وقبل ما تأكد التحميل');
       if (o2.load_arrived_at) return send(res, 200, { ok: true, already: true, load_arrived_at: o2.load_arrived_at }), true;
       const _at = new Date().toISOString();
-      D.tx(() => D.update('operations', _code, { load_arrived_at: _at, load_time_source: 'driver_web' }, u.username));
+      // UI-017 (2026-12-25): كان بيكتب load_time_source — عمود مش على برود ولا في schema.sql ⇒ 500 لكل ضغطة «وصلت للتحميل»
+      D.tx(() => D.update('operations', _code, { load_arrived_at: _at }, u.username));
       try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, lat: (+b.lat || null), lng: (+b.lng || null) }); } catch (e) {}
       return send(res, 200, { ok: true, load_arrived_at: _at }), true;
     }

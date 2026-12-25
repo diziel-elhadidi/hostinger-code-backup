@@ -1926,7 +1926,6 @@ CREATE TABLE IF NOT EXISTS "operations" (
   "cancel_fee_basis" TEXT,
   "cancel_fee_state" TEXT,
   "load_arrived_at" TEXT,
-  "load_time_source" TEXT,
   "load_started_at" TEXT,
   "unload_arrived_at" TEXT,
   "unload_started_at" TEXT,
