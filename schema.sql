@@ -5010,3 +5010,52 @@ CREATE TABLE IF NOT EXISTS seo_speed (
     at TEXT NOT NULL, path TEXT NOT NULL, status INTEGER, ms REAL, bytes INTEGER, ok INTEGER NOT NULL DEFAULT 0, note TEXT);
 -- من tripproblems.js
 CREATE TABLE IF NOT EXISTS op_issue_alerts (sig TEXT PRIMARY KEY, at TEXT, code TEXT, sent INTEGER);
+
+-- من onboard.js — موافقات شروط الخدمة
+CREATE TABLE IF NOT EXISTS terms_accept (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, signup_id INTEGER, version TEXT, accepted_at TEXT, source TEXT, ip TEXT);
+-- من ownerrecovery.js — طلبات استرجاع حساب المالك
+CREATE TABLE IF NOT EXISTS owner_recovery_requests_v2 (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, method TEXT NOT NULL, code_id INTEGER,
+  requested_at TEXT NOT NULL, activate_at TEXT NOT NULL, status TEXT NOT NULL,
+  ip TEXT, activated_at TEXT, finished_at TEXT, note TEXT);
+CREATE TABLE IF NOT EXISTS owner_recovery_email (
+  id INTEGER PRIMARY KEY, email TEXT NOT NULL, verified_at TEXT,
+  token_hash TEXT, sent_at TEXT, set_by TEXT);
+-- من paymentreceipts.js — إيصالات الدفع
+CREATE TABLE IF NOT EXISTS payment_receipts(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  receipt_no TEXT NOT NULL UNIQUE,
+  client_id TEXT NOT NULL,
+  client_name TEXT,
+  amount REAL NOT NULL DEFAULT 0,
+  method TEXT NOT NULL,
+  reference TEXT,
+  received_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_by TEXT,
+  created_at TEXT,
+  approved_by TEXT,
+  approved_at TEXT,
+  reject_reason TEXT,
+  void_reason TEXT,
+  void_by TEXT,
+  void_at TEXT,
+  note TEXT,
+  attachment_doc_id TEXT,
+  ledger_code TEXT,
+  operation TEXT,
+  is_test INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS payment_receipts_client ON payment_receipts(client_id, received_at);
+CREATE TABLE IF NOT EXISTS payment_receipt_counters(year TEXT PRIMARY KEY, seq INTEGER NOT NULL DEFAULT 0);
+-- من portal.js — إقرارات الحد الائتماني
+CREATE TABLE IF NOT EXISTS credit_acks (id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT NOT NULL, limit_amount REAL, credit_days INTEGER, version TEXT, at TEXT, by TEXT, ip TEXT);
+-- من sharelink.js — لينكات المشاركة
+CREATE TABLE IF NOT EXISTS share_links (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  token TEXT UNIQUE NOT NULL,
+  operation TEXT NOT NULL,
+  created_by TEXT, created_at TEXT,
+  expires_at TEXT, revoked_at TEXT, revoked_by TEXT,
+  views INTEGER DEFAULT 0);
+CREATE INDEX IF NOT EXISTS ix_share_links_op ON share_links(operation, id);

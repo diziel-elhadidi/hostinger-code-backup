@@ -1257,7 +1257,7 @@ function termsGate(j) {
   const btn = h('button', { class: 'btn', disabled: true, onclick: async () => {
     err.textContent = ''; btn.disabled = true;
     try { await api('terms/accept', { method: 'POST', body: { accept: true, source: 'first-login' } }); toast('سُجّلت موافقتك على شروط الخدمة'); setTimeout(() => location.reload(), 900); }
-    catch (e) { err.textContent = tr(e.message); btn.disabled = false; }
+    catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); btn.disabled = false; }
   } }, 'أوافق على شروط الخدمة');
   okBox.onchange = () => { btn.disabled = !okBox.checked; };
   const body = h('div', {},
@@ -6686,23 +6686,6 @@ function custodyAckCard(s) {
     err, h('button', { class: 'btn', onclick: save }, 'حفظ مسار الإقرار'));
 }
 // WP-13 (القرار ٧ لسه عند محمد): مسار إقرار العميل على العهدة — إلكتروني/ورقي ومين يقر. الافتراضي معلّم «مؤقت».
-function custodyAckCard(s) {
-  const mode = h('select', { 'aria-label': 'مسار إقرار العميل' }, [['electronic', 'إلكتروني من التطبيق'], ['paper', 'ورقي موقع'], ['both', 'الاتنين مسموحين']].map(([v, l]) => h('option', { value: v, selected: (s.custody_client_ack_mode || 'electronic') === v }, l)));
-  const signer = h('select', { 'aria-label': 'مين يقر' }, [['client', 'العميل نفسه'], ['delegate', 'المفوَّض بالنيابة'], ['either', 'العميل أو المفوَّض']].map(([v, l]) => h('option', { value: v, selected: (s.custody_client_ack_signer || 'either') === v }, l)));
-  const gate = h('input', { type: 'checkbox', checked: s.custody_client_ack_gate !== false });
-  const err = h('div', { class: 'err' });
-  const decided = !!s.custody_client_ack_decided;
-  const save = async () => { err.textContent = '';
-    try { await api('settings', { method: 'PUT', body: { custody_client_ack_mode: mode.value, custody_client_ack_signer: signer.value, custody_client_ack_gate: gate.checked, custody_client_ack_decided: true } }); S.meta = await api('meta'); toast('تم حفظ مسار إقرار العهدة'); route(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
-  return h('div', { class: 'panel' }, h('h4', {}, 'إقرار العميل على العهدة (بوابة التحرك من التحميل)'),
-    decided ? null : h('div', { class: 'asst-chk warn' }, 'المسار الافتراضي مؤقت لحد قرار محمد (القرار ٧): إلكتروني من التطبيق، والعميل أو المفوَّض. لما تقرر، اختار من تحت واضغط حفظ — والاختيار ده بيقفل السؤال.'),
-    h('div', { class: 'grid' },
-      h('div', { class: 'field' }, h('label', {}, 'مسار إقرار العميل'), mode),
-      h('div', { class: 'field' }, h('label', {}, 'مين يقر'), signer),
-      h('div', { class: 'field' }, h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:400' }, gate, h('span', {}, 'إقرار العميل شرط خامس لبوابة التحرك من التحميل')))),
-    h('small', { class: 'muted' }, 'المسارين مبنيين وشغالين: الإلكتروني من تطبيق العميل، والورقي بيتسجل من شاشة النقلة برقم المستند الموقع. الشرط الخامس بيمنع «في الطريق» قبل ما الطرفين يقرّوا.'),
-    err, h('button', { class: 'btn', onclick: save }, 'حفظ مسار الإقرار'));
-}
 // النسخة الاحتياطية الإضافية على جوجل درايف (لمدير النظام): الحالة، السكريبت الجاهز، وتجديد المفتاح
 // LATE-PENALTY-SETTINGS + REFTARIFF-SPREAD-SETTING: النِسب من الشاشة، والحفظ بيتدقّق ويتسجل في التدقيق
 // بمين وامتى وقبل/بعد. قبل كده التلاتة كانوا بيتعرضوا قراءة بس، وهامش التعريفة كان const في الكود.
@@ -9352,7 +9335,7 @@ async function shareLinkDialog(row) {
     let st; try { st = await api('share/manage?operation=' + encodeURIComponent(row.code)); } catch (e) { box.replaceChildren(h('div', { class: 'muted' }, 'مش قادر أقرا الحالة: ' + tr(e.message))); return; }
     if (!st.active) {
       box.replaceChildren(h('p', { class: 'muted' }, 'مفيش لينك ساري. اللينك بيعرض: من/إلى، الحالة، التاريخ، رقم النقلة، ومراحل الرحلة — من غير مستندات ولا أسعار ولا أرقام أشخاص.'),
-        h('button', { class: 'btn gold', onclick: async () => { try { await api('share/manage', { method: 'POST', body: { operation: row.code } }); toast('اتعمل لينك المشاركة'); draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'اعمل لينك مشاركة (٧ أيام)'));
+        h('button', { class: 'btn gold', onclick: async () => { try { await api('share/manage', { method: 'POST', body: { operation: row.code } }); toast('اتعمل لينك المشاركة'); draw(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'اعمل لينك مشاركة (٧ أيام)'));
       return;
     }
     const link = location.origin + st.url;
@@ -9361,7 +9344,7 @@ async function shareLinkDialog(row) {
       h('div', { class: 'muted' }, 'بينتهي: ' + fmtDate(String(st.expires_at || '').slice(0, 10)) + ' · اتفتح ' + (st.views || 0) + ' مرة'),
       h('div', { class: 'dz-acts' },
         h('button', { class: 'btn ghost sm', onclick: () => copyText(link) }, 'نسخ اللينك'),
-        h('button', { class: 'btn danger sm', onclick: async () => { if (!await askConfirm('تلغي لينك المشاركة؟')) return; try { await api('share/manage', { method: 'DELETE', body: { operation: row.code } }); toast('اللينك اتلغى'); draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'إلغاء اللينك')));
+        h('button', { class: 'btn danger sm', onclick: async () => { if (!await askConfirm('تلغي لينك المشاركة؟')) return; try { await api('share/manage', { method: 'DELETE', body: { operation: row.code } }); toast('اللينك اتلغى'); draw(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'إلغاء اللينك')));
   };
   modal('لينك مشاركة — ' + row.code, h('div', { class: 'panel' }, box, err), [h('button', { class: 'btn', onclick: () => closeModal() }, 'قفل')], 560);
   draw();
@@ -11141,7 +11124,7 @@ async function portalCreditAckPage() {
   const btn = h('button', { class: 'dz-btn', onclick: async () => {
     btn.disabled = true; err.textContent = '';
     try { await api('portal/credit-ack', { method: 'POST', body: { accept: true } }); await portalCreditAckPage(); }
-    catch (e) { err.textContent = tr(e.message); btn.disabled = false; }
+    catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); btn.disabled = false; }
   } }, 'أوقّع الإقرار');
   const signed = m.ack ? h('div', { class: 'panel' }, 'الإقرار ساري — موقّع في ' + String(m.ack.signed_at || '').slice(0, 10) + ' على حد ' + Number(m.ack.limit_egp || 0) + ' جنيه و' + Number(m.ack.days || 0) + ' يوم') : null;
   const need = (!(Number(m.limit_egp) > 0)) ? h('p', { class: 'err' }, 'مفيش حد ائتماني محدد على حسابك — كلّم الشركة تحدد الحد الأول، وبعدها تقدر توقّع الإقرار.') : null;

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92481,
+   "ui": 92585,
    "enum": 1
   },
   "counts": {
-   "total": 18082,
+   "total": 18186,
    "error": 2082,
-   "ui": 15837,
+   "ui": 15941,
    "enum": 148
   }
  },
@@ -90722,6 +90722,526 @@
   "ui.92480": {
    "ar": "ديزل وسيط نقل: النقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن.",
    "en": "Diziel is a transport broker: the transport itself is carried out by the operating party named on the waybill.",
+   "src": "ui"
+  },
+  "ui.92481": {
+   "ar": "استرجاع حساب المالك — ديزل",
+   "en": "Owner account recovery — Diziel",
+   "src": "ui"
+  },
+  "ui.92482": {
+   "ar": "استرجاع حساب المالك",
+   "en": "Owner account recovery",
+   "src": "ui"
+  },
+  "ui.92483": {
+   "ar": "ديزل — الشبكة العنكبوتية للنقل البري",
+   "en": "Diziel — Spider Web for Land Transport",
+   "src": "ui"
+  },
+  "ui.92484": {
+   "ar": "كود الاسترجاع",
+   "en": "Recovery code",
+   "src": "ui"
+  },
+  "ui.92485": {
+   "ar": "كود تاني + كلمة سر جديدة",
+   "en": "A second code + a new password",
+   "src": "ui"
+  },
+  "ui.92486": {
+   "ar": "١) اكتب كود الاسترجاع",
+   "en": "1) Enter the recovery code",
+   "src": "ui"
+  },
+  "ui.92487": {
+   "ar": "الكود بيطلع من شاشة الإعدادات عند المالك (١٠ أكواد، كل كود بيستخدم مرة واحدة). مفيش استرجاع بالإيميل أو SMS لوحده.",
+   "en": "The code comes from the Settings screen of the owner (10 codes, each usable once). There is no recovery by email or SMS alone.",
+   "src": "ui"
+  },
+  "ui.92488": {
+   "ar": "ابعت طلب الاسترجاع",
+   "en": "Send the recovery request",
+   "src": "ui"
+  },
+  "ui.92489": {
+   "ar": "٢) التفعيل بعد ٢٤ ساعة",
+   "en": "2) Activation after 24 hours",
+   "src": "ui"
+  },
+  "ui.92490": {
+   "ar": "الطلب بيتفعّل بعد ٢٤ ساعة بميعاده. وقتها تحتاج",
+   "en": "The request activates after its 24-hour delay. At that point you need",
+   "src": "ui"
+  },
+  "ui.92491": {
+   "ar": "كود استرجاع تاني",
+   "en": "a second recovery code",
+   "src": "ui"
+  },
+  "ui.92492": {
+   "ar": "(غير اللي استخدمته) وكلمة سر جديدة ١٦ حرف على الأقل.",
+   "en": "(different from the one you used) and a new password of at least 16 characters.",
+   "src": "ui"
+  },
+  "ui.92493": {
+   "ar": "كود الاسترجاع التاني",
+   "en": "The second recovery code",
+   "src": "ui"
+  },
+  "ui.92494": {
+   "ar": "كلمة السر الجديدة (١٦ حرف على الأقل)",
+   "en": "New password (at least 16 characters)",
+   "src": "ui"
+  },
+  "ui.92495": {
+   "ar": "فعّل الاسترجاع",
+   "en": "Activate recovery",
+   "src": "ui"
+  },
+  "ui.92496": {
+   "ar": "لو مش انت اللي بيحاول، كلّم إدارة ديزل فورًا — أي طلب استرجاع بيتسجل ومحدش يقدر يخفيه.",
+   "en": "If this is not you, contact Diziel management immediately — every recovery request is logged and nobody can hide it.",
+   "src": "ui"
+  },
+  "ui.92497": {
+   "ar": "تم حفظ إعدادات الغرامة والتعريفة",
+   "en": "Penalty and reference tariff settings saved",
+   "src": "ui"
+  },
+  "ui.92498": {
+   "ar": "اتعمل لينك المشاركة",
+   "en": "Share link created",
+   "src": "ui"
+  },
+  "ui.92499": {
+   "ar": "اللينك اتلغى",
+   "en": "Link cancelled",
+   "src": "ui"
+  },
+  "ui.92500": {
+   "ar": "اكتب رقم العربية أو كودها",
+   "en": "Enter the truck number or code",
+   "src": "ui"
+  },
+  "ui.92501": {
+   "ar": "بنحمّل البيانات…",
+   "en": "Loading data…",
+   "src": "ui"
+  },
+  "ui.92502": {
+   "ar": "نقل حالة",
+   "en": "Move status",
+   "src": "ui"
+  },
+  "ui.92503": {
+   "ar": "نقل المحدد إلى حالة…",
+   "en": "Move selected to status…",
+   "src": "ui"
+  },
+  "ui.92504": {
+   "ar": "لينك مشاركة",
+   "en": "Share link",
+   "src": "ui"
+  },
+  "ui.92505": {
+   "ar": "غرامة التأخير والتعريفة المرجعية",
+   "en": "Late-delivery penalty and reference tariff",
+   "src": "ui"
+  },
+  "ui.92506": {
+   "ar": "الغرامة نسبة من النولون عن كل يوم تأخير، بسقف وبفترة سماح. وهامش التعريفة المرجعية حوالين سعر عرض مرادكو. أي تعديل بيتسجل في التدقيق (مين · امتى · قبل/بعد).",
+   "en": "The penalty is a share of the freight per day of delay, with a cap and a grace period. The reference tariff margin sits around the Maradco offer price. Every change is recorded in the audit log (who · when · before/after).",
+   "src": "ui"
+  },
+  "ui.92507": {
+   "ar": "نسبة الغرامة لكل يوم (٪)",
+   "en": "Penalty rate per day (%)",
+   "src": "ui"
+  },
+  "ui.92508": {
+   "ar": "سقف الغرامة (٪ من النولون)",
+   "en": "Penalty cap (% of freight)",
+   "src": "ui"
+  },
+  "ui.92509": {
+   "ar": "فترة السماح (ساعات)",
+   "en": "Grace period (hours)",
+   "src": "ui"
+  },
+  "ui.92510": {
+   "ar": "هامش التعريفة المرجعية (±٪)",
+   "en": "Reference tariff margin (±%)",
+   "src": "ui"
+  },
+  "ui.92511": {
+   "ar": "حفظ إعدادات الغرامة والتعريفة",
+   "en": "Save penalty and tariff settings",
+   "src": "ui"
+  },
+  "ui.92512": {
+   "ar": "تعذر تحميل الحملات",
+   "en": "Could not load campaigns",
+   "src": "ui"
+  },
+  "ui.92513": {
+   "ar": "تعذر تحميل تقرير الحملة",
+   "en": "Could not load the campaign report",
+   "src": "ui"
+  },
+  "ui.92514": {
+   "ar": "نوعه:",
+   "en": "Its type:",
+   "src": "ui"
+  },
+  "ui.92515": {
+   "ar": "مؤهلون بنوع «${d.offer.truck_type}»: ${d.publishable_typed} من ${d.publishable}",
+   "en": "Eligible for type «${d.offer.truck_type}»: ${d.publishable_typed} of ${d.publishable}",
+   "src": "ui"
+  },
+  "ui.92516": {
+   "ar": "— فيهم ${d.type_unknown} عربية بنوع غير مسجّل",
+   "en": "— of which ${d.type_unknown} trucks have an unregistered type",
+   "src": "ui"
+  },
+  "ui.92517": {
+   "ar": "اكتب اسم الطرف أو كوده",
+   "en": "Enter the party name or code",
+   "src": "ui"
+  },
+  "ui.92518": {
+   "ar": "اكتب اسم الطرف أو اختر من القايمة",
+   "en": "Enter the party name or pick from the list",
+   "src": "ui"
+  },
+  "ui.92519": {
+   "ar": "تفويض",
+   "en": "Delegation",
+   "src": "ui"
+  },
+  "ui.92520": {
+   "ar": "تفويض مدير للعربية",
+   "en": "Delegate a manager to the truck",
+   "src": "ui"
+  },
+  "ui.92521": {
+   "ar": "تعذّر تحميل تقرير الضريبة لكل عميل:",
+   "en": "Could not load the per-client tax report:",
+   "src": "ui"
+  },
+  "ui.92522": {
+   "ar": "بنحمّل…",
+   "en": "Loading…",
+   "src": "ui"
+  },
+  "ui.92523": {
+   "ar": "مش قادر أقرا الحالة:",
+   "en": "Cannot read the status:",
+   "src": "ui"
+  },
+  "ui.92524": {
+   "ar": "مفيش لينك ساري. اللينك بيعرض: من/إلى، الحالة، التاريخ، رقم النقلة، ومراحل الرحلة — من غير مستندات ولا أسعار ولا أرقام أشخاص.",
+   "en": "No active link. The link shows: from/to, status, date, trip number and trip stages — no documents, no prices, no personal numbers.",
+   "src": "ui"
+  },
+  "ui.92525": {
+   "ar": "اعمل لينك مشاركة (٧ أيام)",
+   "en": "Create a share link (7 days)",
+   "src": "ui"
+  },
+  "ui.92526": {
+   "ar": "لينك المشاركة",
+   "en": "The share link",
+   "src": "ui"
+  },
+  "ui.92527": {
+   "ar": "بينتهي:",
+   "en": "Expires:",
+   "src": "ui"
+  },
+  "ui.92528": {
+   "ar": "تلغي لينك المشاركة؟",
+   "en": "Cancel the share link?",
+   "src": "ui"
+  },
+  "ui.92529": {
+   "ar": "إلغاء اللينك",
+   "en": "Cancel the link",
+   "src": "ui"
+  },
+  "ui.92530": {
+   "ar": "مستحق النهاردة",
+   "en": "Due today",
+   "src": "ui"
+  },
+  "ui.92531": {
+   "ar": "اختار التاريخ — مش قبل النهاردة",
+   "en": "Pick the date — not before today",
+   "src": "ui"
+  },
+  "ui.92532": {
+   "ar": "بنحمّل لوحة الوكيل…",
+   "en": "Loading the agent dashboard…",
+   "src": "ui"
+  },
+  "ui.92533": {
+   "ar": "بطاقة الرقم القومي أو السجل التجاري",
+   "en": "National ID card or commercial register",
+   "src": "ui"
+  },
+  "ui.92534": {
+   "ar": "مستند آخر",
+   "en": "Other document",
+   "src": "ui"
+  },
+  "ui.92535": {
+   "ar": "بحث: رقم الفاتورة أو الطرف",
+   "en": "Search: invoice number or party",
+   "src": "ui"
+  },
+  "ui.92536": {
+   "ar": "بحث في الفواتير",
+   "en": "Search invoices",
+   "src": "ui"
+  },
+  "ui.92537": {
+   "ar": "فلتر الحالة",
+   "en": "Status filter",
+   "src": "ui"
+  },
+  "ui.92538": {
+   "ar": "اكتب اسم العميل أو كوده (CD-001)",
+   "en": "Enter the client name or code (CD-001)",
+   "src": "ui"
+  },
+  "ui.92539": {
+   "ar": "اكتب اسم العميل أو كود الطلب (ORD-...)",
+   "en": "Enter the client name or order code (ORD-...)",
+   "src": "ui"
+  },
+  "ui.92540": {
+   "ar": "اكتب اسم العميل أو كوده (CL-001)",
+   "en": "Enter the client name or code (CL-001)",
+   "src": "ui"
+  },
+  "ui.92541": {
+   "ar": "اكتب اسم العميل أو كوده",
+   "en": "Enter the client name or code",
+   "src": "ui"
+  },
+  "ui.92542": {
+   "ar": "اكتب اسم العميل أو كوده (فلتر)",
+   "en": "Enter the client name or code (filter)",
+   "src": "ui"
+  },
+  "ui.92543": {
+   "ar": "تاريخ التحميل لازم يكون تاريخ صحيح",
+   "en": "The loading date must be a valid date",
+   "src": "ui"
+  },
+  "ui.92544": {
+   "ar": "آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل",
+   "en": "The latest delivery time cannot be before the loading date",
+   "src": "ui"
+  },
+  "ui.92545": {
+   "ar": "مفيش نسخة في",
+   "en": "No copy in",
+   "src": "ui"
+  },
+  "ui.92546": {
+   "ar": "الملف مش موجود:",
+   "en": "File not found:",
+   "src": "ui"
+  },
+  "ui.92547": {
+   "ar": "مستحق الناقل على النقلة",
+   "en": "Due of the carrier on the trip",
+   "src": "ui"
+  },
+  "ui.92548": {
+   "ar": "رسم مزود EasyKash",
+   "en": "EasyKash provider fee",
+   "src": "ui"
+  },
+  "ui.92549": {
+   "ar": "بديل بدون رسوم متاح للعميل",
+   "en": "A fee-free alternative is available to the client",
+   "src": "ui"
+  },
+  "ui.92550": {
+   "ar": "منح استثناء البوابة بإيد المالك وحده.",
+   "en": "Granting a gate override is in the hands of the owner alone.",
+   "src": "ui"
+  },
+  "ui.92551": {
+   "ar": "اسم الحساب مطلوب — الصلاحية بتتمنح لشخص بالاسم.",
+   "en": "Account name is required — the override is granted to a person by name.",
+   "src": "ui"
+  },
+  "ui.92552": {
+   "ar": "سبب المنح لازم يكون مكتوب (",
+   "en": "The reason for granting must be written (",
+   "src": "ui"
+  },
+  "ui.92553": {
+   "ar": "حروف على الأقل).",
+   "en": "characters at least).",
+   "src": "ui"
+  },
+  "ui.92554": {
+   "ar": "مش موجود — الصلاحية بتتمنح لحساب مسجّل.",
+   "en": "does not exist — the override is granted to a registered account.",
+   "src": "ui"
+  },
+  "ui.92555": {
+   "ar": "سحب استثناء البوابة بإيد المالك وحده.",
+   "en": "Revoking a gate override is in the hands of the owner alone.",
+   "src": "ui"
+  },
+  "ui.92556": {
+   "ar": "اسم الحساب مطلوب.",
+   "en": "Account name is required.",
+   "src": "ui"
+  },
+  "ui.92557": {
+   "ar": "سبب السحب لازم يكون مكتوب (",
+   "en": "The reason for revoking must be written (",
+   "src": "ui"
+  },
+  "ui.92558": {
+   "ar": "أمر-٢٧٧:",
+   "en": "Order-277:",
+   "src": "ui"
+  },
+  "ui.92559": {
+   "ar": "لا يوجد قفل مستحق على النقلة",
+   "en": "There is no due lock on the trip",
+   "src": "ui"
+  },
+  "ui.92560": {
+   "ar": "القفل مكتوب بصفر",
+   "en": "The lock is recorded as zero",
+   "src": "ui"
+  },
+  "ui.92561": {
+   "ar": "سعر المورد مش مسجّل",
+   "en": "The supplier price is not recorded",
+   "src": "ui"
+  },
+  "ui.92562": {
+   "ar": "، يعني مستحق صاحب العربية غير معروف ومفيش دفع قبل ما الحساب يتظبط. سجّل سعر المورد على النقلة (ولو القفل اتكتب بصفر قبل كده، يتعاد فتحه بسبب ويتقفل تاني) وبعدها الصرف يعدي.",
+   "en": ", which means the due of the truck owner is unknown and no payment goes through until the account is fixed. Record the supplier price on the trip (and if the lock was written as zero before, reopen it with a reason and lock it again); after that the payment passes.",
+   "src": "ui"
+  },
+  "ui.92563": {
+   "ar": "المبلغ أكبر من المستحق على الطلب: المستحق",
+   "en": "The amount is larger than the due on the order: due",
+   "src": "ui"
+  },
+  "ui.92564": {
+   "ar": "14٪ = 0.14",
+   "en": "14% = 0.14",
+   "src": "ui"
+  },
+  "ui.92565": {
+   "ar": "اكتب نسبة مئوية بالأرقام (مثال: 14 أو 3.5).",
+   "en": "Enter a percentage in digits (for example: 14 or 3.5).",
+   "src": "ui"
+  },
+  "ui.92566": {
+   "ar": "النسبة ما تكونش سالبة.",
+   "en": "The percentage cannot be negative.",
+   "src": "ui"
+  },
+  "ui.92567": {
+   "ar": "أعلى نسبة 100٪. لو تقصد كسر (0.14) اكتب 14.",
+   "en": "The maximum is 100%. If you mean a fraction (0.14), write 14.",
+   "src": "ui"
+  },
+  "ui.92568": {
+   "ar": "الموافقة على السعر لازم تكون على سعر ظاهر: مفيش سعر مرفق بالطلب. أعد تحميل الصفحة واتأكد من السعر قبل ما توافق — مفيش موافقة بتتسجل على سعر محدش شافه.",
+   "en": "Price approval must be on a visible price: no price is attached to the order. Reload the page and confirm the price before approving — no approval is recorded on a price nobody saw.",
+   "src": "ui"
+  },
+  "ui.92569": {
+   "ar": "مش بيتمسح — محتاج صف أمر وموافقة (قاعدة 221862580)",
+   "en": "Not deleted — it needs an order row and an approval (rule 221862580)",
+   "src": "ui"
+  },
+  "ui.92570": {
+   "ar": "أوراق العميل مستنية اعتماد موظف التشغيل:",
+   "en": "The papers of the client are awaiting operations staff approval:",
+   "src": "ui"
+  },
+  "ui.92571": {
+   "ar": ". مفيش إسناد عربية أو سواق قبل الاعتماد.",
+   "en": ". No truck or driver is assigned before approval.",
+   "src": "ui"
+  },
+  "ui.92572": {
+   "ar": "إعداد غرامة التأخير لازم يكون كائن {pct_per_day, cap_pct, grace_hours} — مفيش أي حاجة اتغيرت.",
+   "en": "The late-delivery penalty setting must be an object {pct_per_day, cap_pct, grace_hours} — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.92573": {
+   "ar": "قيمة غير صالحة في غرامة التأخير:",
+   "en": "Invalid value in the late-delivery penalty:",
+   "src": "ui"
+  },
+  "ui.92574": {
+   "ar": "— لازم رقم بين",
+   "en": "— must be a number between",
+   "src": "ui"
+  },
+  "ui.92575": {
+   "ar": "هامش التعريفة المرجعية لازم كسر بين ٠ و١ (٠٫١٥ = ١٥٪) — مفيش أي حاجة اتغيرت.",
+   "en": "The reference tariff margin must be a fraction between 0 and 1 (0.15 = 15%) — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.92576": {
+   "ar": "بيانات مالك العربية ناقصة:",
+   "en": "The details of the truck owner are incomplete:",
+   "src": "ui"
+  },
+  "ui.92577": {
+   "ar": "إرسال كود الدخول أخد وقت أطول من المسموح فاتقفل الطلب — حاول تاني بعد لحظات أو كلّم مدير النظام.",
+   "en": "Sending the login code took longer than allowed, so the request was closed — try again in a moment or contact the system administrator.",
+   "src": "ui"
+  },
+  "ui.92578": {
+   "ar": "الرابط غير صالح أو انتهى",
+   "en": "The link is invalid or has expired",
+   "src": "ui"
+  },
+  "ui.92579": {
+   "ar": "النقلة مطلوبة",
+   "en": "The trip is required",
+   "src": "ui"
+  },
+  "ui.92580": {
+   "ar": "محاولات كتير على الرابط — جرّب بعد دقيقة",
+   "en": "Too many attempts on the link — try again in a minute",
+   "src": "ui"
+  },
+  "ui.92581": {
+   "ar": "قيد مش متوازن: مدين",
+   "en": "Unbalanced entry: debit",
+   "src": "ui"
+  },
+  "ui.92582": {
+   "ar": "حساب الضريبة مدين",
+   "en": "Tax account debit",
+   "src": "ui"
+  },
+  "ui.92583": {
+   "ar": "سويتش الضريبة لازم يكون «نعم» أو «لا» — القيمة «",
+   "en": "The tax switch must be «yes» or «no» — the value «",
+   "src": "ui"
+  },
+  "ui.92584": {
+   "ar": "النقلة مقفولة ماليًا — سويتش الضريبة مايتغيّرش بعد القفل المالي. ارجع القفل بسبب موثّق الأول، وبعدها غيّره.",
+   "en": "The trip is financially locked — the tax switch cannot change after the financial lock. Reopen the lock with a documented reason first, then change it.",
    "src": "ui"
   }
  }

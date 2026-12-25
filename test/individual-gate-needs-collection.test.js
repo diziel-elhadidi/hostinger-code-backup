@@ -57,7 +57,8 @@ ok(paid.ok === true, 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الفرد اللي عل
 
 // ٥) المصدر: التحصيل من الدفتر المعتمد (نفس تعريف paygate الواحد) — مفيش تعريف تاني
 const SRC = require('node:fs').readFileSync(path.join(__dirname, '..', 'paygate.js'), 'utf8');
-ok(/type='تحصيل من عميل'[\s\S]{0,120}review,'[\s\S]{0,40}=?'معتمد'/.test(SRC), 'INDIVIDUAL-GATE-NEEDS-COLLECTION: مصدر التحصيل قيود الدفتر المعتمدة (تعريف واحد)');
+ok(/ST\.LEDGER_CLIENT_COLLECT[\s\S]{0,220}ST\.APPROVED/.test(SRC), 'INDIVIDUAL-GATE-NEEDS-COLLECTION: مصدر التحصيل قيود الدفتر المعتمدة (تعريف واحد — ST.LEDGER_CLIENT_COLLECT + ST.APPROVED)');
+ok(!/type='تحصيل من عميل'/.test(SRC), 'INDIVIDUAL-GATE-NEEDS-COLLECTION: مفيش نص عربي حر في استعلام التحصيل');
 ok(/EXEMPT_CLASSES = \['شركة', 'مصنع'\]/.test(SRC), 'INDIVIDUAL-GATE-NEEDS-COLLECTION: الإعفاء مقصور على شركة/مصنع زي القرار');
 
 console.log(fails ? `\n${fails} فشل` : '\nINDIVIDUAL-GATE-NEEDS-COLLECTION: كل الفحوص نجحت');

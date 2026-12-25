@@ -87,11 +87,11 @@ ok(!/items:.*\.map\(.*(name|label|title|desc)/.test(PORTAL), 'مفيش إعاد�
 
 
 // ---- ٧) state_code مع state (أمر main ٢٢ ديسمبر، وكيل التطبيقات) ----
-ok(/state_code: _dec === 'موافق' \? 'approved_by_client'/.test(PORTAL), 'state_code جوّه s.close جانب state');
+ok(/state_code: _dec === STG\.CLIENT_APPROVED \? 'approved_by_client'/.test(PORTAL), 'state_code جوّه s.close جانب state (بكود STG.CLIENT_APPROVED)');
 ['approved_by_client', 'rejected_by_client', 'awaiting_client_approval', 'closed', 'settling'].forEach((c) => {
   ok(new RegExp("'" + c + "'").test(PORTAL), 'الكود ' + c + ' موجود');
 });
-ok(/state: _dec === 'موافق'/.test(PORTAL), 'النص العربي state زي ما هو (توافق للخلف)');
+ok(/state: _dec === STG\.CLIENT_APPROVED \?/.test(PORTAL), 'النص العربي state زي ما هو (توافق للخلف) — نفس شرط state_code');
 
 
 // ---- ٨) l_en جانب l (أمر main ٢٢ ديسمبر) ----

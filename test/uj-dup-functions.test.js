@@ -13,7 +13,7 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } };
 
 // خط الأساس (2026-12-22): نسخ متطابقة، مش خطرة زي نسختين مختلفتين — بس لازم تتنضف.
-const BASELINE = ['doccenter.js:esc', 'opsaccept.js:ownersOfTruck', 'server.js:_sgPeerIp', 'server.js:_sgDrillLocal', 'taskplan.js:esc'];
+const BASELINE = [];   // 2026-12-25: الخمسة اتنضفوا — doccenter.js:esc اتسمّى escH جوه القالب، والباقي كان نضيف أصلاً
 
 function scan(src) {
   const names = [];
