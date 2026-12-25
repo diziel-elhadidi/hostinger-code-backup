@@ -95,7 +95,10 @@ function check(opCode, comp) {
   const base = num(o.client_price);
   const m = mode();
   if (m === 'off') return { ok: true, why: 'OFF', mode: m };
-  if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur) };
+  // TRIP-MOVES-WITH-NO-PRICE (بند 104): «مفيش سعر» = البوابة مقفولة. قبل كده كانت ok:true،
+  // فنقلة من غير سعر عميل (c_rate فاضي ⇒ client_price = null) كانت تتحرك وتتنفّذ وتفضل بلا فاتورة.
+  // القاعدة نفسها اللي في حارس الصرف: «مش عارف = مقفول». مفيش أي نسبة أو مبلغ جديد هنا.
+  if (!(base > 0)) return { ok: false, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur) };
   const paid = paidFor(comp, opCode);
   const req = required(comp, opCode);
   const missing = r2(Math.max(0, req - paid.collected));
@@ -118,7 +121,6 @@ function guard(opCode, u, input, comp) {
   if (!comp) { try { comp = K.computeAll(); } catch (e) { compFail = (e && e.message) || 'compute failed'; } }
   const r = compFail ? { ok: false, why: 'COMPUTE_FAILED', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(null), error: compFail, message: 'حساب النقلة وقع — بوابة الدفع مقفولة لحد ما الحساب يرجع.' } : check(opCode, comp);
   if (r.ok) {
-    if (r.why === 'NO_PRICE' && m === 'block') return r;   // من غير سعر مفيش مبلغ نحاسبه — بنسجل ومش بنمنع
     return r;
   }
   const who = (u && (u.name || u.username)) || 'system';
@@ -137,6 +139,11 @@ function guard(opCode, u, input, comp) {
   if (r.why === 'COMPUTE_FAILED') {
     const e0 = new Error(String(r.message || 'حساب النقلة وقع — بوابة الدفع مقفولة.') + ' المالية تقدر تفتح البوابة بسبب مكتوب من مسؤول مالي، والاستثناء بيتسجل باسمه.');
     e0.status = 400; e0.code = 'PAY_GATE';
+    throw e0;
+  }
+  if (r.why === 'NO_PRICE') {
+    const e0 = new Error('مفيش تحميل لنقلة من غير سعر: سعر العميل على النقلة ' + opCode + ' مش محسوب (الريت/الكمية ناقصة) — سجّل السعر الأول، وبعدها البوابة هتحسب المستحق.');
+    e0.status = 400; e0.code = 'PAY_GATE'; e0.gate = { why: 'NO_PRICE', required: 0, collected: 0, missing: 0, cur: r.cur || '' };
     throw e0;
   }
   const msg = 'مفيش تحميل قبل الدفع: مستحق مرحلة الوصول (' + r.pcts[0] + '% + ' + r.pcts[1] + '%) = ' +
@@ -173,6 +180,9 @@ function checkMove(opCode, comp) {
   // الإعفاء لازم فئة معروفة ومكتوبة — عميل من غير فئة بيدفع، ولو فيه سبب حقيقي للإعفاء
   // يتكتب في الفئة مش في الفراغ. (ده يقلب قرارًا أقدم كان بيعفي «فاضي» كمان.)
   const cls = String(o.c_class || '').trim();
+  // TRIP-MOVES-WITH-NO-PRICE (بند 104): فحص السعر قبل إعفاء الفئة — نقلة بلا سعر مالهاش عربون نحاسبه،
+  // فالإعفاء هنا معناه تتحرك بلا سعر خالص. «مش عارف = مقفول» بتتقدم على الإعفاء.
+  if (!(num(o.client_price) > 0)) return { ok: false, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
   // قرار محمد ١٩ ديسمبر (٢٠٢٦/١٢/٠٧٠): «العميل الفرد لازم يدفع عربون قبل ما العربية تتحرك ·
   // الشركة أو المصنع الكبير الموثوق ممكن يمشي بدون عربون». فالإعفاء: شركة ومصنع بس.
   // مقاول ومكتب مش في قراره — بيدفعوا. والفاضي بيدفع كمان.
@@ -214,6 +224,7 @@ function guardMove(opCode, u, input, comp) {
   let msg;
   if (r.why === 'NO_OP') msg = 'مش قادر أقرا النقلة ' + opCode + ' — البوابة مقفولة لحد ما البيانات تتقرا صح.';
   else if (r.why === 'CANCELED') msg = 'النقلة ' + opCode + ' ملغاة — مفيش تحرك عليها.';
+  else if (r.why === 'NO_PRICE') msg = 'مفيش تحرك لنقلة من غير سعر: سعر العميل على النقلة ' + opCode + ' مش محسوب — سجّل الريت/الكمية الأول.';
   else if (r.why === 'COMPUTE_FAILED') msg = 'حساب النقلة وقع — بوابة التحرك مقفولة لحد ما الحساب يرجع (مش بنفتح على العميان).';
   else msg = 'مفيش تحرك للتحميل قبل ديبوزيت الحجز: العربون (' + r.pct + '%) = ' + fmt(r.required) + ' ' + r.cur +
     '، والمتحصل المعتمد على النقلة ' + fmt(r.collected) + ' ' + r.cur + ' — ناقص ' + fmt(r.missing) + ' ' + r.cur + '. ' +
