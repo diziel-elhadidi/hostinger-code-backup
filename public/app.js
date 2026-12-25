@@ -3774,7 +3774,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     };
     return h('div', { style: 'display:flex;gap:6px;align-items:center' },
       picker,
-      h('button', { class: 'btn ghost', onclick: saveF(false) }, 'حفظ الفلتر'), h('button', { class: 'btn ghost', title: 'كل من بنفس دورك يراه ويستخدمه', onclick: saveF(true) }, 'حفظ ومشاركة'));
+      ...(listHasFilter(ui) ? [h('button', { class: 'btn ghost', onclick: saveF(false) }, 'حفظ الفلتر'), h('button', { class: 'btn ghost', title: 'كل من بنفس دورك يراه ويستخدمه', onclick: saveF(true) }, 'حفظ ومشاركة')] : []));   // UI-234: مش بنعرض «حفظ» من غير فلتر
   }
   // 2026-12-08: فلتر متقدم — شروط متعددة بـ«و/أو»، فاضي/مش فاضي، بين تاريخين
   function advFilterCtl() {
