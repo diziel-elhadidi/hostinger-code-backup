@@ -12917,6 +12917,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'field full' }, h('label', {}, '7. سفتي / مهمات أمان (مجانية)'), safetyIn));
   const secGoods = h('div', {},
     h('div', { class: 'dz-sec-h' }, '8. البضاعة (النوع + الوصف)'), cargoSlot,
+    h('div', { class: 'dz-sec-h' }, 'بيانات المستلم ومرجع العميل (اختياري)'),
+    h('div', { class: 'grid' }, fld('receiver_name', 'اسم المستلم', rcvName), fld('receiver_phone', 'تليفون المستلم', rcvPhone)),
+    h('div', { class: 'grid' }, fld('receiver_note', 'ملاحظة للمستلم', rcvNote), fld('client_ref', 'مرجع العميل / أمر الشراء', clientRefIn)),
     h('div', { class: 'grid' }, fld('tons', '9. وزن الشحنة التقريبي', h('div', {}, tons, weightNote))),
     h('div', { class: 'grid' }, fld('unit', '10. وحدة الحساب *', unitSel)),
     capNote,
@@ -13063,6 +13066,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const expAdd = h('button', { type: 'button', class: 'btn ghost sm', onclick: addExpRow }, '+ أضف مصروفاً');
   // UI-127: حقول التشغيل/الحسابات في قسم مقفول — مفيش حقل اتشال ولا اتغيّر منطق حسابه،
   // الخانات لسه في الـDOM وبتتقري زي الأول، بس مش بتربك العميل وسط حقول الحجز.
+  // UI-129: بيانات المستلم ومرجع العميل — اختياري في الإنشاء (الكيان والسيرفر بيقبلوهم أصلًا)
+  const rcvName = h('input', { type: 'text', maxlength: '120', 'aria-label': 'اسم المستلم' });
+  const rcvPhone = h('input', { type: 'tel', maxlength: '30', dir: 'ltr', 'aria-label': 'تليفون المستلم' });
+  const rcvNote = h('input', { type: 'text', maxlength: '200', 'aria-label': 'ملاحظة للمستلم' });
+  const clientRefIn = h('input', { type: 'text', maxlength: '60', 'aria-label': 'مرجع العميل أو أمر الشراء' });
   const secMoney = h('details', { class: 'ops-extra' },
     h('summary', { class: 'dz-sec-h', style: 'cursor:pointer' }, 'تشغيل/حسابات (اختياري)'),
     h('div', { class: 'dz-sec-h' }, 'المصروف (نوع + مبلغ)'), expList, expAdd, expSumEl,
@@ -13177,6 +13185,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (isCeramic() && +palletsIn.value > 0) b.pallets = Math.round(+palletsIn.value);
       if (+unitPriceIn.value > 0) b.unit_price = Math.round(+unitPriceIn.value * 100) / 100;
       b.price_basis = String(basisSel.value || '');
+      const rcName = String(rcvName.value || '').trim(); if (rcName) b.receiver_name = rcName.slice(0, 120);
+      const rcPhone = String(rcvPhone.value || '').trim(); if (rcPhone) b.receiver_phone = rcPhone.slice(0, 30);
+      const rcNote = String(rcvNote.value || '').trim(); if (rcNote) b.receiver_note = rcNote.slice(0, 200);
+      const cref = String(clientRefIn.value || '').trim(); if (cref) b.client_ref = cref.slice(0, 60);
       if (b.price_basis === 'غير شامل') { const ex = exclIn.values(); if (ex.length) b.excl_items = ex.join('، '); b.ins_type = 'uninsured'; delete b.cargo_value; }
       const st = String(specialTermsIn.value || (PORTAL.reqDraft && PORTAL.reqDraft.special) || '').trim(); if (st) b.special_terms = st.slice(0, 300);   // 2026-12-07: لو الخانة اتبنت تاني، بناخد القيمة المحفوظة في المسودة
       const spec = [String(brandSel.value || ''), String(trBrandSel.value || ''), equipIn.values().join('/'), safetyIn.values().join('/')].filter(Boolean).join(' · ');
