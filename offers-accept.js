@@ -74,6 +74,16 @@ async function route(ctx) {
       const pr = D.db.prepare('SELECT price_confirmed_at, price FROM offers WHERE code=?').get(code);
       if (!pr || !pr.price_confirmed_at) { deny('offers_accept_denied', 'price_not_confirmed', { price: pr ? pr.price : null }); throw bad('العميل لم يؤكد كتابةً السعر النهائي بعد — لا يمكن تفعيل الطلب قبل ذلك (بند ١٦٨).'); }
     }
+    // OFFERS-EMPTY-PAY-TERMS (٢٥ ديسمبر ٢٠٢٦): قبول عرض من غير شروط دفع = التزام مالي بلا تصنيف (كاش/آجل)،
+    //   وبوابة الائتمان بتقرا pay_terms فمابتقدرش تحكم. على برود: ٢٣ عرض مفتوح، ٤ منهم شروط دفعهم فاضية.
+    //   البوابة warn افتراضيًا (بتسجل الحالة في dz_offerpayterms_warn + audit) وبتمنع بس لما الوضع block.
+    {
+      const _pt = String((row && row.pay_terms) || '').trim();
+      if (!_pt) {
+        const _g = require('./warngate').gate('offerpayterms', true, code, { offer: code, client: (row && row.client) || null });
+        if (_g.ok === false) { deny('offers_accept_no_pay_terms', 'no_pay_terms', { offer: code }); throw bad('العرض ' + code + ' من غير شروط دفع — حدد كاش أو آجل قبل قبوله.'); }
+      }
+    }
     // 2026-12-10: حاجز البيع بأقل من التكلفة — القبول تحت التكلفة يحتاج سببًا مكتوبًا ويُسجل في التدقيق
     let g = null; try { g = require('./offer-cost').estimate(code); } catch (e) {}
     const whyBelow = String(body.reason || '').trim();
