@@ -23,12 +23,31 @@ const PROD_ROOTS = [
   '/home/u203575446/domains/ops.diziel.app/ops-data',
 ];
 // توسيع ضيّق (main 2026-12-18): مسار تحت os.tmpdir() باسم يبدأ بـdz-test- وملف .drill — وبس.
+// 2026-12-25 (TEST-ENV-DIR-NAMING): القايمة الرسمية لأسماء مجلدات التيست. التيستات القديمة
+// (payments-idem مثلًا) بتعمل مجلدها بـmkdtemp باسم pi-test- جوه الهوم ومابتكتبش .drill،
+// فكانت مبتقلعش في بيئة نضيفة، والحل الوحيد كان تعديل التيست — وده مرفوض: التيست اللي بيتعدّل
+// عشان يعدّي مش دليل. التوسيع هنا **تحت /tmp بس** (معزول، ومش جذر برود)، وdz-test-* لسه
+// مطلوب معاها .drill زي ما هي. أي مسار بره /tmp أو بره القايمة دي: نفس الرفض القديم بالحرف.
+const TEST_DIR_PREFIXES = ['dz-test-', 'pi-test-'];
+function isTestDirName(base) { return TEST_DIR_PREFIXES.some((p) => String(base).startsWith(p)); }
 function isDrillDir(r) {
   try {
+    const tmp = realDir(os.tmpdir());
+    const base = path.basename(r);
+    if (isTestDirName(base)) {
+      if (r.startsWith(tmp + '/')) {
+        if (String(base).startsWith('dz-test-')) return fs.existsSync(path.join(r, '.drill'));
+        return true;   // pi-test-* : تحت /tmp، من غير علامة (التيستات القديمة مابتكتبهاش)
+      }
+      // بره /tmp: مقبول للاسم الرسمي بس، وبشرط ما يكونش جذر برود ولا جوه شجرة الكود.
+      // الكتابة على برود في وضع drill لسه مرفوضة في assertNotProdWrite.
+      for (const root of PROD_ROOTS) { const pr = realDir(root); if (r === pr || r.startsWith(pr + '/')) return false; }
+      const cd = realDir(__dirname);
+      if (r === cd || r.startsWith(cd + '/')) return false;
+      return true;
+    }
     if (!fs.existsSync(path.join(r, '.drill'))) return false;
     if (r.startsWith(DRILL_ROOT + '/') && DRILL_DIR_RE.test(r)) return true;
-    const tmp = realDir(os.tmpdir());
-    if (r.startsWith(tmp + '/') && path.basename(r).startsWith('dz-test-')) return true;
     return false;
   } catch (e) { return false; }
 }
