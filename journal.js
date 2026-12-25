@@ -133,9 +133,12 @@ function build(opts) {
     }
     if (hasC) { const ded = round2(N(o.c_short)); let v = N(o.c_vat_amt); let late = v !== 0 && o.c_vat_at && o.c_vat_at !== o.start_date; let total = round2(o.client_price + (late ? 0 : v) - ded);   // الضريبة المؤكدة بعد تاريخ الفاتورة بتتقيد لوحدها بتاريخ تأكيدها
       const _iv = _invOf.get(String(o.code));
-      if (_iv) { v = round2(N(_iv.vat_amount)); total = round2(N(_iv.total)); late = false; }   // الفاتورة هي المرجع (قرار محمد 19 ديسمبر)
+      if (_iv) { v = round2(N(_iv.vat_amount)); total = round2(N(_iv.total) - ded); late = false; }   // الفاتورة هي المرجع (قرار محمد 19 ديسمبر) — والخصم (عجز) بيتخصم من المدين زي مسار ما قبل الفاتورة، وإلا القيد مايتوازنش
       if (late) add(o.c_vat_at, o.code, KIND.vat, `ضريبة القيمة المضافة على فاتورة النقلة ${o.code}`, [[cl(o.client), v, 0], [g(ACC.vat), 0, v]], { ...CC, operation: o.code, route: route(o) });
-      const net = _iv ? round2(N(_iv.subtotal) - v - ded) : round2(o.client_price - ded);
+      // JOURNAL-INVOICE-VAT-DOUBLE-DEDUCT (2026-12-25): الإيراد = إجمالي الفاتورة − الضريبة − خصم العجز.
+      // قبل كده كان `_iv.subtotal − v − ded` فبعد ما الضريبة اتخصمت من الإجمالي بتتخصم تاني من الصافي،
+      // والقيد بيطلع غير متوازن بمقدار الضريبة (مدين ١١٤٠ · دائن ١٠٠٠ على فاتورة ١٠٠٠+١٤٠).
+      const net = _iv ? round2(N(_iv.total) - v - ded) : round2(o.client_price - ded);
       add(o.start_date, o.code, KIND.cinv, `فاتورة العميل عن النقلة ${o.code}`, [[cl(o.client), total, 0], [g(ACC.wo), 0, net], [g(ACC.vat), 0, late ? 0 : v]], { ...CC, operation: o.code, route: route(o), ded: ded || null });
       if (earned(o)) add(recogDate(o), o.code, KIND.recog, `اعتراف بإيراد النقلة ${o.code} — تسليم بإثبات (${o._pod})`, [[g(ACC.wo), net, 0], [g(ACC.rev), 0, net]], { ...CC, operation: o.code, route: route(o), ded: ded || null }); }
     if (hasS) { const ded = round2(N(o.s_short)); const total = round2(o.supplier_price - ded);
