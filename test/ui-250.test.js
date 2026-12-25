@@ -21,7 +21,7 @@ const labels = body.match(/fld\('/g) || [];
 ok(labels.length >= 7, 'UI-250: كل الخانات ليها ليبل', String(labels.length));
 ['كود الباقة', 'السعر (إلزامي)', 'الدورة', 'الأولوية (١ = الأعلى)'].forEach((t) => ok(body.includes("fld('" + t + "'"), 'UI-250: ليبل «' + t + '»'));
 ok(/const err = h\('div', \{ class: 'err', style: 'display:none' \}\)/.test(body), 'UI-250: فيه مكان خطأ inline في الفورم');
-ok(/err\.textContent = tr\(e\.message\); err\.style\.display = 'block';/.test(body), 'UI-250: خطأ السيرفر بيظهر في الفورم مش toast بس');
+ok(/err\.textContent = dzSilent\(e\) \? '' : tr\(e\.message\); err\.style\.display = 'block';/.test(body), 'UI-250: خطأ السيرفر بيظهر في الفورم مش toast بس (وبيسكت على الإلغاء)');
 ok(!/catch \(e\) \{ toast\(e\.message, true\); \}/.test(body), 'UI-250: مفيش catch بيرمي الخطأ في toast لوحده');
 ok(/if \(!String\(code\.value \|\| ''\)\.trim\(\)\)/.test(body), 'UI-250: تحقق من الكود قبل الإرسال');
 ok(/String\(price\.value \|\| ''\)\.trim\(\) === '' \|\| !\(Number\(price\.value\) >= 0\)/.test(body), 'UI-250: تحقق من السعر قبل الإرسال');
