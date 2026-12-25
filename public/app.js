@@ -2375,7 +2375,7 @@ function incidentActionsBox(row) {
 function axleWarnBox(row) { if (!row || !row.truck) return null; const tons = row.tons != null && row.tons !== '' ? row.tons : row.load_weight; return axleLine(row.truck, tons); }
 async function pageAxleLoads(main) {
   main.textContent = '';
-  let d; try { d = await api('axle-configs'); } catch (e) { main.append(h('div', { class: 'err' }, tr(e.message))); return; }
+  let d; try { d = await api('axle-configs'); } catch (e) { pageErr(main, e, () => route()); return; }   // UI-231: خطأ التحميل بزرار محاولة
   const cfgs = d.configs || [], lad = d.ladder || [], rules = d.rules || [];
   if (!(S.data.trucks || []).length) { try { S.data.trucks = await api('trucks'); } catch (e) { } }
   const trucks = S.data.trucks || [], withCfg = trucks.filter(t => t.axle_config).length;
@@ -2813,7 +2813,7 @@ async function route() {
     else if (k === 'settings' || k === 'fuel' || k === 'parts') main.append(h('div', { class: 'card' }, h('h3', {}, 'مش عندك صلاحية الشاشة دي'), h('p', { class: 'muted' }, 'الشاشة «' + ((typeof LBL !== 'undefined' && LBL[k]) ? LBL[k] : k) + '» مش متاحة لدورك الحالي — ودي مش صفحة مفقودة ولا عيب في النظام. لو محتاجها اطلبها من مدير النظام.'), h('a', { class: 'btn sm', href: '#/dashboard' }, 'الرجوع للوحة التحكم')));   // 2026-12-21 (أمر main): رسالة صلاحية واضحة بدل «الصفحة غير موجودة» لما الشرط بيرفض الدور
     else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); }
     else if (permCard(k, main)) { }
-    else if (!permCard(k, main)) main.append(h('p', {}, 'الصفحة غير موجودة'));
+    else if (!permCard(k, main)) main.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('الصفحة غير موجودة')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('a', { class: 'btn', href: '#/dashboard' }, tr('الرجوع للوحة التحكم')), h('button', { class: 'btn ghost', type: 'button', onclick: () => route() }, tr('حاول تاني')))));   // UI-231: مش صفحة مفقودة من غير مخرج
     // UJ-CORE-03: شريط تصدير Excel فوق أي شاشة فيها جدول
     try { const bar = exportBar(k); if (bar && main.querySelector && main.querySelector('table')) main.insertBefore(bar, main.firstChild); } catch (e2) {}
   } catch (e) { if (e.message === 'سجّل الدخول') { S.meta = null; main.replaceChildren(h('div', { class: 'card' }, h('p', { class: 'err' }, 'انتهت الجلسة. سجّل الدخول من جديد.'), h('button', { class: 'btn', onclick: () => location.reload() }, 'تسجيل الدخول'))); } else main.replaceChildren(h('p', { class: 'err' }, e.message)); }
@@ -5530,7 +5530,7 @@ async function pageSecurity(main) { main.append(h('h2', {}, 'الأمان وال
   }).catch((e) => { pbox.className = 'err'; pbox.replaceChildren(h('div', {}, tr(e.message))); });
 }   // p54h19: شاشة مستقلة بدل بطاقة لوحة التحكم (طلب المالك 51584341)
 async function secCard(main, asPage) {   // حالة التوثيق والأمان: علامة مؤكد أو ناقص مع إرشاد (طلب المالك 51011162 عبر Main)
-  let d; try { d = await api('sec-status'); } catch (e) { if (asPage) main.append(h('div', { class: 'err' }, tr(e.message || 'هذه الشاشة تحتاج منحة «فحص الصحة» من المالك'))); return; } if ($('#main') !== main) return; const old = $('#sec-card'); if (old) old.remove();
+  let d; try { d = await api('sec-status'); } catch (e) { if (asPage) main.append(h('div', { class: 'err' }, tr(e.message || 'هذه الشاشة تحتاج منحة «فحص الصحة» من المالك'), h('div', { style: 'margin-top:8px' }, h('button', { class: 'btn sm ghost', type: 'button', onclick: () => route() }, tr('حاول تاني'))))); return; } if ($('#main') !== main) return; const old = $('#sec-card'); if (old) old.remove();
   if (d && d.restricted) { const askG = async () => { try { await api('it-grant-request', { method: 'POST', body: { section: d.need || 'health' } }); toast('تم إرسال الطلب للمالك'); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } }; main.append(h('div', { class: 'panel', id: 'sec-locked', style: 'border-inline-start:4px solid #C0392B;margin:8px 0' }, h('b', {}, 'الشاشة مقفولة جزئيًا: قسم «' + (d.section_ar || 'فحص الصحة') + '» محتاج منحة من المالك (30 يوم).'), h('div', { class: 'muted' }, 'البنود اللي تحت بتخص حسابك انت بس. باقي فحص النظام (النسخ الاحتياطي، الإيميل، حسابات الفريق) بيظهر بعد منحة المالك.'), h('button', { class: 'btn sm', onclick: askG }, 'اطلب منحة من المالك'))); }
   const conf = async (it) => { const apw = await askPassword(it.ok ? 'إلغاء تأكيد بند أمان' : 'تأكيد بند أمان'); if (!apw) return; try { await api('sec-status', { method: 'POST', body: { account_password: apw, key: it.key, confirmed: !it.ok } }); toast('تم'); secCard(main); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } };
   const plat = async (id, req) => { const apw = await askPassword('تعديل حالة الأمان'); if (!apw) return; try { await api('sec-status', { method: 'POST', body: { account_password: apw, action: 'platform', id, required: req } }); toast('تم'); secCard(main); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } };
@@ -8130,7 +8130,7 @@ async function pageBolPicker(main) {
 async function pageBol(main, bolNo) {
   const ui = S.ui.bolv || (S.ui.bolv = {});
   let g; try { g = await api('bol/' + encodeURIComponent(bolNo) + '/gate'); }
-  catch (e) { main.replaceChildren(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr(e.message)))); return; }
+  catch (e) { pageErr(main, e, () => route()); return; }   // UI-231
   const copies = [['client', 'أبيض — الشاحن'], ['carrier', 'أصفر — الجهة المشغلة والسائق'], ['consignee', 'وردي — المستلم']];
   const frame = h('iframe', { style: 'width:100%;min-height:1000px;border:1px solid #d7dae2;border-radius:8px;background:#e8eaf0' });
   const tabBtns = {};
@@ -10225,7 +10225,7 @@ async function pageDocs(root) {
   const ui = S.ui.docs || (S.ui.docs = { slug: '', q: '' });
   root.replaceChildren(h('div', { class: 'panel muted' }, 'يحمّل التوثيق…'));
   let list = [];
-  try { const d = await api('docs'); list = d.rows || []; } catch (e) { root.replaceChildren(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr(e.message)))); return; }
+  try { const d = await api('docs'); list = d.rows || []; } catch (e) { pageErr(root, e, () => route()); return; }   // UI-231
   if (!list.length) { root.replaceChildren(h('div', { class: 'panel' }, h('h4', {}, 'التوثيق'), h('p', { class: 'muted' }, 'لا توجد ملفات توثيق على السيرفر بعد. المولّد: node docs/build.js'))); return; }
   if (!ui.slug || !list.some((x) => x.slug === ui.slug)) ui.slug = (list[0] || {}).slug;
   const cache = {};
@@ -17144,7 +17144,7 @@ async function clauseReviewModal(c, after) {
 }
 
 async function pageFeatures(main) {
-  let d; try { d = await api('features'); } catch (e) { main.replaceChildren(h('p', { class: 'err' }, tr(e.message))); return; }
+  let d; try { d = await api('features'); } catch (e) { pageErr(main, e, () => route()); return; }   // UI-231
   const canW = !!d.can_write, rows = d.rows || [], KINDS = d.kinds || {};
   const COL = { 'لايف': '#1e7b46', 'تيست': '#b9770e', 'قيد البناء': '#2b6cb0', 'مخطط': '#6b7280', 'قيد الدراسة القانونية': '#6b46c1' };
   const ui = (S.fmUi || (S.fmUi = { q: '', st: '', area: '', rv: '' }));
