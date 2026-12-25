@@ -124,6 +124,9 @@ function startBlock(o) {
   if (PAST_START.includes(String(o.status || ''))) return null;
   if (String(o.driver_ok || '') === NO) return 'أنت رفضت هذه الرحلة. تواصل مع غرفة التشغيل قبل أي حركة.';
   if (String(o.price_mode || '').trim() === WAIT_PRICE && isThirdParty(o.truck) && String(o.owner_ok || '') !== YES) return 'الرحلة بانتظار موافقة المورد على السعر — لن تبدأ قبل أن يوافق.';
+  // UJ-TRUCK-09/10 (٢٥ ديسمبر ٢٠٢٦): عربية الشركة (مفيش مالك/مورد عليها) الخطوتين بتتخطوا في stateOf،
+  // فلازم startBlock يتخطاهم كمان — قبل كده كانت الحالة «مقبولة» والسواق ممنوع يبدأ (تناقض بين الحالة والبوابة).
+  if (!isThirdParty(o.truck)) return null;
   if (String(o.driver_ok || '') !== YES) return 'لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.';
   return null;
 }
