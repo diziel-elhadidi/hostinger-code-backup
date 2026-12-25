@@ -15,7 +15,7 @@ D.db.exec("CREATE TABLE IF NOT EXISTS owner_recovery_requests (reference TEXT PR
 let orOk = false, orErr = '';
 try {
   require('../ownerrecovery').ensure();
-  D.db.prepare('INSERT INTO owner_recovery_delayed(method,code_id,requested_at,activate_at,status,ip) VALUES(?,?,?,?,?,?)').run('code', 1, 'x', 'y', 'pending', '1.1.1.1');
+  D.db.prepare('INSERT INTO owner_recovery_requests_v2(method,code_id,requested_at,activate_at,status,ip) VALUES(?,?,?,?,?,?)').run('code', 1, 'x', 'y', 'pending', '1.1.1.1');
   orOk = true;
 } catch (e) { orErr = e.message; }
 ok(orOk, '١) مسار الاسترجاع المؤجَّل بيكتب في جدوله (مش في جدول الفورم)', orErr);

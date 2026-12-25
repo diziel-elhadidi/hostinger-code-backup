@@ -57,8 +57,11 @@ ok(!!ge3 && ge3.status === 400, 'guard: فشل قراءة => مقفول حتى �
 ok(!!ge3 && ge3.code === 'COLLECT_GUARD', 'guard: كود الخطأ معروف', ge3 && ge3.code);
 
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-ok(/blockReason\(full\.client\)[\s\S]{0,140}blocked: true/.test(SRV), 'server.js بيسقط مقفول لو الدالة وقعت');
-ok(/supplierPayBlock\(_po\)[\s\S]{0,120}blocked: true/.test(SRV), 'ونفس الحكاية لصرف المورد');
+// 2026-12-25: برود بيسقط مقفول في وضع block (blocked: _cgMode === 'block') ويسجل credit_gate_error — مش بلع صامت.
+ok(/blocked: _cgMode === 'block'/.test(SRV) && /credit_gate_error/.test(SRV), 'server.js بيسقط مقفول لو الدالة وقعت (في وضع block)');
+// 2026-12-25: برود نزّل البوابة في prepodgate.check (fail_closed:true) بدل نداء supplierPayBlock مباشرة.
+const PG = fs.readFileSync(path.join(ROOT, 'prepodgate.js'), 'utf8');
+ok(/prepodgate'\)\.check\(_po, u\)/.test(SRV) && /fail_closed: true/.test(PG) && /supplierPayBlock/.test(PG), 'ونفس الحكاية لصرف المورد (prepodgate fail-closed)');
 
 console.log(fail ? ('\nFAILED — ' + pass + '/' + (pass + fail)) : ('\nALL OK — ' + pass + ' فحص'));
 process.exit(fail ? 1 : 0);

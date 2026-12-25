@@ -222,10 +222,21 @@ function status(partyCode) {
 }
 
 // الحارس: بيتنادى من مسارات إنشاء/قبول الشغل. block = يرمي خطأ، warn = يسجل بس.
+
 function guard(partyCode, u, input) {
   const c = cfg();
-  if (c.service_stop_mode === 'off' || !partyCode) return { ok: true, why: 'OFF' };
-  const st = status(String(partyCode));
+  if (c.service_stop_mode === 'off') return { ok: true, why: 'OFF' };
+  const _code = String(partyCode || '').trim();
+  // COLLECT-GUARD-FAIL-CLOSED: «مفيش حساب» مش إعفاء — مقفول. و«مش عارف» (فشل قراءة)
+  // مقفول في كل الأوضاع، حتى warn: warn معناها «سجل وعدّي» مش «عدّي وأنا مش عارف الحساب».
+  if (!_code) { const e = new Error('مفيش حساب عميل على المستند — مينفعش أتأكد من حالة التحصيل.'); e.status = 400; e.code = 'COLLECT_GUARD'; throw e; }
+  let st = null;
+  try { st = status(_code); } catch (er) {
+    const e = new Error('مش قادر أقرا حالة التحصيل — بوابة التحصيل مقفولة لحد ما القراءة ترجع.');
+    e.status = 400; e.code = 'COLLECT_GUARD'; e.cause = er;
+    try { require('./db').audit((u && (u.username || u.name)) || 'system', 'collect_guard_unreadable', 'settings', _code, { error: String((er && er.message) || er).slice(0, 200) }); } catch (x) { }
+    throw e;
+  }
   const me = st.clients.find((x) => String(x.party) === String(partyCode));
   if (!me || !me.suspended) return { ok: true, why: 'OK' };
   const why = String((input && (input.service_stop_override || input.override_reason)) || '').trim().slice(0, 300);
@@ -343,11 +354,22 @@ async function route(ctx) {
 // كان متنادي من server.js:968 باسم مش موجود، والـcatch حواليه كان بيعدّيه بصمت (blocked:false).
 // الحجب افتراضي، والاستثناء للمسؤول المالي بسبب مكتوب (spay_prepod_override) ومسجّل في التدقيق — نفس نمط guard().
 function supplierPayBlock(op) {
+  // 2026-12-25 (أمر main): كان catch → {blocked:false} ⇒ الفحص اللي بيقع بيفتح الصرف. الفشل = موقوف.
   try {
     if (!op) return { blocked: false, why: '' };
     if (Number(op._pod || 0) > 0) return { blocked: false, why: '' };
     return { blocked: true, why: 'سداد المورد قبل رفع إثبات التسليم (POD) للنقلة ' + String(op.code || '') + ' ممنوع.' };
-  } catch (e) { return { blocked: false, why: '' }; }
+  } catch (e) {
+    try { require('./actionlog').log({ action: 'read_failed', entity: 'ledger', entity_id: String((op && op.code) || ''), surface: 'system', note: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {}
+    return { blocked: true, why: 'تعذّر فحص إثبات التسليم — الصرف موقوف احتياطيًا.', fail_closed: true, error: String((e && e.message) || e).slice(0, 200) };
+  }
+}
+// قرار صرف المورد مع قراءة النقلة: لو القراءة نفسها وقعت ⇒ موقوف (fail-closed)
+function supplierPayDecision(lookup) {
+  let op = null;
+  try { op = typeof lookup === 'function' ? lookup() : lookup; }
+  catch (e) { return { blocked: true, why: 'تعذّر قراءة النقلة — الصرف موقوف احتياطيًا.', fail_closed: true, error: String((e && e.message) || e).slice(0, 200) }; }
+  return supplierPayBlock(op);
 }
 
 // ---- بوابة الائتمان (2026-12-23 · أمر main) ---------------------------------
@@ -368,9 +390,18 @@ function creditCheck(clientCode, order, opts) {
 }
 // العقد اللي server.js بينادي عليه: blocked + why (نص السبب) + الأرقام.
 // why = '' يعني مسموح. blocked مش معناه ممنوع فعلاً — المنع بيتقرر بالوضع (creditMode) في server.js.
-function blockReason(clientCode, order, opts) {
-  const c = creditCheck(clientCode, order, opts);
-  return { blocked: !!c.reason, why: c.reason || '', limit: c.limit, open: c.open, order: c.order, after: c.after, unknown: !!c.unknown, terms: c.terms };
+
+function blockReason(partyCode) {
+  const code = String(partyCode || '').trim();
+  if (!code) return { blocked: true, why: 'مفيش حساب عميل على المستند — مينفعش أتأكد من حالة التحصيل', code: 'NO_PARTY' };
+  const c = cfg();
+  if (c.service_stop_mode === 'off') return { blocked: false, why: 'وضع إيقاف الخدمة مقفول (off)', code: 'OFF' };
+  let st = null;
+  try { st = status(code); } catch (e) { return { blocked: true, why: 'مش قادر أقرا حالة التحصيل: ' + String((e && e.message) || e), code: 'UNREADABLE' }; }
+  const me = (st && st.clients || []).find((x) => String(x.party) === code);
+  if (!me) return { blocked: false, why: '', code: 'CLEAR' };
+  if (me.suspended) return { blocked: true, why: me.why || ('متأخر ' + me.overdue), code: 'SUSPENDED', overdue: me.overdue, oldest_days: me.oldest_days };
+  return { blocked: false, why: '', code: 'CLEAR', overdue: me.overdue || 0 };
 }
 
-module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, creditMode, creditCheck, blockReason, saveSettings, route, start, SWEEP_KEY, DEFAULTS, skippedReads, isMissingTable };
+module.exports = { setDb, supplierPayDecision, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, creditMode, creditCheck, blockReason, saveSettings, route, start, SWEEP_KEY, DEFAULTS, skippedReads, isMissingTable };
