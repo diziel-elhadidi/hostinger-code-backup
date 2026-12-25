@@ -479,7 +479,7 @@ try {
 } catch (e) { console.error('MIGRATION FAILED tasks.auto_key/fields_auto: ' + e.message); throw e; }
 // 2026-12-19 (CI): بعد migrate — migrate هي اللي بتعمل جدول tasks من meta (54 عمود، من غير verified_at)،
 // فالتطبيق قبلها كان بيلاقي الجدول لسه مش موجود ويعدي، وبعدها الإدراج يفشل: no column named verified_at.
-try { const _sb = require('./schemaboot').applyOn(db, { schema: false }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
+try { const _sb = require('./schemaboot').applyOn(db, { schema: false, createMissingTables: true }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
 catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
 // 2026-12-18 (بند ثغرة التدقيق): بصمة سلامة عند الإقلاع — بعد migrate وقبل أي كتابة تانية.
 // تقريري مش حاجز: لو فشل بنسجّل في اللوج والإقلاع بيكمل.

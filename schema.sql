@@ -4794,3 +4794,66 @@ CREATE UNIQUE INDEX IF NOT EXISTS installment_invoice_once ON debt_invoices(cont
 CREATE INDEX IF NOT EXISTS debt_invoices_plan ON debt_invoices(plan);
 CREATE INDEX IF NOT EXISTS deposit_receipts_party ON deposit_receipts(party, received_at);
 CREATE INDEX IF NOT EXISTS client_truck_asks_op ON client_truck_asks(op);
+
+-- 2026-12-25 (SILENT-CATCH-MASKS-SCHEMA): ٨ جداول الكود بيعملها جوه ensure() ومسارها
+-- بيتقفل في try/catch بيرجّع null أو {ok:false}، فقاعدة جديدة بتتبني من الملف ده بس كانت بتفتقدها
+-- والقراءة بترجع «مفيش صف» بدل ما تقول «الجدول مش موجود». النص هنا منقول حرفيًا من CREATE في الموديول.
+-- من agentpublish.js
+CREATE TABLE IF NOT EXISTS agent_quote_requests(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    code TEXT UNIQUE, offer TEXT NOT NULL, agent TEXT, party TEXT, agent_name TEXT,
+    truck_type TEXT, hours INTEGER, deadline TEXT, note TEXT,
+    status TEXT NOT NULL DEFAULT 'pending', blocked_why TEXT, wa_id INTEGER,
+    price REAL, basis TEXT, trucks INTEGER, reply_note TEXT, replied_at TEXT, replied_by TEXT, via TEXT,
+    created_at TEXT, created_by TEXT);
+-- من agenttargets.js
+CREATE TABLE IF NOT EXISTS agent_targets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent TEXT NOT NULL, period TEXT NOT NULL,
+    target_value REAL NOT NULL DEFAULT 0, bonus_pct REAL NOT NULL DEFAULT 0,
+    note TEXT, set_by TEXT, set_at TEXT,
+    UNIQUE(agent, period));
+-- من agenttargets.js
+CREATE TABLE IF NOT EXISTS agent_referrals (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent TEXT NOT NULL, kind TEXT NOT NULL, ref_code TEXT NOT NULL,
+    by_name TEXT, note TEXT, at TEXT, bonus REAL NOT NULL DEFAULT 0,
+    canceled_at TEXT, canceled_by TEXT, cancel_reason TEXT,
+    UNIQUE(agent, kind, ref_code));
+-- من contractarchive.js
+CREATE TABLE IF NOT EXISTS contract_archive (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    contract_id INTEGER NOT NULL,
+    contract_no TEXT,
+    party_code TEXT,
+    signature_id INTEGER NOT NULL UNIQUE,
+    snapshot_hash TEXT NOT NULL,
+    doc_version TEXT,
+    signer_name TEXT,
+    signer_user TEXT,
+    signed_at TEXT,
+    file_name TEXT NOT NULL,
+    file_sha256 TEXT NOT NULL,
+    file_size INTEGER,
+    created_at TEXT,
+    created_by TEXT,
+    verified_at TEXT,
+    verify_status TEXT);
+-- من ownerrefresh.js
+CREATE TABLE IF NOT EXISTS owner_refresh (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party TEXT NOT NULL,
+  at TEXT NOT NULL,
+  by_user TEXT,
+  status_snapshot TEXT,
+  trucks_snapshot INTEGER,
+  note TEXT
+);
+-- من payplan.js
+CREATE TABLE IF NOT EXISTS dz_payplan_warn (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, op_code TEXT NOT NULL, party TEXT, deposit_amount REAL,
+      paid_amount REAL, trip_status TEXT, at TEXT);
+-- من chat.js
+CREATE TABLE IF NOT EXISTS trip_calls (id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, gid INTEGER NOT NULL DEFAULT 0, from_user INTEGER NOT NULL, from_role TEXT, to_user INTEGER, state TEXT NOT NULL DEFAULT 'ringing', created_at TEXT NOT NULL, answered_at TEXT, ended_at TEXT, ended_by INTEGER);
+-- من chat.js
+CREATE TABLE IF NOT EXISTS trip_call_signals (id INTEGER PRIMARY KEY AUTOINCREMENT, call_id INTEGER NOT NULL, from_user INTEGER NOT NULL, kind TEXT NOT NULL, payload TEXT, created_at TEXT NOT NULL);

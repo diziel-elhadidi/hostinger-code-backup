@@ -82,10 +82,13 @@ const D = tablesFromDbjs();
 ok(S.size >= 500, 'SCHEMA-MISSING-COLUMNS-29: schema.sql فيه ' + S.size + ' جدول (>= ٥٠٠)', S.size);
 ok(B.size >= S.size - 5, 'SCHEMA-MISSING-COLUMNS-29: تطبيق schema.sql على قاعدة فاضية بينشئ الجداول كلها (' + B.size + ' من ' + S.size + ')', { schema: S.size, built: B.size });
 
-// ٢) db.js لوحده مش كفاية لبناء قاعدة — الفرق قايمة شغل، مش فشل
+// ٢) db.js لوحده بقى كفاية لبناء قاعدة — SILENT-CATCH-MASKS-SCHEMA (2026-12-25)
+//    قبل كده كان الإقلاع بينادي schemaboot بـschema:false (أعمدة بس)، فقاعدة جديدة كانت بتطلع
+//    بـ٨٧ جدول من ٥٦٢. ده كان عيب مش قاعدة: الجداول الناقصة كانت بتتعمل في ensure() جوه try/catch
+//    بيرجّع null، و is_test عليها كان بيفشل بصمت. الفحص القديم كان بيثبّت العيب كأنه سلوك مطلوب.
 const notFromDbjs = [...S].filter((t) => !D.has(t));
 ok(D.size > 0, 'SCHEMA-MISSING-COLUMNS-29: db.js بيعمل جداول الكيانات (' + D.size + ')', D.size);
-ok(notFromDbjs.length > 0, 'SCHEMA-MISSING-COLUMNS-29: db.js لوحده مش كفاية لبناء قاعدة — ' + notFromDbjs.length + ' جدول في schema.sql مش بيتبني منه', notFromDbjs.length);
+ok(notFromDbjs.length === 0, 'SCHEMA-MISSING-COLUMNS-29: db.js لوحده بيعمل كل جداول schema.sql — ناقص ' + notFromDbjs.length, notFromDbjs.slice(0, 10));
 console.log('   قايمة شغل (جداول في schema.sql مش من db.js): ' + notFromDbjs.length + ' — أول ١٠: ' + notFromDbjs.slice(0, 10).join(', '));
 
 // ٣) لو فيه قاعدة مصدر: كل جدول فيها لازم يكون في schema.sql (ده الفرق الحقيقي اللي بيوجع)
