@@ -24,12 +24,36 @@ const NAMES = ['periodlock', 'ownerlock', 'linking_pay', 'priceapprove', 'custom
   'finclose', 'offerpayterms'];   // OFFERS-EMPTY-PAY-TERMS (٢٥ ديسمبر): قبول عرض من غير شروط دفع   // 429-ب (٢٥ ديسمبر): الإقفال المالي من غير فاتورة — بوابة جديدة، وضعها من finclose_gate_mode
 const key = (name) => String(name).replace(/[^a-z0-9_]/gi, '') + '_gate_mode';
 const tbl = (name) => 'dz_' + String(name).replace(/[^a-z0-9_]/gi, '') + '_warn';
+// 2026-12-22 (قرار محمد): الإعداد بيتقرا كـboolean مش كنص — «true»/true/«1» = منع، «false»/false/«0» = مقفولة.
+// نفس عيب docs_gate_enforce: قيمة منطقية كانت بتتقرا كنص فماتأثرش في البوابة خالص.
+function norm(raw) {
+  if (raw == null) return '';
+  if (raw === true || raw === 1) return 'block';
+  if (raw === false || raw === 0) return 'off';
+  let v = String(raw).trim();
+  if (!v) return '';
+  try { const j = JSON.parse(v); if (typeof j === 'boolean') return j ? 'block' : 'off'; if (typeof j === 'string') v = j.trim(); } catch (e) {}
+  const s = v.toLowerCase();
+  if (MODES.includes(s)) return s;
+  if (['true', 'on', 'yes', '1', 'منع'].indexOf(s) >= 0) return 'block';
+  if (['false', 'no', '0', 'إيقاف'].indexOf(s) >= 0) return 'off';
+  if (s === 'تحذير') return 'warn';
+  return '';
+}
 function mode(name) {
   let v = '';
   try { v = String((D.getSettings() || {})[key(name)] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env[String(name).toUpperCase() + '_GATE_MODE'] || '').trim().toLowerCase();
   if (MODES.includes(v)) return v;
   return HARD[name] || WARN_ONLY[name] || DEF_MODE;
+}
+// 2026-12-22 (قرار محمد): بوابات «شغالة/مطفية» (مش off/warn/block) — الغياب = شغالة = منع،
+// والقيمة بتتقرا boolean مش نص. «true»/true/«on» = شغالة · «false»/false/«off» = مطفية.
+function flag(raw, dflt) {
+  const v = norm(raw);
+  if (v === 'block' || v === 'warn') return true;
+  if (v === 'off') return false;
+  return dflt !== false;
 }
 function log(name, ref, detail) {
   try {
@@ -108,4 +132,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { HARD, MODES, DEF_MODE, WARN_ONLY, NAMES, mode, gate, log, count, list, key, tbl, screen, route, allowList, overrideAllowed, canEditGateAllowlist, auditAllowlist, ALLOW_KEY, OWNER_NAMES };
+module.exports = { flag, norm, HARD, MODES, DEF_MODE, WARN_ONLY, NAMES, mode, gate, log, count, list, key, tbl, screen, route, allowList, overrideAllowed, canEditGateAllowlist, auditAllowlist, ALLOW_KEY, OWNER_NAMES };
