@@ -96,7 +96,7 @@
 
   function modalBox(title, body, actions, width) {
     styleOnce();
-    var ov = h('div', { class: 'tn-ov', onclick: function (e) { if (e.target === ov) ov.remove(); } });
+    var ov = h('div', { class: 'tn-ov', onclick: async function (e) { if (e.target !== ov) return; if (!await askConfirm('تقفل النافذة؟ اللي اتكتب فيها هيضيع.')) return; ov.remove(); } });
     var md = h('div', { class: 'tn-md', style: width ? 'width:min(' + width + 'px,100%)' : null },
       h('div', { class: 'tn-bar' }, h('h3', {}, title), h('span', { style: 'flex:1' }),
         h('button', { class: 'tn-btn ghost', onclick: function () { ov.remove(); } }, 'إغلاق')),
@@ -231,7 +231,7 @@
             h('td', {}, esc(x.tons)), h('td', {}, esc(x.trips)), h('td', {}, nf(x.unit_price)), h('td', {}, nf(x.cost_price)), h('td', {}, nf(x.total)),
             h('td', {}, +x.awarded === 1 ? h('span', { class: 'tn-badge', style: 'background:#dcf3e3' }, 'فايز ' + (x.awarded_price != null ? nf(x.awarded_price) : '')) : '—'),
             h('td', {}, h('button', { class: 'tn-btn ghost', onclick: function () { itemForm(x); } }, 'تعديل'),
-              h('button', { class: 'tn-btn ghost', onclick: async function () { if (!confirm('حذف البند؟')) return; try { await api('tenders/' + t.code + '/items', { method: 'POST', body: { delete: true, id: x.id } }); t = await api('tenders/' + t.code + '/card'); drawItems(); } catch (e) { toast(e.message, true); } } }, 'حذف')));
+              h('button', { class: 'tn-btn ghost', onclick: async function () { if (!await askConfirm('حذف البند؟')) return; try { await api('tenders/' + t.code + '/items', { method: 'POST', body: { delete: true, id: x.id } }); t = await api('tenders/' + t.code + '/card'); drawItems(); } catch (e) { toast(e.message, true); } } }, 'حذف')));
         })))));
     }
     function itemForm(x) {
@@ -256,7 +256,7 @@
       h('button', { class: 'tn-btn ghost', onclick: function () { submitForm(); } }, 'تسجيل التقديم'),
       h('button', { class: 'tn-btn ghost', onclick: function () { resultForm(); } }, 'تسجيل النتيجة'),
       h('button', { class: 'tn-btn', onclick: async function () {
-        if (!confirm('تحويل المناقصة لعقد مفتوح + طلب لكل بند فايز/مسعّر؟')) return;
+        if (!await askConfirm('تحويل المناقصة لعقد مفتوح + طلب لكل بند فايز/مسعّر؟')) return;
         try { var r = await api('tenders/' + t.code + '/convert', { method: 'POST', body: {} }); toast('اتحولت: عقد ' + r.contract + (r.offers ? ' + ' + r.offers.length + ' طلب' : '')); refresh(); } catch (e) { toast(e.message, true); }
       } }, 'تحويل لعقد وطلبات'));
 
@@ -264,8 +264,8 @@
       var note = h('textarea', { rows: 2 });
       modalBox('مراجعة تسعير ' + t.code, h('div', {}, h('p', { class: 'tn-note' }, 'عرضنا ' + nf(t.price_total) + ' — التكلفة ' + nf(t.cost_total) + ' — الهامش ' + nf(t.margin_value)), field('ملاحظة', note, true)),
         [h('button', { class: 'tn-btn ghost', onclick: async function () { try { await api('tenders/' + t.code + '/review', { method: 'POST', body: { action: 'request', note: note.value } }); toast('اتطلبت المراجعة'); refresh(); } catch (e) { toast(e.message, true); } } }, 'طلب مراجعة'),
-          h('button', { class: 'tn-btn ok', onclick: async function () { try { await api('tenders/' + t.code + '/review', { method: 'POST', body: { action: 'approve', note: note.value } }); toast('اتعتمد التسعير'); refresh(); } catch (e) { toast(e.message, true); } } }, 'اعتماد التسعير'),
-          h('button', { class: 'tn-btn warn', onclick: async function () { try { await api('tenders/' + t.code + '/review', { method: 'POST', body: { action: 'reject', note: note.value } }); toast('اترفض التسعير'); refresh(); } catch (e) { toast(e.message, true); } } }, 'رفض')]);
+          h('button', { class: 'tn-btn ok', onclick: async function () { if (!await askConfirm('اعتماد التسعير؟ الاعتماد بيسجّل القرار على المناقصة.')) return; try { await api('tenders/' + t.code + '/review', { method: 'POST', body: { action: 'approve', note: note.value } }); toast('اتعتمد التسعير'); refresh(); } catch (e) { toast(e.message, true); } } }, 'اعتماد التسعير'),
+          h('button', { class: 'tn-btn warn', onclick: async function () { if (!await askConfirm('رفض التسعير؟ الرفض بيسجّل القرار على المناقصة.')) return; try { await api('tenders/' + t.code + '/review', { method: 'POST', body: { action: 'reject', note: note.value } }); toast('اترفض التسعير'); refresh(); } catch (e) { toast(e.message, true); } } }, 'رفض')]);
     }
     function submitForm() {
       var by = input('text', t.submitted_by || ''), at = input('date', t.submitted_at || today()), ref = input('text', t.submission_ref || ''),

@@ -78,6 +78,8 @@
   var code = (q.get('c') || '').trim();
   var kind = '', kindAr = '';
   var $ = function (id) { return document.getElementById(id); };
+  // UI-311: أي نص جاي من السيرفر (اسم الشركة، الحملة، رسائل الخطأ، الإيميل) بيتعمله escape قبل innerHTML
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function show(el, on) { el.classList.toggle('hide', !on); }
   // UI-206 (قرار 2026-12-23): كل نص جاي من السيرفر بيتحط بـtextContent مش innerHTML —
   // الحملة واسم الشركة بييجوا من لينك الدعوة، فكان أي حد يقدر يبعت لينك بحملة فيها سكربت.
@@ -146,7 +148,7 @@
           $('otpresend').onclick = function () {
             fetch('/api/signup/resend', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: uname, email: em }) })
               .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-              .then(function (z) { $('otpmsg').innerHTML = z.ok ? '<div class="ok">أُرسل كود جديد.</div>' : '<div class="err">' + (z.j.error || 'تعذّر الإرسال.') + '</div>'; })
+              .then(function (z) { $('otpmsg').innerHTML = z.ok ? '<div class="ok">أُرسل كود جديد.</div>' : '<div class="err">' + esc(z.j.error || 'تعذّر الإرسال.') + '</div>'; })
               .catch(function () { $('otpmsg').innerHTML = '<div class="err">مش قادر أوصل للسيرفر.</div>'; });
           };
           return;
