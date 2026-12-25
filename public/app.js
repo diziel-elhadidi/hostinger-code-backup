@@ -8651,13 +8651,13 @@ async function pageLinks(main) {
       h('div', { class: 'chips' }, chip('trucks', 'العربيات', (D0.agent_links || []).length + (D0.owner_links || []).length), chip('requests', 'طلبات الربط', openReqs.length), chip('settlements', 'المخالصات', (D0.settlements || []).length), chip('combo', 'التشكيلة', null)));
 
     if (ui.tab === 'requests') {
-      const rows = (D0.requests || []).filter((r) => !ui.q || String(r.truck || r.driver || '').includes(ui.q)).slice(0, 200).map((r) => h('tr', {},
+      const _reqAll = (D0.requests || []).filter((r) => !ui.q || String(r.truck || r.driver || '').includes(ui.q)); const _reqLim = ui.rlim || 200; const rows = _reqAll.slice(0, _reqLim).map((r) => h('tr', {},
         h('td', {}, r.code), h('td', {}, r.kind), h('td', { dir: 'ltr' }, r.truck || r.driver || '—'),
         h('td', {}, (r.from_party || '—') + ' → ' + (r.to_party || '—')),
         h('td', {}, r.status), h('td', {}, r.requested_by || r.requested_by_name || r.created_by || ''), h('td', {},
           r.status === 'مطلوب' ? [h('button', { class: 'btn sm', onclick: () => act('links/decide', { id: r.id, ok: true }, 'اتقبل') }, 'موافقة'),
             h('button', { class: 'btn ghost sm', onclick: () => act('links/decide', { id: r.id, ok: false }, 'اترفض') }, 'رفض')] : h('span', { class: 'muted' }, r.decision_note || '—'))));
-      box.append(head, h('div', { class: 'card', style: 'padding:10px' }, h('b', {}, 'طلبات الربط (' + (D0.requests || []).length + ')'),
+      box.append(head, _reqAll.length > _reqLim ? h('button', { class: 'btn ghost sm', onclick: () => { ui.rlim = _reqLim + 200; draw(); } }, 'عرض المزيد (' + (_reqAll.length - _reqLim) + ' فاضل)') : null, h('div', { class: 'card', style: 'padding:10px' }, h('b', {}, 'طلبات الربط (' + (D0.requests || []).length + ')'),
         h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'الكود'), h('th', {}, 'النوع'), h('th', {}, 'العربية/السواق'), h('th', {}, 'من → إلى'), h('th', {}, 'الحالة'), h('th', {}, 'الطالب'), h('th', {}, ''))), h('tbody', {}, rows))));
       return;
     }
@@ -8674,7 +8674,7 @@ async function pageLinks(main) {
     if (ui.tab === 'combo') { box.append(head, await comboPanel()); return; }
     // تبويب العربيات
     const codes = [...new Set([].concat((D0.owner_links || []).map((x) => x.truck), (D0.agent_links || []).map((x) => x.truck), (D0.driver_links || []).map((x) => x.truck), (D0.manager_links || []).map((x) => x.truck)))].filter(Boolean).filter((c) => !ui.q || String(c).includes(ui.q));
-    const cards = codes.slice(0, 100).map((code) => {
+    const _lim = ui.lim || 100; const cards = codes.slice(0, _lim).map((code) => {
       const t = byCode.get(code) || {};
       const owners = [...new Set([t.owner1, t.owner2].filter(Boolean).concat((D0.owner_links || []).filter((x) => x.truck === code && x.status === 'نشط').map((x) => x.owner_party)))];
       const agents = (D0.agent_links || []).filter((x) => x.truck === code && x.status === 'نشط');
@@ -8695,7 +8695,7 @@ async function pageLinks(main) {
         h('div', { class: 'muted' }, 'مدير المدفوعات: ', mgrRow('payments')));
     });
     box.append(head, h('div', { class: 'muted', style: 'margin:6px 0' }, 'ظاهر ' + cards.length + ' شاحنة — المالك مدير الشاحنة افتراضياً، والتفويض يحدد نطاقه (رحلات/مدفوعات)'),
-      h('div', {}, cards));
+      h('div', {}, cards), codes.length > cards.length ? h('button', { class: 'btn ghost sm', style: 'margin:6px 0', onclick: () => { ui.lim = _lim + 100; draw(); } }, 'عرض المزيد (' + (codes.length - cards.length) + ' فاضل)') : null);
   };
   main.replaceChildren(box);
   await draw();
