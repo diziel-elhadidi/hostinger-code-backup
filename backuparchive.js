@@ -170,7 +170,17 @@ async function dailyTick() {
   } catch (e) { return { built: false, reason: 'error', error: e.message }; }
 }
 
-module.exports = { build, latest, dailyTick, scanDuplicates, stampOf, DIR, KEEP };
+// قرار main 2026-12-25: تصادم اسم واحد = إشارة عادية، لكن اتنين في ٢٤ ساعة = مش صدفة، ده كرون مكرر.
+// العلم ده بيقراه /api/health ويطلع تحذير ظاهر.
+function collisionAlert() {
+  try {
+    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const c = D.db.prepare("SELECT count(*) c FROM audit WHERE action='backup_archive_name_collision' AND at >= ?").get(since).c;
+    return { count: Number(c) || 0, alert: Number(c) >= 2 };
+  } catch (e) { return { count: 0, alert: false, error: String((e && e.message) || e).slice(0, 120) }; }
+}
+
+module.exports = { build, latest, dailyTick, scanDuplicates, stampOf, collisionAlert, DIR, KEEP };
 
 // مسار HTTP: نفس توكن الكرون (ملف 600 جوه مجلد البيانات). POST يبني، GET ينزّل آخر أرشيف.
 function _token() { try { return require('./nightly').tickToken(); } catch (e) { try { return fs.readFileSync(path.join(D.DATA_DIR, 'keys', 'tick.token'), 'utf8').trim(); } catch (e2) { return ''; } } }
