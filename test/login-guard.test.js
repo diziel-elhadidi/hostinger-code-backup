@@ -22,8 +22,10 @@ const mk = (over) => Object.assign({
 
 const u = { id: 7, username: 'probe', role: 'staff', active: 1 };
 const ctx = { did: 'd1', ua: 'UA', ip: '1.2.3.4', agent: true };
-let fail = 0;
-const ok = (name, cond) => { console.log((cond ? 'YES ' : 'NO  ') + name); if (!cond) fail++; };
+let fail = 0, pass = 0;
+// ٢٥ ديسمبر ٢٠٢٦ (مسار التيستات الفاضية): كان بيطبع YES/NO (العدّاد الرسمي بيعد ✓/✗ فسجّل صفر)،
+// وسطر النتيجة كان مكتوب فيه «10/10» بالنص — رقم بيكدب لو فحص اتشال أو اتخطى. بقى من العدّاد.
+const ok = (name, cond) => { if (cond) { pass++; console.log('✓ ' + name); } else { fail++; console.log('✗ ' + name); } };
 
 // 1) مسموح + تمرير isAgent
 calls = [];
@@ -63,5 +65,6 @@ ok('inactive -> 403', r && r.status === 403);
 // 9) مستخدم غير موجود
 ok('no user -> null', G.loginGuard(null, ctx, mk()) === null);
 
-console.log(fail ? ('RESULT FAIL ' + fail) : 'RESULT PASS 10/10');
+console.log((fail ? 'RESULT FAIL ' : 'RESULT PASS ') + pass + '/' + (pass + fail));
+console.log('COUNTER ok=' + pass + ' bad=' + fail);
 process.exit(fail ? 1 : 0);
