@@ -11,16 +11,16 @@ function stub(rel, exports) {
 
 function boot(name) {
   const DIR = path.join(os.homedir(), '.dz-uj-' + String(name).replace(/[^a-z0-9_-]/gi, ''));
+  fs.rmSync(DIR, { recursive: true, force: true });
+  fs.mkdirSync(DIR, { recursive: true });
   // ٢٥ ديسمبر ٢٠٢٦ (قاعدة القياس — أمر main): لازم نأكد إن التيست جوه دريل حقيقي،
-  // مش مجلد عادي. envguard بيرجّع drill لما يكون فيه ملف .drill، فبنكتبه ونتأكد بعد القراءة.
+  // مش مجلد عادي. envguard بيرجّع drill لما يكون فيه ملف .drill، فبنكتبه ونتأكد بعد الكتابة.
   try { fs.writeFileSync(path.join(DIR, '.drill'), new Date().toISOString()); } catch (e) {}
   try {
     const okDrill = fs.existsSync(path.join(DIR, '.drill'));
     if (!okDrill) { console.error('DRILL_ASSERT_FAIL: مجلد البيانات مش دريل — ' + DIR); process.exit(1); }
     if (String(process.env.DZ_DRILL_QUIET || '') !== '1') console.log('DRILL_OK ' + DIR);
   } catch (e) { console.error('DRILL_ASSERT_FAIL: ' + (e && e.message)); process.exit(1); }
-  fs.rmSync(DIR, { recursive: true, force: true });
-  fs.mkdirSync(DIR, { recursive: true });
   process.env.DATA_DIR = DIR;
   process.env.NODE_ENV = 'test';
   process.env.BOOTFP_STORE = path.join(DIR, 'bootfp.json');
