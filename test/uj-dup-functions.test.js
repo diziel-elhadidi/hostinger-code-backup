@@ -10,7 +10,7 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 
 let pass = 0, fail = 0;
-const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('x  ' + l + (x ? ' — ' + x : '')); } };
+const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } };
 
 // خط الأساس (2026-12-22): نسخ متطابقة، مش خطرة زي نسختين مختلفتين — بس لازم تتنضف.
 const BASELINE = ['doccenter.js:esc', 'opsaccept.js:ownersOfTruck', 'server.js:_sgPeerIp', 'server.js:_sgDrillLocal', 'taskplan.js:esc'];
@@ -45,5 +45,28 @@ const PG = fs.readFileSync(path.join(ROOT, 'paygate.js'), 'utf8');
 ok((PG.match(/function checkMove\(/g) || []).length === 1, 'paygate: checkMove واحدة');
 ok((PG.match(/function guardMove\(/g) || []).length === 1, 'paygate: guardMove واحدة');
 
+
+// ---------- ٢) بوابة الدفع قبل التحميل على مسارَي المراحل والسائق (UJ-LOAD-GATE-WIRE) ----------
+const DRV = fs.readFileSync(path.join(ROOT, 'driver.js'), 'utf8');
+const STG = fs.readFileSync(path.join(ROOT, 'stages.js'), 'utf8');
+ok(/if \(to === 'تم التحميل'\) require\('\.\/paygate'\)\.guard\(cur\.code, u, b\)/.test(DRV), 'driver.js: بوابة الدفع متوصلة قبل «تم التحميل»');
+ok(/if \(st === 8\)[^\n]*require\('\.\/paygate'\)\.guard\(o\.code, u, b\)/.test(STG), 'stages.js: نفس البوابة على مسار المراحل عند التحميل (٨)');
+const stgCalls = (STG.match(/require\('\.\/paygate'\)\.guard\(o\.code, u, b\)/g) || []).length;
+ok(stgCalls >= 2, 'stages.js: البوابة متوصلة على المسارين جوه الملف (عدد المواضع = ' + stgCalls + ')');
+
+// ---------- ٣) تدقيق العُهد المعفاة — العهدة اللي مش صرف لازم تبان في التدقيق ----------
+const auditRows = [];
+const dbPath = require.resolve(path.join(ROOT, 'db.js'));
+const realDb = require.cache[dbPath];
+require.cache[dbPath] = { id: dbPath, filename: dbPath, loaded: true, exports: { audit: (who, action, entity, code, detail) => auditRows.push({ who, action, entity, code, detail }) } };
+const CC = require(path.join(ROOT, 'custodycap.js'));
+const ex = CC.check({ amount: 5000, side: 'العميل فقط', operation: 'OP-1' }, { comp: { maps: { ops: new Map([['OP-1', { code: 'OP-1', client_price: 10000 }]]) } }, paidFor: () => ({ collected: 8000 }) }, { username: 'qa' });
+ok(ex.ok === true && ex.why === 'NOT_A_PAYOUT', 'عهدة «العميل فقط» بتمشي من غير سقف (مبلغ داخل مش صرف)', JSON.stringify(ex));
+ok(auditRows.some((r) => r.action === 'custody_cap_exempt' && r.code === 'OP-1' && r.detail && r.detail.reason === 'NOT_A_PAYOUT'), 'الإعفاء متسجل في التدقيق (custody_cap_exempt) — مش بيعدي ساكت', JSON.stringify(auditRows));
+const blocked = CC.check({ amount: 7000, side: 'المورد فقط', operation: 'OP-1' }, { comp: { maps: { ops: new Map([['OP-1', { code: 'OP-1', client_price: 10000 }]]) } }, paidFor: () => ({ collected: 8000 }) });
+ok(blocked.ok === false && blocked.why === 'OVER_PCT' && auditRows.filter((r) => r.action === 'custody_cap_exempt').length === 1, 'العُهد المصروفة اللي فوق السقف مابتتسجلش «معفاة» (سطر التدقيق للإعفاء بس)', JSON.stringify(blocked));
+if (realDb) require.cache[dbPath] = realDb; else delete require.cache[dbPath];
+
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
+console.log('COUNTER ok=' + pass + ' bad=' + fail);
 process.exit(fail ? 1 : 0);
