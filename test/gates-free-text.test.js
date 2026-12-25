@@ -54,10 +54,11 @@ for (const [f, raws, used] of [
   ok((src.match(/STG\./g) || []).length >= 25, 'GATES-KEYED-ON-FREE-TEXT: portal.js بيستخدم ثوابت statuses في ٢٥ موضع على الأقل', (src.match(/STG\./g) || []).length);
 }
 
-// ٤) الثوابت اللي مالهاش قايمة meta مسجّلة صريح (مش مدّعية مصدر مش موجود)
+// ٤) poa_state وقرار العميل: بقوا قوايم في meta.js والثوابت بتاخد منهم (مش نص حر بلا مصدر)
 {
-  const st = fs.readFileSync(path.join(ROOT, 'statuses.js'), 'utf8');
-  ok(/مفيش قايمة meta/.test(st), 'GATES-KEYED-ON-FREE-TEXT: poa_state وقرار العميل مسجّلين كنص حر مالوش قايمة');
+  ok(Array.isArray(M.FIXED.poa_state) && M.FIXED.poa_state.includes(S.ST.POA_WAIT), 'GATES-KEYED-ON-FREE-TEXT: poa_state بقى قايمة في meta.js والقيمة زي ما هي');
+  ok(Array.isArray(M.FIXED.client_decision) && M.FIXED.client_decision.includes(S.ST.CLIENT_APPROVED), 'GATES-KEYED-ON-FREE-TEXT: قرار العميل بقى قايمة في meta.js والقيمة زي ما هي');
+  ok(M.FIXED.client_decision.includes(S.ST.CLIENT_PENDING) && M.FIXED.client_decision.includes(S.ST.CLIENT_REJECTED), 'GATES-KEYED-ON-FREE-TEXT: كل قرارات العميل في القايمة');
 }
 
 console.log('\ngates-free-text: ' + pass + ' ناجح، ' + fail + ' فاشل');
