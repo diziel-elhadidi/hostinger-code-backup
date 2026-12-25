@@ -2996,7 +2996,9 @@ function pushAutoGesture() {   // آيفون/سفاري: الإذن ما بيت�
 function ntfStart() {
   pushSync();
   if (!pushAutoBound) { pushAutoBound = true; document.addEventListener('pointerdown', pushAutoGesture); document.addEventListener('click', pushAutoGesture); }
-  pushAuto(); ntfPoll(); if (!NTF.timer) NTF.timer = setInterval(ntfPoll, 60000);
+  // UI-294: مفيش طلب إذن إشعارات أوتوماتيك أول تحميل — الطلب بيجي بس جوه ضغطة من المستخدم (pushAutoGesture),
+  // لأن الطلب قبل ما يفهم ليه بيرفع نسبة الرفض في المتصفح وبيقفل الطلب بعدها.
+  ntfPoll(); if (!NTF.timer) NTF.timer = setInterval(ntfPoll, 60000);
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => { const m = e.data || {}; if (m.type === 'open') { closeModal(); goUrl(m.url); }
   if (m.type === 'notify') { ntfPoll(); if (S.meta && S.meta.portal && /^#\/(quotes|requests|home|offers)/.test(location.hash) && !modalEl && !document.querySelector('.overlay.dlg')) portalRoute(); } });
