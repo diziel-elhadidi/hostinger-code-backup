@@ -750,18 +750,31 @@ function statement(code, curArg, period) {
     if (insOK) base.invoice = round2(N(base.invoice) - ip);
     insLines.push(Object.assign({}, base, { code: o.code + '-INS', type: 'تأمين بضاعة', ins: true, qty: null, rate: 0, overnight: 0, detention: 0, det_days: null, road: 0, extra: 0, total: ip, vat: 0, custody: 0, office: 0, short: 0, invoice: insOK ? ip : null, hold: insOK ? null : ip, pending: !insOK, notes: `شركة التأمين: ${o.ins_company || 'غير محددة'}` + (insOK ? '' : ' • بانتظار اعتماد المحاسب القانوني (غير داخل في الرصيد)'), _id: base._id + 1e-9 }));
   }
-  const rows = [...trips, ...insLines, ...wol, ...moves].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
+  // EASYCASH-FEE-NOT-A-LINE (قرار محمد ٢٥ ديسمبر ٢٠٢٦): رسم المزود سطر في كشف العميل بأثر صفر.
+  // المصدر الوحيد: bol_payments.fee على الدفعات المؤكدة. مفيش قيد في الدفتر — الرسم pass-through
+  // (المزود بيحوّل المستحق بس وبيخصم رسمه)، فالسطر invoice/payment = null ومش بيحرّك الرصيد.
+  let feeRows = [];
+  if (isCl) {
+    try {
+      feeRows = D.db.prepare("SELECT p.id AS pid, p.bol_id, p.amount, p.fee, p.cur, p.paid_at, p.ref, p.operation, b.bol_no, o.code AS op_code FROM bol_payments p JOIN bols b ON b.id=p.bol_id LEFT JOIN operations o ON o.code=b.op_code LEFT JOIN offers f ON f.code=o.offer WHERE COALESCE(p.fee,0) > 0 AND COALESCE(p.status,'')='مدفوعة' AND f.client=? AND p.cur=?" + D.noTest('bol_payments', 'p')).all(code, cur);
+    } catch (e) { feeRows = []; }
+  }
+  const feeLines = isCl ? require('./easykashfee').statementLines(feeRows, cur) : [];
+  const rows = [...trips, ...insLines, ...wol, ...moves, ...feeLines].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
   const _pr = periodRows(rows, period);
   let bal = round2(_pr.before.reduce((a, r) => a + N(r.invoice) - N(r.payment), 0)); const opening = bal;
   // أمر-٢٨٠/أ: المستحق الموقوف بشكوى مفتوحة ظاهر في الكشف — «اللي علينا» ما بينقصش، والقابل للصرف بيقل
   const _heldTrips = isCl ? [] : (p._trips || []).filter(o => o.held && tcur(o) === cur);
   const heldTotal = round2(_heldTrips.reduce((a, o) => a + Math.max(0, N(o.sinv) - N(o.samt)), 0));
   const lines = _pr.inRange.map(r => { bal = round2(bal + N(r.invoice) - N(r.payment)); const { _id, ...x } = r; return Object.assign(x, { balance: bal }); });
+  // سطر البديل المجاني في آخر الكشف (أثر صفر — ملاحظة للعميل)
+  if (isCl) lines.push(require('./easykashfee').freeAltLine(bal));
   return { party: { code: p.code, name: p.name, type: p.type, phone: p.phone, sales_name: p.sales_name, tax_class: p.tax_class || '', credit_limit: p.credit_limit, credit_days: p.credit_days, invoiced: fig.invoiced, paid: fig.paid, balance: fig.balance, overdue: fig.overdue, pending: fig.pending, credit_status: p.credit_status, open_wo_value: p.open_wo_value || 0, credit_suggest: p.credit_suggest || null, commit_pct: p.commit_pct, commit_label: p.commit_label, ops_finished: p.ops_finished },
     currency: cur, base_currency: BASE, currencies: [...p._cur.values()].filter(x => x.cur === BASE || x.cur === cur || x.invoiced || x.paid || x.pending).map(x => ({ cur: x.cur, balance: x.balance, invoiced: x.invoiced, paid: x.paid })),
     insurance: isCl ? { total: insTotal, approved: insOK, status: insOK ? 'معتمد' : 'بانتظار اعتماد المحاسب القانوني' } : null,
     is_client: isCl, extra_label: isCl ? 'عمولة' : 'إكرامية', direction: isCl ? 'الرصيد على العميل للشركة' : 'الرصيد على الشركة لهذا الطرف',
     held_total: heldTotal, payable_now: round2(fig.balance - heldTotal),
+    provider_fees: isCl ? { total: round2(feeLines.reduce((a, l) => a + N(l.total), 0)), source: 'bol_payments.fee', free_alternative: require('./easykashfee').FREE_ALT, journal_entry: false } : null,
     period: (_pr.from || _pr.to) ? { from: _pr.from, to: _pr.to } : null, opening, closing: bal, lines };
 }
 

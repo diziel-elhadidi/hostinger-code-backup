@@ -16,6 +16,14 @@
 // ============================================================================
 const { day, daysBetween, dueOf } = require('./duedate');
 
+// PAYREMIND-UTC-DAY (بند 316): المرجع كان `new Date().toISOString().slice(0,10)` = يوم UTC.
+// بين ١٢ و٢ فجر القاهرة (UTC+2) اليوم في UTC لسه إمبارح، فـdays_late بيقل بيوم والشريحة (٣/٧/١٥/٣٠)
+// بتتأخر يوم كامل. مصدر «النهاردة» في النظام كله هو dzday (Africa/Cairo) — مفيش نسخة تانية هنا.
+function todayCairo(when) {
+  try { const v = require('./cairoday').todayISO(when); if (v) return v; } catch (e) { /* fallback تحت */ }
+  return new Date().toISOString().slice(0, 10);
+}
+
 let _x = null;
 function setDb(x) { _x = x; return module.exports; }
 function DB() {
@@ -105,7 +113,7 @@ const money = (n) => { const v = Number(n) || 0; return v.toLocaleString('en-US'
 // المستحقات: بوليصات سارية لسه فيها مبلغ، وميعادها معروف
 function receivables(today) {
   const x = DB();
-  const t = day(today) || new Date().toISOString().slice(0, 10);
+  const t = day(today) || todayCairo();
   let base = [];
   try {
     base = x.db.prepare(
@@ -137,7 +145,7 @@ function allRows(limit) { try { return DB().db.prepare('SELECT * FROM pay_remind
 
 // إيقاف اللي اتصفّى — بيرجع اللي اتوقف
 function stopSettled(today) {
-  const x = DB(); const t = day(today) || new Date().toISOString().slice(0, 10);
+  const x = DB(); const t = day(today) || todayCairo();
   const live = new Map(receivables(t).map(r => [r.doc, r]));
   const stopped = [];
   for (const p of pendingRows()) {
@@ -152,7 +160,7 @@ function stopSettled(today) {
 
 // توليد المستحق: لكل مستند، درجة واحدة بس (أعلى درجة وصلها)، ومرة واحدة
 function generate(today, user) {
-  const x = DB(); const t = day(today) || new Date().toISOString().slice(0, 10);
+  const x = DB(); const t = day(today) || todayCairo();
   ensure();
   const list = tiers();
   const stopped = stopSettled(t);
@@ -201,7 +209,7 @@ function markSent(id, user) {
 
 function overview(date) {
   ensure();
-  const t = day(date) || new Date().toISOString().slice(0, 10);
+  const t = day(date) || todayCairo();
   const list = tiers();
   const recv = receivables(t);
   const dueNow = recv.filter(r => r.days_late != null && r.days_late >= Math.min(...list))
@@ -223,4 +231,4 @@ async function route(ctx) {
   throw nf('المسار غير موجود');
 }
 
-module.exports = { route, setDb, ensure, tiers, tierFor, TEMPLATES, templateOf, render, receivables, generate, stopSettled, markSent, overview };
+module.exports = { route, setDb, ensure, tiers, tierFor, TEMPLATES, templateOf, render, receivables, generate, stopSettled, markSent, overview, todayCairo };

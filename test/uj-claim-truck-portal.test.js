@@ -6,8 +6,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-let fails = 0;
-const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else console.log('✓ ' + l); };
+let fails = 0, passes = 0;
+const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { passes++; console.log('✓ ' + l); } };
 
 const DIR = require('./_drill').mk('claimtruck-');
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
@@ -145,6 +145,28 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   r = await call('GET', '/api/portal/claims', TA); j = J(r);
   ok(r.status === 200 && j && Array.isArray(j.claims), 'جدول المطالبات ناقص = ٢٠٠ بقايمة فاضية', r.status + ' ' + String(r.body).slice(0, 90));
 
-  console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
+  // ١٢) ensure من الراوت نفسه — الجدول رجع بعد النداء، مش معتمد على جوب برّه
+  const hasClaims = () => { try { return !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='claims'").get(); } catch (e) { return false; } };
+  ok(hasClaims(), 'الراوت عمل جدول المطالبات تاني بنفسه (claimstore.ensure من الراوت)', hasClaims());
+
+  // ١٣) الفشل مش مخفي ورا ٢٠٠ — لو ensure وقع، الراوت بيسجّل swallowed_write
+  const csPath = require.resolve('../claimstore'), psPath = require.resolve('../procsafe');
+  const realCS = require.cache[csPath], realPS = require.cache[psPath];
+  const notes = [];
+  const realPSMod = require.cache[psPath] ? require.cache[psPath].exports : require('../procsafe');
+  const spyPS = Object.assign({}, realPSMod, { note: (k, e, x) => { notes.push([k, String((e && e.message) || e)]); return undefined; } });
+  require.cache[psPath] = { id: psPath, filename: psPath, loaded: true, exports: spyPS };
+  const realCSMod = require.cache[csPath] ? require.cache[csPath].exports : require('../claimstore');
+  const spyCS = Object.assign({}, realCSMod, { ensure: () => { throw new Error('boom-ensure'); } });
+  require.cache[csPath] = { id: csPath, filename: csPath, loaded: true, exports: spyCS };
+  try { D.db.exec('DROP TABLE IF EXISTS claims'); } catch (e) {}
+  r = await call('GET', '/api/portal/claims', TA); j = J(r);
+  ok(r.status === 200 && j && Array.isArray(j.claims) && j.claims.length === 0, 'ensure وقع → ٢٠٠ بقايمة فاضية (مش ٥٠٠ للعميل)', r.status + ' ' + String(r.body).slice(0, 90));
+  ok(notes.some((n) => n[0] === 'swallowed_write' && /boom-ensure/.test(n[1])), 'الفشل متسجل في procsafe — مش مخفي ورا ٢٠٠', JSON.stringify(notes));
+  if (realPS) require.cache[psPath] = realPS; else delete require.cache[psPath];
+  if (realCS) require.cache[csPath] = realCS; else delete require.cache[csPath];
+
+  console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS (' + passes + ')');
+  console.log('COUNTER ok=' + passes + ' bad=' + fails);
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });

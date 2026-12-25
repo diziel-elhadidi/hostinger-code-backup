@@ -148,6 +148,20 @@ function vatBaseFor(serviceCode) {
 function settings() { try { return D.getSettings() || {}; } catch (e) { return {}; } }
 function setting(k) { const s = settings(); return s[k] == null ? null : s[k]; }
 
+// 2026-12-25 (بند VAT-PER-BOL-QUESTION · VAT-NO-HIDDEN-ANYWHERE — قرار محمد: «مانقدر نفتحه ونلغيه على أي طلب»):
+// الضريبة على الفاتورة بتتبع **سويتش البوليصة نفسها** (operations.c_vat) مش الإعداد العام؛
+// والإعداد العام settings.vat_registered افتراضي بس لما البوليصة لسه مااختارتش. مصدر واحد: vatguard.js.
+// ممنوع إجمالي فيه ضريبة وسطر الضريبة مش موجود — الفحص في assertTotal قبل أي كتابة.
+function vatOf(o, vb, subtotal) {
+  const VG = require('./vatguard');
+  const rate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  if (!vb || !vb.set || vb.base === 'exempt') return { amount: 0, applies: false, rate, why: 'exempt_or_unset' };
+  const applies = VG.vatApplies(o);
+  if (!applies) return { amount: 0, applies: false, rate, why: 'bol_off' };
+  const baseAmount = vb.base === 'total' ? subtotal : N(o.commission_amt);
+  return { amount: r2(baseAmount * rate), applies: true, rate, why: 'bol_on' };
+}
+
 function nextNo(prefix, scope) {
   // 2026-12-17 (ملاحظة #٧): الرقم يُخصص في جملة واحدة ذرية — لا قراءة-ثم-كتابة ولا رقم يُحرق.
   const n = require('./moneyatomic').nextCounter(db, scope);
@@ -310,8 +324,8 @@ function linesFor(o) {
     lines = [{ description: 'قيمة النقل (الإجمالي المحسوب على النقلة)', qty: null, unit: null, unit_price: null, line_total: sub0 }];
   }
   if (adminAmt > 0) {
-    const pctTxt = String(Math.round(afp * 1000) / 10);
-    lines = lines.concat([{ description: 'رسوم إدارية ' + pctTxt + '٪', qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
+    // UI-098: النسبة على سطر الفاتورة من pct.js (كسر في التخزين · نسبة في العرض)
+    lines = lines.concat([{ description: 'رسوم إدارية ' + require('./pct').pctText(afp, 1, 'ar-latin'), qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
     subtotal = r2(subtotal + adminAmt);
   }
   // رسم البوليصة الورقية بند مارّ على العميل — بيتضاف بعد أي إعادة بناء للسطور (سطر «قيمة النقل»)
@@ -506,12 +520,10 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   //   والفاتورة الصادرة معناها لا تتغير إن تغيّر الإعداد بعد ذلك.
   const vatBase = vb.set ? vb.base : 'undetermined';
   const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
-  let vatAmount = 0;
-  if (vb.set && vb.base !== 'exempt') {
-    const vatBaseAmount = vb.base === 'total' ? subtotal : N(o.commission_amt);
-    vatAmount = r2(vatBaseAmount * vatRate);
-  }
+  const _vt = vatOf(o, vb, subtotal);
+  const vatAmount = _vt.amount;
   const total = r2(subtotal + vatAmount);
+  require('./vatguard').assertTotal({ base: subtotal, vat: vatAmount, total: total, on: vatOf(o, vb, subtotal).applies, where: 'فاتورة العميل ' + opCode });   // VAT-NO-HIDDEN-ANYWHERE
   const issue = now().slice(0, 10);
   const due = dueDays != null && dueDays !== '' ? require('./dzday').addDays(require('./dzday').today(), N(dueDays)) : null;   // 2026-12-18: ميعاد الاستحقاق من يوم القاهرة
   let invNo = null;
@@ -563,13 +575,14 @@ function printHtml(inv) {
   const _baseLabel = (_base === 'undetermined' && N(inv.vat_amount) > 0) ? 'محسوب وقت الإصدار' : VAT_BASE_LABEL[_base];
   const vatNote = ' — الوعاء: ' + _baseLabel;
   // 2026-12-17 (قرار محمد): صفر يبقى صفر — نسبة النقلة ٠ ما ترجعش لنسبة الإعداد العام في الطباعة
-  const vatRateShow = (inv.vat_rate != null && inv.vat_rate !== '') ? Math.round(N(inv.vat_rate) * 1000) / 10 : Math.round(N(setting('vat_rate') || 0.14) * 1000) / 10;
+  // UI-098: عرض النسبة من مكان واحد (pct.js) — كسر في التخزين، نسبة في العرض.
+  const vatRateText = require('./pct').pctText((inv.vat_rate != null && inv.vat_rate !== '') ? N(inv.vat_rate) : N(setting('vat_rate') || 0.14), 1, 'ar-latin');   // نظام أرقام واحد على الورقة: الفلوس لاتينية ⇒ النسب لاتينية بعلامة ٪
   const rows = lines.map((l) => `<tr><td>${esc(l.description)}</td><td>${l.qty != null ? esc(l.qty) : '—'}</td><td>${esc(l.unit || '—')}</td><td>${l.unit_price != null ? money(l.unit_price, inv.currency) : '—'}</td><td>${money(l.line_total, inv.currency)}</td></tr>`).join('');
   const payRows = pays.length ? pays.map((p) => `<tr><td>${esc(p.at.slice(0, 10))}</td><td>${esc(p.method || '—')}</td><td><span dir="ltr" style="unicode-bidi:isolate">${esc(p.reference || '—')}</span></td><td>${money(p.amount, p.currency || inv.currency)}</td></tr>`).join('') : '<tr><td colspan="4">لا توجد دفعات مسجلة</td></tr>';
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة ${esc(inv.invoice_no)}</title>
 <style>
 @page{size:A4;margin:14mm}
-body{font-family:'Readex Pro','Noto Naskh Arabic',sans-serif;color:#15202b;font-size:11px;line-height:1.6}
+body{font-family:'Readex Pro','Noto Naskh Arabic',sans-serif;color:#15202b;font-size:11px;line-height:1.6;font-feature-settings:'locl' 0;font-variant-numeric:lining-nums tabular-nums}
 .hd{display:flex;justify-content:space-between;border-bottom:2px solid #15202b;padding-bottom:8px;margin-bottom:12px}
 h1{font-size:18px;margin:0}
 .muted{color:#5b6b7c}
@@ -589,7 +602,7 @@ th{background:#eef2f6}
 <table><tr><th style="width:70px">العميل</th><td>${esc(inv.party_name || inv.party_code || '—')}</td><th style="width:70px">النقلة</th><td><span dir="ltr" style="unicode-bidi:isolate">${esc(inv.op_code || '—')}</span></td></tr></table>
 <table><thead><tr><th>البند</th><th style="width:60px">الكمية</th><th style="width:60px">الوحدة</th><th style="width:110px">السعر</th><th style="width:120px">الإجمالي</th></tr></thead><tbody>${rows}</tbody></table>
 <table class="tot"><tr><td class="k">الإجمالي قبل الضريبة</td><td class="v">${money(inv.subtotal, inv.currency)}</td></tr>
-<tr><td class="k">ضريبة القيمة المضافة (${vatRateShow}٪)${vatNote}</td><td class="v">${money(inv.vat_amount, inv.currency)}</td></tr>
+<tr><td class="k">ضريبة القيمة المضافة (${vatRateText})${vatNote}</td><td class="v">${money(inv.vat_amount, inv.currency)}</td></tr>
 <tr class="big"><td class="k">الإجمالي</td><td class="v">${money(inv.total, inv.currency)}</td></tr>
 <tr><td class="k">المدفوع</td><td class="v">${money(paid, inv.currency)}</td></tr>
 <tr><td class="k">المتبقي</td><td class="v">${money(r2(N(inv.total) - paid), inv.currency)}</td></tr></table>
@@ -923,9 +936,9 @@ function createDraftFromOp({ opCode, user, notes }) {
   const vb = vatBaseFor(serviceCode);
   const vatBase = vb.set ? vb.base : 'undetermined';
   const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
-  let vatAmount = 0;
-  if (vb.set && vb.base !== 'exempt') vatAmount = r2((vb.base === 'total' ? subtotal : N(o.commission_amt)) * vatRate);
+  const vatAmount = vatOf(o, vb, subtotal).amount;
   const total = r2(subtotal + vatAmount);
+  require('./vatguard').assertTotal({ base: subtotal, vat: vatAmount, total: total, on: vatOf(o, vb, subtotal).applies, where: 'فاتورة العميل ' + opCode });   // VAT-NO-HIDDEN-ANYWHERE
   const issue = now().slice(0, 10);
   const invNo = AUTO_DRAFT_PREFIX + opCode;
   D.tx(() => {
@@ -970,9 +983,9 @@ function issueDraft({ opCode, dueDays, user, notes }) {
   const vb = vatBaseFor(serviceCode);
   const vatBase = vb.set ? vb.base : 'undetermined';
   const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
-  let vatAmount = 0;
-  if (vb.set && vb.base !== 'exempt') vatAmount = r2((vb.base === 'total' ? subtotal : N(o.commission_amt)) * vatRate);
+  const vatAmount = vatOf(o, vb, subtotal).amount;
   const total = r2(subtotal + vatAmount);
+  require('./vatguard').assertTotal({ base: subtotal, vat: vatAmount, total: total, on: vatOf(o, vb, subtotal).applies, where: 'فاتورة العميل ' + opCode });   // VAT-NO-HIDDEN-ANYWHERE
   const issue = now().slice(0, 10);
   const due = dueDays != null && dueDays !== '' ? require('./dzday').addDays(require('./dzday').today(), N(dueDays)) : null;
   let invNo = null;

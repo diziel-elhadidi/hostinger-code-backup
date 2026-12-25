@@ -4,9 +4,10 @@
 // النسب من paysched.js (المصدر الوحيد — مفيش رقم مكتوب هنا).
 // المتحصل = قيود «تحصيل من عميل» المعتمدة على النقلة نفسها + نصيب النقلة من دفعات أمر الشغل،
 // وبتتوزع بنسبة قيمة النقلة من إجمالي قيمة نقلات الأمر (عشان العربون اللي بيتدفع على الأمر كله يتحسب).
-// الوضع من الإعداد load_pay_gate_mode: warn (يسجل بس) / block (يمنع) / off. الافتراضي warn.
+// الوضع من الإعداد load_pay_gate_mode: block (يمنع) / warn (يسجل بس) / off. الافتراضي block (أمر-٢٦٨، محمد ٢٣ ديسمبر ٢٠٢٦).
 // الاستثناء: مسؤول مالي (scope.moneyBoss) + سبب مكتوب ٥ حروف على الأقل، وبيتسجل في audit باسمه.
 const D = require('./db');
+const { ST } = require('./statuses');   // GATES-KEYED-ON-FREE-TEXT: قيم البوابات من مصدر واحد
 const K = require('./compute');
 const PS = require('./paysched');
 
@@ -51,7 +52,7 @@ function paidFor(comp, opCode) {
   try {
     rows = D.db.prepare(
       "SELECT operation, offer, net, currency FROM ledger" +
-      " WHERE type='تحصيل من عميل' AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')='معتمد'" +
+      " WHERE type='" + ST.LEDGER_CLIENT_COLLECT + "' AND COALESCE(void,'')<>'" + ST.YES + "' AND COALESCE(review,'')='" + ST.APPROVED + "'" +
       " AND (operation=? OR (offer=? AND COALESCE(operation,'')=''))"
     ).all(opCode, o.offer || '');
   } catch (e) { require('./gatefail').throwGate('paygate.paidFor', e, { op: String(opCode || '') }); }   // كان rows = []: «مفيش مستحقات» = البوابة تعدي
@@ -63,7 +64,7 @@ function paidFor(comp, opCode) {
   }
   let share = 0;
   if (offerLevel > 0) {
-    const trips = (comp.R.operations || []).filter((x) => x.offer === o.offer && x.status !== 'ملغاة' && K.curOf(x.c_cur) === cur);
+    const trips = (comp.R.operations || []).filter((x) => x.offer === o.offer && x.status !== ST.OP_CANCELED && K.curOf(x.c_cur) === cur);
     const totalVal = trips.reduce((a, x) => a + num(x.client_price), 0);
     const mine = num(o.client_price);
     if (totalVal > 0 && mine > 0) share = offerLevel * mine / totalVal;
@@ -91,7 +92,7 @@ function requiredDeposit(comp, opCode) {
 function check(opCode, comp) {
   const o = comp.maps.ops.get(opCode);
   if (!o) return { ok: true, why: 'NO_OP', mode: mode() };
-  if (String(o.status || '') === 'ملغاة') return { ok: true, why: 'CANCELED', mode: mode() };
+  if (String(o.status || '') === ST.OP_CANCELED) return { ok: true, why: 'CANCELED', mode: mode() };
   const base = num(o.client_price);
   const m = mode();
   if (m === 'off') return { ok: true, why: 'OFF', mode: m };
@@ -168,7 +169,7 @@ function checkMove(opCode, comp) {
   // UJ-MOVE-FAILCLOSED: كل «مش عارف» = مقفول (قرار محمد 2026-12-22: الحارس يفضل مقفول عند العطل)
   if (!o) return { ok: false, why: 'NO_OP', mode: m };
   // CANCELED: الفحص بيرجع مقفول (زي payoutgate) — بس الحارس بيمرّرها برسالتها، مش برسالة ديبوزيت.
-  if (String(o.status || '') === 'ملغاة') return { ok: false, why: 'CANCELED', mode: m };
+  if (String(o.status || '') === ST.OP_CANCELED) return { ok: false, why: 'CANCELED', mode: m };
   // PAY-GATE-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): «الفاضي مش إعفاء».
   // الإعفاء لازم فئة معروفة ومكتوبة — عميل من غير فئة بيدفع، ولو فيه سبب حقيقي للإعفاء
   // يتكتب في الفئة مش في الفراغ. (ده يقلب قرارًا أقدم كان بيعفي «فاضي» كمان.)

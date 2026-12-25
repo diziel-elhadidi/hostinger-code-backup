@@ -6,7 +6,7 @@ require('./_harness').prepare('money-gates');
 const fs = require('node:fs');
 const path = require('node:path');
 let pass = 0, fail = 0;
-function ok(c, label, extra) { if (c) { pass++; console.log('ok ' + label); } else { fail++; console.log('x  ' + label + (extra ? ' — ' + extra : '')); } }
+function ok(c, label, extra) { if (c) { pass++; console.log('✓ ' + label); } else { fail++; console.log('✗ ' + label + (extra ? ' — ' + extra : '')); } }
 
 // ---------- ١) payoutgate: مقفول عند العطل ----------
 const PG = require(path.join(__dirname, '..', 'payoutgate'));
@@ -80,6 +80,11 @@ c = C.check({ amount: 5000, side: 'المورد فقط', operation: 'OP1' }, { c
 ok(c.ok === false && c.why === 'OVER_COLLECTED' && c.cap === 2000, 'العميل دفع ٢٠٪ بس → السقف ٢٬٠٠٠ والمتحصّل هو الحاكم', JSON.stringify(c));
 c = C.check({ amount: 2000, side: 'المورد فقط', operation: 'OP1' }, { comp, paidFor: () => ({ collected: 2000 }) });
 ok(c.ok === true && c.cap === 2000, 'عهدة = المتحصّل بالظبط → مسموحة', JSON.stringify(c));
+// حد الـ٦٠٪ بالظبط مسموح، وأي زيادة عليه (ولو قرش) مرفوضة — السقف مقاس مش تقريبي
+c = C.check({ amount: 6000, side: 'المورد فقط', operation: 'OP1' }, { comp, paidFor: paid });
+ok(c.ok === true && c.cap === 6000, 'عهدة = ٦٠٪ بالظبط (٦٬٠٠٠) → مسموحة', JSON.stringify(c));
+c = C.check({ amount: 6000.01, side: 'المورد فقط', operation: 'OP1' }, { comp, paidFor: paid });
+ok(c.ok === false && c.why === 'OVER_PCT' && c.cap === 6000, 'قرش واحد فوق ٦٠٪ → مرفوضة', JSON.stringify(c));
 c = C.check({ amount: 5000, side: 'العميل فقط', operation: 'OP1' }, { comp, paidFor: paid });
 ok(c.ok === true && c.why === 'NOT_A_PAYOUT', 'عهدة «العميل فقط» (مبلغ داخل) → مفيش سقف', JSON.stringify(c));
 c = C.check({ amount: 5000, side: 'المورد فقط', operation: 'NOPE' }, { comp, paidFor: paid });
@@ -98,4 +103,5 @@ const SRV = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 ok(/if \(e === 'custody'\) \{[\s\S]{0,500}?custodycap'\)\.assert\(/.test(SRV), 'server.js: السقف مفروض جوه prepare قبل الحفظ — إنشاء وتعديل (CUSTODY-NO-CAP ٢/٢)');
 
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
+console.log('COUNTER ok=' + pass + ' bad=' + fail);
 process.exit(fail ? 1 : 0);
