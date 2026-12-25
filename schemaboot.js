@@ -26,35 +26,54 @@ if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
 
 function q(name) { return '"' + String(name).replace(/"/g, '""') + '"'; }
 
-// بيقرا schema.sql ويطلع كل CREATE TABLE كامل (بقوس متوازن) — وبيعمل بس اللي جدوله مش موجود.
-// مش بينفّذ الملف كله: مفيش triggers/views/indexes هنا، عشان الإقلاع يفضل خفيف وآمن على قاعدة قديمة.
-function createMissingTables(db, schemaPath) {
-  let text;
-  try { text = fs.readFileSync(schemaPath, 'utf8'); } catch (e) { return 0; }
-  const have = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => r.name));
-  const re = /CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["'`\[]?([A-Za-z_][A-Za-z0-9_]*)["'`\]]?\s*\(/gi;
-  let n = 0, m;
-  while ((m = re.exec(text))) {
-    const name = m[1];
-    if (have.has(name)) continue;
-    const open = m.index + m[0].length - 1;
-    let depth = 0, i = open, qc = null;
-    for (; i < text.length; i++) {
-      const ch = text[i];
-      if (qc) { if (ch === qc) qc = null; continue; }
-      if (ch === "'" || ch === '"' || ch === '`') { qc = ch; continue; }
-      if (ch === '(') depth++;
-      else if (ch === ')') { depth--; if (depth === 0) break; }
+function splitCreateTables(sql) {
+  const out = [];
+  const kw = 'CREATE TABLE IF NOT EXISTS';
+  let i = sql.toUpperCase().indexOf(kw);
+  while (i >= 0) {
+    const start = i;
+    let j = i + kw.length;
+    while (j < sql.length && /\s/.test(sql[j])) j++;
+    let name = '';
+    if (sql[j] === '"' || sql[j] === '`' || sql[j] === '[') {
+      const q = sql[j] === '[' ? ']' : sql[j]; let k = j + 1;
+      while (k < sql.length && sql[k] !== q) k++;
+      name = sql.slice(j + 1, k); j = k + 1;
+    } else {
+      let k = j; while (k < sql.length && !/[\s(]/.test(sql[k])) k++;
+      name = sql.slice(j, k); j = k;
     }
-    if (depth !== 0) continue;
-    let stmt = text.slice(m.index, i + 1).trim();
-    const tail = text.slice(i + 1).match(/^\s*;/);
-    stmt += ';';
-    if (tail) re.lastIndex = i + 1 + tail[0].length;
-    try { db.exec(stmt); have.add(name); n++; }
-    catch (e) { /* الجدول هيتبني في الـfull schema أو في ensure بتاع الموديول */ }
+    while (j < sql.length && /\s/.test(sql[j])) j++;
+    if (sql[j] !== '(') { i = sql.toUpperCase().indexOf(kw, start + kw.length); continue; }
+    let depth = 0, end = -1;
+    for (let k = j; k < sql.length; k++) {
+      const ch = sql[k];
+      if (ch === '(') depth++;
+      else if (ch === ')') { depth--; if (depth === 0) { end = k; break; } }
+    }
+    if (end < 0) break;
+    let semi = sql.indexOf(';', end);
+    if (semi < 0) semi = sql.length - 1;
+    out.push({ name: name, sql: sql.slice(start, semi + 1) });
+    i = sql.toUpperCase().indexOf(kw, semi + 1);
   }
-  return n;
+  return out;
+}
+
+function createMissingTables(db, opts = {}) {
+  const schemaPath = opts.schemaPath || path.join(__dirname, 'schema.sql');
+  if (!fs.existsSync(schemaPath)) return { skipped: 'no schema.sql at ' + schemaPath, created: [], failed: [] };
+  const sql = fs.readFileSync(schemaPath, 'utf8');
+  const have = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => String(r.name)));
+  const out = { created: [], failed: [] };
+  for (const t of splitCreateTables(sql)) {
+    if (have.has(t.name)) continue;
+    try { db.exec(t.sql); out.created.push(t.name); have.add(t.name); }
+    catch (e) { out.failed.push(t.name + ': ' + String((e && e.message) || e)); }
+  }
+  if (out.created.length) console.log('[schemaboot] جداول ناقصة اتعملت (' + out.created.length + '): ' + out.created.join(', '));
+  if (out.failed.length) console.error('[schemaboot] فشل إنشاء جداول ناقصة: ' + out.failed.join(' | '));
+  return out;
 }
 
 function applyOn(db, opts = {}) {
@@ -93,8 +112,11 @@ function applyOn(db, opts = {}) {
     // («[SCHEMA] جدول ناقص» + procsafe swallowed_write). هنا بنعمل **الجداول الناقصة بس** من
     // schema.sql (مش الـtriggers/views/full file) عشان مفيش تغيير على قاعدة قديمة كل جداولها موجودة.
     if (opts.createMissingTables !== false) {
-      try { out.createdTables += createMissingTables(db, schemaPath); }
-      catch (e) { out.failed.push('createMissingTables: ' + (e && e.message)); }
+      try {
+        const mt = createMissingTables(db, { schemaPath });
+        out.createdTables += (mt.created || []).length;
+        if (mt.failed && mt.failed.length) out.failed.push(...mt.failed.map((x) => 'createMissingTables: ' + x));
+      } catch (e) { out.failed.push('createMissingTables: ' + (e && e.message)); }
       addMissing();
     }
     if (!skipSchema) db.exec(schema);
@@ -131,7 +153,7 @@ function apply(opts = {}) {
   return out;
 }
 
-module.exports = { apply, applyOn, DATA_DIR };
+module.exports = { apply, applyOn, createMissingTables, splitCreateTables, DATA_DIR };
 
 if (require.main === module) {
   const r = apply();
