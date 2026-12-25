@@ -26,12 +26,13 @@ const throwCode = (fn) => { try { fn(); return null; } catch (e) { return e; } }
 
   // ١) فوق الحد ⇒ منع
   const e1 = throwCode(() => G.guard('CG-CRED', clerk, {}, { value: 6000, where: 'test' }));
-  N.ok(!!e1 && e1.status === 400 && /الحد الائتماني/.test(e1.message), 'عميل حده ٥٠٠٠ وطلب ٦٠٠٠ ⇒ ٤٠٠ «الحد الائتماني»', e1 && (e1.status + ' ' + e1.message));
+  N.ok(!!e1 && e1.status === 409 && /الحد الائتماني/.test(e1.message), 'عميل حده ٥٠٠٠ وطلب ٦٠٠٠ ⇒ ٤٠٩ «الحد الائتماني»', e1 && (e1.status + ' ' + e1.message));
 
   // ٢) ائتمان صفر ⇒ يعدّي
   const r2 = throwCode(() => G.guard('CG-ZERO', clerk, {}, { value: 9000, where: 'test' }));
   // قرار محمد ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م / ١١:٠٣م (msg 256973555): صفر ائتمان = منع (٤٠٩) مش تعدية.
   N.ok(!!r2 && /الحد الائتماني|حده صفر|مفيش آجل/.test(String(r2.message || '')), 'عميل ائتمانه صفر وطلب ٩٠٠٠ ⇒ منع (٤٠٩)', r2 && r2.message);
+  N.ok(!!r2 && Number(r2.status) === 409, 'المنع بحالة ٤٠٩ مش خطأ عام', r2 && r2.status);
 
   // ٣) متأخر + إيقاف الخدمة block ⇒ منع
   H.D.setSetting('collect', { service_stop_mode: 'block' });
@@ -62,7 +63,7 @@ const throwCode = (fn) => { try { fn(); return null; } catch (e) { return e; } }
   N.ok(e7 === null && a7.c > 0, 'مدير بسبب مكتوب ⇒ يعدّي وبيتسجل credit_override', JSON.stringify({ err: e7 && e7.message, audit: a7.c }));
   // ونفس السبب من موظف مش مدير ⇒ منع
   const e7b = throwCode(() => G.guard('CG-CRED', clerk, { credit_override: 'اتفاق خاص معتمد' }, { value: 6000, where: 'test' }));
-  N.ok(!!e7b && e7b.status === 400, 'موظف عادي بنفس السبب ⇒ لسه منع (الاستثناء للمدير بس)', e7b && e7b.status);
+  N.ok(!!e7b && e7b.status === 409, 'موظف عادي بنفس السبب ⇒ لسه منع (الاستثناء للمدير بس)', e7b && e7b.status);
 
   N.done();
 })();
