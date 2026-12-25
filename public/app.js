@@ -19349,7 +19349,7 @@ async function pageClientPlans(main) {
       if (!String(code.value || '').trim()) { err.textContent = 'كود الباقة مطلوب'; err.style.display = 'block'; return; }
       if (String(price.value || '').trim() === '' || !(Number(price.value) >= 0)) { err.textContent = 'السعر مطلوب ورقم موجب'; err.style.display = 'block'; return; }
       try { await api('client-plans/packages', { method: 'POST', body: { code: code.value, name_ar: ar.value, name_en: en.value, price: price.value, cycle: cyc.value, priority_rank: rank.value, reports: String(reps.value || '').split(',').map(x => x.trim()).filter(Boolean) } }); closeModal(); toast('اتحفظت الباقة'); load(); }
-      catch (e) { if (dzSilent(e)) return; err.textContent = tr(e.message); err.style.display = 'block'; }
+      catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); err.style.display = 'block'; }
     } }, 'حفظ')], 560);
   };
   const sub = (pkg) => {
