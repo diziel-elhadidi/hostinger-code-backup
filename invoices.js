@@ -294,6 +294,44 @@ function computedOp(opCode) {
 }
 
 // بنود الفاتورة من حقول النقلة المحسوبة. أي فرق بين مجموع البنود والإجمالي بيتحوّل لبند واحد صريح.
+// DWELL-FEE-NOT-INVOICED (٢٥ ديسمبر ٢٠٢٦ — قرار محمد عبر main): العطلة في الفاتورة من مصدر واحد.
+//   (١) سطر «عطلة» القديم (c_det = أيام × سعر اليوم المكتوب بإيد) اتشال من الفاتورة — كان بيتحسب مرتين.
+//   (٢) الجديد من عطلة السواق (dwell: بلوكات من علامات المراحل)، ورا مفتاح dwell_fee_invoice:
+//       مقفول (الافتراضي) = صفر سطور عطلة في الفاتورة · مفتوح = سطر واحد بس.
+//   (٣) التحويل أيام: أيام = ceil(إجمالي ساعات البلوكات ÷ ٢٤)، بسعر يوم العقد (c_det_rate ← intl_rates ← det_rate_amount).
+function dwellInvoiceOn() {
+  try {
+    const v = String((D.getSettings() || {}).dwell_fee_invoice == null ? 'off' : (D.getSettings() || {}).dwell_fee_invoice).trim().toLowerCase();
+    return v === 'on' || v === 'true' || v === '1' || v === 'yes';
+  } catch (e) { return false; }
+}
+function dwellDayRateOf(o, raw) {
+  const nn = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
+  let r = nn(o && o.c_det_rate) || nn(raw && raw.c_det_rate);
+  if (!(r > 0)) {   // النقل الدولي: سعر يوم العطلة من جدول الأسعار الدولية
+    try {
+      const cur = String((o && o.c_cur) || 'جنيه');
+      const ir = D.db.prepare('SELECT detention_per_day_amount AS a FROM intl_rates WHERE COALESCE(detention_per_day_amount,0) > 0 AND (detention_per_day_currency IS NULL OR detention_per_day_currency=? OR detention_per_day_currency=\'\') LIMIT 1').get(cur);
+      r = nn(ir && ir.a);
+    } catch (e) { r = 0; }
+  }
+  if (!(r > 0)) { try { r = nn((D.getSettings() || {}).det_rate_amount); } catch (e) { r = 0; } }
+  return r;
+}
+// سطر عطلة واحد (أو مفيش) — من dwell.invoiceLines: بياخد ساعات البلوكات المشحونة لكل جهة
+function dwellInvoiceLine(o) {
+  if (!dwellInvoiceOn()) return null;
+  let raw = null; try { raw = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(o && o.code)); } catch (e) { raw = null; }
+  if (!raw) return null;
+  let inv = null; try { inv = require('./dwell').invoiceLines(raw); } catch (e) { return null; }
+  const hours = ((inv && inv.lines) || []).filter((l) => l.kind === 'dwell').reduce((s, l) => s + (+l.billed_hours || 0), 0);
+  if (!(hours > 0)) return null;
+  const days = Math.ceil(hours / 24);
+  const rate = dwellDayRateOf(o, raw);
+  if (!(days > 0) || !(rate > 0)) return null;
+  return { description: 'عطلة — ' + days + ' يوم × ' + rate, qty: days, unit: 'يوم', unit_price: rate, line_total: r2(days * rate) };
+}
+
 function linesFor(o) {
   const cur = o.c_cur || 'جنيه';
   const qty = o._qc != null ? o._qc : (o.qty_plan != null ? +o.qty_plan : null);
@@ -303,7 +341,6 @@ function linesFor(o) {
   const base = N(o.c_rate) * (qty != null && qty > 0 ? qty : 1);
   push('نولون النقل', qty, unit, N(o.c_rate), base);
   push('بياتات', null, null, null, N(o.c_overnight));
-  push('عطلة', null, null, null, N(o.c_det));
   push('رسوم طريق', null, null, null, N(o.c_road));
   if (o.commission_amt != null && N(o.commission_amt) > 0) push('عمولة ديزل', null, null, null, N(o.commission_amt));
   // EX-108 (قرار محمد 2026-12-12): الرسوم الإدارية سطر صريح على نولون النقل، قبل الضريبة.
@@ -316,13 +353,16 @@ function linesFor(o) {
   // الورقية مطلوبة فعلًا (need_waybill = نعم وحالتها مش «غير مطلوبة»). ومش عليه عمولة.
   const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
     ? N((require('./db').getSettings() || {}).paper_bol_fee != null ? (require('./db').getSettings() || {}).paper_bol_fee : 250) : 0;
-  const sub0 = r2(o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0));
+  // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
+  const sub0 = r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - N(o.c_det));
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
   let lines = out;
   let subtotal = sub0;
   if (Math.abs(sum0 - sub0) > 0.01) {
     lines = [{ description: 'قيمة النقل (الإجمالي المحسوب على النقلة)', qty: null, unit: null, unit_price: null, line_total: sub0 }];
   }
+  // سطر العطلة الوحيد (لو المفتاح مفتوح) — بعد أي إعادة بناء للسطور عشان مايتشالش
+  { const _dl = dwellInvoiceLine(o); if (_dl) { lines = lines.concat([_dl]); subtotal = r2(subtotal + _dl.line_total); } }
   if (adminAmt > 0) {
     // UI-098: النسبة على سطر الفاتورة من pct.js (كسر في التخزين · نسبة في العرض)
     lines = lines.concat([{ description: 'رسوم إدارية ' + require('./pct').pctText(afp, 1, 'ar-latin'), qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
