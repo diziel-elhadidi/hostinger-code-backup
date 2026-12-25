@@ -7,7 +7,9 @@
 //               node ops/migrations/2026-12-25-comm-pct-20.js --apply     (يكتب)
 //   آمن: بيحتفظ بنسخة من القيمة القديمة في settings.__backup_pricing_before_comm20 ويسجل في التدقيق.
 const D = require('../../db');
-const WANT = { comm_pct: 0.20, agent_pct: 0.02 };
+// قرار محمد ٢٥ ديسمبر ٢٥٦٢٧١٧٦٧: الإداري ٣٪ على السعر + الخدمة، والعمولة ٢٠٪، والوكيل ٢٪.
+// الإداري داخل الترحيل عن قصد: برود مخزّن ١٢٪، ومن غيره العميل بيدفع ١٣٬٦٦٤ بدل ١٢٬٥٦٦ (فرق ١٬٠٩٨ على كل نقلة).
+const WANT = { admin_pct: 0.03, comm_pct: 0.20, agent_pct: 0.02 };
 
 function plan(cur) {
   const sl = (cur && cur.sales_layer) || {};
