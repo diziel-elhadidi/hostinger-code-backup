@@ -1049,10 +1049,14 @@ function prepare(e, input, u, existing, opts = {}) {
         console.error('[credit_gate_error] ' + full.client + ': ' + _m);
         _cb = { blocked: _cgMode === 'block', why: 'تعذر حساب حد الائتمان للعميل ' + full.client + ' — ' + _m.slice(0, 120), limit: null, open: null, after: null, error: true };
       }
-      if (_cb.why) {
-        try { D.audit((u && u.username) || 'system', _cb.error ? 'credit_gate_error' : 'credit_warn', 'offers', full.client, { mode: _cgMode, why: String(_cb.why).slice(0, 300), limit: _cb.limit, open: _cb.open, after: _cb.after }); } catch (e) {}
-        console.warn('[credit_' + (_cb.error ? 'gate_error' : 'warn') + '] ' + full.client + ' [' + _cgMode + '] ' + _cb.why);
-        creditWarn = { mode: _cgMode, why: _cb.why, limit: _cb.limit, open: _cb.open, after: _cb.after };
+      // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): سطر التدقيق بيفرّق بين تحذير (credit_warn) ومعلومة (credit_info
+      // لعميل آجل بأيام متفق عليها). عميل ائتمانه صفر بيرجع فاضي خالص — مفيش سطر ولا تحذير.
+      const _cbTxt = _cb.why || _cb.note || '';
+      if (_cbTxt) {
+        const _cbAct = _cb.error ? 'credit_gate_error' : (_cb.kind === 'info' ? 'credit_info' : 'credit_warn');
+        try { D.audit((u && u.username) || 'system', _cbAct, 'offers', full.client, { mode: _cgMode, why: String(_cbTxt).slice(0, 300), limit: _cb.limit, open: _cb.open, after: _cb.after }); } catch (e) {}
+        console.warn('[' + _cbAct + '] ' + full.client + ' [' + _cgMode + '] ' + _cbTxt);
+        creditWarn = { mode: _cgMode, kind: _cbAct, why: _cbTxt, limit: _cb.limit, open: _cb.open, after: _cb.after };
       }
       if (_cb.blocked && _cgMode === 'block') {
         const _why = String(input.credit_override || '').trim();

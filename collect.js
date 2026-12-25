@@ -385,23 +385,23 @@ function creditMode() {
 function creditCheck(clientCode, order, opts) {
   const CG = require('./credit-gate');
   const ev = CG.evaluate(clientCode, order, opts || {});
-  if (!ev) return { reason: null, unknown: true, limit: null, open: null, order: null, after: null, terms: null };
-  return { reason: ev.over ? String(ev.msg || '') : null, unknown: false, limit: ev.limit, open: ev.open, order: ev.order, after: ev.after, terms: ev.terms || null };
+  if (!ev) return { reason: null, unknown: true, limit: null, open: null, order: null, after: null, terms: null, warn: false, info: false, note: '' };
+  // عميل آجل بأيام متفق عليها: معلومة بس — over بيفضل رقم حقيقي للعرض، بس مش سبب منع ولا تحذير.
+  const over = ev.info === true ? false : ev.over === true;
+  return { reason: over ? String(ev.msg || '') : null, unknown: false, limit: ev.limit, open: ev.open, order: ev.order, after: ev.after, terms: ev.terms || null, over: ev.over === true,
+    warn: ev.warn === true, info: ev.info === true, note: ev.info === true ? String(ev.msg || '') : '' };
 }
 // العقد اللي server.js بينادي عليه: blocked + why (نص السبب) + الأرقام.
 // why = '' يعني مسموح. blocked مش معناه ممنوع فعلاً — المنع بيتقرر بالوضع (creditMode) في server.js.
-
-function blockReason(partyCode) {
-  const code = String(partyCode || '').trim();
-  if (!code) return { blocked: true, why: 'مفيش حساب عميل على المستند — مينفعش أتأكد من حالة التحصيل', code: 'NO_PARTY' };
-  const c = cfg();
-  if (c.service_stop_mode === 'off') return { blocked: false, why: 'وضع إيقاف الخدمة مقفول (off)', code: 'OFF' };
-  let st = null;
-  try { st = status(code); } catch (e) { return { blocked: true, why: 'مش قادر أقرا حالة التحصيل: ' + String((e && e.message) || e), code: 'UNREADABLE' }; }
-  const me = (st && st.clients || []).find((x) => String(x.party) === code);
-  if (!me) return { blocked: false, why: '', code: 'CLEAR' };
-  if (me.suspended) return { blocked: true, why: me.why || ('متأخر ' + me.overdue), code: 'SUSPENDED', overdue: me.overdue, oldest_days: me.oldest_days };
-  return { blocked: false, why: '', code: 'CLEAR', overdue: me.overdue || 0 };
+//
+// ٢٥ ديسمبر ٢٠٢٦ (أمر main — الفرع كان راجع عن برود): الدالة دي عقدها **بوابة الائتمان** زي برود
+// (1f53202d · collect.js:371). الفرع استبدلها بفحص «إيقاف الخدمة» (المتأخرات) فبوابة الائتمان بقت
+// ميتة على مسار العروض (server.js:1045): أي عميل مش متأخر كان بيرجع CLEAR حتى لو عدّى حده.
+// فحص المتأخرات مكانه guard() وstatus() — مش هنا. (الفحص اللي بيثبت ده: test/credit-gate-mode.test.js)
+function blockReason(clientCode, order, opts) {
+  const c = creditCheck(clientCode, order, opts);
+  return { blocked: !!c.reason, why: c.reason || '', limit: c.limit, open: c.open, order: c.order, after: c.after,
+    unknown: !!c.unknown, terms: c.terms, kind: c.info ? 'info' : (c.reason ? 'warn' : null), note: c.note || '' };
 }
 
 module.exports = { setDb, supplierPayDecision, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, creditMode, creditCheck, blockReason, saveSettings, route, start, SWEEP_KEY, DEFAULTS, skippedReads, isMissingTable };

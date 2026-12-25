@@ -11,10 +11,15 @@ const s = H.seed(D);
 D.db.prepare('UPDATE parties SET credit_limit=0 WHERE code=?').run(s.client);
 
 const ev = CG.evaluate(s.client, 5000, { payTerms: 'آجل ٣٠ يوم' });
-t.ok(!!ev && ev.over === true, 'حد ائتمان صفر + بيع بالأجل = تجاوز الحد (المنطق سليم)', JSON.stringify(ev && { over: ev.over, limit: ev.limit, after: ev.after }));
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — عبر main): عميل ائتمانه صفر مبيتعلمش عليه أي تجاوز ومبيطلعش له
+// تحذير ولا سطر تدقيق (القاعدة الجديدة: البوابة بتشتغل على عميل ائتمانه > ٠). الفحص القديم كان
+// بيثبت العكس (over:true لصفر) — اتغيّر بقرار محمد، والقرار نفسه هو اللي بيقيسه الفحص الجديد في
+// test/credit-gate-mode.test.js. الأرقام لسه بترجع للعرض.
+t.ok(!!ev && ev.over === false && ev.warn === false && !ev.msg, 'حد ائتمان صفر + بيع بالأجل = مفيش تجاوز ولا تحذير (قرار ٢٥ ديسمبر)', JSON.stringify(ev && { over: ev.over, warn: ev.warn, limit: ev.limit, after: ev.after }));
 const cash = CG.evaluate(s.client, 5000, { payTerms: 'عند التسليم' });
 t.ok(!!cash && cash.over === false, 'الدفع عند التسليم مش بيع بالأجل — مش بيتقفل', JSON.stringify(cash && { over: cash.over }));
-t.ok(CG.mode() === 'block', 'وضع البوابة الافتراضي = إيقاف', CG.mode());
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): الوضع الافتراضي بقى warn — block مش مفعّل لحد قرار credit-impact.js.
+t.ok(CG.mode() === 'warn', 'وضع البوابة الافتراضي = تحذير (warn) — block مش مفعّل', CG.mode());
 const chk = CG.check();
 t.ok(!!chk && chk.ok === true, 'البوابة بترجّع «مسموح» (الحالة الحالية)', JSON.stringify(chk));
 const audited = (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action LIKE '%credit%'").get().c; } catch (e) { return 0; } })();
