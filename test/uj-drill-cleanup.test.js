@@ -8,7 +8,7 @@ const { execFileSync } = require('node:child_process');
 
 const ROOT = path.join(__dirname, '..');
 let fails = 0; let passes = 0;
-const ok = (c, m, x) => { if (c) { passes++; console.log('  ok  ' + m); } else { fails++; console.log('  XX  ' + m + (x !== undefined ? ' — ' + x : '')); } };
+const ok = (c, m, x) => { if (c) { passes++; console.log('  ✓ ' + m); } else { fails++; console.log('  ✗ ' + m + (x !== undefined ? ' — ' + x : '')); } };
 
 const CHILD = [
   "const d = require('./test/_drill.js').mk('ujgc');",
@@ -49,4 +49,5 @@ ok(r.bytes >= 1024, 'sweep بيرجّع البايتات اللي اتحررت',
 fs.rmSync(ROOTD, { recursive: true, force: true });
 
 console.log('\n' + (fails ? 'FAILED' : 'ALL PASS') + ': ok' + passes + ' xx' + fails);
+console.log('COUNTER ok=' + passes + ' bad=' + fails);
 process.exit(fails ? 1 : 0);
