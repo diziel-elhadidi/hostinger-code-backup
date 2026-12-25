@@ -152,6 +152,8 @@ function collect(opts) {
     watchdog_last_check: st.last_check || null,
   };
   r.body = buildBody(r);
+  // بند DAILY-PLAN (٢٥ ديسمبر): التقرير الصباحي بياخد خطة اليوم كمان — مهام اليوم والمتأخرة والعاجلة.
+  try { r.body += '\n\n' + require('./dayplan').morning({ D }); } catch (e) { try { console.error('dayplan: ' + (e && e.message)); } catch (x) { } }
   return r;
 }
 
@@ -186,6 +188,11 @@ function start(opts) {
 }
 
 if (require.main === module) {
+  // --review: مراجعة آخر اليوم (نفس البيانات، زاوية تانية) — بتطبع بس، مش بتبعت تقرير جديد
+  if (process.argv.includes('--review')) {
+    try { console.log(require('./dayplan').review({ D: require('../db') })); process.exit(0); }
+    catch (e) { console.error(String((e && e.message) || e)); process.exit(1); }
+  }
   run({}).then((r) => { console.log(JSON.stringify({ sent: r.sent, via: r.via, skipped: r.skipped, day: r.day })); process.exit(0); }).catch((e) => { console.error(String((e && e.message) || e)); process.exit(1); });
 }
 

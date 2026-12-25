@@ -285,6 +285,18 @@ async function etaProcessInvoice(invNo) {
   }
 }
 
+// نسبة الإداري الفعلية للنقلة: نسبة النقلة الخاصة لو موجودة، وإلا الافتراضي من pricelayer.
+function adminRateFor(opCode) {
+  try {
+    const rv = require('./tripsplit').resolve(opCode);
+    if (rv && rv.source === 'trip' && rv.pct && rv.pct.admin_fee_pct != null) {
+      const v = +rv.pct.admin_fee_pct;
+      if (Number.isFinite(v) && v >= 0) return v;
+    }
+  } catch (e) { try { audit('system', 'invoice_admin_rate_failed', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { } }
+  return +require('./pricelayer').adminPct() || 0;
+}
+
 // ---------- قراءة النقلة المحسوبة ----------
 function computedOp(opCode) {
   try {
@@ -370,7 +382,13 @@ function linesFor(o) {
   if (o.commission_amt != null && N(o.commission_amt) > 0) push('عمولة ديزل', null, null, null, N(o.commission_amt));
   // EX-108 (قرار محمد 2026-12-12): الرسوم الإدارية سطر صريح على نولون النقل، قبل الضريبة.
   //   النسبة من pricelayer (ratesFor) — المصدر الواحد لكل نسبة فلوس. مش من إعداد تاني.
-  const afp = N(require('./pricelayer').adminPct());
+  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — أمر-٢٧٦): نسبة الإداري من **نسبة النقلة** لو ليها نسبة خاصة،
+  // وإلا الافتراضي. قبل كده كانت دايمًا نسبة الحالة الافتراضية، فكانت الفاتورة تطبع رقم غلط
+  // على أي نقلة بنسبة معدّلة.
+  // العيب اللي اتصلّح هنا (٢٥ ديسمبر): كنت بستخدم `opCode` جوه linesFor() وهو مش معرّف فيها (البارامتر اسمه o)،
+  // فإصدار أي فاتورة كان بيرمي ReferenceError: opCode is not defined — مسار فواتير كامل واقع.
+  // النقلة بتوصل هنا كـ`o` والكود بتاعها `o.code`.
+  const afp = adminRateFor(o && o.code);
   const adminAmt = afp > 0 ? r2(base * afp) : 0;
   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيشوف سعر رحلة واحد — مفيش سطر تأمين منفصل.
   //   القسط مدفون في الريت، وبيتخصم جوّاه قبل التوزيع (pricelayer.splitPrice).
@@ -492,6 +510,23 @@ function useCredit(partyCode, cur, want, invoiceNo, user) {
   return used;
 }
 
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٨:٢٩م — بيلغي ٠٤٦ في النقطة دي): البوابة شغالة على الفاتورة كمان.
+// الحد صفر ⇒ الآجل مرفوض والكاش بيعدي · فوق الحد ⇒ منع (٤٠٢) · داخل الحد ⇒ عدّي · وضع warn بيسجّل ويعدّي.
+// المسارين (إصدار مباشر + إصدار مسودة) بيمروا من هنا — تعريف واحد للقرار.
+function creditGateOrThrow(user, partyCode, terms, amount, ref) {
+  if (terms === 'cash') return { block: false, cash: true };
+  const cr = creditCheck(partyCode, amount);
+  const mode = require('./credit-gate').mode();
+  if (cr && cr.block && mode === 'block') {
+    try { audit(user, 'invoice_credit_blocked', 'invoices', ref || '', { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, amount: amount, terms: terms }); } catch (e) { }
+    const err = new Error('حد ائتمان العميل ' + String(partyCode || '') + ': الالتزام بعده ' + cr.after + ' والحد ' + cr.limit + ' — الفاتورة مش بتطلع بالأجل فوق الحد. ارفع الحد أو خلّي الدفع كاش/عند التسليم.');
+    err.status = 402; err.code = 'CREDIT_OVER_LIMIT'; err.extra = { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, terms: terms };
+    throw err;
+  }
+  if (cr && cr.block) { try { audit(user, 'credit_over_no_block', 'invoices', ref || '', { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, amount: amount, mode: mode }); } catch (e) { } }
+  return cr;
+}
+
 function creditCheck(partyCode, addAmount) {
   let lim = db.prepare('SELECT * FROM client_credit_limits WHERE party_code=? AND active=1').get(partyCode);
   if (!lim) {   // EX-107: السقف الحقيقي بيتكتب على الطرف (parties) وفيه شاشة بتملاه — الجدول التاني احتياطي
@@ -576,10 +611,8 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const e = new Error('طريقة الدفع غير مسجَّلة على النقلة ولا على العميل «' + (o.client || '') + '» — حدّدها (كاش/عند التسليم أو آجل) قبل إصدار الفاتورة.');
     e.status = 400; throw e;
   }
-  // 046 (قرار محمد 2026-12-22): مفيش ائتمان عملاء — الفاتورة بتطلع مهما كان السقف.
-  // اللي بيفضل: تسجيل للمعلومة بس (audit)، ومفيش 409 ومفيش موافقة مدير.
-  const cr = _terms === 'cash' ? { block: false, cash: true } : creditCheck(o.client, subtotal);
-  if (cr && cr.block) { try { audit(user, 'credit_over_no_block', 'invoices', (o && (o.code || o.op_code)) || '', { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, amount: subtotal }); } catch (e) {} }
+  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٨:٢٩م): البوابة شغالة على الفاتورة — الآجل فوق الحد ممنوع (٤٠٢)، والكاش بيعدي.
+  const cr = creditGateOrThrow(user, o.client, _terms, subtotal, (o && (o.code || o.op_code)) || '');
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
   const vb = vatBaseFor(serviceCode);
   if (vb.defaulted) { try { audit(user, 'vat_base_default', 'invoices', serviceCode, { reason: vb.defaulted, invalid: vb.invalid || null, base: vb.base, op: opCode }); } catch (e) {} }
@@ -1053,9 +1086,8 @@ function issueDraft({ opCode, dueDays, user, notes }) {
     if (!_AP2.isApproved(o)) { const e = new Error('سعر النقلة لسه بانتظار الموافقة الإدارية — الفاتورة مش بتطلع على سعر غير معتمد.'); e.status = 400; e.code = 'INVOICE_PRICE_NOT_APPROVED'; throw e; } }
   const terms = payTermsOf(o);
   if (terms === 'unknown') { const e = new Error('طريقة الدفع غير مسجَّلة على النقلة ولا على العميل — حدّدها قبل الإصدار.'); e.status = 400; throw e; }
-  // 046 (قرار محمد 2026-12-22): نفس القرار على مسار إصدار المسودة — مفيش منع بالسقف.
-  const cr = terms === 'cash' ? { block: false, cash: true } : creditCheck(o.client, subtotal);
-  if (cr && cr.block) { try { audit(user, 'credit_over_no_block', 'invoices', opCode || '', { limit: cr.limit, after: cr.after, outstanding: cr.outstanding, amount: subtotal }); } catch (e) {} }
+  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٨:٢٩م): نفس البوابة على مسار إصدار المسودة — تعريف واحد.
+  const cr = creditGateOrThrow(user, o.client, terms, subtotal, opCode || '');
   const serviceCode = String(o.c_calc || o.calc || 'trip_lump').trim() || 'trip_lump';
   const vb = vatBaseFor(serviceCode);
   const vatBase = vb.set ? vb.base : 'undetermined';
@@ -1076,6 +1108,6 @@ function issueDraft({ opCode, dueDays, user, notes }) {
   return { invoice_no: invNo, credit: cr, issued_from_draft: d.invoice_no };
 }
 
-module.exports = { dwellInvoiceOn, dwellSystemOf, dwellInvoiceLine, route, createFromOp, creditCheck, paidOf, outstandingOf, integrity, CREDIT_WARN, creditOf, addCredit, useCredit, CREDIT_REFUND_MIN, ensureClientCredits,
+module.exports = { dwellInvoiceOn, dwellSystemOf, dwellInvoiceLine, creditGateOrThrow, adminRateFor, route, createFromOp, creditCheck, paidOf, outstandingOf, integrity, CREDIT_WARN, creditOf, addCredit, useCredit, CREDIT_REFUND_MIN, ensureClientCredits,
   AUTO_WINDOW_HOURS, autoCandidates, createDraftFromOp, autoGenerateDrafts, issueDraft, etaBuyerFromParty, linesFor,  route, createFromOp, creditCheck, paidOf, outstandingOf, integrity, CREDIT_WARN, creditOf, addCredit, useCredit, CREDIT_REFUND_MIN, ensureClientCredits,
   AUTO_WINDOW_HOURS, autoCandidates, createDraftFromOp, autoGenerateDrafts, issueDraft, etaBuyerFromParty };   // UJ-DEP-23: نوع المشتري (فرد=P / غير كده=B) متاح للاختبار والاستخدام

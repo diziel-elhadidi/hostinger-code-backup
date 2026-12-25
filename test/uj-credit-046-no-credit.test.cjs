@@ -36,7 +36,7 @@ try { db.prepare('INSERT INTO client_credit_limits(party_code,limit_amount,curre
 
 // عرض للعميل — compute بياخد العميل من العرض
 const fcols = db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name);
-const off = { code: 'OF-046', client: 'CL-046', client_name: 'عميل آجل ٣٠ يوم', pay_terms: 'آجل ٣٠ يوم', status: 'مقبول', c_rate: 10000, c_calc: 'trip_lump', c_cur: 'جنيه' };
+const off = { code: 'OF-046', client: 'CL-046', client_name: 'عميل آجل ٣٠ يوم', pay_terms: 'آجل ٣٠ يوم', status: 'مقبول', price: 10000, c_rate: 10000, c_calc: 'trip_lump', c_cur: 'جنيه' };   // ٢٥ ديسمبر: سعر العرض لازم يتحط — البوابة بتقرا قيمة الطلب منه
 const fuse = Object.keys(off).filter((k) => fcols.includes(k));
 db.prepare('INSERT INTO offers(' + fuse.join(',') + ') VALUES(' + fuse.map(() => '?').join(',') + ')').run(...fuse.map((k) => off[k]));
 
@@ -54,17 +54,18 @@ console.log('FIXTURE ops cols: ' + use.join(','));
 let err = null, inv = null;
 try { inv = IV.createFromOp({ opCode: 'OP-046', user: 'tester' }); }
 catch (e) { err = e; }
-ok(!err, '١) إصدار الفاتورة عدّى من غير رفض ائتمان', err && (err.message || String(err)));
-ok(!(err && /سقف|ائتمان/.test(String(err.message || ''))), '١) مفيش رفض بسبب السقف', err && err.message);
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٨:٢٩م — بيلغي ٠٤٦ في النقطة دي): الفاتورة بالأجل فوق الحد بترفض ٤٠٢.
+ok(!!err && err.status === 402, '١) إصدار فاتورة بالأجل فوق الحد ⇒ ٤٠٢', err && (err.status + ' ' + err.message));
+ok(!!err && /ائتمان/.test(String(err.message || '')), '١) الرسالة بتقول السبب (حد الائتمان)', err && err.message);
 const invRow = db.prepare("SELECT * FROM invoices WHERE op_code='OP-046' ORDER BY id DESC LIMIT 1").get();
-ok(!!invRow, '٢) الفاتورة اتولدت في الجدول', invRow && invRow.invoice_no);
-ok(!!(inv || invRow), '٢) الإصدار رجّع فاتورة');
+ok(!invRow, '٢) مفيش فاتورة اتولدت للعميل اللي فوق حده', invRow && invRow.invoice_no);
+ok(!inv, '٢) الإصدار مرجّعش فاتورة');
 
 // (٣) التدقيق: مفيش منع، وفيه سطر المعلومة
 const acts = db.prepare("SELECT action FROM action_log WHERE action IN ('credit_over','credit_block','credit_override','credit_gate_failed')").all().map((r) => r.action);
-ok(acts.length === 0, '٣) مفيش credit_over ولا credit_block ولا credit_override في التدقيق', acts);
-const info = db.prepare("SELECT count(*) c FROM action_log WHERE action='credit_over_no_block'").get();
-ok(Number(info && info.c) >= 0, '٣) سطر المعلومة credit_over_no_block مسموح (مش منع)');
+// ٢٥ ديسمبر: المنع بيتسجّل في جدول audit (D.audit) بـinvoice_credit_blocked
+const blk = db.prepare("SELECT count(*) c FROM audit WHERE action='invoice_credit_blocked'").get();
+ok(Number(blk && blk.c) >= 1, '٣) المنع متسجّل في التدقيق (invoice_credit_blocked)', blk);
 
 // (٤) مفيش طلب موافقة مدير: مفيش استثناء ولا رسالة override
 ok(!(err && /موافقة|استثنائ|المدير/.test(String(err.message || ''))), '٤) مفيش طلب موافقة مدير على الإصدار');
@@ -74,9 +75,8 @@ ok(!(err && /موافقة|استثنائ|المدير/.test(String(err.message |
 // بقى سلوكي: البوابة نفسها على عميل عنده التزامات → مسموح، ومفيش أرقام ائتمان في الرد.
 const CG = require('../credit-gate');
 const g = CG.check('OF-046');
-// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد الجديد): البوابة بقت بتحسب فعلًا (الحد الافتراضي صفر).
-//   اللي فضل مطلوب هنا: على عميل من غير حد مسجَّل، القبول مسموح ومفيش تعدّي — مش «مفيش حساب» خالص.
-ok(g && g.ok === true && g.over === false && !(Number(g.limit) > 0), '٤) credit-gate.check مسموح على عميل من غير حد مسجَّل (مفيش منع)', JSON.stringify(g));
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٨:٢٩م): ٠٤٦ اتلغى في النقطة دي — check() بقت بتحسب وتمنع الآجل فوق الحد.
+ok(g && g.blocked === true && g.ok === false && g.code === 'CREDIT_OVER_LIMIT', '٤) credit-gate.check بتمنع الآجل على حد صفر (القرار الجديد)', JSON.stringify(g));
 ok(CG.mode() === 'block' || CG.mode() === 'warn' || CG.mode() === 'off', '٤) البوابة موجودة بس مش بتمنع (mode=' + CG.mode() + ')');
 
 // إعداد السقوف اتشال

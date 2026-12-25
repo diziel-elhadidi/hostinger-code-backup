@@ -65,6 +65,11 @@ const CT = require('../cargotypes');
   H.ok('٤) اللافتة مطبوعة (مش الكود)', html.indexOf(GENERAL.ar) >= 0 && html.indexOf('GENERAL') < 0, 'label=' + (html.indexOf(GENERAL.ar) >= 0) + ' code=' + (html.indexOf('GENERAL') >= 0));
   H.ok('٤) نص السلامة مطبوع', /تأمين إجباري/.test(html));
   H.ok('٤) الداتا القديمة ما اتلمستش (لسه نص)', cargoOf(c1) === 'بضاعة عامة', String(cargoOf(c1)));
+  // ٥) التحويل idempotent: نفس القيمة مرتين = نفس الكود (القراية مش بتتغيّر بتكرارها)
+  const r1a = CT.resolve('بضاعة عامة'), r1b = CT.resolve(r1a.code), r1c = CT.resolve('بضاعة عامة');
+  H.ok('٥) التحويل idempotent (نفس الكود مرتين)', r1a.code === r1c.code && r1a.code === 'GENERAL', r1a.code + ' / ' + r1c.code);
+  H.ok('٥) الكود نفسه بيرجع نفس الكود', r1b.code === r1a.code, r1b.code + ' vs ' + r1a.code);
+  H.ok('٥) سطر التدقيق فيه النص الخام + الكود', (function () { const a = audits('offer_cargo_normalized')[0]; if (!a) return false; const d = JSON.parse(a.detail || '{}'); return !!d.got && !!d.stored; })(), JSON.stringify(audits('offer_cargo_normalized')[0] || null));
 
   process.exit(H.done('cargo-free-text'));
 })().catch((e) => { console.log('SETUP_FAIL ' + (e && e.stack || e)); process.exit(1); });

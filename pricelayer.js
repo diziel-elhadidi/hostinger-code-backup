@@ -20,7 +20,7 @@ const UNIT_BASIS = { trip: 'للنقلة', ton: 'للطن', pallet: 'للبال�
 //   consolidated طلبات مجمعة · نفس النسب
 //   contract     عقد         · admin 0٪ (قابل للتفاوض) · عمولة 0٪ · وكيل ٢٪
 //   الأرقام دي افتراضية بس — الشغّال هو اللي في الإعدادات (pricing.sales_layer.cases)
-// stacking: inside (العمولة جوه السعر) أو on_top (تتضاف على الفاتورة) — إجابة محمد بتتغير من الإعدادات
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): مفتاح stacking **اتشال خالص** — العمولة دايمًا جوه السعر، والإداري دايمًا فوقه.
 // agent_from: price (بند مستقل من السعر) أو dizel_share (خصم من نصيب ديزل)
 const DEFAULT_ADMIN_PCT = 0.03;
 // ٢٣ ديسمبر ٢٠٢٦ (قرار محمد ٩:٤٢ص): عمولة الوكيل إعداد واحد افتراضيه ٢٪.
@@ -64,7 +64,6 @@ function ratesFor(caseKey) {
     admin_pct: admin_v,
     comm_pct: comm_v,
     agent_pct: agent_v,
-    stacking: l.stacking === 'on_top' ? 'on_top' : 'inside',
     agent_from: from,
     agent_pinned: null,
     admin_applies_to: (c.admin_applies_to || l.admin_applies_to) === 'direct' ? 'direct' : 'all',
@@ -440,7 +439,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const commBase = +cost > 0 ? +(+cost).toFixed(2) : +(base - passThrough).toFixed(2);
   const admin = +(base * r.admin_pct).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
   // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): الإداري بيتضاف **فوق** سعر العميل في الفاتورة — مش بيتخصم منه.
-  // (البند القديم admin_applies_to/stacking كان بيغطي العمولة بس؛ الإداري كان دايمًا جوّه السعر.)
+  // ٢٥ ديسمبر ٢٠٢٦: الإداري فوق السعر دايمًا، والعمولة جوّه السعر دايمًا (مفتاح stacking اتشال).
   // قرار محمد ٢٢ ديسمبر ٢٠٢٦ (رسالة 220388124): حصة العربية = سعر المورد **بالظبط**، وأي فرق بعد
   // العمولة وحصة الوكيل يفضل مع ديزل. يعني نصيب ديزل = العميل − المورد − الوكيل، والعمولة هي الباقي بعد الإداري.
   // (النسب والجداول ماتغيّرتش — ده إعادة توزيع الباقي بس.)
@@ -448,7 +447,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // الرسوم المارّة (passThrough) سايبينها: قرار تاني مش قسمة.
   const commPct = +(base * r.comm_pct).toFixed(2);
   const comm = commPct;
-  const commInPrice = r.stacking === 'inside', agentInPrice = r.agent_from === 'price';
+  const commInPrice = true, agentInPrice = r.agent_from === 'price';   // stacking اتشال: العمولة دايمًا جوه السعر
   let cost_budget, dizel_take;
   if (r.key === 'contract') {
     //     العقد = فرق لا نسبة (محمد، 2026-12-10): نصيب ديزل = رقم العقد − تكلفة المورد − الوكيل.
@@ -479,7 +478,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     return { ok: false, code: 'OWNER_INSURANCE_OVER_SHARE', case: r.key, price: P, owner_insurance, cost_budget, owner_net,
       message: 'تأمين المالك ' + owner_insurance + ' أكبر من نصيب العربية ' + cost_budget + ' — راجع النسبة أو الأساس قبل أي حساب' };
   }
-  return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, stacking: r.stacking, agent_from: r.agent_from,
+  return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, pass_through: passThrough, admin_on_top: true,
     admin, comm, agent, dizel_take, cost_budget,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net };
@@ -516,7 +515,7 @@ function minPriceForCost(cost, caseKey, insurance) {
   if (!(c > 0)) return null;
   const denom = r.key === 'contract'
     ? 1 - r.agent_pct
-    : 1 - (r.stacking === 'inside' ? r.comm_pct : 0) - (r.agent_from === 'price' ? r.agent_pct : 0);   // ٢٥ ديسمبر: الإداري فوق السعر، مش بيقلل ميزانية العربية
+    : 1 - r.comm_pct - (r.agent_from === 'price' ? r.agent_pct : 0);   // ٢٥ ديسمبر: الإداري فوق السعر، مش بيقلل ميزانية العربية — والعمولة دايمًا جوّه السعر (stacking اتشال)
   if (!(denom > 0)) return null;
   return Math.ceil((c + ins) / denom - 1e-9);
 }
