@@ -305,21 +305,8 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     }
   }
 
-  window.pageSecrets = async function (main) {
-    main.textContent = '';
-    main.appendChild(el('p', { class: 'muted', text: 'بيتحمّل…' }));
-    var reload = function () { window.pageSecrets(main); };
-    var st;
-    try { st = await req('/api/secrets/gate'); }
-    catch (e) {
-      main.textContent = '';
-      main.appendChild(el('div', { class: 'card', style: 'padding:16px' },
-        el('b', { text: e.status === 403 ? 'الخزنة للمالك فقط.' : 'تعذّر تحميل حالة القفل: ' + e.message })));
-      return;
-    }
-    if (!st.enrolled && !st.enroll_open) return closedScreen(main, reload);
-    if (!st.enrolled) return enrollScreen(main, st, reload);
-    if (!st.unlocked) return gateScreen(main, st, reload);
-    return vaultScreen(main, st, reload);
-  };
+  // UI-118: النسخة دي من شاشة الخزنة اتشالت — كانت كود ميت.
+  // app.js بيتحمّل بعد secretsview.js وفيه async function pageSecrets على المستوى العام،
+  // فبيغطي على window.pageSecrets اللي كان بيتحط هنا. الشاشة الشغالة: public/app.js → pageSecrets(main).
+  // لو رجع تصميم secretsview يوم، لازم يتشال تعريف pageSecrets من app.js الأول (مش الاتنين مع بعض).
 })();
