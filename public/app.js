@@ -6311,6 +6311,7 @@ function extGatesCard() {
 // LOAD-PAY-GATE-SWITCH (٢٢ ديسمبر ٢٠٢٦، أمر main): بوابة «مفيش تحميل قبل الدفع» (مرحلة ٨) —
 //   الوضع الافتراضي «منع» (meta.js)، والخيار ده هو الطريقة الوحيدة لتغييره من المنتج.
 function loadGateCard(s) {
+  // أمر-٢٦٨: القيمة المعروضة = اللي السيرفر شغال بيه فعلًا (من pay-gate/status)، مش قيمة مكتوبة هنا
   const cur = String((s && s.load_pay_gate_mode) || 'block');
   const sel = h('select', { 'aria-label': 'بوابة التحميل قبل الدفع' },
     [['block', 'منع — مفيش تحميل قبل الدفع'], ['warn', 'تحذير وتسجيل بس'], ['off', 'مقفولة']]
@@ -6319,6 +6320,10 @@ function loadGateCard(s) {
   const save = async () => { err.textContent = '';
     try { await api('settings', { method: 'PUT', body: { load_pay_gate_mode: sel.value } });
       toast('وضع بوابة التحميل اتظبط'); S.meta = await api('meta'); } catch (e) { err.textContent = tr(e.message); } };
+  // أمر-٢٦٨: لو الإعداد فاضي، نعرض الوضع اللي السيرفر شغال بيه فعلًا بدل قيمة مكتوبة في الواجهة
+  if (!String((s && s.load_pay_gate_mode) || '')) {
+    api('pay-gate/status').then((d) => { if (d && d.mode) sel.value = String(d.mode); }).catch(() => {});
+  }
   return h('div', { class: 'panel' },
     h('h4', { class: 'set-h' }, 'بوابة التحميل قبل الدفع'),
     h('p', { class: 'muted' }, 'القاعدة: مفيش تحميل بضاعة قبل ما مستحق مرحلة الوصول (العربون + عند الوصول) يتحقق من التحصيل المعتمد على النقلة. الاستثناء لمسؤول مالي بسبب مكتوب ومسجّل باسمه. الافتراضي منع، ومفيش أي خصم أو حركة فلوس من البوابة.'),
@@ -15900,12 +15905,16 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
     const box = h('div', { class: 'panel' }, h('div', { class: 'muted' }, 'جاري التحميل…'));
     const draw = () => api('portal/docs').then(d => {
       const inp = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,.webp,.pdf', style: 'display:none' });
-      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 8 * 1024 * 1024) { toast('أقصى حجم 8 ميجا', true); inp.value = ''; return; } const rd = new FileReader(); rd.onload = async () => { try { await api('portal/docs', { method: 'POST', body: { name: f.name, data: String(rd.result) } }); toast('اترفع المستند'); draw(); } catch (e) { toast(tr(e.message), true); } }; rd.readAsDataURL(f); };
+      // CLIENT-DOCS-GATE: العميل بيحدد نوع مستنده — ورقة الهوية لازم تتحفظ بنوعها عشان بوابة الطلب تتفتح
+      const docKindSelX = h('select', { class: 'inp', style: 'max-width:240px', 'aria-label': 'نوع المستند' },
+        h('option', { value: 'بطاقة / سجل تجاري' }, 'بطاقة الرقم القومي أو السجل التجاري'),
+        h('option', { value: '' }, 'مستند آخر'));
+      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 8 * 1024 * 1024) { toast('أقصى حجم 8 ميجا', true); inp.value = ''; return; } const rd = new FileReader(); rd.onload = async () => { try { await api('portal/docs', { method: 'POST', body: { name: f.name, data: String(rd.result), kind: docKindSelX.value } }); toast('اترفع المستند'); draw(); } catch (e) { toast(tr(e.message), true); } }; rd.readAsDataURL(f); };
       const rows = (d.docs || []).map(x => h('div', { class: 'dz-sec-row' }, h('div', { style: 'min-width:0' }, h('b', { title: x.name, style: 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px' }, x.name), h('div', { class: 'muted' }, `${x.group ? x.group + ' • ' : ''}${x.size ? (x.size / 1048576).toFixed(2) + ' ميجا' : ''}${x.at ? ' • ' + fmtCairo(x.at) : ''}`)),
         h('div', { class: 'bar nowrap' }, h('a', { class: 'btn sm ghost', href: '/api/portal/docs/' + x.id + '/file', target: '_blank', rel: 'noopener' }, 'فتح'),
           (x.mine && PORTAL.home && PORTAL.home.perms && PORTAL.home.perms.owner) ? h('button', { class: 'btn sm danger', onclick: async () => { if (!await askConfirm('هل تحذف هذا المستند نهائيًا؟')) return; try { await api('portal/docs/' + x.id + '/delete', { method: 'POST', body: {} }); toast('حُذف المستند'); draw(); } catch (e) { toast(tr(e.message), true); } } }, 'حذف') : null)));
       box.replaceChildren(h('p', { class: 'muted', style: 'margin-top:0' }, 'مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. نقبل صورًا و PDF حتى 8 ميجا، وهذه المستندات تخص حسابك أنت فقط.'),
-        h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold sm', onclick: () => inp.click() }, 'ارفع مستند'), inp),
+        h('div', { class: 'dz-acts' }, docKindSelX, h('button', { class: 'btn gold sm', onclick: () => inp.click() }, 'ارفع مستند'), inp),
         rows.length ? h('div', {}, rows) : h('div', { class: 'muted', style: 'padding:10px 0' }, 'لا توجد مستندات مرفوعة بعد.'));
     }).catch(e => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));
     draw(); return box;

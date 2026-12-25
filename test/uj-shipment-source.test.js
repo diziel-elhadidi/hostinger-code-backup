@@ -152,6 +152,8 @@ const reqBody = () => ({
 
   await t('UJ-ORDER-20 عرض العميل العادي لسه بيتقال عليه «عميل»', async () => {
     const CL = D.insert('parties', { name: 'عميل شحن', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000804', is_test: 0 }, 'test');
+    try { D.db.prepare("UPDATE parties SET client_class='فرد' WHERE code=?").run(CL.code || CL); } catch (e) { }
+    try { D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,review,created_at,created_by) VALUES('parties',?,?,?,?,?,?,?,?,?)").run((CL.code || CL), 'بطاقة الرقم القومي', 'id.pdf', 'application/pdf', 1, 'test/id.pdf', 'معتمد', '2026-12-20', 'ops'); } catch (e) { console.log('ATT_ERR', e.message); }
     const uCl = mk('cl-ship', CL, {});
     const r = await call(uCl, ['requests'], 'POST', reqBody());
     ok(r.code === 200 && r.out.code, 'طلب العميل ما اتعملش: ' + JSON.stringify(r).slice(0, 200));

@@ -11,7 +11,7 @@ const db = D.db;
 const DAY = 86400000;
 const iso = (d) => new Date(d).toISOString();
 const NOW = Date.now();
-const CUT = { d30: iso(NOW - 30 * DAY), d90: iso(NOW - 90 * DAY), d365: iso(NOW - 365 * DAY), d730: iso(NOW - 730 * DAY) };
+const CUT = { d30: iso(NOW - 30 * DAY), d90: iso(NOW - 90 * DAY), d365: iso(NOW - 365 * DAY), d730: iso(NOW - 730 * DAY), d1095: iso(NOW - 1095 * DAY) };   // d1095 = ٣٦ شهر
 
 const ACC_FIELDS = ['name', 'phone', 'email', 'hash', 'salt', 'totp_secret', 'totp_recovery', 'totp_last', 'google_sub', 'prefs', 'person_code', 'last_login'];
 const PER_FIELDS = ['name', 'national_id', 'phone', 'address', 'commercial_reg', 'tax_no', 'notes'];
@@ -139,6 +139,19 @@ function signupsDue() {
   return db.prepare("SELECT id,status,created_at FROM signups WHERE 1=1" + D.noTest('signups') + " AND status IN ('بانتظار المراجعة','مرفوض') AND created_at < ?").all(CUT.d90);
 }
 
+// (٧) سجلات التدقيق: ١٢ شهر — RETENTION-AUDIT-LEGAL-NOT-IMPLEMENTED (2026-12-25)
+// سياسة الخصوصية المنشورة بتقول ١٢ شهر للتدقيق و٣٦ شهر لإقرارات المستندات القانونية، ومفيش تنفيذ ليهم في أي مكان
+// (لا في dry/report ولا في run) ⇒ البيانات بتفضل أطول من المعلن. الاتنين بيتحسبوا هنا وبيتنفذوا في run() بس،
+// وrun() نفسها مقفولة على المسار اليدوي (retentiongate) — يعني مفيش حذف تلقائي.
+function auditDue() {
+  try { const r = db.prepare('SELECT COUNT(*) c, MIN(at) oldest FROM audit WHERE at < ?').get(CUT.d365) || {}; return { rule: 'audit_12m', due: Number(r.c || 0), oldest: r.oldest || null, cutoff: CUT.d365 }; }
+  catch (e) { return { rule: 'audit_12m', due: 0, oldest: null, cutoff: CUT.d365, error: String((e && e.message) || e) }; }
+}
+function legalDue() {
+  try { const r = db.prepare('SELECT COUNT(*) c, MIN(at) oldest FROM legal_accept WHERE at < ?').get(CUT.d1095) || {}; return { rule: 'legal_accept_36m', due: Number(r.c || 0), oldest: r.oldest || null, cutoff: CUT.d1095 }; }
+  catch (e) { return { rule: 'legal_accept_36m', due: 0, oldest: null, cutoff: CUT.d1095, error: String((e && e.message) || e) }; }
+}
+
 function dry() {
   const a = accountsDue(), p = personsDue(), d = docsDue(), s = signupsDue();
   console.log('cutoffs:', JSON.stringify(CUT));
@@ -149,6 +162,9 @@ function dry() {
   console.log('(2) مستندات مؤهلة:', d.length);
   console.log('(3) مراسلات:', JSON.stringify(corrDue()));
   console.log('(4) طلبات مؤهلة:', s.length);
+  const au = auditDue(), lg = legalDue();
+  console.log('(7) سجلات تدقيق أقدم من ١٢ شهر:', au.due, au.oldest ? ('| أقدم: ' + au.oldest) : '');
+  console.log('(8) إقرارات مستندات أقدم من ٣٦ شهر:', lg.due, lg.oldest ? ('| أقدم: ' + lg.oldest) : '');
   const tD = tracksDue(), tH = tracksHeld();
   console.log('(6) نقاط تتبع مؤهلة:', tD.reduce((n, r) => n + (+r.n || 0), 0), 'على', tD.length, 'نقلة | محجوزة بنزاع مفتوح:', tH.reduce((n, r) => n + (+r.n || 0), 0), 'على', tH.length, 'نقلة');
   return { a: a.length, p: p.due.length, pk: p.kept.length, d: d.length, s: s.length };
@@ -197,15 +213,24 @@ function run(manual) {
   for (const [t] of c) { try { cn += db.prepare(`DELETE FROM "${t}" WHERE at < ?`).run(CUT.d730).changes; } catch (e) {} }
   if (cn) audit('retention_corr_purge', { rule: 'correspondence_24m', deleted: cn });
 
-  console.log('RUN done:', JSON.stringify({ accounts: a.length, persons: p.due.length, docs: d.length, signups: s.length, tracks: tn, corr: cn }));
+  // (٧) و(٨) — RETENTION-AUDIT-LEGAL-NOT-IMPLEMENTED: المدد اللي في سياسة الخصوصية ومفيش لها تنفيذ.
+  // نفس قواعد run التانية: تنفيذ في المسار اليدوي المعتمد بس (retentiongate)، وكل حذف بيتسجل في التدقيق.
+  let an = 0, ln = 0;
+  try { an = Number(db.prepare('DELETE FROM audit WHERE at < ?').run(CUT.d365).changes || 0); } catch (e) { an = 0; }
+  if (an) audit('retention_audit_purge', { rule: 'audit_12m', deleted: an, cutoff: CUT.d365.slice(0, 10) });
+  try { ln = Number(db.prepare('DELETE FROM legal_accept WHERE at < ?').run(CUT.d1095).changes || 0); } catch (e) { ln = 0; }
+  if (ln) audit('retention_legal_purge', { rule: 'legal_accept_36m', deleted: ln, cutoff: CUT.d1095.slice(0, 10) });
+
+  console.log('RUN done:', JSON.stringify({ accounts: a.length, persons: p.due.length, docs: d.length, signups: s.length, tracks: tn, corr: cn, audit: an, legal: ln }));
 }
 
 function report() {   // الوضع الليلي: عدّ فقط + تسجيل الأرقام في الـaudit
   const a = accountsDue(), p = personsDue(), d = docsDue(), s = signupsDue(), c = corrDue(), t = tracksDue(), th = tracksHeld();
-  const out = { mode: 'dry', accounts_due: a.length, persons_due: p.due.length, persons_kept: p.kept.length, docs_due: d.length, signups_due: s.length, corr: c,
+  const au = auditDue(), lg = legalDue();
+  const out = { mode: 'dry', audit_due: au.due, legal_accept_due: lg.due, accounts_due: a.length, persons_due: p.due.length, persons_kept: p.kept.length, docs_due: d.length, signups_due: s.length, corr: c,
     tracks_due_ops: t.length, tracks_due_points: t.reduce((n, r) => n + (+r.n || 0), 0), tracks_held_ops: th.length, tracks_held_points: th.reduce((n, r) => n + (+r.n || 0), 0), tracks_days: TRACK_DAYS, cutoffs: CUT };
   try { audit('retention_dryrun', out); } catch (e) {}
   return out;
 }
 if (require.main === module) { const mode = process.argv[2] || 'dry'; if (mode === 'dry') dry(); else if (mode === 'run') run(); else console.log('usage: retention.js dry|run'); }
-module.exports = { dry, run, report, accountsDue, personsDue, docsDue, signupsDue, corrDue, tracksDue, tracksHeld, purgeTracks, purgeTracksDetailed, TRACK_DAYS, ACC_FIELDS, PER_FIELDS };
+module.exports = { dry, run, report, auditDue, legalDue, accountsDue, personsDue, docsDue, signupsDue, corrDue, tracksDue, tracksHeld, purgeTracks, purgeTracksDetailed, TRACK_DAYS, ACC_FIELDS, PER_FIELDS };
