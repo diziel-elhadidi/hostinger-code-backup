@@ -136,7 +136,10 @@ const READS = ['/api/ledger', '/api/audit', '/api/operations'];
   ok(!(tf.status === 403 && gateMsg(tf)), 'مسارات الجلسة (2fa) مش بتتقفل ببوابة المراجع', { status: tf.status, body: String(tf.body || '').slice(0, 160) });
   const rf = await call('POST', '/api/auth/refresh', { cookie: ck, body: {} });
   ok(!(rf.status === 403 && gateMsg(rf)), 'مسارات الجلسة (refresh) مش بتتقفل ببوابة المراجع', { status: rf.status, body: String(rf.body || '').slice(0, 160) });
-  const sg = await call('POST', '/api/signup', { cookie: ck, body: { name: 'x' } });
+  // الجلسة اتقفلت فوق (logout) — لازم جلسة مراجع جديدة، وإلا النداء بيطلع مجهول
+  // والبوابة مابتشتغلش عليه أصلاً (كان بيرجع 400 من الهاندلر بدل 403 من البوابة)
+  const ck2 = cookieOf(await login('rev1'));
+  const sg = await call('POST', '/api/signup', { cookie: ck2, body: { name: 'x' } });
   ok(sg.status === 403 && gateMsg(sg), 'reviewer مابيفتحش حساب جديد (signup اتقفل)', { status: sg.status, body: String(sg.body || '').slice(0, 160) });
 
   // ---- ٥) مفيش دور تاني اتأثر: البوابة نفسها ----
