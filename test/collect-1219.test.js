@@ -30,7 +30,11 @@ ok(b0.blocked === true, 'نقلة من غير إثبات تسليم: الصرف 
 ok(/قبل رفع إثبات التسليم/.test(String(b0.why || '')), 'رسالة المنع بتقول السبب', String(b0.why || ''));
 ok(call(C.supplierPayBlock, { code: 'OP-1', _pod: 2 }).blocked === false, 'نقلة عليها إثبات تسليم: الصرف مسموح');
 ok(call(C.supplierPayBlock, null).blocked === false, 'مفيش كائن نقلة: مفيش حجب');
-ok(/require\('\.\/collect'\)\.supplierPayBlock/.test(SRV), 'server.js بينادي supplierPayBlock على مسار الدفتر');
+// 2026-12-25 (SUPPLIER-PREPOD-FAILOPEN): الاستدعاء المباشر بقى عبر prepodgate.check اللي بينادي
+// collect.supplierPayBlock جوه try/catch بترجّع blocked:true لو الفحص رمى (fail-closed).
+// التصريح مقصود: البوابة اتغيّرت عشان تبقى مقفولة عند العطل، ومكان الفحص في collect زي ما هو.
+const _gateWired = /require\('\.\/prepodgate'\)\.check\(/.test(SRV) && /require\('\.\/collect'\)\.supplierPayBlock/.test(require('node:fs').readFileSync(require('node:path').join(__dirname,'..','prepodgate.js'),'utf8'));
+ok(_gateWired, 'server.js بينادي بوابة الصرف (prepodgate → collect.supplierPayBlock) على مسار الدفتر');
 ok(/spay_prepod_override/.test(SRV) && /supplier_prepod_override/.test(SRV), 'الاستثناء بسبب مكتوب ومسجّل في التدقيق');
 
 // ---- ٢) حارس إيقاف العميل (بند ٥) ----
