@@ -8071,7 +8071,7 @@ async function bolPrintPreview(bolNo, copy) {
 
 async function waybillDoc(o) {
   let rows = [];
-  try { rows = await api('bol/list'); } catch (e) { rows = []; }
+  try { rows = await api('bol/list'); } catch (e) { rows = []; if (!dzSilent(e)) toast('قايمة البوالص ما رجعتش — مش هنعرف لو النقلة ليها بوليصة: ' + tr(e.message), true); }
   const hit = (rows || []).find(r => r.op_code === o.code);
   if (hit) { bolPrintPreview(hit.bol_no); return; }
   // bol-issue-ui: الحصر اتشال — السيرفر بيسمح للتشغيل والإدارة، والشرط (بوابة الطباعة) هو اللي بيحكم
