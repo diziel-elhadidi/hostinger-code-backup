@@ -13,7 +13,10 @@ const TH = {
   procs_max: 3, db_warn_ms: 800
 };
 // 2026-12-21 (أمر main): دليل النسخة الحقيقي — sha الجيت مش بصمة ٣ ملفات.
-const BUILD_SHA = (() => { try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); } catch (e) { return null; } })();
+const SHA_FILE = require('node:path').resolve(__dirname, '../../../.deployed_sha');
+function liveSha() { try { const v = String(require('node:fs').readFileSync(SHA_FILE, 'utf8')).trim(); if (v) return v; } catch (e) { }
+  try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); } catch (e) { return null; } }
+const BUILD_SHA = liveSha();
 const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
 
 function lvl(ok, warn) { return ok ? 'ok' : (warn ? 'warn' : 'down'); }
@@ -223,7 +226,7 @@ function serve(ctx) {
   const full = !!(ctx.url && ctx.url.searchParams.get('full') === '1' && ctx.adminOf && ctx.adminOf());
   /* ٢٢ ديسمبر ٢٠٢٦: الحالة لازم تتقري من صحة مش من ذكرى — كاش ثانية واحدة، وسبب لكل degraded، ووقت الإقلاع. */
   const _up = Math.round(process.uptime());
-  const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at),
+  const out = { ok: status !== 'down', status, sha: (function () { const v = liveSha(); return v ? String(v).slice(0, 10) : null; })(), ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at),
     started_at: new Date(Date.now() - _up * 1000).toISOString(), uptime_s: _up, checks: {} };
   // 2026-12-23 (aeacdf3b): السبب بيبقى مقروء من بره — orphans:warn:<n>/<m> أو orphans:warn:err بدل 'warn' المبهمة.
   if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status
@@ -264,4 +267,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck } };
