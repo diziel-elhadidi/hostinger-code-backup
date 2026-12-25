@@ -1,0 +1,56 @@
+/* radar-client.js — شاشة «خريطة الرادار» للعميل (UJ-RADAR-CLIENT-SCREEN)
+   بتعرض: دوائر المسافة · كام عربية متاحة الآن · أقرب شاحنة بالكيلو · آخر تحديث.
+   دالة نقية: بتاخد بيانات الرادار وبترجّع HTML — عشان تتختبر من غير متصفح. */
+(function (root) {
+  'use strict';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+  function km(x) { return (Math.round((+x || 0) * 10) / 10).toLocaleString('en-US'); }
+  function ago(min) {
+    if (min == null) return 'مفيش موقع';
+    if (min < 1) return 'دلوقتي';
+    if (min < 60) return 'آخر تحديث قبل ' + Math.round(min) + ' دقيقة';
+    var h = Math.round(min / 60);
+    if (h < 24) return 'آخر تحديث قبل ' + h + ' ساعة';
+    return 'آخر تحديث قبل ' + Math.round(h / 24) + ' يوم';
+  }
+  function render(data) {
+    var d = data || {};
+    var trucks = (d.trucks || []).slice().filter(function (t) { return t && t.last; });
+    trucks.sort(function (a, b) { return (+a.distance_km || 1e9) - (+b.distance_km || 1e9); });
+    var nearest = trucks.length ? trucks[0] : null;
+    var radii = (d.radii && d.radii.length ? d.radii : [10, 50, 100, 250, 500]);
+    var active = Number.isFinite(+d.radius_km) && +d.radius_km > 0 ? +d.radius_km : null;
+    var nums = radii.filter(function (r) { return typeof r === 'number' && r > 0; });
+    var maxR = active || (nums.length ? nums[nums.length - 1] : 100);
+    var circles = nums.filter(function (r) { return r <= maxR; }).map(function (r) {
+      var px = Math.round((r / maxR) * 138);
+      return '<circle cx="150" cy="150" r="' + px + '" fill="none" stroke="#9fb6c8" stroke-dasharray="4 4" stroke-width="1"/>' +
+        '<text x="150" y="' + (150 - px - 3) + '" text-anchor="middle" font-size="9" fill="#6b7f8f">' + r + ' كم</text>';
+    }).join('');
+    var rows = trucks.map(function (t) {
+      var stale = t.last && (t.last.stale || t.last.state === 'stale');
+      return '<tr' + (stale ? ' style="opacity:.6"' : '') + '><td>' + esc(t.plate || t.truck) + '</td><td>' + esc(t.type || '—') + '</td>' +
+        '<td>' + (Number.isFinite(+t.distance_km) ? km(t.distance_km) + ' كم' : '—') + '</td>' +
+        '<td>' + esc(stale ? 'موقع قديم · ' + ago(t.last && t.last.age_min) : ago(t.last && t.last.age_min)) + '</td></tr>';
+    }).join('');
+    return '' +
+      '<div class="rdr" dir="rtl">' +
+      '<div class="rdr-head"><h2>الرادار — عربيات متاحة</h2>' +
+      '<div class="rdr-kpis">' +
+      '<span class="kpi"><b>' + trucks.length + '</b> متاحة الآن</span>' +
+      '<span class="kpi"><b>' + (nearest && Number.isFinite(+nearest.distance_km) ? km(nearest.distance_km) + ' كم' : '—') + '</b> أقرب شاحنة</span>' +
+      '<span class="kpi">' + esc(d.updated_label || ago(d.updated_min)) + '</span>' +
+      '</div></div>' +
+      '<div class="rdr-body"><svg class="rdr-map" viewBox="0 0 300 300" width="300" height="300" role="img" aria-label="خريطة الرادار">' +
+      '<circle cx="150" cy="150" r="140" fill="#f2f7fb" stroke="#dbe6ee"/>' + circles +
+      '<circle cx="150" cy="150" r="4" fill="#1f6feb"/><text x="150" y="176" text-anchor="middle" font-size="9" fill="#1f6feb">موقعك</text>' +
+      '</svg>' +
+      '<table class="rdr-tbl"><thead><tr><th>العربية</th><th>النوع</th><th>المسافة</th><th>آخر تحديث</th></tr></thead><tbody>' +
+      (rows || '<tr><td colspan="4">مفيش عربيات متاحة في النطاق ده دلوقتي</td></tr>') + '</tbody></table></div>' +
+      '<div class="rdr-foot">المسافة خط مستقيم (تقريبي) — مش مسافة الطريق. النطاق: ' + (active ? active + ' كم' : 'الكل') + '</div>' +
+      '</div>';
+  }
+  var api = { render: render, ago: ago };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.RadarClient = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
