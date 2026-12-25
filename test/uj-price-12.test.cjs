@@ -8,7 +8,7 @@
 // ============================================================================
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 let pass = 0, fail = 0;
-const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
+const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('✓ ' + l); } };
 const DIR = path.join(os.homedir(), '.dz-test-price12-' + process.pid);
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
@@ -90,5 +90,6 @@ const call = async (p, method, user) => {
   ok(/syncQuotes\(\)/.test(qsrc), 'المزامنة شغالة على مؤقّت عروض الأسعار');
 
   console.log(fail ? '\nFAILED UJ-PRICE-12 — ' + fail + '/' + (pass + fail) : '\nOK UJ-PRICE-12 — ' + pass + '/' + pass + ' فحص: ردود الموردين بتتابع نفسها في الشاشة');
+console.log('COUNTER ok=' + pass + ' bad=' + fail);
   process.exit(fail ? 1 : 0);
 })();

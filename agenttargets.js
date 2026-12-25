@@ -53,7 +53,7 @@ function setTarget(agent, period, targetValue, bonusPct, user, note) {
 
 function targetOf(agent, period) {
   ensure();
-  try { return D.db.prepare('SELECT * FROM agent_targets WHERE agent=? AND period=?').get(String(agent || ''), String(period || '')) || null; } catch (e) { return null; }
+  try { return D.db.prepare('SELECT * FROM agent_targets WHERE agent=? AND period=?').get(String(agent || ''), String(period || '')) || null; } catch (e) { require('./schemafail').warn(e, 'agenttargets.targetOf'); return null; }
 }
 
 // حالة الشهر: الهدف + المحقق + النسبة + الزيادة + المكافأة المستحقة (حساب فقط)

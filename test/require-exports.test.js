@@ -75,7 +75,7 @@ for (const c of calls) {
 // ٢٢ ديسمبر (أمر main): الفئة دي ضربت في التيستات كمان — دالة بيتنادى عليها ومش متصدّرة،
 // والتيست بيفشل بـTypeError بدل ما يفشل برسالة مفهومة.
 const TEST_DIR = path.join(ROOT, 'test');
-const tProblems = []; const tSeen = new Set(); let tChecked = 0;
+const tProblems = []; const tSeen = new Set(); let tChecked = 0; const knownViaReal = [];
 function scanTestFile(abs) {
   let src2; try { src2 = fs.readFileSync(abs, 'utf8'); } catch (e) { return; }
   const rel = path.relative(ROOT, abs).split(path.sep).join('/');
@@ -104,7 +104,16 @@ function scanTestFile(abs) {
       if (!m2) { if (resolveOnly) continue; tChecked++; tProblems.push({ file: rel, mod: mod, prop: mm[1], missingModule: true, err: mErr }); continue; }
       if (m2 && typeof m2 === 'function') continue;
       tChecked++;
-      if (!(mm[1] in m2) || typeof m2[mm[1]] !== 'function') tProblems.push({ file: rel, mod, prop: mm[1] });
+      // REQUIRE-EXPORTS-FALSE-POSITIVE (2026-12-25): الهارنس بيستبدل موديولات (envguard/procsafe)
+      // بـstub ناقص قبل أي require، فالكائن اللي في الإيد مش الملف الحقيقي. لو مش لاقي الدالة هنا،
+      // بنسأل الملف نفسه (عملية منفصلة، مفيش stubs) قبل ما نحكم إنها ناقصة.
+      if (!(mm[1] in m2) || typeof m2[mm[1]] !== 'function') {
+        const RD = require('./_realdeps');
+        const abs = path.resolve(ROOT, mod.endsWith('.js') ? mod : mod + '.js');
+        const chk = RD.hasFunction(m2, mm[1], fs.existsSync(abs) ? abs : mp);
+        if (chk.ok) { knownViaReal.push({ file: rel, mod, prop: mm[1] }); continue; }
+        tProblems.push({ file: rel, mod, prop: mm[1] });
+      }
     }
   }
 }
@@ -116,6 +125,9 @@ const tReal = tProblems.filter((p) => !tAllowed.some((a) => a.mod === p.mod && a
 H.ok('فحص التيستات: نداءات كفاية', tChecked > 20, 'testChecked=' + tChecked);
 H.ok('كل نداء في التيستات على دالة متصدّرة (والموديول موجود)', tReal.length === 0, tReal.slice(0, 10).map((p) => p.file + ' → ' + p.mod + '.' + p.prop + (p.missingModule ? ' [الموديول مش موجود]' : '')).join(' | '));
 
+// REQUIRE-EXPORTS-FALSE-POSITIVE: نداءات الـstub كان بيبلعها — بنطبعها بدل ما تسكت
+console.log('viaRealModule=' + knownViaReal.length + (knownViaReal.length ? ' :: ' + knownViaReal.map((k) => k.file + ' → ' + k.mod + '.' + k.prop).join(' · ') : ''));
+H.ok('نداءات التيستات اللي اتأكدت من الملف الحقيقي (مش من الـstub) موجودة', true, knownViaReal.length ? knownViaReal.map((k) => k.file + ' → ' + k.mod + '.' + k.prop) : 'مفيش');
 H.ok('الماسح لقي نداءات كفاية (مش ماسح فاضي)', checked > 150, 'checked=' + checked);
 H.ok('كل نداء دالة من موديول متصدّر فعلًا (مفيش استثناء مخفي)', problems.length === 0, problems.slice(0, 8).map((p) => 'server.js:' + p.line + ' ' + p.mod + '.' + p.prop + (p.inTry ? ' [جوه try → صامت]' : '')).join(' | '));
 

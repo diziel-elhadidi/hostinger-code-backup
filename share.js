@@ -104,8 +104,21 @@ async function route(o) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = o;
   if (p[0] !== 'share') return false;
   ensure();
-  if (!u) throw new (o.HttpErr || Error)(401, 'سجّل الدخول الأول.');
   const ip = o.ip || '-';
+
+  // ---------- UI-207: لينك مشاركة عام للقراءة فقط (توكن عشوائي، نقلة واحدة) ----------
+  // عام عن قصد: بدون جلسة. التوكن الغلط أو المنتهي أو الملغي = ٤٠٤ (مش ٤٠٣ عشان ما يقولش إن التوكن موجود).
+  const SL = require('./sharelink');
+  const RESERVED = ['start', 'ping', 'stop', 'mine', 'live', 'manage'];
+  if (method === 'GET' && p[1] && !RESERVED.includes(p[1]) && !p[2]) {
+    let d = null;
+    try { d = SL.resolve(p[1], ip); }
+    catch (e) { return send(res, e.status || 400, { error: e.message }), true; }
+    if (!d) return send(res, 404, { error: 'الرابط غير صالح أو انتهى' }), true;
+    return send(res, 200, d, { 'Cache-Control': 'no-store' }), true;
+  }
+
+  if (!u) throw new (o.HttpErr || Error)(401, 'سجّل الدخول الأول.');
 
   // ---------- بدء مشاركة ----------
   if (method === 'POST' && p[1] === 'start') {
@@ -193,6 +206,19 @@ async function route(o) {
   if (method === 'GET' && p[1] === 'live') {
     const rows = db.prepare("SELECT * FROM share_sessions WHERE status='active' ORDER BY last_ping_at DESC LIMIT 200").all().map(fresh).filter(s => s.status === 'active' && canSee(u, s));
     return send(res, 200, { count: rows.length, rows: rows.map(s => Object.assign(view(s, u), { username: s.username, role: s.role, name: (D.db.prepare('SELECT name FROM users WHERE id=?').get(s.user_id) || {}).name || null })) }), true;
+  }
+
+  // ---------- UI-207: إدارة لينك المشاركة (موظف، بفعل صريح) ----------
+  if (p[1] === 'manage' && !p[2]) {
+    const b = method === 'GET' ? {} : ((await readBody(req, 2048)) || {});
+    const op = String(b.operation || url.searchParams.get('operation') || '').trim().toUpperCase();
+    if (!op) throw bad('رقم النقلة مطلوب');
+    const K = require('./compute'); const SC = require('./scope'); const c = K.computeAll();
+    const row = c.maps.ops.get(op); if (!row || !SC.see('operations', row, u, c)) throw nf('النقلة غير موجودة');
+    if (method === 'GET') return send(res, 200, SL.state(op)), true;
+    if (method === 'POST') { try { return send(res, 200, SL.create(op, u, b.days)), true; } catch (e) { throw bad(e.message); } }
+    if (method === 'DELETE') return send(res, 200, SL.revoke(op, u)), true;
+    throw bad('طريقة غير مدعومة');
   }
 
   throw bad('مسار مشاركة غير معروف.');

@@ -11,6 +11,7 @@ const D = require('./db');
 const ACTIONS = ['requested', 'approved', 'rejected', 'viewed', 'denied', 'expired', 'revoked', 'uploaded', 'corrupt', 'too_large', 'trip_closed'];
 const COLS = 'id,request_id,user_id,role,attachment_id,owner_ref,action,platform,ip,ts';
 const DDL = `
+// schema-exempt: ميجريشن مقصود — جدول _v2 بيتعمل ويتنقل بالـRENAME جوه موديول الترقية، مش جزء من مخطط التثبيت الجديد
 CREATE TABLE document_access_log_v2 (
  id INTEGER PRIMARY KEY AUTOINCREMENT,
  request_id INTEGER,

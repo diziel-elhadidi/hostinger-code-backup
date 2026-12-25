@@ -7,6 +7,7 @@
 // ٤) «تحرك من التحميل» (مرحلة «في الطريق») مايتفتحش غير لما الطرفين يأكدوا.
 // ============================================================================
 const D = require('./db');
+const { ST } = require('./statuses');   // GATES-KEYED-ON-FREE-TEXT: «نعم» من مصدر واحد
 const ET = require('./errtext');
 const AL = require('./actionlog');
 
@@ -24,7 +25,7 @@ const err = (status, msg) => { const e = new Error(msg); e.status = status; retu
 
 function delegations(o) { const l = parse(o && o.custody_delegations); return Array.isArray(l) ? l : []; }
 function ackOf(o, side) { return parse(o && (side === 'client' ? o.custody_client_ack : o.custody_driver_ack)); }
-function custodyRequired(o) { return !!(o && (o.has_custody === 'نعم' || Number(o.c_custody) > 0 || Number(o.s_custody) > 0)); }
+function custodyRequired(o) { return !!(o && (o.has_custody === ST.YES || Number(o.c_custody) > 0 || Number(o.s_custody) > 0)); }
 function state(o) {
   const client = ackOf(o, 'client'), driver = ackOf(o, 'driver');
   return { required: custodyRequired(o), client: client || null, driver: driver || null, client_ok: !!client, driver_ok: !!driver, both: !!(client && driver), delegations: delegations(o) };

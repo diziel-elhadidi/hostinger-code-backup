@@ -29,6 +29,11 @@ const ops = { id: 11, username: 'ops1', role: 'operations' };
 const client = { id: 12, username: 'client1', role: 'portal', party: s.client };
 const otherDriver = { id: 14, username: 'drv2', role: 'driver', party: 'DRV-OTHER' };
 const setStatus = (op, st) => D.update('operations', op, { status: st }, 'test');
+// ٢٥ ديسمبر ٢٠٢٦ (UJ-DEP-26-MOVE-WIRING): بوابة الدفع (٨) وبوابة الديبوزيت (٥) بقوا متوصلين على
+// مسار السواق كمان (كانوا مدفونين جوه تعليق بعد دمج). التيست ده مش عن المال — فبيقفل بوابتي
+// الدفع زي ما بيقفل بوابة التسليم. البوابتين متغطيين سلوكيًا في uj-dep-26-move-wiring-behavior.
+D.setSetting('load_pay_gate_mode', 'off');
+D.setSetting('move_pay_gate_mode', 'off');
 function stubMod(rel, exp) { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports: exp }; }
 stubMod('../ownerlock', { lock: () => {} });
 stubMod('../commissionhold', { open: () => {} });
