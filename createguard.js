@@ -29,6 +29,17 @@ function guard(partyCode, u, input, opts) {
   const who = (u && (u.username || u.name)) || 'system';
   const where = String(o.where || 'create');
   const value = o.value == null || o.value === '' ? 0 : Number(o.value);
+  // ٢٥ ديسمبر ١١:٣٦م (مراجعة كلود + أمر محمد): شرط الدفع بيتقرا من الطلب نفسه.
+  // قبل كده البوابة كانت بتعدّي الكاش بس لو payTerms جاي كبارامتر من المنادي، ومفيش مسار من الـ٩ بيبعته
+  // ⇒ عميل حده صفر وبيدفع كاش كان بيترفض. المصدر: جسم الطلب (pay_terms أو payTerms).
+  const payTerms = (() => {
+    const fromOpt = o.payTerms != null && String(o.payTerms).trim() !== '' ? String(o.payTerms) : null;
+    if (fromOpt) return fromOpt;
+    if (!input || typeof input !== 'object') return null;
+    const raw = input.pay_terms != null && String(input.pay_terms).trim() !== '' ? input.pay_terms
+      : (input.payTerms != null && String(input.payTerms).trim() !== '' ? input.payTerms : null);
+    return raw == null ? null : String(raw);
+  })();
 
   // (٠) مفيش طرف على المستند: مفيش بوابة تقيّمه. تخطي معلن، مش فتح صامت.
   if (!code) {
@@ -51,16 +62,16 @@ function guard(partyCode, u, input, opts) {
   }
 
   let ev = null;
-  try { ev = CG.evaluate(code, value, { payTerms: o.payTerms }); } catch (e) { ev = null; }
+  try { ev = CG.evaluate(code, value, { payTerms }); } catch (e) { ev = null; }
   if (!ev) {
     if (mode === 'off') return { ok: true, skipped: 'off' };
-    audit(who, 'credit_gate_error', code, { where, value, mode });
+    audit(who, 'credit_gate_error', code, { where, value, mode, pay_terms: payTerms });
     throw httpErr(409, 'تعذر حساب حد الائتمان للعميل ' + code + ' — الطلب متوقف. راجع بيانات العميل (الحد/الرصيد).', 'CREDIT_GATE_UNREADABLE');
   }
   if (!ev.over) return { ok: true, over: false, limit: ev.limit, after: ev.after, mode };
   if (mode === 'off') return { ok: true, over: true, skipped: 'off', limit: ev.limit, after: ev.after };
   if (mode === 'warn') {
-    audit(who, 'credit_warn', code, { where, value, mode, limit: ev.limit, after: ev.after, why: String(ev.msg || '').slice(0, 300) });
+    audit(who, 'credit_warn', code, { where, value, mode, pay_terms: payTerms, limit: ev.limit, after: ev.after, why: String(ev.msg || '').slice(0, 300) });
     return { ok: true, over: true, warn: true, limit: ev.limit, after: ev.after, mode };
   }
   // block: استثناء المدير بسبب مكتوب (نص في credit_override، أو true + credit_override_reason)
@@ -73,7 +84,7 @@ function guard(partyCode, u, input, opts) {
     audit(who, 'credit_override', code, { where, value, limit: ev.limit, after: ev.after, reason: reason.slice(0, 300) });
     return { ok: true, over: true, override: true, limit: ev.limit, after: ev.after, mode };
   }
-  audit(who, 'credit_block', code, { where, value, mode, limit: ev.limit, after: ev.after, why: String(ev.msg || '').slice(0, 300) });
+  audit(who, 'credit_block', code, { where, value, mode, pay_terms: payTerms, limit: ev.limit, after: ev.after, why: String(ev.msg || '').slice(0, 300) });
   // ٢٥ ديسمبر ١١:٣٠م (مراجعة كلود): منع الائتمان = ٤٠٩ مش ٤٠٠ — العميل مش غلطان في الطلب، البوابة قافلة.
   throw httpErr(409, 'الحد الائتماني: العميل ' + code + ' — ' + String(ev.msg || '') + (boss ? ' لو ده استثناء إداري، اكتب سببًا في (credit_override).' : ''), 'CREDIT_LIMIT');
 }

@@ -396,7 +396,7 @@ function create(opts) {
     // 2026-12-25 (PAYGATE-GUARD-FAILS-OPEN): مفيش تخطي. البوابة بتقرا قاعدة التطبيق، فنسخة مربوطة
     // بقاعدة مش متوقعة = حالة مش قادرة تحكم ⇒ **منع** (زي فشل القراءة)، مش تعدّي وتسجّل سطر.
     // اللي عايز بوابة تانية (حَمالة اختبار على قاعدة في الميموري) بيحقنها بـopts.guard صريحًا.
-    if (typeof guardFn === 'function') guardFn(String(party), by || {}, {}, { value: Number(r.est_price) || 0, where: 'transportplans.order' });
+    if (typeof guardFn === 'function') guardFn(String(party), by || {}, r || {}, { value: Number(r.est_price) || 0, where: 'transportplans.order' });
     else {
       let appDb = null; try { appDb = require('./db').db; } catch (e) { appDb = null; }
       if (!appDb || db !== appDb) {
@@ -404,7 +404,7 @@ function create(opts) {
         const _e = new Error('تعذر فحص الطلب: القاعدة اللي البوابة بتقرا منها مش قاعدة الخطة — الطلب متوقف.');
         _e.status = 409; _e.code = 'CREDIT_GATE_FOREIGN_DB'; throw _e;
       }
-      require('./createguard').guard(String(party), by || {}, {}, { value: Number(r.est_price) || 0, where: 'transportplans.order' });
+      require('./createguard').guard(String(party), by || {}, r || {}, { value: Number(r.est_price) || 0, where: 'transportplans.order' });
     }
     let code;
     if (insertOffer) code = insertOffer(row, by);
