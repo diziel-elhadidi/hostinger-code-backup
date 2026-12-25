@@ -8508,7 +8508,7 @@ async function agreementDoc(f) {
   const exp = await api('offers/' + encodeURIComponent(f.code) + '/expenses').catch(() => null);
   const parties = await load('parties').catch(() => []); const p = parties.find(x => x.code === f.client) || {}; const s = S.meta.settings; const agreed = f.status === 'تم الاتفاق'; const cls = p.tax_class || (p.type === 'عميل باطن' ? 'مقاول' : 'شركة'); const forced = !['مقاول', 'مكتب'].includes(cls);
   const _qp = f.qty_plan != null && f.qty_plan !== '' ? +f.qty_plan : null; const _isW = String(f.calc || '') === 'بالوزن (طن)';
-  const _minMap = (s.truck_type_min_tons && typeof s.truck_type_min_tons === 'object') ? s.truck_type_min_tons : { 'ترلة': 30 };
+  const _minMap = (s.truck_type_min_tons && typeof s.truck_type_min_tons === 'object') ? s.truck_type_min_tons : { 'تريلا': 30 };
   const _tt = String(f.truck_type || ''); let _min = 0; for (const k of Object.keys(_minMap)) if (k && _tt.indexOf(k) >= 0) { const n = +_minMap[k]; if (n > _min) _min = n; }
   const _bill = (_isW && _qp != null && _min > _qp) ? _min : _qp;
   const _up = (f.unit_price != null && f.unit_price !== '') ? +f.unit_price : 0;
@@ -8526,7 +8526,7 @@ async function agreementDoc(f) {
     (() => { const uw = +(s.unit_weight_ton || 0) || 0; const qp = f.qty_plan != null && f.qty_plan !== '' ? +f.qty_plan : null; const tonsCalc = String(f.calc || '') === 'بالوزن (طن)' ? (f.tons != null && f.tons !== '' ? +f.tons : qp) : (uw && qp ? Math.round(qp * uw * 100) / 100 : null);
       return [h('div', { style: 'margin:6px 0 2px;font-weight:700' }, 'أساس السعر (المدخلات التي أنتجت الرقم)'),
         docRow([['طريقة الحساب', f.calc || ''], ['العدد / الوحدات', qp != null ? fmtNum(qp) : ''], ['سعر الوحدة (جنيه)', f.unit_price != null && f.unit_price !== '' ? fmtNum(+f.unit_price) : ''], ['عدد الشاحنات', f.trucks_needed != null ? fmtNum(+f.trucks_needed, 0) : '']]),
-        (() => { const map = (s.truck_type_min_tons && typeof s.truck_type_min_tons === 'object') ? s.truck_type_min_tons : { 'ترلة': 30 }; const tt = String(f.truck_type || ''); let min = 0; for (const k of Object.keys(map)) if (k && tt.indexOf(k) >= 0) { const n = +map[k]; if (n > min) min = n; }
+        (() => { const map = (s.truck_type_min_tons && typeof s.truck_type_min_tons === 'object') ? s.truck_type_min_tons : { 'تريلا': 30 }; const tt = String(f.truck_type || ''); let min = 0; for (const k of Object.keys(map)) if (k && tt.indexOf(k) >= 0) { const n = +map[k]; if (n > min) min = n; }
           if (!(min > 0) || qp == null) return null; const bill = Math.max(qp, min);
           return docRow([['الحد الأدنى للفوترة', fmtNum(min, 0) + ' طن (' + (tt || 'العربية') + ')'], ['الكمية المحتسبة في السعر', fmtNum(bill, 0) + ' طن'], ['الفرق المحتسب', bill > qp ? '+' + fmtNum(bill - qp, 0) + ' طن' : 'لا يوجد'], ['ملاحظة', bill > qp ? 'الحمولة أقل من الحد الأدنى لنوع الشاحنة، فحُسب السعر على ' + fmtNum(bill, 0) + ' طن.' : 'الحمولة أعلى من الحد الأدنى.']]); })(),
         docRow([['الوزن (طن)', f.tons != null && f.tons !== '' ? fmtNum(+f.tons, 0) : ''], ['وزن الوحدة (طن)', uw ? fmtNum(uw) : 'حسب الاتفاق'], ['الوزن المحسوب', tonsCalc != null ? fmtNum(tonsCalc, 0) + ' طن' : ''], ['المسافة (كم)', f.distance_km != null && f.distance_km !== '' ? fmtNum(+f.distance_km, 0) : ''], ['معامل الوقت', s.eta_factor ? fmtNum(+s.eta_factor, 1) : '']])]; })(),

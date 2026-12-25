@@ -735,11 +735,37 @@ function _fillNames(e, obj, cur) {
   if (c.en && !en && outEn) obj = Object.assign({}, obj, { name_en: outEn });
   return obj;
 }
+// DATA-ISTEST-TYPE: العمود is_test نوعه TEXT وبيتخزن '1.0' أو '1' حسب نوع القيمة المربوطة،
+// فأي مقارنة نصية مع '1' بتفشل. التطبيع في مكان واحد قبل أي كتابة: القيمة بتتخزن 1 أو 0.
+function normTestFlag(v) { return isTestVal(v) ? 1 : 0; }
+// PLATE-NORMALIZE-AT-WRITE: اللوحة كانت بتتطبع في العرض بس، فبتتخزن بترتيبين
+// («أبج123» و«أ ب ج 123») حسب المسار اللي كتبها. التطبيع بقى قبل أي كتابة.
+function _normPlateIn(e, obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  const keys = e === 'trucks' ? ['head_plate'] : e === 'trailers' ? ['plate'] : null;
+  if (!keys) return obj;
+  let out = null;
+  for (const k of keys) {
+    if (!Object.prototype.hasOwnProperty.call(obj, k) || obj[k] == null) continue;
+    let v = null; try { v = require('./identity').canonPlate(obj[k]); } catch (err) { v = obj[k]; }
+    if (v !== obj[k]) { out = out || Object.assign({}, obj); out[k] = v; }
+  }
+  return out || obj;
+}
+
+function _normTestIn(obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  if (!Object.prototype.hasOwnProperty.call(obj, 'is_test')) return obj;
+  return Object.assign({}, obj, { is_test: normTestFlag(obj.is_test) });
+}
+
 function insert(e, obj, user) {
   // 2026-12-22 (UJ-VR-06/UJ-VR-11): أي كيان شخص بيتحقق رقمه القومي ويتربط بالشخص بعد الإدخال
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { obj = require('./persons').enforceEntity(e, obj, { strict: false }); } catch (err) { if (err && err.code === 'NID_DUPLICATE') throw err; } }
   { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
+  obj = _normTestIn(obj);   // DATA-ISTEST-TYPE: '1.0' وtrue و'1' كلهم بيتكتبوا 1
+  obj = _normPlateIn(e, obj);   // PLATE-NORMALIZE-AT-WRITE
   obj = _fillNames(e, obj, null);   // 2026-12-15 (قرار محمد): الاسمين من أول لحظة لكل جدول فيه name_ar/name_en
   const SYS = ['code', 'created_at', 'updated_at', 'created_by', 'updated_by', 'is_test'];   // db-syscols: أعمدة النظام بتتكتب مرة واحدة من الدالة — كانت بتتكرر في INSERT فتسجّل created_at فاضي
   // رقم تتبع مقروء لكل طلب (قرار محمد 2026-12-13): YYMM-0001
@@ -847,6 +873,8 @@ function update(e, code, patch, user) {
   if (e === 'offers' && patch && 'status' in patch) { try { _prevStatus = (db.prepare('SELECT status FROM offers WHERE code=?').get(code) || {}).status || null; } catch (err) { _prevStatus = null; } }
   if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];
+  patch = _normTestIn(patch);   // DATA-ISTEST-TYPE: نفس التطبيع على التعديل
+  patch = _normPlateIn(e, patch);   // PLATE-NORMALIZE-AT-WRITE
   if (e === 'users' && String(patch.party || '').trim()) { const _pc = String(patch.party).trim(); let _ok = true; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = true; } if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» غير موجود في جدول الأطراف — أنشئ الطرف أولًا قبل ربط الحساب.'), { status: 400 }); }   // db-syscols: أعمدة النظام لا تُكتب من التعديل
   if (e === 'operations' && patch && 'c_rate' in patch) patch.priced_by = 'manual';   // تعديل السعر بيد = manual لا agreement
   let _beforeRow0 = null; try { _beforeRow0 = db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code) || null; } catch (err) { _beforeRow0 = null; }
@@ -1127,7 +1155,7 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق التي تغيّر حالة النقلة
-module.exports = { opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // 2026-12-23 (بند SCHEMA-COLS-TRUTH-TEST-BROKEN): load_posts بيتعمل جوه loadboard.js عند تحميله بس،
 // وops/agent_roster.js:69 بيقراه من غير ما يضمن وجوده — فقاعدة جديدة بتفشل في التيست وفي الروستر.
