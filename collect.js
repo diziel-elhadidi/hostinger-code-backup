@@ -72,7 +72,7 @@ function skip(where, err) {
 }
 function unavailable(where, err) {
   if (isMissingTable(err)) return skip(where, err);
-  const e = new Error('تعذّر قراءة فواتيرك الآن — جرّب تاني بعد شوية.');
+  const e = new Error('تعذّر التحقق من مديونية العملاء الآن — جرّب تاني بعد شوية، ولو استمر كلّم المسؤول المالي.');   // COLLECT-GUARD-FAIL-CLOSED: الرسالة للموظف مش للعميل، ومابتلومش العميل على عطل عندنا
   e.status = 409;
   e.code = 'COLLECT_UNAVAILABLE';
   e.where = String(where || '');
@@ -222,20 +222,30 @@ function status(partyCode) {
 }
 
 // الحارس: بيتنادى من مسارات إنشاء/قبول الشغل. block = يرمي خطأ، warn = يسجل بس.
-
-function guard(partyCode, u, input) {
+function guard(partyCode, u, input, statusFn) {
   const c = cfg();
   if (c.service_stop_mode === 'off') return { ok: true, why: 'OFF' };
   const _code = String(partyCode || '').trim();
-  // COLLECT-GUARD-FAIL-CLOSED: «مفيش حساب» مش إعفاء — مقفول. و«مش عارف» (فشل قراءة)
-  // مقفول في كل الأوضاع، حتى warn: warn معناها «سجل وعدّي» مش «عدّي وأنا مش عارف الحساب».
+  // قرار محمد ٢٥ ديسمبر (ب): الحالتين بيتفرّقوا.
+  // (أ) مفيش حساب عميل على المستند = حارس بيرفض، والكود القديم زي ما هو (COLLECT_GUARD 400).
   if (!_code) { const e = new Error('مفيش حساب عميل على المستند — مينفعش أتأكد من حالة التحصيل.'); e.status = 400; e.code = 'COLLECT_GUARD'; throw e; }
-  let st = null;
-  try { st = status(_code); } catch (er) {
-    const e = new Error('مش قادر أقرا حالة التحصيل — بوابة التحصيل مقفولة لحد ما القراءة ترجع.');
-    e.status = 400; e.code = 'COLLECT_GUARD'; e.cause = er;
-    try { require('./db').audit((u && (u.username || u.name)) || 'system', 'collect_guard_unreadable', 'settings', _code, { error: String((er && er.message) || er).slice(0, 200) }); } catch (x) { }
-    throw e;
+  let st;
+  try { st = (statusFn || status)(_code); }
+  catch (e) {
+    // COLLECT-GUARD-FAIL-CLOSED: التحقق نفسه وقع (قراءة فواتير فشلت). المنع بيفضل زي ما هو —
+    // سلوك التحصيل ما اتغيّرش — بس الرسالة بتقول الحقيقة للموظف، وكل مرة بتتسجل في التدقيق
+    // باسم العميل والوقت والمسار، بدل ما العميل يتّهم بعطل عندنا.
+    const who = (u && (u.username || u.name)) || 'system';
+    try {
+      require('./db').audit(who, 'service_stop_check_failed', 'parties', String(partyCode), {
+        at: new Date().toISOString(), where: 'collect.guard', mode: c.service_stop_mode,
+        error: String((e && e.message) || e).slice(0, 300), error_code: (e && e.code) || null
+      });
+    } catch (x) { }
+    const err = new Error('التحقق من مديونية العميل مش شغال دلوقتي — كلّم المسؤول المالي.');
+    err.status = 409; err.code = 'COLLECT_UNAVAILABLE'; err.where = 'collect.guard';
+    err.cause_code = (e && e.code) || null;
+    throw err;
   }
   const me = st.clients.find((x) => String(x.party) === String(partyCode));
   if (!me || !me.suspended) return { ok: true, why: 'OK' };

@@ -14,7 +14,7 @@ const H = 3600000;
 function range(from, to) {
   const a = String(from || '').slice(0, 10) || '1970-01-01';
   const b = String(to || '').slice(0, 10) || '2999-12-31';
-  const rows = D.db.prepare("SELECT o.code,o.offer,o.truck,o.tons,o.s_rate,o.c_rate,o.km_loaded,o.km_empty,o.assigned_at,o.assigned_by,o.assigned_source,o.created_at AS op_at,f.created_at AS off_at,f.date AS off_date FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE CAST(COALESCE(o.is_test,0) AS REAL)=0 AND date(COALESCE(o.assigned_at,o.created_at)) BETWEEN date(?) AND date(?)").all(a, b);
+  const rows = D.db.prepare("SELECT o.code,o.offer,o.truck,o.tons,o.s_rate,o.c_rate,o.km_loaded,o.km_empty,o.assigned_at,o.assigned_by,o.assigned_source,o.created_at AS op_at,f.created_at AS off_at,f.date AS off_date FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE CAST(COALESCE(o.is_test,0) AS REAL)=0 AND date(COALESCE(o.assigned_at,o.created_at)) BETWEEN date(?) AND date(?) AND " + require('./opsfilter').active('o') + "").all(a, b);   // CANCELLED-TRIP-NOT-FILTERED: النقلة الملغاة مش شغل منفذ
   let covN = 0, covSum = 0, covMin = null, covMax = null, covEst = 0;
   const covEx = { in_window: rows.length, no_offer: 0, no_assigned_at: 0, real_negative_duration: 0, estimated_not_comparable: 0, info_assigned_before_offer_date: 0 };
   const covCmp = { assigned_at: 'operations.assigned_at (لحظة الإسناد)', offer_request_at: 'offers.created_at (لحظة دخول الطلب)', note: 'المقارنة على لحظة دخول الطلب — offers.date هو تاريخ النقلة ومش داخل أي حساب' };

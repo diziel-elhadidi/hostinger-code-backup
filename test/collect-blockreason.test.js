@@ -54,12 +54,13 @@ D.setSetting('collect', { service_stop_mode: 'block', service_stop_days: 30, ser
 // جدول ناقص = «مفيش فواتير» فعلا => مفتوح. الفشل الحقيقي (عمود ناقص) => مقفول.
 D.db.exec('ALTER TABLE invoices DROP COLUMN total');
 let ge4 = guardThrow(() => C.guard('CL-BR', { username: 'u' }, {}));
-ok(!!ge4 && ge4.code === 'COLLECT_GUARD', 'قراءة التحصيل فشلت (عمود ناقص) => مقفول في وضع block (fail-closed)', ge4 && ge4.message);
+ok(!!ge4 && ge4.code === 'COLLECT_UNAVAILABLE', 'قراءة التحصيل فشلت (عمود ناقص) => مقفول في وضع block (fail-closed)', ge4 && ge4.message);
+   // اتغيّر بقرار محمد ٢٥ ديسمبر (ب): المنع زي ما هو، الكود والرسالة بيتفرّقوا عشان تبقى للموظف مش للعميل.
 
 D.setSetting('collect', { service_stop_mode: 'warn', service_stop_days: 30, service_stop_min_amount: 1, rate_window_months: 6 });
 let ge5 = guardThrow(() => C.guard('CL-BR', { username: 'u' }, {}));
-ok(!!ge5 && ge5.status === 400, 'guard: فشل قراءة => مقفول حتى في وضع warn', ge5 && ge5.message);
-ok(!!ge5 && ge5.code === 'COLLECT_GUARD', 'guard: كود الخطأ معروف', ge5 && ge5.code);
+ok(!!ge5 && ge5.status === 409, 'guard: فشل قراءة => مقفول حتى في وضع warn', ge5 && ge5.message);   // اتغيّر بقرار محمد ٢٥ ديسمبر (ب): المنع زي ما هو، الكود والرسالة بيتفرّقوا عشان تبقى للموظف مش للعميل.
+ok(!!ge5 && ge5.code === 'COLLECT_UNAVAILABLE', 'guard: كود الخطأ معروف', ge5 && ge5.code);   // اتغيّر بقرار محمد ٢٥ ديسمبر (ب): المنع زي ما هو، الكود والرسالة بيتفرّقوا عشان تبقى للموظف مش للعميل.
 
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 // 2026-12-25: برود بيسقط مقفول في وضع block (blocked: _cgMode === 'block') ويسجل credit_gate_error — مش بلع صامت.
