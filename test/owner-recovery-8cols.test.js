@@ -40,10 +40,12 @@ ok(!!idCol && idCol.pk === 1, '(١) و id مفتاح أساسي', idCol && idCol
   const uid = H.user('owner8', 'admin');
   H.ins('owner_accounts', { username: 'owner8', decision_txt: 'اختبار OWNER-RECOVERY-8COLS', set_by: 'test', at: new Date().toISOString() });   // عشان isOwner يعرف إن ده حساب المالك
   const ck = H.sess(uid);
-  // ملاحظة مسجّلة (مش شرط قفل البند): من غير جلسة المسار بيرد ٤٠١ لأن owner-recovery مش في قايمة
-  // المسارات العامة (_PUBLIC_API_RE). يعني صاحب حساب مقفول مش قادر يوصله — فجوة منفصلة عن الـ٥٠٠، مسجّلة للتقرير.
+  // مسار عام (قرار main ٢٥ ديسمبر): صاحب الحساب المقفول مالوش جلسة، فلازم يوصل المسار من غير تسجيل دخول.
+  // الحماية من الكود نفسه: كود استرجاع صالح + ٢٤ ساعة + حد محاولات، ورد الاعتراض مفهوم مش ٥٠٠.
   const anon = await H.call('POST', '/api/owner-recovery/start', { body: { code: 'AAAA-BBBB' } });
-  ok(anon && anon.status === 401, '(ملاحظة) من غير جلسة المسار مقفول ٤٠١ — مسجّلة كفجوة، مش جزء من البند', anon && anon.status);
+  ok(anon && anon.status === 200 && anon.json && anon.json.ok === false, '(٢ب) من غير جلسة: المسار متاح (٢٠٠) وبيرفض الكود الغلط برسالة، مش ٤٠١ ولا ٥٠٠', anon && (anon.status + ' ' + String(anon.body).slice(0, 120)));
+  const anonFinish = await H.call('POST', '/api/owner-recovery/finish', { body: { request: 999999, code: 'AAAA-BBBB', password: 'Str0ng!Passw0rd-2026' } });
+  ok(anonFinish && anonFinish.status === 200 && anonFinish.json && anonFinish.json.ok === false, '(٢ب) و finish كمان متاح لصاحب حساب مقفول ويرفض طلب مش موجود برسالة', anonFinish && (anonFinish.status + ' ' + String(anonFinish.body).slice(0, 120)));
 
   // ---------- ٢) المسار الحقيقي: start بيرد ٢٠٠ ----------
   const codes = OR.genCodes('admin').codes;
