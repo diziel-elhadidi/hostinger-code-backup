@@ -31,6 +31,14 @@ const cases = [
 ];
 for (const [name, re] of cases) ok(re.test(APP), 'UI-080: ' + name + ' بقى قايمة بحث بالاسم');
 
+// ٢-ب) ربط العربيات (pageLinks): تفويض المدير بقى اختيار بالاسم، والاسم بيظهر مش الكود
+const linksBody = (() => { const i = APP.indexOf('async function pageLinks(main) {'); if (i < 0) return ''; const o = APP.indexOf('{', i); let d = 0, e = -1; for (let k = o; k < APP.length; k++) { const c = APP[k]; if (c === '{') d++; else if (c === '}') { d--; if (!d) { e = k + 1; break; } } } return APP.slice(i, e); })();
+ok(linksBody.length > 1000, 'UI-080: pageLinks اتقرأت', linksBody.length);
+ok(/dzCodePicker\('parties'[\s\S]{0,600}?askParty/.test(linksBody), 'UI-080: ربط العربيات — تفويض المدير من قايمة الأطراف');
+ok(/const askParty = \(title\) => dialog/.test(linksBody), 'UI-080: نافذة التفويض فيها اختيار بالاسم (مش askText)');
+ok(!/askText\('كود الطرف\/الحساب المدير:'/.test(linksBody), 'UI-080: خانة كود المدير النصية اتشالت');
+ok(/pn\(x\.manager_party \|\| x\.manager_user_id\)/.test(linksBody), 'UI-080: مدير العربية بيتعرض بالاسم مش الكود');
+
 // ٣) مفيش خانة كود قديمة سايبها مكتوبة بإيد لوحدها في الشاشات دي
 ok(!/placeholder: 'كود العميل \(CD-001\)'/.test(APP), 'UI-080: خانة «كود العميل (CD-001)» القديمة اتشالت');
 ok(!/placeholder: 'كود الطلب \(ORD-\.\.\.\)'/.test(APP), 'UI-080: خانة «كود الطلب (ORD-...)» القديمة اتشالت');

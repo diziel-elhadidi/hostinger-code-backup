@@ -7185,10 +7185,11 @@ async function dzCodePicker(ent, labelOf) {
     try {
       const rows = (await load(ent)) || [];
       dl.replaceChildren(...rows.slice(0, 4000).map((r) => h('option', { value: String(r.code || ''), label: String((labelOf && labelOf(r)) || r.name || r.name_ar || r.code || '') })));
+      dl._rows = rows;   // بنحتفظ بالصفوف على العنصر عشان الشاشات تقدر تحوّل اسم → كود
       dl.dataset.filled = '1';
     } catch (e) { /* مفيش قايمة = الخانة تفضل نص حر زي الأول */ }
   }
-  return { id, dl };
+  return { id, dl, rows: dl._rows || [] };
 }
 
 // ---------- المرفقات ----------
@@ -8478,6 +8479,21 @@ async function pageLinks(main) {
     try { d = await api('links/all'); trucks = await load('trucks', true); } catch (e) { box.append(h('div', { class: 'err' }, tr(e.message))); return; }
     const D0 = d.data || {};
     const byCode = new Map((trucks || []).map((t) => [t.code, t]));
+    // UI-080: تفويض المدير بقى اختيار بالاسم من قايمة الأطراف (كان askText بيكتب الكود بإيده)
+    const LPP = await dzCodePicker('parties', (x) => [x.name || x.name_ar, x.phone].filter(Boolean).join(' · '));
+    const pn = (c) => { const x = (LPP.rows || []).find((y) => String(y.code) === String(c)); return x ? (x.name || x.name_ar || String(c)) : String(c == null ? '' : c); };
+    const askParty = (title) => dialog((fin) => {
+      const inp = h('input', { class: 'dlg-in', list: LPP.id, placeholder: 'اكتب اسم الطرف أو كوده' });
+      const go = () => { const raw = String(inp.value || '').trim(); if (!raw) { try { inp.focus(); } catch (e) { } return; }
+        const hit = (LPP.rows || []).find((y) => String(y.code) === raw) || (LPP.rows || []).find((y) => String(y.name || y.name_ar || '') === raw);
+        if (!hit) { inp.value = ''; inp.placeholder = 'اختار طرف من القايمة — مفيش تطابق'; try { inp.focus(); } catch (e) { } return; }
+        fin(String(hit.code)); };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      setTimeout(() => { try { inp.focus(); } catch (e) { } }, 30);
+      return h('div', { class: 'modal dlg-box', role: 'dialog', 'aria-modal': 'true' }, h('h3', {}, title),
+        h('label', { class: 'dlg-msg' }, 'اكتب اسم الطرف أو اختر من القايمة'), inp,
+        h('div', { class: 'actions' }, h('button', { class: 'btn dlg-ok', onclick: go }, 'تفويض'), h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'إلغاء')));
+    });
     const act = (path, body, msg) => api(path, { method: 'POST', body }).then(() => { toast(msg); draw(); }).catch((e) => (dzSilent(e) || toast(tr(e.message))));
     const openReqs = (D0.requests || []).filter((r) => r.status === 'مطلوب');
     const head = h('div', { class: 'bar' },
@@ -8514,12 +8530,12 @@ async function pageLinks(main) {
       const agents = (D0.agent_links || []).filter((x) => x.truck === code && x.status === 'نشط');
       const drivers = (D0.driver_links || []).filter((x) => x.truck === code && x.status === 'active');
       const mgrs = (D0.manager_links || []).filter((x) => x.truck === code && x.status === 'نشط');
-      const mgrRow = (scope) => { const m = mgrs.filter((x) => x.scope === scope || x.scope === 'both'); return m.length ? m.map((x) => h('span', { class: 'badge', style: 'background:#DCE9FB' }, (x.manager_party || x.manager_name || x.manager_user_id) + ' ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); if (confirm('شيل التفويض؟')) act('links/managers/revoke', { id: x.id }, 'أُزيل'); } }, '×'))) : h('span', { class: 'muted' }, '—'); };
+      const mgrRow = (scope) => { const m = mgrs.filter((x) => x.scope === scope || x.scope === 'both'); return m.length ? m.map((x) => h('span', { class: 'badge', style: 'background:#DCE9FB' }, (pn(x.manager_party || x.manager_user_id)) + ' ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); if (confirm('شيل التفويض؟')) act('links/managers/revoke', { id: x.id }, 'أُزيل'); } }, '×'))) : h('span', { class: 'muted' }, '—'); };
       return h('div', { class: 'card', style: 'padding:10px;margin:0 0 8px' },
         h('div', { class: 'bar', style: 'justify-content:space-between' },
           h('b', { dir: 'ltr' }, code + (t.head_plate ? ' · ' + t.head_plate : '')),
           h('div', { class: 'chips' },
-            h('button', { class: 'btn ghost sm', onclick: async () => { const p = await askText('كود الطرف/الحساب المدير:', '', {}); if (!p) return; const sc = (await askText('النطاق: trips أو payments أو both', 'both', {})) || 'both'; act('links/managers/grant', { truck: code, manager_party: p.trim(), scope: sc.trim() }, 'اتفوّض'); } }, 'فوّض مدير'),
+            h('button', { class: 'btn ghost sm', onclick: async () => { const p = await askParty('تفويض مدير للعربية ' + code); if (!p) return; const sc = (await askText('النطاق: trips أو payments أو both', 'both', {})) || 'both'; act('links/managers/grant', { truck: code, manager_party: p.trim(), scope: sc.trim() }, 'اتفوّض'); } }, 'فوّض مدير'),
             h('button', { class: 'btn ghost sm', onclick: async () => { const p = await askText('كود الوكيل الجديد:', '', {}); if (!p) return; act('links/agent-change/request', { truck: code, new_agent: p.trim(), reason: 'طلب من الشاشة' }, 'اتعمل طلب تغيير الوكيل'); } }, 'تغيير الوكيل'),
             h('button', { class: 'btn ghost sm', onclick: async () => { const a = await askText('مبلغ المخالصة (فاضي = الصافي)', '', {}); act('links/settlement', { truck: code, amount: a ? Number(a) : undefined }, 'اتعملت مخالصة'); } }, 'مخالصة'))),
         h('div', { class: 'muted', style: 'margin-top:6px' }, 'المالكون: ' + (owners.join(' · ') || '—')),
