@@ -1756,9 +1756,12 @@ async function portalReqEdit(code) {
     else if (kind === 'select' && k === 'pay_terms') el = h('select', {}, [['', '—'], ['immediate', 'فوري'], ['advance', 'مقدم'], ['on_delivery', 'بعد التفريغ'], ['credit', 'آجل بعدد أيام']].map(([v, l]) => h('option', { value: v, selected: cur === v ? '' : null }, l)));
     else el = h('input', { type: kind === 'number' ? 'number' : (kind === 'datetime-local' ? 'datetime-local' : (kind === 'date' ? 'date' : 'text')), value: cur, dir: k === 'from_place' || k === 'to_place' ? 'auto' : null });
     const editable = stage === 1 || (stage === 2 && REQ_EDIT_SAFE.indexOf(k) >= 0);
-    if (!editable) { el.setAttribute('disabled', ''); el.setAttribute('title', 'التعديل على الحقل ده بيبقى طلب تعديل للتشغيل'); }
+    // UI-136 (قرار محمد ٢٥ ديسمبر): الحقل المقفول مايتقفلش (disabled) — يتكتب فيه اقتراح، والزرار يجمعه ويبعته طلب تعديل للتشغيل.
+    //   قبل كده الحقول كانت disabled فالزرار ماكانش بيلاقي أي تغيير ويفضل يقول «غيّر حقل واحد على الأقل».
+    if (!editable) { el.setAttribute('data-change-request', '1'); el.setAttribute('title', 'أي تعديل هنا بيروح طلب تعديل للتشغيل'); }
     IN[k] = { el, cur, editable };
-    return h('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px' }, label, el);
+    return h('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:12px;margin-bottom:8px' },
+      editable ? label : h('span', {}, label, h('small', { class: 'muted', style: 'font-weight:400;margin-inline-start:6px' }, '(تعديله بيروح طلب للتشغيل)')), el);
   };
   const tone = stage === 1 ? 'green' : stage === 2 ? 'yellow' : 'orange';
   const form = h('div', { class: 'panel' },
@@ -11742,6 +11745,9 @@ function portalOrder(code) {
   const req = (hm.requests || []).find(x => x.code === code);
   if (!req) return portalShell('order', back, h('div', { class: 'panel muted' }, 'هذا الطلب غير ظاهر على حسابك. راجع «طلباتي».'));
   const waNo = (hm.settings && (hm.settings.cancel_whatsapp || hm.settings.emergency_whatsapp)) || '';
+  // UI-136 (قرار محمد ٢٥ ديسمبر): الشاشة كانت موجودة ومحدش يقدر يوصلها — زرار واضح من صفحة الطلب.
+  const editBox = h('div', { class: 'dz-acts', style: 'margin:8px 0' },
+    h('a', { class: 'btn ghost sm', href: '#/requests/' + encodeURIComponent(code) + '/edit' }, 'تعديل بيانات الطلب'));
   const cancelBox = (!req.cancelled && (req.can_cancel || waNo)) ? h('div', { class: 'dz-acts', style: 'margin:8px 0' },
     req.can_cancel
       ? h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('سبب الإلغاء (اختياري):', '', { ok: 'إلغاء الطلب' }); if (n === null) return; try { await api('portal/requests/' + encodeURIComponent(code) + '/cancel', { method: 'POST', body: { reason: n } }); toast('تم إلغاء الطلب'); } catch (e) { fail(e); } portalRoute(); } }, 'إلغاء الطلب' + (req.cancel_left ? ` (متبقي ${req.cancel_left})` : ''))
@@ -11784,7 +11790,7 @@ function portalOrder(code) {
       x.can_decide && x.client_ok !== 'مرفوض' ? h('button', { class: 'btn ghost', onclick: async () => { const n = await askText('سبب رفض السيارة (هنرشح لك غيرها):', '', { required: true, ok: 'رفض السيارة' }); if (n === null) return; try { await api(`portal/shipments/${encodeURIComponent(x.code)}/truck`, { method: 'POST', body: { ok: false, note: n } }); toast('تم إبلاغ الشركة'); PORTAL.home = null; portalRoute(); } catch (e) { fail(e); } } }, 'رفض') : null,
       h('a', { class: 'btn ghost', href: '#/shipment/' + encodeURIComponent(x.code) }, 'تفاصيل الرحلة')));
   const slot = (i) => h('div', { class: 'panel muted' }, h('b', {}, `شاحنة ${i} — بلا تعيين بعد`), h('div', {}, 'التشغيل سيرشح شاحنة وسائقاً، وستراهما هنا للموافقة قبل التحرك.'));
-  portalShell('order', h('div', {}, back, cancelBox),
+  portalShell('order', h('div', {}, back, editBox, cancelBox),
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(req)),
       h('div', { class: 'muted' }, [`طلب ${req.code}`, fmtDate(req.date), req.state].filter(Boolean).join(' • ')),
       h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('يتحمل التخليص', req.customs_bearer), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
