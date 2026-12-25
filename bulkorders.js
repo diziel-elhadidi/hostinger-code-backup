@@ -17,8 +17,9 @@ let _x = null;
 function setDb(x) { _x = x; return module.exports; }
 function DB() {
   if (_x) return _x;
-  const d = require('./db');
-  _x = { db: d.db, insert: d.insert, tx: d.tx, now: d.now, audit: d.audit, getSettings: d.getSettings };
+  // 2026-12-25: الموديول كله، مش adapter بـ٦ مفاتيح. الـadapter القديم كان ناقص noTest،
+  // فـctxOf() كان بيرمي ويرجّع parties=[] — يعني كل صف «العميل غير موجود» على برود.
+  _x = require('./db');
   return _x;
 }
 
@@ -93,8 +94,13 @@ function rowsFromInput(b) {
 // ---- التحقق صف صف — كل سبب بيرجع بالعربي وبالإنجليزي ----
 function ctxOf() {
   const x = DB();
-  let parties = [];
-  try { parties = x.db.prepare('SELECT code, name FROM parties WHERE 1=1' + x.noTest('parties')).all(); } catch (e) { parties = []; }
+  // 2026-12-25: مفيش catch صامت. لو القاعدة أو الـcontext وقع، الطلب يرفض ويقول السبب الحقيقي.
+  if (typeof x.noTest !== 'function') {
+    throw Object.assign(new Error('تعذّر تحميل قايمة العملاء: context ناقص (noTest مش متاح) — الطلبات المجمّعة محتاجة اتصال db الكامل'), { status: 500, code: 'BULK_CTX' });
+  }
+  let parties;
+  try { parties = x.db.prepare('SELECT code, name FROM parties WHERE 1=1' + x.noTest('parties')).all(); }
+  catch (e) { throw Object.assign(new Error('تعذّر تحميل قايمة العملاء: ' + String((e && e.message) || e)), { status: 500, code: 'BULK_CTX' }); }
   const byCode = new Map(), byName = new Map();
   for (const p of parties) { byCode.set(String(p.code || '').trim().toUpperCase(), p.code); byName.set(norm(p.name), p.code); }
   return { byCode, byName };
@@ -190,6 +196,7 @@ function commit(b, u) {
       x.db.exec('SAVEPOINT bulkorders_row');
       try {
         const out = Object.assign({ status: 'جديد', trucks_needed: 1 }, r.out);
+        require('./createguard').guard(out.client, u || {}, {}, { value: Number(out.price) || Number(out.unit_price) || 0, where: 'bulkorders' });
         const code = x.insert('offers', out, (u && (u.username || u.name)) || 'bulk');
         x.db.exec('RELEASE bulkorders_row');
         created.push({ row: r.row, code });

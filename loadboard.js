@@ -281,6 +281,7 @@ function decide(cc, action, b, u) {
   const p = partyOf(c.party);
   let offerCode = null;
   try {
+    require('./createguard').guard(load.client || '', u || {}, {}, { value: 0, where: 'loadboard.approve' });   // CREATE-GUARD-PATHS: بلا طرف ⇒ تدقيق credit_gate_no_party
     offerCode = D.insert('offers', {
       date: todayISO(), client: load.client || null,
       from_place: load.from_place, to_place: load.to_place,

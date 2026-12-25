@@ -878,6 +878,19 @@ function update(e, code, patch, user) {
   let _prevStatus = null, _prevApproval = null;
   if (e === 'offers' && patch && 'approval' in patch) { try { _prevApproval = (db.prepare('SELECT approval FROM offers WHERE code=?').get(code) || {}).approval || null; } catch (err) { _prevApproval = null; } }
   if (e === 'offers' && patch && 'status' in patch) { try { _prevStatus = (db.prepare('SELECT status FROM offers WHERE code=?').get(code) || {}).status || null; } catch (err) { _prevStatus = null; } }
+  // 2026-12-25 (قرار محمد ٦:٤٥ م): «تم الاتفاق» مايبقاش اتفاق ملزم من غير اعتماد سعر مدير الحساب.
+  // المكان = **الانتقال للحالة بس** (مش حفظ العرض)، وكل مسار بيعدّي على D.update بياخدها —
+  // server.js PUT · approve.js · portal.js · transportplans · bulkorders. البوابة نفسها في priceapprove.js
+  // (requireApproved + canApprove الموجودين). فشل القراءة = منع (stateOf بترجع no_approval).
+  if (e === 'offers' && patch && patch.status === 'تم الاتفاق' && _prevStatus !== 'تم الاتفاق') {
+    // السعر المحاسب عليه = السعر اللي بيتكتب في نفس التعديل لو موجود (انتقال العميل بيكتب السعر والحالة مع بعض)
+    const _row = db.prepare('SELECT code, price, unit_price FROM offers WHERE code=?').get(code) || { code };
+    const _eff = Object.assign({}, _row, {
+      price: ('price' in patch ? patch.price : _row.price),
+      unit_price: ('unit_price' in patch ? patch.unit_price : _row.unit_price),
+    });
+    require('./priceapprove').requireApproved(_eff);
+  }
   if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];
   patch = _normTestIn(patch);   // DATA-ISTEST-TYPE: نفس التطبيع على التعديل

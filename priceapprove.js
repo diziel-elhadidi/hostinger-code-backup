@@ -17,6 +17,10 @@ const canApprove = (u) => { if (!u) return false; if (isPartnerApprover(u)) retu
 function ensure() {
   D.db.exec('CREATE TABLE IF NOT EXISTS offer_price_approvals(id INTEGER PRIMARY KEY AUTOINCREMENT, offer TEXT NOT NULL, price REAL, unit_price REAL, by TEXT, at TEXT, note TEXT, revoked_at TEXT, revoked_by TEXT)');
   D.db.exec('CREATE INDEX IF NOT EXISTS ix_opa_offer ON offer_price_approvals(offer, id)');
+  // 2026-12-25 (قرار محمد ٦:٤٥ م — الاختيار أ): اعتماد السعر يتسجل على **عرض المورد**
+  // (supplier_quotes.client_price) لحظة ما مدير الحساب يعتمد، والعرض يورّثه لما العميل يختار.
+  D.db.exec('CREATE TABLE IF NOT EXISTS quote_price_approvals(id INTEGER PRIMARY KEY AUTOINCREMENT, quote TEXT NOT NULL, price REAL, by TEXT, at TEXT, note TEXT, revoked_at TEXT, revoked_by TEXT)');
+  D.db.exec('CREATE INDEX IF NOT EXISTS ix_qpa_quote ON quote_price_approvals(quote, id)');
 }
 function num(v) { if (v === null || v === undefined || String(v).trim() === '') return null; const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) / 100 : null; }
 function valueOf(f) { return { price: num(f && f.price), unit_price: num(f && f.unit_price) }; }
@@ -44,8 +48,19 @@ function approve(offerCode, u, note) {
 }
 
 // بوابة النشر: بترمي 400 برسالة مفهومة لو الموافقة مش سارية
+// العرض اللي لسه مالوش سعر: السعر المتفق عليه = سعر العميل في عرض المورد المقبول (اللي اختاره العميل).
+// الاعتماد في الحالة دي مربوط بسعر **مخزّن** على عرض المورد (الاختيار أ)، مش بقيمة جايه من بره.
+function priceOfRow(f) {
+  const row = f || {};
+  if (row.price != null && row.price !== '') return row;
+  try {
+    const q = D.db.prepare("SELECT client_price FROM supplier_quotes WHERE offer=? AND accepted_via='العميل' AND client_price IS NOT NULL ORDER BY id DESC LIMIT 1").get(String(row.code || ''));
+    if (q && q.client_price != null) return Object.assign({}, row, { price: q.client_price });
+  } catch (e) { /* مفيش عرض مورد = نسيبها زي ما هي */ }
+  return row;
+}
 function requireApproved(f, bad) {
-  const st = stateOf(f);
+  const st = stateOf(priceOfRow(f));
   if (st.approved) return st;
   // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
   const _g = require('./warngate').gate('priceapprove', true, (f && f.code) || '', { reason: st.reason || '' });
@@ -75,4 +90,62 @@ async function route(ctx) {
   return send(res, 200, { ok: true, offer: f0.code, state: approve(f0.code, u, b.note) }), true;
 }
 
-module.exports = { ensure, stateOf, approve, requireApproved, canApprove, isPartnerApprover, route, ROLES };
+// ---------- اعتماد سعر عرض المورد (٢٥ ديسمبر ٢٠٢٦ — قرار محمد: الاختيار أ) ----------
+// الاعتماد مربوط بسعر **مخزّن** على عرض المورد. ولما العرض يورّثه، بيتكتب صف على العرض
+// بمبلغ الاعتماد نفسه + ملاحظة «موروث» + سطر تدقيق — عشان يبان الفرق بين اعتماد مباشر وموروث.
+function stateOfQuote(quoteCode) {
+  const empty = { approved: false, price: null, by: null, at: null, note: null, reason: 'no_approval' };
+  const code = String(quoteCode || '').trim();
+  if (!code) return empty;
+  let row = null;
+  try { ensure(); row = D.db.prepare('SELECT * FROM quote_price_approvals WHERE quote=? AND revoked_at IS NULL ORDER BY id DESC LIMIT 1').get(code); } catch (e) { return empty; }
+  if (!row) return empty;
+  return { approved: true, price: num(row.price), by: row.by || null, at: row.at || null, note: row.note || null, reason: null };
+}
+function approveQuote(quoteCode, u, note) {
+  ensure();
+  const q = D.db.prepare('SELECT code, offer, supplier, client_price, price, basis, trucks, take, status FROM supplier_quotes WHERE code=?').get(String(quoteCode || ''));
+  if (!q) { const e = new Error('عرض المورد غير موجود'); e.status = 404; throw e; }
+  // الاعتماد على **السعر اللي العميل هيدفع بيه** (سعر المورد + العمولة) — نفس الحساب اللي مسار اختيار العميل بيستخدمه،
+  // مش على client_price المخزّن قبل الاختيار (بيتغير لحظة القبول).
+  let p = null;
+  try {
+    const f = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(q.offer || ''));
+    const Q = require('./quotes');
+    p = num(Q.clientPrice(Object.assign({}, q, { client_price: null }), f || {}));
+  } catch (e) { p = null; }
+  if (!(p > 0)) p = num(q.client_price);
+  if (!(p > 0)) { const e = new Error('عرض المورد مفيهوش سعر عميل يتوافق عليه — سعّره الأول'); e.status = 400; throw e; }
+  const at = D.now();
+  D.db.prepare('INSERT INTO quote_price_approvals(quote, price, by, at, note) VALUES(?,?,?,?,?)').run(String(q.code), p, (u && (u.username || u.name)) || 'system', at, String(note || '').trim().slice(0, 300) || null);
+  try { D.audit((u && u.username) || 'system', 'quote_price_approve', 'supplier_quotes', String(q.code), { offer: q.offer, price: p, note: note || null }); } catch (e) {}
+  D.bump();
+  return stateOfQuote(q.code);
+}
+// توريث اعتماد عرض المورد للعرض — بتتنادى قبل أي انتقال لـ«تم الاتفاق» جاي من اختيار العميل.
+// بترجع true لو كتبت اعتماد موروث (أو كان فيه اعتماد مطابق أصلًا).
+function ensureInherited(offerCode) {
+  const code = String(offerCode || '').trim(); if (!code) return false;
+  ensure();
+  const f = D.db.prepare('SELECT code, price, unit_price FROM offers WHERE code=?').get(code);
+  if (!f) return false;
+  if (stateOf(f).approved) return true;
+  let q = null;
+  try { q = D.db.prepare("SELECT * FROM supplier_quotes WHERE offer=? AND accepted_via='العميل' AND client_price IS NOT NULL ORDER BY id DESC LIMIT 1").get(code); } catch (e) { q = null; }
+  if (!q) return false;
+  const st = stateOfQuote(q.code);
+  if (!st.approved) return false;
+  // نفس حساب سعر العميل اللي مسار الاختيار بيستخدمه (سعر المورد + العمولة) — الاعتماد مربوط بيه.
+  let target = null;
+  try { target = num(require('./quotes').clientPrice(q, f)); } catch (e) { target = null; }
+  if (!(target > 0)) target = num(q.client_price);
+  if (!(target > 0) || st.price !== target) return false;   // الاعتماد مش على السعر اللي العميل دفع بيه
+  const at = D.now();
+  D.db.prepare('INSERT INTO offer_price_approvals(offer, price, unit_price, by, at, note) VALUES(?,?,?,?,?,?)')
+    .run(code, target, num(f.unit_price), st.by || 'system', at, 'موروث من عرض المورد ' + q.code + (st.by ? ' — اعتمده ' + st.by : ''));
+  try { D.audit(st.by || 'system', 'offer_price_inherited', 'offers', code, { quote: q.code, price: target, quote_price: st.price, approved_by: st.by || null, at: st.at || null }); } catch (e) {}
+  D.bump();
+  return true;
+}
+
+module.exports = { ensure, stateOf, approve, requireApproved, canApprove, isPartnerApprover, route, ROLES, stateOfQuote, approveQuote, ensureInherited, priceOfRow };

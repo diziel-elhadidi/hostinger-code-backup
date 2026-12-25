@@ -60,6 +60,9 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   const UOPS = Number(ins('users', { username: 'ops_bid', name: 'تشغيل', role: 'operations', active: 1, email_verified: 1, email: 'opsb@x.co', password: D.hashPw('pw') }).lastInsertRowid);
   ins('offers', { code: 'OF-BID1', client: PA, status: 'تفاوض', approval: 'معتمد', market: 'نعم', trucks_needed: 1, date: '2026-12-22', from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', currency: 'EGP', is_test: 0 });
   ins('supplier_quotes', { code: 'SQ-BID1', offer: 'OF-BID1', supplier: PS, price: 1000, client_price: 1000, commission_pct: 0, trucks: 1, status: 'تم الرد', cur: 'EGP', is_test: 0 });
+  // 2026-12-25 (قرار محمد ٦:٤٥ م): العميل يختار عرض مورد ⇒ «تم الاتفاق» محتاج اعتماد سعر
+  // على عرض المورد (الاختيار أ) — بنسجّله هنا عشان الفحص يقيس اللي بيمسكه (فاليديتور الحقول).
+  require('../priceapprove').approveQuote('SQ-BID1', { username: 'qa-bid-acc', role: 'acc_mgr' }, 'اعتماد اختبار');
 
   // قبول العرض من العميل: المسار الفرعي لازم يوصل لـclientDecide مش للفاليديتور
   // السعر اللي الواجهة بتشوفه: من رد السيرفر نفسه (نفس اللي بيوصل للتطبيق)

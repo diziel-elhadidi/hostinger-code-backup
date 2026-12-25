@@ -118,6 +118,7 @@ function serve(p, method, c) {
     if (row.decided_at) throw bad('طلب العرض نُفّذ بالفعل');
     if (!x.perms.request) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
     assertClientDocs(x, bad);   // CLIENT-DOCS-GATE: مفيش تحويل لعرض من غير أوراق
+    require('./createguard').guard(code, u, b || {}, { value: Number(row.price) || 0, where: 'reqquote.order' });   // CREATE-GUARD-PATHS: العرض المسعّر ده بيبقى ملزم
     const offer = D.insert('offers', {
       date: today(), client: code, from_place: row.from_place, to_place: row.to_place,
       cargo: row.cargo || null, truck_type: row.truck_type || null,
