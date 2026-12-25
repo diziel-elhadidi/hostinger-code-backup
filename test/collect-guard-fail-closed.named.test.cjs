@@ -3,6 +3,7 @@
 const N = require('./_named')('COLLECT-GUARD-FAIL-CLOSED');
 const D = N.boot();
 const C = N.req('collect');
+D.setSetting && D.setSetting('service_stop_mode', 'block');
 const real = D.getSettings();
 C.setDb({ db: { prepare: () => { throw new Error('disk I/O error'); } }, getSettings: () => Object.assign({}, real, { service_stop_mode: 'block' }), noTest: () => '', audit: () => {} });
 let threw = null, r = null;
