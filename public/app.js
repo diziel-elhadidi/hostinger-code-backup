@@ -15203,7 +15203,8 @@ function annBar(pub) {
   if (S.meta && S.meta.user) return null;   // 2026-12-09: بانر الموقع التسويقي ممنوع جوه التطبيق (طلب محمد)
   if (/^#\/aihq/.test(location.hash || '')) return null;   // المقر: مفيش بانرات
   try { if (sessionStorage.getItem('dz-ann-closed') === '1') return null; } catch {}
-  const text = (pub && pub.announcement) || 'أسعار شرائح النقل البري محدثة لعام 2026 · تتبع مباشر لكل شحنة على الخريطة';
+  // UI-197: النص من الإعدادات (settings.announcement) — والافتراضي بلا أسعار ولا شرائح (قرار عدم النشر)
+  const text = (pub && pub.announcement) || 'تتبع مباشر لكل شحنة على الخريطة · دعم على مدار الساعة';
   const bar = h('div', { class: 'dz-ann', role: 'region', 'aria-label': 'إعلان' },
     h('span', {}, text),
     h('button', { type: 'button', class: 'dz-ann-x', 'aria-label': 'إغلاق الإعلان', onclick: () => { try { sessionStorage.setItem('dz-ann-closed', '1'); } catch {} bar.remove(); } }, '×'));
