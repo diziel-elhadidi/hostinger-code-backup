@@ -48,6 +48,13 @@ const VOLATILE = new Set(['signed_at', 'signed_by', 'signature_id', 'signed_hash
 function snapshotOf(row) {
   const o = {};
   for (const k of Object.keys(row || {}).sort()) if (!VOLATILE.has(k)) o[k] = row[k];
+  // بند CONTRACT-SNAPSHOT-LOCK (2026-12-25): العقد بيتطبع من قالب حيّ (contract_templates.terms_json).
+  // من غير نسخة من بنود القالب في السناب شوت، تعديل القالب بيغيّر العقد الموقّع والبصمة ما بتتحركش.
+  // بنحفظ نسخة كاملة وقت الإرسال — مش مرجع.
+  try {
+    const t = require('./ctrtpl').templateFor(row);
+    if (t) o.__template = { id: t.id, name: t.name, terms: Array.isArray(t.terms) ? t.terms.slice() : [] };   // نسخة من البنود نفسها، مش مرجع
+  } catch (e) { }
   return o;
 }
 function hashOf(snap) { return crypto.createHash('sha256').update(JSON.stringify(snap), 'utf8').digest('hex'); }
