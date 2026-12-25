@@ -481,6 +481,10 @@ try {
 // فالتطبيق قبلها كان بيلاقي الجدول لسه مش موجود ويعدي، وبعدها الإدراج يفشل: no column named verified_at.
 try { const _sb = require('./schemaboot').applyOn(db, { schema: false, createMissingTables: true }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
 catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
+// 2026-12-25 (INFRA-COLD-BOOT-IDLE): قياس وقت الإقلاع نفسه. برود بيقلّع ~٢ ثانية بعد خمول
+// LiteSpeed (LSAPI_PGRP_MAX_IDLE=300) — الرقم ده كان محكيّ. السطر ده بيخليه مقاس في اللوج
+// عند أول طلب بعد الخمول. تقريري: مابيوقفش الإقلاع.
+try { console.log('[boot] db ready in ' + Math.round(process.uptime() * 1000) + 'ms'); } catch (e) { }
 // 2026-12-18 (بند ثغرة التدقيق): بصمة سلامة عند الإقلاع — بعد migrate وقبل أي كتابة تانية.
 // تقريري مش حاجز: لو فشل بنسجّل في اللوج والإقلاع بيكمل.
 try {
