@@ -18025,5 +18025,7 @@ window.I18N_EN={
   "اكتب سبب الرفض — ٣ أحرف على الأقل":"Write the rejection reason — at least 3 characters",
   "اترفض — السبب اتسجل":"Rejected — the reason was recorded",
   "ادخل برقم موبايلك أو اسم المستخدم":"Enter your mobile number or username",
-  "محاولات كتير على كود الإحالة — استنى ربع ساعة وجرب تاني.":"Too many referral-code attempts — wait 15 minutes and try again."
+  "محاولات كتير على كود الإحالة — استنى ربع ساعة وجرب تاني.":"Too many referral-code attempts — wait 15 minutes and try again.",
+  "لم تسجّل عربية بعد. اضغط «تسجيل عربية» وسجّل عربيتك باسمك، وستنتظر اعتماد الإدارة كأي عربية على المنصة.":"You haven't registered a vehicle yet. Press \"Register a vehicle\" and register it under your name; it will await admin approval like any vehicle on the platform.",
+  "رقم اللوحة":"Plate number"
 };
