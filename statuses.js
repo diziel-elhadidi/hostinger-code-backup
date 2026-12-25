@@ -1,0 +1,38 @@
+'use strict';
+// statuses.js — GATES-KEYED-ON-FREE-TEXT (2026-12-25)
+// المشكلة: بوابات أمنية وفلوس كانت بتقارن نص عربي حر مكتوب بالإيد في كل ملف
+// (`=== 'ملغاة'` · `= 'معتمد'` · `<> 'نعم'` …). أي تعديل في نص واحد في مكان واحد بيفتح بوابة
+// في مكان تاني من غير ما حد ياخد باله، ومفيش مكان واحد يقول «دي القيم المعتمدة».
+//
+// الحل: الثابت هنا **بياخد النص بالحرف** من قوايم meta.js (نفس مصدر الشاشات والفاليديشن)، فالقيمة
+// المخزنة ما اتغيّرتش حرف واحد. لو النص اتغيّر في meta.js، MISMATCH بيمسك الفرق والتيست بيفشل
+// بدل ما البوابة تفضل شغالة على نص قديم.
+const M = require('./meta');
+const MISMATCH = [];
+function from(list, value, name) {
+  const arr = Array.isArray(list) ? list : [];
+  if (arr.indexOf(value) < 0) { MISMATCH.push({ name: name, value: value, list: arr.slice(0, 8) }); return value; }
+  return arr[arr.indexOf(value)];
+}
+const F = M.FIXED || {};
+const ST = {
+  // has_custody · void — عمود «نعم/لا»
+  YES: from(F.yes_no, 'نعم', 'YES'),
+  // اعتماد السجل (review / approval)
+  APPROVED: from(['معتمد', 'بانتظار الاعتماد', 'مرفوض'], 'معتمد', 'APPROVED'),
+  PENDING_APPROVAL: from(['معتمد', 'بانتظار الاعتماد', 'مرفوض'], 'بانتظار الاعتماد', 'PENDING_APPROVAL'),
+  REJECTED: from(['معتمد', 'بانتظار الاعتماد', 'مرفوض'], 'مرفوض', 'REJECTED'),
+  // حالات النقلة — كلها من meta.FIXED.op_status
+  OP_IN_PROGRESS: from(F.op_status, 'جاري التنفيذ', 'OP_IN_PROGRESS'),
+  OP_LOADED: from(F.op_status, 'تم التحميل', 'OP_LOADED'),
+  OP_ON_WAY: from(F.op_status, 'في الطريق', 'OP_ON_WAY'),
+  OP_DELIVERED: from(F.op_status, 'تم التسليم', 'OP_DELIVERED'),
+  OP_FIN_CLOSED: from(F.op_status, 'مقفلة مالياً', 'OP_FIN_CLOSED'),
+  OP_CANCELED: from(F.op_status, 'ملغاة', 'OP_CANCELED'),
+  // أنواع القيود — meta.FIXED.ledger_types
+  LEDGER_CLIENT_COLLECT: from(F.ledger_types, 'تحصيل من عميل', 'LEDGER_CLIENT_COLLECT'),
+};
+// مراحل النقلة المفتوحة (تُستخدم في بوابات «فيه رحلة مفتوحة؟») — من نفس القايمة
+const OPEN_OP_STATUSES = [ST.OP_IN_PROGRESS, ST.OP_LOADED, ST.OP_ON_WAY];
+
+module.exports = { ST, OPEN_OP_STATUSES, MISMATCH };
