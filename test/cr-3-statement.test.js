@@ -36,8 +36,20 @@ const ok = H.ok;
   const twice = await H.call('POST', '/api/credit-requested/statements/' + j.code + '/approve', { cookie: ctx.ck.c1, body: {} });
   ok(twice.status === 409, 'CR-03: اعتماد تاني لنفس المستخلص مرفوض (٤٠٩)', twice.status);
 
+  // قرار محمد ١١:٤١م: الكشف لازم يطابق — صافي = مدفوع + مستحق بالقرش، والتحصيل بيحرّك الاتنين
+  const rec0 = await H.call('GET', '/api/credit-requested/statements/' + j.code + '/penalty?as_of=2026-12-20', { cookie: ctx.ck.adm });
+  ok(rec0.json.paid === 0 && rec0.json.outstanding === 300000 && rec0.json.reconcile === true, 'CR-03: قبل أي تحصيل — مدفوع ٠ + مستحق ٣٠٠٬٠٠٠ = الصافي (مطابقة)', rec0.json && [rec0.json.paid, rec0.json.outstanding, rec0.json.reconcile]);
+  const c1 = await H.call('POST', '/api/credit-requested/statements/' + j.code + '/collect', { cookie: ctx.ck.adm, body: { amount: 50000 } });
+  ok(c1.status === 200, 'CR-03: تحصيل ٥٠٬٠٠٠ اتسجل', c1.status);
+  const rec1 = await H.call('GET', '/api/credit-requested/statements/' + j.code + '/penalty?as_of=2026-12-20', { cookie: ctx.ck.adm });
+  ok(rec1.json.paid === 50000 && rec1.json.outstanding === 250000, 'CR-03: بعد التحصيل — مدفوع ٥٠٬٠٠٠ ومستحق ٢٥٠٬٠٠٠', [rec1.json.paid, rec1.json.outstanding]);
+  ok(Math.round((rec1.json.paid + rec1.json.outstanding) * 100) === Math.round(rec1.json.net * 100) && rec1.json.reconcile === true, 'CR-03: مدفوع + مستحق = الصافي بالقرش (٣٠٠٬٠٠٠)', [rec1.json.paid, rec1.json.outstanding, rec1.json.net]);
+  const c2 = await H.call('POST', '/api/credit-requested/statements/' + j.code + '/collect', { cookie: ctx.ck.adm, body: { amount: 25000 } });
+  const rec2 = await H.call('GET', '/api/credit-requested/statements/' + j.code + '/penalty?as_of=2026-12-20', { cookie: ctx.ck.adm });
+  ok(c2.status === 200 && rec2.json.paid === 75000 && rec2.json.outstanding === 225000, 'CR-03: تحصيل تاني ٢٥٬٠٠٠ — المدفوع زاد والمستحق قل بنفس المقدار', [rec2.json.paid, rec2.json.outstanding]);
+  ok(rec2.json.paid + rec2.json.outstanding === rec2.json.net && rec2.json.mismatch === null, 'CR-03: المطابقة متحققة والفرق null — مفيش رقم مخفي', [rec2.json.paid, rec2.json.outstanding, rec2.json.net, rec2.json.mismatch]);
   const after = await H.call('GET', '/api/credit-requested/statements/' + j.code + '/penalty?as_of=2026-12-20', { cookie: ctx.ck.adm });
-  ok(after.json.outstanding === 300000 && after.json.overdue === 0 && after.json.amount === 0, 'CR-03: بعد الاعتماد وقبل الميعاد — مستحق ٣٠٠٬٠٠٠ · متأخر صفر · غرامة صفر', after.json && [after.json.outstanding, after.json.overdue, after.json.amount]);
+  ok(after.json.overdue === 0 && after.json.amount === 0, 'CR-03: قبل الميعاد — متأخر صفر وغرامة صفر (على المتأخر مش على المستحق)', after.json && [after.json.overdue, after.json.amount]);
   const st = ctx.db.prepare('SELECT status, approved_by, due_date FROM cr_statements WHERE code=?').get(j.code);
   ok(st.status === 'معتمد' && !!st.approved_by && st.due_date === '2027-01-30', 'CR-03: المستخلص معتمد ومربوط بميعاد دفع على القاعدة', st);
 

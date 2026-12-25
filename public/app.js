@@ -20116,11 +20116,16 @@ async function pageCreditRequested(main) {
       ops.appendChild(act(r.code, 'legal', 'إجراء قانوني'));
       const NW = { style: 'white-space:nowrap' };   // الرقم يتقري في سطر واحد — مش يتلف
       const dist = p.amount ? ('التوزيع — مورد ' + nf(sp.supplier) + ' · ديزل ' + nf(sp.dzl) + ' · وكيل ' + nf(sp.agent) + '  ·  ') : '';
-      const lad = (p.days_late ? ('المتأخر ' + nf(p.overdue, 0) + ' — متأخر ' + p.days_late + ' يوم — سلّم ' + (p.stage || 0) + ' يوم') : ('ميعاد الدفع لسه مجاش — المتأخر صفر والغرامة صفر (المستحق ' + nf(p.outstanding, 0) + ')'));
+      // قرار محمد ١١:٤١م: سطر مطابقة بالأرقام — صافي = مدفوع + مستحق، والفرق لو موجود يبان مش يتخبى
+      const recon = 'صافي ' + nf(r.net, 0) + ' — مدفوع ' + nf(p.paid, 0) + ' — مستحق ' + nf(p.outstanding, 0) + ' — متأخر ' + nf(p.overdue, 0) + ' — غرامة ' + nf(p.amount || 0, 0);
+      const lad = (p.reconcile === false)
+        ? ('⚠ المطابقة مش متحققة: صافي ' + nf(r.net, 0) + ' ≠ مدفوع ' + nf(p.paid, 0) + ' + مستحق ' + nf(p.outstanding, 0) + ' (فرق ' + nf(p.mismatch, 0) + ')')
+        : recon + (p.days_late ? ('  ·  متأخر ' + p.days_late + ' يوم — سلّم ' + (p.stage || 0) + ' يوم') : '  ·  ميعاد الدفع لسه مجاش');
       return [h('tr', {},
         h('td', { style: 'white-space:nowrap' }, h('b', {}, r.code)), h('td', {}, r.client_name || r.client),
         h('td', { class: 'muted', style: 'white-space:nowrap' }, fmtDate(r.period_from) + ' → ' + fmtDate(r.period_to)),
         h('td', { class: 'num' }, h('span', NW, nf(r.gross, 0))), h('td', { class: 'num' }, h('span', NW, nf(r.deductions, 0))), h('td', { class: 'num' }, h('span', NW, nf(r.net, 0))),
+        h('td', { class: 'num' }, h('span', NW, nf(p.paid, 0))),
         h('td', {}, r.status === 'معتمد' ? CR_BADGE('معتمد', '#C6EFCE') : CR_BADGE('مقدم', '#FFE699')),
         h('td', { style: 'white-space:nowrap' }, r.due_date ? fmtDate(r.due_date) : '—'),
         h('td', { class: 'num' }, h('span', NW, nf(p.outstanding, 0))),
@@ -20128,10 +20133,10 @@ async function pageCreditRequested(main) {
         h('td', { class: 'num' }, h('span', NW, String(p.days_late || 0))),
         h('td', { class: 'num' }, h('span', NW, p.amount ? nf(p.amount) : '—')),
         h('td', {}, ops)),
-      h('tr', {}, h('td', { colspan: 13, class: 'muted', style: 'border-top:0;padding-top:0' }, dist + lad))];
+      h('tr', {}, h('td', { colspan: 14, class: p.reconcile === false ? 'err' : 'muted', style: 'border-top:0;padding-top:0' }, dist + lad))];
     };
     const tbl = rows.length ? h('div', { class: 'tblin' }, h('table', { class: 'mini' },
-      h('thead', {}, h('tr', {}, ['المستخلص', 'العميل', 'الفترة', 'الإجمالي', 'الخصومات', 'الصافي', 'الحالة', 'ميعاد الدفع', 'مستحق', 'متأخر', 'أيام', 'الغرامة', ''].map((x) => h('th', {}, x)))),
+      h('thead', {}, h('tr', {}, ['المستخلص', 'العميل', 'الفترة', 'الإجمالي', 'الخصومات', 'الصافي', 'مدفوع', 'الحالة', 'ميعاد الدفع', 'مستحق', 'متأخر', 'أيام', 'الغرامة', ''].map((x) => h('th', {}, x)))),
       h('tbody', {}, rows.flatMap(rowOf)))) : h('div', { class: 'muted' }, 'مفيش مستخلصات لسه.');
     body.replaceChildren(
       h('p', { class: 'muted' }, 'المستخلص: النقلات المنفذة في الفترة ومبالغها وخصوماتها وصافيها. العميل بيعتمده، ومن يوم الاعتماد بيتحسب ميعاد الدفع. الغرامة ' + nf(c.penalty_pct_per_month, 2) + '٪ ÷ ' + nf(c.penalty_days_base, 0) + ' × أيام التأخير على المتأخر بس (اللي عدّى ميعاد دفعه — مش على المستحق كله)، وتتوزع ' + nf(c.supplier_share_pct, 0) + '٪ للمورد والباقي لديزل والوكيل. سلّم التحصيل ' + (c.ladder_days || []).join(' / ') + ' يوم، وإيقاف الخدمة بعد ' + nf(c.stop_service_days, 0) + ' يوم.'),

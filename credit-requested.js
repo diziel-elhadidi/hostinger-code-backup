@@ -381,8 +381,13 @@ function penaltyView(code, asOf) {
   const paid = collectedOf(code);
   // تصحيح تسمية (محمد ٢٥ ديسمبر ١١:٣٥م، عبر main): اللي على العميل **مستحق** (صافي − متحصل)،
   // و**المتأخر** هو الجزء اللي عدّى ميعاد الدفع بس. الغرامة على المتأخر — مش على المستحق.
-  const outstanding = r2(Math.max(0, N(st.net) - paid));
-  const base = { code, status: st.status, net: r2(st.net), collected: paid, outstanding, overdue: 0, due_date: st.due_date || null, currency: st.currency || M.BASE_CUR };
+  const net = r2(st.net);
+  const outstanding = r2(Math.max(0, net - paid));
+  // قرار محمد ٢٥ ديسمبر ١١:٤١م (عبر main): الكشف لازم يطابق من نظرة — صافي = مدفوع + مستحق،
+  // ولو مش متحققة الشاشة تقول خطأ صريح بالفرق، مش رقم مخفي.
+  const reconcile = r2(paid + outstanding) === net;
+  const base = { code, status: st.status, net, paid, collected: paid, outstanding, overdue: 0, reconcile,
+    mismatch: reconcile ? null : r2(net - paid - outstanding), due_date: st.due_date || null, currency: st.currency || M.BASE_CUR };
   if (st.status !== 'معتمد') return Object.assign(base, { applicable: false, why: 'NOT_APPROVED', days_late: 0, pct: 0, amount: 0, split: { supplier: 0, dzl: 0, agent: 0 }, stage: 0 });
   const on = day(asOf) || new Date().toISOString().slice(0, 10);
   const late = Math.max(0, daysBetween(st.due_date, on) || 0);
