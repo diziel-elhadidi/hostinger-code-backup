@@ -98,7 +98,7 @@ t('شاشة المدير مربوطة في قايمة الداشبورد للم�
   const g = loadAllowed(ROOT);
   ok(g.allowed({ role: 'operations', role_full: 'ops_mgr', manager: true })('mgrdesk'), 'المدير مش شايف اللينك');
   ok(!g.allowed({ role: 'operations' })('mgrdesk'), 'الموظف العادي شايف اللينك');
-  ok(g.src.includes("k === 'mgrdesk' ? '/private/manager/index.html'"), 'لينك الشاشة مش متوصل بالصفحة');
+  ok(/['"]?mgrdesk['"]?\s*:\s*'\/private\/manager\/index\.html'/.test((g.src.match(/const EXT_SCREENS = \{([^}]*)\}/) || [])[1] || ''), 'لينك الشاشة مش متوصل بالصفحة (EXT_SCREENS)', (g.src.match(/const EXT_SCREENS = \{([^}]*)\}/) || [])[1] ? 'ok' : 'no map');
 });
 
 console.log('\nuj-mgr-1: ' + pass + ' passed, ' + fail + ' failed');

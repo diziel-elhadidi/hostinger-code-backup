@@ -38,8 +38,10 @@ ins('price_log', { kind: 'نقلة', side: 'عميل', party: 'CL-6', from_place
   // الربط بالقائمة: البند موجود + ليه href للصفحة + داخل قسم التقارير + صلاحية صريحة
   const ui = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
   ok(/NAV\.push\(\['price-policy', 'انحراف الأسعار'\]\)/.test(ui), 'بند «انحراف الأسعار» مضاف في NAV');
-  ok(ui.includes("k === 'price-policy' ? '/price-policy.html'"), 'البند بيفتح /price-policy.html مش راوت داخلي');
-  ok(/'التقارير والضرايب', \['reports', 'kpi', 'collect', 'price-policy'/.test(ui), 'البند جوه قسم «التقارير والضرايب»');
+  const _ext = (ui.match(/const EXT_SCREENS = \{([^}]*)\}/) || [])[1] || '';
+ok(/['"]?price-policy['"]?\s*:\s*'\/price-policy\.html'/.test(_ext), 'البند بيفتح /price-policy.html مش راوت داخلي (EXT_SCREENS)', _ext.slice(0, 120));
+  const _repK = ((ui.match(/\['التقارير والضرايب',\s*\[([^\]]*)\]/) || [])[1] || '').split(',').map(x => x.trim().replace(/^'|'$/g, ''));
+ok(_repK.slice(0, 4).join('|') === 'reports|kpi|collect|price-policy', 'البند جوه قسم «التقارير والضرايب»', _repK.slice(0, 5));
   ok(ui.includes("k === 'price-policy' ? (!!m.user.finance"), 'صلاحية صريحة: المالية والأدمن والتنفيذي');
   ok(ui.includes("['price-policy', 'انحراف الأسعار',"), 'بطاقة «انحراف الأسعار» موجودة في شاشة التقارير');
 
