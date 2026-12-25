@@ -10,6 +10,7 @@
 const fs = require('fs');
 const path = require('path');
 const H = require('./_evharness').boot('gatefreetext');
+const D = H.D;
 const S = require('../statuskeys');
 
 for (const v of ['ملغاة', 'ملغي', 'ملغى', 'ملغاة ', '  ملغاة', 'CANCELED']) {
@@ -44,5 +45,31 @@ H.ok('٣) مفيش مقارنة نص عربي حر في ملفات البواب�
 const wired = ['credit-gate.js', 'licgate.js', 'payoutgate.js', 'delivergate.js', 'assigngate.js', 'drvgate.js', 'movegate.js', 'ownergate.js'];
 const notWired = wired.filter((f) => !/statuskeys/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
 H.ok('٣) كل بوابة اتصلحت بتستعمل statuskeys', notWired.length === 0, notWired.join(' · ') || ('العدد: ' + wired.length));
+
+// ٣ب) بوابة جديدة: أي ملف بوابة فيه مفردة حالة لازم يعدّي على statuskeys.
+// (البوابة اللي مابتلمسش الحالات خالص مش مطلوب منها استيراد بلا داعي.)
+const STATUS_WORDS = ['ملغاة', 'ملغي', 'ملغى', 'غير نشط', 'موقوف', 'موافق', 'منتهي', 'مستني توكيل'];
+const CMP = /(===|!==|==|!=|includes\(|indexOf\()\s*['"][^'"]*[\u0600-\u06FF][^'"]*['"]/;
+const needStatus = gateFiles.filter((f) => {
+  const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
+  if (/statuskeys/.test(src)) return false;
+  const code = src.split('\n').filter((l) => !/^\s*(\/\/|\*)/.test(l)).join('\n');
+  return STATUS_WORDS.some((w) => CMP.test(code) && new RegExp("(['\"])[^'\"]*" + w).test(code));
+});
+H.ok('٣ب) مفيش بوابة بتلمس مفردة حالة من غير statuskeys', needStatus.length === 0, needStatus.join(' · ') || 'ok');
+H.ok('٣ج) الحارس بيمسك مقارنة نص حالة جديدة', CMP.test("if (x.status === 'ملغاة') {}") && CMP.test("if (v.includes('غير نشط')) {}"), 'ok');
+H.ok('٣ج) ومابيمسكش رسالة فيها الكلمة', !CMP.test("msg = 'النقلة ملغاة — مفيش تحرك'"), 'ok');
+
+// ٢ب) القيمة المخزّنة ما اتغيّرتش: البوابة بتقرا بس
+try {
+  H.ins('operations', { code: 'OP-FT-1', status: 'ملغي', client: 'CL-FT', from_place: 'أ', to_place: 'ب' });
+  const read = () => JSON.stringify(D.db.prepare('SELECT * FROM operations WHERE code=?').get('OP-FT-1'));
+  const before = read();
+  DG.check('OP-FT-1', { maps: { ops: new Map([['OP-FT-1', { code: 'OP-FT-1', status: 'ملغي', c_cur: 'جنيه', cinv: 100, client_price: 100 }]]), off: new Map() } }, deps);
+  const after = read();
+  H.ok('٢ب) صف القاعدة زي ما هو بعد المرور على البوابة (مفيش كتابة)', before === after, before === after ? 'متطابق' : 'اتغيّر');
+} catch (e) {
+  H.ok('٢ب) صف القاعدة زي ما هو بعد المرور على البوابة', false, 'تعذر تجهيز الصف: ' + (e && e.message));
+}
 
 H.done();
