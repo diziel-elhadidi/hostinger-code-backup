@@ -50,11 +50,13 @@ eq(r.blocks.load, 2, '٧ ساعات = بلوكين (كل ٦ ساعات بلوك)
 eq(r.fee_before_discount, 1000, '٢ بلوك × ٥٠٠ = ١٠٠٠ جنيه');
 eq(r.fee_egp, 1000, 'والإجمالي ١٠٠٠');
 
-// فرق بين علامة السواق وإقرار العميل = «فيها فرق»
+// قرار محمد ١٩ ديسمبر — مفيش تأكيد عميل لكل علامة: السواق هو اللي بيوثّق، والعميل بيعمل بلاغ لو عنده خلاف.
+// قبل: كان بيتوقع flagged وفيها فرق — اتشال بقرار (dwell.js:52-53 و:97). اللي بنفحصه دلوقتي إن السلوك الحالي ثابت.
 const t = iso(20 * H);
 r = DW.compute({ code: 'OP-F', dwell_json: JSON.stringify({ marks: { load_arrived: { at: t, by: 'driver' } }, acks: { load_arrived: { at: new Date(Date.parse(t) + 90 * 60000).toISOString(), by: 'client' } } }) });
-ok(r.flagged.includes('load_arrived'), 'فرق ٩٠ دقيقة بين السواق والعميل = علامة «فيها فرق»', JSON.stringify(r.flagged));
-eq(r.state, 'فيها فرق', 'وحالة البيانة «فيها فرق»');
+ok(Array.isArray(r.flagged) && r.flagged.length === 0, 'قرار محمد ١٩ ديسمبر: وجود إقرار عميل بفرق ٩٠ دقيقة مش بيعلم أي علامة «فيها فرق»', JSON.stringify(r.flagged));
+eq(r.state, 'مسجّلة', 'وحالة البيانة «مسجّلة» (مفيش «فيها فرق» بتأكيد عميل)');
+{ const src = fs.readFileSync(path.join(__dirname, '..', 'dwell.js'), 'utf8'); ok(!/acks/.test(src), 'وdwell.js مش بيقرا acks خالص — القرار مطبّق في الكود'); }
 
 // الخصم بسبب
 r = DW.compute(op({ load_arrived: { at: iso(20 * H), by: 'driver' }, load_done: { at: iso(7 * H), by: 'driver' } }, { dwell_discount_pct: 40, dwell_discount_reason: 'ظروف تحميل', dwell_discount_by: 'ops' }));
