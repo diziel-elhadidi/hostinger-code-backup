@@ -3,7 +3,7 @@
 // العيب: ops/offeralert.js فيه notifyNewOffer مكتوبة ومصدّرة و**صفر نداءات** — طلب جديد كان
 // بيوصل جرس التطبيق بس، ومفيش تنبيه تليجرام لغرفة التشغيل.
 const H = require('./_ujops');
-H.boot('offeralert');
+const { D } = H.boot('offeralert');
 const t = H.harness();
 const OA = require('../ops/offeralert');
 
@@ -28,8 +28,12 @@ const OA = require('../ops/offeralert');
   const r3 = await OA.notifyNewOffer({ row: {}, send: fakeSend });
   t.ok(r3 && r3.sent === false && r3.reason === 'no_code', 'من غير كود = مفيش تنبيه', JSON.stringify(r3));
 
-  const srv = H.read('server.js');
-  t.ok(/ops\/offeralert'\)\.notifyNewOffer\(\{ code, row: out \}\)/.test(srv), 'server.js بينادي notifyNewOffer وقت إنشاء الطلب', 'مش متوصل');
-  t.ok(/if \(e === 'offers' && !existing\)/.test(srv), 'التنبيه على الإنشاء بس (مش على كل تعديل)', '');
+  // ٢٥ ديسمبر: النداء اتنقل لـ db.insert (كل مسارات إنشاء الطلب بتعدّي منه) — بنقيس السلوك مش نص server.js.
+  const calls = [];
+  OA.notifyNewOffer = (x) => { calls.push(x); return Promise.resolve({ sent: true }); };
+  const id = D.insert('offers', { date: '2026-12-26', client: 'شركة النيل', status: 'جديد' }, 'test');
+  t.ok(calls.length === 1 && !!calls[0].code, 'إنشاء طلب جديد بينادي notifyNewOffer مرة واحدة', calls.length);
+  D.update('offers', (id && id.code) || id, { notes: 'تعديل' }, 'test');
+  t.ok(calls.length === 1, 'التنبيه على الإنشاء بس (مش على كل تعديل)', calls.length);
   t.done();
 })();
