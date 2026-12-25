@@ -658,6 +658,34 @@ function prepare(e, input, u, existing, opts = {}) {
   // العطلة بالساعات: نوع العربية ما يتمسحش وفيه ساعات، وأي تغيير في النوع أو أماكن العطلة على عطلة معتمدة يرجّعها للاعتماد
   // نوع العربية يُؤخذ من الشاحنة. التعديل اليدوي (أو مسحه) يحتاج سببًا، ويُسجل من/إلى/السبب/المستخدم
   if (e === 'operations' && (!existing || ['c_rate', 'qty_plan', 'calc', 'c_cur', 'offer'].some((k) => k in out && String(out[k] ?? '') !== String(existing[k] ?? '')) || ('c_vat' in out && (out.c_vat || '') !== (existing.c_vat || '')))) QT.priceGuard(full, comp.maps.off.get(full.offer), D.getSettings(), bad);
+  // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد 257578153): قفل النقلة يبدأ من **أول دفعة مسجلة**، مش من «مقفلة مالياً».
+  //   قبل الدفعة: الأدمن أو المحاسب المسؤول (scope.moneyBoss) بسبب مكتوب.
+  //   بعد الدفعة: الـallowlist المسمّاة في paygateauth [3,159] بسبب مكتوب، وكل تعديل بيتسجل op_locked_edit.
+  if (e === 'operations' && existing) {
+    const _priceChg = ['c_rate', 'agreed_price', 's_rate'].filter((k) => k in out && String(out[k] ?? '') !== String(existing[k] ?? '') && !(out[k] !== null && existing[k] !== null && out[k] !== '' && existing[k] !== '' && +out[k] === +existing[k]));
+    if (_priceChg.length) {
+      const _why2 = String(input.price_override || '').trim();
+      let _paid2 = false; try { _paid2 = require('./tripsplit').hasFirstPayment(existing.code); } catch (e2) { _paid2 = false; }
+      if (_paid2) {
+        const _allow = (() => { try { return require('./paygateauth').allowedIds(); } catch (e2) { return []; } })();
+        if (!_allow.includes(Number(u && u.id))) throw forbid('النقلة عليها دفعة مسجلة: تعديل السعر أو النسب بعد القبض لمحمد أو المصرّح له في pay_gate_mode_authorized بس.');
+        if (_why2.length < 5) throw bad('النقلة عليها دفعة مسجلة. للتعديل اكتب سبب (٥ أحرف على الأقل) في price_override.');
+        const _prev2 = after; after = (code) => { if (_prev2) _prev2(code); D.audit(u.username, 'op_locked_edit', 'operations', existing.code, { fields: _priceChg, reason: _why2.slice(0, 300), why: 'first_payment' }); };
+      } else {
+        if (!require('./scope').moneyBoss(u)) throw forbid('تعديل سعر نقلة قبل أول دفعة للأدمن أو المحاسب المسؤول بس.');
+        if (_why2.length < 5) throw bad('تعديل السعر محتاج سبب مكتوب (٥ أحرف على الأقل) في price_override.');
+        const _prev3 = after; after = (code) => { if (_prev3) _prev3(code); D.audit(u.username, 'op_price_edit', 'operations', existing.code, { fields: _priceChg, reason: _why2.slice(0, 300) }); };
+      }
+    }
+  }
+  // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): نسب التوزيع بتتجمّد على النقلة ساعة اتفاق السعر — على مسار الحفظ نفسه.
+  //   قبل «مقفلة مالياً»: الصف بيتكتب/بيتحدّث. بعده: الصف مايتغيّرش (والـLOCKED_FIELDS فوق بتفضل زي ما هي).
+  if (e === 'operations') {
+    const _prevFR = after; const _lockedFR = !!(existing && String(existing.status || '') === 'مقفلة مالياً');
+    after = (code) => { if (_prevFR) _prevFR(code);
+      try { require('./tripsplit').freezeRates(code, { by: u && u.username, locked: _lockedFR }); }
+      catch (e2) { try { require('./procsafe').note('swallowed_write', e2, { where: 'server.js:freezeRates' }); } catch (e3) {} } };
+  }
   if (e === 'operations' && existing && 'det_kind' in out && (out.det_kind || '') !== (existing.det_kind || '')) { const why = String(full.det_kind_reason || '').trim(); if (!why || why === String(existing.det_kind_reason || '').trim()) throw bad('اكتب سبب تعديل نوع العربية يدوي (خانة «سبب تعديل نوع العربية يدوي»)');
     out.det_kind_reason = why.slice(0, 300); const kFrom = existing.det_kind || null, kTo = out.det_kind || null; const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); D.audit(u.username, 'det_kind_manual', 'operations', code, { from: kFrom, to: kTo, reason: why.slice(0, 300), truck_type: (comp.maps.trk.get(existing.truck) || {}).type || null }); }; }
   if (e === 'operations' && existing && K.detHoursRec(existing)) {
@@ -5451,7 +5479,7 @@ try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_
 }
 warmStart();   // تسخين الموديولات وcomputeAll — لكل مدخل، مش require.main بس
 if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
-module.exports = { server, wrongApp, visibleRow, creditGate };   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
+module.exports = { server, wrongApp, visibleRow, creditGate, prepare };   // prepare مصدَّرة للاختبار: نفس مسار التحقق اللي كل حفظ بيمشي عليه   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
 
 // 2026-12-06 (تليجرام 67459358): تنضيف مسودات طلبات النقل الأقدم من 7 أيام — مرة بعد التشغيل وكل 24 ساعة
 // bol-auto: مرة بأثر رجعي + مسحة كل ١٠ دقايق
