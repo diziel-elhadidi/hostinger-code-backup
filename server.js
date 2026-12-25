@@ -4609,6 +4609,19 @@ function serveStatic(req, res, url) {
       const _lp = path.join(LEGAL_DIR, _LF);
       if (fs.existsSync(_lp)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' })); return res.end(addrFill(fs.readFileSync(_lp, 'utf8'))); }
     } }
+  // PRAYER-JS-CACHE-NOT-FIXED + TWOFA-JS-HTCACHE-RULE-DEAD (2026-12-25): مقيس على برود ٢٥ ديسمبر:
+  // /prayer.js و /twofa.js بيرجّعوا cache-control: public, max-age=604800 رغم إن Node بيحط no-cache.
+  // السبب: سيرفر الويب بيخدم أي ملف موجود تحت public/ من الديسك قبل ما الطلب يوصل لـNode، فأي هيدر
+  // في Node مش بيتنفّذ. الحل هو نفس حل الصفحات القانونية و /sw.js: الملف بيتنقل بره الجذر الاستاتيكي
+  // (templates/) وبيتخدم من Node بالمسار نفسه، فمفيش ملف على الديسك يسبق Node.
+  { const _NC = { '/prayer.js': 'prayer.js', '/twofa.js': 'twofa.js' }[f];
+    if (_NC && req.method === 'GET') {
+      const _np = path.join(__dirname, 'templates', _NC);
+      if (fs.existsSync(_np)) {
+        res.writeHead(200, Object.assign(SEC(driver), { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache, must-revalidate, max-age=0' }));
+        return res.end(fs.readFileSync(_np));
+      }
+    } }
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     // 2026-12-18 (بند ٤٠٤، أمر main): مسار مش موجود = 404 حقيقية بصفحة عربية، مش صفحة تانية ومش نص إنجليزي.
     // أي مسار بامتداد ملف (.js/.css/.png...) بيرجع نص قصير زي ما كان — الصفحة للطلبات اللي بتستقبل HTML بس.
