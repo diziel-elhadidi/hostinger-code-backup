@@ -861,6 +861,31 @@ function nameModal() {   // تعديل الاسم الكامل (بيظهر في 
     };
     modal('تفضيلات الإشعارات', box, [], 560); draw();
   }
+// UI-154 (قرار محمد ٢٥ ديسمبر): الوكيل كان عنده كلمة المرور/حذف/خروج بس — مفيش إيميل ولا تحقق بخطوتين ولا أجهزة.
+//   شاشة بيانات حساب واحدة بتجمعهم، وبتستخدم المسارات الموجودة (sessions · pwreset/email-request · كلمة المرور).
+function myAccountModal(extra) {
+  const u0 = (S.meta && S.meta.user) || {}; const x0 = extra || {};
+  const rows = h('div', {});
+  const row = (l, v, btn) => h('div', { class: 'dz-sec-row', style: 'display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #0001' }, h('div', {}, h('b', {}, l), h('div', { class: 'muted', style: 'font-size:12px' }, v)), btn || null);
+  const mail = u0.email || '';
+  const addMail = h('button', { class: 'btn ghost sm' }, mail ? 'تغيير الإيميل' : 'أضف إيميل');
+  addMail.onclick = async () => {
+    const v = await askText('الإيميل اللي عايز تضيفه لحسابك:', mail || '', { required: true, ok: 'أرسل الطلب' });
+    if (v === null) return;
+    try { await api('pwreset/email-request', { method: 'POST', body: { key: u0.username || x0.username || '', email: String(v).trim() } }); toast('وصل طلب الإضافة للإدارة'); }
+    catch (e) { toast(tr(e.message), true); }
+  };
+  const tf = u0.twofa_info || {};
+  const tfOn = !!(tf.enabled || tf.on || u0.twofa);
+  rows.append(
+    row('الاسم', (u0.name || '') + (x0.code ? ' · ' + x0.code : '') + (u0.role_name ? ' · ' + u0.role_name : ''), null),
+    row('الإيميل', mail || 'مفيش إيميل على الحساب — ضيفه عشان تقدر تستلم إشعارات وإعادة تعيين كلمة المرور', addMail),
+    row('التحقق بخطوتين', tfOn ? 'مفعّل على حسابك — أي دخول جديد بيطلب كود' : 'مش مفعّل — ننصحك تفعّله', h('a', { class: 'btn ghost sm', href: '/twofa.html' }, tfOn ? 'إدارة' : 'فعّله')),
+    row('الأجهزة الداخلة', 'شوف الأجهزة اللي فاتحة حسابك واقفل اللي مش بتاعك', h('button', { class: 'btn ghost sm', onclick: () => devicesModal('staff') }, 'الأجهزة')),
+    row('كلمة المرور', 'تقدر تغيّرها في أي وقت', h('button', { class: 'btn ghost sm', onclick: changePw }, 'تغيير')),
+    row('حذف حسابي', 'بنسجّل طلب حذف وبنخرجك من كل الأجهزة', h('button', { class: 'btn ghost sm', onclick: () => deleteMyAccount() }, 'طلب حذف')));
+  modal('بيانات حسابي', rows, [], 520);
+}
 async function devicesModal(scope) {   // PH-09-F03: أجهزتي
   const box = h('div', {}), fmt = (s) => s ? fmtCairo(s) : '-', base = scope === 'portal' ? 'portal/sessions' : 'sessions';   // 2026-12-06: العميل بيقرا من مساره هو
   const draw = async () => { box.textContent = ''; let r; try { r = await api(base); } catch (x) { box.append(h('div', { class: 'err' }, tr(x.message))); return; }
@@ -14907,7 +14932,7 @@ async function agentApp() {
     return h('div', { class: 'doc' }, h('div', { class: 'doc-h' }, h('b', {}, l)), h('div', { class: 'muted', style: 'font-size:.85em' }, 'الرابط لا يُعرض هنا — اضغط «نسخ الرابط» وأرسله كما هو، أو أرسله على واتساب مباشرة.'), h('div', { class: 'doc-a' }, h('button', { class: 'btn ghost sm', onclick: () => copyText(url) }, 'نسخ الرابط'), h('a', { class: 'btn wa sm', href: 'https://wa.me/?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'ابعته على واتساب'))); };
   AG_D = d;
   mount(h('div', { class: 'portal' },
-    h('header', { class: 'dz-top' }, brandLogo('#/', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); }), h('div', { class: 'dz-sub' }, a.name, h('small', {}, 'وكيل ديزل — ' + a.code)), h('span', { class: 'sp' }), prefsBar('compact'), h('button', { class: 'btn ghost sm', onclick: changePw }, 'كلمة المرور'), h('button', { class: 'btn ghost sm', onclick: () => deleteMyAccount() }, 'حذف حسابي'), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
+    h('header', { class: 'dz-top' }, brandLogo('#/', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); }), h('div', { class: 'dz-sub' }, a.name, h('small', {}, 'وكيل ديزل — ' + a.code)), h('span', { class: 'sp' }), prefsBar('compact'), h('button', { class: 'btn ghost sm', onclick: () => myAccountModal({ code: a.code }) }, 'بيانات حسابي'), h('button', { class: 'btn ghost sm', onclick: changePw }, 'كلمة المرور'), h('button', { class: 'btn ghost sm', onclick: () => deleteMyAccount() }, 'حذف حسابي'), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
     h('main', { class: 'p-main ag-grid' },
       agNav(),
       a.status !== 'نشط' ? h('div', { class: 'asst-chk warn' }, 'حساب الوكالة موقوف حالياً. تواصل مع الشركة.') : null,

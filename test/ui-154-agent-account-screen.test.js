@@ -1,0 +1,21 @@
+'use strict';
+// UI-154: الوكيل عنده شاشة بيانات حساب — إيميل + تحقق بخطوتين + أجهزة، مش كلمة المرور والحذف بس.
+const fs = require('fs'), path = require('path');
+let ok = 0, bad = 0;
+const t = (c, l) => { if (c) { ok++; console.log('  ✓ ' + l); } else { bad++; console.log('  ✗ ' + l); } };
+const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+const i = app.indexOf('function myAccountModal(extra)');
+const box = i >= 0 ? app.slice(i, app.indexOf('\nasync function devicesModal', i)) : '';
+console.log('UI-154 — بيانات حساب الوكيل');
+t(i >= 0, 'فيه شاشة «بيانات حسابي»');
+t(/row\('الإيميل'/.test(box), 'شاشة فيها الإيميل');
+t(/pwreset\/email-request/.test(box), '«أضف إيميل» بيستخدم مسار إضافة الإيميل الموجود');
+t(/row\('التحقق بخطوتين'/.test(box), 'شاشة فيها حالة التحقق بخطوتين');
+t(/devicesModal\('staff'\)/.test(box), 'شاشة فيها الأجهزة/الجلسات');
+t(/changePw/.test(box) && /deleteMyAccount/.test(box), 'كلمة المرور والحذف لسه موجودين جواها (مفيش ميزة اتشالت)');
+t(/myAccountModal\(\{ code: a\.code \}\)/.test(app), 'زرار «بيانات حسابي» في رأس شاشة الوكيل');
+t(/email: u\.email \|\| ''/.test(srv), 'السيرفر بيبعت إيميل الحساب في /meta');
+t(/twofa_info/.test(srv), 'حالة التحقق بخطوتين جاية من السيرفر');
+console.log('\n' + ok + ' ✓ / ' + bad + ' ✗');
+process.exit(bad ? 1 : 0);
