@@ -46,7 +46,7 @@ const boom = (m) => { const e = new Error(m || 'disk I/O error'); return e; };
   ok(!!err, '١) فشل قراءة التحصيل بيرمي — مش بيرجّع نقلة «مدفوع صفر» في السكوت', out ? ('returned ' + out.length + ' rows') : 'no throw');
   ok(err && err.status === 409, '١) الحالة ٤٠٩ (نفس قاعدة باقي قراءات الملف)', err && err.status);
   ok(err && err.code === 'COLLECT_UNAVAILABLE', '١) الكود COLLECT_UNAVAILABLE', err && err.code);
-  ok(err && err.where === 'ledger.collected', '١) المكان متسجل: ledger.collected', err && err.where);
+  ok(err && err.where === 'opCollected.ledger', '١) المكان متسجل: opCollected.ledger (نفس الاسم المستخدم في الكود وفي money-catches-1223)', err && err.where);
 }
 
 // ---------- ٢) جدول مش موجود = تخطّي معلَّم، مش خطأ (القاعدة القديمة ما اتكسرتش) ----------
@@ -55,7 +55,7 @@ const boom = (m) => { const e = new Error(m || 'disk I/O error'); return e; };
   let err = null, out = null;
   try { out = C.ops('2026-12'); } catch (e) { err = e; }
   ok(!err && out && Array.isArray(out.rows), '٢) جدول مش موجود -> النقلات بترجع عادي', err ? err.message : JSON.stringify(out && out.totals));
-  ok(!err && Array.isArray(C.skippedReads()) && C.skippedReads().some((s) => s.where === 'ledger.collected'), '٢) والتخطّي متسجل في skippedReads', JSON.stringify(C.skippedReads()));
+  ok(!err && Array.isArray(C.skippedReads()) && C.skippedReads().some((s) => s.where === 'opCollected.ledger'), '٢) والتخطّي متسجل في skippedReads', JSON.stringify(C.skippedReads()));
 }
 
 // ---------- ٣) الأقساط: فشل قراءتها مايسقّطش التأخير من مديونية العميل ----------
