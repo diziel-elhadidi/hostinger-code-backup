@@ -139,6 +139,12 @@ jobs:
           TZ: Africa/Cairo
         run: bash test/evidence-gate.test.sh ops-tools/evidence-gate.sh
 
+      # INFRA-NO-DECL-IN-COMMENT: دالة بتتشال بالكومنت والكود بينادي عليها — البوابة بتفشل
+      - name: بوابة الكود المدفون في تعليق //
+        id: declcmt
+        if: always()
+        run: node ops/comment-decl-gate.js
+
       - name: تيستات cjs (test/*.test.cjs · test/*.check.cjs)
         id: cjs
         if: always()
@@ -213,6 +219,7 @@ jobs:
           S_SRCDB: ${{ steps.srcdb.outcome }}
           S_UNITS: ${{ steps.units.outcome }}
           S_SHELLGATE: ${{ steps.shellgate.outcome }}
+          S_DECLCMT: ${{ steps.declcmt.outcome }}
           S_CJS: ${{ steps.cjs.outcome }}
           S_SWEEP: ${{ steps.sweep.outcome }}
         run: |
@@ -245,6 +252,7 @@ jobs:
           S_SRCDB: ${{ steps.srcdb.outcome }}
           S_UNITS: ${{ steps.units.outcome }}
           S_SHELLGATE: ${{ steps.shellgate.outcome }}
+          S_DECLCMT: ${{ steps.declcmt.outcome }}
           S_CJS: ${{ steps.cjs.outcome }}
           S_SWEEP: ${{ steps.sweep.outcome }}
         run: node ops/ci-gate.js
