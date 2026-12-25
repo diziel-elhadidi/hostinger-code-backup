@@ -528,6 +528,8 @@ function cell(ent, f, v, row) {
   const map = f.badge || (f.k === 'status' || f.k === 'type' ? ent.badge_status : null);
   if (cellTxt && map && map[v]) return h('span', { class: 'badge', style: `background:${map[v]}` }, cellTxt);
   if (cellTxt && f.badBad) return h('span', { class: 'badge', style: `background:${v === 'سليم' ? '#C6EFCE' : '#F8CBAD'}` }, cellTxt);
+  // UI-160: أرقام الموبايل بتتقلب مع النص العربي — أي خلية موبايل/تليفون بتتعرض ltr معزولة
+  if (cellTxt && (/(^|_)(phone|phone2|mobile|tel|whatsapp|contact)$/i.test(String((f && f.k) || '')) || /^\+?\d[\d\s-]{8,14}$/.test(String(v || '').trim()))) return h('span', { dir: 'ltr', style: 'unicode-bidi:isolate' }, cellTxt);
   return cellTxt;
 }
 const todayISO = () => { try { const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).reduce((o, v) => (o[v.type] = v.value, o), {}); return `${p.year}-${p.month}-${p.day}`; } catch (e) { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); } };   // PL-575: تاريخ القاهرة
