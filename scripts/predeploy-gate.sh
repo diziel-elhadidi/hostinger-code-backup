@@ -168,6 +168,13 @@ NAMES+=("regression-sweep (مقابل البيزلاين)"); RESULTS+=("$res"); 
 printf '%-42s %-14s %ss\n' "regression-sweep (مقابل البيزلاين)" "$res" "${dt}"
 if [ "$res" != "PASS" ] && [ "$res" != "SKIP" ]; then tail -12 "$RUN/step.log" | sed 's/^/    /'; fi
 
+# 2026-12-25 (أمر محمد 254491777): أسرار الحارس تتسجّل على السيرفر، مش في جيت.
+# الملف ٠٦٠٠ بره الشجرة ($HOME/.sheet-guard.env) وبيتقرا هنا بس؛ القيم ماتطبعش ولا تتدوّن.
+if [ -f "$HOME/.sheet-guard.env" ]; then
+  set -a; . "$HOME/.sheet-guard.env"; set +a
+  echo "    أسرار الحارس: اتقرأت من $HOME/.sheet-guard.env (SHEET_SYNC_KEY=${SHEET_SYNC_KEY:+مضبوط} SHEET_SYNC_URL=${SHEET_SYNC_URL:+مضبوط})"
+fi
+
 # ٣) حارس الشيت — محتاج أسرار الـCI (مش موجودة محليًا)
 if [ -n "${SHEET_SYNC_KEY:-}" ] && [ -n "${SHEET_SYNC_URL:-}" ]; then
   ALLOW_SKIP=1 step "sheet-guard" 1800 node tools/sheet-guard/guard.mjs --strict --run-tests --budget 1500 --test-timeout 180 --url "$SHEET_SYNC_URL" --header "X-Sync-Key: $SHEET_SYNC_KEY"
