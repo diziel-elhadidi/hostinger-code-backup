@@ -391,6 +391,8 @@ function create(opts) {
       cargo: r.cargo || r.cargo_type || null, truck_type: r.truck_type || null, tons: tons, trucks_needed: trucks,
       status: 'جديد', source: 'تطبيق', notes: note, plan_id: r.id,
     };
+    // 2026-12-25 (SERVICE-STOP-NOT-ON-ALL-CREATION-PATHS): حارس واحد قبل الحفظ.
+    require('./createguard').guard(String(party), by || {}, {}, { value: Number(r.est_price) || 0, where: 'transportplans.order' });
     let code;
     if (insertOffer) code = insertOffer(row, by);
     else {
