@@ -15,9 +15,36 @@ const ROOT = path.join(__dirname, '..');
 
 let DG = null; try { DG = require('../delivergate'); } catch (e) { DG = null; }
 ok(!!DG, 'موديول delivergate موجود');
-if (!DG) { console.log('\n' + pass + ' نجح · ' + fail + ' فشل'); process.exit(1); }
+if (!DG) { // ---------- ٦) الدليل من المسار الحقيقي مش من فيكستشر بايدنا ----------
+// الفيكستشر فوق بيمثل شكل الـcomp. اللي بيحسم إن الشركة الآجلة بتعدي فعلاً هو compute الحقيقي:
+// النقلة بتاخد تصنيف العميل (classOf)، والبوابة بتقرا منه. الدليل ده بيتبني بقاعدة حقيقية وصفوف حقيقية.
+{
+  const H = require('./_evharness').boot('dgate');
+  const D = H.D; const K = require(path.join(ROOT, 'compute'));
+  const now = D.now();
+  const mkReal = (pcode, ptype, taxClass, ocode, offer, terms) => {
+    H.ins('parties', { code: pcode, type: ptype, tax_class: taxClass, name: pcode, status: 'نشط', approval: 'معتمد', credit_limit: 500000, created_at: now });
+    H.ins('offers', { code: offer, date: '2026-12-01', client: pcode, from_place: 'القاهرة', to_place: 'أسيوط', status: 'جديد', price: 0, tons: 20, pay_terms: terms, approval: 'معتمد', created_at: now });
+    H.ins('operations', { code: ocode, offer, status: 'تم التسليم', start_date: '2026-12-02', delivery_date: '2026-12-04', on_time: 'نعم', truck: 'TR-D1', tons: 20, qty_plan: 1, c_rate: 10000, c_calc: 'بالنقلة (مبلغ مقطوع)', c_cur: 'جنيه', s_cur: 'جنيه', approval: 'معتمد', is_test: 0, created_at: now });
+  };
+  mkReal('CL-D1', 'شركة', null, 'OP-D1', 'OF-D1', 'credit30');
+  mkReal('CL-D2', 'عميل باطن', null, 'OP-D2', 'OF-D2', 'credit30');
+  mkReal('CL-D3', 'عميل مباشر', 'فرد', 'OP-D3', 'OF-D3', 'credit30');
+  D.bump();
+  const comp2 = K.computeAll();
+  const zero = { comp: comp2, paidFor: () => ({ collected: 0 }) };
+  const r1 = DG.check('OP-D1', comp2, zero), r2 = DG.check('OP-D2', comp2, zero), r3 = DG.check('OP-D3', comp2, zero);
+  ok(comp2.maps.ops.get('OP-D1').c_class === 'شركة', '(٦) النقلة الحقيقية بتاخد تصنيف العميل من compute', comp2.maps.ops.get('OP-D1').c_class);
+  ok(r1.ok === true && r1.why === 'CREDIT_TERMS', '(٦) شركة آجلة ومتحصّل صفر → التسليم يعدي (من compute الحقيقي)', { ok: r1.ok, why: r1.why });
+  ok(r2.ok === false && r2.why === 'BALANCE_OPEN', '(٦) مقاول آجل ومتحصّل صفر → مقفول (الآجل مش سياسة ائتمان)', { ok: r2.ok, why: r2.why });
+  ok(r3.ok === false && r3.why === 'BALANCE_OPEN', '(٦) فرد آجل ومتحصّل صفر → مقفول', { ok: r3.ok, why: r3.why });
+}
 
-const mk = (code, price, terms, status) => ({ code, offer: 'OF-' + code.slice(-1), client_price: price, cinv: price, status: status || 'تم التسليم', c_cur: 'جنيه' });
+console.log('\n' + pass + ' نجح · ' + fail + ' فشل'); process.exit(1); }
+
+// c_class هو اللي compute بيحطه على كل نقلة (compute.js:382: o.c_class || classOf(العميل)) — من غيره
+// الفيكستشر مش شبه الواقع، والبوابة بتشوف فئة فاضية فتقفل. الفئات هنا زي اللي classOf بيرجّعها.
+const mk = (code, price, terms, status, cls) => ({ code, offer: 'OF-' + code.slice(-1), client_price: price, cinv: price, status: status || 'تم التسليم', c_cur: 'جنيه', c_class: cls || 'شركة' });
 const OFFS = new Map([
   ['OF-A', { code: 'OF-A', pay_terms: 'on_delivery' }],
   ['OF-B', { code: 'OF-B', pay_terms: 'credit30' }],
@@ -27,9 +54,9 @@ const OFFS = new Map([
   ['OF-F', { code: 'OF-F', pay_terms: '' }]
 ]);
 const comp = { maps: { off: OFFS, ops: new Map([
-  ['OP-A', mk('OP-A', 10000, 'on_delivery')],
-  ['OP-B', mk('OP-B', 10000, 'credit30')],
-  ['OP-C', mk('OP-C', 10000, 'immediate')],
+  ['OP-A', mk('OP-A', 10000, 'on_delivery', null, 'فرد')],
+  ['OP-B', mk('OP-B', 10000, 'credit30', null, 'شركة')],
+  ['OP-C', mk('OP-C', 10000, 'immediate', null, 'فرد')],
   ['OP-D', mk('OP-D', 0, 'on_delivery')],
   ['OP-E', mk('OP-E', 10000, 'on_delivery', 'ملغاة')],
   ['OP-F', mk('OP-F', 10000, '')]
@@ -65,6 +92,31 @@ ok(DG.KEY === 'deliver_pay_gate_mode', 'المفتاح deliver_pay_gate_mode (ي
 const ST = fs.readFileSync(path.join(ROOT, 'stages.js'), 'utf8');
 ok(/if \(st === 13\) require\('\.\/delivergate'\)\.guard\(o\.code, u, b\)/.test(ST), 'stages.js: مرحلة ١٣ (تم التسليم) بقت على البوابة');
 ok(/DELIVER-GATE/.test(ST), 'stages.js: التعليق بيسّمى البند والسيناريو');
+
+// ---------- ٦) الدليل من المسار الحقيقي مش من فيكستشر بايدنا ----------
+// الفيكستشر فوق بيمثل شكل الـcomp. اللي بيحسم إن الشركة الآجلة بتعدي فعلاً هو compute الحقيقي:
+// النقلة بتاخد تصنيف العميل (classOf)، والبوابة بتقرا منه. الدليل ده بيتبني بقاعدة حقيقية وصفوف حقيقية.
+{
+  const H = require('./_evharness').boot('dgate');
+  const D = H.D; const K = require(path.join(ROOT, 'compute'));
+  const now = D.now();
+  const mkReal = (pcode, ptype, taxClass, ocode, offer, terms) => {
+    H.ins('parties', { code: pcode, type: ptype, tax_class: taxClass, name: pcode, status: 'نشط', approval: 'معتمد', credit_limit: 500000, created_at: now });
+    H.ins('offers', { code: offer, date: '2026-12-01', client: pcode, from_place: 'القاهرة', to_place: 'أسيوط', status: 'جديد', price: 0, tons: 20, pay_terms: terms, approval: 'معتمد', created_at: now });
+    H.ins('operations', { code: ocode, offer, status: 'تم التسليم', start_date: '2026-12-02', delivery_date: '2026-12-04', on_time: 'نعم', truck: 'TR-D1', tons: 20, qty_plan: 1, c_rate: 10000, c_calc: 'بالنقلة (مبلغ مقطوع)', c_cur: 'جنيه', s_cur: 'جنيه', approval: 'معتمد', is_test: 0, created_at: now });
+  };
+  mkReal('CL-D1', 'شركة', null, 'OP-D1', 'OF-D1', 'credit30');
+  mkReal('CL-D2', 'عميل باطن', null, 'OP-D2', 'OF-D2', 'credit30');
+  mkReal('CL-D3', 'عميل مباشر', 'فرد', 'OP-D3', 'OF-D3', 'credit30');
+  D.bump();
+  const comp2 = K.computeAll();
+  const zero = { comp: comp2, paidFor: () => ({ collected: 0 }) };
+  const r1 = DG.check('OP-D1', comp2, zero), r2 = DG.check('OP-D2', comp2, zero), r3 = DG.check('OP-D3', comp2, zero);
+  ok(comp2.maps.ops.get('OP-D1').c_class === 'شركة', '(٦) النقلة الحقيقية بتاخد تصنيف العميل من compute', comp2.maps.ops.get('OP-D1').c_class);
+  ok(r1.ok === true && r1.why === 'CREDIT_TERMS', '(٦) شركة آجلة ومتحصّل صفر → التسليم يعدي (من compute الحقيقي)', { ok: r1.ok, why: r1.why });
+  ok(r2.ok === false && r2.why === 'BALANCE_OPEN', '(٦) مقاول آجل ومتحصّل صفر → مقفول (الآجل مش سياسة ائتمان)', { ok: r2.ok, why: r2.why });
+  ok(r3.ok === false && r3.why === 'BALANCE_OPEN', '(٦) فرد آجل ومتحصّل صفر → مقفول', { ok: r3.ok, why: r3.why });
+}
 
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
 process.exit(fail ? 1 : 0);

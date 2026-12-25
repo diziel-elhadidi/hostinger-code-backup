@@ -52,12 +52,20 @@ function check(clientCode, value, opts) {
   // مسار قبول الطلب. دلوقتي بتفوّض التقييم الحقيقي (evaluate) والبوابة مطفية بس بتتخطى بتدقيق.
   // الوسيط الأول ممكن يكون كود عرض (زي ما مسار قبول الطلب بينادي) — نجيبه ونقيّم بعميله وقيمته
   let _client = clientCode, _val = value;
+  // ٢٥ ديسمبر ٢٠٢٦ (CREDIT-GATE-IS-DOC-NOT-GATE): شرط الدفع كان بيتقرا من opts بس. مسار قبول
+  // الطلب بينادي check(كود العرض) من غير opts، فالطلب «عند التسليم» كان بيتعامل كأنه آجل ويتقفل
+  // بسقف مش بتاعه. دلوقتي شروط الدفع بتتاخد من العرض نفسه لو مش متمرّرة.
+  let _terms = opts && opts.payTerms;
   try {
     const _o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(clientCode || ''));
-    if (_o && _o.client) { _client = _o.client; if (_val == null) _val = orderValue(_o); }
+    if (_o && _o.client) { _client = _o.client; if (_val == null) _val = orderValue(_o); if (_terms == null) _terms = _o.pay_terms; }
   } catch (e) { /* مش عرض = نكمّل بالكود زي ما هو */ }
-  const ev = evaluate(_client, _val, opts);
+  const _opts = Object.assign({}, opts || {}, { payTerms: _terms });
+  const ev = evaluate(_client, _val, _opts);
   if (!ev) return { ok: true, over: false, limit: null, after: null, gate_off: false, skipped: false };
+  // نسبة التعرّض = الالتزام بعد الطلب ÷ الحد — الرقم اللي البوابة بتتكلم بيه في الرسالة،
+  // وكان محسوب جوه نص الرسالة بس ومش راجع في الحكم.
+  if (ev.ratio === undefined) ev.ratio = (ev.limit > 0 && ev.after != null) ? Math.round(ev.after / ev.limit * 100) / 100 : null;
   return Object.assign({ gate_off: false, skipped: false }, ev);
 }
 // تعطيل/تشغيل البوابة — من شاشة الإعدادات بس (الصلاحية في server.js). كل تحويل بيتسجل.

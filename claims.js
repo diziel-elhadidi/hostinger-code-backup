@@ -202,7 +202,9 @@ async function route(ctx) {
     if (p[2] === 'approve' && u.role !== 'admin' && !note) throw bad('اكتب سبب قرار العجز');
     if (p[2] === 'void') {
       if (x.status !== 'معتمد') throw bad('الإلغاء للعجز المعتمد فقط'); if (!note) throw bad('اكتب سبب الإلغاء'); opOpen(o, +x.s_amount > 0, bad);
-      D.tx(() => { D.update('shortages', x.code, { status: 'ملغى', decided_by: who(u), decided_at: K.todayISO(), decision_note: 'ملغى: ' + note }, u.username); D.audit(u.username, 'shortage_void', 'shortages', x.code, { operation: x.operation, c_amount: x.c_amount, s_amount: x.s_amount, reason: note }); });
+      D.tx(() => { D.update('shortages', x.code, { status: 'ملغى', decided_by: who(u), decided_at: K.todayISO(), decision_note: 'ملغى: ' + note }, u.username); D.audit(u.username, 'shortage_void', 'shortages', x.code, { operation: x.operation, c_amount: x.c_amount, s_amount: x.s_amount, reason: note });
+        // SHORTAGE-CREDIT-NOTE: قرار العجز اتلغى ⇒ إشعار الدائن اللي طلع منه بيتلغى بنفس السبب (مش بيفضل خصم على العميل)
+        require('./creditnotes').voidShortageFor(x.operation, 'إلغاء قرار العجز: ' + note, u, { inTx: true }); });
       require('./notify').shortFlow(x.code, x, 'void', u);   // مركز الإشعارات: إلغاء قرار العجز
       return send(res, 200, { ok: true }), true;
     }
@@ -217,7 +219,10 @@ async function route(ctx) {
     opOpen(o, sa > 0, bad);
     if (ca > 0 && o.client_price != null && ca > o.client_price) throw bad(`خصم العميل (${ca}) أكبر من إجمالي النقلة للعميل (${o.client_price})`);
     if (sa > 0 && o.supplier_price != null && sa > o.supplier_price) throw bad(`الخصم على المورد (${sa}) أكبر من إجمالي النقلة للمورد (${o.supplier_price})`);
-    D.tx(() => { D.update('shortages', x.code, { status: 'معتمد', c_amount: ca > 0 ? ca : null, s_amount: sa > 0 ? sa : null, decided_by: who(u), decided_at: K.todayISO(), decision_note: note || null }, u.username); D.audit(u.username, 'shortage_approve', 'shortages', x.code, { operation: x.operation, c_amount: ca, s_amount: sa }); });
+    D.tx(() => { D.update('shortages', x.code, { status: 'معتمد', c_amount: ca > 0 ? ca : null, s_amount: sa > 0 ? sa : null, decided_by: who(u), decided_at: K.todayISO(), decision_note: note || null }, u.username); D.audit(u.username, 'shortage_approve', 'shortages', x.code, { operation: x.operation, c_amount: ca, s_amount: sa });
+      // SHORTAGE-CREDIT-NOTE (قرار محمد ٢٥ ديسمبر): العجز المعتمد بعد إصدار الفاتورة بيطلع له إشعار دائن هنا.
+      //   fail-closed: لو الإشعار مطلعش، قرار العجز مايثبتش (الخصم في الدفتر لازم يبقى له مستند).
+      if (ca > 0) require('./creditnotes').shortageFor(x.operation, u, { inTx: true }); });
     require('./moneyreview').addIfNeeded({ entity: 'shortages', code: x.code, amount: (ca + sa), cur: 'EGP', user: u, isTest: require('./db').isTestVal(x.is_test) });   // 2026-12-18: اعتماد محاسب يدخل مراجعة المدير
     require('./notify').shortFlow(x.code, Object.assign({}, x, { c_amount: ca, s_amount: sa }), 'approved', u);   // مركز الإشعارات: قرار العجز للمسجّل والأطراف (من غير مبلغ)
     return send(res, 200, { ok: true }), true;
