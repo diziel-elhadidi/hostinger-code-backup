@@ -119,8 +119,11 @@ const DOM_WRITES = /\.(?:textContent|innerText|innerHTML)\s*=\s*(['"`])((?:[^\\]
 
 function fromJs(src, file) {
   const out = [];               // {text, kind}
+  // العربي اللي جوّه tr('...') متغطّي بالفعل — بنشيله قبل الفحص عشان ما نبلّغش عليه مرتين
+  // (قالب زي `${tr('منذ')} ${row.days_idle} ${tr('يوم')}` مش نص محتاج ترجمة، هو تركيب لأجزاء مترجمة)
+  const TR_CALL = /\btr\(\s*(['"])(?:(?!\1)[^\\]|\\.)*\1\s*\)/g;
   const push = (t, kind) => {
-    const v = norm(t);
+    const v = norm(String(t == null ? '' : t).replace(TR_CALL, ' '));
     if (v.length > 1 && AR.test(v)) out.push({ text: v, kind });
   };
   for (const re of [DISPLAY_CALLS, UI_CALLS, HTTP_ERR]) {
@@ -129,20 +132,44 @@ function fromJs(src, file) {
     while ((m = re.exec(src))) {
       const openIdx = m.index + m[0].length - 1;
       const body = argsOfCall(src, openIdx);
+      // إشعار ليها نسخة إنجليزية صريحة (title_en / body_en) — النص العربي هو الاحتياطي، مش ناقص كاتالوج
+      // إشعار ليها نسخة إنجليزية صريحة: النص العربي بين «title:/body:» و«title_en:/body_en:» هو الاحتياطي
+      // ومش ناقص كاتالوج — بنحسب المدى بدقة عشان ما نتسرّعش ونسيب نص تاني جوّه نفس النداء.
+      const enRanges = [];
+      for (const k of ['title', 'body']) {
+        const a = body.search(new RegExp('(^|[,{\\s])' + k + '\\s*:'));
+        const b = body.search(new RegExp('(^|[,{\\s])' + k + '_en\\s*:'));
+        if (a > -1 && b > a) enRanges.push([a, b]);
+      }
       for (const s of body.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) {
+        if (enRanges.some(([a, b]) => s.index >= a && s.index < b)) continue;
         push(s[1] ?? s[2] ?? s[3], 'js-call');
       }
     }
   }
-  for (const m of src.matchAll(UI_KEYS)) push(m[2], 'js-key');
+  // إشعار/رسالة ليها نسخة إنجليزية صريحة جانبها (body_en / title_en / *_en) — دي مترجمة بالتصميم،
+  // مش ناقصة كاتالوج. بنفحص الـ200 حرف اللي بعد النص عشان نلاقي الأخ اللغوي.
+  for (const m of src.matchAll(UI_KEYS)) {
+    const tail = src.slice(m.index + m[0].length, m.index + m[0].length + 260);
+    const key = m[0].slice(0, m[0].indexOf(':')).replace(/^[\s,{]+/, '').trim();
+    if (new RegExp('(^|[,{\\s])' + key + '_en\\s*:').test(tail)) continue;
+    push(m[2], 'js-key');
+  }
   for (const m of src.matchAll(DOM_WRITES)) push(m[2], 'js-dom');
   return out;
 }
 
 // ---------- التصنيف ----------
+// أجزاء القوالب اللي فيها {} — الشذرة اللي بتتركّب جوّه قالب مترجم متغطّية بيه (مش استثناء، دي تغطية حقيقية)
+const tplParts = new Set();
+for (const k of arKeys) {
+  if (!k.includes('{}')) continue;
+  for (const p of k.split('{}')) { const v = norm(p); if (v.length > 1) tplParts.add(v); }
+}
 function classify(text) {
   if (arKeys.has(text)) return 'covered';
   if (logic.has(text)) return 'logic';
+  if (tplParts.has(text)) return 'covered';
   // قوالب فيها {} — النص الثابت جزء من القاموس؟
   if (text.includes('{}')) {
     const parts = text.split('{}').map(norm).filter((x) => x.length > 1);
@@ -193,6 +220,15 @@ if (args.includes('--self-test')) {
 }
 
 const res = scan();
+
+// استثناءات مكتوبة بالسبب: نصوص مش هتترجم عن قصد (بروتوتايب · شذرة بتتركّب في الكود).
+// الملف: i18n/translation-exclusions.json = { note, items: [{text, reason, file?}] }
+const EXCL = (() => { try { return readJson(path.join(ROOT, 'i18n', 'translation-exclusions.json'), { items: [] }).items || []; } catch (e) { return []; } })();
+const exclSet = new Map(EXCL.map((x) => [String(x.text).trim(), x]));
+const excluded = [], stillMissing = [];
+for (const m of res.missing) (exclSet.has(m.text.trim()) ? excluded : stillMissing).push(m);
+res.missing = stillMissing;
+
 const baseline = readJson(BASELINE, { note: '', entries: {} });
 const baseList = Array.isArray(baseline.entries) ? baseline.entries : Object.keys(baseline.entries || {});
 const baseSet = new Set(baseList);
@@ -233,6 +269,7 @@ const summary = {
   missing_new: newMissing.length,
   baseline_entries: baseList.length,
   baseline_stale: stale.length,
+  excluded: excluded.length,
 };
 
 if (args.includes('--summary')) {
@@ -244,6 +281,7 @@ if (args.includes('--summary')) {
   console.log('مغطّى بزوج عربي/إنجليزي: ' + summary.covered);
   console.log('قيم منطقية مستثناة: ' + summary.logic_exempt);
   console.log('ناقص: ' + summary.missing + ' (خط الأساس: ' + summary.baseline_entries + ')');
+  console.log('مستثنى بسبب مكتوب: ' + summary.excluded);
   if (newMissing.length) {
     console.log('\n✗ نص ظاهر جديد من غير ترجمة (' + newMissing.length + '):');
     for (const m of newMissing.slice(0, 40)) console.log('  - ' + m.text.slice(0, 90) + '  @ ' + m.files[0]);

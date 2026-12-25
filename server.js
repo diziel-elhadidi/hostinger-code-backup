@@ -832,7 +832,7 @@ function prepare(e, input, u, existing, opts = {}) {
       const chg = LOCKED_FIELDS.filter(f => f in out && String(out[f] ?? '') !== String(existing[f] ?? '') && !(out[f] !== null && existing[f] !== null && out[f] !== '' && existing[f] !== '' && +out[f] === +existing[f]));
       if (chg.length) { const why = String(input.price_override || '').trim();
         if (u.role !== 'admin') throw forbid('النقلة مقفلة مالياً: الأسعار والكميات ما تتعدّلش. الحسابات تفتحها الأول لو فيه تصحيح، أو مدير النظام يعدّل بسبب مكتوب.');
-        if (why.length < 5) throw bad('النقلة مقفلة ماليًا. للتعديل (' + chg.map(f => (M.entities.operations.fields.find(x => x.k === f) || {}).l || f).join('، ') + ') اكتب سبب التعديل (5 أحرف على الأقل) في (price_override).');
+        if (why.length < 5) throw bad(`النقلة مقفلة ماليًا. للتعديل (${chg.map(f => (M.entities.operations.fields.find(x => x.k === f) || {}).l || f).join('، ')}) اكتب سبب التعديل (5 أحرف على الأقل) في (price_override).`);
         const prevB = after; after = (code) => { if (prevB) prevB(code); D.audit(u.username, 'op_locked_edit', 'operations', existing.code, { fields: chg, reason: why.slice(0, 300) }); }; } }
     // من يحرّك الرحلة: البدء (تحميل / في الطريق) لمدير النظام أو السائق من تطبيقه. التسليم والقفل المالي للحسابات أو السائق. الإلغاء للإدارة.
     if ('status' in out && (!existing || out.status !== existing.status)) { const to = out.status, r = u.role;
@@ -864,7 +864,7 @@ function prepare(e, input, u, existing, opts = {}) {
       if (to === 'مقفلة مالياً' && ex && ex._qty_need && !('tons' in out)) throw bad(ex._qty_wait ? 'الكمية الفعلية بانتظار الاعتماد. تتعتمد أو تترفض قبل القفل المالي.' : 'الكمية الفعلية بعد التحميل لم تُسجل ولم تُعتمد بعد. سجّلها واعتمدها قبل القفل المالي.');
       if (to === 'مقفلة مالياً' && ex) {   // UJ-DISP-11-12: نزاع مالي مفتوح على النقلة بيمنع القفل المالي (مش استثناء ولا تجاوز — يتقفل النزاع الأول)
         const _dsp = require('./stages').openFinancialDispute(ex.code);
-        if (_dsp) throw bad('على النقلة نزاع مالي مفتوح (' + _dsp.code + ') — لازم يتحل أو يتقفل قبل القفل المالي.'); }
+        if (_dsp) throw bad(`على النقلة نزاع مالي مفتوح (${_dsp.code}) — لازم يتحل أو يتقفل قبل القفل المالي.`); }
       if (to === 'مقفلة مالياً') {   // الشروط الثلاثة لكل الأدوار — غير مربوطة بالدور
         // حارس إثبات التسليم — تاريخ قطع 2026-12-10: بعده لا قفل مالي بدون إثبات، وقبله بقرار مكتوب من المالك فقط
         if (ex) POD.guardClose(ex, bad);
@@ -974,9 +974,9 @@ function prepare(e, input, u, existing, opts = {}) {
       const _fmt = (v) => Number(v).toLocaleString('en-US');
       const _probe = (key, label) => {
         const rate = +full[key]; if (!rate || rate <= 0) return;
-        if (rate > _maxRate) throw bad(label + ': الرقم ' + _fmt(rate) + ' أكبر من حد سعر الوحدة (' + _fmt(_maxRate) + '). إن كان هذا إجمالي النقلة فاكتبه في الإجمالي وليس في خانة سعر الوحدة.');
+        if (rate > _maxRate) throw bad(`${label}: الرقم ${_fmt(rate)} أكبر من حد سعر الوحدة (${_fmt(_maxRate)}). إن كان هذا إجمالي النقلة فاكتبه في الإجمالي وليس في خانة سعر الوحدة.`);
         const tot = rate * _qG;
-        if (tot > _maxTrip) throw bad(label + ': ' + _fmt(rate) + ' × ' + _fmt(_qG) + ' = ' + _fmt(tot) + ' — أكبر من حد إجمالي النقلة (' + _fmt(_maxTrip) + '). راجع الرقم.');
+        if (tot > _maxTrip) throw bad(`${label}: ${_fmt(rate)} × ${_fmt(_qG)} = ${_fmt(tot)} — أكبر من حد إجمالي النقلة (${_fmt(_maxTrip)}). راجع الرقم.`);
         const ap = +full.agreed_price;
         if (ap > 0 && _qG > 1 && Math.abs(tot - ap) > Math.max(ap * 0.01, 1)) throw bad(label + ': ' + _fmt(rate) + ' × ' + _fmt(_qG) + ' = ' + _fmt(tot) + ' مختلف عن السعر المتفق عليه ' + _fmt(ap) + '.');
       };
@@ -991,7 +991,7 @@ function prepare(e, input, u, existing, opts = {}) {
         if (!(_refPrice > 0)) {
           if (_tot > 1000000) { try { D.audit((u && u.username) || 'system', 'unit_guard_skip', 'operations', String(full.code || ''), { reason: 'العرض بلا سعر شاحنة', offer: full.offer || null, trip_total: _tot, qty: _qG }); } catch (e) {} }
         } else if (_tot > _refPrice * _factor) {
-          throw bad('إجمالي النقلة ' + _fmt(_tot) + ' (' + _fmt(full.c_rate) + ' × ' + _fmt(_qG) + ') أكبر من ' + _factor + ' أضعاف سعر الشاحنة في العرض ' + _fmt(_refPrice) + '. الرقم في خانة سعر الوحدة يبدو إجماليًا وليس سعر وحدة — راجعه.');
+          throw bad(`إجمالي النقلة ${_fmt(_tot)} (${_fmt(full.c_rate)} × ${_fmt(_qG)}) أكبر من ${_factor} أضعاف سعر الشاحنة في العرض ${_fmt(_refPrice)}. الرقم في خانة سعر الوحدة يبدو إجماليًا وليس سعر وحدة — راجعه.`);
         }
       }
     }
@@ -1192,7 +1192,7 @@ function prepare(e, input, u, existing, opts = {}) {
       } catch (err) {
         dup = D.db.prepare('SELECT code FROM "' + e + '" WHERE lower(trim(COALESCE(doc_no,\'\'))) = lower(?)' + (existing ? ' AND code <> ?' : '') + ' LIMIT 1').get(...(existing ? [dv, existing.code] : [dv]));
       }
-      if (dup) throw bad('رقم المستند «' + dv + '» مستخدم من قبل في ' + dup.code + ' — راجع الرقم.');
+      if (dup) throw bad(`رقم المستند «${dv}» مستخدم من قبل في ${dup.code} — راجع الرقم.`);
       out.doc_no = dv;
     }
   }
@@ -1364,7 +1364,7 @@ function docGate(kind, code) {
   const min = Number(g.min); if (!(min > 0)) return;
   const miss = (g.missing || []).join('، ') || 'مستندات مستنية اعتماد';
   const who = kind === 'trucks' ? 'العربية' : 'السواق';
-  throw new HttpErr(400, 'توثيق ' + who + ' ' + c + ' ' + g.score + '٪ أقل من الحد ' + min + '٪ — الناقص: ' + miss + '. كمّل المستندات الأول.');
+  throw new HttpErr(400, `توثيق ${who} ${c} ${g.score}٪ أقل من الحد ${min}٪ — الناقص: ${miss}. كمّل المستندات الأول.`);
 }
 function docGateOp(b, ex) {
   const pick = (k) => (b && b[k] != null && b[k] !== '' ? b[k] : (ex ? ex[k] : null));
@@ -2114,7 +2114,7 @@ async function apiInner(req, res, url) {
     // adminwatch (2026-12-11): مراقبة حساب الطوارئ — إن لم يوجد الملف أو رمى استثناء، يكمل الدخول ويُسجل الخطأ مرة واحدة في اللوج
     try {
       const _aw = require('./adminwatch').precheck(u);
-      if (_aw && !_aw.ok) { D.audit(u.username, 'admin_login_blocked', 'users', u.username, { seq: _aw.count, max: _aw.max }); throw new HttpErr(429, 'حساب الطوارئ وصل إلى حد الاستخدام (' + _aw.max + ' دخول في الساعة). انتظر ساعة أو ادخل بحسابك.'); }
+      if (_aw && !_aw.ok) { D.audit(u.username, 'admin_login_blocked', 'users', u.username, { seq: _aw.count, max: _aw.max }); throw new HttpErr(429, `حساب الطوارئ وصل إلى حد الاستخدام (${_aw.max} دخول في الساعة). انتظر ساعة أو ادخل بحسابك.`); }
     } catch (e) { if (e && e.status === 429) throw e; awLogOnce(e); }
     try { require('./adminwatch').onLogin(u, req).catch(() => {}); } catch (e) { awLogOnce(e); }
     const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); if (trustCk) cks.push(trustCk);
@@ -2263,7 +2263,7 @@ async function apiInner(req, res, url) {
           if (!_ref) { _logw('task_ref_denied', '', { why: 'no_ref', method, path: _ps, agent: _aid || null }); const e = new HttpErr(428, 'التعديل مقفول: افتح مهمة أولًا وأرسل رقمها في هيدر X-Task-Ref. لا مهمة = لا تعديل.'); e.extra = { need_task_ref: true }; throw e; }
           const tk = D.getRow('tasks', _ref);
           if (!tk) { _logw('task_ref_denied', _ref, { why: 'not_found', path: _ps }); const e = new HttpErr(404, 'مرجع المهمة غير موجود: ' + _ref); e.extra = { task_ref: _ref }; throw e; }
-          if (!['جديدة','قيد التنفيذ','بانتظار الاعتماد'].includes(String(tk.status || ''))) { _logw('task_ref_denied', _ref, { why: 'closed', status: tk.status, path: _ps }); const e = new HttpErr(403, 'المهمة ' + _ref + ' مقفولة (' + tk.status + ') — افتح مهمة جديدة للتعديل.'); e.extra = { task_ref: _ref, task_status: tk.status }; throw e; }
+          if (!['جديدة','قيد التنفيذ','بانتظار الاعتماد'].includes(String(tk.status || ''))) { _logw('task_ref_denied', _ref, { why: 'closed', status: tk.status, path: _ps }); const e = new HttpErr(403, `المهمة ${_ref} مقفولة (${tk.status}) — افتح مهمة جديدة للتعديل.`); e.extra = { task_ref: _ref, task_status: tk.status }; throw e; }
           const _miss = GUARD_REQ9.filter(f => !String(tk[f] == null ? '' : tk[f]).trim());
           if (_miss.length) { _logw('task_ref_incomplete', _ref, { missing: _miss, path: _ps }); }   // 2026-12-19 (قرار المستخدم): التعليق مش تنفيذ — الحقول السبعة بتتفحص على تغيير الحالة للتنفيذ/الإغلاق بس (taskproof)، مش على أي كتابة
           try { const _st = D.reqCtx.getStore(); if (_st) { _st.task_ref = _ref; _st.executor = _actor; } } catch (e) {}
@@ -2880,7 +2880,7 @@ function pillsBody(u) {
     const owners = require('./backupx').ownerNames().map(x => String(x).toLowerCase()).filter(Boolean);
     if (!owners.length) throw bad('لا يوجد حساب مالك مسجل');
     const ids = D.db.prepare("SELECT id FROM users WHERE active=1 AND LOWER(username) IN (" + owners.map(() => '?').join(',') + ")").all(...owners).map(r => r.id);
-    require('./notify').notify(ids, { title: 'طلب منحة صلاحية IT', body: (u.name || u.username) + ' (' + u.username + ') بيطلب منحة «' + (IP.SECTIONS[sec] || sec) + '» لمدة ' + IP.DAYS + ' يوم.', url: '/staff/#/itperms', tag: 'itgrant-' + u.username + '-' + sec , type: 'it'});
+    require('./notify').notify(ids, { title: 'طلب منحة صلاحية IT', body: `${u.name || u.username} (${u.username}) بيطلب منحة «${IP.SECTIONS[sec] || sec}» لمدة ${IP.DAYS} يوم.`, url: '/staff/#/itperms', tag: 'itgrant-' + u.username + '-' + sec , type: 'it'});
     D.audit(u.username, 'it_grant_request', 'users', u.username, { section: sec });
     return send(res, 200, { ok: true });
   }
@@ -3464,7 +3464,7 @@ const SETTINGS_NOT_SAVED = [];
       for (const kL of Object.keys(rawL)) {
         if (!/^[a-z0-9_]{2,40}$/.test(kL)) throw bad('اسم قايمة غير مسموح: ' + String(kL).slice(0, 20) + ' — مفيش أي حاجة اتغيرت.');
         const arrL = rawL[kL];
-        if (!Array.isArray(arrL)) throw bad('القايمة «' + kL + '» لازم تكون سطر لكل قيمة — مفيش أي حاجة اتغيرت.');
+        if (!Array.isArray(arrL)) throw bad(`القايمة «${kL}» لازم تكون سطر لكل قيمة — مفيش أي حاجة اتغيرت.`);
         nextL[kL] = arrL.map((xL) => String(xL == null ? '' : xL).trim().slice(0, 120)).filter((xL) => xL).slice(0, 500);
         nL += nextL[kL].length;
       }
@@ -3518,7 +3518,7 @@ const SETTINGS_NOT_SAVED = [];
       const next = {};
       for (const k of ks) {
         const v = numIn(raw[k]);
-        if (!Number.isFinite(v) || v < 1 || v > 1000000) throw bad('فواصل الصيانة — «' + String(k).slice(0, 30) + '»: رقم من 1 لـ 1,000,000 كم. مفيش أي حاجة اتغيرت.');
+        if (!Number.isFinite(v) || v < 1 || v > 1000000) throw bad(`فواصل الصيانة — «${String(k).slice(0, 30)}»: رقم من 1 لـ 1,000,000 كم. مفيش أي حاجة اتغيرت.`);
         next[String(k).trim().slice(0, 40)] = v;
       }
       const before = (D.getSettings() || {}).maint_intervals || null;
@@ -3571,8 +3571,8 @@ const SETTINGS_NOT_SAVED = [];
       }
       const _eff = (k) => { if (_axCh[k]) return _axCh[k].after; const x = numIn(_axb[k]); return Number.isFinite(x) ? x : null; };
       const _ag = _eff('axle_grace_pct'), _aa = _eff('axle_allow_pct'), _ab = _eff('axle_block_pct');
-      if (_ag != null && _aa != null && _ag > _aa) throw bad('السماح المجاني (' + _ag + '%) لازم يكون أصغر من أو يساوي أقصى زيادة بغرامة (' + _aa + '%) — ومفيش أي حاجة اتغيرت.');
-      if (_aa != null && _ab != null && _ab < _aa) throw bad('حد المنع (' + _ab + '%) لازم يكون أكبر من أو يساوي أقصى زيادة بغرامة (' + _aa + '%) — ومفيش أي حاجة اتغيرت.');
+      if (_ag != null && _aa != null && _ag > _aa) throw bad(`السماح المجاني (${_ag}%) لازم يكون أصغر من أو يساوي أقصى زيادة بغرامة (${_aa}%) — ومفيش أي حاجة اتغيرت.`);
+      if (_aa != null && _ab != null && _ab < _aa) throw bad(`حد المنع (${_ab}%) لازم يكون أكبر من أو يساوي أقصى زيادة بغرامة (${_aa}%) — ومفيش أي حاجة اتغيرت.`);
       if (Object.keys(_axCh).length) {
         for (const k of Object.keys(_axCh)) D.setSetting(k, _axCh[k].after);
         try { D.audit(u.username, 'settings_axle_limits', 'settings', Object.keys(_axCh).join(','), _axCh); } catch (e) { }
@@ -4341,7 +4341,7 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations') docGateOp(b, null);   // DOCSCORE-ENFORCE: نقلة على عربية/سواق تحت الحد = مرفوضة
     if (e === 'operations' && b && b.offer) {   // 2026-12-10: لا نقلة على عرض لم يُتفق عليه بعد
       const _of = K.computeAll().maps.off.get(String(b.offer)); if (!_of) throw bad('العرض غير موجود.');
-      if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('لا يمكن فتح نقلة على عرض حالته «' + _of.status + '» — العرض لازم يكون «تم الاتفاق» الأول.');
+      if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad(`لا يمكن فتح نقلة على عرض حالته «${_of.status}» — العرض لازم يكون «تم الاتفاق» الأول.`);
     }
     const { out, full, after, creditWarn } = prepare(e, b, u, null);
     if (e === 'expenses') require('./roadexp').validateNew(out, u);   // 2026-12-20: سقف النثريات اليومي — فوقه مرفوض قبل الحفظ (مفيش صرف تلقائي)
