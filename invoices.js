@@ -290,7 +290,14 @@ function computedOp(opCode) {
   try {
     const c = require('./compute').computeAll();
     return (c && c.maps && c.maps.ops && c.maps.ops.get(opCode)) || null;
-  } catch (e) { return null; }
+  } catch (e) {
+    // 2026-12-25 (COMPUTED-OP-404): كان بيرجّع null، فالمستدعين بيحوّلوه ٤٠٤ «النقلة غير موجودة أو غير محسوبة»
+    // — رسالة مضلِّلة: المشكلة في الحساب مش في وجود النقلة، واللي بيقراها يدوّر على نقلة مش موجودة.
+    // ٤٠٩ صريحة بتقول السبب الحقيقي، و«مش موجودة» تفضل ٤٠٤ من الفرع التاني (رجوع null من الخريطة).
+    const x = new Error('تعذّر حساب النقلة ' + String(opCode || '') + ' — المشكلة في الحساب مش في وجود النقلة. جرّب تاني، ولو استمر كلّم الدعم.');
+    x.status = 409; x.code = 'OP_COMPUTE_FAILED'; x.cause = String((e && e.message) || e);
+    throw x;
+  }
 }
 
 // بنود الفاتورة من حقول النقلة المحسوبة. أي فرق بين مجموع البنود والإجمالي بيتحوّل لبند واحد صريح.
@@ -329,7 +336,15 @@ function dwellInvoiceLine(o) {
   if (dwellSystemOf(o) !== 'dwell_fee') return null;   // النقلة دي على النظام القديم (c_det) — مفيش سطر جديد
   let raw = null; try { raw = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(o && o.code)); } catch (e) { raw = null; }
   if (!raw) return null;
-  let inv = null; try { inv = require('./dwell').invoiceLines(raw); } catch (e) { return null; }
+  // 2026-12-25 (DWELL-LINE-UNAVAILABLE — قرار main): فشل حساب سطر العطلة مايسقّطش السطر في السكوت.
+  //   السطر اللي بيسقط = فاتورة بمبلغ أقل من المستحق على مستند رايح للعميل. فشل الحساب يمنع الإصدار بسببه، مش يخفيه.
+  let inv = null;
+  try { inv = require('./dwell').invoiceLines(raw); }
+  catch (e) {
+    const _msg = 'سطر العطلة على النقلة ' + String((o && o.code) || '') + ' ما اتحسبش (فشل حساب العطلة: ' + String((e && e.message) || e).slice(0, 120) + ') — الفاتورة مش بتطلع بمبلغ أقل من المستحق';
+    const _err = new Error(_msg); _err.status = 400; _err.code = 'DWELL_LINE_UNAVAILABLE';
+    throw _err;
+  }
   const hours = ((inv && inv.lines) || []).filter((l) => l.kind === 'dwell').reduce((s, l) => s + (+l.billed_hours || 0), 0);
   if (!(hours > 0)) return null;
   const days = Math.ceil(hours / 24);
@@ -716,7 +731,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
       send(res, 200, Object.assign({ ok: true }, r));
     } catch (e) {
       if (e.status === 409 && e.credit) { send(res, 409, { error: e.message, code: 'CREDIT_LIMIT', credit: e.credit }); return true; }
-      if (e.status) { send(res, e.status, { error: e.message, code: e.invoice_no ? 'INVOICE_EXISTS' : undefined, invoice_no: e.invoice_no }); return true; }
+      if (e.status) { send(res, e.status, { error: e.message, code: e.invoice_no ? 'INVOICE_EXISTS' : (e.code || undefined), invoice_no: e.invoice_no }); return true; }
       throw e;
     }
     return true;

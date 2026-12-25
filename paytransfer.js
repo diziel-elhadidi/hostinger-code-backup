@@ -213,7 +213,7 @@ function mine(partyCode) {
 // ---------- الحسابات ----------
 function queue(status) {
   up();
-  try { expireConfirms(); } catch (e) {}
+  try { expireConfirms(); } catch (e) { console.error('paytransfer expire tick: ' + ((e && e.message) || e)); }   // الفشل مش صامت (شوف expireConfirms)
   const st = status && status !== 'all' ? String(status) : PENDING;
   const rows = D.db.prepare('SELECT * FROM client_transfers WHERE status=? ORDER BY id ASC LIMIT 200').all(st);
   return rows.map((r) => {
@@ -424,7 +424,13 @@ function expireConfirms() {
       D.audit('system', 'client_transfer_expired', 'client_transfers', String(r.id), { hours: CONFIRM_HOURS(), requested_at: x.requested_at });
     }
     return rows.length;
-  } catch (e) { return 0; }
+  } catch (e) {
+    // 2026-12-25 (PAYTRANSFER-EXPIRE-SILENT): كان بيرجّع 0 = «صفر تحويلات منتهية» في السكوت،
+    // فتحويلات معلّقة تفضل معلّقة بلا رفض ولا أثر. الفشل بيتسجل في audit وبيطلع — مش رقم كدب.
+    try { D.audit('system', 'client_transfer_expire_failed', 'client_transfers', null, { error: String((e && e.message) || e).slice(0, 200) }); } catch (x) { }
+    console.error('paytransfer expireConfirms: ' + ((e && e.message) || e));
+    throw e;
+  }
 }
 
 module.exports = { clientPermsOk, CHANNELS: DEFAULT_CHANNELS, channels, PENDING, PAID, REJECTED, CFG, route, numbers, pick, ensure, enabled, setEnabled, accounts, saveAccount, opInfo, nextRef, stateOf, create, mine, queue, get, receipt, confirm, reject, expireConfirms, CONFIRM_HOURS };
