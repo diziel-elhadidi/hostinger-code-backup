@@ -7329,7 +7329,7 @@ async function pageNotifications(main) {
     h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
       x.url ? h('button', { class: 'btn sm', onclick: () => openIt(x) }, 'فتح') : null,
       x.read_at ? null : h('button', { class: 'btn sm ghost', onclick: () => mark(x) }, 'علّم كمقروء'),
-      h('button', { class: 'btn sm ghost ntf-del', title: 'حذف الإشعار', onclick: async () => { try { await api('notify/delete', { method: 'POST', body: { id: x.id } }); items = items.filter(y => y.id !== x.id); draw(); toast('اتحذف'); } catch (e) { toast(e.message || 'مقدرناش نحذف'); } } }, 'حذف')));
+      h('button', { class: 'btn sm ghost ntf-del', title: 'حذف الإشعار', onclick: async () => { if (!await askConfirm('حذف الإشعار ده؟')) return; try { await api('notify/delete', { method: 'POST', body: { id: x.id } }); items = items.filter(y => y.id !== x.id); draw(); toast('اتحذف'); } catch (e) { toast(e.message || 'مقدرناش نحذف'); } } }, 'حذف')));
   const draw = () => { cnt.textContent = items.length + (only ? ' إشعار غير مقروء' : ' إشعار'); list.replaceChildren(...(items.length ? items.map(row) : [h('p', { class: 'muted' }, 'لا توجد إشعارات هنا.')])); moreBtn.hidden = !before; };
   const load = async (reset) => { try { const d = await api('notify/list?unread=' + only + '&limit=100' + (reset || !before ? '' : '&before=' + before)); NTF.unread = d.unread; ntfBadge(); items = reset ? (d.items || []) : items.concat(d.items || []); before = d.more && items.length ? items[items.length - 1].id : 0; draw(); } catch (e) { fail(e); } };
   const seg = (lbl, v) => h('button', { class: 'btn sm' + (only === v ? '' : ' ghost'), onclick: () => { if (only === v) return; only = v; before = 0; load(true); } }, lbl);
