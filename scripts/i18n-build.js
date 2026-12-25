@@ -164,12 +164,15 @@ function webBuild(catalog) {
     'window.I18N_EN={'
   ];
   const rows = [];
+  // I18N-DUPLICATE-KEYS-132: نص عربي واحد بيتكتب مرة واحدة. قبل كده كان مفتاحين في القاموس
+  // بنفس العربي (ids مختلفة، نفس الترجمة) بيكتبوا السطر مرتين — ١٣٢ مفتاح مكرر في الملف الناتج.
+  const seenAr = new Set(); const seenKey = new Set();
   for (const [id, e] of Object.entries(catalog.entries)) {
     if (!e.ar || !e.en) continue;
     if (e.src === 'enum') continue;
-    rows.push('  ' + JSON.stringify(e.ar) + ':' + JSON.stringify(e.en));
+    if (!seenAr.has(e.ar)) { seenAr.add(e.ar); rows.push('  ' + JSON.stringify(e.ar) + ':' + JSON.stringify(e.en)); }
     // مفاتيح صريحة (dash.* · ctx:*) — الشاشات اللي بتنادي بالمفتاح مش بالنص العربي
-    if (e.key) rows.push('  ' + JSON.stringify(e.key) + ':' + JSON.stringify(e.en));
+    if (e.key && !seenKey.has(e.key)) { seenKey.add(e.key); rows.push('  ' + JSON.stringify(e.key) + ':' + JSON.stringify(e.en)); }
   }
   lines.push(rows.join(',\n'));
   lines.push('};');
