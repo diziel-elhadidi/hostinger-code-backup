@@ -4965,6 +4965,7 @@ window.I18N_EN={
   "ضريبة القيمة المضافة على فاتورة النقلة {}":"VAT on the invoice of trip {}",
   "سداد ضريبة القيمة المضافة عن {}":"VAT payment for {}",
   "ضريبة القيمة المضافة على الفاتورة (بتأكيد الحسابات)":"VAT on the invoice (confirmed by accounts)",
+  "ضريبة القيمة المضافة على البوليصة (بتأكيد الحسابات)":"VAT on the bill of lading (confirmed by accounts)",
   "الأسعار دائمًا قبل الضريبة. والضريبة اختيارية لكل العملاء: (نعم) = الحسابات أكدت إضافتها بعد الفاتورة النهائية، وتُحسب على إجمالي الفاتورة وتدخل كشف العميل وحساب الضريبة. والفارغ = لم تتأكد بعد وليست داخلة في أي حساب.":"Prices are always before VAT. VAT is optional for all clients: (Yes) = accounts confirmed adding it after the final invoice; it is calculated on the invoice total and enters the client statement and the VAT account. Empty = not confirmed yet and not in any account.",
   "حالة الضريبة":"VAT status",
   "أكّد الضريبة":"VAT confirmed by",

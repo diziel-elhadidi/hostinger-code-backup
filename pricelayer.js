@@ -485,7 +485,7 @@ function assertNetAllowed(price, cost, caseKey) {
     if (margin < need - 1e-9) {
       const minp = minPriceForCost(c, 'contract');
       return { ok: false, code: 'MARGIN_BELOW_AGENT', case: 'contract', price: s.price, cost: c, margin, agent_needed: need, min_price: minp, gap: +(minp - s.price).toFixed(2), split: s,
-        message: 'الفرق بين رقم العقد ' + s.price + ' وتكلفة المورد ' + c + ' = ' + margin + '، أقل من نصيب الوكيل ' + Math.round(r.agent_pct * 100) + '٪ (' + need + ') — أقل رقم عقد ' + minp };
+        message: 'الفرق بين رقم العقد ' + s.price + ' وتكلفة المورد ' + c + ' = ' + margin + '، أقل من نصيب الوكيل ' + require('./pct').pctText(r.agent_pct, 2) + ' (' + need + ') — أقل رقم عقد ' + minp };
     }
     return { ok: true, code: 'OK', case: 'contract', price: s.price, cost: c, margin, agent_needed: need, dizel_after_agent: +(margin - need).toFixed(2), split: s };
   }
