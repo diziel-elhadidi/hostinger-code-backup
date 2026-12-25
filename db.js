@@ -73,6 +73,10 @@ function migrate() {
   // h49: مكان التحميل/التنزيل على العملية — عمودان جديدان فقط (SQLite لا يدعم IF NOT EXISTS في ADD COLUMN)
   if (hasTbl('operations')) { const have = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
     for (const c of ['from_place_id', 'to_place_id']) if (!have.has(c)) db.exec(`ALTER TABLE "operations" ADD COLUMN "${c}" TEXT`); }
+  // UI-017 (2026-12-25): driver/arrive-load بيكتب load_time_source ومكانش موجود في schema.sql ولا على برود
+  // ⇒ كل ضغطة «وصلت للتحميل» بترجع 500 (no such column). العمود هنا للقواعد القائمة، وفي schema.sql للجديدة.
+  if (hasTbl('operations')) { const hts = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
+    if (!hts.has('load_time_source')) db.exec('ALTER TABLE "operations" ADD COLUMN "load_time_source" TEXT'); }
   // EX-124: نطاق النقلة (داخلي/دولي/رفح) + دولة المكان — الحقيقة التي كانت ناقصة بدل مطابقة اسم الوجهة كنص
   if (hasTbl('operations')) { const h1 = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
     if (!h1.has('trip_scope')) db.exec('ALTER TABLE "operations" ADD COLUMN "trip_scope" TEXT'); }
