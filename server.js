@@ -549,10 +549,29 @@ function prepare(e, input, u, existing, opts = {}) {
     }
   }
   const nz = (v) => v != null && v !== '' && Number(v) !== 0; const sameNum = (a, b2) => (a == null || a === '') ? (b2 == null || b2 === '') : (b2 != null && b2 !== '' && +a === +b2);
+  // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ١:٥٦ص): المحاسب المسؤول (scope.moneyBoss) بيعدّل سعر النقلة والنسب قبل أول دفعة.
+  //   البوابة كانت بترفضه هنا قبل أي كتابة: حقول المال fin:true ورؤيتها للمدير المالي والسيلز بس (server.js:307)،
+  //   فالمحاسب كان بياخد 403 «لا تملك صلاحية تعديل البيانات المالية» على نولون العميل — رغم إن مسار قفل السعر
+  //   (server.js:683-699) بيعتبره صاحب الصلاحية قبل الدفعة. التوسيع محصور: الحقول دي، وmoneyBoss، وقبل أول دفعة.
+  //   بعد أول دفعة القايمة المسمّاة في paygateauth [3,159] زي ما هي، وأي دور تاني (محاسب عادي/تنفيذي) زي ما كان.
+  const MB_PRICE_FIELDS = { offers: ['price', 'unit_price'], operations: ['c_rate', 's_rate', 'agreed_price', 'unit_price'] };
+  const mbPriceEdit = (f) => {
+    try {
+      const keys = MB_PRICE_FIELDS[e]; if (!keys || !f || !f.fin || !keys.includes(f.k)) return false;
+      if (!SC.moneyBoss(u)) return false;
+      const TSP = require('./tripsplit');
+      if (e === 'operations' && existing && TSP.hasFirstPayment(existing.code)) return false;
+      if (e === 'offers' && existing) {
+        const ops = (() => { try { return D.db.prepare('SELECT code FROM operations WHERE offer=?').all(String(existing.code)).map((r) => r.code); } catch (x) { return []; } })();
+        if (ops.some((c) => TSP.hasFirstPayment(c))) return false;
+      }
+      return true;
+    } catch (x) { return false; }
+  };
   for (const f of def.fields) {
     if (f.computed || f.auto || f.noform) continue;
     if (!(f.k in input)) continue;
-    if (!require('./fieldgate').canWriteField(f, u, def, existing, opts)) {   // PORTAL-FAKE-SALES-ROLE: قايمة صريحة (allowFields) بدل رول مزوّر
+    if (!mbPriceEdit(f) && !require('./fieldgate').canWriteField(f, u, def, existing, opts)) {   // PORTAL-FAKE-SALES-ROLE: قايمة صريحة (allowFields) بدل رول مزوّر
       const _opsConv = (e === 'offers' && u.role === 'operations' && f.k === 'status' && String(input[f.k] || '') === 'تم الاتفاق');   // EX-092: مدير التشغيل يحوّل طلب معتمد لأمر شغل (المسار الضيق فوق بيمنع أي حقل تاني)
       if (!_opsConv && ((f.fin && !finSee(u, f)) || (f.not && f.not.includes(u.role)))) throw forbid('لا تملك صلاحية تعديل البيانات المالية');   // حقل لا يراه المستخدم: الرفض واحد مهما كانت القيمة (لا يُستدل منه على القيمة المخزنة)
       if (!_opsConv && existing && String(existing[f.k] ?? '') !== String(input[f.k] ?? '')) throw forbid(`لا تملك صلاحية تعديل: ${f.l}`); if (!_opsConv) continue; }
