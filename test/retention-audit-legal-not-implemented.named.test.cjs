@@ -1,6 +1,6 @@
 'use strict';
-// RETENTION-AUDIT-LEGAL: تقرير الاحتفاظ الليلي لازم يعدّ سجل التدقيق (١٢ شهر) والإقرارات (٣٦ شهر)
-const N = require('./_named')('RETENTION-AUDIT-LEGAL');
+// RETENTION-AUDIT-LEGAL-NOT-IMPLEMENTED: تقرير الاحتفاظ الليلي لازم يعدّ سجل التدقيق (١٢ شهر) والإقرارات (٣٦ شهر)
+const N = require('./_named')('RETENTION-AUDIT-LEGAL-NOT-IMPLEMENTED');
 const D = N.boot();
 const iso = (days) => new Date(Date.now() - days * 86400000).toISOString();
 D.db.prepare('INSERT INTO audit(at,user,action,entity,code,detail) VALUES(?,?,?,?,?,?)').run(iso(400), 'system', 'old_row', 'test', '', '{}');
