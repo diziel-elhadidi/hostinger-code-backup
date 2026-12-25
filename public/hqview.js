@@ -12,7 +12,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
   var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
   if (en && j && j.error_en) return String(j.error_en);
-  return dzErrOf(j) ? dzErrOf(j) : '';
+  return (j && j.error) ? String(j.error) : '';
 };
 
 /* ==========================================================================
