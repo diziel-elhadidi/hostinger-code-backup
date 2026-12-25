@@ -19,8 +19,11 @@ const C = require(path.join(ROOT, 'collect'));
 require(path.join(ROOT, 'invoices'));   // جدول invoices بيتعمل في ensure بتاع الموديول
 ok(typeof C.blockReason === 'function', 'collect.blockReason موجودة (كانت ناقصة خالص)');
 
+// ٢٥ ديسمبر ٢٠٢٦ (أمر main): blockReason رجعت عقدها الأصلي في برود (1f53202d) = **بوابة الائتمان**
+// (creditCheck). الفرع كان حوّلها لفحص «إيقاف الخدمة» فبوابة الائتمان بقت ميتة على مسار العروض.
+// فحص المتأخرات مكانه status()/guard() — والفحوص اللي تحت بتقيسه هناك.
 const r0 = C.blockReason('');
-ok(r0 && r0.blocked === true && r0.code === 'NO_PARTY', 'مفيش حساب عميل => مقفول', JSON.stringify(r0));
+ok(r0 && r0.blocked === false && r0.unknown === true, 'blockReason (ائتمان) من غير كود عميل: مفيش منع — المنع في guard()', JSON.stringify(r0));
 
 // ---- collect.guard: مفيش حساب = مقفول، والفشل مقفول في كل الأوضاع ----
 const guardThrow = (fn) => { try { fn(); return null; } catch (e) { return e; } };
@@ -34,27 +37,29 @@ const old = new Date(Date.now() - 40 * 86400000).toISOString().slice(0, 10);
 D.db.prepare("INSERT INTO invoices(invoice_no,op_code,party_code,party_name,issue_date,due_date,currency,subtotal,vat_rate,vat_amount,total,status,is_test,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
   .run('INV-BR-1', 'OP-BR-1', 'CL-BR', 'عميل متأخر', old, old, 'EGP', 5000, 14, 700, 5700, 'صادرة', 0, new Date().toISOString());
 
-const r1 = C.blockReason('CL-BR');
-ok(r1 && r1.blocked === true, 'عميل متأخر 40 يوم => مقفول', JSON.stringify(r1));
-ok(r1 && r1.code === 'SUSPENDED' && /5,?700/.test(String(r1.why)), 'السبب فيه المبلغ المتأخر', r1 && r1.why);
+const me = (party) => ((C.status(party) || {}).clients || []).find((x) => String(x.party) === party) || null;
+const m1 = me('CL-BR');
+ok(m1 && m1.suspended === true, 'عميل متأخر 40 يوم => موقوف في status()', JSON.stringify(m1));
+ok(m1 && /5,?700/.test(String(m1.overdue)), 'المتأخر محسوب في status() (٥٬٧٠٠)', m1 && m1.overdue);
+let ge3 = guardThrow(() => C.guard('CL-BR', { username: 'u' }, {}));
+ok(!!ge3 && ge3.status === 400 && ge3.code === 'SERVICE_STOP', 'guard في وضع block: منع بكود SERVICE_STOP', ge3 && ge3.message);
 
-const r2 = C.blockReason('CL-CLEAN');
-ok(r2 && r2.blocked === false && r2.code === 'CLEAR', 'عميل مفيهوش متأخرات => مفتوح', JSON.stringify(r2));
+ok(!me('CL-CLEAN'), 'عميل مفيهوش متأخرات => مش في قائمة الموقوفين', JSON.stringify(me('CL-CLEAN')));
 
 D.setSetting('collect', { service_stop_mode: 'off', service_stop_days: 30, service_stop_min_amount: 1, rate_window_months: 6 });
-const r3 = C.blockReason('CL-BR');
-ok(r3 && r3.blocked === false && r3.code === 'OFF', 'الوضع off => مفتوح بطلب صريح', JSON.stringify(r3));
+const gOff = C.guard('CL-BR', { username: 'u' }, {});
+ok(gOff && gOff.ok === true && gOff.why === 'OFF', 'الوضع off => الحارس مفتوح بطلب صريح', JSON.stringify(gOff));
 
 D.setSetting('collect', { service_stop_mode: 'block', service_stop_days: 30, service_stop_min_amount: 1, rate_window_months: 6 });
 // جدول ناقص = «مفيش فواتير» فعلا => مفتوح. الفشل الحقيقي (عمود ناقص) => مقفول.
 D.db.exec('ALTER TABLE invoices DROP COLUMN total');
-const r4 = C.blockReason('CL-BR');
-ok(r4 && r4.blocked === true, 'قراءة التحصيل فشلت (عمود ناقص) => مقفول (fail-closed)', JSON.stringify(r4));
+let ge4 = guardThrow(() => C.guard('CL-BR', { username: 'u' }, {}));
+ok(!!ge4 && ge4.code === 'COLLECT_GUARD', 'قراءة التحصيل فشلت (عمود ناقص) => مقفول في وضع block (fail-closed)', ge4 && ge4.message);
 
 D.setSetting('collect', { service_stop_mode: 'warn', service_stop_days: 30, service_stop_min_amount: 1, rate_window_months: 6 });
-let ge3 = guardThrow(() => C.guard('CL-BR', { username: 'u' }, {}));
-ok(!!ge3 && ge3.status === 400, 'guard: فشل قراءة => مقفول حتى في وضع warn', ge3 && ge3.message);
-ok(!!ge3 && ge3.code === 'COLLECT_GUARD', 'guard: كود الخطأ معروف', ge3 && ge3.code);
+let ge5 = guardThrow(() => C.guard('CL-BR', { username: 'u' }, {}));
+ok(!!ge5 && ge5.status === 400, 'guard: فشل قراءة => مقفول حتى في وضع warn', ge5 && ge5.message);
+ok(!!ge5 && ge5.code === 'COLLECT_GUARD', 'guard: كود الخطأ معروف', ge5 && ge5.code);
 
 const SRV = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 // 2026-12-25: برود بيسقط مقفول في وضع block (blocked: _cgMode === 'block') ويسجل credit_gate_error — مش بلع صامت.

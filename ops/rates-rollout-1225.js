@@ -6,7 +6,8 @@
 //   ١) snapshot: كل نقلة موجودة ومالهاش صف في op_split بتاخد صف بنسبتها الحالية
 //      (اللي كانت بتتحسبلها فعلًا) قبل أي تغيير — عشان النقلات القديمة ما تتغيّرش.
 //   ٢) الافتراضي: الإعدادات اللي فيها الافتراضي القديم بالحرف (١٢٪ إداري · ٥٪ عمولة · ٣٪ وكيل)
-//      بتتحوّل لـ(٣٪ إداري فوق السعر · ٥٪ عمولة · ٢٪ وكيل). أي قيمة عدّلها حد بإيده ما بتتلمسش.
+//      بتتحوّل لـ(٣٪ إداري فوق السعر · ٢٠٪ عمولة · ٢٪ وكيل). أي قيمة عدّلها حد بإيده ما بتتلمسش.
+//      (٢٥ ديسمبر ٢:١٧ — جدول ٣/٥/٢ ملغي، والـ٢٠٪ هي المعتمدة.)
 //
 // الاستخدام:
 //   node ops/rates-rollout-1225.js --db <path/to/app.db> --dry-run        ← الافتراضي: بيطبع ومش بيكتب
@@ -22,7 +23,7 @@ const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 
 const OLD = { admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03 };
-const NEW = { admin_pct: 0.03, comm_pct: 0.05, agent_pct: 0.02 };
+const NEW = { admin_pct: 0.03, comm_pct: 0.20, agent_pct: 0.02 };
 const SNAP_BY = 'snapshot-20261225';
 const PROD_MARK = /\/domains\/(ops|dashboard)\.diziel\.app\/|\/home\/u203575446\/ops-data/;
 
@@ -67,10 +68,13 @@ const pricing = one("SELECT v FROM settings WHERE k='pricing'");
 const pv = pricing ? String(pricing.v) : '';
 const paths = [
   ['sales_layer.cases.single.admin_pct', OLD.admin_pct, NEW.admin_pct],
+  ['sales_layer.cases.single.comm_pct', OLD.comm_pct, NEW.comm_pct],
   ['sales_layer.cases.single.agent_pct', OLD.agent_pct, NEW.agent_pct],
   ['sales_layer.cases.consolidated.admin_pct', OLD.admin_pct, NEW.admin_pct],
+  ['sales_layer.cases.consolidated.comm_pct', OLD.comm_pct, NEW.comm_pct],
   ['sales_layer.cases.consolidated.agent_pct', OLD.agent_pct, NEW.agent_pct],
   ['sales_layer.admin_pct', OLD.admin_pct, NEW.admin_pct],
+  ['sales_layer.comm_pct', OLD.comm_pct, NEW.comm_pct],
 ];
 const plan = paths.map(([p, from, to]) => ({ path: p, from, to, cur: j(pv, p), change: j(pv, p) === from }));
 const snapRates = {
