@@ -26,6 +26,7 @@ const want = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
 ok(e30 === want, 'المدة ٣٠ يوم = تاريخ الانتهاء بعد ٣٠ يوم', [e30, want]);
 ok(R.expiresAt(0) === null, 'مدة صفر = مفيش انتهاء', R.expiresAt(0));
 // مكافأة منتهية ما بتتصرفش وبتتحول expired
+try { R.ensureRewardCols(); } catch (e) { }
 const u = mkUser('rf6-u', { party: 'P1' });
 const yday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
 const rid = Number(D.db.prepare("INSERT INTO rewards (referrer_user, referred_user, amount, status, expires_at, created_at) VALUES (?,?,?,?,?,?)").run(u, u + 1000, 100, 'eligible', yday, new Date().toISOString()).lastInsertRowid);
