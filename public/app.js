@@ -10356,6 +10356,12 @@ async function pageBoard(main, key) {
   const val = (o, k) => k === 'route' ? `${o.from_place || '—'} ← ${o.to_place || '—'}` : (o[k] == null || o[k] === '' ? '—' : o[k]);
   async function move(o, to, extra) {
     if (!to || to === o[cfg.st]) return;
+    // UI-077: تغيير الحالة (حتى «ملغاة» أو «تم التسليم») كان بيتنفذ فورًا بإفلات الكارت أو من القائمة من غير أي تأكيد —
+    // إفلات غلط = نقلة اتنقلت. تأكيد صريح قبل أي نقل، وبيتخطى بس لما نعيد المحاولة بسبب مكتوب (extra).
+    if (!extra) {
+      const okm = await askConfirm(`تنقل ${o.code} من «${o[cfg.st]}» إلى «${to}»؟`);
+      if (!okm) { draw(); return; }
+    }
     try { await api(`${key}/${encodeURIComponent(o.code)}`, { method: 'PUT', body: Object.assign({ [cfg.st]: to }, extra || {}) }); toast(`تم نقل ${o.code} إلى: ${to}`); rows = await fetchRows(); draw(); }
     catch (e) {   // السيرفر هو المرجع في قواعد الانتقال والصلاحيات؛ لو طلب سبب مكتوب نسأل عنه ونعيد المحاولة
       const m = /\((deliver_override|fin_close_override|cancel_reason|price_override)\)/.exec(e.message || '');
