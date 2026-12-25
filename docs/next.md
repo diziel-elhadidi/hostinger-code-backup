@@ -176,3 +176,8 @@ node test/i18n-visible-strings.test.js             # البوابة
 القيمة من **إعدادات الشركة أو شروط العقد**، والقايمة **allowlist مفيهاش ولا حقل مالي** — عشان أي مسار جديد ياخد منها يبقى آمن بالبناء.
 **سند:** `PORTAL_FIELDS_CREATE` اتشال منها `credit_days · advance_pct · pay_terms · installment_count` في `f0404f10`، و`test/portal-price-fields-writable.test.js` بيثبت إنها بره.
 **ملاحظة على `portal.js:1491`:** تطبيع `PAY_TERMS_CODE` قبل `pick([...PORTAL_FIELDS_CREATE])` = **مش مسار كتابة** (الحقل مش في القايمة). اللي يقرا الكود بعد كده ما يفتكرهش باب.
+
+
+## فخ: موديول بيعدّل ملفات لما يتعمله `require` (٢٥ ديسمبر ٢٠٢٦)
+`apply-driver-identity.js` في الجذر **بيشتغل عند التحميل**: بيدوّر على مراسي نصية في `portal.js` و`public/app.js` و`driver.js` ولو مش لقيها بيطبع «يوجد ٨ مرساة غير مطابقة». أي فحص بيعمل `require` لكل الموديولات (`ops/load-check.js`) هينفّذه.
+**القاعدة:** أي فحص تحميل يستثنيه بالاسم وسبب مكتوب. و`ops/textfix.js` نفس الحكاية (أداة CLI بتقرا stdin).

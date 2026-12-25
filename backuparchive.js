@@ -212,7 +212,7 @@ function collisionAlert() {
 }
 
 module.exports = { build, latest, dailyTick, scanDuplicates, stampOf, collisionAlert,
-  sourceManifest, archiveName, DIR, KEEP };   // اتحاد: proof-builds-batch2 (archiveName/sourceManifest) + HEAD (scanDuplicates/stampOf/collisionAlert)
+  sourceManifest, archiveName, reserveName, DIR, KEEP };   // reserveName: الدالة المستخدمة فعليًا في build (حجز wx) — مصدّرة للفحص   // اتحاد: proof-builds-batch2 (archiveName/sourceManifest) + HEAD (scanDuplicates/stampOf/collisionAlert)
 
 // مسار HTTP: نفس توكن الكرون (ملف 600 جوه مجلد البيانات). POST يبني، GET ينزّل آخر أرشيف.
 function _token() { try { return require('./nightly').tickToken(); } catch (e) { try { return fs.readFileSync(path.join(D.DATA_DIR, 'keys', 'tick.token'), 'utf8').trim(); } catch (e2) { return ''; } } }

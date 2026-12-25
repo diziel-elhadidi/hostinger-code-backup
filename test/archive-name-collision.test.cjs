@@ -69,6 +69,16 @@ ok(/function archiveName\(/.test(src), '(٧-ب) archiveName لسه موجودة 
 ok(!/const name = `dz-\$\{day\}-\$\{hm\}\.dzbk`/.test(src), '(٧) الاسم القديم بالدقيقة اتشال');
 
 try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
+// ٢٥ ديسمبر ١١:٣٢م (مراجعة كلود): reserveName هي الدالة المستخدمة فعليًا — استدعاءين في نفس الدقيقة لازم يدّوا اسمين مختلفين.
+{
+  const BA2 = (() => { try { return require('../backuparchive'); } catch (e) { return null; } })();
+  if (BA2 && typeof BA2.reserveName === 'function') {
+    try { fs.mkdirSync(path.join(process.env.DATA_DIR || '', 'backups-archive'), { recursive: true }); } catch (e) {}   // reserveName بيحجز ملف بـwx جوه المجلد
+    const d1 = BA2.reserveName('2026-12-25', '1830');
+    const d2 = BA2.reserveName('2026-12-25', '1830');
+    ok(!!d1 && !!d2 && d1.name !== d2.name, '(٨) استدعاءين لنفس الدقيقة ⇒ اسمين مختلفين', [d1 && d1.name, d2 && d2.name]);
+  } else ok(false, '(٨) reserveName مش مصدّرة من backuparchive', typeof (BA2 && BA2.reserveName));
+}
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
 console.log('COUNTER ok=' + pass + ' bad=' + fail);
 process.exit(fail ? 1 : 0);
