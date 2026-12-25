@@ -10,7 +10,9 @@ let _ready = false;
 function ensure() {
   if (_ready) return;
   try {
-    _db().db.exec("CREATE TABLE IF NOT EXISTS notify_failures (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, module TEXT, ref TEXT, recipients INTEGER, error TEXT)");
+    _db().db.exec("CREATE TABLE IF NOT EXISTS notify_failures (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, module TEXT, ref TEXT, recipients INTEGER, error TEXT, dept TEXT)");
+    // 2026-12-22 (أمر main): عمود القسم — الفشل يتوجّه للقسم المسؤول (افتراضي «الأمن والـIT») بدل ما يفضل صف مجهول
+    try { const has = _db().db.prepare("SELECT 1 FROM pragma_table_info('notify_failures') WHERE name='dept'").get(); if (!has) _db().db.exec("ALTER TABLE notify_failures ADD COLUMN dept TEXT"); } catch (e) {}
     _ready = true;
   } catch (e) { _ready = false; }
 }
@@ -19,8 +21,8 @@ function record(meta, err) {
   const m = meta || {};
   const error = String((err && err.message) || err || 'فشل الإشعار').slice(0, 300);
   try {
-    _db().db.prepare('INSERT INTO notify_failures(at,module,ref,recipients,error) VALUES(?,?,?,?,?)')
-      .run(typeof _db().now === 'function' ? _db().now() : new Date().toISOString(), String(m.module || '').slice(0, 60), String(m.ref || '').slice(0, 120), Number(m.recipients || 0), error);
+    _db().db.prepare('INSERT INTO notify_failures(at,module,ref,recipients,error,dept) VALUES(?,?,?,?,?,?)')
+      .run(typeof _db().now === 'function' ? _db().now() : new Date().toISOString(), String(m.module || '').slice(0, 60), String(m.ref || '').slice(0, 120), Number(m.recipients || 0), error, String(m.dept || 'الأمن والـIT').slice(0, 60));
   } catch (e) { try { process.stderr.write('notifyfail: ' + error + '\n'); } catch (x) { process.stderr.write('notifyfail: record failed\n'); } }
   return error;
 }
