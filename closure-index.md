@@ -66,3 +66,80 @@
 - إثبات بـ60/61: **١** — UJ-TAX-CLIENTS
 - محتاج فصل: **١** — UJ-DISP-11-12
 - «الشجرة ناقصة الإصلاح» مش فشل-أول: UJ-XSS-01 · UJ-TAX-CLIENTS
+
+| — | — | — | — | — | — |
+**بقية القايمة (71 بند) — نفس الأربعة، من سجل الشغل**
+
+| البند | التيست | sha الإصلاح | sha الأب | النتيجة | الحكم |
+|---|---|---|---|---|---|
+| UJ-RF-2 | test/uj-rf-2-sharp.test.js | `5bef6987` | `5bef6987^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-RF-1.1 | test/uj-rf-1-1-sharp.test.js | `5bef6987` | `5bef6987^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-HAZ-01 | test/uj-haz-01-hazardous.test.js | `15cb3747aed899e4c4d5640c5487a3ffcb73102a` | `15cb3747aed899e4c4d5640c5487a3ffcb73102a^` | فاشل على أحدث نسخة | مش مثبت |
+| UJ-MAINT-01 | test/uj-maint-01-truck-maint-route.test.js | `79059bed` | `79059bed^` | ENV→اتصلّح (كان بيدوّر على app.db جوه مجلد DATA_DIR؛ بمجلد /home/sandbox/dz-test | مش مثبت |
+| UJ-SC-06 | test/uj-sc-06.test.js | `044bf354` | `044bf354^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-SCORE-08 | test/uj-score-08-approve-route.test.cjs | `15636505d8ac55664054bdf6cffad19c853c94e0` | `15636505d8ac55664054bdf6cffad19c853c94e0^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-TR-03 | test/uj-tr-03.test.cjs | `5bef6987ba09d22ca9120ab129097f7c3888c522` | `5bef6987ba09d22ca9120ab129097f7c3888c522^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-SEO-1 | test/uj-seo-10-legal-pages.test.js | `7cc984a1` | `7cc984a1^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-SET-01 | test/uj-set-01.test.cjs | `2f7e45d1` | `2f7e45d1^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-UNIT-01 | test/uj-unit-01-offer-unit.test.js | `29db071d` | `29db071d^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-RF-10 | test/uj-rf-10-sharp.test.js | `5bef6987` | `5bef6987^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-RF-11 | test/uj-rf-11-sharp.test.js | `3ae93953` | `3ae93953^` | PROVEN | إثبات |
+| UJ-RF-4 | test/uj-rf-4-sharp.test.js | `5bef6987` | `5bef6987^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-SEO-4 | test/uj-seo-4-sharp.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-SEO-6 | test/uj-seo-6-sharp.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-I18N-5 | test/uj-i18n-5-sharp.test.js | `5bef6987` | `5bef6987^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-FL-06 | test/uj-fl-06-sharp.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-FL-04 | test/uj-fl-04-sharp.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-EXP-04 | test/uj-exp-04-sharp.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-EXP-04-1 | test/uj-exp-04-1-sharp.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-EXP-05-1 | test/uj-exp-05-1-sharp.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-EXP-05-2 | test/uj-exp-05-2-sharp.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-PRV-9 | test/uj-docaccess-privacy-secrets.test.js | `b12bb6d8` | `b12bb6d8^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-PRV-10 | test/uj-docaccess-privacy-secrets.test.js | `b12bb6d8` | `b12bb6d8^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-SOC-3 | test/uj-reports-trips-disputes.test.js | `a314718e` | `a314718e^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-EVT-2 | test/uj-evt-2.test.cjs | `a0e05e7b` | `a0e05e7b^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-LEGAL-TRACK-90 | - | `65e31234` | `65e31234^` | PROVEN (الباتش ١٤/١٤ على 65e31234) · عيب منفصل: LEGAL-APEX-STALE-COPY | إثبات |
+| UJ-I18N-4 | test/uj-38-i18n4-names.test.js | `a7a9d8a7` | `a7a9d8a7^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-EXP-04-2 | test/uj-exp-04-2-sharp.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-EXP-04-3 | test/uj-exp-04-3-sharp.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-EXP-05-4 | test/uj-shaghal-20261221.test.js | `a689535f` | `a689535f^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-EXP-05-5 | test/uj-shaghal-20261221.test.js | `a689535f` | `a689535f^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-FL-01 | test/uj-shaghal-20261221.test.js | `a689535f` | `a689535f^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-FL-02 | test/uj-shaghal-20261221.test.js | `a689535f` | `a689535f^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-FL-05 | test/uj-shaghal-20261221.test.js | `a689535f` | `a689535f^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-I18N-2 | test/uj-45-i18n2-ui-en.test.js | `37366c0c` | `37366c0c^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-VENDOR-05 | test/uj-reg-20261221.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-VENDOR-08 | test/uj-reg-20261221.test.js | `408dc731` | `408dc731^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-OWNER-04 | test/uj-owner-truck-20261221.test.js | `f26a74e6` | `f26a74e6^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-PTN-2 | test/uj-ptn-2-sharp.test.js | `90072762` | `90072762^` | 9/0 على 90072762 · 0/0 واقع على أبوه — الموديول مش موجود | إثبات |
+| UJ-SEO-3 | test/uj-seo-3-sharp.test.js | `-` | `-^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-OPS-GA-01 | test/uj-ops-ga-01-sharp.test.js | `d1755a7b` | `d1755a7b^` | 8/0 على d1755a7b · 1/7 على أبوه | إثبات |
+| UJ-OPS-GSC-01 | test/uj-ops-gsc-01-sharp.test.js | `-` | `-^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-SCORE-06 | test/uj-score-06-sharp.test.js | `44141275` | `44141275^` | 4/0 على 44141275 · 0/0 واقع على أبوه | إثبات |
+| UJ-RF-7.1 | test/uj-rf-7-1-sharp.test.js | `846f27f8` | `846f27f8^` | 4/0 على 846f27f8 · 3/1 على أبوه | إثبات |
+| UJ-I18N-9 | test/uj-i18n-9-sharp.test.js | `bda49085` | `bda49085^` | 8/0 على bda49085 · 0/0 واقع على أبوه | إثبات |
+| UJ-EXP-05 | test/uj-exp-05-sharp.test.js | `-` | `-^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| WEIGH-CANCELED-FILTER | test/weigh-canceled-filter-sharp.test.js | `5dd8d708` | `5dd8d708^` | 4/0 على 5dd8d708 · 1/3 على أبوه | إثبات |
+| UJ-SEC-UPLOADHASH | test/uj-sec-uploadhash-sharp.test.js | `f3c2d9fd` | `f3c2d9fd^` | 5/0 على f3c2d9fd · 0/0 واقع على أبوه — الموديول مش موجود | إثبات |
+| UJ-VENDOR-09 | test/uj-vendor-09-sharp.test.js | `-` | `-^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-TR-04 | test/uj-tr-04-sharp.test.js | `98db4d6a` | `98db4d6a^` | 7/0 على 98db4d6a · 6/1 على أبوه | إثبات |
+| UJ-OWNER-13-1 | test/uj-owner-13-1-sharp.test.js | `75ba2f70` | `75ba2f70^` | 6/0 على 75ba2f70 · 0/0 واقع على أبوه | إثبات |
+| UJ-OWNER-13-3 | test/uj-owner-13-3-sharp.test.js | `f26a74e6` | `f26a74e6^` | 6/0 على f26a74e6 · 0/0 واقع على أبوه | إثبات |
+| UJ-OWNER-13-6 | test/uj-owner-13-6-sharp.test.js | `f26a74e6` | `f26a74e6^` | 7/0 على f26a74e6 · 0/0 واقع على أبوه | إثبات |
+| UJ-OWNER-13-7 | test/uj-owner-13-7-sharp.test.js | `75ba2f70` | `75ba2f70^` | 6/0 على 75ba2f70 · 5/1 على أبوه | إثبات |
+| UJ-OWNER-13-8 | test/uj-owner-13-8-sharp.test.js | `-` | `-^` | بيعدّي على الاتنين — مفيش فشل-أول | دليل وجود |
+| UJ-I18N-7 | test/uj-i18n-7-sharp.test.js | `93849b60` | `93849b60^` | 9/0 على 93849b60 · 0/0 واقع على أبوه | إثبات |
+| UJ-MKT-7 | test/uj-mkt-7-sharp.test.js | `3ae93953` | `3ae93953^` | 7/0 على 3ae93953 · 0/0 واقع على أبوه | إثبات |
+| UJ-PRICE-06 | test/uj-price-06-sharp.test.js | `34123d82` | `34123d82^` | 8/0 على 34123d82 · 0/0 واقع على أبوه | إثبات |
+| UJ-LEGAL-273-01 | test/uj-legal-273-01-sharp.test.js | `317bfa8e` | `317bfa8e^` | 7/0 على 317bfa8e · 1/6 على أبوه | إثبات |
+| USER-TEXT-TRANSLATED | test/user-text-translated-sharp.test.js | `2ea63452` | `2ea63452^` | 5/0 على 2ea63452 · 1/4 على أبوه | إثبات |
+| UJ-NOTIF-TYPES | test/uj-notif-types-sharp.test.js | `478443a8` | `478443a8^` | 4/0 على 478443a8 · 2/2 على أبوه | إثبات |
+| UJ-NOTIF-TAG-OFFERS | test/uj-notif-tag-offers-sharp.test.js | `54ef4c4d` | `54ef4c4d^` | 8/0 على 54ef4c4d · 7/1 على أبوه | إثبات |
+| UJ-NOTES | test/uj-notes-sharp.test.js | `afe45cd9` | `afe45cd9^` | 6/0 على afe45cd9 · 4/2 على أبوه | إثبات |
+| UJ-MONEY-BUMP-1 | test/uj-money-bump-1-sharp.test.js | `9b786b0d` | `9b786b0d^` | 13/13 على 9b786b0d · 3 فشل على أبوه | إثبات |
+| UJ-MK-08 | test/uj-mk-08-sharp.test.js | `0fc8d57f` | `0fc8d57f^` | 5/0 على 0fc8d57f · 1/4 على أبوه | إثبات |
+| UJ-OWNER-13-5 | test/uj-owner-13-5-sharp.test.js | `dd66c7ef` | `dd66c7ef^` | 11/0 على dd66c7ef · 0/11 على أبوه | إثبات |
+| UJ-OPS-OAUTH-01 | — | — | — | مش قابل للقياس في الريبو | خارج الريبو |
+| UJ-OPS-SIGN-01 | — | — | — | مش قابل للقياس في الريبو | خارج الريبو |
+| UJ-PTN-6 | test/uj-ptn-6-sharp.test.js | `ada91515` | `ada91515^` | 10/0 على ada91515 · 6/4 على أبوه | إثبات |
+| USER-TEXT-692 | — | — | — | الادّعاء مش مطابق للقياس | مش مثبت |
