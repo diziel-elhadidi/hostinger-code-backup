@@ -1788,6 +1788,9 @@ async function apiInner(req, res, url) {
   if (p[0] === 'client-approvals') { if (await require('./clientapprove').route({ req, res, url, p, method, u: getUser(req), send, forbid, nf, readBody })) return; }
   // UJ-TX-07 (2026-12-22): تقرير ضريبي لكل عميل — موديول منفصل (taxclients.js) عشان tax.js يفضل نسخة release بالظبط
   if (p[0] === 'tax-clients') { if (await require('./taxclients').route({ req, res, url, p, method, u: getUser(req), send, readBody, forbid, nf })) return; }
+  // UJ-TX-07 (2026-12-25): /api/tax/by-party — نفس تقرير الضريبة لكل عميل بالشكل اللي شاشة الضرايب بتنادي عليه
+  // (كانت بتنادي راوت مش موجود والغلط متبلّع، فاللوحة بتطلع فاضية بصمت).
+  if (p[0] === 'tax' && p[1] === 'by-party') { if (await require('./taxclients').routeByParty({ req, res, url, method, u: getUser(req), send, forbid, nf })) return; }
   if (p[0] === 'aihq' && p[1] === 'close') { if (await require('./aiclose').route({ req, res, p, method, u: getUser(req), send, forbid, nf })) return; }
   if (await require('./agentwa').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-PRICE-11: رسائل واتساب للوكلاء (تحقق رقم + سقف + مفتاح إيقاف + سجل)
   if (await require('./truckmoney').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-TRUCK-04/05/06: سطور نولون العميل والوكيل والإجمالي والربحية على شاحنة النقلة
