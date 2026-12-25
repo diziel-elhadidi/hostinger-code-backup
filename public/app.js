@@ -11356,10 +11356,11 @@ function reqStatus7(x) {   // سبع حالات واضحة للعميل
 }
 function portalHomeClient() {
   const hm = PORTAL.home, s = hm.summary, a = hm.account, R = (hm.requests || []).slice();
-  const types = [['محلي', 'طلب نقل محلي', 'شاحنات جوّه مصر — تحميل وتسليم في نفس البلد'], ['دولي', 'طلب نقل دولي', 'شحن بري بين مصر والدول المجاورة'], ['نقلات متعددة', 'نقلات متعددة', 'أكتر من نقلة على نفس المسار — العمليات تسعّرها'], ['عقود طويلة', 'عقود طويلة', 'عقد نقل دائم بأسعار متفق عليها']];   // 2026-12-07 (محمد): الرئيسية بقت 4 أزرار أنواع
+  // UI-134 (قرار محمد ٢٥ ديسمبر): أسماء واحدة في كل الشاشات — «طلبات متعددة» و«عقد مفتوح» زي ما هي في شاشة نوع الطلب.
+  const types = [['محلي', 'طلب نقل محلي', 'شاحنات جوّه مصر — تحميل وتسليم في نفس البلد'], ['دولي', 'طلب نقل دولي', 'شحن بري بين مصر والدول المجاورة'], ['طلبات متعددة', 'طلبات متعددة', 'أكتر من نقلة على نفس المسار — العمليات تسعّرها'], ['عقد مفتوح', 'عقد مفتوح', 'عقد نقل دائم بأسعار متفق عليها']];
   const pick = (k) => {
-    if (k === 'نقلات متعددة') { PORTAL.reqType = ''; PORTAL.reqKind = 'open'; contractForm('open'); return; }
-    if (k === 'عقود طويلة') { PORTAL.reqType = ''; PORTAL.reqKind = 'long'; contractForm('long'); return; }
+    if (k === 'طلبات متعددة' || k === 'نقلات متعددة') { PORTAL.reqType = ''; PORTAL.reqKind = 'open'; contractForm('open'); return; }
+    if (k === 'عقد مفتوح' || k === 'عقود طويلة') { PORTAL.reqType = ''; PORTAL.reqKind = 'long'; contractForm('long'); return; }
     PORTAL.reqType = k;   // محلي / دولي — النوع بيتسجل والنموذج يفتح عليه
     if (hm.perms.request) startRequest(); else location.hash = '#/projects';
   };
@@ -12679,6 +12680,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const vehP = sheetPicker(() => TRUCK_KINDS.concat(['أخرى']), 'اختار نوع الشاحنة');
   // UI-132 (قرار محمد ٢٥ ديسمبر): حمولة نوع الشاحنة بترجع من إعدادات الإدارة (truck_type_min_tons)، وافتراضيًا ترلة ٣٠ طن وجامبو ١٠.
   const TRUCK_CAP_DEF = { 'ترلة': 30, 'جامبو': 10 };
+  // UI-134 (قرار محمد ٢٥ ديسمبر): العميل مابيتسألش «محلي ولا دولي» تاني جوه الفورم — النوع جاي من أول اختيار.
+  const prefType = String((typeof PORTAL !== 'undefined' && PORTAL && PORTAL.reqType) || '');
+  if (prefType) { scopeP.value = prefType; }
+  const scopeChip = prefType ? h('div', { class: 'spk spk-fixed', style: 'pointer-events:none;opacity:.85' }, h('span', { class: 'spk-txt' }, 'نوع النقل: ' + prefType)) : null;
   const capOf = () => {
     const v = String((vehP && vehP.value) || '');
     const map = Object.assign({}, TRUCK_CAP_DEF, ((S.meta && S.meta.settings && S.meta.settings.truck_type_min_tons) || {}));
@@ -12689,7 +12694,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // عدد العربيات المطلوب فعليًا من الوزن والحمولة (100 طن على ترلة = 4 عربيات، مش واحدة)
   const trucksFor = (t, cap) => { const n = +t, c = +cap; if (!(n > 0) || !(c > 0)) return 1; return Math.max(1, Math.ceil(n / c)); };
   const tempP = sheetPicker(() => TEMP_STATES, 'حالة البضاعة: جاف / مبرد / مجمد');
-  const ttSel = h('div', { class: 'tpk' }, scopeP, tempP);
+  const ttSel = h('div', { class: 'tpk' }, scopeChip || scopeP, tempP);
+  if (prefType) scopeP.style.display = 'none';   // UI-134: مفيش سؤال تالت لنوع النقل
   const syncScope = () => { tempP.style.display = (scopeP.value === 'دولي') ? '' : 'none'; if (!scopeP.value) vehP.value = ''; };
   scopeP.addEventListener('change', () => { vehP.value = ''; tempP.value = ''; syncScope(); ttSel.dispatchEvent(new Event('change')); });
   vehP.addEventListener('change', () => { tempP.value = ''; syncScope(); ttSel.dispatchEvent(new Event('change')); });
