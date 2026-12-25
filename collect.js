@@ -225,7 +225,17 @@ function status(partyCode) {
 function guard(partyCode, u, input) {
   const c = cfg();
   if (c.service_stop_mode === 'off' || !partyCode) return { ok: true, why: 'OFF' };
-  const st = status(String(partyCode));
+  // ٢٥ ديسمبر ٢٠٢٦ (COLLECT-GUARD-FAIL-CLOSED): فشل قراءة حالة العميل كان بيرمي خطأ خام من جوه البوابة —
+  //   يعني البوابة مابتحكمش أصلًا، واللي بينادي بياخد 500 أو بيعدّي بالشك. دلوقتي: **مش بنعدّي بالشك**،
+  //   والسبب بيتسجل في auditfail، والرد بيقول «تعذّر التحقق» بدل خطأ خام.
+  let st;
+  try { st = status(String(partyCode)); }
+  catch (e) {
+    try { require('./auditfail').write({ action: 'collect_guard_read_failed', entity: 'parties', entity_id: String(partyCode), mode: c.service_stop_mode || null }, e); } catch (x) {}
+    const why = 'READ_FAILED: ' + String((e && e.message) || e).slice(0, 160);
+    if (c.service_stop_mode === 'warn') return { ok: true, mode: 'warn', would_block: true, why: why, read_failed: true };
+    return { ok: false, mode: c.service_stop_mode || 'block', why: why, read_failed: true };
+  }
   const me = st.clients.find((x) => String(x.party) === String(partyCode));
   if (!me || !me.suspended) return { ok: true, why: 'OK' };
   const why = String((input && (input.service_stop_override || input.override_reason)) || '').trim().slice(0, 300);
