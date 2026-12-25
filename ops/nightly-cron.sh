@@ -14,6 +14,15 @@ export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 export DATA_DIR=$H/domains/dashboard.diziel.app/ops-data
 export APP_ENV=dashboard
 MODE=${1:-run}
+# BACKUP-NOT-OFF-SERVER (٢٢ ديسمبر): النسخة لازم تطلع من السيرفر — بس مين اللي بيرفع؟
+# السيرفر مالوش اعتماد درايف ومفيش rclone (زي ما سطر ٧ فوق بيقول)، فالرفع من برّه السيرفر
+# (action_log: instinct-agent · backup_upload · drive).
+#   • السيرفر (run): بيتحقق من sha256 وبيكتب سطر PENDING_OFFSITE بالمسار والـsha والحجم.
+#   • اللي برّه: بيرفع ويكتب uploaded:true + verified (نفس السطر اللي nightly-delivery بيقراه).
+# لو حد حبّ يخلي السيرفر يرفع بنفسه: OFFSITE_VIA=command + OFFSITE_CMD (rclone/scp/curl)
+# أو OFFSITE_VIA=telegram (حد ٤٥ ميجا)، ويتنادى بـ--offsite.
+OFFSITE_VIA=${OFFSITE_VIA:-command}
+export OFFSITE_VIA
 cd "$P" || { echo "ERR: مفيش شجرة برود $P"; exit 1; }
 stamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
@@ -23,12 +32,17 @@ case "$MODE" in
     node nightly.js >> "$RUNLOG" 2>&1; rc=$?
 if [ $rc -eq 0 ]; then echo "$(stamp) RUN ok" >> "$RUNLOG"; else echo "$(stamp) RUN FAILED rc=$rc" >> "$RUNLOG"; fi
     node ops/nightly-delivery.js 2>&1 | tee -a "$RUNLOG"
+    node ops/offsite-push.js 2>&1 | tee -a "$RUNLOG"   # تحقق + سطر PENDING_OFFSITE — الرفع من برّه
     ;;
   --check)
     node ops/nightly-delivery.js --check 2>&1 | tee -a "$RUNLOG"
+    node ops/offsite-push.js --check 2>&1 | tee -a "$RUNLOG"
     ;;
   --verify)
     node ops/nightly-delivery.js 2>&1 | tee -a "$RUNLOG"
+    ;;
+  --offsite)
+    node ops/offsite-push.js --via "$OFFSITE_VIA" 2>&1 | tee -a "$RUNLOG"
     ;;
   *)
     echo "الاستخدام: bash ops/nightly-cron.sh [--check|--verify]"; exit 2;;
