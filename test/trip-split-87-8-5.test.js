@@ -51,13 +51,13 @@ ok(near(a.cost_budget + a.comm, P), 'العربية + العمولة = سعر ا
 
 // نفس النقلة بتأمين — بيتخصم قبل التوزيع
 const INS = 2000;
-const base2 = r2(P - INS);
-const comm2 = r2(base2 * r.comm_pct), admin2 = r2(base2 * r.admin_pct), agent2 = r2(base2 * r.agent_pct);
-const cost2 = r2(base2 - comm2), dizel2 = r2(admin2 + comm2 - agent2), inv2 = r2(base2 + admin2 + INS);
+const base2 = r2(P);   // قرار محمد 9:50م: الأساس = سعر النقلة — التأمين مش بيتخصم من الأساس
+const comm2 = r2(base2 * r.comm_pct), admin2 = r2((P + INS) * r.admin_pct), agent2 = r2(base2 * r.agent_pct);   // الإداري 3% على (السعر + بند الخدمة)
+const cost2 = r2(base2 - comm2), dizel2 = r2(admin2 + comm2 - agent2), inv2 = r2(base2 + INS + admin2);   // الفاتورة = السعر + الخدمة + الإداري
 
 const b = PL.splitPrice(P, 'single', null, INS);
 ok(b && b.ok === true, 'splitPrice(10000, تأمين ' + INS + ') بترجع ok');
-ok(near(b.base, base2), 'الوعاء بعد التأمين = ' + base2, b && b.base);
+ok(near(b.base, base2), 'الأساس = سعر النقلة = ' + base2, b && b.base);
 ok(near(b.cost_budget, cost2), 'العربية بتاخد ' + cost2, b && b.cost_budget);
 ok(near(b.dizel_take, dizel2), 'صافي ديزل ' + dizel2, b && b.dizel_take);
 ok(near(b.agent, agent2), 'عمولة الوكيل ' + agent2, b && b.agent);

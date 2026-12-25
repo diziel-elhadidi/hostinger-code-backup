@@ -427,14 +427,17 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const ins = +(insurance) > 0 ? +(+insurance).toFixed(2) : 0;
   if (ins > P) return { ok: false, code: 'INSURANCE_OVER_PRICE', price: P, insurance: ins,
     message: 'قسط التأمين ' + ins + ' أكبر من سعر النقلة ' + P + ' — مرفوض قبل أي توزيع' };
-  const base = +(P - ins).toFixed(2);
+  // قرار محمد ٢٥ ديسمبر ٩:٥٠م: الأساس = سعر النقلة زي ما هو. التأمين (بند الخدمة) مش بيتخصم من الأساس،
+  // ومش بيتخصم من حد: لا من العربية ولا من ديزل ولا من الوكيل. البند بيتضاف على سعر العميل بره التقسيم.
+  const base = +P.toFixed(2);
   // قرار محمد ٢٢ ديسمبر ٢٠٢٦: العمولة (هامش ديزل) بتتحسب على **سعر المورد**، وسعر العميل = سعر المورد + الهامش.
   // والرسوم اللي بتعدّي على العميل زي ما هي (رسم إيزي كاش + رسم البوليصة الورقية) **مش عليها عمولة**.
   // من غير سعر مورد (cost) بنرجع للقاعدة القديمة: السعر − التأمين − الرسوم المارّة.
   const _o = opts || {};
   const passThrough = +_o.passThrough > 0 ? +(+_o.passThrough).toFixed(2) : 0;
   const commBase = +cost > 0 ? +(+cost).toFixed(2) : +(base - passThrough).toFixed(2);
-  const admin = +(base * r.admin_pct).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
+  // الإداري ٣٪ على السعر + بند الخدمة (قرار محمد ٩:٥٠م): ٣٪ × (P + التأمين/الخدمة).
+  const admin = +(((P + ins) * r.admin_pct)).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
   // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): الإداري بيتضاف **فوق** سعر العميل في الفاتورة — مش بيتخصم منه.
   // ٢٥ ديسمبر ٢٠٢٦: الإداري فوق السعر دايمًا، والعمولة جوّه السعر دايمًا (مفتاح stacking اتشال).
   // قرار محمد ٢٢ ديسمبر ٢٠٢٦ (رسالة 220388124): حصة العربية = سعر المورد **بالظبط**، وأي فرق بعد
@@ -462,7 +465,8 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     }
   }
   // الفاتورة = سعر العميل + الإداري (فوق السعر) + العمولة لو on_top
-  const invoice = +((commInPrice ? P : P + comm) + admin).toFixed(2);
+  // الفاتورة = سعر العميل + بند الخدمة (خارج التقسيم) + الإداري فوقه. بند الخدمة مش عليه عمولة ولا وكيل.
+  const invoice = +((commInPrice ? P : P + comm) + ins + admin).toFixed(2);
   // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من مبلغ المالك كسطر منفصل.
   // الأساس إعداد: 'trip' = سعر النقلة (الوعاء بعد قسط التأمين)، 'cargo' = قيمة البضاعة المعلنة.
   // افتراضي صفر → مفيش خصم ومفيش سطر، والحساب زي ما هو بالحرف.
