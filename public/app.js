@@ -889,7 +889,7 @@ function photoModal() {
   const fi = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', style: 'display:block;margin:8px 0' }), prev = h('div', { class: 'muted' }, 'اختار صورة (JPEG أو PNG أو WebP). بتتصغر تلقائيًا لـ 256 بكسل وبتتحفظ كصورة شخصية ليك بس.'); let blob = null;
   const info = (S.meta.user.profile || {}).photo_v ? 'عندك صورة حالية. اختيار صورة جديدة هيغيّرها.' : '';
   fi.onchange = async () => { blob = null; prev.textContent = ''; const f = fi.files[0]; if (!f) return; if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { prev.textContent = ''; return prev.append(h('div', { class: 'err' }, 'نوع الملف غير مسموح. اختار JPEG أو PNG أو WebP.')); } if (f.size > 12e6) return prev.append(h('div', { class: 'err' }, 'الصورة كبيرة جداً (أكثر من ١٢ ميجا). اختر صورة أصغر.'));
-    try { const bmp = await createImageBitmap(f), side = Math.min(bmp.width, bmp.height), cv = document.createElement('canvas'); cv.width = cv.height = 256; cv.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256); blob = cv.toDataURL('image/jpeg', 0.85); prev.append(h('img', { src: blob, style: 'width:96px;height:96px;border-radius:50%;object-fit:cover' })); } catch { prev.append(h('div', { class: 'err' }, 'الملف ليس صورة سليمة.')); } };
+    try { const bmp = await createImageBitmap(f), side = Math.min(bmp.width, bmp.height), cv = document.createElement('canvas'); cv.width = cv.height = 256; cv.getContext('2d').drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 256, 256); blob = cv.toDataURL('image/jpeg', 0.85); prev.append(h('img', { src: blob, alt: 'معاينة صورتك الشخصية', style: 'width:96px;height:96px;border-radius:50%;object-fit:cover' })); } catch { prev.append(h('div', { class: 'err' }, 'الملف ليس صورة سليمة.')); } };
   modal('صورتك الشخصية', h('div', {}, info ? h('p', { class: 'muted' }, info) : null, fi, prev), [h('button', { class: 'btn', onclick: async () => { if (!blob) return toast('اختر صورة أولاً'); try { await api('my-photo', { method: 'POST', body: { data: blob } }); closeModal(); toast('تم حفظ الصورة'); await boot(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'حفظ'), (S.meta.user.profile || {}).photo_v ? h('button', { class: 'btn ghost', onclick: async () => { try { await api('my-photo', { method: 'DELETE' }); closeModal(); toast('تم حذف الصورة'); await boot(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'حذف الصورة') : null], 460);
 }
 function changePw() {
@@ -5472,7 +5472,7 @@ async function planProofs(r, canEdit) {   // إثباتات تنفيذ البن�
 async function planProofView(r) {   // مشاهدة الإثبات: كل الإثباتات المرفقة للبند بمعاينة وفتح مباشر (طلب المالك 50519635)
   let d; try { d = await api(`devplan/${r.id}/proofs`); } catch (e) { (dzSilent(e) || toast(tr(e.message))); return; }
   if (!d.rows.length) return toast('لا توجد إثباتات مرفقة لهذا البند');
-  modal('إثباتات ' + 'PL-' + String(r.id).padStart(4, '0') + ': ' + r.title, h('div', {}, d.rows.map(f => h('div', { class: 'card', style: 'padding:8px;margin:6px 0' }, h('div', {}, f.kind === 'link' ? h('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, '🔗 ' + (f.title || f.url)) : h('a', { href: `/api/devplan/proof/${f.id}`, target: '_blank', rel: 'noopener' }, '📎 ' + (f.title || f.name))), h('div', { class: 'muted', style: 'font-size:.85em' }, `${f.review_status}${f.review_by ? ' · ' + f.review_by : ''} · ${(f.at || '').slice(0, 10)} · ${f.by || ''}`), f.kind === 'file' && /^image\//.test(f.mime || '') ? h('img', { src: `/api/devplan/proof/${f.id}`, style: 'max-width:100%;max-height:340px;margin-top:6px;border-radius:6px', loading: 'lazy' }) : null))), [], 820);
+  modal('إثباتات ' + 'PL-' + String(r.id).padStart(4, '0') + ': ' + r.title, h('div', {}, d.rows.map(f => h('div', { class: 'card', style: 'padding:8px;margin:6px 0' }, h('div', {}, f.kind === 'link' ? h('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, '🔗 ' + (f.title || f.url)) : h('a', { href: `/api/devplan/proof/${f.id}`, target: '_blank', rel: 'noopener' }, '📎 ' + (f.title || f.name))), h('div', { class: 'muted', style: 'font-size:.85em' }, `${f.review_status}${f.review_by ? ' · ' + f.review_by : ''} · ${(f.at || '').slice(0, 10)} · ${f.by || ''}`), f.kind === 'file' && /^image\//.test(f.mime || '') ? h('img', { src: `/api/devplan/proof/${f.id}`, alt: (f.title || f.name || 'إثبات'), style: 'max-width:100%;max-height:340px;margin-top:6px;border-radius:6px', loading: 'lazy' }) : null))), [], 820);
 }
 const planNo = (id) => 'PL-' + String(id).padStart(4, '0');   // رقم تسلسلي ثابت للبند: رقم الصف (AUTOINCREMENT لا يُعاد استخدامه بعد الحذف)
 const fmtT = (s) => { if (!s) return ''; const d = new Date(s); return isNaN(d) ? String(s).slice(0, 16) : d.toLocaleString('sv-SE', { timeZone: 'Africa/Cairo' }).slice(0, 16); };   // توقيت القاهرة
@@ -17514,14 +17514,14 @@ async function pageFeatures(main) {
   const openProof = (p) => {
     if (p.kind === 'test') { modal(p.title || 'نتيجة اختبار', h('div', { style: 'white-space:pre-wrap;line-height:1.9' }, p.note || ''), [], 720); return; }
     if (p.kind === 'link') { window.open(p.url, '_blank', 'noopener'); return; }
-    modal(p.title || 'لقطة الشاشة', h('div', {}, h('img', { src: shotSrc(p), style: 'width:100%;border-radius:8px;border:1px solid #ddd' }), p.note ? h('p', { class: 'muted' }, p.note) : null), [], 1000);
+    modal(p.title || 'لقطة الشاشة', h('div', {}, h('img', { src: shotSrc(p), alt: (p.title || 'لقطة إثبات'), style: 'width:100%;border-radius:8px;border:1px solid #ddd' }), p.note ? h('p', { class: 'muted' }, p.note) : null), [], 1000);
   };
   const proofStrip = (f) => {
     const ps = f.proofs || [];
     if (!ps.length) return h('div', { class: 'badge', style: 'background:#fdecea;color:#b3261e;align-self:flex-start' }, '⚠ بدون إثبات');
     return h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;align-items:center' },
-      ps.filter((p) => p.kind === 'shot').slice(0, 3).map((p) => h('img', { src: shotSrc(p), title: p.title || '', style: 'height:52px;border-radius:6px;border:1px solid #ddd;cursor:zoom-in', onclick: () => openProof(p) })),
-      ps.filter((p) => p.kind !== 'shot').map((p) => h('span', { class: 'badge', style: 'background:#eef4f6;cursor:pointer', onclick: () => openProof(p) }, (KINDS[p.kind] || p.kind))),
+      ps.filter((p) => p.kind === 'shot').slice(0, 3).map((p) => h('img', { src: shotSrc(p), alt: (p.title || 'لقطة إثبات'), title: p.title || '', role: 'button', tabindex: '0', 'aria-label': 'افتح الإثبات: ' + (p.title || 'لقطة شاشة'), style: 'height:52px;border-radius:6px;border:1px solid #ddd;cursor:zoom-in', onclick: () => openProof(p), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openProof(p); } } })),
+      ps.filter((p) => p.kind !== 'shot').map((p) => h('button', { type: 'button', class: 'badge', 'aria-label': 'افتح الإثبات: ' + (KINDS[p.kind] || p.kind), style: 'background:#eef4f6;cursor:pointer;border:0;font:inherit', onclick: () => openProof(p) }, (KINDS[p.kind] || p.kind))),
       h('span', { class: 'muted', style: 'font-size:11.5px' }, f.proof_count + ' إثبات'));
   };
   const addProof = (f) => {
@@ -17573,7 +17573,7 @@ async function pageFeatures(main) {
     const ps = (f.proofs || []).map((p) => h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid #eee;padding:6px 0' },
       h('span', { class: 'badge', style: 'background:#eef4f6' }, KINDS[p.kind] || p.kind),
       h('span', { style: 'flex:1;min-width:160px' }, p.title || ''),
-      p.kind === 'shot' ? h('img', { src: shotSrc(p), style: 'height:46px;border-radius:6px;border:1px solid #ddd;cursor:zoom-in', onclick: () => openProof(p) }) : null,
+      p.kind === 'shot' ? h('img', { src: shotSrc(p), alt: (p.title || 'لقطة إثبات'), role: 'button', tabindex: '0', 'aria-label': 'افتح الإثبات: ' + (p.title || 'لقطة شاشة'), style: 'height:46px;border-radius:6px;border:1px solid #ddd;cursor:zoom-in', onclick: () => openProof(p), onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openProof(p); } } }) : null,
       p.kind === 'link' ? h('a', { class: 'btn sm ghost', href: p.url, target: '_blank', rel: 'noopener' }, 'فتح') : null,
       p.kind === 'test' ? h('button', { class: 'btn sm ghost', onclick: () => openProof(p) }, 'اقرأ') : null,
       canW ? h('button', { class: 'btn sm ghost', onclick: async () => { if (!confirm('حذف الإثبات؟')) return; try { await api('features/' + f.id + '/proofs/' + p.id, { method: 'DELETE' }); closeModal(); toast('اتحذف'); route(); } catch (e) { toast(tr(e.message), true); } } }, 'حذف') : null,
