@@ -1365,6 +1365,20 @@ const shareAge = (sec) => (sec == null ? '—' : sec < 90 ? Math.round(sec) + ' 
 async function pageShare(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'المشاركة الحية'), h('span', { class: 'sp' })));
   const box = h('div', {}); main.append(box);
+  // بند ٢٤٦: «مشاركة حية» كانت بتتبعت بضغطة يدوية كل مرة. بقى فيه إرسال تلقائي كل دقيقة طول ما
+  // الصفحة مفتوحة والمشاركة شغالة (وبيتوقف أول ما تسيب الصفحة)، ومفتاح يوقفه لو المستخدم عايز يدوي.
+  let autoTimer = null;
+  const stopAuto = () => { if (autoTimer) { clearInterval(autoTimer); autoTimer = null; } };
+  const autoOn = () => S.shareAuto !== false;
+  const startAuto = () => {
+    stopAuto();
+    if (!autoOn()) return;
+    autoTimer = setInterval(async () => {
+      if (!document.body.contains(box) || !S.meta) { stopAuto(); return; }
+      const g = await geoNow(); if (g.error) return;
+      try { await api('share/ping', { method: 'POST', body: { lat: g.lat, lng: g.lng, acc: g.acc, auto: 1 } }); } catch (e) { }
+    }, 60000);
+  };
   const draw = async () => {
     box.replaceChildren(h('div', { class: 'muted' }, 'يحمّل…'));
     let d; try { d = await api('share/mine'); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
@@ -1383,6 +1397,9 @@ async function pageShare(main) {
           h('div', {}, h('b', {}, 'عدد النبضات'), h('div', {}, String(cur.pings || 0))),
           h('div', {}, h('b', {}, 'آخر نبضة'), h('div', {}, shareAge(cur.age_seconds) + ' قبل كده')),
           h('div', {}, h('b', {}, 'بدأت'), h('div', { dir: 'ltr' }, fmtAt(cur.started_at)))),
+        h('label', { style: 'display:flex;align-items:center;gap:8px;margin-top:10px;font-size:.92em' },
+          h('input', { type: 'checkbox', checked: autoOn() ? '' : null, onchange: (e) => { S.shareAuto = !!e.target.checked; if (S.shareAuto) startAuto(); else stopAuto(); } }),
+          'إرسال موقعي تلقائي كل دقيقة (طول ما الصفحة مفتوحة)'),
         h('div', { class: 'bar', style: 'margin-top:12px;flex-wrap:wrap;gap:8px' },
           h('button', { class: 'btn', onclick: async (e) => {
             e.target.disabled = true;
@@ -1391,15 +1408,17 @@ async function pageShare(main) {
             catch (x) { err.textContent = tr(x.message); e.target.disabled = false; }
           } }, 'أرسل موقعي الآن'),
           h('button', { class: 'btn danger', onclick: async (e) => {
-            const why = prompt('سبب الإيقاف (اختياري):', ''); if (why === null) return;
+            const why = await askText('سبب الإيقاف (اختياري):', '', { ok: 'إيقاف المشاركة' }); if (why === null) return;
             e.target.disabled = true;
-            try { await api('share/stop', { method: 'POST', body: { reason: why } }); toast('توقفت المشاركة'); draw(); }
+            try { stopAuto(); await api('share/stop', { method: 'POST', body: { reason: why } }); toast('توقفت المشاركة'); draw(); }
             catch (x) { err.textContent = tr(x.message); e.target.disabled = false; }
           } }, 'إيقاف فوري'),
           cur.lat != null ? h('a', { class: 'btn ghost', href: 'https://maps.google.com/?q=' + cur.lat + ',' + cur.lng, target: '_blank', rel: 'noopener' }, 'موقعي على جوجل') : null),
         err));
+      startAuto();
       return;
     }
+    stopAuto();
     // مفيش مشاركة: نجهز البدء
     let ops = []; try { const r = await api('operations'); ops = (Array.isArray(r) ? r : (r && r.rows) || []).filter(o => ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(String(o.status || ''))).slice(0, 60); } catch (e) { ops = []; }
     const opSel = h('select', {}, h('option', { value: '' }, '— بدون نقلة (الجمهور: العمليات فقط) —'), ops.map(o => h('option', { value: o.code }, o.code + ' · ' + (o.from_place || '') + ' ← ' + (o.to_place || ''))));
