@@ -31,6 +31,9 @@ const ST = {
   // مش بتمر على from() لأن مفيش مصدر، فالثابت هنا بيسجّل الحقيقة القائمة بدل ما يزوّر مصدر مش موجود.
   POA_WAIT: 'مستني توكيل',
   POA_RAISED: 'توكيل مرفوع',
+  // قرار العميل على العربية/التسوية. **ملاحظة:** مفيش قايمة meta ليه كمان — نص حر مخزّن.
+  CLIENT_APPROVED: 'موافق',
+  CLIENT_REJECTED: 'مرفوض',
   // حالات النقلة — كلها من meta.FIXED.op_status
   OP_IN_PROGRESS: from(F.op_status, 'جاري التنفيذ', 'OP_IN_PROGRESS'),
   OP_LOADED: from(F.op_status, 'تم التحميل', 'OP_LOADED'),

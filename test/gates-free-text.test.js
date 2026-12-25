@@ -45,11 +45,19 @@ for (const [f, raws, used] of [
   ok((src.match(/STG\./g) || []).length >= 16, 'GATES-KEYED-ON-FREE-TEXT: portal.js بيستخدم ثوابت statuses في ١٦ موضع على الأقل', (src.match(/STG\./g) || []).length);
 }
 
-// ٣) الباقي مسجّل صريح (مش مسكوت عنه): portal.js لسه فيه بوابات نص حر
+// ٣) portal.js خلص: صفر مقارنة نص حر على حالات النقلة/الطلب/القرار
 {
   const src = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
-  const left = ["'موافق'", "'مرفوض'", "'مستني توكيل'"].filter((x) => src.includes(x));
-  ok(left.length > 0, 'GATES-KEYED-ON-FREE-TEXT: portal.js لسه فيه بوابات نص حر — البند مفتوح، مش مقفول', left);
+  const RAW = /(===|!==)\s*'(ملغاة|معتمد|مسودة|مرفوض|ملغي|موافق|مستني توكيل|غير نشط)'/g;
+  const left = (src.match(RAW) || []);
+  ok(left.length === 0, 'GATES-KEYED-ON-FREE-TEXT: portal.js — صفر مقارنة نص حر على الحالات', left.slice(0, 5));
+  ok((src.match(/STG\./g) || []).length >= 25, 'GATES-KEYED-ON-FREE-TEXT: portal.js بيستخدم ثوابت statuses في ٢٥ موضع على الأقل', (src.match(/STG\./g) || []).length);
+}
+
+// ٤) الثوابت اللي مالهاش قايمة meta مسجّلة صريح (مش مدّعية مصدر مش موجود)
+{
+  const st = fs.readFileSync(path.join(ROOT, 'statuses.js'), 'utf8');
+  ok(/مفيش قايمة meta/.test(st), 'GATES-KEYED-ON-FREE-TEXT: poa_state وقرار العميل مسجّلين كنص حر مالوش قايمة');
 }
 
 console.log('\ngates-free-text: ' + pass + ' ناجح، ' + fail + ' فاشل');
