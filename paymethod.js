@@ -5,11 +5,18 @@
 // القايمة من الإعدادات (lists.pay_methods) — نفس مصدر الشاشة، مش نسخة مكتوبة في الكود.
 // meta وdb بيتحملوا وقت الاستخدام — عشان الموديول يفضل قابل للاختبار من غير قاعدة
 
+// PAY-METHOD-UNVALIDATED (2026-12-25): القايمة = pay_methods ∪ payment_methods.
+// الشاشات بتستخدم الاتنين (pay_methods على الطلب، payment_methods على المصروف/العهدة/الدفتر)،
+// فلو اتفحصنا على واحدة بس كنّا هنرفض قيمة صحيحة من الشاشة التانية. المصدر لسه الإعدادات.
 function list() {
   let l = null;
   try { l = (require('./db').getSettings() || {}).lists; } catch (e) { l = null; }
-  const arr = (l && Array.isArray(l.pay_methods) && l.pay_methods.length) ? l.pay_methods : ((require('./meta').DEFAULT_LISTS || {}).pay_methods || []);
-  return arr.map((x) => String(x == null ? '' : x).trim()).filter(Boolean);
+  const def = (() => { try { return require('./meta').DEFAULT_LISTS || {}; } catch (e) { return {}; } })();
+  const pick = (k) => (l && Array.isArray(l[k]) && l[k].length ? l[k] : (def[k] || []));
+  const all = [...pick('pay_methods'), ...pick('payment_methods')];
+  const out = [];
+  for (const x of all) { const v = String(x == null ? '' : x).trim(); if (v && out.indexOf(v) < 0) out.push(v); }
+  return out;
 }
 
 // بيرجّع { ok, why, value, allowed, message } — فاضي مسموح (مش محدد، مش قيمة غلط)

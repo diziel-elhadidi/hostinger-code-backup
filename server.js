@@ -509,6 +509,9 @@ function prepare(e, input, u, existing, opts = {}) {
     // PAY-METHOD-LIST (سيناريو ٦، قرار محمد ٢٢ ديسمبر ٢٠٢٦): وسيلة السداد من القايمة — مش أي نص.
     // الحقل في meta معرّف text مش select، فتحقق القوايم العام (سطر 474) ماكانش بيشتغل عليه.
     if (e === 'offers' && 'pay_method' in out) require('./paymethod').assert(out.pay_method);
+    // PAY-METHOD-UNVALIDATED (2026-12-25): أي حقل «وسيلة سداد» على أي كيان لازم يعدي القايمة —
+    // كان الفحص على الطلب بس، فالمصروف/العهدة/الدفتر/سند التحصيل بيقبلوا أي نص («شيك مؤجل ٩٠ يوم»).
+    for (const _mk of ['pay_method', 'method']) if (_mk in out && String(out[_mk] == null ? '' : out[_mk]).trim() !== '') require('./paymethod').assert(out[_mk]);
     // TRUCK-TYPE (قرار main ٢٢ ديسمبر ٢٠٢٦): نوع الشاحنة نوع معروف — و«تريلا» قيمة صحيحة (كود trailer).
     if (e === 'offers' && 'truck_type' in out) require('./trucktype').assert(out.truck_type);
     if (e === 'custody') {
