@@ -23,7 +23,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 // ---------- 0) المتاح في القاعدة ----------
 const client = one("SELECT code, name FROM parties WHERE type IN ('عميل مباشر','عميل باطن') ORDER BY id DESC LIMIT 1");
 const dist = one('SELECT a_code, b_code, km FROM place_distances WHERE COALESCE(km,0) > 0 ORDER BY km DESC LIMIT 1');
-const truck = one('SELECT code, plate FROM trucks ORDER BY id DESC LIMIT 1');
+const truck = one('SELECT code, head_plate FROM trucks ORDER BY id DESC LIMIT 1');
 const driver = one('SELECT code, name FROM drivers ORDER BY id DESC LIMIT 1');
 
 log('— المتاح في القاعدة —');

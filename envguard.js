@@ -173,7 +173,7 @@ function check(opts) {
     // قبل كده كان بياخد أي مسار جوه RUNNER_TEMP، والتيست السلبي اللي كان المفروض يمسك ده كان محجوب.
     const ciData = isDrillDir(dataDir) && ciRoots.some((r) => r && (realDir(dataDir) === r || realDir(dataDir).startsWith(r + '/')));
     const line = 'ENV GUARD CI: code=' + codeDir + ' data=' + dataDir + ' allowed=' + (ciCode && ciData);
-    try { fs.appendFileSync('/home/u203575446/private-backups-diziel/envguard-ci.log', new Date().toISOString() + ' ' + line + '\n'); } catch (e) {}
+    try { const _f = logTarget('ci', dataDir); if (_f) fs.appendFileSync(_f, new Date().toISOString() + ' ' + line + '\n'); } catch (e) {}
     try { console.log(line); } catch (e) {}
     if (ciCode && ciData) { out.ok = true; out.ci = true; return out; }
     out.problems.push('استثناء CI اتطلب بره الـrunner: code=' + codeDir + ' data=' + dataDir);
@@ -199,6 +199,18 @@ function check(opts) {
   return out;
 }
 
+// 2026-12-22 (أمر محمد 222124503 عبر main): مفيش سجل من عملية غير برود يتكتب جوه مجلد النسخ الاحتياطية بتاع برود.
+// أي كتابة جوه مجلد فيه backup/prod-data = صف أمر و«موافق». برود بس هو اللي بيكتب في مساره، والباقي بيكتب محليًا.
+function logTarget(kind, dataDir) {
+  const local = (d) => { try { const dd = realDir(d); fs.mkdirSync(dd, { recursive: true }); return path.join(dd, 'envguard-' + kind + '.log'); } catch (e) { return null; } };
+  try {
+    if (drillActive()) { const d = process.env.DATA_DIR || dataDir; const f = d ? local(d) : null; if (f) return f; }
+    const ce = envOfCode(__dirname);
+    if (ce === 'prod' || ce === 'dashboard') return '/home/u203575446/private-backups-diziel/envguard-' + kind + '.log';
+    return local(process.env.DATA_DIR || dataDir || __dirname);
+  } catch (e) { return null; }
+}
+
 // يتنادى من db.js قبل أي شغل على القاعدة
 function assertBoot(dataDir, codeDir) {
   const r = check({ dataDir, codeDir });
@@ -211,7 +223,8 @@ function assertBoot(dataDir, codeDir) {
   if (!r.ok) {
     const msg = 'ENV GUARD: تم منع التشغيل.\n  ' + r.problems.join('\n  ') + '\n  بيانات: ' + r.dataDir + '\n  ختم: ' + (r.stamp || '-');
     try {
-      require('fs').appendFileSync('/home/u203575446/private-backups-diziel/envguard-blocked.log',
+      const _bf = logTarget('blocked', process.env.DATA_DIR || r.dataDir);
+      if (_bf) require('fs').appendFileSync(_bf,
         new Date().toISOString() + ' BLOCKED pid=' + process.pid + ' problems=' + r.problems.join(' | ').slice(0, 300) + '\n');
     } catch (_) {}
     const err = new Error(msg);

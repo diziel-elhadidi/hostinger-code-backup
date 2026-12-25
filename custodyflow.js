@@ -15,6 +15,7 @@
    والمسار الافتراضي معلّم «مؤقت» لحد ما محمد يقرر — العلامة: custody_client_ack_decided=false.
    ============================================================================ */
 const D = require('./db');
+const AL = require('./actionlog');
 
 const PARTIES = ['driver', 'client'];
 const MODES = ['electronic', 'paper', 'both'];                 // إلكتروني | ورقي | الاتنين
@@ -31,15 +32,43 @@ const DEFAULTS = {
   custody_client_ack_decided: false,   // false = القرار (٧) لسه معلّق → المسار الافتراضي «مؤقت»
 };
 
+// 2026-12-23: قيمة إعداد غلط كانت بترجع الافتراضي **بصمت** — يعني مسار الإقرار يتغيّر
+// من غير ما حد يعرف. بقت (١) تتسجل في سجل الحركة مرة واحدة لكل قيمة، و(٢) ترجع في
+// cfg().invalid، و(٣) الحفظ نفسه بيرفضها (server.js). الافتراضي لسه بيتقرأ عشان
+// البوابة ما تقعش، بس مش بصمت.
+const _cfgLogged = new Set();
 function cfg() {
   const S = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
-  const pick = (k, ok, def) => (ok.includes(S[k]) ? S[k] : (ok.includes(def) ? def : ok[0]));
+  const bad = [];
+  const pick = (k, ok, def) => {
+    const v = S[k];
+    if (v == null || v === '') return ok.includes(def) ? def : ok[0];
+    if (ok.includes(v)) return v;
+    bad.push({ key: k, value: String(v), allowed: ok.slice() });
+    return ok.includes(def) ? def : ok[0];
+  };
   const mode = pick('custody_client_ack_mode', MODES, DEFAULTS.custody_client_ack_mode);
   const signer = pick('custody_client_ack_signer', SIGNERS, DEFAULTS.custody_client_ack_signer);
-  const gateOn = S.custody_client_ack_gate == null ? DEFAULTS.custody_client_ack_gate : !!S.custody_client_ack_gate;
-  const decided = S.custody_client_ack_decided == null ? DEFAULTS.custody_client_ack_decided : !!S.custody_client_ack_decided;
+  // 2026-12-23: `!!S.custody_client_ack_gate` كان بيقرا 'false' و'0' كـtrue — اللي بيطفي
+  // البوابة من قيمة محفوظة كنص فاكرها مطفية وهي شغالة. بقت قراءة صريحة لكل صيغة.
+  const _boolSetting = (k, def) => {
+    const v = S[k];
+    if (v === true || v === 1 || v === '1' || v === 'true' || v === 'نعم' || v === 'on') return true;
+    if (v === false || v === 0 || v === '0' || v === 'false' || v === 'لا' || v === 'off') return false;
+    if (v == null || v === '') return def;
+    bad.push({ key: k, value: String(v), allowed: ['true', 'false'] });
+    return def;
+  };
+  const gateOn = _boolSetting('custody_client_ack_gate', DEFAULTS.custody_client_ack_gate);
+  const decided = _boolSetting('custody_client_ack_decided', DEFAULTS.custody_client_ack_decided);
+  for (const b of bad) {
+    const sig = b.key + '=' + b.value;
+    if (_cfgLogged.has(sig)) continue; _cfgLogged.add(sig);
+    try { AL.log({ surface: 'settings', action: 'custody_setting_invalid', entity: 'settings', entity_id: b.key, before: b.value, after: null, detail: 'قيمة إعداد عهدة غير صالحة — اتقرأ الافتراضي (' + b.allowed.join(' / ') + ')', request_id: 'custody_cfg_invalid_' + b.key }); } catch (e) {}
+    try { D.audit('system', 'custody_setting_invalid', 'settings', b.key, { value: b.value, allowed: b.allowed }); } catch (e) {}
+  }
   return {
-    mode, signer, gate: gateOn, decided,
+    mode, signer, gate: gateOn, decided, invalid: bad,
     mode_ar: MODE_AR[mode], signer_ar: SIGNER_AR[signer],
     // علامة «مؤقت»: القرار لسه معلّق، أو الإعداد مش متحفوظ من شاشة الإعدادات
     temporary: !decided,
@@ -136,6 +165,34 @@ function sync(op) {
   if (n) { try { D.bump(); } catch (e) { try { require('./procsafe').note('bump_failed', e, { where: 'custodyflow.js:sync' }); } catch (x) { console.error('custodyflow: D.bump() فشل بعد تحديث العهدة — الكاش ممكن يفضل قديم: ' + ((e && e.message) || e)); } } }
   if (failed) throw new Error('custodyflow: فشل تحديث ' + failed + ' صف عهدة — المكان/الوقت مش متزامن: ' + ((lastErr && lastErr.message) || lastErr));
   return { updated: n, arrival: arr };
+}
+
+// ---- سجل العهدة التلقائي ----
+// 2026-12-23 (قرار محمد): «هل توجد عهدة قبل التحرك؟ = نعم» معناها النقلة دي فيها عهدة،
+// فالسجل بيتخلق **تلقائي** — من غير أي مبلغ (مفيش التزام مالي على حد)، والإقرار نفسه
+// بيفضل بإيد السواق والعميل بالنص والبصمة. الهدف: موظف التشغيل مايتقفلش بـ«مفيش سجل
+// عهدة ساري» وهو مش عارف إنه لازم يعمل سجل تاني.
+function ensureRecord(op, u) {
+  const code = String(op || '').trim().toUpperCase(); if (!code) return null;
+  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody, from_place, from_place_id FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  if (!o || String(o.has_custody || '') !== 'نعم') return null;
+  let rows = []; try { rows = custodyRows(code); } catch (e) { rows = []; }
+  if (rows.length) return null;   // فيه سجل ساري — مفيش حاجة نضيفها
+  // مكان العهدة = مكان التحميل على النقلة (والوقت بيتسجل من وصول السواق للتحميل في sync)
+  let place = String(o.from_place || '').trim() || null;
+  if (o.from_place_id) { try { const p = D.db.prepare('SELECT name FROM places WHERE code=?').get(String(o.from_place_id)); if (p && p.name) place = String(p.name); } catch (e) {} }
+  const by = (u && (u.username || u)) || 'system';
+  const id = D.insert('custody', {
+    date: (require('./cairoday').todayISO ? require('./cairoday').todayISO() : new Date().toISOString().slice(0, 10)),
+    operation: code,
+    side: 'العميل فقط',
+    amount: 0,
+    notes: 'عهدة معلنة تلقائيًا عند تفعيل «هل توجد عهدة قبل التحرك؟» — مفيش مبلغ مسجل.',
+    custody_place: place,
+    custody_place_source: place ? 'النقلة' : null,
+  }, by);
+  try { D.audit(by, 'custody_record_auto', 'operations', code, { custody: id, place, amount: 0 }); } catch (e) {}
+  return id;
 }
 
 // ---- الإقرارات ----
@@ -254,7 +311,7 @@ function gate(op) {
   const code = String(op || '').trim().toUpperCase();
   // ملاحظة: c_custody / s_custody أعمدة محسوبة مش مخزّنة — العهدة بتتقرا من سجلها (custodyRows).
   // TEST-FILTER: صف النقلة الواحدة بكودها (بوابة التحرك) — مش قايمة ولا عدّاد
-  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody, custody_confirms FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
   if (!o) return { ok: false, required: false, conditions: [], blocked: ['النقلة غير موجودة'], code: 'no_operation' };
   const rows = custodyRows(code);
   const required = String(o.has_custody || '') === 'نعم' || rows.length > 0;
@@ -266,9 +323,10 @@ function gate(op) {
   const arr = arrival(code);
   const place = String(head.custody_place || '').trim() || String(arr.place || '').trim();
   const at = String(head.custody_at || '').trim() || String(arr.at || '').trim();
+  // قرار محمد ٢٠٢٦-١٢-٢٣: الباب الخلفي legacyOk اتشال — صف قديم في custody_confirms ماكانش
+  // إقرار بالسواق، وكان بيعدّي البوابة كأنه أقر. الرقم اللي أكّد القرار: ١٢٨ صف في operations،
+  // كلهم custody_confirms = NULL، و custody_acks = ٠ صف ⇒ مفيش إقرار قديم محتاج المسامحة.
   const dAck = ackOf(code, 'driver');
-  let legacy = []; try { legacy = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch (e) { legacy = []; }
-  const legacyOk = Array.isArray(legacy) && legacy.some((x) => x && CUST_STAGES.includes(x.stage));
   const cAck = ackOf(code, 'client');
   const delegation = { name: head.delegate_name || '', role: head.delegate_role || '', at: head.delegate_at || '', doc: head.delegate_doc || '' };
   const needsDelegation = !!(cAck && cAck.signer_kind === 'delegate');
@@ -280,7 +338,7 @@ function gate(op) {
   const conditions = [
     { key: 'custody_record', no: 1, ok: rows.length > 0, label: 'سجل عهدة ساري على النقلة', reason: rows.length ? null : 'مفيش سجل عهدة ساري على النقلة (كل السجلات ملغاة أو مرفوضة)' },
     { key: 'place_time', no: 2, ok: !!(place && at), label: 'مكان العهدة ووقتها مسجلين', reason: place && at ? null : 'مكان العهدة أو وقتها مش مسجلين — بيتاخدوا من مرحلة «الوصول للتحميل» أو يتكتبوا على سجل العهدة' },
-    { key: 'driver_ack', no: 3, ok: !!dAck || legacyOk, label: 'إقرار السواق باستلام العهدة', reason: (dAck || legacyOk) ? null : 'السواق ما أقرش باستلام العهدة' },
+    { key: 'driver_ack', no: 3, ok: !!dAck, label: 'إقرار السواق باستلام العهدة', reason: dAck ? null : 'السواق ما أقرش باستلام العهدة' },
     { key: 'delegation', no: 4, ok: delegationOk, label: 'تفويض بالنيابة (لو اللي أقر مفوَّض)', reason: delegationOk ? null : 'الإقرار من مفوَّض من غير تفويض مكتوب (اسم / صفة / وقت)' },
     { key: 'client_ack', no: 5, ok: !!(cAck && modeOk && paperOk && signerOk), label: 'إقرار العميل بدفع العهدة', reason: clientAckReason(cAck, c, modeOk, paperOk, signerOk) },
   ];
@@ -366,7 +424,7 @@ function clientIp(req) { try { return require('./netip').clientIp(req); } catch 
 
 module.exports = {
   DEFAULTS, MODES, SIGNERS, MODE_AR, SIGNER_AR, CUST_STAGES,
-  ensure, cfg, arrival, custodyRows, sync, ackOf, acksOf,
+  ensure, cfg, arrival, custodyRows, sync, ensureRecord, ackOf, acksOf,
   recordDriverAck, recordClientAck, recordDelegation, voidAck,
   gate, summary, route,
 };

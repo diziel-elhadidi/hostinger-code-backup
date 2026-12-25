@@ -88,7 +88,17 @@ const isDisabledRole = (r) => DISABLED_ROLES.includes(clean(r));
 // والدور المحوَّل (role) للسلوك التشغيلي بس. متحكّم فيه بإعداد perm_by_role_full (الافتراضي مقفول).
 function gateOn() { try { return require('./db').getSettings().perm_by_role_full === true; } catch (e) { return false; } }
 function gateRole(u, on) {
-  const v = view(u); if (!v) return '';
+  const v = view(u);
+  // ٢٢ ديسمبر ٢٠٢٦: مفيش دور = مفيش صلاحية (رفض)، بس «مش قادر أحدد» بيتسجل كخطأ مش كرفض صامت.
+  if (!v) { try { require('./orgteam').logUnresolved(u, 'gateRole:null', {}); } catch (e) {} return ''; }
+  // ٢٢ ديسمبر ٢٠٢٦: view() بترجّع كائن دائمًا، فالحالة الحقيقية «الدور اتحوّل لسلسلة فاضية» = مش قادر أحدد.
+  // صاحب الحساب مستثنى (بيعدّي من isPrincipal مش من الدور) عشان ما يتسجلش خطأ كل نداء.
+  if (!v.role) {
+    let principal = false;
+    try { principal = require('./orgteam').isPrincipal(u) === true; } catch (e) {}
+    if (!principal) { try { require('./orgteam').logUnresolved(u, 'gateRole', {}); } catch (e) {} }
+    return '';
+  }
   return (v.lead && (on === undefined ? gateOn() : on)) ? clean(v.role_full) : v.role;
 }
 // H12: الحارس الوحيد لصلاحيات الكيانات. مقفول = نفس السلوك القديم. شغّال = مدير القسم بدوره الكامل،
