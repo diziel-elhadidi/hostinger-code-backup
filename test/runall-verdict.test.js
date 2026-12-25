@@ -21,6 +21,16 @@ const cases = [
   ['3 ناجح، 2 فاشل', 0, 'FAIL', 'ملخص فيه فشل = فشل'],
   ['', 0, 'FAIL', 'مفيش أي دليل = no-verdict'],
   ['SKIP مش شرط متحقق', 2, 'SKIP', 'كود ٢ + SKIP = تخطّي'],
+  // لهجات الشجرة الحقيقية (MARK-DIALECTS)
+  ['OK 103 — 30/30 فحص: صفحة كيف نعمل معك', 0, 'OK', 'لهجة «OK — N/N فحص» = نجاح'],
+  ['PASS key has an expiry\nPASS key auto-deactivates\n433: 13 passed, 0 failed', 0, 'OK', 'لهجة «PASS + N passed, M failed» = نجاح'],
+  ['PASS a\nFAIL b — reason\n433: 12 passed, 1 failed', 0, 'FAIL', 'لهجة «FAIL + passed/failed» مع خروج ٠ = فشل'],
+  ['RESULT PASS 7/7', 0, 'OK', '«RESULT PASS 7/7» = نجاح'],
+  ['RESULT FAIL 0/1', 1, 'FAIL', '«RESULT FAIL» = فشل'],
+  ['YES no user -> null\nRESULT YES pass=10 fail=0', 0, 'OK', 'لهجة «YES + pass=10 fail=0» = نجاح'],
+  ['NO — الشرط مافيش\nRESULT YES pass=9 fail=1', 0, 'FAIL', 'لهجة «NO + pass=9 fail=1» = فشل'],
+  ['كله نجح (247 سطر فيه noTest · 851 ملف)', 0, 'OK', '«كله نجح» = نجاح'],
+  ['OK — مفيش أي دالة متعرّفة مرتين', 0, 'OK', '«OK —» في أول السطر = نجاح'],
 ];
 for (const [out, rc, want, label] of cases) {
   const j = M.judge(out, rc);
