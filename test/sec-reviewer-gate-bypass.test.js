@@ -42,6 +42,7 @@ stubModules();
 const D = require('../db');
 try { D.db.exec('PRAGMA busy_timeout=5000'); } catch (e) { }
 try { D.setSetting('twofa_gate_off', '1'); } catch (e) { }   // بوابة الـ2FA مش موضوع الاختبار
+try { D.setSetting('portal_login_otp', false); } catch (e) { }   // دخول حساب البوابة بكلمة السر بس في الاختبار
 
 const { server } = require('../server');
 const RG = require('../reviewgate');
