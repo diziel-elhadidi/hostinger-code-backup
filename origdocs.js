@@ -42,6 +42,9 @@ function validate({ method, ref, holder, state }) {
   if (state != null && STATES.indexOf(String(state)) < 0) throw err(400, 'حالة المستند لازم واحدة من: ' + STATES.join(' · '));
   const m = String(method || '');
   if (isPhysical(m) && !String(ref || '').trim()) throw err(400, 'رقم الإرسالية إجباري مع الكوريير أو البريد');
+  // UJ-PAY-04-1 (٢٥ ديسمبر ٢٠٢٦): المستند الورقي لازم يبقى معروف مين استلمه — مش رقم إرسالية بس.
+  //   الرقمي (صورة وواتساب وتوقيع إلكتروني) مالوش حيازة فيزيائية، فمش بيتطلب مسؤول.
+  if (isPhysical(m) && !String(holder == null ? '' : holder).trim()) throw err(400, 'المستند ورقي — لازم اسم اللي استلمه (المسؤول عن المستند)');
   if (holder != null && String(holder).trim().length < 3) throw err(400, 'اكتب اسم المسؤول عن المستند (٣ حروف على الأقل)');
   return true;
 }
