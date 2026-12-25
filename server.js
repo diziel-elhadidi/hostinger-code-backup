@@ -492,7 +492,7 @@ function prepare(e, input, u, existing, opts = {}) {
   for (const f of def.fields) {
     if (f.computed || f.auto || f.noform) continue;
     if (!(f.k in input)) continue;
-    if (!(f.edit || def.editDefault || (existing ? def.update : def.create)).includes(u.role) || (f.not && f.not.includes(u.role))) {
+    if (!require('./fieldgate').canWriteField(f, u, def, existing, opts)) {   // PORTAL-FAKE-SALES-ROLE: قايمة صريحة (allowFields) بدل رول مزوّر
       const _opsConv = (e === 'offers' && u.role === 'operations' && f.k === 'status' && String(input[f.k] || '') === 'تم الاتفاق');   // EX-092: مدير التشغيل يحوّل طلب معتمد لأمر شغل (المسار الضيق فوق بيمنع أي حقل تاني)
       if (!_opsConv && ((f.fin && !finSee(u, f)) || (f.not && f.not.includes(u.role)))) throw forbid('لا تملك صلاحية تعديل البيانات المالية');   // حقل لا يراه المستخدم: الرفض واحد مهما كانت القيمة (لا يُستدل منه على القيمة المخزنة)
       if (!_opsConv && existing && String(existing[f.k] ?? '') !== String(input[f.k] ?? '')) throw forbid(`لا تملك صلاحية تعديل: ${f.l}`); if (!_opsConv) continue; }
