@@ -697,6 +697,27 @@ function prepare(e, input, u, existing, opts = {}) {
     const ST = M.FIXED.lead_stages, sent = ST.indexOf('تم إرسال العرض');
     if (ld && !ld.client && !existing && ST.indexOf(ld.stage) < sent) { const prevAfter = after; after = (code) => { if (prevAfter) prevAfter(code); D.update('leads', ld.code, { stage: ST[sent] }, u.username); D.audit(u.username, 'lead_stage', 'leads', ld.code, { from: ld.stage, to: ST[sent], offer: code }); }; }
   }
+  // COLLECT-BLOCKREASON-MISSING (٢٥ ديسمبر ٢٠٢٦ · مسار العميل): بوابة إيقاف الطلبات الجديدة.
+  // كانت متنادية من جوه فرع الـledger بس (server.js:1015 جوّه if (e === 'ledger'))، فطلب جديد على
+  // /api/offers عمره ما عدّى عليها — الدالة موجودة والبوابة ميتة. النداء هنا على مسار إنشاء العرض نفسه،
+  // بنفس الوضع (credit_gate_mode) ونفس الاستثناء (مسؤول مالي + سبب مكتوب ٥ حروف مسجل في التدقيق).
+  if (e === 'offers' && !existing && full.client) {
+    const _cgMode = (() => { try { return require('./collect').creditMode(); } catch (er) { return 'off'; } })();
+    let _cb = { blocked: false, why: '' };
+    try { _cb = Object.assign({ error: false }, require('./collect').blockReason(full.client, require('./credit-gate').orderValue(full), { payTerms: full.pay_terms })); }
+    catch (er) {
+      const _m = String((er && er.message) || er);
+      try { D.audit((u && u.username) || 'system', 'credit_gate_error', 'offers', full.client, { msg: _m.slice(0, 200), mode: _cgMode }); } catch (e2) { }
+      _cb = { blocked: _cgMode === 'block', why: 'تعذر حساب حد الائتمان للعميل ' + full.client + ' — ' + _m.slice(0, 120), error: true };
+    }
+    if (_cb.why) { try { D.audit((u && u.username) || 'system', _cb.error ? 'credit_gate_error' : 'credit_warn', 'offers', full.client, { mode: _cgMode, why: String(_cb.why).slice(0, 300), limit: _cb.limit, open: _cb.open, after: _cb.after }); } catch (e2) { } }
+    if (_cb.blocked && _cgMode === 'block') {
+      const _why = String(input.credit_override || '').trim();
+      const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
+      if (!(_boss && _why.length >= 5)) throw bad('العميل ' + full.client + ' موقوف عن الطلبات الجديدة: ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٥ حروف) في (credit_override) وبيتسجل في التدقيق.' : ''));
+      const prevC = after; after = (code) => { if (prevC) prevC(code); D.audit(u.username, 'credit_override', 'offers', code, { client: full.client, why: _cb.why, reason: _why.slice(0, 300) }); };
+    }
+  }
   if (e === 'offers' && existing && existing.status === 'تم الاتفاق' && full.status !== 'تم الاتفاق') { if (comp.R.operations.some(o => o.offer === existing.code)) throw bad('لا يمكن تغيير حالة عرض عليه عمليات منفذة'); }
   // ---- طريقة الحساب في عرض العميل: بالكمية (وزن / عدد / إيجار يومي / شهري) لازم معاها الكمية المتفق عليها قبل التحميل. سعر الشاحنة = سعر الوحدة × الكمية ----
   if (e === 'offers' && full.calc) {
