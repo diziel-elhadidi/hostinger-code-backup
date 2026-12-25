@@ -11898,6 +11898,21 @@ function closeFacts(c, s, mny) {
     h('div', {}, h('span', {}, 'إثبات التسليم'), pod.ok === true ? ('موجود' + (pod.via === 'pod' ? ' — مستند POD' : pod.via === 'bol' ? ' — بوليصة موقّعة' : '')) : 'غير متاح'),
     h('div', {}, h('span', {}, 'حق صاحب العربية'), own.locked === true ? ('محجوز' + (own.amount != null ? ' — ' + mny(own.amount) : '')) : 'غير محجوز'));
 }
+// UI-138 (قرار محمد ٢٥ ديسمبر): العميل كان بيشوف «ناقص إثبات التسليم» ومايقدرش يفتح الصورة/التوقيع من صفحة الرحلة.
+//   الصندوق ده بيجيب مستندات الرحلة من نفس مصدر «غرفتي» (portal/client-room) ويفتحها، ولو الإثبات لسه مرفوعش بيقولها بوضوح.
+function podBoxFor(code, hasPod) {
+  const wrap = h('div', { class: 'panel', style: 'margin:8px 0' },
+    h('h4', { style: 'margin:0 0 6px' }, 'إثبات التسليم (POD)'),
+    h('div', { class: 'muted', style: 'font-size:12px' }, hasPod ? 'مرفوع — بيتحمّل من هنا.' : 'لسه مرفوعش. أول ما يترفع هيظهر هنا وفي «غرفتي».'),
+    h('div', { class: 'dz-acts', style: 'margin-top:6px' }, h('a', { class: 'btn ghost sm', href: '#/room' }, 'افتح «غرفتي» — مستندات الرحلة')));
+  const listBox = h('div', { style: 'margin-top:6px' }); wrap.append(listBox);
+  api('portal/client-room').then((d) => {
+    const docs = ((d && d.docs) || []).filter((x) => String((x && (x.op || x.code || x.ref)) || '') === String(code) || String((x && x.name) || '').indexOf(String(code)) >= 0);
+    if (!docs.length) return;
+    listBox.replaceChildren(...docs.map((x) => h('a', { class: 'rv-doc', href: x.url, target: '_blank', rel: 'noopener', style: 'display:block;padding:8px 0;border-bottom:1px solid #eef1f5' }, h('b', {}, x.name || 'مستند'), h('span', { class: 'muted' }, ' · ' + (x.kind || '') + ' · ' + String(x.at || '').slice(0, 10)))));
+  }).catch(() => { });
+  return wrap;
+}
 function closeBox(s) {
   const c = s.close; if (!c) return null;
   const mny = (v) => pMoney(v, s.currency);
@@ -11945,6 +11960,7 @@ async function portalShipment(code) {
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(s)), h('div', { class: 'muted' }, `رحلة ${s.code} • بدأت ${fmtDate(s.start_date)}`), null   /* 2026-12-14: شريط الـ١٢ مرحلة القديم اتشال — الستيبر بقى ١٠ مراحل من السيرفر */, stepper(s, s.stages, times)),
     (s.accept && s.accept.can_act) ? ownerAcceptBox(s) : null,
     (s.close && (s.close.need || s.close.decided)) ? closeBox(s) : null,
+    podBoxFor(s.code, String(s.pod || '') === 'مرفوع' || s.pod === true),
     s.settle_status && s.settle_status !== 'معتمد للصرف' && s.stage === 3 ? h('div', { class: 'asst-chk warn' }, s.settle_status === 'ناقص إثبات التسليم' ? 'مستحق الرحلة هيتحسب لك بعد رفع إثبات التسليم (إيصال الاستلام) واعتماد الحسابات. ابعته للشركة أو خلّي السائق يرفعه من تطبيقه.' : 'مستحق الرحلة تحت التسوية عند الحسابات.') : null,
     s.client_ok ? h('div', { class: 'panel truck-ok' }, h('h4', {}, 'السيارة المرشحة لرحلتك'), h('div', { class: 'info' }, row('لوحة الشاحنة', s.plate), row('نوع السيارة', s.truck_type), row('لوحة المقطورة', s.trailer), row('السائق', s.driver_name)),
       s.client_ok === 'موافق' ? h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'وافقت على السيارة') : !s.can_decide ? h('span', { class: 'badge' }, s.client_ok) : [
