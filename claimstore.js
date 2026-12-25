@@ -22,8 +22,15 @@ const STAFF = ['admin', 'executive', 'accountant', 'operations', 'sales'];
 const MANAGERS = ['admin', 'executive', 'accountant'];
 let _ok = false;
 
+// ٢٥ ديسمبر ٢٠٢٦ (UJ-CLAIM-01): الـmemo لوحده كان بيكذب — أول نداء بيعمل الجدول وبيعلّم _ok،
+// وبعد كده لو الجدول مشي (استرجاع قاعدة · حذف) ensure() بترجع فورًا والراوت بيرجّع ٢٠٠ بقايمة فاضية
+// وهو فاكر إنه ضمن الجدول. البوابة بقت تتحقق من الجدول نفسه مش من الذاكرة.
+function hasTable() {
+  try { return !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='claims'").get(); } catch (e) { return false; }
+}
+
 function ensure() {
-  if (_ok) return;
+  if (_ok && hasTable()) return;
   D.db.exec(`CREATE TABLE IF NOT EXISTS claims (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     code TEXT UNIQUE,
