@@ -14,6 +14,30 @@ const FUEL = require('./fuel');   // وحدة الوقود (بترو اب): تس
 const OT = require('./orgteam');   // UJ-ORG-16..22: أدوار فريق الوكيل والمالك وصلاحياتهم وسجل تدقيقهم
 try { require('./transportplans').ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:transportplans' }); }
 
+// CREDIT-LIMIT-NOT-ON-PORTAL-PATH (٢٥ ديسمبر ٢٠٢٦): بوابة حد الائتمان على مسار البوابة.
+//   بتحترم credit_gate_mode حرفيًا: off = مفيش فحص · warn = سطر تدقيق والطلب بيعدي (الافتراضي) · block = منع
+//   باستثناء مسؤول مالي بسبب مكتوب ٥ حروف. مش بتغيّر أي قاعدة فلوس — نفس collect.blockReason وcredit-gate.
+const portalCreditGate = (partyCode, u, input, value) => {
+  const out = { mode: 'off', blocked: false, why: '', boss: false };
+  let mode = 'off';
+  try { mode = require('./collect').creditMode(); } catch (e) { mode = 'off'; }
+  out.mode = mode;
+  if (mode === 'off') return out;
+  let cb = { blocked: false, why: '' };
+  try { cb = Object.assign({ error: false }, require('./collect').blockReason(partyCode, value, { payTerms: (input && input.pay_terms) })); }
+  catch (e) { const m = String((e && e.message) || e); cb = { blocked: mode === 'block', why: 'تعذر حساب حد الائتمان للعميل ' + partyCode + ' — ' + m.slice(0, 120), error: true }; }
+  if (cb.why) { try { D.audit((u && u.username) || 'system', cb.error ? 'credit_gate_error' : 'credit_warn', 'offers', partyCode, { mode, why: String(cb.why).slice(0, 300), limit: cb.limit, open: cb.open, order: cb.order, after: cb.after, path: 'portal/requests' }); } catch (e) { } }
+  out.why = cb.why || '';
+  out.limit = cb.limit; out.open = cb.open; out.order = cb.order; out.after = cb.after;
+  if (cb.blocked && mode === 'block') {
+    const why = String((input && input.credit_override) || '').trim();
+    let boss = false; try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
+    out.boss = !!boss;
+    out.blocked = !(boss && why.length >= 5);
+  }
+  return out;
+};
+
 // DEF-RADAR-01 (٢٥ ديسمبر ٢٠٢٦): نبضة السواق بتتحفظ في truck_positions (رادار العمليات) كمان،
 // مش في device_locs بس — فالرادار بيقرا المصدرين وياخد الأحدث، والقِدَم بيتقاس على الأحدث.
 const radarFresh = (dev, tp) => {
@@ -1818,6 +1842,10 @@ async function route(ctx) {
         //   block = 400 بالسبب · warn = صف تدقيق والطلب يعدّي · off = مفيش فحص. الافتراضي warn زي ما هو.
         try { require('./collect').guard(party.code, u, b || {}); }
         catch (e) { if (e && e.status === 400) throw bad(e.message); throw e; }
+        // CREDIT-LIMIT-NOT-ON-PORTAL-PATH (٢٥ ديسمبر ٢٠٢٦): نفس بوابة حد الائتمان اللي في server.js:707،
+        //   بس على مسار طلب العميل من البوابة (كانت ناقصة خالص).
+        { const _g = portalCreditGate(party.code, u, b || {}, require('./credit-gate').orderValue(b || {}));
+          if (_g.blocked) throw bad('العميل ' + party.code + ' موقوف عن الطلبات الجديدة: ' + _g.why + '.' + (_g.boss ? ' لو ده استثناء إداري، اكتب السبب (٥ حروف على الأقل).' : '')); }
         if (!String(b.from_place || '').trim() || !String(b.to_place || '').trim()) throw bad('اكتب مكان التحميل ومكان التسليم');
         if (!(Number(b.tons) > 0)) throw bad('اكتب حمولة الطلب بالطن — الوزن هو الأساس الذي يُحدد عليه السعر.');
         if (!String(b.truck_type || '').trim()) throw bad('اختار نوع النقل — إجباري في الطلب.');
@@ -3056,7 +3084,7 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
+module.exports = { portalCreditGate, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {
