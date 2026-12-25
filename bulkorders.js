@@ -190,6 +190,7 @@ function commit(b, u) {
       x.db.exec('SAVEPOINT bulkorders_row');
       try {
         const out = Object.assign({ status: 'جديد', trucks_needed: 1 }, r.out);
+        require('./createguard').guard(out.client, u || {}, {}, { value: Number(out.price) || Number(out.unit_price) || 0, where: 'bulkorders' });
         const code = x.insert('offers', out, (u && (u.username || u.name)) || 'bulk');
         x.db.exec('RELEASE bulkorders_row');
         created.push({ row: r.row, code });
