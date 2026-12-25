@@ -60,9 +60,41 @@ function screens() {
 
 // ---------- ٣+٤) السيرفر ----------
 async function http(base, p, cookie) {
-  const r = await fetch(base + p, { headers: cookie ? { cookie } : {} });
-  let body = ''; try { body = await r.text(); } catch (e) {}
-  return { status: r.status, body };
+// 2026-12-23 (أمر main): السيرفر هنا على 127.0.0.1 وfetch كان بيعلّق للأبد — البوكس اللي بيتشغل
+// عليه التيست (Hostinger/cagefs) مافيهوش loopback: listen بينجح بس fetch بيفشل (FETCH_ERR).
+// الحل: نفس السيرفر على unix socket، والنداءات بـhttp.request({socketPath}). شغال في CI كمان.
+const SOCK = path.join(ROOT, '.testdata-regression', 'srv.sock');
+function reqRaw(method, p, cookie, bodyObj) {
+  return new Promise((resolve, reject) => {
+    const headers = {};
+    if (cookie) headers.cookie = cookie;
+    let payload = null;
+    if (bodyObj !== undefined) {
+      payload = Buffer.from(JSON.stringify(bodyObj));
+      headers['content-type'] = 'application/json';
+      headers['x-requested-with'] = 'app';
+      headers['content-length'] = String(payload.length);
+    }
+    headers.connection = 'close';   // 2026-12-23: السيرفر كان بيقفل الـsocket قبل ما الرد يكتمل (ECONNRESET)
+    const rq = httpMod.request({ socketPath: SOCK, path: p, method, headers }, (res) => {
+      let b = ''; res.setEncoding('utf8');
+      res.on('data', (d) => { b += d; });
+      res.on('end', () => resolve({ status: res.statusCode, body: b, setCookie: res.headers['set-cookie'] || [],
+        ok: res.statusCode >= 200 && res.statusCode < 300, text: async () => b }));
+    });
+    rq.on('error', (e) => {
+      // 2026-12-23: السيرفر بيقفل الاتصال في نص الطلب. ده مش استثناء يوقع الران —
+      // بيتسجّل رد بحالة 0، والسويب بيعتبره فشل باسم CONN_RESET (مش نجاح).
+      const code = (e && (e.code || e.message)) || 'ERR';
+      resolve({ status: 0, body: 'CONN_RESET:' + code, setCookie: [], ok: false, text: async () => 'CONN_RESET:' + code });
+    });
+    rq.setTimeout(20000, () => rq.destroy(new Error('REQ_TIMEOUT ' + p)));
+    if (payload) rq.write(payload);
+    rq.end();
+  });
+}
+  const r = await reqRaw('GET', p, cookie);
+  return { status: r.status, body: r.body };
 }
 
 async function live() {
