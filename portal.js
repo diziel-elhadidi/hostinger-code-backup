@@ -424,10 +424,18 @@ function clientDuesFor(code) {
     let sn = {}; try { sn = JSON.parse(r.snapshot || '{}'); } catch (e) { sn = {}; }
     const total = Number((sn.money || sn).client_prevat); if (!(total > 0)) continue;
     let paid = 0; try { paid = Number(D.db.prepare("SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'").get(r.id).s) || 0; } catch (e) { paid = 0; }
-    const ms = order.map(k => ({ k, label: EKm.MILESTONES[k], due: EKm.milestoneDue({ total, paidTotal: paid, milestone: k }) }));
+    // EASYCASH-FEE-NOT-ON-CLIENT (قرار محمد ٢٥ ديسمبر · عبر main): العميل يشوف الخيارين قبل ما يختار —
+    // إيزي كاش بالمبلغ + الرسم كسطر منفصل، وتحويل بنكي بدون رسوم. الرسم من إعداد واحد (paylink.feeFor)
+    // وبيتحسب وقت العرض بس، فمفيش أي أثر على دفعة قديمة أو مبلغ مخزّن.
+    const ms = order.map(k => { const due = EKm.milestoneDue({ total, paidTotal: paid, milestone: k }); const fee = PLm.feeFor(due); return { k, label: EKm.MILESTONES[k], due, fee, total: Math.round((due + fee) * 100) / 100 }; });
     const next = ms.find(m => m.due > 0) || null;
+    const payOptions = next ? [
+      { k: 'easykash', label: 'إيزي كاش (أونلاين)', amount: next.due, fee: next.fee, total: next.total },
+      { k: 'bank', label: 'تحويل بنكي', amount: next.due, fee: 0, total: next.due, no_fee: true },
+    ] : null;
+    const bankAccounts = (() => { try { return D.db.prepare('SELECT label,bank,account_no,iban,currency FROM bank_accounts WHERE COALESCE(active,1)=1 AND COALESCE(is_test,0)=0 ORDER BY id LIMIT 3').all(); } catch (e) { return []; } })();
     let link = null; try { const l = D.db.prepare('SELECT * FROM bol_pay_links WHERE bol_id=? ORDER BY id DESC LIMIT 1').get(r.id); if (l) link = { state: PLm.stateOf(l), milestone: l.milestone, amount: l.amount, at: l.created_at, token: l.pay_token }; } catch (e) { link = null; }
-    out.push({ bol_no: r.bol_no, op_code: r.op_code, total, paid, remaining: Math.max(0, Math.round((total - paid) * 100) / 100), next, milestones: ms, link });
+    out.push({ bol_no: r.bol_no, op_code: r.op_code, total, paid, remaining: Math.max(0, Math.round((total - paid) * 100) / 100), next, pay_options: payOptions, bank_accounts: bankAccounts, milestones: ms, link });
   }
   return out;
 }

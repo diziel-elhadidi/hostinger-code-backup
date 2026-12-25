@@ -11794,11 +11794,18 @@ async function portalDuesPanel(methodLabel) {
   if (!d.enabled) box.append(h('div', { class: 'asst-chk warn' }, h('span', {}, 'الدفع أونلاين سيتفعّل قريباً. حتى يتفعّل يمكنك السداد بالطريقة المتفق عليها مع الشركة.')));
   for (const x of list) {
     const st = x.link && STL[x.link.state];
+    // EASYCASH-FEE-NOT-ON-CLIENT (قرار محمد ٢٥ ديسمبر · عبر main): العميل يشوف الخيارين قبل ما يختار —
+    // إيزي كاش بالمبلغ + الرسم كسطر منفصل، وتحويل بنكي بدون رسوم. الرسم بيتحسب وقت العرض بس (مفيش أثر على دفعة قديمة).
+    const payBox = (x.next && (x.pay_options || []).length) ? (() => {
+      const lines = (x.pay_options || []).map(o => h('div', {}, h('b', {}, o.label + ': '), pMoney(o.total), o.fee > 0 ? h('span', { class: 'muted' }, ' (منهم ' + pMoney(o.fee) + ' رسم إيزي كاش)') : h('span', { class: 'muted' }, ' — بدون رسوم')));
+      const banks = (x.bank_accounts || []).length ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'الحساب البنكي: ' + (x.bank_accounts || []).map(b => [b.bank, b.label, b.account_no, b.iban].filter(Boolean).join(' — ')).join(' · ')) : null;
+      return h('div', { class: 'info', style: 'margin-top:8px' }, h('div', { class: 'muted', style: 'margin-bottom:4px' }, 'تقدر تدفع بطريقتين — الرسم بيبان قبل ما تختار:'), lines, banks);
+    })() : null;
     box.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('div', { class: 'ship-h' }, h('b', { dir: 'ltr' }, x.bol_no), st ? h('span', { class: 'badge', style: 'background:' + st[1] }, st[0]) : null),
       h('div', { class: 'info' }, h('div', {}, h('span', {}, 'الإجمالي'), pMoney(x.total)), h('div', {}, h('span', {}, 'المدفوع'), pMoney(x.paid)), h('div', {}, h('span', {}, 'المتبقي'), pMoney(x.remaining))),
-      x.next ? h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('span', {}, x.next.label + ': ', h('b', {}, pMoney(x.next.due))), d.enabled ? h('button', { class: 'btn gold sm', onclick: () => confirmPay(x) }, 'ادفع الآن') : h('button', { class: 'btn sm ghost', disabled: true, title: 'غير مفعّل بعد' }, 'ادفع الآن'), x.link && x.link.state === 'pending' ? h('button', { class: 'btn sm ghost', onclick: () => portalPay('pay') }, 'حدّث الحالة') : null)
-        : h('div', { class: 'asst-chk ok' }, h('span', {}, 'مسدد بالكامل'))));
+      x.next ? h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('span', {}, x.next.label + ': ', h('b', {}, pMoney(x.next.due))), d.enabled ? h('button', { class: 'btn gold sm', onclick: () => confirmPay(x) }, 'ادفع الآن') : h('button', { class: 'btn sm ghost', disabled: true, title: 'غير مفعّل بعد' }, 'ادفع الآن'), x.link && x.link.state === 'pending' ? h('button', { class: 'btn sm ghost', onclick: () => portalPay('pay') }, 'حدّث الحالة') : null) : h('div', { class: 'asst-chk ok' }, h('span', {}, 'مسدد بالكامل')),
+      payBox));
   }
   return box;
 }
