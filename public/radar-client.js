@@ -54,7 +54,8 @@
     }).join('');
     var rows = trucks.map(function (t) {
       var stale = t.last && (t.last.stale || t.last.state === 'stale');
-      return '<tr' + (stale ? ' style="opacity:.6"' : '') + '><td>' + esc(t.plate || t.truck) + '</td><td>' + esc(t.type || '—') + '</td>' +
+      var nm = d.hideIdentity ? ('عربية ' + (trucks.indexOf(t) + 1)) : (t.plate || t.truck);
+      return '<tr' + (stale ? ' style="opacity:.6"' : '') + '><td>' + esc(nm) + '</td><td>' + esc(t.type || '—') + '</td>' +
         '<td>' + (Number.isFinite(+t.distance_km) ? km(t.distance_km) + ' كم' : '—') + '</td>' +
         '<td>' + esc(stale ? 'موقع قديم · ' + ago(t.last && t.last.age_min) : ago(t.last && t.last.age_min)) + '</td></tr>';
     }).join('');
@@ -69,9 +70,10 @@
       '<div class="rdr-body"><svg class="rdr-map" viewBox="0 0 300 300" width="300" height="300" role="img" aria-label="خريطة الرادار">' +
       '<circle cx="150" cy="150" r="140" fill="#f2f7fb" stroke="#dbe6ee"/>' + circles +
       '<circle cx="150" cy="150" r="4" fill="#1f6feb"/><text x="150" y="176" text-anchor="middle" font-size="9" fill="#1f6feb">موقعك</text>' +
-      dots(d).map(function (p) {
+      dots(d).map(function (p, i) {
+        var lab = d.hideIdentity ? ('عربية ' + (i + 1)) : (p.plate || p.truck);
         return '<g><circle cx="' + p.x + '" cy="' + p.y + '" r="5" fill="' + (p.stale ? '#b0bcc7' : '#1f6feb') + '" stroke="#fff" stroke-width="1"/>' +
-          '<text x="' + p.x + '" y="' + (p.y - 8) + '" text-anchor="middle" font-size="8" fill="#31485a">' + esc(p.plate || p.truck) + '</text></g>';
+          '<text x="' + p.x + '" y="' + (p.y - 8) + '" text-anchor="middle" font-size="8" fill="#31485a">' + esc(lab) + '</text></g>';
       }).join('') +
       '</svg>' +
       '<table class="rdr-tbl"><thead><tr><th>العربية</th><th>النوع</th><th>المسافة</th><th>آخر تحديث</th></tr></thead><tbody>' +
