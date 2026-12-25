@@ -15258,6 +15258,7 @@ function showEntry() {
     return siteNavTo(location.pathname + location.search, false);
   }
   else if (AGENT_URL && /^#\/?signup/.test(location.hash)) showSignup(APP);   // 2026-12-09: التسجيل بقى بمطلب صريح #/signup
+  else if (AGENT_URL && (APP === 'driver' || APP === 'supplier') && !/^#\//.test(location.hash)) return showSignup(APP);   // UI-157: رابط دعوة الوكيل من غير هاش بيفتح التسجيل على طول (كود الوكيل بيتحفظ لوحده)
   else if (AGENT_URL && (APP === 'driver' || APP === 'supplier')) showLogin();   // 2026-12-09: تطبيق السائق/المورد بيفتح شاشة دخول حقيقية (كان بيفتح فورم تسجيل فمافيش سائق يقدر يدخل)
   else showLogin();
 }
