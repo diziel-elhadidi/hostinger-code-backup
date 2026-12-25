@@ -243,7 +243,7 @@ const PORTAL_FIELDS_EDIT = new Set([
 ]);
 // ٢٥ ديسمبر ١١:١٢م: pay_terms في PORTAL_ALLOW بس (مش في CREATE/EDIT) — عشان يوصل لقرار الطبقة قبل الحفظ،
 // ومايتكتبش على الصف من المدخل مباشرة (مش في قوايم الـpick).
-const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'pay_terms', 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous']);
+const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous']);
 const PAY_KIND = 'إيصال تحويل من العميل';
 const PERM_LABELS = { owner: 'شخص مفوَّض: يضيف موظفي مؤسسته ويحدد صلاحياتهم', accounts: 'رؤية الحسابات والأسعار', driver_phone: 'رؤية تليفون السائق أثناء الرحلة', map: 'رؤية موقع الشاحنة على الخريطة أثناء الرحلة', request: 'طلب نقل جديد', approve_truck: 'الموافقة على السيارة المرشّحة أو رفضها', fleet: 'إضافة شاحنات وسائقين', quote: 'الرد على طلبات عروض الأسعار', offers: 'اختيار عرض السعر على الطلب (قبول أو رفض)', trusted: 'عميل موثوق: يقدر يطلب آجل أو قسط', fuel_wallet: 'محفظة الوقود: تسجيل الشحن ورؤية رصيد المحفظة', approve_shipment: 'يوافق على الشحنة (بدء الرحلة)', accountant: 'محاسب: يسجل قيود ومصروفات ودفعات صيانة ويشوف الحسابات', finance_read: 'مراجع: يقرا كل الماليات من غير أي كتابة' };   // 2026-12-07 (74474946)   // UJ-ORG-16/18/19/20 (٢٠ ديسمبر ٢٠٢٦): مفاتيح فريق الوكيل والمالك
 // أي صلاحية تخص أي نوع طرف (العميل يطلب ويوافق على السيارة، المورد يضيف شاحنات وسائقين)
@@ -1628,6 +1628,7 @@ async function route(ctx) {
         const _unknown = Object.keys(b).filter(k => !_known.has(k));
         if (_unknown.length) throw bad('حقول غير معروفة في الطلب: ' + _unknown.join(' · ') + '. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — أزل الحقل الغريب وأرسل مرة أخرى.');
         // UJ-PORTAL-FIELDS-01: أي مفتاح مش في قايمة سماح العميل بيتشال — حتى لو السيلز مسموح له بيه
+        try { if (b && b.pay_terms != null) b._raw_pay_terms = String(b.pay_terms); } catch (e) {}   // ٢٥ ديسمبر ١١:١٧م: للـتسجيل بس — مش قيمة
         for (const _ak of Object.keys(b)) if (!PORTAL_ALLOW.has(_ak)) delete b[_ak];
         // بعد الحذف: النسبة افتراضي ديزل على الإنشاء، وبتتشال من تعديل العميل فحق الستاف محفوظ
         if (p[2]) delete b.weigh_tol; else b.weigh_tol = 0.003;
@@ -2121,7 +2122,7 @@ async function route(ctx) {
             // ومش في قايمة السماح فمش بيتسرب للصف من هنا.
             for (const _k of ['advance_pct', 'unit_price', 'custody_amount', 'settle_amount'])
               if (b[_k] != null && String(b[_k]) !== '') { _rejC.push(_k); delete b[_k]; }
-            if (String(u.role || '') === 'client' && b.pay_terms != null && String(b.pay_terms) !== '') _rejC.push('pay_terms');
+            if (b._raw_pay_terms != null && String(b._raw_pay_terms) !== '') _rejC.push('pay_terms');   // من الـbody الخام (الفلتر شاله من b)
             if (_rejC.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: _rejC, where: 'portal.request_create', client: party.code }); } catch (e) {} }
             // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٦م (قرار محمد عبر main): العميل مايكتبش pay_terms — النظام بيحسبها.
             // فرد ⇒ عربون ١٠٪ (advance) · مؤسسة ⇒ شروط المشروع/الإعدادات، والافتراضي فوري.
@@ -2171,7 +2172,7 @@ async function route(ctx) {
           const _sp = _PTM[String(_d0.pay_terms || '')] || (String((_d0.project_terms && _d0.project_terms.pay_terms) || '') ? _PTM[String(_d0.project_terms.pay_terms)] : null) || 'advance';
           // ٢٥ ديسمبر ١١:٠٩م (قرار main): الفرض على طبقة العميل بس. الوكيل/الموظف بيبعت توقيته — بيتحول لكود وينزل زي ما هو.
           const _isClientRole = String(u.role || '') === 'client' && !isAgent;   // الوكيل بيبعت توقيته — الفرض على العميل بس
-          const _clientPT = _PTM[String(b.pay_terms || '')] || null;
+          const _clientPT = null;   // العميل مايحددش pay_terms — القيمة من الإعدادات/المشروع/الافتراضي بس
           const _fallback = b._defPT || _sp;
           // قرار عملي: توقيت السداد اللي العميل/الوكيل بعته بيتحول لكود وينزل زي ما هو؛ والافتراضي (إعدادات ← مشروع ← عربون ١٠٪) بيتطبق لما مايبعتش حاجة.
           out.pay_terms = _clientPT || _fallback;

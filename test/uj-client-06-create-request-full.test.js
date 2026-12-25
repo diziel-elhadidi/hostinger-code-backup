@@ -67,7 +67,8 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   eq('cargo_value', 900000, 'قيمة البضاعة (للتأمين)');
   // قرار محمد ٢٥ ديسمبر ٢٠٢٦ ١١:٠٣م (msg 256973555): توقيت السداد بيتحدد من النظام مش من العميل —
   // العميل بعت «فوري» والقيمة المحفوظة هي اللي النظام حسبها (الافتراضي عربون ١٠٪ = advance).
-  eq('pay_terms', 'immediate', 'شروط الدفع (السيرفر بيحوّلها لكود)');
+  // قرار محمد ٢٥ ديسمبر ٢٠٢٦ ١١:٠٤م: pay_terms للقراءة بس — القيمة من إعدادات الشركة ← شروط المشروع ← الافتراضي (عربون ١٠٪ = advance)، مش من العميل.
+  eq('pay_terms', 'advance', 'شروط الدفع (من إعدادات الشركة — مش من العميل)');
   eq('notes', 'ملاحظة العميل على الطلب', 'الملاحظات');
   eq('customs_bearer', 'العميل', 'مين يتحمل التخليص (كان مقفول بالـallow-list)');
   const atts = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='offers' AND ref_code=?").get(code).c;
