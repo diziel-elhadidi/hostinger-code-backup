@@ -1,3 +1,4 @@
+// بند AUTH-TOKENS-SCHEMA-TEST-RED — أعمدة auth_tokens (revoked_at/replaced_by/last_used/created_at) موجودة وensure مكررة آمنة (authtok.js). متحقق على برود 3c375fa7 كمان.
 'use strict';
 // ============================================================================
 // حارس أعمدة auth_tokens — ١٦ ديسمبر ٢٠٢٦

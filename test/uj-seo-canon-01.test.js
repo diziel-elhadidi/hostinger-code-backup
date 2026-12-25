@@ -1,3 +1,4 @@
+// بند SEO-CANON-FIX — PUBLIC_HOST/PUBLIC على سطر مستقل والكانونيكال على diziel.com (seo.js:580-583). متحقق على برود 3c375fa7 كمان.
 'use strict';
 // test/uj-seo-canon-01.test.js — 2026-12-22 · UJ-SEO-CANON-01
 //
