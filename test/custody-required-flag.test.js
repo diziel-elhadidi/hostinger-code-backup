@@ -53,7 +53,8 @@ ok(g2.required === false && g2.ok === true, '«لا» ⇒ البوابة متو�
 // ---- ٢) الحقل بيتقرا في الكود اللي بيحكم على السواق ----
 const DRV = R('driver.js'), ACK = R('custodyack.js'), FLOW = R('custodyflow.js');
 ok(/o\.has_custody === 'نعم'/.test(DRV), 'شاشة السواق بتقرا has_custody');
-ok(/function custodyRequired\(o\) \{ return !!\(o && \(o\.has_custody === 'نعم'/.test(ACK), 'إقرار السواق بيقرا has_custody');
+ok(/function custodyRequired\(o\)/.test(ACK) && /has_custody === ST\.YES/.test(ACK), 'إقرار السواق بيقرا has_custody (بثابت ST.YES من statuses)');
+ok(require('../statuses').ST.YES === (/o\.has_custody === '([^']+)'/.exec(DRV) || [])[1], 'ST.YES = نفس نص «نعم» اللي شاشة السواق بتقارن بيه');
 ok(/String\(o\.has_custody \|\| ''\) === 'نعم'/.test(FLOW), 'بوابة العهدة بتقرا has_custody');
 
 // ---- ٣) الحقل بيتحفظ من الشاشة (الشغل) ----

@@ -10,7 +10,11 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
 
 const iA = SRC.indexOf('function custConfirmedNow(t) {');
-const iB = SRC.indexOf('async function drvCustConfirm', iA);
+// MERGE-DROPPED-FUNCTIONS (2026-12-25): drvCustConfirm اتشال (شيت الإقرار drvCustAckSheet حلّ محله)،
+// فحدّ القطع بقى أول تعريف دالة بعد custConfirmedNow — مش اسم دالة معيّنة.
+const _after = /\n(?:async[ \t]+)?function[ \t]+/g; _after.lastIndex = iA + 1;
+const _m = _after.exec(SRC);
+const iB = iA > 0 && _m ? _m.index + 1 : -1;
 const hasFn = iA > 0 && iB > iA;
 ok(hasFn, 'الدالة custConfirmedNow موجودة في public/app.js قبل drvCustConfirm');
 const fn = hasFn ? new Function(SRC.slice(iA, iB) + '\nreturn custConfirmedNow;')() : null;
