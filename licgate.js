@@ -217,7 +217,7 @@ function clientDocIssues(clientCode) {
     out.push({ kind: 'client', code: code, field: field, msg: who + ': ' + label + (st.down ? ' — ومخزن المستندات مش مقروء ومفيش اعتماد قديم مسجّل' : ' مش مرفوعة ومعتمدة'), store_down: !!st.down });
   };
   if (kind === 'person') add('doc_client_id', 'بطاقة الرقم القومي', approvedDocState('parties', code, ID_KINDS));
-  else { add('doc_client_reg', 'السجل التجاري', approvedDocState('parties', code, REG_KINDS)); add('doc_client_card', 'البطاقة (الضريبية أو بطاقة الرقم القومي)', approvedDocState('parties', code, ID_KINDS.concat(TAX_KINDS))); }
+  else { add('doc_client_reg', 'السجل التجاري', approvedDocState('parties', code, REG_KINDS)); add('doc_client_card', 'البطاقة الضريبية', approvedDocState('parties', code, TAX_KINDS)); }
   return out;
 }
 

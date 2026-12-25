@@ -16,7 +16,8 @@ const today = () => (K.todayISO ? K.todayISO() : require('./dzday').today());
 //   شركة = السجل التجاري **و** البطاقة — الاتنين، مش واحد بدل التاني
 //   نوع مش مسجّل ⇒ رفض برسالة بتقول المطلوب
 const ID_KINDS = ['بطاقة الرقم القومي', 'بطاقة / سجل تجاري'];
-const REG_KINDS = ['السجل التجاري'];
+const REG_KINDS = ['السجل التجاري', 'سجل تجاري'];
+const TAX_KINDS = ['البطاقة الضريبية', 'بطاقة ضريبية'];
 const DOC_APPROVED = 'معتمد';
 
 function clientClass(code) {
@@ -39,21 +40,13 @@ function clientDocs(code) {
   const has = (kinds) => rows.some((r) => kinds.includes(String(r.kind || '')));
   const approved = (kinds) => rows.some((r) => kinds.includes(String(r.kind || '')) && String(r.review) === DOC_APPROVED);
   const cc = clientClass(code);
-  const need = cc.kind === 'company' ? ['السجل التجاري', 'بطاقة الرقم القومي'] : (cc.kind === 'person' ? ['بطاقة الرقم القومي'] : []);
-  const missing = [];
-  if (cc.kind === 'company') {
-    if (!has(REG_KINDS)) missing.push('السجل التجاري');
-    if (!has(ID_KINDS)) missing.push('بطاقة الرقم القومي');
-  } else if (cc.kind === 'person') {
-    if (!has(ID_KINDS)) missing.push('بطاقة الرقم القومي');
-  }
-  const unapproved = [];
-  if (cc.kind === 'company') {
-    if (has(REG_KINDS) && !approved(REG_KINDS)) unapproved.push('السجل التجاري');
-    if (has(ID_KINDS) && !approved(ID_KINDS)) unapproved.push('بطاقة الرقم القومي');
-  } else if (cc.kind === 'person') {
-    if (has(ID_KINDS) && !approved(ID_KINDS)) unapproved.push('بطاقة الرقم القومي');
-  }
+  // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): قايمة المطلوب من مصدر واحد — idverify.requirements — مش قايمة تالتة هنا.
+  //   فرد = بطاقة الرقم القومي · شركة = السجل التجاري + البطاقة الضريبية (زي meta.js وidverify).
+  const IV = require('./idverify');
+  const need = cc.kind ? IV.requirements('client', cc.kind === 'company' ? 'شركة' : 'فرد') : [];
+  const matchOf = (k) => (k === IV.NID ? ID_KINDS : (k === IV.CR ? REG_KINDS : (k === IV.TAX ? TAX_KINDS : [k])));
+  const missing = need.filter((n) => !has(matchOf(n)));
+  const unapproved = need.filter((n) => has(matchOf(n)) && !approved(matchOf(n)));
   return { kind: cc.kind, why: cc.why, need, missing, unapproved, ok: cc.kind !== null && missing.length === 0 };
 }
 

@@ -43,15 +43,15 @@ try {
   D.db.prepare("UPDATE parties SET client_class='شركة' WHERE code=?").run(c);
   delDocs(c); addDoc(c, 'السجل التجاري');
   e = gate(c);
-  ok(!!e && /بطاقة الرقم القومي/.test(e.message), '٢) شركة بالسجل بس ⇒ رفض', String(e && e.message).slice(0, 110));
+  ok(!!e && /البطاقة الضريبية/.test(e.message), '٢) شركة بالسجل بس ⇒ رفض', String(e && e.message).slice(0, 110));
 
   // ---------- ٣) شركة بالبطاقة لوحدها ⇒ رفض ----------
-  delDocs(c); addDoc(c, 'بطاقة الرقم القومي');
+  delDocs(c); addDoc(c, "البطاقة الضريبية");
   e = gate(c);
   ok(!!e && /السجل التجاري/.test(e.message), '٣) شركة بالبطاقة بس ⇒ رفض', String(e && e.message).slice(0, 110));
 
   // ---------- ٤) شركة بالاتنين ⇒ عدّى الطلب، لكن الإسناد لسه ممنوع ----------
-  delDocs(c); addDoc(c, 'السجل التجاري'); addDoc(c, 'بطاقة الرقم القومي');
+  delDocs(c); addDoc(c, "السجل التجاري"); addDoc(c, "البطاقة الضريبية");
   ok(gate(c) === null, '٤) شركة بالسجل + البطاقة ⇒ الطلب عدّى');
   const d4 = RQ.clientDocs(c);
   ok(d4.ok === true && d4.unapproved.length === 2, '٤) الورق مكتمل بس مش معتمد', JSON.stringify(d4.unapproved));
