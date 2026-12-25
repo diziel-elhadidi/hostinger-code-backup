@@ -2489,6 +2489,7 @@ async function apiInner(req, res, url) {
   if (await require('./partnershares').route(ctx)) return;   // UJ-PTN-3: حصص الشركاء والنسب (المجموع ١٠٠٪)
   if (await require('./compcaps').route(ctx)) return;   // UJ-CP-2: سقف لكل نوع تعويض (مفيش سقف = مقفول)
   if (await require('./conflicts').route(ctx)) return;   // UJ-GV-8: تعارض المصالح والإفصاح (حارس الاعتماد)
+  if (await require('./compapprove').route(ctx)) return;   // UJ-CP-3: مين بيعتمد التعويض (مسؤول لكل نوع)
   if (await require('./disputeins').route(ctx)) return;   // UJ-DISP-07-1: تلف البضاعة والتأمين
   if (await require('./incidentscen').route(ctx)) return;   // UJ-DISP-11-4/5/6/10/11: مسار دليل سيناريوهات التشغيل الخمسة
   if (await require('./socialauto').route(ctx)) return;   // UJ-SOC-3: النشر التلقائي (بموافقة بشرية)
