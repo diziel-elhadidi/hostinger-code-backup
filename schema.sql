@@ -4695,3 +4695,102 @@ CREATE INDEX IF NOT EXISTS ins_claims_status ON ins_claims(status);
 CREATE INDEX IF NOT EXISTS ix_followup_log ON followup_log(followup_id, id);
 
 CREATE UNIQUE INDEX IF NOT EXISTS collect_log_once ON collect_log(party, invoice, stage);
+
+-- =======================================================================================
+-- SCHEMA-MISSING-COLUMNS-29 (2026-12-25): خمسة جداول كانت بتتعمل من موديولاتها بس،
+-- فقاعدة مبنية من schema.sql لوحدها كانت ناقصاها (والبوت والأدوات بيسألوا عليها).
+-- التعريف هنا **منقول بالحرف** من CREATE TABLE اللي في الموديول، والموديولات سايبة ensure()
+-- كطبقة أمان زي ما هي. كله IF NOT EXISTS — إضافة فقط، مفيش أي تغيير على قاعدة قايمة.
+-- =======================================================================================
+CREATE TABLE IF NOT EXISTS debt_plans(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE,
+  party TEXT NOT NULL,
+  op_code TEXT,
+  total REAL NOT NULL,
+  count INTEGER NOT NULL,
+  currency TEXT,
+  start_date TEXT,
+  status TEXT NOT NULL DEFAULT 'نشط',
+  provider TEXT,
+  fee_pct REAL,
+  contract_at TEXT,
+  contract_by TEXT,
+  contract_ref TEXT,
+  note TEXT,
+  created_by TEXT,
+  created_at TEXT,
+  is_test INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS debt_installments(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  plan TEXT NOT NULL,
+  seq INTEGER NOT NULL,
+  due_date TEXT NOT NULL,
+  amount REAL NOT NULL,
+  status TEXT NOT NULL DEFAULT 'مستحق',
+  paid_at TEXT,
+  paid_amount REAL,
+  paid_by TEXT,
+  pay_ref TEXT,
+  is_test INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS debt_invoices(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  contract_ref TEXT NOT NULL,
+  plan TEXT NOT NULL,
+  party TEXT NOT NULL,
+  provider TEXT,
+  kind TEXT NOT NULL,
+  total REAL NOT NULL,
+  currency TEXT,
+  status TEXT NOT NULL DEFAULT 'صادرة',
+  issued_at TEXT,
+  reason TEXT,
+  created_by TEXT,
+  created_at TEXT,
+  is_test INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS deposit_receipts(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE,
+  ledger_code TEXT NOT NULL UNIQUE,
+  party TEXT NOT NULL,
+  party_name TEXT,
+  operation TEXT,
+  currency TEXT,
+  amount REAL NOT NULL DEFAULT 0,
+  method TEXT,
+  received_at TEXT NOT NULL,
+  received_by TEXT,
+  ref_no TEXT,
+  note TEXT,
+  status TEXT NOT NULL DEFAULT 'صادرة',
+  void_reason TEXT,
+  void_by TEXT,
+  void_at TEXT,
+  created_by TEXT,
+  created_at TEXT,
+  is_test INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS client_truck_asks(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  op TEXT NOT NULL,
+  client TEXT,
+  truck TEXT,
+  driver TEXT,
+  at TEXT NOT NULL,
+  by TEXT,
+  users INTEGER NOT NULL DEFAULT 0,
+  sent_at TEXT,
+  note TEXT,
+  is_test INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(op, truck, driver)
+);
+CREATE INDEX IF NOT EXISTS debt_installments_plan ON debt_installments(plan, seq);
+CREATE INDEX IF NOT EXISTS debt_installments_due ON debt_installments(status, due_date);
+CREATE INDEX IF NOT EXISTS debt_plans_party ON debt_plans(party, status);
+CREATE UNIQUE INDEX IF NOT EXISTS installment_invoice_once ON debt_invoices(contract_ref) WHERE kind='فاتورة';
+CREATE INDEX IF NOT EXISTS debt_invoices_plan ON debt_invoices(plan);
+CREATE INDEX IF NOT EXISTS deposit_receipts_party ON deposit_receipts(party, received_at);
+CREATE INDEX IF NOT EXISTS client_truck_asks_op ON client_truck_asks(op);
