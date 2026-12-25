@@ -747,6 +747,9 @@ function printHtmlRaw(bol, copyKey, opts) {
   const C = COPIES[copyKey]; if (!C) throw new Error('copyKey؟');
   const s = typeof bol.snapshot === 'string' ? JSON.parse(bol.snapshot) : bol.snapshot;
   const DD = docData(s); const P = DD.P, R = DD.R, CG = DD.CG, T = DD.T, M = DD.M, DL = DD.DL;
+  // قرار محمد ٧:٢٢م (٢٥ ديسمبر ٢٠٢٦): تليفون السواق يتشال من نسخة العميل بس، ويفضل في النسخة الداخلية.
+  //   النسخ الداخلية (office/driver/carrier/...) زي ما هي — مفيش أي تغيير على البيانات المحفوظة.
+  if (String(copyKey) === 'client' && T && T.driver) T.driver = Object.assign({}, T.driver, { phone: null });
   // حالة التسليم: الـsnapshot يأخذ qty_status (مراجعة الكمية) — وإن كان فارغًا نأخذ حالة النقلة نفسها
   if (opts.live && opts.live.delivery) { if (!DL.status) DL.status = opts.live.delivery.status; if (DL.weight == null && opts.live.delivery.weight != null) DL.weight = opts.live.delivery.weight; }
   const sigs = bol.signatures || [];
