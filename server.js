@@ -3946,7 +3946,8 @@ const SETTINGS_NOT_SAVED = [];
   // ---- تسوية المورد: اعتماد النقلة للصرف (الحسابات)، وإلغاء الاعتماد (الإدارة) ----
   // 2026-12-07 (قرار محمد): حسابات مالك السيارة المعتمدة لإدارة الحسابات — أي تغيير يتسجل بمين وامتى
   if (p[0] === 'owner-accounts') {
-    const ensure = () => { D.db.prepare("CREATE TABLE IF NOT EXISTS owner_pay_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_code TEXT, label TEXT, bank TEXT, account_no TEXT, iban TEXT, active INTEGER DEFAULT 1, approved_by TEXT, approved_at TEXT, created_by TEXT, created_at TEXT, changed_by TEXT, changed_at TEXT)").run(); D.db.prepare("CREATE TABLE IF NOT EXISTS owner_pay_accounts_log(id INTEGER PRIMARY KEY AUTOINCREMENT, account_id INTEGER, owner_code TEXT, action TEXT, by_user TEXT, at TEXT, detail TEXT)").run(); };
+    // UI-114 (قرار محمد ٢٥ ديسمبر): الحساب بيتعتمد بموافقتين من شخصين مختلفين — العمود approved_by2 nullable وبيتضاف بـmigration.
+    const ensure = () => { D.db.prepare("CREATE TABLE IF NOT EXISTS owner_pay_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_code TEXT, label TEXT, bank TEXT, account_no TEXT, iban TEXT, active INTEGER DEFAULT 1, approved_by TEXT, approved_at TEXT, approved_by2 TEXT, approved2_at TEXT, created_by TEXT, created_at TEXT, changed_by TEXT, changed_at TEXT)").run(); D.db.prepare("CREATE TABLE IF NOT EXISTS owner_pay_accounts_log(id INTEGER PRIMARY KEY AUTOINCREMENT, account_id INTEGER, owner_code TEXT, action TEXT, by_user TEXT, at TEXT, detail TEXT)").run(); };
     ensure();
     const S4 = D.getSettings(); const approvers = String(S4.owner_acct_approver_roles || 'admin,executive').split(',').map(x => x.trim()).filter(Boolean);
     // 2026-12-19 (مراجعة أمنية — بند ١٩ + قرار Main): قراءة حسابات بنك الملاك للمالية والإدارة العليا بس،
@@ -3965,8 +3966,19 @@ const SETTINGS_NOT_SAVED = [];
       const b = await readBody(req); const owner = String(b.owner_code || '').trim(); const acct = String(b.account_no || '').replace(/\s+/g, '');
       if (!owner) throw bad('كود مالك السيارة مطلوب'); if (!acct && !String(b.iban || '').trim()) throw bad('رقم الحساب أو الآيبان مطلوب');
       const now2 = D.now(); let id = null;
-      D.tx(() => { const r = D.db.prepare("INSERT INTO owner_pay_accounts(owner_code,label,bank,account_no,iban,active,approved_by,approved_at,created_by,created_at,changed_by,changed_at) VALUES(?,?,?,?,?,1,?,?,?,?,?,?)").run(owner, String(b.label || '').slice(0, 80), String(b.bank || '').slice(0, 80), acct.slice(0, 40), String(b.iban || '').slice(0, 40), u.username, now2, u.username, now2, u.username, now2); id = r.lastInsertRowid; D.db.prepare("INSERT INTO owner_pay_accounts_log(account_id,owner_code,action,by_user,at,detail) VALUES(?,?,?,?,?,?)").run(id, owner, 'approved', u.username, now2, JSON.stringify({ label: b.label || null, bank: b.bank || null })); D.audit(u.username, 'owner_account_approved', 'owner_pay_accounts', String(id), { owner }); });
-      return send(res, 200, { ok: true, id }), true;
+      D.tx(() => { const r = D.db.prepare("INSERT INTO owner_pay_accounts(owner_code,label,bank,account_no,iban,active,approved_by,approved_at,created_by,created_at,changed_by,changed_at) VALUES(?,?,?,?,?,0,?,?,?,?,?,?)").run(owner, String(b.label || '').slice(0, 80), String(b.bank || '').slice(0, 80), acct.slice(0, 40), String(b.iban || '').slice(0, 40), u.username, now2, u.username, now2, u.username, now2); id = r.lastInsertRowid; D.db.prepare("INSERT INTO owner_pay_accounts_log(account_id,owner_code,action,by_user,at,detail) VALUES(?,?,?,?,?,?)").run(id, owner, 'approved_first', u.username, now2, JSON.stringify({ label: b.label || null, bank: b.bank || null, waiting: 'الموافقة التانية من شخص تاني' })); D.audit(u.username, 'owner_account_approved_first', 'owner_pay_accounts', String(id), { owner }); });
+      return send(res, 200, { ok: true, id, needs_second_approval: true }), true;
+    }
+    // UI-114: الموافقة التانية — من شخص غير اللي سجّل الحساب، وبعدها بس بيتفعّل.
+    if (method === 'POST' && p[1] && p[2] === 'approve2') {
+      const row = D.db.prepare('SELECT * FROM owner_pay_accounts WHERE id=?').get(+p[1]); if (!row) throw nf('الحساب غير موجود');
+      const OA = require('./ownacct');
+      const chk = OA.canSecondApprove(row, u.username); if (!chk.ok) throw forbid(chk.why);
+      const cols = D.db.prepare('PRAGMA table_info(owner_pay_accounts)').all().map((c) => c.name);
+      if (!cols.includes('approved_by2')) throw bad('عمود الموافقة التانية لسه ماتضافش على قاعدة البيانات — طبّق migration الحساب (ALTER TABLE owner_pay_accounts ADD COLUMN approved_by2 TEXT) الأول.');
+      const now4 = D.now();
+      D.tx(() => { D.db.prepare('UPDATE owner_pay_accounts SET approved_by2=?, approved2_at=?, active=1, changed_by=?, changed_at=? WHERE id=?').run(u.username, now4, u.username, now4, row.id); D.db.prepare("INSERT INTO owner_pay_accounts_log(account_id,owner_code,action,by_user,at,detail) VALUES(?,?,?,?,?,?)").run(row.id, row.owner_code, 'approved_second', u.username, now4, JSON.stringify({ first: row.approved_by || null })); D.audit(u.username, 'owner_account_approved_second', 'owner_pay_accounts', String(row.id), { owner: row.owner_code, first: row.approved_by || null }); });
+      return send(res, 200, { ok: true, active: true }), true;
     }
     if (method === 'POST' && p[1] && p[2] === 'deactivate') {
       if (!_acctWrite) { try { D.audit(u.username, 'owner_account_deactivate_denied', 'owner_pay_accounts', String(p[1]), { ip: clientIp(req), role: u.role }); } catch (e) {} throw forbid('إلغاء حساب صرف معتمد: المالك أو مدير النظام بس'); }

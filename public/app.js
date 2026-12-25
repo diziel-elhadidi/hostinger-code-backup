@@ -2280,7 +2280,15 @@ async function pageOwnerAccounts(main) {
     }
     const cards = accs.map((a) => {
       const on = Number(a.active) === 1;
+      // UI-114 (قرار محمد ٢٥ ديسمبر): الحساب مابيتفعّلش غير بموافقتين من شخصين مختلفين.
+      const waiting2 = !on && !a.approved_by2;
+      const me = (S.me && (S.me.username || S.me.name)) || '';
+      const can2 = canWrite && waiting2 && String(a.approved_by || '') !== String(me);
       const act = h('span', {});
+      if (can2) act.append(h('button', { class: 'btn gold sm', onclick: async () => {
+        try { await api('owner-accounts/' + a.id + '/approve2', { method: 'POST', body: {} }); toast('اتعتمد الحساب بالموافقة التانية'); await load(); }
+        catch (e) { toast(tr(e.message), true); }
+      } }, 'موافقة تانية'));
       if (canWrite && on) act.append(h('button', { class: 'btn danger sm', onclick: async () => {
         const why = await askText('سبب إيقاف حساب الصرف للمالك ' + (a.owner_code || '') + ':', '', { required: true, ok: 'أوقف الحساب' });
         if (why === null) return;
@@ -2290,13 +2298,13 @@ async function pageOwnerAccounts(main) {
       return h('div', { class: 'kcard', style: 'cursor:default;display:block;margin:6px 0;opacity:' + (on ? '1' : '.62') },
         h('div', { style: 'display:flex;gap:6px;align-items:center;flex-wrap:wrap' },
           h('b', { dir: 'ltr', style: 'font-size:14px' }, a.owner_code || '—'),
-          on ? dzBadge('معتمد وشغال', 'green') : dzBadge('موقوف', 'grey'),
+          on ? dzBadge('معتمد وشغال', 'green') : waiting2 ? dzBadge('بانتظار موافقة تانية', 'orange') : dzBadge('موقوف', 'grey'),
           h('span', { class: 'sp', style: 'flex:1' }), act),
         h('div', { style: 'font-size:12px;margin-top:4px;white-space:normal' }, (a.label || '—') + ' · ' + (a.bank || '—')),
         h('div', { dir: 'ltr', style: 'font-size:12px;margin-top:2px;word-break:break-all' }, a.account_no || a.iban || '—'),
         a.iban && a.account_no ? h('div', { dir: 'ltr', style: 'font-size:10px;color:#6b7385;word-break:break-all' }, a.iban) : null,
         h('div', { class: 'muted', style: 'font-size:10px;margin-top:4px;white-space:normal' },
-          'اعتمده ' + (a.approved_by || '—') + (a.approved_at ? ' · ' + dzDmy(a.approved_at) : '') + ' · آخر تغيير ' + (a.changed_by || '—') + (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '')));
+          'الموافقة الأولى ' + (a.approved_by || '—') + (a.approved_at ? ' · ' + dzDmy(a.approved_at) : '') + (a.approved_by2 ? ' · الموافقة التانية ' + a.approved_by2 + (a.approved2_at ? ' · ' + dzDmy(a.approved2_at) : '') : ' · مستنية موافقة شخص تاني') + ' · آخر تغيير ' + (a.changed_by || '—') + (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '')));
     });
     tblBox.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('h4', { style: 'margin:0 0 6px' }, 'الحسابات المعتمدة'),
@@ -2315,10 +2323,10 @@ async function pageOwnerAccounts(main) {
           const body = { owner_code: oc.value, label: lb.value, bank: bk.value, account_no: ac.value, iban: ib.value };
           if (!String(body.owner_code || '').trim()) return toast('كود مالك السيارة مطلوب', true);
           if (!String(body.account_no || '').trim() && !String(body.iban || '').trim()) return toast('رقم الحساب أو الآيبان مطلوب', true);
-          try { await api('owner-accounts', { method: 'POST', body }); toast('اتسجل الحساب واتعتمد'); oc.value = ''; lb.value = ''; bk.value = ''; ac.value = ''; ib.value = ''; await load(); }
+          try { await api('owner-accounts', { method: 'POST', body }); toast('اتسجل الحساب — مستني موافقة شخص تاني عشان يتفعّل'); oc.value = ''; lb.value = ''; bk.value = ''; ac.value = ''; ib.value = ''; await load(); }
           catch (e) { toast(tr(e.message), true); }
-        } }, 'أضف واعتمد')),
-      h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الإضافة بتعتمد الحساب فورًا باسمك، وبتتسجل في سجل النشاط.')));
+        } }, 'أضف (موافقة أولى)')),
+      h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.')));
   }
   await load();
 }
