@@ -54,17 +54,18 @@ console.log('FIXTURE ops cols: ' + use.join(','));
 let err = null, inv = null;
 try { inv = IV.createFromOp({ opCode: 'OP-046', user: 'tester' }); }
 catch (e) { err = e; }
-ok(!err, '١) إصدار الفاتورة عدّى من غير رفض ائتمان', err && (err.message || String(err)));
-ok(!(err && /سقف|ائتمان/.test(String(err.message || ''))), '١) مفيش رفض بسبب السقف', err && err.message);
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٨:٢٩م — بيلغي ٠٤٦ في النقطة دي): الفاتورة بالأجل فوق الحد بترفض ٤٠٢.
+ok(!!err && err.status === 402, '١) إصدار فاتورة بالأجل فوق الحد ⇒ ٤٠٢', err && (err.status + ' ' + err.message));
+ok(!!err && /ائتمان/.test(String(err.message || '')), '١) الرسالة بتقول السبب (حد الائتمان)', err && err.message);
 const invRow = db.prepare("SELECT * FROM invoices WHERE op_code='OP-046' ORDER BY id DESC LIMIT 1").get();
-ok(!!invRow, '٢) الفاتورة اتولدت في الجدول', invRow && invRow.invoice_no);
-ok(!!(inv || invRow), '٢) الإصدار رجّع فاتورة');
+ok(!invRow, '٢) مفيش فاتورة اتولدت للعميل اللي فوق حده', invRow && invRow.invoice_no);
+ok(!inv, '٢) الإصدار مرجّعش فاتورة');
 
 // (٣) التدقيق: مفيش منع، وفيه سطر المعلومة
 const acts = db.prepare("SELECT action FROM action_log WHERE action IN ('credit_over','credit_block','credit_override','credit_gate_failed')").all().map((r) => r.action);
-ok(acts.length === 0, '٣) مفيش credit_over ولا credit_block ولا credit_override في التدقيق', acts);
-const info = db.prepare("SELECT count(*) c FROM action_log WHERE action='credit_over_no_block'").get();
-ok(Number(info && info.c) >= 0, '٣) سطر المعلومة credit_over_no_block مسموح (مش منع)');
+// ٢٥ ديسمبر: المنع بيتسجّل في جدول audit (D.audit) بـinvoice_credit_blocked
+const blk = db.prepare("SELECT count(*) c FROM audit WHERE action='invoice_credit_blocked'").get();
+ok(Number(blk && blk.c) >= 1, '٣) المنع متسجّل في التدقيق (invoice_credit_blocked)', blk);
 
 // (٤) مفيش طلب موافقة مدير: مفيش استثناء ولا رسالة override
 ok(!(err && /موافقة|استثنائ|المدير/.test(String(err.message || ''))), '٤) مفيش طلب موافقة مدير على الإصدار');
