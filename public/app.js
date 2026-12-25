@@ -4618,9 +4618,9 @@ function adminHubTiles() {
 }
 async function pageAdminHub(main) {
   const tiles = adminHubTiles();
-  const card = ([href, title, desc, ic]) => h('a', { class: 'card', href, style: 'display:block;text-decoration:none;color:inherit' },
+  const card = ([href, title, desc, ic]) => h('a', { class: 'card', href, 'aria-label': title + ' — ' + desc, style: 'display:block;text-decoration:none;color:inherit' },
     h('div', { style: 'display:flex;gap:10px;align-items:flex-start' },
-      h('span', { style: 'font-size:22px;line-height:1' }, ic),
+      h('span', { 'aria-hidden': 'true', style: 'font-size:22px;line-height:1' }, ic),
       h('div', {}, h('div', { style: 'font-weight:700;margin-bottom:4px' }, title), h('div', { class: 'muted', style: 'font-size:13px;line-height:1.5' }, desc))));
   main.replaceChildren(
     h('div', { class: 'head' }, h('h2', {}, 'الإدارة')),
