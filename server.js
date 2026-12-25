@@ -1389,7 +1389,7 @@ async function apiInner(req, res, url) {
   }
   // SEC-REVIEWER-GATE-BYPASS (2026-12-25، أمر محمد 253221122): بوابة المراجع المستقل اتنقلت هنا — قبل أي راوت موديول.
   // قبل كده كانت عند سطر ٢١٦٧ جوه apiInner بعد ٧٤ راوتر، فمسارات كتابة (links · weigh · agreements · truck-licences · agent-targets · staff) كانت بتعدّيها.
-  // القاعدة: reviewer (بند ٣٨٠) وحساب مراجعة المتاجر (play-review*/google-review* + review_account=1) قراءة بس.
+  // القاعدة: دور reviewer (بند ٣٨٠) قراءة بس. حسابات مراجعة المتاجر (_playReview) مابتتوسّعش — فاضلة في مكانها القديم تحت.
   // الاستثناءات: GET، ومسارات الجلسة والحساب الشخصي (login · logout · refresh · 2fa · password …) — قايمتها في reviewgate.js.
   { let _rgu = null; try { _rgu = getUser(req); } catch (e) { _rgu = null; }
     if (require('./reviewgate').blocks(_rgu, method, p)) {
@@ -2171,8 +2171,9 @@ async function apiInner(req, res, url) {
   { const _off2fa = String((D.getSettings() || {}).twofa_gate_off || '') === '1';
     const _ex2fa = ['health', 'login', 'google', 'logout', 'refresh', 'signup', '2fa', 'password', 'phone-verify', 'meta', 'version'].includes(String(p[0] || ''));
     if (!_off2fa && !_ex2fa && !FAST_LOGIN()) { let _enf2fa = false; try { _enf2fa = !!require('./otp').enforced(u.id); } catch (e) { _enf2fa = false; } if (_enf2fa) { try { const _OG = require('./otp'); const _gr = D.db.prepare('SELECT twofa_grace FROM users WHERE id=?').get(u.id); const _g2 = _gr && _gr.twofa_grace ? String(_gr.twofa_grace) : null; const _late = !!_g2 && K.todayISO() > _g2; if (_late && !D.db.prepare("SELECT 1 FROM audit WHERE user=? AND action='twofa_blocked_overdue' AND at >= date('now')").get(u.username)) D.audit(u.username, 'twofa_blocked_overdue', 'users', u.username, { grace_until: _g2, grace_days: _OG.graceDays() }); } catch (e) { console.error('twofa overdue audit:', (e && e.message) || e); } return send(res, 403, { error: 'لازم تفعّل التحقق بخطوتين أولاً', must2fa: true, enroll_url: '/staff/#/twofa' }); } } }
-  // reviewer: قراءة فقط — البوابة الحقيقية بقت أول apiInner (SEC-REVIEWER-GATE-BYPASS)، والسطر ده شبكة أمان ثانية.
-  if (require('./reviewgate').blocks(u, method, p)) throw forbid(require('./reviewgate').MESSAGE);
+  // reviewer: قراءة فقط
+  const _playReview = /^(play|google)[.-]review/i.test(String(u.username || '')) && !!(D.db.prepare('SELECT COALESCE(review_account,0) AS r FROM users WHERE id=?').get(u.id) || {}).r;   // 2026-12-13: حسابات مراجعة Play بس (play-review*/google-review*) — غيرها زي ما هو
+  if (method !== 'GET' && p[0] !== 'logout' && (u.role === 'reviewer' || _playReview)) throw forbid('حساب مراجعة للقراءة فقط — ممنوع أي تعديل');
   // ===== 2026-12-13 (محمد): المرحلة ١ — لا تعديل بدون مهمة مفتوحة =====
   // ===== 2026-12-13 (محمد): المرحلة ١ — لا تعديل بدون مهمة مفتوحة =====
   // القائمة المسموحة بدون مرجع مهمة: مسار + ميثود + نوع. ولا مسار فيها يعدّل بيانات موجودة.
