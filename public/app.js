@@ -601,7 +601,9 @@ function otpCells(onFull) {
   cells.forEach((c, i) => {
     c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(-1); if (c.value && i < 5) cells[i + 1].focus(); /* 2026-12-18 (أمر main): ممنوع الإرسال التلقائي عند اكتمال 6 أرقام — الإرسال بزر أو Enter بس */ });
     c.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !c.value && i > 0) { cells[i - 1].focus(); cells[i - 1].value = ''; } });
-    c.addEventListener('paste', (e) => { const t = String((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '').slice(0, 6); if (t) { e.preventDefault(); [...t].forEach((ch, j) => { if (cells[j]) cells[j].value = ch; }); cells[Math.min(t.length, 5)].focus(); if (t.length === 6 && onFull) onFull(val()); } });
+    c.addEventListener('paste', (e) => { const t = String((e.clipboardData || window.clipboardData).getData('text') || '').replace(/\D/g, '').slice(0, 6); if (t) { e.preventDefault(); [...t].forEach((ch, j) => { if (cells[j]) cells[j].value = ch; }); cells[Math.min(t.length, 5)].focus();
+      // UI-211 (قرار محمد ٢٥ ديسمبر): اللصق مايبعتش تلقائي — نفس سلوك الكتابة. الزائر يراجع الأرقام ويضغط «تأكيد».
+    } });
   });
   return { el: h('div', { class: 'otp-cells', dir: 'ltr' }, ...cells), value: val, clear() { cells.forEach(c => { c.value = ''; }); cells[0].focus(); }, focus() { cells[0].focus(); } };
 }
