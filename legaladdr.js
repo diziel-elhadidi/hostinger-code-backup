@@ -11,14 +11,14 @@
 // ============================================================================
 // ٢٣ ديسمبر ٢٠٢٦ (قرار محمد): نسبة عمولة الوكيل في صفحة الشروط بتتقرا من الإعداد.
 // السيرفر بيسجّل المزوّد عند البوت (server.js)؛ ولو مش مسجّل (فحص الريبو/التيستات)
-// بنستخدم الافتراضي من agentpct.js — نفس الرقم، مش رقم تاني.
+// بنستخدم الافتراضي من ratedefaults.js — نفس الرقم، مش رقم تاني.
 let agentPctProvider = null;
 function setAgentPctProvider(fn) { agentPctProvider = typeof fn === 'function' ? fn : null; }
 function agentPctText() {
   try {
-    const v = agentPctProvider ? agentPctProvider() : require('./agentpct').fmt(require('./agentpct').DEFAULT_PCT).ar;
+    const v = agentPctProvider ? agentPctProvider() : require('./ratedefaults').fmt(require('./ratedefaults').DEFAULT_AGENT_PCT).ar;
     return String(v == null ? '' : v).trim();
-  } catch (e) { return require('./agentpct').fmt(require('./agentpct').DEFAULT_PCT).ar; }
+  } catch (e) { return require('./ratedefaults').fmt(require('./ratedefaults').DEFAULT_AGENT_PCT).ar; }
 }
 
 function fill(htm, address, phone) {
