@@ -173,7 +173,7 @@ async function route(ctx) {
     const q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return new URLSearchParams(''); } })();
     const _ref = !!(q.get('lat') && q.get('lng'));
     const list = emptyTrucks({ lat: q.get('lat'), lng: q.get('lng'), radius_km: q.get('radius_km') });
-    return send(res, 200, { ok: true, count: list.length, with_position: list.filter((x) => x.last).length, radii: radii(),
+    return send(res, 200, { ok: true, count: list.length, available: list.filter((x) => x.last && !(x.last.stale || x.last.state === 'stale')).length, with_position: list.filter((x) => x.last).length, radii: radii(),
       distance_kind: _ref ? 'straight' : null, approx: _ref, radius_km: q.get('radius_km') || null, trucks: list }), true;
   }
   return false;

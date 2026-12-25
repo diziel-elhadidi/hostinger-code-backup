@@ -17,7 +17,11 @@
     var d = data || {};
     var trucks = (d.trucks || []).slice().filter(function (t) { return t && t.last; });
     trucks.sort(function (a, b) { return (+a.distance_km || 1e9) - (+b.distance_km || 1e9); });
-    var nearest = trucks.length ? trucks[0] : null;
+    // UJ-RADAR-STALE-NOT-AVAILABLE (قرار محمد ٢٥ ديسمبر): العربية اللي موقعها أقدم من حد القِدَم
+    // مش «متاحة الآن» — بتفضل ظاهرة في الجدول ومعلّمة، بس مش بتتحسب في العدّاد.
+    var isStale = function (t) { return !!(t && t.last && (t.last.stale || t.last.state === 'stale')); };
+    var avail = trucks.filter(function (t) { return !isStale(t); });
+    var nearest = avail.length ? avail[0] : null;
     var radii = (d.radii && d.radii.length ? d.radii : []);   // مفيش قايمة مكتوبة في الكود — الاختيارات من إعدادات الأدمن
     var active = Number.isFinite(+d.radius_km) && +d.radius_km > 0 ? +d.radius_km : null;
     var nums = radii.filter(function (r) { return typeof r === 'number' && r > 0; });
@@ -37,7 +41,7 @@
       '<div class="rdr" dir="rtl">' +
       '<div class="rdr-head"><h2>الرادار — عربيات متاحة</h2>' +
       '<div class="rdr-kpis">' +
-      '<span class="kpi"><b>' + trucks.length + '</b> متاحة الآن</span>' +
+      '<span class="kpi"><b>' + avail.length + '</b> متاحة الآن</span>' +
       '<span class="kpi"><b>' + (nearest && Number.isFinite(+nearest.distance_km) ? km(nearest.distance_km) + ' كم' : '—') + '</b> أقرب شاحنة</span>' +
       '<span class="kpi">' + esc(d.updated_label || ago(d.updated_min)) + '</span>' +
       '</div></div>' +
@@ -47,6 +51,7 @@
       '</svg>' +
       '<table class="rdr-tbl"><thead><tr><th>العربية</th><th>النوع</th><th>المسافة</th><th>آخر تحديث</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="4">مفيش عربيات متاحة في النطاق ده دلوقتي</td></tr>') + '</tbody></table></div>' +
+      (trucks.length - avail.length ? '<div class="rdr-stale-note">' + (trucks.length - avail.length) + ' عربية موقعها قديم — مش محسوبة في المتاح</div>' : '') +
       '<div class="rdr-foot">المسافة خط مستقيم (تقريبي) — مش مسافة الطريق. النطاق: ' + (active ? active + ' كم' : (maxR ? maxR + ' كم' : 'الكل')) + '</div>' +
       '</div>';
   }
