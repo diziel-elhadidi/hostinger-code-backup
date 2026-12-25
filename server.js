@@ -3686,6 +3686,7 @@ const SETTINGS_STEPUP = ['account_password'];
   if (await require('./payfields').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;   // وسيلة الدفع وشرط السداد   // دفتر الأستاذ: القيود اليدوية (إضافة فوق الدفتر المشتق)
   if (await require('./statements').route({ res, url, p, method, u, send, forbid })) return;   // القوائم المالية
   if (await require('./creditscore').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // التقييم الائتماني (بند ٢٤)
+  if (await require('./creditlimits').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // قايمة حدود الائتمان — قراءة بس (CREDIT-GATE-IS-DOC-NOT-GATE)
   if (await require('./cashproj').route({ req, res, url, p, method, u, send, readBody, bad, forbid })) return;   // التوقعات النقدية (cash projection): ١٢ شهر — إيرادات/التزامات/صافي/رصيد تراكمي
   if (await require('./tax').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
   if (await require('./exportkit').route({ req, res, url, p, method, u, send, bad, forbid })) return;   // UJ-CORE-03: تصدير موحّد Excel/CSV + الملف الشهري الشامل
