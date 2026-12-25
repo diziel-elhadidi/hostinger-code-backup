@@ -953,7 +953,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   const page2 = `<div class="page" style="border-color:${C.color}">
     <div class="p2head">${esc(bol.bol_no)} · ${esc(C.label)} · تابع لصفحة ١</div>
     ${jointSec}
-    <div class="sec"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
+    <div class="sec sec-flow"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${copyKey === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
       ${s.terms_version_date ? `<div class="agree">سريان الشروط: <b dir="ltr">${esc(s.terms_version_date)}</b> — بند ١٥ (الشروط والأحكام)</div>` : ''}
       ${s.special_terms ? `<div class="agree">شروط خاصة على هذا الطلب: <b>${esc(s.special_terms)}</b></div>` : ''}
@@ -1039,6 +1039,9 @@ function printHtmlRaw(bol, copyKey, opts) {
     body{background:#fff;font-size:9.6px}
     .page{margin:0;border-radius:0;border-width:0}
     .sec,table.t,.sigs,.money,.term{break-inside:avoid}
+    /* UJ-BOL-2P: قسم الشروط بيتكمّل بين الصفحات بدل ما يتدفع كتلة واحدة (كان بيطلّع صفحة ٢ فاضية)،
+       وكل بند لوحده لسه مايتقطعش. */
+    .sec-flow{break-inside:auto;page-break-inside:auto}
     .sec{margin:.5mm 6mm}
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
