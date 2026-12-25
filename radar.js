@@ -145,6 +145,14 @@ function emptyTrucks(opts) {
   if (!ref || !radius) return out;
   return out.filter((t) => Number.isFinite(t.distance_km) && t.distance_km <= radius);
 }
+// UJ-RADAR-PLATE-HIDDEN-UNTIL-AGREED: خيارات واجهة العميل بتتحسب من **الدور والجلسة**،
+// مش من الريكوست — عميل مايقدرش يبعت hideIdentity=false ولا party بتاع حد تاني.
+function clientOpts(u, q) {
+  const get = (k) => { try { return q && typeof q.get === 'function' ? q.get(k) : null; } catch (e) { return null; } };
+  return { lat: get('lat'), lng: get('lng'), radius_km: get('radius_km'),
+    hideIdentity: true, party: String((u && u.party) || '').trim() };
+}
+
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid } = ctx;
   // الموقع من مساحة السواق (/api/driver/position) — بوابة الأدوار بتسمح للسواق بمساحته بس
@@ -164,7 +172,7 @@ async function route(ctx) {
     if (['portal', 'client', 'customer'].indexOf(String(u.role || '')) < 0) throw forbid('شاشة الرادار للعميل من حسابه');
     const q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return new URLSearchParams(''); } })();
     const _r = !!(q.get('lat') && q.get('lng'));
-    const list = emptyTrucks({ lat: q.get('lat'), lng: q.get('lng'), radius_km: q.get('radius_km'), hideIdentity: true, party: u.party || '' });
+    const list = emptyTrucks(clientOpts(u, q));
     return send(res, 200, { ok: true, count: list.length, radii: radii(), distance_kind: _r ? 'straight' : null, approx: _r, radius_km: q.get('radius_km') || null, trucks: list }), true;
   }
   if (p[0] === 'radar' && p[1] === 'empty-trucks' && method === 'GET') {
@@ -178,4 +186,4 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { route, ensure, save, emptyTrucks, truckOfDriver, radii };
+module.exports = { route, ensure, save, emptyTrucks, truckOfDriver, radii, clientOpts };
