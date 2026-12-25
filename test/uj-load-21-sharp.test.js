@@ -38,7 +38,7 @@ ok(open.length === 0, 'الشروط كلها مقفولة = الإصدار بي�
 {
   const noPol = JSON.parse(JSON.stringify(SNAP)); delete noPol.truck.ins_policy_no;
   const r = B.gateReasons(noPol, { lawyer_draft: false, broker_reg_ready: true, vat_base: { ok: true } });
-  ok(r.some((x) => /وثيقة تأمين الناقل/.test(String(x))), 'من غير رقم وثيقة التأمين = البوليصة مقفولة بسبب مكتوب', r);
+  ok(!r.some((x) => /وثيقة تأمين الناقل/.test(String(x))), 'من غير رقم وثيقة التأمين = مفيش قفل (الرقم اختياري — قرار ٢٥٨٠٩٠٢٣٢)', r);
 }
 const b1 = B.issue({ opCode: 'OP-L21', woCode: 'WO-L21', snapshot: SNAP, isTest: true }, 'qa21');
 ok(!!b1 && b1.version === 1, 'البوليصة اتصدرت v1', b1 && b1.version);
