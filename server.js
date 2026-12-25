@@ -464,7 +464,18 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
   const CG = require('./credit-gate');
   let ev = null;
   try { ev = CG.evaluate(client, ofRow ? CG.tripValue(out, ofRow) : CG.orderValue(out), { payTerms: out.pay_terms || (ofRow && ofRow.pay_terms) }); } catch (e) { ev = null; }
-  if (!ev) return;                      // فشل الحساب = مفيش وقف (warn-mode)
+  // ٢٦ ديسمبر ٢٠٢٦ (fail-closed): `if (!ev) return;` كانت بتعدّي الطلب في السكوت لو حساب الحد وقع.
+  // الحساب اللي ما اتحسبش = مش عارف ⇒ ٤٠٩، زي createguard.js وoffers-accept.js. وضع off بس هو اللي بيعدّي.
+  if (!ev) {
+    let _m0 = 'block'; try { _m0 = require('./credit-gate').mode(); } catch (e) {}
+    if (_m0 !== 'off') {
+      const _e0 = new Error('بوابة الائتمان مش قادرة تحسب الحد للعميل ' + String(client) + ' — الطلب متوقف لحد ما الحساب يتظبط.');
+      _e0.status = 409; _e0.code = 'CREDIT_GATE_UNREADABLE';
+      try { D.audit((u && u.username) || 'system', 'credit_gate_unreadable', 'parties', String(client), { code: _e0.code }); } catch (e) {}
+      throw _e0;
+    }
+    return;
+  }
   // ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م (قرار محمد «منع مش تحذير»): ok:false ⇒ ٤٠٩ بالكود. وضع off بس هو اللي بيوقف المنع.
   if (ev.ok === false) {
     let _m = 'block'; try { _m = require('./credit-gate').mode(); } catch (e) {}
