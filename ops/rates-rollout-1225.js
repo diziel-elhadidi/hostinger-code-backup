@@ -62,7 +62,10 @@ const opsAll = (one('SELECT count(*) c FROM operations') || { c: 0 }).c;
 // is_test مخزّن نص ('1.0'/'0.0') مش رقم — لازم CAST وإلا العدّ بيرجع صفر
 const opsTest = (one('SELECT count(*) c FROM operations WHERE CAST(is_test AS REAL)=1') || { c: 0 }).c;
 const withOverride = hasSplit ? (one("SELECT count(*) c FROM op_split WHERE operation IN (SELECT code FROM operations)") || { c: 0 }).c : 0;
-const needSnap = q(`SELECT o.code FROM operations o ${hasSplit ? 'WHERE NOT EXISTS (SELECT 1 FROM op_split s WHERE s.operation=o.code)' : ''} ORDER BY o.code`).map(r => r.code);
+// ٢٦ ديسمبر ٢٠٢٦ (أمر محمد عبر main): الـsnapshot للنقلات اللي ليها سعر بس (c_rate>0 أو agreed_price>0)
+// — النقلة بلا سعر مالهاش توزيع يتجمّد، وصفها في op_split بيوسّخ الجدول من غير فايدة.
+const PRICED = '(COALESCE(o.c_rate,0)>0 OR COALESCE(o.agreed_price,0)>0)';
+const needSnap = q(`SELECT o.code FROM operations o ${hasSplit ? 'WHERE ' + PRICED + ' AND NOT EXISTS (SELECT 1 FROM op_split s WHERE s.operation=o.code)' : 'WHERE ' + PRICED} ORDER BY o.code`).map(r => r.code);
 
 const pricing = one("SELECT v FROM settings WHERE k='pricing'");
 const pv = pricing ? String(pricing.v) : '';
