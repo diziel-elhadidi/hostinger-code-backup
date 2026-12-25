@@ -12214,7 +12214,7 @@ async function placesSheet(title, onPick) {
     box.replaceChildren(...(list.length ? list.map((p) => h('div', { class: 'pl-row' },
       h('button', { type: 'button', class: 'spk-item', onclick: (ev) => { ev.preventDefault(); ev.stopPropagation(); close(); if (typeof onPick === 'function') onPick({ name: p.name, lat: +p.lat, lng: +p.lng, desc: p.addr || '' }); } },
         h('span', {}, p.name), p.addr ? h('small', { class: 'muted' }, p.addr) : null, p.label ? h('small', { class: 'pl-lbl' }, p.label) : null),
-      h('button', { type: 'button', class: 'pl-del', title: 'حذف المكان', onclick: async (ev) => { ev.preventDefault(); ev.stopPropagation(); try { const j = await api('portal/places/' + p.id + '/delete', { method: 'POST', body: {} }); MYPLACES.list = (j && j.places) || []; MYPLACES.at = Date.now(); draw(); toast('أُزيل من أماكني'); } catch (e) { toast(tr(e.message), true); } } }, '×')))
+      h('button', { type: 'button', class: 'pl-del', title: 'حذف المكان', 'aria-label': 'حذف المكان من أماكني', onclick: async (ev) => { ev.preventDefault(); ev.stopPropagation(); if (!await askConfirm(`تحذف «${p.name || 'المكان'}» من أماكني؟ بيتشال من القايمة المحفوظة — الطلبات القديمة مش بتتأثر.`, 'احذف', true)) return; try { const j = await api('portal/places/' + p.id + '/delete', { method: 'POST', body: {} }); MYPLACES.list = (j && j.places) || []; MYPLACES.at = Date.now(); draw(); toast('أُزيل من أماكني'); } catch (e) { toast(tr(e.message), true); } } }, '×')))
       : [h('div', { class: 'spk-empty' }, String(q.value || '').trim() ? 'مفيش نتايج للبحث.' : 'مفيش أماكن محفوظة لسه — أي مكان بتستخدمه في طلب بيتحفظ هنا لوحده.')]));
   };
   q.oninput = () => draw();   // places-search
