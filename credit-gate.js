@@ -135,6 +135,15 @@ function evaluate(clientCode, value, opts) {
     : (p.credit_limit == null || String(p.credit_limit).trim() === '')
       ? 'مفيش حد ائتماني متسجل للعميل ' + (p.name || clientCode) + ' — البيع بالأجل ممنوع لحد ما يتسجل حد. الحد: غير محدد · المستحق الحالي ' + open.toLocaleString('en-US') + ' · قيمة العرض ' + order.toLocaleString('en-US') + ' · الإجمالي بعدها ' + after.toLocaleString('en-US') + ' · الشروط ' + String((opts && opts.payTerms) || '—') + ' · الأيام ' + String(N(p.credit_days) || 0) + '.'
       : 'العميل ' + (p.name || clientCode) + ' حده صفر — مفيش آجل. الحد: 0 · المستحق الحالي ' + open.toLocaleString('en-US') + ' · قيمة العرض ' + order.toLocaleString('en-US') + ' · الإجمالي بعدها ' + after.toLocaleString('en-US') + ' · الشروط ' + String((opts && opts.payTerms) || '—') + ' · الأيام ' + String(N(p.credit_days) || 0) + '.';
+  // ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م (قرار محمد: «القرار دلوقتي منع مش تحذير»): حد صفر أو غير مسجل = منع بكودين مختلفين.
+  // الكاش/عند التسليم خرجوا فوق قبل النقطة دي — يعني المنع هنا على الآجل بس.
+  {
+    const _unset = (p.credit_limit == null || String(p.credit_limit).trim() === '');
+    if (limit <= 0) {
+      return { ok: false, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: true, warn: false, info: false, terms, credit,
+        code: _unset ? 'CREDIT_LIMIT_UNSET' : 'CREDIT_LIMIT_ZERO', msg, status: p.credit_status || null };
+    }
+  }
   // warn في أول التزام على العميل (مفيش التزام سابق) — ومبيتوقفش أبدًا في وضع warn.
   const first = r2(open) === 0;
   return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, warn: first, info: false, first, msg, terms, status: p.credit_status || null };
