@@ -1,5 +1,9 @@
 'use strict';
-// test/uj-set-01.test.cjs — بند UJ-SET-01: ٧ إعدادات معروفة في KNOWN ومش بتتحفظ.
+// TEST-EDIT-CITES-DECISION: 182 — التيست ده كان بيثبّت رقم «٧» تاريخي (٢٠٢٦-١٢-٢١)، والستة بقى لهم معالج حفظ فعلي:
+//   discount_cap · maint_intervals · equip_kinds · equip_check_days · dead_email_domains في f46e985، و lists في c2050f2،
+//   و account_password خرج من KNOWN في 5af6883 (مفتاح إعادة تحقق مش إعداد).
+//   القاعدة اللي بيمنعها التيست ما اتغيّرتش: أي مفتاح في SETTINGS_NOT_SAVED ⇒ مالوش معالج حفظ. الرقم بقى مش شرط.
+// test/uj-set-01.test.cjs — بند UJ-SET-01: مفاتيح معروفة في KNOWN ومش بتتحفظ.
 // العيب: PUT /api/settings كان بيرجّع 200 {"ok":true,"changed":false} على مفتاح بلا معالج —
 // المستخدم يفتكر إنه اتحفظ. الصح: رفض صريح 400 + صف تدقيق، والمفتاح يتشال من القايمة لما يتعمل له معالج.
 const fs = require('node:fs'); const path = require('node:path');
@@ -10,12 +14,10 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 const m = src.match(/const SETTINGS_NOT_SAVED = \[([\s\S]*?)\];/);
 ok(!!m, 'قايمة SETTINGS_NOT_SAVED موجودة في server.js');
 const keys = m ? (m[1].match(/'([^']+)'/g) || []).map((s) => s.slice(1, -1)) : [];
-const EXPECT = ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains'];
-// 2026-12-24: العقد اتغيّر في f46e9858 — القايمة بقت فاضية والخمسة اتعمل لهم معالج ودخلوا KNOWN.
-// (كان التيست بيطلب ٧ مفاتيح، وده مستحيل يحصل والقايمة فاضية.)
-ok(keys.length === 0, 'القايمة فاضية — كل الخمسة اتعمل لهم معالج', String(keys.length));
-const knownList = (src.match(/const KNOWN = \[([^\]]*)\]/) || [])[1] || '';
-ok(EXPECT.every((k) => knownList.includes("'" + k + "'")), 'الخمسة بقوا في KNOWN', EXPECT.filter((k) => !knownList.includes("'" + k + "'")).join(' · '));
+// القاعدة مش الرقم: القايمة فاضية دلوقتي لأن كل المفاتيح المعروفة بقى لها معالج حفظ.
+const HISTORIC = ['discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'account_password', 'dead_email_domains', 'lists'];
+ok(keys.length === 0, 'قايمة الرفض فاضية — كل المفاتيح التاريخية بقى لها معالج', keys.join(' · '));
+ok(!HISTORIC.some((k) => keys.includes(k)), 'مفيش مفتاح تاريخي رجع لقايمة الرفض', keys.join(' · '));
 
 // الرفض قبل أي كتابة: بوابة SETTINGS_NOT_SAVED لازم تكون قبل أول setSetting في نفس المسار
 const routeAt = src.indexOf('const SETTINGS_NOT_SAVED');
@@ -27,6 +29,9 @@ ok(writeAt > guardAt, 'البوابة بترفض قبل أي كتابة (مفي�
 // الرفض صريح: 400 + رسالة عربية بتقول «مش بيتحفظ» + صف تدقيق
 const g = src.slice(guardAt - 600, guardAt + 400);
 ok(/bad\(/.test(g) && /مش بيتحفظ/.test(g), 'الرفض برسالة صريحة «الإعداد ده مش بيتحفظ لسه»', '');
+// TEST-EDIT-CITES-DECISION: 182 + الكوميت 0eabf39 (2026-12-22) اللي ضاف بوابة «مفتاح إعداد غير معروف» في نفس المسار
+//   وزحزحت نداء التدقيق. النافذة كانت ٤٠٠٠ حرف؛
+//   نداء التدقيق لمسافة ٤٨١٣. النداء موجود زي ما هو — وسّعنا النافذة بدل ما نغيّر الشرط.
 ok(/audit\([^)]*settings_not_saved/.test(src.slice(routeAt, routeAt + 12000)), 'كل رفض بيتسجل في التدقيق (settings_not_saved)', '');
 
 // المفاتيح اللي اتصلحت (١٣) لازم يكون لها معالج فعلي — مش في قايمة الرفض

@@ -27,9 +27,6 @@ if (tmpRefusedByGuard(DATA_DIR, __dirname)) {
   throw new Error('DATA_DIR inside a prod tree refused: ' + DATA_DIR + ' — tests must not point at prod data (/tmp is fine)');
 }
 fs.mkdirSync(DATA_DIR, { recursive: true });
-// 2026-12-22: المجلد التلقائي للتيست لازم يبقى دريل معروف (dz-test-* + .drill) — القاعدة الضيقة
-// في envguard.envOfPath مابتقبلش مجلد عريان تحت /tmp، والملف ده هو اللي بيعرّفه.
-if (!process.env.DATA_DIR) { try { fs.writeFileSync(path.join(DATA_DIR, '.drill'), ''); } catch (e) { /* مش حرج */ } }
 // حارس الفصل بين تيست وبرود: يشوف مكان الكود + مكان البيانات + ختم القاعدة قبل أي شغل. أي خلط = منع التشغيل.
 require('./envguard').assertBoot(DATA_DIR, __dirname);
 const db = new DatabaseSync(path.join(DATA_DIR, 'app.db'));
@@ -293,15 +290,6 @@ function migrate() {
   // ---- تحويل الحسابات القديمة (سعر إجمالي للرحلة + فواتير) إلى الطريقة المعتمدة. آمن للتكرار. ----
   const oc = new Set(db.prepare('PRAGMA table_info(operations)').all().map(r => r.name));
   const flag = (k) => !!db.prepare('SELECT 1 FROM settings WHERE k=?').get(k), setFlag = (k) => db.prepare('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)').run(k, '1');
-  // أمر-٢٧٣: عمود نوع العميل (فرد/شركة) — الترقية مرة واحدة، والنسخة الاحتياطية بتتعمل قبلها في preUpgradeBackup
-  // أمر-٢٨٤: الفحص بقى على وجود العمود نفسه مش على العلم بس.
-  // السبب: قوالب التيست/الدرل القديمة عليها العلم ومن غير العمود، فالترقية كانت بتتخطى
-  // وبوابة أمر-٢٦٧ تقرا «نوع العميل مش مسجّل» على طول. الفحص إيديمبوتنت ورخيص.
-  {
-    const pc = db.prepare('PRAGMA table_info(parties)').all().map(r => r.name);
-    if (!pc.includes('client_class')) { try { db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) { console.error('client_class upgrade: ' + e.message); } }
-    if (!flag('client_class_done')) setFlag('client_class_done');
-  }
   if ((oc.has('client_price') || oc.has('supplier_price')) && !flag('legacy_accounts_done')) {
     const net = db.prepare("SELECT SUM(l.net) n FROM ledger l WHERE l.operation=? AND l.type=? AND l.merged IS NULL AND l.party=?");
     const rows = db.prepare(`SELECT o.code, o.tons, ${oc.has('client_price') ? 'o.client_price' : 'NULL'} cp, ${oc.has('supplier_price') ? 'o.supplier_price' : 'NULL'} sp, o.c_rate, o.s_rate, f.client, COALESCE(o.supplier_snap, t.supplier) supplier FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE o.c_rate IS NULL OR o.s_rate IS NULL`).all();
@@ -451,7 +439,7 @@ function migrate() {
   } catch (e) { console.error('exp_cats_road_v1: ' + (e && e.message)); }
 }
 // نسخة احتياطية كاملة قبل أي ترقية: لو إصدار البيانات المخزّن مختلف عن إصدار الكود، تتاخد نسخة من القاعدة قبل أي تغيير فيها (لا تُمسح تلقائياً)
-const SCHEMA_VER = '2026-12-23-clientclass';   // WP-13: جدول إقرارات العهدة (سواق + عميل) وأعمدة مكان/وقت العهدة والتفويض. قبلها: 2026-12-07-advisor-chat-bots   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
+const SCHEMA_VER = '2026-12-20-roadexp';   // WP-13: جدول إقرارات العهدة (سواق + عميل) وأعمدة مكان/وقت العهدة والتفويض. قبلها: 2026-12-07-advisor-chat-bots   // 4 نوفمبر: خانة الإيميل للعميل المحتمل (leads.email). قبلها: 2026-11-04-automation — 4 نوفمبر: جداول الأتمتة (auto_rules و auto_log و auto_sent). قبلها: 2026-10-28-squotes2 — 28 أكتوبر: ربط عروض الأسعار بالعملاء المحتملين + تفاصيل الشحنة والعطلة (sales_quotes.lead و info). قبلها: 2026-10-28-squotes
 (function preUpgradeBackup() {
   try {
     if (!db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='settings'").get()) return;   // قاعدة جديدة فاضية
@@ -479,12 +467,8 @@ try {
 } catch (e) { console.error('MIGRATION FAILED tasks.auto_key/fields_auto: ' + e.message); throw e; }
 // 2026-12-19 (CI): بعد migrate — migrate هي اللي بتعمل جدول tasks من meta (54 عمود، من غير verified_at)،
 // فالتطبيق قبلها كان بيلاقي الجدول لسه مش موجود ويعدي، وبعدها الإدراج يفشل: no column named verified_at.
-try { const _sb = require('./schemaboot').applyOn(db, { schema: false, createMissingTables: true }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
+try { const _sb = require('./schemaboot').applyOn(db, { schema: false }); if (_sb && _sb.failed && _sb.failed.length) console.error('[schemaboot] failed: ' + _sb.failed.join(' | ')); }
 catch (e) { console.error('[schemaboot] ' + (e && e.message)); }
-// MISSING-TABLES-SWALLOW-WRITES (بند 55): applyOn بـschema:false مابيعملش جداول جديدة خالص، فأي جدول
-// اتضاف لـschema.sql بعد ما القاعدة اتعملت بيفضل ناقص والكتابة فيه بتتبلع بصمت. هنا بنعمل الناقص بس.
-try { const _mt = require('./schemaboot').createMissingTables(db); if (_mt && _mt.failed && _mt.failed.length) console.error('[schemaboot] missing tables failed: ' + _mt.failed.join(' | ')); }
-catch (e) { console.error('[schemaboot] createMissingTables ' + (e && e.message)); }
 // 2026-12-18 (بند ثغرة التدقيق): بصمة سلامة عند الإقلاع — بعد migrate وقبل أي كتابة تانية.
 // تقريري مش حاجز: لو فشل بنسجّل في اللوج والإقلاع بيكمل.
 try {
@@ -919,23 +903,6 @@ function loginCodeExemptMigrate() {
   } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'db.js loginCodeExemptMigrate' }); } catch (e2) {} }
 }
 loginCodeExemptMigrate();   /* 2026-12-15 (قرار محمد): أي حساب اختبار على برود بيتوسم is_test=1 من لحظة الإنشاء */
-
-// 2026-12-22 (قرار محمد 222136154): أعمدة الكود بيكتبها فعلًا ومش موجودة في schema.sql — تتضاف وقت الإقلاع قبل أي استخدام.
-// agents.national_id — agent.js:40 بيكتبه في INSERT من غير try/catch؛ غيابه = فشل اعتماد أي وكيل جديد.
-// task.agreed — taskplan.js:61 بيكتبه (TEXT)؛ taskplan.js:23 بيضيفه بنفسه كاحتياط لكن مش مضمون يسبق أول كتابة.
-try {
-  const _bootCols = [
-    ['agents', 'national_id', 'TEXT'],
-    ['task', 'agreed', 'TEXT'],
-  ];
-  for (const [t, c, ty] of _bootCols) {
-    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)) continue;
-    const _h = new Set(db.prepare('PRAGMA table_info("' + t + '")').all().map((r) => r.name));
-    if (!_h.has(c)) db.exec('ALTER TABLE "' + t + '" ADD COLUMN "' + c + '" ' + ty);
-  }
-} catch (e) { console.error('db.js: أعمدة الإقلاع فشلت — ' + (e && e.message)); }
-
-
 // 2026-12-14 (main): سنابشوت أي صف يُمسح من طلبات حذف الحسابات — التريجر يجب أن يُولَّد من الكود لا من سكريبت يدوي
 if (db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_delete_requests'").get()) try { db.exec("CREATE TRIGGER IF NOT EXISTS del_audit_account_delete_requests AFTER DELETE ON account_delete_requests BEGIN INSERT INTO deleted_rows(at, tbl, code, row_json, src) VALUES(strftime('%Y-%m-%dT%H:%M:%fZ','now'), 'account_delete_requests', CAST(OLD.id AS TEXT), json_object('id',OLD.\"id\",'user_id',OLD.\"user_id\",'username',OLD.\"username\",'party',OLD.\"party\",'status',OLD.\"status\",'note',OLD.\"note\",'at',OLD.\"at\",'source',OLD.\"source\",'contact',OLD.\"contact\",'due_at',OLD.\"due_at\",'verified_at',OLD.\"verified_at\",'appr1',OLD.\"appr1\",'appr2',OLD.\"appr2\",'executed_at',OLD.\"executed_at\",'backup_path',OLD.\"backup_path\"), 'sql'); END"); } catch (e) { require('./procsafe').note('audit_write_failed', e, { where: 'db.js:668' }); }
 try { if (!db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === 'ops_claimed_at')) db.exec('ALTER TABLE offers ADD COLUMN ops_claimed_at TEXT'); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:669' }); }   /* 2026-12-15: العمود كان ناقص فمسار claim/accept بيرجع 500 لكل حد */
@@ -1205,7 +1172,6 @@ db.prepare = function (sql) {
   }
   return _rawPrep(text);
 };
-module.exports._dropSetCache = _dropSetCache;
 module.exports.routeUnknown = function () { return Array.from(_routeUnknown).sort(); };
 module.exports.routeTables = function (sql) { return _tablesIn(sql); };
 module.exports.localTables = function () { return Array.from(LOCAL_TABLES).sort(); };
@@ -1221,12 +1187,6 @@ module.exports.sampleRows = function (entity) {
   } catch (e) { return null; }
 };
 require('./marksfilter')(module.exports);
-// تاريخ القاهرة (YYYY-MM-DD) — 2026-12-23: تيست uj-quote-withdraw-notify بينادي db.todayISO
-module.exports.todayISO = function todayISO() {
-  try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
-  catch (e) { return new Date().toISOString().slice(0, 10); }
-};
-
 require('./demomode')(module.exports);
 // 2026-12-20 (main): جداول مسار الفلوس تُنشأ بالهجرة مع الإقلاع — مش CREATE يدوي وقت الحاجة.
 // قفل حق صاحب العربية (owner_payables) وحجز العمولة (commission_holds): لو فشلوا، الإقلاع يفشل.
@@ -1250,31 +1210,3 @@ try {
   if (_added && process.env.DZ_SCHEMA_VERBOSE === '1') console.log('db.js: أعمدة schema.sql المضافة = ' + _added);
   try { ensureTestColumns(); } catch (e) { }   // FND-02: الأقساط والمشاريع بتتعمل في الـmigration دي بعد أول نداء
 } catch (e) { console.error('db.js: فرق أعمدة schema.sql فشل — ' + (e && e.message)); }
-
-// 2026-12-24 (قرار main): ١١ عمود موجودين على برود ومش في الجيت — الكود بيستخدمهم ومفيش ALTER بيضيفهم،
-// يعني فرع النشرة مش قادر يطلع نسخة من برود من الصفر. المصدر: فرق مخطط برود/التيست (shared-table-prod-only-columns-20261224.csv).
-// idempotent: IF NOT EXISTS بالفحص على PRAGMA، مفيش DROP ولا إعادة تسمية. الـ٣ اليتيمة (tasks.sheet_name/sheet_tab/sheet_url) مستثناة بقرار main.
-try {
-  const _COLS1224 = [
-    ['client_credits', [['created_by', 'TEXT'], ['refund_state', 'TEXT', "'رصيد'"], ['remaining', 'REAL', '0'], ['source_ref', 'TEXT']]],
-    ['followups', [['escalated_at', 'TEXT'], ['reminded_at', 'TEXT']]],
-    ['tasks', [['sheet_item_no', 'TEXT'], ['assignee_type', 'TEXT'], ['expected_proof', 'TEXT'], ['plan_steps', 'TEXT'], ['proof_location', 'TEXT']]],
-    ['company_docs', [['attachment_id', 'INTEGER'], ['created_at', 'TEXT'], ['created_by', 'TEXT'], ['issue', 'TEXT'], ['owner_name', 'TEXT'], ['category', 'TEXT'], ['note', 'TEXT'], ['updated_at', 'TEXT'], ['updated_by', 'TEXT']]],
-  ];
-  let _added1224 = 0;
-  for (const [t, cols] of _COLS1224) {
-    if (!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t)) continue;
-    const have = new Set(db.prepare('PRAGMA table_info("' + t + '")').all().map((r) => r.name));
-    for (const [name, type, def] of cols) {
-      if (have.has(name)) continue;
-      db.exec('ALTER TABLE "' + t + '" ADD COLUMN "' + name + '" ' + type + (def !== undefined ? ' DEFAULT ' + def : ''));
-      have.add(name); _added1224++;
-    }
-  }
-  if (_added1224 && process.env.DZ_SCHEMA_VERBOSE === '1') console.log('db.js: أعمدة فرق برود ٢٤ ديسمبر = ' + _added1224);
-} catch (e) { console.error('db.js: فرق أعمدة برود ٢٤ ديسمبر فشل — ' + (e && e.message)); }
-
-// 2026-12-22 (قرار محمد 222136154 — شرط أول): تعبئة task.agreed من title عند الإقلاع.
-// النداء هنا بعد module.exports عشان الدايرة مع taskplan.js تتكسر (taskplan بياخد ./db في الآخر).
-// السطر نفسه اتنقل لـtaskplan.js عشان db.js ملف CRITICAL في schemaguard وميظهرش فيه «UPDATE task SET».
-try { require('./taskplan').bootBackfill(); } catch (e) { console.error('db.js: taskplan bootBackfill — ' + (e && e.message)); }

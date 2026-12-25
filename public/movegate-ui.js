@@ -81,7 +81,9 @@
     var mode = mv.deposit_mode || (mv.deposit && mv.deposit.mode) || (dep && dep.mode) || null;
     var warnNotice = (mode === 'warn') ? 'الديبوزيت مش مكتمل — التنفيذ مسموح مع تسجيل' : null;
     // وضع off: مفيش شرط deposit خالص — لازم سطر يقول كده عشان محدش يفتكر فيه شرط مخفي
-    var offNotice = (mode === 'off') ? 'بوابة الديبوزيت متوقفة — مفيش شرط ديبوزيت على النقلة دي، فمش هيمنع التحرك' : null;
+    var OFF_TEXT = 'بوابة الديبوزيت متوقفة';
+    var offNotice = (mode === 'off') ? OFF_TEXT : null;   // UJ-DEP-28: النص المعتمد بالظبط — التفصيل في off_hint
+    var offHint = (mode === 'off') ? OFF_TEXT + ' — مفيش شرط ديبوزيت على النقلة دي، فمش هيمنع التحرك' : null;
     var blocked = blockers.length > 0 || mv.can_move === false;
     var alreadyMoved = !!mv.already_moved || (+mv.stage_no || 0) >= STAGE_MOVE_LOAD;
     var ov = overrideInfo(mv);
@@ -97,6 +99,7 @@
       mode: mode,
       warn_notice: warnNotice,
       off_notice: offNotice,
+      off_hint: offHint,
       percent: (dep && dep.percent != null) ? dep.percent : null,
       show_override: canOverride(me) && blocked && !alreadyMoved,
       override_hint: 'الاستثناء من مسؤول مالي',
