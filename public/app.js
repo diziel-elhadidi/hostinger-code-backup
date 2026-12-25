@@ -19257,8 +19257,8 @@ async function pageFuelAdmin(main) {
       h('td', {}, dzBadge(x.state || 'معتمد', x.state === 'بانتظار الاعتماد' ? 'yellow' : x.state === 'مرفوض' ? 'red' : 'green')),
       h('td', {}, x.created_by || '—'),
       h('td', {}, x.state === 'بانتظار الاعتماد' ? h('span', { style: 'display:flex;gap:6px' },
-        h('button', { class: 'btn gold sm', onclick: async () => { try { await api('fueladmin/topups/' + encodeURIComponent(x.code) + '/approve', { method: 'POST', body: {} }); toast('اتعتمد الشحن ' + x.code); load(); } catch (e) { toast(tr(e.message), true); } } }, 'اعتماد'),
-        h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('fueladmin/topups/' + encodeURIComponent(x.code) + '/reject', { method: 'POST', body: { note: 'مرفوض من الإدارة' } }); toast('اترفض الشحن ' + x.code); load(); } catch (e) { toast(tr(e.message), true); } } }, 'رفض')) : '—')));
+        h('button', { class: 'btn gold sm', onclick: async () => { if (!await askConfirm(`اعتماد شحن ${x.code} بمبلغ ${egp(x.amount)}${x.method ? ' (' + x.method + ')' : ''}؟ المبلغ هيدخل محفظة وقود العربية.`)) return; try { await api('fueladmin/topups/' + encodeURIComponent(x.code) + '/approve', { method: 'POST', body: {} }); toast('اتعتمد الشحن ' + x.code); load(); } catch (e) { toast(tr(e.message), true); } } }, 'اعتماد'),
+        h('button', { class: 'btn ghost sm', onclick: async () => { const why = await askText(`سبب رفض شحن ${x.code} (هيظهر للي سجّله وفي سجل التدقيق):`, '', { required: true, ok: 'ارفض الشحن' }); if (why === null || !String(why).trim()) return; try { await api('fueladmin/topups/' + encodeURIComponent(x.code) + '/reject', { method: 'POST', body: { note: why } }); toast('اترفض الشحن ' + x.code); load(); } catch (e) { toast(tr(e.message), true); } } }, 'رفض')) : '—')));
     const truckRows = trucks.map(x => h('tr', {},
       h('td', { dir: 'ltr' }, x.code),
       h('td', { dir: 'ltr' }, x.plate || '—'),
