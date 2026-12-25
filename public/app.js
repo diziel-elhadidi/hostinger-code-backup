@@ -14373,17 +14373,30 @@ function agOwners(ow) {
     list.map(card));
 }
 async function agentApp() {
+  // UI-161: الصفحة كانت بتفضل فاضية ثواني (٤ طلبات ورا بعض وبعدهم ٤ كمان بإعادة ٣ مرات) من غير أي مؤشر تحميل.
+  // بنرسم هيكل تحميل فورًا، والطلبات المستقلة بتمشي مع بعض.
+  try { mount(h('div', { class: 'portal' }, h('main', { class: 'p-main ag-grid' }, h('div', { class: 'panel ag-wide' }, h('div', { class: 'muted' }, 'بنحمّل لوحة الوكيل…'))))); } catch (e) {}
   let d; try { d = await api('agent/home'); } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') mount(h('div', { class: 'login' }, h('p', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: logout }, 'خروج'))); return; }
   const a = d.agent, x = d.sum;
-  let fl = { own: [], managed: [], note: '' }; try { fl = await api('agent/fleet'); } catch (e) { fl = { own: [], managed: [], note: '' }; }
-  let cdocs = []; try { cdocs = (await api('agent/company-docs')).docs || []; } catch (e) { cdocs = []; }
-  let ow = { owners: [] }; try { ow = await api('agent/owners'); } catch (e) { ow = { owners: [] }; }   // 2026-12-15: ملاك الوكالة
-  let lk = { links: [] }, tk = { trucks: [] }, rq = { requests: [] }, ch = { changes: [] };
-  let linksOk = false;
-  for (let i = 0; i < 3 && !linksOk; i++) {
-    try { const rr = await Promise.all([api('agent/links'), api('agent/trucks'), api('agent/truck-requests'), api('agent/changes')]); lk = rr[0] || lk; tk = rr[1] || tk; rq = rr[2] || rq; ch = rr[3] || ch; linksOk = true; }
-    catch (e) { if (i < 2) await new Promise(r => setTimeout(r, 1200)); }
-  }
+  // UI-161: كل الطلبات المستقلة بتمشي مع بعض بدل ما تمشي ورا بعض، والإعادة (٣ مرات) بقت للدفعة اللي فعلاً بتفشل مع بعض.
+  const linksP = (async () => {
+    let lk0 = { links: [] }, tk0 = { trucks: [] }, rq0 = { requests: [] }, ch0 = { changes: [] }, ok0 = false;
+    for (let i = 0; i < 3 && !ok0; i++) {
+      try { const rr = await Promise.all([api('agent/links'), api('agent/trucks'), api('agent/truck-requests'), api('agent/changes')]); lk0 = rr[0] || lk0; tk0 = rr[1] || tk0; rq0 = rr[2] || rq0; ch0 = rr[3] || ch0; ok0 = true; }
+      catch (e) { if (i < 2) await new Promise(r => setTimeout(r, 1200)); }
+    }
+    return { lk: lk0, tk: tk0, rq: rq0, ch: ch0, ok: ok0 };
+  })();
+  const [flR, cdocsR, owR, L] = await Promise.all([
+    api('agent/fleet').catch(() => ({ own: [], managed: [], note: '' })),
+    api('agent/company-docs').catch(() => ({ docs: [] })),
+    api('agent/owners').catch(() => ({ owners: [] })),
+    linksP,
+  ]);
+  let fl = flR || { own: [], managed: [], note: '' };
+  let cdocs = (cdocsR && cdocsR.docs) || [];
+  let ow = owR || { owners: [] };   // 2026-12-15: ملاك الوكالة
+  let lk = L.lk, tk = L.tk, rq = L.rq, ch = L.ch, linksOk = L.ok;
   const invite = (k, l, who) => { const url = `${location.origin}/${k}/?agent=${encodeURIComponent(a.code)}`; const msg = `السلام عليكم، سجّل ${who} على ${d.company} من هذا الرابط:\n${url}\nوإذا طلب منك كود الوكيل فاكتب: ${a.code}`;
     return h('div', { class: 'doc' }, h('div', { class: 'doc-h' }, h('b', {}, l)), h('div', { class: 'muted', style: 'font-size:.85em' }, 'الرابط لا يُعرض هنا — اضغط «نسخ الرابط» وأرسله كما هو، أو أرسله على واتساب مباشرة.'), h('div', { class: 'doc-a' }, h('button', { class: 'btn ghost sm', onclick: () => copyText(url) }, 'نسخ الرابط'), h('a', { class: 'btn wa sm', href: 'https://wa.me/?text=' + encodeURIComponent(msg), target: '_blank', rel: 'noopener' }, 'ابعته على واتساب'))); };
   AG_D = d;
