@@ -145,3 +145,6 @@ const C = H.sess(admin);
     H.done('phantom columns');
 
 })().catch((e) => { console.log("CRASH " + (e && e.stack || e)); process.exit(2); });
+
+  // DELIVER-GATE (سيناريو ٤، قرار ٢٢ ديسمبر): التسليم مقفول والحساب مفتوح — بنسجّل تحصيل معتمد بقيمة المستحق (٢٠٫٠٠٠) زي ما المكتب بيعمل في الواقع
+  ins('ledger', { code: 'TX-ODO-1', operation: 'EV-OP1', party: 'EV-C1', type: 'تحصيل من عميل', net: 20000, review: 'معتمد', void: 'لا', is_test: 0 });

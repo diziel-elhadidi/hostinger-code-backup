@@ -14,6 +14,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 let fails = 0;
+const CONFIRMS = [];   // UI-009: سجل شاشات التأكيد (askConfirm) عشان التيست يتحكم فيها
 const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } else { console.log('✓ ' + l); } };
 
 const ROOT = path.join(__dirname, '..');
@@ -90,6 +91,7 @@ async function run(role, apiMap, code0) {
     dzDmy: (v) => (v ? String(v).slice(0, 10) : '—'), dzBadge: (t) => el('span', {}, t), dzStat: (l, v) => el('div', {}, l + ': ' + v),
     DZ_TONE: { grey: '#eee', green: '#cfc', red: '#fcc', yellow: '#ffc', blue: '#ccf', orange: '#fc9' },
     askText: async () => 'سبب',
+    askConfirm: (m) => new Promise((res) => { CONFIRMS.push({ msg: String(m), res }); }),
     encodeURIComponent, JSON, Math, Number, String, Object, Array, Promise, Error, console,
     api: async (p, o) => {
       calls.push({ path: p, method: (o && o.method) || 'GET', body: o && o.body });
@@ -158,9 +160,16 @@ async function run(role, apiMap, code0) {
   ok(!!bySel && !!hrs && !!why && !!cancelBtn, 'فورم الإلغاء كامل (مين بيلغي · كام ساعة · السبب)');
   if (bySel && hrs && why && cancelBtn) {
     bySel.value = 'diziel'; hrs.value = '5'; why.value = 'مفيش عربية';
-    await cancelBtn.attrs.onclick();
+    // UI-009 (قرار محمد): الإلغاء بيرجّع عربون — لازم تأكيد صريح. التيست بيتأكد إن مفيش POST قبل التأكيد.
+    const _p = cancelBtn.attrs.onclick();
+    await new Promise((r) => setImmediate(r));
+    ok(!r2.calls.find(c => c.path === 'payplan/cancel' && c.method === 'POST'), 'الضغط لوحده مابيبعتش POST — التأكيد مطلوب (UI-009)');
+    const _cf = CONFIRMS[CONFIRMS.length - 1];
+    ok(!!_cf && /إلغاء النقلة OP-1/.test(_cf.msg), 'شاشة التأكيد بتوضح النقلة والرد', _cf && _cf.msg);
+    if (_cf) _cf.res(true);
+    await _p;
     const pc = r2.calls.find(c => c.path === 'payplan/cancel' && c.method === 'POST');
-    ok(!!pc, 'الضغط بيسجل POST /api/payplan/cancel');
+    ok(!!pc, 'الضغط بيسجل POST /api/payplan/cancel بعد التأكيد');
     ok(pc && pc.body.op_code === 'OP-1' && pc.body.by === 'diziel' && String(pc.body.hours_to_load) === '5' && pc.body.reason === 'مفيش عربية', 'حقول الإلغاء هي اللي السيرفر بيقراها', JSON.stringify(pc && pc.body));
   }
   // ---------- دور مش مسموح ----------

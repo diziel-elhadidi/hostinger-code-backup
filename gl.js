@@ -14,7 +14,7 @@ const err = (code, m) => { const e = new Error(m); e.status = code; return e; };
 // صيغة صفوف الاختبار المعتمدة في النظام: «بيانات اختبار» في آخر البيان (نفس المستخدم في النقلات والأوامر)
 const TST = 'بيانات اختبار';
 // سجل الإجراءات: كل كتابة على القيود اليدوية بتتسجل في action_log زي أي كتابة تانية
-const logAct = (action, e, extra) => { try { const ref = e && (e.no || (e.id != null ? 'gl:' + e.id : '')); require('./actionlog').log(Object.assign({ action, entity: 'gl_entries', entity_id: ref || null, surface: 'system' }, extra || {})); } catch (x) { console.error('gl.alog', x.message); } };
+const logAct = (action, e, extra) => { try { const ref = e && (e.no || (e.id != null ? 'gl:' + e.id : '')); require('./actionlog').log(Object.assign({ action, entity: 'gl_entries', entity_id: ref || null, surface: 'system' }, extra || {})); } catch (x) { console.error('gl.alog', x.message); try { require('./actionlog').fallbackWrite(Object.assign({ action, entity: 'gl_entries', entity_id: (e && (e.no || (e.id != null ? 'gl:' + e.id : ''))) || null, surface: 'system' }, extra || {}), x); } catch (y) { } } };
 
 // دليل الحسابات الابتدائي: نفس أسماء الحسابات التي يستخدمها الدفتر المشتق،
 // بنفس التجميع (grp) — حتى يجمع ميزان المراجعة الاثنين في سطر واحد.

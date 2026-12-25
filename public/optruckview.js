@@ -22,7 +22,8 @@
     document.head.appendChild(s);
   }
   function fmtD(v) { var m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(v || '')); return m ? (m[3] + '/' + m[2] + '/' + m[1]) : (v || '—'); }
-  var money = function (v) { return v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 }); };
+  // UI-086 (قرار 2026-12-23): الرسوم كانت رقم من غير عملة
+  var money = function (v) { return v == null ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 }) + ' ج.م'; };
 
   window.pageOptruck = async function (main) {
     css();
@@ -54,8 +55,18 @@
     var clr = h('input', { type: 'checkbox' });
     var save = h('button', { class: 'btn sm', style: 'background:#B8892B;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-weight:700;cursor:pointer' }, 'تغيير العربية');
     save.onclick = async function () {
-      msg.textContent = ''; save.disabled = true;
-      try { var r = await api('optruck/' + encodeURIComponent(CODE) + '/truck', { method: 'POST', body: { truck: truck.value.trim(), reason: reason.value, clear_driver: clr.checked } }); toast('اتغيرت العربية من ' + (r.from || '—') + ' لـ ' + r.to); window.pageOptruck(main); }
+      // UI-086 (قرار 2026-12-23): تغيير عربية نقلة شغالة كان بيتنفذ بضغطة من غير تأكيد.
+      // الإلغاء كان بيأكد، والتغيير لأ — وده تعديل على نقلة جارية.
+      var nw = truck.value.trim();
+      msg.textContent = '';
+      if (!nw) { msg.textContent = 'اكتب كود العربية الجديدة الأول.'; truck.focus(); return; }
+      if (nw === (d.truck || '')) { msg.textContent = 'دي نفس العربية الحالية (' + nw + ').'; return; }
+      var ok = await askConfirm('تحوّل النقلة ' + CODE + ' من العربية «' + (d.truck || '—') + '» إلى «' + nw + '»؟'
+        + (clr.checked ? ' والسواق هيتشال من النقلة.' : ' والسواق هيفضل زي ما هو.')
+        + ' التغيير بيتسجل في سجل التدقيق.', 'غيّر العربية');
+      if (!ok) return;
+      save.disabled = true;
+      try { var r = await api('optruck/' + encodeURIComponent(CODE) + '/truck', { method: 'POST', body: { truck: nw, reason: reason.value, clear_driver: clr.checked } }); toast('اتغيرت العربية من ' + (r.from || '—') + ' لـ ' + r.to); window.pageOptruck(main); }
       catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
     };
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'تغيير العربية'),

@@ -206,7 +206,7 @@ const send = (res, status, body, headers = {}) => {
   res.writeHead(status, Object.assign({ 'Content-Type': isStr ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, headers)); res.end(s);
 };
 function readBody(req, limit = 2e6) { if (req._rb !== undefined) return req._rb; return (req._rb = new Promise((ok, no) => { let n = 0, over = false; const ch = [];
-  req.on('data', c => { n += c.length; if (over) { if (n > limit + 8e6) req.destroy(); return; } if (n > limit) { over = true; ch.length = 0; { const _e = new HttpErr(413, 'حجم الملف أو الطلب أكبر من المسموح'); _e.code = 'BODY_TOO_LARGE'; _e.en = 'The upload is larger than allowed.'; no(_e); } } else ch.push(c); });   // نكمل قراءة الطلب لكي يصل الرد إلى المتصفح بدل قطع الاتصال
+  req.on('data', c => { n += c.length; if (over) { if (n > limit * 2) req.destroy(); return; } if (n > limit) { over = true; ch.length = 0; { const _e = new HttpErr(413, require('./uploadlimits').message(limit)); _e.code = 'BODY_TOO_LARGE'; _e.en = 'The upload is larger than allowed (' + Math.round(limit / 1048576) + ' MB per request).'; no(_e); } } else ch.push(c); });   // UI-152: الرسالة بتقول الحد الحقيقي، وقطع الاتصال بقى عند ضعف الحد مش +8 ميجا — عشان الرد يوصل للمتصفح   // نكمل قراءة الطلب لكي يصل الرد إلى المتصفح بدل قطع الاتصال
   req.on('end', () => { if (over) return; try { ok(ch.length ? JSON.parse(Buffer.concat(ch).toString('utf8')) : {}); } catch { no(bad('JSON غير صالح')); } }); req.on('error', no); })); }   // UJ-PORTAL-35: الجسم بيتقرا مرة واحدة وبيتخزن على الطلب
 
 // عنوان الزائر الحقيقي: خلف بروكسي الاستضافة عنوان الاتصال يكون داخلياً، فنأخذ آخر عنوان أضافه البروكسي
@@ -391,7 +391,7 @@ function checkRef(e, f, code, comp, u, opts) {
   //   وبعدها فحص الرؤية تحت هو اللي يقرر. الصف اللي مش في القاعدة فعلًا بيفضل «غير موجود».
   if (!r) { try { r = D.db.prepare('SELECT * FROM "' + String(f.ref).replace(/"/g, '') + '" WHERE code=?').get(code); } catch (err) { r = null; } }
   if (!r) { let ar = null; try { ar = D.db.prepare('SELECT is_archived FROM "' + f.ref + '" WHERE code=?').get(code); } catch (err) { } throw bad(ar && ar.is_archived ? `${f.l}: الكود ${code} مؤرشف — غير صالح للربط. أرجعه من الأرشيف أولًا.` : `${f.l}: الكود ${code} غير موجود`); }   // 2026-12-08: رسالة واضحة بدل «غير موجود» لما الصف يكون مؤرشف
-  let _see = true; try { _see = SC.see(f.ref, r, u, comp); } catch (err) { _see = true; }   // مرجع ليس كيانًا (مثل places) لا نطاق رؤية له
+  const _see = SC.safeSee(f.ref, r, u, comp);   // ٢٢ ديسمبر ٢٠٢٦: الفشل = مفيش رؤية (كان _see = true في catch)
   if (!_see && !(e === 'ledger' && f.k === 'offer' && M.FINANCE.includes(u.role))) throw bad(`${f.l}: الكود ${code} غير موجود`);   // الحسابات بتسجّل دفعات على أمر الشغل من غير ما تشوف العروض   // سجل خارج شغل المستخدم = غير موجود بالنسبة له
   const blk = AP.refBlocked(e, f, r); if (blk && !(e === 'offers' && f.k === 'client' && r.approval === AP.PENDING)) throw bad(`${f.l}: ${code} ${blk}`);   // عرض لعميل لسه معلّق (عميل محتمل اتسجّل وقت أول عرض): العرض بيتسجّل معلّق معاه
   const _selfParty = !!(opts && opts.selfParty && e === 'offers' && f.k === 'client' && String(opts.selfParty) === String(code));   // WP-01: الوكيل بيطلب على طرفه هو (نوعه مورد) — الشروط بتتحدد في partyroles
@@ -2006,6 +2006,13 @@ async function apiInner(req, res, url) {
     if (!u || !u.hash || !D.checkPw(String(b.password || ''), u.salt, u.hash)) { noteFail(ip, un); { try { const _af = LLF.noteFailAccount(D, _akey, ip); if (_af && _af.alert) { try { console.error(LLF.auditLock(D, _akey, ip, _af, req)); } catch (e) {} } } catch (e) {} } D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, !u ? 'no_such_user' : (!u.hash ? 'no_password_set' : 'wrong_password'))); { try { LLF.noteFail(D, ip, _akey, Date.now()); } catch (e) {} } { try { const _df = LLF.noteFailDay(D, _akey, ip, req.headers['user-agent'], Date.now()); if (_df && _df.alerted && u && u.id) { try { NT.safe(() => NT.notify([u.id], { title: 'محاولات دخول فاشلة على حسابك', body: 'فيه عميل بيحاول يدخل حسابك بكلمة سر قديمة — ' + _df.total + ' مرة في آخر 24 ساعة من ' + _df.sources + ' مصدر. حدّث كلمة السر في العميل ده.', url: '/staff/', tag: 'dayfail-' + require('./dzday').today() , type: 'account'})); } catch (e) {} } } catch (e) {} } throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة'); }
     { const wa = wrongApp(req, u); if (wa) { D.audit(u.username, 'login_wrong_app', 'users', u.username, { area: String(req.headers['x-app-area'] || '').toLowerCase().slice(0, 20) }); return send(res, 403, wa); } }   // لا نُنشئ جلسة ولا كود دخول لحساب في تطبيق خاطئ
     try { LLF.resetAccount(D, _akey); } catch (e) {}   // كلمة السر صح = تصفير عدّاد الحساب
+    // 2026-12-23 (أمر محمد عبر main): حجب عميل `diziel-ai-staff/1` القديم على مسار الدخول بس.
+    // المواصفة كانت مكتوبة في patches/spec-476-anonwrite-and-ua.md واتلغت 2026-12-18 لأن العميل كان بتاع محمد؛
+    // محمد طلب رجوعها 2026-12-23 لأنه بيحاول يدخل بباسورد قديم كل ٣٠ دقيقة ويقفل حسابه.
+    // ٤٠٣ وخلاص: **صفر كتابة في audit، صفر زيادة في عدّاد المحاولات** (قبل noteFail وقبل فحص كلمة السر).
+    // مفيش حجب IP (شبكة المالك على CGNAT) ومفيش لمس loginlock.js.
+    { const _uaOld = String((req.headers && req.headers['user-agent']) || '');
+      if (/^diziel-ai-staff\/1\b/.test(_uaOld)) throw new HttpErr(403, 'النسخة دي من التطبيق قديمة ومش مسموحة بالدخول. حدّث التطبيق.'); }
     const _didHdr = String((req.headers && req.headers['x-device-id']) || '').trim().toLowerCase(), didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(_didHdr) ? _didHdr : (DV.validDid(didOld) ? didOld : DV.newDid()); const didCk = !(DV.validDid(_didHdr) || DV.validDid(didOld)) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}` : null; if (didCk) { try { res.setHeader('Set-Cookie', didCk); } catch (e) {} } const errCk = (e) => { if (didCk) e.ck = didCk; return e; }; const sendL = (st, body, ck2) => { const cks = [didCk, ck2].filter(Boolean); return send(res, st, body, cks.length ? { 'Set-Cookie': cks } : {}); };   // DF-014: هوية الجهاز تُثبت من أول محاولة، نجحت أو فشلت const errCk = (e) => { if (didCk) e.ck = didCk; return e; };   // p54h19 (بند أ): الكوكي بيتثبت من أول رد عشان محاولات نفس الجهاز تتجمع في صف واحد
     { const G = require('./guards').loginGuard(u, { did, ua: req.headers['user-agent'], ip, req, device_code: String((b && b.device_code) || ''), agent: String(req.headers['x-actor'] || '').toLowerCase() === 'agent' }, { lockdownOn, isLockOwner });   // بند 477: الحارس الواحد
       if (G && G.status) { if (G.action) D.audit(u.username, G.action, 'users', u.username, G.extra); if (G.notify) NT.safe(() => NT.notify([u.id], { title: 'طلب جهاز جديد الدخول إلى حسابك', body: G.msg, url: '/staff/', tag: 'ownerdev-' + String(did).slice(0, 8) , type: 'offers'})); throw errCk(new HttpErr(G.status, G.msg, G.need_device_code ? { need_device_code: true } : undefined)); }
@@ -3616,7 +3623,11 @@ const SETTINGS_NOT_SAVED = [];
       for (const _k of ['sos_escalate1_seconds', 'sos_escalate2_seconds']) {
         if (_k in b) { if (!['admin', 'executive'].includes(u.role)) throw forbid('توقيت تصعيد الطوارئ للمدير والتنفيذي فقط'); const v = Math.trunc(numIn(b[_k])); if (!(v >= 0 && v <= 7200)) throw bad('توقيت تصعيد الطوارئ: ثواني من ٠ لـ 7200'); D.setSetting(_k, v); D.audit(u.username, 'settings_sos', 'settings', _k, { seconds: v }); } }
       for (const _k of ['custody_client_ack_mode', 'custody_client_ack_signer', 'pi_insurer', 'pi_policy_no', 'pi_exp', 'custody_client_ack_decided']) {
-        if (_k in b) { if (!['admin', 'executive'].includes(u.role)) throw forbid('إعدادات العهدة والتأمين للمدير والتنفيذي فقط'); const v = String(b[_k] == null ? '' : b[_k]).trim().slice(0, 120); D.setSetting(_k, v); D.audit(u.username, 'settings_text', 'settings', _k, {}); } } }
+        if (_k in b) { if (!['admin', 'executive'].includes(u.role)) throw forbid('إعدادات العهدة والتأمين للمدير والتنفيذي فقط'); const v = String(b[_k] == null ? '' : b[_k]).trim().slice(0, 120);
+          // 2026-12-23: قيمة إعداد عهدة غلط كانت بتتحفظ وتتقري بعدها كأنها الافتراضي بصمت — بقت مرفوضة عند الحفظ
+          if (_k === 'custody_client_ack_mode' && !require('./custodyflow').MODES.includes(v)) throw bad('مسار إقرار العميل لازم يكون: ' + require('./custodyflow').MODES.join(' / '));
+          if (_k === 'custody_client_ack_signer' && !require('./custodyflow').SIGNERS.includes(v)) throw bad('اللي بيقر لازم يكون: ' + require('./custodyflow').SIGNERS.join(' / '));
+          D.setSetting(_k, v); D.audit(u.username, 'settings_text', 'settings', _k, {}); } } }
     // ٢١ ديسمبر ٢٠٢٦ (أمر main): مفاتيح الميزات الخارجية التسع — كل واحدة مقفولة افتراضيًا،
     // والفتح أدمن بس ومسجّل في التدقيق (extgates.set بيكتب ext_gate_on/off + setting_update).
     // eta_enabled (الفاتورة الإلكترونية) ليه معالجه فوق للمالك — مش في اللوب ده، ومفيش كتابة مزدوجة.
@@ -4281,6 +4292,8 @@ const SETTINGS_NOT_SAVED = [];
       if (cust) { const pc = prepare('custody', Object.assign({ date: K.todayISO() }, cust, { operation: c }), u, null); custOut = pc.out; custCode = D.insert('custody', pc.out, u.username); if (pc.after) pc.after(custCode); } if (ntl) D.audit(u.username, 'trailer_new', 'trailers', out.trailer, { truck: c, plate: ntl.plate }); return c; });
     if (e === 'trucks') NT.newTruck(code, out.plate || full.plate || '', u);
     if (e === 'tasks') NT.taskAssigned(code, out, u);   // المرحلة ١: إشعار المكلّف بالمهمة
+      // 2026-12-23 (قرار محمد): «نعم» على العهدة = سجل عهدة يتخلق تلقائي (من غير مبلغ) — الإقرار بيفضل بإيد السواق
+      if (e === 'operations' && String(out.has_custody || '') === 'نعم' && !cust) { try { require('./custodyflow').ensureRecord(c, u); } catch (e2) { D.audit('system', 'custody_record_auto_failed', 'operations', c, { error: String((e2 && e2.message) || e2) }); } }
     if (e === 'tasks' && String(out.status || '') === 'بانتظار الاعتماد') NT.taskFlow(code, Object.assign({}, out), 'review', u);   // مهمة اتسجلت وهي مستنية اعتماد
     if (e === 'offers' && String(out.status || '') === 'جديد') NT.offerTask('new', code, out, u);   // مهمة من الشغل الحقيقي: طلب جديد لمسؤول العمليات
     if (e === 'offers' && String(out.status || '') === 'مرسل للعميل') NT.offerTask('sent', code, out, u);   // عرض سعر مبعوت: مهمة متابعة
@@ -4351,6 +4364,8 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations') { try { bolAutoTry(p[1], u, 'update'); } catch (e2) {} }   // bol-auto
     if (e === 'operations') { try { require('./stages').syncMoneyStage(p[1], { user: (u && u.username) || 'system', role: (u && u.role) || 'system' }); } catch (e2) { require('./notifyfail').record({ module: 'stages.syncMoneyStage', ref: String(p[1] || '') }, e2); } }   // أي حالة فلوس بتتغير لازم تسجل حدث مرحلة
     if (e === 'operations' && 'status' in patch) NT.tripStage(p[1], patch.status, u);
+    // 2026-12-23 (قرار محمد): تفعيل «نعم» على نقلة موجودة بيعمل سجل العهدة فورًا — نفس مسار الإنشاء
+    if (e === 'operations' && String(patch.has_custody || '') === 'نعم') { try { require('./custodyflow').ensureRecord(p[1], u); } catch (e2) { D.audit('system', 'custody_record_auto_failed', 'operations', p[1], { error: String((e2 && e2.message) || e2) }); } }
     if (e === 'operations' && patch.driver && String(patch.driver) !== String(ex.driver || '')) NT.driverAssigned(p[1], Object.assign({}, ex, out), u);   // إشعار السواق: النقلة اتسندت له أو اتغيّرت
     if (e === 'operations' && patch.driver && String(patch.driver) !== String(ex.driver || '')) NT.tripParty(p[1], Object.assign({}, ex, out), u);
     if (e === 'tasks' && patch.assignee && patch.assignee !== ex.assignee) NT.taskAssigned(p[1], Object.assign({}, ex, out), u);   // المرحلة ١: إعادة تعيين المهمة لمستخدم تاني
@@ -4575,7 +4590,10 @@ function serveStatic(req, res, url) {
     } }
   if (SEO.handle(req, res, url, SEC)) return;   // صفحات الموقع العامة لمحركات البحث + robots.txt و sitemap.xml و llms.txt
   const stampV = (html) => { const v = assetV(); if (!v) return html; return String(html).replace(/\/app\.js\?v=[A-Za-z0-9._-]+/g, '/app.' + v + '.js?v=' + v).replace(/(\/[A-Za-z0-9._-]+\.(?:js|css))\?v=[A-Za-z0-9._-]+/g, '$1?v=' + v); };
-  const SPA_META = {
+
+  // 2026-12-23 (أمر main): صفحات private/ بتتخدم بـsendFile من غير stampV، فكل ?v= فيها متجمّد
+  // والمتصفح بيفضل ياخد النسخة القديمة لحد أسبوع. بنبصمها وقت التقديم بنفس بصمة الأصول.
+  const sendHtmlStamped = (fp, hdrs) => { try { const h = stampV(fs.readFileSync(fp, 'utf8')); const hh = Object.assign({}, hdrs); delete hh['Content-Length']; res.writeHead(200, hh); return res.end(h); } catch (e) { return sendFile(fp, hdrs); } };  const SPA_META = {
     '/track': ['تتبع شحنتك مباشرة | Diziel - ديزل', 'تابع شحنتك برقم النقلة بدون تسجيل دخول: المراحل السبع، الخريطة المباشرة، وبيانات السائق وإثبات التسليم.'],
     '/calculator': ['حاسبة سعر النقل | Diziel - ديزل', 'احسب سعر النقل البري بين محافظات مصر بالأسعار المعلنة وشرائح المسافة والوزن قبل ما تتصل.'],
     '/apps': ['تطبيقات ديزل — أربع واجهات من نفس الحساب | Diziel - ديزل', 'افتح واجهة العميل، السائق/الشريك، الوكيل، أو المالك من المتصفح أو ثبّت الـ PWA على موبايلك.'],
@@ -4646,7 +4664,7 @@ function serveStatic(req, res, url) {
       }
       const pf = path.join(__dirname, 'private', bn.slice(1));
       if (!fs.existsSync(pf)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Not found'); }
-      return sendFile(pf, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
+      return sendHtmlStamped(pf, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
     }
     if (/^\/[A-Za-z0-9._-]+\.html$/.test(bn) && !PUB_HTML.has(bn)) {
       if (!getUser(req)) {
@@ -4691,13 +4709,16 @@ function serveStatic(req, res, url) {
   const longLived = appVFile ? 'public, max-age=31536000, immutable' : url.searchParams.has('v') && /\.(js|css)$/.test(f) ? 'public, max-age=31536000, immutable' : /^\/(vendor|fonts|icons)\//.test(f) ? 'public, max-age=604800' : null;   // ملف برقم نسخة: يتخزن في المتصفح سنة. خطوط وأيقونات ومكتبة الخريطة: أسبوع
   const ccApp = /^\/app\/[^?]*\.[a-z0-9]+$/i.test(pth) && !/\.html?$/i.test(pth) && !longLived ? (/\.wasm$/i.test(pth) ? 'public, max-age=300, s-maxage=3600' : 'public, max-age=0, s-maxage=3600') : longLived;   // 2026-12-08: أصول تطبيقات Flutter (js/wasm/json) تتكاش على إيدج hcdn ساعة، والمتصفح يعمل revalidate بالـETag
   const hdrs = Object.assign(SEC(driver), webapp ? { 'Content-Security-Policy': webappCsp() } : {}, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' }, ccApp ? { 'Cache-Control': ccApp } : {}, f === '/sw.js' ? { 'Service-Worker-Allowed': '/' } : {}, path.extname(full) === '.apk' ? { 'Content-Disposition': `attachment; filename="${path.basename(full)}"`, 'Cache-Control': 'no-cache' } : {});
+  if (f === '/twofa.html') {   // أمر (2026-12-23): بصمة البناء على twofa.js — الملف ستاتيك ومابيعديش على stampV، و?v=<hash> ثابت بيفضل قديم بعد أي نشر
+    try { const htm = stampV(fs.readFileSync(full, 'utf8')); res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-cache, must-revalidate, max-age=0' })); return res.end(htm); } catch (e) { /* الملف مش موجود أو مش مقروء — يكمل للسلوك القديم */ }
+  }
   if (/^\/(twofa\.js|twofa\.html)$/i.test(pth)) hdrs['Cache-Control'] = 'no-cache, must-revalidate, max-age=0';   // 2026-12-09: twofa no-cache
   if (/^\/prayer\.js$/i.test(pth)) hdrs['Cache-Control'] = 'no-cache, must-revalidate, max-age=0';   // أمر-١٩٣/٣ (2026-12-23): كان بيتخدم بعمر طويل ومحتواه بيتغير — revalidate كل تحميل (نفس علاج twofa)
   // 2026-12-19 (بلاغ المستخدم: التنقل بطيء): app.js و style.css يتكاشوا ساعة + ETag من حجم الملف وتاريخه — التغيير بيغيّر الهاش فتجي النسخة الجديدة لوحدها
   if (/^\/(app|style)\.(js|css)$/i.test(pth)) {
     try {
       const _st = fs.statSync(full); const _et = 'W/"' + _st.size.toString(16) + '-' + Math.round(_st.mtimeMs).toString(16) + '"';
-      hdrs['ETag'] = _et; hdrs['Cache-Control'] = 'public, max-age=3600, must-revalidate';
+      hdrs['ETag'] = _et; hdrs['Cache-Control'] = require('./assetcache').forPath(pth, url.searchParams.has('v')) || 'public, max-age=3600, must-revalidate';   // APPJS-CACHE-RULE-MISS: ?v بصمة محتوى = immutable، والاسم المجرد no-cache
       if (String(req.headers['if-none-match'] || '') === _et) { res.writeHead(304, hdrs); return res.end(); }
     } catch (e) { /* الملف مش موجود — يكمل للـ404 العادي */ }
   }
@@ -4826,16 +4847,6 @@ function _testSessionUser(req) {
 // 2026-12-18 (قرار Main): نسخة تدريب محلية على نفس الصندوق مش محتاجة نافذة — بشرطين إجباريين مع بعض:
 //   ١) العملية NODE_ENV=test  ٢) الاتصال من 127.0.0.1 أو ::1 (عنوان الاتصال نفسه، مش x-forwarded-for).
 // أي شرط ناقص ⇒ البوابة تقفل زي ما هي. ده استثناء للاختبار الداخلي، مش باب خلفي.
-function _sgPeerIp(req) {
-  try { return String((req.socket && req.socket.remoteAddress) || '').replace(/^::ffff:/, ''); } catch (e) { return ''; }
-}
-function _sgDrillLocal(req) {
-  if (String(process.env.NODE_ENV || '') !== 'test') return false;
-  let drill = false; try { const EG = require('./envguard'); drill = !!(EG && EG.drillActive && EG.drillActive()); } catch (e) { drill = false; }
-  if (!drill) return false;
-  const ip = _sgPeerIp(req);
-  return ip === '127.0.0.1' || ip === '::1';
-}
 // 2026-12-18 (أمر main): تطبيق العميل /app/client/ عام على التيست — المسار ده بس، من غير نافذة IP.
 // باقي الموقع و/app/partner/ و/app/staff/ يفضلوا مقفولين. برود مالوش علاقة: _sgIsTestEnv هي الحاكم الأول.
 function _sgPublicClientPath(req) { try { return /^\/app\/client(\/|$)/.test(String(req.url || '/').split('?')[0]); } catch (e) { return false; } }

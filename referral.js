@@ -202,8 +202,11 @@ function closedSnapshot() {
 }
 // بوابة الدفع (paygate.js) — فحص تاني على نفس النقلة، من غير أي رقم جديد: لو شايفة ناقص، المكافأة تتسجل blocked للمراجعة.
 function payGateCheck(opCode, comp) {
-  if (!comp) return { checked: false, ok: true };
-  try { const PG = require('./paygate'); const r = PG.check(String(opCode), comp); return { checked: true, ok: !!(r && r.ok !== false), missing: (r && r.missing) || 0, cur: (r && r.cur) || '', why: (r && r.why) || null }; } catch (e) { return { checked: false, ok: true }; }
+  // ٢٢ ديسمبر ٢٠٢٦: كان الفشل (مفيش snapshot أو بوابة وقعت) بيرجّع ok:true — المكافأة تتسجل سليمة
+  // من غير فحص. الـcaller بيعمل reason «للمراجعة» وpayblocked++ لما ok=false، فالفشل بقى يدخل
+  // نفس المسار اللي التعليق فوق وعده: blocked للمراجعة، مش مدفوعة ومش مرفوضة نهائي.
+  if (!comp) return { checked: false, ok: false, why: 'NO_SNAPSHOT' };
+  try { const PG = require('./paygate'); const r = PG.check(String(opCode), comp); return { checked: true, ok: !!(r && r.ok !== false), missing: (r && r.missing) || 0, cur: (r && r.cur) || '', why: (r && r.why) || null }; } catch (e) { return { checked: false, ok: false, why: 'GATE_ERROR', error: String((e && e.message) || e).slice(0, 120) }; }
 }
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const tripDate = (o) => String((o && (o.delivery_date || o.end_date || o.start_date)) || '');
@@ -482,4 +485,4 @@ function start() {
 ensure();
 start();
 
-module.exports = { ensure, myCode, attach, sweep, redeem, rewardsSummary, rcfg, capAmount, expiresAt, ensureRewardCols, expireSweep, report, removalItem, firstTrip, closedTrips, closedOps, closedSnapshot, payGateCheck, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start, fraudScan, fraudReason, byChannel, channelOf, notifyReferrer, FRAUD_TEXT };
+module.exports = { payGateCheck, ensure, myCode, attach, sweep, redeem, rewardsSummary, rcfg, capAmount, expiresAt, ensureRewardCols, expireSweep, report, removalItem, firstTrip, closedTrips, closedOps, closedSnapshot, payGateCheck, myView, shareLink, kindOf, isTestAccount, GENERIC, DEC_CODE, DEC_MSG, backfill, start, fraudScan, fraudReason, byChannel, channelOf, notifyReferrer, FRAUD_TEXT };

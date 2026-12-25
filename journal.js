@@ -37,7 +37,12 @@ function installModeOf() {
     if (!_imWarned) { _imWarned = true; try { console.warn('[journal] installmode.js مش متحمّل (' + ((e && e.message) || '') + ') — وضع قيود التقسيط بيتقرا من settings. لازم فرعي installmode وقيود التقسيط يتدمجوا في نفس النشر.'); } catch (e2) { /* لا */ } }
   }
   let v = ''; try { v = String((D.getSettings() || {}).install_ledger_mode || ''); } catch (e) { v = ''; }
-  return INSTALL_MODES.includes(v) ? v : INSTALL_DEFAULT;
+  // SETTINGS-INVALID-MODE-SILENT-FALLBACK: وضع أقساط مش معروف كان بيرجع للافتراضي بصمت
+  // = جدول سداد مختلف عن اللي حد قصده، بلا أي أثر. الافتراضي بيفضل، بس بيتسجل.
+  if (INSTALL_MODES.includes(v)) { try { require('./setaudit').noteSet('install_ledger_mode'); } catch (e) { } return v; }
+  if (v) { try { require('./db').audit('system', 'setting_invalid', 'settings', 'install_ledger_mode', { stored: v.slice(0, 60), used: INSTALL_DEFAULT, allowed: INSTALL_MODES }); } catch (e) { } }
+  try { require('./setaudit').noteFallback('install_ledger_mode', INSTALL_DEFAULT); } catch (e) { }
+  return INSTALL_DEFAULT;
 }
 
 function installmentEntries(plans, mode, opts) {
@@ -222,7 +227,12 @@ function build(opts) {
           try { const _hc = new Set(D.db.prepare('PRAGMA table_info(' + tb + ')').all().map((c) => c.name)); if (!_hc.has('is_test')) return ''; } catch (e) { return ''; }
           const al = a || tb;
           return ' AND (' + String(D.TEST_FILTER_SQL || "CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, al + '.is_test') + ') ';
-        } catch (e) { return ''; }
+        } catch (e) {
+          // نفس قرار noTestSql: الفلتر مايتفكش لو وقع
+          const _a2 = a || tb;
+          try { console.warn('[journal] فلتر التيست وقع (أقساط) — اتطبّق الافتراضي على ' + _a2); } catch (x) { }
+          return ' AND (' + String("CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\\bis_test\\b/g, _a2 + '.is_test') + ') ';
+        }
       };
       const _plans = D.db.prepare("SELECT * FROM debt_plans WHERE status<>'ملغي'" + _nt('debt_plans')).all().map((pl) => Object.assign({}, pl, {
         installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM debt_installments WHERE plan=?' + _nt('debt_installments') + ' ORDER BY seq').all(pl.code) }));
