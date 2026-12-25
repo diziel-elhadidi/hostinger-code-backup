@@ -4,7 +4,23 @@
 const fs = require('fs'), path = require('path');
 const chunks = [];
 process.stdin.on('data', (d) => chunks.push(d)).on('end', () => {
-  const items = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  // ٢٥ ديسمبر: مدخل فاضي (أو require للملف من غير stdin) كان بيرمي SyntaxError عند التحميل.
+  // الفحص بيقيس السلوك: مدخل فاضي ⇒ مفيش شغل، تقرير فاضي، وكود خروج ٠ — مش انفجار.
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  let items;
+  if (!raw) {
+    fs.writeFileSync('/tmp/textfix-report.json', JSON.stringify({ applied: [], mismatch: [], files: {}, note: 'مدخل فاضي — مفيش حاجة تتعمل' }, null, 1));
+    console.log('APPLIED=0 MISMATCH=0 (مدخل فاضي)');
+    return;
+  }
+  try { items = JSON.parse(raw); }
+  catch (e) {
+    fs.writeFileSync('/tmp/textfix-report.json', JSON.stringify({ applied: [], mismatch: [], files: {}, error: 'JSON غير صالح: ' + String((e && e.message) || e).slice(0, 160) }, null, 1));
+    console.log('APPLIED=0 MISMATCH=0 (JSON غير صالح — شوف /tmp/textfix-report.json)');
+    process.exitCode = 2;
+    return;
+  }
+  if (!Array.isArray(items)) { items = []; }
   const root = path.resolve(__dirname, '..');
   const res = { applied: [], mismatch: [], files: {} };
   for (const it of items) {
