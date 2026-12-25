@@ -95,6 +95,17 @@ function prune() {
   return removed;
 }
 
+// ٢٥ ديسمبر ٢٠٢٦ (BACKUP-SILENT-SOURCE-SKIP) — استُرجع بعد ما دمج proof-builds-batch2 شال التعريف وخلّى التصدير بس
+// (خطأ حل hunk: التصدير اتحل والتعريف ضاع ⇒ require('./backuparchive') كان بيرمي ReferenceError).
+function sourceManifest(list) {
+  return (list || []).map((x) => {
+    const p = String((x && x.path) || '');
+    let ok = false, why = 'المسار مش موجود';
+    try { ok = !!p && fs.existsSync(p); if (ok) why = null; } catch (e) { ok = false; why = 'تعذر الفحص: ' + String((e && e.message) || e).slice(0, 80); }
+    return { key: String((x && x.key) || ''), path: p, included: ok, reason: why };
+  });
+}
+
 // بناء الأرشيف. بيرجع { ok, name, sha256, bytes, files, tables } أو { ok:false, error }
 async function build(by, opts) {
   opts = opts || {};
@@ -126,8 +137,14 @@ async function build(by, opts) {
     // 3) tar.gz (بدون أدوات خارجية غير tar المتاح على الاستضافة)
     const tarPath = path.join(tmp, 'archive.tar.gz');
     const args = ['-czf', tarPath, '-C', tmp, 'app.db'];
-    if (fs.existsSync(filesDir)) args.push('-C', path.dirname(filesDir), path.basename(filesDir));
-    if (fs.existsSync(SRC_APP)) args.push('-C', path.dirname(SRC_APP), path.basename(SRC_APP));
+    // ٢٥ ديسمبر ٢٠٢٦: المصادر المفقودة تتسجل في sources.json جوه الأرشيف وفي latest.json — مش تختفي في صمت
+    const sources = sourceManifest([{ key: 'files', path: filesDir }, { key: 'apps', path: SRC_APP }]);
+    const hasFiles = !!(sources.find((x) => x.key === 'files') || {}).included;
+    const hasApp = !!(sources.find((x) => x.key === 'apps') || {}).included;
+    if (hasFiles) args.push('-C', path.dirname(filesDir), path.basename(filesDir));
+    if (hasApp) args.push('-C', path.dirname(SRC_APP), path.basename(SRC_APP));
+    fs.writeFileSync(path.join(tmp, 'sources.json'), JSON.stringify(sources, null, 1));
+    args.push('-C', tmp, 'sources.json');
     execFileSync('tar', args, { stdio: 'ignore' });
     const raw = fs.readFileSync(tarPath);
     // 4) تشفير بالمفتاح العام
@@ -141,12 +158,12 @@ async function build(by, opts) {
     const out = path.join(DIR, name);
     try { fs.writeSync(fd, enc); fs.fsyncSync(fd); written = true; } finally { try { fs.closeSync(fd); } catch (e) {} fd = -1; }
     const sha256 = crypto.createHash('sha256').update(enc).digest('hex');
-    const meta = { name, sha256, bytes: enc.length, raw_bytes: raw.length, tables, rows, files, files_bytes: filesBytes, kid, at: new Date().toISOString(), by: by || 'auto' };
+    const meta = { name, sha256, bytes: enc.length, raw_bytes: raw.length, tables, rows, files, files_bytes: filesBytes, kid, at: new Date().toISOString(), by: by || 'auto', sources, sources_skipped: sources.filter((x) => !x.included).map((x) => x.key) };
     fs.writeFileSync(LATEST, JSON.stringify(meta) + '\n', { mode: 0o600 });
     const removed = prune();
     // حارس القراءة: نفس الدقيقة/نفس البصمة = تحذير في التدقيق
     try { const dup = scanDuplicates(); if (dup.sameMinute.length || dup.sameHash.length) D.audit('النظام', 'backup_archive_duplicate_warn', 'settings', name, dup); } catch (e) {}
-    audit(true, name, { bytes: enc.length, sha256, tables, rows, files, removed });
+    audit(true, name, { bytes: enc.length, sha256, tables, rows, files, removed, sources_skipped: meta.sources_skipped });
     return Object.assign({ ok: true, removed }, meta);
   } catch (e) {
     try { if (fd >= 0) { fs.closeSync(fd); fd = -1; } } catch (e2) {}
