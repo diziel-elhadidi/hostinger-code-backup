@@ -1,45 +1,49 @@
 'use strict';
-// test/custodyack-swallowed-audit.test.js — CUSTODYACK-SWALLOWED-AUDIT
-//
-// البند: «إقرار الحيازة بيتبلع من الأوديت».
-// العيب: custodyack.js — save() بيكتب التدقيق جوه `try { D.audit(...) } catch (e) {}`،
-// فلو الكتابة في سجل التدقيق فشلت، الإقرار بيترجع ٢٠٠ عادي **من غير أي أثر في الأوديت**.
-// إقرار عهدة/دفع من غير أثر في السجل = الإقرار مش قابل للإثبات.
-//
-// الإصلاح: التحديث والتدقيق في معاملة واحدة (D.tx) — لو التدقيق وقع، التحديث بيترجع
-// والخطأ بيطلع للمستخدم، فمافيش إقرار بلا سجل.
-//
-// بيفشل على الكود القديم (بينجح بـ٢٠٠ والصف بيتكتب) وبينجح بعد الإصلاح.
-const H = require('./_evharness').boot('custaudit');
+// custodyack-swallowed-audit.test.js — CUSTODYACK-SWALLOWED-AUDIT
+// إقرار العهدة كان بيرجّع نجاح وسطر التدقيق بيتبلع لو فشل. المطلوب: سطر تدقيق (مين · امتى · من أنهي جهاز)
+// يتكتب جوه نفس الترانزاكشن قبل النجاح، ولو فشل الإقرار يفشل والصف مايتغيّرش (fail-closed).
+const path = require('node:path'), fs = require('node:fs'), os = require('node:os');
+const ROOT = path.join(__dirname, '..');
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (c) { pass++; console.log('PASS ' + l); } else { fail++; console.log('FAIL ' + l + (x !== undefined ? ' :: ' + JSON.stringify(x) : '')); } };
+const DIR = path.join(os.homedir(), '.dz-test-' + process.pid);
+fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+fs.writeFileSync(path.join(DIR, '.drill'), '');
+process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
+try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
+try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
+const D = require(path.join(ROOT, 'db'));
+const { ST } = require(path.join(ROOT, 'statuses'));
+const CA = require(path.join(ROOT, 'custodyack'));
 
-// compute مزيّف عشان clientOwns تعرف صاحب النقلة من غير ما نبني دفتر كامل
-const compPath = require.resolve('../compute.js');
-require.cache[compPath] = { id: compPath, filename: compPath, loaded: true, exports: { computeAll: () => ({ maps: { ops: new Map([['OP-AUD-1', { client: 'CL-AUD' }]]), par: new Map() } }) } };
+CA.ensure();
+const mkOp = (code) => {
+  D.db.prepare("INSERT INTO operations(code,has_custody,load_arrived_at,custody_delegations,status) VALUES(?,?,?,?,'جاري التنفيذ')")
+    .run(code, ST.YES, '2026-12-25T10:00:00Z', JSON.stringify([{ side: 'client', name: 'مفوّض الحسابات', delegate_user: 'acc1', status: 'accepted', active: true }]));
+};
+const ackOf = (code) => D.db.prepare('SELECT custody_client_ack FROM operations WHERE code=?').get(code).custody_client_ack;
+const auditRows = (code) => D.db.prepare("SELECT * FROM audit WHERE code=? AND action='custody_client_ack'").all(code);
 
-const D = require('../db');
-const CA = require('../custodyack');
+mkOp('OP-CA1');
+const user = { username: 'acc1', role: 'accountant', name: 'مفوّض' };
+const r = CA.clientAck({ op: 'OP-CA1', user, note: 'دفعت كاش', ip: '10.0.0.9' });
+ok(r.ok === true, 'الإقرار بينجح', r.ok);
+const rows = auditRows('OP-CA1');
+ok(rows.length === 1, 'سطر تدقيق واحد اتكتب للإقرار', rows.length);
+ok(rows[0] && rows[0].user === 'acc1', 'سطر التدقيق فيه مين أكّد', rows[0] && rows[0].user);
+ok(rows[0] && /10\.0\.0\.9/.test(String(rows[0].detail || '')), 'وفيه الجهاز اللي أكّد منه', rows[0] && rows[0].detail);
+ok(!!ackOf('OP-CA1'), 'والإقرار نفسه محفوظ على النقلة', ackOf('OP-CA1'));
 
-H.ins('operations', { code: 'OP-AUD-1', status: 'جاري التنفيذ', has_custody: 'نعم', load_arrived_at: '2026-12-25T08:00:00Z' });
-
-const u = { username: 'cl-aud', name: 'عميل', role: 'portal', party: 'CL-AUD' };
-
-// ١) الوضع الطبيعي: الإقرار بيتسجل في التدقيق
-const ok1 = CA.clientAck({ op: 'OP-AUD-1', user: u, ip: '127.0.0.1' });
-const row1 = H.db.prepare("SELECT custody_client_ack FROM operations WHERE code='OP-AUD-1'").get() || {};
-const aud1 = H.db.prepare("SELECT count(*) n FROM audit WHERE action='custody_client_ack'").get() || { n: 0 };
-H.ok(!!ok1 && !!row1.custody_client_ack, '١) الإقرار بيتسجل على النقلة', String(row1.custody_client_ack).slice(0, 60));
-H.ok(Number(aud1.n) > 0, '٢) الإقرار له أثر في سجل التدقيق', aud1.n);
-
-// ٢) الوضع اللي البند بيقوله: التدقيق بيقع — الإقرار مايتسجلش خالص
-H.db.prepare("UPDATE operations SET custody_client_ack=NULL WHERE code='OP-AUD-1'").run();
+// fail-closed: لو كتابة التدقيق فشلت، الإقرار يفشل والصف مايتغيّرش
+mkOp('OP-CA2');
 const realAudit = D.audit;
-D.audit = () => { throw new Error('audit table unavailable'); };
-let threw = null;
-try { CA.clientAck({ op: 'OP-AUD-1', user: u, ip: '127.0.0.1' }); } catch (e) { threw = e; }
+D.audit = () => { throw new Error('audit down'); };
+let failed = null;
+try { CA.clientAck({ op: 'OP-CA2', user, note: 'دفعت', ip: '10.0.0.10' }); } catch (e) { failed = e; }
 D.audit = realAudit;
-const row2 = H.db.prepare("SELECT custody_client_ack FROM operations WHERE code='OP-AUD-1'").get() || {};
-
-H.ok(!!threw, '٣) لو التدقيق وقع، الإقرار مابينجحش بصمت', threw && threw.message);
-H.ok(!row2.custody_client_ack, '٤) ومابيتكتبش إقرار من غير سجل تدقيق', String(row2.custody_client_ack).slice(0, 60));
-
-H.done();
+ok(!!failed, 'لو سطر التدقيق فشل: الإقرار بيرمي خطأ', failed && failed.message);
+ok(ackOf('OP-CA2') === null, 'والصف رجع لحاله — مفيش إقرار بلا أثر (rollback)', ackOf('OP-CA2'));
+ok(auditRows('OP-CA2').length === 0, 'ومفيش سطر تدقيق نصّ-نصّ', auditRows('OP-CA2').length);
+console.log('\n' + pass + ' ✓ / ' + fail + ' ✗');
+fs.rmSync(DIR, { recursive: true, force: true });
+process.exit(fail ? 1 : 0);
