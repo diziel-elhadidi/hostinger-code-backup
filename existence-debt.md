@@ -72,9 +72,11 @@
 ## ٣) عيوب مسجّلة بالاسم
 
 - `public/site-preview-v1/prerender/ar.html` و`en.html` — مفيش JSON-LD (Organization/BreadcrumbList/FAQPage) زي باقي صفحات المعاينة.
-- **`HARNESS-TMP-REFUSAL`** — حارس الـenvguard بيرفض أي `DATA_DIR` جوه `/tmp` (`DATA_DIR under /tmp refused … pass DATA_DIR outside /tmp explicitly`). النص ده مش موجود في JS الريبو؛ الشرط موثّق في `test/_harness.js:3` و`:14` («envguard بيمنع أي DATA_DIR برّه بيئة معروفة، وmkdtemp في os.tmpdir() كان بيتمنع»). الأثر: ٨ بنود كانت بتتقاس غلط وبتتسجل «مفتوح» وهي سليمة. الإصلاح مرة واحدة في الهارنس، مش في ٨ بنود.
-- `UJ-MAINT-01` — مش عيب سلوك: التيست بيدوّر على ملف قاعدة (`app.db`) جوه مجلد `DATA_DIR` المؤقت ومش بيلاقيه. محتاج إعداد تيست (توليد القاعدة قبل التشغيل).
+- **`HARNESS-TMP-REFUSAL`** — المانع: `envguard.js` (دالة `isDrillDir`). القاعدة: `const TEST_DIR_PREFIXES = ['dz-test-', 'pi-test-'];` (سطر ٣١) — مجلد التيست لازم اسمه يبدأ بواحد من الاتنين، ولو كان برّه `/tmp` لازم يكون **مباشرة جوه الهوم** (سطور ٣٦-٥٠). أي `DATA_DIR` تاني (زي `.testdata-*` جوه شجرة الكود أو مجلد عشوائي في الهوم) بيترفض برسالة `DATA_DIR under /tmp refused … pass DATA_DIR outside /tmp explicitly` / `ENV GUARD: تم منع التشغيل`. موثّق كمان في `test/_harness.js:3` و`:14`.
+  - **التيستات اللي بتقع بسببه (٨ عندي):** `uj-maint-01-truck-maint-route` · `uj-sc-06` · `uj-seo-10-legal-pages` · `uj-set-01` · `uj-docaccess-privacy-secrets` (PRV-9 وPRV-10) · `uj-reports-trips-disputes` (SOC-3) · `uj-unit-01-offer-unit`.
+  - **الحل مرة واحدة:** التيستات تاخد مجلدها من `test/_drill.mk()` (بيعمل `dz-test-*` جوه الهوم)، أو وسّع القاعدة في `envguard.js`. مش ٨ إصلاحات.
 
 ## ٤) اتراجع عنه — «مش عيب»
 
-- `LEGAL-APEX-STALE-COPY` — **مش عيب**. قياسي الأول جاب «٣٠ يومًا» من نسخة محفوظة؛ بإعادة الجلب مع `?v=<timestamp>` الأبيكس رجّع «٩٠ يومًا» في كل المحاولات، ووكيل النشر جاب ٩٠ في ١٠ من ١٠ بـno-cache.
+- `LEGAL-APEX-STALE-COPY` — **مش عيب**. قياسي الأول جاب «٣٠ يومًا» من نسخة محفوظة؛ بإعادة الجلب مع `?v=<timestamp>` الأبيكس رجّع «٩٠ يومًا»، ووكيل النشر جاب ٩٠ في ١٠ من ١٠ بـno-cache.
+- `UJ-MAINT-01` — **مش عيب منتج**. التيست كان بيدوّر على `app.db` جوه مجلد `DATA_DIR` المؤقت. بمجلد `/home/sandbox/dz-test-maint01` التيست بيعدّي بالكامل على الهيد.
