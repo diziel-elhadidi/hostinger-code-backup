@@ -2164,7 +2164,13 @@ async function route(ctx) {
           // ٢٥ ديسمبر ١٠:٥٨م (قرار محمد): إعدادات الشركة ← شروط المشروع ← الافتراضي كاش بدفعات ١٠/٥٠/٤٠ (عربون ١٠٪)
           const _sp = _PTM[String(_d0.pay_terms || '')] || (String((_d0.project_terms && _d0.project_terms.pay_terms) || '') ? _PTM[String(_d0.project_terms.pay_terms)] : null) || 'advance';
           out.pay_terms = _sp;
-          if (_sp === 'advance') { const _ap0 = Math.trunc(Number(_d0.advance_pct) || 10); out.advance_pct = (_ap0 >= 1 && _ap0 <= 99) ? _ap0 : 10; } }
+          if (_sp === 'advance') { const _ap0 = Math.trunc(Number(_d0.advance_pct) || 10); out.advance_pct = (_ap0 >= 1 && _ap0 <= 99) ? _ap0 : 10; }
+          // ٢٥ ديسمبر ١١:٠١م (قرار main): النظام بيملا وسيلة السداد وأيام الأجل كمان — مش العميل.
+          // كاش ١٠/٥٠/٤٠ ⇒ pay_method=cash · credit_days=0. شروط المشروع آجل ⇒ pay_method=credit · credit_days من الشروط.
+          const _proj = String(b.project || '').trim();
+          const _projCredit = Math.trunc(Number((_d0.project_terms && _d0.project_terms.credit_days) || 0));
+          if (_sp === 'credit' || (_proj && _projCredit > 0)) { out.pay_method = 'credit'; out.credit_days = _projCredit > 0 ? _projCredit : (Math.trunc(Number(_d0.credit_days) || 0)); }
+          else { out.pay_method = 'cash'; out.credit_days = 0; } }
         { try { const _wc = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name)); if (!_wc.has('weigh_tol_at_create')) D.db.exec('ALTER TABLE offers ADD COLUMN weigh_tol_at_create TEXT'); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); }
           try { D.db.prepare('UPDATE offers SET weigh_tol_at_create=? WHERE code=?').run(D.now(), out.code); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); } }
         // UJ-HAZ-01: prepare بياخد أعمدة offers المعروفة وقت التحميل، فالعمود الجديد بيتكتب مباشرة بعد الإنشاء
@@ -2260,7 +2266,13 @@ async function route(ctx) {
         if (_ik) { try { IDM.save(u.id, 'portal/requests', _ik, { code }); } catch (e) { } }
         if (out.load_limit_ton != null) { try { require('./actionlog').log({ action: 'create', entity: 'offers', entity_id: code, after: { truck_type: out.truck_type || null, cargo_ton: Number(out.max_load) > 0 ? Number(out.max_load) : (Number(out.tons) > 0 ? Math.round(Number(out.tons) / Math.max(1, Number(out.trucks_needed) || 1) * 100) / 100 : null), load_gross_ton: out.load_gross_ton, load_tare_ton: out.load_tare_ton, load_allowed_ton: out.load_limit_ton, load_over_pct: out.load_over_pct, load_confirm_by: out.load_confirm_by || null }, username: u.username, role: u.role, detail: out.load_over_pct > 0 ? ('حمولة أعلى من المسموح بـ' + out.load_over_pct + '% — اتأكدت من ' + (out.load_confirm_by || '') + ' — إجمالي ' + out.load_gross_ton + ' − فارغ ' + out.load_tare_ton + ' = ' + out.load_limit_ton + ' طن') : 'داخل حد الحمولة' }); } catch (e) { } }
         const _terms = _agentTerms || { kind: 'client', role: 'client', pay_terms: out.pay_terms || null, credit_days: out.credit_days || null, trusted: !!party.trusted };   // WP-01: الراوت بيرجّع شروط صاحب الطلب (وكيل أو عميل)
-        return send(res, 200, { code, terms: _terms }), true;
+        // ٢٥ ديسمبر ١١:٠٤م (قرار محمد): الرد بيرجّع الشروط اللي اتحفظت فعلًا + رسالة إن الشروط بتتحدد من ديزل — مش اللي العميل بعته.
+        return send(res, 200, { code, terms: _terms,
+          pay_terms: out.pay_terms || null,
+          advance_pct: out.advance_pct == null ? null : out.advance_pct,
+          pay_method: out.pay_method || null,
+          credit_days: out.credit_days == null ? null : out.credit_days,
+          terms_notice: 'شروط السداد بتتحدد من ديزل' }), true;
       }
       // ---- تعديل الطلب قبل الموافقة (2026-12-09): العميل كان مالوش غير الإلغاء وإعادة الطلب ----
       if (method === 'PUT' && p[1] === 'requests' && p[2] && !p[3] && REQ_ACCT(x)) {
