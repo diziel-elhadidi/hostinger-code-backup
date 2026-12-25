@@ -7,9 +7,9 @@ const H = require('./_ujops');
 const t = H.harness();
 const srv = H.read('server.js');
 
-// ١) /portal — كان ٤٠٤، والبوابة الويب للعميل موجودة في public/app/client
-const portalRoute = /pth === '\/portal'[\s\S]{0,200}Location: '\/app\/client\/'/.test(srv);
-t.ok(portalRoute, 'مسار /portal بقى بيحوّل على بوابة العميل /app/client/ بدل ٤٠٤', '');
+// ١) /portal — مفيش تحويل مخترع (قرار main ٢٥ ديسمبر ٣:١٥ م): الوجهة قرار محمد، والبند مفتوح.
+t.ok(!/pth === '\/portal'/.test(srv), 'مفيش تحويل مخترع لـ/portal — البند مفتوح مستني تحديد الوجهة من محمد', '');
+
 t.ok(fs.existsSync(path.join(__dirname, '..', 'public', 'app', 'client', 'index.html')), 'صفحة بوابة العميل موجودة فعلًا (public/app/client/index.html)', '');
 
 // ٢) /w/<token> — المسار بيخدم صفحة التتبع العامة، والملف موجود
