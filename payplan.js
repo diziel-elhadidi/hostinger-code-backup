@@ -41,6 +41,11 @@ function ensure() {
     pct REAL NOT NULL, amount REAL NOT NULL DEFAULT 0, due_at TEXT, status TEXT NOT NULL DEFAULT 'مستحقة',
     paid_at TEXT, paid_amount REAL, method TEXT, note TEXT, created_at TEXT, updated_at TEXT)`);
   D.db.exec("CREATE UNIQUE INDEX IF NOT EXISTS dz_trip_payplan_uq ON dz_trip_payplan(op_code, seq)");
+  // 2026-12-25: warnCount() بيقرا dz_payplan_warn بعد ensure مباشرة — والجدول كان بيتعمل في warnLog بس،
+  // فالقراءة كانت بترمي no such table على أي قاعدة لسه ماشية على مسار warn. بيتعمل هنا مع باقي الجداول.
+  D.db.exec(`CREATE TABLE IF NOT EXISTS dz_payplan_warn (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, op_code TEXT NOT NULL, party TEXT, deposit_amount REAL,
+    paid_amount REAL, trip_status TEXT, at TEXT)`);
   D.db.exec(`CREATE TABLE IF NOT EXISTS dz_party_credit (
     id INTEGER PRIMARY KEY AUTOINCREMENT, party TEXT NOT NULL, op_code TEXT, amount REAL NOT NULL,
     reason TEXT, used_op TEXT, created_at TEXT)`);

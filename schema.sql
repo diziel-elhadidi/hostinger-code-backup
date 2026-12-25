@@ -5059,3 +5059,8 @@ CREATE TABLE IF NOT EXISTS share_links (
   expires_at TEXT, revoked_at TEXT, revoked_by TEXT,
   views INTEGER DEFAULT 0);
 CREATE INDEX IF NOT EXISTS ix_share_links_op ON share_links(operation, id);
+
+-- 2026-12-25: UJ-SC-02 — موظفي العميل. الجدول كان بيتعمل من الكود بس (clientemployees.js)، فقاعدة جديدة من
+-- schema.sql ماكانتش بتعرفه. إضافة لا حذف — نفس الأعمدة بالحرف.
+CREATE TABLE IF NOT EXISTS client_employees (id INTEGER PRIMARY KEY AUTOINCREMENT, client TEXT NOT NULL, name TEXT NOT NULL, phone TEXT, national_id TEXT, status TEXT NOT NULL DEFAULT 'نشط', perms TEXT, created_at TEXT, created_by TEXT, updated_at TEXT, updated_by TEXT);
+CREATE INDEX IF NOT EXISTS ix_client_employees_client ON client_employees(client);
