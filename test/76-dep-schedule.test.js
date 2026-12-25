@@ -27,20 +27,20 @@ ok(p0[0] === 10 && p0[1] === 50 && p0[2] === 40, 'الافتراضي ١٠/٥٠/�
 // تحديث قرار ٢٦ ديسمبر ٢٠٢٦: الأساس بقى «إجمالي اللي العميل بيدفعه» (قرار ٢٥ ديسمبر · a4a9667e)،
 // ومعنى السعر بيتحدد بالـbasis (pricelog.js:16): الافتراضي «للنقلة» ⇒ السعر إجمالي، مش × الطن.
 // فالتوقع القديم (١٠٠٠٠) كان بيثبّت سلوك ما قبل القرار. الصح: ١٠٠٠ سعر النقلة + ٣٪ إداري = ١٠٣٠.
-const s = PS.schedule({ tons: 10, price: 1000, trucks_needed: 1 });
+const s = PS.schedule({ tons: 10, price: 1000, trucks_needed: 1, unit: 'عربية' });
 ok(!!s && s.total === 1030, 'الإجمالي ١٠٣٠ (سعر النقلة ١٠٠٠ + إداري ٣٪ — basis افتراضي «للنقلة»)', s && s.total);
 ok(s && s.parts[0].amount === 103 && s.parts[1].amount === 515 && s.parts[2].amount === 412, 'البنود ١٠٣ / ٥١٥ / ٤١٢', s && s.parts.map((x) => x.amount));
 
 // نفس العرض بـbasis='للطن' ⇒ السعر × الطن = ١٠٠٠٠ + الإداري
-const sTon = PS.schedule({ tons: 10, price: 1000, trucks_needed: 1, basis: 'للطن' });
+const sTon = PS.schedule({ tons: 10, price: 1000, trucks_needed: 1, unit: 'طن' });
 ok(!!sTon && sTon.total === 10300, 'basis=للطن ⇒ الإجمالي ١٠٣٠٠ (١٠٠٠×١٠ + إداري)', sTon && sTon.total);
 
 // تفسير واحد للسعر: paysched و pricelog لازم يدّوا نفس الأساس لنفس المدخلات
 { const PLy = require('../pricelayer');
   const cases = [
-    { price: 1000, tons: 10, want: 1000, label: 'للنقلة (افتراضي)' },
-    { price: 1000, tons: 10, basis: 'للطن', want: 10000, label: 'للطن' },
-    { price: 1000, tons: 10, basis: 'للبالتة', want: 10000, label: 'للبالتة' },
+    { price: 1000, tons: 10, unit: 'عربية', want: 1000, label: 'عربية ⇒ للنقلة' },
+    { price: 1000, tons: 10, unit: 'طن', want: 10000, label: 'طن ⇒ للطن' },
+    { price: 1000, tons: 10, unit: 'بالتة', want: 10000, label: 'بالتة ⇒ للبالتة' },
   ];
   for (const c of cases) {
     const g = PLy.normalizePrice(c);

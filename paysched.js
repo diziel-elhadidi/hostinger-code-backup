@@ -33,7 +33,7 @@ function base(f) {
   // وبعدين pricelayer بيضيف الخدمة والإداري. مفيش نسخة تانية من منطق «السعر × الطن» هنا.
   let PL = null, gross = null;
   try { PL = require('./pricelayer'); gross = PL.normalizePrice(f); } catch (e) { PL = null; }
-  if (!(gross > 0)) { const t = +f.tons, p = +f.price, n = +f.trucks_needed; gross = (t > 0 && p > 0) ? t * p : ((n > 0 && p > 0) ? n * p : (p > 0 ? p : null)); }
+  // مفيش أساس سعر (وحدة/أساس غايب) ⇒ مفيش جدول سداد. مفيش ضرب × الطن هنا — ده مكان واحد بس (normalizePrice).
   if (!(gross > 0)) return null;
   if (PL) {
     try {

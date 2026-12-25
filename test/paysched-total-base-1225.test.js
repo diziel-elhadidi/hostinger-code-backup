@@ -11,7 +11,7 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (c) { pass++; console.log('✓ ' + l); } else { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } };
 const PS = require('../paysched');
 
-const sch = PS.schedule({ price: 10000, service_fee: 2200, tons: 10 });
+const sch = PS.schedule({ price: 10000, service_fee: 2200, tons: 10, unit: 'عربية' });
 ok(!!sch, 'الجدول اتولد', sch);
 if (sch) {
   ok(sch.total === 12566, 'الأساس = ١٢٬٥٦٦ (السعر + الخدمة + الإداري)', sch.total);
@@ -22,7 +22,7 @@ if (sch) {
   ok(Math.round((p1 + p2 + p3) * 100) / 100 === sch.total, 'مجموع الدفعات = الإجمالي بالقرش', [p1, p2, p3]);
 }
 // حالة عربيتين — مرجع pricetemplate: ٢٥٬١٣٢
-const sch2 = PS.schedule({ price: 20000, service_fee: 4400, tons: 20 });
+const sch2 = PS.schedule({ price: 20000, service_fee: 4400, tons: 20, unit: 'عربية' });
 ok(!!sch2, 'جدول عربيتين اتولد', sch2);
 if (sch2) {
   ok(sch2.total === 25132, 'الأساس لعربيتين = ٢٥٬١٣٢', sch2.total);
