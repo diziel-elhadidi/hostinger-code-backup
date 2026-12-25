@@ -620,6 +620,12 @@ function normalizeCargo(b, bad) {
     b.cargo_type_other = null;
     if (!String(b.cargo || '').trim()) b.cargo = cc.map((c) => okm.get(c)).filter(Boolean).join('، ').slice(0, 200);
   }
+  // CARGO-FREE-TEXT: النص الحر بيتوحّد على اسم النوع الرسمي لو بيطابقه
+  try {
+    const _names = D.db.prepare('SELECT code,name_ar FROM cargo_types WHERE active=1').all();
+    if (b.cargo_type_other) b.cargo_type_other = require('./cargotext').canonical(b.cargo_type_other, _names) || b.cargo_type_other;
+    b.cargo = require('./cargotext').canonical(b.cargo, _names) || b.cargo;
+  } catch (e) {}
   b.cargo_codes = cc.join(',');
   return true;
 }

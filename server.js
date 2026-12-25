@@ -513,7 +513,9 @@ function prepare(e, input, u, existing, opts = {}) {
     if (_allowed.length && !_allowed.includes(_uv)) {
       const _fx = unitFromCalc(_uv);
       if (_fx) {
-        try { D.audit((u && u.username) || 'system', 'offer_unit_normalized', 'offers', (existing && existing.code) || '', { got: _uv, stored: _fx }); } catch (e2) { }
+        // AUDIT-NO-CODE: التحويل كان بيتسجل قبل توليد الكود، فعمود code في التدقيق بيفضل فاضي.
+        // التسجيل بقى في after(code) — جوه نفس معاملة الحفظ والكود معروف.
+        { const _prev = after; after = (code) => { if (_prev) _prev(code); try { D.audit((u && u.username) || 'system', 'offer_unit_normalized', 'offers', code || (existing && existing.code) || '', { got: _uv, stored: _fx }); } catch (e2) { } }; }
         input = Object.assign({}, input, { unit: _fx });
       }
     }
