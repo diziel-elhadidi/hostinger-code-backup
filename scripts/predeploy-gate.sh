@@ -111,6 +111,8 @@ step() {
   elif [ $rc -eq 2 ] && [ "${ALLOW_SKIP:-0}" = "1" ]; then res="SKIP"   # INFRA-GUARD-SKIP: rc=2 يعدّي بس للخطوة المعلّمة صريحًا
   elif [ $rc -eq 2 ]; then res="FAIL(rc2-بلا-إذن)"; FAILED=1
   elif [ $rc -ne 0 ]; then res="FAIL"; FAILED=1; fi
+  # 2026-12-25 (أمر main): علامة فشل في اللوج = FAIL حتى لو rc=0 — البوابة كانت بتاخد كود الخروج بس
+  if [ "$res" = "PASS" ] && ! bash "$(dirname "$0")/gate-marks.sh" "$RUN/step.log" 0 >/dev/null 2>&1; then res="FAIL(علامة فشل)"; FAILED=1; fi
   NAMES+=("$name"); RESULTS+=("$res"); TIMES+=("${dt}s")
   printf '%-42s %-14s %ss\n' "$name" "$res" "${dt}"
   if [ "$res" != "PASS" ] && [ "$res" != "SKIP" ]; then tail -12 "$RUN/step.log" | sed 's/^/    /'; fi
