@@ -63,7 +63,12 @@ if (typeof T.clients !== 'function') { console.log('\nFAILED: ' + fails); proces
 // ٣) الفصل: tax.js فضل نسخة release بالظبط، والتقرير الجديد في ملف منفصل (مفيش استبدال لملف موجود وقت الدمج)
 { const taxSrc = fs.readFileSync(path.join(__dirname, '..', 'tax.js'), 'utf8');
   ok(!/function clients\(/.test(taxSrc) && !/clientsCsv/.test(taxSrc), '٣) tax.js مافيهوش التقرير الجديد — ملف منفصل');
-  ok(/module\.exports = \{ account, items, rules, route \}/.test(taxSrc), '٣) tax.js لسه بيصدّر account/items/rules/route زي release', (taxSrc.match(/module\.exports.*/) || [''])[0]); }
+  // 2026-12-25 (بند TAX-BY-PARTY-REVERTED): byParty رجع لتقرير الضريبة لكل عميل، فالexports بقى فيه byParty.
+  // الفحص بيتأكد إن الأربعة الأساسيين لسه موجودين وإن byParty موجود — مش بيثبّت شكل السطر بالحرف.
+  { const exp = (taxSrc.match(/module\.exports = \{([^}]*)\}/) || [])[1] || '';
+    const has = (n) => new RegExp('(^|,)\\s*' + n + '\\s*(,|$)').test(exp);
+    ok(['account', 'items', 'rules', 'route'].every(has), '٣) tax.js لسه بيصدّر account/items/rules/route', exp.trim());
+    ok(has('byParty'), '٣) و byParty موجود (تقرير الضريبة لكل عميل)', exp.trim()); } }
 
 // ٤) CSV
 { const d = T.clients(null);
