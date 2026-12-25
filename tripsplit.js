@@ -29,6 +29,8 @@ const LABELS = {
   truck_take: { ar: 'اللي العربية بتاخده', en: 'Truck take' },
   agent_commission: { ar: 'عمولة الوكيل', en: 'Agent commission' },
   diesel_net: { ar: 'صافي ديزل', en: 'Diesel net' },
+  owner_insurance: { ar: 'تأمين على المالك', en: 'Owner insurance' },
+  owner_net: { ar: 'صافي مبلغ المالك', en: 'Owner net' },
 };
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 
@@ -66,6 +68,19 @@ function saveCfg(pct) {
   return cfg();
 }
 
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين على المالك + أساسها — إعداد واحد، بيتعدل من شاشة الإعدادات.
+function insuranceCfg() { const c = PL.ownerInsuranceCfg(); return { pct: c.pct, base: c.base }; }
+function saveInsurance(v) {
+  const st = D.getSettings() || {};
+  const pricing = Object.assign({}, st.pricing || {});
+  const layer = Object.assign({}, pricing.sales_layer || {});
+  if (v && v.pct != null) layer.insurance_pct = Math.round((+v.pct) * 10000) / 10000;   // نسبة، مش فلوس — مفيش تقريب قرشين
+  if (v && v.base != null) layer.insurance_base = String(v.base) === 'cargo' ? 'cargo' : 'trip';
+  pricing.sales_layer = layer;
+  D.setSetting('pricing', pricing);
+  return insuranceCfg();
+}
+
 function overrideOf(operation) {
   ensure();
   try { return D.db.prepare('SELECT * FROM op_split WHERE operation=?').get(String(operation || '')) || null; } catch (e) { return null; }
@@ -100,6 +115,11 @@ function calc(price, pct, insurance) {
     client_account: r2(s.invoice),
     diesel_margin: r2(s.comm),
     truck_take: r2(s.cost_budget),
+    // ٢٥ ديسمبر ٢٠٢٦: نسبة التأمين بتتخصم من مبلغ المالك (صفر افتراضيًا → مفيش أثر)
+    owner_insurance: r2(s.owner_insurance || 0),
+    owner_net: r2(s.owner_net != null ? s.owner_net : s.cost_budget),
+    insurance_pct: s.insurance_pct || 0,
+    insurance_base: s.insurance_base || 'trip',
     agent_commission: r2(s.agent),
     diesel_net: r2(s.dizel_take),
     pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_commission_pct: pct100(s.agent_pct) },
@@ -124,9 +144,14 @@ function linesFor(operation, price, insurance) {
     { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: 1 },   // ٢٥ ديسمبر: إضافة فوق السعر مش خصم
     { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c.diesel_margin, sign: -1 },
     { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, amount: c.agent_commission, sign: -1 },
-    { k: 'truck_take', label: LABELS.truck_take, pct: null, amount: c.truck_take, sign: 0, total: true },
-    { k: 'diesel_net', label: LABELS.diesel_net, pct: null, amount: c.diesel_net, sign: 0, total: true }
+    { k: 'truck_take', label: LABELS.truck_take, pct: null, amount: c.truck_take, sign: 0, total: c.owner_insurance > 0 }
   );
+  // سطر تأمين المالك بيظهر بس لما النسبة أكبر من صفر — وإلا مفيش سطر فاضي في الكشف
+  if (c.owner_insurance > 0) {
+    rows.push({ k: 'owner_insurance', label: LABELS.owner_insurance, pct: c.insurance_pct, amount: c.owner_insurance, sign: -1 });
+    rows.push({ k: 'owner_net', label: LABELS.owner_net, pct: null, amount: c.owner_net, sign: 0, total: true });
+  }
+  rows.push({ k: 'diesel_net', label: LABELS.diesel_net, pct: null, amount: c.diesel_net, sign: 0, total: true });
   // 2026-12-21 (قرار محمد): القسط مدفون في الريت — لازم يبان للمستخدم بالأرقام قبل ما يكتب الريت.
   const warn = c.insurance > 0 ? ('قسط تأمين ' + c.insurance + ' هيتخصم من الريت — الوعاء بعد الخصم ' + c.base) : '';
   const warn_en = c.insurance > 0 ? ('Insurance ' + c.insurance + ' is deducted from the rate — base after deduction ' + c.base) : '';
@@ -208,4 +233,4 @@ async function route(ctx) {
   return send(res, 200, setOverride(p[1], b, u)), true;
 }
 
-module.exports = { DEFAULTS, KEYS, LABELS, ensure, cfg, saveCfg, resolve, calc, linesFor, setOverride, clearOverride, overrideOf, route };
+module.exports = { DEFAULTS, KEYS, LABELS, ensure, cfg, saveCfg, insuranceCfg, saveInsurance, resolve, calc, linesFor, setOverride, clearOverride, overrideOf, route };

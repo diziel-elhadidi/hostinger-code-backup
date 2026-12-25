@@ -34,6 +34,9 @@ const DEFAULT_AGENT_PCT = RD.DEFAULT_AGENT_PCT;
 // عمولة ديزل ٥٪ بتتخصم من سعر العميل والباقي للعربية، وعمولة الوكيل ٢٪ بتتخصم من **نصيب ديزل**.
 const DEFAULT_ADMIN_ON_TOP_PCT = RD.DEFAULT_ADMIN_ON_TOP_PCT;
 const DEFAULT_COMM_PCT = RD.DEFAULT_COMM_PCT;
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من مبلغ المالك — إعداد، افتراضي صفر.
+const DEFAULT_INSURANCE_PCT = RD.DEFAULT_INSURANCE_PCT;
+const DEFAULT_INSURANCE_BASE = RD.DEFAULT_INSURANCE_BASE;
 const DEFAULT_CASES = {
   single:       { label: 'نقلة فردية',  admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_COMM_PCT, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all' },
   consolidated: { label: 'طلبات مجمعة', admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_COMM_PCT, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all' },
@@ -77,6 +80,14 @@ function agentCommission(caseKey) {
   return RD.fmt(ratesFor(caseKey || 'single').agent_pct);
 }
 
+// نسبة التأمين على المالك وأساسها — الإعداد الوحيد اللي بيتحكم فيها (sales_layer.insurance_pct / insurance_base)
+function ownerInsuranceCfg() {
+  const l = layerCfg();
+  const v = l.insurance_pct;
+  const p = (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? DEFAULT_INSURANCE_PCT : +v;
+  const b = String(l.insurance_base || DEFAULT_INSURANCE_BASE) === 'cargo' ? 'cargo' : 'trip';
+  return { pct: p, base: b };
+}
 function pricing() { return D.getSettings().pricing || {}; }
 
 function layer() {
@@ -453,9 +464,22 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   }
   // الفاتورة = سعر العميل + الإداري (فوق السعر) + العمولة لو on_top
   const invoice = +((commInPrice ? P : P + comm) + admin).toFixed(2);
+  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من مبلغ المالك كسطر منفصل.
+  // الأساس إعداد: 'trip' = سعر النقلة (الوعاء بعد قسط التأمين)، 'cargo' = قيمة البضاعة المعلنة.
+  // افتراضي صفر → مفيش خصم ومفيش سطر، والحساب زي ما هو بالحرف.
+  const oi = ownerInsuranceCfg();
+  const cargoValue = +(_o.cargoValue > 0 ? _o.cargoValue : 0);
+  const oiBaseAmt = oi.base === 'cargo' ? cargoValue : base;
+  const owner_insurance = oi.pct > 0 ? +((oiBaseAmt * oi.pct).toFixed(2)) : 0;
+  const owner_net = +(cost_budget - owner_insurance).toFixed(2);
+  if (owner_insurance > cost_budget) {
+    return { ok: false, code: 'OWNER_INSURANCE_OVER_SHARE', case: r.key, price: P, owner_insurance, cost_budget, owner_net,
+      message: 'تأمين المالك ' + owner_insurance + ' أكبر من نصيب العربية ' + cost_budget + ' — راجع النسبة أو الأساس قبل أي حساب' };
+  }
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, stacking: r.stacking, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, pass_through: passThrough, admin_on_top: true,
-    admin, comm, agent, dizel_take, cost_budget };
+    admin, comm, agent, dizel_take, cost_budget,
+    insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net };
 }
 // قسط التأمين اللي بيتخصم من سعر النقلة قبل التوزيع (قرار محمد ١٩ ديسمبر، تنفيذ ٢١ ديسمبر):
 // هو مبلغ تأمين البضاعة المحاسب به على العميل (ins_price). لو مش متسجل → صفر.
@@ -526,4 +550,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
+module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
