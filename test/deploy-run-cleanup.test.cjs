@@ -43,6 +43,19 @@ fs.mkdirSync(path.join(root, 'gate-old'));
 r = run(['--done', '0', '--gate-run', path.join(root, 'gate-cur')]);
 ok(/CLEANUP_OK removed=1/.test(r.out), 'الفشل بيمسح القديم بس', r.out);
 ok(fs.existsSync(path.join(root, 'gate-cur')) && !fs.existsSync(path.join(root, 'gate-old')), 'نسخة الران الحالي فضلت والباقي اتمسح', fs.readdirSync(root));
+// 2026-12-25: نسخة الفحص (gate-*) بتاعة الران الفاشل تفضل للأدلة، وتتمسح في الران اللي بعده.
+fs.mkdirSync(path.join(root, 'gate-20260101T111111'));
+fs.mkdirSync(path.join(root, 'gate-20260101T000000'), { recursive: true });
+const t1 = Date.now() / 1000, t0 = t1 - 7200;
+fs.utimesSync(path.join(root, 'gate-20260101T111111'), t1, t1);
+fs.utimesSync(path.join(root, 'gate-20260101T000000'), t0, t0);
+r = run(['--done', '0']);
+const leftFail = fs.readdirSync(root);
+ok(leftFail.includes('gate-20260101T111111'), 'الفشل بيسيب أحدث نسخة فحص للأدلة', leftFail);
+ok(!leftFail.includes('gate-20260101T000000'), 'الفشل بيمسح نسخ الفحص الأقدم', leftFail);
+ok(/KEEP_PRE_RUN_DIR/.test(r.out), 'السكربت بيقول أنه حافظ على مجلد الران', r.out);
+r = run(['--done', '1']);
+ok(!fs.existsSync(path.join(root, 'gate-20260101T111111')), 'الران اللي بعده (نجاح) بيمسح نسخة الران الفاشل', fs.readdirSync(root));
 
 // ————— ٣) مساحة: مجلدات /tmp القديمة تتمسح، والجديدة لأ —————
 const dzOld = path.join(base, 'dz-src-old'); const dzNew = path.join(base, 'dz-src-new');
