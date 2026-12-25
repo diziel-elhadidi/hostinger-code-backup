@@ -18,6 +18,7 @@ const cols = D.db.prepare('PRAGMA table_info(client_employees)').all().map((c) =
 t.ok(['client', 'name', 'phone', 'national_id', 'status', 'perms'].every((k) => cols.includes(k)), 'جدول client_employees فيه العميل والاسم والتليفون والرقم القومي والحالة', JSON.stringify(cols));
 
 // ٢) مفاتيح الصلاحيات = مفاتيح التطبيق عند clientEmployee (team.dart · EmployerKind.client)
+// قرار main ٢٥ ديسمبر ٢٠٢٦: ٩ صلاحيات هي الصح — التطبيق هو المصدر والبند في الشيت مفيهوش قايمة (مفيش اختراع مفاتيح).
 const APP = ['order.create', 'order.approve_quote', 'order.view_all', 'order.cancel', 'finance.view', 'finance.pay', 'tracking.view', 'tracking.share', 'team.manage'];
 t.ok(JSON.stringify(CE.KEYS) === JSON.stringify(APP), 'مفاتيح الصلاحيات هي نفس مفاتيح تطبيق Flutter عند clientEmployee', JSON.stringify(CE.KEYS));
 
