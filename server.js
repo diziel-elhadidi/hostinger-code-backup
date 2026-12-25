@@ -4622,6 +4622,18 @@ function serveStatic(req, res, url) {
         return res.end(fs.readFileSync(_np));
       }
     } }
+  // SEC-HTACCESS-INERT (2026-12-25): نص public_html/.htaccess على برود بيحمي **ملفات أباتشي** بس؛
+  // مسارات التطبيق بتيجي من Node عبر Passenger، فقواعد <FilesMatch> وRewriteRule مش بتحكمها.
+  // القواعد الحسّاسة اللي لازم تتطبّق في Node نفسه (نفس النص، سطر بسطر):
+  //   <FilesMatch "(^\.|\.(bak|old|orig|save|swp|sql|sqlite|db|log|env|zip|tar|gz|tgz|rar|7z)([-.].*)?$)"> Require all denied
+  //   RewriteRule ^downloads(/|$) - [F,L]
+  //   RewriteRule ^(site-preview|site-preview-v1|guide|preview)/(privacy|account-deletion)/?$ - [F,L]
+  { const _bn = String(f || '').split('/').pop() || '';
+    const _denied = /^\./.test(_bn)
+      || /\.(bak|old|orig|save|swp|sql|sqlite|db|log|env|zip|tar|gz|tgz|rar|7z)([-.].*)?$/i.test(_bn)
+      || /^\/downloads(\/|$)/i.test(String(f || ''))
+      || /^\/(site-preview|site-preview-v1|guide|preview)\/(privacy|account-deletion)\/?$/i.test(String(f || ''));
+    if (_denied && req.method === 'GET') { res.writeHead(403, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Forbidden'); } }
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     // 2026-12-18 (بند ٤٠٤، أمر main): مسار مش موجود = 404 حقيقية بصفحة عربية، مش صفحة تانية ومش نص إنجليزي.
     // أي مسار بامتداد ملف (.js/.css/.png...) بيرجع نص قصير زي ما كان — الصفحة للطلبات اللي بتستقبل HTML بس.
