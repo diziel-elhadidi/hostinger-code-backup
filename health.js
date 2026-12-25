@@ -5,7 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const CACHE_MS = 1000;   // الإندبوينت عام: النتيجة تُمسك 15 ثانية حتى لا يُغرق أحد السيرفر بنداءات
+const CACHE_MS = 15000;   // الإندبوينت عام: النتيجة تُمسك 15 ثانية حتى لا يُغرق أحد السيرفر بنداءات
 const TH = {
   disk_warn_pct: 20, disk_down_pct: 10,
   mem_warn_pct: 15, mem_down_pct: 8,
