@@ -13,7 +13,7 @@ const sides = (u) => [...(['admin', 'executive'].includes(u.role) || u.role === 
 // f: سطر الطلب (كود أو صف). x: { party, price, basis, trucks, via, by, ref, final }
 function add(side, kind, f, x) {
   if (typeof f === 'string') f = D.getRow('offers', f); if (!f || !(+x.price > 0)) return; const tons = +f.tons > 0 ? +f.tons : null; const basis = x.basis || 'للنقلة';
-  const pallet = /بالت/.test(String(f.unit || '')) || basis === 'للبالتة'; const basis2 = pallet ? 'للبالتة' : basis; const perTruck = pallet ? null : (basis2 === 'للطن' ? (tons ? r2(x.price * tons) : null) : +x.price); const perTon = pallet ? null : (basis2 === 'للطن' ? +x.price : (tons ? r2(x.price / tons) : null));
+  const pallet = /بالت/.test(String(f.unit || '')) || basis === 'للبالتة'; const basis2 = pallet ? 'للبالتة' : basis; const perTruck = (() => { try { return require('./pricelayer').normalizePrice({ price: x.price, tons, basis: basis2, unit: f.unit }); } catch (e) { return pallet ? null : (basis2 === 'للطن' ? (tons ? r2(x.price * tons) : null) : +x.price); } })();   // PRICE-BASIS: نفس دالة التطبيع المشتركة const perTon = pallet ? null : (basis2 === 'للطن' ? +x.price : (tons ? r2(x.price / tons) : null));
   const party = x.party || (side === CLI ? f.client : null); const p = party ? D.getRow('parties', party) : null;
   const cur = curOf(side === CLI ? f.currency : f.s_currency);   // سعر العميل بعملة حسابه في الطلب، وسعر المورد بعملة حساب المورد
   // UJ-RT-1: نوع العربية يتسجل مع السعر — من غير النوع مفيش سعر مرجعي لكل مسار ونوع عربية

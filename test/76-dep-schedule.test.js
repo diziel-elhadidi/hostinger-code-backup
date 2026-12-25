@@ -24,9 +24,32 @@ const p0 = PS.pcts();
 ok(p0[0] === 10 && p0[1] === 50 && p0[2] === 40, 'الافتراضي ١٠/٥٠/٤٠ (مش ١٠/٦٠/٣٠)', p0);
 
 // ٢) المبالغ على عرض ١٠ طن × ١٠٠٠
+// تحديث قرار ٢٦ ديسمبر ٢٠٢٦: الأساس بقى «إجمالي اللي العميل بيدفعه» (قرار ٢٥ ديسمبر · a4a9667e)،
+// ومعنى السعر بيتحدد بالـbasis (pricelog.js:16): الافتراضي «للنقلة» ⇒ السعر إجمالي، مش × الطن.
+// فالتوقع القديم (١٠٠٠٠) كان بيثبّت سلوك ما قبل القرار. الصح: ١٠٠٠ سعر النقلة + ٣٪ إداري = ١٠٣٠.
 const s = PS.schedule({ tons: 10, price: 1000, trucks_needed: 1 });
-ok(!!s && s.total === 10000, 'الإجمالي ١٠٠٠٠', s && s.total);
-ok(s && s.parts[0].amount === 1000 && s.parts[1].amount === 5000 && s.parts[2].amount === 4000, 'البنود ١٠٠٠ / ٥٠٠٠ / ٤٠٠٠', s && s.parts.map((x) => x.amount));
+ok(!!s && s.total === 1030, 'الإجمالي ١٠٣٠ (سعر النقلة ١٠٠٠ + إداري ٣٪ — basis افتراضي «للنقلة»)', s && s.total);
+ok(s && s.parts[0].amount === 103 && s.parts[1].amount === 515 && s.parts[2].amount === 412, 'البنود ١٠٣ / ٥١٥ / ٤١٢', s && s.parts.map((x) => x.amount));
+
+// نفس العرض بـbasis='للطن' ⇒ السعر × الطن = ١٠٠٠٠ + الإداري
+const sTon = PS.schedule({ tons: 10, price: 1000, trucks_needed: 1, basis: 'للطن' });
+ok(!!sTon && sTon.total === 10300, 'basis=للطن ⇒ الإجمالي ١٠٣٠٠ (١٠٠٠×١٠ + إداري)', sTon && sTon.total);
+
+// تفسير واحد للسعر: paysched و pricelog لازم يدّوا نفس الأساس لنفس المدخلات
+{ const PLy = require('../pricelayer');
+  const cases = [
+    { price: 1000, tons: 10, want: 1000, label: 'للنقلة (افتراضي)' },
+    { price: 1000, tons: 10, basis: 'للطن', want: 10000, label: 'للطن' },
+    { price: 1000, tons: 10, basis: 'للبالتة', want: 10000, label: 'للبالتة' },
+  ];
+  for (const c of cases) {
+    const g = PLy.normalizePrice(c);
+    ok(g === c.want, 'normalizePrice · ' + c.label + ' = ' + c.want, g);
+    const sch = PS.schedule(Object.assign({ trucks_needed: 1 }, c));
+    const sp = PLy.splitPrice(c.want, 'single', null, 0);
+    ok(sch && sch.total === Math.round(sp.invoice * 100) / 100, 'paysched و pricelayer نفس الأساس · ' + c.label, sch && [sch.total, sp.invoice]);
+  }
+}
 ok(s && s.parts[0].pct === 10 && s.parts[1].pct === 50 && s.parts[2].pct === 40, 'النسب على البنود ١٠/٥٠/٤٠', s && s.parts.map((x) => x.pct));
 ok(s && s.parts[0].label === 'عربون الحجز' && s.parts[1].label === 'عند التحميل' && s.parts[2].label === 'عند التفريغ', 'تسميات البنود زي ما هي');
 ok(s && Math.abs(s.parts.reduce((a, b) => a + b.amount, 0) - s.total) < 0.005, 'مجموع البنود = إجمالي العرض بالظبط');
