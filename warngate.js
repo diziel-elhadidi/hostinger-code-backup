@@ -1,12 +1,16 @@
 'use strict';
 // warngate.js — وضع موحّد لكل بوابات التحقق: off / warn / block.
-//   off   (افتراضي): البوابة مش شغالة — التطبيق يتصرف بالظبط زي ما كان.
+//   off   : البوابة مش شغالة — التطبيق يتصرف بالظبط زي ما كان.
 //   warn  : البوابة ماتمنعش، بتسجل كل حالة كانت هتترفض في جدول dz_<name>_warn + سطر audit.
 //   block : تمنع (السلوك الأصلي للبوابة).
+// 2026-12-25 (قرار محمد — PAYMENT-GATES-13-OF-15-WARN): **الافتراضي بقى block لكل البوابات**.
+//   قبل كده كان off، وكان في استثناءين بس (contractgate و closedocs) بيقفلوا — يعني ١٣ من ١٥
+//   كانوا مفتوحين عمليًا. المفتاح لكل بوابة في الإعدادات (<name>_gate_mode) لسه بيغيّر سلوكها،
+//   والبديل من البيئة (<NAME>_GATE_MODE) لسه شغال — التغيير في الافتراضي بس.
 // المفتاح لكل بوابة: <name>_gate_mode في الإعدادات (وبديل من البيئة <NAME>_GATE_MODE).
 const D = require('./db');
 const MODES = ['off', 'warn', 'block'];
-const DEF_MODE = 'off';
+const DEF_MODE = 'block';   // PAYMENT-GATES-13-OF-15-WARN (قرار محمد ٢٥ ديسمبر ٢٠٢٦): المنع هو الافتراضي مش التحذير
 const NAMES = ['periodlock', 'ownerlock', 'linking_pay', 'priceapprove', 'customerowner', 'contractgate',
   'closeguard', 'closedocs', 'places_docs', 'ownergate', 'linking_owner', 'orgteam', 'axleload', 'axleweigh', 'credithold'];
 const key = (name) => String(name).replace(/[^a-z0-9_]/gi, '') + '_gate_mode';

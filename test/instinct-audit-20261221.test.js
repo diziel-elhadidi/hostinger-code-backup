@@ -206,9 +206,15 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   const WG = require(path.join(ROOT, 'warngate.js'));
   ok(WG.NAMES.length === 15 && !WG.NAMES.includes('easykash_withdraw') && WG.NAMES.includes('axleload') && WG.NAMES.includes('axleweigh') && WG.NAMES.includes('credithold'), 'warngate: ١٥ بوابة (easykash_withdraw اتشالت، axleload + axleweigh + credithold اتضافوا)', WG.NAMES);
   const HARD = ['contractgate', 'closedocs'];   // 2026-12-21: البوابتين دول HARD في warngate.js (block بالقرار) — التيست كان بيفترض إن كلهم off
-  ok(WG.NAMES.every((n) => (HARD.includes(n) ? WG.mode(n) === 'block' : WG.mode(n) === 'off')), 'warngate: الافتراضي off لكل البوابات ما عدا بوابتين HARD (contractgate، closedocs)', WG.NAMES.filter((n) => WG.mode(n) !== 'off' && !HARD.includes(n)));
+  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — PAYMENT-GATES-13-OF-15-WARN): الافتراضي بقى **block** لكل الـ١٥ بوابة.
+  // الفحص ده كان بيثبّت السلوك القديم (off ما عدا اتنين) — اتغيّر بقرار محمد، مش تسهيل.
+  ok(WG.NAMES.every((n) => WG.mode(n) === 'block'), 'warngate: الافتراضي منع (block) لكل الـ١٥ بوابة (قرار محمد ٢٥ ديسمبر)', WG.NAMES.filter((n) => WG.mode(n) !== 'block'));
   let g = WG.gate('periodlock', true, '2026-01', { x: 1 });
-  ok(g.ok === true && !g.would_block && WG.count('periodlock') === 0, 'warngate off: مابيسجلش ومابيمنعش', g);
+  // ٢٥ ديسمبر ٢٠٢٦: من غير إعداد البوابة بتمنع (كانت بتعدي في وضع off الافتراضي القديم)
+  ok(g.ok === false && g.mode === 'block' && !g.would_block, 'warngate: من غير إعداد البوابة بتمنع', g);
+  SETTINGS.periodlock_gate_mode = 'off';
+  g = WG.gate('periodlock', true, '2026-01', { x: 1 });
+  ok(g.ok === true && !g.would_block && WG.count('periodlock') === 0, 'warngate off صريح: مابيسجلش ومابيمنعش', g);
   SETTINGS.periodlock_gate_mode = 'warn';
   g = WG.gate('periodlock', true, '2026-01', { x: 1 });
   ok(g.ok === true && g.would_block === true && WG.count('periodlock') === 1, 'warngate warn: بيسجل وبيعدي', { g, c: WG.count('periodlock') });
@@ -407,7 +413,7 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   ok(/require\('\.\/warngate'\)\.mode\('axleload'\)/.test(_srv2) && /require\('\.\/warngate'\)\.mode\('axleweigh'\)/.test(_srv2), 'المفتاحين منفصلين على مسار النقلة', null);
   ok(/if \(_gm !== 'off'/.test(_srv2) && /if \(_wm !== 'off'/.test(_srv2), 'off = البوابة مش بتتنادى خالص', null);
   ok(require(path.join(ROOT, 'warngate.js')).NAMES.includes('axleweigh'), 'axleweigh بورت في قايمة البوابات', null);
-  ok(require(path.join(ROOT, 'warngate.js')).mode('axleload') === 'off' && require(path.join(ROOT, 'warngate.js')).mode('axleweigh') === 'off', 'الوضع الافتراضي off للاتنين', null);
+  ok(require(path.join(ROOT, 'warngate.js')).mode('axleload') === 'block' && require(path.join(ROOT, 'warngate.js')).mode('axleweigh') === 'block', 'الوضع الافتراضي block للاتنين (قرار محمد ٢٥ ديسمبر — كان off)', null);
 
   // ٢٣) adminpw: المالك وحده · كلمة سر مولّدة ومابتظهرش · قتل الجلسات · تدقيق كامل بالـIP · ممنوع على المالك
   const APW = require(path.join(ROOT, 'adminpw.js'));
