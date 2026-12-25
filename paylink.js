@@ -32,6 +32,9 @@ function ensure() {
   if (!cols.includes('pay_token')) D.db.exec('ALTER TABLE bol_pay_links ADD COLUMN pay_token TEXT');
   //   عمود رسم المزود على الدفعات: الفرق بين ما دفعه العميل والمستحق (يظهر في التقارير)
   try { const pc = D.db.prepare("SELECT name FROM pragma_table_info('bol_payments')").all().map(r => r.name); if (!pc.includes('fee')) D.db.exec('ALTER TABLE bol_payments ADD COLUMN fee REAL'); } catch (e) {}
+  // EASYCASH-FEE-NOT-ON-CLIENT (٢٥ ديسمبر ٢٠٢٦): رسم المزود على العميل بيتخزن على لينك الدفع نفسه —
+  // amount = المستحق و fee = الرسم، والمطلوب من العميل = الاتنين. قراءة واحدة للمصدر، مفيش حساب مرتين.
+  try { const lc = D.db.prepare("SELECT name FROM pragma_table_info('bol_pay_links')").all().map(r => r.name); if (!lc.includes('fee')) D.db.exec('ALTER TABLE bol_pay_links ADD COLUMN fee REAL'); } catch (e) {}
   D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS bol_pay_links_token ON bol_pay_links(pay_token)');
 }
 
@@ -48,6 +51,11 @@ function cfg() {
   };
 }
 
+// EASYCASH-FEE-NOT-ON-CLIENT (قرار محمد ٢٥ ديسمبر · عبر main): الرسم يتحسب من إعداد واحد ويظهر للعميل
+// كسطر منفصل قبل الدفع. الافتراضي ٠ = مفيش رسم لحد ما محمد يحدد النسبة. مفيش أثر على أي مبلغ مخزّن قديم:
+// الرسم بيتحسب وقت العرض/إنشاء اللينك بس.
+function feePct() { const v = Number((D.getSettings() || {}).easykash_fee_pct); return Number.isFinite(v) && v > 0 && v < 20 ? v : 0; }
+function feeFor(amount) { const a = Number(amount); if (!Number.isFinite(a) || a <= 0) return 0; return Math.round(a * feePct()) / 100; }
 const MIN_AMOUNT_DEFAULT = 5;   // قرار محمد 2026-12-08 (عبر Main): أقل مبلغ بنستخدمه في روابط الدفع 5 جنيه
 function minAmount() { const v = Number((D.getSettings() || {}).paylink_min_amount); return Number.isFinite(v) && v > 0 ? v : MIN_AMOUNT_DEFAULT; }
 function minAmountErr() { const e = err(400, 'MIN_AMOUNT'); const tpl = texts().MIN_AMOUNT || 'أقل مبلغ مسموح {} جنيه.'; e.message = String(tpl).replace('{}', String(minAmount())); return e; }
@@ -97,13 +105,16 @@ async function create({ key, milestone, amount, user, cfgv }) {
 
   const k = apiKey();
   if (!k) throw err(503, 'NO_KEY');
+  // الرسم على العميل: المطلوب في لينك الدفع = المستحق + الرسم، والمستحق نفسه بيتخزن لوحده
+  // عشان تأكيد الدفع يقارن بالمستحق فيتسجل الرسم مرة واحدة في bol_payments.fee (مش مرتين).
+  const fee = feeFor(value); const charge = Math.round((value + fee) * 100) / 100;
   const base = cfgv.redirectBase || String(process.env.PUBLIC_URL || '').trim() || 'https://test.diziel.app';
   const token = require('node:crypto').randomBytes(16).toString('hex');
   let out;
   try {
     out = await EK.createPayLink({
       apiKey: k,
-      amount: value,
+      amount: charge,
       currency: 'EGP',
       name: 'Diziel',
       email: 'diziel.eg@gmail.com',
@@ -113,10 +124,10 @@ async function create({ key, milestone, amount, user, cfgv }) {
     });
   } catch (e) { throw err(502, 'CREATE_FAILED'); }
   const now = new Date().toISOString();
-  D.db.prepare('INSERT INTO bol_pay_links(bol_id,bol_no,milestone,amount,cur,product_code,redirect_url,status,provider,created_by,created_at,raw,pay_token) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run(b.id, b.bol_no || null, String(milestone), value, 'EGP', out.productCode || null, out.redirectUrl || null, 'created', 'easykash', user ? user.username : null, now, JSON.stringify(out.request || {}).slice(0, 2000), token);
-  D.audit(user ? user.username : 'system', 'paylink_create', 'bol_pay_links', out.productCode || '', { bol: b.bol_no || b.id, milestone: String(milestone), amount: value });
-  return { ok: true, product_code: out.productCode, url: out.redirectUrl, result_url: base.replace(/\/+$/, '') + '/pay/result?t=' + token, amount: value, milestone: String(milestone), bol: b.bol_no || b.id };
+  D.db.prepare('INSERT INTO bol_pay_links(bol_id,bol_no,milestone,amount,fee,cur,product_code,redirect_url,status,provider,created_by,created_at,raw,pay_token) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(b.id, b.bol_no || null, String(milestone), value, fee, 'EGP', out.productCode || null, out.redirectUrl || null, 'created', 'easykash', user ? user.username : null, now, JSON.stringify(out.request || {}).slice(0, 2000), token);
+  D.audit(user ? user.username : 'system', 'paylink_create', 'bol_pay_links', out.productCode || '', { bol: b.bol_no || b.id, milestone: String(milestone), amount: value, fee, charge });
+  return { ok: true, product_code: out.productCode, url: out.redirectUrl, result_url: base.replace(/\/+$/, '') + '/pay/result?t=' + token, amount: value, fee, total: charge, milestone: String(milestone), bol: b.bol_no || b.id };
 }
 
 async function inquire({ code, user }) {
@@ -234,4 +245,4 @@ function publicRoute({ req, res, url }) {
   return true;
 }
 
-module.exports = { route, publicRoute, ensure, create, inquire, cfg, t, stateOf, TEXTS_FILE };
+module.exports = { route, publicRoute, ensure, create, inquire, cfg, t, stateOf, TEXTS_FILE, feePct, feeFor };
