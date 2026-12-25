@@ -68,6 +68,15 @@ ok(!!idCol && idCol.pk === 1, '(١) و id مفتاح أساسي', idCol && idCol
   ok(r3 && r3.status === 200, '(٤) GET /api/owner-recovery للمالك بيرد ٢٠٠', r3 && r3.status);
   ok(r3 && r3.json && Array.isArray(r3.json.pending) && r3.json.pending.some((x) => x.id === r1.json.request), '(٤) والطلب المعلّق ظاهر في الشاشة', r3 && r3.json && r3.json.pending && r3.json.pending.length);
 
+  // ---------- ٥) صفحة الاسترجاع العامة ----------
+  const pg = await H.call('GET', '/recover', {});
+  ok(pg && pg.status === 200, '(٥) صفحة /recover متاحة من غير تسجيل دخول', pg && pg.status);
+  const pgHtml = String((pg && pg.body) || '');
+  ok(/استرجاع حساب المالك/.test(pgHtml), '(٥) والصفحة فيها عنوان الاسترجاع', pgHtml.slice(0, 80));
+  ok(/owner-recovery\/start/.test(pgHtml) && /owner-recovery\/finish/.test(pgHtml), '(٥) وبتنادي المسارين الحقيقيين (start و finish)');
+  const pg2 = await H.call('GET', '/recover.html', {});
+  ok(pg2 && pg2.status === 200, '(٥) و /recover.html كذلك', pg2 && pg2.status);
+
   console.log('\nOWNER-RECOVERY-8COLS: ' + (fails ? 'FAILED: ' + fails : 'ALL PASS'));
   try { H.done(); } catch (e) {}
   process.exit(fails ? 1 : 0);
