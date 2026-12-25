@@ -59,4 +59,36 @@ function byAr(name) { return BY_AR.get(String(name == null ? '' : name).trim()) 
 function byCode(code) { return BY_CODE.get(String(code == null ? '' : code).trim().toUpperCase()) || null; }
 function enOf(name) { const r = byAr(name); return r ? r.en : null; }
 
-module.exports = { CANON, arList, i18nMap, seedRows, byAr, byCode, enOf, AR };
+// بند CARGO-FREE-TEXT (2026-12-25): نص البضاعة حر، فـ«بضاعة عامة» و«بضائع عامة» كانوا نوعين مختلفين
+// بحرف واحد. التطبيع الحرفي لوحده (همزات/تاء مربوطة/مسافات) مش بيمسك الفرق ده، فبنضيف بدائل صريحة
+// معروفة — وأي نص مش معروف بيفضل زي ما هو (نص حر مسموح) وما بيتخمّنش.
+const VARIANTS = {
+  'بضاعة عامة': 'GENERAL',
+  'بضائع عامه': 'GENERAL',
+  'عامة': 'GENERAL',
+  'مواد غذائية': 'DRYFOOD',
+  'مواد غدائية جافة': 'DRYFOOD',
+  'حديد': 'STEEL',
+  'صلب': 'STEEL',
+  'أخشاب': 'TIMBER',
+  'خشب': 'TIMBER',
+  'حاويات': 'CONTAINERS',
+  'حاوية': 'CONTAINERS',
+};
+function normAr(v) {
+  return String(v == null ? '' : v).trim().replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[\u0640]/g, '').replace(/\s+/g, ' ');
+}
+const BY_NORM = new Map(CANON.map(x => [normAr(x[1]), x[0]]));
+const VAR_NORM = new Map(Object.entries(VARIANTS).map(([k, code]) => [normAr(k), code]));
+// بيرجع { code, ar, en, canonical:true } للنص المعروف، أو null لنص حر مش معياري
+function canonOf(v) {
+  const raw = String(v == null ? '' : v).trim();
+  if (!raw) return null;
+  const direct = byAr(raw) || byCode(raw);
+  if (direct) return direct;
+  const n = normAr(raw);
+  const code = BY_NORM.get(n) || VAR_NORM.get(n);
+  return code ? BY_CODE.get(code) || null : null;
+}
+
+module.exports = { CANON, arList, i18nMap, seedRows, byAr, byCode, enOf, canonOf, normAr, AR };
