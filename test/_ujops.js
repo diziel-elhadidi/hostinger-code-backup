@@ -36,6 +36,9 @@ function harness() {
     done() {
       const pass = rows.filter((x) => x.pass).length, fail = rows.length - pass;
       console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
+      // ٢٥ ديسمبر ٢٠٢٦ (مسار التيستات الفاضية): سطر عدّاد صريح — العدّاد في الرن الرسمي
+      // بيقرا العلامات، والسطر ده بيسيب الرقم مكتوب لأي أداة بتقرا ok=/bad=.
+      console.log('COUNTER ok=' + pass + ' bad=' + fail);
       process.exit(fail ? 1 : 0);
     },
   };

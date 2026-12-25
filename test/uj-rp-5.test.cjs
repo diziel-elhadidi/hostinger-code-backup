@@ -6,7 +6,7 @@
 // ============================================================================
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 let pass = 0, fail = 0;
-const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
+const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + x : '')); } else { pass++; console.log('✓ ' + l); } };
 const DIR = path.join(os.homedir(), '.dz-test-rp5-' + process.pid);
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
@@ -32,7 +32,7 @@ ok(st.avg_hours === 4, 'متوسط زمن الرد = ٤ ساعات (٢+٤+٦ ÷ 
 ok(st.median_hours === 4, 'الوسيط = ٤ ساعات', st.median_hours);
 ok(st.fastest_hours === 2 && st.slowest_hours === 6, 'أسرع رد ساعتين وأبطأ رد ٦ ساعات', st.fastest_hours + '/' + st.slowest_hours);
 ok(st.pending === 1, 'الطلب اللي مستني رد متعدّد لوحده ومش داخل في المتوسط', st.pending);
-ok(st.avg_hours_30d == null || st.avg_hours_30d === 4, 'متوسط آخر ٣٠ يوم محسوب (أو فاضي لو الردود أقدم)', st.avg_hours_30d);
+ok(st.avg_hours_30d === 4, 'متوسط آخر ٣٠ يوم = ٤ ساعات (الردود جوه الـ٣٠ يوم)', st.avg_hours_30d);
 const ch = st.by_channel.find((x) => x.via === 'تطبيق المورد');
 ok(ch && ch.answered === 2 && ch.avg_hours === 3, 'التقسيم حسب القناة: تطبيق المورد متوسطه ٣ ساعات', JSON.stringify(st.by_channel));
 ok(typeof st.rule === 'string' && st.rule.length > 20, 'الرقم معاه شرح من إين اتجاب');
@@ -48,12 +48,15 @@ ok(built && built.response && built.response.answered === 3, 'تحليل الأ�
 
 // وموصول بالواجهة: سطر متوسط الرد في شاشة عروض الأسعار وشاشة التحليل
 const appSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-const pubSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+// ٢٥ ديسمبر ٢٠٢٦: الشرطين دول كانوا بيقروا نفس الملف مرتين — فحص واحد متكرر اسمه فحصين.
+// التاني بقى على ملف الترجمة: الشاشة لازم يكون ليها ليبل إنجليزي، وإلا الشاشة مقسومة عربي/إنجليزي.
+const enSrc = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n-en.js'), 'utf8');
 ok(appSrc.includes('متوسط زمن الرد'), 'شاشة عروض الأسعار بتعرض متوسط زمن الرد (app.js)');
-ok(pubSrc.includes('متوسط زمن الرد'), 'شاشة عروض الأسعار بتعرض متوسط زمن الرد (public/app.js)');
 ok(appSrc.includes('متوسط زمن رد الموردين'), 'شاشة تحليل الأسعار بتعرض متوسط زمن رد الموردين (app.js)');
-ok(pubSrc.includes('متوسط زمن رد الموردين'), 'شاشة تحليل الأسعار بتعرض متوسط زمن رد الموردين (public/app.js)');
+ok(/"متوسط زمن رد الموردين":\s*"[^"]+"/.test(enSrc), 'ليبل «متوسط زمن رد الموردين» مترجم إنجليزي (i18n-en.js)');
 ok(/response:\s*responseStats\(rows\)/.test(fs.readFileSync(path.join(__dirname, '..', 'quotes.js'), 'utf8')), 'لوحة عروض الأسعار بترجّع response من quotes.js');
+ok(/s\.response\.avg_hours\s*!=\s*null/.test(appSrc), 'الشاشة بتبني السطر من avg_hours اللي راجع من الـAPI — مش رقم مكتوب في الواجهة');
 
 console.log(fail ? '\nFAILED UJ-RP-5 — ' + fail + '/' + (pass + fail) : '\nOK UJ-RP-5 — ' + pass + '/' + pass + ' فحص: متوسط زمن الرد محسوب من البيانات');
+console.log('COUNTER ok=' + pass + ' bad=' + fail);
 process.exit(fail ? 1 : 0);
