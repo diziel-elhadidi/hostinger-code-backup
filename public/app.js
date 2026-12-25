@@ -15978,7 +15978,19 @@ function portalShell(cur, ...body) {
       h('aside', { class: 'dz-rail' }, items.map(link), (hm && Array.isArray(hm.roles) && hm.roles.length > 1) ? link(['roles', 'الأدوار والصلاحيات', 'user']) : null, isClient ? null : link(['guide', 'دليل الاستخدام', 'doc']), h('hr'), null, acctItem ? link(acctItem) : null, wa ? h('a', { href: waLink(wa, `استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}: `), target: '_blank', rel: 'noopener' }, icon(IC.phone, 21), h('span', {}, 'واتساب الشركة')) : null, link(['me', 'حسابي وخروج', 'user'])),
       h('main', { class: 'dz-main p-main', id: 'pmain' }, body)),
     isClient
-      ? h('nav', { class: 'dz-tabs dz-tabs4', 'aria-label': 'التنقل الرئيسي' }, [['home', 'الطلبات', 'req', hm && hm.summary.requests_active], ['trips', 'الرحلات', 'doc', hm && hm.summary.active], ['bols', 'البوالص', 'bol', hm && hm.summary.bols_pending], ['projects', 'المشاريع', 'proj']].map(link))
+      ? h('nav', { class: 'dz-tabs dz-tabs4 dz-tabs-more', 'aria-label': 'التنقل الرئيسي' }, (() => {
+        // UI-142 (قرار محمد ٢٥ ديسمبر): على الموبايل كان فيه ٤ تابات بس والباقي مالوش طريق.
+        //   «المزيد» بيفتح كل الأقسام: غرفتي · العجز والشكاوي · خطط النقل · عقودي · الأماكن · طلباتي · العروض · طلب جديد · كشف الحساب.
+        const first4 = [['home', 'الطلبات', 'req', hm && hm.summary.requests_active], ['trips', 'الرحلات', 'doc', hm && hm.summary.active], ['bols', 'البوالص', 'bol', hm && hm.summary.bols_pending], ['projects', 'المشاريع', 'proj']];
+        const shown = new Set(first4.map((x) => x[0]));
+        const rest = items.filter((x) => !shown.has(x[0]));
+        if (acctItem && !shown.has(acctItem[0])) rest.push(acctItem);
+        const more = h('button', { type: 'button', class: 'dz-more-b', 'aria-label': 'كل الأقسام', onclick: () => {
+          const box = h('div', { class: 'dz-more-list' }, rest.map(([k, l, ic, n]) => h('a', { href: '#/' + k, class: on(k) ? 'on' : '', style: 'display:flex;align-items:center;gap:8px;padding:12px 10px;border-bottom:1px solid #eef1f5;text-decoration:none;color:inherit' }, icon(IC[ic], 20), h('span', {}, l), n ? h('span', { class: 'n' }, n) : null)));
+          modal('كل الأقسام', box, [], 460);
+        } }, icon(IC.doc, 21), h('span', {}, 'المزيد'));
+        return [...first4.map(link), more];
+      })())
       : h('nav', { class: 'dz-tabs' }, [...items.slice(0, 4), ['guide', 'الدليل', 'doc'], acctItem || null, ['me', 'حسابي', 'user']].filter(Boolean).map(link))));
   guideBoot();
   // 2026-12-07 (قرار محمد): مفيش جولة تعريفية تفتح لوحدها في تطبيق العميل
