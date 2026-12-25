@@ -45,7 +45,7 @@ const ctx = (p, method, u, body, url) => ({ req: { url: url || ('/api/' + p.join
   ok(/k === 'parts'\) await pageParts\(main\)/.test(APP), 'الراوت: #/parts');
 
   ok(/\['projects', 'المشاريع'\]/.test(APP) && /\['keyaccounts', 'كبار العملاء'\]/.test(APP) && /\['parts', 'قطع الغيار'\]/.test(APP), 'القايمة: التلاتة مسجلين');
-  ok(/'workorders', 'projects', 'operations', 'parts'/.test(APP) && /'clients', 'keyaccounts', 'leads'/.test(APP), 'القايمة: المشاريع وقطع الغيار تحت التشغيل، وكبار العملاء تحت المبيعات');
+ok(/'workorders',\s*'projects',\s*'operations',\s*'parts'/.test(APP) && /'clients',\s*'keyaccounts',\s*'leads'/.test(APP), 'القايمة: المشاريع وقطع الغيار تحت التشغيل، وكبار العملاء تحت المبيعات');
   ok(/k === 'keyaccounts' \? \(!!m\.user\.is_owner \|\| \['admin', 'executive', 'sales'/.test(APP), 'الصلاحية: كبار العملاء زي canRead في keyaccounts.js');
   ok(/k === 'parts' \? \(!!m\.user\.is_owner \|\| \['admin', 'executive', 'operations'/.test(APP), 'الصلاحية: قطع الغيار زي canRead في parts.js');
 
