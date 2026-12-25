@@ -6,7 +6,7 @@
 | البند | مين قال مقفول | تاريخ/فرع | اللي لقيناه في الكود | الحالة |
 |---|---|---|---|---|
 | `CUSTODYACK-SWALLOWED-AUDIT` | ترياج وكيل A (`blockers23-status`) | ٢٥ ديسمبر · `instinct/staff-path-1225` · «مقفول — بدليل وجود» | `custodyack.js` الدالة `save()`: `try { D.audit(...) } catch (e) {}` — سطر التدقيق بيتبلع لو فشل، والإقرار بيرجع نجاح بلا أثر (مين أكّد · امتى · جهاز إيه) | **اتبنى** — التدقيق جوه `D.tx` قبل النجاح + fail-closed · كوميت `60d4732d` · تيست `test/custodyack-swallowed-audit.test.js` |
-| `AUDIT-NO-CODE` | شيت «بنود الكود» صف ٧١٢ · «مقفول — بدليل» | ٢٥ ديسمبر · `instinct/build-431-b-1225` | `server.js` `prepare('offers', ...)`: سطر `offer_unit_normalized` كان بيتكتب **قبل** `D.insert` فعمود `code` بيطلع فاضي (`(existing && existing.code) || ''`) — التحويل مش مربوط بأي طلب | **اتبنى** — السطر اتأجّل لـ`after(code)` جوه نفس المعاملة · كوميت `%SHA%` · تيست `test/audit-no-code.test.js` (١٠ فحوص) |
+| `AUDIT-NO-CODE` | شيت «بنود الكود» صف ٧١٢ · «مقفول — بدليل» | ٢٥ ديسمبر · `instinct/build-431-b-1225` | `server.js` `prepare('offers', ...)`: سطر `offer_unit_normalized` كان بيتكتب **قبل** `D.insert` فعمود `code` بيطلع فاضي (`(existing && existing.code) || ''`) — التحويل مش مربوط بأي طلب | **اتبنى** — السطر اتأجّل لـ`after(code)` جوه نفس المعاملة · كوميت `314e63b8` · تيست `test/audit-no-code.test.js` (١٠ فحوص) |
 
 ## تيستات بتحرس الباج
 
