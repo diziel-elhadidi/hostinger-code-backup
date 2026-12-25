@@ -40,8 +40,10 @@ ok(/spay_prepod_override/.test(SRV) && /supplier_prepod_override/.test(SRV), 'ا
 // ---- ٢) حارس إيقاف العميل (بند ٥) ----
 ok(typeof C.guard === 'function', 'collect.js بيصدّر guard');
 ok(typeof C.status === 'function', 'collect.js بيصدّر status');
-ok(/EXT_COLLECT\.guard\(/.test(SRV), 'server.js بينادي guard عند فتح عملية جديدة');
-ok(/EXT_COLLECT\.guard\(String\(of_\.client/.test(SRV), 'الحارس متنادي على كود العميل نفسه');
+// ٢٥ ديسمبر: الراوت بينادي الغلاف guardOrThrow (بيحوّل الرفض لخطأ 400/409) — التيست كان بيثبّت الاسم القديم guard
+// فبقى بيفشل على إعادة تسمية مش على سلوك. بنقبل الاتنين.
+ok(/EXT_COLLECT\.(guard|guardOrThrow)\(/.test(SRV), 'server.js بينادي حارس التحصيل عند فتح عملية جديدة');
+ok(/EXT_COLLECT\.(guard|guardOrThrow)\(String\(of_\.client/.test(SRV), 'الحارس متنادي على كود العميل نفسه');
 ok(!/blockReason/.test(PORTAL), 'portal.js ما بيستخدمش الـAPI القديم blockReason');
 
 

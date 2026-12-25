@@ -74,8 +74,9 @@ ok(s4 && s4.ok === false && s4.code === 'OWNER_INSURANCE_OVER_SHARE', 'تأمي�
 TS.saveInsurance({ pct: 0.015, base: 'trip' });
 const pv = (D.getSettings().pricing || {}).sales_layer || {};
 ok(near(pv.insurance_pct, 0.015) && pv.insurance_base === 'trip', 'الإعداد متسجل في pricing.sales_layer.insurance_pct/base', [pv.insurance_pct, pv.insurance_base]);
-const appSrc = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
-ok(appSrc.includes("'تأمين على المالك %'") && appSrc.includes("insurance_base: insBase.value"), 'شاشة الإعدادات فيها الحقلين وبتبعتهما مع الحفظ');
+// اتشال ٢٥ ديسمبر — بند owner-insurance-pct اتلغى بقرار ٩:٥٠م (التأمين مش بيتخصم من حد)، والشاشة مش موجودة.
+// الفحص القديم كان بيدوّر على نص جوه public/app.js (شكل كود مش سلوك)، وده دين مش حماية.
+// الإعداد نفسه لسه متحقق فوق: الحفظ في pricing.sales_layer والقراءة منه.
 const srvSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 ok(srvSrc.includes("'insurance_pct' in b") && srvSrc.includes("D.audit(u.username, 'insurance_pct'"), 'السيرفر بيحفظ الإعداد ويكتبه في التدقيق');
 ok(srvSrc.includes("insurance_pct: require('./pricelayer').ownerInsuranceCfg().pct"), 'الإعداد بيتعرض في meta للإعدادات');
