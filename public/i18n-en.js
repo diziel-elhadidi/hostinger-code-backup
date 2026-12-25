@@ -18037,5 +18037,18 @@ window.I18N_EN={
   "بحث في الجدول":"Search the table",
   "بحث في الأماكن":"Search places",
   "بحث بالكود أو الاسم أو جهة الاتصال…":"Search by code, name or contact…",
-  "مكان · صفحة":"place(s) · page"
+  "مكان · صفحة":"place(s) · page",
+  "إرسال موقعي تلقائي كل دقيقة (طول ما الصفحة مفتوحة)":"Send my location automatically every minute (while this page is open)",
+  "البوالص —":"Waybills —",
+  "رحلة محتاجة بوليصة":"trip(s) need a waybill",
+  "الكارت المعلَّم:":"Selected card:",
+  "نقل الكارت إلى":"Move card to",
+  "نقل الكارت المعلَّم إلى حالة":"Move the selected card to a status",
+  "اختار الحالة…":"Choose a status…",
+  "إلغاء التعلّم":"Clear selection",
+  "الوصول المتوقع:":"Estimated arrival:",
+  "الميعاد:":"Due:",
+  "في الميعاد":"On time",
+  "رابط تتبع للعميل":"Client tracking link",
+  "دقيقة عن الميعاد":"minute(s) past the due time"
 };

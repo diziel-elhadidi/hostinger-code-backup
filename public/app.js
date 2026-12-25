@@ -10741,11 +10741,15 @@ const BOARD_BRIEF = { operations: 1 };
 async function bolIssueBar(opsIn) {   // شريط البوالص فوق شاشة العمليات: إصدار بوليصة لرحلة من غير بوليصة، ولينك لكل بوليصة موجودة
   try {
     const role = (S.meta && S.meta.user && S.meta.user.role) || '';
-    if (!['admin', 'executive'].includes(role)) return h('div', {});
+    // بند ٢٤٤: الشريط كان للأدمن والتنفيذي بس رغم إن الأوبريشن هو اللي بيصدر البوليصة.
+    const canIssue = !!(S.meta && S.meta.user && (S.meta.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations'].includes(role)));
+    if (!canIssue) return h('div', {});
     const bols = await api('bol/list');
     let ops = Array.isArray(opsIn) ? opsIn : null; if (!ops) { try { ops = await api('operations?brief=1'); } catch (e) { toast('مقدرناش نجيب قائمة العمليات — الاختيارات تحت ناقصة'); } }   // 2026-12-21: بيلاقي الصفوف جاهزة من البورد — مفيش نداء كامل تاني
     const have = new Set((bols || []).map(b => b.op_code));
-    const free = (ops || []).filter(o => !have.has(o.code));
+    // الرحلات الجديدة (لسه ما اتحمّلتش) والملغاة مش محتاجة بوليصة — كانت بتزحم القايمة
+    const BOL_SKIP = ['جديدة', 'ملغاة'];
+    const free = (ops || []).filter(o => !have.has(o.code) && !BOL_SKIP.includes(String(o.status || '').trim()));
     const sel = h('select', { style: 'min-width:220px;max-width:340px' }, free.length ? free.map(o => h('option', { value: o.code }, o.code + ' · ' + (o.client || 'بدون عميل') + ' · ' + (o.status || ''))) : h('option', { value: '' }, 'كل الرحلات لها بوليصة'));
     const btn = h('button', { class: 'btn', disabled: free.length ? null : '', onclick: async () => {
       const code = sel.value; if (!code) return; btn.disabled = true;
@@ -10772,8 +10776,10 @@ async function bolIssueBar(opsIn) {   // شريط البوالص فوق شاشة
           can ? [okBtn, whyErr] : null);
       }
     } }, 'إصدار بوليصة');
-    return h('div', { class: 'panel', style: 'margin-bottom:10px' },
-      h('div', { class: 'bar' }, h('b', {}, 'البوالص'), h('span', { class: 'muted' }, (bols || []).length + ' بوليصة مسجّلة · ' + free.length + ' رحلة بدون بوليصة'), h('span', { class: 'sp' }), sel, btn),
+    // الشريط مطوي على سطر واحد (كان تالت شريط دايم فوق اللوحة) — كل اللي جواه لسه موجود لما تفتحه
+    return h('details', { class: 'panel', style: 'margin-bottom:10px' },
+      h('summary', { style: 'cursor:pointer;font-size:.9em' }, 'البوالص — ' + (bols || []).length + ' بوليصة مسجّلة · ' + free.length + ' رحلة محتاجة بوليصة'),
+      h('div', { class: 'bar', style: 'margin-top:8px' }, h('b', {}, 'البوالص'), h('span', { class: 'muted' }, (bols || []).length + ' بوليصة مسجّلة · ' + free.length + ' رحلة بدون بوليصة'), h('span', { class: 'sp' }), sel, btn),
       (bols || []).length ? h('div', { style: 'font-size:.85em;margin-top:6px' }, (bols || []).slice(0, 8).map(b => h('a', { href: '#/bol/' + encodeURIComponent(b.bol_no), style: 'margin-inline-end:12px' }, b.bol_no + (b.is_test ? ' (تجريبي)' : '')))) : null);
   } catch (e) { return h('div', {}); }
 }

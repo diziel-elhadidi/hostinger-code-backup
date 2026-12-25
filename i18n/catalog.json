@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92622,
+   "ui": 92635,
    "enum": 1
   },
   "counts": {
-   "total": 18223,
+   "total": 18236,
    "error": 2082,
-   "ui": 15857,
+   "ui": 15870,
    "enum": 148
   }
  },
@@ -91306,6 +91306,71 @@
   "ui.92621": {
    "ar": "مكان · صفحة",
    "en": "place(s) · page",
+   "src": "ui"
+  },
+  "ui.92622": {
+   "ar": "إرسال موقعي تلقائي كل دقيقة (طول ما الصفحة مفتوحة)",
+   "en": "Send my location automatically every minute (while this page is open)",
+   "src": "ui"
+  },
+  "ui.92623": {
+   "ar": "البوالص —",
+   "en": "Waybills —",
+   "src": "ui"
+  },
+  "ui.92624": {
+   "ar": "رحلة محتاجة بوليصة",
+   "en": "trip(s) need a waybill",
+   "src": "ui"
+  },
+  "ui.92625": {
+   "ar": "الكارت المعلَّم:",
+   "en": "Selected card:",
+   "src": "ui"
+  },
+  "ui.92626": {
+   "ar": "نقل الكارت إلى",
+   "en": "Move card to",
+   "src": "ui"
+  },
+  "ui.92627": {
+   "ar": "نقل الكارت المعلَّم إلى حالة",
+   "en": "Move the selected card to a status",
+   "src": "ui"
+  },
+  "ui.92628": {
+   "ar": "اختار الحالة…",
+   "en": "Choose a status…",
+   "src": "ui"
+  },
+  "ui.92629": {
+   "ar": "إلغاء التعلّم",
+   "en": "Clear selection",
+   "src": "ui"
+  },
+  "ui.92630": {
+   "ar": "الوصول المتوقع:",
+   "en": "Estimated arrival:",
+   "src": "ui"
+  },
+  "ui.92631": {
+   "ar": "الميعاد:",
+   "en": "Due:",
+   "src": "ui"
+  },
+  "ui.92632": {
+   "ar": "في الميعاد",
+   "en": "On time",
+   "src": "ui"
+  },
+  "ui.92633": {
+   "ar": "رابط تتبع للعميل",
+   "en": "Client tracking link",
+   "src": "ui"
+  },
+  "ui.92634": {
+   "ar": "دقيقة عن الميعاد",
+   "en": "minute(s) past the due time",
    "src": "ui"
   }
  }
