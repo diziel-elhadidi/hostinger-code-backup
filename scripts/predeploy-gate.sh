@@ -9,6 +9,10 @@
 set -uo pipefail
 export PATH=/opt/alt/alt-nodejs22/root/bin:$PATH
 REPO="${REPO:-/home/u203575446/work/src-publish}"
+# 2026-12-22: البوابة أداة نشر مش جزء من التطبيق — منطق القرار والبيزلاين من شجرة البوابة،
+# والكود اللي بيتفحص من $REPO. كده تفحص 74ceb19f من غير ما ملفاتها تدخل الشجرة المنشورة.
+GATE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ORDER_FILE="${ORDER_FILE:-/home/u203575446/private-backups-diziel/approved-orders.txt}"
 TESTROOT="/home/u203575446/domains/test.diziel.app"
 BACKUPS="/home/u203575446/private-backups-diziel"
 DEPLOY=0
@@ -112,11 +116,48 @@ step() {
   if [ "$res" != "PASS" ] && [ "$res" != "SKIP" ]; then tail -12 "$RUN/step.log" | sed 's/^/    /'; fi
 }
 
+# ١ب) سطر الأمر لازم يطابق الكود اللي بيتفحص
+# 2026-12-22 (main): البوابة القديمة كانت بتقرا رقم الأمر بس ومش بتقرا الـsha، فممكن تنشر كوميت
+# غير اللي اتوافق عليه والرقم يبان صح. الشيك ده fail closed وبيوقف قبل السويب (مش بعده).
+CODE_HEAD=$(git -C "$REPO" rev-parse HEAD 2>/dev/null)
+ORDER_RC=0
+ORDER_OUT=$(node "$GATE_ROOT/scripts/gate-baseline.js" --order-check --order-file "$ORDER_FILE" --order "${DEPLOY_ORDER:-}" --code-sha "$CODE_HEAD" 2>&1) || ORDER_RC=$?
+printf '%s\n' "$ORDER_OUT" | sed 's/^/    /'
+if [ $ORDER_RC -ne 0 ]; then
+  NAMES+=("أمر النشر"); RESULTS+=("FAIL"); TIMES+=("0s")
+  printf '%-42s %-14s\n' "أمر النشر" "FAIL"
+  echo
+  echo "النتيجة: ممنوع النشر — سطر الأمر مش مطابق للكود اللي بيتفحص. الكوميت $SHA ما اتنشرش."
+  exit 1
+fi
+NAMES+=("أمر النشر"); RESULTS+=("PASS"); TIMES+=("0s")
+printf '%-42s %-14s\n' "أمر النشر" "PASS"
+
 # ١) بوابة قيم المنطق (i18n-gate + خطوة regression)
 step "i18n-logic-values" 600 node scripts/i18n-logic-values.js
 
-# ٢) كل التيستات (نفس sweep الـregression: test/*.test.js)
-step "regression-sweep (كل التيستات)" 5400 node test/run-all.js   # 2026-12-21: السقف ٤٠ دقيقة كان بيقطع السويب (٤٧١ تيست)
+# ٢) كل التيستات — القرار مقابل البيزلاين، مش صفر فشل مطلق
+# 2026-12-22 (قرار محمد 221739224 عبر main): البوابة تمنع «الفشل الجديد» مقابل الكود اللي على برود،
+# وتشترط كمان إن عدد الفاشل يقلّ. بيزلاين ناقص/فاضي/بتاع كوميت تاني = رفض (fail closed).
+# البيزلاين: ops/baseline/prod-<sha>.txt — أول سطر # baseline_sha=<sha> وبعده اسم ملف فاشل في كل سطر.
+t0=$(date +%s)
+SWEEP_RC=0
+( cd "$RUN" && timeout 5400 node test/run-all.js ) > "$RUN/step.log" 2>&1 || SWEEP_RC=$?
+grep -E "^(OK|FAIL|SKIP) |✗|✓" "$RUN/step.log" | sed "s/^/    /" || true
+PROD_SHA10=$(curl -s --max-time 8 https://dashboard.diziel.app/api/health 2>/dev/null | sed -n 's/.*"sha":"\([0-9a-fA-F]\{7,40\}\)".*/\1/p')
+BASELINE_FILE="${BASELINE_FILE:-$GATE_ROOT/ops/baseline/prod-${PROD_SHA10}.txt}"
+echo "    بوابة: $GATE_ROOT · كود بيتفحص: $REPO · بيزلاين: $BASELINE_FILE (كوميت برود: ${PROD_SHA10:-غير معروف})"
+# 2026-12-21 (عيب سابق): حالة الأنبوب بتخفي حالة الأمر — بناخد rc من الأمر نفسه.
+BASE_RC=0
+BASE_OUT=$(node "$GATE_ROOT/scripts/gate-baseline.js" --baseline "$BASELINE_FILE" --log "$RUN/step.log" --expect-sha "$PROD_SHA10" 2>&1) || BASE_RC=$?
+printf '%s\n' "$BASE_OUT" | sed 's/^/    /'
+t1=$(date +%s); dt=$((t1-t0))
+res="PASS"
+if [ $SWEEP_RC -eq 124 ]; then res="FAIL(timeout)"; FAILED=1
+elif [ $BASE_RC -ne 0 ]; then res="FAIL(بيزلاين)"; FAILED=1; fi
+NAMES+=("regression-sweep (مقابل البيزلاين)"); RESULTS+=("$res"); TIMES+=("${dt}s")
+printf '%-42s %-14s %ss\n' "regression-sweep (مقابل البيزلاين)" "$res" "${dt}"
+if [ "$res" != "PASS" ] && [ "$res" != "SKIP" ]; then tail -12 "$RUN/step.log" | sed 's/^/    /'; fi
 
 # ٣) حارس الشيت — محتاج أسرار الـCI (مش موجودة محليًا)
 if [ -n "${SHEET_SYNC_KEY:-}" ] && [ -n "${SHEET_SYNC_URL:-}" ]; then
