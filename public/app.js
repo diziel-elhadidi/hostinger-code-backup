@@ -12442,6 +12442,19 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const modePicked = () => !!mode.value || !!(modeSeg && modeSeg.querySelector('.dz-s2b.on')) || !!(PORTAL.reqDraft && PORTAL.reqDraft.mode);   // PH-REQMSG: الميعاد بيتقري من الشاشة الحية مش من حالة قديمة
   const needsLen = () => { let s = ''; try { s = ' ' + String((w.truck_type && w.truck_type.value) || '') + ' ' + String((tDescSel && tDescSel.value) || ''); } catch (e) {} return /جامبو|جابو|ترلة|ترلا|تريلا|براد|مبردة|مبرد|مجمد/.test(s); };   // PH-REQMSG: الطول شرطي — بس للأنواع اللي بيفرق فيها
   const missMsg = (a) => { const veh = a.filter((x) => x === 'طول الشاحنة'), rest = a.filter((x) => x !== 'طول الشاحنة'); let s = 'لازم تكمل: ' + rest.join('، '); if (veh.length) s += (rest.length ? '\n' : '') + 'مطلوب لنوع المركبة المختار: ' + veh.join('، '); return s; };   // PH-REQMSG
+  // UI-133 (قرار محمد ٢٥ ديسمبر): علامة حمرا جنب كل حقل ناقص، مش سطر أخطاء واحد تحت الفورم الطويل.
+  const clearMissMarks = () => { const root = (typeof modalEl !== 'undefined' && modalEl) ? modalEl : document;
+    root.querySelectorAll('.dz-miss-mark').forEach((n) => n.remove());
+    root.querySelectorAll('[data-miss=1]').forEach((n) => { n.style.borderColor = ''; n.style.background = ''; delete n.dataset.miss; }); };
+  const markMissing = (a) => { clearMissMarks(); const root = (typeof modalEl !== 'undefined' && modalEl) ? modalEl : document;
+    const labels = [...root.querySelectorAll('label')]; let n = 0;
+    for (const raw of (a || [])) { const name = String(raw || '').trim(); if (!name) continue;
+      const el = labels.find((l) => String(l.textContent || '').includes(name)); if (!el) continue;
+      el.appendChild(h('span', { class: 'dz-miss-mark', title: 'ناقص: ' + name, 'aria-label': 'ناقص: ' + name, style: 'color:#b3261e;font-weight:700;margin-inline-start:4px' }, '●'));
+      const box = el.parentElement; const inp = box && box.querySelector('input,select,textarea');
+      if (inp) { inp.style.borderColor = '#b3261e'; inp.style.background = 'rgba(179,38,30,.05)'; inp.dataset.miss = '1'; }
+      n++; }
+    return n; };
   /* 20261222-0500 */ const focusMissing = (a) => { try { const lb = String((a && a[0]) || '').trim(); if (!lb) { err.scrollIntoView({ block: 'center' }); return; } const els = (typeof modalEl !== 'undefined' && modalEl ? modalEl : document).querySelectorAll('label'); for (const el of els) { if (String(el.textContent || '').trim().replace(' *', '') === lb) { const f = el.parentElement && el.parentElement.querySelector('input,select,textarea,button'); if (f) { f.scrollIntoView({ block: 'center' }); try { f.focus(); } catch (e) {} return; } } } err.scrollIntoView({ block: 'center' }); } catch (e) {} };
   // UI-131: تاريخ التحميل كان خانة نص «يوم/شهر/سنة» والتسليم منتقي تاريخ — شكلين مختلفين ومفيش مقارنة بينهم في الواجهة.
   // الاتنين بقوا منتقي تاريخ، والتسليم مالوش قيمة أصغر من التحميل، والمقارنة بتتراجع قبل الإرسال مش بس على السيرفر.
@@ -13202,7 +13215,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const back = () => { step--; snapshot(); render(); const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0; };
   const send = async () => {
-    { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); focusMissing(m2); return; } } }   // PH-REQMSG
+    clearMissMarks();   // UI-133: كل إرسال بيبدأ من غير علامات قديمة
+    { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
     if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
     const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: String(unitSel.value || ''), tons: +tons.value, trucks_needed: trucksFor(+tons.value, capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
