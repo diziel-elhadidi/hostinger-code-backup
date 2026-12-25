@@ -1052,35 +1052,6 @@ function prepare(e, input, u, existing, opts = {}) {
       if (isCl && full.party !== f.client) throw bad(`أمر الشغل ${f.code} يخص العميل ${f.client}`);
       if (!isCl && !full.operation && !comp.R.operations.some(o => o.offer === f.code && [o.supplier, o._o1, o._o2, o.broker].includes(full.party))) throw bad(`الطرف ${full.party} ليس على أي نقلة في أمر الشغل ${f.code}. أضف السيارة أولًا، ثم سجّل الدفعة.`);
       if (!existing && !full.operation && isCl && !full.currency && f.currency !== M.BASE_CUR) out.currency = full.currency = f.currency; }
-    // 2026-12-19 (قرار محمد، بند ٥): إيقاف أوتوماتيك للطلبات الجديدة عند تجاوز حد الائتمان أو التأخر — تجاوز المدير بسبب مسجل
-    if (e === 'offers' && full.client) {
-      // 2026-12-23 (أمر main): blockReason بقت موجودة بجد، ومفيش try صامت — الخطأ بيتسجل،
-      // والوضع من credit_gate_mode: off (افتراضي) · warn · block. المنع بس في block.
-      const _cgMode = (() => { try { return require('./collect').creditMode(); } catch (er) { return 'off'; } })();
-      let _cb = { blocked: false, why: '', limit: null, open: null, after: null, error: false };
-      try { _cb = Object.assign({ error: false }, require('./collect').blockReason(full.client, require('./credit-gate').orderValue(full))); }
-      catch (er) {
-        const _m = String((er && er.message) || er);
-        try { D.audit((u && u.username) || 'system', 'credit_gate_error', 'offers', full.client, { msg: _m.slice(0, 200), mode: _cgMode }); } catch (e2) {}
-        console.error('[credit_gate_error] ' + full.client + ': ' + _m);
-        _cb = { blocked: _cgMode === 'block', why: 'تعذر حساب حد الائتمان للعميل ' + full.client + ' — ' + _m.slice(0, 120), limit: null, open: null, after: null, error: true };
-      }
-      // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): سطر التدقيق بيفرّق بين تحذير (credit_warn) ومعلومة (credit_info
-      // لعميل آجل بأيام متفق عليها). عميل ائتمانه صفر بيرجع فاضي خالص — مفيش سطر ولا تحذير.
-      const _cbTxt = _cb.why || _cb.note || '';
-      if (_cbTxt) {
-        const _cbAct = _cb.error ? 'credit_gate_error' : (_cb.kind === 'info' ? 'credit_info' : 'credit_warn');
-        try { D.audit((u && u.username) || 'system', _cbAct, 'offers', full.client, { mode: _cgMode, why: String(_cbTxt).slice(0, 300), limit: _cb.limit, open: _cb.open, after: _cb.after }); } catch (e) {}
-        console.warn('[' + _cbAct + '] ' + full.client + ' [' + _cgMode + '] ' + _cbTxt);
-        creditWarn = { mode: _cgMode, kind: _cbAct, why: _cbTxt, limit: _cb.limit, open: _cb.open, after: _cb.after };
-      }
-      if (_cb.blocked && _cgMode === 'block') {
-        const _why = String(input.credit_override || '').trim();
-        const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
-        if (!(_boss && _why.length >= 5)) throw bad('العميل ' + full.client + ' موقوف عن الطلبات الجديدة: ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٥ حروف) في (credit_override) وبيتسجل في التدقيق.' : ''));
-        const prevC = after; after = (code) => { if (prevC) prevC(code); D.audit(u.username, 'credit_override', 'offers', code, { client: full.client, why: _cb.why, reason: _why.slice(0, 300) }); };
-      }
-    }
     // 2026-12-19 (قرار محمد، بند ٢): منع صرف مستحقات المورد قبل إثبات التسليم — على مسار الدفتر نفسه كمان، مش التسوية بس
     if (full.type === 'سداد لمورد' && full.operation) {
       const _po = comp.maps.ops.get(full.operation);
@@ -1115,6 +1086,47 @@ function prepare(e, input, u, existing, opts = {}) {
       const _ch = require('./claimhold').guardPay({ op: full.operation, amount: Number(full.net) || 0, u, input });
       if (!_ch.ok) throw bad(_ch.message);
       if (_ch.log) { const _prevCh = after; after = (code) => { if (_prevCh) _prevCh(code); _ch.log(code); }; }
+    }
+  }
+  // 2026-12-19 (قرار محمد، بند ٥) · ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٢ م — «منع فوق الحد»):
+  // إيقاف الطلبات الجديدة على العروض — إنشاء وتعديل، بنفس البوابة ونفس الحقول.
+  // كان متعشّش جوّه فرع (ledger) فكان بيتنفّذ على قيود الدفتر بس؛ تعديل طلب عميل متأخر كان بيعدّي
+  // ويتحفظ عادي (COLLECT-BLOCKREASON-MISSING). دلوقتي بيتحقق قبل الحفظ، بره أي فرع مشروط.
+  if (e === 'offers' && full.client) {
+    // (أ) إيقاف الخدمة للمتأخرين (collect.guard): block = رفض · warn = تدقيق وبس · off = مفيش فحص.
+    try { require('./collect').guardOrThrow(String(full.client), u, input || {}); }
+    catch (_se) {
+      if (_se && _se.code === 'SERVICE_STOP') throw bad('العميل ' + full.client + ' موقوف عن الطلبات الجديدة: ' + String(_se.message || '').replace(/^الخدمة موقوفة للعميل\s+\S+\s*:\s*/, ''));
+      throw _se;   // COLLECT_UNAVAILABLE (409) وCOLLECT_NO_CLIENT (400) زي ما هما — fail-closed
+    }
+    // (ب) بوابة الائتمان: الوضع من credit_gate_mode (block افتراضي · warn · off) — ائتمان صفر = مفيش بوابة.
+    // 2026-12-23 (أمر main): مفيش try صامت — الخطأ بيتسجل، وفشل الحساب بيمنع في وضع block.
+    const _cgMode = (() => { try { return require('./collect').creditMode(); } catch (er) { return 'block'; } })();
+    let _cb = { blocked: false, why: '', limit: null, open: null, after: null, error: false };
+    try { _cb = Object.assign({ error: false }, require('./collect').blockReason(full.client, require('./credit-gate').orderValue(full))); }
+    catch (er) {
+      const _m = String((er && er.message) || er);
+      try { D.audit((u && u.username) || 'system', 'credit_gate_error', 'offers', full.client, { msg: _m.slice(0, 200), mode: _cgMode }); } catch (e2) {}
+      console.error('[credit_gate_error] ' + full.client + ': ' + _m);
+      _cb = { blocked: _cgMode === 'block', why: 'تعذر حساب حد الائتمان للعميل ' + full.client + ' — ' + _m.slice(0, 120), limit: null, open: null, after: null, error: true };
+    }
+    // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): سطر التدقيق بيفرّق بين تحذير (credit_warn) ومعلومة (credit_info
+    // لعميل آجل بأيام متفق عليها). عميل ائتمانه صفر بيرجع فاضي خالص — مفيش سطر ولا تحذير.
+    const _cbTxt = _cb.why || _cb.note || '';
+    if (_cbTxt) {
+      const _cbAct = _cb.error ? 'credit_gate_error' : (_cb.kind === 'info' ? 'credit_info' : 'credit_warn');
+      try { D.audit((u && u.username) || 'system', _cbAct, 'offers', full.client, { mode: _cgMode, why: String(_cbTxt).slice(0, 300), limit: _cb.limit, open: _cb.open, after: _cb.after }); } catch (e) {}
+      console.warn('[' + _cbAct + '] ' + full.client + ' [' + _cgMode + '] ' + _cbTxt);
+      creditWarn = { mode: _cgMode, kind: _cbAct, why: _cbTxt, limit: _cb.limit, open: _cb.open, after: _cb.after };
+    }
+    if (_cb.blocked && _cgMode === 'block') {
+      // الاستثناء: المدير بسبب مكتوب — يقبل (credit_override) نصًا أو (credit_override:true + credit_override_reason)
+      const _ovRaw = input ? input.credit_override : '';
+      const _why = String((_ovRaw === true ? (input.credit_override_reason || '') : (_ovRaw || '')) || '').trim();
+      const _minWhy = _ovRaw === true ? 3 : 5;
+      const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
+      if (!(_boss && _why.length >= _minWhy)) throw bad('الحد الائتماني: العميل ' + full.client + ' — ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا في (credit_override) وبيتسجل في التدقيق.' : ''));
+      const prevC = after; after = (code) => { if (prevC) prevC(code); D.audit(u.username, 'credit_override', 'offers', code, { client: full.client, why: _cb.why, reason: _why.slice(0, 300) }); };
     }
   }
   // قاعدة ٥ (قرار محمد): من كل تحصيل على نقلة، أول جزء بيتحجز لعمولة ديزل. الباقي هو المتاح لصاحب العربية.
