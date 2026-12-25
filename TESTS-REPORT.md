@@ -5,10 +5,14 @@
 ## الخلاصة
 
 - البنود المطلوبة (تبويب «تيستات مطلوبة» 86 + قايمة الـ١٠١ + `UJ-ACC-08` و`UJ-MT-02`، من غير تكرار): **120**.
-- ليها تيست باسم البند يفشل على الأب ويعدّي على الإصلاح: **93**. **وبتيست موجود على instinct: 6. من غير دليل: 21** (القايمة في الآخر).
-- كل ملفات التيست بتعدّي على HEAD (اتشغّلت من جديد بعد دمج `4a56023e`).
+- ليها تيست باسم البند يفشل على الأب ويعدّي على الإصلاح وعلى HEAD: **102**.
+- ليها تيست موجود على instinct: **6**.
+- **محتاج بناء أو قرار: 6** (3 بتيست بيفشل على HEAD و3 من غير تيست).
+- تيست بيعدّي على HEAD من غير أب يفشل (مش محسوب دليل): **3**.
+- من غير تيست لأسباب تانية: **3**.
+- ملفات التيست اللي بتفشل على HEAD هي الـ3 بتوع «محتاج بناء/قرار» بس.
 - **27 منها بتفشل على `1f53202d`** (متعلّمة ❌)، يعني إصلاحها في الفرع ومش في الكوميت ده.
-- **33** منها غلاف `_wrap.js` حوالين تيست موجود (بيشغّله ويطلّع سطوره بكود البند). بعض التيستات دي فحص على نص المصدر مش سلوك.
+- **35** منها غلاف `_wrap.js` حوالين تيست موجود (بيشغّله ويطلّع سطوره بكود البند). بعض التيستات دي فحص على نص المصدر مش سلوك.
 - **6** سطر فشلها على الأب «دالة أو ملف ناقص» مش نتيجة سلوك، فدليلها أضعف (متعلّمة ⚠️).
 
 ## تيستات موجودة على فروع instinct (سجّلتها وماكتبتش غيرها)
@@ -57,7 +61,7 @@
 
 - `test/run-all.js` بيلم أي `*.test.cjs` فهيشغّل الملفات دي. `run-all.js` نفسه ماشتغلش هنا (بيكتب قفل في `/home/u203575446/...`)، فكل تيست اتشغّل لوحده بـ`node`.
 - `npm ci` بيقع لأن `package-lock.json` مش متزامن مع `package.json`؛ المكتبات اتنصبت برّه الريبو.
-- تيستين قدام بيفشلوا على HEAD (تفاصيلهم تحت `DEAD-EXPORT-OFFER-ALERT` و`COLLECT-GUARD-FAIL-CLOSED`).
+- التيستين القدام `dead-export-offer-alert` و`collect-guard-fail-closed` اتحدّثوا على السلوك الحالي وبيعدّوا.
 
 ## طريقة التحقق
 
@@ -103,6 +107,12 @@
 - الإصلاح `2d43580d` ← نجح: 11 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
+### HARDCODED-IS-TEST-FILTER-IN-9-PLACES
+- التيست: `test/hardcoded-is-test-filter-in-9-places.named.test.cjs`
+- الأب `3c7319b9` ← فشل: `✗ x HARDCODED-IS-TEST-FILTER-IN-9-PLACES: datagaps.js من غير فلتر إيد — سطور 51,52`
+- الإصلاح `3b1890ca` ← نجح: 8 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
 ### INFRA-BLOCKGATE-REQUIRE
 - التيست: `test/infra-blockgate-require.named.test.cjs`
 - الأب `53d2c414` ← فشل: `✗ x INFRA-BLOCKGATE-REQUIRE: سداد المورد قبل إثبات التسليم بيترفض — 400 {"error":"السداد هيعدّي مستحق المورد على النقلة OP-2026-001: المستحق 80، المسدد قبل الدفعة 0، الدفعة 100. راجع المبلغ مع المسؤول`
@@ -135,6 +145,12 @@
 - الإصلاح `0adc9ff5` ← نجح: 1 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
+### PERM-BY-ROLE-FULL
+- التيست: `test/perm-by-role-full.named.test.cjs` (غلاف على `test/perm-by-role-full.test.js`)
+- الأب `e88df7c3` ← فشل: `✗ x PERM-BY-ROLE-FULL: الإعداد شغّال — القراءة محجوبة (الدور الكامل مش في قايمة القراءة) :: 200`
+- الإصلاح `df5c3e76` ← نجح: 14 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
 ### PORTAL-FAKE-SALES-ROLE
 - التيست: `test/portal-fake-sales-role.named.test.cjs`
 - الأب `244599c0` ← فشل: `✗ x PORTAL-FAKE-SALES-ROLE: العميل عمل طلب نقل من البوابة — 400 {"error":"تاريخ العرض: مطلوب","error_en":"Something went wrong. Try again, and contact support if it keeps happening."}`
@@ -154,6 +170,13 @@
 - الإصلاح `4982e9ca` ← نجح: 5 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 - ملاحظة: الأب المقترح `7cae7030` (أبو `f18b6d55`) مايقومش: ملفات `server.js` بينادي عليها مش متكومتة، فالفشل عليه «ملف ناقص» ومش دليل. وعلى `f18b6d55` نفسه دور التشغيل كان لسه يقدر يقفل النقلة ماليًا، واتمنع في `4982e9ca` (UJ-CLOSE-06-1، نفس إصلاح UJ-ACC-08). عشان كده الزوج هنا على `4982e9ca`. فحوص قفل الشهر بتعدّي على الاتنين. وكمان على `f18b6d55` قفل الإدارة للشهر كان بيرجع ٥٠٠ (`no such table: period_locks`).
+
+### UJ-MONEY-02
+- التيست: `test/uj-money-02.named.test.cjs`
+- الأب `1e0f37ff` ← فشل: `✗ x UJ-MONEY-02: CREATE TABLE client_credits في ملف واحد — credits.js · invoices.js`
+- الإصلاح `43b38cdb` ← نجح: 1 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+- ملاحظة: فحص على المصدر: تعريف واحد للجدول.
 
 ### UJ-PLAN-12
 - التيست: `test/uj-plan-12.named.test.cjs`
@@ -354,6 +377,12 @@
 - الإصلاح `766718e5` ← نجح: 1 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
+### SETTLE-GATE-POD-AND-OWNERLOCK
+- التيست: `test/settle-gate-pod-and-ownerlock.named.test.cjs`
+- الأب `f94e13bc` ← فشل: `✗ x SETTLE-GATE-POD-AND-OWNERLOCK: من غير POD = 400 — 200 {"ok":true,"status":"مقفولة بموافقة العميل","settle_client_ok":"موافق","settle_client_at":"2026-12-25T17:04:37.0`
+- الإصلاح `7786ea01` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
 ### SIGNUP-CREATES-NO-PARTY
 - التيست: `test/signup-creates-no-party.named.test.cjs`
 - الأب `80346058` ← فشل: `✗ x SIGNUP-CREATES-NO-PARTY: المستخدم الجديد مربوط بطرف (users.party) — {"party":null}`
@@ -400,6 +429,12 @@
 - التيست: `test/uj-err-01.named.test.cjs`
 - الأب `1252c578` ← فشل: `✗ x UJ-ERR-01: POST /api/client-errors من حساب البوابة → ٢٠٠ — 403 {"error":"هذه الشاشة غير متاحة لنوع حسابك «بوابة». كلّم مسؤول الحساب لو محتاجها.","error_en":"This screen is not available for your a`
 - الإصلاح `78fa07c6` ← نجح: 1 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### UJ-MAINT-01
+- التيست: `test/uj-maint-01.named.test.cjs`
+- الأب `449376c9` ← فشل: `✗ x UJ-MAINT-01: GET /api/truck-maint = 200 — 500 {"error":"خطأ داخلي. المرجع: E38K77NWD","error_en":"Internal error. Reference: E38K77NWD","ref":"E38K77NWD"}`
+- الإصلاح `07b10146` ← نجح: 2 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
 ### UJ-PLAN-10
@@ -503,6 +538,13 @@
 - على `1f53202d`: ❌ فشل
 - ملاحظة: الإصلاح `2b443656`، مش `d5ab7573` (لوحده بيسيب رابط `tel:` في صفحات SEO).
 
+### uj-ct07
+- التيست: `test/uj-ct07.named.test.cjs`
+- الأب `518ad58a` ← فشل: `✗ x uj-ct07: كل إدخال فيه kind — test/uj-ct03-contract-sign.test.js`
+- الإصلاح `ccfa09c5` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+- ملاحظة: العيب كان في فيكستشر تيستات (من غير `kind`)، فالفحص على نص كل `INSERT`.
+
 ### CANCELLED-TRIP-NOT-FILTERED
 - التيست: `test/cancelled-trip-not-filtered.named.test.cjs` (غلاف على `test/cancelled-trip-not-filtered.test.js`)
 - الأب `0a2f1296` ← فشل: `✗ x CANCELLED-TRIP-NOT-FILTERED: ٢) شرط SQL جاهز للاستخدام — COALESCE(o.status,'') <> 'ملغاة'`
@@ -514,7 +556,7 @@
 - الأب `ec73e103` ← فشل: `✗ x COLLECT-GUARD-FAIL-CLOSED: البوابة مابترميش خطأ خام لما القراءة تفشل — التحقق من مديونية العميل مش شغال دلوقتي — كلّم المسؤول المالي.`
 - الإصلاح `0a2f1296` ← نجح: 2 ✓ / 0 ✗
 - على `1f53202d`: ❌ فشل
-- ملاحظة: سلوكي في وضع المنع. التيست القديم `collect-guard-fail-closed.test.cjs` **بيفشل على HEAD** لأن قرار `6c932899` خلّى فشل القراءة يقفل حتى في وضع التحذير.
+- ملاحظة: سلوكي في وضع المنع. التيست القديم `collect-guard-fail-closed.test.cjs` اتحدّث على قرار `6c932899` (فشل القراءة يقفل حتى في وضع التحذير).
 
 ### CUSTODYFLOW-STRING-FALSE
 - التيست: `test/custodyflow-string-false.named.test.cjs` (غلاف على `test/custodyflow-string-false.test.js`)
@@ -527,7 +569,7 @@
 - الأب `4a2d6d0f` ← فشل: `✗ x DEAD-EXPORT-OFFER-ALERT: إنشاء الطلب نادى تنبيه غرفة التحكم (notifyNewOffer) — نداءات=0`
 - الإصلاح `0b06b5e5` ← نجح: 2 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
-- ملاحظة: التيست سلوكي: طلب من `POST /api/offers` لازم ينادي التنبيه (النداء دلوقتي من `db.insert`). التيست القديم `dead-export-offer-alert.test.cjs` **بيفشل على HEAD** لأنه بيدوّر على نص النداء في `server.js`، فمحتاج تحديث.
+- ملاحظة: التيست سلوكي: طلب من `POST /api/offers` لازم ينادي التنبيه (النداء دلوقتي من `db.insert`). التيست القديم `dead-export-offer-alert.test.cjs` اتحدّث لنفس السلوك.
 
 ### DOCSCORE-APPROVE-SILENT-200
 - التيست: `test/docscore-approve-silent-200.named.test.cjs` (غلاف على `test/docscore-approve-id.test.js`)
@@ -595,6 +637,12 @@
 - الإصلاح `8d31c892` ← نجح: 17 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
+### PENDING-ACCOUNT-HANG
+- التيست: `test/pending-account-hang.named.test.cjs`
+- الأب `c2a1ebef` ← فشل: `✗ x PENDING-ACCOUNT-HANG: 403 برسالة «بانتظار المراجعة» — 200 {"ok":true,"refresh_token":"055f3461128906a174bf1fc2dc2fe635d1179062a9d138b381eadb2cf95cf40d4559313640d990d9`
+- الإصلاح `634f288c` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
 ### PREDEPLOY-GATE-BLIND-EN
 - التيست: `test/predeploy-gate-blind-en.named.test.cjs` (غلاف على `test/predeploy-gate-marks.test.js`)
 - الأب `ed1d8420` ← فشل: `✗ x PREDEPLOY-GATE-BLIND-EN: علامات نجاح بس + rc=0 يعنى PASS`
@@ -605,6 +653,12 @@
 - التيست: `test/radar-empty-ping-on-device.named.test.cjs` (غلاف على `test/11b-def-radar-01.test.js`)
 - الأب `fa77a77b` ← فشل: `✗ x RADAR-EMPTY-PING-ON-DEVICE: دالة radarFresh موجودة`
 - الإصلاح `75d579ee` ← نجح: 10 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+
+### SCHEMA-COLS-TRUTH-TEST-BROKEN
+- التيست: `test/schema-cols-truth-test-broken.named.test.cjs`
+- الأب `3665496d` ← فشل: `✗ x SCHEMA-COLS-TRUTH-TEST-BROKEN: test/schema-cols-truth.test.js بيعدّي — Error: no such table: load_posts | SQL: INSERT INTO load_posts(code,from_place,to_place,cargo,t`
+- الإصلاح `1e9baeea` ← نجح: 1 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
 ### SEC-REVIEWER-GATE-BYPASS
@@ -633,6 +687,13 @@
 - الإصلاح `d3400646` ← نجح: 6 ✓ / 0 ✗
 - على `1f53202d`: ✅ نجح
 
+### WB-03
+- التيست: `test/wb-03.named.test.cjs` (غلاف على `test/wb-03-no-contact-numbers.test.js`)
+- الأب `22db20ae` ← فشل: `✗ x WB-03: مفيش أرقام موبايل مكشوفة في 54 صفحة عامة — quote.html → 201000192313, 1000192313`
+- الإصلاح `742423a4` ← نجح: 2 ✓ / 0 ✗
+- على `1f53202d`: ✅ نجح
+- ملاحظة: الزوج على أرقام التواصل في الصفحات العامة (`22db20ae` ← `742423a4`).
+
 ### WITHDRAW-NOT-MARKED-NOTIFIED ⚠️
 - التيست: `test/withdraw-not-marked-notified.named.test.cjs` (غلاف على `test/uj-quote-withdraw-notify.test.js`)
 - الأب `19e454a2` ← فشل: `✗ x WITHDRAW-NOT-MARKED-NOTIFIED: (أ) السحب نجح — Q.withdraw is not a function`
@@ -653,20 +714,51 @@
 - على `1f53202d`: ✅ نجح
 - ملاحظة: بند مطلوب بالاسم. الفرع المرجعي `e39aa8ed` مش موجود (`instinct/proof-19-1225` راسه `d96e489f` وفيه التيست القديم بس). كوميت الإصلاح لقيته بالبحث في الكود: `b0e36178` (WP-13) هو اللي ضاف كشف مصاريف العربية. التيست القديم بيعدّي على أبو `d443d695` لأن `b0e36178` قبله. جزء حساب المالك (`caracct`) موجود من أول snapshot (`827cb7fc`).
 
-## بنود من غير تيست (21)
+## محتاج بناء أو قرار
 
-دي **مش محكوم عليها** إنها شغالة أو «محتاج بناء». محتاجة شغل تاني.
+### DRILL-TEMPLATE-CACHE-MAKES-RUNS-NON-REPRODUCIBLE
+- التيست: `test/drill-template-cache-makes-runs-non-reproducible.named.test.cjs` — **بيفشل على HEAD**
+- الإصلاح `cda2ba29` (أبوه يفشل وهو يعدّي)، بس **اتكسر بعد كده**: `ops/schema-template.js` بيعدّ تعليق في `schema.sql` (سطر ٤٨٦١، دخل مع `2ae75465`) على إنه جدول اسمه `IF`، فبيخرج بكود ٣ (`TPL_NAMES=599 TPL_TABLES=598`) و`ops/test-gate.sh` هيرفض أي ران.
 
-### ليها تيست قديم، بس ماقدرتش أطلّع له أب يفشل بسلوك
+### DWELL-ACK-CLOSED-BY-CODE-COMMENT
+- التيست: `test/dwell-ack-closed-by-code-comment.named.test.cjs` — **بيفشل على HEAD**
+- `POST dwell-ack` لسه بيرجع 410. فيه إصلاح **مش مدموج**: `9f7d70fe` على `instinct/reopen-dwell-ack-1225` (أبوه `8bd20d06` يفشل وهو يعدّي). الشيت بيقول محتاج قرار محمد.
 
-الأب الأقرب بيعدّي، أو الفشل عليه من البيئة (envguard) أو من ملف ناقص.
+### TRACK-CLIENT-HIDDEN-FIELDS
+- التيست: `test/track-client-hidden-fields.named.test.cjs` — **بيفشل على HEAD**
+- `/api/portal/home` بيرجّع تليفون السواق للعميل بعد بدء الرحلة، حتى من غير صلاحيات مكتوبة. ده مقصود في الكود (`UJ-CLIENT-10`) بس عكس نص البند، فمحتاج قرار. السعر والتأمين مش ظاهرين، ورد الطلب والرادار نضاف.
 
-`EMPTY-INVOICE-NO-LEDGER` · `HARDCODED-IS-TEST-FILTER-IN-9-PLACES` · `PERM-BY-ROLE-FULL` · `UJ-MONEY-02` · `SETTLE-GATE-POD-AND-OWNERLOCK` · `UJ-DB-TRIG-01` · `UJ-MAINT-01` · `uj-ct07` · `SCHEMA-COLS-TRUTH-TEST-BROKEN` · `WB-03`
+### DOC-TEMPLATE-ENGINE
+- **محتاج بناء**: مفيش `doc_templates` في الكود ولا على فروع instinct.
 
-ملاحظات: `UJ-DB-TRIG-01` كتبت له فحص إن كل triggers الحذف بتترجم، وعدّى على كل الأنواع في التاريخ (العيب على قاعدة برود القديمة، مش على مخطط جديد)، فمسحت التيست. `uj-ct07`: الأب مافيهوش `contractarchive.js` خالص.
+### I18N-VISIBLE-STRINGS-4065
+- **محتاج بناء**: الشيت بيقول ٤٠٦٥ نص، وتنفيذه آخر بند بأمر محمد.
 
-### ماتكتبش لها تيست لسه
+### APP-CARGO-VALUE-FIELD
+- **محتاج بناء** على السيرفر (`cargo_value` في `meta.js` من غير `reqNew`)، وتغيير التطبيق نفسه مش في الريبو. الشيت كاتب «مش عيب — السلوك موجود أصلًا» عن التطبيق.
 
-ما لقيتش كوميت إصلاح أقدر أثبت عليه أب يفشل. `DWELL-ACK` الـ410 فيه مقصود والاعتراض على غياب قرار موثق، فمحتاج قرار مش تيست.
+## تيست بيعدّي على HEAD من غير أب يفشل
 
-`APP-CARGO-VALUE-FIELD` · `DOC-TEMPLATE-ENGINE` · `DRILL-TEMPLATE-CACHE-MAKES-RUNS-NON-REPRODUCIBLE` · `DWELL-ACK-CLOSED-BY-CODE-COMMENT` · `I18N-VISIBLE-STRINGS-4065` · `REAL-FLEET-CANNOT-PASS-DOC-GATE` · `BOL-ISSUE-PRINT-GATE-400` · `PENDING-ACCOUNT-HANG` · `SHIPMENT-ORDER-500` · `TRACK-CLIENT-HIDDEN-FIELDS` · `TRACK-CLIENT-LIVE-MAP`
+### EMPTY-INVOICE-NO-LEDGER
+- التيست: `test/empty-invoice-no-ledger.named.test.cjs`
+- الشيت: «مبني قبل التاريخ». أبو `1ac37152` بيعدّي.
+
+### SHIPMENT-ORDER-500
+- التيست: `test/shipment-order-500.named.test.cjs`
+- اتجرّب على `6c932899^` و`8ddfea9e` و`04928967` و`1f53202d`: مفيش كوميت منهم بيرجّع ٥٠٠. التيست بيفحص رفض العميل المتأخر (400) ووقوع قراءة الفواتير (4xx).
+
+### TRACK-CLIENT-LIVE-MAP
+- التيست: `test/track-client-live-map.named.test.cjs`
+- السيرفر بيرجّع الموقع ووقته و`eta_min` في `/api/portal/order/:code` بس (مش في `/api/portal/home`). `eta_min` موجود من أول snapshot (`f18b6d55`) وأبوه مايقومش. **شاشة تطبيق العميل مش في الريبو فماتفحصتش**.
+
+## من غير تيست لأسباب تانية
+
+### REAL-FLEET-CANNOT-PASS-DOC-GATE
+- مش عيب كود: قرار محمد إن الحد يفضل ٧٠/٦٠، والشغل تجميع ورق.
+
+### UJ-DB-TRIG-01
+- العيب على قاعدة برود القديمة (الشيت: «بره الكود»). فحص «كل triggers الحذف بتترجم» عدّى على كل الأنواع في التاريخ، فمسحته.
+
+### BOL-ISSUE-PRINT-GATE-400
+- البند مش محدد أنهي شرط في `PRINT_GATE` غلط (البوابة نفسها مقصودة، `bol.js:1278`). محتاج مثال لبوليصة المفروض تطلع.
+
