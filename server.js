@@ -1396,7 +1396,7 @@ async function apiInner(req, res, url) {
     let _okPerm = false; try { _okPerm = require('./perms').can(_mu, 'security', 'view'); } catch (e) { _okPerm = false; }
     if (!_okRole && !_okPerm) throw forbid('شاشة المراقبة للإدارة أو صلاحية الأمن.');
     // ٢٢ ديسمبر (طلب main): المراقب اليومي بيقرأ من برّه — نفس الرد + المراقب وعدّاد 5xx وفشل الإشعارات والنسخة والبيئة
-    let _snap = {}; try { _snap = require('./monitor/status').snapshot({ D, sha: BUILD_SHA }); } catch (e) { _snap = { error: String((e && e.message) || e).slice(0, 160) }; }
+    let _snap = {}; try { _snap = require('./monitor/status').snapshot({ D, sha: require('./health').liveSha() }); } catch (e) { _snap = { error: String((e && e.message) || e).slice(0, 160) }; }
     return send(res, 200, Object.assign(require('./monitor').status(), _snap), { 'Cache-Control': 'no-store' });
   }
   // 2026-12-19 (قاعدة «التوثيق برقم الشاشة ورقم الزرار»): قوايم الشاشات والأزرار + أدلة المهمة
@@ -1625,7 +1625,7 @@ async function apiInner(req, res, url) {
   if (await require('./offers-accept').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip })) return;   // قبول/رفض طلبات الأوبريشن (PH-OPSQUEUE)
   if (await require('./fxcenter').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // مركز العملات: ٣ كتل + سعر إقفال (مواصفة معتمدة 2026-12-10)   // عدّاد وقايمة الدفعات المعلّقة
   // كاش النسخة: مفيش — أي تحقق نشر لازم يقرأ النسخة الحقيقية من العملية الشغالة (تقرير لوحة القناة ٢٢ ديسمبر)
-  if (p[0] === 'version' && method === 'GET') return send(res, 200, { v: BUILD_SHA || assetV(), assets: assetV() }, { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', Pragma: 'no-cache', Expires: '0' });   // 2026-12-21 (أمر main): v بقى sha الجيت الحقيقي
+  if (p[0] === 'version' && method === 'GET') return send(res, 200, { v: (require('./health').liveSha() || BUILD_SHA) || assetV(), assets: assetV() }, { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', Pragma: 'no-cache', Expires: '0' });   // 2026-12-21 (أمر main): v بقى sha الجيت الحقيقي
   if (p[0] === 'pay-sched' && method === 'GET') {   // 2026-12-13: نداء عام يرجع نسب السداد الثلاثة فقط (لا إعداد آخر) — والصفحة تقرأ منه
     try { const PS = require('./paysched'); const q = PS.pcts(); res.setHeader('Access-Control-Allow-Origin', '*'); res.setHeader('Cache-Control', 'no-store'); return send(res, 200, { deposit: q[0], after_load: q[1], before_unload: q[2] }); } catch (e) { return send(res, 500, { error: 'pay_sched_unavailable' }); }
   }
