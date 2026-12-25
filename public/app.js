@@ -10785,8 +10785,11 @@ async function pageBoard(main, key) {
   function filtered() { const q = ui.q.trim(); const out = rows.filter(o => base(o) && (!ui.st || o[cfg.st] === ui.st) && (!q || cfg.search.some(k => String(o[k] || '').includes(q))));
     const sev = (o) => { const d = lateDays(o); return d == null ? -1 : d; };
     return out.slice().sort((a, b) => sev(b) - sev(a)); }
+  // بند ٢٤٣: السحب والإفلات HTML5 مش شغال باللمس، وكان اللي بيفضل «نقل إلى…» جوه سكرول أفقي طويل.
+  // دلوقتي: كارت يتعلّم باللمس (tap) وشريط نقل ثابت فوق اللوحة بينقل الكارت المعلَّم — والسحب بالماوس زي ما هو.
+  let tapCard = null;
   function card(o) {
-    return h('div', { class: 'opb-card', draggable: can ? 'true' : null, 'data-st': o[cfg.st], ondragstart: (e) => { e.dataTransfer.setData('text/plain', o.code); e.dataTransfer.effectAllowed = 'move'; } },
+    return h('div', { class: 'opb-card', draggable: can ? 'true' : null, 'data-st': o[cfg.st], 'data-code': o.code, onclick: can ? (e) => { if (e && e.target && e.target.closest && e.target.closest('select,a')) return; tapCard = o; const mv = box.querySelector('.opb-move'); if (mv) { mv.hidden = false; const lb = mv.querySelector('.opb-move-l'); if (lb) lb.textContent = 'الكارت المعلَّم: ' + o.code; } } : null, ondragstart: (e) => { e.dataTransfer.setData('text/plain', o.code); e.dataTransfer.effectAllowed = 'move'; } },
       h('a', { href: url(o), class: 'opb-code' }, o.code), h('div', {}, cfg.name(o) || '—'), h('small', {}, cfg.sub(o) || ''), cfg.date ? h('small', {}, o[cfg.date] || '') : null, lateBadge(o),
       bolOf(o) ? h('a', { href: '#/bol/' + encodeURIComponent(bolOf(o)), style: 'font-size:.78em;display:inline-block;margin:2px 0;font-weight:700' }, 'بوليصة ' + bolOf(o)) : null,
       can ? h('select', { class: 'opb-mv', title: 'نقل إلى حالة', onchange: (e) => { const v = e.target.value; e.target.value = ''; move(o, v); } }, h('option', { value: '' }, 'نقل إلى…'), ...STS.filter(s => s !== o[cfg.st]).map(s => h('option', { value: s }, s))) : null);
@@ -10800,18 +10803,26 @@ async function pageBoard(main, key) {
     const chips = h('div', { class: 'opb-chips' }, h('button', { class: 'chip' + (!ui.st ? ' on' : ''), onclick: () => { ui.st = ''; draw(); } }, `كل الحالات (${list.length})`), ...STS.map(s => h('button', { class: 'chip' + (ui.st === s ? ' on' : ''), onclick: () => { ui.st = ui.st === s ? '' : s; draw(); } }, `${s} (${cnt(s)})`)));
     let body;
     if (ui.view === 'board') {
-      body = h('div', { class: 'opb-board', style: `grid-template-columns:repeat(${STS.length},minmax(190px,1fr))` }, ...STS.map(s => { const cs = list.filter(o => o[cfg.st] === s);
-        return h('div', { class: 'opb-col', 'data-st': s, ondragover: (e) => { if (can) { e.preventDefault(); e.currentTarget.classList.add('over'); } }, ondragleave: (e) => e.currentTarget.classList.remove('over'),
+      body = h('div', { class: 'opb-board', style: `grid-template-columns:repeat(${STS.length},minmax(150px,1fr));overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity` }, ...STS.map(s => { const cs = list.filter(o => o[cfg.st] === s);
+        return h('div', { class: 'opb-col', 'data-st': s, style: 'scroll-snap-align:start;min-width:150px', ondragover: (e) => { if (can) { e.preventDefault(); e.currentTarget.classList.add('over'); } }, ondragleave: (e) => e.currentTarget.classList.remove('over'),
           ondrop: (e) => { e.preventDefault(); e.currentTarget.classList.remove('over'); const o = rows.find(x => x.code === e.dataTransfer.getData('text/plain')); if (o) move(o, s); } },
           h('div', { class: 'opb-h' }, h('b', {}, s), h('span', {}, String(cs.length))), ...(cs.length ? cs.map(card) : [h('div', { class: 'muted', style: 'padding:8px' }, 'لا توجد عناصر')])); }));
     } else {
       body = h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'الكود'), h('th', {}, 'البوليصة'), ...cfg.cols.map(c => h('th', {}, c[1])), h('th', {}, 'الحالة'))),
         h('tbody', {}, list.length ? list.map(o => h('tr', { onclick: () => { location.hash = url(o); } }, h('td', {}, h('b', {}, o.code)), h('td', {}, bolOf(o) ? h('a', { href: '#/bol/' + encodeURIComponent(bolOf(o)) }, bolOf(o)) : '—'), ...cfg.cols.map(c => h('td', {}, String(val(o, c[0])))), h('td', {}, h('b', {}, o[cfg.st])))) : [h('tr', {}, h('td', { colspan: cfg.cols.length + 3, class: 'muted' }, 'لا توجد عناصر بهذه الفلاتر'))])));
     }
+    // شريط نقل الكارت المعلَّم — بيشتغل باللمس والماوس، ومش جوه السكرول الأفقي
+    const moveBar = () => h('div', { class: 'opb-move', hidden: tapCard ? null : '', style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surf)' },
+      h('b', { class: 'opb-move-l', style: 'font-size:.9em' }, 'الكارت المعلَّم: ' + (tapCard ? tapCard.code : '—')),
+      h('label', { style: 'display:inline-flex;align-items:center;gap:6px;font-size:.9em' }, h('span', { class: 'muted' }, 'نقل الكارت إلى'),
+        h('select', { 'aria-label': 'نقل الكارت المعلَّم إلى حالة', onchange: (e) => { const v = e.target.value; e.target.value = ''; if (!v || !tapCard) return; const o = tapCard; tapCard = null; move(o, v); } },
+          h('option', { value: '' }, 'اختار الحالة…'), ...STS.filter(x => !tapCard || x !== tapCard[cfg.st]).map(x => h('option', { value: x }, x)))),
+      h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { tapCard = null; draw(); } }, 'إلغاء التعلّم'));
     box.replaceChildren(h('div', { class: 'bar' }, h('button', { class: 'btn' + (ui.view === 'board' ? '' : ' ghost'), onclick: () => { ui.view = 'board'; draw(); } }, 'كانبان'), h('button', { class: 'btn' + (ui.view === 'table' ? '' : ' ghost'), onclick: () => { ui.view = 'table'; draw(); } }, 'الجدول'),
       h('a', { class: 'btn ghost', href: key === 'operations' ? '#/operations' : '#/' + key }, 'القايمة العادية'),
       h('span', { class: 'sp' }), sel ? h('label', {}, sel) : null, fr ? h('label', {}, 'من ', fr) : null, to ? h('label', {}, 'إلى ', to) : null, q,
       h('button', { class: 'btn ghost', onclick: () => { Object.assign(ui, { fk: '', from: '', to: '', q: '', st: '' }); draw(); } }, 'مسح الفلاتر')), chips,
+      ui.view === 'board' && can ? moveBar() : null,
       ui.view === 'board' && can ? h('p', { class: 'muted' }, 'اسحب الكارت لعمود تاني (أو اختار من «نقل إلى…»). النظام بيطبّق نفس قواعد الانتقال والصلاحيات، ولو الانتقال مش مسموح هتظهر رسالة السبب والكارت يرجع مكانه.') : null, body);
   }
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, cfg.title)), box); draw();
