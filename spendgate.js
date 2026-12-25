@@ -44,20 +44,27 @@ function gate() {
 // الحركة دي فلوس بتطلع لصاحب العربية. وبيشتغل قبل مفتاح money_owner_confirm، لأن القفل تصحيح
 // مبلغ مش فلاج تجربة: مينفعش يفضل مطفي لحد ما المفتاح يتفعّل.
 // لو ownerlock لسه مش على الفرع بيرجّع skipped — مفيش تعطيل لمسار شغال بسب موديول ناقص.
+// ٢٦ ديسمبر ٢٠٢٦ (SPENDGATE-409): الحارس ده مش «طلب ناقص» (٤٠٠) — ده تعارض مع حالة الصرف (٤٠٩)،
+// زي بوابة الائتمان (CREDIT_GATE_UNREADABLE). الكود بيحط ٤٠٩ بنفسه مهما كان الـbad اللي المستدعي ممرّره،
+// لأن مسارات الصرف بتمرر bad = ٤٠٠ وده كان بيخلّي الرفض يطلع ٤٠٠.
 function guardEntitlement({ entity, code, amount, operation, user, bad, alreadyPaid }) {
   if (!operation) return { skipped: true, why: 'NO_OPERATION' };
-  // ٢٦ ديسمبر ٢٠٢٦ (fail-closed): الحارس اللي مش قادر يتأكد من حق صاحب العربية مايعدّيش الصرف.
-  // قبل كده: موديول ناقص ⇒ skipped، و`guardPayout` رجّع falsy ⇒ { ok: true } — صرف من غير قفل.
-  let OL; try { OL = require('./ownerlock'); } catch (e) { throw bad('حارس حق صاحب العربية مش محمّل (ownerlock) — الصرف متوقف لحد ما الحارس يرجع.'); }
-  if (!OL || typeof OL.guardPayout !== 'function') throw bad('حارس حق صاحب العربية مش متاح (guardPayout) — الصرف متوقف.');
-  try {
-    const _r = OL.guardPayout(String(operation), amount, user, {}, Number(alreadyPaid) || 0);
-    if (!_r || _r.ok !== true) throw bad((_r && (_r.msg || _r.message || _r.why)) || 'حارس حق صاحب العربية مارجّعش نتيجة — الصرف متوقف.');
-    return _r;
-  } catch (e) {
-    const msg = String((e && e.message) || 'الصرف مرفوض: حق صاحب العربية مش مقفول أو المبلغ أكبر من المقفول.');
-    throw bad(msg);
-  }
+  const deny = (msg, why) => {
+    let e = null;
+    try { e = (typeof bad === 'function') ? bad(msg) : null; } catch (x) { e = null; }
+    if (!e || typeof e !== 'object') e = new Error(msg);
+    e.status = 409; e.code = 'OWNERLOCK_' + String(why || 'BLOCKED');
+    return e;
+  };
+  // موديول ناقص = الحارس مش موجود = مفيش صرف (كان skipped = الصرف بيعدّي)
+  let OL; try { OL = require('./ownerlock'); } catch (e) { throw deny('حارس حق صاحب العربية مش محمّل (ownerlock) — الصرف متوقف لحد ما الحارس يرجع.', 'UNREADABLE'); }
+  if (!OL || typeof OL.guardPayout !== 'function') throw deny('حارس حق صاحب العربية مش متاح (guardPayout) — الصرف متوقف.', 'NO_GUARD');
+  let _r;
+  try { _r = OL.guardPayout(String(operation), amount, user, {}, Number(alreadyPaid) || 0); }
+  catch (e) { throw deny(String((e && e.message) || 'الصرف مرفوض: حق صاحب العربية مش مقفول أو المبلغ أكبر من المقفول.'), 'DENIED'); }
+  // الحارس مارجّعش نتيجة = مش معروف إن الصرف مسموح = مفيش صرف (كان `|| { ok: true }` = الصرف بيعدّي)
+  if (!_r || _r.ok !== true) throw deny((_r && (_r.msg || _r.message || _r.why)) || 'حارس حق صاحب العربية مارجّعش نتيجة — الصرف متوقف.', 'NOT_OK');
+  return _r;
 }
 
 // بيرمي bad() لو الحركة محتاجة تأكيد مالك ولسه ما اتأكدتش. بيرجّع {skipped} لو المفتاح مطفي.
