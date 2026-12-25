@@ -97,7 +97,11 @@ function opCollected() {
   const m = new Map();
   try {
     for (const r of x.db.prepare("SELECT l.operation, SUM(l.net) s FROM ledger l WHERE l.type='تحصيل من عميل' AND COALESCE(l.void,'')<>'نعم' AND COALESCE(l.review,'')='معتمد' AND COALESCE(l.operation,'')<>''" + x.noTest('ledger', 'l') + " GROUP BY l.operation").all()) m.set(String(r.operation), N(r.s));
-  } catch (e) { const _uc = unavailable('ledger.collected', e); if (_uc) throw _uc; return m; }   // 2026-12-25 (COLLECT-FAIL-LOUD): كان catch فاضي = خريطة فاضية = «محدش دفع» في السكوت
+  } catch (e) {
+    // بند COLLECT-OPCOLLECTED-SILENT (2026-12-25): كان catch فاضي — قراءة الدفتر لو فشلت بترجع خريطة
+    // فاضية، فالتحصيل بيطلع صفر والفلوس اللي متحصّلة بتظهر ناقصة في السكوت. fail-closed زي باقي الملف.
+    const _u3 = unavailable('opCollected.ledger', e); if (_u3) throw _u3;
+  }
   return m;
 }
 function deliveredOps(from, to) {
@@ -167,8 +171,7 @@ function ops(period, onlyNoDue) {
     }
   } catch (e) {   // 2026-12-25 (COLLECT-FAIL-LOUD): كان بيكتب على stderr بس ويسيب invByOp فاضية — كل نقلة «مش مفوترة» في السكوت
     const _uo = unavailable('ops.invoices', e); if (_uo) throw _uo;
-  }
-  const out = rows.map((o) => {
+  }  const out = rows.map((o) => {
     const invTotal = invByOp.get(String(o.code)) || 0;
     const due = N(o.c_amt) || N(o.client_price) || N(invTotal) || N(o.qty_plan) * N(o.c_rate);   // آخر حل: الكمية × النولون لما السعر المحسوب مش متاح
     const got = coll.get(String(o.code)) || 0;

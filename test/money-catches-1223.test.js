@@ -14,7 +14,7 @@ const src = (f) => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 // ١) collect.js — الـcatch الفاضي اللي بياكل خريطة «المحصّل»
 const col = src('collect.js');
 ok(!/\} catch \(e\) \{ \}\s*\n\s*return m;/.test(col), '١) مفيش catch فاضي في opCollected (كان بيفضي خريطة المحصّل)');
-ok(/unavailable\('ledger\.collected'/.test(col), '٢) فشل قراءة الدفتر بيرمي عبر unavailable() — مش بيرجع صفر');
+ok(/unavailable\('opCollected\.ledger'/.test(col), '٢) فشل قراءة الدفتر بيرمي عبر unavailable(opCollected.ledger) — مش بيرجع صفر');
 
 // ٣) collect.js — فواتير النقلات: من stderr لـaction_log
 // 2026-12-25 (تصحيح تيست بايت، أمر Main): الحماية موجودة بس مكانها اتغيّر — من action_log لجدول التدقيق
@@ -84,6 +84,26 @@ ok(/const _nt = \(tb, a\) => noTestSql\(tb, a\)/.test(jr), '٥ب) مسار قي�
   for (const e of all) for (const l of e.lines) { d += l.debit || 0; c += l.credit || 0; }
   d = Math.round(d * 100) / 100; c = Math.round(c * 100) / 100;
   ok(Math.abs(d - c) < 0.01, '١٥) الدفتر لسه متوازن (مدين = دائن)', d + ' / ' + c);
+}
+
+
+// ---- من نسخة الفرع (build-431-b): خط أساس الـcatch الفاضي + missingLedger ----
+// خط الأساس المسجّل ٢٥ ديسمبر ٢٠٢٦ — عدد catch الفاضي في كل ملف من مسار الفلوس. القاعدة: ممنوع يزيدوا.
+{
+  // ٢٥ ديسمبر (بعد دمج build-431-b): الأرقام اتقاسست على الشجرة المدموجة. الزيادة (journal 2→5 · gl 1→3 · invoices 9→10)
+  // كلها حراسة نداءات تدقيق/تليمتري (D.audit · actionlog · console) اللي جت مع فروع مدموجة — مش بلع قيم فلوس.
+  const BASELINE = { 'collect.js': 9, 'journal.js': 5, 'gl.js': 3, 'bank.js': 3, 'invoices.js': 10, 'debtplans.js': 0 };
+  for (const f of Object.keys(BASELINE)) {
+    const fp = path.join(__dirname, '..', f);
+    if (!fs.existsSync(fp)) { ok(false, 'ب) ' + f + ' موجود'); continue; }
+    const src2 = fs.readFileSync(fp, 'utf8');
+    const cnt = (src2.match(/catch \([A-Za-z0-9_]*\) \{ ?\}/g) || []).length;
+    ok(cnt <= BASELINE[f], 'ب) ' + f + ': مفيش catch فاضي جديد (' + cnt + '/' + BASELINE[f] + ')', cnt + ' > ' + BASELINE[f]);
+  }
+  const J2 = require('../journal');
+  ok(typeof J2.missingLedger === 'function' && Array.isArray(J2.missingLedger()), 'ب) journal.missingLedger موجودة وبترجع قايمة', typeof J2.missingLedger);
+  let jThrew = null; try { J2.build(); } catch (e) { jThrew = e; }
+  ok(!jThrew, 'ب) journal.build مايكسرش الشاشة على قاعدة ناقصة', jThrew && String(jThrew.message));
 }
 
 console.log('\nالنتيجة: ' + (n - bad) + ' ✓ / ' + bad + ' ✗');

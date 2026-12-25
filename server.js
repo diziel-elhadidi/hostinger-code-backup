@@ -513,13 +513,39 @@ function prepare(e, input, u, existing, opts = {}) {
     if (_allowed.length && !_allowed.includes(_uv)) {
       const _fx = unitFromCalc(_uv);
       if (_fx) {
-        // AUDIT-NO-CODE: التحويل كان بيتسجل قبل توليد الكود، فعمود code في التدقيق بيفضل فاضي.
-        // التسجيل بقى في after(code) — جوه نفس معاملة الحفظ والكود معروف.
-        { const _prev = after; after = (code) => { if (_prev) _prev(code); try { D.audit((u && u.username) || 'system', 'offer_unit_normalized', 'offers', code || (existing && existing.code) || '', { got: _uv, stored: _fx }); } catch (e2) { } }; }
+        // بند AUDIT-NO-CODE (2026-12-25): السطر كان بيتكتب قبل إنشاء الطلب فعمود code فاضي،
+        // والتحويل مش مربوط بأي طلب — لو غلط مكنتش تعرف على أنهي طلب حصل.
+        // بنأجّله لـafter(code) اللي بيتنفّذ جوه نفس المعاملة بعد ما الطلب ياخد كوده.
+        const _norm = { got: _uv, stored: _fx };
+        const _prevAfterUnit = after;
+        after = (code) => { if (_prevAfterUnit) _prevAfterUnit(code); try { D.audit((u && u.username) || 'system', 'offer_unit_normalized', 'offers', String(code || ''), _norm); } catch (e3) {} };
         input = Object.assign({}, input, { unit: _fx });
       }
     }
   }   // after(code): يُنفَّذ داخل نفس معاملة الحفظ
+  // بند CARGO-FREE-TEXT (2026-12-25): نص البضاعة حر، فـ«بضاعة عامة» و«بضائع عامة» كانوا نوعين بحرف واحد.
+  // بنوحّد الكتابة المعروفة للنوع الرسمي، والنص اللي مش معروف بيفضل زي ما هو (حر)، والتوحيد بيتسجل بكود الطلب.
+  if (e === 'offers' && input && input.cargo != null && String(input.cargo).trim() !== '') {
+    const _rawCargo = String(input.cargo).trim();
+    const _hitCargo = require('./cargotypes').canonOf(_rawCargo);
+    if (!_hitCargo) {
+      // نص حر مش معياري: بيعدّي زي ما هو — من غير تخمين نوع — وبيتسجل عشان الخريطة تكبر بالدليل
+      const _un = { cargo: _rawCargo.slice(0, 120) };
+      const _prevAfterUn = after;
+      after = (code) => { if (_prevAfterUn) _prevAfterUn(code); try { D.audit((u && u.username) || 'system', 'cargo_unmatched', 'offers', String(code || ''), _un); } catch (e5) { } };
+    }
+    if (_hitCargo && _hitCargo.code !== _rawCargo) {
+      // التدقيق بيتسجل بس لو النص اللي اتكتب مش اللافتة الرسمية (بديل معروف أو شكل مختلف) —
+      // تحويل اللافتة الرسمية لكود هو المسار العادي، مش تغيير محتاج أثر.
+      const _isCanonLabel = require('./cargotypes').normAr(_hitCargo.ar) === require('./cargotypes').normAr(_rawCargo);
+      // قرار محمد ٢٥ ديسمبر: التخزين **كود** النوع، واللافتة العربية للعرض بس
+      const _cargoNote = { got: _rawCargo, stored: _hitCargo.code, label: _hitCargo.ar };
+      const _prevAfterCargo = after;
+      if (!_isCanonLabel) after = (code) => { if (_prevAfterCargo) _prevAfterCargo(code); try { D.audit((u && u.username) || 'system', 'offer_cargo_normalized', 'offers', String(code || ''), _cargoNote); } catch (e4) { } };
+      else if (_prevAfterCargo) after = _prevAfterCargo;
+      input = Object.assign({}, input, { cargo: _hitCargo.code });
+    }
+  }
   const nz = (v) => v != null && v !== '' && Number(v) !== 0; const sameNum = (a, b2) => (a == null || a === '') ? (b2 == null || b2 === '') : (b2 != null && b2 !== '' && +a === +b2);
   for (const f of def.fields) {
     if (f.computed || f.auto || f.noform) continue;
@@ -2571,6 +2597,16 @@ async function apiInner(req, res, url) {
   if (await require('./veriflog').route(ctx)) return;   // UJ-VR-10: سجل التحقق لكل حساب
   if (await require('./drvrequests').route(ctx)) return;   // UJ-DRV-11: تقرير طلبات السواقين
   if (await require('./projaccess').route(ctx)) return;   // UJ-PROJ-07 + UJ-PROJ-05: التفويض بالنيابة وعزل المشاريع
+  if (await require('./partnershares').route(ctx)) return;   // UJ-PTN-3: حصص الشركاء والنسب (المجموع ١٠٠٪)
+  if (await require('./compcaps').route(ctx)) return;   // UJ-CP-2: سقف لكل نوع تعويض (مفيش سقف = مقفول)
+  if (await require('./conflicts').route(ctx)) return;   // UJ-GV-8: تعارض المصالح والإفصاح (حارس الاعتماد)
+  if (await require('./compapprove').route(ctx)) return;   // UJ-CP-3: مين بيعتمد التعويض (مسؤول لكل نوع)
+  if (await require('./comppolicy').route(ctx)) return;   // UJ-CP-1: سياسة تعويضات معلنة (مسودة ← نشر ← أرشيف)
+  if (await require('./govmeetings').route(ctx)) return;   // UJ-GV-1: اجتماعات وقراراتها (اعتماد بمحضر + قفل)
+  if (await require('./invaccess').route(ctx)) return;   // UJ-INV-8: مين يشوف أرقام المستثمرين (منحة بمدة)
+  if (await require('./profitdist').route(ctx)) return;   // UJ-GV-3: توزيع الأرباح على حصص الشركاء
+  if (await require('./invprospects').route(ctx)) return;   // UJ-INV-3: المستثمر المحتمل (مراحل + سبب للقفز)
+  if (await require('./uploadlimits').route(ctx)) return;   // ADMIN-UPLOAD-LIMIT-MISMATCH: حدود الرفع من مصدر واحد
   if (await require('./disputeins').route(ctx)) return;   // UJ-DISP-07-1: تلف البضاعة والتأمين
   if (await require('./incidentscen').route(ctx)) return;   // UJ-DISP-11-4/5/6/10/11: مسار دليل سيناريوهات التشغيل الخمسة
   if (await require('./socialauto').route(ctx)) return;   // UJ-SOC-3: النشر التلقائي (بموافقة بشرية)

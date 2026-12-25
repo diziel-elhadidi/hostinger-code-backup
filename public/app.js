@@ -210,6 +210,9 @@ function askPassword(reason, errMsg) { return dialog((fin) => { const inp = h('i
 const dzSilent = (e) => !!(e && e.cancelled);
 async function dzReauth(reason, errMsg) { if (!errMsg && DZ_RA.pw && Date.now() - DZ_RA.t < 120000) return DZ_RA.pw; const pw = await askPassword(reason, errMsg); if (!pw) { const er = new Error(tr('اتلغى: لازم كلمة المرور')); er.cancelled = true; throw er; } return pw; }   // قرار 51150381
 const REAUTH_WHY = (path) => /\/(settle|unsettle)$/.test(path) ? 'اعتماد أو إلغاء صرف رحلة' : /^custody\/.*\/approve$/.test(path) ? 'اعتماد عهدة' : /^shortages\/.*\/(approve|reject)$/.test(path) ? 'قرار عجز' : /^ledger\//.test(path) ? 'اعتماد قيد' : /^operations\//.test(path) ? 'القفل المالي أو إعادة فتح رحلة' : /^settings/.test(path) ? 'تغيير عمولة أو ضريبة' : /^users/.test(path) ? 'تغيير مستخدم أو صلاحياته' : 'إجراء حساس';
+// ADMIN-UPLOAD-LIMIT-MISMATCH: حد الرفع من السيرفر (مصدر واحد) بدل رقم مكتوب في الشاشة
+let UP_NORMAL = 25 * 1024 * 1024, _upFetched = false;
+function upLimit() { if (!_upFetched) { _upFetched = true; try { api('upload-limits').then(function (d) { if (d && d.normal) UP_NORMAL = d.normal; }).catch(function () { }); } catch (e) { } } return UP_NORMAL; }
 async function api(path, o = {}) {   // PH-14-F05: لو السيرفر طلب كلمة مرور (need_stepup) نسأل بالنافذة ونعيد الطلب (لحد 3 محاولات لو الباسورد غلط)
   try { return await api0(path, o); } catch (e) { if (!(e && e.data && e.data.need_stepup) || (o && o.body && o.body.account_password)) throw e;
     let err = ''; for (let i = 0; i < 3; i++) { const pw = await dzReauth(REAUTH_WHY(path), err); try { const r = await api0(path, Object.assign({}, o, { body: Object.assign({}, o.body || {}, { account_password: pw }) })); DZ_RA = { pw, t: Date.now() }; return r; } catch (e2) { if (e2 && e2.data && e2.data.need_stepup) { DZ_RA = { pw: '', t: 0 }; if (i < 2) { err = e2.message; continue; } } throw e2; } } }
@@ -5424,7 +5427,7 @@ async function hrEmpDocsPanel() {   // 2026-12-19 (بند ٨): قايمة مست
       const inp = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp', style: 'display:none' });
       inp.onchange = async () => {
         const f = inp.files[0]; if (!f) return;
-        if (f.size > 8 * 1024 * 1024) return toast('حجم الملف أكبر من 8 ميجا');
+        if (f.size > upLimit()) return toast('حجم الملف أكبر من ' + (upLimit() / 1048576) + ' ميجا');
         try {
           const b64 = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('تعذرت قراءة الملف')); r.readAsDataURL(f); });
           await api('hr/my-docs', { method: 'POST', body: { kind: it.kind, name: f.name, data: b64 } });
@@ -5494,7 +5497,7 @@ async function attSetup() {   // PH-11-F03: تعريف مواقع وشيفتات
 async function docFiles(doc, canEdit) {   // ملفات المستند: عرض وتنزيل ورفع وحذف
   const box = h('div', {}); const draw = async () => { box.textContent = ''; let d; try { d = await api(`devdocs/${doc.id}/files`); } catch (x) { box.append(h('div', { class: 'err' }, tr(x.message))); return; }
     box.append(d.rows.length ? h('table', { class: 'tbl' }, h('tbody', {}, d.rows.map(f => h('tr', {}, h('td', {}, h('a', { href: `/api/devdocs/file/${f.id}`, target: '_blank', rel: 'noopener' }, f.name)), h('td', {}, `${Math.max(1, Math.round(f.size / 1024))} ك.ب`), h('td', {}, `${(f.at || '').slice(0, 10)} · ${f.by || ''}`), h('td', {}, h('a', { class: 'btn ghost sm', href: `/api/devdocs/file/${f.id}?dl=1` }, 'تنزيل'), d.can_edit ? h('button', { class: 'btn ghost sm', onclick: async () => { if (!confirm('حذف الملف؟')) return; try { await api(`devdocs/file/${f.id}`, { method: 'DELETE' }); toast('تم الحذف'); route(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'حذف') : null))))) : h('p', { class: 'muted' }, 'لا توجد ملفات بعد'));
-    if (d.can_edit) { const inp = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.txt,.csv' }); box.append(h('div', { class: 'bar' }, inp, h('button', { class: 'btn', onclick: async () => { const f = inp.files[0]; if (!f) return toast('اختار ملف'); if (f.size > 8 * 1024 * 1024) return toast('الملف أكبر من 8 ميجا'); try { const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('تعذرت قراءة الملف')); r.readAsDataURL(f); }); await api(`devdocs/${doc.id}/files`, { method: 'POST', body: { name: f.name, data } }); toast('تم رفع الملف'); draw(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'رفع'), h('span', { class: 'muted' }, 'PDF، صور، Word، Excel، نص (حتى ٨ ميجا)'))); } };
+    if (d.can_edit) { const inp = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.txt,.csv' }); box.append(h('div', { class: 'bar' }, inp, h('button', { class: 'btn', onclick: async () => { const f = inp.files[0]; if (!f) return toast('اختار ملف'); if (f.size > upLimit()) return toast('الملف أكبر من ' + (upLimit() / 1048576) + ' ميجا'); try { const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('تعذرت قراءة الملف')); r.readAsDataURL(f); }); await api(`devdocs/${doc.id}/files`, { method: 'POST', body: { name: f.name, data } }); toast('تم رفع الملف'); draw(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'رفع'), h('span', { class: 'muted' }, 'PDF، صور، Word، Excel، نص (حتى ' + (upLimit() / 1048576) + ' ميجا)'))); } };
   await draw(); openModal(`ملفات: ${doc.title}`, box);
 }
 async function rosterModal() {   // الأدوار المجدولة (بند ٢٦٥): مين شغال، امتى، ونتيجة آخر تشغيل — وسجل كل تشغيل
@@ -5532,7 +5535,7 @@ async function planProofs(r, canEdit) {   // إثباتات تنفيذ البن�
         h('td', {}, d.can_edit ? h('button', { class: 'btn ghost sm', onclick: async () => { if (!confirm('حذف الإثبات؟')) return; try { await api(`devplan/proof/${f.id}`, { method: 'DELETE' }); toast('تم الحذف'); draw(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'حذف') : null)); }))) : h('p', { class: 'muted' }, 'لا توجد إثباتات بعد'));
     if (d.can_edit) {
       const lt = h('input', { placeholder: 'عنوان الرابط (اختياري)' }), lu = h('input', { placeholder: 'https://…', dir: 'ltr' }); box.append(h('div', { class: 'bar' }, lt, lu, h('button', { class: 'btn', onclick: async () => { try { await api(`devplan/${r.id}/proofs`, { method: 'POST', body: { kind: 'link', title: lt.value, url: lu.value } }); toast('تمت إضافة الرابط'); draw(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'إضافة رابط')));
-      const ft = h('input', { placeholder: 'عنوان الملف (اختياري)' }), inp = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.txt,.csv' }); box.append(h('div', { class: 'bar' }, ft, inp, h('button', { class: 'btn', onclick: async () => { const f = inp.files[0]; if (!f) return toast('اختار ملف'); if (f.size > 8 * 1024 * 1024) return toast('الملف أكبر من 8 ميجا'); try { const data = await new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(',')[1] || ''); rd.onerror = () => no(new Error('تعذرت قراءة الملف')); rd.readAsDataURL(f); }); await api(`devplan/${r.id}/proofs`, { method: 'POST', body: { kind: 'file', title: ft.value, name: f.name, data } }); toast('تم رفع الملف'); draw(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'رفع ملف'), h('span', { class: 'muted' }, 'PDF، صور، Word، Excel، نص (حتى ٨ ميجا). يمكنك إضافة أكثر من إثبات.')));
+      const ft = h('input', { placeholder: 'عنوان الملف (اختياري)' }), inp = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.txt,.csv' }); box.append(h('div', { class: 'bar' }, ft, inp, h('button', { class: 'btn', onclick: async () => { const f = inp.files[0]; if (!f) return toast('اختار ملف'); if (f.size > upLimit()) return toast('الملف أكبر من ' + (upLimit() / 1048576) + ' ميجا'); try { const data = await new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(',')[1] || ''); rd.onerror = () => no(new Error('تعذرت قراءة الملف')); rd.readAsDataURL(f); }); await api(`devplan/${r.id}/proofs`, { method: 'POST', body: { kind: 'file', title: ft.value, name: f.name, data } }); toast('تم رفع الملف'); draw(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'رفع ملف'), h('span', { class: 'muted' }, 'PDF، صور، Word، Excel، نص (حتى ' + (upLimit() / 1048576) + ' ميجا). يمكنك إضافة أكثر من إثبات.')));
     } };
   await draw(); openModal(`إثباتات التنفيذ: ${r.title}`, box);
 }
@@ -6370,7 +6373,7 @@ async function pageFaceApprovals(main) {
         const f = h('input', { type: 'file', accept: 'image/*,.pdf', style: 'display:none' });
         f.onchange = async () => {
           const file = f.files[0]; if (!file) return;
-          if (file.size > 8 * 1024 * 1024) { toast('حجم الملف أكبر من 8 ميجا', true); return; }
+          if (file.size > upLimit()) { toast('حجم الملف أكبر من ' + (upLimit() / 1048576) + ' ميجا', true); return; }
           try { const up = await upFaceDoc(file, r.code); const doc = up.code || (up.doc && up.doc.code) || up.id || ''; if (!doc) throw new Error('الرفع رجع من غير رقم مستند'); await api('face-approvals/' + encodeURIComponent(r.code) + '/doc', { method: 'POST', body: { doc } }); toast('اتسجلت الصورة — بانتظار اعتماد مدير النظام'); draw(); } catch (e) { toast(e.message, true); }
         };
         out.push(f, h('button', { class: 'btn ghost sm', onclick: () => f.click() }, r.face_ref_doc ? 'استبدال الصورة' : 'رفع صورة'));
@@ -7414,12 +7417,12 @@ function attachBox(entity, code, defKind) {
   const kind = h('select', {}, [h('option', { value: '', selected: !defKind }, '— اختر نوع المرفق —')].concat(S.meta.attach.kinds.map(k => h('option', { value: k, selected: k === defKind }, k)))), file = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.xls,.xlsx,.txt,.csv' }), note = h('input', { placeholder: 'ملاحظة (اختياري)' }), msg = h('div', { class: 'att-msg', role: 'status', 'aria-live': 'polite' });
   // UI-079: رسايل الرفع (ناقص نوع/ملف، وفشل السيرفر) بقت رسالة واضحة بحالة خطأ — مش سطر رمادي باهت
   const say = (text, isErr) => { msg.className = 'att-msg' + (isErr ? ' err' : ' muted'); msg.textContent = text || ''; };
-  const up = h('button', { class: 'btn sm', onclick: async () => { const f = file.files[0]; if (!kind.value) { say(tr('اختر نوع المرفق الأول'), true); try { kind.focus(); } catch (e) {} return; } if (!f) { say(tr('اختر ملفاً أولاً'), true); return; } if (f.size > 8 * 1024 * 1024) { say(tr('حجم الملف أكبر من 8 ميجا'), true); return; }
+  const up = h('button', { class: 'btn sm', onclick: async () => { const f = file.files[0]; if (!kind.value) { say(tr('اختر نوع المرفق الأول'), true); try { kind.focus(); } catch (e) {} return; } if (!f) { say(tr('اختر ملفاً أولاً'), true); return; } if (f.size > upLimit()) { say(tr('حجم الملف أكبر من ' + (upLimit() / 1048576) + ' ميجا'), true); return; }
     up.disabled = true; say(tr('جاري الرفع…') + ' ' + fmtSize(f.size)); const ac = new AbortController(); cancel.hidden = false; cancel.onclick = () => ac.abort();   // PH-02-F09
     try { const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('تعذرت قراءة الملف')); r.readAsDataURL(f); });
       await api('attachments', { method: 'POST', body: { entity, code, kind: kind.value, name: f.name, note: note.value, data }, signal: ac.signal }); file.value = ''; note.value = ''; say(''); toast('تم رفع المرفق'); if (entity === 'operations' && kind.value === POD_KIND && location.hash.startsWith('#/operations')) { closeModal(); invalidate(); location.hash = '#/operations/' + code; return; }   // حالة استحقاق المورد اتغيّرت: نعيد فتح العملية ببياناتها الجديدة
       refresh(); } catch (e) { say((e && e.name === 'AbortError') ? tr('تم إلغاء الرفع') : tr(e.message), !(e && e.name === 'AbortError')); } finally { up.disabled = false; cancel.hidden = true; } } }, 'رفع'); const cancel = h('button', { type: 'button', class: 'btn ghost sm' }, 'إلغاء الرفع'); cancel.hidden = true;
-  box.append(h('h4', {}, 'المرفقات'), listEl, canAdd ? h('div', { class: 'att-up' }, kind, file, note, up, cancel, msg) : null, canAdd ? h('small', { class: 'muted' }, 'PDF أو صور أو Word أو Excel، حتى 8 ميجا للملف.') : null);
+  box.append(h('h4', {}, 'المرفقات'), listEl, canAdd ? h('div', { class: 'att-up' }, kind, file, note, up, cancel, msg) : null, canAdd ? h('small', { class: 'muted' }, 'PDF أو صور أو Word أو Excel، حتى ' + (upLimit() / 1048576) + ' ميجا للملف.') : null);
   refresh(); return box;
 }
 
@@ -13566,7 +13569,7 @@ function truckNewForm() {
     const set = () => {
       const f = (cam.input.files && cam.input.files[0]) || (file.input.files && file.input.files[0]) || null;
       if (!f) return;
-      if (f.size > 8 * 1024 * 1024) { toast('الملف أكبر من 8 ميجا', true); return; }
+      if (f.size > upLimit()) { toast('الملف أكبر من ' + (upLimit() / 1048576) + ' ميجا', true); return; }
       const i = docs.findIndex(d => d.kind === kind); const rec = { kind, file: f };
       if (i >= 0) docs[i] = rec; else docs.push(rec);
       lbl.textContent = f.name; lbl.style.background = 'var(--id-good-bg)'; lbl.style.color = 'var(--good)';
@@ -13576,7 +13579,7 @@ function truckNewForm() {
       h('div', { class: 'ship-h' }, h('b', {}, kind), h('span', { class: 'badge', style: 'background:var(--line);color:var(--mut)' }, req ? 'مطلوب' : 'اختياري'), lbl),
       h('div', { class: 'dz-acts', style: 'margin-top:6px' }, cam.wrap, file.wrap));
   });
-  const step4 = panel('4) المستندات', h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'صوّر المستند من الكاميرا أو ارفعه من الملفات (صورة أو PDF، حتى ٨ ميجا).'), h('div', { class: 'p-list' }, docRows));
+  const step4 = panel('4) المستندات', h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'صوّر المستند من الكاميرا أو ارفعه من الملفات (صورة أو PDF، حتى ' + (upLimit() / 1048576) + ' ميجا).'), h('div', { class: 'p-list' }, docRows));
 
   const areas = new Set();
   const govChips = EG_GOVS.map(g => {
@@ -13674,7 +13677,7 @@ async function truckDocUpload(code, after) {
     h('div', { class: 'field' }, h('label', {}, 'الملف (صورة أو PDF)'), h('div', { class: 'dz-acts' }, cam.wrap, file.wrap)),
     err), [h('button', { class: 'btn', onclick: async () => {
       const f = (cam.input.files && cam.input.files[0]) || (file.input.files && file.input.files[0]) || null; if (!f) { err.textContent = 'اختر ملفاً أولاً'; return; }
-      if (f.size > 8 * 1024 * 1024) { err.textContent = 'الملف أكبر من 8 ميجا'; return; }
+      if (f.size > upLimit()) { err.textContent = 'الملف أكبر من ' + (upLimit() / 1048576) + ' ميجا'; return; }
       try {
         const data = await new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(',')[1] || ''); rd.onerror = () => no(new Error('تعذرت قراءة الملف')); rd.readAsDataURL(f); });
         await api('portal/trucks/' + encodeURIComponent(code) + '/docs', { method: 'POST', body: { kind: kind.value, name: f.name, data } });
@@ -13815,7 +13818,7 @@ async function portalDriveMode() {   // p54h41: المالك يسوق عربيت
     const picked = h('span', { class: 'muted', style: 'min-width:110px' }, 'مفيش ملف مختار');
     const pick = h('button', { class: 'btn ghost sm', onclick: () => inp.click() }, cur ? 'اختار ملف بديل' : 'اختار ملف');
     inp.onchange = () => { const f = inp.files[0]; picked.textContent = f ? f.name : 'مفيش ملف مختار'; };
-    const up = h('button', { class: 'btn sm', onclick: async () => { const f = inp.files[0]; if (!f) return toast('اختر ملفاً أولاً'); if (f.size > 8 * 1024 * 1024) return toast('الملف أكبر من 8 ميجا'); try { const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('تعذرت قراءة الملف')); r.readAsDataURL(f); }); const r2 = await api('portal/driver/docs', { method: 'POST', body: { kind, name: f.name, data } }); toast(r2.replaced ? 'تم استبدال المستند (القديم محفوظ)' : 'تم رفع المستند'); PORTAL.home = null; portalRoute(); } catch (e) { fail(e); } } }, cur ? 'استبدال' : 'رفع');
+    const up = h('button', { class: 'btn sm', onclick: async () => { const f = inp.files[0]; if (!f) return toast('اختر ملفاً أولاً'); if (f.size > upLimit()) return toast('الملف أكبر من ' + (upLimit() / 1048576) + ' ميجا'); try { const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => no(new Error('تعذرت قراءة الملف')); r.readAsDataURL(f); }); const r2 = await api('portal/driver/docs', { method: 'POST', body: { kind, name: f.name, data } }); toast(r2.replaced ? 'تم استبدال المستند (القديم محفوظ)' : 'تم رفع المستند'); PORTAL.home = null; portalRoute(); } catch (e) { fail(e); } } }, cur ? 'استبدال' : 'رفع');
     return h('div', { class: 'ship', style: 'cursor:default' },
       h('div', { class: 'ship-h' }, h('b', {}, kind), h('span', { class: 'badge', style: cur ? 'background:#C6EFCE' : 'background:#FFC7CE' }, cur ? 'مرفوع' : 'ناقص')),
       h('div', { class: 'muted' }, cur ? cur.name + ' • رُفع ' + dayTxt(cur.created_at) : 'لم يُرفع بعد'),
@@ -14067,7 +14070,7 @@ async function applicantApp() {
   const editData = () => { const s = d.signup; const biz = s.kind === 'client' || s.kind === 'supplier'; const nm = h('input', { value: s.name }), ph = h('input', { value: s.phone, type: 'tel', dir: 'ltr' }), ct = h('input', { value: s.contact }), ad = h('input', { value: s.address }), nt = h('textarea', { rows: 2 }, s.note), err = h('div', { class: 'err' });
     modal('تعديل بياناتي', h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, APPS[s.kind].name), nm), h('div', { class: 'field' }, h('label', {}, 'رقم الموبايل'), ph), biz ? h('div', { class: 'field' }, h('label', {}, 'الشخص المسؤول'), ct) : null, h('div', { class: 'field' }, h('label', {}, 'العنوان / المنطقة'), ad), h('div', { class: 'field full' }, h('label', {}, 'ملاحظات للإدارة'), nt), err),
       [h('button', { class: 'btn', onclick: async () => { try { const b = { name: nm.value, address: ad.value, note: nt.value }; if (biz) b.contact = ct.value; if (ph.value !== s.phone) b.phone = ph.value; await api('me/onboarding', { method: 'PUT', body: b }); closeModal(); toast('تم الحفظ'); refresh(true); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'حفظ')], 620); };
-  const upload = async (doc, input, msg) => { const f = input.files[0]; if (!f) return; if (f.size > (/^image\/(jpeg|png|webp)$/.test(f.type) ? 20 : 8) * 1024 * 1024) { msg.textContent = tr('الملف أكبر من المسموح (8 ميجا للـ PDF، والصور بتتصغر لوحدها)'); return; } APPL.busy = true; msg.textContent = tr('جاري الرفع…');
+  const upload = async (doc, input, msg) => { const f = input.files[0]; if (!f) return; if (f.size > upLimit()) { msg.textContent = tr('الملف أكبر من المسموح (' + (upLimit() / 1048576) + ' ميجا للـ PDF، والصور بتتصغر لوحدها)'); return; } APPL.busy = true; msg.textContent = tr('جاري الرفع…');
     try { const u = await fileToUpload(f); await api('me/docs/' + doc.id, { method: 'POST', body: u }); toast('تم رفع ' + doc.title); await refresh(true); } catch (e) { msg.textContent = tr(e.message); } finally { APPL.busy = false; input.value = ''; } };
   const draw = () => {
     const s = d.signup, docs = d.docs; const up = docs.filter(x => x.has_file || x.status === 'مرفوع' || x.status === 'معتمد').length, okN = docs.filter(x => x.status === 'معتمد').length; const stage = !docs.length ? 2 : up < docs.length ? 1 : okN < docs.length ? 2 : 3;
@@ -16234,11 +16237,11 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
       const docKindSelX = h('select', { class: 'inp', style: 'max-width:240px', 'aria-label': 'نوع المستند' },
         h('option', { value: 'بطاقة / سجل تجاري' }, 'بطاقة الرقم القومي أو السجل التجاري'),
         h('option', { value: '' }, 'مستند آخر'));
-      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > 8 * 1024 * 1024) { toast('أقصى حجم 8 ميجا', true); inp.value = ''; return; } const rd = new FileReader(); rd.onload = async () => { try { await api('portal/docs', { method: 'POST', body: { name: f.name, data: String(rd.result), kind: docKindSelX.value } }); toast('اترفع المستند'); draw(); } catch (e) { toast(tr(e.message), true); } }; rd.readAsDataURL(f); };
-      const rows = (d.docs || []).map(x => h('div', { class: 'dz-sec-row' }, h('div', { style: 'min-width:0' }, h('b', { title: x.name, style: 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px' }, dzUser(x.name)), h('div', { class: 'muted' }, `${x.group ? x.group + ' • ' : ''}${x.size ? (x.size / 1048576).toFixed(2) + ' ميجا' : ''}${x.at ? ' • ' + fmtCairo(x.at) : ''}`)),
+      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > upLimit()) { toast('أقصى حجم ' + (upLimit() / 1048576) + ' ميجا', true); inp.value = ''; return; } const rd = new FileReader(); rd.onload = async () => { try { await api('portal/docs', { method: 'POST', body: { name: f.name, data: String(rd.result), kind: docKindSelX.value } }); toast('اترفع المستند'); draw(); } catch (e) { toast(tr(e.message), true); } }; rd.readAsDataURL(f); };
+      const rows = (d.docs || []).map(x => h('div', { class: 'dz-sec-row' }, h('div', { style: 'min-width:0' }, h('b', { title: x.name, style: 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px' }, x.name), h('div', { class: 'muted' }, `${x.group ? x.group + ' • ' : ''}${x.size ? (x.size / 1048576).toFixed(2) + ' ميجا' : ''}${x.at ? ' • ' + fmtCairo(x.at) : ''}`)),
         h('div', { class: 'bar nowrap' }, h('a', { class: 'btn sm ghost', href: '/api/portal/docs/' + x.id + '/file', target: '_blank', rel: 'noopener' }, 'فتح'),
           (x.mine && PORTAL.home && PORTAL.home.perms && PORTAL.home.perms.owner) ? h('button', { class: 'btn sm danger', onclick: async () => { if (!await askConfirm('هل تحذف هذا المستند نهائيًا؟')) return; try { await api('portal/docs/' + x.id + '/delete', { method: 'POST', body: {} }); toast('حُذف المستند'); draw(); } catch (e) { toast(tr(e.message), true); } } }, 'حذف') : null)));
-      box.replaceChildren(h('p', { class: 'muted', style: 'margin-top:0' }, 'مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. نقبل صورًا و PDF حتى 8 ميجا، وهذه المستندات تخص حسابك أنت فقط.'),
+      box.replaceChildren(h('p', { class: 'muted', style: 'margin-top:0' }, 'مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. نقبل صورًا و PDF حتى ' + (upLimit() / 1048576) + ' ميجا، وهذه المستندات تخص حسابك أنت فقط.'),
         h('div', { class: 'dz-acts' }, docKindSelX, h('button', { class: 'btn gold sm', onclick: () => inp.click() }, 'ارفع مستند'), inp),
         rows.length ? h('div', {}, rows) : h('div', { class: 'muted', style: 'padding:10px 0' }, 'لا توجد مستندات مرفوعة بعد.'));
     }).catch(e => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));

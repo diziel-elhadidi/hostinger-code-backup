@@ -250,8 +250,7 @@ function serve(ctx) {
     if (_af.lines > 0) { out.reasons = (out.reasons || []).concat('audit_fallback:' + _af.lines); if (out.status === 'ok') out.status = 'degraded'; }
     // 2026-12-23 (أمر main): سطور قاعدة أسبوع = صمت. أقدم سطر أقدم من ٢٤ ساعة ⇒ سبب صريح.
     if (_af.lines > 0 && _af.oldest_age_h > 24) { out.reasons = (out.reasons || []).concat('audit_backlog_stale:' + _af.oldest_age_h + 'h'); if (out.status === 'ok') out.status = 'degraded'; } } catch (e) {}
-  // ARCHIVE-NAME-COLLISION (وكيل B): تحذير التصادم بيتضاف بعد بناء الـreasons
-  if (_ac && _ac.alert) (out.reasons = out.reasons || []).push('archive_name_collision:' + _ac.count);
+  // ARCHIVE-NAME-COLLISION (وكيل B): تحذير التصادم بيتضاف بعد بناء الـreasons  if (_ac && _ac.alert) (out.reasons = out.reasons || []).push('archive_name_collision:' + _ac.count);
   // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
   if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
   for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {
