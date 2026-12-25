@@ -54,7 +54,7 @@ function cfg() {
 // EASYCASH-FEE-NOT-ON-CLIENT (قرار محمد ٢٥ ديسمبر · عبر main): الرسم يتحسب من إعداد واحد ويظهر للعميل
 // كسطر منفصل قبل الدفع. الافتراضي ٠ = مفيش رسم لحد ما محمد يحدد النسبة. مفيش أثر على أي مبلغ مخزّن قديم:
 // الرسم بيتحسب وقت العرض/إنشاء اللينك بس.
-function feePct() { const v = Number((D.getSettings() || {}).easykash_fee_pct); return Number.isFinite(v) && v > 0 && v < 20 ? v : 0; }
+function feePct() { const v = Number((D.getSettings() || {}).easykash_fee_pct); return Number.isFinite(v) && v >= 0 && v <= 20 ? v : 0; }   // ٠..٢٠ (٠ = مفيش رسم) — الحدود متطابقة مع فحص الإعداد في server.js
 function feeFor(amount) { const a = Number(amount); if (!Number.isFinite(a) || a <= 0) return 0; return Math.round(a * feePct()) / 100; }
 const MIN_AMOUNT_DEFAULT = 5;   // قرار محمد 2026-12-08 (عبر Main): أقل مبلغ بنستخدمه في روابط الدفع 5 جنيه
 function minAmount() { const v = Number((D.getSettings() || {}).paylink_min_amount); return Number.isFinite(v) && v > 0 ? v : MIN_AMOUNT_DEFAULT; }

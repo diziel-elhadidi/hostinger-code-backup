@@ -6208,6 +6208,13 @@ function loadGateCard(s) {
 function pageSettings(main) {
   const s = S.meta.settings; const L = S.meta.lists; const err = h('div', { class: 'err' });
   const vat = h('input', { type: 'number', step: '0.01', value: s.vat_rate }), whtC = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_client_rate ?? 0 }), whtS = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_supplier_rate ?? 0 }), alert = h('input', { type: 'number', value: s.alert_days }), warn = h('input', { type: 'number', step: '0.05', value: s.credit_warn }), idle = h('input', { type: 'number', value: s.idle_days ?? 30 }), co = h('input', { value: s.company_name }), bn = h('input', { value: s.brand_name || '' }), sos = h('input', { value: s.emergency_whatsapp || '', placeholder: 'مثال: 01012345678', inputmode: 'tel', dir: 'ltr' }), sosPhone = h('input', { value: s.sos_phone || '', placeholder: 'مثال: +201xxxxxxxxx', inputmode: 'tel', dir: 'ltr' }), gid = h('input', { value: s.google_client_id || '', placeholder: 'xxxxxxxx.apps.googleusercontent.com', dir: 'ltr' }); const isAdmin = S.meta.user.role === 'admin';
+  // EASYCASH-FEE-NOT-ON-CLIENT (قرار محمد ٢٥ ديسمبر · عبر main): نسبة رسم إيزي كاش إعداد مالي للمالك وحده — حدود ٠..٢٠ والافتراضي صفر (مفيش رسم)، ومعاها مثال حي.
+  const isOwner = !!(S.meta.user && S.meta.user.is_owner);
+  const ekFee = h('input', { type: 'number', step: '0.01', min: 0, max: 20, value: String(s.easykash_fee_pct != null ? s.easykash_fee_pct : 0), disabled: isOwner ? null : '' });
+  const ekEx = h('small', { class: 'muted' });
+  const ekPaint = () => { const v = Number(String(arDigits(ekFee.value)).replace(',', '.')); const p2 = Number.isFinite(v) ? v : 0; const add = Math.round(1000 * p2) / 100; ekEx.textContent = (isOwner ? '' : 'للمالك فقط · ') + 'مثال: مبلغ ١٠٠٠ + نسبة ' + p2 + '% = ' + (1000 + add) + ' ج.م'; };
+  ekFee.oninput = ekPaint; ekPaint();
+
   const dAddr = h('input', { value: s.company_address || '' }), dPhone = h('input', { value: s.company_phone || '', dir: 'ltr', inputmode: 'tel' }), dTax = h('input', { value: s.company_tax_id || '', dir: 'ltr' }), dCr = h('input', { value: s.company_cr || '', dir: 'ltr' }), dHours = h('input', { value: s.company_hours || '' }), qComm = h('input', { class: 'numin', inputmode: 'decimal', value: String(+((s.dzl_comm_pct ?? 0.07) * 100).toFixed(2)) }), qFee = h('input', { class: 'numin', inputmode: 'decimal', value: String(+((s.admin_fee_pct ?? 0.03) * 100).toFixed(2)) }), qMin = h('input', { class: 'numin', inputmode: 'numeric', value: String(s.quote_cancel_minutes ?? 15) }), dWb = h('textarea', { rows: 6 }, s.waybill_terms || ''), dAg = h('textarea', { rows: 6 }, s.agreement_terms || ''), qValid = h('input', { class: 'numin', inputmode: 'numeric', value: String(s.quote_valid_days ?? 15) }); const dgOn = h('input', { type: 'checkbox', checked: !!s.drvgate_enabled }), dgList = h('input', { value: (s.drvgate_drivers || []).join(' '), placeholder: 'DR-004 DR-005 (فاضي = كل السواقين)', dir: 'ltr' });
   const salesOn = h('input', { type: 'checkbox', checked: !!s.sales_enabled });   // أمر محمد ١٨ ديسمبر: فتح دور المبيعات
   const tpOn = h('input', { type: 'checkbox', checked: !!s.truck_photos_required });   // UJ-OWNER-13-4: إجبارية صور العربية والمقطورة (افتراضي مقفول)
@@ -6249,7 +6256,7 @@ function pageSettings(main) {
   const ttInp = Object.fromEntries((L.truck_types || []).map(t => [t, h('input', { type: 'number', step: '0.01', min: 0.0001, value: ((s.truck_type_factor || {})[t] != null ? (s.truck_type_factor || {})[t] : 1) })]));
   const vrd = JSON.parse(JSON.stringify(S.meta.settings.vehicle_required_docs || { '*': ['ترخيص'] })), vKinds = S.meta.attach.kinds, vTypes = ['*'].concat(L.truck_types || []);
   const vrdTable = h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, h('th', {}, 'نوع المركبة'), vKinds.map(k => h('th', {}, k)))), h('tbody', {}, vTypes.map(t => h('tr', {}, h('td', {}, t === '*' ? 'كل الأنواع (الافتراضي)' : t), vKinds.map(k => h('td', {}, h('input', { type: 'checkbox', checked: (vrd[t] || (t === '*' ? [] : vrd['*']) || []).includes(k), onchange: (e) => { const cur = new Set(vrd[t] || (t === '*' ? [] : vrd['*'] || [])); e.target.checked ? cur.add(k) : cur.delete(k); vrd[t] = [...cur]; } }))))))));
-  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الإعدادات')), fsCard(), h('div', { class: 'panel' }, h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'اسم الشركة'), co), h('div', { class: 'field' }, h('label', {}, 'اسم الموقع والتطبيقات (يظهر للعملاء)'), bn), h('div', { class: 'field' }, h('label', {}, 'ضريبة القيمة المضافة الافتراضية (0.14 = 14%)'), vat), h('div', { class: 'field' }, h('label', {}, 'نسبة الخصم الضريبي التي يخصمها العملاء (0.03 = 3%)'), whtC, h('small', { class: 'muted' }, 'نسبة مقترحة وقت تسجيل الخصم، وتتغير على كل قيد. اسأل المحاسب القانوني عن النسبة.')), h('div', { class: 'field' }, h('label', {}, 'نسبة الخصم الضريبي من الموردين (0.01 = 1%)'), whtS), (isAdmin ? (() => {
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الإعدادات')), fsCard(), h('div', { class: 'panel' }, h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'اسم الشركة'), co), h('div', { class: 'field' }, h('label', {}, 'اسم الموقع والتطبيقات (يظهر للعملاء)'), bn), h('div', { class: 'field' }, h('label', {}, 'ضريبة القيمة المضافة الافتراضية (0.14 = 14%)'), vat), h('div', { class: 'field' }, h('label', {}, 'نسبة الخصم الضريبي التي يخصمها العملاء (0.03 = 3%)'), whtC, h('small', { class: 'muted' }, 'نسبة مقترحة وقت تسجيل الخصم، وتتغير على كل قيد. اسأل المحاسب القانوني عن النسبة.')), h('div', { class: 'field' }, h('label', {}, 'نسبة الخصم الضريبي من الموردين (0.01 = 1%)'), whtS), h('div', { class: 'field' }, h('label', {}, 'نسبة رسم إيزي كاش % (0 = بدون رسم)'), ekFee, ekEx), (isAdmin ? (() => {
       const MODES = (S.meta.settings && S.meta.settings.install_ledger_modes) || [
         { key: 'invoice_on_contract', ar: 'فاتورة وقت التعاقد + قيد لكل سداد', hint: 'فاتورة واحدة بالإجمالي وقت التعاقد، وبعدها قيد عند كل سداد. (الافتراضي)' },
         { key: 'on_pay', ar: 'قيد عند كل سداد بس', hint: 'مفيش فاتورة، وقيد عند كل سداد.' },
@@ -6286,7 +6293,7 @@ function pageSettings(main) {
       if (wrClean.length) lists.weight_ranges = wrClean;
       const ttClean = [];
       for (const v of ttList) { const lb = String(v || '').trim(); if (lb) ttClean.push(lb); }
-      if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, dzl_comm_pct: parseFloat(arDigits(qComm.value)) / 100, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])), casual_leave_cap: Math.trunc(+arDigits(clCap.value)), otp_channel: otpChSel.value, ai_staff_block: String(aiStaffIn.value || '').split(',').map((x) => x.trim()).filter(Boolean), gl_approve_limit: +arDigits(glCap.value) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value, sales_enabled: salesOn.checked, truck_photos_required: tpOn.checked } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
+      if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, dzl_comm_pct: parseFloat(arDigits(qComm.value)) / 100, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])), casual_leave_cap: Math.trunc(+arDigits(clCap.value)), otp_channel: otpChSel.value, ai_staff_block: String(aiStaffIn.value || '').split(',').map((x) => x.trim()).filter(Boolean), gl_approve_limit: +arDigits(glCap.value) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), ...(isOwner ? { easykash_fee_pct: Number(String(arDigits(ekFee.value)).replace(',', '.')) } : {}), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value, sales_enabled: salesOn.checked, truck_photos_required: tpOn.checked } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
   if (isAdmin) main.appendChild(extGatesCard());   // ٢١ ديسمبر ٢٠٢٦: مفاتيح الميزات الخارجية التسع
   if (isAdmin) main.appendChild(custodyAckCard(s));
   if (isAdmin) main.appendChild(loadGateCard(s));   // LOAD-PAY-GATE-SWITCH: وضع بوابة التحميل من الشاشة، مش من env
@@ -16400,10 +16407,26 @@ async function pageBank(main) {
     try { const v = await api('bank/statements', { method: 'POST', body: { account_id: +accSel.value, file_name: fileIn.value, is_test: 1, lines } }); toast('سُجّل كشف بـ' + v.lines.length + ' سطر'); location.hash = '#/bank/' + v.statement.id; }
     catch (e) { err.textContent = e.message; }
   };
+  // EASYCASH-FEE-NOT-ON-CLIENT (قرار محمد ٢٥ ديسمبر · عبر main): مفيش شاشة كانت بتضيف حساب بنكي —
+  //   خيار «تحويل بنكي بدون رسوم» عند العميل بيقرا من جدول bank_accounts، فلازم الحسابات تتسجل من هنا.
+  const bkCode = h('input', { placeholder: 'مثال: BANK-1', dir: 'ltr' }), bkLabel = h('input', { placeholder: 'مثال: الحساب الجاري' }),
+    bkBank = h('input', { placeholder: 'مثال: بنك مصر' }), bkNo = h('input', { placeholder: 'رقم الحساب', dir: 'ltr' }),
+    bkIban = h('input', { placeholder: 'EG00 0000 0000 0000 0000 0000 000', dir: 'ltr' }),
+    bkCur = h('select', {}, (S.meta.settings && S.meta.settings.base_currency ? [S.meta.settings.base_currency] : ['جنيه', 'EGP']).map(c => h('option', { value: c }, c))),
+    bkActive = h('input', { type: 'checkbox', checked: true });
+  const bkSave = async () => {
+    err.textContent = '';
+    if (!String(bkCode.value || '').trim()) { err.textContent = 'كود الحساب مطلوب'; return; }
+    if (!String(bkLabel.value || '').trim()) { err.textContent = 'اسم الحساب مطلوب'; return; }
+    try {
+      await api('bank/accounts', { method: 'POST', body: { code: String(bkCode.value).trim(), label: String(bkLabel.value).trim(), bank: String(bkBank.value).trim(), account_no: String(bkNo.value).trim(), iban: String(bkIban.value).replace(/\s+/g, '').toUpperCase(), currency: bkCur.value, active: bkActive.checked ? 1 : 0 } });
+      toast('اتضاف الحساب البنكي'); route();
+    } catch (e) { err.textContent = e.message; }
+  };
   main.replaceChildren(
     h('div', { class: 'head' }, h('h2', {}, 'المطابقة البنكية'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost', href: '#/journal' }, 'دفتر اليومية')),
     h('div', { class: 'panel' }, h('h4', {}, 'كشوف البنك'),
-      accs.length ? null : h('p', { class: 'muted' }, 'لا توجد حسابات بنكية مسجلة. أضف حسابًا من تبويب الحسابات أو من نموذج الكشف أدناه.'),
+      accs.length ? null : h('p', { class: 'muted' }, 'لا توجد حسابات بنكية مسجلة. أضف حسابًا من نموذج «إضافة حساب بنكي» تحت — وبعدها هيظهر للعميل في خيار التحويل البنكي.'),
       sts.length ? h('div', { class: 'cl-rows' }, sts.map((s) => h('div', { class: 'cl-r', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
         h('b', { dir: 'ltr' }, '#' + s.id), h('span', { class: 'badge' }, s.summary.reconciled ? 'مُطابَق بالكامل' : 'مفتوح'),
         h('small', { class: 'muted' }, (s.period_from || '') + ' → ' + (s.period_to || '') + ' · ' + s.summary.counts.total + ' سطر · مطابق ' + s.summary.counts.matched + ' · متسوّى ' + s.summary.counts.settled + ' · مفتوح ' + s.summary.counts.unmatched),
@@ -16411,7 +16434,18 @@ async function pageBank(main) {
       canWrite ? h('div', { style: 'margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start' },
         h('div', { style: 'flex:1;min-width:260px' }, accSel, fileIn),
         h('div', { style: 'flex:2;min-width:320px' }, paste),
-        h('button', { class: 'btn gold', onclick: imp }, 'استورد الكشف'), err) : null));
+        h('button', { class: 'btn gold', onclick: imp }, 'استورد الكشف'), err) : null),
+    canWrite ? h('div', { class: 'panel' }, h('h4', {}, 'إضافة حساب بنكي'),
+      h('p', { class: 'muted' }, 'الحسابات النشطة بس هي اللي بتظهر للعميل في خيار «تحويل بنكي بدون رسوم» على شاشة المستحقات. الحساب الموقوف أو حساب الاختبار مش بيظهر للعميل.'),
+      h('div', { class: 'grid' },
+        h('div', { class: 'field' }, h('label', {}, 'كود الحساب *'), bkCode),
+        h('div', { class: 'field' }, h('label', {}, 'اسم الحساب *'), bkLabel),
+        h('div', { class: 'field' }, h('label', {}, 'البنك'), bkBank),
+        h('div', { class: 'field' }, h('label', {}, 'رقم الحساب'), bkNo),
+        h('div', { class: 'field' }, h('label', {}, 'IBAN'), bkIban),
+        h('div', { class: 'field' }, h('label', {}, 'العملة'), bkCur),
+        h('div', { class: 'field' }, h('label', {}, 'نشط ويظهر للعملاء'), h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:400' }, bkActive, h('span', {}, 'نشط')))),
+      h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn gold', onclick: bkSave }, 'إضافة الحساب'))) : null);
 }
 
 async function pageBankRecon(main, id) {

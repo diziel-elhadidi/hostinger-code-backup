@@ -16,6 +16,9 @@ ins('offers', { code: 'OF-FO', date: '2026-12-01', client: 'CL-FO', from_place: 
 ins('operations', { code: 'OP-FO', offer: 'OF-FO', status: 'تم التسليم', start_date: '2026-12-02', truck: 'TR-FO', tons: 20, c_rate: 10000, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'معتمد', is_test: 0 });
 ins('bols', { bol_no: 'BL-FO-1', seal_no: 'SEAL-1', verify_code: 'AAAA-BBBB', op_code: 'OP-FO', snapshot: JSON.stringify({ money: { client_prevat: 10000 } }), status: 'valid', lawyer_draft: 0, issued_by: 'u-test', issued_at: now, is_test: 0 });
 ins('bank_accounts', { code: 'BANK-1', label: 'الحساب الجاري', bank: 'بنك مصر', account_no: '1234567890', iban: 'EG380019000500000000263180002', currency: 'جنيه', active: 1, is_test: 0, created_at: now });
+// حساب موقوف وحساب اختبار: الاتنين مش لازم يظهروا للعميل في خيار التحويل البنكي (قرار محمد ٢٥ ديسمبر)
+ins('bank_accounts', { code: 'BANK-2', label: 'حساب موقوف', bank: 'بنك القاهرة', account_no: '999000111', iban: 'EG000000000000000000000000000002', currency: 'جنيه', active: 0, is_test: 0, created_at: now });
+ins('bank_accounts', { code: 'BANK-3', label: 'حساب اختبار', bank: 'بنك الاختبار', account_no: '888000222', iban: 'EG000000000000000000000000000003', currency: 'جنيه', active: 1, is_test: 1, created_at: now });
 const uid = H.user('u-cl-fo', 'portal', { party: 'CL-FO', perms: JSON.stringify({ accounts: true, map: true }) });
 const ck = H.sess(uid);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -32,7 +35,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const ek = opts.find(o => o.k === 'easykash'), bank = opts.find(o => o.k === 'bank');
   H.ok(ek && ek.fee === 10 && ek.total === 1010, 'EASYCASH-FEE-NOT-ON-CLIENT: خيار إيزي كاش بيوري الرسم قبل الدفع', JSON.stringify(ek));
   H.ok(bank && bank.fee === 0 && bank.total === 1000 && bank.no_fee === true, 'EASYCASH-FEE-NOT-ON-CLIENT: التحويل البنكي ١٠٠٠ بدون رسوم', JSON.stringify(bank));
-  H.ok((due.bank_accounts || []).length === 1 && due.bank_accounts[0].iban, 'EASYCASH-FEE-NOT-ON-CLIENT: بيانات الحساب البنكي ظاهرة في نفس الشاشة', JSON.stringify(due.bank_accounts));
+  H.ok((due.bank_accounts || []).length === 1 && due.bank_accounts[0].iban === 'EG380019000500000000263180002', 'EASYCASH-FEE-NOT-ON-CLIENT: بيانات الحساب البنكي ظاهرة في نفس الشاشة — والنشط بس (الموقوف والاختبار مش ظاهرين)', JSON.stringify(due.bank_accounts));
   D.setSetting('easykash_fee_pct', 0, 'test'); try { D.bump(); } catch (e) { } await wait(1100);
   const r0 = await H.call('GET', '/api/portal/dues', { cookie: ck });
   const d0 = (r0.json && r0.json.dues && r0.json.dues[0]) || {};
