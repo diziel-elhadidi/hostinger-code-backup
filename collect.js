@@ -72,7 +72,7 @@ function skip(where, err) {
 }
 function unavailable(where, err) {
   if (isMissingTable(err)) return skip(where, err);
-  const e = new Error('تعذّر قراءة فواتيرك الآن — جرّب تاني بعد شوية.');
+  const e = new Error('تعذّر التحقق من مديونية العملاء الآن — جرّب تاني بعد شوية، ولو استمر كلّم المسؤول المالي.');   // COLLECT-GUARD-FAIL-CLOSED: الرسالة للموظف مش للعميل، ومابتلومش العميل على عطل عندنا
   e.status = 409;
   e.code = 'COLLECT_UNAVAILABLE';
   e.where = String(where || '');
@@ -222,10 +222,27 @@ function status(partyCode) {
 }
 
 // الحارس: بيتنادى من مسارات إنشاء/قبول الشغل. block = يرمي خطأ، warn = يسجل بس.
-function guard(partyCode, u, input) {
+function guard(partyCode, u, input, statusFn) {
   const c = cfg();
   if (c.service_stop_mode === 'off' || !partyCode) return { ok: true, why: 'OFF' };
-  const st = status(String(partyCode));
+  let st;
+  try { st = (statusFn || status)(String(partyCode)); }
+  catch (e) {
+    // COLLECT-GUARD-FAIL-CLOSED: التحقق نفسه وقع (قراءة فواتير فشلت). المنع بيفضل زي ما هو —
+    // سلوك التحصيل ما اتغيّرش — بس الرسالة بتقول الحقيقة للموظف، وكل مرة بتتسجل في التدقيق
+    // باسم العميل والوقت والمسار، بدل ما العميل يتّهم بعطل عندنا.
+    const who = (u && (u.username || u.name)) || 'system';
+    try {
+      require('./db').audit(who, 'service_stop_check_failed', 'parties', String(partyCode), {
+        at: new Date().toISOString(), where: 'collect.guard', mode: c.service_stop_mode,
+        error: String((e && e.message) || e).slice(0, 300), error_code: (e && e.code) || null
+      });
+    } catch (x) { }
+    const err = new Error('التحقق من مديونية العميل مش شغال دلوقتي — كلّم المسؤول المالي.');
+    err.status = 409; err.code = 'COLLECT_UNAVAILABLE'; err.where = 'collect.guard';
+    err.cause_code = (e && e.code) || null;
+    throw err;
+  }
   const me = st.clients.find((x) => String(x.party) === String(partyCode));
   if (!me || !me.suspended) return { ok: true, why: 'OK' };
   const why = String((input && (input.service_stop_override || input.override_reason)) || '').trim().slice(0, 300);
