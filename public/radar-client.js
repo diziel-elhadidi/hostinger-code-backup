@@ -135,7 +135,13 @@
     });
   }
   // وسم النقطة: بنجرّب ٤ مواضع وناخد أول واحد مش راكب على وسم تاني (ولا على النقط)
-  var CENTRE_BOX = { x1: 110, x2: 190, y1: 164, y2: 182 };
+  var CENTRE_R = 33.5 + 4;
+  var MAX_OFF = 28;
+  var MIN_MARGIN = 20;
+  function distToRect(px, py, b) {
+    var dx = Math.max(b.x1 - px, 0, px - b.x2), dy = Math.max(b.y1 - py, 0, py - b.y2);
+    return Math.hypot(dx, dy);
+  }
   function placeLabels(pts) {
     var placed = [];
     function inter(a, b, gap) {
@@ -145,17 +151,24 @@
     var dotsBoxes = pts.map(function (p) { return { x1: p.x - 7, x2: p.x + 7, y1: p.y - 7, y2: p.y + 7 }; });
     return pts.map(function (p, idx) {
       var w = Math.max(18, 5.2 * String(p.label || '').length), h = 9;
-      var radii = [18, 26, 34, 42, 50];
+      var radii = [16, 20, 24, MAX_OFF];
       for (var ri = 0; ri < radii.length; ri++) {
         for (var a = 0; a < 8; a++) {
           var ang = (a * 45 - 90) * Math.PI / 180;
           var cx = Math.round((p.x + radii[ri] * Math.cos(ang)) * 10) / 10;
           var cy = Math.round((p.y + radii[ri] * Math.sin(ang)) * 10) / 10;
           var box = { x1: cx - w / 2, x2: cx + w / 2, y1: cy - h, y2: cy + 2 };
-          var bad = inter(box, CENTRE_BOX, 4);
+          var dOwn = Math.hypot(cx - p.x, cy - p.y);
+          if (dOwn > MAX_OFF) continue;
+          var bad = distToRect(CX, CY, box) < CENTRE_R;
           if (!bad) for (var d = 0; d < dotsBoxes.length && !bad; d++) { if (inter(box, dotsBoxes[d], 4)) bad = true; }
           if (!bad) for (var q = 0; q < placed.length && !bad; q++) { if (inter(box, placed[q], 4)) bad = true; }
-          if (!bad) { placed.push(box); return { x: cx, y: cy, anchor: 'middle', hidden: false }; }
+          if (bad) continue;
+          var dOther = 1e9;
+          pts.forEach(function (o) { if (o.truck !== p.truck) dOther = Math.min(dOther, Math.hypot(cx - o.x, cy - o.y)); });
+          if (dOther - dOwn < MIN_MARGIN) continue;
+          placed.push(box);
+          return { x: cx, y: cy, anchor: 'middle', hidden: false };
         }
       }
       return { x: p.x, y: p.y + 2.5, anchor: 'middle', hidden: true };
