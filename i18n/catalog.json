@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92635,
+   "ui": 92756,
    "enum": 1
   },
   "counts": {
-   "total": 18236,
+   "total": 18357,
    "error": 2082,
-   "ui": 15870,
+   "ui": 15991,
    "enum": 148
   }
  },
@@ -91371,6 +91371,611 @@
   "ui.92634": {
    "ar": "دقيقة عن الميعاد",
    "en": "minute(s) past the due time",
+   "src": "ui"
+  },
+  "ui.92635": {
+   "ar": "وصل طلب الإضافة للإدارة",
+   "en": "Your add request reached the admin",
+   "src": "ui"
+  },
+  "ui.92636": {
+   "ar": "اتعتمد الحساب بالموافقة التانية",
+   "en": "The account was approved with the second approval",
+   "src": "ui"
+  },
+  "ui.92637": {
+   "ar": "اتسجل الحساب — مستني موافقة شخص تاني عشان يتفعّل",
+   "en": "Account registered — waiting for a second person's approval to activate",
+   "src": "ui"
+  },
+  "ui.92638": {
+   "ar": "اتقبل الاقتراح",
+   "en": "Suggestion accepted",
+   "src": "ui"
+  },
+  "ui.92639": {
+   "ar": "اترفض — الوكيل هيعرف السبب",
+   "en": "Rejected — the agent will see the reason",
+   "src": "ui"
+  },
+  "ui.92640": {
+   "ar": "اتبلّغ التشغيل — حد هيتواصل معاك",
+   "en": "Operations were notified — someone will contact you",
+   "src": "ui"
+  },
+  "ui.92641": {
+   "ar": "قبلت الرحلة",
+   "en": "Trip accepted",
+   "src": "ui"
+  },
+  "ui.92642": {
+   "ar": "اترفضت — التشغيل هيرشح غيرها",
+   "en": "Rejected — operations will assign another",
+   "src": "ui"
+  },
+  "ui.92643": {
+   "ar": "اترفع الإيصال — التشغيل والحسابات شايفينه",
+   "en": "Receipt uploaded — operations and accounting can see it",
+   "src": "ui"
+  },
+  "ui.92644": {
+   "ar": "راح الاقتراح للمالك للموافقة",
+   "en": "The suggestion went to the owner for approval",
+   "src": "ui"
+  },
+  "ui.92645": {
+   "ar": "اتنسخ النص",
+   "en": "Text copied",
+   "src": "ui"
+  },
+  "ui.92646": {
+   "ar": "اطلب رحلة — من غير حساب",
+   "en": "Request a trip — no account needed",
+   "src": "ui"
+  },
+  "ui.92647": {
+   "ar": "طلب سعر سريع",
+   "en": "Quick price request",
+   "src": "ui"
+  },
+  "ui.92648": {
+   "ar": "شيل من المفضلة",
+   "en": "Remove from favourites",
+   "src": "ui"
+  },
+  "ui.92649": {
+   "ar": "ضيف للمفضلة",
+   "en": "Add to favourites",
+   "src": "ui"
+  },
+  "ui.92650": {
+   "ar": "ابحث في الشاشات…",
+   "en": "Search screens…",
+   "src": "ui"
+  },
+  "ui.92651": {
+   "ar": "بحث في شاشات القائمة",
+   "en": "Search the menu screens",
+   "src": "ui"
+  },
+  "ui.92652": {
+   "ar": "آخر اللي فتحته",
+   "en": "Recently opened",
+   "src": "ui"
+  },
+  "ui.92653": {
+   "ar": "اسم المستخدم (الدخول)",
+   "en": "Username (login)",
+   "src": "ui"
+  },
+  "ui.92654": {
+   "ar": "تغيير الإيميل",
+   "en": "Change email",
+   "src": "ui"
+  },
+  "ui.92655": {
+   "ar": "أضف إيميل",
+   "en": "Add email",
+   "src": "ui"
+  },
+  "ui.92656": {
+   "ar": "انشر النسخة",
+   "en": "Publish this version",
+   "src": "ui"
+  },
+  "ui.92657": {
+   "ar": "تعديل المسودة #",
+   "en": "Edit draft #",
+   "src": "ui"
+  },
+  "ui.92658": {
+   "ar": "(تعديله بيروح طلب للتشغيل)",
+   "en": "(editing it sends a request to operations)",
+   "src": "ui"
+  },
+  "ui.92659": {
+   "ar": "اعتمد التكلفة",
+   "en": "Approve the cost",
+   "src": "ui"
+  },
+  "ui.92660": {
+   "ar": "بانتظار موافقة تانية",
+   "en": "Waiting for a second approval",
+   "src": "ui"
+  },
+  "ui.92661": {
+   "ar": "· الموافقة التانية",
+   "en": "· second approval",
+   "src": "ui"
+  },
+  "ui.92662": {
+   "ar": "· مستنية موافقة شخص تاني",
+   "en": "· waiting for another person's approval",
+   "src": "ui"
+  },
+  "ui.92663": {
+   "ar": "أضف (موافقة أولى)",
+   "en": "Add (first approval)",
+   "src": "ui"
+  },
+  "ui.92664": {
+   "ar": "الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.",
+   "en": "The account is registered under your name as the first approval, and it is not activated until a second person approves — both are recorded in the activity log.",
+   "src": "ui"
+  },
+  "ui.92665": {
+   "ar": "رابط الإثبات مش http/https — مرفوض",
+   "en": "The proof link is not http/https — rejected",
+   "src": "ui"
+  },
+  "ui.92666": {
+   "ar": "تصفية العمود ده",
+   "en": "Filter this column",
+   "src": "ui"
+  },
+  "ui.92667": {
+   "ar": "تصفية الصفوف المعروضة في الجدول (مش بحث على السيرفر)",
+   "en": "Filter the rows shown in the table (not a server search)",
+   "src": "ui"
+  },
+  "ui.92668": {
+   "ar": "تعذّر تحميل الفلاتر:",
+   "en": "Could not load the filters:",
+   "src": "ui"
+  },
+  "ui.92669": {
+   "ar": "بحث في كل البيانات (السيرفر) — بيدوّر في كل الصفحات",
+   "en": "Search all data (server) — searches every page",
+   "src": "ui"
+  },
+  "ui.92670": {
+   "ar": "بحث على السيرفر: بيدوّر في كل البيانات مش في الصفوف المعروضة بس",
+   "en": "Server search: searches all data, not just the rows on screen",
+   "src": "ui"
+  },
+  "ui.92671": {
+   "ar": "تواصل بخصوص الطلب",
+   "en": "Contact about this request",
+   "src": "ui"
+  },
+  "ui.92672": {
+   "ar": "احذف الخط",
+   "en": "Delete the route",
+   "src": "ui"
+  },
+  "ui.92673": {
+   "ar": "تعديل بيانات الطلب",
+   "en": "Edit the request details",
+   "src": "ui"
+  },
+  "ui.92674": {
+   "ar": "مرفوع — بيتحمّل من هنا.",
+   "en": "Uploaded — it downloads from here.",
+   "src": "ui"
+  },
+  "ui.92675": {
+   "ar": "لسه مرفوعش. أول ما يترفع هيظهر هنا وفي «غرفتي».",
+   "en": "Not uploaded yet. As soon as it is, it appears here and in \"My room\".",
+   "src": "ui"
+  },
+  "ui.92676": {
+   "ar": "افتح «غرفتي» — مستندات الرحلة",
+   "en": "Open \"My room\" — trip documents",
+   "src": "ui"
+  },
+  "ui.92677": {
+   "ar": "هذه البنود قياسية ومعتمدة من الإدارة وتُطبع كلها في العقد — مابتتشالش ولا تتعدل من هنا. لو محتاج بند إضافي اكتبه تحت.",
+   "en": "These clauses are standard and approved by management; they all print in the contract and cannot be removed or edited here. If you need an extra clause, write it below.",
+   "src": "ui"
+  },
+  "ui.92678": {
+   "ar": "حذف المكان من أماكني",
+   "en": "Remove the place from my places",
+   "src": "ui"
+  },
+  "ui.92679": {
+   "ar": "نوع النقل:",
+   "en": "Transport type:",
+   "src": "ui"
+  },
+  "ui.92680": {
+   "ar": "بيانات المستلم ومرجع العميل (اختياري)",
+   "en": "Receiver details and client reference (optional)",
+   "src": "ui"
+  },
+  "ui.92681": {
+   "ar": "مرجع العميل أو أمر الشراء",
+   "en": "Client reference or purchase order",
+   "src": "ui"
+  },
+  "ui.92682": {
+   "ar": "تشغيل/حسابات (اختياري)",
+   "en": "Operations/accounts (optional)",
+   "src": "ui"
+  },
+  "ui.92683": {
+   "ar": "عروض الموردين على طلباتك، بسعر الشاحنة شاملاً عمولة Diziel (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.",
+   "en": "Supplier offers on your requests, at the truck price including the Diziel commission (excluding VAT where applicable). Accept the offer that fits or reject it.",
+   "src": "ui"
+  },
+  "ui.92684": {
+   "ar": "جاري تحميل اقتراحات الوكلاء…",
+   "en": "Loading agent suggestions…",
+   "src": "ui"
+  },
+  "ui.92685": {
+   "ar": "اقتراحات الوكلاء على عربياتك (",
+   "en": "Agent suggestions on your trucks (",
+   "src": "ui"
+  },
+  "ui.92686": {
+   "ar": "مستنية قرارك)",
+   "en": "waiting for your decision)",
+   "src": "ui"
+  },
+  "ui.92687": {
+   "ar": "جاري تحميل صور الزوايا…",
+   "en": "Loading the angle photos…",
+   "src": "ui"
+  },
+  "ui.92688": {
+   "ar": "صور الزوايا (٥)",
+   "en": "Angle photos (5)",
+   "src": "ui"
+  },
+  "ui.92689": {
+   "ar": "— إجبارية قبل الاعتماد",
+   "en": "— required before approval",
+   "src": "ui"
+  },
+  "ui.92690": {
+   "ar": "صورة — العربية مش هتتعتمد قبل ما ترفعها.",
+   "en": "Photo — the truck will not be approved until you upload it.",
+   "src": "ui"
+  },
+  "ui.92691": {
+   "ar": "صورة (مش إجبارية دلوقتي).",
+   "en": "Photo (not required yet).",
+   "src": "ui"
+  },
+  "ui.92692": {
+   "ar": "كل الزوايا مرفوعة ✓",
+   "en": "All angles uploaded ✓",
+   "src": "ui"
+  },
+  "ui.92693": {
+   "ar": "واتساب الشركة (بديل)",
+   "en": "Company WhatsApp (alternative)",
+   "src": "ui"
+  },
+  "ui.92694": {
+   "ar": "استغاثتك مفتوحة — التشغيل شايفها، وموقعك بيتبعت كل دقيقة.",
+   "en": "Your SOS is open — operations can see it, and your location is sent every minute.",
+   "src": "ui"
+  },
+  "ui.92695": {
+   "ar": "لو حصل حادث أو خطر: اضغط الزرار. التشغيل بيوصله تنبيه فوري + حادث مفتوح + موقعك، وبيفضل يتحدّث كل دقيقة.",
+   "en": "If an accident or danger happens: press the button. Operations get an instant alert, an open incident and your location, and it keeps updating every minute.",
+   "src": "ui"
+  },
+  "ui.92696": {
+   "ar": "تبعت استغاثة للتشغيل بموقعك دلوقتي؟",
+   "en": "Send an SOS to operations with your location now?",
+   "src": "ui"
+  },
+  "ui.92697": {
+   "ar": "استغاثة — بلّغ التشغيل دلوقتي",
+   "en": "SOS — notify operations now",
+   "src": "ui"
+  },
+  "ui.92698": {
+   "ar": "رحلات مستنية قبولك (",
+   "en": "Trips waiting for your acceptance (",
+   "src": "ui"
+  },
+  "ui.92699": {
+   "ar": "ارفع إيصال مصروف طريق",
+   "en": "Upload a road-expense receipt",
+   "src": "ui"
+  },
+  "ui.92700": {
+   "ar": "الإيصال (صورة أو PDF)",
+   "en": "The receipt (image or PDF)",
+   "src": "ui"
+  },
+  "ui.92701": {
+   "ar": "+ اقترح عربية",
+   "en": "+ Suggest a truck",
+   "src": "ui"
+  },
+  "ui.92702": {
+   "ar": "+ اقترح عربية على مالك",
+   "en": "+ Suggest a truck to an owner",
+   "src": "ui"
+  },
+  "ui.92703": {
+   "ar": "— اختار المالك —",
+   "en": "— choose the owner —",
+   "src": "ui"
+  },
+  "ui.92704": {
+   "ar": "ابعت الاقتراح للمالك",
+   "en": "Send the suggestion to the owner",
+   "src": "ui"
+  },
+  "ui.92705": {
+   "ar": "المالك *",
+   "en": "Owner *",
+   "src": "ui"
+  },
+  "ui.92706": {
+   "ar": "توقف السواق",
+   "en": "Stop the driver",
+   "src": "ui"
+  },
+  "ui.92707": {
+   "ar": "؟ هيتسجل باسمك.",
+   "en": "? It will be recorded under your name.",
+   "src": "ui"
+  },
+  "ui.92708": {
+   "ar": "سبب الإيقاف (مطلوب — بيتسجل في سجل النشاط ويوصل للتشغيل):",
+   "en": "Reason for stopping (required — recorded in the activity log and sent to operations):",
+   "src": "ui"
+  },
+  "ui.92709": {
+   "ar": "أوقف السواق",
+   "en": "Stop the driver",
+   "src": "ui"
+  },
+  "ui.92710": {
+   "ar": "بيانات حسابي",
+   "en": "My account details",
+   "src": "ui"
+  },
+  "ui.92711": {
+   "ar": "موانع:",
+   "en": "Blockers:",
+   "src": "ui"
+  },
+  "ui.92712": {
+   "ar": "التطبيقات والتحميل",
+   "en": "Apps and download",
+   "src": "ui"
+  },
+  "ui.92713": {
+   "ar": "دوس «أندرويد» ونزّل الملف وافتحه — أندرويد هيسألك تأكيد التثبيت من المتصفح، وده إجراء عادي لنفس التطبيق. ولو مش عايز تنزّل ملف، استخدم «نسخة الويب» على طول من غير أي تثبيت.",
+   "en": "Tap \"Android\", download the file and open it — Android will ask you to confirm installing from the browser, which is normal for the same app. If you would rather not download a file, use the \"web version\" straight away with no install.",
+   "src": "ui"
+  },
+  "ui.92714": {
+   "ar": "التطبيقين متاحين من الموقع: ملف أندرويد أو نسخة ويب. مش منشورين على جوجل بلاي أو آب ستور دلوقتي.",
+   "en": "Both apps are available from the site: an Android file or a web version. They are not on Google Play or the App Store right now.",
+   "src": "ui"
+  },
+  "ui.92715": {
+   "ar": "أو اعمل حساب عميل",
+   "en": "Or create a client account",
+   "src": "ui"
+  },
+  "ui.92716": {
+   "ar": "اطلب الرحلة — من غير حساب",
+   "en": "Request the trip — no account needed",
+   "src": "ui"
+  },
+  "ui.92717": {
+   "ar": "انسخ النص",
+   "en": "Copy the text",
+   "src": "ui"
+  },
+  "ui.92718": {
+   "ar": "افتح واتساب العميل",
+   "en": "Open the client's WhatsApp",
+   "src": "ui"
+  },
+  "ui.92719": {
+   "ar": "ده النص اللي اتولد (",
+   "en": "This is the generated text (",
+   "src": "ui"
+  },
+  "ui.92720": {
+   "ar": "· درجة",
+   "en": "· score",
+   "src": "ui"
+  },
+  "ui.92721": {
+   "ar": "). النظام مابيبعتش لوحده — ابعته وارجع سجّل.",
+   "en": ") The system does not send it by itself — send it, then come back and record it.",
+   "src": "ui"
+  },
+  "ui.92722": {
+   "ar": "مفيش رقم مسجل للعميل — سجّله من كارت العميل عشان يبقى للواتساب طريق.",
+   "en": "No phone number saved for the client — add it from the client card so WhatsApp has a way through.",
+   "src": "ui"
+  },
+  "ui.92723": {
+   "ar": "أيوه، اتبعت",
+   "en": "Yes, it was sent",
+   "src": "ui"
+  },
+  "ui.92724": {
+   "ar": "اعرض النص وسجّل الإرسال",
+   "en": "Show the text and record the send",
+   "src": "ui"
+  },
+  "ui.92725": {
+   "ar": "ارفض الشحن",
+   "en": "Reject the top-up",
+   "src": "ui"
+  },
+  "ui.92726": {
+   "ar": "الوزن أكبر من حمولة الشاحنة (",
+   "en": "The weight is more than the truck's capacity (",
+   "src": "ui"
+  },
+  "ui.92727": {
+   "ar": "لسه مااخترتش:",
+   "en": "Not chosen yet:",
+   "src": "ui"
+  },
+  "ui.92728": {
+   "ar": "اختار صورة أو PDF للإيصال",
+   "en": "Choose an image or PDF for the receipt",
+   "src": "ui"
+  },
+  "ui.92729": {
+   "ar": "اختار المالك",
+   "en": "Choose the owner",
+   "src": "ui"
+  },
+  "ui.92730": {
+   "ar": "لوحة الرأس مطلوبة",
+   "en": "Head plate is required",
+   "src": "ui"
+  },
+  "ui.92731": {
+   "ar": "إيقاف السواق لازم سبب مكتوب (٥ حروف على الأقل)",
+   "en": "Stopping a driver needs a written reason (at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.92732": {
+   "ar": "السواق عليه",
+   "en": "The driver has",
+   "src": "ui"
+  },
+  "ui.92733": {
+   "ar": "رحلة جارية — أكّد الإيقاف صريح (confirm_open) واكتب السبب، والتشغيل هيتنبه.",
+   "en": "A trip is running — confirm the stop explicitly (confirm_open) and write the reason, and operations will be alerted.",
+   "src": "ui"
+  },
+  "ui.92734": {
+   "ar": "إيقاف سواق عليه رحلة جارية",
+   "en": "Stopping a driver who has a running trip",
+   "src": "ui"
+  },
+  "ui.92735": {
+   "ar": "قنوات التواصل مع ديزل: واتساب، إيميل، طلب عرض سعر، ومتابعة شحنة — ولمين تلجأ لو تعطّلت في التسجيل.",
+   "en": "Ways to reach Diziel: WhatsApp, email, requesting a quote, and shipment tracking — and who to turn to if signup fails.",
+   "src": "ui"
+  },
+  "ui.92736": {
+   "ar": "عمود الموافقة التانية لسه ماتضافش على قاعدة البيانات — طبّق migration الحساب (ALTER TABLE owner_pay_accounts ADD COLUMN approved_by2 TEXT) الأول.",
+   "en": "The second-approval column is not on the database yet — apply the account migration (ALTER TABLE owner_pay_accounts ADD COLUMN approved_by2 TEXT) first.",
+   "src": "ui"
+  },
+  "ui.92737": {
+   "ar": "اترفعت صورة",
+   "en": "A photo was uploaded",
+   "src": "ui"
+  },
+  "ui.92738": {
+   "ar": "نتايج البحث",
+   "en": "Search results",
+   "src": "ui"
+  },
+  "ui.92739": {
+   "ar": "المفضلة",
+   "en": "Favourites",
+   "src": "ui"
+  },
+  "ui.92740": {
+   "ar": "طلب حذف",
+   "en": "Deletion request",
+   "src": "ui"
+  },
+  "ui.92741": {
+   "ar": "إيقاف المشاركة",
+   "en": "Stop sharing",
+   "src": "ui"
+  },
+  "ui.92742": {
+   "ar": "شغّل الجوب",
+   "en": "Run the job",
+   "src": "ui"
+  },
+  "ui.92743": {
+   "ar": "قدّم للاعتماد",
+   "en": "Submit for approval",
+   "src": "ui"
+  },
+  "ui.92744": {
+   "ar": "موافقة تانية",
+   "en": "Second approval",
+   "src": "ui"
+  },
+  "ui.92745": {
+   "ar": "الموافقة الأولى",
+   "en": "First approval",
+   "src": "ui"
+  },
+  "ui.92746": {
+   "ar": "بحث في كل البيانات",
+   "en": "Search all data",
+   "src": "ui"
+  },
+  "ui.92747": {
+   "ar": "نوع غير محدد",
+   "en": "Unspecified type",
+   "src": "ui"
+  },
+  "ui.92748": {
+   "ar": "شيله",
+   "en": "Remove it",
+   "src": "ui"
+  },
+  "ui.92749": {
+   "ar": "مرجع العميل / أمر الشراء",
+   "en": "Client reference / purchase order",
+   "src": "ui"
+  },
+  "ui.92750": {
+   "ar": "المصروف (نوع + مبلغ)",
+   "en": "The expense (type + amount)",
+   "src": "ui"
+  },
+  "ui.92751": {
+   "ar": "مرفوعة",
+   "en": "Uploaded",
+   "src": "ui"
+  },
+  "ui.92752": {
+   "ar": "ارفع الإيصال",
+   "en": "Upload the receipt",
+   "src": "ui"
+  },
+  "ui.92753": {
+   "ar": "النص الإنجليزي",
+   "en": "The English text",
+   "src": "ui"
+  },
+  "ui.92754": {
+   "ar": "زاوية",
+   "en": "Angle",
+   "src": "ui"
+  },
+  "ui.92755": {
+   "ar": "مصروف الطريق:",
+   "en": "Road expense:",
    "src": "ui"
   }
  }
