@@ -255,7 +255,7 @@ function homeHtml(base, raw) {
     // اللي server.js بياكلها قبل ما الدالة تشتغل، فالصفحة كانت بتطلع بدون canonical خالص.
     // دلوقتي بيتحط قبل </head> مباشرة — مش معتمد على علامة حد تاني.
     .replace('</head>', head + '\n</head>')
-    .replace('<div id="app"></div>', `<a class="dz-login-fab" href="/staff/" style="position:fixed;top:22px;left:20px;z-index:2147483000;display:inline-flex;align-items:center;background:#4CB3CD;color:#06121a;font:600 14px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;padding:11px 18px;border-radius:999px;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.35)">دخول لوحة التشغيل</a><div id="app">${s.html}</div>`);
+    .replace('<div id="app"></div>', `<div id="app"><div class="dz-ssr-staff" style="text-align:center;padding:6px 10px"><a href="/staff/" style="color:#0B2240;font:600 12px/1 system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;text-decoration:underline;opacity:.75">دخول لوحة التشغيل (للفريق)</a></div>${s.html}</div>`);
   return _homeOut.indexOf(head) >= 0 ? _homeOut : head + _homeOut;   // شبكة أمان: لو مفيش </head> الـhead بيتحط في الأول
 }
 
