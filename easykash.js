@@ -230,7 +230,7 @@ function verifyCallback(payload, secret, { onVariant } = {}) {
 
 // Turns a verified callback into the row Diziel's bol_payments already stores.
 // store: { has(ref): boolean, insert(row): void } — the caller wires it to the live table.
-function applyCallback({ payload, secret, expectedAmount, channelId = null, store, now = () => new Date(), mismatchPolicy = 'reject' }) {
+function applyCallback({ payload, secret, expectedAmount, channelId = null, store, now = () => new Date(), mismatchPolicy = 'flag' }) {   // ٢٥ ديسمبر ٢٠٢٦ (أمر main · EASYCASH-FEE-NOT-ON-CLIENT): الافتراضي بقى flag — فرق أكبر من سماحية الرسم بيتسجل «معلقة» بمبلغه المستلم بدل ما يرمي AMOUNT_MISMATCH ويضيّع دفعة حقيقية. مسار برود (server.js:1556) كان بيبعت flag أصلاً، فمفيش تغيير في السلوك الحيّ.
   if (!store || typeof store.has !== 'function' || typeof store.insert !== 'function') {
     throw fail('NO_STORE', 'store مطلوب (has/insert)');
   }
