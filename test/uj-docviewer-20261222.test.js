@@ -17,13 +17,21 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== unde
 // الإعفاء معناه «البيئة مش قادرة تشغّل الفحص»، مش «الفحص عدّى». لو ٣٫٩ موجود الفحص بيشتغل كامل.
 (function envGate() {
   if (String(process.env.DZ_FORCE_PY39_OK || '') === '1') return;
-  const cands = [process.env.DIZIEL_PYTHON, '/opt/alt/python39/bin/python3.9', '/usr/bin/python3.9', '/usr/local/bin/python3.9', '/opt/venv/sockfence/bin/python3.9'].filter(Boolean);
-  for (const c of cands) {
-    try { fs.accessSync(c, fs.constants.X_OK); } catch (e) { continue; }
-    const r = cp.spawnSync(c, ['-c', 'import sys;sys.path.insert(0,"' + path.join(__dirname, '..', 'pylibs') + '");import PIL.Image;print("OK")'], { encoding: 'utf-8', timeout: 20000 });
+  // نفس اختيار docacl.js: (مفسّر + مجلد مكتبات) لازم يحمّلوا PIL فعلاً. 3.9+pylibs المبندل، أو 3.11+pylibs311.
+  const home = process.env.HOME || '';
+  const pairs = [
+    { bin: process.env.DIZIEL_PYTHON || '', lib: process.env.DIZIEL_PYLIB || '' },
+    { bin: '/opt/alt/python39/bin/python3.9', lib: path.join(__dirname, '..', 'pylibs') },
+    { bin: '/usr/bin/python3.9', lib: path.join(__dirname, '..', 'pylibs') },
+    { bin: '/opt/alt/python311/bin/python3.11', lib: home + '/pylibs311' }
+  ];
+  for (const c of pairs) {
+    if (!c.bin) continue;
+    try { fs.accessSync(c.bin, fs.constants.X_OK); } catch (e) { continue; }
+    const r = cp.spawnSync(c.bin, ['-c', 'import PIL, PIL.ImageDraw, PIL.ImageFont; print("OK")'], { encoding: 'utf-8', timeout: 25000, env: Object.assign({}, process.env, { PYTHONPATH: c.lib }) });
     if (r && r.status === 0 && String(r.stdout || '').indexOf('OK') >= 0) return;
   }
-  console.log('SKIP(ENV_NO_PY39): مفيش python 3.9 يقدر يحمّل pylibs/PIL — docmark.py مش قابل للقياس في البيئة دي');
+  console.log('SKIP(ENV_NO_PY39): مفيش (python + PIL) شغالين — docmark.py مش قابل للقياس في البيئة دي');
   process.exit(2);
 })();
 const DIR = path.join(os.homedir(), '.dz-test-uj-docviewer-' + process.pid);
