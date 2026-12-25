@@ -136,11 +136,27 @@ jobs:
           for f in "${CJSS[@]}"; do runone "$f" 180 js; done
           if [ "$HAS_SH" -eq 1 ]; then runone test/evidence-gate.test.sh 180 sh; fi
 
+          # سويب الانحدار — مش ملف test/*.js، بيتشغّل على قاعدة مزروعة زي regression.yml
+          DD="$RUNNER_TEMP/dz-test-restore-ci"; mkdir -p "$DD"; : > "$DD/.drill"; : > "$DD/app.db"
+          DATA_DIR="$DD" timeout -k 5 1500 node test/regression/sweep.js > "$RUNNER_TEMP/sweep.out" 2>&1
+          src=$?
+          gates=2
+          if [ "$src" -eq 0 ]; then
+            emit "GATE OK test/regression/sweep.js"
+          else
+            serr=$(grep -m1 -E 'CRASH|Error|✗|FAIL' "$RUNNER_TEMP/sweep.out" | tr -d '\r' | cut -c1-300)
+            [ -n "$serr" ] || serr=$(grep -v '^[[:space:]]*$' "$RUNNER_TEMP/sweep.out" | tail -2 | tr -d '\r' | tr '\n' ' ' | cut -c1-300)
+            emit "GATE FAIL test/regression/sweep.js rc=$src :: $serr"
+            NONOK="${NONOK}GATE-FAIL test/regression/sweep.js rc=${src} :: ${serr}\n"
+            bad=$((bad+1))
+          fi
+
           emit "NOT_RUN test/run-all.js reason=\"aggregator: refuses any path outside /home/u203575446/domains/test.diziel.app and needs a seeded 548-table template DB\""
           emit "NOT_RUN test/documents.test.js reason=\"excluded by standing decision 2026-12-21: needs a loopback HTTP server; counts as SKIP, not a pass\""
           for f in test/_*.js; do [ -e "$f" ] && emit "NOT_RUN $f reason=helper"; done
 
           emit "RUN_ALL_JS_NOT_RUN reason=\"path guard + seeded template DB — the aggregator itself did not run\""
+          emit "GATES_RAN=2/2 (scripts/i18n-logic-values.js · test/regression/sweep.js) — مش محسوبين في files_ran"
           emit "RUN_SUMMARY files_ran=$ran/$total failed=$bad skipped=$skip crashed=$crash ok=$ok"
           emit "===== NON-OK ====="
           printf "%b" "$NONOK" | tee -a "$R"
