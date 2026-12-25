@@ -3678,7 +3678,11 @@ const SETTINGS_STEPUP = ['account_password'];
   if (await require('./workorder').route({ res, p, method, u, send, forbid, nf })) return;            // حساب أمر الشغل + تقرير الربحية للإدارة
   if (await PL.route({ req, res, url, p, method, u, send, forbid, nf })) return;
   if (await SQ.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf,
-    createOffer: (body) => { const { out, after } = prepare('offers', body, u, null); const c = D.insert('offers', out, u.username); if (after) after(c); return c; } })) return;   // التحويل للعمليات: الطلب يمر على التحقق والاعتماد نفسه الخاص بالطلب العادي // عروض الأسعار للعملاء (المبيعات)
+    createOffer: (body) => { const { out, after } = prepare('offers', body, u, null); const c = D.insert('offers', out, u.username); if (after) after(c);
+      // TG-05 (2026-12-25): تنبيه غرفة التحكم على طلب جديد. الموديول كان موجود (ops/offeralert.js) ومحدش بيناديه،
+      // فالطلب ممكن يقعد ساعات من غير ما حد في التشغيل يشوفه. تقريري: فشل التنبيه مايوقفش حفظ الطلب.
+      try { Promise.resolve(require('./ops/offeralert').notifyNewOffer({ code: c, row: Object.assign({}, out, { code: c }) })).catch(() => { }); } catch (e) { }
+      return c; } })) return;   // التحويل للعمليات: الطلب يمر على التحقق والاعتماد نفسه الخاص بالطلب العادي // عروض الأسعار للعملاء (المبيعات)
   if (await require('./site').route({ res, p, method, u, send, forbid })) return;   // استخدام الموقع العام (للإدارة)
   if (await require('./automation').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;   // الأتمتة: رسايل مجدولة وتلقائية (للإدارة)
   if (await require('./activity').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // نشاطات وتذكيرات الفرص والمهام
