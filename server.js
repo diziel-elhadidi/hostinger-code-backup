@@ -4799,7 +4799,11 @@ function serveStatic(req, res, url) {
     res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'] }));
     return res.end(stampV(html));
   }
-  const mf = pth.match(/^\/app-manifest\/([a-z]+)\.json$/); if (mf && (APPS[mf[1]] || mf[1] === 'site')) { const mo = manifest(mf[1]); mo.related_applications = [{ platform: 'webapp', url: 'https://' + String(req.headers.host || '').replace(/[^\w.:-]/g, '') + '/app-manifest/' + mf[1] + '.json' }];   // p54h20: لكي يعرف getInstalledRelatedApps أن التطبيق مثبت (عيب المالك 51669399 عبر Main)
+  // MANIFEST-404 (2026-12-25): التطبيق المثبّت والمتصفح بيطلبو /manifest.json (و/manifest.webmanifest) وكانوا 404 —
+  // المانيفست كان بيتخدم على /app-manifest/<app>.json بس. الاتنين بقوا يخدموا مانيفست الموقع نفسه، وrelated_applications
+  // بيفضل مشير على المسار الرسمي /app-manifest/site.json عشان هوية التطبيق المثبّت متتفرّقش على مسارين.
+  const _mfAlias = /^\/(manifest\.json|manifest\.webmanifest)$/.test(pth);
+  const mf = _mfAlias ? [null, 'site'] : pth.match(/^\/app-manifest\/([a-z]+)\.json$/); if (mf && (APPS[mf[1]] || mf[1] === 'site')) { const mo = manifest(mf[1]); mo.related_applications = [{ platform: 'webapp', url: 'https://' + String(req.headers.host || '').replace(/[^\w.:-]/g, '') + (_mfAlias ? '/app-manifest/site.json' : '/app-manifest/' + mf[1] + '.json') }];   // p54h20: لكي يعرف getInstalledRelatedApps أن التطبيق مثبت (عيب المالك 51669399 عبر Main)
       res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'application/manifest+json; charset=utf-8' })); return res.end(JSON.stringify(mo)); }
   if (APPS[seg] && pth === '/' + seg) { res.writeHead(302, { Location: `/${seg}/` }); return res.end(); }
   const app = APPS[seg] && pth === `/${seg}/` ? seg : null;

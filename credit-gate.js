@@ -11,70 +11,21 @@ const CASH_TERMS = ['immediate', 'on_delivery', 'advance', 'cash', 'فوري', '
 function termsClass(v) { const s = String(v == null ? '' : v).trim(); if (!s) return 'unknown'; return CASH_TERMS.includes(s) ? 'cash' : 'credit'; }
 const r2 = (v) => Math.round(v * 100) / 100;
 
-// قرار محمد 2026-12-22 (أمر 046 — عبر main): مفيش ائتمان عملاء في النظام.
-// جداول الديون والأقساط (credit_notes · debt_plans · debt_installments · debt_invoices) مابتمنعش أي عميل،
-// فقبول العرض (وبعده النقلة) مايتقفلش بسبب أقساط. الدالة بترجع مسموح من أول سطر ومن غير أي حساب.
-//
-// CREDIT-GATE-REMOVED-UNLOGGED (٢٥ ديسمبر ٢٠٢٦ — أمر main): «البوابة اتشالت» مايبقاش تجاوز صامت.
-//   (١) مصدر واحد لتعطيل البوابة = إعداد النظام credit_gate_off. القيمة الافتراضية 'off' معناها البوابة شغالة؛
-//       التعطيل تحويل صريح من شاشة الإعدادات بصلاحية (owner/admin) وبيتسجل في audit — الشاشة في server.js.
-//   (٢) كل مرة البوابة بتتخطى (الفحص اتنادى والبابة مطفية) بتتكتب في audit: مين · امتى · النقلة · المبلغ · سبب التخطي،
-//       بنفس شكل تجاوزات بوابات الصرف التانية — عشان أي حد يشيل البوابة يبان اسمه وسببه.
-//   (٣) evaluate نفسها ما اتلمستش: منطق الحد والكاش والرصيد الدائن زي ما هو.
-const GATE_FLAG = 'credit_gate_off';
-const GATE_TRUE = ['on', 'true', '1', 'yes', 'نعم', 'مفعل'];
-function gateOff() {
-  try {
-    const s = D.getSettings() || {};
-    const v = String(s[GATE_FLAG] == null ? 'off' : s[GATE_FLAG]).trim().toLowerCase();
-    return GATE_TRUE.includes(v);
-  } catch (e) { return false; }   // قاعدة مش مقروءة = البوابة شغالة، مش مطفية بالغلط
-}
-// سطر تدقيق لكل تخطي — مين وامتى والنقلة والمبلغ والسبب
-function skipAudit(o) {
-  const x = o || {};
-  try {
-    D.audit(String(x.user || x.by || 'system').slice(0, 80), 'credit_gate_skip', x.operation ? 'operations' : 'parties',
-      String(x.client || x.operation || ''), {
-        at: new Date().toISOString(),
-        operation: x.operation || null,
-        client: x.client || null,
-        amount: Number.isFinite(+x.amount) ? +x.amount : null,
-        reason: String(x.reason || 'credit_gate_off=on من إعدادات النظام').slice(0, 300),
-        source: x.source || 'credit-gate.check',
-      });
-  } catch (e) { /* التدقيق مايوقفش العملية */ }
-}
-function check(clientCode, value, opts) {
-  const off = gateOff();
-  if (off) { skipAudit({ user: opts && (opts.user || opts.by), client: clientCode, amount: value, operation: opts && opts.operation, reason: opts && opts.reason }); return { ok: true, over: false, limit: null, after: null, gate_off: off, skipped: off }; }
-  // ٢٥ ديسمبر ٢٠٢٦: كانت ترجّع «مفيش تجاوز» دايمًا (stub قديم) — يعني البوابة مش بتشتغل على
-  // مسار قبول الطلب. دلوقتي بتفوّض التقييم الحقيقي (evaluate) والبوابة مطفية بس بتتخطى بتدقيق.
-  // الوسيط الأول ممكن يكون كود عرض (زي ما مسار قبول الطلب بينادي) — نجيبه ونقيّم بعميله وقيمته
-  let _client = clientCode, _val = value;
-  // ٢٥ ديسمبر ٢٠٢٦ (CREDIT-GATE-IS-DOC-NOT-GATE): شرط الدفع كان بيتقرا من opts بس. مسار قبول
-  // الطلب بينادي check(كود العرض) من غير opts، فالطلب «عند التسليم» كان بيتعامل كأنه آجل ويتقفل
-  // بسقف مش بتاعه. دلوقتي شروط الدفع بتتاخد من العرض نفسه لو مش متمرّرة.
-  let _terms = opts && opts.payTerms;
-  try {
-    const _o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(clientCode || ''));
-    if (_o && _o.client) { _client = _o.client; if (_val == null) _val = orderValue(_o); if (_terms == null) _terms = _o.pay_terms; }
-  } catch (e) { /* مش عرض = نكمّل بالكود زي ما هو */ }
-  const _opts = Object.assign({}, opts || {}, { payTerms: _terms });
-  const ev = evaluate(_client, _val, _opts);
-  if (!ev) return { ok: true, over: false, limit: null, after: null, gate_off: false, skipped: false };
-  // نسبة التعرّض = الالتزام بعد الطلب ÷ الحد — الرقم اللي البوابة بتتكلم بيه في الرسالة،
-  // وكان محسوب جوه نص الرسالة بس ومش راجع في الحكم.
-  if (ev.ratio === undefined) ev.ratio = (ev.limit > 0 && ev.after != null) ? Math.round(ev.after / ev.limit * 100) / 100 : null;
-  return Object.assign({ gate_off: false, skipped: false }, ev);
-}
-// تعطيل/تشغيل البوابة — من شاشة الإعدادات بس (الصلاحية في server.js). كل تحويل بيتسجل.
-function setGateOff(on, user) {
-  const before = gateOff() ? 'on' : 'off';
-  const v = on ? 'on' : 'off';
-  D.setSetting(GATE_FLAG, v, user);   // setSetting بيسجل setting_update لوحده
-  try { D.audit(String(user || 'system'), on ? 'credit_gate_disabled' : 'credit_gate_enabled', 'settings', GATE_FLAG, { before, after: v }); } catch (e) { /* التدقيق مايوقفش الحفظ */ }
-  return { ok: true, credit_gate_off: v };
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — بيلغي أمر ٠٤٦ في النقطة دي): البوابة **شغالة** على قبول العرض (والفاتورة كمان).
+//   الحد صفر ⇒ الآجل مرفوض والكاش بيعدي · فوق الحد ⇒ منع · داخل الحد ⇒ عدّي.
+//   (٠٤٦ كان «مفيش ائتمان عملاء… قبول العرض مايتقفلش بسبب أقساط» — محمد لغاه هنا بنص «قرار ٨:٢٩ أحدث»).
+//   evaluate() هو الحساب الوحيد؛ الدالة دي بس بتوصّله بالعرض وبتقول ممنوع ولا لأ حسب وضع البوابة.
+//   mode() = block افتراضيًا؛ warn بيسجّل ويعدّي؛ off بيطفي البوابة (للتشغيل التدريجي).
+function check(offerCode) {
+  let o = null;
+  try { o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(offerCode || '')); }
+  catch (e) { return { ok: false, blocked: false, over: false, code: 'CREDIT_GATE_UNAVAILABLE', message: 'قراءة العرض فشلت فمش قادرين نحسب حد الائتمان: ' + String((e && e.message) || e).slice(0, 160) }; }
+  if (!o) return { ok: false, blocked: false, over: false, code: 'OFFER_NOT_FOUND', message: 'العرض ' + String(offerCode || '') + ' غير موجود' };
+  const ev = evaluate(o.client, orderValue(o), { payTerms: o.pay_terms });
+  if (!ev) return { ok: false, blocked: false, over: false, code: 'CREDIT_UNKNOWN_CLIENT', client: o.client, message: 'العميل ' + String(o.client || '') + ' مش موجود في الحسابات — مش قادرين نحسب حده' };
+  const md = mode(), over = !!ev.over, blocked = over && md === 'block';
+  return Object.assign({}, ev, { ok: !blocked, blocked, over, mode: md,
+    code: blocked ? 'CREDIT_OVER_LIMIT' : over ? 'CREDIT_OVER_WARN' : 'OK' });
 }
 
 // قرار main ٢٢ ديسمبر ٢٠٢٦: الالتزام الائتماني بيعدّ كل النقلات غير الملغاة، معتمدة أو لأ.
@@ -98,7 +49,10 @@ function holdValue(R, clientCode) {
 // ---- حساب قيمة الالتزام من صف عرض (جديد أو موجود) بنفس قواعد pricePerTruck ----
 function orderValue(o) {
   if (!o) return 0;
-  const p = N(o.price), up = N(o.unit_price), tons = N(o.tons), trucks = N(o.trucks_needed) > 0 ? N(o.trucks_needed) : 1;
+  let p = N(o.price), up = N(o.unit_price), tons = N(o.tons), trucks = N(o.trucks_needed) > 0 ? N(o.trucks_needed) : 1;
+  // ٢٥ ديسمبر ٢٠٢٦: عرض من غير price (سعره في c_rate/client_price زي صفوف كتير) كان بيتحسب **صفر**،
+  // فالبوابة كانت تشوف الطلب بقيمة ٠ وتعدّيه. القيمة دلوقتي من price، وإلا c_rate/client_price.
+  if (!(p > 0)) p = N(o.c_rate != null ? o.c_rate : o.client_price);
   let per = p;
   if (up > 0 && require('./statuskeys').isTonUnit(o.unit) && tons > 0) per = r2(up * (tons / trucks));
   return r2(N(per) * trucks);
@@ -150,18 +104,18 @@ function evaluate(clientCode, value, opts) {
   const order = r2(N(value));
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
-  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — عبر main): الائتمان الافتراضي صفر لكل عميل.
-  // عميل ائتمانه صفر ⇒ مفيش أي حاجة: لا تحذير ولا وقف ولا سطر تدقيق (حتى لو بيدفع آجل).
-  if (!(limit > 0)) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: false, warn: false, info: false, terms, msg: null, status: p.credit_status || null };
-  // عميل آجل بأيام متفق عليها ⇒ معلومة بس (credit_info): مش تحذير ومش وقف.
-  const _days = N(p.credit_days);
-  if (_days > 0) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: after > limit, warn: false, info: true, terms, credit_days: _days,
-    msg: 'العميل ' + (p.name || clientCode) + ' له آجل متفق عليه ' + _days + ' يوم — الالتزام الحالي ' + after.toLocaleString('en-US') + ' على حد ' + limit.toLocaleString('en-US') + '.', status: p.credit_status || null };
-  // بيع كاش/عند التسليم: لا ائتمان، والسقف لا يمنعه
+  // قرار محمد ٢٥ ديسمبر ٨:٢٩م: الكاش/عند التسليم دايمًا يعدّي — مفيش مخاطرة آجل، فمنقراش حد العميل خالص.
   if (terms === 'cash') {
     return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: false, terms,
       msg: 'العميل ' + (p.name || clientCode) + ' بيدفع ' + String((opts && opts.payTerms) || '') + ' — لا يوجد ائتمان على هذا الطلب.', status: p.credit_status || null };
   }
+  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — عبر main): الائتمان الافتراضي صفر لكل عميل.
+  // عميل ائتمانه صفر ⇒ مفيش أي حاجة: لا تحذير ولا وقف ولا سطر تدقيق (حتى لو بيدفع آجل).
+  // عميل آجل بأيام متفق عليها ⇒ معلومة بس (credit_info): مش تحذير ومش وقف.
+  const _days = N(p.credit_days);
+  if (_days > 0 && limit > 0) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: after > limit, warn: false, info: true, terms, credit_days: _days,
+    msg: 'العميل ' + (p.name || clientCode) + ' له آجل متفق عليه ' + _days + ' يوم — الالتزام الحالي ' + after.toLocaleString('en-US') + ' على حد ' + limit.toLocaleString('en-US') + '.', status: p.credit_status || null };
+  // بيع كاش/عند التسليم: لا ائتمان، والسقف لا يمنعه
   // الحد > 0: اسمح حتى الحد. الحد = 0 (أو غير مسجل): ممنوع أي بيع بالأجل،
   // إلا اللي مغطّى برصيد دائن فعلي (دفعة مقدمة معتمدة) — الفلوس اللي دفعها العميل مش ائتمان.
   // الدفعة المقدمة: إيصالات دفع معتمدة **غير مرتبطة بنقلة** = فلوس عندنا للعميل.
@@ -178,7 +132,9 @@ function evaluate(clientCode, value, opts) {
   if (limit <= 0 && !over) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, terms, credit, msg: 'العميل ' + (p.name || clientCode) + ' دافع مقدّم ' + credit.toLocaleString('en-US') + ' — الطلب مغطّى بالرصيد الدائن.', status: p.credit_status || null };
   const msg = limit > 0
     ? 'العميل ' + (p.name || clientCode) + ' بعده سيصبح هذا الالتزام عليه ' + after.toLocaleString('en-US') + ' على حد ائتمان ' + limit.toLocaleString('en-US') + ' (×' + (Math.round(after / limit * 100) / 100) + ').'
-    : 'حد ائتمان العميل ' + (p.name || clientCode) + ' صفر — البيع بالأجل ممنوع. وثّق بياناته وقيّمه وارفع حده الأول، أو خلّي الدفع كاش/عند التسليم.';
+    : (p.credit_limit == null || String(p.credit_limit).trim() === '')
+      ? 'مفيش حد ائتماني متسجل للعميل ' + (p.name || clientCode) + ' — البيع بالأجل ممنوع لحد ما يتسجل حد. الحد: غير محدد · المستحق الحالي ' + open.toLocaleString('en-US') + ' · قيمة العرض ' + order.toLocaleString('en-US') + ' · الإجمالي بعدها ' + after.toLocaleString('en-US') + ' · الشروط ' + String((opts && opts.payTerms) || '—') + ' · الأيام ' + String(N(p.credit_days) || 0) + '.'
+      : 'العميل ' + (p.name || clientCode) + ' حده صفر — مفيش آجل. الحد: 0 · المستحق الحالي ' + open.toLocaleString('en-US') + ' · قيمة العرض ' + order.toLocaleString('en-US') + ' · الإجمالي بعدها ' + after.toLocaleString('en-US') + ' · الشروط ' + String((opts && opts.payTerms) || '—') + ' · الأيام ' + String(N(p.credit_days) || 0) + '.';
   // warn في أول التزام على العميل (مفيش التزام سابق) — ومبيتوقفش أبدًا في وضع warn.
   const first = r2(open) === 0;
   return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over, warn: first, info: false, first, msg, terms, status: p.credit_status || null };
@@ -186,5 +142,41 @@ function evaluate(clientCode, value, opts) {
 
 // وضع البوابة: block (افتراضي — قرار محمد ٢٥ ديسمبر ٢٠٢٦ ٥:١٢ م «منع فوق الحد») يوقف العملية،
 // warn يسجل تنبيهًا فقط ويترك العملية تمر، off يقفل البوابة. القيمة الغلط = الافتراضي (منع).
+const GATE_FLAG = 'credit_gate_off';
+const GATE_TRUE = ['on', 'true', '1', 'yes', 'نعم', 'مفعل'];
+function gateOff() {
+  try {
+    const s = D.getSettings() || {};
+    const v = String(s[GATE_FLAG] == null ? 'off' : s[GATE_FLAG]).trim().toLowerCase();
+    return GATE_TRUE.includes(v);
+  } catch (e) { return false; }   // قاعدة مش مقروءة = البوابة شغالة، مش مطفية بالغلط
+}
+// سطر تدقيق لكل تخطي — مين وامتى والنقلة والمبلغ والسبب
+function skipAudit(o) {
+  const x = o || {};
+  try {
+    D.audit(String(x.user || x.by || 'system').slice(0, 80), 'credit_gate_skip', x.operation ? 'operations' : 'parties',
+      String(x.client || x.operation || ''), {
+        at: new Date().toISOString(),
+        operation: x.operation || null,
+        client: x.client || null,
+        amount: Number.isFinite(+x.amount) ? +x.amount : null,
+        reason: String(x.reason || 'credit_gate_off=on من إعدادات النظام').slice(0, 300),
+        source: x.source || 'credit-gate.check',
+      });
+  } catch (e) { /* التدقيق مايوقفش العملية */ }
+}
+function setGateOff(on, user) {
+  const before = gateOff() ? 'on' : 'off';
+  const v = on ? 'on' : 'off';
+  D.setSetting(GATE_FLAG, v, user);   // setSetting بيسجل setting_update لوحده
+  try { D.audit(String(user || 'system'), on ? 'credit_gate_disabled' : 'credit_gate_enabled', 'settings', GATE_FLAG, { before, after: v }); } catch (e) { /* التدقيق مايوقفش الحفظ */ }
+  return { ok: true, credit_gate_off: v };
+}
+
+// قرار main ٢٢ ديسمبر ٢٠٢٦: الالتزام الائتماني بيعدّ كل النقلات غير الملغاة، معتمدة أو لأ.
+// السبب: compute.js:408 بيصفّر cinv/sinv لحد الموافقة الإدارية، فالنقلة اللي اتلتزم بيها فعلًا
+// مش بتظهر في balance — وسقف ائتمان مش بيعدّ الالتزام = سقف مش موجود.
+// مش بنعدّ العرض اللي ليه wo_quote لأنه أصلا محسوب في open_wo_value.
 function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'block').trim().toLowerCase(); return (m === 'block' || m === 'warn' || m === 'off') ? m : 'block'; }
 module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG };

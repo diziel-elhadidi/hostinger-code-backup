@@ -265,7 +265,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const applies = st >= NUM.LOAD && st < NUM.MOVE_UNLOAD;   // من التحميل لحد ما التحرك للتسليم يتسجل
     const cond = []; const add = (key, label, ok, why) => cond.push({ key, label, ok: !!ok, why: ok ? null : (why || null) });
     if (custodyRequired(o)) add('custody_rec', 'العهدة مسجّلة على النقلة (٩)', has(code, NUM.CUSTODY), 'على النقلة عهدة: سجّل «عهدة» (٩) الأول');
-    let g = null; try { g = require('./custodyflow').gate(code); } catch (e) { g = null; }
+    // fail-closed (قرار main): فشل قراءة بوابة العهدة = النقلة مش تتحرك.
+    // قبل كده كان catch (e) { g = null; } فالشرط بيختفي من القائمة و can_move يطلع true بالسكوت.
+    let g = null;
+    try { g = require('./custodyflow').gate(code); }
+    catch (e) { add('cust_failed', 'بوابة العهدة', false, 'فحص بوابة العهدة فشل (' + String((e && e.message) || e).slice(0, 120) + ') — مش هنسمح بالتحرك قبل ما تتضح'); }
     if (g && g.required) (g.conditions || []).forEach((c) => add('cust_' + c.key, c.label, c.ok, c.reason));
     const blockers = cond.filter((c) => !c.ok);
     return send(res, 200, { code, stage_no: st, applies, can_move: applies && blockers.length === 0, conditions: cond, blockers }), true;

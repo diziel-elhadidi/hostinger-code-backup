@@ -36,7 +36,7 @@ async function route(ctx) {
   try { body = (await readBody(req)) || {}; } catch (e) { body = {}; }
   const action = String(body.action || '');
   if (!['claim', 'accept', 'reject'].includes(action)) { deny('offers_accept_denied', 'action', { action: action }); throw bad('action لازم تكون claim أو accept أو reject'); }
-  const row = D.db.prepare('SELECT code,status,ops_owner FROM offers WHERE code=?').get(code);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
+  const row = D.db.prepare('SELECT code,status,ops_owner,pay_terms FROM offers WHERE code=?').get(code);   // pay_terms: بوابة OFFERS-EMPTY-PAY-TERMS بتقراه من الصف ده   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   if (!row) { deny('offers_accept_denied', 'notfound'); throw nf('الطلب غير موجود'); }
   if (!OPEN_STATUSES.includes(String(row.status || ''))) { deny('offers_accept_denied', 'status', { status: row.status }); throw bad('الطلب ليس في حالة مفتوحة (' + row.status + ')'); }
   const at = D.now();
@@ -93,23 +93,38 @@ async function route(ctx) {
       throw bad('السعر (' + g.price + ') أقل من التكلفة المتوقعة (' + g.cost + ' — ' + g.src + '). لو لازم تقبله اكتب سبب القبول تحت التكلفة (٥ حروف على الأقل).');
     }
     if (isBelow) deny('offers_accept_below_cost_override', 'override', { price: g.price, cost: g.cost, src: g.src, reason: whyBelow });
-    //     2026-12-10 (البند ٣): حد الائتمان — الطلب الذي سيتجاوز الحد يحتاج موافقة مكتوبة وتُسجَّل
-    let cg = null; try { const _CG = require('./credit-gate'); const _of = D.db.prepare('SELECT * FROM offers WHERE code=?').get(code); cg = _CG.check(_of && _of.client, _CG.orderValue(_of || {})); } catch (e) { if (process.env.DZ_DEBUG_CG) console.error('cg', e && e.message); }   // ٢٥ ديسمبر: البوابة كانت بتتنادى بكود العرض مش بكود العميل — فماكانتش بتلاقي حد
-    const isOver = !!(cg && cg.ok && cg.over);
-    if (isOver && whyBelow.length < 5) {
-      deny('offers_accept_credit_over', 'credit_over', { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, ratio: cg.ratio });
-      throw bad('العميل ' + (cg.client_name || cg.client) + ' بعده سيكون هذا الطلب عليه ' + cg.after + ' على حد ائتمان ' + cg.limit + ' (×' + cg.ratio + '). لن يُقبل بدون سبب مكتوب — اكتب السبب في نفس الخانة.');
+    //     ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٨:٢٩م — بيلغي ٠٤٦ في النقطة دي): بوابة حد الائتمان شغالة على قبول العرض.
+    //     الحد صفر ⇒ الآجل مرفوض والكاش بيعدي · فوق الحد ⇒ منع (٤٠٢) · داخل الحد ⇒ عدّي.
+    //     مفيش «قبول بسبب مكتوب» بعد كده: قرار محمد «منع»، والقرار القديم اتلغى.
+    // ٢٥ ديسمبر (fail-closed): كان catch (e) { cg = null; } والكود بيكمّل ويقبل العرض — يعني بوابة الائتمان
+    // بتعدّي في السكوت لو حساب الحد وقع. الفشل بقى ٤٠٩ CREDIT_UNEVALUABLE، نفس مسار cg.ok === false تحت.
+    let cg = null;
+    try { cg = require('./credit-gate').check(code); }
+    catch (e) {
+      const _why = String((e && e.message) || e).slice(0, 160);
+      deny('offers_accept_credit_unevaluable', 'credit_gate_error', { reason: _why });
+      const e409 = new Error('بوابة الائتمان مش قادرة تحسب الحد (' + _why + ') — مش هنقبل العرض قبل ما تتضح.');
+      e409.status = 409; e409.code = 'CREDIT_UNEVALUABLE'; throw e409;
     }
-    if (isOver) deny('offers_accept_credit_override', 'override', { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, ratio: cg.ratio, reason: whyBelow });
+    if (cg && cg.blocked) {
+      deny('offers_accept_credit_blocked', 'credit_blocked', { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, terms: cg.terms, mode: cg.mode });
+      const e402 = new Error(String(cg.msg || '') + ' — الحد ' + String(cg.limit) + ' والطلب بيوصّل الالتزام لـ' + String(cg.after) + '. ارفع حد العميل أو خلّي الدفع كاش/عند التسليم.');
+      e402.status = 402; e402.code = 'CREDIT_OVER_LIMIT'; e402.extra = { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, terms: cg.terms };
+      throw e402;
+    }
+    if (cg && cg.ok === false && cg.code !== 'CREDIT_OVER_WARN') {
+      // مش قادرين نحسب الحد (عرض مش موجود / عميل مش في الحسابات / قراءة فشلت) — منعدّيش في السكوت
+      deny('offers_accept_credit_unevaluable', String(cg.code || 'credit_unevaluable'), { reason: cg.message || null });
+      const e409 = new Error('بوابة الائتمان مش قادرة تحسب الحد: ' + String(cg.message || cg.code || '') + ' — مش هنقبل العرض قبل ما تتضح.');
+      e409.status = 409; e409.code = cg.code || 'CREDIT_UNEVALUABLE';
+      throw e409;
+    }
+    const isOver = !!(cg && cg.over);
     const noteParts = [];
     if (isBelow) noteParts.push('قبول تحت التكلفة: ' + whyBelow);
-    if (isOver) noteParts.push('تجاوز حد الائتمان: ' + whyBelow + ' (بعد الطلب ' + cg.after + ' على حد ' + cg.limit + ')');
-    // 2026-12-25 (قرار محمد ٦:٤٥ م): بوابة اعتماد السعر على الانتقال لـ«تم الاتفاق» — من البوابة كمان.
-    // القبول ده بيكتب الحالة بـSQL مباشر (مش D.update)، فالبوابة بتتنادى هنا صراحةً.
-    try { require('./priceapprove').requireApproved(D.db.prepare('SELECT code, price, unit_price FROM offers WHERE code=?').get(code)); }
-    catch (e1) { deny('offers_accept_denied', 'price_not_approved', { price: row.price, status: row.status }); throw e1; }
+    if (isOver) noteParts.push('تجاوز حد الائتمان (وضع ' + String(cg.mode || '') + '): بعد الطلب ' + cg.after + ' على حد ' + cg.limit);
     D.db.prepare("UPDATE offers SET status='تم الاتفاق', approval='معتمد', approval_by=?, approval_at=?, approval_note=? WHERE code=?").run(me, at, noteParts.length ? noteParts.join(' · ') : null, code);
-    D.audit(me, 'offers_accept', 'offers', code, { ip: ip || null, from: row.status, price: g ? g.price : null, cost: g ? g.cost : null, below: isBelow, credit_over: isOver, credit_after: cg && cg.ok ? cg.after : null, credit_limit: cg && cg.ok ? cg.limit : null });
+    D.audit(me, 'offers_accept', 'offers', code, { ip: ip || null, from: row.status, price: g ? g.price : null, cost: g ? g.cost : null, below: isBelow, credit_over: isOver, credit_mode: cg && cg.mode || null, credit_after: cg ? cg.after : null, credit_limit: cg ? cg.limit : null, credit_terms: cg ? cg.terms : null });
     send(res, 200, { ok: true, code: code, action: 'accept', status: 'تم الاتفاق', next: '#/offers/' + encodeURIComponent(code) });
     return true;
   }
