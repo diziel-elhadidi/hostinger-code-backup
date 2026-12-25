@@ -41,13 +41,6 @@
     var isStale = function (t) { return !!(t && t.last && (t.last.stale || t.last.state === 'stale')); };
     var avail = trucks.filter(function (t) { return !isStale(t); });
     var nearest = avail.length ? avail[0] : null;
-    // UJ-RADAR-ROAD-DISTANCE: النص بيتبع مصدر المسافة — «طريق» لما تكون طريق، و«تقريبي» لما تكون خط مستقيم
-    var footText = function () {
-      var road = trucks.filter(function (t) { return t.distance_kind === 'road'; });
-      if (!road.length) return 'المسافة خط مستقيم (تقريبي) — مش مسافة الطريق.';
-      var m = (nearest && nearest.distance_kind === 'road') ? nearest.road_minutes : road[0].road_minutes;
-      return 'مسافة الطريق الفعلية' + (m != null ? ' · ' + m + ' دقيقة للوصول' : '') + '.';
-    };
     var radii = (d.radii && d.radii.length ? d.radii : []);   // مفيش قايمة مكتوبة في الكود — الاختيارات من إعدادات الأدمن
     var active = Number.isFinite(+d.radius_km) && +d.radius_km > 0 ? +d.radius_km : null;
     var nums = radii.filter(function (r) { return typeof r === 'number' && r > 0; });
@@ -86,7 +79,7 @@
       '<table class="rdr-tbl"><thead><tr><th>العربية</th><th>النوع</th><th>المسافة</th><th>آخر تحديث</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="4">مفيش عربيات متاحة في النطاق ده دلوقتي</td></tr>') + '</tbody></table></div>' +
       (trucks.length - avail.length ? '<div class="rdr-stale-note">' + (trucks.length - avail.length) + ' عربية موقعها قديم — مش محسوبة في المتاح</div>' : '') +
-      '<div class="rdr-foot">' + footText() + ' النطاق: ' + (active ? active + ' كم' : (maxR ? maxR + ' كم' : 'الكل')) + '</div>' +
+      '<div class="rdr-foot">المسافة خط مستقيم (تقريبي) — مش مسافة الطريق. النطاق: ' + (active ? active + ' كم' : (maxR ? maxR + ' كم' : 'الكل')) + '</div>' +
       '</div>';
   }
   var api = { render: render, dots: dots, ago: ago };
