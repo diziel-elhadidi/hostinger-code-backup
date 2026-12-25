@@ -3403,6 +3403,10 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const isRev = ['admin', 'executive', 'reviewer'].includes(String(u.role)) || (() => { try { return require('./backupx').ownerNames().includes(String(u.username || '').toLowerCase()); } catch (e) { return false; } })();
     if (!isRev) throw forbid('التعديل والمراجعة للإدارة التنفيذية أو المراجع');
     const b = await readBody(req);
+    // CLOSE-GUARD-PRECHECK (٢٥ ديسمبر ٢٠٢٦): رسالة عربية واضحة بدل خطأ SQL خام من الـtrigger.
+    if (String(b.field || '') === 'status') {
+      try { const CG = require('./closeguard'); if (String(b.value || '') === CG.CLOSED_STATUS) { const _c = CG.canClose(D.db, decodeURIComponent(p[1])); if (_c && _c.ok === false) throw bad(_c.why); } } catch (e) { if (e && e.status) throw e; }
+    }
     try { const r = RN.editTask(D.db, { code: decodeURIComponent(p[1]), field: b.field, value: b.value, by: u.name || u.username, at: D.now() }); return send(res, 200, Object.assign({ ok: true }, r)), true; }
     catch (e) { throw bad(e.message); }
   }
@@ -5296,6 +5300,11 @@ function warmStart() {
   }, 1200).unref();
   { let warmV = 0; const warm = () => { try { const v = D.getVersion(); if (v !== warmV) { K.computeAll(); warmV = v; } } catch (e) { /* التسخين اختياري */ } }; setTimeout(zprewarm, 200); setTimeout(warm, 1500).unref(); let lastV = -1, still = 0; setInterval(() => { try { const v = D.getVersion(); if (v !== lastV) { lastV = v; still = 0; return; } if (++still === 1 && v !== warmV) warm(); } catch {} }, 3000).unref(); }   // التسخين بعد ما التشغيل يهدى، ومش كل 5 ثواني أثناء الكتابة
 }
+
+// CLOSE-GUARD-BOOT (٢٥ ديسمبر ٢٠٢٦): قاعدة «مفيش إغلاق بند بلا لقطة شاشة» كانت triggers على مستوى
+// القاعدة بتتفعّل بس من سكربت يدوي (scripts/close-guard-apply.js) — يعني على برود ممكن تكون مش مفعّلة.
+// البوت بيعملها دلوقتي في كل بيئة (module scope، فبتشتغل في التيستات كمان).
+try { const _cgN = require('./closeguard').install(D.db); console.log('[closeguard] triggers installed: ' + _cgN); } catch (e) { console.error('[closeguard] install failed: ' + ((e && e.message) || e)); }
 
 if (require.main === module) {
   require('./procsafe').install({ dir: D.DATA_DIR });   // 2026-12-18: أي انقطاع يتسجل في api-errors.log قبل الخروج
