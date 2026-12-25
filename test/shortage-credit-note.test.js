@@ -61,8 +61,8 @@ ok(!!inv && money(inv.subtotal) === '10000.00' && money(inv.vat_amount) === '140
 // ---------- ٢) الإشعار الدائن: مستند منفصل بقيمة العجز ----------
 let cn = cnsOf('OP-S1')[0];
 ok(!!cn, '(٢) إشعار دائن اتعمل على النقلة');
-ok(!!cn && money(cn.total) === '500.00' && money(cn.subtotal) === '500.00' && money(cn.vat_amount) === '0.00',
-  '(٢) الإشعار = قيمة العجز بالظبط (٥٠٠) من غير مساس بضريبة الفاتورة',
+ok(!!cn && money(cn.subtotal) === '500.00' && money(cn.vat_amount) === '70.00' && money(cn.total) === '570.00',
+  '(٢) الإشعار = العجز ٥٠٠ + ضريبة ١٤٪ = ٥٧٠ (الفاتورة عليها ضريبة ⇒ الإشعار بنفس النسبة)',
   cn && { sub: money(cn.subtotal), vat: money(cn.vat_amount), total: money(cn.total) });
 ok(!!cn && cn.invoice_no === inv.invoice_no && cn.op_code === 'OP-S1', '(٢) الإشعار مربوط بالفاتورة والنقلة', cn && { inv: cn.invoice_no, op: cn.op_code });
 ok(!!cn && cn.party === 'CL-S1' && cn.status === 'صادرة' && cn.source === 'shortage', '(٢) الإشعار على العميل الصحيح ومصدره عجز', cn && { p: cn.party, s: cn.status, src: cn.source });
@@ -96,7 +96,8 @@ ok(!!invE && money(lineOf(invE, (l) => l.party === 'CL-S1')) === '11400.00', '(�
 ok(!!invE && money(-lineOf(invE, (l) => l.group === J.ACC.wo)) === '10000.00' && money(-lineOf(invE, (l) => l.group === J.ACC.vat)) === '1400.00',
   '(٣) وقيد الفاتورة: إيراد مؤجل ١٠٬٠٠٠ + ضريبة ١٬٤٠٠ — مفيش خصم عجز جوّاه', invE && { wo: money(-lineOf(invE, (l) => l.group === J.ACC.wo)), vat: money(-lineOf(invE, (l) => l.group === J.ACC.vat)) });
 ok(!!cnE && money(lineOf(cnE, (l) => l.group === J.ACC.rev)) === '500.00', '(٣) قيد الإشعار: إيراد النقل مدين ٥٠٠', cnE && money(lineOf(cnE, (l) => l.group === J.ACC.rev)));
-ok(!!cnE && money(-lineOf(cnE, (l) => l.party === 'CL-S1')) === '500.00', '(٣) وقيد الإشعار: العميل دائن ٥٠٠', cnE && money(-lineOf(cnE, (l) => l.party === 'CL-S1')));
+ok(!!cnE && money(-lineOf(cnE, (l) => l.party === 'CL-S1')) === '570.00', '(٣) وقيد الإشعار: العميل دائن ٥٧٠ (العجز + ضريبته)', cnE && money(-lineOf(cnE, (l) => l.party === 'CL-S1')));
+ok(!!cnE && money(lineOf(cnE, (l) => l.group === J.ACC.vat)) === '70.00', '(٣) وضريبة الإشعار ٧٠ مدينة على حساب الضريبة — مش مدفونة في الإيراد', cnE && money(lineOf(cnE, (l) => l.group === J.ACC.vat)));
 ok(money(bal(invE)) === '0.00' && money(bal(cnE)) === '0.00', '(٣) القيدين متوازنين', { inv: money(bal(invE)), cn: money(bal(cnE)) });
 const totD = r2(entries.reduce((a, e) => a + e.lines.reduce((x, l) => x + r2(l.debit), 0), 0));
 const totC = r2(entries.reduce((a, e) => a + e.lines.reduce((x, l) => x + r2(l.credit), 0), 0));
@@ -104,7 +105,7 @@ ok(Math.abs(totD - totC) < 0.01, '(٣) اليومية كلها متوازنة', 
 
 // ---------- ٤) رصيد العميل ----------
 const custBal = (party) => r2(entries.reduce((a, e) => a + e.lines.filter((l) => l.party === party).reduce((x, l) => x + r2(l.debit) - r2(l.credit), 0), 0));
-ok(money(custBal('CL-S1')) === '10900.00', '(٤) رصيد العميل ١٠٬٩٠٠ — نزل بالعجز (١١٬٤٠٠ − ٥٠٠)', money(custBal('CL-S1')));
+ok(money(custBal('CL-S1')) === '10830.00', '(٤) رصيد العميل ١٠٬٨٣٠ — نزل بالعجز وضريبته (١١٬٤٠٠ − ٥٧٠)', money(custBal('CL-S1')));
 const netRev = (es) => r2(es.reduce((a, e) => a + e.lines.filter((l) => l.group === J.ACC.rev).reduce((x, l) => x + r2(l.credit) - r2(l.debit), 0), 0));
 ok(money(netRev(entries)) === '9500.00', '(٤) وإيراد النقل الصافي ٩٬٥٠٠ (١٠٬٠٠٠ − ٥٠٠) — الإشعار خصم من الإيراد مرة واحدة', money(netRev(entries)));
 
@@ -119,12 +120,12 @@ ok(cnsOf('OP-S2').length === 0, '(٥) ومن غير إشعار — مفيش عج
 mkShort('SH-S2', 'OP-S2', 500);
 callShortage('OP-S2', '(٥) إشعار العجز المتأخر');
 const cnB = cnsOf('OP-S2')[0];
-ok(!!cnB && money(cnB.total) === '500.00' && cnB.invoice_no === invB.invoice_no, '(٥) العجز اللي اتقرر بعدين طلع له إشعار بنفس الربط', cnB && { t: money(cnB.total), inv: cnB.invoice_no });
+ok(!!cnB && money(cnB.subtotal) === '500.00' && money(cnB.total) === '570.00' && cnB.invoice_no === invB.invoice_no, '(٥) العجز اللي اتقرر بعدين طلع له إشعار بنفس الربط ونفس نسبة ضريبة الفاتورة', cnB && { t: money(cnB.total), inv: cnB.invoice_no });
 const invB2 = invOf('OP-S2') || {};
 ok(money(invB2.total) === '11400.00' && money(invB2.vat_amount) === '1400.00', '(٥) والفاتورة برضه مااتغيرتش', [money(invB2.subtotal), money(invB2.vat_amount), money(invB2.total)]);
 const entries2 = J.build({});
 const bal2 = (es) => r2(es.reduce((a, e) => a + e.lines.filter((l) => l.party === 'CL-S1').reduce((x, l) => x + r2(l.debit) - r2(l.credit), 0), 0));
-ok(money(bal2(entries2)) === '21800.00', '(٥) ورصيد العميل على النقلتين = ١٠٬٩٠٠ × ٢ — كل عجز نزّل رصيده لوحده', money(bal2(entries2)));
+ok(money(bal2(entries2)) === '21660.00', '(٥) ورصيد العميل على النقلتين = ١٠٬٨٣٠ × ٢ — كل عجز نزّل رصيده لوحده', money(bal2(entries2)));
 
 
 // ---------- ٦) إشعار واحد لكل نقلة بالمبلغ الصح لما العجز يتغيّر ----------
@@ -147,7 +148,7 @@ const act2 = activeCN('OP-S3');
 ok(act2.length === 1, '(٦) بند عجز تاني (٣٠٠) → إشعار ساري واحد بس، مش اتنين', JSON.stringify(allCN('OP-S3')));
 ok(act2.length === 1 && money(act2[0].subtotal) === '800.00', '(٦) والمبلغ بقى ٨٠٠ (٥٠٠ + ٣٠٠)', act2[0] && money(act2[0].subtotal));
 ok(allCN('OP-S3').length === 2 && allCN('OP-S3').filter((x) => x.status === 'ملغاة').length === 1, '(٦) القديم اتلغى بالتصحيح (مفيش تعديل على مستند مرقّم)', JSON.stringify(allCN('OP-S3')));
-ok(money(custBalOf('OP-S3', 'CL-S1')) === '10600.00', '(٦) ورصيد العميل ١٠٬٦٠٠ (١١٬٤٠٠ − ٨٠٠)', money(custBalOf('OP-S3', 'CL-S1')));
+ok(money(custBalOf('OP-S3', 'CL-S1')) === '10488.00', '(٦) ورصيد العميل ١٠٬٤٨٨ (١١٬٤٠٠ − ٩١٢ = ٨٠٠ + ١٤٪)', money(custBalOf('OP-S3', 'CL-S1')));
 { const cnE2 = J.build({}).filter((e) => e.operation === 'OP-S3' && e.kind === 'إشعار دائن');
   ok(cnE2.length === 1, '(٦) وفي الدفتر قيد إشعار واحد بس للنقلة', cnE2.length); }
 
@@ -157,7 +158,7 @@ const voidShort = (op, why, label) => { if (typeof CN.voidShortageFor !== 'funct
 voidShort('OP-S3', 'البند التاني اتلغى', '(٦) إلغاء بند عجز');
 const act3 = activeCN('OP-S3');
 ok(act3.length === 1 && money(act3[0].subtotal) === '500.00', '(٦) بند اتلغى والباقي ٥٠٠ → إشعار ساري واحد بـ٥٠٠', JSON.stringify(act3));
-ok(money(custBalOf('OP-S3', 'CL-S1')) === '10900.00', '(٦) ورصيد العميل رجع ١٠٬٩٠٠', money(custBalOf('OP-S3', 'CL-S1')));
+ok(money(custBalOf('OP-S3', 'CL-S1')) === '10830.00', '(٦) ورصيد العميل رجع ١٠٬٨٣٠', money(custBalOf('OP-S3', 'CL-S1')));
 
 // كل بنود العجز اتلغت: مفيش عجز ⇒ مفيش إشعار ساري، والرصيد يرجع كامل
 D.db.prepare("UPDATE shortages SET status='ملغى' WHERE operation='OP-S3'").run(); D.bump();
@@ -166,5 +167,21 @@ ok(activeCN('OP-S3').length === 0, '(٦) مفيش عجز معتمد → مفيش
 ok(money(custBalOf('OP-S3', 'CL-S1')) === '11400.00', '(٦) ورصيد العميل رجع ١١٬٤٠٠ كامل', money(custBalOf('OP-S3', 'CL-S1')));
 { const cnE3 = J.build({}).filter((e) => e.operation === 'OP-S3' && e.kind === 'إشعار دائن');
   ok(cnE3.length === 0, '(٦) ومفيش قيد إشعار في الدفتر خالص', cnE3.length); }
+
+
+// ---------- ٧) فاتورة بلا ضريبة ⇒ الإشعار بلا ضريبة (قرار محمد: الحالتين في التيست) ----------
+D.db.prepare("DELETE FROM settings WHERE k='vat_registered'").run(); D.bump();
+mkOp('OP-S4');
+D.db.prepare("UPDATE operations SET c_vat='لا' WHERE code='OP-S4'").run(); D.bump();   // نقلة بلا ضريبة
+mkPod('OP-S4');
+mkShort('SH-S4', 'OP-S4', 500);
+let e4 = null;
+try { IN.createFromOp({ opCode: 'OP-S4', dueDays: null, user: 'acc-short', notes: 'no vat' }); } catch (e) { e4 = e; }
+const inv4 = invOf('OP-S4') || {};
+const cn4 = cnsOf('OP-S4')[0];
+ok(money(inv4.vat_amount) === '0.00' && money(inv4.total) === '10000.00', '(٧) الفاتورة بلا ضريبة: ١٠٬٠٠٠', [money(inv4.subtotal), money(inv4.vat_amount), money(inv4.total)]);
+ok(!!cn4 && money(cn4.subtotal) === '500.00' && money(cn4.vat_amount) === '0.00' && money(cn4.total) === '500.00', '(٧) والإشعار بلا ضريبة: ٥٠٠', cn4 && [money(cn4.subtotal), money(cn4.vat_amount), money(cn4.total)]);
+const bal4 = r2(J.build({}).reduce((a, e) => a + (e.operation === 'OP-S4' ? e.lines.filter((l) => l.party === 'CL-S1').reduce((x, l) => x + r2(l.debit) - r2(l.credit), 0) : 0), 0));
+ok(money(bal4) === '9500.00', '(٧) ورصيد العميل ٩٬٥٠٠ (١٠٬٠٠٠ − ٥٠٠)', money(bal4));
 
 H.done('SHORTAGE-CREDIT-NOTE');

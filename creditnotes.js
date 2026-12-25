@@ -153,10 +153,15 @@ function shortageFor(opCode, u, opts) {
   }
   if (!(amount > 0)) return null;
   // لازم فاتورة صادرة تربط الإشعار بيها — من غير فاتورة مفيش مستند يتخصم منه
-  const inv = D.db.prepare("SELECT invoice_no, party_code, currency FROM invoices WHERE op_code=? AND COALESCE(status,'') NOT IN ('ملغاة','محذوفة') ORDER BY id DESC LIMIT 1").get(op);
+  const inv = D.db.prepare("SELECT invoice_no, party_code, currency, vat_rate, vat_amount FROM invoices WHERE op_code=? AND COALESCE(status,'') NOT IN ('ملغاة','محذوفة') ORDER BY id DESC LIMIT 1").get(op);
   if (!inv || !inv.party_code) return null;
+  // قرار محمد ٢٥ ديسمبر (عبر main): الضريبة بتنزل مع العجز — الفاتورة عليها ضريبة ⇒ الإشعار بنفس النسبة،
+  //   والفاتورة بلا ضريبة ⇒ الإشعار بلا ضريبة. النسبة بتتقرا من الفاتورة نفسها (مصدر واحد)، مش من الإعدادات
+  //   — عشان لو الإعداد اتغيّر بعد الفاتورة الإشعار يفضل متسق معاها. عجز ٥٠٠ + ١٤٪ ⇒ إشعار ٥٧٠ ورصيد ١٠٬٨٣٠.
+  const _ivRate = r2((N(inv.vat_rate) || 0) * 100);
+  const _ivHasVat = N(inv.vat_amount) > 0.005;   // الضريبة الفعلية على الفاتورة هي الحاكم — vat_rate ممكن يكون متسجل والفاتورة بلا ضريبة
   return create({
-    party: inv.party_code, subtotal: amount, vat_rate: 0,
+    party: inv.party_code, subtotal: amount, vat_rate: _ivHasVat ? _ivRate : 0,
     currency: inv.currency || 'جنيه', issue_date: today(),
     invoice_no: inv.invoice_no, op_code: op, source: 'shortage',
     reason: 'عجز على النقلة ' + op + ' — إشعار دائن على الفاتورة ' + inv.invoice_no,
