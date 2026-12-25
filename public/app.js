@@ -5102,11 +5102,17 @@ async function pagePaymentReceipts(main) {
   if (err) box.appendChild(h('div', { class: 'card err' }, tr((err && err.data && err.data.error) || err.message)));
   const rows = err ? [] : ((d && d.rows) || []);
   const pending = err ? 0 : (+((d && d.pending_count) || 0));
+  // بند ٢٤٢: الاعتماد كان بضغطة واحدة من غير تأكيد، والرفض كان بياخد سبب فاضي، وأي خطأ كان بيطلع
+  // توست عادي بلون النجاح. بقى: تأكيد بيوريه رقم الإيصال والعميل والمبلغ، سبب إجباري للرفض، وخطأ أحمر.
   const act = async (r, what, body, ask) => {
     let payload = body || {};
-    if (ask) { const why = await askText(ask, '', { ok: what === 'reject' ? 'رفض الإيصال' : 'إلغاء الإيصال' }); if (why === null) return; payload = { reason: why }; }
+    if (what === 'approve') {
+      const okA = await askConfirm('اعتماد الإيصال ' + (r.receipt_no || '') + ' — ' + (r.client_name || r.client_id || '') + ' — ' + M(r.amount) + '؟');
+      if (!okA) return;
+    }
+    if (ask) { const why = await askText(ask, '', { required: true, ok: what === 'reject' ? 'رفض الإيصال' : 'إلغاء الإيصال' }); if (why === null) return; payload = { reason: why }; }
     try { await api('payment-receipts/' + encodeURIComponent(r.receipt_no) + '/' + what, { method: 'POST', body: payload }); toast(what === 'approve' ? 'اتعمد الإيصال' : what === 'reject' ? 'اترفض الإيصال' : 'اتلغى الإيصال'); route(); }
-    catch (e) { toast(tr((e && e.data && e.data.error) || e.message)); }
+    catch (e) { toast(tr((e && e.data && e.data.error) || e.message), true); }
   };
   const cols = ['رقم الإيصال', 'التاريخ', 'العميل', 'المبلغ', 'الطريقة', 'المرجع', 'الحالة', 'اعتمده', ''];
   const trs = rows.map((r) => h('tr', { style: r.status === 'void' ? 'opacity:.55' : '' },
