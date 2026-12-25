@@ -8,9 +8,12 @@ const t = H.harness();
 const W = require('../warngate');
 
 t.ok(W.NAMES.includes('offerpayterms'), 'البوابة مسجلة باسمها في warngate', '');
-t.ok(W.mode('offerpayterms') === 'warn', 'الوضع الافتراضي warn (تسجل وماتمنعش)', W.mode('offerpayterms'));
+// قرار محمد ٢٥ ديسمبر ٢٠٢٦ (منع فوق الحد · «القرار دلوقتي منع مش تحذير»): الوضع الافتراضي block، مش warn.
+// الفحص القديم كان بيثبت warn كافتراضي — اتغيّر على القرار، وفحوص warn تحت بقت بتضبط الوضع صريح.
+t.ok(W.mode('offerpayterms') === 'block', 'الوضع الافتراضي block (بتمنع)', W.mode('offerpayterms'));
 
-// warn: مابتمنعش + بتسجل صف في جدول التحذيرات
+// warn: مابتمنعش + بتسجل صف في جدول التحذيرات — الوضع بيتضبط صريح (الافتراضي بقى block)
+D.setSetting('offerpayterms_gate_mode', 'warn');
 const g1 = W.gate('offerpayterms', true, 'OF-TEST-1', { offer: 'OF-TEST-1' });
 t.ok(g1.ok !== false, 'وضع warn: القبول بيعدي', JSON.stringify(g1));
 const warns = (() => { try { return D.db.prepare('SELECT COUNT(*) c FROM dz_offerpayterms_warn WHERE ref=?').get('OF-TEST-1').c; } catch (e) { return 0; } })();

@@ -68,19 +68,21 @@ test('سطور التقسيم المعروضة بتقفل على سعر العم
   }
 });
 
-test('التأمين بيتخصم قبل التوزيع مش بعده', () => {
+// ٢٥ ديسمبر ٢٠٢٦ — تحديث الفحص على قرار محمد ٩:٣٧م و٩:٥٠م:
+// التأمين (بند الخدمة) بند مستقل على العميل، ومش بيتخصم من نصيب العربية ولا من وعاء التقسيم.
+// الوعاء = السعر P نفسه. المرجع: pricetemplate.test (٧٢/٧٢) — نقلة ١٠٬٠٠٠: المالك ٨٬٠٠٠ · الوكيل ٢٠٠ · ديزل ١٬٨٠٠ + ٣٦٦ إداري · العميل ١٢٬٥٦٦ مع خدمة ٢٬٢٠٠.
+// الفحص القديم كان بيثبت base = السعر − التأمين (٩٬٥٥٠) — قاعدة ألغاها محمد، والرجوع ليها ممنوع.
+test('التأمين مش بيتخصم من التوزيع — بند الخدمة مستقل', () => {
   const s = PL.splitPrice(10000, 'single', 8000, 450);
   assert.strictEqual(s.ok, true);
-  assert.strictEqual(s.insurance, 450);
-  assert.strictEqual(s.base, 9550, 'الوعاء لازم يكون السعر ناقص التأمين');
-  assert.strictEqual(s.admin, 286.5, '٣٪ من ٩٥٥٠');
-  assert.strictEqual(s.comm, 1910, '٢٠٪ من ٩٥٥٠');
-  assert.strictEqual(s.agent, 191, '٢٪ من ٩٥٥٠');
-  assert.strictEqual(s.cost_budget, 7640, 'الباقي للعربية بعد العمولة');
-  assert.strictEqual(s.dizel_take, 2005.5);
-  assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), 9836.5);
-  // لو التأمين كان بيتخصم بعد التوزيع، الوعاء كان فضل ١٠٠٠٠ — التيست ده بيمنع الرجوع لده
-  assert.notStrictEqual(s.base, 10000);
+  assert.strictEqual(s.insurance, 450, 'التأمين لسه بيتقرا كبند مستقل');
+  assert.strictEqual(s.base, 10000, 'الوعاء = السعر نفسه (قرار ٩:٣٧م)');
+  assert.strictEqual(s.admin, 313.5, '٣٪ على (السعر + الخدمة) = ٣١٣٫٥');
+  assert.strictEqual(s.comm, 2000, '٢٠٪ من السعر');
+  assert.strictEqual(s.agent, 200, '٢٪ من السعر');
+  assert.strictEqual(s.cost_budget, 8000, 'نصيب العربية من غير خصم التأمين');
+  assert.strictEqual(s.owner_net, 8000, 'المالك مابيخسرش الخدمة (مرجع pricetemplate)');
+  assert.notStrictEqual(s.base, 9550, 'ممنوع الرجوع لقاعدة السعر ناقص التأمين');
 });
 
 test('قسط أكبر من السعر مرفوض قبل أي توزيع', () => {

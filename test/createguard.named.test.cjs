@@ -30,7 +30,8 @@ const throwCode = (fn) => { try { fn(); return null; } catch (e) { return e; } }
 
   // ٢) ائتمان صفر ⇒ يعدّي
   const r2 = throwCode(() => G.guard('CG-ZERO', clerk, {}, { value: 9000, where: 'test' }));
-  N.ok(r2 === null, 'عميل ائتمانه صفر وطلب ٩٠٠٠ ⇒ يعدّي (صفر = مفيش بوابة)', r2 && r2.message);
+  // قرار محمد ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م / ١١:٠٣م (msg 256973555): صفر ائتمان = منع (٤٠٩) مش تعدية.
+  N.ok(!!r2 && /الحد الائتماني|حده صفر|مفيش آجل/.test(String(r2.message || '')), 'عميل ائتمانه صفر وطلب ٩٠٠٠ ⇒ منع (٤٠٩)', r2 && r2.message);
 
   // ٣) متأخر + إيقاف الخدمة block ⇒ منع
   H.D.setSetting('collect', { service_stop_mode: 'block' });
@@ -41,7 +42,8 @@ const throwCode = (fn) => { try { fn(); return null; } catch (e) { return e; } }
   const e4 = throwCode(() => G.guard('CG-ZERO', clerk, {}, { value: 1000, where: 'test', }));
   const e4b = throwCode(() => require('../collect').guardOrThrow('CG-ZERO', clerk, {}, () => { throw new Error('قراءة واقعة'); }));
   N.ok(!!e4b && e4b.status === 409, 'فشل قراءة حالة التحصيل ⇒ ٤٠٩ (مش فتح)', e4b && (e4b.status + ' ' + e4b.message));
-  N.ok(e4 === null, 'نفس العميل لما القراءة شغالة ⇒ يعدّي (الـ٤٠٩ بسبب القراءة مش العميل)', e4 && e4.message);
+  // قرار محمد ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م (msg 256973555): صفر ائتمان = منع حتى لو القراءة شغالة — الرفض للعميل مش للقراءة.
+  N.ok(!!e4 && /الحد الائتماني|حده صفر|مفيش آجل/.test(String(e4.message || '')), 'نفس العميل لما القراءة شغالة ⇒ منع (٤٠٩)', e4 && e4.message);
   H.D.setSetting('collect', { service_stop_mode: 'warn' });
 
   // ٥) طلب بلا سعر ⇒ بوابة الحد تتخطى + تدقيق

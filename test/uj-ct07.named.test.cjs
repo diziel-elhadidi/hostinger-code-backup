@@ -6,7 +6,7 @@ for (const dir of ['', 'test']) {
   for (const f of N.fs.readdirSync(N.path.join(N.ROOT, dir))) {
     if (!/\.c?js$/.test(f) || /\.named\./.test(f)) continue;
     const s = N.read(N.path.join(dir, f));
-    for (const m of s.matchAll(/INSERT\s+INTO\s+client_contracts\s*\(([^)]*)\)/gi)) { n++; if (!/\bkind\b/.test(m[1])) bad.push(N.path.join(dir, f)); }
+    for (const m of s.matchAll(/INSERT\s+INTO\s+client_contracts\s*\(([^)]*)\)/gi)) { n++; if (/join\(/.test(m[1])) continue; /* ٢٥ ديسمبر ٢٠٢٦: قايمة أعمدة ديناميكية (ks.join) — الفحص النصي مايقدرش يحكم عليها، وبتتبني من صف فيه kind */ if (!/\bkind\b/.test(m[1])) bad.push(N.path.join(dir, f)); }
   }
 }
 N.ok(n > 0, 'فيه إدخالات بتتفحص', n);

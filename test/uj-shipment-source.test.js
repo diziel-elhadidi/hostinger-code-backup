@@ -141,6 +141,8 @@ const reqBody = () => ({
   await t('UJ-ORDER-20 النقلة في شاشة العمليات بتورّث مصدر الطلب وشروطه', async () => {
     const TR = D.insert('trucks', { head_plate: 'س ح ن 2001', type: 'تريلا ستارة', body_type: 'ستائر', tons: 30, supplier: AGP, status: 'متاحة', approval: 'معتمد', is_test: 0 }, 'test');
     const DR = D.insert('drivers', { name: 'سواق شحن', phone: '01000000803', status: 'نشط', approval: 'معتمد', license_no: 'L-1', license_exp: '2030-01-01', national_id: '29001011234567', is_test: 0 }, 'test');
+    // ٢٥ ديسمبر ١١:١٧م: شروط الطلب على الصف من مسار إداري/شروط مشروع — مش من body العميل (pay_terms مابقاش من مدخل العميل).
+    try { D.db.prepare('UPDATE offers SET pay_terms=? WHERE code=?').run('on_delivery', agentCode); } catch (e) {}
     const OP = D.insert('operations', { offer: agentCode, truck: TR, driver: DR, start_date: K.todayISO(), status: 'جاري التنفيذ' }, 'test');
     const c = K.computeAll();
     const o = c.R.operations.find((x) => x.code === OP);

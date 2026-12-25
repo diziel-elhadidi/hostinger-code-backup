@@ -19,9 +19,11 @@ const warns = () => H.db.prepare("SELECT * FROM audit WHERE action='credit_warn'
 
   // ١) عميل ائتمانه صفر: مفيش تحذير ولا وقف
   const ev0 = CG.evaluate('C-ZERO', 10000, { payTerms: 'آجل 30 يوم' });
-  H.ok('PAYGATE · عميل ائتمانه صفر: مفيش تحذير', ev0 && ev0.warn === false && !ev0.msg, JSON.stringify(ev0 || {}).slice(0, 140));
+  // قرار محمد ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م (msg 256973555): «القرار دلوقتي منع مش تحذير» — حد صفر ⇒ ok:false بكود CREDIT_LIMIT_ZERO.
+  H.ok('PAYGATE · عميل ائتمانه صفر: منع مش تحذير', ev0 && ev0.ok === false && ev0.warn === false && ev0.code === 'CREDIT_LIMIT_ZERO', JSON.stringify(ev0 || {}).slice(0, 160));
   let threw = null; try { S.creditGate({ username: 'qa' }, { client: 'C-ZERO', pay_terms: 'آجل 30 يوم', price: 10000, trucks_needed: 1 }, {}, bad); } catch (e) { threw = e; }
-  H.ok('PAYGATE · عميل ائتمانه صفر: البوابة مابتوقفش ومابتكتبش تحذير', !threw && warns().filter((r) => String(r.code || r.detail || '').includes('C-ZERO')).length === 0, threw && threw.message);
+  // نفس القرار: البوابة بتوقف (٤٠٩) — والتحذير لوحده مش كفاية.
+  H.ok('PAYGATE · عميل ائتمانه صفر: البوابة بتوقف (٤٠٩)', !!threw && (threw.code === 'CREDIT_LIMIT_ZERO' || /حده صفر|مفيش آجل/.test(String(threw.message || ''))), threw && (threw.code || threw.message));
 
   // ٢) عميل ائتمانه > ٠: warn في أول التزام + مفيش وقف
   const ev1 = CG.evaluate('C-CRED', 10000, { payTerms: 'آجل 30 يوم' });

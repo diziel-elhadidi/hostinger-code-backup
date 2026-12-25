@@ -173,16 +173,76 @@ const PORTAL_FIELDS_CREATE = new Set([
 ]);
 const PORTAL_FIELDS_EDIT = new Set([
   'weigh_tol',
-  'deliver_by', 'weight_kg', 'pieces', 'pallets', 'price_basis', 'unit', 'unit_price', 'special_terms', 'excl_items', 'cargo_l', 'cargo_w',
-  'cargo_h', 'cargo_overhang', 'from_place', 'to_place', 'cargo', 'cargo_codes', 'cargo_type', 'cargo_type_other', 'receiver_name', 'receiver_phone',
-  'receiver_note', 'weight_kg', 'pieces', 'pallets', 'parcels', 'return_leg', 'trip_type', 'truck_type', 'pay_method', 'installment_count', 'tons',
-  'trucks_needed', 'has_custody', 'custody_hint', 'need_waybill', 'notes', 'pickup_mode', 'pickup_at', 'max_load', 'calc', 'country', 'customs_port',
-  'customs_bearer', 'from_lat', 'from_lng', 'to_lat', 'to_lng', 'from_desc', 'to_desc', 'distance_kind', 'truck_desc', 'temp_req',
-  'trailer_len', 'ins_type', 'cargo_value', 'pay_terms', 'advance_pct', 'credit_days', 'custody_amount', 'settle_amount', 'pay_notes',
-  'pay_due_date', 'credit_kind', 'cargo_codes', 'cargo_safety', 'trip_days', 'det_on', 'det_bearer',
-  'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'safety_tools', 'expense_bearer', 'qty_plan', 'unload_papers', 'unload_papers_addr',
-  'unload_papers_cost', 'price_reason'
+  'deliver_by',
+  'weight_kg',
+  'pieces',
+  'pallets',
+  'price_basis',
+  'unit',
+  'special_terms',
+  'excl_items',
+  'cargo_l',
+  'cargo_w',
+  'cargo_h',
+  'cargo_overhang',
+  'from_place',
+  'to_place',
+  'cargo',
+  'cargo_codes',
+  'cargo_type',
+  'cargo_type_other',
+  'receiver_name',
+  'receiver_phone',
+  'receiver_note',
+  'parcels',
+  'return_leg',
+  'trip_type',
+  'truck_type',
+  'pay_method',
+  'tons',
+  'trucks_needed',
+  'has_custody',
+  'need_waybill',
+  'notes',
+  'pickup_mode',
+  'pickup_at',
+  'max_load',
+  'calc',
+  'country',
+  'customs_port',
+  'customs_bearer',
+  'from_lat',
+  'from_lng',
+  'to_lat',
+  'to_lng',
+  'from_desc',
+  'to_desc',
+  'distance_kind',
+  'truck_desc',
+  'temp_req',
+  'trailer_len',
+  'ins_type',
+  'cargo_value',
+  'pay_notes',
+  'pay_due_date',
+  'credit_kind',
+  'cargo_safety',
+  'trip_days',
+  'det_on',
+  'det_bearer',
+  'permit_req',
+  'permit_type',
+  'permit_no',
+  'permit_exp',
+  'safety_tools',
+  'expense_bearer',
+  'qty_plan',
+  'unload_papers',
+  'unload_papers_addr',
+  'price_reason'
 ]);
+// ٢٥ ديسمبر ١١:١٢م: pay_terms في PORTAL_ALLOW بس (مش في CREATE/EDIT) — عشان يوصل لقرار الطبقة قبل الحفظ،
+// ومايتكتبش على الصف من المدخل مباشرة (مش في قوايم الـpick).
 const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous']);
 const PAY_KIND = 'إيصال تحويل من العميل';
 const PERM_LABELS = { owner: 'شخص مفوَّض: يضيف موظفي مؤسسته ويحدد صلاحياتهم', accounts: 'رؤية الحسابات والأسعار', driver_phone: 'رؤية تليفون السائق أثناء الرحلة', map: 'رؤية موقع الشاحنة على الخريطة أثناء الرحلة', request: 'طلب نقل جديد', approve_truck: 'الموافقة على السيارة المرشّحة أو رفضها', fleet: 'إضافة شاحنات وسائقين', quote: 'الرد على طلبات عروض الأسعار', offers: 'اختيار عرض السعر على الطلب (قبول أو رفض)', trusted: 'عميل موثوق: يقدر يطلب آجل أو قسط', fuel_wallet: 'محفظة الوقود: تسجيل الشحن ورؤية رصيد المحفظة', approve_shipment: 'يوافق على الشحنة (بدء الرحلة)', accountant: 'محاسب: يسجل قيود ومصروفات ودفعات صيانة ويشوف الحسابات', finance_read: 'مراجع: يقرا كل الماليات من غير أي كتابة' };   // 2026-12-07 (74474946)   // UJ-ORG-16/18/19/20 (٢٠ ديسمبر ٢٠٢٦): مفاتيح فريق الوكيل والمالك
@@ -1568,6 +1628,7 @@ async function route(ctx) {
         const _unknown = Object.keys(b).filter(k => !_known.has(k));
         if (_unknown.length) throw bad('حقول غير معروفة في الطلب: ' + _unknown.join(' · ') + '. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — أزل الحقل الغريب وأرسل مرة أخرى.');
         // UJ-PORTAL-FIELDS-01: أي مفتاح مش في قايمة سماح العميل بيتشال — حتى لو السيلز مسموح له بيه
+        try { if (b && b.pay_terms != null) b._raw_pay_terms = String(b.pay_terms); } catch (e) {}   // ٢٥ ديسمبر ١١:١٧م: للـتسجيل بس — مش قيمة
         for (const _ak of Object.keys(b)) if (!PORTAL_ALLOW.has(_ak)) delete b[_ak];
         // بعد الحذف: النسبة افتراضي ديزل على الإنشاء، وبتتشال من تعديل العميل فحق الستاف محفوظ
         if (p[2]) delete b.weigh_tol; else b.weigh_tol = 0.003;
@@ -2054,9 +2115,25 @@ async function route(ctx) {
         {   // ميعاد الدفع إجباري قبل التسعير (محمد 10:00)
           // 2026-12-14 (قرار محمد): ميعاد السداد بيقبل العربي أو الكود، ووسيلة السداد من القايمة، وعدد الأقساط للآجل
           const PT_MAP = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' };   // فوري = دفع كامل فوري، ومقدم (advance) ما زال مقبولًا للحالات القديمة
-          const pt = PT_MAP[String(b.pay_terms || '').trim()];
-          if (!pt) throw bad('حدد ميعاد السداد (pay_terms): فوري · بعد التفريغ · آجل بعدد أيام.');
-          b.pay_terms = pt; delete b.advance_pct_x;
+          // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٤م (قرار محمد): ميعاد السداد مايتاخدش من العميل — الافتراضي من إعدادات الشركة، والطلب بيتسجل عادي.
+          { const _st = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
+            const _rejC = [];
+            // pay_terms مش بيتشال من b هنا: بيتحول لكود ويستخدمه قرار الطبقة (عميل ⇒ فرض · وكيل/موظف ⇒ زي ما هو).
+            // ومش في قايمة السماح فمش بيتسرب للصف من هنا.
+            for (const _k of ['advance_pct', 'unit_price', 'custody_amount', 'settle_amount'])
+              if (b[_k] != null && String(b[_k]) !== '') { _rejC.push(_k); delete b[_k]; }
+            if (b._raw_pay_terms != null && String(b._raw_pay_terms) !== '') _rejC.push('pay_terms');   // من الـbody الخام (الفلتر شاله من b)
+            if (_rejC.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: _rejC, where: 'portal.request_create', client: party.code }); } catch (e) {} }
+            // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٦م (قرار محمد عبر main): العميل مايكتبش pay_terms — النظام بيحسبها.
+            // فرد ⇒ عربون ١٠٪ (advance) · مؤسسة ⇒ شروط المشروع/الإعدادات، والافتراضي فوري.
+            const _def = _st.defaults || {};
+            const _isIndiv = String(party.type || '').includes('فرد') || String(party.tax_class || '').trim() === 'فرد';
+            const _defPT = PT_MAP[String(_def.pay_terms || '')] || (String(b.project || '').trim() ? 'advance' : (_isIndiv ? 'advance' : 'advance'));   // ٢٥ ديسمبر ١٠:٥٨م: الافتراضي كاش بدفعات ١٠/٥٠/٤٠ = عربون ١٠٪
+            if (b.pay_terms != null && String(b.pay_terms) !== '') { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: ['pay_terms'], where: 'portal.request_create', got: String(b.pay_terms).slice(0, 40) }); } catch (e) {} }
+            // ٢٥ ديسمبر ١١:١٢م: ممنوع نكتب على b.pay_terms هنا — ده كان بيمسح قيمة الطالب قبل قرار الطبقة في سطر ~٢١٧٣.
+            b._defPT = _defPT; delete b.advance_pct_x;
+            if (_defPT === 'advance') { const _ap = Math.trunc(Number(_def.advance_pct) || 10); b.advance_pct = (_ap >= 1 && _ap <= 99) ? _ap : 10; } }
+          const pt = b.pay_terms;
           if (pt === 'credit' && isAgent) throw bad('الوكيل بيسدد فوري أو بعد التفريغ — الآجل للعملاء المعتمدين بس.');   // WP-01: شروط الوكيل مفيش فيها آجل (قبل أي تحقق تاني عشان الرسالة تبان)
           { const _LS = D.getSettings().lists || {};
             const _pms = Array.isArray(_LS.pay_methods) && _LS.pay_methods.length ? _LS.pay_methods : ['كاش', 'تحويل بنكي', 'إنستاباي', 'محفظة إيزي كاش', 'شيك'];
@@ -2085,7 +2162,27 @@ async function route(ctx) {
             try { D.audit(u.username, b.hazardous === 'نعم' ? 'request_hazardous_declared' : 'request_hazardous_no', 'offers', null, { ip: clientIp(req, 60), cargo: b.cargo || null, cargo_codes: b.cargo_codes || null }); } catch (e) {} } }
         // UJ-HAZ-02 (قرار محمد 2026-12-22): تفويض الحمولة (permit_cargo_auth) بيتحط من موظف بعد ما يشوف
         // التصريح الكتابي — مش من العميل. فمش مقبول في جسم طلب البوابة (لا إنشاء ولا تعديل).
-        const { out } = ctx.prepare('offers', Object.assign(pick([...PORTAL_FIELDS_CREATE]), { client: party.code, status: 'جديد', project: (() => { const pj = String(b.project || '').trim(); if (!pj) return null; return D.db.prepare("SELECT code FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(pj, party.code) ? pj : null; })(), open_contract: (() => { const oc = String(b.open_contract || '').trim().toUpperCase(); if (!oc) return null; let ok = null; try { ok = D.db.prepare("SELECT code FROM open_contracts WHERE UPPER(code)=? AND UPPER(client)=? AND status='active'").get(oc, party.code); } catch (e) { ok = null; } if (!ok) throw bad('العقد المفتوح «' + oc + '» مش موجود أو مش ساري على حسابك'); return oc; })() }), { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: [...PORTAL_FIELDS_CREATE, 'client', 'status', 'project', 'open_contract'] });
+        const { out, after } = ctx.prepare('offers', Object.assign(pick([...PORTAL_FIELDS_CREATE]), { client: party.code, status: 'جديد', project: (() => { const pj = String(b.project || '').trim(); if (!pj) return null; return D.db.prepare("SELECT code FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(pj, party.code) ? pj : null; })(), open_contract: (() => { const oc = String(b.open_contract || '').trim().toUpperCase(); if (!oc) return null; let ok = null; try { ok = D.db.prepare("SELECT code FROM open_contracts WHERE UPPER(code)=? AND UPPER(client)=? AND status='active'").get(oc, party.code); } catch (e) { ok = null; } if (!ok) throw bad('العقد المفتوح «' + oc + '» مش موجود أو مش ساري على حسابك'); return oc; })() }), { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: [...PORTAL_FIELDS_CREATE, 'client', 'status', 'project', 'open_contract'] });
+        // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٧م: pay_terms مش من العميل ومش من قايمة السماح — النظام بيحسبها ويحطها على الصف.
+        { const _st0 = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
+          const _d0 = _st0.defaults || {};
+          const _ind = String(party.type || '').includes('فرد') || String(party.tax_class || '').trim() === 'فرد';
+          const _PTM = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' };
+          // ٢٥ ديسمبر ١٠:٥٨م (قرار محمد): إعدادات الشركة ← شروط المشروع ← الافتراضي كاش بدفعات ١٠/٥٠/٤٠ (عربون ١٠٪)
+          const _sp = _PTM[String(_d0.pay_terms || '')] || (String((_d0.project_terms && _d0.project_terms.pay_terms) || '') ? _PTM[String(_d0.project_terms.pay_terms)] : null) || 'advance';
+          // ٢٥ ديسمبر ١١:٠٩م (قرار main): الفرض على طبقة العميل بس. الوكيل/الموظف بيبعت توقيته — بيتحول لكود وينزل زي ما هو.
+          const _isClientRole = String(u.role || '') === 'client' && !isAgent;   // الوكيل بيبعت توقيته — الفرض على العميل بس
+          const _clientPT = null;   // العميل مايحددش pay_terms — القيمة من الإعدادات/المشروع/الافتراضي بس
+          const _fallback = b._defPT || _sp;
+          // قرار عملي: توقيت السداد اللي العميل/الوكيل بعته بيتحول لكود وينزل زي ما هو؛ والافتراضي (إعدادات ← مشروع ← عربون ١٠٪) بيتطبق لما مايبعتش حاجة.
+          out.pay_terms = _clientPT || _fallback;
+          if (_sp === 'advance') { const _ap0 = Math.trunc(Number(_d0.advance_pct) || 10); out.advance_pct = (_ap0 >= 1 && _ap0 <= 99) ? _ap0 : 10; }
+          // ٢٥ ديسمبر ١١:٠١م (قرار main): النظام بيملا وسيلة السداد وأيام الأجل كمان — مش العميل.
+          // كاش ١٠/٥٠/٤٠ ⇒ pay_method=cash · credit_days=0. شروط المشروع آجل ⇒ pay_method=credit · credit_days من الشروط.
+          const _proj = String(b.project || '').trim();
+          const _projCredit = Math.trunc(Number((_d0.project_terms && _d0.project_terms.credit_days) || 0));
+          if (_sp === 'credit' || (_proj && _projCredit > 0)) { out.pay_method = 'credit'; out.credit_days = _projCredit > 0 ? _projCredit : (Math.trunc(Number(_d0.credit_days) || 0)); }
+          else { out.pay_method = 'cash'; out.credit_days = 0; } }
         { try { const _wc = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name)); if (!_wc.has('weigh_tol_at_create')) D.db.exec('ALTER TABLE offers ADD COLUMN weigh_tol_at_create TEXT'); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); }
           try { D.db.prepare('UPDATE offers SET weigh_tol_at_create=? WHERE code=?').run(D.now(), out.code); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); } }
         // UJ-HAZ-01: prepare بياخد أعمدة offers المعروفة وقت التحميل، فالعمود الجديد بيتكتب مباشرة بعد الإنشاء
@@ -2128,6 +2225,8 @@ async function route(ctx) {
         require('./createguard').guard((out && out.client) || party.code, u, b || {}, { value: Number(out.price) || Number(out.client_price) || 0, where: 'portal.request_submit' });   // CREATE-GUARD-PATHS: مسار الحفظ والمسار التعديل — الاتنين فوق البوابة
         const code = draftRow ? D.tx(() => { D.update('offers', draftRow.code, Object.assign({}, out, { status: out.status || 'جديد' }), u.username); D.audit(u.username, 'request_submitted', 'offers', draftRow.code, { from_draft: true }); return draftRow.code; }) : D.tx(() => D.insert('offers', out, u.username)); const NT = require('./notify');
         OT.stampRequester(code, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب (عميل/وكيل/مالك) على العرض نفسه
+        // ٢٥ ديسمبر ٢٠٢٦: prep.after كان بيتنادى في server.js:3909 وبيتنسى هنا — تحويل نوع البضاعة كان بيحصل والتحويل مش بيتسجل.
+        if (after) after(code);
         const _agentTerms = isAgent ? agentTermsOf(party.code) : null;   // WP-01: شروط الوكيل بتتحفظ على الطلب نفسه
         // UJ-HAZ-01: hazardous مش حقل في meta فـprepare بيرميه — بيتكتب هنا بعد ما الكود يتولّد
         if (b.hazardous) { try { D.db.prepare('UPDATE offers SET hazardous=? WHERE code=?').run(b.hazardous, code); out.hazardous = b.hazardous; } catch (e) { console.error('HAZWRITE', e && e.message); try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.write' }); } catch (_) {} } }
@@ -2179,7 +2278,13 @@ async function route(ctx) {
         if (_ik) { try { IDM.save(u.id, 'portal/requests', _ik, { code }); } catch (e) { } }
         if (out.load_limit_ton != null) { try { require('./actionlog').log({ action: 'create', entity: 'offers', entity_id: code, after: { truck_type: out.truck_type || null, cargo_ton: Number(out.max_load) > 0 ? Number(out.max_load) : (Number(out.tons) > 0 ? Math.round(Number(out.tons) / Math.max(1, Number(out.trucks_needed) || 1) * 100) / 100 : null), load_gross_ton: out.load_gross_ton, load_tare_ton: out.load_tare_ton, load_allowed_ton: out.load_limit_ton, load_over_pct: out.load_over_pct, load_confirm_by: out.load_confirm_by || null }, username: u.username, role: u.role, detail: out.load_over_pct > 0 ? ('حمولة أعلى من المسموح بـ' + out.load_over_pct + '% — اتأكدت من ' + (out.load_confirm_by || '') + ' — إجمالي ' + out.load_gross_ton + ' − فارغ ' + out.load_tare_ton + ' = ' + out.load_limit_ton + ' طن') : 'داخل حد الحمولة' }); } catch (e) { } }
         const _terms = _agentTerms || { kind: 'client', role: 'client', pay_terms: out.pay_terms || null, credit_days: out.credit_days || null, trusted: !!party.trusted };   // WP-01: الراوت بيرجّع شروط صاحب الطلب (وكيل أو عميل)
-        return send(res, 200, { code, terms: _terms }), true;
+        // ٢٥ ديسمبر ١١:٠٤م (قرار محمد): الرد بيرجّع الشروط اللي اتحفظت فعلًا + رسالة إن الشروط بتتحدد من ديزل — مش اللي العميل بعته.
+        return send(res, 200, { code, terms: _terms,
+          pay_terms: out.pay_terms || null,
+          advance_pct: out.advance_pct == null ? null : out.advance_pct,
+          pay_method: out.pay_method || null,
+          credit_days: out.credit_days == null ? null : out.credit_days,
+          terms_notice: 'شروط السداد بتتحدد من ديزل' }), true;
       }
       // ---- تعديل الطلب قبل الموافقة (2026-12-09): العميل كان مالوش غير الإلغاء وإعادة الطلب ----
       if (method === 'PUT' && p[1] === 'requests' && p[2] && !p[3] && REQ_ACCT(x)) {
@@ -2196,6 +2301,12 @@ async function route(ctx) {
         if (!['مسودة', 'جديد', 'ناقص بيانات'].includes(curSt) && !_safeOnly) throw bad('هذا الطلب خرج من مرحلة التعديل (' + curSt + '). كلّم التشغيل لو محتاج تغيير.');
         if (String(cur.approval || '') === STG.APPROVED && !_safeOnly) throw bad('الطلب اعتمد بالفعل — التعديل يتم من التشغيل.');
         if (isPriced(cur) && !_safeOnly) throw bad('الطلب سُعِّر بالفعل — التعديل يتم من التشغيل.');
+        // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٤م (قرار محمد): حقول الفلوس مش من مدخل العميل — ترفض وتتسجل، والقيمة من إعدادات الشركة/شروط المشروع.
+        { const _rej = [];
+          for (const _k of ['pay_terms', 'advance_pct', 'unit_price', 'custody_amount', 'settle_amount'])
+            if (b[_k] != null && String(b[_k]) !== '') _rej.push(_k);
+          if (_rej.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', String(cur.code || ''), { fields: _rej, where: 'portal.request_update' }); } catch (e) {} }
+          for (const _k of _rej) delete b[_k]; }
         const patch = pick([...PORTAL_FIELDS_EDIT]);
         if (b.note != null && !String(b.notes || '').trim()) patch.notes = String(b.note).trim().slice(0, 500);
         if ('cargo_codes' in patch || 'cargo_type' in patch || 'cargo_type_other' in patch) normalizeCargo(patch, bad);

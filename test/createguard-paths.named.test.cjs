@@ -33,7 +33,8 @@ const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
   const tB = H.db.prepare('SELECT * FROM tenders WHERE code=?').get('TN-GB');
   const rB = run(() => T.convert(tB, {}, u, bad)); const outB = rB.val;
   const stB = outB && outB.offers ? (H.db.prepare('SELECT status FROM offers WHERE code=?').get(outB.offers[0]) || {}).status : null;
-  N.ok(!rB.err && outB && stB === 'جديد', 'مناقصة: عميل ائتمانه صفر ⇒ التحويل عدّى والعرض «جديد»', JSON.stringify({ err: rB.err && rB.err.message, st: stB }));
+  // قرار محمد ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م (msg 256973555): صفر ائتمان = منع على كل مسار تحويل.
+  N.ok(!!rB.err && /الحد الائتماني|حده صفر|مفيش آجل/.test(String(rB.err.message || '')), 'مناقصة: عميل ائتمانه صفر ⇒ منع (٤٠٩)', JSON.stringify({ err: rB.err && rB.err.message, st: stB }));
 
   // ---------- خطط النقل ----------
   const planAcode = H.D.insert('transport_plans', { party_code: 'GP-CRED', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, trucks_count: 1, est_price: 6000, est_cur: 'EGP', status: 'مسودة' }, 'test');
@@ -44,7 +45,7 @@ const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
   const e2 = run(() => TP.get().order('GP-CRED', planA, {}, u.username)).err;
   N.ok(!!e2 && e2.status === 400 && /الحد الائتماني/.test(e2.message), 'خطة نقل: عميل حده ٥٠٠٠ وطلب ٦٠٠٠ ⇒ مرفوض', e2 && (e2.status + ' ' + e2.message));
   const o2 = run(() => TP.get().order('GP-ZERO', planB, {}, u.username)).err;
-  N.ok(!o2, 'خطة نقل: عميل ائتمانه صفر ⇒ عدّى', o2 && o2.message);
+  N.ok(!!o2 && /الحد الائتماني|حده صفر|مفيش آجل/.test(String(o2.message || '')), 'خطة نقل: عميل ائتمانه صفر ⇒ منع (٤٠٩)', o2 && o2.message);
 
   // ---------- مسار ثالث: طلبات مجمّعة (صف متأخر بيسقط لوحده، والباقي يتحفظ) ----------
   H.D.setSetting('collect', { service_stop_mode: 'block' });

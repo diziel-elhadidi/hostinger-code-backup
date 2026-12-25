@@ -465,6 +465,11 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
   let ev = null;
   try { ev = CG.evaluate(client, ofRow ? CG.tripValue(out, ofRow) : CG.orderValue(out), { payTerms: out.pay_terms || (ofRow && ofRow.pay_terms) }); } catch (e) { ev = null; }
   if (!ev) return;                      // فشل الحساب = مفيش وقف (warn-mode)
+  // ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م (قرار محمد «منع مش تحذير»): ok:false ⇒ ٤٠٩ بالكود. وضع off بس هو اللي بيوقف المنع.
+  if (ev.ok === false) {
+    let _m = 'block'; try { _m = require('./credit-gate').mode(); } catch (e) {}
+    if (_m !== 'off') { const _e = new Error(ev.msg || 'الحد الائتماني'); _e.status = 409; _e.code = ev.code || 'CREDIT_LIMIT'; throw _e; }
+  }
   if (ev.info === true) { try { D.audit(u && u.username || 'system', 'credit_info', 'parties', client, { open: ev.open, after: ev.after, limit: ev.limit, days: ev.credit_days || null, at: D.now() }); } catch (e) {} return; }
   if (ev.warn !== true) return;         // صفر ائتمان أو مش أول التزام ⇒ مفيش أي حاجة
   try { D.audit(u && u.username || 'system', 'credit_warn', 'parties', client, { open: ev.open, order: ev.order, after: ev.after, limit: ev.limit, first: true, at: D.now() }); } catch (e) {}
