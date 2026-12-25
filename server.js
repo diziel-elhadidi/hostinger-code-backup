@@ -2073,7 +2073,8 @@ async function apiInner(req, res, url) {
       const _nameTest = _neverLogged && /^(test\.|tst\.|seed[-_]|clean[-_])/i.test(String(u.username || ''));
       if (_flagTest || _nameTest) {
         D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_test', 'users', String(u.id), failDetail(req, _flagTest ? 'is_test_flag' : 'seed_name_never_used'));
-        throw new HttpErr(403, 'الحساب ده حساب تجريبي على بيئة غير تجريبية فالدخول مقفول. لو ده حسابك الحقيقي كلّم مدير النظام يرفع الفلاج عنك.');
+        // TESTACCOUNT-GUARD: الرد بقى نفس رسالة كلمة السر الغلط (كشف الوجود كان في الرسالة المميّزة).
+        throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة');
       }
     }
     if (dupPhone) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, 'ambiguous_phone')); throw new HttpErr(409, 'هذا الرقم مسجل على أكثر من حساب. ادخل باسم المستخدم بدلًا من الرقم.'); }

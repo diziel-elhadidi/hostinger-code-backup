@@ -607,6 +607,11 @@ function createFromOp({ opCode, dueDays, user, notes }) {
         .run(invNo, n, l.description, l.qty, l.unit, l.unit_price, l.line_total);
     }
     audit(user, 'invoice_issue', invNo, { op_code: opCode, total, service_code: serviceCode, vat_base: vatBase });
+    // SHORTAGE-CREDIT-NOTE (قرار محمد ٢٥ ديسمبر ٢٠٢٦): العجز مابيخصمش من الفاتورة — الفاتورة بتفضل زي ما اتعملت،
+    //   والعجز بيطلع إشعار دائن منفصل مربوط بالفاتورة والنقلة (مدين إيراد / دائن عميل).
+    //   جوّه نفس المعاملة وبـfail-closed: لو الإشعار مطلعش، الفاتورة ماتطلعش — مايصحّش فاتورة في الدفتر بلا خصم عجزها.
+    try { require('./creditnotes').shortageFor(opCode, user, { inTx: true }); }
+    catch (e) { const er = new Error('تعذّر إصدار إشعار العجز — الفاتورة لم تُصدر: ' + String((e && e.message) || e)); er.status = 400; er.code = 'SHORTAGE_CN_FAILED'; throw er; }
     // 2026-12-18 (بند ١٨٩ — قرار محمد): الرصيد الدائن بيتخصم آليًا من أول فاتورة جديدة للعميل،
     // بحد أقصى إجمالي الفاتورة، وبيدخل كدفعة بطريقة «رصيد دائن».
     try { const _c = creditOf(o.client, currency); if (_c > 0) { const _u2 = useCredit(o.client, currency, Math.min(_c, total), invNo, user); if (_u2 > 0) { if (r2(total - _u2) <= 0.005) db.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(invNo); } } } catch (e) { try { audit((user && user.username) || 'system', 'client_credit_apply_failed', invNo, { err: String((e && e.message) || e).slice(0, 200) }); } catch (e2) {} }

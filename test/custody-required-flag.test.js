@@ -55,7 +55,9 @@ const DRV = R('driver.js'), ACK = R('custodyack.js'), FLOW = R('custodyflow.js')
 ok(/o\.has_custody === 'نعم'/.test(DRV), 'شاشة السواق بتقرا has_custody');
 ok(/function custodyRequired\(o\)/.test(ACK) && /has_custody === ST\.YES/.test(ACK), 'إقرار السواق بيقرا has_custody (بثابت ST.YES من statuses)');
 ok(require('../statuses').ST.YES === (/o\.has_custody === '([^']+)'/.exec(DRV) || [])[1], 'ST.YES = نفس نص «نعم» اللي شاشة السواق بتقارن بيه');
-ok(/String\(o\.has_custody \|\| ''\) === 'نعم'/.test(FLOW), 'بوابة العهدة بتقرا has_custody');
+// ٢٥ ديسمبر ٢٠٢٦: البوابة بقت بتقرا الحقل بالمساعد YES() (custodyflow.js:25 — بيقبل «نعم»/1/true/yes/y)
+// بدل المقارنة الحرفية القديمة. المطلوب إن الحقل هو المصدر — مش شكل المقارنة.
+ok(/String\(o\.has_custody \|\| ''\) === 'نعم'/.test(FLOW) || /YES\(o\.has_custody\)/.test(FLOW), 'بوابة العهدة بتقرا has_custody');
 
 // ---- ٣) الحقل بيتحفظ من الشاشة (الشغل) ----
 const META = R('meta.js'), SRV = R('server.js'), APP = R('public/app.js');
