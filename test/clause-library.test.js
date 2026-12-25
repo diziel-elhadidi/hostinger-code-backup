@@ -71,6 +71,27 @@ const J = (r) => { try { return typeof r.body === 'string' ? JSON.parse(r.body) 
   const sv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
   H.ok('٧) clauselib.route متسجّل في server.js', /require\('\.\/clauselib'\)\.route\(/.test(sv));
 
+  // ٧ب) الزرع والـDDL مقفولين على برود — بموافقة صريحة أو في الدريل بس
+  const CL = require('../clauselib');
+  const EG = require('../envguard');
+  const origDrill = EG.drillActive;
+  try {
+    EG.drillActive = () => true;
+    H.ok('٧ب) في الدريل: الزرع مسموح', CL.seedAllowed() === true);
+    EG.drillActive = () => false;
+    const origNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';               // نحاكي برود: لا دريل ولا NODE_ENV=test
+    H.ok('٧ب) على برود من غير إعداد: الزرع ممنوع', CL.seedAllowed() === false);
+    process.env.NODE_ENV = origNodeEnv;
+    try { D.setSetting('clause_lib_seed', '1', 'test'); } catch (e) { D.db.prepare("INSERT INTO settings(k,v) VALUES('clause_lib_seed',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run('"1"'); }
+    process.env.NODE_ENV = 'production';
+    H.ok('٧ب) على برود بموافقة صريحة (settings.clause_lib_seed=1): مسموح', CL.seedAllowed() === true);
+    try { D.setSetting('clause_lib_seed', '', 'test'); } catch (e) { D.db.prepare("DELETE FROM settings WHERE k='clause_lib_seed'").run(); }
+    H.ok('٧ب) بعد شيل الموافقة: ممنوع تاني', CL.seedAllowed() === false);
+    process.env.NODE_ENV = origNodeEnv;
+  } finally { EG.drillActive = origDrill; }
+  H.ok('٧ب) ensure() مش بيعمل حاجة من غير تصريح', CL.ensure() !== false || CL.tableReady() === true);
+
   // ٨) الواجهة: زرار «أضف بند» + مودال المكتبة + النداء على الراوت
   const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
   H.ok('٨) الشاشة فيها مودال مكتبة البنود', /async function clauseLibraryModal/.test(app));

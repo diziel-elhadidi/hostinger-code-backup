@@ -19,7 +19,22 @@ function bad(msg) { const e = new Error(msg); e.status = 400; return e; }
 function forbid(msg) { const e = new Error(msg); e.status = 403; return e; }
 function nf(msg) { const e = new Error(msg); e.status = 404; return e; }
 
-function ensure() {
+// هل مسموح نعمل DDL/زرع هنا؟ **على برود لأ** — الجداول بتتعمل بصف نشر (DDL في docs/next.md)،
+// والـ٢٦ بند بيانات مش كود فبتتزرع بموافقة صريحة (`settings.clause_lib_seed = '1'`) أو في الدريل/التيست بس.
+// السبب: زرع تلقائي عند أول قراءة = أول واحد يفتح الشاشة بيحط ٢٦ صف في قاعدة الإنتاج.
+function seedAllowed() {
+  if (process.env.NODE_ENV === 'test') return true;              // التيست بس
+  try { if (require('./envguard').drillActive()) return true; } catch (e) { }
+  try { const st = D.getSettings() || {}; return String(st.clause_lib_seed == null ? '' : st.clause_lib_seed) === '1'; } catch (e) { return false; }
+}
+
+function tableReady() {
+  try { D.db.prepare('SELECT 1 FROM clause_lib LIMIT 1').get(); return true; } catch (e) { return false; }
+}
+
+function ensure(opts) {
+  const force = opts && opts.force;
+  if (!force && !seedAllowed()) return false;
   D.db.exec("CREATE TABLE IF NOT EXISTS clause_lib (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE, title TEXT NOT NULL, body TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1, version INTEGER NOT NULL DEFAULT 1, created_by TEXT, created_at TEXT, updated_by TEXT, updated_at TEXT)");
   D.db.exec("CREATE TABLE IF NOT EXISTS clause_lib_hist (id INTEGER PRIMARY KEY AUTOINCREMENT, clause_key TEXT NOT NULL, version INTEGER NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, by TEXT, at TEXT)");
   D.db.exec('CREATE INDEX IF NOT EXISTS clause_lib_hist_k ON clause_lib_hist(clause_key, version)');
@@ -32,6 +47,7 @@ function ensure() {
       for (const t of terms) ins.run(clip(t.id, 40), clip(t.title, 160), clip(t.text, 2000), 'system', D.now(), 'system', D.now());
     }
   } catch (e) { }
+  return true;
 }
 try { ensure(); } catch (e) { }
 
@@ -45,9 +61,12 @@ function rows(opts) {
   try {
     const out = D.db.prepare(q).all().map(rowOut);
     if (out.length) return out;
-    ensure();                                          // قاعدة جديدة: البذرة تتزرع عند أول قراءة
-    return D.db.prepare(q).all().map(rowOut);
-  } catch (e) { return []; }
+    if (seedAllowed()) { ensure({ force: true }); return D.db.prepare(q).all().map(rowOut); }
+    return out;
+  } catch (e) {
+    if (!tableReady()) { const er = new Error('مكتبة البنود محتاجة صف نشر: جداول clause_lib/clause_lib_hist لسه مش متعملة على القاعدة دي.'); er.status = 503; er.code = 'CLAUSE_LIB_NOT_MIGRATED'; throw er; }
+    return [];
+  }
 }
 
 function get(key) { try { const r = D.db.prepare('SELECT * FROM clause_lib WHERE key=?').get(clip(key, 40)); return r ? rowOut(r) : null; } catch (e) { return null; } }
@@ -126,4 +145,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, rows, get, versions, save, addToContract, route, ROLES, ADD_ROLES };
+module.exports = { ensure, rows, get, versions, save, addToContract, route, seedAllowed, tableReady, ROLES, ADD_ROLES };

@@ -107,3 +107,39 @@
   5. تيست: `test/clause-library.test.js` — إنشاء بند · تعديل ⇒ version 2 + صف تاريخ · إضافة لعقد مسودة تنجح · إضافة بعد التوقيع تترفض 409 · التدقيق مسجّل.
 - **قاعدة محمد:** مفيش كتابة في أي شيت — البند ده كود بس.
 - **CLAUSE-LIBRARY اتبنى (٢٥ ديسمبر ١٠:١٣م):** `clauselib.js` (جدولين + بذرة ٢٦ بند من القالب الافتراضي + راوتات) · الراوت مسجّل في `server.js` بعد `ctrtpl` · الواجهة: زرار «أضف بند» في صف العقد + مودال «مكتبة بنود العقد» · القفل بعد التوقيع 409 `SIGNED_LOCKED` من `contractsign.isSigned` · التيست `test/clause-library.test.js` (٢٣ تأكيد).
+
+## ALTERs — صف النشر (يحتاج موافقة محمد في H قبل أي نشر)
+**CLAUSE-LIBRARY (كوميت `ae549c00`) — جدولين جداد.** الكود بيعمل DDL بس في الدريل/التيست
+(`NODE_ENV=test`) أو بموافقة صريحة (`settings.clause_lib_seed='1'`)؛ على برود الجداول بتتعمل بالـDDL ده:
+
+```sql
+CREATE TABLE IF NOT EXISTS clause_lib (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  key TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  version INTEGER NOT NULL DEFAULT 1,
+  created_by TEXT,
+  created_at TEXT,
+  updated_by TEXT,
+  updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS clause_lib_hist (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  clause_key TEXT NOT NULL,
+  version INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  by TEXT,
+  at TEXT
+);
+CREATE INDEX IF NOT EXISTS clause_lib_hist_k ON clause_lib_hist(clause_key, version);
+```
+- **زرع الـ٢٦ بند = بيانات مش كود.** على برود ما بيحصلش تلقائيًا. لو محمد عايز المكتبة تبدأ
+  ببنود القالب الافتراضي، يتزرع بموافقة صريحة: `settings.clause_lib_seed = '1'` (سطر واحد في الإعدادات).
+- من غير الصف ده، الشاشة بترجّع 503 `CLAUSE_LIB_NOT_MIGRATED` برسالة واضحة — مش قائمة فاضية مضللة.
+
+## قواعد اتعلمتها في الشوط ده (تنفيذ)
+- **الفشل-أول على نسخة منفصلة، والنسخ قبل أي `git checkout`.** عملت `git checkout HEAD -- server.js public/app.js` وأنا مجهّز فشل-أول، فاتمسحوا تعديلين (مش متكومتين). أعدت كتابتهم، بس ده كان ممكن يضيع شغل كامل.
+- **البذرة الـ٢٦ بند مصدرها `ctrtpl.DEFAULT_TERMS`** — موجودة في الريبو قبل الشغل ده (تعليقها: «القالب المعتمد من محمد — التزامات الطرفين»، وطلب محمد ٢٠٢٦-١٢-٠٧). **مش بنود مكتوبة بإيدي**؛ المكتبة بتعيد استخدامها بمفاتيحها الثابتة.
