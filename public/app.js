@@ -6570,21 +6570,22 @@ function lateRulesCard(s) {
   const pct = h('input', { type: 'number', step: '0.1', min: '0', max: '100', value: String(nv(ld.pct_per_day, 0.5)), style: 'width:110px' });
   const cap = h('input', { type: 'number', step: '0.1', min: '0', max: '100', value: String(nv(ld.cap_pct, 10)), style: 'width:110px' });
   const grace = h('input', { type: 'number', step: '1', min: '0', max: '720', value: String(nv(ld.grace_hours, 4)), style: 'width:110px' });
+  const spr = h('input', { type: 'number', step: '0.5', min: '0', max: '100', value: String(Math.round(nv(s && s.reftariff_spread, 0.15) * 1000) / 10), style: 'width:110px' });
   const err = h('div', { class: 'err' });
   const save = async () => {
     err.textContent = '';
     try {
-      await api('settings', { method: 'PUT', body: { late_delivery: { pct_per_day: +pct.value, cap_pct: +cap.value, grace_hours: +grace.value } } });
+      await api('settings', { method: 'PUT', body: { late_delivery: { pct_per_day: +pct.value, cap_pct: +cap.value, grace_hours: +grace.value }, reftariff_spread: (+spr.value) / 100 } });
       S.meta = await api('meta'); toast('تم حفظ إعدادات الغرامة والتعريفة'); route();
     } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
-  return h('div', { class: 'panel' }, h('h4', {}, 'غرامة التأخير'),
-    h('p', { class: 'muted' }, 'الغرامة نسبة من النولون عن كل يوم تأخير، بسقف وبفترة سماح. أي تعديل بيتسجل في التدقيق (مين · امتى · قبل/بعد).'),
+  return h('div', { class: 'panel' }, h('h4', {}, 'غرامة التأخير والتعريفة المرجعية'),
+    h('p', { class: 'muted' }, 'الغرامة نسبة من النولون عن كل يوم تأخير، بسقف وبفترة سماح. وهامش التعريفة المرجعية حوالين سعر عرض مرادكو. أي تعديل بيتسجل في التدقيق (مين · امتى · قبل/بعد).'),
     h('div', { class: 'grid' },
       h('div', { class: 'field' }, h('label', {}, 'نسبة الغرامة لكل يوم (٪)'), pct),
       h('div', { class: 'field' }, h('label', {}, 'سقف الغرامة (٪ من النولون)'), cap),
       h('div', { class: 'field' }, h('label', {}, 'فترة السماح (ساعات)'), grace),
-      ),
+      h('div', { class: 'field' }, h('label', {}, 'هامش التعريفة المرجعية (±٪)'), spr)),
     err, h('button', { class: 'btn', onclick: save }, 'حفظ إعدادات الغرامة والتعريفة'));
 }
 
