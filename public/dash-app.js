@@ -1,6 +1,13 @@
 /* dash-app.js — منطق شاشة «سجل البنود» (/dashboard).
    الملف ده كان ناقص: private/dash.html بيحمّله من /dash-app.js ومفيش ملف ولا راوت — الصفحة كانت هيكل فاضي.
    كل البيانات من راوتات موجودة: GET /api/dashboard/summary · GET /api/dashboard/items · GET /api/dashboard/item/:code
+if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function (j) {
+  var pref = null; try { var p = JSON.parse(localStorage.getItem('dz-prefs') || '{}') || {}; if (p.lang === 'en' || p.lang === 'ar') pref = p.lang; } catch (e) {}
+  var en = false; if (pref) en = (pref === 'en'); else { try { en = (document.documentElement.getAttribute('lang') || '') === 'en'; } catch (e) {} }
+  if (en && j && j.error_en) return String(j.error_en);
+  if (j && j.error) return String(j.error);
+  return '';
+};
    قراءة بس. ومفيش innerHTML خالص: كل عنصر بيتبني بـcreateElement وtextContent، فمفيش أي حقن HTML.
    النصوص كلها عبر tr(key) — بتستعمل window.dzI18nKey لو موجود (محرك الترجمة)، وإلا النص العربي الافتراضي. */
 (function () {

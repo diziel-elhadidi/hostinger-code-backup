@@ -157,18 +157,41 @@ function procsCheck(appDir) {
   return { status: n === 0 ? 'warn' : (n <= TH.procs_max ? 'ok' : 'warn'), count: n, dir: appDir, note: n === 0 ? 'لا عملية lsnode مطابقة لهذا المسار' : '' };
 }
 
+let _orphErrOnce = null;   // 2026-12-23: تسجيل استثناء orphans مرة واحدة لكل رسالة (من aeacdf3b)
 function orphansCheck(D) {
   try {
-    // 2026-12-15: حساب السواق يحمل كود السائق في users.party (driver.js: myDriver = u.party)، والكود هذا مكانه جدول drivers لا parties.
-    let rows;
-    try {
-      rows = D.db.prepare("SELECT u.party AS code, u.role AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party)) GROUP BY u.party, u.role ORDER BY accounts DESC").all();
-    } catch (e) {
-      rows = D.db.prepare("SELECT u.party AS code, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party) GROUP BY u.party ORDER BY accounts DESC").all();
-    }
+    // 2026-12-23 (أمر main): الحالة الصح 'ok' مش 'up' — serve بيفلتر reasons بـ status !== 'ok'،
+    // فـ'up' كانت بتخلي فحص سليم يطلع سبب دايمًا والحالة degraded على طول (فحص صحة ميت).
+    // وكمان: وجود drivers و users.role بيتفحص قبل الاستعلام، بدل ما الاستعلام يرمي ويروح لنسخة
+    // احتياطية بتعدّ حسابات السواق أرامل كاذبة (156 حساب على برود).
+    const hasRole = !!D.db.prepare("SELECT count(*) n FROM pragma_table_info('users') WHERE name='role'").get().n;
+    const hasDrivers = !!D.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name='drivers'").get().n;
+    const roleCol = hasRole ? 'u.role' : "''";
+    const driverGuard = (hasRole && hasDrivers) ? " AND NOT (u.role='driver' AND EXISTS (SELECT 1 FROM drivers d WHERE d.code=u.party))" : '';
+    const rows = D.db.prepare("SELECT u.party AS code, " + roleCol + " AS role, COUNT(*) AS accounts FROM users u WHERE COALESCE(u.party,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=u.party)" + driverGuard + " GROUP BY u.party, " + roleCol + " ORDER BY accounts DESC").all();
     const offers = D.db.prepare("SELECT COUNT(*) AS n FROM offers o WHERE COALESCE(o.client,'')<>'' AND NOT EXISTS (SELECT 1 FROM parties p WHERE p.code=o.client)").get().n;
-    return { status: (rows.length || offers) ? 'warn' : 'up', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
-  } catch (e) { return { status: 'warn', error: 'orphans: ' + (e && e.message) }; }
+    return { status: (rows.length || offers) ? 'warn' : 'ok', orphan_party_codes: rows.length, accounts: rows.reduce((z, r) => z + Number(r.accounts || 0), 0), orphan_offer_clients: offers, codes: rows };
+  } catch (e) {
+    // 2026-12-23 (aeacdf3b): الاستثناء كان بيتلبس على warn من غير أثر — بقى يتسجل مرة في api-errors.log
+    // وبيتحط في السبب كـorphans:warn:err عشان يتفرّق عن أورفانز حقيقية من بره من غير ?full=1.
+    const _m = String((e && e.message) || e);
+    if (_orphErrOnce !== _m) { _orphErrOnce = _m; try { require('./procsafe').note('health_orphans_err', e, { where: 'orphansCheck' }); } catch (e2) {} }
+    return { status: 'warn', err: true, error: 'orphans: ' + _m };
+  }
+}
+
+// ٢٣ ديسمبر ٢٠٢٦ (قرار محمد عبر main): التنبيهات ميتة ومحدش عارف — البانر بيقولها من /api/health.
+// الإعداد في env على السيرفر (مش في جدول settings: التوكن في القاعدة بيتسرّب في أي نسخة احتياطية).
+// البند بيرجع warn لما البوت مش مضبوط، فالحالة الكلية تبقى degraded وسببها ظاهر في reasons.
+function alertsCheck(env) {
+  const e = env || process.env;
+  let TG = null;
+  try { TG = require('./monitor/tg'); } catch (err) { TG = null; }
+  if (!TG || typeof TG.missing !== 'function') return { status: 'warn', note: 'تنبيهات التيليجرام: المرسل مش محمّل' };
+  let miss = [];
+  try { miss = TG.missing(e) || []; } catch (err) { return { status: 'warn', note: 'تنبيهات التيليجرام: فحص الإعداد فشل — ' + ((err && err.message) || err) }; }
+  if (!miss.length) return { status: 'ok', note: 'تنبيهات التيليجرام: مضبوطة' };
+  return { status: 'warn', missing: miss, note: 'تنبيهات التيليجرام: مش مضبوطة — ' + miss.join(' · ') + ' (مفيش تنبيه بيوصل لحد)' };
 }
 
 function collect(ctx) {
@@ -182,6 +205,7 @@ function collect(ctx) {
   run('backup', () => backupCheck(ctx.D));
   run('procs', () => procsCheck(ctx.appDir));
   run('orphans', () => orphansCheck(ctx.D));
+  run('alerts', () => alertsCheck());
   return { at: Date.now(), checks };
 }
 
@@ -201,7 +225,26 @@ function serve(ctx) {
   const _up = Math.round(process.uptime());
   const out = { ok: status !== 'down', status, sha: BUILD_SHA ? BUILD_SHA.slice(0, 10) : null, ts: new Date(d.at).toISOString(), cache_age_ms: Math.max(0, now - d.at),
     started_at: new Date(Date.now() - _up * 1000).toISOString(), uptime_s: _up, checks: {} };
-  if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status);
+  // 2026-12-23 (aeacdf3b): السبب بيبقى مقروء من بره — orphans:warn:<n>/<m> أو orphans:warn:err بدل 'warn' المبهمة.
+  if (status !== 'ok') out.reasons = Object.entries(d.checks).filter(([, c]) => c && c.status && c.status !== 'ok').map(([k, c]) => k + ':' + c.status
+    + (c && c.err ? ':err' : (k === 'orphans' && typeof c.orphan_party_codes === 'number' ? ':' + c.orphan_party_codes + '/' + c.accounts : '')));
+  // 2026-12-23 (أمر main): إعداد اتخزن غلط والحارس استخدم الافتراضي بداله — لازم يبان، مش يفضل صامت.
+  // المصدر setaudit (وكيل الفلوس): noteFallback بيسجّل، وkeys() بترجّع المفاتيح اللي وقعت.
+  try {
+    const _sa = require('./setaudit');
+    const _keys = (typeof _sa.keys === 'function') ? (_sa.keys() || []) : [];
+    out.settings_invalid = { count: _keys.length, keys: _keys.slice(0, 50),
+      note: _keys.length ? 'إعداد مالي مش معروف القيمة — البوابة شغالة على الافتراضي، راجع الإعدادات' : '' };
+    if (_keys.length > 0) { out.reasons = (out.reasons || []).concat('settings_invalid:' + _keys.length); if (out.status === 'ok') out.status = 'degraded'; }
+  } catch (e) { out.settings_invalid = { count: 0, keys: [], error: String((e && e.message) || e).slice(0, 120) }; }
+
+  // 2026-12-23 (قرار main): سجل الإجراءات لو وقع، السطور بتتحول لملف fallback — لازم تبان في الحالة.
+  try { const _af = require('./actionlog').fallbackCount();
+    out.audit_fallback = { lines: _af.lines, bytes: _af.bytes, oldest_at: _af.oldest_at, oldest_age_h: _af.oldest_age_h };
+    if (_af.lines > 0) { out.reasons = (out.reasons || []).concat('audit_fallback:' + _af.lines); if (out.status === 'ok') out.status = 'degraded'; }
+    // 2026-12-23 (أمر main): سطور قاعدة أسبوع = صمت. أقدم سطر أقدم من ٢٤ ساعة ⇒ سبب صريح.
+    if (_af.lines > 0 && _af.oldest_age_h > 24) { out.reasons = (out.reasons || []).concat('audit_backlog_stale:' + _af.oldest_age_h + 'h'); if (out.status === 'ok') out.status = 'degraded'; } } catch (e) {}
+
   // بند ٤٧ (قرار ب): من غير جلسة موظف = الحالة بس
   if (!full && !(ctx.staffOf && ctx.staffOf())) delete out.checks;
   for (const [k, v] of Object.entries(out.checks ? d.checks : {})) {
@@ -209,8 +252,16 @@ function serve(ctx) {
     const slim = {}; for (const kk of PUBLIC_KEYS) if (kk in v) slim[kk] = v[kk];
     out.checks[k] = slim;
   }
+  /* ٢٣ ديسمبر 2026 (أمر main): سطور دفتر يدوي بلا أب بتختفي من كل تقرير (gl.entries بيلف على gl_entries).
+     الرقم يبان بدل ما يختفي. الحذف في قاعدة برود محتاج «موافق» من محمد — هنا كشف بس. */
+  try {
+    const _r = (require('./db').db.prepare("SELECT COUNT(*) n, ROUND(COALESCE(SUM(l.debit),0),2) debit, ROUND(COALESCE(SUM(l.credit),0),2) credit FROM gl_lines l LEFT JOIN gl_entries e ON e.id=l.entry_id WHERE e.id IS NULL").get()) || {};
+    out.gl_orphan_lines = { count: Number(_r.n || 0), amount: Number(_r.debit || 0), debit: Number(_r.debit || 0), credit: Number(_r.credit || 0) };
+    if (out.gl_orphan_lines.count > 0) { out.reasons = (out.reasons || []).concat('gl_orphans:' + out.gl_orphan_lines.count); if (out.status === 'ok') out.status = 'degraded'; }
+  } catch (e) { out.gl_orphan_lines = { count: 0, amount: 0, error: String((e && e.message) || e).slice(0, 120) }; }
+
   ctx.send(ctx.res, status === 'down' ? 503 : 200, out, { 'Cache-Control': 'no-store' });
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck } };

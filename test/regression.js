@@ -14,6 +14,7 @@ const { spawnSync } = require('node:child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const T = { pass: 0, fail: [], notes: [] };
+const httpMod = require('node:http');
 const ok = (name, cond, extra) => { if (cond) T.pass++; else T.fail.push(name + (extra ? ' :: ' + extra : '')); };
 
 // ---------- ١) الصياغة ----------

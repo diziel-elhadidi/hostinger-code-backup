@@ -101,6 +101,19 @@ window.addEventListener('unhandledrejection', (e) => dzLogFault({ kind: 'promise
 async function apiRawCore(path, o = {}) {
   if (path === 'pricing/quote' && o.body && PLACE_AR.size) o = Object.assign({}, o, { body: Object.assign({}, o.body, o.body.from ? { from: placeAr(o.body.from) } : {}, o.body.to ? { to: placeAr(o.body.to) } : {}) });
   const __dzDemoOn = (() => { try { return localStorage.getItem('dz_show_demo_on') === '1'; } catch (e) { return false; } })();
+// API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أبدًا، فطلب السيرفر ما يردّش
+// عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده بيحصل كل يوم.
+// الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير · طباعة · PDF · بوليصة)
+// بتاخد ٦٠ ثانية — ممنوع سقف واحد يكسرهم. وo.timeout بيعدّي أي سقف صريحًا.
+const API_TIMEOUT_MS = 15000;
+const API_LONG_TIMEOUT_MS = 60000;
+const API_LONG_PATH = /(^|\/)(reports?|export|print|pdf|bulk|backup|snapshot|billing\/statement|quote\/pdf|sheet)/i;
+function apiTimeoutFor(path, o) {
+  const t = Number(o && o.timeout);
+  if (t > 0) return t;
+  return API_LONG_PATH.test(String(path || '')) ? API_LONG_TIMEOUT_MS : API_TIMEOUT_MS;
+}
+
   if ((window.__dzShowTest || __dzDemoOn) && path.indexOf('show_test=') < 0) path += (path.indexOf('?') < 0 ? '?' : '&') + 'show_test=1';
   const _isWrite = !!(o.method && o.method !== 'GET');
   const _hdr = { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' };
@@ -360,6 +373,8 @@ function tr(s) {
 // 2026-12-19 (عطل رندر): أي نص بيتعرض في كارت/خلية لازم يبقى نص — لو وصل كائن بناخد منه العنوان بدل [object Object]
 function txt(v) { if (v == null || v === false) return ''; if (typeof v === 'string') return v; if (typeof v === 'number' || typeof v === 'boolean') return String(v); if (Array.isArray(v)) return v.map(txt).filter(Boolean).join(' • '); if (typeof v === 'object') return txt(v.title || v.name || v.ar || v.label || v.code || ''); return String(v); };
 // الثيم
+// UJ-L10N-TEXT: dzTxEq · dzTxHas · dzRaw بقت في public/dz-l10n.js (ملف مشترك محمّل قبل app.js)
+// عشان كل ملفات الواجهة تستخدم نفس القاعدة بدل ما كل ملف يعمل نسخته.
 const THEME = { pref: ['light', 'dark', 'system'].includes(PREF.theme) ? PREF.theme : 'dark', mq: window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null };
 function themeApply() { const eff = THEME.pref === 'system' ? (THEME.mq && THEME.mq.matches ? 'dark' : 'light') : THEME.pref; document.documentElement.dataset.theme = eff; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = eff === 'dark' ? '#1E2023' : '#DDE2E7'; }
 if (THEME.mq && THEME.mq.addEventListener) THEME.mq.addEventListener('change', () => { if (THEME.pref === 'system') themeApply(); });
@@ -2165,6 +2180,10 @@ async function pagePayPlan(main, code0) {
               const r = await api('payplan/cancel', { method: 'POST', body: { op_code: code, by: by.value, hours_to_load: hrs.value, reason: why.value } });
               toast('اتسجل القرار: ' + (r.state || ''));
               if (r.why) msg.textContent = String(r.why);
+              // UI-009: القرار بيلغي النقلة ويحدد رد العربون — تأكيد بالكود ومين بيلغي والقيمة والنوع
+              const kind = String(by.value || '').includes('عميل') ? (+hrs.value < 24 ? 'رصيد للنقلة الجاية (مش كاش)' : 'رد كاش كامل') : 'رد كاش';
+              const okGo = await askConfirm('إلغاء النقلة ' + code + '؟ بيلغيها: ' + (by.value || '—') + ' · باقي للتحميل: ' + (hrs.value || '—') + ' ساعة · رد العربون: ' + kind + ' · السبب: ' + why.value + ' — القرار نهائي ومفيش رجوع.', 'سجّل الإلغاء', true);
+              if (!okGo) return;
               await load(code);
             } catch (e) { toast(tr(e.message), true); }
           } }, 'سجّل الإلغاء')),
@@ -3588,6 +3607,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
       if (key === 'tasks') {   // 2026-12-19 (طلب المالك): صفحة واحدة 100 صف — الإجمالي من السيرفر/taskstats، والبورد بحد 100 كارت
         const qs = uiQS(100).split('&').filter(x => x && !/^page=/.test(x)).join('&') + '&page=' + (ui.page || 0) + (kanban() ? '&brief=1' : '');
         const d = await api(key + '?' + qs);
+      ui.per = per0;   // UI-003: عدد الصفحات بيتحسب على نفس الرقم اللي طلبناه — مش على ١٠٠ ثابتة
         const rr = Array.isArray(d) ? d : (d.rows || []);
         const prev = ui.appendRows ? (pageData.rows || []) : []; ui.appendRows = false;
         pageData = { rows: prev.concat(rr), total: Array.isArray(d) ? rr.length : (d.total || 0), facets: (d.facets || {}), archived: (d.archived || 0) };

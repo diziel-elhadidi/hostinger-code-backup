@@ -44,7 +44,16 @@ function check(opCode, comp, deps) {
   const terms = String(o.pay_terms || (off && off.pay_terms) || '').trim().toLowerCase();
   out.terms = terms || null;
   // آجل بيتقرا من خريطة payterms — مش من بادئة نص (كان credit* · آجل* بالحرف)
-  if (require('./payterms').isCredit(terms)) { out.why = 'CREDIT_TERMS'; return out; }
+  // قرار محمد ٢٢ ديسمبر (الآجل معلومة مش منع) + قرار ١٩ ديسمبر (الفرد يدفع):
+  // الآجل بيفتح التسليم للشركة/المصنع/المورد بس. فرد أو فئة فاضية أو مقاول:
+  // «آجل» نص على العرض مش سياسة ائتمان معتمدة ⇒ البوابة تفضل تقيس التحصيل (مقفولة).
+  const CREDIT_CLASSES = ['شركة', 'مصنع', 'مورد'];
+  const cls0 = String(o.c_class || '').trim();
+  if (require('./payterms').isCredit(terms)) {
+    if (CREDIT_CLASSES.indexOf(cls0) >= 0) { out.why = 'CREDIT_TERMS'; out.client_class = cls0; return out; }
+    out.credit_text_only = true;   // آجل مكتوب بس الفئة مش مسموح لها بالآجل
+    out.client_class = cls0 || null;
+  }
   const due = r2(num(o.cinv) || num(o.client_price));
   out.due = due;
   if (!(due > 0)) { out.why = 'NO_PRICE'; out.message = 'سعر العميل مش محسوب على النقلة — مفيش مبلغ نقفله.'; return out; }

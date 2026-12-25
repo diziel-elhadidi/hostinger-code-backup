@@ -244,6 +244,7 @@ function warnIfDue(r) {
 }
 
 function executeOne(r, by, opts) {
+  require('./actionlog').healthcheck();   // 2026-12-23 (قرار main): حذف بلا أثر ممنوع — السجل لازم يكتب قبل ما نمسح حاجة
   opts = opts || {};
   const out = { id: r.id, ok: false };
   if (r.executed_at) { out.why = 'already executed'; return out; }

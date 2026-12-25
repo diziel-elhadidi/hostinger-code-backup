@@ -32,5 +32,14 @@ for (const p of pages) {
   ok(!/\/prayer\.js\?v=[0-9a-f]/.test(h), p + ': مفيش ?v=<ثابت> يفتح immutable');
 }
 
+
+// ٤) (2026-12-23) الصفحة الرئيسية بتاخد بصمة بناء حقيقية: ?v= بيتكتبه stampV من assetV()
+//    (قيمة متغيّرة كل نشر) — مش ?pv= ثابت زي room.html اللي بتتخدم خام.
+const idx = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+ok(/\/prayer\.js\?v=/.test(idx), 'index.html: المرجع ?v= (بيتبصم بـstampV)');
+ok(!/\/prayer\.js\?pv=/.test(idx), 'index.html: مفيش ?pv= ثابت');
+ok(/const stampV = \(html\) => \{ const v = assetV\(\)/.test(SRC), 'stampV بياخد البصمة الحية من assetV()');
+ok(/f === '\/twofa\.html'[\s\S]{0,300}stampV/.test(SRC), 'twofa.html بيتخدم بالبصمة (stampV) مش هاش ثابت');
+
 console.log('\nPRAYER-JS-CACHE: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

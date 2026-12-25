@@ -1278,3 +1278,7 @@ try {
 // النداء هنا بعد module.exports عشان الدايرة مع taskplan.js تتكسر (taskplan بياخد ./db في الآخر).
 // السطر نفسه اتنقل لـtaskplan.js عشان db.js ملف CRITICAL في schemaguard وميظهرش فيه «UPDATE task SET».
 try { require('./taskplan').bootBackfill(); } catch (e) { console.error('db.js: taskplan bootBackfill — ' + (e && e.message)); }
+
+  // 2026-12-23 (بند TRUCKS-TRAILER-PLATE-COLUMN-MISSING): trucks.trailer_plate بيُقرا في 4 مواضع
+  // (db.js:357 · assist.js:31 · links.js:361 · portal.js:388) ومش موجود في أي تعريف ولا ALTER — فشل صامت.
+  try { const _th = new Set(db.prepare('PRAGMA table_info("trucks")').all().map((r) => r.name)); if (_th.size && !_th.has('trailer_plate')) { db.exec('ALTER TABLE "trucks" ADD COLUMN "trailer_plate" TEXT'); _added++; } } catch (e) { console.error('db.js: trucks.trailer_plate — ' + (e && e.message)); }

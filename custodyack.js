@@ -10,6 +10,7 @@ const D = require('./db');
 const { ST } = require('./statuses');   // GATES-KEYED-ON-FREE-TEXT: «نعم» من مصدر واحد
 const ET = require('./errtext');
 const AL = require('./actionlog');
+const crypto = require('node:crypto');
 
 let ready = false;
 function ensure() {
@@ -22,6 +23,27 @@ const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 const parse = (v) => { try { return v ? JSON.parse(v) : null; } catch (e) { return null; } };
 const opRow = (code) => { try { return D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(code || '')); } catch (e) { return null; } };
 const err = (status, msg) => { const e = new Error(msg); e.status = status; return e; };
+
+// ---------------------------------------------------------------------------
+// نص الإقرار اللي السواق بيشوفه قبل «تأكيد» (نص محمد، ٢٣ ديسمبر ٢٠٢٦ — بالحرف).
+// أي تغيير في النص = نسخة جديدة، والبصمة (sha256) بتتسجل مع كل إقرار عشان
+// نعرف بالظبط السواق شاف أنهي نص. الإقرار مايتسجلش من غير نسخة + بصمة مطابقة.
+const ACK_TEXT_VERSION = '2026-12-23.2';
+const ACK_TEXT = [
+  // 2026-12-23: تصحيح اسم الزرار في النص — ٢٣ ديسمبر (النص كان بيسمّي «استلمت البضاعة» والزرار «استلمت — بعد التحميل»).
+  'الضغط على «استلمت — بعد التحميل» إقرار منك باستلام البضاعة والعهدة، ومسؤوليتك عنها من التحميل لحد التسليم والتفريغ.',
+  'في نقص أو تلف؟ سجّله قبل ما تضغط — بعد الضغط النقص بيتحسب عليك.',
+].join('\n');
+const ackTextHash = () => crypto.createHash('sha256').update(ACK_TEXT, 'utf8').digest('hex');
+function ackTextInfo() { return { version: ACK_TEXT_VERSION, text: ACK_TEXT, hash: ackTextHash() }; }
+// بيتحقق إن اللي جاي من الشاشة هو نفس النسخة اللي عندنا — وإلا يرفض قبل أي كتابة
+function checkAckText({ version, hash }) {
+  const v = String(version || '').trim(); const h = String(hash || '').trim().toLowerCase();
+  if (!v || !h) throw err(400, 'الإقرار لازم يتسجل من شاشة النص (نسخة النص + بصمتها).');
+  if (v !== ACK_TEXT_VERSION) throw err(409, 'نسخة نص الإقرار اتغيّرت. افتح الشاشة تاني واقرأ النص الحالي.');
+  if (h !== ackTextHash()) throw err(409, 'بصمة النص اللي اتعرض مش مطابقة للنص المعتمد.');
+  return { version: ACK_TEXT_VERSION, hash: ackTextHash() };
+}
 
 function delegations(o) { const l = parse(o && o.custody_delegations); return Array.isArray(l) ? l : []; }
 function ackOf(o, side) { return parse(o && (side === 'client' ? o.custody_client_ack : o.custody_driver_ack)); }
@@ -67,9 +89,11 @@ function answer({ op, id, accept, user, note, ip }) {
 function save(o, patch, action, detail, user, ip) {
   const sets = Object.keys(patch).map((k) => k + '=?').join(', ');
   D.db.prepare('UPDATE operations SET ' + sets + ' WHERE code=?').run(...Object.keys(patch).map((k) => patch[k]), o.code);
-  try { AL.log({ surface: 'api', role: user && user.role, ip: ip || '-', action: action, entity: 'operations', entity_id: o.code, before: null, after: patch, detail: detail, username: user && user.username, request_id: action + '-' + o.code }); } catch (e) {}
-  try { D.audit(user && user.username, action, 'operations', o.code, { detail: detail }); } catch (e) {}
-  try { D.bump(); } catch (e) {}
+  // 2026-12-23 (أمر main، عيلة AUDIT-FALLBACK): بلع فشل السجل على التزام مالي = أثر ضايع.
+  // الفشل بيروح audit-fallback.log بدل ما يختفي.
+  try { AL.log({ surface: 'api', role: user && user.role, ip: ip || '-', action: action, entity: 'operations', entity_id: o.code, before: null, after: patch, detail: detail, username: user && user.username, request_id: action + '-' + o.code }); } catch (e) { try { require('./auditfail').write({ action: action, entity: 'operations', entity_id: o.code, username: user && user.username, detail: detail }, e); } catch (x) {} }
+  try { D.audit(user && user.username, action, 'operations', o.code, { detail: detail }); } catch (e) { try { require('./auditfail').write({ action: action + ':audit', entity: 'operations', entity_id: o.code, username: user && user.username }, e); } catch (x) {} }
+  try { D.bump(); } catch (e) { try { require('./procsafe').note('bump_failed', e, { where: 'custodyack.js:save' }); } catch (x) { try { require('./auditfail').write({ action: 'bump_failed', entity: 'operations', entity_id: o.code }, e); } catch (y) {} } }
 }
 
 // ٣) تفويض: العميل يفوّض من التشغيل/المالية، والسواق يفوّض من ينوب عنه
@@ -120,15 +144,17 @@ function clientAck({ op, user, note, photo_id, ip }) {
 }
 
 // إقرار السواق إنه استلم
-function driverAck({ op, user, note, photo_id, ip }) {
+function driverAck({ op, user, note, photo_id, ip, text_version, text_hash }) {
   ensure();
   const o = opRow(op); if (!o) throw err(404, 'النقلة غير موجودة');
+  // قرار محمد ٢٠٢٦-١٢-٢٣: مفيش إقرار من غير ما السواق يشوف النص ويأكده — النسخة والبصمة لازمين
+  const _tx = checkAckText({ version: text_version, hash: text_hash });
   const dc = driverCodeOf(user); const del = findDelegate(o, 'driver', user);
   if ((!dc || String(o.driver || '') !== dc) && !del) { if (pendingFor(o, 'driver', user)) throw err(403, 'التفويض لسه بانتظار قبولك — اقبل التفويض الأول وبعدها تقدر تقر بالاستلام.'); throw err(403, 'الإقرار ده لسواق النقلة أو اللي فوضه. مش حسابك.'); }
   if (!custodyRequired(o)) throw err(400, 'مفيش عهدة على النقلة دي، فمفيش إقرار استلام.');
   if (!arrivedAtLoad(o)) throw err(409, 'العهدة بتتاخد في موقع التحميل — سجّل «وصلت للتحميل» الأول، وبعدها أقر بالاستلام.');
   const prev = ackOf(o, 'driver'); if (prev && prev.at) throw err(409, 'إقرار الاستلام مسجّل بالفعل في ' + prev.at + '.');
-  const rec = { at: now(), by: String((user && user.username) || ''), by_name: String((user && user.name) || (del && del.name) || ''), delegate: !(dc && String(o.driver || '') === dc), delegate_name: del ? del.name : null, note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null };
+  const rec = { at: now(), by: String((user && user.username) || ''), by_name: String((user && user.name) || (del && del.name) || ''), delegate: !(dc && String(o.driver || '') === dc), delegate_name: del ? del.name : null, note: String(note || '').trim().slice(0, 300) || null, photo_id: photo_id == null ? null : Number(photo_id) || null, driver_code: dc || null, op: String(o.code || ''), text_version: _tx.version, text_hash: _tx.hash, at_source: 'server', ip: ip || null };
   save(o, { custody_driver_ack: JSON.stringify(rec) }, 'custody_driver_ack', 'إقرار السواق باستلام العهدة' + (rec.delegate ? ' (بالتفويض: ' + rec.delegate_name + ')' : ''), user, ip);
   return Object.assign({ ok: true }, state(opRow(o.code)));
 }
@@ -164,4 +190,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, route, state, bothOk, missingSide, clientAck, driverAck, delegate, answer, arrivedAtLoad, custodyRequired };
+module.exports = { ensure, route, state, bothOk, missingSide, clientAck, driverAck, delegate, answer, arrivedAtLoad, custodyRequired, ACK_TEXT, ACK_TEXT_VERSION, ackTextInfo, ackTextHash, checkAckText };
