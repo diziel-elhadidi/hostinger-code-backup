@@ -64,7 +64,10 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   eq('calc', 'بالنقلة (مبلغ مقطوع)', 'وحدة الحساب');
   eq('ins_type', 'insured', 'التأمين');
   eq('cargo_value', 900000, 'قيمة البضاعة (للتأمين)');
-  eq('pay_terms', 'immediate', 'شروط الدفع (السيرفر بيحوّلها لكود)');
+  // قرار محمد ٢٥ ديسمبر (الكوميت 659e3ae5 · PORTAL-PRICE-FIELDS-WRITABLE): العميل مايكتبش شروط سداد
+  // على طلبه — pay_terms/advance_pct/credit_days مش في قايمة السماح، فالشركة هي اللي بتحددها بعدين.
+  // التيست القديم كان بيطلب إنها تتحفظ؛ ده سلوك مقصود مش سهو.
+  eq('pay_terms', '', 'شروط السداد اللي العميل بعتها مابتتحفظش (قرار ٢٥ ديسمبر — 659e3ae5)');
   eq('notes', 'ملاحظة العميل على الطلب', 'الملاحظات');
   eq('customs_bearer', 'العميل', 'مين يتحمل التخليص (كان مقفول بالـallow-list)');
   const atts = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='offers' AND ref_code=?").get(code).c;

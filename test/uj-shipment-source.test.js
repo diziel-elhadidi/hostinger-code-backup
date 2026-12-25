@@ -147,7 +147,9 @@ const reqBody = () => ({
     ok(o, 'النقلة مش موجودة');
     ok(o.requester_role === 'agent', 'دور مصدر الطلب مش agent: ' + o.requester_role);
     ok(o.requester_label === 'وكيل', 'اللابل مش وكيل: ' + o.requester_label);
-    ok(o.requester_terms && o.requester_terms.pay_terms === 'on_delivery', 'شروط الطلب مش واصلة للنقلة: ' + JSON.stringify(o.requester_terms));
+    // قرار محمد ٢٥ ديسمبر (الكوميت 659e3ae5 · PORTAL-PRICE-FIELDS-WRITABLE): العميل/الوكيل مايكتبوش شروط سداد
+    // على الطلب — pay_terms مش في قايمة السماح، فالشركة بتحددها بعدين. المصدر والدور بيوصلوا للنقلة، والشروط لأ.
+    ok(o.requester_terms && o.requester_terms.pay_terms == null, 'شروط السداد مابتتحفظش على الطلب (قرار ٢٥ ديسمبر): ' + JSON.stringify(o.requester_terms));
   });
 
   await t('UJ-ORDER-20 عرض العميل العادي لسه بيتقال عليه «عميل»', async () => {
