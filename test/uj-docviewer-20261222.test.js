@@ -47,17 +47,28 @@ const send = (res, st, body, h) => { res.writeHead(st, h); res.end(typeof body =
 const now = D.now();
 
 // ---------- مستند حقيقي على القرص: صورة ٤٠٠×٣٠٠ ----------
+// 2026-12-25 (أمر main): توليد PNG بـNode (zlib) بدل python+PIL — السيرفر مش فيه python على PATH ولا PIL مثبتة.
+function writePngNode(file, w, h) { // writePngNode
+  const zlib = require('node:zlib');
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) {
+    const off = y * (w * 3 + 1); raw[off] = 0;
+    for (let x = 0; x < w; x++) { const p = off + 1 + x * 3; raw[p] = 240; raw[p + 1] = 244; raw[p + 2] = 248; }
+  }
+  const crcT = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); crcT[n] = c >>> 0; }
+  const crc = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type, 'ascii'), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(body)); return Buffer.concat([len, body, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  fs.writeFileSync(file, png);
+}
 const FILES = path.join(DIR, 'files'); fs.mkdirSync(FILES, { recursive: true });
 const STORED = 'lic-' + process.pid + '.png';
 const pngPath = path.join(FILES, STORED);
-const py = cp.spawnSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', ['-c',
-  'from PIL import Image, ImageDraw\n' +
-  'im=Image.new("RGB",(400,300),(240,244,248))\n' +
-  'd=ImageDraw.Draw(im)\n' +
-  'd.rectangle([20,20,380,280],outline=(30,60,90),width=4)\n' +
-  'd.text((60,140),"DRIVING LICENCE",fill=(20,40,60))\n' +
-  'im.save("' + pngPath + '")\n'], { encoding: 'utf-8' });
-ok(py.status === 0 && fs.existsSync(pngPath) && fs.statSync(pngPath).size > 100, 'UJ-AR-06 · ملف الرخصة التجريبي اتعمل على القرص', py.status + ' ' + String(py.stderr || '').slice(0, 120));
+let pngErr = '';
+try { writePngNode(pngPath, 400, 300); } catch (e) { pngErr = String((e && e.message) || e); }
+ok(!pngErr && fs.existsSync(pngPath) && fs.statSync(pngPath).size > 100, 'UJ-AR-06 · ملف الرخصة التجريبي اتعمل على القرص', pngErr || null);
 
 const D_INS = (entity, ref, kind, name, mime) => Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
   .run(entity, ref, kind, name, mime, fs.statSync(pngPath).size, STORED, '', now, 'qa').lastInsertRowid);

@@ -19,6 +19,14 @@ set -uo pipefail
 PROOF="${GATE_PROOF_FILE:-/home/u203575446/private-backups-diziel/.gate-pass.json}"
 CMD="${1:-}"; shift || true
 PY="$(command -v python3 || true)"
+# 2026-12-25 (أمر main): python3 مش على PATH الافتراضي على السيرفر (Hostinger بتحطه في /opt/alt).
+# الفحص نفسه ما اتغيّرش — بس المسار بيتلاقى. مفيش skip ومفيش تليين.
+# GATE_PROOF_PY_FALLBACK
+if [ -z "$PY" ]; then
+  for _c in /opt/alt/python311/bin/python3.11 /opt/alt/python38/bin/python3.8 /opt/alt/python37/bin/python3.7 /opt/cloudlinux/venv/bin/python3; do
+    [ -x "$_c" ] && { PY="$_c"; break; }
+  done
+fi
 
 case "$CMD" in
   write)
