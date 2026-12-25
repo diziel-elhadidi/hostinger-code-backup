@@ -13696,9 +13696,10 @@ function truckNewForm() {
   });
   const safety = {};
   const safeRows = TRUCK_SAFETY.map(([k, label]) => {
-    const s2 = h('select', {}, h('option', { value: 'نعم' }, 'نعم'), h('option', { value: 'لا' }, 'لا'));
-    s2.addEventListener('change', () => { safety[k] = s2.value; });
-    safety[k] = 'نعم';
+    // UI-168 (قرار محمد ٢٥ ديسمبر): مهمات الأمان كانت متعلّمة «نعم» من الأول فالمالك بيقر بوجودها من غير ما يختار.
+    //   دلوقتي بتبدأ فاضية، ولازم يجاوب على كل بند بنفسه قبل ما يسجّل العربية.
+    const s2 = h('select', {}, h('option', { value: '' }, '— اختر —'), h('option', { value: 'نعم' }, 'نعم'), h('option', { value: 'لا' }, 'لا'));
+    s2.addEventListener('change', () => { if (s2.value) safety[k] = s2.value; else delete safety[k]; });
     return h('div', { class: 'field' }, h('label', {}, label), s2);
   });
   const step5 = panel('5) التشغيل ومهمات الأمان',
@@ -13748,6 +13749,9 @@ function truckNewForm() {
   async function submit() {
     if (noTypes) { err.textContent = 'قائمة أنواع الشاحنات غير محمّلة — أعد تحميل الصفحة.'; return; }
     if (!check()) return;
+    // UI-168: مفيش تسجيل من غير إجابة صريحة على كل مهمة أمان
+    { const missSafe = TRUCK_SAFETY.map(([k, l]) => [k, l]).filter(([k]) => !safety[k]);
+      if (missSafe.length) { err.textContent = 'لسه مااخترتش: ' + missSafe.map(([, l]) => l).join('، '); return; } }
     const body = { has_trailer: hasTr.value === 'أيوه' ? 'yes' : 'no', type: typeSel.value, body_type: bodyOf(typeSel.value), work_areas: [...areas], safety };
     ['head_plate', 'tons', 'len_m', 'axles', 'traffic_dept', 'license_unit', 'license_start', 'head_exp', 'insurance_exp', 'brand', 'model', 'year', 'chassis', 'motor', 'color', 'license_owner_name', 'cool_brand', 'cool_no', 'trailer_plate', 'trailer_type', 'trailer_len', 'trailer_axles', 'trailer_exp'].forEach(k => { if (F[k] && String(F[k].value).trim() !== '') body[k] = String(F[k].value).trim(); });
     if (hasTr.value !== 'أيوه') { delete body.trailer_plate; delete body.trailer_type; delete body.trailer_len; delete body.trailer_axles; delete body.trailer_exp; }
