@@ -269,7 +269,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       tl.appendChild(h('div', { class: 'it' },
         h('span', { class: 'dz-code', text: t.code }), ' — ' + t.title,
         h('span', { class: 'dz-mut', text: ' · ' + (t.assignee || '') + ' · ' + (t.status || '') + (t.due ? ' · ' + t.due : '') }),
-        t.proof_url ? h('a', { href: t.proof_url, target: '_blank', rel: 'noopener', class: 'dz-mut', style: 'margin-inline-start:8px' }, 'توثيق المهمة') : h('span', { class: 'dz-why', style: 'margin-inline-start:8px', text: '● مهمة بدون توثيق' })
+        t.proof_url ? h('a', { href: (window.dzSafeHref ? window.dzSafeHref(t.proof_url) : (/^https?:\/\//i.test(String(t.proof_url).trim()) ? String(t.proof_url).trim() : '')), target: '_blank', rel: 'noopener noreferrer', class: 'dz-mut', style: 'margin-inline-start:8px' }, 'توثيق المهمة') : h('span', { class: 'dz-why', style: 'margin-inline-start:8px', text: '● مهمة بدون توثيق' })
       ));
     });
     box.appendChild(tl);
