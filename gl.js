@@ -245,7 +245,12 @@ function post(id, u) {
       return pend;
     }
   }
-  if (e.status === 'pending' && maker && maker === me) throw err(403, 'اعتماد القيد يجب أن يكون من مستخدم آخر غير الذي أنشأه (الأربع عيون).');
+  // 2026-12-25 (GL-FOUR-EYES-1225): الشرط كان `maker && maker === me` — يعني قيد معلّق بلا منشئ مسجّل (created_by فاضي)
+  // كان بيسقط من الفحص بالكامل، وأي حد يعتمده. الحارس المالي مايسقطش لغياب بيانات: منشئ مجهول = مفيش اعتماد.
+  if (e.status === 'pending') {
+    if (!maker) throw err(403, 'القيد ' + e.no + ' معلّق بلا منشئ مسجّل — مينفعش يتعتمد قبل ما يبقى منشئه معروف (الأربع عيون).');
+    if (maker === me) throw err(403, 'اعتماد القيد يجب أن يكون من مستخدم آخر غير الذي أنشأه (الأربع عيون).');
+  }
   D.db.prepare("UPDATE gl_entries SET status='posted', posted_by=?, posted_at=?, approved_by=?, approved_at=? WHERE id=?")
     .run((u && u.username) || null, nowISO(), e.status === 'pending' ? ((u && u.username) || null) : (e.approved_by || null), e.status === 'pending' ? nowISO() : (e.approved_at || null), e.id);
   const done = detail(e.id);
