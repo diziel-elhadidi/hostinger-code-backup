@@ -7,9 +7,10 @@ const SG = fs.readFileSync(path.join(__dirname, '..', 'stages.js'), 'utf8');
 // ١) البوابة نفسها
 ok(/const MOVE_KEY = 'move_pay_gate_mode'/.test(PG), 'مفتاح وضع مستقل لبوابة التحرك (move_pay_gate_mode)');
 ok(/function moveMode\(\)/.test(PG), 'moveMode موجودة');
-// التوقع اتحدّث ٢٣ ديسمبر ٢٠٢٦ (قرار محمد 224344404): الافتراضي **warn** زي 6b4d42c0 —
-// تسجّل ومش بتمنع. (كان 'block' بقرار main ٢٢ ديسمبر — اتلغى.) التحويل لـblock قرار صريح.
-ok(/const MODES = \['warn', 'block', 'off'\];/.test(PG) && /const DEF_MODE = 'warn';/.test(PG), 'الوضع الافتراضي warn — البوابة بتسجّل ومش بتمنع، ومين عايز block بيقوله صريح في الإعدادات');
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — عبر main): الافتراضي **block** للبوابتين. ده القرار الحاكم؛
+// أمر-٢٦٨ في paygate.js هو اللي بيطبّقه، وقرار warn الأقدم (224344404) اتلغى. القرار ده مرجعه
+// كلام محمد نفسه النهاردة، والكود مالمسناهوش — التيست هو اللي كان بيدّعي عكس القرار.
+ok(/const MODES = \['warn', 'block', 'off'\];/.test(PG) && /const DEF_MODE = 'block';/.test(PG), 'الوضع الافتراضي block — مفيش تحرك قبل العربون ومفيش تحميل قبل المستحق (قرار محمد ٢٥ ديسمبر)');
 ok(/function requiredDeposit\(comp, opCode\)/.test(PG) && /PS\.pcts\(\)\[0\]/.test(PG), 'المستحق قبل التحرك = العربون من جدول السداد (مفيش نسبة مكتوبة في الكود)');
 ok(/function checkMove\(opCode, comp\)/.test(PG), 'checkMove موجودة (قراءة بس)');
 ok(/function guardMove\(opCode, u, input, comp\)/.test(PG), 'guardMove موجودة');
