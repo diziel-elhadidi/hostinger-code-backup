@@ -1,5 +1,7 @@
 'use strict';
 // test/instinct-audit-20261221.test.js
+// ملاحظة ٢٥ ديسمبر: البوابات اتحوّلت من off لـwarn بقصد (شغل الفلوس). الهدف النهائي block —
+// بند PAYMENT-GATES-13-OF-15-WARN لسه مفتوح لتحويل الباقي. warn مش الوضع النهائي.
 // تدقيق 2026-12-21: النداءات اللي كانت بتضرب دوال مش موجودة في السيرفر.
 // كل حالة هنا بتشتغل من غير قاعدة حقيقية: بنحقن D مزيف في require.cache قبل أي require،
 // فالموديولات بتقرا الجداول اللي بنعملها في الذاكرة — مفيش DATA_DIR ولا حارس بيئة.
@@ -206,11 +208,12 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   ok(/require\('\.\/sessionkill'\)\.killAll/.test(src('hrv1.js')), 'hrv1: التعطيل بينادي sessionkill', null);
   ok(/require\('\.\/sessionkill'\)\.killAll/.test(src('account-delete.js')), 'account-delete: الحذف بينادي sessionkill', null);
 
-  // ١٣) warngate: تلات أوضاع — off (افتراضي) / warn / block، ومفيش تغيير سلوك في off
+  // ١٣) warngate: تلات أوضاع — warn (افتراضي من ٢٥ ديسمبر) / block / off — الهدف النهائي block (بند PAYMENT-GATES-13-OF-15-WARN مفتوح)
   const WG = require(path.join(ROOT, 'warngate.js'));
-  ok(WG.NAMES.length === 15 && !WG.NAMES.includes('easykash_withdraw') && WG.NAMES.includes('axleload') && WG.NAMES.includes('axleweigh') && WG.NAMES.includes('credithold'), 'warngate: ١٥ بوابة (easykash_withdraw اتشالت، axleload + axleweigh + credithold اتضافوا)', WG.NAMES);
+  ok(WG.NAMES.length === 16 && !WG.NAMES.includes('easykash_withdraw') && WG.NAMES.includes('axleload') && WG.NAMES.includes('axleweigh') && WG.NAMES.includes('credithold'), 'warngate: ١٦ بوابة (easykash_withdraw اتشالت، axleload + axleweigh + credithold اتضافوا)', WG.NAMES);
   const HARD = ['contractgate', 'closedocs'];   // 2026-12-21: البوابتين دول HARD في warngate.js (block بالقرار) — التيست كان بيفترض إن كلهم off
-  ok(WG.NAMES.every((n) => (HARD.includes(n) ? WG.mode(n) === 'block' : WG.mode(n) === 'off')), 'warngate: الافتراضي off لكل البوابات ما عدا بوابتين HARD (contractgate، closedocs)', WG.NAMES.filter((n) => WG.mode(n) !== 'off' && !HARD.includes(n)));
+  ok(WG.NAMES.every((n) => (HARD.includes(n) ? WG.mode(n) === 'block' : WG.mode(n) === 'warn')), 'warngate: الافتراضي warn لكل البوابات ما عدا بوابتين HARD (contractgate، closedocs)', WG.NAMES.filter((n) => WG.mode(n) !== 'off' && !HARD.includes(n)));
+  SETTINGS.periodlock_gate_mode = 'off';   // ٢٥ ديسمبر: الافتراضي بقى warn — بنثبّت off عشان نقيس سلوكه
   let g = WG.gate('periodlock', true, '2026-01', { x: 1 });
   ok(g.ok === true && !g.would_block && WG.count('periodlock') === 0, 'warngate off: مابيسجلش ومابيمنعش', g);
   SETTINGS.periodlock_gate_mode = 'warn';
@@ -411,7 +414,7 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
   ok(/require\('\.\/warngate'\)\.mode\('axleload'\)/.test(_srv2) && /require\('\.\/warngate'\)\.mode\('axleweigh'\)/.test(_srv2), 'المفتاحين منفصلين على مسار النقلة', null);
   ok(/if \(_gm !== 'off'/.test(_srv2) && /if \(_wm !== 'off'/.test(_srv2), 'off = البوابة مش بتتنادى خالص', null);
   ok(require(path.join(ROOT, 'warngate.js')).NAMES.includes('axleweigh'), 'axleweigh بورت في قايمة البوابات', null);
-  ok(require(path.join(ROOT, 'warngate.js')).mode('axleload') === 'off' && require(path.join(ROOT, 'warngate.js')).mode('axleweigh') === 'off', 'الوضع الافتراضي off للاتنين', null);
+  ok(require(path.join(ROOT, 'warngate.js')).mode('axleload') === 'warn' && require(path.join(ROOT, 'warngate.js')).mode('axleweigh') === 'warn', 'الوضع الافتراضي warn للاتنين (الهدف block)', null);
 
   // ٢٣) adminpw: المالك وحده · كلمة سر مولّدة ومابتظهرش · قتل الجلسات · تدقيق كامل بالـIP · ممنوع على المالك
   const APW = require(path.join(ROOT, 'adminpw.js'));

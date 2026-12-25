@@ -26,7 +26,7 @@ db.exec("CREATE TABLE IF NOT EXISTS incidents (id INTEGER PRIMARY KEY AUTOINCREM
 ins('parties', { code: 'SUP-1', name: 'ناقل', type: 'مورد', status: 'نشط', approval: 'معتمد' });
 ins('trucks', { code: 'T-1', head_plate: 'SV-1000', type: 'تريلا', status: 'متاحة', supplier: 'SUP-1', approval: 'معتمد' });
 ins('offers', { code: 'ORD-1', client: 'SUP-1', from_place: 'القاهرة', to_place: 'أسيوط', date: '2026-12-08', tons: 20, status: 'تم الاتفاق', approval: 'معتمد' });
-const OP = (code, start) => ins('operations', { code, offer: 'ORD-1', supplier: 'SUP-1', truck: 'T-1', status: 'تم التسليم', delivery_date: start, start_date: start, s_rate: 900, qty: 20, s_qty: 20, qty_plan: 20, s_cur: 'EGP', settled: 'نعم', settled_by: 'accs', settled_at: start });
+const OP = (code, start) => ins('operations', { code, offer: 'ORD-1', supplier: 'SUP-1', truck: 'T-1', status: 'تم التسليم', delivery_date: start, start_date: start, s_rate: 900, qty: 20, s_qty: 20, qty_plan: 20, s_cur: 'EGP', settled: 'نعم', approval: 'معتمد', settled_by: 'accs', settled_at: start });
 OP('OP-1', '2026-12-08'); OP('OP-2', '2026-12-09');
 // إثبات تسليم مرفوع للنقلتين — من غيره بوابة «سداد المورد قبل POD» بتمنع قبل بوابة الشكوى
 for (const c of ['OP-1', 'OP-2']) ins('attachments', { entity: 'operations', ref_code: c, kind: K.POD_KIND, name: 'pod-' + c + '.pdf', mime: 'application/pdf', size: 1024, stored: 'test/pod.pdf', created_at: '2026-12-11', created_by: 'ops' });
