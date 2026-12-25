@@ -14,26 +14,19 @@ const D = H.D;
   const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 3, trucks_needed: 1, deliver_by: '2026-12-26', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 500000 };
   const row = (code) => D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code)) || {};
 
+  // قرار محمد ٢٥ ديسمبر ٦:٥٨ م: المواد الخطرة مقفولة في الإطلاق — فمفيش عرض خطرة يتعمل أصلاً.
   const r1 = await H.call('POST', '/api/portal/requests', { cookie: C, body: Object.assign({}, BASE, { hazardous: true }) });
-  const A = r1.json && r1.json.code;
-  H.ok('الإعلان مقبول من البوابة', r1.status === 200 && !!A, r1.status + ' · ' + String(r1.body).slice(0, 140));
-  H.ok('الإقرار متسجل على الطلب', String(row(A).hazardous || '') === 'نعم', row(A).hazardous);
+  H.ok('إعلان بضاعة خطرة = ٤٠٠ مرفوض', r1.status === 400 && /المواد الخطرة مش متاحة/.test(String(r1.body)), r1.status + ' · ' + String(r1.body).slice(0, 140));
+  H.ok('كود الرفض HAZARDOUS_NOT_AVAILABLE', !!(r1.json && r1.json.code === 'HAZARDOUS_NOT_AVAILABLE'), r1.json && r1.json.code);
 
-  const r2 = await H.call('PUT', '/api/offers/' + A, { cookie: S, body: { status: 'قيد التسعير' } });
-  H.ok('خطرة بلا تصريح → ٤٠٠ برسالة واضحة', r2.status === 400 && /التصريح الكتابي/.test(String((r2.json && r2.json.error) || r2.body)), { s: r2.status, e: r2.json && r2.json.error });
-  H.ok('الطلب ماتحركش', String(row(A).status) !== 'قيد التسعير', row(A).status);
-  const aud = Number(D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='hazard_permit_block'").get().c);
-  H.ok('المحاولة اتسجلت في التدقيق', aud >= 1, aud);
+  const r2 = await H.call('POST', '/api/portal/requests', { cookie: C, body: Object.assign({}, BASE, { hazardous: true, permit_cargo_auth: 'نعم' }) });
+  H.ok('تفويض الحمولة من العميل مايخلّصش الطلب', r2.status === 400, r2.status + ' · ' + String(r2.body).slice(0, 120));
 
-  const r3 = await H.call('PUT', '/api/offers/' + A, { cookie: S, body: { permit_cargo_auth: 'نعم' } });
-  H.ok('الموظف سجّل تفويض الحمولة', r3.status === 200, r3.status + ' · ' + String(r3.body).slice(0, 120));
+  const r3 = await H.call('POST', '/api/portal/requests', { cookie: C, body: BASE });
+  const A = r3.json && r3.json.code;
+  H.ok('الطلب العادي مقبول', r3.status === 200 && !!A, r3.status + ' · ' + String(r3.body).slice(0, 120));
   const r4 = await H.call('PUT', '/api/offers/' + A, { cookie: S, body: { status: 'قيد التسعير' } });
-  H.ok('بعد التصريح: التسعير عدى', r4.status === 200 && String(row(A).status) === 'قيد التسعير', { s: r4.status, st: row(A).status });
+  H.ok('الطلب العادي بيكمل للتسعير', r4.status === 200 && String(row(A).status) === 'قيد التسعير', { s: r4.status, st: row(A).status });
 
-  const r5 = await H.call('POST', '/api/portal/requests', { cookie: C, body: Object.assign({}, BASE, { hazardous: true, permit_cargo_auth: 'نعم' }) });
-  const B = r5.json && r5.json.code;
-  H.ok('تفويض الحمولة من العميل اترمي', !!B && String(row(B).permit_cargo_auth || '') !== 'نعم', { s: r5.status, v: row(B).permit_cargo_auth });
-  const r6 = await H.call('PUT', '/api/offers/' + B, { cookie: S, body: { status: 'قيد التسعير' } });
-  H.ok('وبرضه مقفول على العميل', r6.status === 400, r6.status);
   H.done();
 })().catch((e) => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });

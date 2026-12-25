@@ -57,22 +57,30 @@ const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ح�
   const U = Number(ins('users', { username: 'haz_u', name: 'عميل خطرة', role: 'portal', salt: 's', hash: 'h', active: 1, must_change: 0, party: P, email: 'haz@x.co', perms: JSON.stringify({ accounts: true, request: true }) }).lastInsertRowid);
   const T = ses(U, 'haz'); D.bump();
 
-  // ١) الحقل بقى مقبول ومتسجل (كان ٤٠٠ «حقل غير معروف»)
+  // قرار محمد ٢٥ ديسمبر ٦:٥٨ م: المواد الخطرة مقفولة في الإطلاق — الطلب بيترفض والفلاج مقفول.
+  // ١) الفلاج مقفول في الكود نفسه
+  const HZ = require('../hazmat');
+  let threw = null;
+  try { HZ.assertAllowed(true); } catch (e) { threw = e; }
+  ok(!!threw && threw.status === 400 && threw.code === 'HAZARDOUS_NOT_AVAILABLE', 'الفلاج مقفول: الحارس بيرفض بضاعة خطرة', threw && threw.code);
+  ok(HZ.assertAllowed(false) === true, 'الحارس مابيعترضش على طلب عادي');
+
+  // ٢) المسار بيرفض الطلب قبل التخزين
   let r = await call('POST', '/api/portal/requests', T, Object.assign({}, BASE, { hazardous: true }));
   let j = J(r);
-  ok(r.status === 200 && !!(j && j.code), 'hazardous:true = 200 (مش حقل غير معروف)', r.status + ' ' + String(r.body).slice(0, 130));
-  const row = j && j.code ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(j.code) : {};
-  ok(String(row.hazardous || '') === 'نعم', 'التصريح اتسجل على الطلب', row.hazardous);
-  let aud = 0; try { aud = Number(D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='request_hazardous_declared'").get().c); } catch (e) { aud = -1; }
-  ok(aud >= 1, 'التصريح اتسجل في التدقيق', aud);
+  ok(r.status === 400, 'hazardous:true = ٤٠٠ (مرفوض)', r.status + ' ' + String(r.body).slice(0, 130));
+  ok(/المواد الخطرة مش متاحة/.test(String(r.body)), 'الرسالة: المواد الخطرة مش متاحة', String(r.body).slice(0, 120));
+  ok(!!(j && j.code === 'HAZARDOUS_NOT_AVAILABLE'), 'كود الرفض HAZARDOUS_NOT_AVAILABLE', j && j.code);
+  const cnt = Number(D.db.prepare("SELECT COUNT(*) c FROM offers").get().c);
+  ok(cnt === 0, 'مفيش أي عرض اتسجل', cnt);
 
-  // ٢) من غير الحقل = لا
+  // ٣) الطلب العادي بيعدّي عادي
   r = await call('POST', '/api/portal/requests', T, BASE); j = J(r);
-  ok(r.status === 200, 'من غير الحقل = 200', r.status);
+  ok(r.status === 200 && !!(j && j.code), 'من غير الحقل = ٢٠٠', r.status);
   const row2 = j && j.code ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(j.code) : {};
   ok(!row2.hazardous || String(row2.hazardous) === 'لا', 'من غير الحقل = لا', row2.hazardous);
 
-  // ٣) false صريح = لا
+  // ٤) hazardous:false صريح = ٢٠٠ و«لا»
   r = await call('POST', '/api/portal/requests', T, Object.assign({}, BASE, { hazardous: false })); j = J(r);
   const row3 = j && j.code ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(j.code) : {};
   ok(r.status === 200 && (!row3.hazardous || String(row3.hazardous) === 'لا'), 'hazardous:false = لا', { s: r.status, v: row3.hazardous });
