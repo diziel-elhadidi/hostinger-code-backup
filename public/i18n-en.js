@@ -17403,5 +17403,14 @@ window.I18N_EN={
   "مفيش شرط ديبوزيت على النقلة دي":"No deposit condition on this trip",
   "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.":"Could not open the tax report (404). Refresh the page; if the problem persists, contact support.",
   "عمولة الوكيل %":"Agent commission %",
-  "من عمولة ديزل — مش بتتضاف على العميل. الرقم ده الافتراضي لكل الرحلات، وأي رحلة ليها نسبة خاصة من شاشة النقلة بتغلب الافتراضي.":"Paid out of Dizel commission — never added to the customer. This is the default for every trip; a trip with its own rate on the trip screen overrides the default."
+  "من عمولة ديزل — مش بتتضاف على العميل. الرقم ده الافتراضي لكل الرحلات، وأي رحلة ليها نسبة خاصة من شاشة النقلة بتغلب الافتراضي.":"Paid out of Dizel commission — never added to the customer. This is the default for every trip; a trip with its own rate on the trip screen overrides the default.",
+  "نسب النقلة":"Trip rates",
+  "مصاريف إدارية %":"Administrative fee %",
+  "اكتب نسبة من ٠ لـ ٥٠":"Enter a percentage between 0 and 50",
+  "سبب تعديل نسب النقلة (مطلوب — بيتسجل في التدقيق)":"Reason for changing the trip rates (required — recorded in the audit log)",
+  "حفظ النسب":"Save rates",
+  "نسب النقلة اتحدثت":"Trip rates updated",
+  "رجع للنسب الافتراضية":"Back to default rates",
+  "نسب محفوظة على النقلة":"Rates saved on this trip",
+  "النسب الافتراضية من الإعدادات":"Default rates from settings"
 };
