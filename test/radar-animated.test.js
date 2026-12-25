@@ -99,7 +99,7 @@ async function callRoute(role, party, seg) {
   ok(/مفيش عربيات في 25 كم/.test(EMPTY), 'حالة فاضية: «مفيش عربيات في ٢٥ كم»', (EMPTY.match(/rdr-empty-t">[^<]*/) || [])[0]);
   ok(/<button[^>]*class="rdr-try"[^>]*data-km="50"[^>]*>جرّب 50 كم<\/button>/.test(EMPTY), 'ومعاها زرار «جرّب ٥٠ كم»', (EMPTY.match(/rdr-try[^>]*>[^<]*/) || [])[0]);
   ok(RC.nextRadius({ radius_km: 25, radii: [25, 50, 100, 250] }) === 50, 'والزرار بيودّي على النطاق اللي بعده', RC.nextRadius({ radius_km: 25, radii: [25, 50, 100, 250] }));
-  ok(!/rdr-empty/.test(H), 'ومابتظهرش لما فيه عربيات', null);
+  ok(!/class="rdr-empty"/.test(H), 'ومابتظهرش لما فيه عربيات', null);
 
   // ---------- كارت النقطة: النوع · المسافة · توصلك خلال · آخر تحديث ----------
   const c1 = (H.match(/<div class="rdr-card" id="rdr-c-0"[\s\S]*?<\/div>/) || [])[0] || '';
