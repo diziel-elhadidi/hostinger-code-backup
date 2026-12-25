@@ -1,0 +1,45 @@
+'use strict';
+// ============================================================================
+// test/cr-3-statement.test.js — السطر ٣: المستخلص
+// المدخل: ٣ نقلات منفذة في ديسمبر للعميل C1 بمبلغ ١٠٠٬٠٠٠ لكل واحدة.
+// المخرج المتوقع: مستخلص فيه النقلات ومبالغها وخصوماتها وصافيها (٣٠٠٬٠٠٠)، العميل بيعتمده،
+// ومن يوم الاعتماد بيتحسب ميعاد الدفع (الأيام من الإعدادات).
+// ============================================================================
+const H = require('./_evharness').boot('cr3');
+const CR = require('../credit-requested');
+const S = require('./_crseed');
+const ctx = S.seed(H);
+const ok = H.ok;
+
+(async () => {
+  await S.approveLimit(H, ctx, 'C1', 500000);
+  const mk = await H.call('POST', '/api/credit-requested/statements', { cookie: ctx.ck.adm, body: { client: 'C1', from: '2026-12-01', to: '2026-12-31' } });
+  ok(mk.status === 201, 'CR-3: المستخلص اتعمل للفترة', mk.status + ' ' + String(mk.body || '').slice(0, 160));
+  const j = mk.json || {};
+  ok((j.lines || []).length === 3, 'CR-3: المستخلص فيه ٣ نقلات منفذة في الفترة بس', (j.lines || []).length);
+  ok(j.gross === 300000 && j.net === 300000 && j.deductions === 0, 'CR-3: الإجمالي ٣٠٠٬٠٠٠ والصافي ٣٠٠٬٠٠٠ من غير خصومات', j);
+
+  const empty = await H.call('POST', '/api/credit-requested/statements', { cookie: ctx.ck.adm, body: { client: 'C1', from: '2026-10-01', to: '2026-10-31' } });
+  ok(empty.status === 422 && empty.json.code === 'CR_EMPTY', 'CR-3: فترة مفيهاش نقلات مرفوضة (٤٢٢)', empty.status);
+
+  const before = await H.call('GET', '/api/credit-requested/statements/' + j.code + '/penalty', { cookie: ctx.ck.adm });
+  ok(before.status === 200 && before.json.applicable === false && before.json.why === 'NOT_APPROVED', 'CR-3: قبل الاعتماد مفيش غرامة ولا ميعاد دفع', before.json && before.json.why);
+
+  // الاعتماد من حساب العميل نفسه، بتاريخ اعتماد ١ ديسمبر
+  const ap = await H.call('POST', '/api/credit-requested/statements/' + j.code + '/approve', { cookie: ctx.ck.c1, body: { on: '2026-12-01' } });
+  ok(ap.status === 200 && ap.json.status === 'معتمد', 'CR-3: العميل اعتمد المستخلص', ap.status + ' ' + String(ap.body || '').slice(0, 120));
+  ok(ap.json.due_date === '2027-01-30', 'CR-3: ميعاد الدفع = يوم الاعتماد + ٦٠ يوم (من الإعدادات)', ap.json.due_date);
+  ok(ap.json.credit_days === 60, 'CR-3: المدة ٦٠ يوم من الإعدادات مش من الكود', ap.json.credit_days);
+
+  const twice = await H.call('POST', '/api/credit-requested/statements/' + j.code + '/approve', { cookie: ctx.ck.c1, body: {} });
+  ok(twice.status === 409, 'CR-3: اعتماد تاني لنفس المستخلص مرفوض (٤٠٩)', twice.status);
+
+  const st = ctx.db.prepare('SELECT status, approved_by, due_date FROM cr_statements WHERE code=?').get(j.code);
+  ok(st.status === 'معتمد' && !!st.approved_by && st.due_date === '2027-01-30', 'CR-3: المستخلص معتمد ومربوط بميعاد دفع على القاعدة', st);
+
+  // المستخلص بيتقفل على العميل صاحبه: عميل تاني مايشوفوش
+  const other = await H.call('GET', '/api/credit-requested/statements/' + j.code, { cookie: ctx.ck.c2 });
+  ok(other.status === 403, 'CR-3: مستخلص عميل تاني ممنوع على حساب مش صاحبه (٤٠٣)', other.status);
+
+  H.done();
+})().catch((e) => { console.error('ERR', (e && e.stack) || e); process.exit(1); });

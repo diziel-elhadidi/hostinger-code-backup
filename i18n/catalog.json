@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92849,
+   "ui": 92911,
    "enum": 1
   },
   "counts": {
-   "total": 18450,
+   "total": 18511,
    "error": 2082,
-   "ui": 16084,
+   "ui": 16145,
    "enum": 148
   }
  },
@@ -92441,6 +92441,311 @@
   "ui.92848": {
    "ar": "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.",
    "en": "The document proving the vehicle is yours — the sale contract or the source document.",
+   "src": "ui"
+  },
+  "ui.92850": {
+   "ar": "الآجل المطلوب",
+   "en": "Requested credit",
+   "src": "ui"
+  },
+  "ui.92851": {
+   "ar": "العملاء والأهلية",
+   "en": "Clients and eligibility",
+   "src": "ui"
+  },
+  "ui.92852": {
+   "ar": "الطلبات وموافقة الموردين",
+   "en": "Requests and supplier approval",
+   "src": "ui"
+  },
+  "ui.92853": {
+   "ar": "المستخلصات والغرامة",
+   "en": "Statements and penalty",
+   "src": "ui"
+  },
+  "ui.92854": {
+   "ar": "السجل + الضريبة",
+   "en": "Commercial register + tax",
+   "src": "ui"
+  },
+  "ui.92855": {
+   "ar": "مدفوعة في ميعادها",
+   "en": "Paid on time",
+   "src": "ui"
+  },
+  "ui.92856": {
+   "ar": "الحد المعتمد",
+   "en": "Approved limit",
+   "src": "ui"
+  },
+  "ui.92857": {
+   "ar": "الآجل المفتوح",
+   "en": "Open credit",
+   "src": "ui"
+  },
+  "ui.92858": {
+   "ar": "المتاح",
+   "en": "Available",
+   "src": "ui"
+  },
+  "ui.92859": {
+   "ar": "موثوق",
+   "en": "Trusted",
+   "src": "ui"
+  },
+  "ui.92860": {
+   "ar": "مش موثوق",
+   "en": "Not trusted",
+   "src": "ui"
+  },
+  "ui.92861": {
+   "ar": "موثّق",
+   "en": "Verified",
+   "src": "ui"
+  },
+  "ui.92862": {
+   "ar": "طلب آجل",
+   "en": "Credit request",
+   "src": "ui"
+  },
+  "ui.92863": {
+   "ar": "ابعت للموردين",
+   "en": "Send to suppliers",
+   "src": "ui"
+  },
+  "ui.92864": {
+   "ar": "مين وافق",
+   "en": "Approved by",
+   "src": "ui"
+  },
+  "ui.92865": {
+   "ar": "امتى",
+   "en": "When",
+   "src": "ui"
+  },
+  "ui.92866": {
+   "ar": "اعتماد",
+   "en": "Approve",
+   "src": "ui"
+  },
+  "ui.92867": {
+   "ar": "تحصيل",
+   "en": "Collect",
+   "src": "ui"
+  },
+  "ui.92868": {
+   "ar": "إيقاف خدمة",
+   "en": "Stop service",
+   "src": "ui"
+  },
+  "ui.92869": {
+   "ar": "إجراء قانوني",
+   "en": "Legal action",
+   "src": "ui"
+  },
+  "ui.92870": {
+   "ar": "اعمل مستخلص للفترة",
+   "en": "Create statement for the period",
+   "src": "ui"
+  },
+  "ui.92871": {
+   "ar": "مورد / ديزل / وكيل",
+   "en": "Supplier / Diziel / Agent",
+   "src": "ui"
+  },
+  "ui.92872": {
+   "ar": "السلّم",
+   "en": "Ladder",
+   "src": "ui"
+  },
+  "ui.92873": {
+   "ar": "نسبة الغرامة في الشهر (٪)",
+   "en": "Penalty rate per month (%)",
+   "src": "ui"
+  },
+  "ui.92874": {
+   "ar": "نصيب المورد من المتأخر (٪)",
+   "en": "Supplier share of the overdue (%)",
+   "src": "ui"
+  },
+  "ui.92875": {
+   "ar": "نصيب الوكيل (٪)",
+   "en": "Agent share (%)",
+   "src": "ui"
+  },
+  "ui.92876": {
+   "ar": "أقصى مدة آجل (يوم)",
+   "en": "Maximum credit days",
+   "src": "ui"
+  },
+  "ui.92877": {
+   "ar": "إيقاف الخدمة بعد (يوم)",
+   "en": "Stop service after (days)",
+   "src": "ui"
+  },
+  "ui.92878": {
+   "ar": "دورة المستخلص",
+   "en": "Statement cycle",
+   "src": "ui"
+  },
+  "ui.92879": {
+   "ar": "حفظ إعدادات الآجل",
+   "en": "Save credit settings",
+   "src": "ui"
+  },
+  "ui.92880": {
+   "ar": "الآجل المطلوب — الأرقام",
+   "en": "Requested credit — numbers",
+   "src": "ui"
+  },
+  "ui.92881": {
+   "ar": "أقل عدد نقلات مدفوعة في ميعادها",
+   "en": "Minimum trips paid on time",
+   "src": "ui"
+  },
+  "ui.92882": {
+   "ar": "شرط العميل الموثوق",
+   "en": "Trusted-client condition",
+   "src": "ui"
+  },
+  "ui.92883": {
+   "ar": "بتتحسب ÷ ٣٠ × أيام التأخير",
+   "en": "Calculated as / 30 x days late",
+   "src": "ui"
+  },
+  "ui.92884": {
+   "ar": "الباقي لديزل والوكيل",
+   "en": "The rest to Diziel and the agent",
+   "src": "ui"
+  },
+  "ui.92885": {
+   "ar": "فلتر الموردين — «بيقبل تأخير الفلوس»",
+   "en": "Supplier filter — accepts late payment",
+   "src": "ui"
+  },
+  "ui.92886": {
+   "ar": "شرط الخطر اللي المورد بيشوفه قبل الموافقة",
+   "en": "The risk condition the supplier sees before approving",
+   "src": "ui"
+  },
+  "ui.92887": {
+   "ar": "المبلغ (ج) *",
+   "en": "Amount (EGP) *",
+   "src": "ui"
+  },
+  "ui.92888": {
+   "ar": "عدد الأيام *",
+   "en": "Days *",
+   "src": "ui"
+  },
+  "ui.92889": {
+   "ar": "ملاحظة",
+   "en": "Note",
+   "src": "ui"
+  },
+  "ui.92890": {
+   "ar": "المستخلص",
+   "en": "Statement",
+   "src": "ui"
+  },
+  "ui.92891": {
+   "ar": "العميل",
+   "en": "Client",
+   "src": "ui"
+  },
+  "ui.92892": {
+   "ar": "الفترة",
+   "en": "Period",
+   "src": "ui"
+  },
+  "ui.92893": {
+   "ar": "الإجمالي",
+   "en": "Total",
+   "src": "ui"
+  },
+  "ui.92894": {
+   "ar": "الخصومات",
+   "en": "Deductions",
+   "src": "ui"
+  },
+  "ui.92895": {
+   "ar": "الصافي",
+   "en": "Net",
+   "src": "ui"
+  },
+  "ui.92896": {
+   "ar": "الحالة",
+   "en": "Status",
+   "src": "ui"
+  },
+  "ui.92897": {
+   "ar": "ميعاد الدفع",
+   "en": "Payment due",
+   "src": "ui"
+  },
+  "ui.92898": {
+   "ar": "متأخر",
+   "en": "Overdue",
+   "src": "ui"
+  },
+  "ui.92899": {
+   "ar": "أيام",
+   "en": "Days",
+   "src": "ui"
+  },
+  "ui.92900": {
+   "ar": "الغرامة",
+   "en": "Penalty",
+   "src": "ui"
+  },
+  "ui.92901": {
+   "ar": "المورد",
+   "en": "Supplier",
+   "src": "ui"
+  },
+  "ui.92902": {
+   "ar": "الأيام",
+   "en": "Days",
+   "src": "ui"
+  },
+  "ui.92903": {
+   "ar": "المبلغ",
+   "en": "Amount",
+   "src": "ui"
+  },
+  "ui.92904": {
+   "ar": "مقدم",
+   "en": "Submitted",
+   "src": "ui"
+  },
+  "ui.92905": {
+   "ar": "معتمد",
+   "en": "Approved",
+   "src": "ui"
+  },
+  "ui.92906": {
+   "ar": "مستني",
+   "en": "Pending",
+   "src": "ui"
+  },
+  "ui.92907": {
+   "ar": "موافق",
+   "en": "Approved",
+   "src": "ui"
+  },
+  "ui.92908": {
+   "ar": "رافض",
+   "en": "Refused",
+   "src": "ui"
+  },
+  "ui.92909": {
+   "ar": "مفيش طلبات آجل لسه.",
+   "en": "No credit requests yet.",
+   "src": "ui"
+  },
+  "ui.92910": {
+   "ar": "مفيش مستخلصات لسه.",
+   "en": "No statements yet.",
    "src": "ui"
   }
  }

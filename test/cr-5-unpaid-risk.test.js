@@ -1,0 +1,58 @@
+'use strict';
+// ============================================================================
+// test/cr-5-unpaid-risk.test.js — السطر ٥: لو العميل مادفعش خالص
+// المدخل: مستخلص معتمد ٣٠٠٬٠٠٠ مش مدفوع، والعميل متأخر.
+// المخرج المتوقع: المورد شايل الخطر على نصيبه وديزل مابتدفعش من جيبها (صفر)، إيقاف الخدمة بعد ١٥ يوم بس،
+// الإجراء القانوني بموافقة محمد (المالك/التنفيذي) مش أي حساب، وأي تحصيل بيتوزع بنسب كل واحد.
+// ============================================================================
+const H = require('./_evharness').boot('cr5');
+const CR = require('../credit-requested');
+const S = require('./_crseed');
+const ctx = S.seed(H);
+const ok = H.ok;
+
+(async () => {
+  await S.approveLimit(H, ctx, 'C1', 500000);
+  const mk = await H.call('POST', '/api/credit-requested/statements', { cookie: ctx.ck.adm, body: { client: 'C1', from: '2026-12-01', to: '2026-12-31' } });
+  const code = mk.json.code;
+  await H.call('POST', '/api/credit-requested/statements/' + code + '/approve', { cookie: ctx.ck.c1, body: { on: '2026-12-01' } });
+
+  // ١٠ أيام تأخير: لسه مفيش إيقاف خدمة
+  const d10 = CR.penaltyView(code, '2027-02-09');
+  ok(d10.stop_service === false && d10.days_to_stop === 5, 'CR-5: عند ١٠ أيام تأخير الخدمة لسه شغالة (فاضل ٥ أيام)', d10.days_to_stop);
+  const early = await H.call('POST', '/api/credit-requested/statements/' + code + '/action', { cookie: ctx.ck.adm, body: { kind: 'stop_service', as_of: '2027-02-09' } });
+  ok(early.status === 422 && early.json.code === 'CR_STOP_TOO_EARLY', 'CR-5: إيقاف الخدمة قبل ١٥ يوم مرفوض (٤٢٢)', early.status);
+
+  // ١٥ يوم: الإيقاف مسموح
+  const d15 = CR.penaltyView(code, '2027-02-14');
+  ok(d15.stop_service === true && d15.days_late === 15, 'CR-5: عند ١٥ يوم الإيقاف مستحق', d15.days_late);
+  const stop = await H.call('POST', '/api/credit-requested/statements/' + code + '/action', { cookie: ctx.ck.adm, body: { kind: 'stop_service', as_of: '2027-02-14' } });
+  ok(stop.status === 200 && stop.json.action === 'stop_service', 'CR-5: إيقاف الخدمة اتنفذ واتسجل', stop.status);
+  ok(!!ctx.db.prepare("SELECT 1 FROM cr_events WHERE statement=? AND kind='stop_service'").get(code), 'CR-5: الإيقاف له صف في سجل الأحداث');
+
+  // الخطر على المورد: نصيبه من المتأخر، وديزل مابتدفعش من جيبها
+  ok(d15.supplier_bears === 240000, 'CR-5: المورد شايل ٨٠٪ من المتأخر (٢٤٠٬٠٠٠)', d15.supplier_bears);
+  ok(d15.dzl_out_of_pocket === 0, 'CR-5: ديزل مابتدفعش من جيبها — صفر', d15.dzl_out_of_pocket);
+  const terms = CR.supplierTerms();
+  ok(/ديزل مابتدفعش من جيبها/.test(terms.text_ar) && /bear the risk/.test(terms.text_en), 'CR-5: الشرط مكتوب للمورد عربي وإنجليزي قبل الموافقة', terms.version);
+
+  // الإجراء القانوني: أدمن مرفوض، التنفيذي (محمد) مسموح
+  const admLegal = await H.call('POST', '/api/credit-requested/statements/' + code + '/action', { cookie: ctx.ck.adm, body: { kind: 'legal' } });
+  ok(admLegal.status === 403 && admLegal.json.code === 'CR_LEGAL_NEEDS_OWNER', 'CR-5: الإجراء القانوني مرفوض لأي حساب غير مصرّح (٤٠٣)', admLegal.status);
+  ok(!!ctx.db.prepare("SELECT 1 FROM audit WHERE action='cr_legal_refused'").get(), 'CR-5: الرفض نفسه متسجل في التدقيق');
+  const execLegal = await H.call('POST', '/api/credit-requested/statements/' + code + '/action', { cookie: ctx.ck.exec, body: { kind: 'legal' } });
+  ok(execLegal.status === 200, 'CR-5: بموافقة محمد (تنفيذي) الإجراء بيمشي', execLegal.status);
+
+  // أي فلوس تتحصل بتتوزع بنسب كل واحد
+  const col = await H.call('POST', '/api/credit-requested/statements/' + code + '/collect', { cookie: ctx.ck.adm, body: { amount: 100000 } });
+  ok(col.status === 200 && col.json.supplier === 80000 && col.json.dzl === 18000 && col.json.agent === 2000,
+    'CR-5: ١٠٠٬٠٠٠ اتحصلت = ٨٠٬٠٠٠ مورد · ١٨٬٠٠٠ ديزل · ٢٬٠٠٠ وكيل', col.json);
+  const pv = CR.penaltyView(code, '2027-02-14');
+  ok(pv.overdue === 200000, 'CR-5: المتأخر قل بالمتحصل (٣٠٠٬٠٠٠ − ١٠٠٬٠٠٠)', pv.overdue);
+  ok(pv.amount === 2000, 'CR-5: الغرامة اتحسبت على المتأخر الجديد (٢٠٠٬٠٠٠ × ٢٪ ÷ ٣٠ × ١٥)', pv.amount);
+
+  const over = await H.call('POST', '/api/credit-requested/statements/' + code + '/collect', { cookie: ctx.ck.adm, body: { amount: 500000 } });
+  ok(over.status === 422, 'CR-5: تحصيل أكبر من الصافي مرفوض (٤٢٢)', over.status);
+
+  H.done();
+})().catch((e) => { console.error('ERR', (e && e.stack) || e); process.exit(1); });
