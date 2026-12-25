@@ -89,14 +89,14 @@ ${['/wa-track.js', ...scripts].map(x => `<script src="${esc(x)}?v=${v}" defer></
 <body class="sx">
 <header class="sx-top"><a class="sx-logo" href="/" aria-label="${esc(b)} — الرئيسية">${b === 'ديزل' ? '<img class="lg-l" src="/img/logo-v2.png" alt="Diziel - ديزل" width="767" height="220"><img class="lg-d" src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220">' : `<b>${esc(b)}</b><i></i>`}</a>
 <nav class="sx-nav" aria-label="روابط الموقع"><a href="/heavy-transport-egypt">النقل الثقيل</a><a href="/cargo">الحمولات</a><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/trucks">أنواع الشاحنات</a><a href="/faq">أسئلة شائعة</a></nav>
-<a class="sx-btn line" href="/staff/">دخول لوحة التشغيل</a><a class="sx-btn" href="/#calc">احسب السعر</a></header>
+<a class="sx-btn line" href="/staff/">دخول لوحة التشغيل</a><a class="sx-btn" href="/calculator">احسب السعر</a></header>
 ${band}<main class="sx-main">${rest}</main>
-<footer class="sx-foot"><div class="sx-foot-in"><div class="sx-fc">${b === 'ديزل' ? '<img src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220" class="sx-flogo">' : `<b>${esc(b)}</b>`}<p>نقل بري للبضائع بين محافظات مصر، مع تتبع مباشر لشحنتك.</p><div class="sx-nap">${legal() ? `<span>${esc(legal())}</span>` : ''}${napHtml()}</div></div>
+<footer class="sx-foot" id="about"><div class="sx-foot-in"><div class="sx-fc">${b === 'ديزل' ? '<img src="/img/logo-light-v2.png" alt="Diziel - ديزل" width="767" height="220" class="sx-flogo">' : `<b>${esc(b)}</b>`}<p>نقل بري للبضائع بين محافظات مصر، مع تتبع مباشر لشحنتك.</p><div class="sx-nap">${legal() ? `<span>${esc(legal())}</span>` : ''}${napHtml()}</div></div>
 <nav class="sx-fc" aria-label="خدماتنا"><h4>خدماتنا</h4><a href="/heavy-transport-egypt">النقل الثقيل في مصر</a><a href="/international">النقل الدولي (السعودية، ليبيا، السودان)</a><a href="/road-freight-egypt">النقل البري للبضائع</a><a href="/heavy-loads">الحمولات الثقيلة</a><a href="/cargo">أنواع الحمولات</a><a href="/trucks">أنواع الشاحنات</a></nav>
 <nav class="sx-fc" aria-label="روابط مهمة"><h4>روابط مهمة</h4><a href="/prices">أسعار النقل</a><a href="/routes">خطوط النقل</a><a href="/cities">المحافظات والمدن</a><a href="/faq">أسئلة شائعة</a><a href="/become-agent">اصبح وكيل ديزل</a></nav>
 <div class="sx-fc"><h4>تطبيقات الموبايل</h4><p>حمّل تطبيقات ديزل على موبايلك أو افتحها من المتصفح: للعملاء وأصحاب الشاحنات.</p>${b === 'ديزل' ? `<a class="sx-play" href="/#about">${IC.app}<span><small>أندرويد • آيفون • ويب</small><b>حمّل التطبيقات على جهازك</b></span></a>` : ''}${waLink() ? `<a href="${esc(waLink())}" rel="nofollow">واتساب الشركة</a>` : ''}</div></div>
 <div class="sx-copy">© ${new Date().getFullYear()} ${esc(b)}. كل الحقوق محفوظة.</div></footer>
-<nav class="sx-dock" aria-label="اختصارات"><a href="/#calc">${IC.calc}<span>احسب السعر</span></a><a href="/#track">${IC.pin}<span>تتبع شحنة</span></a>${waLink() ? `<a href="${esc(waLink())}" rel="nofollow">${IC.wa}<span>واتساب</span></a>` : ''}${intlPhone(D.getSettings().company_phone) ? `<a href="tel:${esc(intlPhone(D.getSettings().company_phone))}">${IC.phone}<span>اتصل</span></a>` : ''}${b === 'ديزل' ? `<a href="/#about">${IC.app}<span>التطبيق</span></a>` : ''}</nav>
+<nav class="sx-dock" aria-label="اختصارات"><a href="/calculator">${IC.calc}<span>احسب السعر</span></a><a href="/track">${IC.pin}<span>تتبع شحنة</span></a>${waLink() ? `<a href="${esc(waLink())}" rel="nofollow">${IC.wa}<span>واتساب</span></a>` : ''}${intlPhone(D.getSettings().company_phone) ? `<a href="tel:${esc(intlPhone(D.getSettings().company_phone))}">${IC.phone}<span>اتصل</span></a>` : ''}${b === 'ديزل' ? `<a href="/#about">${IC.app}<span>التطبيق</span></a>` : ''}</nav>
 </body>
 </html>`;
 }
@@ -121,7 +121,7 @@ function orgLd(base) {
 const cta = (t) => { const on = pricesOn();
   const head = esc(t || (on ? 'عايز سعر دقيق لشحنتك؟' : 'عايز عرض سعر لشحنتك؟'));
   const sub = on ? 'الحاسبة بتطلع السعر الاسترشادي في ثواني من غير تسجيل، وبعد التأكيد بتتابع الشاحنة على الخريطة.' : 'ابعت تفاصيل الشحنة وهنرد عليك بعرض سعر، وبعد التأكيد بتتابع الشاحنة على الخريطة.';
-  const btn = on ? '<a class="sx-btn" href="/#calc">احسب السعر</a>' : '<a class="sx-btn" href="/quote.html">اطلب عرض سعر</a>';
+  const btn = on ? '<a class="sx-btn" href="/calculator">احسب السعر</a>' : '<a class="sx-btn" href="/quote.html">اطلب عرض سعر</a>';
   return `<div class="sx-cta"><div><b>${head}</b><span>${sub}</span></div><div class="sx-cta-b">${btn}${waLink() ? `<a class="sx-btn line" href="${esc(waLink())}" rel="nofollow">كلّمنا واتساب</a>` : ''}</div></div>`; };
 const faqHtml = (items) => `<section class="sx-faq" id="faq"><h2>أسئلة شائعة</h2>${items.map(([qq, a]) => `<details><summary>${esc(qq)}</summary><p>${esc(a)}</p></details>`).join('')}</section>`;
 const faqLd = (items) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map(([qq, a]) => ({ '@type': 'Question', name: qq, acceptedAnswer: { '@type': 'Answer', text: a } })) });
