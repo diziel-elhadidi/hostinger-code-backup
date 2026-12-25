@@ -77,20 +77,22 @@ const rowCount = (tbody.match(/<tr>/g) || []).length;
 ok(rowCount === 3, 'الجدول الرئيسي فيه المتاحة بس (٣)', rowCount);
 ok(!/ط ج 4444|ط ج 5555/.test(tbody), 'ومفيش عربية قديمة في الجدول الرئيسي', tbody.slice(0, 120));
 ok(!/موقع قديم/.test(tbody), 'ولا أي سطر «موقع قديم» جوه الجدول', null);
-const alerts = (H.match(/موقعها قديم — مش محسوبة في المتاح/g) || []).length;
+const alerts = (H.match(/مش محسوبة في المتاح/g) || []).length;
 ok(alerts === 1, 'والتنبيه ظاهر مرة واحدة بس', alerts);
-ok(/<details class="rdr-old"><summary>2 عربيتين موقعها قديم/.test(H), 'والقديمة متلمومة في سطر واحد، والجمع «٢ عربيتين»', (H.match(/<summary>[^<]*/) || [])[0]);
-ok(RC.countWord(1) === 'عربية' && RC.countWord(2) === 'عربيتين' && RC.countWord(5) === 'عربيات' && RC.countWord(12) === 'عربية', 'والجمع مضبوط (١ · ٢ · ٥ · ١٢)', [RC.countWord(1), RC.countWord(2), RC.countWord(5), RC.countWord(12)]);
+ok(/<details class="rdr-old"><summary>عربيتين موقعهم قديم — مش محسوبة في المتاح/.test(H), 'سطر القديمة: «عربيتين موقعهم قديم» — من غير رقم و«موقعهم»', (H.match(/<summary>[^<]*/) || [])[0]);
+ok(RC.countText(1) === 'عربية واحدة' && RC.countText(2) === 'عربيتين' && RC.countText(3) === '3 عربيات' && RC.countText(11) === '11 عربية', 'الجمع في أربع حالات: ١ · ٢ · ٣ · ١١', [RC.countText(1), RC.countText(2), RC.countText(3), RC.countText(11)]);
+ok(RC.oldText(1) === 'عربية واحدة موقعها قديم' && RC.oldText(2) === 'عربيتين موقعهم قديم', 'والمثنى «موقعهم» مش «موقعها»', [RC.oldText(1), RC.oldText(2)]);
 ok(/ط ج 4444/.test(H) && /ط ج 5555/.test(H), 'والقديمة لسه موجودة جوه السطر المتلموم', null);
 
 // ---------- العدّاد: من غير القديمة، وبالجمع الصح ----------
 ok(/<div class="rdr-found"[^>]*hidden/.test(H), 'العدّاد المتحرك مخفي في الحالة النهائية — العدد مايتكتبش مرتين', (H.match(/rdr-found[^>]*>/) || [])[0]);
 ok(/<b>3<\/b> متاحة الآن/.test(H), 'و«متاحة الآن» ٣', null);
-ok(RC.foundHtml(1) === 'لقينا <b data-found>1</b> عربية' && RC.foundHtml(2) === 'لقينا <b data-found>2</b> عربيتين' && RC.foundHtml(7) === 'لقينا <b data-found>7</b> عربيات', 'والجمع العربي صح ١ · ٢ · ٧', [RC.foundHtml(1), RC.foundHtml(2), RC.foundHtml(7)]);
+ok(RC.foundHtml(1) === 'لقينا عربية واحدة' && RC.foundHtml(2) === 'لقينا عربيتين' && RC.foundHtml(7) === 'لقينا <b data-found>7</b> عربيات' && RC.foundHtml(12) === 'لقينا <b data-found>12</b> عربية', 'العدّاد بالجمع الصح: ١ · ٢ · ٧ · ١٢', [RC.foundHtml(1), RC.foundHtml(2), RC.foundHtml(7), RC.foundHtml(12)]);
 
 // ---------- أسامي النقط مابتركبش على بعض (من إحداثيات النص المرسوم) ----------
 const labels = (H.match(/<text x="([\d.-]+)" y="([\d.-]+)" text-anchor="(\w+)" font-size="8"[^>]*data-label="([^"]*)"[^>]*>([^<]*)<\/text>/g) || []).map((s) => ({
-  x: +(s.match(/x="([\d.-]+)"/) || [])[1], y: +(s.match(/y="([\d.-]+)"/) || [])[1], txt: (s.match(/>([^<]*)<\/text>/) || [])[1] }));
+  x: +(s.match(/x="([\d.-]+)"/) || [])[1], y: +(s.match(/y="([\d.-]+)"/) || [])[1],
+  truck: (s.match(/data-label="([^"]*)"/) || [])[1], txt: (s.match(/>([^<]*)<\/text>/) || [])[1] }));
 ok(labels.length === 5, '٥ وسوم مرسومة', labels.length);
 const boxOf = (l) => { const w = Math.max(18, 5.2 * l.txt.length); return { x1: l.x - w / 2, x2: l.x + w / 2, y1: l.y - 9, y2: l.y + 2 }; };
 const overlaps = [];
@@ -99,6 +101,17 @@ for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j
   if (!(a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1)) overlaps.push([labels[i].txt, labels[j].txt]);
 }
 ok(overlaps.length === 0, 'ومفيش وسمين راكبين على بعض', overlaps);
+const ownBad = [];
+for (const l of labels) {
+  const ownDot = dotCircles.find((c) => c.truck === l.truck);
+  if (!ownDot) { ownBad.push([l.txt, 'مفيش نقطة بالترتيب']); continue; }
+  const dOwn = Math.hypot(l.x - ownDot.cx, l.y - ownDot.cy);
+  let dOther = 1e9;
+  dotCircles.forEach((c) => { if (c !== ownDot) dOther = Math.min(dOther, Math.hypot(l.x - c.cx, l.y - c.cy)); });
+  const dCentre = Math.hypot(l.x - 150, l.y - 150);
+  if (!(dOwn < dOther && dOwn < dCentre)) ownBad.push([l.txt, Math.round(dOwn), Math.round(dOther), Math.round(dCentre)]);
+}
+ok(ownBad.length === 0, 'وكل وسم أقرب لنقطته من أي نقطة تانية، وبعيد عن مركز «موقعك»', ownBad);
 const dotsOverlap = [];
 for (const l of labels) { const a = boxOf(l); for (const c of dotCircles) { if (c.x1 === undefined) { const bx = { x1: c.cx - 5, x2: c.cx + 5, y1: c.cy - 5, y2: c.cy + 5 }; if (!(a.x2 <= bx.x1 || bx.x2 <= a.x1 || a.y2 <= bx.y1 || bx.y2 <= a.y1)) dotsOverlap.push([l.txt, c.truck]); } } }
 ok(dotsOverlap.length === 0, 'ولا وسم راكب على نقطة', dotsOverlap);
