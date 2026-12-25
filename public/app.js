@@ -11229,9 +11229,13 @@ async function portalDuesPanel(methodLabel) {
     const parseAmt = () => Number(String(amtIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660));
     const split = (amt) => { let rem = amt; const out = []; for (const m of (x.milestones || [])) { if (rem <= 0.004) break; if (!(m.due > 0)) continue; const t = Math.min(rem, m.due); out.push(m.label + ' ' + pMoney(t) + (t < m.due - 0.009 ? ' (جزء من ' + pMoney(m.due) + ')' : '')); rem = Math.round((rem - t) * 100) / 100; } return out; };
     let go;
-    const refresh = () => { const v = parseAmt(); let msg = ''; const okv = amtIn.value.trim() !== '' && Number.isFinite(v) && v > 0;
-      if (!amtIn.value.trim()) msg = ''; else if (!(v > 0)) msg = 'اكتب مبلغ أكبر من صفر.'; ;
-      prev.textContent = msg || (okv && v > x.remaining + 0.004 ? 'الزيادة عن المتبقي (' + pMoney(Math.round((v - x.remaining) * 100) / 100) + ') هتتسجل رصيد ليك.' : ''); prev.style.color = msg ? '#C00000' : ''; if (go) { go.disabled = !okv; go.textContent = okv ? 'تأكيد والدفع ' + pMoney(v) : 'تأكيد والدفع'; } };
+    // UI-139: السيرفر بيرفض أي مبلغ فوق المتبقي (portal.js: «المبلغ أكبر من المتبقي على البوليصة») —
+    // فالواجهة ما تقولش «هتتسجل رصيد ليك»، بتقول المبلغ أكبر من المتبقي وبتقفل زرار التأكيد.
+    const refresh = () => { const v = parseAmt(); let msg = ''; const filled = amtIn.value.trim() !== '';
+      const over = filled && Number.isFinite(v) && v > x.remaining + 0.004;
+      const okv = filled && Number.isFinite(v) && v > 0 && !over;
+      if (!filled) msg = ''; else if (!(v > 0)) msg = 'اكتب مبلغ أكبر من صفر.'; else if (over) msg = 'المبلغ أكبر من المتبقي (' + pMoney(x.remaining) + ') — عدّل المبلغ.';
+      prev.textContent = msg; prev.style.color = msg ? '#C00000' : ''; if (go) { go.disabled = !okv; go.textContent = okv ? 'تأكيد والدفع ' + pMoney(v) : 'تأكيد والدفع'; } };
     amtIn.addEventListener('input', refresh);
     go = h('button', { class: 'btn gold', onclick: async () => {
       go.disabled = true; err.textContent = '';
