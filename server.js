@@ -1387,6 +1387,15 @@ async function apiInner(req, res, url) {
   {   // perm-shadow (2026-12-12): تسجيل مين بيوصل راوتات صف (أ) وهل can() هتسمح له — بدون أي تغيير في السلوك
     try { const _pu = getUser(req); if (_pu) { require('./permshadow').note(p, method, _pu); require('./viewlog').note(_pu, p, method); } } catch (e) {}   // UJ-SC-06: «من شاف إيه» — تسجيل قراءة السجلات الحساسة (قراءة بس: سطر تدقيق view_record، ومفيش أي كتابة على البيانات)
   }
+  // SEC-REVIEWER-GATE-BYPASS (2026-12-25، أمر محمد 253221122): بوابة المراجع المستقل اتنقلت هنا — قبل أي راوت موديول.
+  // قبل كده كانت عند سطر ٢١٦٧ جوه apiInner بعد ٧٤ راوتر، فمسارات كتابة (links · weigh · agreements · truck-licences · agent-targets · staff) كانت بتعدّيها.
+  // القاعدة: reviewer (بند ٣٨٠) وحساب مراجعة المتاجر (play-review*/google-review* + review_account=1) قراءة بس.
+  // الاستثناءات: GET، ومسارات الجلسة والحساب الشخصي (login · logout · refresh · 2fa · password …) — قايمتها في reviewgate.js.
+  { let _rgu = null; try { _rgu = getUser(req); } catch (e) { _rgu = null; }
+    if (require('./reviewgate').blocks(_rgu, method, p)) {
+      try { D.audit(_rgu.username, 'reviewer_write_denied', String(p[0] || ''), '/' + p.join('/'), { method: method }); } catch (e) {}
+      throw forbid(require('./reviewgate').MESSAGE);
+    } }
   // بند ٣٨٨ (2026-12-18): مراقبة دورية — تنبيه لغرفة التحكم + حادثة + قياس جاهزية ٩٩٫٥٪
   if (p[0] === 'monitor' && p[1] === 'tick') return require('./monitor').tickApi(req, res, send, ip);   // كرون بتوكن من ملف في مجلد البيانات
   if (method === 'GET' && p[0] === 'monitor' && p[1] === 'status') {   // شاشة المراقبة: الإدارة أو صلاحية الأمن
@@ -2162,9 +2171,8 @@ async function apiInner(req, res, url) {
   { const _off2fa = String((D.getSettings() || {}).twofa_gate_off || '') === '1';
     const _ex2fa = ['health', 'login', 'google', 'logout', 'refresh', 'signup', '2fa', 'password', 'phone-verify', 'meta', 'version'].includes(String(p[0] || ''));
     if (!_off2fa && !_ex2fa && !FAST_LOGIN()) { let _enf2fa = false; try { _enf2fa = !!require('./otp').enforced(u.id); } catch (e) { _enf2fa = false; } if (_enf2fa) { try { const _OG = require('./otp'); const _gr = D.db.prepare('SELECT twofa_grace FROM users WHERE id=?').get(u.id); const _g2 = _gr && _gr.twofa_grace ? String(_gr.twofa_grace) : null; const _late = !!_g2 && K.todayISO() > _g2; if (_late && !D.db.prepare("SELECT 1 FROM audit WHERE user=? AND action='twofa_blocked_overdue' AND at >= date('now')").get(u.username)) D.audit(u.username, 'twofa_blocked_overdue', 'users', u.username, { grace_until: _g2, grace_days: _OG.graceDays() }); } catch (e) { console.error('twofa overdue audit:', (e && e.message) || e); } return send(res, 403, { error: 'لازم تفعّل التحقق بخطوتين أولاً', must2fa: true, enroll_url: '/staff/#/twofa' }); } } }
-  // reviewer: قراءة فقط
-  const _playReview = /^(play|google)[.-]review/i.test(String(u.username || '')) && !!(D.db.prepare('SELECT COALESCE(review_account,0) AS r FROM users WHERE id=?').get(u.id) || {}).r;   // 2026-12-13: حسابات مراجعة Play بس (play-review*/google-review*) — غيرها زي ما هو
-  if (method !== 'GET' && p[0] !== 'logout' && (u.role === 'reviewer' || _playReview)) throw forbid('حساب مراجعة للقراءة فقط — ممنوع أي تعديل');
+  // reviewer: قراءة فقط — البوابة الحقيقية بقت أول apiInner (SEC-REVIEWER-GATE-BYPASS)، والسطر ده شبكة أمان ثانية.
+  if (require('./reviewgate').blocks(u, method, p)) throw forbid(require('./reviewgate').MESSAGE);
   // ===== 2026-12-13 (محمد): المرحلة ١ — لا تعديل بدون مهمة مفتوحة =====
   // ===== 2026-12-13 (محمد): المرحلة ١ — لا تعديل بدون مهمة مفتوحة =====
   // القائمة المسموحة بدون مرجع مهمة: مسار + ميثود + نوع. ولا مسار فيها يعدّل بيانات موجودة.
@@ -5186,3 +5194,4 @@ module.exports = { server, wrongApp, visibleRow };   // visibleRow مصدَّر�
 // bol-auto: مرة بأثر رجعي + مسحة كل ١٠ دقايق
 try { setTimeout(() => { try { const _b = bolAutoFirstRun(); if (_b.length) require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK bol-auto-backfill ' + JSON.stringify(_b) + '\n'); } catch (e) {} }, 90000).unref(); const BOL_TICK = () => { try { const KEY = 'bol_expire_last_run'; let last = null; try { const r = D.db.prepare('SELECT v FROM settings WHERE k=?').get(KEY); if (r && r.v != null) { let v = r.v; try { v = JSON.parse(v); } catch (e) {} last = String(v); } } catch (e) {} const nowMs = Date.now(); const lastMs = last ? Date.parse(last) : 0; const due = !lastMs || !isFinite(lastMs) || (nowMs - lastMs) >= 540000; if (due) { try { D.setSetting(KEY, new Date(nowMs).toISOString()); } catch (e) {} bolAutoSweepAsync('auto', () => { try { if (EXT_BOL && EXT_BOL.expireBols) EXT_BOL.expireBols(); } catch (e) {} }); } } catch (e) {} }; setTimeout(BOL_TICK, 120000).unref(); setInterval(BOL_TICK, 60000).unref(); } catch (e) {}
 try { if (!require('./autodelete').allowed()) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' purge-drafts: off - auto delete disabled\n'); } catch (e) {} } else { const _pd = require('./purge-drafts'); setTimeout(() => { try { const _n = _pd(7); try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK purge-drafts ' + JSON.stringify(_n) + '\n'); } catch (e) {} } catch (e) {} }, 60000).unref(); setInterval(() => { try { _pd(7); } catch (e) {} }, 86400000).unref(); } } catch (e) { console.error('purge hook', e.message); }
+
