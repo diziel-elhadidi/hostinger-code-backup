@@ -6297,7 +6297,8 @@ function pageSettings(main) {
       if (ttClean.length) lists.trip_types = ttClean; await api('settings', { method: 'PUT', body: { vehicle_required_docs: vrd, company_name: co.value, brand_name: bn.value, emergency_whatsapp: sos.value, sos_phone: sosPhone.value, company_address: dAddr.value, company_phone: dPhone.value, company_tax_id: dTax.value, company_cr: dCr.value, company_hours: dHours.value, dzl_comm_pct: parseFloat(arDigits(qComm.value)) / 100, admin_fee_pct: parseFloat(arDigits(qFee.value)) / 100, quote_cancel_minutes: arDigits(qMin.value), waybill_terms: dWb.value, agreement_terms: dAg.value, quote_valid_days: arDigits(qValid.value), ...(isAdmin ? { pricing_factor: +arDigits(pFact.value), truck_type_factor: Object.fromEntries(Object.entries(ttInp).map(([t, i]) => [t, +arDigits(i.value) || 1])), casual_leave_cap: Math.trunc(+arDigits(clCap.value)), otp_channel: otpChSel.value, ai_staff_block: String(aiStaffIn.value || '').split(',').map((x) => x.trim()).filter(Boolean), gl_approve_limit: +arDigits(glCap.value) } : {}), ...(isAdmin && gid.value.trim() !== (s.google_client_id || '') ? { google_client_id: gid.value } : {}), vat_rate: vat.value.trim(), wht_client_rate: whtC.value.trim(), wht_supplier_rate: whtS.value.trim(), alert_days: alert.value.trim(), credit_warn: warn.value.trim(), idle_days: idle.value.trim(), ...(isAdmin ? { drvgate_enabled: dgOn.checked, drvgate_drivers: dgList.value, sales_enabled: salesOn.checked, truck_photos_required: tpOn.checked } : {}), lists } }); S.meta = await api('meta'); toast('تم الحفظ'); route(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'حفظ')), isAdmin ? backupPanel() : null);
   if (isAdmin) main.appendChild(extGatesCard());   // ٢١ ديسمبر ٢٠٢٦: مفاتيح الميزات الخارجية التسع
   if (isAdmin) main.appendChild(custodyAckCard(s));
-  if (isAdmin) main.appendChild(loadGateCard(s));   // LOAD-PAY-GATE-SWITCH: وضع بوابة التحميل من الشاشة، مش من env
+  if (isAdmin) main.appendChild(loadGateCard(s));
+  if (isAdmin) main.appendChild(lateRulesCard(s));   // LATE-PENALTY-SETTINGS + REFTARIFF-SPREAD-SETTING   // LOAD-PAY-GATE-SWITCH: وضع بوابة التحميل من الشاشة، مش من env
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'المعامل العام'), pFact),
@@ -6561,6 +6562,32 @@ function custodyAckCard(s) {
     err, h('button', { class: 'btn', onclick: save }, 'حفظ مسار الإقرار'));
 }
 // النسخة الاحتياطية الإضافية على جوجل درايف (لمدير النظام): الحالة، السكريبت الجاهز، وتجديد المفتاح
+// LATE-PENALTY-SETTINGS + REFTARIFF-SPREAD-SETTING: النِسب من الشاشة، والحفظ بيتدقّق ويتسجل في التدقيق
+// بمين وامتى وقبل/بعد. قبل كده التلاتة كانوا بيتعرضوا قراءة بس، وهامش التعريفة كان const في الكود.
+function lateRulesCard(s) {
+  const ld = (s && s.late_delivery) || {};
+  const nv = (v, d) => (v == null || v === '' ? d : Number(v));
+  const pct = h('input', { type: 'number', step: '0.1', min: '0', max: '100', value: String(nv(ld.pct_per_day, 0.5)), style: 'width:110px' });
+  const cap = h('input', { type: 'number', step: '0.1', min: '0', max: '100', value: String(nv(ld.cap_pct, 10)), style: 'width:110px' });
+  const grace = h('input', { type: 'number', step: '1', min: '0', max: '720', value: String(nv(ld.grace_hours, 4)), style: 'width:110px' });
+  const err = h('div', { class: 'err' });
+  const save = async () => {
+    err.textContent = '';
+    try {
+      await api('settings', { method: 'PUT', body: { late_delivery: { pct_per_day: +pct.value, cap_pct: +cap.value, grace_hours: +grace.value } } });
+      S.meta = await api('meta'); toast('تم حفظ إعدادات الغرامة والتعريفة'); route();
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+  };
+  return h('div', { class: 'panel' }, h('h4', {}, 'غرامة التأخير'),
+    h('p', { class: 'muted' }, 'الغرامة نسبة من النولون عن كل يوم تأخير، بسقف وبفترة سماح. أي تعديل بيتسجل في التدقيق (مين · امتى · قبل/بعد).'),
+    h('div', { class: 'grid' },
+      h('div', { class: 'field' }, h('label', {}, 'نسبة الغرامة لكل يوم (٪)'), pct),
+      h('div', { class: 'field' }, h('label', {}, 'سقف الغرامة (٪ من النولون)'), cap),
+      h('div', { class: 'field' }, h('label', {}, 'فترة السماح (ساعات)'), grace),
+      ),
+    err, h('button', { class: 'btn', onclick: save }, 'حفظ إعدادات الغرامة والتعريفة'));
+}
+
 function backupPanel() {
   const box = h('div', { class: 'panel bk-panel' }, h('h4', {}, 'نسخة احتياطية إضافية على جوجل درايف'), h('div', { class: 'muted' }, 'جارِ التحميل…'));
   const showScript = async () => { try { const r = await api('backup-script'); let copied = false; try { await navigator.clipboard.writeText(r.script); copied = true; } catch {} const ta = h('textarea', { rows: 14, readonly: true, dir: 'ltr', class: 'bk-code', style: 'width:100%;font-family:monospace;font-size:12px' }, r.script);
