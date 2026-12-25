@@ -47,8 +47,18 @@ function skipAudit(o) {
 }
 function check(clientCode, value, opts) {
   const off = gateOff();
-  if (off) skipAudit({ user: opts && (opts.user || opts.by), client: clientCode, amount: value, operation: opts && opts.operation, reason: opts && opts.reason });
-  return { ok: true, over: false, limit: null, after: null, gate_off: off, skipped: off };
+  if (off) { skipAudit({ user: opts && (opts.user || opts.by), client: clientCode, amount: value, operation: opts && opts.operation, reason: opts && opts.reason }); return { ok: true, over: false, limit: null, after: null, gate_off: off, skipped: off }; }
+  // ٢٥ ديسمبر ٢٠٢٦: كانت ترجّع «مفيش تجاوز» دايمًا (stub قديم) — يعني البوابة مش بتشتغل على
+  // مسار قبول الطلب. دلوقتي بتفوّض التقييم الحقيقي (evaluate) والبوابة مطفية بس بتتخطى بتدقيق.
+  // الوسيط الأول ممكن يكون كود عرض (زي ما مسار قبول الطلب بينادي) — نجيبه ونقيّم بعميله وقيمته
+  let _client = clientCode, _val = value;
+  try {
+    const _o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(clientCode || ''));
+    if (_o && _o.client) { _client = _o.client; if (_val == null) _val = orderValue(_o); }
+  } catch (e) { /* مش عرض = نكمّل بالكود زي ما هو */ }
+  const ev = evaluate(_client, _val, opts);
+  if (!ev) return { ok: true, over: false, limit: null, after: null, gate_off: false, skipped: false };
+  return Object.assign({ gate_off: false, skipped: false }, ev);
 }
 // تعطيل/تشغيل البوابة — من شاشة الإعدادات بس (الصلاحية في server.js). كل تحويل بيتسجل.
 function setGateOff(on, user) {
@@ -116,8 +126,17 @@ function prepaidOf(clientCode) {
 function evaluate(clientCode, value, opts) {
   let R;
   try { const c = K.computeAll(); R = c.R || c; } catch (e) { return null; }
-  const p = (R.parties || []).find((x) => x.code === clientCode);
-  if (!p) return null;
+  let p = (R.parties || []).find((x) => x.code === clientCode);
+  // ٢٥ ديسمبر ٢٠٢٦: الحد الائتماني بيتقرا من صف الطرف نفسه لو الطرف مش داخل في المحسوب
+  // (الطرف اللي لسه مالوش فواتير/التزامات مش بيظهر في R.parties — فالبوابة كانت بتشوف null
+  // وتعتبره «مفيش حد» وتعدّي كل حاجة). القاعدة المالية ما اتغيّرتش: نفس الحقل ونفس المقارنة.
+  if (!p) {
+    try {
+      const r = D.db.prepare('SELECT code, name, credit_limit, credit_days, credit_status, balance FROM parties WHERE code=?').get(String(clientCode || ''));
+      if (!r) return null;
+      p = { code: r.code, name: r.name, credit_limit: r.credit_limit, credit_days: r.credit_days, credit_status: r.credit_status, balance: r.balance, open_wo_value: 0 };
+    } catch (e) { return null; }
+  }
   const limit = N(p.credit_limit);
   const open = r2(N(p.balance) + N(p.open_wo_value) + holdValue(R, clientCode));
   const order = r2(N(value));
