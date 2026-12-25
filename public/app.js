@@ -3334,7 +3334,9 @@ async function pageTaskCheck(main) {
   let d = null; try { d = await api('taskcheck'); } catch (e) { main.replaceChildren(h('p', { class: 'err' }, (e && e.message) || 'تعذر تحميل شاشة التحقق')); return; }
   const nm = (r) => r.assignee_name || r.assignee || '—';
   const dt = (v) => v ? fmtDate(v) : '—';
-  const pf = (r) => String(r.proof_url || '').trim() ? h('a', { href: String(r.proof_url).trim(), target: '_blank', rel: 'noopener' }, 'فتح الإثبات') : h('b', { class: 'err' }, 'لا يوجد إثبات');
+  // UI-239: رابط الإثبات بيجي من المستخدم — بنسمح بـhttp/https بس (javascript:/data: بتتنفذ عند الضغط)
+  const dzSafeHref = (u) => { const s = String(u || '').trim(); return /^https?:\/\//i.test(s) ? s : ''; };
+  const pf = (r) => { const u = dzSafeHref(r.proof_url); return u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, 'فتح الإثبات') : (String(r.proof_url || '').trim() ? h('b', { class: 'err' }, 'رابط الإثبات مش http/https — مرفوض') : h('b', { class: 'err' }, 'لا يوجد إثبات')); };
   const tbl = (list, kind) => h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' },
     h('thead', {}, h('tr', {}, h('th', {}, 'المهمة'), h('th', {}, 'العنوان'), h('th', {}, 'المكلّف'), h('th', {}, 'الاستحقاق'), h('th', {}, 'أنشأها'), h('th', {}, 'القرار'), h('th', {}, 'الإثبات'), kind === 'late' ? h('th', {}, 'متأخرة') : null)),
     h('tbody', {}, list.map((r) => h('tr', {}, h('td', {}, h('a', { href: '#/tasks/' + r.code }, r.code)), h('td', { style: 'white-space:normal' }, r.title), h('td', {}, nm(r)), h('td', {}, dt(r.due)),
