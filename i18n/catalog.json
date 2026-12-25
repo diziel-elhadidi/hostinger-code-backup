@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92614,
+   "ui": 92620,
    "enum": 1
   },
   "counts": {
-   "total": 18215,
+   "total": 18221,
    "error": 2082,
-   "ui": 15849,
+   "ui": 15855,
    "enum": 148
   }
  },
@@ -91266,6 +91266,36 @@
   "ui.92613": {
    "ar": "اطلب رحلة من غير حساب",
    "en": "Request a trip without an account",
+   "src": "ui"
+  },
+  "ui.92614": {
+   "ar": "بحث في سجل الأسعار",
+   "en": "Search the price log",
+   "src": "ui"
+  },
+  "ui.92615": {
+   "ar": "بحث في عروض الأسعار",
+   "en": "Search sales quotes",
+   "src": "ui"
+  },
+  "ui.92616": {
+   "ar": "بحث في التقييم",
+   "en": "Search ratings",
+   "src": "ui"
+  },
+  "ui.92617": {
+   "ar": "بحث في اليومية",
+   "en": "Search the ledger",
+   "src": "ui"
+  },
+  "ui.92618": {
+   "ar": "بحث في الجدول",
+   "en": "Search the table",
+   "src": "ui"
+  },
+  "ui.92619": {
+   "ar": "بحث في الأماكن",
+   "en": "Search places",
    "src": "ui"
   }
  }

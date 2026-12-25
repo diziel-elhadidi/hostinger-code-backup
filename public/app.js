@@ -7910,12 +7910,24 @@ async function pageQuotes(main) {
       h('small', { class: 'muted' }, 'نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البت فيها. "أغلى من الأقل" متوسط فرق سعره عن أقل عرض في الطلب نفسه.')));
 }
 // ---------- سجل أسعار السوق: كل سعر من مورد أو لعميل، للقراءة فقط (يزيد ولا ينقص) ----------
+// بند ٢٣٦: خانات البحث في الجداول كانت بتطبّق على onchange (لازم Enter أو تسيب الخانة) بينما
+// البحث العام بيطبّق وانت بتكتب — سلوكين مختلفين، وخانة ليبلها placeholder بس. الدالة دي بتوحّد
+// السلوك: ليبل ظاهر مقروء + تطبيق فوري بعد ٢٥٠ms من آخر حرف + رجوع التركيز مكانه بعد الرسم.
+let SF_SEQ = 0;
+function searchField(opts) {
+  const label = opts.label || 'بحث في الجدول', key = 'sf' + (++SF_SEQ);
+  const inp = h('input', { type: 'search', placeholder: opts.placeholder || 'بحث', value: opts.value || '', 'aria-label': label, 'data-sf': key,
+    oninput: (e) => { const v = e.target.value; clearTimeout(inp._t);
+      inp._t = setTimeout(() => { opts.onInput(v); const n = document.querySelector('input[data-sf="' + key + '"]');
+        if (n && n !== document.activeElement) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (_) { } } }, 250); } });
+  return h('label', { class: 'dz-searchf', style: 'display:inline-flex;align-items:center;gap:6px;font-size:.9em' }, h('span', { class: 'muted' }, label), inp);
+}
 async function pagePriceLog(main) {
   const ui = S.ui.plog || (S.ui.plog = { side: '', q: '' }); const d = await api('price-log?limit=500' + (ui.side ? '&side=' + encodeURIComponent(ui.side) : '') + (ui.q ? '&q=' + encodeURIComponent(ui.q) : ''));
   const card = (l, v) => h('div', { class: 'card' }, h('div', { class: 'n' }, fmtNum(v) || '0'), h('div', { class: 'l' }, l)); const both = d.sides.length > 1;
   const chip = (k, l) => h('button', { class: 'chip' + (ui.side === k ? ' on' : ''), onclick: () => { ui.side = k; route(); } }, l);
   const sBadge = (s) => h('span', { class: 'badge', style: 'background:' + (s === 'مورد' ? '#FFE699' : '#BDD7EE') }, s);
-  const srch = h('input', { type: 'search', placeholder: 'بحث بالخط أو الطرف أو البضاعة أو كود الطلب…', value: ui.q, onchange: (e) => { ui.q = e.target.value.trim(); route(); } });
+  const srch = searchField({ label: 'بحث في سجل الأسعار', placeholder: 'بحث بالخط أو الطرف أو البضاعة أو كود الطلب…', value: ui.q, onInput: (v) => { ui.q = v.trim(); route(); } });
   const cols = [['at', 'التاريخ'], ['side', 'الجانب'], ['kind', 'النوع'], ['party_name', 'الطرف'], ['from_place', 'من'], ['to_place', 'إلى'], ['cargo', 'البضاعة'], ['tons', 'الحمولة (طن)'], ['price', 'السعر'], ['basis', 'محسوب'], ['per_truck', 'للشاحنة'], ['per_ton', 'للطن'], ['trucks', 'شاحنات'], ['offer', 'الطلب'], ['ref', 'المرجع'], ['via', 'الوسيلة'], ['by', 'سجّله']];
   const csv = () => download(`price-log-${todayISO()}.csv`, [cols.map(c => csvEscape(c[1])).join(','), ...d.rows.map(r => cols.map(c => csvEscape(r[c[0]])).join(','))].join('\r\n'));
   const mm = (x, k) => x ? fmtNum(x[k], 2) : '—';
@@ -7945,7 +7957,7 @@ async function pageSalesQuotes(main, code) {
   const rows = d.rows.filter(r => (!ui.st || r.status === ui.st) && (!ui.q || [r.client_name, r.no, r.code, ...r.routes].some(v => String(v || '').includes(ui.q))));
   const n = (st) => d.rows.filter(r => r.status === st).length;
   const chip = (k, l) => h('button', { class: 'chip' + (ui.st === k ? ' on' : ''), onclick: () => { ui.st = k; route(); } }, l);
-  const srch = h('input', { type: 'search', placeholder: 'بحث باسم العميل أو رقم العرض أو الخط…', value: ui.q, onchange: (e) => { ui.q = e.target.value.trim(); route(); } });
+  const srch = searchField({ label: 'بحث في عروض الأسعار', placeholder: 'بحث باسم العميل أو رقم العرض أو الخط…', value: ui.q, onInput: (v) => { ui.q = v.trim(); route(); } });
   navMark('offers');
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, ui.arch ? 'أرشيف عروض الأسعار' : 'عروض الأسعار للعملاء'), h('span', { class: 'sp' }),
     (ui.arch || d.archived) ? h('button', { class: 'btn ghost', onclick: () => { ui.arch = !ui.arch; ui.st = ''; route(); } }, ui.arch ? '→ رجوع للعروض' : `الأرشيف (${fmtNum(d.archived)})`) : null, d.can_write && !ui.arch ? h('a', { class: 'btn', href: '#/squotes/new' }, '+ عرض سعر جديد') : null),
@@ -8918,7 +8930,7 @@ async function pageRatings(main, tab, open) {
       h('p', { class: 'muted', style: 'margin-top:-4px' }, 'درجة من 100 لكل عميل ومورد وسائق، محسوبة من حركة النظام نفسها: السداد، الالتزام بالميعاد، حجم الشغل، القدرة، والمشاكل. اضغط على أي اسم عشان تشوف سبب كل عامل.'),
       tabs.length > 1 ? h('div', { class: 'chips', style: 'margin-bottom:10px' }, tabs.map(k => h('button', { class: 'chip' + (ui.tab === k ? ' on' : ''), onclick: () => { ui.tab = k; ui.only = ''; ui.open = ''; route(); } }, T[k]))) : null,
       h('div', { class: 'cards' }, h('div', { class: 'card' }, h('div', { class: 'n' }, s.avg == null ? '—' : s.avg), h('div', { class: 'l' }, 'متوسط التقييم')), card('strong', s.strong, 'قوي (80 فأكثر)'), card('weak', s.weak, 'ضعيف (أقل من 40)', s.weak ? 'warn' : ''), card('none', s.total - s.rated, 'بلا تقييم بعد')),
-      h('div', { class: 'bar' }, h('input', { type: 'search', placeholder: 'بحث بالاسم أو الكود…', value: ui.q, onchange: (e) => { ui.q = e.target.value; draw(); } })),
+      h('div', { class: 'bar' }, searchField({ label: 'بحث في التقييم', placeholder: 'بحث بالاسم أو الكود…', value: ui.q, onInput: (v) => { ui.q = v; draw(); } })),
       list.length ? h('div', { class: 'wo-list' }, list.map(rowEl)) : h('div', { class: 'panel muted' }, 'لا توجد نتائج.'));
     if (ui.open) { const el = main.querySelector('.rt.open'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } };
   draw();
@@ -9545,7 +9557,7 @@ async function pageJournal(main) {
   const setRange = (k) => { const t = todayISO(); ui.range = k; ui.to = ''; ui.from = k === 'month' ? t.slice(0, 8) + '01' : k === 'year' ? t.slice(0, 5) + '01-01' : k === '30' ? (() => { const x = new Date(); x.setDate(x.getDate() - 30); return new Date(x - x.getTimezoneOffset() * 60000).toISOString().slice(0, 10); })() : ''; route(); };
   const chip = (k, l) => h('button', { class: 'chip' + (ui.range === k ? ' on' : ''), onclick: () => setRange(k) }, l);
   const fr = h('input', { type: 'date', value: ui.from, 'aria-label': 'من تاريخ', onchange: (e) => { ui.from = e.target.value; ui.range = ''; route(); } }), to = h('input', { type: 'date', value: ui.to, 'aria-label': 'إلى تاريخ', onchange: (e) => { ui.to = e.target.value; ui.range = ''; route(); } });
-  const srch = h('input', { type: 'search', placeholder: 'بحث بالحساب أو الطرف أو كود الرحلة أو البيان…', value: ui.q, onchange: (e) => { ui.q = e.target.value.trim(); route(); } });
+  const srch = searchField({ label: 'بحث في اليومية', placeholder: 'بحث بالحساب أو الطرف أو كود الرحلة أو البيان…', value: ui.q, onInput: (v) => { ui.q = v.trim(); route(); } });
   const KBG = { 'فاتورة عميل': '#BDD7EE', 'اعتراف إيراد': '#D9E1F2', 'فاتورة مورد': '#FFE699', 'فاتورة مورد (تحت التسوية)': '#FCE4D6', 'عهدة': '#E4DFEC', 'تحصيل من عميل': '#C6EFCE', 'سداد لمورد': '#E2EFDA', 'مستحق يدوي': '#EDEDED', 'مصروف عام': '#F8CBAD', 'خصم ضريبي': '#E4DFEC', 'ضريبة مؤكدة': '#DDEBF7', 'سداد ضريبة': '#D9D9D9' };
   const refLink = (e) => { const ent = e.kind === 'عهدة' ? 'custody' : e.kind === 'مصروف عام' ? 'expenses' : /^RB-/.test(e.ref) ? 'rent_bills' : /^TP-/.test(e.ref) ? 'tax_payments' : ['تحصيل من عميل', 'سداد لمورد', 'مستحق يدوي', 'خصم ضريبي'].includes(e.kind) ? 'ledger' : 'operations'; return S.meta.entities[ent] ? h('a', { href: `#/${ent}/${encodeURIComponent(e.ref)}`, dir: 'ltr' }, e.ref) : h('span', { dir: 'ltr' }, e.ref); };
   const money = (v) => v ? fmtNum(v, 2) : '';
@@ -10341,8 +10353,8 @@ async function pagePlacesHub(main) {
     const d = list; const T = d.totals;
     const chip = (v, t) => h('button', { class: 'ph-chip' + (st.type === v ? ' on' : ''), onclick: () => { st.type = v; load(); } }, t);
     const rg = h('select', { 'aria-label': 'المنطقة', onchange: (e) => { st.region = e.target.value; load(); } }, h('option', { value: '' }, 'كل المناطق'), d.regions.map(r => h('option', { value: r, selected: st.region === r ? '' : null }, r)));
-    const sr = h('input', { type: 'search', placeholder: 'بحث بالاسم أو الكود…', value: st.q, 'aria-label': 'بحث' });
-    sr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { st.q = sr.value; load(); } });
+    // بند ٢٣٦: كانت بتطبّق على Enter بس — بقت زي أي خانة بحث تانية: ليبل ظاهر وتطبيق وانت بتكتب
+    const sr = searchField({ label: 'بحث في الأماكن', placeholder: 'بحث بالاسم أو الكود…', value: st.q, onInput: (v) => { st.q = v; load(); } });
     const cards = d.rows.map(r => h('button', { class: 'ph-card' + (r.code === st.sel ? ' sel' : '') + (r.active ? '' : ' off'), onclick: () => { st.sel = r.code; paint(); } },
       h('div', { class: 'ph-ct' }, h('i', { style: 'background:' + PH_COL[r.site_type] }), h('b', {}, r.name), h('small', { dir: 'ltr' }, r.code)),
       h('div', { class: 'ph-cs' }, h('span', {}, r.site_type + (r.region ? ' • ' + r.region : ''))),
@@ -10764,7 +10776,7 @@ async function pageBoard(main, key) {
     const list = filtered(), fks = cfg.fk ? [...new Set(rows.map(o => o[cfg.fk]).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b), 'ar')) : [];
     const sel = cfg.fk ? h('select', { onchange: (e) => { ui.fk = e.target.value; draw(); } }, h('option', { value: '' }, cfg.fl), ...fks.map(c => h('option', { value: c, selected: c === ui.fk ? '' : null }, c))) : null;
     const fr = cfg.date ? h('input', { type: 'date', value: ui.from, onchange: (e) => { ui.from = e.target.value; draw(); } }) : null, to = cfg.date ? h('input', { type: 'date', value: ui.to, onchange: (e) => { ui.to = e.target.value; draw(); } }) : null;
-    const q = h('input', { type: 'search', placeholder: 'بحث', value: ui.q, oninput: (e) => { ui.q = e.target.value; clearTimeout(q._t); q._t = setTimeout(() => { draw(); const n = box.querySelector('input[type=search]'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); } });
+    const q = searchField({ label: 'بحث في الجدول', placeholder: 'بحث', value: ui.q, onInput: (v) => { ui.q = v; draw(); } });
     const cnt = (s) => rows.filter(o => base(o) && o[cfg.st] === s).length;
     const chips = h('div', { class: 'opb-chips' }, h('button', { class: 'chip' + (!ui.st ? ' on' : ''), onclick: () => { ui.st = ''; draw(); } }, `كل الحالات (${list.length})`), ...STS.map(s => h('button', { class: 'chip' + (ui.st === s ? ' on' : ''), onclick: () => { ui.st = ui.st === s ? '' : s; draw(); } }, `${s} (${cnt(s)})`)));
     let body;
