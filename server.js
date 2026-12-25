@@ -3661,7 +3661,10 @@ const SETTINGS_NOT_SAVED = [];
       }
     }
     if (['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode', 'move_pay_gate_mode', 'load_pay_gate_mode', 'payout_gate_mode', 'payplan_gate_mode', 'credit_gate_mode'].some(function (k) { return k in b; })) {   // ٢٢ ديسمبر: البوابة كانت مفتوحة على ٣ مفاتيح بس، فأي مفتاح تاني كان بيرجع ٢٠٠ من غير حفظ   // 2026-12-21 (قرار محمد): وضع البوابة من الإعدادات — off افتراضي، مالك/أدمن بس، وكل تغيير متسجل
-      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) { try { D.audit(u.username, 'axle_gate_mode_denied', 'settings', 'axle_gate_mode', { role: u.role }); } catch (e) { } throw forbid('وضع بوابة الحمولة للمالك أو الأدمن فقط'); }
+      // ٢٥ ديسمبر ١١:٣٨م (مراجعة كلود + أمر محمد): القايمة في paygateauth.js كانت ديكور — الراوت الحقيقي
+      // كان بيسمح لأي admin/owner. دلوقتي القرار من paygateauth.canChange (pay_gate_mode_authorized، seed [3,159]).
+      // غير المصرّح له ⇒ 403 من الراوت نفسه + سطر تدقيق pay_gate_mode_denied.
+      if (!require('./paygateauth').canChange(u)) { try { D.audit(u.username, 'pay_gate_mode_denied', 'settings', 'pay_gate_mode', { role: u.role, user_id: Number(u && u.id) || null }); } catch (e) { } throw forbid('تغيير وضع بوابة الفلوس لمحمد أو المصرّح له بس (pay_gate_mode_authorized)'); }
       const _WM = require('./warngate');
       for (const k of ['axleload_gate_mode', 'axleweigh_gate_mode', 'credithold_gate_mode', 'move_pay_gate_mode', 'load_pay_gate_mode', 'payout_gate_mode', 'payplan_gate_mode', 'credit_gate_mode']) {   // twofa_enforce_mode مش هنا: مفرداتها now/grace/deadline   // ٢٢ ديسمبر: بوابات بتقرا إعداد مكنش مسموح بكتابته = بوابة مطفية في المنتج
         if (!(k in b)) continue;
@@ -3669,7 +3672,7 @@ const SETTINGS_NOT_SAVED = [];
         if (!_WM.MODES.includes(v)) throw bad('وضع البوابة لازم يكون off أو warn أو block — ومفيش أي حاجة اتغيرت.');
         if (k === 'bol_gate_mode' && v === 'off') throw bad('بوابة البوليصة مالهاش وضع «مقفولة» — البوليصة ماتطلعش من غير تأمين الناقل. اختار warn أو block.');   // 2026-12-22 (قرار محمد)
         const _before = String((D.getSettings() || {})[k] || 'off');
-        if (_before !== v) { D.setSetting(k, v); try { D.audit(u.username, 'settings_axle_gate_mode', 'settings', k, { before: _before, after: v }); } catch (e) { } }
+        if (_before !== v) { D.setSetting(k, v); try { D.audit(u.username, 'settings_axle_gate_mode', 'settings', k, { before: _before, after: v, reason: String(b.pay_gate_reason || b.reason || '').trim() || null, user_id: Number(u && u.id) || null }); } catch (e) { } }
       }
     }
     // CREDIT-GATE-REMOVED-UNLOGGED (٢٥ ديسمبر ٢٠٢٦، أمر main): تعطيل بوابة الائتمان بقى تحويل صريح من هنا بس.
