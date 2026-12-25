@@ -2492,6 +2492,7 @@ async function apiInner(req, res, url) {
   if (await require('./compapprove').route(ctx)) return;   // UJ-CP-3: مين بيعتمد التعويض (مسؤول لكل نوع)
   if (await require('./comppolicy').route(ctx)) return;   // UJ-CP-1: سياسة تعويضات معلنة (مسودة ← نشر ← أرشيف)
   if (await require('./govmeetings').route(ctx)) return;   // UJ-GV-1: اجتماعات وقراراتها (اعتماد بمحضر + قفل)
+  if (await require('./invaccess').route(ctx)) return;   // UJ-INV-8: مين يشوف أرقام المستثمرين (منحة بمدة)
   if (await require('./disputeins').route(ctx)) return;   // UJ-DISP-07-1: تلف البضاعة والتأمين
   if (await require('./incidentscen').route(ctx)) return;   // UJ-DISP-11-4/5/6/10/11: مسار دليل سيناريوهات التشغيل الخمسة
   if (await require('./socialauto').route(ctx)) return;   // UJ-SOC-3: النشر التلقائي (بموافقة بشرية)
