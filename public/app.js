@@ -6846,23 +6846,6 @@ function custodyAckCard(s) {
     err, h('button', { class: 'btn', onclick: save }, 'حفظ مسار الإقرار'));
 }
 // WP-13 (القرار ٧ لسه عند محمد): مسار إقرار العميل على العهدة — إلكتروني/ورقي ومين يقر. الافتراضي معلّم «مؤقت».
-function custodyAckCard(s) {
-  const mode = h('select', { 'aria-label': 'مسار إقرار العميل' }, [['electronic', 'إلكتروني من التطبيق'], ['paper', 'ورقي موقع'], ['both', 'الاتنين مسموحين']].map(([v, l]) => h('option', { value: v, selected: (s.custody_client_ack_mode || 'electronic') === v }, l)));
-  const signer = h('select', { 'aria-label': 'مين يقر' }, [['client', 'العميل نفسه'], ['delegate', 'المفوَّض بالنيابة'], ['either', 'العميل أو المفوَّض']].map(([v, l]) => h('option', { value: v, selected: (s.custody_client_ack_signer || 'either') === v }, l)));
-  const gate = h('input', { type: 'checkbox', checked: s.custody_client_ack_gate !== false });
-  const err = h('div', { class: 'err' });
-  const decided = !!s.custody_client_ack_decided;
-  const save = async () => { err.textContent = '';
-    try { await api('settings', { method: 'PUT', body: { custody_client_ack_mode: mode.value, custody_client_ack_signer: signer.value, custody_client_ack_gate: gate.checked, custody_client_ack_decided: true } }); S.meta = await api('meta'); toast('تم حفظ مسار إقرار العهدة'); route(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
-  return h('div', { class: 'panel' }, h('h4', {}, 'إقرار العميل على العهدة (بوابة التحرك من التحميل)'),
-    decided ? null : h('div', { class: 'asst-chk warn' }, 'المسار الافتراضي مؤقت لحد قرار محمد (القرار ٧): إلكتروني من التطبيق، والعميل أو المفوَّض. لما تقرر، اختار من تحت واضغط حفظ — والاختيار ده بيقفل السؤال.'),
-    h('div', { class: 'grid' },
-      h('div', { class: 'field' }, h('label', {}, 'مسار إقرار العميل'), mode),
-      h('div', { class: 'field' }, h('label', {}, 'مين يقر'), signer),
-      h('div', { class: 'field' }, h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:400' }, gate, h('span', {}, 'إقرار العميل شرط خامس لبوابة التحرك من التحميل')))),
-    h('small', { class: 'muted' }, 'المسارين مبنيين وشغالين: الإلكتروني من تطبيق العميل، والورقي بيتسجل من شاشة النقلة برقم المستند الموقع. الشرط الخامس بيمنع «في الطريق» قبل ما الطرفين يقرّوا.'),
-    err, h('button', { class: 'btn', onclick: save }, 'حفظ مسار الإقرار'));
-}
 // النسخة الاحتياطية الإضافية على جوجل درايف (لمدير النظام): الحالة، السكريبت الجاهز، وتجديد المفتاح
 // LATE-PENALTY-SETTINGS + REFTARIFF-SPREAD-SETTING: النِسب من الشاشة، والحفظ بيتدقّق ويتسجل في التدقيق
 // بمين وامتى وقبل/بعد. قبل كده التلاتة كانوا بيتعرضوا قراءة بس، وهامش التعريفة كان const في الكود.
