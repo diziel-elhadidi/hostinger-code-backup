@@ -1871,9 +1871,13 @@ async function route(ctx) {
         if (b.permit_req === 'مطلوب' && !(String(b.permit_type || '').trim() && String(b.permit_no || '').trim() && String(b.permit_exp || '').trim())) throw bad('التصريح مطلوب: اكتب نوع التصريح ورقمه وتاريخ صلاحيته.');
         if (b.trip_days != null && String(b.trip_days).trim() !== '') { const td = +b.trip_days; if (!(td > 0) || td > 365) throw bad('مدة الرحلة (أيام): رقم بين 1 و365.'); b.trip_days = td; } else delete b.trip_days;
         // 2026-12-06 (تليجرام 67707384): رد العميل على السعر الاسترشادي
-        if (b.pricing_state && !['accepted', 'counter', 'needs_quotes'].includes(String(b.pricing_state))) delete b.pricing_state;
-        if (b.pricing_state === 'counter') { const cp = +b.counter_price; if (!(cp > 0)) throw bad('السعر المقترح: اكتب رقم أكبر من صفر.'); b.counter_price = cp; } else delete b.counter_price;
         if (b.price_hint != null && String(b.price_hint).trim() !== '' && +b.price_hint > 0) b.price_hint = +b.price_hint; else delete b.price_hint;
+        // UI-124 (قرار main ٢٥ ديسمبر): مفيش pricing_state=accepted من غير سعر — التطبيق كان بيبعتها لما جلب السعر يفشل،
+        // والسيرفر كان بيخزنها كأنها موافقة على سعر محدش شافه. السيرفر بيرفض بخطأ واضح (النص في التطبيق بيتسجل في «مستني بيلد»).
+        { const _ps = require('./pricingstate').check({ pricing_state: b.pricing_state, price_hint: b.price_hint, counter_price: b.counter_price });
+          if (!_ps.ok) throw bad(_ps.error);
+          if (!_ps.state) delete b.pricing_state; else b.pricing_state = _ps.state; }
+        if (b.pricing_state === 'counter') { const cp = +b.counter_price; if (!(cp > 0)) throw bad('السعر المقترح: اكتب رقم أكبر من صفر.'); b.counter_price = cp; } else delete b.counter_price;
         {   // request_ins_required: التأمين إجباري قبل التسعير (قرار محمد 9:40). مؤمن = القيمة المعلنة إجبارية
           const it = String(b.ins_type || ''); if (it !== 'insured' && it !== 'uninsured') throw bad('حدد التأمين (ins_type): insured (مؤمن) أو uninsured (غير مؤمن).');
           b.ins_type = it; const cvv = Number(String(b.cargo_value == null ? '' : b.cargo_value).replace(/[,\s]/g, ''));
