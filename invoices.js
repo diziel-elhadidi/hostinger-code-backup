@@ -287,10 +287,11 @@ async function etaProcessInvoice(invNo) {
 
 // ---------- قراءة النقلة المحسوبة ----------
 function computedOp(opCode) {
-  try {
-    const c = require('./compute').computeAll();
-    return (c && c.maps && c.maps.ops && c.maps.ops.get(opCode)) || null;
-  } catch (e) { return null; }
+  // بند INVOICES-COMPUTEDOP-NULL (٢٠٢٥-١٢-٢٥): كان `catch (e) { return null; }` — أي فشل في computeAll
+  // كان بيطلع «النقلة غير موجودة أو غير محسوبة» (404) والسبب الحقيقي يختفي. دلوقتي الخطأ بيطلع بصوت عالي،
+  // وnull بترجع بس لما النقلة فعلًا مش في الخريطة.
+  const c = require('./compute').computeAll();
+  return (c && c.maps && c.maps.ops && c.maps.ops.get(opCode)) || null;
 }
 
 // بنود الفاتورة من حقول النقلة المحسوبة. أي فرق بين مجموع البنود والإجمالي بيتحوّل لبند واحد صريح.
