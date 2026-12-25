@@ -2304,7 +2304,7 @@ async function pageOwnerAccounts(main) {
         h('div', { dir: 'ltr', style: 'font-size:12px;margin-top:2px;word-break:break-all' }, a.account_no || a.iban || '—'),
         a.iban && a.account_no ? h('div', { dir: 'ltr', style: 'font-size:10px;color:#6b7385;word-break:break-all' }, a.iban) : null,
         h('div', { class: 'muted', style: 'font-size:10px;margin-top:4px;white-space:normal' },
-          'الموافقة الأولى ' + (a.approved_by || '—') + (a.approved_at ? ' · ' + dzDmy(a.approved_at) : '') + (a.approved_by2 ? ' · الموافقة التانية ' + a.approved_by2 + (a.approved2_at ? ' · ' + dzDmy(a.approved2_at) : '') : ' · مستنية موافقة شخص تاني') + ' · آخر تغيير ' + (a.changed_by || '—') + (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '')));
+          'الموافقة الأولى ' + (a.approved_by || '—') + (a.approved_at ? ' · ' + dzDmy(a.approved_at) : '') + (a.approved_by2 ? ' · الموافقة التانية ' + a.approved_by2 + (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '') : ' · مستنية موافقة شخص تاني') + ' · آخر تغيير ' + (a.changed_by || '—') + (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '')));
     });
     tblBox.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('h4', { style: 'margin:0 0 6px' }, 'الحسابات المعتمدة'),
