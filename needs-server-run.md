@@ -21,3 +21,6 @@
 - `https://diziel.com/account-deletion/` (العربي) لسه مكتوب فيه «نقاط موقع الرحلة: بتتمسح تلقائيًا بعد ٣٠ يومًا».
 - `https://diziel.com/account-deletion/en/` (الإنجليزي) صح: «Trip location points: deleted automatically 90 days after capture».
 - النسخة الصح الاتنين موجودة في كوميت `65e31234` (ops/patch-diziel-com-legal-20261222) — العربي مااتطبقش على الموقع.
+
+## دين الإثبات
+- قايمة «دليل وجود» كاملة (٤٠ بند) + تصحيح حكم «ملفات موديول مش موجودة» + العيوب المسجّلة بالاسم: شوف `existence-debt.md`.
