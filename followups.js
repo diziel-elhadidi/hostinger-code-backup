@@ -51,22 +51,22 @@ function addLog(u, id, b, bad) {
 function sweep(nowIso) {
   ensureLog();
   if (!hasTable()) return { ok: false, reason: 'no_table' };
-  const today = String(nowIso || today()).slice(0, 10);
-  const rows = D.db.prepare("SELECT * FROM followups WHERE status<>'مقفول' AND COALESCE(due_date,'')<>'' AND due_date<=?").all(today);
+  const day = String(nowIso || today()).slice(0, 10);
+  const rows = D.db.prepare("SELECT * FROM followups WHERE status<>'مقفول' AND COALESCE(due_date,'')<>'' AND due_date<=?").all(day);
   let reminded = 0, escalated = 0;
   const NT = require('./notify');
   for (const r of rows) {
-    const late = Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(String(r.due_date).slice(0, 10) + 'T00:00:00Z')) / 864e5);
+    const late = Math.round((Date.parse(day + 'T00:00:00Z') - Date.parse(String(r.due_date).slice(0, 10) + 'T00:00:00Z')) / 864e5);
     const ownerIds = r.owner ? D.db.prepare('SELECT id FROM users WHERE active=1 AND (username=? OR name=? OR employee=?)').all(r.owner, r.owner, r.owner).map((x) => x.id) : [];
     if (!ownerIds.length) { try { D.audit('system', 'notify_skipped_no_recipients', 'followups', String(r.id), { reason: 'no_owner_user', owner: r.owner || null }); } catch (e) { } }
     if (!r.reminded_at) {
-      if (ownerIds.length) NT.safe(() => NT.notify(ownerIds, { title: 'متابعة مستحقة النهارده', title_en: 'Follow-up due today', body: String(r.title || '').slice(0, 120) + (r.party ? ' — ' + r.party : ''), body_en: 'Follow-up due today', url: '/staff/#/followups', tag: 'fu-due-' + r.id + '-' + today, type: 'followup', kind: 'followup_due', ref_type: 'followups', ref_code: String(r.id) }));
+      if (ownerIds.length) NT.safe(() => NT.notify(ownerIds, { title: 'متابعة مستحقة النهارده', title_en: 'Follow-up due today', body: String(r.title || '').slice(0, 120) + (r.party ? ' — ' + r.party : ''), body_en: 'Follow-up due today', url: '/staff/#/followups', tag: 'fu-due-' + r.id + '-' + day, type: 'followup', kind: 'followup_due', ref_type: 'followups', ref_code: String(r.id) }));
       D.db.prepare('UPDATE followups SET reminded_at=? WHERE id=?').run(nowIso || now(), r.id); reminded++;
     }
     if (late > 2 && !r.escalated_at) {
       const mgr = NT.staffExact(['ops_mgr', 'admin']);
       const to = [...new Set(ownerIds.concat(mgr))];
-      if (to.length) NT.safe(() => NT.notify(to, { title: 'متابعة فات ميعادها ' + late + ' يوم', title_en: 'Follow-up overdue', body: String(r.title || '').slice(0, 120) + (r.owner ? ' — المسؤول: ' + r.owner : ''), body_en: 'Follow-up overdue', url: '/staff/#/followups', tag: 'fu-late-' + r.id + '-' + today, type: 'followup', kind: 'followup_overdue', ref_type: 'followups', ref_code: String(r.id) }));
+      if (to.length) NT.safe(() => NT.notify(to, { title: 'متابعة فات ميعادها ' + late + ' يوم', title_en: 'Follow-up overdue', body: String(r.title || '').slice(0, 120) + (r.owner ? ' — المسؤول: ' + r.owner : ''), body_en: 'Follow-up overdue', url: '/staff/#/followups', tag: 'fu-late-' + r.id + '-' + day, type: 'followup', kind: 'followup_overdue', ref_type: 'followups', ref_code: String(r.id) }));
       D.db.prepare("UPDATE followups SET escalated_at=?, status='متعطل' WHERE id=?").run(nowIso || now(), r.id); escalated++;
     }
   }
