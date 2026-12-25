@@ -1988,11 +1988,18 @@ async function apiInner(req, res, url) {
     if (u) { try { const _AI = require('./aistaff'); if (_AI.isBlocked(u.username)) { D.audit(u.username, 'login_blocked_ai_staff', 'users', String(u.id), failDetail(req, 'ai_staff_blocked')); throw new HttpErr(403, 'هذا الحساب للاستخدام الآلي — الدخول التفاعلي مقفول. استخدم مفتاح الخدمة.'); } } catch (e) { if (e && e.status === 403) throw e; } }
     // 2026-12-18 (أمر main): حارس الحسابات التجريبية — على أي بيئة مش تيست.
     // الحساب التجريبي عمره ما بيتصادق، والرد نفس رسالة كلمة السر الغلط (مفيش استدلال بالاسم).
+    // ISTEST-FLAG-UNRELIABLE (٢٥ ديسمبر ٢٠٢٦): الحارس ده كان بيقفل حسابات حقيقية في صمت (اسم بيبدأ
+    // بـ clean-/seed-/test.) ويرد «اسم المستخدم أو كلمة المرور غير صحيحة»، فصاحب الحساب الحقيقي يفضل
+    // يجرّب باسورد صح ومش فاهم. بقى: (١) الفلاج بيتقري بأنواعه (1 · '1' · '1.0' · true) مش Number() بس،
+    // (٢) حارس الاسم بيشتغل على حساب عمره ما دخل بس — أي حساب دخل قبل كده مبيتقفلش باسمه،
+    // (٣) الرد 403 برسالة حقيقية + سبب واضح في التدقيق (مفيش قفل في صمت).
     if (u && !_sgIsTestEnv()) {
-      const _isTestAcct = Number(u.is_test) === 1 || /^(test\.|tst\.|seed[-_]|clean[-_])/i.test(String(u.username || ''));
-      if (_isTestAcct) {
-        D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_test', 'users', String(u.id), failDetail(req, 'test_account'));
-        throw new HttpErr(401, 'اسم المستخدم أو كلمة المرور غير صحيحة');
+      const _flagTest = (() => { const v = String(u.is_test == null ? '' : u.is_test).trim().toLowerCase(); return v === '1' || v === '1.0' || v === 'true' || v === 'yes' || v === 'on'; })();
+      const _neverLogged = !String(u.last_login || '').trim();
+      const _nameTest = _neverLogged && /^(test\.|tst\.|seed[-_]|clean[-_])/i.test(String(u.username || ''));
+      if (_flagTest || _nameTest) {
+        D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_test', 'users', String(u.id), failDetail(req, _flagTest ? 'is_test_flag' : 'seed_name_never_used'));
+        throw new HttpErr(403, 'الحساب ده حساب تجريبي على بيئة غير تجريبية فالدخول مقفول. لو ده حسابك الحقيقي كلّم مدير النظام يرفع الفلاج عنك.');
       }
     }
     if (dupPhone) { noteFail(ip, un); D.audit(String(un || '-').slice(0,60), 'login_fail', 'users', String(un || '').slice(0,60), failDetail(req, 'ambiguous_phone')); throw new HttpErr(409, 'هذا الرقم مسجل على أكثر من حساب. ادخل باسم المستخدم بدلًا من الرقم.'); }
@@ -5117,10 +5124,30 @@ async function handle(req, res) {
   // 2026-12-21 (قرار محمد): صفحة إعادة تعيين كلمة السر — المالك وحده، كلمة السر بتتولّد وبتتبعت للحساب صاحبه ومابتظهرش على الشاشة.
   if ((req.method === 'GET' || req.method === 'POST') && /^\/admin\/password\/?$/.test(url.pathname)) { if (await require('./adminpw').route({ req, res, url })) return; }
   if (require('./paylink').publicRoute({ req, res, url })) return;   // صفحة نتيجة الدفع (عامة بالتوكن، من غير جلسة)
+  // STAFF-DASHBOARD-LINK-TO-DOWNLOAD (٢٥ ديسمبر ٢٠٢٦): لينك /staff/ على برود كان بيروح /download
+  // (لوحة الموظفين اختفت من المسار اللي الناس بتستخدمه). المسار بيفضل هو، والتحويل بيروح للتطبيق نفسه.
+  if (req.method === 'GET' || req.method === 'HEAD') { if (/^\/staff\/?$/.test(String(url.pathname || ''))) { res.writeHead(302, { Location: '/app/staff/', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); } }
   if (url.pathname === '/site-preview' || url.pathname.startsWith('/site-preview/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview'); return; }   // معاينة صفحة الهبوط (test بس)
   if (url.pathname === '/site-preview-v1' || url.pathname.startsWith('/site-preview-v1/')) { if (!hiddenPath(req, res, url) && !internalPath(req, res, url)) servePreview(req, res, url, 'site-preview-v1'); return; }   // نفس المعاينة على مسار جديد غير متكاش
   if (url.pathname === '/guide' || url.pathname.startsWith('/guide/')) { servePreview(req, res, url, 'guide'); return; }
   if (url.pathname === '/preview' || url.pathname.startsWith('/preview/')) { servePreview(req, res, url, 'preview'); return; }   // معاينة صفحة الهبوط: مجلد ثابت public/preview (طلب Main 2026-12-08)   // الدليل التفاعلي (test)
+  // INFRA-STAGING-NOT-MEASURABLE (٢٥ ديسمبر ٢٠٢٦): توكن بروب للستيدج.
+  // الحماية الأصلية Basic Auth ما اتشالتش: الهيدر `X-DZ-Probe` بيعمل استثناء عند الويب سيرفر
+  // (SetEnvIf في ops/htaccess-protected.conf)، والقرار الحقيقي هنا: قراءة بس · مسارات محددة ·
+  // السر من الڤولت (env DZ_PROBE_TOKEN) مش من الكود · وكل استخدام بيتكتب في التدقيق.
+  {
+    const _pt = String(req.headers['x-dz-probe'] || '').trim();
+    if (_pt) {
+      const _want = String(process.env.DZ_PROBE_TOKEN || '').trim();
+      const _path = String(url.pathname || '');
+      const _allowPath = _path === '/api/health' || _path === '/api/version' || _path === '/api/meta' || _path === '/probe.html';
+      const _same = !!_want && _pt.length === _want.length && crypto.timingSafeEqual(Buffer.from(_pt), Buffer.from(_want));
+      const _why = !_want ? 'no_token_configured' : (!_same ? 'bad_token' : (String(req.method || 'GET').toUpperCase() !== 'GET' ? 'not_get' : (!_allowPath ? 'path_not_allowed' : '')));
+      const _ok = _why === '';
+      try { D.audit('probe', 'probe_use', 'settings', _path.slice(0, 120), { ok: _ok, why: _why || null, ip: clientIp(req), method: String(req.method || '') }); } catch (e) {}
+      if (!_ok) return send(res, 401, { error: 'probe_not_allowed', reason: _why });
+    }
+  }
   // WP-06 (2026-12-20): صفحة تقدم المشاريع للمكتب — كانت موديول مش موصول بأي راوت
   if ((req.method === 'GET' || req.method === 'HEAD') && /^\/tasks\/?$/.test(url.pathname)) { if (await require('./projtasks').route({ req, res, url })) return; }
   try { if (url.pathname.startsWith('/api/')) { let _st = url.searchParams.get('show_test'); if (_st == null) { try { const _u0 = getUser(req); if (_u0 && _u0.role === 'admin') _st = demoPrefFor(_u0).on ? '1' : '0'; } catch (e0) { } } await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1', lang: /^en/i.test(String(req.headers['accept-language'] || '')) ? 'en' : 'ar', surface: (url.pathname.split('/').filter(Boolean)[0] || 'root'), rid: String(req.headers['x-request-id'] || '') || null }, () => api(req, res, url)); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) serveStatic(req, res, url); }
