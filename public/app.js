@@ -12027,8 +12027,10 @@ const CTR_TERMS = [
   ['licensure', 'رخصة وتأمين', 'رخصة سارية للشاحنة والسائق وتأمين ساري.'],
   ['incident', 'الإبلاغ عن الحوادث', 'إبلاغ العميل فورًا بأي حادث أو تأخير.'],
   ['privacy', 'سرية البيانات', 'سرية بيانات العميل ومستنداته.'],
-  ['liab', 'المسؤولية', 'الشركة مسؤولة عن البضاعة أثناء النقل بما لا يخالف قواعد النقل.'],
-  ['liability', 'مسؤولية الشركة', 'مسؤولية ديزل مقصورة على التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.'],
+  // UI-135 (قرار محمد ٢٥ ديسمبر): البندين المتعارضين («الشركة مسؤولة عن البضاعة» و«مسؤولية محدودة») اتوحدوا في بند واحد.
+  //   البند القديم 'liab' فضل في الخريطة للقراءة بس (عقود قديمة مطبوعة) — مش بيتطبع في أي عقد جديد.
+  ['liab', 'المسؤولية', 'مسؤولية ديزل بتشمل التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.', 'legacy'],
+  ['liability', 'مسؤولية الشركة', 'مسؤولية ديزل بتشمل التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.'],
   ['cancel', 'الإلغاء والإنهاء', 'الإلغاء بإشعار كتابي قبل 15 يوم، وبعد التحميل يتحمل العميل التكاليف الفعلية، ويُحاسب المنفذ فعليًا حتى تاريخ الإنهاء.'],
   ['force', 'القوة القاهرة', 'لا يُسأل أي طرف عن تعطل بسبب قوة قاهرة خارجة عن إرادته، مع إشعار الطرف الآخر كتابيًا.'],
   ['disputes', 'النزاعات', 'تفاوض ودي 30 يوم، وبعدها الجهة القضائية المختصة.'],
@@ -12095,13 +12097,14 @@ async function contractForm(kind) {
   // البنود القياسية
   const terms = {};
   const termsBlock = h('div', { class: 'field full' }, h('label', {}, 'بنود العقد القياسية (معتمدة — احذف ما لا يناسب)'),
-    h('div', { style: 'display:grid;gap:6px' }, CTR_TERMS.map(([id, t, txt]) => {
-      const cb = h('input', { type: 'checkbox' });
-      cb.checked = true;   // البنود السبعة معتمدة من محمد 2026-12-07 — بتتعلّم افتراضيًا وتقدر تشيلها
+    h('div', { style: 'display:grid;gap:6px' }, CTR_TERMS.filter((x) => x[3] !== 'legacy').map(([id, t, txt]) => {
+      // UI-135 (قرار محمد ٢٥ ديسمبر): البنود القياسية معتمدة من الإدارة ومابتتشالش ولا تتعدل من العميل — بتتطبع كلها.
+      const cb = h('input', { type: 'checkbox', disabled: true, 'data-locked': 'standard' });
+      cb.checked = true;
       terms[id] = cb;
-      return h('label', { style: 'display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:6px 8px;border:1px solid #e5e5e5;border-radius:8px' }, cb, h('span', {}, h('b', {}, t), h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, txt)));
+      return h('label', { style: 'display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:6px 8px;border:1px solid #e5e5e5;border-radius:8px;opacity:.9' }, cb, h('span', {}, h('b', {}, t), h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, txt)));
     })),
-    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, 'هذه البنود معتمدة من الإدارة وتُطبع في العقد. البنود معلّمة افتراضيًا — احذف أي بند غير مناسب لحالتك.'));
+    h('p', { class: 'muted', style: 'font-size:12px;margin:6px 0 0' }, 'هذه البنود قياسية ومعتمدة من الإدارة وتُطبع كلها في العقد — مابتتشالش ولا تتعدل من هنا. لو محتاج بند إضافي اكتبه تحت.'));
   const termsText = h('textarea', { rows: 3, placeholder: 'أي بنود إضافية تريد إضافتها (اختياري)' });
   const termsTextBlock = h('div', { class: 'field full' }, h('label', {}, 'بنود إضافية من عندك'), termsText);
   const fields = isOpen
@@ -12122,7 +12125,7 @@ async function contractForm(kind) {
     if (ptC.value === 'advance' && !(b.advance_pct >= 1 && b.advance_pct <= 99)) { err.textContent = 'نسبة المقدم من ١ إلى ٩٩'; return; }
     b.pay_method = ptC.value === 'credit' ? 'credit' : payM.value;
     b.pay_days = ptC.value === 'credit' ? (Number(payD.value) || 0) : 0;
-    b.terms = CTR_TERMS.map((x) => x[0]).filter((id) => terms[id] && terms[id].checked);
+    b.terms = CTR_TERMS.filter((x) => x[3] !== 'legacy').map((x) => x[0]).filter((id) => terms[id] && terms[id].checked);
     b.veh_body = vb.value || '';
     b.veh_tons = String(vt.value || '').trim();
     b.veh_axles = String(vx.value || '').trim();
