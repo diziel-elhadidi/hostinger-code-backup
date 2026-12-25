@@ -29,20 +29,21 @@ function base(f) {
   if (!f) return null;
   // ٢٥ ديسمبر ٢٠٢٦ ١١:٠٠م (قرار محمد): الأساس = إجمالي اللي العميل بيدفعه (السعر + الخدمة + الإداري)،
   // مش الأطنان × السعر. المصدر الواحد للحساب هو pricelayer — مش حساب تاني هنا.
-  const p = +f.price;
-  if (p > 0) {
+  // الأساس الخام من دالة التطبيع المشتركة (pricelayer.normalizePrice) — تفسير واحد للسعر،
+  // وبعدين pricelayer بيضيف الخدمة والإداري. مفيش نسخة تانية من منطق «السعر × الطن» هنا.
+  let PL = null, gross = null;
+  try { PL = require('./pricelayer'); gross = PL.normalizePrice(f); } catch (e) { PL = null; }
+  if (!(gross > 0)) { const t = +f.tons, p = +f.price, n = +f.trucks_needed; gross = (t > 0 && p > 0) ? t * p : ((n > 0 && p > 0) ? n * p : (p > 0 ? p : null)); }
+  if (!(gross > 0)) return null;
+  if (PL) {
     try {
-      const PL = require('./pricelayer');
       const svc = +f.service_fee || +f.ins_amount || +f.insurance || +f.pass_through || 0;
       const cs = String(f.case_type || f.case || 'single') === 'consolidated' ? 'consolidated' : 'single';
-      const s = PL.splitPrice(p, cs, null, svc);
+      const s = PL.splitPrice(gross, cs, null, svc);
       if (s && s.ok && +s.invoice > 0) return +s.invoice;
     } catch (e) {}
   }
-  const t = +f.tons, n = +f.trucks_needed;
-  if (t > 0 && p > 0) return t * p;
-  if (n > 0 && p > 0) return n * p;
-  return null;
+  return gross;
 }
 
 function schedule(f) {

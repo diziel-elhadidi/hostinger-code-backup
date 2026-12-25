@@ -412,6 +412,22 @@ function assertPriceAllowed(price, quote) {
 // ---- تقسيم السعر النهائي على الحالات: إداري + عمولة + وكيل + تكلفة ----
 // P = سعر العميل للخط. inside: العمولة جوه السعر · on_top: تتضاف على الفاتورة.
 // agent_from = price: الوكيل بند مستقل بيقلل ميزانية التكلفة · dizel_share: بياخده من نصيب ديزل، فميزانية التكلفة أعلى.
+// PRICE-BASIS (٢٦ ديسمبر ٢٠٢٦): تفسير واحد لسعر العرض في النظام كله.
+// basis = 'للنقلة' (افتراضي) ⇒ السعر إجمالي · 'للطن' ⇒ السعر × الطن · 'للبالتة' ⇒ السعر × البالتات.
+// كان في نسختين من المنطق: pricelog.js:16 و paysched.base() — وده اللي خلّى الاتنين يختلفوا.
+function normalizePrice(f) {
+  if (!f) return null;
+  const p = +f.price; if (!(p > 0)) return null;
+  const r2n = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+  const basis = String(f.basis || '').trim() || 'للنقلة';
+  const unit = String(f.unit || '');
+  const pallet = /بالت/.test(unit) || basis === 'للبالتة';
+  const perTon = !pallet && (basis === 'للطن' || /للطن/.test(unit));
+  const units = +f.tons > 0 ? +f.tons : null;
+  if (pallet) return units ? r2n(p * units) : null;
+  if (perTon) return units ? r2n(p * units) : null;
+  return p;
+}
 function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const P = +price, r0 = ratesFor(caseKey);
   // 2026-12-21 (تدقيق النسب): نسبة خاصة لنقلة واحدة (op_split) بتدخل من هنا ككسر (0.03 = ٣٪)،
@@ -553,4 +569,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
+module.exports = { normalizePrice, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
