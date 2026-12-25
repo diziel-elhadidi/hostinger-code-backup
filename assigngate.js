@@ -89,7 +89,10 @@ const FACE_ANY_SQL = `SELECT id, kind, review, stored FROM attachments WHERE ${F
 function faceCheck(d, faceRow, anyUploaded) {
   if (faceRow) return { ok: true, code: 'ok', why: 'معتمدة', doc: faceRow.stored || faceRow.id, kind: faceRow.kind || 'صورة' };
   const doc = String((d && d.face_ref_doc) || '').trim(), appr = String((d && d.face_ref_approved) || '').trim();
-  if (doc && appr) return { ok: true, code: 'ok', why: 'معتمدة (مرجعية قديمة)', doc, kind: 'legacy' };
+  if (doc && appr && require('./faceref').alive(doc)) return { ok: true, code: 'ok', why: 'معتمدة (مرجعية قديمة)', doc, kind: 'legacy' };
+  // FACE-REF-DEAD-READERS (٢٥ ديسمبر ٢٠٢٦): المرجع القديم كان بيعدّي كنص غير فاضي — حتى لو المستند
+  // اتحذف من المستودع. دلوقتي لازم يكون حي، وإلا الحكم «مش موجودة» مش «مستنية اعتماد».
+  if (doc && appr) return { ok: false, code: 'missing', why: 'المرجع القديم مش موجود في مستودع المستندات', doc };
   if (doc) return { ok: false, code: 'pending', why: 'مرفوعة ومستنية اعتماد الأدمن', doc };
   if (anyUploaded) return { ok: false, code: 'pending', why: 'مرفوعة ومستنية اعتماد الأدمن', doc: null };
   return { ok: false, code: 'missing', why: 'لا توجد صورة مرفوعة', doc: null };

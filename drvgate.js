@@ -42,9 +42,7 @@ function faceDoc(d) {
     // نفسه اتحذف من المستودع. يعني سواق بيعدّي بوابة الإسناد على صورة مش موجودة. دلوقتي المرجع لازم
     // يكون موجود فعلًا في documents (deleted_at فاضي)؛ ولو المستودع نفسه مش متاح بنرجع للسلوك القديم
     // بدل ما نقفل كل السواق — القفل على دليل، مش على غياب جدول.
-    let alive = true;
-    try { alive = !!D.db.prepare('SELECT 1 FROM documents WHERE code=? AND deleted_at IS NULL').get(String(d.face_ref_doc)); } catch (e) { alive = true; }
-    if (alive) return { id: d.face_ref_doc, kind: 'legacy' };
+    if (require('./faceref').alive(d.face_ref_doc)) return { id: d.face_ref_doc, kind: 'legacy' };
   }
   return null;
 }
