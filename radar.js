@@ -142,8 +142,12 @@ function emptyTrucks(opts) {
       if (t.last) { delete t.last.driver; }
     }
   }
-  if (!ref || !radius) return out;
-  return out.filter((t) => Number.isFinite(t.distance_km) && t.distance_km <= radius);
+  // RADAR-ONE-TYPE (قرار محمد ٢٥ ديسمبر ٩:٤٥م): الرادار بيعرض نوع عربية واحد بس —
+  // الفلتر هنا في بناء الرد، فمفيش عربيات من أنواع تانية بتوصل للعميل أصلاً.
+  const only = String(o.type || '').trim();
+  const typed = only ? out.filter((t) => String(t.type || '').trim() === only) : out;
+  if (!ref || !radius) return typed;
+  return typed.filter((t) => Number.isFinite(t.distance_km) && t.distance_km <= radius);
 }
 // UJ-RADAR-ROAD-DISTANCE (قرار محمد ٢٥ ديسمبر): مسافة الطريق من محرك التوجيه (geo.roadKm — OSRM).
 // الخط المستقيم بيفضل هو الأساس السريع، ولو المحرك رجّع مسافة طريق حقيقية بنستبدلها ونغيّر النوع.
@@ -179,9 +183,18 @@ async function emptyTrucksRoad(opts) {
 
 // UJ-RADAR-PLATE-HIDDEN-UNTIL-AGREED: خيارات واجهة العميل بتتحسب من **الدور والجلسة**،
 // مش من الريكوست — عميل مايقدرش يبعت hideIdentity=false ولا party بتاع حد تاني.
+// أنواع العربيات المتاحة (للخطوة الأولى: العميل يختار النوع قبل الرادار)
+function truckTypes() {
+  try {
+    ensure();
+    return D.db.prepare("SELECT DISTINCT type FROM trucks WHERE COALESCE(is_archived,0)=0 AND COALESCE(type,'')<>''" + D.noTest('trucks') + " ORDER BY type").all().map((r) => r.type);
+  } catch (e) { return []; }
+}
+
 function clientOpts(u, q) {
   const get = (k) => { try { return q && typeof q.get === 'function' ? q.get(k) : null; } catch (e) { return null; } };
   return { lat: get('lat'), lng: get('lng'), radius_km: get('radius_km'),
+    type: String(get('type') || '').trim() || null,
     hideIdentity: true, party: String((u && u.party) || '').trim() };
 }
 
@@ -205,7 +218,8 @@ async function route(ctx) {
     const q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return new URLSearchParams(''); } })();
     const _r = !!(q.get('lat') && q.get('lng'));
     const list = await emptyTrucksRoad(clientOpts(u, q));
-    return send(res, 200, { ok: true, count: list.length, radii: radii(), distance_kind: _r ? 'straight' : null, approx: _r, radius_km: q.get('radius_km') || null, trucks: list }), true;
+    const _type = String(q.get('type') || '').trim();
+    return send(res, 200, { ok: true, type: _type || null, need_type: !_type, types: truckTypes(), count: list.length, radii: radii(), distance_kind: _r ? 'straight' : null, approx: _r, radius_km: q.get('radius_km') || null, trucks: list }), true;
   }
   if (p[0] === 'radar' && p[1] === 'empty-trucks' && method === 'GET') {
     if (!u) throw forbid('سجّل الدخول');
@@ -218,4 +232,4 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { route, ensure, save, emptyTrucks, emptyTrucksRoad, withRoad, truckOfDriver, radii, clientOpts };
+module.exports = { route, ensure, save, emptyTrucks, emptyTrucksRoad, withRoad, truckOfDriver, radii, clientOpts, truckTypes };
