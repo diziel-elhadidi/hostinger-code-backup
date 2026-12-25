@@ -268,6 +268,52 @@ function saveSettings(body, u) {
   return { ok: true, settings: next };
 }
 
+
+// ---------------------------------------------------------------- المسح اليومي
+// COLLECT-SWEEP-NEVER-RAN (بند 62): hostinger.js بينادي `require('./collect').start()` من 2026-12-19،
+// والدالة دي مكانتش موجودة أصلًا — يعني مسح التحصيل اليومي وقاعدة إيقاف الخدمة (UJ-PAY-01-3)
+// عمرهم ما اشتغلوا تلقائيًا. المسح هنا **قراءة وتسجيل بس**: بيحسب حالة كل عميل مستحق، بيسجل
+// الموقوفين في audit مرة واحدة في اليوم، وبيحفظ وقت آخر تشغيل. مش بيمنع ولا بيوقف حد بنفسه —
+// المنع مسؤولية guard() لما يتنادى، والوضع من الإعدادات collect.service_stop_mode.
+const SWEEP_KEY = 'collect_sweep_last_run';
+function sweepToday(o) {
+  try { const v = require('./cairoday').todayISO(); if (v) return v; } catch (e) { /* fallback */ }
+  return todayStr();
+}
+function start(opts) {
+  const o = opts || {};
+  const x = DB();
+  const c = cfg();
+  const t = String(o.today || sweepToday()).slice(0, 10);
+  let last = null;
+  try { last = (x.getSettings() || {})[SWEEP_KEY] || null; } catch (e) { last = null; }
+  if (!o.force && String(last || '').slice(0, 10) === t) {
+    return { ran: false, reason: 'already-ran-today', date: t, mode: c.service_stop_mode };
+  }
+  const au = (a, e, code, d) => { try { const f = (typeof x.audit === 'function') ? x.audit : require('./db').audit; f('system', a, e, code, d); } catch (e2) { } };
+  let st;
+  try { st = status(); } catch (e) {
+    const out = { ran: false, reason: 'status-failed', date: t, mode: c.service_stop_mode, error: String((e && e.message) || e) };
+    au('collect_sweep_error', 'invoices', null, { date: t, error: out.error });
+    return out;
+  }
+  const suspended = (st.clients || []).filter((r) => r.suspended);
+  for (const r of suspended) {
+    au(c.service_stop_mode === 'block' ? 'service_stop_sweep' : 'service_stop_warn', 'parties', String(r.party || ''),
+      { date: t, mode: c.service_stop_mode, overdue: r.overdue, oldest_days: r.oldest_days, limit_days: c.service_stop_days, why: r.why });
+  }
+  try { x.setSetting(SWEEP_KEY, t); } catch (e) { /* لو الإعداد مش متاح المسح يفضل يرجع نتيجته */ }
+  au('collect_sweep_run', 'invoices', null, {
+    date: t, mode: c.service_stop_mode, clients: (st.clients || []).length, suspended: suspended.length, overdue: st.totals && st.totals.overdue,
+  });
+  return {
+    ran: true, date: t, mode: c.service_stop_mode, days: c.service_stop_days,
+    clients: (st.clients || []).length, suspended: suspended.length,
+    overdue: (st.totals && st.totals.overdue) || 0,
+    rows: suspended.map((r) => ({ party: r.party, client: r.client, overdue: r.overdue, oldest_days: r.oldest_days })),
+  };
+}
+
 // ---------------------------------------------------------------- المسارات
 const READ_ROLES = ['admin', 'executive', 'sales', 'operations', 'accountant', 'data'];
 function isReader(u) {
@@ -327,4 +373,4 @@ function blockReason(clientCode, order, opts) {
   return { blocked: !!c.reason, why: c.reason || '', limit: c.limit, open: c.open, order: c.order, after: c.after, unknown: !!c.unknown, terms: c.terms };
 }
 
-module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, creditMode, creditCheck, blockReason, saveSettings, route, DEFAULTS, skippedReads, isMissingTable };
+module.exports = { setDb, cfg, ensure, rate, ops, status, guard, supplierPayBlock, summary, creditMode, creditCheck, blockReason, saveSettings, route, start, SWEEP_KEY, DEFAULTS, skippedReads, isMissingTable };
