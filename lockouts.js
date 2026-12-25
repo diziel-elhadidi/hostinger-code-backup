@@ -36,7 +36,7 @@ function route({ req, res, p, method, u, send, readBody, forbid, bad }) {
   if (!okRole) throw forbid('الأقفال لمدير النظام أو التنفيذي بس.');
   if (method === 'GET' && !p[1]) { send(res, 200, list()); return true; }
   if (method === 'POST' && p[1] === 'reset') {
-    return (async () => { const b = await readBody(); send(res, 200, unlock(b.kind, b.user, b.ip, u)); return true; })();
+    return (async () => { const b = (await readBody(req, 10000)) || {}; send(res, 200, unlock(b.kind, b.user, b.ip, u)); return true; })();
   }
   throw (bad ? bad('مسار غير معروف') : Object.assign(new Error('مسار غير معروف'), { status: 400 }));
 }
