@@ -84,7 +84,7 @@ function waybill(code) {
   ];
   return head(L.waybill, d.op.code) + '<h2 style="font-size:15px">' + esc(L.page) + '</h2><div class="kv">' +
     rows.map(([k, v]) => '<div><b>' + esc(k) + '</b></div><div>' + esc(v) + '</div>').join('') + '</div>' +
-    '<p class="muted">' + esc((require('./termsfilter').stripBrokerCap(S.waybill_terms_en || '') || {}).text || '') + '</p>' +   // الشروط الإنجليزية من إعدادها (نص عربي مايتطبعش في مستند إنجليزي) — 2026-12-21: كل مسار طباعة شروط يعدّي على فلتر سقف العمولة، حتى الكامن
+    '<p class="muted">' + esc(String(S.waybill_terms_en || '').replace(/^Liability for the cargo\s*\n+/, '')) + '</p>' +   // 2026-12-25 (أمر-٢٧٢): فلتر سقف العمولة اتشال من مسار الطباعة — النص الإنجليزي بيتطبع بالحرف
     '<table><tr><th>' + esc(L.signature) + ' — ' + esc(L.company) + '</th><th>' + esc(L.signature) + ' — ' + esc(L.client) + '</th></tr><tr><td style="height:60px"></td><td></td></tr></table></body></html>';
 }
 
