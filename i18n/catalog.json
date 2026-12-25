@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92602,
+   "ui": 92614,
    "enum": 1
   },
   "counts": {
-   "total": 18203,
+   "total": 18215,
    "error": 2082,
-   "ui": 15837,
+   "ui": 15849,
    "enum": 148
   }
  },
@@ -91207,6 +91207,66 @@
   "ui.92601": {
    "ar": "النقلة مقفولة ماليًا — سويتش الضريبة مايتغيّرش بعد القفل المالي. ارجع القفل بسبب موثّق الأول، وبعدها غيّره.",
    "en": "The trip is financially closed — the tax switch cannot change after the financial close. Reopen the lock with a documented reason first, then change it."
+  },
+  "ui.92602": {
+   "ar": "المشكلة اللي بتواجه أصحاب الشحنات",
+   "en": "The problem shippers face",
+   "src": "ui"
+  },
+  "ui.92603": {
+   "ar": "إزاي ديزل بتحلها",
+   "en": "How Diziel solves it",
+   "src": "ui"
+  },
+  "ui.92604": {
+   "ar": "مين بيستخدم ديزل",
+   "en": "Who uses Diziel",
+   "src": "ui"
+  },
+  "ui.92605": {
+   "ar": "محافظة في شبكة النقل",
+   "en": "governorates in the transport network",
+   "src": "ui"
+  },
+  "ui.92606": {
+   "ar": "من أسوان لمطروح",
+   "en": "From Aswan to Matrouh",
+   "src": "ui"
+  },
+  "ui.92607": {
+   "ar": "خطوات من الطلب للتسليم",
+   "en": "steps from request to delivery",
+   "src": "ui"
+  },
+  "ui.92608": {
+   "ar": "طلب ← مورد ← متابعة",
+   "en": "Request → supplier → follow-up",
+   "src": "ui"
+  },
+  "ui.92609": {
+   "ar": "تسجيل دخول لمتابعة الرحلة",
+   "en": "login needed to follow a trip",
+   "src": "ui"
+  },
+  "ui.92610": {
+   "ar": "التتبع برقم الرحلة بس",
+   "en": "Tracking by trip number only",
+   "src": "ui"
+  },
+  "ui.92611": {
+   "ar": "دليل تقدر تتأكد منه بنفسك",
+   "en": "Proof you can check yourself",
+   "src": "ui"
+  },
+  "ui.92612": {
+   "ar": "تتبع رحلة برقمها",
+   "en": "Track a trip by its number",
+   "src": "ui"
+  },
+  "ui.92613": {
+   "ar": "اطلب رحلة من غير حساب",
+   "en": "Request a trip without an account",
+   "src": "ui"
   }
  }
 }
