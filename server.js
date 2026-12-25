@@ -1328,7 +1328,8 @@ function truckAssignMsg(tl) { return require('./licgate').assignMsg(tl); }   // 
 function docGate(kind, code) {
   const c = String(code == null ? '' : code).trim();
   if (!c) return;
-  let g = null; try { g = require('./docscore').gate(kind, c); } catch (e) { return; }
+  // DOCSGATE-CATCH-OPENS-GATE: كان catch بيرجع بصمت ⇒ خطأ الحساب بيفتح البوابة. دلوقتي بيقفلها ويسجل.
+  const g = require('./docscore').gateStrict(kind, c);
   if (!g || g.ok !== false) return;
   const min = Number(g.min); if (!(min > 0)) return;
   const miss = (g.missing || []).join('، ') || 'مستندات مستنية اعتماد';
