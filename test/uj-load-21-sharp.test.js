@@ -18,7 +18,7 @@ const SNAP = {
   parties: { shipper: { name: 'شركة الدلتا', address: 'القاهرة', tax: '100-200-300', contact: 'مسؤول الشحن', phone: '01000000001' }, receiver: { name: 'مصنع الإسكندرية', due: '2026-12-22' }, broker: { name: 'ديزل', license: 'TR-11' }, operator: { name: 'ناقل معتمد', tax_no: '200-300-400', transport_license: 'OP-9' } },
   route: { from_place: 'القاهرة', to_place: 'الإسكندرية', distance_km: 220, load_times: {}, unload_times: {} },
   cargo: { type: 'حديد', count: '1', weight: '20 طن', declared_value: 500000 },
-  truck: { plate: 'أ ب ج 1234', driver: { name: 'سواق تجريبي', license_no: 'LIC-778' } },
+  truck: { plate: 'أ ب ج 1234', ins_policy_no: 'POL-7788', driver: { name: 'سواق تجريبي', license_no: 'LIC-778' } },   // رقم وثيقة تأمين الناقل — قاعدة محمد ٢٥ ديسمبر ٢٠٢٦ ٩:٠١م: مفيش تحميل من غير الرقم
   money: { client_total: 25000, client_prevat: 21929.82, vat: 3070.18, vat_rate: 0.14 },
   delivery: {},
 };
@@ -34,6 +34,12 @@ ok(blocked.length > 0, 'شروط ناقصة = أسباب قفل موجودة', b
 const open = B.gateReasons(SNAP, { lawyer_draft: false, broker_reg_ready: true, vat_base: { ok: true } });
 ok(open.length === 0, 'الشروط كلها مقفولة = الإصدار بيمشي', open);
 
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٩:٠١م): مفيش تحميل من غير رقم وثيقة تأمين الناقل — الفحص ده بيثبت المنع نفسه.
+{
+  const noPol = JSON.parse(JSON.stringify(SNAP)); delete noPol.truck.ins_policy_no;
+  const r = B.gateReasons(noPol, { lawyer_draft: false, broker_reg_ready: true, vat_base: { ok: true } });
+  ok(r.some((x) => /وثيقة تأمين الناقل/.test(String(x))), 'من غير رقم وثيقة التأمين = البوليصة مقفولة بسبب مكتوب', r);
+}
 const b1 = B.issue({ opCode: 'OP-L21', woCode: 'WO-L21', snapshot: SNAP, isTest: true }, 'qa21');
 ok(!!b1 && b1.version === 1, 'البوليصة اتصدرت v1', b1 && b1.version);
 ok(/^[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(String(b1.verify_code)), 'معاها كود تحقق مطبوع', b1 && b1.verify_code);
