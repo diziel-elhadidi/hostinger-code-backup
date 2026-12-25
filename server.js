@@ -508,6 +508,24 @@ function prepare(e, input, u, existing, opts = {}) {
       }
     }
   }   // after(code): يُنفَّذ داخل نفس معاملة الحفظ
+  // بند CARGO-FREE-TEXT (2026-12-25): نص البضاعة حر، فـ«بضاعة عامة» و«بضائع عامة» كانوا نوعين بحرف واحد.
+  // بنوحّد الكتابة المعروفة للنوع الرسمي، والنص اللي مش معروف بيفضل زي ما هو (حر)، والتوحيد بيتسجل بكود الطلب.
+  if (e === 'offers' && input && input.cargo != null && String(input.cargo).trim() !== '') {
+    const _rawCargo = String(input.cargo).trim();
+    const _hitCargo = require('./cargotypes').canonOf(_rawCargo);
+    if (!_hitCargo) {
+      // نص حر مش معياري: بيعدّي زي ما هو — من غير تخمين نوع — وبيتسجل عشان الخريطة تكبر بالدليل
+      const _un = { cargo: _rawCargo.slice(0, 120) };
+      const _prevAfterUn = after;
+      after = (code) => { if (_prevAfterUn) _prevAfterUn(code); try { D.audit((u && u.username) || 'system', 'cargo_unmatched', 'offers', String(code || ''), _un); } catch (e5) { } };
+    }
+    if (_hitCargo && _hitCargo.ar !== _rawCargo) {
+      const _cargoNote = { got: _rawCargo, stored: _hitCargo.ar, code: _hitCargo.code };
+      const _prevAfterCargo = after;
+      after = (code) => { if (_prevAfterCargo) _prevAfterCargo(code); try { D.audit((u && u.username) || 'system', 'offer_cargo_normalized', 'offers', String(code || ''), _cargoNote); } catch (e4) { } };
+      input = Object.assign({}, input, { cargo: _hitCargo.ar });
+    }
+  }
   const nz = (v) => v != null && v !== '' && Number(v) !== 0; const sameNum = (a, b2) => (a == null || a === '') ? (b2 == null || b2 === '') : (b2 != null && b2 !== '' && +a === +b2);
   for (const f of def.fields) {
     if (f.computed || f.auto || f.noform) continue;
