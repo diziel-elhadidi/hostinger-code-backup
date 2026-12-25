@@ -1013,6 +1013,8 @@ async function pageSosList(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'الطوارئ'), h('span', { class: 'sp' })));
   const box = h('div', {}); main.append(box);
   let all = false;
+  // UI-233: القايمة بتتحدّث لوحدها كل ٢٠ ثانية — الاستغاثة الجديدة لازم تظهر للي فاتح الشاشة.
+  const _sosT = setInterval(() => { if (!document.body.contains(box)) { clearInterval(_sosT); return; } if (document.hidden) return; draw().catch(() => {}); }, 20000);
   const draw = async () => {
     box.replaceChildren(h('div', { class: 'muted' }, 'يحمّل…'));
     let d; try { d = await api('sos?status=' + (all ? 'all' : 'open')); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
