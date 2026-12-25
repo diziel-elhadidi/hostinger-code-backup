@@ -13061,7 +13061,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   addExpRow();
   const expAdd = h('button', { type: 'button', class: 'btn ghost sm', onclick: addExpRow }, '+ أضف مصروفاً');
-  const secMoney = h('div', {},
+  // UI-127: حقول التشغيل/الحسابات في قسم مقفول — مفيش حقل اتشال ولا اتغيّر منطق حسابه،
+  // الخانات لسه في الـDOM وبتتقري زي الأول، بس مش بتربك العميل وسط حقول الحجز.
+  const secMoney = h('details', { class: 'ops-extra' },
+    h('summary', { class: 'dz-sec-h', style: 'cursor:pointer' }, 'تشغيل/حسابات (اختياري)'),
     h('div', { class: 'dz-sec-h' }, 'المصروف (نوع + مبلغ)'), expList, expAdd, expSumEl,
     h('div', { class: 'dz-sec-h' }, 'التأمين على البضاعة'), insWrap);
   const accMoney = dzAcc('4', 'المصروف والتأمين', true, secMoney);
