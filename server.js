@@ -5094,6 +5094,10 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
   /* UJ-SCORE-02 (٢٢ ديسمبر ٢٠٢٦): sweep كان مبني ومش موصول — نوع الإشعار sweep في notiftypes كان بيظهر وعمره ما اتبعت. التكرار محكوم بـdocscore_sweep (إشعار واحد لكل مستند في اليوم). */
   try { const _dsRun = () => { try { const r = require('./docscore').sweep(); if (r && r.notified) log('docscore sweep: ' + r.notified); } catch (e) { log('docscore sweep ERR ' + (e && e.message)); } }; setTimeout(_dsRun, 90 * 1000).unref(); setInterval(_dsRun, 6 * 3600 * 1000).unref(); log('docscore sweep: timer'); } catch (e) { log('docscore sweep ERR ' + e.message); }
+  // TG-07 (٢٥ ديسمبر ٢٠٢٦): تنبيه أسبوعي إن النسخة الاحتياطية شغالة — ops/backupweekly كان مبني ومحدش بيناديه.
+  // الموديول نفسه بيمنع التكرار (مرة كل أسبوع) وبيطنّش لو النسخة فشلت، فالتايمر هنا كل ٦ ساعات آمن.
+  try { const _bw = () => { try { Promise.resolve(require('./ops/backupweekly').maybeSend()).catch(() => { }); } catch (e) { log('backupweekly ERR ' + (e && e.message)); } };
+    setInterval(_bw, 6 * 60 * 60 * 1000).unref(); setTimeout(_bw, 5 * 60 * 1000).unref(); log('backupweekly: timer'); } catch (e) { log('backupweekly ERR ' + e.message); }
   // TG-06: ملخص الموافقات المعلقة كل ساعة على غرفة التحكم
   try { setInterval(() => { require('./ops/approvalsdigest').tick().catch(() => {}); }, 60 * 60 * 1000).unref(); log('approvalsdigest: timer'); } catch (e) { log('approvalsdigest ERR ' + e.message); }
   // التقرير اليومي بدل الوكيل اليومي (قرار main ٢٢ ديسمبر) — ٨ الصبح بتوقيت القاهرة، ومقفول على التيست
