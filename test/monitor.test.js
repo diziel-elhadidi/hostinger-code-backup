@@ -95,13 +95,15 @@ pending.push((async function alerting() {  D.wipeTable('ops_alerts', { reason: '
 
   const r3 = await alerts.send({ D, key: 'monitor:db_read', title: 'عطل أ', body: 'تفاصيل', now: 1000000 + 31 * 60000, env, fetch: fakeFetch });
   ok('تنبيه: بعد التهدئة بيتبعت تاني', r3.sent === true && calls === 2, JSON.stringify(r3));
-  ok('تنبيه: القديم اتقفل والجديد مفتوح', alerts.openAlerts(D).length === 1, String(alerts.openAlerts(D).length));
+  // ALERT-THROTTLE-HOURLY (٢٥ ديسمبر): التذكير بيروح على نفس الصف — الصف المفتوح بيفضل واحد ومابيتقفلش
+  ok('تنبيه: التذكير على نفس الصف مش صف جديد', r3.reminder === true && r3.alert_id === r2.alert_id, JSON.stringify(r3));
+  ok('تنبيه: والصف لسه مفتوح واحد', alerts.openAlerts(D).length === 1, String(alerts.openAlerts(D).length));
 
   const dry = await alerts.send({ D, key: 'monitor:http_page', title: 'عطل ب', body: '', now: 1000000, env: { MONITOR_DRY: '1' }, fetch: fakeFetch });
   ok('تنبيه: DRY بيسجل من غير إرسال', dry.sent === false && dry.via === 'dry', JSON.stringify(dry));
   const noenv = await alerts.send({ D, key: 'monitor:quota', title: 'عطل ج', body: '', now: 1000000, env: {}, fetch: fakeFetch });
   ok('تنبيه: من غير إعداد بيتسجل noenv', noenv.sent === false && noenv.via === 'noenv', JSON.stringify(noenv));
-  ok('تنبيه: الصمت مش مسموح — مفيش تنبيه ضايع', D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c === 4, String(D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c));
+  ok('تنبيه: الصمت مش مسموح — مفيش تنبيه ضايع', D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c === 3, String(D.db.prepare('SELECT count(*) c FROM ops_alerts').get().c));
 
   alerts.close(D, 'monitor:http_page', 2000000);
   ok('تنبيه: الإغلاق بيسيب صفر مفتوح للمفتاح', !alerts.openAlerts(D).some((x) => x.key === 'monitor:http_page'));

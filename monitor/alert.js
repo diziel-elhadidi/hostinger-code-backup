@@ -42,6 +42,11 @@ async function send(opts) {
   const dedupeMs = Number(o.dedupe_minutes == null ? DEFAULT_DEDUPE_MIN : o.dedupe_minutes) * 60000;
   const at = new Date(now).toISOString();
 
+  const title0 = String(o.title || 'تنبيه نظام').slice(0, 200);
+  const body0 = String(o.body || '').slice(0, 2000);
+  const level0 = String(o.level || 'critical').slice(0, 20);
+  const text0 = (level0 === 'info' ? '✅ ' : '🚨 ') + title0 + (body0 ? '\n' + body0 : '') + '\n— ' + at.replace('T', ' ').slice(0, 19) + ' UTC';
+
   const open = D.db.prepare('SELECT * FROM ops_alerts WHERE key=? AND closed_at IS NULL ORDER BY id DESC LIMIT 1').get(key);
   if (open) {
     const age = now - Date.parse(open.last_at || open.at);
@@ -49,14 +54,16 @@ async function send(opts) {
       D.db.prepare('UPDATE ops_alerts SET repeats=repeats+1, last_at=? WHERE id=?').run(at, open.id);
       return { sent: false, deduped: true, alert_id: open.id, repeats: open.repeats + 1 };
     }
-    // عدّى وقت التهدئة: التنبيه القديم يتقفل وواحد جديد يتفتح
-    D.db.prepare('UPDATE ops_alerts SET closed_at=? WHERE id=?').run(at, open.id);
+    // ALERT-THROTTLE-HOURLY (٢٥ ديسمبر): التنبيه لسه مفتوح — التذكير بيروح على **نفس الصف**
+    // (repeats + last_at) بدل ما نقفله ونفتح صف جديد كل ساعة، عشان الصف يمثل المشكلة الواحدة مش كل ساعة عدّت.
+    const rres = await deliver(text0, o);
+    D.db.prepare('UPDATE ops_alerts SET repeats=repeats+1, last_at=?, sent=?, sent_at=?, title=?, body=? WHERE id=?')
+      .run(at, rres.ok ? 1 : (open.sent || 0), rres.ok ? at : (open.sent_at || null), title0, body0, open.id);
+    try { D.audit('النظام', rres.ok ? 'monitor_alert_reminded' : 'monitor_alert_remind_failed', 'settings', key, { level: level0, via: rres.via, repeats: (open.repeats || 0) + 1 }); } catch (e) { /* التدقيق اختياري */ }
+    return { sent: !!rres.ok, reminder: true, alert_id: open.id, repeats: (open.repeats || 0) + 1, via: rres.via };
   }
 
-  const title = String(o.title || 'تنبيه نظام').slice(0, 200);
-  const body = String(o.body || '').slice(0, 2000);
-  const level = String(o.level || 'critical').slice(0, 20);
-  const text = (level === 'info' ? '✅ ' : '🚨 ') + title + (body ? '\n' + body : '') + '\n— ' + at.replace('T', ' ').slice(0, 19) + ' UTC';
+  const title = title0, body = body0, level = level0, text = text0;
   const res = await deliver(text, o);
   const info = D.db.prepare('INSERT INTO ops_alerts(at, key, level, title, body, sent, sent_at, via, repeats, last_at) VALUES(?,?,?,?,?,?,?,?,0,?)')
     .run(at, key, level, title, body, res.ok ? 1 : 0, res.ok ? at : null, res.via, at);
