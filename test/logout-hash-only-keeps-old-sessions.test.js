@@ -34,7 +34,20 @@ const D = H.D;
   const left = D.db.prepare('SELECT count(*) AS n FROM sessions WHERE user_id=?').get(uid).n;
   H.ok('٣) مفيش صف جلسة فاضل للحساب', left === 0, 'فاضل: ' + left);
 
-  // ٤) جلسة حساب تاني مش بتتأثر بخروج ده
+  // ٤) توكن التحديث (auth_tokens) مستقل عن الجلسة — الخروج ما بيبطّلهوش
+  const AT = require('../authtok');
+  const rt = AT.mintRefresh(uid, 'dev-integration');
+  const beforeRot = AT.rotate(rt, 'dev-integration');
+  H.ok('٤) توكن التحديث شغال قبل الخروج', !!beforeRot.refresh_token, JSON.stringify(beforeRot).slice(0, 140));
+  const ckX = H.sess(uid);
+  const revBefore = D.db.prepare('SELECT count(*) AS n FROM auth_tokens WHERE user_id=? AND revoked_at IS NOT NULL').get(uid).n;
+  await H.call('POST', '/api/logout', { cookie: ckX });
+  const revAfterLogout = D.db.prepare('SELECT count(*) AS n FROM auth_tokens WHERE user_id=? AND revoked_at IS NOT NULL').get(uid).n;
+  H.ok('٤) الخروج نفسه ما زوّدش أي إلغاء على توكنات التحديث', revAfterLogout === revBefore, 'قبل: ' + revBefore + ' · بعد الخروج: ' + revAfterLogout);
+  const afterRot = AT.rotate(beforeRot.refresh_token, 'dev-integration');
+  H.ok('٤) بعد الخروج: توكن التحديث لسه بيطلّع access token', !!afterRot.access_token, JSON.stringify(afterRot).slice(0, 160));
+
+  // ٥) جلسة حساب تاني مش بتتأثر بخروج ده
   const uid2 = H.user('out-other', 'operations');
   const ck3 = H.sess(uid2);
   await H.call('POST', '/api/logout', { cookie: ck1 });

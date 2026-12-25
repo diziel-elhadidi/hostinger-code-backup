@@ -26,8 +26,13 @@ ok(/DELETE FROM sessions WHERE token IN \(/.test(seg), 'والمسح بـIN عل
 const VG = fs.readFileSync(path.join(__dirname, '..', 'vaultgate.js'), 'utf8');
 ok(/DELETE FROM vault_gate_sessions WHERE token IN \(\?,\?\)/.test(VG), 'نفس قاعدة vaultgate.js:96 (IN (الخام، الهاش))');
 
-// ٣) إلغاء توكنات التحديث لسه موجود
-ok(/authtok'\)\.revokeAll/.test(seg), 'إلغاء توكنات التحديث لسه شغال');
+// ٣) قرار main (٢٥ ديسمبر ٢٠٢٦): الخروج ما بيلغيش توكنات التحديث (auth_tokens).
+// توكن التحديث مستقل عن صف الجلسة (جدول لوحده، لكل جهاز، ٦٠ يوم) وبيستخدمه التطبيق،
+// فإلغاؤه من متصفح واحد بيقطع تكامل شغال. بند ٤٧٩ بيتطبق في endSessions.
+ok(!/authtok'\)\.revokeAll/.test(seg), 'الخروج ما بيلغيش توكنات التحديث (قرار ٢٥ ديسمبر)');
+ok(/DELETE FROM sessions WHERE user_id=\?/.test(seg), 'وبيقفل كل جلسات الحساب (مش المتصفح ده بس)');
+const AT = fs.readFileSync(path.join(__dirname, '..', 'authtok.js'), 'utf8');
+ok(/function endSessions[\s\S]{0,300}revokeAll\(userId\)/.test(AT), 'وإلغاء التوكنات لسه موجود في endSessions');
 
 console.log('\nLOGOUT-KILLS-SESSION: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
