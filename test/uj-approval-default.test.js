@@ -42,7 +42,7 @@ ok(AS.dueOf({ approval: 'معتمد', status: 'ملغاة' }) === false, 'الم
 
 // ---------- ٤) الأثر في مجاميع الفلوس لسه مربوط بـ_due ----------
 const C = fs.readFileSync(path.join(ROOT, 'compute.js'), 'utf8');
-ok(C.includes('AS.normalize(o)') && C.includes('AS.dueOf(o)'), 'compute.js: بيستخدم approvalstate للحالة والمستحق');
+ok(C.includes('AS.normalizeOp(o)') && C.includes('AS.dueOfOp(o)'), 'compute.js: بيستخدم approvalstate للحالة والمستحق');
 ok(/o\.cinv = o\._due && hasC/.test(C), 'فاتورة العميل = صفر لو مش مستحقة');
 ok(/o\.sinv = o\._due && hasS/.test(C), 'فاتورة المورد = صفر لو مش مستحقة');
 ok(/o\._settled = o\._due && o\.settled === 'نعم'/.test(C) && /o\.s_payable = o\._spay \? o\.sinv : 0/.test(C), 'مستحق الصرف للمورد = صفر لو مش مستحقة');

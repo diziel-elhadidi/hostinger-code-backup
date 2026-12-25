@@ -845,6 +845,24 @@ function update(e, code, patch, user) {
   if (e === 'operations' && patch && 'c_rate' in patch) patch.priced_by = 'manual';   // تعديل السعر بيد = manual لا agreement
   let _beforeRow0 = null; try { _beforeRow0 = db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code) || null; } catch (err) { _beforeRow0 = null; }
   if ('name' in patch || 'name_ar' in patch || 'name_en' in patch) patch = _fillNames(e, patch, _beforeRow0);   // 2026-12-15: لو تغيّر الاسم العربي وما فيش إنجليزي، الإنجليزي يُولَّد — والمكتوب بيد لا يُلمس
+  // 429-ب (٢٥ ديسمبر — قرار main): النقلة متتقفلش ماليًا من غير فاتورة أو سبب مكتوب.
+  // البوابة اسمها finclose في warngate — وضعها من finclose_gate_mode (warn يسجل / block يمنع)،
+  // وبتظهر في شاشة البوابات /gates.html. السبب بييجي في patch.fin_close_reason وبيتشال قبل الكتابة (مش عمود).
+  let _finCloseReason = null;
+  if (e === 'operations' && patch && patch.status === 'مقفلة مالياً') {
+    if ('fin_close_reason' in patch) { _finCloseReason = String(patch.fin_close_reason || '').trim().slice(0, 300) || null; delete patch.fin_close_reason; }
+    const _invRow = (() => { try { return db.prepare("SELECT invoice_no FROM invoices WHERE op_code=? AND COALESCE(status,'')<>'ملغاة' ORDER BY id DESC LIMIT 1").get(code) || null; } catch (err) { return null; } })();
+    const _noInv = !_invRow;
+    const _hasReason = !!(_finCloseReason && _finCloseReason.length >= 5);
+    if (_noInv) {
+      const _g = (() => { try { return require('./warngate').gate('finclose', true, code, { op: String(code || ''), reason: _hasReason ? 'reason_given' : 'no_invoice', note: _finCloseReason }); } catch (err) { return { ok: true, mode: 'off' }; } })();
+      if (!_g.ok) {
+        const e0 = new Error('النقلة ' + code + ' مش هتتقفل ماليًا من غير فاتورة. أصدر فاتورة من شاشة الفواتير، أو ابعت سبب الإقفال بدون فاتورة (٥ حروف على الأقل) في fin_close_reason.');
+        e0.status = 400; e0.code = 'FIN_CLOSE_NO_INVOICE'; e0.gate = { mode: _g.mode, reason: 'no_invoice' }; throw e0;
+      }
+      if (_hasReason) { try { audit(user, 'fin_close_no_invoice', 'operations', code, { reason: _finCloseReason, mode: (_g && _g.mode) || null }); } catch (err) {} }
+    }
+  }
   const keys = Object.keys(patch); if (!keys.length) return;
   let _beforeRow = _beforeRow0;
   // 2026-12-13 (محمد): سبب إجباري لتعديل مبلغ بعد الإصدار/التحصيل + قاعدة الأربع عيون
