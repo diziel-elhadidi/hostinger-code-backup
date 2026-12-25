@@ -18,6 +18,12 @@ function ensure() {
   if (_ready) return true;
   const have = (() => { try { return D.db.prepare('PRAGMA table_info(partner_shares)').all().map((c) => c.name); } catch (e) { return []; } })();
   if (!have.length) D.db.exec(`CREATE TABLE partner_shares(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, date TEXT, partner TEXT, kind TEXT, pct REAL, value REAL, notes TEXT, created_at TEXT, created_by TEXT, updated_at TEXT, updated_by TEXT)`);
+  // UJ-GV-2: سجل تغيّر الحصص عبر الزمن — كل تعديل بيتحفظ بنسخته قبل وبعد، مفيش تعديل بيضيع
+  D.db.exec(`CREATE TABLE IF NOT EXISTS partner_share_history(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL, by_user TEXT, reason TEXT,
+    before_json TEXT, after_json TEXT,
+    before_total REAL, after_total REAL)`);
   _ready = true;
   return true;
 }
@@ -45,22 +51,40 @@ function setShares(rows, u) {
   if (Math.abs(sum - 100) > 0.009) throw err('مجموع الحصص ' + sum + '٪ — لازم ١٠٠٪ بالظبط');
   const at = D.now(), by = (u && u.username) || 'system';
   return D.tx(() => {
+    const before = list().map((r) => ({ code: r.code, partner: r.partner, pct: r.pct }));
+    const beforeTotal = r2(before.reduce((a, r) => a + (+r.pct || 0), 0));
     D.db.prepare("DELETE FROM partner_shares WHERE COALESCE(kind,'') IN ('','حصة','حصص')").run();
     const ins = D.db.prepare("INSERT INTO partner_shares(code,date,partner,kind,pct,notes,created_at,created_by) VALUES(?,?,?,?,?,?,?,?)");
     let i = 0;
     for (const r of clean) { i++; ins.run('PS-' + String(i).padStart(2, '0'), r.from, r.name, 'حصة', r.pct, r.note, at, by); }
+    D.db.prepare('INSERT INTO partner_share_history(at,by_user,reason,before_json,after_json,before_total,after_total) VALUES(?,?,?,?,?,?,?)')
+      .run(at, by, String((u && u.reason) || '').slice(0, 300) || null, JSON.stringify(before), JSON.stringify(clean.map((r) => ({ code: r.code, partner: r.name, pct: r.pct }))), beforeTotal, sum);
     try { D.audit(by, 'partner_shares_set', 'partner_shares', 'all', { rows: clean.map((r) => [r.code, r.pct]) }); } catch (e) { }
     return { ok: true, count: clean.length, total: sum, rows: list() };
   });
+}
+
+// سجل التغيّر: الأحدث الأول
+function history(limit) {
+  ensure();
+  const n = Math.max(1, Math.min(200, +limit || 50));
+  try {
+    return D.db.prepare('SELECT * FROM partner_share_history ORDER BY id DESC LIMIT ' + n).all()
+      .map((r) => ({ id: r.id, at: r.at, by: r.by_user, reason: r.reason || '',
+        before: (() => { try { return JSON.parse(r.before_json || '[]'); } catch (e) { return []; } })(),
+        after: (() => { try { return JSON.parse(r.after_json || '[]'); } catch (e) { return []; } })(),
+        before_total: r.before_total, after_total: r.after_total }));
+  } catch (e) { return []; }
 }
 
 async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'partner-shares') return false;
   if (!u) throw forbid('محتاج تسجيل دخول');
+  if (method === 'GET' && p[1] === 'history') { send(ctx.res, 200, { rows: history(ctx.url && ctx.url.searchParams.get('limit')) }); return true; }
   if (method === 'GET') { const rows = list(); send(ctx.res, 200, { rows, total: total(rows) }); return true; }
   if (method === 'POST') { const b = await readBody(ctx.req, 65536); send(ctx.res, 200, setShares((b && b.rows) || b, u)); return true; }
   return false;
 }
 
-module.exports = { ensure, list, total, setShares, route, ROLES };
+module.exports = { ensure, list, total, setShares, history, route, ROLES };
