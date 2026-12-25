@@ -145,6 +145,38 @@ function emptyTrucks(opts) {
   if (!ref || !radius) return out;
   return out.filter((t) => Number.isFinite(t.distance_km) && t.distance_km <= radius);
 }
+// UJ-RADAR-ROAD-DISTANCE (قرار محمد ٢٥ ديسمبر): مسافة الطريق من محرك التوجيه (geo.roadKm — OSRM).
+// الخط المستقيم بيفضل هو الأساس السريع، ولو المحرك رجّع مسافة طريق حقيقية بنستبدلها ونغيّر النوع.
+// فشل المحرك = مفيش تغيير (بنفضل على الخط المستقيم المعلَّم «تقريبي») — مفيش أرقام مخترعة.
+async function withRoad(opts, list, ref) {
+  const o = opts || {};
+  if (!ref || !Array.isArray(list) || !list.length) return list;
+  let fn = o.roadKm;
+  if (!fn) { try { fn = require('./geo').roadKm; } catch (e) { fn = null; } }
+  if (typeof fn !== 'function') return list;
+  const cap = Number.isFinite(+o.roadMax) ? +o.roadMax : 10;
+  const picked = list.filter((t) => t && t.last && Number.isFinite(+t.last.lat) && Number.isFinite(+t.last.lng)).slice(0, cap);
+  await Promise.all(picked.map(async (t) => {
+    try {
+      const r = await fn(ref.lat, ref.lng, +t.last.lat, +t.last.lng);
+      if (r && r.kind === 'road' && Number.isFinite(+r.km) && +r.km > 0) {
+        t.straight_km = t.distance_km;
+        t.distance_km = +r.km;
+        t.distance_kind = 'road';
+        t.approx = false;
+        t.road_minutes = r.minutes == null ? null : r.minutes;
+      }
+    } catch (e) { /* المحرك وقع = بنكمل بالخط المستقيم */ }
+  }));
+  return list;
+}
+async function emptyTrucksRoad(opts) {
+  const o = opts || {};
+  const ref = (Number.isFinite(+o.lat) && Number.isFinite(+o.lng)) ? { lat: +o.lat, lng: +o.lng } : null;
+  const list = emptyTrucks(o);
+  return withRoad(o, list, ref);
+}
+
 // UJ-RADAR-PLATE-HIDDEN-UNTIL-AGREED: خيارات واجهة العميل بتتحسب من **الدور والجلسة**،
 // مش من الريكوست — عميل مايقدرش يبعت hideIdentity=false ولا party بتاع حد تاني.
 function clientOpts(u, q) {
@@ -172,7 +204,7 @@ async function route(ctx) {
     if (['portal', 'client', 'customer'].indexOf(String(u.role || '')) < 0) throw forbid('شاشة الرادار للعميل من حسابه');
     const q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return new URLSearchParams(''); } })();
     const _r = !!(q.get('lat') && q.get('lng'));
-    const list = emptyTrucks(clientOpts(u, q));
+    const list = await emptyTrucksRoad(clientOpts(u, q));
     return send(res, 200, { ok: true, count: list.length, radii: radii(), distance_kind: _r ? 'straight' : null, approx: _r, radius_km: q.get('radius_km') || null, trucks: list }), true;
   }
   if (p[0] === 'radar' && p[1] === 'empty-trucks' && method === 'GET') {
@@ -180,10 +212,10 @@ async function route(ctx) {
     if (['operations', 'ops_mgr', 'admin', 'executive', 'fleet_mgr', 'data'].indexOf(String(u.role || '')) < 0) throw forbid('شاشة الرادار للعمليات والإدارة');
     const q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return new URLSearchParams(''); } })();
     const _ref = !!(q.get('lat') && q.get('lng'));
-    const list = emptyTrucks({ lat: q.get('lat'), lng: q.get('lng'), radius_km: q.get('radius_km') });
+    const list = await emptyTrucksRoad({ lat: q.get('lat'), lng: q.get('lng'), radius_km: q.get('radius_km') });
     return send(res, 200, { ok: true, count: list.length, available: list.filter((x) => x.last && !(x.last.stale || x.last.state === 'stale')).length, with_position: list.filter((x) => x.last).length, radii: radii(),
       distance_kind: _ref ? 'straight' : null, approx: _ref, radius_km: q.get('radius_km') || null, trucks: list }), true;
   }
   return false;
 }
-module.exports = { route, ensure, save, emptyTrucks, truckOfDriver, radii, clientOpts };
+module.exports = { route, ensure, save, emptyTrucks, emptyTrucksRoad, withRoad, truckOfDriver, radii, clientOpts };
