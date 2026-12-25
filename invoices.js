@@ -290,7 +290,14 @@ function computedOp(opCode) {
   try {
     const c = require('./compute').computeAll();
     return (c && c.maps && c.maps.ops && c.maps.ops.get(opCode)) || null;
-  } catch (e) { return null; }
+  } catch (e) {
+    // 2026-12-25 (COMPUTED-OP-404): كان بيرجّع null، فالمستدعين بيحوّلوه ٤٠٤ «النقلة غير موجودة أو غير محسوبة»
+    // — رسالة مضلِّلة: المشكلة في الحساب مش في وجود النقلة، واللي بيقراها يدوّر على نقلة مش موجودة.
+    // ٤٠٩ صريحة بتقول السبب الحقيقي، و«مش موجودة» تفضل ٤٠٤ من الفرع التاني (رجوع null من الخريطة).
+    const x = new Error('تعذّر حساب النقلة ' + String(opCode || '') + ' — المشكلة في الحساب مش في وجود النقلة. جرّب تاني، ولو استمر كلّم الدعم.');
+    x.status = 409; x.code = 'OP_COMPUTE_FAILED'; x.cause = String((e && e.message) || e);
+    throw x;
+  }
 }
 
 // بنود الفاتورة من حقول النقلة المحسوبة. أي فرق بين مجموع البنود والإجمالي بيتحوّل لبند واحد صريح.
