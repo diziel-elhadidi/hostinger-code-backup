@@ -1928,7 +1928,8 @@ async function pageMaintOrders(main) {
   [['', 'كل الأوامر'], ['open', 'المفتوح بس'], ['مفتوح', 'مفتوح'], ['قيد التنفيذ', 'قيد التنفيذ'], ['بانتظار الاعتماد', 'بانتظار الاعتماد'], ['منتهي', 'منتهي'], ['ملغي', 'ملغي']]
     .forEach(([v, l]) => fStatus.append(h('option', { value: v }, l)));
   fStatus.value = 'open';
-  const nTruck = h('input', { type: 'text', maxlength: '40', placeholder: 'كود العربية', style: 'width:130px', dir: 'ltr' });
+  const TRP = await dzCodePicker('trucks', (t) => [t.plate || t.code, t.owner_name || t.owner].filter(Boolean).join(' · '));
+  const nTruck = h('input', { type: 'text', list: TRP.id, maxlength: '40', placeholder: 'اكتب رقم العربية أو كودها', style: 'width:180px', dir: 'ltr' });
   const nKind = h('input', { type: 'text', maxlength: '80', placeholder: 'نوع الصيانة (زيت · فرامل · إطارات…)', style: 'min-width:190px;flex:1' });
   const nDesc = h('input', { type: 'text', maxlength: '500', placeholder: 'وصف العطل — اختياري', style: 'min-width:200px;flex:1' });
   const nVendor = h('input', { type: 'text', maxlength: '120', placeholder: 'الورشة — اختياري', style: 'min-width:150px' });
@@ -7170,6 +7171,24 @@ async function pageActlog(main) {   // سجل النشاط الموحد (p54h17)
     h('p', { class: 'muted' }, `كل أحداث النظام في مكان واحد (تدقيق، نسخ احتياطي، بريد). الاحتفاظ ${d.retention_days || 180} يوم والأقدم بيتحذف تلقائيًا. ` + (d.full_ip ? 'الـIP الكامل بيظهر لحساب المالك بس، واطلاعك ده اتسجّل في السجل نفسه.' : 'الـIP مقنع: الكامل لحساب المالك بس.')),
     h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px;flex-wrap:wrap' }, q, src, act, cnt),
     h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['الوقت', 'المصدر', 'المستخدم', 'الحدث', 'الكيان', 'الكود', 'التفاصيل', 'IP'].map(x => h('th', {}, x)))), body))); draw();
+}
+
+// ---------- UI-080: قوايم بحث بالاسم على خانات الأكواد ----------
+// نفس طبقة الاقتراحات العامة فوق (أي input عليه list بيتفتح عليه بحث عربي بيتجاهل الهمزات والتشكيل)،
+// بس الداتاليست بتتبني من نفس بيانات الشاشة (load(ent) — نفس كاش كشف الحساب)، فمفيش endpoint جديد.
+// الشكل اللي بيظهر: بيكتب «أحمد» فيطلع «أحمد للنقل — CD-012»، والاختيار بيكتب الكود في الخانة لوحده.
+async function dzCodePicker(ent, labelOf) {
+  const id = 'dzdl-' + String(ent).replace(/[^a-z0-9_-]/gi, '');
+  let dl = document.getElementById(id);
+  if (!dl) { dl = h('datalist', { id }); try { document.body.appendChild(dl); } catch (e) { } }
+  if (!dl.dataset.filled) {
+    try {
+      const rows = (await load(ent)) || [];
+      dl.replaceChildren(...rows.slice(0, 4000).map((r) => h('option', { value: String(r.code || ''), label: String((labelOf && labelOf(r)) || r.name || r.name_ar || r.code || '') })));
+      dl.dataset.filled = '1';
+    } catch (e) { /* مفيش قايمة = الخانة تفضل نص حر زي الأول */ }
+  }
+  return { id, dl };
 }
 
 // ---------- المرفقات ----------
@@ -16229,7 +16248,8 @@ const ocState = (s) => OC_LABEL[s] || (s || '');   // التخزين إنجلي�
 async function pageOpenContracts(main) {
   let v; try { v = await api('open-contracts'); } catch (e) { main.replaceChildren(h('div', { class: 'panel' }, e.message)); return; }
   const err = h('div', { class: 'err' });
-  const client = h('input', { type: 'text', placeholder: 'كود العميل (CD-001)', 'aria-label': 'كود العميل' });
+  const CP = await dzCodePicker('parties', (p) => [p.name || p.name_ar, p.phone].filter(Boolean).join(' · '));
+  const client = h('input', { type: 'text', list: CP.id, placeholder: 'اكتب اسم العميل أو كوده (CD-001)', 'aria-label': 'كود العميل' });
   const start = h('input', { type: 'date', 'aria-label': 'تاريخ البداية' });
   const nd = h('input', { type: 'number', min: '0', max: '365', placeholder: '30', 'aria-label': 'مدة الإشعار بالأيام' });
   const notes = h('input', { type: 'text', placeholder: 'ملاحظات (اختياري)', 'aria-label': 'ملاحظات' });
@@ -16278,7 +16298,8 @@ async function pageOpenContract(main, code) {
     try { await api('open-contracts/' + encodeURIComponent(d.code), { method: 'PUT', body: { status: stSel.value } }); toast('حُدّثت الحالة'); await pageOpenContract(main, d.code); }
     catch (e) { err.textContent = dzSilent(e) ? '' : e.message; }
   };
-  const offerIn = h('input', { type: 'text', placeholder: 'كود الطلب (ORD-...)', 'aria-label': 'كود الطلب', style: 'min-width:260px;flex:1' });
+  const OP = await dzCodePicker('offers', (o) => [o.client_name || o.client, (o.from_place && o.to_place) ? o.from_place + ' ← ' + o.to_place : '', o.date].filter(Boolean).join(' · '));
+  const offerIn = h('input', { type: 'text', list: OP.id, placeholder: 'اكتب اسم العميل أو كود الطلب (ORD-...)', 'aria-label': 'كود الطلب', style: 'min-width:260px;flex:1' });
   const doLink = async () => {
     err.textContent = '';
     try { await api('open-contracts/' + encodeURIComponent(d.code) + '/link', { method: 'POST', body: { offer: offerIn.value.trim() } }); toast('رُبط الطلب'); await pageOpenContract(main, d.code); }
@@ -18243,7 +18264,8 @@ async function pageKeyAccounts(main) {
   const tot = (rep && rep.totals) || { clients: 0, trips: 0, revenue: 0, on_time: 0, late: 0 };
   const pct = (tot.on_time + tot.late) > 0 ? Math.round(1000 * tot.on_time / (tot.on_time + tot.late)) / 10 : null;
   const stat = (val, label) => h('div', { class: 'card', style: 'padding:12px;margin:0' }, h('div', { style: 'font-size:22px;font-weight:700' }, val), h('div', { class: 'muted' }, label));
-  const chk = h('input', { dir: 'ltr', placeholder: 'كود العميل (مثال: CL-001)' }), out = h('div', { class: 'muted', style: 'margin:6px 0' });
+  const KP = await dzCodePicker('parties', (p) => [p.name || p.name_ar, p.phone].filter(Boolean).join(' · '));
+  const chk = h('input', { dir: 'ltr', list: KP.id, placeholder: 'اكتب اسم العميل أو كوده (CL-001)' }), out = h('div', { class: 'muted', style: 'margin:6px 0' });
   const check = async () => {
     const code = String(chk.value || '').trim();
     if (!code) { out.textContent = 'اكتب كود العميل الأول.'; return; }
@@ -19048,7 +19070,8 @@ async function pageTires(main) {
 
 // ---------- #/client-plans — باقات اشتراك العميل ----------
 async function pageClientPlans(main) {
-  const client = h('input', { placeholder: 'كود العميل', style: 'width:160px' });
+  const CPP = await dzCodePicker('parties', (p) => [p.name || p.name_ar, p.phone].filter(Boolean).join(' · '));
+  const client = h('input', { list: CPP.id, placeholder: 'اكتب اسم العميل أو كوده', style: 'width:210px' });
   const box = h('div', {});
   const newPkg = () => {
     const code = h('input', { placeholder: 'GOLD' }), ar = h('input', { placeholder: 'الاسم بالعربي' }), en = h('input', { placeholder: 'الاسم بالإنجليزي' }),
@@ -19060,7 +19083,7 @@ async function pageClientPlans(main) {
     } }, 'حفظ')], 560);
   };
   const sub = (pkg) => {
-    const c = h('input', { value: client.value, placeholder: 'كود العميل' }), from = h('input', { type: 'date', value: new Date().toISOString().slice(0, 10) }), to = h('input', { type: 'date' });
+    const c = h('input', { value: client.value, list: CPP.id, placeholder: 'كود العميل' }), from = h('input', { type: 'date', value: new Date().toISOString().slice(0, 10) }), to = h('input', { type: 'date' });
     modal('اشتراك في ' + pkg.name_ar, h('div', { class: 'form' }, c, from, to), [h('button', { class: 'btn', onclick: async () => {
       try { await api('client-plans/subscribe', { method: 'POST', body: { client: c.value, package: pkg.code, from_date: from.value, to_date: to.value } }); closeModal(); toast('اتسجل الاشتراك'); load(); }
       catch (e) { toast(e.message, true); }
@@ -19094,7 +19117,8 @@ async function pageClientPlans(main) {
 // ---------- #/pallets — تتبع البالتات والمرتجع ----------
 async function pagePallets(main) {
   const st = h('select', {}, h('option', { value: '' }, 'كل الحالات'), h('option', { value: 'في المخزن' }, 'في المخزن'), h('option', { value: 'عند العميل' }, 'عند العميل'), h('option', { value: 'تالف' }, 'تالف'));
-  const cli = h('input', { placeholder: 'كود العميل (فلتر)', style: 'width:150px' });
+  const PLP = await dzCodePicker('parties', (p) => [p.name || p.name_ar, p.phone].filter(Boolean).join(' · '));
+  const cli = h('input', { list: PLP.id, placeholder: 'اكتب اسم العميل أو كوده (فلتر)', style: 'width:210px' });
   const scanCode = h('input', { placeholder: 'امسح/اكتب كود البالتة PLT-…', style: 'width:220px' });
   const box = h('div', {});
   const addForm = () => {
@@ -19115,7 +19139,7 @@ async function pagePallets(main) {
         h('td', {}, dzBadge(p.state, p.state === 'في المخزن' ? '#C6EFCE' : p.state === 'تالف' ? '#F8CBAD' : '#FFF2CC')),
         h('td', { dir: 'ltr' }, p.client || '—'), h('td', {}, p.out_at || '—'), h('td', {}, p.due_at || '—'),
         h('td', {}, p.state === 'في المخزن' ? h('button', { class: 'btn ghost sm', onclick: () => {
-          const c = h('input', { placeholder: 'كود العميل' }), op = h('input', { placeholder: 'رقم العملية (اختياري)' }), due = h('input', { type: 'date' });
+          const c = h('input', { list: PLP.id, placeholder: 'كود العميل' }), op = h('input', { placeholder: 'رقم العملية (اختياري)' }), due = h('input', { type: 'date' });
           modal('خروج بالتة ' + p.code, h('div', { class: 'form' }, c, op, due), [h('button', { class: 'btn', onclick: async () => { try { await api('pallets/send', { method: 'POST', body: { code: p.code, client: c.value, operation: op.value, due_at: due.value } }); closeModal(); toast('خرجت'); load(); } catch (e) { toast(e.message, true); } } }, 'خروج')], 480);
         } }, 'خروج') : p.state === 'عند العميل' ? h('button', { class: 'btn ghost sm', onclick: () => {
           const cond = h('input', { placeholder: 'الحالة عند الرجوع (سليمة/مكسورة)' });
