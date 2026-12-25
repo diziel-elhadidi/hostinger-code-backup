@@ -35,7 +35,29 @@ AUDITS = []; withTrip(trip({ code: 'OP-Z1', supplier_price: 0, _sded: 0 }));
   ok(OL.current('OP-Z1') === null, 'مفيش صف قفل اتكتب');
   ok(AUDITS.some((a) => a.a === 'owner_lock_skipped_zero' && a.c === 'OP-Z1'), 'المحاولة اتسجلت في التدقيق');
   let e = null; try { OL.guardPayout('OP-Z1', 100, { role: 'operations' }, {}); } catch (x) { e = x; }
-  ok(e && e.code === 'OWNER_NOT_LOCKED', 'الحساب فضل مفتوح: الصرف بيرجع NO_LOCK مش «أكبر من المقفول»', e && e.code);
+  ok(e && e.code === 'NO_SUPPLIER_PRICE', 'الصرف مرفوض بـNO_SUPPLIER_PRICE (مش «مفيش قفل» العادي)', e && e.code);
+  ok(e && e.info && e.info.ok === false && e.info.why === 'NO_SUPPLIER_PRICE', 'الرد بيشيل {ok:false, why:NO_SUPPLIER_PRICE} للشاشة');
+  ok(e && /سعر المورد مش مسجّل/.test(e.message), 'رسالة واضحة للشاشة');
+  ok(AUDITS.some((a) => a.a === 'owner_payout_blocked_no_price'), 'محاولة الصرف اتسجلت في التدقيق');
+  // الاستثناء المالي مايفتحش الحالة دي: مفيش صرف على مبلغ مش معروف
+  let e2 = null; try { OL.guardPayout('OP-Z1', 100, { role: 'admin', username: 'boss' }, { owner_payout_override: 'دفعة مقدمة معتمدة من المالك' }); } catch (x) { e2 = x; }
+  ok(e2 && e2.code === 'NO_SUPPLIER_PRICE', 'مسؤول مالي بسبب مكتوب → برضه مفيش صرف على مستحق غير معروف', e2 && e2.code);
+}
+
+console.log('— قفل قديم مكتوب بصفر والسعر اتسجل بعدين —');
+AUDITS = []; withTrip(trip({ code: 'OP-Z3' }));
+{
+  mem.prepare("INSERT INTO owner_payables(operation,version,supplier_price,deductions,amount,status,currency,locked_at,locked_by,created_at,created_by) VALUES('OP-Z3',1,0,0,0,'مقفول','جنيه','2026-12-20T00:00:00Z','u1','2026-12-20T00:00:00Z','u1')").run();
+  let e = null; try { OL.guardPayout('OP-Z3', 100, { role: 'admin', username: 'boss' }, { owner_payout_override: 'دفعة مقدمة معتمدة' }); } catch (x) { e = x; }
+  ok(e && e.code === 'NO_SUPPLIER_PRICE', 'قفل بصفر موجود + سعر مسجّل → مفيش صرف لحد إعادة الفتح', e && e.code);
+  ok(e && e.info && e.info.zero_lock === true, 'الرد بيقول إن السبب قفل بصفر');
+}
+
+console.log('— سعر مسجّل ومفيش قفل: الاستثناء القديم زي ما هو —');
+AUDITS = []; withTrip(trip({ code: 'OP-N1', status: 'في الطريق' }));
+{
+  const r = OL.guardPayout('OP-N1', 500, { role: 'admin', username: 'boss' }, { owner_payout_override: 'دفعة مقدمة معتمدة من المالك' });
+  ok(r && r.ok === true && r.why === 'NO_LOCK', 'سعر المورد مسجّل + سبب مكتوب → الاستثناء لسه شغال', r);
 }
 
 console.log('— صفر: الخصومات واكلة السعر —');
