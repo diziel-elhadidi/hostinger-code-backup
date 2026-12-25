@@ -822,12 +822,37 @@ const allowed = (k) => (k === 'my2fa' ? !!(m.user && m.user.id) : k === 'acctdel
   const navSet = (g) => { S.navOpen = g; for (const el of document.querySelectorAll('.side .grp.acc')) { const on = el.getAttribute('data-g') === g; el.classList.toggle('open', on); el.querySelector('.sep').setAttribute('aria-expanded', on ? 'true' : 'false'); } };
   const groups = NAV_GROUPS.map(([g, keys]) => { const ks = keys.filter(allowed); if (!ks.length) return null; if (!g) return h('div', { class: 'grp' }, ks.map(link)); const open = S.navOpen === g;
     return h('div', { class: 'grp acc' + (open ? ' open' : ''), 'data-g': g }, h('button', { class: 'sep', 'aria-expanded': open ? 'true' : 'false', onclick: () => navSet(S.navOpen === g ? '' : g) }, h('span', { class: 'lb' }, g), h('span', { class: 'pill gp', hidden: true }), icon(['M6 9l6 6 6-6'], 16)), h('div', { class: 'grp-b' }, ks.map(link))); });
+  // UI-223 (قرار محمد ٢٥ ديسمبر): القايمة فيها ~١٥٠ شاشة من غير بحث ولا مفضلة ولا «آخر اللي فتحته».
+  //   البوكس ده بيضيف التلاتة: بحث فوري في أسماء الشاشات، مفضلة (نجمة)، وآخر ٥ شاشات اتفتحت على الجهاز.
+  const navFind = () => {
+    const allKeys = NAV.map(([k]) => k).filter(allowed);
+    const lblOf = (k) => LBL[k] || k;
+    const LS_FAV = 'dz_nav_fav', LS_REC = 'dz_nav_rec';
+    const rd = (key, dflt) => { try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(dflt)); } catch (e) { return dflt; } };
+    const wr = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { } };
+    const favs = new Set(rd(LS_FAV, [])); const recs = rd(LS_REC, []);
+    const list = h('div', { class: 'dz-navfind-l', style: 'display:none;max-height:46vh;overflow:auto;padding:4px 6px' });
+    const row = (k) => { const a = h('a', { href: '#/' + k, style: 'display:flex;align-items:center;gap:8px;padding:8px 6px;text-decoration:none;color:inherit;border-radius:8px' }, h('span', { style: 'flex:1' }, lblOf(k)));
+      const st = h('button', { type: 'button', class: 'btn ghost sm', style: 'min-width:44px;min-height:32px', 'aria-pressed': favs.has(k) ? 'true' : 'false', title: favs.has(k) ? 'شيل من المفضلة' : 'ضيف للمفضلة' }, favs.has(k) ? '★' : '☆');
+      st.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); if (favs.has(k)) favs.delete(k); else favs.add(k); wr(LS_FAV, [...favs]); st.textContent = favs.has(k) ? '★' : '☆'; st.setAttribute('aria-pressed', favs.has(k) ? 'true' : 'false'); draw(); };
+      a.append(st); return a; };
+    const q = h('input', { type: 'search', placeholder: 'ابحث في الشاشات…', 'aria-label': 'بحث في شاشات القائمة', style: 'width:100%;padding:8px;border-radius:8px;border:1px solid var(--line)' });
+    const draw = () => { const t = String(q.value || '').trim(); let keys;
+      if (t) keys = allKeys.filter((k) => lblOf(k).includes(t) || k.includes(t)).slice(0, 20);
+      else { const f = [...favs].filter((k) => allKeys.includes(k)); keys = f.length ? f : recs.filter((k) => allKeys.includes(k)).slice(0, 5); }
+      list.style.display = (t || keys.length) ? '' : 'none';
+      list.replaceChildren(h('div', { class: 'muted', style: 'font-size:11px;padding:2px 6px' }, t ? 'نتايج البحث' : (favs.size ? 'المفضلة' : 'آخر اللي فتحته')), ...keys.map(row)); };
+    q.oninput = draw; draw();
+    return h('div', { class: 'grp dz-navfind', style: 'padding:4px 10px 6px' }, q, list);
+  };
+  // تسجيل آخر شاشة اتفتحت (٥ بالكتير) عشان تظهر في «آخر اللي فتحته»
+  try { const k0 = curKey; const prev = JSON.parse(localStorage.getItem('dz_nav_rec') || '[]').filter((x) => x !== k0); prev.unshift(k0); localStorage.setItem('dz_nav_rec', JSON.stringify(prev.slice(0, 5))); } catch (e) { }
   const title = LBL[curKey]; const ini = String(m.user.name || '').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0)).join('‌');
   const pf = m.user.profile || {}, who = whoLines(m.user); const umenu = h('details', { class: 'umenu' }, h('summary', {}, avatarEl(m.user, 36, ini), h('span', {}, who.name, h('small', { dir: 'ltr', style: 'text-align:start' }, who.line1), h('small', {}, who.role))), h('div', { class: 'umenu-b' }, h('div', { class: 'muted', style: 'padding:6px 12px;font-size:12px;line-height:1.6' }, who.detail.map(x => h('div', {}, x))), h('button', { onclick: photoModal }, 'تغيير الصورة'), h('button', { onclick: () => { umenu.open = false; location.hash = '#/my2fa'; } }, 'التحقق بخطوتين'), ...(m.user.role === 'admin' ? [h('button', { onclick: () => { umenu.open = false; location.hash = '#/settings'; } }, 'الإعدادات'), h('button', { onclick: () => { umenu.open = false; location.hash = '#/backup'; } }, 'النسخ الاحتياطي')] : []), h('button', { onclick: changePw }, 'تغيير كلمة المرور'), h('button', { onclick: nameModal }, 'تعديل اسمي'), h('button', { onclick: unameModal }, 'تغيير اسم المستخدم'), h('button', { onclick: devicesModal }, 'أجهزتي'), h('div', { class: 'umenu-sep', style: 'height:1px;background:#0002;margin:6px 0' }), h('button', { class: 'umenu-del danger', style: 'color:#b3261e', onclick: () => { umenu.open = false; deleteMyAccount(); } }, 'حذف حسابي'), h('button', { onclick: logout }, 'خروج')));
   document.body.classList.add('brand', 'lx'); themeApply(); hideSplash(); $('#app').replaceChildren(h('div', { class: 'shell' }, h('div', { class: 'mtop' }, h('button', { class: 'mbtn', id: 'dz-side-btn-m', 'aria-label': 'القائمة', onclick: dzSideToggle }, icon(IC.menu, 24)), h('button', { class: 'sys-search nav-search mtop-search', title: 'ابحث باسم أو كود أو لوحة، أو اسأل سؤال (Ctrl K)', onclick: () => globalSearch() }, icon(NAV_IC.search, 18), h('span', {}, 'بحث في كل النظام'), h('kbd', {}, 'Ctrl K')), ntfBell(), h('span', { class: 'sp' }), h('span', { class: 'mtop-user' }, (S.meta.user.name || S.meta.user.username))), h('div', { class: 'mshade', onclick: () => { $('.shell').classList.remove('open'); sideApply(); } }), h('nav', { class: 'side', onclick: (e) => { const a = e.target && e.target.closest ? e.target.closest('a') : null; if (a) $('.shell').classList.remove('open'); } },
     h('button', { class: 'side-burger', type: 'button', 'aria-label': 'فتح القائمة', onclick: dzSideToggle }, '☰'),
     h('button', { class: 'side-x', type: 'button', 'aria-label': 'قفل القائمة', onclick: () => $('.shell').classList.remove('open') }, '✕'),
-    h('div', { class: 'brand' }, brandLogo('#/dashboard', () => { location.hash = '#/dashboard'; $('.shell')?.classList.remove('open'); }), h('small', {}, m.settings.company_name)),  groups,   // البحث العام في القايمة الجانبية، عشان ميتلخبطش مع بحث الصفحة
+    h('div', { class: 'brand' }, brandLogo('#/dashboard', () => { location.hash = '#/dashboard'; $('.shell')?.classList.remove('open'); }), h('small', {}, m.settings.company_name)), navFind(), groups,   // البحث العام في القايمة الجانبية، عشان ميتلخبطش مع بحث الصفحة
     // بند 34: ٣ اختصارات سريعة ثابتة فوق القايمة — قايمة واحدة على الموبايل والديسكتوب
     h('div', { class: 'quick3', style: 'display:flex;gap:6px;padding:2px 10px 8px' }, [['offers', 'الطلبات'], ['operations', 'العمليات'], ['openitems', 'المفتوح']]
       .filter(([k]) => allowed(k)).map(([k, l]) => h('a', { class: 'btn ghost sm', style: 'flex:1;text-align:center;padding:6px 4px', href: '#/' + k }, l))),
