@@ -16,6 +16,7 @@ module.exports = (code, file) => {
     const why = lines.filter((l) => /Error/.test(l))[0] || lines.filter(Boolean).pop() || String(p.error || p.signal);
     console.log(`✗ x ${code}: ${file} وقع (${p.status}) — ${why.slice(0, 200)}`); n = 1;
   }
+  if (!n && !good.length) console.log(`✓ ok ${code}: ${file} نجح — ${lines.filter(Boolean).pop() || ''}`);
   console.log(`COUNTER ok=${good.length} bad=${n}`);
   process.exit(n ? 1 : 0);
 };
