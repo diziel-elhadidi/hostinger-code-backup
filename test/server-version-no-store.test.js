@@ -46,6 +46,7 @@ function call(search) {
   health.serve(ctx);
   return sent[0];
 }
+call('');   // 2026-12-25: تسخين — الإقلاع (سكيما/نسخ) بره قياس الكاش، الفحص بيقيس الكاش نفسه
 const a = call('');
 ok(!!a && a.body && a.body.ts, 'النداء العادي بيرجع رد');
 ok(a.headers && a.headers['Cache-Control'] === 'no-store', 'رد الصحة عليه no-store');
