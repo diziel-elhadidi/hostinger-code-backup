@@ -35,7 +35,9 @@ const rec = (name, bytes, at) => ({ at: at || new Date().toISOString(), name, by
   const bad = Object.assign({}, good, { sha256: sha(Buffer.from('حاجة تانية خالص')) });
   const e = env('mismatch', [bad, Object.assign({}, bad, { uploaded: true, verified: '3 parts' })], Buffer.from('الملف الأصلي'));
   const out = run(e);
-  ok('١) بصمة غلط = DELIVERY_FAILED مش DELIVERED', out.indexOf('DELIVERY_FAILED') === 0, out.trim());
+  // قرار main ٢٥ ديسمبر: حالتين مختلفتين — DELIVERY_FAILED (التوصيل فشل) ≠ HASH_MISMATCH (اتسلّم والمحتوى مختلف).
+  // البصمة الغلط بقت HASH_MISMATCH (أدق)، والفحص بيتأكد إنها مش DELIVERED.
+  ok('١) بصمة غلط = HASH_MISMATCH مش DELIVERED', out.indexOf('HASH_MISMATCH') === 0, out.trim());
   ok('١) sha_match=false ظاهر في اللوج', /sha_match=false/.test(out), out.trim());
   fs.rmSync(e.dir, { recursive: true, force: true });
 }
