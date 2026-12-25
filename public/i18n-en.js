@@ -6459,7 +6459,7 @@ window.I18N_EN={
   "الشاشة بتخفي أي سجل موسوم «تجريبي».":"This screen hides any record marked as demo.",
   "terms.role_broker":"Diziel is an electronic brokerage platform connecting shippers with licensed transport providers. Diziel is not a carrier or a freight forwarder, does not own or operate vehicles, and does not take possession of the goods at any stage.",
   "terms.contract_party":"The carriage contract is concluded directly between the shipper and the selected carrier. Diziel is a third party to performance, and its role is limited to brokerage, documentation and administrative follow-up.",
-  "terms.liability_cap":"Diziel verifies the carrier's, driver's and vehicle's documents, follows the trip, documents the cargo condition with photographs at loading and delivery, cooperates with the customer in the claim with the carrier or the insurer, and suspends the carrier's dues for the trip until the claim is settled. Diziel is answerable for its own fault, and liability is determined in accordance with the law.",
+  "terms.liability_cap":"Diziel's liability is limited to verifying the carrier's, driver's and vehicle's documents, following the trip, documenting the cargo condition with photographs at loading and delivery, cooperating with the customer in the claim with the carrier or the insurer, and suspending the carrier's dues for the trip until the claim is settled. Diziel is answerable only for its own fault, and its liability is determined in accordance with the law.",
   "terms.carrier_duty":"The carrier, as defined above, alone is responsible for the integrity of the goods from loading until delivery, and for its obligations toward official authorities, licences and insurance.",
   "terms.shipper_warranty":"The shipper warrants the accuracy of the data it enters (weight, nature, value, packaging) and that it has not concealed a hazardous or prohibited nature. The shipper alone bears the consequences of any breach.",
   "terms.complaints":"Any objection concerning the goods or delay must be submitted to Diziel in writing within 7 days of delivery and shall be directed to the carrier. Diziel's role is to relay and document the complaint, not to adjudicate it.",
@@ -18017,5 +18017,17 @@ window.I18N_EN={
   "قيد مش متوازن: مدين":"Unbalanced entry: debit",
   "حساب الضريبة مدين":"Tax account debit",
   "سويتش الضريبة لازم يكون «نعم» أو «لا» — القيمة «":"The tax switch must be \"Yes\" or \"No\" — the value \"",
-  "النقلة مقفولة ماليًا — سويتش الضريبة مايتغيّرش بعد القفل المالي. ارجع القفل بسبب موثّق الأول، وبعدها غيّره.":"The trip is financially closed — the tax switch cannot change after the financial close. Reopen the lock with a documented reason first, then change it."
+  "النقلة مقفولة ماليًا — سويتش الضريبة مايتغيّرش بعد القفل المالي. ارجع القفل بسبب موثّق الأول، وبعدها غيّره.":"The trip is financially closed — the tax switch cannot change after the financial close. Reopen the lock with a documented reason first, then change it.",
+  "المشكلة اللي بتواجه أصحاب الشحنات":"The problem shippers face",
+  "إزاي ديزل بتحلها":"How Diziel solves it",
+  "مين بيستخدم ديزل":"Who uses Diziel",
+  "محافظة في شبكة النقل":"governorates in the transport network",
+  "من أسوان لمطروح":"From Aswan to Matrouh",
+  "خطوات من الطلب للتسليم":"steps from request to delivery",
+  "طلب ← مورد ← متابعة":"Request → supplier → follow-up",
+  "تسجيل دخول لمتابعة الرحلة":"login needed to follow a trip",
+  "التتبع برقم الرحلة بس":"Tracking by trip number only",
+  "دليل تقدر تتأكد منه بنفسك":"Proof you can check yourself",
+  "تتبع رحلة برقمها":"Track a trip by its number",
+  "اطلب رحلة من غير حساب":"Request a trip without an account"
 };
