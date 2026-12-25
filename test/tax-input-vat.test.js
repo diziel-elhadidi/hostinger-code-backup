@@ -1,7 +1,7 @@
 'use strict';
 // قرار محمد ٢١ ديسمبر: فاتورة مورد واحدة للوكيل = نصيب العربية + الوكيل، وضريبتها مدخلات على إجمالي الفاتورة.
-// تحديث ٢٥ ديسمبر (قرار 250146681): عمولة الوكيل بقت من نصيب ديزل، فخرجت من أساس فاتورة المورد.
-// الأساس بقى نصيب العربية بس: ١٣٬٧٧٥ − ٦٨٨٫٧٥ (٥٪) = ١٣٬٠٨٦٫٢٥ بدل ١٣٬٣٦١٫٧٥.
+// تحديث ٢٥ ديسمبر (قرار ٢:١٧): عمولة الوكيل بقت من نصيب ديزل، وعمولة ديزل ٢٠٪ — فالأساس نصيب العربية بس:
+//   ١٣٬٧٧٥ − ٢٬٧٥٥ (٢٠٪) = ١١٬٠٢٠ بدل ١٣٬٠٨٦٫٢٥.
 // صافي الالتزام = ضريبة المخرجات − ضريبة المدخلات. ضريبة قسط التأمين سطر منفصل غير محسوب.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -17,16 +17,16 @@ process.env.TMPDIR = BASE; process.env.BOOTFP_STORE = path.join(HOME, '.dz-secur
 const PL = require('../pricelayer');
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 
-test('الأرقام: مورد ١٣٠٨٦٫٢٥ + ضريبة ١٨٣٢٫٠٨ = ١٤٩١٨٫٣٣ · مخرجات ١٩٢٨٫٥ · صافي ٩٦٫٤٢', () => {
+test('الأرقام: مورد ١١٬٠٢٠ + ضريبة ١٥٤٢٫٨ = ١٢٬٥٦٢٫٨ · مخرجات ١٩٢٨٫٥ · صافي ٣٨٥٫٧', () => {
   const s = PL.splitPrice(13775, 'single', null, 0);
   const base = r2(s.cost_budget);                      // نصيب العربية بس — الوكيل من نصيب ديزل
-  assert.strictEqual(base, 13086.25);
+  assert.strictEqual(base, 11020);
   const inVat = r2(base * 0.14);
-  assert.strictEqual(inVat, 1832.08);
-  assert.strictEqual(r2(base + inVat), 14918.33);
+  assert.strictEqual(inVat, 1542.8);
+  assert.strictEqual(r2(base + inVat), 12562.8);
   const outVat = r2(13775 * 0.14);
   assert.strictEqual(outVat, 1928.5);
-  assert.strictEqual(r2(outVat - inVat), 96.42);
+  assert.strictEqual(r2(outVat - inVat), 385.7);
 });
 
 test('ضريبة المدخلات تُحسب فقط لو فاتورة المورد مؤكدة بضريبة (s_vat=نعم)', () => {

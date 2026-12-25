@@ -2,11 +2,11 @@
 // ============================================================================
 // UJ-COMMISSION-BASE — قاعدة العمولة (نموذج برود) + الرسوم المارّة
 //   ٢٢ ديسمبر ٢٠٢٦ (أمر main — رجوع تغيير القسمة في 94c5820 · رسالة محمد 220513681):
-//   العمولة رجعت **٥٪ من سعر العميل** زي برود 6b4d42c0. سعر المورد مابيغيّرش العمولة.
+//   العمولة = **٢٠٪ من سعر العميل** (قرار ٢٥ ديسمبر ٢٠٢٦ ٢:١٧؛ جدول ٣/٥/٢ ملغي). سعر المورد مابيغيّرش العمولة.
 //   حقل comm_base لسه بيرجع للعرض/التسجيل بس — مش قاعدة حساب.
 //   قرار محمد ٢٢ ديسمبر (اللي **مش** اتلغى): رسم إيزي كاش ورسم البوليصة الورقية 250
 //   بيعدّوا على العميل زي ما هم، من غير عمولة عليهم — البند بيتضاف بعد الوعاء، فمش داخل القاعدة.
-//   الأرقام: عميل 100,000 · مورد 80,000 · نسبة ٥٪ → العمولة 5,000 (مش 4,000)
+//   الأرقام: عميل 100,000 · مورد 80,000 · نسبة ٢٠٪ → العمولة 20,000 (مش 16,000)
 //   node test/uj-commission-base.test.js
 // ============================================================================
 const path = require('node:path');
@@ -26,7 +26,7 @@ const CLIENT = 100000, SUPPLIER = 80000, FEE = 250;
 
 const oldWay = PL.splitPrice(CLIENT, 'single', null, 0);
 ok(oldWay.comm === +(CLIENT * r.comm_pct).toFixed(2), '(أ) من غير سعر مورد: العمولة = السعر × النسبة', oldWay.comm);
-ok(oldWay.comm === 5000, '(أ) ٥٪ من ١٠٠٬٠٠٠ = ٥٬٠٠٠', oldWay.comm);
+ok(oldWay.comm === 20000, '(أ) ٢٠٪ من ١٠٠٬٠٠٠ = ٢٠٬٠٠٠', oldWay.comm);
 
 const newWay = PL.splitPrice(CLIENT, 'single', SUPPLIER, 0, null, { passThrough: FEE });
 ok(newWay.comm === +(CLIENT * r.comm_pct).toFixed(2), '(ب) مع سعر مورد: العمولة لسه = السعر × النسبة (نموذج برود)', newWay.comm);
@@ -39,7 +39,7 @@ ok(newWay.admin === +(CLIENT * r.admin_pct).toFixed(2), '(ج) الإداري ع�
 ok(newWay.agent === +(CLIENT * r.agent_pct).toFixed(2), '(ج) الوكيل على السعر الكامل', newWay.agent);
 const noCost = PL.splitPrice(CLIENT, 'single', null, 0, null, { passThrough: FEE });
 ok(noCost.comm === +(CLIENT * r.comm_pct).toFixed(2), '(ج) من غير سعر مورد: الرسم المار مابيغيّرش العمولة', noCost.comm);
-ok(+(FEE * r.comm_pct).toFixed(2) === 12.5, '(ج) الرسم 250 لو كان داخل القاعدة كان هيزوّد عمولة 12.5', +(FEE * r.comm_pct).toFixed(2));
+ok(+(FEE * r.comm_pct).toFixed(2) === 50, '(ج) الرسم 250 لو كان داخل القاعدة كان هيزوّد عمولة 50', +(FEE * r.comm_pct).toFixed(2));
 
 const M = require(path.join(ROOT, 'meta'));
 ok(Number(M.DEFAULT_SETTINGS.paper_bol_fee) === 250, '(د) رسم البوليصة الورقية إعداد افتراضي 250', M.DEFAULT_SETTINGS.paper_bol_fee);

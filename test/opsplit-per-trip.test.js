@@ -37,11 +37,11 @@ test('رحلة تانية بالافتراضي ومتأثرتش بالتخصيص
   assert.strictEqual(b.pct.agent_commission_pct, 0.02);
 });
 
-test('الافتراضي ٣/٥/٢ على رحلة مالهاش تخصيص (قرار ٢٥ ديسمبر)', () => {
+test('الافتراضي ٣/٢٠/٢ على رحلة مالهاش تخصيص (قرار ٢٥ ديسمبر ٢:١٧)', () => {
   const s = PL.splitPrice(10000, 'single', null, 0);
-  assert.strictEqual(s.cost_budget, 9500);
+  assert.strictEqual(s.cost_budget, 8000);
   assert.strictEqual(s.agent, 200);
-  assert.strictEqual(r2(s.admin + s.comm), 800);
+  assert.strictEqual(r2(s.admin + s.comm), 2300);
 });
 
 test('invoices بقت بتقرا نسبة النقلة (مش ثابت single)', () => {

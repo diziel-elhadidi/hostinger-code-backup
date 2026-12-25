@@ -1,5 +1,5 @@
 'use strict';
-// قرار محمد ٢١ ديسمبر (نهائي): ٨٠٪ عربية · ٣٪ وكيل · ١٧٪ ديزل (١٢ إداري + ٥ عمولة).
+// قرار محمد ٢٥ ديسمبر ٢٠٢٦ (٢:١٧): ٣٪ إداري (فوق السعر) · ٢٠٪ عمولة ديزل · ٢٪ وكيل من نصيب ديزل.
 // الوعاء = سعر النقلة + قسط التأمين (الإجمالي قبل الضريبة). الضريبة تتضاف فوقه ومش بتتوزع.
 // ديزل تدفع تكلفة التأمين من نصيبها.
 const test = require('node:test');
@@ -21,22 +21,22 @@ const PL = require('../pricelayer');
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const TOTAL = 13775;   // ١٢٥٠٠ ريت + ١٢٧٥ قسط
 
-test('النسب: ٣ إداري (فوق السعر) + ٥ عمولة + ٢ وكيل (قرار ٢٥ ديسمبر ٢٠٢٦)', () => {
+test('النسب: ٣ إداري (فوق السعر) + ٢٠ عمولة + ٢ وكيل (قرار ٢٥ ديسمبر ٢٠٢٦، ٢:١٧)', () => {
   const r = PL.ratesFor('single');
   assert.strictEqual(r.admin_pct, 0.03);
-  assert.strictEqual(r.comm_pct, 0.05);
+  assert.strictEqual(r.comm_pct, 0.20);
   assert.strictEqual(r.agent_pct, 0.02);
-  assert.strictEqual(r2(r.admin_pct + r.comm_pct), 0.08);
+  assert.strictEqual(r2(r.admin_pct + r.comm_pct), 0.23);
 });
 
-test('التوزيع على ١٣٧٧٥: عربية ١٣٠٨٦٫٢٥ · وكيل ٢٧٥٫٥ · ديزل ٨٢٦٫٥ · العميل ١٤١٨٨٫٢٥', () => {
+test('التوزيع على ١٣٧٧٥: عربية ١١٠٢٠ · وكيل ٢٧٥٫٥ · ديزل ٢٨٩٢٫٧٥ · العميل ١٤١٨٨٫٢٥', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.admin, 413.25);      // ٣٪ فوق السعر
-  assert.strictEqual(s.comm, 688.75);       // ٥٪
-  assert.strictEqual(r2(s.admin + s.comm), 1102);      // ٨٪
+  assert.strictEqual(s.comm, 2755);         // ٢٠٪
+  assert.strictEqual(r2(s.admin + s.comm), 3168.25);   // ٢٣٪
   assert.strictEqual(s.agent, 275.5);       // ٢٪
-  assert.strictEqual(s.cost_budget, 13086.25); // السعر − العمولة
+  assert.strictEqual(s.cost_budget, 11020); // السعر − العمولة
 });
 
 test('مجموع التوزيع = الإجمالي + الإداري (اللي العميل بيدفعه)', () => {
@@ -52,13 +52,13 @@ test('الضريبة خارج التوزيع: ١٤٪ على ١٣٧٧٥ = ١٩٢�
   assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), r2(TOTAL + s.admin), 'التوزيع مايتغيرش بالضريبة');
 });
 
-// ٢٥ ديسمبر ٢٠٢٦: نصيب ديزل بقى ٤٨٢٫٢٥ إداري + ٦٨٨٫٧٥ عمولة − ٢٧٥٫٥ وكيل = ٨٢٦٫٥ (٦٪ من الوعاء).
-test('نصيب ديزل على ١٣٧٧٥ = ٨٢٦٫٥ (إداري + عمولة − وكيل)', () => {
+// ٢٥ ديسمبر ٢٠٢٦ (٢:١٧): نصيب ديزل بقى ٤١٣٫٢٥ إداري + ٢٧٥٥ عمولة − ٢٧٥٫٥ وكيل = ٢٨٩٢٫٧٥.
+test('نصيب ديزل على ١٣٧٧٥ = ٢٨٩٢٫٧٥ (إداري + عمولة − وكيل)', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
-  assert.strictEqual(r2(s.dizel_take), 826.5);
+  assert.strictEqual(r2(s.dizel_take), 2892.75);
 });
 
-// النموذج المعتمد (٣ فوق السعر + ٥ − ٢) بيدي ديزل ٦٪ من الوعاء — موجب دايمًا.
+// النموذج المعتمد (٣ فوق السعر + ٢٠ − ٢) بيدي ديزل ٢١٪ من الوعاء — موجب دايمًا.
 // بنقيس الثابت نفسه على تلات حالات: من غير تأمين · تأمين عالي · تأمين أكبر من السعر.
 test('نصيب ديزل موجب دايمًا ومجموع الأطراف = الفاتورة − التأمين (تلات حالات)', () => {
   for (const c of [{ n: 'من غير تأمين', ins: 0 }, { n: 'تأمين عالي ٤٠٪', ins: r2(TOTAL * 0.4) }]) {
