@@ -1,0 +1,162 @@
+name: dual-version-sweep
+
+# ران واحد بيشغّل النسختين في نفس الـworkflow: job لكل نسخة (matrix)، بنفس نسخة node اللي على برود.
+# مفيش أي سر في الملف: مفيش secrets ولا tokens مضافة، ومفيش أي نسخة من داتا برود.
+# التيستات بتشتغل على قاعدة مصدر مبنية من schema.sql (scripts/ci-src-db.js) وكل ملف بياخد دريل جوه $RUNNER_TEMP.
+# run-all.js نفسه ما بيشتغلش هنا: بيرفض أي مسار غير /home/u203575446/domains/test.diziel.app ومحتاج قالب قاعدة ٥٤٨ جدول.
+# عشان كده اللفة على الملفات واحدة واحدة، وكل ملف بيطلع بسطر RESULT باسمه، وفي الآخر RUN_SUMMARY files_ran=<اشتغل>/<الإجمالي>.
+
+on:
+  push:
+    branches:
+      - ci/dual-1225
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dual-version-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    name: sweep-${{ matrix.label }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: prod
+            ref: 1f53202d1f3360956b983d2c101bf794ce853029
+          - label: head
+            ref: ed494fbf8bf5c68f50b823186726603e9a3e4f73
+
+    steps:
+      - name: checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+          fetch-depth: 1
+
+      - name: node — نفس نسخة برود
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+
+      - name: هوية النسخة
+        run: |
+          echo "TESTED_SHA=$(git rev-parse HEAD)"
+          echo "TESTED_REF=${{ matrix.ref }}"
+          echo "NODE=$(node -v)"
+          echo "NPM=$(npm -v)"
+
+      - name: تثبيت الاعتماديات
+        run: |
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
+
+      - name: قاعدة مصدر للـCI (من schema.sql)
+        env:
+          NODE_ENV: test
+        run: node scripts/ci-src-db.js
+
+      - name: السويب الكامل — كل ملف باسمه + RUN_SUMMARY
+        env:
+          NODE_ENV: test
+          DZ_ENVGUARD_CI: '1'
+          DZ_SRC_DB: ${{ github.workspace }}/ops-data/app.db
+          TMPDIR: ${{ runner.temp }}
+          TZ: Africa/Cairo
+          LABEL: ${{ matrix.label }}
+        run: |
+          set +e
+          R="$RUNNER_TEMP/results.txt"; : > "$R"
+          S="$RUNNER_TEMP/summary.md"; : > "$S"
+          emit() { echo "$1" | tee -a "$R"; }
+          md()   { echo "$1" >> "$S"; }
+
+          SHA=$(git rev-parse HEAD)
+          emit "TESTED_SHA=$SHA"
+          emit "NODE=$(node -v)"
+
+          # بوابة قيم المنطق (زي regression.yml) — مش ملف تيست، سطر GATE لوحده
+          timeout -k 5 180 node scripts/i18n-logic-values.js > "$RUNNER_TEMP/gate.out" 2>&1
+          grc=$?
+          gerr=$(grep -m1 -E 'Error|✗|FAIL|not defined' "$RUNNER_TEMP/gate.out" | tr -d '\r' | cut -c1-300)
+          if [ "$grc" -eq 0 ]; then emit "GATE OK scripts/i18n-logic-values.js"; else emit "GATE FAIL scripts/i18n-logic-values.js rc=$grc :: $gerr"; fi
+
+          UNITS=(); for f in test/*.js; do [ -e "$f" ] || continue; case "$f" in test/_*.js|test/run-all.js|test/documents.test.js) continue;; esac; UNITS+=("$f"); done
+          CJSS=();  for f in test/*.test.cjs test/*.check.cjs; do [ -e "$f" ] || continue; CJSS+=("$f"); done
+          HAS_SH=0; [ -f test/evidence-gate.test.sh ] && HAS_SH=1
+          total=$(( ${#UNITS[@]} + ${#CJSS[@]} + HAS_SH ))
+          emit "FILES_TOTAL=$total"
+          emit "FILESET_SHA=$(printf '%s\n' "${UNITS[@]}" "${CJSS[@]}" test/evidence-gate.test.sh | sort | sha256sum | cut -d' ' -f1)"
+
+          ran=0; ok=0; bad=0; skip=0; crash=0
+          NONOK=""
+          runone() {
+            local f="$1" cap="$2" mode="$3" rc st err
+            case "$f" in
+              test/monitor.test.js|test/regression.js|test/regression.test.js) cap=300;;
+            esac
+            if [ "$mode" = "sh" ]; then
+              timeout -k 5 "$cap" bash "$f" ops-tools/evidence-gate.sh > "$RUNNER_TEMP/f.out" 2>&1
+            else
+              timeout -k 5 "$cap" node "$f" > "$RUNNER_TEMP/f.out" 2>&1
+            fi
+            rc=$?
+            if grep -qE '^SKIP' "$RUNNER_TEMP/f.out"; then
+              st=SKIP
+            elif [ "$rc" -eq 0 ] && ! grep -qE '^✗|^FAIL ' "$RUNNER_TEMP/f.out"; then
+              st=OK
+            elif [ "$rc" -eq 2 ]; then
+              st=SKIP
+            elif [ "$rc" -eq 1 ]; then
+              st=FAIL
+            else
+              st=CRASH
+            fi
+            ran=$((ran+1))
+            case "$st" in
+              OK)   ok=$((ok+1));;
+              SKIP) skip=$((skip+1));;
+              FAIL) bad=$((bad+1));;
+              CRASH) bad=$((bad+1)); crash=$((crash+1));;
+            esac
+            if [ "$st" != "OK" ]; then
+              err=$(grep -m1 -A2 -E "Error|✗|FAIL |Cannot find|ENOENT|not defined|EACCES" "$RUNNER_TEMP/f.out" | tr -d '\r' | tr '\n' ' ' | cut -c1-300)
+              [ -n "$err" ] || err=$(grep -v '^[[:space:]]*$' "$RUNNER_TEMP/f.out" | tail -2 | tr -d '\r' | tr '\n' ' ' | cut -c1-300)
+              emit "RESULT $st $f rc=$rc :: $err"
+              NONOK="${NONOK}${st} ${f} rc=${rc} :: ${err}\n"
+            fi
+          }
+
+          for f in "${UNITS[@]}"; do runone "$f" 120 js; done
+          for f in "${CJSS[@]}"; do runone "$f" 180 js; done
+          if [ "$HAS_SH" -eq 1 ]; then runone test/evidence-gate.test.sh 180 sh; fi
+
+          emit "NOT_RUN test/run-all.js reason=\"aggregator: refuses any path outside /home/u203575446/domains/test.diziel.app and needs a seeded 548-table template DB\""
+          emit "NOT_RUN test/documents.test.js reason=\"excluded by standing decision 2026-12-21: needs a loopback HTTP server; counts as SKIP, not a pass\""
+          for f in test/_*.js; do [ -e "$f" ] && emit "NOT_RUN $f reason=helper"; done
+
+          emit "RUN_ALL_JS_NOT_RUN reason=\"path guard + seeded template DB — the aggregator itself did not run\""
+          emit "RUN_SUMMARY files_ran=$ran/$total failed=$bad skipped=$skip crashed=$crash ok=$ok"
+          emit "===== NON-OK ====="
+          printf "%b" "$NONOK" | tee -a "$R"
+
+          md "## sweep-${LABEL} — $SHA"
+          md ""
+          md '```'
+          md "TESTED_SHA=$SHA"
+          md "NODE=$(node -v)"
+          md "RUN_SUMMARY files_ran=$ran/$total failed=$bad skipped=$skip crashed=$crash ok=$ok"
+          md "FILESET_SHA=$(printf '%s\n' "${UNITS[@]}" "${CJSS[@]}" test/evidence-gate.test.sh | sort | sha256sum | cut -d' ' -f1)"
+          md '```'
+          md ""
+          md "### NON-OK"
+          md '```'
+          printf "%b" "$NONOK" >> "$S"
+          md '```'
+
+          [ "$bad" -eq 0 ]
