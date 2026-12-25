@@ -928,6 +928,7 @@ async function dwellDiscountDialog(row) {
 function modal(title, body, actions, width) {
   closeOverlay(); modalEl = h('div', { class: 'overlay', onmousedown: (e) => { if (e.target === modalEl) closeModal(); } }, h('div', { class: 'modal', style: width ? `width:min(${width}px,100%)` : '' }, h('h3', {}, title), h('div', { class: 'modal-b' }, body), h('div', { class: 'actions' }, actions || [], h('button', { class: 'btn ghost', onclick: closeModal }, 'إغلاق'))));
   document.body.append(modalEl);
+  return modalEl;   // UI-034: النداء كان بيرجّع undefined، فسطر شيل زرار الإغلاق في بوابة النصوص ما كانش بيعمل حاجة
 }
 const openModal = (title, body) => modal(title, body, [], 760);   // نافذة شاشة المستندات وخطة التطوير (كانت غير معرّفة: تصليح فوري)
 function closeOverlay() { if (modalEl) { modalEl.remove(); modalEl = null; } }
@@ -1215,9 +1216,11 @@ async function pageLegalDocs(main) {
 }
 
 // ---------- بوابة الموافقة القانونية (2026-12-15): بتظهر لما السيرفر يرجّع need_legal ----------
-let DZ_LEGAL_SHOWN = false;
 function legalGate(pending) {
-  if (DZ_LEGAL_SHOWN) return; DZ_LEGAL_SHOWN = true;
+  // UI-034: البوابة الإجبارية ما تتقفلش. قبل كده كان فلاج DZ_LEGAL_SHOWN بيتقفل أول مرة،
+  // فلما البوابة تتشال (إغلاق/نافذة تانية) كل الطلبات تفضل تفشل بأخطاء need_legal من غير بوابة ترجع.
+  // دلوقتي الحكم على وجود البوابة في الصفحة نفسها — ترجع تظهر كل مرة لازمة.
+  if (document.querySelector('.overlay.dz-legal-gate')) return;
   const list = (pending || []);
   const err = h('div', { class: 'err' });
   const okBox = h('input', { type: 'checkbox' });
@@ -1235,7 +1238,7 @@ function legalGate(pending) {
     h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px' }, okBox, 'قرأت هذه النصوص وأوافق عليها'),
     err, h('div', { class: 'bar', style: 'margin-top:10px' }, btn));
   const box = modal('الموافقة على النصوص القانونية', body, [], 620);
-  try { if (box && box.querySelector) box.querySelectorAll('.modal-x, .close').forEach(x => x.remove()); } catch (e) {}
+  try { if (box) { box.classList.add('dz-legal-gate'); box.querySelectorAll('.modal-x, .close').forEach((x) => x.remove()); box.onmousedown = null; } } catch (e) {}   // UI-034: مفيش زرار إغلاق ولا ضغط برّه يقفلها
 }
 
 // ---------- المشاركة الحية (2026-12-15، عقد المشاركة): تقرا share/mine، وزر مشاركة/إيقاف فوري ----------
