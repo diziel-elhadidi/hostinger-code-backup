@@ -27,13 +27,13 @@ const ST = {
   OFFER_CANCELED: from(F.offer_status, 'ملغي', 'OFFER_CANCELED'),
   // حالة الطرف/السواق — من meta.FIXED.party_status
   INACTIVE: from(F.party_status, 'غير نشط', 'INACTIVE'),
-  // حالة التوكيل على العربية. **ملاحظة مهمة:** مفيش قايمة meta ليها — القيمة نص حر مخزّن في trucks.poa_state.
-  // مش بتمر على from() لأن مفيش مصدر، فالثابت هنا بيسجّل الحقيقة القائمة بدل ما يزوّر مصدر مش موجود.
-  POA_WAIT: 'مستني توكيل',
-  POA_RAISED: 'توكيل مرفوع',
-  // قرار العميل على العربية/التسوية. **ملاحظة:** مفيش قايمة meta ليه كمان — نص حر مخزّن.
-  CLIENT_APPROVED: 'موافق',
-  CLIENT_REJECTED: 'مرفوض',
+  // حالة التوكيل على العربية (trucks.poa_state) — من meta.FIXED.poa_state (اتضافت ٢٥ ديسمبر، القيم زي ما هي)
+  POA_WAIT: from(F.poa_state, 'مستني توكيل', 'POA_WAIT'),
+  POA_RAISED: from(F.poa_state, 'توكيل مرفوع', 'POA_RAISED'),
+  // قرار العميل (operations.client_ok) — من meta.FIXED.client_decision
+  CLIENT_PENDING: from(F.client_decision, 'بانتظار موافقة العميل', 'CLIENT_PENDING'),
+  CLIENT_APPROVED: from(F.client_decision, 'موافق', 'CLIENT_APPROVED'),
+  CLIENT_REJECTED: from(F.client_decision, 'مرفوض', 'CLIENT_REJECTED'),
   // حالات النقلة — كلها من meta.FIXED.op_status
   OP_IN_PROGRESS: from(F.op_status, 'جاري التنفيذ', 'OP_IN_PROGRESS'),
   OP_LOADED: from(F.op_status, 'تم التحميل', 'OP_LOADED'),
