@@ -2371,7 +2371,14 @@ async function apiInner(req, res, url) {
     // أمر-١٩٣/٢ (2026-12-23): صفوف sessions القديمة متخزنة **خام** والجديدة **هاش** (newSession بيكتب D.th).
     // المسح بالهاش لوحده بيسيب الصف الخام شغال — بنمسح بالاتنين زي vaultgate.js:96: IN (الخام، الهاش).
     if (toks.length) { const keys = []; for (const t of toks) { keys.push(String(t)); try { const h = D.th(t); if (h && !keys.includes(h)) keys.push(h); } catch (e) {} } if (keys.length) { const q = 'DELETE FROM sessions WHERE token IN (' + keys.map(() => '?').join(',') + ')'; D.db.prepare(q).run(...keys); } }
-    if (_lu) { try { require('./authtok').revokeAll(_lu.id); } catch (e) {} }
+    // LOGOUT-HASH-ONLY-KEEPS-OLD-SESSIONS (٢٥ ديسمبر ٢٠٢٦): المسح كان لتوكنات المتصفح ده بس،
+    // فجلسة تانية على نفس الحساب (جهاز/متصفح تاني) كانت تفضل شغالة بعد الخروج.
+    // القرار الآمن (main ٢٥ ديسمبر): الخروج يقفل كل جلسات الحساب.
+    if (_lu) { try { D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(_lu.id); } catch (e) { } }
+    // قرار main (٢٥ ديسمبر ٢٠٢٦): الخروج ما بيلغيش توكنات التحديث (auth_tokens).
+    // توكن التحديث مستقل عن صف الجلسة (جدول لوحده، لكل جهاز، ٦٠ يوم) وبيستخدمه التطبيق،
+    // فإلغاؤه من متصفح واحد بيقطع تكامل شغال. بند ٤٧٩ (سد جلسات حساب) بيتطبق في
+    // endSessions (حذف الحساب/تغيير الباسورد/التعطيل) — هناك المكان الصح لإلغاء التوكنات.
     const clear = ['sid', 'csid'].filter((n) => ck[n]).map((n) => `${n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
     return send(res, 200, { ok: true }, clear.length ? { 'Set-Cookie': clear } : {});
   }
@@ -3838,7 +3845,11 @@ const SETTINGS_NOT_SAVED = [];
   if (await require('./workorder').route({ res, p, method, u, send, forbid, nf })) return;            // حساب أمر الشغل + تقرير الربحية للإدارة
   if (await PL.route({ req, res, url, p, method, u, send, forbid, nf })) return;
   if (await SQ.route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf,
-    createOffer: (body) => { const { out, after } = prepare('offers', body, u, null); const c = D.insert('offers', out, u.username); if (after) after(c); return c; } })) return;   // التحويل للعمليات: الطلب يمر على التحقق والاعتماد نفسه الخاص بالطلب العادي // عروض الأسعار للعملاء (المبيعات)
+    createOffer: (body) => { const { out, after } = prepare('offers', body, u, null); const c = D.insert('offers', out, u.username); if (after) after(c);
+      // TG-05 (2026-12-25): تنبيه غرفة التحكم على طلب جديد. الموديول كان موجود (ops/offeralert.js) ومحدش بيناديه،
+      // فالطلب ممكن يقعد ساعات من غير ما حد في التشغيل يشوفه. تقريري: فشل التنبيه مايوقفش حفظ الطلب.
+      try { Promise.resolve(require('./ops/offeralert').notifyNewOffer({ code: c, row: Object.assign({}, out, { code: c }) })).catch(() => { }); } catch (e) { }
+      return c; } })) return;   // التحويل للعمليات: الطلب يمر على التحقق والاعتماد نفسه الخاص بالطلب العادي // عروض الأسعار للعملاء (المبيعات)
   if (await require('./site').route({ res, p, method, u, send, forbid })) return;   // استخدام الموقع العام (للإدارة)
   if (await require('./automation').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;   // الأتمتة: رسايل مجدولة وتلقائية (للإدارة)
   if (await require('./activity').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // نشاطات وتذكيرات الفرص والمهام
@@ -4790,6 +4801,18 @@ function serveStatic(req, res, url) {
         return res.end(fs.readFileSync(_np));
       }
     } }
+  // SEC-HTACCESS-INERT (2026-12-25): نص public_html/.htaccess على برود بيحمي **ملفات أباتشي** بس؛
+  // مسارات التطبيق بتيجي من Node عبر Passenger، فقواعد <FilesMatch> وRewriteRule مش بتحكمها.
+  // القواعد الحسّاسة اللي لازم تتطبّق في Node نفسه (نفس النص، سطر بسطر):
+  //   <FilesMatch "(^\.|\.(bak|old|orig|save|swp|sql|sqlite|db|log|env|zip|tar|gz|tgz|rar|7z)([-.].*)?$)"> Require all denied
+  //   RewriteRule ^downloads(/|$) - [F,L]
+  //   RewriteRule ^(site-preview|site-preview-v1|guide|preview)/(privacy|account-deletion)/?$ - [F,L]
+  { const _bn = String(f || '').split('/').pop() || '';
+    const _denied = /^\./.test(_bn)
+      || /\.(bak|old|orig|save|swp|sql|sqlite|db|log|env|zip|tar|gz|tgz|rar|7z)([-.].*)?$/i.test(_bn)
+      || /^\/downloads(\/|$)/i.test(String(f || ''))
+      || /^\/(site-preview|site-preview-v1|guide|preview)\/(privacy|account-deletion)\/?$/i.test(String(f || ''));
+    if (_denied && req.method === 'GET') { res.writeHead(403, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Forbidden'); } }
   if (!full.startsWith(PUB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     // 2026-12-18 (بند ٤٠٤، أمر main): مسار مش موجود = 404 حقيقية بصفحة عربية، مش صفحة تانية ومش نص إنجليزي.
     // أي مسار بامتداد ملف (.js/.css/.png...) بيرجع نص قصير زي ما كان — الصفحة للطلبات اللي بتستقبل HTML بس.
@@ -5295,6 +5318,10 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
   /* UJ-SCORE-02 (٢٢ ديسمبر ٢٠٢٦): sweep كان مبني ومش موصول — نوع الإشعار sweep في notiftypes كان بيظهر وعمره ما اتبعت. التكرار محكوم بـdocscore_sweep (إشعار واحد لكل مستند في اليوم). */
   try { const _dsRun = () => { try { const r = require('./docscore').sweep(); if (r && r.notified) log('docscore sweep: ' + r.notified); } catch (e) { log('docscore sweep ERR ' + (e && e.message)); } }; setTimeout(_dsRun, 90 * 1000).unref(); setInterval(_dsRun, 6 * 3600 * 1000).unref(); log('docscore sweep: timer'); } catch (e) { log('docscore sweep ERR ' + e.message); }
+  // TG-07 (٢٥ ديسمبر ٢٠٢٦): تنبيه أسبوعي إن النسخة الاحتياطية شغالة — ops/backupweekly كان مبني ومحدش بيناديه.
+  // الموديول نفسه بيمنع التكرار (مرة كل أسبوع) وبيطنّش لو النسخة فشلت، فالتايمر هنا كل ٦ ساعات آمن.
+  try { const _bw = () => { try { Promise.resolve(require('./ops/backupweekly').maybeSend()).catch(() => { }); } catch (e) { log('backupweekly ERR ' + (e && e.message)); } };
+    setInterval(_bw, 6 * 60 * 60 * 1000).unref(); setTimeout(_bw, 5 * 60 * 1000).unref(); log('backupweekly: timer'); } catch (e) { log('backupweekly ERR ' + e.message); }
   // TG-06: ملخص الموافقات المعلقة كل ساعة على غرفة التحكم
   try { setInterval(() => { require('./ops/approvalsdigest').tick().catch(() => {}); }, 60 * 60 * 1000).unref(); log('approvalsdigest: timer'); } catch (e) { log('approvalsdigest ERR ' + e.message); }
   // التقرير اليومي بدل الوكيل اليومي (قرار main ٢٢ ديسمبر) — ٨ الصبح بتوقيت القاهرة، ومقفول على التيست

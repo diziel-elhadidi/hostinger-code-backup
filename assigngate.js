@@ -152,7 +152,7 @@ function gate(row, opt) {
   if (!row) {
     missing.push('driver'); detail.driver = 'غير موجود في سجل السائقين';
   } else {
-    if (String(row.status || '').trim() === 'غير نشط') { missing.push('account'); detail.account = 'الحساب موقوف (غير نشط)'; }
+    if (require('./statuskeys').isInactive(row.status)) { missing.push('account'); detail.account = 'الحساب موقوف (غير نشط)'; }
     const L = licenseCheck(row.license_exp, today); parts.license = L; if (!L.ok) { missing.push('license'); detail.license = L.why; }
     const N = nidCheck(row.national_id); parts.nid = N; if (!N.ok) { missing.push('nid'); detail.nid = N.why; }
     else {
