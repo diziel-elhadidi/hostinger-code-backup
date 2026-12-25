@@ -19,7 +19,9 @@ const D = require('./db');
 const PARTIES = ['driver', 'client'];
 const MODES = ['electronic', 'paper', 'both'];                 // إلكتروني | ورقي | الاتنين
 const SIGNERS = ['client', 'delegate', 'either'];              // العميل نفسه | المفوَّض | الاتنين
-const CUST_STAGES = ['قبل التحرك', 'بعد التحميل'];              // نفس مراحل تأكيد السواق المعتمدة (driver.js)
+const CUST_STAGES = ['قبل التحرك', 'بعد التحميل'];
+// قبول كل صيغ «نعم» (ويب عربي + تطبيقات 1/true/yes)
+const YES = (v) => { const x = String(v == null ? '' : v).trim().toLowerCase(); return x === 'نعم' || x === '1' || x === 'true' || x === 'yes' || x === 'y'; };              // نفس مراحل تأكيد السواق المعتمدة (driver.js)
 const MODE_AR = { electronic: 'إلكتروني من التطبيق', paper: 'ورقي موقّع', both: 'إلكتروني أو ورقي' };
 const SIGNER_AR = { client: 'العميل نفسه', delegate: 'المفوَّض بالنيابة', either: 'العميل أو المفوَّض' };
 
@@ -257,7 +259,9 @@ function gate(op) {
   const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody, custody_confirms FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
   if (!o) return { ok: false, required: false, conditions: [], blocked: ['النقلة غير موجودة'], code: 'no_operation' };
   const rows = custodyRows(code);
-  const required = String(o.has_custody || '') === 'نعم' || rows.length > 0;
+  // CUSTODYFLOW-STRING-FALSE: المقارنة الحرفية === 'نعم' كانت بترجّع false لأي قيمة تانية
+  // (1 / true / yes — اللي التطبيقات والبوابة بيبعتوها)، فالنقلة تتحسب «مفيش عهدة» والبوابة تتخطى.
+  const required = YES(o.has_custody) || rows.length > 0;
   if (!required) return { ok: true, required: false, conditions: [], blocked: [], code: 'no_custody' };
   sync(code);
   const c = cfg();
