@@ -514,9 +514,12 @@ function shipment(c, o, kind, perms) {
   if (kind === 'client') {   // UJ-CLIENT-10 (2026-12-22): الرقم كان بيتحسب في _ok وبعدين يتسجّل null دايمًا — يعني العميل ماكانش بيشوفه خالص
     const _st = OA.stateOf(o);
     const _done = ['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(o.status || ''));
-    const _ok = !!(perms.driver_phone && _st === 'accepted' && !_done && d && d.phone);
-    s.driver_phone_available = !!_ok;
-    s.driver_phone = _ok ? String(d.phone) : null;   // بيتشال تلقائيًا لما النقلة تخلص أو تتلغي
+    // قرار محمد ٧:١٢م (٢٥ ديسمبر ٢٠٢٦ · WB-03): تليفون السواق مايظهرش للعميل خالص في أي رد —
+    //   التواصل من المحادثة جوه النظام بس. الحقول بتفضل بالشكل القديم (false/null) عشان الشاشات
+    //   القديمة ما تقعش، لكن مفيش رقم بيتبعت للعميل.
+    s.driver_phone_available = false;
+    s.driver_phone = null;
+    if (/^[0-9٠-٩+\s-]{8,}$/.test(String(s.driver_username || ''))) s.driver_username = '';   // مقبض على شكل رقم = رقم، بيتشال
     s.driver_contact_open = (_st === 'accepted' && !_done);
     s.driver_started = (_st === 'accepted');
     s.accept_state = _st;

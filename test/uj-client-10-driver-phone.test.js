@@ -73,11 +73,13 @@ const PHONE = '01000000099';
   ok(s && s.driver_phone === null, 'قبل قبول السواق: الرقم null', s && s.driver_phone);
   ok(s && s.driver_contact_open === false, 'قبل القبول: التواصل مقفول', s && s.driver_contact_open);
 
-  // ٢) السواق قبل → الرقم بيظهر لصاحب الصلاحية
+  // ٢) قرار محمد ٧:١٢م (٢٥ ديسمبر ٢٠٢٦ · WB-03): تليفون السواق مايظهرش للعميل خالص — الجزء ده
+  //    من UJ-CLIENT-10 ملغي بقرار، والتواصل من المحادثة جوه النظام بس.
   D.db.prepare("UPDATE operations SET driver_ok='نعم' WHERE code='OP-DP1'").run(); D.bump();
   s = await shipOf(T1);
-  ok(s && s.driver_phone === PHONE, 'بعد قبول السواق: الرقم ظاهر', s && s.driver_phone);
-  ok(s && s.driver_phone_available === true, 'والكشف معلَّم متاح', s && s.driver_phone_available);
+  ok(s && s.driver_phone === null, 'قرار ٧:١٢م: الرقم مايظهرش للعميل حتى بعد القبول', s && s.driver_phone);
+  ok(s && s.driver_phone_available === false, 'ومفيش علامة إن الرقم متاح', s && s.driver_phone_available);
+  ok(s && s.driver_contact_open === true, 'التواصل مفتوح — من المحادثة جوه النظام', s && s.driver_contact_open);
 
   // ٣) عميل بلا صلاحية driver_phone → null حتى بعد القبول
   s = await shipOf(T2);
