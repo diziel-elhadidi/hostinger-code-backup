@@ -3,11 +3,32 @@
 // التشغيل:
 //   node test/harness/projects-harness.cjs                       # الكوميت الحالي
 //   node test/harness/projects-harness.cjs /tmp/wt47/public/app.js   # أب الكوميت (worktree)
-// بيطبع: STEP=… و STILL_LOADING= و HAS_PROJECT= و ELAPSED_MS= و TEXT=، وبيعمل process.exit(0) في الآخر.
+// الملف بيشتغل في وضعين:
+//   الأب (الافتراضي): بيشغّل نفسه كطفل بحد زمني، وبيطبع سطر نتيجة صريح + كود خروج:
+//     RESULT=PASS  (الشاشة طلعت المشروع)        → exit 0
+//     RESULT=HANG  (الطفل اتقتل بالحد الزمني)     → exit 1
+//     RESULT=FAIL  (ردّ لكن مش صح)                → exit 1
+//   الطفل (HARNESS_CHILD=1): بيطبع STEP=/STILL_LOADING=/HAS_PROJECT=/ELAPSED_MS=/TEXT=.
+// الحد الزمني الافتراضي ٩٠ ثانية (HARNESS_TIMEOUT_MS).
 // jsdom مش تبعية: npm i --no-save jsdom (أو JSDOM_PATH=/path/node_modules).
 // هارنس قياس لشاشة #/projects — PROJECTS-SCREEN-STUCK-LOADING
 // بيحمّل public/app.js جوه jsdom، بيخلي نداء المهام يعلّق للأبد، بينادي pageProjects،
 // وبعد مهلة الإصلاح بيطبع نص/HTML اللي الشاشة وصلت له.
+const { spawnSync } = require('node:child_process');
+const SELF = __filename;
+const LIMIT_MS = Number(process.env.HARNESS_TIMEOUT_MS || 90000);
+if (!process.env.HARNESS_CHILD) {
+  const r = spawnSync(process.execPath, [SELF].concat(process.argv.slice(2)), {
+    encoding: 'utf8', timeout: LIMIT_MS, env: Object.assign({}, process.env, { HARNESS_CHILD: '1' }),
+  });
+  const out = String(r.stdout || '');
+  process.stdout.write(out);
+  if (r.stderr) process.stderr.write(String(r.stderr));
+  const killed = (r.signal === 'SIGTERM') || (r.error && r.error.code === 'ETIMEDOUT');
+  if (!/STILL_LOADING=/.test(out) && (killed || r.status === null)) { console.log('RESULT=HANG'); console.log('HANG_LIMIT_MS=' + LIMIT_MS); process.exit(1); }
+  if (/STILL_LOADING=false/.test(out) && /HAS_PROJECT=true/.test(out)) { console.log('RESULT=PASS'); process.exit(0); }
+  console.log('RESULT=FAIL rc=' + r.status); process.exit(1);
+}
 const fs = require('node:fs');
 const path = require('node:path');
 // jsdom مش تبعية في package.json (الريبو مش بيعتمد عليه في الران العادي).
