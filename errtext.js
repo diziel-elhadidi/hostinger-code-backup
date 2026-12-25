@@ -4,6 +4,7 @@
 // إن لم توجد ترجمة، فلا error_en — والعميل يرجع للعربي (لا نص مكسور).
 const fs = require('fs'); const path = require('path');
 const MAP = {
+"نسبة رسم إيزي كاش: اكتب رقم من 0 لـ 20 (مثال 1 يعني 1%). الخانة لا تُترك فارغة.":"EasyKash fee: enter a number from 0 to 20 (e.g. 1 means 1%). The field cannot be left empty.",
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
 "الرحلة غير موجودة":"Trip not found",

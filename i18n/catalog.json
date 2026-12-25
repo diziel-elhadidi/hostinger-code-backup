@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91931,
+   "ui": 91973,
    "enum": 1
   },
   "counts": {
-   "total": 17501,
+   "total": 17540,
    "error": 2082,
-   "ui": 15302,
+   "ui": 15341,
    "enum": 117
   }
  },
@@ -87770,6 +87770,201 @@
   "ui.91930": {
    "ar": "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.",
    "en": "Could not open the tax report (404). Refresh the page; if the problem persists, contact support.",
+   "src": "ui"
+  },
+  "ui.91932": {
+   "ar": "(منهم",
+   "en": " (of which",
+   "src": "ui"
+  },
+  "ui.91933": {
+   "ar": "أقر إن العهدة اتدفعت",
+   "en": "I confirm the deposit was paid",
+   "src": "ui"
+  },
+  "ui.91934": {
+   "ar": "إضافة الحساب",
+   "en": "Add account",
+   "src": "ui"
+  },
+  "ui.91935": {
+   "ar": "إضافة حساب بنكي",
+   "en": "Add a bank account",
+   "src": "ui"
+  },
+  "ui.91936": {
+   "ar": "إقرار السواق بالاستلام",
+   "en": "Driver receipt confirmation",
+   "src": "ui"
+  },
+  "ui.91937": {
+   "ar": "إقرار العهدة",
+   "en": "Deposit confirmation",
+   "src": "ui"
+  },
+  "ui.91938": {
+   "ar": "إقرارك بدفع العهدة",
+   "en": "Your deposit payment confirmation",
+   "src": "ui"
+  },
+  "ui.91939": {
+   "ar": "إقرارك متسجل. الشاحنة بتتحرك لما السواق يقر باستلام العهدة كمان.",
+   "en": "Your confirmation is recorded. The truck moves once the driver also confirms receiving the deposit.",
+   "src": "ui"
+  },
+  "ui.91940": {
+   "ar": "إيزي كاش (أونلاين)",
+   "en": "EasyKash (online)",
+   "src": "ui"
+  },
+  "ui.91941": {
+   "ar": "اتضاف الحساب البنكي",
+   "en": "Bank account added",
+   "src": "ui"
+  },
+  "ui.91942": {
+   "ar": "اسم الحساب *",
+   "en": "Account name *",
+   "src": "ui"
+  },
+  "ui.91943": {
+   "ar": "الحساب البنكي:",
+   "en": "Bank account:",
+   "src": "ui"
+  },
+  "ui.91944": {
+   "ar": "الحسابات النشطة بس هي اللي بتظهر للعميل في خيار «تحويل بنكي بدون رسوم» على شاشة المستحقات. الحساب الموقوف أو حساب الاختبار مش بيظهر للعميل.",
+   "en": "Only active accounts appear to the client under the «bank transfer, no fees» option on the dues screen. A stopped account or a test account never appears to the client.",
+   "src": "ui"
+  },
+  "ui.91945": {
+   "ar": "الطرفين أقروا — الشاحنة مسموح لها تتحرك من التحميل.",
+   "en": "Both parties confirmed — the truck may leave the loading site.",
+   "src": "ui"
+  },
+  "ui.91946": {
+   "ar": "العهدة بتتسلم للسواق في موقع التحميل. إقرارك إنك دفعت العهدة شرط إن الشاحنة تتحرك — والسواق بيكمل إقرار الاستلام من تطبيقه.",
+   "en": "The deposit is handed to the driver at the loading site. Your confirmation that you paid it is required before the truck moves — the driver then completes the receipt confirmation in the app.",
+   "src": "ui"
+  },
+  "ui.91947": {
+   "ar": "تقدر تدفع بطريقتين — الرسم بيبان قبل ما تختار:",
+   "en": "You can pay two ways — the fee shows before you choose:",
+   "src": "ui"
+  },
+  "ui.91948": {
+   "ar": "تم تسجيل إقرارك بدفع العهدة",
+   "en": "Your deposit payment confirmation was recorded",
+   "src": "ui"
+  },
+  "ui.91949": {
+   "ar": "تم —",
+   "en": "Done —",
+   "src": "ui"
+  },
+  "ui.91950": {
+   "ar": "رسم إيزي كاش)",
+   "en": " EasyKash fee)",
+   "src": "ui"
+  },
+  "ui.91951": {
+   "ar": "كود الحساب *",
+   "en": "Account code *",
+   "src": "ui"
+  },
+  "ui.91952": {
+   "ar": "لا توجد حسابات بنكية مسجلة. أضف حسابًا من نموذج «إضافة حساب بنكي» تحت — وبعدها هيظهر للعميل في خيار التحويل البنكي.",
+   "en": "No bank accounts recorded. Add one from the «Add a bank account» form below — it will then appear to the client under the bank transfer option.",
+   "src": "ui"
+  },
+  "ui.91953": {
+   "ar": "لسه مطلوب",
+   "en": "Still required",
+   "src": "ui"
+  },
+  "ui.91954": {
+   "ar": "مثال: BANK-1",
+   "en": "e.g. BANK-1",
+   "src": "ui"
+  },
+  "ui.91955": {
+   "ar": "مثال: الحساب الجاري",
+   "en": "e.g. Current account",
+   "src": "ui"
+  },
+  "ui.91956": {
+   "ar": "مثال: بنك مصر",
+   "en": "e.g. Banque Misr",
+   "src": "ui"
+  },
+  "ui.91957": {
+   "ar": "مسار الإقرار الحالي ورقي موقّع — الشركة بتسجله من عندها.",
+   "en": "The current confirmation path is a signed paper form — the company records it on its side.",
+   "src": "ui"
+  },
+  "ui.91958": {
+   "ar": "مكان الاستلام",
+   "en": "Receipt location",
+   "src": "ui"
+  },
+  "ui.91959": {
+   "ar": "ملاحظة على إقرار العهدة",
+   "en": "Note on the deposit confirmation",
+   "src": "ui"
+  },
+  "ui.91960": {
+   "ar": "موقوف عن الطلبات الجديدة:",
+   "en": "Stopped for new requests:",
+   "src": "ui"
+  },
+  "ui.91961": {
+   "ar": "نسبة رسم إيزي كاش % (0 = بدون رسم)",
+   "en": "EasyKash fee % (0 = no fee)",
+   "src": "ui"
+  },
+  "ui.91962": {
+   "ar": "نسبة رسم إيزي كاش: اكتب رقم من 0 لـ 20 (مثال 1 يعني 1%). الخانة لا تُترك فارغة.",
+   "en": "EasyKash fee: enter a number from 0 to 20 (e.g. 1 means 1%). The field cannot be left empty.",
+   "src": "ui"
+  },
+  "ui.91963": {
+   "ar": "نشط ويظهر للعملاء",
+   "en": "Active and visible to clients",
+   "src": "ui"
+  },
+  "ui.91964": {
+   "ar": "وقت الاستلام",
+   "en": "Receipt time",
+   "src": "ui"
+  },
+  "ui.91965": {
+   "ar": "— بدون رسوم",
+   "en": "— no fees",
+   "src": "ui"
+  },
+  "ui.91966": {
+   "ar": "مثال: مبلغ {} + نسبة {}% = {} ج.م",
+   "en": "Example: amount {} + {}% = {} EGP",
+   "src": "ui"
+  },
+  "ui.91967": {
+   "ar": "(منهم {} رسم إيزي كاش)",
+   "en": "(of which {} is the EasyKash fee)",
+   "src": "ui"
+  },
+  "ui.91968": {
+   "ar": "الحساب البنكي: {}",
+   "en": "Bank account: {}",
+   "src": "ui"
+  },
+  "ui.91970": {
+   "ar": "مبلغ {} + نسبة {}% = {} ج.م",
+   "en": "Amount {} + {}% = {} EGP",
+   "src": "ui"
+  },
+  "ui.91972": {
+   "ar": "مثال الرسم: {} ج.م + نسبة {}% = {} ج.م",
+   "en": "Fee example: {} EGP + {}% = {} EGP",
    "src": "ui"
   }
  }
