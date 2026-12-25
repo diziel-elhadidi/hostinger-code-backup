@@ -20,7 +20,11 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== unde
 
 // ١) الفلتر المشترك
 ok(OF.CANCELLED === 'ملغاة', '١) قيمة الإلغاء في مكان واحد');
-ok(/COALESCE\(o\.status,''\) <> 'ملغاة'/.test(OF.active('o')), '٢) شرط SQL جاهز للاستخدام', OF.active('o'));
+// ٢٥ ديسمبر ٢٠٢٦: الشرط بقى قائمة مفردات من statuskeys.js (ملغاة/ملغى/ملغي/...) بدل رسم واحد
+ok(/COALESCE\(o\.status,''\) NOT IN \(/.test(OF.active('o')), '٢) شرط SQL جاهز للاستخدام', OF.active('o'));
+ok(OF.active('o').indexOf("'ملغاة'") > -1 && OF.active('o').indexOf("'ملغي'") > -1, '٢ب) الشرط بيغطي كل رسوم الإلغاء (ملغاة + ملغي) من statuskeys');
+ok(OF.isCancelled({ status: 'ملغي' }) === true && OF.isCancelled({ status: 'ملغى' }) === true, '٢ج) isCancelled بتقبل ملغي/ملغى مش الملغاة بس');
+ok(OF.isCancelled({ status: 'منفذة' }) === false, '٢د) ومش بتعدّي حالة شغل حقيقية');
 ok(OF.isCancelled({ status: 'ملغاة' }) === true && OF.isCancelled({ status: 'منفذة' }) === false, '٣) فلتر الصفوف في جافاسكريبت');
 ok(OF.onlyActive([{ status: 'ملغاة' }, { status: 'منفذة' }]).length === 1, '٤) onlyActive بيشيل الملغاة بس');
 

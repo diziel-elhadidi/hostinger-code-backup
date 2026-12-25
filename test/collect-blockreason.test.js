@@ -27,9 +27,9 @@ ok(r0 && r0.blocked === false && r0.unknown === true, 'blockReason (ائتمان
 
 // ---- collect.guard: مفيش حساب = مقفول، والفشل مقفول في كل الأوضاع ----
 const guardThrow = (fn) => { try { fn(); return null; } catch (e) { return e; } };
-let ge1 = guardThrow(() => C.guard('', { username: 'u' }, {}));
+let ge1 = guardThrow(() => C.guardOrThrow('', { username: 'u' }, {}));
 ok(!!ge1 && ge1.status === 400, 'guard: مفيش حساب عميل => مقفول 400', ge1 && ge1.message);
-let ge2 = guardThrow(() => C.guard('CL-CLEAN', { username: 'u' }, {}));
+let ge2 = guardThrow(() => C.guardOrThrow('CL-CLEAN', { username: 'u' }, {}));
 ok(!ge2, 'guard: عميل نضيف => بيعدي', ge2 && ge2.message);
 
 D.setSetting('collect', { service_stop_mode: 'block', service_stop_days: 30, service_stop_min_amount: 1, rate_window_months: 6 });
@@ -41,7 +41,7 @@ const me = (party) => ((C.status(party) || {}).clients || []).find((x) => String
 const m1 = me('CL-BR');
 ok(m1 && m1.suspended === true, 'عميل متأخر 40 يوم => موقوف في status()', JSON.stringify(m1));
 ok(m1 && /5,?700/.test(String(m1.overdue)), 'المتأخر محسوب في status() (٥٬٧٠٠)', m1 && m1.overdue);
-let ge3 = guardThrow(() => C.guard('CL-BR', { username: 'u' }, {}));
+let ge3 = guardThrow(() => C.guardOrThrow('CL-BR', { username: 'u' }, {}));
 ok(!!ge3 && ge3.status === 400 && ge3.code === 'SERVICE_STOP', 'guard في وضع block: منع بكود SERVICE_STOP', ge3 && ge3.message);
 
 ok(!me('CL-CLEAN'), 'عميل مفيهوش متأخرات => مش في قائمة الموقوفين', JSON.stringify(me('CL-CLEAN')));
@@ -53,12 +53,12 @@ ok(gOff && gOff.ok === true && gOff.why === 'OFF', 'الوضع off => الحار
 D.setSetting('collect', { service_stop_mode: 'block', service_stop_days: 30, service_stop_min_amount: 1, rate_window_months: 6 });
 // جدول ناقص = «مفيش فواتير» فعلا => مفتوح. الفشل الحقيقي (عمود ناقص) => مقفول.
 D.db.exec('ALTER TABLE invoices DROP COLUMN total');
-let ge4 = guardThrow(() => C.guard('CL-BR', { username: 'u' }, {}));
+let ge4 = guardThrow(() => C.guardOrThrow('CL-BR', { username: 'u' }, {}));
 ok(!!ge4 && ge4.code === 'COLLECT_UNAVAILABLE', 'قراءة التحصيل فشلت (عمود ناقص) => مقفول في وضع block (fail-closed)', ge4 && ge4.message);
    // اتغيّر بقرار محمد ٢٥ ديسمبر (ب): المنع زي ما هو، الكود والرسالة بيتفرّقوا عشان تبقى للموظف مش للعميل.
 
 D.setSetting('collect', { service_stop_mode: 'warn', service_stop_days: 30, service_stop_min_amount: 1, rate_window_months: 6 });
-let ge5 = guardThrow(() => C.guard('CL-BR', { username: 'u' }, {}));
+let ge5 = guardThrow(() => C.guardOrThrow('CL-BR', { username: 'u' }, {}));
 ok(!!ge5 && ge5.status === 409, 'guard: فشل قراءة => مقفول حتى في وضع warn', ge5 && ge5.message);   // اتغيّر بقرار محمد ٢٥ ديسمبر (ب): المنع زي ما هو، الكود والرسالة بيتفرّقوا عشان تبقى للموظف مش للعميل.
 ok(!!ge5 && ge5.code === 'COLLECT_UNAVAILABLE', 'guard: كود الخطأ معروف', ge5 && ge5.code);   // اتغيّر بقرار محمد ٢٥ ديسمبر (ب): المنع زي ما هو، الكود والرسالة بيتفرّقوا عشان تبقى للموظف مش للعميل.
 

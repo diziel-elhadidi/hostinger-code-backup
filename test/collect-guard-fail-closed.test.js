@@ -23,7 +23,7 @@ const boom = () => { const e = new Error('SQLITE_BUSY: database is locked'); e.c
 
 // ١) التحقق وقع → الحارس لسه بيمنع (مفيش تعدية)
 let threw = null;
-try { C.guard('CL-G1', { username: 'tester' }, {}, boom); } catch (e) { threw = e; }
+try { C.guardOrThrow('CL-G1', { username: 'tester' }, {}, boom); } catch (e) { threw = e; }
 ok(!!threw, '١) العطل مابيعدّيش حد — الحارس لسه بيمنع');
 ok(threw && threw.code === 'COLLECT_UNAVAILABLE', '٢) الكود واضح COLLECT_UNAVAILABLE', threw && threw.code);
 ok(threw && /التحقق من مديونية العميل مش شغال دلوقتي/.test(threw.message), '٣) الرسالة للموظف: التحقق مش شغال — كلّم المسؤول المالي', threw && threw.message);
@@ -41,7 +41,7 @@ ok(/locked/.test(String(meta.error || '')), '٨) سبب العطل مسجل', me
 // ٣) المنع الأصلي لسه شغال: عميل موقوف فعلاً بيترفض
 const suspendedStatus = () => ({ clients: [{ party: 'CL-G1', client: 'عميل متأخر', suspended: true, overdue: 5000, oldest_days: 60 }], mode: 'block' });
 let s2 = null;
-try { C.guard('CL-G1', { username: 'tester' }, {}, suspendedStatus); } catch (e) { s2 = e; }
+try { C.guardOrThrow('CL-G1', { username: 'tester' }, {}, suspendedStatus); } catch (e) { s2 = e; }
 ok(s2 && s2.code === 'SERVICE_STOP', '٩) العميل الموقوف لسه بيترفض SERVICE_STOP', s2 && s2.code);
 
 // ٤) عميل سليم بيعدّي
@@ -52,7 +52,7 @@ ok(r && r.ok === true && r.why === 'OK', '١٠) العميل السليم بيع
 // ٥) وضع off مابيتغيّرش
 C.saveSettings({ service_stop_mode: 'off' }, { username: 'tester' });
 sleep(1200);
-const r2 = C.guard('CL-G1', { username: 'tester' }, {}, boom);
+const r2 = C.guardOrThrow('CL-G1', { username: 'tester' }, {}, boom);
 ok(r2 && r2.why === 'OFF', '١١) وضع off بيرجّع OFF من غير تحقق', JSON.stringify(r2));
 if (fail) { console.log('FAIL ' + fail); process.exit(1); }
 console.log('PASS 11/11');
