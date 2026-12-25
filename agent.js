@@ -158,8 +158,18 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!d) throw nf('السائق غير موجود'); if (d.agent !== a.code) throw forbid('هذا السائق ليس على وكالتك');
       const on = !!b.active; const st = on ? 'نشط' : 'غير نشط';
       if (d.status === st) return send(res, 200, { ok: true, status: st }), true;
+      // UI-158 (قرار محمد ٢٥ ديسمبر): إيقاف سواق من غير سبب ممنوع — ولو عليه رحلة جارية لازم سبب مكتوب صريح،
+      //   والقرار بيتسجل في الأوديت بالسبب وبرحلاته المفتوحة.
+      const why = String((b && b.reason) || '').trim().slice(0, 300);
+      let openTrips = 0;
+      try { const K = require('./compute'); const c0 = K.computeAll(); openTrips = c0.R.operations.filter((o) => o.driver === code && ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)).length; } catch (e) { openTrips = 0; }
+      if (!on) {
+        if (why.length < 5) throw bad('إيقاف السواق لازم سبب مكتوب (٥ حروف على الأقل)');
+        if (openTrips > 0 && !(b && b.confirm_open === true)) throw bad('السواق عليه ' + openTrips + ' رحلة جارية — أكّد الإيقاف صريح (confirm_open) واكتب السبب، والتشغيل هيتنبه.');
+      }
       D.tx(() => { D.db.prepare('UPDATE drivers SET status=?, updated_at=?, updated_by=? WHERE code=?').run(st, D.now(), u.username, code);
-        D.audit(u.username, on ? 'agent_driver_activate' : 'agent_driver_suspend', 'drivers', code, { agent: a.code, status: st }); });
+        D.audit(u.username, on ? 'agent_driver_activate' : 'agent_driver_suspend', 'drivers', code, { agent: a.code, status: st, reason: why || null, open_trips: openTrips }); });
+      if (!on && openTrips > 0) { try { require('./notify').notify(require('./notify').staffExact(['admin', 'executive', 'ops']), { title: 'إيقاف سواق عليه رحلة جارية', body: `${d.name || code} اتوقف وفيه ${openTrips} رحلة مفتوحة — السبب: ${why}`, tag: 'drv-stop-' + code }); } catch (e) { } }
       return send(res, 200, { ok: true, status: st }), true;
     }
     if (p[1] === 'drivers' && p[2] && p[3] === 'docs') {

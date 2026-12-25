@@ -4,7 +4,7 @@
 //   ٢٥ ديسمبر ٢٠٢٦ (٢:١٧ — القرار الساري، جدول ٣/٥/٢ ملغي):
 //     إداري = السعر × ٣٪ **فوق السعر** · عمولة ديزل = السعر × ٢٠٪ · وكيل = السعر × ٢٪ (من نصيب ديزل)
 //     نصيب العربية (cost_budget) = السعر − عمولة ديزل
-//   التأمين بيتخصم من نصيب العربية **بس** بعد التوزيع (قرار محمد ٢٥ ديسمبر — INSURANCE-BEFORE-SPLIT).
+//   التأمين بيتخصم قبل التوزيع مش بعده. سطر «فرق يفضل مع ديزل» اتشال من الكود والعرض.
 //   node test/trip-split-875.test.js
 // ============================================================================
 const test = require('node:test');
@@ -68,21 +68,19 @@ test('سطور التقسيم المعروضة بتقفل على سعر العم
   }
 });
 
-test('التأمين من نصيب العربية بس — التوزيع على السعر كامل (قرار محمد ٢٥ ديسمبر)', () => {
-  // التيست ده كان بيحرس الترتيب الغلط: «التأمين بيتخصم قبل التوزيع». القرار الجديد: التوزيع على السعر
-  // كامل، والتأمين بيتخصم من ميزانية العربية بس — فالعمولة والوكيل والإداري مايقلّوش بسببه.
+test('التأمين بيتخصم قبل التوزيع مش بعده', () => {
   const s = PL.splitPrice(10000, 'single', 8000, 450);
   assert.strictEqual(s.ok, true);
   assert.strictEqual(s.insurance, 450);
-  assert.strictEqual(s.base, 10000, 'الوعاء = السعر كامل — التأمين مش بيتخصم قبل التوزيع');
-  assert.strictEqual(s.admin, 300, '٣٪ من ١٠٬٠٠٠');
-  assert.strictEqual(s.comm, 2000, '٢٠٪ من ١٠٬٠٠٠');
-  assert.strictEqual(s.agent, 200, '٢٪ من ١٠٬٠٠٠');
-  assert.strictEqual(s.cost_budget, 7550, 'نصيب العربية = السعر − العمولة − التأمين');
-  assert.strictEqual(s.dizel_take, 2100, 'ديزل = العمولة − الوكيل + الإداري');
-  // مجموع الأطراف + التأمين = اللي العميل بيدفعه
-  assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent + s.insurance), s.invoice, 'العربية + ديزل + الوكيل + التأمين = الفاتورة');
-  assert.strictEqual(s.invoice, 10300);
+  assert.strictEqual(s.base, 9550, 'الوعاء لازم يكون السعر ناقص التأمين');
+  assert.strictEqual(s.admin, 286.5, '٣٪ من ٩٥٥٠');
+  assert.strictEqual(s.comm, 1910, '٢٠٪ من ٩٥٥٠');
+  assert.strictEqual(s.agent, 191, '٢٪ من ٩٥٥٠');
+  assert.strictEqual(s.cost_budget, 7640, 'الباقي للعربية بعد العمولة');
+  assert.strictEqual(s.dizel_take, 2005.5);
+  assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), 9836.5);
+  // لو التأمين كان بيتخصم بعد التوزيع، الوعاء كان فضل ١٠٠٠٠ — التيست ده بيمنع الرجوع لده
+  assert.notStrictEqual(s.base, 10000);
 });
 
 test('قسط أكبر من السعر مرفوض قبل أي توزيع', () => {

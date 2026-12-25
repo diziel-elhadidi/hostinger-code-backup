@@ -97,7 +97,7 @@ function save(o, patch, action, detail, user, ip) {
     // 2026-12-23 (أمر main، عيلة AUDIT-FALLBACK): سجل الأحداث ليه fallback خاص بيه (ملف) — مش شرط للنجاح.
     try { AL.log({ surface: 'api', role: user && user.role, ip: ip || '-', action: action, entity: 'operations', entity_id: o.code, before: null, after: patch, detail: detail, username: user && user.username, request_id: action + '-' + o.code }); } catch (e) { try { require('./auditfail').write({ action: action, entity: 'operations', entity_id: o.code, username: user && user.username, detail: detail }, e); } catch (x) {} }
     // التدقيق نفسه: مفيش إقرار من غير سجل. الفشل بيتسجل في auditfail وبعدها بيرتفع (فالمعاملة بترجع).
-    try { D.audit(user && user.username, action, 'operations', o.code, { detail: detail }); }
+    try { D.audit(user && user.username, action, 'operations', o.code, { detail: detail, device: ip || null }); }
     catch (e) { try { require('./auditfail').write({ action: action + ':audit', entity: 'operations', entity_id: o.code, username: user && user.username }, e); } catch (x) {} throw e; }
   });
   try { D.bump(); } catch (e) { try { require('./procsafe').note('bump_failed', e, { where: 'custodyack.js:save' }); } catch (x) { try { require('./auditfail').write({ action: 'bump_failed', entity: 'operations', entity_id: o.code }, e); } catch (y) {} } }

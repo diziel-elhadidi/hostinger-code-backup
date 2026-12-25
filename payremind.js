@@ -140,7 +140,16 @@ function receivables(today) {
   return out;
 }
 
-function pendingRows() { try { return DB().db.prepare("SELECT * FROM pay_reminders WHERE state='مستحق' ORDER BY tier DESC, id DESC").all(); } catch (e) { return []; } }
+function pendingRows() {
+  // UI-113: الرقم مع التذكير — من غيره الشاشة بتعلّم «اتبعت» ومفيش طريق فعلي للعميل.
+  try {
+    const x = DB();
+    const rows = x.db.prepare("SELECT * FROM pay_reminders WHERE state='مستحق' ORDER BY tier DESC, id DESC").all();
+    const ph = new Map();
+    try { for (const p of x.db.prepare('SELECT code, phone, phone2 FROM parties').all()) ph.set(String(p.code || ''), String(p.phone || p.phone2 || '')); } catch (e) { }
+    return rows.map(r => Object.assign({}, r, { client_phone: ph.get(String(r.client || '')) || '' }));
+  } catch (e) { return []; }
+}
 function allRows(limit) { try { return DB().db.prepare('SELECT * FROM pay_reminders ORDER BY id DESC LIMIT ?').all(Math.min(500, Math.max(1, Number(limit) || 200))); } catch (e) { return []; } }
 
 // إيقاف اللي اتصفّى — بيرجع اللي اتوقف

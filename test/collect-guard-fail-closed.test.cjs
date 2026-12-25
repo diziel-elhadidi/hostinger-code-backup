@@ -26,14 +26,13 @@ const C = require('../collect');
   t.ok(!threw, 'البوابة مابترميش خطأ خام لما القراءة تفشل', threw && threw.message);
   t.ok(!!res && typeof res.ok === 'boolean', 'البوابة بترجّع حكم بدل ما ترمي', JSON.stringify(res));
   t.ok(!!res && res.read_failed === true, 'الرد بيقول إن السبب فشل قراءة', JSON.stringify(res));
-  // ٢٥ ديسمبر: فشل قراءة التحصيل = منع في كل الأوضاع (fail-closed)، بما فيها warn.
-  // القاعدة: الحارس اللي بيسجّل ويكمّل = fail-open، ومفيش SKIP في بوابة فلوس.
-  // التيست القديم كان بياخد الوضع من C.cfg() (إعدادات حقيقية) بدل الوضع اللي الحارس اشتغل بيه.
-  t.ok(!!res && res.ok === false, 'فشل القراءة ممنوع في كل الأوضاع (fail-closed)', JSON.stringify(res));
+  // ٢٥ ديسمبر (6c932899 · قرار محمد): فشل القراءة خطأ مش سياسة — 409 في **كل** الأوضاع، حتى warn.
+  t.ok(!!res && res.ok === false && res.status === 409, 'وضع block: ممنوع (fail-closed)', JSON.stringify(res));
+  C.setDb(Object.assign({}, broken, { getSettings: () => Object.assign({}, real, { service_stop_mode: 'warn' }) }));
+  const w = C.guard('CL-TEST-1', { username: 'ops1' }, {});
+  t.ok(!!w && w.ok === false && w.status === 409, 'وضع warn: برضه ممنوع لما القراءة تفشل', JSON.stringify(w));
 
-  // التغيير متوصل في الملف نفسه (مش تيست بس)
-  const src = H.read('collect.js');
-  t.ok(/require\('\.\/auditfail'\)\.write\(\{[^}]*action:\s*'collect_guard_read_failed'/.test(src), 'فشل القراءة بيتسجل في auditfail', 'مفيش تسجيل');
-  t.ok(/read_failed: true/.test(src), 'الرد بيعلّم read_failed', 'مفيش');
+  const logged = D.db.prepare("SELECT COUNT(*) n FROM audit WHERE action='service_stop_check_failed'").get().n;
+  t.ok(logged >= 1, 'فشل القراءة بيتسجل في سجل التدقيق', logged);
   t.done();
 })();

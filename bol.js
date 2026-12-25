@@ -257,12 +257,19 @@ function buildSnapshot(trip, extra) {
   // 2026-12-07: جدول operations مفيهوش client / from_place / to_place / cargo — دي على العرض المرتبط (offers).
   // من غير الدمج ده البوليصة بتطلع فاضية (اسم الشاحن والمسار والصنف) وكل شروط الطباعة بتفضل مفتوحة.
   let _distFromOffer = false;   // المسافة قادمة من عرض السعر لا من النقلة — لتُطبع بتسميتها
+  let _offerFail = null;        // بند BOL-QUOTE-SILENT: فشل قراءة العرض بيتعلّم على المستند مش بيتسكت
   try {
     const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     if (OF) { const own = {}; for (const k of Object.keys(trip)) if (trip[k] != null && trip[k] !== '') own[k] = trip[k]; trip = Object.assign({}, OF, own);
       if (own.distance_km == null && trip.distance_km != null && String(trip.distance_km).trim() !== '') _distFromOffer = true; }
-  } catch (e) {}
+  } catch (e) {
+    // بند BOL-QUOTE-SILENT (2026-12-25): كان catch فاضي — لو قراءة عرض السعر فشلت البوليصة كانت تتطبع
+    // بأرقام وشروط ناقصة في السكوت (اسم الشاحن · المسار · الصنف · السعر). بنسجّل الفشل وبنعلّمه في الناقص.
+    _offerFail = e;
+    try { require('./procsafe').note('bol_offer_snapshot_failed', e, { where: 'bol.buildSnapshot', trip: (trip && (trip.code || trip.id)) || null }); } catch (x) { }
+  }
   const missing = [];
+  if (_offerFail) missing.push('ربط عرض السعر (تعذّرت قراءة العرض — أرقام وشروط ناقصة)');
   const look = (table, code) => {
     if (!code) return null;
     if (extra[table]) return extra[table];
@@ -384,7 +391,18 @@ function buildSnapshot(trip, extra) {
       unload: { arrived_at: trip.unload_arrived_at || null, started_at: trip.unload_started_at || null, done_at: trip.unload_done_at || null, source: trip.unload_time_source || null, allowed_h: trip.det_free_unload != null ? trip.det_free_unload : null },
     },
     cargo: {
-      desc: req(trip.cargo, 'cargo.desc'), qty: trip.qty != null ? trip.qty : null, tons: trip.tons != null ? trip.tons : null,
+      // قرار محمد ٢٥ ديسمبر: التخزين كود واللافتة للعرض. القراية بتحوّل النص القديم بكود معياري
+      // (بدون migration وبدون تعديل أي صف على برود) — و«اللي مش متطابق» يفضل نص حر زي ما هو.
+      desc: (function () { try { const r = require('./cargotypes').resolve(trip.cargo); return req(r.ar || r.raw || null, 'cargo.desc'); } catch (e) { return req(trip.cargo, 'cargo.desc'); } })(),
+      code: (function () { try { return require('./cargotypes').resolve(trip.cargo).code; } catch (e) { return null; } })(),
+      safety: (function () {
+        try {
+          const r = require('./cargotypes').resolve(trip.cargo);
+          if (r.code) { const x = db.prepare('SELECT safety_rules FROM cargo_types WHERE code=?').get(String(r.code)); if (x && x.safety_rules && String(x.safety_rules).trim()) return String(x.safety_rules).trim(); }
+        } catch (e) { }
+        return trip.cargo_safety || null;
+      })(),
+      qty: trip.qty != null ? trip.qty : null, tons: trip.tons != null ? trip.tons : null,
       declared_value: trip.declared_value != null ? trip.declared_value : null,
       condition: trip.cargo_condition_loading || null,
       pack: trip.cargo_pack || null,
@@ -392,6 +410,10 @@ function buildSnapshot(trip, extra) {
       condition_note: trip.cargo_condition_loading_note || null,
       insurance: (trip.ins_company) ? { company: trip.ins_company, price: trip.ins_price != null ? trip.ins_price : null } : null,
       requirements: trip.cargo_requirements || null,
+      // بند BOL-PRINT-FIELDS (2026-12-25): حقول موجودة في الداتا ومكانتش بتوصل للمستند
+      container: { no: trip.container_no || null, type: trip.container_type || null, weight: trip.container_weight != null ? trip.container_weight : null },
+      stops: (function () { try { const v = trip.stops ? (typeof trip.stops === 'string' ? JSON.parse(trip.stops) : trip.stops) : null; return Array.isArray(v) ? v.slice(0, 12) : []; } catch (e) { return []; } })(),
+      intl: { country: trip.country || null, customs_port: trip.customs_port || null, customs_bearer: trip.customs_bearer || null },
     },
     truck: {
       type: (truck && truck.type) || trip.truck || null, plate: (truck && truck.head_plate) || trip.plate || null,
@@ -635,10 +657,10 @@ function declaredValueGateOn() {
 }
 // قرار محمد 2026-12-15: لا تحميل بدون توقيع السائق على إقرار التضامن — والبوابة مقفولة افتراضيًا
 // لحد ما شاشة التحميل تطلب التوقيع، والفتح بإعداد bol_driver_joint_sig_gate.
+// 2026-12-22 (قرار محمد): الغياب = البوابة شغالة (منع)، والقيمة بتتقرا boolean مش نص.
+// قبل كده: المفتاح مش موجود على برود → false → البوابة مطفية → مرحلة التحميل بتتسجل قبل أي بوليصة.
 function jointSigGateOn() {
-  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_driver_joint_sig_gate'").get(); if (!r) return false;
-    let v = r.v; try { v = JSON.parse(v); } catch (e) {}
-    return v === 'on' || v === true || v === 1; } catch (e) { return false; }
+  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_driver_joint_sig_gate'").get(); return require('./warngate').flag(r ? r.v : null, true); } catch (e) { return true; }
 }
 
 // بند 508 (قرار محمد): تأمين المسؤولية المهنية للوسيط — رقم الوثيقة وشركتها وسريانها من الإعدادات.
@@ -663,7 +685,9 @@ function gateReasons(snap, opts) {
   const r = [];
   // بند 525 (قرار محمد ١٨ ديسمبر): رقم وثيقة تأمين الناقل — القفل خلف مفتاح insure_policy_gate (مطفي افتراضيًا).
   // مطفي = السطر بيطبع «غير مسجّل» والبوليصة بتعدي؛ مفتوح = البوليصة بتتقفل لحد ما الرقم يتسجل.
-  try { if (INS.policyGateOn() && !(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim())) r.push('رقم وثيقة تأمين الناقل غير مسجَّل على الشاحنة — سجّله في بيانات العربية (الأوبريشن)'); } catch (e) {}
+  // قرار محمد ٢٥ ديسمبر ٩:٠١ م: مفيش تحميل من غير رقم وثيقة تأمين الناقل — بغض النظر عن insure_policy_gate.
+  // المفتاح مابقاش بيلغي المنع؛ الاستثناء على النقلة نفسها بس (bol_override + سبب متسجّل + مصرّح له).
+  try { if (!(snap && snap.truck && String(snap.truck.ins_policy_no || '').trim())) r.push('رقم وثيقة تأمين الناقل غير مسجَّل على الشاحنة — سجّله في بيانات العربية (الأوبريشن)'); } catch (e) {}
   if (opts && opts.lawyer_draft !== false) r.push('مراجعة المحامي للبنود (المالك)');
   if (!opts || !opts.broker_reg_ready) r.push('تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)');
   const vb = (opts && opts.vat_base) || null;
@@ -707,7 +731,8 @@ function docData(s) {
       operator: P.operator || {},
     },
     R: { from: g(R, 'from') || g(R, 'from_place'), to: g(R, 'to') || g(R, 'to_place'), distance_km: g(R, 'distance_km'), distance_source: R.distance_source || null, note: g(R, 'note'), load_times: tm(LOAD), unload_times: tm(UN) },
-    CG: { type: g(CG, 'type') || g(CG, 'desc'), condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
+    CG: { type: g(CG, 'type') || g(CG, 'desc'), code: g(CG, 'code'), safety: g(CG, 'safety'), container: { no: g(CG.container || {}, 'no'), type: g(CG.container || {}, 'type'), weight: g(CG.container || {}, 'weight') }, stops: Array.isArray(CG.stops) ? CG.stops : [],
+      intl: { country: g(CG.intl || {}, 'country'), port: g(CG.intl || {}, 'port') || g(CG.intl || {}, 'customs_port'), bearer: g(CG.intl || {}, 'bearer') || g(CG.intl || {}, 'customs_bearer') }, condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
     T: T, M: M,
     DL: { status: g(DL, 'status'), received_full: DL.received_full != null ? DL.received_full : (DL.status === 'كاملة' || DL.status === 'اتسلمت كاملة'), count: g(DL, 'count'), weight: g(DL, 'weight') || g(DL, 'received'), shortage: g(DL, 'shortage') || g(DL, 'short'), notes: g(DL, 'notes'), photos: DL.photos || (DL.pod ? [DL.pod] : []) },
   };
@@ -820,9 +845,9 @@ function printHtmlRaw(bol, copyKey, opts) {
 
   // 2026-12-15 (قرار main): قسم الشحنة per-copy بقائمة بيضاء — الحقل غير الموجود في القائمة لا يُطبع حتى لو كان ممتلئًا
   const CARGO_WHITE = {
-    client: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'insurance', 'requirements'],
-    consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value'],   //     consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value'],   // قرار محمد 2026-12-15: المستلم يمضي على التسليم، فقيمة البضاعة يجب أن تكون على الورقة التي مضى عليها
-    carrier: ['type', 'count', 'weight', 'pack', 'declared_value'],   // قرار محمد 2026-12-15: قيمة البضاعة تظهر للسواق — المخفي أسرار تجارية بس (هامش/نولون/إدارية)
+    client: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'insurance', 'requirements', 'safety'],
+    consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'safety'],   //     consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value'],   // قرار محمد 2026-12-15: المستلم يمضي على التسليم، فقيمة البضاعة يجب أن تكون على الورقة التي مضى عليها
+    carrier: ['type', 'count', 'weight', 'pack', 'declared_value', 'safety'],   // قرار محمد 2026-12-15: قيمة البضاعة تظهر للسواق — المخفي أسرار تجارية بس (هامش/نولون/إدارية)
   };
   const _cw = CARGO_WHITE[copyKey] || CARGO_WHITE.carrier;
   const _cargoPairs = [
@@ -834,13 +859,29 @@ function printHtmlRaw(bol, copyKey, opts) {
     ['declared_value', 'القيمة المعلنة', CG.declared_value != null ? num(CG.declared_value) + ' ج.م' : '—'],
     ['insurance', 'تأمين على البضاعة لحساب العميل', esc(CG.insurance || 'لا يوجد')],
     ['requirements', 'اشتراطات', esc(CG.requirements || '—')],
+    ['safety', 'متطلبات أمان البضاعة', esc(CG.safety || '—')],
   ].filter((x) => _cw.includes(x[0]));
+  // بند BOL-PRINT-FIELDS: الحاويات/الجمارك/البلد تتطبع لو موجودة (مش صفوف «—» على كل بوليصة)
+  {
+    const _ct = CG.container || {}, _in = CG.intl || {};
+    if (_ct.no) _cargoPairs.push(['container_no', 'رقم الحاوية', esc(_ct.no)]);
+    if (_ct.type) _cargoPairs.push(['container_type', 'نوع الحاوية', esc(_ct.type)]);
+    if (_ct.weight != null) _cargoPairs.push(['container_weight', 'وزن الحاوية', num(_ct.weight) + ' كجم']);
+    if (_in.country) _cargoPairs.push(['country', 'الدولة', esc(_in.country)]);
+    if (_in.port) _cargoPairs.push(['customs_port', 'المنفذ الجمركي', esc(_in.port)]);
+    if (_in.bearer) _cargoPairs.push(['customs_bearer', 'مين يتحمل التخليص', esc(_in.bearer)]);
+  }
   const _cargoRows = [];
   for (let _i = 0; _i < _cargoPairs.length; _i += 2) {
     const _a = _cargoPairs[_i], _b = _cargoPairs[_i + 1];
     _cargoRows.push(_b ? row2(_a[1], _a[2], _b[1], _b[2]) : row2(_a[1], _a[2], '', ''));
   }
   secs.push(section(N(), 'الشحنة', `<table class="t">${_cargoRows.join('')}</table>`));
+  // بند BOL-PRINT-FIELDS: نقاط الرحلة (تحميل/تفريغ) موجودة في الداتا — تتطبع لو فيه أكتر من نقطتين أساسيتين
+  if (Array.isArray(CG.stops) && CG.stops.length) {
+    const _stRows = CG.stops.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x && x.type === 'load' ? 'تحميل' : 'تفريغ')}</td><td>${esc((x && x.place) || '—')}</td><td>${esc((x && x.date) || '—')}</td><td>${esc((x && x.notes) || '')}</td></tr>`).join('');
+    secs.push(section(N(), 'نقاط الرحلة', `<table class="t"><tr><th>#</th><th>النوع</th><th>المكان</th><th>التاريخ</th><th>ملاحظات</th></tr>${_stRows}</table>`));
+  }
 
   secs.push(section(N(), 'العربية والسائق', `<table class="t">
     ${row2('النوع', esc(T.type || '—'), 'اللوحة', `${esc(T.plate || '—')} · المقطورة: ${esc(T.trailer || '—')}`)}
@@ -954,7 +995,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   const page2 = `<div class="page" style="border-color:${C.color}">
     <div class="p2head">${esc(bol.bol_no)} · ${esc(C.label)} · تابع لصفحة ١</div>
     ${jointSec}
-    <div class="sec"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
+    <div class="sec sec-flow"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${copyKey === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
       ${s.terms_version_date ? `<div class="agree">سريان الشروط: <b dir="ltr">${esc(s.terms_version_date)}</b> — بند ١٥ (الشروط والأحكام)</div>` : ''}
       ${s.special_terms ? `<div class="agree">شروط خاصة على هذا الطلب: <b>${esc(s.special_terms)}</b></div>` : ''}
@@ -1040,6 +1081,9 @@ function printHtmlRaw(bol, copyKey, opts) {
     body{background:#fff;font-size:9.6px}
     .page{margin:0;border-radius:0;border-width:0}
     .sec,table.t,.sigs,.money,.term{break-inside:avoid}
+    /* UJ-BOL-2P: قسم الشروط بيتكمّل بين الصفحات بدل ما يتدفع كتلة واحدة (كان بيطلّع صفحة ٢ فاضية)،
+       وكل بند لوحده لسه مايتقطعش. */
+    .sec-flow{break-inside:auto;page-break-inside:auto}
     .sec{margin:.5mm 6mm}
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
@@ -1428,12 +1472,12 @@ function expireBols() {   // البوليصة المنتهية تتحول مسو
   if (n) { try { require('./db').bump(); } catch (e) {} }
   return n;
 }
+// 2026-12-22 (قرار محمد): boolean مش نص، والافتراضي منع — البوليصة ماتطلعش من غير تأمين الناقل.
+// مفيش وضع «off» للبوليصة: القيمتين المقبولتين warn وblock، وأي حاجة تانية (بما فيها false/off) = block.
 function gateMode() {
   try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_gate_mode'").get(); if (r && r.v != null) { let v = r.v; try { v = JSON.parse(v); } catch (e) {} v = String(v || '').trim(); if (BOL_GATE_MODES.includes(v)) return v; } } catch (e) {}
   const env = String(process.env.BOL_GATE_MODE || '').trim(); if (BOL_GATE_MODES.includes(env)) return env;
-  let dd = String(process.env.DATA_DIR || '');
-  try { if (!dd) dd = String(require('./db').DATA_DIR || ''); } catch (e) {}
-  return dd.indexOf('ops.diziel') > -1 ? 'warn' : 'block';   // برود warn، التيست block
+  return 'block';   // قرار محمد ٢٥ ديسمبر: bol_gate بوابة دفع ⇒ منع. فرع DATA_DIR اتشال (كان بيسلّك برود على warn بالسكوت)
 }
 function gateStatus() {   // عدّاد البوابة: الأرقام التي تتحرك حتى تصل صفرًا
   const one = (q) => { try { const r = db.prepare(q).get(); return r ? r.n : null; } catch (e) { return null; } };   // null = العمود غير موجود على هذه القاعدة

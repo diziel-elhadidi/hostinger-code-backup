@@ -98,6 +98,8 @@ const PORTAL_FIELDS_CREATE = new Set([
   'to_place', 'cargo', 'trip_type', 'truck_type', 'pay_method', 'tons', 'trucks_needed', 'has_custody', 'need_waybill', 'notes',
   'pickup_mode', 'pickup_at', 'max_load', 'calc', 'country', 'customs_port', 'customs_bearer', 'from_lat', 'from_lng', 'to_lat', 'to_lng',
   'from_desc', 'to_desc', 'distance_kind', 'truck_desc', 'temp_req', 'trailer_len', 'ins_type', 'cargo_value', 'pay_notes', 'pay_due_date', 'credit_kind', 'cargo_codes', 'cargo_safety',
+  // PAY-TERMS-CODES (٢٥ ديسمبر): شروط الدفع كانت في قايمة التعديل بس — يعني أي طلب **جديد** كان بيرميها في السكوت.
+  'pay_terms', 'advance_pct', 'credit_days',
   'trip_days', 'det_on', 'det_bearer', 'permit_req', 'permit_type', 'permit_no', 'permit_exp',
   'safety_tools', 'pricing_state', 'counter_price', 'price_hint', 'expense_bearer', 'qty_plan', 'unload_papers', 'unload_papers_addr',
   'stops', 'container_no', 'container_type', 'container_weight', 'hazardous'
@@ -233,6 +235,14 @@ const placeI18n = (v) => ({ ar: placeNameOf(v), en: placeNameEnOf(v) });
 const KIND_EN = { 'رخصة عربية': 'Vehicle licence', 'التأمين': 'Insurance', 'رخصة قيادة': 'Driving licence', 'بطاقة / سجل تجاري': 'ID / commercial register', 'صورة': 'Photo', 'شهادة تحليل مخدرات': 'Drug test certificate', 'فيش جنائي': 'Criminal record', 'تصريح دخول': 'Entry permit', 'تأشيرة': 'Visa', 'بوليصة شحن': 'Waybill', 'مرفقات الطلب': 'Request attachments' };
 const kindI18n = (k) => ({ ar: String(k || ''), en: KIND_EN[String(k || '').trim()] || '' });
 const DIRECTION_EN = { 'المستحق عليك للشركة': 'Due from you to the company', 'المستحق لك على الشركة': 'Due to you from the company' };
+// قرار محمد ٢٥ ديسمبر: لافتة عربية → كود التخزين (نفس أكواد offers.pay_terms على برود)
+const PAY_TERMS_CODE = {
+  'فوري': 'immediate', 'immediate': 'immediate',
+  'مقدم': 'advance', 'advance': 'advance',
+  'بعد التفريغ': 'on_delivery', 'عند التسليم': 'on_delivery', 'دفع عند التسليم': 'on_delivery', 'on_delivery': 'on_delivery',
+  'آجل': 'credit', 'credit': 'credit',
+  'آجل بعدد أيام': 'credit30', 'credit30': 'credit30'
+};
 const PAY_TERMS_EN = { 'فوري': 'Immediate', 'مقدم': 'Advance', 'بعد التفريغ': 'On delivery', 'آجل بعدد أيام': 'Credit with days', 'آجل': 'Credit', 'قسط': 'Instalments' };
 const pairI18n = (map, v) => ({ ar: String(v || ''), en: map[String(v || '').trim()] || '' });
 
@@ -620,6 +630,12 @@ function normalizeCargo(b, bad) {
     b.cargo_type_other = null;
     if (!String(b.cargo || '').trim()) b.cargo = cc.map((c) => okm.get(c)).filter(Boolean).join('، ').slice(0, 200);
   }
+  // CARGO-FREE-TEXT: النص الحر بيتوحّد على اسم النوع الرسمي لو بيطابقه
+  try {
+    const _names = D.db.prepare('SELECT code,name_ar FROM cargo_types WHERE active=1').all();
+    if (b.cargo_type_other) b.cargo_type_other = require('./cargotext').canonical(b.cargo_type_other, _names) || b.cargo_type_other;
+    b.cargo = require('./cargotext').canonical(b.cargo, _names) || b.cargo;
+  } catch (e) {}
   b.cargo_codes = cc.join(',');
   return true;
 }
@@ -1471,6 +1487,8 @@ async function route(ctx) {
         else if (_up) { const _c = PD.canon(_up); if (!_c) throw bad('البوليصة: القيم المقبولة ' + PD.VALUES.join(' · ') + ' — و«نعم» تتحول لورقية من العميل، و«لا» لتسليم واتساب.'); b.unload_papers = _c; }
         const _cl = String(b.calc == null ? '' : b.calc).trim();
         if (_cl && !M.CALCS.includes(_cl)) throw bad('وحدة الحساب (calc): القيم المقبولة ' + M.CALCS.join(' · '));   // d43-values
+        // PAY-TERMS-CODES (قرار محمد ٢٥ ديسمبر): اللافتة العربية بتتحول لكود قبل التخزين — نفس مفردات برود
+        if (b.pay_terms != null && String(b.pay_terms).trim()) { const _pt0 = String(b.pay_terms).trim(); b.pay_terms = (PAY_TERMS_CODE[_pt0] || _pt0); }
         // HAZARDOUS-CLIENT-ONLY: مسار التعديل كان بيبلّع hazardous صامت (prepare بيرميه لأنه مش حقل في meta).
         // الرفض الصريح أحسن من السكوت: العميل مايفتكرش إنه أعلن مواد خطرة ومحصلش حاجة.
         if (b.hazardous !== undefined) require('./hazmat').assertAllowed(b.hazardous, bad);
@@ -1649,6 +1667,7 @@ async function route(ctx) {
           const dupWin = new Date(Date.now() - 120000).toISOString();   // 2026-12-07: ضغطة مكررة على «اطلب نقلة» ما تعملش طلبين
           const dupRow = D.db.prepare('SELECT code FROM offers WHERE 1=1' + D.noTest('offers') + ' AND client=? AND notes LIKE ? AND created_at > ? ORDER BY id DESC LIMIT 1').get(party.code, '%من عقد ' + (c.kind === 'open' ? 'مفتوح' : 'طويل') + ' #' + c.id + '%', dupWin);
           if (dupRow) return send(res, 200, { ok: true, code: dupRow.code, duplicate: true }), true;
+          require('./createguard').guard(party.code, u, b || {}, { value: Number(c.price) || Number(c.client_price) || 0, where: 'portal.contract_order' });   // CREATE-GUARD-PATHS: بعد فحص التكرار وقبل أي كتابة
           const code = D.insert('offers', { date: K.todayISO(), client: party.code, from_place: c.from_place, to_place: c.to_place, cargo: c.cargo || 'حسب العقد', truck_type: c.truck_type || null, tons: Number(b.tons) > 0 ? Number(b.tons) : null, trucks_needed: Math.max(1, Number(b.trucks_needed) || 1), status: 'جديد', ins_type: c.ins_type || 'uninsured', cargo_value: c.cargo_value || null, pay_terms: c.pay_terms || null, advance_pct: c.pay_terms === 'advance' ? (c.advance_pct || null) : null, credit_days: c.pay_terms === 'credit' && c.pay_days > 0 ? c.pay_days : null, notes: 'من عقد ' + (c.kind === 'open' ? 'مفتوح' : 'طويل') + ' #' + c.id + (c.price ? ' — سعر متفق ' + c.price + ' ' + (c.price_cur || 'EGP') : ''), source: 'تطبيق' }, u.username);
           D.audit(u.username, 'contract_order', 'client_contracts', String(c.id), { offer: code });
           return send(res, 200, { ok: true, code }), true;
@@ -1679,7 +1698,10 @@ async function route(ctx) {
           const ptm = String(b.pay_terms || ''); if (!['advance', 'on_delivery', 'credit'].includes(ptm)) throw bad('حدد ميعاد الدفع (pay_terms): advance (مقدم) أو on_delivery (عند التسليم) أو credit (آجل).');
           const advPct = ptm === 'advance' ? Math.trunc(+b.advance_pct) : 0; if (ptm === 'advance' && !(advPct >= 1 && advPct <= 99)) throw bad('نسبة المقدم لازم تكون من 1 لـ99.');
           if ((ptm === 'credit') !== (payM === 'credit')) throw bad('موعد الدفع وطريقة السداد غير متطابقين.');
-          const termsJson = JSON.stringify(Array.isArray(b.terms) ? b.terms.slice(0, 40).map((x) => cl(x, 40)) : ['scope', 'qty', 'sched', 'prices', 'vat', 'roadfees', 'permits', 'fines', 'pay', 'clientdata', 'packing', 'prohibited', 'docs', 'receipt', 'delivery', 'licensure', 'incident', 'privacy', 'liab', 'liability', 'cancel', 'force', 'disputes', 'amend']);   // البنود السبعة المعتمدة = الافتراضي
+          // UI-135 (قرار محمد ٢٥ ديسمبر): البنود القياسية مقفولة — العميل مايقدرش يشيل أي بند منها ولو بعت قائمة ناقصة من الـAPI.
+          //   البنود الإضافية بتتبعت في terms_text. 'liab' بند قديم اتوحد في 'liability' فمش بيتطبع في عقود جديدة.
+          const CTR_STD = ['scope', 'qty', 'sched', 'prices', 'vat', 'roadfees', 'permits', 'fines', 'pay', 'clientdata', 'packing', 'prohibited', 'docs', 'receipt', 'delivery', 'licensure', 'incident', 'privacy', 'liability', 'cancel', 'force', 'disputes', 'amend'];
+          const termsJson = JSON.stringify(CTR_STD);
           if (String(b.ins_type) !== 'insured' && String(b.ins_type) !== 'uninsured') throw bad('حدد التأمين (ins_type): insured (مؤمن) أو uninsured (غير مؤمن).');
           const insType = String(b.ins_type);
           const cargoVal = Number(b.cargo_value) > 0 ? Number(b.cargo_value) : null;
@@ -2028,6 +2050,7 @@ async function route(ctx) {
             }
           }
         }
+        require('./createguard').guard((out && out.client) || party.code, u, b || {}, { value: Number(out.price) || Number(out.client_price) || 0, where: 'portal.request_submit' });   // CREATE-GUARD-PATHS: مسار الحفظ والمسار التعديل — الاتنين فوق البوابة
         const code = draftRow ? D.tx(() => { D.update('offers', draftRow.code, Object.assign({}, out, { status: out.status || 'جديد' }), u.username); D.audit(u.username, 'request_submitted', 'offers', draftRow.code, { from_draft: true }); return draftRow.code; }) : D.tx(() => D.insert('offers', out, u.username)); const NT = require('./notify');
         OT.stampRequester(code, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب (عميل/وكيل/مالك) على العرض نفسه
         const _agentTerms = isAgent ? agentTermsOf(party.code) : null;   // WP-01: شروط الوكيل بتتحفظ على الطلب نفسه
@@ -3095,7 +3118,7 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
+module.exports = { PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {

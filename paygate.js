@@ -24,9 +24,10 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 
 function mode() {
+  const N = require('./warngate').norm;   // 2026-12-22: boolean مش نص
   let v = '';
-  try { v = String((D.getSettings() || {})[KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
-  if (!MODES.includes(v)) v = String(process.env.LOAD_PAY_GATE_MODE || '').trim().toLowerCase();
+  try { v = N((D.getSettings() || {})[KEY]); } catch (e) { v = ''; }
+  if (!v) v = N(process.env.LOAD_PAY_GATE_MODE);
   if (MODES.includes(v)) { require('./setaudit').noteSet(KEY); return v; }
   require('./setaudit').noteFallback(KEY, DEF_MODE);   // الافتراضي مقصود — بس بيتسجل مرة عشان يبان
   return DEF_MODE;
@@ -35,9 +36,10 @@ function mode() {
 // UJ-DEP-26 (2026-12-20): بوابة الديبوزيت قبل **التحرك للتحميل** (مرحلة ٥) — مفيش تحرك قبل العربون.
 // بتمنع التحرك وبس: صفر خصم وصفر حركة فلوس تلقائية — نفس فلسفة بوابة التحميل، ونفس جدول السداد.
 function moveMode() {
+  const N = require('./warngate').norm;   // 2026-12-22: boolean مش نص
   let v = '';
-  try { v = String((D.getSettings() || {})[MOVE_KEY] || '').trim().toLowerCase(); } catch (e) { v = ''; }
-  if (!MODES.includes(v)) v = String(process.env.MOVE_PAY_GATE_MODE || '').trim().toLowerCase();
+  try { v = N((D.getSettings() || {})[MOVE_KEY]); } catch (e) { v = ''; }
+  if (!v) v = N(process.env.MOVE_PAY_GATE_MODE);
   if (MODES.includes(v)) { require('./setaudit').noteSet(MOVE_KEY); return v; }
   require('./setaudit').noteFallback(MOVE_KEY, DEF_MODE);
   return DEF_MODE;
@@ -80,13 +82,9 @@ function required(comp, opCode) {
   return r2(num(o.client_price) * (p[0] + p[1]) / 100);
 }
 
-// المستحق قبل التحرك = العربون فقط (أول نسبة في جدول السداد) × سعر النقلة للعميل قبل الضريبة
-function requiredDeposit(comp, opCode) {
-  const o = comp.maps.ops.get(opCode);
-  if (!o) return 0;
-  return r2(num(o.client_price) * PS.pcts()[0] / 100);
-}
-
+// DEAD-GUARDS-NEVER-WIRED (٢٥ ديسمبر ٢٠٢٦): اتشالت requiredDeposit — كانت نسخة بالحرف من
+// requiredMove (نفس المعادلة) وصفر نداءات. التحصيل الفعلي في checkMove/guardMove
+// (stages.js:164 و٢٧٩) اللي بيستخدموا requiredMove، فمفيش أي نقص تغطية.
 
 // فحص من غير أي كتابة. why موجود = الحالة مش قابلة للحساب (مش خطأ في النقلة)
 function check(opCode, comp) {
@@ -271,4 +269,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { mode, moveMode, check, checkMove, guard, guardMove, paidFor, required, requiredMove, requiredDeposit, status, route, MODES, KEY, MOVE_KEY, DEF_MODE };
+module.exports = { mode, moveMode, check, checkMove, guard, guardMove, paidFor, required, requiredMove, status, route, MODES, KEY, MOVE_KEY, DEF_MODE };

@@ -23,13 +23,25 @@ const only = (list, kinds) => kinds ? list.filter(a => kinds.includes(a.kind)) :
 // نفس التلات أنواع اللي بوابة الطلب في reqquote.js بتقبلها — عشان اللي بيرفعه العميل يفتح البوابة
 const SELF_KINDS = [KIND.id, 'بطاقة الرقم القومي', 'السجل التجاري', KIND.other];
 function selfDocKind(b) {
+  // UI-159 (قرار محمد ٢٥ ديسمبر): النوع كان نص حر — «رخصه» أو «رخصة» مش بتتطابق مع أنواع البوابة فالمستند مايتحسبش.
+  //   بنوحّد النص العربي ونحوّله لنوع قياسي واحد قبل ما نقرر «أخرى».
+  const DN = require('./docnorm');
   const k = String((b && b.kind) || '').trim();
+  const c = DN.canon(k, b && b.note, b && b.name);
+  if (c && SELF_KINDS.includes(c)) return c;
+  if (c === DN.T.VEH) return KIND.license;
+  if (c === DN.T.DL) return KIND.dl;
+  if (c === DN.T.INS) return DN.T.INS;
+  if (c === DN.T.WAY) return KIND.waybill;
+  if (c === DN.T.POD) return KIND.pod;
+  if (c === DN.T.ROAD) return KIND.road;
   return SELF_KINDS.includes(k) ? k : KIND.other;
 }
 // مستند الطرف (signup) الذي نُقل كـ«أخرى» وعنوانه في الملاحظة: نعرف نوعه من العنوان
 const looksLike = (a, words) => words.some(w => String(a.note || '').includes(w) || String(a.name || '').includes(w));
-const isDriverLicense = (a) => a.kind === KIND.dl || (a.kind === KIND.other && looksLike(a, ['رخصة قيادة', 'رخصة القيادة']));
-const isVehicleLicense = (a) => a.kind === KIND.license || (a.kind === KIND.other && looksLike(a, ['رخصة', 'ترخيص', 'كارت التشغيل']));
+// UI-159: التطابق بقى بتوحيد النص العربي — «رخصه» = «رخصة» = «ترخيص»، و«رخصه قياده» = «رخصة قيادة»
+const isDriverLicense = (a) => a.kind === KIND.dl || require('./docnorm').canon(a.kind, a.note, a.name) === require('./docnorm').T.DL;
+const isVehicleLicense = (a) => a.kind === KIND.license || require('./docnorm').canon(a.kind, a.note, a.name) === require('./docnorm').T.VEH;
 
 function tripsOf(c, who) {   // الرحلات المعتمدة التي هذا الطرف جزء منها
   const ops = c.R.operations.filter(o => AP.isApproved(o) && o.status !== 'ملغاة');

@@ -33,6 +33,9 @@ const mkctx = (body, user) => ({
   ok(st && st.status === 'جديد', '(١) الحالة ماتغيّرتش', st && st.status);
 
   D.db.prepare("UPDATE offers SET price=5000, price_confirmed_at=? WHERE code='ORD-T1'").run(D.now());
+  // 2026-12-25 (قرار محمد ٦:٤٥ م): «تم الاتفاق» محتاج اعتماد سعر — بنسجّله هنا عشان الفحص يقيس اللي بيمسكه
+  // (السعر الإجباري) مش بوابة الاعتماد.
+  require('../priceapprove').approve('ORD-T1', { username: 'acc1', role: 'acc_mgr' }, 'اعتماد اختبار');
   let err2 = null;
   try { await OA.route(mkctx({ action: 'accept' }, { username: 'op1', role: 'operations' })); } catch (e) { err2 = e; }
   const st2 = D.db.prepare("SELECT status FROM offers WHERE code='ORD-T1'").get();

@@ -83,14 +83,25 @@ function installmentEntries(plans, mode, opts) {
   return out;
 }
 // UJ-CP-6.1: فلتر بيانات الاختبار بمفتاح db.js الوحيد (is_test ممكن يتخزن '1.0')
+// 2026-12-25 (NOTEST-FAIL-CLOSED): الفلتر مايتفكش لو الفحص وقع.
+//   قبل كده أي خطأ هنا كان بيرجّع '' = الفلتر بيتشال = صفوف اختبار تدخل الدفتر في السكوت.
+//   التمييز المهم: «الجدول مفيهوش عمود is_test» (شرعي — مفيش فلتر) ≠ «معرفناش نقرا الأعمدة» (نطبّق الفلتر الافتراضي).
 function noTestSql(tb, alias) {
+  const a = alias || tb;
+  const fallback = () => ' AND (' + String("CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, a + '.is_test') + ') ';
   try {
     if (typeof D.isTestEnv === 'function' && D.isTestEnv()) return '';
     if (typeof D.testFilterOn === 'function' && !D.testFilterOn()) return '';
     if (typeof D.hasTestCol === 'function' && !D.hasTestCol(tb)) return '';
-    const a = alias || tb;
-    return ' AND (' + String(D.TEST_FILTER_SQL || "CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, a + '.is_test') + ') ';
-  } catch (e) { return ''; }
+  } catch (e) {
+    try { console.warn('[journal] فحص عمود is_test وقع لـ' + tb + ' — اتطبّق الفلتر الافتراضي'); } catch (x) { }
+    return fallback();
+  }
+  // عمود is_test موجود فعلاً؟ لو الجدول نفسه مفيهوش العمود، الفلتر بيتشال (مش يتضاف ويتكسر).
+  let cols = null;
+  try { cols = new Set(D.db.prepare('PRAGMA table_info(' + tb + ')').all().map((c) => c.name)); } catch (e) { cols = null; }
+  if (cols && !cols.has('is_test')) return '';
+  return ' AND (' + String(D.TEST_FILTER_SQL || "CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, a + '.is_test') + ') ';
 }
 
 // 2026-12-24 (قرار main): الغياب المسموح لازم يكون صريح ومعلَّم — ممنوع جدول غايب يطلع صفر في السكوت.
@@ -129,7 +140,10 @@ function build(opts) {
   // 2026-12-19 (مراجعة أمنية — بند 22 + قرار محمد): الفاتورة هي المرجع في الضريبة. أي نقلة ليها فاتورة صادرة،
   //   الدفتر بياخد أرقامها (الإجمالي/الضريبة/الصافي) بدل ما يحسبها لوحده — عشان مايبقاش لنفس النقلة رقمين.
   const _invOf = new Map();
-  try { for (const _iv of D.db.prepare("SELECT op_code, invoice_no, subtotal, vat_amount, total FROM invoices WHERE status IN ('صادرة','مدفوعة') AND COALESCE(op_code,'')<>''").all()) _invOf.set(String(_iv.op_code), _iv); } catch (e) {}
+  // 2026-12-25 (JOURNAL-INVOICE-SILENT): catch فاضي كان بيسيب _invOf فاضية لو قراءة الفواتير وقعت،
+  // فالدفتر يحسب الإجمالي/الضريبة لوحده بدل الفاتورة = رقمين لنفس النقلة (عكس قرار محمد ١٩ ديسمبر).
+  // noteMissingLedger: جدول غايب = مسجَّل ومعلَّم، وأي خطأ تاني بيترمي — مفيش بلع.
+  try { for (const _iv of D.db.prepare("SELECT op_code, invoice_no, subtotal, vat_amount, total FROM invoices WHERE status IN ('صادرة','مدفوعة') AND COALESCE(op_code,'')<>''").all()) _invOf.set(String(_iv.op_code), _iv); } catch (e) { noteMissingLedger('invoices', e); }
   for (const o of R.operations) {
     // قرار main ٢٢ ديسمبر ٢٠٢٦: الفاتورة الصادرة حدث محاسبي — بتتقيد حتى لو النقلة لسه بانتظار
     // الموافقة الإدارية (_due=false). قبل كده القيد كان بيتخطى تماما، فكشف العميل مايطابقش الدفتر
@@ -218,22 +232,8 @@ function build(opts) {
     const _mode = installModeOf();
     if (['on_pay', 'invoice_on_contract', 'on_due_and_pay'].includes(_mode)) {
       // FND-02: بيانات التيست برّه الدفتر — بمفتاح db.js الوحيد TEST_FILTER_SQL (is_test بيتخزن '1.0')
-      const _nt = (tb, a) => {
-        try {
-          if (typeof D.isTestEnv === 'function' && D.isTestEnv()) return '';
-          if (typeof D.testFilterOn === 'function' && !D.testFilterOn()) return '';
-          if (typeof D.hasTestCol === 'function' && !D.hasTestCol(tb)) return '';
-          // 2026-12-24: لو الجدول نفسه مفيهوش عمود is_test (زي جداول الديون) الفلتر بيتشال — مش يتضاف ويتكسر
-          try { const _hc = new Set(D.db.prepare('PRAGMA table_info(' + tb + ')').all().map((c) => c.name)); if (!_hc.has('is_test')) return ''; } catch (e) { return ''; }
-          const al = a || tb;
-          return ' AND (' + String(D.TEST_FILTER_SQL || "CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, al + '.is_test') + ') ';
-        } catch (e) {
-          // نفس قرار noTestSql: الفلتر مايتفكش لو وقع
-          const _a2 = a || tb;
-          try { console.warn('[journal] فلتر التيست وقع (أقساط) — اتطبّق الافتراضي على ' + _a2); } catch (x) { }
-          return ' AND (' + String("CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\\bis_test\\b/g, _a2 + '.is_test') + ') ';
-        }
-      };
+      // 2026-12-25: مسار واحد للفلتر (noTestSql المحصّنة) بدل نسختين — نفس السلوك ومفيش نسخة بتفك الفلتر
+      const _nt = (tb, a) => noTestSql(tb, a);
       const _plans = D.db.prepare("SELECT * FROM debt_plans WHERE status<>'ملغي'" + _nt('debt_plans')).all().map((pl) => Object.assign({}, pl, {
         installments: D.db.prepare('SELECT seq, due_date, amount, paid_amount, paid_at FROM debt_installments WHERE plan=?' + _nt('debt_installments') + ' ORDER BY seq').all(pl.code) }));
       let _invs = [];
@@ -299,4 +299,4 @@ async function route({ res, url, p, method, u, send, forbid }) {
   if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && (url.searchParams.get('show_test') === '1' || (url.searchParams.get('show_test') == null && (() => { try { const _un2 = String(u.username || '').toLowerCase(); const r2 = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un2); return !!(r2 ? r2.on_ : ['elhadidi', 'admin'].includes(_un2)); } catch (e2) { return false; } })())) })), true;
   return false;
 }
-module.exports = { route, build, list, ACC, KIND , installmentEntries, trialBalance, installModeOf, missingLedger: () => _missingLedger.slice() };
+module.exports = { route, build, list, ACC, KIND , installmentEntries, trialBalance, installModeOf, noTestSql, missingLedger: () => _missingLedger.slice() };

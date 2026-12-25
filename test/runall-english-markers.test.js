@@ -35,7 +35,7 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefi
 // ٥) run-all نفسه بقى بياخد العدّاد من _marks (مش بيعد ✓/✗ بالإيد)
 {
   const ra = fs.readFileSync(path.join(__dirname, 'run-all.js'), 'utf8');
-  ok(/require\('\.\/_marks'\)/.test(ra), 'HARNESS-ENGLISH-OK-MARKERS: run-all.js بيستورد _marks');
+  ok(/require\(['"]\.\/_marks['"]\)/.test(ra), 'HARNESS-ENGLISH-OK-MARKERS: run-all.js بيستورد _marks');
   ok(!/const pass = \(out\.match\(\/✓\/g\)/.test(ra), 'HARNESS-ENGLISH-OK-MARKERS: العدّ اليدوي العربي اتشال من run-all.js');
 }
 

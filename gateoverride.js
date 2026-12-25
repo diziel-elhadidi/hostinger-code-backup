@@ -33,6 +33,8 @@ function rows() {
 function has(u) {
   const un = norm(u && u.username);
   if (!un) return false;
+  // قرار محمد ٢٥ ديسمبر: الاستثناء بالاسم من قايمة gate_override_allow (مش بالدور)
+  try { if (require('./warngate').overrideAllowed(u)) return true; } catch (e) {}
   try {
     return !!D.db.prepare(
       "SELECT 1 FROM caps WHERE subject=? AND cap=? AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > ?) LIMIT 1"
@@ -42,11 +44,11 @@ function has(u) {
 
 function bad(msg, status) { const e = new Error(msg); e.status = status || 400; return e; }
 
-// المنح: المالك وحده، لحساب موجود بالاسم، بسبب مكتوب
+// المنح: حساب محمد بالاسم وحده (قرار ٢٥ ديسمبر — مفيش دور مالك في المسار ده)، لحساب موجود، بسبب مكتوب
 function grant({ actor, username, reason, until }) {
-  let owner = false;
-  try { owner = require('./caps').isOwner(actor); } catch (e) { owner = false; }
-  if (!owner) throw bad('منح استثناء البوابة بإيد المالك وحده.', 403);
+  let can = false;
+  try { can = require('./warngate').canEditGateAllowlist(actor); } catch (e) { can = false; }
+  if (!can) throw bad('منح استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.', 403);
   const un = norm(username);
   if (!un) throw bad('اسم الحساب مطلوب — الصلاحية بتتمنح لشخص بالاسم.');
   const why = String(reason == null ? '' : reason).trim();
@@ -59,11 +61,11 @@ function grant({ actor, username, reason, until }) {
   return { ok: true, username: un };
 }
 
-// السحب: المالك وحده، بسبب مكتوب
+// السحب: حساب محمد بالاسم وحده، بسبب مكتوب
 function revoke({ actor, username, reason }) {
-  let owner = false;
-  try { owner = require('./caps').isOwner(actor); } catch (e) { owner = false; }
-  if (!owner) throw bad('سحب استثناء البوابة بإيد المالك وحده.', 403);
+  let can = false;
+  try { can = require('./warngate').canEditGateAllowlist(actor); } catch (e) { can = false; }
+  if (!can) throw bad('سحب استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.', 403);
   const un = norm(username);
   if (!un) throw bad('اسم الحساب مطلوب.');
   const why = String(reason == null ? '' : reason).trim();

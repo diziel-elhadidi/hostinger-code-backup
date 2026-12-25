@@ -42,6 +42,8 @@ function registry() {
   } catch (e) {}
   // بند 173 (١٨ ديسمبر ٢٠٢٦): صلاحية مستقلة لتعديل الشروط — مش ضمن حق الإعدادات العام
   out.push({ cap: 'terms_edit', label: 'تعديل شروط النقل والبوليصة (terms_edit)', group: 'عقود وشروط' });
+  // UI-114: الموافقة التانية على حساب صرف مالك العربية — صلاحية شخصية، المالك وحده يمنحها لشخص بالاسم
+  try { const OA = require('./ownacct'); out.push({ cap: OA.CAP, label: OA.CAP_LABEL, group: 'مالية' }); } catch (e) { }
   // أمر-٢٧٧: استثناء بوابة الدفع — صلاحية شخصية، المالك وحده يمنحها لشخص بالاسم
   try { const GO = require('./gateoverride'); out.push({ cap: GO.CAP, label: GO.LABEL, group: 'مالية' }); } catch (e) { }
   try {

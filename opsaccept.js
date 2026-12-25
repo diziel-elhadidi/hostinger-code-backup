@@ -15,6 +15,16 @@ const PAST_START = ['تم التحميل', 'في الطريق', 'تم التسل
 const YES = 'نعم';
 const NO = 'لا';
 const WAIT_PRICE = 'بانتظار موافقة المورد على السعر';   // EX-102: وضع السعر الذي يوقف النقلة حتى موافقة المورد
+// بند PRICE-MODE-BRANCH-ON-LABEL (٢٠٢٥-١٢-٢٥): المقارنة كانت على **النص الظاهر** بالحرف، وقايمة
+// `price_modes` قابلة للتعديل من الإعدادات — فأي إعادة صياغة كانت بتكسر بوابة المورد في السكوت.
+// بنطابق بالمعنى: أي وضع فيه «انتظار» = بانتظار موافقة المورد، مع تطبيع عربي (همزات · ة/ه · مسافات).
+const _normPm = (v) => String(v == null ? '' : v).trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ');
+function isWaitPrice(v) {
+  const s = _normPm(v);
+  if (!s) return false;
+  if (s === _normPm(WAIT_PRICE)) return true;
+  return /انتظار/.test(s);
+}
 
 const COLS = [
   ['owner_ok', 'TEXT'], ['owner_ok_at', 'TEXT'], ['owner_ok_by', 'TEXT'], ['owner_ok_note', 'TEXT'],
@@ -105,7 +115,7 @@ function stateOf(o) {
   if (st === 'ملغاة') return 'canceled';
   if (PAST_START.includes(st)) return 'accepted';   //   بدأت بالفعل — تجاوزت الخطوتين
   if (!isThirdParty(o.truck)) return 'accepted';     //   مركبة الشركة: لا مالك مختلف
-  if (String(o.price_mode || '').trim() === WAIT_PRICE && o.owner_ok !== YES) return 'pending_owner';   // EX-102: بوابة المورد بتتحقق في وضع «بانتظار» بس
+  if (isWaitPrice(o.price_mode) && o.owner_ok !== YES) return 'pending_owner';   // EX-102: بوابة المورد بتتحقق في وضع «بانتظار» بس
   if (o.driver_ok !== YES) return 'pending_driver';
   return 'accepted';
 }
@@ -116,7 +126,7 @@ function startBlock(o) {
   if (!o) return null;
   if (PAST_START.includes(String(o.status || ''))) return null;
   if (String(o.driver_ok || '') === NO) return 'أنت رفضت هذه الرحلة. تواصل مع غرفة التشغيل قبل أي حركة.';
-  if (String(o.price_mode || '').trim() === WAIT_PRICE && isThirdParty(o.truck) && String(o.owner_ok || '') !== YES) return 'الرحلة بانتظار موافقة المورد على السعر — لن تبدأ قبل أن يوافق.';
+  if (isWaitPrice(o.price_mode) && isThirdParty(o.truck) && String(o.owner_ok || '') !== YES) return 'الرحلة بانتظار موافقة المورد على السعر — لن تبدأ قبل أن يوافق.';
   if (String(o.driver_ok || '') !== YES) return 'لازم تقبل الرحلة الأول من شاشة «رحلاتي» قبل ما تسجّل أي مرحلة.';
   return null;
 }
@@ -226,4 +236,4 @@ function view(o, side, code) {
   };
 }
 
-module.exports = { ensure, stateOf, label, view, decideOwner, decideDriver, isThirdParty, sidesOf, truckOf, approveAuthority, shipmentApproval, DIESEL_APPROVE_ROLES, PAST_START, startBlock };
+module.exports = { ensure, isWaitPrice, stateOf, label, view, decideOwner, decideDriver, isThirdParty, sidesOf, truckOf, approveAuthority, shipmentApproval, DIESEL_APPROVE_ROLES, PAST_START, startBlock };

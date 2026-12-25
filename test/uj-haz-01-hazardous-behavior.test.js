@@ -13,12 +13,17 @@ const D = H.D;
   const post = (b) => H.call('POST', '/api/portal/requests', { cookie, body: b });
   const row = (r) => (r.json && r.json.code) ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(r.json.code) : null;
 
+  // قرار محمد ٢٥ ديسمبر ٦:٥٨ م: المواد الخطرة مقفولة في الإطلاق — الطلب بيترفض والفلاج مقفول.
+  const HZ = require('../hazmat');
+  let threw = null;
+  try { HZ.assertAllowed(true); } catch (e) { threw = e; }
+  H.ok('الفلاج مقفول: الحارس بيرفض بضاعة خطرة', !!threw && threw.status === 400 && threw.code === 'HAZARDOUS_NOT_AVAILABLE', threw && threw.code);
+  H.ok('الحارس مابيعترضش على طلب عادي', HZ.assertAllowed(false) === true);
+
   const r1 = await post(Object.assign({}, BASE, { hazardous: true }));
-  H.ok('hazardous:true = ٢٠٠ (مش «حقل غير معروف»)', r1.status === 200, r1.status + ' · ' + String(r1.body).slice(0, 160));
-  const o1 = row(r1);
-  H.ok('التصريح اتسجل على الطلب «نعم»', !!o1 && String(o1.hazardous) === 'نعم', o1 && o1.hazardous);
-  const aud = Number(D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='request_hazardous_declared'").get().c);
-  H.ok('التصريح اتكتب في التدقيق', aud >= 1, aud);
+  H.ok('hazardous:true = ٤٠٠ مرفوض', r1.status === 400, r1.status + ' · ' + String(r1.body).slice(0, 160));
+  H.ok('الرسالة: المواد الخطرة مش متاحة', /المواد الخطرة مش متاحة/.test(String(r1.body)), String(r1.body).slice(0, 120));
+  H.ok('كود الرفض HAZARDOUS_NOT_AVAILABLE', !!(r1.json && r1.json.code === 'HAZARDOUS_NOT_AVAILABLE'), r1.json && r1.json.code);
 
   const r2 = await post(BASE);
   const o2 = row(r2);
@@ -26,5 +31,6 @@ const D = H.D;
   const r3 = await post(Object.assign({}, BASE, { hazardous: false }));
   const o3 = row(r3);
   H.ok('hazardous:false = ٢٠٠ و«لا»', r3.status === 200 && !!o3 && (!o3.hazardous || String(o3.hazardous) === 'لا'), { s: r3.status, v: o3 && o3.hazardous });
+
   H.done();
 })().catch((e) => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });

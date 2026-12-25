@@ -32,6 +32,8 @@ function pending(period) {
   const decided = new Map();
   try { for (const r of D.db.prepare('SELECT * FROM dept_escalations WHERE period=?').all(per)) decided.set(r.dept, r); } catch (e) {}
   const DP = require('./deptplan');
+  // DEPT-PLAN-ALERT (2026-12-25): لو عمود explained_at مش موجود، مفيش تفسير متتبَّع — منبلّغش صفوف كاذبة
+  if (!DP.trackingOn(D.db)) return [];
   const out = [];
   for (const p of plans) {
     let need = false, diff = null;

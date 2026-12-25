@@ -15,8 +15,10 @@ ok(/const telHref = \(v\) => \{ const d = arDigits\(String\(v \|\| ''\)\)\.repla
 // شاشة SOS: مفيش زرار اتصال — محادثة الرحلة
 ok(!/اتصال بالسائق/.test(SRC), 'شاشة SOS مافيهاش زرار «اتصال بالسائق» (بقى محادثة الرحلة)');
 // كل tel: بيتبني من رقم خام مش من regex
-const tels = SRC.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /'tel:'/.test(l));
-ok(tels.length === 2, 'tel: باقي في موضعين بس (حجوزات الويب + رقم الشركة)', tels.map(([n]) => n));
+const _noComments = SRC.replace(/\/\*[\s\S]*?\*\//g, '');   // الكومنتات مش روابط
+const tels = _noComments.split('\n').map((l, i) => [i + 1, l]).filter(([, l]) => /'tel:'/.test(l));
+// WB-03-06: روابط tel: على أرقام العملاء اتشالت بقرار («مفيش مكالمة خالص») — فاضل رابط واحد: رقم الشركة.
+ok(tels.length === 1, 'tel: باقي في موضع واحد بس (رقم الشركة) — مفيش روابط على أرقام العملاء', tels.map(([n]) => n));
 ok(tels.every(([, l]) => !/replace\(/.test(l) || /\[\^\\d\+\]/.test(l)), 'مفيش tel: بيتبني من رقم بيمر على regex غلط');
 
 console.log('\nui-002: ' + pass + ' passed, ' + fail + ' failed');

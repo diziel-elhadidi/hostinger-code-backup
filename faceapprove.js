@@ -59,7 +59,8 @@ async function route(ctx) {
       if (!ADD.includes(u.role)) throw forbid('تسجيل صورة الوجه للإدارة والأسطول');
       const b = await readBody(req); const doc = String((b && b.doc) || '').trim().slice(0, 120);
       if (!doc) throw bad('رقم مستند الصورة مطلوب — ارفع الصورة الأول');
-      { let okDoc = true; try { okDoc = !!D.db.prepare('SELECT 1 FROM documents WHERE code=? AND deleted_at IS NULL').get(doc); } catch (e) { okDoc = true; } if (!okDoc) throw bad('رقم المستند غير موجود في مستودع المستندات: ' + doc); }   // الصورة لازم تكون في المستودع فعلاً
+      // 2026-12-22 (أمر main): الحارس بيفشل مقفول — أي خطأ في الاستعلام = «مش موجود»، مش «مقبول».
+      if (!require('./docref').docRefExists(doc)) throw bad('رقم المستند غير موجود في مستودع المستندات: ' + doc);
       D.db.prepare('UPDATE drivers SET face_ref_doc=?, face_ref_approved=NULL, face_ref_note=NULL WHERE code=?').run(doc, code);
       D.audit(u.username, 'face_doc', 'drivers', code, { doc }); D.bump();
       return send(res, 200, { ok: true, state: 'pending', doc }), true;

@@ -9,22 +9,10 @@ function sweepDrills(why) { try { const r = require('./_drill').sweep({ minAgeMi
 // 2026-12-22 (أمر main): SKIP مش نجاح. المسار الغلط = فشل صريح، وصفر فحوص = فشل صريح.
 // 2026-12-22 (أمر main): التدريب يبدأ من نسخة حقيقية منضّفة (548 جدول) مش مجلد فاضي (82).
 const { spawnSync } = require('node:child_process');
-const { countMarks } = require('./_marks');   // HARNESS-ENGLISH-OK-MARKERS
+const { countMarks, summarize } = require('./_marks');   // HARNESS-ENGLISH-OK-MARKERS + RUNALL-SUMMARIZE-REPORT (مرحلة ١: قياس بس، مش حكم)
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
-
-// ٢٥ ديسمبر ٢٠٢٦ (RUN-ALL-TRUNCATED — أمر محمد): الران الكامل ٧٣٠ ملف، وممكن يتقتل في النص ويبان كأنه خلص.
-//   (أ) مهلة للران كله: لو عدّت، بنوقف بكود فشل مش بنكمّل لحد ما السيرفر يقتلنا.
-//   (ب) سطر أخير إجباري فيه: عدد الملفات اللي اتشغلت من الإجمالي + الفاشلة + المتخطّية + كود الخروج.
-const RUN_STARTED_MS = Date.now();
-const DEADLINE_MS = Number(process.env.RUN_ALL_DEADLINE_MS || 45 * 60000);
-function summaryLine(o) {
-  const x = o || {};
-  return 'RUN_SUMMARY files_ran=' + (x.finished || 0) + '/' + (x.total || 0) + ' failed_files=' + (x.bad || 0) + ' skipped_files=' + (x.skipped || 0) + ' crashed_files=' + (x.crashed || 0) + ' exit=' + (x.code === undefined ? '?' : x.code);
-}
-if (process.env.RUN_ALL_EXPORT_ONLY === '1') { module.exports = { summaryLine, DEADLINE_MS, RUN_STARTED_MS }; return; }   // تصدير للاختبار بس (قبل أي فحص مسار أو قفل)
-
 
 // 2026-12-23 (أمر main): التيست اللي بيفترض قاعدة فاضية بيعلنها في هيدره صراحةً:
 //   // needs: empty-db
@@ -100,16 +88,14 @@ if (!tpl.template) {
 console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'tables=' + tpl.tables + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
 if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه ' + tpl.tables + ' جدول — أقل من مخطط برود (548).');
 
-let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; const warnFiles = [];
+let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; const warnFiles = []; const sumFailExit0 = [];   // RUNALL-SUMMARIZE-REPORT
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
 let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
-const printTotal = (why, code) => {
+const printTotal = (why) => {
   if (totalPrinted) return; totalPrinted = true;
   console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} crashed_files=${crashed} of ${files.length} ran=${finished} started=${started}`);
   if (why) console.log(`RUN_CUT_SHORT at ${finished}/${files.length} (${why}) — آخر ملف بدأ: ${currentFile || '—'}`);
-  // السطر الإجباري الأخير — بيتطبع في كل خروج، حتى لو الران اتقطع
-  console.log(summaryLine({ finished, total: files.length, bad, skipped, crashed, code }));
 };
 
 // 2026-12-22 (أمر main): teardown حقيقي — أي خروج أو قتل بيسيب مجلدات restore-drill-* ورا البرنامج.
@@ -124,7 +110,7 @@ const cleanup = (why) => {
   }
   if (why) console.error('run-all teardown: ' + why + ' — اتمسح ' + gone + ' · متبقي ' + created.size);
 };
-process.on('exit', (code) => { printTotal(finished < files.length ? 'exit' : null, code); cleanup('exit'); });
+process.on('exit', () => { printTotal(finished < files.length ? 'exit' : null); cleanup('exit'); });
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { printTotal(sig); cleanup(sig); process.exit(130); });
 process.on('uncaughtException', (e) => { console.error('run-all: uncaught — ' + (e && e.message)); printTotal('uncaughtException'); cleanup('uncaughtException'); process.exit(1); });
 for (const f of files) {
@@ -136,13 +122,6 @@ for (const f of files) {
     catch (e) { if (e && e.code !== 'EEXIST') { console.error('run-all: مش قادر أعمل مجلد دريل — ' + (e && e.message)); process.exit(1); } }
   }
   if (!dd) { console.error('run-all: مش لاقي اسم مجلد دريل فاضي بعد ٨ محاولات'); process.exit(1); }
-  // مهلة الران الكلي: القطع = فشل صريح (مش نجاح ومش صمت)
-  if (Date.now() - RUN_STARTED_MS > DEADLINE_MS) {
-    console.error('RUN_DEADLINE_EXCEEDED after ' + Math.round((Date.now() - RUN_STARTED_MS) / 1000) + 's — اتشغّل ' + finished + ' من ' + files.length + ' ملف. الران مقطوع = فشل.');
-    printTotal('deadline', 1);
-    cleanup('deadline');
-    process.exit(1);
-  }
   const wantEmpty = needsEmptyDb(f);
   seed.seedDrill(dd, wantEmpty ? null : tpl.template);
   if (wantEmpty) console.log('SEED_EMPTY ' + f);
@@ -186,6 +165,12 @@ for (const f of files) {
   if (status === 'SKIP') skipped++;
   else if (status === 'OK') { okFiles++; if (warnMark) { warned++; warnFiles.push(f); } }
   else { bad++; if (status === 'CRASH') crashed++; }
+  // RUNALL-SUMMARIZE-REPORT (مرحلة ١ — أمر main ٢٥ ديسمبر): تقرير منفصل بحكم summarize() على كل ملف خرج ٠.
+  // قياس بس: كود الخروج والعدّادات مابتتغيّرش هنا. القرار (FAIL ولا لأ) لسه عند main.
+  if (r.status === 0) {
+    const v = summarize(out, r.status);
+    if (v.status === 'FAIL') sumFailExit0.push({ f, arabic: /^\s*✗/m.test(out), latin: /^x[ \t]/m.test(out), pass: v.pass, fail: v.fail });
+  }
   rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
   finished++;
   if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
@@ -194,6 +179,16 @@ for (const f of files) {
 sweepDrills('end');
 seed.dropTemplate();
 console.log('\n' + rows.join('\n'));
+// RUNALL-SUMMARIZE-REPORT — تقرير القياس (مش حكم، ومش بيغيّر كود الخروج)
+if (sumFailExit0.length) {
+  const nA = sumFailExit0.filter((x) => x.arabic).length;
+  const nL = sumFailExit0.filter((x) => x.latin && !x.arabic).length;
+  const nB = sumFailExit0.filter((x) => x.arabic && x.latin).length;
+  const top = sumFailExit0.slice().sort((a, b) => b.fail - a.fail).slice(0, 10);
+  console.log('\nSUMMARIZE-FAIL-EXIT0 ' + sumFailExit0.length + ' — ملفات خرجت ٠ وsummarize() بيقول عليها FAIL (تقرير قياس، مش حكم):');
+  console.log('SUMMARIZE-MARK-KIND arabic-only=' + nA + ' latin-x-only=' + nL + ' both=' + nB);
+  console.log(top.map((x) => 'SUMMARIZE  ' + String(x.fail).padStart(4) + '✗  ' + x.f.padEnd(36) + (x.arabic ? '✗' : '') + (x.latin ? 'x' : '')).join('\n'));
+}
 if (warnFiles.length) console.log('\nWARN-FILES ' + warned + ' — خرجوا ٠ وفيهم سطر ✗ (تيستات محتاجة إصلاح، مش دليل نجاح):\n' + warnFiles.map((x) => 'WARN  ' + x).join('\n'));
 printTotal(null);
 

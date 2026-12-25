@@ -48,7 +48,10 @@ test('invoices بقت بتقرا نسبة النقلة (مش ثابت single)', 
   const src = fs.readFileSync(path.join(ROOT, 'invoices.js'), 'utf8');
   // 2026-12-25: برود (MONEY-CATCH-1222) نقل نفس الاستدعاء لـinvoicesplit.resolveOrThrow — نفس الوظيفة
   // (نسب النقلة مش نسب الإعدادات) بعقد أقوى: الفشل يوقف الحساب بدل catch صامت بيرجّع null.
-  assert.ok(src.includes("require('./invoicesplit').resolveOrThrow(opCode)"), 'الفاتورة لسه مش بتقرا النسبة الخاصة');
+  // فرعنا بيقرا النسبة من tripsplit.resolve (invoicesplit لسه مش موجود عندنا) — المهم إن النسبة الخاصة بتتقرا،
+  // والفشل بيتسجّل مش بيتبلع في السكوت.
+  assert.ok(/require\('\.\/tripsplit'\)\.resolve\(opCode\)/.test(src), 'الفاتورة لسه مش بتقرا النسبة الخاصة');
+  assert.ok(src.includes('invoice_trip_rates_failed'), 'فشل قراءة نسب النقلة بيتسجّل في التدقيق');
   assert.ok(!/return require\('\.\/tripsplit'\)\.resolve\(opCode\); \} catch \(e\) \{ return null; \}/.test(src), 'مفيش catch صامت بيرجّع null');
 });
 

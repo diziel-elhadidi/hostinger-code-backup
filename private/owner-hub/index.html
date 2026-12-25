@@ -114,6 +114,9 @@
 const $ = (id) => document.getElementById(id);
 const err = (m) => { $('err').textContent = m || ''; };
 const dash = (v) => (v === null || v === undefined || v === '' ? '—' : v);
+// UI-121: أي قيمة جاية من السيرفر بتتدخل قالب HTML لازم تتنضف — الأسماء واللوحات بيكتبها المستخدم.
+const esc = (v) => String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dashE = (v) => esc(dash(v));
 const fmtDate = (s) => { if (!s) return '—'; const m = String(s).slice(0, 10).split('-'); return m.length === 3 ? `${m[2]}/${m[1]}/${m[0]}` : '—'; };
 const fmtTime = (s) => { if (!s) return '—'; const d = new Date(s); if (isNaN(d)) return '—'; const p = (n) => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const money = (v) => (v === null || v === undefined || v === '' ? '—' : Number(v).toLocaleString('en-US') + ' ج.م');
@@ -133,12 +136,14 @@ async function api(p, opts) {
   return j;
 }
 const curMonth = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
+let REQ_ROWS = [];   // UI-120: صفوف طلبات السواقين — عشان تأكيد فك الربط يسمّي السواق والعربية
 
 async function loadReq() {
   err('');
   try {
     const j = await api('driver-req/all');
     const rows = j.rows || [];
+    REQ_ROWS = rows;
     $('r-pend').textContent = rows.filter((x) => x.status === 'pending').length;
     $('r-acc').textContent = rows.filter((x) => x.status === 'accepted').length;
     $('r-exp').textContent = rows.filter((x) => x.status === 'expired').length;
@@ -150,8 +155,8 @@ async function loadReq() {
         ? `<button class="ghost" onclick="unlinkReq(${x.id})">فك الربط</button>`
         : x.status === 'pending' ? `<button class="ghost" onclick="cancelReq(${x.id})">إلغاء</button>` : '—';
       return `<tr>
-        <td>${dash(x.driver_name)}<div class="mut" style="font-size:12px">${dash(x.driver_phone)}</div></td>
-        <td>${lic}</td><td>${dash(x.plate)}</td><td>${dash(x.party_name)}</td>
+        <td>${dashE(x.driver_name)}<div class="mut" style="font-size:12px">${dashE(x.driver_phone)}</div></td>
+        <td>${lic}</td><td>${dashE(x.plate)}</td><td>${dashE(x.party_name)}</td>
         <td><span class="pill ${st.c}">${st.ar}</span></td>
         <td>${x.status === 'pending' ? left(x.minutes_left) : '—'}</td>
         <td>${fmtTime(x.created_at)}</td><td>${fmtTime(x.expires_at)}</td><td>${btn}</td></tr>`;
@@ -161,7 +166,13 @@ async function loadReq() {
 
 async function unlinkReq(id) {
   err('');
-  try { await api('driver-req/' + id + '/unlink', { method: 'POST', body: JSON.stringify({ reason: 'فك ربط من شاشة الملاك' }) }); loadReq(); }
+  const r = (REQ_ROWS || []).find((x) => x.id === id) || {};
+  const who = (r.driver_name || 'السواق') + ' من ' + (r.plate || 'العربية');
+  const why = prompt('سبب فك ربط ' + who + ' (بيتسجل في سجل التدقيق باسمك ووقته):', '');
+  if (why === null) return;
+  if (!String(why).trim()) return err('لازم تكتب سبب فك الربط');
+  if (!confirm('فك ربط ' + who + '؟ السواق مش هيشوف العربية دي تاني.')) return;
+  try { await api('driver-req/' + id + '/unlink', { method: 'POST', body: JSON.stringify({ reason: String(why).trim() }) }); loadReq(); }
   catch (e) { err(e.message); }
 }
 async function cancelReq(id) {
@@ -179,7 +190,7 @@ async function loadInc() {
     const rows = j.owners || [];
     $('inc-total').textContent = 'إجمالي المستحق: ' + money(j.total_amount);
     $('inc-rows').innerHTML = rows.length ? rows.map((o) => `<tr>
-      <td>${dash(o.name)}</td><td class="num">${dash(o.trips)}</td><td class="num">${dash(o.trucks)}</td>
+      <td>${dashE(o.name)}</td><td class="num">${dashE(o.trips)}</td><td class="num">${dashE(o.trucks)}</td>
       <td>${o.awards.length ? o.awards.map((a) => `${a.threshold}+ (${money(a.amount)})`).join(' · ') : '—'}</td>
       <td class="num">${money(o.total)}</td>
       <td>${o.total ? '<span class="pill p-warn">مستحق — مش مصروف</span>' : '—'}</td></tr>`).join('')
@@ -195,7 +206,7 @@ async function loadCac() {
     const j = await api('acq-cost?month=' + encodeURIComponent(m));
     const rows = j.rows || [];
     $('cac-rows').innerHTML = rows.length ? rows.map((r) => `<tr>
-      <td>${dash(r.channel)}</td><td class="num">${money(r.spend)}</td><td class="num">${r.clients}</td>
+      <td>${dashE(r.channel)}</td><td class="num">${money(r.spend)}</td><td class="num">${r.clients}</td>
       <td class="num">${r.cac === null ? '—' : money(r.cac)}</td></tr>`).join('')
       : '<tr><td colspan="4" class="empty">مفيش بيانات في الشهر ده</td></tr>';
   } catch (e) { err(e.message); }
@@ -209,9 +220,9 @@ async function loadRef() {
     $('f-due').textContent = j.due;
     const rows = j.rows || [];
     $('ref-rows').innerHTML = rows.length ? rows.map((r) => `<tr>
-      <td>${dash(r.name)}</td>
-      <td><span class="pill ${r.status === 'نشط' ? 'p-ok' : 'p-warn'}">${dash(r.status)}</span></td>
-      <td class="num">${dash(r.trucks)}</td>
+      <td>${dashE(r.name)}</td>
+      <td><span class="pill ${r.status === 'نشط' ? 'p-ok' : 'p-warn'}">${dashE(r.status)}</span></td>
+      <td class="num">${dashE(r.trucks)}</td>
       <td>${r.last_at ? fmtDate(r.last_at) : '—'}</td>
       <td class="num">${r.days_since === null ? '—' : r.days_since + ' يوم'}</td>
       <td>${r.due ? '<span class="pill p-warn">' + (r.reasons[0] || 'مستحقة') + '</span>' : '—'}</td>
@@ -231,8 +242,8 @@ async function loadPho() {
     const j = await api('truck-photos');
     const rows = j.trucks || [];
     $('pho-rows').innerHTML = rows.length ? rows.map((t) => `<tr>
-      <td>${dash(t.plate)}</td>
-      <td><span class="pill ${t.complete ? 'p-ok' : 'p-warn'}">${dash(t.status)}</span></td>
+      <td>${dashE(t.plate)}</td>
+      <td><span class="pill ${t.complete ? 'p-ok' : 'p-warn'}">${dashE(t.status)}</span></td>
       <td class="num">${t.percent}%</td>
       <td>${t.missing.length ? t.missing.join(' · ') : '—'}</td></tr>`).join('')
       : '<tr><td colspan="4" class="empty">مفيش عربيات مسجلة</td></tr>';

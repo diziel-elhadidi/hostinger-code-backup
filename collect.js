@@ -97,7 +97,11 @@ function opCollected() {
   const m = new Map();
   try {
     for (const r of x.db.prepare("SELECT l.operation, SUM(l.net) s FROM ledger l WHERE l.type='تحصيل من عميل' AND COALESCE(l.void,'')<>'نعم' AND COALESCE(l.review,'')='معتمد' AND COALESCE(l.operation,'')<>''" + x.noTest('ledger', 'l') + " GROUP BY l.operation").all()) m.set(String(r.operation), N(r.s));
-  } catch (e) { }
+  } catch (e) {
+    // بند COLLECT-OPCOLLECTED-SILENT (2026-12-25): كان catch فاضي — قراءة الدفتر لو فشلت بترجع خريطة
+    // فاضية، فالتحصيل بيطلع صفر والفلوس اللي متحصّلة بتظهر ناقصة في السكوت. fail-closed زي باقي الملف.
+    const _u3 = unavailable('opCollected.ledger', e); if (_u3) throw _u3;
+  }
   return m;
 }
 function deliveredOps(from, to) {
@@ -165,8 +169,9 @@ function ops(period, onlyNoDue) {
     for (const r of DB().db.prepare("SELECT op_code, total FROM invoices WHERE COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND COALESCE(op_code,'')<>'' AND issue_date >= ? AND issue_date <= ?" + DB().noTest('invoices', 'invoices')).all(p.from, p.to)) {
       const k = String(r.op_code); invByOp.set(k, (invByOp.get(k) || 0) + N(r.total));
     }
-  } catch (e) { process.stderr.write('collect: قراءة فواتير النقلات فشلت\n'); }
-  const out = rows.map((o) => {
+  } catch (e) {   // 2026-12-25 (COLLECT-FAIL-LOUD): كان بيكتب على stderr بس ويسيب invByOp فاضية — كل نقلة «مش مفوترة» في السكوت
+    const _uo = unavailable('ops.invoices', e); if (_uo) throw _uo;
+  }  const out = rows.map((o) => {
     const invTotal = invByOp.get(String(o.code)) || 0;
     const due = N(o.c_amt) || N(o.client_price) || N(invTotal) || N(o.qty_plan) * N(o.c_rate);   // آخر حل: الكمية × النولون لما السعر المحسوب مش متاح
     const got = coll.get(String(o.code)) || 0;
@@ -216,7 +221,10 @@ function status(partyCode) {
     });
   }).sort((a, b) => b.overdue - a.overdue);
   // UJ-INSTALL (2026-12-22): القسط المتأخر بيظهر في المديونيات جنب الفواتير
-  try { const IN = require('./debtplans'); for (const row of list) { const od = IN.overdueOf(row.party); if (od.amount > 0) { row.installments_overdue = od.amount; row.overdue = R2(row.overdue + od.amount); } } } catch (e) {}
+  // 2026-12-25 (COLLECT-FAIL-LOUD): الـcatch الفاضي كان بيسقّط القسط المتأخر من مديونية العميل بصمت —
+  // يعني عميل متأخر عليه أقساط يبان نضيف، وحارس إيقاف الخدمة يعديه. نفس قاعدة باقي القراءات في الملف.
+  try { const IN = require('./debtplans'); for (const row of list) { const od = IN.overdueOf(row.party); if (od.amount > 0) { row.installments_overdue = od.amount; row.overdue = R2(row.overdue + od.amount); } } }
+  catch (e) { const _ui = unavailable('status.installments', e); if (_ui) throw _ui; }
   const totals = list.reduce((a, r) => ({ outstanding: R2(a.outstanding + r.outstanding), overdue: R2(a.overdue + r.overdue), suspended: a.suspended + (r.suspended ? 1 : 0) }), { outstanding: 0, overdue: 0, suspended: 0 });
   return { today, mode: c.service_stop_mode, days: c.service_stop_days, min_amount: c.service_stop_min_amount, clients: list, totals, rules: { service_stop_days: c.service_stop_days, service_stop_min_amount: c.service_stop_min_amount } };
 }
@@ -379,13 +387,14 @@ function supplierPayDecision(lookup) {
 }
 
 // ---- بوابة الائتمان (2026-12-23 · أمر main) ---------------------------------
-// الإعداد credit_gate_mode: off (افتراضي) | warn | block.
-// الافتراضي off لأن حد الائتمان الافتراضي صفر (قرار محمد 230447727: الحد بيتحدد لكل عميل)
-// — تشغيل المنع على صفر بيقفل كل طلب جديد.
+// الإعداد credit_gate_mode: block (افتراضي) | warn | off.
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٢ م — «منع فوق الحد»): الافتراضي منع، مش تحذير.
+// الائتمان صفر = مفيش بوابة خالص (credit-gate.evaluate بيرجّع مسموح من أول سطر)، فالمنع الافتراضي
+// ما بيقفلش العملاء الجداد. القيمة الغلط في الإعداد بترجع للافتراضي (منع) — مش تفتح بالغلط.
 function creditMode() {
-  let m = 'off';
-  try { const s = DB().getSettings() || {}; m = String(s.credit_gate_mode || 'off').trim().toLowerCase(); } catch (e) { m = 'off'; }
-  return (m === 'warn' || m === 'block') ? m : 'off';
+  let m = 'block';
+  try { const s = DB().getSettings() || {}; m = String(s.credit_gate_mode == null ? 'block' : s.credit_gate_mode).trim().toLowerCase(); } catch (e) { m = 'block'; }
+  return (m === 'warn' || m === 'block' || m === 'off') ? m : 'block';
 }
 // الأرقام والسبب — مش بترمي. reason = null يعني مسموح.
 function creditCheck(clientCode, order, opts) {

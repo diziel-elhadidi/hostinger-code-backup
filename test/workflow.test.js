@@ -136,7 +136,8 @@ ok(/url\.searchParams\.get\('limit'\)/.test(server) && /url\.searchParams\.get\(
 const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 ok(/else if \(k === 'workflow'/.test(app), 'الراوت في الواجهة موجود');
 ok(/\['workflow', 'سير العمل'\]/.test(app), 'الشاشة في القايمة باسم «سير العمل»');
-ok(/'النظام', \['docs', 'workflow'/.test(app), 'الشاشة جوه قسم «النظام»');
+const _sysK = ((app.match(/\['النظام',\s*\[([^\]]*)\]/) || [])[1] || '').split(',').map(x => x.trim().replace(/^'|'$/g, ''));
+ok(_sysK.slice(0, 2).join('|') === 'docs|workflow', 'الشاشة جوه قسم «النظام»', _sysK.slice(0, 3));
 ok(/m\.user\.role === 'reviewer' \? \['dashboard','workflow'/.test(app), 'المراجع شايف الشاشة');
 const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
 ok(/<script src="\/workflow\.js\?v=/.test(html), 'ملف الشاشة متحمّل في index.html');

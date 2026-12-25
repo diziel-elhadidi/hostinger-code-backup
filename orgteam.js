@@ -54,7 +54,9 @@ const isMember = (u) => {
   // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
   const g = require('./warngate').gate('orgteam', !m, (u && u.username) || '', { member: m });
   if (g.ok === false) return false;
-  return m || !!g.would_block;
+  // منع دائم — قرار محمد ٢٥ ديسمبر: في وضع warn كان `m || would_block` بيرجّع true،
+  // يعني غير العضو بيتعامل كعضو فريق (تغيير صلاحية في وضع «تحذير»). التحذير مش بيغيّر العضوية.
+  return m;
 };
 // قرار main (٢٠ ديسمبر): المراجع بيشوف أرقام مجمعة ونقلة بعينها — مش كشف بكل سطر
 const isReviewerOnly = (u) => { const p = raw(u); return p.member === true && p.finance_read === true && p.accountant !== true; };

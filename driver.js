@@ -114,7 +114,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!['جاري التنفيذ', 'تم التحميل'].includes(String(o2.status || ''))) throw bad('تسجيل الوصول متاح بعد ما تبدأ الرحلة وقبل ما تأكد التحميل');
       if (o2.load_arrived_at) return send(res, 200, { ok: true, already: true, load_arrived_at: o2.load_arrived_at }), true;
       const _at = new Date().toISOString();
-      D.tx(() => D.update('operations', _code, { load_arrived_at: _at, load_time_source: 'driver_web' }, u.username));
+      // UI-017 (2026-12-25): كان بيكتب load_time_source — عمود مش على برود ولا في schema.sql ⇒ 500 لكل ضغطة «وصلت للتحميل»
+      D.tx(() => D.update('operations', _code, { load_arrived_at: _at }, u.username));
       try { D.audit(u.username, 'arrive_load', 'operations', _code, { at: _at, lat: (+b.lat || null), lng: (+b.lng || null) }); } catch (e) {}
       return send(res, 200, { ok: true, load_arrived_at: _at }), true;
     }
@@ -157,6 +158,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
           stage_clock: (() => { try { return require('./driver-stage-events').stageTimesFor(D.db, cur.code); } catch (e) { return { source: null, times: {}, skew_s: {}, warn: [] }; } })(),
           weigh: (() => { try { const WM = require('./weighmatch'); const d = WM.diffOf(cur); const st = d.out === true ? 'pending_approval' : (d.out === false ? 'ok' : 'no_data');
             return { tolerance: d.tol, load_kg: d.load, unload_kg: d.unload, diff_kg: d.diff, allowed_kg: d.allowed, state: st, label: st === 'pending_approval' ? 'مستنية موافقة' : (st === 'ok' ? 'مطابقة' : 'لا يوجد وزن بعد') }; } catch (e) { return null; } })() }) : null, history: ops.filter(o => o !== cur).slice(0, 30).map(o => Object.assign(tripView(c, o, _plc), { accept: OA.view(o, 'driver', d.code) })),
+        // UI-148 (قرار محمد ٢٥ ديسمبر): السيرفر كان بيختار رحلة جارية واحدة والباقي — حتى الجديدة المستنية قبولك —
+        //   كان بيتحط تحت «السابقة» من غير زرار قبول. دلوقتي المستني قبولك بيتبعت في قايمة لوحدها مع زرار.
+        waiting: (() => { try { return ops.filter((o) => (!cur || o.code !== cur.code) && String(o.driver || '') === String(d.code) && !TR.ACTIVE.includes(o.status)).map((o) => Object.assign(tripView(c, o, _plc), { accept: OA.view(o, 'driver', d.code) })).filter((o) => o.accept && o.accept.can_act); } catch (e) { return []; } })(),
         invites, stats: { total: ops.filter(o => o.status !== 'ملغاة').length, month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length } }), true;
     }
     if (p[1] === 'points' && method === 'POST') {
@@ -493,7 +497,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         return send(res, 200, { ok: true }), true;
       }
     }
-    throw nf();
+    return false;   // DRIVER-ROUTER-SWALLOWS-NAMESPACE (2026-12-22): كان throw nf() فبيبلع كل راوتر متسجل بعده على /driver/* (custodyack كان dead code)
   }
   if (p[0] === 'driver-links') {   // 2026-12-11 (EX-000020): ربط السواق بالعربيات من شاشة الموظفين — الجدول كان بيتكتب من تطبيق السواق وبوابة المورد بس
     const MGRS = ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'];

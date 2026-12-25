@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92684,
+   "ui": 92849,
    "enum": 1
   },
   "counts": {
-   "total": 18285,
+   "total": 18450,
    "error": 2082,
-   "ui": 15919,
+   "ui": 16084,
    "enum": 148
   }
  },
@@ -10179,7 +10179,7 @@
    "src": "ui"
   },
   "ui.1597": {
-   "ar": "المسؤولية عن البضاعة\n\n١. ديزل وسيط شحن بين الشاحن والجهة المشغّلة وهي الناقل، وليست ناقلًا. النقل بتنفّذه الجهة المشغّلة المذكورة في هذه البوليصة.\n٢. الجهة المشغّلة مسؤولة عن البضاعة من وقت استلامها من الشاحن حتى تسليمها للمرسل إليه بنفس الحالة والعدد أو الوزن المثبت في هذه البوليصة.\n٣. مسؤولية ديزل مقصورة على التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.\n٤. أي عجز أو تلف أو ضياع يُثبت كتابةً على هذه البوليصة وقت الاستلام مع الكمية والسبب والصور، ويُخطر به ديزل كتابةً خلال ٧ أيام من التسليم، وتُوجّه المطالبة إلى الجهة المشغّلة وتأمينها. ولا يُعتد بأي مطالبة لم تُثبت وقت الاستلام أو لم تُخطر في الميعاد.\n٥. رقم وثيقة تأمين البضاعة بيتكتب على هذه البوليصة، ولو مفيش وثيقة بيوقّع الناقل إقرار تحمّل المسؤولية قبل الإسناد. المطالبة بتتوجه للجهة المشغّلة وتأمينها، وديزل تتعاون في استكمال مستنداتها وليست مسؤولة عن قرار شركة التأمين.\n٦. لا شيء في هذه البوليصة يعفي من المسؤولية المترتبة على الغش أو الخطأ الجسيم.",
+   "ar": "المسؤولية عن البضاعة\n\n١. ديزل وسيط شحن بين الشاحن والجهة المشغّلة وهي الناقل، وليست ناقلًا. النقل تنفّذه الجهة المشغّلة المذكورة في هذه البوليصة.\n٢. الجهة المشغّلة مسؤولة عن البضاعة من وقت استلامها من الشاحن حتى تسليمها للمرسل إليه بنفس الحالة والعدد أو الوزن المثبت في هذه البوليصة.\n٣. مسؤولية ديزل مقصورة على التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.\n٤. أي عجز أو تلف أو ضياع يُثبت كتابةً على هذه البوليصة وقت الاستلام مع الكمية والسبب والصور، ويُخطر به ديزل كتابةً خلال ٧ أيام من التسليم، وتُوجّه المطالبة إلى الجهة المشغّلة وتأمينها. ولا يُعتد بأي مطالبة لم تُثبت وقت الاستلام أو لم تُخطر في الميعاد.\n٥. التأمين على البضاعة اختيار الشاحن، وإن وُجد يُكتب رقم وثيقته على البوليصة. ديزل تتعاون في استكمال مستندات المطالبة، وليست طرفًا فيها ولا مسؤولة عن قرار شركة التأمين.\n٦. لا شيء في هذه البوليصة يعفي من المسؤولية المترتبة على الغش أو الخطأ الجسيم.",
    "en": "Liability for the cargo 1. Diziel is a freight broker between the shipper and the operating carrier, and is not a carrier. Carriage is performed by the operating carrier named in this bill of lading. 2. The operating carrier is responsible for the cargo from receipt from the shipper until delivery to the consignee in the same condition and count or weight stated in this bill of lading, within the value declared in the bill of lading. 3. Diziel's liability is limited to verifying the carrier's, driver's and vehicle's documents, following up the trip, and documenting the cargo's condition in photos at loading and delivery; it assists the customer in claiming against the carrier or the insurer, and suspends the carrier's dues for the trip until the claim is settled. Diziel is answerable for its own fault only, such as failure to verify or providing incorrect data, and liability shall be determined in accordance with the law. 4. Any shortage, damage or loss must be recorded in writing on this bill of lading at the time of receipt with the quantity, cause and photos, and notified to Diziel in writing within 7 days of delivery; the claim is directed to the operating carrier and its insurer. No claim not recorded at receipt or not notified within that period will be accepted. 5. Cargo insurance is the shipper's choice; where taken, the policy number is written on this bill of lading. Diziel assists in completing claim documents but is not a party to the claim and is not responsible for the insurer's decision. 6. Nothing in this bill of lading exempts from liability arising from fraud or gross negligence.",
    "src": "ui"
   },
@@ -75686,7 +75686,7 @@
   },
   "enum.TRIP_TYPES.INTL": {
    "ar": "نقل دولي",
-   "en": "International haul",
+   "en": "International",
    "src": "enum",
    "category": "trip_types",
    "code": "INTL"
@@ -75707,7 +75707,7 @@
   },
   "enum.QTY_UNITS.TON": {
    "ar": "طن",
-   "en": "Ton",
+   "en": "t",
    "src": "enum",
    "category": "qty_units",
    "code": "TON"
@@ -75749,14 +75749,14 @@
   },
   "enum.TRUCK_TYPES.CURTAIN": {
    "ar": "تريلا ستارة",
-   "en": "Curtain-side trailer",
+   "en": "Curtain trailer",
    "src": "enum",
    "category": "truck_types",
    "code": "CURTAIN"
   },
   "enum.TRUCK_TYPES.BOX": {
    "ar": "تريلا جوانب (صندوق)",
-   "en": "Box trailer",
+   "en": "Side-wall trailer (box)",
    "src": "enum",
    "category": "truck_types",
    "code": "BOX"
@@ -75777,7 +75777,7 @@
   },
   "enum.TRUCK_TYPES.REEFER": {
    "ar": "تريلا مبردة",
-   "en": "Refrigerated trailer",
+   "en": "Reefer trailer",
    "src": "enum",
    "category": "truck_types",
    "code": "REEFER"
@@ -75791,7 +75791,7 @@
   },
   "enum.TRUCK_TYPES.LOWBED": {
    "ar": "تريلا لوبد (معدات ثقيلة)",
-   "en": "Lowbed (heavy equipment)",
+   "en": "Lowbed trailer (heavy equipment)",
    "src": "enum",
    "category": "truck_types",
    "code": "LOWBED"
@@ -75805,14 +75805,14 @@
   },
   "enum.TRUCK_TYPES.CAR_CARRIER": {
    "ar": "تريلا سيارات (ناقلة)",
-   "en": "Car carrier",
+   "en": "Car carrier trailer",
    "src": "enum",
    "category": "truck_types",
    "code": "CAR_CARRIER"
   },
   "enum.TRUCK_TYPES.DINA": {
    "ar": "دينا",
-   "en": "Dina light truck",
+   "en": "Dyna",
    "src": "enum",
    "category": "truck_types",
    "code": "DINA"
@@ -75826,14 +75826,14 @@
   },
   "enum.TRUCK_TYPES.JUMBO": {
    "ar": "جامبو",
-   "en": "Jumbo truck",
+   "en": "Jumbo",
    "src": "enum",
    "category": "truck_types",
    "code": "JUMBO"
   },
   "enum.TRUCK_TYPES.CRANE": {
    "ar": "ونش / رافعة",
-   "en": "Crane",
+   "en": "Winch / crane",
    "src": "enum",
    "category": "truck_types",
    "code": "CRANE"
@@ -75875,21 +75875,21 @@
   },
   "enum.CROSSINGS.RAFAH": {
    "ar": "رفح",
-   "en": "Rafah crossing",
+   "en": "Rafah",
    "src": "enum",
    "category": "crossings",
    "code": "RAFAH"
   },
   "enum.CROSSINGS.SALLUM": {
    "ar": "السلوم",
-   "en": "Sallum crossing",
+   "en": "El Sallum",
    "src": "enum",
    "category": "crossings",
    "code": "SALLUM"
   },
   "enum.CROSSINGS.TABA": {
    "ar": "طابا",
-   "en": "Taba crossing",
+   "en": "Taba",
    "src": "enum",
    "category": "crossings",
    "code": "TABA"
@@ -87260,14 +87260,14 @@
   },
   "enum.QTY_UNITS.DAY": {
    "ar": "يوم",
-   "en": "Day",
+   "en": "day",
    "src": "enum",
    "category": "qty_units",
    "code": "DAY"
   },
   "enum.QTY_UNITS.MONTH": {
    "ar": "شهر",
-   "en": "Month",
+   "en": "month",
    "src": "enum",
    "category": "qty_units",
    "code": "MONTH"
@@ -91208,64 +91208,429 @@
    "ar": "النقلة مقفولة ماليًا — سويتش الضريبة مايتغيّرش بعد القفل المالي. ارجع القفل بسبب موثّق الأول، وبعدها غيّره.",
    "en": "The trip is financially closed — the tax switch cannot change after the financial close. Reopen the lock with a documented reason first, then change it."
   },
-  "ui.92602": {
-   "ar": "أرسل التأهيل على الإيميل",
-   "en": "Send the qualification by email",
+  "ui.92657": {
+   "ar": "تعديل المسودة #",
+   "en": "Edit draft #",
    "src": "ui"
   },
-  "ui.92603": {
-   "ar": "بيفتح برنامج الإيميل عندك برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.",
-   "en": "Opens your email app with a ready message containing your details. No data is stored on the site.",
+  "ui.92684": {
+   "ar": "جاري تحميل اقتراحات الوكلاء…",
+   "en": "Loading agent suggestions…",
    "src": "ui"
   },
-  "ui.92604": {
-   "ar": "حساب المورد بيتعمل بعد موافقة الإدارة، والدخول بعده",
-   "en": "The supplier account is created after management approval, and signing in follows",
+  "ui.92685": {
+   "ar": "اقتراحات الوكلاء على عربياتك (",
+   "en": "Agent suggestions on your trucks (",
    "src": "ui"
   },
-  "ui.92605": {
-   "ar": "بكود بيوصلك على إيميلك",
-   "en": "with a code sent to your email",
+  "ui.92686": {
+   "ar": "مستنية قرارك)",
+   "en": "waiting for your decision)",
    "src": "ui"
   },
-  "ui.92606": {
-   "ar": "— مفيش كلمة مرور.",
-   "en": "— no password.",
+  "ui.92687": {
+   "ar": "جاري تحميل صور الزوايا…",
+   "en": "Loading the angle photos…",
    "src": "ui"
   },
-  "ui.92607": {
-   "ar": "أوافق على",
-   "en": "I agree to",
+  "ui.92688": {
+   "ar": "صور الزوايا (٥)",
+   "en": "Angle photos (5)",
    "src": "ui"
   },
-  "ui.92608": {
-   "ar": "بإرسالك الطلب، أنت موافق على",
-   "en": "By sending the request, you agree to",
+  "ui.92689": {
+   "ar": "— إجبارية قبل الاعتماد",
+   "en": "— required before approval",
    "src": "ui"
   },
-  "ui.92609": {
-   "ar": ". البيانات بتستخدم للرد على طلبك بس.",
-   "en": ". The data is used only to reply to your request.",
+  "ui.92690": {
+   "ar": "صورة — العربية مش هتتعتمد قبل ما ترفعها.",
+   "en": "Photo — the truck will not be approved until you upload it.",
    "src": "ui"
   },
-  "ui.92610": {
-   "ar": "في الحوادث الجسيمة أو حالات الخطر، اتصل بالشرطة",
-   "en": "In serious incidents or dangerous situations, call the police",
+  "ui.92691": {
+   "ar": "صورة (مش إجبارية دلوقتي).",
+   "en": "Photo (not required yet).",
    "src": "ui"
   },
-  "ui.92611": {
-   "ar": "أو الإسعاف",
-   "en": "or the ambulance",
+  "ui.92692": {
+   "ar": "كل الزوايا مرفوعة ✓",
+   "en": "All angles uploaded ✓",
    "src": "ui"
   },
-  "ui.92612": {
-   "ar": "أولًا — هذا البلاغ ليس بديلًا عنهما.",
-   "en": "first — this report is not a substitute for them.",
+  "ui.92693": {
+   "ar": "واتساب الشركة (بديل)",
+   "en": "Company WhatsApp (alternative)",
    "src": "ui"
   },
-  "ui.92613": {
-   "ar": "تحديد كلمة مرور جديدة — ديزل | New password — Diziel",
-   "en": "New password — Diziel",
+  "ui.92694": {
+   "ar": "استغاثتك مفتوحة — التشغيل شايفها، وموقعك بيتبعت كل دقيقة.",
+   "en": "Your SOS is open — operations can see it, and your location is sent every minute.",
+   "src": "ui"
+  },
+  "ui.92695": {
+   "ar": "لو حصل حادث أو خطر: اضغط الزرار. التشغيل بيوصله تنبيه فوري + حادث مفتوح + موقعك، وبيفضل يتحدّث كل دقيقة.",
+   "en": "If an accident or danger happens: press the button. Operations get an instant alert, an open incident and your location, and it keeps updating every minute.",
+   "src": "ui"
+  },
+  "ui.92696": {
+   "ar": "تبعت استغاثة للتشغيل بموقعك دلوقتي؟",
+   "en": "Send an SOS to operations with your location now?",
+   "src": "ui"
+  },
+  "ui.92697": {
+   "ar": "استغاثة — بلّغ التشغيل دلوقتي",
+   "en": "SOS — notify operations now",
+   "src": "ui"
+  },
+  "ui.92698": {
+   "ar": "رحلات مستنية قبولك (",
+   "en": "Trips waiting for your acceptance (",
+   "src": "ui"
+  },
+  "ui.92699": {
+   "ar": "ارفع إيصال مصروف طريق",
+   "en": "Upload a road-expense receipt",
+   "src": "ui"
+  },
+  "ui.92700": {
+   "ar": "الإيصال (صورة أو PDF)",
+   "en": "The receipt (image or PDF)",
+   "src": "ui"
+  },
+  "ui.92701": {
+   "ar": "+ اقترح عربية",
+   "en": "+ Suggest a truck",
+   "src": "ui"
+  },
+  "ui.92702": {
+   "ar": "+ اقترح عربية على مالك",
+   "en": "+ Suggest a truck to an owner",
+   "src": "ui"
+  },
+  "ui.92703": {
+   "ar": "— اختار المالك —",
+   "en": "— choose the owner —",
+   "src": "ui"
+  },
+  "ui.92704": {
+   "ar": "ابعت الاقتراح للمالك",
+   "en": "Send the suggestion to the owner",
+   "src": "ui"
+  },
+  "ui.92705": {
+   "ar": "المالك *",
+   "en": "Owner *",
+   "src": "ui"
+  },
+  "ui.92706": {
+   "ar": "توقف السواق",
+   "en": "Stop the driver",
+   "src": "ui"
+  },
+  "ui.92707": {
+   "ar": "؟ هيتسجل باسمك.",
+   "en": "? It will be recorded under your name.",
+   "src": "ui"
+  },
+  "ui.92708": {
+   "ar": "سبب الإيقاف (مطلوب — بيتسجل في سجل النشاط ويوصل للتشغيل):",
+   "en": "Reason for stopping (required — recorded in the activity log and sent to operations):",
+   "src": "ui"
+  },
+  "ui.92709": {
+   "ar": "أوقف السواق",
+   "en": "Stop the driver",
+   "src": "ui"
+  },
+  "ui.92710": {
+   "ar": "بيانات حسابي",
+   "en": "My account details",
+   "src": "ui"
+  },
+  "ui.92711": {
+   "ar": "موانع:",
+   "en": "Blockers:",
+   "src": "ui"
+  },
+  "ui.92712": {
+   "ar": "التطبيقات والتحميل",
+   "en": "Apps and download",
+   "src": "ui"
+  },
+  "ui.92713": {
+   "ar": "دوس «أندرويد» ونزّل الملف وافتحه — أندرويد هيسألك تأكيد التثبيت من المتصفح، وده إجراء عادي لنفس التطبيق. ولو مش عايز تنزّل ملف، استخدم «نسخة الويب» على طول من غير أي تثبيت.",
+   "en": "Tap \"Android\", download the file and open it — Android will ask you to confirm installing from the browser, which is normal for the same app. If you would rather not download a file, use the \"web version\" straight away with no install.",
+   "src": "ui"
+  },
+  "ui.92714": {
+   "ar": "التطبيقين متاحين من الموقع: ملف أندرويد أو نسخة ويب. مش منشورين على جوجل بلاي أو آب ستور دلوقتي.",
+   "en": "Both apps are available from the site: an Android file or a web version. They are not on Google Play or the App Store right now.",
+   "src": "ui"
+  },
+  "ui.92715": {
+   "ar": "أو اعمل حساب عميل",
+   "en": "Or create a client account",
+   "src": "ui"
+  },
+  "ui.92716": {
+   "ar": "اطلب الرحلة — من غير حساب",
+   "en": "Request the trip — no account needed",
+   "src": "ui"
+  },
+  "ui.92717": {
+   "ar": "انسخ النص",
+   "en": "Copy the text",
+   "src": "ui"
+  },
+  "ui.92718": {
+   "ar": "افتح واتساب العميل",
+   "en": "Open the client's WhatsApp",
+   "src": "ui"
+  },
+  "ui.92719": {
+   "ar": "ده النص اللي اتولد (",
+   "en": "This is the generated text (",
+   "src": "ui"
+  },
+  "ui.92720": {
+   "ar": "· درجة",
+   "en": "· score",
+   "src": "ui"
+  },
+  "ui.92721": {
+   "ar": "). النظام مابيبعتش لوحده — ابعته وارجع سجّل.",
+   "en": ") The system does not send it by itself — send it, then come back and record it.",
+   "src": "ui"
+  },
+  "ui.92722": {
+   "ar": "مفيش رقم مسجل للعميل — سجّله من كارت العميل عشان يبقى للواتساب طريق.",
+   "en": "No phone number saved for the client — add it from the client card so WhatsApp has a way through.",
+   "src": "ui"
+  },
+  "ui.92723": {
+   "ar": "أيوه، اتبعت",
+   "en": "Yes, it was sent",
+   "src": "ui"
+  },
+  "ui.92724": {
+   "ar": "اعرض النص وسجّل الإرسال",
+   "en": "Show the text and record the send",
+   "src": "ui"
+  },
+  "ui.92725": {
+   "ar": "ارفض الشحن",
+   "en": "Reject the top-up",
+   "src": "ui"
+  },
+  "ui.92726": {
+   "ar": "الوزن أكبر من حمولة الشاحنة (",
+   "en": "The weight is more than the truck's capacity (",
+   "src": "ui"
+  },
+  "ui.92727": {
+   "ar": "لسه مااخترتش:",
+   "en": "Not chosen yet:",
+   "src": "ui"
+  },
+  "ui.92728": {
+   "ar": "اختار صورة أو PDF للإيصال",
+   "en": "Choose an image or PDF for the receipt",
+   "src": "ui"
+  },
+  "ui.92729": {
+   "ar": "اختار المالك",
+   "en": "Choose the owner",
+   "src": "ui"
+  },
+  "ui.92730": {
+   "ar": "لوحة الرأس مطلوبة",
+   "en": "Head plate is required",
+   "src": "ui"
+  },
+  "ui.92731": {
+   "ar": "إيقاف السواق لازم سبب مكتوب (٥ حروف على الأقل)",
+   "en": "Stopping a driver needs a written reason (at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.92732": {
+   "ar": "السواق عليه",
+   "en": "The driver has",
+   "src": "ui"
+  },
+  "ui.92733": {
+   "ar": "رحلة جارية — أكّد الإيقاف صريح (confirm_open) واكتب السبب، والتشغيل هيتنبه.",
+   "en": "A trip is running — confirm the stop explicitly (confirm_open) and write the reason, and operations will be alerted.",
+   "src": "ui"
+  },
+  "ui.92734": {
+   "ar": "إيقاف سواق عليه رحلة جارية",
+   "en": "Stopping a driver who has a running trip",
+   "src": "ui"
+  },
+  "ui.92735": {
+   "ar": "قنوات التواصل مع ديزل: واتساب، إيميل، طلب عرض سعر، ومتابعة شحنة — ولمين تلجأ لو تعطّلت في التسجيل.",
+   "en": "Ways to reach Diziel: WhatsApp, email, requesting a quote, and shipment tracking — and who to turn to if signup fails.",
+   "src": "ui"
+  },
+  "ui.92736": {
+   "ar": "عمود الموافقة التانية لسه ماتضافش على قاعدة البيانات — طبّق migration الحساب (ALTER TABLE owner_pay_accounts ADD COLUMN approved_by2 TEXT) الأول.",
+   "en": "The second-approval column is not on the database yet — apply the account migration (ALTER TABLE owner_pay_accounts ADD COLUMN approved_by2 TEXT) first.",
+   "src": "ui"
+  },
+  "ui.92737": {
+   "ar": "اترفعت صورة",
+   "en": "A photo was uploaded",
+   "src": "ui"
+  },
+  "ui.92738": {
+   "ar": "نتايج البحث",
+   "en": "Search results",
+   "src": "ui"
+  },
+  "ui.92739": {
+   "ar": "المفضلة",
+   "en": "Favourites",
+   "src": "ui"
+  },
+  "ui.92740": {
+   "ar": "طلب حذف",
+   "en": "Deletion request",
+   "src": "ui"
+  },
+  "ui.92741": {
+   "ar": "إيقاف المشاركة",
+   "en": "Stop sharing",
+   "src": "ui"
+  },
+  "ui.92742": {
+   "ar": "شغّل الجوب",
+   "en": "Run the job",
+   "src": "ui"
+  },
+  "ui.92743": {
+   "ar": "قدّم للاعتماد",
+   "en": "Submit for approval",
+   "src": "ui"
+  },
+  "ui.92744": {
+   "ar": "موافقة تانية",
+   "en": "Second approval",
+   "src": "ui"
+  },
+  "ui.92745": {
+   "ar": "الموافقة الأولى",
+   "en": "First approval",
+   "src": "ui"
+  },
+  "ui.92746": {
+   "ar": "بحث في كل البيانات",
+   "en": "Search all data",
+   "src": "ui"
+  },
+  "ui.92747": {
+   "ar": "نوع غير محدد",
+   "en": "Unspecified type",
+   "src": "ui"
+  },
+  "ui.92748": {
+   "ar": "شيله",
+   "en": "Remove it",
+   "src": "ui"
+  },
+  "ui.92749": {
+   "ar": "مرجع العميل / أمر الشراء",
+   "en": "Client reference / purchase order",
+   "src": "ui"
+  },
+  "ui.92750": {
+   "ar": "المصروف (نوع + مبلغ)",
+   "en": "The expense (type + amount)",
+   "src": "ui"
+  },
+  "ui.92751": {
+   "ar": "مرفوعة",
+   "en": "Uploaded",
+   "src": "ui"
+  },
+  "ui.92752": {
+   "ar": "ارفع الإيصال",
+   "en": "Upload the receipt",
+   "src": "ui"
+  },
+  "ui.92753": {
+   "ar": "النص الإنجليزي",
+   "en": "The English text",
+   "src": "ui"
+  },
+  "ui.92754": {
+   "ar": "زاوية",
+   "en": "Angle",
+   "src": "ui"
+  },
+  "ui.92755": {
+   "ar": "مصروف الطريق:",
+   "en": "Road expense:",
+   "src": "ui"
+  },
+  "ui.92756": {
+   "ar": "المشكلة اللي بتواجه أصحاب الشحنات",
+   "en": "The problem shippers face",
+   "src": "ui"
+  },
+  "ui.92757": {
+   "ar": "إزاي ديزل بتحلها",
+   "en": "How Diziel solves it",
+   "src": "ui"
+  },
+  "ui.92758": {
+   "ar": "مين بيستخدم ديزل",
+   "en": "Who uses Diziel",
+   "src": "ui"
+  },
+  "ui.92759": {
+   "ar": "محافظة في شبكة النقل",
+   "en": "governorates in the transport network",
+   "src": "ui"
+  },
+  "ui.92760": {
+   "ar": "من أسوان لمطروح",
+   "en": "From Aswan to Matrouh",
+   "src": "ui"
+  },
+  "ui.92761": {
+   "ar": "خطوات من الطلب للتسليم",
+   "en": "steps from request to delivery",
+   "src": "ui"
+  },
+  "ui.92762": {
+   "ar": "طلب ← مورد ← متابعة",
+   "en": "Request → supplier → follow-up",
+   "src": "ui"
+  },
+  "ui.92763": {
+   "ar": "تسجيل دخول لمتابعة الرحلة",
+   "en": "login needed to follow a trip",
+   "src": "ui"
+  },
+  "ui.92764": {
+   "ar": "التتبع برقم الرحلة بس",
+   "en": "Tracking by trip number only",
+   "src": "ui"
+  },
+  "ui.92765": {
+   "ar": "دليل تقدر تتأكد منه بنفسك",
+   "en": "Proof you can check yourself",
+   "src": "ui"
+  },
+  "ui.92766": {
+   "ar": "تتبع رحلة برقمها",
+   "en": "Track a trip by its number",
+   "src": "ui"
+  },
+  "ui.92767": {
+   "ar": "اطلب رحلة من غير حساب",
+   "en": "Request a trip without an account",
    "src": "ui"
   },
   "ui.92614": {
@@ -91273,9 +91638,19 @@
    "en": "Your acknowledgement of receiving the goods and the custody was recorded",
    "src": "ui"
   },
+  "ui.92768": {
+   "ar": "بحث في سجل الأسعار",
+   "en": "Search the price log",
+   "src": "ui"
+  },
   "ui.92615": {
    "ar": "تم إرسال البلاغ للتشغيل",
    "en": "The report was sent to operations",
+   "src": "ui"
+  },
+  "ui.92769": {
+   "ar": "بحث في عروض الأسعار",
+   "en": "Search sales quotes",
    "src": "ui"
   },
   "ui.92616": {
@@ -91283,9 +91658,19 @@
    "en": "Credit for the next trip (not cash)",
    "src": "ui"
   },
+  "ui.92770": {
+   "ar": "بحث في التقييم",
+   "en": "Search ratings",
+   "src": "ui"
+  },
   "ui.92617": {
    "ar": "رد كاش كامل",
    "en": "Full cash refund",
+   "src": "ui"
+  },
+  "ui.92771": {
+   "ar": "بحث في اليومية",
+   "en": "Search the ledger",
    "src": "ui"
   },
   "ui.92618": {
@@ -91293,9 +91678,19 @@
    "en": "Cash refund",
    "src": "ui"
   },
+  "ui.92772": {
+   "ar": "بحث في الجدول",
+   "en": "Search the table",
+   "src": "ui"
+  },
   "ui.92619": {
    "ar": "؟ بيلغيها:",
    "en": "? cancels it:",
+   "src": "ui"
+  },
+  "ui.92773": {
+   "ar": "بحث في الأماكن",
+   "en": "Search places",
    "src": "ui"
   },
   "ui.92620": {
@@ -91303,9 +91698,19 @@
    "en": "· remaining to load:",
    "src": "ui"
   },
+  "ui.92774": {
+   "ar": "بحث بالكود أو الاسم أو جهة الاتصال…",
+   "en": "Search by code, name or contact…",
+   "src": "ui"
+  },
   "ui.92621": {
    "ar": "ساعة · رد العربون:",
    "en": "hours · deposit refund:",
+   "src": "ui"
+  },
+  "ui.92775": {
+   "ar": "مكان · صفحة",
+   "en": "place(s) · page",
    "src": "ui"
   },
   "ui.92622": {
@@ -91313,9 +91718,19 @@
    "en": "— the decision is final and cannot be undone.",
    "src": "ui"
   },
+  "ui.92776": {
+   "ar": "إرسال موقعي تلقائي كل دقيقة (طول ما الصفحة مفتوحة)",
+   "en": "Send my location automatically every minute (while this page is open)",
+   "src": "ui"
+  },
   "ui.92623": {
    "ar": "بنسجّل إقرارك…",
    "en": "Recording your acknowledgement…",
+   "src": "ui"
+  },
+  "ui.92777": {
+   "ar": "البوالص —",
+   "en": "Waybills —",
    "src": "ui"
   },
   "ui.92624": {
@@ -91323,9 +91738,19 @@
    "en": "Received — after loading",
    "src": "ui"
   },
+  "ui.92778": {
+   "ar": "رحلة محتاجة بوليصة",
+   "en": "trip(s) need a waybill",
+   "src": "ui"
+  },
   "ui.92625": {
    "ar": "أقررت بما سبق",
    "en": "I have acknowledged the above",
+   "src": "ui"
+  },
+  "ui.92779": {
+   "ar": "الكارت المعلَّم:",
+   "en": "Selected card:",
    "src": "ui"
   },
   "ui.92626": {
@@ -91333,9 +91758,19 @@
    "en": "· dashboard:",
    "src": "ui"
   },
+  "ui.92780": {
+   "ar": "نقل الكارت إلى",
+   "en": "Move card to",
+   "src": "ui"
+  },
   "ui.92627": {
    "ar": "كشف تجريبي (بيانات اختبار — مش هيظهر في الدفتر ولا التقارير)",
    "en": "Trial statement (test data — it will not appear in the ledger or reports)",
+   "src": "ui"
+  },
+  "ui.92781": {
+   "ar": "نقل الكارت المعلَّم إلى حالة",
+   "en": "Move the selected card to a status",
    "src": "ui"
   },
   "ui.92628": {
@@ -91343,9 +91778,19 @@
    "en": "Post the entry",
    "src": "ui"
   },
+  "ui.92782": {
+   "ar": "اختار الحالة…",
+   "en": "Choose a status…",
+   "src": "ui"
+  },
   "ui.92629": {
    "ar": "؟ مدين",
    "en": "? debit",
+   "src": "ui"
+  },
+  "ui.92783": {
+   "ar": "إلغاء التعلّم",
+   "en": "Clear selection",
    "src": "ui"
   },
   "ui.92630": {
@@ -91353,9 +91798,19 @@
    "en": "· accounts:",
    "src": "ui"
   },
+  "ui.92784": {
+   "ar": "الوصول المتوقع:",
+   "en": "Estimated arrival:",
+   "src": "ui"
+  },
   "ui.92631": {
    "ar": "— الترحيل نهائي، والرجوع بقيد عكسي بس.",
    "en": "— posting is final; reverting is only by a reversing entry.",
+   "src": "ui"
+  },
+  "ui.92785": {
+   "ar": "الميعاد:",
+   "en": "Due:",
    "src": "ui"
   },
   "ui.92632": {
@@ -91363,9 +91818,19 @@
    "en": "Post permanently",
    "src": "ui"
   },
+  "ui.92786": {
+   "ar": "في الميعاد",
+   "en": "On time",
+   "src": "ui"
+  },
   "ui.92633": {
    "ar": "أدمن",
    "en": "Admin",
+   "src": "ui"
+  },
+  "ui.92787": {
+   "ar": "رابط تتبع للعميل",
+   "en": "Client tracking link",
    "src": "ui"
   },
   "ui.92634": {
@@ -91373,9 +91838,19 @@
    "en": "Trial entry — it will not appear in the ledger or reports",
    "src": "ui"
   },
+  "ui.92788": {
+   "ar": "دقيقة عن الميعاد",
+   "en": "minute(s) past the due time",
+   "src": "ui"
+  },
   "ui.92635": {
    "ar": "المستندات المعلّمة «مطلوب» لازم ترفعها وتتعتمد من الشركة قبل أول نقلة. الباقي اختياري ومش بيوقف رحلاتك.",
    "en": "Documents marked «required» must be uploaded and approved by the company before your first trip. The rest are optional and do not stop your trips.",
+   "src": "ui"
+  },
+  "ui.92789": {
+   "ar": "وصل طلب الإضافة للإدارة",
+   "en": "Your add request reached the admin",
    "src": "ui"
   },
   "ui.92636": {
@@ -91383,9 +91858,19 @@
    "en": "Required document — you cannot start your first trip before uploading and getting it approved.",
    "src": "ui"
   },
+  "ui.92790": {
+   "ar": "اتعتمد الحساب بالموافقة التانية",
+   "en": "The account was approved with the second approval",
+   "src": "ui"
+  },
   "ui.92637": {
    "ar": "(مطلوب)",
    "en": "(required)",
+   "src": "ui"
+  },
+  "ui.92791": {
+   "ar": "اتسجل الحساب — مستني موافقة شخص تاني عشان يتفعّل",
+   "en": "Account registered — waiting for a second person's approval to activate",
    "src": "ui"
   },
   "ui.92638": {
@@ -91393,9 +91878,19 @@
    "en": "Enter the new truck code first.",
    "src": "ui"
   },
+  "ui.92792": {
+   "ar": "اتقبل الاقتراح",
+   "en": "Suggestion accepted",
+   "src": "ui"
+  },
   "ui.92639": {
    "ar": "دي نفس العربية الحالية (",
    "en": "This is the same current truck (",
+   "src": "ui"
+  },
+  "ui.92793": {
+   "ar": "اترفض — الوكيل هيعرف السبب",
+   "en": "Rejected — the agent will see the reason",
    "src": "ui"
   },
   "ui.92640": {
@@ -91403,9 +91898,19 @@
    "en": "The acknowledgement must be recorded from the text screen (the text version and its hash).",
    "src": "ui"
   },
+  "ui.92794": {
+   "ar": "اتبلّغ التشغيل — حد هيتواصل معاك",
+   "en": "Operations were notified — someone will contact you",
+   "src": "ui"
+  },
   "ui.92641": {
    "ar": "نسخة نص الإقرار اتغيّرت. افتح الشاشة تاني واقرأ النص الحالي.",
    "en": "The acknowledgement text version changed. Open the screen again and read the current text.",
+   "src": "ui"
+  },
+  "ui.92795": {
+   "ar": "قبلت الرحلة",
+   "en": "Trip accepted",
    "src": "ui"
   },
   "ui.92642": {
@@ -91413,9 +91918,19 @@
    "en": "The hash of the displayed text does not match the approved text.",
    "src": "ui"
   },
+  "ui.92796": {
+   "ar": "اترفضت — التشغيل هيرشح غيرها",
+   "en": "Rejected — operations will assign another",
+   "src": "ui"
+  },
   "ui.92643": {
    "ar": "تسجيل الوصول متاح بعد ما تبدأ الرحلة وقبل ما تأكد التحميل",
    "en": "Arrival check-in is available after the trip starts and before you confirm loading",
+   "src": "ui"
+  },
+  "ui.92797": {
+   "ar": "اترفع الإيصال — التشغيل والحسابات شايفينه",
+   "en": "Receipt uploaded — operations and accounting can see it",
    "src": "ui"
   },
   "ui.92644": {
@@ -91423,9 +91938,19 @@
    "en": "Write what happened (at least 5 characters) — operations needs to understand the problem.",
    "src": "ui"
   },
+  "ui.92798": {
+   "ar": "راح الاقتراح للمالك للموافقة",
+   "en": "The suggestion went to the owner for approval",
+   "src": "ui"
+  },
   "ui.92645": {
    "ar": "بلاغ من سواق",
    "en": "Report from a driver",
+   "src": "ui"
+  },
+  "ui.92799": {
+   "ar": "اتنسخ النص",
+   "en": "Text copied",
    "src": "ui"
   },
   "ui.92646": {
@@ -91433,9 +91958,19 @@
    "en": "Trip ${op || '—'}: ${details.slice(0, 120)}",
    "src": "ui"
   },
+  "ui.92800": {
+   "ar": "اطلب رحلة — من غير حساب",
+   "en": "Request a trip — no account needed",
+   "src": "ui"
+  },
   "ui.92647": {
    "ar": "تنبيهات التيليجرام: المرسل مش محمّل",
    "en": "Telegram alerts: the sender is not loaded",
+   "src": "ui"
+  },
+  "ui.92801": {
+   "ar": "طلب سعر سريع",
+   "en": "Quick price request",
    "src": "ui"
   },
   "ui.92648": {
@@ -91443,9 +91978,19 @@
    "en": "Telegram alerts: the settings check failed —",
    "src": "ui"
   },
+  "ui.92802": {
+   "ar": "شيل من المفضلة",
+   "en": "Remove from favourites",
+   "src": "ui"
+  },
   "ui.92649": {
    "ar": "تنبيهات التيليجرام: مضبوطة",
    "en": "Telegram alerts: configured",
+   "src": "ui"
+  },
+  "ui.92803": {
+   "ar": "ضيف للمفضلة",
+   "en": "Add to favourites",
    "src": "ui"
   },
   "ui.92650": {
@@ -91453,9 +91998,19 @@
    "en": "Telegram alerts: not configured —",
    "src": "ui"
   },
+  "ui.92804": {
+   "ar": "ابحث في الشاشات…",
+   "en": "Search screens…",
+   "src": "ui"
+  },
   "ui.92651": {
    "ar": "[journal] فلتر التيست وقع (أقساط) — اتطبّق الافتراضي على",
    "en": "[journal] the test filter threw (installments) — the default was applied to",
+   "src": "ui"
+  },
+  "ui.92805": {
+   "ar": "بحث في شاشات القائمة",
+   "en": "Search the menu screens",
    "src": "ui"
   },
   "ui.92652": {
@@ -91463,9 +92018,19 @@
    "en": "The order has no price — nothing is activated before the price is set. Enter the client price first (and for more than one line, the price of each line).",
    "src": "ui"
   },
+  "ui.92806": {
+   "ar": "آخر اللي فتحته",
+   "en": "Recently opened",
+   "src": "ui"
+  },
   "ui.92653": {
    "ar": "بوابة السعر وقعت (",
    "en": "The price gate threw (",
+   "src": "ui"
+  },
+  "ui.92807": {
+   "ar": "اسم المستخدم (الدخول)",
+   "en": "Username (login)",
    "src": "ui"
   },
   "ui.92654": {
@@ -91473,9 +92038,19 @@
    "en": "The client acknowledgement path must be:",
    "src": "ui"
   },
+  "ui.92808": {
+   "ar": "تغيير الإيميل",
+   "en": "Change email",
+   "src": "ui"
+  },
   "ui.92655": {
    "ar": "اللي بيقر لازم يكون:",
    "en": "The reader must be:",
+   "src": "ui"
+  },
+  "ui.92809": {
+   "ar": "أضف إيميل",
+   "en": "Add email",
    "src": "ui"
   },
   "ui.92656": {
@@ -91483,9 +92058,9 @@
    "en": "This app version is old and is not allowed to sign in. Update the app.",
    "src": "ui"
   },
-  "ui.92657": {
-   "ar": "المسؤولية عن البضاعة ١. ديزل وسيط شحن بين الشاحن والجهة المشغّلة وهي الناقل، وليست ناقلًا. النقل بتنفّذه الجهة المشغّلة المذكورة في هذه البوليصة. ٢. الجهة المشغّلة مسؤولة عن البضاعة من وقت استلامها من الشاحن حتى تسليمها للمرسل إليه بنفس الحالة والعدد أو الوزن المثبت في هذه البوليصة. ٣. مسؤولية ديزل مقصورة على اختيار جهة مشغّلة مرخصة والتعاقد معها وتوثيق النقلة، وتتحدد مسؤوليتها وفقًا للقانون. ولا تتحمل تعويضًا عن تلف أو نقص أو ضياع أو تأخير إلا إذا ثبت خطؤها الجسيم أو غشها. ٤. أي عجز أو تلف أو ضياع يُثبت كتابةً على هذه البوليصة وقت الاستلام مع الكمية والسبب والصور، ويُخطر به ديزل كتابةً خلال ٧ أيام من التسليم، وتُوجّه المطالبة إلى الجهة المشغّلة وتأمينها. ولا يُعتد بأي مطالبة لم تُثبت وقت الاستلام أو لم تُخطر في الميعاد. ٥. التأمين على البضاعة اختيار الشاحن، وإن وُجد يُكتب رقم وثيقته على البوليصة. ديزل تتعاون في استكمال مستندات المطالبة، وليست طرفًا فيها ولا مسؤولة عن قرار شركة التأمين. ٦. لا شيء في هذه البوليصة يعفي من المسؤولية المترتبة على الغش أو الخطأ الجسيم.",
-   "en": "Liability for the cargo 1. Diziel is a freight broker between the shipper and the operating carrier, and is not a carrier. Carriage is performed by the operating carrier named in this bill of lading. 2. The operating carrier is responsible for the cargo from receipt from the shipper until delivery to the consignee in the same condition and count or weight stated in this bill of lading. 3. Diziel's liability is limited to selecting a licensed operating carrier, contracting with it and documenting the trip, and its liability is determined in accordance with the law. Diziel bears no compensation for damage, shortage, loss or delay unless its gross negligence or fraud is proven. 4. Any shortage, damage or loss must be recorded in writing on this bill of lading at the time of receipt with the quantity, cause and photos, and notified to Diziel in writing within 7 days of delivery; the claim is directed to the operating carrier and its insurer. No claim not recorded at receipt or not notified within that period will be accepted. 5. Cargo insurance is the shipper's choice; where taken, the policy number is written on this bill of lading. Diziel assists in completing claim documents but is not a party to the claim and is not responsible for the insurer's decision. 6. Nothing in this bill of lading exempts from liability arising from fraud or gross negligence.",
+  "ui.92810": {
+   "ar": "انشر النسخة",
+   "en": "Publish this version",
    "src": "ui"
   },
   "ui.92658": {
@@ -91493,9 +92068,19 @@
    "en": "The company's liability for the cargo is what is expressly written in these terms, and it is not responsible for damage caused by the nature of the",
    "src": "ui"
   },
+  "ui.92811": {
+   "ar": "(تعديله بيروح طلب للتشغيل)",
+   "en": "(editing it sends a request to operations)",
+   "src": "ui"
+  },
   "ui.92659": {
    "ar": "عمولة الوكيل %",
    "en": "Agent commission %",
+   "src": "ui"
+  },
+  "ui.92812": {
+   "ar": "اعتمد التكلفة",
+   "en": "Approve the cost",
    "src": "ui"
   },
   "ui.92660": {
@@ -91503,9 +92088,19 @@
    "en": "Paid out of Dizel commission — never added to the customer. This is the default for every trip; a trip with its own rate on the trip screen overrides the default.",
    "src": "ui"
   },
+  "ui.92813": {
+   "ar": "بانتظار موافقة تانية",
+   "en": "Waiting for a second approval",
+   "src": "ui"
+  },
   "ui.92661": {
    "ar": "نسب النقلة",
    "en": "Trip rates",
+   "src": "ui"
+  },
+  "ui.92814": {
+   "ar": "· الموافقة التانية",
+   "en": "· second approval",
    "src": "ui"
   },
   "ui.92662": {
@@ -91513,9 +92108,19 @@
    "en": "Administrative fee %",
    "src": "ui"
   },
+  "ui.92815": {
+   "ar": "· مستنية موافقة شخص تاني",
+   "en": "· waiting for another person's approval",
+   "src": "ui"
+  },
   "ui.92663": {
    "ar": "اكتب نسبة من ٠ لـ ٥٠",
    "en": "Enter a percentage between 0 and 50",
+   "src": "ui"
+  },
+  "ui.92816": {
+   "ar": "أضف (موافقة أولى)",
+   "en": "Add (first approval)",
    "src": "ui"
   },
   "ui.92664": {
@@ -91523,9 +92128,19 @@
    "en": "Reason for changing the trip rates (required — recorded in the audit log)",
    "src": "ui"
   },
+  "ui.92817": {
+   "ar": "الحساب بيتسجل باسمك كموافقة أولى، ومابيتفعّلش غير لما شخص تاني يوافق — والاتنين بيتسجلوا في سجل النشاط.",
+   "en": "The account is registered under your name as the first approval, and it is not activated until a second person approves — both are recorded in the activity log.",
+   "src": "ui"
+  },
   "ui.92665": {
    "ar": "حفظ النسب",
    "en": "Save rates",
+   "src": "ui"
+  },
+  "ui.92818": {
+   "ar": "رابط الإثبات مش http/https — مرفوض",
+   "en": "The proof link is not http/https — rejected",
    "src": "ui"
   },
   "ui.92666": {
@@ -91533,9 +92148,19 @@
    "en": "Trip rates updated",
    "src": "ui"
   },
+  "ui.92819": {
+   "ar": "تصفية العمود ده",
+   "en": "Filter this column",
+   "src": "ui"
+  },
   "ui.92667": {
    "ar": "رجع للنسب الافتراضية",
    "en": "Back to default rates",
+   "src": "ui"
+  },
+  "ui.92820": {
+   "ar": "تصفية الصفوف المعروضة في الجدول (مش بحث على السيرفر)",
+   "en": "Filter the rows shown in the table (not a server search)",
    "src": "ui"
   },
   "ui.92668": {
@@ -91543,9 +92168,19 @@
    "en": "Rates saved on this trip",
    "src": "ui"
   },
+  "ui.92821": {
+   "ar": "تعذّر تحميل الفلاتر:",
+   "en": "Could not load the filters:",
+   "src": "ui"
+  },
   "ui.92669": {
    "ar": "النسب الافتراضية من الإعدادات",
    "en": "Default rates from settings",
+   "src": "ui"
+  },
+  "ui.92822": {
+   "ar": "بحث في كل البيانات (السيرفر) — بيدوّر في كل الصفحات",
+   "en": "Search all data (server) — searches every page",
    "src": "ui"
   },
   "ui.92670": {
@@ -91553,9 +92188,19 @@
    "en": "Insurance on the owner %",
    "src": "ui"
   },
+  "ui.92823": {
+   "ar": "بحث على السيرفر: بيدوّر في كل البيانات مش في الصفوف المعروضة بس",
+   "en": "Server search: searches all data, not just the rows on screen",
+   "src": "ui"
+  },
   "ui.92671": {
    "ar": "بتتخصم من مبلغ المالك (نصيب العربية) كسطر منفصل في كشف المالك وحساب النقلة. صفر = مفيش خصم ومفيش سطر.",
    "en": "Deducted from the owner amount (the truck share) as a separate line in the owner statement and the trip account. Zero = no deduction and no line.",
+   "src": "ui"
+  },
+  "ui.92824": {
+   "ar": "تواصل بخصوص الطلب",
+   "en": "Contact about this request",
    "src": "ui"
   },
   "ui.92672": {
@@ -91563,9 +92208,19 @@
    "en": "Insurance base",
    "src": "ui"
   },
+  "ui.92825": {
+   "ar": "احذف الخط",
+   "en": "Delete the route",
+   "src": "ui"
+  },
   "ui.92673": {
    "ar": "سعر النقلة (بعد قسط التأمين) أو قيمة البضاعة المعلنة على النقلة.",
    "en": "The trip price (after the insurance premium) or the value of the goods declared on the trip.",
+   "src": "ui"
+  },
+  "ui.92826": {
+   "ar": "تعديل بيانات الطلب",
+   "en": "Edit the request details",
    "src": "ui"
   },
   "ui.92674": {
@@ -91573,9 +92228,19 @@
    "en": "Rollback file for the rates-rollout-1225 script — use it with --rollback --backup <this file>",
    "src": "ui"
   },
+  "ui.92827": {
+   "ar": "مرفوع — بيتحمّل من هنا.",
+   "en": "Uploaded — it downloads from here.",
+   "src": "ui"
+  },
   "ui.92675": {
    "ar": "تأمين المالك",
    "en": "Owner insurance",
+   "src": "ui"
+  },
+  "ui.92828": {
+   "ar": "لسه مرفوعش. أول ما يترفع هيظهر هنا وفي «غرفتي».",
+   "en": "Not uploaded yet. As soon as it is, it appears here and in \"My room\".",
    "src": "ui"
   },
   "ui.92676": {
@@ -91583,9 +92248,19 @@
    "en": "Owner insurance: enter a rate from 0 to 0.5 (for example 0.01 means 1%)",
    "src": "ui"
   },
+  "ui.92829": {
+   "ar": "افتح «غرفتي» — مستندات الرحلة",
+   "en": "Open \"My room\" — trip documents",
+   "src": "ui"
+  },
   "ui.92677": {
    "ar": "أساس تأمين المالك: trip أو cargo",
    "en": "Owner insurance base: trip or cargo",
+   "src": "ui"
+  },
+  "ui.92830": {
+   "ar": "هذه البنود قياسية ومعتمدة من الإدارة وتُطبع كلها في العقد — مابتتشالش ولا تتعدل من هنا. لو محتاج بند إضافي اكتبه تحت.",
+   "en": "These clauses are standard and approved by management; they all print in the contract and cannot be removed or edited here. If you need an extra clause, write it below.",
    "src": "ui"
   },
   "ui.92678": {
@@ -91593,9 +92268,19 @@
    "en": "Agent commission: enter a rate from 0 to 0.5 (for example 0.02 means 2%)",
    "src": "ui"
   },
+  "ui.92831": {
+   "ar": "حذف المكان من أماكني",
+   "en": "Remove the place from my places",
+   "src": "ui"
+  },
   "ui.92679": {
    "ar": "عنوان المهمة مطلوب",
    "en": "The task title is required",
+   "src": "ui"
+  },
+  "ui.92832": {
+   "ar": "نوع النقل:",
+   "en": "Transport type:",
    "src": "ui"
   },
   "ui.92680": {
@@ -91603,9 +92288,19 @@
    "en": "Code validity in days",
    "src": "ui"
   },
+  "ui.92833": {
+   "ar": "بيانات المستلم ومرجع العميل (اختياري)",
+   "en": "Receiver details and client reference (optional)",
+   "src": "ui"
+  },
   "ui.92681": {
    "ar": "رقم الموظف غلط",
    "en": "The employee number is wrong",
+   "src": "ui"
+  },
+  "ui.92834": {
+   "ar": "مرجع العميل أو أمر الشراء",
+   "en": "Client reference or purchase order",
    "src": "ui"
   },
   "ui.92682": {
@@ -91613,9 +92308,139 @@
    "en": "Code validity is from 1 to 365 days — nothing was changed.",
    "src": "ui"
   },
+  "ui.92835": {
+   "ar": "تشغيل/حسابات (اختياري)",
+   "en": "Operations/accounts (optional)",
+   "src": "ui"
+  },
   "ui.92683": {
    "ar": "credit_gate_off يقبل on أو off بس — ومفيش أي حاجة اتغيرت.",
    "en": "credit_gate_off accepts only on or off — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.92836": {
+   "ar": "عروض الموردين على طلباتك، بسعر الشاحنة شاملاً عمولة Diziel (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.",
+   "en": "Supplier offers on your requests, at the truck price including the Diziel commission (excluding VAT where applicable). Accept the offer that fits or reject it.",
+   "src": "ui"
+  },
+  "ui.92602": {
+   "ar": "أرسل التأهيل على الإيميل",
+   "en": "Send the qualification by email",
+   "src": "ui"
+  },
+  "ui.92837": {
+   "ar": "تقفل النافذة؟ اللي اتكتب فيها هيضيع.",
+   "en": "Close the window? What you typed will be lost.",
+   "src": "ui"
+  },
+  "ui.92603": {
+   "ar": "بيفتح برنامج الإيميل عندك برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.",
+   "en": "Opens your email app with a ready message containing your details. No data is stored on the site.",
+   "src": "ui"
+  },
+  "ui.92838": {
+   "ar": "اعتماد التسعير؟ الاعتماد بيسجّل القرار على المناقصة.",
+   "en": "Approve the pricing? This records the decision on the tender.",
+   "src": "ui"
+  },
+  "ui.92604": {
+   "ar": "حساب المورد بيتعمل بعد موافقة الإدارة، والدخول بعده",
+   "en": "The supplier account is created after management approval, and signing in follows",
+   "src": "ui"
+  },
+  "ui.92839": {
+   "ar": "رفض التسعير؟ الرفض بيسجّل القرار على المناقصة.",
+   "en": "Reject the pricing? This records the decision on the tender.",
+   "src": "ui"
+  },
+  "ui.92605": {
+   "ar": "بكود بيوصلك على إيميلك",
+   "en": "with a code sent to your email",
+   "src": "ui"
+  },
+  "ui.92840": {
+   "ar": "سبب الرفض (بيوصل لمقدم الطلب)",
+   "en": "Rejection reason (sent to the requester)",
+   "src": "ui"
+  },
+  "ui.92606": {
+   "ar": "— مفيش كلمة مرور.",
+   "en": "— no password.",
+   "src": "ui"
+  },
+  "ui.92841": {
+   "ar": "اكتب سبب الرفض — ٣ أحرف على الأقل",
+   "en": "Write the rejection reason — at least 3 characters",
+   "src": "ui"
+  },
+  "ui.92607": {
+   "ar": "أوافق على",
+   "en": "I agree to",
+   "src": "ui"
+  },
+  "ui.92842": {
+   "ar": "اترفض — السبب اتسجل",
+   "en": "Rejected — the reason was recorded",
+   "src": "ui"
+  },
+  "ui.92608": {
+   "ar": "بإرسالك الطلب، أنت موافق على",
+   "en": "By sending the request, you agree to",
+   "src": "ui"
+  },
+  "ui.92843": {
+   "ar": "ادخل برقم موبايلك أو اسم المستخدم",
+   "en": "Enter your mobile number or username",
+   "src": "ui"
+  },
+  "ui.92609": {
+   "ar": ". البيانات بتستخدم للرد على طلبك بس.",
+   "en": ". The data is used only to reply to your request.",
+   "src": "ui"
+  },
+  "ui.92844": {
+   "ar": "محاولات كتير على كود الإحالة — استنى ربع ساعة وجرب تاني.",
+   "en": "Too many referral-code attempts — wait 15 minutes and try again.",
+   "src": "ui"
+  },
+  "ui.92610": {
+   "ar": "في الحوادث الجسيمة أو حالات الخطر، اتصل بالشرطة",
+   "en": "In serious incidents or dangerous situations, call the police",
+   "src": "ui"
+  },
+  "ui.92845": {
+   "ar": "لم تسجّل عربية بعد. اضغط «تسجيل عربية» وسجّل عربيتك باسمك، وستنتظر اعتماد الإدارة كأي عربية على المنصة.",
+   "en": "You haven't registered a vehicle yet. Press \"Register a vehicle\" and register it under your name; it will await admin approval like any vehicle on the platform.",
+   "src": "ui"
+  },
+  "ui.92611": {
+   "ar": "أو الإسعاف",
+   "en": "or the ambulance",
+   "src": "ui"
+  },
+  "ui.92846": {
+   "ar": "رقم اللوحة",
+   "en": "Plate number",
+   "src": "ui"
+  },
+  "ui.92612": {
+   "ar": "أولًا — هذا البلاغ ليس بديلًا عنهما.",
+   "en": "first — this report is not a substitute for them.",
+   "src": "ui"
+  },
+  "ui.92847": {
+   "ar": "شهادة ميلاد العربية (مستند الملكية)",
+   "en": "Vehicle registration (proof of ownership)",
+   "src": "ui"
+  },
+  "ui.92613": {
+   "ar": "تحديد كلمة مرور جديدة — ديزل | New password — Diziel",
+   "en": "New password — Diziel",
+   "src": "ui"
+  },
+  "ui.92848": {
+   "ar": "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.",
+   "en": "The document proving the vehicle is yours — the sale contract or the source document.",
    "src": "ui"
   }
  }

@@ -49,8 +49,9 @@ fs.mkdirSync(DIR, { recursive: true });
 fs.mkdirSync(TMP, { recursive: true });
 
 const MB = 1024 * 1024;
-const LIMIT_NORMAL = 25 * MB;   // صور / PDF / Word / Excel / نص / أرشيف
-const LIMIT_VIDEO = 250 * MB;   // فيديو
+const UL = require('./uploadlimits');   // مصدر واحد لحدود الرفع (ADMIN-UPLOAD-LIMIT-MISMATCH)
+const LIMIT_NORMAL = UL.NORMAL;   // صور / PDF / Word / Excel / نص / أرشيف
+const LIMIT_VIDEO = UL.VIDEO;   // فيديو
 const MAX_IMG_SIDE = 1600;          // أقصى ضلع للصورة بعد الضغط (قرار محمد 6/12: صور 1600 بكسل / ~300 كيلو)
 const MAX_IMG_BYTES = 400 * 1024;   // سقف أمان للصورة بعد الضغط (الواجهة بتضغط لحد ~300 كيلو)
 const SHIPMENT_SECTIONS = ['waybill', 'pod', 'shipment_photos', 'truck_driver'];
