@@ -14449,6 +14449,7 @@ function drawDriver() {
       rtMyBox('drivers', d.driver.driver_code || d.driver.code),
       d.history.length ? h('div', {}, h('h4', { style: 'margin:4px 0 8px;color:var(--navy)' }, 'رحلاتك السابقة — كل الشاحنات التي عملت عليها'), h('div', { class: 'p-list' }, d.history.map(tripLine))) : null,
       (typeof window.drvDocsPanel === 'function' ? window.drvDocsPanel() : null),
+      roadExpenseBox(d, t),
       sosBox(d, t),
       d.whatsapp ? h('div', { class: 'p-sos' }, waButton(d.whatsapp, 'واتساب الشركة (بديل)', `طوارئ - السائق ${d.driver.name}${t ? ' - رحلة ' + t.code : ''}: `)) : null)));
   if (DRV.sharing) drvState(DRV.lastSent ? 'on' : 'warn', DRV.lastSent ? 'جاري مشاركة موقعك' : 'جاري تحديد موقعك…');
@@ -14495,6 +14496,34 @@ function waitingTripsBox(d) {
       h('div', { class: 'dz-acts' }, accept, reject));
   };
   return h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', { style: 'margin:0 0 8px' }, 'رحلات مستنية قبولك (' + rows.length + ')'), rows.map(card));
+}
+// UI-151 (قرار محمد ٢٥ ديسمبر): السواق على الويب ماكانش عنده طريقة يرفع إيصال مصروف طريق،
+//   مع إن driver/docs بيقبل «مصروفات طريق» بمبلغ. الصندوق ده بيرفع إيصال على الرحلة الجارية بنفس المسار.
+function roadExpenseBox(d, t) {
+  if (!t || !t.code) return null;
+  const btn = h('button', { class: 'btn ghost sm' }, 'ارفع إيصال مصروف طريق');
+  btn.onclick = () => {
+    const file = h('input', { type: 'file', accept: 'image/*,.pdf,application/pdf' });
+    const amt = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'المبلغ (ج.م)' });
+    const note = h('input', { type: 'text', maxlength: '200', placeholder: 'ملاحظة (اختياري)' });
+    const er = h('div', { class: 'err' });
+    const go = h('button', { class: 'btn gold' }, 'ارفع الإيصال');
+    go.onclick = async () => {
+      const f = file.files && file.files[0];
+      if (!f) { er.textContent = 'اختار صورة أو PDF للإيصال'; return; }
+      if (!(+amt.value > 0)) { er.textContent = 'اكتب مبلغ المصروف'; return; }
+      go.disabled = true; er.textContent = '';
+      try {
+        const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || '').split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
+        await api('driver/docs', { method: 'POST', body: { code: t.code, kind: 'مصروفات طريق', name: f.name, data, amount: +amt.value, note: String(note.value || '').trim() } });
+        closeModal(); toast('اترفع الإيصال — التشغيل والحسابات شايفينه');
+      } catch (e) { go.disabled = false; er.textContent = tr(e.message); }
+    };
+    modal('مصروف طريق — الرحلة ' + t.code, h('div', { class: 'field' }, h('label', {}, 'الإيصال (صورة أو PDF)'), file),
+      h('div', { class: 'field' }, h('label', {}, 'المبلغ (ج.م)'), amt),
+      h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), er, [go], 460);
+  };
+  return h('div', { class: 'dz-acts', style: 'margin:6px 0' }, btn);
 }
 async function driverApp() {
   clearInterval(DRV.timer);
