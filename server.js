@@ -3776,8 +3776,9 @@ const SETTINGS_NOT_SAVED = [];
     }
     if (method === 'POST' && p[1] && ['approve', 'reject'].includes(p[2])) {
       if (!(['admin', 'executive'].includes(u.role) || (u.role === 'data' && u.lead))) throw forbid('الموافقة للإدارة ومدير الموردين والأسطول'); const c = K.computeAll(); const r = c.R.supplier_change_requests.find(x => x.code === p[1]); if (!r) throw nf(); if (r.status !== 'قيد المراجعة') throw bad('تم البت في الطلب بالفعل');
+      const _bd = await readBody(req); const _dnote = String((_bd && _bd.note) || '').trim();   // UI-258: سبب القرار — عمود مستقل، reason ما بيتكتبش فوقه
       D.tx(() => { if (p[2] === 'approve') { const t = c.maps.trk.get(r.truck); const ns = c.maps.par.get(r.new_supplier); if (!ns || !AP.isApproved(ns)) throw bad('المورد الجديد غير معتمد من الإدارة'); const act = c.R.operations.filter(o => o.truck === r.truck && ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)); if (act.length) throw bad(`الشاحنة في عملية جارية (${act[0].code})، أنهِها أولاً`); D.update('trucks', r.truck, { supplier: r.new_supplier }, u.username); D.audit(u.username, 'supplier_change', 'trucks', r.truck, { from: t.supplier, to: r.new_supplier, request: r.code }); }
-        D.update('supplier_change_requests', r.code, { status: p[2] === 'approve' ? 'موافق عليه' : 'مرفوض', decided_by: u.name || u.username, decided_at: K.todayISO() }, u.username); });
+        D.update('supplier_change_requests', r.code, Object.assign({ status: p[2] === 'approve' ? 'موافق عليه' : 'مرفوض', decided_by: u.name || u.username, decided_at: K.todayISO() }, _dnote ? { decision_note: _dnote } : {}), u.username); });   // UI-258
       return send(res, 200, { ok: true });
     }
     throw nf();
