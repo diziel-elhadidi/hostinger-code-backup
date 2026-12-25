@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92837,
+   "ui": 92849,
    "enum": 1
   },
   "counts": {
-   "total": 18438,
+   "total": 18450,
    "error": 2082,
-   "ui": 16072,
+   "ui": 16084,
    "enum": 148
   }
  },
@@ -91573,19 +91573,9 @@
    "en": "Road expense:",
    "src": "ui"
   },
-  "ui.92602": {
-   "ar": "أرسل التأهيل على الإيميل",
-   "en": "Send the qualification by email",
-   "src": "ui"
-  },
   "ui.92756": {
    "ar": "المشكلة اللي بتواجه أصحاب الشحنات",
    "en": "The problem shippers face",
-   "src": "ui"
-  },
-  "ui.92603": {
-   "ar": "بيفتح برنامج الإيميل عندك برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.",
-   "en": "Opens your email app with a ready message containing your details. No data is stored on the site.",
    "src": "ui"
   },
   "ui.92757": {
@@ -91593,19 +91583,9 @@
    "en": "How Diziel solves it",
    "src": "ui"
   },
-  "ui.92604": {
-   "ar": "حساب المورد بيتعمل بعد موافقة الإدارة، والدخول بعده",
-   "en": "The supplier account is created after management approval, and signing in follows",
-   "src": "ui"
-  },
   "ui.92758": {
    "ar": "مين بيستخدم ديزل",
    "en": "Who uses Diziel",
-   "src": "ui"
-  },
-  "ui.92605": {
-   "ar": "بكود بيوصلك على إيميلك",
-   "en": "with a code sent to your email",
    "src": "ui"
   },
   "ui.92759": {
@@ -91613,19 +91593,9 @@
    "en": "governorates in the transport network",
    "src": "ui"
   },
-  "ui.92606": {
-   "ar": "— مفيش كلمة مرور.",
-   "en": "— no password.",
-   "src": "ui"
-  },
   "ui.92760": {
    "ar": "من أسوان لمطروح",
    "en": "From Aswan to Matrouh",
-   "src": "ui"
-  },
-  "ui.92607": {
-   "ar": "أوافق على",
-   "en": "I agree to",
    "src": "ui"
   },
   "ui.92761": {
@@ -91633,19 +91603,9 @@
    "en": "steps from request to delivery",
    "src": "ui"
   },
-  "ui.92608": {
-   "ar": "بإرسالك الطلب، أنت موافق على",
-   "en": "By sending the request, you agree to",
-   "src": "ui"
-  },
   "ui.92762": {
    "ar": "طلب ← مورد ← متابعة",
    "en": "Request → supplier → follow-up",
-   "src": "ui"
-  },
-  "ui.92609": {
-   "ar": ". البيانات بتستخدم للرد على طلبك بس.",
-   "en": ". The data is used only to reply to your request.",
    "src": "ui"
   },
   "ui.92763": {
@@ -91653,19 +91613,9 @@
    "en": "login needed to follow a trip",
    "src": "ui"
   },
-  "ui.92610": {
-   "ar": "في الحوادث الجسيمة أو حالات الخطر، اتصل بالشرطة",
-   "en": "In serious incidents or dangerous situations, call the police",
-   "src": "ui"
-  },
   "ui.92764": {
    "ar": "التتبع برقم الرحلة بس",
    "en": "Tracking by trip number only",
-   "src": "ui"
-  },
-  "ui.92611": {
-   "ar": "أو الإسعاف",
-   "en": "or the ambulance",
    "src": "ui"
   },
   "ui.92765": {
@@ -91673,19 +91623,9 @@
    "en": "Proof you can check yourself",
    "src": "ui"
   },
-  "ui.92612": {
-   "ar": "أولًا — هذا البلاغ ليس بديلًا عنهما.",
-   "en": "first — this report is not a substitute for them.",
-   "src": "ui"
-  },
   "ui.92766": {
    "ar": "تتبع رحلة برقمها",
    "en": "Track a trip by its number",
-   "src": "ui"
-  },
-  "ui.92613": {
-   "ar": "تحديد كلمة مرور جديدة — ديزل | New password — Diziel",
-   "en": "New password — Diziel",
    "src": "ui"
   },
   "ui.92767": {
@@ -92381,6 +92321,126 @@
   "ui.92836": {
    "ar": "عروض الموردين على طلباتك، بسعر الشاحنة شاملاً عمولة Diziel (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.",
    "en": "Supplier offers on your requests, at the truck price including the Diziel commission (excluding VAT where applicable). Accept the offer that fits or reject it.",
+   "src": "ui"
+  },
+  "ui.92602": {
+   "ar": "أرسل التأهيل على الإيميل",
+   "en": "Send the qualification by email",
+   "src": "ui"
+  },
+  "ui.92837": {
+   "ar": "تقفل النافذة؟ اللي اتكتب فيها هيضيع.",
+   "en": "Close the window? What you typed will be lost.",
+   "src": "ui"
+  },
+  "ui.92603": {
+   "ar": "بيفتح برنامج الإيميل عندك برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.",
+   "en": "Opens your email app with a ready message containing your details. No data is stored on the site.",
+   "src": "ui"
+  },
+  "ui.92838": {
+   "ar": "اعتماد التسعير؟ الاعتماد بيسجّل القرار على المناقصة.",
+   "en": "Approve the pricing? This records the decision on the tender.",
+   "src": "ui"
+  },
+  "ui.92604": {
+   "ar": "حساب المورد بيتعمل بعد موافقة الإدارة، والدخول بعده",
+   "en": "The supplier account is created after management approval, and signing in follows",
+   "src": "ui"
+  },
+  "ui.92839": {
+   "ar": "رفض التسعير؟ الرفض بيسجّل القرار على المناقصة.",
+   "en": "Reject the pricing? This records the decision on the tender.",
+   "src": "ui"
+  },
+  "ui.92605": {
+   "ar": "بكود بيوصلك على إيميلك",
+   "en": "with a code sent to your email",
+   "src": "ui"
+  },
+  "ui.92840": {
+   "ar": "سبب الرفض (بيوصل لمقدم الطلب)",
+   "en": "Rejection reason (sent to the requester)",
+   "src": "ui"
+  },
+  "ui.92606": {
+   "ar": "— مفيش كلمة مرور.",
+   "en": "— no password.",
+   "src": "ui"
+  },
+  "ui.92841": {
+   "ar": "اكتب سبب الرفض — ٣ أحرف على الأقل",
+   "en": "Write the rejection reason — at least 3 characters",
+   "src": "ui"
+  },
+  "ui.92607": {
+   "ar": "أوافق على",
+   "en": "I agree to",
+   "src": "ui"
+  },
+  "ui.92842": {
+   "ar": "اترفض — السبب اتسجل",
+   "en": "Rejected — the reason was recorded",
+   "src": "ui"
+  },
+  "ui.92608": {
+   "ar": "بإرسالك الطلب، أنت موافق على",
+   "en": "By sending the request, you agree to",
+   "src": "ui"
+  },
+  "ui.92843": {
+   "ar": "ادخل برقم موبايلك أو اسم المستخدم",
+   "en": "Enter your mobile number or username",
+   "src": "ui"
+  },
+  "ui.92609": {
+   "ar": ". البيانات بتستخدم للرد على طلبك بس.",
+   "en": ". The data is used only to reply to your request.",
+   "src": "ui"
+  },
+  "ui.92844": {
+   "ar": "محاولات كتير على كود الإحالة — استنى ربع ساعة وجرب تاني.",
+   "en": "Too many referral-code attempts — wait 15 minutes and try again.",
+   "src": "ui"
+  },
+  "ui.92610": {
+   "ar": "في الحوادث الجسيمة أو حالات الخطر، اتصل بالشرطة",
+   "en": "In serious incidents or dangerous situations, call the police",
+   "src": "ui"
+  },
+  "ui.92845": {
+   "ar": "لم تسجّل عربية بعد. اضغط «تسجيل عربية» وسجّل عربيتك باسمك، وستنتظر اعتماد الإدارة كأي عربية على المنصة.",
+   "en": "You haven't registered a vehicle yet. Press \"Register a vehicle\" and register it under your name; it will await admin approval like any vehicle on the platform.",
+   "src": "ui"
+  },
+  "ui.92611": {
+   "ar": "أو الإسعاف",
+   "en": "or the ambulance",
+   "src": "ui"
+  },
+  "ui.92846": {
+   "ar": "رقم اللوحة",
+   "en": "Plate number",
+   "src": "ui"
+  },
+  "ui.92612": {
+   "ar": "أولًا — هذا البلاغ ليس بديلًا عنهما.",
+   "en": "first — this report is not a substitute for them.",
+   "src": "ui"
+  },
+  "ui.92847": {
+   "ar": "شهادة ميلاد العربية (مستند الملكية)",
+   "en": "Vehicle registration (proof of ownership)",
+   "src": "ui"
+  },
+  "ui.92613": {
+   "ar": "تحديد كلمة مرور جديدة — ديزل | New password — Diziel",
+   "en": "New password — Diziel",
+   "src": "ui"
+  },
+  "ui.92848": {
+   "ar": "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.",
+   "en": "The document proving the vehicle is yours — the sale contract or the source document.",
    "src": "ui"
   }
  }

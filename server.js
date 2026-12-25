@@ -3946,8 +3946,9 @@ const SETTINGS_NOT_SAVED = [];
     }
     if (method === 'POST' && p[1] && ['approve', 'reject'].includes(p[2])) {
       if (!(['admin', 'executive'].includes(u.role) || (u.role === 'data' && u.lead))) throw forbid('الموافقة للإدارة ومدير الموردين والأسطول'); const c = K.computeAll(); const r = c.R.supplier_change_requests.find(x => x.code === p[1]); if (!r) throw nf(); if (r.status !== 'قيد المراجعة') throw bad('تم البت في الطلب بالفعل');
+      const _bd = await readBody(req); const _dnote = String((_bd && _bd.note) || '').trim();   // UI-258: سبب القرار — عمود مستقل، reason ما بيتكتبش فوقه
       D.tx(() => { if (p[2] === 'approve') { const t = c.maps.trk.get(r.truck); const ns = c.maps.par.get(r.new_supplier); if (!ns || !AP.isApproved(ns)) throw bad('المورد الجديد غير معتمد من الإدارة'); const act = c.R.operations.filter(o => o.truck === r.truck && ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)); if (act.length) throw bad(`الشاحنة في عملية جارية (${act[0].code})، أنهِها أولاً`); D.update('trucks', r.truck, { supplier: r.new_supplier }, u.username); D.audit(u.username, 'supplier_change', 'trucks', r.truck, { from: t.supplier, to: r.new_supplier, request: r.code }); }
-        D.update('supplier_change_requests', r.code, { status: p[2] === 'approve' ? 'موافق عليه' : 'مرفوض', decided_by: u.name || u.username, decided_at: K.todayISO() }, u.username); });
+        D.update('supplier_change_requests', r.code, Object.assign({ status: p[2] === 'approve' ? 'موافق عليه' : 'مرفوض', decided_by: u.name || u.username, decided_at: K.todayISO() }, _dnote ? { decision_note: _dnote } : {}), u.username); });   // UI-258
       return send(res, 200, { ok: true });
     }
     throw nf();
@@ -4845,7 +4846,7 @@ function serveStatic(req, res, url) {
   // 2026-12-11 (خط الإغلاق، قرار المالك عبر Main): صفحات الستاف انتقلت إلى private/ ولم تعد موجودة في public/.
   // تُقدَّم من Node بعد التحقق من الجلسة فقط. القايمة المفتوحة (PUBLIC_HTML) طبقة تانية للمسارات النضيفة.
   { const PRIV_PAGES = { '/owner-hub/index.html': 1, '/agent-acq/index.html': 1, '/manager/index.html': 1, '/defects/index.html': 1, '/cand-rules/index.html': 1, '/docscore.html': 1, '/changelog.html': 1, '/docs.html': 1, '/today-mock.html': 1, '/today-mock-en.html': 1, '/dash.html': 1, '/control.html': 1, '/hq.html': 1, '/room.html': 1, '/staff-reports.html': 1, '/pricing-calc.html': 1, '/mock-req.html': 1, '/assistant.html': 1, '/trackpub.html': 1, '/chat.html': 1, '/notiftypes.html': 1 };
-    const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how-we-work.html', '/offline.html', '/partners.html', '/quote.html', '/join.html', '/track.html', '/twofa.html', '/bol_notfound.html', '/google9742a9a999cd1d0b.html', '/account-deletion.html', '/account-deletion-en.html', '/report.html', '/share.html', '/plan4.html', '/verify.html', '/pod-verify.html']);   // UI-184: صفحة التحقق من إثبات التسليم لازم تفتح للي معاه الكود من غير حساب
+const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how-we-work.html', '/offline.html', '/partners.html', '/quote.html', '/join.html', '/track.html', '/twofa.html', '/bol_notfound.html', '/google9742a9a999cd1d0b.html', '/account-deletion.html', '/account-deletion-en.html', '/report.html', '/share.html', '/plan4.html', '/verify.html', '/faq.html', '/cargo.html', '/heavy-transport-egypt.html', '/international.html', '/trucks.html', '/prices.html', '/routes.html', '/pod-verify.html']);   // UI-325: صفحات الموقع التعريفية كانت بتطلب تسجيل دخول
     const bn = String(f);
     if (PRIV_PAGES[bn]) {
       const pu = getUser(req);
