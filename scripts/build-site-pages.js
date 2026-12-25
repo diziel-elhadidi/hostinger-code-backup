@@ -105,8 +105,8 @@ const qf = () => `  <form class="sp-qf" id="qf" novalidate>
     <div class="sp-qf-r"><label for="qf-cargo">نوع البضاعة <b>*</b></label><input id="qf-cargo" name="cargo" required></div>
     <div class="sp-qf-r"><label for="qf-route">الخط (من ← إلى) <b>*</b></label><input id="qf-route" name="route" placeholder="القاهرة ← الإسكندرية" required></div>
     <p class="sp-qf-err" id="qf-err" role="alert" hidden></p>
-    <button class="btn purple" type="submit">أرسل التأهيل على واتساب</button>
-    <p class="sp-qf-note">بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.</p>
+    <button class="btn purple" type="submit">أرسل التأهيل على الإيميل</button>
+    <p class="sp-qf-note">بيفتح برنامج الإيميل عندك برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.</p>
   </form>
   <script>(function(){var f=document.getElementById('qf');if(!f)return;
 f.addEventListener('submit',function(e){e.preventDefault();

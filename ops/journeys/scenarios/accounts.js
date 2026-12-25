@@ -42,11 +42,11 @@ function mkClient() {
 
 // كود الـOTP مخزّن مشفّر (sha256(salt|id|salt|code)) — بنفكّه أوفلاين من ٩٠٠ ألف احتمال
 function crackOtp(uid) {
-  const row = dbGet('SELECT salt, hash FROM login_otp WHERE user_id=? ORDER BY rowid DESC LIMIT 1', uid);
+  const row = dbGet('SELECT csalt, hash FROM login_otp WHERE user_id=? ORDER BY rowid DESC LIMIT 1', uid);
   if (!row || !row.hash) return null;
   const u = dbGet('SELECT id, salt FROM users WHERE id=?', uid);
   for (let c = 100000; c < 1000000; c++) {
-    const h = crypto.createHash('sha256').update(`${row.salt}|${u.id}|${u.salt}|${c}`).digest('hex');
+    const h = crypto.createHash('sha256').update(`${row.csalt || ''}|${u.id}|${u.salt}|${c}`).digest('hex');
     if (h === row.hash) return String(c);
   }
   return null;
@@ -96,7 +96,7 @@ function saveEvidence(sc, obj) {
     if (uid) {
       const c2 = mkClient();
       const r = await c2.http('POST', '/api/login', { username: phone, password: pw, remember: 1 });
-      const au = dbGet("SELECT action FROM audit WHERE who=? AND action='login' ORDER BY rowid DESC LIMIT 1", phone);
+      const au = dbGet("SELECT action FROM audit WHERE user=? AND action='login' ORDER BY rowid DESC LIMIT 1", phone);
       const pass = r.status === 200 && !!au;
       rec(pre + '-3', K.name, 'الدخول', '/api/login', `username=${phone}`, 'جلسة + سطر login في audit', `status=${r.status} · audit=${!!au}`, pass, saveEvidence(pre + '-3', { res: r.j, audit: au }));
 
