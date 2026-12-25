@@ -105,6 +105,11 @@ function save(o, d) {
   const atCols = STAGE_COLS.map((c) => (marks[c.slice(0, -3)] && marks[c.slice(0, -3)].at) || null);
   D.db.prepare('UPDATE operations SET dwell_json=?, dwell_state=?, dwell_delta_min=?, dwell_flagged=?, dwell_fee=?, dwell_calc=?, ' + STAGE_COLS.map((c) => c + '=?').join(', ') + ' WHERE code=?')
     .run(JSON.stringify(d), m.state, m.flagged.length ? Math.max(...m.flagged.map((s) => m.deltas[s])) : null, m.flagged.join(','), m.fee_egp, JSON.stringify({ hours: m.hours, free: m.free, fee: m.fee_egp, flagged: m.flagged, deltas: m.deltas }), ...atCols, o.code);
+  // 2026-12-25 (قرار محمد ٣:١٧م): أي مبلغ عطلة بيظهر على النقلة = بانتظار اعتماد الأدمن.
+  // المبلغ المعتمد مايتلغيش بتسجيل علامة تانية — الفاتورة بتاخد المعتمد بس.
+  try {
+    if (m.fee_egp > 0 && String(o.dwell_fee_review || '') !== 'معتمد') D.db.prepare("UPDATE operations SET dwell_fee_review='بانتظار الاعتماد' WHERE code=?").run(o.code);
+  } catch (e) {}
   try { D.bump(); } catch (e) {}
   return m;
 }
@@ -257,6 +262,16 @@ async function route(ctx) {
     const o0 = opRow(p[1]); if (!o0) throw nf('النقلة غير موجودة.');
     return send(res, 200, view(o0)), true;
   }
+  // الستاف: /api/ops/<op>/dwell-fee/approve | /reject — اعتماد مبلغ العطلة (قرار محمد ٣:١٧م)
+  if (p[0] === 'ops' && p[1] && p[2] === 'dwell-fee' && method === 'POST' && ['approve', 'reject'].includes(String(p[3] || ''))) {
+    const role = String(u.role || '');
+    if (!['admin', 'executive', 'ops_mgr'].includes(role)) throw forbid('اعتماد مبلغ العطلة للإدارة ومدير التشغيل.');
+    const b = (await readBody(req, 4000)) || {};
+    try {
+      if (p[3] === 'approve') return send(res, 200, approveFee({ op: p[1], egp: (b.amount_egp != null ? b.amount_egp : b.egp), user: u, ip })), true;
+      return send(res, 200, rejectFee({ op: p[1], reason: b.reason, user: u, ip })), true;
+    } catch (e) { if (e.status === 404) throw nf(e.message); throw bad(e.message); }
+  }
   // الستاف: /api/ops/<op>/dwell-discount
   if (p[0] === 'ops' && p[1] && p[2] === 'dwell-discount' && method === 'POST') {
     const role = String(u.role || '');
@@ -310,4 +325,61 @@ function applyDiscount({ op, egp, pct, reason, user, ip }) {
   return Object.assign({ ok: true }, view(fresh));
 }
 
-module.exports = { ensure, route, record, report, view, driverView, driverDet, driverHours, compute, invoiceLines, applyDiscount, STAGES, LABEL, FLAG_MIN };
+// ============================================================================
+// 2026-12-25 (قرار محمد ٣:١٧م · «أ بالمراجعة»): مبلغ العطلة يدخل سطر في فاتورة النقلة
+//   **بس بعد موافقة الأدمن على المبلغ**. قبل الموافقة: مش في الفاتورة.
+//   والاعتماد بيتثبّت رقمًا (dwell_fee_approved_egp) — تسجيل علامة تانية مش بيغيّره
+//   ولا بيعمل خصم مكرر. (الفحص: test/dwell-fee-approval.test.cjs)
+// ============================================================================
+const FEE_WAIT = 'بانتظار الاعتماد', FEE_OK = 'معتمد', FEE_NO = 'مرفوض';
+
+function feeProposal(o) {
+  const m = compute(o || {});
+  return { computed_egp: m.fee_egp, blocks: m.billable_blocks, block_fee_egp: m.block_fee_egp, state: m.state,
+    review: String((o && o.dwell_fee_review) || '') || null,
+    approved_egp: o && o.dwell_fee_approved_egp != null ? round2(Number(o.dwell_fee_approved_egp)) : null };
+}
+
+function approveFee({ op, egp, user, ip }) {
+  ensure();
+  const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة.'); e.status = 404; throw e; }
+  const m = compute(o);
+  const raw = egp == null ? '' : String(egp).replace(/[,\s]/g, '');
+  const asked = raw === '' ? round2(m.fee_egp) : round2(Number(raw));
+  if (!Number.isFinite(asked) || !(asked > 0)) { const e = new Error('مفيش مبلغ عطلة تعتمده: العطلة مش محسوبة أو المبلغ صفر. لو المبلغ مكتوب يدويًا ابعته في amount_egp.'); e.status = 400; throw e; }
+  if (asked > 1e7) { const e = new Error('المبلغ أكبر من ١٠ ملايين — راجعه.'); e.status = 400; throw e; }
+  const at = now();
+  D.db.prepare('UPDATE operations SET dwell_fee_review=?, dwell_fee_approved_egp=?, dwell_fee_approved_by=?, dwell_fee_approved_at=? WHERE code=?')
+    .run(FEE_OK, asked, user.username, at, o.code);
+  try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_fee_approve', entity: 'operations', entity_id: o.code, before: { review: o.dwell_fee_review || null, approved: o.dwell_fee_approved_egp == null ? null : Number(o.dwell_fee_approved_egp) }, after: { review: FEE_OK, approved_egp: asked, computed_egp: m.fee_egp }, detail: 'اعتماد مبلغ العطلة' }); } catch (e) {}
+  try { D.audit(user.username, 'dwell_fee_approve', 'operations', o.code, { approved_egp: asked, computed_egp: m.fee_egp, blocks: m.billable_blocks, at }); } catch (e) {}
+  try { D.bump(); } catch (e) {}
+  return { ok: true, review: FEE_OK, approved_egp: asked, computed_egp: m.fee_egp, blocks: m.billable_blocks, at };
+}
+
+function rejectFee({ op, reason, user, ip }) {
+  ensure();
+  const o = opRow(op); if (!o) { const e = new Error('النقلة غير موجودة.'); e.status = 404; throw e; }
+  const why = String(reason || '').trim();
+  if (!why) { const e = new Error('سبب الرفض إجباري.'); e.status = 400; throw e; }
+  const at = now();
+  D.db.prepare('UPDATE operations SET dwell_fee_review=?, dwell_fee_approved_egp=NULL, dwell_fee_approved_by=?, dwell_fee_approved_at=? WHERE code=?')
+    .run(FEE_NO, user.username, at, o.code);
+  try { AL.log({ surface: 'api', role: user.role, ip: ip || '-', action: 'dwell_fee_reject', entity: 'operations', entity_id: o.code, before: { review: o.dwell_fee_review || null }, after: { review: FEE_NO, reason: why.slice(0, 300) }, detail: 'رفض مبلغ العطلة' }); } catch (e) {}
+  try { D.audit(user.username, 'dwell_fee_reject', 'operations', o.code, { reason: why.slice(0, 300), at }); } catch (e) {}
+  try { D.bump(); } catch (e) {}
+  return { ok: true, review: FEE_NO, approved_egp: null, reason: why };
+}
+
+function feeInvoiceLine(o) {
+  if (String((o && o.dwell_fee_review) || '') !== FEE_OK) return null;
+  const amt = o && o.dwell_fee_approved_egp != null ? round2(Number(o.dwell_fee_approved_egp)) : 0;
+  if (!(amt > 0)) return null;
+  const m = compute(o || {});
+  const blocks = m.billable_blocks || 0;
+  return { description: 'عطلة — ' + blocks + ' بلوك × ' + m.block_fee_egp + ' ج (مبلغ معتمد)', qty: blocks || 1, unit: 'بلوك',
+    unit_price: m.block_fee_egp || amt, line_total: amt, amount: amt, approved: true };
+}
+
+module.exports = { ensure, route, record, report, view, driverView, driverDet, driverHours, compute, invoiceLines, applyDiscount, STAGES, LABEL, FLAG_MIN,
+  feeProposal, approveFee, rejectFee, feeInvoiceLine, FEE_WAIT, FEE_OK, FEE_NO };
