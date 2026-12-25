@@ -22,25 +22,33 @@ function countMarks(out) {
 //   نجاح = خروج ٠ + دليل نجاح (✓ أو «ok » أو «0 ✗» أو PASSED أو ALL OK / ALL PASS).
 //   خروج ٠ ومفيش أي دليل = FAIL no-verdict (ملف مش قادر يشهد).
 //   SKIP = كود ٢ + الملف كتب SKIP. CRASH = كود خارج ٠/١/٢.
+// MARK-DIALECTS (2026-12-25 6:40 م): الشجرة بتطبع بنيّن ٥ لهجات نجاح على الأقل — ✓/✗ عربي،
+// `ok `/`x ` إنجليزي، `PASS `/`FAIL ` (١٢٢ ملف)، `OK — … N/N فحص` (٣٠+ ملف)، `YES`/`NO` + `RESULT PASS n/n`،
+// و`N passed, M failed`. النسخة الأولى كانت بتعرف العربي والإنجليزي بس، فسجّلت ~٣٩ ملف سليم «no-verdict».
+// ده نفس نوع الغلط اللي كلود لقطه: الحكم لازم يقرأ اللي الملف بيقوله فعلاً، مش لهجة واحدة.
+const FAIL_LINE = /^(?:✗|✘|✖|×|x[ \t]|X[ \t]|FAIL\b|FAILED\b|not ok\b|NO[ \t]|NO$|RESULT\s+FAIL)/;
+const PASS_LINE = /^(?:✓|✔|ok[ \t]|ok$|OK[ \t]|OK$|pass[ \t]|pass$|PASS[ \t]|PASS$|PASSED\b|YES[ \t]|YES$|RESULT\s+PASS)/;
 function judge(out, rc) {
   const s = String(out || '');
-  const lines = s.split('\n').map((l) => l.trim());
-  // (١) ملخصات عددية: «N ناجح، M فاشل» · «N pass · M fail» · «✓N ✗M» · «N✓ M✗»
-  let sumFail = null, sumPass = 0;
-  let m = s.match(/(\d+)\s*ناجح\s*[،,]\s*(\d+)\s*فاشل/);
-  if (m) { sumPass = +m[1]; sumFail = +m[2]; }
-  if (sumFail === null) { m = s.match(/(\d+)\s*pass\b[^\n]*?(\d+)\s*fail/i); if (m) { sumPass = +m[1]; sumFail = +m[2]; } }
-  if (sumFail === null) {
-    m = s.match(/✓\s*(\d+)[^\n]{0,24}?✗\s*(\d+)/) || s.match(/(\d+)\s*✓[^\n]{0,24}?(\d+)\s*✗/);
-    if (m) { sumPass = +m[1]; sumFail = +m[2]; }
+  const lines = s.split('\n').map((l) => l.replace(/^[ \t]+/, ''));
+  // (١) ملخصات عددية بكل لهجات الشجرة
+  let sumFail = null, sumPass = 0, m;
+  if ((m = s.match(/(\d+)\s*ناجح\s*[،,]\s*(\d+)\s*فاشل/))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/(\d+)\s*passed?\s*[،,·]\s*(\d+)\s*failed?/i))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/pass\s*=\s*(\d+)\s*fail\s*=\s*(\d+)/i))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/RESULT\s+(PASS|FAIL)\s+(\d+)\s*\/\s*(\d+)/i))) {
+    if (m[1].toUpperCase() === 'PASS') { sumPass = +m[2]; sumFail = Math.max(0, +m[3] - +m[2]); }
+    else { sumPass = 0; sumFail = 1; }
   }
-  // (٢) سطور فشل حقيقية — سطر بيبدأ بالعلامة، مش أي علامة في النص
-  const failLines = lines.filter((l) => /^✗/.test(l) || /^x[ \t]/.test(l) || /^not ok\b/i.test(l)).length;
-  const passLines = lines.filter((l) => /^✓/.test(l) || /^ok[ \t]/.test(l)).length;
+  else if ((m = s.match(/✓\s*(\d+)[^\n]{0,24}?✗\s*(\d+)/)) || (m = s.match(/(\d+)\s*✓[^\n]{0,24}?(\d+)\s*✗/))) { sumPass = +m[1]; sumFail = +m[2]; }
+  else if ((m = s.match(/(\d+)\s*\/\s*(\d+)\s*(?:فحص|ok\b|OK\b)/))) { sumPass = +m[1]; sumFail = Math.max(0, +m[2] - +m[1]); }
+  // (٢) سطور العلامات — سطر بيبدأ بالعلامة، مش أي علامة في نص السطر
+  const failLines = lines.filter((l) => FAIL_LINE.test(l)).length;
+  const passLines = lines.filter((l) => PASS_LINE.test(l)).length;
   const fail = Math.max(failLines, sumFail === null ? 0 : sumFail);
   const pass = Math.max(passLines, sumPass);
   // (٣) دليل نجاح صريح
-  const saidOk = /0\s*✗/.test(s) || /\bPASSED\b/.test(s) || /ALL OK/i.test(s) || /ALL PASS/i.test(s) || pass > 0;
+  const saidOk = pass > 0 || /0\s*✗/.test(s) || /\bPASSED\b/.test(s) || /ALL OK/i.test(s) || /ALL PASS/i.test(s) || /كله نجح/.test(s);
   let status = 'OK', why = '';
   if (rc === 2 && /^\s*SKIP/m.test(s)) status = 'SKIP';
   else if (rc !== 0 && rc !== 1) { status = 'CRASH'; why = 'rc=' + rc; }
