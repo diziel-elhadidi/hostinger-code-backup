@@ -3003,7 +3003,7 @@ let AC = null; const acx = () => { try { AC = AC || new (window.AudioContext || 
 // ترحيب بالصوت: كل مستخدم بيسمع مارش العربية مرة واحدة على الجهاز، مع أول ضغطة بعد الدخول (المتصفح ما بيسمحش بالصوت قبل أول ضغطة)
 const sndHello = () => { acx(); const u = S.meta && S.meta.user; if (!u || !u.username) return; const k = 'dz_hello_' + u.username; if (localStorage.getItem(k)) { document.removeEventListener('pointerdown', sndHello); return; }
   localStorage.setItem(k, '1'); document.removeEventListener('pointerdown', sndHello); setTimeout(() => { truckSound(true); toast(tr('أهلاً بك في ديزل 🚛 هذا صوت الإشعارات الجديدة')); }, 150); };
-document.addEventListener('pointerdown', sndHello);
+// UI-212: مفيش ترحيب بصوت شاحنة واهتزاز من أول ضغطة — الصوت بيشتغل بس مع إشعار جديد فعلي (الصوت نفسه زي ما هو)
 function truckSound(force) {
   if (!force && localStorage.getItem('dz_snd') === 'off') return; if (navigator.vibrate) try { navigator.vibrate([90, 60, 90, 60, 90, 120, 260]); } catch {}
   const c = acx(); if (!c) return; const t = c.currentTime + 0.02;
@@ -3101,9 +3101,9 @@ async function pushAuto() {
   const p0 = Notification.permission;
   if (p0 === 'granted') { pushSync(); return; }          // الجهاز مفعّل قبل كده: بنربطه بالمستخدم الحالي
   if (p0 === 'denied') return;                            // مقفولة من إعدادات المتصفح
-  pushAutoDone = true;
-  let perm = p0;
-  try { perm = await Notification.requestPermission(); } catch (e) { perm = Notification.permission; }
+  // UI-212 (قرار محمد ٢٥ ديسمبر): مفيش طلب إذن إشعارات من أول ضغطة في أي مكان من غير شرح.
+  //   الطلب بيحصل بس لما الزائر يضغط «فعّل الإشعارات» بنفسه من الإعدادات أو من التنبيه اللي بيشرح الفايدة.
+  return;
   if (perm === 'granted') { try { await pushEnable(); appSetupRefresh(); } catch (e) {} return; }
   if (perm === 'denied') { try { localStorage.setItem('dz_push_no', '1'); } catch (e) {} return; }
   pushAutoDone = false;                                   // لسه محتاجة ضغطة من المستخدم
