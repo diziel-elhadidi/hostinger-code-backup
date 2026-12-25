@@ -772,11 +772,11 @@
 ## العدّاد
 
 - أكواد في القايمة: **530**
-- متحقق (أب يفشل ← إصلاح وHEAD يعدّوا): **309** (180 تيست اسمه بالبند أصلًا · 129 ملف `*.named.test.cjs` جديد)
-  - منهم **71** ⚠️ فشل الأب «ملف أو دالة ناقصة» (دليل أضعف)، و**12** ⁑ التيست مشترك مع أكواد تانية في نفس الكوميت ومش ذاكر الكود.
+- متحقق (أب يفشل ← إصلاح وHEAD يعدّوا): **339** (199 تيست اسمه بالبند أصلًا · 140 ملف `*.named.test.cjs` جديد)
+  - منهم **77** ⚠️ فشل الأب «ملف أو دالة ناقصة» (دليل أضعف)، و**12** ⁑ التيست مشترك مع أكواد تانية في نفس الكوميت ومش ذاكر الكود.
 - تيست بيفشل على HEAD (**محتاج مراجعة**، ممكن تيست قديم أو عيب): **63**
-- ليه تيست بس مطلعش منه دليل: **98**
-- مفيش تيست، محتاج يتكتب: **60**
+- ليه تيست بس مطلعش منه دليل: **79**
+- مفيش تيست، محتاج يتكتب: **49**
 
 ## المتحقق
 
@@ -790,6 +790,7 @@
 | ARCHIVE-ROWS | `archive-rows.named.test.cjs` | `65361795` | ✗ x ARCHIVE-ROWS: archivemeta بيصدّر countKeyTables | `dbd2516c` |
 | ATTACH-KINDS | `attach-kinds.test.js` | `c2a1ebef` | ✗ x ATTACH-KINDS: رفع «إثبات ملكية» → ٢٠٠ :: status 400 {"error":"نوع المرفق غير معروف: «إثبات ملكية». اختار نوع من القايمة.","error_en":"Un | `41eb2dc4` |
 | AUDIT-BACKLOG-1223 | `audit-backlog-1223.named.test.cjs` | `11b74998` | ✗ x AUDIT-BACKLOG-1223: ٨) fallbackCount بيرجّع عمر أقدم سطر :: age_h=undefined | `6136647e` |
+| AUDIT-FALLBACK-1223 | `audit-fallback-1223.test.js` | `11b74998` | ✗ x AUDIT-FALLBACK-1223: ٨) fallbackCount بيرجّع عمر أقدم سطر :: age_h=undefined | `6136647e` |
 | BACKUP-SILENT-SOURCE-SKIP | `backup-silent-source-skip.test.cjs` | `9022426c` | ✗ x BACKUP-SILENT-SOURCE-SKIP: بيان المصادر موجود (sourceManifest) ومصدَّر  undefined | `d5d32bd6` |
 | CAPS-ROUTE-SPLIT | `caps-route-split.test.js` | `ef6d8119` | ✗ x CAPS-ROUTE-SPLIT: POST /api/caps بيروح لـcaps.js — رسالة الصلاحيات :: سقف المصروف يحدده صاحب الشاحنة وحده — وهذه الشاشة للمالك. | `283ed249` |
 | CARGO-TYPES-ARABIC-ONLY | `cargo-types-arabic-only.named.test.cjs` | `a11f4f83` | ✗ x CARGO-TYPES-ARABIC-ONLY: cargo_types بقت بتتبعت من cargoListRows (فيها name_en) | `fa77a77b` |
@@ -799,12 +800,16 @@
 | CLIENT-TRUCK-TYPES-HIDE | `CLIENT-TRUCK-TYPES-HIDE.test.js` | `3ba685ec` | ✗ x CLIENT-TRUCK-TYPES-HIDE: const CLIENT_HIDDEN_TYPES موجود | `a25db690` |
 | CLIENT-TRUCK-TYPES-SERVER-GUARD | `CLIENT-TRUCK-TYPES-SERVER-GUARD.test.js` | `bbdb7873` | ✗ x CLIENT-TRUCK-TYPES-SERVER-GUARD: clientTruckTypes() موجودة (تنقية المصدر) | `86daea18` |
 | COMPUTE-SCOPE-400 | `compute-scope-400.named.test.cjs` | `4589ce96` | ✗ x COMPUTE-SCOPE-400: عمود مش موجود → ٤٠٠ مش ٥٠٠ :: undefined · no such column: "foo" - should this be a string literal in single-quotes? ¦ | `527440ff` |
+| CONTRACT-NO-CAP-WORD | `contract-no-cap-word-272.test.js` | `1366973a` | ✗ x CONTRACT-NO-CAP-WORD: - مفيش أي صيغة حد للمسؤولية في الستة مصادر :: 16 موضع | `59221c1e` |
 | CREDIT-GATE | `credit-gate.named.test.cjs` | `bb2961e5` | ✗ x CREDIT-GATE: ١) الأدمن بيقرا القايمة (٢٠٠) :: 404 مسار غير موجود | `d9a478e3` |
+| CREDIT-GATE-REMOVED-UNLOGGED | `credit-gate-removed-unlogged.test.cjs` | `936575ab` | ✗ x CREDIT-GATE-REMOVED-UNLOGGED: وضع البوابة الافتراضي = منع (block) — قرار محمد ٥:١٢ م  warn | `4a56023e` |
 | CREDIT-NOTES-SILENT-SKIP | `credit-notes-silent-skip.test.cjs` | `d476191e` | ✗ x CREDIT-NOTES-SILENT-SKIP: server.js بينادي creditnotes.ensure() عند الإقلاع (الجدول بيتعمل) — "" | `4ee06617` |
 | CSRF-RENAME ⚠️ | `csrf-rename.named.test.cjs` | `c2a1ebef` | ✗ x CSRF-RENAME: csrf.test.js وقع (1) — Error: Cannot find module '../csrfgate' | `db8729f6` |
 | CUSTODY-FAIL-OPEN | `custody-fail-open.named.test.cjs` | `fabe3f33` | ✗ x CUSTODY-FAIL-OPEN: الدالة custConfirmedNow موجودة في public/app.js قبل drvCustConfirm | `da79bf02` |
 | DATA-ISTEST-TYPE | `data-istest-type.test.js` | `66d18367` | ✗ x DATA-ISTEST-TYPE: ٤) normTestFlag موجودة | `108d6ccc` |
+| DEAD-GUARDS ⚠️ | `dead-guards.test.js` | `8021e5b5` | ✗ x DEAD-GUARDS: dead-guards.test.js وقع (1) — Error: ENOENT: no such file or directory, open '/root/.p2wt/8021e5b5/ops/dead-guards-baseline | `3c866d50` |
 | DEAD-GUARDS-NEVER-WIRED | `dead-guards-never-wired.test.cjs` | `f4dabd2a` | ✗ x DEAD-GUARDS-NEVER-WIRED: ownergate.checkTruck بيتنادى من server.js (إنشاء النقلة + تغيير العربية) — 0 | `bd461d5e` |
+| DEC-054 | `dec-054.named.test.cjs` | `2dff9302` | ✗ x DEC-054: الكود بيسجل DEC-054 (إلغاء شرط النطاق) | `515fb954` |
 | DEF-RADAR-01 | `def-radar-01.named.test.cjs` | `fa77a77b` | ✗ x DEF-RADAR-01: دالة radarFresh موجودة | `75d579ee` |
 | DOCSCORE-APPROVE-ID | `docscore-approve-id.test.js` | `41eb2dc4` | ✗ x DOCSCORE-APPROVE-ID: من غير attachment_id → ٤٠٠ :: status 200 {"ok":true,"entity":"trucks","code":"TRK-AP","kind":"توكيل","attachment_id | `4dfbdc47` |
 | DOCSCORE-ENFORCE | `docscore-enforce.test.js` | `34212606` | ✗ x DOCSCORE-ENFORCE: licgate.assignMsg متصدّرة :: undefined | `f4c3d52d` |
@@ -815,8 +820,10 @@
 | EASYCASH-FEE-NOT-A-LINE ⚠️ | `easycash-fee-not-a-line.named.test.cjs` | `12b4a005` | ✗ x EASYCASH-FEE-NOT-A-LINE: easykash-fee-line.test.js وقع (1) — TypeError: F.statementLines is not a function | `af7c172b` |
 | FM-12 | `fm-12.named.test.cjs` | `2c2f14bd` | ✗ x FM-12: تلات خطوات مرقمة في الفورم — 0 | `d6801eb9` |
 | FND-02 | `fnd-02.named.test.cjs` | `2f7d71ee` | ✗ x FND-02: عمود is_test موجود على المشاريع — projects مش فيه is_test | `31f6d6d2` |
+| FND-04 | `fnd-04-terms-addr.test.cjs` | `3c06a7e7` | ✗ x FND-04: مفيش __ADDR__ خام في الصفحة | `3373dbde` |
 | GATE-BASELINE ⚠️ | `gate-baseline.named.test.cjs` | `35f1c2ec` | ✗ x GATE-BASELINE: predeploy-gate-baseline.test.js وقع (1) — TypeError: G.decideOrder is not a function | `016cac99` |
 | GATE-MODES-SETTABLE | `gate-modes-settable.test.js` | `2d18fd3a` | ✗ x GATE-MODES-SETTABLE: move_pay_gate_mode: الكتابة بترجع ٢٠٠ :: status 400 {"error":"مفتاح إعداد غير معروف: move_pay_gate_mode — لم يتغير  | `c2552ef1` |
+| GUARDS-FAIL-CLOSED | `guards-fail-closed.test.js` | `6c3152f3` | ✗ x GUARDS-FAIL-CLOSED: guards-fail-closed.test.js وقع (1) — const r = C.supplierPayDecision(() => { throw new Error('boom'); }); | `37eb0633` |
 | GUARDS-ZERO-1222 | `guards-zero-1222.named.test.cjs` | `dc3e1827` | ✗ x GUARDS-ZERO-1222: ١) مستخدم بلا دور → صفر صلاحيات + الخطأ اتسجل :: cnt=0 | `9e01dda6` |
 | H12-ALLOWS | `h12-allows.named.test.cjs` | `b0d9f899` | ✗ x H12-ALLOWS: roles.allows متصدّرة | `65c87cab` |
 | HAZARDOUS-CLIENT-ONLY | `hazardous-client-only.test.js` | `108d6ccc` | ✗ x HAZARDOUS-CLIENT-ONLY: ٩) الحارس موجود في مسارين (إنشاء + تعديل) — 1 | `28d13ab8` |
@@ -835,6 +842,7 @@
 | MIN-TONS-KEY-TYPO | `min-tons-key-typo.test.js` | `a5cfe462` | ✗ x MIN-TONS-KEY-TYPO: ١) مفيش مفتاح «ترلة» في الافتراضي | `66d18367` |
 | MONEY-CATCH-1222 ⚠️ | `money-catch-1222.named.test.cjs` | `03ff53a9` | ✗ x MONEY-CATCH-1222: uj-money-catch.test.js وقع (1) — Error: Cannot find module '/root/.p2wt/03ff53a9/invoicesplit' | `e69162db` |
 | MONEY-PATH-NO-CANCEL-FILTER | `money-path-no-cancel-filter.test.cjs` | `659e3ae5` | ✗ x MONEY-PATH-NO-CANCEL-FILTER: liveTrips موجودة في analysis — null | `c228b0e3` |
+| MONEY-SLICE-1225 | `money-slice-1225-unset-approval.test.cjs` | `c10b8612` | ✗ x MONEY-SLICE-1225: normalizeOp/dueOfOp مش موجودين — الكوميت 34f0a93 هو اللي ضافهم | `34f0a939` |
 | MONITOR-TG-TOKEN-MISSING | `monitor-tg-token-missing.named.test.cjs` | `74ceb19f` | ✗ x MONITOR-TG-TOKEN-MISSING: بند التنبيهات متصدّر من health (_checks.alertsCheck) :: diskCheck,memCheck,dbCheck,filesCheck,backupCheck,proc | `27423ad8` |
 | NID-MASK-LIVE | `nid-mask-live.named.test.cjs` | `63072aaa` | ✗ x NID-MASK-LIVE: ١٢) شخص تاني في نفس المستند مقنّع | `3aca1c65` |
 | NT-03 ⚠️ | `nt-03.named.test.cjs` | `5608889c` | ✗ x NT-03: uj-nt-notify-policy.test.js وقع (1) — TypeError: N.resolvePriority is not a function | `2911ccfd` |
@@ -857,6 +865,7 @@
 | PLATE-NORMALIZE-AT-WRITE | `plate-normalize-at-write.named.test.cjs` | `6470076c` | ✗ x PLATE-NORMALIZE-AT-WRITE: مش مطابق → زي ما هو: أ ب ج 1234 — "ا ب ج 1234" | `fedd9b1a` |
 | PORTAL-PRICE-FIELDS-WRITABLE | `portal-price-fields-writable.test.js` | `c767959b` | ✗ x PORTAL-PRICE-FIELDS-WRITABLE: ١) unit_price اتشال من قايمة البوابة | `659e3ae5` |
 | PRAYER-JS-CACHE-NOT-FIXED | `prayer-js-cache-not-fixed.test.cjs` | `9e7f809b` | ✗ x PRAYER-JS-CACHE-NOT-FIXED: PRAYER/TWOFA-CACHE: prayer.js موجود في templates/ (بره الجذر الاستاتيكي) — null | `dc6d633a` |
+| PROD-ADDRESS-PHONE-DATA | `prod-address-phone-data.test.js` | `ea266ee5` | ✗ x PROD-ADDRESS-PHONE-DATA: مفيش «واتساب على إيميل» في أي صفحة — public/quote.html | `3d1b792d` |
 | PROD-HOME-CANONICAL | `prod-home-canonical.test.js` | `86c0e921` | ✗ x PROD-HOME-CANONICAL: public/index.html: canonical واحد بس في المصدر — 2 | `3dddc571` |
 | PROD-INDEX-CANONICAL-DUP | `prod-index-canonical-dup.named.test.cjs` | `86c0e921` | ✗ x PROD-INDEX-CANONICAL-DUP: public/index.html: canonical واحد بس في المصدر — 2 | `3dddc571` |
 | PROD-NAME-DISCLAIMER | `prod-name-disclaimer.named.test.cjs` | `e6f2845d` | ✗ x PROD-NAME-DISCLAIMER: صفة الوسيط مذكورة | `ea266ee5` |
@@ -898,6 +907,7 @@
 | TIER-ARABIC-VS-LATIN | `tier-arabic-vs-latin.named.test.cjs` | `a183c26a` | ✗ x TIER-ARABIC-VS-LATIN: حروف عربية تانية بتفضل زي ما هي (مفيش تحويل بلا دليل) —  — متوقع ب · طلع B | `a9f12eae` |
 | TRIP-01 | `trip-01.named.test.cjs` | `5cb92cf4` | ✗ x TRIP-01: trip-stages-isolation.test.js وقع (1) — const err = new Error(message); | `eba2104b` |
 | TRIP-10 | `trip-10.test.cjs` | `5981c1a3` | ✗ x TRIP-10: مرحلة ١٠ (تحرك للتسليم) مسموحة للمكتب — [2,4,5,6,7,9,11,12,15] | `6d3c56db` |
+| TRIP-15 ⚠️ | `trip-15.named.test.cjs` | `5cb92cf4` | ✗ x TRIP-15: trip-stages-timing.test.js وقع (1) — Error: Cannot find module '../stagetiming' | `eba2104b` |
 | TRIP-LAST-SEEN-AGE ⚠️ | `trip-last-seen-age.test.cjs` | `09afc67e` | ✗ x TRIP-LAST-SEEN-AGE: trip-last-seen-age.test.cjs وقع (1) — Error: Cannot find module '../lastseen' | `3fcc72b6` |
 | TRIP-MOVES-WITH-NO-PRICE | `trip-moves-with-no-price.test.js` | `af7c172b` | ✗ x TRIP-MOVES-WITH-NO-PRICE: بوابة التحميل مقفولة على نقلة من غير سعر (ok=false) — {"ok":true,"why":"NO_PRICE","mode":"block","required":0, | `237db5e2` |
 | TRIP-TIMING ⁑ | `trip-timing.named.test.cjs` | `5981c1a3` | ✗ x TRIP-TIMING: TRIP-10: المكتب يقدر يسجّل «تحرك للتسليم» (١٠) — كان بيرجع ٤٠٠ «مرحلة غير صالحة»  {"ok":false,"status":400,"error":"مرحلة غ | `6d3c56db` |
@@ -914,6 +924,7 @@
 | UI-015 | `ui-015.test.js` | `f3444413` | ✗ x UI-015: tripView بترجّع load_photos | `a8d42e49` |
 | UI-016 | `ui-016.test.js` | `a8d42e49` | ✗ x UI-016: الواجهة مبقتش تنادي driver/incident | `c5947d24` |
 | UI-017 | `ui-017.test.js` | `c5947d24` | ✗ x UI-017: المسار driver/arrive-load بقى موجود على السيرفر | `d59841d7` |
+| UI-021 | `ui-021.named.test.cjs` | `9f58563c` | ✗ x UI-021: UI-022: مفيش سعر «مثال معلن» مكتوب بالإيد في الحاسبة — "مثال معلن: القاهرة ← أسيوط · 400 كم / 30 طن = 23,250 جنيه (قبل الضريب" | `41acb0dd` |
 | UI-022 | `ui-022.test.cjs` | `9f58563c` | ✗ x UI-022: مفيش سعر «مثال معلن» مكتوب بالإيد في الحاسبة — "مثال معلن: القاهرة ← أسيوط · 400 كم / 30 طن = 23,250 جنيه (قبل الضريب" | `41acb0dd` |
 | UI-023 | `ui-023.test.cjs` | `41acb0dd` | ✗ x UI-023: بلوك كود التحقق موجود في الصفحة — null | `a2d5d493` |
 | UI-034 | `ui-034.test.js` | `f68983ec` | ✗ x UI-034: modal() بترجّع العنصر | `4e9cdeb4` |
@@ -955,16 +966,21 @@
 | UJ-ADS-4 ⚠️ | `uj-ads-4.named.test.cjs` | `707edd6c` | ✗ x UJ-ADS-4: uj-ads4-mk05-campaign.test.js وقع (1) — Error: Cannot find module '../campaignattr' | `29b96914` |
 | UJ-AG-01 | `uj-ag-01.test.js` | `1658cfd0` | ✗ x UJ-AG-01: التقرير بيرجّع رقم الأقساط لكل عميل وإجمالي — العميل مش في التقرير | `df19dea8` |
 | UJ-AQC-1 ⚠️ ⁑ | `uj-aqc-1.named.test.cjs` | `707edd6c` | ✗ x UJ-AQC-1: uj-ads4-mk05-campaign.test.js وقع (1) — Error: Cannot find module '../campaignattr' | `29b96914` |
+| UJ-AQC-4 | `uj-aqc-4.named.test.cjs` | `de0d77e3` | ✗ x UJ-AQC-4: UJ-AQC-4 زرار التحويل موجود في شاشة الفرص — نافذة التحويل مش موجودة | `55547c0f` |
 | UJ-AQC-6 | `uj-aqc-6-acq-cost-wired.test.cjs` | `9b459b04` | ✗ x UJ-AQC-6: server.js فعلًا بينادي acqcost.route  مش متوصل | `ea561a2c` |
+| UJ-AR-06 | `uj-ar-06.named.test.cjs` | `6b9c387b` | ✗ x UJ-AR-06: UJ-NOTIF-06: قايمة المستندات المحكومة (رخصة · رقم قومي · توكيل …) — null | `8844dc31` |
 | UJ-AUTH-07 | `uj-auth-07-portal-email.test.js` | `f480fef3` | ✗ x UJ-AUTH-07: onboard: حارس الإيميل قبل التحويل لبوابة | `1252c578` |
 | UJ-CHAT-CLOSE | `uj-chat-close.named.test.cjs` | `a81bb3c1` | ✗ x UJ-CHAT-CLOSE: العميل ما يقدرش يبعت بعد إقفال النقلة — null | `fcfe5ddb` |
 | UJ-CHAT-ORPHANS ⚠️ | `uj-chat-orphans.test.js` | `fcfe5ddb` | ✗ x UJ-CHAT-ORPHANS: uj-chat-orphans.test.js وقع (1) — TypeError: CH.cleanupOrphans is not a function | `597b0f6b` |
+| UJ-CLAIM-01 | `uj-claim-01.test.cjs` | `13cfbd3d` | ✗ x UJ-CLAIM-01: ensure() رجّعت الجدول بعد ما مشي (مش معتمدة على الذاكرة) — false | `4909ef21` |
 | UJ-CLIENT-06 | `uj-client-06-partner-preview-deliver-by.test.js` | `8ddfea9e` | ✗ x UJ-CLIENT-06: الشيم معلّم بكود البند | `4ed0c2e3` |
 | UJ-CLOSE-03 ⚠️ | `uj-close-03.named.test.cjs` | `db3995de` | ✗ x UJ-CLOSE-03: claimstore.test.cjs وقع (1) — Error: Cannot find module '../claimstore' | `1e063ae6` |
 | UJ-CLOSE-03-2 ⚠️ ⁑ | `uj-close-03-2.named.test.cjs` | `380b1ef3` | ✗ x UJ-CLOSE-03-2: uj-price-12.test.cjs وقع (1) — TypeError: FU.syncQuotes is not a function | `9de4664e` |
 | UJ-CLOSE-04-2 ⚠️ | `uj-close-04-2.named.test.cjs` | `4550fac3` | ✗ x UJ-CLOSE-04-2: closedocs.test.cjs وقع (1) — Error: Cannot find module '../closedocs' | `a8b025b2` |
 | UJ-CLOSE-05 | `uj-close-05-client-approve.test.js` | `e6ab9d60` | ✗ x UJ-CLOSE-05: settle-ok: 200 ورد فيه «مقفولة بموافقة العميل» | `00ec3319` |
 | UJ-CLOSE-05-1 | `uj-close-05-1-close-screen.test.js` | `00ec3319` | ✗ x UJ-CLOSE-05-1: portal: بلوك موافقة الإقفال موجود في تفاصيل النقلة | `f480fef3` |
+| UJ-CLOSE-05-1-FACTS | `uj-close-05-1-facts-sharp.test.js` | `20dca712` | ✗ x UJ-CLOSE-05-1-FACTS: closeFacts موجودة في public/app.js | `40922984` |
+| UJ-CLOSE-06-1 | `uj-close-06-1-operations-cannot-close.test.cjs` | `c2050f23` | ✗ x UJ-CLOSE-06-1: الدور بيرجع 403 على القفل المالي من الـAPI  — status=400 body={"error":"هذا الإجراء حساس: اكتب كلمة مرور حسابك للتأكيد.", | `4982e9ca` |
 | UJ-CLOSE-08 | `uj-close-08-client-notified.test.js` | `0eabf399` | ✗ x UJ-CLOSE-08: العميل وصله إشعار واحد عند الإقفال — 0 | `98db4d6a` |
 | UJ-CN-01 ⚠️ | `uj-cn-01-creditnotes.test.js` | `6e6bb8f3` | ✗ x UJ-CN-01: uj-cn-01-creditnotes.test.js وقع (1) — Error: Cannot find module '/root/.p2wt/6e6bb8f3/public/creditnotes-ui.js' | `6e1337b7` |
 | UJ-CORE-03 | `uj-core-03.named.test.cjs` | `464f1f33` | ✗ x UJ-CORE-03: تصدير العمليات Excel بيرد 200 — "404 {\"error\":\"مسار غير موجود\",\"error_en\":\"Route not found\"}" | `cf78e5a2` |
@@ -978,30 +994,37 @@
 | UJ-CT-09 ⚠️ | `uj-ct-09.named.test.cjs` | `35fa8182` | ✗ x UJ-CT-09: uj-ct09-contract-expiry.test.js وقع (1) — Error: Cannot find module '/root/.p2wt/35fa8182/contractexpiry' | `599d07f4` |
 | UJ-CUSTODY ⚠️ | `uj-custody.named.test.cjs` | `0efd4570` | ✗ x UJ-CUSTODY: uj-disp-11-10.test.cjs وقع (1) — Error: Cannot find module '../incidentscen' | `d443d695` |
 | UJ-DEP-11 ⚠️ | `uj-dep-11.test.cjs` | `03875307` | ✗ x UJ-DEP-11: uj-dep-11.test.cjs وقع (1) — Error: Cannot find module '../quotecmp' | `7af300b9` |
+| UJ-DEP-22 | `uj-dep-22.named.test.cjs` | `fb90169d` | ✗ x UJ-DEP-22: UJ-DEP-22 الشاشة موجودة ومتركّبة (ملف + راوتر + تحميل + صلاحية) — الشاشة مش في القايمة | `cadffd4a` |
 | UJ-DEP-24 ⚠️ ⁑ | `uj-dep-24.named.test.cjs` | `03875307` | ✗ x UJ-DEP-24: 288-policy-options.test.js وقع (1) — Error: Cannot find module '../poldeliv' | `e3dc9cb8` |
 | UJ-DEP-26-MOVE-WIRING | `uj-dep-26-move-wiring-behavior.test.js` | `38aa8bb0` | ✗ x UJ-DEP-26-MOVE-WIRING: بوابة التحميل (٨) متوصلة في المسارين  1 | `bee060bc` |
 | UJ-DEP-27 | `uj-dep-27-move-gate.test.js` | `4c41a93f` | ✗ x UJ-DEP-27: ٠) البوابة مبنية كدوال مصدّرة (moveGate · moveReadyOf · moveGateSince) | `f68b055f` |
 | UJ-DEP-27-1 ⚠️ | `uj-dep-27-1-client-approval.test.js` | `0751bc83` | ✗ x UJ-DEP-27-1: تحميل clientapprove فشل: Cannot find module '/root/.p2wt/0751bc83/clientapprove' | `4c41a93f` |
 | UJ-DEP-29 | `uj-dep-29-deposit-receipt.test.js` | `182fe3b7` | ✗ x UJ-DEP-29: ١١) pickable مش موجود — الشاشة هتفضل تفلتر في المتصفح وحركات قديمة مش هتظهر | `bf13f7f7` |
 | UJ-DEP-31 | `uj-dep-31.named.test.cjs` | `bf13f7f7` | ✗ x UJ-DEP-31: UJ-DEP-31 · الدورة بترجّع عدد المولّد مش المرسل — {"ok":true,"scanned":2,"sent":0,"skipped":2,"no_client_account":0} | `c8ad8477` |
+| UJ-DEPR-01 ⚠️ | `uj-depr-01-deposit-receipts-behavior.test.js` | `d7df1da0` | ✗ x UJ-DEPR-01: uj-depr-01-deposit-receipts-behavior.test.js وقع (1) — Error: Cannot find module '/root/.p2wt/d7df1da0/public/depositreceipt | `0991ba14` |
+| UJ-DISP-07-1 ⚠️ | `uj-disp-07-1.named.test.cjs` | `4a6ecede` | ✗ x UJ-DISP-07-1: ujmisc-soc-vid.test.js وقع (1) — Error: Cannot find module '../socialauto' | `93849b60` |
 | UJ-DISP-10-1 ⚠️ | `uj-disp-10-1.test.cjs` | `4550fac3` | ✗ x UJ-DISP-10-1: مراجعة الإقفال موجودة (closedocs.review) — "Cannot find module '../closedocs'\nRequire stack:\n- /root/.p2wt/4550fac3/test | `a8b025b2` |
 | UJ-DISP-11-2 | `uj-disp-11-2.test.js` | `83409d8c` | ✗ x UJ-DISP-11-2: /api/meta بيرجّع النوع بالنص «حادث مروري» — «حادث مروري» مش في الأنواع: حادث · عطل · تلف بضاعة · تأخير · نزاع مالي · شكوى  | `3c30f23c` |
 | UJ-DISP-11-3 | `uj-disp-11-3.named.test.cjs` | `a314718e` | ✗ x UJ-DISP-11-3: UJ-DISP-11-3 «عطل» نوع في قايمة الأنواع الافتراضية وبيوصل لقايمة محفوظة قديمة — النوع «عطل» مش في الافتراضي | `380b1ef3` |
 | UJ-DISP-13 ⚠️ | `uj-disp-13.test.cjs` | `3714dc9e` | ✗ x UJ-DISP-13: موديول دليل الاستجابة موجود — "Cannot find module '../disputeguide'\nRequire stack:\n- /root/.p2wt/3714dc9e/test/uj-disp-13. | `1b3a0297` |
 | UJ-DISP-LINK-01 | `uj-disp-link-01-incident-trip-link.test.cjs` | `5f46effe` | ✗ x UJ-DISP-LINK-01: ربط النزاع بنقلة موجودة بيعدي حتى لو الموظف مش شايفها — النقلة (إن وجدت): الكود OP-2026-129001 غير موجود | `bf436d0a` |
 | UJ-DOCS-02 | `uj-docs-02-delete-locked.test.cjs` | `2cdbd4ed` | ✗ x UJ-DOCS-02: حذف مستند كأدمن بيترفض بـ403 — عدّى من غير رفض | `537e9c54` |
+| UJ-DUP-FUNCTIONS | `uj-dup-functions.test.js` | `1dc8f58b` | ✗ x UJ-DUP-FUNCTIONS: مفيش تعريف مكرر جديد برّه خط الأساس — doccenter.js:esc×2 | `bd7937c4` |
 | UJ-EXPS-8 | `uj-exps-8.test.cjs` | `f93254ad` | ✗ x UJ-EXPS-8: قراءة المصروف بالكود ما بترميش خطأ SQL (مفيش «1=1AND») — "unrecognized token: \"1AND\"" | `ecff7ce5` |
 | UJ-FIN-AUDIT-SCHEMA | `uj-fin-audit-schema.test.js` | `894b77ee` | ✗ x UJ-FIN-AUDIT-SCHEMA: ١) ensure() مابترميش لما فيه جداول لسه مااتعملتش — fin-audit-schema: فشل 44 من 50 — CREATE TRIGGER IF NOT EXISTS fi | `ba6c48d3` |
 | UJ-FU-01 ⚠️ | `uj-fu-01.named.test.cjs` | `8818195f` | ✗ x UJ-FU-01: uj-followups-contact-log.test.js وقع (1) — TypeError: FU.ensureLog is not a function | `3167a957` |
 | UJ-GEO-7 ⚠️ | `uj-geo-7.test.cjs` | `1e063ae6` | ✗ x UJ-GEO-7: موديول القياس موجود وفيه measure — "Cannot find module '../speed'\nRequire stack:\n- /root/.p2wt/1e063ae6/test/uj-geo-7.test.c | `9ef6c8ed` |
+| UJ-GRW-01 | `uj-grw-01-growth-tab.test.js` | `5818b1e9` | ✗ x UJ-GRW-01: (١) كل بلوك بينادي money() عرّفه بنفسه — مفيش متغير حر — [object Object] | `3c3666c4` |
 | UJ-GUARD-NOUSER | `uj-guard-nouser.test.js` | `b36d7574` | ✗ x UJ-GUARD-NOUSER: ١) مجهول على شاشة caps POST = رفض :: null | `9e0bc87f` |
 | UJ-HR-4 | `uj-hr-4.test.js` | `16e5ac31` | ✗ x UJ-HR-4: عمود البدل موجود على جدول الرواتب وكشف المرتب — hr_pay مش فيه allowance | `11ff9503` |
 | UJ-ILM-01 ⚠️ | `uj-ilm-01.test.js` | `df19dea8` | ✗ x UJ-ILM-01: uj-ilm-01.test.js وقع (1) — Error: Cannot find module '../installmode' | `cdda9490` |
+| UJ-LEDGER-PAGE | `uj-ledger-page.test.js` | `172f3fca` | ✗ x UJ-LEDGER-PAGE: سقف التصدير: فوق ٥٠ ألف صف = ٤١٣ ورسالة تضييق الفترة (مش تعليق السيرفر) — مفيش سقف | `56b04dc6` |
 | UJ-LEDGER-TB | `uj-ledger-tb.test.js` | `b6e1e0d6` | ✗ x UJ-LEDGER-TB: ٠) trialBalance موجودة (على الكود القديم مش موجودة) | `963c44e8` |
 | UJ-LEGAL-DATE-01 ⁑ | `uj-legal-date-01.named.test.cjs` | `30cf3e6c` | ✗ x UJ-LEGAL-DATE-01: بيفشل لو مفيش بند/رابط حذف الحساب (متطلب جوجل بلاي) | `6d492936` |
 | UJ-LEGAL-DELETE-LINK-01 ⁑ | `uj-legal-delete-link-01.named.test.cjs` | `30cf3e6c` | ✗ x UJ-LEGAL-DELETE-LINK-01: بيفشل لو مفيش بند/رابط حذف الحساب (متطلب جوجل بلاي) | `6d492936` |
 | UJ-LEGAL-NAME-01 ⁑ | `uj-legal-name-01.named.test.cjs` | `30cf3e6c` | ✗ x UJ-LEGAL-NAME-01: بيفشل لو مفيش بند/رابط حذف الحساب (متطلب جوجل بلاي) | `6d492936` |
 | UJ-LOAD-30 ⚠️ | `uj-load-30.test.cjs` | `7890825a` | ✗ x UJ-LOAD-30: uj-load-30.test.cjs وقع (1) — Error: Cannot find module '../weightdeficit' | `5b0339d8` |
+| UJ-LOAD-33 | `uj-load-33.named.test.cjs` | `e39a42eb` | ✗ x UJ-LOAD-33: العميل يقدر يبلّغ على رحلته هو — 404 | `0ac3a153` |
 | UJ-LOAD-35 ⚠️ | `uj-load-35.test.js` | `c20f05d3` | ✗ x UJ-LOAD-35: uj-load-35.test.js وقع (1) — Error: Cannot find module '../latepenalty' | `b2a7c531` |
 | UJ-LOAD-36 ⚠️ | `uj-load-36.test.cjs` | `5b0339d8` | ✗ x UJ-LOAD-36: uj-load-36.test.cjs وقع (1) — Error: Cannot find module '../noproof' | `e5f146b9` |
 | UJ-MGR-2 | `uj-mgr-2.test.js` | `ac35f064` | ✗ x UJ-MGR-2: الصفحة بتنادي manager/reports بالفترة — الصفحة مش بتنادي التقرير | `248a64e4` |
@@ -1020,6 +1043,8 @@
 | UJ-NOTIF-CENTER | `uj-notif-center.test.js` | `d3400646` | ✗ x UJ-NOTIF-CENTER: uj-notif-center.test.js وقع (1) — TypeError: Cannot read properties of undefined (reading 'length') | `db2fdb79` |
 | UJ-NOTIF-DEEP ⚠️ | `uj-notif-deep-link.test.js` | `73d51e34` | ✗ x UJ-NOTIF-DEEP: uj-notif-deep-link.test.js وقع (1) — TypeError: N.openTarget is not a function | `b4a7b110` |
 | UJ-NOTIF-SOS | `uj-notif-sos.test.js` | `478443a8` | ✗ x UJ-NOTIF-SOS: الاستغاثة أولويتها مستعجل دايمًا — {"priority":"normal","key":"other","via":"default"} | `d3400646` |
+| UJ-NOTIF-TYPE | `uj-notif-type.named.test.cjs` | `4c702596` | ✗ x UJ-NOTIF-TYPE: portal.js فيه الهيلبر _notifyTyped | `fe349928` |
+| UJ-NOTIF-TYPED ⚠️ | `uj-notif-typed.test.js` | `db2fdb79` | ✗ x UJ-NOTIF-TYPED: uj-notif-typed.test.js وقع (1) — Error: ENOENT: no such file or directory, open '/root/.p2wt/db2fdb79/test/notif-typed-e | `b263348b` |
 | UJ-NOTIF-TYPES | `uj-notif-types.named.test.cjs` | `047fe9c8` | ✗ x UJ-NOTIF-TYPES: كل نداء إشعار ليه نوع (type أو kind) — accessreview.js:65 · accountdel.js:87 · activity.js:27 · adminpw.js:152 · agent.j | `478443a8` |
 | UJ-NT-01 | `uj-nt-01.named.test.cjs` | `5fec46d2` | ✗ x UJ-NT-01: المفتاح notif_priority في KNOWN — 2135 | `0eabf399` |
 | UJ-NT-02 ⚠️ | `uj-nt-02.named.test.cjs` | `d376fcd6` | ✗ x UJ-NT-02: notiftypes.test.cjs وقع (1) — Error: Cannot find module '../notiftypes' | `76d273a1` |
@@ -1047,6 +1072,7 @@
 | UJ-PLAN ⚠️ | `uj-plan.named.test.cjs` | `3714dc9e` | ✗ x UJ-PLAN: ujplan-00-routes.test.cjs وقع (1) — Error: Cannot find module '/root/.p2wt/3714dc9e/transportplans' | `7f19efee` |
 | UJ-PLAN-20 | `uj-plan-20-ensure-alter.test.cjs` | `885671a9` | ✗ x UJ-PLAN-20: uj-plan-20-ensure-alter.test.cjs وقع (1) — Error: no such column: next_date | `963a7a8f` |
 | UJ-PLN-11 | `uj-pln-11.test.js` | `a3137556` | ✗ x UJ-PLN-11: الأدمن والتشغيل والمحاسب والمبيعات بيشوفوا المؤشرات — admin | `59018c0e` |
+| UJ-POLDELIV-VOCAB | `uj-poldeliv-vocab.named.test.cjs` | `130d9059` | ✗ x UJ-POLDELIV-VOCAB: حقل unload_papers في meta قايمته من poldeliv.VALUES | `a5ba56b0` |
 | UJ-PRICE-11 ⚠️ | `uj-price-11.named.test.cjs` | `ce2c06ce` | ✗ x UJ-PRICE-11: uj-price11-agent-wa.test.js وقع (1) — Error: Cannot find module '/root/.p2wt/ce2c06ce/agentwa' | `342a5d95` |
 | UJ-PRICE-20 | `uj-price-20-weight-tiers.test.js` | `5cb92cf4` | ✗ x UJ-PRICE-20: ٢) خريطة الكائنات اتحفظت (مش فاضية) | `c82ec920` |
 | UJ-PRICE-21 | `uj-price-21-phone-reply.test.js` | `c82ec920` | ✗ x UJ-PRICE-21: ١) «مكالمة» مش خيار في VIA — 'تطبيق المورد', 'مكالمة', 'واتساب', 'أخرى' | `fa88447a` |
@@ -1071,6 +1097,7 @@
 | UJ-SHEETKEY | `uj-sheetkey.test.js` | `ea85ca52` | ✗ x UJ-SHEETKEY: sheetKeyPanel موجودة | `b1e68721` |
 | UJ-SIGNUP-NID | `uj-signup-nid.named.test.cjs` | `83911977` | ✗ x UJ-SIGNUP-NID: العمود national_id موجود في signups على قاعدة متولّدة من الكود — 30 | `b757e75e` |
 | UJ-SOP-10 ⚠️ ⁑ | `uj-sop-10.named.test.cjs` | `03875307` | ✗ x UJ-SOP-10: uj-truck-08.test.cjs وقع (1) — TypeError: MET.assignStamp is not a function | `8ec1fd37` |
+| UJ-TAX-CLIENTS ⚠️ | `uj-tax-clients-behavior.test.js` | `4f3016db` | ✗ x UJ-TAX-CLIENTS: uj-tax-clients-behavior.test.js وقع (1) — Error: Cannot find module '/root/.p2wt/4f3016db/public/taxclients-ui.js' | `ab3b9b47` |
 | UJ-TRUCK-08 ⚠️ | `uj-truck-08.test.cjs` | `03875307` | ✗ x UJ-TRUCK-08: uj-truck-08.test.cjs وقع (1) — TypeError: MET.assignStamp is not a function | `8ec1fd37` |
 | UJ-TRUCK-16 ⚠️ ⁑ | `uj-truck-16.named.test.cjs` | `cf4ad76a` | ✗ x UJ-TRUCK-16: payoutgate.test.js وقع (1) — Error: Cannot find module '../payoutgate' | `82af30ad` |
 | UJ-TWOWAY-FINAL | `uj-twoway-final.named.test.cjs` | `597b0f6b` | ✗ x UJ-TWOWAY-FINAL: محاولة تعديل التقييم بترفض 409 — null | `047fe9c8` |
@@ -1081,12 +1108,15 @@
 | UJ-UX-NOTE-01 | `uj-ux-note-01.test.js` | `dfd0a5bd` | ✗ x UJ-UX-NOTE-01: قاعدة .dz-cond-bad في الوضع الغامق موجودة | `fc749678` |
 | UJ-UX-SWEEP ⚠️ | `uj-ux-sweep.test.js` | `b0919371` | ✗ x UJ-UX-SWEEP: uj-ux-sweep.test.js وقع (1) — Error: ENOENT: no such file or directory, open '/root/.p2wt/b0919371/public/ux-fixes.css' | `a5f4ed48` |
 | UJ-VR-04 | `uj-vr-04.test.js` | `35bf3c22` | ✗ x UJ-VR-04: الشاشتين موجودين في app.js ومتوصّلين — شاشة السواق مش موجودة | `83409d8c` |
+| UJ-VR-06 | `uj-vr-06.named.test.cjs` | `f7ea85ab` | ✗ x UJ-VR-06: UJ-VR-06 · سواق بدون رقم قومي مرفوض برسالة واضحة (422) — NID_REQUIRED/400 | `de55d73e` |
 | UJ-WEB-7 | `uj-web-7.named.test.cjs` | `34db4884` | ✗ x UJ-WEB-7: UJ-VENDOR-14 · بوابة المورد بتعرض التقييم والتجديدات | `9598fbcd` |
+| UJ-XSS-01 | `uj-xss-01-dzsafehtml-behavior.test.js` | `56b04dc6` | ✗ x UJ-XSS-01: dzSafeHtml موجودة في public/app.js | `88837750` |
 | VAT-NO-HIDDEN-ANYWHERE | `vat-no-hidden-anywhere.named.test.cjs` | `2d54b391` | ✗ x VAT-NO-HIDDEN-ANYWHERE: (٣) كل قيود الدفتر متوازنة — الضريبة مش مدفونة في الإيراد — [{"ref":"OP-H1","kind":"فاتورة عميل","debit":12768," | `1cf342fe` |
 | VAT-PER-BOL-QUESTION ⚠️ | `vat-per-bol-question.test.js` | `fabe3f33` | ✗ x VAT-PER-BOL-QUESTION: vat-per-bol-question.test.js وقع (1) — Error: Cannot find module '/root/.p2wt/fabe3f33/vatswitch' | `2d54b391` |
 | VAULTGATE-RAW-TOKEN | `vaultgate-raw-token.test.js` | `6ad625af` | ✗ x VAULTGATE-RAW-TOKEN: صف جلسة الخزنة متخزن هاش :: ["8ba88be1e92e3ee8d2efd2363f097524c57c6229f2738e2759237b4260507c66"] | `d355e61d` |
 | VISIBILITY-FAIL-CLOSED ⚠️ | `visibility-fail-closed.test.js` | `37eb0633` | ✗ x VISIBILITY-FAIL-CLOSED: visibility-fail-closed.test.js وقع (1) — TypeError: CR.approvedFilter is not a function | `dc3e1827` |
 | WB-04 | `wb-04-chat-call.test.js` | `b4a7b110` | ✗ x WB-04: السواق بدأ مكالمة — المسار غير موجود | `1fec8aec` |
+| WB-05 | `wb-05-partner-client-phones.test.js` | `f20bc24d` | ✗ x WB-05: قايمة منح الشركاء مفيهاش «تليفونات العملاء» (client_phones) :: ["profits","salaries","custody","client_phones","bank_accounts","e | `d65e1584` |
 | WB-07 | `wb-07-agent-phones.test.js` | `74bfeea2` | ✗ x WB-07: home: مفيش رقم موبايل السواق في الرد :: {"agent":{"code":"AG-001","name":"وكيل الاختبار","phone":"","area":"","track":"","status" | `3d1ffdd9` |
 | WEBAUTHN-OPTIONAL | `webauthn-optional.test.js` | `6b9c387b` | ✗ x WEBAUTHN-OPTIONAL: optionaldep بيصدّر tryRequire | `731f546e` |
 | WP-13 ⚠️ | `wp-13.named.test.cjs` | `43ce263e` | ✗ x WP-13: roadexp.test.cjs وقع (1) — Error: Cannot find module '../roadexp' | `b0e36178` |
@@ -1162,8 +1192,8 @@
 
 ## ليه تيست بس مطلعش منه دليل
 
-`APPROVAL-DEFAULT` · `ASSIGNGATE-FAIL-CLOSED` · `AUDIT-FALLBACK-1223` · `CANCEL-WINDOW` · `CLIENT-DOCS-GATE` · `COLLECT-UNAVAILABLE` · `COMMISSION-BASE` · `CREDIT-GATE-REMOVED-UNLOGGED` · `DEAD-GUARDS` · `DWELL-FEE-APPROVAL` · `EMPTY-INVOICE` · `GATE-QUERY-FAIL` · `GATES-FAIL-CLOSED` · `GUARDS-FAIL-CLOSED` · `INSURANCE-OWNER` · `LATE-PENALTY-SETTINGS` · `LOAD-PAY-GATE-SWITCH` · `MOVE-GATE` · `PAPER-BOL-FEE` · `PAY-GATE-FAIL-CLOSED` · `PERMS-5-FAILCLOSED` · `PH-02-F02` · `PH-02-F09` · `PRICE-RESIDUAL` · `PROD-ADDRESS-PHONE-DATA` · `PROD-TERMS-NO-ADDRESS` · `PROD-XSS-LIVE` · `PROJECTS-SCREEN-STUCK-LOADING` · `PUBLIC-LINK-404-W-TOKEN-PORTAL` · `RATES-3-5-2` · `RATES-3-5-2-DISPLAY` · `RATES-3-5-2-TAX` · `REFTARIFF-SPREAD-SETTING` · `RELEASE-RED-1222` · `SCHEMA-GAPS-1223` · `SCHEMA-OBJECTS-1223` · `SEC-2FA-RECOVERY` · `SITE-567-DOMAIN` · `TEST-FILTER-ALL` · `TRIP-09` · `TRIP-15` · `TRUCK-04` · `UI-004` · `UI-021` · `UI-024` · `UJ-ACC-05` · `UJ-AGING-INSTALL` · `UJ-AI-4` · `UJ-AR-06` · `UJ-BG-01` · `UJ-BID-01` · `UJ-BOL-BROKER-01` · `UJ-CHAT-ONE` · `UJ-CLAIM-01` · `UJ-CLIENT-05` · `UJ-CLIENT-13` · `UJ-CLOSE-05-1-FACTS` · `UJ-CLOSE-05-2` · `UJ-CUSTODY-GATE` · `UJ-DEP-26` · `UJ-DEP-28` · `UJ-DEPR-01` · `UJ-DISP-11-12` · `UJ-DUP-FUNCTIONS` · `UJ-FORM-01` · `UJ-HAZ-01` · `UJ-HAZ-02` · `UJ-INSTALL` · `UJ-INSTALL-LEDGER` · `UJ-LEDGER-PAGE` · `UJ-LEGAL-273-01` · `UJ-LEGAL-ADDR-01` · `UJ-LEGAL-AUTOCHECK` · `UJ-LOAD-GATE-WIRE` · `UJ-MONEY-BUMP-1` · `UJ-NOTIF-DEEP-SWEEP` · `UJ-NOTIF-TYPE` · `UJ-NOTIF-TYPED` · `UJ-ORDER-04` · `UJ-POLDELIV-VOCAB` · `UJ-PORTAL-FIELDS-01` · `UJ-PORTAL-FIELDS-02` · `UJ-PRICE-COMM-1` · `UJ-PRV-10` · `UJ-PRV-5` · `UJ-PRV-9` · `UJ-TAX-01` · `UJ-TAX-01-1` · `UJ-TAX-CLIENTS` · `UJ-TRUCK-01` · `UJ-TRUCK-04` · `UJ-TWOWAY` · `UJ-TX-07` · `UJ-VR-06` · `UJ-VR-11` · `UJ-XSS-01` · `WB-06` · `WEIGH-CANCELED-FILTER`
+`APPROVAL-DEFAULT` · `ASSIGNGATE-FAIL-CLOSED` · `CANCEL-WINDOW` · `CLIENT-DOCS-GATE` · `COLLECT-UNAVAILABLE` · `COMMISSION-BASE` · `DWELL-FEE-APPROVAL` · `EMPTY-INVOICE` · `GATE-QUERY-FAIL` · `GATES-FAIL-CLOSED` · `INSURANCE-OWNER` · `LATE-PENALTY-SETTINGS` · `LOAD-PAY-GATE-SWITCH` · `MOVE-GATE` · `PAPER-BOL-FEE` · `PAY-GATE-FAIL-CLOSED` · `PERMS-5-FAILCLOSED` · `PH-02-F02` · `PH-02-F09` · `PRICE-RESIDUAL` · `PROD-TERMS-NO-ADDRESS` · `PROD-XSS-LIVE` · `PROJECTS-SCREEN-STUCK-LOADING` · `PUBLIC-LINK-404-W-TOKEN-PORTAL` · `RATES-3-5-2` · `RATES-3-5-2-DISPLAY` · `RATES-3-5-2-TAX` · `REFTARIFF-SPREAD-SETTING` · `RELEASE-RED-1222` · `SCHEMA-GAPS-1223` · `SCHEMA-OBJECTS-1223` · `SEC-2FA-RECOVERY` · `SITE-567-DOMAIN` · `TEST-FILTER-ALL` · `TRIP-09` · `TRUCK-04` · `UI-004` · `UI-024` · `UJ-ACC-05` · `UJ-AGING-INSTALL` · `UJ-AI-4` · `UJ-BG-01` · `UJ-BID-01` · `UJ-BOL-BROKER-01` · `UJ-CHAT-ONE` · `UJ-CLIENT-05` · `UJ-CLIENT-13` · `UJ-CLOSE-05-2` · `UJ-CUSTODY-GATE` · `UJ-DEP-26` · `UJ-DEP-28` · `UJ-DISP-11-12` · `UJ-FORM-01` · `UJ-HAZ-01` · `UJ-HAZ-02` · `UJ-INSTALL` · `UJ-INSTALL-LEDGER` · `UJ-LEGAL-273-01` · `UJ-LEGAL-ADDR-01` · `UJ-LEGAL-AUTOCHECK` · `UJ-LOAD-GATE-WIRE` · `UJ-MONEY-BUMP-1` · `UJ-NOTIF-DEEP-SWEEP` · `UJ-ORDER-04` · `UJ-PORTAL-FIELDS-01` · `UJ-PORTAL-FIELDS-02` · `UJ-PRICE-COMM-1` · `UJ-PRV-10` · `UJ-PRV-5` · `UJ-PRV-9` · `UJ-TAX-01` · `UJ-TAX-01-1` · `UJ-TRUCK-01` · `UJ-TRUCK-04` · `UJ-TWOWAY` · `UJ-TX-07` · `UJ-VR-11` · `WB-06` · `WEIGH-CANCELED-FILTER`
 
 ## مفيش تيست
 
-`BLOCKGATE-1223` · `CONTRACT-NO-CAP-WORD` · `CREDIT-COMMITMENT-ALL-OPS` · `DEC-051` · `DEC-054` · `DEF-04` · `DEF-06` · `DEF-07` · `DEF-12` · `DELIVERED-STALE` · `DZL-2026-000010` · `FM-30` · `FND-04` · `FND-04-1` · `GATE-UNBLOCK` · `GUARDS-CREDIT-REVERT` · `GUARDS-ZERO` · `IT-06` · `IT-07` · `KA-DISCOUNT-DEAD-CALL` · `LEGAL-567` · `MONEY-READ-APPROVAL` · `MONEY-SLICE-1225` · `NO-LIABILITY-CAP` · `NOTIF-TYPE` · `PARTNER-STATEMENT-ACCOUNTING` · `PH-04` · `PH-07-F13` · `PL-575` · `PROVIDER-STATEMENT-ACCOUNTING` · `RATES-3-5-2-ROLLOUT` · `REQ-1161` · `SEC-LOGINGATE` · `SQL-LINT` · `SQL-SCAN` · `TERMS-V3` · `TERMS-V3-LIVE` · `TRIP-RATES-UI` · `UJ-AQC-4` · `UJ-CLOSE-06-1` · `UJ-DEP-17` · `UJ-DEP-22` · `UJ-DISP-07-1` · `UJ-DOCS-DEADCODE` · `UJ-GRW-01` · `UJ-LEGAL-PATCH-DZCOM` · `UJ-LEGAL-TRACK-90` · `UJ-LOAD-33` · `UJ-NOTIF-01` · `UJ-ORDER-36-A` · `UJ-ORG-8-1` · `UJ-PERF-01` · `UJ-PLAN-1` · `UJ-PORTAL-35` · `UJ-SET-02` · `UJ-SET-02-2` · `UJ-SET-02-3` · `UJ-TRACK-PUB` · `WB-03-1` · `WB-05`
+`BLOCKGATE-1223` · `CREDIT-COMMITMENT-ALL-OPS` · `DEC-051` · `DEF-04` · `DEF-06` · `DEF-07` · `DEF-12` · `DELIVERED-STALE` · `DZL-2026-000010` · `FM-30` · `FND-04-1` · `GATE-UNBLOCK` · `GUARDS-CREDIT-REVERT` · `GUARDS-ZERO` · `IT-06` · `IT-07` · `KA-DISCOUNT-DEAD-CALL` · `LEGAL-567` · `MONEY-READ-APPROVAL` · `NO-LIABILITY-CAP` · `NOTIF-TYPE` · `PARTNER-STATEMENT-ACCOUNTING` · `PH-04` · `PH-07-F13` · `PL-575` · `PROVIDER-STATEMENT-ACCOUNTING` · `RATES-3-5-2-ROLLOUT` · `REQ-1161` · `SEC-LOGINGATE` · `SQL-LINT` · `SQL-SCAN` · `TERMS-V3` · `TERMS-V3-LIVE` · `TRIP-RATES-UI` · `UJ-DEP-17` · `UJ-DOCS-DEADCODE` · `UJ-LEGAL-PATCH-DZCOM` · `UJ-LEGAL-TRACK-90` · `UJ-NOTIF-01` · `UJ-ORDER-36-A` · `UJ-ORG-8-1` · `UJ-PERF-01` · `UJ-PLAN-1` · `UJ-PORTAL-35` · `UJ-SET-02` · `UJ-SET-02-2` · `UJ-SET-02-3` · `UJ-TRACK-PUB` · `WB-03-1`
