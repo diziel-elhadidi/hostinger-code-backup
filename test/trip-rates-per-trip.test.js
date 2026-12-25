@@ -32,7 +32,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   // ---------- ٥) الافتراضي من الإعداد ----------
   const base = TS.resolve('OP-R2');
   ok(base.source === 'settings' && base.pct.agent_commission_pct === 0.02, 'الافتراضي: نسبة الوكيل ٢٪ من الإعداد', base.pct);
-  ok(base.pct.admin_fee_pct === 0.12 && base.pct.diesel_margin_pct === 0.05, 'الافتراضي: إداري ١٢٪ وعمولة ديزل ٥٪', base.pct);
+  ok(base.pct.admin_fee_pct === 0.03 && base.pct.diesel_margin_pct === 0.05, 'الافتراضي: إداري ٣٪ وعمولة ديزل ٥٪', base.pct);
 
   // ---------- ٢) التعديل بعد الإنشاء: سبب إجباري ----------
   let noReason = null;
@@ -43,11 +43,11 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   const set1 = TS.setOverride('OP-R1', { agent_commission_pct: 5, diesel_margin_pct: 8, reason: 'اتفاق خاص مع الوكيل' }, su);
   ok(set1 && set1.pct.agent_commission_pct === 0.05 && set1.pct.diesel_margin_pct === 0.08, 'نسب النقلة اتسجلت (وكيل ٥٪ · عمولة ٨٪)', set1 && set1.pct);
   const r1 = TS.resolve('OP-R1');
-  ok(r1.source === 'trip' && r1.pct.agent_commission_pct === 0.05 && r1.pct.diesel_margin_pct === 0.08 && r1.pct.admin_fee_pct === 0.12,
+  ok(r1.source === 'trip' && r1.pct.agent_commission_pct === 0.05 && r1.pct.diesel_margin_pct === 0.08 && r1.pct.admin_fee_pct === 0.03,
     'النقلة بتقرا نسبها هي والباقي من الإعداد', r1.pct);
   const c1 = TS.calc(10000, r1.pct, 0);
-  ok(c1 && r2(c1.agent_commission) === 500 && r2(c1.diesel_margin) === 800 && r2(c1.admin_fee) === 1200 && r2(c1.truck_take) === 7500,
-    'الحساب على النقلة بنسبها: وكيل ٥٠٠ · عمولة ٨٠٠ · إداري ١٢٠٠ · عربية ٧٥٠٠', c1 && { agent: c1.agent_commission, comm: c1.diesel_margin, admin: c1.admin_fee, truck: c1.truck_take });
+  ok(c1 && r2(c1.agent_commission) === 500 && r2(c1.diesel_margin) === 800 && r2(c1.admin_fee) === 300 && r2(c1.truck_take) === 9200,
+    'الحساب على النقلة بنسبها: وكيل ٥٠٠ · عمولة ٨٠٠ · إداري ٣٠٠ (فوق السعر) · عربية ٩٢٠٠', c1 && { agent: c1.agent_commission, comm: c1.diesel_margin, admin: c1.admin_fee, truck: c1.truck_take });
 
   // ---------- ٤) النقلة التانية بنسب الإعداد ----------
   const r2v = TS.resolve('OP-R2');
