@@ -1598,6 +1598,7 @@ async function apiInner(req, res, url) {
   if (await require('./site').publicRoute({ req, res, p, method, send, readBody, ip })) return;
   if (await require('./landing-rfq').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;   // ويدجت الموقع: طلب عرض سعر + مساعد + خيط الزائر (2026-12-10)
   if (await require('./intlprice').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
+  if (await require('./lockouts').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;   // UJ-SC-08: عرض/فك أقفال الدخول (أدمن أو تنفيذي بس)
   if (await require('./followups').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;   // شاشة المتابعات (بند محمد 92447053)
   if (await require('./leadform').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;
   if (await require('./report').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
