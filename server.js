@@ -3973,7 +3973,10 @@ const SETTINGS_NOT_SAVED = [];
     if (method === 'POST' && p[1] && p[2] === 'approve2') {
       const row = D.db.prepare('SELECT * FROM owner_pay_accounts WHERE id=?').get(+p[1]); if (!row) throw nf('الحساب غير موجود');
       const OA = require('./ownacct');
-      const chk = OA.canSecondApprove(row, u.username); if (!chk.ok) throw forbid(chk.why);
+      // UI-114 + أمر-٢٧٧: الموافقة التانية للمالك من غير منحة، أو لحد عنده منحة صريحة بالاسم على owneracct:approve2.
+      //   واللي سجّل الحساب يترفض دايمًا (حتى لو المالك) — الشرط ده جوه canSecondApprove وقبل شرط المالك.
+      const CAPS = require('./caps');
+      const chk = OA.canSecondApprove(row, u, CAPS.isOwner, (uu) => CAPS.can(uu, OA.CAP)); if (!chk.ok) throw forbid(chk.why);
       const cols = D.db.prepare('PRAGMA table_info(owner_pay_accounts)').all().map((c) => c.name);
       if (!cols.includes('approved_by2')) throw bad('عمود الموافقة التانية لسه ماتضافش على قاعدة البيانات — طبّق migration الحساب (ALTER TABLE owner_pay_accounts ADD COLUMN approved_by2 TEXT) الأول.');
       const now4 = D.now();
