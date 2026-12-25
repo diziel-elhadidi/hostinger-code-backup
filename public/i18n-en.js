@@ -18017,5 +18017,12 @@ window.I18N_EN={
   "قيد مش متوازن: مدين":"Unbalanced entry: debit",
   "حساب الضريبة مدين":"Tax account debit",
   "سويتش الضريبة لازم يكون «نعم» أو «لا» — القيمة «":"The tax switch must be \"Yes\" or \"No\" — the value \"",
-  "النقلة مقفولة ماليًا — سويتش الضريبة مايتغيّرش بعد القفل المالي. ارجع القفل بسبب موثّق الأول، وبعدها غيّره.":"The trip is financially closed — the tax switch cannot change after the financial close. Reopen the lock with a documented reason first, then change it."
+  "النقلة مقفولة ماليًا — سويتش الضريبة مايتغيّرش بعد القفل المالي. ارجع القفل بسبب موثّق الأول، وبعدها غيّره.":"The trip is financially closed — the tax switch cannot change after the financial close. Reopen the lock with a documented reason first, then change it.",
+  "تقفل النافذة؟ اللي اتكتب فيها هيضيع.":"Close the window? What you typed will be lost.",
+  "اعتماد التسعير؟ الاعتماد بيسجّل القرار على المناقصة.":"Approve the pricing? This records the decision on the tender.",
+  "رفض التسعير؟ الرفض بيسجّل القرار على المناقصة.":"Reject the pricing? This records the decision on the tender.",
+  "سبب الرفض (بيوصل لمقدم الطلب)":"Rejection reason (sent to the requester)",
+  "اكتب سبب الرفض — ٣ أحرف على الأقل":"Write the rejection reason — at least 3 characters",
+  "اترفض — السبب اتسجل":"Rejected — the reason was recorded",
+  "ادخل برقم موبايلك أو اسم المستخدم":"Enter your mobile number or username"
 };
