@@ -74,7 +74,7 @@ RUN="$TESTROOT/gate-$(date -u +%Y%m%dT%H%M%S)"
 mkdir -p "$RUN" || exit 2
 # 2026-12-24 (أمر main): كل ران **فاشل** كان بيسيب نسخة ~١ جيجا (الفشل بيخرج من سطر ١٣٦ قبل المسح)،
 # والحساب وصل لحد الـdown. الـtrap بيمسح النسخة في النجاح والفشل.
-trap 'rm -rf "$RUN" 2>/dev/null || true' EXIT
+trap '_grc=$?; if [ "$_grc" -eq 0 ]; then rm -rf "$RUN" 2>/dev/null || true; else printf 'GATE_RUN_KEPT %s rc=%s\n' "$RUN" "$_grc" >> "$BACKUPS/deploy.log"; echo "GATE_RUN_KEPT $RUN rc=$_grc"; fi' EXIT
 echo "بوابة الرفعة — كوميت $SHA — $(date -u +%FT%TZ)"
 echo "نسخة الفحص: $RUN"
 rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$REPO/" "$RUN/" || { echo "FAIL نسخ الكود"; exit 2; }
