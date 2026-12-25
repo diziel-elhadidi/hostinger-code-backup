@@ -21,40 +21,43 @@ const PL = require('../pricelayer');
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const TOTAL = 13775;   // ١٢٥٠٠ ريت + ١٢٧٥ قسط
 
-test('النسب: ١٢ إداري + ٥ عمولة + ٢ وكيل (قرار ٢٣ ديسمبر ٢٠٢٦)', () => {
+test('النسب: ٣ إداري (فوق السعر) + ٥ عمولة + ٢ وكيل (قرار ٢٥ ديسمبر ٢٠٢٦)', () => {
   const r = PL.ratesFor('single');
-  assert.strictEqual(r.admin_pct, 0.12);
+  assert.strictEqual(r.admin_pct, 0.03);
   assert.strictEqual(r.comm_pct, 0.05);
   assert.strictEqual(r.agent_pct, 0.02);
-  assert.strictEqual(r2(r.admin_pct + r.comm_pct), 0.17);
+  assert.strictEqual(r2(r.admin_pct + r.comm_pct), 0.08);
 });
 
-test('التوزيع على ١٣٧٧٥: عربية ١١١٥٧٫٧٥ · وكيل ٢٧٥٫٥ · ديزل ٢٣٤١٫٧٥', () => {
+test('التوزيع على ١٣٧٧٥: عربية ١٣٠٨٦٫٢٥ · وكيل ٢٧٥٫٥ · ديزل ٨٢٦٫٥ · العميل ١٤١٨٨٫٢٥', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
   assert.strictEqual(s.ok, true);
-  assert.strictEqual(s.admin, 1653);        // ١٢٪
+  assert.strictEqual(s.admin, 413.25);      // ٣٪ فوق السعر
   assert.strictEqual(s.comm, 688.75);       // ٥٪
-  assert.strictEqual(r2(s.admin + s.comm), 2341.75);   // ديزل ١٧٪
+  assert.strictEqual(r2(s.admin + s.comm), 1102);      // ٨٪
   assert.strictEqual(s.agent, 275.5);       // ٢٪
-  assert.strictEqual(s.cost_budget, 11157.75); // ٨١٪
+  assert.strictEqual(s.cost_budget, 13086.25); // السعر − العمولة
 });
 
-test('مجموع التوزيع = الإجمالي قبل الضريبة بالظبط', () => {
+test('مجموع التوزيع = الإجمالي + الإداري (اللي العميل بيدفعه)', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
-  assert.strictEqual(r2(s.cost_budget + s.agent + s.admin + s.comm), TOTAL);
+  assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), r2(TOTAL + s.admin));
 });
 
-test('الضريبة خارج التوزيع: ١٤٪ على ١٣٧٧٥ = ١٩٢٨٫٥ → العميل ١٥٧٠٣٫٥', () => {
+test('الضريبة خارج التوزيع: ١٤٪ على ١٣٧٧٥ = ١٩٢٨٫٥ والسعر ١٣٧٧٥ ما بيتغيرش بالضريبة', () => {
   const vat = r2(TOTAL * 0.14);
   assert.strictEqual(vat, 1928.5);
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
-  assert.strictEqual(r2(s.cost_budget + s.agent + s.admin + s.comm), TOTAL, 'التوزيع مايتغيرش بالضريبة');
-  assert.strictEqual(r2(TOTAL + vat), 15703.5);
+  assert.strictEqual(s.price, TOTAL, 'سعر العميل مايتغيرش بالضريبة');
+  assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), r2(TOTAL + s.admin), 'التوزيع مايتغيرش بالضريبة');
 });
 
-test('ديزل صافيها = ١٧٪ − ١١٠٠ تكلفة التأمين = ١٢٤١٫٧٥', () => {
+// ٢٥ ديسمبر ٢٠٢٦: نصيب ديزل بقى ٨٢٦٫٥ على الرحلة دي — أقل من ١١٠٠ تكلفة تأمين، يعني التأمين لو محمّل على ديزل هيبقى سالب.
+// ده أثر حقيقي للنسب الجديدة ولازم يبان، مش يتخفي.
+test('نصيب ديزل على ١٣٧٧٥ = ٨٢٦٫٥ (إداري + عمولة − وكيل)', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
-  assert.strictEqual(r2(s.admin + s.comm - 1100), 1241.75);
+  assert.strictEqual(r2(s.dizel_take), 826.5);
+  assert.ok(r2(s.dizel_take - 1100) < 0, 'تكلفة تأمين ١١٠٠ أكبر من نصيب ديزل — سالب، وده لازم يبان في الشاشة');
 });
 
 test('invoices: الوعاء = الريت + القسط', () => {

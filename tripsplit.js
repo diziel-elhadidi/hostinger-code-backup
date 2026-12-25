@@ -96,15 +96,17 @@ function calc(price, pct, insurance) {
     insurance: r2(s.insurance),
     base: r2(s.base),
     admin_fee: r2(s.admin),
-    client_account: r2(s.price),
+    // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): العميل بيدفع السعر + الإداري (الإداري فوق السعر، مش جوّاه)
+    client_account: r2(s.invoice),
     diesel_margin: r2(s.comm),
     truck_take: r2(s.cost_budget),
     agent_commission: r2(s.agent),
     diesel_net: r2(s.dizel_take),
     pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_commission_pct: pct100(s.agent_pct) },
-    rule: 'العميل بيدفع السعر النهائي · التأمين بيتخصم قبله · العربية بتاخد السعر − التأمين − الإداري − العمولة − الوكيل · صافي ديزل = الإداري + العمولة',
-    rule_en: 'Customer pays the final price · insurance deducted first · truck takes price − insurance − admin − commission − agent · Diesel net = admin + commission',
-    check: r2(s.base - s.admin - s.comm - s.agent) === r2(s.cost_budget),
+    rule: 'العميل بيدفع السعر + المصاريف الإدارية · التأمين بيتخصم قبل التوزيع · العربية بتاخد السعر − التأمين − العمولة · الوكيل بيتخصم من نصيب ديزل · صافي ديزل = الإداري + العمولة − الوكيل',
+    rule_en: 'Customer pays the price + admin fee · insurance deducted before the split · truck takes price − insurance − commission · agent is deducted from Diesel share · Diesel net = admin + commission − agent',
+    // الحساب مقفول لما سطور النقلة تساوي اللي العميل بيدفعه ناقص قسط التأمين (القسط مش جزء من التوزيع)
+    check: r2(r2(s.cost_budget) + r2(s.dizel_take) + r2(s.agent)) === r2(r2(s.invoice) - r2(s.insurance)),
   };
 }
 
@@ -119,7 +121,7 @@ function linesFor(operation, price, insurance) {
   if (c.insurance > 0) rows.push({ k: 'insurance', label: LABELS.insurance, pct: null, amount: c.insurance, sign: -1 });
   rows.push(
     { k: 'base', label: LABELS.base, pct: null, amount: c.base, sign: 0, total: c.insurance > 0 },
-    { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: -1 },
+    { k: 'admin_fee', label: LABELS.admin_fee, pct: c.pct.admin_fee_pct, amount: c.admin_fee, sign: 1 },   // ٢٥ ديسمبر: إضافة فوق السعر مش خصم
     { k: 'diesel_margin', label: LABELS.diesel_margin, pct: c.pct.diesel_margin_pct, amount: c.diesel_margin, sign: -1 },
     { k: 'agent_commission', label: LABELS.agent_commission, pct: c.pct.agent_commission_pct, amount: c.agent_commission, sign: -1 },
     { k: 'truck_take', label: LABELS.truck_take, pct: null, amount: c.truck_take, sign: 0, total: true },
