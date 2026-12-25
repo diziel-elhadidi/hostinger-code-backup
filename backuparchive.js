@@ -70,6 +70,20 @@ function scanDuplicates() {
 }
 function audit(ok, name, detail) { try { D.audit('النظام', ok ? 'backup_archive_built' : 'backup_archive_failed', 'settings', name || 'archive', detail || {}); } catch (e) {} }
 
+// ٢٥ ديسمبر ٢٠٢٦ (ARCHIVE-NAME-COLLISION): الاسم كان `dz-<يوم>-<ساعة:دقيقة>`، فنسختين في نفس الدقيقة
+// التانية بتكتب على الأولى — والأسوأ إن ده بيعدّي في سكوت: النسخة «نجحت» والملف القديم راح.
+// دلوقتي الاسم بيتأكد إنه مش موجود قبل الاستخدام، ولو موجود بياخد لاحقة -2 · -3 …
+function archiveName(dir, day, hm) {
+  const base = `dz-${day}-${hm}`;
+  for (let i = 1; i < 1000; i++) {
+    const n = i === 1 ? base + '.dzbk' : base + '-' + i + '.dzbk';
+    let exists = false;
+    try { exists = fs.existsSync(path.join(dir, n)); } catch (e) { exists = false; }
+    if (!exists) return n;
+  }
+  return base + '-' + Date.now() + '.dzbk';
+}
+
 function latest() {
   try { return JSON.parse(fs.readFileSync(LATEST, 'utf8')); } catch (e) { return null; }
 }
@@ -180,7 +194,8 @@ function collisionAlert() {
   } catch (e) { return { count: 0, alert: false, error: String((e && e.message) || e).slice(0, 120) }; }
 }
 
-module.exports = { build, latest, dailyTick, scanDuplicates, stampOf, collisionAlert, DIR, KEEP };
+module.exports = { build, latest, dailyTick, scanDuplicates, stampOf, collisionAlert,
+  sourceManifest, archiveName, DIR, KEEP };   // اتحاد: proof-builds-batch2 (archiveName/sourceManifest) + HEAD (scanDuplicates/stampOf/collisionAlert)
 
 // مسار HTTP: نفس توكن الكرون (ملف 600 جوه مجلد البيانات). POST يبني، GET ينزّل آخر أرشيف.
 function _token() { try { return require('./nightly').tickToken(); } catch (e) { try { return fs.readFileSync(path.join(D.DATA_DIR, 'keys', 'tick.token'), 'utf8').trim(); } catch (e2) { return ''; } } }
