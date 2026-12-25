@@ -19,7 +19,8 @@ const STATUS = { DRAFT: 'مسودة', PRICED: 'متسعّرة', USED: 'مستخ�
 const ALERT_KINDS = ['سعر', 'موعد', 'تصريح', 'حمولة', 'مادة'];
 const PERMIT_REQS = ['مطلوب تصريح نقل', 'مطلوب تصريح ميناء', 'مطلوب تصريح مصنع'];
 const REMIND_DAYS = 3;        // تنبيه قبل موعد الخطة المتكررة بكام يوم
-const PRICE_ALERT_PCT = 10;   // نسبة تغيّر سعر الخط اللي تستاهل تنبيه
+const PRICE_ALERT_PCT = 10;
+const RANGE_PCT = 15;   // TARIFF-RANGE: نطاق السعر الاسترشادي ±١٥٪ (نفس نطاق تعريفة الوجهات)   // نسبة تغيّر سعر الخط اللي تستاهل تنبيه
 const DEFAULT_BANNED = [
   'مواد قابلة للاشتعال (بنزين / سولار / مذيبات)',
   'أسطوانات غاز',
@@ -184,7 +185,13 @@ function create(opts) {
     try { q = p.quote(cfg, { from: input.from_place, to: input.to_place, tons: input.tons, truck_type: input.truck_type || undefined }, (m) => { throw new Error(m); }); } catch (e) { return { price: null, note: String((e && e.message) || e) }; }
     if (q && q.on_request) return { price: null, note: 'السعر بعد معاينة الحمولة والطريق — اطلب عرض سعر' };   // نوع عربيته بيتسعّر بالمعاينة (pricing: mode=ask)
     if (!q || !(q.price > 0)) return { price: null, note: 'مش قادر أسعّر الخط ده — اطلب عرض سعر' };
-    return { price: r2(q.price), per_ton: q.per_ton != null ? r2(q.per_ton) : null, km: q.km != null ? r2(q.km) : null, cur: 'EGP', on_request: !!q.on_request, note: q.note || null };
+    // TARIFF-RANGE-NOT-PERSISTED (2026-12-25): النطاق الاسترشادي ±١٥٪ كان بيتحسب لتعريفة الـ١١ وجهة بس،
+    // فأي خط تاني كان التسعير بيطلعه من غير نطاق، والحفظ مش بيلاقي حاجة يخزنها. بقى كل تسعير بيرجّع نطاقه،
+    // وcreatePlan/updatePlan بيخزنوه في indicative_min/indicative_max (الأعمدة موجودة في المخطط من الأول).
+    const _rng = (v) => Math.round(v * (1 - RANGE_PCT / 100));
+    const _rngUp = (v) => Math.round(v * (1 + RANGE_PCT / 100));
+    return { price: r2(q.price), per_ton: q.per_ton != null ? r2(q.per_ton) : null, km: q.km != null ? r2(q.km) : null, cur: 'EGP', on_request: !!q.on_request, note: q.note || null,
+      indicative_min: _rng(q.price), indicative_max: _rngUp(q.price) };
   }
 
   // ---------- الحفظ والقراءة ----------
