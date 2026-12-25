@@ -12757,7 +12757,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const payMoney = (n) => fmtNum(Math.round(n)) + ' ج.م';
   const payNum = (el) => { const v = String((el && el.value) || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660); return v && +v > 0 ? +v : 0; };
   const custodyIn = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'مثال: 5000' });
-  const settleIn = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'المبلغ المدفوع فعليًا' });
+  // UI-128: مش في فورم الإنشاء — التصفية الفعلية عند التفريغ بتتسجل في خطوة التفريغ (payplan.js).
+  const settleIn = h('input', { type: 'hidden', 'data-moved-to': 'unload-step' });
   const payNotesIn = h('textarea', { rows: 2, placeholder: 'تفاصيل الدفع: تحويل من حساب، رقم إيصال…' });
   const payLoadEl = h('div', { style: 'font-weight:700;font-size:15px;padding:6px 0' }, '—');
   const payRestEl = h('div', { style: 'font-weight:700;font-size:15px;padding:6px 0' }, '—');
@@ -12794,7 +12795,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const payBlock = h('div', {},
     h('div', { class: 'dz-sec-h' }, 'الدفع'),
     h('div', { class: 'grid g2' }, fld('custody_amount', 'قيمة عهدة عند التحميل (ج.م)', custodyIn, false, 'ما سيُدفع وقت التحميل. اتركها فارغة إذا لم توجد عهدة.')),
-    h('div', { class: 'grid g2' }, fld('settle_amount', 'التصفية عند التفريغ (ج.م)', settleIn, false, 'ما دُفع فعلاً عند التفريغ — قد يساوي الباقي أو أقل.')),
+    // UI-128 (قرار محمد ٢٥ ديسمبر): «ما دُفع فعلاً عند التفريغ» مابقاش يُسأل وقت إنشاء الطلب — بيتسجل في خطوة التفريغ
+    //   على قسط «قبل التفريغ» في خطة سداد النقلة (payplan.js: paid_amount). مفيش ميزة اتشالت، الحقل بس اتنقل مكانه.
     h('div', { class: 'grid g2' },
       h('div', { class: 'field' }, h('label', {}, 'إجمالي عند التحميل'), payLoadEl),
       h('div', { class: 'field' }, h('label', {}, 'الباقي عند التفريغ'), payRestEl)),
@@ -13220,7 +13222,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (w.pay_method.value) b.pay_method = w.pay_method.value;
     b.pay_terms = ptCode(); if (b.pay_terms === 'advance') b.advance_pct = String(toN(advIn.value)); if (b.pay_terms === 'credit') b.credit_days = String(toN(credIn.value));
     { const exs = expRows.map((r) => { const k = String(r.kind.value || ''); return { kind: k, bearer: k === 'شامل' ? 'company' : 'customer', amount: Math.round((+r.amt.value || 0) * 100) / 100 }; }).filter((x) => x.kind && (x.amount > 0 || x.bearer === 'company')); if (exs.length) { b.expenses = exs; b.expense_bearer = exs.some((x) => x.bearer === 'company') ? 'company' : 'customer'; } }
-    { const _cn = payNum(custodyIn), _sn = payNum(settleIn), _pn = String(payNotesIn.value || '').trim(); const _ex = []; if (_cn) _ex.push('عهدة مطلوبة: ' + _cn + ' ج.م'); if (_sn) _ex.push('تصفية عند التفريغ: ' + _sn + ' ج.م'); if (_pn) _ex.push(_pn); if (_ex.length) { const _b0 = String(b.notes || '').trim(); b.notes = (_b0 ? _b0 + ' · ' : '') + _ex.join(' · '); } }
+    { const _cn = payNum(custodyIn), _pn = String(payNotesIn.value || '').trim(); const _ex = []; if (_cn) _ex.push('عهدة مطلوبة: ' + _cn + ' ج.م'); if (_pn) _ex.push(_pn); if (_ex.length) { const _b0 = String(b.notes || '').trim(); b.notes = (_b0 ? _b0 + ' · ' : '') + _ex.join(' · '); } }
     if (CRED_OK && creditKind.value) { b.credit_kind = creditKind.value; b.pay_due_date = String(payDue.value || ''); }   // آجل/قسط للعميل الموثوق بس
 
     b.ins_type = w.ins_type.value === 'مؤمن' ? 'insured' : 'uninsured'; if (b.ins_type === 'insured') b.cargo_value = String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660);
