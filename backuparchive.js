@@ -16,9 +16,57 @@ const DIR = path.join(D.DATA_DIR, 'backups-archive');
 const LATEST = path.join(DIR, 'latest.json');
 
 function stampCairo() {
-  const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
   const p = {}; for (const x of f.formatToParts(new Date())) p[x.type] = x.value;
-  return { day: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}${p.minute}` };
+  return { day: `${p.year}-${p.month}-${p.day}`, hm: `${p.hour}${p.minute}`, ss: `${p.second}` };
+}
+
+// بند ARCHIVE-NAME-COLLISION (2026-12-25): الاسم القديم dz-<يوم>-<ساعةدقيقة> كان بيدي نفس الاسم
+// لنسختين في نفس الدقيقة، والكتابة العادية بتدوس على الأولى في السكوت — نسخة احتياطية تضيع.
+// دلوقتي: dz-<YYYYMMDD>-<HHMM>-<6hex> وبيتحجز بـwx (exclusive) قبل أي كتابة، فالتصادم بيفشل بصوت عالي.
+function reserveName(day, hm) {
+  const compact = String(day).replace(/-/g, '');
+  for (let i = 0; i < 5; i++) {
+    const name = `dz-${compact}-${hm}-${crypto.randomBytes(3).toString('hex')}.dzbk`;
+    try { const fd = fs.openSync(path.join(DIR, name), 'wx', 0o600); return { name, fd }; }
+    catch (e) {
+      if (e && e.code === 'EEXIST') { try { D.audit('النظام', 'backup_archive_name_collision', 'settings', name, { why: 'EEXIST' }); } catch (e2) {} continue; }
+      throw e;
+    }
+  }
+  throw new Error('اسم الأرشيف اتصادم ٥ مرات — مبنيش أرشيف بدل ما أكتب فوق واحد');
+}
+
+// بيطلع اليوم+الساعة/الدقيقة من اسم أرشيف، بالصيغتين (القديمة والجديدة)
+function stampOf(name) {
+  let m = /^dz-(\d{4})-(\d{2})-(\d{2})-(\d{4})/.exec(String(name || ''));
+  if (m) return { day: m[1] + m[2] + m[3], hm: m[4] };
+  m = /^dz-(\d{4})(\d{2})(\d{2})-(\d{4})/.exec(String(name || ''));
+  if (m) return { day: m[1] + m[2] + m[3], hm: m[4] };
+  return null;
+}
+
+// حارس قراءة: ملفين لنفس الدقيقة أو نفس البصمة = تحذير مسجّل، مش صمت
+function scanDuplicates() {
+  let fl = [];
+  try { fl = fs.readdirSync(DIR).filter((f) => /^dz-.*\.dzbk$/.test(f)).sort(); } catch (e) { return { sameMinute: [], sameHash: [] }; }
+  const byMinute = new Map(), bySize = new Map();
+  for (const f of fl) {
+    const st = stampOf(f);
+    if (st) { const k = st.day + '-' + st.hm; if (!byMinute.has(k)) byMinute.set(k, []); byMinute.get(k).push(f); }
+    try { const sz = fs.statSync(path.join(DIR, f)).size; if (!bySize.has(sz)) bySize.set(sz, []); bySize.get(sz).push(f); } catch (e) {}
+  }
+  const sameMinute = [...byMinute.values()].filter((a) => a.length > 1);
+  const sameHash = [];
+  for (const group of bySize.values()) {
+    if (group.length < 2) continue;
+    const h = new Map();
+    for (const f of group) {
+      try { const s = crypto.createHash('sha256').update(fs.readFileSync(path.join(DIR, f))).digest('hex'); if (!h.has(s)) h.set(s, []); h.get(s).push(f); } catch (e) {}
+    }
+    for (const a of h.values()) if (a.length > 1) sameHash.push(a);
+  }
+  return { sameMinute, sameHash };
 }
 function audit(ok, name, detail) { try { D.audit('النظام', ok ? 'backup_archive_built' : 'backup_archive_failed', 'settings', name || 'archive', detail || {}); } catch (e) {} }
 
@@ -40,10 +88,11 @@ async function build(by, opts) {
   const SRC_FILES = opts.srcFiles || path.join(D.DATA_DIR, 'files');
   const SRC_APP = opts.srcApps || process.env.DZ_APP_BUILD_DIR || path.join(__dirname, 'public', 'apps');
   const { day, hm } = stampCairo();
-  const name = `dz-${day}-${hm}.dzbk`;
+  let name = null, fd = -1, written = false;
   const tmp = fs.mkdtempSync(path.join(D.DATA_DIR, 'archive-tmp-'));
   try {
     fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
+    const r0 = reserveName(day, hm); name = r0.name; fd = r0.fd;   // الاسم محجوز قبل أي كتابة
     // 1) نسخة القاعدة
     const dbCopy = path.join(tmp, 'app.db');
     const { DatabaseSync } = require('node:sqlite');
@@ -76,17 +125,23 @@ async function build(by, opts) {
     const enc = BK.encryptKey(raw, fileKey, kid, wrapped);
     fileKey.fill(0);
     const out = path.join(DIR, name);
-    fs.writeFileSync(out, enc, { mode: 0o600 });
+    try { fs.writeSync(fd, enc); fs.fsyncSync(fd); written = true; } finally { try { fs.closeSync(fd); } catch (e) {} fd = -1; }
     const sha256 = crypto.createHash('sha256').update(enc).digest('hex');
     const meta = { name, sha256, bytes: enc.length, raw_bytes: raw.length, tables, rows, files, files_bytes: filesBytes, kid, at: new Date().toISOString(), by: by || 'auto' };
     fs.writeFileSync(LATEST, JSON.stringify(meta) + '\n', { mode: 0o600 });
     const removed = prune();
+    // حارس القراءة: نفس الدقيقة/نفس البصمة = تحذير في التدقيق
+    try { const dup = scanDuplicates(); if (dup.sameMinute.length || dup.sameHash.length) D.audit('النظام', 'backup_archive_duplicate_warn', 'settings', name, dup); } catch (e) {}
     audit(true, name, { bytes: enc.length, sha256, tables, rows, files, removed });
     return Object.assign({ ok: true, removed }, meta);
   } catch (e) {
+    try { if (fd >= 0) { fs.closeSync(fd); fd = -1; } } catch (e2) {}
+    // لو الاسم اتحجز والكتابة ما كملتش: نشيل الملف الفاضي عشان ما يبقاش أرشيف وهمي
+    try { if (name && !written) fs.unlinkSync(path.join(DIR, name)); } catch (e2) {}
     audit(false, name, { why: String((e && e.message) || e).slice(0, 180) });
     return { ok: false, error: String((e && e.message) || e) };
   } finally {
+    try { if (fd >= 0) fs.closeSync(fd); } catch (e) {}
     try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) {}
   }
 }
@@ -105,7 +160,9 @@ async function dailyTick() {
   try {
     const p2 = cairoParts();
     const m = latest();
-    const todays = m && String(m.name || '').indexOf('dz-' + p2.date) === 0;
+    const nm = String((m && m.name) || '');
+    // الصيغة القديمة dz-YYYY-MM-DD-... والجديدة dz-YYYYMMDD-... — الاتنين «النهاردة»
+    const todays = !!nm && (nm.indexOf('dz-' + p2.date) === 0 || nm.indexOf('dz-' + p2.date.replace(/-/g, '')) === 0);
     if (todays) return { built: false, reason: 'exists', name: m.name };
     if (p2.hour < DAILY_HOUR) return { built: false, reason: 'too-early', hour: p2.hour };
     const r = await build('cron-daily');
@@ -113,7 +170,7 @@ async function dailyTick() {
   } catch (e) { return { built: false, reason: 'error', error: e.message }; }
 }
 
-module.exports = { build, latest, dailyTick, DIR, KEEP };
+module.exports = { build, latest, dailyTick, scanDuplicates, stampOf, DIR, KEEP };
 
 // مسار HTTP: نفس توكن الكرون (ملف 600 جوه مجلد البيانات). POST يبني، GET ينزّل آخر أرشيف.
 function _token() { try { return require('./nightly').tickToken(); } catch (e) { try { return fs.readFileSync(path.join(D.DATA_DIR, 'keys', 'tick.token'), 'utf8').trim(); } catch (e2) { return ''; } } }
