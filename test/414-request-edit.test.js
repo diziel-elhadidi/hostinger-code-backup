@@ -34,7 +34,9 @@ ok(/p\[0\] !== 'request-changes'/.test(RC), 'reqchange بيخدم /api/request-c
 const uiSafe = (APP.match(/const REQ_EDIT_SAFE = \[([^\]]+)\]/) || [])[1].split(',').map(s => s.trim().replace(/^'|'$/g, '')).filter(Boolean);
 const beSafe = (PORTAL.match(/const SAFE_AFTER_PRICE = \[([^\]]+)\]/) || [])[1].split(',').map(s => s.trim().replace(/^'|'$/g, '')).filter(Boolean);
 ok(uiSafe.length >= 4 && uiSafe.every((k) => beSafe.includes(k)), 'كل حقل تعديل مباشر في الشاشة مسموح بيه على السيرفر', uiSafe.join(',') + ' ⊄ ' + beSafe.join(','));
-ok(/if \(c\.R\.operations\.some\(o => o\.offer === cur\.code && o\.status !== 'ملغاة'\)\) throw bad/.test(PORTAL), 'بعد فتح الرحلة السيرفر بيرفض التعديل المباشر');
+const STG_SRC = fs.readFileSync(path.join(ROOT, 'statuses.js'), 'utf8');
+ok(/OP_CANCELED: from\(F\.op_status, 'ملغاة', 'OP_CANCELED'\)/.test(STG_SRC), 'GATES-KEYED-ON-FREE-TEXT: STG.OP_CANCELED = «ملغاة» — المقارنة مفتاحية مش نص حر');
+ok(/if \(c\.R\.operations\.some\(o => o\.offer === cur\.code && o\.status !== STG\.OP_CANCELED\)\) throw bad/.test(PORTAL), 'بعد فتح الرحلة السيرفر بيرفض التعديل المباشر');
 ok(/_safeOnly/.test(PORTAL), 'السيرفر بيفرق بين تعديل آمن وتعديل محتاج موافقة');
 const uiDecide = (APP.match(/const REQCH_DECIDE = \[([^\]]+)\]/) || [])[1].split(',').map(s => s.trim().replace(/^'|'$/g, '')).filter(Boolean);
 const beDecide = (RC.match(/const DECIDE_ROLES = \[([^\]]+)\]/) || [])[1].split(',').map(s => s.trim().replace(/^'|'$/g, '')).filter(Boolean);
