@@ -1200,6 +1200,7 @@ function demoPrefFor(u) {
 }
 function demoDataFor() {
   const DM = require('./demo');
+  // CANCELLED-TRIP-NOT-FILTERED: مقصود إنه مش مفلتر — فحص «القاعدة فاضية»، مش رقم شغل.
   return { counts: DM.count(), empty_db: D.db.prepare('SELECT COUNT(*) n FROM operations').get().n === 0 };
 }
 // لوحة التحكم بعد حذف ما لا يراه دور المستخدم (تستخدمها الصفحة والمساعد)
