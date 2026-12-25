@@ -208,7 +208,11 @@ const send = (res, status, body, headers = {}) => {
   }
   res.writeHead(status, Object.assign({ 'Content-Type': isStr ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }, headers)); res.end(s);
 };
-function readBody(req, limit = 2e6) { if (req._rb !== undefined) return req._rb; return (req._rb = new Promise((ok, no) => { let n = 0, over = false; const ch = [];
+function readBody(req, limit = 2e6) {
+  // 2026-12-25 (أمر محمد · 253497027): أي نداء بلا req كان بيرمي TypeError ويطلع 500.
+  // الطلب الناقص عيب في النداء = 400، مش 500. الحارس هنا عشان يغطي كل الموديولات مرة واحدة.
+  if (!req || typeof req.on !== 'function') { const e = new Error('readBody: الطلب (req) ناقص — نداء داخلي غلط'); e.status = 400; e.code = 'READBODY_NO_REQ'; throw e; }
+  if (req._rb !== undefined) return req._rb; return (req._rb = new Promise((ok, no) => { let n = 0, over = false; const ch = [];
   req.on('data', c => { n += c.length; if (over) { if (n > limit * 2) req.destroy(); return; } if (n > limit) { over = true; ch.length = 0; { const _e = new HttpErr(413, require('./uploadlimits').message(limit)); _e.code = 'BODY_TOO_LARGE'; _e.en = 'The upload is larger than allowed (' + Math.round(limit / 1048576) + ' MB per request).'; no(_e); } } else ch.push(c); });   // UI-152: الرسالة بتقول الحد الحقيقي، وقطع الاتصال بقى عند ضعف الحد مش +8 ميجا — عشان الرد يوصل للمتصفح   // نكمل قراءة الطلب لكي يصل الرد إلى المتصفح بدل قطع الاتصال
   req.on('end', () => { if (over) return; try { ok(ch.length ? JSON.parse(Buffer.concat(ch).toString('utf8')) : {}); } catch { no(bad('JSON غير صالح')); } }); req.on('error', no); })); }   // UJ-PORTAL-35: الجسم بيتقرا مرة واحدة وبيتخزن على الطلب
 
@@ -793,7 +797,9 @@ function prepare(e, input, u, existing, opts = {}) {
     if (!existing && of_ && of_.exec_code) out.exec_code = of_.exec_code;   // العملية بتاخد رقم التنفيذ المحجوز على العرض
     if (!existing && of_) { // UJ-PAY-01-3 (2026-12-22): إعداد «إيقاف الخدمة عند التأخر» كان مكتوب في collect.js ومش متنادي من أي مسار،
     // فمالوش أثر. الحارس بيتنادى هنا عند فتح عملية جديدة للعميل: block = يرمي 400 بالسبب، warn = يسجل في التدقيق، off = مفيش فحص.
-    if (!existing && of_ && EXT_COLLECT && typeof EXT_COLLECT.guard === 'function') EXT_COLLECT.guard(String(of_.client || ''), u, input);
+    // 2026-12-25 (أمر محمد · رسالة 253497027): الراوت بيلف النداء بـguardOrThrow — فشل قراءة الحالة
+    // وقت الطلب = 409 (مش كائن بيتبلع). مفيش عميل = 400. الحالات بتوصل بكودها عبر e.status.
+    if (!existing && of_ && EXT_COLLECT && typeof EXT_COLLECT.guardOrThrow === 'function') EXT_COLLECT.guardOrThrow(String(of_.client || ''), u, input);
     const cl = comp.maps.par.get(of_.client); if (cl && !AP.isApproved(cl)) throw bad(cl.approval === AP.NO ? `العميل ${cl.name} (${cl.code}) مرفوض من الإدارة، ولا يمكن بدء التشغيل` : `العميل ${cl.name} (${cl.code}) غير معتمد بعد. أكمل بياناته (الرقم القومي / السجل التجاري، الرقم الضريبي، العنوان، المسؤول) وتعتمده الإدارة قبل التشغيل.`); }   // اعتماد العميل: بعد الموافقة على عرض السعر وقبل التشغيل
     const mine = comp.R.operations.filter(o => o.offer === full.offer && (!existing || o.code !== existing.code)).length;
     if (!existing && of_ && of_.trucks_needed && mine >= of_.trucks_needed) throw bad(`العرض ${of_.code} طلب ${of_.trucks_needed} شاحنة وتم فتح ${mine} عمليات بالفعل`);
@@ -4431,7 +4437,9 @@ const SETTINGS_NOT_SAVED = [];
     // DEAD-EXPORT-OFFER-ALERT (٢٥ ديسمبر ٢٠٢٦): notifyNewOffer كانت مكتوبة ومصدّرة في ops/offeralert.js وصفر نداءات —
     //   طلب جديد كان بيوصل جرس التطبيق بس، فممكن يقعد ساعات من غير ما حد في التشغيل يشوفه. التنبيه fire-and-forget
     //   (فشل التليجرام مايفشّلش إنشاء الطلب).
-    if (e === 'offers' && !existing) { try { Promise.resolve(require('./ops/offeralert').notifyNewOffer({ code, row: out })).catch(() => {}); } catch (er) {} }
+    // 2026-12-25 (أمر محمد · رسالة 253497027): التنبيه المكرر اتشال من هنا. التنبيه الوحيد على الطلب
+    // الجديد بقى في createOffer (فوق)، والسطر ده كان بيرمي ReferenceError: existing is not defined
+    // فكل POST /api/offers كان بيرجع 500 بعد ما الطلب يتسجل فعلًا. منطق منع التكرار نفسه ما اتلمسش.
     if (e === 'operations' && out.driver) NT.driverAssigned(code, out, u);   // إشعار السواق: نقلة جديدة اتسندت له
     if (e === 'operations') NT.tripParty(code, out, u);
     if (e === 'operations') { try { bolAutoTry(code, u, 'create'); } catch (e2) {} }   // bol-auto
