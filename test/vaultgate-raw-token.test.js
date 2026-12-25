@@ -1,3 +1,4 @@
+// بند SEC-FIXES (ب) — vaultgate بيرجّع otpauth_uri بس، مفيش HTML/SVG خام في رد JSON. متحقق على برود 3c375fa7 كمان.
 'use strict';
 // test/vaultgate-raw-token.test.js — VAULTGATE-RAW-TOKEN (٢٢ ديسمبر ٢٠٢٦)
 //  • جلسة بوابة الخزنة بتتخزن هاش: قراءة الداتابيز مابقتش مفتاح للبوابة.

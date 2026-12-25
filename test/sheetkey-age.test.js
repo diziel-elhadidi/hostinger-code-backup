@@ -1,3 +1,4 @@
+// بند SEC-FIXES (ج) — sheet-export.keyAge: آخر تدوير + العمر + stale عند ٩٠ يوم في /api/sheet-key. متحقق على برود 3c375fa7 كمان.
 'use strict';
 // test/sheetkey-age.test.js — عمر مفتاح تصدير الشيت (٢٢ ديسمبر ٢٠٢٦، أمر main):
 // الشاشة لازم تعرف آخر تدوير وعمر المفتاح، وتنبّه لو عدّى ٩٠ يوم.
