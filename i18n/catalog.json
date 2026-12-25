@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 91933,
+   "ui": 91942,
    "enum": 1
   },
   "counts": {
-   "total": 17503,
+   "total": 17512,
    "error": 2082,
-   "ui": 15304,
+   "ui": 15313,
    "enum": 117
   }
  },
@@ -87780,6 +87780,51 @@
   "ui.91932": {
    "ar": "من عمولة ديزل — مش بتتضاف على العميل. الرقم ده الافتراضي لكل الرحلات، وأي رحلة ليها نسبة خاصة من شاشة النقلة بتغلب الافتراضي.",
    "en": "Paid out of Dizel commission — never added to the customer. This is the default for every trip; a trip with its own rate on the trip screen overrides the default.",
+   "src": "ui"
+  },
+  "ui.91933": {
+   "ar": "نسب النقلة",
+   "en": "Trip rates",
+   "src": "ui"
+  },
+  "ui.91934": {
+   "ar": "مصاريف إدارية %",
+   "en": "Administrative fee %",
+   "src": "ui"
+  },
+  "ui.91935": {
+   "ar": "اكتب نسبة من ٠ لـ ٥٠",
+   "en": "Enter a percentage between 0 and 50",
+   "src": "ui"
+  },
+  "ui.91936": {
+   "ar": "سبب تعديل نسب النقلة (مطلوب — بيتسجل في التدقيق)",
+   "en": "Reason for changing the trip rates (required — recorded in the audit log)",
+   "src": "ui"
+  },
+  "ui.91937": {
+   "ar": "حفظ النسب",
+   "en": "Save rates",
+   "src": "ui"
+  },
+  "ui.91938": {
+   "ar": "نسب النقلة اتحدثت",
+   "en": "Trip rates updated",
+   "src": "ui"
+  },
+  "ui.91939": {
+   "ar": "رجع للنسب الافتراضية",
+   "en": "Back to default rates",
+   "src": "ui"
+  },
+  "ui.91940": {
+   "ar": "نسب محفوظة على النقلة",
+   "en": "Rates saved on this trip",
+   "src": "ui"
+  },
+  "ui.91941": {
+   "ar": "النسب الافتراضية من الإعدادات",
+   "en": "Default rates from settings",
    "src": "ui"
   }
  }

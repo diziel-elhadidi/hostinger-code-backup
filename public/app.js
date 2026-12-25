@@ -7294,7 +7294,7 @@ function tripTabs(ent, row, formFields, widgets, comp) {
   const bolBtn = () => h('button', { class: 'btn gold sm', onclick: () => waybillDoc(row) }, row.waybill_status === 'صادرة وسارية' ? 'عرض البوليصة' : 'إصدار البوليصة');
   const T = [['ov', 'نظرة عامة', () => h('div', {}, !row.truck ? h('div', { class: 'asst-chk warn', style: 'margin-bottom:8px' }, 'لا توجد شاحنة مسندة إلى هذه الرحلة. أسند شاحنة وسائقًا قبل بدء التنفيذ.') : null, stepper, tripRentBox(row), tripQtyBox(row),
               tripWeighBox(row), tripDetBox(row), tripCustodyBox(row), tripExpensesBox(row), infoOf('ov'), gridOf('ov'), suggestBox(row), h('div', { class: 'actions', style: 'justify-content:flex-start;margin-top:10px' }, bolBtn()))], ['tl', 'المراحل', lazy(() => h('div', {}, stepper.cloneNode(true), stageEventsPanel(row), tripDiversionBox(row), events()))], ['trk', 'التتبع', lazy(track)], ['docs', 'المستندات', lazy(docs)],
-    ['cl', 'العهد والعجز والنزاعات', lazy(() => tripClaimsBox(row) || h('div', { class: 'muted' }, 'مفيش صلاحية'))], ['wa', 'التواصل والموافقات', lazy(() => driverContactBox(row))], hasFin ? ['fin', 'الحسابات', () => { const inf = h('div', {}, infoOf('fin')); return h('div', {}, quoteHint(row), curLine(row), tripVatBox(row, (nr) => inf.replaceChildren(infoOf('fin', nr) || '')), inf, gridOf('fin'), curFold(formFields.map((f, i) => CURK.includes(f.k) ? [f, widgets[i]] : null).filter(Boolean), row)); }] : null, ['st', 'التسوية', lazy(settle)], me_.role === 'admin' ? ['au', 'سجل التدقيق', lazy(audit)] : null].filter(Boolean);
+    ['cl', 'العهد والعجز والنزاعات', lazy(() => tripClaimsBox(row) || h('div', { class: 'muted' }, 'مفيش صلاحية'))], ['wa', 'التواصل والموافقات', lazy(() => driverContactBox(row))], hasFin ? ['fin', 'الحسابات', () => { const inf = h('div', {}, infoOf('fin')); return h('div', {}, tripRatesBox(row), quoteHint(row), curLine(row), tripVatBox(row, (nr) => inf.replaceChildren(infoOf('fin', nr) || '')), inf, gridOf('fin'), curFold(formFields.map((f, i) => CURK.includes(f.k) ? [f, widgets[i]] : null).filter(Boolean), row)); }] : null, ['st', 'التسوية', lazy(settle)], me_.role === 'admin' ? ['au', 'سجل التدقيق', lazy(audit)] : null].filter(Boolean);
   const panes = {}; const bar = h('div', { class: 'optabs', role: 'tablist' }); const wrap = h('div', { class: 'optabs-w' }, bar);
   const show = (k) => { if (!T.some(t => t[0] === k)) k = 'ov'; tripTabLast = { code: row.code, k }; for (const b of bar.children) { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
     for (const [tk, , fn] of T) { if (tk === k && !panes[tk]) { panes[tk] = h('div', { class: 'optab-p', role: 'tabpanel' }, fn()); wrap.append(panes[tk]); } if (panes[tk]) panes[tk].hidden = tk !== k; } };
@@ -7500,6 +7500,49 @@ async function quoteClientPrice(d) {
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'عمولة ديزل %'), m), h('div', { class: 'field' }, h('label', {}, 'سعر العميل للشاحنة'), out)), hint, err,
     h('div', { class: 'actions' }, h('button', { class: 'btn gold', onclick: async () => { const v = numVal(out); if (!(+v > 0)) { err.textContent = tr('اكتب السعر رقم صحيح'); return; } try { await api('offers/' + encodeURIComponent(d.offer.code), { method: 'PUT', body: { price: v, price_reason: `تسعير من عروض الموردين: تكلفة ${cost} + عمولة` } }); fin(true); } catch (e) { err.textContent = tr(e.message); } } }, 'اعتمد السعر للعميل'), h('button', { class: 'btn ghost', onclick: () => fin(null) }, 'رجوع'))));
 }
+// نسب النقلة (قرار محمد ٢٥ ديسمبر ٢٠٢٦): مصاريف إدارية ٪ وعمولة ديزل ٪ لكل نقلة، والافتراضي
+// من الإعدادات. القراءة من /api/trip-split/:op، والكتابة بنفس الراوت بسبب إجباري (مفيش حساب هنا).
+function tripRatesBox(row) {
+  if (!row || !row.code) return null;
+  const canWrite = ['admin', 'executive', 'fin_mgr', 'acc_mgr'].includes(String((S.meta.user || {}).role || ''));
+  const box = h('div', { class: 'asst-chk', style: 'margin-bottom:10px' });
+  const err = h('div', { class: 'err' });
+  const adm = h('input', { class: 'numin', inputmode: 'decimal', dir: 'ltr' });
+  const dsl = h('input', { class: 'numin', inputmode: 'decimal', dir: 'ltr' });
+  const src = h('div', { class: 'muted', style: 'font-size:12.5px' });
+  const pctOf = (v) => String(+(v * 100).toFixed(2));
+  const fill = (j) => {
+    const p = (j && j.pct) || {};
+    adm.value = pctOf(p.admin_fee_pct || 0); dsl.value = pctOf(p.diesel_margin_pct || 0);
+    src.textContent = tr(j && j.source === 'trip' ? 'نسب محفوظة على النقلة' : 'النسب الافتراضية من الإعدادات') + ' · ' + tr('عمولة الوكيل') + ' ' + pctOf(p.agent_commission_pct || 0) + '%';
+  };
+  const load = () => api('trip-split/' + encodeURIComponent(row.code)).then(fill).catch((e) => { err.textContent = e.message; });
+  const save = async () => {
+    err.textContent = '';
+    const a = parseFloat(adm.value), d = parseFloat(dsl.value);
+    if (!(a >= 0 && a <= 50) || !(d >= 0 && d <= 50)) { err.textContent = tr('اكتب نسبة من ٠ لـ ٥٠'); return; }
+    const why = await askText(tr('سبب تعديل نسب النقلة (مطلوب — بيتسجل في التدقيق)'), '', { required: true, ok: tr('حفظ النسب') });
+    if (!why) return;
+    try { const j = await api('trip-split/' + encodeURIComponent(row.code), { method: 'POST', body: { admin_fee_pct: a, diesel_margin_pct: d, reason: why } }); fill({ pct: j.pct, source: 'trip' }); toast(tr('نسب النقلة اتحدثت')); }
+    catch (e) { err.textContent = e.message; }
+  };
+  const clear = async () => {
+    err.textContent = '';
+    try { await api('trip-split/' + encodeURIComponent(row.code) + '/clear', { method: 'POST', body: {} }); await load(); toast(tr('رجع للنسب الافتراضية')); }
+    catch (e) { err.textContent = e.message; }
+  };
+  box.append(h('h4', { class: 'set-h', style: 'margin:0 0 6px' }, tr('نسب النقلة')));
+  if (canWrite) box.append(h('div', { class: 'grid' },
+    h('div', { class: 'field' }, h('label', {}, tr('مصاريف إدارية %')), adm),
+    h('div', { class: 'field' }, h('label', {}, tr('عمولة ديزل %')), dsl)));
+  box.append(src, err);
+  if (canWrite) box.append(h('div', { class: 'actions', style: 'justify-content:flex-start' },
+    h('button', { class: 'btn sm gold', onclick: save }, tr('حفظ النسب')),
+    h('button', { class: 'btn sm ghost', onclick: clear }, tr('رجع للنسب الافتراضية'))));
+  load();
+  return box;
+}
+
 // على شاشة الرحلة (تبويب الحسابات): عرض المورد المقبول على نفس الطلب، عشان نولون المورد يتقارن بيه
 function quoteHint(o) {
   const cap = S.meta.user.quotes; if (!cap || !cap.sprices || !o.offer || !o.supplier) return null; const el = h('div', { hidden: true, class: 'asst-chk ok', style: 'margin-bottom:10px' });
