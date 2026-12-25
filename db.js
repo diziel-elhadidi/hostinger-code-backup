@@ -722,6 +722,21 @@ function _fillNames(e, obj, cur) {
 // DATA-ISTEST-TYPE: العمود is_test نوعه TEXT وبيتخزن '1.0' أو '1' حسب نوع القيمة المربوطة،
 // فأي مقارنة نصية مع '1' بتفشل. التطبيع في مكان واحد قبل أي كتابة: القيمة بتتخزن 1 أو 0.
 function normTestFlag(v) { return isTestVal(v) ? 1 : 0; }
+// PLATE-NORMALIZE-AT-WRITE: اللوحة كانت بتتطبع في العرض بس، فبتتخزن بترتيبين
+// («أبج123» و«أ ب ج 123») حسب المسار اللي كتبها. التطبيع بقى قبل أي كتابة.
+function _normPlateIn(e, obj) {
+  if (!obj || typeof obj !== 'object') return obj;
+  const keys = e === 'trucks' ? ['head_plate'] : e === 'trailers' ? ['plate'] : null;
+  if (!keys) return obj;
+  let out = null;
+  for (const k of keys) {
+    if (!Object.prototype.hasOwnProperty.call(obj, k) || obj[k] == null) continue;
+    let v = null; try { v = require('./identity').canonPlate(obj[k]); } catch (err) { v = obj[k]; }
+    if (v !== obj[k]) { out = out || Object.assign({}, obj); out[k] = v; }
+  }
+  return out || obj;
+}
+
 function _normTestIn(obj) {
   if (!obj || typeof obj !== 'object') return obj;
   if (!Object.prototype.hasOwnProperty.call(obj, 'is_test')) return obj;
@@ -734,6 +749,7 @@ function insert(e, obj, user) {
   { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   obj = _normTestIn(obj);   // DATA-ISTEST-TYPE: '1.0' وtrue و'1' كلهم بيتكتبوا 1
+  obj = _normPlateIn(e, obj);   // PLATE-NORMALIZE-AT-WRITE
   obj = _fillNames(e, obj, null);   // 2026-12-15 (قرار محمد): الاسمين من أول لحظة لكل جدول فيه name_ar/name_en
   const SYS = ['code', 'created_at', 'updated_at', 'created_by', 'updated_by', 'is_test'];   // db-syscols: أعمدة النظام بتتكتب مرة واحدة من الدالة — كانت بتتكرر في INSERT فتسجّل created_at فاضي
   // رقم تتبع مقروء لكل طلب (قرار محمد 2026-12-13): YYMM-0001
@@ -842,6 +858,7 @@ function update(e, code, patch, user) {
   if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];
   patch = _normTestIn(patch);   // DATA-ISTEST-TYPE: نفس التطبيع على التعديل
+  patch = _normPlateIn(e, patch);   // PLATE-NORMALIZE-AT-WRITE
   if (e === 'users' && String(patch.party || '').trim()) { const _pc = String(patch.party).trim(); let _ok = true; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = true; } if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» غير موجود في جدول الأطراف — أنشئ الطرف أولًا قبل ربط الحساب.'), { status: 400 }); }   // db-syscols: أعمدة النظام لا تُكتب من التعديل
   if (e === 'operations' && patch && 'c_rate' in patch) patch.priced_by = 'manual';   // تعديل السعر بيد = manual لا agreement
   let _beforeRow0 = null; try { _beforeRow0 = db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code) || null; } catch (err) { _beforeRow0 = null; }
