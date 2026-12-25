@@ -7690,7 +7690,7 @@ async function globalSearch(initial) {
       if (!d.count) { box.replaceChildren(h('div', { class: 'muted' }, 'لا توجد نتائج مطابقة.')); return; }
       box.replaceChildren(...(d.groups || []).map(g => h('div', { style: 'margin-bottom:12px' },
         h('h4', { class: 'sec', style: 'margin:0 0 6px' }, g.label, h('small', { class: 'muted' }, ` (${g.rows.length})`)),
-        h('div', { class: 'mt-list' }, g.rows.map(r => h('div', { class: 'mt-c', style: 'cursor:pointer', onclick: () => { closeG(); if (location.hash === r.link) route(); else location.hash = r.link; } },
+        h('div', { class: 'mt-list' }, g.rows.map(r => h('div', { class: 'mt-c', role: 'button', tabindex: '0', 'aria-label': 'افتح التفاصيل', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }, style: 'cursor:pointer', onclick: () => { closeG(); if (location.hash === r.link) route(); else location.hash = r.link; } },
           h('div', { class: 'mt-h' }, h('b', {}, r.title), h('span', { class: 'sp' }), h('small', { class: 'muted' }, r.code)),
           h('div', { class: 'muted' }, r.sub)))))));
     } catch (e) { if (my === seq) box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); }
@@ -10545,7 +10545,7 @@ async function pageDocs(root) {
     const box = h('div', { class: 'panel' }, h('h4', {}, 'نتائج البحث: ' + t + ' (' + hits.length + ')'));
     if (!hits.length) box.append(h('p', { class: 'muted' }, 'لا توجد نتائج. جرّب كلمة أقصر.'));
     for (const x of hits.slice(0, 150)) {
-      box.append(h('div', { class: 'row-card', style: 'cursor:pointer', onclick: () => { q.value = ''; ui.q = ''; ui.slug = x.d.slug; drawRail(); drawDoc(); } },
+      box.append(h('div', { class: 'row-card', role: 'button', tabindex: '0', 'aria-label': 'افتح المستند', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }, style: 'cursor:pointer', onclick: () => { q.value = ''; ui.q = ''; ui.slug = x.d.slug; drawRail(); drawDoc(); } },
         h('div', { class: 'muted', style: 'font-size:12px' }, x.d.title + ' · ' + (x.head ? x.head + ' · ' : '') + 'سطر ' + (x.i + 1)),
         (function () { const el = h('div', { dir: 'auto', style: 'line-height:1.8' }); const s = mdEsc(x.line.trim()); try { el.innerHTML = s.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark style="background:rgba(198,149,45,.45);color:inherit">$1</mark>'); } catch (e) { el.textContent = s; } return el; })()));
     }
@@ -11635,7 +11635,7 @@ async function portalProjects() {
   const newBtn = d.can_create ? h('button', { class: 'btn gold', onclick: () => portalProjectNew() }, icon(IC.plus, 18), h('span', {}, 'مشروع جديد')) : null;
   const BG = { 'نشط': '#C6EFCE', 'متوقف': '#FFE699', 'منتهي': '#D9D9D9' };
   const bar = (pct) => h('div', { style: 'height:6px;background:#E7EDF6;border-radius:6px;overflow:hidden;margin-top:8px' }, h('i', { style: 'display:block;height:100%;width:' + Math.max(0, Math.min(100, pct || 0)) + '%;background:#22C55E' }));
-  const card = (x) => h('div', { class: 'ship', style: 'cursor:pointer', onclick: () => { location.hash = '#/projects/' + encodeURIComponent(x.code); } },
+  const card = (x) => h('div', { class: 'ship', role: 'button', tabindex: '0', 'aria-label': 'افتح المشروع', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }, style: 'cursor:pointer', onclick: () => { location.hash = '#/projects/' + encodeURIComponent(x.code); } },
     h('div', { class: 'ship-h' }, h('b', {}, x.name), h('span', { class: 'badge', style: 'background:' + (BG[x.status] || '#eee') }, x.status)),
     h('div', { class: 'muted' }, [x.code, x.place || '', x.due ? 'ينتهي ' + fmtDate(x.due) : 'بدون تاريخ انتهاء'].filter(Boolean).join(' • ')),
     (x.roles_required && x.roles_required.length) ? h('div', { class: 'muted', style: 'margin-top:4px' }, 'الأدوار المطلوبة: ' + x.roles_required.join('، ')) : null,
@@ -11655,7 +11655,7 @@ async function portalProject(code) {
   const BG = { 'نشط': '#C6EFCE', 'متوقف': '#FFE699', 'منتهي': '#D9D9D9' };
   const kpi = (l, v) => h('div', { class: 'panel', style: 'padding:10px 12px;min-width:120px' }, h('div', { class: 'muted', style: 'font-size:12px' }, l), h('b', {}, v));
   const bar = h('div', { style: 'height:8px;background:#E7EDF6;border-radius:6px;overflow:hidden;margin-top:8px' }, h('i', { style: 'display:block;height:100%;width:' + Math.max(0, Math.min(100, d.progress_pct || 0)) + '%;background:#22C55E' }));
-  const trips = (d.trips_list || []).map(o => h('div', { class: 'ship', style: 'cursor:pointer', onclick: () => { location.hash = '#/shipment/' + encodeURIComponent(o.code); } },
+  const trips = (d.trips_list || []).map(o => h('div', { class: 'ship', role: 'button', tabindex: '0', 'aria-label': 'افتح النقلة', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }, style: 'cursor:pointer', onclick: () => { location.hash = '#/shipment/' + encodeURIComponent(o.code); } },
     h('div', { class: 'ship-h' }, h('b', {}, o.code), h('span', { class: 'badge' }, o.status || '')),
     h('div', { class: 'muted' }, [[o.from_place_name || o.from_place, o.to_place_name || o.to_place].filter(Boolean).join(' ← '), o.cargo || '', o.tons ? fmtNum(o.tons) + ' طن' : '', o.start_date ? fmtDate(o.start_date) : ''].filter(Boolean).join(' • '))));
   const team = d.can_manage ? h('div', {},
@@ -13333,7 +13333,7 @@ function ctrKindBox() {   // طلبات متعددة / عقود مفتوحة ج�
   const EXP = (c) => c.status === 'متسعّر' ? 'اتسعّر. افتح «عقودي» تشوف السعر وتطلب نقلة بضغطة.' : c.status === 'مرفوض' ? 'اترفض' + (c.price_note ? ': ' + c.price_note : '') + '.' : c.kind === 'open' ? 'العمليات بتسعّر الطلب وهيوصلك إشعار. بعدها تطلب نقلة بضغطة.' : c.kind === 'fixed' ? 'عقد سعر ثابت متفق عليه — اطلب نقلة بضغطة من العقد.' : 'العمليات بتراجع طلب العرض وبترد عليك بسعر وبنود العقد.';
   api('portal/contracts').then((j) => {
     const list = (j && j.contracts) || []; if (!list.length) return;
-    box.replaceChildren(h('h4', { style: 'margin:8px 0 6px' }, 'طلباتك المتعددة وعقودك المفتوحة'), ...list.map((c) => h('div', { class: 'ship', style: 'cursor:pointer', onclick: () => { location.hash = '#/contracts'; } },
+    box.replaceChildren(h('h4', { style: 'margin:8px 0 6px' }, 'طلباتك المتعددة وعقودك المفتوحة'), ...list.map((c) => h('div', { class: 'ship', role: 'button', tabindex: '0', 'aria-label': 'افتح العقود', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }, style: 'cursor:pointer', onclick: () => { location.hash = '#/contracts'; } },
       h('div', { class: 'ship-h' }, h('b', {}, (KL[c.kind] || c.kind) + ' #' + c.id + (c.contract_no ? ' • ' + c.contract_no : '')), h('span', { class: 'badge', style: 'background:' + (BGc[c.status] || '#eee') }, c.status)),
       h('div', { class: 'muted' }, [(c.from_place || '') + (c.to_place ? ' ← ' + c.to_place : ''), c.trucks_count ? c.trucks_count + ' عربية' : '', c.company, fmtDate(c.created_at)].filter(Boolean).join(' • ')),
       h('div', { class: 'muted', style: 'font-size:12.5px;margin-top:4px' }, 'المتوقع: ' + EXP(c)))));
@@ -13438,7 +13438,7 @@ async function portalTrucks() {
   const soon = T.filter(t => t.days_left != null && t.days_left <= 30).sort((a, b2) => a.days_left - b2.days_left);
   const soonBox = soon.length ? h('div', { class: 'panel', style: 'margin-bottom:10px;border-inline-start:4px solid var(--warn-fg)' },
     h('h4', { style: 'margin:0 0 6px' }, 'تراخيص أو تأمين قارب على الانتهاء (' + soon.length + ')'),
-    h('div', { class: 'p-list' }, soon.map(t => h('div', { class: 'ship', style: 'cursor:pointer', onclick: () => truckFile(t.code) },
+    h('div', { class: 'p-list' }, soon.map(t => h('div', { class: 'ship', role: 'button', tabindex: '0', 'aria-label': 'افتح ملف العربية', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }, style: 'cursor:pointer', onclick: () => truckFile(t.code) },
       h('div', { class: 'ship-h' }, h('b', {}, t.head_plate || t.code), t.days_left < 0 ? h('span', { class: 'badge', style: 'background:var(--id-bad-bg);color:var(--bad)' }, 'منتهٍ من ' + Math.abs(t.days_left) + ' يوم') : h('span', { class: 'badge', style: 'background:var(--id-warn-bg);color:var(--warn-fg)' }, 'فاضل ' + t.days_left + ' يوم')),
       h('div', { class: 'muted' }, ['أقرب انتهاء: ' + fmtDate(t.nearest_exp), t.type || ''].filter(Boolean).join(' • ')))))) : null;
   portalShell('trucks', h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, `عربياتي (${T.length})`), h('span', { class: 'sp' }), add),
