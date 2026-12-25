@@ -120,6 +120,22 @@ for (const l of vis) {
   if (!(dOwn < dOther)) ownBad.push([l.txt, Math.round(dOwn), Math.round(dOther)]);
 }
 ok(ownBad.length === 0, 'وكل وسم ظاهر أقرب لنقطته من أي نقطة تانية', ownBad);
+const farBad = [], margBad = [], circBad = [];
+const distToRect = (px, py, b) => { const dx = Math.max(b.x1 - px, 0, px - b.x2), dy = Math.max(b.y1 - py, 0, py - b.y2); return Math.hypot(dx, dy); };
+for (const l of vis) {
+  const ownDot = dotCircles.find((c) => c.truck === l.truck);
+  if (!ownDot) continue;
+  const dOwn = Math.hypot(l.x - ownDot.cx, l.y - ownDot.cy);
+  let dOther = 1e9;
+  dotCircles.forEach((c) => { if (c !== ownDot) dOther = Math.min(dOther, Math.hypot(l.x - c.cx, l.y - c.cy)); });
+  if (dOwn > 28) farBad.push([l.txt, Math.round(dOwn)]);
+  if (dOther - dOwn < 20) margBad.push([l.txt, Math.round(dOwn), Math.round(dOther)]);
+  if (distToRect(150, 150, boxOf(l)) < 33.5 + 4) circBad.push([l.txt, Math.round(distToRect(150, 150, boxOf(l)))]);
+}
+ok(farBad.length === 0, 'كل وسم على ٢٨ بكسل أو أقل من نقطته', farBad);
+ok(margBad.length === 0, 'وكل وسم أقرب لنقطته بـ٢٠ بكسل على الأقل من أي نقطة تانية', margBad);
+ok(circBad.length === 0, 'ومفيش وسم جوه دايره «موقعك» (+٤ بكسل)', circBad);
+ok(labels.filter((l) => l.inside).length + vis.length === 5, 'واللي ملقاش مكان: رقمه جوه النقطة (خطة ب)', labels.map((l) => [l.txt, l.inside]));
 
 // ---------- (هـ) من غير نوع: اختيار النوع الأول، ومفيش رادار ----------
 const NEED = RC.render({ need_type: true, types: ['جامبو', 'تريلا', 'قلاب'], radii: [25, 50, 100, 250], trucks: [] });
