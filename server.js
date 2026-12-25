@@ -906,6 +906,11 @@ function prepare(e, input, u, existing, opts = {}) {
     const tc = full.c_class || K.classOf(cp); const flex = K.FLEX_CLASSES.includes(tc);
     // ضريبة القيمة المضافة: اختيارية لكل العملاء، والحسابات هي التي تؤكدها بعد الفاتورة النهائية (الكمية الفعلية معتمدة). وتُحسب على إجمالي الفاتورة
     if ('c_vat' in out && (out.c_vat || '') !== ((existing && existing.c_vat) || '')) {
+      // 2026-12-25 (بند VAT-PER-BOL-QUESTION — قرار محمد: «مانقدر نفتحه ونلغيه على أي طلب»):
+      // السويتش على الطلب نفسه. المقفولة ماليًا ممنوعة، وكل تغيير بيتسجل: مين · امتى · قبل/بعد.
+      const _vsw = require('./vatswitch').checkChange({ existing, to: out.c_vat, user: u });
+      if (!_vsw.ok) throw bad(_vsw.msg);
+      { const _prevAfter = after; after = (code) => { if (_prevAfter) _prevAfter(code); try { D.audit(u.username, 'vat_switch_change', 'operations', code, _vsw.record); } catch (e) {} }; }
       if (out.c_vat === 'نعم') { if (full.c_rate == null || full.c_rate === '') throw bad('سجّل سعر العميل (النولون) قبل تأكيد الضريبة');
         if (K.calcBasis(full) && !K.isPeriodic(full) && !(ex && ex._qty_ok && !('tons' in out))) throw bad('الضريبة تُؤكد بعد الفاتورة النهائية: الكمية الفعلية بعد التحميل يجب أن تُسجل وتُعتمد أولًا.');
         { const pm = ex && K.pendingMsg(ex); if (pm) throw bad(pm); }   // فحص موحّد لكل البنود المعلّقة قبل تأكيد الضريبة (الفاتورة النهائية)
