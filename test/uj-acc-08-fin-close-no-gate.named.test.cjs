@@ -1,0 +1,22 @@
+'use strict';
+// UJ-ACC-08-FIN-CLOSE-NO-GATE: قفل الشهر المالي من السيرفر الحقيقي (/api/periodlock) — للإدارة ومدير الحسابات بس.
+// بوابة الدور بس. قفل الإدارة نفسه كان بيرجع ٥٠٠ على f18b6d55 (جدول period_locks) — مكتوب في TESTS-REPORT.md.
+const N = require('./_named')('UJ-ACC-08-FIN-CLOSE-NO-GATE');
+const H = require('./_evharness').boot('named-finclose');
+(async () => {
+  const boss = H.sess(H.user('named_boss', 'admin'));
+  const ops = H.sess(H.user('named_ops', 'operations'));
+  const sales = H.sess(H.user('named_sales', 'sales'));
+  H.D.bump && H.D.bump();
+  const lock = (ck) => H.call('POST', '/api/periodlock/lock', { cookie: ck, body: { month: '2026-10' } });
+  const show = (r) => r.status + ' ' + r.body.slice(0, 140);
+  for (const [ck, who] of [[ops, 'موظف التشغيل'], [sales, 'موظف المبيعات']]) {
+    const r = await lock(ck);
+    N.ok(r.status === 403, who + ' بيترفض ٤٠٣ على قفل الشهر', show(r));
+  }
+  const a = await lock(boss);
+  N.ok(a.status !== 403 && a.status !== 404, 'الإدارة بتعدّي بوابة الدور على القفل', show(a));
+  const u = await H.call('POST', '/api/periodlock/unlock', { cookie: ops, body: { month: '2026-10', reason: 'محاولة من غير صلاحية' } });
+  N.ok(u.status === 403, 'موظف التشغيل بيترفض ٤٠٣ على فتح شهر مقفول', show(u));
+  N.done();
+})();
