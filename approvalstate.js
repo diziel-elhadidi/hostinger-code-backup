@@ -18,4 +18,11 @@ function normalize(row) { const a = String((row && row.approval) || '').trim(); 
 // وisApproved فوق بتقول نفس الكلام — الحالتين متسقتين (ده كان العيب: isApproved الفاضي معتمد وdueOf لأ).
 function dueOf(row) { return normalize(row) === OK && String((row && row.status) || '').trim() !== 'ملغاة'; }
 
-module.exports = { PENDING, OK, NO, isApproved, normalize, dueOf };
+// 1491 UNSET-APPROVAL-DEFAULTS-TO-APPROVED (قرار محمد ٢٥ ديسمبر · تليجرام 249741829):
+// العملية اللي مالهاش approval = «بانتظار الموافقة» ⇒ صفر مستحقات. مقصورة على **العمليات**:
+// الأطراف/العربيات/السواقين/العروض سجلاتها الأقدم مالهاش approval أصلًا، فتغييرها كان هيقفل النظام كله.
+// على برود عدد العمليات بـ approval فاضي = ٠، فمفيش صف قديم هيتأثر.
+const normalizeOp = (row) => String((row && row.approval) || '').trim() || PENDING;
+const dueOfOp = (row) => normalizeOp(row) === OK && String((row && row.status) || '').trim() !== 'ملغاة';
+
+module.exports = { PENDING, OK, NO, isApproved, normalize, dueOf, normalizeOp, dueOfOp };
