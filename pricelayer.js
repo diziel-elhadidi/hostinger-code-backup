@@ -419,8 +419,12 @@ function normalizePrice(f) {
   if (!f) return null;
   const p = +f.price; if (!(p > 0)) return null;
   const r2n = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
-  const basis = String(f.basis || '').trim() || 'للنقلة';
-  const unit = String(f.unit || '');
+  // الأساس من الوحدة لو مش محدد صريحًا (قرار محمد ٢٥٧٨٩٦٤٤٤): طن ⇒ للطن · بالتة ⇒ للبالتة · عربية ⇒ للنقلة.
+  // مفيش افتراضي «للنقلة» جوه الدالة؛ الأساس الغائب = مفيش سعر محسوب.
+  const unit = String(f.unit || '').trim();
+  const derived = { 'طن': 'للطن', 'بالتة': 'للبالتة', 'عربية': 'للنقلة' }[unit] || '';
+  const basis = String(f.basis || '').trim() || derived;
+  if (!basis) return null;
   const pallet = /بالت/.test(unit) || basis === 'للبالتة';
   const perTon = !pallet && (basis === 'للطن' || /للطن/.test(unit));
   const units = +f.tons > 0 ? +f.tons : null;
