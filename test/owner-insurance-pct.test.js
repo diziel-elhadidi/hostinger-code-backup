@@ -61,7 +61,8 @@ ok(near(s2b.owner_insurance, 0), 'cargo: من غير قيمة بضاعة مسج�
 // ٥) مع قسط تأمين على العميل: الأساس 'trip' = الوعاء بعد القسط
 TS.saveInsurance({ pct: 0.01, base: 'trip' });
 const s3 = PL.splitPrice(10000, 'single', null, 2000);
-const BASE3 = 10000,   // الأساس = سعر النقلة (قرار 9:50م) — التأمين مش بيتخصم منه COST3 = r2(BASE3 - r2(BASE3 * RD.DEFAULT_COMM_PCT)), INS3 = r2(BASE3 * 0.01), NET3 = r2(COST3 - INS3);
+// الأساس = سعر النقلة (قرار 9:50م) — التأمين مش بيتخصم منه
+const BASE3 = 10000, COST3 = r2(BASE3 - r2(BASE3 * RD.DEFAULT_COMM_PCT)), INS3 = r2(BASE3 * 0.01), NET3 = r2(COST3 - INS3);
 ok(near(s3.base, BASE3) && near(s3.owner_insurance, INS3) && near(s3.owner_net, NET3), 'تأمين عميل ٢٠٠٠: الأساس ' + BASE3 + ' → تأمين مالك ' + INS3 + ' وصافي ' + NET3, s3 && [s3.base, s3.owner_insurance, s3.owner_net]);
 
 // ٦) حماية: نسبة تأمين أكبر من نصيب العربية بتترفض، مش بتطلع سالب
