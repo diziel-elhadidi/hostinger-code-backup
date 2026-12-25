@@ -1407,6 +1407,15 @@ async function apiInner(req, res, url) {
   {   // perm-shadow (2026-12-12): تسجيل مين بيوصل راوتات صف (أ) وهل can() هتسمح له — بدون أي تغيير في السلوك
     try { const _pu = getUser(req); if (_pu) { require('./permshadow').note(p, method, _pu); require('./viewlog').note(_pu, p, method); } } catch (e) {}   // UJ-SC-06: «من شاف إيه» — تسجيل قراءة السجلات الحساسة (قراءة بس: سطر تدقيق view_record، ومفيش أي كتابة على البيانات)
   }
+  // SEC-REVIEWER-GATE-BYPASS (2026-12-25، أمر محمد 253221122): بوابة المراجع المستقل اتنقلت هنا — قبل أي راوت موديول.
+  // قبل كده كانت عند سطر ٢١٦٧ جوه apiInner بعد ٧٤ راوتر، فمسارات كتابة (links · weigh · agreements · truck-licences · agent-targets · staff) كانت بتعدّيها.
+  // القاعدة: دور reviewer (بند ٣٨٠) قراءة بس. حسابات مراجعة المتاجر (_playReview) مابتتوسّعش — فاضلة في مكانها القديم تحت.
+  // الاستثناءات: GET، ومسارات الجلسة والحساب الشخصي (login · logout · refresh · 2fa · password …) — قايمتها في reviewgate.js.
+  { let _rgu = null; try { _rgu = getUser(req); } catch (e) { _rgu = null; }
+    if (require('./reviewgate').blocks(_rgu, method, p)) {
+      try { D.audit(_rgu.username, 'reviewer_write_denied', String(p[0] || ''), '/' + p.join('/'), { method: method }); } catch (e) {}
+      throw forbid(require('./reviewgate').MESSAGE);
+    } }
   // بند ٣٨٨ (2026-12-18): مراقبة دورية — تنبيه لغرفة التحكم + حادثة + قياس جاهزية ٩٩٫٥٪
   if (p[0] === 'monitor' && p[1] === 'tick') return require('./monitor').tickApi(req, res, send, ip);   // كرون بتوكن من ملف في مجلد البيانات
   if (method === 'GET' && p[0] === 'monitor' && p[1] === 'status') {   // شاشة المراقبة: الإدارة أو صلاحية الأمن
@@ -5356,3 +5365,4 @@ module.exports = { server, wrongApp, visibleRow };   // visibleRow مصدَّر�
 // bol-auto: مرة بأثر رجعي + مسحة كل ١٠ دقايق
 try { setTimeout(() => { try { const _b = bolAutoFirstRun(); if (_b.length) require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK bol-auto-backfill ' + JSON.stringify(_b) + '\n'); } catch (e) {} }, 90000).unref(); const BOL_TICK = () => { try { const KEY = 'bol_expire_last_run'; let last = null; try { const r = D.db.prepare('SELECT v FROM settings WHERE k=?').get(KEY); if (r && r.v != null) { let v = r.v; try { v = JSON.parse(v); } catch (e) {} last = String(v); } } catch (e) {} const nowMs = Date.now(); const lastMs = last ? Date.parse(last) : 0; const due = !lastMs || !isFinite(lastMs) || (nowMs - lastMs) >= 540000; if (due) { try { D.setSetting(KEY, new Date(nowMs).toISOString()); } catch (e) {} bolAutoSweepAsync('auto', () => { try { if (EXT_BOL && EXT_BOL.expireBols) EXT_BOL.expireBols(); } catch (e) {} }); } } catch (e) {} }; setTimeout(BOL_TICK, 120000).unref(); setInterval(BOL_TICK, 60000).unref(); } catch (e) {}
 try { if (!require('./autodelete').allowed()) { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' purge-drafts: off - auto delete disabled\n'); } catch (e) {} } else { const _pd = require('./purge-drafts'); setTimeout(() => { try { const _n = _pd(7); try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' TICK purge-drafts ' + JSON.stringify(_n) + '\n'); } catch (e) {} } catch (e) {} }, 60000).unref(); setInterval(() => { try { _pd(7); } catch (e) {} }, 86400000).unref(); } } catch (e) { console.error('purge hook', e.message); }
+
