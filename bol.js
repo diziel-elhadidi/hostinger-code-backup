@@ -315,7 +315,10 @@ function buildSnapshot(trip, extra) {
   const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : 0.14;
   // 2026-12-22 (قرار محمد عبر main، 222380752): الضريبة مقفولة لحد التسجيل.
   // قاعدة غير قابلة للتفاوض: يا السطر موجود والمبلغ مضاف، يا الاتنين مش موجودين — ممنوع نخفي السطر ونضيف المبلغ.
-  const vatReg = (() => { const v = setv('vat_registered'); const t = String(v == null ? '' : v).trim().toLowerCase(); return t === 'true' || t === '1' || t === 'نعم' || t === 'yes'; })();
+  // 2026-12-25 (بند VAT-PER-BOL-QUESTION، قرار محمد: «مانقدر نفتحه ونلغيه على أي طلب»):
+  // سويتش البوليصة نفسها (operations.c_vat) هو اللي بيحكم؛ والإعداد العام settings.vat_registered افتراضي بس
+  // لما البوليصة لسه مااختارتش. مصدر واحد للحقيقة: vatguard.js
+  const vatReg = require('./vatguard').vatApplies(trip);
   const vatRecorded = (trip.c_vat_amt != null && trip.c_vat_amt !== '') ? +trip.c_vat_amt : null;   // 2026-12-09 (F2): c_vat نص ('نعم'/'لا') و+نص = NaN — الرقم في c_vat_amt
   const vat = vatRecorded != null ? r2m(vatRecorded) : (clientPreVat == null ? null : r2m(clientPreVat * vatRate));
   // 2026-12-22 (أمر محمد 222502912، عيب ضريبة مخفية): cinv بيتبني في compute.js وفيه c_vat_amt.

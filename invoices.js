@@ -148,6 +148,20 @@ function vatBaseFor(serviceCode) {
 function settings() { try { return D.getSettings() || {}; } catch (e) { return {}; } }
 function setting(k) { const s = settings(); return s[k] == null ? null : s[k]; }
 
+// 2026-12-25 (بند VAT-PER-BOL-QUESTION · VAT-NO-HIDDEN-ANYWHERE — قرار محمد: «مانقدر نفتحه ونلغيه على أي طلب»):
+// الضريبة على الفاتورة بتتبع **سويتش البوليصة نفسها** (operations.c_vat) مش الإعداد العام؛
+// والإعداد العام settings.vat_registered افتراضي بس لما البوليصة لسه مااختارتش. مصدر واحد: vatguard.js.
+// ممنوع إجمالي فيه ضريبة وسطر الضريبة مش موجود — الفحص في assertTotal قبل أي كتابة.
+function vatOf(o, vb, subtotal) {
+  const VG = require('./vatguard');
+  const rate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
+  if (!vb || !vb.set || vb.base === 'exempt') return { amount: 0, applies: false, rate, why: 'exempt_or_unset' };
+  const applies = VG.vatApplies(o);
+  if (!applies) return { amount: 0, applies: false, rate, why: 'bol_off' };
+  const baseAmount = vb.base === 'total' ? subtotal : N(o.commission_amt);
+  return { amount: r2(baseAmount * rate), applies: true, rate, why: 'bol_on' };
+}
+
 function nextNo(prefix, scope) {
   // 2026-12-17 (ملاحظة #٧): الرقم يُخصص في جملة واحدة ذرية — لا قراءة-ثم-كتابة ولا رقم يُحرق.
   const n = require('./moneyatomic').nextCounter(db, scope);
@@ -506,11 +520,8 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   //   والفاتورة الصادرة معناها لا تتغير إن تغيّر الإعداد بعد ذلك.
   const vatBase = vb.set ? vb.base : 'undetermined';
   const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
-  let vatAmount = 0;
-  if (vb.set && vb.base !== 'exempt') {
-    const vatBaseAmount = vb.base === 'total' ? subtotal : N(o.commission_amt);
-    vatAmount = r2(vatBaseAmount * vatRate);
-  }
+  const _vt = vatOf(o, vb, subtotal);
+  const vatAmount = _vt.amount;
   const total = r2(subtotal + vatAmount);
   const issue = now().slice(0, 10);
   const due = dueDays != null && dueDays !== '' ? require('./dzday').addDays(require('./dzday').today(), N(dueDays)) : null;   // 2026-12-18: ميعاد الاستحقاق من يوم القاهرة
@@ -923,8 +934,7 @@ function createDraftFromOp({ opCode, user, notes }) {
   const vb = vatBaseFor(serviceCode);
   const vatBase = vb.set ? vb.base : 'undetermined';
   const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
-  let vatAmount = 0;
-  if (vb.set && vb.base !== 'exempt') vatAmount = r2((vb.base === 'total' ? subtotal : N(o.commission_amt)) * vatRate);
+  const vatAmount = vatOf(o, vb, subtotal).amount;
   const total = r2(subtotal + vatAmount);
   const issue = now().slice(0, 10);
   const invNo = AUTO_DRAFT_PREFIX + opCode;
@@ -970,8 +980,7 @@ function issueDraft({ opCode, dueDays, user, notes }) {
   const vb = vatBaseFor(serviceCode);
   const vatBase = vb.set ? vb.base : 'undetermined';
   const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
-  let vatAmount = 0;
-  if (vb.set && vb.base !== 'exempt') vatAmount = r2((vb.base === 'total' ? subtotal : N(o.commission_amt)) * vatRate);
+  const vatAmount = vatOf(o, vb, subtotal).amount;
   const total = r2(subtotal + vatAmount);
   const issue = now().slice(0, 10);
   const due = dueDays != null && dueDays !== '' ? require('./dzday').addDays(require('./dzday').today(), N(dueDays)) : null;

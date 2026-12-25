@@ -115,23 +115,28 @@ function build(opts) {
     // الموافقة الإدارية (_due=false). قبل كده القيد كان بيتخطى تماما، فكشف العميل مايطابقش الدفتر
     // (security-review ٢٢ب: «قيد فاتورة عميل للنقلة في الدفتر — 0»). أرقام القيد من الفاتورة نفسها (_iv).
     if (!o._due && !_invOf.has(String(o.code))) continue; const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate); const CC = { cur: o.c_cur }, SC_ = { cur: o.s_cur };
-    if (o._kx && o.kinv) add(o.start_date, o.code, KIND.cinv, `عمولة ديزل على النقلة ${o.code}`, [[cl(o.client), o.kinv, 0], [g(ACC.comm), 0, N(o.commission_amt)], [g(ACC.vat), 0, N(o.k_vat_amt)]], { cur: o.k_cur, operation: o.code, route: route(o) });   // العمولة بعملة غير عملة النقلة: قيد لوحده في دفتر عملتها
+    // 2026-12-25 (VAT-PER-BOL-QUESTION · VAT-NO-HIDDEN-ANYWHERE): الدفتر بيقرا سويتش البوليصة نفسها.
+    // البوليصة مقفولة ⇒ مفيش ضريبة في الدفتر خالص (لا في مدين العميل ولا في حساب الضريبة).
+    const _vatApplies = require('./vatguard').vatApplies(o);
+    const _cVat = _vatApplies ? N(o.c_vat_amt) : 0, _kVat = _vatApplies ? N(o.k_vat_amt) : 0;
+    const _bVat = (b) => (_vatApplies ? N(b.c_vat) : 0);
+    if (o._kx && o.kinv) add(o.start_date, o.code, KIND.cinv, `عمولة ديزل على النقلة ${o.code}`, [[cl(o.client), o.kinv, 0], [g(ACC.comm), 0, N(o.commission_amt)], [g(ACC.vat), 0, _kVat]], { cur: o.k_cur, operation: o.code, route: route(o) });   // العمولة بعملة غير عملة النقلة: قيد لوحده في دفتر عملتها
     if ((N(o.ins_price) || N(o.ins_cost)) && (D.getSettings().insurance_approval || {}).ok) { const ip = N(o.ins_price), ic = N(o.ins_cost), ex = { cur: o.c_cur, operation: o.code, route: route(o) };   // تأمين البضاعة: بيع للعميل (إيراد) وشراء من شركة التأمين (تكلفة ومستحق)، والفرق ربح الخدمة
       if (ip && hasC) add(o.start_date, o.code, KIND.cinv, `تأمين بضاعة على النقلة ${o.code} (مُحاسب على العميل)`, [[cl(o.client), ip, 0], [g(ACC.ins_rev), 0, ip]], ex);
       if (ic) add(o.start_date, o.code, KIND.sinv, `تأمين بضاعة على النقلة ${o.code} (مستحق لشركة التأمين)`, [[g(ACC.ins_cost), ic, 0], [g(ACC.ins_pay, o.ins_company || 'غير محدد'), 0, ic]], ex); }
     if (o._periodic) {   // إيجار بفاتورة كل شهر: قيد لكل فاتورة إيجار معتمدة بتاريخها (للعميل والمورد)، وقيد للإضافات والخصومات على النقلة لو فيه
       let cT = 0, cV = 0, sT = 0;
       for (const b of o._bills) { const per = `${b.from_date} ← ${b.to_date}`;
-        if (hasC && b.c_inv != null) { cT = round2(cT + b.c_total); cV = round2(cV + N(b.c_vat)); const late = N(b.c_vat) !== 0 && b.vat_at && b.vat_at !== b.date;
-          add(b.date, b.code, KIND.cinv, `فاتورة إيجار للعميل عن ${per} — النقلة ${o.code}`, late ? [[cl(o.client), b.c_total, 0], [g(ACC.rev), 0, b.c_total]] : [[cl(o.client), b.c_inv, 0], [g(ACC.rev), 0, b.c_total], [g(ACC.vat), 0, N(b.c_vat)]], { ...CC, operation: o.code, route: route(o) });
-          if (late) add(b.vat_at, b.code, KIND.vat, `ضريبة القيمة المضافة على فاتورة الإيجار ${b.code} — النقلة ${o.code}`, [[cl(o.client), N(b.c_vat), 0], [g(ACC.vat), 0, N(b.c_vat)]], { ...CC, operation: o.code, route: route(o) }); }
+        if (hasC && b.c_inv != null) { cT = round2(cT + b.c_total); cV = round2(cV + _bVat(b)); const late = _bVat(b) !== 0 && b.vat_at && b.vat_at !== b.date;
+          add(b.date, b.code, KIND.cinv, `فاتورة إيجار للعميل عن ${per} — النقلة ${o.code}`, late ? [[cl(o.client), b.c_total, 0], [g(ACC.rev), 0, b.c_total]] : [[cl(o.client), (_vatApplies ? b.c_inv : round2(b.c_total)), 0], [g(ACC.rev), 0, b.c_total], [g(ACC.vat), 0, _bVat(b)]], { ...CC, operation: o.code, route: route(o) });
+          if (late) add(b.vat_at, b.code, KIND.vat, `ضريبة القيمة المضافة على فاتورة الإيجار ${b.code} — النقلة ${o.code}`, [[cl(o.client), _bVat(b), 0], [g(ACC.vat), 0, _bVat(b)]], { ...CC, operation: o.code, route: route(o) }); }
         if (hasS && b.s_total != null) { sT = round2(sT + b.s_total); add(b.date, b.code, KIND.sinv, `مستحق المورد عن إيجار ${per} — النقلة ${o.code}`, [[g(ACC.cost), b.s_total, 0], [sp(o.supplier), 0, b.s_total]], { ...SC_, operation: o.code, route: route(o) }); } }
-      if (hasC) { const ded = round2(N(o.c_short)); const rev = round2(o.client_price - cT - ded), vat = round2(N(o.c_vat_amt) - cV); add(o.start_date, o.code, KIND.cinv, `إضافات وخصومات العميل على النقلة ${o.code}`, rev + vat >= 0 ? [[cl(o.client), round2(rev + vat), 0], [g(ACC.wo), 0, rev], [g(ACC.vat), 0, vat]] : [[g(ACC.wo), -rev, 0], [cl(o.client), 0, -rev]], { ...CC, operation: o.code, route: route(o), ded: ded || null });
+      if (hasC) { const ded = round2(N(o.c_short)); const rev = round2(o.client_price - cT - ded), vat = round2(_cVat - cV); add(o.start_date, o.code, KIND.cinv, `إضافات وخصومات العميل على النقلة ${o.code}`, rev + vat >= 0 ? [[cl(o.client), round2(rev + vat), 0], [g(ACC.wo), 0, rev], [g(ACC.vat), 0, vat]] : [[g(ACC.wo), -rev, 0], [cl(o.client), 0, -rev]], { ...CC, operation: o.code, route: route(o), ded: ded || null });
         if (earned(o) && rev) add(recogDate(o), o.code, KIND.recog, `اعتراف بإيراد النقلة ${o.code} — تسليم بإثبات (${o._pod})`, rev >= 0 ? [[g(ACC.wo), rev, 0], [g(ACC.rev), 0, rev]] : [[g(ACC.rev), -rev, 0], [g(ACC.wo), 0, -rev]], { ...CC, operation: o.code, route: route(o) }); }
       if (hasS) { const ded = round2(N(o.s_short)); const rest = round2(o.supplier_price - sT - ded); add(o.start_date, o.code, KIND.sinv, `إضافات وخصومات المورد على النقلة ${o.code}`, rest >= 0 ? [[g(ACC.cost), rest, 0], [sp(o.supplier), 0, rest]] : [[sp(o.supplier), -rest, 0], [g(ACC.cost), 0, -rest]], { ...SC_, operation: o.code, route: route(o), ded: ded || null }); }
       continue;
     }
-    if (hasC) { const ded = round2(N(o.c_short)); let v = N(o.c_vat_amt); let late = v !== 0 && o.c_vat_at && o.c_vat_at !== o.start_date; let total = round2(o.client_price + (late ? 0 : v) - ded);   // الضريبة المؤكدة بعد تاريخ الفاتورة بتتقيد لوحدها بتاريخ تأكيدها
+    if (hasC) { const ded = round2(N(o.c_short)); let v = _cVat; let late = v !== 0 && o.c_vat_at && o.c_vat_at !== o.start_date; let total = round2(o.client_price + (late ? 0 : v) - ded);   // الضريبة المؤكدة بعد تاريخ الفاتورة بتتقيد لوحدها بتاريخ تأكيدها
       const _iv = _invOf.get(String(o.code));
       if (_iv) { v = round2(N(_iv.vat_amount)); total = round2(N(_iv.total)); late = false; }   // الفاتورة هي المرجع (قرار محمد 19 ديسمبر)
       if (late) add(o.c_vat_at, o.code, KIND.vat, `ضريبة القيمة المضافة على فاتورة النقلة ${o.code}`, [[cl(o.client), v, 0], [g(ACC.vat), 0, v]], { ...CC, operation: o.code, route: route(o) });
