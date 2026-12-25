@@ -4757,6 +4757,15 @@ const MCP = require('./mcp');   // ربط Claude (MCP + OAuth): قراءة فق�
 // ⇒ lsnode بيعيد تشغيل العملية. أي زائر يعرف /site-preview/privacy/ كان بيوقّع السيرفر.
 const LEGAL_DIR = path.join(__dirname, 'templates', 'legal');   // PROD-STATIC-LEGAL-BYPASS (2026-12-22)
 function servePreview(req, res, url, dir) {
+  // LEGAL-DIR-CRASH (2026-12-25، أمر main): مسارات القانون جوه المعاينة مقفولة — ٤٠٣ دايمًا، مش ٢٠٠ ومش كراش.
+  // دي نفس المسارات اللي كانت بتضرب ReferenceError وتقتل العملية؛ الحجب هنا جوه الكود مش بس على الحافة.
+  try {
+    const _lp3 = String((url && url.pathname) || req.url || '').split('?')[0];
+    if (/^\/(guide|site-preview|site-preview-v1|preview)\/(privacy|account-deletion)(\/|$)/.test(_lp3)) {
+      res.writeHead(403, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }));
+      return res.end('403');
+    }
+  } catch (e) { }
   const fs = require('fs'), path = require('path');
   const base = path.join(__dirname, 'public', dir || 'site-preview');
   let rel = ''; try { rel = decodeURIComponent(url.pathname.replace(/^\/(?:site-preview(?:-v1)?|guide|preview)\/?/, '')); } catch (e) {}
@@ -4969,10 +4978,12 @@ async function handle(req, res) {
       }
       // استثناء مسارات المقر التفاعلي: heartbeat وagents محميين بتوكن x-aihq-token جوه الـAPI
       const hbExempt = /^\/api\/aihq\/(heartbeat|agents|executive)\/?$/.test(String(req.url || '').split('?')[0]);
-      const _pu = String(req.url || '').split('?')[0]; const payExempt = /^\/pay\/result$/.test(_pu) || /^\/api\/pay\//.test(_pu); const pvExempt = _pu === '/offline.html' || /^\/app-manifest\//.test(_pu) || /^\/(guide|site-preview-v1|site-preview)(\/|$)/.test(_pu) || _pu === '/' || /^\/(prices|pricing)(\/|$)/.test(_pu) || _pu === '/api/public' || /^\/app\/client(\/|$)/.test(_pu) || _PUBLIC_API_RE.test(_pu) || /\.(js|css|png|jpe?g|webp|svg|ico|woff2?|ttf|mp4|webm|wasm)$/.test(_pu);   // 2026-12-07: /app/client (Flutter) مفتوح من غير توكن + wasm مسموح — البوابة بتفضل على /api   // الصفحات العامة للعرض بره (test بس)   // الدليل والمعاينة: مفتوحين للعرض بره (test بس)
-      if (!okCookie && !hbExempt && !pvExempt && !payExempt) {
+      const _pu = String(req.url || '').split('?')[0];
+      const _legalLocked = /^\/(guide|site-preview|site-preview-v1|preview)\/(privacy|account-deletion)(\/|$)/.test(_pu);   // LEGAL-DIR-CRASH 2026-12-25: مش معفية من بوابة الكوكي
+      const payExempt = /^\/pay\/result$/.test(_pu) || /^\/api\/pay\//.test(_pu); const pvExempt = _pu === '/offline.html' || /^\/app-manifest\//.test(_pu) || /^\/(guide|site-preview-v1|site-preview)(\/|$)/.test(_pu) || _pu === '/' || /^\/(prices|pricing)(\/|$)/.test(_pu) || _pu === '/api/public' || /^\/app\/client(\/|$)/.test(_pu) || _PUBLIC_API_RE.test(_pu) || /\.(js|css|png|jpe?g|webp|svg|ico|woff2?|ttf|mp4|webm|wasm)$/.test(_pu);   // 2026-12-07: /app/client (Flutter) مفتوح من غير توكن + wasm مسموح — البوابة بتفضل على /api   // الصفحات العامة للعرض بره (test بس)   // الدليل والمعاينة: مفتوحين للعرض بره (test بس)
+      if (!okCookie && !hbExempt && (!pvExempt || _legalLocked) && !payExempt) {
         // 2026-12-07: صفحة ودّية بدل 403 العارية — 403 بسيطة كانت بتخلي المستخدم يفكر إن الموقع واقع
-        if (/^\/api\//.test(_pu) || !(req.method === 'GET' && /text\/html/.test(String(req.headers.accept || '')))) {
+        if (_legalLocked || /^\/api\//.test(_pu) || !(req.method === 'GET' && /text\/html/.test(String(req.headers.accept || '')))) {
           res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
           return sendErr(res, 403, 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.', 'This demo needs an access link. Open the link (?k=…) once in this browser and everything will open.', { extra: { gate: true, need_gate: true } });
         }
