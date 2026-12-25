@@ -79,9 +79,22 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     const u = userByEmail(email);
     let cooldown = false;
     let otpCookie = null;
-    if (u && u.active) { const rr = await issueAndDeliver(u, 'كود الدخول — ديزل', OTP.bindOf(req).did); const via = rr.via; otpCookie = rr.cookie; cooldown = via === 'cooldown'; if (via !== 'cooldown') D.audit(u.username, 'login_email_otp_sent', 'users', u.username, { via }); }
+    // OTP-SILENT-FALSE-SUCCESS (٢٥ ديسمبر ٢٠٢٦): كان بيرد «اتبعت» حتى لو الإيميل اترفض فعليًا،
+    // والعميل يقعد مستني كود مش جاي. الإصلاح بجزئين بدون ما نكسر قرار «رد عام لا يسرب وجود الإيميل»:
+    //   ١) إرسال فاشل للحساب ده → صف الكود بيتشال، فمفيش كولداون والعميل يقدر يجرّب تاني فورًا.
+    //   ٢) إيميل النظام نفسه مش متظبط (فشل عام مش خاص بحساب) → رد فيه delivery:'unavailable' للكل،
+    //      وده ما بيسربش حاجة لأن الحالة واحدة لكل الطلبات.
+    let _mailDown = false;
+    if (u && u.active) {
+      const rr = await issueAndDeliver(u, 'كود الدخول — ديزل', OTP.bindOf(req).did); const via = rr.via; otpCookie = rr.cookie; cooldown = via === 'cooldown';
+      if (via === 'failed') { try { D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); } catch (e) { } }
+      if (via !== 'cooldown') D.audit(u.username, 'login_email_otp_sent', 'users', u.username, { via });
+    }
+    try { _mailDown = !require('./mail').config(); } catch (e) { _mailDown = true; }
     //     رد عام في الحالتين: لا تسريب لوجود الإيميل من عدمه
-    return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(email), cooldown }, otpCookie ? { 'Set-Cookie': otpCookie } : undefined), true;
+    const _body = { ok: true, need_email_otp: true, email: maskEmail(email), cooldown };
+    if (_mailDown) { _body.delivery = 'unavailable'; _body.note = 'إيميل النظام مش متظبط — الكود مش بيتبعت لحد ما الإدارة تظبطه'; }
+    return send(res, 200, _body, otpCookie ? { 'Set-Cookie': otpCookie } : undefined), true;
   }
   // ---------- تأكيد كود الدخول ----------
   if (p[0] === 'login' && p[1] === 'email' && p[2] === 'verify' && method === 'POST') {
