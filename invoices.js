@@ -496,7 +496,9 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     const _price = (o.client_price != null ? N(o.client_price) : subtotal) + PL.premiumOf(o);   // الوعاء قبل الضريبة = الريت + قسط التأمين
     const _ins = 0;   // قرار محمد ٢١ ديسمبر (نهائي): الوعاء = الريت + القسط، بلا خصم — القسط مدفون في الإجمالي
     // 2026-12-21: نسبة النقلة الخاصة (op_split) لازم تدخل الحساب — كانت بتتجاهل في الفاتورة.
-    const _rv = (() => { try { return require('./tripsplit').resolve(opCode); } catch (e) { return null; } })();
+    // ٢٥ ديسمبر ٢٠٢٦: الفشل هنا مكانش بيتبلع — كان catch بيرجّع null فالفاتورة تحسب بنسب الإعدادات وتقول
+    // إن ده «الافتراضي» بينما النقلة ليها نسبة خاصة. دلوقتي الفشل بيتسجّل في التدقيق (rates_source='error').
+    const _rv = (() => { try { return require('./tripsplit').resolve(opCode); } catch (e) { try { audit(user, 'invoice_trip_rates_failed', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { } return null; } })();
     const _ovp = _rv && _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
     // سعر المورد بيدخل قاعدة العمولة، والرسوم المارّة (البوليصة الورقية) بتتستبعد منها
     _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFee });
