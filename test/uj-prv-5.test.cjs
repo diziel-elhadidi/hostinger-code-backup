@@ -8,6 +8,8 @@ const DIR = EXT || path.join(__dirname, '..', '.testdata-uj-prv-5');
 const OWN = !EXT;
 if (OWN) { fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true }); }
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
+// 2026-12-25 (أمر main): نسخ الـVACUUM تروح جوه مجلد التيست — مش المجلد المشترك (كان بياكل القرص).
+process.env.DZ_ACCT_DEL_BACKUP_DIR = path.join(DIR, 'acct-del-backups');
 try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true,
   exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
     testAllowOn: () => false, isDrillDir: () => false, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test',

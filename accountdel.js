@@ -206,7 +206,9 @@ function targetOf(userId) {
 }
 
 function backupNow(tag) {
-  const dir = path.join(path.dirname(D.DATA_DIR), 'private-backups-diziel', 'account-deletions');   // 2026-12-14: مسار ثابت غير معتمد على HOME (كان يختلف بين الـservice والشل)
+  // 2026-12-25 (أمر main): كل ران تيست كان بيحط نسخ الـVACUUM (١٦٣ ميجا للنسخة) في مجلد مشترك جنب
+  // DATA_DIR — ١٣ جيجا في يوم. المسار بقى قابل للتحديد من البيئة، والافتراضي زي ما هو للإنتاج.
+  const dir = process.env.DZ_ACCT_DEL_BACKUP_DIR || path.join(path.dirname(D.DATA_DIR), 'private-backups-diziel', 'account-deletions');   // 2026-12-14: مسار ثابت غير معتمد على HOME (كان يختلف بين الـservice والشل)
   fs.mkdirSync(dir, { recursive: true });
   const f = path.join(dir, 'acctdel-' + String(tag).replace(/[^0-9A-Za-z._-]/g, '') + '-' + Date.now() + '.db');
   D.db.exec("VACUUM INTO '" + f.replace(/'/g, "''") + "'"); try { require('fs').chmodSync(f, 0o600); } catch (e) { }
