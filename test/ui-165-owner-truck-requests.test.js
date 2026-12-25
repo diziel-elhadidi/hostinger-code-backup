@@ -1,0 +1,21 @@
+'use strict';
+// UI-165: المالك بيشوف اقتراحات الوكيل على الويب ويقبل/يرفض — portal/truck-requests بقى بيتنادى.
+const fs = require('fs'), path = require('path');
+let ok = 0, bad = 0;
+const t = (c, l) => { if (c) { ok++; console.log('  ✓ ' + l); } else { bad++; console.log('  ✗ ' + l); } };
+const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+const api = fs.readFileSync(path.join(__dirname, '..', 'appapi.js'), 'utf8');
+const i = app.indexOf('function ownerTruckRequestsBox()');
+const box = i >= 0 ? app.slice(i, app.indexOf('\nasync function portalTrucks()', i)) : '';
+console.log('UI-165 — اقتراحات الوكلاء للمالك');
+t(i >= 0, 'فيه بوكس اقتراحات الوكلاء');
+t(/api\('portal\/truck-requests'\)/.test(box), 'بيقرا من portal/truck-requests (المسار اللي كان موجود ومش بيتنادى)');
+t(/portal\/truck-requests\/' \+ x\.id \+ '\/accept'/.test(box), 'زرار قبول بينادي مسار القبول');
+t(/portal\/truck-requests\/' \+ x\.id \+ '\/reject'/.test(box), 'زرار رفض بينادي مسار الرفض');
+t(/reason: why/.test(box), 'الرفض بيبعت السبب للوكيل');
+t(/مستنية قرارك/.test(box), 'البوكس بيبيّن كم اقتراح مستني قرار المالك');
+t(/hm\.kind === 'owner'\) \? ownerTruckRequestsBox\(\)/.test(app), 'البوكس للمالك بس');
+t(/portalShell\('trucks', reqBox,/.test(app), 'البوكس ظاهر في شاشة عربياتي');
+t(/truckRequestsFor\('owner'/.test(api) && /truckRequestDecide/.test(api), 'السيرفر لسه بنفس المسارين (مفيش تغيير في العقد)');
+console.log('\n' + ok + ' ✓ / ' + bad + ' ✗');
+process.exit(bad ? 1 : 0);
