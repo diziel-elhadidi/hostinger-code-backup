@@ -14,7 +14,9 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
 const db = D.db;
 db.exec("CREATE TABLE IF NOT EXISTS driver_links (truck TEXT, driver TEXT, status TEXT)");
-db.exec("CREATE TABLE IF NOT EXISTS device_locs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, did TEXT, lat REAL, lng REAL, at TEXT)");
+// DEF-RADAR-01 (٢٥ ديسمبر ٢٠٢٦): الجدول في السكيمة الحقيقية (schema.sql:696) فيه ts INTEGER NOT NULL،
+// ومش at TEXT — تعريف التيست كان قديم فكان العمود ناقص والاستعلام بيرجع فاضي. اتظبط على السكيمة.
+db.exec("CREATE TABLE IF NOT EXISTS device_locs (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, did TEXT, lat REAL NOT NULL, lng REAL NOT NULL, acc REAL, ts INTEGER NOT NULL, ip TEXT)");
 try { db.exec('ALTER TABLE trucks ADD COLUMN rated_capacity_ton REAL'); } catch (e) {}
 try { db.exec('ALTER TABLE drivers ADD COLUMN user_id INTEGER'); } catch (e) {}
 const party = D.insert('parties', { name: 'عميل الرادار', type: 'عميل مباشر', phone: '01000000301', approval: 'معتمد' }, 'test');
@@ -25,7 +27,7 @@ const mkDriver = (code, uname) => {
   db.prepare('INSERT INTO drivers(code,name,status,approval,user_id) VALUES(?,?,?,?,?)').run(code, uname, 'نشط', 'معتمد', uid);
   return uid;
 };
-const nowIso = new Date().toISOString(), oldIso = new Date(Date.now() - 30 * 60000).toISOString();
+const nowIso = Date.now(), oldIso = Date.now() - 30 * 60000;   // ts INTEGER (مللي ثانية) زي السكيمة
 const u1 = mkDriver('DR-R1', 'drv_r1'), u2 = mkDriver('DR-R2', 'drv_r2'), u3 = mkDriver('DR-R3', 'drv_r3');
 const cols = db.prepare('PRAGMA table_info(trucks)').all().map((c) => c.name);
 const insT = (o) => { const use = Object.keys(o).filter((k) => cols.includes(k)); db.prepare('INSERT INTO trucks(' + use.join(',') + ') VALUES(' + use.map(() => '?').join(',') + ')').run(...use.map((k) => o[k])); };
@@ -33,9 +35,9 @@ insT({ code: 'TR-N1', type: 'تريلا ستارة', plate: 'A1', rated_capacity
 insT({ code: 'TR-N2', type: 'تريلا ستارة', plate: 'A2', rated_capacity_ton: 30, status: 'متاحة' });
 insT({ code: 'TR-N3', type: 'تريلا فرش', plate: 'A3', rated_capacity_ton: 30, status: 'متاحة' });
 for (const [t, d] of [['TR-N1','DR-R1'],['TR-N2','DR-R2'],['TR-N3','DR-R3']]) db.prepare("INSERT INTO driver_links(truck,driver,status) VALUES(?,?,'active')").run(t, d);
-db.prepare('INSERT INTO device_locs(user_id,lat,lng,at) VALUES(?,?,?,?)').run(u1, 30.05, 31.24, nowIso);
-db.prepare('INSERT INTO device_locs(user_id,lat,lng,at) VALUES(?,?,?,?)').run(u2, 30.06, 31.25, oldIso);
-db.prepare('INSERT INTO device_locs(user_id,lat,lng,at) VALUES(?,?,?,?)').run(u3, 30.07, 31.26, nowIso);
+db.prepare('INSERT INTO device_locs(user_id,lat,lng,ts) VALUES(?,?,?,?)').run(u1, 30.05, 31.24, nowIso);
+db.prepare('INSERT INTO device_locs(user_id,lat,lng,ts) VALUES(?,?,?,?)').run(u2, 30.06, 31.25, oldIso);
+db.prepare('INSERT INTO device_locs(user_id,lat,lng,ts) VALUES(?,?,?,?)').run(u3, 30.07, 31.26, nowIso);
 const opc = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
 const row = { code: 'OP-R3', status: 'في الطريق', approval: 'معتمد', truck: 'TR-N3', start_date: '2026-12-18' };
 const use = Object.keys(row).filter((k) => opc.includes(k));
