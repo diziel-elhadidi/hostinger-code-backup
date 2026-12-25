@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92680,
+   "ui": 92684,
    "enum": 1
   },
   "counts": {
-   "total": 18281,
+   "total": 18285,
    "error": 2082,
-   "ui": 15915,
+   "ui": 15919,
    "enum": 148
   }
  },
@@ -91596,6 +91596,26 @@
   "ui.92679": {
    "ar": "عنوان المهمة مطلوب",
    "en": "The task title is required",
+   "src": "ui"
+  },
+  "ui.92680": {
+   "ar": "صلاحية الكود بالأيام",
+   "en": "Code validity in days",
+   "src": "ui"
+  },
+  "ui.92681": {
+   "ar": "رقم الموظف غلط",
+   "en": "The employee number is wrong",
+   "src": "ui"
+  },
+  "ui.92682": {
+   "ar": "صلاحية الكود من ١ لـ٣٦٥ يوم — ومفيش أي حاجة اتغيرت.",
+   "en": "Code validity is from 1 to 365 days — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.92683": {
+   "ar": "credit_gate_off يقبل on أو off بس — ومفيش أي حاجة اتغيرت.",
+   "en": "credit_gate_off accepts only on or off — nothing was changed.",
    "src": "ui"
   }
  }

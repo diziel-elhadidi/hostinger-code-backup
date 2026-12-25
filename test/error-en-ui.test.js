@@ -11,7 +11,7 @@ const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + 
 
 // ---------- ١) الدالة بتشتغل صح ----------
 function loadHelper(lang, htmlLang) {
-  const src = fs.readFileSync(path.join(PUB, 'twofa.js'), 'utf8');
+  const src = fs.readFileSync(path.join(ROOT, 'templates', 'twofa.js'), 'utf8');
   const start = src.indexOf("if (typeof window !== 'undefined' && !window.dzErrOf)");
   const m = src.slice(start).match(/^};$/m);
   const code = src.slice(start, start + m.index + 2);
