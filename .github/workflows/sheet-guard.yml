@@ -40,7 +40,8 @@ jobs:
           TMPDIR: ${{ runner.temp }}
           SHEET_API_KEY: ${{ secrets.SHEET_API_KEY }}
           SHEET_SYNC_KEY: ${{ secrets.SHEET_SYNC_KEY }}
-          SHEET_SYNC_URL: ${{ vars.SHEET_SYNC_URL }}
+          # 2026-12-25 (أمر محمد): الرابط افتراضي في الورك فلو نفسه — مش محتاج repository variable
+          SHEET_SYNC_URL: ${{ vars.SHEET_SYNC_URL || 'https://dashboard.diziel.app/api/sheet-export' }}
         run: |
           rc=0
           if [ -n "$SHEET_SYNC_KEY" ] && [ -n "$SHEET_SYNC_URL" ]; then
@@ -51,7 +52,10 @@ jobs:
             node tools/sheet-guard/guard.mjs --strict --run-tests --budget 1500 --test-timeout 180 \
               --out sheet-guard-report.json || rc=$?
           else
-            echo "::warning title=حارس الشيت::مفيش مفتاح (SHEET_SYNC_KEY+SHEET_SYNC_URL أو SHEET_API_KEY) — الحارس محجوب (مش بايت)"
+            # 2026-12-25 (أمر محمد): المفتاح مش مضبوط في الـCI = مفيش فشل أحمر.
+            # المرجع: الحارس على السيرفر (~/.sheet-guard.env) اللي بوابة النشر بتقراه.
+            echo "sheet-guard: المفتاح مش مضبوط في الـCI — الفحص اتخطى، بوابة النشر على السيرفر هي اللي بتحكم"
+            echo "::warning title=حارس الشيت::sheet-guard: المفتاح مش مضبوط في الـCI — الفحص اتخطى، بوابة النشر على السيرفر هي اللي بتحكم"
             exit 0
           fi
           if [ "$rc" -ne 0 ]; then
