@@ -12077,9 +12077,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const needsLen = () => { let s = ''; try { s = ' ' + String((w.truck_type && w.truck_type.value) || '') + ' ' + String((tDescSel && tDescSel.value) || ''); } catch (e) {} return /جامبو|جابو|ترلة|ترلا|تريلا|براد|مبردة|مبرد|مجمد/.test(s); };   // PH-REQMSG: الطول شرطي — بس للأنواع اللي بيفرق فيها
   const missMsg = (a) => { const veh = a.filter((x) => x === 'طول الشاحنة'), rest = a.filter((x) => x !== 'طول الشاحنة'); let s = 'لازم تكمل: ' + rest.join('، '); if (veh.length) s += (rest.length ? '\n' : '') + 'مطلوب لنوع المركبة المختار: ' + veh.join('، '); return s; };   // PH-REQMSG
   /* 20261222-0500 */ const focusMissing = (a) => { try { const lb = String((a && a[0]) || '').trim(); if (!lb) { err.scrollIntoView({ block: 'center' }); return; } const els = (typeof modalEl !== 'undefined' && modalEl ? modalEl : document).querySelectorAll('label'); for (const el of els) { if (String(el.textContent || '').trim().replace(' *', '') === lb) { const f = el.parentElement && el.parentElement.querySelector('input,select,textarea,button'); if (f) { f.scrollIntoView({ block: 'center' }); try { f.focus(); } catch (e) {} return; } } } err.scrollIntoView({ block: 'center' }); } catch (e) {} };
-  const pdate = h('input', { type: 'text', placeholder: 'يوم/شهر/سنة', inputmode: 'numeric', autocomplete: 'off', maxlength: 10 }), ptime = h('input', { type: 'time' }); const dlv = h('input', { type: 'date', autocomplete: 'off' });   // 20261222-0530: آخر ميعاد تسليم (deliver_by)
-  const isoDate = (v) => { const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
-  const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'يوم/شهر/سنة، مثال: 25/12/2026'), fld('pickup_time', 'وقت التحميل *', ptime)); const deliverBox = h('div', {}, fld('deliver_by', 'آخر ميعاد تسليم *', dlv, false, 'آخر يوم مسموح للتسليم — منفصل عن تاريخ التحميل'));   // 20261222-0530   // 2026-12-07 (محمد): تاريخ وبعده ساعة
+  // UI-131: تاريخ التحميل كان خانة نص «يوم/شهر/سنة» والتسليم منتقي تاريخ — شكلين مختلفين ومفيش مقارنة بينهم في الواجهة.
+  // الاتنين بقوا منتقي تاريخ، والتسليم مالوش قيمة أصغر من التحميل، والمقارنة بتتراجع قبل الإرسال مش بس على السيرفر.
+  const pdate = h('input', { type: 'date', autocomplete: 'off', min: todayISO() }), ptime = h('input', { type: 'time' }); const dlv = h('input', { type: 'date', autocomplete: 'off', min: todayISO() });   // 20261222-0530: آخر ميعاد تسليم (deliver_by)
+  const isoDate = (v) => { const s0 = String(v || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(s0)) { const dt0 = new Date(s0 + 'T00:00:00Z'); return (dt0.toISOString().slice(0, 10) === s0) ? s0 : ''; } const m = s0.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
+  pdate.addEventListener('change', () => { if (pdate.value) dlv.min = pdate.value; });   // UI-131: التسليم مالوش قيمة أصغر من التحميل
+  const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'اختار التاريخ — مش قبل النهاردة'), fld('pickup_time', 'وقت التحميل *', ptime)); const deliverBox = h('div', {}, fld('deliver_by', 'آخر ميعاد تسليم *', dlv, false, 'آخر يوم مسموح للتسليم — منفصل عن تاريخ التحميل'));   // 20261222-0530   // 2026-12-07 (محمد): تاريخ وبعده ساعة
   const modeSeg = h('div', { class: 'dz-seg2' },
     h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز الآن', onclick: (e) => { e.preventDefault(); mode.value = 'حجز الآن'; mode.onchange(); } }, 'حجز الآن'),
     h('button', { type: 'button', class: 'dz-s2b', 'data-v': 'حجز مسبق', onclick: (e) => { e.preventDefault(); mode.value = 'حجز مسبق'; mode.onchange(); } }, 'حجز مسبق'));   // 2026-12-07 (محمد): اختيار صغير من اتنين
@@ -12754,14 +12757,15 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   }
   if (PORTAL.reqAppt) {   // 2026-12-07 (محمد): الميعاد اللي اتحجز من الرئيسية بيتسجل في الطلب
     const ap = PORTAL.reqAppt, p = String(ap.date || '').split('-');
-    if (p.length === 3) { mode.value = 'حجز مسبق'; pdate.value = p[2] + '/' + p[1] + '/' + p[0]; if (ap.time) ptime.value = ap.time; mode.onchange(); }
+    if (p.length === 3) { mode.value = 'حجز مسبق'; pdate.value = String(ap.date || ''); if (ap.time) ptime.value = ap.time; if (pdate.value) dlv.min = pdate.value; mode.onchange(); }
   }
   const snapshot = () => { PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])), tf: Object.fromEntries(Object.entries(tfIn).map(([k, el]) => [k, el && el.value])) }; };   // UJ-OPS-TF-PRESERVE: حقول نوع الشاحنة كانت برّه المسودة فكانت بتضيع
   const validate = (n) => {
     const miss = [];
     if (n === 1) {
       if (!dlv.value) miss.push('آخر ميعاد تسليم'); if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
-      if (mode.value === 'حجز مسبق') { if (!pdate.value) miss.push('تاريخ التحميل'); else if (!isoDate(pdate.value)) miss.push('تاريخ التحميل (يوم/شهر/سنة)'); if (!ptime.value) miss.push('وقت التحميل'); }
+      if (mode.value === 'حجز مسبق') { if (!pdate.value) miss.push('تاريخ التحميل'); else if (!isoDate(pdate.value)) miss.push('تاريخ التحميل'); if (!ptime.value) miss.push('وقت التحميل'); }
+      if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(pdate.value) && isoDate(dlv.value) && isoDate(dlv.value) < isoDate(pdate.value)) miss.push('آخر ميعاد تسليم بعد تاريخ التحميل');
       if (!w.truck_type.value) miss.push('محلي/دولي ونوع الشاحنة');
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
       if (!w.truck_desc.value.trim()) miss.push('وصف الشاحنة');
@@ -12808,7 +12812,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const back = () => { step--; snapshot(); render(); const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0; };
   const send = async () => {
     { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); focusMissing(m2); return; } } }   // PH-REQMSG
-    if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون يوم/شهر/سنة صحيح، مثال: 25/12/2026'; return; }
+    if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
+    if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
     const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: String(unitSel.value || ''), tons: +tons.value, trucks_needed: 1, from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
