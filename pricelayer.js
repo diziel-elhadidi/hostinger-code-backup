@@ -415,6 +415,17 @@ function assertPriceAllowed(price, quote) {
 // PRICE-BASIS (٢٦ ديسمبر ٢٠٢٦): تفسير واحد لسعر العرض في النظام كله.
 // basis = 'للنقلة' (افتراضي) ⇒ السعر إجمالي · 'للطن' ⇒ السعر × الطن · 'للبالتة' ⇒ السعر × البالتات.
 // كان في نسختين من المنطق: pricelog.js:16 و paysched.base() — وده اللي خلّى الاتنين يختلفوا.
+// UNITS-SETTINGS (قرار محمد ٢٥٧٩٨٢٥٢٤ · ٢٦ ديسمبر): قايمة الوحدات وأساس سعر كل وحدة من الإعدادات
+// (settings.price_units) — مش ثابتة في الكود. الوحدة اللي أساسها null = مالهاش أساس سعر.
+const DEFAULT_UNIT_BASIS = { 'طن': 'للطن', 'بالتة': 'للبالتة', 'عربية': 'للنقلة', 'كيلو': null, 'متر': null, 'م3': null, 'لتر': null };
+function unitBasis(unit) {
+  const u = String(unit || '').trim();
+  if (!u) return '';
+  let m = null;
+  try { const D = require('./db'); const v = (D.getSettings() || {}).price_units; m = (typeof v === 'string') ? JSON.parse(v) : v; } catch (e) { m = null; }
+  if (m && typeof m === 'object' && Object.prototype.hasOwnProperty.call(m, u)) return m[u] ? String(m[u]) : '';
+  return DEFAULT_UNIT_BASIS[u] || '';
+}
 function normalizePrice(f) {
   if (!f) return null;
   const p = +f.price; if (!(p > 0)) return null;
@@ -422,7 +433,7 @@ function normalizePrice(f) {
   // الأساس من الوحدة لو مش محدد صريحًا (قرار محمد ٢٥٧٨٩٦٤٤٤): طن ⇒ للطن · بالتة ⇒ للبالتة · عربية ⇒ للنقلة.
   // مفيش افتراضي «للنقلة» جوه الدالة؛ الأساس الغائب = مفيش سعر محسوب.
   const unit = String(f.unit || '').trim();
-  const derived = { 'طن': 'للطن', 'بالتة': 'للبالتة', 'عربية': 'للنقلة' }[unit] || '';
+  const derived = unitBasis(unit);
   const basis = String(f.basis || '').trim() || derived;
   if (!basis) return null;
   const pallet = /بالت/.test(unit) || basis === 'للبالتة';
@@ -573,4 +584,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { normalizePrice, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
+module.exports = { normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
