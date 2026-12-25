@@ -124,7 +124,11 @@ function build(opts) {
   // 2026-12-19 (مراجعة أمنية — بند 22 + قرار محمد): الفاتورة هي المرجع في الضريبة. أي نقلة ليها فاتورة صادرة،
   //   الدفتر بياخد أرقامها (الإجمالي/الضريبة/الصافي) بدل ما يحسبها لوحده — عشان مايبقاش لنفس النقلة رقمين.
   const _invOf = new Map();
-  try { for (const _iv of D.db.prepare("SELECT op_code, invoice_no, subtotal, vat_amount, total FROM invoices WHERE status IN ('صادرة','مدفوعة') AND COALESCE(op_code,'')<>''").all()) _invOf.set(String(_iv.op_code), _iv); } catch (e) {}
+  // بند JOURNAL-INV-OF-SILENT (٢٠٢٥-١٢-٢٥): الكاتش كان فاضي. لو قراءة الفواتير الصادرة فشلت، _invOf تفضل
+  // فاضية فالدفتر يحسب الإجمالي/الضريبة لوحده وتطلع **رقمين لنفس النقلة** (عكس قرار ١٩ ديسمبر).
+  // جدول ناقص = يتسجل في missingLedger · أي خطأ تاني = يطلع بصوت عالي بدل أرقام غلط في السكوت.
+  try { for (const _iv of D.db.prepare("SELECT op_code, invoice_no, subtotal, vat_amount, total FROM invoices WHERE status IN ('صادرة','مدفوعة') AND COALESCE(op_code,'')<>''").all()) _invOf.set(String(_iv.op_code), _iv); }
+  catch (e) { noteMissingLedger('invoices', e); }
   for (const o of R.operations) {
     // قرار main ٢٢ ديسمبر ٢٠٢٦: الفاتورة الصادرة حدث محاسبي — بتتقيد حتى لو النقلة لسه بانتظار
     // الموافقة الإدارية (_due=false). قبل كده القيد كان بيتخطى تماما، فكشف العميل مايطابقش الدفتر
