@@ -40,6 +40,14 @@ const RT = require('../reftariff');
   ok(bad.status === 400, 'REFTARIFF-SPREAD-SETTING: قيمة برّه ٠..١ مرفوضة ٤٠٠', bad.status);
   ok(RT.spread() === 0.2, 'REFTARIFF-SPREAD-SETTING: القيمة المرفوضة ما غيّرتش حاجة');
 
+  process.env.DIZIEL_TEST_STEPUP = '1';
+  const noPw = await H.call('PUT', '/api/settings', { cookie: ck, body: { reftariff_spread: 0.25 } });
+  ok(noPw.status === 400, 'REFTARIFF-SPREAD-SETTING: تعديل الهامش من غير كلمة سر مرفوض (stepup)', noPw.status);
+  const withPw = await H.call('PUT', '/api/settings', { cookie: ck, body: { reftariff_spread: 0.25, account_password: 'pw-adm-rs' } });
+  ok(withPw.status === 200, 'REFTARIFF-SPREAD-SETTING: وبكلمة سر حسابك بيعدي', withPw.status + ' ' + String(withPw.body || '').slice(0, 120));
+  ok(RT.spread() === 0.25, 'REFTARIFF-SPREAD-SETTING: القيمة اتحفظت بعد التأكيد');
+  process.env.DIZIEL_TEST_STEPUP = '';
+
   const SRC = fs.readFileSync(path.join(__dirname, '..', 'reftariff.js'), 'utf8');
   ok(/reftariff_spread/.test(SRC), 'REFTARIFF-SPREAD-SETTING: reftariff.js بيقرا الإعداد');
   const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');

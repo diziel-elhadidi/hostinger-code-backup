@@ -42,6 +42,15 @@ const LP = require('../latepenalty');
   ok(bad.status === 400, 'LATE-PENALTY-SETTINGS: قيمة غير صالحة مرفوضة ٤٠٠', bad.status);
   ok(LP.cfg().pct_per_day === 1, 'LATE-PENALTY-SETTINGS: القيمة المرفوضة ما غيّرتش حاجة');
 
+  // قرار main (٢٥ ديسمبر): النسبتين دول بيحركوا فلوس — نفس درجة vat_rate: خطوة كلمة سر (stepup)
+  process.env.DIZIEL_TEST_STEPUP = '1';
+  const noPw = await H.call('PUT', '/api/settings', { cookie: ck, body: { late_delivery: { pct_per_day: 2, cap_pct: 5, grace_hours: 0 } } });
+  ok(noPw.status === 400, 'LATE-PENALTY-SETTINGS: تعديل النسبة من غير كلمة سر مرفوض (stepup)', noPw.status);
+  const withPw = await H.call('PUT', '/api/settings', { cookie: ck, body: { late_delivery: { pct_per_day: 2, cap_pct: 5, grace_hours: 0 }, account_password: 'pw-adm-lp' } });
+  ok(withPw.status === 200, 'LATE-PENALTY-SETTINGS: وبكلمة سر حسابك بيعدي', withPw.status + ' ' + String(withPw.body || '').slice(0, 120));
+  ok(LP.cfg().pct_per_day === 2, 'LATE-PENALTY-SETTINGS: القيمة اتحفظت بعد التأكيد');
+  process.env.DIZIEL_TEST_STEPUP = '';
+
   const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
   ok(/function lateRulesCard\(s\)/.test(APP) && /نسبة الغرامة لكل يوم/.test(APP) && /سقف الغرامة/.test(APP) && /فترة السماح/.test(APP), 'LATE-PENALTY-SETTINGS: التلاتة في شاشة الإعدادات');
   ok(/lateRulesCard\(s\)\)/.test(APP), 'LATE-PENALTY-SETTINGS: الكارت مركّب في صفحة الإعدادات');
