@@ -58,6 +58,14 @@
       <tbody id="rows"><tr><td colspan="5" class="muted">—</td></tr></tbody>
     </table>
   </div>
+  <div class="card">
+    <h3>استثناءات البوابة (آخر ٣٠ يوم)</h3>
+    <div id="ovrmsg" class="muted">—</div>
+    <table>
+      <thead><tr><th>مين</th><th>إمتى</th><th>النقلة</th><th>المبلغ الناقص</th><th>السبب</th></tr></thead>
+      <tbody id="ovrrows"><tr><td colspan="5" class="muted">—</td></tr></tbody>
+    </table>
+  </div>
   <div class="muted">warn = بتسجل ومش بتمنع · block = بتمنع · off = مطفية. تغيير الوضع من الإعدادات للمالك/الأدمن، وكل تغيير بيتسجل في التدقيق.</div>
 </div>
 <script>
@@ -83,6 +91,15 @@
           return '<tr><td>' + esc(g.name) + '</td><td><span class="pill ' + esc(g.mode) + '">' + esc(AR[g.mode] || g.mode) + '</span></td><td class="muted">' + esc(g.source) + '</td><td class="muted">' + esc(g.setting || '—') + '</td><td>' + esc(g.warns == null ? '—' : g.warns) + '</td></tr>';
         }).join('');
         el('rows').innerHTML = rows || '<tr><td colspan="5" class="muted">مفيش بوابات</td></tr>';
+        // أمر-٢٧٧: استثناءات البوابة — قراية من audit بس. القسم بيظهر دايمًا؛ «مفيش» معلومة مش فراغ.
+        var ov = d.overrides || {};
+        var orows = ov.rows || [];
+        el('ovrmsg').textContent = ov.error ? ('مش قادر أقرا الاستثناءات: ' + ov.error) : (orows.length + ' استثناء في آخر ' + (ov.days || 30) + ' يوم');
+        el('ovrrows').innerHTML = orows.length
+          ? orows.map(function (x) {
+              return '<tr><td>' + esc(x.username || '—') + '</td><td class="muted">' + esc(x.at ? String(x.at).slice(0, 16).replace('T', ' ') : '—') + '</td><td>' + esc(x.op || '—') + '</td><td>' + esc(x.missing == null ? '—' : x.missing) + '</td><td class="muted">' + esc(x.reason || '—') + '</td></tr>';
+            }).join('')
+          : '<tr><td colspan="5" class="muted">مفيش استثناءات</td></tr>';
       })
       .catch(function (e) { el('msg').innerHTML = '<span class="err">' + esc(e && e.message || 'خطأ') + '</span>'; });
   }

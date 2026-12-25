@@ -42,6 +42,32 @@ function gate(name, blocked, ref, detail) {
 function list() { return NAMES.map((n) => ({ name: n, mode: mode(n), warns: count(n) })); }
 // 313 (٢٥ ديسمبر): شاشة البوابات الموحدة — وضع كل بوابة في مكان واحد.
 // قبل كده كل عائلة بوابات كان وضعها في موديول مختلف، فرقم «١٣ من ١٥» مكانش قابل للتحقق من مكان واحد.
+// أمر-٢٧٧ (قرار محمد ٢٥ ديسمبر): «كل استخدام: سبب مكتوب + مسجّل» — والعرض جزء من الحكم.
+// استثناءات البوابة من جدول audit (قراءة بس، مفيش كتابة ولا تعديل صلاحية من هنا). آخر ٣٠ يوم، الأحدث فوق.
+// القسم بيظهر دايمًا في الشاشة حتى لو فاضي — «مفيش استثناءات» معلومة، مش فراغ.
+function overrides() {
+  const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  try {
+    const rows = D.db.prepare('SELECT at, "user" AS username, action, code, detail FROM audit WHERE action IN (?,?) AND at>=? ORDER BY id DESC LIMIT 200')
+      .all('move_pay_gate_override', 'load_pay_gate_override', since);
+    return {
+      days: 30, count: rows.length,
+      rows: rows.map((r) => {
+        let d = {}; try { d = JSON.parse(r.detail || '{}') || {}; } catch (e) { d = {}; }
+        return {
+          at: r.at || null, username: r.username || d.username || '',
+          gate: r.action === 'move_pay_gate_override' ? 'move' : 'load',
+          op: r.code || d.op || d.operation || d.code || '',
+          missing: d.missing != null ? d.missing : (d.missing_amount != null ? d.missing_amount : null),
+          reason: d.reason || d.why || d.note || '',
+        };
+      }),
+    };
+  } catch (e) {
+    return { days: 30, count: 0, rows: [], error: String((e && e.message) || e).slice(0, 160) };
+  }
+}
+
 function screen() {
   const S = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
   const sv = (k) => (S[k] == null || S[k] === '' ? null : String(S[k]));
@@ -53,7 +79,7 @@ function screen() {
   catch (e) { fam.credit = { error: String((e && e.message) || e).slice(0, 140) }; }
   const all = gates.map((g) => g.mode).concat([fam.load_move.load, fam.load_move.move, fam.credit.mode]).filter(Boolean);
   return {
-    gates, families: fam, code_default: DEF_MODE,
+    gates, families: fam, overrides: overrides(), code_default: DEF_MODE,
     counts: { total: all.length, blocking: all.filter((m) => m === 'block').length, warning: all.filter((m) => m === 'warn').length, off: all.filter((m) => m === 'off').length },
   };
 }
@@ -67,4 +93,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { MODES, DEF_MODE, NAMES, mode, gate, log, count, list, key, tbl, screen, route };
+module.exports = { MODES, DEF_MODE, NAMES, mode, gate, log, count, list, key, tbl, screen, overrides, route };
