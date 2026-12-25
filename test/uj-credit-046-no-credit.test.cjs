@@ -74,7 +74,9 @@ ok(!(err && /موافقة|استثنائ|المدير/.test(String(err.message |
 // بقى سلوكي: البوابة نفسها على عميل عنده التزامات → مسموح، ومفيش أرقام ائتمان في الرد.
 const CG = require('../credit-gate');
 const g = CG.check('OF-046');
-ok(g && g.ok === true && g.over === false && g.limit === null && g.after === null, '٤) credit-gate.check مسموح من غير أي حساب ائتمان', JSON.stringify(g));
+// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد الجديد): البوابة بقت بتحسب فعلًا (الحد الافتراضي صفر).
+//   اللي فضل مطلوب هنا: على عميل من غير حد مسجَّل، القبول مسموح ومفيش تعدّي — مش «مفيش حساب» خالص.
+ok(g && g.ok === true && g.over === false && !(Number(g.limit) > 0), '٤) credit-gate.check مسموح على عميل من غير حد مسجَّل (مفيش منع)', JSON.stringify(g));
 ok(CG.mode() === 'block' || CG.mode() === 'warn' || CG.mode() === 'off', '٤) البوابة موجودة بس مش بتمنع (mode=' + CG.mode() + ')');
 
 // إعداد السقوف اتشال
