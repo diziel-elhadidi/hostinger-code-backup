@@ -12664,7 +12664,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // 2026-12-07 (محمد — 74412431): نوع الشاحنة قايمة قصيرة، والماركات مكانها صفحة تسجيل العربية
   const TRUCK_KINDS = ['ترلة', 'جامبو'];   // CLIENT-TRUCK-TYPES-HIDE: «جرار فرداني» اتشال — فرداني من الأنواع الممنوعة على العميل
   const vehP = sheetPicker(() => TRUCK_KINDS.concat(['أخرى']), 'اختار نوع الشاحنة');
-  const capOf = () => null;   // الحمولات اتشالت من الطلب
+  // UI-132 (قرار محمد ٢٥ ديسمبر): حمولة نوع الشاحنة بترجع من إعدادات الإدارة (truck_type_min_tons)، وافتراضيًا ترلة ٣٠ طن وجامبو ١٠.
+  const TRUCK_CAP_DEF = { 'ترلة': 30, 'جامبو': 10 };
+  const capOf = () => {
+    const v = String((vehP && vehP.value) || '');
+    const map = Object.assign({}, TRUCK_CAP_DEF, ((S.meta && S.meta.settings && S.meta.settings.truck_type_min_tons) || {}));
+    let best = null;
+    for (const k of Object.keys(map)) { if (k && v.indexOf(k) >= 0) { const n = +map[k]; if (n > 0 && (best == null || n > best)) best = n; } }
+    return best;
+  };
+  // عدد العربيات المطلوب فعليًا من الوزن والحمولة (100 طن على ترلة = 4 عربيات، مش واحدة)
+  const trucksFor = (t, cap) => { const n = +t, c = +cap; if (!(n > 0) || !(c > 0)) return 1; return Math.max(1, Math.ceil(n / c)); };
   const tempP = sheetPicker(() => TEMP_STATES, 'حالة البضاعة: جاف / مبرد / مجمد');
   const ttSel = h('div', { class: 'tpk' }, scopeP, tempP);
   const syncScope = () => { tempP.style.display = (scopeP.value === 'دولي') ? '' : 'none'; if (!scopeP.value) vehP.value = ''; };
@@ -12915,7 +12925,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const syncDims = () => { dimsWrap.style.display = isDimCargo() ? '' : 'none'; };
   // 2026-12-07 (محمد — 74386013): الترتيب الجديد للأماكن أول، وبعدها الميعاد والنقل والشاحنة
   const capNote = h('div', { class: 'muted', style: 'display:none;color:#b3261e;font-size:12px;margin:0 0 6px' }, 'الوزن أكبر من حمولة الشاحنة — ستحتاج أكثر من شاحنة');   // 2026-12-07 (محمد): تنبيه ناعم، مش بيمنع الإرسال
-  const syncCap = () => { const c = capOf(); const t = +tons.value; capNote.style.display = (c && t > c) ? '' : 'none'; };
+  const syncCap = () => { const c = capOf(); const t = +tons.value; const need = trucksFor(t, c);
+    capNote.style.display = (c && t > c) ? '' : 'none';
+    if (c && t > c) capNote.textContent = 'الوزن أكبر من حمولة الشاحنة (' + fmtNum(c, 0) + ' طن) — الطلب محتاج ' + need + ' عربيات.'; };
   tons.addEventListener('input', syncCap); vehP.addEventListener('change', syncCap);
   // 2026-12-07 (محمد — 74560989): الترتيب النهائي 1 الميعاد · 2 المكان · 3 الشاحنة والبضاعة · 4 الحساب والدفع
   const dzAcc = (num, title, open, body) => {
@@ -13193,7 +13205,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
     if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
-    const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: String(unitSel.value || ''), tons: +tons.value, trucks_needed: 1, from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: String(unitSel.value || ''), tons: +tons.value, trucks_needed: trucksFor(+tons.value, capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
       b.calc = String(unitSel.value || '');   // UJ-UNIT-CALC: القيمة المختارة زي ما هي (قايمة CALCS نفسها)
