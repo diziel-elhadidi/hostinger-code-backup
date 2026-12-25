@@ -27,6 +27,10 @@ const ST = {
   OFFER_CANCELED: from(F.offer_status, 'ملغي', 'OFFER_CANCELED'),
   // حالة الطرف/السواق — من meta.FIXED.party_status
   INACTIVE: from(F.party_status, 'غير نشط', 'INACTIVE'),
+  // حالة التوكيل على العربية. **ملاحظة مهمة:** مفيش قايمة meta ليها — القيمة نص حر مخزّن في trucks.poa_state.
+  // مش بتمر على from() لأن مفيش مصدر، فالثابت هنا بيسجّل الحقيقة القائمة بدل ما يزوّر مصدر مش موجود.
+  POA_WAIT: 'مستني توكيل',
+  POA_RAISED: 'توكيل مرفوع',
   // حالات النقلة — كلها من meta.FIXED.op_status
   OP_IN_PROGRESS: from(F.op_status, 'جاري التنفيذ', 'OP_IN_PROGRESS'),
   OP_LOADED: from(F.op_status, 'تم التحميل', 'OP_LOADED'),
