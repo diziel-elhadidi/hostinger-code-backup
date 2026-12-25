@@ -9,6 +9,7 @@ function sweepDrills(why) { try { const r = require('./_drill').sweep({ minAgeMi
 // 2026-12-22 (أمر main): SKIP مش نجاح. المسار الغلط = فشل صريح، وصفر فحوص = فشل صريح.
 // 2026-12-22 (أمر main): التدريب يبدأ من نسخة حقيقية منضّفة (548 جدول) مش مجلد فاضي (82).
 const { spawnSync } = require('node:child_process');
+const { countMarks } = require('./_marks');   // HARNESS-ENGLISH-OK-MARKERS
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
@@ -97,7 +98,7 @@ for (const f of files) {
   const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
-  const pass = (out.match(/✓/g) || []).length; const fail = (out.match(/✗/g) || []).length;
+  const marks = countMarks(out); const pass = marks.pass; const fail = marks.fail;   // HARNESS-ENGLISH-OK-MARKERS: ok/x الإنجليزي كمان
   checks += pass + fail;
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
