@@ -4892,6 +4892,15 @@ function stagingGate(req) {
   } catch (e) { return { ok: false, why: 'err' }; }
 }
 async function handle(req, res) {
+  // STATIC-DENYLIST (٢٥ ديسمبر ٢٠٢٦): أي مسار بينتهي بامتداد حساس = ٤٠٤، بغض النظر عن مكان الملف.
+  // الحماية الحالية جاية من هوستنجر مش مننا (.htaccess بتاعنا مش في مسار الخدمة)،
+  // فملف .db/.log/.sqlite/.tgz/.rar/.7z لو اتحط في public/ هيبقى على النت.
+  // الميدلوير ده جوه Node، فبيمشي مع كل نشر ومش معتمد على إعداد سيرفر.
+  { const _pd = String(req.url || '/').split('?')[0];
+    if (/\.(db|log|sqlite|tgz|rar|7z|bak|sql|env|save|swp|old|orig)$/i.test(_pd)) {
+      try { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); res.end('Not found'); } catch (e) { }
+      return;
+    } }
   // البوابة أول حاجة: /api/health دايمًا مسموح (منعًا لقفل طريقنا على نفسنا)،
   // وبعدها الفلاج، وبعدها جلسة موظف صالحة. أي حالة مش متأكد منها = مقفول.
   { const _g = stagingGate(req);
