@@ -58,6 +58,11 @@
       <button id="go" type="submit">إنشاء الحساب</button>
     </form>
     <div id="msg"></div>
+        <p class="muted" style="margin:6px 0 0;font-size:12.5px">حساب المورد بيتعمل بعد موافقة الإدارة، والدخول بعده <b>بكود بيوصلك على إيميلك</b> — مفيش كلمة مرور.</p>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
+        <input type="checkbox" id="terms" required style="width:auto;margin-top:3px">
+        <span>أوافق على <a href="/terms" target="_blank" rel="noopener">الشروط والأحكام</a> و<a href="/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</span>
+      </label>
     <div id="otp" class="hide" style="margin-top:16px;border-top:1px solid #e3e2dc;padding-top:16px">
       <p style="margin:0 0 10px">بعتنالك كود من ٦ أرقام على إيميلك. اكتبه هنا عشان تكمّل.</p>
       <input id="otpcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" dir="ltr" style="text-align:center;letter-spacing:8px;font-size:20px">
