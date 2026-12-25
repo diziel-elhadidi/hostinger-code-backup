@@ -54,7 +54,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     ['لوحة التحكم', '#/dashboard'], ['المقر', '#/hq'], ['الأقسام', '/staff/#/depts'], ['الموافقات', '#/approvals'], ['المهام', '#/tasks'],
     ['تقييم الأطراف', '#/reviews'], ['الطلبات', '#/requests'], ['غرفة المحرك', '#/aihq'], ['المستندات', '#/documents'],
     ['التشغيل', '#/operations'], ['المبيعات والعملاء', '#/parties'], ['العروض والتسعير', '#/quotes'], ['الملاك والأسطول', '#/trucks'],
-    ['الحسابات', '#/ledger'], ['التقارير والضرائب', '#/reports'], ['الموظفين', '#/employees'], ['الإدارة', '#/users'],
+    ['الحسابات', '#/ledger'], ['التقارير والضرائب', '#/reports'], ['بوابات التحقق', '/gates.html'], ['مستلم بدون فاتورة', '/invoice-queue.html'], ['الموظفين', '#/employees'], ['الإدارة', '#/users'],
     ['الإعدادات', '#/settings'], ['سجل التدقيق', '#/audit'], ['سجل النشاط', '#/actlog'], ['صلاحيات التقنية', '#/itperms'],
     ['خطة التطوير', '#/devplan'], ['القرارات', '#/decisions'], ['الأماكن', '#/places'], ['خريطة الأجهزة', '#/devicesmap'],
     ['سجل العمليات', '#/opslog'], ['أنواع البضائع', '#/cargotypes'], ['فواتير الإيجار', '#/rent_bills'], ['المشاريع', '#/projects'],

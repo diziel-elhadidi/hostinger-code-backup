@@ -1,14 +1,18 @@
 'use strict';
 // warngate.js — وضع موحّد لكل بوابات التحقق: off / warn / block.
-//   off   (افتراضي): البوابة مش شغالة — التطبيق يتصرف بالظبط زي ما كان.
+//   off   : البوابة مش شغالة — التطبيق يتصرف بالظبط زي ما كان. (مش الافتراضي بعد ٢٥ ديسمبر — الافتراضي warn)
 //   warn  : البوابة ماتمنعش، بتسجل كل حالة كانت هتترفض في جدول dz_<name>_warn + سطر audit.
 //   block : تمنع (السلوك الأصلي للبوابة).
 // المفتاح لكل بوابة: <name>_gate_mode في الإعدادات (وبديل من البيئة <NAME>_GATE_MODE).
 const D = require('./db');
 const MODES = ['off', 'warn', 'block'];
-const DEF_MODE = 'off';
+// 2026-12-21 (بند ٣٦٦): بوابة التعاقد التزام مش تحذير — تقفل افتراضيًا، والباقي زي ما هو.
+// ٢٥ ديسمبر: اتنقلت لمستوى الموديول عشان شاشة البوابات تقرا مصدر الوضع.
+const HARD = { contractgate: 'block', closedocs: 'block' };
+const DEF_MODE = 'warn';   // 313 (٢٥ ديسمبر): البوابات مايصحّ ترجع مطفية بالسكوت. warn = تسجل كل حالة كانت هتترفض في dz_<name>_warn + audit، ومش بتمنع. بعد ما الأرقام تتجمع القرار block بمحمد.
 const NAMES = ['periodlock', 'ownerlock', 'linking_pay', 'priceapprove', 'customerowner', 'contractgate',
-  'closeguard', 'closedocs', 'places_docs', 'ownergate', 'linking_owner', 'orgteam', 'axleload', 'axleweigh', 'credithold'];
+  'closeguard', 'closedocs', 'places_docs', 'ownergate', 'linking_owner', 'orgteam', 'axleload', 'axleweigh', 'credithold',
+  'finclose'];   // 429-ب (٢٥ ديسمبر): الإقفال المالي من غير فاتورة — بوابة جديدة، وضعها من finclose_gate_mode
 const key = (name) => String(name).replace(/[^a-z0-9_]/gi, '') + '_gate_mode';
 const tbl = (name) => 'dz_' + String(name).replace(/[^a-z0-9_]/gi, '') + '_warn';
 function mode(name) {
@@ -16,8 +20,6 @@ function mode(name) {
   try { v = String((D.getSettings() || {})[key(name)] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env[String(name).toUpperCase() + '_GATE_MODE'] || '').trim().toLowerCase();
   if (MODES.includes(v)) return v;
-  // 2026-12-21 (بند ٣٦٦): بوابة التعاقد التزام مش تحذير — تقفل افتراضيًا، والباقي زي ما هو.
-  const HARD = { contractgate: 'block', closedocs: 'block' };
   return HARD[name] || DEF_MODE;
 }
 function log(name, ref, detail) {
@@ -38,4 +40,31 @@ function gate(name, blocked, ref, detail) {
   return { ok: false, mode: md };
 }
 function list() { return NAMES.map((n) => ({ name: n, mode: mode(n), warns: count(n) })); }
-module.exports = { MODES, DEF_MODE, NAMES, mode, gate, log, count, list, key, tbl };
+// 313 (٢٥ ديسمبر): شاشة البوابات الموحدة — وضع كل بوابة في مكان واحد.
+// قبل كده كل عائلة بوابات كان وضعها في موديول مختلف، فرقم «١٣ من ١٥» مكانش قابل للتحقق من مكان واحد.
+function screen() {
+  const S = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
+  const sv = (k) => (S[k] == null || S[k] === '' ? null : String(S[k]));
+  const gates = list().map((g) => Object.assign({}, g, { setting: sv(key(g.name)), source: sv(key(g.name)) ? 'settings' : (HARD[g.name] ? 'code_hard' : 'code_default') }));
+  const fam = {};
+  try { const pg = require('./paygate'); fam.load_move = { load: pg.mode(), move: pg.moveMode(), code_default: pg.DEF_MODE, load_setting: sv('load_pay_gate_mode'), move_setting: sv('move_pay_gate_mode') }; }
+  catch (e) { fam.load_move = { error: String((e && e.message) || e).slice(0, 140) }; }
+  try { fam.credit = { mode: require('./credit-gate').mode() }; }
+  catch (e) { fam.credit = { error: String((e && e.message) || e).slice(0, 140) }; }
+  const all = gates.map((g) => g.mode).concat([fam.load_move.load, fam.load_move.move, fam.credit.mode]).filter(Boolean);
+  return {
+    gates, families: fam, code_default: DEF_MODE,
+    counts: { total: all.length, blocking: all.filter((m) => m === 'block').length, warning: all.filter((m) => m === 'warn').length, off: all.filter((m) => m === 'off').length },
+  };
+}
+async function route({ res, p, method, u, send, forbid, nf }) {
+  if (!p || p[0] !== 'gates') return false;
+  const FIN = ['admin', 'executive', 'accountant', 'fin_mgr', 'owner'];
+  if (method === 'GET' && !p[1]) {
+    if (!u || !FIN.includes(u.role)) throw forbid('شاشة البوابات للمالية والإدارة بس');
+    return send(res, 200, screen()), true;
+  }
+  throw nf();
+}
+
+module.exports = { MODES, DEF_MODE, NAMES, mode, gate, log, count, list, key, tbl, screen, route };
