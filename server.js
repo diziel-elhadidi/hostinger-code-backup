@@ -305,6 +305,8 @@ function visibleRow(e, row, u) {
   const def = M.entities[e]; const out = {};
   for (const f of def.fields) { if (f.hidden || (f.fin && !finRead(u, f)) || (f.not && f.not.includes(u.role))) continue; out[f.k] = row[f.k] ?? null; }
   if (e === 'operations') { const AK = ['owner_ok', 'owner_ok_at', 'owner_ok_by', 'owner_ok_note', 'driver_ok', 'driver_ok_at', 'driver_ok_by', 'driver_ok_note']; for (const k of AK) if (!(k in out)) out[k] = row[k] ?? null; }   // أعمدة موافقة المالك/قبول السواق: قراءة فقط — ليست في meta.js حتى لا تكون قابلة للكتابة من راوت التعديل العام
+  // TRIP-LAST-SEEN-AGE (٢٥ ديسمبر ٢٠٢٦): كارت النقلة بيعرف الموقع متوقف من كام دقيقة (مصدر: truck_positions)
+  if (e === 'operations') { try { Object.assign(out, require('./lastseen').ageOf(row.truck)); } catch (er) { out.last_seen_age_min = null; out.last_seen_stale = null; } }
   if (e === 'offers' && row.pay_schedule) out.pay_schedule = row.pay_schedule;   // 2026-12-11 (EX-000057): جدول السداد يوصل للشاشة
   // 2026-12-22 (أمر محمد 222124503 عبر main): الرقم القومي ما يوصلش كامل لغير الأدمن/الـHR — التقنيع هنا
   // بيغطي القايمة والطباعة والواجهة كلها من نقطة واحدة، من غير أي لمس لـpublic/app.js.
