@@ -2299,6 +2299,10 @@ async function apiInner(req, res, url) {
     // المسح بالهاش لوحده بيسيب الصف الخام شغال — بنمسح بالاتنين زي vaultgate.js:96: IN (الخام، الهاش).
     if (toks.length) { const keys = []; for (const t of toks) { keys.push(String(t)); try { const h = D.th(t); if (h && !keys.includes(h)) keys.push(h); } catch (e) {} } if (keys.length) { const q = 'DELETE FROM sessions WHERE token IN (' + keys.map(() => '?').join(',') + ')'; D.db.prepare(q).run(...keys); } }
     if (_lu) { try { require('./authtok').revokeAll(_lu.id); } catch (e) {} }
+    // LOGOUT-HASH-ONLY-KEEPS-OLD-SESSIONS (٢٥ ديسمبر ٢٠٢٦): المسح كان لتوكنات المتصفح ده بس،
+    // فجلسة تانية على نفس الحساب (جهاز/متصفح تاني) كانت تفضل شغالة بعد الخروج.
+    // القرار الآمن (main ٢٥ ديسمبر): الخروج يقفل كل جلسات الحساب.
+    if (_lu) { try { D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(_lu.id); } catch (e) { } }
     const clear = ['sid', 'csid'].filter((n) => ck[n]).map((n) => `${n}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
     return send(res, 200, { ok: true }, clear.length ? { 'Set-Cookie': clear } : {});
   }
