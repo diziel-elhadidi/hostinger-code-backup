@@ -16,3 +16,21 @@
 
 **حالة الدمج:** `659e3ae5` على فروع كتير (`money-sec-1225` · `named-tests-1225` · `build-radar-1225` · `createguard-1225` · `drill-template-1225` · `dwell-1225`)
 و**مش** في شجرة الدمج `47ecbfbe`. يعني لحد ما الفروع دي تندمج، شجرة الدمج لسه بتسمح للعميل يكتب `pay_terms` — مخالف للقرار.
+
+## نسب `pricelayer.js` على فرع `money-sec-1225` — تصحيح لمعلومة متداولة
+
+الفرع شايل كوميت `7b026b9e` (RATES-3-5-2) في تاريخه، **بس الافتراضي الساري عليه دلوقتي** (`ratedefaults.js:20-22`):
+- `DEFAULT_ADMIN_ON_TOP_PCT = 0.03` — إداري ٣٪ **فوق** سعر العميل
+- `DEFAULT_COMM_PCT = 0.20` — عمولة ديزل ٢٠٪ (منها ١٨٪ ديزل + ٢٪ وكيل)
+- `DEFAULT_AGENT_PCT = 0.02` — وكيل ٢٪ من نصيب ديزل
+
+يعني **مطابق لقرار محمد ٩:٠٥ م** (٨٠ / ٢ / ١٨ + ٣٪ إداري فوق السعر). مش ٣٪/٥٪/٢٪.
+القياس المباشر: `PL.splitPrice(10000,'single',null,2000)` ⇒ admin ٣٠٠ · comm ٢٬٠٠٠ · agent ٢٠٠ · invoice ١٠٬٣٠٠.
+
+`stacking` لسه موجود في الكود (`pricelayer.js:23 · 67 · 451 · 482`) — قرار محمد: يتشال خالص. **وكيل B بيمسكه.**
+
+## `INSURANCE-BEFORE-SPLIT` — مقفول (تصحيح حالة)
+
+مقفول على `instinct/money-sec-1225`: `4feff17e` + `08817322` + `dfff1ef9`.
+الريدجريشن السبعة خلص: trip-split-875 ٧/٧ · trip-split-87-8-5 ٢٨/٢٨ · opsplit ✓ · uj-rt-price-policy ٢١/٢١ · uj-catch-pricelayer ٨/٨ · tenders ٣٧/٣٧ · keyaccounts ٣٦/٣٦ · wp27-partners ٩٦/٩٦ · invoice48 ١٩/١٩ · owner-insurance-pct ٢٢/٢٢.
+(كوميت `4feff17e` مكتوب فيه إن البند مش مكتمل — ده كان حاله وقتها؛ الأربعة الباقيين عدّوا بعده.)
