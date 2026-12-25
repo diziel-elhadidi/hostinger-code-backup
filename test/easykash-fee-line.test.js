@@ -52,5 +52,28 @@ ok(/else if \(diff > 0 && diff <= tol\) \{ base = exp; fee = diff; \}/.test(EKSR
 ok(/else if \(diff < 0 && -diff <= tol\) \{ base = amount; shortfall/.test(EKSRC), 'EASYCASH-FEE-NOT-A-LINE: الدفعة الأقل بتسجل بالأساس المدفوع والباقي shortfall (مش بيتصفّر)');
 ok(!/fee\s*\*\s*2|fee\s*\+\s*fee/.test(EKSRC), 'EASYCASH-FEE-NOT-A-LINE: مفيش أي مضاعفة للرسم في محول الدفع');
 
+// ---- التسلسل الكامل: صف دفع فيه رسم → سطور الكشف → الرصيد ما بيتحركش ----
+const sl = F.statementLines([{ pid: 11, bol_id: 7, fee: 20, cur: 'EGP', paid_at: '2026-12-25T09:12:00Z', ref: 'EK-123', op_code: 'OP-9', bol_no: 'B-9' }], 'EGP');
+ok(sl.length === 1, 'EASYCASH-FEE-NOT-A-LINE: statementLines بيرجّع سطر الرسم للكشف');
+ok(sl[0].invoice === null && sl[0].payment === null, 'EASYCASH-FEE-NOT-A-LINE: السطر invoice/payment = null (مش بيحرّك الرصيد)');
+eq(sl[0].total, 20, 'EASYCASH-FEE-NOT-A-LINE: مبلغ السطر ٢٠');
+same(sl[0].type, 'رسم مزود EasyKash', 'EASYCASH-FEE-NOT-A-LINE: نوع السطر في الكشف');
+same(sl[0].source, 'bol_payments.fee', 'EASYCASH-FEE-NOT-A-LINE: مصدر السطر');
+// حساب الرصيد بنفس معادلة الكشف (invoice − payment): السطر مش بيغيّر الرصيد
+let bal = 0; for (const r of [...sl, F.freeAltLine(0)]) bal = Math.round((bal + (+r.invoice || 0) - (+r.payment || 0)) * 100) / 100;
+eq(bal, 0, 'EASYCASH-FEE-NOT-A-LINE: الرصيد بعد السطرين = صفر (أثر صفر مؤكد بالحساب)');
+const alt = F.freeAltLine(0);
+same(alt.notes, 'تحويل بنكي — بدون رسوم', 'EASYCASH-FEE-NOT-A-LINE: سطر البديل المجاني');
+
+// ---- الوصل الحقيقي: compute.statement بيستخدم نفس الدالة ----
+const COMPUTE = fs.readFileSync(path.join(__dirname, '..', 'compute.js'), 'utf8');
+ok(/FROM bol_payments p JOIN bols b ON b\.id=p\.bol_id/.test(COMPUTE) && /COALESCE\(p\.fee,0\) > 0/.test(COMPUTE), 'EASYCASH-FEE-NOT-A-LINE: الكشف بيقرا الرسم من bol_payments.fee (مش من حساب تاني)');
+ok(/require\('\.\/easykashfee'\)\.statementLines\(feeRows, cur\)/.test(COMPUTE), 'EASYCASH-FEE-NOT-A-LINE: compute.statement موصول بـstatementLines');
+ok(/lines\.push\(require\('\.\/easykashfee'\)\.freeAltLine\(bal\)\)/.test(COMPUTE), 'EASYCASH-FEE-NOT-A-LINE: سطر البديل المجاني بيتضاف للكشف الفعلي');
+ok(/provider_fees: isCl \? \{ total:/.test(COMPUTE), 'EASYCASH-FEE-NOT-A-LINE: الكشف بيرجّع إجمالي الرسوم في provider_fees');
+ok(/journal_entry: false/.test(COMPUTE), 'EASYCASH-FEE-NOT-A-LINE: الكشف بيعلن إن مفيش قيد دفتر (pass-through — قرار (د))');
+const JRN = fs.readFileSync(path.join(__dirname, '..', 'journal.js'), 'utf8');
+ok(!/bol_payments[\s\S]{0,200}fee/.test(JRN), 'EASYCASH-FEE-NOT-A-LINE: journal.js مابيلمسش الرسم (مفيش إيراد ولا مصروف مضخم)');
+
 console.log(fails ? `\n${fails} فشل` : '\nEASYCASH-FEE-NOT-A-LINE: كل الفحوص نجحت');
 process.exit(fails ? 1 : 0);
