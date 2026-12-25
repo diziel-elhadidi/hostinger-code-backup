@@ -65,9 +65,15 @@ function answer({ op, id, accept, user, note, ip }) {
 
 function save(o, patch, action, detail, user, ip) {
   const sets = Object.keys(patch).map((k) => k + '=?').join(', ');
-  D.db.prepare('UPDATE operations SET ' + sets + ' WHERE code=?').run(...Object.keys(patch).map((k) => patch[k]), o.code);
   try { AL.log({ surface: 'api', role: user && user.role, ip: ip || '-', action: action, entity: 'operations', entity_id: o.code, before: null, after: patch, detail: detail, username: user && user.username, request_id: action + '-' + o.code }); } catch (e) {}
-  try { D.audit(user && user.username, action, 'operations', o.code, { detail: detail }); } catch (e) {}
+  // CUSTODYACK-SWALLOWED-AUDIT: كان التدقيق في try/catch فاضي، فلو الكتابة في السجل وقعت
+  // الإقرار بيرجع ٢٠٠ من غير أي أثر — إقرار عهدة/دفع مش قابل للإثبات. دلوقتي التحديث
+  // والتدقيق في معاملة واحدة: التدقيق يقع ⇒ rollback والخطأ يطلع للمستخدم.
+  const run = () => {
+    D.db.prepare('UPDATE operations SET ' + sets + ' WHERE code=?').run(...Object.keys(patch).map((k) => patch[k]), o.code);
+    D.audit(user && user.username, action, 'operations', o.code, { detail: detail });
+  };
+  if (typeof D.tx === 'function') D.tx(run); else run();
   try { D.bump(); } catch (e) {}
 }
 
