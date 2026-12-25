@@ -210,16 +210,18 @@ const _routes = new WeakMap();
  * مسار جاهز على قاعدة البيانات. ده اللي server.js بينادي عليه:
  *   require('./salesconfirmlink').route({ req, res, p, method, send, readBody, ip })
  */
-function makeRoute(D) {
+function makeRoute(D, opts) {
   if (!D || !D.db) throw new Error('salesconfirmlink: makeRoute محتاج D.db');
-  if (_routes.has(D)) return _routes.get(D);
-  const link = createQuoteConfirmLink({ db: D.db, gate: require('./salesconfirmstore').gate(D.db), getQuote: quoteFromDb(D) });
+  // حد المحاولات على مسار عام بتوكن: بيتحدد من اللي بينادي (server.js بيررّر TR.tooMany)
+  const tooMany = opts && typeof opts.tooMany === 'function' ? opts.tooMany : null;
+  if (_routes.has(D) && !tooMany) return _routes.get(D);
+  const link = createQuoteConfirmLink({ db: D.db, gate: require('./salesconfirmstore').gate(D.db), getQuote: quoteFromDb(D), tooMany: tooMany });
   const fn = function (ctx) { return link.route(ctx); };
   _routes.set(D, fn);
   return fn;
 }
 
 /** الشكل اللي server.js بيستخدمه — بياخد القاعدة من ./db */
-function route(ctx) { return makeRoute(require('./db'))(ctx); }
+function route(ctx) { return makeRoute(require('./db'), ctx && ctx.tooMany ? { tooMany: ctx.tooMany } : null)(ctx); }
 
 module.exports = { createQuoteConfirmLink, ensure, TABLE, route, makeRoute, quoteFromDb };
