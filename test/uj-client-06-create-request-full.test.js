@@ -53,6 +53,10 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   r = await call('POST', '/api/portal/requests', T, B); j = J(r);
   const code = j && j.code;
   ok(r.status === 200 && !!code, 'الطلب اترسل بالكامل = ٢٠٠ وكود', { s: r.status, e: j && j.error });
+  // أ٦ (مراجعة كلود): إشعار شروط السداد لازم يبان في **الرد نفسه** — مش في نص الكود.
+  ok(/شروط السداد بتتحدد من ديزل/.test(String(j.terms_notice || '')), 'أ٦: الرد فيه terms_notice بالنص', j.terms_notice);
+  ok(String(j.pay_terms || '') === 'advance' && String(j.pay_terms || '') !== 'immediate', 'أ٦: الرد بيرجّع pay_terms المحفوظ (advance) مش شرط العميل (immediate)', j.pay_terms);
+  ok(String(j.advance_pct || '') !== '' && j.pay_method != null && j.credit_days != null, 'أ٦: الرد فيه advance_pct وpay_method وcredit_days', JSON.stringify({ advance_pct: j.advance_pct, pay_method: j.pay_method, credit_days: j.credit_days }));
   const row = D.db.prepare('SELECT * FROM offers WHERE code=?').get(code) || {};
   const eq = (k, v, label) => ok(String(row[k] ?? '') === String(v), label, row[k]);
   eq('from_place', 'القاهرة', 'من');
