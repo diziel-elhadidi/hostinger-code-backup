@@ -10953,7 +10953,17 @@ async function pageTracking(main, sel) {
       h('div', { class: 'muted' }, [t.client_name, t.plate ? 'الشاحنة ' + t.plate : '', t.driver_name ? 'السائق ' + t.driver_name : '', t.status].filter(Boolean).join(' • ')),
       lv ? h('div', { style: 'margin:6px 0' }, `آخر موقع: ${new Date(lv.at).toLocaleString(dzLoc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`, lv.speed != null ? ` • السرعة ${lv.speed} كم/س` : '', lv.acc != null ? ` • الدقة ${lv.acc} متر` : '') : h('div', { style: 'margin:6px 0' }, t.active ? (t.has_link || t.has_app ? 'السائق لم يبدأ مشاركة الموقع بعد (من تطبيقه أو من الرابط).' : 'أرسل رابط التتبع للسائق، أو أنشئ له حساباً على تطبيق السائقين، ليظهر موقعه هنا.') : 'لا توجد مواقع مسجّلة لهذه الرحلة.'),
       lv && lv.state === 'stale' && t.active ? h('div', { class: 'asst-chk warn' }, 'المشاركة متوقفة: غالباً السائق أغلق الصفحة أو انقطع النت. كلّمه ليفتح الرابط مرة أخرى.') : null,
+      // بند ٢٤٥: الخريطة كانت بتعرض آخر موقع والسرعة بس — مفيش وقت وصول متوقع ولا تأخير عن الميعاد،
+      // ومفيش رابط تتبع للعميل من هنا (كان فيه رابط للسائق بس). الأرقام بتظهر لما الرد يجيبها (مش مخترعة).
+      (t.eta_minutes != null || t.eta_at || t.due_at) ? h('div', { class: 'muted', style: 'margin:4px 0' }, (() => {
+        const parts = [];
+        if (t.eta_minutes != null) parts.push('الوصول المتوقع: ' + (t.eta_at ? fmtAt(t.eta_at) : 'بعد ' + t.eta_minutes + ' دقيقة'));
+        if (t.due_at) parts.push('الميعاد: ' + fmtAt(t.due_at));
+        if (t.eta_at && t.due_at) { const dmin = Math.round((Date.parse(t.eta_at) - Date.parse(t.due_at)) / 60000); parts.push(dmin > 0 ? 'متأخر ' + dmin + ' دقيقة عن الميعاد' : 'في الميعاد'); }
+        return parts.join(' • ');
+      })()) : null,
       h('div', { class: 'actions' }, t.can_manage && t.active ? h('button', { class: 'btn', onclick: () => driverLink(t).then(() => refresh()) }, t.has_link ? 'رابط السائق' : 'إنشاء رابط للسائق') : null,
+        h('button', { class: 'btn ghost', onclick: () => shareLinkDialog(t) }, 'رابط تتبع للعميل'),
         lv ? h('a', { class: 'btn ghost', href: gmaps(lv), target: '_blank', rel: 'noopener' }, 'فتح في خرائط جوجل') : null, h('a', { class: 'btn ghost', href: '#/operations/' + t.code }, 'فتح العملية'))));   // WB-06: شيلنا زرار الواتساب بتاع السواق
   }
   async function refresh() {
