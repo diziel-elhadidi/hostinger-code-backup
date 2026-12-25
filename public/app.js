@@ -2860,7 +2860,6 @@ async function route() {
     else if (k === 'instinct') { if (typeof window.pageInstinct === 'function') await window.pageInstinct(main); else main.append(h('p', { class: 'err' }, 'صفحة الوكيل لم تُحمّل.')); }
     else if (k === 'bol' && !parts[1]) await pageBolPicker(main);   // 2026-12-21 (أمر main): قايمة اختيار نقلة جوه الشاشة بدل نص التوجيه
     else if (k === 'fuel' || k === 'fueladmin') await pageFuelAdmin(main);
-    else if (k === 'settings' || k === 'fuel' || k === 'parts') main.append(h('div', { class: 'card' }, h('h3', {}, 'مش عندك صلاحية الشاشة دي'), h('p', { class: 'muted' }, 'الشاشة «' + ((typeof LBL !== 'undefined' && LBL[k]) ? LBL[k] : k) + '» مش متاحة لدورك الحالي — ودي مش صفحة مفقودة ولا عيب في النظام. لو محتاجها اطلبها من مدير النظام.'), h('a', { class: 'btn sm', href: '#/dashboard' }, 'الرجوع للوحة التحكم')));   // 2026-12-21 (أمر main): رسالة صلاحية واضحة بدل «الصفحة غير موجودة» لما الشرط بيرفض الدور
     else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); }
     else if (permCard(k, main)) { }
     else if (!permCard(k, main)) main.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('الصفحة غير موجودة')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('a', { class: 'btn', href: '#/dashboard' }, tr('الرجوع للوحة التحكم')), h('button', { class: 'btn ghost', type: 'button', onclick: () => route() }, tr('حاول تاني')))));   // UI-231: مش صفحة مفقودة من غير مخرج
