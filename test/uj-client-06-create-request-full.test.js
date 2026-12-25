@@ -74,6 +74,12 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const atts = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='offers' AND ref_code=?").get(code).c;
   ok(Number(atts) >= 2, 'صور الطلب اتحفظت كمرفقات', atts);
 
+  // أ٤ (مراجعة كلود ٢٥ ديسمبر): رفض شرط الدفع اللي العميل بعته لازم يتسجل — مش يتشال في صمت.
+  const rej = D.db.prepare("SELECT * FROM audit WHERE action='client_payfields_rejected' AND detail LIKE '%request_create%' ORDER BY id DESC LIMIT 1").get() || {};
+  const rejD = String(rej.detail || rej.meta || '');
+  ok(/pay_terms/.test(rejD), 'رفض pay_terms اللي العميل بعته متسجل في التدقيق', rejD.slice(0, 180));
+  ok(/portal\.request_create/.test(rejD), 'السجل بيقول المسار (portal.request_create)', rejD.slice(0, 180));
+
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
 })().catch((e) => { console.log('CRASH ' + (e && e.stack || e)); process.exit(1); });

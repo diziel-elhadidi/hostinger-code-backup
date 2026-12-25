@@ -1629,7 +1629,7 @@ async function route(ctx) {
         if (_unknown.length) throw bad('حقول غير معروفة في الطلب: ' + _unknown.join(' · ') + '. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — أزل الحقل الغريب وأرسل مرة أخرى.');
         // UJ-PORTAL-FIELDS-01: أي مفتاح مش في قايمة سماح العميل بيتشال — حتى لو السيلز مسموح له بيه
         try { if (b && b.pay_terms != null) b._raw_pay_terms = String(b.pay_terms); } catch (e) {}   // ٢٥ ديسمبر ١١:١٧م: للـتسجيل بس — مش قيمة
-        for (const _ak of Object.keys(b)) if (!PORTAL_ALLOW.has(_ak)) delete b[_ak];
+        for (const _ak of Object.keys(b)) if (!PORTAL_ALLOW.has(_ak) && _ak !== '_raw_pay_terms') delete b[_ak];   // أ٤: _raw_pay_terms للتدقيق بس — كان بيتحط قبل الفلتر وبيمسح معاه فسطر الرفض ماكانش بيتكتب
         // بعد الحذف: النسبة افتراضي ديزل على الإنشاء، وبتتشال من تعديل العميل فحق الستاف محفوظ
         if (p[2]) delete b.weigh_tol; else b.weigh_tol = 0.003;
       }
@@ -2176,6 +2176,9 @@ async function route(ctx) {
           const _fallback = b._defPT || _sp;
           // قرار عملي: توقيت السداد اللي العميل/الوكيل بعته بيتحول لكود وينزل زي ما هو؛ والافتراضي (إعدادات ← مشروع ← عربون ١٠٪) بيتطبق لما مايبعتش حاجة.
           out.pay_terms = _clientPT || _fallback;
+          // أ٤ (مراجعة كلود ٢٥ ديسمبر): العميل بعت pay_terms والنظام فرض قيمته — الرفض يتسجل، مش يتشال في صمت.
+          { const _rawPT = (b._raw_pay_terms != null && String(b._raw_pay_terms) !== '') ? b._raw_pay_terms : ((b.pay_terms != null && String(b.pay_terms) !== '') ? b.pay_terms : null);
+            if (_rawPT != null) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: ['pay_terms'], where: 'portal.request_create', got: String(_rawPT).slice(0, 40), applied: out.pay_terms || null }); } catch (e) {} } }
           if (_sp === 'advance') { const _ap0 = Math.trunc(Number(_d0.advance_pct) || 10); out.advance_pct = (_ap0 >= 1 && _ap0 <= 99) ? _ap0 : 10; }
           // ٢٥ ديسمبر ١١:٠١م (قرار main): النظام بيملا وسيلة السداد وأيام الأجل كمان — مش العميل.
           // كاش ١٠/٥٠/٤٠ ⇒ pay_method=cash · credit_days=0. شروط المشروع آجل ⇒ pay_method=credit · credit_days من الشروط.
