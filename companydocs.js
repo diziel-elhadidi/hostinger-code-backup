@@ -101,6 +101,17 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf, 
         .run('company_docs', String(id || title), 'ورقة رسمية', f.name, f.mime, f.size, f.stored, 'أرشيف أوراق الشركة', D.now(), u.username).lastInsertRowid);
     }
 
+    // UJ-OFF-2.2 (٢٥ ديسمبر ٢٠٢٦): كل ورقة رسمية لازم رقم · تاريخ إصدار · انتهاء · مرفق · مسؤول.
+    //   الفرض على الحفظ بس — الصفوف القديمة ما بتتمسحش ولا بتتغير، وبتظهر في الكارت ناقصة.
+    { const prev = method === 'PUT' ? (D.db.prepare('SELECT * FROM company_docs WHERE id=?').get(id) || {}) : {};
+      const miss = [];
+      if (!fields.number && !prev.number) miss.push('رقم الورقة');
+      if (!fields.issue && !prev.issue) miss.push('تاريخ الإصدار');
+      if (!fields.expiry && !prev.expiry) miss.push('تاريخ الانتهاء');
+      if (!fields.owner_name && !prev.owner_name) miss.push('المسؤول عن الورقة');
+      if (!attId && !prev.attachment_id) miss.push('مرفق الورقة');
+      if (miss.length) throw bad('الورقة الرسمية ناقصة: ' + miss.join(' · ') + '. كل ورقة لازم رقم وتاريخ وانتهاء ومرفق ومسؤول.'); }
+
     if (method === 'POST') {
       const cols = Object.keys(fields);
       id = Number(D.db.prepare(`INSERT INTO company_docs(${cols.join(',')},state,created_at,created_by,updated_at,updated_by${attId ? ',attachment_id' : ''}) VALUES(${cols.map(() => '?').join(',')},?,?,?,?,?${attId ? ',?' : ''})`)
