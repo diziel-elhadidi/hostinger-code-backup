@@ -46,6 +46,17 @@ function save(truck, driver, body) {
   D.bump();
   return { ok: true, truck: String(truck), ts: now };
 }
+// UJ-RADAR-RADIUS-SETTINGS (قرار محمد ٢٥ ديسمبر): العميل يختار نطاق البحث من قايمة في الإعدادات.
+// القايمة من settings.radar_radii — أرقام بالكيلومتر أو «مصر كل»؛ ولو الإعداد غلط بنرجع الافتراضي.
+const RADII_DEFAULT = [10, 50, 100, 250, 500, 'مصر كل'];
+function radii() {
+  let v = null;
+  try { v = (D.getSettings() || {}).radar_radii; } catch (e) { v = null; }
+  const arr = Array.isArray(v) ? v : (typeof v === 'string' && v.trim() ? v.split(',') : null);
+  if (!arr) return RADII_DEFAULT.slice();
+  const clean = arr.map((x) => String(x).trim()).filter(Boolean).map((x) => (/^[0-9]+$/.test(x) ? +x : x)).filter((x) => (typeof x === "number" ? x > 0 && x <= 2000 : x === "مصر كل"));
+  return clean.length ? clean : RADII_DEFAULT.slice();
+}
 function emptyTrucks() {
   ensure();
   const rows = D.db.prepare("SELECT code, head_plate, type, tons, status, supplier, owner1, agent FROM trucks WHERE COALESCE(is_archived,0)=0" + D.noTest('trucks')).all();
@@ -78,8 +89,8 @@ async function route(ctx) {
     if (!u) throw forbid('سجّل الدخول');
     if (['operations', 'ops_mgr', 'admin', 'executive', 'fleet_mgr', 'data'].indexOf(String(u.role || '')) < 0) throw forbid('شاشة الرادار للعمليات والإدارة');
     const list = emptyTrucks();
-    return send(res, 200, { ok: true, count: list.length, with_position: list.filter((x) => x.last).length, trucks: list }), true;
+    return send(res, 200, { ok: true, count: list.length, with_position: list.filter((x) => x.last).length, radii: radii(), trucks: list }), true;
   }
   return false;
 }
-module.exports = { route, ensure, save, emptyTrucks, truckOfDriver };
+module.exports = { route, ensure, save, emptyTrucks, truckOfDriver, radii };
