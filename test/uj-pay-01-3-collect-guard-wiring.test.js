@@ -19,7 +19,7 @@ const ok = (cond, label, extra) => { if (!cond) { fails++; console.log('✗ ' + 
 
 // ١) collect.js لسه فيه guard (المنطق موجود ومتغطي في test/collect.test.js)
 { const c = fs.readFileSync(path.join(__dirname, '..', 'collect.js'), 'utf8');
-  ok(/function guard\(partyCode, u, input\)/.test(c), '١) collect.guard موجود');
+  ok(/function guard\(partyCode, u, input[,)]/.test(c), '١) collect.guard موجود');
   ok(/SERVICE_STOP/.test(c), '١) الحارس بيرمي سبب مقروء (SERVICE_STOP)'); }
 
 // ٢) الربط: الحارس بيتنادى في نفس بلوك فتح العملية الجديدة اللي فيه فحص اعتماد العميل
