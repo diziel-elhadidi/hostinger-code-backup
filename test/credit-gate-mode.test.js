@@ -17,7 +17,9 @@ D.db.prepare('INSERT INTO parties(code,name,type,status,created_at,credit_limit)
 
 ok(C.creditMode() === 'off', 'الوضع الافتراضي off — مش بنقفل الطلبات على حد صفر (قرار محمد 230447727)');
 const r0 = C.blockReason('Z-0', 1000);
-ok(r0.blocked === true && String(r0.why).length > 10, 'عميل بحد صفر وطلب ١٠٠٠ ⇒ سبب مكتوب (ومش ممنوع لحد ما الوضع يبقى block)', r0.why);
+// PAYGATE — قرار محمد ٢٥ ديسمبر ٢٠٢٦: عميل ائتمانه صفر (الافتراضي) مبيطلعش له أي تحذير ولا سبب خالص.
+// الفحص القديم كان بيتوقع «سبب مكتوب» لحد صفر — القاعدة اتغيّرت بقرار محمد، والفحص اتحوّل للقاعدة الجديدة.
+ok(r0.blocked === false && String(r0.why).length === 0, 'عميل بحد صفر وطلب ١٠٠٠ ⇒ مفيش سبب ومفيش تحذير (PAYGATE ٢٥ ديسمبر)', r0.why);
 ok(r0.limit === 0 && r0.after === 1000, 'الأرقام صح: الحد ٠ والمستحق بعد الطلب ١٠٠٠', JSON.stringify(r0));
 const r1 = C.blockReason('L-1', 1000);
 ok(r1.blocked === false && r1.why === '', 'عميل بحد ٥٠٠٠٠ وطلب ١٠٠٠ ⇒ مسموح من غير سبب', JSON.stringify(r1));

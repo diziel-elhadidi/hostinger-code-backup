@@ -434,37 +434,24 @@ const reauth = (u, b) => { const row = D.db.prepare('SELECT hash,salt FROM users
 const ownerShield = (u, t) => { if (!t) return; const on = require('./backupx').ownerNames(), tn = String(t.username || '').toLowerCase(); if (on.includes(tn) && !on.includes(String(u.username).toLowerCase())) throw forbid('حساب المالك أعلى من الأدمن: محدش غير المالك يعدّله أو يعطّله أو يغيّر كلمة سره أو صلاحياته'); };   // قرار المالك 50786816
 const qtyAsk = (u, code, qty, unit) => NT.safe(() => NT.notify(NT.staff(['operations', 'acc_mgr', 'admin', 'executive']).filter(id => id !== u.id), { title: 'كمية فعلية بانتظار الاعتماد', body: `${u.name || u.username} سجّل ${qty} ${unit} على النقلة ${code} بعد التحميل. اعتمدها أو ارفضها.`, url: '/staff/#/operations/' + code, tag: 'qty-' + code + '-pending' , type: 'trip'}));
 // يرجع الكائن المُنقّى للحفظ
-function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بوابة واحدة للحد الائتماني — المفتوح + قيمة الالتزام الجديد
-  // 046 (قرار محمد 2026-12-22): مفيش ائتمان عملاء خالص — البوابة مابتمنعش، ومابتطلبش موافقة مدير،
-  // وفشل الحساب مابيوقفش الطلب. الدالة سايبينها بتوقيعها لأن النداءات كتير (offers/operations).
-  return;
-  // eslint-disable-next-line no-unreachable
+function creditGate(u, out, b, bad, opts) {   // PAYGATE — بوابة الائتمان (قرار محمد ٢٥ ديسمبر ٢٠٢٦)
+  // القاعدة اللي محمد قررها: الائتمان افتراضي **صفر** لكل عميل.
+  //   • عميل ائتمانه صفر ⇒ البوابة متشتغلش خالص: لا تحذير ولا وقف (حتى لو بيدفع ١٠/٥٠/٤٠).
+  //   • عميل ائتمانه > ٠ ⇒ **warn** في أول التزام عليه، ومبيتوقفش.
+  //   • عميل آجل بأيام متفق عليها ⇒ معلومة بس (info)، من غير إجبار.
+  //   • block مستني قراره بعد credit-impact.js — مفيش throw هنا.
   opts = opts || {};
   let client = out && out.client ? out.client : null; let ofRow = null;
   if (!client && out && out.offer) { try { ofRow = D.getRow('offers', out.offer); } catch (e) {} client = ofRow && ofRow.client; }
   if (!client) return;
   const CG = require('./credit-gate');
   let ev = null;
-  try { ev = CG.evaluate(client, ofRow ? CG.tripValue(out, ofRow) : CG.orderValue(out), { payTerms: out.pay_terms || (ofRow && ofRow.pay_terms) }); } catch (e) { ev = null; try { D.audit(u && u.username || 'system', 'credit_gate_error', 'parties', client, { msg: String(e && e.message || e).slice(0, 200) }); } catch (e2) {} }
-  // قرار محمد 2026-12-16: فشل حساب الحد = منع، وليس تمريرًا. مفتاح الإيقاف (mode=off) هو الوحيد الذي يمرر.
-  if (!ev) {
-    if (CG.mode() === 'off') return;
-    try { D.audit(u && u.username || 'system', 'credit_gate_failed', 'parties', client, {}); } catch (e) {}
-    throw bad('تعذر حساب حد الائتمان للعميل ' + client + ' — الطلب متوقف. راجع بيانات العميل (الحد/الرصيد) أو حاول مرة أخرى.');
-  }
-  if (!ev.over) return;
-  const _gm = CG.mode();
-  if (_gm === 'off') return;
-  if (_gm === 'warn') { try { D.audit(u && u.username || 'system', 'credit_warn', 'parties', client, { open: ev.open, order: ev.order, after: ev.after, limit: ev.limit, at: D.now() }); } catch (e) {} return; }
-  const why = String((b && b.credit_override_reason) || '').trim();
-  if (opts.mode === 'api') { D.audit('api', 'credit_block', 'parties', client, { open: ev.open, order: ev.order, after: ev.after, limit: ev.limit }); throw bad('الحد الائتماني: ' + ev.msg); }
-  if (b && b.credit_override === true) {
-    if (!EX.isMgr(u)) throw bad('الموافقة الاستثنائية على الحد الائتماني للمدير فقط.');
-    if (why.length < 3) throw bad('اكتب سبب الموافقة الاستثنائية على الحد الائتماني (3 أحرف على الأقل).');
-    D.audit(u.username, 'credit_override', 'parties', client, { open: ev.open, order: ev.order, after: ev.after, limit: ev.limit, reason: why.slice(0, 200), at: D.now() });
-    return;
-  }
-  throw bad('الحد الائتماني: ' + ev.msg);
+  try { ev = CG.evaluate(client, ofRow ? CG.tripValue(out, ofRow) : CG.orderValue(out), { payTerms: out.pay_terms || (ofRow && ofRow.pay_terms) }); } catch (e) { ev = null; }
+  if (!ev) return;                      // فشل الحساب = مفيش وقف (warn-mode)
+  if (ev.info === true) { try { D.audit(u && u.username || 'system', 'credit_info', 'parties', client, { open: ev.open, after: ev.after, limit: ev.limit, days: ev.credit_days || null, at: D.now() }); } catch (e) {} return; }
+  if (ev.warn !== true) return;         // صفر ائتمان أو مش أول التزام ⇒ مفيش أي حاجة
+  try { D.audit(u && u.username || 'system', 'credit_warn', 'parties', client, { open: ev.open, order: ev.order, after: ev.after, limit: ev.limit, first: true, at: D.now() }); } catch (e) {}
+  return;
 }
 // 2026-12-11 (قرار محمد 94444938): مكان التحميل والتفريغ إجباريان في الطلب اليدوي (offers) — وليس في طلبات البوابة
 function reqPlaces(e, out) {
@@ -5129,7 +5116,7 @@ try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_
 }
 warmStart();   // تسخين الموديولات وcomputeAll — لكل مدخل، مش require.main بس
 if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
-module.exports = { server, wrongApp, visibleRow };   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
+module.exports = { server, wrongApp, visibleRow, creditGate };   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
 
 // 2026-12-06 (تليجرام 67459358): تنضيف مسودات طلبات النقل الأقدم من 7 أيام — مرة بعد التشغيل وكل 24 ساعة
 // bol-auto: مرة بأثر رجعي + مسحة كل ١٠ دقايق
