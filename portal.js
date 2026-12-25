@@ -2114,11 +2114,15 @@ async function route(ctx) {
           const PT_MAP = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' };   // فوري = دفع كامل فوري، ومقدم (advance) ما زال مقبولًا للحالات القديمة
           // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٤م (قرار محمد): ميعاد السداد مايتاخدش من العميل — الافتراضي من إعدادات الشركة، والطلب بيتسجل عادي.
           { const _st = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
+            const _rejC = [];
+            for (const _k of ['pay_terms', 'advance_pct', 'unit_price', 'custody_amount', 'settle_amount'])
+              if (b[_k] != null && String(b[_k]) !== '') { _rejC.push(_k); delete b[_k]; }
+            if (_rejC.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: _rejC, where: 'portal.request_create', client: party.code }); } catch (e) {} }
             // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٦م (قرار محمد عبر main): العميل مايكتبش pay_terms — النظام بيحسبها.
             // فرد ⇒ عربون ١٠٪ (advance) · مؤسسة ⇒ شروط المشروع/الإعدادات، والافتراضي فوري.
             const _def = _st.defaults || {};
             const _isIndiv = String(party.type || '').includes('فرد') || String(party.tax_class || '').trim() === 'فرد';
-            const _defPT = PT_MAP[String(_def.pay_terms || '')] || (_isIndiv ? 'advance' : 'immediate');
+            const _defPT = PT_MAP[String(_def.pay_terms || '')] || (String(b.project || '').trim() ? 'advance' : (_isIndiv ? 'advance' : 'advance'));   // ٢٥ ديسمبر ١٠:٥٨م: الافتراضي كاش بدفعات ١٠/٥٠/٤٠ = عربون ١٠٪
             if (b.pay_terms != null && String(b.pay_terms) !== '') { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: ['pay_terms'], where: 'portal.request_create', got: String(b.pay_terms).slice(0, 40) }); } catch (e) {} }
             b.pay_terms = _defPT; delete b.advance_pct_x;
             if (_defPT === 'advance') { const _ap = Math.trunc(Number(_def.advance_pct) || 10); b.advance_pct = (_ap >= 1 && _ap <= 99) ? _ap : 10; } }
@@ -2157,7 +2161,8 @@ async function route(ctx) {
           const _d0 = _st0.defaults || {};
           const _ind = String(party.type || '').includes('فرد') || String(party.tax_class || '').trim() === 'فرد';
           const _PTM = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' };
-          const _sp = _PTM[String(_d0.pay_terms || '')] || (_ind ? 'advance' : 'immediate');
+          // ٢٥ ديسمبر ١٠:٥٨م (قرار محمد): إعدادات الشركة ← شروط المشروع ← الافتراضي كاش بدفعات ١٠/٥٠/٤٠ (عربون ١٠٪)
+          const _sp = _PTM[String(_d0.pay_terms || '')] || (String((_d0.project_terms && _d0.project_terms.pay_terms) || '') ? _PTM[String(_d0.project_terms.pay_terms)] : null) || 'advance';
           out.pay_terms = _sp;
           if (_sp === 'advance') { const _ap0 = Math.trunc(Number(_d0.advance_pct) || 10); out.advance_pct = (_ap0 >= 1 && _ap0 <= 99) ? _ap0 : 10; } }
         { try { const _wc = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name)); if (!_wc.has('weigh_tol_at_create')) D.db.exec('ALTER TABLE offers ADD COLUMN weigh_tol_at_create TEXT'); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); }
@@ -2274,7 +2279,7 @@ async function route(ctx) {
         if (isPriced(cur) && !_safeOnly) throw bad('الطلب سُعِّر بالفعل — التعديل يتم من التشغيل.');
         // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٤م (قرار محمد): حقول الفلوس مش من مدخل العميل — ترفض وتتسجل، والقيمة من إعدادات الشركة/شروط المشروع.
         { const _rej = [];
-          for (const _k of ['pay_terms', 'advance_pct', 'unit_price', 'custody_amount', 'settle_amount', 'credit_days'])
+          for (const _k of ['pay_terms', 'advance_pct', 'unit_price', 'custody_amount', 'settle_amount'])
             if (b[_k] != null && String(b[_k]) !== '') _rej.push(_k);
           if (_rej.length) { try { D.audit(u.username, 'client_payfields_rejected', 'offers', String(cur.code || ''), { fields: _rej, where: 'portal.request_update' }); } catch (e) {} }
           for (const _k of _rej) delete b[_k]; }
