@@ -90,7 +90,7 @@ function noTestSql(tb, alias) {
 
 function build(opts) {
   const c = K.computeAll(); const R = (opts && opts.showTest) ? c.R : K.dropTest(c.R);   // بيانات الاختبار مستثناة من الدفتر افتراضياً
-  const par = c.maps.par, ops = c.maps.ops; const out = [];
+  const par = c.maps.par, ops = c.maps.ops; const out = []; const viol = [];   // VAT-NO-HIDDEN-ANYWHERE: مخالفات الضريبة/التوازن في القيود
   const pname = (code) => { const p = par.get(code); return p ? p.name : (code || 'غير محدد'); };
   const cl = (code) => ({ account: 'العملاء — ' + pname(code), group: 'العملاء', party: code });
   const sp = (code) => ({ account: 'الموردين — ' + pname(code), group: 'الموردين', party: code });
@@ -99,7 +99,12 @@ function build(opts) {
   const cash = (m) => g('النقدية', m || 'غير محدد');
   const add = (date, ref, kind, text, lines, extra) => {
     const ls = lines.map(([a, d, cr]) => Object.assign({}, a, { debit: round2(N(d)), credit: round2(N(cr)) })).filter(l => l.debit || l.credit); if (!ls.length) return;
-    out.push(Object.assign({ date: date || c.today, ref, kind, text, lines: ls, cur: K.BASE }, extra || {}));   // كل قيد بعملة واحدة، وكل عملة دفترها لوحدها
+    // VAT-NO-HIDDEN-ANYWHERE: كل قيد لازم يتوازن، وحساب الضريبة ما يكونش مدين —
+    // أي ضريبة مدفوعة على العميل لازم يكون قدامها سطر على حساب الضريبة، مش مدفونة في الإيراد.
+    const _chk = require('./vatguard').checkEntry({ lines: ls });
+    const entry = Object.assign({ date: date || c.today, ref, kind, text, lines: ls, cur: K.BASE }, extra || {});   // كل قيد بعملة واحدة، وكل عملة دفترها لوحدها
+    if (!_chk.ok) { entry.vat_violations = _chk.violations; viol.push({ ref, kind, violations: _chk.violations }); try { console.error('[journal] ضريبة مخفية/قيد مش متوازن — ' + ref + ': ' + _chk.violations.map(v => v.msg).join(' · ')); } catch (e) {} }
+    out.push(entry);
   };
   const route = (o) => [o.from_place, o.to_place].filter(Boolean).join(' ← ');
   // الاعتراف بالإيراد مربوط بحدث التسليم: النقلة المسلَّمة بإثبات فقط هي التي إيرادها معترف به. أي نقلة أخرى إيرادها مؤجل.
@@ -140,7 +145,9 @@ function build(opts) {
       const _iv = _invOf.get(String(o.code));
       if (_iv) { v = round2(N(_iv.vat_amount)); total = round2(N(_iv.total)); late = false; }   // الفاتورة هي المرجع (قرار محمد 19 ديسمبر)
       if (late) add(o.c_vat_at, o.code, KIND.vat, `ضريبة القيمة المضافة على فاتورة النقلة ${o.code}`, [[cl(o.client), v, 0], [g(ACC.vat), 0, v]], { ...CC, operation: o.code, route: route(o) });
-      const net = _iv ? round2(N(_iv.subtotal) - v - ded) : round2(o.client_price - ded);
+      // 2026-12-25 (VAT-NO-HIDDEN-ANYWHERE): لما فيه فاتورة، الفاتورة هي المرجع: الإيراد = صافي الفاتورة قبل الضريبة بالحرف.
+      // قبل كده كان بيطرح الضريبة من الصافي تاني، فالقيد يطلع مش متوازن بفرق = الضريبة (ضريبة مدفونة).
+      const net = _iv ? round2(N(_iv.subtotal)) : round2(o.client_price - ded);
       add(o.start_date, o.code, KIND.cinv, `فاتورة العميل عن النقلة ${o.code}`, [[cl(o.client), total, 0], [g(ACC.wo), 0, net], [g(ACC.vat), 0, late ? 0 : v]], { ...CC, operation: o.code, route: route(o), ded: ded || null });
       if (earned(o)) add(recogDate(o), o.code, KIND.recog, `اعتراف بإيراد النقلة ${o.code} — تسليم بإثبات (${o._pod})`, [[g(ACC.wo), net, 0], [g(ACC.rev), 0, net]], { ...CC, operation: o.code, route: route(o), ded: ded || null }); }
     if (hasS) { const ded = round2(N(o.s_short)); const total = round2(o.supplier_price - ded);
@@ -214,6 +221,11 @@ function build(opts) {
   try { for (const e of require('./gl').entries({ showTest: opts && opts.showTest })) out.push(e); } catch (e) { console.error('gl.entries', e.message); }
   out.sort((a, b) => (a.date || '').localeCompare(b.date || '') || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || String(a.ref).localeCompare(String(b.ref)));
   out.forEach((e, i) => { e.no = i + 1; });
+  out.vat_violations = viol;   // VAT-NO-HIDDEN-ANYWHERE: أي مخالفة ضريبة/توازن بتترجع مكشوفة، مش متسترة
+  if (opts && opts.strict && viol.length) {
+    const e = new Error('الدفتر فيه ' + viol.length + ' قيد بضريبة مخفية أو مش متوازن: ' + viol.map((v) => v.ref + ' — ' + v.violations.map((x) => x.msg).join(' · ')).join(' | '));
+    e.code = 'VAT_HIDDEN'; e.violations = viol; throw e;
+  }
   return out;
 }
 
@@ -229,7 +241,7 @@ function list(url, opts) {
   const accounts = [...acc.values()].map(a => Object.assign(a, { balance: round2(a.debit - a.credit) })).sort((a, b) => a.group.localeCompare(b.group, 'ar') || a.account.localeCompare(b.account, 'ar'));
   const groups = new Map(); for (const a of accounts) { const x = groups.get(a.group) || groups.set(a.group, { group: a.group, debit: 0, credit: 0 }).get(a.group); x.debit = round2(x.debit + a.debit); x.credit = round2(x.credit + a.credit); }
   const total = rows.length; rows = rows.slice().reverse().slice(0, limit);   // الأحدث أولاً
-  return { currency: cur, currencies: curs, from: from || null, to: to || null, total, shown: rows.length, entries: rows, totals: { debit, credit, balanced: debit === credit }, accounts, groups: [...groups.values()].map(x => Object.assign(x, { balance: round2(x.debit - x.credit) })), kinds: ORDER };
+  return { currency: cur, currencies: curs, from: from || null, to: to || null, total, shown: rows.length, vat_violations: (all.vat_violations || []).length, entries: rows, totals: { debit, credit, balanced: debit === credit }, accounts, groups: [...groups.values()].map(x => Object.assign(x, { balance: round2(x.debit - x.credit) })), kinds: ORDER };
 }
 
 // UJ-LEDGER-TB (2026-12-22): ميزان المراجعة — كل حساب ومدينه ودائنه ورصيده، والفرق بيترجع مكشوف مش مخبي.
