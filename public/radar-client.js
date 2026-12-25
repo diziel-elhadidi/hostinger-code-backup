@@ -141,8 +141,38 @@
 
   function css() {
     return '<style>' +
-      '.rdr{font-family:"Cairo","Segoe UI",system-ui,sans-serif;color:#1b2a31}' +
-      '.rdr-map{max-width:100%;height:auto}' +
+      '.rdr{font-family:"Cairo","Segoe UI",system-ui,sans-serif;color:#1b2a31;max-width:760px}' +
+      '.rdr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}' +
+      '.rdr-head h2{font-size:18px;margin:0}' +
+      '.rdr-kpis{display:flex;gap:8px;flex-wrap:wrap}' +
+      '.kpi{display:inline-flex;gap:6px;align-items:baseline;background:#f2f7fb;border:1px solid #dbe6ee;border-radius:10px;padding:6px 10px;font-size:12px;color:#31485a}' +
+      '.kpi b{font-size:15px;color:#1b2a31}' +
+      '.rdr-found{font-size:13px;color:#1f6feb;margin-top:8px}' +
+      '.rdr-ranges{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 6px}' +
+      '.rdr-range{border:1px solid #c9d8e4;background:#fff;border-radius:999px;padding:6px 14px;font:inherit;font-size:12px;color:#31485a;cursor:pointer}' +
+      '.rdr-range.on{background:#1f6feb;color:#fff;border-color:#1f6feb}' +
+      '.rdr-body{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}' +
+      '.rdr-map{flex:0 0 auto;width:360px;max-width:100%;height:auto}' +
+      '.rdr-tbl{flex:1 1 280px;border-collapse:collapse;font-size:12px;min-width:280px}' +
+      '.rdr-tbl th{text-align:right;color:#6b7f8f;font-weight:600;border-bottom:1px solid #e3ecf3;padding:6px 4px;white-space:nowrap}' +
+      '.rdr-tbl td{border-bottom:1px solid #eef3f7;padding:6px 4px;color:#31485a}' +
+      '.rdr-dot{cursor:pointer;outline:none}' +
+      '.rdr-dot:focus circle{stroke:#1b2a31;stroke-width:2}' +
+      '.rdr-card{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#f7fafc;border:1px solid #dbe6ee;border-radius:12px;padding:10px 12px;margin-top:10px;font-size:12px;color:#31485a}' +
+      '.rdr-card[hidden]{display:none}' +
+      '.rdr-card-type{font-size:14px;color:#1b2a31}' +
+      '.rdr-order{background:#1f6feb;color:#fff;border-radius:10px;padding:7px 12px;text-decoration:none;font-size:12px;margin-inline-start:auto}' +
+      '.rdr-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:#31485a;margin-top:12px}' +
+      '.rdr-lg{display:inline-flex;align-items:center;gap:6px}' +
+      '.rdr-lg i{width:10px;height:10px;border-radius:50%;display:inline-block}' +
+      '.rdr-old{margin-top:12px;font-size:12px;color:#6b7f8f}' +
+      '.rdr-old summary{cursor:pointer}' +
+      '.rdr-old ul{margin:6px 0;padding-inline-start:18px}' +
+      '.rdr-stale-note{font-size:12px;color:#8a6100;background:#fff8e6;border:1px solid #f2e2b8;border-radius:8px;padding:6px 10px;margin-top:10px}' +
+      '.rdr-empty{background:#f7fafc;border:1px dashed #c9d8e4;border-radius:12px;padding:16px;text-align:center;margin-top:12px}' +
+      '.rdr-empty-t{font-size:14px;margin:0 0 10px}' +
+      '.rdr-try{background:#1f6feb;color:#fff;border:0;border-radius:10px;padding:8px 16px;font:inherit;font-size:12px;cursor:pointer}' +
+      '.rdr-foot{font-size:11px;color:#6b7f8f;margin-top:12px;border-top:1px solid #eef3f7;padding-top:8px}' +
       '.rdr-beam{transform-origin:150px 150px;animation:rdr-spin 3.6s linear infinite}' +
       '.rdr-pulse{transform-origin:150px 150px;animation:rdr-ping 2.2s ease-out infinite}' +
       '.rdr-dot{animation:rdr-in .32s ease-out both}' +
@@ -200,7 +230,7 @@
         p.stale ? 'موقع قديم' : ago(p.age_min)].filter(Boolean).join(' · ');
       return '<g class="rdr-dot" data-dot="' + i + '" data-truck="' + esc(p.truck) + '" role="button" tabindex="0" aria-expanded="false" aria-controls="rdr-c-' + i + '" aria-label="' + esc(aria) + '">' +
         '<circle cx="' + p.x + '" cy="' + p.y + '" r="5" fill="' + (p.stale ? '#b0bcc7' : colorOf(map, p.type)) + '" stroke="#fff" stroke-width="1"/>' +
-        '<text x="' + p.x + '" y="' + (p.y - 8) + '" text-anchor="middle" font-size="8" fill="#31485a">' + esc(lab) + '</text></g>';
+        '<text x="' + p.x + '" y="' + (p.y > 150 ? p.y - 10 : p.y + 16) + '" text-anchor="middle" font-size="8" fill="#31485a">' + esc(lab) + '</text></g>';
     }).join('');
     return '' +
       '<div class="rdr" dir="rtl">' + css() +
