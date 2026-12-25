@@ -57,14 +57,17 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const eq = (k, v, label) => ok(String(row[k] ?? '') === String(v), label, row[k]);
   eq('from_place', 'القاهرة', 'من');
   eq('to_place', 'أسيوط', 'إلى');
-  eq('cargo', 'حديد', 'البضاعة');
+  // قرار محمد ٢٥ ديسمبر ٢٠٢٦ ١١:٠٣م: القيمة المخزنة هي الكود (STEEL) مش نص العميل (حديد)، والتطبيع بيتسجل في offer_cargo_normalized.
+  eq('cargo', 'STEEL', 'البضاعة (بتتخزن كود)');
   eq('tons', 6, 'الوزن');
   eq('trucks_needed', 2, 'عدد الشاحنات');
   eq('deliver_by', '2026-12-30', 'التاريخ');
   eq('calc', 'بالنقلة (مبلغ مقطوع)', 'وحدة الحساب');
   eq('ins_type', 'insured', 'التأمين');
   eq('cargo_value', 900000, 'قيمة البضاعة (للتأمين)');
-  eq('pay_terms', 'immediate', 'شروط الدفع (السيرفر بيحوّلها لكود)');
+  // قرار محمد ٢٥ ديسمبر ٢٠٢٦ ١١:٠٣م (msg 256973555): توقيت السداد بيتحدد من النظام مش من العميل —
+  // العميل بعت «فوري» والقيمة المحفوظة هي اللي النظام حسبها (الافتراضي عربون ١٠٪ = advance).
+  eq('pay_terms', 'advance', 'شروط الدفع (النظام بيحددها — مش من العميل)');
   eq('notes', 'ملاحظة العميل على الطلب', 'الملاحظات');
   eq('customs_bearer', 'العميل', 'مين يتحمل التخليص (كان مقفول بالـallow-list)');
   const atts = D.db.prepare("SELECT COUNT(*) c FROM attachments WHERE entity='offers' AND ref_code=?").get(code).c;
