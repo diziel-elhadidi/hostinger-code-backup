@@ -19,7 +19,7 @@ fs.mkdirSync(TMP, { recursive: true });
 
 let fails = 0;
 let passes = 0;
-const ok = (c, m, x) => { if (c) { passes++; console.log('  ok  ' + m); } else { fails++; console.log('  XX  ' + m + (x !== undefined ? ' — ' + x : '')); } };
+const ok = (c, m, x) => { if (c) { passes++; console.log('  ✓ ' + m); } else { fails++; console.log('  ✗ ' + m + (x !== undefined ? ' — ' + x : '')); } };
 
 const CHILD = [
   "const p = require.resolve('./envguard.js');",
@@ -30,6 +30,10 @@ const CHILD = [
   "  stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }),",
   "} };",
   "const D = require('./db');",
+  // ٢٥ ديسمبر ٢٠٢٦ (مسار التيستات الفاضية): الفحص التالت كان بيفشل على قاعدة فاضية (مفيش settings.env_name)
+  // وبيعدي على قالب الدريل (مختوم test) — يعني النتيجة كانت بتعتمد على مكان التشغيل مش على السلوك.
+  // التيست بيثبّت ختم البيئة بنفسه قبل أي نداء، فالاقتران بيتقاس في الحالتين.
+  "try { D.setSetting('env_name', process.env.SCM_CODE_ENV || ''); } catch (e) {}",
   "const r = { tf: D.testFilterOn(), noTest: D.noTest('operations'), noTestParties: D.noTest('parties'),",
   "  isTestEnv: (typeof D.isTestEnv === 'function' ? D.isTestEnv() : null) };",
   "process.stdout.write('@@TF132@@' + JSON.stringify(r) + '@@END@@');",
@@ -64,4 +68,5 @@ const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
 ok(/r\.is_test === 1 \|\| r\.is_test === true/.test(app) && /tag-test/.test(app) && /تجريبي/.test(app), 'public/app.js بيرسم شارة «تجريبي» على صفوف is_test في القايمة العامة');
 
 console.log('\n' + (fails ? 'FAILED' : 'ALL PASS') + ': ok' + passes + ' xx' + fails);
+console.log('COUNTER ok=' + passes + ' bad=' + fails);
 process.exit(fails ? 1 : 0);
