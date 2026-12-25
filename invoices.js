@@ -329,7 +329,15 @@ function dwellInvoiceLine(o) {
   if (dwellSystemOf(o) !== 'dwell_fee') return null;   // النقلة دي على النظام القديم (c_det) — مفيش سطر جديد
   let raw = null; try { raw = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(o && o.code)); } catch (e) { raw = null; }
   if (!raw) return null;
-  let inv = null; try { inv = require('./dwell').invoiceLines(raw); } catch (e) { return null; }
+  // 2026-12-25 (DWELL-LINE-UNAVAILABLE — قرار main): فشل حساب سطر العطلة مايسقّطش السطر في السكوت.
+  //   السطر اللي بيسقط = فاتورة بمبلغ أقل من المستحق على مستند رايح للعميل. فشل الحساب يمنع الإصدار بسببه، مش يخفيه.
+  let inv = null;
+  try { inv = require('./dwell').invoiceLines(raw); }
+  catch (e) {
+    const _msg = 'سطر العطلة على النقلة ' + String((o && o.code) || '') + ' ما اتحسبش (فشل حساب العطلة: ' + String((e && e.message) || e).slice(0, 120) + ') — الفاتورة مش بتطلع بمبلغ أقل من المستحق';
+    const _err = new Error(_msg); _err.status = 400; _err.code = 'DWELL_LINE_UNAVAILABLE';
+    throw _err;
+  }
   const hours = ((inv && inv.lines) || []).filter((l) => l.kind === 'dwell').reduce((s, l) => s + (+l.billed_hours || 0), 0);
   if (!(hours > 0)) return null;
   const days = Math.ceil(hours / 24);
@@ -716,7 +724,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid }
       send(res, 200, Object.assign({ ok: true }, r));
     } catch (e) {
       if (e.status === 409 && e.credit) { send(res, 409, { error: e.message, code: 'CREDIT_LIMIT', credit: e.credit }); return true; }
-      if (e.status) { send(res, e.status, { error: e.message, code: e.invoice_no ? 'INVOICE_EXISTS' : undefined, invoice_no: e.invoice_no }); return true; }
+      if (e.status) { send(res, e.status, { error: e.message, code: e.invoice_no ? 'INVOICE_EXISTS' : (e.code || undefined), invoice_no: e.invoice_no }); return true; }
       throw e;
     }
     return true;
