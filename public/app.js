@@ -10335,6 +10335,26 @@ async function pagePlaces(main) {
     main.replaceChildren(h('div', { class: 'dz-dash-load', role: 'status' }, h('span', { class: 'dz-spin', 'aria-hidden': 'true' }), h('span', {}, tr('بنجيب الأماكن…'))));
     let d; try { d = await api('places'); } catch (e) { pageErr(main, e, draw); return; }
     const rows = d.rows || [];
+    // بند ٢٤٧: كل الأماكن كانت في جدول واحد من غير بحث ولا ترقيم ولا فلتر نوع، ورقم جهة الاتصال نص عادي.
+    const PER = 25;
+    const kinds = [...new Set(rows.map(r => String(r.kind || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+    const plQ = String(S.plq || '').trim(), plKind = String(S.plkind || '');
+    const list = rows.filter((r) => {
+      if (S.plMissOnly && (String(r.name_en || '').trim() || ['PL-001', 'PL-002'].includes(r.code))) return false;
+      if (plKind && String(r.kind || '') !== plKind) return false;
+      if (!plQ) return true;
+      return [r.code, r.name, r.name_en, r.kind, r.contact_name, r.contact_phone, r.address].some((v) => String(v || '').includes(plQ));
+    });
+    const pages = Math.max(1, Math.ceil(list.length / PER));
+    const page = Math.min(Math.max(1, S.plpage || 1), pages);
+    const pageRows = list.slice((page - 1) * PER, page * PER);
+    const phoneCell = (r) => {
+      const ph = String(r.contact_phone || '').trim();
+      if (!ph) return h('span', {}, r.contact_name || '—');
+      const digits = ph.replace(/[^+\d]/g, '');
+      return h('span', {}, [r.contact_name ? h('span', {}, r.contact_name + ' • ') : null,
+        digits ? h('a', { href: 'tel:' + digits, dir: 'ltr', style: 'direction:ltr;unicode-bidi:isolate' }, ph) : h('span', { dir: 'ltr' }, ph)]);
+    };
     main.replaceChildren(
       (() => {
         const SPECIAL = ['PL-001', 'PL-002'];   // اسم اختبار + اسم الشركة — مستثنيين من عدّاد «ناقص ترجمة»
@@ -10343,12 +10363,20 @@ async function pagePlaces(main) {
           h('button', { class: 'btn ghost sm' + (S.plMissOnly ? ' on' : ''), onclick: () => { S.plMissOnly = !S.plMissOnly; draw(); } }, 'ناقص ترجمة (' + miss.length + ')'),
           h('button', { class: 'btn', onclick: () => placeForm(null, draw) }, '+ مكان جديد'));
       })(),
+      h('div', { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px' },
+        searchField({ label: 'بحث في الأماكن', placeholder: 'بحث بالكود أو الاسم أو جهة الاتصال…', value: plQ, onInput: (v) => { S.plq = v; S.plpage = 1; draw(); } }),
+        h('div', { class: 'chips' }, h('button', { class: 'chip' + (!plKind ? ' on' : ''), onclick: () => { S.plkind = ''; S.plpage = 1; draw(); } }, 'كل الأنواع'),
+          ...kinds.map((k) => h('button', { class: 'chip' + (plKind === k ? ' on' : ''), onclick: () => { S.plkind = plKind === k ? '' : k; S.plpage = 1; draw(); } }, k))),
+        h('span', { style: 'flex:1' }),
+        h('span', { class: 'muted', style: 'font-size:.85em' }, list.length + ' مكان · صفحة ' + page + ' من ' + pages),
+        h('button', { class: 'btn ghost sm', disabled: page <= 1 ? '' : null, onclick: () => { S.plpage = page - 1; draw(); } }, 'السابق'),
+        h('button', { class: 'btn ghost sm', disabled: page >= pages ? '' : null, onclick: () => { S.plpage = page + 1; draw(); } }, 'التالي')),
       h('p', { class: 'muted' }, 'المكان يُخزَّن مرة واحدة ويُستخدم في كل الشحنات بعده. وصف العنوان بالعربي إلزامي، والإحداثيات وحدها لا تكفي.'),
       rows.length ? h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, ['الكود', 'الاسم', 'الاسم الإنجليزي', 'النوع', 'الإحداثيات', 'جهة الاتصال', 'المستندات', ''].map(x => h('th', {}, x)))),
-        h('tbody', {}, (S.plMissOnly ? rows.filter(r => !String(r.name_en || '').trim() && !['PL-001', 'PL-002'].includes(r.code)) : rows).map(r => h('tr', {},
+        h('tbody', {}, pageRows.map(r => h('tr', {},
           h('td', { dir: 'ltr' }, r.code), h('td', {}, r.name), h('td', { dir: 'ltr' }, String(r.name_en || '').trim() || h('span', { class: 'badge', style: 'background:#FFE699' }, 'ناقص ترجمة')), h('td', {}, r.kind || ''),
           h('td', { dir: 'ltr' }, r.lat != null && r.lng != null ? (+r.lat).toFixed(4) + ', ' + (+r.lng).toFixed(4) : '—'),
-          h('td', {}, [r.contact_name, r.contact_phone].filter(Boolean).join(' • ') || '—'),
+          h('td', {}, phoneCell(r)),
           h('td', {}, plBadge(r)),
           h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => placeDocs(r, draw) }, 'المستندات'), ' ', h('button', { class: 'btn ghost sm', onclick: () => placeForm(r, draw) }, 'تعديل')))))))
         : h('div', { class: 'panel muted' }, 'لا توجد أماكن مسجلة بعد. أضف أول مكان من الزر أعلاه.'),

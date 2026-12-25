@@ -18035,5 +18035,7 @@ window.I18N_EN={
   "بحث في التقييم":"Search ratings",
   "بحث في اليومية":"Search the ledger",
   "بحث في الجدول":"Search the table",
-  "بحث في الأماكن":"Search places"
+  "بحث في الأماكن":"Search places",
+  "بحث بالكود أو الاسم أو جهة الاتصال…":"Search by code, name or contact…",
+  "مكان · صفحة":"place(s) · page"
 };
