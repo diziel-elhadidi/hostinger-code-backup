@@ -22,6 +22,7 @@ ok(/throw forbid\('حساب المراجع المستقل: قراءة المال
 ok(!/حساب المراجع المستقل ليس لديه وصول إلى الكيانات المالية/.test(SRV), 'منع القراءة القديم اتشال');
 // ٢٢ ديسمبر ٢٠٢٦: الفحص بقى سلوكي — بنحسب شرط بوابة الكيان نفسه (server.js:4046) بدل ما نطابق نصه.
 // مطابقة النص كانت بتفشل أول ما السطر يتحسّن (u.role → RL.gateRole(u) + شرط role_full)، من غير أي عيب في السلوك.
+// المرجع: df5c3e76 (H12) — اللي غيّر السطر لـ`RL.gateRole(u)` وزوّد شرط role_full.
 const M = require('../meta'), RL = require('../roles'), P = require('../perms');
 const gateForbids = (u, e, method) => {
   const def = M.entities[e]; if (!def) return true;
