@@ -1125,7 +1125,18 @@ const OPS_DB = process.env.OPS_DB || '/home/u203575446/ops-data/app.db';   // 20
 // ROUTE_20261214 (أمر main): اتصالان، وكل جدول يُقرأ ويُكتب من نفس الاتصال. لا دمج صفوف ولا مسح.
 let _ops = null;
 // 2026-12-14 (قرار محمد عبر main): الداشبورد مستقل — لا اتصال بقاعدة خارجية. كل القراءة والكتابة على قاعدته المحلية.
-try { if (process.env.DZ_OPS_EXTERNAL === '1') { _ops = new DatabaseSync(OPS_DB); _ops.exec('PRAGMA busy_timeout=5000;'); } } catch (e) { _ops = null; }
+// بند OPS-DB-RW-UNGUARDED (٢٠٢٥-١٢-٢٥): الاتصال ده **للقراءة بس** (كل استخداماته SELECT + توجيه القراءة)،
+// وكان بيتفتح read-write — يعني أي كتابة بالغلط على المقبض ده تروح لقاعدة برود. بقى readOnly،
+// ولو الفتح فشل بنسجّل السبب بدل السكوت.
+try {
+  if (process.env.DZ_OPS_EXTERNAL === '1') {
+    _ops = new DatabaseSync(OPS_DB, { readOnly: true });
+    _ops.exec('PRAGMA busy_timeout=5000;');
+  }
+} catch (e) {
+  _ops = null;
+  try { require('./procsafe').note('ops_db_open_failed', e, { where: 'db.js:ops', db: String(OPS_DB || '') }); } catch (x) { }
+}
 const _opsTables = new Set();
 if (_ops) { try { for (const r of _ops.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','view')").all()) _opsTables.add(String(r.name).toLowerCase()); } catch (e) {} }
 const LOCAL_TABLES = new Set(['documents','doc_text','decisions','dash_sample','agent_notifications','rate_hits','proj_tasks','dept_owners','hq_grants','document_access','guide_events','task','task_assign','document_variants','document_fields','document_suggestions','document_favorites','document_sections','docstore_tokens','room_files','instinct_files','sessions','settings','users','saved_filters','user_prefs','secrets','audit_log','login_blocks','push_subs','registered_devices','agent_alias','demo_hidden','nlog','site_events','auto_rules','test_row_marks','_trm','sqlite_master','sqlite_sequence','doc_point','doc_decision','docs','trusted_devices','webauthn_creds','webauthn_chal','admin_login_log','blocked_devices','login_otp','registered_devices','device_platforms','device_locs','notif_prefs','push_keys','push_subs','push_tokens','demo_pref','test_creds','vault_gate_sessions','drv_sessions','drv_session_alerts']);
