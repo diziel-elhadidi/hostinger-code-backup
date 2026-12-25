@@ -320,7 +320,23 @@ function linesFor(o) {
     lines = lines.concat([{ description: 'رسم بوليصة ورقية', qty: 1, unit: 'نسخة', unit_price: _pbFee, line_total: _pbFee }]);
     subtotal = r2(subtotal + _pbFee);
   }
-  return { currency: cur, subtotal, lines };
+  // DWELL-FEE-NOT-INVOICED (قرار محمد ٢٥ ديسمبر ٢٠٢٦): العطلة/البيانة بتتحسب وتتخزن في operations.dwell_fee
+  // وكان مفيش حاجة بتنادي dwell.invoiceLines — فالعميل مكانش بيتحاسب عليها. بقت سطر في الفاتورة
+  // بنفس حساب dwell.js (بلوكات × سعر البلوك، والخصم لو مسجل). مفيش نسبة ولا سعر جديد هنا.
+  let dwellTotal = 0;
+  try {
+    const _dw = require('./dwell').invoiceLines(o);
+    for (const l of ((_dw && _dw.lines) || [])) {
+      const amt = r2(N(l && l.amount));
+      if (Math.abs(amt) < 0.005) continue;
+      lines = lines.concat([{ description: String((l && l.text) || ('عطلة — ' + ((l && l.side) || '') + ' ' + ((l && l.blocks) || 0) + ' بلوك')).slice(0, 300), qty: (l && l.blocks) || 1, unit: 'بلوك', unit_price: (l && l.block_fee_egp) || amt, line_total: amt, dwell: true }]);
+      dwellTotal = r2(dwellTotal + amt);
+    }
+    subtotal = r2(subtotal + dwellTotal);
+  } catch (e) {
+    try { require('./db').audit('system', 'invoice_dwell_lines_fail', 'operations', String(o && o.code || ''), { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {}
+  }
+  return { currency: cur, subtotal, lines, dwell_total: dwellTotal };
 }
 
 // 2026-12-17 (بند ٤ + ٥): إلغاء دفعة باعتماد مزدوج + مفتاح منع التكرار. الإضافة تراكمية — لا مسح ولا تعديل بيانات.
