@@ -2495,6 +2495,7 @@ async function apiInner(req, res, url) {
   if (await require('./invaccess').route(ctx)) return;   // UJ-INV-8: مين يشوف أرقام المستثمرين (منحة بمدة)
   if (await require('./profitdist').route(ctx)) return;   // UJ-GV-3: توزيع الأرباح على حصص الشركاء
   if (await require('./invprospects').route(ctx)) return;   // UJ-INV-3: المستثمر المحتمل (مراحل + سبب للقفز)
+  if (await require('./uploadlimits').route(ctx)) return;   // ADMIN-UPLOAD-LIMIT-MISMATCH: حدود الرفع من مصدر واحد
   if (await require('./disputeins').route(ctx)) return;   // UJ-DISP-07-1: تلف البضاعة والتأمين
   if (await require('./incidentscen').route(ctx)) return;   // UJ-DISP-11-4/5/6/10/11: مسار دليل سيناريوهات التشغيل الخمسة
   if (await require('./socialauto').route(ctx)) return;   // UJ-SOC-3: النشر التلقائي (بموافقة بشرية)
