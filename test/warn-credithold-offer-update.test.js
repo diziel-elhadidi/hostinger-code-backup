@@ -3,8 +3,8 @@
 // WARN-CREDITHOLD-OFFER-UPDATE — حجز الائتمان على عرض API مايصحّ يمنع التعديل
 //   ٢٥ ديسمبر ٢٠٢٦: DEF_MODE اتغيّر من off لـ warn، فمسار «حجز الائتمان على العرض»
 //   بقى بيتنفذ لأول مرة على أي تعديل لعرض عليه حجز. التعديل هنا بيغيّر العميل،
-//   وده اللي credit-holds.beforeOfferChange بيرفضه (٤٠٠). في وضع warn: يعدّي (٢٠٠)
-//   وبيسجل credit_hold_would_reject في التدقيق.
+//   التعديل هنا بيحوّل شروط الدفع لكاش — credit-holds.beforeOfferChange بيفك الحجز ويسجله.
+//   وبيسجل api_credit_released في التدقيق (فك الحجز بسبب cash).
 //   قبل الباتش (c10b8612): الوضع off ⇒ المسار مش بيتنفذ ⇒ مفيش سطر تدقيق ⇒ التيست بيفشل.
 //   node test/warn-credithold-offer-update.test.js
 // ============================================================================
@@ -27,12 +27,13 @@ const W = require('../warngate');
   const ck = H.sess(u);
   const auditCount = () => H.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='api_credit_released'").get().c;
 
+  const aud0 = auditCount();
   const r = await H.call('PUT', '/api/offers/OF-API', { cookie: ck, body: { pay_terms: 'كاش' } });
   H.ok(r.status === 200, '١) تعديل عرض عليه حجز ائتمان لشروط كاش في وضع warn = ٢٠٠ (مش ٤٠٠)', r.status + ' ' + String((r.json && r.json.error) || r.body || '').slice(0, 200));
 
   const hold = H.db.prepare('SELECT released_at, release_reason FROM api_credit_holds WHERE offer_id=?').get(ofId) || {};
   H.ok(!!hold.released_at, '٢) الحجز اتفك فعلاً (released_at مكتوب) — المسار اتنفّذ مش اتخطى', JSON.stringify(hold).slice(0, 160));
   H.ok(String(hold.release_reason || '') === 'cash', '٢ب) سبب الفك cash', hold.release_reason);
-  H.ok(auditCount() >= 1, '٣) سطر التدقيق api_credit_released اتسجل', auditCount());
+  H.ok(auditCount() - aud0 === 1, '٣) سطر تدقيق واحد بالظبط api_credit_released (فرق ١)', 'before=' + aud0 + ' after=' + auditCount());
   H.done();
 })().catch((e) => { console.error((e && e.stack) || e); process.exit(1); });
