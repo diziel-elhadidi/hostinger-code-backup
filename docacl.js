@@ -10,6 +10,17 @@
 const D = require('./db');
 const NT = require('./notify');
 
+// 2026-12-25 (أمر main): pylibs/PIL مبني لـcpython-39، وpython 3.9 مش على PATH على السيرفر.
+// دوّر على 3.9 صريح، وDIZIEL_PYTHON بيفضّل على الكل. لو مفيش: السلوك القديم ('/usr/bin/python3') زي ما هو.
+let _pyBinCache = null;
+function pyBin() {
+  if (_pyBinCache) return _pyBinCache;
+  if (process.env.DIZIEL_PYTHON) return (_pyBinCache = process.env.DIZIEL_PYTHON);
+  const cands = ['/opt/alt/python39/bin/python3.9', '/usr/bin/python3.9', '/usr/local/bin/python3.9', '/opt/venv/sockfence/bin/python3.9'];
+  for (const c of cands) { try { require('fs').accessSync(c, require('fs').constants.X_OK); return (_pyBinCache = c); } catch (e) { } }
+  return (_pyBinCache = '/usr/bin/python3');
+}
+
 // 2026-12-15: أنواع ملف العربية الأربعة (قرار محمد)
 // 2026-12-15: الصيغتان بأداة وبدونها — التسجيل يكتب «رخصة القيادة» والقائمة القديمة كانت «رخصة قيادة» فالمسار المحكوم لم يكن يتطابق
 // 2026-12-15 (قرار محمد): صورة الرقم القومي بقت مستند محكوم زي الرخصة
@@ -181,7 +192,7 @@ function stampBytes({ u, a, requestId }) {
     const pdfScript = px.join(__dirname, 'docmark_pdf.py');
     let r = null;
     try {
-      r = cp.spawnSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [pdfScript, src, pdfOut, text, '0.35', maskArg, String(PDF_MAX)], { timeout: 180000, encoding: 'utf-8', env: Object.assign({}, process.env, { PYTHONPATH: px.join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
+      r = cp.spawnSync(pyBin(), [pdfScript, src, pdfOut, text, '0.35', maskArg, String(PDF_MAX)], { timeout: 180000, encoding: 'utf-8', env: Object.assign({}, process.env, { PYTHONPATH: px.join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
     } catch (e) { r = { status: -1, stderr: String(e && e.message) }; }
     const outTxt = String((r && r.stdout) || '');
     if (r && r.status === 4 && outTxt.indexOf('TOO_MANY') === 0) {
@@ -202,7 +213,7 @@ function stampBytes({ u, a, requestId }) {
   }
   let ok = false;
   try {
-    cp.execFileSync(process.env.DIZIEL_PYTHON || '/usr/bin/python3', [script, src, tmpOut, text, '0.35', maskArg], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: px.join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
+    cp.execFileSync(pyBin(), [script, src, tmpOut, text, '0.35', maskArg], { timeout: 20000, stdio: 'pipe', env: Object.assign({}, process.env, { PYTHONPATH: px.join(__dirname, 'pylibs'), PYTHONUTF8: '1', LC_ALL: 'C.UTF-8', LANG: 'C.UTF-8' }) });
     ok = fs.existsSync(tmpOut) && fs.statSync(tmpOut).size > 1024;
   } catch (e) { try { console.error('docmark fail: ' + String(e.message).slice(0, 120) + ' | ' + String((e.stderr || '')).slice(0, 300)); } catch {} }
   if (!ok) { logRow({ request_id: requestId, user_id: u.id, role: u.role, attachment_id: a.id, action: 'corrupt' }); return { ok: false, status: 500, body: { error: 'تعذر ختم المستند. بلّغ الإدارة.' } }; }
