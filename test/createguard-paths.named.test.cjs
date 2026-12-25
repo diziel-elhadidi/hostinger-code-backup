@@ -54,6 +54,20 @@ const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
   N.ok(mix.val && mix.val.created_count === 1 && mix.val.failed_count === 1 && /الحد الائتماني|موقوفة|الخدمة/.test(why), 'طلبات مجمّعة: صف العميل المتأخر سقط لوحده والباقي اتحفظ', JSON.stringify(mix.val && { c: mix.val.created_count, f: mix.val.failed_count }) + ' ' + why.slice(0, 160) + (mix.err ? ' ERR=' + String(mix.err.message).slice(0, 140) : ''));
   H.D.setSetting('collect', { service_stop_mode: 'warn' });
 
+  // ---------- قاعدة مش متوقعة ⇒ منع، مش تخطي (PAYGATE-GUARD-FAILS-OPEN) ----------
+  { const { DatabaseSync } = require('node:sqlite');
+    const mem = new DatabaseSync(':memory:');
+    const TPmem = TP.create({ db: mem, now: () => '2026-12-25T00:00:00Z', settings: () => ({ lists: { truck_types: ['تريلا ستارة'], permit_options: ['لا تصاريح'] } }), audit: (by, action, entity, id, detail) => H.D.audit(by, action, entity, id, detail) });
+    TPmem.ensure();
+    const pl = TPmem.create('GP-ZERO', { from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, truck_type: 'تريلا ستارة', cargo_type: 'جاف' }, u.username);
+    const beforeOffers = H.db.prepare("SELECT COUNT(*) c FROM offers WHERE client='GP-ZERO'").get().c;
+    const rf = run(() => TPmem.order('GP-ZERO', pl.id, {}, u.username));
+    N.ok(!!rf.err && rf.err.code === 'CREDIT_GATE_FOREIGN_DB', 'خطة نقل على قاعدة مش متوقعة ⇒ منع (409) مش تخطي', rf.err ? (rf.err.code + ' ' + String(rf.err.message).slice(0, 120)) : 'عدّى من غير خطأ');
+    N.ok((H.db.prepare("SELECT COUNT(*) c FROM offers WHERE client='GP-ZERO'").get().c) === beforeOffers, 'خطة نقل على قاعدة مش متوقعة: مفيش صف offers جديد', '');
+    const aud = H.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='credit_gate_foreign_db'").get().c;
+    N.ok(aud >= 1, 'الحالة اتسجلت في التدقيق credit_gate_foreign_db', 'count=' + aud);
+  }
+
   // ---------- عيب المنتج: الـcontext الناقص كان بيرجّع «العميل غير موجود» ويداري العطل ----------
   const plain = run(() => BO.commit({ rows: [row('GP-ZERO')] }, u));
   N.ok(!plain.err && plain.val && plain.val.created_count === 1, 'طلبات مجمّعة: طلب ببيانات صح بيتسجل من غير أي setDb', plain.err ? 'ERR=' + String(plain.err.message).slice(0, 160) : JSON.stringify(plain.val && { c: plain.val.created_count, f: plain.val.failed_count, failed: (plain.val.failed || [])[0] }));
