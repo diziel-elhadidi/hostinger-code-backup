@@ -928,12 +928,19 @@ async function dwellDiscountDialog(row) {
   } }, 'حفظ')]);
 }
 function modal(title, body, actions, width) {
-  closeOverlay(); modalEl = h('div', { class: 'overlay', onmousedown: (e) => { if (e.target === modalEl) closeModal(); } }, h('div', { class: 'modal', style: width ? `width:min(${width}px,100%)` : '' }, h('h3', {}, title), h('div', { class: 'modal-b' }, body), h('div', { class: 'actions' }, actions || [], h('button', { class: 'btn ghost', onclick: closeModal }, 'إغلاق'))));
+  closeOverlay();
+  const _prevFocus = document.activeElement;   // UI-297: نرجّع الفوكس لمكانه لما النافذة تقفل
+  modalEl = h('div', { class: 'overlay', onmousedown: (e) => { if (e.target === modalEl) closeModal(); } }, h('div', { class: 'modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': String(title || ''), style: width ? `width:min(${width}px,100%)` : '' }, h('h3', {}, title), h('div', { class: 'modal-b' }, body), h('div', { class: 'actions' }, actions || [], h('button', { class: 'btn ghost', onclick: closeModal }, 'إغلاق'))));
+  modalEl._prevFocus = _prevFocus;
+  modalEl._esc = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeModal(); } };   // UI-297: Escape يقفل
+  document.addEventListener('keydown', modalEl._esc);
   document.body.append(modalEl);
+  const _f = modalEl.querySelector('input,select,textarea,button');
+  if (_f) { try { _f.focus(); } catch (e) { } }
   return modalEl;   // UI-034: النداء كان بيرجّع undefined، فسطر شيل زرار الإغلاق في بوابة النصوص ما كانش بيعمل حاجة
 }
 const openModal = (title, body) => modal(title, body, [], 760);   // نافذة شاشة المستندات وخطة التطوير (كانت غير معرّفة: تصليح فوري)
-function closeOverlay() { if (modalEl) { modalEl.remove(); modalEl = null; } }
+function closeOverlay() { if (modalEl) { if (modalEl._esc) document.removeEventListener('keydown', modalEl._esc); const pf = modalEl._prevFocus; modalEl.remove(); modalEl = null; if (pf && typeof pf.focus === 'function') { try { pf.focus(); } catch (e) { } } } }
 // closeModal: يقفل النافذة الصغيرة لو فيه، وإلا يقفل صفحة السجل المفتوحة ويرجع للقايمة
 function closeModal() { if (modalEl) return closeOverlay(); if (!recEl) return; const back = recEl._back; recEl = null; history.replaceState(null, '', back); const n = S.routeN; setTimeout(() => { if (S.routeN === n && location.hash === back) route(); }); }
 // صفحة السجل (فتح أو إضافة): بتتفتح صفحة كاملة مكان القايمة بدل نافذة فوقها، وزرار رجوع للقايمة (وزرار الرجوع في الموبايل/المتصفح كمان)
@@ -12324,7 +12331,7 @@ async function pickPoint(title, cur, done) {   // 2026-12-07 (محمد): بحث 
   };
   const fromCenter = () => { const c = map.getCenter(); setPt(c.lat, c.lng); };
   const ok = h('button', { type: 'button', class: 'btn gold', onclick: () => {
-    if (!pt) { info.textContent = 'حرّك الخريطة أو ابحث أولًا لتحديد النقطة.'; info.className = 'dz-pick-info err'; return; }
+    if (!pt) { const _c = map.getCenter(); setPt(_c.lat, _c.lng); }   // UI-297: الدبوس في نص الخريطة — مفيش داعي لدوسة زيادة
     ov.remove(); done({ lat: pt.lat, lng: pt.lng, name: addr || '', desc: String(descIn.value || '').trim() });
   } }, 'تأكيد النقطة');
   const gps = h('button', { type: 'button', class: 'btn ghost', onclick: () => {
