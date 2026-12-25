@@ -97,13 +97,19 @@ const stored = (k) => (D.getSettings() || {})[k];
     ok(Array.isArray(v) && v.includes('test.diziel.app') && v.includes('ops.diziel.app'), 'المحفوظ: ' + JSON.stringify(v));
   });
 
-  // 2026-12-24: تحديث تيست بسبب أمر أحدث — أمر-٢٥٢ (كوميت 77b363ef، 2026-12-23):
-  // «account_password مش إعداد — ده حقل تأكيد هوية في الـbody». المفتاح خرج من KNOWN،
-  // فطلبه في الـPUT بيرجع ٤٠٠ «مفتاح إعداد غير معروف» — وده السلوك الصح.
-  await t('account_password مش إعداد: PUT فيه كلمة السر + إعداد عادي = ٤٠٠ (أمر-٢٥٢)', async () => {
+  // 2026-12-25 (قرار main، بعد موافقة محمد): account_password حقل stepup في الـbody مش إعداد.
+  // السيرفر بيشيله من الـbody قبل فحص المفاتيح غير المعروفة، فالحفظ يعدّي (٢٠٠) والإعداد العادي
+  // بيتحفظ، والمفتاح نفسه ما بيتحفظش كإعداد، وفحص المفاتيح يفضل صارم (some_bogus_key بيرجع ٤٠٠).
+  await t('account_password مش إعداد: PUT فيه كلمة السر + إعداد عادي = ٢٠٠ والإعداد بيتحفظ', async () => {
     const r = await put({ company_name: 'ديزل', account_password: 'pw-t-set-admin' });
-    ok(r.status === 400, 'الرد: ' + r.status + ' ' + String(r.body).slice(0, 200));
-    ok(/account_password/.test(String(r.body)), 'الرسالة بتسمّي المفتاح: ' + String(r.body).slice(0, 120));
+    ok(r.status === 200, 'الرد: ' + r.status + ' ' + String(r.body).slice(0, 200));
+    ok(stored('company_name') === 'ديزل', 'الاسم مااتحفظش: ' + stored('company_name'));
+    ok(!D.db.prepare("SELECT 1 AS x FROM settings WHERE k='account_password'").get(), 'account_password اتحفظ كإعداد');
+  });
+
+  await t('فحص المفاتيح غير المعروفة لسه صارم', async () => {
+    const r = await put({ some_bogus_key: 1 });
+    ok(r.status === 400 && /مفتاح إعداد غير معروف/.test(String(r.body)), 'الرد: ' + r.status + ' ' + String(r.body).slice(0, 160));
   });
 
   await t('قيمة غلط بترجع ٤٠٠ ومفيش أي حاجة بتتغير', async () => {
