@@ -1440,7 +1440,7 @@ async function apiInner(req, res, url) {
     if (_ROLES.indexOf(String(_mu.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
     const DG = require('./docsgate');
     const _dm = DG.loadAll();
-    const _tr = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, t.head_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0").all();
+    const _tr = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.type, t.gross_kg, t.empty_kg, t.axles, t.axle_config, t.head_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0 AND " + require('./opsfilter').active('o') + ") AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0").all();
     const _pname = new Map();
     try { for (const x of D.db.prepare('SELECT code, name FROM parties').all()) _pname.set(String(x.code), x.name || ''); } catch (e) { }
     const rows = [];
@@ -1481,7 +1481,7 @@ async function apiInner(req, res, url) {
     const _ru = (() => { try { return getUser(req); } catch (e) { return null; } })();
     if (!_ru) throw forbid('لازم تسجل دخول الأول.');
     if (['admin', 'executive', 'data', 'operations', 'fleet_mgr', 'reviewer'].indexOf(String(_ru.role || '')) < 0) throw forbid('هذه الشاشة غير متاحة لنوع حسابك.');
-    const _rows = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.head_exp, t.head_exp_source, t.insurance_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0) AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0 AND (TRIM(COALESCE(t.head_exp,''))<>'' OR TRIM(COALESCE(t.insurance_exp,''))<>'')").all();
+    const _rows = D.db.prepare("SELECT t.code, t.head_plate, t.owner1, t.owner_name, t.head_exp, t.head_exp_source, t.insurance_exp, (SELECT count(*) FROM operations o WHERE o.truck=t.code AND CAST(COALESCE(o.is_test,0) AS REAL)=0 AND " + require('./opsfilter').active('o') + ") AS trips FROM trucks t WHERE COALESCE(t.is_archived,0)=0 AND CAST(COALESCE(t.is_test,0) AS REAL)=0 AND (TRIM(COALESCE(t.head_exp,''))<>'' OR TRIM(COALESCE(t.insurance_exp,''))<>'')").all();
     const _pn = new Map();
     try { for (const x of D.db.prepare('SELECT code, name FROM parties').all()) _pn.set(String(x.code), x.name || ''); } catch (e) { }
     const out = [];
@@ -1684,7 +1684,7 @@ async function apiInner(req, res, url) {
     const u = getUser(req); if (!u) throw forbid('سجّل الدخول'); if (!EX.isMgr(u)) throw forbid('هذا التقرير للإدارة فقط');
     const qs = new URL(req.url, 'http://x').searchParams; const from = String(qs.get('from') || '').slice(0, 10), to = String(qs.get('to') || '').slice(0, 10);
     const cfgP = PR.get();
-    const rows0 = D.db.prepare("SELECT o.code op, o.start_date d, o.agreed_price ap, o.agreed_reason ar, o.agreed_note an, o.tons t, f.from_place fp, f.to_place tp, f.tons ft FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE ifnull(o.agreed_price,0) > 0").all();
+    const rows0 = D.db.prepare("SELECT o.code op, o.start_date d, o.agreed_price ap, o.agreed_reason ar, o.agreed_note an, o.tons t, f.from_place fp, f.to_place tp, f.tons ft FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE ifnull(o.agreed_price,0) > 0 AND " + require('./opsfilter').active('o') + "").all();   // CANCELLED-TRIP-NOT-FILTERED: سعر متفق عليه لنقلة ملغاة مش بند في التقرير
     const out = [];
     for (const r of rows0) {
       if (from && String(r.d || '') < from) continue; if (to && String(r.d || '') > to) continue;
