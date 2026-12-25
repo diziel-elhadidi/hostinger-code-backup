@@ -498,7 +498,12 @@ function prepare(e, input, u, existing, opts = {}) {
     if (_allowed.length && !_allowed.includes(_uv)) {
       const _fx = unitFromCalc(_uv);
       if (_fx) {
-        try { D.audit((u && u.username) || 'system', 'offer_unit_normalized', 'offers', (existing && existing.code) || '', { got: _uv, stored: _fx }); } catch (e2) { }
+        // بند AUDIT-NO-CODE (2026-12-25): السطر كان بيتكتب قبل إنشاء الطلب فعمود code فاضي،
+        // والتحويل مش مربوط بأي طلب — لو غلط مكنتش تعرف على أنهي طلب حصل.
+        // بنأجّله لـafter(code) اللي بيتنفّذ جوه نفس المعاملة بعد ما الطلب ياخد كوده.
+        const _norm = { got: _uv, stored: _fx };
+        const _prevAfterUnit = after;
+        after = (code) => { if (_prevAfterUnit) _prevAfterUnit(code); try { D.audit((u && u.username) || 'system', 'offer_unit_normalized', 'offers', String(code || ''), _norm); } catch (e3) {} };
         input = Object.assign({}, input, { unit: _fx });
       }
     }
