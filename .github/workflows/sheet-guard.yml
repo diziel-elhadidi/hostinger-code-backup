@@ -40,8 +40,7 @@ jobs:
           TMPDIR: ${{ runner.temp }}
           SHEET_API_KEY: ${{ secrets.SHEET_API_KEY }}
           SHEET_SYNC_KEY: ${{ secrets.SHEET_SYNC_KEY }}
-          # 2026-12-25 (أمر محمد): الرابط افتراضي في الورك فلو نفسه — مش محتاج repository variable
-          SHEET_SYNC_URL: ${{ vars.SHEET_SYNC_URL || 'https://dashboard.diziel.app/api/sheet-export' }}
+          SHEET_SYNC_URL: ${{ vars.SHEET_SYNC_URL }}
         run: |
           rc=0
           if [ -n "$SHEET_SYNC_KEY" ] && [ -n "$SHEET_SYNC_URL" ]; then
