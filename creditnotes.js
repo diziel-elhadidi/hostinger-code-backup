@@ -142,9 +142,16 @@ function shortageFor(opCode, u, opts) {
   let amount = 0;
   try { const r = D.db.prepare("SELECT COALESCE(SUM(c_amount),0) amt FROM shortages WHERE operation=? AND status='معتمد'" + NO_TEST('shortages')).get(op); amount = r2(r && r.amt); }
   catch (e) { return null; }
+  const had = D.db.prepare("SELECT code, subtotal FROM credit_notes WHERE op_code=? AND source='shortage' AND COALESCE(status,'')<>'ملغاة' ORDER BY id DESC LIMIT 1").get(op);
+  // إشعار واحد لكل نقلة بالمبلغ الصح: لو المبلغ اتغيّر (بند عجز تاني اتقرر، أو بند اتلغى والباقي لسه معتمد)
+  // المستند القديم **مايتعدلش** — بيتلغى بسبب التصحيح وبيطلع واحد جديد بالمبلغ الصح. الملغى مش بيدخل الدفتر،
+  // فالقيود بتفضل قيد واحد بالمبلغ الصح، مش اتنين ومش مبلغ قديم.
+  if (had && Math.abs(r2(had.subtotal) - amount) < 0.005) return view(had.code);
+  if (had) {
+    const why = amount > 0 ? ('تصحيح مبلغ العجز إلى ' + amount) : String((opts && opts.voidReason) || 'إلغاء قرار العجز');
+    voidNote(had.code, { reason: why }, u, opts);
+  }
   if (!(amount > 0)) return null;
-  const had = D.db.prepare("SELECT code FROM credit_notes WHERE op_code=? AND source='shortage' AND COALESCE(status,'')<>'ملغاة' ORDER BY id DESC LIMIT 1").get(op);
-  if (had) return view(had.code);
   // لازم فاتورة صادرة تربط الإشعار بيها — من غير فاتورة مفيش مستند يتخصم منه
   const inv = D.db.prepare("SELECT invoice_no, party_code, currency FROM invoices WHERE op_code=? AND COALESCE(status,'') NOT IN ('ملغاة','محذوفة') ORDER BY id DESC LIMIT 1").get(op);
   if (!inv || !inv.party_code) return null;
@@ -156,12 +163,9 @@ function shortageFor(opCode, u, opts) {
   }, u, opts);
 }
 
-// إلغاء قرار العجز بعد ما الإشعار طلع ⇒ الإشعار بيتلغى بنفس السبب (البطلان مش الحذف)، والقيد بيسقط معاه
+// إلغاء قرار العجز بعد ما الإشعار طلع ⇒ نفس المزامنة: المبلغ الجديد (الباقي المعتمد) أو إلغاء الإشعار لو مفيش عجز
 function voidShortageFor(opCode, reason, u, opts) {
-  ensure();
-  const r = D.db.prepare("SELECT code FROM credit_notes WHERE op_code=? AND source='shortage' AND COALESCE(status,'')<>'ملغاة' ORDER BY id DESC LIMIT 1").get(String(opCode || ''));
-  if (!r) return null;
-  return voidNote(r.code, { reason: String(reason || 'إلغاء قرار العجز') }, u, opts);
+  return shortageFor(opCode, u, Object.assign({}, opts || {}, { voidReason: String(reason || 'إلغاء قرار العجز') }));
 }
 
 // الإلغاء = بطلان المستند بسبب (مفيش حذف) — والقيد بيسقط معاه لأنه مشتق
