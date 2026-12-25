@@ -55,6 +55,7 @@ function create(opts) {
   const audit = typeof o.audit === 'function' ? o.audit : () => {};
   const settingsOf = typeof o.settings === 'function' ? o.settings : () => ({});
   const insertOffer = typeof o.insertOffer === 'function' ? o.insertOffer : null;
+  const guardFn = typeof o.guard === 'function' ? o.guard : null;   // بوابة محقونة (حَمالات اختبار على قاعدة تانية)
 
   // تبعيات النظام الحقيقي — بتتحمّل كسولًا عشان الاختبارات متحتاجش السيرفر
   const dep = (name) => {
@@ -392,11 +393,19 @@ function create(opts) {
       status: 'جديد', source: 'تطبيق', notes: note, plan_id: r.id,
     };
     // 2026-12-25 (SERVICE-STOP-NOT-ON-ALL-CREATION-PATHS): حارس واحد قبل الحفظ.
-    // البوابة بتقرا قاعدة التطبيق؛ نسخة مربوطة بقاعدة تانية (حَمالة اختبار بdb في الميموري) مالهاش
-    // إن تتحاكم على بيانات مش بتاعتها — فبتتخطى بتدقيق صريح بدل ما تمنع غلط.
-    { let appDb = null; try { appDb = require('./db').db; } catch (e) { appDb = null; }
-      if (appDb && db === appDb) require('./createguard').guard(String(party), by || {}, {}, { value: Number(r.est_price) || 0, where: 'transportplans.order' });
-      else { try { audit((by && (by.username || by.name)) || 'system', 'credit_gate_foreign_db', 'transport_plans', String(r.id), { where: 'transportplans.order' }); } catch (e2) { } } }
+    // 2026-12-25 (PAYGATE-GUARD-FAILS-OPEN): مفيش تخطي. البوابة بتقرا قاعدة التطبيق، فنسخة مربوطة
+    // بقاعدة مش متوقعة = حالة مش قادرة تحكم ⇒ **منع** (زي فشل القراءة)، مش تعدّي وتسجّل سطر.
+    // اللي عايز بوابة تانية (حَمالة اختبار على قاعدة في الميموري) بيحقنها بـopts.guard صريحًا.
+    if (typeof guardFn === 'function') guardFn(String(party), by || {}, {}, { value: Number(r.est_price) || 0, where: 'transportplans.order' });
+    else {
+      let appDb = null; try { appDb = require('./db').db; } catch (e) { appDb = null; }
+      if (!appDb || db !== appDb) {
+        try { audit((by && (by.username || by.name)) || 'system', 'credit_gate_foreign_db', 'transport_plans', String(r.id), { where: 'transportplans.order' }); } catch (e2) { }
+        const _e = new Error('تعذر فحص الطلب: القاعدة اللي البوابة بتقرا منها مش قاعدة الخطة — الطلب متوقف.');
+        _e.status = 409; _e.code = 'CREDIT_GATE_FOREIGN_DB'; throw _e;
+      }
+      require('./createguard').guard(String(party), by || {}, {}, { value: Number(r.est_price) || 0, where: 'transportplans.order' });
+    }
     let code;
     if (insertOffer) code = insertOffer(row, by);
     else {
