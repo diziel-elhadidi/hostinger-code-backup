@@ -8,8 +8,12 @@ const D = require('./db');
 const MODES = ['off', 'warn', 'block'];
 // 2026-12-21 (بند ٣٦٦): بوابة التعاقد التزام مش تحذير — تقفل افتراضيًا، والباقي زي ما هو.
 // ٢٥ ديسمبر: اتنقلت لمستوى الموديول عشان شاشة البوابات تقرا مصدر الوضع.
-const HARD = { contractgate: 'block', closedocs: 'block' };
-const DEF_MODE = 'warn';   // 313 (٢٥ ديسمبر): البوابات مايصحّ ترجع مطفية بالسكوت. warn = تسجل كل حالة كانت هتترفض في dz_<name>_warn + audit، ومش بتمنع. بعد ما الأرقام تتجمع القرار block بمحمد.
+const HARD = { contractgate: 'block' };
+// قرار محمد ٢٥ ديسمبر ٢٠٢٦ (أمر-٢٧٧): البوابات **منع افتراضي**، والاستثناء بالاسم مش بالدور.
+// الاستثناء: قايمة gate_override_allow في الإعدادات (محمد بس دلوقتي).
+const WARN_ONLY = { closedocs: 'warn', places_docs: 'warn' };   // البندين دول تحذير مش منع (قرار محمد)
+const DEF_MODE = 'block';   // 313 (٢٥ ديسمبر): البوابات مايصحّ ترجع مطفية بالسكوت. warn = تسجل كل حالة كانت هتترفض في dz_<name>_warn + audit، ومش بتمنع. بعد ما الأرقام تتجمع القرار block بمحمد.
+// مؤقت — مستني قياس كلود لقرار محمد: customerowner · orgteam · axleload · axleweigh (block زي الباقي لحد القياس)
 const NAMES = ['periodlock', 'ownerlock', 'linking_pay', 'priceapprove', 'customerowner', 'contractgate',
   'closeguard', 'closedocs', 'places_docs', 'ownergate', 'linking_owner', 'orgteam', 'axleload', 'axleweigh', 'credithold',
   'finclose', 'offerpayterms'];   // OFFERS-EMPTY-PAY-TERMS (٢٥ ديسمبر): قبول عرض من غير شروط دفع   // 429-ب (٢٥ ديسمبر): الإقفال المالي من غير فاتورة — بوابة جديدة، وضعها من finclose_gate_mode
@@ -20,7 +24,7 @@ function mode(name) {
   try { v = String((D.getSettings() || {})[key(name)] || '').trim().toLowerCase(); } catch (e) { v = ''; }
   if (!MODES.includes(v)) v = String(process.env[String(name).toUpperCase() + '_GATE_MODE'] || '').trim().toLowerCase();
   if (MODES.includes(v)) return v;
-  return HARD[name] || DEF_MODE;
+  return HARD[name] || WARN_ONLY[name] || DEF_MODE;
 }
 function log(name, ref, detail) {
   try {
@@ -39,6 +43,20 @@ function gate(name, blocked, ref, detail) {
   if (md === 'warn') { log(name, ref, detail); return { ok: true, mode: md, would_block: true }; }
   return { ok: false, mode: md };
 }
+// قرار محمد ٢٥ ديسمبر: الاستثناء **بالاسم** — قايمة في الإعدادات، مش دور ومش صلاحية عامة.
+const ALLOW_KEY = 'gate_override_allow';
+const OWNER_NAME = 'melhadidi93@gmail.com';   // محمد — الاسم الوحيد في القايمة دلوقتي
+function allowList() {
+  try {
+    const v = (D.getSettings() || {})[ALLOW_KEY];
+    let a = v;
+    if (typeof v === 'string') { try { a = JSON.parse(v); } catch (e) { a = String(v).split(/[,\s]+/); } }
+    if (!Array.isArray(a)) a = [];
+    const out = a.map((x) => String(x == null ? '' : x).trim().toLowerCase()).filter(Boolean);
+    return out.length ? out : [OWNER_NAME];
+  } catch (e) { return [OWNER_NAME]; }
+}
+function overrideAllowed(u) { const un = String((u && u.username) || '').trim().toLowerCase(); return !!un && allowList().includes(un); }
 function list() { return NAMES.map((n) => ({ name: n, mode: mode(n), warns: count(n) })); }
 // 313 (٢٥ ديسمبر): شاشة البوابات الموحدة — وضع كل بوابة في مكان واحد.
 // قبل كده كل عائلة بوابات كان وضعها في موديول مختلف، فرقم «١٣ من ١٥» مكانش قابل للتحقق من مكان واحد.
@@ -67,4 +85,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { MODES, DEF_MODE, NAMES, mode, gate, log, count, list, key, tbl, screen, route };
+module.exports = { MODES, DEF_MODE, WARN_ONLY, NAMES, mode, gate, log, count, list, key, tbl, screen, route, allowList, overrideAllowed, ALLOW_KEY };
