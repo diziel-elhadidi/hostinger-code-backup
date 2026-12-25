@@ -11,7 +11,7 @@ const iU = src.indexOf("async function pageUsers(", iH);
 const tiles = iT < 0 ? "" : src.slice(iT, iH);
 const hub = iH < 0 ? "" : src.slice(iH, iU > iH ? iU : iH + 3000);
 ok("المدخل في NAV", src.includes("['reports', 'التقارير']"));
-ok("المدخل في مجموعة التقارير والضرايب", src.includes("['التقارير والضرايب', ['reports',"));
+ok("المدخل في مجموعة التقارير والضرايب", /\[.التقارير والضرايب.,\s*\[.reports.,/.test(src));
 ok("شرط الصلاحية للمفتاح", src.includes("k === 'reports' ? (!!m.user.finance || !!m.user.is_owner || ['admin', 'executive'].includes(m.user.role))"));
 ok("التوجيه #/reports", src.includes("else if (k === 'reports') await pageReports(main)"));
 ok("دالة الهَب موجودة", hub.length > 300 && hub.includes("التقارير"));

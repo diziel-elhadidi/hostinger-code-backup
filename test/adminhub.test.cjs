@@ -12,7 +12,7 @@ const iUsers = src.indexOf("async function pageUsers(", iHub);
 const tiles = iTiles < 0 ? "" : src.slice(iTiles, iHub);
 const hub = iHub < 0 ? "" : src.slice(iHub, iUsers > iHub ? iUsers : iHub + 4000);
 ok("المدخل في NAV", src.includes("const NAV = [['admin', 'الإدارة']"));
-ok("المدخل أول مجموعة الإدارة", src.includes("['الإدارة', ['admin', 'hq'"));
+ok("المدخل أول مجموعة الإدارة", /\[.الإدارة.,\s*\[.admin.,\s*.hq./.test(src));
 ok("شرط صلاحية للمفتاح الجديد", src.includes("k === 'admin' ? (!!m.user.is_owner || ['admin', 'executive'].includes(m.user.role))"));
 ok("التوجيه #/admin", src.includes("else if (k === 'admin') await pageAdminHub(main)"));
 ok("دالة الهَب موجودة", hub.length > 400 && hub.includes("الإدارة"));
