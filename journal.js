@@ -190,7 +190,9 @@ function build(opts) {
     else if (x.kind === M.TAX_SETTLE) add(x.date, x.code, KIND.tax, `تسوية الضرائب المخصومة من العملاء عن ${x.period}`, [[g(ACC.tax_settle), a, 0], [g(ACC.wht_in), 0, a]], more);
     else add(x.date, x.code, KIND.tax, `سداد ضريبة القيمة المضافة عن ${x.period}`, [[g(ACC.vat), a, 0], [cash(x.method), 0, a]], more); }
   // ---- المصروفات العامة المعتمدة ----
-  for (const x of R.expenses || []) { if (x.status !== 'معتمد') continue; add(x.date, x.code, KIND.exp, `${x.category || 'مصروف'}${x.payee ? ' — ' + x.payee : ''}`, [[g(ACC.exp, x.category), N(x.amount), 0], [cash(x.method), 0, N(x.amount)]]); }
+  // UJ-EXP-03-1 (2026-12-25): المصروف المعتمد المرتبط بنقلة لازم يطلع في الدفتر بكود النقلة زي باقي القيود،
+  // وإلا حساب النقلة في الدفتر (والفلتر بكود النقلة) مايشوفوش خالص. المبلغ والحسابات زي ما هي — العلامة بس.
+  for (const x of R.expenses || []) { if (x.status !== 'معتمد') continue; add(x.date, x.code, KIND.exp, `${x.category || 'مصروف'}${x.payee ? ' — ' + x.payee : ''}`, [[g(ACC.exp, x.category), N(x.amount), 0], [cash(x.method), 0, N(x.amount)]], { operation: x.operation || null }); }
   // ---- UJ-CP-6.1 (2026-12-22): إشعار دائن للعميل — مستند مرقّم، والقيد مربوط برقم الإشعار نفسه ----
   // من ح/ الإيرادات (قبل الضريبة) + من ح/ الضريبة (لو فيه) إلى ح/ العميل. الملغى مابيدخلش (البطلان مش الحذف).
   try {
