@@ -28,6 +28,12 @@ const drv = { id: 10, username: 'drv1', role: 'driver', party: s.driver };
 const ops = { id: 11, username: 'ops1', role: 'operations' };
 const client = { id: 12, username: 'client1', role: 'portal', party: s.client };
 const setStatus = (op, st) => D.update('operations', op, { status: st }, 'test');
+// ٢٥ ديسمبر ٢٠٢٦ (UJ-DEP-26-MOVE-WIRING): بوابة الدفع (٨) وبوابة الديبوزيت (٥) بقوا متوصلين على
+// مسار السواق كمان — كانوا مدفونين جوه تعليق بعد دمج، فالمسار كان بيعدّي من غيرهم. التيست ده
+// بيقيس ترتيب المراحل وإثباتها مش المال، فبيقفل بوابتي الدفع زي ما بيقفل بوابة التسليم تحت.
+// البوابتين نفسهم متغطيين سلوكيًا في uj-dep-26-move-wiring-behavior.
+D.setSetting('load_pay_gate_mode', 'off');
+D.setSetting('move_pay_gate_mode', 'off');
 
 // ---- ١) قاعدة الوصول للتسليم: ١٠ مش ١١ ----
 H.ok('TRIP-12: السابقة المباشرة لوصول التسليم = تحرك للتسليم (١٠) مش في الطريق (١١)', SG.PREV[12] === SG.NUM.MOVE_UNLOAD && SG.NUM.MOVE_UNLOAD === 10, JSON.stringify({ prev12: SG.PREV[12] }));

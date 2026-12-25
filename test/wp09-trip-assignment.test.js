@@ -26,6 +26,11 @@ require.cache[egPath] = { id: egPath, filename: egPath, loaded: true, children: 
 } };
 const D = require('../db');
 const BASE = 'http://127.0.0.1:' + process.env.PORT;
+// ٢٥ ديسمبر ٢٠٢٦ (UJ-DEP-26-MOVE-WIRING): بوابة الدفع (٨) وبوابة الديبوزيت (٥) بقوا متوصلين على
+// مسار السواق كمان (كانوا مدفونين جوه تعليق بعد دمج). التيست ده مش عن المال — فبيقفل بوابتي
+// الدفع زي ما بيقفل بوابة التسليم. البوابتين متغطيين سلوكيًا في uj-dep-26-move-wiring-behavior.
+D.setSetting('load_pay_gate_mode', 'off');
+D.setSetting('move_pay_gate_mode', 'off');
 
 const T = { pass: 0, fail: [] };
 const ok = (name, cond, extra) => { if (cond) { T.pass++; console.log('✓ ' + name); } else { T.fail.push(name + (extra ? ' :: ' + extra : '')); console.log('✗ ' + name + (extra ? ' :: ' + extra : '')); } };
