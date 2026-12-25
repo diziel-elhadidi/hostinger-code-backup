@@ -165,7 +165,9 @@ function ops(period, onlyNoDue) {
     for (const r of DB().db.prepare("SELECT op_code, total FROM invoices WHERE COALESCE(status,'') NOT IN ('ملغاة','مسودة') AND COALESCE(op_code,'')<>'' AND issue_date >= ? AND issue_date <= ?" + DB().noTest('invoices', 'invoices')).all(p.from, p.to)) {
       const k = String(r.op_code); invByOp.set(k, (invByOp.get(k) || 0) + N(r.total));
     }
-  } catch (e) { process.stderr.write('collect: قراءة فواتير النقلات فشلت\n'); }
+  } catch (e) {   // 2026-12-25 (COLLECT-FAIL-LOUD): كان بيكتب على stderr بس ويسيب invByOp فاضية — كل نقلة «مش مفوترة» في السكوت
+    const _uo = unavailable('ops.invoices', e); if (_uo) throw _uo;
+  }
   const out = rows.map((o) => {
     const invTotal = invByOp.get(String(o.code)) || 0;
     const due = N(o.c_amt) || N(o.client_price) || N(invTotal) || N(o.qty_plan) * N(o.c_rate);   // آخر حل: الكمية × النولون لما السعر المحسوب مش متاح
