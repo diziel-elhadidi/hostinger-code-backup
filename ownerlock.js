@@ -152,6 +152,15 @@ function reopen(opCode, u, reason) {
 }
 
 // حارس الصرف: مفيش فلوس تطلع لصاحب العربية (أو للمورد على النقلة) قبل ما حقه يتقفل،
+// سعر المورد المسجّل على النقلة (المصدر اللي القفل بيتبني منه). مش معروف = false (مفيش صرف).
+function priceKnown(code) {
+  try {
+    const c = require('./compute').computeAll();
+    const o = c && c.maps && c.maps.ops ? c.maps.ops.get(String(code)) : null;
+    return !!o && N(o.supplier_price) > 0;
+  } catch (e) { return false; }
+}
+
 // ومفيش صرف أكبر من المقفول. alreadyPaid = اللي اتصرف قبله على نفس النقلة.
 function guardPayout(opCode, amount, u, input, alreadyPaid) {
   ensure();
@@ -163,6 +172,17 @@ function guardPayout(opCode, amount, u, input, alreadyPaid) {
   let boss = false; try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
   const who = (u && (u.username || u.name)) || 'system';
   const l = current(code);
+  // 2026-12-25 (OWNER-LOCK-ZERO-AMOUNT): مفيش صف قفل + سعر المورد مش مسجّل (أو صفر) = المبلغ المستحق
+  // غير معروف. في الحالة دي مفيش صرف ومفيش استثناء — مش «دفعة مقدمة»، ده حساب اتكسر. البوابة بتقفل
+  // على الفشل بدل ما تسمح بصرف رقم مش معروف. (القفل نفسه مش بوابة تحميل — التحميل ما بيتوقفش.)
+  const zeroLock = !!l && !(N(l.amount) > 0);   // قفل مكتوب بصفر = مستحق غير معروف حتى لو السعر اتسجل بعدين
+  if (zeroLock || (!l && !priceKnown(code))) {
+    try { D.audit(who, 'owner_payout_blocked_no_price', 'operations', code, { amount: amt, locked: l ? N(l.amount) : null, zero_lock: zeroLock, reason_kind: 'NO_SUPPLIER_PRICE' }); } catch (e) {}
+    const e2 = err('لا يوجد قفل مستحق على النقلة ' + code + ' — ' + (zeroLock ? 'القفل مكتوب بصفر' : 'سعر المورد مش مسجّل') +
+      '، يعني مستحق صاحب العربية غير معروف ومفيش دفع قبل ما الحساب يتظبط. سجّل سعر المورد على النقلة (ولو القفل اتكتب بصفر قبل كده، يتعاد فتحه بسبب ويتقفل تاني) وبعدها الصرف يعدي.', 400, 'NO_SUPPLIER_PRICE');
+    e2.info = { ok: false, why: 'NO_SUPPLIER_PRICE', message: e2.message, zero_lock: zeroLock };
+    throw e2;
+  }
   if (!l) {
     if (boss && why.length >= 5) {
       try { D.audit(who, 'owner_payout_override', 'operations', code, { reason_kind: 'NO_LOCK', amount: amt, reason: why.slice(0, 300) }); } catch (e) {}
