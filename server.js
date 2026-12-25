@@ -417,6 +417,17 @@ const isLockOwner = (u) => { try { return !!u && require('./backupx').isOwner(u)
 const FAST_LOGIN = () => process.env.DIZIEL_TEST_FAST_LOGIN === '1'
   && String(process.env.NODE_ENV || '').toLowerCase() !== 'production'
   && /test\.diziel\.app/i.test(String(process.env.LSNODE_ROOT || '') + ' ' + String(process.env.DATA_DIR || ''));
+// LOGIN-BLOCKS-ON-MAIL-FAILURE (٢٥ ديسمبر ٢٠٢٦): مسار الدخول ما يستناش إرسال كود الإيميل من غير سقف.
+// قبل كده كان `await CH.send(...)` جوّه /api/login — لو سيرفر الإيميل علّق، طلب الدخول علّق معاه
+// وبعده /api/meta، والتطبيق قعد واقف لحد إعادة التشغيل. دلوقتي الإرسال بيتنافس مع مؤقت:
+// عدّى السقف ⇒ الدخول بيرد 503 بدل ما يعلّق، والإرسال بيكمل في الخلفية (الكود يبقى صالح لو وصل).
+const LOGIN_SEND_TIMEOUT_MS = (() => { const n = Number(process.env.DIZIEL_LOGIN_SEND_TIMEOUT_MS); return Number.isFinite(n) && n >= 200 ? Math.floor(n) : 5000; })();
+function boundedSend(fn, ms) {
+  let t = null;
+  const cap = new Promise((resolve) => { t = setTimeout(() => resolve({ timedOut: true }), ms); if (t && t.unref) t.unref(); });
+  const run = Promise.resolve().then(fn).then((ok) => ({ ok: !!ok })).catch(() => ({ ok: false }));
+  return Promise.race([run, cap]).then((r) => { if (t) clearTimeout(t); return r; });
+}
 const STEPUP_ON = () => !FAST_LOGIN() || process.env.DIZIEL_TEST_STEPUP === '1';   // PH-14-F05: في الاختبار المحلي السريع بيتخطى إلا لو DIZIEL_TEST_STEPUP=1
 const stepup = (u, b) => { if (!STEPUP_ON()) return; try { reauth(u, b); } catch (e) { const x = new HttpErr(400, (b && b.account_password) ? 'كلمة المرور غير صحيحة. هذا الإجراء حساس ويحتاج كلمة مرور حسابك.' : 'هذا الإجراء حساس: اكتب كلمة مرور حسابك للتأكيد.'); x.extra = { need_stepup: true }; throw x; } };
 const reauth = (u, b) => { const row = D.db.prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); if (!row || !row.hash || !D.checkPw(String((b || {}).account_password || ''), row.salt, row.hash)) throw bad('اكتب كلمة مرور حسابك لتأكيد الإجراء الحساس'); };   // إعادة إدخال كلمة المرور قبل الإجراءات الحساسة (قرار المالك 51150381 عبر Main)
@@ -2042,11 +2053,12 @@ async function apiInner(req, res, url) {
 
         // 2026-12-15: عنوان لا يستقبل = لا كود سيصل. والرد هنا بعد كلمة مرور صحيحة، فلا كشف لحساب أحد.
         if (!ML.deliverable(em)) { D.audit(u.username, 'login_otp_blocked_email', 'users', u.username, { email: em }); throw new HttpErr(403, 'البريد المسجل على حسابك لا يستقبل رسائل، فلن يصلك كود. تواصل مع الشركة لتحديث البريد أو تفعيل طريقة دخول أخرى.'); }
-        const oc2 = OTP.issue(u, did); const code = oc2 && oc2.code; if (oc2) { if (process.env.DIZIEL_OTP_ECHO_FILE) { try { require('./otpecho').append(u.username, code); } catch (e) {} } let okSend = false; try { okSend = await CH.send(u, code, 5); } catch {} if (!okSend && u.role === 'admin' && !isPortal && process.env.DIZIEL_BREAKGLASS === '1') { D.audit(u.username, 'login_otp_breakglass_sendfail', 'users', u.username); passAdmin = true; D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); }
+        const oc2 = OTP.issue(u, did); const code = oc2 && oc2.code; if (oc2) { if (process.env.DIZIEL_OTP_ECHO_FILE) { try { require('./otpecho').append(u.username, code); } catch (e) {} } let okSend = false, _sendTimedOut = false; try { const _sr = await boundedSend(() => CH.send(u, code, 5), LOGIN_SEND_TIMEOUT_MS); okSend = _sr.ok === true; _sendTimedOut = _sr.timedOut === true; } catch {}
+        if (_sendTimedOut) { try { D.audit(u.username, 'login_otp_send_timeout', 'users', u.username, { ms: LOGIN_SEND_TIMEOUT_MS, why: CH.why ? CH.why(u) : undefined }); } catch (e) {} } if (!okSend && u.role === 'admin' && !isPortal && process.env.DIZIEL_BREAKGLASS === '1') { D.audit(u.username, 'login_otp_breakglass_sendfail', 'users', u.username); passAdmin = true; D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); }
         // بند 340 (الموانع): بدل ما الملاذ الأخير يبقى تعطيل staff_login_otp للجميع للأبد، ده مفتاح أدمن مؤقت وذاتي الانتهاء
         // (otp_breakglass_until، أقصاه 6 ساعات من وقت ضبطه) — بيتسجل وقت الضبط في التدقيق، وبيشتغل لكل الموظفين مش الأدمن بس
         if (!okSend && !passAdmin) { const _bgU = D.getSettings().otp_breakglass_until; if (_bgU && Date.parse(_bgU) > Date.now()) { D.audit(u.username, 'login_otp_breakglass_setting', 'users', u.username, { until: _bgU, why: CH.why ? CH.why(u) : undefined }); passAdmin = true; D.db.prepare('DELETE FROM login_otp WHERE user_id=?').run(u.id); } }
-        if (!okSend && !passAdmin) { D.audit(u.username, 'login_otp_send_failed', 'users', u.username, { why: CH.why ? CH.why(u) : undefined }); throw new HttpErr(503, 'تعذر إرسال كود الدخول إلى البريد. حاول مرة أخرى أو كلّم مدير النظام.'); } if (!passAdmin) D.audit(u.username, 'login_otp_sent', 'users', u.username, { channel: CH.id }); }
+        if (!okSend && !passAdmin) { D.audit(u.username, 'login_otp_send_failed', 'users', u.username, { why: CH.why ? CH.why(u) : undefined }); throw new HttpErr(503, _sendTimedOut ? 'إرسال كود الدخول أخد وقت أطول من المسموح فاتقفل الطلب — حاول تاني بعد لحظات أو كلّم مدير النظام.' : 'تعذر إرسال كود الدخول إلى البريد. حاول مرة أخرى أو كلّم مدير النظام.'); } if (!passAdmin) D.audit(u.username, 'login_otp_sent', 'users', u.username, { channel: CH.id }); }
         if (!passAdmin) return sendL(401, { error: `أرسلنا كودًا من 6 أرقام على إيميلك ${OTP.mask(em)}. الكود صالح لمدة 5 دقائق. إن لم يصلك الكود خلال دقيقتين فتواصل مع الشركة.`, need_email_otp: true }, oc2 && oc2.cookie); }
       else if (!OTP.verify(u, b.otp, OTP.bindOf(req))) { noteFail(ip, un); D.audit(u.username, 'login_otp_fail', 'users', u.username); return sendL(401, { error: 'الكود غير صحيح أو منتهي. ارجع وابدأ الدخول من جديد.', need_email_otp: true }); }
       else otpVerified = true;
