@@ -85,7 +85,14 @@ function noTestSql(tb, alias) {
     if (typeof D.hasTestCol === 'function' && !D.hasTestCol(tb)) return '';
     const a = alias || tb;
     return ' AND (' + String(D.TEST_FILTER_SQL || "CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, a + '.is_test') + ') ';
-  } catch (e) { return ''; }
+  } catch (e) {
+    // بند NOTESQL-FILTER-UNLOCKS (٢٠٢٥-١٢-٢٥): كان بيرجّع '' — يعني فلتر بيانات الاختبار يتفك في السكوت
+    // وصفوف الاختبار تظهر في الدفتر. fail-closed: نسجّل الخطأ ونرجّع الفلتر الافتراضي
+    // (ولو العمود مش موجود فعلًا، الاستعلام يفشل بصوت عالي — أحسن من رقم غلط في السكوت).
+    try { require('./procsafe').note('notest_filter_failed', e, { where: 'journal.noTestSql', table: String(tb || '') }); } catch (x) { }
+    const a2 = alias || tb;
+    return ' AND (' + String((D && D.TEST_FILTER_SQL) || "CAST(ifnull(is_test,'0') AS INTEGER)=0").replace(/\bis_test\b/g, a2 + '.is_test') + ') ';
+  }
 }
 
 // 2026-12-24 (قرار main): الغياب المسموح لازم يكون صريح ومعلَّم — ممنوع جدول غايب يطلع صفر في السكوت.
@@ -293,4 +300,4 @@ async function route({ res, url, p, method, u, send, forbid }) {
   if (method === 'GET' && !p[1]) return send(res, 200, list(url, { showTest: u.role === 'admin' && (url.searchParams.get('show_test') === '1' || (url.searchParams.get('show_test') == null && (() => { try { const _un2 = String(u.username || '').toLowerCase(); const r2 = D.db.prepare('SELECT on_ FROM demo_pref WHERE username=?').get(_un2); return !!(r2 ? r2.on_ : ['elhadidi', 'admin'].includes(_un2)); } catch (e2) { return false; } })())) })), true;
   return false;
 }
-module.exports = { route, build, list, ACC, KIND , installmentEntries, trialBalance, installModeOf, missingLedger: () => _missingLedger.slice() };
+module.exports = { route, build, list, ACC, KIND , installmentEntries, trialBalance, installModeOf, noTestSql, missingLedger: () => _missingLedger.slice() };
