@@ -38,6 +38,9 @@ const MAX_PER_OFFER = 30;
 const who = (u) => u.name || u.username;
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 const norm = (s) => String(s || '').trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ');
+// UJ-PRICE-09: مطابقة نوع الشاحنة متسامحة — الطلب بيتكتب بكلام طبيعي («تريلا») وقايمة العربية مفصّلة («تريلا ستارة»).
+// بعد norm: يساوي، أو واحد جوه التاني في أي اتجاه. عربية أو طلب بلا نوع = مش تعارض (بيانات ناقصة مش رفض).
+const typeMatch = (a, b) => { const x = norm(a), y = norm(b); if (!x || !y) return true; return x === y || x.indexOf(y) >= 0 || y.indexOf(x) >= 0; };
 const money = (v) => { if (v === '' || v === null || v === undefined) return NaN; const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g, '.').replace(/[,٬\s]/g, '')); return Number.isFinite(n) ? r2(n) : NaN; };
 const all = () => D.db.prepare('SELECT * FROM supplier_quotes ORDER BY id').all();
 const byOffer = (code) => D.db.prepare('SELECT * FROM supplier_quotes WHERE offer=? ORDER BY id').all(code);
@@ -163,20 +166,26 @@ function candidates(code, u, bad, nf) {
   const acc = new Set(D.db.prepare("SELECT party FROM users WHERE role='portal' AND active=1 AND party IS NOT NULL").all().map(r => r.party));
   const busy = new Set(c.R.operations.filter(o => ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)).map(o => o.truck));
   const reqTons = K.N(f.tons);
+  const reqType = norm(f.truck_type || '');   // UJ-PRICE-09 (قرار محمد ١٩ ديسمبر): التأهيل بيتقاس بنوع الشاحنة المطلوب على الطلب كمان، مش بالحمولة بس
   const out = c.R.parties.filter(okSupplier).map(sp => {
     const trucks = c.R.trucks.filter(t => t.supplier === sp.code && AP.isApproved(t) && !['في صيانة', 'خارج الخدمة'].includes(t.status));
     const free = trucks.filter(t => !busy.has(t.code) && t.license_status !== 'منتهي');
     const matched = free.filter(t => !reqTons || !K.N(t.tons) || K.N(t.tons) >= reqTons);
+    // UJ-PRICE-09: المؤهلون حسب نوع الشاحنة — عربية بلا نوع مسجّل ما تتقصّاش (بيانات ناقصة مش رفض)،
+    // لكن عربية نوعها مختلف عن المطلوب ما تدخلش القايمة المؤهلة.
+    const typeOk = reqType ? free.filter(t => typeMatch(t.type, reqType)) : free;
+    const typeUnknown = reqType ? free.filter(t => !norm(t.type)).length : 0;   // عربيات بنوع غير مسجّل — بتتعدّ وتتعرض، مش بتتشال
+    const matchedType = matched.filter(t => typeOk.indexOf(t) >= 0);
     const ops = c.R.operations.filter(o => o.supplier === sp.code && o.status !== 'ملغاة');
     const same = ops.filter(o => norm(o.from_place) === from && norm(o.to_place) === to).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || ''));
     const addr = norm(sp.address || '');
     const prox = !!(from && addr && (addr.includes(from) || from.includes(addr)));
     const st = stats.get(sp.code);
     const cg = LG.carrier(sp);   // بند 526: رخصة النقل البري للناقل — نفس بوابة licgate اللي بتقفل النقلة
-    const r = { code: sp.code, name: sp.name, phone: sp.phone || '', address: sp.address || '', power: sp.power ?? 0, prox, trucks: trucks.length, trucks_free: free.length, matched_trucks: matched.length, trips: ops.length, route_trips: same.length, has_account: acc.has(sp.code), asked: mine.get(sp.code) || null, response_rate: st ? st.response_rate : null, avg_hours: st ? st.avg_hours : null, carrier_state: cg.state, carrier_days: cg.days ?? null, carrier_blocked: !cg.ok, carrier_why: cg.why || null };
+    const r = { code: sp.code, name: sp.name, phone: sp.phone || '', address: sp.address || '', power: sp.power ?? 0, prox, trucks: trucks.length, trucks_free: free.length, matched_trucks: matched.length, type_trucks: typeOk.length, matched_trucks_type: matchedType.length, trucks_type_unknown: typeUnknown, truck_types: [...new Set(trucks.map(t => t.type).filter(Boolean))].slice(0, 4), trips: ops.length, route_trips: same.length, has_account: acc.has(sp.code), asked: mine.get(sp.code) || null, response_rate: st ? st.response_rate : null, avg_hours: st ? st.avg_hours : null, carrier_state: cg.state, carrier_days: cg.days ?? null, carrier_blocked: !cg.ok, carrier_why: cg.why || null };
     if (seeS(u) && same.length && same[0].supplier_price != null) r.last_route = { total: same[0].supplier_price, date: same[0].start_date }; return r; });
-  out.sort((a, b) => (a.carrier_blocked - b.carrier_blocked) || (!!a.asked - !!b.asked) || ((b.matched_trucks > 0) - (a.matched_trucks > 0)) || ((b.prox ? 1 : 0) - (a.prox ? 1 : 0)) || ((b.power || 0) - (a.power || 0)) || (b.route_trips - a.route_trips) || (b.trucks_free - a.trucks_free) || (b.trips - a.trips) || a.name.localeCompare(b.name));
-  return { offer: offerHead(f, u), suppliers: out, max: MAX_PER_OFFER, publishable: out.filter(x => !x.asked && x.trucks > 0 && !x.carrier_blocked).length, carrier_blocked: out.filter(x => x.carrier_blocked).length };
+  out.sort((a, b) => (a.carrier_blocked - b.carrier_blocked) || (!!a.asked - !!b.asked) || ((b.matched_trucks_type > 0) - (a.matched_trucks_type > 0)) || ((b.matched_trucks > 0) - (a.matched_trucks > 0)) || ((b.prox ? 1 : 0) - (a.prox ? 1 : 0)) || ((b.power || 0) - (a.power || 0)) || (b.route_trips - a.route_trips) || (b.trucks_free - a.trucks_free) || (b.trips - a.trips) || a.name.localeCompare(b.name));
+  return { offer: offerHead(f, u), suppliers: out, max: MAX_PER_OFFER, publishable: out.filter(x => !x.asked && x.trucks > 0 && !x.carrier_blocked).length, publishable_typed: out.filter(x => !x.asked && x.trucks > 0 && x.type_trucks > 0 && !x.carrier_blocked).length, type_unknown: out.filter(x => !x.asked && x.trucks > 0 && !x.carrier_blocked).reduce((n, x) => n + (+x.trucks_type_unknown || 0), 0), carrier_blocked: out.filter(x => x.carrier_blocked).length };
 }
 
 // رد المورد: سعر أو اعتذار. يُستخدم من تطبيق المورد ومن الموظف الذي يسجّل الرد بالنيابة عنه.
