@@ -262,7 +262,7 @@ function convert(t, b, u, bad) {
     for (const x of list) {
       const price = Number(x.awarded_price != null && x.awarded_price !== '' ? x.awarded_price : x.unit_price) || null;
       // 2026-12-25 (SERVICE-STOP-NOT-ON-ALL-CREATION-PATHS): حارس واحد قبل الحفظ.
-      require('./createguard').guard(cl.code, u, {}, { value: Number(price) || 0, where: 'tenders.convert' });
+      require('./createguard').guard(cl.code, u, x || {}, { value: Number(price) || 0, where: 'tenders.convert' });   // شرط الدفع من سطر المناقصة
       const code = D.insert('offers', {
         date: start, client: cl.code, from_place: x.from_place || null, to_place: x.to_place || null,
         cargo: x.cargo || null, truck_type: x.truck_type || null, tons: x.tons || null,
