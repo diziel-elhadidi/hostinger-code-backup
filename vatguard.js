@@ -22,8 +22,17 @@ function parseSwitch(v) {
   return t === 'true' || t === '1' || t === 'نعم' || t === 'yes';
 }
 
-// السويتش العام (الافتراضي بس).
-function vatOn(s) { return parseSwitch((s || settingsOf()).vat_registered); }
+// السويتش العام (الافتراضي بس). بيقرا الصف من settings مباشرة — مش من كاش الإعدادات —
+// عشان أي كتابة على settings (من الإعدادات أو من سكربت) تبان فورًا ومفيش قيمة قديمة معلّقة.
+function vatOn(s) {
+  if (s && typeof s === 'object' && 'vat_registered' in s) return parseSwitch(s.vat_registered);
+  try {
+    const r = require('./db').db.prepare("SELECT v FROM settings WHERE k='vat_registered'").get();
+    if (!r || r.v == null) return false;
+    let v = r.v; try { v = JSON.parse(v); } catch (e) {}
+    return parseSwitch(v);
+  } catch (e) { return false; }
+}
 
 // اختيار الضريبة على البوليصة نفسها: 'yes' | 'no' | 'unset'.
 function bolChoice(op) {
