@@ -349,6 +349,7 @@ function convert(s, b, admin, bad) {
     if (s.agent && s.kind === 'supplier') D.db.prepare('UPDATE parties SET agent=? WHERE code=? AND agent IS NULL').run(s.agent, ref);   // المورد الذي جاء به وكيل يُحسب له
     D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
     if (s.kind === 'client') for (const r of reqsOf(s.id).reverse()) {   // الطلبات التجريبية تصبح طلبات فعلية، وكل طلب ينتظر موافقة الإدارة
+      require('./createguard').guard(ref, u, {}, { value: 0, where: 'onboard.signup_offers' });   // CREATE-GUARD-PATHS: طلبات الانضمام بتبقى طلبات فعلية
       const code = D.insert('offers', { date: K.todayISO(), client: ref, from_place: r.from_place, to_place: r.to_place, cargo: r.cargo, tons: r.tons, trucks_needed: r.trucks_needed || 1, status: 'جديد', notes: r.notes, deliver_by: r.deliver_by || null, approval: 'بانتظار الموافقة', source: 'تطبيق' }, user.username);   // UJ-CLIENT-05: آخر ميعاد تسليم من طلب المتقدم
       D.db.prepare('UPDATE signup_requests SET offer=? WHERE id=?').run(code, r.id);
     }
