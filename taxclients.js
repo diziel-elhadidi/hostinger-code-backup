@@ -68,6 +68,56 @@ function clientsCsv(data) {
 }
 
 
+// ---------------------------------------------------------------------------
+// UJ-TX-07 (2026-12-25): GET /api/tax/by-party — نفس تقرير الضريبة لكل عميل، لكن بالشكل اللي
+// شاشة الضرايب (`public/app.js` لوحة «تقرير ضريبي لكل عميل») بتنادي عليه فعلاً.
+// العيب اللي الملف ده بيقفله: الشاشة كانت بتنادي /api/tax/by-party والراوت مش موجود،
+// والغلط متبلّع في catch فاضي فاللوحة بتطلع فاضية بصمت.
+// المصدر واحد: نفس items() بتاع tax.js اللي التقرير التاني بيقرا منه — مفيش مصدر تاني للأرقام.
+//   GET /api/tax/by-party?month=YYYY-MM&cur=الجنيه
+//   { rows:[{party,client,party_name,tax_no,invoices,base,vat,rate,last}], totals:{invoices,base,vat,rate,clients} }
+function byParty(curArg, month, opts) {
+  const o = opts || {};
+  const mo = /^\d{4}-\d{2}$/.test(String(month || '')) ? String(month) : null;
+  const from = mo ? mo + '-01' : (String(o.from || '').slice(0, 10) || null);
+  const to = mo ? mo + '-31' : (String(o.to || '').slice(0, 10) || null);
+  const c = K.computeAll(); const allIts = items(c);
+  const curs = [...new Set([K.BASE, ...allIts.map((x) => x.cur)])]; const cur = curs.includes(curArg) ? curArg : K.BASE;
+  const par = c.maps.par || new Map();
+  const m = new Map();
+  const rowOf = (code, nm) => m.get(code) || m.set(code, { party: code, client: nm || code, party_name: nm || code, tax_no: '', invoices: 0, base: 0, vat: 0, rate: null, last: null }).get(code);
+  for (const x of allIts) {
+    if (x.cur !== cur) continue;
+    const d = String(x.date || c.today).slice(0, 10);
+    if (from && d < from) continue;
+    if (to && d > to) continue;
+    const p = par.get(x.party) || {};
+    const r = rowOf(x.party, x.party_name || p.name);
+    r.party_name = x.party_name || p.name || r.party_name;
+    r.client = r.party_name;
+    r.tax_no = p.tax_no || p.national_id || r.tax_no || '';
+    r.invoices++; r.base = round2(r.base + N(x.base)); r.vat = round2(r.vat + N(x.vat));
+    if (!r.last || d > r.last) r.last = d;
+  }
+  const rows = [...m.values()].map((r) => Object.assign(r, { rate: r.base ? round2((r.vat / r.base) * 100) : null }))
+    .filter((r) => r.vat !== 0 || r.invoices > 0)
+    .sort((a, b) => b.vat - a.vat || String(a.party_name).localeCompare(String(b.party_name), 'ar'));
+  const totals = rows.reduce((a, r) => ({ invoices: a.invoices + r.invoices, base: round2(a.base + r.base), vat: round2(a.vat + r.vat) }), { invoices: 0, base: 0, vat: 0 });
+  totals.rate = totals.base ? round2((totals.vat / totals.base) * 100) : null;
+  totals.clients = rows.length;
+  return { currency: cur, currencies: curs, month: mo, from: from || null, to: to || null, rows, totals, count: rows.length };
+}
+
+// راوت /api/tax/by-party — نفس بوابة القراءة بتاعة التقرير التاني (إدارة وحسابات بس).
+async function routeByParty(ctx) {
+  const { res, url, method, u, send, forbid, nf } = ctx;
+  const role = String((u && u.role) || '');
+  if (!READ.includes(role)) throw forbid('تقرير الضريبة لكل عميل للإدارة والحسابات فقط');
+  if (method !== 'GET') throw nf('مسار تقرير الضريبة للقراءة فقط');
+  const q = (k) => (url && url.searchParams.get(k)) || null;
+  return send(res, 200, byParty(q('cur'), q('month'), { from: q('from'), to: q('to') })), true;
+}
+
 const READ = ['accountant', 'admin', 'executive', 'fin_mgr', 'acc_mgr', 'reviewer'];
 
 async function route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf }) {
@@ -96,4 +146,4 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   return send(res, 200, data), true;
 }
 
-module.exports = { clients, clientsCsv, MAX_ROWS, route, READ };
+module.exports = { clients, clientsCsv, byParty, routeByParty, MAX_ROWS, route, READ };
