@@ -257,12 +257,17 @@ function buildSnapshot(trip, extra) {
   // 2026-12-07: جدول operations مفيهوش client / from_place / to_place / cargo — دي على العرض المرتبط (offers).
   // من غير الدمج ده البوليصة بتطلع فاضية (اسم الشاحن والمسار والصنف) وكل شروط الطباعة بتفضل مفتوحة.
   let _distFromOffer = false;   // المسافة قادمة من عرض السعر لا من النقلة — لتُطبع بتسميتها
+  // 2026-12-25 (OFFER-READ-SILENT — قرار main): الفشل في قراءة عرض السعر ما يعديش في السكوت.
+  //   الـcatch الفاضي كان بيسيب النقلة من غير بيانات العرض، والبوليصة تتطبع بأرقام/شروط ناقصة على مستند بيروح للعميل.
+  //   القرار: سبب منع صريح في snapshot.missing (نفس نمط policyGate/declaredValueGate) — منع طباعة، مش ٥٠٠ في نص الطباعة.
+  let _offerReadErr = null;
   try {
     const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
     if (OF) { const own = {}; for (const k of Object.keys(trip)) if (trip[k] != null && trip[k] !== '') own[k] = trip[k]; trip = Object.assign({}, OF, own);
       if (own.distance_km == null && trip.distance_km != null && String(trip.distance_km).trim() !== '') _distFromOffer = true; }
-  } catch (e) {}
+  } catch (e) { _offerReadErr = (e && e.message) ? String(e.message) : String(e || 'ERR'); }
   const missing = [];
+  if (_offerReadErr) missing.push('offer.read (قراءة عرض السعر المرتبط بالنقلة فشلت: ' + _offerReadErr.slice(0, 120) + ') — البوليصة ماتتطبعش بأرقام ناقصة');
   const look = (table, code) => {
     if (!code) return null;
     if (extra[table]) return extra[table];
