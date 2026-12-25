@@ -33,5 +33,12 @@ const mkOffer = () => H.D.insert('offers', { date: '2026-12-26', client: CL, fro
   const r1 = await put({ notes: 'طلب من غير سعر' });
   H.ok('OFFER-BASIS · من غير سعر ⇒ بيعدّي', r1.status === 200, r1.status + ' ' + String(r1.body).slice(0, 140));
 
+  // ٥) القايمة والأساس من الإعدادات: كيلو أساسه للطن ⇒ بيعدّي وبيرجع السعر × الطن
+  H.D.setSetting('price_units', { 'طن': 'للطن', 'بالتة': 'للبالتة', 'عربية': 'للنقلة', 'كيلو': 'للطن', 'متر': null, 'م3': null, 'لتر': null });
+  const r5 = await put({ price: 1000, unit: 'كيلو' });
+  H.ok('OFFER-BASIS · بعد ما الإعداد خلّى «كيلو» للطن ⇒ بيعدّي', r5.status === 200, r5.status + ' ' + String(r5.body).slice(0, 140));
+  const PL2 = require('../pricelayer');
+  H.ok('OFFER-BASIS · الأساس من الإعدادات: كيلو = ١٠٠٠ × ١٠', PL2.normalizePrice({ price: 1000, tons: 10, unit: 'كيلو' }) === 10000, PL2.normalizePrice({ price: 1000, tons: 10, unit: 'كيلو' }));
+
   H.done();
 })().catch((e) => { console.log('FAIL ' + (e && e.stack || e)); process.exit(1); });
