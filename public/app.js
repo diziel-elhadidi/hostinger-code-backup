@@ -13515,6 +13515,31 @@ function expHint(node, v) {   // شريط تحذير تحت حقل التاري�
   node.addEventListener('change', paint); node.addEventListener('input', paint); paint();
   return box;
 }
+// UI-165 (قرار محمد ٢٥ ديسمبر): المالك ماكانش شايف اقتراحات الوكيل على الويب — المسار portal/truck-requests
+//   كان موجود على السيرفر ومحدش بينادي عليه. البوكس ده بيعرض الطلبات ويقبل/يرفض (الرفض بسببه).
+function ownerTruckRequestsBox() {
+  const box = h('div', { class: 'panel', style: 'margin:8px 0' }, h('div', { class: 'muted' }, 'جاري تحميل اقتراحات الوكلاء…'));
+  const draw = async () => {
+    let r = null; try { r = await api('portal/truck-requests'); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+    const rows = (r && r.requests) || []; const pend = rows.filter((x) => String(x.status || '') === 'pending');
+    if (!rows.length) { box.replaceChildren(); box.style.display = 'none'; return; }
+    box.style.display = '';
+    const card = (x) => {
+      const acc = h('button', { class: 'btn gold sm' }, 'اقبل'), rej = h('button', { class: 'btn ghost sm' }, 'ارفض');
+      acc.onclick = async () => { if (!await askConfirm('تقبل اقتراح الوكيل وتتسجل العربية على حسابك؟')) return;
+        try { await api('portal/truck-requests/' + x.id + '/accept', { method: 'POST', body: {} }); toast('اتقبل الاقتراح'); await draw(); } catch (e) { toast(tr(e.message), true); } };
+      rej.onclick = async () => { const why = await askText('سبب الرفض (هيوصل للوكيل):', '', { required: true, ok: 'ارفض' }); if (why === null) return;
+        try { await api('portal/truck-requests/' + x.id + '/reject', { method: 'POST', body: { reason: why } }); toast('اترفض — الوكيل هيعرف السبب'); await draw(); } catch (e) { toast(tr(e.message), true); } };
+      return h('div', { style: 'border:1px solid #eef1f5;border-radius:10px;padding:8px;margin-bottom:8px' },
+        h('b', {}, (x.truck && (x.truck.plate || x.truck.code)) || x.truck_code || 'عربية'),
+        h('div', { class: 'muted', style: 'font-size:12px;margin:4px 0' }, [x.agent_name || x.agent, x.type || (x.truck && x.truck.type), x.created_at ? String(x.created_at).slice(0, 10) : ''].filter(Boolean).join(' · ')),
+        String(x.status || '') === 'pending' ? h('div', { class: 'dz-acts' }, acc, rej) : dzBadge(x.status === 'accepted' ? 'مقبول' : x.status === 'rejected' ? 'مرفوض' : x.status, x.status === 'accepted' ? 'green' : x.status === 'rejected' ? 'red' : 'grey'));
+    };
+    box.replaceChildren(h('h4', { style: 'margin:0 0 8px' }, 'اقتراحات الوكلاء على عربياتك (' + pend.length + ' مستنية قرارك)'), rows.slice(0, 20).map(card));
+  };
+  draw();
+  return box;
+}
 async function portalTrucks() {
   const hm = PORTAL.home;
   if (!hm) return portalShell('trucks', h('h1', { class: 'dz-h1' }, 'عربياتي'), h('div', { class: 'panel' }, h('p', { class: 'err' }, 'تعذر جلب بيانات شاحناتك الآن.'), h('button', { class: 'btn', onclick: () => { PORTAL.home = null; portalRoute(); } }, 'جرّب تاني')));
@@ -13523,6 +13548,7 @@ async function portalTrucks() {
   const canAdd = !!(L && hm.perms && hm.perms.fleet);
   const add = canAdd ? h('button', { class: 'btn', onclick: () => truckNewForm() }, icon(IC.plus, 18), h('span', {}, 'ضيف عربية')) : null;
   const head = ['الكود', 'لوحة الرأس', 'المقطورة', 'النوع', 'الحالة', 'الاعتماد', 'التراخيص', 'أقرب انتهاء', ''].map(x => h('th', {}, x));
+  const reqBox = (hm.kind === 'owner') ? ownerTruckRequestsBox() : null;   // UI-165: اقتراحات الوكلاء للمالك
   const rows = T.map(t => h('tr', { style: 'cursor:pointer', onclick: () => truckFile(t.code) },
     h('td', {}, h('b', {}, t.code)),
     h('td', {}, t.head_plate || '—'),
@@ -13543,7 +13569,7 @@ async function portalTrucks() {
     h('div', { class: 'p-list' }, soon.map(t => h('div', { class: 'ship', style: 'cursor:pointer', onclick: () => truckFile(t.code) },
       h('div', { class: 'ship-h' }, h('b', {}, t.head_plate || t.code), t.days_left < 0 ? h('span', { class: 'badge', style: 'background:var(--id-bad-bg);color:var(--bad)' }, 'منتهٍ من ' + Math.abs(t.days_left) + ' يوم') : h('span', { class: 'badge', style: 'background:var(--id-warn-bg);color:var(--warn-fg)' }, 'فاضل ' + t.days_left + ' يوم')),
       h('div', { class: 'muted' }, ['أقرب انتهاء: ' + fmtDate(t.nearest_exp), t.type || ''].filter(Boolean).join(' • ')))))) : null;
-  portalShell('trucks', h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, `عربياتي (${T.length})`), h('span', { class: 'sp' }), add),
+  portalShell('trucks', reqBox, h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, `عربياتي (${T.length})`), h('span', { class: 'sp' }), add),
     h('p', { class: 'muted', style: 'margin-top:-4px' }, 'اضغط على أي شاحنة لفتح ملفها: البيانات، المستندات، الرخصة، المقطورة، السائق، والرحلات.'),
     soonBox, lkPending(lk), body);
 }
