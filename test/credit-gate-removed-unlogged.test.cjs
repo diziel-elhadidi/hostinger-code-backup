@@ -65,9 +65,13 @@ const off = CG.setGateOff(true, 'qa-gate');
 t.ok(!!off && off.credit_gate_off === 'on' && CG.gateOff() === true, 'تعطيل البوابة من الإعدادات بيتحفظ (credit_gate_off=on)', JSON.stringify(off));
 const dis = (() => { try { return D.db.prepare("SELECT action FROM audit WHERE action='credit_gate_disabled' ORDER BY id DESC LIMIT 1").get(); } catch (e) { return null; } })();
 t.ok(!!dis, 'تحويل الإعداد نفسه متسجل في التدقيق (credit_gate_disabled)', dis && dis.action);
-// على ٦٤f7cf41: check() مش بتقرا علامة التعطيل — يعني العلامة لوحدها مابتفتحش البوابة.
+// ٢٦ ديسمبر ٢٠٢٦ (كوميت 191fa9ea — سدّ فراغ البوابة المطفية): check() بقت بتقرا علامة التعطيل.
+// على ٦٤f7cf41 كانت العلامة مابتعملش حاجة على مسار القبول (فراغ). دلوقتي: العلامة مطفية ⇒ العرض
+// بيعدّي (blocked=false · mode=off) — بس التخطي مسجّل في التدقيق، فمفيش تعدية صامتة.
 const zOff = CG.check('CG-OF-ZERO-CREDIT');
-t.ok(!!zOff && zOff.blocked === true && zOff.ok === false, 'علامة التعطيل لوحدها مابتعدّيش العرض — مفيش تعدية صامتة', JSON.stringify({ blocked: zOff && zOff.blocked }));
+t.ok(!!zOff && zOff.blocked === false && zOff.ok === true && zOff.mode === 'off', 'علامة التعطيل بتعدّي العرض (blocked=false · mode=off)', JSON.stringify({ blocked: zOff && zOff.blocked, mode: zOff && zOff.mode }));
+const zSkip = (() => { try { return D.db.prepare("SELECT action FROM audit WHERE action='credit_gate_skip' ORDER BY id DESC LIMIT 1").get(); } catch (e) { return null; } })();
+t.ok(!!zSkip, 'التخطي مسجّل في التدقيق (credit_gate_skip) — مفيش تعدية صامتة', zSkip && zSkip.action);
 CG.setGateOff(false, 'qa-gate');
 t.ok(CG.gateOff() === false, 'الرجوع للافتراضي: البوابة شغالة تاني', '');
 
