@@ -70,7 +70,7 @@ ok(/الضريبة لكل عميل/.test(box) && /الرقم الضريبي/.tes
 
 // ٩) التوصيل: راوت + قايمة + بطاقة التقارير + تحميل الموديول
 ok(/k === 'taxclients'\) await pageTaxClients\(main\)/.test(APP), 'الراوت موصّل');
-ok(/\['taxclients', 'الضريبة لكل عميل'\]/.test(APP), 'الشاشة في القايمة');
+ok(/\['taxclients', 'الضريبة لكل عميل'(?:\]|,)/.test(APP), 'الشاشة في القايمة');   // ٢٦ ديسمبر: السطر بقى ٣ عناصر (وصف) بعد 130f361f — التيست كان بيدوّر على مصفوفة عنصرين بالحرف
 ok(/'taxclients', 'الضريبة لكل عميل',/.test(APP), 'البطاقة في التقارير');
 ok(HTML.indexOf('/taxclients-ui.js') > -1 && HTML.indexOf('/taxclients-ui.js') < HTML.indexOf('/app.js'), 'الموديول بيتحمّل قبل app.js');
 

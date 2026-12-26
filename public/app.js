@@ -13352,6 +13352,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   accs.push(accMoney, accPay); paneA.append(accMoney, accPay);
   paneA.insertBefore(strip, paneA.firstChild);
   const panes = [paneA];   // الشاشة التانية اتفضّت (paneB بقى قسم 4) — متتشالش
+  // UJ-ORDER-19-FORM-HARNESS: panes فيها شاشة واحدة، فـpanes[step-1] بترجّع undefined لأي خطوة فوق ١ —
+  // العنصر بيتشال بالـfilter والشاشة تختفي ويفضل div.err. activePane بترجّع الشاشة الوحيدة دايمًا.
+  const activePane = (step) => panes[Math.min(Math.max(1, Number(step) || 1), panes.length) - 1] || panes[0];
   {   // 2026-12-06 (رجريشن): كروت النقل في الرئيسية بتحدد النوع مسبقًا — التعبئة المسبقة رجعت للفورم الجديد
     const preT = PORTAL.reqType;
     if (preT && w.truck_type) w.truck_type.value = preT;   // الـ setter بيحوّل الأسماء القديمة للشجرة الجديدة
@@ -13533,7 +13536,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const t = modalEl.querySelector('h3'); if (t) t.textContent = REQ_STEPS.length < 2 ? 'طلب نقل جديد' : `طلب نقل جديد — ${REQ_STEPS[step - 1]} (${ARN(step)} من ${ARN(REQ_STEPS.length)})`;
     err.textContent = '';
     if (badge) badge.textContent = `طلب رقم ${draftCode} • ${draftStatus || 'مسودة'}`;
-    maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), waOrdBtn(), panes[step - 1], err].filter(Boolean));
+    maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), waOrdBtn(), activePane(step), err].filter(Boolean));
     const acts = modalEl.querySelector('.actions'); if (!acts) return;
     if (!hintTried) { hintTried = true; loadHint(); }
     const btns = [];
@@ -17366,7 +17369,15 @@ function glDraftPanel() {
       const badge = e.status === 'draft' ? 'مسودة' : e.status === 'pending' ? 'بانتظار الاعتماد' : e.status === 'reversed' ? 'معكوس' : 'مرحّل';
       const acts = h('span', { class: 'sp' });
       if (canWrite && e.status === 'draft') acts.append(
-        h('button', { class: 'btn sm gold', onclick: () => act(() => api('gl/entry/' + e.id + '/post', { method: 'POST' }), 'اترحّل القيد ' + e.no) }, 'ترحيل'),
+        h('button', { class: 'btn sm gold', onclick: async () => {
+          // UI-008: الترحيل نهائي — تأكيد صريح قبل التنفيذ بدل ضغطة واحدة (رقم القيد · المدين والدائن · الحسابات · نهائي)
+          const _dr = (e.lines || []).reduce((a, l) => a + glNum(l.debit), 0);
+          const _cr = (e.lines || []).reduce((a, l) => a + glNum(l.credit), 0);
+          const _ln = (e.lines || []).map((l) => (l.account_code || '') + ' مدين ' + fmtNum(l.debit, 2) + ' / دائن ' + fmtNum(l.credit, 2)).join(' · ');
+          const okGo = await askConfirm('ترحيل القيد ' + e.no + ' نهائي؟ — مدين ' + fmtNum(_dr, 2) + ' · دائن ' + fmtNum(_cr, 2) + ' · الحسابات: ' + _ln + '. الترحيل نهائي — التصحيح بقيد عكسي مش حذف.', 'رحّل نهائي', true);
+          if (!okGo) return;
+          act(() => api('gl/entry/' + e.id + '/post', { method: 'POST' }), 'اترحّل القيد ' + e.no);
+        } }, 'رحّل نهائي'),
         h('a', { class: 'btn ghost sm', href: '#/journal/new/' + e.id, style: 'margin-inline-start:6px' }, 'تعديل'),
         h('button', { class: 'btn ghost sm', style: 'margin-inline-start:6px', onclick: async () => { if (!await askConfirm('تحذف المسودة ' + e.no + '؟')) return; act(() => api('gl/entry/' + e.id + '/delete', { method: 'POST' }), 'حُذفت المسودة'); } }, 'حذف'));
       if (canWrite && e.status === 'pending') acts.append(h('button', { class: 'btn sm gold', onclick: () => act(() => api('gl/entry/' + e.id + '/post', { method: 'POST' }), 'اعتُمد القيد ' + e.no) }, 'اعتماد'));

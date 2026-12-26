@@ -213,7 +213,12 @@ function mine(partyCode) {
 // ---------- الحسابات ----------
 function queue(status) {
   up();
-  try { expireConfirms(); } catch (e) { console.error('paytransfer expire tick: ' + ((e && e.message) || e)); }   // الفشل مش صامت (شوف expireConfirms)
+  let _exp = 0;
+  try { _exp = expireConfirms(); } catch (e) { _exp = -1; console.error('paytransfer expire tick: ' + ((e && e.message) || e)); }
+  if (_exp === -1) {   // PAYTRANSFER-EXPIRE-ZERO: فشل الفحص بيتسجل تحذير صريح مش بيتبلع
+    try { D.audit('system', 'client_transfer_expire_queue_warn', 'client_transfers', null, { note: 'expireConfirms failed — التحويلات المعلّقة لسه محتاجة فحص', hours: CONFIRM_HOURS() }); } catch (e) { }
+    try { require('./procsafe').note('client_transfer_expire_queue_warn', new Error('expireConfirms failed'), { where: 'paytransfer.queue' }); } catch (e) { }
+  }
   const st = status && status !== 'all' ? String(status) : PENDING;
   const rows = D.db.prepare('SELECT * FROM client_transfers WHERE status=? ORDER BY id ASC LIMIT 200').all(st);
   return rows.map((r) => {
@@ -426,10 +431,13 @@ function expireConfirms() {
     return rows.length;
   } catch (e) {
     // 2026-12-25 (PAYTRANSFER-EXPIRE-SILENT): كان بيرجّع 0 = «صفر تحويلات منتهية» في السكوت،
-    // فتحويلات معلّقة تفضل معلّقة بلا رفض ولا أثر. الفشل بيتسجل في audit وبيطلع — مش رقم كدب.
+    // فتحويلات معلّقة تفضل معلّقة بلا رفض ولا أثر.
+    // ٢٦ ديسمبر ٢٠٢٦ (PAYTRANSFER-EXPIRE-ZERO): الرمي كان بيوقّع المستدعي — بقى -1 = «الفحص نفسه فشل»،
+    // وده مش رقم كدب: 0 = اتنفّذ ومفيش حاجة انتهت · -1 = الفحص وقع. مسجّل في audit وprocsafe وstderr.
     try { D.audit('system', 'client_transfer_expire_failed', 'client_transfers', null, { error: String((e && e.message) || e).slice(0, 200) }); } catch (x) { }
+    try { require('./procsafe').note('client_transfer_expire_failed', e, { where: 'paytransfer.expireConfirms' }); } catch (x) { }
     console.error('paytransfer expireConfirms: ' + ((e && e.message) || e));
-    throw e;
+    return -1;
   }
 }
 
