@@ -199,7 +199,7 @@ console.log(miss.join(" "));
 ' 2>/dev/null)
 if [ -n "$DEPS_MISSING" ]; then
   log "DEPS_MISSING $DEPS_MISSING"
-  g checkout -f "$PREV" -- . || log "TEST_ROLLBACK_CHECKOUT_FAILED"
+  g reset --hard "$PREV" || log "TEST_ROLLBACK_CHECKOUT_FAILED"
   exit 1
 fi
 log "DEPS_OK"
@@ -213,7 +213,7 @@ DRQ=$($NODE "$SELF/disk-require-check.js" "$LIVE" $DISKF 2>&1); DRQ_RC=$?
 printf '%s\n' "$DRQ" | while IFS= read -r l; do [ -n "$l" ] && log "$l"; done
 if [ "$DRQ_RC" -ne 0 ]; then
   log "ABORT_DISK_REQUIRE — رجوع قبل أي restart"
-  g checkout -f "$PREV" -- . || log "ROLLBACK_CHECKOUT_FAILED"
+  g reset --hard "$PREV" || log "ROLLBACK_CHECKOUT_FAILED"
   bash "$HOME/private-backups-diziel/tools/restart-verified.sh" dashboard --force "rollback after disk-require abort" >/dev/null 2>&1 || log "RESTORE_RESTART_FAILED"
   exit 1
 fi
