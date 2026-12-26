@@ -742,7 +742,7 @@ function kaVolumeTiers(list) {
 function kaDiscount(volumeEgp, tiers) {
   const list = kaVolumeTiers(tiers);
   const v = Math.max(0, +volumeEgp || 0);
-  if (!list.length) return { pct: 0, tier: null, tiers: [], note: 'شرائح الحجم محتاجة قرار محمد — مفيش خصم بيتطبق لحد ما تتسجل' };
+  if (!list.length) return { pct: 0, tier: null, tiers: [], note: 'شرائح الحجم مؤجلة بقرار محمد ٢٦ ديسمبر (268427289) — صفر لحد التشغيل، وتتفعّل بعد أول شهر شغل حقيقي بأرقام من التشغيل' };
   let hit = null; for (const t of list) if (v >= t.from_egp) hit = t;
   return { pct: hit ? hit.pct : 0, tier: hit, tiers: list, note: hit ? `حجم ${v.toLocaleString('en-US')} ج.م → شريحة من ${hit.from_egp.toLocaleString('en-US')} بخصم ${hit.pct}%` : 'الحجم أقل من أول شريحة — مفيش خصم' };
 }
