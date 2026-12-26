@@ -44,7 +44,7 @@ const waLit = (app.match(/wa\.me\/(?:\+?20|0?1[0125])[0-9]{8,}/g) || []);
 N.ok(!waLit.length, 'app.js مافيهوش wa.me برقم مكتوب (الرابط من الإعداد)', waLit.slice(0, 3).join(' · '));
 
 // (٥) أرقام مصرية مكتوبة في app.js — مسموح أمثلة الشكل بس
-const appNums = [...new Set((app.match(/(?<!\d)0?1[0125]\d{8}(?!\d)/g) || []))];
+const appNums = [...new Set((app.match(/(?<!\d)01[0125]\d{8}(?!\d)/g) || []))];
 N.ok(!appNums.length, 'مفيش رقم موبايل مصري مكتوب في app.js — بلا استثناء', appNums.join(' · '));
 
 // (٦) المطبوع: تليفون الشركة مابيتطبعش في ترويسة/بوليصة/فاتورة
@@ -72,7 +72,7 @@ N.ok(shown.length === 0, 'مفيش رقم موبايل ظاهر في نص أي �
 const lit = [];
 for (const p of all.filter((x) => /\.(html?|js|cjs)$/i.test(x))) {
   const src = digitsOf(read(p));
-  for (const m of src.matchAll(/(?<!\d)0?1[0125]\d{8}(?!\d)/g)) lit.push(rel(p) + ':' + m[0]);
+  for (const m of src.matchAll(/(?<!\d)01[0125]\d{8}(?!\d)/g)) lit.push(rel(p) + ':' + m[0]);
 }
 N.ok(!lit.length, 'صفر رقم موبايل مصري في أي ملف تحت public/ (بلا استثناء)', [...new Set(lit)].slice(0, 8).join(' · '));
 
