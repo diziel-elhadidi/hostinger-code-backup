@@ -123,7 +123,7 @@ const SCHEMA_FILE = path.join(__dirname, 'prod-schema-1226.sql');
 // 20261225-snapshot-trip-rates.sql (متجاوَز: بيعمل INSERT في op_split ⇒ القالب مايبقاش صفر صفوف؛ اتقسم لـmig-op-split + mig-snapshot-trip-rates-1226).
 const MIGRATIONS = [
   'mig-op-split-1226.sql',                      // ١) جدول op_split
-  'mig-schema-1226.sql',                        // ٢) ٦ جداول + ٤ indexes + ٨ أعمدة
+  'mig-schema-1226.sql',                        // ٢) ١٨ جدول + ٤ indexes + ٨ أعمدة
   'mig-ratios-cases-1226.sql',                  // ٣) نسب sales_layer.cases (UPDATE — صفر أثر على قالب فاضي)
   'mig-snapshot-trip-rates-1226.sql',           // ٤) صفر SQL (الشق الجدولي في mig-op-split)
   '2026-12-25-owner-accounts-approved-by2.sql', // ٥) owner_pay_accounts.approved_by2

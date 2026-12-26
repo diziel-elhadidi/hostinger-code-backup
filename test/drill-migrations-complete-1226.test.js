@@ -62,7 +62,7 @@ ok(!seed.MIGRATIONS.includes('20261224-agent-comm-2pct.sql'), 'agent-comm-2pct �
   const db = new DatabaseSync(T, { readOnly: true });
   const has = (type, name) => db.prepare("SELECT count(*) c FROM sqlite_master WHERE type=? AND name=?").get(type, name).c === 1;
   const col = (t, c) => db.prepare("SELECT count(*) c FROM pragma_table_info(?) WHERE name=?").get(t, c).c === 1;
-  for (const t of ['payment_receipts', 'payment_receipt_counters', 'share_links', 'client_employees', 'op_split', 'docs_gate_approved', 'license_alert_log']) ok(has('table', t), 'جدول موجود: ' + t);
+  for (const t of ['payment_receipts', 'payment_receipt_counters', 'share_links', 'client_employees', 'op_split', 'docs_gate_approved', 'license_alert_log', 'comp_approvers', 'comp_caps', 'comp_policy', 'conflict_declarations', 'dash_stall_alerts', 'gov_meetings', 'gov_meeting_decisions', 'inv_prospects', 'investor_access', 'partner_share_history', 'profit_distributions', 'quote_price_approvals']) ok(has('table', t), 'جدول موجود: ' + t);
   for (const i of ['payment_receipts_client', 'payment_receipts_status', 'ix_share_links_op', 'ix_client_employees_client']) ok(has('index', i), 'index موجود: ' + i);
   for (const c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp', 'dwell_fee_approved_by', 'dwell_fee_approved_at']) ok(col('operations', c), 'عمود موجود: operations.' + c);
   ok(col('supplier_change_requests', 'decision_note'), 'عمود موجود: supplier_change_requests.decision_note');
