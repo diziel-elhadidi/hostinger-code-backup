@@ -1079,8 +1079,10 @@ let _tfBusy = false;
 // كان بيخفي كل الصفوف التجريبية (كل صفوف برود is_test=1) فتظهر شاشات العمليات والتقارير فاضية وأرقامها صفر.
 // الصف التجريبي يظهر بشارة «تجريبي» بدل ما يختفي — الشارة في public/app.js (tag-test) وفي القوايم العامة.
 function _forceFilterAllowed() {
-  if (process.env.FORCE_TEST_FILTER !== '1') return false;
-  try { return require('./envguard').envOfCode(__dirname) === 'test'; } catch (e) { return false; }
+  // قرار محمد ٢٦ ديسمبر (268521746): نفس فلتر التيست يشتغل على برود افتراضيًا.
+  // الإطفاء بمفتاح صريح FORCE_TEST_FILTER=0 (kill switch)، والاستثناء المقصود عبر D.withTest() أو show_test=1 للأدمن.
+  if (process.env.FORCE_TEST_FILTER === '0') return false;
+  return true;
 }
 function testFilterOn() {
   if (_tfOn !== null) return _tfOn;
@@ -1117,7 +1119,7 @@ function _findTableRefs(text) {
     const startName = j;
     while (j < low.length && /[a-z0-9_]/.test(low[j])) j++;
     const tbl = low.slice(startName, j);
-    if (!TEST_FILTER_TABLES.includes(tbl)) continue;
+    if (!tableHasIsTest(tbl)) continue;   // قرار 268521746: الفحص بالعمود الفعلي، مش بقايمة مكتوبة بالإيد
     if (quote && (low[j] === '"' || low[j] === '`' || low[j] === ']')) j++;
     refs.push({ kw: low.slice(i, i + 4), tbl, kwAt: i, nameEnd: j });
     i = j - 1;
