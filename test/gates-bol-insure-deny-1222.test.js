@@ -1,8 +1,9 @@
 'use strict';
-// test/gates-bol-insure-deny-1222.test.js — 2026-12-22 (قرار محمد): بوابتين كانت مطفية على برود
-// لأن مفتاحها مش موجود في الإعدادات: bol_driver_joint_sig_gate وinsure_policy_gate.
-// القاعدة: الغياب = منع، والقيمة بتتقرا boolean مش نص.
-// الفحصين بيثبتوا الحالتين: اللي لازم يترفض واللي لازم يعدي، على نفس الكود.
+// test/gates-bol-insure-deny-1222.test.js — ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:١٩ص، بند INS-POLICY-OPTIONAL):
+// القاعدة الحالية: **رقم وثيقة تأمين الناقل اختياري** — لو موجود بيتكتب في البوليصة، ولو مش موجود التحميل بيمشي.
+// البوابة القديمة اللي كانت بتمنع التحميل بسببه اتشالت (commit 4757f932) والقرار اللي كانت منسوبة له مش موجود.
+// بوابة إخطار شركة التأمين **مش في النشرة دي** — بند منع إطلاق منفصل اسمه INSURER-NOTICE-GATE (قبل أول عميل حقيقي).
+// الملف ده بيثبت: (أ) بوابة التوقيع المشترك لسه شغالة بقواعدها، (ب) رقم وثيقة الناقل مابيمنعش تحميل بأي قيمة للمفتاح.
 const path = require('node:path'); const fs = require('node:fs');
 const DIR = path.join(__dirname, '..', '.testdata-bolinsure1222');
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
@@ -15,7 +16,6 @@ if (egPath) require.cache[egPath] = { id: egPath, filename: egPath, loaded: true
 
 const D = require('../db');
 const BOL = require('../bol');
-const INS = require('../insure');
 
 let pass = 0, fail = 0;
 const t = (l, f) => { try { f(); console.log('✓ ' + l); pass++; } catch (e) { console.log('✗ ' + l + ' — ' + e.message); fail++; } };
@@ -33,7 +33,7 @@ const mkBol = (op) => {
   return Number(r.lastInsertRowid);
 };
 
-// ===== ١) تحميل من غير بوليصة: المفتاح غايب = منع =====
+// ===== ١) بوابة التوقيع المشترك للسواق (زي ما هي — قاعدة ٢٢ ديسمبر) =====
 clear('bol_driver_joint_sig_gate');
 t('غياب المفتاح: تحميل من غير بوليصة = مرفوض', () => {
   const r = BOL.jointSigOk(OP);
@@ -62,38 +62,42 @@ t('نص "true" = شغالة (منع) — النص بيتقرا مش بيتجاه
   if (r.ok !== false) throw new Error('النص "true" اتحسب مطفّي: ' + JSON.stringify(r));
 });
 
-// ===== ٢) البوليصة من غير رقم وثيقة تأمين الناقل =====
+// ===== ٢) رقم وثيقة تأمين الناقل اختياري (INS-POLICY-OPTIONAL — ٢٦ ديسمبر ٢٠٢٦) =====
+const OPEN_OPTS = () => ({ lawyer_draft: false, broker_reg_ready: true, vat_base: { ok: true } });
+const INS_REASON = (r) => r.some((x) => /تأمين الناقل/.test(String(x)));
 clear('insure_policy_gate');
-t('غياب المفتاح: بوليصة من غير رقم وثيقة تأمين الناقل = سبب منع', () => {
-  if (INS.policyGateOn() !== true) throw new Error('البوابة مطفية مع غياب المفتاح');
-  const r = BOL.gateReasons({ truck: {} }, {});
-  if (!r.some((x) => /تأمين الناقل/.test(String(x)))) throw new Error('مفيش سبب تأمين: ' + JSON.stringify(r));
+t('من غير رقم وثيقة الناقل = مفيش منع (الرقم اختياري)', () => {
+  const r = BOL.gateReasons({ truck: {} }, OPEN_OPTS());
+  if (INS_REASON(r)) throw new Error('لسه بيمنع بسبب الرقم: ' + JSON.stringify(r));
+  if (r.length !== 0) throw new Error('أسباب تانية ظهرت والشروط كلها مقفولة: ' + JSON.stringify(r));
 });
-t('نفس الغياب: رقم الوثيقة مسجّل على العربية = السبب مش موجود', () => {
-  const r = BOL.gateReasons({ truck: { ins_policy_no: 'POL-2026-9' } }, {});
-  if (r.some((x) => /تأمين الناقل/.test(String(x)))) throw new Error('السبب ظهر والرقم مسجّل');
+t('برقم وثيقة مسجّل = برضه مفيش منع (الرقم بيتكتب لو موجود)', () => {
+  const r = BOL.gateReasons({ truck: { ins_policy_no: 'POL-2026-9' } }, OPEN_OPTS());
+  if (INS_REASON(r)) throw new Error('السبب ظهر والرقم مسجّل');
+  if (r.length !== 0) throw new Error('أسباب تانية ظهرت: ' + JSON.stringify(r));
 });
-// قرار محمد ٢٥ ديسمبر ٩:٠١ م: مفيش تحميل من غير رقم وثيقة تأمين الناقل — حتى لو insure_policy_gate='off'.
-// المفتاح مابقاش بيلغي المنع؛ الاستثناء على النقلة نفسها بس (bol_override + سبب متسجّل + مصرّح له).
-t('مفتاح «off» = المنع شغّال زي ما هو (off مابيلغيش البوابة)', () => {
-  set('insure_policy_gate', 'off');
-  const r = BOL.gateReasons({ truck: {} }, {});
-  if (!r.some((x) => /تأمين الناقل/.test(String(x)))) throw new Error('«off» لغى المنع — ممنوع بقرار محمد');
+t('قيمة المفتاح مالهاش أي تأثير: غياب / off / false / "true" = مفيش منع في الحالات كلها', () => {
+  const seen = [];
+  for (const v of ['__absent__', 'off', false, 'true', true]) {
+    if (v === '__absent__') clear('insure_policy_gate'); else set('insure_policy_gate', v);
+    const no = BOL.gateReasons({ truck: {} }, OPEN_OPTS());
+    const yes = BOL.gateReasons({ truck: { ins_policy_no: 'POL-2026-9' } }, OPEN_OPTS());
+    if (INS_REASON(no) || INS_REASON(yes)) seen.push(String(v));
+  }
+  if (seen.length) throw new Error('المفتاح لسه بيمنع عند: ' + JSON.stringify(seen));
 });
-t('false منطقية = المنع شغّال زي ما هو', () => {
-  set('insure_policy_gate', false);
-  const r = BOL.gateReasons({ truck: {} }, {});
-  if (!r.some((x) => /تأمين الناقل/.test(String(x)))) throw new Error('false لغى المنع');
-});
-t('نص "true" = منع', () => {
+t('المفتاح شغّال: بند «رقم الوثيقة» بيظهر في قايمة العرض بس، ومش سطر منع في gateReasons', () => {
   set('insure_policy_gate', 'true');
-  const r = BOL.gateReasons({ truck: {} }, {});
-  if (!r.some((x) => /تأمين الناقل/.test(String(x)))) throw new Error('«true» مامنعش');
+  const conds = BOL.gateConditions({ truck: {} }, OPEN_OPTS());
+  const has = conds.some((c) => c.key === 'insure_policy' && c.ok === false);
+  if (!has) throw new Error('بند insure_policy مش ظاهر في قايمة العرض مع المفتاح شغّال: ' + JSON.stringify(conds.map((c) => c.key)));
+  const reasons = BOL.gateReasons({ truck: {} }, OPEN_OPTS());
+  if (INS_REASON(reasons)) throw new Error('المفتاح شغّال ورجّع سطر منع للتحميل — المفروض عرض بس: ' + JSON.stringify(reasons));
+  clear('insure_policy_gate');
 });
-t('رقم الوثيقة مسجّل = مفيش سبب منع، حتى مع off', () => {
-  set('insure_policy_gate', 'off');
-  const r = BOL.gateReasons({ truck: { ins_policy_no: 'POL-2026-9' } }, {});
-  if (r.some((x) => /تأمين الناقل/.test(String(x)))) throw new Error('السبب ظهر والرقم مسجّل');
+t('بوابة إخطار شركة التأمين مش في الكود (بند INSURER-NOTICE-GATE منفصل)', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'bol.js'), 'utf8');
+  if (/require\(['"]\.\/insnotice['"]\)|ins_notice_at\s*=/.test(src)) throw new Error('لقيت كود بوابة إخطار في bol.js — المفروض صفر كود في النشرة دي');
 });
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
 try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {}
