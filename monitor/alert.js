@@ -9,7 +9,7 @@ const DEFAULT_DEDUPE_MIN = 60;   // 2026-12-22 (أمر main): مفيش تنبي�
 const DEFAULT_REMIND_MIN = 60;   // قرار محمد ٢٥ ديسمبر: التذكير كل ساعة (ALERT-THROTTLE-HOURLY) — والرقم بيتغلب من الإعدادات
 // فترة التذكير من الإعدادات (alert_remind_minutes) — تتعدل من غير نشر لو طلعت مزعجة
 function remindMinutes() {
-  try { const v = Number((require('./db').getSettings() || {}).alert_remind_minutes); if (Number.isFinite(v) && v > 0) return v; } catch (e) {}
+  try { const v = Number((require('../db').getSettings() || {}).alert_remind_minutes); if (Number.isFinite(v) && v > 0) return v; } catch (e) {}
   return DEFAULT_REMIND_MIN;
 }
 

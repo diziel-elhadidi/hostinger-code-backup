@@ -20,7 +20,7 @@ if (/\/ops-data$|\/domains\/dashboard\.diziel\.app\//.test(String(process.env.DA
   console.error('seed-map-demo: DATA_DIR بيشاور على برود (' + process.env.DATA_DIR + '). اطفي.');
   process.exit(1);
 }
-const D = require('./db');
+const D = require('../db');
 const OFFER = 'TEST-MAP-RQ-1';
 const PLATES = ['م ل ك ١١٢٣','ق و ر ٦٦٠٢','ب ه ج ٣٣٤٥','ط ف ش ٩٠٨١','ن ص ر ٤٤٧٧','ح م د ٥٢١٠','ك ر م ٧٧٣٦','ز ي ن ٢٢٠٤','ف ت ح ٨٨٥٩','ش ا ك ٣٣١٢','ج م ل ٦٦٤٨','د ل ع ١١٧٠','ت ا ج ٩٩٢٣','ص ب ر ٤٤٥٦','ع ل م ٧٧٨٩','غ ن م ٢٢١٣','ل ط ف ٥٥٦٧'];
 const ROUTES = [
