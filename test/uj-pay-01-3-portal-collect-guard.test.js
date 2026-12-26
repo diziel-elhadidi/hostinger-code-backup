@@ -12,7 +12,9 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x ? ' — 
 const portal = read('portal.js'), collect = read('collect.js'), srv = read('server.js');
 
 // ١) الحارس نفسه: افتراضي warn، و block بيرمي 400
-ok(/service_stop_mode: 'warn'/.test(collect), 'collect: الافتراضي warn (متغيّرش)');
+// ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٠٨ص): الافتراضي بقى منع (block) مش تحذير — التغيير ده قرار بمصدر
+// مكتوب في collect.js:26، مش تيست اتظبط عشان يعدّي.
+ok(/service_stop_mode: 'block'/.test(collect), 'collect: الافتراضي block (قرار محمد ٢:٠٨ص — كان warn)');
 ok(/e.status = 400; e.code = 'SERVICE_STOP'/.test(collect), 'collect: block = 400 بكود SERVICE_STOP');
 ok(collect.indexOf("audit(who, 'service_stop_warn'") > 0, 'collect: warn بيكتب صف تدقيق');
 
