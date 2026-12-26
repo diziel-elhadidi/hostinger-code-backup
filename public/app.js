@@ -728,7 +728,12 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
 const delWord = () => (L10N.lang === 'en' ? 'delete' : 'حذف');
 // ---------- واتساب ----------
 function waNum(v) { let d = arDigits(v).replace(/[^\d]/g, ''); if (d.startsWith('00')) d = d.slice(2); if (/^01\d{9}$/.test(d)) d = '2' + d; return /^\d{10,15}$/.test(d) ? d : ''; }
-function waLink(num, text) { const n = waNum(num); return n ? `https://wa.me/${n}${text ? '?text=' + encodeURIComponent(text) : ''}` : ''; }
+function waLink(num, text) {
+  const raw = String(num == null ? '' : num).trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw + (text ? (raw.indexOf('?') >= 0 ? '&' : '?') + 'text=' + encodeURIComponent(text) : '');
+  const n = waNum(raw); return n ? `https://wa.me/${n}${text ? '?text=' + encodeURIComponent(text) : ''}` : '';
+}
 // 2026-12-26 (قرار محمد): رقم تواصل ديزل مابيتكتبش في الكود — كله من إعداد واحد (واتساب الطوارئ)
 function coWa(src) { try { const s = (src || (S.meta && S.meta.settings) || {}); const c = s.contact || {}; return String(s.contact_whatsapp_url || c.whatsapp_url || s.emergency_whatsapp || '').trim(); } catch (e) { return ''; } }
 // زرار واتساب بالأيقونة (الرقم من إعداد واتساب الشركة، ولو فاضي من رقم الشركة)
@@ -15585,11 +15590,11 @@ function dz2faSoft(node) {
     // قرار محمد 7 ديسمبر: التحقق بخطوتين إجباري للعميل — مفيش «بعدين» ومفيش إخفاء محلي
     const key = 'dz2faSoft:' + String(u.username || '');
     const host = node.querySelector ? (node.querySelector('.dz-main, .p-main') || node) : node;
-    const waNum = String(coWa()).replace(/\D/g, '');   // رقم الدعم من ميتا الحساب
+    const waHref = waLink(coWa(), '');   // رابط الدعم من الإعداد — رابط كامل أو رقم
     host.prepend(h('div', { class: 'panel dz-2fa-banner', style: 'border-inline-start:4px solid #8A8F98;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px' },
       h('span', {}, 'فعّل التحقق بخطوتين لحماية حسابك. خطوة واحدة، ولن يُطلب منك كل مرة على نفس الجهاز.'),
       h('button', { class: 'btn ghost sm', onclick: () => { location.hash = '#/my2fa'; } }, 'فعّل دلوقتي'),
-      waNum ? h('a', { class: 'btn ghost sm', href: 'https://wa.me/' + waNum, target: '_blank', rel: 'noopener' }, 'تعذر التفعيل الآن — تواصل معنا') : null));
+      waHref ? h('a', { class: 'btn ghost sm', href: waHref, target: '_blank', rel: 'noopener' }, 'تعذر التفعيل الآن — تواصل معنا') : null));
   } catch (e) {}
 }
 function mount(node, top) { document.body.classList.add('brand', 'lx'); themeApply(); hideSplash(); dz2faSoft(node); $('#app').replaceChildren(node); sideApply(); if (top) window.scrollTo(0, 0); }
