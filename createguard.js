@@ -32,17 +32,14 @@ function guard(partyCode, u, input, opts) {
   // ٢٥ ديسمبر ١١:٣٦م (مراجعة كلود + أمر محمد): شرط الدفع بيتقرا من الطلب نفسه.
   // قبل كده البوابة كانت بتعدّي الكاش بس لو payTerms جاي كبارامتر من المنادي، ومفيش مسار من الـ٩ بيبعته
   // ⇒ عميل حده صفر وبيدفع كاش كان بيترفض. المصدر: جسم الطلب (pay_terms أو payTerms).
+  // ٢٦ ديسمبر ٢٠٢٦ (UJ-PLAN-14 · قرار محمد، رسالة 266359115): طريقة السداد **من السيرفر بس**.
+  // الجسم (input.pay_terms / payTerms) ميتقراش هنا خالص — عميل حده صفر كان بيكتب «كاش» ويعدّي البوابة.
+  // اللي بيوصل: opts.payTerms المحسوبة على السيرفر (srvpayterms: شروط الشركة ← شروط المشروع ← كاش).
+  // لو المنادي مابعتش حاجة، بنحسبها هنا من إعدادات الشركة/المشروع — مفيش قراءة من الريكوست في أي حال.
   const payTerms = (() => {
     const fromOpt = o.payTerms != null && String(o.payTerms).trim() !== '' ? String(o.payTerms) : null;
     if (fromOpt) return fromOpt;
-    // ٢٦ ديسمبر ٢٠٢٦ (مراجعة كلود — بند ١): حساب البوابة (العميل) **مايحددش** شرط الدفع.
-    // قبل كده الشرط كان بيتقرا من جسم الطلب، فعميل حده صفر كان بيكتب «كاش» فيعدّي البوابة.
-    // شروط العميل بقت من الشركة (opts.payTerms المحسوبة على السيرفر) — والجسم مالوش صوت هنا.
-    if (u && String(u.role) === 'portal') return null;
-    if (!input || typeof input !== 'object') return null;
-    const raw = input.pay_terms != null && String(input.pay_terms).trim() !== '' ? input.pay_terms
-      : (input.payTerms != null && String(input.payTerms).trim() !== '' ? input.payTerms : null);
-    return raw == null ? null : String(raw);
+    try { return require('./srvpayterms').compute().terms; } catch (e) { return 'cash'; }
   })();
 
   // (٠) مفيش طرف على المستند: مفيش بوابة تقيّمه. تخطي معلن، مش فتح صامت.

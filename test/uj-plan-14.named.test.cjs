@@ -1,11 +1,34 @@
 'use strict';
-// UJ-PLAN-14: الطلب المعمول من الخطة مربوط بيها
-const { N, H, api, create, show, PLAN } = require('./_planapi')('UJ-PLAN-14');
+// ============================================================================
+// UJ-PLAN-14 — الطلب المعمول من الخطة مربوط بيها، وطريقة السداد بتتحسب على السيرفر بس.
+//   ٢٦ ديسمبر ٢٠٢٦ (قرار محمد، رسالة 266359115): «الشرط يتحسب على السيرفر بس:
+//   شروط الشركة، وبعدين شروط المشروع، وإلا كاش. واللي العميل بيبعته يتشال.»
+//   الحالة اللي كانت بتعدّي قبل الإصلاح: عميل حده صفر يبعت pay_terms=كاش على خطة آجل.
+//   node test/uj-plan-14.named.test.cjs
+// ============================================================================
+const { N, H, api, create, show } = require('./_planapi')('UJ-PLAN-14');
+
 (async () => {
+  // (١) الربط: الطلب المعمول من الخطة بياخد plan_id
   const a = await create();
-  // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): القاعدة ما اتغيّرتش — الطلب بيبعت طريقة السداد (كاش/عند التسليم)
   const o = await api('POST', '/' + a.id + '/order', { pay_terms: 'عند التسليم' });
-  const row = o.json && o.json.offer ? H.db.prepare('SELECT plan_id FROM offers WHERE code=?').get(o.json.offer) : null;
+  const row = o.json && o.json.offer ? H.db.prepare('SELECT plan_id, pay_terms FROM offers WHERE code=?').get(o.json.offer) : null;
   N.ok(o.status === 200 && row && +row.plan_id === a.id, 'عمود plan_id على الطلب = رقم الخطة', show(o));
+
+  // (٢) شروط الشركة آجل + عميل حده صفر + العميل بيبعت «كاش» ⇒ لازم يترفض.
+  H.D.setSetting('defaults', { pay_terms: 'آجل بعدد أيام', project_terms: { pay_terms: 'آجل بعدد أيام', credit_days: 30 } });
+  const b = await create();
+  const z = await api('POST', '/' + b.id + '/order', { pay_terms: 'كاش' });
+  N.ok(z.status === 409, 'عميل حده صفر بيبعت «كاش» على شروط آجل ⇒ ٤٠٩ (الجسم مالوش صوت)', show(z));
+  N.ok(!(z.json && z.json.offer), 'الطلب اترفض فعلًا — مفيش عرض اتسجل', show(z));
+
+  // (٣) شروط الشركة فوري + العميل بيبعت «آجل» ⇒ يعدّي (الجسم مابيفرضش آجل كمان)
+  H.D.setSetting('defaults', { pay_terms: 'فوري', project_terms: { pay_terms: 'فوري', credit_days: 0 } });
+  const c = await create();
+  const y = await api('POST', '/' + c.id + '/order', { pay_terms: 'آجل' });
+  const yrow = y.json && y.json.offer ? H.db.prepare('SELECT plan_id, pay_terms FROM offers WHERE code=?').get(y.json.offer) : null;
+  N.ok(y.status === 200 && yrow && +yrow.plan_id === c.id, 'شروط الشركة فوري ⇒ بيعدّي مهما كتب العميل', show(y));
+  N.ok(yrow && String(yrow.pay_terms) !== 'آجل', 'طريقة السداد على العرض جاية من السيرفر مش من جسم الطلب', yrow && String(yrow.pay_terms));
+
   N.done();
 })();

@@ -398,7 +398,9 @@ function create(opts) {
     // اللي عايز بوابة تانية (حَمالة اختبار على قاعدة في الميموري) بيحقنها بـopts.guard صريحًا.
     // ٢٦ ديسمبر ٢٠٢٦ (UJ-PLAN-14 · قرار محمد): طريقة السداد لازم توصل للبوابة — من غيرها الخطة على عميل
     // حده صفر كانت بتتقيّم آجل وترجع ٤٠٩ حتى لو الطلب نفسه كاش. الطلب بيبعت pay_terms، وإلا طريقة سداد الخطة.
-    const _payTerms = (input && (input.pay_terms || input.payTerms)) || r.pay_terms || null;
+    // ٢٦ ديسمبر ٢٠٢٦ (UJ-PLAN-14 · قرار محمد، رسالة 266359115): طريقة السداد بتتحسب على السيرفر بس —
+    // شروط الشركة ← شروط المشروع ← كاش. اللي العميل بيبعته في الجسم (pay_terms) بيتشال وميتقراش.
+    const _payTerms = require('./srvpayterms').compute().terms;
     if (typeof guardFn === 'function') guardFn(String(party), by || {}, r || {}, { value: Number(r.est_price) || 0, where: 'transportplans.order', payTerms: _payTerms });
     else {
       let appDb = null; try { appDb = require('./db').db; } catch (e) { appDb = null; }
