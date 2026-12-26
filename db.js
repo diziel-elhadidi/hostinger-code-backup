@@ -558,7 +558,43 @@ function getSettings() {
 // المفاتيح الحساسة (سر/باسورد/توكن/مفتاح) تُسجَّل «محجوب» بالأطوال فقط، لا القيمة.
 const SECRET_SETTING_RE = /(secret|pass|passwd|token|api_?key|hmac|private|credential|otp|totp|card)/i;
 function settingSnap(v) { if (v == null) return null; const s = typeof v === 'string' ? v : JSON.stringify(v); return s.length > 300 ? s.slice(0, 300) + '…(' + s.length + ')' : v; }
+// ============================================================================
+// 2026-12-26 (قرار محمد عبر Main — بوابة تفعيل الضريبة):
+// vat_registered مفتاح قرار مالك، مش إعداد عادي. التفعيل بيعدّي من vatgate.activate() بس،
+// واللي بيتطلب مع بعض: مالك + تأكيد مكتوب بنص مطابق + تاريخ تسجيل ضريبي + رقم ضريبي (٩ أرقام)،
+// والتلاتة بيتسجلوا في نفس السجل (vat_registration) مع مين فعّل وامتى.
+// طبقة الكتابة نفسها بترفض أي كتابة مباشرة على المفتاحين من برّه البوابة — حتى لو حد نادى setSetting.
+// ============================================================================
+const VAT_FLAG_KEY = 'vat_registered';
+const VAT_REC_KEY = 'vat_registration';
+let _vatAllowDepth = 0;
+function allowVatActivation(fn) { _vatAllowDepth++; try { return fn(); } finally { _vatAllowDepth = Math.max(0, _vatAllowDepth - 1); } }
+const _vatSwitchOn = (v) => { const t = String(v == null ? '' : v).trim().toLowerCase().replace(/^"|"$/g, ''); return t === 'true' || t === '1' || t === 'نعم' || t === 'yes'; };
+function _vatRegistrationComplete() {
+  try {
+    const r = db.prepare('SELECT v FROM settings WHERE k=?').get(VAT_REC_KEY); if (!r) return false;
+    let o = null; try { o = JSON.parse(r.v); } catch (e) { return false; }
+    if (!o || typeof o !== 'object') return false;
+    return /^\d{4}-\d{2}-\d{2}$/.test(String(o.registered_at || '')) && /^\d{9}$/.test(String(o.tax_no || '')) && !!String(o.by || '') && String(o.confirm || '') === 'أوافق على تفعيل ضريبة القيمة المضافة';
+  } catch (e) { return false; }
+}
+function _vatGateRefuse(k, v) {
+  if (_vatAllowDepth > 0) return;
+  if (k === VAT_REC_KEY) { const e = new Error('سجل التسجيل الضريبي بيتكتب من بوابة التفعيل (vatgate) بس — ممنوع كتابته مباشرة.'); e.status = 403; e.code = 'VAT_GATE_REQUIRED'; throw e; }
+  if (k === VAT_FLAG_KEY) {
+    if (!_vatSwitchOn(v)) { const e = new Error('إطفاء ضريبة القيمة المضافة قرار مالك مسجّل — بيتم من vatgate.deactivate بسبب مكتوب، مش بكتابة مباشرة على الإعداد.'); e.status = 403; e.code = 'VAT_GATE_REQUIRED'; throw e; }
+    const e = new Error('تفعيل ضريبة القيمة المضافة قرار مالك: لازم يعدّي من vatgate.activate (مالك + تأكيد مكتوب + تاريخ تسجيل + رقم ضريبي).'); e.status = 403; e.code = 'VAT_GATE_REQUIRED'; throw e;
+  }
+}
+function _vatGateRequireRegistration(k, v) {
+  if (_vatAllowDepth <= 0) return;
+  if (k !== VAT_FLAG_KEY || !_vatSwitchOn(v)) return;
+  if (!_vatRegistrationComplete()) { const e = new Error('تفعيل الضريبة مرفوض: سجل التسجيل الضريبي مش كامل (تاريخ التسجيل + الرقم الضريبي + مين فعّل + نص التأكيد).'); e.status = 400; e.code = 'VAT_REGISTRATION_MISSING'; throw e; }
+}
+
 function setSetting(k, v, user) {
+  _vatGateRefuse(k, v);
+  _vatGateRequireRegistration(k, v);
   let st = {}; try { st = reqCtx.getStore() || {}; } catch (e) { st = {}; }
   let oldRaw = null; try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); oldRaw = r ? r.v : null; } catch (e) { oldRaw = null; }
   const nv = JSON.stringify(v);
@@ -1177,7 +1213,7 @@ db.prepare = function (sql) {
 const testFilterStats = () => Object.assign({}, _tfStats, { on: testFilterOn(), cache: _filterCache.size, columns: TEST_FILTER_TABLES.map((t) => t + '=' + (tableHasIsTest(t) ? 'yes' : 'no')).join(' ') });
 
 const AUDIT_UPDATE_ACTS = new Set(['update', 'op_cancel']);   // DEV-302: حركات التدقيق التي تغيّر حالة النقلة
-module.exports = { normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
+module.exports = { allowVatActivation, VAT_FLAG_KEY, VAT_REC_KEY, normTestFlag, opsConn: () => _ops, OPS_DB_PATH: () => OPS_DB, isHashedToken, th, sessionRow, loginCodeExemptMigrate, secureDbFile, secureDir, _rowKey, wipeTable, applyApproved, pendingApproval, AUDIT_UPDATE_ACTS, reserveExecCode, backup, db, stored, getSettings, setSetting, bump, getVersion, hashPw, checkPw, ensureAdmin, audit, reqCtx, allRows, getRow, insert, update, remove, tx, now, today, NUM, DATA_DIR, TEST_ENTITIES, isTestEnv, ensureTestColumns, isTestRow, isTestVal, hasTestCol, noTest, withTest, showTest, testFilterOn, rewriteTestFilter, testFilterStats, refreshTestColumns, tableHasIsTest, TEST_FILTER_TABLES, TEST_FILTER_SQL };
 
 // 2026-12-23 (بند SCHEMA-COLS-TRUTH-TEST-BROKEN): load_posts بيتعمل جوه loadboard.js عند تحميله بس،
 // وops/agent_roster.js:69 بيقراه من غير ما يضمن وجوده — فقاعدة جديدة بتفشل في التيست وفي الروستر.
