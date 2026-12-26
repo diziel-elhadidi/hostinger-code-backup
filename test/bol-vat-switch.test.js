@@ -24,12 +24,19 @@ const EXTRA = { trucks: { code: 'TR-1', type: 'تريلا', head_plate: 'س ن �
 // 2026-12-26: التفعيل بقى بوابة (vatgate) — المفتاح لوحده مش دليل. التيست بيكتب نفس شكل السجل
 // اللي البوابة بتكتبه (تاريخ تسجيل + رقم ضريبي مسجل + مين + نص التأكيد) عشان يختبر العرض مش البوابة.
 const setSwitch = (v) => {
+  // 2026-12-27: التفعيل بقى بوابة vatgate (b777a7ab) — المفتاح المكتوب مباشرة على settings
+  // بيتعامل كـ«مش مفعّل». التيست بيفعّل من البوابة بنفس شروطها (رقم ضريبي مسجل مؤكد + تأكيد مكتوب + تاريخ تسجيل).
+  // الأمر: محمد 268643274 · 268655394.
+  const VG = require('../vatgate');
+  const U = { username: 'bol-vat-switch-test', role: 'acc_mgr' };
   const on = String(v) === 'true' || String(v) === '1';
-  if (v == null) { D.db.prepare("DELETE FROM settings WHERE k='vat_registered'").run(); D.db.prepare("DELETE FROM settings WHERE k='vat_registration'").run(); }
-  else {
-    D.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('vat_registered',?)").run(String(v));
-    if (on) D.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('vat_registration',?)").run(JSON.stringify({ registered_at: '2026-12-14', tax_no: '762692901', by: 'bol-vat-switch-test', confirm: 'أوافق على تفعيل ضريبة القيمة المضافة' }));
-    else D.db.prepare("DELETE FROM settings WHERE k='vat_registration'").run();
+  if (v == null || !on) {
+    D.db.prepare("DELETE FROM settings WHERE k='vat_registered'").run();
+    D.db.prepare("DELETE FROM settings WHERE k='vat_registration'").run();
+  } else {
+    D.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('company_tax_id',?)").run(JSON.stringify('762692901'));
+    D.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('tax_no_confirmed',?)").run(JSON.stringify(true));
+    VG.activate({ user: U, confirm: VG.CONFIRM_PHRASE, registered_at: '2026-12-14' });
   }
 };
 const render = (trip) => {

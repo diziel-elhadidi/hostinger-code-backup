@@ -38,11 +38,13 @@ function cfg() {
     out.service_stop_mode = DEFAULTS.service_stop_mode;
     if (!_badSeen.has(raw)) {
       _badSeen.add(raw);
-      try { require('./db').audit('system', 'setting_invalid', 'settings', 'collect.service_stop_mode', { stored: raw.slice(0, 60), used: out.service_stop_mode, allowed: MODES }); } catch (e) { }
+      // 2026-12-27 (مراجعة main): الـcatch الفاضي كان بيبلع فشل التدقيق — يعني التحذير اللي البند كله اتعمل عشانه
+      // بيضيع بصمت. دلوقتي بيتسجل صريح في اللوج. الخطأ مايوقفش التحصيل (السقوط للافتراضي بيفضل).
+      try { require('./db').audit('system', 'setting_invalid', 'settings', 'collect.service_stop_mode', { stored: raw.slice(0, 60), used: out.service_stop_mode, allowed: MODES }); } catch (e) { console.error('COLLECT_CFG_AUDIT_FAILED ' + (e && e.message)); }
     }
-    try { require('./setaudit').noteFallback('collect.service_stop_mode', out.service_stop_mode); } catch (e) { }
+    try { require('./setaudit').noteFallback('collect.service_stop_mode', out.service_stop_mode); } catch (e) { console.error('COLLECT_CFG_NOTEFALLBACK_FAILED ' + (e && e.message)); }
   } else {
-    try { require('./setaudit').noteSet('collect.service_stop_mode'); } catch (e) { }
+    try { require('./setaudit').noteSet('collect.service_stop_mode'); } catch (e) { console.error('COLLECT_CFG_NOTESET_FAILED ' + (e && e.message)); }
   }
   return out;
 }
