@@ -13,8 +13,9 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail
 (async () => {
   const now = H.D.now();
   // مالك بلا بطاقة رقم قومي + عربية مسجلة عليه
+  H.ins('parties', { code: 'SUP-DG', name: 'مورد', type: 'مورد', status: 'نشط', approval: 'معتمد', created_at: now });
   H.ins('parties', { code: 'OW-NID', name: 'مالك بلا بطاقة', type: 'مالك', phone: '01000000001', status: 'نشط', created_at: now });
-  H.ins('trucks', { code: 'TRK-OWN', head_plate: 'OW-1', type: 'تريلا', status: 'متاحة', owner1: 'OW-NID', license_owner_name: 'مالك بلا بطاقة', insurance_exp: '2027-12-31', head_exp: '2027-12-31', created_at: now });
+  H.ins('trucks', { code: 'TRK-OWN', head_plate: 'OW-1', type: 'تريلا', status: 'متاحة', owner1: 'OW-NID', supplier: 'SUP-DG', license_owner_name: 'مالك بلا بطاقة', insurance_exp: '2027-12-31', head_exp: '2027-12-31', created_at: now });
   // مستندات كاملة للعربية — عشان بوابة التوثيق (٧٠٪) ماتحجبش القياس، ويبقى اللي بيقيس حارس المالك لوحده
   H.ins('attachments', { entity: 'trucks', ref_code: 'TRK-OWN', kind: 'إثبات ملكية', name: 'ملكية.pdf', mime: 'application/pdf', size: 1000, stored: 'k1.pdf', created_at: now });
   H.ins('attachments', { entity: 'trucks', ref_code: 'TRK-OWN', kind: 'صورة العربية — أمامي', name: 'front.jpg', mime: 'image/jpeg', size: 1000, stored: 'k1.jpg', created_at: now });
@@ -23,7 +24,7 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail
     const _a = H.D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND ref_code=? AND kind=?").get('TRK-OWN', _k);
     if (_a) H.ins('docscore_approvals', { entity: 'trucks', ref_code: 'TRK-OWN', attachment_id: _a.id, kind: _k, by: 'admin', state: 'معتمد', at: now });
   }
-  H.ins('trucks', { code: 'TRK-OWN2', head_plate: 'OW-2', type: 'تريلا', status: 'متاحة', owner1: 'OW-NID', license_owner_name: 'مالك بلا بطاقة', insurance_exp: '2027-12-31', head_exp: '2027-12-31', created_at: now });
+  H.ins('trucks', { code: 'TRK-OWN2', head_plate: 'OW-2', type: 'تريلا', status: 'متاحة', owner1: 'OW-NID', supplier: 'SUP-DG', license_owner_name: 'مالك بلا بطاقة', insurance_exp: '2027-12-31', head_exp: '2027-12-31', created_at: now });
   for (const _k of ['إثبات ملكية', 'صورة العربية — أمامي']) {
     H.ins('attachments', { entity: 'trucks', ref_code: 'TRK-OWN2', kind: _k, name: 't2.jpg', mime: 'image/jpeg', size: 1000, stored: 'k-t2.jpg', review: 'معتمد', created_at: now });
     const _a = H.D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND ref_code='TRK-OWN2' AND kind=?").get(_k);
@@ -50,7 +51,10 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail
 
   // (٢) البوابة block: نفس الطلب بيترفض بسبب بيانات المالك — ده اللي يثبت إن الحارس متوصل فعلًا
   H.D.setSetting('ownergate_gate_mode', 'block');
+  const _opsBefore = H.D.db.prepare('SELECT COUNT(*) c FROM operations').get().c;
   const b = await H.call('POST', '/api/operations', { cookie: ck, body: { truck: 'TRK-OWN', status: 'جاري التنفيذ', from_place_id: 'PL-CAI', to_place_id: 'PL-ALX', customer: 'CUS-1', driver: 'DRV-1', load_date: '2026-12-27' } });
+  const _opsAfter = H.D.db.prepare('SELECT COUNT(*) c FROM operations').get().c;
+  ok(_opsAfter === _opsBefore, 'ومفيش نقلة اتسجلت في القاعدة (عدد النقلات ' + _opsBefore + ' ⇒ ' + _opsAfter + ')', _opsAfter);
   ok(b.status === 400 && /بيانات مالك العربية ناقصة/.test(String(b.body)), 'إنشاء نقلة بعربية مالكها ناقص ⇒ ٤٠٠ بسبب الحارس', b.status + ' ' + String(b.body).slice(0, 160));
   ok(/بطاقة|قومي|تليفون|رخصة/.test(String(b.body)), 'الرسالة بتسمّي الناقص (بطاقة/تليفون/رخصة)', String(b.body).slice(0, 160));
 
@@ -65,7 +69,7 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail
 
   // (٤) عربية بيانات مالكها كاملة: مابتتقفلش حتى والبوابة على block
   H.ins('parties', { code: 'OW-OK', name: 'مالك كامل', type: 'مالك', phone: '01000000002', national_id: '29001010101234', status: 'نشط', created_at: now });
-  H.ins('trucks', { code: 'TRK-OK', head_plate: 'OK-1', type: 'تريلا', status: 'متاحة', owner1: 'OW-OK', license_owner_name: 'مالك كامل', insurance_exp: '2027-12-31', head_exp: '2027-12-31', created_at: now });
+  H.ins('trucks', { code: 'TRK-OK', head_plate: 'OK-1', type: 'تريلا', status: 'متاحة', owner1: 'OW-OK', supplier: 'SUP-DG', license_owner_name: 'مالك كامل', insurance_exp: '2027-12-31', head_exp: '2027-12-31', created_at: now });
   H.ins('attachments', { entity: 'trucks', ref_code: 'TRK-OK', kind: 'إثبات ملكية', name: 'ملكية.pdf', mime: 'application/pdf', size: 1000, stored: 'k1.pdf', created_at: now });
   H.ins('attachments', { entity: 'trucks', ref_code: 'TRK-OK', kind: 'صورة العربية — أمامي', name: 'front.jpg', mime: 'image/jpeg', size: 1000, stored: 'k1.jpg', created_at: now });
   // اعتماد المستندات — بوابة التوثيق بتعدّي بس المرفق المعتمد

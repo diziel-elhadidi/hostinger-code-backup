@@ -40,7 +40,10 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail
   const body = { truck: 'TP-TRK', driver: 'TP-DRV', client: 'TP-CL', status: 'جاري التنفيذ', from_place_id: 'TP-CAI', to_place_id: 'TP-ALX', load_date: '2026-12-28', tons: 10 };
 
   // (١) عربية بلا مورد ⇒ ٤٠٠
+  const _before = H.D.db.prepare('SELECT COUNT(*) c FROM operations').get().c;
   const a = await H.call('POST', '/api/operations', { cookie: ck, body });
+  const _after = H.D.db.prepare('SELECT COUNT(*) c FROM operations').get().c;
+  ok(_after === _before, 'ومفيش نقلة اتسجلت (عدد النقلات ' + _before + ' ⇒ ' + _after + ')', _after);
   const aTxt = String(a.body);
   ok(a.status === 400, 'عربية بلا مورد ⇒ ٤٠٠ (مش ٢٠٠)', a.status + ' ' + aTxt.slice(0, 160));
   ok(/مورد|الجهة المشغّلة/.test(aTxt), 'الرسالة بتقول إن المورد (الجهة المشغّلة) ناقص', aTxt.slice(0, 200));

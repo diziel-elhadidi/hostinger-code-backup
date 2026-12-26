@@ -871,6 +871,15 @@ function prepare(e, input, u, existing, opts = {}) {
     if (agreedNow) { const prevAfter4 = after; const clientCode = full.client, finalPrice = nz(full.price) ? +full.price : null; after = (code) => { if (prevAfter4) prevAfter4(code); sendAgreementCode(code, clientCode, finalPrice).catch(() => {}); }; }
   }
   if (e === 'operations') {
+    // DEAD-GUARDS-NEVER-WIRED + TRIP-CREATE-REQUIRES-OPERATOR (٢٦ ديسمبر · مراجعة كلود):
+    //   الحارسان كانوا في `after` — يعني بعد ما الصف اتكتب والمعاملة اتقفلت، فالرد ٤٠٠ والحاجة متسجلة.
+    //   دلوقتي قبل أي كتابة: مفيش نقلة على عربية مالكها ناقص، ومفيش نقلة على عربية من غير مورد مربوط.
+    if (!existing && full.truck) {
+      const _og2 = require('./ownergate').checkTruck(String(full.truck));
+      if (_og2 && _og2.ok === false) throw bad('بيانات مالك العربية ناقصة: ' + (_og2.violations || []).map((v) => v.ar).join(' · '));
+      const _tks = D.db.prepare('SELECT supplier FROM trucks WHERE code=?').get(String(full.truck));
+      if (!_tks || !String(_tks.supplier == null ? '' : _tks.supplier).trim()) throw bad('العربية ' + String(full.truck) + ' مالهاش مورد (الجهة المشغّلة) مربوط — اربط المورد على العربية الأول قبل ما تنشئ النقلة.');
+    }
     {   // 2026-12-14: مكان التحميل والتنزيل مطلوبان على النقلة الجديدة، والمسافة تُحسب من جدول مسافات الطرق
       if (!existing && (!full.from_place_id || !full.to_place_id)) throw bad('مكان التحميل ومكان التنزيل مطلوبان في أي نقلة جديدة — بدونهما لا تُحسب المسافة ولا السعر. النقلات القديمة غير متأثرة.');
       if (full.from_place_id && full.to_place_id && (full.distance_km == null || full.distance_km === '')) {
@@ -4578,20 +4587,9 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations' && (!out.approval || out.approval === 'معتمد')) { try { TR.ensureLink(code, u.username); } catch {} }
     // 2026-12-19 (قرار محمد، بند ٣): نوع شحن المستندات ورسومها بيتنسخوا من الطلب على النقلة أول ما تتفتح
     if (e === 'operations' && out.offer) { try { require('./origdocs').fromOffer(code, K.computeAll().maps.off.get(String(out.offer))); } catch (er) { console.error('odocs fromOffer', er && er.message); } }
-    // TRIP-CREATE-REQUIRES-OPERATOR (٢٦ ديسمبر · قرار محمد 266511945): النقلة ماتتعملش على عربية
-    // مالهاش مورد مربوط. الشرط القديم (server.js:913) كان بيفحص «المورد المعتمد» بس **لو موجود**،
-    // وجوه بلوك إعادة الإسناد — فمورد ناقص كان بيعدّي من مسار الإنشاء.
-    if (e === 'operations' && out.truck) {
-      const _tks = D.db.prepare('SELECT supplier FROM trucks WHERE code=?').get(String(out.truck));
-      if (!_tks || !String(_tks.supplier == null ? '' : _tks.supplier).trim()) throw bad('العربية ' + String(out.truck) + ' مالهاش مورد (الجهة المشغّلة) مربوط — اربط المورد على العربية الأول قبل ما تنشئ النقلة.');
-    }
     // DEAD-GUARDS-NEVER-WIRED (٢٦ ديسمبر): الحارس كان بيتنادى فعلًا بس الشرط كان `ok===false && enforce` —
     //   و enforce() بيقرا owner_gate_enforce اللي افتراضيه false، فالبوابة على block كانت بترجع ok=false ومع ذلك مفيش منع.
     //   الحكم بقى من warngate وحده: off ⇒ محايد، warn ⇒ تسجيل، block ⇒ منع.
-    if (e === 'operations' && out.truck) {
-      const _og2 = require('./ownergate').checkTruck(String(out.truck));
-      if (_og2 && _og2.ok === false) throw bad('بيانات مالك العربية ناقصة: ' + (_og2.violations || []).map((v) => v.ar).join(' · '));
-    }
     // DEAD-EXPORT-OFFER-ALERT (٢٥ ديسمبر ٢٠٢٦): notifyNewOffer كانت مكتوبة ومصدّرة في ops/offeralert.js وصفر نداءات —
     //   طلب جديد كان بيوصل جرس التطبيق بس، فممكن يقعد ساعات من غير ما حد في التشغيل يشوفه. التنبيه fire-and-forget
     //   (فشل التليجرام مايفشّلش إنشاء الطلب).
