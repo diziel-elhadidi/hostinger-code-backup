@@ -80,7 +80,20 @@ function trustedOn() {
     && /^\d{9}$/.test(String(rec.tax_no || ''))
     && !!String(rec.by || '')
     && String(rec.confirm || '') === CONFIRM_PHRASE;
-  if (okRec) return true;
+  if (okRec) {
+    // 2026-12-27 (قرار محمد): الرقم الضريبي المسجل اتغيّر بعد التفعيل ⇒ سجل التفعيل مابقاش مطابق للمسجل،
+    // فالضريبة تتوقف فورًا (vatOn=false) والحادثة تتسجل باسم واضح. مش بنلمس السجل ولا المفتاح — التفعيل مابقاش معتبر.
+    const cur = String(settingsRow('company_tax_id') == null ? '' : settingsRow('company_tax_id')).replace(/\D/g, '');
+    if (!cur || cur !== String(rec.tax_no || '')) {
+      const nowM = Date.now();
+      if (nowM - _untrustedAt > 60000) {
+        _untrustedAt = nowM;
+        try { D.audit('system', 'vat_tax_number_changed', 'settings', FLAG_KEY, { registered_tax_no: String(rec.tax_no || ''), current_tax_no: cur || null, effect: 'vatOn=false — التفعيل مابقاش مطابق للرقم المسجل' }); } catch (e) { /* لا */ }
+      }
+      return false;
+    }
+    return true;
+  }
   const nowMs = Date.now();
   if (nowMs - _untrustedAt > 60000) {
     _untrustedAt = nowMs;
