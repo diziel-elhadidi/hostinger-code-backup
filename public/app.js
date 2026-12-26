@@ -3947,6 +3947,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
     const widgets = formFields.map(f => {
       const ro = !canEdit || !f.editable || (!creating && (f.lock || f.imm)); let w; const val = creating ? (presets && presets[f.k] != null && presets[f.k] !== '' ? presets[f.k] : key === 'leads' && f.k === 'sales_emp' && S.meta.user.employee ? S.meta.user.employee : (f.def === 'today' ? todayISO() : f.def)) : row[f.k];   // الفرصة الجديدة: موظف السيلز = موظف المستخدم
       if (f.t === 'select' && f.free) { const base = f.opts || []; w = refCombo(base.concat(val && !base.includes(val) ? [val] : []), val || '', ro, true); w.querySelector('input').placeholder = tr('اختر من القائمة أو اكتب قيمة جديدة'); w._get = () => w.querySelector('input').value.trim() || null; }
+      else if (key === 'offers' && f.k === 'pay_terms') { w = payTermsSel(val); }   // ٢٦ ديسمبر ٢٠٢٦: قائمة إجبارية بدل نص حر — الكاش بيعدّي و«آجل» بيتفحص
       else if (f.t === 'select') { const base = pv && creating && f.k === 'type' ? (f.opts || []).filter(pv.is) : (f.opts || []); const opts = base.concat(val != null && val !== '' && !base.includes(val) ? [val] : []);   // قيمة محفوظة اتشالت من القائمة تفضل ظاهرة ولا تتمسح عند الحفظ
         w = h('select', { autocomplete: 'off', disabled: ro }, h('option', { value: '' }, '—'), opts.map(o => h('option', { value: o, selected: val === o }, o))); }
       else if (f.t === 'rating') w = h('select', { disabled: ro }, h('option', { value: '' }, '—'), [1, 2, 3, 4, 5].map(o => h('option', { value: o, selected: +val === o }, o)));
@@ -4037,6 +4038,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
       return v; }
     const save = async () => { try { const body = {}; for (const f of formFields) { if (!f.editable || (!creating && (f.lock || f.imm))) continue; const v = read(f); const old = creating ? '' : (row[f.k] == null ? '' : String(row[f.k])); if (creating ? v !== '' : String(v) !== old && !(isNum(f.t) && v !== '' && old !== '' && +v === +old)) body[f.k] = v === '' ? null : v; }
       if (custNew) { const cn = custNew(); if (cn) body.custody_new = cn; }
+      if (key === 'offers' && creating && !String(body.pay_terms || '').trim()) throw new Error('اختار ميعاد الدفع: كاش / عند التسليم / آجل — مفيش طلب جديد من غير طريقة سداد');   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): إجباري في الإنشاء
       if (key === 'offers' && calcMissing(inputs) && !(inputs.status && ['مرفوض', 'ملغي'].includes(inputs.status.value))) throw new Error('اختار طريقة الحساب: بالوزن أو بالعدد أو إيجار يومي أو شهري أو مبلغ مقطوع للرحلة');
       if (key === 'operations' && !creating && row.status === 'مقفلة مالياً' && me_.role === 'admin' && ['c_rate', 'c_overnight', 'c_det_rate', 'c_det', 'c_road', 'c_vat_amt', 'c_office', 'c_short', 'ins_price', 'ins_cost', 'commission', 's_rate', 's_overnight', 's_det_rate', 's_det', 's_road', 's_tip', 's_office', 's_short', 'other_costs', 'tons', 'c_calc', 's_calc', 'capital'].some(f => f in body)) {   // PH-07-F14
         const why = await askText('الرحلة مقفلة مالياً. تعديل الأسعار أو الكميات بعد القفل محتاج سبب.\nاكتب السبب (5 أحرف على الأقل، بيتسجل في سجل التدقيق):', '', { required: true, ok: 'تعديل بسبب' });
@@ -8612,6 +8614,10 @@ function clientOffersBox(client, max = 6, back, lead, bare) {   // bare: صفح�
 // الحفظ بنفس مسار صفحة العروض (نفس القواعد والموافقات). عرض الفرصة بيتسجّل على العميل المحتمل نفسه وبيوديه (تم إرسال العرض)، والتحويل لعميل يدوي بزره.
 const canQuoteLead = (r) => { const E = S.meta.entities; return !!E.offers?.can.create && r.stage !== 'مفقودة'; };
 function leadQuote(row) { return quoteHere(row.client ? { client: row.client, name: row.name, back: '#/leads/' + encodeURIComponent(row.code) } : { lead: row, back: '#/leads/' + encodeURIComponent(row.code) }); }
+// ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٥:٣٧ م — «الائتمان صفر + آجل = يترفض، والكاش يعدّي»):
+// طريقة السداد إجبارية في إنشاء الطلب. الكاش/المقدم/عند التسليم بيعدّي على حد صفر؛ «آجل» بيتفحص ببوابة الائتمان.
+const PAY_TERMS_OPTS = [['', '— اختار —'], ['advance', 'كاش / مقدم والباقي عند التسليم'], ['on_delivery', 'عند التسليم (كاش)'], ['credit', 'آجل']];
+const payTermsSel = (val) => h('select', { autocomplete: 'off', 'aria-label': 'ميعاد الدفع' }, PAY_TERMS_OPTS.map(([v, l]) => h('option', { value: v, selected: (val || '') === v }, l)));
 async function quoteHere({ client, lead, name, back }) {
   const ent = S.meta.entities.offers; const F = (k) => ent.fields.find(f => f.k === k && f.editable); const err = h('div', { class: 'err' }); let code = client || null, busy = false;
   if (code && !name) { const ps = await load('parties').catch(() => []); name = (ps.find(x => x.code === code) || {}).name || ''; } if (lead) name = lead.name;
@@ -8625,19 +8631,20 @@ async function quoteHere({ client, lead, name, back }) {
       fld('from_place', () => txt('from_place')), fld('to_place', () => txt('to_place')), fld('cargo', () => txt('cargo')), fld('tons', () => num('tons')), fld('trucks_needed', () => num('trucks_needed', 1)),
       fld('calc', () => sel('calc', [''].concat(F('calc').opts || []), '')), fld('unit', () => sel('unit', [''].concat(F('unit').opts || []), '')), fld('qty_plan', () => num('qty_plan')), fld('unit_price', () => num('unit_price')), fld('bill_cycle', () => sel('bill_cycle', [''].concat(F('bill_cycle').opts || []), '')), fld('price', () => num('price')), fld('price_channel', () => sel('price_channel', [''].concat(F('price_channel').opts || []), '')),
       fld('deal', () => sel('deal', [''].concat(F('deal').opts || []), '')), fld('det_on', () => sel('det_on', [''].concat(F('det_on').opts || []), '')), fld('det_free_load', () => num('det_free_load')), fld('det_free_unload', () => num('det_free_unload')), fld('det_rate', () => num('det_rate')),
-      fld('date', () => (w.date = h('input', { type: 'date', value: todayISO() }))), fld('status', () => sel('status', ['جديد', 'قيد التسعير', 'مرسل للعميل'], 'جديد')), fld('notes', () => (w.notes = h('textarea', { rows: 2 })), true)), err);
+      fld('date', () => (w.date = h('input', { type: 'date', value: todayISO() }))), fld('pay_terms', () => (w.pay_terms = payTermsSel(''))), fld('status', () => sel('status', ['جديد', 'قيد التسعير', 'مرسل للعميل'], 'جديد')), fld('notes', () => (w.notes = h('textarea', { rows: 2 })), true)), err);
   const read = (k) => { if (!w[k]) return ''; const f = F(k); let v = String(w[k].value || '').trim();
     if (isNum(f.t)) { v = arDigits(v).replace(/٫/g, '.').replace(/[,٬\s]/g, ''); if (v !== '' && !/^(\d+\.?\d*|\.\d+)$/.test(v)) throw new Error(`${f.l}: اكتب رقم صحيح (أرقام فقط، بدون سالب أو حروف)`); } return v; };
   const save = async () => { if (busy) return; busy = true; err.textContent = '';
     try { const b = {}; for (const k of Object.keys(w)) { const v = read(k); if (v !== '') b[k] = v; }
       if (!b.from_place || !b.to_place) throw new Error('اكتب خط الرحلة: من وإلى');
+      if (!String(b.pay_terms || '').trim()) throw new Error('اختار ميعاد الدفع: كاش / عند التسليم / آجل — مفيش طلب من غير طريقة سداد');   // ٢٦ ديسمبر ٢٠٢٦: إجباري — الفورم ده ماكانش بيبعت الحقل خالص
       if (calcMissing(w)) throw new Error('اختار طريقة الحساب: بالوزن أو بالعدد أو إيجار يومي أو شهري أو مبلغ مقطوع للرحلة');
       if (code) b.client = code; else b.lead = lead.code; const r = await api('offers', { method: 'POST', body: b });
       toast(canApproveUI('offers', b) ? `تم تسجيل عرض السعر ${r.code}` : `تم تسجيل عرض السعر ${r.code} — بانتظار موافقة الإدارة`); closeModal(); invalidate();
       if (back && location.hash !== back) location.hash = back; else route();
     } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } finally { busy = false; } };
   const backTo = back || location.hash;   // عرض السعر صفحة كاملة، والرجوع للكارت اللي اتفتح منه
-  const _miss = () => { const m = []; if (!w.from_place || !String(w.from_place.value || '').trim()) m.push('مكان التحميل'); if (!w.to_place || !String(w.to_place.value || '').trim()) m.push('مكان التفريغ'); if (calcMissing(w)) m.push('طريقة الحساب'); if (F('unit').reqNew && (!w.unit || !String(w.unit.value || '').trim())) m.push('وحدة الحساب'); return m; };
+  const _miss = () => { const m = []; if (!w.from_place || !String(w.from_place.value || '').trim()) m.push('مكان التحميل'); if (!w.to_place || !String(w.to_place.value || '').trim()) m.push('مكان التفريغ'); if (!w.pay_terms || !String(w.pay_terms.value || '').trim()) m.push('ميعاد الدفع'); if (calcMissing(w)) m.push('طريقة الحساب'); if (F('unit').reqNew && (!w.unit || !String(w.unit.value || '').trim())) m.push('وحدة الحساب'); return m; };
   const _hint = h('span', { class: 'muted', style: 'margin-inline-start:8px;font-size:12px' });
   const _btn = h('button', { class: 'btn', onclick: save }, 'حفظ عرض السعر');
   const _sync = () => { const m = _miss(); _btn.disabled = m.length > 0; _btn.style.opacity = m.length ? '.55' : '1'; _hint.textContent = m.length ? ('ناقص: ' + m.join(' · ')) : ''; };
