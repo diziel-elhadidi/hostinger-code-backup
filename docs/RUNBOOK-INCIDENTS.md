@@ -13,7 +13,7 @@
 
 | الفحص | أول خطوة | الخطوات الكاملة |
 |---|---|---|
-| `db_read` قراءة القاعدة | `tail -n 20 ops-data/startup.log` | اتأكد إن مجلد البيانات موجود، ولو القاعدة تالفة استرجع آخر نسخة ليلية سليمة |
+| `db_read` قراءة القاعدة | `tail -n 20 ops-data/startup.log` | اتأكد إن مجلد البيانات موجود، ولو القاعدة تالفة استرجع آخر نسخة ليلية سليمة حسب [RUNBOOK-RESTORE.md](RUNBOOK-RESTORE.md) |
 | `db_write` كتابة القاعدة | شوف الكوتة في `/api/health?full=1` | نضّف `restore-drill-*` والنسخ القديمة، راجع صلاحيات `ops-data` (600/700) |
 | `http_health` | `tail -n 5 ops-data/startup.log` | لو مفيش سطر إقلاع جديد: `bash tools/restart-verified.sh dashboard` |
 | `http_page` صفحة الدخول | صلاحيات `.htaccess` لازم 644 | `ops/deploy-guarded.sh` بيصلّحها قبل الإقلاع؛ راجع `startup.log` |
