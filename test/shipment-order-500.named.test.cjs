@@ -4,7 +4,8 @@ const N = require('./_named')('SHIPMENT-ORDER-500');
 const H = require('./_evharness').boot('named-ship');
 (async () => {
   H.ins('parties', { code: 'CD-O1', name: 'عميل', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 1000000, client_class: 'شركة' });
-  for (const kind of ['السجل التجاري', 'بطاقة الرقم القومي']) H.ins('attachments', { entity: 'parties', ref_code: 'CD-O1', kind, name: 'a.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: H.D.now(), created_by: 'test', status: 'معتمد' });
+  // ٢٦ ديسمبر ٢٠٢٦: الشركة بقت محتاجة السجل التجاري + البطاقة الضريبية (ff3e97de) — من غيرهم بوابة المستندات بترد قبل حارس التحصيل
+  for (const kind of ['السجل التجاري', 'البطاقة الضريبية', 'بطاقة الرقم القومي']) H.ins('attachments', { entity: 'parties', ref_code: 'CD-O1', kind, name: 'a.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: H.D.now(), created_by: 'test', status: 'معتمد' });
   H.ins('invoices', { invoice_no: 'INV-O1', party_code: 'CD-O1', party_name: 'عميل', issue_date: '2026-05-01', due_date: '2026-05-15', total: 500000, currency: 'EGP', status: 'صادرة', created_at: H.D.now() });
   H.D.setSetting('collect', { service_stop_mode: 'block', service_stop_days: 30, service_stop_min_amount: 1 }, 'test');
   H.D.bump && H.D.bump();
