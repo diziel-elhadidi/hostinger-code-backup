@@ -693,8 +693,6 @@ function gateReasons(snap, opts) {
   // البند INSURER-NOTICE-GATE مسجّل في القايمة الرئيسية كمنع إطلاق «قبل أول عميل حقيقي»، ومربوط بتجديد عرض التأمين:
   // التصميم (٣ أعمدة ins_notice_at/by/channel + راوت POST /api/operations/<code>/ins-notice + ٤٠٩ INS_NOTICE_MISSING
   // عند «تم التحميل» بغض النظر عن insure_policy_gate + استثناء حسابي ٣/١٥٩ بسبب مسجّل + إعفاء السودان) في وصف البند — صفر كود.
-  // قرار محمد ٢٦ ديسمبر (268459738): رقم وثيقة تأمين الناقل شرط منع — بيلغي INS-POLICY-OPTIONAL (258090232).
-  try { const _INS = require('./insure'); const _S0 = D.getSettings() || {}; if (_INS.policyGateOn() && !String(_S0.pi_policy_no || '').trim()) r.push('رقم وثيقة تأمين الناقل مطلوب — سجّله في الإعدادات (منع بقرار محمد 268459738)'); } catch (e) {}
   if (opts && opts.lawyer_draft !== false) r.push('مراجعة المحامي للبنود (المالك)');
   if (!opts || !opts.broker_reg_ready) r.push('تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)');
   const vb = (opts && opts.vat_base) || null;

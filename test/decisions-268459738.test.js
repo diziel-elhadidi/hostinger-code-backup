@@ -7,8 +7,8 @@ const src = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
 // ٢) رقم وثيقة التأمين: منع
 const BOL = src('bol.js');
-ok(/policyGateOn\(\) && !String\(_S0\.pi_policy_no/.test(BOL), '٢) البوليصة بتتقفل من غير رقم وثيقة تأمين الناقل');
-ok(/بيلغي INS-POLICY-OPTIONAL/.test(BOL), '٢ب) الإلغاء مسجّل في الكود بالرقمين');
+ok(!/_INS\.policyGateOn/.test(BOL), '٢) وثيقة التأمين اختيارية — مفيش منع (قرار 268471157 بيلغي 268459738)');
+ok(/INS-POLICY-OPTIONAL/.test(BOL), '٢ب) قرار الاختياري لسه في الكود');
 
 // ٤) سقف الحمولة ٤٠ طن + حد النوع الأقل
 const M = require(path.join(ROOT, 'meta.js'));
