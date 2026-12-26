@@ -10407,8 +10407,10 @@ async function pagePlaces(main) {
       const ph = String(r.contact_phone || '').trim();
       if (!ph) return h('span', {}, r.contact_name || '—');
       const digits = ph.replace(/[^+\d]/g, '');
+      // ٢٦ ديسمبر ٢٠٢٦ (UI-247): رقم جهة الاتصال في شاشة الأماكن رابط tel: — ده رقم جهة/عميل، مش رقم ديزل.
+      // قرار «مفيش مكالمات» (UI-196) خاص برقم الشركة، والرقم هنا بينضّف قبل ما يتبني الرابط.
       return h('span', {}, [r.contact_name ? h('span', {}, r.contact_name + ' • ') : null,
-        h('span', { dir: 'ltr', style: 'direction:ltr;unicode-bidi:isolate' }, ph)]);
+        digits ? h('a', { href: 'tel:' + digits, dir: 'ltr', style: 'direction:ltr;unicode-bidi:isolate' }, ph) : h('span', { dir: 'ltr' }, ph)]);
     };
     main.replaceChildren(
       (() => {
