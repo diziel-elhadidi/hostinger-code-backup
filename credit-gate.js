@@ -17,6 +17,15 @@ const r2 = (v) => Math.round(v * 100) / 100;
 //   evaluate() هو الحساب الوحيد؛ الدالة دي بس بتوصّله بالعرض وبتقول ممنوع ولا لأ حسب وضع البوابة.
 //   mode() = block افتراضيًا؛ warn بيسجّل ويعدّي؛ off بيطفي البوابة (للتشغيل التدريجي).
 function check(offerCode) {
+  // ٢٦ ديسمبر ٢٠٢٦ (قرار main): البوابة مطفية = تخطي مسجّل، مش ممنوع ومش صامت.
+  //   التعطيل مصدره الوحيد الإعداد credit_gate_off (شاشة الإعدادات، owner/admin) وsetGateOff بيسجله.
+  //   كل تخطي بيتكتب في التدقيق بـskipAudit — نفس شكل تجاوزات بوابات الصرف التانية (مين · امتى · العميل · المبلغ · السبب).
+  if (gateOff()) {
+    let _o = null;
+    try { _o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(offerCode || '')); } catch (e) { _o = null; }
+    skipAudit({ operation: 'offer_accept', client: _o && _o.client, amount: _o ? orderValue(_o) : null, reason: 'credit_gate_off=on من إعدادات النظام', source: 'credit-gate.check' });
+    return { ok: true, blocked: false, over: false, mode: 'off', gate_off: true, skipped: true, code: 'CREDIT_GATE_OFF' };
+  }
   let o = null;
   try { o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(offerCode || '')); }
   catch (e) { return { ok: false, blocked: false, over: false, code: 'CREDIT_GATE_UNAVAILABLE', message: 'قراءة العرض فشلت فمش قادرين نحسب حد الائتمان: ' + String((e && e.message) || e).slice(0, 160) }; }
