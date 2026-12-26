@@ -16,6 +16,9 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail
   const uAuth = H.user('elhadidi', 'admin', { id: 3, email_verified: 1 });
   const uOther = H.user('qa-og-admin', 'admin', { email_verified: 1 });
   for (const nm of ['qa-og-admin', 'elhadidi']) { try { require('../caps').grant({ subject: nm, cap: 'it:settings', by: 'qa', until: new Date(Date.now() + 30 * 86400000) }); } catch (e) {} }
+  // منحة قسم «الإعدادات» للحساب التاني — عشان الفرق يبان من قايمة paygateauth نفسها
+  // مش من قفل القسم (اللي كان بيخلي الاتنين ٤٠٣ ويدّي دليل ضعيف).
+  for (const _nm of ['qa-og-admin', 'elhadidi']) { try { H.D.db.prepare("INSERT INTO admin_grants (username, section, granted_by, granted_at, expires_at, revoked_at) VALUES (?,?,?,?,?,NULL)").run(_nm, 'settings', 'elhadidi', Date.now(), Date.now() + 30 * 86400000); } catch (e) { console.log('GRANT ERR ' + e.message); } }
   const ckOther = H.sess(uOther);
 
   // (١) بوابة التفويض: اللي في قايمة pay_gate_mode_authorized بيمرّ، وغيره لأ
@@ -36,6 +39,8 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail
 
   // (٣) القيمة الغلط بترجع ٤٠٠ حتى للمصرّح (التحقق من القيمة في نفس القايمة)
   const ck = H.sess(uAuth);
+  const good = await H.call('PUT', '/api/settings', { cookie: ck, body: { ownergate_gate_mode: 'block' } });
+  ok(good.status === 200, 'المصرّح: الكتابة بترجع ٢٠٠', good.status + ' ' + String(good.body).slice(0, 140));
   const bad = await H.call('PUT', '/api/settings', { cookie: ck, body: { ownergate_gate_mode: 'banana' } });
   ok(bad.status === 400 || bad.status === 403, 'قيمة غلط ⇒ ٤٠٠ (أو ٤٠٣ لو قسم الإعدادات مقفول للحساب)', bad.status);
   ok(String((D.getSettings() || {}).ownergate_gate_mode) === 'block', 'والقيمة القديمة فضلت block', String((D.getSettings() || {}).ownergate_gate_mode));
