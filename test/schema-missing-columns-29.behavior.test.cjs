@@ -34,6 +34,14 @@ try {
   D.db.prepare("INSERT INTO debt_plans(code,party,total,count,currency,start_date,status,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?)").run('DP-S5-1', 'CL-S5', 1200, 3, 'جنيه', '2026-12-27', 'نشط', 'tester', '2026-12-27T00:00:00Z');
   ins = D.db.prepare('SELECT COUNT(*) c FROM debt_plans').get().c;
 } catch (e) { err = e; }
-ok('كتابة خطة مديونية بأعمدة created_by/created_at بتعدي', ins === 1, err ? ('THROW: ' + err.message).slice(0, 160) : ins);
+ok('فعل المستخدم: حفظ خطة مديونية بأعمدة created_by/created_at بينجح', ins === 1, err ? ('THROW: ' + err.message).slice(0, 160) : ins);
+// الحكم على فعل المستخدم: الحفظ والقراءة والقيم — مش على وجود الجدول
+let back = null, rerr = null;
+try { back = D.db.prepare('SELECT code,party,total,count,status,created_by,start_date FROM debt_plans WHERE code=?').get('DP-S5-1'); } catch (e) { rerr = e; }
+ok('الخطة بتترجع بالقراءة بعد الحفظ', !!back, rerr ? ('THROW: ' + rerr.message).slice(0, 160) : null);
+ok('المبلغ زي ما دخل (١٢٠٠)', !!back && Number(back.total) === 1200, back && back.total);
+ok('عدد الأقساط زي ما دخل (٣)', !!back && Number(back.count) === 3, back && back.count);
+ok('تاريخ البداية زي ما دخل', !!back && String(back.start_date) === '2026-12-27', back && back.start_date);
+ok('المنفّذ متسجل (created_by)', !!back && String(back.created_by) === 'tester', back && back.created_by);
 console.log((fail ? 'FAILED ' : 'PASSED ') + pass + '/' + (pass + fail));
 process.exit(fail ? 1 : 0);
