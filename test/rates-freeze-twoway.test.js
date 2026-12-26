@@ -22,7 +22,7 @@ const IS = require('../invoicesplit');
 const before = PL.splitPrice(10000, 'single', null, 2200, IS.resolveOrThrow('OP-RF-OLD'));
 ok(r2(before.invoice) === 13664 && r2(before.cost_budget) === 9500 && r2(before.agent) === 300 && r2(before.dizel_take) === 1664 && r2(before.admin) === 1464, 'قبل الترحيل: ١٣٬٦٦٤ / ٩٬٥٠٠ / ٣٠٠ / ١٬٦٦٤ / ١٬٤٦٤', JSON.stringify({ inv: r2(before.invoice), owner: r2(before.cost_budget), agent: r2(before.agent), dizel: r2(before.dizel_take), admin: r2(before.admin) }));
 const dbPath = path.join(process.env.DATA_DIR, 'app.db');
-const run = cp.spawnSync('node', [SCRIPT, '--db', dbPath, '--apply'], { encoding: 'utf8' });
+const run = cp.spawnSync(process.execPath, [SCRIPT, '--db', dbPath, '--apply'], { encoding: 'utf8' });
 ok(run.status === 0, 'سكربت الترحيل اشتغل على نفس القاعدة', run.stdout + run.stderr);
 try { D.bump(); } catch (e) {}   // السكربت كتب على القاعدة من عملية تانية — لازم كسر الكاش
 const snap = D.db.prepare("SELECT * FROM op_split WHERE operation='OP-RF-OLD'").get() || {};

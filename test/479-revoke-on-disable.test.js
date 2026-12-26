@@ -71,7 +71,7 @@ const adminPw = 'pw-t479-admin';
   const u2 = user('t479-pw', 'operations');
   const rt2 = AT.mintRefresh(u2, 'dev-479c');
   ok(!!rt2, 'توكن تحديث شغال للحساب التاني');
-  const r2 = await call('PUT', '/api/users/' + u2, { cookie: 'sid=' + tokAdmin, body: { password: 'NewPass479!x', account_password: adminPw } });
+  const r2 = await call('PUT', '/api/users/' + u2, { cookie: 'sid=' + tokAdmin, body: { password: 'NewPass479!xyz12', account_password: adminPw } });
   ok(r2.status === 200, 'تغيير كلمة سر من شاشة المستخدمين → ٢٠٠', r2.status + ' ' + r2.body.slice(0, 120));
   const after2 = AT.rotate(rt2, 'dev-479c');
   ok(!!after2.err, 'بعد تغيير كلمة السر: توكن التحديث القديم اترفض', after2);

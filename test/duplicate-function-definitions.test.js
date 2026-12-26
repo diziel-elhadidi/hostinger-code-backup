@@ -25,7 +25,7 @@ function walk(dir, out) {
   let items = [];
   try { items = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return out; }
   for (const it of items) {
-    if (it.name === 'node_modules' || it.name === '.git' || it.name === 'test') continue;
+    if (it.name === 'node_modules' || it.name === '.git' || it.name === 'test' || it.name === '_bundle') continue;
     const p = path.join(dir, it.name);
     if (it.isDirectory()) walk(p, out);
     else if (it.name.endsWith('.js')) out.push(p);
