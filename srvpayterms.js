@@ -23,14 +23,24 @@ function norm(v) {
   return MAP[s] || s;
 }
 
-// الترتيب المعلن: شروط الشركة ← شروط المشروع ← كاش.
-function compute() {
+// الترتيب المعلن (٢٦ ديسمبر · تصحيح كلود): شروط **شركة العميل نفسها** ← شروط المشروع ← كاش.
+//   الشرط العام في الإعدادات (defaults.pay_terms) مش مصدر للبوابة — كل عميل ليه شرطه.
+function companyTerms(partyCode) {
+  const code = String(partyCode == null ? '' : partyCode).trim();
+  if (!code) return null;
+  try {
+    const row = D.db.prepare("SELECT pay_terms FROM client_contracts WHERE party_code=? AND COALESCE(pay_terms,'')<>'' ORDER BY id DESC").get(code);
+    return row ? norm(row.pay_terms) : null;
+  } catch (e) { return null; }
+}
+
+function compute(partyCode) {
   let st = {};
   try { st = D.getSettings() || {}; } catch (e) { st = {}; }
   const d = st.defaults || {};
-  const company = norm(d.pay_terms);
+  const company = companyTerms(partyCode);
   const project = norm(d.project_terms && d.project_terms.pay_terms);
-  return { terms: company || project || 'cash', source: company ? 'company' : (project ? 'project' : 'default_cash') };
+  return { terms: company || project || 'cash', source: company ? 'client_company' : (project ? 'project' : 'default_cash') };
 }
 
-module.exports = { compute, norm };
+module.exports = { compute, norm, companyTerms };

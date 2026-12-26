@@ -30,5 +30,14 @@ const { N, H, api, create, show } = require('./_planapi')('UJ-PLAN-14');
   N.ok(y.status === 200 && yrow && +yrow.plan_id === c.id, 'شروط الشركة فوري ⇒ بيعدّي مهما كتب العميل', show(y));
   N.ok(yrow && String(yrow.pay_terms) !== 'آجل', 'طريقة السداد على العرض جاية من السيرفر مش من جسم الطلب', yrow && String(yrow.pay_terms));
 
+
+  // (٤) شروط شركة العميل نفسها بتغلب الشرط العام: عقد العميل آجل + الإعدادات فوري ⇒ يترفض
+  H.D.setSetting('defaults', { pay_terms: 'فوري', project_terms: { pay_terms: 'فوري', credit_days: 0 } });
+  H.ins('client_contracts', { party_code: 'CD-P1', code: 'CC-1', kind: 'عقد', status: 'نشط', name: 'عقد العميل', created_at: H.D.now() });
+  H.D.db.prepare("UPDATE client_contracts SET pay_terms='credit' WHERE id=(SELECT MAX(id) FROM client_contracts WHERE party_code='CD-P1')").run();
+  const d = await create();
+  const w = await api('POST', '/' + d.id + '/order', { pay_terms: 'كاش' });
+  N.ok(w.status === 409, 'شروط شركة العميل (آجل) بتغلب الشرط العام (فوري) ⇒ ٤٠٩', show(w));
+
   N.done();
 })();
