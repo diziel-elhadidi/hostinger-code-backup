@@ -40247,8 +40247,8 @@
    "src": "error"
   },
   "err.1809": {
-   "ar": "لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141. علّم على التأكيد أولًا.",
-   "en": "No shipment is recorded before the bank account details are confirmed by phone on the official number 01222244141. Tick the confirmation first.",
+   "ar": "لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01000192313. علّم على التأكيد أولًا.",
+   "en": "No shipment is recorded before the bank account details are confirmed by phone on the official number 01000192313. Tick the confirmation first.",
    "src": "error"
   },
   "err.1810": {
@@ -61495,8 +61495,8 @@
    "src": "ui"
   },
   "ui.10202": {
-   "ar": "تأكدت من بيانات الحساب البنكي بالتليفون على الرقم الرسمي 01222244141",
-   "en": "I confirmed the bank account details by phone on the official number 01222244141",
+   "ar": "تأكدت من بيانات الحساب البنكي بالتليفون على الرقم الرسمي 01000192313",
+   "en": "I confirmed the bank account details by phone on the official number 01000192313",
    "src": "ui"
   },
   "ui.10203": {
@@ -77200,8 +77200,8 @@
    "src": "ui"
   },
   "ui.60212": {
-   "ar": "تم التأكد من بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141",
-   "en": "The bank account details were confirmed by phone on the official number 01222244141",
+   "ar": "تم التأكد من بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01000192313",
+   "en": "The bank account details were confirmed by phone on the official number 01000192313",
    "src": "ui"
   },
   "ui.60213": {
@@ -82121,8 +82121,8 @@
    "src": "ui"
   },
   "ui.90808": {
-   "ar": "أكدت بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141 قبل التسجيل",
-   "en": "I confirmed the bank account details by phone on the official number 01222244141 before recording",
+   "ar": "أكدت بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01000192313 قبل التسجيل",
+   "en": "I confirmed the bank account details by phone on the official number 01000192313 before recording",
    "src": "ui"
   },
   "ui.90809": {

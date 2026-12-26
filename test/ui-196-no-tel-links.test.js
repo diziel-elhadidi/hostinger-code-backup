@@ -15,7 +15,8 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 const app = read('public/app.js');
 const seo = read('seo.js');
-const DZ_NUMBER = '01222244141';
+const DZ_NUMBER = '01000192313';
+const OLD_WRONG = '01222244141';
 
 console.log('UI-196 — tel: في نطاقه الصح (قرار ٢٦ ديسمبر)');
 
@@ -23,7 +24,8 @@ console.log('UI-196 — tel: في نطاقه الصح (قرار ٢٦ ديسمب�
 const dashTel = (app.match(/'tel:'/g) || []).length;
 t(dashTel >= 1, 'الداشبورد فيه رابط tel: على رقم جهة (مسموح في شاشات الموظفين)');
 t(!new RegExp("'tel:'\\s*\\+\\s*'" + DZ_NUMBER).test(app), 'مفيش رابط tel: على رقم ديزل في الداشبورد');
-t(!app.includes(DZ_NUMBER), 'رقم ديزل مش مكتوب كنص في الداشبورد');
+const fuelSrc = read('fuel.js') + read('fueladmin.js');
+t(fuelSrc.includes(DZ_NUMBER), 'رقم ديزل الصح (01000192313) موجود في شاشات الموظفين (شاشة الوقود) بس');
 
 // ---------- (٢) الموقع: صفر tel: ----------
 t(!/href\s*=\s*["']?tel:|["']tel:["']/.test(seo), 'seo.js (صفحات الموقع) فيه صفر tel:');
@@ -47,6 +49,11 @@ t(previewWithTel.length === 0, 'نسخ معاينة الموقع فيها صفر
 const siteTexts = [['seo.js', seo]].concat(htmlFiles.map((f) => [f, read(path.join('public', f))]));
 const numInSite = siteTexts.filter(([, s]) => s.includes(DZ_NUMBER)).map(([f]) => f);
 t(numInSite.length === 0, 'رقم ديزل مش موجود في أي صفحة موقع ولا في seo.js', JSON.stringify(numInSite));
+
+// ---------- الرقم الغلط: اتشال من كل مكان ----------
+const filesToScan = ['public/app.js', 'seo.js', 'fuel.js', 'fueladmin.js'];
+const wrongLeft = filesToScan.filter((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').includes(OLD_WRONG));
+t(wrongLeft.length === 0, 'الرقم الغلط 01222244141 اتشال من الكود كله', JSON.stringify(wrongLeft));
 
 // ---------- نسخ app.js القديمة: مش موجودة ومش بتتخدم ----------
 // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): public/app.js.broken-ucards-… و public/app.js.snapshot-post-banner3-…
