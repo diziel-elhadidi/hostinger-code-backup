@@ -9,6 +9,7 @@
 //   الفشل مش بيتبلع: لو الإرسال فشل، الصف بيفضل sent_at NULL والشاشة بتاخد warning صريح، والفحص اليومي بيعيد.
 const D = require('./db');
 
+// schema-exempt: الموديول بيعمل CREATE TABLE IF NOT EXISTS عند التحميل نفسه (top-level)، فمفيش قاعدة شغالة من غيره
 D.db.exec(`CREATE TABLE IF NOT EXISTS dash_stall_alerts (
   code TEXT NOT NULL, reason TEXT NOT NULL, bucket TEXT NOT NULL, sent_at TEXT, tried_at TEXT, last_error TEXT,
   PRIMARY KEY (code, reason, bucket))`);
