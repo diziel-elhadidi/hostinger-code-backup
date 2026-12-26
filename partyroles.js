@@ -49,7 +49,10 @@ function denyPerms(p) {
   out.member = !!(p && p.member === true); out.pending = !!(p && p.pending === true); out.role = null;
   return out;
 }
-const EXPLICIT_GRANT = ['offers', 'fleet'];   // مع accounts: التلاتة اللي مش بتتفتح بالافتراضي
+// ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٧:٥٣ م): تليفون السواق مايتفتحش افتراضيًا من الدور — منح صريح بس.
+// السبب: كان بيعدّي على MATRIX لدور client/owner/agent/broker، فحساب العميل الأساسي كان بيشوف
+// تليفون السواق في /api/portal/home من غير أي طلب. القاعدة: رقم السواق مايظهرش في ردود العميل.
+const EXPLICIT_GRANT = ['offers', 'fleet', 'driver_phone'];   // مع accounts: اللي مش بتتفتح بالافتراضي
 function permsFor(role, raw) {
   const p = raw || {}; if (!MATRIX[role]) return denyPerms(p); const r = role; const member = p.member === true; const base = MATRIX[r]; const out = {};
   for (const k of Object.keys(base)) out[k] = member ? (p[k] === true && base[k] === true) : (p[k] === false ? false : base[k]);
