@@ -21,9 +21,16 @@ const BASE = { code: 'OP-2026-0001', status: 'تم التسليم', start_date: 
 const EXTRA = { trucks: { code: 'TR-1', type: 'تريلا', head_plate: 'س ن ص 555', head_exp: '2027-06-01' }, drivers: { code: 'DR-1', name: 'سواق تجريبي' }, parties: { code: 'CL-1', name: 'عميل تجريبي' } };
 
 // السويتش في قاعدة الدريل نفسها اللي bol.js فتحها
+// 2026-12-26: التفعيل بقى بوابة (vatgate) — المفتاح لوحده مش دليل. التيست بيكتب نفس شكل السجل
+// اللي البوابة بتكتبه (تاريخ تسجيل + رقم ضريبي مسجل + مين + نص التأكيد) عشان يختبر العرض مش البوابة.
 const setSwitch = (v) => {
-  if (v == null) D.db.prepare("DELETE FROM settings WHERE k='vat_registered'").run();
-  else D.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('vat_registered',?)").run(String(v));
+  const on = String(v) === 'true' || String(v) === '1';
+  if (v == null) { D.db.prepare("DELETE FROM settings WHERE k='vat_registered'").run(); D.db.prepare("DELETE FROM settings WHERE k='vat_registration'").run(); }
+  else {
+    D.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('vat_registered',?)").run(String(v));
+    if (on) D.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('vat_registration',?)").run(JSON.stringify({ registered_at: '2026-12-14', tax_no: '762692901', by: 'bol-vat-switch-test', confirm: 'أوافق على تفعيل ضريبة القيمة المضافة' }));
+    else D.db.prepare("DELETE FROM settings WHERE k='vat_registration'").run();
+  }
 };
 const render = (trip) => {
   const snap = B.buildSnapshot(trip, EXTRA);

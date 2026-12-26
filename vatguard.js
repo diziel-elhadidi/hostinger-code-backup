@@ -24,13 +24,22 @@ function parseSwitch(v) {
 
 // السويتش العام (الافتراضي بس). بيقرا الصف من settings مباشرة — مش من كاش الإعدادات —
 // عشان أي كتابة على settings (من الإعدادات أو من سكربت) تبان فورًا ومفيش قيمة قديمة معلّقة.
+// 2026-12-26 (قرار محمد عبر Main — بوابة تفعيل الضريبة): المفتاح لوحده مش دليل.
+// التفعيل المعتبر هو اللي عدّى من vatgate.activate وساب سجل تسجيل كامل (تاريخ + رقم ضريبي مسجل + مين + نص التأكيد).
+// أي كتابة مباشرة على vat_registered من برّه البوابة (سكربت/API/قاعدة) بتتعامل كأنها «مش مفعّل»،
+// والمحاولة تتسجل في التدقيق مرة كل دقيقة بدل ما تعدّي بصمت.
+function _trustedOn() {
+  try { const VG = require('./vatgate'); if (VG && typeof VG.trustedOn === 'function') return !!VG.trustedOn(); } catch (e) { /* البوابة مش متحمّلة = مقفول */ }
+  return false;
+}
 function vatOn(s) {
-  if (s && typeof s === 'object' && 'vat_registered' in s) return parseSwitch(s.vat_registered);
+  if (s && typeof s === 'object' && 'vat_registered' in s) { if (!parseSwitch(s.vat_registered)) return false; return _trustedOn(); }
   try {
     const r = require('./db').db.prepare("SELECT v FROM settings WHERE k='vat_registered'").get();
     if (!r || r.v == null) return false;
     let v = r.v; try { v = JSON.parse(v); } catch (e) {}
-    return parseSwitch(v);
+    if (!parseSwitch(v)) return false;
+    return _trustedOn();
   } catch (e) { return false; }
 }
 
