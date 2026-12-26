@@ -10,7 +10,7 @@
 const N = require('./_named')('WB-03-06-TEL-LINKS-EXIST');
 const fs = N.fs, path = N.path;
 const PUB = path.join(N.ROOT, 'public');
-const BANNED = ['01222244141'];   // رقم ديزل — ممنوع بالاسم في أي مكان
+const BANNED = ['01222244141'];   // رقم جهة تانية (مش رقم ديزل) — ممنوع بالاسم في أي مكان برضه
 
 function walk(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -79,5 +79,21 @@ N.ok(!lit.length, 'صفر رقم موبايل مصري في أي ملف تحت p
 // (١٠) الواتساب مسموح — الزرار موجود وبيفتح wa.me من قيمة مش من رقم مكتوب
 const hw = read(path.join(PUB, 'how-we-work.html'));
 N.ok(/أرسل التأهيل على واتساب/.test(hw) && /wa\.me\//.test(hw) && !/wa\.me\/\d/.test(hw), 'زرار الواتساب بيفتح wa.me من الإعداد (مفيش رقم مكتوب في الصفحة)', '');
+
+// (٣) waLink لازم يقبل رابط كامل أو رقم — والفاضي مايطلعش زرار
+const vm = require('node:vm');
+const L2 = app.split('\n');
+const iNum = L2.findIndex((l) => l.startsWith('function waNum'));
+const iLink = L2.findIndex((l) => l.startsWith('function waLink'));
+if (iNum < 0 || iLink < 0) N.ok(false, 'دوال واتساب (waNum/waLink) موجودة في app.js', '');
+else {
+  const ctx = { encodeURIComponent, arDigits: (v) => String(v == null ? '' : v) };
+  const code = L2.slice(iNum, iLink).join('\n') + '\n' + L2.slice(iLink, iLink + 6).join('\n') + '\n;({ waLink });';
+  const W = vm.runInNewContext(code, ctx).waLink;
+  N.ok(/^https:\/\/wa\.me\/diziel2027(\?text=|$)/.test(W('https://wa.me/diziel2027', 'س')),
+    'waLink: رابط كامل بيتبعت زي ما هو (+ ?text=) — مش بيتحول لأرقام', W('https://wa.me/diziel2027', 'س'));
+  N.ok(W('01000192313', '') === 'https://wa.me/201000192313', 'waLink: رقم محلي بيتحول لـwa.me دولي', W('01000192313', ''));
+  N.ok(W('', 'س') === '' && W(null, '') === '', 'waLink: الإعداد الفاضي = مفيش رابط (الزرار يختفي)', '');
+}
 
 N.done();
