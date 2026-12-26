@@ -22,7 +22,7 @@ function ensure() {
   return true;
 }
 function offerOf(code) {
-  try { return D.db.prepare('SELECT code, client, price, tons, trucks_needed, unit_price, qty_plan, currency, status, pay_terms, advance_pct, sales_quote, created_at FROM offers WHERE 1=1' + D.noTest('offers') + ' AND code=?').get(String(code || '')) || null; } catch (e) { return null; }
+  try { return D.db.prepare('SELECT code, client, price, tons, trucks_needed, unit_price, unit, calc, qty_plan, currency, status, pay_terms, advance_pct, sales_quote, created_at FROM offers   /* ٢٦ ديسمبر: unit/calc لازمين — paysched.base بقى على pricelayer.normalizePrice اللي محتاج أساس الوحدة */ WHERE 1=1' + D.noTest('offers') + ' AND code=?').get(String(code || '')) || null; } catch (e) { return null; }
 }
 // المبلغ: جدول السداد الرسمي. لو الطلب «مقدم advance» بنسبة من العميل، النسبة دي هي المقدم بدل نسبة الجدول.
 function depositOf(code) {

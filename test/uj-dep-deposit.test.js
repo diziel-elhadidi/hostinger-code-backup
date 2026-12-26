@@ -18,8 +18,8 @@ const D = require(path.join(ROOT, 'db'));
 const DN = require(path.join(ROOT, 'depositnotice'));
 const now = D.now();
 D.db.prepare('INSERT INTO parties(code,name,type,status,created_at) VALUES(?,?,?,?,?)').run('C-DEP', 'عميل ديبوزيت', 'عميل', 'نشط', now);
-D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,price,tons,status,currency,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
-  .run('OP-DEP-1', '2026-12-20', 'C-DEP', 'القاهرة', 'أسوان', 20000, 20, 'تم الاتفاق', 'EGP', now);
+D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,price,tons,unit,status,currency,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+  .run('OP-DEP-1', '2026-12-20', 'C-DEP', 'القاهرة', 'أسوان', 20000, 20, 'طن', 'تم الاتفاق', 'EGP', now);   // الأساس لازم: pricelayer.normalizePrice مابيرجّعش سعر من غير وحدة
 
 // ---------- المبلغ من جدول السداد القائم ----------
 const d = DN.depositOf('OP-DEP-1');
@@ -48,8 +48,8 @@ const cnt = D.db.prepare('SELECT COUNT(*) n FROM deposit_notices WHERE offer=?')
 ok(cnt === 1, 'UJ-DEP-31 · صف واحد للإشعار', cnt);
 
 // ---------- الدورة الدورية ----------
-D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,price,tons,status,currency,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)")
-  .run('OP-DEP-2', '2026-12-20', 'C-DEP', 'القاهرة', 'الأقصر', 15000, 15, 'تم الاتفاق', 'EGP', now);
+D.db.prepare("INSERT INTO offers(code,date,client,from_place,to_place,price,tons,unit,status,currency,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+  .run('OP-DEP-2', '2026-12-20', 'C-DEP', 'القاهرة', 'الأقصر', 15000, 15, 'طن', 'تم الاتفاق', 'EGP', now);
 const sw = DN.sweep();
 ok(sw.ok === true && sw.scanned >= 1, 'UJ-DEP-31 · الدورة بتلف على الطلبات المؤكدة', JSON.stringify(sw));
 const n2 = D.db.prepare("SELECT COUNT(*) n FROM deposit_notices WHERE offer='OP-DEP-2'").get().n;
