@@ -92,7 +92,13 @@ ok(/const _nt = \(tb, a\) => noTestSql\(tb, a\)/.test(jr), '٥ب) مسار قي�
 {
   // ٢٥ ديسمبر (بعد دمج build-431-b): الأرقام اتقاسست على الشجرة المدموجة. الزيادة (journal 2→5 · gl 1→3 · invoices 9→10)
   // كلها حراسة نداءات تدقيق/تليمتري (D.audit · actionlog · console) اللي جت مع فروع مدموجة — مش بلع قيم فلوس.
-  const BASELINE = { 'collect.js': 9, 'journal.js': 5, 'gl.js': 3, 'bank.js': 3, 'invoices.js': 10, 'debtplans.js': 0 };
+  // ٢٦ ديسمبر ٢٠٢٦: collect.js 9→10. اتضافوا ٣ حراس واتشالوا ٢:
+  //   + auditfail.write في مسار فشل قراءة العميل (600eb8b3 COLLECT-GUARD-FAIL-CLOSED)
+  //   + D.audit('pay_gate_mode_denied') (62d0947c)
+  //   + actionlog.log({action:'read_failed'}) على قراءة الدفتر
+  //   − catch فاضي قديم و− catch قرض/أقساط (بقى fail-loud في COLLECT-FAIL-LOUD)
+  // التلاتة اللي اتضافوا في مسارات فشل أصلاً، والخطأ الأصلي متسجل قبلهم — مش بلع قيم فلوس.
+  const BASELINE = { 'collect.js': 10, 'journal.js': 5, 'gl.js': 3, 'bank.js': 3, 'invoices.js': 10, 'debtplans.js': 0 };
   for (const f of Object.keys(BASELINE)) {
     const fp = path.join(__dirname, '..', f);
     if (!fs.existsSync(fp)) { ok(false, 'ب) ' + f + ' موجود'); continue; }

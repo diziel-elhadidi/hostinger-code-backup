@@ -12,7 +12,9 @@ ok(/function moveMode\(\)/.test(PG), 'moveMode موجودة');
 // أمر-٢٦٨ في paygate.js هو اللي بيطبّقه، وقرار warn الأقدم (224344404) اتلغى. القرار ده مرجعه
 // كلام محمد نفسه النهاردة، والكود مالمسناهوش — التيست هو اللي كان بيدّعي عكس القرار.
 ok(/const MODES = \['warn', 'block', 'off'\];/.test(PG) && /const DEF_MODE = 'block';/.test(PG), 'الوضع الافتراضي block — مفيش تحرك قبل العربون ومفيش تحميل قبل المستحق (قرار محمد ٢٥ ديسمبر)');
-ok(/function requiredDeposit\(comp, opCode\)/.test(PG) && /PS\.pcts\(\)\[0\]/.test(PG), 'المستحق قبل التحرك = العربون من جدول السداد (مفيش نسبة مكتوبة في الكود)');
+// ٢٦ ديسمبر ٢٠٢٦: requiredDeposit اتشالت في DEAD-GUARDS-NEVER-WIRED — كانت نسخة حرفية من requiredMove بصفر نداءات.
+// المعنى واحد فالتوجيه على requiredMove (نفس PS.pcts()[0]، مفيش نسبة مكتوبة في الكود).
+ok(/function requiredMove\(comp, opCode\)/.test(PG) && /PS\.pcts\(\)\[0\]/.test(PG), 'المستحق قبل التحرك = العربون من جدول السداد (مفيش نسبة مكتوبة في الكود)');
 ok(/function checkMove\(opCode, comp\)/.test(PG), 'checkMove موجودة (قراءة بس)');
 ok(/function guardMove\(opCode, u, input, comp\)/.test(PG), 'guardMove موجودة');
 ok(/e\.code = 'MOVE_PAY_GATE'/.test(PG), 'خطأ البوابة له كود MOVE_PAY_GATE');

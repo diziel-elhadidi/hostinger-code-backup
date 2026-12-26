@@ -34,6 +34,10 @@ const setStatus = (op, st) => D.update('operations', op, { status: st }, 'test')
 // البوابتين نفسهم متغطيين سلوكيًا في uj-dep-26-move-wiring-behavior.
 D.setSetting('load_pay_gate_mode', 'off');
 D.setSetting('move_pay_gate_mode', 'off');
+// ٢٦ ديسمبر ٢٠٢٦: بوابة إقرار التضامن/البوليصة على المرحلة ٨ بقت شغالة افتراضيًا — الكوميت 90259329
+// (BOL-AND-INSURE-GATES-DENY: المفتاح مكانش موجود على برود فالبوابة كانت مطفية). التيست ده بيقيس ترتيب
+// المراحل وإثباتها مش المستندات، فبيقفلها زي بوابات الدفع فوق. البوابة نفسها متغطية في تيستات البوليصة.
+D.setSetting('bol_driver_joint_sig_gate', 'off');
 
 // ---- ١) قاعدة الوصول للتسليم: ١٠ مش ١١ ----
 H.ok('TRIP-12: السابقة المباشرة لوصول التسليم = تحرك للتسليم (١٠) مش في الطريق (١١)', SG.PREV[12] === SG.NUM.MOVE_UNLOAD && SG.NUM.MOVE_UNLOAD === 10, JSON.stringify({ prev12: SG.PREV[12] }));
