@@ -4578,6 +4578,13 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations' && (!out.approval || out.approval === 'معتمد')) { try { TR.ensureLink(code, u.username); } catch {} }
     // 2026-12-19 (قرار محمد، بند ٣): نوع شحن المستندات ورسومها بيتنسخوا من الطلب على النقلة أول ما تتفتح
     if (e === 'operations' && out.offer) { try { require('./origdocs').fromOffer(code, K.computeAll().maps.off.get(String(out.offer))); } catch (er) { console.error('odocs fromOffer', er && er.message); } }
+    // TRIP-CREATE-REQUIRES-OPERATOR (٢٦ ديسمبر · قرار محمد 266511945): النقلة ماتتعملش على عربية
+    // مالهاش مورد مربوط. الشرط القديم (server.js:913) كان بيفحص «المورد المعتمد» بس **لو موجود**،
+    // وجوه بلوك إعادة الإسناد — فمورد ناقص كان بيعدّي من مسار الإنشاء.
+    if (e === 'operations' && out.truck) {
+      const _tks = D.db.prepare('SELECT supplier FROM trucks WHERE code=?').get(String(out.truck));
+      if (!_tks || !String(_tks.supplier == null ? '' : _tks.supplier).trim()) throw bad('العربية ' + String(out.truck) + ' مالهاش مورد (الجهة المشغّلة) مربوط — اربط المورد على العربية الأول قبل ما تنشئ النقلة.');
+    }
     // DEAD-GUARDS-NEVER-WIRED (٢٦ ديسمبر): الحارس كان بيتنادى فعلًا بس الشرط كان `ok===false && enforce` —
     //   و enforce() بيقرا owner_gate_enforce اللي افتراضيه false، فالبوابة على block كانت بترجع ok=false ومع ذلك مفيش منع.
     //   الحكم بقى من warngate وحده: off ⇒ محايد، warn ⇒ تسجيل، block ⇒ منع.
