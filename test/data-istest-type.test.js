@@ -15,7 +15,7 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'db.js'), 'utf8');
 ok(/function _normTestIn\(obj\)/.test(src), '٧) فيه مكان واحد للتطبيع');
 const i1 = src.indexOf('function insert('), ins = src.slice(i1, i1 + 900);
 ok(/_normTestIn\(obj\)/.test(ins), '٨) insert بيطبّع قبل الكتابة');
-const i2 = src.indexOf('function update('), upd = src.slice(i2, i2 + 1400);
+const i2 = src.indexOf('function update('), upd = src.slice(i2, i2 + 4000);   // النافذة ١٤٠٠ كانت بتقيس مسافة مش سلوك: بلوك بوابة finclose اتضاف جوه update بعد التيست، فالتطبيع بقى على +١٧٤٢ حرف
 ok(/_normTestIn\(patch\)/.test(upd), '٩) update بيطبّع قبل الكتابة');
 ok(/is_test: normTestFlag\(obj\.is_test\)/.test(src), '١٠) التطبيع بيكتب 1/0 بس');
 if (fail) { console.log('FAIL ' + fail); process.exit(1); }
