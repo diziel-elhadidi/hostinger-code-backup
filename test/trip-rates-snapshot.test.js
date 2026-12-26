@@ -27,7 +27,11 @@ const SQL = fs.readFileSync(path.join(ROOT, 'migrations', '20261225-snapshot-tri
 
 (async () => {
   // الإعداد المخزّن زي برود قبل القرار: ١٢ / ٥ / ٣
-  TS.saveCfg({ admin_fee_pct: 0.12, diesel_margin_pct: 0.05, agent_commission_pct: 0.03 });
+  // 2026-12-27: نسبة الرسوم الإدارية ليها مسار واحد بس: /api/settings/admin-fee (المالك/acc_mgr) —
+  // أمر محمد 268626004 · شاشة التقسيم بترفضها. هنا بنكتب نفس اللي المسار بيكتبه (settings.admin_fee_pct)
+  // عشان نقيس حساب النسب؛ المسار نفسه ليه فحص منفصل تحت.
+  H.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('admin_fee_pct',?)").run(JSON.stringify(0.12));
+  TS.saveCfg({ diesel_margin_pct: 0.05, agent_commission_pct: 0.03 });
   ok(TS.cfg().agent_commission_pct === 0.03, 'الإعداد المخزّن قبل القرار: وكيل ٣٪', TS.cfg());
 
   H.ins('operations', { code: 'OP-OLD-1', status: 'تم التسليم' });
@@ -61,7 +65,11 @@ const SQL = fs.readFileSync(path.join(ROOT, 'migrations', '20261225-snapshot-tri
     'الصف المثبّت بالقيم اللي كانت بتتحسبلها (١٢/٥/٣) مش الافتراضي الجديد', snapRow);
 
   // ---------- تغيير الافتراضي لـ٢٪ بعد التثبيت ----------
-  TS.saveCfg({ admin_fee_pct: 0.12, diesel_margin_pct: 0.05, agent_commission_pct: 0.02 });
+  // 2026-12-27: نسبة الرسوم الإدارية ليها مسار واحد بس: /api/settings/admin-fee (المالك/acc_mgr) —
+  // أمر محمد 268626004 · شاشة التقسيم بترفضها. هنا بنكتب نفس اللي المسار بيكتبه (settings.admin_fee_pct)
+  // عشان نقيس حساب النسب؛ المسار نفسه ليه فحص منفصل تحت.
+  H.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('admin_fee_pct',?)").run(JSON.stringify(0.12));
+  TS.saveCfg({ diesel_margin_pct: 0.05, agent_commission_pct: 0.02 });
   ok(TS.cfg().agent_commission_pct === 0.02, 'الافتراضي اتغيّر لـ٢٪', TS.cfg().agent_commission_pct);
 
   const old1After = TS.calc(10000, TS.resolve('OP-OLD-1').pct, 0);

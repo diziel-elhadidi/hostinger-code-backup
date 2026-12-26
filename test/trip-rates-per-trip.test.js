@@ -65,13 +65,25 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   ok(op1 && op1.set_by === 'own1' && !!op1.set_at && +op1.agent_commission_pct === 0.06, 'صف النقلة فيه مين وامتى والنسبة الجديدة', op1 && { by: op1.set_by, at: op1.set_at, pct: op1.agent_commission_pct });
 
   // ---------- ٣) تغيير الافتراضي ما بيلمسش النقلة اللي ليها نسبتها ----------
+  // SPLIT_ADMIN_FEE_REFUSED: شاشة التقسيم لازم ترفض تعديل نسبة الرسوم الإدارية بصوت عالي
+  let _splitRefused = false;
+  try { TS.saveCfg({ admin_fee_pct: 0.15 }); } catch (e) { _splitRefused = /المسار الوحيد|مسار واحد/.test(String(e && e.message)); }
+  ok(_splitRefused, 'شاشة التقسيم بترفض تعديل الرسوم الإدارية (مسار واحد بس)');
   const before1 = TS.calc(10000, TS.resolve('OP-R1').pct, 0);
-  TS.saveCfg({ admin_fee_pct: 0.12, diesel_margin_pct: 0.05, agent_commission_pct: 0.03 });
+  // 2026-12-27: نسبة الرسوم الإدارية ليها مسار واحد بس: /api/settings/admin-fee (المالك/acc_mgr) —
+  // أمر محمد 268626004 · شاشة التقسيم بترفضها. هنا بنكتب نفس اللي المسار بيكتبه (settings.admin_fee_pct)
+  // عشان نقيس حساب النسب؛ المسار نفسه ليه فحص منفصل تحت.
+  H.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('admin_fee_pct',?)").run(JSON.stringify(0.12));
+  TS.saveCfg({ diesel_margin_pct: 0.05, agent_commission_pct: 0.03 });
   const after1 = TS.calc(10000, TS.resolve('OP-R1').pct, 0);
   ok(r2(before1.agent_commission) === r2(after1.agent_commission) && r2(after1.agent_commission) === 600, 'النقلة اللي ليها نسبتها ما اتغيّرتش بتغيير الافتراضي (٦٠٠ زي ما هي)', after1 && after1.agent_commission);
   const after2 = TS.calc(10000, TS.resolve('OP-R2').pct, 0);
   ok(r2(after2.agent_commission) === 300, 'النقلة اللي ماليهاش نسبة بتتبع الافتراضي (بقت ٣٠٠)', after2 && after2.agent_commission);
-  TS.saveCfg({ admin_fee_pct: 0.12, diesel_margin_pct: 0.05, agent_commission_pct: 0.02 });
+  // 2026-12-27: نسبة الرسوم الإدارية ليها مسار واحد بس: /api/settings/admin-fee (المالك/acc_mgr) —
+  // أمر محمد 268626004 · شاشة التقسيم بترفضها. هنا بنكتب نفس اللي المسار بيكتبه (settings.admin_fee_pct)
+  // عشان نقيس حساب النسب؛ المسار نفسه ليه فحص منفصل تحت.
+  H.db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('admin_fee_pct',?)").run(JSON.stringify(0.12));
+  TS.saveCfg({ diesel_margin_pct: 0.05, agent_commission_pct: 0.02 });
 
   // ---------- ٤) الـAPI بيرجّع ويحسب بنسبة النقلة ----------
   const g1 = await H.call('GET', '/api/trip-split/OP-R1?base=10000', { cookie: ck });
