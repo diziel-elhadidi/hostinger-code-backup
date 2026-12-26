@@ -51,12 +51,12 @@ function check(clientCode, value, opts) {
   // ٢٥ ديسمبر ٢٠٢٦: كانت ترجّع «مفيش تجاوز» دايمًا (stub قديم) — يعني البوابة مش بتشتغل على
   // مسار قبول الطلب. دلوقتي بتفوّض التقييم الحقيقي (evaluate) والبوابة مطفية بس بتتخطى بتدقيق.
   // الوسيط الأول ممكن يكون كود عرض (زي ما مسار قبول الطلب بينادي) — نجيبه ونقيّم بعميله وقيمته
-  let _client = clientCode, _val = value;
+  let _client = clientCode, _val = value, _terms = opts && opts.payTerms;
   try {
     const _o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(clientCode || ''));
-    if (_o && _o.client) { _client = _o.client; if (_val == null) _val = orderValue(_o); }
+    if (_o && _o.client) { _client = _o.client; if (_val == null) _val = orderValue(_o); if (_terms == null || _terms === '') _terms = _o.pay_terms; }   // ٢٦ ديسمبر ٢٠٢٦: طريقة السداد من العرض — من غيرها الكاش كان بيتحسب آجل
   } catch (e) { /* مش عرض = نكمّل بالكود زي ما هو */ }
-  const ev = evaluate(_client, _val, opts);
+  const ev = evaluate(_client, _val, Object.assign({}, opts || {}, { payTerms: _terms }));
   if (!ev) return { ok: true, over: false, limit: null, after: null, gate_off: false, skipped: false };
   return Object.assign({ gate_off: false, skipped: false }, ev);
 }
@@ -142,18 +142,20 @@ function evaluate(clientCode, value, opts) {
   const order = r2(N(value));
   const after = r2(open + order);
   const terms = termsClass(opts && opts.payTerms);
-  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — عبر main): الائتمان الافتراضي صفر لكل عميل.
-  // عميل ائتمانه صفر ⇒ مفيش أي حاجة: لا تحذير ولا وقف ولا سطر تدقيق (حتى لو بيدفع آجل).
-  if (!(limit > 0)) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: false, warn: false, info: false, terms, msg: null, status: p.credit_status || null };
-  // عميل آجل بأيام متفق عليها ⇒ معلومة بس (credit_info): مش تحذير ومش وقف.
-  const _days = N(p.credit_days);
-  if (_days > 0) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: after > limit, warn: false, info: true, terms, credit_days: _days,
-    msg: 'العميل ' + (p.name || clientCode) + ' له آجل متفق عليه ' + _days + ' يوم — الالتزام الحالي ' + after.toLocaleString('en-US') + ' على حد ' + limit.toLocaleString('en-US') + '.', status: p.credit_status || null };
-  // بيع كاش/عند التسليم: لا ائتمان، والسقف لا يمنعه
+  // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٥:٣٧ م — «الائتمان صفر + آجل = يترفض، والكاش يعدّي»):
+  // كان هنا return مبكر (!(limit > 0) ⇒ ok) بيعطّل البوابة على كل عميل حده صفر، فصفر + آجل كان
+  // بيعدّي على التلات مسارات (قبول الطلب · إنشاء الطلب/النقلة · تعديل الطلب). اتشال — الحالة
+  // بتمرّ على نفس منطق الحد تحت: كاش يعدّي، وآجل على حد صفر مرفوض.
+  // بيع كاش/عند التسليم: لا ائتمان، والسقف لا يمنعه — بيتفحص قبل أي حد وقبل أيام الآجل.
   if (terms === 'cash') {
     return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: false, terms,
       msg: 'العميل ' + (p.name || clientCode) + ' بيدفع ' + String((opts && opts.payTerms) || '') + ' — لا يوجد ائتمان على هذا الطلب.', status: p.credit_status || null };
   }
+  // عميل آجل بأيام متفق عليها وله حد ⇒ معلومة بس (credit_info): مش تحذير ومش وقف.
+  // حد صفر ⇒ الأيام المتفق عليها مايتعملش بيها: القاعدة «صفر + آجل = مرفوض».
+  const _days = N(p.credit_days);
+  if (limit > 0 && _days > 0) return { ok: true, client: clientCode, client_name: p.name || clientCode, limit, open, order, after, over: after > limit, warn: false, info: true, terms, credit_days: _days,
+    msg: 'العميل ' + (p.name || clientCode) + ' له آجل متفق عليه ' + _days + ' يوم — الالتزام الحالي ' + after.toLocaleString('en-US') + ' على حد ' + limit.toLocaleString('en-US') + '.', status: p.credit_status || null };
   // الحد > 0: اسمح حتى الحد. الحد = 0 (أو غير مسجل): ممنوع أي بيع بالأجل،
   // إلا اللي مغطّى برصيد دائن فعلي (دفعة مقدمة معتمدة) — الفلوس اللي دفعها العميل مش ائتمان.
   // الدفعة المقدمة: إيصالات دفع معتمدة **غير مرتبطة بنقلة** = فلوس عندنا للعميل.

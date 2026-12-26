@@ -11,11 +11,9 @@ const s = H.seed(D);
 D.db.prepare('UPDATE parties SET credit_limit=0 WHERE code=?').run(s.client);
 
 const ev = CG.evaluate(s.client, 5000, { payTerms: 'آجل ٣٠ يوم' });
-// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — عبر main): عميل ائتمانه صفر مبيتعلمش عليه أي تجاوز ومبيطلعش له
-// تحذير ولا سطر تدقيق (القاعدة الجديدة: البوابة بتشتغل على عميل ائتمانه > ٠). الفحص القديم كان
-// بيثبت العكس (over:true لصفر) — اتغيّر بقرار محمد، والقرار نفسه هو اللي بيقيسه الفحص الجديد في
-// test/credit-gate-mode.test.js. الأرقام لسه بترجع للعرض.
-t.ok(!!ev && ev.over === false && ev.warn === false && !ev.msg, 'حد ائتمان صفر + بيع بالأجل = مفيش تجاوز ولا تحذير (قرار ٢٥ ديسمبر)', JSON.stringify(ev && { over: ev.over, warn: ev.warn, limit: ev.limit, after: ev.after }));
+// ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٥:٣٧ م — «الائتمان صفر + آجل = يترفض، والكاش يعدّي»): صفر + آجل بقى
+// تجاوز وسبب مكتوب. كان «مفيش تجاوز» بقرار ٢٥ ديسمبر — القرار ده اتلغى، والفحص اتظبط على الجديد.
+t.ok(!!ev && ev.over === true && ev.warn === false && !!ev.msg, 'حد ائتمان صفر + بيع بالأجل = تجاوز وسبب مكتوب (قرار ٢٦ ديسمبر)', JSON.stringify(ev && { over: ev.over, warn: ev.warn, limit: ev.limit, after: ev.after }));
 const cash = CG.evaluate(s.client, 5000, { payTerms: 'عند التسليم' });
 t.ok(!!cash && cash.over === false, 'الدفع عند التسليم مش بيع بالأجل — مش بيتقفل', JSON.stringify(cash && { over: cash.over }));
 // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٢ م): الوضع الافتراضي بقى block — «منع فوق الحد».

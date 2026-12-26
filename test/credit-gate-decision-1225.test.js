@@ -34,11 +34,14 @@ party('D-DAYS', 'عميل آجل ٣٠ يوم', 50000, 30);
 ok(CG.mode() === 'block', 'وضع البوابة الافتراضي منع (block) — قرار محمد ٥:١٢ م', CG.mode());
 ok(C.creditMode() === 'block', 'وضع الإعدادات (credit_gate_mode) الافتراضي منع (block) برضه', C.creditMode());
 
-// ---------- ١) ائتمان صفر: مفيش أي حاجة ----------
+// ---------- ١) ائتمان صفر + آجل: مرفوض (قرار محمد ٢٦ ديسمبر ٥:٣٧ م) ----------
+// كان «مفيش أي حاجة» بقرار ٢٥ ديسمبر — اتلغى: صفر + آجل = يترفض، والكاش يعدّي.
 const ev0 = CG.evaluate('D-ZERO', 10000, { payTerms: 'آجل ٣٠ يوم' });
-ok(!!ev0 && ev0.over === false && ev0.warn === false && ev0.info === false && !ev0.msg, 'ائتمان صفر: مفيش تجاوز ومفيش تحذير ومفيش رسالة', JSON.stringify(ev0 || {}).slice(0, 160));
-const b0 = C.blockReason('D-ZERO', 10000);
-ok(b0 && b0.blocked === false && b0.why === '' && b0.note === '', 'ائتمان صفر: blockReason مابتمنعش ومابتطلعش سبب ولا معلومة', JSON.stringify(b0).slice(0, 200));
+ok(!!ev0 && ev0.over === true && !!ev0.msg, 'ائتمان صفر + آجل: تجاوز ورسالة سبب', JSON.stringify(ev0 || {}).slice(0, 160));
+const ev0c = CG.evaluate('D-ZERO', 10000, { payTerms: 'عند التسليم' });
+ok(!!ev0c && ev0c.over === false, 'ائتمان صفر + كاش: بيعدّي', JSON.stringify(ev0c || {}).slice(0, 160));
+const b0 = C.blockReason('D-ZERO', 10000, { payTerms: 'آجل ٣٠ يوم' });
+ok(b0 && b0.blocked === true && String(b0.why).length > 10, 'ائتمان صفر + آجل: blockReason بتمنع بسبب مكتوب', JSON.stringify(b0).slice(0, 200));
 ok(b0 && b0.limit === 0 && b0.after === 10000, 'ائتمان صفر: الأرقام لسه بترجع (الحد ٠ والالتزام ١٠٬٠٠٠)', JSON.stringify({ limit: b0 && b0.limit, after: b0 && b0.after }));
 
 // ---------- ٢) ائتمان > صفر وتجاوز: warn (سبب للتحذير) ومفيش منع إلا في block ----------

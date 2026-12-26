@@ -8,7 +8,7 @@
 // قرار محمد 2026-12-25 (عبر main) لغى ده: «الحد الافتراضي صفر لأي عميل... والبوابة لازم
 // تشتغل عند صفر». فالبند CREDIT-GATE-IS-DOC-NOT-GATE بيتقفل على القاعدة الجديدة.
 // الاختبار اتحدّث كاختبار (مش الكود اللي اتظبط عشانه):
-//   • حد = ٠ ⇒ مفيش بوابة خالص (قرار محمد: «عميل ائتمانه ٠ مفيش عليه بوابة»).
+//   • ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٥:٣٧ م): صفر + آجل = يترفض، والكاش يعدّي — ده اللي بيقيسه الملف دلوقتي.
 //
 // الفيكستشر: عميل حده ٠ وعليه أقساط ٥٬٠٠٠ وعرض بـ١٠٬٠٠٠ — القبول لازم يعدّي.
 // ============================================================================
@@ -38,8 +38,7 @@ const H = require('./_evharness').boot('cr046zero');
 
   const r1 = await H.call('POST', '/api/offers/OF-Z0/accept', { cookie: ck, body: { action: 'accept' } });
   const msg1 = String((r1.json && r1.json.error) || r1.body || '');
-  H.ok(r1.status === 200, '١) عميل حده صفر: القبول بيعدّي بلا بوابة (٢٠٠)', r1.status + ' ' + msg1.slice(0, 200));
-  H.ok(!/حد ائتمان|لن يُقبل/.test(msg1), '١) ومفيش رسالة تعدّي حد', msg1.slice(0, 160));
+  H.ok(r1.status === 400 && /حد ائتمان|لن يُقبل/.test(msg1), '١) عميل حده صفر + آجل: القبول مرفوض من غير سبب مكتوب (قرار ٢٦ ديسمبر)', r1.status + ' ' + msg1.slice(0, 200));
 
   const acts = [];
   for (const [t, col] of [['action_log', 'action'], ['audit', 'action']]) {
@@ -49,7 +48,7 @@ const H = require('./_evharness').boot('cr046zero');
 
   const CG = require('../credit-gate');
   const c = CG.check('OF-Z0');
-  H.ok(c && c.ok === true && !c.over, '٣) check() بترجّع ok=true وover=false على حد صفر', c && JSON.stringify(c).slice(0, 160));
+  H.ok(c && c.over === true, '٣) check() بتحسب تجاوز على حد صفر + آجل (قرار ٢٦ ديسمبر)', c && JSON.stringify(c).slice(0, 160));
   H.ok(c && Number(c.limit) === 0, '٣) والحد المقروء = ٠', c && c.limit);
 
   H.done();

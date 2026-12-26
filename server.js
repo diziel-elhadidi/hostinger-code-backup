@@ -1103,7 +1103,7 @@ function prepare(e, input, u, existing, opts = {}) {
     // 2026-12-23 (أمر main): مفيش try صامت — الخطأ بيتسجل، وفشل الحساب بيمنع في وضع block.
     const _cgMode = (() => { try { return require('./collect').creditMode(); } catch (er) { return 'block'; } })();
     let _cb = { blocked: false, why: '', limit: null, open: null, after: null, error: false };
-    try { _cb = Object.assign({ error: false }, require('./collect').blockReason(full.client, require('./credit-gate').orderValue(full))); }
+    try { _cb = Object.assign({ error: false }, require('./collect').blockReason(full.client, require('./credit-gate').orderValue(full), { payTerms: full.pay_terms })); }   // ٢٦ ديسمبر ٢٠٢٦: طريقة السداد لازم تتمرر — من غيرها الكاش كان بيتحسب آجل
     catch (er) {
       const _m = String((er && er.message) || er);
       try { D.audit((u && u.username) || 'system', 'credit_gate_error', 'offers', full.client, { msg: _m.slice(0, 200), mode: _cgMode }); } catch (e2) {}
