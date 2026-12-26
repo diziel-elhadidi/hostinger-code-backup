@@ -33,7 +33,7 @@ const madeParties = [];
 function mkParty(name) {
   const PT = D.insert('parties', { name, type: 'عميل مباشر', phone: '0100000' + String(1000 + madeParties.length), approval: 'معتمد' }, 'qa-docs-gate');
   const code = typeof PT === 'string' ? PT : PT.code;
-  D.db.prepare("UPDATE parties SET status='نشط', client_class='فرد', is_test=1 WHERE code=?").run(code);
+  D.db.prepare("UPDATE parties SET status='نشط', client_class='فرد', credit_limit=50000, credit_days=30, is_test=1 WHERE code=?").run(code);   // ٢٦ ديسمبر: قاعدة «حد غير مسجل = الآجل ممنوع» (credit-gate.js:136) — التيست محتاج حد مسجّل عشان يقيس بوابة الأوراق مش الائتمان
   madeParties.push(code);
   return code;
 }
@@ -100,7 +100,7 @@ try {
   if (off) D.db.prepare('DELETE FROM offers WHERE code=?').run(String(r.sent.code));
   // ---------- ٨) العميل بيرفع بنفسه: نوعه من قايمة مسموحة، مش «أخرى» دايمًا ----------
   ok(DOCS.selfDocKind({ kind: 'بطاقة / سجل تجاري' }) === DOCS.KIND.id, '٨) الطرف يقدر يسمّي مستنده «بطاقة / سجل تجاري»', DOCS.selfDocKind({ kind: 'بطاقة / سجل تجاري' }));
-  ok(DOCS.selfDocKind({ kind: 'بوليصة شحن' }) === DOCS.KIND.other, '٨) نوع برّه القايمة بيرجع «أخرى»', DOCS.selfDocKind({ kind: 'بوليصة شحن' }));
+  ok(DOCS.selfDocKind({ kind: 'مستند غريب' }) === DOCS.KIND.other, '٨) نوع برّه القايمة بيرجع «أخرى»', DOCS.selfDocKind({ kind: 'مستند غريب' }));   // ٢٦ ديسمبر: «بوليصة شحن» بقت KIND.waybill في UI-159
   ok(DOCS.selfDocKind({}) === DOCS.KIND.other, '٨) من غير نوع ⇒ «أخرى»', DOCS.selfDocKind({}));
   ok(DOCS.selfDocKind({ kind: '  السجل التجاري  ' }) === 'السجل التجاري', '٨) نوع تاني مسموح للهوية بيتبعت زي ما هو');
 
