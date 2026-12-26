@@ -4634,6 +4634,10 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations' && patch.truck && String(patch.truck) !== String(ex.truck || '')) {
       const _og = require('./ownergate').checkTruck(String(patch.truck));
       if (_og && _og.ok === false) throw bad('بيانات مالك العربية ناقصة: ' + (_og.violations || []).map((v) => v.ar).join(' · '));
+      // TRIP-CREATE-REQUIRES-OPERATOR (٢٦ ديسمبر · قرار محمد 266791059): نفس شرط المورد على مسار التعديل
+      // لما العربية تتغيّر — قبل D.tx، فمفيش تعديل بيتسجل على عربية من غير مورد.
+      const _tks2 = D.db.prepare('SELECT supplier FROM trucks WHERE code=?').get(String(patch.truck));
+      if (!_tks2 || !String(_tks2.supplier == null ? '' : _tks2.supplier).trim()) throw bad('العربية ' + String(patch.truck) + ' مالهاش مورد (الجهة المشغّلة) مربوط — اربط المورد على العربية الأول قبل ما تغيّر العربية.');
     }
     if (e === 'offers') { const _ct = require('./creditterms').guardPatch(u, patch); if (_ct) throw new HttpErr(_ct.status || 403, _ct.message); }   // بند ٤١٣: الآجل والقسط بصلاحية credit_terms للستاف بس
     if (e === 'tasks') { const _g = TRV.guard(ex, patch, u); if (_g) throw new HttpErr(_g.status, _g.message); }

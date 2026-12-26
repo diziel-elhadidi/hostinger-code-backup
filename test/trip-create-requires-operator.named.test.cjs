@@ -54,6 +54,25 @@ const ok = (c, l, x) => { if (c) { pass++; console.log('ok ' + l); } else { fail
   const b = await H.call('POST', '/api/operations', { cookie: ck, body });
   ok(b.status === 200, 'بعد ربط المورد ⇒ ٢٠٠', b.status + ' ' + String(b.body).slice(0, 160));
 
+
+  // (٣) مسار التعديل: تغيير عربية نقلة موجودة لعربية من غير مورد ⇒ ٤٠٠ والعربية ماتتغيرش
+  H.ins('trucks', { code: 'TP-TRK2', head_plate: 'ط ب 2', type: 'تريلا', status: 'متاحة', owner1: 'TP-OWN', license_owner_name: 'مالك كامل', insurance_exp: '2027-12-31', head_exp: '2027-12-31', gps_no: 'G8', created_at: now });
+  for (const k of ['إثبات ملكية', 'صورة العربية — أمامي']) {
+    H.ins('attachments', { entity: 'trucks', ref_code: 'TP-TRK2', kind: k, name: 'p.jpg', mime: 'image/jpeg', size: 900, stored: 'tp4.jpg', review: 'معتمد', created_at: now });
+    const a = H.D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND ref_code='TP-TRK2' AND kind=?").get(k);
+    if (a) H.ins('docscore_approvals', { entity: 'trucks', ref_code: 'TP-TRK2', attachment_id: a.id, kind: k, by: 'admin', state: 'معتمد', at: now });
+  }
+  let opCode = null; try { opCode = JSON.parse(b.body).code || null; } catch (e) {}
+  const _truckBefore = opCode ? (H.D.db.prepare('SELECT truck FROM operations WHERE code=?').get(opCode) || {}).truck : null;
+  if (opCode) { H.D.db.prepare("UPDATE operations SET status='جاري التنفيذ' WHERE code=?").run(opCode); try { H.D.bump(); } catch (e) {} }
+  const _cntBefore = H.D.db.prepare('SELECT COUNT(*) c FROM operations').get().c;
+  const c = await H.call('PUT', '/api/operations/' + opCode, { cookie: ck, body: { truck: 'TP-TRK2' } });
+  const _truckAfter = (H.D.db.prepare('SELECT truck FROM operations WHERE code=?').get(opCode) || {}).truck;
+  const _cntAfter = H.D.db.prepare('SELECT COUNT(*) c FROM operations').get().c;
+  ok(c.status === 400 && /مورد/.test(String(c.body)), 'تعديل العربية لعربية من غير مورد ⇒ ٤٠٠', c.status + ' ' + String(c.body).slice(0, 140));
+  ok(_truckAfter === _truckBefore, 'والعربية في القاعدة ماتغيرتش (' + _truckBefore + ' ⇒ ' + _truckAfter + ')', _truckAfter);
+  ok(_cntAfter === _cntBefore, 'وعدد النقلات زي ما هو (' + _cntBefore + ' ⇒ ' + _cntAfter + ')', _cntAfter);
+
   console.log('COUNTER ok=' + pass + ' bad=' + fail);
   process.exit(fail ? 1 : 0);
 })();
