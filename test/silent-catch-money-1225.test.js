@@ -56,7 +56,8 @@ const origPrepare = D.db.prepare.bind(D.db);
   let err = null, out = null;
   try { out = PT.expireConfirms(); } catch (e) { err = e; }
   D.db.prepare = origPrepare;
-  ok(!!err, '٢) فشل الإنهاء بيرمي — مش بيرجّع ٠ في السكوت', out !== null ? ('returned ' + out) : 'no throw');
+  // ٢٦ ديسمبر ٢٠٢٦ (PAYTRANSFER-EXPIRE-ZERO): القرار بقى -1 بدل الرمي — الفشل لسه مش «٠ = مفيش حاجة انتهت».
+  ok(!err && out === -1, '٢) فشل الإنهاء بيرجّع -1 — مش ٠ في السكوت', err ? ('threw: ' + err.message) : ('returned ' + out));
   let aud = 0;
   try { aud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='client_transfer_expire_failed'").get().c; } catch (e) { aud = -1; }
   ok(aud >= 1, '٢) والفشل متسجل في audit (client_transfer_expire_failed)', aud);
