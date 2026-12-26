@@ -761,6 +761,11 @@ NAV.push(['my2fa', 'التحقق بخطوتين'], ['mapplan', 'خطة الخر�
 NAV.push(['devicesmap', 'خريطة الأجهزة'], ['opslog', 'سجل التغييرات']);
 NAV.push(['docs', 'التوثيق']);
 NAV.push(['ctrtpl', 'قوالب البنود']);
+NAV.push(['carrierequip', 'معدات تأمين الحمولة']);   // بند ١٤: عدادات معدات تأمين الحمولة عند الناقلين
+NAV.push(['examarchive', 'أرشيف نتايج الفحص']);   // بند ٢٦٧: أرشيف نتايج الفحص
+NAV.push(['alertfollow', 'متابعة التنبيهات']);   // بند ٢٥٩: متابعة التنبيهات
+NAV.push(['publishtable', 'جدول النشر']);   // بند ٢٧٩: جدول النشر بعد موافقة المالك
+NAV.push(['collectrem', 'تذكيرات التحصيل']);   // بند ٢٨٣: مساعدة المكتب — تذكير مواعيد التحصيل
 NAV.push(['driverdocs', 'مستندات السواقين']);
 NAV.push(['radar', 'رادار العربيات الفاضية']);   // UJ-DEP-22: الشاشة كانت مبنية وراوت شغال بس مش في القايمة
 NAV.push(['features', 'مصفوفة المميزات']);   // 2026-12-07: شاشة مصفوفة المميزات (تسويق + إثباتات)
@@ -2821,6 +2826,11 @@ async function route() {
     else if (k === 'pricelog' && S.meta.user.price_log && S.meta.user.price_log.length) await pagePriceLog(main);
     else if (k === 'squotes' && S.meta.user.sales_quotes) await pageSalesQuotes(main, parts[1] ? decodeURIComponent(parts[1]) : '');
     else if (k === 'links' && ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations'].includes(S.meta.user.role)) await pageLinks(main);
+    else if (k === 'carrierequip' && ['admin', 'executive', 'data', 'fleet_mgr', 'ops_mgr', 'operations', 'accountant'].includes(S.meta.user.role)) await pageCarrierEquip(main);
+    else if (k === 'examarchive') await pageExamArchive(main);
+    else if (k === 'alertfollow') await pageAlertFollow(main);
+    else if (k === 'publishtable') await pagePublishTable(main);
+    else if (k === 'collectrem') await pageCollectRem(main);
     else if (k === 'workorders' && S.meta.entities.offers && S.meta.entities.operations) await pageWorkOrders(main, parts[1]);
     else if (k === 'journal' && S.meta.user.finance) await (parts[1] === 'new' ? pageGLNew(main, parts[2]) : pageJournal(main));
     else if (k === 'datagaps' && (S.meta.user.is_owner || ['admin', 'executive', 'ops_mgr', 'operations', 'fleet_mgr', 'data', 'acc_mgr', 'accountant'].includes(S.meta.user.role))) await pageDataGaps(main);   // بيانات ناقصة
@@ -4610,13 +4620,14 @@ function userCards(rows, edit, E) {
       + '.ucard.off{opacity:.62}'
       + '.uc-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}'
       + '.uc-name{font-weight:700;font-size:15px;line-height:1.5;min-width:0}'
-      + '.uc-name small{display:block;font-weight:400;font-size:12px;color:var(--mut);direction:ltr;text-align:start;overflow-wrap:anywhere}'
+      + '.uc-name small{display:block;font-weight:400;font-size:12px;color:var(--mut);direction:ltr;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
       + '.uc-meta{display:flex;flex-wrap:wrap;gap:6px 10px;font-size:12.5px;color:var(--mut);align-items:center}'
       + '@media(max-width:520px){.ucards{grid-template-columns:1fr}}';
     document.head.appendChild(h('style', { id: 'uc-css' }, css));
   }
   if (!rows.length) return h('div', { class: 'panel muted' }, 'لا يوجد مستخدمون.');
   return h('div', { class: 'ucards' }, rows.map((u) => {
+    const anon = !!(u.is_archived || u.anonymized_at || /^محجوب\s*#/.test(String(u.name || '')) || /^HIDDEN-/i.test(String(u.username || '')));
     const emp = u.employee ? ((E.find((x) => x.code === u.employee) || {}).name || u.employee) : '';
     const noMail = !String(u.email || '').trim() && u.role !== 'admin';
     return h('div', { class: 'ucard' + (u.active ? '' : ' off'), onclick: () => edit(u) },
@@ -8706,6 +8717,174 @@ async function comboPanel() {
 }
 
 // 2026-12-15 (قرار محمد): شاشة طبقة الربط — مالك/وكيل/سواق + تفويض مدير العربية + المخالصة بزرين
+async function pageCollectRem(main) {   // بند ٢٨٣: تذكيرات التحصيل — المتأخرات وحالة التذكير، وكل تذكير بيتسجل في التدقيق
+  const ui = S.ui.colrem || (S.ui.colrem = { st: '' });
+  let d = null;
+  try { d = await api('collect-reminders'); } catch (e) { main.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+  const rows = (d && d.rows) || [], c = (d && d.counts) || { all: 0, none: 0, reminded: 0, later: 0, total: 0 };
+  const stOf = (r) => (r.follow && r.follow.state) || '';
+  const act = async (r, state) => {
+    if (state === 'مؤجل' && !confirm('تأجيل تذكير «' + r.name + '»؟')) return;
+    try { await api('collect-reminders', { method: 'POST', body: { party: r.party, cur: r.cur, state } }); toast('اتسجل: ' + state); route(); } catch (e) { toast(tr(e.message)); }
+  };
+  const chip = (k, lbl) => h('button', { class: 'chip' + (ui.st === k ? ' on' : ''), onclick: () => { ui.st = k; route(); } }, lbl);
+  const match = (r) => !ui.st || (ui.st === 'مفتوح' ? !stOf(r) : stOf(r) === ui.st);
+  const list = rows.filter(match);
+  const money = (n) => Number(n || 0).toLocaleString('en-US');
+  const row = (r) => {
+    const f = r.follow;
+    return h('tr', {},
+      h('td', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, h('a', { href: '#/party/' + r.party }, r.name || r.party)),
+      h('td', { dir: 'ltr', style: 'white-space:nowrap' }, money(r.overdue) + ' ' + r.cur),
+      h('td', { style: 'white-space:nowrap' }, r.credit_limit == null ? '—' : money(r.credit_limit)),
+      h('td', { style: 'white-space:nowrap' }, r.sales || '—'),
+      h('td', { dir: 'ltr', style: 'white-space:nowrap' }, r.phone || '—'),
+      h('td', { style: 'white-space:nowrap' }, f ? h('b', {}, f.state) : h('span', { class: 'muted' }, 'مفتوح')),
+      h('td', { style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, f ? (f.by || '') + ' · ' + fmtDT(f.at) : '—'),
+      h('td', { style: 'white-space:nowrap' }, h('button', { class: 'btn ghost sm', onclick: () => act(r, 'اتبلّغ') }, 'اتبلّغ'),
+        h('button', { class: 'btn ghost sm', onclick: () => act(r, 'مؤجل') }, 'مؤجل')));
+  };
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'تذكيرات التحصيل'), h('span', { class: 'sp' }), h('span', { class: 'muted' }, 'إجمالي المتأخرات ' + money(c.total))),
+    h('div', { class: 'chips' }, chip('', 'الكل (' + c.all + ')'), chip('مفتوح', 'مفتوح (' + c.none + ')'), chip('اتبلّغ', 'اتبلّغ (' + c.reminded + ')'), chip('مؤجل', 'مؤجل (' + c.later + ')')),
+    list.length ? h('div', { class: 'tbl' }, h('table', { style: 'width:100%;table-layout:fixed' },
+      h('colgroup', {}, [0, 150, 110, 120, 120, 90, 170, 160].map((w) => h('col', w ? { style: 'width:' + w + 'px' } : {}))),
+      h('thead', {}, h('tr', {}, ['الطرف', 'المتأخر', 'حد الائتمان', 'مسؤول المبيعات', 'الموبايل', 'الحالة', 'مين وامتى', ''].map((x) => h('th', {}, x)))),
+      h('tbody', {}, list.map(row))))
+      : h('p', { class: 'muted' }, ui.st === 'مفتوح' ? 'مفيش متأخرات مفتوحة.' : 'مفيش صفوف في التصنيف ده.'));
+}
+async function pagePublishTable(main) {   // بند ٢٧٩: جدول النشر — البنود المعتمدة وحالة نشرها في النظام، مش إعلان داخلي
+  const ui = S.ui.pubt || (S.ui.pubt = { st: '' });
+  let d = null;
+  try { d = await api('publish-table'); } catch (e) { main.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+  const rows = (d && d.rows) || [], c = (d && d.counts) || { all: rows.length, published: 0, waiting: 0, approved: 0 };
+  const cls = (st) => st === 'منشور' ? 'background:#C6EFCE' : st === 'مستني الرفع' ? 'background:#FFE699' : st === 'معتمد' ? 'background:#DDEBF7' : 'background:#EDEDED';
+  const chip = (k, lbl) => h('button', { class: 'chip' + (ui.st === k ? ' on' : ''), onclick: () => { ui.st = k; route(); } }, lbl);
+  const match = (r) => !ui.st || r.state === ui.st;
+  const list = rows.filter(match);
+  const row = (r) => h('tr', {},
+    h('td', { dir: 'ltr', style: 'white-space:nowrap' }, String(r.id)),
+    h('td', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, r.title),
+    h('td', { style: 'white-space:nowrap' }, r.owner || '—'),
+    h('td', { style: 'white-space:nowrap' }, r.dept || '—'),
+    h('td', { style: 'white-space:nowrap' }, r.deployed_at ? fmtDT(r.deployed_at) : '—'),
+    h('td', { style: 'white-space:nowrap' }, h('span', { style: 'display:inline-block;padding:2px 8px;border-radius:8px;font-weight:600;color:#1a1a1a;' + cls(r.state) }, r.state)));
+  const dp = (d && d.deploy) || {};
+  const dline = (x, lbl) => h('span', { class: 'muted', style: 'white-space:nowrap' }, lbl + ': ' + (x && x.at ? fmtDT(x.at) + (x.sha ? ' · ' + x.sha : '') : 'مش متسجل'));
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'جدول النشر'), h('span', { class: 'sp' }), dline(dp.test, 'آخر نشر على التيست'), h('span', { class: 'muted' }, '·'), dline(dp.prod, 'آخر نشر على برود'), h('span', { class: 'muted' }, '·'), h('span', { class: 'muted' }, 'البنود المعتمدة وحالة نشرها في النظام')),
+    h('div', { class: 'chips' }, chip('', 'الكل (' + c.all + ')'), chip('منشور', 'منشور (' + c.published + ')'), chip('مستني الرفع', 'مستني الرفع (' + c.waiting + ')'), chip('معتمد', 'معتمد (' + c.approved + ')'), chip('منفذ', 'منفذ — بلا تاريخ رفع (' + (c.executed || 0) + ')')),
+    list.length ? h('div', { class: 'tbl' }, h('table', { style: 'width:100%;table-layout:fixed' },
+      h('colgroup', {}, [70, 0, 180, 110, 130, 150].map((w) => h('col', w ? { style: 'width:' + w + 'px' } : {}))),
+      h('thead', {}, h('tr', {}, ['رقم', 'البند', 'المسؤول', 'القسم', 'تاريخ النشر', 'الحالة'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, list.map(row))))
+      : h('p', { class: 'muted' }, 'مفيش بنود في التصنيف ده.'));
+}
+async function pageAlertFollow(main) {   // بند ٢٥٩: متابعة التنبيهات — التنبيهات المفتوحة كلها في مكان واحد مع «اترد عليه / اتصعّد»، وكل تغيير بيتسجل في التدقيق بمين وامتى
+  const ui = S.ui.alertf || (S.ui.alertf = { st: '' });
+  let al = null, sec = null, fol = null, nf = null, ck = null;
+  try { ck = await api('check-runs'); } catch (e) { ck = null; }   // سجل الفحوصات الآلية — الفحص بيسجل هنا مش في إشعارات المستخدم
+  if (S.meta && S.meta.features && S.meta.features.alerts) { try { al = await api('alerts'); } catch (e) { al = null; } }   // نفس مصدر جرس التنبيهات (K.alerts) — بيتنادى بس لما الميزة مفتوحة، عشان مفيش 404 كل مرة
+  try { nf = await api('notify/list?unread=1&limit=100'); } catch (e) { nf = null; }
+  try { sec = await api('sec-alerts'); } catch (e) { sec = null; }
+  try { fol = await api('alert-follow'); } catch (e) { fol = null; }
+  const stateOf = new Map(((fol && fol.rows) || []).map((r) => [r.source + '|' + r.ref, r]));
+  const items = [];
+  ((al && al.items) || []).forEach((a) => items.push({ source: 'تنبيهات', ref: String(a.key || ''), title: a.title || String(a.key || ''), detail: a.detail || '', level: a.level || '', link: a.link || '' }));
+  ((nf && nf.items) || []).forEach((n) => items.push({ source: 'إشعارات', ref: 'n:' + n.id, title: n.title || 'إشعار', detail: String(n.body || '').slice(0, 160), level: 'info', link: n.url ? String(n.url).replace(/^\/staff\//, '') : '' }));
+  ((ck && ck.rows) || []).forEach((r) => { if (!+r.ok) items.push({ source: 'فحوصات', ref: 'chk:' + r.name, title: 'فحص فيه مشكلة: ' + r.name, detail: r.summary || '', level: 'warn', link: '' }); });
+  if (sec) {
+    (sec.no_email || []).forEach((x) => items.push({ source: 'أمان', ref: 'noemail:' + x.username, title: 'مستخدم من غير إيميل مؤكد: ' + (x.name || x.username), detail: 'الدور ' + (x.role || ''), level: 'warn', link: '#/users' }));
+    (sec.admins_without_totp || []).forEach((x) => items.push({ source: 'أمان', ref: 'nototp:' + x, title: 'مدير من غير تطبيق توثيق: ' + x, detail: 'التحقق بخطوتين', level: 'warn', link: '#/twofaadmin' }));
+    if (sec.mail_configured === false) items.push({ source: 'أمان', ref: 'mail:off', title: 'إرسال الإيميل مش مظبوط', detail: 'مفيش إعداد بريد على السيرفر', level: 'bad', link: '#/settings' });
+    if (sec.breakglass) items.push({ source: 'أمان', ref: 'breakglass:on', title: 'وضع الدخول الاضطراري مفتوح', detail: 'المتغير DIZIEL_BREAKGLASS', level: 'bad', link: '#/settings' });
+    const bd = Number(sec.backup_age_days);
+    if (Number.isFinite(bd) && bd > 1) items.push({ source: 'أمان', ref: 'backup:age', title: 'آخر نسخة احتياطية من ' + bd + ' يوم', detail: 'النسخ الاحتياطي', level: bd > 3 ? 'bad' : 'warn', link: '#/settings' });
+  }
+  const stOf = (x) => (stateOf.get(x.source + '|' + x.ref) || {}).state || '';
+  const list = items.filter((x) => !ui.st || (ui.st === 'مفتوح' ? !stOf(x) : stOf(x) === ui.st));
+  const act = async (x, state) => {
+    if (state === 'مصعّد' && !confirm('تصعيد «' + x.title + '»؟')) return;
+    try { await api('alert-follow', { method: 'POST', body: { source: x.source, ref: x.ref, state } }); toast('اتسجل: ' + state); route(); } catch (e) { toast(tr(e.message)); }
+  };
+  const chip = (k, lbl) => h('button', { class: 'chip' + (ui.st === k ? ' on' : ''), onclick: () => { ui.st = k; route(); } }, lbl);
+  const cnt = (k) => (k === 'مفتوح' ? items.filter((x) => !stOf(x)).length : k ? items.filter((x) => stOf(x) === k).length : items.length);
+  const row = (x) => {
+    const f = stateOf.get(x.source + '|' + x.ref);
+    return h('tr', {},
+      h('td', { style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, x.source), h('td', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, x.link ? h('a', { href: x.link }, x.title) : x.title), h('td', { class: 'muted', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, x.detail || '—'),
+      h('td', { style: 'white-space:nowrap' }, f ? h('b', {}, f.state) : h('span', { class: 'muted' }, 'مفتوح')),
+      h('td', { style: 'white-space:nowrap;overflow:hidden;text-overflow:ellipsis' }, f ? (f.by || '') + ' · ' + fmtDT(f.at) : '—'),
+      h('td', { style: 'white-space:nowrap' }, h('button', { class: 'btn ghost sm', onclick: () => act(x, 'اترد عليه') }, 'اترد عليه'),
+        h('button', { class: 'btn ghost sm', onclick: () => act(x, 'مصعّد') }, 'اتصعّد')));
+  };
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'متابعة التنبيهات'), h('span', { class: 'sp' }), h('span', { class: 'muted' }, 'كل تغيير بيتسجل في التدقيق بمين وامتى')),
+    h('div', { class: 'chips' }, chip('', 'الكل (' + cnt('') + ')'), chip('مفتوح', 'مفتوح (' + cnt('مفتوح') + ')'), chip('اترد عليه', 'اترد عليه (' + cnt('اترد عليه') + ')'), chip('مصعّد', 'مصعّد (' + cnt('مصعّد') + ')')),
+    list.length ? h('div', { class: 'tbl' }, h('table', { style: 'width:100%;table-layout:fixed' }, h('thead', {}, h('tr', {}, ['المصدر', 'التنبيه', 'التفصيل', 'الحالة', 'مين وامتى', ''].map((x) => h('th', {}, x)))), h('tbody', {}, list.map(row))))
+      : h('p', { class: 'muted' }, ui.st === 'مفتوح' ? 'مفيش تنبيهات مفتوحة.' : 'مفيش تنبيهات في التصنيف ده.'));
+}
+
+async function pageExamArchive(main) {   // بند ٢٦٧: أرشيف نتايج الفحص — صور الوجه + مستندات السواقين في مكان واحد
+  const ui = S.ui.examarc || (S.ui.examarc = { type: '', res: '' });
+  let face = null, docs = null;
+  try { face = await api('face-approvals'); } catch (e) { face = null; }
+  try { docs = await api('driver-accounts/docs'); } catch (e) { docs = null; }
+  const rows = [];
+  ((face && face.rows) || []).forEach((r) => {
+    if (!r || r.state === 'none') return;
+    const note = String(r.face_ref_note || '');
+    const rejected = /^مرفوضة/.test(note);
+    const res = r.state === 'approved' ? 'معتمد' : (rejected ? 'مرفوض' : 'معلّق');
+    rows.push({ type: 'صور الوجه', code: r.code, name: r.name, res, by: r.face_ref_approved || '', at: '', note });
+  });
+  ((docs && docs.drivers) || []).forEach((d) => (d.items || []).forEach((it) => {
+    if (!it || !it.review) return;
+    rows.push({ type: 'مستندات السواقين', code: d.code, name: d.name, res: String(it.review), by: it.review_by || '', at: String(it.review_at || '').slice(0, 10), note: String(it.kind || '') + (it.review_note ? ' — ' + it.review_note : '') });
+  }));
+  const count = (f) => rows.filter(f).length;
+  const list = rows.filter((r) => (!ui.type || r.type === ui.type) && (!ui.res || r.res === ui.res));
+  const chip = (k, lbl, n, field) => h('button', { class: 'chip' + (ui[field] === k ? ' on' : ''), onclick: () => { ui[field] = k; route(); } }, lbl + (n != null ? ' (' + n + ')' : ''));
+  const head = h('div', { class: 'head' }, h('h2', {}, 'أرشيف نتايج الفحص'), h('span', { class: 'sp' }));
+  const t1 = h('div', { class: 'chips' }, chip('', 'الكل', rows.length, 'type'), chip('صور الوجه', 'صور الوجه', count((r) => r.type === 'صور الوجه'), 'type'), chip('مستندات السواقين', 'مستندات السواقين', count((r) => r.type === 'مستندات السواقين'), 'type'));
+  const t2 = h('div', { class: 'chips' }, chip('', 'كل النتايج', null, 'res'), chip('معتمد', 'معتمد', count((r) => r.res === 'معتمد'), 'res'), chip('مرفوض', 'مرفوض', count((r) => r.res === 'مرفوض'), 'res'), chip('معلّق', 'معلّق', count((r) => r.res === 'معلّق'), 'res'));
+  const tbl = list.length
+    ? h('table', { class: 'tbl' },
+      h('thead', {}, h('tr', {}, ['النوع', 'الكود', 'الاسم', 'النتيجة', 'مين', 'التاريخ', 'الملاحظة'].map((x) => h('th', {}, x)))),
+      h('tbody', {}, list.slice(0, 300).map((r) => h('tr', {},
+        h('td', {}, r.type), h('td', { dir: 'ltr' }, r.code || '—'), h('td', {}, r.name || ''),
+        h('td', {}, h('b', {}, r.res)), h('td', {}, r.by || '—'), h('td', {}, r.at || '—'),
+        h('td', {}, r.note || '—')))))
+    : h('p', { class: 'muted' }, 'مفيش نتايج فحص مطابقة.');
+  main.replaceChildren(head, t1, t2, tbl);
+}
+
+
+async function pageCarrierEquip(main) {   // بند ١٤: عدادات معدات تأمين الحمولة عند الناقلين — المعدات بتاعة الناقل، إحنا بنسجلها ونتحقق منها بس
+  let d;
+  try { d = await api('carrier-equipment'); } catch (e) { main.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+  const probs = d.problems || [], kinds = d.kinds || [], days = d.check_days || 180;
+  const allItems = probs.reduce((a, x) => a.concat(x.items || []), []);
+  const missing = allItems.filter((x) => x.missing).length, expired = allItems.filter((x) => x.expired).length;
+  const form = (n, f) => n === 1 ? f.one : n === 2 ? f.two : (n >= 3 && n <= 10) ? f.few : f.many;   // مطابقة العدد مع الاسم (بند ١٤)
+  const card = (n, f) => h('div', { class: 'card', style: 'padding:10px;min-width:150px' }, h('div', { style: 'font-size:1.5em;font-weight:700' }, String(n)), h('div', { class: 'muted' }, form(n, f)));
+  const rows = [];
+  probs.forEach((x) => (x.items || []).filter((i) => !i.ok).forEach((i) => rows.push(h('tr', {},
+    h('td', {}, x.supplier), h('td', {}, i.kind), h('td', {}, i.qty > 0 ? String(i.qty) : 'مش مسجل'),
+    h('td', {}, i.checked_at ? String(i.checked_at).slice(0, 10) : '—'), h('td', {}, i.valid_until ? String(i.valid_until).slice(0, 10) : '—'),
+    h('td', {}, i.missing ? 'ناقص' : 'فحص منتهي')))));
+  const supIn = h('input', { placeholder: 'كود الناقل' }), noteIn = h('input', { placeholder: 'ملاحظة (اختياري)' });
+  const qty = kinds.map((k) => ({ k, el: h('input', { type: 'number', min: '0', step: '1', placeholder: '0', style: 'width:90px' }) }));
+  const save = h('button', { class: 'btn', onclick: async () => {
+    if (!supIn.value.trim()) return toast('اكتب كود الناقل');
+    const items = qty.map((x) => ({ kind: x.k, qty: +x.el.value || 0 }));
+    try { await api('carrier-equipment', { method: 'POST', body: { supplier: supIn.value.trim(), items, note: noteIn.value.trim() } }); toast('تم تسجيل الفحص'); route(); } catch (e) { toast(tr(e.message)); }
+  } }, 'تسجيل فحص');
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'معدات تأمين الحمولة عند الناقلين'), h('span', { class: 'sp' }), h('span', { class: 'muted' }, 'صلاحية الفحص ' + days + ' يوم')),
+    h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;margin:10px 0' }, card(probs.length, { one: 'ناقل عنده مشكلة', two: 'ناقلان عندهم مشكلة', few: 'ناقلين عندهم مشكلة', many: 'ناقلًا عندهم مشكلة' }), card(missing, { one: 'بند ناقص', two: 'بندان ناقصان', few: 'بنود ناقصة', many: 'بندًا ناقصًا' }), card(expired, { one: 'بند فحصه منتهي', two: 'بندان فحصهما منتهي', few: 'بنود فحصها منتهي', many: 'بندًا فحصه منتهي' }), card(allItems.length, { one: 'بند مرصود', two: 'بندان مرصودان', few: 'بنود مرصودة', many: 'بندًا مرصودًا' })),
+    rows.length ? h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الناقل', 'النوع', 'العدد', 'آخر فحص', 'صالح لحد', 'الحالة'].map((x) => h('th', {}, x)))), h('tbody', {}, rows))
+      : h('p', { class: 'muted' }, 'لا توجد معدات ناقصة أو منتهية عند أي ناقل.'),
+    h('div', { class: 'card', style: 'margin-top:12px;padding:12px' }, h('b', {}, 'تسجيل فحص'),
+      h('div', { class: 'bar', style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px' }, supIn,
+        qty.map((x) => h('label', { style: 'display:flex;gap:4px;align-items:center;font-size:.85em' }, x.k, x.el)), noteIn, save)));
+}
 async function pageLinks(main) {
   const ui = S.ui.links || (S.ui.links = { tab: 'trucks', q: '' });
   const box = h('div', {});
