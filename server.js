@@ -703,7 +703,8 @@ function prepare(e, input, u, existing, opts = {}) {
     const _priceChg = ['c_rate', 'agreed_price', 's_rate'].filter((k) => k in out && String(out[k] ?? '') !== String(existing[k] ?? '') && !(out[k] !== null && existing[k] !== null && out[k] !== '' && existing[k] !== '' && +out[k] === +existing[k]));
     if (_priceChg.length) {
       const _why2 = String(input.price_override || '').trim();
-      let _paid2 = false; try { _paid2 = require('./tripsplit').hasFirstPayment(existing.code); } catch (e2) { _paid2 = false; }
+      // ٢٦ ديسمبر ٢٠٢٦ (مراجعة كلود — بند ٢): فشل قراءة الدفعات = «فيه دفعة» مش «مفيش» — القفل مايتفتحش بالجهل.
+      let _paid2 = true; try { _paid2 = require('./tripsplit').hasFirstPayment(existing.code); } catch (e2) { _paid2 = true; }
       if (_paid2) {
         const _allow = (() => { try { return require('./paygateauth').allowedIds(); } catch (e2) { return []; } })();
         if (!_allow.includes(Number(u && u.id))) throw forbid('النقلة عليها دفعة مسجلة: تعديل السعر أو النسب بعد القبض لمحمد أو المصرّح له في pay_gate_mode_authorized بس.');
