@@ -65867,8 +65867,8 @@ ga2P(){return"\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u064
 ga2O(){return"\u0623\u0648"},
 ga2M(){return"\u0645\u0634 \u0639\u0627\u0631\u0641\u064a\u0646 \u0646\u0643\u0645\u0644 \u0627\u0644\u062f\u062e\u0648\u0644 \u0628\u062c\u0648\u062c\u0644 \u062f\u0644\u0648\u0642\u062a\u064a. \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a \u0623\u0648 \u0627\u062f\u062e\u0644 \u0628\u0627\u0644\u0645\u0648\u0628\u0627\u064a\u0644 \u0648\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631."},
 ga2N(){return"\u0627\u0644\u062f\u062e\u0648\u0644 \u0628\u062c\u0648\u062c\u0644 \u0644\u0633\u0647 \u0645\u0634 \u0645\u062a\u0638\u0628\u0637 \u0641\u064a \u0627\u0644\u0646\u0633\u062e\u0629 \u062f\u064a."},
-gaB6(){return"\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0645\u0648\u0628\u0627\u064a\u0644\u0643 (\u0645\u062b\u0644\u0627\u064b 01012345678) \u0623\u0648 \u0643\u0648\u062f \u062d\u0633\u0627\u0628\u0643"},
-gaB7(){return"\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0645\u0648\u0628\u0627\u064a\u0644 \u0645\u0635\u0631\u064a \u0635\u062d\u064a\u062d\u060c \u0645\u062b\u0644\u0627\u064b 01012345678"},
+gaB6(){return"\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0645\u0648\u0628\u0627\u064a\u0644\u0643 (\u0645\u062b\u0644\u0627\u064b 01XXXXXXXXX) \u0623\u0648 \u0643\u0648\u062f \u062d\u0633\u0627\u0628\u0643"},
+gaB7(){return"\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0645\u0648\u0628\u0627\u064a\u0644 \u0645\u0635\u0631\u064a \u0635\u062d\u064a\u062d\u060c \u0645\u062b\u0644\u0627\u064b 01XXXXXXXXX"},
 gaB8(){return"\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0644\u0627\u0632\u0645 \u062a\u0643\u0648\u0646 8 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0631\u0642\u0627\u0645 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644"},
 gzG(a){return"\u062f\u064a\u0632\u0644"},
 aoq(a){return"\u0627\u0644\u0645\u0633\u062a\u0646\u062f\u0627\u062a \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 ("+a+")"},
@@ -66824,8 +66824,8 @@ ga2P(){return"Sign in with Google"},
 ga2O(){return"or"},
 ga2M(){return"We cannot finish signing in with Google right now. Try again, or sign in with your mobile number and password."},
 ga2N(){return"Google sign-in is not set up in this build yet."},
-gaB6(){return"Enter your mobile number (e.g. 01012345678) or your account code"},
-gaB7(){return"Enter a valid Egyptian mobile number, e.g. 01012345678"},
+gaB6(){return"Enter your mobile number (e.g. 01XXXXXXXXX) or your account code"},
+gaB7(){return"Enter a valid Egyptian mobile number, e.g. 01XXXXXXXXX"},
 gaB8(){return"The password must be at least 8 characters long and may contain letters or numbers"},
 gzG(a){return"Diziel"},
 aoq(a){return"Required documents ("+a+")"},
@@ -70987,7 +70987,7 @@ if(q.length!==0&&q!==k.gzG(k))B.d.T(r,A.b([B.cy,A.j(n.a.c,m,m,m,m,A.D(a).ok.w,B.
 r.push(B.uY)
 n.a.toString
 B.d.T(r,A.b([new A.KQ(new A.b7R(l),m),B.oR,B.ar4,B.oR],s))
-r.push(A.j0(!1,B.akQ,!1,n.f,A.cO(m,m,m,m,m,m,m,m,!0,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,"01012345678",m,m,m,m,m,m,m,m,k.gatK(),!0,!0,!1,m,m,m,m,m,m,m,m,m,m,m,m,m,m),!1,!1,m,m,B.Sj,1,!1,m,m,m,m,m,m,B.S,B.af,B.m,m,new A.b7S(k)))
+r.push(A.j0(!1,B.akQ,!1,n.f,A.cO(m,m,m,m,m,m,m,m,!0,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,m,"01XXXXXXXXX",m,m,m,m,m,m,m,m,k.gatK(),!0,!0,!1,m,m,m,m,m,m,m,m,m,m,m,m,m,m),!1,!1,m,m,B.Sj,1,!1,m,m,m,m,m,m,B.S,B.af,B.m,m,new A.b7S(k)))
 r.push(B.aP)
 q=n.x
 p=k.ga05()
@@ -71261,7 +71261,7 @@ if(m>1){l=A.j(e.gaxU(),f,f,f,f,A.D(a).ok.w,f,f,f)
 k=A.b([],t.AU)
 for(j=t.gH,i=0;i<m;++i){h=r[i]
 k.push(new A.jd(h,A.j(A.btf(e,h),f,f,f,f,f,f,f,f),j))}m=t.hi
-B.d.T(n,A.b([l,B.Z,A.bqR(new A.bch(g),k,A.cY([q],m),!0,f,m),B.Z,A.j(e.gaxN(),f,f,f,f,A.D(a).ok.Q,f,f,f),B.l5],o))}n.push(A.j0(!0,f,!1,g.f,A.cO(f,f,f,f,f,f,f,f,!0,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,"01012345678",f,f,f,f,f,f,f,f,e.ga1g(),!0,!0,!1,f,f,f,f,f,f,f,f,f,f,f,f,f,f),!0,!1,f,f,B.cp,1,!1,f,f,f,f,f,f,B.S,B.af,B.m,f,new A.bci(e)))
+B.d.T(n,A.b([l,B.Z,A.bqR(new A.bch(g),k,A.cY([q],m),!0,f,m),B.Z,A.j(e.gaxN(),f,f,f,f,A.D(a).ok.Q,f,f,f),B.l5],o))}n.push(A.j0(!0,f,!1,g.f,A.cO(f,f,f,f,f,f,f,f,!0,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,f,"01XXXXXXXXX",f,f,f,f,f,f,f,f,e.ga1g(),!0,!0,!1,f,f,f,f,f,f,f,f,f,f,f,f,f,f),!0,!1,f,f,B.cp,1,!1,f,f,f,f,f,f,B.S,B.af,B.m,f,new A.bci(e)))
 n.push(B.aP)
 a.M(s).toString
 m=e.gaxJ()

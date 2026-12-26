@@ -122336,10 +122336,10 @@
       return "\u0627\u0628\u0639\u062a \u0627\u0644\u0643\u0648\u062f \u062a\u0627\u0646\u064a";
     },
     get$valLoginField() {
-      return "\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0645\u0648\u0628\u0627\u064a\u0644\u0643 (\u0645\u062b\u0644\u0627\u064b 01012345678) \u0623\u0648 \u0643\u0648\u062f \u062d\u0633\u0627\u0628\u0643";
+      return "\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0645\u0648\u0628\u0627\u064a\u0644\u0643 (\u0645\u062b\u0644\u0627\u064b 01XXXXXXXXX) \u0623\u0648 \u0643\u0648\u062f \u062d\u0633\u0627\u0628\u0643";
     },
     get$valMobile() {
-      return "\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0645\u0648\u0628\u0627\u064a\u0644 \u0645\u0635\u0631\u064a \u0635\u062d\u064a\u062d\u060c \u0645\u062b\u0644\u0627\u064b 01012345678";
+      return "\u0627\u0643\u062a\u0628 \u0631\u0642\u0645 \u0645\u0648\u0628\u0627\u064a\u0644 \u0645\u0635\u0631\u064a \u0635\u062d\u064a\u062d\u060c \u0645\u062b\u0644\u0627\u064b 01XXXXXXXXX";
     },
     get$valPassword() {
       return "\u0643\u0644\u0645\u0629 \u0627\u0644\u0633\u0631 \u0644\u0627\u0632\u0645 \u062a\u0643\u0648\u0646 8 \u062d\u0631\u0648\u0641 \u0623\u0648 \u0623\u0631\u0642\u0627\u0645 \u0639\u0644\u0649 \u0627\u0644\u0623\u0642\u0644";
@@ -126451,10 +126451,10 @@
       return "Send the code again";
     },
     get$valLoginField() {
-      return "Enter your mobile number (e.g. 01012345678) or your account code";
+      return "Enter your mobile number (e.g. 01XXXXXXXXX) or your account code";
     },
     get$valMobile() {
-      return "Enter a valid Egyptian mobile number, e.g. 01012345678";
+      return "Enter a valid Egyptian mobile number, e.g. 01XXXXXXXXX";
     },
     get$valPassword() {
       return "The password must be at least 8 characters or numbers";
@@ -140683,7 +140683,7 @@
         B.JSArray_methods.addAll$1(t3, A._setArrayType([B.SizedBox_null_4_null_null, A.Text$(_this._widget.appTitle, _null, _null, _null, _null, A.Theme_of(context).textTheme.titleMedium, B.TextAlign_2, _null, _null)], t2));
       t3.push(B.SizedBox_null_28_null_null);
       _this._widget.toString;
-      t3.push(A.TextFormField$(false, B.List_username, false, _this._phone, A.InputDecoration$(_null, _null, _null, _null, _null, _null, _null, _null, true, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, "01012345678", _null, _null, _null, _null, _null, _null, _null, _null, t1.get$loginPhoneLabel(), true, true, false, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null), false, false, _null, _null, B.TextInputType_7_null_null_null, 1, false, _null, _null, _null, _null, _null, _null, B.TextAlign_4, B.TextCapitalization_3, B.TextDirection_1, _null, new A._LoginScreenState_build_closure(t1)));
+      t3.push(A.TextFormField$(false, B.List_username, false, _this._phone, A.InputDecoration$(_null, _null, _null, _null, _null, _null, _null, _null, true, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, "01XXXXXXXXX", _null, _null, _null, _null, _null, _null, _null, _null, t1.get$loginPhoneLabel(), true, true, false, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null), false, false, _null, _null, B.TextInputType_7_null_null_null, 1, false, _null, _null, _null, _null, _null, _null, B.TextAlign_4, B.TextCapitalization_3, B.TextDirection_1, _null, new A._LoginScreenState_build_closure(t1)));
       t3.push(B.SizedBox_null_16_null_null);
       t4 = _this._obscure;
       t5 = t1.get$loginPassword();
@@ -141250,7 +141250,7 @@
             t6 = type$.AppRole;
             B.JSArray_methods.addAll$1(t5, A._setArrayType([t7, B.SizedBox_null_8_null_null, A.SegmentedButton$(new A._RegisterScreenState_build_closure(_this), t8, A.LinkedHashSet_LinkedHashSet$_literal([role], t6), true, _null, t6), B.SizedBox_null_8_null_null, A.Text$(t1.get$registerMoreRoles(), _null, _null, _null, _null, A.Theme_of(context).textTheme.bodySmall, _null, _null, _null), B.SizedBox_null_20_null_null], t4));
           }
-          t5.push(A.TextFormField$(true, _null, false, _this._register_screen$_phone, A.InputDecoration$(_null, _null, _null, _null, _null, _null, _null, _null, true, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, "01012345678", _null, _null, _null, _null, _null, _null, _null, _null, t1.get$registerMobile(), true, true, false, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null), true, false, _null, _null, B.TextInputType_3_null_null_null, 1, false, _null, _null, _null, _null, _null, _null, B.TextAlign_4, B.TextCapitalization_3, B.TextDirection_1, _null, new A._RegisterScreenState_build_closure0(t1)));
+          t5.push(A.TextFormField$(true, _null, false, _this._register_screen$_phone, A.InputDecoration$(_null, _null, _null, _null, _null, _null, _null, _null, true, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, "01XXXXXXXXX", _null, _null, _null, _null, _null, _null, _null, _null, t1.get$registerMobile(), true, true, false, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null, _null), true, false, _null, _null, B.TextInputType_3_null_null_null, 1, false, _null, _null, _null, _null, _null, _null, B.TextAlign_4, B.TextCapitalization_3, B.TextDirection_1, _null, new A._RegisterScreenState_build_closure0(t1)));
           t5.push(B.SizedBox_null_16_null_null);
           context.dependOnInheritedWidgetOfExactType$1$0(t2).toString;
           t6 = t1.get$registerAgentCode();

@@ -26,6 +26,7 @@ t(dashTel >= 1, 'الداشبورد فيه رابط tel: على رقم جهة (�
 t(!new RegExp("'tel:'\\s*\\+\\s*'" + DZ_NUMBER).test(app), 'مفيش رابط tel: على رقم ديزل في الداشبورد');
 const fuelSrc = read('fuel.js') + read('fueladmin.js');
 t(fuelSrc.includes(DZ_NUMBER), 'رقم ديزل الصح (01000192313) موجود في شاشات الموظفين (شاشة الوقود) بس');
+t(!read('fuel.js').includes(DZ_NUMBER), 'fuel.js (بيتنادى من portal.js للشريك) بلا رقم — الرقم في fueladmin.js بس');
 
 // ---------- (٢) الموقع: صفر tel: ----------
 t(!/href\s*=\s*["']?tel:|["']tel:["']/.test(seo), 'seo.js (صفحات الموقع) فيه صفر tel:');
