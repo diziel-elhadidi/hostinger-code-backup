@@ -4578,10 +4578,12 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations' && (!out.approval || out.approval === 'معتمد')) { try { TR.ensureLink(code, u.username); } catch {} }
     // 2026-12-19 (قرار محمد، بند ٣): نوع شحن المستندات ورسومها بيتنسخوا من الطلب على النقلة أول ما تتفتح
     if (e === 'operations' && out.offer) { try { require('./origdocs').fromOffer(code, K.computeAll().maps.off.get(String(out.offer))); } catch (er) { console.error('odocs fromOffer', er && er.message); } }
-    // DEAD-GUARDS-NEVER-WIRED (2026-12-25): نفس الفحص وقت إنشاء النقلة (warngate افتراضي off ⇒ محايد).
+    // DEAD-GUARDS-NEVER-WIRED (٢٦ ديسمبر): الحارس كان بيتنادى فعلًا بس الشرط كان `ok===false && enforce` —
+    //   و enforce() بيقرا owner_gate_enforce اللي افتراضيه false، فالبوابة على block كانت بترجع ok=false ومع ذلك مفيش منع.
+    //   الحكم بقى من warngate وحده: off ⇒ محايد، warn ⇒ تسجيل، block ⇒ منع.
     if (e === 'operations' && out.truck) {
       const _og2 = require('./ownergate').checkTruck(String(out.truck));
-      if (_og2 && _og2.ok === false && _og2.enforce) throw bad('بيانات مالك العربية ناقصة: ' + (_og2.violations || []).map((v) => v.ar).join(' · '));
+      if (_og2 && _og2.ok === false) throw bad('بيانات مالك العربية ناقصة: ' + (_og2.violations || []).map((v) => v.ar).join(' · '));
     }
     // DEAD-EXPORT-OFFER-ALERT (٢٥ ديسمبر ٢٠٢٦): notifyNewOffer كانت مكتوبة ومصدّرة في ops/offeralert.js وصفر نداءات —
     //   طلب جديد كان بيوصل جرس التطبيق بس، فممكن يقعد ساعات من غير ما حد في التشغيل يشوفه. التنبيه fire-and-forget
@@ -4626,7 +4628,7 @@ const SETTINGS_NOT_SAVED = [];
     // warngate('ownergate') افتراضي off ⇒ checkTruck بيرجع ok:true فمفيش منع.
     if (e === 'operations' && patch.truck && String(patch.truck) !== String(ex.truck || '')) {
       const _og = require('./ownergate').checkTruck(String(patch.truck));
-      if (_og && _og.ok === false && _og.enforce) throw bad('بيانات مالك العربية ناقصة: ' + (_og.violations || []).map((v) => v.ar).join(' · '));
+      if (_og && _og.ok === false) throw bad('بيانات مالك العربية ناقصة: ' + (_og.violations || []).map((v) => v.ar).join(' · '));
     }
     if (e === 'offers') { const _ct = require('./creditterms').guardPatch(u, patch); if (_ct) throw new HttpErr(_ct.status || 403, _ct.message); }   // بند ٤١٣: الآجل والقسط بصلاحية credit_terms للستاف بس
     if (e === 'tasks') { const _g = TRV.guard(ex, patch, u); if (_g) throw new HttpErr(_g.status, _g.message); }
