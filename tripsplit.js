@@ -61,8 +61,12 @@ function saveCfg(pct) {
   // 2026-12-26 (قرار محمد 268626004): نسبة الرسوم الإدارية مصدرها settings.admin_fee_pct.
   // ممنوع نثبّتها في cases.single.admin_pct لمجرد إن حد عدّل العمولة أو الوكيل — كده الإعداد مايبقاش له أثر.
   // بنكتبها في cases بس لو جاية قيمة مختلفة فعلاً عن الإعداد (تجاوز مقصود لحالة «فردية»).
-  { const _eff = PL.settingsAdminPct();
-    if (pct.admin_fee_pct != null && Math.abs(r2(pct.admin_fee_pct) - r2(_eff)) > 1e-9) single.admin_pct = r2(pct.admin_fee_pct); }
+  // 2026-12-27 (قرار محمد عبر Main): نسبة الرسوم الإدارية مالهاش كتابة من هنا. المسار الوحيد /api/settings/admin-fee.
+  { const _eff = PL.settingsAdminPct ? PL.settingsAdminPct() : NaN;
+    if (pct.admin_fee_pct != null && Math.abs(r2(pct.admin_fee_pct) - r2(_eff)) > 1e-9) {
+      const e = new Error('نسبة الرسوم الإدارية مابتتعدلش من شاشة تقسيم النقلة — المسار الوحيد /api/settings/admin-fee (المالك ومدير الحسابات). مفيش أي حاجة اتغيرت.');
+      e.status = 400; e.code = 'ADMIN_FEE_SINGLE_PATH'; throw e;
+    } }
   single.comm_pct = r2(pct.diesel_margin_pct);
   single.agent_pct = r2(pct.agent_commission_pct);
   cases.single = single;

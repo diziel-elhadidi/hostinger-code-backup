@@ -3847,7 +3847,10 @@ const SETTINGS_NOT_SAVED = [];
       D.audit(u.username, 'pay_sched_set', 'settings', 'pay_sched', { deposit: dep, after_load: lo, before_unload: un });
       return send(res, 200, { ok: true, pay_sched: { deposit: dep, after_load: lo, before_unload: un } });
     }
-    if ('admin_fee_pct' in b) { const v = numIn(b.admin_fee_pct); if (!(v >= 0 && v <= 0.5)) throw bad('المصاريف الإدارية على العميل: اكتب نسبة من 0 لـ 0.5 (مثال 0.03 يعني 3%)'); D.setSetting('admin_fee_pct', v); }
+    if ('admin_fee_pct' in b) {   // 2026-12-27 (قرار محمد عبر Main): مسار واحد بس لنسبة الرسوم الإدارية
+      try { D.audit(u.username, 'settings_admin_fee_denied_old_path', 'settings', 'admin_fee_pct', { role: String(u.role || ''), path: '/api/settings' }); } catch (e) {}
+      throw bad('نسبة الرسوم الإدارية ليها مسار واحد بس: /api/settings/admin-fee (المالك ومدير الحسابات). مفيش أي حاجة اتغيرت.');
+    }
     // ٢٣ ديسمبر ٢٠٢٦ (قرار محمد): عمولة الوكيل إعداد واحد في نفس مكان باقي نسب التقسيم.
     // الكتابة بتمر من tripsplit.saveCfg — نفس الكاتب الوحيد، مش مفتاح تاني بيتحسب لوحده.
     if ('insurance_pct' in b || 'insurance_base' in b) {
@@ -3926,7 +3929,17 @@ const SETTINGS_NOT_SAVED = [];
       if (before !== v) {
         D.setSetting('company_tax_id', v);
         try { D.audit(u.username, 'company_tax_id_change', 'settings', 'company_tax_id', { before: before, after: v }); } catch (e) {}
-        try { const VG = require('./vatgate'); if (VG && VG.status().active && VG.trustedOn() === false) D.audit(u.username, 'vat_tax_number_changed', 'settings', 'vat_registered', { before: before, after: v, effect: 'vatOn=false لحد ما الرقم يرجع أو يتفعّل من جديد' }); } catch (e) {}
+        try {
+          const VG = require('./vatgate');
+          if (VG && VG.status().active && VG.trustedOn() === false) {
+            const det = { before: before, after: v, effect: 'vatOn=false — الفواتير الجديدة بضريبة توقف لحد ما الرقم يرجع أو التفعيل يتعاد' };
+            try { D.audit(u.username, 'vat_tax_number_changed', 'settings', 'vat_registered', det); } catch (e) {}
+            try {
+              D.db.prepare('INSERT INTO alerts(at,kind,entity,code,field,before,after,task_ref,reason,actor,executor,fields,summary,client_name,task_title) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+                .run(new Date().toISOString(), 'vat_tax_number_changed', 'settings', 'vat_registered', 'company_tax_id', String(before), String(v), null, 'الرقم الضريبي اتغيّر بعد تفعيل الضريبة — الفواتير الجديدة بضريبة وقفت', String(u.username || ''), null, JSON.stringify(det), 'الضريبة وقفت: الرقم الضريبي المسجل اتغيّر بعد التفعيل', null, null);
+            } catch (e) { }
+          }
+        } catch (e) {}
       }
     }
     for (const k of ['company_address', 'company_phone', 'company_cr', 'company_hours']) if (k in b) D.setSetting(k, String(b[k] || '').trim().slice(0, 200));

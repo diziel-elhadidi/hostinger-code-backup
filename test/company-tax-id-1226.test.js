@@ -61,6 +61,22 @@ const put = (cookie, body) => H.call('PUT', '/api/settings', { cookie, body });
   // ٧) صفر صفوف اتغيّرت في المحاولات المرفوضة (admin/acc_mgr/رقم غلط)
   ok(String(D.getSettings().company_tax_id) === '762692901', 'الرقم النهائي هو المسجل', D.getSettings().company_tax_id);
 
+
+  // ٨) تنبيه ظاهر في alerts (مش سطر تدقيق مدفون)
+  let al = [];
+  try { al = db.prepare("SELECT kind,summary FROM alerts WHERE kind='vat_tax_number_changed'").all(); } catch (e) { al = []; }
+  ok(al.length >= 1, 'التنبيه اتسجل في alerts (جرس الإشعارات)', al.map((x) => x.kind));
+
+  // ٩) المسار القديم /api/settings مابيكتبش admin_fee_pct خالص
+  const r9 = await put(cOwn, { admin_fee_pct: 0.07, account_password: 'pw-own1226' });
+  ok(r9.status === 400, 'المسار القديم بيرفض admin_fee_pct (400)', { status: r9.status, body: String(r9.body).slice(0, 160) });
+  ok(String((D.getSettings() || {}).admin_fee_pct || '') !== '0.07', 'القيمة ماتغيّرتش من المسار القديم', D.getSettings().admin_fee_pct);
+
+  // ١٠) مسار تقسيم النقلة مابيغيّرش النسبة
+  let r10 = null;
+  try { require('../tripsplit').saveCfg({ admin_fee_pct: 0.09, diesel_margin_pct: 0.2, agent_commission_pct: 0.02 }); r10 = 'NO_THROW'; } catch (e) { r10 = (e && e.code) || (e && e.message); }
+  ok(r10 === 'ADMIN_FEE_SINGLE_PATH', 'tripsplit.saveCfg بيرفض تغيير النسبة', String(r10));
+
   console.log('TOTAL ok=' + pass + ' fail=' + fail);
   process.exit(fail ? 1 : 0);
 })();
