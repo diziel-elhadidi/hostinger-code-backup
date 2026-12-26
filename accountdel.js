@@ -304,7 +304,7 @@ function executeOne(r, by, opts) {
     out.why = msg; out.retryTomorrow = true; return out;
   }
   let res;
-  try { res = AD.deleteAccount(t.kind, t.code, { by: by || 'job' }); } catch (e) {
+  try { res = AD.deleteAccount(t.kind, t.code, { by: by || 'job', userId: r.user_id }); } catch (e) {
     const msg = 'delete failed: ' + (e && e.message);
     D.db.prepare('UPDATE account_delete_requests SET err=? WHERE id=?').run(msg.slice(0, 300), r.id);
     alogRow({ action: 'account_delete_fail', entity: 'account_delete_requests', entity_id: String(r.id), detail: msg.slice(0, 400), ok: 0, err: msg.slice(0, 300) });
@@ -315,6 +315,17 @@ function executeOne(r, by, opts) {
     D.db.prepare('UPDATE account_delete_requests SET err=? WHERE id=?').run(msg.slice(0, 300), r.id);
     alogRow({ action: 'account_delete_blocked', entity: 'account_delete_requests', entity_id: String(r.id), detail: msg.slice(0, 400), ok: 0 });
     out.why = msg; out.blocks = res && res.blocked; return out;
+  }
+  // 2026-12-26 (ACCT-DELETE-LEAVES-USER · قرار محمد 264518733): «منفذ» ما تتكتبش قبل التحقق إن صف
+  // المستخدم اتشال أو اتجهّل فعلًا. الحذف ممكن يرجع ok والصف لسه فيه بيانات (هوية مشتقة ما وصلتش
+  // للصف) — في الحالة دي الحالة تتوقف، السبب يتكتب في err، والطلب يتنفّذ تاني بكرة.
+  const vr = AD.userResidue(r.user_id);
+  if (!vr.ok) {
+    const msg = 'user row left: ' + (vr.left || []).join(',');
+    D.db.prepare('UPDATE account_delete_requests SET err=? WHERE id=?').run(msg.slice(0, 300), r.id);
+    alogRow({ action: 'account_delete_user_left', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'الحذف ما سابش الصف نضيف: ' + msg + ' · user_id=' + r.user_id, ok: 0, err: msg.slice(0, 300) });
+    try { D.audit(by || 'job', 'account_delete_user_left', t.kind, t.code, { request: r.id, user_id: r.user_id, left: vr.left }); } catch (e) {}
+    out.why = msg; out.retryTomorrow = true; out.left = vr.left; return out;
   }
   const at = D.now();
   const before = Object.assign({}, r);

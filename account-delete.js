@@ -24,6 +24,26 @@ const colsOf = (t) => { try { return db.prepare(`PRAGMA table_info("${t}")`).all
 const has = (t, c) => colsOf(t).includes(c);
 const num = (v) => (v == null || v === '' || Number.isNaN(+v)) ? null : +v;
 
+// ---------- التحقق: صف المستخدم اتشال ولا اتجهّل فعلًا ----------
+// 2026-12-26 (ACCT-DELETE-LEAVES-USER · قرار محمد 264518733): الحذف كان بيعلن «منفذ» من غير ما
+// يتأكد إن صف users اتلمس — طلب 14 لـdel_test_638770 (user_id 232) «منفذ» وerr فاضي والصف لسه
+// في users. التحقق ده هو اللي بيمنع «منفذ» كدبة: أي عمود شخصي لسه فيه قيمة = الصف ما اتجهّلش.
+const USER_PII_NULLS = ['email', 'phone', 'hash', 'salt', 'totp_secret', 'totp_recovery', 'totp_last', 'google_sub', 'prefs', 'last_login', 'party', 'employee'];
+function userResidue(userId) {
+  const id = num(userId);
+  if (id == null) return { ok: true, skip: 'no user_id' };
+  if (!hasTable('users')) return { ok: true, skip: 'no users table' };
+  const u = db.prepare('SELECT * FROM users WHERE id=?').get(id);
+  if (!u) return { ok: true, gone: true, id };
+  const left = [];
+  if (!/^deleted-\d+$/.test(String(u.username || ''))) left.push('username');
+  if (u.name != null && String(u.name).trim() !== '' && String(u.name).trim().charAt(0) !== '[') left.push('name');
+  for (const f of USER_PII_NULLS) if (has('users', f) && u[f] != null && String(u[f]) !== '') left.push(f);
+  if (has('users', 'active') && Number(u.active) !== 0) left.push('active');
+  if (has('users', 'anonymized_at') && !u.anonymized_at) left.push('anonymized_at');
+  return { ok: left.length === 0, id, left };
+}
+
 // ---------- حذف صفوف ----------
 function delRows(t, col, vals) {
   if (!hasTable(t) || !has(t, col)) return 0;
@@ -224,6 +244,7 @@ function plan(c) {
       ['trip_chat', 'user_id', c.ids], ['trip_chat_read', 'user_id', c.ids], ['trip_chat_seen', 'user_id', c.ids],
       ['trip_chat_grants', 'user_id', c.ids], ['trip_chat_group_members', 'user_id', c.ids],
       ['test_creds', 'username', c.usernames],
+      ['user_recovery_codes', 'user_id', c.ids],   // 2026-12-26 (ACCT-DELETE-LEAVES-USER): أكواد استرجاع الـ2FA (هاش + IP) كانت بتفضل بعد الحذف
       ['client_addresses', 'party_code', c.party], ['client_places', 'party_code', c.party],
       ['client_pay_methods', 'party_code', c.party], ['client_cargo_types', 'party_code', c.party],
       ['client_social_checks', 'party_code', c.party],
@@ -237,6 +258,20 @@ function deleteAccount(kind, code, opts) {
   require('./actionlog').healthcheck();   // 2026-12-23: حذف بلا أثر ممنوع — السجل لازم يكتب
   opts = opts || {};
   const c = context(kind, code);
+  // 2026-12-26 (ACCT-DELETE-LEAVES-USER): صف الطلب نفسه (user_id) بيدخل مجموعة المسح دايمًا —
+  // الهوية المشتقة من الكود مش دليل إن الصف هيتلمس، والطلب شايل user_id فمافيش سبب يتخطاه.
+  if (opts.userId != null && hasTable('users')) {
+    const ru = db.prepare('SELECT * FROM users WHERE id=?').get(num(opts.userId));
+    if (ru) {
+      const s = (v) => String(v == null ? '' : v).trim();
+      c.ids.push(+ru.id);
+      if (s(ru.username)) c.usernames.push(s(ru.username));
+      if (s(ru.name).length >= 3) { c.names.push(s(ru.name)); c.pii.add(s(ru.name)); }
+      if (s(ru.phone).length >= 5) { c.phones.push(s(ru.phone)); c.pii.add(s(ru.phone)); }
+      if (s(ru.email).includes('@')) { c.emails.push(s(ru.email)); c.pii.add(s(ru.email)); }
+      c.ids = [...new Set(c.ids)]; c.usernames = [...new Set(c.usernames)];
+    }
+  }
   let blocks = [];
   try { blocks = blocked(kind, code); } catch (e) {
     // 2026-12-17 (main): فشل الفحص ≠ لا موانع — نرفض الحذف
@@ -327,6 +362,13 @@ function deleteAccount(kind, code, opts) {
       res.users++;
     }
 
+    // 2026-12-26 (ACCT-DELETE-LEAVES-USER): التحقق جوه الترانزاكشن — أي صف لسه فيه بيانات شخصية
+    // = ROLLBACK كامل وفشل صريح (يروح لـerr في accountdel.executeOne)، مش «منفذ».
+    const leftOver = [];
+    for (const id of c.ids) { const vr = userResidue(id); if (!vr.ok) leftOver.push({ id: vr.id, left: vr.left }); }
+    res.verified = c.ids.length;
+    if (leftOver.length) throw Object.assign(new Error('صف المستخدم لسه فيه بيانات شخصية: ' + JSON.stringify(leftOver)), { status: 500, code: 'USER_LEFT', left: leftOver });
+
     try { D.audit(opts.by || 'self', 'account_delete', kind, c.code, { deleted: res.deleted, anonymized: res.anonymized, files: res.files, users: res.users, scrubbed: res.scrubbed, audit_scrubbed: res.audit_scrubbed, redacted: res.redacted || 0, blocked_forced: !!opts.force }); } catch (e) {}
   }, 'immediate');   // 2026-12-19: قفل الكتابة من أول الترانزاكشن — العلامة المائية (MAX(id)) بتتقرا والقفل ممسوك، فحذفين متزامنين ما بيمسحوش لقطات بعض
 
@@ -349,4 +391,4 @@ function blockMessage(blocks) {
   return out.join(' ');
 }
 
-module.exports = { deleteAccount, blocked, blockMessage, context, plan, TOMB };
+module.exports = { deleteAccount, blocked, blockMessage, context, plan, TOMB, userResidue };
