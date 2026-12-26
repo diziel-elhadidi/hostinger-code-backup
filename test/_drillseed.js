@@ -7,7 +7,6 @@ const { spawnSync } = require('node:child_process');
 const fs = require('node:fs'); const path = require('node:path');
 
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
-const BACKUP_DIR = '/home/u203575446/private-backups-diziel/db';
 const TEMPLATE = path.join(DRILL_ROOT, 'restore-drill-seed-template.db');
 const MAX_TEMPLATE_AGE_MS = 60 * 60 * 1000;
 
@@ -25,15 +24,7 @@ const MASK_PHONE = '01000000000';
 const MASK_NID = '00000000000000';
 const NO_MASK_TABLES = /^(schema_migrations|secrets_registry|settings|lists|meta|schema_meta|dept_party|buttons)$|^geo_/i;
 
-function latestBackup() {
-  try {
-    const rows = fs.readdirSync(BACKUP_DIR)
-      .filter((n) => /^app-\d{8}T\d{6}Z\.db$/.test(n))
-      .map((n) => ({ n, t: fs.statSync(path.join(BACKUP_DIR, n)).mtimeMs }))
-      .sort((a, b) => b.t - a.t);
-    return rows.length ? path.join(BACKUP_DIR, rows[0].n) : null;
-  } catch (e) { return null; }
-}
+function latestBackup() { return null; }   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:١٢ص): القالب مابيقراش باك أب برود
 
 function openDb(file) {
   try { const { DatabaseSync } = require('node:sqlite'); return new DatabaseSync(file); }
@@ -122,22 +113,44 @@ function tableCount(file) {
   catch (e) { return -1; } finally { db.close(); }
 }
 
-// يبني قالب منضّف مرة واحدة (أو يعيد استخدامه لو لسه طازة)
+// ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:١٢ص — (ج)): القالب بيتبنى من **مخطط برود الفاضي** —
+// جداول وأعمدة وindexes بس، صفر صفوف. مفيش قراءة من private-backups ولا أي باك أب، ومفيش نسخ ولا scrub.
+const SCHEMA_FILE = path.join(__dirname, 'prod-schema-1226.sql');
+const MIGRATIONS = ['mig-schema-1226.sql'];
+
+function buildFromSchema(target) {
+  let DatabaseSync = null;
+  try { ({ DatabaseSync } = require('node:sqlite')); } catch (e) { return { ok: false, reason: 'node:sqlite غير متاح' }; }
+  let db = null;
+  try {
+    db = new DatabaseSync(target);
+    db.exec(fs.readFileSync(SCHEMA_FILE, 'utf8'));
+    for (const m of MIGRATIONS) {
+      const mp = path.join(__dirname, '..', 'migrations', m);
+      if (!fs.existsSync(mp)) continue;
+      const txt = fs.readFileSync(mp, 'utf8');
+      const clean = txt.split('\n').filter((l) => !/^\s*--/.test(l)).join('\n');   // تعليقات السطور بتتكسر قبل التقسيم
+      try { db.exec(clean); } catch (e0) {
+        for (const stmt of clean.split(';')) {
+          const q = stmt.trim(); if (!q) continue;
+          try { db.exec(q + ';'); } catch (e) { if (!/duplicate column|already exists/i.test(String(e && e.message))) { db.close(); return { ok: false, reason: m + ': ' + (e && e.message) }; } }
+        }
+      }
+    }
+    const cnt = (t) => { try { return db.prepare('SELECT count(*) c FROM "' + t + '"').get().c; } catch (e) { return -1; } };
+    const rows = { operations: cnt('operations'), drivers: cnt('drivers'), parties: cnt('parties'), users: cnt('users'), settings: cnt('settings') };
+    db.close(); db = null;
+    return { ok: true, rows };
+  } catch (e) { try { if (db) db.close(); } catch (x) {} return { ok: false, reason: String((e && e.message) || e) }; }
+}
+
 function ensureTemplate(opts) {
   const o = opts || {};
-  try {
-    if (!o.force && fs.existsSync(TEMPLATE)) {
-      const age = Date.now() - fs.statSync(TEMPLATE).mtimeMs;
-      if (age < MAX_TEMPLATE_AGE_MS) return { template: TEMPLATE, reused: true, tables: tableCount(TEMPLATE) };
-    }
-  } catch (e) {}
-  const src = latestBackup();
-  if (!src) return { template: null, reason: 'مفيش نسخة احتياطية في ' + BACKUP_DIR };
+  try { if (!o.force && fs.existsSync(TEMPLATE)) { const age = Date.now() - fs.statSync(TEMPLATE).mtimeMs; if (age < MAX_TEMPLATE_AGE_MS) return { template: TEMPLATE, reused: true, empty: true, tables: tableCount(TEMPLATE) }; } } catch (e) {}
   try { fs.rmSync(TEMPLATE, { force: true }); } catch (e) {}
-  const r = spawnSync('sqlite3', [src, ".backup '" + TEMPLATE + "'"], { encoding: 'utf8' });
-  if (r.status !== 0 || !fs.existsSync(TEMPLATE)) return { template: null, reason: 'فشل النسخ من ' + src + ' · ' + String((r.stderr || '').slice(0, 160)) };
-  const sc = scrub(TEMPLATE);
-  return { template: TEMPLATE, source: src, scrubbed: sc, tables: tableCount(TEMPLATE) };
+  const r = buildFromSchema(TEMPLATE);
+  if (!r.ok || !fs.existsSync(TEMPLATE)) return { template: null, reason: r.reason || 'فشل بناء القالب' };
+  return { template: TEMPLATE, source: 'prod-schema-1226.sql + ' + MIGRATIONS.join(','), empty: true, rows: r.rows, tables: tableCount(TEMPLATE) };
 }
 
 // تجهيز مجلد تدريب لتيست واحد
@@ -151,4 +164,4 @@ function seedDrill(dd, template) {
 
 function dropTemplate() { try { fs.rmSync(TEMPLATE, { force: true }); } catch (e) {} }
 
-module.exports = { ensureTemplate, seedDrill, dropTemplate, latestBackup, tableCount, scrub, TEMPLATE, DRILL_ROOT };
+module.exports = { ensureTemplate, buildFromSchema, seedDrill, dropTemplate, latestBackup, tableCount, scrub, TEMPLATE, SCHEMA_FILE, DRILL_ROOT };

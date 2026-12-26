@@ -3766,9 +3766,10 @@ const SETTINGS_NOT_SAVED = [];
       }
     }
     if ('credit_gate_off' in b) {
-      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) {
-        try { D.audit(u.username, 'credit_gate_off_denied', 'settings', 'credit_gate_off', { role: u.role }); } catch (e) { }
-        throw forbid('تعطيل بوابة الائتمان للمالك أو الأدمن فقط');
+      // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٠٨ص): كل مفاتيح البوابات تحت paygateauth.canChange (٣ و١٥٩ بس) — أي حد تاني ٤٠٣ + تدقيق.
+      if (!require('./paygateauth').canChange(u)) {
+        try { D.audit(u.username, 'pay_gate_mode_denied', 'settings', 'credit_gate_off', { role: u.role, user_id: Number(u && u.id) || null }); } catch (e) { }
+        throw forbid('تعطيل بوابة الائتمان لمحمد أو المصرّح له بس (pay_gate_mode_authorized)');
       }
       const _raw = b.credit_gate_off;
       const _v = (typeof _raw === 'boolean') ? (_raw ? 'on' : 'off') : String(_raw == null ? '' : _raw).trim().toLowerCase();
@@ -3850,13 +3851,13 @@ const SETTINGS_NOT_SAVED = [];
     if ('quote_cancel_minutes' in b) { const v = Math.trunc(numIn(b.quote_cancel_minutes)); if (!(v >= 0 && v <= 1440)) throw bad('مهلة انسحاب المورد بالدقايق من 0 إلى 1440'); D.setSetting('quote_cancel_minutes', v); }
     if ('quote_valid_days' in b) { const v = Math.trunc(numIn(b.quote_valid_days)); if (!(v >= 1 && v <= 365)) throw bad('صلاحية العرض: من 1 إلى 365 يوم'); D.setSetting('quote_valid_days', v); }
     if ('device_single_account' in b) D.setSetting('device_single_account', b.device_single_account === true || b.device_single_account === 1 || b.device_single_account === '1');   // p54h20 (51764987): تقييد الجهاز بحساب واحد — مقفول أثناء التجربة، يتفعل بعدها
-    if ('drvgate_enabled' in b) { if (u.role !== 'admin') throw forbid('مفتاح بوابة السواق لمدير النظام فقط'); const v = b.drvgate_enabled === true || b.drvgate_enabled === 1 || b.drvgate_enabled === '1'; D.setSetting('drvgate_enabled', v); D.audit(u.username, 'drvgate_switch', 'settings', 'drvgate_enabled', { on: v }); }   // 2026-12-08 (قرار محمد): بوابة السواق بتتفعل وتتقفل من الإعدادات من غير نشر — مقفولة افتراضيًا
+    if ('drvgate_enabled' in b) { if (!require('./paygateauth').canChange(u)) { try { D.audit(u.username, 'pay_gate_mode_denied', 'settings', 'drvgate_enabled', { role: u.role, user_id: Number(u && u.id) || null }); } catch (e) { } throw forbid('مفتاح بوابة السواق لمحمد أو المصرّح له بس (pay_gate_mode_authorized)'); } const v = b.drvgate_enabled === true || b.drvgate_enabled === 1 || b.drvgate_enabled === '1'; D.setSetting('drvgate_enabled', v); D.audit(u.username, 'drvgate_switch', 'settings', 'drvgate_enabled', { on: v }); }   // 2026-12-08 (قرار محمد): بوابة السواق بتتفعل وتتقفل من الإعدادات من غير نشر — مقفولة افتراضيًا
     // 2026-12-20 (قرار محمد): مفتاح بوابة بيانات المالك كان في KNOWN بس مفيش معالج ليه —
     // أي PUT ليه كان بيرجع 200 «لم يتغير أي إعداد» من غير ما يحفظ. ده المعالج الناقص.
     // 2026-12-20 (أمر main): معالجات الإعدادات اللي كانت بتقبل PUT وما بتتحفظش.
     { const _bool = (v) => v === true || v === 1 || v === '1' || v === 'true';
       for (const _k of ['docs_gate_enforce', 'price_confirm_enforce', 'data_confirm_enforce', 'insure_policy_gate', 'custody_client_ack_gate', 'bol_driver_joint_sig_gate']) {   // 2026-12-22: بوابة توقيع السواق على إقرار التضامن
-        if (_k in b) { if (!['admin', 'executive'].includes(u.role)) throw forbid('بوابات التأكيد للمدير والتنفيذي فقط'); const v = _bool(b[_k]); D.setSetting(_k, v); D.audit(u.username, 'settings_switch', 'settings', _k, { on: v }); } }
+        if (_k in b) { if (!require('./paygateauth').canChange(u)) { try { D.audit(u.username, 'pay_gate_mode_denied', 'settings', _k, { role: u.role, user_id: Number(u && u.id) || null }); } catch (e) { } throw forbid('بوابات التأكيد لمحمد أو المصرّح له بس (pay_gate_mode_authorized)'); } const v = _bool(b[_k]); D.setSetting(_k, v); D.audit(u.username, 'settings_switch', 'settings', _k, { on: v }); } }
       for (const _k of ['sos_escalate1_seconds', 'sos_escalate2_seconds']) {
         if (_k in b) { if (!['admin', 'executive'].includes(u.role)) throw forbid('توقيت تصعيد الطوارئ للمدير والتنفيذي فقط'); const v = Math.trunc(numIn(b[_k])); if (!(v >= 0 && v <= 7200)) throw bad('توقيت تصعيد الطوارئ: ثواني من ٠ لـ 7200'); D.setSetting(_k, v); D.audit(u.username, 'settings_sos', 'settings', _k, { seconds: v }); } }
       for (const _k of ['custody_client_ack_mode', 'custody_client_ack_signer', 'pi_insurer', 'pi_policy_no', 'pi_exp', 'custody_client_ack_decided']) {
@@ -3880,7 +3881,10 @@ const SETTINGS_NOT_SAVED = [];
       if (out.id_type && !['national', 'commercial'].includes(out.id_type)) throw bad('ربط I-Score: نوع المستند لازم national أو commercial');
       D.setSetting('iscore_cfg', out); D.audit(u.username, 'iscore_cfg', 'settings', 'iscore_cfg', out);
     }
-    if ('owner_gate_enforce' in b) { if (!['admin', 'executive'].includes(u.role)) throw forbid('مفتاح بوابة بيانات المالك للمدير والتنفيذي فقط'); const v = b.owner_gate_enforce === true || b.owner_gate_enforce === 1 || b.owner_gate_enforce === '1'; D.setSetting('owner_gate_enforce', v); D.audit(u.username, 'owner_gate_switch', 'settings', 'owner_gate_enforce', { on: v }); }
+    // ٢٦ ديسمبر ٢٠٢٦ (صف النشر): مفتاحان كانوا في KNOWN من غير معالج حفظ — أي PUT كان بيرجع 200 «مفيش تغيير».
+    if ('password_policy' in b) { if (u.role !== 'admin') throw forbid('سياسة طول كلمة المرور لمدير النظام فقط'); const src = (b.password_policy && typeof b.password_policy === 'object') ? b.password_policy : {}; const out = {}; for (const k of ['partner', 'staff']) { const n = Math.trunc(+src[k]); if (!(n >= 6 && n <= 128)) throw bad('سياسة كلمة المرور: ' + k + ' رقم من ٦ لـ١٢٨'); out[k] = n; } D.setSetting('password_policy', out); D.audit(u.username, 'password_policy', 'settings', 'password_policy', out); }
+    if ('price_units' in b) { if (u.role !== 'admin') throw forbid('وحدات السعر لمدير النظام فقط'); const raw = Array.isArray(b.price_units) ? b.price_units : String(b.price_units || '').split(/[\s,،]+/); const list = [...new Set(raw.map((x) => String(x || '').trim()).filter(Boolean))].slice(0, 20); if (!list.length) throw bad('وحدات السعر: اكتب وحدة واحدة على الأقل'); if (list.some((x) => x.length > 40)) throw bad('وحدات السعر: اسم الوحدة أطول من ٤٠ حرف'); const ls = D.getSettings().lists || {}; D.setSetting('lists', Object.assign({}, ls, { price_units: list })); D.audit(u.username, 'settings_price_units', 'settings', 'price_units', { list }); }
+    if ('owner_gate_enforce' in b) { if (!require('./paygateauth').canChange(u)) { try { D.audit(u.username, 'pay_gate_mode_denied', 'settings', 'owner_gate_enforce', { role: u.role, user_id: Number(u && u.id) || null }); } catch (e) { } throw forbid('مفتاح بوابة بيانات المالك لمحمد أو المصرّح له بس (pay_gate_mode_authorized)'); } const v = b.owner_gate_enforce === true || b.owner_gate_enforce === 1 || b.owner_gate_enforce === '1'; D.setSetting('owner_gate_enforce', v); D.audit(u.username, 'owner_gate_switch', 'settings', 'owner_gate_enforce', { on: v }); }
     if ('drvgate_drivers' in b) { if (u.role !== 'admin') throw forbid('قايمة سواقين البوابة لمدير النظام فقط'); const raw = Array.isArray(b.drvgate_drivers) ? b.drvgate_drivers : String(b.drvgate_drivers || '').split(/[\s,،]+/); const codes = [...new Set(raw.map(x => String(x || '').trim()).filter(Boolean))].slice(0, 500); for (const cd of codes) if (!D.db.prepare('SELECT 1 FROM drivers WHERE code=?').get(cd)) throw bad('كود سواق غير موجود: ' + cd); D.setSetting('drvgate_drivers', codes); D.audit(u.username, 'drvgate_drivers', 'settings', 'drvgate_drivers', { codes }); }   // فاضية = البوابة على الكل
     if ('leave_days_default' in b) { const v = numIn(b.leave_days_default); if (!(v >= 0 && v <= 60)) throw bad('رصيد الإجازات السنوية العام: من 0 إلى 60 يوم'); D.setSetting('leave_days_default', v); }
     if ('company_name' in b) D.setSetting('company_name', String(b.company_name).slice(0, 120));
