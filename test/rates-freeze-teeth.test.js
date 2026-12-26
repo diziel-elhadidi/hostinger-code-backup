@@ -27,7 +27,7 @@ const noRow = D.db.prepare("SELECT COUNT(*) c FROM op_split WHERE operation='OP-
 ok(Number(noRow) === 0, 'أ) مفيش صف نسب للنقلة دي (اللي بيخليها تتسعّر بالجديد)', noRow);
 setCases(OLD); OP('OP-TH-SNAP');
 const dbPath = path.join(process.env.DATA_DIR, 'app.db');
-const run = cp.spawnSync('node', [SCRIPT, '--db', dbPath, '--apply'], { encoding: 'utf8' });
+const run = cp.spawnSync(process.execPath, [SCRIPT, '--db', dbPath, '--apply'], { encoding: 'utf8' });
 ok(run.status === 0, 'ب) سكربت الترحيل اشتغل (snapshot + تغيير الإعدادات)', run.stdout + run.stderr);
 try { D.bump(); } catch (e) {}
 const b = amt('OP-TH-SNAP');

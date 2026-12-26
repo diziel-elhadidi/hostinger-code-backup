@@ -42,7 +42,10 @@ const srv = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
 const calls = (srv.match(/verifyGate\(/g) || []).length;
 ok(calls >= 2, 'الحاجز بينده في أكتر من موضع (موزّع مبكر + القديم) — عدد المواضع: ' + calls);
 const firstCallLine = srv.slice(0, srv.indexOf('verifyGate(')).split('\n').length;
-ok(firstCallLine < 1500, 'أول نداء للحاجز في أول ١٥٠٠ سطر (قبل راوترات الموديولات) — سطر ' + firstCallLine);
+// ٢٦ ديسمبر ٢٠٢٦: الرقم الجامد ١٥٠٠ بقى غلط لما الكود كبر (الحاجز بقى سطر ١٥٠٠ بالظبط وأول راوتر ١٦٥٣).
+// الشرط الحقيقي مش رقم: الحاجز قبل أول راوتر موديول — وده اللي بيتقاس.
+const firstRouterLine = srv.split('\n').findIndex((l) => /require\('\.\/[a-z0-9-]+'\)\.(route|publicRoute)\(/.test(l)) + 1;
+ok(firstRouterLine > 0 && firstCallLine < firstRouterLine, 'أول نداء للحاجز (سطر ' + firstCallLine + ') قبل أول راوتر موديول (سطر ' + firstRouterLine + ')');
 
 console.log(fails ? (fails + ' فشل') : 'كله نجح');
 process.exit(fails ? 1 : 0);

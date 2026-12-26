@@ -15,7 +15,7 @@ CREATE TABLE op_split(id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT UNIQU
 INSERT INTO settings(k,v) VALUES('env_name','"test"');
 INSERT INTO settings(k,v) VALUES('pricing','{"sales_layer":{"cases":{"single":{"admin_pct":0.12,"comm_pct":0.05,"agent_pct":0.03},"consolidated":{"admin_pct":0.12,"comm_pct":0.05,"agent_pct":0.03}}}}');
 INSERT INTO operations(code,status,c_rate,ins_price,approval,is_test) VALUES('OP-RL-1','تحت التشغيل',10000,2200,'معتمد',0);`);
-const run = (...a) => cp.spawnSync('node', [SCRIPT, '--db', DB, ...a], { encoding: 'utf8' });
+const run = (...a) => cp.spawnSync(process.execPath, [SCRIPT, '--db', DB, ...a], { encoding: 'utf8' });
 const r1 = run('--apply');
 ok(r1.status === 0, 'سكربت الترحيل اشتغل (--apply)', r1.stdout + r1.stderr);
 const snap = sh("SELECT operation||'|'||admin_fee_pct||'|'||diesel_margin_pct||'|'||agent_commission_pct||'|'||set_by FROM op_split WHERE operation='OP-RL-1';").trim();
