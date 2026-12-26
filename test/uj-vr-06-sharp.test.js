@@ -22,7 +22,7 @@ ok(rules('drivers').includes('national_id'), 'والرقم القومي حقل �
 const out = { national_id: ' 290 0101 2345 678 ' };
 I.canonize('drivers', out);
 ok(out.national_id === '29001012345678', 'الرقم القومي بيتشال منه المسافات قبل الحفظ', out.national_id);
-ok(I.canonPhone('+20 100 019 2313') === '01000192313', 'والتليفون بيتوحّد لصيغة ٠١…', I.canonPhone('+20 100 019 2313'));
+ok(I.canonPhone('+20 100 000 0000') === '01000000000', 'والتليفون بيتوحّد لصيغة ٠١…', I.canonPhone('+20 100 000 0000'));
 
 // ٣) نفس الرقم القومي على حساب تاني = مرفوض
 let dup = null;
@@ -31,7 +31,7 @@ ok(dup && /الرقم القومي/.test(dup.message) && /P-9/.test(dup.message)
 
 // ٤) نفس التليفون بصيغة مختلفة = نفس الرقم
 let dupPhone = null;
-try { I.check('drivers', { phone: '01000192313' }, null, { R: { drivers: [{ code: 'D-1', phone: '+201000192313' }] } }, bad); } catch (e) { dupPhone = e; }
+try { I.check('drivers', { phone: '01000000000' }, null, { R: { drivers: [{ code: 'D-1', phone: '+201000000000' }] } }, bad); } catch (e) { dupPhone = e; }
 ok(dupPhone && /D-1/.test(dupPhone.message), 'تليفون مكتوب بصيغة تانية بيتقارن صح ويكشف التكرار', dupPhone && dupPhone.message);
 
 // ٥) تعديل السجل نفسه مش تكرار
@@ -47,3 +47,4 @@ ok(emptyOk === null, 'حقل فاضي مش بيكسر الحفظ', emptyOk && em
 console.log('\n' + pass + ' ✓ / ' + fail + ' ✗');
 fs.rmSync(DIR, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);
+

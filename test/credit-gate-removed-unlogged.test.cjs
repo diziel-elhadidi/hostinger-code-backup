@@ -1,45 +1,75 @@
 'use strict';
 // test/credit-gate-removed-unlogged.test.cjs — CREDIT-GATE-REMOVED-UNLOGGED.
-// الحادثة: كوميت على فرع الدمج شال بوابة الائتمان (invoices.js) وبيستشهد بقرار محمد.
-// المطلوب: تعطيل بوابة الائتمان يكون مسجّل — يعرف منه مين شالها وليه، ومش يبقى تجاوز صامت.
+// الحادثة الأصلية: كوميت على فرع الدمج شال بوابة الائتمان (invoices.js) وبيستشهد بقرار محمد.
+// قرار محمد ٢٦ ديسمبر ٢٠٢٦ (تليجرام 264432840): الفحص يقيس القاعدة الحالية مش نص قديم:
+//   الائتمان صفر + آجل ⇒ مرفوض · الكاش/عند التسليم ⇒ بيعدي · فوق الحد ⇒ منع · داخل الحد ⇒ بيعدي.
+//   وتعطيل البوابة مسجّل في التدقيق — مش تجاوز صامت.
+// مقاس على ٦٤f7cf41: offers-accept بيرمي **402** CREDIT_OVER_LIMIT على المنع،
+//   و**409** CREDIT_UNEVALUABLE لما الحساب مش قادر يتقيّم (مش المنع نفسه).
 const H = require('./_ujops');
 const { D } = H.boot('crgate');
 const t = H.harness();
+
+// compute مزيّف: عملاء بحدود مختلفة بدل بناء نقلات كاملة — نفس أسلوب test/credit-gate-offer-accept-402.test.js
+const cmpPath = require.resolve('../compute');
+const realCmp = require.cache[cmpPath];
+const parties = [
+  { code: 'CG-ZERO', name: 'عميل ائتمانه صفر', type: 'عميل', credit_limit: 0, balance: 0, open_wo_value: 0 },
+  { code: 'CG-LIM', name: 'عميل بحد ١٠٬٠٠٠', type: 'عميل', credit_limit: 10000, balance: 0, open_wo_value: 0 },
+  { code: 'CG-FULL', name: 'عميل وصل حده', type: 'عميل', credit_limit: 5000, balance: 5000, open_wo_value: 0 },
+];
+require.cache[cmpPath] = { id: cmpPath, filename: cmpPath, loaded: true, exports: { computeAll: () => ({ R: { parties, offers: [], operations: [] } }) } };
 const CG = require('../credit-gate');
 
-const s = H.seed(D);
-D.db.prepare('UPDATE parties SET credit_limit=0 WHERE code=?').run(s.client);
+const ins = D.db.prepare('INSERT OR REPLACE INTO offers(code,client,price,trucks_needed,pay_terms,status,currency) VALUES(?,?,?,?,?,?,?)');
+ins.run('CG-OF-ZERO-CREDIT', 'CG-ZERO', 5000, 1, 'آجل ٣٠ يوم', 'جديد', 'EGP');
+ins.run('CG-OF-ZERO-CASH', 'CG-ZERO', 5000, 1, 'عند التسليم', 'جديد', 'EGP');
+ins.run('CG-OF-FULL', 'CG-FULL', 1000, 1, 'آجل ٣٠ يوم', 'جديد', 'EGP');
+ins.run('CG-OF-IN', 'CG-LIM', 8000, 1, 'آجل ٣٠ يوم', 'جديد', 'EGP');
 
-const ev = CG.evaluate(s.client, 5000, { payTerms: 'آجل ٣٠ يوم' });
-// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — عبر main): عميل ائتمانه صفر مبيتعلمش عليه أي تجاوز ومبيطلعش له
-// تحذير ولا سطر تدقيق (القاعدة الجديدة: البوابة بتشتغل على عميل ائتمانه > ٠). الفحص القديم كان
-// بيثبت العكس (over:true لصفر) — اتغيّر بقرار محمد، والقرار نفسه هو اللي بيقيسه الفحص الجديد في
-// test/credit-gate-mode.test.js. الأرقام لسه بترجع للعرض.
-t.ok(!!ev && ev.over === false && ev.warn === false && !ev.msg, 'حد ائتمان صفر + بيع بالأجل = مفيش تجاوز ولا تحذير (قرار ٢٥ ديسمبر)', JSON.stringify(ev && { over: ev.over, warn: ev.warn, limit: ev.limit, after: ev.after }));
-const cash = CG.evaluate(s.client, 5000, { payTerms: 'عند التسليم' });
-t.ok(!!cash && cash.over === false, 'الدفع عند التسليم مش بيع بالأجل — مش بيتقفل', JSON.stringify(cash && { over: cash.over }));
-// ٢٥ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٢ م): الوضع الافتراضي بقى block — «منع فوق الحد».
-t.ok(CG.mode() === 'block', 'وضع البوابة الافتراضي = منع (block) — قرار محمد ٥:١٢ م', CG.mode());
-const chk = CG.check();
-t.ok(!!chk && chk.ok === true, 'البوابة بترجّع «مسموح» (الحالة الحالية)', JSON.stringify(chk));
-const audited = (() => { try { return D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action LIKE '%credit%'").get().c; } catch (e) { return 0; } })();
-const flagged = (() => { try { const x = D.getSettings() || {}; return !!(x.credit_gate_off || x.credit_gate_disabled || x.no_customer_credit); } catch (e) { return false; } })();
-t.ok(audited > 0 || flagged, 'تعطيل بوابة الائتمان مسجّل (تدقيق أو إعداد صريح) — مش تجاوز صامت', JSON.stringify({ audit_rows: audited, settings_flag: flagged }));
-t.ok(/credit_gate_off|credit_gate_disabled|no_customer_credit/.test(H.read('credit-gate.js')), 'الموديول نفسه بيعرّف علامة التعطيل (مصدر واحد يقراه الفحص)', '');
+// ---------- الوضع الافتراضي: منع ----------
+t.ok(CG.mode() === 'block', 'وضع البوابة الافتراضي = منع (block) — قرار محمد ٢٥ ديسمبر ٥:١٢ م', CG.mode());
 
-// ٢٥ ديسمبر ٢٠٢٦ (أمر main): الحالة الحقيقية مش «الإعداد موجود» — البوابة تتطفي والفحص يتنادى،
-// والسطر لازم يطلع في audit بمين وامتى والنقلة والمبلغ والسبب.
-const G = require('../credit-gate');
-const off = G.setGateOff(true, 'qa-gate');
-t.ok(off && off.credit_gate_off === 'on' && G.gateOff() === true, 'تعطيل البوابة من الإعدادات بيتحفظ (credit_gate_off=on)', JSON.stringify(off));
-const chk2 = G.check(s.client, 7500, { user: 'qa-gate', operation: s.op, reason: 'تجربة إثبات — البوابة مطفية' });
-const row = D.db.prepare("SELECT user,action,code,detail FROM audit WHERE action='credit_gate_skip' ORDER BY id DESC LIMIT 1").get();
-let det = {}; try { det = JSON.parse((row && row.detail) || '{}'); } catch (e) { det = {}; }
-t.ok(!!row && row.user === 'qa-gate' && row.code === s.client, 'التخطي بيتسجل في audit باسم اللي عمله وعلى العميل', JSON.stringify({ user: row && row.user, code: row && row.code }));
-t.ok(det.amount === 7500 && det.operation === s.op && /تجربة إثبات/.test(String(det.reason || '')) && !!det.at, 'السطر فيه المبلغ والنقلة والسبب والوقت', JSON.stringify(det));
-t.ok(chk2 && chk2.ok === true && chk2.gate_off === true && chk2.skipped === true, 'الفحص بيرجع مسموح ومعلّم إن البوابة مطفية', JSON.stringify(chk2));
-const setRow = D.db.prepare("SELECT action FROM audit WHERE action IN ('credit_gate_disabled','credit_gate_enabled','setting_update') ORDER BY id DESC LIMIT 1").get();
-t.ok(!!setRow, 'تحويل الإعداد نفسه متسجل في التدقيق', setRow && setRow.action);
-G.setGateOff(false, 'qa-gate');
-t.ok(G.gateOff() === false && G.check().gate_off === false, 'الرجوع للافتراضي: البوابة شغالة تاني ومفيش سطر تخطي جديد', '');
+// ---------- ائتمان صفر + آجل ⇒ مرفوض ----------
+const z = CG.check('CG-OF-ZERO-CREDIT');
+t.ok(!!z && z.blocked === true && z.ok === false, 'الائتمان صفر + آجل = مرفوض (blocked)', JSON.stringify({ blocked: z && z.blocked, ok: z && z.ok }));
+t.ok(!!z && z.code === 'CREDIT_OVER_LIMIT' && z.over === true, 'كود المنع CREDIT_OVER_LIMIT والتجاوز محسوب', JSON.stringify({ code: z && z.code, over: z && z.over }));
+t.ok(!!z && /صفر/.test(String(z.msg || '')), 'السبب مكتوب في الرسالة: حده صفر', String(z && z.msg).slice(0, 90));
+
+// ---------- نفس العميل بالكاش ⇒ بيعدي ----------
+const c = CG.check('CG-OF-ZERO-CASH');
+t.ok(!!c && c.ok === true && c.blocked === false && c.over === false, 'الكاش/عند التسليم بيعدي على نفس العميل', JSON.stringify({ ok: c && c.ok, blocked: c && c.blocked }));
+t.ok(!!c && c.terms === 'cash', 'الشروط مصنّفة كاش', String(c && c.terms));
+
+// ---------- فوق الحد ⇒ منع · داخل الحد ⇒ بيعدي ----------
+const f = CG.check('CG-OF-FULL');
+t.ok(!!f && f.blocked === true && f.ok === false && f.after > f.limit, 'فوق الحد = منع', JSON.stringify({ after: f && f.after, limit: f && f.limit }));
+const i = CG.check('CG-OF-IN');
+t.ok(!!i && i.ok === true && i.blocked === false && i.over === false, 'داخل الحد = بيعدي', JSON.stringify({ after: i && i.after, limit: i && i.limit }));
+
+// ---------- البوابة مش وثيقة: evaluate() نفسها بتمنع ----------
+const ev = CG.evaluate('CG-ZERO', 5000, { payTerms: 'آجل ٣٠ يوم' });
+t.ok(!!ev && ev.ok === false && ev.over === true && ev.code === 'CREDIT_LIMIT_ZERO', 'evaluate() بتمنع صفر ائتمان (CREDIT_LIMIT_ZERO)', JSON.stringify({ ok: ev && ev.ok, over: ev && ev.over, code: ev && ev.code }));
+
+// ---------- مفيش قبول في السكوت ----------
+const nf = CG.check('CG-NO-SUCH-OFFER');
+t.ok(!!nf && nf.ok === false && nf.code === 'OFFER_NOT_FOUND', 'عرض مش موجود = مفيش قبول في السكوت', String(nf && nf.code));
+
+// ---------- التوصيل على المسار: 402 للمنع · 409 للمش قادرين نحسب ----------
+const OA = H.read('offers-accept.js');
+t.ok(/e402\.status = 402/.test(OA) && /CREDIT_OVER_LIMIT/.test(OA), 'offers-accept: منع الائتمان = 402 CREDIT_OVER_LIMIT', '');
+t.ok(/e409\.status = 409/.test(OA) && /CREDIT_UNEVALUABLE/.test(OA), 'offers-accept: «مش قادرين نحسب» = 409 CREDIT_UNEVALUABLE (مش المنع)', '');
+
+// ---------- تعطيل البوابة مسجّل — ومفيش تعدية صامتة ----------
+const off = CG.setGateOff(true, 'qa-gate');
+t.ok(!!off && off.credit_gate_off === 'on' && CG.gateOff() === true, 'تعطيل البوابة من الإعدادات بيتحفظ (credit_gate_off=on)', JSON.stringify(off));
+const dis = (() => { try { return D.db.prepare("SELECT action FROM audit WHERE action='credit_gate_disabled' ORDER BY id DESC LIMIT 1").get(); } catch (e) { return null; } })();
+t.ok(!!dis, 'تحويل الإعداد نفسه متسجل في التدقيق (credit_gate_disabled)', dis && dis.action);
+// على ٦٤f7cf41: check() مش بتقرا علامة التعطيل — يعني العلامة لوحدها مابتفتحش البوابة.
+const zOff = CG.check('CG-OF-ZERO-CREDIT');
+t.ok(!!zOff && zOff.blocked === true && zOff.ok === false, 'علامة التعطيل لوحدها مابتعدّيش العرض — مفيش تعدية صامتة', JSON.stringify({ blocked: zOff && zOff.blocked }));
+CG.setGateOff(false, 'qa-gate');
+t.ok(CG.gateOff() === false, 'الرجوع للافتراضي: البوابة شغالة تاني', '');
+
+if (realCmp) require.cache[cmpPath] = realCmp;
 t.done();
