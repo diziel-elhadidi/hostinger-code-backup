@@ -159,7 +159,9 @@ JSB
 else
   log "BACKUP_SKIP no_db_file $DBF"
 fi
-g checkout -f "$TARGET" -- . || { log "CHECKOUT_FAILED"; exit 1; }
+# ٢٦ ديسمبر ٢٠٢٦ (قرار محمد 263318277): reset --hard بدل checkout -f -- . — الشجرة تبقى مطابقة للكوميت بالبايت،
+# وملفات غير متتبَّعة (uploads، سجلات، node_modules مش متعقّب) مابتتمسحش: reset --hard مابيشيلش untracked.
+g reset --hard "$TARGET" || { log "CHECKOUT_FAILED"; exit 1; }
 
 
 # 2026-12-18 (أمر main): DZ_TEST_MODE في بيئة برود = النشر يقف قبل أي checkout.
@@ -252,6 +254,10 @@ else
   log "RESTART_FAILED — رجوع"; bash "$HOME/private-backups-diziel/tools/rollback.sh"; exit 1
 fi
 
+# ٢٦ ديسمبر ٢٠٢٦ (قرار محمد 263318277): دفع main بيتأخر لحد ما التحقق يعدّي (VOK=1).
+if [ "${VOK:-0}" != 1 ]; then
+  log "MAIN_FF_DEFERRED — التحقق فشل (VOK=${VOK:-0})، مفيش دفع لـmain"
+else
 # 2026-12-15: main لازم يفضل مرآة لفرع النشر — fast-forward تلقائي، مفيش force ولا rebase
 if [ -n "${DZ_TARGET:-}" ]; then
   log "MAIN_FF_SKIPPED — نشر كوميت محدد، مش فرع النشر"
@@ -278,5 +284,6 @@ elif g merge-base --is-ancestor "$MAIN_SHA" "$TARGET" 2>/dev/null; then
 else
   log "MAIN_BEHIND ⚠ main=${MAIN_SHA:0:7} target=$SHORT — main فيه كوميتات ليست في فرع النشر (تعارض). لا push."
   echo "⚠ MAIN_BEHIND: main=${MAIN_SHA:0:7} target=$SHORT — تعارض، محتاج قرار" >&2
+fi
 fi
 fi
