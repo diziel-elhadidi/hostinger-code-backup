@@ -36,7 +36,17 @@ function ensure() {
 }
 
 // ---- الإعدادات (كلها في settings.ka: معايير + SLA + شرائح الحجم + معتمد الشروط) ----
-function cfg() { try { const s = D.getSettings().ka; return s && typeof s === 'object' ? s : {}; } catch (e) { return {}; } }
+// قرار محمد ٢٦ ديسمبر (268459738): ٣ شرائح بالنقلات في الشهر (فضي ١ · ذهبي ٥ · بلاتيني ١٥)، SLA ٢٤ ساعة عادي و٤ عاجل، جزاء ٥٪.
+const KA_DEFAULTS = {
+  criteria: { A: { min_trips: 15 }, B: { min_trips: 5 }, C: { min_trips: 1 } },
+  sla: { A: { resp_hours: 24, urgent_hours: 4 }, B: { resp_hours: 24, urgent_hours: 4 }, C: { resp_hours: 24, urgent_hours: 4 } },
+  penalty_pct: 5,
+};
+function cfg() { let s = null; try { s = D.getSettings().ka; } catch (e) {} const o = (s && typeof s === 'object') ? Object.assign({}, s) : {};
+  if (!o.criteria || !Object.keys(o.criteria).length) o.criteria = KA_DEFAULTS.criteria;
+  if (!o.sla || !Object.keys(o.sla).length) o.sla = KA_DEFAULTS.sla;
+  if (o.penalty_pct == null) o.penalty_pct = KA_DEFAULTS.penalty_pct;
+  return o; }
 const criteria = () => (cfg().criteria && typeof cfg().criteria === 'object') ? cfg().criteria : {};
 const slaCfg = () => (cfg().sla && typeof cfg().sla === 'object') ? cfg().sla : {};
 const approver = () => String(cfg().approver || 'admin');
@@ -530,4 +540,4 @@ function report() {
 
 // priorityRank: الرقم بس (9 = مش عميل كبير) — priorityOf بترجع كائن كامل
 function priorityRank(clientCode, snap) { return priorityOf(clientCode, snap).rank; }
-module.exports = { route, ensure, board, snapshot, metricsOf, tierOf, suggest, priorityOf, priorityRank, myReport, report, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK, isKey, orderForAssignment, normTier };
+module.exports = { KA_DEFAULTS, route, ensure, board, snapshot, metricsOf, tierOf, suggest, priorityOf, priorityRank, myReport, report, guaranteeOf, managerOf, slaDoc, criteriaSet, slaSet, TIERS, RANK, isKey, orderForAssignment, normTier };

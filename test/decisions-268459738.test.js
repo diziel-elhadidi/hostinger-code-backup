@@ -19,5 +19,13 @@ ok(M.maxLoadKgFor('ديل') === 5000, '٤د) نوع حده أقل (ديل ٥ ط�
 ok(M.maxLoadKgFor('تريلا لوبد (معدات ثقيلة)') === 30000, '٤هـ) لوبد ٣٠ طن');
 ok(M.maxLoadKgFor('نوع مش موجود') === 40000, '٤و) نوع مجهول = السقف العام');
 
+// 8) شرائح التصنيف + SLA + الجزاء
+const KA = require(path.join(ROOT, "keyaccounts.js"));
+ok(!!KA.KA_DEFAULTS, "8) افتراضيات التصنيف موجودة");
+ok(KA.KA_DEFAULTS.criteria.A.min_trips === 15 && KA.KA_DEFAULTS.criteria.B.min_trips === 5 && KA.KA_DEFAULTS.criteria.C.min_trips === 1, "8ب) 3 شرائح بالنقلات 15/5/1");
+ok(KA.KA_DEFAULTS.sla.A.resp_hours === 24 && KA.KA_DEFAULTS.sla.A.urgent_hours === 4, "8ج) SLA 24 ساعة عادي و4 عاجل");
+ok(KA.KA_DEFAULTS.penalty_pct === 5, "8د) جزاء 5%");
+const SRV = src("server.js");
+ok(/حمولة أنواع العربيات للمالك فقط/.test(SRV), "4ز) مفاتيح حدود الحمولة للمالك فقط");
 console.log(`\n${pass} ok · ${fail} ✗`);
 process.exit(fail ? 1 : 0);
