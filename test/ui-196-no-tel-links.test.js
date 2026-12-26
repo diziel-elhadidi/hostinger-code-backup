@@ -48,6 +48,15 @@ const siteTexts = [['seo.js', seo]].concat(htmlFiles.map((f) => [f, read(path.jo
 const numInSite = siteTexts.filter(([, s]) => s.includes(DZ_NUMBER)).map(([f]) => f);
 t(numInSite.length === 0, 'رقم ديزل مش موجود في أي صفحة موقع ولا في seo.js', JSON.stringify(numInSite));
 
+// ---------- نسخ app.js القديمة: مش موجودة ومش بتتخدم ----------
+// ٢٦ ديسمبر ٢٠٢٦ (قرار محمد): public/app.js.broken-ucards-… و public/app.js.snapshot-post-banner3-…
+// كانوا بيتخدموا فعليًا من dashboard.diziel.app (٢٠٠ · نفس الـsha) وفيهم زرار اتصال. اتشالوا من public/.
+const oldCopies = ['app.js.broken-ucards-20261205-1008', 'app.js.snapshot-post-banner3-20261206-0156'];
+const stillThere = oldCopies.filter((f) => fs.existsSync(path.join(ROOT, 'public', f)));
+t(stillThere.length === 0, 'نسخ app.js القديمة مش موجودة في public/', JSON.stringify(stillThere));
+const strayAppCopies = fs.readdirSync(path.join(ROOT, 'public')).filter((f) => /^app\.js\./.test(f));
+t(strayAppCopies.length === 0, 'مفيش أي نسخة احتياطية بصيغة app.js.* في public/', JSON.stringify(strayAppCopies));
+
 // ---------- (٣) تطبيقات العميل/الشريك: مش في الشجرة ----------
 const appsHere = fs.existsSync(path.join(ROOT, 'apps'));
 t(!appsHere, 'مفيش مجلد apps هنا — تطبيقات العميل/الشريك في diziel-apps (فحصها هناك)');
