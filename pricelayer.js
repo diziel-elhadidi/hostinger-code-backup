@@ -49,12 +49,26 @@ function defaultCaseKey() { const d = String(layerCfg().default_case || 'single'
 const pct = (v, d) => (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5) ? d : +v;
 
 // المصدر الوحيد للنسب. أي بوابة أو حساب يأخذ من هنا فقط.
+// 2026-12-26 (قرار محمد 268626004 عبر Main): نسبة الرسوم الإدارية إعداد في شاشة الإعدادات
+// (settings.admin_fee_pct — الحقل الظاهر للمالك)، مش رقم مدفون في الكود ولا في sales_layer.cases.
+// الترتيب: تجاوز النقلة (op_split، من tripsplit) > تجاوز الحالة في sales_layer.cases > settings.admin_fee_pct > الافتراضي.
+// الحالات اللي افتراضها مش النسبة العامة (زي «عقد» = ٠٪) مابتتأثرش بالإعداد العام.
+function settingsAdminPct() {
+  try {
+    const v = (D.getSettings() || {}).admin_fee_pct;
+    const n = +v;
+    if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
+  } catch (e) { /* الافتراضي */ }
+  return DEFAULT_ADMIN_ON_TOP_PCT;
+}
 function ratesFor(caseKey) {
   const l = layerCfg(), cs = casesCfg();
   const key = DEFAULT_CASES[caseKey] ? caseKey : (cs[defaultCaseKey()] ? defaultCaseKey() : 'single');
-  const base = DEFAULT_CASES[key] || DEFAULT_CASES.single, c = cs[key] || {};
+  const _def = DEFAULT_CASES[key] || DEFAULT_CASES.single;
+  const base = Object.assign({}, _def, { admin_pct: (_def.admin_pct === DEFAULT_ADMIN_ON_TOP_PCT ? settingsAdminPct() : _def.admin_pct) }), c = cs[key] || {};
   //   admin_pct القديم (رقم واحد) يبقى عاملًا كـ fallback لحالة «فردية» — الشغل القديم لا يُزال
-  const legacy = key === 'single' && c.admin_pct == null && l.admin_pct != null ? pct(l.admin_pct, base.admin_pct) : null;
+  // القيمة القديمة (sales_layer.admin_pct) تبقى تجاوزًا مقصودًا بس — مش نسخة من الافتراضي المزروع أول تشغيل.
+  const legacy = key === 'single' && c.admin_pct == null && l.admin_pct != null && Math.abs(+l.admin_pct - DEFAULT_ADMIN_ON_TOP_PCT) > 1e-9 ? pct(l.admin_pct, base.admin_pct) : null;
   const admin_v = legacy != null ? legacy : pct(c.admin_pct, base.admin_pct);
   const comm_v = pct(c.comm_pct, base.comm_pct);
   const agent_v = pct(c.agent_pct, base.agent_pct);
@@ -584,4 +598,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard };
+module.exports = { normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
