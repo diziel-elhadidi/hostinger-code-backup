@@ -116,7 +116,9 @@ function tableCount(file) {
 // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:١٢ص — (ج)): القالب بيتبنى من **مخطط برود الفاضي** —
 // جداول وأعمدة وindexes بس، صفر صفوف. مفيش قراءة من private-backups ولا أي باك أب، ومفيش نسخ ولا scrub.
 const SCHEMA_FILE = path.join(__dirname, 'prod-schema-1226.sql');
-const MIGRATIONS = ['mig-schema-1226.sql'];
+// ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٤٥ص): ملف ترحيل approved_by2 منفصل عن mig-schema، ولازم يتطبّق على القالب كمان
+// عشان القالب يطابق شكل برود بعد الترحيل (٨ أعمدة من mig-schema + ١ من ملف الحسابات = ٩).
+const MIGRATIONS = ['mig-schema-1226.sql', '2026-12-25-owner-accounts-approved-by2.sql'];
 
 function buildFromSchema(target) {
   let DatabaseSync = null;
