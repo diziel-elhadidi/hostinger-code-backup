@@ -3546,6 +3546,27 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
 // UJ-SET-01 (2026-12-22): القايمة بقت فاضية — الخمسة ليهم معالج حفظ تحت، وaccount_password مش إعداد أصلًا
 // (دي كلمة سر stepup بتتبعت مع الإجراءات الحساسة؛ وجودها هنا كان بيرفض ٤٠٠ أي حفظ إعدادات معاه كلمة السر).
 const SETTINGS_NOT_SAVED = [];
+  // 2026-12-26 (قرار محمد 268694572 عبر Main): نسبة الرسوم الإدارية لها مسار مستقل، لأن قسم «الإعدادات»
+  // كله مقفول بمنحة IT — وفتحه لمدير الحسابات بيفتح معاه ضرائب وخصومات وعمولات مش من حقه.
+  // المسار ده بيكتب مفتاح واحد بس: admin_fee_pct، وللمالك + مدير الحسابات (acc_mgr). أي دور تاني: رفض صريح.
+  if (p[0] === 'settings' && p[1] === 'admin-fee' && (method === 'PUT' || method === 'POST')) {
+    const _own = require('./itperms').isOwner(u);
+    // acc_mgr دور مركّب: SC.norm بيرجّع u.role='accountant' و u.role_full='acc_mgr' — بنفحص الاتنين
+    const _roleFull = String(u.role_full || '');
+    const _accMgr = _roleFull === 'acc_mgr' || String(u.role || '') === 'acc_mgr';
+    if (!_own && !_accMgr) {
+      try { D.audit(u.username, 'money_settings_denied', 'settings', 'admin_fee_pct', { role: String(u.role || ''), role_full: String(u.role_full || ''), path: 'admin-fee' }); } catch (e) {}
+      throw forbid('نسبة الرسوم الإدارية للمالك أو مدير الحسابات فقط — الدور «' + String(u.role || '') + '» مش مسموح.');
+    }
+    const b = await readBody(req);
+    const raw = b && (b.admin_fee_pct != null ? b.admin_fee_pct : b.value);
+    const v = (typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== '')) && Number.isFinite(+raw) ? +raw : NaN;
+    if (!(v >= 0 && v <= 0.5)) throw bad('المصاريف الإدارية على العميل: اكتب نسبة من 0 لـ 0.5 (مثال 0.03 يعني 3%)');
+    const before = (D.getSettings() || {}).admin_fee_pct;
+    D.setSetting('admin_fee_pct', v);
+    try { D.audit(u.username, 'settings_admin_fee_pct', 'settings', 'admin_fee_pct', { before: before == null ? null : +before, after: v, role: String(u.role || ''), role_full: _roleFull }); } catch (e) {}
+    return send(res, 200, { ok: true, admin_fee_pct: v, before: before == null ? null : +before });
+  }
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
     // 2026-12-25 (قرار main): account_password حقل تأكيد هوية (stepup) في الـbody — مش إعداد.
@@ -3574,7 +3595,12 @@ const SETTINGS_NOT_SAVED = [];
     }
     { const cur0 = D.getSettings(); const chg0 = ['quote_commission_pct','dzl_comm_pct','admin_fee_pct','wht_client_rate','wht_supplier_rate','vat_rate','agent_commission_pct','insurance_pct'].filter(k => k in b && String(+b[k]) !== String(+cur0[k])); if ('det_hourly' in b && JSON.stringify(b.det_hourly) !== JSON.stringify(cur0.det_hourly)) chg0.push('det_hourly'); if ('late_delivery' in b && JSON.stringify(b.late_delivery) !== JSON.stringify(cur0.late_delivery || {})) chg0.push('late_delivery'); if ('reftariff_spread' in b && String(+b.reftariff_spread) !== String(+cur0.reftariff_spread)) chg0.push('reftariff_spread'); if (chg0.length) stepup(u, _spB); }   // PH-14-F05: تعديل نسب العمولة والضرائب
     { // 2026-12-14 (قرار محمد: الأرقام المالية للمالك وحده — لا وكيل ولا موظف ولا أدمن يغيرها)
-      const OWNER_ONLY = ['vat_rate','wht_client_rate','wht_supplier_rate','dzl_comm_pct','admin_fee_pct','det_hourly','paper_bol_fee','agent_commission_pct','insurance_pct','insurance_base'];
+      const OWNER_ONLY = ['vat_rate','wht_client_rate','wht_supplier_rate','dzl_comm_pct','det_hourly','paper_bol_fee','agent_commission_pct','insurance_pct','insurance_base'];
+      // admin_fee_pct خرجت من OWNER_ONLY بقرار محمد 268694572: المالك + مدير الحسابات (acc_mgr).
+      if ('admin_fee_pct' in b && !(require('./itperms').isOwner(u) || String(u.role) === 'acc_mgr')) {
+        try { D.audit(u.username, 'money_settings_denied', 'settings', 'admin_fee_pct', { role: u.role }); } catch (e) {}
+        throw forbid('نسبة الرسوم الإدارية للمالك أو مدير الحسابات فقط — الدور «' + String(u.role || '') + '» مش مسموح.');
+      }
       const hitKeys = OWNER_ONLY.filter((k) => k in b);
       if (hitKeys.length && !require('./itperms').isOwner(u)) {
         try { D.audit(u.username, 'money_settings_denied', 'settings', hitKeys.join(','), { role: u.role }); } catch (e) {}

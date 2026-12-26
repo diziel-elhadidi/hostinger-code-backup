@@ -58,7 +58,11 @@ function saveCfg(pct) {
   const layer = Object.assign({}, pricing.sales_layer || {});
   const cases = Object.assign({}, layer.cases || {});
   const single = Object.assign({}, cases.single || {});
-  single.admin_pct = r2(pct.admin_fee_pct);
+  // 2026-12-26 (قرار محمد 268626004): نسبة الرسوم الإدارية مصدرها settings.admin_fee_pct.
+  // ممنوع نثبّتها في cases.single.admin_pct لمجرد إن حد عدّل العمولة أو الوكيل — كده الإعداد مايبقاش له أثر.
+  // بنكتبها في cases بس لو جاية قيمة مختلفة فعلاً عن الإعداد (تجاوز مقصود لحالة «فردية»).
+  { const _eff = PL.settingsAdminPct();
+    if (pct.admin_fee_pct != null && Math.abs(r2(pct.admin_fee_pct) - r2(_eff)) > 1e-9) single.admin_pct = r2(pct.admin_fee_pct); }
   single.comm_pct = r2(pct.diesel_margin_pct);
   single.agent_pct = r2(pct.agent_commission_pct);
   cases.single = single;
