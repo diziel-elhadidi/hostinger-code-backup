@@ -25,11 +25,25 @@ function DB() {
 // الحدود الافتراضية — بتتحفظ مرة واحدة في settings.collect، وبعدها الكود بيقرا من الإعدادات بس
 const DEFAULTS = { service_stop_mode: 'block', service_stop_days: 30, service_stop_min_amount: 0, rate_window_months: 6 };   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٠٨ص): الافتراضي منع مش تحذير
 const MODES = ['warn', 'block', 'off'];
+// SETTINGS-INVALID-MODE-SILENT-FALLBACK: قيمة مش في MODES كانت بترجع الافتراضي بصمت —
+// يعني إعداد مكتوب غلط بيوقف التحصيل ومحمد مش هيعرف. السقوط للافتراضي بيفضل
+// (البوابة مايفتحش على العميان) بس **بيتسجل**: سطر setting_invalid بالقيمة المخزّنة + noteFallback.
+const _badSeen = new Set();
 function cfg() {
   const x = DB();
   const s = (x.getSettings() || {}).collect || {};
   const out = Object.assign({}, DEFAULTS, s);
-  if (!MODES.includes(String(out.service_stop_mode))) out.service_stop_mode = DEFAULTS.service_stop_mode;
+  const raw = out.service_stop_mode == null ? '' : String(out.service_stop_mode);
+  if (!MODES.includes(raw)) {
+    out.service_stop_mode = DEFAULTS.service_stop_mode;
+    if (!_badSeen.has(raw)) {
+      _badSeen.add(raw);
+      try { require('./db').audit('system', 'setting_invalid', 'settings', 'collect.service_stop_mode', { stored: raw.slice(0, 60), used: out.service_stop_mode, allowed: MODES }); } catch (e) { }
+    }
+    try { require('./setaudit').noteFallback('collect.service_stop_mode', out.service_stop_mode); } catch (e) { }
+  } else {
+    try { require('./setaudit').noteSet('collect.service_stop_mode'); } catch (e) { }
+  }
   return out;
 }
 function ensure() {
