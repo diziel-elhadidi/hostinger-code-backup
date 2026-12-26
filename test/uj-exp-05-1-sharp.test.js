@@ -25,7 +25,7 @@ let f = null; try { F.addTopup(ctx, u, party, 'supplier', {}, { amount: 5000, ba
 ok(f && f.status === 403, 'من غير صلاحية محفظة الوقود = ٤٠٣', f && f.message);
 const ctx2 = Object.assign({}, ctx, { perms: { fuel_wallet: true } });
 let b = null; try { F.addTopup(ctx2, u, party, 'supplier', {}, { amount: 5000 }); } catch (e) { b = e; }
-ok(b && b.status === 400 && /01222244141/.test(b.message), 'من غير تأكيد بنكي = ٤٠٠ وبيقول رقم التأكيد', b && b.message);
+ok(b && b.status === 400 && /01000192313/.test(b.message), 'من غير تأكيد بنكي = ٤٠٠ وبيقول رقم التأكيد', b && b.message);
 const before = D.db.prepare('SELECT balance FROM fuel_wallets LIMIT 1').get().balance;
 const r = F.addTopup(ctx2, u, party, 'supplier', {}, { amount: 5000, bank_confirmed: true, method: 'تحويل بنكي', ref: 'TR-9' });
 ok(r && r.code && r.pending === true, 'الشحن اتسجل بانتظار الاعتماد', r);
