@@ -3915,7 +3915,21 @@ const SETTINGS_NOT_SAVED = [];
     if ('drvgate_drivers' in b) { if (u.role !== 'admin') throw forbid('قايمة سواقين البوابة لمدير النظام فقط'); const raw = Array.isArray(b.drvgate_drivers) ? b.drvgate_drivers : String(b.drvgate_drivers || '').split(/[\s,،]+/); const codes = [...new Set(raw.map(x => String(x || '').trim()).filter(Boolean))].slice(0, 500); for (const cd of codes) if (!D.db.prepare('SELECT 1 FROM drivers WHERE code=?').get(cd)) throw bad('كود سواق غير موجود: ' + cd); D.setSetting('drvgate_drivers', codes); D.audit(u.username, 'drvgate_drivers', 'settings', 'drvgate_drivers', { codes }); }   // فاضية = البوابة على الكل
     if ('leave_days_default' in b) { const v = numIn(b.leave_days_default); if (!(v >= 0 && v <= 60)) throw bad('رصيد الإجازات السنوية العام: من 0 إلى 60 يوم'); D.setSetting('leave_days_default', v); }
     if ('company_name' in b) D.setSetting('company_name', String(b.company_name).slice(0, 120));
-    for (const k of ['company_address', 'company_phone', 'company_tax_id', 'company_cr', 'company_hours']) if (k in b) D.setSetting(k, String(b[k] || '').trim().slice(0, 200));
+    // 2026-12-27 (قرار محمد عبر Main): الرقم الضريبي مفتاح مستند/فلوس — المالك وحده + stepup.
+    if ('company_tax_id' in b) {
+      if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'company_tax_id_denied', 'settings', 'company_tax_id', { role: String(u.role || '') }); } catch (e) {} throw forbid('الرقم الضريبي للمالك وحده — الدور «' + String(u.role || '') + '» مش مسموح.'); }
+      stepup(u, _spB);
+      const raw = String(b.company_tax_id == null ? '' : b.company_tax_id).trim();
+      if (raw && !/^\d{9}$/.test(raw.replace(/\s|-/g, ''))) throw bad('الرقم الضريبي لازم ٩ أرقام (أو فاضي للمسح).');
+      const v = raw.replace(/\s|-/g, '');
+      const before = String((D.getSettings() || {}).company_tax_id || '');
+      if (before !== v) {
+        D.setSetting('company_tax_id', v);
+        try { D.audit(u.username, 'company_tax_id_change', 'settings', 'company_tax_id', { before: before, after: v }); } catch (e) {}
+        try { const VG = require('./vatgate'); if (VG && VG.status().active && VG.trustedOn() === false) D.audit(u.username, 'vat_tax_number_changed', 'settings', 'vat_registered', { before: before, after: v, effect: 'vatOn=false لحد ما الرقم يرجع أو يتفعّل من جديد' }); } catch (e) {}
+      }
+    }
+    for (const k of ['company_address', 'company_phone', 'company_cr', 'company_hours']) if (k in b) D.setSetting(k, String(b[k] || '').trim().slice(0, 200));
     { const nz = (x) => String(x || '').replace(/\r/g, '').split('\n').map(y => y.trim()).filter(Boolean).slice(0, 20).join('\n').slice(0, 4000); const cur = (k) => { try { const r = D.db.prepare('SELECT v FROM settings WHERE k=?').get(k); let v = r && r.v; try { v = JSON.parse(v); } catch {} return v == null ? '' : String(v); } catch { return ''; } };
       if (['waybill_terms', 'agreement_terms'].some(k => k in b && nz(b[k]) !== nz(cur(k)))) {
         // بند 173 (١٨ ديسمبر ٢٠٢٦): تعديل الشروط صلاحية مستقلة (terms_edit) — مش أي موظف عنده حق الإعدادات.
