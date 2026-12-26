@@ -1992,10 +1992,6 @@ CREATE TABLE IF NOT EXISTS "operations" (
   stage_review_stage TEXT,
   stage_override_stages TEXT,
   stage_override_at TEXT,
-  load_started_at TEXT,
-  unload_arrived_at TEXT,
-  unload_started_at TEXT,
-  unload_done_at TEXT,
   moving_to_load_at TEXT,
   odo_start REAL,
   odo_end REAL,
@@ -5022,9 +5018,6 @@ CREATE TABLE IF NOT EXISTS owner_recovery_requests_v2 (
   id INTEGER PRIMARY KEY AUTOINCREMENT, method TEXT NOT NULL, code_id INTEGER,
   requested_at TEXT NOT NULL, activate_at TEXT NOT NULL, status TEXT NOT NULL,
   ip TEXT, activated_at TEXT, finished_at TEXT, note TEXT);
-CREATE TABLE IF NOT EXISTS owner_recovery_email (
-  id INTEGER PRIMARY KEY, email TEXT NOT NULL, verified_at TEXT,
-  token_hash TEXT, sent_at TEXT, set_by TEXT);
 -- من paymentreceipts.js — إيصالات الدفع
 CREATE TABLE IF NOT EXISTS payment_receipts(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -5068,3 +5061,81 @@ CREATE INDEX IF NOT EXISTS ix_share_links_op ON share_links(operation, id);
 -- schema.sql ماكانتش بتعرفه. إضافة لا حذف — نفس الأعمدة بالحرف.
 CREATE TABLE IF NOT EXISTS client_employees (id INTEGER PRIMARY KEY AUTOINCREMENT, client TEXT NOT NULL, name TEXT NOT NULL, phone TEXT, national_id TEXT, status TEXT NOT NULL DEFAULT 'نشط', perms TEXT, created_at TEXT, created_by TEXT, updated_at TEXT, updated_by TEXT);
 CREATE INDEX IF NOT EXISTS ix_client_employees_client ON client_employees(client);
+
+-- 2026-12-26 (SCHEMA-CODE-ONLY-TABLES-40 · الدفعة التانية): ١٢ جدول كانوا بيتعملوا جوه ensure()/cacheEnsure()
+-- وقت التشغيل بس، فقاعدة جديدة من schema.sql كانت تفضل ناقصة لحد أول نداء. إضافة لا حذف — التعريف منقول حرفيًا من الكود.
+-- من compapprove.js
+CREATE TABLE IF NOT EXISTS comp_approvers(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL UNIQUE,
+  roles TEXT NOT NULL,
+  updated_at TEXT, updated_by TEXT);
+-- من compcaps.js
+CREATE TABLE IF NOT EXISTS comp_caps(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT NOT NULL UNIQUE,
+  cap REAL NOT NULL,
+  note TEXT,
+  updated_at TEXT, updated_by TEXT);
+-- من comppolicy.js
+CREATE TABLE IF NOT EXISTS comp_policy(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  version INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'مسودة',
+  published_at TEXT, published_by TEXT,
+  drafted_at TEXT, drafted_by TEXT);
+-- من conflicts.js
+CREATE TABLE IF NOT EXISTS conflict_declarations(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user TEXT NOT NULL,
+  party_code TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  description TEXT,
+  declared_at TEXT NOT NULL,
+  declared_by TEXT,
+  active INTEGER NOT NULL DEFAULT 1,
+  cleared_at TEXT, cleared_by TEXT, clear_reason TEXT);
+-- من govmeetings.js
+CREATE TABLE IF NOT EXISTS gov_meetings(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT NOT NULL, title TEXT NOT NULL,
+  attendees TEXT, agenda TEXT, minutes TEXT,
+  status TEXT NOT NULL DEFAULT 'مسودة',
+  created_at TEXT, created_by TEXT, approved_at TEXT, approved_by TEXT);
+-- من govmeetings.js
+CREATE TABLE IF NOT EXISTS gov_meeting_decisions(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  meeting_id INTEGER NOT NULL, text TEXT NOT NULL,
+  owner TEXT, due TEXT, status TEXT NOT NULL DEFAULT 'مفتوح',
+  created_at TEXT, created_by TEXT);
+-- من invaccess.js
+CREATE TABLE IF NOT EXISTS investor_access(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user TEXT NOT NULL, from_date TEXT NOT NULL, to_date TEXT NOT NULL,
+  note TEXT, granted_at TEXT, granted_by TEXT,
+  revoked_at TEXT, revoked_by TEXT, revoke_reason TEXT);
+-- من invprospects.js
+CREATE TABLE IF NOT EXISTS inv_prospects(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL, contact TEXT, source TEXT,
+  stage TEXT NOT NULL DEFAULT 'تم التعريف',
+  owner TEXT, next_at TEXT, notes TEXT,
+  created_at TEXT, created_by TEXT, updated_at TEXT, updated_by TEXT);
+-- من licgate.js
+CREATE TABLE IF NOT EXISTS docs_gate_approved (entity TEXT NOT NULL, code TEXT NOT NULL, kind TEXT NOT NULL, at TEXT, PRIMARY KEY (entity, code, kind));
+-- من partnershares.js
+CREATE TABLE IF NOT EXISTS partner_share_history(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL, by_user TEXT, reason TEXT,
+  before_json TEXT, after_json TEXT,
+  before_total REAL, after_total REAL);
+-- من priceapprove.js
+CREATE TABLE IF NOT EXISTS quote_price_approvals(id INTEGER PRIMARY KEY AUTOINCREMENT, quote TEXT NOT NULL, price REAL, by TEXT, at TEXT, note TEXT, revoked_at TEXT, revoked_by TEXT);
+CREATE INDEX IF NOT EXISTS ix_qpa_quote ON quote_price_approvals(quote, id);
+-- من profitdist.js
+CREATE TABLE IF NOT EXISTS profit_distributions(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  period TEXT, amount REAL NOT NULL, rows_json TEXT NOT NULL,
+  note TEXT, at TEXT, by_user TEXT);
