@@ -1,16 +1,56 @@
 'use strict';
-// UI-196: قرار محمد ٢١ ديسمبر — مفيش مكالمات تليفون في ديزل، ولا روابط tel: في صفحات الموقع.
-const fs = require('fs'), path = require('path');
+// UI-196 — قرار محمد ٢٦ ديسمبر ٢٠٢٦ (٧:٤٢ م)، بيعدّل قرار ٢١ ديسمبر: tel: مسموح في نطاق واحد بس.
+//
+//   ١) شاشات الموظفين (الداشبورد = public/app.js): tel: **مسموح** على أرقام العملاء والجهات.
+//   ٢) الموقع (seo.js + صفحات public/*.html + site-preview): tel: **ممنوع** — صفر.
+//   ٣) تطبيق العميل وتطبيق الشريك: مش في الريبو ده (diziel-apps) — الفحص هنا بيغطي اللي في الشجرة،
+//      والنسخة المكافئة في ريبو التطبيقات لازم تتحقق هناك.
+//   ٤) رقم ديزل (01222244141) مايظهرش كنص ولا كرابط tel: — الفحص هنا على الموقع؛ والظهور في شاشات
+//      الموظفين (fuel.js) متسجل كسؤال مفتوح لمحمد، مش بيتحايل عليه هنا.
+const fs = require('node:fs'), path = require('node:path');
+const ROOT = path.join(__dirname, '..');
 let ok = 0, bad = 0;
 const t = (c, l) => { if (c) { ok++; console.log('  ✓ ' + l); } else { bad++; console.log('  ✗ ' + l); } };
-const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-const seo = fs.readFileSync(path.join(__dirname, '..', 'seo.js'), 'utf8');
-console.log('UI-196 — مفيش روابط tel:');
-t(!/href: 'tel:/.test(app), 'مفيش لينك tel: في التطبيق');
-t(!/return d \? 'tel:'/.test(app), 'دالة telHref مابقتش ترجع رابط tel:');
-t(/const tel = '';/.test(app), 'شريط الموبايل/الفوتر مابقتش تحط رابط اتصال');
-t(!/href="tel:/.test(seo) && !/tel:/.test(seo), 'صفحات الموقع (SEO) مفيهاش tel:');
-t(/waLink\(x\.phone/.test(app), 'التواصل مع العميل بقى واتساب');
-t(/waLink\(num/.test(app), 'زرار التواصل العام لسه واتساب (مفيش ميزة اتشالت)');
+const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
+
+const app = read('public/app.js');
+const seo = read('seo.js');
+const DZ_NUMBER = '01222244141';
+
+console.log('UI-196 — tel: في نطاقه الصح (قرار ٢٦ ديسمبر)');
+
+// ---------- (١) شاشات الموظفين: tel: مسموح على أرقام الجهات ----------
+const dashTel = (app.match(/'tel:'/g) || []).length;
+t(dashTel >= 1, 'الداشبورد فيه رابط tel: على رقم جهة (مسموح في شاشات الموظفين)');
+t(!new RegExp("'tel:'\\s*\\+\\s*'" + DZ_NUMBER).test(app), 'مفيش رابط tel: على رقم ديزل في الداشبورد');
+t(!app.includes(DZ_NUMBER), 'رقم ديزل مش مكتوب كنص في الداشبورد');
+
+// ---------- (٢) الموقع: صفر tel: ----------
+t(!/href\s*=\s*["']?tel:|["']tel:["']/.test(seo), 'seo.js (صفحات الموقع) فيه صفر tel:');
+const htmlFiles = fs.readdirSync(path.join(ROOT, 'public'))
+  .filter((f) => f.endsWith('.html'));
+const htmlWithTel = htmlFiles.filter((f) => /href\s*=\s*["']?tel:|["']tel:["']/.test(read(path.join('public', f))));
+t(htmlWithTel.length === 0, 'صفحات public/*.html فيها صفر tel:', JSON.stringify(htmlWithTel));
+const previewDirs = ['public/site-preview', 'public/site-preview-v1'];
+const previewWithTel = [];
+for (const d of previewDirs) {
+  const abs = path.join(ROOT, d);
+  if (!fs.existsSync(abs)) continue;
+  for (const f of fs.readdirSync(abs)) {
+    if (!/\.html$/.test(f)) continue;   // حزم JS الميني‑فايد فيها «hotel:» وغيرها — الفحص على صفحات HTML بس
+    if (/href\s*=\s*["']?tel:|["']tel:["']/.test(fs.readFileSync(path.join(abs, f), 'utf8'))) previewWithTel.push(d + '/' + f);
+  }
+}
+t(previewWithTel.length === 0, 'نسخ معاينة الموقع فيها صفر tel:', JSON.stringify(previewWithTel));
+
+// ---------- (٤) رقم ديزل مش في الموقع ----------
+const siteTexts = [['seo.js', seo]].concat(htmlFiles.map((f) => [f, read(path.join('public', f))]));
+const numInSite = siteTexts.filter(([, s]) => s.includes(DZ_NUMBER)).map(([f]) => f);
+t(numInSite.length === 0, 'رقم ديزل مش موجود في أي صفحة موقع ولا في seo.js', JSON.stringify(numInSite));
+
+// ---------- (٣) تطبيقات العميل/الشريك: مش في الشجرة ----------
+const appsHere = fs.existsSync(path.join(ROOT, 'apps'));
+t(!appsHere, 'مفيش مجلد apps هنا — تطبيقات العميل/الشريك في diziel-apps (فحصها هناك)');
+
 console.log('\n' + ok + ' ✓ / ' + bad + ' ✗');
 process.exit(bad ? 1 : 0);
