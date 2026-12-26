@@ -35,6 +35,10 @@ function guard(partyCode, u, input, opts) {
   const payTerms = (() => {
     const fromOpt = o.payTerms != null && String(o.payTerms).trim() !== '' ? String(o.payTerms) : null;
     if (fromOpt) return fromOpt;
+    // ٢٦ ديسمبر ٢٠٢٦ (مراجعة كلود — بند ١): حساب البوابة (العميل) **مايحددش** شرط الدفع.
+    // قبل كده الشرط كان بيتقرا من جسم الطلب، فعميل حده صفر كان بيكتب «كاش» فيعدّي البوابة.
+    // شروط العميل بقت من الشركة (opts.payTerms المحسوبة على السيرفر) — والجسم مالوش صوت هنا.
+    if (u && String(u.role) === 'portal') return null;
     if (!input || typeof input !== 'object') return null;
     const raw = input.pay_terms != null && String(input.pay_terms).trim() !== '' ? input.pay_terms
       : (input.payTerms != null && String(input.payTerms).trim() !== '' ? input.payTerms : null);

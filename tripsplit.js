@@ -84,10 +84,20 @@ function saveInsurance(v) {
 // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد عبر main): نسب التوزيع بتتجمّد على النقلة ساعة اتفاق السعر.
 //   قبل القفل المالي: الصف بيتكتب/بيتحدّث بالنسب الحالية. بعد «مقفلة مالياً»: الصف مايتغيّرش.
 // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد 257578153): «أول دفعة» = صف للنقلة دي في أي من التلاتة.
-function hasFirstPayment(operation) {
+function hasFirstPayment(operation, dbh) {
   const op = String(operation || '');
   if (!op) return false;
-  const has = (sql, ...a) => { try { const r = D.db.prepare(sql).get(...a); return !!(r && Number(r.c) > 0); } catch (e) { return false; } };
+  // ٢٦ ديسمبر ٢٠٢٦ (مراجعة كلود — بند ٢): الفشل مايفتحش القفل.
+  //   • جدول مش موجود = مفيش دفعة من النوع ده (سماح مقصود — بعض القواعد مالهاش bol_payments).
+  //   • أي فشل قراءة تاني = «مش عارف» ⇒ بنرميه، والمستدعي بيعامله كأن فيه دفعة (server.js:706).
+  const DBH = dbh || D.db;
+  const has = (sql, ...a) => {
+    try { const r = DBH.prepare(sql).get(...a); return !!(r && Number(r.c) > 0); }
+    catch (e) {
+      if (/no such table/i.test(String((e && e.message) || e))) return false;
+      throw e;
+    }
+  };
   if (has('SELECT COUNT(*) c FROM deposit_receipts WHERE operation=?', op)) return true;
   if (has('SELECT COUNT(*) c FROM bol_payments WHERE operation=?', op)) return true;
   if (has('SELECT COUNT(*) c FROM invoice_payments p JOIN invoices i ON i.invoice_no=p.invoice_no WHERE i.op_code=?', op)) return true;
