@@ -722,13 +722,20 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     h('div', { class: 'or' }, 'ليس لديك حساب بعد؟'),
     h('a', { class: 'btn ghost', href: '/quote.html' }, SITE ? 'اطلب رحلة — من غير حساب' : 'طلب سعر سريع'),
     h('button', { class: 'btn ghost', onclick: () => showSignup(SITE ? 'client' : (APP === 'driver' || APP === 'supplier' ? APP : 'client')) }, SITE ? 'إنشاء حساب' : 'إنشاء حساب جديد'), (SITE || APP === 'driver') ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
-  publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (j.emergency_whatsapp) box.append(waButton(j.emergency_whatsapp, 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); if (googleBox && j.google_client_id && !googleBox.querySelector('.or')) { googleBox.append(h('div', { class: 'or', style: 'margin:0 0 8px' }, SITE ? 'أو تسجيل الدخول باستخدام جوجل' : 'أو الدخول بجوجل (للموظفين بإيميل مسجل على حسابهم)')); googleButton(googleBox, j.google_client_id, null, $('#google-login')?.closest('.login')?.querySelector('.err')); } });
+  publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (coWa(j)) box.append(waButton(coWa(j), 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); if (googleBox && j.google_client_id && !googleBox.querySelector('.or')) { googleBox.append(h('div', { class: 'or', style: 'margin:0 0 8px' }, SITE ? 'أو تسجيل الدخول باستخدام جوجل' : 'أو الدخول بجوجل (للموظفين بإيميل مسجل على حسابهم)')); googleButton(googleBox, j.google_client_id, null, $('#google-login')?.closest('.login')?.querySelector('.err')); } });
 }
 // كلمة تأكيد حذف الحساب تتبع لغة الواجهة: delete في الإنجليزي و«حذف» في العربي
 const delWord = () => (L10N.lang === 'en' ? 'delete' : 'حذف');
 // ---------- واتساب ----------
 function waNum(v) { let d = arDigits(v).replace(/[^\d]/g, ''); if (d.startsWith('00')) d = d.slice(2); if (/^01\d{9}$/.test(d)) d = '2' + d; return /^\d{10,15}$/.test(d) ? d : ''; }
-function waLink(num, text) { const n = waNum(num); return n ? `https://wa.me/${n}${text ? '?text=' + encodeURIComponent(text) : ''}` : ''; }
+function waLink(num, text) {
+  const raw = String(num == null ? '' : num).trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw + (text ? (raw.indexOf('?') >= 0 ? '&' : '?') + 'text=' + encodeURIComponent(text) : '');
+  const n = waNum(raw); return n ? `https://wa.me/${n}${text ? '?text=' + encodeURIComponent(text) : ''}` : '';
+}
+// 2026-12-26 (قرار محمد): رقم تواصل ديزل مابيتكتبش في الكود — كله من إعداد واحد (واتساب الطوارئ)
+function coWa(src) { try { const s = (src || (S.meta && S.meta.settings) || {}); const c = s.contact || {}; return String(s.contact_whatsapp_url || c.whatsapp_url || s.emergency_whatsapp || '').trim(); } catch (e) { return ''; } }
 // زرار واتساب بالأيقونة (الرقم من إعداد واتساب الشركة، ولو فاضي من رقم الشركة)
 
 function waButton(num, label, text, cls) { const href = waLink(num, text); return href ? h('a', { class: cls || 'btn wa', href, target: '_blank', rel: 'noopener' }, label) : null; }
@@ -861,7 +868,7 @@ const allowed = (k) => (k === 'my2fa' ? !!(m.user && m.user.id) : k === 'acctdel
     // بند 34: ٣ اختصارات سريعة ثابتة فوق القايمة — قايمة واحدة على الموبايل والديسكتوب
     h('div', { class: 'quick3', style: 'display:flex;gap:6px;padding:2px 10px 8px' }, [['offers', 'الطلبات'], ['operations', 'العمليات'], ['openitems', 'المفتوح']]
       .filter(([k]) => allowed(k)).map(([k, l]) => h('a', { class: 'btn ghost sm', style: 'flex:1;text-align:center;padding:6px 4px', href: '#/' + k }, l))),
-    m.settings.emergency_whatsapp ? h('div', { class: 'sosnav' }, waButton(m.settings.emergency_whatsapp, 'واتساب الطوارئ', `طوارئ - ${m.user.name}: `)) : null,
+    coWa() ? h('div', { class: 'sosnav' }, waButton(coWa(), 'واتساب الطوارئ', `طوارئ - ${m.user.name}: `)) : null,
     shareIndicator(),
     h('div', { class: 'user' }, h('div', { class: 'u-n', style: 'flex-direction:row;align-items:center;gap:8px' }, avatarEl(m.user, 34, ini), h('div', { style: 'display:flex;flex-direction:column;gap:1px' }, who.name, h('small', { dir: 'ltr', style: 'text-align:start' }, who.line1), h('small', {}, who.role))), prefsBar('in-nav'), h('div', { class: 'u-acts' }, h('button', { class: 'btn sm u-btn wide', onclick: changePw }, icon(NAV_IC.pw, 16), h('span', {}, 'تغيير كلمة المرور')), h('button', { class: 'btn ghost sm', onclick: nameModal }, icon(IC.user || NAV_IC.employees, 16), h('span', {}, 'اسمي')), h('button', { class: 'btn ghost sm', onclick: devicesModal }, icon(IC.app || NAV_IC.dashboard, 16), h('span', {}, 'أجهزتي')), h('button', { class: 'btn sm u-btn out wide', onclick: logout }, icon(NAV_IC.logout, 16), h('span', {}, 'خروج'))))),
     h('div', { class: 'sys-body' }, h('div', { class: 'sys-top' }, h('button', { id: 'dz-side-btn', type: 'button', class: 'btn ghost sm dz-side-btn', 'aria-label': 'طوي القائمة', 'aria-expanded': 'true', title: 'طوي/فتح القائمة', onclick: dzSideToggle }, icon(IC.menu, 18)), h('button', { class: 'sys-search nav-search mtop-search', title: 'ابحث باسم أو كود أو لوحة، أو اسأل سؤال (Ctrl K)', onclick: () => globalSearch() }, icon(NAV_IC.search, 18), h('span', {}, 'بحث في كل النظام'), h('kbd', {}, 'Ctrl K')), h('button', { type: 'button', class: 'btn ghost sm dz-guide-hbtn', onclick: () => guideOpen() }, icon(IC.doc, 16), h('span', { class: 'g-lbl' }, 'دليل الخطوات')), ntfBell(), h('span', { class: 'sp' }), umenu), dzSecBar(), annBar(), appBanner(), h('main', { class: 'main', id: 'main' }))));
@@ -6519,7 +6526,7 @@ function loadGateCard(s) {
 }
 function pageSettings(main) {
   const s = S.meta.settings; const L = S.meta.lists; const err = h('div', { class: 'err' });
-  const vat = h('input', { type: 'number', step: '0.01', value: s.vat_rate }), whtC = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_client_rate ?? 0 }), whtS = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_supplier_rate ?? 0 }), alert = h('input', { type: 'number', value: s.alert_days }), warn = h('input', { type: 'number', step: '0.05', value: s.credit_warn }), idle = h('input', { type: 'number', value: s.idle_days ?? 30 }), co = h('input', { value: s.company_name }), bn = h('input', { value: s.brand_name || '' }), sos = h('input', { value: s.emergency_whatsapp || '', placeholder: 'مثال: 01012345678', inputmode: 'tel', dir: 'ltr' }), sosPhone = h('input', { value: s.sos_phone || '', placeholder: 'مثال: +201xxxxxxxxx', inputmode: 'tel', dir: 'ltr' }), gid = h('input', { value: s.google_client_id || '', placeholder: 'xxxxxxxx.apps.googleusercontent.com', dir: 'ltr' }); const isAdmin = S.meta.user.role === 'admin';
+  const vat = h('input', { type: 'number', step: '0.01', value: s.vat_rate }), whtC = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_client_rate ?? 0 }), whtS = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_supplier_rate ?? 0 }), alert = h('input', { type: 'number', value: s.alert_days }), warn = h('input', { type: 'number', step: '0.05', value: s.credit_warn }), idle = h('input', { type: 'number', value: s.idle_days ?? 30 }), co = h('input', { value: s.company_name }), bn = h('input', { value: s.brand_name || '' }), sos = h('input', { value: s.emergency_whatsapp || '', placeholder: 'أدخل رقم الموبايل', inputmode: 'tel', dir: 'ltr' }), sosPhone = h('input', { value: s.sos_phone || '', placeholder: 'مثال: +201xxxxxxxxx', inputmode: 'tel', dir: 'ltr' }), gid = h('input', { value: s.google_client_id || '', placeholder: 'xxxxxxxx.apps.googleusercontent.com', dir: 'ltr' }); const isAdmin = S.meta.user.role === 'admin';
   const dAddr = h('input', { value: s.company_address || '' }), dPhone = h('input', { value: s.company_phone || '', dir: 'ltr', inputmode: 'tel' }), dTax = h('input', { value: s.company_tax_id || '', dir: 'ltr' }), dCr = h('input', { value: s.company_cr || '', dir: 'ltr' }), dHours = h('input', { value: s.company_hours || '' }), qComm = h('input', { class: 'numin', inputmode: 'decimal', value: String(+((s.dzl_comm_pct ?? 0.07) * 100).toFixed(2)) }), qFee = h('input', { class: 'numin', inputmode: 'decimal', value: String(+((s.admin_fee_pct ?? 0.03) * 100).toFixed(2)) }), qMin = h('input', { class: 'numin', inputmode: 'numeric', value: String(s.quote_cancel_minutes ?? 15) }), dWb = h('textarea', { rows: 6 }, s.waybill_terms || ''), dAg = h('textarea', { rows: 6 }, s.agreement_terms || ''), qValid = h('input', { class: 'numin', inputmode: 'numeric', value: String(s.quote_valid_days ?? 15) }); const dgOn = h('input', { type: 'checkbox', checked: !!s.drvgate_enabled }), dgList = h('input', { value: (s.drvgate_drivers || []).join(' '), placeholder: 'DR-004 DR-005 (فاضي = كل السواقين)', dir: 'ltr' });
   const salesOn = h('input', { type: 'checkbox', checked: !!s.sales_enabled });   // أمر محمد ١٨ ديسمبر: فتح دور المبيعات
   const tpOn = h('input', { type: 'checkbox', checked: !!s.truck_photos_required });   // UJ-OWNER-13-4: إجبارية صور العربية والمقطورة (افتراضي مقفول)
@@ -8189,7 +8196,7 @@ function printSheet(title, sheet) {
   modal(title, h('div', { class: 'doc-prev' }, latinizeDigits(sheet)), [h('button', { class: 'btn', onclick: go }, 'طباعة / حفظ PDF')], 900);
 }
 function docHead(title, no, date) {
-  const s = S.meta.settings; const lines = [s.company_address, s.company_phone ? 'ت: ' + s.company_phone : '', s.company_tax_id ? 'رقم التسجيل الضريبي: ' + s.company_tax_id : '', s.company_cr ? 'سجل تجاري: ' + s.company_cr : ''].filter(Boolean);
+  const s = S.meta.settings; const lines = [s.company_address, s.company_tax_id ? 'رقم التسجيل الضريبي: ' + s.company_tax_id : '', s.company_cr ? 'سجل تجاري: ' + s.company_cr : ''].filter(Boolean);
   return h('div', { class: 'doc-h' }, h('div', { class: 'doc-co' }, h('b', {}, s.company_name), s.brand_name && s.brand_name !== s.company_name ? h('span', {}, s.brand_name) : null, lines.map(x => h('small', {}, x))), h('div', { class: 'doc-t' }, h('h2', {}, title), h('div', {}, 'رقم: ', h('b', { dir: 'ltr' }, no)), h('div', {}, 'التاريخ: ', fmtDate(date) || '—')));
 }
 const docRow = (pairs) => h('table', { class: 'doc-tb' }, h('tbody', {}, h('tr', {}, pairs.map(([l]) => h('th', {}, l))), h('tr', {}, pairs.map(([, v]) => h('td', {}, v == null || v === '' ? ' ' : v)))));
@@ -8200,7 +8207,7 @@ const docTerms = (text) => { const ls = String(text || '').split('\n').map(x => 
 const BOL_DONE = ['تم التسليم', 'مقفلة مالياً'];
 const bolBox = (no, ar, en, body, cls) => h('div', { class: 'bol-b ' + (cls || '') }, h('div', { class: 'bol-l' }, h('i', {}, no), ' ', ar, h('small', { dir: 'ltr' }, en)), h('div', { class: 'bol-v' }, body == null || body === '' ? ' ' : body));
 function BOL_TEMPLATE(o, c) {
-  const s = c.s, d = c.d, t = c.t, done = BOL_DONE.includes(o.status); const co = [s.company_address, s.company_phone ? 'ت: ' + s.company_phone : ''].filter(Boolean).join(' - ');
+  const s = c.s, d = c.d, t = c.t, done = BOL_DONE.includes(o.status); const co = [s.company_address].filter(Boolean).join(' - ');
   return h('div', { class: 'doc bol' },
     h('div', { class: 'bol-top' }, h('div', { class: 'bol-co' }, h('b', {}, s.company_name), h('small', {}, co), s.company_tax_id ? h('small', {}, 'رقم التسجيل الضريبي: ' + s.company_tax_id) : null),
       h('div', { class: 'bol-ti' }, h('h2', {}, 'بوليصة شحن بري'), h('div', { dir: 'ltr' }, 'ROAD BILL OF LADING / WAYBILL')),
@@ -8575,7 +8582,7 @@ function sntQuote(f) {
     rows: [{ from: f.from_place || '', to: f.to_place || '', vehicle: veh, vehicleEn: en, price: f.price != null ? +f.price : 0 }],
     terms: String(s.agreement_terms || '').split('\n').map(x => x.trim()).filter(Boolean),
     special: String(f.special_terms || '').trim(),   // بند 419: الشروط الخاصة على الطلب بتتطبع على عرض السعر
-    company: s.company_name || '', phone: s.company_phone || '',
+    company: s.company_name || '', phone: '',
     fleet: Object.keys((s.truck_type_min_tons && typeof s.truck_type_min_tons === 'object') ? s.truck_type_min_tons : {})
   };
   try { localStorage.setItem('snt_quote', JSON.stringify(data)); } catch (e) {}
@@ -10401,7 +10408,7 @@ async function pagePlaces(main) {
       if (!ph) return h('span', {}, r.contact_name || '—');
       const digits = ph.replace(/[^+\d]/g, '');
       return h('span', {}, [r.contact_name ? h('span', {}, r.contact_name + ' • ') : null,
-        digits ? h('a', { href: 'tel:' + digits, dir: 'ltr', style: 'direction:ltr;unicode-bidi:isolate' }, ph) : h('span', { dir: 'ltr' }, ph)]);
+        h('span', { dir: 'ltr', style: 'direction:ltr;unicode-bidi:isolate' }, ph)]);
     };
     main.replaceChildren(
       (() => {
@@ -11931,7 +11938,7 @@ function portalOrder(code) {
   const hm = PORTAL.home || {}; const back = h('a', { class: 'btn ghost sm dz-back', href: '#/requests' }, '→ كل الطلبات');
   const req = (hm.requests || []).find(x => x.code === code);
   if (!req) return portalShell('order', back, h('div', { class: 'panel muted' }, 'هذا الطلب غير ظاهر على حسابك. راجع «طلباتي».'));
-  const waNo = (hm.settings && (hm.settings.cancel_whatsapp || hm.settings.emergency_whatsapp)) || '';
+  const waNo = coWa(hm.settings);
   // UI-136 (قرار محمد ٢٥ ديسمبر): الشاشة كانت موجودة ومحدش يقدر يوصلها — زرار واضح من صفحة الطلب.
   const editBox = h('div', { class: 'dz-acts', style: 'margin:8px 0' },
     h('a', { class: 'btn ghost sm', href: '#/requests/' + encodeURIComponent(code) + '/edit' }, 'تعديل بيانات الطلب'));
@@ -12810,7 +12817,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const badge = draftCode ? h('div', { class: 'dz-req-badge' }, `طلب رقم ${draftCode} • ${draftStatus || 'مسودة'}`) : null;
   const waOrdBtn = () => {   // wa-order: واصلة واتساب من جوه التطبيق — ملخص الطلب ورقمه والناقص
     const st = (S.meta && S.meta.settings) || {};
-    const num = st.emergency_whatsapp || st.company_phone || '';
+    const num = coWa(st);
     if (!num) return null;
     const v = (el) => String((el && el.value) || '').trim();
     const waHref = () => {   // wa-order-live: الرسالة بتتحسب من الفورم وقت الرسم ووقت الضغط
@@ -14334,7 +14341,7 @@ function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
     const biz = kind === 'client' || kind === 'supplier';
     mount(entryWrap(h('div', { class: 'login wide' }, SITE ? null : prefsBar('compact login-prefs'), h('img', { class: 'app-ic', src: SITE ? '/icons/site-192.png?v=20261206f' : `/icons/${kind}-192.png?v=20261206f`, alt: '' }), h('h1', {}, 'إنشاء حساب جديد'), h('p', {}, 'سجّل بياناتك، وبعدها ارفع مستنداتك. الإدارة هتراجعها وتفعّل حسابك.'),
       APP ? null : fld('نوع الحساب', h('select', { onchange: (e) => { kind = e.target.value; draw(); } }, Object.entries(KIND_NAMES).map(([k, l]) => h('option', { value: k, selected: k === kind }, l)))),
-      fld(APPS[kind].name + ' *', inp('name', { autocomplete: 'name' })), fld('رقم الموبايل *', inp('phone', { type: 'tel', inputmode: 'tel', dir: 'ltr', placeholder: '01012345678', autocomplete: 'tel' }), 'هذا اسم المستخدم الذي ستدخل به'),
+      fld(APPS[kind].name + ' *', inp('name', { autocomplete: 'name' })), fld('رقم الموبايل *', inp('phone', { type: 'tel', inputmode: 'tel', dir: 'ltr', placeholder: 'أدخل رقم الموبايل', autocomplete: 'tel' }), 'هذا اسم المستخدم الذي ستدخل به'),
       fld('كلمة المرور * (٨ حروف على الأقل)', inp('password', { type: 'password', autocomplete: 'new-password' })), fld('أعد كتابة كلمة المرور *', inp('password2', { type: 'password', autocomplete: 'new-password' }), fld('الإيميل * (كود التأكيد بيتبعت عليه)', inp('email', { type: 'email', dir: 'ltr', autocomplete: 'email', placeholder: 'name@gmail.com' }))),
       kind === 'client' ? fld('نوع العميل', h('select', { onchange: (e) => { v.client_class = e.target.value; } }, h('option', { value: 'شركة', selected: v.client_class !== 'فرد' }, 'شركة'), h('option', { value: 'فرد', selected: v.client_class === 'فرد' }, 'فرد (شخص)')), 'الفرد تكفيه بطاقة الرقم القومي، والسجل التجاري والبطاقة الضريبية اختياريان') : null,
       biz ? fld('الشخص المسؤول', inp('contact')) : null, fld(kind === 'agent' ? 'المحافظة والمنطقة التي ستعمل فيها *' : 'العنوان / المنطقة', inp('address')), kind === 'supplier' ? fld('عدد الشاحنات عندك', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })) : null,
@@ -14376,7 +14383,7 @@ async function applicantApp() {
   const draw = () => {
     const s = d.signup, docs = d.docs; const up = docs.filter(x => x.has_file || x.status === 'مرفوع' || x.status === 'معتمد').length, okN = docs.filter(x => x.status === 'معتمد').length; const stage = !docs.length ? 2 : up < docs.length ? 1 : okN < docs.length ? 2 : 3;
     const step = (i, t, sub) => h('div', { class: 'step' + (i < stage ? ' done' : i === stage ? ' now' : '') }, h('i', {}, i < stage ? '✓' : String(i + 1)), h('span', {}, t), sub ? h('small', {}, sub) : null);
-    const phoneBox = d.needs_phone ? (() => { const ph = h('input', { type: 'tel', dir: 'ltr', placeholder: '01012345678' }), er = h('div', { class: 'err' }); return h('div', { class: 'panel' }, h('h4', {}, 'اكتب رقم موبايلك'), h('p', { class: 'muted', style: 'margin-top:0' }, 'الإدارة تحتاج رقمك لتتواصل معك وتفعّل الحساب.'), h('div', { class: 'bar' }, ph, h('button', { class: 'btn', onclick: async () => { try { await api('me/onboarding', { method: 'PUT', body: { phone: ph.value } }); toast('تم الحفظ'); refresh(true); } catch (e) { er.textContent = tr(e.message); } } }, 'حفظ')), er); })() : null;
+    const phoneBox = d.needs_phone ? (() => { const ph = h('input', { type: 'tel', dir: 'ltr', placeholder: 'أدخل رقم الموبايل' }), er = h('div', { class: 'err' }); return h('div', { class: 'panel' }, h('h4', {}, 'اكتب رقم موبايلك'), h('p', { class: 'muted', style: 'margin-top:0' }, 'الإدارة تحتاج رقمك لتتواصل معك وتفعّل الحساب.'), h('div', { class: 'bar' }, ph, h('button', { class: 'btn', onclick: async () => { try { await api('me/onboarding', { method: 'PUT', body: { phone: ph.value } }); toast('تم الحفظ'); refresh(true); } catch (e) { er.textContent = tr(e.message); } } }, 'حفظ')), er); })() : null;
     mount(h('div', { class: 'portal' },
       h('header', { class: 'dz-top' }, brandLogo('#/', () => { window.scrollTo({ top: 0, behavior: 'smooth' }); }), h('div', { class: 'dz-sub' }, s.name, h('small', {}, `حساب ${s.kind_name}`)), h('span', { class: 'sp' }), prefsBar(), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
       h('main', { class: 'p-main' },
@@ -15593,11 +15600,11 @@ function dz2faSoft(node) {
     // قرار محمد 7 ديسمبر: التحقق بخطوتين إجباري للعميل — مفيش «بعدين» ومفيش إخفاء محلي
     const key = 'dz2faSoft:' + String(u.username || '');
     const host = node.querySelector ? (node.querySelector('.dz-main, .p-main') || node) : node;
-    const waNum = String((m.settings || {}).emergency_whatsapp || '').replace(/\D/g, '');   // رقم الدعم من ميتا الحساب
+    const waHref = waLink(coWa(), '');   // رابط الدعم من الإعداد — رابط كامل أو رقم
     host.prepend(h('div', { class: 'panel dz-2fa-banner', style: 'border-inline-start:4px solid #8A8F98;display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px' },
       h('span', {}, 'فعّل التحقق بخطوتين لحماية حسابك. خطوة واحدة، ولن يُطلب منك كل مرة على نفس الجهاز.'),
       h('button', { class: 'btn ghost sm', onclick: () => { location.hash = '#/my2fa'; } }, 'فعّل دلوقتي'),
-      waNum ? h('a', { class: 'btn ghost sm', href: 'https://wa.me/' + waNum, target: '_blank', rel: 'noopener' }, 'تعذر التفعيل الآن — تواصل معنا') : null));
+      waHref ? h('a', { class: 'btn ghost sm', href: waHref, target: '_blank', rel: 'noopener' }, 'تعذر التفعيل الآن — تواصل معنا') : null));
   } catch (e) {}
 }
 function mount(node, top) { document.body.classList.add('brand', 'lx'); themeApply(); hideSplash(); dz2faSoft(node); $('#app').replaceChildren(node); sideApply(); if (top) window.scrollTo(0, 0); }
@@ -15688,13 +15695,13 @@ function siteFoot(pub) {
   pub = pub || {}; const L = (href, t) => h('a', { href, onclick: (e) => { if (SITE && SPA_PATHS.has(href)) { e.preventDefault(); siteNavTo(href); } } }, t); const year = new Date().getFullYear();
   return h('footer', { class: 'dz-foot lx-foot' }, h('div', { class: 'lx-foot-in' },
     h('div', { class: 'lx-fc lx-fabout' }, brandLogo('/', () => siteNavTo('/')), h('p', {}, 'نقل بري للبضائع بين كل محافظات مصر، بسعر واضح وتتبع مباشر للشاحنة لحد التسليم.'),
-      pub.company_address || pub.emergency_whatsapp || pub.company_hours ? h('ul', { class: 'dz-nap' }, pub.company_address ? h('li', {}, icon(IC.pin, 16), h('span', {}, pub.company_address)) : null, pub.emergency_whatsapp ? h('li', { class: 'lx-fwa' }, waIcon(pub.emergency_whatsapp), h('a', { href: waLink(pub.emergency_whatsapp, `استفسار من موقع ${brand()}: `), target: '_blank', rel: 'noopener' }, 'كلّمنا على واتساب')) : null, pub.company_hours ? h('li', {}, icon(IC.clock, 16), h('span', {}, pub.company_hours)) : null) : null),
+      pub.company_address || coWa(pub) || pub.company_hours ? h('ul', { class: 'dz-nap' }, pub.company_address ? h('li', {}, icon(IC.pin, 16), h('span', {}, pub.company_address)) : null, coWa(pub) ? h('li', { class: 'lx-fwa' }, waIcon(coWa(pub)), h('a', { href: waLink(coWa(pub), `استفسار من موقع ${brand()}: `), target: '_blank', rel: 'noopener' }, 'كلّمنا على واتساب')) : null, pub.company_hours ? h('li', {}, icon(IC.clock, 16), h('span', {}, pub.company_hours)) : null) : null),
     // بند ٥٦٥: الصفحات السبعة اتبنت (public/cargo.html · heavy-transport-egypt · international · trucks · prices · routes · faq)
     // واتوصلت في server.js، فلينكاتها رجعت للفوتر والهيدر. حارس test/footer-links.test.js بيمنع أي لينك يرجع 404.
     h('nav', { class: 'lx-fc', 'aria-label': 'خدماتنا' }, h('h4', {}, 'خدماتنا'), L('/calculator', 'حاسبة السعر'), L('/track', 'تتبع شحنة'), L('/cargo', 'أنواع الحمولات'), L('/heavy-transport-egypt', 'النقل الثقيل'), L('/international', 'النقل الدولي'), L('/trucks', 'أنواع الشاحنات')),
     h('nav', { class: 'lx-fc', 'aria-label': 'روابط مهمة' }, h('h4', {}, 'روابط مهمة'), h('a', { href: '/partners.html' }, 'انضم كمورد'), L('/apps', 'التطبيقات والتحميل'), L('/how-we-work', 'كيف نعمل معك'), L('/prices', 'أسعار النقل'), L('/routes', 'خطوط النقل'), L('/faq', 'أسئلة شائعة'), L('/terms', 'الشروط والأحكام'), L('/privacy', 'سياسة الخصوصية')),
     h('div', { class: 'lx-fc' }, h('h4', {}, 'واجهات ديزل'), h('p', {}, 'أربع واجهات من نفس الحساب: للعميل والسائق/الشريك والوكيل والمالك.'), L('/apps', 'افتح صفحة التطبيقات'),
-      pub.emergency_whatsapp ? waButton(pub.emergency_whatsapp, 'واتساب الشركة', `استفسار من موقع ${brand()}: `, 'btn gold') : null)),
+      coWa(pub) ? waButton(coWa(pub), 'واتساب الشركة', `استفسار من موقع ${brand()}: `, 'btn gold') : null)),
     h('p', { class: 'lx-disc' }, "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط نقل، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms."), h('div', { class: 'lx-copy' }, h('span', {}, `© ${year} ${brand()}. كل الحقوق محفوظة.`), pub.company_name ? h('span', {}, pub.company_name) : null,
       h('small', { class: 'lx-credits', dir: 'ltr' }, 'Photos: Dirgela (CC BY-SA 3.0), MENA Water Review (CC BY 4.0), CMA CGM Alexandria')));
 }
@@ -15732,7 +15739,7 @@ function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('butto
 const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); return d ? (d.startsWith('0') ? '+2' + d : d) : ''; };
 function siteDock(pub) {
   const it = (ic, t, fn) => h('button', { type: 'button', onclick: fn }, icon(ic, 22), h('span', {}, t));
-  const num = pub && (pub.emergency_whatsapp || pub.company_phone); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; const tel = '';   // UI-196 (قرار محمد ٢١ ديسمبر): مفيش مكالمات تليفون في ديزل — ولا روابط tel: في صفحات الموقع
+  const num = coWa(pub); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; const tel = '';   // UI-196 (قرار محمد ٢١ ديسمبر): مفيش مكالمات تليفون في ديزل — ولا روابط tel: في صفحات الموقع
   return h('nav', { class: 'lx-dock', 'aria-label': 'اختصارات' }, it(NAV_IC.pricing, 'احسب السعر', () => siteGo('calc')), it(IC.pin, 'تتبع شحنة', () => siteGo('track')), tel ? h('a', { href: tel, 'aria-label': 'اتصل بينا' }, icon(IC.phone, 22), h('span', {}, 'اتصال')) : null,
     wa ? h('a', { href: wa, target: '_blank', rel: 'noopener' }, icon(IC.chat, 22), h('span', {}, 'واتساب')) : null, S.account ? it(IC.user, 'حسابي', openAccount) : it(IC.user, 'دخول', () => showLogin()));
 }
@@ -16398,7 +16405,7 @@ function portalRoles() {
   return portalShell('roles', box);
 }
 function portalShell(cur, ...body) {
-  const m = S.meta, hm = PORTAL.home, { items, acctItem } = portalNav(), wa = m.settings.emergency_whatsapp; const name = hm ? hm.party.name : m.user.name;
+  const m = S.meta, hm = PORTAL.home, { items, acctItem } = portalNav(), wa = coWa(); const name = hm ? hm.party.name : m.user.name;
   const on = (k) => cur === k || (k === 'home' && cur === 'shipment' && !(hm && hm.kind === 'client')) || (k === 'trips' && cur === 'shipment') || (k === 'bols' && cur === 'bol');   // في تطبيق العميل تفاصيل الشحنة تبع «الرحلات»
   const link = ([k, l, ic, n]) => h('a', { href: '#/' + k, class: on(k) ? 'on' : '' }, icon(IC[ic], 21), h('span', {}, l), n ? h('span', { class: 'n' }, n) : null);
   const isClient = !!(hm && hm.kind === 'client');   // تطبيق العميل: الدليل واللغة والمود انتقلوا للتاب بار (اختيار المظهر فضل زي ما هو في «حسابي»)
@@ -16525,7 +16532,7 @@ function portalCreditBox() {   // رصيدك الدائن (عرض بس، مش ب
   return box;
 }
 function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صفحة الحساب في تطبيق العميل — الهيدر فيه اللوجو والاسم والصورة مع بعض
-  const m = S.meta, hm = PORTAL.home, wa = m.settings.emergency_whatsapp;
+  const m = S.meta, hm = PORTAL.home, wa = coWa();
   const ini = String(m.user.name || m.user.username || '?').trim().charAt(0);
   const head = h('div', { class: 'panel dz-acc-head' }, h('div', { class: 'dz-acc-row' },
     h('div', { class: 'dz-acc-logo' }, brandLogo('#/home')),
@@ -18692,7 +18699,7 @@ async function portalFuel() {
             h('div', { class: 'field' }, h('label', {}, 'المبلغ (ج.م) *'), wAmt),
             h('div', { class: 'field' }, h('label', {}, 'طريقة الشحن'), wMethod),
             h('div', { class: 'field' }, h('label', {}, 'مرجع التحويل'), wRef)),
-          h('label', { style: 'display:flex;gap:6px;align-items:center;margin:6px 0;font-size:.9em' }, wOk, 'تم التأكد من بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141'),
+          h('label', { style: 'display:flex;gap:6px;align-items:center;margin:6px 0;font-size:.9em' }, wOk, 'ديزل مش بتطلب تحويل لأي حساب غير المكتوب هنا — وللتأكيد كلّمنا على واتساب', coWa() ? waButton(coWa(), 'واتساب', 'تأكيد بيانات الحساب البنكي') : null),
           wErr,
           h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold', onclick: async () => {
             wErr.textContent = '';
@@ -19796,7 +19803,7 @@ async function pageFuelAdmin(main) {
     } }, 'سجّل شحن');
     return h('div', { class: 'panel' }, h('h3', {}, 'شحن المحفظة'),
       h('div', { class: 'bar', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end' }, dzFld('المبلغ (ج.م)', amount), dzFld('طريقة الدفع', method), dzFld('المرجع', ref), dzFld('التاريخ', date), dzFld('ملاحظة', note)),
-      h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px' }, ok, h('span', {}, 'أكدت بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01222244141 قبل التسجيل')),
+      h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px' }, ok, h('span', {}, 'أكدت بيانات الحساب البنكي على واتساب ديزل قبل التسجيل'), coWa() ? waButton(coWa(), 'واتساب', 'تأكيد بيانات الحساب البنكي') : null),
       h('div', { style: 'margin-top:10px' }, go));
   };
   const fillForm = (trucks) => {

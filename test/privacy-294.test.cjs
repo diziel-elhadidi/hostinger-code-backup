@@ -18,8 +18,8 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x ? ' — ' + x : '')); } else { pass++; console.log('ok ' + l); } };
 
 // ---- ١) التقنيع ----
-ok(P.maskPII('01000192313', 'phone') === '••••••313', 'تليفون: آخر ٣ أرقام بس', P.maskPII('01000192313', 'phone'));
-ok(P.maskPII('+20 100 019 2313', 'phone').endsWith('313'), 'تليفون فيه مسافات و+ يتقنّع');
+ok(P.maskPII('01000000000', 'phone') === '••••••000', 'تليفون: آخر ٣ أرقام بس', P.maskPII('01000000000', 'phone'));
+ok(P.maskPII('+20 100 000 0000', 'phone').endsWith('000'), 'تليفون فيه مسافات و+ يتقنّع');
 ok(P.maskPII('mohamed@diziel.app', 'email') === 'mo•••@diziel.app', 'إيميل: أول حرفين والنطاق', P.maskPII('mohamed@diziel.app', 'email'));
 ok(P.maskPII('29808150101234', 'id') === '••••••••••1234', 'رقم قومي: آخر ٤', P.maskPII('29808150101234', 'id'));
 ok(P.maskPII('محمد', 'name') === 'م•••', 'اسم: أول حرف بس', P.maskPII('محمد', 'name'));
@@ -27,10 +27,10 @@ ok(P.maskPII('', 'phone') === '', 'قيمة فاضية تفضل فاضية');
 ok(P.maskPII(null, 'name') === '', 'null يبقى فاضي مش «null»');
 
 // ---- ٢) الصف الكامل ----
-const row = { code: 'CD-1', name: 'محمد الهديدي', phone: '01000192313', email: 'm@x.com', national_id: '29808150101234', credit_limit: 5000 };
+const row = { code: 'CD-1', name: 'محمد الهديدي', phone: '01000000000', email: 'm@x.com', national_id: '29808150101234', credit_limit: 5000 };
 const m = P.maskRow(row);
-ok(m.name === 'م•••' && m.phone === '••••••313' && m.email === 'm•••@x.com', 'الصف بيتقنّع في نسخة');
-ok(row.name === 'محمد الهديدي' && row.phone === '01000192313', 'الأصل ما اتغيّرش');
+ok(m.name === 'م•••' && m.phone === '••••••000' && m.email === 'm•••@x.com', 'الصف بيتقنّع في نسخة');
+ok(row.name === 'محمد الهديدي' && row.phone === '01000000000', 'الأصل ما اتغيّرش');
 ok(m.credit_limit === 5000 && m.code === 'CD-1', 'الحقول غير الشخصية زي ما هي');
 
 // ---- ٣) الدور موجود في مصدر الأدوار ----
@@ -45,13 +45,13 @@ ok(P.can({ id: 2, username: 'sales1', role: 'sales' }) === false, 'السيلز 
 ok(P.can({ id: 3, username: 'admin1', role: 'admin' }) === false, 'مدير النظام ممنوع من شاشة الخصوصية (قرار محمد ١٩ ديسمبر — التضييق)');
 
 // ---- ٥) القايمة المقنّعة ----
-D.db.prepare("INSERT INTO parties(code,name,type,status,phone,national_id) VALUES('CD-1','محمد الهديدي','عميل مباشر','نشط','01000192313','29808150101234')").run();
+D.db.prepare("INSERT INTO parties(code,name,type,status,phone,national_id) VALUES('CD-1','محمد الهديدي','عميل مباشر','نشط','01000000000','29808150101234')").run();
 const list = P.parties('CD-1', 10);
-ok(list.length === 1 && list[0].phone === '••••••313' && list[0].name === 'م•••', 'قايمة الأطراف مقنّعة', JSON.stringify(list[0]));
+ok(list.length === 1 && list[0].phone === '••••••000' && list[0].name === 'م•••', 'قايمة الأطراف مقنّعة', JSON.stringify(list[0]));
 
 // ---- ٦) الكشف بسبب + سجل ----
 const out = P.reveal({ user: { id: 1, username: 'priv', role: 'privacy_officer' }, kind: 'parties', ref: 'CD-1', field: 'phone', reason: 'مراجعة شكوى العميل', ip: '127.0.0.1' });
-ok(out.ok === true && out.value === '01000192313', 'الكشف بيرجّع القيمة الكاملة للمسؤول');
+ok(out.ok === true && out.value === '01000000000', 'الكشف بيرجّع القيمة الكاملة للمسؤول');
 const log = D.db.prepare('SELECT * FROM privacy_reveal').all();
 ok(log.length === 1 && log[0].username === 'priv' && log[0].field === 'phone' && log[0].reason.includes('شكوى'), 'الكشف اتسجل في privacy_reveal', JSON.stringify(log[0]));
 const adm = P.reveal({ user: { id: 3, username: 'admin1', role: 'admin' }, kind: 'parties', ref: 'CD-1', field: 'phone', reason: 'مراجعة شكوى — الأدمن' });
@@ -79,3 +79,4 @@ ok(threw, 'حقل مش شخصي ما يتكشفش من شاشة الخصوصية
   console.log('\n' + pass + ' ناجح، ' + fail + ' فاشل');
   process.exit(fail ? 1 : 0);
 })();
+
