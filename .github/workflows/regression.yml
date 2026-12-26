@@ -4,6 +4,10 @@ name: regression-sweep
 # 2026-12-24 (قرار محمد): كان push على ["**"] فولّد ١٧٠٣ ران ووصل استهلاك الدقايق لحد الحساب
 # (GitHub Free: ٢٠٠٠ دقيقة/شهر للريبو الخاص) ووقّف تشغيل الـrunner بالفواتير.
 # التيستات بقت على فروع النشر/التيست بس — مش كل فرع.
+# 2026-12-27 (قرار main): workflow_dispatch موجود أصلًا — السويب يتشغّل بالإيد على أي فرع وقت النشر.
+# اتضاف نمط فروع النشر (deploy/** و batch-*/**) عشان فرع النشرة يتقاس قبل النشر.
+# fix/** **مش** متضاف: كل push عليه = ران كامل بمدة تصل ٤٠ دقيقة، وده اللي ولّد حادثة الـ١٧٠٣ ران.
+# و concurrency بيلغي الران القديم على نفس الفرع عشان الدقايق ماتتراكمش.
 on:
   push:
     branches:
@@ -11,9 +15,15 @@ on:
       - fix-suite-empty-db
       - release
       - 'prod-*'
+      - 'deploy/**'
+      - 'batch-*/**'
   pull_request:
     branches: [colloquial-v3]
   workflow_dispatch:
+
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
