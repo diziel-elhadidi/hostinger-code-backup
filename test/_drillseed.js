@@ -116,9 +116,19 @@ function tableCount(file) {
 // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:١٢ص — (ج)): القالب بيتبنى من **مخطط برود الفاضي** —
 // جداول وأعمدة وindexes بس، صفر صفوف. مفيش قراءة من private-backups ولا أي باك أب، ومفيش نسخ ولا scrub.
 const SCHEMA_FILE = path.join(__dirname, 'prod-schema-1226.sql');
-// ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٤٥ص): ملف ترحيل approved_by2 منفصل عن mig-schema، ولازم يتطبّق على القالب كمان
-// عشان القالب يطابق شكل برود بعد الترحيل (٨ أعمدة من mig-schema + ١ من ملف الحسابات = ٩).
-const MIGRATIONS = ['mig-schema-1226.sql', '2026-12-25-owner-accounts-approved-by2.sql'];
+// ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٤٦ص): القايمة دي = **ملفات النشرة بالترتيب**، مش «الملف اللي افتكرناه».
+// قبل كده كانت مكتوبة بالاسم (mig-schema بس) فـapproved_by2 اللي في ملف منفصل فات، والقالب بنى على سكيما ناقصة عمود.
+// أي ملف هنا مش موجود على القرص ⇒ MIGRATION_MISSING <file> والقالب مايتبنيش (مفيش سكوت).
+// خارج القايمة بقصد: 20261225-gl-fin-audit-triggers.sql (خارج النشرة — موافقة لوحدها) و
+// 20261225-snapshot-trip-rates.sql (متجاوَز: بيعمل INSERT في op_split ⇒ القالب مايبقاش صفر صفوف؛ اتقسم لـmig-op-split + mig-snapshot-trip-rates-1226).
+const MIGRATIONS = [
+  'mig-op-split-1226.sql',                      // ١) جدول op_split
+  'mig-schema-1226.sql',                        // ٢) ٤ جداول + ٤ indexes + ٨ أعمدة
+  'mig-ratios-cases-1226.sql',                  // ٣) نسب sales_layer.cases (UPDATE — صفر أثر على قالب فاضي)
+  'mig-snapshot-trip-rates-1226.sql',           // ٤) صفر SQL (الشق الجدولي في mig-op-split)
+  '2026-12-25-owner-accounts-approved-by2.sql', // ٥) owner_pay_accounts.approved_by2
+];
+const MIGRATIONS_TAG = MIGRATIONS.join(',');
 
 function buildFromSchema(target) {
   let DatabaseSync = null;
@@ -129,7 +139,11 @@ function buildFromSchema(target) {
     db.exec(fs.readFileSync(SCHEMA_FILE, 'utf8'));
     for (const m of MIGRATIONS) {
       const mp = path.join(__dirname, '..', 'migrations', m);
-      if (!fs.existsSync(mp)) continue;
+      if (!fs.existsSync(mp)) {   // ٢٦ ديسمبر ٢٠٢٦: مفيش سكوت — ملف ترحيل ناقص = فشل صريح
+        try { db.close(); } catch (x) {} db = null;
+        try { fs.rmSync(target, { force: true }); } catch (x) {}
+        return { ok: false, reason: 'MIGRATION_MISSING ' + m };
+      }
       const txt = fs.readFileSync(mp, 'utf8');
       const clean = txt.split('\n').filter((l) => !/^\s*--/.test(l)).join('\n');   // تعليقات السطور بتتكسر قبل التقسيم
       try { db.exec(clean); } catch (e0) {
@@ -148,10 +162,19 @@ function buildFromSchema(target) {
 
 function ensureTemplate(opts) {
   const o = opts || {};
-  try { if (!o.force && fs.existsSync(TEMPLATE)) { const age = Date.now() - fs.statSync(TEMPLATE).mtimeMs; if (age < MAX_TEMPLATE_AGE_MS) return { template: TEMPLATE, reused: true, empty: true, tables: tableCount(TEMPLATE) }; } } catch (e) {}
+  // ٢٦ ديسمبر ٢٠٢٦: إعادة الاستخدام مشروطة كمان إن القالب اتبنى بنفس قايمة الترحيلات الحالية —
+  // قالب قديم (<ساعة) بقايمة قديمة كان هيتعاد استخدامه بصمت ويرجّعنا لنفس الغلط.
+  try {
+    if (!o.force && fs.existsSync(TEMPLATE)) {
+      const age = Date.now() - fs.statSync(TEMPLATE).mtimeMs;
+      let tag = null; try { tag = fs.readFileSync(TEMPLATE + '.migrations', 'utf8').trim(); } catch (e) {}
+      if (age < MAX_TEMPLATE_AGE_MS && tag === MIGRATIONS_TAG) return { template: TEMPLATE, reused: true, empty: true, tables: tableCount(TEMPLATE) };
+    }
+  } catch (e) {}
   try { fs.rmSync(TEMPLATE, { force: true }); } catch (e) {}
   const r = buildFromSchema(TEMPLATE);
   if (!r.ok || !fs.existsSync(TEMPLATE)) return { template: null, reason: r.reason || 'فشل بناء القالب' };
+  try { fs.writeFileSync(TEMPLATE + '.migrations', MIGRATIONS_TAG); } catch (e) {}
   return { template: TEMPLATE, source: 'prod-schema-1226.sql + ' + MIGRATIONS.join(','), empty: true, rows: r.rows, tables: tableCount(TEMPLATE) };
 }
 
@@ -166,4 +189,4 @@ function seedDrill(dd, template) {
 
 function dropTemplate() { try { fs.rmSync(TEMPLATE, { force: true }); } catch (e) {} }
 
-module.exports = { ensureTemplate, buildFromSchema, seedDrill, dropTemplate, latestBackup, tableCount, scrub, TEMPLATE, SCHEMA_FILE, DRILL_ROOT };
+module.exports = { ensureTemplate, buildFromSchema, seedDrill, dropTemplate, latestBackup, tableCount, scrub, TEMPLATE, SCHEMA_FILE, DRILL_ROOT, MIGRATIONS, MIGRATIONS_TAG };
