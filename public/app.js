@@ -6846,7 +6846,7 @@ function custodyAckCard(s) {
   const save = async () => { err.textContent = '';
     try { await api('settings', { method: 'PUT', body: { custody_client_ack_mode: mode.value, custody_client_ack_signer: signer.value, custody_client_ack_gate: gate.checked, custody_client_ack_decided: true } }); S.meta = await api('meta'); toast('تم حفظ مسار إقرار العهدة'); route(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
   return h('div', { class: 'panel' }, h('h4', {}, 'إقرار العميل على العهدة (بوابة التحرك من التحميل)'),
-    decided ? null : h('div', { class: 'asst-chk warn' }, 'المسار الافتراضي مؤقت لحد قرار محمد (القرار ٧): إلكتروني من التطبيق، والعميل أو المفوَّض. لما تقرر، اختار من تحت واضغط حفظ — والاختيار ده بيقفل السؤال.'),
+    decided ? null : h('div', { class: 'asst-chk warn' }, 'قرار محمد ٢٦ ديسمبر: الاتنين شغالين — إلكتروني (الافتراضي، بتأكيد العميل) ونقدي لما الدفع نقدي. تقدر تغيّر الاختيار من تحت وتحفظ.'),
     h('div', { class: 'grid' },
       h('div', { class: 'field' }, h('label', {}, 'مسار إقرار العميل'), mode),
       h('div', { class: 'field' }, h('label', {}, 'مين يقر'), signer),

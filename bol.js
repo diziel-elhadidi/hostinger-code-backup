@@ -649,11 +649,12 @@ function vatBaseCheck(snap, opCode) {
 
 // أسباب قفل الطباعة (print-gate): كل سبب + مين مسؤول عنه
 // قرار محمد ١٠ ديسمبر: قفل «القيمة المعلنة» جاهز في الكود ومطفي لحد ما الخانة تتفعّل.
-// التفعيل بمفتاح settings.bol_declared_value_gate = "on" (أي شيء آخر أو غياب المفتاح = مطفي).
+// قرار محمد ٢٦ ديسمبر (268427289): القفل **مفعّل افتراضيًا** — الغياب = شغال. الإطفاء بمفتاح صريح off.
 function declaredValueGateOn() {
-  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_declared_value_gate'").get(); if (!r) return false;
+  try { const r = db.prepare("SELECT v FROM settings WHERE k='bol_declared_value_gate'").get(); if (!r) return true;
     let v = r.v; try { v = JSON.parse(v); } catch (e) {}
-    return v === 'on' || v === true || v === 1; } catch (e) { return false; }
+    if (v === 'off' || v === false || v === 0) return false;
+    return v === 'on' || v === true || v === 1; } catch (e) { return true; }
 }
 // قرار محمد 2026-12-15: لا تحميل بدون توقيع السائق على إقرار التضامن — والبوابة مقفولة افتراضيًا
 // لحد ما شاشة التحميل تطلب التوقيع، والفتح بإعداد bol_driver_joint_sig_gate.
