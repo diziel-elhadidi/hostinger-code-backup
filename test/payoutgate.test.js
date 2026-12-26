@@ -57,11 +57,15 @@ settings.payout_gate_mode = 'block';
 const e3 = P.enforce('OP-1', { username: 'ops1', role: 'operations' }, { payout_override: 'شغل متعاقد عليه' });
 ok(e3.ok === false, 'سبب مكتوب من غير دور مالي مايفكش المنع');
 
-const sv = P.saveMode({ mode: 'warn' }, { username: 'admin' });
+// ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٠٨ص): حفظ الوضع بقى تحت paygateauth.canChange — القايمة الافتراضية [٣، ١٥٩].
+const sv = P.saveMode({ mode: 'warn' }, { id: 3, username: 'admin' });
 same(sv.mode, 'warn', 'حفظ وضع البوابة');
 same(P.mode(), 'warn', 'القراءة من الإعدادات');
-let err = null; try { P.saveMode({ mode: 'x' }, {}); } catch (e) { err = e.message; }
+let err = null; try { P.saveMode({ mode: 'x' }, { id: 3 }); } catch (e) { err = e.message; }
 ok(err && /block/.test(err), 'وضع غير معروف مرفوض');
+let err403 = null; try { P.saveMode({ mode: 'off' }, { id: 77, role: 'admin', username: 'adm77' }); } catch (e) { err403 = e; }
+ok(err403 && err403.status === 403, 'admin مش في القايمة ⇒ ٤٠٣ (paygateauth.canChange)');
+ok(String(settings.payout_gate_mode) === 'warn', 'ومفيش حفظ للوضع بعد الرفض');
 
 try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { }
 console.log(fails ? `\nFAIL ${fails}` : '\nOK payoutgate all checks');

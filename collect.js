@@ -23,7 +23,7 @@ function DB() {
 }
 
 // الحدود الافتراضية — بتتحفظ مرة واحدة في settings.collect، وبعدها الكود بيقرا من الإعدادات بس
-const DEFAULTS = { service_stop_mode: 'warn', service_stop_days: 30, service_stop_min_amount: 0, rate_window_months: 6 };
+const DEFAULTS = { service_stop_mode: 'block', service_stop_days: 30, service_stop_min_amount: 0, rate_window_months: 6 };   // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٠٨ص): الافتراضي منع مش تحذير
 const MODES = ['warn', 'block', 'off'];
 function cfg() {
   const x = DB();
@@ -359,7 +359,12 @@ async function route(ctx) {
   if (method === 'GET' && p[1] === 'ops') { send(res, 200, ops(q.get('period'), q.get('nodue') === '1')); return true; }
   if (method === 'GET' && p[1] === 'status') { send(res, 200, status(q.get('party') || null)); return true; }
   if (method === 'GET' && p[1] === 'settings') { send(res, 200, { settings: cfg() }); return true; }
-  if (method === 'POST' && p[1] === 'settings') { if (!isMoney(u)) throw forbid('حدود إيقاف الخدمة للمالية بس'); const b = await readBody(req); send(res, 200, guardFn(() => saveSettings(b, u))); return true; }
+  if (method === 'POST' && p[1] === 'settings') { if (!isMoney(u)) throw forbid('حدود إيقاف الخدمة للمالية بس'); const b = await readBody(req);
+    // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٠٨ص): وضع إيقاف الخدمة مفتاح بوابة — paygateauth.canChange (٣ و١٥٩) وإلا ٤٠٣ + تدقيق.
+    if (b && b.service_stop_mode != null && !require('./paygateauth').canChange(u)) {
+      try { require('./db').audit((u && u.username) || 'system', 'pay_gate_mode_denied', 'settings', 'service_stop_mode', { role: (u && u.role) || null, user_id: Number(u && u.id) || null }); } catch (e) { }
+      throw forbid('وضع إيقاف الخدمة لمحمد أو المصرّح له بس (pay_gate_mode_authorized)');
+    } send(res, 200, guardFn(() => saveSettings(b, u))); return true; }
   return false;
 }
 

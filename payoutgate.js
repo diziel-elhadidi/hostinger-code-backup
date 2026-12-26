@@ -125,6 +125,12 @@ function enforce(opCode, u, input) {
 }
 
 function saveMode(body, u) {
+  // ٢٦ ديسمبر ٢٠٢٦ (قرار محمد ٢:٠٨ص): وضع بوابة الصرف تحت paygateauth.canChange — حتى لو مفيش راوت بينادي الدالة دلوقتي.
+  { const _s0 = DB().getSettings() || {};
+    if (!require('./paygateauth').canChangeFor(u, _s0)) {
+      try { require('./db').audit((u && u.username) || 'system', 'pay_gate_mode_denied', 'settings', KEY, { role: (u && u.role) || null, user_id: Number(u && u.id) || null }); } catch (e) { }
+      const e3 = new Error('وضع بوابة الصرف لمحمد أو المصرّح له بس (pay_gate_mode_authorized)'); e3.status = 403; throw e3;
+    } }
   const v = String((body && body.mode) || '').trim().toLowerCase();
   if (!MODES.includes(v)) throw new Error('الوضع لازم يكون block أو warn أو off');
   const s = DB().getSettings() || {};
