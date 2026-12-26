@@ -1,4 +1,4 @@
--- 2026-12-26: مخطط الإصدار — 4 جداول + 4 indexes + 7 أعمدة (بدون أي داتا)
+-- 2026-12-26: مخطط الإصدار — 6 جداول + 4 indexes + 8 أعمدة (بدون أي داتا)
 CREATE TABLE IF NOT EXISTS payment_receipts(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   receipt_no TEXT NOT NULL UNIQUE,
@@ -45,3 +45,11 @@ ALTER TABLE operations ADD COLUMN dwell_fee_approved_at TEXT;
 ALTER TABLE supplier_change_requests ADD COLUMN decision_note TEXT;
 ALTER TABLE trucks ADD COLUMN trailer_plate TEXT;
 ALTER TABLE trucks ADD COLUMN trailer_exp TEXT;
+
+-- ٢٦ ديسمبر ٢٠٢٦ (أمر main بعد مراجعة كلود — البند ٤): الجدولان اللي licgate بيعملهم وقت التشغيل
+-- (docs_gate_approved في cacheEnsure · license_alert_log في ensureTable) بيدخلوا الترحيل،
+-- عشان القالب والبرود يبقوا بنفس السكيما قبل أي إقلاع. الـCREATE TABLE IF NOT EXISTS في licgate بيفضل زي ما هو (no-op).
+CREATE TABLE IF NOT EXISTS docs_gate_approved (entity TEXT NOT NULL, code TEXT NOT NULL, kind TEXT NOT NULL, at TEXT, PRIMARY KEY (entity, code, kind));
+CREATE TABLE IF NOT EXISTS license_alert_log (
+    day TEXT NOT NULL, kind TEXT NOT NULL, code TEXT NOT NULL, field TEXT, days INTEGER, exp TEXT, level TEXT, at TEXT NOT NULL,
+    PRIMARY KEY (day, kind, code, field));

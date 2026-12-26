@@ -26,6 +26,20 @@ ok(r2.status !== 0 && /PREDEPLOY_BACKUP_FAIL source-missing/.test(r2.stdout), '�
 const r3 = run({ SRC_DB: src, OUT_ROOT: out, MIN_BYTES: '104857600' });
 ok(r3.status !== 0 && /PREDEPLOY_BACKUP_FAIL small=/.test(r3.stdout), 'نسخة أصغر من الحد ⇒ فشل معلن', r3.status + ' ' + r3.stdout);
 
+// ٢٦ ديسمبر ٢٠٢٦ (أمر main بعد مراجعة كلود — البند ٥): مفيش cp fallback خالص.
+const shSrc = fs.readFileSync(SH, 'utf8');
+ok(!/\|\|\s*cp -p/.test(shSrc) && !/^\s*cp -p "\$SRC_DB"/m.test(shSrc), 'مفيش cp fallback في السكربت (نسخة مقطوعة ممنوعة)',
+  shSrc.split('\n').filter((l) => /cp -p/.test(l)).join(' | '));
+const fake = fs.mkdtempSync(path.join(os.homedir(), '.dz-fakebin-'));   // /tmp على السيرفر noexec — الفيك لازم يكون في الهوم
+fs.writeFileSync(path.join(fake, 'sqlite3'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+const out2 = path.join(T, 'backups2');
+const r4 = run({ SRC_DB: src, OUT_ROOT: out2, MIN_BYTES: '1', PATH: fake + ':' + process.env.PATH });
+const d2 = fs.existsSync(out2) ? fs.readdirSync(out2).filter((d) => /^predeploy-abc1234-/.test(d)) : [];
+const copied = d2.length ? fs.existsSync(path.join(out2, d2[0], 'app.db')) : false;
+ok(r4.status !== 0 && /PREDEPLOY_BACKUP_FAIL/.test(r4.stdout) && !copied,
+  '.backup بيفشل ⇒ فشل معلن ومفيش نسخة بـcp', r4.status + ' ' + r4.stdout + ' copied=' + copied);
+try { fs.rmSync(fake, { recursive: true, force: true }); } catch (e) {}
+
 const gate = fs.readFileSync(path.join(ROOT, 'scripts', 'predeploy-gate.sh'), 'utf8');
 const iSnap = gate.indexOf('predeploy-snapshot.sh');
 const iDeploy = gate.indexOf('bash "$REPO/ops/deploy-guarded.sh"');

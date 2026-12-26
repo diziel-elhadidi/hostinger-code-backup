@@ -21,11 +21,11 @@ DIR="$OUT_ROOT/predeploy-$SHA-$TS"
 mkdir -p "$DIR" || { echo "PREDEPLOY_BACKUP_FAIL mkdir $DIR"; exit 1; }
 
 DST="$DIR/app.db"
-if command -v sqlite3 >/dev/null 2>&1; then
-  sqlite3 "$SRC_DB" ".backup '$DST'" >/dev/null 2>&1 || cp -p "$SRC_DB" "$DST" 2>/dev/null
-else
-  cp -p "$SRC_DB" "$DST" 2>/dev/null
-fi
+# ٢٦ ديسمبر ٢٠٢٦ (أمر main بعد مراجعة كلود — البند ٥): مفيش cp fallback خالص.
+#   السبب: cp على قاعدة شغالة ممكن يطلع نسخة مقطوعة، والسكربت كان بيرجّع نجاح عليها.
+#   دلوقتي: مفيش sqlite3، أو .backup فشل ⇒ فشل معلن وخرج غير صفر، والبوابة بتمنع النشر.
+command -v sqlite3 >/dev/null 2>&1 || { echo "PREDEPLOY_BACKUP_FAIL no-sqlite3 (no cp fallback: a copy of a live db can be torn)"; exit 1; }
+sqlite3 "$SRC_DB" ".backup '$DST'" >/dev/null 2>&1 || { echo "PREDEPLOY_BACKUP_FAIL backup-failed (no cp fallback: a copy of a live db can be torn)"; exit 1; }
 [ -s "$DST" ] || { echo "PREDEPLOY_BACKUP_FAIL empty $DST"; exit 1; }
 
 SZ=$(stat -c %s "$DST" 2>/dev/null || echo 0)
