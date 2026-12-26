@@ -1,7 +1,7 @@
 'use strict';
 // ops/load-check.js — فحص تحميل: require لكل ملف وحدة في الجذر و ops/ و monitor/ و templates/.
 // السبب (٢٥ ديسمبر ٢٠٢٦): دمج proof-builds-batch2 شال تعريف sourceManifest وساب التصدير،
-// فـ require('./backuparchive') بقى بيرمي ReferenceError عند التحميل — ومسار النسخ الاحتياطي وقف بالكامل.
+// فـ الاستدعاء القديم لـ backuparchive بقى بيرمي ReferenceError عند التحميل — ومسار النسخ الاحتياطي وقف بالكامل.
 //   node ops/load-check.js        # خروج ١ لو أي ملف رمى ReferenceError/SyntaxError
 // نسخة ٢: require جوه نفس العملية (أسرع بكتير من spawn) مع مسح require.cache بين كل ملف.
 const fs = require('fs');
