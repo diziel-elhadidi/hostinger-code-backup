@@ -1992,10 +1992,6 @@ CREATE TABLE IF NOT EXISTS "operations" (
   stage_review_stage TEXT,
   stage_override_stages TEXT,
   stage_override_at TEXT,
-  load_started_at TEXT,
-  unload_arrived_at TEXT,
-  unload_started_at TEXT,
-  unload_done_at TEXT,
   moving_to_load_at TEXT,
   odo_start REAL,
   odo_end REAL,
@@ -5022,9 +5018,6 @@ CREATE TABLE IF NOT EXISTS owner_recovery_requests_v2 (
   id INTEGER PRIMARY KEY AUTOINCREMENT, method TEXT NOT NULL, code_id INTEGER,
   requested_at TEXT NOT NULL, activate_at TEXT NOT NULL, status TEXT NOT NULL,
   ip TEXT, activated_at TEXT, finished_at TEXT, note TEXT);
-CREATE TABLE IF NOT EXISTS owner_recovery_email (
-  id INTEGER PRIMARY KEY, email TEXT NOT NULL, verified_at TEXT,
-  token_hash TEXT, sent_at TEXT, set_by TEXT);
 -- من paymentreceipts.js — إيصالات الدفع
 CREATE TABLE IF NOT EXISTS payment_receipts(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
