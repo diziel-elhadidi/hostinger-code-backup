@@ -1176,7 +1176,12 @@ function rewriteTestFilter(sql) {
     let i = r.nameEnd, alias = r.tbl, consume = 0;
     const m = /^\s+(?:as\s+)?([A-Za-z_][A-Za-z0-9_]*)/i.exec(text.slice(i));
     if (m && !_ALIAS_STOP.has(m[1].toLowerCase())) { alias = m[1]; consume = m[0].length; }
-    out += text.slice(last, r.kwAt) + r.kw + ' (SELECT * FROM ' + r.tbl + ' WHERE ' + TEST_FILTER_SQL + ') ' + alias;
+    // 2026-12-27 (قرار main بعد ران 6466f44b): الـsubquery كان بيفقد rowid فأي استعلام فيه rowid بيرمي
+    // «no such column: rowid» (stages.js · apps.js · backupx.js). التفريع هنا على وجود rowid في نص الاستعلام نفسه:
+    // لو موجود نمرّره صريح، ولو مش موجود منضيفش أي عمود زيادة عشان شكل الصفوف ما يتغيّرش.
+    const _needRowid = /\browid\b/i.test(text);
+    const _proj = r.tbl + '.*' + (_needRowid ? ', ' + r.tbl + '.rowid AS rowid' : '');
+    out += text.slice(last, r.kwAt) + r.kw + ' (SELECT ' + _proj + ' FROM ' + r.tbl + ' WHERE ' + TEST_FILTER_SQL + ') ' + alias;
     last = i + consume;
   }
   return out + text.slice(last);
