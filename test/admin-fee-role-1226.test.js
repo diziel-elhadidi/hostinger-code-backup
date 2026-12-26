@@ -76,6 +76,36 @@ const put = (cookie, body) => H.call('PUT', '/api/settings/admin-fee', { cookie,
   try { TS.setOverride(op, { admin_fee_pct: 0.07, diesel_margin_pct: 0.2, agent_commission_pct: 0.02, reason: 'اتفاق خاص' }, { username: 'own1226', role: 'admin' }); } catch (e) { console.log('WARN override: ' + e.message); }
   ok(near(INV.adminRateFor(op), 0.07), 'تجاوز النقلة بيغلب الإعداد (0.07)', INV.adminRateFor(op));
 
+
+  // ---- ٩) أي مفتاح تاني في نفس الطلب = رفض، وصفر صفوف اتغيّرت ----
+  const _snapSettings = JSON.stringify(D.db.prepare("SELECT k,v FROM settings ORDER BY k").all());
+  const r7 = await put(cAcc, { admin_fee_pct: 0.04, vat_rate: 0.2 });
+  ok(r7.status === 400, 'acc_mgr + مفتاح تاني = 400 ومفيش كتابة', { status: r7.status, body: String(r7.body).slice(0, 160) });
+  ok(JSON.stringify(D.db.prepare("SELECT k,v FROM settings ORDER BY k").all()) === _snapSettings, 'جدول settings ما اتغيّرش بالحرف بعد الطلب المرفوض');
+
+  // ---- ١٠) accountant: صفر صفوف اتغيّرت ----
+  const _s2 = JSON.stringify(D.db.prepare("SELECT k,v FROM settings ORDER BY k").all());
+  const r8 = await put(cAcct, { admin_fee_pct: 0.11 });
+  ok(r8.status === 403, 'accountant = 403', r8.status);
+  ok(JSON.stringify(D.db.prepare("SELECT k,v FROM settings ORDER BY k").all()) === _s2, 'accountant ماغيّرش أي صف في settings');
+
+  // ---- ١١) ترتيب الأولويات كامل: نقلة > حالة > إعداد > ٣٪ ----
+  D.setSetting('admin_fee_pct', 0.04);
+  { const stx = D.getSettings() || {}; const prx = Object.assign({}, stx.pricing || {}); const lx = Object.assign({}, prx.sales_layer || {});
+    const cx = Object.assign({}, lx.cases || {}); cx.single = Object.assign({}, cx.single || {}, { admin_pct: 0.06 }); lx.cases = cx; prx.sales_layer = lx; D.setSetting('pricing', prx); }
+  ok(near(PL.ratesFor('single').admin_pct, 0.06), 'الحالة (cases) تغلب الإعداد', PL.ratesFor('single').admin_pct);
+  ok(near(INV.adminRateFor(op), 0.07), 'تجاوز النقلة يغلب الحالة والإعداد', INV.adminRateFor(op));
+  try { TS.clearOverride(op); } catch (e) { console.log('WARN clear: ' + (e && e.message)); }
+  const st2 = D.getSettings() || {};
+  const pr2 = Object.assign({}, st2.pricing || {});
+  const l2 = Object.assign({}, pr2.sales_layer || {});
+  const c2 = Object.assign({}, l2.cases || {}); delete c2.single; l2.cases = c2; pr2.sales_layer = l2;
+  D.setSetting('pricing', pr2);
+  ok(near(PL.ratesFor('single').admin_pct, 0.04), 'من غير تجاوزات ⇒ الإعداد (0.04)', PL.ratesFor('single').admin_pct);
+  D.db.prepare("DELETE FROM settings WHERE k='admin_fee_pct'").run();
+  try { D.bump(); } catch (e) { }
+  ok(near(PL.ratesFor('single').admin_pct, 0.03), 'من غير أي إعداد ⇒ ٣٪ الافتراضي', PL.ratesFor('single').admin_pct);
+
   console.log('TOTAL ok=' + pass + ' fail=' + fail);
   process.exit(fail ? 1 : 0);
 })();

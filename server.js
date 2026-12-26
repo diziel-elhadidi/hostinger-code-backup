@@ -3559,6 +3559,10 @@ const SETTINGS_NOT_SAVED = [];
       throw forbid('نسبة الرسوم الإدارية للمالك أو مدير الحسابات فقط — الدور «' + String(u.role || '') + '» مش مسموح.');
     }
     const b = await readBody(req);
+    // أي مفتاح تاني في الـbody = رفض صريح قبل أي كتابة (مفيش كتابة جزئية ولا تجاهل صامت)
+    { const _keys = Object.keys(b || {}).filter((k) => k !== 'account_password');
+      const _bad = _keys.filter((k) => k !== 'admin_fee_pct' && k !== 'value');
+      if (_bad.length) { try { D.audit(u.username, 'settings_admin_fee_denied_keys', 'settings', _bad.slice(0, 5).join(','), { role: String(u.role || ''), keys: _bad }); } catch (e) {} throw bad('المسار ده بيكتب نسبة الرسوم الإدارية بس — مفاتيح مرفوضة: ' + _bad.join(' · ') + '. مفيش أي حاجة اتغيرت.'); } }
     const raw = b && (b.admin_fee_pct != null ? b.admin_fee_pct : b.value);
     const v = (typeof raw === 'number' || (typeof raw === 'string' && raw.trim() !== '')) && Number.isFinite(+raw) ? +raw : NaN;
     if (!(v >= 0 && v <= 0.5)) throw bad('المصاريف الإدارية على العميل: اكتب نسبة من 0 لـ 0.5 (مثال 0.03 يعني 3%)');
