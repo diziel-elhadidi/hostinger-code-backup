@@ -3,11 +3,10 @@
 // قرار محمد ٢٦ ديسمبر ٢٠٢٦ ٢:٢٧م (تليجرام 264432840): «مش عاوز رقم تلفون يظهر في اي صفحة … كله ايميلات وواتس اب».
 // وزرار الواتساب مسموح — محمد: «نسيبه عادي».
 // الفحص على مصدر الواجهة (من غير متصفح): نص الصفحات الظاهر + روابط tel: + أرقام مكتوبة في سكربتات الصفحات.
-// الاستثناء الموثّق الوحيد: 01012345678 — مثال شكل الرقم في placeholder/رسالة تحقق، مش رقم شركة.
+// قرار محمد ٢٦ ديسمبر (بعد ٥:١٢م): الأمثلة تتشال كمان — صفر رقم موبايل مصري في أي ملف تحت public/، بلا استثناء.
 const N = require('./_named')('UI-190');
 const fs = N.fs, path = N.path;
 const PUB = path.join(N.ROOT, 'public');
-const EXAMPLE = '01012345678';
 
 function walk(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -43,12 +42,12 @@ for (const p of pages) {
 }
 N.ok(shown.length === 0, 'مفيش رقم موبايل ظاهر في نص أي صفحة', shown.slice(0, 6).join(' · '));
 
-// (٣) أرقام مكتوبة جوه سكربتات الصفحات — ممنوع غير المثال الموثّق
+// (٣) صفر رقم موبايل مصري في أي ملف تحت public/ — بلا استثناء للأمثلة
 const lit = [];
-for (const p of pages) {
-  for (const m of (digitsOf(read(p)).match(/(?<!\d)0?1[0125]\d{8}(?!\d)/g) || [])) if (m !== EXAMPLE) lit.push(rel(p) + ':' + m);
+for (const p of all.filter((x) => /\.(html?|js|cjs)$/i.test(x))) {
+  for (const m of (digitsOf(read(p)).match(/(?<!\d)0?1[0125]\d{8}(?!\d)/g) || [])) lit.push(rel(p) + ':' + m);
 }
-N.ok(lit.length === 0, 'مفيش رقم موبايل مكتوب في سكربت صفحة (غير المثال ' + EXAMPLE + ')', lit.slice(0, 6).join(' · '));
+N.ok(lit.length === 0, 'صفر رقم موبايل مصري في أي ملف تحت public/ (بلا استثناء)', [...new Set(lit)].slice(0, 8).join(' · '));
 
 // (٤) زرار الواتساب مسموح — وبيفتح واتساب فعلًا، والرقم من الإعدادات مش مكتوب في الصفحة
 const hw = read(path.join(PUB, 'how-we-work.html'));
