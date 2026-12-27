@@ -37,11 +37,12 @@ const rows = [
   { id: 'G-4', name: 'تيست مش موجود', status: 'مرفوع على فرع', evidence: 'test/ghost.test.js', lastMove: '' },
   { id: 'G-5', name: 'تيست فاشل', status: 'مقفول', evidence: 'test/fail.test.js', lastMove: '' },
   { id: 'G-6', name: 'تيست محجوب', status: 'مقفول', evidence: 'test/skip.test.js', lastMove: '' },
-  { id: 'G-7', name: 'حالة بره القايمة', status: 'خلصان', evidence: 'test/pass.test.js', lastMove: '' },
+  { id: 'G-7', name: 'ادعاء إنجاز بصيغة مش من القايمة', status: 'اتصلح ومنشور', evidence: 'test/pass.test.js', lastMove: '' },
   { id: 'G-8', name: 'مستبعد بلا سبب', status: 'مستبعد', evidence: '', lastMove: '' },
   { id: 'G-9', name: 'مستبعد بسبب مكتوب', status: 'مستبعد', evidence: '', lastMove: 'قرار محمد ١٩/١٢: البند اتلغى لعدم الحاجة' },
   { id: 'G-10', name: 'شغال مش متقدم', status: 'شغال', evidence: '', lastMove: '' },
-  { id: 'G-11', name: 'تيست شل', status: 'مقفول', evidence: 'test/shell.test.sh أخضر', lastMove: '' }
+  { id: 'G-11', name: 'تيست شل', status: 'مقفول', evidence: 'test/shell.test.sh أخضر', lastMove: '' },
+  { id: 'G-12', name: 'صف مفتوح بحالة مش من القايمة', status: 'محتاج بناء', evidence: '', lastMove: '' }
 ];
 
 const snap = path.join(tmp, 'snap.json');
@@ -75,6 +76,8 @@ ok(!(rep.failures || []).some((f) => f.id === 'G-10'), '«شغال» مش محت
 ok((rep.passes || []).some((p) => p.id === 'G-1'), 'الصف السليم عدّى (G-1)', rep.counts);
 ok((rep.passes || []).some((p) => p.id === 'G-9'), 'المستبعد بسبب عدّى (G-9)');
 ok(rep.counts.fail === 7, 'عدد الفاشل بالظبط 7', rep.counts.fail);
+ok(!(rep.failures || []).some((f) => f.id === 'G-12'), 'صف مفتوح بحالة مش من القايمة مش في الفشل (سكوب الحارس على ادعاء الإنجاز)', (rep.failures || []).map((f) => f.id));
+ok(rep.counts.openSkipped === 1, 'عدد الحالات المش معروفة بيتطبع (openSkipped=1)', rep.counts);
 ok((rep.passes || []).some((p) => p.id === 'G-11'), 'تيست شل (.test.sh) بيتشغل بالـbash ويعدّي (G-11)', rep.counts);
 
 const strict = run(['--from-json', snap, '--repo', fake, '--strict', '--json']);
