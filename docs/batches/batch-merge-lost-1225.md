@@ -147,3 +147,95 @@
 **اللي ده معناه:** قاعدة «الملف عند الدمج بقى نسخة الأب التاني بالحرف» **مش هي بصمة الفقد**. الحالة المؤكدة (`f9676729`) مش في الجدول ده أصلاً، لأن الدمج عمل **حل تعارض بنفسه** (نسخة الدمج مش نسخة أي أب) — والفقد حصل جوه الحل. يعني الفحص لازم يتوسّع للحلول اليدوية، مش للنسخ بالحرف.
 
 **الحكم النهائي لكل صف يحتاج كلود:** الأرقام فوق ميكانيكية؛ تحديد «مقصود ولا فقد» في الصفوف اللي فيها `missing > 0` محتاج نظرة على السطر نفسه (أول سطر ضايع مذكور في العمود الأخير).
+
+---
+
+## ٦) الجرد الصح: دمجات فيها **حل تعارض يدوي** (نسخة الدمج مختلفة عن الأبين)
+
+الفحص: كل الدمجات على السلسلة الأولى من `6466f44b` (١٣٣ دمج) × الملفات: `public/app.js` · `server.js` · كل `.js` أكبر من ٥٠٠ سطر عند `6466f44b`.
+الشرط: `blob(الدمج) ≠ blob(الأب الأول)` و`blob(الدمج) ≠ blob(الأب التاني)` ⇒ الدمج عمل حل بنفسه.
+
+**إجمالي الحالات: 136 (دمج × ملف).**
+
+| الملف | حلول يدوية | فيها سطور ضايعة (missing>0) |
+|---|---|---|
+| `server.js` | 48 | 39 |
+| `public/app.js` | 28 | 20 |
+| `portal.js` | 12 | 0 |
+| `db.js` | 11 | 9 |
+| `compute.js` | 6 | 4 |
+| `meta.js` | 6 | 5 |
+| `bol.js` | 5 | 0 |
+| `invoices.js` | 5 | 5 |
+| `driver.js` | 2 | 0 |
+| `seo.js` | 2 | 1 |
+| `notify.js` | 2 | 2 |
+| `documents.js` | 1 | 0 |
+| `opsagents.js` | 1 | 1 |
+| `doccenter.js` | 1 | 1 |
+| `driver-stage-events.js` | 1 | 1 |
+| `onboard.js` | 1 | 1 |
+| `pricelayer.js` | 1 | 0 |
+| `salesquotes.js` | 1 | 0 |
+| `quotes.js` | 1 | 0 |
+| `keyaccounts.js` | 1 | 0 |
+
+اتحسب منها **89** صف (الباقي 47: ملف اتشال من الشجرة قبل `6466f44b` أو بصمته مش متاحة في الكلون الجزئي).
+
+**`f9676729` موجود في الجدول** (الحالة المؤكدة): `public/app.js` · missing = **500** سطر.
+
+### الترتيب بـmissing تنازلي (أول ٣ سطور ضايعة بالحرف)
+
+| # | الدمج | التاريخ | الملف | الأب الأول | الأب التاني | سطور الأب الأول الضايعة | أول ٣ سطور |
+|---|---|---|---|---|---|---|---|
+| 1 | `0d1101ba` | 2026-12-21 | `public/app.js` | `a62abeea` | `9bd3bdda` | **865** | b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;b · window.addEventListener("hashchange", () => { dzSampleBadgeLive(false) · if (!n) { if (b) b.remove(); return; } |
+| 2 | `439fd2e8` | 2026-12-22 | `public/app.js` | `b7aab880` | `884a8711` | **723** | if (!r.ok && j && j.need_legal) { try { legalGate(j.pending ·· []); }  · if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzE · async function dzReauth(reason, errMsg) { if (!errMsg && DZ_RA.pw && D |
+| 3 | `998472af` | 2026-12-22 | `public/app.js` | `731f546e` | `03acf40c` | **723** | if (!r.ok && j && j.need_legal) { try { legalGate(j.pending ·· []); }  · if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzE · async function dzReauth(reason, errMsg) { if (!errMsg && DZ_RA.pw && D |
+| 4 | `3b1890ca` | 2026-12-22 | `public/app.js` | `3c7319b9` | `56b04dc6` | **722** | if (!r.ok && j && j.need_legal) { try { legalGate(j.pending ·· []); }  · if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzE · async function dzReauth(reason, errMsg) { if (!errMsg && DZ_RA.pw && D |
+| 5 | `034a8ac9` | 2026-12-25 | `public/app.js` | `a00cd090` | `c1cc4607` | **534** | // API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أب · // عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده  · // الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير ·  |
+| 6 | `29705c7c` | 2026-12-25 | `public/app.js` | `71fe2958` | `58b4d6cf` | **531** | // API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أب · // عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده  · // الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير ·  |
+| 7 | `edf5e853` | 2026-12-25 | `public/app.js` | `be4fad21` | `8e80ffbd` | **520** | // API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أب · // عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده  · // الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير ·  |
+| 8 | `c156f909` | 2026-12-25 | `public/app.js` | `b649c202` | `c4fc852f` | **514** | // API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أب · // عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده  · // الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير ·  |
+| 9 | `fad98b08` | 2026-12-25 | `public/app.js` | `0b7ad7c1` | `659e3ae5` | **509** | // API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أب · // عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده  · // الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير ·  |
+| 10 | `f9676729` | 2026-12-25 | `public/app.js` | `73128719` | `2f14b4ba` | **500** | // API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أب · // عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده  · // الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير ·  |
+| 11 | `a94c1e9b` | 2026-12-25 | `public/app.js` | `e100a333` | `4e35c10f` | **462** | // API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أب · // عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده  · // الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير ·  |
+| 12 | `1eab6cef` | 2026-12-25 | `public/app.js` | `738d22fa` | `9b458e9a` | **456** | // API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أب · // عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده  · // الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير ·  |
+| 13 | `1366973a` | 2026-12-25 | `public/app.js` | `cdbea778` | `2a6c0b78` | **452** | // API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أب · // عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده  · // الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير ·  |
+| 14 | `cdbea778` | 2026-12-25 | `public/app.js` | `47ecbfbe` | `a7b902ea` | **418** | // API-NO-TIMEOUT (٢٣ ديسمبر ٢٠٢٦): قبل كده fetch مكانش واخد signal أب · // عليه = الشاشة تستنى للأبد بلا رسالة وبلا إلغاء. على شبكة موبايل ده  · // الافتراضي ١٥ ثانية. النداءات اللي بتحق تتجاوز ده (تقارير · تصدير ·  |
+| 15 | `bc98bb40` | 2026-12-25 | `public/app.js` | `3a857ea1` | `84acfaaa` | **269** | c.addEventListener('paste', (e) => { const t = String((e.clipboardData · const err = h('div', { class: 'err' }); const u = h('input', { autocom · if (titleEl) { const ft = FG_T[stage]; titleEl.textContent = ft ? ft[0 |
+| 16 | `c10b8612` | 2026-12-25 | `public/app.js` | `5daf2622` | `8451fb54` | **243** | c.addEventListener('paste', (e) => { const t = String((e.clipboardData · const err = h('div', { class: 'err' }); const u = h('input', { autocom · if (titleEl) { const ft = FG_T[stage]; titleEl.textContent = ft ? ft[0 |
+| 17 | `a9c96238` | 2026-12-25 | `public/app.js` | `b8890cd8` | `475a01e8` | **243** | c.addEventListener('paste', (e) => { const t = String((e.clipboardData · const err = h('div', { class: 'err' }); const u = h('input', { autocom · if (titleEl) { const ft = FG_T[stage]; titleEl.textContent = ft ? ft[0 |
+| 18 | `ea660a4c` | 2026-12-25 | `public/app.js` | `bd7937c4` | `7a12eb33` | **242** | c.addEventListener('paste', (e) => { const t = String((e.clipboardData · const err = h('div', { class: 'err' }); const u = h('input', { autocom · if (titleEl) { const ft = FG_T[stage]; titleEl.textContent = ft ? ft[0 |
+| 19 | `6d7ed158` | 2026-12-25 | `public/app.js` | `199af667` | `c3d32c36` | **207** | c.addEventListener('paste', (e) => { const t = String((e.clipboardData · const err = h('div', { class: 'err' }); const u = h('input', { autocom · if (titleEl) { const ft = FG_T[stage]; titleEl.textContent = ft ? ft[0 |
+| 20 | `c09779b1` | 2026-12-22 | `server.js` | `de379df2` | `75f68dd6` | **178** | const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p · class HttpErr extends Error { constructor(code, msg) { super(msg); thi |
+| 21 | `5f80c6b4` | 2026-12-22 | `server.js` | `c09779b1` | `2f7d71ee` | **176** | const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p · class HttpErr extends Error { constructor(code, msg) { super(msg); thi |
+| 22 | `4e064c42` | 2026-12-22 | `server.js` | `998472af` | `6c8bd307` | **174** | const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p · class HttpErr extends Error { constructor(code, msg) { super(msg); thi |
+| 23 | `998472af` | 2026-12-22 | `server.js` | `731f546e` | `03acf40c` | **174** | const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p · class HttpErr extends Error { constructor(code, msg) { super(msg); thi |
+| 24 | `7b2689a3` | 2026-12-22 | `server.js` | `4e064c42` | `283ed249` | **171** | const EXT_INST = optReq('./installments.js'); // UJ-INSTALL: تقسيط الع · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 25 | `5609bdbb` | 2026-12-22 | `server.js` | `7b2689a3` | `30cf3e6c` | **170** | const EXT_INST = optReq('./installments.js'); // UJ-INSTALL: تقسيط الع · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 26 | `3b1890ca` | 2026-12-22 | `server.js` | `3c7319b9` | `56b04dc6` | **169** | const EXT_INST = optReq('./installments.js'); // UJ-INSTALL: تقسيط الع · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 27 | `d8d65703` | 2026-12-22 | `server.js` | `4aa93c5a` | `78606b57` | **167** | const EXT_INST = optReq('./installments.js'); // UJ-INSTALL: تقسيط الع · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 28 | `4aa93c5a` | 2026-12-22 | `server.js` | `95dcc98f` | `e5830939` | **167** | const EXT_INST = optReq('./installments.js'); // UJ-INSTALL: تقسيط الع · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 29 | `d1468dc0` | 2026-12-22 | `server.js` | `f61abc65` | `b6ddc579` | **166** | const EXT_INST = optReq('./installments.js'); // UJ-INSTALL: تقسيط الع · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 30 | `0dcfca4c` | 2026-12-22 | `server.js` | `15f3c299` | `1fec8aec` | **164** | const EXT_INST = optReq('./installments.js'); // UJ-INSTALL: تقسيط الع · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 31 | `b7aab880` | 2026-12-22 | `server.js` | `414d6450` | `80021103` | **163** | const EXT_INST = optReq('./installments.js'); // UJ-INSTALL: تقسيط الع · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 32 | `c6810fe5` | 2026-12-22 | `server.js` | `45a68b05` | `5c4396d2` | **163** | const EXT_INST = optReq('./installments.js'); // UJ-INSTALL: تقسيط الع · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 33 | `07699c02` | 2026-12-22 | `server.js` | `8644c3b3` | `9ce8245b` | **161** | const EXT_INST = optReq('./installments.js'); // UJ-INSTALL: تقسيط الع · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 34 | `439fd2e8` | 2026-12-22 | `server.js` | `b7aab880` | `884a8711` | **161** | const EXT_INST = optReq('./installments.js'); // UJ-INSTALL: تقسيط الع · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 35 | `7834ee3e` | 2026-12-22 | `server.js` | `faeb4d14` | `423bb53a` | **133** | const EXT_DR = optReq('./depositreceipts.js'); // UJ-DEP-29: إيصال الد · const M = require('./meta'); const D = require('./db'); const K = requ · try { require('./periodlock').ensure(); } catch (e) { console.error('p |
+| 36 | `bc98bb40` | 2026-12-25 | `server.js` | `3a857ea1` | `84acfaaa` | **97** | try { require('./periodlock').ensure(); } catch (e) { console.error('p · function readBody(req, limit = 2e6) { if (req._rb !== undefined) retur · req.on('data', c => { n += c.length; if (over) { if (n > limit + 8e6)  |
+| 37 | `c10b8612` | 2026-12-25 | `server.js` | `5daf2622` | `8451fb54` | **92** | function readBody(req, limit = 2e6) { if (req._rb !== undefined) retur · req.on('data', c => { n += c.length; if (over) { if (n > limit + 8e6)  · const S0 = D.getSettings(); const base = { entities: {}, settings: { c |
+| 38 | `47ecbfbe` | 2026-12-25 | `server.js` | `83511453` | `734ee9d2` | **88** | function readBody(req, limit = 2e6) { if (req._rb !== undefined) retur · const S0 = D.getSettings(); const base = { entities: {}, settings: { c · const usr = { username: u.username, name: _nm, name_code: _nc, role: u |
+| 39 | `e100a333` | 2026-12-25 | `server.js` | `689a302f` | `e7415252` | **81** | function readBody(req, limit = 2e6) { if (req._rb !== undefined) retur · const S0 = D.getSettings(); const base = { entities: {}, settings: { c · const usr = { username: u.username, name: _nm, name_code: _nc, role: u |
+| 40 | `cdbea778` | 2026-12-25 | `server.js` | `47ecbfbe` | `a7b902ea` | **81** | function readBody(req, limit = 2e6) { if (req._rb !== undefined) retur · const S0 = D.getSettings(); const base = { entities: {}, settings: { c · const usr = { username: u.username, name: _nm, name_code: _nc, role: u |
+
+(الـ٤٠ الأول فوق؛ الـ٤٩ الباقيين في نفس الترتيب جوه `/tmp/rank.json` — هرفعهم في ملف لو محتاجينهم.)
+
+**تنبيه على الرقم:** `missing` = سطور نصية للأب الأول مش موجودة حرفيًا في `6466f44b` — بيشمل سطور اتعدّلت بعد كده بشكل مشابه. فمش كل رقم = فقد مؤكد؛ ده ترتيب أولوية لكلود.
+
+---
+
+## ٧) ربط الشيت (من قناة الشيت)
+
+«الـ٢٣ اسم مالهمش أي بند في الشيت — MERGE-LOST-CHANGES-1225 هو الغطاء الوحيد.» (بحث كامل على «المطلوب للقفل» ٢–٢٤٨٨ و«القايمة الرئيسية» ٢–٢٤٨٦ في الأعمدة E · C · G · H · I · J · D، مطابقة كلمة كاملة، و`07699c02` كمان صفر، مع فحص سلامة بمئات المطابقات على نمط `test|.cjs|.js:`).
+
