@@ -1,7 +1,5 @@
 'use strict';
-// test/controls/counter.test.js — يتحقق إن العدّاد الرسمي (tools/test-verdict.mjs) لسه بيدي
-// الحكم الصح على الخمسة: ناجح · فاشل · ناجح فيه «✗0» · كراش · SKIP.
-//   node test/controls/counter.test.js
+// test/controls/counter.test.js — ٩ حالات تحكم للعدّاد الرسمي tools/test-verdict.mjs
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
@@ -12,7 +10,11 @@ const want = {
   'fail.test.js': 'FAIL',
   'pass-with-x0.test.js': 'PASS',
   'crash.test.js': 'CRASH',
-  'skip.test.js': 'SKIP'
+  'skip.test.js': 'SKIP',
+  'throw.test.js': 'FAIL',
+  'sigkill.test.js': 'CRASH',
+  'exit2-no-skip.test.js': 'CRASH',
+  'pass-no-summary.test.js': 'PASS-BY-EXIT'
 };
 
 let bad = 0;
@@ -23,7 +25,7 @@ for (const f of Object.keys(want)) {
   const got = line.split('\t')[7];
   const ok = got === exp;
   if (!ok) bad++;
-  console.log((ok ? '✓ ' : '✗ ') + f + ' → ' + got + ' (متوقع ' + exp + ')');
+  console.log((ok ? 'PASS ' : 'FAIL ') + f + ' -> ' + got + ' (want ' + exp + ')');
 }
-console.log(bad ? ('FAIL ' + bad) : 'OK — العدّاد مطابق على الخمسة');
+console.log(bad ? ('FAIL ' + bad) : 'OK - counter matches on 9 controls');
 process.exit(bad ? 1 : 0);

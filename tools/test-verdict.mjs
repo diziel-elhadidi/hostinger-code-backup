@@ -1,86 +1,104 @@
 #!/usr/bin/env node
-// tools/test-verdict.mjs — العدّاد الرسمي لتيستات الديزل (قاعدة محمد ١، ٢٧ ديسمبر ٢٠٢٦).
-//
-// المصدر: نتيجة منظمة — exit code + سطر الملخص — مش بحث في نص المخرجات.
-// يتحقق: نجاح + فشل + كراش + SKIP = الإجمالي المعلن، وإلا الحكم INVALID.
-//
-//   node tools/test-verdict.mjs test/foo.test.js [test/bar.test.js ...] [--timeout 90] [--cwd DIR]
-//
-// الخروج: 0 (الملفات اشتغلت) · 2 (خطأ استخدام). الحكم لكل ملف في السطر بتاعه.
-// المخرجات: سطر TSV لكل ملف:
-//   file  exit  ok  fail  crash  skip  total  verdict  raw_summary
+// tools/test-verdict.mjs — العدّاد الرسمي الوحيد لتيستات الديزل (قاعدة محمد ١، ٢٧ ديسمبر ٢٠٢٦).
+// المصدر: نتيجة منظمة — exit code + signal + سطر الملخص — مش بحث في نص المخرجات.
+// مدموج: منطق النشر (ملخص منظم + تطابق نجاح+فشل=الإجمالي) + منطق التيست (إشارة القتل · exit 2 بلا SKIP · استثناء غير ملتقط = FAIL).
+//   node tools/test-verdict.mjs test/foo.test.js [...] [--timeout 90] [--cwd DIR]
 'use strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 
-const argv = process.argv.slice(2);
-const files = argv.filter((a) => !a.startsWith('--') && /\.(m?js|cjs|sh)$/.test(a));
-const opt = (name, dflt) => { const i = argv.indexOf('--' + name); return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt; };
-const TIMEOUT = Number(opt('timeout', 90)) * 1000;
-const CWD = path.resolve(opt('cwd', process.cwd()));
-
 const stripAnsi = (s) => String(s).replace(/\x1b\[[0-9;]*m/g, '');
 
-// يقرا سطر الملخص المنظم. بيرجّع {ok,fail,total,kind,raw} أو null.
-function parseSummary(out) {
+export function parseSummary(out) {
   const lines = stripAnsi(out).split('\n').map((l) => l.trim()).filter(Boolean);
   for (let i = lines.length - 1; i >= 0 && i >= lines.length - 40; i--) {
     const raw = lines[i];
-    // 1) PASSED — ✓36 ✗0   /   FAILED — ✓2 ✗28
     let m = raw.match(/^(PASSED|FAILED)\s*[—\-:]*\s*✓\s*(\d+)\s*✗\s*(\d+)/);
     if (m) return { kind: m[1] === 'PASSED' ? 'PASS' : 'FAIL', ok: +m[2], fail: +m[3], total: +m[2] + +m[3], raw };
-    // 2) FAILED 103 — 2/30   (عدد الفاشل/الإجمالي)
     m = raw.match(/^(PASSED|FAILED)\s+\S+\s*[—\-:]*\s*(\d+)\s*\/\s*(\d+)/);
-    if (m) {
-      const bad = +m[2], tot = +m[3];
-      return { kind: m[1] === 'PASSED' ? 'PASS' : 'FAIL', ok: tot - bad, fail: bad, total: tot, raw };
-    }
-    // 3) نجح 21 · فشل 0
+    if (m) { const bad = +m[2], tot = +m[3]; return { kind: m[1] === 'PASSED' ? 'PASS' : 'FAIL', ok: tot - bad, fail: bad, total: tot, raw }; }
     m = raw.match(/نجح\s*(\d+)\s*[·,]\s*فشل\s*(\d+)/);
     if (m) return { kind: +m[2] === 0 ? 'PASS' : 'FAIL', ok: +m[1], fail: +m[2], total: +m[1] + +m[2], raw };
-    // 3b) OK 567 — 29/29 فحص
     m = raw.match(/^(OK)\s+\S+\s*[—\-:]*\s*(\d+)\s*\/\s*(\d+)/);
     if (m) return { kind: +m[2] === +m[3] ? 'PASS' : 'FAIL', ok: +m[2], fail: +m[3] - +m[2], total: +m[3], raw };
-    // 4) ALL OK   /   OK — ...
     if (/^ALL OK\b/.test(raw) || /^OK\b/.test(raw)) return { kind: 'PASS', ok: null, fail: 0, total: null, raw };
-    // 5) SKIP صريح
     if (/^(SKIPPED|SKIP)\b/.test(raw)) return { kind: 'SKIP', ok: 0, fail: 0, total: null, raw };
   }
   return null;
 }
 
-function verdictOf(file) {
-  const r = spawnSync(process.execPath, [file], { cwd: CWD, encoding: 'utf8', timeout: TIMEOUT, maxBuffer: 64 * 1024 * 1024 });
-  const out = stripAnsi((r.stdout || '') + '\n' + (r.stderr || ''));
-  const code = r.status === null ? 'TIMEOUT' : String(r.status);
+export function verdictFrom(file, status, signal, out) {
   const sum = parseSummary(out);
-  const crashed = r.status === null || (!sum && (/(TypeError|ReferenceError|SyntaxError|RangeError|Uncaught|Cannot read)/i.test(out) || /^\s*CRASH\b/m.test(out)));
-
+  const killed = !!(signal) || status === null || status === undefined;
+  const exit = killed ? 'TIMEOUT' : String(status);
   let ok = sum && sum.ok != null ? sum.ok : '';
   let fail = sum && sum.fail != null ? sum.fail : '';
   let total = sum && sum.total != null ? sum.total : '';
-  let crash = 0, skip = 0;
-  let verdict;
-
-  if (crashed) { crash = 1; verdict = 'CRASH'; }
+  let crash = 0, skip = 0, verdict;
+  if (killed) { crash = 1; verdict = 'CRASH'; }
+  else if (status === 2 && (/^\s*SKIP\b/m.test(out) || (sum && sum.kind === 'SKIP'))) { skip = 1; verdict = 'SKIP'; }
   else if (sum && sum.kind === 'SKIP') { skip = 1; verdict = 'SKIP'; }
+  else if (status === 2) { crash = 1; verdict = 'CRASH'; }
   else if (sum) {
-    // تطابق: نجاح + فشل = الإجمالي المعلن
-    if (total !== '' && ok !== '' && (+ok + +fail) !== +total) verdict = 'INVALID';
+    const badTotal = total !== '' && ok !== '' && (+ok + +fail) !== +total;
+    if (badTotal) verdict = 'INVALID';
+    else if (status === 0 && sum.kind === 'FAIL') verdict = 'INVALID';
+    else if (status !== 0 && sum.kind === 'PASS') verdict = 'INVALID';
     else verdict = sum.kind;
-  } else {
-    // مفيش ملخص منظم ⇒ مفيش حكم من النص (قاعدة ١)
-    verdict = 'INVALID';
   }
-  // تعارض exit code مع الملخص = INVALID
-  if (verdict === 'PASS' && code !== '0') verdict = 'INVALID';
-  if (verdict === 'FAIL' && code === '0' && !/FAILED/.test(sum ? sum.raw : '')) verdict = 'INVALID';
-
-  const raw = (sum ? sum.raw : '').replace(/\t/g, ' ');
-  return [file, code, ok, fail, crash, skip, total, verdict, raw].join('\t');
+  else if (status === 0) verdict = 'PASS-BY-EXIT';
+  else verdict = 'FAIL';
+  const raw = (sum ? sum.raw : '').replace(/\t/g, ' ').slice(0, 200);
+  return { file, exit, ok, fail, crash, skip, total, verdict, raw, signal: signal || '' };
 }
 
-if (!files.length) { console.error('usage: node tools/test-verdict.mjs <testfile> [...]'); process.exit(2); }
-console.log(['file', 'exit', 'ok', 'fail', 'crash', 'skip', 'total', 'verdict', 'raw_summary'].join('\t'));
-for (const f of files) console.log(verdictOf(f));
-process.exit(0);
+export const HEADER = ['file', 'exit', 'ok', 'fail', 'crash', 'skip', 'total', 'verdict', 'raw_summary', 'signal'].join('\t');
+
+export function tsvRow(v) {
+  return [v.file, v.exit, v.ok, v.fail, v.crash, v.skip, v.total, v.verdict, v.raw, v.signal].join('\t');
+}
+
+export function runFile(file, opts) {
+  const o = opts || {};
+  const r = spawnSync(process.execPath, [file], {
+    cwd: o.cwd || process.cwd(),
+    encoding: 'utf8',
+    timeout: o.timeout || 90000,
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const out = stripAnsi((r.stdout || '') + '\n' + (r.stderr || ''));
+  return verdictFrom(file, r.status, r.signal, out);
+}
+
+import { readFileSync } from 'node:fs';
+
+const argv = process.argv.slice(2);
+const files = argv.filter((a) => !a.startsWith('--') && /\.(m?js|cjs|sh)$/.test(a));
+const opt = (name, dflt) => { const i = argv.indexOf('--' + name); return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt; };
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+
+function totalsLine(rows) {
+  const c = {};
+  for (const r of rows) c[r.verdict] = (c[r.verdict] || 0) + 1;
+  return 'TOTALS pass=' + (c.PASS || 0) + ' pass_by_exit=' + (c['PASS-BY-EXIT'] || 0) + ' fail=' + (c.FAIL || 0)
+    + ' crash=' + (c.CRASH || 0) + ' skip=' + (c.SKIP || 0) + ' invalid=' + (c.INVALID || 0);
+}
+
+if (isMain) {
+  if (argv.includes('--classify-stdin')) {
+    const lines = readFileSync(0, 'utf8').split('\n').filter((l) => l.trim());
+    const rows = lines.map((l) => { const o = JSON.parse(l); return verdictFrom(o.file, o.exit, o.signal || null, o.stdout || ''); });
+    console.log(HEADER);
+    for (const r of rows) console.log(tsvRow(r));
+    console.error(totalsLine(rows));
+    process.exit(0);
+  }
+  if (!files.length) { console.error('usage: node tools/test-verdict.mjs <testfile> [...] [--timeout 90] [--cwd DIR] | --classify-stdin'); process.exit(2); }
+  const cwd = path.resolve(opt('cwd', process.cwd()));
+  const timeout = Number(opt('timeout', 90)) * 1000;
+  const rows = files.map((f) => runFile(f, { cwd, timeout }));
+  console.log(HEADER);
+  for (const r of rows) console.log(tsvRow(r));
+  console.error(totalsLine(rows));
+  process.exit(0);
+}

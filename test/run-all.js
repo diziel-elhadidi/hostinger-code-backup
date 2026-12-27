@@ -91,10 +91,10 @@ if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه '
 let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; const warnFiles = []; const sumFailExit0 = [];   // RUNALL-SUMMARIZE-REPORT
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
-let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0;
+let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0, passByExit = 0;
 const printTotal = (why) => {
   if (totalPrinted) return; totalPrinted = true;
-  console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} crashed_files=${crashed} of ${files.length} ran=${finished} started=${started}`);
+  console.log(`\nTOTAL checks=${checks} ok_files=${okFiles} skipped_files=${skipped} failed_files=${bad} crashed_files=${crashed} pass_by_exit=${passByExit} of ${files.length} ran=${finished} started=${started}`);
   if (why) console.log(`RUN_CUT_SHORT at ${finished}/${files.length} (${why}) — آخر ملف بدأ: ${currentFile || '—'}`);
 };
 
@@ -150,18 +150,18 @@ for (const f of files) {
     const fail = Math.max(freeFail, sumFail);
     return { pass, fail, src: hasSum ? 'summary-marks' : 'markers' };
   };
-  const cc = counts(out); const pass = cc.pass; const fail = cc.fail;
-  checks += pass + fail;
+  // rule 1: verdict from tools/test-verdict.mjs only
+  const v = TV.verdictFrom(f, r.status, r.signal, out);
+  const pass = v.ok === '' ? 0 : +v.ok; const fail = v.fail === '' ? 0 : +v.fail;
+  checks += v.total === '' ? (pass + fail) : +v.total;
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
   // أي كود تاني (ومش 0/1) = CRASHED — انهيار مش تخطّي، وبيتحسب فشل. إشارة قتل/تايم أوت كمان CRASHED.
   const saidSkip = /^\s*SKIP/m.test(out);
   // 2026-12-25 (أمر main): كود الخروج هو الحكم الوحيد — مفيش استنتاج من نص التيست.
   // ملف خرج ٠ وفيه سطر بيبدأ بـ✗ = WARN في تقرير منفصل (تيست بايظ محتاج إصلاح)، مش فشل.
   const warnMark = r.status === 0 && /^\s*✗/m.test(out);
-  const status = r.status === 0 ? 'OK'
-    : r.status === 1 ? 'FAIL'
-    : (r.status === 2 && saidSkip) ? 'SKIP'
-    : 'CRASH';
+  const status = (v.verdict === 'PASS' || v.verdict === 'PASS-BY-EXIT') ? 'OK' : v.verdict === 'SKIP' ? 'SKIP' : v.verdict === 'CRASH' ? 'CRASH' : v.verdict === 'INVALID' ? 'INVALID' : 'FAIL';
+  if (v.verdict === 'PASS-BY-EXIT') passByExit++;
   if (status === 'SKIP') skipped++;
   else if (status === 'OK') { okFiles++; if (warnMark) { warned++; warnFiles.push(f); } }
   else { bad++; if (status === 'CRASH') crashed++; }
