@@ -1,4 +1,5 @@
 'use strict';
+const _DELIVER_BY = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); // آخر ميعاد تسليم محسوب من تاريخ النهارده — مفيش تاريخ مكتوب بإيد
 // UJ-HAZ-02 — «الإعلان مسموح · التنفيذ مقفول»: عرض خطرة مايعدّيش من «جديد» للتسعير قبل تفويض الحمولة،
 // والعميل مايقدرش يكتب التفويض بنفسه.
 //   node test/uj-haz-02-permit-gate-behavior.test.js
@@ -11,7 +12,7 @@ const D = H.D;
   const uid = H.user('haz2_u', 'portal', { party: P, perms: JSON.stringify({ accounts: true, request: true }) });
   const sid = H.user('haz2_s', 'admin');
   const C = H.sess(uid), S = H.sess(sid);
-  const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 3, trucks_needed: 1, deliver_by: '2026-12-26', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 500000 };
+  const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 3, trucks_needed: 1, deliver_by: _DELIVER_BY, pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 500000 };
   const row = (code) => D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(code)) || {};
 
   // قرار محمد ٢٥ ديسمبر ٦:٥٨ م: المواد الخطرة مقفولة في الإطلاق — فمفيش عرض خطرة يتعمل أصلاً.

@@ -1,4 +1,5 @@
 'use strict';
+const _DELIVER_BY = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); // آخر ميعاد تسليم محسوب من تاريخ النهارده — مفيش تاريخ مكتوب بإيد
 // ============================================================================
 // UJ-CLIENT-05 — آخر ميعاد تسليم من طلب ما قبل التفعيل بيعدّي للعرض عند الاعتماد
 //   كان بيتكتب في signup_requests وبيضيع عند تحويل الطلب لعرض.
@@ -17,14 +18,14 @@ try {
   const s = D.db.prepare('SELECT * FROM signups WHERE id=?').get(sid);
   const cols = D.db.prepare('PRAGMA table_info(signup_requests)').all().map((c) => c.name);
   const row = { signup_id: sid, from_place: 'القاهرة', to_place: 'أسوان', cargo: 'بضاعة', tons: 10, trucks_needed: 1, notes: null, created_at: D.now(), status: 'بانتظار' };
-  if (cols.includes('deliver_by')) row.deliver_by = '2026-12-30';
+  if (cols.includes('deliver_by')) row.deliver_by = _DELIVER_BY;
   const keys = Object.keys(row).filter((k) => cols.includes(k));
   D.db.prepare('INSERT INTO signup_requests (' + keys.join(',') + ') VALUES (' + keys.map(() => '?').join(',') + ')').run(...keys.map((k) => row[k]));
   ok('العمود deliver_by موجود على signup_requests', cols.includes('deliver_by'), cols.filter((c) => /deliver/.test(c)));
   O.convert(s, { type: 'عميل مباشر' }, { username: 'qa-admin', name: 'ادمن', role: 'admin' }, bad);
   const off = D.db.prepare("SELECT code, deliver_by, client FROM offers WHERE client=(SELECT party FROM users WHERE phone='01000001234')").get() || {};
   ok('العرض اتعمل من الطلب', !!off.code, off);
-  ok('وآخر ميعاد التسليم عدّى للعرض', String(off.deliver_by || '').slice(0, 10) === '2026-12-30', off.deliver_by);
+  ok('وآخر ميعاد التسليم عدّى للعرض', String(off.deliver_by || '').slice(0, 10) === _DELIVER_BY, off.deliver_by);
 } catch (e) { ok('السيناريو كامل بيشتغل', false, (e && e.message) || String(e)); }
 console.log((fail ? 'FAILED ' : 'PASSED ') + pass + '/' + (pass + fail));
 process.exit(fail ? 1 : 0);

@@ -1,4 +1,5 @@
 'use strict';
+const _DELIVER_BY = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); // آخر ميعاد تسليم محسوب من تاريخ النهارده — مفيش تاريخ مكتوب بإيد
 // test/uj-client-05-pending-party-request.test.js — 2026-12-22 · UJ-CLIENT-05
 // «يمكنه إرسال طلب نقل وهو تحت المراجعة»: الطرف اللي approval=بانتظار الموافقة (status=نشط) يدخل ويبعت طلب،
 // والموقوف (status=غير نشط) يفضل ٤٠١ — الاتنين مختلفين ومينفعش يخلطوا.
@@ -48,7 +49,7 @@ const call = (method, url, tok, body) => new Promise((resolve) => {
   try { server.emit('request', req, res); } catch (e) { resolve({ status: 0, body: 'THROW ' + e.message }); }
 });
 const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; } };
-const BODY = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 3, trucks_needed: 1, deliver_by: '2026-12-26', pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 500000 };
+const BODY = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 3, trucks_needed: 1, deliver_by: _DELIVER_BY, pay_terms: 'فوري', unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 500000 };
 function party(code, name, status, approval) {
   ins('parties', { code, name, type: 'عميل مباشر', status, approval, phone: '010000000' + code.slice(-2), email: code.toLowerCase() + '@x.co', is_test: 0 });
   D.db.prepare("UPDATE parties SET client_class='فرد' WHERE code=?").run(code);
@@ -66,7 +67,7 @@ function party(code, name, status, approval) {
   ok(r.status === 200 && !!(j && j.code), 'طرف «بانتظار الموافقة» يبعت طلب = 200', r.status + ' ' + String(r.body).slice(0, 140));
   const off = j && j.code ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(j.code) : null;
   ok(!!off && String(off.client) === 'C-PEND', 'الطلب اتسجل على الطرف الصح', off && off.client);
-  ok(!!off && String(off.deliver_by || '') === '2026-12-26', 'deliver_by وصل مع الطلب', off && off.deliver_by);
+  ok(!!off && String(off.deliver_by || '') === _DELIVER_BY, 'deliver_by وصل مع الطلب', off && off.deliver_by);
 
   // ٢) طرف موقوف (غير نشط) — الدخول مرفوض زي ما هو
   const B = party('C-STOP', 'عميل موقوف', 'غير نشط', 'معتمد');
