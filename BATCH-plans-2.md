@@ -85,3 +85,14 @@
 - كل مسارات `/api/google*` بترد ٤٠١ «سجّل الدخول» من غير جلسة، وده مش دليل كسر: التدفق في الكود هو Google Identity في المتصفح ثم `POST /api/google` بالكريدنشال (`onboard.js:248`)، مش راوت redirect.
 - `POST /api/google` و`POST /api/login/google` بكريدنشال وهمي = ٤٠٣ «طلب غير صالح»، وده المتوقع لكريدنشال غلط.
 - إثبات الكسر أو سلامته محتاج توكن جوجل حقيقي (أو مقارنة `redirect_uri` لو الراوت بيبني redirect، وهو مش بيبني).
+
+## UJ-ROLES-ALLOWS — الاتجاهين الكاملين (٢٧ ديسمبر ٨:٥٨ ص)
+
+| الجانب | النتيجة | التفصيل |
+|---|---|---|
+| الأب `b0d9f899` | ✗ `COUNTER ok=6 bad=3` | `POST /api/offers/…/installment-decision` = **٥٠٠** بحساب admin وبحساب ops. سطر الخطأ في اللوج: `[api500] TypeError: require(...).allows is not a function` (اتكرر مرتين). وسطر التدقيق صفر. |
+| الإصلاح `6466f44b` | ✓ `COUNTER ok=8 bad=0` | admin = ٢٠٠ والقرار «موافق» اتسجل وسطر تدقيق موجود؛ ops = ٤٠٣ «غير مسموح لك بهذه العملية». |
+
+التيست: `test/uj-roles-allows-installment.test.cjs` · sha256 `9e6433765b033bb933de95cba3c4166f09fc340e91c3792b24914e987f61bcf2`
+الأمر: `cd /workspace/repo && DZ_ENVGUARD_CI=1 node test/uj-roles-allows-installment.test.cjs`
+ملاحظة: على الأب `b0d9f899` الهارنس المساعد (`test/_named.js` و`test/_evharness.js`) مش موجود في الشجرة (اتضاف ٢٥ ديسمبر)، فاتنسخ من الرأس كملفات تشغيل بس؛ الكود المقيس كود الأب.
