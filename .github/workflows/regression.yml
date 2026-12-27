@@ -139,6 +139,12 @@ jobs:
           TZ: Africa/Cairo
         run: bash test/evidence-gate.test.sh ops-tools/evidence-gate.sh
 
+      # 2026-12-27 (أمر-٤٩٨): تيستات البوابة (استثناء/توثيق SKIP) كانت مش بتتشغّل في الـCI خالص.
+      - name: تيستات البوابة (استثناء + توثيق SKIP)
+        run: |
+          bash test/gate-exempt.test.sh
+          bash test/gate-skip-doc.test.sh
+
       - name: تيستات cjs (test/*.test.cjs · test/*.check.cjs)
         id: cjs
         if: always()

@@ -18,7 +18,9 @@ const SRC = fs.readFileSync(path.join(ROOT, 'scripts', 'predeploy-gate.sh'), 'ut
 const SKIP_LINE = SRC.split('\n').find((l) => l.includes('ALLOW_SKIP:-0') && l.includes('res=')) || '';
 ok(SKIP_LINE.includes('res="FAIL(SKIP-غير-مُثبت)"') && SKIP_LINE.includes('FAILED=1'), '١) step(): rc=2 بإذن بقى FAIL(SKIP-غير-مُثبت) وبيعلّم FAILED', SKIP_LINE.slice(0, 110));
 ok(!/then res="SKIP"/.test(SRC), '١ب) مفيش مسار بيرجّع SKIP كنجاح في step()');
-ok(/grep -qE "\^SKIP " "\$RUN\/step\.log"/.test(SRC), '٢) regression-sweep: أي سطر SKIP في اللوج بيقلب النتيجة فشل');
+ok(/gate-skip-check\.sh"? "\$RUN\/step\.log"/.test(SRC), '٢) regression-sweep: SKIP بيتفلتر بـscripts/gate-skip-check.sh على لوج الخطوة', '');
+ok(/SKIP_RC -eq 0/.test(SRC) && /res="FAIL\(SKIP-غير_مثبت\)"; FAILED=1/.test(SRC), '٢ب) SKIP غير موثق (rc=0) → FAIL(SKIP-غير_مثبت) + FAILED=1', '');
+ok(/SKIP_RC -eq 3/.test(SRC), '٢ج) SKIP موثق (rc=3) مش فشل — بيتطبع في اللوج بس', '');
 ok(/RESULTS\+=\("FAIL\(مفيش أسرار\)"\)/.test(SRC) && !/RESULTS\+=\("SKIP\(مفيش أسرار\)"\)/.test(SRC), '٣) sheet-guard من غير أسرار = FAIL مش SKIP');
 ok(/if \[ \$FAILED -ne 0 \]; then[\s\S]{0,160}ممنوع النشر/.test(SRC), '٤) FAILED بيوقف النشر فعلاً');
 const tmp = fs.mkdtempSync(path.join(os.homedir(), 'dz-test-gateskip-'));
