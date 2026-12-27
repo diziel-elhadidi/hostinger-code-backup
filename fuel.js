@@ -33,7 +33,22 @@ try { setImmediate(() => { try { ensureTables(); } catch (e) {} }); } catch (e) 
 
 const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (v) => { const n = Number(String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, (d) => '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)).replace(/,/g, '')); return Number.isFinite(n) ? n : NaN; };
-const wallet = () => { ensureTables(); return D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get() || { balance: 0, price: priceDefault() }; };
+// ٢٧ ديسمبر ٢٠٢٦ (بند ٢٥١٤): الرصيد بقى مجموع حركات من wallet.js — مفيش عمود محفوظ.
+// شكل الإرجاع زي ما هو بالحرف عشان الشاشات ما تتغيرش.
+const wallet = () => {
+  ensureTables();
+  const row = D.db.prepare('SELECT price, alert_min FROM fuel_wallets LIMIT 1').get() || {};
+  const WL = require('./wallet');
+  const s = WL.fuelStats();
+  return {
+    balance: s.balance_minor / WL.MINOR,
+    balance_at: s.balance_at,
+    total_topup: s.topup_minor / WL.MINOR,
+    total_spend: s.spend_minor / WL.MINOR,
+    alert_min: row.alert_min == null ? null : Number(row.alert_min),
+    price: Number(row.price) || priceDefault(),
+  };
+};
 
 // عربيات الطرف: المالك بملكيته، والمورد بمورده (نفس قاعدة بوابة المصروفات)
 function myTrucks(c, party, kind) {
@@ -203,7 +218,12 @@ function addFill(ctx, u, party, kind, c, b) {
     if (b.name && b.data) { const EX = require('./extras'); const f = EX.storeUpload(b.name, b.data, ctx.bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
       photoId = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('fuel_fills', code, 'فاتورة تعبئة', f.name, f.mime, f.size, f.stored, 'إيصال تعبئة من البوابة', D.now(), u.username).lastInsertRowid; }
     D.db.prepare('INSERT INTO fuel_fills(code,date,truck,driver,operation,station,liters,price,total,odometer,off_network,source,match_state,expense_code,photo_id,note,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(code, date, t.code, driver, operation, station, liters, pr, total, odo, offNet ? 1 : 0, 'يدوي', (deferNote ? ('مصروف مؤجل — ' + deferNote).slice(0, 160) : 'مسجّل يدوي'), exCode, photoId, String(b.note || '').slice(0, 200), u.username, D.now());
-    D.db.prepare('UPDATE fuel_wallets SET total_spend=?, updated_at=? WHERE id=?').run(money((Number(W.total_spend) || 0) + total), D.now(), W.id);
+    // ٢٧ ديسمبر (بند ٢٥١٤): الحركة المالية للتفويلة — جوه نفس الـtransaction.
+    require('./wallet').postFuelFill({
+      truck_code: t.code, owner_code: t.owner1 || null,
+      amount_minor: Math.round(total * 100), code, occurred_at: date,
+      created_by: u.username, memo: 'تعبئة ' + liters + ' لتر — ' + station,
+    });
     D.audit(u.username, 'fuel_fill_add', 'fuel_fills', code, { truck: t.code, liters, total, expense: exCode, off_network: offNet, deferred: deferNote || null });
     if (!exCode) { try { D.db.prepare('INSERT OR IGNORE INTO fuel_alerts(akey,truck,type,reason,value,threshold,state,created_at) VALUES(?,?,?,?,?,?,?,?)').run('defer:' + code, t.code, 'مصروف وقود مؤجل', 'تعبئة ' + date + ' على ' + t.code + ' اتسجلت بس مصروفها ما اتسجلش: ' + deferNote, total, null, 'مفتوح', D.now()); } catch (e2) {} }
     return { code, expense: exCode, total };
@@ -225,7 +245,7 @@ function addTopup(ctx, u, party, kind, c, b) {
     const seq = (D.db.prepare('SELECT COUNT(*) c FROM fuel_topups').get().c || 0) + 1;
     const code = 'FT-' + String(seq).padStart(4, '0');
     //     الشحن من البوابة يدخل «بانتظار اعتماد الإدارة» — الرصيد يُحسب فقط بعد الاعتماد
-    D.db.prepare('INSERT INTO fuel_topups(code,date,amount,method,transfer_ref,bank_confirmed_by,confirmed_at,note,created_by,created_at,state) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(code, date, money(amount), String(b.method || 'تحويل بنكي'), String(b.ref || '').slice(0, 80), u.username, D.now(), String(b.note || '').slice(0, 200), u.username, D.now(), 'بانتظار الاعتماد');
+    D.db.prepare('INSERT INTO fuel_topups(code,date,amount,method,method_code,transfer_ref,bank_confirmed_by,confirmed_at,note,created_by,created_at,state) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(code, date, money(amount), String(b.method || 'تحويل بنكي'), (String(b.method_code || '') || null), String(b.ref || '').slice(0, 80), u.username, D.now(), String(b.note || '').slice(0, 200), u.username, D.now(), 'بانتظار الاعتماد');
     D.audit(u.username, 'fuel_topup_request', 'fuel_topups', code, { amount: money(amount), method: b.method || '' });
     return { code, pending: true, balance: money(W.balance) };
   });

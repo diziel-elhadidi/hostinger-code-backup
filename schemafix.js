@@ -133,7 +133,10 @@ function ensure(db) {
   add("offers", "agent_code", "TEXT");
   add("offers", "agent_pct", "REAL");
 
-  return done;
+  add("fuel_topups", "method_code", "TEXT");   // كود وسيلة الدفع من pay_methods — بدل النص الحر method
+    // المحفظة الأم (بنود ٢٥٠٦–٢٥٢٤) — إضافي وآمن التكرار
+  try { require('./wallet').ensure(); } catch (e) { console.error('wallet: ' + (e && e.message)); }
+return done;
 }
 
 module.exports = { twofaGraceTrigger, ensure };

@@ -11,7 +11,7 @@ function ensure() { try { require('./fuel').ensureTables(); } catch (e) {} }
 function view() {
   ensure();
   const c = K.computeAll(); const today = c.today || K.todayISO(); const month = today.slice(0, 7);
-  const W = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get() || { balance: 0, total_topup: 0, total_spend: 0, price: 13.5 };
+  const W = require('./fuel').wallet();
   const partyName = (code) => { try { const r = D.db.prepare('SELECT name FROM parties WHERE code=?').get(code); return r ? r.name : code; } catch (e) { return code; } };
   const trucks = (c.R.trucks || []).filter(t => !t.is_archived && !K.TEST_FLAG(t)).map(t => {   // TEST-FILTER: هذه الشاشة تقرأ c.R مباشرة وليس scopedR، وشاحنة تيست ليس لها وقود حقيقي
     const card = D.db.prepare('SELECT * FROM fuel_cards WHERE truck=?').get(t.code) || null;
@@ -47,14 +47,14 @@ function addTopup(u, b) {
   if (!(amount > 0) || amount > 1e7) throw Object.assign(new Error('اكتب مبلغ شحن صحيح'), { status: 400 });
   if (b.bank_confirmed !== true) throw Object.assign(new Error('لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف على الرقم الرسمي 01000192313.'), { status: 400 });
   const date = String(b.date || K.todayISO()).slice(0, 10);
-  const W = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
+  const W = require('./fuel').wallet();
   return D.tx(() => {
     const seq = (D.db.prepare('SELECT COUNT(*) c FROM fuel_topups').get().c || 0) + 1;
     const code = 'FT-' + String(seq).padStart(4, '0');
     D.db.prepare('INSERT INTO fuel_topups(code,date,amount,method,transfer_ref,bank_confirmed_by,confirmed_at,note,created_by,created_at,state) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(code, date, money(amount), String(b.method || 'تحويل بنكي'), String(b.ref || '').slice(0, 80), u.username, D.now(), String(b.note || '').slice(0, 200), u.username, D.now(), 'معتمد');
-    D.db.prepare('UPDATE fuel_wallets SET balance=?, balance_at=?, total_topup=?, updated_at=? WHERE id=?').run(money((Number(W.balance) || 0) + amount), date, money((Number(W.total_topup) || 0) + amount), D.now(), W.id);
+    require('./wallet').postFuelTopup({ amount_minor: Math.round(amount * 100), code, occurred_at: date, method_code: b.method_code || null, method_ref: b.ref || null, created_by: u.username, approved_by: u.username, memo: 'شحن محفظة وقود — الإدارة' });
     D.audit(u.username, 'fuel_topup_add', 'fuel_topups', code, { amount: money(amount), by: 'الإدارة' });
-    return { code, balance: money((Number(W.balance) || 0) + amount) };
+    return { code, balance: money(require('./fuel').wallet().balance) };
   });
 }
 
@@ -63,16 +63,16 @@ function decideTopup(u, code, ok, b) {
   const t = D.db.prepare('SELECT * FROM fuel_topups WHERE code=?').get(String(code).toUpperCase());
   if (!t) throw Object.assign(new Error('الشحن غير موجود'), { status: 404 });
   if ((t.state || 'معتمد') !== 'بانتظار الاعتماد') throw Object.assign(new Error('هذا الشحن تعامل معه من قبل (' + (t.state || 'معتمد') + ')'), { status: 400 });
-  const W = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
+  const W = require('./fuel').wallet();
   return D.tx(() => {
     if (ok) {
       D.db.prepare("UPDATE fuel_topups SET state='معتمد', confirmed_at=?, bank_confirmed_by=COALESCE(bank_confirmed_by,?), note=? WHERE code=?").run(D.now(), u.username, String((b && b.note) || t.note || '').slice(0, 200), t.code);
-      D.db.prepare('UPDATE fuel_wallets SET balance=?, balance_at=?, total_topup=?, updated_at=? WHERE id=?').run(money((Number(W.balance) || 0) + Number(t.amount || 0)), t.date, money((Number(W.total_topup) || 0) + Number(t.amount || 0)), D.now(), W.id);
+      require('./wallet').postFuelTopup({ amount_minor: Math.round(Number(t.amount || 0) * 100), code: t.code, occurred_at: t.date, method_code: t.method_code || null, method_ref: t.transfer_ref || null, created_by: u.username, approved_by: u.username, memo: 'اعتماد شحن محفظة وقود' });
     } else {
       D.db.prepare("UPDATE fuel_topups SET state='مرفوض', note=? WHERE code=?").run(String((b && b.note) || 'مرفوض من الإدارة').slice(0, 200), t.code);
     }
     D.audit(u.username, ok ? 'fuel_topup_approve' : 'fuel_topup_reject', 'fuel_topups', t.code, { amount: t.amount, note: (b && b.note) || '' });
-    return { ok: true, code: t.code, state: ok ? 'معتمد' : 'مرفوض', balance: money((Number(W.balance) || 0) + (ok ? Number(t.amount || 0) : 0)) };
+    return { ok: true, code: t.code, state: ok ? 'معتمد' : 'مرفوض', balance: money(require('./fuel').wallet().balance) };
   });
 }
 

@@ -1718,7 +1718,8 @@ async function apiInner(req, res, url) {
   if (p[0] === 'backup' && p[1] === 'archive') return require('./backuparchive').route({ req, res, send, method });   // أرشيف يومي واحد (قاعدة + files) — توكن الكرون   // كرون النسخة الليلية: توكن سري من ملف في مجلد البيانات (51928975 عبر Main)
   if (await require('./backup').publicRoute({ req, res, p, method, send, readBody, HttpErr, ip })) return;   // النسخة الاحتياطية لجوجل درايف: التوثيق بمفتاح النسخ فقط
   if (await require('./site').publicRoute({ req, res, p, method, send, readBody, ip })) return;
-  if (await require('./landing-rfq').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;   // ويدجت الموقع: طلب عرض سعر + مساعد + خيط الزائر (2026-12-10)
+  if (await require('./landing-rfq').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;
+  if (await require('./wallet-http').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return;   // 2026-12-27 (بنود ٢٥٠٦–٢٥٢٤): مسارات المحفظة   // ويدجت الموقع: طلب عرض سعر + مساعد + خيط الزائر (2026-12-10)
   if (await require('./intlprice').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
   if (await require('./lockouts').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;   // UJ-SC-08: عرض/فك أقفال الدخول (أدمن أو تنفيذي بس)
   if (await require('./acqcost').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf: (m) => new HttpErr(404, m || 'مسار غير معروف'), url: new URL(String(req.url || '/'), 'http://x') })) return;   // UJ-AQC-6: تكلفة اكتساب العميل — الموديول كان جاهز (acqcost.js) ومش متوصل بأي راوت
@@ -3263,7 +3264,7 @@ function pillsBody(u) {
     if (!['admin', 'executive', 'accountant', 'acc_mgr'].includes(u.role)) throw forbid('الدفعات للمحاسبة والإدارة فقط');   // GAP-01: نفس أدوار المصفوفة المالية، والحسابات الخارجية ممنوعة
     if (method === 'GET' && !p[1]) { const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams); return send(res, 200, { payments: PAY.listPayments(q) }); }
     // موجة ١: نفس مفتاح التكرار = 409
-    if (method === 'POST' && !p[1]) { const b = await readBody(req); const _IDM = require('./idem'); const _k = _IDM.keyOf(req); const r = _k ? D.tx(() => _IDM.once(_k, 'payment', () => PAY.addPayment(u, b))) : PAY.addPayment(u, b); D.bump(); return send(res, 200, r); }
+    if (method === 'POST' && !p[1]) { const b = await readBody(req); const _IDM = require('./idem'); const _k = _IDM.keyOf(req); const r = D.tx(() => (_k ? _IDM.once(_k, 'payment', () => PAY.addPayment(u, b)) : PAY.addPayment(u, b))); D.bump(); return send(res, 200, r); }
     if (method === 'GET' && p[1] === 'summary') { const q = Object.fromEntries(new URL(req.url, 'http://x').searchParams); return send(res, 200, PAY.summary({ operation: q.operation, bol_id: q.bol_id, cur: q.cur, due: q.due })); }
     throw nf();
   }

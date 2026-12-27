@@ -116,7 +116,27 @@ module.exports = function createPayments(D) {
       r2(amount), cur, paid_at, b.ref ? String(b.ref).trim() : null, status,
       b.payer ? String(b.payer).trim() : null, inCh, outCh, b.note ? String(b.note) : null, u.username, nowISO());
     const id = Number(r.lastInsertRowid);
-    D.audit(u.username, 'create', 'bol_payments', String(id), { amount: r2(amount), cur, ref: b.ref || null, status });
+    // ٢٧ ديسمبر ٢٠٢٦ (بند ٢٥٠٩): الدفعة من محفظة العميل — نفس الحركة، نفس الفاتورة.
+    // بنمرر كود العميل صريح أو نجيبه من البوليصة؛ ولو الرصيد مش كافي payInvoice بترمي
+    // فبترجع الدفعة كلها (rollback) — مفيش دفعة مسجلة من غير فلوس مخصومة.
+    if (b.from === 'wallet') {
+      const code = b.payer ? String(b.payer).trim()
+        : (b.bol_id != null ? require('./credits')(D).partyOfBol(b.bol_id) : null);
+      if (!code) throw fail(400, 'الدفع من المحفظة محتاج كود العميل (payer) أو بوليصة مربوطة بعميل');
+      require('./wallet').payInvoice({
+        party_code: code,
+        amount_minor: Math.round(amount * 100),
+        currency: cur,
+        invoice_ref: b.invoice_no || b.ref || ('BOL-' + (b.bol_id != null ? b.bol_id : b.operation)),
+        bol_no: b.bol_no || (b.bol_id != null ? 'BOL-' + b.bol_id : null),
+        occurred_at: paid_at,
+        created_by: u.username,
+        ordered_by: code,
+        memo: 'دفعة من المحفظة — ' + (b.ref || ''),
+      });
+    }
+
+    D.audit(u.username, 'create', 'bol_payments', String(id), { amount: r2(amount), cur, ref: b.ref || null, status, from: b.from || null });
     return { id };
   }
 
