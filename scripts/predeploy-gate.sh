@@ -201,7 +201,13 @@ if [ -f "$HOME/.sheet-guard.env" ]; then
 fi
 
 # ٣) حارس الشيت — محتاج أسرار الـCI (مش موجودة محليًا)
-if [ -n "${SHEET_SYNC_KEY:-}" ] && [ -n "${SHEET_SYNC_URL:-}" ]; then
+# 2026-12-27 (أمر الأب): الحارس بيقرا الشيت الحقيقي بمفتاح service account — قراءة بس، المفتاح 600 بره الشجرة.
+# الأولوية للـservice account لأن /api/sheet-export بيرجّع بيانات أعمال مش شيت «بنود الكود».
+SA_KEY="${SHEET_SA_KEY:-$HOME/private-backups-diziel/secrets/sheet-guard-sa.json}"
+if [ -f "$SA_KEY" ]; then
+  echo "    حارس الشيت: قراءة بمفتاح service account ($SA_KEY)"
+  ALLOW_SKIP=1 step "sheet-guard" 1800 node tools/sheet-guard/guard.mjs --strict --run-tests --budget 1500 --test-timeout 180 --service-account "$SA_KEY"
+elif [ -n "${SHEET_SYNC_KEY:-}" ] && [ -n "${SHEET_SYNC_URL:-}" ]; then
   ALLOW_SKIP=1 step "sheet-guard" 1800 node tools/sheet-guard/guard.mjs --strict --run-tests --budget 1500 --test-timeout 180 --url "$SHEET_SYNC_URL" --header "X-Sync-Key: $SHEET_SYNC_KEY"
 else
   NAMES+=("sheet-guard"); RESULTS+=("FAIL(مفيش أسرار)"); TIMES+=("0s"); FAILED=1   # 2026-12-25: SKIP في البوابة = فشل

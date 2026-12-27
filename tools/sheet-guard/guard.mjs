@@ -128,10 +128,28 @@ function mapHeaders(headerCells, cfg) {
   return idx;
 }
 
+// 2026-12-27 (أمر الأب): صف الهيدر بيتلقّط بالمسح مش بالموضع الثابت.
+// تاب «بنود الكود» صفّه الأول سطر أزرار، والرد {tabs} بيبدأ بالهيدر من غير سطر أزرار.
+// القاعدة: أول ١٠ صفوف — الصف اللي فيه أكبر عدد من أعمدة الكونفيج هو الهيدر؛ أقل من ٣ يبقى headerRow زي ما هو.
+function findHeaderRow(matrix, cfg) {
+  const want = [];
+  for (const k of Object.keys(cfg.columnHeaders || {})) { for (const v of (cfg.columnHeaders[k] || [])) want.push(norm(v)); }
+  const limit = Math.min(matrix.length, 10);
+  let best = -1, bestScore = 0;
+  for (let i = 0; i < limit; i++) {
+    const cells = (matrix[i] || []).map(norm);
+    let score = 0;
+    for (const w of want) { if (w && cells.indexOf(w) >= 0) score++; }
+    if (score > bestScore) { bestScore = score; best = i; }
+  }
+  if (best >= 0 && bestScore >= 3) return best;
+  return (cfg.headerRow || 1) - 1;
+}
 function rowsFromMatrix(matrix, cfg) {
   if (!matrix || !matrix.length) throw new Error('التاب فاضي');
-  const idx = mapHeaders(matrix[cfg.headerRow - 1] || matrix[0], cfg);
-  const start = (cfg.headerRow || 1);
+  const hdr = findHeaderRow(matrix, cfg);
+  const idx = mapHeaders(matrix[hdr] || matrix[0], cfg);
+  const start = hdr + 1;
   const rows = [];
   for (let r = start; r < matrix.length; r++) {
     const cells = matrix[r] || [];
