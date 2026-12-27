@@ -164,6 +164,10 @@ function addFill(ctx, u, party, kind, c, b) {
   if (!Number.isFinite(total) || total <= 0) throw ctx.bad('اكتب إجمالي صحيح');
   if (Math.abs(total - calc) > 1) throw ctx.bad('الإجمالي لازم يساوي اللتر × السعر (' + calc + ' ج.م). الفرق المسموح جنيه واحد.');
   total = calc;
+  // 2026-12-27 (FUEL-WALLET-INSUFFICIENT-GUARD): تعبئة أكبر من رصيد المحفظة كانت بتتسجل والرصيد مش بيتغطّاها.
+  // القاعدة: مفيش صرف أكبر من الرصيد المتاح — مرفوض برسالة فيها المتاح والمطلوب، ومفيش صف بيتسجل.
+  const _bal = money(Number(W.balance) || 0);
+  if (total > _bal + 0.005) throw ctx.bad('رصيد المحفظة مش كفاية: المتاح ' + _bal + ' ج.م والمطلوب ' + money(total) + ' ج.م. اشحن المحفظة الأول.');
   // العداد لازم يزيد عن آخر قراءة لنفس العربية
   const lf = lastFill(t.code); const odo = b.odometer == null || b.odometer === '' ? null : num(b.odometer);
   if (odo != null) {
