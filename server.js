@@ -795,7 +795,7 @@ function prepare(e, input, u, existing, opts = {}) {
   // UJ-HAZ-02 (قرار محمد 2026-12-22): «الإعلان مسموح · التنفيذ مقفول» — عرض فيه إقرار مواد خطرة
   // مايعدّيش من «جديد» لمرحلة التسعير/الإسناد قبل ما موظف يحط تفويض الحمولة (تصريح كتابي متشاف بعين).
   if (e === 'offers') {
-    const _hz = String(full.hazardous || '') === 'نعم';
+    const _hz = String((existing && existing.hazardous) || full.hazardous || '') === 'نعم';   // HAZARDOUS-FLAG-PERSISTED: الإقرار من القاعدة (مش من جسم الطلب) — أي حفظ تاني مايمسحهوش
     const _permit = String(full.permit_cargo_auth || '').trim() === 'نعم';
     const _stNow = String(full.status || '').trim();
     const _stWas = String((existing && existing.status) || 'جديد').trim();

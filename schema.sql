@@ -1651,6 +1651,7 @@ CREATE TABLE IF NOT EXISTS "offers" (
   counter_price REAL,
   price_hint REAL,
   permit_cargo_auth TEXT,
+  hazardous TEXT,   -- 2026-12-27 (HAZARDOUS-FLAG-PERSISTED): إقرار المواد الخطرة — NULL = مش معلن
   channel TEXT,
   from_desc TEXT,
   to_desc TEXT,

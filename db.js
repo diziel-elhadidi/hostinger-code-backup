@@ -70,6 +70,11 @@ function migrate() {
   const added = {};   // أعمدة أُضيفت الآن لجدول موجود من قبل (ترقية من إصدار أقدم)
   // h50: عمود الوكيل على الشاحنة (عمود جديد بس، من غير backfill)
   const hasTbl = (t) => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);   // القاعدة الجديدة الفاضية: الجداول بتتعمل تحت
+  // 2026-12-27 (HAZARDOUS-FLAG-PERSISTED): إقرار المواد الخطرة (offers.hazardous) — العمود كان ناقص،
+  // فالإقرار كان بيتبعت في جسم الطلب ومش بيتحفظ، والحارس في server.js كان بيقراه من الجسم بس
+  // (أي حفظ تاني بيمسحه). العمود إضافي، وNULL = مش معلن.
+  if (hasTbl('offers')) { const _hz = new Set(db.prepare('PRAGMA table_info("offers")').all().map(r => r.name));
+    if (!_hz.has('hazardous')) db.exec('ALTER TABLE "offers" ADD COLUMN "hazardous" TEXT'); }
   // h49: مكان التحميل/التنزيل على العملية — عمودان جديدان فقط (SQLite لا يدعم IF NOT EXISTS في ADD COLUMN)
   if (hasTbl('operations')) { const have = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name));
     for (const c of ['from_place_id', 'to_place_id']) if (!have.has(c)) db.exec(`ALTER TABLE "operations" ADD COLUMN "${c}" TEXT`); }
@@ -769,7 +774,8 @@ function _normTestIn(obj) {
 function insert(e, obj, user) {
   // 2026-12-22 (UJ-VR-06/UJ-VR-11): أي كيان شخص بيتحقق رقمه القومي ويتربط بالشخص بعد الإدخال
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { obj = require('./persons').enforceEntity(e, obj, { strict: false }); } catch (err) { if (err && err.code === 'NID_DUPLICATE') throw err; } }
-  { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
+  { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }
+   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
   if (e === 'tasks' && obj.status === 'منفذ') obj = Object.assign({}, obj, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   obj = _normTestIn(obj);   // DATA-ISTEST-TYPE: '1.0' وtrue و'1' كلهم بيتكتبوا 1
   obj = _normPlateIn(e, obj);   // PLATE-NORMALIZE-AT-WRITE

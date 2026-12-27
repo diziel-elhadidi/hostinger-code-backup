@@ -21216,6 +21216,13 @@
     "notnull": 0,
     "dflt": null,
     "pk": 0
+   },
+   {
+    "name": "hazardous",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
    }
   ],
   "op_agent": [
