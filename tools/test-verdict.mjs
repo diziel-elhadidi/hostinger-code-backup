@@ -3,9 +3,25 @@
 // المصدر: نتيجة منظمة — exit code + signal + سطر الملخص — مش بحث في نص المخرجات.
 // مدموج: منطق النشر (ملخص منظم + تطابق نجاح+فشل=الإجمالي) + منطق التيست (إشارة القتل · exit 2 بلا SKIP · استثناء غير ملتقط = FAIL).
 //   node tools/test-verdict.mjs test/foo.test.js [...] [--timeout 90] [--cwd DIR]
+// عقد البيئة (أمر main ٢٧ ديسمبر ٢٠٢٦) — كل وكيل بيشغّل بنفس الإعداد بالحرف، وإلا الأرقام مش بتتقارن:
+//   GITHUB_WORKSPACE=/workspace RUNNER_TEMP=/tmp DZ_ENVGUARD_CI=1
+// العدّاد بيظبط الناقص بنفسه وبيحذّر لو DZ_ENVGUARD_CI كان ناقص.
 'use strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+
+// ENV-CONTRACT — الأرقام بتتقارن بين وكلاء، فالبيئة بتتظبط هنا مرة واحدة بدل ما كل وكيل يفتكر واحد منهم.
+export const ENV_CONTRACT = Object.freeze({ GITHUB_WORKSPACE: '/workspace', RUNNER_TEMP: '/tmp', DZ_ENVGUARD_CI: '1' });
+export const ENV_DEFAULTED = [];
+for (const k of Object.keys(ENV_CONTRACT)) {
+  if (!String(process.env[k] || '').trim()) { process.env[k] = ENV_CONTRACT[k]; ENV_DEFAULTED.push(k); }
+}
+export const ENV_COMPARABLE = ENV_DEFAULTED.indexOf('DZ_ENVGUARD_CI') === -1;
+if (!ENV_COMPARABLE) {
+  console.error('WARN NOT_COMPARABLE — DZ_ENVGUARD_CI was not set; the counter set it to 1 for this run. '
+    + 'Set GITHUB_WORKSPACE=/workspace RUNNER_TEMP=/tmp DZ_ENVGUARD_CI=1 before running, '
+    + 'otherwise numbers from different agents are not comparable.');
+}
 
 const stripAnsi = (s) => String(s).replace(/\x1b\[[0-9;]*m/g, '');
 
@@ -89,7 +105,7 @@ function totalsLine(rows) {
   const c = {};
   for (const r of rows) c[r.verdict] = (c[r.verdict] || 0) + 1;
   return 'TOTALS pass=' + (c.PASS || 0) + ' pass_by_exit=' + (c['PASS-BY-EXIT'] || 0) + ' fail=' + (c.FAIL || 0)
-    + ' crash=' + (c.CRASH || 0) + ' skip=' + (c.SKIP || 0) + ' invalid=' + (c.INVALID || 0) + ' empty_pass=' + (c['EMPTY-PASS'] || 0);
+    + ' crash=' + (c.CRASH || 0) + ' skip=' + (c.SKIP || 0) + ' invalid=' + (c.INVALID || 0) + ' empty_pass=' + (c['EMPTY-PASS'] || 0) + ' env_guard=' + (ENV_COMPARABLE ? 'explicit' : 'defaulted');
 }
 
 if (isMain) {
@@ -101,7 +117,7 @@ if (isMain) {
     console.error(totalsLine(rows));
     process.exit(0);
   }
-  if (!files.length) { console.error('usage: node tools/test-verdict.mjs <testfile> [...] [--timeout 90] [--cwd DIR] | --classify-stdin'); process.exit(2); }
+  if (!files.length) { console.error('usage: node tools/test-verdict.mjs <testfile> [...] [--timeout 90] [--cwd DIR] | --classify-stdin' + '  (env: GITHUB_WORKSPACE=/workspace RUNNER_TEMP=/tmp DZ_ENVGUARD_CI=1)'); process.exit(2); }
   const cwd = path.resolve(opt('cwd', process.cwd()));
   const timeout = Number(opt('timeout', 90)) * 1000;
   const rows = files.map((f) => runFile(f, { cwd, timeout }));
