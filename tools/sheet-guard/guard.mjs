@@ -107,12 +107,16 @@ function mapHeaders(headerCells, cfg) {
     }
     if (idx[field] === undefined) {
       for (const cand of candidates) {
-        const i = H.findIndex((h) => h.includes(norm(cand)));
+        const want = norm(cand);
+        let i = H.findIndex((h) => h === want);
+        if (i < 0) i = H.findIndex((h) => h.includes(want));
         if (i >= 0) { idx[field] = i; break; }
       }
     }
   }
-  const missing = ['name', 'status', 'evidence'].filter((f) => idx[f] === undefined);
+  // تاب «المطلوب للقفل» مالوش عمود اسم بند — عمود B («المطلوب للقفل») حكم مش اسم (أمر محمد ٢٧ ديسمبر).
+  const required = ['status', 'evidence'].concat((cfg.optionalColumns || []).includes('name') ? [] : ['name']);
+  const missing = required.filter((f) => idx[f] === undefined);
   if (missing.length) {
     throw new Error('أعمدة ناقصة في الترويسة: ' + missing.join(', ') + ' — الترويسة المقروءة: ' + H.join(' | '));
   }
@@ -127,8 +131,24 @@ function mapHeaders(headerCells, cfg) {
   return idx;
 }
 
+// 2026-12-27 (أمر محمد): الترويسة لازم تكون هي دي بالحرف — أي تغيير = فشل واضح،
+// عشان صفوف الشيت ما تتقراش بأعمدة غلط من غير ما حد ياخد باله.
+function assertHeader(cells, cfg) {
+  const want = cfg.expectedHeader;
+  if (!Array.isArray(want) || !want.length) return;
+  const have = (cells || []).map((c) => norm(c));
+  const diffs = [];
+  for (let i = 0; i < want.length; i++) {
+    if (have[i] !== norm(want[i])) diffs.push('عمود ' + String.fromCharCode(65 + i) + ': متوقع «' + want[i] + '» — المقروء «' + (have[i] === undefined ? '(فاضي)' : have[i]) + '»');
+  }
+  if (diffs.length) {
+    throw new Error('ترويسة تاب «' + cfg.tab + '» اتغيّرت — الحارس مش هيقرا بأعمدة مش متطابقة:\n  ' + diffs.join('\n  '));
+  }
+}
+
 function rowsFromMatrix(matrix, cfg) {
   if (!matrix || !matrix.length) throw new Error('التاب فاضي');
+  assertHeader(matrix[cfg.headerRow - 1] || matrix[0], cfg);
   const idx = mapHeaders(matrix[cfg.headerRow - 1] || matrix[0], cfg);
   const start = (cfg.headerRow || 1);
   const rows = [];
@@ -148,22 +168,47 @@ function rowsFromMatrix(matrix, cfg) {
       notesSource: idx.notesSource,
       section: norm(get('section')),
       ownerSection: norm(get('ownerSection')),
-      owner: norm(get('owner'))
+      owner: norm(get('owner')),
+      requiredLock: norm(get('requiredLock')),
+      missingForLock: norm(get('missing')),
+      blocksRelease: norm(get('blocksRelease'))
     });
   }
   return { rows, idx };
 }
 
-// لقطة منسّقة ({rows:[{id,name,status,evidence,...}]}) → مصفوفة بترويسة زي الشيت
-function rowsToMatrix(rows) {
-  const header = ['القسم', 'البند', 'المعرّف', 'الدليل', 'القسم المسؤول', 'الحالة التنفيذية', 'الوكيل المسؤول', 'آخر حركة'];
-  const matrix = [header];
+// لقطة منسّقة ({rows:[{id,status,evidence,...}]}) → مصفوفة بترويسة التاب الحقيقية.
+// 2026-12-27: بقت تبني ترويسة تاب «المطلوب للقفل» من config.expectedHeader وتوزّع القيم
+// على الأعمدة بمطابقة أسماء الأعمدة في config.columnHeaders (مش ترتيب ثابت).
+function rowsToMatrix(rows, cfg) {
+  const LEGACY = ['القسم', 'البند', 'المعرّف', 'الدليل', 'القسم المسؤول', 'الحالة التنفيذية', 'الوكيل المسؤول', 'آخر حركة'];
+  const H = (cfg && Array.isArray(cfg.expectedHeader) && cfg.expectedHeader.length) ? cfg.expectedHeader.slice() : LEGACY;
+  const cols = (cfg && cfg.columnHeaders) || {};
+  const pos = (field) => {
+    const cands = cols[field];
+    if (!Array.isArray(cands) || !cands.length) return -1;
+    for (const cand of cands) {
+      const want = norm(cand);
+      let i = H.findIndex((h) => norm(h) === want);
+      if (i < 0) i = H.findIndex((h) => norm(h).includes(want));
+      if (i >= 0) return i;
+    }
+    return -1;
+  };
+  const matrix = [H];
   for (const r of rows) {
-    matrix.push([
-      r.section ?? '', r.name ?? '', r.id ?? '', r.evidence ?? '',
-      r.ownerSection ?? '', r.status ?? '', r.owner ?? '',
-      r.notes ?? r.lastMove ?? ''
-    ]);
+    const cells = new Array(H.length).fill('');
+    const put = (field, v) => { const i = pos(field); if (i >= 0 && v !== undefined && v !== null) cells[i] = v; };
+    put('id', r.id);
+    put('status', r.status);
+    put('evidence', r.evidence);
+    put('missing', r.missing);
+    put('blocksRelease', r.blocksRelease);
+    put('requiredLock', r.requiredLock);
+    put('section', r.section ?? r.userType);
+    put('ownerSection', r.ownerSection ?? r.codePlace);
+    put('owner', r.owner ?? r.reason ?? r.notes ?? r.lastMove);
+    matrix.push(cells);
   }
   return matrix;
 }
@@ -247,7 +292,7 @@ async function loadMatrix(opts, cfg) {
     const src = 'json:' + opts['from-json'];
     if (Array.isArray(raw)) return { matrix: raw, source: src };
     if (Array.isArray(raw.values)) return { matrix: raw.values, source: src };
-    if (Array.isArray(raw.rows)) return { matrix: rowsToMatrix(raw.rows), source: src };
+    if (Array.isArray(raw.rows)) return { matrix: rowsToMatrix(raw.rows, cfg), source: src };
     const t = pickTab(raw, cfg, opts);
     if (t) return { matrix: t.matrix, source: src, tab: t.tab, tabTitle: t.title };
     throw new Error('ملف JSON مش مفهوم: لازم {values:[[...]]} أو {rows:[...]} أو {tabs:{...}}');
@@ -266,7 +311,7 @@ async function loadMatrix(opts, cfg) {
     if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
       const j = JSON.parse(text);
       if (Array.isArray(j.values)) return { matrix: j.values, source: 'url' };
-      if (Array.isArray(j.rows)) return { matrix: rowsToMatrix(j.rows), source: 'url' };
+      if (Array.isArray(j.rows)) return { matrix: rowsToMatrix(j.rows, cfg), source: 'url' };
       const t = pickTab(j, cfg, opts);
       if (t) return { matrix: t.matrix, source: 'url', tab: t.tab, tabTitle: t.title };
       throw new Error('رد الـURL مش فيه values ولا rows ولا tabs');
