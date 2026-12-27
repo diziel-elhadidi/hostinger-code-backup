@@ -1,4 +1,5 @@
 'use strict';
+const AP = require('./approval');
 // واجهات التطبيقات: ربط الوكيل بالمالك، تعيين الوكيل على العربية، طلبات تغيير الوكيل،
 // نسبة الوكيل على الرحلة، وحساب العربية الخاص (قيود ومصروفات).
 // المنطق كله كان مكتوب في links.js و caracct.js من غير أي مسار HTTP — الملف ده بيوصّلهم بالـ API
@@ -90,7 +91,7 @@ function fleetView(a) {
   const _CAT = (() => { const o = {}; try { for (const x of require('./axleload').all()) o[x.code] = x; } catch (e) {} return o; })();
   const _TL = require('./trucklicence');
   const one = (code, ownerName) => { const t = c.maps.trk.get(code) || D.getRow('trucks', code) || {};
-    const v = { code: t.code || code, plate: t.head_plate || '', type: t.type || '', status: t.status || '', approval: t.approval || 'معتمد', license_status: t.license_status || 'غير مسجل', days_left: t.days_left == null ? null : t.days_left };
+    const v = { code: t.code || code, plate: t.head_plate || '', type: t.type || '', status: t.status || '', approval: AP.of(t), license_status: t.license_status || 'غير مسجل', days_left: t.days_left == null ? null : t.days_left };
     // 2026-12-15 (قرار محمد): الرخصة شرط تشغيل — بلوك كامل لكل مركبة، والحالة none عندما لا توجد رخصة
     try {
       const _row = _TL.latest(v.code);

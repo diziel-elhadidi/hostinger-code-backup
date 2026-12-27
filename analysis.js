@@ -1,4 +1,5 @@
 'use strict';
+const AP = require('./approval');
 // تحليل الأسعار والأرباح (داخل التسعير): بيقرأ عروض العملاء وعروض الموردين والنقلات المنفذة لكل خط، ويقترح تعديلات على السعر.
 //   لا يخزّن شيئًا: كل الأرقام مشتقة من الطلبات والعروض (offers) وعروض الموردين (supplier_quotes) والنقلات (operations).
 //   نسبة الربح في النظام كله = الربح ÷ تكلفة المورد. المستهدف = عمولة ديزل على عروض الموردين من الإعدادات.
@@ -22,7 +23,7 @@ function liveTrips(ops) {
 function build() {
   const c = K.computeAll(); const { R } = c; const S = c.S; const target = M.quoteMarkup(S); const tp = p100(target);
   const routes = new Map(); const rOf = (x) => { if (!x.from_place || !x.to_place) return null; const k = nrm(x.from_place) + '>' + nrm(x.to_place); return routes.get(k) || routes.set(k, { from_place: x.from_place, to_place: x.to_place, cp: [], agreed: [], last: null, won: 0, lost: 0, open: 0, sp: [], sup: new Map(), trips: 0, act: [] }).get(k); };
-  const ok = (x) => (x.approval || 'معتمد') === 'معتمد';
+  const ok = (x) => AP.isApproved(x);
   let fxOffers = 0, fxTrips = 0;   // شغل بعملة غير الجنيه: خارج التحليل (لا تحويل بين العملات)
   for (const f of R.offers) { if (!ok(f)) continue; if (f._fx) { fxOffers++; continue; } const r = rOf(f); if (!r) continue; const pr = N(f.price);
     if (f.status === 'تم الاتفاق') r.won++; else if (f.status === 'مرفوض') r.lost++; else if (OPEN.includes(f.status)) r.open++;

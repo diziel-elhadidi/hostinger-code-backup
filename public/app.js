@@ -8665,7 +8665,7 @@ const LIVE_OPS = ['جاري التنفيذ', 'تم التحميل', 'في الط
 // أمر الشغل = عرض (تم الاتفاق) ومعتمد. كل سيارة وسائق عليه = رحلة في العمليات
 function workOrders(offers, ops, arch) {   // arch: أوامر الشغل المؤرشفة بس (بكل رحلاتها)
   const by = new Map(); for (const o of ops) if (arch || !o._arch) (by.get(o.offer) || by.set(o.offer, []).get(o.offer)).push(o);   // المؤرشف (أمر أو رحلة) مش بيظهر في أوامر الشغل
-  return offers.filter(f => !!f._arch === !!arch && f.status === 'تم الاتفاق' && (f.approval || 'معتمد') === 'معتمد').map(f => { const trips = (by.get(f.code) || []).slice().sort((x, y) => x.id - y.id); const need = +f.trucks_needed > 0 ? +f.trucks_needed : 1; const used = Math.max(trips.length, +f.ops_count || 0); const left = Math.max(0, need - used); const live = trips.filter(o => LIVE_OPS.includes(o.status)).length;
+  return offers.filter(f => !!f._arch === !!arch && f.status === 'تم الاتفاق' && (f.approval || 'بانتظار الموافقة') === 'معتمد').map(f => { const trips = (by.get(f.code) || []).slice().sort((x, y) => x.id - y.id); const need = +f.trucks_needed > 0 ? +f.trucks_needed : 1; const used = Math.max(trips.length, +f.ops_count || 0); const left = Math.max(0, need - used); const live = trips.filter(o => LIVE_OPS.includes(o.status)).length;
     return { f, trips, need, used, left, live, state: left > 0 ? (used ? 'ناقص سيارات' : 'بانتظار سيارة') : live ? 'تحت التشغيل' : 'اكتمل' }; });
 }
 async function toWorkOrder(row) {
@@ -9094,7 +9094,7 @@ async function taxPayDialog(d, after, tab = 'vat') {
 }
 // تسجيل خصم ضريبي: side = 'in' العميل خصم من فاتورتنا، 'out' إحنا خصمنا من المورد. بيتسجل قيد في الحسابات وينقص رصيد الطرف
 async function whtDialog(d, side, after) {
-  const cl = side === 'in'; const P = (await load('parties')).filter(p => String(p.type || '').startsWith('عميل') === cl && (p.approval || 'معتمد') === 'معتمد'); const O = S.meta.entities.operations ? await load('operations') : []; const err = h('div', { class: 'err' }); const rate0 = cl ? d.wht_rates.client : d.wht_rates.supplier;
+  const cl = side === 'in'; const P = (await load('parties')).filter(p => String(p.type || '').startsWith('عميل') === cl && (p.approval || 'بانتظار الموافقة') === 'معتمد'); const O = S.meta.entities.operations ? await load('operations') : []; const err = h('div', { class: 'err' }); const rate0 = cl ? d.wht_rates.client : d.wht_rates.supplier;
   const dt = h('input', { type: 'date', value: todayISO() }), pi = h('input', { list: 'dl_wht_p', placeholder: 'اكتب للبحث بالكود أو الاسم', autocomplete: 'off' }), oi = h('select', {}, h('option', { value: '' }, 'على الحساب (غير مربوط برحلة)')), base = h('input', { type: 'text', inputmode: 'decimal', class: 'numin', autocomplete: 'off' }), rate = h('input', { type: 'text', inputmode: 'decimal', class: 'numin', autocomplete: 'off', value: rate0 ? String(+(rate0 * 100).toFixed(3)) : '' }), amt = h('input', { type: 'text', inputmode: 'decimal', class: 'numin', autocomplete: 'off' }), doc = h('input', { autocomplete: 'off' }), nt = h('textarea', { rows: 2 });
   const num = (el) => { const v = arDigits(el.value).replace(/٫/g, '.').replace(/[,٬\s%]/g, ''); return v !== '' && /^(\d+\.?\d*|\.\d+)$/.test(v) ? +v : null; };
   const calc = () => { const b = num(base), r = num(rate); if (b != null && r != null) amt.value = String(Math.round(b * r) / 100); }; base.addEventListener('input', calc); rate.addEventListener('input', calc);
@@ -11424,7 +11424,7 @@ async function portalAssignCancel(id, reload) {
 }
 async function portalAgentsPage() {
   const hm = PORTAL.home;
-  const trucks = (hm.trucks || []).filter(t => (t.approval || 'معتمد') === 'معتمد');
+  const trucks = (hm.trucks || []).filter(t => (t.approval || 'بانتظار الموافقة') === 'معتمد');
   let lk = { links: [] }, ta = { assignments: [] }, ch = { changes: [] }, pr = { prices: [] };
   try {
     const r = await Promise.all([api('portal/agent-links'), api('portal/truck-agents'), api('portal/agent-changes'), api('portal/agent-prices')]);
