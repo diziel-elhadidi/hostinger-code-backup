@@ -162,6 +162,7 @@ function rowsFromMatrix(matrix, cfg) {
       id,
       name,
       status: norm(get('status')),
+      statusRaw: String(get('status') ?? '').trim(),
       evidence: String(get('evidence') ?? '').trim(),
       notes: String(get('notes') ?? '').trim(),
       notesSource: idx.notesSource,
@@ -640,7 +641,7 @@ async function main() {
     },
     tests: testStats,
     statusCounts: prelim.reduce((a, r) => { a[r.statusNorm || '(بلا حالة)'] = (a[r.statusNorm || '(بلا حالة)'] || 0) + 1; return a; }, {}),
-    failures: failures.map((f) => ({ sheetRow: f.sheetRow, id: f.id, name: f.name, status: f.statusNorm, reasons: f.reasons, tests: f.tests, evidence: String(f.evidence || '').slice(0, 800) })),
+    failures: failures.map((f) => ({ sheetRow: f.sheetRow, id: f.id, name: f.name, status: f.statusNorm, statusRaw: f.statusRaw || '', sha: extractSha(f.evidence), reasons: f.reasons, tests: f.tests, evidence: String(f.evidence || '').slice(0, 800) })),
     passes: prelim.filter((r) => r.verdict === 'pass').map((r) => ({ sheetRow: r.sheetRow, id: r.id, name: r.name, status: r.statusNorm, tests: r.tests })),
     unverified: prelim.filter((r) => r.verdict === 'unverified').map((r) => ({ sheetRow: r.sheetRow, id: r.id, name: r.name, status: r.statusNorm, reasons: r.reasons, tests: r.tests }))
   };
