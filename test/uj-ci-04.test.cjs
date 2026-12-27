@@ -14,7 +14,8 @@ const COVERED = [
   { name: 'test/*.js (عدا _*.js و run-all.js)', re: /for f in test\/\*\.js; do/, glob: (f) => /^test\/[^/]+\.js$/.test(f) && !/^test\/_/.test(f) && f !== 'test/run-all.js' },
   { name: 'test/*.test.cjs و test/*.check.cjs', re: /for f in test\/\*\.test\.cjs test\/\*\.check\.cjs; do/, glob: (f) => /^test\/[^/]+\.(test|check)\.cjs$/.test(f) },
   { name: 'test/evidence-gate.test.sh', re: /bash test\/evidence-gate\.test\.sh ops-tools\/evidence-gate\.sh/, glob: (f) => f === 'test/evidence-gate.test.sh' },
-  { name: 'test/regression/sweep.js', re: /node test\/regression\/sweep\.js/, glob: (f) => f === 'test/regression/sweep.js' }
+  { name: 'test/regression/sweep.js', re: /node test\/regression\/sweep\.js/, glob: (f) => f === 'test/regression/sweep.js' },
+  { name: 'test/gate-exempt.test.sh و test/gate-skip-doc.test.sh', re: /bash test\/gate-exempt\.test\.sh/, glob: (f) => f === 'test/gate-exempt.test.sh' || f === 'test/gate-skip-doc.test.sh' }
 ];
 for (const c of COVERED) ok(c.re.test(wf), 'الـCI بيشغّل: ' + c.name, '');
 
