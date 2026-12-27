@@ -12,6 +12,13 @@
 'use strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+import { rmSync as _rm } from 'node:fs';
+// عزل الحالة (أمر main ٢٧ ديسمبر ٢٠٢٦): كل ملف بياخد دريل نضيف كـDATA_DIR — نفس قاعدة run-all.js —
+// عشان ملف بيسيب أثر (زي uj-haz-02) مايلوّثش اللي بعده. مفيش .drill مشترك.
+const _req = createRequire(import.meta.url);
+const _drill = (() => { try { return _req(path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'test', '_drill.js')); } catch (e) { return null; } })();
+export function freshDataDir(tag) { try { return _drill ? _drill.mk(tag || 'tv') : null; } catch (e) { return null; } }
 
 // ENV-CONTRACT — الأرقام بتتقارن بين وكلاء، فالبيئة بتتظبط هنا مرة واحدة بدل ما كل وكيل يفتكر واحد منهم.
 export const ENV_CONTRACT = Object.freeze({ GITHUB_WORKSPACE: '/workspace', RUNNER_TEMP: '/tmp' });
@@ -52,6 +59,7 @@ export function parseSummary(out) {
     if (m) return { kind: m[1] === 'PASSED' ? 'PASS' : 'FAIL', ok: null, fail: null, total: null, raw };
     m = raw.match(/^(OK)\s+\S+\s*[—\-:]*\s*(\d+)\s*\/\s*(\d+)/);
     if (m) return { kind: +m[2] === +m[3] ? 'PASS' : 'FAIL', ok: +m[2], fail: +m[3] - +m[2], total: +m[3], raw };
+    if (/^ALL PASS\b/.test(raw)) return { kind: 'PASS', ok: null, fail: 0, total: null, raw };
     if (/^ALL OK\b/.test(raw) || /^OK\b/.test(raw)) return { kind: 'PASS', ok: null, fail: 0, total: null, raw };
     if (/^(SKIPPED|SKIP)\b/.test(raw)) return { kind: 'SKIP', ok: 0, fail: 0, total: null, raw };
   }
@@ -100,14 +108,27 @@ export function tsvRow(v) {
 
 export function runFile(file, opts) {
   const o = opts || {};
-  const r = spawnSync(process.execPath, [file], {
-    cwd: o.cwd || process.cwd(),
-    encoding: 'utf8',
-    timeout: o.timeout || 90000,
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  // دريل نضيف لكل ملف: الحالة اللي بيسيبها ملف مابتوصّلش للي بعده.
+  const own = !o.dataDir;
+  const dir = o.dataDir || freshDataDir('tv');
+  const env = Object.assign({}, process.env);
+  if (dir) env.DATA_DIR = dir;
+  let r;
+  try {
+    r = spawnSync(process.execPath, [file], {
+      cwd: o.cwd || process.cwd(),
+      encoding: 'utf8',
+      timeout: o.timeout || 90000,
+      maxBuffer: 64 * 1024 * 1024,
+      env,
+    });
+  } finally {
+    if (own && dir && String(process.env.TV_KEEP_DATA_DIR || '') !== '1') { try { _rm(dir, { recursive: true, force: true }); } catch (e) { } }
+  }
   const out = stripAnsi((r.stdout || '') + '\n' + (r.stderr || ''));
-  return verdictFrom(file, r.status, r.signal, out);
+  const v = verdictFrom(file, r.status, r.signal, out);
+  if (dir) v.data_dir = dir;
+  return v;
 }
 
 import { readFileSync } from 'node:fs';

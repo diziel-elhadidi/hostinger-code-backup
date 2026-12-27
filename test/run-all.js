@@ -14,7 +14,7 @@ const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 // rule 1: the only counter for the repo - verdict from tools/test-verdict.mjs, not from marks in text
 const TV = require(path.join(dir, '..', 'tools', 'test-verdict.mjs'));
-const ONLY = String(process.env.RUNALL_ONLY || '').split(',').map((x) => x.trim()).filter(Boolean);
+const ONLY = String(process.env.RUN_ALL_ONLY || process.env.RUNALL_ONLY || '').split(',').map((x) => x.trim()).filter(Boolean);
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort().filter((f) => !ONLY.length || ONLY.includes(f));
 // ===== RUN-ALL-TRUNCATED (أمر محمد ٢٧ ديسمبر ٢٠٢٦): سطر ملخص إجباري · مهلة كلية · حاجز تصدير · حاجز تكرار =====
 function summaryLine(st) {
