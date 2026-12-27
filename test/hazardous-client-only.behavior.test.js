@@ -50,8 +50,9 @@ function call(method, url, body, cookie) {
   const cookie = 'sid=' + sess(uid);
   const D0 = require('../db');
   try { D0.db.prepare("INSERT OR IGNORE INTO parties(code,name,type,approval,status) VALUES('CL-HAZ','عميل خطرة','عميل مباشر','معتمد','نشط')").run(); } catch (e) {}
+  try { D0.db.prepare("INSERT OR REPLACE INTO client_credit_limits(party_code,limit_amount,currency,active) VALUES('CL-HAZ',1000000,'جنيه',1)").run(); } catch (e) {}   // بوابة الائتمان
   const count = () => { try { return D0.db.prepare('SELECT COUNT(*) c FROM offers').get().c; } catch (e) { return -1; } };
-  const mk = (cargo) => ({ client: 'CL-HAZ', from_place: 'القاهرة', to_place: 'الإسكندرية', cargo, tons: 20, unit: 'طن', trucks_needed: 1, price: 10000, deliver_by: '2026-12-30' });
+  const mk = (cargo) => ({ client: 'CL-HAZ', from_place: 'القاهرة', to_place: 'الإسكندرية', cargo, tons: 20, unit: 'طن', trucks_needed: 1, price: 10000, deliver_by: '2026-12-30', weigh_tol: 0.003 });
 
   // ١) مواد خطرة — لازم تترفض مهما كان اللي بيعمل الطلب
   // الأدوار اللي عندها صلاحية كتابة على الطلبات؛ غيرهم بيترفض قبل ما يوصل للحارس (طبقة الصلاحيات).
