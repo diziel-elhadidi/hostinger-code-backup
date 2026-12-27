@@ -14,7 +14,8 @@
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
 
-function boot(name) {
+function boot(name, opt) {
+  opt = opt || {};
   const DIR = path.join(os.homedir(), '.dz-harness-' + String(name || 't').replace(/[^a-z0-9_-]/gi, ''));
   fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
   process.env.DATA_DIR = DIR;
@@ -30,7 +31,8 @@ function boot(name) {
   stub('../procsafe', { alert: () => {}, note: () => {}, warn: () => {} });
 
   const D = require('../db');
-  const { server } = require('../server');
+  // noServer: تيستات الموديولات (بوابات/حسابات) مش محتاجة السيرفر — إقلاع أسرع وبلا مسارات HTTP
+  const server = opt.noServer ? { emit: () => { throw new Error('noServer harness: مفيش سيرفر'); } } : require('../server').server;
   try { D.setSetting('task_ref_guard', 'off'); } catch (e) {}
 
   const cols = (t) => { try { return new Set(D.db.prepare(`PRAGMA table_info("${t}")`).all().map((r) => r.name)); } catch (e) { return new Set(); } };

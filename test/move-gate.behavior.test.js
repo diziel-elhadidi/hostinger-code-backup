@@ -9,7 +9,7 @@
 //   الهارنس: test/_api-fixture.js
 //   node test/move-gate.behavior.test.js
 // ============================================================================
-const F = require('./_api-fixture').boot('movegate');
+const F = require('./_api-fixture').boot('movegate', { noServer: true });
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 240) : '')); } else { pass++; console.log('✓ ' + l); } };
 
