@@ -249,15 +249,28 @@ CREATE TRIGGER IF NOT EXISTS trg_wm_immutable_del BEFORE DELETE ON wallet_moveme
 BEGIN SELECT RAISE(ABORT, 'LEDGER_IMMUTABLE'); END;
 `;
 
-let _mem = false;
+let _mem = false, _installed = false, _installError = null;
 function ensure() {
+  if (_installed) return true;
   if (_mem) return true;
   const d = db();
-  d.exec(DDL);
-  seedChannels(d);
-  _mem = true;
-  return true;
+  try {
+    d.exec(DDL);
+    seedChannels(d);
+    _mem = true; _installed = true; _installError = null;
+    return true;
+  } catch (e) {
+    _installError = String((e && e.message) || e);
+    try {
+      d.prepare("INSERT INTO alerts(at,kind,entity,code,summary) VALUES(?,?,?,?,?)")
+        .run(stamp(), 'نظام', 'wallet', 'INSTALL_FAILED', 'المحفظة مش متثبتة: ' + _installError);
+    } catch (e2) { /* جدول alerts نفسه مش موجود */ }
+    console.error('[wallet] INSTALL FAILED: ' + _installError);
+    throw e;
+  }
 }
+// حالة التثبيت — /api/health لازم يقراها
+function health() { return { ok: !!_installed && !_installError, installed: !!_installed, error: _installError }; }
 function seedChannels(d) {
   const ins = d.prepare('INSERT OR IGNORE INTO wallet_channels(code,name_ar,name_en,gl_code,sort,active,created_at) VALUES(?,?,?,?,?,1,?)');
   for (const c of CHANNELS) ins.run(c.code, c.name_ar, c.name_en, null, c.sort, stamp());
@@ -415,7 +428,8 @@ function nextNo(d, table, col, prefix) {
   return prefix + String((Number(r && r.c) || 0) + 1).padStart(6, '0');
 }
 function post(o) {
-  ensure();
+  try { ensure(); }
+  catch (e) { throw fail('WALLET_NOT_INSTALLED', 'المحفظة مش متثبتة على القاعدة: ' + (e && e.message ? e.message : e), 503); }
   const d = db();
   const amount = Math.round(Number(o.amount_minor));
   if (!(amount > 0)) throw fail('AMOUNT_INVALID', 'المبلغ لازم يكون أكبر من صفر');
@@ -656,6 +670,13 @@ function postFuelFill(o) {
     throw fail('INSUFFICIENT_FUNDS', 'رصيد محفظة العربية ' + (o.truck_code || '') + ' ' + r2(have / MINOR)
       + ' والمطلوب ' + r2(amount / MINOR) + ' — التفويلة مرفوضة (مفيش سولار بدون رصيد)');
   }
+  // نفس القاعدة على وقود ديزل نفسه: مفيش استهلاك أكبر من الوقود المدفوع مقدمًا (١٢١٠).
+  //   من غير الحارس ده التفويلة بتخلّي حساب الأصل سالب في صمت.
+  const prepaidHave = balance(prepaid.id);
+  if (prepaidHave < amount) {
+    throw fail('PREPAID_SHORT', 'وقود ديزل المدفوع مقدمًا ' + r2(prepaidHave / MINOR) + ' والمطلوب ' + r2(amount / MINOR)
+      + ' — سجّل شحن بترو اب الأول (شحن محفظة الوقود) وبعدها سجّل التعبئة.');
+  }
   const mv = post({
     kind: 'spend', amount_minor: amount, currency: cur, occurred_at: o.occurred_at,
     debit: acct, credit: prepaid, source_type: 'fuel_fill', source_id: o.code || null,
@@ -663,6 +684,38 @@ function postFuelFill(o) {
     memo: 'وقود ' + (o.truck_code || '') + ' — ' + (o.code || ''),
   });
   return Object.assign({ funded: 'wallet' }, mv);
+}
+
+// تقارير الوقود — الفلوس من wallet_movements، واللترات والعداد من fuel_fills.
+//   مفيش رقم فلوس بيتقرا من fuel_fills.total في أي تقرير.
+function fuelReport(o) {
+  ensure();
+  const d = db();
+  const from = (o && o.from) || '0000-01-01', to = (o && o.to) || '9999-12-31';
+  const truck = (o && o.truck_code) || null;
+  const money = d.prepare(`SELECT a.truck_code AS truck, COUNT(*) AS fills, SUM(m.amount_minor) AS spend_minor
+      FROM wallet_movements m JOIN wallet_accounts a ON a.id = m.debit_account_id
+      WHERE m.source_type = 'fuel_fill' AND a.truck_code IS NOT NULL
+        AND substr(m.occurred_at, 1, 10) BETWEEN ? AND ?
+        AND (? IS NULL OR a.truck_code = ?)
+      GROUP BY a.truck_code`).all(from, to, truck, truck);
+  let vol = [];
+  const hasFills = !!d.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fuel_fills'").get();
+  if (hasFills) {
+    vol = d.prepare(`SELECT truck, SUM(liters) AS liters, MIN(odometer) AS min_odo, MAX(odometer) AS max_odo
+        FROM fuel_fills WHERE substr(date, 1, 10) BETWEEN ? AND ? AND (? IS NULL OR truck = ?)
+        GROUP BY truck`).all(from, to, truck, truck);
+  }
+  const byTruck = new Map();
+  for (const r of money) byTruck.set(r.truck, { truck_code: r.truck, fills: Number(r.fills) || 0, spend_minor: Number(r.spend_minor) || 0, liters: 0, min_odo: null, max_odo: null });
+  for (const v of vol) {
+    const row = byTruck.get(v.truck) || { truck_code: v.truck, fills: 0, spend_minor: 0, liters: 0, min_odo: null, max_odo: null };
+    row.liters = Number(v.liters) || 0; row.min_odo = v.min_odo; row.max_odo = v.max_odo;
+    byTruck.set(v.truck, row);
+  }
+  const rows = [...byTruck.values()].sort((a, b) => b.spend_minor - a.spend_minor);
+  const total = rows.reduce((s, r) => s + r.spend_minor, 0);
+  return { from, to, rows, total_minor: total, total: r2(total / MINOR) };
 }
 
 // ---------------------------------------------------------------------------
@@ -703,6 +756,24 @@ function verify(o) {
     d.prepare(`SELECT movement_no FROM wallet_movements WHERE source_type = 'service_invoice' AND COALESCE(invoice_ref,'') = ''`).all());
   add('الطلبات المنفّذة ليها حركة',
     d.prepare(`SELECT order_no FROM wallet_orders WHERE status = 'posted' AND movement_id IS NULL`).all());
+  // وقود ديزل المدفوع مقدمًا ما ينفعش يكون سالب — التفويلة بتصرفه
+  add('رصيد الوقود المدفوع مقدمًا مش سالب',
+    d.prepare(`SELECT a.node_key AS code, a.balance_cached AS balance_minor FROM wallet_accounts a WHERE a.class='company' AND a.gl_code=? AND COALESCE(a.balance_cached,0) < 0`).all(FUEL_GL()));
+  // كل تفويلة مسجلة ليها حركة مالية — لو فيه تفويلة بلا حركة يبقى فيه مصدرين لرقم الوقود
+  if (hasT('fuel_fills')) {
+    add('كل تفويلة ليها حركة',
+      d.prepare(`SELECT f.code, f.date, f.truck, f.total FROM fuel_fills f
+                 LEFT JOIN wallet_movements m ON m.source_type = 'fuel_fill' AND m.source_id = f.code
+                 WHERE m.id IS NULL`).all());
+  }
+  // أكواد دليل الحسابات اللي المحفظة بترحّل عليها — غياب أي كود بيرفض كل ترحيل
+  if (hasT('gl_accounts')) {
+    const gm = glMap();
+    const need = Object.keys(gm).filter((k) => gm[k]).map((k) => ({ role: k, code: gm[k] }));
+    add('أكواد دليل الحسابات المطلوبة موجودة', need.filter((x) => !glExists(x.code)));
+    const pm = d.prepare('SELECT code, gl_code FROM pay_methods WHERE active = 1').all();
+    add('أكواد وسائل الدفع موجودة في الدليل', pm.filter((x) => !glExists(x.gl_code)).map((x) => ({ method: x.code, code: x.gl_code })));
+  }
   const bad = checks.filter((c) => !c.ok);
   return { ok: bad.length === 0, checks, failed: bad.length };
 }
@@ -728,7 +799,7 @@ module.exports = {
   use, ensure, DDL, CHANNELS, REQUIRED_GL, glMissing, glExists,
   accountFor, companyAccount, partyAccount, balance, subtreeBalance, partyBalances,
   post, topup, spend, transfer, refund, payInvoice, statement, payMethod, defaultMethod, methods, channels,
-  createOrder, decideOrder, truckLimits, invariants, verify,
+  createOrder, decideOrder, truckLimits, invariants, verify, health, fuelReport,
   GL_ROLES, glMap, setGlMap, resolveGl, fuelAccount, fuelBalance, fuelStats, postFuelTopup, postFuelFill, defaultMethod,
   MINOR, r2,
 };

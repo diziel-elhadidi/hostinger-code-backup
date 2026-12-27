@@ -16,7 +16,8 @@ function view() {
   const trucks = (c.R.trucks || []).filter(t => !t.is_archived && !K.TEST_FLAG(t)).map(t => {   // TEST-FILTER: هذه الشاشة تقرأ c.R مباشرة وليس scopedR، وشاحنة تيست ليس لها وقود حقيقي
     const card = D.db.prepare('SELECT * FROM fuel_cards WHERE truck=?').get(t.code) || null;
     const lim = D.db.prepare('SELECT * FROM fuel_limits WHERE truck=?').get(t.code) || null;
-    const m = D.db.prepare('SELECT COALESCE(SUM(liters),0) AS liters, COALESCE(SUM(total),0) AS egp, COUNT(*) AS n, MIN(odometer) AS min_odo, MAX(odometer) AS max_odo FROM fuel_fills WHERE truck=? AND substr(date,1,7)=?').get(t.code, month) || {};
+    const m0 = D.db.prepare('SELECT COALESCE(SUM(liters),0) AS liters, COUNT(*) AS n, MIN(odometer) AS min_odo, MAX(odometer) AS max_odo FROM fuel_fills WHERE truck=? AND substr(date,1,7)=?').get(t.code, month) || {};
+    const m = Object.assign({}, m0, { egp: require('./fuel').walletEgp(t.code, month + '-01', month + '-31') });   // ٢٧/١٢: الفلوس من wallet_movements
     const km = (m.max_odo != null && m.min_odo != null) ? Math.round((m.max_odo - m.min_odo) * 10) / 10 : null;
     const lf = D.db.prepare('SELECT date,liters,total,odometer FROM fuel_fills WHERE truck=? ORDER BY date DESC, id DESC LIMIT 1').get(t.code) || null;
     const na = D.db.prepare("SELECT COUNT(*) c FROM fuel_alerts WHERE truck=? AND state='مفتوح'").get(t.code).c;
@@ -24,18 +25,18 @@ function view() {
     return { code: t.code, plate: t.head_plate || t.code, type: t.type || '', approval: t.approval || '',
       owner: partyName(t.owner1 || t.owner2 || ''), supplier: partyName(t.supplier || ''),
       card: card ? { serial: card.nfc_serial || '', status: card.status || '', tank_l: card.tank_l == null ? null : Number(card.tank_l) } : null,
-      limit: limA, month_egp: money(m.egp), month_liters: money(m.liters), fills: m.n || 0,
-      left: limA == null ? null : money(limA - (Number(m.egp) || 0)), over: limA != null ? Math.max(0, money((Number(m.egp) || 0) - limA)) : 0,
+      limit: limA, month_egp: m.egp == null ? null : money(m.egp), month_liters: money(m.liters), fills: m.n || 0,
+      left: (limA == null || m.egp == null) ? null : money(limA - m.egp), over: (limA != null && m.egp != null) ? Math.max(0, money(m.egp - limA)) : 0,
       l_per_100: (km && km > 0) ? Math.round((Number(m.liters) / km * 100) * 10) / 10 : null,
       odometer: lf && lf.odometer != null ? Number(lf.odometer) : null, last_fill: lf ? lf.date : null, alerts: na };
   });
   const alerts = D.db.prepare("SELECT * FROM fuel_alerts WHERE state='مفتوح' ORDER BY id DESC LIMIT 200").all();
   const topups = D.db.prepare('SELECT * FROM fuel_topups ORDER BY id DESC LIMIT 60').all();
-  const spent7 = D.db.prepare("SELECT COALESCE(SUM(total),0) AS egp FROM fuel_fills WHERE date>=?").get(new Date(Date.parse(today) - 7 * 86400000).toISOString().slice(0, 10)).egp;
+  const spent7 = require('./fuel').walletEgp(null, new Date(Date.parse(today) - 7 * 86400000).toISOString().slice(0, 10), today);   // ٢٧/١٢: من الحركات
   return {
-    wallet: { balance: money(W.balance), balance_at: W.balance_at || null, total_topup: money(W.total_topup), total_spend: money(W.total_spend), price: Number(W.price) || require('./fuel').priceDefault(), spend_7d: money(spent7) },
+    wallet: { balance: money(W.balance), balance_at: W.balance_at || null, total_topup: money(W.total_topup), total_spend: money(W.total_spend), price: Number(W.price) || require('./fuel').priceDefault(), spend_7d: spent7 == null ? null : money(spent7) },
     month, truck_count: trucks.length,
-    totals: { month_egp: money(trucks.reduce((a, t) => a + t.month_egp, 0)), month_liters: money(trucks.reduce((a, t) => a + t.month_liters, 0)), alerts: alerts.length, pending_topups: topups.filter(t => t.state === 'بانتظار الاعتماد').length },
+    totals: { month_egp: trucks.some(t => t.month_egp == null) ? null : money(trucks.reduce((a, t) => a + t.month_egp, 0)), month_liters: money(trucks.reduce((a, t) => a + t.month_liters, 0)), alerts: alerts.length, pending_topups: topups.filter(t => t.state === 'بانتظار الاعتماد').length },
     trucks, alerts: alerts.map(a => ({ id: a.id, type: a.type, reason: a.reason || '', truck: a.truck || '', value: a.value, threshold: a.threshold, created_at: a.created_at })),
     topups: topups.map(t => ({ code: t.code, date: t.date, amount: money(t.amount), method: t.method || '', ref: t.transfer_ref || '', state: t.state || 'معتمد', confirmed_by: t.bank_confirmed_by || '', created_by: t.created_by || '', note: t.note || '' }))
   };

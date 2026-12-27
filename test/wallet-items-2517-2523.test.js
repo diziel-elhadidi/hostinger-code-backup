@@ -62,6 +62,8 @@ ok(money(W.balance(ins)) === 500, 'WALLET-CHANNELS: قناة جديدة اشتغ
 ok(W.channels().length === 5, 'WALLET-CHANNELS: القنوات بتيجي من الجدول (٥ بعد الإضافة)');
 
 // ===================== WALLET-TRUCK (٢٥٢٠) =====================
+// ٢٧/١٢: التفويلة بتصرف من وقود ديزل المدفوع مقدمًا (١٢١٠) — لازم يكون متشحن الأول
+W.postFuelTopup({ amount_minor: 300000, code: 'FT-SEED', method_code: 'CASH', created_by: 'it', approved_by: 'admin' });
 const truck = W.fuelAccount('T554', 'OWN1', 'EGP');
 ok(truck.truck_code === 'T554' && truck.parent_id === chans[0].id, 'WALLET-TRUCK: محفظة العربية تحت قناة الوقود بتاعة المالك');
 W.transfer({ from_type: 'owner', from_code: 'OWN1', from_channel: 'fuel', to_type: 'owner', to_code: 'OWN1', to_channel: 'fuel', to_truck: 'T554', amount_minor: 200000, created_by: 'acc' });

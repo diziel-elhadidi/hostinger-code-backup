@@ -67,12 +67,20 @@ function cardOf(truck) { ensureTables(); return D.db.prepare('SELECT * FROM fuel
 function limitOf(truck) { ensureTables(); return D.db.prepare('SELECT * FROM fuel_limits WHERE truck=?').get(truck) || null; }
 function lastFill(truck) { ensureTables(); return D.db.prepare('SELECT * FROM fuel_fills WHERE truck=? ORDER BY date DESC, id DESC LIMIT 1').get(truck) || null; }
 
+// ٢٧ ديسمبر ٢٠٢٦ (أمر محمد): كل رقم فلوس في تقارير الوقود من wallet_movements — مفيش SUM(total) على fuel_fills.
+// بيرجع null لو المحفظة مش متثبتة (مش صفر) — الرقم الغلط أسوأ من غياب الرقم.
+function walletEgp(truck, from, to) {
+  try { return require('./wallet').fuelReport({ truck_code: truck || null, from, to }).total; }
+  catch (e) { console.error('[fuel] تقرير الوقود من المحفظة مش متاح: ' + ((e && e.message) || e)); return null; }
+}
+
 function monthAgg(truck, month) {
   ensureTables();
-  const r = D.db.prepare('SELECT COALESCE(SUM(liters),0) AS liters, COALESCE(SUM(total),0) AS egp, COUNT(*) AS n, MIN(odometer) AS min_odo, MAX(odometer) AS max_odo FROM fuel_fills WHERE truck=? AND substr(date,1,7)=?').get(truck, month) || {};
+  const r = D.db.prepare('SELECT COALESCE(SUM(liters),0) AS liters, COUNT(*) AS n, MIN(odometer) AS min_odo, MAX(odometer) AS max_odo FROM fuel_fills WHERE truck=? AND substr(date,1,7)=?').get(truck, month) || {};
+  const egp = walletEgp(truck, month + '-01', month + '-31');   // الفلوس من الحركات، مش من fuel_fills.total
   const km = (r.max_odo != null && r.min_odo != null) ? Math.round((r.max_odo - r.min_odo) * 10) / 10 : null;
   const lp100 = (km && km > 0) ? Math.round((r.liters / km * 100) * 10) / 10 : null;
-  return { liters: money(r.liters), egp: money(r.egp), n: r.n || 0, km, l_per_100: lp100 };
+  return { liters: money(r.liters), egp, n: r.n || 0, km, l_per_100: lp100, wallet_down: egp == null };
 }
 
 // التنبيهات الستة بأرقامها — تتحدّث مع كل قراءة وتسجيل، ومفيش تكرار (akey فريد)
@@ -87,8 +95,8 @@ function refreshAlerts(c, party, kind, withWallet) {
   };
   const trucks = myTrucks(c, party, kind);
   const W = wallet();
-  const all7 = D.db.prepare("SELECT COALESCE(SUM(total),0) AS egp FROM fuel_fills WHERE date>=?").get(since7) || { egp: 0 };
-  const dayRate = (Number(all7.egp) || 0) / 7;
+  const all7 = walletEgp(null, since7, today);   // مصروف ٧ أيام من الحركات
+  const dayRate = (Number(all7) || 0) / 7;
   for (const t of trucks) {
     const mon = monthAgg(t.code, month);
     const lm = limitOf(t.code);
@@ -97,12 +105,12 @@ function refreshAlerts(c, party, kind, withWallet) {
     // ١) رصيد العربية قليل: المتاح من الحد أقل من ٥٠٠ ج أو أقل من استهلاك ٣ أيام
     const lim = lm && lm.amount_limit != null ? Number(lm.amount_limit) : null;
     if (lim != null && lim > 0) {
-      const left = money(lim - mon.egp);
-      const perDay = mon.n ? mon.egp / Math.max(1, new Set(fills.filter(f => String(f.date).startsWith(month)).map(f => f.date)).size) : 0;
-      if (left < 500 || (perDay > 0 && left < perDay * 3)) add('lowbal:' + t.code + ':' + month, t.code, 'رصيد العربية قليل', 'المتاح على ' + t.code + ' ' + left + ' ج من حد ' + lim + ' ج', left, 500);
+      const left = mon.egp == null ? null : money(lim - mon.egp);
+      const perDay = mon.n && mon.egp != null ? mon.egp / Math.max(1, new Set(fills.filter(f => String(f.date).startsWith(month)).map(f => f.date)).size) : 0;
+      if (left != null && (left < 500 || (perDay > 0 && left < perDay * 3))) add('lowbal:' + t.code + ':' + month, t.code, 'رصيد العربية قليل', 'المتاح على ' + t.code + ' ' + left + ' ج من حد ' + lim + ' ج', left, 500);
     }
     // ١ب) تجاوز الحد الشهري — يُسجل مرة لكل شهر برقمه المحدّث
-    if (lim != null && lim > 0 && mon.egp > lim) add('overlimit:' + t.code + ':' + month, t.code, 'تجاوز الحد الشهري', 'مصروف ' + t.code + ' ' + mon.egp + ' ج والحد ' + lim + ' ج (زيادة ' + money(mon.egp - lim) + ' ج)', mon.egp, lim);
+    if (lim != null && lim > 0 && mon.egp != null && mon.egp > lim) add('overlimit:' + t.code + ':' + month, t.code, 'تجاوز الحد الشهري', 'مصروف ' + t.code + ' ' + mon.egp + ' ج والحد ' + lim + ' ج (زيادة ' + money(mon.egp - lim) + ' ج)', mon.egp, lim);
     // ٢) استهلاك غير طبيعي: لتر/١٠٠كم أعلى من متوسط ٣٠ يوم بـ٢٥٪ (٣ تعبئات على الأقل)
     const f30 = fills.filter(f => f.date >= since30);
     if (f30.length >= 3) {
@@ -131,8 +139,8 @@ function statement(c, party, kind, month) {
   const prev = (() => { const d = new Date(Date.parse(month + '-01')); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 7); })();
   return trucks.map(t => {
     const m = monthAgg(t.code, month); const p = monthAgg(t.code, prev);
-    return { code: t.code, plate: t.head_plate || t.code, type: t.type || '', liters: m.liters, egp: m.egp, fills: m.n, km: m.km, l_per_100: m.l_per_100, prev_egp: p.egp, diff: money(m.egp - p.egp) };
-  }).sort((a, b) => b.egp - a.egp);
+    return { code: t.code, plate: t.head_plate || t.code, type: t.type || '', liters: m.liters, egp: m.egp, fills: m.n, km: m.km, l_per_100: m.l_per_100, prev_egp: p.egp, diff: (m.egp == null || p.egp == null) ? null : money(m.egp - p.egp) };
+  }).sort((a, b) => (b.egp || 0) - (a.egp || 0));
 }
 
 // الحمولة التي تقرأها البوابة (تُحسب مع كل home)
@@ -148,7 +156,7 @@ function home(c, party, kind, perms) {
     return { code: t.code, plate: t.head_plate || t.code, type: t.type || '', approval: t.approval || '',
       card: card ? { serial: card.nfc_serial || '', status: card.status || '', install_code: card.install_code || '', tank_l: card.tank_l == null ? null : Number(card.tank_l) } : null,
       limit: lm ? { period: lm.period || 'شهري', amount: lm.amount_limit == null ? null : Number(lm.amount_limit), liters: lm.liter_limit == null ? null : Number(lm.liter_limit), per_fill: lm.per_fill_limit == null ? null : Number(lm.per_fill_limit), fills_per_day: lm.fills_per_day == null ? null : Number(lm.fills_per_day) } : null,
-      month: m, left: lim == null ? null : money(lim - m.egp),
+      month: m, left: (lim == null || m.egp == null) ? null : money(lim - m.egp),
       odometer: lf && lf.odometer != null ? Number(lf.odometer) : null, last_fill: lf ? { date: lf.date, liters: lf.liters, total: lf.total, station: lf.station || '', odometer: lf.odometer } : null,
       alert: al ? { type: al.type, reason: al.reason || '' } : null };
   });
@@ -168,6 +176,9 @@ function home(c, party, kind, perms) {
 function addFill(ctx, u, party, kind, c, b) {
   ensureTables();
   const t = mine(c, party, kind, b.truck); if (!t) throw ctx.nf('هذه الشاحنة ليست تابعة لك');
+  // ٢٧ ديسمبر ٢٠٢٦ (قرار محمد): مفيش سولار بدون رصيد — والرصيد بيتدفع من محفظة المالك.
+  // عربية بلا مالك = مفيش محفظة تتدفع منها ⇒ رسالة مفهومة بدل PARTY_REQUIRED من wallet.
+  if (!t.owner1) throw ctx.bad('العربية ' + t.code + ' مش مربوطة بمالك، ومحفظة الوقود بتتفتح للمالك. سجّل مالك العربية الأول وبعدها سجّل التعبئة.');
   if (require('./track').tooMany('fuelfill|' + u.id, 40)) throw ctx.bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
   const date = String(b.date || K.todayISO()).slice(0, 10);
   const liters = num(b.liters); const price = num(b.price);
@@ -292,4 +303,4 @@ function seenAlert(ctx, u, id) {
   D.bump(); return { ok: true };
 }
 
-module.exports = { ensureTables, home, statement, addFill, addTopup, setCard, setLimit, seenAlert, refreshAlerts, myTrucks, priceDefault };
+module.exports = { walletEgp, ensureTables, home, statement, addFill, addTopup, setCard, setLimit, seenAlert, refreshAlerts, myTrucks, priceDefault };
