@@ -96,6 +96,9 @@ rsync -a --exclude node_modules --exclude .git --exclude 'ops-data' "$REPO/" "$R
 
 FAILED=0
 declare -a NAMES RESULTS TIMES
+# 2026-12-27 (أمر الأب 272979515): استثناءات مكتوبة، سطر لكل خطوة. الاستثناء بيطبع GATE_EXEMPT في اللوج
+# وبيشيل الفشل — بس مبيتشالش الخطوة نفسها. مفيش استثناء مخفي: السطر لازم يكون في الملف ومطبوع في اللوج.
+GATE_EXEMPTIONS="${GATE_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}/ops/gate-exemptions.txt"
 step() {
   local name="$1"; shift
   local t0=$(date +%s)
@@ -111,12 +114,21 @@ step() {
   grep -E "^(OK|FAIL|SKIP) |✗|✓" "$RUN/step.log" | sed "s/^/    /" || true
   local t1=$(date +%s); local dt=$((t1-t0))
   local res="PASS"
+  local prev_failed="$FAILED"
   if [ $rc -eq 124 ]; then res="FAIL(timeout)"; FAILED=1
   elif [ $rc -eq 2 ] && [ "${ALLOW_SKIP:-0}" = "1" ]; then res="FAIL(SKIP-غير-مُثبت)"; FAILED=1   # 2026-12-25 (أمر محمد): التخطي في البوابة = فشل، مش نجاح
   elif [ $rc -eq 2 ]; then res="FAIL(rc2-بلا-إذن)"; FAILED=1
   elif [ $rc -ne 0 ]; then res="FAIL"; FAILED=1; fi
   # 2026-12-25 (أمر main): علامة فشل في اللوج = FAIL حتى لو rc=0 — البوابة كانت بتاخد كود الخروج بس
   if [ "$res" = "PASS" ] && ! bash "$(dirname "$0")/gate-marks.sh" "$RUN/step.log" 0 >/dev/null 2>&1; then res="FAIL(علامة فشل)"; FAILED=1; fi
+  # 2026-12-27 (أمر الأب 272979515): استثناء مكتوب وبيّن — بيطبع GATE_EXEMPT، مبيتخباش، والخطوة بتفضل في البوابة.
+  if [ "$res" != "PASS" ] && [ "$res" != "SKIP" ]; then
+    local _ex=""
+    if _ex=$(bash "$(dirname "$0")/gate-exempt.sh" "$name" "$GATE_EXEMPTIONS" 2>/dev/null); then
+      printf 'GATE_EXEMPT %s — %s\n' "$name" "$_ex"
+      res="EXEMPT(مُستثنى)"; FAILED="$prev_failed"
+    fi
+  fi
   NAMES+=("$name"); RESULTS+=("$res"); TIMES+=("${dt}s")
   printf '%-42s %-14s %ss\n' "$name" "$res" "${dt}"
   if [ "$res" != "PASS" ] && [ "$res" != "SKIP" ]; then tail -12 "$RUN/step.log" | sed 's/^/    /'; fi
