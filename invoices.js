@@ -397,7 +397,10 @@ function linesFor(o) {
   const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
     ? N((require('./db').getSettings() || {}).paper_bol_fee != null ? (require('./db').getSettings() || {}).paper_bol_fee : 250) : 0;
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
-  const sub0 = r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det)));
+  // DWELL-INVOICE-ONE-SYSTEM: client_price بقى **مش** جواه c_det على نقلات dwell_fee (compute.js) —
+  // فمفيش حاجة تتشال منه. الشيل كان صح وقت ما compute كان بيضمّه.
+  const _dwellFeeNoSub = dwellSystemOf(o) === 'dwell_fee';
+  const sub0 = r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - ((_useOldDet || _dwellFeeNoSub) ? 0 : N(o.c_det)));
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
   let lines = out;
   let subtotal = sub0;

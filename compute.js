@@ -377,7 +377,10 @@ function computeAll(opts) {
       o.s_det = hasS ? (o._det_on ? round2(sum(dgS.filter(g => g.cur === sc0), g => g.amt)) : 0) : null; o._det_sx = o._det_on ? dgS.filter(g => g.cur !== sc0) : [];   // العطلة بعملة المكان: الذي بعملة غير عملة النقلة بند مستقل بعملتها
       o.c_det = hasC ? (o._det_on ? round2(sum(dgC.filter(g => g.cur === cc0), g => g.amt)) : 0) : null; o._det_cx = o._det_on ? dgC.filter(g => g.cur !== cc0) : []; o._det_gc = dgC; }   // بالساعات: المبلغين من المتثبّت وقت الاعتماد
     else { o.c_det = hasC ? (o._det_on ? mul(dd.total, o.c_det_rate) : 0) : null; o.s_det = hasS ? (o._det_on ? mul(ds.total, o.s_det_rate) : 0) : null; }
-    o.client_price = hasC ? round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + N(o.c_div) + (kx ? 0 : o.commission_amt)) : null;   // WP-09: + فرق التحويلة للعميل (c_div)
+    // DWELL-INVOICE-ONE-SYSTEM (٢٧ ديسمبر ٢٠٢٦): النقلة اللي على النظام الجديد (dwell_system='dwell_fee') بتاخد عطلتها
+    // من dwell.js بس (سطر فاتورة بمبلغ معتمد من الأدمن) — فمفيش c_det يتجمّع جوه سعر العميل كمان.
+    const _dwellFeeSys = String(o.dwell_system || '') === 'dwell_fee';
+    o.client_price = hasC ? round2(nolonC + N(o.c_overnight) + (_dwellFeeSys ? 0 : N(o.c_det)) + N(o.c_road) + N(o.c_div) + (kx ? 0 : o.commission_amt)) : null;   // WP-09: + فرق التحويلة للعميل (c_div)
     o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div)) : null;   // 2026-12-17 (قرار محمد): الإكرامية ليست من مستحق المورد — لا s_tip هنا · WP-09: + فرق التحويلة للمورد (s_div)
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
