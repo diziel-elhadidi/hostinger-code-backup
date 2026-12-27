@@ -464,7 +464,10 @@ function computeAll(opts) {
           // 2026-12-25 (قرار محمد 250146681): عمولة الوكيل بقت من نصيب ديزل، فخرجت من أساس فاتورة المورد.
           // قبل كده كانت نصيب العربية + الوكيل. الفرق ضريبة مدخلات ~٤٤ جنيه على النقلة ١٣٬٧٧٥.
           o.s_inv_base = round2(_sp.cost_budget);
-          o.s_vat_amt = String(o.s_vat || '') === 'نعم' ? round2(o.s_inv_base * (N(o.c_vat_rate) > 0 ? N(o.c_vat_rate) : N(S.vat_rate))) : 0; } } } catch (e) { }
+          o.s_vat_amt = String(o.s_vat || '') === 'نعم' ? round2(o.s_inv_base * (N(o.c_vat_rate) > 0 ? N(o.c_vat_rate) : N(S.vat_rate))) : 0; }
+        // NEGATIVE-TAKE-SILENT-SKIP (٢٧ ديسمبر ٢٠٢٦): لما التوزيع يترفض، النقلة كانت بتفضل من غير
+        // truck_take/dizel_take/s_inv_base ومن غير أي علامة (try/catch فاضي). العلامة هنا — الشاشة تقول السبب.
+        else if (_sp && _sp.ok === false) { o.split_blocked = true; o.split_code = _sp.code || 'SPLIT_REJECTED'; o.split_reason = _sp.message || null; } } } catch (e) { }
     // FIX(camt-live): o.camt كان داخل تعليق فلم يكن يُحسب
     o._clinked = paid(M.PAY_C, x => x.party === o.client && x.cur === cc); o.camt = o._clinked;
     o.kinv = o._due && kx ? round2(o.commission_amt + o.k_vat_amt) : (kx ? 0 : null); o._klinked = kx ? paid(M.PAY_C, x => x.party === o.client && x.cur === kc) : 0; o.kamt = kx ? o._klinked : null;
