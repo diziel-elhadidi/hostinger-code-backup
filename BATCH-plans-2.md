@@ -96,3 +96,15 @@
 التيست: `test/uj-roles-allows-installment.test.cjs` · sha256 `9e6433765b033bb933de95cba3c4166f09fc340e91c3792b24914e987f61bcf2`
 الأمر: `cd /workspace/repo && DZ_ENVGUARD_CI=1 node test/uj-roles-allows-installment.test.cjs`
 ملاحظة: على الأب `b0d9f899` الهارنس المساعد (`test/_named.js` و`test/_evharness.js`) مش موجود في الشجرة (اتضاف ٢٥ ديسمبر)، فاتنسخ من الرأس كملفات تشغيل بس؛ الكود المقيس كود الأب.
+
+## DOCSGATE-CATCH-OPENS-GATE — مقيس (البوابة بتقفل لما الفحص يقع)
+
+`test/docsgate-catch-opens-gate.test.cjs` · sha256 `7606b293618e8252284efb14e896739d92089ec54c53d731457eabbe50190c26`
+الأمر: `cd /workspace/repo && DZ_ENVGUARD_CI=1 node test/docsgate-catch-opens-gate.test.cjs`
+
+على `6466f44b`: `COUNTER ok=6 bad=0`.
+- `gateStrict('trucks','TR-GATE-1', impl)` بفحص بيرمي: بيرمي استثناء `status=400` و`code=DOCGATE_ERROR` ورسالته «تعذر حساب توثيق العربية … الإسناد متوقف»، مش بيرجع بصمت.
+- سطر تدقيق `docgate_error` اتكتب (`AUDIT_ROWS 1`).
+- الفحص الناجح بيرجع نتيجته زي ما هي، والكود الفاضي بيرجع `null` من غير ما ينادي الفحص.
+
+يعني على الرأس البوابة fail-closed. الجانب التاني (الأب) موثق في الشيت إنه وقع من دالة ناقصة مش من السلوك، فالتيست ده بيقيس جانب الرأس بس.
