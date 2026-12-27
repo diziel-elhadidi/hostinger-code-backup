@@ -83,9 +83,15 @@ PROOF_SCRIPT="$(cd "$(dirname "$0")" && pwd)/gate-proof.sh"
 # البوابة بتتشغّل دايمًا — مفيش طريق بيعديها.
 if [ -x "$GATE_SCRIPT" ] || [ -f "$GATE_SCRIPT" ]; then
   GATE_OUT=$(bash "$GATE_SCRIPT" 2>&1); GATE_RC=$?
+  # 2026-12-27 (أمر main بعد رفض ضاع دليله): مخرج البوابة الكامل بيتحفظ على الديسك، مش في متغير شل.
+  # رفض من غير دليل = ٤٤ دقيقة ران ضايعة. الملف بيتحفظ قبل أي exit.
+  GATE_FULL="$(dirname "$LOG")/gate-full-$(date -u +%Y%m%dT%H%M%S).log"
+  printf '%s\n' "$GATE_OUT" > "$GATE_FULL" 2>/dev/null || GATE_FULL="(فشل الحفظ)"
+  echo "GATE_FULL_LOG $GATE_FULL rc=$GATE_RC"
   if [ "$GATE_RC" -ne 0 ]; then
     echo "DEPLOY_REFUSED_GATE_FAIL rc=$GATE_RC"
     echo "$GATE_OUT" | tail -20
+    echo "GATE_FULL_LOG=$GATE_FULL — الدليل الكامل (كل الخطوات) هنا"
     echo "DEPLOY_RECORD | $(date -u +%Y-%m-%dT%H:%M:%SZ) | commit=$(git rev-parse --short HEAD) REFUSED_GATE_FAIL | base=$BASE" >> "$LOG"
     exit 1
   fi
