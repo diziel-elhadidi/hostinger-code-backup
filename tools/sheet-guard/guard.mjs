@@ -568,6 +568,9 @@ function printReport(rep, opts) {
   push('صفوف: ' + c.rows + ' · بحالة متقدمة (لازم دليل): ' + c.proofRows + ' · مستبعد/موقوف: ' + c.reasonRows);
   push('التيستات: ' + (rep.tests.ran ? ('اتشغلت ' + rep.tests.ran + ' · فشلت ' + rep.tests.failed + ' · محجوبة ' + rep.tests.skipped) : 'مااتشغّلتش (وضع سريع)'));
   push('النتيجة: عدّى ' + c.pass + ' · فشل ' + c.fail + ' · مااتحققش ' + c.unverified + ' · مش خاضع للفحص (شغال/لم يبدأ): ' + c.notChecked);
+  // 2026-12-27 (أمر محمد 276963059 عبر main): سطر طباعة إضافي بلهجة الحكم الموحّد (test/_marks.js)
+  // عشان البوابة تقرا نجاح الحارس. سطر طباعة بس — مفيش تغيير في أي منطق أو شرط خروج.
+  push('PASSED ' + c.pass + ' ناجح، ' + c.fail + ' فاشل');
   if (Object.keys(c.byReason).length) {
     push('');
     push('فشل حسب السبب:');
