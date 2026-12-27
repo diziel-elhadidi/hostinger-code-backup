@@ -53,6 +53,8 @@ try { TS.saveCfg({ admin_fee_pct: PL.adminPct(), diesel_margin_pct: 0.18, agent_
 D.setSetting('admin_fee_pct', 0.04);
 ok(near(PL.adminPct(), 0.04), 'بعد تعديل العمولة، تغيير الإعداد لسه بيسري (0.04)', PL.adminPct());
 
+// أمر-٢٧٦ (٢٣ ديسمبر): النسبة من الإعدادات — تجاوز النقلة ← الإعداد ← 0.03؛ cases.single.admin_pct مش داخل الحساب. تحديث توقع التيست ٢٧ ديسمبر.
+
 // ---- ٦) تجاوز الحالة في sales_layer.cases بيغلب الإعداد العام ----
 const st = D.getSettings() || {};
 const pricing = Object.assign({}, st.pricing || {});
@@ -61,7 +63,7 @@ const cases = Object.assign({}, layer.cases || {});
 cases.single = Object.assign({}, cases.single || {}, { admin_pct: 0.06 });
 layer.cases = cases; pricing.sales_layer = layer;
 D.setSetting('pricing', pricing);
-ok(near(PL.ratesFor('single').admin_pct, 0.06), 'تجاوز الحالة في cases بيغلب الإعداد (0.06)', PL.ratesFor('single').admin_pct);
+ok(near(PL.ratesFor('single').admin_pct, 0.04), 'تجاوز الحالة في cases مابيغلبش الإعداد — النسبة فضلت 0.04 (أمر-٢٧٦)', PL.ratesFor('single').admin_pct);
 
 console.log('TOTAL ok=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);

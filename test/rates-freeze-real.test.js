@@ -1,3 +1,4 @@
+// أمر-٢٧٦ (٢٣ ديسمبر): النسبة من الإعدادات — تجاوز النقلة ← الإعداد ← 0.03؛ cases.single.admin_pct مش داخل الحساب. تحديث توقع التيست ٢٧ ديسمبر.
 'use strict';
 // test/uj-client-06-create-request-full.test.js — 2026-12-22 · UJ-CLIENT-06
 // «إنشاء طلب نقل» من البوابة: من وإلى · البضاعة · الوزن · عدد الشاحنات · التاريخ · وحدة الحساب ·
@@ -32,10 +33,11 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const now = D.now();
   const AU = Number(ins('users', { username: 'elhadidi', name: 'elhadidi', role: 'admin', salt: 's', hash: 'h', active: 1, must_change: 0, email: 'a@x.co', perms: '{}', id: 3 }).lastInsertRowid);
   const AT = ses(AU, 'adm');
-  const OLD = { single: { admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03 }, consolidated: { admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03 } };
-  const NEW = { single: { admin_pct: 0.03, comm_pct: 0.20, agent_pct: 0.02 }, consolidated: { admin_pct: 0.03, comm_pct: 0.20, agent_pct: 0.02 } };
+  const OLD = { single: { comm_pct: 0.05, agent_pct: 0.03 }, consolidated: { comm_pct: 0.05, agent_pct: 0.03 } };
+  const NEW = { single: { comm_pct: 0.20, agent_pct: 0.02 }, consolidated: { comm_pct: 0.20, agent_pct: 0.02 } };
+  const setAdmin = (v) => { D.setSetting('admin_fee_pct', v); try { D.bump(); } catch (e) { } };
   const setCases = (c) => { const pr = D.getSettings().pricing || {}; pr.sales_layer = pr.sales_layer || {}; pr.sales_layer.cases = c; D.setSetting('pricing', pr); try { D.bump(); } catch (e) {} };
-  setCases(OLD);
+  setCases(OLD); setAdmin(0.12);
   ins('parties', { code: 'CL-RR', name: 'عميل نسب', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 100000, created_at: now });
   ins('offers', { code: 'OF-RR', date: '2026-12-20', client: 'CL-RR', from_place: 'القاهرة', to_place: 'أسيوط', status: 'تم الاتفاق', price: 10000, tons: 20, approval: 'معتمد', created_at: now });
   // تحضير: نقلة بلا سعر، بإدخال مباشر (مش مسار الإنشاء)
@@ -47,7 +49,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(r.status === 200, 'تعديل السعر من الراوت الحقيقي عدّى', { s: r.status, e: j.error });
   const row = D.db.prepare("SELECT * FROM operations WHERE code='OP-RR-1'").get() || {};
   ok(Number(row.c_rate) === 10000, 'السعر اتسجل على النقلة', row.c_rate);
-  setCases(NEW); try { D.bump(); } catch (e) {}
+  setCases(NEW); setAdmin(0.03); try { D.bump(); } catch (e) {}
   const IN = require('../invoices');
   let e2 = null; try { IN.createFromOp({ opCode: 'OP-RR-1', dueDays: null, user: 'elhadidi', notes: 'فحص تجميد النسب' }); } catch (err) { e2 = err; }
   ok(!e2, 'الفاتورة صدرت', e2 && e2.message);
