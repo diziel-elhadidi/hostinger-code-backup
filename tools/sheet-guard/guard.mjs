@@ -163,7 +163,18 @@ function rowsFromMatrix(matrix, cfg) {
       name,
       status: norm(get('status')),
       statusRaw: String(get('status') ?? '').trim(),
-      evidence: String(get('evidence') ?? '').trim(),
+      evidence: (function () {
+        const parts = [];
+        const primary = String(get('evidence') ?? '').trim();
+        if (primary) parts.push(primary);
+        for (const L of (cfg.evidenceColumns || [])) {
+          const i = colLetterToIndex(L);
+          if (i === idx.evidence) continue;
+          const v = String((cells[i] ?? '')).trim();
+          if (v && parts.indexOf(v) < 0) parts.push(v);
+        }
+        return parts.join(' · ');
+      })(),
       notes: String(get('notes') ?? '').trim(),
       notesSource: idx.notesSource,
       section: norm(get('section')),
@@ -427,8 +438,18 @@ function isProofClaim(raw) {
 // 2026-12-27 (أمر-٤٩٠): «على برود» مايتعدّش مقفول. الدليل لازم يسمّي كوميت، والكوميت لازم يكون
 // جوه الـsha اللي على برود (git merge-base --is-ancestor) — مش بس مكتوب.
 function extractSha(text) {
-  const m = String(text || "").match(/\b[0-9a-f]{7,40}\b/i);
-  return m ? m[0].toLowerCase() : null;
+  const cands = String(text || "").match(/\b[0-9a-fA-F]{7,40}\b/g) || [];
+  for (const c of cands) {
+    const low = c.toLowerCase();
+    if (/^[0-9a-f]{7,40}$/.test(low) && /[a-f]/.test(low)) return low;
+  }
+  return null;
+}
+// 2026-12-27 (أمر الأب): أرقام زي 20261220 مش كوميتات — الكوميت لازم hex فيه حرف a-f وطوله ٧–٤٠.
+function colLetterToIndex(letter) {
+  let n = 0;
+  for (const ch of String(letter || "").toUpperCase()) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
 }
 function shaInProd(sha, ctx) {
   const repo = (ctx && ctx.gitRepo) || process.env.GATE_REPO || (ctx && ctx.repo) || null;

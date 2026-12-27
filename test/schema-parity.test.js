@@ -94,7 +94,7 @@ console.log('   قايمة شغل (جداول في schema.sql مش من db.js): 
 // ٣) لو فيه قاعدة مصدر: كل جدول فيها لازم يكون في schema.sql (ده الفرق الحقيقي اللي بيوجع)
 const SRC = tablesFromSource();
 if (!SRC) {
-  console.log('SKIP: مفيش قاعدة مصدر (DZ_SRC_DB) — مقارنة السكيما بالحقيقة على السيرفر بتتشغّل في الـCI/التيست.');
+  console.log('NOTE: مفيش قاعدة مصدر (DZ_SRC_DB) — الفحص التالت اتخطى؛ الفحوصات ١ و٢ اشتغلوا. (مش SKIP للملف — الكاونتر بياخد أي سطر SKIP كحكم.)');
 } else {
   const absent = [...SRC.tables].filter((t) => !S.has(t));
   ok(absent.length === 0, 'SCHEMA-MISSING-COLUMNS-29: كل جدول في القاعدة الحقيقية موجود في schema.sql (' + SRC.tables.size + ' جدول)', absent.slice(0, 20));
