@@ -11,6 +11,9 @@ const path = require('node:path');
 // stub قبل تحميل السيرفر: أي إرسال كود يعلّق للأبد (زي مزود بريد واقع)
 const stub = (rel, ex) => { try { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports: ex }; } catch (e) {} };
 const hang = () => new Promise(() => {});
+// قناة الإرسال والبريد: متاحين ومستعدين، والإرسال نفسه بيعلّق (زي مزود بريد واقع ساكت)
+stub('../channels', { active: () => ({ available: () => true, send: hang, why: () => '' }), CHANNELS: {}, channel: () => 'email' });
+stub('../mail', { deliverable: () => true, send: hang, render: () => ({ text: '', html: '' }) });
 stub('../chain', { send: hang, active: () => ({ available: () => true }), CHANNELS: {} });
 
 const F = require('./_api-fixture').boot('loginmail');
