@@ -397,6 +397,14 @@ function runOne(repo, rel, timeoutSec) {
   return { status, rc: r.status, ms, timedOut, line: firstLine.slice(0, 300) };
 }
 
+// 2026-12-27 (اتجاه محمد عبر الأب): الحارس بيمنع ادعاء الإنجاز، مش بيصحح مفردات الشيت.
+// الصف اللي حالته مش من القايمة السبعة ومش بيدعي إنجاز = صف مفتوح: بيعدي وبيتحسب في open_skipped.
+// أي قيمة شكلها ادعاء (مقفول / على برود / مرفوع على فرع) ومش من القايمة = فشل زي الأول.
+function isProofClaim(raw) {
+  const t = String(raw || "");
+  return /مقفول|مقفل|برود|فرع|منشور/.test(t);
+}
+
 // ---------- الفحص ----------
 function evaluate(rows, index, cfg, ctx) {
   const seen = new Map();
@@ -408,7 +416,11 @@ function evaluate(rows, index, cfg, ctx) {
     if (!st) {
       rec.reasons.push({ code: 'status_empty', detail: 'خلية الحالة فاضية' });
     } else if (!cfg._allowed.has(st)) {
-      rec.reasons.push({ code: 'status_unknown', detail: 'القيمة: ' + row.status });
+      if (isProofClaim(row.status)) {
+        rec.reasons.push({ code: 'status_unknown', detail: 'ادعاء إنجاز بحالة مش من القايمة: ' + row.status });
+      } else {
+        rec.openSkipped = true;
+      }
     }
 
     if (row.id) {
@@ -573,7 +585,8 @@ async function main() {
       fail: failures.length,
       unverified: prelim.filter((r) => r.verdict === 'unverified').length,
       notChecked: prelim.filter((r) => r.verdict === 'n/a').length,
-      byReason
+      byReason,
+      openSkipped: prelim.filter((r) => r.openSkipped).length
     },
     tests: testStats,
     statusCounts: prelim.reduce((a, r) => { a[r.statusNorm || '(بلا حالة)'] = (a[r.statusNorm || '(بلا حالة)'] || 0) + 1; return a; }, {}),
