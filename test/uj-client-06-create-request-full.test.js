@@ -1,4 +1,5 @@
 'use strict';
+const _DELIVER_BY = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); // آخر ميعاد تسليم محسوب من تاريخ النهارده — مفيش تاريخ مكتوب بإيد
 // test/uj-client-06-create-request-full.test.js — 2026-12-22 · UJ-CLIENT-06
 // «إنشاء طلب نقل» من البوابة: من وإلى · البضاعة · الوزن · عدد الشاحنات · التاريخ · وحدة الحساب ·
 // التأمين · شروط الدفع · صور · ملاحظات · أماكن محفوظة.
@@ -42,7 +43,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   ok(r.status === 200 && (j.items || []).length >= 1, 'الأماكن المحفوظة بترجع في القايمة', { n: (j && j.items || []).length });
 
   const B = {
-    from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 6, trucks_needed: 2, deliver_by: '2026-12-30',
+    from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', tons: 6, trucks_needed: 2, deliver_by: _DELIVER_BY,
     calc: 'بالنقلة (مبلغ مقطوع)', unit: 'طن', ins_type: 'insured', cargo_value: 900000,
     pay_terms: 'فوري', pay_method: 'تحويل بنكي', notes: 'ملاحظة العميل على الطلب', customs_bearer: 'العميل',
     from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18,
@@ -65,7 +66,7 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   eq('cargo', 'STEEL', 'البضاعة (بتتخزن كود)');
   eq('tons', 6, 'الوزن');
   eq('trucks_needed', 2, 'عدد الشاحنات');
-  eq('deliver_by', '2026-12-30', 'التاريخ');
+  eq('deliver_by', _DELIVER_BY, 'التاريخ');
   eq('calc', 'بالنقلة (مبلغ مقطوع)', 'وحدة الحساب');
   eq('ins_type', 'insured', 'التأمين');
   eq('cargo_value', 900000, 'قيمة البضاعة (للتأمين)');

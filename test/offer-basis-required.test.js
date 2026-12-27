@@ -1,4 +1,5 @@
 'use strict';
+const _DELIVER_BY = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); // آخر ميعاد تسليم محسوب من تاريخ النهارده — مفيش تاريخ مكتوب بإيد
 // OFFER-BASIS (قرار محمد ٢٥٧٨٩٦٤٤٤ · ٢٦ ديسمبر ٢٠٢٦): أساس السعر بيتشتق من وحدة الحساب لحظة ما السعر يتحدد.
 // طن ⇒ للطن · بالتة ⇒ للبالتة · عربية ⇒ للنقلة. مفيش افتراضي ومفيش عمود جديد.
 // الوحدة الفاضية أو كيلو/متر/م3/لتر مع سعر ⇒ العرض يقف برسالة. الطلب من غير سعر بيعدّي.
@@ -6,7 +7,7 @@
 const H = require('./_evharness').boot('offerbasis');
 
 const CL = H.D.insert('parties', { name: 'عميل أساس السعر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'شركة', credit_limit: 100000, is_test: 1 }, 'test');
-const mkOffer = () => H.D.insert('offers', { date: '2026-12-26', client: CL, from_place: 'أ', to_place: 'ب', tons: 10, status: 'جديد', deliver_by: '2026-12-30', pay_terms: 'immediate', is_test: 1 }, 'test');
+const mkOffer = () => H.D.insert('offers', { date: _DELIVER_BY, client: CL, from_place: 'أ', to_place: 'ب', tons: 10, status: 'جديد', deliver_by: _DELIVER_BY, pay_terms: 'immediate', is_test: 1 }, 'test');
 
 (async () => {
   const adm = H.user('qa-offer-adm', 'admin');
