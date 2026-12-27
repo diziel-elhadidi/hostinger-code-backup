@@ -1,6 +1,7 @@
 // ٢٢ ديسمبر ٢٠٢٦ — التيست اتبدل من فحص نص الكود إلى فحص السلوك بأمر من main:
 // النسخة القديمة كانت بتعدّي لو الجملة موجودة في المصدر حتى لو الشاشة مش شغالة.
 'use strict';
+const _DELIVER_BY = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10); // آخر ميعاد تسليم محسوب من تاريخ النهارده — مفيش تاريخ مكتوب بإيد
 // test/uj-client-05-pending-request-deliver-by.test.js — 2026-12-22 · UJ-CLIENT-05
 // الحكم من السلوك مش من نص الكود: طلب النقل من بوابة العميل.
 // ٢٢ ديسمبر ٢٠٢٦ (أمر main، قاعدة ١٠٤): التوقع القديم «حساب بانتظار الموافقة + body كامل → ٢٠٠»
@@ -40,7 +41,7 @@ function call(method, url, opt) {
   });
 }
 
-const FULL = { from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا', cargo: 'حديد', deliver_by: '2026-12-30', from_lat: 30.04, from_lng: 31.24, to_lat: 31.20, to_lng: 29.92, calc: 'بالوزن (طن)', ins_type: 'uninsured', pay_terms: 'فوري', need_waybill: 'لا', unit: 'طن', unload_papers: 'تسليم واتساب' };
+const FULL = { from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا', cargo: 'حديد', deliver_by: _DELIVER_BY, from_lat: 30.04, from_lng: 31.24, to_lat: 31.20, to_lng: 29.92, calc: 'بالوزن (طن)', ins_type: 'uninsured', pay_terms: 'فوري', need_waybill: 'لا', unit: 'طن', unload_papers: 'تسليم واتساب' };
 
 (async () => {
   const P_PEND = 'CD-UJ05P', P_OK = 'CD-UJ05A';
@@ -64,7 +65,7 @@ const FULL = { from_place: 'القاهرة', to_place: 'الإسكندرية', t
 
   const row = D.db.prepare('SELECT * FROM offers WHERE client=? ORDER BY id DESC LIMIT 1').get(code);
   ok(label + ': الطلب اتسجل فعلًا', !!row, row ? row.code : 'مفيش صف');
-  if (row) ok(label + ': آخر ميعاد التسليم محفوظ على الطلب', String(row.deliver_by || '') === '2026-12-30', row.deliver_by);
+  if (row) ok(label + ': آخر ميعاد التسليم محفوظ على الطلب', String(row.deliver_by || '') === _DELIVER_BY, row.deliver_by);
 
   const noTruck = Object.assign({}, FULL); delete noTruck.truck_type;
   const r2 = await call('POST', '/api/portal/requests', { cookie: ck, body: noTruck });
