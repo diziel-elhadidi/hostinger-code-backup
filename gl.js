@@ -356,7 +356,7 @@ function glPost(tx, o) {
   const ins = h.prepare('INSERT INTO gl_lines (entry_id,seq,account_code,party_code,op_code,debit,credit,note) VALUES (?,?,?,?,?,?,?,?)');
   for (const l of lines) ins.run(id, l.seq, l.account_code, l.party_code, l.op_code, l.debit, l.credit, l.note);
   const made = { id, no, status, total, currency: cur };
-  try { logAct('post', made, { after: { no, entry_date: date, total, currency: cur, source: src, ref, status } }); } catch (e) { }
+  try { logAct('post', made, { after: { no, entry_date: date, total, currency: cur, source: src, ref, status } }); } catch (e) { console.error('[gl] glPost: تسجيل الحركة فشل — ' + ((e && e.message) || e)); }   // 2026-12-27: كان catch فاضي بيكتم فشل الـaction log
   return { id, no, status, total };
 }
 
