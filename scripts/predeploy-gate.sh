@@ -138,10 +138,16 @@ printf '%-42s %-14s\n' "أمر النشر" "PASS"
 # ١) بوابة قيم المنطق (i18n-gate + خطوة regression)
 step "i18n-logic-values" 600 node scripts/i18n-logic-values.js
 
+# GATE-VERDICT-1227: شهادة العدّاد الرسمي — الخمس تحكمات (ناجح/فاشل/ناجح-فيه-✗0/كراش/SKIP).
+# عدّاد اتكسر أو اتحوّل = مفيش حكم، والباب يقفل قبل أي قرار.
+step "counter-controls" 180 node test/controls/counter.test.js
+
 # ٢) كل التيستات — القرار مقابل البيزلاين، مش صفر فشل مطلق
 # 2026-12-22 (قرار محمد 221739224 عبر main): البوابة تمنع «الفشل الجديد» مقابل الكود اللي على برود،
 # وتشترط كمان إن عدد الفاشل يقلّ. بيزلاين ناقص/فاضي/بتاع كوميت تاني = رفض (fail closed).
 # البيزلاين: ops/baseline/prod-<sha>.txt — أول سطر # baseline_sha=<sha> وبعده اسم ملف فاشل في كل سطر.
+# GATE-VERDICT-1227: مسار أحكام العدّاد (run-all بيكتبه بنفس العدّاد)
+export RUN_ALL_VERDICT_TSV="$RUN/verdicts.tsv"
 t0=$(date +%s)
 SWEEP_RC=0
 ( cd "$RUN" && timeout 5400 node test/run-all.js ) > "$RUN/step.log" 2>&1 || SWEEP_RC=$?
@@ -163,6 +169,21 @@ if [ "$res" = "PASS" ] && grep -qE "^SKIP " "$RUN/step.log"; then
   res="FAIL(SKIP-غير-مُثبت)"; FAILED=1
   echo "    SKIP في البوابة = فشل:"
   grep -E "^SKIP " "$RUN/step.log" | head -10 | sed "s/^/      /"
+fi
+# GATE-VERDICT-1227 (أمر main 27/12/2026 — قاعدة محمد ١): الحكم على كل ملف من عمود verdict
+# بتاع tools/test-verdict.mjs، مش من نص اللوج. INVALID = ملخص مش منظم أو متعارض:
+# مش متقاس، ومش بيتعدّى — بيوقف البوابة زي FAIL بالظبط.
+if [ "$res" = "PASS" ]; then
+  VERD_TSV="${RUN_ALL_VERDICT_TSV:-}"
+  if [ -z "$VERD_TSV" ] || [ ! -s "$VERD_TSV" ]; then
+    res="FAIL(مفيش-حكم-عدّاد)"; FAILED=1
+    echo "    مفيش ملف أحكام من العدّاد — البوابة مش هتعدّي على قياس ناقص: $VERD_TSV"
+  else
+    VERD_RC=0
+    VERD_OUT=$(node "$GATE_ROOT/scripts/gate-verdict.js" --tsv "$VERD_TSV" 2>&1) || VERD_RC=$?
+    printf '%s\n' "$VERD_OUT" | sed "s/^/    /"
+    if [ $VERD_RC -ne 0 ]; then res="FAIL(حكم-العدّاد)"; FAILED=1; fi
+  fi
 fi
 NAMES+=("regression-sweep (مقابل البيزلاين)"); RESULTS+=("$res"); TIMES+=("${dt}s")
 printf '%-42s %-14s %ss\n' "regression-sweep (مقابل البيزلاين)" "$res" "${dt}"
