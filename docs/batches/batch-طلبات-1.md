@@ -11,16 +11,16 @@
 - **الإصلاح:** `19e454a2` — «UJ-QUOTE-WITHDRAW-NOTIFY: السحب بيسجل إنه بلّغ العميل» (`quotes.js:337` دالة `withdraw`).
 - **الأب:** `e39a42eb`
 - **ملف التيست:** `test/withdraw-not-marked-notified.route.test.cjs`
-- **sha256:** `d8e16dce198787dee192bc8bb92ece30f93efbf86b299ea8185b763609e870f4`
+- **sha256:** `ab36aeba65ea276b0493eceae69c03c5e16567c91d99750c9d3db31591aeb040`
 - **الأمر بالحرف:** `DZ_ENVGUARD_CI=1 node test/withdraw-not-marked-notified.route.test.cjs`
-- **على الأب `e39a42eb`:** خروج **١** — ٧ ✓ / **٤ ✗**
+- **على الأب `e39a42eb`:** خروج **١** — ١٢ ✓ / **٤ ✗**
   - ✗ (أ) client_notified_at اتكتب (العميل اتبلّغ فعلًا) — null
   - ✗ (أ) client_notified_by اتكتب (مين بلّغ) — null
   - ✗ (أ) مفيش عرض منسحب فاضل «مستني إبلاغ» بعد السحب — 1
   - ✗ (ب) صف تدقيق quote_withdraw_client_unnotified اتسجل — 0
-- **على الإصلاح `19e454a2`:** خروج **٠** — **١١ ✓ / ٠ ✗**
+- **على الإصلاح `19e454a2`:** خروج **٠** — **١٦ ✓ / ٠ ✗**
 
-التيست بيمشي على راوت المورد الحقيقي على سيرفر الهارنس نفسه: `POST /api/portal/quotes/<code>` بجسم `{cancel:true, note}` (المسار: `portal.js:2602` → `quotes.portalReply` → `withdraw`). حالتين: (أ) عميل ليه حساب بوابة → `client_notified_at` + `client_notified_by` + صف إشعار بالـtag. (ب) عميل بلا حساب بوابة → السحب ينجح، `client_notified_at` يفضل فاضي، ويتسجل تدقيق `quote_withdraw_client_unnotified`.
+التيست بيتأكد الأول بـ`SELECT COUNT(*)` إن كل صف فيكستشر موجود فعلًا في القاعدة (تحذير main ٢٧ ديسمبر عن `D.insert`)، وبعدها بيمشي على راوت المورد الحقيقي على سيرفر الهارنس نفسه: `POST /api/portal/quotes/<code>` بجسم `{cancel:true, note}` (المسار: `portal.js:2602` → `quotes.portalReply` → `withdraw`). حالتين: (أ) عميل ليه حساب بوابة → `client_notified_at` + `client_notified_by` + صف إشعار بالـtag. (ب) عميل بلا حساب بوابة → السحب ينجح، `client_notified_at` يفضل فاضي، ويتسجل تدقيق `quote_withdraw_client_unnotified`.
 
 ---
 

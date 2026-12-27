@@ -35,6 +35,13 @@ const ok = (c, l, x) => {
   H.user('wr1_client', 'portal', { party: 'CL-WR1', perms: JSON.stringify({ offers: true }) });
   const sp1 = H.user('wr1_supplier', 'portal', { party: 'SP-WR1', perms: JSON.stringify({ quote: true }) });
 
+  // فيكستشر متأكد منه (تحذير main ٢٧ ديسمبر: D.insert بيرجّع كود من غير ما الصف يظهر):
+  // كل صف هنقيس عليه بيتأكد هنا بـSELECT COUNT(*) على نفس القاعدة قبل أي نداء.
+  const cnt = (sql, ...a) => Number((D.db.prepare(sql).get(...a) || {}).c || 0);
+  ok(cnt("SELECT COUNT(*) c FROM parties WHERE code='CL-WR1'") === 1, '(أ) فيكستشر: الطرف CL-WR1 موجود في القاعدة', cnt("SELECT COUNT(*) c FROM parties WHERE code='CL-WR1'"));
+  ok(cnt("SELECT COUNT(*) c FROM supplier_quotes WHERE code='SQ-WR1' AND status='مقبول'") === 1, '(أ) فيكستشر: عرض المورد SQ-WR1 موجود وحالته «مقبول»', cnt("SELECT COUNT(*) c FROM supplier_quotes WHERE code='SQ-WR1' AND status='مقبول'"));
+  ok(cnt("SELECT COUNT(*) c FROM users WHERE username='wr1_supplier' AND party='SP-WR1'") === 1, '(أ) فيكستشر: مستخدم المورد wr1_supplier موجود ومربوط بالمورد', cnt("SELECT COUNT(*) c FROM users WHERE username='wr1_supplier'"));
+
   const r1 = await H.call('POST', '/api/portal/quotes/SQ-WR1', { cookie: H.sess(sp1), body: { cancel: true, note: 'العربية عطلت' } });
   ok(r1.status === 200, '(أ) راوت المورد بيرد ٢٠٠ على السحب', r1.status + ' ' + String(r1.body).slice(0, 200));
 
@@ -60,6 +67,8 @@ const ok = (c, l, x) => {
   H.ins('offers', { code: 'OF-WR2', client: 'CL-WR2', status: 'معروض', market: 'نعم', approval: 'معتمد', currency: 'جنيه', s_currency: 'جنيه', tons: 20, trucks_needed: 1, from_place: 'القاهرة', to_place: 'طنطا' });
   H.ins('supplier_quotes', { code: 'SQ-WR2', offer: 'OF-WR2', supplier: 'SP-WR1', status: 'مقبول', price: 900, basis: 'للنقلة', trucks: 1, take: 1, accepted_at: now, accepted_via: 'العميل', cancel_until: until, client_price: 1000, requested_at: now, deadline: '2026-12-30' });
 
+  ok(cnt("SELECT COUNT(*) c FROM supplier_quotes WHERE code='SQ-WR2' AND status='مقبول'") === 1, '(ب) فيكستشر: عرض المورد SQ-WR2 موجود وحالته «مقبول»', cnt("SELECT COUNT(*) c FROM supplier_quotes WHERE code='SQ-WR2' AND status='مقبول'"));
+  ok(cnt("SELECT COUNT(*) c FROM parties WHERE code='CL-WR2'") === 1, '(ب) فيكستشر: الطرف CL-WR2 موجود في القاعدة', cnt("SELECT COUNT(*) c FROM parties WHERE code='CL-WR2'"));
   const r2 = await H.call('POST', '/api/portal/quotes/SQ-WR2', { cookie: H.sess(sp1), body: { cancel: true, note: 'مش قادر أنفذ' } });
   ok(r2.status === 200, '(ب) السحب ينجح برضه لما العميل مالوش حساب بوابة', r2.status + ' ' + String(r2.body).slice(0, 200));
   const q2 = D.db.prepare("SELECT status, client_notified_at FROM supplier_quotes WHERE code='SQ-WR2'").get();
