@@ -39,3 +39,18 @@
 **نفس النتيجة بالحرف على فرع الإصلاح `instinct/acct-delete-leaves-user-1226` (`6dad1f90`): `ok=8 bad=0`.**
 
 يعني التيست بينجح على الاتنين: العيب اللي في اسم البند («الحذف بيسيب المستخدم») صح حرفيًا — الصف مش بيتمسح — لكن بيانات المستخدم الشخصية بتتفكّ والحساب بيتقفل. قرار إن ده كفاية ولا لازم الصف يتمسح: لمحمد/كلود، مش ليا.
+
+## الإضافة ٢ — MONITOR-TG-TOKEN-MISSING (مقيس على برود)
+
+`test/monitor-tg-token-missing.test.cjs` · الأمر `DZ_ENVGUARD_CI=1 node test/monitor-tg-token-missing.test.cjs`
+على `6466f44b`: `COUNTER ok=3 bad=0`. `https://dashboard.diziel.app/api/health` بيرجّع `reasons` فيها `alerts:warn` — يعني نقص توكن تنبيهات المراقبة بيّن على الصحة، مش صامت. التيست بينجح على الأب، فالبند متغطي على الرأس.
+
+## UJ-ROLES-ALLOWS — مش متقاس (فشل الهارنس مش فشل البند)
+
+`test/uj-roles-allows-installment.test.cjs` · على `6466f44b`: `POST /api/offers/ORD-RL-1/installment-decision` بحساب أدمن بيرد **٥٠٠**. السبب المقاس من رد الخطأ: العمود `installment_decision` مش موجود في جدول `offers` في قاعدة الهارنس. `roles.allows` موجودة فعلًا في `roles.js:108`، فالعيب اللي في اسم البند (دالة ناقصة ترمي TypeError) مش موجود على الرأس. محتاج قياس على قاعدة فيها العمود.
+
+## مش مقيسين — السبب
+
+- `UJ-VR-04` (توثيق رقم الموبايل — `public/app.js:14412` و`:14452`): بند واجهة، ومحتاج إثبات يدوي على برود بصورة أو تيست بيمرّ بدورة OTP كاملة.
+- `TG-08` (إثبات وصول كل نوع تنبيه على برود — `ops/proofs-ops-items.md:6`): محتاج إرسال تنبيه حقيقي لغرفة التحكم ومشاهدة الوصول؛ مش تيست محلي.
+- `GOOGLE-LOGIN-BROKEN-PROD`: `google_client_id` متسجل على برود (`46778932944-…apps.googleusercontent.com`)، و`POST /api/google` و`POST /api/login/google` بكريدنال وهمي بيرجّعوا ٤٠٣ «طلب غير صالح» (سلوك متوقع لكريدنشال غلط). إثبات الكسر محتاج توكن جوجل حقيقي.
