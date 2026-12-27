@@ -64,7 +64,11 @@ t(pr && pr.kind === 'file' && /\.png$/.test(pr.ref), 'صف الدليل اتسج
 t(fs.existsSync(path.join(TMP, pr.ref)), 'الملف موجود على القرص');
 t(CG.hasImage(db, code) === true, 'hasImage بقى true — اللقطة مربوطة بالبند');
 // ٣ب) تحصين proof_url: ممنوع يوجّه لدليل بند تاني
-const other = db.prepare("SELECT code FROM tasks WHERE code<>? LIMIT 1").get(code).code;
+// 2026-12-27 (عزل): كان بيفترض إن في بند تاني في القاعدة — على قاعدة فيها بند واحد بس كان بيقع بنفس TypeError.
+let otherRow = db.prepare("SELECT code FROM tasks WHERE code<>? LIMIT 1").get(code);
+if (!otherRow) { seedNewTasks(['TST-RN-6']); otherRow = db.prepare("SELECT code FROM tasks WHERE code<>? LIMIT 1").get(code); }
+if (!otherRow) { console.log('✗ مفيش بند تاني خالص — التيست محتاج فيكستشر إضافي'); process.exit(1); }
+const other = otherRow.code;
 db.prepare('INSERT INTO task_proofs(task_code,kind,ref,note,by,at,screen_no,button_no) VALUES(?,?,?,?,?,?,?,?)').run(other,'file','proofs/other.png','','x','2026-12-19T09:20:00Z',0,0);
 let blocked = false; try { RN.editTask(db, { code, field: 'proof_url', value: 'proofs/other.png', by: 'rev1', at: '2026-12-19T09:21:00Z' }); } catch (e4) { blocked = /بند تاني/.test(e4.message); }
 t(blocked, 'proof_url مش بيتوجّه لدليل بند تاني');
