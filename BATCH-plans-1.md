@@ -5,10 +5,10 @@
 
 | البند | الكوميت | الأب | ملف التيست | sha256 | على الأب `3714dc9e` | على رأس main `6466f44b` |
 |---|---|---|---|---|---|---|
-| UJ-PLAN-8 — تنبيه قبل موعد الخطة المتكررة | `7f19efee` | `3714dc9e` | `test/uj-plan-8.alert-before-due.test.cjs` | `40c75e0671e35d4d31ced288af9756444e47b7bd7048a1069eba916560400e1b` | ✗ `404 {"error":"غير موجود"}` على `POST /api/portal/plans` — الموديول مش موجود | ✓ `COUNTER ok=8 bad=0` |
-| UJ-PLAN-10 — قوالب لكل نوع بضاعة | `7f19efee` | `3714dc9e` | `test/uj-plan-10.cargo-templates.test.cjs` | `0803a875e43ed71dea13cc78ef7e57fb59b4ef245268e248dbb9087e4a716a91` | ✗ `COUNTER ok=1 bad=5` — الراوت بيرجّع ٠ قوالب | ✓ `COUNTER ok=8 bad=0` |
-| UJ-PLAN-12 — الخطة المستخدمة تتقفل ولا تتمسح | `7f19efee` | `3714dc9e` | `test/uj-plan-12.used-plan-locked.test.cjs` | `0e39b5e66597937c19385c3c1b1db927a74d316df778b459944db05af83339a1` | ✗ `404` على إنشاء الخطة | ✓ `COUNTER ok=10 bad=0` |
-| UJ-PLAN-13 — حذف خطة غير مستخدمة | `7f19efee` | `3714dc9e` | `test/uj-plan-13.delete-unused-plan.test.cjs` | `06d8c3105e0e24da3615cd3526a8e702af7cd66084cf17a0218ceced93043c2f` | ✗ `404` على إنشاء الخطة | ✓ `COUNTER ok=8 bad=0` |
+| UJ-PLAN-8 — تنبيه قبل موعد الخطة المتكررة | `7f19efee` | `3714dc9e` | `test/uj-plan-8.alert-before-due.test.cjs` | `3330f65b748931f61166bd88677567c9e5cac14a2a67b217f38bba035a665cb6` | ✗ `404 {"error":"غير موجود"}` على `POST /api/portal/plans` — الموديول مش موجود | ✓ `COUNTER ok=12 bad=0` |
+| UJ-PLAN-10 — قوالب لكل نوع بضاعة | `7f19efee` | `3714dc9e` | `test/uj-plan-10.cargo-templates.test.cjs` | `4eaaaef7d9dec79dbe2efb03afe33666f4e4824b38265e061901726f0168bf36` | ✗ `COUNTER ok=1 bad=5` — الراوت بيرجّع ٠ قوالب | ✓ `COUNTER ok=10 bad=0` |
+| UJ-PLAN-12 — الخطة المستخدمة تتقفل ولا تتمسح | `7f19efee` | `3714dc9e` | `test/uj-plan-12.used-plan-locked.test.cjs` | `7d2e964d88a2d3b593aff747c0bed060d67a8126da5a7e3f3a26ff6e3b99805e` | ✗ `404` على إنشاء الخطة | ✓ `COUNTER ok=12 bad=0` |
+| UJ-PLAN-13 — حذف خطة غير مستخدمة | `7f19efee` | `3714dc9e` | `test/uj-plan-13.delete-unused-plan.test.cjs` | `2a9020bd46098d32d07f367271a0ba9fbeaca72eda7276c2d5f07b87c52668d5` | ✗ `404` على إنشاء الخطة | ✓ `COUNTER ok=10 bad=0` |
 
 ## اللي كل تيست بيثبته
 
@@ -26,3 +26,11 @@
 2. **على `7f19efee` نفسه** (كوميت الموديول): التيستات بترجّع ٥٠٠ (`Internal error`) — هارنس ٢٥ ديسمبر مش متوافق مع كود ٢٠ ديسمبر. القياس على الرأس `6466f44b` هو اللي سليم، وهو نفس sha برود.
 3. **تيستات قديمة بتفشل غلط:** `test/uj-plan-12.named.test.cjs` و`test/uj-plan-13.named.test.cjs` بيفشلوا على الرأس لأنهم بينشئوا طرف من غير `credit_limit`، فالطلب بيترفض ٤٠٩ من بوابة الائتمان (`createguard` → `credit-gate`)، فالخطة ما بتتقفلش أصلًا والاختبار بيفشل. العيب في تهيئة التيست مش في التطبيق. التيستات الجديدة بتحدد `credit_limit` للطرف قبل الطلب.
 4. في الهارنس `db.insert('offers', …)` بيرجّع كود طلب وبيتسجل في `audit`، لكن صف `offers` بيفضل صفر صفوف. أثر الخطة على الطلب متقاس من `transport_plan_uses` ومن `uses/last_offer` في راوت الخطة، مش من جدول `offers`. الحالة دي مش مقيسة على برود.
+
+## تحديث ٢٧ ديسمبر ٨:٤١ ص — تحقق من الفيكستشرات
+
+التحذير اللي وصل من وكيل تاني: `D.insert(...)` في الهارنس بيرجّع كود من غير ما الصف يظهر في القراءة. اتحقق من تيستات الدفعة دي:
+- كل الفيكستشرات بتتعمل بـ`H.ins` و`H.user` في `test/_evharness.js`، وهما `db.prepare('INSERT INTO …')` مباشر، مش `D.insert`.
+- اتضاف لكل تيست سطرين تحقق بالقراءة بعد الإدخال: `SELECT COUNT(*)` على `parties` لكود `CD-P1` وعلى `users` لـ`named_plan`. الأربعة عدّوا (`✓ فيكستشر الطرف موجود بالقراءة` و`✓ فيكستشر حساب البوابة موجود بالقراءة`).
+- العدادات بعد التحقق: 8 = ١٠/٠ · 10 = ١٠/٠ · 12 = ١٢/٠ · 13 = ١٠/٠. النتائج ما اتغيرتش.
+- المكان الوحيد اللي `D.insert` فيه على مسار التيست هو إنشاء الطلب (`orderPlan` → `insertOffer` → `D.insert('offers')`). الدليل على أثر الخطة مش مبني عليه: مبني على `transport_plan_uses` (INSERT مباشر في كود التطبيق، الصف موجود ومقروء) وعلى `uses`/`last_offer` في راوت الخطة.

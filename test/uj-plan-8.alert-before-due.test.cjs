@@ -2,6 +2,9 @@
 // UJ-PLAN-8: تنبيه قبل موعد الخطة المتكررة — من راوت التنبيهات + مدخل الليلي (reminders)
 const { N, H, api, create } = require('./_planapi')('UJ-PLAN-8');
 (async () => {
+  const fix = (sql, ...a) => H.D.db.prepare(sql).get(...a);
+  N.ok(fix('SELECT COUNT(*) c FROM parties WHERE code=?', 'CD-P1').c === 1, 'فيكستشر الطرف موجود بالقراءة بعد الإدخال', 'CD-P1');
+  N.ok(fix("SELECT COUNT(*) c FROM users WHERE username='named_plan'").c === 1, 'فيكستشر حساب البوابة موجود بالقراءة بعد الإدخال');
   const TODAY = '2026-12-27';
   const soon = await create({ frequency: 'كل أسبوع', next_date: '2026-12-30' });   // بعد ٣ أيام
   const far = await create({ to_place: 'طنطا', frequency: 'كل أسبوع', next_date: '2027-01-10' }); // بعد ١٤ يوم

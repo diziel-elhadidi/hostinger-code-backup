@@ -2,6 +2,9 @@
 // UJ-PLAN-12: الخطة المستخدمة في طلب بتتقفل، بتترفض تعديلها ومسحها، وأثرها يفضل على الطلب
 const { N, H, api, create } = require('./_planapi')('UJ-PLAN-12');
 (async () => {
+  const fix = (sql, ...a) => H.D.db.prepare(sql).get(...a);
+  N.ok(fix('SELECT COUNT(*) c FROM parties WHERE code=?', 'CD-P1').c === 1, 'فيكستشر الطرف موجود بالقراءة بعد الإدخال', 'CD-P1');
+  N.ok(fix("SELECT COUNT(*) c FROM users WHERE username='named_plan'").c === 1, 'فيكستشر حساب البوابة موجود بالقراءة بعد الإدخال');
   H.D.db.prepare('UPDATE parties SET credit_limit=?, credit_days=? WHERE code=?').run(500000, 30, 'CD-P1');
   const a = await create();
   const o = await api('POST', '/' + a.id + '/order', {});

@@ -2,6 +2,9 @@
 // UJ-PLAN-10: قوالب لكل نوع بضاعة — القالب بيقترح نوع العربية، وبيتحفظ على الخطة
 const { N, H, api, create } = require('./_planapi')('UJ-PLAN-10');
 (async () => {
+  const fix = (sql, ...a) => H.D.db.prepare(sql).get(...a);
+  N.ok(fix('SELECT COUNT(*) c FROM parties WHERE code=?', 'CD-P1').c === 1, 'فيكستشر الطرف موجود بالقراءة بعد الإدخال', 'CD-P1');
+  N.ok(fix("SELECT COUNT(*) c FROM users WHERE username='named_plan'").c === 1, 'فيكستشر حساب البوابة موجود بالقراءة بعد الإدخال');
   const r = await api('GET', '');
   const t = (r.json && r.json.templates) || [];
   N.ok(r.status === 200 && t.length >= 5, 'الراوت بيرجّع القوالب', 'عدد=' + t.length);
