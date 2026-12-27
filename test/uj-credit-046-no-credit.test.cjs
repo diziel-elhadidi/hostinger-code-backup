@@ -61,9 +61,10 @@ ok(!!invRow, '٢) الفاتورة اتولدت في الجدول', invRow && in
 ok(!!(inv || invRow), '٢) الإصدار رجّع فاتورة');
 
 // (٣) التدقيق: مفيش منع، وفيه سطر المعلومة
-const acts = db.prepare("SELECT action FROM action_log WHERE action IN ('credit_over','credit_block','credit_override','credit_gate_failed')").all().map((r) => r.action);
+// التدقيق في invoices.js بيكتب جدول audit (مش action_log) — see invoices.js:157
+const acts = db.prepare("SELECT action FROM audit WHERE action IN ('credit_over','credit_block','credit_override','credit_gate_failed')").all().map((r) => r.action);
 ok(acts.length === 0, '٣) مفيش credit_over ولا credit_block ولا credit_override في التدقيق', acts);
-const info = db.prepare("SELECT count(*) c FROM action_log WHERE action='credit_over_no_block'").get();
+const info = db.prepare("SELECT count(*) c FROM audit WHERE action='credit_over_no_block'").get();
 ok(Number(info && info.c) === 1, '٣) سطر المعلومة credit_over_no_block متسجل مرة واحدة', String(info && info.c));
 
 // (٤) مفيش طلب موافقة مدير: مفيش استثناء ولا رسالة override

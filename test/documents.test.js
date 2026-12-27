@@ -128,9 +128,19 @@ const TXT = Buffer.from('سجل تجاري رقم 12345 — شركة تجريب�
   let tl = await call(admin, 'GET', 'tokens');
   ok(tl.body.tokens.length === 1 && !JSON.stringify(tl.body).includes(token), 'التوكن مايظهرش في القايمة');
   const agentCtx = (method, pth) => ({ req: Object.assign(Readable.from([]), { method, url: '/api/docs-api/' + pth, headers: { authorization: 'Bearer ' + token }, socket: { remoteAddress: '9.9.9.9' } }), res: {}, url: new URL('http://x/api/docstore/' + pth), p: ['docs-api'].concat(pth.split('/').filter(Boolean)), method, send: (rr, c, b) => { agentCtx.out = { status: c, body: b }; return true; }, readBody: async () => ({}), bad: (m) => { const e = new Error(m); e.status = 400; return e; }, forbid: (m) => { const e = new Error(m); e.status = 403; return e; }, nf: (m) => { const e = new Error(m || 'nf'); e.status = 404; return e; } });
+  const runAgentQ = async (method, pth, qs) => { const c = agentCtx(method, pth); c.url = new URL('http://x/api/docs-api/' + pth + (qs || '')); c.p = ['docs-api'].concat(pth.split('/').filter(Boolean)); agentCtx.out = { status: 0, body: null }; try { await DOC.agentRoute(c); } catch (e) { agentCtx.out = { status: e.status || 500, body: { error: e.message } }; } return agentCtx.out; };
   const runAgent = async (method, pth) => { const c = agentCtx(method, pth); agentCtx.out = { status: 0, body: null }; try { await DOC.agentRoute(c); } catch (e) { agentCtx.out = { status: e.status || 500, body: { error: e.message } }; } return agentCtx.out; };
   { const a1 = await runAgent('GET', 'list'); ok(a1.status === 200, 'الوكيل بيعدي بالتوكن (list)', a1.status); }
-  { const sc = await runAgent('GET', 'search?q=' + encodeURIComponent('سجل تجاري')); ok((sc.body || {}).total === 0, 'الوكيل مايشوفش قسم بره نطاقه حتى بالبحث', 'total=' + ((sc.body || {}).total)); }
+  { const sc = await runAgentQ('GET', 'search', '?q=' + encodeURIComponent('سجل تجاري'));
+    ok(sc.status === 200, 'بحث الوكيل بيرد ٢٠٠', sc.status);
+    ok((sc.body || {}).total === 0 && ((sc.body || {}).rows || []).length === 0, 'الوكيل مايشوفش «سجل تجاري» (ورق رسمي) بالبحث', JSON.stringify({ total: (sc.body || {}).total, rows: ((sc.body || {}).rows || []).length }));
+    const so = await runAgentQ('GET', 'search', '?section=official');
+    ok((so.body || {}).total === 0, 'الوكيل مايشوفش قسم الورق الرسمي بالفلتر', (so.body || {}).total);
+    // ضابط موجب: صورة شحنة بدون shipment_ref (الصورة اللي فوق مربوطة بـ WB-1042 ومفيش نقلة بالكود ده، ففلتر العزل بيخفيها)
+    const up2 = await up('صورة شحنة بدون مرجع.png', PNG, { headers: { 'x-doc-section': 'shipment_photos' } });
+    ok(up2.status === 200 && up2.body && up2.body.doc && up2.body.doc.section === 'shipment_photos', 'رفع صورة شحنة بدون مرجع', up2.body && (up2.body.error || (up2.body.doc && up2.body.doc.section)));
+    const sp = await runAgentQ('GET', 'search', '');
+    ok((sp.body || {}).total === 1 && (((sp.body || {}).rows) || []).length === 1 && sp.body.rows[0].section === 'shipment_photos', 'الوكيل بيشوف قسمه بس (١ صورة بدون مرجع)', JSON.stringify({ total: (sp.body || {}).total, secs: (((sp.body || {}).rows) || []).map((x) => x.section) })); }
 
   // ٧) سجل الوصول
   r = await call(admin, 'GET', 'access');

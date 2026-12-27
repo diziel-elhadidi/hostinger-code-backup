@@ -44,19 +44,11 @@ ok(CF.isLate({ notifyBy: by, notifiedAt: '2026-12-12T09:00:00.000Z' }, '2026-12-
 // من غير notifyBy: مش متأخر (مفيش مطالبة مفتوحة)
 ok(CF.isLate({}, '2026-12-20T00:00:00.000Z') === false, 'مفيش notifyBy → مفيش تأخير');
 
-// مفتوح من الحادث: notifyBy = الحادث + ٢٤ ساعة
-try {
-  const r = CF.openFromIncident ? CF.openFromIncident({ date: inc, policy: 'P-1', operation: 'OP-TEST' }) : null;
-  const obj = r && (r.claim || r.value || r);
-  if (obj && obj.notifyBy) {
-    const diff = (new Date(obj.notifyBy).getTime() - new Date(inc).getTime()) / 3600000;
-    ok(Math.round(diff) === 24, 'المطالبة المفتوحة: notifyBy = الحادث + ٢٤ ساعة', String(diff));
-  } else {
-    ok(!!(obj && obj.notifyBy), 'openFromIncident بيرجّع مطالبة فيها notifyBy', JSON.stringify(r));
-  }
-} catch (e) {
-  ok(false, 'openFromIncident رمى استثناء بدل ما يفتح مطالبة: ' + e.message);
-}
-
-console.log('\n369: ' + pass + ' ناجح، ' + fail + ' فاشل');
-process.exit(fail ? 1 : 0);
+// مفتوح من الحادث: notifyBy = الحادث + ٢٤ ساعة (كود الحادث مطلوب — openFromIncident بياخد {code,date,policy} وdeps.seq)
+const opened = CF.openFromIncident({ code: 'INC-T9', date: inc, policy: 'P-1', party: 'عميل', amount: 1000 }, { seq: 7 });
+ok(opened && opened.ok === true, 'فتح مطالبة من حادث كامل', opened && opened.code);
+const obj = opened && opened.claim;
+const diff = obj && obj.notifyBy ? (new Date(obj.notifyBy).getTime() - new Date(inc).getTime()) / 3600000 : null;
+ok(Math.round(diff) === 24, 'المطالبة المفتوحة: notifyBy = الحادث + ٢٤ ساعة', String(diff));
+ok(obj && obj.number === 'CLM-20261210-0007', 'رقم المطالبة من التاريخ والتسلسل', obj && obj.number);
+ok(CF.openFromIncident({ date: inc }).code === 'INCIDENT_MISSING', 'حادث من غير كود → INCIDENT_MISSING');

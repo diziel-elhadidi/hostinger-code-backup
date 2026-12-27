@@ -73,7 +73,13 @@ if (!R) { console.log('\nFAILED: مفيش daily-report.js'); process.exit(1); }
   ok(rep.backup_at === '2026-12-22T00:05:00Z', 'وقت النسخة من latest.json', String(rep.backup_at));
   ok(rep.tests_failed === 4 && rep.tests_total === 500, 'الاختبارات الفاشلة من تقرير التشغيل', rep.tests_failed + '/' + rep.tests_total);
   ok(rep.watchdog_down === true && rep.watchdog_fails === 2, 'حالة المراقب من ملف حالته', JSON.stringify({ d: rep.watchdog_down, f: rep.watchdog_fails }));
-  ok(typeof rep.uptime_s === 'number' && rep.uptime_s > 0 && rep.uptime_s < 31536000, 'عمر التشغيل رقم موجب معقول (٠ < ثانية < سنة)', String(rep.uptime_s));
+  // عمر التشغيل: process.uptime() في عملية التيست بيفضل أقل من ثانية فبيتقرب لصفر — بنثبّته عشان نقيس الوصلة مش عمر العملية
+  const realUptime = process.uptime;
+  process.uptime = () => 7200;
+  const repUp = R.collect({ D, env, sha: '5cb92cf480', now });
+  process.uptime = realUptime;
+  ok(repUp.uptime_s === 7200, 'عمر التشغيل بيتقرا من العملية (٧٢٠٠ ثانية)', String(repUp.uptime_s));
+  ok(/عمر التشغيل: 2 ساعة/.test(repUp.body), 'الرسالة بتعرض عمر التشغيل بالساعات', (repUp.body || '').split('\n').filter((l) => /عمر التشغيل/.test(l)).join(' | '));
 
   // ---- ٢) الرسالة ----
   ok(/التقرير اليومي/.test(rep.body), 'الرسالة عنوانها التقرير اليومي');

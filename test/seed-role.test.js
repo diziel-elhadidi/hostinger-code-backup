@@ -31,12 +31,16 @@ for (const k of DATA) {
 ok(readOk, 'seed بيقرا كل الكيانات التشغيلية الـ١٣');
 ok(cuOk, 'seed بيعمل create/update على الكيانات التشغيلية');
 ok(delOk, 'seed ممنوع من del على كل الكيانات');
-for (const k of ['users','settings','itperms']) {
-  const e = M.entities[k];
-  if (!e) { ok(false, 'كيان ' + k + ' مش موجود في meta.entities — الفحص مش قياس'); continue; }
-  const has = ['read','create','update','del'].some((a) => (e[a] || []).includes('seed'));
-  ok(!has, 'seed مالوش أي صلاحية على ' + k);
-}
+// users/settings/itperms مش كيانات في meta.entities (٢٩ كيان تشغيلي) — الوصول ليهم بأقسام itperms والـcaps،
+// فالقياس هنا على المصدر اللي بيحكم فعلًا: itperms.has + caps.can.
+const IP = require('../itperms'); const CAPS = require('../caps');
+const seedU = { username: 'seed', role: 'seed', name: 'seed' };
+const SECT = ['backup', 'actlog', 'import', 'demo', 'settings', 'mail', 'defects', 'health'];
+const itOpen = SECT.filter((s) => IP.has(seedU, s) !== false);
+ok(itOpen.length === 0, 'seed مالوش أي قسم من أقسام IT الثمانية (itperms.has=false)', itOpen);
+ok(IP.need(seedU, 'settings') !== null, 'seed على الإعدادات → مرفوض برسالة', IP.need(seedU, 'settings'));
+const capsOpen = SECT.filter((s) => CAPS.can(seedU, 'it:' + s) === true);
+ok(capsOpen.length === 0, 'seed مالوش أي cap it:* (caps.can=false)', capsOpen);
 
 // 2FA
 const rowEx = { id: 1, role: 'accountant', totp_enabled: 0, twofa_exempt: 1 };
