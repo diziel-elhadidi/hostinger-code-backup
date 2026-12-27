@@ -1,7 +1,7 @@
 {
-  "spreadsheetId": "1xfGxfhpzksR0OydksXeXOOXie5XVnfHMcUc8qwax6Xc",
-  "tab": "بنود الكود",
-  "gid": 846364029,
+  "spreadsheetId": "1n6TMEGq_XCJ0qI8HCYBqN1Utkz7msZbIZWJKsxFuNbM",
+  "tab": "المطلوب للقفل",
+  "gid": null,
   "headerRow": 1,
   "columnHeaders": {
     "section": [
@@ -83,5 +83,7 @@
     "ops-data",
     "uploads",
     "backups"
-  ]
+  ],
+  "requireTab": "المطلوب للقفل",
+  "sourceNote": "المصدر الرسمي = تاب «المطلوب للقفل» في شيت الأوامر 1n6TMEGq…. المصدر المؤقت المتاح على السيرفر (SHEET_SYNC_URL) هو تصدير جداول الداشبورد من الـDB مش الشيت، فالحارس بيفشل عليه بالسكربت ده لحد ما مفتاح/توكن الشيت يتوفر (قرار محمد ٢٧ ديسمبر ٢٠٢٦)."
 }

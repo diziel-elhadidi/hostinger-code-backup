@@ -193,15 +193,64 @@ function headerList(opts) {
   return Array.isArray(raw) ? raw : [raw];
 }
 
+// 2026-12-27 (أمر محمد): المصدر الرسمي للحارس = تاب «المطلوب للقفل»
+// في شيت الأوامر 1n6TMEGq…. والحارس بيرفض يعدّي على أي مصدر تاني — حارس بيطلع أخضر
+// على مصدر غلط أخطر من حارس مش موجود.
+function pickTab(j, cfg, opts) {
+  const tabs = j && j.tabs;
+  if (!tabs || typeof tabs !== 'object' || Array.isArray(tabs)) return null;
+  const want = norm((opts && opts.tab) || cfg.tab);
+  const names = Object.keys(tabs);
+  let key = null;
+  for (const k of names) {
+    const t = tabs[k] || {};
+    if (norm(k) === want || norm(t.title) === want) { key = k; break; }
+  }
+  if (!key) {
+    throw new Error('المصدر مش فيه تاب «' + ((opts && opts.tab) || cfg.tab) + '» — التابات اللي فيه: ' + names.join(' · ') +
+      ' — المصدر ده مش مصدر الشيت، والحارس بيرفض يعدّي عليه');
+  }
+  const t = tabs[key] || {};
+  const fields = Array.isArray(t.fields) ? t.fields : [];
+  const labels = fields.map((f) => String((f && (f.l || f.label || f.k)) || ''));
+  const keys = fields.map((f) => String((f && f.k) || ''));
+  const rowToArr = (r) => {
+    if (Array.isArray(r)) return r;
+    if (!r || typeof r !== 'object') return [];
+    if (!labels.length) return Object.values(r);
+    return labels.map((_, i) => {
+      const k = keys[i];
+      if (k && r[k] !== undefined) return r[k];
+      if (r[i] !== undefined) return r[i];
+      return '';
+    });
+  };
+  let body = [];
+  if (Array.isArray(t.rows)) body = t.rows.map(rowToArr);
+  else if (t.rows && typeof t.rows === 'object') {
+    body = Object.keys(t.rows).sort((a, b) => Number(a) - Number(b)).map((rk) => rowToArr(t.rows[rk]));
+  }
+  return { matrix: labels.length ? [labels, ...body] : body, tab: key, title: String(t.title || key) };
+}
+
+// تأكيد المصدر: التاب المقروء لازم يكون «المطلوب للقفل» (أو اللي في config.tab)
+function assertSourceTab(srcTab, tabTitle, opts, cfg) {
+  const want = norm((opts && opts.tab) || cfg.tab);
+  if (srcTab === undefined || srcTab === null) return; // مصدر بلا هوية تاب (values/csv) — الهيدر هو الفحص
+  if (norm(srcTab) === want || norm(tabTitle) === want) return;
+  throw new Error('المصدر رجّع تاب «' + (tabTitle || srcTab) + '» مش «' + want + '» — الحارس مش هيعدّي على مصدر غلط');
+}
+
 async function loadMatrix(opts, cfg) {
   if (opts['from-json']) {
     const raw = JSON.parse(fs.readFileSync(String(opts['from-json']), 'utf8'));
-    if (Array.isArray(raw)) return { matrix: raw, source: 'json:' + opts['from-json'] };
-    if (Array.isArray(raw.values)) return { matrix: raw.values, source: 'json:' + opts['from-json'] };
-    if (Array.isArray(raw.rows)) {
-      return { matrix: rowsToMatrix(raw.rows), source: 'json:' + opts['from-json'] };
-    }
-    throw new Error('ملف JSON مش مفهوم: لازم {values:[[...]]} أو {rows:[...]}');
+    const src = 'json:' + opts['from-json'];
+    if (Array.isArray(raw)) return { matrix: raw, source: src };
+    if (Array.isArray(raw.values)) return { matrix: raw.values, source: src };
+    if (Array.isArray(raw.rows)) return { matrix: rowsToMatrix(raw.rows), source: src };
+    const t = pickTab(raw, cfg, opts);
+    if (t) return { matrix: t.matrix, source: src, tab: t.tab, tabTitle: t.title };
+    throw new Error('ملف JSON مش مفهوم: لازم {values:[[...]]} أو {rows:[...]} أو {tabs:{...}}');
   }
 
   if (opts.url) {
@@ -211,14 +260,16 @@ async function loadMatrix(opts, cfg) {
       if (i > 0) headers[h.slice(0, i).trim()] = h.slice(i + 1).trim();
     }
     const res = await fetch(String(opts.url), { headers });
-    if (!res.ok) throw new Error('فشل تحميل ' + opts.url + ' — HTTP ' + res.status);
+    if (!res.ok) throw new Error('فشل تحميل المصدر — HTTP ' + res.status);
     const text = await res.text();
     const trimmed = text.trimStart();
     if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
       const j = JSON.parse(text);
       if (Array.isArray(j.values)) return { matrix: j.values, source: 'url' };
       if (Array.isArray(j.rows)) return { matrix: rowsToMatrix(j.rows), source: 'url' };
-      throw new Error('رد الـURL مش فيه values ولا rows');
+      const t = pickTab(j, cfg, opts);
+      if (t) return { matrix: t.matrix, source: 'url', tab: t.tab, tabTitle: t.title };
+      throw new Error('رد الـURL مش فيه values ولا rows ولا tabs');
     }
     return { matrix: parseCsv(text), source: 'url' };
   }
@@ -229,7 +280,7 @@ async function loadMatrix(opts, cfg) {
   }
   const sheetId = opts['sheet-id'] || cfg.spreadsheetId;
   const tab = opts.tab || cfg.tab;
-  const range = opts.range || `'${tab}'!A1:Z5000`;
+  const range = opts.range || ("'" + tab + "'!A1:Z5000");
   const url = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(sheetId) +
     '/values/' + encodeURIComponent(range) +
     '?key=' + encodeURIComponent(key) + '&valueRenderOption=FORMATTED_VALUE&majorDimension=ROWS';
@@ -240,7 +291,7 @@ async function loadMatrix(opts, cfg) {
       ' (لو الشيت خاص، المفتاح لوحده مش كفاية — لازم الشيت يكون متشارك للقراءة، أو نمر عبر /api/sheet-key)');
   }
   const j = JSON.parse(body);
-  return { matrix: j.values || [], source: 'api' };
+  return { matrix: j.values || [], source: 'api', tab: tab, tabTitle: tab };
 }
 
 // ---------- فهرس الشجرة ----------
@@ -487,7 +538,8 @@ function printReport(rep, opts) {
 async function main() {
   const cfg = loadConfig();
   const repo = path.resolve(String(AR.repo || process.cwd()));
-  const { matrix, source } = await loadMatrix(AR, cfg);
+  const { matrix, source, tab: srcTab, tabTitle } = await loadMatrix(AR, cfg);
+  assertSourceTab(srcTab, tabTitle, AR, cfg);
   const { rows } = rowsFromMatrix(matrix, cfg);
 
   const index = buildIndex(repo, cfg);
@@ -532,7 +584,7 @@ async function main() {
 
   const rep = {
     generated_at: new Date().toISOString(),
-    sheet: { id: AR['sheet-id'] || cfg.spreadsheetId, tab: AR.tab || cfg.tab, gid: cfg.gid },
+    sheet: { id: AR['sheet-id'] || cfg.spreadsheetId, tab: AR.tab || cfg.tab, gid: cfg.gid, source_tab: (srcTab === undefined ? null : srcTab) },
     source,
     repo,
     counts: {
