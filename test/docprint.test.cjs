@@ -1,4 +1,8 @@
 'use strict';
+// TEST-FIXTURE-FILTER-OFF-1227 (قرار محمد ٢٧ ديسمبر، عبر main): التيست بيعمل صفوف is_test كفيكستشر،
+// والفلتر شغال افتراضيًا زي برود — فلازم يتقفل جوه الملف ده بس عشان يقدر يقرا اللي عمله.
+// الران كله بيفضل بفلتر شغال (run-all.js زي الأصل) — الإطفاء محلي على مستوى الملف.
+process.env.FORCE_TEST_FILTER = '0';
 // test/docprint.test.cjs — UJ-CLOSE-03: إثبات التسليم · تصريح الدخول · سند العهدة
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 let pass = 0, fail = 0;
