@@ -104,6 +104,10 @@ step() {
   # دلوقتي: بنشغّل الخطوة، بناخد حالتها الحقيقية، وبعدها بنطبع السطور المهمة من اللوج.
   local rc=0
   ( cd "$RUN" && timeout "$1" "${@:2}" ) > "$RUN/step.log" 2>&1 || rc=$?
+  # 2026-12-27 (أمر main): step.log كان بيتكتب فوقه بكل خطوة، فلوج السويب (٤٤ دقيقة) كان بيضيع عند أي
+  # خطوة بعده — وده اللي خلّى اسم الملف الـCRASH مش معروف في رفض 4a60b4a7. دلوقتي كل خطوة بتتحفظ.
+  mkdir -p "$RUN/steps" 2>/dev/null || true
+  { printf '### step=%s rc=%s at=%s\n' "$name" "$rc" "$(date -u +%FT%TZ)"; cat "$RUN/step.log" 2>/dev/null; } >> "$RUN/steps/$name.log" 2>/dev/null || true
   grep -E "^(OK|FAIL|SKIP) |✗|✓" "$RUN/step.log" | sed "s/^/    /" || true
   local t1=$(date +%s); local dt=$((t1-t0))
   local res="PASS"
