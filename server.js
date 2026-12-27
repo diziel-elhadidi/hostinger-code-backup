@@ -3837,8 +3837,17 @@ const SETTINGS_NOT_SAVED = [];
     if ('det_hourly' in b) { const v = b.det_hourly; const err = M.detHourlyError(v); if (err) throw bad('العطلة بالساعات: ' + err); D.setSetting('det_hourly', { free_hours: v.free_hours, band1_end: v.band1_end, band2_end: v.band2_end, night: v.night, rate: Object.fromEntries(M.DET_KINDS.map(k => [k, v.rate[k]])), cap: Object.fromEntries(M.DET_KINDS.map(k => [k, v.cap[k]])) }); D.audit(u.username, 'settings_det_hourly', 'settings', 'det_hourly', v); }
     if ('pay_sched' in b) {   // قرار محمد 2026-12-21: جدول السداد للمالك وحده — ١٠٪ حجز · ٥٠٪ تحميل · ٤٠٪ تفريغ
       if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'pay_sched_denied', 'settings', 'pay_sched', { role: u.role }); } catch (e) {} throw forbid('جدول السداد للمالك فقط'); }
-      const v = b.pay_sched || {}; const g = (k, d) => { const x = numIn(v[k]); return Number.isFinite(x) && x >= 0 ? x : d; };
-      const dep = g('deposit', 10), lo = g('after_load', 50), un = g('before_unload', 40);
+      // قرار محمد ٢٧ ديسمبر ٢٠٢٦: مفيش رقم افتراضي مكتوب هنا — الافتراضي من meta.DEFAULT_SETTINGS.
+      // والقيمة الغلط بترد ٤٠٠ بدل ما تتحول لافتراضي في صمت (اللي بيحفظ لازم يعرف إنه حفظ).
+      const _MD = require('./meta').DEFAULT_SETTINGS || {};
+      const v = b.pay_sched || {};
+      const g = (k, mk) => {
+        if (!Object.prototype.hasOwnProperty.call(v, k)) return +_MD[mk];
+        const x = numIn(v[k]);
+        if (!Number.isFinite(x) || x < 0) throw bad('نسبة السداد «' + k + '» لازم رقم صفر أو أكبر');
+        return x;
+      };
+      const dep = g('deposit', 'pay_sched_deposit'), lo = g('after_load', 'pay_sched_after_load'), un = g('before_unload', 'pay_sched_before_unload');
       if (Math.abs(dep + lo + un - 100) > 1e-9) throw bad('مجموع جدول السداد لازم ١٠٠٪ (حجز + تحميل + تفريغ)');
       const cur = D.getSettings();
       try { D.db.prepare('CREATE TABLE IF NOT EXISTS pay_sched_history (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, by_user TEXT, deposit REAL, after_load REAL, before_unload REAL, note TEXT)').run(); } catch (e) {}
