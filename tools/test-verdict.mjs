@@ -27,6 +27,10 @@ export function parseSummary(out) {
   return null;
 }
 
+export function countChecks(out) {
+  return stripAnsi(out).split('\n').filter((l) => /^\s*(✓|✗|ok\b|not ok\b|x\s|PASS\b|FAIL\b)/.test(l)).length;
+}
+
 export function verdictFrom(file, status, signal, out) {
   const sum = parseSummary(out);
   const killed = !!(signal) || status === null || status === undefined;
@@ -35,6 +39,7 @@ export function verdictFrom(file, status, signal, out) {
   let fail = sum && sum.fail != null ? sum.fail : '';
   let total = sum && sum.total != null ? sum.total : '';
   let crash = 0, skip = 0, verdict;
+  const checks = countChecks(out);
   if (killed) { crash = 1; verdict = 'CRASH'; }
   else if (status === 2 && (/^\s*SKIP\b/m.test(out) || (sum && sum.kind === 'SKIP'))) { skip = 1; verdict = 'SKIP'; }
   else if (sum && sum.kind === 'SKIP') { skip = 1; verdict = 'SKIP'; }
@@ -46,7 +51,10 @@ export function verdictFrom(file, status, signal, out) {
     else if (status !== 0 && sum.kind === 'PASS') verdict = 'INVALID';
     else verdict = sum.kind;
   }
-  else if (status === 0) verdict = 'PASS-BY-EXIT';
+  else if (status === 0) {
+    if (total === '') total = checks;
+    verdict = checks > 0 ? 'PASS-BY-EXIT' : 'EMPTY-PASS';
+  }
   else verdict = 'FAIL';
   const raw = (sum ? sum.raw : '').replace(/\t/g, ' ').slice(0, 200);
   return { file, exit, ok, fail, crash, skip, total, verdict, raw, signal: signal || '' };
@@ -81,7 +89,7 @@ function totalsLine(rows) {
   const c = {};
   for (const r of rows) c[r.verdict] = (c[r.verdict] || 0) + 1;
   return 'TOTALS pass=' + (c.PASS || 0) + ' pass_by_exit=' + (c['PASS-BY-EXIT'] || 0) + ' fail=' + (c.FAIL || 0)
-    + ' crash=' + (c.CRASH || 0) + ' skip=' + (c.SKIP || 0) + ' invalid=' + (c.INVALID || 0);
+    + ' crash=' + (c.CRASH || 0) + ' skip=' + (c.SKIP || 0) + ' invalid=' + (c.INVALID || 0) + ' empty_pass=' + (c['EMPTY-PASS'] || 0);
 }
 
 if (isMain) {

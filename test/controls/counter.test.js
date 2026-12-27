@@ -1,5 +1,5 @@
 'use strict';
-// test/controls/counter.test.js — ٩ حالات تحكم للعدّاد الرسمي tools/test-verdict.mjs
+// test/controls/counter.test.js - 11 control cases covering the 7 verdicts of tools/test-verdict.mjs
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
@@ -14,7 +14,9 @@ const want = {
   'throw.test.js': 'FAIL',
   'sigkill.test.js': 'CRASH',
   'exit2-no-skip.test.js': 'CRASH',
-  'pass-no-summary.test.js': 'PASS-BY-EXIT'
+  'pass-no-summary.test.js': 'PASS-BY-EXIT',
+  'invalid.test.js': 'INVALID',
+  'empty-pass.test.js': 'EMPTY-PASS'
 };
 
 let bad = 0;
@@ -27,5 +29,5 @@ for (const f of Object.keys(want)) {
   if (!ok) bad++;
   console.log((ok ? 'PASS ' : 'FAIL ') + f + ' -> ' + got + ' (want ' + exp + ')');
 }
-console.log(bad ? ('FAIL ' + bad) : 'OK - counter matches on 9 controls');
+console.log(bad ? ('FAIL ' + bad) : 'OK - counter matches on 11 controls');
 process.exit(bad ? 1 : 0);

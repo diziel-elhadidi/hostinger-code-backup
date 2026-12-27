@@ -160,7 +160,7 @@ for (const f of files) {
   // 2026-12-25 (أمر main): كود الخروج هو الحكم الوحيد — مفيش استنتاج من نص التيست.
   // ملف خرج ٠ وفيه سطر بيبدأ بـ✗ = WARN في تقرير منفصل (تيست بايظ محتاج إصلاح)، مش فشل.
   const warnMark = r.status === 0 && /^\s*✗/m.test(out);
-  const status = (v.verdict === 'PASS' || v.verdict === 'PASS-BY-EXIT') ? 'OK' : v.verdict === 'SKIP' ? 'SKIP' : v.verdict === 'CRASH' ? 'CRASH' : v.verdict === 'INVALID' ? 'INVALID' : 'FAIL';
+  const status = (v.verdict === 'PASS' || v.verdict === 'PASS-BY-EXIT') ? 'OK' : v.verdict === 'SKIP' ? 'SKIP' : v.verdict === 'CRASH' ? 'CRASH' : v.verdict === 'INVALID' ? 'INVALID' : v.verdict === 'EMPTY-PASS' ? 'EMPTY' : 'FAIL';
   if (v.verdict === 'PASS-BY-EXIT') passByExit++;
   if (status === 'SKIP') skipped++;
   else if (status === 'OK') { okFiles++; if (warnMark) { warned++; warnFiles.push(f); } }
