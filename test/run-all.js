@@ -13,6 +13,17 @@ const { countMarks, summarize } = require('./_marks');   // HARNESS-ENGLISH-OK-M
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
+// ===== RUN-ALL-TRUNCATED (أمر محمد ٢٧ ديسمبر ٢٠٢٦): سطر ملخص إجباري · مهلة كلية · حاجز تصدير · حاجز تكرار =====
+function summaryLine(st) {
+  const x = st || {};
+  return 'RUN_SUMMARY files_ran=' + (x.finished == null ? 0 : x.finished) + '/' + (x.total == null ? files.length : x.total)
+    + ' failed_files=' + (x.bad || 0) + ' skipped_files=' + (x.skipped || 0) + ' crashed_files=' + (x.crashed || 0)
+    + ' exit=' + (x.code == null ? 0 : x.code);
+}
+if (process.env.RUN_ALL_EXPORT_ONLY === '1') { module.exports = { summaryLine }; return; }
+if (process.env.RUN_ALL_INSIDE === '1') { console.error('NESTED_RUN_REFUSED — الرانر مايتشغّلش جوه رانر (RUN_ALL_INSIDE=1)'); process.exit(1); }
+const RUN_DEADLINE_MS = Number(process.env.RUN_ALL_DEADLINE_MS || 0) || 10800000;
+const DEADLINE_AT = Date.now() + RUN_DEADLINE_MS;
 
 // 2026-12-23 (أمر main): التيست اللي بيفترض قاعدة فاضية بيعلنها في هيدره صراحةً:
 //   // needs: empty-db
@@ -114,6 +125,13 @@ process.on('exit', () => { printTotal(finished < files.length ? 'exit' : null); 
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { printTotal(sig); cleanup(sig); process.exit(130); });
 process.on('uncaughtException', (e) => { console.error('run-all: uncaught — ' + (e && e.message)); printTotal('uncaughtException'); cleanup('uncaughtException'); process.exit(1); });
 for (const f of files) {
+  if (Date.now() > DEADLINE_AT) {
+    console.error('RUN_DEADLINE_EXCEEDED after ' + Math.round(RUN_DEADLINE_MS / 60000) + ' دقيقة — الملفات اللي اشتغلت ' + finished + '/' + files.length);
+    console.log(summaryLine({ finished, total: files.length, bad, skipped, crashed, code: 1 }));
+    printTotal('deadline');
+    cleanup('deadline');
+    process.exit(1);
+  }
   // كل اختبار ياخد DATA_DIR تدريب لوحده (restore-drill-<اسم> + .drill) وبيتمسح بعده
   let dd = null;
   for (let attempt = 0; attempt < 8 && !dd; attempt++) {
@@ -127,7 +145,7 @@ for (const f of files) {
   if (wantEmpty) console.log('SEED_EMPTY ' + f);
   started++; currentFile = f;
   console.log('PROGRESS ' + started + '/' + files.length + ' ' + f);
-  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
+  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd, RUN_ALL_INSIDE: '1' }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
   // 2026-12-23 (أمر main): العدّاد بيقرا كل صيغ المخرج. قبل كده كان بيحسب ✓/✗ بس،
@@ -197,6 +215,7 @@ if (checks === 0) {
   console.error('FAIL: لم يُشغَّل أي فحص — ' + files.length + ' ملف، كلهم SKIP أو بلا فحوص.');
   process.exit(1);
 }
+console.log(summaryLine({ finished, total: files.length, bad, skipped, crashed, code: bad ? 1 : 0 }));
 if (bad) process.exit(1);
 // (٤) التخطّي بسبب شرط مش متحقق = تحذير، مش نجاح ومش فشل.
 if (skipped) console.log('WARN: ' + skipped + ' ملف متخطّى (شرط مش متحقق) — مش فشل، بس مش دليل برضه.');
