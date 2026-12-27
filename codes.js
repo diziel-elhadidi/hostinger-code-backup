@@ -42,7 +42,7 @@ const view = (r) => ({ id: r.id, code: pretty(r.code), kind: r.kind, kind_name: 
 // ---- إصدار كود (للموظفين فقط، المنادي بيتأكد من الصلاحية) ----
 function issue({ kind, phone, agent, by, note, bad }) {
   if (!KINDS[kind]) throw bad('اختار نوع الحساب');
-  if (!phone) throw bad('رقم الهاتف غير صحيح. اكتبه ١١ رقمًا، مثال: 01012345678');
+  if (!phone) throw bad('رقم الهاتف غير صحيح. اكتبه ١١ رقمًا، مثال: 01XXXXXXXXX');
   if (D.db.prepare('SELECT 1 FROM users WHERE username=? OR phone=?').get(phone, phone)) throw bad('هذا الرقم له حساب بالفعل');
   const ttl = ttlMin(); const cap = Math.max(1, num(D.getSettings().referral_issue_max_per_hour, 20));
   const recent = D.db.prepare('SELECT COUNT(*) c FROM referral_codes WHERE issued_by=? AND issued_at>?').get(by, new Date(Date.now() - 3600000).toISOString()).c;

@@ -405,7 +405,7 @@ function agentPage(base) {
 <section class="ag-join" id="join"><h2>سجّل طلب الوكالة</h2><p class="sx-note">بعد التسجيل هنبعتلك كود تأكيد على الإيميل، وبعد ما تأكده هتدخل حسابك على طول وترفع المستندات. الإدارة هتراجعها وتفعّل حسابك كوكيل.</p>
 <form id="ag-form" novalidate>
 <label>الاسم الرباعي *<input name="name" autocomplete="name" required minlength="3" maxlength="120"></label>
-<label>رقم الموبايل * <small>(هو اسم المستخدم)</small><input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678" autocomplete="tel" required></label>
+<label>رقم الموبايل * <small>(هو اسم المستخدم)</small><input name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01XXXXXXXXX" autocomplete="tel" required></label>
 <label>الإيميل * <small>(هيوصلك عليه كود تأكيد الحساب)</small><input name="email" type="email" dir="ltr" inputmode="email" autocomplete="email" required maxlength="120" placeholder="name@gmail.com"></label>
 <label>المحافظة والمنطقة التي ستعمل فيها *<input name="address" required maxlength="200" placeholder="مثال: المنيا — مركز ملوي"></label>
 <label>مجال الوكالة<select name="contact">${AG.TRACKS.map(opt).join('')}</select></label>
