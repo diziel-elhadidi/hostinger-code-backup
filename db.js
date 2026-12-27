@@ -766,6 +766,16 @@ function _normTestIn(obj) {
   return Object.assign({}, obj, { is_test: normTestFlag(obj.is_test) });
 }
 
+// DATA-ISTEST-WRITE (٢٧ ديسمبر ٢٠٢٦): هل الجدول عنده عمود is_test؟ (بكاش — insert مسار ساخن)
+const _testColCache = new Map();
+function _hasTestCol(e) {
+  const k = String(e || '');
+  if (_testColCache.has(k)) return _testColCache.get(k);
+  let v = false;
+  try { v = db.prepare('PRAGMA table_info("' + k.replace(/"/g, '""') + '")').all().some((c) => c.name === 'is_test'); } catch (err) { v = false; }
+  _testColCache.set(k, v);
+  return v;
+}
 function insert(e, obj, user) {
   // 2026-12-22 (UJ-VR-06/UJ-VR-11): أي كيان شخص بيتحقق رقمه القومي ويتربط بالشخص بعد الإدخال
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { obj = require('./persons').enforceEntity(e, obj, { strict: false }); } catch (err) { if (err && err.code === 'NID_DUPLICATE') throw err; } }
@@ -781,7 +791,7 @@ function insert(e, obj, user) {
   const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
-  if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
+  if (_hasTestCol(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // DATA-ISTEST-WRITE: كل جدول عنده العمود — قبل كده كان TEST_ENTITIES بس، فصفوف التيست في الجداول التانية (trailers وغيرها) كانت بتفضل NULL ومستحيل تتعلم كتيست   // أي سجل جديد من بيئة test بيتوسم تلقائياً
   db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { require('./persons').linkAfterInsert(e, code, obj); } catch (err) { } }
