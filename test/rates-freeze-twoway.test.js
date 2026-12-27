@@ -1,3 +1,4 @@
+// أمر-٢٧٦ (٢٣ ديسمبر): النسبة من الإعدادات — تجاوز النقلة ← الإعداد ← 0.03؛ cases.single.admin_pct مش داخل الحساب. تحديث توقع التيست ٢٧ ديسمبر.
 'use strict';
 // RATES-FREEZE-TWOWAY — snapshot قبل تغيير الإعدادات ⇒ فاتورة النقلة القديمة بمبالغها.
 //   node test/rates-freeze-twoway.test.js
@@ -14,8 +15,9 @@ ins('offers', { code: 'OF-RF', date: '2026-12-01', client: 'CL-RF', from_place: 
 ins('operations', { code: 'OP-RF-OLD', offer: 'OF-RF', status: 'تحت التشغيل', start_date: '2026-12-02', truck: 'TR-RF', tons: 20, c_rate: 10000, ins_price: 2200, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'معتمد', is_test: 0 });
 const pr = D.getSettings().pricing || {};
 pr.sales_layer = pr.sales_layer || {};
-pr.sales_layer.cases = { single: { admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03 }, consolidated: { admin_pct: 0.12, comm_pct: 0.05, agent_pct: 0.03 } };
+pr.sales_layer.cases = { single: { comm_pct: 0.05, agent_pct: 0.03 }, consolidated: { comm_pct: 0.05, agent_pct: 0.03 } };
 D.setSetting('pricing', pr);
+D.setSetting('admin_fee_pct', 0.12);   // أمر-٢٧٦: النسبة من الإعدادات مش من cases
 try { D.bump(); } catch (e) {}
 const PL = require('../pricelayer');
 const IS = require('../invoicesplit');
@@ -29,6 +31,8 @@ const snap = D.db.prepare("SELECT * FROM op_split WHERE operation='OP-RF-OLD'").
 ok(Number(snap.admin_fee_pct) === 0.12 && Number(snap.diesel_margin_pct) === 0.05 && Number(snap.agent_commission_pct) === 0.03, 'صف النسب اتجمّد بالنسب القديمة', JSON.stringify(snap));
 const after = PL.splitPrice(10000, 'single', null, 2200, IS.resolveOrThrow('OP-RF-OLD'));
 ok(r2(after.invoice) === 13664 && r2(after.cost_budget) === 9500 && r2(after.agent) === 300 && r2(after.dizel_take) === 1664 && r2(after.admin) === 1464, 'بعد الترحيل: نفس المبالغ (العميل ١٣٬٦٦٤ · المالك ٩٬٥٠٠)', JSON.stringify({ inv: r2(after.invoice), owner: r2(after.cost_budget), agent: r2(after.agent), dizel: r2(after.dizel_take), admin: r2(after.admin) }));
+// أمر-٢٧٦: بعد الترحيل النسبة بقت من الإعداد — لازم تتغيّر معاه
+D.setSetting('admin_fee_pct', 0.03); try { D.bump(); } catch (e) {}   // setAdminNew
 ins('operations', { code: 'OP-RF-NEW', offer: 'OF-RF', status: 'تحت التشغيل', start_date: '2026-12-26', truck: 'TR-RF', tons: 20, c_rate: 10000, ins_price: 2200, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'معتمد', is_test: 0 });
 const fresh = PL.splitPrice(10000, 'single', null, 2200, IS.resolveOrThrow('OP-RF-NEW'));
 ok(r2(fresh.invoice) === 12566 && r2(fresh.cost_budget) === 8000, 'نقلة جديدة بعد الترحيل ⇒ النسب الجديدة (١٢٬٥٦٦ / ٨٬٠٠٠)', JSON.stringify({ inv: r2(fresh.invoice), owner: r2(fresh.cost_budget) }));
