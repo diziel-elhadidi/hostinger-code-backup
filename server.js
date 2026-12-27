@@ -637,8 +637,10 @@ function prepare(e, input, u, existing, opts = {}) {
     if (_tl.length) throw bad(truckAssignMsg(_tl));
   }
   // 2026-12-09: نقطة التحميل ونقطة التفريغ ما يبقوش نفس المكان (في الطلب والنقلة)
-  if (e === 'offers' && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
-  if (e === 'offers' && !String(full.to_place || '').trim()) throw bad('مكان التفريغ مطلوب — اكتبه قبل الحفظ');
+  // 2026-12-27 (عيب مسار المسودة): المسودة بتتحفظ ناقصة — شرط المكان يخص إرسال الطلب مش حفظ المسودة.
+  const _isDraft = e === 'offers' && String(full.status || '').trim() === 'مسودة';
+  if (e === 'offers' && !_isDraft && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
+  if (e === 'offers' && !_isDraft && !String(full.to_place || '').trim()) throw bad('مكان التفريغ مطلوب — اكتبه قبل الحفظ');
   if ((e === 'offers' || e === 'operations') && String(full.from_place || '').trim() && String(full.from_place || '').trim() === String(full.to_place || '').trim()) throw bad('نقطة التحميل ونقطة التفريغ ما ينفعش يكونوا نفس المكان.');
   if (e === 'trucks' && ('tare_tons' in out || 'payload_tons' in out)) {   // 2026-12-14: مصدر وتاريخ إدخال الوزن/الحمولة
     if ('tare_tons' in out) { const v = out.tare_tons; out.tare_src = (v == null || v === '') ? null : 'admin'; out.tare_at = out.tare_src ? D.now() : null; }
@@ -647,7 +649,8 @@ function prepare(e, input, u, existing, opts = {}) {
   // 2026-12-09: نسبة السماح في مطابقة كمية التحميل والتفريغ — كسر أكبر من صفر وأقل من 0.1، على كل مسارات حفظ الطلب
   if (e === 'offers' && full.weigh_tol != null && String(full.weigh_tol).trim() !== '') { const wt = Number(full.weigh_tol); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح في مطابقة كمية التحميل والتفريغ لازم تكون كسر أكبر من صفر وأقل من 0.1 (0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن)'); }
   if (!existing) for (const f of def.fields) if (!f.computed && !f.auto && !f.noform && !(f.k in out) && f.def !== undefined && f.def !== null && ((f.edit || def.editDefault || def.create).includes(u.role) || !require('./fieldgate').canWriteField(f, u, def, existing, opts))) { out[f.k] = f.def === 'today' ? K.todayISO() : f.def; full[f.k] = out[f.k]; }   // UJ-PORTAL-FIELDS-01: حقل مطلوب له افتراضي والدور مش بيكتبه (زي «تاريخ العرض» من البوابة) بياخد افتراضيه بدل ما الإنشاء يقع بـ«مطلوب»
-  for (const f of def.fields) if ((f.req || (f.reqNew && !existing)) && !f.computed && !f.auto && !f.noform && (full[f.k] === null || full[f.k] === undefined || full[f.k] === '')) throw bad(`${f.l}: مطلوب`);   // reqNew: مطلوب عند الإنشاء بس (السجلات القديمة تتصلح بالتدريج)
+  const _draftRow = e === 'offers' && String(full.status || '').trim() === 'مسودة';   // 2026-12-27: المسودة بتتحفظ ناقصة — حقول الإنشاء الإجبارية تخص الإرسال مش الحفظ
+  for (const f of def.fields) if ((f.req || (f.reqNew && !existing && !_draftRow)) && !f.computed && !f.auto && !f.noform && (full[f.k] === null || full[f.k] === undefined || full[f.k] === '')) throw bad(`${f.l}: مطلوب`);   // reqNew: مطلوب عند الإنشاء بس (السجلات القديمة تتصلح بالتدريج)
   ID.check(e, full, existing, comp, bad);   // ممنوع تكرار الموبايلات واللوحات والأرقام القومية وأسماء الشركات
   // بند 10: السائق مايمسكش رحلتين نشطين في نفس الوقت — رفض من السيرفر على كل مسارات الحفظ (إنشاء/تعديل/إسناد جماعي)
   // 2026-12-09 (I1): تأمين البضاعة — مبلغ التأمين مرفوض من غير شركة تأمين مسجلة على النقلة
