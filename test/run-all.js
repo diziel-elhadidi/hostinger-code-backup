@@ -88,7 +88,7 @@ if (!tpl.template) {
 console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'tables=' + tpl.tables + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
 if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه ' + tpl.tables + ' جدول — أقل من مخطط برود (548).');
 
-let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; const warnFiles = []; const sumFailExit0 = [];   // RUNALL-SUMMARIZE-REPORT
+let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; const verdictRows = [];   // GATE-VERDICT-1227: صفوف العدّاد للبوابة const warnFiles = []; const sumFailExit0 = [];   // RUNALL-SUMMARIZE-REPORT
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
 let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0, passByExit = 0;
@@ -152,6 +152,7 @@ for (const f of files) {
   };
   // rule 1: verdict from tools/test-verdict.mjs only
   const v = TV.verdictFrom(f, r.status, r.signal, out);
+  if (process.env.RUN_ALL_VERDICT_TSV) verdictRows.push(v);
   const pass = v.ok === '' ? 0 : +v.ok; const fail = v.fail === '' ? 0 : +v.fail;
   checks += v.total === '' ? (pass + fail) : +v.total;
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
@@ -178,6 +179,14 @@ for (const f of files) {
 // 2026-12-23 (أمر main، H282): مسح في آخر الران كمان — نجح أو فشل — مش في البداية بس.
 sweepDrills('end');
 seed.dropTemplate();
+// GATE-VERDICT-1227 (أمر main 27/12/2026): البوابة بتقرا أحكام العدّاد من ملف — بنكتبه بنفس
+// العدّاد (TV.tsvRow) مش بحكم تاني، عشان يفضل عدّاد واحد في الرانر والبوابة.
+if (process.env.RUN_ALL_VERDICT_TSV) {
+  const vpath = process.env.RUN_ALL_VERDICT_TSV;
+  const body = [TV.HEADER].concat(verdictRows.map((v) => TV.tsvRow(v))).join("\n") + "\n";
+  try { fs.writeFileSync(vpath, body); console.log("VERDICT_TSV " + vpath + " rows=" + verdictRows.length); }
+  catch (e) { console.error("FAIL: مش قادر أكتب ملف الأحكام " + vpath + " — " + (e && e.message)); process.exit(1); }
+}
 console.log('\n' + rows.join('\n'));
 // RUNALL-SUMMARIZE-REPORT — تقرير القياس (مش حكم، ومش بيغيّر كود الخروج)
 if (sumFailExit0.length) {
