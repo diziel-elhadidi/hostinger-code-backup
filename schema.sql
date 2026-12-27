@@ -581,6 +581,9 @@ CREATE TABLE IF NOT EXISTS "dash_items" (
 );
 CREATE TABLE IF NOT EXISTS dash_rules (code TEXT PRIMARY KEY, title TEXT, text TEXT, verify_method TEXT, version TEXT, at TEXT, by TEXT);
 CREATE TABLE IF NOT EXISTS dash_sample (entity TEXT PRIMARY KEY, payload TEXT NOT NULL, at TEXT);
+-- 2026-12-27: كان في الترحيلات بس (migrations/mig-schema-1226.sql) ومش في الـschema — قاعدة جديدة من schema.sql
+-- كانت تطلع ناقصة جدول موجود على برود. نفس الـDDL بالحرف عشان المسارين يطلعوا نفس القاعدة.
+CREATE TABLE IF NOT EXISTS dash_stall_alerts ( code TEXT NOT NULL, reason TEXT NOT NULL, bucket TEXT NOT NULL, sent_at TEXT, tried_at TEXT, last_error TEXT, PRIMARY KEY (code, reason, bucket));
 CREATE TABLE IF NOT EXISTS dash_standards (
   code TEXT PRIMARY KEY,
   name TEXT NOT NULL,

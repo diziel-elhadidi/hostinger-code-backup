@@ -15,9 +15,22 @@ function T(name, cond, detail) {
   if (cond) { ok++; console.log('✓ ' + name); }
   else { bad++; console.log('✗ ' + name + (detail ? ' — ' + detail : '')); }
 }
-const sh = (cmd, args, opts) => spawnSync(cmd, args, Object.assign({ encoding: 'utf8' }, opts || {}));
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'gate234-'));
+const HOME_DIR = path.join(TMP, 'home'); fs.mkdirSync(HOME_DIR, { recursive: true });
+// 2026-12-27 (عزل): التيست ده بيشغّل سكربتات البوابة، فأي متغيّر من الأب (البوابة/السويت) كان يقدر يغيّر نتيجته
+// جوّه السويت الكامل ومش لوحده. بنشيل متغيرات البوابة من بيئة العمليات الابنة، وبنعزل TMPDIR/HOME/git config
+// (إعداد git عام أو commit.gpgsign على الجهاز كان ممكن يوقّع أو يمنع الكوميتات المؤقتة).
+const PARENT_VARS = ['GATE_WANT_SHA', 'GATE_SHA', 'GATE_REPO', 'GATE_MEASURED_SHA', 'GATE_PROOF_FILE', 'GATE_RUN', 'GATE_SRC',
+  'GATE_PASSED', 'GATE_ALLOW_PARTIAL', 'GATE_SKIP', 'GATE_BYPASS', 'RUN_ALL_SKIP', 'DZ_SRC_DB', 'DATA_DIR', 'REPO',
+  'DEPLOY_ORDER', 'ORDER_FILE', 'DEPLOY_LOG'];
+const CLEAN = Object.assign({}, process.env);
+for (const k of PARENT_VARS) delete CLEAN[k];
+Object.assign(CLEAN, {
+  TMPDIR: TMP, HOME: HOME_DIR,
+  GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_SYSTEM: '/dev/null', GIT_CONFIG_NOSYSTEM: '1',
+});
+const sh = (cmd, args, opts) => spawnSync(cmd, args, Object.assign({ encoding: 'utf8', env: CLEAN }, opts || {}));
 function mkRepo(dir, tag) {
   fs.mkdirSync(dir, { recursive: true });
   const g = (a) => sh('git', ['-C', dir].concat(a));
@@ -47,7 +60,7 @@ fs.copyFileSync(path.join(ROOT, 'scripts/predeploy-gate.sh'), path.join(A, 'scri
 const shaA = commitAll(A, 'add gate script');   // عشان الشجرة تبقى نضيفة والسكربت متعقّب
 const PG = path.join(A, 'scripts/predeploy-gate.sh');
 const runGuard = (repo, extraEnv) =>
-  sh('bash', [PG, '--guard-only'], { env: Object.assign({}, process.env, { REPO: repo }, extraEnv || {}) });
+  sh('bash', [PG, '--guard-only'], { env: Object.assign({}, CLEAN, { REPO: repo }, extraEnv || {}) });
 
 // ── الحاجز في scripts/predeploy-gate.sh ──────────────────────────────────────
 let r = runGuard(B);
@@ -69,7 +82,7 @@ T('٣) الشجرة الصح (و?? node_modules مستثنى) ⇒ عدّى exit 
   r.status === 0 && /GATE_GUARD_OK/.test(r.stdout || ''),
   'rc=' + r.status + ' out=' + String(r.stdout || '').slice(0, 160));
 
-r = sh('bash', [PG, '--guard-only'], { env: Object.assign({}, process.env, { REPO: A, GATE_WANT_SHA: shaB }) });
+r = sh('bash', [PG, '--guard-only'], { env: Object.assign({}, CLEAN, { REPO: A, GATE_WANT_SHA: shaB }) });
 T('٤) sha هدف مفروض مختلف عن REPO ⇒ رفض exit 2',
   r.status === 2 && /GATE_REFUSED_REPO_MISMATCH/.test(r.stdout || ''),
   'rc=' + r.status + ' out=' + String(r.stdout || '').slice(0, 160));
@@ -104,7 +117,7 @@ function writeProof(file, over) {
 }
 const verify = (proofFile, want, maxh, tree) =>
   sh('bash', [GP, 'verify', want, String(maxh)].concat(tree ? [tree] : []),
-    { env: Object.assign({}, process.env, { GATE_PROOF_FILE: proofFile }) });
+    { env: Object.assign({}, CLEAN, { GATE_PROOF_FILE: proofFile }) });
 
 r = verify(path.join(PROOF_DIR, 'nope.json'), shaA, 6);
 T('٥) من غير إثبات ⇒ رفض exit 1 + GATE_PROOF_MISSING',
@@ -146,12 +159,32 @@ sh('git', ['-C', A, 'checkout', '--', 'server.js']);
 const DG = path.join(ROOT, 'ops/deploy-guarded.sh');
 const fakeLog = path.join(TMP, 'deploy.log');
 for (const v of ['GATE_PASSED', 'GATE_ALLOW_PARTIAL', 'GATE_PROOF_FILE']) {
-  const env = Object.assign({}, process.env, { DEPLOY_LOG: fakeLog });
+  const env = Object.assign({}, CLEAN, { DEPLOY_LOG: fakeLog });
   env[v] = '1';
   const d = sh('bash', [DG, shaA], { env });
   T('١٠) ' + v + '=1 على deploy-guarded ⇒ رفض exit 1 + DEPLOY_REFUSED_ENV_BYPASS',
     d.status === 1 && /DEPLOY_REFUSED_ENV_BYPASS/.test(d.stdout || '') && new RegExp('var=' + v).test(d.stdout || ''),
     'rc=' + d.status + ' out=' + String(d.stdout || '').slice(0, 160));
+}
+
+// ── ١١) عزل: متغيرات بيئة الأب ما بتوصلش للعمليات الابنة ──────────────────
+// كان التيست بيمرّر process.env كامل لسكربتات البوابة، فأي متغيّر من الران الكبير (GATE_WANT_SHA · GATE_SHA ·
+// DZ_SRC_DB · DATA_DIR · REPO) كان يقدر يغيّر النتيجة جوّه السويت ومش لوحده.
+{
+  const probe = sh('bash', ['-c', 'printf "[%s][%s][%s][%s][%s]" "${GATE_WANT_SHA-}" "${GATE_SHA-}" "${DZ_SRC_DB-}" "${DATA_DIR-}" "${REPO-}"']);
+  T('١١) العمليات الابنة مش شايفة متغيرات البوابة من الأب', (probe.stdout || '') === '[][][][][]',
+    'out=' + String(probe.stdout || '').slice(0, 120));
+}
+// نفس الحاجة على السكربت نفسه: نسمّم process.env بتاع التيست، ونسأل الحاجز — لازم يفضل زي ما هو.
+{
+  const saved = {};
+  const poison = { GATE_WANT_SHA: shaB, GATE_SHA: shaB, GATE_REPO: B, DZ_SRC_DB: path.join(TMP, 'nope.db'), DATA_DIR: path.join(TMP, 'nope-drill'), REPO: B };
+  for (const k of Object.keys(poison)) { saved[k] = process.env[k]; process.env[k] = poison[k]; }
+  let r11;
+  try { r11 = runGuard(A); } finally { for (const k of Object.keys(saved)) { if (saved[k] === undefined) delete process.env[k]; else process.env[k] = saved[k]; } }
+  T('١٢) process.env مسموم بمتغيرات البوابة ⇒ الحاجز لسه بيعدّي على الشجرة الصح',
+    r11.status === 0 && /GATE_GUARD_OK/.test(r11.stdout || ''),
+    'rc=' + r11.status + ' out=' + String(r11.stdout || '').slice(0, 160));
 }
 
 console.log('\n' + ok + ' ✓  ' + bad + ' ✗');
