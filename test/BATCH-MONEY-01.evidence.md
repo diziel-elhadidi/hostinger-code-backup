@@ -11,10 +11,10 @@ DZ_ENVGUARD_CI=1 node test/<ملف التيست>
 
 | البند | كوميت الإصلاح | الأب | ملف التيست | sha256 | النتيجة على الأب | النتيجة على الإصلاح | على 6466f44b |
 |---|---|---|---|---|---|---|---|
-| EMPTY-INVOICE-NO-LEDGER | `1ac37152fba96358f1dafb3d09d2edfc25bd313a` | `7bea46e68f3afb0a3ed71d74b9bb2c4d92160ce7` | `test/empty-invoice-no-ledger.money.behavior.test.js` | `f61074a6b8447e2db84a8ccef4430a9b7130a20679257b2173b83ce680e1dd06` | 4✓ / 3✗ · exit 1 | 7✓ / 0✗ · exit 0 | 7✓ / 0✗ (الإصلاح على الرأس) |
-| UJ-DEP-26-MOVE-WIRING | `bee060bcfdb3c714ee8a4a6886a03765d0204df1` | `38aa8bb0d296826d62e750e859d0f607aa63005e` | `test/uj-dep-26-move-wiring.money.behavior.test.js` | `e4d90fce759d39aa3842f819ffa27456f6d2c0753840785669c7e9df1cd7ea32` | 1✓ / 4✗ · exit 1 | 5✓ / 0✗ · exit 0 | 1✓ / 4✗ (الإصلاح مش على الرأس) |
-| MISSING-TABLES-SWALLOW-WRITES | `9f6ca56377c1a37a3a0b001aebfcef00f56b1a50` | `4ee06617dc861afcdf7a80c6b110a53c326a0464` | `test/missing-tables-swallow-writes.money.behavior.test.js` | `c993d9e4d1fcae8aa1e5b8e999d42dec47ba9484605729a9468ed4a1032553f6` | 0✓ / 5✗ · exit 1 | 5✓ / 0✗ · exit 0 | 5✓ / 0✗ (الإصلاح على الرأس) |
-| UNSET-APPROVAL-DEFAULTS-TO-APPROVED | `022fb4b5da1b12ff5d6fccd3b70f2cc0bbe15760` | `2d92a8a5e9ede249d09b238543ef1178a74b838e` | `test/unset-approval-defaults-to-approved.money.behavior.test.js` | `172fd2b1a398f502b9d7f8a8520b915e173e581ec028339acd527b7316957217` | 3✓ / 2✗ · exit 1 | 5✓ / 0✗ · exit 0 | 3✓ / 2✗ (الإصلاح مش على الرأس) |
+| EMPTY-INVOICE-NO-LEDGER | `1ac37152fba96358f1dafb3d09d2edfc25bd313a` | `7bea46e68f3afb0a3ed71d74b9bb2c4d92160ce7` | `test/empty-invoice-no-ledger.money.behavior.test.js` | `d285b0a521fd9208cf9a28182a15ed2637c5c421547cc888536feabc816485cf` | 8✓ / 3✗ · exit 1 | 11✓ / 0✗ · exit 0 | 11✓ / 0✗ (الإصلاح على الرأس) |
+| UJ-DEP-26-MOVE-WIRING | `bee060bcfdb3c714ee8a4a6886a03765d0204df1` | `38aa8bb0d296826d62e750e859d0f607aa63005e` | `test/uj-dep-26-move-wiring.money.behavior.test.js` | `7fcdb455138018a346aab4f5e46fe75154ec86ddee6dbdc3c302214d634d8393` | 5✓ / 4✗ · exit 1 | 9✓ / 0✗ · exit 0 | 5✓ / 4✗ (الإصلاح مش على الرأس) |
+| MISSING-TABLES-SWALLOW-WRITES | `9f6ca56377c1a37a3a0b001aebfcef00f56b1a50` | `4ee06617dc861afcdf7a80c6b110a53c326a0464` | `test/missing-tables-swallow-writes.money.behavior.test.js` | `c5503b9f6dc3394e63e198f2931231685a0421f9f0335c0cedba4a3b498cc31b` | 2✓ / 5✗ · exit 1 | 7✓ / 0✗ · exit 0 | 7✓ / 0✗ (الإصلاح على الرأس) |
+| UNSET-APPROVAL-DEFAULTS-TO-APPROVED | `022fb4b5da1b12ff5d6fccd3b70f2cc0bbe15760` | `2d92a8a5e9ede249d09b238543ef1178a74b838e` | `test/unset-approval-defaults-to-approved.money.behavior.test.js` | `62157c8e548d8e2fe84d0184aa7842a5a07b495bb9a7fa4be5f0384c92babdcf` | 6✓ / 2✗ · exit 1 | 8✓ / 0✗ · exit 0 | 6✓ / 2✗ (الإصلاح مش على الرأس) |
 
 ## اللي كل تيست بيثبته
 
@@ -50,6 +50,16 @@ DZ_ENVGUARD_CI=1 node test/<ملف التيست>
 | POLICY-BLOCKED-TAX | مفيش كوميت إصلاح بالاسم. |
 | SHIPMENT-ORDER-500 | مفيش كوميت إصلاح بالاسم (والشيت نفسه بيقول «كوميت الإصلاح مش محدد»). |
 | DWELL-INVOICE-ONE-SYSTEM | مفيش كوميت إصلاح بالاسم. |
+
+## فيكستشر متأكد (تحديث ٢٧ ديسمبر ٨:٤١ ص)
+
+كل التيستات بتبني فيكستراتها بـ SQL مباشر على `D.db` (عن طريق `H.ins` = `INSERT` مباشر، مش `D.insert`)،
+وبتعدّ صفوفها بـ`SELECT COUNT(*)` قبل أي قياس:
+- EMPTY-INVOICE: ٤ فحوص فيكستشر (٣ نقلات · عرض · عميل · النقلة المعلّقة معلّقة فعلًا).
+- UJ-DEP-26: ٤ فحوص فيكستشر (النقلة · المرحلة ٧ · السواق والعربية · حساب السواق).
+- MISSING-TABLES: فحصين (حساب الأدمن · الجلسة) + تحقق إن الجداول اتشالت من القاعدة «القديمة» قبل الإقلاع.
+- UNSET-APPROVAL: ٣ فحوص فيكستشر (العميل · العقد المتسعّر · ورق العميل المعتمد).
+القياس أُعيد بالكامل بعد إضافة الفحوص، والنتايج فوق هي الأرقام الجديدة.
 
 ## ملاحظات تشغيل
 
