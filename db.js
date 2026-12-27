@@ -813,6 +813,19 @@ function _normTestIn(obj) {
   return Object.assign({}, obj, { is_test: normTestFlag(obj.is_test) });
 }
 
+// TEST-STAMP-ACTOR-1227 (أمر محمد ٢٧ ديسمبر، عبر main): الصف اللي بيتعمل من حساب is_test=1 أو جوه رحلة
+// تجريبية بيتوسم is_test=1 صراحة. isTestEnv() لوحدها مابتغطيش الحالة دي: على برود بترجّع false، فرحلة
+// تجريبية بحساب تيست كانت بتتسجل is_test=0 — تفضل ظاهرة في الشاشات وتفلت من التصفير.
+function actorIsTest(user) {
+  try {
+    const u = String((user && typeof user === 'object') ? (user.username || user.name || '') : (user || '')).trim();
+    if (!u) return false;
+    // القراءة لازم تشوف صف المستخدم حتى لو الفلتر شغال (الصف نفسه is_test=1)
+    let r = null;
+    _showTestCtx.run(true, () => { r = db.prepare('SELECT CAST(ifnull(is_test,0) AS INTEGER) t FROM users WHERE username=? LIMIT 1').get(u); });
+    return !!(r && r.t === 1);
+  } catch (e) { return false; }
+}
 function insert(e, obj, user) {
   // 2026-12-22 (UJ-VR-06/UJ-VR-11): أي كيان شخص بيتحقق رقمه القومي ويتربط بالشخص بعد الإدخال
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { obj = require('./persons').enforceEntity(e, obj, { strict: false }); } catch (err) { if (err && err.code === 'NID_DUPLICATE') throw err; } }
@@ -828,7 +841,12 @@ function insert(e, obj, user) {
   const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
-  if (TEST_ENTITIES.includes(e)) { cols.push('is_test'); vals.push(obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0)); }   // أي سجل جديد من بيئة test بيتوسم تلقائياً
+  if (TEST_ENTITIES.includes(e)) {   // TEST-STAMP-ACTOR-1227: الوسم مش من هوية البيئة بس
+    cols.push('is_test');
+    let _tst = obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0);
+    if (!_tst && (showTest() || actorIsTest(user))) _tst = 1;
+    vals.push(_tst);
+  }
   db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { require('./persons').linkAfterInsert(e, code, obj); } catch (err) { } }
