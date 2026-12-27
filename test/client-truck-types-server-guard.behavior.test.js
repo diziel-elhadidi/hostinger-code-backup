@@ -19,7 +19,7 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== unde
   for (const k of ['السجل التجاري', 'البطاقة الضريبية']) F.ins('attachments', { entity: 'parties', ref_code: 'CL-TT', kind: k, review: 'معتمد', name: k + '.pdf', stored: 'test/' + k + '.pdf', mime: 'application/pdf', size: 1000, created_at: new Date().toISOString(), created_by: 'harness' });
   const count = () => F.count('offers');
   // نقط التحميل/التسليم على الخريطة إجبارية في البوابة (portal.js:2021)
-  const req = (truck_type) => ({ from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type, cargo: 'بضائع عامة', calc: 'بالوزن (طن)', ins_type: 'uninsured', deliver_by: '2026-12-30', unit: 'طن', unload_papers: 'واتساب', from_lat: 30.0444, from_lng: 31.2357, to_lat: 31.2001, to_lng: 29.9187 });
+  const req = (truck_type) => ({ from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type, cargo: 'بضائع عامة', calc: 'بالوزن (طن)', ins_type: 'uninsured', deliver_by: '2026-12-30', unit: 'طن', unload_papers: 'واتساب', pay_terms: 'فوري', from_lat: 30.0444, from_lng: 31.2357, to_lat: 31.2001, to_lng: 29.9187 });
 
   // ١) كل نوع من الستة الممنوعة بيترفض على السيرفر
   for (const t of ['قلاب', 'صهريج', 'حاويات']) {
