@@ -1,4 +1,8 @@
 'use strict';
+// TEST-FIXTURE-FILTER-OFF-1227 (قرار محمد ٢٧ ديسمبر، عبر main): التيست بيعمل صفوف is_test كفيكستشر،
+// والفلتر شغال افتراضيًا زي برود — فلازم يتقفل جوه الملف ده بس عشان يقدر يقرا اللي عمله.
+// الران كله بيفضل بفلتر شغال (run-all.js زي الأصل) — الإطفاء محلي على مستوى الملف.
+process.env.FORCE_TEST_FILTER = '0';
 // test/money-gates.test.cjs — بنود ١..٥ (بوابة نزول الفلوس). بيشتغل على قاعدة فاضية في /tmp، مش على test ولا prod.
 const path = require('node:path');
 const fs = require('node:fs');
