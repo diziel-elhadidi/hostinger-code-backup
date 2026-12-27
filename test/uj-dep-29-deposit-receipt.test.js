@@ -74,7 +74,7 @@ ok(r1.status === 'صادرة' && r1.method === 'نقدي', '١) الحالة و�
 { let t = null; try { DR.voidNote(r1.code, { reason: 'اتسجل على التحصيل الغلط' }, u); } catch (e) { t = e; }
   ok(!t, '٦) الإلغاء نجح', t && t.message);
   ok(DR.view(r1.code).status === 'ملغاة' && DR.view(r1.code).void_reason === 'اتسجل على التحصيل الغلط', '٦) الحالة والسبب');
-  ok(DR.view(r1.code) !== null, '٦) الإيصال لسه موجود (بطلان مش حذف)');
+  { const kept = db.prepare('SELECT status FROM deposit_receipts WHERE code=?').get(r1.code); ok(!!kept && kept.status === 'ملغاة', '٦) الإيصال لسه في الجدول (بطلان مش حذف)', kept && kept.status); }
   ok(DR.list({}).totals.amount === 200, '٦) الملغى برّه الإجمالي', String(DR.list({}).totals.amount)); }
 
 // ٧) مستند مش حركة فلوس: مفيش أي كتابة على ledger ولا على money_events

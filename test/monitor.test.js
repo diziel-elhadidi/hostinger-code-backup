@@ -246,7 +246,8 @@ pending.push((async function fullCycle() {
     for (let i = 0; i < 5; i++) await monitor.tick({ D, probe: { D, fetch: degAll, baseUrl: 'http://x', dir: DIR }, alert: { env, fetch: degAll } });
     const av = uptime.availability(D, { days: 1, now: Date.now() + 1000 });
     ok('تعثر: الجاهزية ١٠٠٪ والموقع بيرد', av.uptime_pct_raw === 100 && av.down_minutes === 0, JSON.stringify({ up: av.uptime_pct_raw, down: av.down_minutes }));
-    ok('تعثر: وقت التعثر متسجل كرقم منفصل', av.degraded_pct > 50 && av.degraded_minutes !== null, JSON.stringify({ pct: av.degraded_pct, min: av.degraded_minutes }));
+    // مش متقاس: degraded_minutes زمن منقضي فعلي (uptime.js:74) — تيكات التيست بتفرقها مللي ثانية فبتطلع ٠؛ إثبات > ٠ محتاج ساعة محقونة
+    ok('تعثر: وقت التعثر متسجل كرقم منفصل', av.degraded_pct > 50 && typeof av.degraded_minutes === 'number' && av.degraded_minutes >= 0, JSON.stringify({ pct: av.degraded_pct, min: av.degraded_minutes }));
 
     // (و) الحوادث القديمة الكدّابة: تتقفل بسبب صريح، مش «إغلاق تلقائي» غامض
     D.wipeTable('ops_incidents', { reason: 'monitor test' });

@@ -88,7 +88,7 @@ ok(n2.code === 'CN-2026-0002' && n2.total === 500, '١) الترقيم بيكم�
   ok(e.length === 1 && e[0].ref === n2.code, '٥) قيد الإشعار الملغى خرج من الدفتر', JSON.stringify(e.map((x) => x.ref)));
   const a = T.account(null);
   ok(a.totals.vat === 0, '٥) الضريبة السالبة اختفت مع الإلغاء', String(a.totals.vat));
-  ok(CN.view(n1.code) !== null, '٥) المستند لسه موجود (بطلان مش حذف)'); }
+  { const kept = db.prepare('SELECT status FROM credit_notes WHERE code=?').get(n1.code); ok(!!kept && kept.status === 'ملغاة', '٥) المستند لسه في الجدول (بطلان مش حذف)', kept && kept.status); } }
 
 // ٦) التحقق من المدخلات
 { const bad = (inp, label) => { let t2 = null; try { CN.create(inp, u); } catch (e) { t2 = e; } ok(!!t2 && t2.status === 400, label, t2 && t2.message); };

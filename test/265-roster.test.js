@@ -36,7 +36,8 @@ const past = () => { const d = new Date(Date.now() - 3600 * 1000); return String
   R.register({ code: 't_daily', name: 'دور اختبار يومي', cadence: 'daily', at_time: past(), run: async () => { runs++; return { summary: 'اشتغلت' }; } });
   const st0 = R.state();
   ok(st0.roles.some((r) => r.code === 't_daily'), 'الدور بيتسجل ويظهر في الحالة');
-  ok(st0.roles.find((r) => r.code === 't_daily').due_slot !== null, 'المعاد اللي فات = مستحق');
+  const due0 = st0.roles.find((r) => r.code === 't_daily').due_slot;
+  ok((typeof due0 === 'string' || typeof due0 === 'number') && !Number.isNaN(new Date(due0).getTime()) && new Date(due0).getTime() <= Date.now(), 'المعاد اللي فات = مستحق (وقت فعلي في الماضي)', String(due0));
   await R.tick('test');
   ok(runs === 1, 'الدور اشتغل مرة واحدة', 'runs=' + runs);
   const run1 = R.runsOf('t_daily')[0];
@@ -72,7 +73,8 @@ const past = () => { const d = new Date(Date.now() - 3600 * 1000); return String
 
   // ---------- ٤) أدوار كل مدة ----------
   R.register({ code: 't_int', name: 'دور كل ساعة', cadence: 'interval', interval_min: 60, run: async () => 'ok' });
-  ok(R.dueAt({ cadence: 'interval', interval_min: 60 }, {}, new Date()) !== null, 'دور كل ساعة مستحق أول مرة');
+  const dInt = R.dueAt({ cadence: 'interval', interval_min: 60 }, {}, new Date());
+  ok((typeof dInt === 'string' || typeof dInt === 'number') && !Number.isNaN(new Date(dInt).getTime()) && new Date(dInt).getTime() <= Date.now(), 'دور كل ساعة مستحق أول مرة (وقت ≤ الآن)', String(dInt));
   const recent = new Date(Date.now() - 10 * 60000).toISOString();
   ok(R.dueAt({ cadence: 'interval', interval_min: 60 }, { enabled: 1, last_run_at: recent }, new Date()) === null, 'مش مستحق قبل ميعاده');
 

@@ -37,12 +37,13 @@ ok(r.ok === false && r.code === 'staff_only', 'السواق: ممنوع');
 ok(C.canSet(null).code === 'no_user', 'من غير حساب: ممنوع');
 
 // ---- ٢) الحقول المحظورة ----
-ok(C.guardPatch(U('sales'), { credit_kind: 'آجل' }) !== null, 'السيلز ما يقدرش يحط «آجل»');
-ok(C.guardPatch(U('sales'), { credit_kind: 'قسط', installment_count: 6 }) !== null, 'السيلز ما يقدرش يحط «قسط» + أقساط');
-ok(C.guardPatch(U('sales'), { credit_days: 30 }) !== null, 'السيلز ما يقدرش يحدد أيام آجل');
-ok(C.guardPatch(U('sales'), { installment_count: 4 }) !== null, 'السيلز ما يقدرش يحدد عدد أقساط');
-ok(C.guardPatch(U('sales'), { pay_terms: 'credit 30 days' }) !== null, 'pay_terms بصيغة آجل محظور');
-ok(C.guardPatch(U('portal'), { credit_kind: 'آجل' }) !== null, 'العميل ما يقدرش يحدد آجل بنفسه');
+const gp = (u, patch, field) => { const r = C.guardPatch(u, patch); return !!(r && r.status === 403 && String(r.message || '').includes(field)); };
+ok(gp(U('sales'), { credit_kind: 'آجل' }, 'credit_kind'), 'السيلز ما يقدرش يحط «آجل» (٤٠٣ + اسم الحقل)');
+ok(gp(U('sales'), { credit_kind: 'قسط', installment_count: 6 }, 'installment_count'), 'السيلز ما يقدرش يحط «قسط» + أقساط (٤٠٣ + اسم الحقل)');
+ok(gp(U('sales'), { credit_days: 30 }, 'credit_days'), 'السيلز ما يقدرش يحدد أيام آجل (٤٠٣ + اسم الحقل)');
+ok(gp(U('sales'), { installment_count: 4 }, 'installment_count'), 'السيلز ما يقدرش يحدد عدد أقساط (٤٠٣ + اسم الحقل)');
+ok(gp(U('sales'), { pay_terms: 'credit 30 days' }, 'pay_terms'), 'pay_terms بصيغة آجل محظور (٤٠٣ + اسم الحقل)');
+ok(gp(U('portal'), { credit_kind: 'آجل' }, 'credit_kind'), 'العميل ما يقدرش يحدد آجل بنفسه (٤٠٣ + اسم الحقل)');
 
 // ---- ٣) اللي مسموح فعلاً ما يتقفلش ----
 ok(C.guardPatch(U('sales'), { pay_terms: 'on_delivery' }) === null, 'الكاش/عند التسليم مش محتاج صلاحية');

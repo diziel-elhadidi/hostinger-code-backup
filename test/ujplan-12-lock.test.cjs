@@ -10,5 +10,5 @@ ok(used.locked === true && used.status === 'مستخدمة', 'اتقفلت بع�
 ok(used.can_edit === false && used.can_delete === false && used.can_order === false, 'الواجهة بتعرف إنها مقفولة');
 throws(() => p.update('CL01', a.id, { tons: 40 }), 'التعديل مرفوض');
 throws(() => p.remove('CL01', a.id), 'المسح مرفوض');
-ok(p.get('CL01', a.id) !== null, 'الخطة لسه موجودة');
+{ const still = p.get('CL01', a.id); ok(!!still && still.id === a.id && still.locked === true && still.status === 'مستخدمة', 'الخطة لسه موجودة ومقفولة بعد محاولتي التعديل والمسح', still && { id: still.id, s: still.status }); }
 finish();

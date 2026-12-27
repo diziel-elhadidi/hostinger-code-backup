@@ -67,7 +67,7 @@ const b = MO.create({ truck: 'TR-200', kind: 'فرامل' }, ops);
 throws(() => MO.move(b.code, 'cancel', {}, ops), /سبب إلغاء/, 'إلغاء من غير سبب → مرفوض');
 const c = MO.move(b.code, 'cancel', { reason: 'العربية خرجت من الخدمة' }, ops);
 ok(c.status === 'ملغي' && c.cancel_reason, 'الإلغاء بسبب مسجل', { s: c.status });
-ok(MO.get(b.code) !== null, 'الأمر الملغي بيفضل في السجل (مفيش حذف)');
+{ const kept = MO.get(b.code); ok(!!kept && kept.status === 'ملغي' && !!kept.cancel_reason, 'الأمر الملغي بيفضل في السجل بحالته وسببه (مفيش حذف)', kept && { s: kept.status, r: kept.cancel_reason }); }
 
 // ===== ٨) التقرير =====
 const rep = MO.report({});
