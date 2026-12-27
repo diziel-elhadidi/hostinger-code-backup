@@ -605,7 +605,19 @@ async function main() {
   const { rows } = rowsFromMatrix(matrix, cfg);
 
   const index = buildIndex(repo, cfg);
-  const ctx = { runTests: !!AR['run-tests'], results: new Map(), repo: AR.repo || process.env.GATE_REPO || null, gitRepo: AR['git-repo'] || process.env.GATE_REPO || null, prodSha: AR['prod-sha'] || process.env.GATE_PROD_SHA || null };
+  // 2026-12-27 (أمر-٤٩٨): لو --prod-sha وGATE_PROD_SHA مش موجودين، نقرا الـsha المنشور من ملف النسخة
+  // (~/domains/dashboard.diziel.app/hbuilds/.deployed_sha). السبب: تشغيل يدوي بلا --prod-sha كان
+  // بيفشل كل صفوف «على برود» بـcommit_not_in_prod (٢٠٥ فشل وهمي بدل ٤٥).
+  function prodShaFromFile() {
+    const f = process.env.PROD_SHA_FILE || (process.env.HOME ? process.env.HOME + '/domains/dashboard.diziel.app/hbuilds/.deployed_sha' : '');
+    if (!f) return null;
+    try { const v = fs.readFileSync(f, 'utf8').trim().split(/\s+/)[0]; return /^[0-9a-f]{7,40}$/.test(v) ? v : null; } catch { return null; }
+  }
+  const prodShaOpt = AR['prod-sha'] || process.env.GATE_PROD_SHA || null;
+  const prodShaFile = prodShaOpt ? null : prodShaFromFile();
+  const ctx = { runTests: !!AR['run-tests'], results: new Map(), repo: AR.repo || process.env.GATE_REPO || null, gitRepo: AR['git-repo'] || process.env.GATE_REPO || null, prodSha: prodShaOpt || prodShaFile || null };
+  if (!ctx.prodSha) console.error('WARN: مفيش prod-sha — لا --prod-sha ولا GATE_PROD_SHA ولا ملف .deployed_sha. كل صفوف «على برود» هتفشل commit_not_in_prod.');
+  else if (prodShaFile) console.error('NOTE: prod-sha مقروء من .deployed_sha = ' + prodShaFile.slice(0, 10));
 
   let prelim = evaluate(rows, index, cfg, ctx);
 
