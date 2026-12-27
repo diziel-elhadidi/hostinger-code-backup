@@ -203,7 +203,9 @@ function addFill(ctx, u, party, kind, c, b) {
     if (b.name && b.data) { const EX = require('./extras'); const f = EX.storeUpload(b.name, b.data, ctx.bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
       photoId = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('fuel_fills', code, 'فاتورة تعبئة', f.name, f.mime, f.size, f.stored, 'إيصال تعبئة من البوابة', D.now(), u.username).lastInsertRowid; }
     D.db.prepare('INSERT INTO fuel_fills(code,date,truck,driver,operation,station,liters,price,total,odometer,off_network,source,match_state,expense_code,photo_id,note,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(code, date, t.code, driver, operation, station, liters, pr, total, odo, offNet ? 1 : 0, 'يدوي', (deferNote ? ('مصروف مؤجل — ' + deferNote).slice(0, 160) : 'مسجّل يدوي'), exCode, photoId, String(b.note || '').slice(0, 200), u.username, D.now());
-    D.db.prepare('UPDATE fuel_wallets SET total_spend=?, updated_at=? WHERE id=?').run(money((Number(W.total_spend) || 0) + total), D.now(), W.id);
+    // 2026-12-27 (FUEL-WALLET-BALANCE-DECREMENT): التعبئة كانت بتزوّد total_spend بس، والرصيد بيفضل زي ما هو
+    // ⇒ الرقم اللي على الشاشة كذب. الرصيد = إيداع معتمد − تعبئات، فكل تعبئة بتنقصه بالمبلغ.
+    D.db.prepare('UPDATE fuel_wallets SET total_spend=?, balance=?, balance_at=?, updated_at=? WHERE id=?').run(money((Number(W.total_spend) || 0) + total), money((Number(W.balance) || 0) - total), date, D.now(), W.id);
     D.audit(u.username, 'fuel_fill_add', 'fuel_fills', code, { truck: t.code, liters, total, expense: exCode, off_network: offNet, deferred: deferNote || null });
     if (!exCode) { try { D.db.prepare('INSERT OR IGNORE INTO fuel_alerts(akey,truck,type,reason,value,threshold,state,created_at) VALUES(?,?,?,?,?,?,?,?)').run('defer:' + code, t.code, 'مصروف وقود مؤجل', 'تعبئة ' + date + ' على ' + t.code + ' اتسجلت بس مصروفها ما اتسجلش: ' + deferNote, total, null, 'مفتوح', D.now()); } catch (e2) {} }
     return { code, expense: exCode, total };
