@@ -27,7 +27,7 @@ const stub = { db, now: () => T,
   audit: () => {}, bump: () => {} };
 const W = require('../wallet');
 W.use(stub, require('./_wallet-gl-fake')(db)); W.ensure();
-const ins = (c, k, l, gl, s) => db.prepare('INSERT INTO pay_methods(code,kind,label,currency,gl_code,requires_proof,active,sort,created_at) VALUES(?,?,?,?,?,1,1,?,?)').run(c, k, l, 'EGP', gl, s, T);
+const ins = (c, k, l, gl, s) => db.prepare('INSERT OR IGNORE INTO pay_methods(code,kind,label,currency,gl_code,requires_proof,active,sort,created_at) VALUES(?,?,?,?,?,1,1,?,?)').run(c, k, l, 'EGP', gl, s, T);
 ins('CASH', 'cash', 'خزينة', '1010', 10);
 ins('BANK-NBE', 'bank', 'بنك مصر', '1020', 20);
 

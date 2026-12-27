@@ -38,8 +38,8 @@ Module._load = function (request, parent) {
 const W = require('../wallet');
 const H = require('../wallet-http');
 W.use(stub, require('./_wallet-gl-fake')(db)); W.ensure();
-db.prepare('INSERT INTO pay_methods(code,kind,label,currency,gl_code,requires_proof,active,sort,created_at) VALUES(?,?,?,?,?,1,1,?,?)').run('CASH', 'cash', 'خزينة', 'EGP', '1010', 10, T);
-db.prepare('INSERT INTO pay_methods(code,kind,label,currency,gl_code,requires_proof,active,sort,created_at) VALUES(?,?,?,?,?,1,1,?,?)').run('BANK-NBE', 'bank', 'بنك مصر', 'EGP', '1020', 20, T);
+db.prepare('INSERT OR IGNORE INTO pay_methods(code,kind,label,currency,gl_code,requires_proof,active,sort,created_at) VALUES(?,?,?,?,?,1,1,?,?)').run('CASH', 'cash', 'خزينة', 'EGP', '1010', 10, T);
+db.prepare('INSERT OR IGNORE INTO pay_methods(code,kind,label,currency,gl_code,requires_proof,active,sort,created_at) VALUES(?,?,?,?,?,1,1,?,?)').run('BANK-NBE', 'bank', 'بنك مصر', 'EGP', '1020', 20, T);
 
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? (pass++, console.log('OK   ' + m)) : (fail++, console.log('FAIL ' + m)); };
@@ -70,7 +70,10 @@ const OPS = { id: 4, role: 'operations', username: 'ops' };
   // ---- قراءة الطرف لمحفظته ----
   let r = await call('wallet', 'GET', CLIENT);
   ok(r.status === 200 && r.body.main_total === 3000, 'العميل بيشوف رصيده (٣٠٠٠)');
-  ok(r.body.channels.length === 4 && r.body.methods.length === 2, 'القنوات ووسائل الدفع بتيجي كبيانات');
+  ok(r.body.channels.length === 4 && r.body.methods.length === 6, 'القنوات ووسائل الدفع بتيجي كبيانات');
+  const seeded = r.body.methods.map((m) => m.code).sort().join(',');
+  ok(seeded === 'BANK,BANK-NBE,CASH,CHEQUE,EWALLET,INSTAPAY', 'الوسائل اللي البوابة شايفاها: ٥ مزروعة + بنك مصر (' + seeded + ')');
+  ok(r.body.methods.every((m) => !!m.gl_code), 'كل وسيلة معروضة على البوابة ليها حساب دليل — مفيش صف ناقص');
 
   // ---- منع القراءة عبر الأطراف ----
   const cliAcct = W.partyAccount('client', 'CLI9', 'main', null, 'EGP');

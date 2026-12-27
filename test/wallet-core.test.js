@@ -53,11 +53,15 @@ const money = (m) => W.r2(m / W.MINOR);
 
 // ---- بيانات مرجعية ----
 ok(W.channels().length === 4, 'القنوات الأربعة بقت صفوف بيانات (main · fuel · toll · services)');
-db.prepare('INSERT INTO pay_methods(code,kind,label,currency,gl_code,requires_proof,active,sort,created_at) VALUES(?,?,?,?,?,1,1,?,?)')
+db.prepare('INSERT OR IGNORE INTO pay_methods(code,kind,label,currency,gl_code,requires_proof,active,sort,created_at) VALUES(?,?,?,?,?,1,1,?,?)')
   .run('CASH', 'cash', 'خزينة', 'EGP', '1010', 10, T);
-db.prepare('INSERT INTO pay_methods(code,kind,label,currency,gl_code,requires_proof,active,sort,created_at) VALUES(?,?,?,?,?,1,1,?,?)')
+db.prepare('INSERT OR IGNORE INTO pay_methods(code,kind,label,currency,gl_code,requires_proof,active,sort,created_at) VALUES(?,?,?,?,?,1,1,?,?)')
   .run('BANK-NBE', 'bank', 'بنك مصر', 'EGP', '1020', 20, T);
-ok(W.methods().length === 2, 'وسيلة دفع جديدة = صف واحد (كاش + بنك)');
+ok(W.methods().length === 6, 'وسائل الدفع صفوف بيانات: ٥ مزروعة من الدليل + بنك مصر = ٦');
+W.ensure(); W.ensure();
+ok(db.prepare("SELECT COUNT(*) AS c FROM pay_methods WHERE code='CASH'").get().c === 1, 'الزرع idempotent — CASH صف واحد بعد ensure() تاني وتالت');
+ok(W.methods().length === 6, 'ensure() تاني وتالت مابيضيفوش وسائل دفع');
+ok(db.prepare("SELECT gl_code FROM pay_methods WHERE code='INSTAPAY'").get().gl_code === '1030', 'الوسيلة المزروعة مربوطة بحسابها في الدليل (١٠٣٠)');
 
 // ---- ١ شحن ----
 const owner = W.partyAccount('owner', 'OWN1', 'main', null, 'EGP');
