@@ -402,7 +402,7 @@ function runOne(repo, rel, timeoutSec) {
 // أي قيمة شكلها ادعاء (مقفول / على برود / مرفوع على فرع) ومش من القايمة = فشل زي الأول.
 function isProofClaim(raw) {
   const t = String(raw || "");
-  return /مقفول|مقفل|برود|فرع|منشور/.test(t);
+  return /مقفول|مقفل|برود|منشور|اتصلح/.test(t);
 }
 
 // ---------- الفحص ----------
