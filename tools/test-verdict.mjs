@@ -27,11 +27,9 @@ for (const k of Object.keys(ENV_CONTRACT)) {
   if (!String(process.env[k] || '').trim()) { process.env[k] = ENV_CONTRACT[k]; ENV_DEFAULTED.push(k); }
 }
 export const ENV_COMPARABLE = String(process.env.DZ_ENVGUARD_CI || '').trim() === '1';
-if (!ENV_COMPARABLE) {
-  console.error('WARN NOT_COMPARABLE — DZ_ENVGUARD_CI is not 1 for this run (the counter does not set it: setting it asks envguard for a CI exception that envguard.js:173 refuses off /home/runner/work/). '
-    + 'Set GITHUB_WORKSPACE=/workspace RUNNER_TEMP=/tmp DZ_ENVGUARD_CI=1 before running, '
-    + 'otherwise numbers from different agents are not comparable.');
-}
+// تحذير المقارنة بيطلع بس لما الحارس يمنع ملف فعلًا — مش لمجرد إن المتغير مش متظبط (تظبيطه هو اللي بيكسر بره الرنر).
+export const GUARD_MARKERS = [/ENV GUARD[^\n]*allowed=false/, /استثناء CI اتطلب بره الـrunner/, /ENV GUARD:/];
+export function guardBlocked(out) { const s = String(out || ''); return GUARD_MARKERS.some((re) => re.test(s)); }
 
 const stripAnsi = (s) => String(s).replace(/\x1b\[[0-9;]*m/g, '');
 
@@ -97,7 +95,9 @@ export function verdictFrom(file, status, signal, out) {
   }
   else verdict = 'FAIL';
   const raw = (sum ? sum.raw : '').replace(/\t/g, ' ').slice(0, 200);
-  return { file, exit, ok, fail, crash, skip, total, verdict, raw, signal: signal || '' };
+  // الحارس «منع» الملف بس لو الملف فشل/انهار وفيه أثر رفض — مش لما التيست نفسه بيعرض رسالة الحارس وهو ناجح.
+  const guard = (verdict === 'FAIL' || verdict === 'CRASH') && guardBlocked(out) ? 1 : 0;
+  return { file, exit, ok, fail, crash, skip, total, verdict, raw, signal: signal || '', guard };
 }
 
 export const HEADER = ['file', 'exit', 'ok', 'fail', 'crash', 'skip', 'total', 'verdict', 'raw_summary', 'signal'].join('\t');
@@ -138,11 +138,15 @@ const files = argv.filter((a) => !a.startsWith('--') && /\.(m?js|cjs|sh)$/.test(
 const opt = (name, dflt) => { const i = argv.indexOf('--' + name); return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt; };
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
 
+function guardWarn(rows) {
+  const g = rows.filter((r) => r.guard);
+  if (g.length) console.error('WARN NOT_COMPARABLE — env guard refused ' + g.length + ' file(s): ' + g.map((r) => r.file).join(', ') + ' — those verdicts measure the guard, not the code.');
+}
 function totalsLine(rows) {
   const c = {};
   for (const r of rows) c[r.verdict] = (c[r.verdict] || 0) + 1;
   return 'TOTALS pass=' + (c.PASS || 0) + ' pass_by_exit=' + (c['PASS-BY-EXIT'] || 0) + ' fail=' + (c.FAIL || 0)
-    + ' crash=' + (c.CRASH || 0) + ' skip=' + (c.SKIP || 0) + ' invalid=' + (c.INVALID || 0) + ' empty_pass=' + (c['EMPTY-PASS'] || 0) + ' env_guard=' + (ENV_COMPARABLE ? 'explicit' : 'unset');
+    + ' crash=' + (c.CRASH || 0) + ' skip=' + (c.SKIP || 0) + ' invalid=' + (c.INVALID || 0) + ' empty_pass=' + (c['EMPTY-PASS'] || 0) + ' env_guard=' + (rows.some((r) => r.guard) ? 'blocked' : (ENV_COMPARABLE ? 'ci' : 'normal'));
 }
 
 if (isMain) {
@@ -151,6 +155,7 @@ if (isMain) {
     const rows = lines.map((l) => { const o = JSON.parse(l); return verdictFrom(o.file, o.exit, o.signal || null, o.stdout || ''); });
     console.log(HEADER);
     for (const r of rows) console.log(tsvRow(r));
+    guardWarn(rows);
     console.error(totalsLine(rows));
     process.exit(0);
   }
@@ -160,6 +165,7 @@ if (isMain) {
   const rows = files.map((f) => runFile(f, { cwd, timeout }));
   console.log(HEADER);
   for (const r of rows) console.log(tsvRow(r));
+  guardWarn(rows);
   console.error(totalsLine(rows));
   process.exit(0);
 }

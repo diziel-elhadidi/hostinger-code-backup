@@ -1,0 +1,8 @@
+test/cleanup-guard.test.js	PASS
+test/uj-haz-02-permit-gate.test.js	PASS
+test/11b-calc-wrong-value.test.js	PASS-BY-EXIT
+test/265-roster.test.js	PASS
+test/paygate-mode-auth.test.js	PASS
+test/tasks-schema-upgrade.test.js	PASS
+test/modules-contract.test.js	PASS
+test/schema-parity.test.js	SKIP
