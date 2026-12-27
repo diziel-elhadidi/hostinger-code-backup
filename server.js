@@ -3568,6 +3568,18 @@ const SETTINGS_NOT_SAVED = [];
     try { D.audit(u.username, 'settings_admin_fee_pct', 'settings', 'admin_fee_pct', { before: before == null ? null : +before, after: v, role: String(u.role || ''), role_full: _roleFull }); } catch (e) {}
     return send(res, 200, { ok: true, admin_fee_pct: v, before: before == null ? null : +before });
   }
+  // PAY_SCHED-SETTINGS-SCREEN (صف ٢٤٤٠): قراءة جدول السداد الحالي لشاشة الإعدادات.
+  //   قبل كده مفيش أي مسار بيرجّع النسب، والشاشة مش موجودة أصلًا — فالحفظ كان بلا مستخدم.
+  if (p[0] === 'settings' && p[1] === 'pay-sched' && method === 'GET') {
+    if (!u) throw forbid('سجّل الدخول');
+    if (!(require('./itperms').isOwner(u) || ['admin', 'executive'].includes(u.role))) throw forbid('جدول السداد للمالك والإدارة فقط');
+    // قراءة مباشرة من الإعدادات (مش paysched.pcts) — pcts عندها كاش ٣٠ ثانية، فالشاشة كانت
+    // هتقرا القيمة القديمة بعد الحفظ على طول. نفس الافتراضي من meta.
+    const _s = D.getSettings() || {}, _d0 = (() => { try { return require('./meta').DEFAULT_SETTINGS || {}; } catch (e) { return {}; } })();
+    const _n = (v) => { const x = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(x) ? x : NaN; };
+    const pick = (k, fb) => { const x = _n(_s[k] == null || _s[k] === '' ? _d0[k] : _s[k]); return Number.isFinite(x) ? x : fb; };
+    return send(res, 200, { deposit: pick('pay_sched_deposit', 10), after_load: pick('pay_sched_after_load', 50), before_unload: pick('pay_sched_before_unload', 40), note: 'النسب اللي بتحكم جدول سداد النقلات وبوابة العربون' });
+  }
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
     // 2026-12-25 (قرار main): account_password حقل تأكيد هوية (stepup) في الـbody — مش إعداد.
