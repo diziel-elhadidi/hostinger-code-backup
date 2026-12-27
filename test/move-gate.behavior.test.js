@@ -14,12 +14,15 @@ let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 240) : '')); } else { pass++; console.log('✓ ' + l); } };
 
 const PG = require('../paygate');
-const { ST } = require('../statuses');
+// الحالة بتتقرا من statuses.js لو موجود (مصدر واحد)، وإلا النص الحرفي — عشان التيست يشتغل على
+// شجرة الأب القديمة اللي كان الملف لسه ما اتولدش فيها (فشل «موديول مش موجود» مش دليل على بند).
+const ST = (() => { try { return require('../statuses').ST; } catch (e) { return {}; } })();
+const CANCELED = ST.OP_CANCELED || 'ملغاة';
 
 // نقلة مصطنعة: نفس الحقول اللي البوابة بتقراها (مفيش قاعدة بيانات مطلوبة للقراءة)
 const op = (over) => Object.assign({ code: 'OP-1', status: 'جارية', client_price: 10000, c_cur: 'EGP', c_class: 'فرد', offer: '' }, over || {});
 const comp = (o) => ({ maps: { ops: new Map([[o.code, o]]) } });
-const cancel = () => comp(op({ status: ST.OP_CANCELED }));
+const cancel = () => comp(op({ status: CANCELED }));
 
 // ١) نقلة ملغاة: الفحص مقفول بسببها، والحارس بيعديها برسالتها
 const c1 = PG.checkMove('OP-1', cancel());
