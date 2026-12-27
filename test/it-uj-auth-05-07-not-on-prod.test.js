@@ -5,7 +5,11 @@
 const H = require('./_evharness').boot('itverifygate');
 
 (async () => {
-  const unv = H.sess(H.user('qa-it-unv', 'operations', { email_verified: 0, phone_verified: 0 }));
+  const _uid = H.user('qa-it-unv', 'operations', { email_verified: 0, phone_verified: 0 });
+  const unv = H.sess(_uid);
+  const _fx = H.db.prepare('SELECT count(*) c FROM users WHERE id=?').get(_uid).c;
+  H.ok('UJ-AUTH-05/07-NOT-ON-PROD · الفيكستشر: المستخدم غير المتحقق موجود في users قبل القياس', _fx === 1, 'rows=' + _fx);
+
   const ver = H.sess(H.user('qa-it-ver', 'admin', { email_verified: 1, phone_verified: 0 }));
   const isGate = (r) => r.status === 403 && !!(r.json && r.json.need_verify === true);
   let r = await H.call('POST', '/api/operations/OP-1/settle', { cookie: unv, body: {} });

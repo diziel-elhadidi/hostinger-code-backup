@@ -11,6 +11,9 @@ process.env.DIZIEL_TEST_FAST_LOGIN = '0';
   H.D.setSetting('staff_login_otp', true);
   const PT = require('../portal');
   H.user('qa-it-loginmail', PT.ROLE, { email: 'qa-it-loginmail@gmail.com', email_verified: 1, party: 'CL-9001' });
+  const _fx1 = H.db.prepare("SELECT count(*) c FROM users WHERE username='qa-it-loginmail'").get().c;
+  H.ok('LOGIN-BLOCKS-ON-MAIL-FAILURE · الفيكستشر: صف المستخدم موجود في users قبل القياس', _fx1 === 1, 'rows=' + _fx1);
+
   const p = require.resolve('../channels');
   require.cache[p] = { id: p, filename: p, loaded: true, exports: { CHANNELS: {}, active: () => ({ id: 'hang', available: () => true, why: () => 'test_hang', send: () => new Promise(() => {}) }) } };
 

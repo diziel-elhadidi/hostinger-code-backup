@@ -8,6 +8,8 @@ const H = require('./_evharness').boot('itlogout');
   const uid = H.user('qa-it-logout', 'admin');
   const ck = H.sess(uid);
   const tok = String(ck).replace(/^sid=/, '');
+  const _fs = H.db.prepare('SELECT count(*) c FROM sessions WHERE token=?').get(tok).c;
+  H.ok('LOGOUT-HASH-ONLY-KEEPS-OLD-SESSIONS · الفيكستشر: صف الجلسة موجود قبل القياس', _fs === 1, 'rows=' + _fs);
   const before = await H.call('GET', '/api/notifications', { cookie: ck });
   H.ok('LOGOUT-HASH-ONLY-KEEPS-OLD-SESSIONS · الجلسة شغالة قبل الخروج', before.status === 200, 'status=' + before.status);
   const out = await H.call('POST', '/api/logout', { cookie: ck, body: {} });

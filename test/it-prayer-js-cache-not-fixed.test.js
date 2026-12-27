@@ -7,7 +7,12 @@ const path = require('node:path');
 const H = require('./_evharness').boot('itprayer');
 
 (async () => {
-  const ck = H.sess(H.user('qa-it-static', 'admin'));
+  const _uid = H.user('qa-it-static', 'admin');
+  const ck = H.sess(_uid);
+  const _fx = H.db.prepare('SELECT count(*) c FROM users WHERE id=?').get(_uid).c;
+  const _fs = H.db.prepare('SELECT count(*) c FROM sessions WHERE token=?').get(String(ck).replace(/^sid=/,'')).c;
+  H.ok('PRAYER-JS-CACHE-NOT-FIXED · الفيكستشر: المستخدم والجلسة موجودين في قاعدة البيانات قبل القياس', _fx === 1 && _fs === 1, 'user=' + _fx + ' session=' + _fs);
+
   const r = await H.call('GET', '/prayer.js', { cookie: ck });
   const hh = r.headers || {};
   const cc = String(Object.keys(hh).filter((k) => k.toLowerCase() === 'cache-control').map((k) => hh[k]).join(',') || '');
