@@ -51,7 +51,8 @@ const pct = (v, d) => (v == null || !Number.isFinite(+v) || +v < 0 || +v >= 0.5)
 // المصدر الوحيد للنسب. أي بوابة أو حساب يأخذ من هنا فقط.
 // 2026-12-26 (قرار محمد 268626004 عبر Main): نسبة الرسوم الإدارية إعداد في شاشة الإعدادات
 // (settings.admin_fee_pct — الحقل الظاهر للمالك)، مش رقم مدفون في الكود ولا في sales_layer.cases.
-// الترتيب: تجاوز النقلة (op_split، من tripsplit) > تجاوز الحالة في sales_layer.cases > settings.admin_fee_pct > الافتراضي.
+// الترتيب (أمر-276): تجاوز النقلة (op_split، من tripsplit) > settings.admin_fee_pct > الافتراضي 0.03.
+// تجاوزات sales_layer.cases[..].admin_pct و sales_layer.admin_pct اتشالت من حساب الرسوم الإدارية.
 // الحالات اللي افتراضها مش النسبة العامة (زي «عقد» = ٠٪) مابتتأثرش بالإعداد العام.
 function settingsAdminPct() {
   try {
@@ -68,8 +69,10 @@ function ratesFor(caseKey) {
   const base = Object.assign({}, _def, { admin_pct: (_def.admin_pct === DEFAULT_ADMIN_ON_TOP_PCT ? settingsAdminPct() : _def.admin_pct) }), c = cs[key] || {};
   //   admin_pct القديم (رقم واحد) يبقى عاملًا كـ fallback لحالة «فردية» — الشغل القديم لا يُزال
   // القيمة القديمة (sales_layer.admin_pct) تبقى تجاوزًا مقصودًا بس — مش نسخة من الافتراضي المزروع أول تشغيل.
-  const legacy = key === 'single' && c.admin_pct == null && l.admin_pct != null && Math.abs(+l.admin_pct - DEFAULT_ADMIN_ON_TOP_PCT) > 1e-9 ? pct(l.admin_pct, base.admin_pct) : null;
-  const admin_v = legacy != null ? legacy : pct(c.admin_pct, base.admin_pct);
+  // ADMIN-FEE-SETTINGS-276 (قرار محمد ٢٣ ديسمبر — أمر-276، عبر main): نسبة الرسوم الإدارية من الإعدادات فقط
+  // (settings.admin_fee_pct) + تجاوز لكل نقلة (op_split). sales_layer.cases[..].admin_pct و sales_layer.admin_pct
+  // مابيدخلوش في الحساب خالص — كانوا بيسبقوا الإعداد، فالإعداد اللي المالك بيغيّره كان بلا أثر.
+  const admin_v = base.admin_pct;
   const comm_v = pct(c.comm_pct, base.comm_pct);
   const agent_v = pct(c.agent_pct, base.agent_pct);
   const from = l.agent_from === 'price' ? 'price' : 'dizel_share';   // ٢٥ ديسمبر ٢٠٢٦: الافتراضي بقى من نصيب ديزل (قرار محمد)
