@@ -91,6 +91,7 @@ for (const it of rows) {
   done++;
   let res;
   try { res = work(it); } catch (e) { res = { verdict: 'NEEDS_FIX', rec: [it.row, it.code, it.test || '-', it.fix || '-', 'NEEDS_FIX', '', '', '', '', '', '', 'ERR ' + String(e.message).slice(0, 60)] }; }
+  finally { git(['checkout', 'HEAD', '--', '.']); }   // تنظيف مضمون بعد كل بند (حتى لو رمى)
   if (res.verdict === 'PROVEN') PROVEN++;
   else if (res.verdict === 'NEEDS_FIX') NEEDS_FIX++;
   else if (res.verdict === 'NEEDS_PROOF') NEEDS_PROOF++;
