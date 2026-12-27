@@ -8,21 +8,11 @@ function sweepDrills(why) { try { const r = require('./_drill').sweep({ minAgeMi
 // documents.test.js يعمل كتدريب: يجب تشغيله من نسخة الكود داخل domains/test.diziel.app/ (وإلا يرجع كود 2 ويُعدّ «متخطّى» لا نجاحًا).
 // 2026-12-22 (أمر main): SKIP مش نجاح. المسار الغلط = فشل صريح، وصفر فحوص = فشل صريح.
 // 2026-12-22 (أمر main): التدريب يبدأ من نسخة حقيقية منضّفة (548 جدول) مش مجلد فاضي (82).
-const { spawnSync, spawn } = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 const { countMarks, summarize } = require('./_marks');   // HARNESS-ENGLISH-OK-MARKERS + RUNALL-SUMMARIZE-REPORT (مرحلة ١: قياس بس، مش حكم)
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
 const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
-// BOOT-GATE-1227: السيرفر بيقوم بدري (قبل الزرع) عشان البوابة تقيس جاهزيته زي برود قبل أي تيست.
-const _bgPort = 4100 + Math.floor(Math.random() * 800);
-const _bgLog = '/tmp/boot-gate-' + process.pid + '.log';
-let _bg = null;
-try {
-  const _bgDrill = require('./_drill').mk('bootgate-');
-  try { const _t = require('./_drillseed').ensureTemplate({}).template; if (_t) fs.copyFileSync(path.join(_t, 'app.db'), path.join(_bgDrill, 'app.db')); } catch (e) { }
-  const _fd = fs.openSync(_bgLog, 'a');
-  _bg = spawn(process.execPath, ['server.js'], { cwd: path.join(dir, '..'), env: Object.assign({}, process.env, { PORT: String(_bgPort), DATA_DIR: _bgDrill, APP_ENV: 'dashboard' }), stdio: ['ignore', _fd, _fd] });
-} catch (e) { console.error('BOOT-GATE spawn error ' + (e && e.message)); }
 
 // 2026-12-23 (أمر main): التيست اللي بيفترض قاعدة فاضية بيعلنها في هيدره صراحةً:
 //   // needs: empty-db
@@ -124,9 +114,8 @@ process.on('exit', () => { printTotal(finished < files.length ? 'exit' : null); 
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { printTotal(sig); cleanup(sig); process.exit(130); });
 process.on('uncaughtException', (e) => { console.error('run-all: uncaught — ' + (e && e.message)); printTotal('uncaughtException'); cleanup('uncaughtException'); process.exit(1); });
 // BOOT-GATE-1227 (أمر محمد ٢٧ ديسمبر): ران على سيرفر مكسور يقع في ثانية بدل ساعة.
-{ const _chk = spawnSync(process.execPath, [path.join(dir, '_boot-gate.js'), '--check'], { stdio: 'inherit', timeout: 60000, env: Object.assign({}, process.env, { BOOT_GATE_PORT: String(_bgPort), BOOT_GATE_LOG: _bgLog }) });
-  try { if (_bg) _bg.kill('SIGKILL'); } catch (e) { }
-  if (!_chk || _chk.status !== 0) { console.error('BOOT-GATE FAILED'); process.exit(3); } }
+{ const _bg = spawnSync(process.execPath, [path.join(dir, '_boot-gate.js')], { stdio: 'inherit', timeout: 90000 });
+  if (!_bg || _bg.status !== 0) { console.error('BOOT-GATE FAILED'); process.exit(3); } }
 for (const f of files) {
   // كل اختبار ياخد DATA_DIR تدريب لوحده (restore-drill-<اسم> + .drill) وبيتمسح بعده
   let dd = null;
