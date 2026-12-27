@@ -62,16 +62,30 @@ function tablesFromDbjs() {
   return names;
 }
 
-// قاعدة مصدر حقيقية لو موجودة (قالب الدريل أو DZ_SRC_DB) — قراءة بس
-function tablesFromSource() {
-  const src = process.env.DZ_SRC_DB || '';
-  if (!src || !fs.existsSync(src)) return null;
+// مرجع ثابت من الريبو نفسه — مش من متغيّر بيئة.
+// قبل كده كان بياخد DZ_SRC_DB، والبوابة هي الوحيدة اللي بتصدّره، فالفحص التالت كان بيشتغل جوّه البوابة
+// ويتخطى لوحده: نفس الكوميت كان بيدي نتيجتين حسب مين شغّله. المرجع بقى هو نفس اللي قالب الدريل بيتبني منه:
+// test/prod-schema-1226.sql + الترحيلات — بيتعمل هنا في مجلد تدريل وبيتمسح بعده.
+function tablesFromReference() {
+  const dir = require('./_drill').mk('parity-ref');
+  const file = path.join(dir, 'reference.db');
   try {
-    const db = new DatabaseSync(src, { readOnly: true });
-    const names = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map((r) => r.name));
-    db.close();
-    return { file: src, tables: names };
-  } catch (e) { return null; }
+    const built = require('./_drillseed').buildFromSchema(file);
+    if (!built || !built.ok) {
+      console.log('parity: بناء القاعدة المرجعية فشل — ' + ((built && built.reason) || 'سبب غير معروف'));
+      return null;
+    }
+    const db = new DatabaseSync(file, { readOnly: true });
+    try {
+      const names = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all().map((r) => r.name));
+      return { file: 'test/prod-schema-1226.sql + migrations', tables: names };
+    } finally { db.close(); }
+  } catch (e) {
+    console.log('parity: المرجع مش مقروء — ' + String((e && e.message) || e));
+    return null;
+  } finally {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { console.error('parity: تنضيف ' + dir + ' فشل: ' + e.message); }
+  }
 }
 
 const S = tablesInSchema();
@@ -91,15 +105,15 @@ ok(D.size > 0, 'SCHEMA-MISSING-COLUMNS-29: db.js بيعمل جداول الكي�
 ok(notFromDbjs.length === 0, 'SCHEMA-MISSING-COLUMNS-29: db.js لوحده بيعمل كل جداول schema.sql — ناقص ' + notFromDbjs.length, notFromDbjs.slice(0, 10));
 console.log('   قايمة شغل (جداول في schema.sql مش من db.js): ' + notFromDbjs.length + ' — أول ١٠: ' + notFromDbjs.slice(0, 10).join(', '));
 
-// ٣) لو فيه قاعدة مصدر: كل جدول فيها لازم يكون في schema.sql (ده الفرق الحقيقي اللي بيوجع)
-const SRC = tablesFromSource();
+// ٣) المرجع (سكيما برود + الترحيلات): كل جدول فيه لازم يكون في schema.sql — ده الفرق الحقيقي اللي بيوجع
+const SRC = tablesFromReference();
 if (!SRC) {
-  console.log('NOTE: مفيش قاعدة مصدر (DZ_SRC_DB) — الفحص التالت اتخطى؛ الفحوصات ١ و٢ اشتغلوا. (مش SKIP للملف — الكاونتر بياخد أي سطر SKIP كحكم.)');
+  ok(false, 'SCHEMA-MISSING-COLUMNS-29: القاعدة المرجعية (prod-schema-1226 + الترحيلات) اتبنت — الفحص التالت لازم يتقاس مش يتخطى');
 } else {
   const absent = [...SRC.tables].filter((t) => !S.has(t));
-  ok(absent.length === 0, 'SCHEMA-MISSING-COLUMNS-29: كل جدول في القاعدة الحقيقية موجود في schema.sql (' + SRC.tables.size + ' جدول)', absent.slice(0, 20));
+  ok(absent.length === 0, 'SCHEMA-MISSING-COLUMNS-29: كل جدول في القاعدة المرجعية موجود في schema.sql (' + SRC.tables.size + ' جدول)', absent.slice(0, 20));
 }
 
-console.log('\nschema-parity: schema.sql=' + S.size + ' · من schema.sql=' + B.size + ' · db.js=' + D.size + ' · ناقص من db.js=' + notFromDbjs.length + (SRC ? (' · القاعدة الحقيقية=' + SRC.tables.size) : ''));
+console.log('\nschema-parity: schema.sql=' + S.size + ' · من schema.sql=' + B.size + ' · db.js=' + D.size + ' · ناقص من db.js=' + notFromDbjs.length + (SRC ? (' · المرجع=' + SRC.tables.size) : ' · المرجع=فشل'));
 console.log('\nschema-parity: ' + pass + ' ناجح، ' + fail + ' فاشل');
 process.exit(fail ? 1 : 0);
