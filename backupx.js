@@ -35,8 +35,13 @@ const log = (user, dest, ok, bytes, sha, note, name, counts, fp) => D.db.prepare
 // بصمة المحتوى: هاش لصفوف الجداول الفعلية (من غير الجلسات والتدقيق وسجلات النسخ وأجهزة الدخول). لأن الملف المشفر بيتغير كل مرة (ملح عشوائي) فالمقارنة بتتم على المحتوى. قرار المالك 51265574 عبر Main: ممنوع تكرار نسخة مطابقة
 const cairoT = (iso) => { try { const f = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date(iso)).reduce((o, x) => (o[x.type] = x.value, o), {}); return `${f.year}-${f.month}-${f.day} ${f.hour === '24' ? '00' : f.hour}:${f.minute}`; } catch { return String(iso).slice(0, 16); } };
 const FP_SKIP = /^(sqlite_|audit$|backup_|sessions$|trusted_devices$|login_otp$|push_|blocked_devices$|device_|registered_devices$|sec_|landing_|rate_|login_)/;
+// 2026-12-27 (قرار main): بصمة ناقصة ممنوع تمنع نسخة. لو أي جدول اتخطى، البصمة ترجع null صريح
+// (findDup بتتعامل معاها كنسخة جديدة) ونسجّل تحذير واحد باسم الجداول. النسخ نفسه مايفشلش بسبب البصمة.
 function fingerprint() { const h = crypto.createHash('sha256'); const ts = D.db.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name").all().map(r => r.name).filter(n => !FP_SKIP.test(n));
-  for (const t of ts) { h.update('\n#' + t + '\n'); try { const q = t === 'users' ? 'SELECT id,username,name,role,active,email,employee,hr_officer FROM users ORDER BY id' : `SELECT * FROM "${t}" ORDER BY rowid`; for (const r of D.db.prepare(q).iterate()) h.update(JSON.stringify(r) + '\n'); } catch { } } return h.digest('hex'); }
+  const skipped = [];
+  for (const t of ts) { h.update('\n#' + t + '\n'); try { const q = t === 'users' ? 'SELECT id,username,name,role,active,email,employee,hr_officer FROM users ORDER BY id' : `SELECT * FROM "${t}" ORDER BY rowid`; for (const r of D.db.prepare(q).iterate()) h.update(JSON.stringify(r) + '\n'); } catch (e) { skipped.push(t); } }
+  if (skipped.length) { try { console.warn('BACKUP_FP_SKIPPED tables=' + skipped.length + ' ' + skipped.join(',')); } catch (e) { } return null; }
+  return h.digest('hex'); }
 function findDup(fp, kind) { const rows = D.db.prepare("SELECT ts,name,dest FROM backup_log WHERE ok=1 AND fp=? ORDER BY id DESC LIMIT 20").all(fp); for (const r of rows) { const auto = /^Diziel-backup-auto-/.test(r.name || ''); if (kind === 'auto' ? !auto : (auto || r.dest !== kind)) continue; if (r.dest === 'server' && !fs.existsSync(path.join(DIR, r.name))) continue; return { name: r.name, at: r.ts }; } return null; }
 const SUPER = () => String(process.env.DIZIEL_SUPERADMIN || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean);   // لو محدد: النسخ للمالك (السوبر أدمن) بالاسم فقط. لو غير محدد: أي أدمن (حتى دور السوبر أدمن)
 D.db.exec('CREATE TABLE IF NOT EXISTS owner_accounts (username TEXT PRIMARY KEY, decision_txt TEXT, set_by TEXT, at TEXT)');
