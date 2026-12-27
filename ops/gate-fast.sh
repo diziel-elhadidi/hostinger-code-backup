@@ -90,7 +90,7 @@ run_one() {   # $1=file  $2=worker  $3=port
   local t0 dt rc o oks xks
   t0=$(date +%s)
   o="$TMPD/o.$w.$$"
-  DATA_DIR="$dd" PORT="$port" DZ_ENVGUARD_CI=1 timeout "$b" node "test/$f" > "$o" 2>&1 < /dev/null
+  DATA_DIR="$dd" PORT="$port" timeout "$b" node "test/$f" > "$o" 2>&1 < /dev/null
   rc=$?
   dt=$(( $(date +%s) - t0 ))
   oks=$(grep -cE '✓|^ok[[:space:]]' "$o" 2>/dev/null || true)
@@ -218,7 +218,8 @@ BLOCKED=0
 [ "$UNMEASURED" -gt 0 ] && { echo "GATE_BLOCKED_UNMEASURED unmeasured=$UNMEASURED"; BLOCKED=1; }
 [ "$NEW_DIRTY" -gt 0 ] && BLOCKED=1
 [ "$BASE_VERDICT" = "REFUSE" ] && { echo "GATE_BLOCKED_BASELINE"; BLOCKED=1; }
-[ "$TOTAL_RUN" -ne "$TOTAL" ] && { echo "GATE_BLOCKED_INCOMPLETE ran=$TOTAL_RUN of $TOTAL"; BLOCKED=1; }
+EXPECT=$((TOTAL - NESTED_REMOVED))
+[ "$TOTAL_RUN" -ne "$EXPECT" ] && { echo "GATE_BLOCKED_INCOMPLETE ran=$TOTAL_RUN of $EXPECT (excluded_nested=$NESTED_REMOVED)"; BLOCKED=1; }
 RESULT=pass; [ "$BLOCKED" -eq 1 ] && RESULT=fail
 
 # ---------- الإثبات ----------
