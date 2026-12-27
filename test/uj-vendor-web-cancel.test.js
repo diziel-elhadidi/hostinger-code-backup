@@ -117,7 +117,7 @@ const now = D.now();
   const P = require(path.join(ROOT, 'portal'));
   const fresh = { status: 'قيد التسعير', created_at: new Date().toISOString(), now: Date.now() };
   const rFresh = P.cancelRule(fresh);
-  ok(rFresh.ok === true && rFresh.minutes_left >= 0, 'UJ-CLIENT-15 · الطلب الجديد بيتلغي ذاتيًا خلال فترة السماح', JSON.stringify(rFresh));
+  ok(rFresh.ok === true && rFresh.minutes_left === 10 && rFresh.left_ms > 9 * 60000, 'UJ-CLIENT-15 · الطلب الجديد بيتلغي ذاتيًا والمتبقي = مهلة الإلغاء ١٠ دقايق بالظبط', JSON.stringify(rFresh));
   const old = P.cancelRule({ status: 'قيد التسعير', created_at: new Date(Date.now() - 11 * 60000).toISOString() });
   ok(old.ok === false && old.reason === 'window' && /واتساب/.test(old.error), 'UJ-CLIENT-15 · بعد ١٠ دقايق مفيش إلغاء ذاتي — بيحوّله للواتساب', old.reason);
   const trip = P.cancelRule({ status: 'قيد التسعير', created_at: new Date().toISOString(), has_open_trip: true });

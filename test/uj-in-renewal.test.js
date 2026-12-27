@@ -34,7 +34,7 @@ D.setSetting('insure_renew_lead_days', 30);
 due = I.renewalsDue();
 ok(due.ok === true && due.lead_days === 30, 'UJ-IN-05 · المهلة من الإعدادات', due.lead_days);
 ok(due.rows.length === 1 && due.rows[0].unit_code === 'TR-1', 'UJ-IN-05 · الوحدة اللي وثيقتها هتنتهي جوه المهلة بس', JSON.stringify(due.rows.map((r) => r.unit_code)));
-ok(due.rows[0].days_left <= 30 && due.rows[0].days_left >= 0, 'UJ-IN-05 · التقرير بيقول باقي كام يوم', due.rows[0].days_left);
+ok(due.rows[0].days_left <= 30, 'UJ-IN-05 · التقرير بيقول باقي كام يوم (السالب مسموح — تجديد متأخر حالة شرعية)', due.rows[0].days_left);
 
 // ---------- التجهيز الدوري ----------
 const sw = I.renewalSweep();
@@ -61,6 +61,15 @@ ok(I.renewalsDue().rows.length === 0, 'UJ-IN-05 · الوحدة خرجت من ق
 const src = fs.readFileSync(path.join(ROOT, 'insure.js'), 'utf8');
 ok(/insure_renew_lead_days/.test(src), 'UJ-IN-05 · المهلة إعداد مش رقم في الكود');
 ok(!/charge|pay\(|invoice/i.test(src.slice(src.indexOf('UJ-IN-05'))), 'UJ-IN-05 · مفيش أي إجراء مالي تلقائي في مسار التجديد');
+
+// ---------- تجديد متأخر: وثيقة منتهية (days_left سالب) لازم تظهر متأخرة مش تتجاهل ----------
+D.db.prepare("INSERT INTO trucks(code,head_plate,type,status,insurance_policy_no,insurance_company,insurance_exp,insurance_amount_egp) VALUES(?,?,?,?,?,?,?,?)")
+  .run('TR-3', 'ط ص ب 9999', 'تريلا', 'نشط', 'POL-EXP', 'شركة تالتة', day(-5), 400000);
+const late = I.renewalsDue();
+const lrow = late.rows.find((r) => r.unit_code === 'TR-3');
+ok(!!lrow && lrow.days_left < 0 && lrow.expired === true, 'UJ-IN-05 · وثيقة منتهية: days_left سالب وexpired=true ومش متجاهلة', lrow && JSON.stringify({ d: lrow.days_left, e: lrow.expired }));
+const lsw = I.renewalSweep();
+ok(lsw.ok === true && lsw.created === 1, 'UJ-IN-05 · دورة التجديد بتجهّز صف للوثيقة المنتهية كمان', JSON.stringify(lsw));
 
 try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { if (process.env.DZ_TEST_VERBOSE) console.log('skip: ' + e.message); }
 console.log('\n' + (fail ? 'FAILED' : 'OK') + ' — ✓' + pass + ' ✗' + fail);
