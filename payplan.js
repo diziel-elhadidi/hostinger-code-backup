@@ -53,8 +53,11 @@ function ensure() {
   // شرط السداد القياسي ١٠/٥٠/٤٠ — صف واحد نشط لو مفيش
   try {
     const n = D.db.prepare("SELECT COUNT(*) n FROM contract_pay_terms WHERE COALESCE(active,0)=1").get().n;
-    if (!n) { const P0 = pcts(); D.db.prepare("INSERT INTO contract_pay_terms(party_code,code,name,deposit_pct,after_load_pct,before_unload_pct,active,notes,created_at,updated_at) VALUES(NULL,?,'القياسي',?,?,?,1,?,?,?)")
-      .run('STD-' + P0.deposit + '-' + P0.on_arrival + '-' + P0.before_unload, P0.deposit, P0.on_arrival, P0.before_unload, 'النسب من إعدادات paysched (قرار محمد 2026-12-21)', D.now(), D.now()); }
+    // PAYSCHED-ONE-BASE (ترحيل contract_pay_terms): العمود party_code في سكيما الإنتاج NOT NULL (schema.sql:492)،
+    //   فإدخال الصف القياسي بـNULL كان بيفشل في صمت (NOT NULL constraint failed) والشرط القياسي مايتسجلش خالص.
+    //   الحل: الصف القياسي بيتكتب بـ'' (عام لكل الأطراف) — والقراءة بتعتبر NULL و'' نفس الحاجة.
+    if (!n) { const P0 = pcts(); D.db.prepare("INSERT INTO contract_pay_terms(party_code,code,name,deposit_pct,after_load_pct,before_unload_pct,active,notes,created_at,updated_at) VALUES(?,?,'القياسي',?,?,?,1,?,?,?)")
+      .run('', 'STD-' + P0.deposit + '-' + P0.on_arrival + '-' + P0.before_unload, P0.deposit, P0.on_arrival, P0.before_unload, 'النسب من إعدادات paysched (قرار محمد 2026-12-21)', D.now(), D.now()); }
   } catch (e) { process.stderr.write('payplan init: ' + (e && e.message) + '\n'); }   // 2026-12-21: فشل التهيئة كان بيختفي في صمت
   _ready = true;
 }
@@ -80,13 +83,20 @@ function planFor(opCode) {
   try { op = D.db.prepare('SELECT * FROM operations WHERE code=?').get(code); }
   catch (e) { require('./gatefail').throwGate('payplan.planFor.op', e, { op: code }, 409); }
   if (!op) return [];
-  const total = tripTotal(op);
+  // PAYSCHED-ONE-BASE (قرار محمد ٢٥ ديسمبر): أساس واحد للنظام كله — نفس أساس paysched.schedule
+  //   (pricelayer: السعر + الخدمة + الإداري)، مش agreed_price الخام. قبل كده الجدول كان بيحسب من
+  //   tripTotal(op) والبوابة/الجدول بيعرضوا أساس تاني، فالعميل يشوف جدول سداد أصغر من اللي عليه.
+  //   الدفعات نفسها بتتاخد من paysched (آخر دفعة بتمتص فرق التقريب) فالمجموع = الإجمالي بالقرش.
+  let S = null;
+  try { const ofr = op.offer ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(op.offer)) : null; S = ofr ? PS.schedule(ofr) : null; } catch (e) { S = null; }
+  const total = S && S.total > 0 ? r2(S.total) : tripTotal(op);
+  const partOf = (k) => (S && S.parts ? (S.parts.find((x) => x.key === (k === 'on_arrival' ? 'after_load' : k)) || null) : null);
   const ins = D.db.prepare('INSERT INTO dz_trip_payplan(op_code,seq,key,label,pct,amount,due_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
   const start = String(op.start_date || op.load_date || '').slice(0, 10);
   const dueAt = (k) => (start ? start + 'T00:00:00' : null);
   const seqs = [['deposit', 1], ['on_arrival', 2], ['before_unload', 3]];
   const P = pcts();
-  D.tx(() => { for (const [k, s] of seqs) ins.run(code, s, k, labelOf(k, P[k]), P[k], r2(total * P[k] / 100), dueAt(k), ST.due, now(), now()); });
+  D.tx(() => { for (const [k, s] of seqs) { const pt = partOf(k); const amt = pt && pt.amount != null ? r2(pt.amount) : r2(total * P[k] / 100); ins.run(code, s, k, labelOf(k, P[k]), P[k], amt, dueAt(k), ST.due, now(), now()); } });
   return D.db.prepare('SELECT * FROM dz_trip_payplan WHERE op_code=? ORDER BY seq').all(code);
 }
 function mark(id, status, opts) {
