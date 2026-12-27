@@ -8,3 +8,5 @@
 ops-smoke.test.js|ENV_NO_LIVE_SERVER|رسالة التيست نفسها: «فشل عند: /api/version · /api/health · / · /staff/ · /client/» و«/api/health رجّع 000 (متوقع 200)» — التيست بيضرب سيرفر حي على 127.0.0.1 ومفيش سيرفر شغال جوه نسخة البوابة
 uj-load-23-verify-page.test.cjs|ENV_LOOPBACK_BLOCKED|نص التيست نفسه: «SKIP: البيئة دي بتمنع الاتصال على 127.0.0.1 — صفحة التحقق مش قابلة للاختبار»
 uj-ci-01.test.cjs|ENV_NO_LIVE_SERVER|مخرجات التيست نفسها: «FAIL فحص الصحة — /api/health رجّع 000 (متوقع 200) | FAIL الصفحة الرئيسية — / رجّع 000 (متوقع 200)» على http://127.0.0.1:33729
+otp-binding.test.js|ENV_LOOPBACK_BLOCKED|نص التيست: «SKIP: البيئة دي بتمنع الاتصال على 127.0.0.1 — كود الدخول otp-binding مش قابل للاختبار هنا (شغّله على CI أو جهاز بيسمح باللوكال)»
+wp06-projects.test.js|ENV_LOOPBACK_BLOCKED|نص التيست: «SKIP: البيئة دي بتمنع الاتصال على 127.0.0.1 — بوابة المشاريع مش قابل للاختبار هنا (شغّله على CI أو جهاز بيسمح باللوكال)»
