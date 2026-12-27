@@ -1,3 +1,4 @@
+const AP = require('./approval');
 // TEST-FILTER-ALL: محرك الحساب بيقرا سجلات بالكود (WHERE code IN) — قرار إظهار/إخفاء الصفوف التجريبية للشاشات اللي بتعرض، مش للحساب
 const NM = require('./names');
 const AS = require('./approvalstate');   // حالة الاعتماد ومستحقيتها — مصدر واحد
@@ -237,7 +238,7 @@ function computeAll(opts) {
   // ---- المقطورات وربطها بالقاطرات ----
   const trl = by(R.trailers); const trlTruck = new Map(); for (const t of R.trucks) if (t.trailer && !trlTruck.has(t.trailer)) trlTruck.set(t.trailer, t);
   for (const x of R.trailers) { x.dims = [x.len_m, x.width_m, x.height_m].some(v => !blank(v)) ? [x.len_m, x.width_m, x.height_m].map(v => blank(v) ? '؟' : String(+v)).join(' × ') + ' م' : ''; const sp = par.get(x.supplier); x.supplier_name = sp ? sp.name : (x.supplier ? 'كود غير موجود' : ''); x.supplier_name_en = sp ? (sp.name_en || '') : ''; const ow = par.get(x.owner); x.owner_name = ow ? ow.name : (x.owner ? 'كود غير موجود' : ''); x.owner_name_en = ow ? (ow.name_en || '') : ''; const tk = trlTruck.get(x.code); x.truck = tk ? tk.code : ''; x.truck_plate = tk ? tk.head_plate : '';
-    const ds = [x.license_exp, x.insurance_exp].filter(v => !blank(v)).sort(); x.days_left = ds.length ? dayDiff(ds[0], today) : null; x.license_status = !ds.length ? 'غير مسجل' : x.days_left < 0 ? 'منتهي' : x.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري'; x.approval = x.approval || 'معتمد'; }
+    const ds = [x.license_exp, x.insurance_exp].filter(v => !blank(v)).sort(); x.days_left = ds.length ? dayDiff(ds[0], today) : null; x.license_status = !ds.length ? 'غير مسجل' : x.days_left < 0 ? 'منتهي' : x.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري'; x.approval = AP.of(x); }
   // ---- trucks ----
   const _docsMap = (() => { try { return require('./docsgate').loadAll(); } catch (e) { return new Map(); } })();
   const _docsGate = (() => { try { return require('./docsgate'); } catch (e) { console.error('compute docsgate load: ' + (e && e.message)); return null; } })();
@@ -255,7 +256,7 @@ function computeAll(opts) {
     t.license_status = !t.nearest_exp ? 'غير مسجل' : t.days_left < 0 ? 'منتهي' : t.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري';
     const trailer = /تريلا|جرار/.test(String(t.type || ''));   // 2026-12-15 (قرار محمد): تريلا وجرار لازم مقطورة مربوطة — من غيرها العربية ناقصة
     t.missing = ['type', 'status', 'brand', 'year', 'chassis', 'motor', 'tons', 'supplier', 'head_exp', 'insurance_exp', 'ops_emp'].filter(k => blank(t[k])).length + (trailer ? ['trailer', 'trailer_exp'].filter(k => blank(t[k])).length : 0);
-    t.completeness = t.missing === 0 ? 'مكتمل' : `ناقص (${t.missing})`; t.approval = t.approval || 'معتمد';
+    t.completeness = t.missing === 0 ? 'مكتمل' : `ناقص (${t.missing})`; t.approval = AP.of(t);
     { const _st = _docsGate ? _docsGate.stateFrom(_docsMap.get(t.code) || [], t) : null;
       t.docs_status_code = _st ? _st.status_code : '';
       t.docs_state = _st ? _st.label.ar : '';
@@ -271,7 +272,7 @@ function computeAll(opts) {
     const dl = blank(d.license_exp) ? null : dayDiff(d.license_exp, today);
     d.license_status = dl === null ? 'غير مسجل' : dl < 0 ? 'منتهية' : dl <= S.alert_days ? 'تنتهي قريباً' : 'سارية';
     d.missing = ['national_id', 'phone', 'license_no', 'license_class', 'license_exp', 'status'].filter(k => blank(d[k])).length;
-    d.completeness = d.missing === 0 ? 'مكتمل' : `ناقص (${d.missing})`; d.approval = d.approval || 'معتمد';
+    d.completeness = d.missing === 0 ? 'مكتمل' : `ناقص (${d.missing})`; d.approval = AP.of(d);
   }
   //   ---- العُهد والعجز: مجموع العُهد السارية والعجز المعتمد لكل نقلة (هو الذي يُخصم في حسابها) ----
   const custC = new Map(), custS = new Map(), shC = new Map(), shS = new Map(), custW = new Map(); const addTo = (m, k, v) => { if (N(v)) m.set(k, round2((m.get(k) || 0) + N(v))); };
@@ -506,7 +507,7 @@ function computeAll(opts) {
     f.client_name = cl ? cl.name : ld ? ld.name : (f.client ? 'كود غير موجود' : ''); f.client_type = cl ? cl.type : ld ? 'عميل محتمل' : ''; f.client_appr = cl ? (cl.approval || 'معتمد') : ''; f.sales_name = se ? se.name : '';
     f.total = blank(f.trucks_needed) || blank(f.price) ? null : round2(N(f.trucks_needed) * N(f.price)); f.ops_count = oc;
     f.det_terms = detTerms(f); f.det_terms_s = detTerms(f, 's'); f.calc_terms = calcTerms(f);
-    f.approval = f.approval || 'معتمد';
+    f.approval = AP.of(f);
     // فاتورة أمر الشغل: أول ما العرض يتحول لأمر شغل (تم الاتفاق ومعتمد) بتنزل في كشف العميل بإجمالي (الشاحنات × سعر الشاحنة). كل نقلة بتتفتح بتاخد مكان شاحنة بفاتورتها الفعلية،
     //   فالمتبقي هنا = الشاحنات التي لم تُنفَّذ بعد (لا شيء يُحسب مرتين). النقلة الملغاة تخرج من الفاتورة. الإيجار بفاتورة كل شهر له فواتيره، فلا يدخل هنا. السعر قبل الضريبة
     { const need = N(f.trucks_needed) > 0 ? N(f.trucks_needed) : 1; const _fops = (opsByOffer.get(f.code) || []); const taken = _fops.filter(o => o._due).length;   // 2026-12-14 (أمر المالك): النقلة الملغاة لا تأكل مكانًا — العربية تلغي وتفتح مكانها
@@ -525,7 +526,7 @@ function computeAll(opts) {
   const woByClient = new Map(); for (const f of R.offers) if (f.wo_inv) pushTo(woByClient, f.client, f);   // فواتير أوامر العمل (الشاحنات التي لم تُنفَّذ بعد)
   for (const p of R.parties) {
     const lg = ledByParty.get(p.code) || []; const se = emp.get(p.sales_emp); const isCl = String(p.type || _noteNoType(p)).startsWith('عميل');
-    p.sales_name = se ? se.name : ''; p.approval = p.approval || 'معتمد';   // السجلات القديمة قبل نظام الموافقات معتمدة
+    p.sales_name = se ? se.name : ''; p.approval = AP.of(p);   // APPROVAL-DEFAULT-1227: القديم اتثبت في البيانات بالترحيل، والجديد بانتظار الموافقة
     if (isCl && !p.tax_class) p.tax_class = p.type === 'عميل باطن' ? 'مقاول' : 'شركة';
     // المستحق = القيم النهائية لنقلات الطرف + أي مستحقات يدوية غير مرتبطة بنقلة. المدفوع = الدفعات.
     const mineT = ((isCl ? dueByClient : dueBySupplier).get(p.code) || []).slice().sort((a, b) => (a.start_date || '').localeCompare(b.start_date || '') || a.id - b.id);

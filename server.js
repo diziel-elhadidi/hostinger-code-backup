@@ -1,4 +1,5 @@
 'use strict';
+const AP = require('./approval');
 function ssoKeyPath() {   // 2026-12-11: مسار مفتاح البوابة — HOME غير مضمون في بيئة الاستضافة
   const os = require('node:os');
   const cands = [process.env.DIZIEL_SSO_KEY, path.join(os.homedir(), 'ops-shared', 'sso.key'), '/home/u203575446/ops-shared/sso.key'];
@@ -2867,7 +2868,7 @@ function pillsBody(u) {
     if (SC.top(u) || u.lead || u.hr_officer) { const n = HR.pendingCount(u); if (n) out.leaves = n; }   // طلبات إجازة مستنية موافقته
     if (QT.caps(u)) out.quotes = QT.count(u);
     if (can('offers') && can('operations') && E.operations.create.includes(u.role)) { const by = new Map(); for (const o of rows('operations')) by.set(o.offer, (by.get(o.offer) || 0) + 1);
-      out.workorders = rows('offers').filter(f => f.status === 'تم الاتفاق' && (f.approval || 'معتمد') === 'معتمد' && (+f.trucks_needed > 0 ? +f.trucks_needed : 1) > Math.max(by.get(f.code) || 0, +f.ops_count || 0)).length; }
+      out.workorders = rows('offers').filter(f => f.status === 'تم الاتفاق' && AP.isApproved(f) && (+f.trucks_needed > 0 ? +f.trucks_needed : 1) > Math.max(by.get(f.code) || 0, +f.ops_count || 0)).length; }
     if (boss) put('custody', cnt('custody', x => x.state === 'بانتظار الاعتماد'));
     if (can('operations') && (boss || apOps)) { const ops = rows('operations'); out.operations = (boss ? ops.filter(o => o.settle_status === 'جاهز للتسوية').length : 0) + (apOps ? ops.filter(o => o.det_status === 'بانتظار الاعتماد').length : 0) + ops.filter(o => o._qty_wait).length; }
     if (can('rent_bills')) { const n = (boss ? cnt('rent_bills', x => x.state === M.RB_WAIT) : 0) + (E.rent_bills.create.includes(u.role) && can('operations') ? rows('operations').filter(o => o.rent_status === M.RENT_DUE).length : 0); put('rent_bills', n); }

@@ -418,6 +418,17 @@ function migrate() {
   if (ao.has('c_vat_rate')) db.prepare('UPDATE operations SET c_vat_rate=? WHERE c_vat_rate IS NULL').run(+getSettings().vat_rate);   // النقلات الموجودة تحتفظ بنسبة الضريبة الحالية
   // النقلات المسلَّمة قبل نظام التسوية تُعتبر معتمدة للصرف كما كانت (حتى لا تتغير أرصدة الموردين عند الترقية)
   if (ao.has('settled')) db.exec(`UPDATE operations SET settled='نعم', settled_by='تحويل تلقائي', settled_at=COALESCE(delivery_date, start_date) WHERE status IN ('تم التسليم','مقفلة مالياً') AND (approval IS NULL OR approval='معتمد')`);
+  // APPROVAL-DEFAULT-1227 (قرار محمد ٢٢ و٢٥ ديسمبر ٢٠٢٦): أي سجل من غير موافقة متحددة كان الكود
+  // بيعتبره «معتمد» ضمنيًا. الافتراضي في الكود بقى «بانتظار الموافقة»، والاعتماد الضمني القديم
+  // بيتثبت في البيانات مرة واحدة هنا — عشان مفيش سجل كان شغالًا بيفقد اعتماده بالترقية.
+  if (!db.prepare("SELECT 1 FROM settings WHERE k='approval_default_1227'").get()) {
+    const _per = {}; let _tot = 0;
+    for (const _t of ['operations', 'trucks', 'drivers', 'parties', 'offers', 'trailers']) {
+      try { const _r = db.prepare('UPDATE "' + _t + '" SET approval=' + String.fromCharCode(39) + 'معتمد' + String.fromCharCode(39) + ' WHERE approval IS NULL OR TRIM(approval)=' + String.fromCharCode(39) + String.fromCharCode(39)).run(); _per[_t] = _r.changes || 0; _tot += _per[_t]; } catch (e) { _per[_t] = -1; }
+    }
+    db.prepare("INSERT OR REPLACE INTO settings(k,v) VALUES('approval_default_1227',?)").run(JSON.stringify(_tot));
+    try { audit('system', 'approval_default_backfill', 'settings', 'approval_default_1227', _per); } catch (e) {}
+  }
   // الفواتير اليدوية القديمة بدون نسبة ضريبة تحتفظ بالنسبة الحالية (تغيير الإعدادات بعدين لا يعيد تسعيرها)
   if ((added.ledger || new Set()).has('void')) db.prepare("UPDATE ledger SET vat_rate=? WHERE vat_rate IS NULL AND type IN ('فاتورة عميل','فاتورة مورد')").run(+getSettings().vat_rate);
   // طبقة البيع 2026-12-10: نوع كل قائمة (تكلفة / سعر نهائي) + مؤشر السولار + مفاتيح النسب في الإعدادات
