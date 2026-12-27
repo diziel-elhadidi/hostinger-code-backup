@@ -3839,14 +3839,26 @@ const SETTINGS_NOT_SAVED = [];
     let _paySchedSaved = null;
     if ('pay_sched' in b) {   // قرار محمد 2026-12-21: جدول السداد للمالك وحده — ١٠٪ حجز · ٥٠٪ تحميل · ٤٠٪ تفريغ
       if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'pay_sched_denied', 'settings', 'pay_sched', { role: u.role }); } catch (e) {} throw forbid('جدول السداد للمالك فقط'); }
-      const v = b.pay_sched || {}; const g = (k, d) => { const x = numIn(v[k]); return Number.isFinite(x) && x >= 0 ? x : d; };
-      const dep = g('deposit', 10), lo = g('after_load', 50), un = g('before_unload', 40);
+      const v = b.pay_sched || {};
+      // SETTINGS-NAN-SILENT-DEFAULT: أي قيمة مش رقم كانت بترجع الافتراضي في السكوت — {deposit:'عشرة'}
+      //   بيتحفظ ١٠ ويرد ٢٠٠ «تم». دلوقتي: الغياب وحده بياخد الافتراضي، وأي قيمة مكتوبة لازم تكون رقم.
+      const g = (k, d) => { const raw = v[k]; if (raw == null || String(raw).trim() === '') return d; const x = numIn(raw); if (!Number.isFinite(x) || x < 0) throw bad('جدول السداد: ' + k + ' لازم يكون رقم من ٠ لـ ١٠٠ — مفيش أي حاجة اتغيرت.'); return x; };
+      // SETTINGS-DEFAULTS-DUPLICATED-3842: الافتراضي من مكانه الوحيد meta.DEFAULT_SETTINGS (زي paysched.js:9)،
+      //   مش ١٠/٥٠/٤٠ مكتوبة هنا تاني — قبل كده تغيير الافتراضي من مكانه الصح ماكانش بيوصل للراوت.
+      const _D0 = (() => { try { return require('./meta').DEFAULT_SETTINGS || {}; } catch (e) { return {}; } })();
+      const _dflt = (k, fb) => { const x = numIn(_D0[k]); return Number.isFinite(x) ? x : fb; };
+      const dep = g('deposit', _dflt('pay_sched_deposit', 10)), lo = g('after_load', _dflt('pay_sched_after_load', 50)), un = g('before_unload', _dflt('pay_sched_before_unload', 40));
       if (Math.abs(dep + lo + un - 100) > 1e-9) throw bad('مجموع جدول السداد لازم ١٠٠٪ (حجز + تحميل + تفريغ)');
       const cur = D.getSettings();
-      try { D.db.prepare('CREATE TABLE IF NOT EXISTS pay_sched_history (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, by_user TEXT, deposit REAL, after_load REAL, before_unload REAL, note TEXT)').run(); } catch (e) {}
-      try { D.db.prepare('INSERT INTO pay_sched_history(at,by_user,deposit,after_load,before_unload,note) VALUES(?,?,?,?,?,?)').run(D.now(), u.username, cur.pay_sched_deposit == null ? null : +cur.pay_sched_deposit, cur.pay_sched_after_load == null ? null : +cur.pay_sched_after_load, cur.pay_sched_before_unload == null ? null : +cur.pay_sched_before_unload, 'قبل التغيير'); } catch (e) {}
-      D.setSetting('pay_sched_deposit', dep); D.setSetting('pay_sched_after_load', lo); D.setSetting('pay_sched_before_unload', un);
-      D.audit(u.username, 'pay_sched_set', 'settings', 'pay_sched', { deposit: dep, after_load: lo, before_unload: un });
+      // SETTINGS-NO-TRANSACTION-3844: التاريخ + المفاتيح التلاتة + التدقيق في معاملة واحدة —
+      //   فشل في النص كان بيسيب عربون جديد وتحميل قديم (حالة جزئية) وصف تاريخ لمعاملة فشلت.
+      // SETTINGS-CREATE-TABLE-IN-ROUTE-3849: الجدول بقى في schemafix، مش هنا.
+      // PAY_SCHED_HISTORY-STORES-OLD-VALUES: بنسجّل القديم والجديد مع بعض.
+      D.tx(() => {
+        D.db.prepare('INSERT INTO pay_sched_history(at,by_user,deposit,after_load,before_unload,new_deposit,new_after_load,new_before_unload,note) VALUES(?,?,?,?,?,?,?,?,?)').run(D.now(), u.username, cur.pay_sched_deposit == null ? null : +cur.pay_sched_deposit, cur.pay_sched_after_load == null ? null : +cur.pay_sched_after_load, cur.pay_sched_before_unload == null ? null : +cur.pay_sched_before_unload, dep, lo, un, 'قبل التغيير');
+        D.setSetting('pay_sched_deposit', dep); D.setSetting('pay_sched_after_load', lo); D.setSetting('pay_sched_before_unload', un);
+        D.audit(u.username, 'pay_sched_set', 'settings', 'pay_sched', { deposit: dep, after_load: lo, before_unload: un });
+      });
       // SETTINGS-EARLY-RETURN-3849: كان هنا `return send(...)` — أي PUT فيه pay_sched كان بيرجع 200
       //   ويسقط كل مفتاح إعداد بعد البلوك ده (تأمين المالك، عمولة الوكيل، معاملات العربيات، حد اعتماد القيود…)
       //   من غير أي رسالة. بنكمل لباقي المفاتيح والرد بيطلع من آخر الهاندلر مرة واحدة.
