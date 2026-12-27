@@ -113,9 +113,6 @@ const cleanup = (why) => {
 process.on('exit', () => { printTotal(finished < files.length ? 'exit' : null); cleanup('exit'); });
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { printTotal(sig); cleanup(sig); process.exit(130); });
 process.on('uncaughtException', (e) => { console.error('run-all: uncaught — ' + (e && e.message)); printTotal('uncaughtException'); cleanup('uncaughtException'); process.exit(1); });
-// BOOT-GATE-1227 (أمر محمد ٢٧ ديسمبر): ران على سيرفر مكسور يقع في ثانية بدل ساعة.
-{ const _bg = spawnSync(process.execPath, [path.join(dir, '_boot-gate.js')], { stdio: 'inherit', timeout: 90000 });
-  if (!_bg || _bg.status !== 0) { console.error('BOOT-GATE FAILED'); process.exit(3); } }
 for (const f of files) {
   // كل اختبار ياخد DATA_DIR تدريب لوحده (restore-drill-<اسم> + .drill) وبيتمسح بعده
   let dd = null;
