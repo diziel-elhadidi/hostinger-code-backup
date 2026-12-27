@@ -51,6 +51,12 @@ H.ok(!!rowPend && String(rowPend.s_rate) === String(HOLD) && String(rowPend.appr
 // (ب) النقلة مش مستحقة
 H.ok(!!rowPend && AS.dueOfOp(rowPend) === false, '(ب) النقلة مش مستحقة (dueOfOp=false)', rowPend && String(AS.dueOfOp(rowPend)));
 
+// تحكّم (٤): طرف عنده نقلة معتمدة ومسوّاة + نقلة غير معتمدة مع بعض
+H.ins('parties', { code: 'SP-MIX', type: 'مورد', name: 'مورد مختلط', status: 'نشط', approval: 'معتمد', credit_days: 0, created_at: now });
+H.ins('operations', { code: 'OP-MIX-1', supplier_snap: 'SP-MIX', client: 'CL-PEND', status: 'مقفلة مالياً', approval: 'معتمد', settled: 'نعم', s_rate: 3000, c_rate: 4000, s_cur: 'EGP', c_cur: 'EGP', start_date: '2026-12-20', delivery_date: '2026-12-21', created_at: now });
+H.ins('operations', { code: 'OP-MIX-2', supplier_snap: 'SP-MIX', client: 'CL-PEND', status: 'مقفلة مالياً', approval: 'بانتظار الموافقة', settled: 'نعم', s_rate: 2000, c_rate: 3000, s_cur: 'EGP', c_cur: 'EGP', start_date: '2026-12-20', delivery_date: '2026-12-21', created_at: now });
+H.ok(fxCount('operations', "code IN ('OP-MIX-1','OP-MIX-2')") === 2, 'فيكستشر: نقلتي الطرف المختلط موجودين', fxCount('operations', "code IN ('OP-MIX-1','OP-MIX-2')"));
+
 const adm = H.user('u_adm', 'admin', { is_owner: 1 });
 const cookie = H.sess(adm);
 
@@ -73,6 +79,15 @@ const cookie = H.sess(adm);
   H.ok(r2.status === 200 && l2.length === 1 && Number(l2[0].invoice) === SETTLED && l2[0].pending === false, '(ز) النقلة المتسوّية سطر invoice بـ٧٠٠٠', JSON.stringify(l2.map(l => ({ invoice: l.invoice, pending: l.pending }))));
   H.ok(!!s2.party && Number(s2.party.pending) === 0, '(ز) المتسوّية مش داخلة في pending', s2.party && String(s2.party.pending));
   H.ok(!!s2.party && Number(s2.party.balance) === SETTLED, '(ز) رصيد المتسوّية = ٧٠٠٠', s2.party && String(s2.party.balance));
+
+
+  // (٤) طرف مختلط: معتمدة ومسوّاة ٣٠٠٠ + غير معتمدة ٢٠٠٠
+  const r3 = await H.call('GET', '/api/statement/SP-MIX', { cookie });
+  const s3 = r3.json || {}; const l3 = s3.lines || [];
+  H.ok(r3.status === 200 && l3.length === 2, '(٤) الطرف المختلط: سطرين', JSON.stringify(l3.map(l => ({ pending: l.pending, invoice: l.invoice, hold: l.hold }))));
+  H.ok(!!s3.party && Number(s3.party.pending) === 2000, '(٤) المجمّع pending = ٢٠٠٠ (غير المعتمدة بس)', s3.party && String(s3.party.pending));
+  H.ok(!!s3.party && Number(s3.party.balance) === 3000, '(٤) الرصيد = ٣٠٠٠ (المعتمدة بس)', s3.party && String(s3.party.balance));
+  H.ok(Number(s3.payable_now) === 3000, '(٤) payable_now = ٣٠٠٠ (غير المعتمدة مش قابلة للصرف)', String(s3.payable_now));
 
   H.done();
 })();
