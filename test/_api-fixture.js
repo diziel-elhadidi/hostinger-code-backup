@@ -82,6 +82,13 @@ function boot(name, opt) {
       ins('client_credit_limits', { party_code: code, limit_amount: Number(p.credit_limit) || 0, currency: 'جنيه', active: 1 });
       return code;
     },
+    // حساب بوابة عميل: المستخدم مربوط بطرف (users.party) — ده اللي portal.context() بيقراه
+    clientUser(partyCode, uname) {
+      const n = uname || ('cl-' + String(partyCode).toLowerCase());
+      const uid = user(n, 'portal', { party: partyCode });   // portal.js: ROLE = 'portal'
+      upd('UPDATE users SET party=? WHERE id=?', partyCode, uid);
+      return { uid, ck: cookie(uid) };
+    },
     count(t) { const r = get(`SELECT COUNT(*) c FROM "${t}"`); return r ? r.c : -1; },
     done() { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} },
   };
