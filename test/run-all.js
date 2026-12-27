@@ -61,7 +61,15 @@ function lockVerdict(cur, nowMs) {
   return { stale: false, why: 'active', idle_min: idleMin };
 }
 function heartbeat() { try { const cur = JSON.parse(fs.readFileSync(LOCK_PATH, 'utf8')); if (cur && cur.pid === process.pid) { cur.heartbeat_ms = Date.now(); fs.writeFileSync(LOCK_PATH, JSON.stringify(cur)); } } catch (e) {} }
-if (process.env.RUN_ALL_EXPORT_ONLY === '1') { module.exports = { summaryLine, lockVerdict, lockIsRunner, LOCK_STALE_MIN, heartbeat, LOCK_PATH }; return; }
+// قطع المهلة: رسالة صريحة + سطر الملخص + خروج ١ — دالة مسماة عشان تتقاس بسلوكها مش بنصها.
+function onDeadline() {
+  console.error('RUN_DEADLINE_EXCEEDED after ' + Math.round((Number(process.env.RUN_ALL_DEADLINE_MS || 0) || 10800000) / 1000) + 's');
+  // ملحوظة: finished/bad/skipped/crashed معرّفة بـlet بعد الدالة دي — أي إشارة لها هنا بتقع في TDZ،
+  // فبنمرر أصفار صريحة. السطر نفسه هو اللي مهم: files_ran=…/الإجمالي وexit=1.
+  try { console.log(summaryLine({ finished: 0, total: files.length, code: 1 })); } catch (e) { try { console.error('summaryLine failed: ' + (e && e.message)); } catch (e2) {} }
+  process.exit(1);
+}
+if (process.env.RUN_ALL_EXPORT_ONLY === '1') { module.exports = { summaryLine, lockVerdict, lockIsRunner, LOCK_STALE_MIN, heartbeat, LOCK_PATH, onDeadline, RUN_DEADLINE_MS: Number(process.env.RUN_ALL_DEADLINE_MS || 0) || 10800000 }; return; }
 if (process.env.RUN_ALL_INSIDE === '1') { console.error('NESTED_RUN_REFUSED — الرانر مايتشغّلش جوه رانر (RUN_ALL_INSIDE=1)'); process.exit(1); }
 const RUN_DEADLINE_MS = Number(process.env.RUN_ALL_DEADLINE_MS || 0) || 10800000;
 const DEADLINE_AT = Date.now() + RUN_DEADLINE_MS;
@@ -85,11 +93,7 @@ function releaseLock() { try { const cur = JSON.parse(fs.readFileSync(LOCK_PATH,
 takeLock();
 process.on('exit', releaseLock);
 // المهلة الكلية: أي ران أطول من RUN_ALL_DEADLINE_MS بيتقطع برسالة صريحة وكود فشل — مش يقعد ساكت.
-const _deadlineTimer = setTimeout(() => {
-  console.error('RUN_DEADLINE_EXCEEDED after ' + Math.round(RUN_DEADLINE_MS / 1000) + 's');
-  try { console.log(summaryLine({ finished: 0, total: files.length, code: 1 })); } catch (e) {}
-  process.exit(1);
-}, Math.max(1000, RUN_DEADLINE_MS));
+const _deadlineTimer = setTimeout(() => { onDeadline(); }, Math.max(1000, RUN_DEADLINE_MS));
 if (_deadlineTimer.unref) _deadlineTimer.unref();
 sweepDrills('start');
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
