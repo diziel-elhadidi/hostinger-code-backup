@@ -117,20 +117,55 @@ const HTTP_ERR = /\bnew\s+HttpErr\s*\(/g;
 const UI_KEYS = /(?:^|[,{])\s*(?:title|label|placeholder|message|msg|hint|text|desc|description|subtitle|error|empty|help|note)\s*:\s*(['"`])((?:[^\\]|\\.)*?)\1/g;
 const DOM_WRITES = /\.(?:textContent|innerText|innerHTML)\s*=\s*(['"`])((?:[^\\]|\\.)*?)\1/g;
 
+// تقسيم تعبير على فاصل من غير ما ندخل جوه نص أو قوس
+function topSplit(src, sep) {
+  const out = [];
+  let depth = 0, cur = '', q = null;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (q) {
+      cur += c;
+      if (c === '\\') { cur += src[++i] || ''; continue; }
+      if (c === q) q = null;
+      continue;
+    }
+    if (c === "'" || c === '"' || c === '`') { q = c; cur += c; continue; }
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') depth--;
+    if (c === sep && depth === 0) { out.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
 function fromJs(src, file) {
   const out = [];               // {text, kind}
   const push = (t, kind) => {
     const v = norm(t);
     if (v.length > 1 && AR.test(v)) out.push({ text: v, kind });
   };
+  // 2026-12-27: النص المقطوع مش نص ظاهر — «'حجم الملف أكبر من ' + x + ' ميجا'» لازم
+  // يتقرا جملة واحدة فيها {} مكان المتغير، مش قطعتين («حجم الملف أكبر من» و«ميجا»).
   for (const re of [DISPLAY_CALLS, UI_CALLS, HTTP_ERR]) {
     re.lastIndex = 0;
     let m;
     while ((m = re.exec(src))) {
       const openIdx = m.index + m[0].length - 1;
       const body = argsOfCall(src, openIdx);
-      for (const s of body.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) {
-        push(s[1] ?? s[2] ?? s[3], 'js-call');
+      for (const arg of topSplit(body, ',')) {
+        const parts = topSplit(arg, '+');
+        if (parts.length > 1) {
+          const sk = parts.map((p) => {
+            const one = p.trim().match(/^(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)")$/);
+            return one ? (one[1] ?? one[2]) : '{}';
+          }).join('');
+          push(sk, 'js-call');
+        } else {
+          for (const s of arg.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)) {
+            push(s[1] ?? s[2] ?? s[3], 'js-call');
+          }
+        }
       }
     }
   }

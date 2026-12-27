@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 18450,
+   "total": 18941,
    "error": 2082,
-   "ui": 16084,
+   "ui": 16575,
    "enum": 148
   }
  },
@@ -92441,6 +92441,2461 @@
   "ui.92848": {
    "ar": "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.",
    "en": "The document proving the vehicle is yours — the sale contract or the source document.",
+   "src": "ui"
+  },
+  "uix.0001": {
+   "ar": "أرسل التأهيل على واتساب",
+   "en": "Send the qualification on WhatsApp",
+   "src": "ui"
+  },
+  "uix.0002": {
+   "ar": "بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.",
+   "en": "Opens WhatsApp with a ready message containing your details. No data is stored on the site.",
+   "src": "ui"
+  },
+  "uix.0003": {
+   "ar": "أدخل رقم الموبايل",
+   "en": "Enter the mobile number",
+   "src": "ui"
+  },
+  "uix.0004": {
+   "ar": "كود الحملة: {}",
+   "en": "Campaign code: {}",
+   "src": "ui"
+  },
+  "uix.0005": {
+   "ar": "اتفتح بلاغ {}",
+   "en": "Ticket {} opened",
+   "src": "ui"
+  },
+  "uix.0006": {
+   "ar": "{} بتستنى موافقة",
+   "en": "{} is waiting for approval",
+   "src": "ui"
+  },
+  "uix.0007": {
+   "ar": "مفيش نص مكتوب افتراضياً. اكتب كل نص كمسودة، يراجعه المحامي، وبعدين انشره. النسخة المنشورة ما بتتعدّلش (بتعمل نسخة جديدة والقديمة بتفضل محفوظة). {}",
+   "en": "No default text. Write each text as a draft, the lawyer reviews it, then publish it. The published version is never edited (a new version is created and the old one stays saved). {}",
+   "src": "ui"
+  },
+  "uix.0008": {
+   "ar": "{} ({} حالة)",
+   "en": "{} ({} cases)",
+   "src": "ui"
+  },
+  "uix.0009": {
+   "ar": "قالب التقرير الأسبوعي ({} {})",
+   "en": "Weekly report template ({} {})",
+   "src": "ui"
+  },
+  "uix.0010": {
+   "ar": "الوتيرة: {} · المسؤول: {}",
+   "en": "Cadence: {} · Owner: {}",
+   "src": "ui"
+  },
+  "uix.0011": {
+   "ar": "صلاحية الكود {} دقيقة من الإصدار.",
+   "en": "The code is valid for {} minutes from issue.",
+   "src": "ui"
+  },
+  "uix.0012": {
+   "ar": "ألغوا الاشتراك ({})",
+   "en": "Subscription cancelled ({})",
+   "src": "ui"
+  },
+  "uix.0013": {
+   "ar": "اقتراح كابشن ({})",
+   "en": "Caption suggestion ({})",
+   "src": "ui"
+  },
+  "uix.0014": {
+   "ar": "نسخ محلية على السيرفر: {}",
+   "en": "Local copies on the server: {}",
+   "src": "ui"
+  },
+  "uix.0015": {
+   "ar": "نسبة إدارة النقلات ({})",
+   "en": "Operations management share ({})",
+   "src": "ui"
+  },
+  "uix.0016": {
+   "ar": "شغل مفتوح ({})",
+   "en": "Open work ({})",
+   "src": "ui"
+  },
+  "uix.0017": {
+   "ar": "واقف مستني تصرف ({})",
+   "en": "Stalled, waiting for action ({})",
+   "src": "ui"
+  },
+  "uix.0018": {
+   "ar": "وكيل ({} نشط)",
+   "en": "Agent ({} active)",
+   "src": "ui"
+  },
+  "uix.0019": {
+   "ar": "محتاج تصرف ({})",
+   "en": "Needs action ({})",
+   "src": "ui"
+  },
+  "uix.0020": {
+   "ar": "حجم الملف أكبر من {} ميجا",
+   "en": "File size is larger than {} MB",
+   "src": "ui"
+  },
+  "uix.0021": {
+   "ar": "الملف أكبر من {} ميجا",
+   "en": "The file is larger than {} MB",
+   "src": "ui"
+  },
+  "uix.0022": {
+   "ar": "قايمة البوالص ما رجعتش — مش هنعرف لو النقلة ليها بوليصة: {}",
+   "en": "The policy list did not come back — we cannot tell whether the trip has a policy: {}",
+   "src": "ui"
+  },
+  "uix.0023": {
+   "ar": "اكتب الحمولة بالطن — لازم رقم أكبر من صفر",
+   "en": "Enter the load in tons — it must be a number greater than zero",
+   "src": "ui"
+  },
+  "uix.0024": {
+   "ar": "أقصى حجم {} ميجا",
+   "en": "Maximum size {} MB",
+   "src": "ui"
+  },
+  "uix.0025": {
+   "ar": "تنبيه: {} وصل حد إعادة الطلب (الرصيد {})",
+   "en": "Alert: {} reached the reorder point (balance {})",
+   "src": "ui"
+  },
+  "uix.0026": {
+   "ar": "معاينة صورتك الشخصية",
+   "en": "Preview of your profile photo",
+   "src": "ui"
+  },
+  "uix.0027": {
+   "ar": "نشر ${who} نسخة v${x.version}؟ النسخة المنشورة الحالية بتفضل محفوظة، والجديدة بتحل محلها، وكل المستخدمين في الجمهور ده هيتطلب منهم القبول من جديد.",
+   "en": "Publish ${who} version v${x.version}? The currently published version stays saved, the new one replaces it, and every user in this audience will be asked to accept again.",
+   "src": "ui"
+  },
+  "uix.0028": {
+   "ar": "تشغيل جوب الحذف الآن؟ هيفحص ${rows.length} طلب وينفّذ ${ready} جاهز منهم — التعمية نهائية مالهاش رجوع.",
+   "en": "Run the deletion job now? It will check ${rows.length} requests and execute ${ready} that are ready — anonymization is final and cannot be undone.",
+   "src": "ui"
+  },
+  "uix.0029": {
+   "ar": "الشاحنة {} ملهاش تكوين محاور — بتتحسب على الحد الافتراضي من الإعدادات، وده تحذير مسجّل مش رفض.",
+   "en": "Truck {} has no axle configuration — it is calculated on the default limit from settings, and this is a logged warning, not a rejection.",
+   "src": "ui"
+  },
+  "uix.0030": {
+   "ar": "تقديم أمر ${r.code} للاعتماد بتكلفة ${fmtNum(t)} ج.م (قطع غيار ${fmtNum(costOf(pP))} + مصنعية ${fmtNum(costOf(pL))} + أخرى ${fmtNum(costOf(pO))})؟",
+   "en": "Submit order ${r.code} for approval at a cost of ${fmtNum(t)} EGP (spare parts ${fmtNum(costOf(pP))} + labour ${fmtNum(costOf(pL))} + other ${fmtNum(costOf(pO))})?",
+   "src": "ui"
+  },
+  "uix.0031": {
+   "ar": "اعتماد تكلفة أمر ${r.code} بإجمالي ${fmtNum(r.total_cost || 0)} ج.م؟ المبلغ هيدخل حساب العربية.",
+   "en": "Approve the cost of order ${r.code} totalling ${fmtNum(r.total_cost || 0)} EGP? The amount will be charged to the vehicle's account.",
+   "src": "ui"
+  },
+  "uix.0032": {
+   "ar": "الأوامر: {} · مفتوح: {} · مقفول: {} · إجمالي التكلفة: {} ج.م · متوسط زمن الاعتماد: {}",
+   "en": "Orders: {} · Open: {} · Closed: {} · Total cost: {} EGP · Average approval time: {}",
+   "src": "ui"
+  },
+  "uix.0033": {
+   "ar": "تنبيه: نسب خطة النقلة ({}٪) مختلفة عن الجدول المعتمد — راجعها قبل التحصيل.",
+   "en": "Alert: trip plan shares ({}%) differ from the approved table — review them before collection.",
+   "src": "ui"
+  },
+  "uix.0034": {
+   "ar": "{}٪",
+   "en": "{}%",
+   "src": "ui"
+  },
+  "uix.0035": {
+   "ar": "المطالبة متقيدة في الحسابات: {}",
+   "en": "Claim posted in the books: {}",
+   "src": "ui"
+  },
+  "uix.0036": {
+   "ar": "عربيات ملهاش تكوين محاور ({})",
+   "en": "Vehicles with no axle configuration ({})",
+   "src": "ui"
+  },
+  "uix.0037": {
+   "ar": "شاحنات مسجّلة بتكوين محاور: {} من {}. ما ليس له تكوين محاور بياخد الحد الافتراضي من الإعدادات، وبيتسجل تحذير في التدقيق بدل الرفض.",
+   "en": "Registered trucks with an axle configuration: {} of {}. Those without a configuration take the default limit from settings, and a warning is logged in the audit instead of a rejection.",
+   "src": "ui"
+  },
+  "uix.0038": {
+   "ar": "+{} كارت — اضغط «حمّل الباقي»",
+   "en": "+{} more cards — tap \"Load the rest\"",
+   "src": "ui"
+  },
+  "uix.0039": {
+   "ar": "APK {} ميجا • {}",
+   "en": "APK {} MB • {}",
+   "src": "ui"
+  },
+  "uix.0040": {
+   "ar": "نقلات المشروع ({})",
+   "en": "Project trips ({})",
+   "src": "ui"
+  },
+  "uix.0041": {
+   "ar": "إجمالي العميل {} ج.م · إجمالي المورد {} ج.م · الهامش {} ج.م",
+   "en": "Client total {} EGP · Supplier total {} EGP · Margin {} EGP",
+   "src": "ui"
+  },
+  "uix.0042": {
+   "ar": "لا توجد صفوف في هذه الفترة ({} → {}).",
+   "en": "No rows in this period ({} → {}).",
+   "src": "ui"
+  },
+  "uix.0043": {
+   "ar": "· {} إيصال{}",
+   "en": "· {} receipt{}",
+   "src": "ui"
+  },
+  "uix.0044": {
+   "ar": "الملف أكبر من",
+   "en": "The file is larger than",
+   "src": "ui"
+  },
+  "uix.0045": {
+   "ar": "PDF، صور، Word، Excel، نص (حتى",
+   "en": "PDF, images, Word, Excel, text (up to",
+   "src": "ui"
+  },
+  "uix.0046": {
+   "ar": "ميجا)",
+   "en": "MB)",
+   "src": "ui"
+  },
+  "uix.0047": {
+   "ar": "PDF، صور، Word، Excel، نص (حتى {} ميجا)",
+   "en": "PDF, images, Word, Excel, text (up to {} MB)",
+   "src": "ui"
+  },
+  "uix.0048": {
+   "ar": "ميجا). يمكنك إضافة أكثر من إثبات.",
+   "en": "MB). You can add more than one proof.",
+   "src": "ui"
+  },
+  "uix.0049": {
+   "ar": "PDF، صور، Word، Excel، نص (حتى {} ميجا). يمكنك إضافة أكثر من إثبات.",
+   "en": "PDF, images, Word, Excel, text (up to {} MB). You can add more than one proof.",
+   "src": "ui"
+  },
+  "uix.0050": {
+   "ar": "{} س",
+   "en": "{} h",
+   "src": "ui"
+  },
+  "uix.0051": {
+   "ar": "قرار محمد ٢٦ ديسمبر: الاتنين شغالين — إلكتروني (الافتراضي، بتأكيد العميل) ونقدي لما الدفع نقدي. تقدر تغيّر الاختيار من تحت وتحفظ.",
+   "en": "Mohamed's decision, 26 December: both work — electronic (the default, with client confirmation) and cash when the payment is cash. You can change the choice below and save.",
+   "src": "ui"
+  },
+  "uix.0052": {
+   "ar": "أرقام الشركة لشهر {}: إيراد {} — صافي ربح {} {}",
+   "en": "Company figures for {}: revenue {} — net profit {} {}",
+   "src": "ui"
+  },
+  "uix.0053": {
+   "ar": "نقلات الشهر: {} — إيراد {} — هامش {}",
+   "en": "Trips this month: {} — revenue {} — margin {}",
+   "src": "ui"
+  },
+  "uix.0054": {
+   "ar": "الأرقام من قائمة الدخل الرسمية للشهر ({} → {}). التوزيع سجل مستقل وما بيكتبش قيد في دفتر اليومية.",
+   "en": "The figures come from the official income statement for the month ({} → {}). The distribution is a separate record and posts no journal entry.",
+   "src": "ui"
+  },
+  "uix.0055": {
+   "ar": "افتتاحي {}٪ · حركة {}٪",
+   "en": "Opening {}% · Movement {}%",
+   "src": "ui"
+  },
+  "uix.0056": {
+   "ar": "معاينة توزيع {} — صافي الربح {}",
+   "en": "Preview of the {} distribution — net profit {}",
+   "src": "ui"
+  },
+  "uix.0057": {
+   "ar": "اعتماد التوزيع المحسوب ({})",
+   "en": "Approve the calculated distribution ({})",
+   "src": "ui"
+  },
+  "uix.0058": {
+   "ar": "خزنة الأرباح الموزعة حساب في شجرة الحسابات: «{}» (التزام على الشركة تجاه الشركاء). الرصيد اللي تحت مقروء من القيود نفسها: اعتماد التوزيع مدين «{}» ودائن الالتزام، والصرف مدين الالتزام ودائن النقدية بطريقة الصرف.",
+   "en": "The distributed-profits fund is an account in the chart of accounts: \"{}\" (a liability of the company towards the partners). The balance below is read from the entries themselves: approving the distribution debits \"{}\" and credits the liability, and paying out debits the liability and credits cash by the payment method.",
+   "src": "ui"
+  },
+  "uix.0059": {
+   "ar": "توزيع {} — صافي الربح {}",
+   "en": "{} distribution — net profit {}",
+   "src": "ui"
+  },
+  "uix.0060": {
+   "ar": "قسم: {} · {} حرف",
+   "en": "Section: {} · {} characters",
+   "src": "ui"
+  },
+  "uix.0061": {
+   "ar": "حذف الإشعار ده؟",
+   "en": "Delete this notification?",
+   "src": "ui"
+  },
+  "uix.0062": {
+   "ar": "حجم الملف أكبر من",
+   "en": "File size is larger than",
+   "src": "ui"
+  },
+  "uix.0063": {
+   "ar": "PDF أو صور أو Word أو Excel، حتى {} ميجا للملف.",
+   "en": "PDF, images, Word or Excel, up to {} MB per file.",
+   "src": "ui"
+  },
+  "uix.0064": {
+   "ar": "الأدلة ({})",
+   "en": "Proofs ({})",
+   "src": "ui"
+  },
+  "uix.0065": {
+   "ar": "تحذف خط ${f.from || '؟'} ← ${f.to || '؟'} بكل أنواع العربيات وأسعارها (${types})؟ الحذف بيتطبق لما تحفظ.",
+   "en": "Delete the lane ${f.from || '?'} ← ${f.to || '?'} with all its vehicle types and prices (${types})? The deletion applies when you save.",
+   "src": "ui"
+  },
+  "uix.0066": {
+   "ar": "عرض المزيد ({} فاضل)",
+   "en": "Show more ({} left)",
+   "src": "ui"
+  },
+  "uix.0067": {
+   "ar": "ضريبة قسط التأمين (منفصلة — غير محسوبة في صافي الالتزام لحد ما تُقرَّر): {}",
+   "en": "Insurance premium tax (separate — not included in the net liability until it is decided): {}",
+   "src": "ui"
+  },
+  "uix.0068": {
+   "ar": "سجل التحويلات ({}) — مين حوّل لمين وامتى",
+   "en": "Transfer log ({}) — who transferred to whom and when",
+   "src": "ui"
+  },
+  "uix.0069": {
+   "ar": "المصروف {} ({}) حاليًا على «{}». التحويل بيتسجل باسمك ويمشي لدور مالي يعتمده، ولو التحويل على العميل أو المورد لازم إقرار الطرف ده.",
+   "en": "Expense {} ({}) is currently on \"{}\". The transfer is recorded in your name and goes to a finance role to approve, and if the transfer is on the client or the supplier, that party's acknowledgement is required.",
+   "src": "ui"
+  },
+  "uix.0070": {
+   "ar": "{}{} ج",
+   "en": "{}{} EGP",
+   "src": "ui"
+  },
+  "uix.0071": {
+   "ar": "✗ {}: لسه ما أقرش",
+   "en": "✗ {}: has not acknowledged yet",
+   "src": "ui"
+  },
+  "uix.0072": {
+   "ar": "المسار الحالي مؤقت لحد قرار محمد: {} · {}. المسارين شغالين، والتبديل من الإعدادات بدون كود.",
+   "en": "The current route is temporary until Mohamed's decision: {} · {}. Both routes work, and switching is from settings with no code change.",
+   "src": "ui"
+  },
+  "uix.0073": {
+   "ar": "تفك ربط ${entity === 'hq' ? 'المقر' : 'الفرع'} «${code}» عن المكان «${p.name || p.code}»؟",
+   "en": "Unlink ${entity === 'hq' ? 'the HQ' : 'the branch'} \"${code}\" from the place \"${p.name || p.code}\"?",
+   "src": "ui"
+  },
+  "uix.0074": {
+   "ar": "بالاعتماد: الوجهة بتتغير وفرق السعر بيدخل حساب الرحلة (عميل {} / مورد {}).",
+   "en": "On approval: the destination changes and the price difference is posted to the trip account (client {} / supplier {}).",
+   "src": "ui"
+  },
+  "uix.0075": {
+   "ar": "إصدار الإقرار: 2026-12-19",
+   "en": "Acknowledgement version: 2026-12-19",
+   "src": "ui"
+  },
+  "uix.0076": {
+   "ar": "تشيل ${t.name || t.username || 'الموظف'} (${t.role || 'بدون دور'}) من فريق المشروع؟ مش هيشوف نقلات ولا فلوس المشروع تاني.",
+   "en": "Remove ${t.name || t.username || 'the employee'} (${t.role || 'no role'}) from the project team? They will no longer see the project's trips or money.",
+   "src": "ui"
+  },
+  "uix.0077": {
+   "ar": "تحذف «${p.name || 'المكان'}» من أماكني؟ بيتشال من القايمة المحفوظة — الطلبات القديمة مش بتتأثر.",
+   "en": "Delete \"${p.name || 'the place'}\" from my places? It is removed from the saved list — old requests are not affected.",
+   "src": "ui"
+  },
+  "uix.0078": {
+   "ar": "نجمع لك عروضًا من الموردين (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.",
+   "en": "We are gathering offers from suppliers (${wait} have not replied yet). As soon as an offer arrives it will appear here.",
+   "src": "ui"
+  },
+  "uix.0079": {
+   "ar": "صوّر المستند من الكاميرا أو ارفعه من الملفات (صورة أو PDF، حتى {} ميجا).",
+   "en": "Photograph the document with the camera or upload it from your files (image or PDF, up to {} MB).",
+   "src": "ui"
+  },
+  "uix.0080": {
+   "ar": "كلمة المرور * (٨ حروف على الأقل)",
+   "en": "Password * (at least 8 characters)",
+   "src": "ui"
+  },
+  "uix.0081": {
+   "ar": "كود {} ({}):",
+   "en": "{} code ({}):",
+   "src": "ui"
+  },
+  "uix.0082": {
+   "ar": "طوارئ - السائق ${(d.driver && d.driver.name) || ''}${t ? ' - رحلة ' + t.code : ''}:",
+   "en": "Emergency - driver ${(d.driver && d.driver.name) || ''}${t ? ' - trip ' + t.code : ''}:",
+   "src": "ui"
+  },
+  "uix.0083": {
+   "ar": "{} طلب",
+   "en": "{} requests",
+   "src": "ui"
+  },
+  "uix.0084": {
+   "ar": "مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. نقبل صورًا و PDF حتى {} ميجا، وهذه المستندات تخص حسابك أنت فقط.",
+   "en": "Your own documents: contracts, licences, policies, transfer receipts. We accept images and PDF up to {} MB, and these documents belong to your account only.",
+   "src": "ui"
+  },
+  "uix.0085": {
+   "ar": "نهائي؟ — مدين",
+   "en": "Final? — debit",
+   "src": "ui"
+  },
+  "uix.0086": {
+   "ar": ". الترحيل نهائي — التصحيح بقيد عكسي مش حذف.",
+   "en": ". Posting is final — correction is by a reversing entry, not deletion.",
+   "src": "ui"
+  },
+  "uix.0087": {
+   "ar": "جاري تحميل خطة المشروع…",
+   "en": "Loading the project plan…",
+   "src": "ui"
+  },
+  "uix.0088": {
+   "ar": "لقطة إثبات",
+   "en": "Proof screenshot",
+   "src": "ui"
+  },
+  "uix.0089": {
+   "ar": "افتح الإثبات:",
+   "en": "Open the proof:",
+   "src": "ui"
+  },
+  "uix.0090": {
+   "ar": "لقطة شاشة",
+   "en": "Screenshot",
+   "src": "ui"
+  },
+  "uix.0091": {
+   "ar": "ديزل مش بتطلب تحويل لأي حساب غير المكتوب هنا — وللتأكيد كلّمنا على واتساب",
+   "en": "Diesel never asks for a transfer to any account other than the one written here — to confirm, talk to us on WhatsApp",
+   "src": "ui"
+  },
+  "uix.0092": {
+   "ar": "تأكيد بيانات الحساب البنكي",
+   "en": "Bank account details confirmation",
+   "src": "ui"
+  },
+  "uix.0093": {
+   "ar": "الرصيد الحالي: {} {}. الرصيد بيتحسب من الحركات بس، مفيش رصيد بيتكتب بإيد.",
+   "en": "Current balance: {} {}. The balance is calculated from transactions only; no balance is ever typed by hand.",
+   "src": "ui"
+  },
+  "uix.0094": {
+   "ar": "محاولات غلط كتير — القفل شغال لحد {}.",
+   "en": "Too many failed attempts — the lock is active until {}.",
+   "src": "ui"
+  },
+  "uix.0095": {
+   "ar": "عربيات: {} · فوق حد {}%: {} · متوسط الأسطول: {} لتر/١٠٠كم",
+   "en": "Vehicles: {} · Above the {}% threshold: {} · Fleet average: {} L/100km",
+   "src": "ui"
+  },
+  "uix.0096": {
+   "ar": "أكدت بيانات الحساب البنكي على واتساب ديزل قبل التسجيل",
+   "en": "I confirmed the bank account details on Diesel's WhatsApp before registering",
+   "src": "ui"
+  },
+  "uix.0097": {
+   "ar": "اعتماد شحن ${x.code} بمبلغ ${egp(x.amount)}${x.method ? ' (' + x.method + ')' : ''}؟ المبلغ هيدخل محفظة وقود العربية.",
+   "en": "Approve the ${x.code} top-up of ${egp(x.amount)}${x.method ? ' (' + x.method + ')' : ''}? The amount will be added to the vehicle's fuel wallet.",
+   "src": "ui"
+  },
+  "uix.0098": {
+   "ar": "سبب رفض شحن ${x.code} (هيظهر للي سجّله وفي سجل التدقيق):",
+   "en": "Reason for rejecting the ${x.code} top-up (it will be shown to whoever submitted it and in the audit log):",
+   "src": "ui"
+  },
+  "uix.0099": {
+   "ar": "مثال: 1500",
+   "en": "Example: 1500",
+   "src": "ui"
+  },
+  "uix.0100": {
+   "ar": "سنوي",
+   "en": "Annual",
+   "src": "ui"
+  },
+  "uix.0101": {
+   "ar": "مثال: 1",
+   "en": "Example: 1",
+   "src": "ui"
+  },
+  "uix.0102": {
+   "ar": "كود الباقة",
+   "en": "Package code",
+   "src": "ui"
+  },
+  "uix.0103": {
+   "ar": "الدورة",
+   "en": "Cycle",
+   "src": "ui"
+  },
+  "uix.0104": {
+   "ar": "التقارير المشمولة",
+   "en": "Included reports",
+   "src": "ui"
+  },
+  "uix.0105": {
+   "ar": "السعر مطلوب ورقم موجب",
+   "en": "Price is required and must be a positive number",
+   "src": "ui"
+  },
+  "uix.0106": {
+   "ar": "${list.length} من ${rows.length} حركة (آخر ${lim})",
+   "en": "${list.length} of ${rows.length} transactions (last ${lim})",
+   "src": "ui"
+  },
+  "uix.0107": {
+   "ar": "المتاح = عربيات حالتها «متاحة» في منطقة الخط ومش محجوزة ولا عليها نقلة في اليوم المختار. المتوقع = توقّع مسجّل، أو متوسط التاريخ الفعلي لو مفيش توقّع.",
+   "en": "Available = vehicles whose status is \"available\" in the lane's area and that are not booked and have no trip on the chosen day. Expected = a recorded forecast, or the historical average of actuals if there is no forecast.",
+   "src": "ui"
+  },
+  "uix.0108": {
+   "ar": "سبب الإبلاغ:\\n{}\\n\\nاكتب الرقم:",
+   "en": "Report reason:\\n{}\\n\\nType the number:",
+   "src": "ui"
+  },
+  "uix.0109": {
+   "ar": "تم إرسال البلاغ — {}",
+   "en": "Report sent — {}",
+   "src": "ui"
+  },
+  "uix.0110": {
+   "ar": "تحجب {} في المحادثة دي؟ رسايله هتختفي عندك.",
+   "en": "Block {} in this conversation? Their messages will be hidden from you.",
+   "src": "ui"
+  },
+  "uix.0111": {
+   "ar": "حقول ناقصة على البوليصة: {}",
+   "en": "Missing fields on the policy: {}",
+   "src": "ui"
+  },
+  "uix.0112": {
+   "ar": "نقلة ({} جارية)",
+   "en": "Trip ({} running)",
+   "src": "ui"
+  },
+  "uix.0113": {
+   "ar": "{} — نقلاتي وبوليصة كل نقلة ومدفوعاتي ومستنداتي، آخر تحديث {}",
+   "en": "{} — my trips, each trip's policy, my payments and my documents, last updated {}",
+   "src": "ui"
+  },
+  "uix.0114": {
+   "ar": "بلا ميعاد صرف ({})",
+   "en": "No payout date ({})",
+   "src": "ui"
+  },
+  "uix.0115": {
+   "ar": "ردًا على: {}",
+   "en": "In reply to: {}",
+   "src": "ui"
+  },
+  "uix.0116": {
+   "ar": "{} ١",
+   "en": "{} 1",
+   "src": "ui"
+  },
+  "uix.0117": {
+   "ar": "النهاردة — {}",
+   "en": "Today — {}",
+   "src": "ui"
+  },
+  "uix.0118": {
+   "ar": "اتفتحت {}",
+   "en": "Opened {}",
+   "src": "ui"
+  },
+  "uix.0119": {
+   "ar": "اتحدثت {}",
+   "en": "Updated {}",
+   "src": "ui"
+  },
+  "uix.0120": {
+   "ar": "فُتحت {}",
+   "en": "Opened {}",
+   "src": "ui"
+  },
+  "uix.0121": {
+   "ar": "{} نجوم",
+   "en": "{} stars",
+   "src": "ui"
+  },
+  "uix.0122": {
+   "ar": "الشرط: {} — الجدول: {} — الحقل: {} — السبب المعروض: «{}»",
+   "en": "Condition: {} — table: {} — field: {} — displayed reason: \"{}\"",
+   "src": "ui"
+  },
+  "uix.0123": {
+   "ar": "التوثيق ({})",
+   "en": "Documentation ({})",
+   "src": "ui"
+  },
+  "uix.0124": {
+   "ar": "📎 {} ({} ك.ب)",
+   "en": "📎 {} ({} KB)",
+   "src": "ui"
+  },
+  "uix.0125": {
+   "ar": "اتسجلت الشكوى {}",
+   "en": "Complaint {} recorded",
+   "src": "ui"
+  },
+  "uix.0126": {
+   "ar": "اتسجل الاقتراح {}",
+   "en": "Suggestion {} recorded",
+   "src": "ui"
+  },
+  "uix.0127": {
+   "ar": "اتحدث الاقتراح {}",
+   "en": "Suggestion {} updated",
+   "src": "ui"
+  },
+  "uix.0128": {
+   "ar": "اتحدثت الشكوى {}",
+   "en": "Complaint {} updated",
+   "src": "ui"
+  },
+  "uix.0129": {
+   "ar": "هذا التاريخ ينتهي خلال {} يومًا — علّم على الإقرار أدناه الحقول قبل الحفظ.",
+   "en": "This date expires within {} days — tick the fields in the acknowledgement below before saving.",
+   "src": "ui"
+  },
+  "uix.0130": {
+   "ar": "تم تحديث صلاحية «{}»",
+   "en": "Validity of \"{}\" updated",
+   "src": "ui"
+  },
+  "uix.0131": {
+   "ar": "تم تحديث الرفع في «{}»",
+   "en": "Upload updated in \"{}\"",
+   "src": "ui"
+  },
+  "uix.0132": {
+   "ar": "هذه المستندات مطلوبة من كل السائقين لكنها اختيارية الآن. الأصفر: قارب على الانتهاء (خلال {} يوم). الأحمر: منتهي.",
+   "en": "These documents are required from every driver but are optional for now. Yellow: about to expire (within {} days). Red: expired.",
+   "src": "ui"
+  },
+  "uix.0133": {
+   "ar": "اتغيرت الحالة إلى {}",
+   "en": "Status changed to {}",
+   "src": "ui"
+  },
+  "uix.0134": {
+   "ar": "أضيفت {}",
+   "en": "Added {}",
+   "src": "ui"
+  },
+  "uix.0135": {
+   "ar": "خدمات: {} + إنهاء: {}",
+   "en": "Services: {} + completion: {}",
+   "src": "ui"
+  },
+  "uix.0136": {
+   "ar": "مفتوح: {} · معتمد: {} · مرفوض: {}",
+   "en": "Open: {} · Approved: {} · Rejected: {}",
+   "src": "ui"
+  },
+  "uix.0137": {
+   "ar": "افتح الطلب {}",
+   "en": "Open request {}",
+   "src": "ui"
+  },
+  "uix.0138": {
+   "ar": "افتح حساب {}",
+   "en": "Open account {}",
+   "src": "ui"
+  },
+  "uix.0139": {
+   "ar": "السعر {} مقابل تكلفة {} ({}) — الفرق {}",
+   "en": "Price {} against cost {} ({}) — difference {}",
+   "src": "ui"
+  },
+  "uix.0140": {
+   "ar": "اتغيرت العربية من {} لـ {}",
+   "en": "Vehicle changed from {} to {}",
+   "src": "ui"
+  },
+  "uix.0141": {
+   "ar": "اتلغت — رسوم {}",
+   "en": "Cancelled — fee {}",
+   "src": "ui"
+  },
+  "uix.0142": {
+   "ar": "تحذف «{}» نهائي؟",
+   "en": "Delete \"{}\" permanently?",
+   "src": "ui"
+  },
+  "uix.0143": {
+   "ar": "اتملّى من قالب «{}»",
+   "en": "Filled from the \"{}\" template",
+   "src": "ui"
+  },
+  "uix.0144": {
+   "ar": "اتحفظت الخطة{}",
+   "en": "Plan saved{}",
+   "src": "ui"
+  },
+  "uix.0145": {
+   "ar": "اللينك: {}{}",
+   "en": "Link: {}{}",
+   "src": "ui"
+  },
+  "uix.0146": {
+   "ar": "قالب: {}",
+   "en": "Template: {}",
+   "src": "ui"
+  },
+  "uix.0147": {
+   "ar": "سبب الرفض لـ {}؟",
+   "en": "Reason for rejecting {}?",
+   "src": "ui"
+  },
+  "uix.0148": {
+   "ar": "تعذّر: {}",
+   "en": "Failed: {}",
+   "src": "ui"
+  },
+  "uix.0149": {
+   "ar": "تعذّر الاعتماد: {}",
+   "en": "Approval failed: {}",
+   "src": "ui"
+  },
+  "uix.0150": {
+   "ar": "تعذّر الإسناد: {}",
+   "en": "Assignment failed: {}",
+   "src": "ui"
+  },
+  "uix.0151": {
+   "ar": "الخزنة للمالك فقط.",
+   "en": "The vault is for the owner only.",
+   "src": "ui"
+  },
+  "uix.0152": {
+   "ar": "مستخدم #{}",
+   "en": "User #{}",
+   "src": "ui"
+  },
+  "uix.0153": {
+   "ar": "{} / {} نقلة مكتملة",
+   "en": "{} / {} trips completed",
+   "src": "ui"
+  },
+  "uix.0154": {
+   "ar": "نقلات ناقصة ({})",
+   "en": "Missing trips ({})",
+   "src": "ui"
+  },
+  "uix.0155": {
+   "ar": "المفاتيح التلقائية المتاحة: {}",
+   "en": "Available automatic keys: {}",
+   "src": "ui"
+  },
+  "uix.0156": {
+   "ar": "رفض البلاغ {}؟",
+   "en": "Reject ticket {}?",
+   "src": "ui"
+  },
+  "uix.0157": {
+   "ar": "اتسجلت المناقصة {}",
+   "en": "Tender {} recorded",
+   "src": "ui"
+  },
+  "uix.0158": {
+   "ar": "اتحولت: عقد {}{}",
+   "en": "Converted: contract {}{}",
+   "src": "ui"
+  },
+  "uix.0159": {
+   "ar": "مش قادر أجيب المناقصات: {}",
+   "en": "Cannot fetch the tenders: {}",
+   "src": "ui"
+  },
+  "uix.0160": {
+   "ar": "• {} — {} — {} (متأخر {} يوم)",
+   "en": "• {} — {} — {} ({} days late)",
+   "src": "ui"
+  },
+  "uix.0161": {
+   "ar": "كل المناقصات ({})",
+   "en": "All tenders ({})",
+   "src": "ui"
+  },
+  "uix.0162": {
+   "ar": "رقم الجهة: {} • الجهة: {}{} • القناة: {}",
+   "en": "Entity number: {} • Entity: {}{} • Channel: {}",
+   "src": "ui"
+  },
+  "uix.0163": {
+   "ar": "{}{}{}{} يوم على التقديم",
+   "en": "{}{}{}{} days left to submit",
+   "src": "ui"
+  },
+  "uix.0164": {
+   "ar": "آخر ميعاد تقديم{}",
+   "en": "Submission deadline{}",
+   "src": "ui"
+  },
+  "uix.0165": {
+   "ar": "نطاق العمل: {}",
+   "en": "Scope of work: {}",
+   "src": "ui"
+  },
+  "uix.0166": {
+   "ar": "بنود التسعير ({})",
+   "en": "Pricing items ({})",
+   "src": "ui"
+  },
+  "uix.0167": {
+   "ar": "فايز {}",
+   "en": "Winner {}",
+   "src": "ui"
+  },
+  "uix.0168": {
+   "ar": "عرضنا {} — التكلفة {} — الهامش {}",
+   "en": "Our bid {} — cost {} — margin {}",
+   "src": "ui"
+  },
+  "uix.0169": {
+   "ar": "مستندات المناقصة ({})",
+   "en": "Tender documents ({})",
+   "src": "ui"
+  },
+  "uix.0170": {
+   "ar": "• طلبات: {}",
+   "en": "• Requests: {}",
+   "src": "ui"
+  },
+  "uix.0171": {
+   "ar": "مراجعة ديزل",
+   "en": "Diesel review",
+   "src": "ui"
+  },
+  "uix.0172": {
+   "ar": "السعر والعرض",
+   "en": "Price and offer",
+   "src": "ui"
+  },
+  "uix.0173": {
+   "ar": "القفل",
+   "en": "The lock",
+   "src": "ui"
+  },
+  "uix.0174": {
+   "ar": "اتسجلت صورة {}",
+   "en": "Photo {} recorded",
+   "src": "ui"
+  },
+  "uix.0175": {
+   "ar": "✓ مسجلة{}",
+   "en": "✓ Recorded{}",
+   "src": "ui"
+  },
+  "uix.0176": {
+   "ar": "تفريغ {}",
+   "en": "Unloading {}",
+   "src": "ui"
+  },
+  "uix.0177": {
+   "ar": "قائم {} · فارغ {} · صافي محسوب",
+   "en": "Laden {} · Empty {} · Net calculated",
+   "src": "ui"
+  },
+  "uix.0178": {
+   "ar": "(مسموح {} طن على هذا الوزن)",
+   "en": "({} tons allowed at this weight)",
+   "src": "ui"
+  },
+  "uix.0179": {
+   "ar": "{}: رقم غير صحيح",
+   "en": "{}: invalid number",
+   "src": "ui"
+  },
+  "uix.0180": {
+   "ar": "${d.name || code} اتوقف وفيه ${openTrips} رحلة مفتوحة — السبب: ${why}",
+   "en": "${d.name || code} was suspended with ${openTrips} open trips — reason: ${why}",
+   "src": "ui"
+  },
+  "uix.0181": {
+   "ar": "وكلاء مش مؤهلين لنوع الشاحنة {}: {}",
+   "en": "Agents not qualified for truck type {}: {}",
+   "src": "ui"
+  },
+  "uix.0182": {
+   "ar": "اتطلب من الوكلاء دول قبل كده على نفس الطلب: {}",
+   "en": "These agents were already asked on the same request: {}",
+   "src": "ui"
+  },
+  "uix.0183": {
+   "ar": "نوع الإحالة لازم يكون واحد من: {}",
+   "en": "The referral type must be one of: {}",
+   "src": "ui"
+  },
+  "uix.0184": {
+   "ar": "هذه الشاحنة مسجَّلة بالفعل على حسابك باللوحة نفسها ({}).",
+   "en": "This truck is already registered on your account with the same plate ({}).",
+   "src": "ui"
+  },
+  "uix.0185": {
+   "ar": "مينفعش اعتماد الشاحنة: {}",
+   "en": "The truck cannot be approved: {}",
+   "src": "ui"
+  },
+  "uix.0186": {
+   "ar": "مينفعش اعتماد الشاحنة: ناقصة {} من {} بيانات أساسية ({}). كمّلها الأول، والحفظ كمسودة مسموح.",
+   "en": "The truck cannot be approved: {} of {} required fields are missing ({}). Complete them first; saving as a draft is allowed.",
+   "src": "ui"
+  },
+  "uix.0187": {
+   "ar": "الحمولة فوق الحد القانوني بأكثر من {}%: الوزن {} طن والحد {} طن والمسموح {} طن ({}%). العربية بتتوقف قبل التحرك — فوق {}% دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية.",
+   "en": "The load is over the legal limit by more than {}%: weight {} tons against a limit of {} tons and an allowance of {} tons ({}%). The vehicle is stopped before it moves — above {}% it needs a technical study, VAT on the excess, and a disciplinary penalty.",
+   "src": "ui"
+  },
+  "uix.0188": {
+   "ar": "وزن {} طن فوق الحد القانوني للعربية ({} طن) بـ{}% — فوق {}% ممنوع التحميل. نزّل الوزن لحد {} طن أو غيّر العربية.",
+   "en": "The weight of {} tons exceeds the vehicle's legal limit ({} tons) by {}% — above {}% loading is not allowed. Reduce the weight to {} tons or change the vehicle.",
+   "src": "ui"
+  },
+  "uix.0189": {
+   "ar": "كود الحملة {} غير موجود",
+   "en": "Campaign code {} does not exist",
+   "src": "ui"
+  },
+  "uix.0190": {
+   "ar": "نوع معدة غير معروف: {} — المتاح: {}",
+   "en": "Unknown equipment type: {} — available: {}",
+   "src": "ui"
+  },
+  "uix.0191": {
+   "ar": "الرسالة أطول من {} حرف",
+   "en": "The message is longer than {} characters",
+   "src": "ui"
+  },
+  "uix.0192": {
+   "ar": "الرسالة طويلة — الحد {} حرف",
+   "en": "The message is too long — the limit is {} characters",
+   "src": "ui"
+  },
+  "uix.0193": {
+   "ar": "المطالبة اتقيدت بالفعل في الحسابات ({})",
+   "en": "The claim is already posted in the books ({})",
+   "src": "ui"
+  },
+  "uix.0194": {
+   "ar": "اختار نوع الحركة ({}){}",
+   "en": "Choose the transaction type ({}){}",
+   "src": "ui"
+  },
+  "uix.0195": {
+   "ar": "نوع الحركة غير معروف: {} — المتاح: {}",
+   "en": "Unknown transaction type: {} — available: {}",
+   "src": "ui"
+  },
+  "uix.0196": {
+   "ar": "وصلت للحد الأقصى لإصدار الأكواد في الساعة ({}). لو محتاج أكتر كلّم مدير النظام.",
+   "en": "You have reached the hourly limit for issuing codes ({}). If you need more, contact the system administrator.",
+   "src": "ui"
+  },
+  "uix.0197": {
+   "ar": "مفيش حجز عمولة مفتوح على النقلة {}",
+   "en": "There is no open commission hold on trip {}",
+   "src": "ui"
+  },
+  "uix.0198": {
+   "ar": "مفيش حجز عمولة على النقلة {}",
+   "en": "There is no commission hold on trip {}",
+   "src": "ui"
+  },
+  "uix.0199": {
+   "ar": "مبلغ الإفراج أكبر من المحجوز ({})",
+   "en": "The release amount is larger than the held amount ({})",
+   "src": "ui"
+  },
+  "uix.0200": {
+   "ar": "نوع التعويض مطلوب",
+   "en": "Compensation type is required",
+   "src": "ui"
+  },
+  "uix.0201": {
+   "ar": "اختار مسؤول اعتماد واحد على الأقل",
+   "en": "Choose at least one approval officer",
+   "src": "ui"
+  },
+  "uix.0202": {
+   "ar": "دور غير معروف: {} — المتاح: {}",
+   "en": "Unknown role: {} — available: {}",
+   "src": "ui"
+  },
+  "uix.0203": {
+   "ar": "السقف لازم يكون رقم",
+   "en": "The cap must be a number",
+   "src": "ui"
+  },
+  "uix.0204": {
+   "ar": "السقف لازم يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة",
+   "en": "The cap must be greater than zero — if the type is not allowed, remove it from the list",
+   "src": "ui"
+  },
+  "uix.0205": {
+   "ar": "نص السياسة مطلوب",
+   "en": "The policy text is required",
+   "src": "ui"
+  },
+  "uix.0206": {
+   "ar": "مفيش مسودة تنشر — اكتب نص السياسة الأول",
+   "en": "There is no draft to publish — write the policy text first",
+   "src": "ui"
+  },
+  "uix.0207": {
+   "ar": "اسم الموظف مطلوب",
+   "en": "The employee name is required",
+   "src": "ui"
+  },
+  "uix.0208": {
+   "ar": "الطرف المعلن مطلوب (كود المالك/المورد/الشريك)",
+   "en": "The declared party is required (owner/supplier/partner code)",
+   "src": "ui"
+  },
+  "uix.0209": {
+   "ar": "نوع العلاقة غير معروف — المتاح: {}",
+   "en": "Unknown relationship type — available: {}",
+   "src": "ui"
+  },
+  "uix.0210": {
+   "ar": "اكتب وصف العلاقة — الإفصاح من غير وصف مش إفصاح",
+   "en": "Write a description of the relationship — a disclosure with no description is not a disclosure",
+   "src": "ui"
+  },
+  "uix.0211": {
+   "ar": "اكتب سبب رفع الإفصاح",
+   "en": "Write the reason for raising the disclosure",
+   "src": "ui"
+  },
+  "uix.0212": {
+   "ar": "{}{}» — لازم حد يراجعه ويعتمده الأول.",
+   "en": "{}{}\" — someone must review and approve it first.",
+   "src": "ui"
+  },
+  "uix.0213": {
+   "ar": "المراجعة تكون «{}» أو «{}»",
+   "en": "The review must be \"{}\" or \"{}\"",
+   "src": "ui"
+  },
+  "uix.0214": {
+   "ar": "طلب بلا طرف — مفيش بوابة تقيّمه",
+   "en": "A request with no party — no gate can evaluate it",
+   "src": "ui"
+  },
+  "uix.0215": {
+   "ar": "طلب بلا سعر — بوابة الحد اتخطت",
+   "en": "A request with no price — the limit gate was skipped",
+   "src": "ui"
+  },
+  "uix.0216": {
+   "ar": "قراءة العرض فشلت فمش قادرين نحسب حد الائتمان:",
+   "en": "Reading the offer failed, so we cannot calculate the credit limit:",
+   "src": "ui"
+  },
+  "uix.0217": {
+   "ar": "القايمة للقراءة فقط — التعديل من شاشة العميل",
+   "en": "The list is read-only — edits are made from the client screen",
+   "src": "ui"
+  },
+  "uix.0218": {
+   "ar": "قراءة فقط. الافتراضي صفر لكل عميل، والرفع من شاشة العميل (صلاحية أدمن) وبيتسجل في التدقيق.",
+   "en": "Read-only. The default is zero for every client, and raising it is done from the client screen (admin permission) and is recorded in the audit.",
+   "src": "ui"
+  },
+  "uix.0219": {
+   "ar": "مفيش عجز معتمد على النقلة دي، أو مفيش فاتورة صادرة تتخصم منها",
+   "en": "There is no approved shortfall on this trip, or no issued invoice to deduct it from",
+   "src": "ui"
+  },
+  "uix.0220": {
+   "ar": "الحد أعلى من المقترح ({}). اكتب سبب الاستثناء.",
+   "en": "The limit is higher than the suggested one ({}). Write the reason for the exception.",
+   "src": "ui"
+  },
+  "uix.0221": {
+   "ar": "التفويض ده اترد عليه بالفعل ({}).",
+   "en": "This delegation has already been answered ({}).",
+   "src": "ui"
+  },
+  "uix.0222": {
+   "ar": "قراءة بنود اللوحة فشلت:",
+   "en": "Reading the dashboard items failed:",
+   "src": "ui"
+  },
+  "uix.0223": {
+   "ar": "هذه الاعتمادية تصنع دائرة (هذا البند يعتمد على نفسه من بعيد): PL-{}",
+   "en": "This dependency creates a cycle (this item depends on itself indirectly): PL-{}",
+   "src": "ui"
+  },
+  "uix.0224": {
+   "ar": "القرار المرجعي ده {}: اختار قرار ساري",
+   "en": "This referenced decision is {}: choose a decision that is in force",
+   "src": "ui"
+  },
+  "uix.0225": {
+   "ar": "حالة مطالبة غير معروفة: {} — المتاح: {}",
+   "en": "Unknown claim status: {} — available: {}",
+   "src": "ui"
+  },
+  "uix.0226": {
+   "ar": "مبلغ المطالبة ({}) أكبر من القيمة المعلنة ({})",
+   "en": "The claim amount ({}) is larger than the declared value ({})",
+   "src": "ui"
+  },
+  "uix.0227": {
+   "ar": "نوع مستند غير معروف: {} — المتاح: {}",
+   "en": "Unknown document type: {} — available: {}",
+   "src": "ui"
+  },
+  "uix.0228": {
+   "ar": "«{}» بينتهي خلال {} يوم ({}). هذا تحذير لا منع — راجع التاريخ في الصورة وأكّد أنك رأيته قبل الحفظ.",
+   "en": "\"{}\" expires within {} days ({}). This is a warning, not a block — check the date in the image and confirm you have seen it before saving.",
+   "src": "ui"
+  },
+  "uix.0229": {
+   "ar": "الطرف {} معتمد — ماينفعش يترفض من شاشة التحقق. استخدم مسار تعليق/إيقاف الطرف.",
+   "en": "Party {} is approved — it cannot be rejected from the verification screen. Use the suspend/hold route for the party.",
+   "src": "ui"
+  },
+  "uix.0230": {
+   "ar": "مقدرتش أرفض الطرف: {}",
+   "en": "Could not reject the party: {}",
+   "src": "ui"
+  },
+  "uix.0231": {
+   "ar": "وصلت للحد الأقصى من الصور ({}) لخانة {}",
+   "en": "You reached the maximum number of images ({}) for field {}",
+   "src": "ui"
+  },
+  "uix.0232": {
+   "ar": "سبب التجاوز إجباري ({} حرف على الأقل) وبيتسجل في سجل التدقيق",
+   "en": "The override reason is mandatory (at least {} characters) and is recorded in the audit log",
+   "src": "ui"
+  },
+  "uix.0233": {
+   "ar": "النقلة {} — لا يوجد تجاوز عليها.",
+   "en": "Trip {} — it has no override.",
+   "src": "ui"
+  },
+  "uix.0234": {
+   "ar": "النقلة {} — لا يوجد تغيير مسار عليها",
+   "en": "Trip {} — it has no route change",
+   "src": "ui"
+  },
+  "uix.0235": {
+   "ar": "الطلب مش منتظر رد ({})",
+   "en": "The request is not waiting for a reply ({})",
+   "src": "ui"
+  },
+  "uix.0236": {
+   "ar": "الطلب مش قابل للإلغاء ({})",
+   "en": "The request cannot be cancelled ({})",
+   "src": "ui"
+  },
+  "uix.0237": {
+   "ar": "السؤال رقم {} فاضي",
+   "en": "Question number {} is empty",
+   "src": "ui"
+  },
+  "uix.0238": {
+   "ar": "السؤال رقم {} لازم يكون فيه اختيارين على الأقل",
+   "en": "Question number {} must have at least two options",
+   "src": "ui"
+  },
+  "uix.0239": {
+   "ar": "السؤال رقم {}: الإجابة الصح لازم تكون رقم اختيار صحيح",
+   "en": "Question number {}: the correct answer must be a valid option number",
+   "src": "ui"
+  },
+  "uix.0240": {
+   "ar": "عطلة —",
+   "en": "Holiday —",
+   "src": "ui"
+  },
+  "uix.0241": {
+   "ar": "الرسالة ما اتبعتتش: {} — العنوان على نطاق ميت أو مردود. صحّحه أو شيل النطاق من قايمة النطاقات الميتة في الإعدادات.",
+   "en": "The message was not sent: {} — the address is on a dead domain or bounced. Fix it or remove the domain from the dead-domains list in settings.",
+   "src": "ui"
+  },
+  "uix.0242": {
+   "ar": "النص فيه ادعاءات ما نقدرش نثبتها ({}). عدّله.",
+   "en": "The text contains claims we cannot substantiate ({}). Edit it.",
+   "src": "ui"
+  },
+  "uix.0243": {
+   "ar": "الرسالة ما اتبعتتش: {}",
+   "en": "The message was not sent: {}",
+   "src": "ui"
+  },
+  "uix.0244": {
+   "ar": "المسؤول لازم يكون واحد من: {}",
+   "en": "The owner must be one of: {}",
+   "src": "ui"
+  },
+  "uix.0245": {
+   "ar": "المصروف {} حالته «{}» — مايتحولش",
+   "en": "Expense {} has status \"{}\" — it cannot be transferred",
+   "src": "ui"
+  },
+  "uix.0246": {
+   "ar": "التحويل لازم يكون لواحد من: {}",
+   "en": "The transfer must be to one of: {}",
+   "src": "ui"
+  },
+  "uix.0247": {
+   "ar": "المصروف متحمل بالفعل «{}» — مفيش تحويل لنفس الطرف",
+   "en": "The expense is already borne by \"{}\" — there is no transfer to the same party",
+   "src": "ui"
+  },
+  "uix.0248": {
+   "ar": "فيه طلب تحويل مفتوح على المصروف {} — استنى الموافقة أو الرفض",
+   "en": "There is an open transfer request on expense {} — wait for approval or rejection",
+   "src": "ui"
+  },
+  "uix.0249": {
+   "ar": "طلب التحويل ده حالته «{}» — مفيش قرار تاني",
+   "en": "This transfer request has status \"{}\" — there is no further decision",
+   "src": "ui"
+  },
+  "uix.0250": {
+   "ar": "تحويل المسؤولية على «{}» محتاج إقرار الطرف ده موثّق — سجّل الموافقة الأول (واتساب/إيميل/محضر مع مرجعه)",
+   "en": "Transferring responsibility to \"{}\" needs that party's documented acknowledgement — record the approval first (WhatsApp/email/minutes with a reference)",
+   "src": "ui"
+  },
+  "uix.0251": {
+   "ar": "المصروف {} حالته «{}» — مايتوزعش",
+   "en": "Expense {} has status \"{}\" — it cannot be allocated",
+   "src": "ui"
+  },
+  "uix.0252": {
+   "ar": "النقلة {} متكررة في التوزيع",
+   "en": "Trip {} is duplicated in the allocation",
+   "src": "ui"
+  },
+  "uix.0253": {
+   "ar": "النقلة {} غير موجودة",
+   "en": "Trip {} does not exist",
+   "src": "ui"
+  },
+  "uix.0254": {
+   "ar": "النقلة {} ملغاة — ماياخدش عليها مصروف",
+   "en": "Trip {} is cancelled — no expense can be charged to it",
+   "src": "ui"
+  },
+  "uix.0255": {
+   "ar": "مبلغ التوزيع على {} لازم يكون أكبر من صفر",
+   "en": "The amount allocated to {} must be greater than zero",
+   "src": "ui"
+  },
+  "uix.0256": {
+   "ar": "مجموع التوزيع {} لازم يساوي مبلغ المصروف {} (الفرق {})",
+   "en": "The allocation total {} must equal the expense amount {} (difference {})",
+   "src": "ui"
+  },
+  "uix.0257": {
+   "ar": "نطاق النقلة «{}» غير معروف — والمسموح: {}",
+   "en": "Trip scope \"{}\" is unknown — the allowed values are: {}",
+   "src": "ui"
+  },
+  "uix.0258": {
+   "ar": "نوع المرفق غير معروف: «{}». اختار نوع من القايمة.",
+   "en": "Unknown attachment type: \"{}\". Choose a type from the list.",
+   "src": "ui"
+  },
+  "uix.0259": {
+   "ar": "الحد الأقصى {} حقل",
+   "en": "Maximum {} fields",
+   "src": "ui"
+  },
+  "uix.0260": {
+   "ar": "الحقل {} غير منطبق على رحلة {}",
+   "en": "Field {} does not apply to trip {}",
+   "src": "ui"
+  },
+  "uix.0261": {
+   "ar": "{}: رقم",
+   "en": "{}: a number",
+   "src": "ui"
+  },
+  "uix.0262": {
+   "ar": "{}: تاريخ بصيغة 2026-12-31",
+   "en": "{}: a date in the format 2026-12-31",
+   "src": "ui"
+  },
+  "uix.0263": {
+   "ar": "{}: القيمة ليست من الخيارات",
+   "en": "{}: the value is not one of the options",
+   "src": "ui"
+  },
+  "uix.0264": {
+   "ar": "الميزة ما تتعلّمش «{}» من غير إثبات: ضيف لقطة شاشة أو رابط الشاشة أو نتيجة اختبار الأول",
+   "en": "A feature cannot be marked \"{}\" without proof: add a screenshot, a screen link, or a test result first",
+   "src": "ui"
+  },
+  "uix.0265": {
+   "ar": "{} أطول من {} حرف",
+   "en": "{} is longer than {} characters",
+   "src": "ui"
+  },
+  "uix.0266": {
+   "ar": "الإجمالي لازم يساوي اللتر × السعر ({} ج.م). الفرق المسموح جنيه واحد.",
+   "en": "The total must equal litres × price ({} EGP). The allowed difference is one pound.",
+   "src": "ui"
+  },
+  "uix.0267": {
+   "ar": "قراءة العداد لازم تزيد عن آخر قراءة للعربية ({}). راجع القراءة قبل الحفظ.",
+   "en": "The odometer reading must be higher than the vehicle's last reading ({}). Check the reading before saving.",
+   "src": "ui"
+  },
+  "uix.0268": {
+   "ar": "لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف. علّم على التأكيد أولًا — والتواصل بواتساب من صفحة التواصل.",
+   "en": "No top-up is recorded before the bank account details are confirmed by phone. Tick the confirmation first — and contact us on WhatsApp from the contact page.",
+   "src": "ui"
+  },
+  "uix.0269": {
+   "ar": "منح استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.",
+   "en": "Only Mohamed by name can grant a gate exception — not a role.",
+   "src": "ui"
+  },
+  "uix.0270": {
+   "ar": "سحب استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.",
+   "en": "Only Mohamed by name can withdraw a gate exception — not a role.",
+   "src": "ui"
+  },
+  "uix.0271": {
+   "ar": "السطر {}: اختار الحساب",
+   "en": "Line {}: choose the account",
+   "src": "ui"
+  },
+  "uix.0272": {
+   "ar": "السطر {}: الحساب {} غير موجود في الدليل",
+   "en": "Line {}: account {} does not exist in the chart",
+   "src": "ui"
+  },
+  "uix.0273": {
+   "ar": "السطر {}: الحساب {} مقفول",
+   "en": "Line {}: account {} is closed",
+   "src": "ui"
+  },
+  "uix.0274": {
+   "ar": "السطر {}: لازم مدين أو دائن",
+   "en": "Line {}: a debit or a credit is required",
+   "src": "ui"
+  },
+  "uix.0275": {
+   "ar": "السطر {}: مدين أو دائن — لا الاثنان",
+   "en": "Line {}: debit or credit — not both",
+   "src": "ui"
+  },
+  "uix.0276": {
+   "ar": "السطر {}: المبالغ السالبة ممنوعة — للتصحيح استخدم قيد عكسي",
+   "en": "Line {}: negative amounts are not allowed — use a reversing entry to correct",
+   "src": "ui"
+  },
+  "uix.0277": {
+   "ar": "القيد غير متوازن: مدين {} / دائن {} — الفرق {}",
+   "en": "The entry is unbalanced: debit {} / credit {} — difference {}",
+   "src": "ui"
+  },
+  "uix.0278": {
+   "ar": "شهر {} مقفول — ممنوع قيد جديد فيه",
+   "en": "Month {} is closed — no new entries are allowed in it",
+   "src": "ui"
+  },
+  "uix.0279": {
+   "ar": "شهر {} مقفول — ممنوع الترحيل فيه",
+   "en": "Month {} is closed — posting into it is not allowed",
+   "src": "ui"
+  },
+  "uix.0280": {
+   "ar": "القيد غير متوازن — مدين {} / دائن {}",
+   "en": "The entry is unbalanced — debit {} / credit {}",
+   "src": "ui"
+  },
+  "uix.0281": {
+   "ar": "سقف الاعتماد gl_approve_limit غير مضبوط في الإعدادات — الترحيل مقفول حتى تحدد الإدارة السقف (المقترح {}).",
+   "en": "gl_approve_limit is not set in settings — posting is blocked until management sets the cap (suggested {}).",
+   "src": "ui"
+  },
+  "uix.0282": {
+   "ar": "القيد {} معلّق بلا منشئ مسجّل — مينفعش يتعتمد قبل ما يبقى منشئه معروف (الأربع عيون).",
+   "en": "Entry {} is pending with no recorded creator — it cannot be approved before its creator is known (four eyes).",
+   "src": "ui"
+  },
+  "uix.0283": {
+   "ar": "القيد {} {} — لا شيء يُعكس",
+   "en": "Entry {} {} — nothing to reverse",
+   "src": "ui"
+  },
+  "uix.0284": {
+   "ar": "شهر {} مقفول — ممنوع قيد عكسي فيه",
+   "en": "Month {} is closed — no reversing entry is allowed in it",
+   "src": "ui"
+  },
+  "uix.0285": {
+   "ar": "مينفعش تحذف قيد {} — القيود المرحّلة بتتلغي بقيد عكسي بس",
+   "en": "Entry {} cannot be deleted — posted entries are cancelled by a reversing entry only",
+   "src": "ui"
+  },
+  "uix.0286": {
+   "ar": "تاريخ الاجتماع مطلوب (YYYY-MM-DD)",
+   "en": "The meeting date is required (YYYY-MM-DD)",
+   "src": "ui"
+  },
+  "uix.0287": {
+   "ar": "عنوان الاجتماع مطلوب",
+   "en": "The meeting title is required",
+   "src": "ui"
+  },
+  "uix.0288": {
+   "ar": "الاجتماع معتمد ومتقفل — مفيش قرارات جديدة عليه",
+   "en": "The meeting is approved and closed — no new decisions can be added",
+   "src": "ui"
+  },
+  "uix.0289": {
+   "ar": "نص القرار مطلوب",
+   "en": "The decision text is required",
+   "src": "ui"
+  },
+  "uix.0290": {
+   "ar": "مفيش محضر — الاجتماع مابيتعتمدش من غير محضر",
+   "en": "No minutes — the meeting cannot be approved without minutes",
+   "src": "ui"
+  },
+  "uix.0291": {
+   "ar": "حالة غير مقبولة: {}",
+   "en": "Unacceptable status: {}",
+   "src": "ui"
+  },
+  "uix.0292": {
+   "ar": "الحساب مش موجود: {}",
+   "en": "The account does not exist: {}",
+   "src": "ui"
+  },
+  "uix.0293": {
+   "ar": "القرار لازم يكون: {}",
+   "en": "The decision must be: {}",
+   "src": "ui"
+  },
+  "uix.0294": {
+   "ar": "النوع «{}» مش من السيناريوهات الخمسة. الأنواع: {}",
+   "en": "The type \"{}\" is not one of the five scenarios. The types are: {}",
+   "src": "ui"
+  },
+  "uix.0295": {
+   "ar": "السيناريو «{}» مش بيكتمل من غير: {}",
+   "en": "Scenario \"{}\" cannot be completed without: {}",
+   "src": "ui"
+  },
+  "uix.0296": {
+   "ar": "[installments] نص ناقص في الكاتالوج: {}",
+   "en": "[installments] text missing from the catalogue: {}",
+   "src": "ui"
+  },
+  "uix.0297": {
+   "ar": "الخطة {} حالتها ({}) ومينفعش يتسدد عليها قسط.",
+   "en": "Plan {} has status ({}) and no instalment can be paid against it.",
+   "src": "ui"
+  },
+  "uix.0298": {
+   "ar": "تاريخ السداد في المستقبل — بيتسجل بتاريخ النهاردة ({}).",
+   "en": "The payment date is in the future — it is recorded with today's date ({}).",
+   "src": "ui"
+  },
+  "uix.0299": {
+   "ar": "تاريخ السداد قبل استحقاق القسط ({}).",
+   "en": "The payment date is before the instalment's due date ({}).",
+   "src": "ui"
+  },
+  "uix.0300": {
+   "ar": "مايتديش منحة لنفسك",
+   "en": "You cannot grant yourself a perk",
+   "src": "ui"
+  },
+  "uix.0301": {
+   "ar": "فيه منحة سارية للمستخدم {} لحد {}",
+   "en": "User {} has an active perk until {}",
+   "src": "ui"
+  },
+  "uix.0302": {
+   "ar": "اكتب سبب إلغاء المنحة",
+   "en": "Write the reason for cancelling the perk",
+   "src": "ui"
+  },
+  "uix.0303": {
+   "ar": "وسيلة دفع غير معتمدة: {} — المسموح: {}",
+   "en": "Unapproved payment method: {} — allowed: {}",
+   "src": "ui"
+  },
+  "uix.0304": {
+   "ar": "اسم المستثمر المحتمل مطلوب",
+   "en": "The prospective investor's name is required",
+   "src": "ui"
+  },
+  "uix.0305": {
+   "ar": "بيانات التواصل مطلوبة — مستثمر من غير تواصل مش سجل",
+   "en": "Contact details are required — an investor with no contact is not a record",
+   "src": "ui"
+  },
+  "uix.0306": {
+   "ar": "مرحلة غير معروفة — المتاح: {}",
+   "en": "Unknown stage — available: {}",
+   "src": "ui"
+  },
+  "uix.0307": {
+   "ar": "الانتقال من «{}» لـ«{}» محتاج سبب مكتوب",
+   "en": "Moving from \"{}\" to \"{}\" needs a written reason",
+   "src": "ui"
+  },
+  "uix.0308": {
+   "ar": "[journal] فحص عمود is_test وقع لـ{} — اتطبّق الفلتر الافتراضي",
+   "en": "[journal] the is_test column check failed with {} — the default filter was applied",
+   "src": "ui"
+  },
+  "uix.0309": {
+   "ar": "مخزن المستندات مش مقروء — بوابة المستندات بتعدّي المعتمدين",
+   "en": "The document store is unreadable — the document gate is letting approved users through",
+   "src": "ui"
+  },
+  "uix.0310": {
+   "ar": ": عدّى على اعتماد قديم (",
+   "en": ": passed on an old approval (",
+   "src": "ui"
+  },
+  "uix.0311": {
+   "ar": ") والمخزن مش مقروء. راجع مستودع المستندات.",
+   "en": ") and the store is unreadable. Check the document repository.",
+   "src": "ui"
+  },
+  "uix.0312": {
+   "ar": "مخزن المستندات مش مقروء — الاعتماد القديم عدّى مع تنبيه",
+   "en": "The document store is unreadable — the old approval passed with a warning",
+   "src": "ui"
+  },
+  "uix.0313": {
+   "ar": "بيانات الرخصة ناقصة ({}) — كمّلها قبل الاعتماد.",
+   "en": "Licence data is incomplete ({}) — complete it before approval.",
+   "src": "ui"
+  },
+  "uix.0314": {
+   "ar": "النسبة من 0 إلى {}% (السقف من الإعدادات).",
+   "en": "The percentage is from 0 to {}% (the cap comes from settings).",
+   "src": "ui"
+  },
+  "uix.0315": {
+   "ar": "الحمل {} حالته «{}» — مقفول خلاص",
+   "en": "Load {} has status \"{}\" — it is already closed",
+   "src": "ui"
+  },
+  "uix.0316": {
+   "ar": "الحمل {} مش متاح للأخذ (حالته «{}»)",
+   "en": "Load {} is not available to take (its status is \"{}\")",
+   "src": "ui"
+  },
+  "uix.0317": {
+   "ar": "العربية {} مش مطابقة للحمل: {}",
+   "en": "Vehicle {} does not match the load: {}",
+   "src": "ui"
+  },
+  "uix.0318": {
+   "ar": "فيه طلب أخذ على الحمل ده منك ({}) — حالته «{}»",
+   "en": "You already have a request to take this load ({}) — its status is \"{}\"",
+   "src": "ui"
+  },
+  "uix.0319": {
+   "ar": "الطلب {} حالته «{}» — اتقرر خلاص",
+   "en": "Request {} has status \"{}\" — it has already been decided",
+   "src": "ui"
+  },
+  "uix.0320": {
+   "ar": "مقدرتش أفتح الطلب من الحمل: {}",
+   "en": "Could not open the request from the load: {}",
+   "src": "ui"
+  },
+  "uix.0321": {
+   "ar": "العربية {} مش موجودة في الأسطول",
+   "en": "Vehicle {} is not in the fleet",
+   "src": "ui"
+  },
+  "uix.0322": {
+   "ar": "تكلفة {} غير صحيحة",
+   "en": "The cost of {} is invalid",
+   "src": "ui"
+  },
+  "uix.0323": {
+   "ar": "فيه أمر صيانة مفتوح على الحادث ده ({})",
+   "en": "There is an open maintenance order on this incident ({})",
+   "src": "ui"
+  },
+  "uix.0324": {
+   "ar": "الأمر {} حالته «{}» — مقفول ومايتحركش",
+   "en": "Order {} has status \"{}\" — it is closed and cannot move",
+   "src": "ui"
+  },
+  "uix.0325": {
+   "ar": "«فرد» = شخص طبيعي (بطاقة الرقم القومي بس). «شركة» = سجل تجاري وبطاقة ضريبية. بيحدد المستندات المطلوبة قبل أي طلب نقل (reqquote).",
+   "en": "\"Individual\" = a natural person (national ID card only). \"Company\" = commercial register and tax card. This determines the documents required before any transport request (reqquote).",
+   "src": "ui"
+  },
+  "uix.0326": {
+   "ar": "أولوية غير معروفة للمفتاح «{}»: {} — المسموح urgent أو normal أو low. مفيش أي حاجة اتغيرت.",
+   "en": "Unknown priority for the key \"{}\": {} — allowed values are urgent, normal or low. Nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0327": {
+   "ar": "عندك {} طلب عقد لا يزال مفتوحًا — انتظر رد فريق ديزل على الموجود أولًا",
+   "en": "You already have {} contract request still open — wait for the Diesel team to reply to that one first",
+   "src": "ui"
+  },
+  "uix.0328": {
+   "ar": "العرض {} من غير شروط دفع — حدد كاش أو آجل قبل قبوله.",
+   "en": "Offer {} has no payment terms — set cash or credit before accepting it.",
+   "src": "ui"
+  },
+  "uix.0329": {
+   "ar": "السعر ({}) أقل من التكلفة المتوقعة ({} — {}). لو لازم تقبله اكتب سبب القبول تحت التكلفة (٥ حروف على الأقل).",
+   "en": "The price ({}) is below the expected cost ({} — {}). If you must accept it, write the reason for accepting below cost (at least 5 characters).",
+   "src": "ui"
+  },
+  "uix.0330": {
+   "ar": "اختار نوع العميل: فرد أو شركة",
+   "en": "Choose the client type: individual or company",
+   "src": "ui"
+  },
+  "uix.0331": {
+   "ar": "اختر مجال الوكالة: {}",
+   "en": "Choose the agency field: {}",
+   "src": "ui"
+  },
+  "uix.0332": {
+   "ar": "اكتب إيميل صحيح، مثال: name@gmail.com — أو سيبه فاضي.",
+   "en": "Enter a valid email, for example: name@gmail.com — or leave it empty.",
+   "src": "ui"
+  },
+  "uix.0333": {
+   "ar": "رقم الطرف {} ({}) غير مطابق لرقم الحساب ({}). الربط برقم مختلف للمالك بس، وبسبب مكتوب 10 أحرف على الأقل في (link_reason).",
+   "en": "Party number {} ({}) does not match the account number ({}). Linking with a different number is for the owner only, and needs a written reason of at least 10 characters in (link_reason).",
+   "src": "ui"
+  },
+  "uix.0334": {
+   "ar": "الإغلاق بإخطار بس: ابعت POST /api/open-contracts/{}/close ومعاك notice_date و notice_reason و notice_by. مينفعش تغيّر الحالة لـ«{}» من مسار التعديل.",
+   "en": "Closing by notice only: send POST /api/open-contracts/{}/close with notice_date, notice_reason and notice_by. You cannot change the status to \"{}\" from the edit route.",
+   "src": "ui"
+  },
+  "uix.0335": {
+   "ar": "مينفعش يتقفل العقد من غير إخطار مسجل. الناقص: {}. ابعتهم مع بعض على POST /api/open-contracts/{}/close.",
+   "en": "The contract cannot be closed without a recorded notice. Missing: {}. Send them together on POST /api/open-contracts/{}/close.",
+   "src": "ui"
+  },
+  "uix.0336": {
+   "ar": "النقلة غير موجودة: {}",
+   "en": "The trip does not exist: {}",
+   "src": "ui"
+  },
+  "uix.0337": {
+   "ar": "حق صاحب العربية مقفول من التحميل بمبلغ {} {} (نسخة {}). التعديل محتاج إعادة فتح بسبب من مدير النظام أو مسؤول الحسابات. الحقول: {}",
+   "en": "The vehicle owner's right is closed from loading at {} {} (version {}). Changing it needs a reopening with a reason by the system administrator or the accounts officer. Fields: {}",
+   "src": "ui"
+  },
+  "uix.0338": {
+   "ar": "لا يوجد قفل مستحق لصاحب الشاحنة على النقلة {} — مفيش صرف قبل ما حقه يتقفل عند التحميل. {}",
+   "en": "There is no due hold for the truck owner on trip {} — no payout before their right is closed at loading. {}",
+   "src": "ui"
+  },
+  "uix.0339": {
+   "ar": "الصرف أكبر من حق صاحب العربية المقفول على {}: المقفول {} {}، اتصرف قبله {}، والمطلوب {}. {}",
+   "en": "The payout is larger than the vehicle owner's closed right of {}: closed {}, paid before it {}, required {}. {}",
+   "src": "ui"
+  },
+  "uix.0340": {
+   "ar": "المجلد فيه {} ملف. انقلهم أو امسحهم الأول",
+   "en": "The folder contains {} files. Move or delete them first",
+   "src": "ui"
+  },
+  "uix.0341": {
+   "ar": "حساب الدخول «{}» مش موجود. اعمل حساب بدور «شريك الشركة» الأول من شاشة المستخدمين.",
+   "en": "Login account \"{}\" does not exist. Create an account with the \"company partner\" role first from the users screen.",
+   "src": "ui"
+  },
+  "uix.0342": {
+   "ar": "حساب «{}» دوره «{}» مش «شريك الشركة» — حساب الشريك لازم يكون بدور شريك الشركة.",
+   "en": "Account \"{}\" has the role \"{}\", not \"company partner\" — a partner account must have the company partner role.",
+   "src": "ui"
+  },
+  "uix.0343": {
+   "ar": "حساب الدخول مربوط بشريك تاني ({}).",
+   "en": "The login account is linked to another partner ({}).",
+   "src": "ui"
+  },
+  "uix.0344": {
+   "ar": "الشريك لسه له حصة {} — سجّل حركة تخفيض/استرداد تنقلها لصفر قبل ما تسجّل الانسحاب.",
+   "en": "The partner still has a share of {} — record a reduction/redemption transaction taking it to zero before recording the exit.",
+   "src": "ui"
+  },
+  "uix.0345": {
+   "ar": "نقل حصة لطرف خارجي أو إصدار حصة جديدة لازم موافقة ٧٥٪ من الحصص — سجّل نسبة الموافقة في «موافقة الشركاء %» (الحالي {}).",
+   "en": "Transferring a share to an outside party or issuing a new share needs 75% approval of the shares — record the approval percentage in \"partners' approval %\" (currently {}).",
+   "src": "ui"
+  },
+  "uix.0346": {
+   "ar": "الشريك {} منسحب — مفيش حركة حصص عليه.",
+   "en": "Partner {} has exited — no share transactions apply to them.",
+   "src": "ui"
+  },
+  "uix.0347": {
+   "ar": "الشريك {} حصته الحالية {} — مش ممكن ينقل {}.",
+   "en": "Partner {} currently holds {} — they cannot transfer {}.",
+   "src": "ui"
+  },
+  "uix.0348": {
+   "ar": "مجموع الحصص {} — أكبر من ١٠٠٪ قبل الحركة.",
+   "en": "The total shares are {} — above 100% before the transaction.",
+   "src": "ui"
+  },
+  "uix.0349": {
+   "ar": "حصة {} الحالية {} — مش ممكن تخفيض {}.",
+   "en": "The current share of {} is {} — cannot reduce {}.",
+   "src": "ui"
+  },
+  "uix.0350": {
+   "ar": "إصدار {} يخلي مجموع الحصص {} — أكبر من ١٠٠٪.",
+   "en": "Issuing {} makes the total shares {} — above 100%.",
+   "src": "ui"
+  },
+  "uix.0351": {
+   "ar": "الاجتماع {} معتمد — التعديل بعد الاعتماد ممنوع. أي تصحيح بيتسجل بملحق اجتماع جديد بتاريخ جديد.",
+   "en": "Meeting {} is approved — editing after approval is not allowed. Any correction is recorded as a new meeting addendum with a new date.",
+   "src": "ui"
+  },
+  "uix.0352": {
+   "ar": "اكتب حصص الشركاء — مفيش قايمة فاضية",
+   "en": "Enter the partners' shares — an empty list is not allowed",
+   "src": "ui"
+  },
+  "uix.0353": {
+   "ar": "كل صف لازم يكون له كود شريك",
+   "en": "Every row must have a partner code",
+   "src": "ui"
+  },
+  "uix.0354": {
+   "ar": "الشريك {} متكرر — حصة واحدة لكل شريك",
+   "en": "Partner {} is duplicated — one share per partner",
+   "src": "ui"
+  },
+  "uix.0355": {
+   "ar": "نسبة الشريك {} مش رقم",
+   "en": "The share of partner {} is not a number",
+   "src": "ui"
+  },
+  "uix.0356": {
+   "ar": "نسبة الشريك {} لازم تكون بين ٠ و١٠٠",
+   "en": "The share of partner {} must be between 0 and 100",
+   "src": "ui"
+  },
+  "uix.0357": {
+   "ar": "مجموع الحصص {}٪ — لازم ١٠٠٪ بالظبط",
+   "en": "The total shares are {}% — it must be exactly 100%",
+   "src": "ui"
+  },
+  "uix.0358": {
+   "ar": "وسيلة دفع غير معتمدة: {}",
+   "en": "Unapproved payment method: {}",
+   "src": "ui"
+  },
+  "uix.0359": {
+   "ar": "مجموع النسب أكبر من 100% ({}%)",
+   "en": "The total percentages exceed 100% ({}%)",
+   "src": "ui"
+  },
+  "uix.0360": {
+   "ar": "هذا التحويل تم البت فيه بالفعل ({})",
+   "en": "This transfer has already been decided ({})",
+   "src": "ui"
+  },
+  "uix.0361": {
+   "ar": "المبلغ أكبر من المستحق على الطلب: المستحق {} ج.م والمبلغ الذي حُوّل {} ج.م (الفرق {}). راجع التحويل أو ارفضه بسبب مكتوب.",
+   "en": "The amount is larger than what is due on the request: due {} EGP and transferred {} EGP (difference {}). Review the transfer or reject it with a written reason.",
+   "src": "ui"
+  },
+  "uix.0362": {
+   "ar": "expireConfirms failed — التحويلات المعلّقة لسه محتاجة فحص",
+   "en": "expireConfirms failed — pending transfers still need checking",
+   "src": "ui"
+  },
+  "uix.0363": {
+   "ar": "المكان {} غير مسجل في الأماكن",
+   "en": "Place {} is not registered in the places",
+   "src": "ui"
+  },
+  "uix.0364": {
+   "ar": "البند مش في مرحلة تسمح بـ«{}»",
+   "en": "The item is not in a stage that allows \"{}\"",
+   "src": "ui"
+  },
+  "uix.0365": {
+   "ar": "النقلة {} بعد تاريخ {}: لا قفل مالي بدون إثبات تسليم (صورة، أو توقيع العميل، أو كود ٤ أرقام). لا استثناء من هذه القاعدة.",
+   "en": "Trip {} is after {}: no financial closing without proof of delivery (a photo, the client's signature, or a 4-digit code). There is no exception to this rule.",
+   "src": "ui"
+  },
+  "uix.0366": {
+   "ar": "النقلة {} قبل {} ولا إثبات تسليم عليها. القفل يحتاج قرارًا مكتوبًا من المالك على هذه النقلة (شاشة استثناءات إثبات التسليم).",
+   "en": "Trip {} is before {} and has no proof of delivery. Closing needs a written decision from the owner on this trip (the proof-of-delivery exceptions screen).",
+   "src": "ui"
+  },
+  "uix.0367": {
+   "ar": "التقرير مش جاهز — {}",
+   "en": "The report is not ready — {}",
+   "src": "ui"
+  },
+  "uix.0368": {
+   "ar": "أقصى عدد نقاط في الرحلة 12 وانت بعت {}. قلّل النقاط لـ12، أو قسّم الرحلة على أكتر من طلب.",
+   "en": "A trip can have at most 12 stops and you sent {}. Reduce the stops to 12, or split the trip across more than one request.",
+   "src": "ui"
+  },
+  "uix.0369": {
+   "ar": "النقطة رقم {} غير صالحة. كل نقطة لازم تكون أوبجكت فيه type و place.",
+   "en": "Stop number {} is invalid. Every stop must be an object containing type and place.",
+   "src": "ui"
+  },
+  "uix.0370": {
+   "ar": "نوع النقطة رقم {} يجب أن يكون load (تحميل) أو unload (تسليم). عدّلها وأرسل الطلب مرة أخرى.",
+   "en": "Stop number {} must be load or unload. Fix it and send the request again.",
+   "src": "ui"
+  },
+  "uix.0371": {
+   "ar": "نقطة رقم {}: اكتب المكان في الحقل place، وبعدها أرسل مرة أخرى.",
+   "en": "Stop number {}: write the place in the place field, then send again.",
+   "src": "ui"
+  },
+  "uix.0372": {
+   "ar": "نقطة رقم {}: التاريخ يجب أن يكون YYYY-MM-DD مثل 2026-12-16 — عدّله وأرسل مرة أخرى.",
+   "en": "Stop number {}: the date must be YYYY-MM-DD, for example 2026-12-16 — fix it and send again.",
+   "src": "ui"
+  },
+  "uix.0373": {
+   "ar": "الحمولة {} طن للعربية، والمسموح لنوع «{}» {} طن (وزن إجمالي على المحاور {} − وزن فارغ {}) — أقصى تجاوز مدفوع {}% = {} طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.",
+   "en": "The load is {} tons for the vehicle, and the allowance for type \"{}\" is {} tons (gross weight on the axles {} − empty weight {}) — a maximum paid excess of {}% = {} tons, and anything above that is not allowed on bridges. Reduce the load or add more vehicles.",
+   "src": "ui"
+  },
+  "uix.0374": {
+   "ar": "الحمولة أعلى من المسموح لنوع «{}» بـ{}% ({} من {} طن) — مسموح لحد {}% بتأكيد صريح{}. أكّد الزيادة (load_confirm=true) أو قلّل الحمولة.",
+   "en": "The load exceeds the allowance for type \"{}\" by {}% ({} of {} tons) — up to {}% is allowed with explicit confirmation{}. Confirm the excess (load_confirm=true) or reduce the load.",
+   "src": "ui"
+  },
+  "uix.0375": {
+   "ar": "لن تُسند العربية قبل الرخصة: {}",
+   "en": "The vehicle will not be assigned before the licence: {}",
+   "src": "ui"
+  },
+  "uix.0376": {
+   "ar": "العربية حالتها «{}» — غيّر حالتها الأول",
+   "en": "The vehicle has status \"{}\" — change its status first",
+   "src": "ui"
+  },
+  "uix.0377": {
+   "ar": "حقول غير معروفة في الطلب: {}. الحقول المقبولة هي حقول الطلب المعروفة (منها calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — أزل الحقل الغريب وأرسل مرة أخرى.",
+   "en": "Unknown fields in the request: {}. The accepted fields are the request's known fields (including calc, unit, unload_papers, need_waybill, ins_type, pay_terms) — remove the unknown field and send again.",
+   "src": "ui"
+  },
+  "uix.0378": {
+   "ar": "المبلغ أكبر من المتبقي على البوليصة ({}). عدّل المبلغ.",
+   "en": "The amount is larger than the remaining balance on the policy ({}). Adjust the amount.",
+   "src": "ui"
+  },
+  "uix.0379": {
+   "ar": "المبلغ أكبر من المتبقي القابل للدفع ({}). عدّل المبلغ.",
+   "en": "The amount is larger than the remaining payable balance ({}). Adjust the amount.",
+   "src": "ui"
+  },
+  "uix.0380": {
+   "ar": "هذه البوليصة {}، لا يمكن الموافقة أو الاعتراض عليها.",
+   "en": "This policy is {}, so it cannot be approved or objected to.",
+   "src": "ui"
+  },
+  "uix.0381": {
+   "ar": "العقد المفتوح «{}» مش موجود أو مش ساري على حسابك",
+   "en": "The open contract \"{}\" does not exist or is not active on your account",
+   "src": "ui"
+  },
+  "uix.0382": {
+   "ar": "المرفق «{}» أكبر من ٢ ميجا.",
+   "en": "The attachment \"{}\" is larger than 2 MB.",
+   "src": "ui"
+  },
+  "uix.0383": {
+   "ar": "هذا الطلب خرج من مرحلة التعديل ({}). كلّم التشغيل لو محتاج تغيير.",
+   "en": "This request has left the editable stage ({}). Contact operations if a change is needed.",
+   "src": "ui"
+  },
+  "uix.0384": {
+   "ar": "السعر الذي أرسلته غير مطابق للسعر المرسل من ديزل ({}). حدّث الصفحة وأكّد السعر الظاهر فعليًا.",
+   "en": "The price you sent does not match the price sent by Diesel ({}). Refresh the page and confirm the price actually shown.",
+   "src": "ui"
+  },
+  "uix.0385": {
+   "ar": "المرحلة «{}» لسه ما اتسجلتش على الرحلة — اختار مرحلة وصلتلها فعلاً.",
+   "en": "The stage \"{}\" has not been recorded on the trip yet — choose a stage it has actually reached.",
+   "src": "ui"
+  },
+  "uix.0386": {
+   "ar": "الصورة «{}» أكبر من ٢ ميجا. صغّرها وأرسل مرة أخرى — البلاغ لم يُسجل.",
+   "en": "The image \"{}\" is larger than 2 MB. Shrink it and send again — the report was not recorded.",
+   "src": "ui"
+  },
+  "uix.0387": {
+   "ar": "المبلغ أكبر من المتبقي على حسابك ({}). لو كان المبلغ صحيحًا فاكتب سببًا واضحًا (10 حروف على الأقل) — الحسابات ستراجعه قبل أي ترحيل.",
+   "en": "The amount is larger than the remaining balance on your account ({}). If the amount is correct, write a clear reason (at least 10 characters) — accounts will review it before any posting.",
+   "src": "ui"
+  },
+  "uix.0388": {
+   "ar": "المبلغ {} ج.م أكبر من المتاح على سقف العربية {} (السقف {} ج.م شهريًا، المستخدم {} ج.م، المتبقي {} ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.",
+   "en": "The amount {} EGP is larger than what is available on the vehicle's cap {} (the cap is {} EGP per month, used {} EGP, remaining {} EGP). Contact the vehicle owner if you need a higher cap.",
+   "src": "ui"
+  },
+  "uix.0389": {
+   "ar": "المقطورة {} مربوطة بالقاطرة {}. افكها منها الأول.",
+   "en": "Trailer {} is attached to tractor {}. Detach it first.",
+   "src": "ui"
+  },
+  "uix.0390": {
+   "ar": "العميل بعت شروط دفع/مقدم/أجل — اترفضت واتسجلت، والقيمة بتتحدد من التسعير",
+   "en": "The client sent payment terms/deposit/credit — rejected and logged, and the value is set by pricing",
+   "src": "ui"
+  },
+  "uix.0391": {
+   "ar": "نوع العربية «{}» غير موجود في قائمة التسعير — اختر نوعًا مسعّرًا من القائمة.",
+   "en": "Vehicle type \"{}\" does not exist in the pricing list — choose a priced type from the list.",
+   "src": "ui"
+  },
+  "uix.0392": {
+   "ar": "نوع العربية «{}» غير مسعّر — اختر نوعًا من القائمة المسعّرة.",
+   "en": "Vehicle type \"{}\" has no price — choose a type from the priced list.",
+   "src": "ui"
+  },
+  "uix.0393": {
+   "ar": "شرائح الحجم مؤجلة بقرار محمد ٢٦ ديسمبر (268427289) — صفر لحد التشغيل، وتتفعّل بعد أول شهر شغل حقيقي بأرقام من التشغيل",
+   "en": "Volume tiers are deferred by Mohamed's decision of 26 December (268427289) — zero until go-live, and they are enabled after the first month of real operations with figures from operations",
+   "src": "ui"
+  },
+  "uix.0394": {
+   "ar": "مفيش حصص شركاء مسجّلة — التوزيع محتاج حصص",
+   "en": "No partner shares are recorded — distribution needs shares",
+   "src": "ui"
+  },
+  "uix.0395": {
+   "ar": "مجموع الحصص {}٪ — التوزيع محتاج ١٠٠٪",
+   "en": "The total shares are {}% — distribution needs 100%",
+   "src": "ui"
+  },
+  "uix.0396": {
+   "ar": "المبلغ الموزّع لازم يكون أكبر من صفر",
+   "en": "The distributed amount must be greater than zero",
+   "src": "ui"
+  },
+  "uix.0397": {
+   "ar": "اختار صلاحية واحدة على الأقل: {}",
+   "en": "Choose at least one permission: {}",
+   "src": "ui"
+  },
+  "uix.0398": {
+   "ar": "صلاحية غير معروفة: {} — المتاح: {}",
+   "en": "Unknown permission: {} — available: {}",
+   "src": "ui"
+  },
+  "uix.0399": {
+   "ar": "أقصى مدة للتفويض {} يوم (من الإعدادات)",
+   "en": "The maximum delegation period is {} days (from settings)",
+   "src": "ui"
+  },
+  "uix.0400": {
+   "ar": "هذا المفتاح لا يتضمن هذه الصلاحية ({})",
+   "en": "This key does not include this permission ({})",
+   "src": "ui"
+  },
+  "uix.0401": {
+   "ar": "كلمة المرور {} حرف على الأقل",
+   "en": "The password must be at least {} characters",
+   "src": "ui"
+  },
+  "uix.0402": {
+   "ar": "الإجمالي غير مطابق للعرض: {}. إن كان هذا الإجمالي فاكتب سعر الوحدة بدلًا منه.",
+   "en": "The total does not match the offer: {}. If this is the total, write the unit price instead.",
+   "src": "ui"
+  },
+  "uix.0403": {
+   "ar": "المورد اعتذر عن عرضك",
+   "en": "The supplier declined your offer",
+   "src": "ui"
+  },
+  "uix.0404": {
+   "ar": "حقول غير مسموح تعديلها في طلب التعديل: {}",
+   "en": "Fields that may not be edited in an amendment request: {}",
+   "src": "ui"
+  },
+  "uix.0405": {
+   "ar": "طلب التعديل ده اتقرر فيه خلاص ({})",
+   "en": "This amendment request has already been decided ({})",
+   "src": "ui"
+  },
+  "uix.0406": {
+   "ar": "المرحلة لازم تكون واحدة من: {}",
+   "en": "The stage must be one of: {}",
+   "src": "ui"
+  },
+  "uix.0407": {
+   "ar": "العرض اتحوّل لعقد قبل كده: {}",
+   "en": "The offer has already been converted to a contract: {}",
+   "src": "ui"
+  },
+  "uix.0408": {
+   "ar": "العميل {} مش موجود في الأطراف",
+   "en": "Client {} does not exist among the parties",
+   "src": "ui"
+  },
+  "uix.0409": {
+   "ar": "العرض حُوّل للعمليات من قبل: {}",
+   "en": "The offer was already sent to operations: {}",
+   "src": "ui"
+  },
+  "uix.0410": {
+   "ar": "تواصل معنا | ${brandT()}",
+   "en": "Contact us | ${brandT()}",
+   "src": "ui"
+  },
+  "uix.0411": {
+   "ar": "الوحدة «",
+   "en": "The unit \"",
+   "src": "ui"
+  },
+  "uix.0412": {
+   "ar": "» مالهاش أساس سعر — العرض يتسعّر بوحدة طن أو بالتة أو عربية.",
+   "en": "\" has no price basis — an offer is priced by ton, pallet or truck.",
+   "src": "ui"
+  },
+  "uix.0413": {
+   "ar": "حدد وحدة الحساب (طن / بالتة / عربية) قبل تسعير العرض.",
+   "en": "Set the calculation unit (ton / pallet / truck) before pricing the offer.",
+   "src": "ui"
+  },
+  "uix.0414": {
+   "ar": "النقلة عليها دفعة مسجلة. للتعديل اكتب سبب (٥ أحرف على الأقل) في price_override.",
+   "en": "The trip has a recorded payment. To change it, write a reason (at least 5 characters) in price_override.",
+   "src": "ui"
+  },
+  "uix.0415": {
+   "ar": "تعديل السعر محتاج سبب مكتوب (٥ أحرف على الأقل) في price_override.",
+   "en": "Changing the price needs a written reason (at least 5 characters) in price_override.",
+   "src": "ui"
+  },
+  "uix.0416": {
+   "ar": "ممنوع تسجيل العربية: {} — القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.",
+   "en": "The vehicle cannot be registered: {} — the rule is: the owner's phone + national ID card + a licence name matching the card name.",
+   "src": "ui"
+  },
+  "uix.0417": {
+   "ar": "النقلة مقفلة ماليًا. للتعديل ({}) اكتب سبب التعديل (5 أحرف على الأقل) في (price_override).",
+   "en": "The trip is financially closed. To change it ({}) write the change reason (at least 5 characters) in (price_override).",
+   "src": "ui"
+  },
+  "uix.0418": {
+   "ar": "لا يمكن تأكيد التسليم قبل: {}. ارفع المستند وسجّل الكمية، أو اكتب سبب التجاوز (5 أحرف على الأقل) في (deliver_override).",
+   "en": "Cannot confirm delivery before: {}. Upload the document and record the quantity, or write the override reason (at least 5 characters) in (deliver_override).",
+   "src": "ui"
+  },
+  "uix.0419": {
+   "ar": "على النقلة نزاع مالي مفتوح ({}) — لازم يتحل أو يتقفل قبل القفل المالي.",
+   "en": "The trip has an open financial dispute ({}) — it must be resolved or closed before the financial closing.",
+   "src": "ui"
+  },
+  "uix.0420": {
+   "ar": "لا يمكن القفل المالي قبل: {}{}",
+   "en": "Cannot close financially before: {}{}",
+   "src": "ui"
+  },
+  "uix.0421": {
+   "ar": "{}: الرقم {} أكبر من حد سعر الوحدة ({}). إن كان هذا إجمالي النقلة فاكتبه في الإجمالي وليس في خانة سعر الوحدة.",
+   "en": "{}: the number {} is larger than the unit price limit ({}). If this is the trip total, write it in the total, not in the unit price field.",
+   "src": "ui"
+  },
+  "uix.0422": {
+   "ar": "{}: {} × {} = {} — أكبر من حد إجمالي النقلة ({}). راجع الرقم.",
+   "en": "{}: {} × {} = {} — larger than the trip total limit ({}). Check the number.",
+   "src": "ui"
+  },
+  "uix.0423": {
+   "ar": "{}: {} × {} = {} مختلف عن السعر المتفق عليه {}.",
+   "en": "{}: {} × {} = {} differs from the agreed price {}.",
+   "src": "ui"
+  },
+  "uix.0424": {
+   "ar": "إجمالي النقلة {} ({} × {}) أكبر من {} أضعاف سعر الشاحنة في العرض {}. الرقم في خانة سعر الوحدة يبدو إجماليًا وليس سعر وحدة — راجعه.",
+   "en": "The trip total {} ({} × {}) is larger than {} times the truck price on offer {}. The number in the unit price field looks like a total rather than a unit price — check it.",
+   "src": "ui"
+  },
+  "uix.0425": {
+   "ar": "الحد الائتماني: العميل {} — {}.{}",
+   "en": "Credit limit: client {} — {}.{}",
+   "src": "ui"
+  },
+  "uix.0426": {
+   "ar": "رقم المستند «{}» مستخدم من قبل في {} — راجع الرقم.",
+   "en": "The document number \"{}\" is already used in {} — check the number.",
+   "src": "ui"
+  },
+  "uix.0427": {
+   "ar": "نوع الدليل غير معروف: {}",
+   "en": "Unknown proof type: {}",
+   "src": "ui"
+  },
+  "uix.0428": {
+   "ar": "المهمة غير موجودة: {}",
+   "en": "The task does not exist: {}",
+   "src": "ui"
+  },
+  "uix.0429": {
+   "ar": "الزرار {} مش موجود في الشاشة {}",
+   "en": "Button {} does not exist on screen {}",
+   "src": "ui"
+  },
+  "uix.0430": {
+   "ar": "مفتاح تفضيل غير معروف: {} — لم يتغير أي شيء.",
+   "en": "Unknown preference key: {} — nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0431": {
+   "ar": "الدور غير صحيح: «{}» ليس من أدوار النظام ({} — والقائد بيتكتب زي sales_mgr أو ops_mgr)",
+   "en": "Invalid role: \"{}\" is not one of the system roles ({} — the leader is written like sales_mgr or ops_mgr)",
+   "src": "ui"
+  },
+  "uix.0432": {
+   "ar": "مفتاح إعداد غير معروف: {} — لم يتغير أي شيء.",
+   "en": "Unknown settings key: {} — nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0433": {
+   "ar": "الإعداد ده مش بيتحفظ لسه — محتاج كود: {}. مفيش أي حاجة اتغيرت.",
+   "en": "This setting is not saved yet — it needs code: {}. Nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0434": {
+   "ar": "اسم قايمة غير مسموح: {} — مفيش أي حاجة اتغيرت.",
+   "en": "Disallowed list name: {} — nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0435": {
+   "ar": "القايمة «{}» لازم تكون سطر لكل قيمة — مفيش أي حاجة اتغيرت.",
+   "en": "The list \"{}\" must be one value per line — nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0436": {
+   "ar": "قيمة غير صالحة في غرامة التأخير: {} — لازم رقم بين {} و{}. مفيش أي حاجة اتغيرت.",
+   "en": "Invalid value in the late penalty: {} — it must be a number between {} and {}. Nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0437": {
+   "ar": "نطاق غير صحيح: {} — مفيش أي حاجة اتغيرت.",
+   "en": "Invalid range: {} — nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0438": {
+   "ar": "{}: اكتب رقم بين {} و {}. الخانة لا تُترك فارغة — ومفيش أي حاجة اتغيرت.",
+   "en": "{}: enter a number between {} and {}. The field cannot be left empty — and nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0439": {
+   "ar": "السماح المجاني ({}%) لازم يكون أصغر من أو يساوي أقصى زيادة بغرامة ({}%) — ومفيش أي حاجة اتغيرت.",
+   "en": "The free allowance ({}%) must be less than or equal to the maximum excess with a penalty ({}%) — and nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0440": {
+   "ar": "حد المنع ({}%) لازم يكون أكبر من أو يساوي أقصى زيادة بغرامة ({}%) — ومفيش أي حاجة اتغيرت.",
+   "en": "The block threshold ({}%) must be greater than or equal to the maximum excess with a penalty ({}%) — and nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0441": {
+   "ar": "بوابة البوليصة مالهاش وضع «مقفولة» — البوليصة ماتطلعش من غير تأمين الناقل. اختار warn أو block.",
+   "en": "The policy gate has no \"closed\" mode — a policy cannot be issued without carrier insurance. Choose warn or block.",
+   "src": "ui"
+  },
+  "uix.0442": {
+   "ar": "dwell_fee_invoice يقبل on أو off بس — ومفيش أي حاجة اتغيرت.",
+   "en": "dwell_fee_invoice accepts on or off only — and nothing was changed.",
+   "src": "ui"
+  },
+  "uix.0443": {
+   "ar": "ربط I-Score: قيمة غير صالحة لـ{}",
+   "en": "I-Score linking: invalid value for {}",
+   "src": "ui"
+  },
+  "uix.0444": {
+   "ar": "سياسة كلمة المرور: {} رقم من ٦ لـ١٢٨",
+   "en": "Password policy: {} number from 6 to 128",
+   "src": "ui"
+  },
+  "uix.0445": {
+   "ar": "وحدات السعر: اكتب وحدة واحدة على الأقل",
+   "en": "Price units: enter at least one unit",
+   "src": "ui"
+  },
+  "uix.0446": {
+   "ar": "وحدات السعر: اسم الوحدة أطول من ٤٠ حرف",
+   "en": "Price units: the unit name is longer than 40 characters",
+   "src": "ui"
+  },
+  "uix.0447": {
+   "ar": "لا يمكن فتح نقلة على عرض حالته «{}» — العرض لازم يكون «تم الاتفاق» الأول.",
+   "en": "Cannot open a trip on an offer with status \"{}\" — the offer must be \"agreed\" first.",
+   "src": "ui"
+  },
+  "uix.0448": {
+   "ar": "توثيق {} {} {}٪ أقل من الحد {}٪ — الناقص: {}. كمّل المستندات الأول.",
+   "en": "Documentation {} {} {}% is below the {}% threshold — missing: {}. Complete the documents first.",
+   "src": "ui"
+  },
+  "uix.0449": {
+   "ar": "محاولات كثيرة على هذا الحساب. حاول مرة أخرى بعد {} دقيقة.",
+   "en": "Too many attempts on this account. Try again after {} minutes.",
+   "src": "ui"
+  },
+  "uix.0450": {
+   "ar": "محاولات كثيرة من هذا العميل. حاول مرة أخرى بعد {} دقيقة.",
+   "en": "Too many attempts from this client. Try again after {} minutes.",
+   "src": "ui"
+  },
+  "uix.0451": {
+   "ar": "حساب الطوارئ وصل إلى حد الاستخدام ({} دخول في الساعة). انتظر ساعة أو ادخل بحسابك.",
+   "en": "The emergency account reached its usage limit ({} logins per hour). Wait an hour or sign in with your own account.",
+   "src": "ui"
+  },
+  "uix.0452": {
+   "ar": "مرجع المهمة غير موجود: {}",
+   "en": "The task reference does not exist: {}",
+   "src": "ui"
+  },
+  "uix.0453": {
+   "ar": "المهمة {} مقفولة ({}) — افتح مهمة جديدة للتعديل.",
+   "en": "Task {} is closed ({}) — open a new task to edit.",
+   "src": "ui"
+  },
+  "uix.0454": {
+   "ar": "المشاركة {} — ابدأ مشاركة جديدة.",
+   "en": "Share {} — start a new share.",
+   "src": "ui"
+  },
+  "uix.0455": {
+   "ar": "منصة غير معروفة: {} — المتاح: {}",
+   "en": "Unknown platform: {} — available: {}",
+   "src": "ui"
+  },
+  "uix.0456": {
+   "ar": "البوست مش مسودة (حالته «{}»)",
+   "en": "The post is not a draft (its status is \"{}\")",
+   "src": "ui"
+  },
+  "uix.0457": {
+   "ar": "البوست مش بانتظار الموافقة (حالته «{}»)",
+   "en": "The post is not waiting for approval (its status is \"{}\")",
+   "src": "ui"
+  },
+  "uix.0458": {
+   "ar": "مفيش نشر قبل موافقة بشرية (الحالة «{}»)",
+   "en": "No publishing before human approval (status \"{}\")",
+   "src": "ui"
+  },
+  "uix.0459": {
+   "ar": "الحركة دي محتاجة تأكيد تانٍ قبل الاعتماد ({}). اتسجل طلب تأكيد واتبلغ المالك.",
+   "en": "This transaction needs a second confirmation before approval ({}). A confirmation request was recorded and the owner was notified.",
+   "src": "ui"
+  },
+  "uix.0460": {
+   "ar": "مش هيتحرك من التحميل قبل شروط بوابة العهدة: {}",
+   "en": "It will not move from loading before the custody gate conditions: {}",
+   "src": "ui"
+  },
+  "uix.0461": {
+   "ar": "المناقصة مقفولة ({}) — التقديم مش متاح",
+   "en": "The tender is closed ({}) — submission is not available",
+   "src": "ui"
+  },
+  "uix.0462": {
+   "ar": "تاريخ التقديم بعد آخر ميعاد ({}) — سجّل التقديم المتأخر كملاحظة مش كتقديم",
+   "en": "The submission date is after the deadline ({}) — record the late submission as a note, not as a submission",
+   "src": "ui"
+  },
+  "uix.0463": {
+   "ar": "التحويل لعقد وطلبات بعد الفوز بس (الحالة الحالية: {})",
+   "en": "Conversion to a contract and requests only after winning (current status: {})",
+   "src": "ui"
+  },
+  "uix.0464": {
+   "ar": "المصدر رد {}",
+   "en": "The supplier replied {}",
+   "src": "ui"
+  },
+  "uix.0465": {
+   "ar": "السحب فشل: {}",
+   "en": "Withdrawal failed: {}",
+   "src": "ui"
+  },
+  "uix.0466": {
+   "ar": "الإعلان متسجل خلاص في المناقصة {}",
+   "en": "The announcement is already recorded in tender {}",
+   "src": "ui"
+  },
+  "uix.0467": {
+   "ar": "{}: نسبة من ٠ إلى ١٠٠",
+   "en": "{}: a percentage from 0 to 100",
+   "src": "ui"
+  },
+  "uix.0468": {
+   "ar": "نوع صيانة غير معروف: {} — المتاح: {}",
+   "en": "Unknown maintenance type: {} — available: {}",
+   "src": "ui"
+  },
+  "uix.0469": {
+   "ar": "زاوية غير معروفة — استخدم: {}",
+   "en": "Unknown angle — use: {}",
+   "src": "ui"
+  },
+  "uix.0470": {
+   "ar": "مفيش فاعل محدد — التفعيل بيتطلب حساب مالك أو مدير مالي.",
+   "en": "No actor is specified — activation requires an owner or finance manager account.",
+   "src": "ui"
+  },
+  "uix.0471": {
+   "ar": "تفعيل ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «{}» مش مسموح. الأدوار المسموحة: {}",
+   "en": "VAT activation is for the owner or the finance manager only — the role \"{}\" is not allowed. Allowed roles: {}",
+   "src": "ui"
+  },
+  "uix.0472": {
+   "ar": "لازم تأكيد مكتوب بنص مطابق: «{}» — مفيش تفعيل بالضغط على مفتاح.",
+   "en": "A written confirmation with the exact text is required: \"{}\" — there is no activation by pressing a key.",
+   "src": "ui"
+  },
+  "uix.0473": {
+   "ar": "مفيش رقم تسجيل ضريبي مؤكد في النظام (company_tax_id + tax_no_confirmed) — ممنوع تفعيل ضريبة من غير تسجيل مسجل.",
+   "en": "There is no confirmed tax registration in the system (company_tax_id + tax_no_confirmed) — VAT cannot be activated without a recorded registration.",
+   "src": "ui"
+  },
+  "uix.0474": {
+   "ar": "الرقم الضريبي اللي في الطلب ({}) مختلف عن المسجل في النظام ({}) — التفعيل بيربط بالمسجل.",
+   "en": "The tax number in the request ({}) differs from the one registered in the system ({}) — activation ties to the registered one.",
+   "src": "ui"
+  },
+  "uix.0475": {
+   "ar": "تاريخ التسجيل الضريبي مطلوب بصيغة YYYY-MM-DD.",
+   "en": "The tax registration date is required in the format YYYY-MM-DD.",
+   "src": "ui"
+  },
+  "uix.0476": {
+   "ar": "تاريخ التسجيل في المستقبل ({}) — التسجيل بيتم قبل التفعيل مش بعده.",
+   "en": "The registration date is in the future ({}) — registration happens before activation, not after.",
+   "src": "ui"
+  },
+  "uix.0477": {
+   "ar": "إطفاء ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «{}» مش مسموح.",
+   "en": "VAT deactivation is for the owner or the finance manager only — the role \"{}\" is not allowed.",
+   "src": "ui"
+  },
+  "uix.0478": {
+   "ar": "سبب الإطفاء مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.",
+   "en": "The deactivation reason is required (at least 5 characters) — it is recorded in the audit.",
+   "src": "ui"
+  },
+  "uix.0479": {
+   "ar": "vat_registered مكتوب من برّه بوابة التفعيل — النظام بيتعامل معاه كأنه مقفول",
+   "en": "vat_registered was written from outside the activation gate — the system treats it as locked",
+   "src": "ui"
+  },
+  "uix.0480": {
+   "ar": "الفواتير الصادرة قبل الإلغاء مابتتغيّرش — الإلغاء بيسري على اللي جاي",
+   "en": "Invoices issued before cancellation are not changed — the cancellation applies going forward",
+   "src": "ui"
+  },
+  "uix.0481": {
+   "ar": "نوع تحقق غير معروف: {} — المتاح: {}",
+   "en": "Unknown verification type: {} — available: {}",
+   "src": "ui"
+  },
+  "uix.0482": {
+   "ar": "حالة تحقق غير معروفة: {} — المتاح: {}",
+   "en": "Unknown verification status: {} — available: {}",
+   "src": "ui"
+  },
+  "uix.0483": {
+   "ar": "تعذر التحقق من البصمة: {}",
+   "en": "Could not verify the fingerprint: {}",
+   "src": "ui"
+  },
+  "uix.0484": {
+   "ar": "البصمة ما اتطابقتش: {}",
+   "en": "The fingerprint did not match: {}",
+   "src": "ui"
+  },
+  "uix.0485": {
+   "ar": "التذكرة تأكدت بالفعل ({})",
+   "en": "The ticket is already confirmed ({})",
+   "src": "ui"
+  },
+  "uix.0486": {
+   "ar": "لا تذكرة ميزان تنتظر تأكيدك على هذه النقلة ({})",
+   "en": "No scale ticket is waiting for your confirmation on this trip ({})",
+   "src": "ui"
+  },
+  "uix.0487": {
+   "ar": "لا قرار مطلوب على هذه التذكرة ({})",
+   "en": "No decision is required on this ticket ({})",
+   "src": "ui"
+  },
+  "uix.0488": {
+   "ar": "الطلب {} حالته «{}» — مش مفتوح",
+   "en": "Request {} has status \"{}\" — it is not open",
+   "src": "ui"
+  },
+  "uix.0489": {
+   "ar": "عرض {} حالته «{}» — اتقدّم خلاص",
+   "en": "Offer {} has status \"{}\" — it was already submitted",
+   "src": "ui"
+  },
+  "uix.0490": {
+   "ar": "الطلب {} حالته «{}» — مقفول",
+   "en": "Request {} has status \"{}\" — it is closed",
+   "src": "ui"
+  },
+  "uix.0491": {
+   "ar": "العرض {} لسه مااتقدّمش أو اتقرر خلاص",
+   "en": "Offer {} has not been submitted yet or has already been decided",
    "src": "ui"
   }
  }
