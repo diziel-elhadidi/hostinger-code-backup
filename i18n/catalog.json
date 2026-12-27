@@ -13550,8 +13550,8 @@
    "src": "ui"
   },
   "ui.2271": {
-   "ar": "رقم الموبايل غير صحيح. اكتبه 11 رقم، مثال: 01012345678",
-   "en": "Invalid mobile number. Enter 11 digits, e.g. 01012345678",
+   "ar": "رقم الموبايل غير صحيح. اكتبه 11 رقم، مثال: 01XXXXXXXXX",
+   "en": "Invalid mobile number. Enter 11 digits, e.g. 01XXXXXXXXX",
    "src": "ui"
   },
   "ui.2272": {
@@ -13585,8 +13585,8 @@
    "src": "ui"
   },
   "ui.2278": {
-   "ar": "رقم واتساب الطوارئ غير صحيح. اكتبه بالأرقام فقط، مثال: 01012345678",
-   "en": "Invalid emergency WhatsApp number. Enter digits only, e.g. 01012345678",
+   "ar": "رقم واتساب الطوارئ غير صحيح. اكتبه بالأرقام فقط، مثال: 01XXXXXXXXX",
+   "en": "Invalid emergency WhatsApp number. Enter digits only, e.g. 01XXXXXXXXX",
    "src": "ui"
   },
   "ui.2279": {
@@ -16995,8 +16995,8 @@
    "src": "ui"
   },
   "ui.2962": {
-   "ar": "مثال: 01012345678",
-   "en": "e.g. 01012345678",
+   "ar": "مثال: 01XXXXXXXXX",
+   "en": "e.g. 01XXXXXXXXX",
    "src": "ui"
   },
   "ui.2963": {
@@ -39142,8 +39142,8 @@
    "src": "error"
   },
   "err.1588": {
-   "ar": "رقم الهاتف غير صحيح. اكتبه ١١ رقمًا، مثال: 01012345678",
-   "en": "The phone number is invalid. Enter 11 digits, for example: 01012345678",
+   "ar": "رقم الهاتف غير صحيح. اكتبه ١١ رقمًا، مثال: 01XXXXXXXXX",
+   "en": "The phone number is invalid. Enter 11 digits, for example: 01XXXXXXXXX",
    "src": "error"
   },
   "err.1589": {

@@ -45,7 +45,8 @@ N.ok(shown.length === 0, 'مفيش رقم موبايل ظاهر في نص أي �
 // (٣) صفر رقم موبايل مصري في أي ملف تحت public/ — بلا استثناء للأمثلة
 const lit = [];
 for (const p of all.filter((x) => /\.(html?|js|cjs)$/i.test(x))) {
-  for (const m of (digitsOf(read(p)).match(/(?<!\d)01[0125]\d{8}(?!\d)/g) || [])) lit.push(rel(p) + ':' + m);
+  // ٢٧ ديسمبر ٢٠٢٦ (قرار محمد 277721673): الـplaceholder المعروف 01XXXXXXXXX مسموح بالاسم — أي رقم مصري غيره لسه بيفشّل.
+for (const m of (digitsOf(read(p)).split('01XXXXXXXXX').join('').match(/(?<!\d)01[0125]\d{8}(?!\d)/g) || [])) lit.push(rel(p) + ':' + m);
 }
 N.ok(lit.length === 0, 'صفر رقم موبايل مصري في أي ملف تحت public/ (بلا استثناء)', [...new Set(lit)].slice(0, 8).join(' · '));
 

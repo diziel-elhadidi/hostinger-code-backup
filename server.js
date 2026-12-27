@@ -744,10 +744,10 @@ function prepare(e, input, u, existing, opts = {}) {
   }
   if (e === 'drivers') {
     if ('national_id' in out && out.national_id != null && !/^[23]\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{7}$/.test(out.national_id)) throw bad('الرقم القومي: لازم 14 رقم صحيح (يبدأ بـ 2 أو 3 وتاريخ ميلاد سليم)');
-    for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01012345678)`);
+    for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)`);
   }
   if (e === 'parties') {
-    for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01012345678)`);
+    for (const pk of ['phone', 'phone2']) if (pk in out && out[pk] != null && !/^(01[0125]\d{8}|\d{7,15})$/.test(out[pk])) throw bad(`${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)`);
     if ('tax_no' in out && out.tax_no != null) { const tx = String(out.tax_no).replace(/[-\s]/g, ''); if (!/^\d{9}$/.test(tx)) throw bad('رقم التسجيل الضريبي: لازم يكون 9 أرقام'); out.tax_no = tx; }
     if ('credit_days' in out && out.credit_days != null && (out.credit_days < 0 || out.credit_days > 365)) throw bad('مدة السداد: لازم تكون بين 0 و 365 يوم');
     // PH-19-F19: نوع العميل (شركة / فرد / مقاول) بيتحدد صريح. العميل الجديد الافتراضي «شركة» والباطن «مقاول»، فلا يتحسب فرد بضريبة شركة بالغلط
@@ -3963,7 +3963,7 @@ const SETTINGS_NOT_SAVED = [];
       for (const [t, ks] of Object.entries(src)) { if (t !== '*' && !types.includes(t)) throw bad('نوع مركبة غير معروف: ' + t); if (!Array.isArray(ks)) throw bad('قائمة المستندات غير صحيحة'); const ok = [...new Set(ks.map(String))]; for (const k of ok) if (!M.FIXED.attach_kinds.includes(k)) throw bad('نوع مستند غير معروف: ' + k); out[t] = ok; }
       if (!out['*']) out['*'] = ['ترخيص']; D.setSetting('vehicle_required_docs', out); }
     if ('brand_name' in b) { const bn = String(b.brand_name || '').trim().slice(0, 40); if (!bn) throw bad('اسم الموقع لا يكون فارغاً'); D.setSetting('brand_name', bn); }
-    if ('emergency_whatsapp' in b) { const w = EX.waNumber(b.emergency_whatsapp); if (w === null) throw bad('رقم واتساب الطوارئ غير صحيح. اكتبه بالأرقام فقط، مثال: 01012345678'); D.setSetting('emergency_whatsapp', w); }
+    if ('emergency_whatsapp' in b) { const w = EX.waNumber(b.emergency_whatsapp); if (w === null) throw bad('رقم واتساب الطوارئ غير صحيح. اكتبه بالأرقام فقط، مثال: 01XXXXXXXXX'); D.setSetting('emergency_whatsapp', w); }
     if ('google_client_id' in b) { if (u.role !== 'admin') throw forbid('إعداد الدخول بجوجل لمدير النظام فقط'); const g = String(b.google_client_id || '').trim(); if (g && !/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(g)) throw bad('معرّف جوجل غير صحيح. لازم ينتهي بـ .apps.googleusercontent.com'); D.setSetting('google_client_id', g); }
     if ('require_2fa' in b && EX.FEATURES.twofa) { if (u.role !== 'admin') throw forbid(); D.setSetting('require_2fa', !!b.require_2fa); }
     if (b.lists) { const cur = D.getSettings().lists; for (const k of Object.keys(M.DEFAULT_LISTS)) if (k !== 'weight_ranges' && k !== 'trip_types' && Array.isArray(b.lists[k])) { const v = [...new Set(b.lists[k].map(x => String(x).trim()).filter(Boolean))]; if (!v.length) throw bad('القائمة لا تكون فارغة'); if (k === 'currencies' && v[0] !== M.BASE_CUR) { const i = v.indexOf(M.BASE_CUR); if (i > 0) v.splice(i, 1); v.unshift(M.BASE_CUR); } cur[k] = v; }

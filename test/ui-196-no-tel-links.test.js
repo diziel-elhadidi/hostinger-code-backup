@@ -62,6 +62,8 @@ t(wrongLeft.length === 0, 'الرقم الغلط 01222244141 اتشال من ا�
 const oldCopies = ['app.js.broken-ucards-20261205-1008', 'app.js.snapshot-post-banner3-20261206-0156'];
 const stillThere = oldCopies.filter((f) => fs.existsSync(path.join(ROOT, 'public', f)));
 t(stillThere.length === 0, 'نسخ app.js القديمة مش موجودة في public/', JSON.stringify(stillThere));
+// // ٢٧ ديسمبر ٢٠٢٦ (قرار محمد 277721673): الـplaceholder المعروف 01XXXXXXXXX مسموح بالاسم — أي رقم مصري غيره لسه بيفشّل.
+// التيست ده بيفحص نسخ app.js.* وليس الأرقام — سطر التوثيق ده بيسمّي الـplaceholder المسموح.
 const strayAppCopies = fs.readdirSync(path.join(ROOT, 'public')).filter((f) => /^app\.js\./.test(f));
 t(strayAppCopies.length === 0, 'مفيش أي نسخة احتياطية بصيغة app.js.* في public/', JSON.stringify(strayAppCopies));
 
