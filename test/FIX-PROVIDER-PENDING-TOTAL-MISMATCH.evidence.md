@@ -9,7 +9,7 @@
 
 ## القياس
 - الأب: `6466f44b3505e01e5659572d5316cfa2eadb6639` (`prod-live-20261217`)
-- الإصلاح: `deace4cd1ff66a5e8a2233125945f0f8c54f1935` (نفس الفرع)
+- الإصلاح: `0f89c126ac5589fbaddc1ebf9bef1ef96ad1f150` (نفس الفرع)
 - الأمر: `DZ_ENVGUARD_CI=1 node test/provider-pending-total-mismatch.money.behavior.test.js`
 - ملف التيست: `test/provider-pending-total-mismatch.money.behavior.test.js`
 - sha256: `cd11a161638e5fb2cd7d85685b6b29ce777ad04c11ad26bbc6a734b745c66c07`
