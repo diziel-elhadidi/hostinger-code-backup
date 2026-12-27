@@ -37,6 +37,13 @@ mk('C', 'شركة');
 mk('A', 'وكيل');
 mk('P', 'فرد');
 
+// فيكستشر متأكد (تحذير ٢٧ ديسمبر): كل الصفوف SQL مباشر على D.db وبنعدّها قبل القياس
+const fxCount = (t, w) => D.db.prepare('SELECT COUNT(*) n FROM ' + t + (w ? ' WHERE ' + w : '')).get().n;
+H.ok(fxCount('operations') === 3, 'فيكستشر: ٣ نقلات موجودة', fxCount('operations'));
+H.ok(fxCount('op_stage_events', 'stage=4') === 3, 'فيكستشر: المرحلة ٤ مسجلة للثلاثة', fxCount('op_stage_events'));
+H.ok(fxCount('trucks') === 3 && fxCount('drivers') === 3, 'فيكستشر: العربيات والسواقين موجودين', fxCount('trucks') + '/' + fxCount('drivers'));
+H.ok(fxCount('operations', "code='OP-PA' AND c_class='وكيل'") === 1, 'فيكستشر: نقلة الوكيل فئتها «وكيل»', fxCount('operations', "code='OP-PA'"));
+
 const ops = H.user('pg_ops', 'operations', { phone_verified: 1 });
 const cookie = H.sess(ops);
 const move = (code) => H.call('POST', '/api/op-stages', { cookie, body: { code, stage: 5 } });

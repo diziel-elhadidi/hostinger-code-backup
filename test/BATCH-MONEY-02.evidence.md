@@ -6,10 +6,17 @@
 
 | البند | ملف التيست | sha256 | النتيجة على 6466f44b | الحالة |
 |---|---|---|---|---|
-| PAYGATE-INDIVIDUAL-ONLY | `test/paygate-individual-only.money.behavior.test.js` | `6db8364d74946c5d3c1c8f6ef60344574c629cb26bec758841ddfa21c1ccd567` | 4✓ / 1✗ · exit 1 | **مفتوح — متقاس**: العيب قائم |
-| INFRA-MONEY-MISSING | `test/infra-money-missing.money.behavior.test.js` | `05eb90aafa9c61e2df3e539408b05c5730d78695e597a9e5e140afc08765c1b3` | 3✓ / 0✗ · exit 0 | **مش متقاس**: الجرد اتعمل على فرع، ومفيش عيب على الرأس |
+| PAYGATE-INDIVIDUAL-ONLY | `test/paygate-individual-only.money.behavior.test.js` | `23df9a83fb61c030fd18b3a46f788820235f6c8d7dc4f2b21b0822b88d432282` | 8✓ / 1✗ · exit 1 | **مفتوح — متقاس**: العيب قائم |
+| INFRA-MONEY-MISSING | `test/infra-money-missing.money.behavior.test.js` | `ca6678105eac4e80e833670575ab5593cd85c61d37919d1a02f3413ec6ab140b` | 5✓ / 0✗ · exit 0 | **مش متقاس**: الجرد اتعمل على فرع، ومفيش عيب على الرأس |
 
 الأمر بالحرف: `DZ_ENVGUARD_CI=1 node test/<الملف>`
+
+## فيكستشر متأكد (تحديث ٢٧ ديسمبر ٨:٤٤ ص)
+
+الفيكسترات كلها SQL مباشر على `D.db` (مش `D.insert`)، وبتتعدّ بـ`SELECT COUNT(*)` قبل أي قياس:
+- PAYGATE: ٤ فحوص (٣ نقلات · المرحلة ٤ للثلاثة · ٣ عربيات و٣ سواقين · نقلة الوكيل فئتها «وكيل»).
+- INFRA: فحصين (حساب الأدمن · الجلسة).
+الأرقام فوق هي بعد إعادة القياس بالفحوص.
 
 ## PAYGATE-INDIVIDUAL-ONLY — العيب بالحرف
 

@@ -17,6 +17,10 @@ const H = require('./_evharness').boot('infra-money');
 const admin = H.user('infra_admin', 'admin');
 const cookie = H.sess(admin);
 
+// فيكستشر متأكد: حساب الأدمن وجلسته موجودين فعلًا
+H.ok(H.D.db.prepare("SELECT COUNT(*) n FROM users WHERE username='infra_admin' AND role='admin'").get().n === 1, 'فيكستشر: حساب الأدمن موجود');
+H.ok(H.D.db.prepare('SELECT COUNT(*) n FROM sessions').get().n >= 1, 'فيكستشر: الجلسة موجودة');
+
 (async () => {
   const a = await H.call('GET', '/api/deposit-receipts', { cookie });
   H.ok(a.status === 200, '(أ) GET /api/deposit-receipts موصول ويرد ٢٠٠', a.status + ' · ' + String(a.body).slice(0, 160));
