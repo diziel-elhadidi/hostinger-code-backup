@@ -175,10 +175,19 @@ if [ $SWEEP_RC -eq 124 ]; then res="FAIL(timeout)"; FAILED=1
 elif [ $BASE_RC -ne 0 ]; then res="FAIL(بيزلاين)"; FAILED=1; fi
 # 2026-12-25 (أمر محمد): تخطي = فشل. البوابة مايعدّيهاش حاجة مش متأكدة، حتى لو التيست نفسه
 # بيسمح بـSKIP لما البيئة ناقصة. الـSKIP يفضل مسموح في ران التيست، مش هنا.
-if [ "$res" = "PASS" ] && grep -qE "^SKIP " "$RUN/step.log"; then
-  res="FAIL(SKIP-غير-مُثبت)"; FAILED=1
-  echo "    SKIP في البوابة = فشل:"
-  grep -E "^SKIP " "$RUN/step.log" | head -10 | sed "s/^/      /"
+# 2026-12-27 (أمر الأب بعد رفض f5e6b06f): القاعدة القديمة كانت بتفشل كل سطر SKIP — بما فيهم
+# اللي البوابة نفسها بتمرره من test/env-unmeasurable.txt، فالبوابة كانت بتفشل نفسها.
+# دلوقتي: SKIP غير موثق = فشل · SKIP موثق = بيبان في اللوج ومش فشل. المنطق في gate-skip-check.sh.
+if [ "$res" = "PASS" ]; then
+  SKIP_OUT=$(bash "$(dirname "$0")/gate-skip-check.sh" "$RUN/step.log"); SKIP_RC=$?
+  if [ $SKIP_RC -eq 0 ]; then
+    res="FAIL(SKIP-غير_مثبت)"; FAILED=1
+    echo "    SKIP في البوابة = فشل (مش موثق في test/env-unmeasurable.txt):"
+    printf "%s\n" "$SKIP_OUT" | head -10 | sed "s/^/      /"
+  elif [ $SKIP_RC -eq 3 ]; then
+    echo "    SKIP موثق (مش فشل — test/env-unmeasurable.txt):"
+    printf "%s\n" "$SKIP_OUT" | head -10 | sed "s/^/      /"
+  fi
 fi
 NAMES+=("regression-sweep (مقابل البيزلاين)"); RESULTS+=("$res"); TIMES+=("${dt}s")
 printf '%-42s %-14s %ss\n' "regression-sweep (مقابل البيزلاين)" "$res" "${dt}"
