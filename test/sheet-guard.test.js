@@ -37,12 +37,12 @@ const rows = [
   { id: 'G-4', name: 'تيست مش موجود', status: 'مرفوع على فرع', evidence: 'test/ghost.test.js', lastMove: '' },
   { id: 'G-5', name: 'تيست فاشل', status: 'مقفول', evidence: 'test/fail.test.js', lastMove: '' },
   { id: 'G-6', name: 'تيست محجوب', status: 'مقفول', evidence: 'test/skip.test.js', lastMove: '' },
-  { id: 'G-7', name: 'ادعاء إنجاز بصيغة مش من القايمة', status: 'اتصلح ومنشور', evidence: 'test/pass.test.js', lastMove: '' },
+  { id: 'G-7', name: 'ادعاء إنجاز بصيغة مش في جدول المرادفات', status: 'مقفول نهائي', evidence: 'test/pass.test.js', lastMove: '' },
   { id: 'G-8', name: 'مستبعد بلا سبب', status: 'مستبعد', evidence: '', lastMove: '' },
   { id: 'G-9', name: 'مستبعد بسبب مكتوب', status: 'مستبعد', evidence: '', lastMove: 'قرار محمد ١٩/١٢: البند اتلغى لعدم الحاجة' },
   { id: 'G-10', name: 'شغال مش متقدم', status: 'شغال', evidence: '', lastMove: '' },
   { id: 'G-11', name: 'تيست شل', status: 'مقفول', evidence: 'test/shell.test.sh أخضر', lastMove: '' },
-  { id: 'G-12', name: 'صف مفتوح بحالة مش من القايمة', status: 'محتاج بناء', evidence: '', lastMove: '' }
+  { id: 'G-12', name: 'صف مفتوح بحالة مش معروفة ومش ادعاء', status: 'قيد المراجعة', evidence: '', lastMove: '' }
 ];
 
 const snap = path.join(tmp, 'snap.json');
@@ -65,7 +65,7 @@ try { rep = JSON.parse(fs.readFileSync(out, 'utf8')); } catch (e) { ok(false, '�
 const ids = (code) => (rep.failures || []).filter((f) => (f.reasons || []).some((r) => r.code === code)).map((f) => f.id);
 ok(rep.counts && rep.counts.rows === rows.length, 'كل الصفوف اتقرت', rep.counts);
 ok((rep.counts.byReason || {}).no_evidence === 1, 'دليل فاضي → no_evidence', rep.counts.byReason);
-ok(ids('no_test_ref').includes('G-3'), 'دليل بيسمّي كود مش تيست → فشل (G-3)', ids('no_test_ref'));
+ok(ids('no_commit_ref').includes('G-3'), 'صف «على برود» بدليل بلا كوميت → فشل (G-3)', ids('no_commit_ref'));
 ok(ids('test_missing').includes('G-4'), 'تيست مذكور ومش موجود → فشل (G-4)', ids('test_missing'));
 ok(ids('test_failed').includes('G-5'), 'تيست فاشل → فشل الصف (G-5)', ids('test_failed'));
 ok(ids('test_skipped').includes('G-6'), 'تيست محجوب → فشل الصف (G-6)', ids('test_skipped'));

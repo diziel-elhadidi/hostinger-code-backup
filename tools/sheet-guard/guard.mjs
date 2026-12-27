@@ -423,6 +423,24 @@ function isProofClaim(raw) {
   return /مقفول|مقفل|برود|منشور|اتصلح/.test(t);
 }
 
+// 2026-12-27 (أمر-٤٩٠): «على برود» مايتعدّش مقفول. الدليل لازم يسمّي كوميت، والكوميت لازم يكون
+// جوه الـsha اللي على برود (git merge-base --is-ancestor) — مش بس مكتوب.
+function extractSha(text) {
+  const m = String(text || "").match(/\b[0-9a-f]{7,40}\b/i);
+  return m ? m[0].toLowerCase() : null;
+}
+function shaInProd(sha, ctx) {
+  const repo = (ctx && ctx.gitRepo) || process.env.GATE_REPO || (ctx && ctx.repo) || null;
+  const prod = (ctx && ctx.prodSha) || process.env.GATE_PROD_SHA || null;
+  if (!repo || !prod) return { ok: false, why: "مفيش repo أو prod-sha للتحقق من الكوميت" };
+  try {
+    const r = spawnSync("git", ["-C", repo, "merge-base", "--is-ancestor", sha, prod], { encoding: "utf8", timeout: 20000 });
+    if (r.status === 0) return { ok: true };
+    if (r.status === 1) return { ok: false, why: "الكوميت " + sha + " مش جوه برود " + prod };
+    return { ok: false, why: "git merge-base فشل: " + String((r.stderr || r.error || "").slice(0, 120)) };
+  } catch (e) { return { ok: false, why: "git merge-base فشل: " + e.message }; }
+}
+
 // ---------- الفحص ----------
 function evaluate(rows, index, cfg, ctx) {
   const seen = new Map();
@@ -446,7 +464,21 @@ function evaluate(rows, index, cfg, ctx) {
       else seen.set(row.id, row.sheetRow);
     }
 
-    if (cfg._proof.has(st)) {
+    if (cfg._proof.has(st) && st === "على برود") {
+      const evB = String(row.evidence || "").trim();
+      if (!evB) {
+        rec.reasons.push({ code: "no_evidence", detail: "عمود الدليل فاضي" });
+      } else {
+        const sha = extractSha(evB);
+        if (!sha) {
+          rec.reasons.push({ code: "no_commit_ref", detail: "صف «على برود» بلا كوميت في الدليل" });
+        } else {
+          const chk = shaInProd(sha, ctx);
+          if (!chk.ok) rec.reasons.push({ code: "commit_not_in_prod", detail: chk.why });
+          else { rec.tests = []; rec.onProdSha = sha; }
+        }
+      }
+    } else if (cfg._proof.has(st)) {
       const ev = String(row.evidence || '').trim();
       if (!ev) {
         rec.reasons.push({ code: 'no_evidence', detail: 'عمود الدليل فاضي' });
@@ -551,7 +583,7 @@ async function main() {
   const { rows } = rowsFromMatrix(matrix, cfg);
 
   const index = buildIndex(repo, cfg);
-  const ctx = { runTests: !!AR['run-tests'], results: new Map() };
+  const ctx = { runTests: !!AR['run-tests'], results: new Map(), repo: AR.repo || process.env.GATE_REPO || null, gitRepo: AR['git-repo'] || process.env.GATE_REPO || null, prodSha: AR['prod-sha'] || process.env.GATE_PROD_SHA || null };
 
   let prelim = evaluate(rows, index, cfg, ctx);
 
