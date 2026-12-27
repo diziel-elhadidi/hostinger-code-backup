@@ -24,3 +24,18 @@
 - الخمسة كلهم مش بيعتمدوا على أي فيكستشر: مفيش `D.insert` في أي ملف منهم (القياس على برود الحقيقي وعلى git، مش على قاعدة الهارنس).
 - `PROD-BRANCH-UNDOCUMENTED` اتصلح: كان بيدوّر في كل ملفات `.md` في الجذر، فملف تقرير الدفعة نفسه (`BATCH-plans-2.md`) فيه اسم الفرع فبقى بيقيس نفسه. بقى يدوّر في مستندات النشر بس: `DEPLOY.md` · `DEPLOYED.md` · `DEPLOY-NOTES.md` · `README.md` · `CLAUDE.md` · `RULES.md` · `CONTRIBUTING.md` · `NOTES.md`. النتيجة زي ما هي: `DOCS_MENTIONING []` و`COUNTER ok=2 bad=0`.
 - إعادة التشغيل بعد التعديل: HEALTH `ok=4` · I18N `ok=1` · TEL `ok=1` · NOT-DEPLOYED-FROM-RELEASE `ok=3` · BRANCH-UNDOCUMENTED `ok=2`. كلهم `bad=0`.
+
+## الإضافة — ACCT-DELETE-LEAVES-USER (٢٧ ديسمبر ٨:٤٨ ص)
+
+`test/acct-delete-leaves-user.test.cjs` · sha256 `73b644f3de5683287522603c5dc170111462754ff4cee3d2b0add4d1866a8cd2`
+الأمر: `cd /workspace/repo && DZ_ENVGUARD_CI=1 node test/acct-delete-leaves-user.test.cjs`
+
+الفيكستشر: طرف `CD-AD1` + مستخدم عميل مربوط بيه + موافقتين من حسابين أدمن مختلفين + طلب حذف مستحق، ثم `POST /api/account-deletion/execute` بحساب أدمن. كل إدخال فيكستشر بـSQL مباشر ومتحقق بالقراءة (`SELECT COUNT(*)` = ١) قبل التنفيذ.
+
+**النتيجة على `6466f44b`: `COUNTER ok=8 bad=0`.** اللي بيحصل فعلًا بعد التنفيذ:
+- الطلب بقى `status=منفذ` وفيه `executed_at`.
+- صف المستخدم **بيفضل موجود** في `users` لكن متجهّل: `username=deleted-1` · `name=[محذوف CD-AD1]` · `email=null` · `party=null` · `active=0`.
+
+**نفس النتيجة بالحرف على فرع الإصلاح `instinct/acct-delete-leaves-user-1226` (`6dad1f90`): `ok=8 bad=0`.**
+
+يعني التيست بينجح على الاتنين: العيب اللي في اسم البند («الحذف بيسيب المستخدم») صح حرفيًا — الصف مش بيتمسح — لكن بيانات المستخدم الشخصية بتتفكّ والحساب بيتقفل. قرار إن ده كفاية ولا لازم الصف يتمسح: لمحمد/كلود، مش ليا.
