@@ -33,7 +33,20 @@ try { setImmediate(() => { try { ensureTables(); } catch (e) {} }); } catch (e) 
 
 const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const num = (v) => { const n = Number(String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, (d) => '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)).replace(/,/g, '')); return Number.isFinite(n) ? n : NaN; };
-const wallet = () => { ensureTables(); return D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get() || { balance: 0, price: priceDefault() }; };
+// 2026-12-27 (FUEL-WALLET-COMPUTED-BALANCE): الرصيد **محسوب** من الحركات (شحن معتمد − تعبئات)،
+// والعمود fuel_wallets.balance كاش بيتحدّث في نفس المعاملة — مش مصدر الحقيقة. أي تعويم يدوي للعمود
+// مايغيّرش الرقم اللي الشاشة بتقراه، والتعبئات القديمة على برود بتتحسب من الحركات نفسها.
+function walletBalance(w) {
+  ensureTables();
+  const id = w == null ? null : (typeof w === 'object' ? w.id : w);
+  let top = 0, spend = 0;
+  try { top = D.db.prepare("SELECT COALESCE(SUM(amount),0) c FROM fuel_topups WHERE COALESCE(NULLIF(TRIM(state),''),'معتمد')='معتمد'").get().c || 0; } catch (e) { top = 0; }
+  try { spend = D.db.prepare('SELECT COALESCE(SUM(total),0) c FROM fuel_fills').get().c || 0; } catch (e) { spend = 0; }
+  const bal = money(Number(top) - Number(spend));
+  try { if (id != null) D.db.prepare('UPDATE fuel_wallets SET balance=? WHERE id=?').run(bal, id); } catch (e) { }
+  return bal;
+}
+const wallet = () => { ensureTables(); const r = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get() || { id: null, balance: 0, price: priceDefault() }; r.balance = walletBalance(r); return r; };
 
 // عربيات الطرف: المالك بملكيته، والمورد بمورده (نفس قاعدة بوابة المصروفات)
 function myTrucks(c, party, kind) {
@@ -272,4 +285,4 @@ function seenAlert(ctx, u, id) {
   D.bump(); return { ok: true };
 }
 
-module.exports = { ensureTables, home, statement, addFill, addTopup, setCard, setLimit, seenAlert, refreshAlerts, myTrucks, priceDefault };
+module.exports = { ensureTables, home, statement, addFill, addTopup, setCard, setLimit, seenAlert, refreshAlerts, myTrucks, priceDefault, walletBalance, wallet };
