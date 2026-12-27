@@ -1,5 +1,15 @@
 // قرار محمد ٢٦ ديسمبر (268521746): نفس فلتر التيست يشتغل على برود — rewriteTestFilter في طبقة db.prepare.
 // بيفشل على الكود القديم (كان محتاج FORCE_TEST_FILTER=1 + بيئة test، والجدول لازم يكون في قايمة ٦ جداول).
+
+// 2026-12-27: الدريل بقى بيشغّل بـFORCE_TEST_FILTER=0 (أداة قياس ثابتة في run-all.js). التيست ده بيقيس
+// سلوك برود، فبيعيد تشغيل نفسه في عملية ابن من غير المتغيّر بدل ما يفشل جوه الدريل.
+if (process.env.FORCE_TEST_FILTER === "0" && !process.env.DZ_FILTER_CHILD) {
+  const { spawnSync } = require("node:child_process");
+  const env = Object.assign({}, process.env, { DZ_FILTER_CHILD: "1" });
+  delete env.FORCE_TEST_FILTER;
+  const r = spawnSync(process.execPath, [__filename], { env, stdio: "inherit" });
+  process.exit(r.status == null ? 1 : r.status);
+}
 const H = require('./_evharness').boot('testfilterprod');
 const D = H.D;
 let pass = 0, fail = 0;
