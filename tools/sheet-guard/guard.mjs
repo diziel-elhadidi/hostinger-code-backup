@@ -168,6 +168,22 @@ function rowsToMatrix(rows) {
   return matrix;
 }
 
+// 2026-12-27 (أمر main): الشيت-إكسبورت بقى يرجّع {generated_at, today, tabs:{<تاب>:{title, fields:[{k,l}], rows:[[...]]}}}
+// العقد القديم {values} و{rows} لسه مقبول زي ما هو — ده توسيع للعقد، مش تعطيل للحارس.
+// لو التاب المطلوب مش موجود، الخطأ بيقول التابات اللي رجعت فعلاً — عشان الرفض يبقى قابل للتشخيص.
+function matrixFromTabs(obj, opts, cfg, srcPrefix) {
+  if (!obj || !obj.tabs || typeof obj.tabs !== 'object') return null;
+  const want = String(opts.tab || (cfg && cfg.tab) || 'operations');
+  const t = obj.tabs[want];
+  if (!t || !Array.isArray(t.rows)) {
+    const have = Object.keys(obj.tabs).join(', ');
+    throw new Error('الرد فيه tabs بس مفيهوش تاب «' + want + '» بـrows — التابات اللي رجعت: ' + have);
+  }
+  const header = Array.isArray(t.fields) && t.fields.length ? t.fields.map((f) => f.l || f.k) : null;
+  const body = t.rows.map((r) => (Array.isArray(r) ? r : (t.fields || []).map((f) => (r && r[f.k] != null ? r[f.k] : ''))));
+  return { matrix: header ? [header].concat(body) : body, source: srcPrefix + ':tabs:' + want };
+}
+
 function parseCsv(text) {
   const out = [];
   let row = [], cell = '', q = false;
@@ -201,7 +217,9 @@ async function loadMatrix(opts, cfg) {
     if (Array.isArray(raw.rows)) {
       return { matrix: rowsToMatrix(raw.rows), source: 'json:' + opts['from-json'] };
     }
-    throw new Error('ملف JSON مش مفهوم: لازم {values:[[...]]} أو {rows:[...]}');
+    const tabsJson = matrixFromTabs(raw, opts, cfg, 'json:' + opts['from-json']);
+    if (tabsJson) return tabsJson;
+    throw new Error('ملف JSON مش مفهوم: لازم {values:[[...]]} أو {rows:[...]} أو {tabs:{<تاب>:{rows:[[...]]}}}');
   }
 
   if (opts.url) {
@@ -218,7 +236,9 @@ async function loadMatrix(opts, cfg) {
       const j = JSON.parse(text);
       if (Array.isArray(j.values)) return { matrix: j.values, source: 'url' };
       if (Array.isArray(j.rows)) return { matrix: rowsToMatrix(j.rows), source: 'url' };
-      throw new Error('رد الـURL مش فيه values ولا rows');
+      const tabsUrl = matrixFromTabs(j, opts, cfg, 'url');
+      if (tabsUrl) return tabsUrl;
+      throw new Error('رد الـURL مش فيه values ولا rows ولا tabs');
     }
     return { matrix: parseCsv(text), source: 'url' };
   }
