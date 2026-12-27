@@ -239,3 +239,107 @@
 
 «الـ٢٣ اسم مالهمش أي بند في الشيت — MERGE-LOST-CHANGES-1225 هو الغطاء الوحيد.» (بحث كامل على «المطلوب للقفل» ٢–٢٤٨٨ و«القايمة الرئيسية» ٢–٢٤٨٦ في الأعمدة E · C · G · H · I · J · D، مطابقة كلمة كاملة، و`07699c02` كمان صفر، مع فحص سلامة بمئات المطابقات على نمط `test|.cjs|.js:`).
 
+
+---
+
+## ٨) فحص عيّنة على أعلى ٣ (١٠ سطور لكل صف، والاسم يتفحص في كل ملفات .js)
+
+الحكم: **معدّل** = الاسم موجود في نفس الملف على `6466f44b` · **منقول** = موجود في ملف تاني · **ضايع** = مش موجود في أي ملف .js. السطور اللي مالهاش اسم اتخطّت.
+
+### `439fd2e8` · `compute.js` · الأب الأول `b7aab880` · الأب التاني `884a8711`
+- الحكم: **معدّل 8** · **منقول 6** · **ضايع 4** — الضايع: `_noTypeSeen` · `_noteNoType` · `party_type_missing`
+
+| السطر من الأب الأول | الحكم |
+|---|---|
+| `// TEST-FILTER-ALL: محرك الحساب بيقرا سجلات بالكود (WHERE code IN) — قرار إظهار/إخفاء الصفوف التجريبية للشاشات` | `TEST` معدّل, `FILTER` منقول إلى account-delete.js, `WHERE` منقول إلى accessreview.js |
+| `const NM = require('./names');` | `NM` منقول إلى db.js |
+| `const _noTypeSeen = new Set();` | `_noTypeSeen` ضايع |
+| `function _noteNoType(p) { try { const k = String((p && p.code) ·· '?'); if (!_noTypeSeen.has(k)) { _noTypeSeen` | `_noteNoType` ضايع, `k` معدّل, `_noTypeSeen` ضايع |
+| `try { require('./procsafe').note('party_type_missing', new Error('طرف من غير نوع: ' + k + ' — ' + String((p &&` | `party_type_missing` ضايع |
+| `const M = require('./meta'); const D = require('./db'); const CG = require('./cargo'); const PS = require('./p` | `M` معدّل, `D` معدّل, `CG` معدّل |
+| `require('./stages');   // 2026-12-11: يضمن إن جدول op_stage_events موجود قبل أي computeAll — الأتمتة كانت بتقر` | `op_stage_events` معدّل, `computeAll` منقول إلى agent.js |
+| `const todayISO = require('./cairoday').todayISO;   // PL-575: تاريخ القاهرة مش UTC` | `todayISO` معدّل |
+| `const dayDiff = (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 86400000);` | `dayDiff` منقول إلى agentacq.js |
+| `const addDays = (iso, n) => new Date(Date.parse(iso) + n * 86400000).toISOString().slice(0, 10);` | `addDays` منقول إلى assist.js, `toISOString` معدّل |
+
+### `439fd2e8` · `public/app.js` · الأب الأول `b7aab880` · الأب التاني `884a8711`
+- الحكم: **معدّل 20** · **منقول 0** · **ضايع 2** — الضايع: `browserLang` · `loadAllRows`
+
+| السطر من الأب الأول | الحكم |
+|---|---|
+| `if (!r.ok && j && j.need_legal) { try { legalGate(j.pending ·· []); } catch (e) {} }   // 2026-12-15: بوابة ال` | `need_legal` معدّل, `legalGate` معدّل |
+| `if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error(errMsg` | `_m0` معدّل, `e` معدّل, `errMsgOf` معدّل |
+| `async function dzReauth(reason, errMsg) { if (!errMsg && DZ_RA.pw && Date.now() - DZ_RA.t < 120000) return DZ_` | `dzReauth` معدّل, `pw` معدّل, `errMsg` معدّل |
+| `const browserLang = () => { try { const ls = (navigator.languages && navigator.languages.length) ? navigator.l` | `browserLang` ضايع, `ls` معدّل |
+| `for (const [k, v] of Object.entries(window.I18N_EN)) { if (!k.includes('{}')) { L10N.dict[k] = v; continue; }` | `I18N_EN` معدّل, `L10N` معدّل |
+| `function trq(s, dep, strict) { const key = String(s).replace(/\s+/g, ' ').trim(); if (!AR_RE.test(key)) return` | `trq` معدّل, `key` معدّل, `r` معدّل |
+| `const key = str.replace(/\s+/g, ' ').trim(); let out = look(key); if (out === undefined && !/[{}]/.test(key)) ` | `key` معدّل, `out` معدّل, `nk` معدّل |
+| `async function load(e, force) {` | `load` معدّل |
+| `async function loadAllRows(e) {` | `loadAllRows` ضايع |
+| `const out = []; let page = 0, total = null;` | `out` معدّل, `page` معدّل |
+
+### `439fd2e8` · `server.js` · الأب الأول `b7aab880` · الأب التاني `884a8711`
+- الحكم: **معدّل 13** · **منقول 3** · **ضايع 6** — الضايع: `EXT_BOL` · `EXT_CAPACITY` · `EXT_INV` · `EXT_KPI` · `EXT_PLACEPROF` · `ssoKeyPath`
+
+| السطر من الأب الأول | الحكم |
+|---|---|
+| `function ssoKeyPath() {   // 2026-12-11: مسار مفتاح البوابة — HOME غير مضمون في بيئة الاستضافة` | `ssoKeyPath` ضايع, `HOME` معدّل |
+| `const os = require('node:os');` | `os` معدّل |
+| `const cands = [process.env.DIZIEL_SSO_KEY, path.join(os.homedir(), 'ops-shared', 'sso.key'), '/home/u203575446` | `cands` معدّل, `DIZIEL_SSO_KEY` منقول إلى sso.js |
+| `for (const c of cands) { try { if (c && fs.existsSync(c)) return c; } catch (e) {} }` | `c` معدّل, `existsSync` منقول إلى accountdel.js |
+| `const http = require('node:http'); const fs = require('node:fs'); const path = require('node:path'); const cry` | `http` معدّل, `fs` معدّل, `path` معدّل |
+| `const optReq = (f) => { try { return require(f); } catch (e) { if (e && e.code === 'MODULE_NOT_FOUND' && Strin` | `optReq` معدّل, `MODULE_NOT_FOUND` منقول إلى optionaldep.js, `startsWith` معدّل |
+| `const EXT_BOL = optReq('./bol.js'), EXT_PLACEPROF = optReq('./placeprofiles.js'), EXT_DEFICIT = optReq('./defi` | `EXT_BOL` ضايع, `optReq` معدّل, `EXT_PLACEPROF` ضايع |
+| `const EXT_INV = optReq('./invoices.js');` | `EXT_INV` ضايع, `optReq` معدّل |
+| `const EXT_KPI = optReq('./kpi.js'), EXT_CAPACITY = optReq('./capacity.js'), EXT_CSDESK = optReq('./csdesk.js')` | `EXT_KPI` ضايع, `optReq` معدّل, `EXT_CAPACITY` ضايع |
+| `// 2026-12-20: التحصيل · تغيير/إلغاء العربية (UJ-RP-3 · UJ-OPS-12 · UJ-PAY-01-3 · UJ-TRUCK-16)` | `TRUCK` معدّل |
+
+### `998472af` · `public/app.js` · الأب الأول `731f546e` · الأب التاني `03acf40c`
+- الحكم: **معدّل 20** · **منقول 0** · **ضايع 2** — الضايع: `browserLang` · `loadAllRows`
+
+| السطر من الأب الأول | الحكم |
+|---|---|
+| `if (!r.ok && j && j.need_legal) { try { legalGate(j.pending ·· []); } catch (e) {} }   // 2026-12-15: بوابة ال` | `need_legal` معدّل, `legalGate` معدّل |
+| `if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error(errMsg` | `_m0` معدّل, `e` معدّل, `errMsgOf` معدّل |
+| `async function dzReauth(reason, errMsg) { if (!errMsg && DZ_RA.pw && Date.now() - DZ_RA.t < 120000) return DZ_` | `dzReauth` معدّل, `pw` معدّل, `errMsg` معدّل |
+| `const browserLang = () => { try { const ls = (navigator.languages && navigator.languages.length) ? navigator.l` | `browserLang` ضايع, `ls` معدّل |
+| `for (const [k, v] of Object.entries(window.I18N_EN)) { if (!k.includes('{}')) { L10N.dict[k] = v; continue; }` | `I18N_EN` معدّل, `L10N` معدّل |
+| `function trq(s, dep, strict) { const key = String(s).replace(/\s+/g, ' ').trim(); if (!AR_RE.test(key)) return` | `trq` معدّل, `key` معدّل, `r` معدّل |
+| `const key = str.replace(/\s+/g, ' ').trim(); let out = look(key); if (out === undefined && !/[{}]/.test(key)) ` | `key` معدّل, `out` معدّل, `nk` معدّل |
+| `async function load(e, force) {` | `load` معدّل |
+| `async function loadAllRows(e) {` | `loadAllRows` ضايع |
+| `const out = []; let page = 0, total = null;` | `out` معدّل, `page` معدّل |
+
+### `998472af` · `server.js` · الأب الأول `731f546e` · الأب التاني `03acf40c`
+- الحكم: **معدّل 13** · **منقول 3** · **ضايع 6** — الضايع: `EXT_BOL` · `EXT_CAPACITY` · `EXT_INV` · `EXT_KPI` · `EXT_PLACEPROF` · `ssoKeyPath`
+
+| السطر من الأب الأول | الحكم |
+|---|---|
+| `function ssoKeyPath() {   // 2026-12-11: مسار مفتاح البوابة — HOME غير مضمون في بيئة الاستضافة` | `ssoKeyPath` ضايع, `HOME` معدّل |
+| `const os = require('node:os');` | `os` معدّل |
+| `const cands = [process.env.DIZIEL_SSO_KEY, path.join(os.homedir(), 'ops-shared', 'sso.key'), '/home/u203575446` | `cands` معدّل, `DIZIEL_SSO_KEY` منقول إلى sso.js |
+| `for (const c of cands) { try { if (c && fs.existsSync(c)) return c; } catch (e) {} }` | `c` معدّل, `existsSync` منقول إلى accountdel.js |
+| `const http = require('node:http'); const fs = require('node:fs'); const path = require('node:path'); const cry` | `http` معدّل, `fs` معدّل, `path` معدّل |
+| `const optReq = (f) => { try { return require(f); } catch (e) { if (e && e.code === 'MODULE_NOT_FOUND' && Strin` | `optReq` معدّل, `MODULE_NOT_FOUND` منقول إلى optionaldep.js, `startsWith` معدّل |
+| `const EXT_BOL = optReq('./bol.js'), EXT_PLACEPROF = optReq('./placeprofiles.js'), EXT_DEFICIT = optReq('./defi` | `EXT_BOL` ضايع, `optReq` معدّل, `EXT_PLACEPROF` ضايع |
+| `const EXT_INV = optReq('./invoices.js');` | `EXT_INV` ضايع, `optReq` معدّل |
+| `const EXT_KPI = optReq('./kpi.js'), EXT_CAPACITY = optReq('./capacity.js'), EXT_CSDESK = optReq('./csdesk.js')` | `EXT_KPI` ضايع, `optReq` معدّل, `EXT_CAPACITY` ضايع |
+| `// 2026-12-20: التحصيل · تغيير/إلغاء العربية (UJ-RP-3 · UJ-OPS-12 · UJ-PAY-01-3 · UJ-TRUCK-16)` | `TRUCK` معدّل |
+
+### `0d1101ba` · `public/app.js` · الأب الأول `a62abeea` · الأب التاني `9bd3bdda`
+- الحكم: **معدّل 18** · **منقول 0** · **ضايع 1** — الضايع: `browserLang`
+
+| السطر من الأب الأول | الحكم |
+|---|---|
+| `b.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:99999;background:#e0a100;color:#1a1a1a;font:600` | `cssText` معدّل |
+| `window.addEventListener("hashchange", () => { dzSampleBadgeLive(false); });` | `dzSampleBadgeLive` معدّل |
+| `b.style.cssText = "position:fixed;bottom:0;left:0;right:0;z-index:99998;background:#123a4d;color:#fff;font:600` | `cssText` معدّل |
+| `try { if (r && r.headers && r.headers.get("X-Sample") === "1") dzSampleBadgeLive(true); } catch (e) {}` | `dzSampleBadgeLive` معدّل |
+| `if (!r.ok && j && j.need_legal) { try { legalGate(j.pending ·· []); } catch (e) {} }   // 2026-12-15: بوابة ال` | `need_legal` معدّل, `legalGate` معدّل |
+| `if (!r.ok) { const _m0 = errMsgOf(j); if (r.status !== 401 && _m0) dzErrToast(_m0); const e = new Error(errMsg` | `_m0` معدّل, `e` معدّل, `errMsgOf` معدّل |
+| `async function dzReauth(reason, errMsg) { if (!errMsg && DZ_RA.pw && Date.now() - DZ_RA.t < 120000) return DZ_` | `dzReauth` معدّل, `pw` معدّل, `errMsg` معدّل |
+| `const browserLang = () => { try { const ls = (navigator.languages && navigator.languages.length) ? navigator.l` | `browserLang` ضايع, `ls` معدّل |
+| `for (const [k, v] of Object.entries(window.I18N_EN)) { if (!k.includes('{}')) { L10N.dict[k] = v; continue; }` | `I18N_EN` معدّل, `L10N` معدّل |
+| `function trq(s, dep, strict) { const key = String(s).replace(/\s+/g, ' ').trim(); if (!AR_RE.test(key)) return` | `trq` معدّل, `key` معدّل, `r` معدّل |
+
+**ملاحظة:** `439fd2e8` و`998472af` طلعوا بنفس السطور لنفس الملفات (نفس الأبين) — الحالتين محسوبين مرتين في الـ١٣٦، فلازم يتعدّوا مرة واحدة.
