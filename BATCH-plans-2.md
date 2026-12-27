@@ -54,3 +54,34 @@
 - `UJ-VR-04` (توثيق رقم الموبايل — `public/app.js:14412` و`:14452`): بند واجهة، ومحتاج إثبات يدوي على برود بصورة أو تيست بيمرّ بدورة OTP كاملة.
 - `TG-08` (إثبات وصول كل نوع تنبيه على برود — `ops/proofs-ops-items.md:6`): محتاج إرسال تنبيه حقيقي لغرفة التحكم ومشاهدة الوصول؛ مش تيست محلي.
 - `GOOGLE-LOGIN-BROKEN-PROD`: `google_client_id` متسجل على برود (`46778932944-…apps.googleusercontent.com`)، و`POST /api/google` و`POST /api/login/google` بكريدنال وهمي بيرجّعوا ٤٠٣ «طلب غير صالح» (سلوك متوقع لكريدنشال غلط). إثبات الكسر محتاج توكن جوجل حقيقي.
+
+## UJ-ROLES-ALLOWS — مقيس باتجاهين (بعد إضافة الأعمدة الناقصة للفيكستشر)
+
+`test/uj-roles-allows-installment.test.cjs` · sha256 `9e6433765b033bb933de95cba3c4166f09fc340e91c3792b24914e987f61bcf2`
+الأمر: `cd /workspace/repo && DZ_ENVGUARD_CI=1 node test/uj-roles-allows-installment.test.cjs`
+
+الهارنس كان بيرد ٥٠٠ لأن تلات أعمدة ناقصة في جدول `offers` في قاعدة الهارنس (`installment_decision` · `installment_decided_by` · `installment_decided_at`) — `schema.sql` بيعرّفها في كتلة JSON مش DDL. الفيكستشر بيضيفهم بـ`ALTER TABLE` مباشر ويتحقق من `pragma_table_info` قبل الفحص.
+
+النتيجة على `6466f44b`: `COUNTER ok=8 bad=0`:
+- حساب `admin`: `POST /api/offers/ORD-RL-1/installment-decision` = ٢٠٠، والقرار «موافق» اتسجل، وسطر تدقيق `installment_decision` موجود.
+- حساب `ops`: نفس الراوت على طلب تاني = ٤٠٣ «غير مسموح لك بهذه العملية».
+- `roles.allows` موجودة في `roles.js:108`، فالعيب اللي في اسم البند مش موجود على الرأس. البند متغطي على الرأس ومحتاج فرع الأب `b0d9f899` (فيه `R.allows is not a function` حسب `TESTS-REPORT.md:222`) للاتجاهين الكاملين.
+
+## UJ-VR-04 — مش متقاس (بند واجهة، ومفيش راوت بيثبت السلوك المطلوب لوحده)
+
+اللي في الكود (`public/app.js:14412` و`:14452`):
+- **شاشة السواق** (`pvDriverScreen`): بتظهر بدل رسالة الخطأ العامة لما `meta.user.pv_locked`؛ بتقرا الحالة من `GET /api/phone-verify/me`، وبتطلب كود بـ`POST /api/phone-verify/request`، وبتأكد بـ`POST /api/phone-verify/confirm` بكود ٦ أرقام (أي طول غير ٦ بيترفض قبل الإرسال)، وبعد النجاح بتعمل `boot()` وتدخل التطبيق.
+- **شاشة الموظف** (`pagePhoneVerify`): قايمة من `GET /api/phone-verify/queue`، وتوليد كود بـ`POST /api/phone-verify/generate`، وإرسال على واتساب بنص جاهز، وتسجيل `POST /api/phone-verify/sent`.
+- حالات الشاشة: `none` · `requested` · `ready` · `expired` · `verified`.
+الحكم: السلوك موصوف في الكود لكن إثباته محتاج دورة OTP كاملة على برود (موظف يولّد كود + سواق يكتبه) — مش راوت واحد بيثبته.
+
+## TG-08 — مش متقاس (إثبات تشغيلي على برود)
+
+`ops/proofs-ops-items.md:6` بيقول الإثبات إرسال تنبيه حقيقي لكل نوع على برود ومشاهدة الوصول في غرفة التحكم. ده مش تيست محلي.
+
+## GOOGLE-LOGIN-BROKEN-PROD — مش متقاس (محتاج توكن جوجل حقيقي)
+
+- `google_client_id` متسجل على برود: `https://dashboard.diziel.app/api/public` بيرجّعه (`46778932944-…apps.googleusercontent.com`).
+- كل مسارات `/api/google*` بترد ٤٠١ «سجّل الدخول» من غير جلسة، وده مش دليل كسر: التدفق في الكود هو Google Identity في المتصفح ثم `POST /api/google` بالكريدنشال (`onboard.js:248`)، مش راوت redirect.
+- `POST /api/google` و`POST /api/login/google` بكريدنشال وهمي = ٤٠٣ «طلب غير صالح»، وده المتوقع لكريدنشال غلط.
+- إثبات الكسر أو سلامته محتاج توكن جوجل حقيقي (أو مقارنة `redirect_uri` لو الراوت بيبني redirect، وهو مش بيبني).
