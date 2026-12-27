@@ -2108,7 +2108,7 @@ CREATE TABLE IF NOT EXISTS pay_channels (
   updated_by    TEXT,
   updated_at    TEXT
 , "note" TEXT);
-CREATE TABLE IF NOT EXISTS pay_sched_history (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, by_user TEXT, deposit REAL, after_load REAL, before_unload REAL, note TEXT);
+CREATE TABLE IF NOT EXISTS pay_sched_history (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, by_user TEXT, deposit REAL, after_load REAL, before_unload REAL, new_deposit REAL, new_after_load REAL, new_before_unload REAL, note TEXT);
 CREATE TABLE IF NOT EXISTS pay_transfer_accounts (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     channel TEXT NOT NULL, holder TEXT, bank TEXT, account_no TEXT, iban TEXT, address TEXT, note TEXT,
