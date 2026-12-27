@@ -95,6 +95,7 @@ console.log('   قايمة شغل (جداول في schema.sql مش من db.js): 
 const SRC = tablesFromSource();
 if (!SRC) {
   console.log('SKIP: مفيش قاعدة مصدر (DZ_SRC_DB) — مقارنة السكيما بالحقيقة على السيرفر بتتشغّل في الـCI/التيست.');
+  process.exit(2);   // SKIP مايتعدّش نجاح (أمر محمد ٢٧ ديسمبر)
 } else {
   const absent = [...SRC.tables].filter((t) => !S.has(t));
   ok(absent.length === 0, 'SCHEMA-MISSING-COLUMNS-29: كل جدول في القاعدة الحقيقية موجود في schema.sql (' + SRC.tables.size + ' جدول)', absent.slice(0, 20));

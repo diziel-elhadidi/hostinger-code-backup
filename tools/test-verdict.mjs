@@ -3,9 +3,28 @@
 // المصدر: نتيجة منظمة — exit code + signal + سطر الملخص — مش بحث في نص المخرجات.
 // مدموج: منطق النشر (ملخص منظم + تطابق نجاح+فشل=الإجمالي) + منطق التيست (إشارة القتل · exit 2 بلا SKIP · استثناء غير ملتقط = FAIL).
 //   node tools/test-verdict.mjs test/foo.test.js [...] [--timeout 90] [--cwd DIR]
+// عقد البيئة (أمر main ٢٧ ديسمبر ٢٠٢٦) — كل وكيل بيشغّل بنفس الإعداد بالحرف، وإلا الأرقام مش بتتقارن:
+//   GITHUB_WORKSPACE=/workspace RUNNER_TEMP=/tmp
+//   DZ_ENVGUARD_CI=1 — بس على رنر CI حقيقي (كود تحت /home/runner/work/). العدّاد مايظبطهوش لوحده لأنه
+//   بيطلب استثناء CI من envguard.js:173 اللي بيرفضه بره مسار الرنر، والملفات اللي بتعدّي بالمسار العادي
+//   (كود وبيانات جوه test.diziel.app) بتقع بسببه — مقاس: paysched-total-base-1225 (exit 1 مع المتغير، 0 بدونه).
+// العدّاد بيظبط GITHUB_WORKSPACE وRUNNER_TEMP لو ناقصين، وبيحذّر لو DZ_ENVGUARD_CI مش ١.
 'use strict';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
+
+// ENV-CONTRACT — الأرقام بتتقارن بين وكلاء، فالبيئة بتتظبط هنا مرة واحدة بدل ما كل وكيل يفتكر واحد منهم.
+export const ENV_CONTRACT = Object.freeze({ GITHUB_WORKSPACE: '/workspace', RUNNER_TEMP: '/tmp' });
+export const ENV_DEFAULTED = [];
+for (const k of Object.keys(ENV_CONTRACT)) {
+  if (!String(process.env[k] || '').trim()) { process.env[k] = ENV_CONTRACT[k]; ENV_DEFAULTED.push(k); }
+}
+export const ENV_COMPARABLE = String(process.env.DZ_ENVGUARD_CI || '').trim() === '1';
+if (!ENV_COMPARABLE) {
+  console.error('WARN NOT_COMPARABLE — DZ_ENVGUARD_CI is not 1 for this run (the counter does not set it: setting it asks envguard for a CI exception that envguard.js:173 refuses off /home/runner/work/). '
+    + 'Set GITHUB_WORKSPACE=/workspace RUNNER_TEMP=/tmp DZ_ENVGUARD_CI=1 before running, '
+    + 'otherwise numbers from different agents are not comparable.');
+}
 
 const stripAnsi = (s) => String(s).replace(/\x1b\[[0-9;]*m/g, '');
 
@@ -19,6 +38,18 @@ export function parseSummary(out) {
     if (m) { const bad = +m[2], tot = +m[3]; return { kind: m[1] === 'PASSED' ? 'PASS' : 'FAIL', ok: tot - bad, fail: bad, total: tot, raw }; }
     m = raw.match(/نجح\s*(\d+)\s*[·,]\s*فشل\s*(\d+)/);
     if (m) return { kind: +m[2] === 0 ? 'PASS' : 'FAIL', ok: +m[1], fail: +m[2], total: +m[1] + +m[2], raw };
+    m = raw.match(/النتيجة:\s*(\d+)\s*✓\s*\/\s*(\d+)\s*✗/);
+    if (m) return { kind: +m[2] === 0 ? 'PASS' : 'FAIL', ok: +m[1], fail: +m[2], total: +m[1] + +m[2], raw };
+    m = raw.match(/^(\d+)\s*✓\s*\/\s*(\d+)\s*✗/);
+    if (m) return { kind: +m[2] === 0 ? 'PASS' : 'FAIL', ok: +m[1], fail: +m[2], total: +m[1] + +m[2], raw };
+    m = raw.match(/^(\d+)\s*✓\s*(\d+)\s*✗/);
+    if (m) return { kind: +m[2] === 0 ? 'PASS' : 'FAIL', ok: +m[1], fail: +m[2], total: +m[1] + +m[2], raw };
+    m = raw.match(/^(\d+)\s*\/\s*(\d+)\s+ok\b/i);
+    if (m) return { kind: +m[1] === +m[2] ? 'PASS' : 'FAIL', ok: +m[1], fail: +m[2] - +m[1], total: +m[2], raw };
+    m = raw.match(/^OK\s+(\d+)\s*\/\s*(\d+)\s*$/);
+    if (m) return { kind: +m[1] === +m[2] ? 'PASS' : 'FAIL', ok: +m[1], fail: +m[2] - +m[1], total: +m[2], raw };
+    m = raw.match(/^(PASSED|FAILED)\s*—\s*$/);
+    if (m) return { kind: m[1] === 'PASSED' ? 'PASS' : 'FAIL', ok: null, fail: null, total: null, raw };
     m = raw.match(/^(OK)\s+\S+\s*[—\-:]*\s*(\d+)\s*\/\s*(\d+)/);
     if (m) return { kind: +m[2] === +m[3] ? 'PASS' : 'FAIL', ok: +m[2], fail: +m[3] - +m[2], total: +m[3], raw };
     if (/^ALL OK\b/.test(raw) || /^OK\b/.test(raw)) return { kind: 'PASS', ok: null, fail: 0, total: null, raw };
@@ -42,14 +73,15 @@ export function verdictFrom(file, status, signal, out) {
   const checks = countChecks(out);
   if (killed) { crash = 1; verdict = 'CRASH'; }
   else if (status === 2 && (/^\s*SKIP\b/m.test(out) || (sum && sum.kind === 'SKIP'))) { skip = 1; verdict = 'SKIP'; }
-  else if (sum && sum.kind === 'SKIP') { skip = 1; verdict = 'SKIP'; }
+  // قاعدة محمد: FAIL يغلب SKIP — سطر SKIP في ملف خرج بكود فشل مايقلبش الحكم SKIP
+  else if (sum && sum.kind === 'SKIP' && (status === 0 || status === 2)) { skip = 1; verdict = 'SKIP'; }
   else if (status === 2) { crash = 1; verdict = 'CRASH'; }
   else if (sum) {
     const badTotal = total !== '' && ok !== '' && (+ok + +fail) !== +total;
     if (badTotal) verdict = 'INVALID';
     else if (status === 0 && sum.kind === 'FAIL') verdict = 'INVALID';
     else if (status !== 0 && sum.kind === 'PASS') verdict = 'INVALID';
-    else verdict = sum.kind;
+    else verdict = sum.kind === 'SKIP' ? ((status === 0 || status === 2) ? 'SKIP' : 'FAIL') : sum.kind;
   }
   else if (status === 0) {
     if (total === '') total = checks;
@@ -89,7 +121,7 @@ function totalsLine(rows) {
   const c = {};
   for (const r of rows) c[r.verdict] = (c[r.verdict] || 0) + 1;
   return 'TOTALS pass=' + (c.PASS || 0) + ' pass_by_exit=' + (c['PASS-BY-EXIT'] || 0) + ' fail=' + (c.FAIL || 0)
-    + ' crash=' + (c.CRASH || 0) + ' skip=' + (c.SKIP || 0) + ' invalid=' + (c.INVALID || 0) + ' empty_pass=' + (c['EMPTY-PASS'] || 0);
+    + ' crash=' + (c.CRASH || 0) + ' skip=' + (c.SKIP || 0) + ' invalid=' + (c.INVALID || 0) + ' empty_pass=' + (c['EMPTY-PASS'] || 0) + ' env_guard=' + (ENV_COMPARABLE ? 'explicit' : 'unset');
 }
 
 if (isMain) {
@@ -101,7 +133,7 @@ if (isMain) {
     console.error(totalsLine(rows));
     process.exit(0);
   }
-  if (!files.length) { console.error('usage: node tools/test-verdict.mjs <testfile> [...] [--timeout 90] [--cwd DIR] | --classify-stdin'); process.exit(2); }
+  if (!files.length) { console.error('usage: node tools/test-verdict.mjs <testfile> [...] [--timeout 90] [--cwd DIR] | --classify-stdin' + '  (env: GITHUB_WORKSPACE=/workspace RUNNER_TEMP=/tmp DZ_ENVGUARD_CI=1)'); process.exit(2); }
   const cwd = path.resolve(opt('cwd', process.cwd()));
   const timeout = Number(opt('timeout', 90)) * 1000;
   const rows = files.map((f) => runFile(f, { cwd, timeout }));

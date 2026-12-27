@@ -12,7 +12,23 @@ const { spawnSync } = require('node:child_process');
 const { countMarks, summarize } = require('./_marks');   // HARNESS-ENGLISH-OK-MARKERS + RUNALL-SUMMARIZE-REPORT (مرحلة ١: قياس بس، مش حكم)
 const fs = require('node:fs'); const path = require('node:path');
 const dir = __dirname;
-const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort();
+// rule 1: the only counter for the repo - verdict from tools/test-verdict.mjs, not from marks in text
+const TV = require(path.join(dir, '..', 'tools', 'test-verdict.mjs'));
+const ONLY = String(process.env.RUNALL_ONLY || '').split(',').map((x) => x.trim()).filter(Boolean);
+const files = fs.readdirSync(dir).filter((f) => /\.(test|check)\.(js|cjs)$/.test(f)).sort().filter((f) => !ONLY.length || ONLY.includes(f));
+// ===== RUN-ALL-TRUNCATED (أمر محمد ٢٧ ديسمبر ٢٠٢٦): سطر ملخص إجباري · مهلة كلية · حاجز تصدير · حاجز تكرار =====
+function summaryLine(st) {
+  const x = st || {};
+  return 'RUN_SUMMARY files_ran=' + (x.finished == null ? 0 : x.finished) + '/' + (x.total == null ? files.length : x.total)
+    + ' failed_files=' + (x.bad || 0) + ' skipped_files=' + (x.skipped || 0) + ' crashed_files=' + (x.crashed || 0)
+    + ' exit=' + (x.code == null ? 0 : x.code);
+}
+const LOCK_STALE_MIN = Number(process.env.RUN_ALL_LOCK_IDLE_MIN || 60);
+const LOCK_PATH = process.env.RUN_ALL_LOCK_PATH || '/home/u203575446/domains/test.diziel.app/.run-all.lock'; // مسار ثابت: DRILL_ROOT بيتعرّف بعد البلوك ده
+if (process.env.RUN_ALL_EXPORT_ONLY === '1') { module.exports = { summaryLine, lockVerdict, lockIsRunner, LOCK_STALE_MIN, heartbeat, LOCK_PATH }; return; }
+if (process.env.RUN_ALL_INSIDE === '1') { console.error('NESTED_RUN_REFUSED — الرانر مايتشغّلش جوه رانر (RUN_ALL_INSIDE=1)'); process.exit(1); }
+const RUN_DEADLINE_MS = Number(process.env.RUN_ALL_DEADLINE_MS || 0) || 10800000;
+const DEADLINE_AT = Date.now() + RUN_DEADLINE_MS;
 
 // 2026-12-23 (أمر main): التيست اللي بيفترض قاعدة فاضية بيعلنها في هيدره صراحةً:
 //   // needs: empty-db
@@ -45,20 +61,38 @@ const needsEmptyDb = (f) => {
 }
 
 // 2026-12-22 (أمر main): قفل تشغيل. القالب ملف واحد مشترك — رانين كاملين في نفس الوقت بيدمّروا بعض.
-const LOCK_PATH = '/home/u203575446/domains/test.diziel.app/.run-all.lock'; // مسار ثابت: DRILL_ROOT بيتعرّف بعد البلوك ده
-const LOCK_STALE_MIN = 60;
 function lockPidAlive(pid) { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return !!(e && e.code === 'EPERM'); } }
+function lockIsRunner(pid) {
+  if (!pid) return false;
+  try { const c = fs.readFileSync('/proc/' + pid + '/cmdline', 'utf8').replace(/\0/g, ' ').trim(); return /run-all/.test(c); } catch (e) { return false; }
+}
+// الحكم على قفل: السرقة بتقيس سكون (آخر heartbeat) مش عمر العملية، وصاحب الـpid لازم يكون رانر فعلا.
+function lockVerdict(cur, nowMs) {
+  if (!cur || !cur.pid) return { stale: true, why: 'empty', idle_min: null };
+  const now = nowMs || Date.now();
+  const last = Number(cur.heartbeat_ms || cur.started_ms || 0);
+  const idleMin = last ? (now - last) / 60000 : Infinity;
+  if (!lockPidAlive(cur.pid)) return { stale: true, why: 'dead_pid', idle_min: idleMin };
+  if (!lockIsRunner(cur.pid)) return { stale: true, why: 'not_runner', idle_min: idleMin };
+  if (idleMin >= LOCK_STALE_MIN) return { stale: true, why: 'idle', idle_min: idleMin };
+  return { stale: false, why: 'active', idle_min: idleMin };
+}
+function heartbeat() {
+  try {
+    const cur = JSON.parse(fs.readFileSync(LOCK_PATH, 'utf8'));
+    if (cur && cur.pid === process.pid) { cur.heartbeat_ms = Date.now(); fs.writeFileSync(LOCK_PATH, JSON.stringify(cur)); }
+  } catch (e) { }
+}
 function takeLock() {
   let cur = null; try { cur = JSON.parse(fs.readFileSync(LOCK_PATH, 'utf8')); } catch (e) {}
   if (cur && cur.pid) {
-    const ageMin = (Date.now() - (cur.started_ms || 0)) / 60000;
-    const alive = lockPidAlive(cur.pid);
-    if (alive && ageMin < LOCK_STALE_MIN) {
+    const v = lockVerdict(cur);
+    if (!v.stale) {
       console.error('ANOTHER_RUN_ACTIVE ' + cur.pid + ' ' + (cur.sha || 'unknown'));
-      console.error('FAIL: ران تاني شغال على نفس القالب (PID ' + cur.pid + '، بدأ من ' + Math.round(ageMin) + ' دقيقة، sha ' + (cur.sha || 'unknown') + ') — مش بنقيس فوقه.');
+      console.error('FAIL: ران تاني شغال على نفس القالب (PID ' + cur.pid + '، سكون ' + Math.round(v.idle_min || 0) + ' دقيقة، sha ' + (cur.sha || 'unknown') + ') — مش بنقيس فوقه.');
       process.exit(1);
     }
-    console.log('LOCK_STEAL old_pid=' + cur.pid + ' alive=' + alive + ' age_min=' + Math.round(ageMin) + ' sha=' + (cur.sha || 'unknown'));
+    console.log('LOCK_STEAL old_pid=' + cur.pid + ' why=' + v.why + ' idle_min=' + Math.round(v.idle_min || 0) + ' sha=' + (cur.sha || 'unknown'));
   }
   let sha = 'unknown'; try { sha = require('node:child_process').execSync('git rev-parse HEAD', { cwd: path.resolve(dir, '..') }).toString().trim().slice(0, 12); } catch (e) {}
   fs.writeFileSync(LOCK_PATH, JSON.stringify({ pid: process.pid, sha, started_ms: Date.now(), started_at: new Date().toISOString(), files: files.length }));
@@ -88,7 +122,7 @@ if (!tpl.template) {
 console.log('SEED ' + (tpl.reused ? '(معاد استخدامه) ' : '(جديد) ') + 'tables=' + tpl.tables + (tpl.source ? ' from=' + path.basename(tpl.source) : '') + (tpl.scrubbed && tpl.scrubbed.cols !== undefined ? ' masked_cols=' + tpl.scrubbed.cols + ' masked_rows=' + tpl.scrubbed.rows : ''));
 if (tpl.tables > 0 && tpl.tables < 500) console.log('WARN: القالب فيه ' + tpl.tables + ' جدول — أقل من مخطط برود (548).');
 
-let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; const verdictRows = [];   // GATE-VERDICT-1227: صفوف العدّاد للبوابة const warnFiles = []; const sumFailExit0 = [];   // RUNALL-SUMMARIZE-REPORT
+let bad = 0, checks = 0, skipped = 0, okFiles = 0, warned = 0; const rows = []; const warnFiles = []; const sumFailExit0 = []; const verdictRows = [];   // GATE-VERDICT-1227   // RUNALL-SUMMARIZE-REPORT
 // 2026-12-22 (أمر main): مفيش انقطاع صامت. سطر تقدّم لكل ملف (اللي بدأ مش اللي خلص)،
 // وTOTAL يتطبع في كل خروج. SIGKILL مش هيتلقط — عشان كده التقدّم لكل ملف هو الضمانة.
 let started = 0, finished = 0, currentFile = '', totalPrinted = false, crashed = 0, passByExit = 0;
@@ -114,6 +148,13 @@ process.on('exit', () => { printTotal(finished < files.length ? 'exit' : null); 
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { printTotal(sig); cleanup(sig); process.exit(130); });
 process.on('uncaughtException', (e) => { console.error('run-all: uncaught — ' + (e && e.message)); printTotal('uncaughtException'); cleanup('uncaughtException'); process.exit(1); });
 for (const f of files) {
+  if (Date.now() > DEADLINE_AT) {
+    console.error('RUN_DEADLINE_EXCEEDED after ' + Math.round(RUN_DEADLINE_MS / 60000) + ' دقيقة — الملفات اللي اشتغلت ' + finished + '/' + files.length);
+    console.log(summaryLine({ finished, total: files.length, bad, skipped, crashed, code: 1 }));
+    printTotal('deadline');
+    cleanup('deadline');
+    process.exit(1);
+  }
   // كل اختبار ياخد DATA_DIR تدريب لوحده (restore-drill-<اسم> + .drill) وبيتمسح بعده
   let dd = null;
   for (let attempt = 0; attempt < 8 && !dd; attempt++) {
@@ -127,7 +168,7 @@ for (const f of files) {
   if (wantEmpty) console.log('SEED_EMPTY ' + f);
   started++; currentFile = f;
   console.log('PROGRESS ' + started + '/' + files.length + ' ' + f);
-  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd }) });
+  const r = spawnSync(process.execPath, [path.join(dir, f)], { cwd: path.resolve(dir, '..'), encoding: 'utf8', timeout: 180000, env: Object.assign({}, process.env, { DATA_DIR: dd, RUN_ALL_INSIDE: '1' }) });
   try { fs.rmSync(dd, { recursive: true, force: true }); created.delete(dd); } catch (e) { console.error('run-all teardown: فشل مسح ' + dd + ' — ' + (e && e.message)); }
   const out = (r.stdout || '') + (r.stderr || '');
   // 2026-12-23 (أمر main): العدّاد بيقرا كل صيغ المخرج. قبل كده كان بيحسب ✓/✗ بس،
@@ -152,7 +193,7 @@ for (const f of files) {
   };
   // rule 1: verdict from tools/test-verdict.mjs only
   const v = TV.verdictFrom(f, r.status, r.signal, out);
-  if (process.env.RUN_ALL_VERDICT_TSV) verdictRows.push(v);
+  if (process.env.RUN_ALL_VERDICT_TSV) verdictRows.push(v);   // GATE-VERDICT-1227
   const pass = v.ok === '' ? 0 : +v.ok; const fail = v.fail === '' ? 0 : +v.fail;
   checks += v.total === '' ? (pass + fail) : +v.total;
   // 2026-12-22 (أمر main): exit 2 = SKIP بس لو الملف نفسه كتب سطر SKIP.
@@ -174,18 +215,18 @@ for (const f of files) {
   }
   rows.push(`${status.padEnd(5)} ${f.padEnd(34)} ✓${pass} ✗${fail}`);
   finished++;
+  heartbeat();
   if (status !== 'OK') console.log(out.split('\n').filter((l) => /✗|FAILED|SKIP|Error/.test(l)).slice(0, 8).join('\n'));
 }
 // 2026-12-23 (أمر main، H282): مسح في آخر الران كمان — نجح أو فشل — مش في البداية بس.
 sweepDrills('end');
 seed.dropTemplate();
-// GATE-VERDICT-1227 (أمر main 27/12/2026): البوابة بتقرا أحكام العدّاد من ملف — بنكتبه بنفس
-// العدّاد (TV.tsvRow) مش بحكم تاني، عشان يفضل عدّاد واحد في الرانر والبوابة.
+// GATE-VERDICT-1227 (أمر main ٢٧ ديسمبر ٢٠٢٦): البوابة بتقرا أحكام العدّاد من ملف — بنكتبه بـTV.tsvRow مش بحكم تاني.
 if (process.env.RUN_ALL_VERDICT_TSV) {
   const vpath = process.env.RUN_ALL_VERDICT_TSV;
-  const body = [TV.HEADER].concat(verdictRows.map((v) => TV.tsvRow(v))).join("\n") + "\n";
-  try { fs.writeFileSync(vpath, body); console.log("VERDICT_TSV " + vpath + " rows=" + verdictRows.length); }
-  catch (e) { console.error("FAIL: مش قادر أكتب ملف الأحكام " + vpath + " — " + (e && e.message)); process.exit(1); }
+  const body = [TV.HEADER].concat(verdictRows.map((v) => TV.tsvRow(v))).join('\n') + '\n';
+  try { fs.writeFileSync(vpath, body); console.log('VERDICT_TSV ' + vpath + ' rows=' + verdictRows.length); }
+  catch (e) { console.error('FAIL: مش قادر أكتب ملف الأحكام ' + vpath + ' — ' + (e && e.message)); process.exit(1); }
 }
 console.log('\n' + rows.join('\n'));
 // RUNALL-SUMMARIZE-REPORT — تقرير القياس (مش حكم، ومش بيغيّر كود الخروج)
@@ -206,6 +247,7 @@ if (checks === 0) {
   console.error('FAIL: لم يُشغَّل أي فحص — ' + files.length + ' ملف، كلهم SKIP أو بلا فحوص.');
   process.exit(1);
 }
+console.log(summaryLine({ finished, total: files.length, bad, skipped, crashed, code: bad ? 1 : 0 }));
 if (bad) process.exit(1);
 // (٤) التخطّي بسبب شرط مش متحقق = تحذير، مش نجاح ومش فشل.
 if (skipped) console.log('WARN: ' + skipped + ' ملف متخطّى (شرط مش متحقق) — مش فشل، بس مش دليل برضه.');

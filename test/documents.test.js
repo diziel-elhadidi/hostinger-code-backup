@@ -155,7 +155,8 @@ const TXT = Buffer.from('سجل تجاري رقم 12345 — شركة تجريب�
   console.log('\n' + pass + ' ✓ / ' + fails + ' ✗ / ' + skipped.length + ' SKIP(معلّق)');
   skipped.forEach((x) => console.log('SKIP(معلّق): ' + x));
   try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) { }
-  process.exit(fails ? 1 : 0);
+  // قاعدة محمد ٢٧ ديسمبر: SKIP مايتعدّش نجاح — ملف كله معلّق بيخرج ٢ مش ٠.
+  process.exit(fails ? 1 : (pass === 0 && skipped.length ? 2 : 0));
 })();
 
 // ─────────────────────────────────────────────────────────────────────────────
