@@ -3836,6 +3836,7 @@ const SETTINGS_NOT_SAVED = [];
     if ('quote_commission_pct' in b) throw bad('عمولة ديزل بقت نسبتين: عمولة ديزل من سعر العربية والمصاريف الإدارية على العميل');
     if ('dzl_comm_pct' in b) { const v = numIn(b.dzl_comm_pct); if (!(v >= 0 && v < 0.5)) throw bad('عمولة ديزل من سعر العربية: اكتب نسبة من 0 لأقل من 0.5 (مثال 0.07 يعني 7%)'); D.setSetting('dzl_comm_pct', v); }
     if ('det_hourly' in b) { const v = b.det_hourly; const err = M.detHourlyError(v); if (err) throw bad('العطلة بالساعات: ' + err); D.setSetting('det_hourly', { free_hours: v.free_hours, band1_end: v.band1_end, band2_end: v.band2_end, night: v.night, rate: Object.fromEntries(M.DET_KINDS.map(k => [k, v.rate[k]])), cap: Object.fromEntries(M.DET_KINDS.map(k => [k, v.cap[k]])) }); D.audit(u.username, 'settings_det_hourly', 'settings', 'det_hourly', v); }
+    let _paySchedSaved = null;
     if ('pay_sched' in b) {   // قرار محمد 2026-12-21: جدول السداد للمالك وحده — ١٠٪ حجز · ٥٠٪ تحميل · ٤٠٪ تفريغ
       if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'pay_sched_denied', 'settings', 'pay_sched', { role: u.role }); } catch (e) {} throw forbid('جدول السداد للمالك فقط'); }
       const v = b.pay_sched || {}; const g = (k, d) => { const x = numIn(v[k]); return Number.isFinite(x) && x >= 0 ? x : d; };
@@ -3846,7 +3847,10 @@ const SETTINGS_NOT_SAVED = [];
       try { D.db.prepare('INSERT INTO pay_sched_history(at,by_user,deposit,after_load,before_unload,note) VALUES(?,?,?,?,?,?)').run(D.now(), u.username, cur.pay_sched_deposit == null ? null : +cur.pay_sched_deposit, cur.pay_sched_after_load == null ? null : +cur.pay_sched_after_load, cur.pay_sched_before_unload == null ? null : +cur.pay_sched_before_unload, 'قبل التغيير'); } catch (e) {}
       D.setSetting('pay_sched_deposit', dep); D.setSetting('pay_sched_after_load', lo); D.setSetting('pay_sched_before_unload', un);
       D.audit(u.username, 'pay_sched_set', 'settings', 'pay_sched', { deposit: dep, after_load: lo, before_unload: un });
-      return send(res, 200, { ok: true, pay_sched: { deposit: dep, after_load: lo, before_unload: un } });
+      // SETTINGS-EARLY-RETURN-3849: كان هنا `return send(...)` — أي PUT فيه pay_sched كان بيرجع 200
+      //   ويسقط كل مفتاح إعداد بعد البلوك ده (تأمين المالك، عمولة الوكيل، معاملات العربيات، حد اعتماد القيود…)
+      //   من غير أي رسالة. بنكمل لباقي المفاتيح والرد بيطلع من آخر الهاندلر مرة واحدة.
+      _paySchedSaved = { deposit: dep, after_load: lo, before_unload: un };
     }
     if ('admin_fee_pct' in b) {   // 2026-12-27 (قرار محمد عبر Main): مسار واحد بس لنسبة الرسوم الإدارية
       try { D.audit(u.username, 'settings_admin_fee_denied_old_path', 'settings', 'admin_fee_pct', { role: String(u.role || ''), path: '/api/settings' }); } catch (e) {}
