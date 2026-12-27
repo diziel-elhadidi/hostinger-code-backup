@@ -12,12 +12,6 @@ fs.writeFileSync(path.join(DIR, '.drill'), '');
 process.on('exit', () => { try { fs.rmSync(DIR, { recursive: true, force: true }); } catch (e) {} });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test'; process.env.COOKIE_SECURE = '0'; process.env.ADMIN_PASSWORD = 'E5!pass1234';
 function stub(rel, exports) { try { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports }; } catch (e) {} }
-stub('../envguard', {
-  ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW',
-  assertBoot: () => {}, assertNotProdWrite: () => {}, drillActive: () => false,
-  testAllowOn: () => false, isDrillDir: () => false, envOfPath: () => 'test',
-  envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }),
-});
 stub('../procsafe', { alert: () => {}, note: () => {}, warn: () => {} });
 const D = require('../db'); const { server } = require('../server'); const { Readable } = require('node:stream');
 let fails = 0;
