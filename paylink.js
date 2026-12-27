@@ -140,7 +140,10 @@ async function routeInner({ req, res, url, p, method, u, send, readBody }) {
   const need = (roles) => { if (!u || !roles.includes(u.role)) throw err(403, 'FORBIDDEN'); };
   if (p.length === 2 && method === 'POST') {
     need(C.createRoles);
-    { const EXT = require('./extgates'); if (!EXT.enabled('WALLET_PAYOUT')) return send(res, 409, EXT.notAvailable('WALLET_PAYOUT')), true; }   // بند خارجي ٨: محفظة السواق والدفع الفوري محتاجة شريك دفع وترخيص
+    // 2026-12-27 (PAYLINK-WALLET-GATE-409): البوابة اللي كانت هنا كانت مفتاح «محفظة السواق والدفع الفوري»
+    // (بند خارجي ٨ — شريك دفع وترخيص) وهي مالها علاقة بلينك دفع **العميل**: كانت بترجّع ٤٠٩ على كل لينك
+    // دفع لعميل. اتشالت بأمر محمد. حماية الفاتورة (حالة البوليصة · المبلغ المستحق · بوابة الائتمان
+    // · finpermit) كلها زي ما هي تحت.
     require('./finpermit').check(u, 'paylink');
     const b = await readBody(req);
     const out = await create({ key: b.bol || b.bol_id || b.bol_no, milestone: b.milestone, amount: b.amount, user: u, cfgv: C });
