@@ -160,6 +160,10 @@ step "i18n-logic-values" 600 node scripts/i18n-logic-values.js
 # البيزلاين: ops/baseline/prod-<sha>.txt — أول سطر # baseline_sha=<sha> وبعده اسم ملف فاشل في كل سطر.
 t0=$(date +%s)
 SWEEP_RC=0
+# 2026-12-27 (أمر الأب): قالب الدريل كقاعدة مصدر لفحص السكيما (schema-parity) — الفحص التالت بيقارن
+# جداول schema.sql بالقاعدة الحقيقية بدل ما يتخطى. القالب بيتبني في أول الران.
+DZ_SRC_DB="${DZ_SRC_DB:-/home/u203575446/domains/test.diziel.app/restore-drill-seed-template.db}"
+export DZ_SRC_DB
 ( cd "$RUN" && timeout 5400 node test/run-all.js ) > "$RUN/step.log" 2>&1 || SWEEP_RC=$?
 grep -E "^(OK|FAIL|SKIP) |✗|✓" "$RUN/step.log" | sed "s/^/    /" || true
 PROD_SHA10=$(curl -s --max-time 8 https://dashboard.diziel.app/api/health 2>/dev/null | sed -n 's/.*"sha":"\([0-9a-fA-F]\{7,40\}\)".*/\1/p')

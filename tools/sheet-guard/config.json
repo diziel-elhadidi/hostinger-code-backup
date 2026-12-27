@@ -96,5 +96,12 @@
     "ops-data",
     "uploads",
     "backups"
+  ],
+  "evidenceColumns": [
+    "I",
+    "O",
+    "U",
+    "AB",
+    "W"
   ]
 }
