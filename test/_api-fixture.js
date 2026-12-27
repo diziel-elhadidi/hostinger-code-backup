@@ -46,7 +46,9 @@ function boot(name, opt) {
     const h = D.hashPw('pw-' + uname);
     return ins('users', Object.assign({ username: uname, name: uname, role, salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: uname + '@diziel-staff.com' }, extra || {}));
   };
-  const sess = (uid) => { const tok = crypto.randomBytes(24).toString('hex'); ins('sessions', { token: D.th(tok), user_id: uid, expires: Date.now() + 86400000 }); return tok; };
+  // الأشجار القديمة بتخزّن التوكن نص صريح (D.th اتولدت بعد ٢٢ ديسمبر) — من غير الاحتياطي التيست بيقع على شجرة الأب
+  const tokEnc = (t) => (typeof D.th === 'function' ? D.th(t) : t);
+  const sess = (uid) => { const tok = crypto.randomBytes(24).toString('hex'); ins('sessions', { token: tokEnc(tok), user_id: uid, expires: Date.now() + 86400000 }); return tok; };
   const cookie = (uid) => 'sid=' + sess(uid);
 
   // POST/PUT/GET في نفس العملية — req._rb هو المسار اللي readBody بيقراه الأول
