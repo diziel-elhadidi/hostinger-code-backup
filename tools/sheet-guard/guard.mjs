@@ -29,6 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import sa from './sa.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CFG_PATH = path.join(HERE, 'config.json');
@@ -241,6 +242,15 @@ async function loadMatrix(opts, cfg) {
       throw new Error('رد الـURL مش فيه values ولا rows ولا tabs');
     }
     return { matrix: parseCsv(text), source: 'url' };
+  }
+
+  // 2026-12-27 (أمر الأب 272979515): قراءة الشيت بمفتاح service account (JWT RS256) بدل API key.
+  if (opts['service-account']) {
+    const saSheet = opts['sheet-id'] || cfg.spreadsheetId;
+    const saTab = opts.tab || cfg.tab;
+    const saRange = opts.range || "'" + saTab + "'!A1:Z5000";
+    const out = await sa.readValues({ keyPath: String(opts['service-account']), spreadsheetId: saSheet, range: saRange });
+    return { matrix: out.values, source: 'service-account:' + saRange };
   }
 
   const key = opts['api-key'] || process.env.SHEET_API_KEY || process.env.GOOGLE_SHEETS_API_KEY || process.env.SHEETS_API_KEY;
