@@ -108,3 +108,14 @@
 - الفحص الناجح بيرجع نتيجته زي ما هي، والكود الفاضي بيرجع `null` من غير ما ينادي الفحص.
 
 يعني على الرأس البوابة fail-closed. الجانب التاني (الأب) موثق في الشيت إنه وقع من دالة ناقصة مش من السلوك، فالتيست ده بيقيس جانب الرأس بس.
+
+## API-GUARD-BLIND — مقيس باتجاهين (حارس `probe.js`)
+
+`test/api-guard-blind.test.cjs` · sha256 `6da1b562d897af14e2777aac40cfbe5b39d654d5d364d1f4efbdb7ab503eb5cc`
+الأمر: `cd /workspace/repo && DZ_ENVGUARD_CI=1 node test/api-guard-blind.test.cjs`
+
+`probe.run` بيتنادى بـ`fetch` محقون (مفيش شبكة) وثلاث ردود: `/api/health` = ٢٠٠ سليم، `/` = ٢٠٠ HTML، و`/api/meta` مرة ٤٠١ ومرة ٢٠٠ ببيانات مستخدم.
+على `6466f44b`: `COUNTER ok=3 bad=0`:
+- `/api/meta` = ٤٠١ ⇒ `http_api_guard.ok = true` (المسار محمي وبيدافع عن نفسه).
+- `/api/meta` = ٢٠٠ ببيانات من غير جلسة ⇒ `http_api_guard.ok = false` (تسريب محتمل).
+اتجاهين على نفس الفحص، مش نص.
