@@ -76,6 +76,8 @@ function report(opts) {
   const threshold = thresholdOf(opts.threshold);
   let rows = [];
   try { rows = x.db.prepare(SQL).all(from, toEx); } catch (e) { rows = []; }
+  // 2026-12-27 (APPLY-DELTA): egp من حركات المحفظة لكل عربية على الفترة
+  for (const r of rows) { try { r.egp = require('./fuel').walletEgp(r.truck, from, toEx); } catch (e) { r.egp = null; } }
   const out = rows.map(r => {
     const lp = r.lp100 == null ? null : Number(r.lp100);
     const base = r.baseline == null ? null : Number(r.baseline);

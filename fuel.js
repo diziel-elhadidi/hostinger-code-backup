@@ -24,7 +24,12 @@ function ensureTables() {
   D.db.prepare(`CREATE TABLE IF NOT EXISTS fuel_alerts (id INTEGER PRIMARY KEY AUTOINCREMENT, akey TEXT UNIQUE, truck TEXT, type TEXT NOT NULL, reason TEXT, value REAL, threshold REAL, state TEXT NOT NULL DEFAULT 'مفتوح', seen_by TEXT, seen_at TEXT, created_at TEXT)`).run();
   try { D.db.prepare('CREATE INDEX IF NOT EXISTS ix_fuel_fills_truck_date ON fuel_fills(truck, date)').run(); } catch (e) {}
   try { D.db.prepare('CREATE INDEX IF NOT EXISTS ix_fuel_alerts_state ON fuel_alerts(state)').run(); } catch (e) {}
-  try { const tc = D.db.prepare("SELECT name FROM pragma_table_info('fuel_topups')").all().map(r => r.name); if (!tc.includes('state')) D.db.exec('ALTER TABLE fuel_topups ADD COLUMN state TEXT'); } catch (e) {}
+  try { const tc = D.db.prepare("SELECT name FROM pragma_table_info('fuel_topups')").all().map(r => r.name);
+    if (!tc.includes('state')) D.db.exec('ALTER TABLE fuel_topups ADD COLUMN state TEXT');
+    // ٢٧/١٢: الشحن لازم يعرف لمين — من غيره الفلوس بتروح لحساب الشركة والتفويلة مابتلاقيش رصيد
+    if (!tc.includes('owner_code')) D.db.exec('ALTER TABLE fuel_topups ADD COLUMN owner_code TEXT');
+    if (!tc.includes('truck')) D.db.exec('ALTER TABLE fuel_topups ADD COLUMN truck TEXT');
+  } catch (e) {}
   const w = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
   if (!w) D.db.prepare('INSERT INTO fuel_wallets(code,balance,balance_at,total_topup,total_spend,alert_min,price,note,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run('WALLET', 0, null, 0, 0, null, priceDefault(), 'محفظة بترو اب — المرحلة اليدوية', D.now(), D.now());
   _ready = true;
@@ -256,9 +261,36 @@ function addTopup(ctx, u, party, kind, c, b) {
     const seq = (D.db.prepare('SELECT COUNT(*) c FROM fuel_topups').get().c || 0) + 1;
     const code = 'FT-' + String(seq).padStart(4, '0');
     //     الشحن من البوابة يدخل «بانتظار اعتماد الإدارة» — الرصيد يُحسب فقط بعد الاعتماد
-    D.db.prepare('INSERT INTO fuel_topups(code,date,amount,method,method_code,transfer_ref,bank_confirmed_by,confirmed_at,note,created_by,created_at,state) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').run(code, date, money(amount), String(b.method || 'تحويل بنكي'), (String(b.method_code || '') || null), String(b.ref || '').slice(0, 80), u.username, D.now(), String(b.note || '').slice(0, 200), u.username, D.now(), 'بانتظار الاعتماد');
-    D.audit(u.username, 'fuel_topup_request', 'fuel_topups', code, { amount: money(amount), method: b.method || '' });
+    const ownerCode = (party && party.code) ? String(party.code) : (b.owner ? String(b.owner) : null);
+    const truckCode = b.truck ? String(b.truck).toUpperCase() : null;
+    D.db.prepare('INSERT INTO fuel_topups(code,date,amount,method,method_code,transfer_ref,bank_confirmed_by,confirmed_at,note,created_by,created_at,state,owner_code,truck) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(code, date, money(amount), String(b.method || 'تحويل بنكي'), (String(b.method_code || '') || null), String(b.ref || '').slice(0, 80), u.username, D.now(), String(b.note || '').slice(0, 200), u.username, D.now(), 'بانتظار الاعتماد', ownerCode, truckCode);
+    D.audit(u.username, 'fuel_topup_request', 'fuel_topups', code, { amount: money(amount), method: b.method || '', owner: ownerCode, truck: truckCode });
     return { code, pending: true, balance: money(W.balance) };
+  });
+  D.bump(); return res;
+}
+
+// اعتماد شحن مطلوب من البوابة: ده اللي بيحوّل «بانتظار الاعتماد» لفلوس فعلية.
+//   من غيره طلب المالك بيفضل معلّق للأبد، والإدارة بتعمل صف تاني بدل ما تعتمد الطلب.
+function approveTopup(ctx, u, c, b) {
+  ensureTables();
+  if (!(ctx.perms && ctx.perms.fuel_wallet)) throw ctx.forbid('اعتماد الشحن محتاج صلاحية محفظة الوقود.');
+  const code = String(b.code || '').trim().toUpperCase();
+  const row = D.db.prepare('SELECT * FROM fuel_topups WHERE code=?').get(code);
+  if (!row) throw ctx.nf('طلب الشحن غير موجود');
+  if (row.state === 'معتمد') throw ctx.bad('الطلب معتمد بالفعل');
+  const ownerCode = row.owner_code || (b.owner ? String(b.owner) : null);
+  const res = D.tx(() => {
+    const amountMinor = Math.round((Number(row.amount) || 0) * 100);
+    if (!(amountMinor > 0)) throw ctx.bad('مبلغ الطلب غير صحيح');
+    if (ownerCode) {
+      require('./wallet').postFuelDeposit({ owner_code: ownerCode, truck_code: row.truck || null, amount_minor: amountMinor, code: row.code, occurred_at: row.date, method_code: row.method_code || null, method_ref: row.transfer_ref || null, created_by: row.created_by, approved_by: u.username, memo: 'اعتماد شحن محفظة وقود — ' + ownerCode });
+    } else {
+      require('./wallet').postFuelTopup({ amount_minor: amountMinor, code: row.code, occurred_at: row.date, method_code: row.method_code || null, created_by: row.created_by, approved_by: u.username, memo: 'اعتماد شحن بترو اب — الإدارة' });
+    }
+    D.db.prepare("UPDATE fuel_topups SET state='معتمد' WHERE code=?").run(row.code);
+    D.audit(u.username, 'fuel_topup_approve', 'fuel_topups', row.code, { amount: row.amount, owner: ownerCode });
+    return { code: row.code, approved: true, owner: ownerCode, balance: money(wallet().balance) };
   });
   D.bump(); return res;
 }
@@ -303,4 +335,4 @@ function seenAlert(ctx, u, id) {
   D.bump(); return { ok: true };
 }
 
-module.exports = { walletEgp, ensureTables, home, statement, addFill, addTopup, setCard, setLimit, seenAlert, refreshAlerts, myTrucks, priceDefault };
+module.exports = { wallet, walletEgp, ensureTables, home, statement, addFill, addTopup, approveTopup, setCard, setLimit, seenAlert, refreshAlerts, myTrucks, priceDefault };

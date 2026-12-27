@@ -100,6 +100,17 @@ function gather(D, from, to) {
   const q = (sql, ...a) => { try { return D.db.prepare(sql).all(...a); } catch (e) { return []; } };
   const ops = q("SELECT code, start_date, delivery_date, status, truck FROM operations");
   const fills = q("SELECT date, truck, operation, liters, total FROM fuel_fills");
+  // 2026-12-27 (APPLY-DELTA): فلوس الوقود من حركات المحفظة. المبلغ بيتوزّع على تعبئات العربية
+  // بنسبة اللترات (التوزيع قرار عرض، والإجمالي بيفضل مطابق للمحفظة).
+  try {
+    const WL = require('./fuel');
+    const byTruck = new Map();
+    for (const f of fills) { const t = String(f.truck || ''); const g = byTruck.get(t) || { l: 0, rows: [] }; g.l += Number(f.liters) || 0; g.rows.push(f); byTruck.set(t, g); }
+    for (const [t, g] of byTruck) {
+      const egp = WL.walletEgp(t || null, from, to);
+      for (const f of g.rows) f.total = (egp == null || !(g.l > 0)) ? 0 : (egp * ((Number(f.liters) || 0) / g.l));
+    }
+  } catch (e) { console.error('[agentfuel] فلوس الوقود من المحفظة مش متاحة: ' + ((e && e.message) || e)); }
   const opAgents = q("SELECT operation, agent, status FROM op_agent");
   const trucks = q("SELECT code, agent FROM trucks");
   const agents = q("SELECT code, name, name_ar FROM agents");

@@ -96,6 +96,17 @@ const GL_TYPES = {
 const REQUIRED_GL = Object.keys(GL_NAMES).map((code) => ({ code, name: GL_NAMES[code], type: GL_TYPES[code] || 'asset' }));
 
 const DDL = `
+CREATE TABLE IF NOT EXISTS wallet_exceptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  movement_no TEXT,
+  by_code TEXT,
+  user_id INTEGER,
+  reason TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL DEFAULT 0,
+  meta TEXT
+);
 CREATE TABLE IF NOT EXISTS wallet_channels (
   code TEXT PRIMARY KEY,
   name_ar TEXT NOT NULL,
@@ -257,7 +268,9 @@ function ensure() {
   try {
     d.exec(DDL);
     seedChannels(d);
+    seedMethods(d);
     _mem = true; _installed = true; _installError = null;
+    try { migrateLegacyFuel(d); } catch (e3) { console.error('[wallet] ترحيل رصيد الوقود القديم فشل: ' + ((e3 && e3.message) || e3)); }
     return true;
   } catch (e) {
     _installError = String((e && e.message) || e);
@@ -271,6 +284,28 @@ function ensure() {
 }
 // حالة التثبيت — /api/health لازم يقراها
 function health() { return { ok: !!_installed && !_installError, installed: !!_installed, error: _installError }; }
+// وسائل الدفع: بتتزرع مرة واحدة لو الجدول فاضي — الأكواد من دليل الحسابات الفعلي
+//   (قرار محمد: كل قناة دفع = صف في الجدول، مش كود). من غيرها أي شحن بيرمي METHOD_NOT_FOUND.
+const METHODS = [
+  { code: 'CASH',     kind: 'cash',     label: 'نقدية — كاش',     gl: '1010', sort: 10 },
+  { code: 'BANK',     kind: 'bank',     label: 'تحويل بنكي',       gl: '1020', sort: 20 },
+  { code: 'INSTAPAY', kind: 'bank',     label: 'إنستاباي',         gl: '1030', sort: 30 },
+  { code: 'CHEQUE',   kind: 'cheque',   label: 'شيك',              gl: '1040', sort: 40 },
+  { code: 'EWALLET',  kind: 'wallet',   label: 'محفظة إلكترونية',  gl: '1050', sort: 50 },
+];
+function seedMethods(d) {
+  try {
+    const has = d.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pay_methods'").get();
+    if (!has) return;
+    const c = d.prepare('SELECT COUNT(*) AS c FROM pay_methods').get();
+    if (c && Number(c.c) > 0) return;
+    const ins = d.prepare('INSERT OR IGNORE INTO pay_methods(code,kind,label,currency,gl_code,requires_proof,active,sort,created_at) VALUES(?,?,?,?,?,0,1,?,?)');
+    for (const m of METHODS) ins.run(m.code, m.kind, m.label, 'EGP', m.gl, m.sort, stamp());
+    const after = d.prepare('SELECT COUNT(*) AS c FROM pay_methods').get();
+    if (Number(after && after.c) < METHODS.length) console.error('[wallet] زرع وسائل الدفع ناقص: ' + Number(after && after.c) + ' من ' + METHODS.length);
+  } catch (e) { console.error('[wallet] زرع وسائل الدفع فشل: ' + ((e && e.message) || e)); }
+}
+
 function seedChannels(d) {
   const ins = d.prepare('INSERT OR IGNORE INTO wallet_channels(code,name_ar,name_en,gl_code,sort,active,created_at) VALUES(?,?,?,?,?,1,?)');
   for (const c of CHANNELS) ins.run(c.code, c.name_ar, c.name_en, null, c.sort, stamp());
@@ -626,6 +661,57 @@ const AR_TRUCK_GL = () => glMap().ar_truck;   // مديونية عربيات —
 const AR_CLIENT_GL = () => glMap().ar_client;
 const AP_VENDOR_GL = () => glMap().ap_vendor;
 
+// الاستثناء من حارس الوقود المدفوع مقدمًا — لمحمد بس (ids ٣ و١٥٩) أو شخص مسمّى في الإعدادات،
+//   وبشرط سبب مكتوب. الاستثناء بيتسجل صف في wallet_exceptions + لوج + تنبيه للمحاسبة.
+function prepaidExemptIds() {
+  try {
+    const st = (db().prepare("SELECT v FROM settings WHERE k='wallet_prepaid_exempt'").get() || {}).v;
+    const arr = st ? JSON.parse(st) : null;
+    if (Array.isArray(arr) && arr.length) return arr.map((x) => String(x));
+  } catch (e) {}
+  return ['3', '159'];
+}
+function prepaidExempt(ex) {
+  if (!ex) return null;
+  const reason = String(ex.reason || '').trim();
+  if (!reason) return null;
+  const ids = prepaidExemptIds();
+  const uid = ex.user_id == null ? null : String(ex.user_id);
+  const by = String(ex.by || '').trim();
+  if (uid && ids.includes(uid)) return { user_id: Number(uid), by_code: by || uid, reason };
+  if (by && ids.includes(by)) return { user_id: Number(by) || null, by_code: by, reason };
+  if (by && ids.some((x) => !/^[0-9]+$/.test(x) && x.trim() === by)) return { user_id: null, by_code: by, reason };
+  return null;
+}
+function logException(d, kind, movementNo, ex, amountMinor, meta) {
+  try {
+    d.prepare('INSERT INTO wallet_exceptions(at,kind,movement_no,by_code,user_id,reason,amount_minor,meta) VALUES(?,?,?,?,?,?,?,?)')
+      .run(stamp(), kind, movementNo || null, ex.by_code || null, ex.user_id == null ? null : ex.user_id, ex.reason, Math.round(amountMinor), meta ? JSON.stringify(meta) : null);
+  } catch (e) { console.error('[wallet] تسجيل الاستثناء فشل: ' + ((e && e.message) || e)); }
+  try {
+    d.prepare('INSERT INTO alerts(at,kind,entity,code,summary) VALUES(?,?,?,?,?)')
+      .run(stamp(), 'نظام', 'wallet', 'PREPAID_EXCEPTION', 'استثناء وقود مدفوع مقدمًا: ' + ex.by_code + ' — ' + ex.reason);
+  } catch (e) { /* جدول alerts مش موجود */ }
+}
+
+// رصيد محفظة الوقود القديم (fuel_wallets.balance) بيتحوّل لحركة افتتاحية مرة واحدة.
+//   من غيرها الفلوس اللي على الجدول القديم مش موجودة في المحفظة، ومحدش بيلاحظ.
+function migrateLegacyFuel(d) {
+  const has = d.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='fuel_wallets'").get();
+  if (!has) return null;
+  const row = d.prepare('SELECT balance FROM fuel_wallets LIMIT 1').get();
+  const bal = row ? Number(row.balance) || 0 : 0;
+  if (!bal) return null;
+  if (d.prepare("SELECT 1 FROM wallet_movements WHERE source_type='fuel_legacy' LIMIT 1").get()) return null;
+  post({
+    kind: 'topup', amount_minor: Math.round(bal * MINOR), occurred_at: stamp(),
+    debit: companyAccount(FUEL_GL()), credit: companyAccount('1010'),
+    source_type: 'fuel_legacy', source_id: 'fuel_wallets', created_by: 'migrate',
+    memo: 'ترحيل رصيد محفظة الوقود القديم (fuel_wallets.balance)',
+  });
+  return bal;
+}
+
 function fuelAccount(truckCode, ownerCode, currency) {
   return partyAccount('owner', ownerCode, 'fuel', truckCode, currency || 'EGP');
 }
@@ -641,6 +727,24 @@ function fuelStats(currency) {
       MAX(occurred_at) AS last_at
     FROM wallet_movements WHERE debit_account_id=? OR credit_account_id=?`).get(acct.id, acct.id);
   return { balance_minor: balance(acct.id), topup_minor: Number(r && r.topup) || 0, spend_minor: Number(r && r.spend) || 0, balance_at: (r && r.last_at) || null };
+}
+
+// شحن محفظة وقود المالك: المالك دفع ⇒ دائن محفظة وقود المالك (٢١١١) · مدين الخزينة/وسيلة الدفع.
+//   ده اللي بيخلّي التفويلة تلاقي رصيد — مش تحويل يدوي لكل عربية.
+function postFuelDeposit(o) {
+  const cur = o.currency || 'EGP';
+  if (!o.owner_code) throw fail('PARTY_REQUIRED', 'شحن محفظة وقود المالك محتاج كود المالك');
+  const m = o.method_code ? payMethod(o.method_code) : defaultMethod(cur);
+  const target = o.truck_code ? fuelAccount(o.truck_code, o.owner_code, cur)
+                              : partyAccount('owner', o.owner_code, 'fuel', null, cur);
+  return post({
+    kind: 'topup', amount_minor: o.amount_minor, currency: cur, occurred_at: o.occurred_at,
+    debit: companyAccount(m.gl_code, cur), credit: target,
+    method_code: m.code, method_ref: o.method_ref || null,
+    source_type: 'fuel_deposit', source_id: o.code || null,
+    created_by: o.created_by || 'system', approved_by: o.approved_by || null, approved_at: o.approved_at || null,
+    memo: o.memo || ('شحن محفظة وقود المالك ' + o.owner_code + (o.truck_code ? ' — ' + o.truck_code : '')),
+  });
 }
 
 function postFuelTopup(o) {
@@ -661,8 +765,17 @@ function postFuelFill(o) {
   const amount = Math.round(Number(o.amount_minor));
   // الحدود على العربية نفسها (يومي · شهري · حد الحركة الواحدة)
   if (o.truck_code) checkTruckLimits({ truck_code: o.truck_code }, amount, o.occurred_at || stamp());
-  const acct = fuelAccount(o.truck_code, o.owner_code, cur);
+  let acct = fuelAccount(o.truck_code, o.owner_code, cur);
   const prepaid = companyAccount(FUEL_GL(), cur);
+  // المسار المقصود: العربية بلا رصيد ⇒ بتسحب من محفظة وقود مالكها (نفس الفلوس، نفس الحساب ٢١١١)
+  //   بدل ما نطلب تحويل يدوي لكل عربية قبل كل تفويلة.
+  if (o.owner_code) {
+    const have0 = balance(acct.id);
+    if (have0 < amount) {
+      const chan = partyAccount('owner', o.owner_code, 'fuel', null, cur);
+      if (chan && chan.id !== acct.id && balance(chan.id) >= amount) acct = chan;
+    }
+  }
   // قرار محمد ٢٧/١٢: مفيش سولار بدون رصيد. التفويلة برصيد أقل من المبلغ بتترفض **كلها** —
   // مفيش تحميل على حساب المالك، ومفيش خصم جزئي للرصيد.
   const have = balance(acct.id);
@@ -673,17 +786,22 @@ function postFuelFill(o) {
   // نفس القاعدة على وقود ديزل نفسه: مفيش استهلاك أكبر من الوقود المدفوع مقدمًا (١٢١٠).
   //   من غير الحارس ده التفويلة بتخلّي حساب الأصل سالب في صمت.
   const prepaidHave = balance(prepaid.id);
+  let exempt = null;
   if (prepaidHave < amount) {
-    throw fail('PREPAID_SHORT', 'وقود ديزل المدفوع مقدمًا ' + r2(prepaidHave / MINOR) + ' والمطلوب ' + r2(amount / MINOR)
-      + ' — سجّل شحن بترو اب الأول (شحن محفظة الوقود) وبعدها سجّل التعبئة.');
+    exempt = prepaidExempt(o.exception);
+    if (!exempt) {
+      throw fail('PREPAID_SHORT', 'وقود ديزل المدفوع مقدمًا ' + r2(prepaidHave / MINOR) + ' والمطلوب ' + r2(amount / MINOR)
+        + ' — ناقص ' + r2((amount - prepaidHave) / MINOR) + ' ج. سجّل شحن بترو اب الأول وبعدها سجّل التعبئة.', 409);
+    }
   }
   const mv = post({
     kind: 'spend', amount_minor: amount, currency: cur, occurred_at: o.occurred_at,
     debit: acct, credit: prepaid, source_type: 'fuel_fill', source_id: o.code || null,
     created_by: o.created_by || 'system',
-    memo: 'وقود ' + (o.truck_code || '') + ' — ' + (o.code || ''),
+    memo: 'وقود ' + (o.truck_code || '') + ' — ' + (o.code || '') + (exempt ? ' (استثناء وقود مدفوع مقدمًا)' : ''),
   });
-  return Object.assign({ funded: 'wallet' }, mv);
+  if (exempt) logException(db(), 'prepaid_short', mv.movement_no, exempt, amount, { truck: o.truck_code, code: o.code, prepaid_have: prepaidHave });
+  return Object.assign({ funded: 'wallet', prepaid_exception: exempt ? true : undefined }, mv);
 }
 
 // تقارير الوقود — الفلوس من wallet_movements، واللترات والعداد من fuel_fills.
@@ -757,8 +875,22 @@ function verify(o) {
   add('الطلبات المنفّذة ليها حركة',
     d.prepare(`SELECT order_no FROM wallet_orders WHERE status = 'posted' AND movement_id IS NULL`).all());
   // وقود ديزل المدفوع مقدمًا ما ينفعش يكون سالب — التفويلة بتصرفه
-  add('رصيد الوقود المدفوع مقدمًا مش سالب',
-    d.prepare(`SELECT a.node_key AS code, a.balance_cached AS balance_minor FROM wallet_accounts a WHERE a.class='company' AND a.gl_code=? AND COALESCE(a.balance_cached,0) < 0`).all(FUEL_GL()));
+  // السالب مسموح بس لو مغطّى باستثناء مسجّل بسببه (قرار محمد: الاستثناء لمحمد أو شخص يسميه، وبسبب مكتوب)
+  {
+    const negRow = d.prepare(`SELECT a.node_key AS code, COALESCE(a.balance_cached,0) AS balance_minor FROM wallet_accounts a WHERE a.class='company' AND a.gl_code=? AND COALESCE(a.balance_cached,0) < 0`).all(FUEL_GL());
+    const cov = d.prepare("SELECT COALESCE(SUM(amount_minor),0) AS c FROM wallet_exceptions WHERE kind='prepaid_short'").get();
+    const covered = Number(cov && cov.c) || 0;
+    const need = negRow.reduce((a, r) => a + Math.abs(Number(r.balance_minor) || 0), 0);
+    add('رصيد الوقود المدفوع مقدمًا مش سالب (إلا باستثناء مسجّل)', covered >= need ? [] : negRow);
+  }
+  // رصيد fuel_wallets القديم لازم يكون اتحوّل لحركة — مفيش فلوس تسيب المحفظة
+  if (hasT('fuel_wallets')) {
+    const legacy = d.prepare('SELECT COALESCE(balance,0) AS b FROM fuel_wallets LIMIT 1').get();
+    const migrated = d.prepare("SELECT COALESCE(SUM(amount_minor),0) AS c FROM wallet_movements WHERE source_type='fuel_legacy'").get();
+    const lb = Math.round((Number(legacy && legacy.b) || 0) * MINOR);
+    const mig = Number(migrated && migrated.c) || 0;
+    add('رصيد محفظة الوقود القديم اتحوّل لحركة', (lb !== 0 && Math.abs(mig - lb) > 1) ? [{ balance: lb, migrated: mig }] : []);
+  }
   // كل تفويلة مسجلة ليها حركة مالية — لو فيه تفويلة بلا حركة يبقى فيه مصدرين لرقم الوقود
   if (hasT('fuel_fills')) {
     add('كل تفويلة ليها حركة',
@@ -800,6 +932,7 @@ module.exports = {
   accountFor, companyAccount, partyAccount, balance, subtreeBalance, partyBalances,
   post, topup, spend, transfer, refund, payInvoice, statement, payMethod, defaultMethod, methods, channels,
   createOrder, decideOrder, truckLimits, invariants, verify, health, fuelReport,
+  postFuelDeposit, migrateLegacyFuel, prepaidExempt, prepaidExemptIds,
   GL_ROLES, glMap, setGlMap, resolveGl, fuelAccount, fuelBalance, fuelStats, postFuelTopup, postFuelFill, defaultMethod,
   MINOR, r2,
 };

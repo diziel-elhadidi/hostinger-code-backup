@@ -3250,7 +3250,12 @@ function pillsBody(u) {
       const FUEL = require('./fuel');
       return FUEL.addFill({ bad, forbid, nf, prepare, perms: { fuel_wallet: true } }, u, null, null, K.computeAll(), bFA);
     }), true);
-    if (method === 'POST' && p[1] === 'topups' && p[2] && (p[3] === 'approve' || p[3] === 'reject')) return send(res, 200, runFA(() => FA.decideTopup(u, p[2], p[3] === 'approve', bFA)));
+    if (method === 'POST' && p[1] === 'topups' && p[2] && (p[3] === 'approve' || p[3] === 'reject')) return send(res, 200, runFA(() => {
+      // 2026-12-27 (APPLY-DELTA · بند ٢٥٠٩): الاعتماد بيدخل محفظة وقود المالك عبر fuel.approveTopup
+      const FUEL = require('./fuel');
+      if (p[3] === 'approve' && typeof FUEL.approveTopup === 'function') return FUEL.approveTopup({ bad, forbid, nf, prepare }, u, p[2], bFA);
+      return FA.decideTopup(u, p[2], p[3] === 'approve', bFA);
+    }));
     if (method === 'POST' && p[1] === 'alerts' && p[2] && p[3] === 'seen') return send(res, 200, runFA(() => FA.seenAlert(u, p[2])));
     throw nf();
   }

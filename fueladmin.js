@@ -42,6 +42,8 @@ function view() {
   };
 }
 
+// ٢٧/١٢: شحن محفظة الوقود بقى له مالك. لو اتحدد مالك ⇒ الفلوس بتروح لمحفظة وقود المالك (٢١١١)
+//   والتفويلة بتلاقي رصيد. لو مفيش مالك ⇒ ده شحن بترو اب للشركة (١٢١٠) وبيتطلب ليه رصيد كفاية قبل أي تفويلة.
 function addTopup(u, b) {
   ensure();
   const amount = num(b.amount);
@@ -52,9 +54,15 @@ function addTopup(u, b) {
   return D.tx(() => {
     const seq = (D.db.prepare('SELECT COUNT(*) c FROM fuel_topups').get().c || 0) + 1;
     const code = 'FT-' + String(seq).padStart(4, '0');
-    D.db.prepare('INSERT INTO fuel_topups(code,date,amount,method,transfer_ref,bank_confirmed_by,confirmed_at,note,created_by,created_at,state) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(code, date, money(amount), String(b.method || 'تحويل بنكي'), String(b.ref || '').slice(0, 80), u.username, D.now(), String(b.note || '').slice(0, 200), u.username, D.now(), 'معتمد');
-    require('./wallet').postFuelTopup({ amount_minor: Math.round(amount * 100), code, occurred_at: date, method_code: b.method_code || null, method_ref: b.ref || null, created_by: u.username, approved_by: u.username, memo: 'شحن محفظة وقود — الإدارة' });
-    D.audit(u.username, 'fuel_topup_add', 'fuel_topups', code, { amount: money(amount), by: 'الإدارة' });
+    const ownerCode = b.owner ? String(b.owner) : null;
+    const truckCode = b.truck ? String(b.truck).toUpperCase() : null;
+    D.db.prepare('INSERT INTO fuel_topups(code,date,amount,method,transfer_ref,bank_confirmed_by,confirmed_at,note,created_by,created_at,state,owner_code,truck) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(code, date, money(amount), String(b.method || 'تحويل بنكي'), String(b.ref || '').slice(0, 80), u.username, D.now(), String(b.note || '').slice(0, 200), u.username, D.now(), 'معتمد', ownerCode, truckCode);
+    if (ownerCode) {
+      require('./wallet').postFuelDeposit({ owner_code: ownerCode, truck_code: truckCode, amount_minor: Math.round(amount * 100), code, occurred_at: date, method_code: b.method_code || null, method_ref: b.ref || null, created_by: u.username, approved_by: u.username, memo: 'شحن محفظة وقود المالك ' + ownerCode });
+    } else {
+      require('./wallet').postFuelTopup({ amount_minor: Math.round(amount * 100), code, occurred_at: date, method_code: b.method_code || null, method_ref: b.ref || null, created_by: u.username, approved_by: u.username, memo: 'شحن محفظة وقود — الإدارة (بترو اب)' });
+    }
+    D.audit(u.username, 'fuel_topup_add', 'fuel_topups', code, { amount: money(amount), by: 'الإدارة', owner: ownerCode, truck: truckCode });
     return { code, balance: money(require('./fuel').wallet().balance) };
   });
 }

@@ -69,9 +69,11 @@ function tripExpenses(code) {
 // ---- كشف مصاريف العربية: شهور (سولار · جنيه · كم · لتر/١٠٠كم) + مصاريف العربية + الفرق عن الشهر السابق ----
 function monthFuel(truck, month) {
   try {
-    const r = D.db.prepare('SELECT COALESCE(SUM(liters),0) AS liters, COALESCE(SUM(total),0) AS egp, COUNT(*) AS n, MIN(odometer) AS min_odo, MAX(odometer) AS max_odo FROM fuel_fills WHERE truck=? AND substr(date,1,7)=?').get(truck, month) || {};
+    const r = D.db.prepare('SELECT COALESCE(SUM(liters),0) AS liters, COUNT(*) AS n, MIN(odometer) AS min_odo, MAX(odometer) AS max_odo FROM fuel_fills WHERE truck=? AND substr(date,1,7)=?').get(truck, month) || {};
+    // 2026-12-27 (APPLY-DELTA): الفلوس من حركات المحفظة — fuel_fills.total مش مصدر فلوس
+    const _w = require('./fuel').walletEgp(truck, month + '-01', month + '-31');
     const km = (r.max_odo != null && r.min_odo != null) ? Math.round((r.max_odo - r.min_odo) * 10) / 10 : null;
-    return { liters: Math.round((+r.liters || 0) * 100) / 100, egp: Math.round((+r.egp || 0) * 100) / 100, fills: r.n || 0, km, l_per_100: (km && km > 0) ? Math.round((r.liters / km * 100) * 10) / 10 : null };
+    return { liters: Math.round((+r.liters || 0) * 100) / 100, egp: _w == null ? null : Math.round((+_w || 0) * 100) / 100, wallet_down: _w == null, fills: r.n || 0, km, l_per_100: (km && km > 0) ? Math.round((r.liters / km * 100) * 10) / 10 : null };
   } catch (e) { return { liters: 0, egp: 0, fills: 0, km: null, l_per_100: null }; }
 }
 

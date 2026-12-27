@@ -133,7 +133,9 @@ function ensure(db) {
   add("offers", "agent_code", "TEXT");
   add("offers", "agent_pct", "REAL");
 
-  add("fuel_topups", "method_code", "TEXT");   // كود وسيلة الدفع من pay_methods — بدل النص الحر method
+  add("fuel_topups", "method_code", "TEXT");
+  add("fuel_topups", "owner_code", "TEXT");   // ٢٧/١٢: الشحن بيتنسب لمالك — من غيره التفويلة مابتلاقيش رصيد
+  add("fuel_topups", "truck", "TEXT");   // كود وسيلة الدفع من pay_methods — بدل النص الحر method
     // المحفظة الأم (بنود ٢٥٠٦–٢٥٢٤) — إضافي وآمن التكرار
   // ٢٧ ديسمبر ٢٠٢٦ (قرار محمد): فشل التثبيت ما يعدّيش في صمت — تنبيه + /api/health يقول wallet:down.
   //   wallet.ensure() نفسه بيسجّل صف في alerts (code=INSTALL_FAILED) وبيرمي، وهنا بنطبع وبنحفظ السبب.

@@ -373,6 +373,9 @@ function agentFuel(month) {
   } catch (e) { fuelTrucks = new Map(); }
   let fills = [];
   try { require('./fuel').ensureTables(); fills = DB().db.prepare('SELECT truck, liters, total FROM fuel_fills WHERE substr(date,1,7)=?').all(p.month); } catch (e) { fills = []; }
+  // 2026-12-27 (APPLY-DELTA): فلوس الوقود من حركات المحفظة (walletEgp) — fuel_fills.total مش مصدر فلوس
+  const egpByTruck = new Map();
+  try { for (const t of new Set(fills.map((f) => String(f.truck || '')))) egpByTruck.set(t, require('./fuel').walletEgp(t || null, p.month + '-01', p.month + '-31')); } catch (e) { }
   // توزيع الوقود (تحديث ٢٢ ديسمبر): تعبئة مربوطة برحلة → وكيل الرحلة من op_agent،
   // وتعبئة من غير رحلة → وكيل العربية. أي تعبئة مالها وكيل بتتجمع في صف «بدون وكيل»
   // عشان إجمالي الجدول يساوي كشف الوقود بالجنيه واللتر.
@@ -380,7 +383,7 @@ function agentFuel(month) {
   try { for (const r of DB().db.prepare('SELECT operation, agent, status FROM op_agent').all()) { const st = String(r.status || ''); if (st === 'مرفوض' || st === 'pending') continue; opAgent.set(String(r.operation), String(r.agent)); } } catch (e) { opAgent = new Map(); }
   const fuelByAgent = new Map(); let allLiters = 0, allEgp = 0, orphanEgp = 0, orphanLiters = 0, orphanFills = 0, orphanTrucks = new Set();
   for (const f of fills) {
-    const l = N(f.liters), e = N(f.total); allLiters += l; allEgp += e;
+    const l = N(f.liters), e = N(egpByTruck.get(String(f.truck || '')) || 0); allLiters += l; allEgp += e;   // 2026-12-27: e من المحفظة
     const viaTrip = f.operation ? opAgent.get(String(f.operation)) : null;
     const ag = viaTrip || fuelTrucks.get(String(f.truck || ''));
     if (!ag) { orphanEgp += e; orphanLiters += l; orphanFills++; orphanTrucks.add(String(f.truck || '')); continue; }
