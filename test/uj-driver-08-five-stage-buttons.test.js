@@ -49,6 +49,9 @@ const FIVE = ['وصلت إلى موقع التحميل', 'تم التحميل', 
   ins('offers', { code: OF, client: C, from_place: 'القاهرة', to_place: 'أسيوط', status: 'تم الاتفاق', approval: 'معتمد', date: today(), tons: 20, qty_plan: 20, cargo: 'بضاعة', is_test: 0 });
   ins('operations', { code: OP, offer: OF, client: C, supplier: S, truck: TR, driver: DR, status: 'جاري التنفيذ', start_date: today(), c_rate: 1000, c_cur: 'جنيه', s_rate: 800, s_cur: 'جنيه', owner_ok: 'نعم', driver_ok: 'نعم', approval: 'معتمد', is_test: 0 });
   ins('attachments', { entity: 'operations', ref_code: OP, kind: 'صور التحميل', name: 'load.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: new Date().toISOString(), created_by: 'drv' });
+  // تحصيل معتمد على النقلة يفتح بوابة الدفع قبل «تم التحميل» (paygate: مستحق ١٠٪ + ٥٠٪ من سعر العميل)
+  ins('attachments', { entity: 'operations', ref_code: OP, kind: 'إثبات تسليم (POD)', name: 'pod.jpg', mime: 'image/jpeg', size: 10, stored: 'x', created_at: new Date().toISOString(), created_by: 'drv' });
+  ins('ledger', { date: today(), type: 'تحصيل من عميل', operation: OP, offer: OF, net: 600, currency: 'جنيه', review: 'معتمد', void: 'لا', created_at: new Date().toISOString(), created_by: 'acc' });
   const U = Number(ins('users', { username: 'd08_drv', name: 'سواق مراحل', role: 'driver', salt: 's', hash: 'h', active: 1, must_change: 0, party: DR, phone: '01000004003' }).lastInsertRowid);
   const STAFF = Number(ins('users', { username: 'd08_ops', name: 'تشغيل توثيق', role: 'operations', salt: 's', hash: 'h', active: 1, must_change: 0 }).lastInsertRowid);
   const T = ses(U, 'd08'); const TS = ses(STAFF, 'd08ops');
@@ -76,8 +79,12 @@ const FIVE = ['وصلت إلى موقع التحميل', 'تم التحميل', 
   r = await call('POST', '/api/driver/arrive-load', T, { code: OP });
   ok(r.status === 200, '«وصلت إلى موقع التحميل» بيتسجل ٢٠٠', { s: r.status, b: String(r.body).slice(0, 160) });
   ok(st() === 'جاري التنفيذ', '«وصلت إلى موقع التحميل» مايغيّرش حالة النقلة', st());
-  // جزء «الحالة بتتغير مع ثلاث منهم» محتاج تحصيل مسجّل على النقلة (بوابة الدفع قبل التحميل) —
-  // مش متقاس في الملف ده، ومسجّل كده في تقرير الدفعة.
+  r = await call('POST', '/api/driver/status', T, { to: 'تم التحميل' });
+  ok(r.status === 200 && st() === 'تم التحميل', '«تم التحميل» بيغيّر الحالة لـ«تم التحميل»', { s: r.status, st: st(), b: String(r.body).slice(0, 160) });
+  r = await call('POST', '/api/driver/status', T, { to: 'في الطريق' });
+  ok(r.status === 200 && st() === 'في الطريق', '«بدأت التحرك إلى موقع التسليم» بيغيّر الحالة لـ«في الطريق»', { s: r.status, st: st(), b: String(r.body).slice(0, 160) });
+  r = await call('POST', '/api/driver/status', T, { to: 'تم التسليم' });
+  ok(r.status === 200 && st() === 'تم التسليم', '«تم التسليم» بيغيّر الحالة لـ«تم التسليم»', { s: r.status, st: st(), b: String(r.body).slice(0, 160) });
   console.log(fails ? ('\nFAILED ' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
 })();
