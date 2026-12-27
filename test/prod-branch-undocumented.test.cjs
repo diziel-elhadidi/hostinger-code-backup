@@ -10,7 +10,9 @@ const ROOT = path.join(__dirname, '..');
   try { out = execFileSync('git', ['symbolic-ref', 'refs/remotes/origin/HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim(); } catch (e) { out = ''; }
   const branch = out.replace('refs/remotes/origin/', '');
   N.ok(!!branch, 'فرع النشر مقروء من origin/HEAD', branch);
-  const docs = fs.readdirSync(ROOT).filter((f) => /\.md$/i.test(f));
+  // مستندات النشر بس — ملفات تقارير الدفعات (BATCH-*.md) مستثناة عشان التيست ما يقيسش نفسه
+  const DOCS = ['DEPLOY.md', 'DEPLOYED.md', 'DEPLOY-NOTES.md', 'README.md', 'CLAUDE.md', 'RULES.md', 'CONTRIBUTING.md', 'NOTES.md'];
+  const docs = DOCS.filter((f) => { try { return fs.statSync(path.join(ROOT, f)).isFile(); } catch (e) { return false; } });
   const hits = docs.filter((f) => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8').includes(branch); } catch (e) { return false; } });
   console.log('BRANCH ' + branch);
   console.log('DOCS_MENTIONING ' + JSON.stringify(hits));
