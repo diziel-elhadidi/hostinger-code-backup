@@ -12,7 +12,16 @@ try{const ep=require.resolve(path.join(ROOT,'envguard'));require.cache[ep]={id:e
 try{const pp=require.resolve(path.join(ROOT,'procsafe'));require.cache[pp]={id:pp,filename:pp,loaded:true,exports:{alert:()=>{},note:()=>{},warn:()=>{}}};}catch(e){}
 const D=require(path.join(ROOT,'db'));
 const cols=(t)=>{try{return new Set(D.db.prepare('PRAGMA table_info("'+t+'")').all().map(r=>r.name));}catch(e){return new Set();}};
-const ins=(t,o)=>{const have=cols(t);const k=Object.keys(o).filter(x=>have.has(x));return D.db.prepare('INSERT INTO "'+t+'" ('+k.map(x=>'"'+x+'"').join(',')+') VALUES ('+k.map(()=>'?').join(',')+')').run(...k.map(x=>o[x]));};
+// إدخال فيكستشر بـSQL مباشر على D.db + تأكيد إن الصف موجود فعلًا بعد الإدخال (SELECT بعد الكتابة).
+const ins=(t,o)=>{
+  const have=cols(t);const k=Object.keys(o).filter(x=>have.has(x));
+  const r=D.db.prepare('INSERT INTO "'+t+'" ('+k.map(x=>'"'+x+'"').join(',')+') VALUES ('+k.map(()=>'?').join(',')+')').run(...k.map(x=>o[x]));
+  const key=['code','truck','operation','driver','k','token'].find(c=>o[c]!==undefined&&have.has(c));
+  const got=key?D.db.prepare('SELECT COUNT(*) c FROM "'+t+'" WHERE "'+key+'"=?').get(String(o[key])).c
+               :D.db.prepare('SELECT COUNT(*) c FROM "'+t+'"').get().c;
+  if(!got){console.log('FIXTURE-MISSING '+t+' '+(key?key+'='+o[key]:'count=0'));fail++;}
+  return r;
+};
 function mkctx(p,method,url,u,body){
   const out={status:null,body:null,headers:{}};
   const res={setHeader:(k,v)=>{out.headers[k]=v;},writeHead:(s)=>{out.status=s;},end:(b)=>{out.body=b;},headersSent:false};
