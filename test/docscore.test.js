@@ -108,7 +108,7 @@ ok(!scoreView.items, 'عرض التشغيل مفيهوش تفاصيل البنو
 const cv = DS.clientView('PT-1');
 eq(cv.trucks.length, 1, 'العميل بيشوف عربية واحدة مسندة له');
 eq(cv.trucks[0].score, 75, 'العميل بيشوف نسبة التوثيق (٧٥٪)');
-ok(cv.trucks[0].missing && cv.trucks[0].missing.length >= 0, 'العميل بيشوف الناقص');
+ok(Array.isArray(cv.trucks[0].missing) && cv.trucks[0].missing.length >= 1, 'العميل بيشوف الناقص (النسبة ٧٥٪ ⇒ عنصر ناقص واحد على الأقل)', JSON.stringify(cv.trucks[0].missing));
 // التطبيق بيترجم بنفسه: كود لكل ناقص جانب النص العربي، والملاحظة بكود ومعاملات
 ok(Array.isArray(cv.trucks[0].missing_codes), 'العميل بياخد missing_codes[] كمان');
 eq(cv.trucks[0].missing_codes.length, cv.trucks[0].missing.length, 'نفس عدد العناصر الناقصة — كود + نص لكل واحد');

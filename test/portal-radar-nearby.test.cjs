@@ -57,7 +57,7 @@ const call = async (pp, query) => {
   ok(!codes.includes('TR-N2'), 'نبضة أقدم من ١٠ دقايق → مش ظاهرة');
   ok(!codes.includes('TR-N3'), 'عليها نقلة مفتوحة → مش ظاهرة');
   const t1 = (r.out.trucks || []).find((x) => x.code === 'TR-N1') || {};
-  ok(typeof t1.distance_km === 'number' && t1.distance_km >= 0, 'المسافة محسوبة', String(t1.distance_km));
+  ok(typeof t1.distance_km === 'number' && t1.distance_km > 0 && t1.distance_km < 5, 'المسافة محسوبة وموجبة (٠ < كم < ٥)', String(t1.distance_km));
   ok(!!t1.last_seen && t1.minutes_ago <= 10, 'آخر ظهور ظاهر', String(t1.minutes_ago));
   r = await call(['trucks','nearby'], '?lat=30.0444');
   ok(r.code === 400, 'من غير lng → ٤٠٠', String(r.code));

@@ -73,7 +73,7 @@ if (!R) { console.log('\nFAILED: مفيش daily-report.js'); process.exit(1); }
   ok(rep.backup_at === '2026-12-22T00:05:00Z', 'وقت النسخة من latest.json', String(rep.backup_at));
   ok(rep.tests_failed === 4 && rep.tests_total === 500, 'الاختبارات الفاشلة من تقرير التشغيل', rep.tests_failed + '/' + rep.tests_total);
   ok(rep.watchdog_down === true && rep.watchdog_fails === 2, 'حالة المراقب من ملف حالته', JSON.stringify({ d: rep.watchdog_down, f: rep.watchdog_fails }));
-  ok(typeof rep.uptime_s === 'number' && rep.uptime_s >= 0, 'عمر التشغيل موجود', String(rep.uptime_s));
+  ok(typeof rep.uptime_s === 'number' && rep.uptime_s > 0 && rep.uptime_s < 31536000, 'عمر التشغيل رقم موجب معقول (٠ < ثانية < سنة)', String(rep.uptime_s));
 
   // ---- ٢) الرسالة ----
   ok(/التقرير اليومي/.test(rep.body), 'الرسالة عنوانها التقرير اليومي');

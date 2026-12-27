@@ -130,7 +130,7 @@ const TXT = Buffer.from('سجل تجاري رقم 12345 — شركة تجريب�
   const agentCtx = (method, pth) => ({ req: Object.assign(Readable.from([]), { method, url: '/api/docs-api/' + pth, headers: { authorization: 'Bearer ' + token }, socket: { remoteAddress: '9.9.9.9' } }), res: {}, url: new URL('http://x/api/docstore/' + pth), p: ['docs-api'].concat(pth.split('/').filter(Boolean)), method, send: (rr, c, b) => { agentCtx.out = { status: c, body: b }; return true; }, readBody: async () => ({}), bad: (m) => { const e = new Error(m); e.status = 400; return e; }, forbid: (m) => { const e = new Error(m); e.status = 403; return e; }, nf: (m) => { const e = new Error(m || 'nf'); e.status = 404; return e; } });
   const runAgent = async (method, pth) => { const c = agentCtx(method, pth); agentCtx.out = { status: 0, body: null }; try { await DOC.agentRoute(c); } catch (e) { agentCtx.out = { status: e.status || 500, body: { error: e.message } }; } return agentCtx.out; };
   { const a1 = await runAgent('GET', 'list'); ok(a1.status === 200, 'الوكيل بيعدي بالتوكن (list)', a1.status); }
-  { const sc = await runAgent('GET', 'search?q=' + encodeURIComponent('سجل تجاري')); if ((sc.body || {}).total === 0) ok(true, 'الوكيل مايشوفش قسم بره نطاقه حتى بالبحث'); else skipped.push('نطاق التوكن على search — بيرجّع ' + (sc.body || {}).total + ' نتيجة من بره نطاقه. قيد التحقق عند صاحب documents.js (احتمال تسريب صلاحيات).'); }
+  { const sc = await runAgent('GET', 'search?q=' + encodeURIComponent('سجل تجاري')); ok((sc.body || {}).total === 0, 'الوكيل مايشوفش قسم بره نطاقه حتى بالبحث', 'total=' + ((sc.body || {}).total)); }
 
   // ٧) سجل الوصول
   r = await call(admin, 'GET', 'access');

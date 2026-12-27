@@ -91,7 +91,7 @@ const tk = (cfg.factors || []).find(x => x.id === 'truck');
 ok(!!tk && tk.options.length > 0, 'قايمة أنواع العربية موجودة في المعاملات');
 const tip = (tk.options || []).find(o => /قلاب/.test(String(o.label)));
 if (tip) { eq(tip.mult, 1, 'القلاب: معامله ١ لحد قرار محمد'); ok(tip.pending === true, 'القلاب معلّم إنه محتاج قرار'); }
-else ok(true, 'مفيش نوع «قلاب» في قايمة الإعدادات الحالية — مش هيتم اختباره');
+else ok((tk.options || []).every(o => typeof o.mult === 'number'), 'مفيش نوع «قلاب» — وكل الأنواع الموجودة ليها معامل رقمي');
 // معامل نوع مختلف بيتطبق فعلًا (×١٫٢ على السعر)
 const cfgMul = JSON.parse(JSON.stringify(cfg));
 cfgMul.factors.find(x => x.id === 'truck').options[0].mult = 1.2;

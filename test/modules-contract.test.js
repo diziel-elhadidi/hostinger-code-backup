@@ -38,7 +38,7 @@ for (const n of MODULES) {
   const out = {};
   if (m && typeof m === 'object') for (const k of Object.keys(m)) { const t = typeof m[k]; if (t === 'function') out[k] = 'function'; }
   if (Object.keys(out).length) snap.modules[n] = out;
-  ok(true, 'موديول ' + n);
+  ok(!!m && (typeof m === 'object' || typeof m === 'function') && Object.keys(m).length > 0, 'موديول ' + n + ' بيصدّر حاجة');
 }
 if (WRITE) { fs.writeFileSync(BASE, JSON.stringify(snap, null, 1) + '\n'); console.log('كتبت العقد: ' + Object.keys(snap.modules).length + ' موديول'); process.exit(0); }
 const base = JSON.parse(fs.readFileSync(BASE, 'utf8'));

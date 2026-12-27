@@ -60,7 +60,7 @@ if (m) for (const k of m[1].matchAll(/'(\/[a-z-]*)':/g)) spa.add(k[1]);
 spa.add('/'); spa.add('/download');
 ok(spa.size >= 4, 'مسارات SPA المعروفة اتجمعت', [...spa].join(' '));
 for (const s of (SVC || [])) {
-  if (s.href == null) { ok(true, 'خدمة بدون صفحة منفصلة — بتفتح تفاصيلها في نفس الصفحة: ' + s.t); continue; }
+  if (s.href == null) { ok(Array.isArray(s.li) && s.li.length >= 2, 'خدمة بدون صفحة منفصلة: تفاصيلها في نفس الصفحة (' + ((s.li || []).length) + ' نقطة): ' + s.t); continue; }
   ok(spa.has(s.href), 'لينك الخدمة على مسار موجود فعلًا: ' + s.t + ' → ' + s.href);
   ok(!!s.hrefT, 'لينك الخدمة ليه نص زرار: ' + s.t);
 }

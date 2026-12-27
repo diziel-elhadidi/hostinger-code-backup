@@ -161,7 +161,8 @@ const inc = (code, type, status, op) => D.db.prepare('INSERT INTO incidents(code
     ok(o.truck === 'TK-9', 'العربية جاية غلط: ' + o.truck);
     ok(o.kind === 'عطل', 'نوع الأمر: ' + o.kind);
     ok(String(o.opened_at).slice(0, 10) === '2026-12-19', 'تاريخ الفتح مش تاريخ الحادث: ' + o.opened_at);
-    ok(MO.downtimeHours(o) >= 0, 'مدة التوقف مش محسوبة');
+    const _hrs = MO.downtimeHours(o);
+    ok(typeof _hrs === 'number' && _hrs >= 24, 'مدة التوقف محسوبة من تاريخ الفتح (٢٤ ساعة على الأقل)', String(_hrs));
     let e = null; try { MO.fromIncident('IC-M1', {}, u); } catch (x) { e = x; }
     ok(e && /أمر صيانة مفتوح/.test(e.message), 'اتفتح أمرين على نفس الحادث');
   });

@@ -75,7 +75,7 @@ ok(rep.orders === 3 && rep.closed === 1 && rep.open === 0, 'التقرير: أم
 ok(rep.cost_total === 2000, 'تكلفة الصيانة المقفولة = ٢٠٠٠', rep.cost_total);
 ok(rep.by_truck[0].truck === 'TR-100' && rep.by_truck[0].cost === 2000, 'التكلفة متجمعة على العربية');
 ok(rep.by_kind[0].kind === 'زيت وفلاتر' && rep.by_kind[0].n === 1, 'الأنواع متجمعة');
-ok(rep.avg_hours_to_approve != null && rep.avg_hours_to_approve >= 0, 'متوسط زمن الاعتماد محسوب', rep.avg_hours_to_approve);
+ok(typeof rep.avg_hours_to_approve === 'number' && Number.isFinite(rep.avg_hours_to_approve) && rep.avg_hours_to_approve >= 0 && rep.avg_hours_to_approve < 8760, 'متوسط زمن الاعتماد رقم معقول (٠–٨٧٦٠ ساعة)', String(rep.avg_hours_to_approve));
 
 // ===== ٩) المسار =====
 (async () => {

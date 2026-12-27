@@ -33,7 +33,7 @@ ok(cuOk, 'seed بيعمل create/update على الكيانات التشغيلي
 ok(delOk, 'seed ممنوع من del على كل الكيانات');
 for (const k of ['users','settings','itperms']) {
   const e = M.entities[k];
-  if (!e) { ok(true, 'كيان ' + k + ' مش موجود — مفيش وصول'); continue; }
+  if (!e) { ok(false, 'كيان ' + k + ' مش موجود في meta.entities — الفحص مش قياس'); continue; }
   const has = ['read','create','update','del'].some((a) => (e[a] || []).includes('seed'));
   ok(!has, 'seed مالوش أي صلاحية على ' + k);
 }
