@@ -53,7 +53,7 @@ function ensure() {
   // شرط السداد القياسي ١٠/٥٠/٤٠ — صف واحد نشط لو مفيش
   try {
     const n = D.db.prepare("SELECT COUNT(*) n FROM contract_pay_terms WHERE COALESCE(active,0)=1").get().n;
-    if (!n) { const P0 = pcts(); D.db.prepare("INSERT INTO contract_pay_terms(party_code,code,name,deposit_pct,after_load_pct,before_unload_pct,active,notes,created_at,updated_at) VALUES(NULL,?,'القياسي',?,?,?,1,?,?,?)")
+    if (!n) { const P0 = pcts(); D.db.prepare("INSERT INTO contract_pay_terms(party_code,code,name,deposit_pct,after_load_pct,before_unload_pct,active,notes,created_at,updated_at) VALUES('',?,'القياسي',?,?,?,1,?,?,?)")
       .run('STD-' + P0.deposit + '-' + P0.on_arrival + '-' + P0.before_unload, P0.deposit, P0.on_arrival, P0.before_unload, 'النسب من إعدادات paysched (قرار محمد 2026-12-21)', D.now(), D.now()); }
   } catch (e) { process.stderr.write('payplan init: ' + (e && e.message) + '\n'); }   // 2026-12-21: فشل التهيئة كان بيختفي في صمت
   _ready = true;
@@ -64,6 +64,10 @@ const r2 = (v) => Math.round((N(v) + Number.EPSILON) * 100) / 100;
 
 function tripTotal(op) {
   if (!op) return 0;
+  // PAYSCHED-ONE-BASE: الأساس الواحد أولًا (إجمالي العميل شامل الإداري). الأعمدة المخزّنة
+  // احتياطي فقط — النقلة المتسعّرة بالطن مالهاش client_price مخزّن، وكانت بتطلع ٠/٠/٠.
+  let b = 0; try { b = +require('./paysched').baseOf(op) || 0; } catch (e) { b = 0; }
+  if (b > 0) return r2(b);
   for (const k of ['agreed_price', 'calc', 'client_price', 'price', 'total', 'amount']) if (N(op[k])) return r2(N(op[k]));
   return 0;
 }
@@ -77,10 +81,15 @@ function planFor(opCode) {
   catch (e) { require('./gatefail').throwGate('payplan.planFor', e, { op: code }, 409); }
   if (rows.length) return rows;
   let op;
-  try { op = D.db.prepare('SELECT * FROM operations WHERE code=?').get(code); }
+  // PAYSCHED-ONE-BASE: الأساس بيحتاج client_price المحسوب — وده مش مخزّن على صف القاعدة.
+  // بنقرا النقلة من موديل compute الأول (نفس اللي كل الشاشات بتقرا منه)، والقاعدة احتياطي.
+  try { op = require('./compute').computeAll().maps.ops.get(code) || null; } catch (e) { op = null; }
+  if (!op) try { op = D.db.prepare('SELECT * FROM operations WHERE code=?').get(code); }
   catch (e) { require('./gatefail').throwGate('payplan.planFor.op', e, { op: code }, 409); }
   if (!op) return [];
   const total = tripTotal(op);
+  // PAYSCHED-ONE-BASE: مفيش أساس ⇒ 409 برسالة، ممنوع جدول سداد بأصفار
+  if (!(total > 0)) throw Object.assign(new Error('مفيش أساس سداد للنقلة ' + code + ' — سعّر النقلة الأول. جدول السداد مش بيتولد بأصفار.'), { status: 409, code: 'NO_BASE' });
   const ins = D.db.prepare('INSERT INTO dz_trip_payplan(op_code,seq,key,label,pct,amount,due_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
   const start = String(op.start_date || op.load_date || '').slice(0, 10);
   const dueAt = (k) => (start ? start + 'T00:00:00' : null);

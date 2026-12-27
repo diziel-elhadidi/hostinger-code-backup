@@ -34,6 +34,9 @@ function base(f) {
   let PL = null, gross = null;
   try { PL = require('./pricelayer'); gross = PL.normalizePrice(f); } catch (e) { PL = null; }
   // مفيش أساس سعر (وحدة/أساس غايب) ⇒ مفيش جدول سداد. مفيش ضرب × الطن هنا — ده مكان واحد بس (normalizePrice).
+  // PAYSCHED-ONE-BASE (٢٧ ديسمبر ٢٠٢٦): النقلة مخزّنة عندها client_price محسوب (compute) ومفيهاش
+  // price/unit — الأساس لازم يشتغل للاتنين، وإلا كل مسار بيحسب أساسه بنفسه (العيب الأصلي).
+  if (!(gross > 0) && f.client_price != null && f.client_price !== '' && +f.client_price > 0) gross = +f.client_price;
   if (!(gross > 0)) return null;
   if (PL) {
     try {
@@ -64,4 +67,6 @@ function schedule(f) {
   };
 }
 
-module.exports = { schedule, pcts };
+// الأساس الواحد لكل مسارات الفلوس: إجمالي العميل شامل الرسوم الإدارية (١٠٬٣٠٠ على نقلة ١٠٬٠٠٠).
+// أي مسار عايز «إجمالي العميل» بينادي هنا — مفيش نسخة تانية من الحساب في أي ملف.
+module.exports = { schedule, pcts, baseOf: base };

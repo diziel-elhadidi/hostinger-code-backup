@@ -318,7 +318,11 @@ function buildSnapshot(trip, extra) {
   const nawlon = base == null ? null : r2m(base / 0.93);   // داخلي فقط
   const admin3 = nawlon == null ? null : r2m(nawlon * 0.03); // داخلي فقط
   const _ct = require('./compute').clientTotal(trip);   // EX-000033: إجمالي العميل (لا سعر الوحدة)
-  const clientPreVat = _ct == null ? null : r2m(_ct + expC);   // 2026-12-09 (F2b): الأساس من client_price المحسوب (سعر الطن × الكمية + العطلة + الانتظار + الطريق + العمولة) — c_rate سعر الطن لوحده
+  // PAYSCHED-ONE-BASE: إجمالي البوليصة = الأساس الواحد (شامل الإداري)، مش clientTotal المجرّد —
+  // وإلا كشف العميل والدفع أونلاين بيقروا ١٠٬٠٠٠ وجدول السداد بيقول ١٠٬٣٠٠.
+  const _pb = require('./paysched').baseOf(trip);
+  const _baseTot = _pb > 0 ? _pb : _ct;
+  const clientPreVat = _baseTot == null ? null : r2m(_baseTot + expC);   // 2026-12-09 (F2b): الأساس من client_price المحسوب (سعر الطن × الكمية + العطلة + الانتظار + الطريق + العمولة) — c_rate سعر الطن لوحده
   const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : 0.14;
   // 2026-12-22 (قرار محمد عبر main، 222380752): الضريبة مقفولة لحد التسجيل.
   // قاعدة غير قابلة للتفاوض: يا السطر موجود والمبلغ مضاف، يا الاتنين مش موجودين — ممنوع نخفي السطر ونضيف المبلغ.

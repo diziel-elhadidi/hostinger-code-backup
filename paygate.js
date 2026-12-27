@@ -74,12 +74,18 @@ function paidFor(comp, opCode) {
   return { own: r2(own), offer_level: r2(offerLevel), share: r2(share), collected: r2(own + share) };
 }
 
-// المستحق عند التحميل = (عربون + عند الوصول) × سعر النقلة للعميل قبل الضريبة
+// المستحق عند التحميل = (عربون + عند الوصول) × الأساس الواحد (paysched.baseOf = إجمالي العميل شامل الإداري)
+// PAYSCHED-ONE-BASE: كان client_price (١٠٬٠٠٠) بدل الإجمالي (١٠٬٣٠٠) ⇒ البوابة كانت بتطلب أقل من المستحق.
 function required(comp, opCode) {
   const o = comp.maps.ops.get(opCode);
   if (!o) return 0;
-  const p = PS.pcts();
-  return r2(num(o.client_price) * (p[0] + p[1]) / 100);
+  // PAYSCHED-ONE-BASE: الرقم من جدول السداد نفسه (paysched.schedule) — نفس الدالة ونفس التقريب
+  // (كل دفعة لجنيه صحيح والفرق على الأخيرة)، مش حساب تاني من الأساس.
+  const sch = typeof PS.schedule === 'function' ? PS.schedule(o) : null;
+  if (sch) return r2(sch.parts[0].amount + sch.parts[1].amount);
+  // احتياطي: تيستات قديمة بتعمل stub لـpaysched فيه pcts بس (من غير schedule) — الحساب وقتها من الأساس.
+  const p = PS.pcts(); const b = (() => { const x = PS.baseOf ? PS.baseOf(o) : null; return x > 0 ? x : num(o.client_price); })();
+  return r2(b * (p[0] + p[1]) / 100);
 }
 
 // DEAD-GUARDS-NEVER-WIRED (٢٥ ديسمبر ٢٠٢٦): اتشالت requiredDeposit — كانت نسخة بالحرف من
@@ -160,8 +166,10 @@ function guard(opCode, u, input, comp) {
 function requiredMove(comp, opCode) {
   const o = comp.maps.ops.get(opCode);
   if (!o) return 0;
-  const p = PS.pcts();
-  return r2(num(o.client_price) * p[0] / 100);
+  const sch = typeof PS.schedule === 'function' ? PS.schedule(o) : null;   // PAYSCHED-ONE-BASE: نصيب العربون من جدول السداد نفسه
+  if (sch) return r2(sch.parts[0].amount);
+  const p = PS.pcts(); const b = (() => { const x = PS.baseOf ? PS.baseOf(o) : null; return x > 0 ? x : num(o.client_price); })();
+  return r2(b * p[0] / 100);
 }
 
 function checkMove(opCode, comp) {
