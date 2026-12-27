@@ -73,4 +73,18 @@ H.ok(p2[0] === 25 && p2[1] === 50 && p2[2] === 25, '(ز) تغيير الإعدا
 const nw2 = rowByCode('NEW-1'), ex2 = rowByCode('EXP-1');
 H.ok(nw2.deposit_pct === null && +ex2.deposit_pct === 20, '(ز) الصف NULL فضل NULL والصف الصريح مااتغيّرش', JSON.stringify({ nullRow: nw2.deposit_pct, explicit: ex2.deposit_pct }));
 
-H.done();
+// (ح)+(ط) سلوك الراوت الحقيقي: حفظ صحيح ⇒ pcts يتحرك · قيمة غلط ⇒ ٤٠٠ ومفيش حفظ
+(async () => {
+  const uid = H.user('u_own_cpt', 'admin', { is_owner: 1 });
+  D.db.prepare("INSERT INTO owner_accounts(username) VALUES('u_own_cpt')").run();
+  const cookie = H.sess(uid);
+  const r1 = await H.call('PUT', '/api/settings', { cookie, body: { pay_sched: { deposit: 25, after_load: 50, before_unload: 25 } } });
+  H.ok(r1.status === 200, '(ح) حفظ ٢٥/٥٠/٢٥ من الراوت بيرد ٢٠٠', r1.status + ' · ' + String(r1.body).slice(0, 160));
+  const p3 = pcts();
+  H.ok(p3[0] === 25 && p3[1] === 50 && p3[2] === 25, '(ح) الحساب بقى ٢٥/٥٠/٢٥', JSON.stringify(p3));
+  const r2 = await H.call('PUT', '/api/settings', { cookie, body: { pay_sched: { deposit: 'عشرة', after_load: 50, before_unload: 40 } } });
+  H.ok(r2.status === 400, '(ط) قيمة غلط ⇒ ٤٠٠ مش ٢٠٠', r2.status + ' · ' + String(r2.body).slice(0, 160));
+  const p4 = pcts();
+  H.ok(p4[0] === 25 && p4[1] === 50 && p4[2] === 25, '(ط) القيمة الغلط ماغيّرتش المحفوظ', JSON.stringify(p4));
+  H.done();
+})();

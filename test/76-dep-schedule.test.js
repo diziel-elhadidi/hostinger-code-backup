@@ -81,7 +81,12 @@ const metaSrc = fs.readFileSync(path.join(__dirname, '..', 'meta.js'), 'utf8');
 ok(/pay_sched_after_load: 50/.test(metaSrc) && /pay_sched_before_unload: 40/.test(metaSrc), 'افتراضي الإعدادات في meta: ٥٠ و٤٠');
 ok(!/pay_sched_after_load: 60/.test(metaSrc), 'مفيش ٦٠ متبقي في افتراضي meta');
 const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-ok(/g\('after_load', 50\)/.test(srv) && /g\('before_unload', 40\)/.test(srv), 'حفظ جدول السداد على السيرفر بياخد ٥٠/٤٠ افتراضي');
+// ٢٧ ديسمبر ٢٠٢٦ (قرار محمد «الافتراضي مكان واحد»): الراوت بيقرا الافتراضي من meta،
+// وممنوع أرقام نسب مكتوبة فيه. الفحص القديم كان بيثبّت العيب نفسه (g('after_load', 50)).
+const srvBlock = (() => { const i = srv.indexOf("if ('pay_sched' in b)"); return i < 0 ? '' : srv.slice(i, i + 2000); })();
+ok(!!srvBlock && /DEFAULT_SETTINGS/.test(srvBlock), 'راوت حفظ جدول السداد بياخد الافتراضي من meta.DEFAULT_SETTINGS');
+ok(!!srvBlock && !/g\('(deposit|after_load|before_unload)',\s*\d+\)/.test(srvBlock), 'مفيش أرقام نسب مكتوبة في الراوت');
+ok(!!srvBlock && /throw bad\(/.test(srvBlock), 'قيمة غلط بترد ٤٠٠ (throw bad) مش بتتحول لافتراضي');
 
 console.log(fail ? '\nFAILED 76 — ' + fail + '/' + (pass + fail) : '\nOK 76 — ' + pass + '/' + pass + ' فحص: جدول السداد ١٠/٥٠/٤٠');
 process.exit(fail ? 1 : 0);
