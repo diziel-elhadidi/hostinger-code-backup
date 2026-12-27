@@ -216,7 +216,12 @@ if [ $DEPLOY -eq 1 ]; then
   # والبند رقم ٤ فوق بيفحص آخر نسخة موجودة بس — مابيعملش نسخة. الفشل هنا = ممنوع النشر.
   SNAP_OUT=$(bash "$GATE_ROOT/ops/predeploy-snapshot.sh" "$(git -C "$REPO" rev-parse --short HEAD)" 2>&1) || { echo "ممنوع النشر — نسخة ما قبل النشر فشلت: $SNAP_OUT"; exit 1; }
   echo "$SNAP_OUT"
-  GATE_PASSED=1 bash "$REPO/ops/deploy-guarded.sh" "$PROD_SHA"   # INFRA-GUARD-SKIP: البوابة عدّت — الغلاف ما يعيدهاش || { echo "النشر فشل"; exit 1; }
+  # DEPLOY-PATH-SENDS-GATE-PASSED (٢٧ ديسمبر ٢٠٢٦): النداء مايبعتش GATE_PASSED (البوابة بترفضه بالاسم
+  # بعد أمر-٢٣٤)، وخروج النداء لازم يتفحص — قبل كده الشرط كان جوّه كومنت، فنشر فاشل كان بيطبع DEPLOYED.
+  if ! bash "$REPO/ops/deploy-guarded.sh" "$PROD_SHA"; then
+    echo "النشر فشل — deploy-guarded.sh رفض أو وقع (المخرج فوق). مفيش DEPLOYED."
+    exit 1
+  fi
   NEW=$(git -C /home/u203575446/domains/dashboard.diziel.app/hbuilds/current/nodejs rev-parse --short HEAD)
   echo "DEPLOYED $NEW"
 fi
