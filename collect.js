@@ -211,7 +211,16 @@ function status(partyCode) {
     }
     m.set(key, e);
   }
-  const list = [...m.values()].map((e) => {
+  // 2026-12-27 (COLLECT-SUSPEND-AFTER-INSTALLMENTS): القسط المتأخر كان بيتضاف على overdue **بعد**
+  // حساب suspended ⇒ عميل متأخراته ٤٠٠٠ وحد الإيقاف ٢٠٠٠ بيفضل بياخد خدمة. الترتيب بقى: مديونية
+  // العميل تتجمع الأول (فواتير + أقساط)، وبعدها قرار الإيقاف يتحسب على الرقم النهائي.
+  // UJ-INSTALL (2026-12-22): القسط المتأخر بيظهر في المديونيات جنب الفواتير
+  // 2026-12-25 (COLLECT-FAIL-LOUD): الـcatch الفاضي كان بيسقّط القسط المتأخر من مديونية العميل بصمت —
+  // يعني عميل متأخر عليه أقساط يبان نضيف، وحارس إيقاف الخدمة يعديه. نفس قاعدة باقي القراءات في الملف.
+  const rowsList = [...m.values()];
+  try { const IN = require('./debtplans'); for (const row of rowsList) { const od = IN.overdueOf(row.party); if (od.amount > 0) { row.installments_overdue = od.amount; row.overdue = R2(row.overdue + od.amount); } } }
+  catch (e) { const _ui = unavailable('status.installments', e); if (_ui) throw _ui; }
+  const list = rowsList.map((e) => {
     const overDays = e.oldest_days >= +c.service_stop_days;
     const overAmount = e.overdue >= +c.service_stop_min_amount;
     const suspended = c.service_stop_mode !== 'off' && e.overdue > 0.005 && overDays && overAmount;
@@ -220,11 +229,6 @@ function status(partyCode) {
       why: suspended ? ('متأخر ' + e.overdue.toLocaleString('en-US') + ' من ' + e.oldest_days + ' يوم (الحد ' + c.service_stop_days + ' يوم)') : ''
     });
   }).sort((a, b) => b.overdue - a.overdue);
-  // UJ-INSTALL (2026-12-22): القسط المتأخر بيظهر في المديونيات جنب الفواتير
-  // 2026-12-25 (COLLECT-FAIL-LOUD): الـcatch الفاضي كان بيسقّط القسط المتأخر من مديونية العميل بصمت —
-  // يعني عميل متأخر عليه أقساط يبان نضيف، وحارس إيقاف الخدمة يعديه. نفس قاعدة باقي القراءات في الملف.
-  try { const IN = require('./debtplans'); for (const row of list) { const od = IN.overdueOf(row.party); if (od.amount > 0) { row.installments_overdue = od.amount; row.overdue = R2(row.overdue + od.amount); } } }
-  catch (e) { const _ui = unavailable('status.installments', e); if (_ui) throw _ui; }
   const totals = list.reduce((a, r) => ({ outstanding: R2(a.outstanding + r.outstanding), overdue: R2(a.overdue + r.overdue), suspended: a.suspended + (r.suspended ? 1 : 0) }), { outstanding: 0, overdue: 0, suspended: 0 });
   return { today, mode: c.service_stop_mode, days: c.service_stop_days, min_amount: c.service_stop_min_amount, clients: list, totals, rules: { service_stop_days: c.service_stop_days, service_stop_min_amount: c.service_stop_min_amount } };
 }
