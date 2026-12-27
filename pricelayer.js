@@ -504,10 +504,12 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // الإداري مش بيتخصم من السعر (فوقه) — فميزانية العربية = السعر − العمولة − الوكيل (لو من السعر).
     cost_budget = +(base - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
     dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
-    if (dizel_take < -1e-9) {   // حماية عامة: ممنوع أي توزيع يجعل نصيب ديزل سالبًا (ليست خاصة بالعقد)
-      return { ok: false, code: 'NEGATIVE_TAKE', case: r.key, price: P, admin, comm, agent, dizel_take, cost_budget,
-        message: 'هذا التوزيع يجعل نصيب ديزل ' + dizel_take + ' (' + r.label + ') — مرفوض قبل أي حساب تكلفة' };
-    }
+  }
+  // NEGATIVE-TAKE-CONTRACT-BYPASS (٢٧ ديسمبر ٢٠٢٦): الحارس كان جوه فرع else بس، ففرع العقد كان بيرجّع
+  // ok:true بنصيب ديزل سالب (dizel_take = base − cost − agent). حارس واحد للفرعين — مفيش نسختين.
+  if (dizel_take != null && dizel_take < -1e-9) {
+    return { ok: false, code: 'NEGATIVE_TAKE', case: r.key, price: P, admin, comm, agent, dizel_take, cost_budget,
+      message: 'هذا التوزيع يجعل نصيب ديزل ' + dizel_take + ' (' + r.label + ') — مرفوض قبل أي حساب تكلفة' };
   }
   // الفاتورة = سعر العميل + الإداري (فوق السعر) + العمولة لو on_top
   // الفاتورة = سعر العميل + بند الخدمة (خارج التقسيم) + الإداري فوقه. بند الخدمة مش عليه عمولة ولا وكيل.
