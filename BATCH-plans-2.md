@@ -1,0 +1,20 @@
+# دفعة plans-2 — ١٣ بند. خمسة مقيسين، ثمانية مش مقيسين
+
+رأس القياس: `6466f44b3505e01e5659572d5316cfa2eadb6639` = نفس sha اللايف على برود (`https://dashboard.diziel.app/api/version`).
+الأمر لكل صف: `cd /workspace/repo && DZ_ENVGUARD_CI=1 node test/<الملف>`.
+
+**قطبية التيستات في الدفعة دي:** كلها بتثبت **العيب**، يعني `✓` = العيب موجود ومقيس على برود/الأساس. الإصلاح لكل الخمسة **مش موجود في الريبو**، فالحالة «مفتوح — متقاس» ومحتاج كود.
+
+| البند | الإصلاح | الأب | ملف التيست | sha256 | على `6466f44b` | الحالة |
+|---|---|---|---|---|---|---|
+| PROD-HEALTH-DEGRADED | مش موجود | `6466f44b` | `test/prod-health-degraded.test.cjs` | `3f92f783072f091e4b0110bb49948eeca0556481dc360f89da5e92255d9fb78f` | ✓ `ok=4 bad=0` — برود بيرد `status=degraded` وأسبابه `["quota:warn","orphans:warn:4/4","alerts:warn","gl_orphans:12"]` | مفتوح — متقاس |
+| I18N-TESTS-RED-ON-BASE | مش موجود | `6466f44b` | `test/i18n-tests-red-on-base.test.cjs` | `d3d17446866beb409531ab48145cb8fe93928fc8f7829d4783bc2222155ec4af` | ✓ `ok=1 bad=0` — ٤ ملفات ترجمة حمراء: `i18n-visible-strings` (exit 1) · `uj-38-i18n4-names` (exit 1) · `uj-45-i18n2-ui-en` (exit 1) · `uj-i18n-5-sharp` (سطر ✗) | مفتوح — متقاس |
+| WB-03-06-TEL-LINKS-EXIST | مش موجود | `6466f44b` | `test/wb-03-06-tel-links.test.cjs` | `2367ae63238d58b057f6be73c020716f42a39102b190f5c50593e73ca373453e` | ✓ `ok=1 bad=0` — صفر روابط `tel:` على `diziel.com/ar/` و`diziel.com/ar/quote/` (و`diziel.app` بيحوّل ٣٠١ لـ`diziel.com`) | مفتوح — متقاس |
+| PROD-NOT-DEPLOYED-FROM-RELEASE | مش موجود | `6466f44b` | `test/prod-not-deployed-from-release.test.cjs` | `0ce92f87a9a3f605122c27ebabb3ffda5dd164357b36eb7adb2d9e7799d650dd` | ✓ `ok=3 bad=0` — الـsha اللايف على ١٢ فرع، مفيش واحد فيهم فرع إطلاق (فروع الإطلاق كلها تحت `archive/`)، و`DEPLOYED.md:71` بيقول الفرع الافتراضي للنشر `release` | مفتوح — متقاس |
+| PROD-BRANCH-UNDOCUMENTED | مش موجود | `6466f44b` | `test/prod-branch-undocumented.test.cjs` | `6f5a7ccb53263345dd1d622eaad1d7dd1e370f633d0ce69a1af90dd31c8a0493` | ✓ `ok=2 bad=0` — `origin/HEAD` = `prod-live-20261217`، والاسم ده مش موجود في أي ملف `.md` في الجذر | مفتوح — متقاس |
+
+## مش مقيسين في الرن ده (٨)
+
+`UJ-ROLES-ALLOWS` · `UJ-VR-04` · `ACCT-DELETE-LEAVES-USER` · `BACKUP-NOT-OFF-SERVER` · `MONITOR-TG-TOKEN-MISSING` · `TG-08` · `GOOGLE-LOGIN-BROKEN-PROD` · `PROD-STATIC-BYPASS-SW-INDEX`
+
+السبب: وقت الرن خلص بعد الخمسة. المتاح عن `GOOGLE-LOGIN-BROKEN-PROD` لحد دلوقتي: `GET /api/auth/google` و`/api/google/start` و`/api/login/google` على برود بيرجّعوا ٤٠١ «سجّل الدخول» من غير جلسة، و`/auth/google` = ٤٠٤ — ده مش كفاية لإثبات إن الدخول بجوجل مكسور، محتاج تتبع مسار الدخول من الواجهة.
