@@ -118,7 +118,11 @@ async function oauth(ctx) {
       try {
         const _dd = String(process.env.DATA_DIR || '');
         const _isTestEnv = /test\.diziel\.app/.test(_dd) || String(process.env.DZ_GATE || '') === '1';
-        const _isTestAcct = Number(u.is_test) === 1 || /^(test\.|tst\.|seed[-_]|clean[-_])/i.test(String(u.username || ''));
+        // ISTEST-MCP-USERNAME (٢٧ ديسمبر ٢٠٢٦): الحارس ده كان بيقفل حسابات حقيقية لمجرد إن اسمها
+        // بيبدأ clean-/seed-/test. — نفس العيب اللي اتصلح في server.js (d57bfc00) واتساب هنا.
+        // الحكم بقى بالعمود الحقيقي is_test (بكل أنواعه) بس — مفيش قفل بالاسم.
+        const _flagTest = (() => { const v = String(u.is_test == null ? '' : u.is_test).trim().toLowerCase(); return v === '1' || v === '1.0' || v === 'true' || v === 'yes' || v === 'on'; })();
+        const _isTestAcct = _flagTest;
         if (_isTestAcct && !_isTestEnv) { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_test', 'users', String(u.id), {}); return _deny(); }
       } catch (e) {}
       try {
