@@ -7,6 +7,7 @@
 | البند | ملف التيست | sha256 | النتيجة على 6466f44b | الحالة |
 |---|---|---|---|---|
 | PAYGATE-INDIVIDUAL-ONLY | `test/paygate-individual-only.money.behavior.test.js` | `23df9a83fb61c030fd18b3a46f788820235f6c8d7dc4f2b21b0822b88d432282` | 8✓ / 1✗ · exit 1 | **مفتوح — متقاس**: العيب قائم |
+| SHIPMENT-ORDER-500 | `test/shipment-order-500.money.behavior.test.js` | `8b7a14bdc07c84e1328cdc7d50591f2ce46b91a68b0fe987f992729662681e27` | 6✓ / 0✗ · exit 0 | **مش متقاس**: العيب مش موجود على الرأس |
 | INFRA-MONEY-MISSING | `test/infra-money-missing.money.behavior.test.js` | `ca6678105eac4e80e833670575ab5593cd85c61d37919d1a02f3413ec6ab140b` | 5✓ / 0✗ · exit 0 | **مش متقاس**: الجرد اتعمل على فرع، ومفيش عيب على الرأس |
 
 الأمر بالحرف: `DZ_ENVGUARD_CI=1 node test/<الملف>`
@@ -44,6 +45,24 @@
 - مفاتيح العطلة الستة (`free_load_hours · free_unload_hours · dwell_hour_fee_egp · dwell_block_hours · dwell_block_fee_egp · dwell_fee_scope`) موجودة في `meta.js` و`dwell.js`.
 - مفتاح موافقة الإدارة **مش موجود خالص** (`grep dwell_approval` = صفر).
 مفيش سلوك جديد يتقاس قبل ما الكود يتبني ⇒ «مش متقاس — محتاج كود».
+
+## SHIPMENT-ORDER-500 — اللي اتقاس
+
+الراوت اللي بيسمح بإنشاء شحنة بالاسم: `POST /api/v1/shipments` (`public-api.js:245` — مفتاح عميل بصلاحية `write:shipments`
++ هيدر `Idempotency-Key`). على 6466f44b بمفتاح حقيقي وعميل «شركة» بورق معتمد:
+- الرد **٢٠٠** وفيه كود النقلة، والنقلة اتكتبت في القاعدة (`operations` +١).
+- مسار بوابة العميل (`POST /api/portal/requests`) بيرد **٤٠٠ بوابة المستندات** (السجل التجاري + البطاقة الضريبية) — مش ٥٠٠.
+مفيش ٥٠٠ في أي من المسارين ⇒ **مش متقاس**: العيب الموصوف («حارس الفواتير بيرمي Error خام») مش موجود على الرأس بالمسارين دول.
+
+## BANK-ACCOUNT-ADD-FORM-MISSING — الحالة النهائية
+
+إثبات برود (من وكيل تاني، ٢٧ ديسمبر): `bank_accounts` = **٠ صف**، والراوت `GET /api/bank/accounts` موجود (`bank.js:196`، READ_ROLES وإلا ٤٠٣).
+⇒ **مش كود — أوبريشن**: مفيش حسابات معرّفة، مش عيب برمجة.
+
+## DATA-CARGO-VALUE — الحالة النهائية
+
+إثبات برود (قراءة readOnly ٢٧ ديسمبر): `cargo_value = 850000` في **١٢٩ عرض** و`NULL` في **٥٢**.
+⇒ **مفتوح — متقاس** (والقيمة المزروعة `is_test=1` · `admin.build` · نفس الثانية — داتا مش كود شاشة).
 
 ## تحديث حالة بنود دفعة ١ بعد ردك
 
