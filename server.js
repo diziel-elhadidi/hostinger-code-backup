@@ -502,6 +502,11 @@ const UNIT_BY_CALC = { 'بالوزن (طن)': 'طن', 'بالعدد': 'عربي�
 const unitFromCalc = (v) => { const s0 = String(v == null ? '' : v).trim().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' '); for (const k of Object.keys(UNIT_BY_CALC)) { const kn = k.replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' '); if (s0 === kn) return UNIT_BY_CALC[k]; } return null; };
 function prepare(e, input, u, existing, opts = {}) {
   let creditWarn = null;   // 2026-12-23: سبب بوابة الائتمان في وضع off/warn — بيرجع مع الرد ومش بيتحفظ
+  // HAZARDOUS-CLIENT-ONLY (قرار محمد ٢٧ ديسمبر): ممنوع مواد خطرة لأي حد — كل الأدوار بتعدي من هنا.
+  if ((e === 'offers' || e === 'operations') && input && input.cargo != null) {
+    const _haz = require('./hazmat').rejectIfHazardous(input.cargo);
+    if (_haz) { try { D.audit((u && u.username) || 'system', 'hazmat_banned', e, (existing && existing.code) || '', { cargo: String(input.cargo).slice(0, 80) }); } catch (err) {} throw _haz; }
+  }
   // 2026-12-11 (قرار محمد): ربط تليجرام يُعمل من بوت الموردين بكود تحقق على الرقم فقط — أي محاولة كتابة من الفورم/الـAPI تُرفض وتُسجل
   if (e === 'parties' && input && Object.prototype.hasOwnProperty.call(input, 'telegram_chat_id')) {
     const nv = String(input.telegram_chat_id == null ? '' : input.telegram_chat_id), ov = String((existing && existing.telegram_chat_id) || '');
