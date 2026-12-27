@@ -26,6 +26,11 @@ const cid = H.ins('client_contracts', {
   cargo: 'حديد', status: 'متسعّر', price: 15000, price_cur: 'جنيه', created_at: now,
 });
 
+// فيكستشر متأكد (تحذير ٢٧ ديسمبر): الصفوف موجودة فعلًا قبل أي قياس
+const fxCount = (t, w) => D.db.prepare('SELECT COUNT(*) n FROM ' + t + (w ? ' WHERE ' + w : '')).get().n;
+H.ok(fxCount('parties', "code='CL-U1'") === 1, 'فيكستشر: العميل موجود', fxCount('parties'));
+H.ok(fxCount('client_contracts', 'id=' + cid) === 1, 'فيكستشر: العقد المتسعّر موجود', fxCount('client_contracts'));
+H.ok(fxCount('attachments', "entity='parties' AND ref_code='CL-U1'") === 1, 'فيكستشر: ورق العميل المعتمد موجود', fxCount('attachments'));
 const cli = H.user('u_client', 'portal', { party: 'CL-U1', perms: JSON.stringify({ owner: true }) });
 const cookie = H.sess(cli);
 

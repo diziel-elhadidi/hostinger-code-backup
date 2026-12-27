@@ -69,6 +69,10 @@ const ok = (cond, label, extra) => {
   else { fails.push(label + (extra !== undefined ? ' :: ' + String(extra).slice(0, 240) : '')); console.log('✗ ' + label + (extra !== undefined ? ' :: ' + String(extra).slice(0, 240) : '')); }
 };
 
+// فيكستشر متأكد (تحذير ٢٧ ديسمبر): الصفوف اللي التيست بيعتمد عليها موجودة فعلًا
+ok(D.db.prepare("SELECT COUNT(*) n FROM users WHERE username='mt_admin'").get().n === 1, 'فيكستشر: حساب الأدمن موجود');
+ok(D.db.prepare('SELECT COUNT(*) n FROM sessions').get().n === 1, 'فيكستشر: الجلسة موجودة');
+
 function call(method, url, opt) {
   opt = opt || {};
   return new Promise((resolve) => {

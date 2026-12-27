@@ -35,6 +35,12 @@ H.ins('operations', Object.assign({}, opBase, { code: 'OP-M-ZERO', c_rate: 0, ap
 const admin = H.user('money_admin', 'admin');
 const cookie = H.sess(admin);
 const invOf = (code) => D.db.prepare('SELECT COUNT(*) n FROM invoices WHERE op_code=?').get(code).n;
+// فيكستشر متأكد (تحذير ٢٧ ديسمبر): الصفوف موجودة فعلًا قبل أي قياس — كلها SQL مباشر على D.db مش D.insert
+const fxCount = (t, w) => D.db.prepare('SELECT COUNT(*) n FROM ' + t + (w ? ' WHERE ' + w : '')).get().n;
+H.ok(fxCount('operations') === 3, 'فيكستشر: ٣ نقلات موجودة في القاعدة', fxCount('operations'));
+H.ok(fxCount('offers') === 1, 'فيكستشر: العرض موجود', fxCount('offers'));
+H.ok(fxCount('parties') === 1, 'فيكستشر: العميل موجود', fxCount('parties'));
+H.ok(fxCount('operations', "code='OP-M-PEND' AND approval='بانتظار الموافقة'") === 1, 'فيكستشر: النقلة المعلّقة معلّقة فعلًا', fxCount('operations', "code='OP-M-PEND'"));
 
 (async () => {
   const a = await H.call('POST', '/api/invoices/from-op', { cookie, body: { op_code: 'OP-M-PEND' } });

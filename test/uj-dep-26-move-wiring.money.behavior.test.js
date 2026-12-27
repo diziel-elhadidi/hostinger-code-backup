@@ -36,6 +36,12 @@ H.ins('op_stage_events', { op: 'OP-D1', stage: 7, event_at: now, recorded_at: no
 const drv = H.user('drv_d1', 'driver', { party: 'DR-D1', phone_verified: 1 });
 const cookie = H.sess(drv);
 const stage8 = () => D.db.prepare('SELECT COUNT(*) n FROM op_stage_events WHERE op=? AND stage=8 AND COALESCE(void,0)=0').get('OP-D1').n;
+// فيكستشر متأكد (تحذير ٢٧ ديسمبر): كل الصفوف SQL مباشر على D.db وبنعدّها قبل القياس
+const fxCount = (t, w) => D.db.prepare('SELECT COUNT(*) n FROM ' + t + (w ? ' WHERE ' + w : '')).get().n;
+H.ok(fxCount('operations', "code='OP-D1'") === 1, 'فيكستشر: النقلة موجودة', fxCount('operations'));
+H.ok(fxCount('op_stage_events', "op='OP-D1' AND stage=7") === 1, 'فيكستشر: المرحلة ٧ مسجلة', fxCount('op_stage_events'));
+H.ok(fxCount('drivers', "code='DR-D1'") === 1 && fxCount('trucks', "code='TR-D1'") === 1, 'فيكستشر: السواق والعربية موجودين', fxCount('drivers') + '/' + fxCount('trucks'));
+H.ok(fxCount('users', "username='drv_d1' AND role='driver'") === 1, 'فيكستشر: حساب السواق موجود', fxCount('users'));
 
 (async () => {
   const a = await H.call('POST', '/api/driver/stage', { cookie, body: { stage: 8 } });
