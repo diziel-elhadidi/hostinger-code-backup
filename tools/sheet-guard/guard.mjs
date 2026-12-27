@@ -278,7 +278,7 @@ async function loadMatrix(opts, cfg) {
   if (opts['service-account']) {
     const saSheet = opts['sheet-id'] || cfg.spreadsheetId;
     const saTab = opts.tab || cfg.tab;
-    const saRange = opts.range || "'" + saTab + "'!A1:Z5000";
+    const saRange = opts.range || "'" + saTab + "'!A1:AB5000";
     const out = await sa.readValues({ keyPath: String(opts['service-account']), spreadsheetId: saSheet, range: saRange });
     return { matrix: out.values, source: 'service-account:' + saRange };
   }
@@ -289,7 +289,7 @@ async function loadMatrix(opts, cfg) {
   }
   const sheetId = opts['sheet-id'] || cfg.spreadsheetId;
   const tab = opts.tab || cfg.tab;
-  const range = opts.range || `'${tab}'!A1:Z5000`;
+  const range = opts.range || `'${tab}'!A1:AB5000`;
   const url = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(sheetId) +
     '/values/' + encodeURIComponent(range) +
     '?key=' + encodeURIComponent(key) + '&valueRenderOption=FORMATTED_VALUE&majorDimension=ROWS';
