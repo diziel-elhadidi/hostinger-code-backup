@@ -13,7 +13,7 @@ let pass = 0, fail = 0;
 const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fail++; console.log('FAIL ' + n + (x ? ' :: ' + x : '')); } };
 
 // خط الأساس (٢٥ ديسمبر ٢٠٢٦) — كود ميت معروف، مش محتاج حذف النهاردة.
-const KNOWN_DEAD = ['agent-actions', 'coord', 'depositreceipts', 'docacl-migrate', 'docacl-migrate2', 'paydemand', 'paymentreceipts', 'planproof', 'podpurge', 'priceapprove', 'rate', 'roadmap', 's14plates', 'salesconfirmlink', 'schema-extra.gen'];
+const KNOWN_DEAD = ['agent-actions', 'coord', 'depositreceipts', 'docacl-migrate', 'docacl-migrate2', 'paydemand', 'paymentreceipts', 'planproof', 'podpurge', 'roadmap', 's14plates', 'schema-extra.gen'];
 
 function walk(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -44,7 +44,7 @@ const extra = dead.filter((n) => KNOWN_DEAD.indexOf(n) < 0);
 ok('٢) مفيش موديول ميت جديد بره القايمة المعروفة', extra.length === 0, 'جديد: ' + JSON.stringify(extra));
 const gone = KNOWN_DEAD.filter((n) => dead.indexOf(n) < 0);
 ok('٣) القايمة المعروفة لسه ميتة زي ما هي (ولا واحد اتحمّل)', gone.length === 0, 'بقى مستخدم: ' + JSON.stringify(gone));
-ok('٤) العدد الحقيقي ١٥ مش ١١ (البند ناقص ٦ أسماء)', dead.length === 15 && KNOWN_DEAD.length === 15, 'dead=' + dead.length + ' known=' + KNOWN_DEAD.length);
+ok('٤) العدد الحقيقي ١٢ (٣ من القايمة بقت مستخدمة: priceapprove · rate · salesconfirmlink)', dead.length === 12 && KNOWN_DEAD.length === 12, 'dead=' + dead.length + ' known=' + KNOWN_DEAD.length);
 
 console.log('dead-modules-11: ' + pass + ' pass, ' + fail + ' fail · العدد الحقيقي: ' + dead.length);
 process.exit(fail ? 1 : 0);
