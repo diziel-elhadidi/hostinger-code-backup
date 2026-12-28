@@ -4378,6 +4378,10 @@ const SETTINGS_NOT_SAVED = [];
           if (!has) throw bad('مالك السيارة ملوش حساب معتمد لإدارة الحسابات — الصرف ممنوع لحد ما يتسجل حساب معتمد.');
         }
       }
+      // GATES-196 (أمر main ٢٨ ديسمبر، فك تجميد على السطر ده بس): التسوية ما تتقفلش غير لما تكون
+      // معتمدة والشحنة مسلّمة ومفيش نزاع مفتوح — القرار في gates.canCloseSettlement، مش بمقارنة نص هنا.
+      { const _CL = require('./gates').canCloseSettlement({ approved: 'معتمد', remainder: 0, dispute_open: false }, o);
+        if (!_CL.ok) { const _e = bad(_CL.message_ar); _e.code = _CL.code; throw _e; } }
       D.tx(() => { D.update('operations', o.code, { settled: 'نعم', settled_by: u.name || u.username, settled_at: K.todayISO() }, u.username); D.audit(u.username, 'settle', 'operations', o.code, { supplier: o.supplier, amount: o.sinv }); try { if (EXT_MEV) EXT_MEV.record({ op: o.code, kind: 'settle', amount: o.sinv, actor: u.username, ref: o.supplier, note: 'اعتماد التسوية' }); } catch (e1) {} });
       NT.settled(o.code, o, u);   // التوسعة: التسوية اتقفلت — للمورد + المالية
       return send(res, 200, { ok: true, amount: o.sinv });

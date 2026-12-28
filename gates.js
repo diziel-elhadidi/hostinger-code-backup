@@ -69,4 +69,67 @@ function canCloseSettlement(settlement, op) {
   return decision(base, true, 'OK_CLOSE', { remainder: rem });
 }
 
-module.exports = { canApproveSettlement, canCloseSettlement, MSG };
+
+// ---------- GATES-188 / 194 / 197: المسندات التلاتة (متخلطهمش) ----------
+// ١٨٨ و١٩٤: أي رحلة مفتاحها مش cancelled — بما فيها المسلّمة والمقفولة.
+function hasNonCancelledTrip(trips) {
+  const list = Array.isArray(trips) ? trips : [];
+  return list.some((t) => { const k = SK.resolveStatusKey(t && t.status); return !k.known || !isCancelled(k.key); });
+}
+// ١٨٨: مفتوحة = مش cancelled ومش delivered ومش closed. أي حالة غير معروفة = مفتوحة (فشل مغلق).
+function hasOpenTrip(trips) {
+  const list = Array.isArray(trips) ? trips : [];
+  return list.some((t) => {
+    const k = SK.resolveStatusKey(t && t.status);
+    if (!k.known) return true;
+    return !(isCancelled(k.key) || k.key === 'delivered' || k.key === 'closed');
+  });
+}
+// ١٩٧: بدأت = عدّت مرحلة البداية (بدأ التحميل أو التحرك أو أبعد). أي حالة غير معروفة = بدأت (فشل مغلق).
+const STARTED_KEYS = ['loaded', 'on_way', 'delivered', 'closed'];
+function hasStartedTrip(trips) {
+  const list = Array.isArray(trips) ? trips : [];
+  return list.some((t) => { const k = SK.resolveStatusKey(t && t.status); return !k.known || STARTED_KEYS.indexOf(k.key) >= 0; });
+}
+
+// ---------- GATES-195: حق العميل في الإلغاء ----------
+// مسموح لمفاتيح submitted / under_review / priced / approved بشرط مفيش رحلة بدأت ولا مسلّمة.
+// ممنوع في cancelled/rejected/closed (ALREADY_CLOSED) · رحلة بدأت (TRIP_STARTED) · رحلة مسلّمة (TRIP_DELIVERED).
+// «تم الاتفاق» بلا رحلة: القاعدة الحالية في البوابة بتسجّل الطلب وتبعته للتشغيل (طلب إلغاء بعد الاتفاق)
+// — مش إلغاء مباشر. البوابة بترجّع AGREEMENT_REVIEW عشان الراوت يكمّل نفس السلوك، والقرار النهائي لمحمد.
+const CANCEL_MSG = {
+  OK: { ar: 'تقدر تلغي الطلب.', en: 'You can cancel the order.' },
+  ALREADY_CLOSED: { ar: 'هذا الطلب مقفل بالفعل.', en: 'This order is already closed.' },
+  TRIP_STARTED: { ar: 'لا يمكن إلغاء الطلب بعد بدء التنفيذ. تواصل مع خدمة العملاء.', en: 'You can’t cancel the order after execution has started. Please contact customer service.' },
+  TRIP_DELIVERED: { ar: 'الشحنة اتسلّمت — الإلغاء مش متاح. تواصل مع خدمة العملاء لمطالبة.', en: 'The shipment was delivered — cancellation isn’t available. Please contact customer service to raise a claim.' },
+  AGREEMENT_REVIEW: { ar: 'هذا الطلب وصل إلى مرحلة الاتفاق، فلا يُلغى من التطبيق. سجلنا طلبك وأرسلناه للتشغيل.', en: 'This order has reached the agreement stage, so it can’t be cancelled from the app. We recorded your request and sent it to operations.' },
+  UNKNOWN_STATUS: { ar: 'حالة الطلب غير معروفة — الطلب موقوف للمراجعة. تواصل مع خدمة العملاء.', en: 'The order status is unknown — the request is on hold for review. Please contact customer service.' },
+};
+const CANCELABLE_KEYS = ['submitted', 'under_review', 'priced', 'approved'];
+function clientCanCancel(order, trips) {
+  const o = order || {};
+  const k = SK.resolveStatusKey(o.status);
+  const base = { key: k.key, known: k.known, op: o.code || null };
+  const out = (ok, code, extra) => Object.assign(base, { ok: ok, code: code, message_ar: CANCEL_MSG[code].ar, message_en: CANCEL_MSG[code].en }, extra || {});
+  if (!k.known) return out(false, 'UNKNOWN_STATUS');
+  if (k.key === 'cancelled' || k.key === 'rejected' || k.key === 'closed') return out(false, 'ALREADY_CLOSED');
+  if (hasStartedTrip(trips)) return out(false, 'TRIP_STARTED');
+  if ((Array.isArray(trips) ? trips : []).some((t) => SK.resolveStatusKey(t && t.status).key === 'delivered')) return out(false, 'TRIP_DELIVERED');
+  if (CANCELABLE_KEYS.indexOf(k.key) < 0) return out(false, 'UNKNOWN_STATUS');
+  // «تم الاتفاق» بلا رحلة: طلب مراجعة للتشغيل، مش إلغاء مباشر (سلوك البوابة الحالي)
+  if (k.key === 'approved' && (+o.accepted_quotes || 0) > 0) return out(false, 'AGREEMENT_REVIEW', { cancel_requested: true });
+  if (k.key === 'approved' && o.agreed === true) return out(false, 'AGREEMENT_REVIEW', { cancel_requested: true });
+  return out(true, 'OK');
+}
+
+// ---------- GATES-194 / 183: قفل التعديل لو فيه رحلة غير ملغاة ----------
+function orderHasBlockingTrip(order, trips) {
+  const o = order || {};
+  const list = Array.isArray(trips) ? trips : (Array.isArray(o.trips) ? o.trips : []);
+  const blocked = hasNonCancelledTrip(list);
+  return { ok: !blocked, code: blocked ? 'ORDER_LOCKED_BY_TRIP' : 'OK', blocked: blocked,
+    message_ar: blocked ? 'الطلب مرتبط برحلة قائمة، فمينفعش يتعدّل من البوابة. تواصل مع خدمة العملاء.' : '',
+    message_en: blocked ? 'The order has a live trip, so it can’t be edited from the portal. Please contact customer service.' : '' };
+}
+
+module.exports = { canApproveSettlement, canCloseSettlement, hasNonCancelledTrip, hasOpenTrip, hasStartedTrip, clientCanCancel, orderHasBlockingTrip, MSG, CANCEL_MSG };
