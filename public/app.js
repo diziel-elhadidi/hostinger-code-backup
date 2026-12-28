@@ -11509,8 +11509,33 @@ async function portalRoute() {
     if (k === 'permits' && hm.kind === 'client') return await portalEntryPermits();   // UI-144: تصاريح الدخول من بوابة الويب
     if (k === 'deficit') { for (let w = 0; w < 60 && typeof window.pageDeficitPortal !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageDeficitPortal === 'function') return window.pageDeficitPortal(); }
     if (k === 'tenders' && hm.kind === 'client') return await portalTenders();   // UI-DESIGN-TENDER-CLIENT: مناقصات العميل (قراءة بس)
+    if (k === 'terms' && parts[1] && hm.kind === 'client') return await portalTerms(decodeURIComponent(parts[1]));   // UI-DESIGN-CLIENT-TERMS: شروط العرض عند العميل
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
   } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
+}
+
+// ---------- UI-DESIGN-CLIENT-TERMS (٢٨ ديسمبر ٢٠٢٦): شروط العرض عند العميل ----------
+// المصدر: GET /api/portal/requests/:code/terms — القيم المخزّنة زي ما هي، مفيش حساب فلوس في الواجهة.
+async function portalTerms(code) {
+  const back = h('a', { class: 'btn ghost sm dz-back', href: '#/requests' }, '→ كل الطلبات');
+  let d = null;
+  try { d = await api('portal/requests/' + encodeURIComponent(code) + '/terms'); }
+  catch (e) { return portalShell('terms', back, h('h1', { class: 'dz-h1' }, tr('شروط العرض')), h('p', { class: 'err' }, tr(e.message))); }
+  const row = (k, v) => h('div', { class: 'dz-sec-row', style: 'padding:6px 0;border-bottom:1px solid var(--line,#eee)' }, h('span', { class: 'muted' }, k), h('b', {}, v));
+  const pt = (d.pay_terms_i18n && (L10N.lang === 'en' ? d.pay_terms_i18n.en : d.pay_terms_i18n.ar)) || tr('غير محدد');
+  const valid = d.offer_expires_at ? String(d.offer_expires_at).slice(0, 10) : '—';
+  const box = h('div', {},
+    h('h1', { class: 'dz-h1' }, tr('شروط العرض')),
+    h('div', { class: 'panel' },
+      row(tr('رقم الطلب'), String(d.code || code)),
+      row(tr('شروط السداد'), String(pt)),
+      d.credit_days != null ? row(tr('مدة السداد'), trf('{v1} يوم', { v1: d.credit_days })) : null,
+      d.advance_pct != null ? row(tr('المقدم'), trf('{v1}%', { v1: d.advance_pct })) : null,
+      row(tr('صلاحية العرض'), trf('لحد {v1}', { v1: valid }) + (d.offer_expires_in_h != null && d.offer_expires_in_h < 0 ? ' · ' + tr('منتهي') : '')),
+      d.ins_type ? row(tr('التأمين'), String(d.ins_type)) : null,
+      d.cargo_value != null ? row(tr('قيمة البضاعة'), String(d.cargo_value)) : null),
+    d.special_terms ? h('div', { class: 'panel' }, h('b', {}, tr('شروط خاصة')), h('div', { style: 'white-space:pre-wrap;margin-top:6px' }, String(d.special_terms))) : null);
+  portalShell('terms', back, box);
 }
 
 // ---------- UI-DESIGN-TENDER-CLIENT (٢٨ ديسمبر ٢٠٢٦): مناقصات العميل في بوابة الويب ----------
@@ -12199,7 +12224,8 @@ function portalOrder(code) {
   const waNo = coWa(hm.settings);
   // UI-136 (قرار محمد ٢٥ ديسمبر): الشاشة كانت موجودة ومحدش يقدر يوصلها — زرار واضح من صفحة الطلب.
   const editBox = h('div', { class: 'dz-acts', style: 'margin:8px 0' },
-    h('a', { class: 'btn ghost sm', href: '#/requests/' + encodeURIComponent(code) + '/edit' }, 'تعديل بيانات الطلب'));
+    h('a', { class: 'btn ghost sm', href: '#/requests/' + encodeURIComponent(code) + '/edit' }, 'تعديل بيانات الطلب'),
+    h('a', { class: 'btn ghost sm', href: '#/terms/' + encodeURIComponent(code) }, 'شروط العرض'));   // UI-DESIGN-CLIENT-TERMS: شروط العرض من صفحة الطلب
   const cancelBox = (!req.cancelled && (req.can_cancel || waNo)) ? h('div', { class: 'dz-acts', style: 'margin:8px 0' },
     req.can_cancel
       ? h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('سبب الإلغاء (اختياري):', '', { ok: 'إلغاء الطلب' }); if (n === null) return; try { await api('portal/requests/' + encodeURIComponent(code) + '/cancel', { method: 'POST', body: { reason: n } }); toast('تم إلغاء الطلب'); } catch (e) { fail(e); } portalRoute(); } }, 'إلغاء الطلب' + (req.cancel_left ? ` (متبقي ${req.cancel_left})` : ''))
