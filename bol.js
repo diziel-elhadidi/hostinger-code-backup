@@ -890,7 +890,7 @@ function printHtmlRaw(bol, copyKey, opts) {
 
   secs.push(section(N(), 'العربية والسائق', `<table class="t">
     ${row2('النوع', esc(T.type || '—'), 'اللوحة', `${esc(T.plate || '—')} · المقطورة: ${esc(T.trailer || '—')}`)}
-    ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')} · الهاتف: ${esc((T.driver && T.driver.phone) || '—')}`)}
+    ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')} · الهاتف: —`)}
     ${T.license_unit ? row2('رخصة النقل', esc(T.license_unit), '', '') : ''}
     ${T.head_exp ? row2('انتهاء رخصة العربية', esc(String(T.head_exp).slice(0, 10)), '', '') : ''}
     ${row2('تأمين الناقل', esc(INS.carrierLine({ insurance_policy_no: T.ins_policy_no, insurance_company: T.ins_company, insurance_exp: T.ins_exp }).text), '', '')}
@@ -1131,7 +1131,7 @@ ${gatePrintCss}
   .page.tst{padding-top:6mm}
   .tst-bar{position:absolute;top:0;left:0;right:0;height:6mm;line-height:6mm;background:#B00020;color:#fff;text-align:center;font-weight:700;font-size:11.5px;z-index:12}
   .tst-wm{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:11}
-  .tst-wm span{transform:rotate(-28deg);font-size:58px;font-weight:700;color:#B00020;opacity:.10;white-space:nowrap}
+  .tst-wm span{transform:rotate(-28deg);font-size:58px;font-weight:700;color:#B00020;opacity:.30;white-space:nowrap}
   @page{size:A4;margin:0}
   </style></head><body><div class="pbar screen-only"><button type="button" onclick="window.print()">طباعة / حفظ PDF</button><span>من نافذة الطباعة اختار «حفظ كـ PDF» — مقاس A4</span></div>${gateHtml}${gatePrint}${tstify(page1)}${tstify(page2)}</body></html>`;
 }
