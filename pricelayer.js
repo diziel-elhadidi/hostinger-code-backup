@@ -542,9 +542,16 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     cost_budget = +(base - agent).toFixed(2);
     dizel_take = c == null ? null : +(base - c - agent).toFixed(2);
   } else {
-    // الإداري مش بيتخصم من السعر (فوقه) — فميزانية العربية = السعر − العمولة − الوكيل (لو من السعر).
-    cost_budget = +(base - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
-    dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
+    if (+cost > 0) {
+      // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282143390 + تصحيح main ٤:٤٤): المالك بياخد **سعر المورد بالظبط**،
+      // وديزل والوكيل بيقسموا الباقي. العمولة جزء من نصيب ديزل — مش مخصومة من المالك ولا من حد تاني.
+      cost_budget = +(+cost).toFixed(2);
+      dizel_take = +(base - +cost - agent).toFixed(2);
+    } else {
+      // من غير سعر مورد: ميزانية العربية = السعر − العمولة − الوكيل (لو من السعر).
+      cost_budget = +(base - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
+      dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
+    }
     if (dizel_take < -1e-9) {   // حماية عامة: ممنوع أي توزيع يجعل نصيب ديزل سالبًا (ليست خاصة بالعقد)
       return { ok: false, code: 'NEGATIVE_TAKE', case: r.key, price: P, admin, comm, agent, dizel_take, cost_budget,
         message: 'هذا التوزيع يجعل نصيب ديزل ' + dizel_take + ' (' + r.label + ') — مرفوض قبل أي حساب تكلفة' };
