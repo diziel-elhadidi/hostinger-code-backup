@@ -16036,6 +16036,8 @@ function waIcon(num, cls) { const href = num ? waLink(num, `استفسار من 
 // تطبيق ديزل على جوجل بلاي (للبراند الأساسي بس)
 // تحميل تطبيقات أندرويد مباشرة من الموقع لحد ما تنزل على جوجل بلاي وآب ستور
 const APK = { client: ['/download/diziel-client.apk', 'تطبيق العميل'], partner: ['/download/diziel-partner.apk', 'تطبيق مؤدي الخدمة'] };
+// 2026-12-28 (تحقق حي بأمر): التلات تطبيقات منشورة على Google Play — صفحة المتجر هي الأول، والملف/الويب بديل
+const PLAY_STORE = { client: 'https://play.google.com/store/apps/details?id=app.diziel.client', partner: 'https://play.google.com/store/apps/details?id=app.diziel.partner', staff: 'https://play.google.com/store/apps/details?id=app.diziel.staff' };
 
 // التطبيقين: أندرويد (APK من الموقع) ونسخة الويب على نفس الموقع، لحد ما ينزلوا على جوجل بلاي وآب ستور
 const WEBAPP = { client: '/app/client/', partner: '/app/partner/' };
@@ -16046,15 +16048,16 @@ function appsSheet() {
     h('img', { src: '/icons/site-192.png', alt: '', width: 48, height: 48 }),
     h('div', { class: 'apps-card-t' }, h('b', {}, tr(title)), h('small', {}, tr(who))),
     h('div', { class: 'apps-card-a' },
-      h('a', { class: 'btn', href: APK[kind][0], download: '' }, tr('أندرويد')),
+      PLAY_STORE[kind] ? h('a', { class: 'btn', href: PLAY_STORE[kind], target: '_blank', rel: 'noopener' }, tr('جوجل بلاي')) : null,
+      h('a', { class: 'btn' + (PLAY_STORE[kind] ? ' line' : ''), href: APK[kind][0], download: '' }, tr('أندرويد')),
       h('a', { class: 'btn line', href: WEBAPP[kind], target: '_blank', rel: 'noopener' }, tr('نسخة الويب'))));
   modal(tr('حمّل التطبيقات على جهازك'), h('div', { class: 'apps-sheet' },
     card('client', 'تطبيق العميل', 'اطلب رحلة، واختر العرض، وتابع شحنتك وحسابك.'),
     card('partner', 'تطبيق مؤدي الخدمة', 'لأصحاب الشاحنات والسائقين: طلبات الأسعار، والشاحنات، والرحلة.'),
     isIos ? h('div', { class: 'apps-how on' }, h('b', {}, tr('على الآيفون')), h('span', {}, tr('افتح "نسخة الويب" من Safari، ودوس مشاركة ثم "إضافة إلى الشاشة الرئيسية"، وهيبقى زي التطبيق بالظبط.'))) : null,
     h('div', { class: 'apps-how' }, h('b', {}, tr('على أندرويد')), h('span', {}, tr('دوس «أندرويد» ونزّل الملف وافتحه — أندرويد هيسألك تأكيد التثبيت من المتصفح، وده إجراء عادي لنفس التطبيق. ولو مش عايز تنزّل ملف، استخدم «نسخة الويب» على طول من غير أي تثبيت.'))),
-    // UI-201 (قرار محمد ٢٥ ديسمبر): مفيش ادعاء بنشر على جوجل بلاي/آب ستور — التطبيقين بيتنزّلوا من الموقع أو نسخة ويب
-    h('p', { class: 'muted' }, tr('التطبيقين متاحين من الموقع: ملف أندرويد أو نسخة ويب. مش منشورين على جوجل بلاي أو آب ستور دلوقتي.'))), null, 560);
+    // UI-201 (تصحيح ٢٨ ديسمبر — تحقق حي): التلات تطبيقات منشورة على Google Play فعلاً، فالنص بيقول الحقيقة دي
+    h('p', { class: 'muted' }, tr('التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. ولو مش عايز تمر على المتجر، نزّل ملف أندرويد أو استخدم نسخة الويب.'))), null, 560);
 }
 function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('button', { type: 'button', class: 'lx-play apps-btn' + (cls ? ' ' + cls : ''), onclick: appsSheet }, svgEl('<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'), h('span', {}, h('small', {}, tr('أندرويد • آيفون • ويب')), h('b', {}, tr('حمّل التطبيقات على جهازك')))); }
 

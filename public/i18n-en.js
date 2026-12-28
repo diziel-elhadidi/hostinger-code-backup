@@ -18781,5 +18781,10 @@ window.I18N_EN={
   "رقم مرجع التحويل إجباري (من البنك)":"Transfer reference number is required (from the bank)",
   "تاريخ التحويل غير صحيح":"Transfer date is invalid",
   "ارفع صورة إيصال التحويل":"Upload the transfer receipt image",
-  "تعذر تسجيل المطالبة — جرّب تاني":"Could not record the claim — try again"
+  "تعذر تسجيل المطالبة — جرّب تاني":"Could not record the claim — try again",
+  "اكتب بريدًا صحيحًا":"Enter a valid email",
+  "تم الدخول":"Signed in",
+  "الدخول بكود على الإيميل":"Sign in with an email code",
+  "جوجل بلاي":"Google Play",
+  "التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. ولو مش عايز تمر على المتجر، نزّل ملف أندرويد أو استخدم نسخة الويب.":"All three apps are on Google Play: client, service provider, and staff. If you would rather skip the store, download the Android file or use the web version."
 };

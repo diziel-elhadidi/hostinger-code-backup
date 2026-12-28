@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93367,
+   "ui": 93372,
    "enum": 1
   },
   "counts": {
-   "total": 18969,
+   "total": 18974,
    "error": 2084,
-   "ui": 16601,
+   "ui": 16606,
    "enum": 148
   }
  },
@@ -95036,6 +95036,31 @@
   "ui.93366": {
    "ar": "تعذر تسجيل المطالبة — جرّب تاني",
    "en": "Could not record the claim — try again",
+   "src": "ui"
+  },
+  "ui.93367": {
+   "ar": "اكتب بريدًا صحيحًا",
+   "en": "Enter a valid email",
+   "src": "ui"
+  },
+  "ui.93368": {
+   "ar": "تم الدخول",
+   "en": "Signed in",
+   "src": "ui"
+  },
+  "ui.93369": {
+   "ar": "الدخول بكود على الإيميل",
+   "en": "Sign in with an email code",
+   "src": "ui"
+  },
+  "ui.93370": {
+   "ar": "جوجل بلاي",
+   "en": "Google Play",
+   "src": "ui"
+  },
+  "ui.93371": {
+   "ar": "التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. ولو مش عايز تمر على المتجر، نزّل ملف أندرويد أو استخدم نسخة الويب.",
+   "en": "All three apps are on Google Play: client, service provider, and staff. If you would rather skip the store, download the Android file or use the web version.",
    "src": "ui"
   }
  }
