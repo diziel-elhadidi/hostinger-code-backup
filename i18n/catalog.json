@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 93519,
+   "ui": 93640,
    "enum": 1
   },
   "counts": {
-   "total": 19214,
+   "total": 19334,
    "error": 2185,
-   "ui": 16745,
+   "ui": 16865,
    "enum": 148
   }
  },
@@ -96261,6 +96261,606 @@
   "ui.93518": {
    "ar": "التقدير وطلب عرض سعر",
    "en": "Estimate and request a quote",
+   "src": "ui"
+  },
+  "ui.93520": {
+   "ar": "التقرير اليومي 9:00",
+   "en": "The daily report 9:00",
+   "src": "ui"
+  },
+  "ui.93521": {
+   "ar": "التقسيط وسداد الأقساط",
+   "en": "Instalments and paying instalments",
+   "src": "ui"
+  },
+  "ui.93522": {
+   "ar": "التقييم بيتفتح بعد ما تقيّم أنت كمان أو تنتهي مدة التقييم.",
+   "en": "Rating opens after you rate as well, or when the rating period ends.",
+   "src": "ui"
+  },
+  "ui.93523": {
+   "ar": "التكلفة الإجمالية لازم تكون أكبر من صفر قبل التقديم للاعتماد",
+   "en": "The total cost must be greater than zero before submitting for approval",
+   "src": "ui"
+  },
+  "ui.93524": {
+   "ar": "التكلفة المتوقعة",
+   "en": "The expected cost",
+   "src": "ui"
+  },
+  "ui.93525": {
+   "ar": "التكلفة غير صحيحة",
+   "en": "The cost is invalid",
+   "src": "ui"
+  },
+  "ui.93526": {
+   "ar": "التكلفة لازم تكون رقم أكبر من أو يساوي صفر",
+   "en": "The cost must be a number greater than or equal to zero",
+   "src": "ui"
+  },
+  "ui.93527": {
+   "ar": "التنبيه بيتسجل مرة واحدة لكل عقد/تاريخ — مفيش تكرار كل دورة.",
+   "en": "The alert is recorded once per contract/date — no repetition every cycle.",
+   "src": "ui"
+  },
+  "ui.93528": {
+   "ar": "التهوية ودرجة الحرارة",
+   "en": "Ventilation and temperature",
+   "src": "ui"
+  },
+  "ui.93529": {
+   "ar": "التوقيع بيتم على نسخة ثابتة من العقد — بعد التوقيع مفيش تعديل",
+   "en": "Signing is on a fixed copy of the contract — no changes after signing",
+   "src": "ui"
+  },
+  "ui.93530": {
+   "ar": "الجدول ${t} مش موجود في النسخة",
+   "en": "Table ${t} is not in the version",
+   "src": "ui"
+  },
+  "ui.93531": {
+   "ar": "الجدول ${t} مش موجود في النظام الحالي",
+   "en": "Table ${t} is not in the current system",
+   "src": "ui"
+  },
+  "ui.93532": {
+   "ar": "الجدول ${t}: مفيش أعمدة مشتركة",
+   "en": "Table ${t}: no shared columns",
+   "src": "ui"
+  },
+  "ui.93533": {
+   "ar": "الجروب اتعمل",
+   "en": "The group was created",
+   "src": "ui"
+  },
+  "ui.93534": {
+   "ar": "الجسم ليس JSON صالحًا",
+   "en": "The body is not valid JSON",
+   "src": "ui"
+  },
+  "ui.93535": {
+   "ar": "الجلسة انتهت. سجّل دخول بكلمة المرور وجرّب تاني.",
+   "en": "The session ended. Sign in with your password and try again.",
+   "src": "ui"
+  },
+  "ui.93536": {
+   "ar": "الجهاز اتعمد",
+   "en": "The device was approved",
+   "src": "ui"
+  },
+  "ui.93537": {
+   "ar": "الجهاز ده محظور من حسابك. تواصل مع الإدارة.",
+   "en": "This device is blocked on your account. Contact management.",
+   "src": "ui"
+  },
+  "ui.93538": {
+   "ar": "الجهة الطالبة *",
+   "en": "The requesting party *",
+   "src": "ui"
+  },
+  "ui.93539": {
+   "ar": "الجهة كعميل مسجل",
+   "en": "The party as a registered client",
+   "src": "ui"
+  },
+  "ui.93540": {
+   "ar": "الجودة والشكاوى",
+   "en": "Quality and complaints",
+   "src": "ui"
+  },
+  "ui.93541": {
+   "ar": "الجيزة ← بورسعيد",
+   "en": "Giza ← Port Said",
+   "src": "ui"
+  },
+  "ui.93542": {
+   "ar": "الحادث غير موجود",
+   "en": "The incident does not exist",
+   "src": "ui"
+  },
+  "ui.93543": {
+   "ar": "الحادث مش مربوط بطرف — المطالبة بتتحسب على طرف لازم يتحدد",
+   "en": "The incident is not linked to a party — the claim is counted against a party that must be set",
+   "src": "ui"
+  },
+  "ui.93544": {
+   "ar": "الحالة الحالية: ${r.doc_status || 'غير موثق'}",
+   "en": "Current status: ${r.doc_status || 'not documented'}",
+   "src": "ui"
+  },
+  "ui.93545": {
+   "ar": "الحالة والموافقة",
+   "en": "Status and approval",
+   "src": "ui"
+  },
+  "ui.93546": {
+   "ar": "الحالة: ${r.status} • ${r.pct_eff == null ? 0 : r.pct_eff}%",
+   "en": "Status: ${r.status} • ${r.pct_eff == null ? 0 : r.pct_eff}%",
+   "src": "ui"
+  },
+  "ui.93547": {
+   "ar": "الحجز غير موجود",
+   "en": "The booking does not exist",
+   "src": "ui"
+  },
+  "ui.93548": {
+   "ar": "الحجم والوزن",
+   "en": "Size and weight",
+   "src": "ui"
+  },
+  "ui.93549": {
+   "ar": "الحد الأدنى للسعر",
+   "en": "The minimum price",
+   "src": "ui"
+  },
+  "ui.93550": {
+   "ar": "الحد الأقصى ٥ صور",
+   "en": "Maximum 5 images",
+   "src": "ui"
+  },
+  "ui.93551": {
+   "ar": "الحد الإجمالي على المحاور بيتحدد حسب تكوين المحاور",
+   "en": "The total axle limit is set by the axle configuration",
+   "src": "ui"
+  },
+  "ui.93552": {
+   "ar": "الحد القانوني للحمولة بيتحسب قبل التحميل",
+   "en": "The legal load limit is calculated before loading",
+   "src": "ui"
+  },
+  "ui.93553": {
+   "ar": "الحد اليومي لكل موظف",
+   "en": "The daily limit per employee",
+   "src": "ui"
+  },
+  "ui.93554": {
+   "ar": "الحد لازم رقم أكبر من صفر",
+   "en": "The limit must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.93555": {
+   "ar": "الحساب بيبقى واضح إمتى؟",
+   "en": "When will the account be clear?",
+   "src": "ui"
+  },
+  "ui.93556": {
+   "ar": "الحساب مش في انتظار التفعيل",
+   "en": "The account is not awaiting activation",
+   "src": "ui"
+  },
+  "ui.93557": {
+   "ar": "الحساب معطّل.",
+   "en": "The account is disabled.",
+   "src": "ui"
+  },
+  "ui.93558": {
+   "ar": "الحساب معطل. تواصل مع الشركة.",
+   "en": "The account is disabled. Contact the company.",
+   "src": "ui"
+  },
+  "ui.93559": {
+   "ar": "الحسابات مش ضمن صلاحيات حسابك.",
+   "en": "Accounts are not within your account's permissions.",
+   "src": "ui"
+  },
+  "ui.93560": {
+   "ar": "الحقل غير معروف",
+   "en": "Unknown field",
+   "src": "ui"
+  },
+  "ui.93561": {
+   "ar": "الحقول المطلوبة بس، لتقليل الحجم (اختياري)",
+   "en": "Only the required fields, to reduce the size (optional)",
+   "src": "ui"
+  },
+  "ui.93562": {
+   "ar": "الحل أو القرار",
+   "en": "The solution or decision",
+   "src": "ui"
+  },
+  "ui.93563": {
+   "ar": "الحل المكتوب (لازم عند الإغلاق)",
+   "en": "The written solution (required on closing)",
+   "src": "ui"
+  },
+  "ui.93564": {
+   "ar": "الحملات النشطة",
+   "en": "Active campaigns",
+   "src": "ui"
+  },
+  "ui.93565": {
+   "ar": "الحملة (اختياري)",
+   "en": "The campaign (optional)",
+   "src": "ui"
+  },
+  "ui.93566": {
+   "ar": "الحمولة أكبر من سعة ${_tLabel || special.label} (${r2(cap)} طن)",
+   "en": "The load is greater than the capacity of ${_tLabel || special.label} (${r2(cap)} tons)",
+   "src": "ui"
+  },
+  "ui.93567": {
+   "ar": "الحمولة الصافية المسموحة بتظهر قبل التحميل",
+   "en": "The permitted net load is shown before loading",
+   "src": "ui"
+  },
+  "ui.93568": {
+   "ar": "الخزائن ومراجعة الفلوس",
+   "en": "Vaults and money review",
+   "src": "ui"
+  },
+  "ui.93569": {
+   "ar": "الخزائن: كل عملة ليها خزنة وقيد لوحده",
+   "en": "Vaults: every currency has its own vault and entry",
+   "src": "ui"
+  },
+  "ui.93570": {
+   "ar": "الخزينة والعهد والمصروفات",
+   "en": "The vault, custody and expenses",
+   "src": "ui"
+  },
+  "ui.93571": {
+   "ar": "الخصم ${+(pct * 100).toFixed(2)}% (${disc} جنيه) أكبر من سقف الخصم${capPct > 0 ?",
+   "en": "The discount ${+(pct * 100).toFixed(2)}% (${disc} EGP) is greater than the discount cap${capPct > 0 ?",
+   "src": "ui"
+  },
+  "ui.93572": {
+   "ar": "الخصم على المورد (${sa}) أكبر من إجمالي النقلة للمورد (${o.supplier_price})",
+   "en": "The discount on the supplier (${sa}) is greater than the total trip price to the supplier (${o.supplier_price})",
+   "src": "ui"
+  },
+  "ui.93573": {
+   "ar": "الخصوصية والشكاوى",
+   "en": "Privacy and complaints",
+   "src": "ui"
+  },
+  "ui.93574": {
+   "ar": "الخط (من ← إلى)",
+   "en": "The route (from ← to)",
+   "src": "ui"
+  },
+  "ui.93575": {
+   "ar": "الخط ${i + 1} مكرر (نفس الخط ونوع السيارة والعملة)",
+   "en": "Route ${i + 1} is duplicated (same route, vehicle type and currency)",
+   "src": "ui"
+  },
+  "ui.93576": {
+   "ar": "الخط ${i + 1}: أدخل السعر",
+   "en": "Route ${i + 1}: enter the price",
+   "src": "ui"
+  },
+  "ui.93577": {
+   "ar": "الخط ${i + 1}: السعر يجب أن يكون رقماً أكبر من صفر",
+   "en": "Route ${i + 1}: the price must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.93578": {
+   "ar": "الخط ${i + 1}: العملة غير موجودة في قائمة العملات",
+   "en": "Route ${i + 1}: the currency is not in the currency list",
+   "src": "ui"
+  },
+  "ui.93579": {
+   "ar": "الخط ${i + 1}: حدد مكان التحميل ومكان التفريغ",
+   "en": "Route ${i + 1}: set the loading place and the unloading place",
+   "src": "ui"
+  },
+  "ui.93580": {
+   "ar": "الخط بيتحدد بإيه",
+   "en": "What the route is set by",
+   "src": "ui"
+  },
+  "ui.93581": {
+   "ar": "الخطط الأساسية (النظام والأقسام) لا تُحذف",
+   "en": "Base plans (the system and the sections) cannot be deleted",
+   "src": "ui"
+  },
+  "ui.93582": {
+   "ar": "الخطوة الجاية",
+   "en": "The next step",
+   "src": "ui"
+  },
+  "ui.93583": {
+   "ar": "الخطوة اللي بعدها",
+   "en": "The step after that",
+   "src": "ui"
+  },
+  "ui.93584": {
+   "ar": "الخليج (دولي)",
+   "en": "The Gulf (international)",
+   "src": "ui"
+  },
+  "ui.93585": {
+   "ar": "الدخول وتغيير كلمة السر",
+   "en": "Sign-in and changing the password",
+   "src": "ui"
+  },
+  "ui.93586": {
+   "ar": "الدفع يُفتح بعد الموافقة على العملية. المستحق على هذه العملية",
+   "en": "Payment opens after the operation is approved. Due on this operation",
+   "src": "ui"
+  },
+  "ui.93587": {
+   "ar": "الدليل مطلوب: لينك أو ملاحظة",
+   "en": "Evidence is required: a link or a note",
+   "src": "ui"
+  },
+  "ui.93588": {
+   "ar": "الدور غلط — المسموح: شاحن، سائق، مستلم، مندوب",
+   "en": "Wrong role — allowed: shipper, driver, consignee, representative",
+   "src": "ui"
+  },
+  "ui.93589": {
+   "ar": "الدولة اللي جاية منها الشحنة أو رايحة عليها",
+   "en": "The country the shipment comes from or goes to",
+   "src": "ui"
+  },
+  "ui.93590": {
+   "ar": "الرابط ليس على دومين",
+   "en": "The link is not on a domain",
+   "src": "ui"
+  },
+  "ui.93591": {
+   "ar": "الرابط مش موجود أو اتلغى",
+   "en": "The link does not exist or was cancelled",
+   "src": "ui"
+  },
+  "ui.93592": {
+   "ar": "الرابط يحوّل إلى دومين آخر",
+   "en": "The link redirects to another domain",
+   "src": "ui"
+  },
+  "ui.93593": {
+   "ar": "الرحلات التي تنتظر موافقتك",
+   "en": "Trips awaiting your approval",
+   "src": "ui"
+  },
+  "ui.93594": {
+   "ar": "الرحلات العاملة الآن",
+   "en": "Trips running now",
+   "src": "ui"
+  },
+  "ui.93595": {
+   "ar": "الرحلات المتسلّمة (${a.trips.length})",
+   "en": "Delivered trips (${a.trips.length})",
+   "src": "ui"
+  },
+  "ui.93596": {
+   "ar": "الرحلة ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.",
+   "en": "Trip ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.",
+   "src": "ui"
+  },
+  "ui.93597": {
+   "ar": "الرحلة بتعدي حدود مصر",
+   "en": "The trip crosses Egypt's borders",
+   "src": "ui"
+  },
+  "ui.93598": {
+   "ar": "الرحلة على معبر رفح، وليها إجراءاتها",
+   "en": "The trip is on the Rafah crossing, and has its own procedures",
+   "src": "ui"
+  },
+  "ui.93599": {
+   "ar": "الرحلة مستنية قبولك",
+   "en": "The trip is waiting for your acceptance",
+   "src": "ui"
+  },
+  "ui.93600": {
+   "ar": "الرد على صاحب الاقتراح",
+   "en": "Reply to the person who made the suggestion",
+   "src": "ui"
+  },
+  "ui.93601": {
+   "ar": "الرسالة ماوصلتش",
+   "en": "The message did not arrive",
+   "src": "ui"
+  },
+  "ui.93602": {
+   "ar": "الرسم الحكومي",
+   "en": "The government fee",
+   "src": "ui"
+  },
+  "ui.93603": {
+   "ar": "الرصيد بيتحسب من حركات التوريد والصرف — مفيش رصيد بيتكتب بإيد.",
+   "en": "The balance is calculated from supply and withdrawal entries — no balance is written by hand.",
+   "src": "ui"
+  },
+  "ui.93604": {
+   "ar": "الرضا لكل عميل",
+   "en": "Satisfaction per client",
+   "src": "ui"
+  },
+  "ui.93605": {
+   "ar": "الرفض محتاج سبب مكتوب",
+   "en": "Rejection needs a written reason",
+   "src": "ui"
+  },
+  "ui.93606": {
+   "ar": "الرفع اختياري، وتقدر تكمّل شغلك من غيره. PDF أو صورة، حتى 8 ميجا.",
+   "en": "Uploading is optional and you can continue without it. PDF or image, up to 8 MB.",
+   "src": "ui"
+  },
+  "ui.93607": {
+   "ar": "الرقم الذي سيأخذه القيد التالي",
+   "en": "The number the next entry will take",
+   "src": "ui"
+  },
+  "ui.93608": {
+   "ar": "الرقم الضريبي للمورد/العميل — لازم لفاتورة ضريبية صحيحة ولحساب ضريبة المدخلات.",
+   "en": "The supplier/client tax number — needed for a valid tax invoice and for the input tax calculation.",
+   "src": "ui"
+  },
+  "ui.93609": {
+   "ar": "الرقم القومي غير مسجل",
+   "en": "The national ID is not registered",
+   "src": "ui"
+  },
+  "ui.93610": {
+   "ar": "السائق ${d.code} له حساب تطبيق بالفعل",
+   "en": "Driver ${d.code} already has an app account",
+   "src": "ui"
+  },
+  "ui.93611": {
+   "ar": "السائق أكّد تسليم أصل البوليصة للرحلة ${o.code}.",
+   "en": "The driver confirmed handing over the original waybill for trip ${o.code}.",
+   "src": "ui"
+  },
+  "ui.93612": {
+   "ar": "السائق رفع (${kind}) على الرحلة ${o.code}.",
+   "en": "The driver uploaded (${kind}) on trip ${o.code}.",
+   "src": "ui"
+  },
+  "ui.93613": {
+   "ar": "السائق ما زال ينتظر موافقة الإدارة",
+   "en": "The driver is still waiting for management approval",
+   "src": "ui"
+  },
+  "ui.93614": {
+   "ar": "السائق والمراجعة قبل الإسناد",
+   "en": "The driver and the review before assignment",
+   "src": "ui"
+  },
+  "ui.93615": {
+   "ar": "السائقين (${rows.length})",
+   "en": "Drivers (${rows.length})",
+   "src": "ui"
+  },
+  "ui.93616": {
+   "ar": "السائقين والملاك (${a.recruits.length})",
+   "en": "Drivers and owners (${a.recruits.length})",
+   "src": "ui"
+  },
+  "ui.93617": {
+   "ar": "السائقين والملاك بتوعك",
+   "en": "Your drivers and owners",
+   "src": "ui"
+  },
+  "ui.93618": {
+   "ar": "السبب (مطلوب لو النقلة بدأت)",
+   "en": "The reason (required if the trip has started)",
+   "src": "ui"
+  },
+  "ui.93619": {
+   "ar": "السجل ده مالوش تنبيه إدارة (التنبيه بيتفتح على الوفاة).",
+   "en": "This record has no management alert (the alert opens on death).",
+   "src": "ui"
+  },
+  "ui.93620": {
+   "ar": "السجل ده مالوش تنبيه إدارة (القرار بيتسجل على الوفاة).",
+   "en": "This record has no management alert (the decision is recorded on death).",
+   "src": "ui"
+  },
+  "ui.93621": {
+   "ar": "السجل للفريق فقط",
+   "en": "The log is for the team only",
+   "src": "ui"
+  },
+  "ui.93622": {
+   "ar": "السحب اتصرف — مينفعش يتعدل. الإلغاء بعكس مستند.",
+   "en": "The withdrawal was paid — it cannot be changed. Cancellation is by reversing the document.",
+   "src": "ui"
+  },
+  "ui.93623": {
+   "ar": "السحب بيتسجل «مسودة» أو «بانتظار الاعتماد»، والاعتماد والصرف ليهم خطواتهم.",
+   "en": "The withdrawal is recorded as «draft» or «awaiting approval», and approval and payment have their own steps.",
+   "src": "ui"
+  },
+  "ui.93624": {
+   "ar": "السداد لا يزال بانتظار الاعتماد: ارفضه بدلًا من إلغائه",
+   "en": "The payment is still awaiting approval: reject it instead of cancelling it",
+   "src": "ui"
+  },
+  "ui.93625": {
+   "ar": "السر غير مسجل في الخزنة — سجّله أولًا",
+   "en": "The secret is not recorded in the vault — record it first",
+   "src": "ui"
+  },
+  "ui.93626": {
+   "ar": "السطر التاني",
+   "en": "The second line",
+   "src": "ui"
+  },
+  "ui.93627": {
+   "ar": "السطر غير موجود",
+   "en": "The line does not exist",
+   "src": "ui"
+  },
+  "ui.93628": {
+   "ar": "السطر متسوّى بالفعل",
+   "en": "The line is already settled",
+   "src": "ui"
+  },
+  "ui.93629": {
+   "ar": "السطر متسوّى بقيد — اعكس القيد الأول",
+   "en": "The line is settled by an entry — reverse the entry first",
+   "src": "ui"
+  },
+  "ui.93630": {
+   "ar": "السطر مفيهوش مبلغ",
+   "en": "The line has no amount",
+   "src": "ui"
+  },
+  "ui.93631": {
+   "ar": "السطور المعتمدة أو المصروفة مش بتتعدل — التصحيح بقرار جديد.",
+   "en": "Approved or paid lines cannot be changed — corrections are made by a new decision.",
+   "src": "ui"
+  },
+  "ui.93632": {
+   "ar": "السعر (${curOf(x.currency)}) *",
+   "en": "The price (${curOf(x.currency)}) *",
+   "src": "ui"
+  },
+  "ui.93633": {
+   "ar": "السعر أقل من التكلفة المتوقعة",
+   "en": "The price is below the expected cost",
+   "src": "ui"
+  },
+  "ui.93634": {
+   "ar": "السعر الخاص بيبقى هو المرجع للعميل ده، والانحراف بيتقاس عليه.",
+   "en": "My special price is the reference for this client, and the deviation is measured against it.",
+   "src": "ui"
+  },
+  "ui.93635": {
+   "ar": "السعر الفعلي جنب المرجع. السالب = بيع تحت المرجع.",
+   "en": "The actual price next to the reference. Negative = sold below the reference.",
+   "src": "ui"
+  },
+  "ui.93636": {
+   "ar": "السعر اللي العميل كتبه وقت الطلب — يتحول لعرض أولي قابل للتعديل",
+   "en": "The price the client wrote at request time — it becomes an editable initial offer",
+   "src": "ui"
+  },
+  "ui.93637": {
+   "ar": "السعر اللي تقترحه (${curOf(x.currency)}) *",
+   "en": "The price you propose (${curOf(x.currency)}) *",
+   "src": "ui"
+  },
+  "ui.93638": {
+   "ar": "السعر بعد معاينة الحمولة والطريق — اطلب عرض سعر",
+   "en": "The price after inspecting the load and the route — request a quote",
+   "src": "ui"
+  },
+  "ui.93639": {
+   "ar": "السعر بيتحدد إمتى؟",
+   "en": "When is the price set?",
    "src": "ui"
   }
  }
