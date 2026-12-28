@@ -137,6 +137,18 @@ function ensure(db) {
   add("offers", "agent_code", "TEXT");
   add("offers", "agent_pct", "REAL");
 
+  add("fuel_topups", "method_code", "TEXT");   // كود وسيلة الدفع من pay_methods — بدل النص الحر method
+  add("fuel_topups", "owner_code", "TEXT");   // ٢٧/١٢: الشحن بيتنسب لمالك — من غيره التفويلة مابتلاقيش رصيد
+  add("fuel_topups", "truck", "TEXT");
+  // المحفظة الأم (بنود ٢٥٠٦–٢٥٢٤) — إضافي وآمن التكرار
+  // ٢٧ ديسمبر ٢٠٢٦ (قرار محمد): فشل التثبيت ما يعدّيش في صمت — تنبيه + /api/health يقول wallet:down.
+  try { require('./wallet').ensure(); }
+  catch (e) {
+    const m = String((e && e.message) || e);
+    console.error('[schemafix] المحفظة مش متثبتة — /api/health هيرجع wallet:down. السبب: ' + m);
+    try { process.env.WALLET_INSTALL_ERROR = m.slice(0, 300); } catch (e2) {}
+  }
+
   return done;
 }
 
