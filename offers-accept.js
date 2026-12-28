@@ -59,7 +59,9 @@ async function route(ctx) {
     // UJ-DEP-17 (أمر main 2026-12-28): نفس قاعدة العميل — مفيش قبول قبل موافقة مدير الحساب على سعر العميل.
     // البوابة قبل أي كتابة؛ ولو رفضت بنفكّ الحجز اللي اتعمل في claim عشان مايفضلش أثر.
     try {
-      require('./priceapprove').requireApproved(row, bad);
+      // السبب الجذري: row هنا صف عرض محسوب (computeAll) مش صف offers الخام — price مش موجود فيه،
+      // فـstateOf كان بيقارن null بالسعر الموافق عليه ويقول «السعر اتغير» دايمًا. بنقرا الصف الخام.
+      require('./priceapprove').requireApproved(D.getRow('offers', code) || row, bad);
     } catch (e) {
       try {
         if (String(row.ops_owner || '') === me) {
