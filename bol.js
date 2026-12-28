@@ -122,7 +122,14 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
     } catch (e) {}
     if (!isTest) { const _e = new Error('BOL_ROUTE_MISSING'); _e.status = 400; throw _e; }
   }
-  try { const _S = D.getSettings() || {}; snapshot = Object.assign({}, snapshot, { terms_version: _S.terms_version || '', terms_version_date: _S.terms_version_date || '' }); } catch (e) {}   // 2026-12-11: إصدار الشروط يتسجل مع البوليصة
+  // LEGAL-TPL-BOL (٢٨ ديسمبر ٢٠٢٦ — قرار محمد عبر main): إصدار الشروط على البوليصة بيتاخد من قالب المحرك
+  // (BOL-TERMS) نفسه، مش من إعداد بإيد. إعداد terms_version القديم يفضل fallback لو المحرك مش متاح.
+  try {
+    const _S = D.getSettings() || {};
+    let _tv = '', _tvAt = '';
+    try { const _LT = require('./legaltpl'); const _v = _LT.currentVersion('BOL-TERMS'); if (_v) { _tv = 'v' + _v; try { const _r = _LT.rowOf('BOL-TERMS'); _tvAt = String((_r && _r.updated_at) || '').slice(0, 10); } catch (e2) {} } } catch (e2) {}
+    snapshot = Object.assign({}, snapshot, { terms_version: _tv || _S.terms_version || '', terms_version_date: _tvAt || _S.terms_version_date || '', terms_template: _tv ? 'BOL-TERMS' : '' });
+  } catch (e) {}
   // 2026-12-14 (عيب تصميم اتكشف من طباعة محمد): الفحص كان بيستثني البوالص التجريبية دايمًا،
   // فأي بوليصة تجريبية تانية على نفس النقلة كانت بتعدّي — وطلع اتنين valid على OP-2026-589.
   // القاعدة: البوليصة التجريبية بتتشيك على الكل. بس البوليصة الحقيقية بتستثني التجريبية.
@@ -137,6 +144,8 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
   const id = Number(r.lastInsertRowid);
   db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at) VALUES(?,1,?,?,?)')
     .run(id, 'إصدار v1', username, now());
+  // ٢٨ ديسمبر ٢٠٢٦: كل بوليصة بتتسجل في سجل مطبوعات القالب بإصدارها — رقم البوليصة هو المرجع.
+  try { require('./legaltpl').recordPrint('BOL-TERMS', { username: username || 'system' }, bolNo, {}); } catch (e) { console.error('legal_tpl_print BOL:', e && e.message); }
   try { require('./db').bump(); } catch (e) {}   // D21: bols يُكتب بالـSQL مباشرة — يجب إبطال كاش compute حتى يرى settle_status البوليصة
   return get(id);
 }

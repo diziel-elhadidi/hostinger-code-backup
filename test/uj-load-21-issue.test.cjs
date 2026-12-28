@@ -47,6 +47,12 @@ ok(b1.status === 'valid', 'حالتها valid (سارية)', b1.status);
 let dupErr = null; try { B.issue({ opCode: 'OP-2026-9001', woCode: 'WO-9001', snapshot: SNAP, isTest: true }, 'qa21'); } catch (e) { dupErr = e.message; }
 ok(dupErr === 'BOL_EXISTS', 'إصدار تاني على نفس النقلة بيترفض (BOL_EXISTS) مش بيعمل صف تاني', dupErr);
 ok(D.db.prepare("SELECT COUNT(*) c FROM bols WHERE op_code='OP-2026-9001'").get().c === 1, 'في القاعدة بوليصة واحدة بس للنقلة');
+// ٢٨ ديسمبر ٢٠٢٦ (LEGAL-TPL-BOL): إصدار شروط البوليصة بيتاخد من قالب المحرك، وكل بوليصة بتتسجل في سجل مطبوعات القالب.
+{ const LT = require('../legaltpl');
+  const _sn = b1.snapshot; const snapTv = (typeof _sn === 'string' ? JSON.parse(_sn || '{}') : (_sn || {})).terms_version || '';
+  ok(snapTv === 'v' + LT.currentVersion('BOL-TERMS'), 'إصدار الشروط على البوليصة = إصدار قالب BOL-TERMS (مش إعداد بإيد)', snapTv + ' vs v' + LT.currentVersion('BOL-TERMS'));
+  const pr = D.db.prepare("SELECT * FROM legal_tpl_prints WHERE code='BOL-TERMS' ORDER BY id DESC LIMIT 1").get();
+  ok(!!pr && pr.ref === b1.bol_no && Number(pr.version) === LT.currentVersion('BOL-TERMS'), 'البوليصة اتسجلت في مطبوعات القالب بإصدارها ورقمها', JSON.stringify(pr)); }
 
 console.log('— سطرين محمد المعتمدين في القالب المطبوع —');
 const html = B.printHtml({ snapshot: JSON.stringify(SNAP), verify_code: b1.verify_code, bol_no: b1.bol_no, signatures: [] }, 'client', {});

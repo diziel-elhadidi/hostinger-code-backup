@@ -20053,6 +20053,8 @@ async function pageLegalTemplates(main) {
     box.replaceChildren(h('div', { class: 'muted' }, 'بيحمّل…'));
     let d; try { d = await api('legal-templates'); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
     box.replaceChildren();
+    if (d.drift && d.drift.length) box.append(h('div', { class: 'err', style: 'margin-bottom:8px' },
+      'القالب مختلف عن ملف المستودع (المصدر هو القالب، والملف مش بيتقرا): ' + d.drift.map((x) => x.code + ' ← ' + x.file).join(' · ')));
     if (d.settings_missing && d.settings_missing.length) box.append(h('div', { class: 'err', style: 'margin-bottom:8px' }, 'متغيرات فاضية في الإعدادات: ' + d.settings_missing.map((k) => (d.var_labels || {})[k] || k).join(' · ')));
     for (const g of (d.groups || [])) {
       const rows = g.rows.map((r) => h('tr', { style: 'cursor:pointer', onclick: () => openDoc(r.code) },

@@ -119,6 +119,23 @@ function toTemplate(code, raw) {
 
 // ---------- التخزين ----------
 const rowOf = (code) => D.db.prepare('SELECT * FROM legal_tpl WHERE UPPER(code)=?').get(String(code || '').toUpperCase()) || null;
+// التحميل الذاتي: أي مستهلك (بوليصة · مستندات تعاقدية · صفحة عامة) بياخد القوالب جاهزة من غير ما يعتمد على ترتيب الإقلاع.
+function ensureSeeded() { try { ensure(); if (!Number(D.db.prepare('SELECT COUNT(*) c FROM legal_tpl').get().c)) seed(); } catch (e) { console.error('legal_tpl autoseed:', e && e.message); } }
+const currentVersion = (code) => { ensureSeeded(); const r = rowOf(code); return r ? Number(r.version) : 0; };
+const bodyAt = (code, version) => { ensureSeeded(); try { const v = D.db.prepare('SELECT body FROM legal_tpl_versions WHERE UPPER(code)=? AND version=?').get(String(code || '').toUpperCase(), Number(version) || 0); return v ? v.body : null; } catch (e) { return null; } };
+// LEGAL-TPL-DRIFT (قرار main ٢٨ ديسمبر): لو ملف المستند في الريبو اتعدل بعد التحميل، القالب في القاعدة بيفضل
+// هو المصدر — بس لازم يبان بوضوح إن الاتنين مختلفين، بدل ما حد يعدّل في ملف ويظن إن النظام بيقراه.
+function drift() {
+  const out = [];
+  for (const d of DOCS) {
+    if (!d.file) continue;
+    const row = rowOf(d.code); if (!row) continue;
+    let raw = ''; try { raw = fs.readFileSync(path.join(__dirname, d.file), 'utf8'); } catch (e) { continue; }
+    if (!String(raw).trim()) continue;
+    if (toTemplate(d.code, raw).trim() !== String(row.body || '').trim()) out.push({ code: d.code, file: d.file, version: row.version });
+  }
+  return out;
+}
 const versionsOf = (code) => D.db.prepare('SELECT * FROM legal_tpl_versions WHERE UPPER(code)=? ORDER BY version DESC').all(String(code || '').toUpperCase());
 const printsOf = (code, limit) => D.db.prepare('SELECT * FROM legal_tpl_prints WHERE UPPER(code)=? ORDER BY id DESC LIMIT ?').all(String(code || '').toUpperCase(), Number(limit) || 20);
 function hashOf(s) { return require('crypto').createHash('sha256').update(String(s == null ? '' : s)).digest('hex').slice(0, 16); }
@@ -180,6 +197,7 @@ function publish(code, u) {
 }
 
 function recordPrint(code, u, ref, extraVars) {
+  ensureSeeded();
   const cur = rowOf(code); if (!cur) throw new HttpErrLike(404, 'القالب غير موجود');
   const r = render(cur.body, extraVars, cur.version);
   const t = nowISO();
@@ -191,6 +209,7 @@ function recordPrint(code, u, ref, extraVars) {
 
 // الصفحة العامة: القالب المنشور هو المصدر. مفيش إصدار منشور ⇒ null (السيرفر يخدم الملف زي ما هو).
 function publicPage(pathname) {
+  ensureSeeded();
   const p = String(pathname || '').replace(/\/+$/, '') || '/';
   for (const d of DOCS) {
     if (d.kind !== 'site') continue;
@@ -263,7 +282,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
       vars: (String(r.body || '').match(/\{\{\s*[a-z_]+\s*\}\}/g) || []).map((x) => x.replace(/[{}]/g, '').trim()).filter((x, i, a) => a.indexOf(x) === i),
     }));
     const groups = KIND_ORDER.filter((k) => rows.some((r) => r.kind === k)).map((k) => ({ code: k, label: KINDS[k], rows: rows.filter((r) => r.kind === k) }));
-    return send(res, 200, { rows, groups, can_write: canWrite, var_labels: VAR_LABEL, settings_missing: (() => { const v = settingsVars(); return Object.keys(VAR_LABEL).filter((k) => k in v && !String(v[k]).trim()); })() }), true;
+    const dr = drift();
+    if (dr.length) console.error('LEGAL_TPL_DRIFT ' + dr.map((x) => x.code + '@' + x.file).join(' '));
+    return send(res, 200, { rows, groups, drift: dr, can_write: canWrite, var_labels: VAR_LABEL, settings_missing: (() => { const v = settingsVars(); return Object.keys(VAR_LABEL).filter((k) => k in v && !String(v[k]).trim()); })() }), true;
   }
 
   const code = p[1] ? decodeURIComponent(p[1]) : '';
@@ -318,4 +339,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   throw nf();
 }
 
-module.exports = { route, ensure, seed, render, settingsVars, publicPage, saveVersion, publish, recordPrint, toTemplate, DOCS, KINDS, VAR_LABEL };
+module.exports = { route, ensure, seed, render, settingsVars, publicPage, saveVersion, publish, recordPrint, toTemplate, currentVersion, bodyAt, drift, rowOf, DOCS, KINDS, VAR_LABEL };

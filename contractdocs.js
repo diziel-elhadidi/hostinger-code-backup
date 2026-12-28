@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const D = require('./db');
 const AL = require('./actionlog');
+const LT = require('./legaltpl');   // LEGAL-TPL-SINGLE-SOURCE (٢٨ ديسمبر ٢٠٢٦): نص العقد في legal_tpl بس — هنا الحالة والمراجعة.
 
 const STATUSES = ['draft', 'lawyer_review', 'approved', 'rejected'];
 const LABEL = { draft: 'مسودة', lawyer_review: 'تحت مراجعة محامٍ', approved: 'معتمد', rejected: 'مرفوض' };
@@ -28,6 +29,8 @@ function ensure() {
     reviewer TEXT, reviewed_at TEXT, review_note TEXT, effective_from TEXT,
     created_by TEXT, created_at TEXT, updated_by TEXT, updated_at TEXT,
     is_test INTEGER DEFAULT 0, UNIQUE(code, version))`);
+  // ٢٨ ديسمبر ٢٠٢٦: الإصدار القانوني اللي الصف ده بيتكلم عنه. NULL = صف قديم مش مربوط بقالب.
+  try { const cols = new Set(D.db.prepare('PRAGMA table_info(contract_docs)').all().map((c) => c.name)); if (!cols.has('tpl_version')) D.db.exec('ALTER TABLE contract_docs ADD COLUMN tpl_version INTEGER'); } catch (e) { console.error('contract_docs.tpl_version:', e && e.message); }
   D.db.exec(`CREATE TABLE IF NOT EXISTS contract_review_batches (
     id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, note TEXT,
     created_by TEXT, created_at TEXT, sent_at TEXT, sent_to TEXT, closed_at TEXT, is_test INTEGER DEFAULT 0)`);
@@ -39,15 +42,25 @@ function ensure() {
 }
 ensure();
 
-const allOf = (code) => D.db.prepare('SELECT * FROM contract_docs WHERE UPPER(code)=? ORDER BY version DESC').all(U(code));
+// النص بييجي من legal_tpl (الإصدار المربوط بالصف)؛ لو الصف قديم ومش مربوط، بنرجع للنص المحفوظ معاه (تاريخ).
+const tplBody = (row) => {
+  const v = row && row.tpl_version != null ? LT.bodyAt(row.code, row.tpl_version) : null;
+  return v == null ? String((row && row.body) || '') : v;
+};
+const withBody = (row) => (row ? Object.assign({}, row, { body: tplBody(row) }) : null);
+const allOf = (code) => D.db.prepare('SELECT * FROM contract_docs WHERE UPPER(code)=? ORDER BY version DESC').all(U(code)).map(withBody);
 const latest = (code) => allOf(code)[0] || null;
-const atVer = (code, version) => D.db.prepare('SELECT * FROM contract_docs WHERE UPPER(code)=? AND version=?').get(U(code), Number(version) || 0) || null;
+const atVer = (code, version) => withBody(D.db.prepare('SELECT * FROM contract_docs WHERE UPPER(code)=? AND version=?').get(U(code), Number(version) || 0) || null);
 
 // بوابة الإصدار: معتمد + الإصدار نفسه + تاريخ السريان جاء. أي شيء غير ذلك = لا طباعة ولا إرسال لمزود.
 function canIssue(code, version) {
   const d = version ? atVer(code, version) : latest(code);
   if (!d) return { ok: false, why: 'المستند غير موجود' };
   if (d.status !== 'approved') return { ok: false, why: 'المستند ' + (LABEL[d.status] || d.status) + ' — لا إصدار ولا إرسال لمزوّد قبل الاعتماد' };
+  // ٢٨ ديسمبر ٢٠٢٦: الاعتماد مربوط بإصدار نص بعينه. لو القالب اتعدّل بعده، الاعتماد مابيسريش على النص الجديد.
+  const curTpl = LT.currentVersion(d.code);
+  if (d.tpl_version == null) return { ok: false, why: 'الاعتماد مش مربوط بإصدار قالب — اعتمد الإصدار الحالي من شاشة القوالب' };
+  if (Number(d.tpl_version) !== Number(curTpl)) return { ok: false, why: 'نص المستند اتغير بعد الاعتماد (معتمد v' + d.tpl_version + ' · الحالي v' + curTpl + ') — محتاج اعتماد جديد' };
   const today = now().slice(0, 10);
   if (d.effective_from && String(d.effective_from).slice(0, 10) > today) return { ok: false, why: 'تاريخ السريان لم يحن بعد (' + String(d.effective_from).slice(0, 10) + ')' };
   return { ok: true, doc: d };
@@ -83,8 +96,10 @@ function newVersion(code, u, body, title) {
   if (!cur) throw new Error('المستند غير موجود');
   const v = Number(cur.version) + 1;
   const t = now();
-  D.db.prepare('INSERT INTO contract_docs(code,version,kind,title,body,status,created_by,created_at,updated_by,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
-    .run(cur.code, v, cur.kind, clip(title, 200) || cur.title, String(body == null ? cur.body : body), 'draft', u.username, t, u.username, t);
+  // النص بيتحفظ في legal_tpl (مصدر واحد) والصف هنا بيحمل الحالة والإصدار بس.
+  const saved = LT.saveVersion(cur.code, body == null ? cur.body : body, u, 'إصدار من شاشة المستندات التعاقدية' + (title ? ': ' + clip(title, 120) : ''));
+  D.db.prepare('INSERT INTO contract_docs(code,version,kind,title,body,status,created_by,created_at,updated_by,updated_at,tpl_version) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+    .run(cur.code, v, cur.kind, clip(title, 200) || cur.title, '', 'draft', u.username, t, u.username, t, saved.version);
   alog({ action: 'contract_doc_version', entity: 'contract_docs', entity_id: cur.code + '-v' + v, after: { from: cur.version, to: v }, username: u.username, role: u.role, surface: 'dashboard' });
   bump();
   return atVer(cur.code, v);
@@ -147,15 +162,31 @@ function seed() {
     { file: 'AGR-S-v3.md', code: 'AGR-S-v3', version: 3, kind: 'bol_terms', title: 'شروط بوليصة الجهة المشغّلة — إصدار ٣', by: 'agent-dashboard' },
   ];
   let n = 0;
+  try { LT.seed(); } catch (e) { console.error('legaltpl seed:', e && e.message); }
   for (const s of SEEDS) {
-    if (atVer(s.code, s.version)) continue;
-    let body = '';
-    try { body = fs.readFileSync(path.join(dir, s.file), 'utf8'); } catch (e) { console.error('SEED MISSING ' + s.file); continue; }
+    const tplVer = LT.currentVersion(s.code);
+    if (!tplVer) { console.error('SEED MISSING TPL ' + s.code + ' ' + s.file); continue; }
+    // صف موجود بالفعل لنفس القالب؟ خلاص.
+    const same = D.db.prepare('SELECT * FROM contract_docs WHERE UPPER(code)=? AND tpl_version=?').get(U(s.code), tplVer);
+    if (same) continue;
+    const any = D.db.prepare('SELECT * FROM contract_docs WHERE UPPER(code)=? ORDER BY version DESC LIMIT 1').get(U(s.code));
     const t = now();
-    D.db.prepare('INSERT INTO contract_docs(code,version,kind,title,body,status,created_by,created_at,updated_by,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
-      .run(s.code, s.version, s.kind, s.title, body, 'draft', s.by, t, s.by, t);
+    const nextV = any ? Number(any.version) + 1 : 1;
+    // النص مابيتخزنش هنا تاني (مصدر واحد = legal_tpl)؛ الصف للاعتماد والمراجعة بس.
+    D.db.prepare('INSERT INTO contract_docs(code,version,kind,title,body,status,created_by,created_at,updated_by,updated_at,tpl_version) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+      .run(s.code, nextV, s.kind, s.title, '', 'draft', s.by, t, s.by, t, tplVer);
     n++;
   }
+  // صفوف قديمة (من قبل التوحيد) بنربطها بالقالب بس لو نصها هو نص القالب بالظبط — غير كده تفضل NULL (مش قابلة للإصدار).
+  try {
+    for (const s of SEEDS) {
+      const tplVer = LT.currentVersion(s.code); const tpl = LT.bodyAt(s.code, tplVer);
+      if (!tpl) continue;
+      for (const row of D.db.prepare('SELECT * FROM contract_docs WHERE UPPER(code)=? AND tpl_version IS NULL').all(U(s.code))) {
+        if (String(row.body || '').trim() === String(tpl).trim()) D.db.prepare('UPDATE contract_docs SET tpl_version=? WHERE id=?').run(tplVer, row.id);
+      }
+    }
+  } catch (e) { console.error('contract_docs tpl bind:', e && e.message); }
   if (n) { alog({ action: 'contract_doc_seed', entity: 'contract_docs', entity_id: 'seed', after: { inserted: n }, username: 'system', role: 'system', surface: 'dashboard' }); bump(); }
   return n;
 }
@@ -240,4 +271,4 @@ class HttpErrLike extends Error { constructor(code, msg) { super(msg); this.stat
 // بيانات أولية عند أول تحميل (idempotent) — بعد تعريف كل الدوال
 try { seed(); } catch (e) { console.error("contractdocs seed:", e && e.message); }
 
-module.exports = { route, ensure, seed, canIssue, setStatus, newVersion, buildBatch, batchOf, latest, atVer, STATUSES, LABEL, KINDS };
+module.exports = { route, ensure, seed, canIssue, setStatus, newVersion, buildBatch, batchOf, latest, atVer, tplBody, STATUSES, LABEL, KINDS };

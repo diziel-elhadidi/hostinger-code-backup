@@ -105,6 +105,22 @@ const get = async (code) => (await call('GET', ['legal-templates', code])).body;
   try { await T.route({ req: { url: '/legal-templates' }, res: res4, p: ['legal-templates'], method: 'GET', u: { username: 'x', role: 'accountant' }, send, readBody: async () => ({}), bad, forbid, nf }); } catch (e) { blocked = (e.status === 403); }
   ok('صلاحيات: المحاسب ممنوع من القوالب القانونية', blocked);
 
+  // ---------- ٧) مصدر واحد: المستندات التعاقدية بتقرا النص من legal_tpl ----------
+  const C = require('../contractdocs');
+  const cd = C.latest('AGR-C-v4');
+  ok('٧) شاشة المستندات التعاقدية بتقرا النص من القالب (فيه متغير)', !!cd && /\{\{company_name\}\}/.test(String(cd.body || '')), String(cd && cd.body).slice(0, 80));
+  ok('٧) النص مش نسخة مدفونة في contract_docs', !!cd && String(cd.tpl_version) === String(T.currentVersion('AGR-C-v4')), 'tpl=' + (cd && cd.tpl_version) + ' tplCur=' + T.currentVersion('AGR-C-v4'));
+  const vBefore = T.currentVersion('AGR-C-v4');
+  C.newVersion('AGR-C-v4', U, String(cd.body) + '\n\n## ١١. بند من شاشة المستندات\nسطر.\n');
+  ok('٧) إصدار من شاشة المستندات بيتحفظ في القالب', T.currentVersion('AGR-C-v4') === vBefore + 1, vBefore + '→' + T.currentVersion('AGR-C-v4'));
+  const cd2 = C.latest('AGR-C-v4');
+  ok('٧) الصف الجديد مربوط بإصدار القالب الجديد', String(cd2.tpl_version) === String(T.currentVersion('AGR-C-v4')) && String(cd2.body).indexOf('بند من شاشة المستندات') > 0);
+  ok('٧) الاعتماد القديم مابيسريش على نص جديد', C.canIssue('AGR-C-v4').ok === false && /اعتماد/.test(String(C.canIssue('AGR-C-v4').why || '')), JSON.stringify(C.canIssue('AGR-C-v4')));
+
+  // ---------- ٨) كشف الانحراف بين القالب والملف ----------
+  ok('٨) في حالة التزامن: مفيش انحراف على AGR-P-v1', T.drift().every((x) => x.code !== 'AGR-P-v1'), JSON.stringify(T.drift()));
+  ok('٨) بعد تعديل من الشاشة: الانحراف بيظهر بوضوح', T.drift().some((x) => x.code === 'AGR-C-v4'), JSON.stringify(T.drift().map((x) => x.code)));
+
   console.log('\nlegal-templates: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log('FAIL crash :: ' + (e && e.stack || e)); console.log('\nlegal-templates: ' + pass + ' passed, ' + (fail + 1) + ' failed'); process.exit(1); });
