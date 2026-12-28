@@ -587,6 +587,81 @@ function create(opts) {
     return view(rowOf(party, r.id));
   }
 
+  // ---------- 2664: إيقاف مؤقت واستئناف ----------
+  // الإيقاف بيمنع التوليد الجديد بس. الكمية الإجمالية والجدول الزمني **مايتلمسوش**،
+  // والطلبات المتولدة قبل الإيقاف بتفضل زي ما هي (ولا واحدة بتتلغي).
+  function pause(party, id, reason, by) {
+    const r = rowOrThrow(party, id);
+    if (r.status !== STATUS.ACTIVE) throw fail(409, 'الخطة «' + r.status + '» — الإيقاف على الخطة الشغالة بس');
+    if (Number(r.paused)) throw fail(409, 'الخطة موقوفة بالفعل');
+    const why = txt(reason);
+    if (why.length < 3) throw fail(400, 'سبب الإيقاف مطلوب (٣ حروف على الأقل)');
+    const at = now();
+    db.prepare('UPDATE contract_plans SET paused=1, pause_reason=?, paused_at=?, updated_at=? WHERE id=? AND party_code=? AND status=? AND paused=0')
+      .run(why, at, at, r.id, String(party), STATUS.ACTIVE);
+    audit(by || null, 'contract_plan_pause', 'contract_plans', String(r.id), { reason: why });
+    return view(rowOf(party, r.id));
+  }
+
+  function resume(party, id, by) {
+    const r = rowOrThrow(party, id);
+    if (r.status !== STATUS.ACTIVE) throw fail(409, 'الخطة «' + r.status + '» — الاستئناف على الخطة الشغالة بس');
+    if (!Number(r.paused)) throw fail(409, 'الخطة مش موقوفة');
+    const at = now();
+    db.prepare('UPDATE contract_plans SET paused=0, pause_reason=NULL, paused_at=NULL, updated_at=? WHERE id=? AND party_code=? AND paused=1')
+      .run(at, r.id, String(party));
+    audit(by || null, 'contract_plan_resume', 'contract_plans', String(r.id), { was_paused_at: r.paused_at || null, reason: r.pause_reason || null });
+    return view(rowOf(party, r.id));
+  }
+
+  // ---------- الراوتات ----------
+  // العميل: خططه هو بس. الاعتماد/التوليد/الإيقاف قرارات ديزل — بتيجي من serveStaff.
+  function serve(p, method, c) {
+    if (!p || p[1] !== 'contract-plans') return false;
+    const { u, b, send, bad, nf, forbid, context } = c;
+    if (!u) { const e = new Error('سجّل الدخول'); e.status = 401; throw e; }
+    const x = context(u);
+    if (!x) throw nf('الطرف المرتبط بالحساب غير موجود');
+    if (x.kind !== 'client') throw forbid('خطط النقل المتعاقد عليها لحسابات العملاء');
+    const code = x.p.code;
+    const seg = p[2] || '';
+    const id = seg && /^\d+$/.test(seg) ? +seg : null;
+    const act = p[3] || '';
+
+    if (method === 'GET' && !seg) return send(c.res, 200, { plans: list(code), lists: lists() }), true;
+    if (method === 'GET' && seg === 'lists') return send(c.res, 200, lists()), true;
+    if (method === 'POST' && !seg) return send(c.res, 200, createPlan(code, b || {}, u.username)), true;
+    if (id && method === 'GET' && !act) return send(c.res, 200, view(rowOrThrow(code, id))), true;
+    if (id && method === 'GET' && act === 'meter') return send(c.res, 200, meter(code, id)), true;
+    if (id && method === 'GET' && act === 'payments') return send(c.res, 200, reconcile(code, id)), true;
+    if (id && method === 'GET' && act === 'versions') return send(c.res, 200, { versions: versionsOf(code, id) }), true;
+    if (id && method === 'POST' && act === 'pay') return send(c.res, 200, pay(code, id, b || {}, u.username)), true;
+    return false;
+  }
+
+  // ديزل: كل الخطط، والاعتماد والتشغيل والتوليد والإصدارات والإيقاف
+  function serveStaff(p, method, c) {
+    if (!p || p[0] !== 'contract-plans') return false;
+    const { b, send, bad, nf } = c;
+    const by = (c.u && c.u.username) || 'staff';
+    const seg = p[1] || '';
+    const id = seg && /^\d+$/.test(seg) ? +seg : null;
+    const act = p[2] || '';
+
+    if (method === 'GET' && !seg) {
+      const rows = db.prepare('SELECT * FROM contract_plans ORDER BY id DESC LIMIT 200').all();
+      return send(c.res, 200, { plans: rows.map((r) => { const v = view(r); return { id: v.id, party_code: v.party_code, name: v.name, status: v.status, version: v.version, paused: v.paused, total_qty: v.total_qty, qty_unit: v.qty_unit, agreed_price: v.agreed_price, total_value: v.total_value, start_date: v.start_date, end_date: v.end_date }; }) }), true;
+    }
+    if (id && !act && method === 'GET') { const r = db.prepare('SELECT * FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, view(r)), true; }
+    if (id && method === 'POST' && act === 'approve') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, approve(r.party_code, id, 'staff', by)), true; }
+    if (id && method === 'POST' && act === 'start') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, start(r.party_code, id, by)), true; }
+    if (id && method === 'POST' && act === 'generate') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, generate(r.party_code, id, b || {}, by)), true; }
+    if (id && method === 'POST' && act === 'revise') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, revise(r.party_code, id, b || {}, (b && b.reason) || '', by)), true; }
+    if (id && method === 'POST' && act === 'pause') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, pause(r.party_code, id, (b && b.reason) || '', by)), true; }
+    if (id && method === 'POST' && act === 'resume') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, resume(r.party_code, id, by)), true; }
+    return false;
+  }
+
   return {
     ensure, lists, methods,
     create: createPlan, view, list, rowOf, scheduleOf,
@@ -595,6 +670,7 @@ function create(opts) {
     meter, movedOf, markDelivered,
     pay, paymentsOf, reconcile,
     revise, versionsOf, snapshotOf,
+    pause, resume, serve, serveStaff,
     STATUS, UNITS, DEFAULT_METHODS,
   };
 }
@@ -618,5 +694,7 @@ module.exports = {
   create,
   get: () => real(),
   ensure: () => real().ensure(),
+  serve: (p, method, c) => real().serve(p, method, c),
+  serveStaff: (p, method, c) => real().serveStaff(p, method, c),
   STATUS, UNITS, DEFAULT_METHODS,
 };
