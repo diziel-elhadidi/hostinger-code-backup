@@ -428,7 +428,8 @@ function confirmExpense(id, by) {
       touched.push(iv.invoice_no);
     }
   } catch (e) { console.error('confirmExpense:', e.message); }
-  try { D.bump(); } catch (e) {}
+  // SILENT-CATCH-MONEY: فشل إبطال الكاش بعد تأكيد مصروف/تحصيل معناه أرقام قديمة في كل الشاشات.
+  try { D.bump(); } catch (e) { try { require('./auditfail').write({ action: 'invoices_bump_failed', entity: 'invoices' }, e); } catch (x) {} }
   return { ok: true, id, invoices: touched };
 }
 // ٢٨ ديسمبر ٢٠٢٦ (توصيل من وكيل الواجهة): `partyclass.moneyBlock(party)` بترجّع ممنوع لأي طرف تصنيفه unknown.
