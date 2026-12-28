@@ -1958,6 +1958,8 @@ CREATE TABLE IF NOT EXISTS "operations" (
   "trip_scope" TEXT,
   "price_mode" TEXT,
   "client_bol_no" TEXT,
+  "contractor_name" TEXT,
+  "contractor_bol_no" TEXT,
   vat_base_mode TEXT DEFAULT 'value',
   closed_by TEXT,
   closed_at TEXT,
