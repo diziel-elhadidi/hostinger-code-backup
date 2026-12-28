@@ -389,7 +389,7 @@ function computeAll(opts) {
     o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div)) : null;
     // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): «سعر المورد وعمولتنا وكل الإضافات».
     //   سعر العميل بقى من الدالة الواحدة clientprice — و`c_rate` fallback للقراءة فقط لنقلة قديمة من غير مكوّنات.
-    const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({}, o, { supplier_price: o.supplier_price }), {}); } catch (e) { return null; } })();
+    const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({}, o, { supplier_price: o.supplier_price, qty: qty, client_rate: o.c_rate }), {}); } catch (e) { return null; } })();
     const _cpOk = !!(_cp && _cp.ok);
     o.client_price_source = _cpOk ? 'clientprice' : 'c_rate_fallback';
     o.client_price = hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + N(o.c_div) + (kx ? 0 : o.commission_amt))) : null;   // WP-09: + فرق التحويلة للعميل (c_div)
