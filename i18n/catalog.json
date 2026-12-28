@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93680,
+   "ui": 93707,
    "enum": 1
   },
   "counts": {
-   "total": 19282,
+   "total": 19309,
    "error": 2084,
-   "ui": 16914,
+   "ui": 16941,
    "enum": 148
   }
  },
@@ -96601,6 +96601,141 @@
   "ui.93679": {
    "ar": "صدرت البوليصة {no} — بتجاوز مسجل",
    "en": "Waybill {no} issued — with a recorded override",
+   "src": "ui"
+  },
+  "ui.93680": {
+   "ar": "اترفض: {v}",
+   "en": "Rejected: {v}",
+   "src": "ui"
+  },
+  "ui.93681": {
+   "ar": "عند المنافس: {v}",
+   "en": "At the competitor: {v}",
+   "src": "ui"
+  },
+  "ui.93682": {
+   "ar": "افتح الإثبات: {v}",
+   "en": "Open proof: {v}",
+   "src": "ui"
+  },
+  "ui.93683": {
+   "ar": "إثبات جديد: {v}",
+   "en": "New proof: {v}",
+   "src": "ui"
+  },
+  "ui.93684": {
+   "ar": "يهم: {v}",
+   "en": "Impacts: {v}",
+   "src": "ui"
+  },
+  "ui.93685": {
+   "ar": "مرفوض: {v}",
+   "en": "Rejected: {v}",
+   "src": "ui"
+  },
+  "ui.93686": {
+   "ar": "تسجيل مصروف على {v}",
+   "en": "Log expense on {v}",
+   "src": "ui"
+  },
+  "ui.93687": {
+   "ar": " · عدد الجداول: {v}",
+   "en": " · table count: {v}",
+   "src": "ui"
+  },
+  "ui.93688": {
+   "ar": "✖ فشلت النسخة: {v}",
+   "en": "✖ Backup failed: {v}",
+   "src": "ui"
+  },
+  "ui.93689": {
+   "ar": "اتعملت دفعة {v}",
+   "en": "Payment created {v}",
+   "src": "ui"
+  },
+  "ui.93690": {
+   "ar": "أُرسلت إلى {v}",
+   "en": "Sent to {v}",
+   "src": "ui"
+  },
+  "ui.93691": {
+   "ar": " · ملاحظة: {v}",
+   "en": " · note: {v}",
+   "src": "ui"
+  },
+  "ui.93692": {
+   "ar": "البوابة: {v}",
+   "en": "Gateway: {v}",
+   "src": "ui"
+  },
+  "ui.93693": {
+   "ar": "نص دفعة {v}",
+   "en": "Half payment {v}",
+   "src": "ui"
+  },
+  "ui.93694": {
+   "ar": "دفعة مراجعة {v}",
+   "en": "Review batch {v}",
+   "src": "ui"
+  },
+  "ui.93695": {
+   "ar": " · أولوية الإسناد {v}",
+   "en": " · assignment priority {v}",
+   "src": "ui"
+  },
+  "ui.93696": {
+   "ar": " · محاولات فاشلة في آخر ١٥ دقيقة: {v}",
+   "en": " · failed attempts in the last 15 minutes: {v}",
+   "src": "ui"
+  },
+  "ui.93697": {
+   "ar": "قيمة السر — {v}",
+   "en": "Secret value — {v}",
+   "src": "ui"
+  },
+  "ui.93698": {
+   "ar": "درجة {v}",
+   "en": "Tier {v}",
+   "src": "ui"
+  },
+  "ui.93699": {
+   "ar": "اتعتمد الشحن {v}",
+   "en": "Shipment approved {v}",
+   "src": "ui"
+  },
+  "ui.93700": {
+   "ar": "اترفض الشحن {v}",
+   "en": "Shipment rejected {v}",
+   "src": "ui"
+  },
+  "ui.93701": {
+   "ar": "خلع إطار {v}",
+   "en": "Tyre removed {v}",
+   "src": "ui"
+  },
+  "ui.93702": {
+   "ar": "اشتراك في {v}",
+   "en": "Subscription on {v}",
+   "src": "ui"
+  },
+  "ui.93703": {
+   "ar": "خروج بالتة {v}",
+   "en": "Pallet out {v}",
+   "src": "ui"
+  },
+  "ui.93704": {
+   "ar": "رجوع بالتة {v}",
+   "en": "Pallet returned {v}",
+   "src": "ui"
+  },
+  "ui.93705": {
+   "ar": "بالتة {v}",
+   "en": "Pallet {v}",
+   "src": "ui"
+  },
+  "ui.93706": {
+   "ar": " · عند: {v}",
+   "en": " · at: {v}",
    "src": "ui"
   }
  }
