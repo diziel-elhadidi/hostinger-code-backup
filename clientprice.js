@@ -183,27 +183,29 @@ function buildPrice(input, ctx) {
   const agreedTotal = agreed != null ? agreed : (handPrice != null ? +(handPrice + extrasSum).toFixed(2) : null);
   // أساس العمولة = السعر المتفق عليه نفسه (نولون/عرض) قبل الإضافات — الإضافات بنود منفصلة
   const commBasis = agreed != null ? agreed : (handPrice != null ? handPrice : null);
-  // مبلغ ديزل المستهدف المتجمّد (قاعدة التفاوض): لو موجود وأكبر من نسبة السعر، النسبة تزيد عشان المبلغ مينزلش
-  const _target = num(i.commission_target);
-  let commission, commRate = rate0, adminIncluded = false;
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282514467): العمولة = النسبة × السعر دايماً — السعر يتغير فالعمولة تتغير معاه.
+  //   مفيش مبلغ مطلق متجمّد. اللي بيتحرك لو العميل فاصل هو **النسبة**: بتزيد بخطوة من الإعدادات
+  //   (commission_negotiation_step_pct، مؤقتًا صفر لحد ما محمد يبعت الرقم) — والمالك مايشوفهاش.
+  const _step = i.negotiated ? +(require('./pricelayer').negotiationStepPct() || 0) : 0;
+  const rate = +(rate0 + _step).toFixed(6);
+  let commission, commRate = rate, adminIncluded = false;
   if (agreedTotal != null) {
-    const fromRate = +(commBasis * rate0).toFixed(2);
-    commission = (_target != null && _target > fromRate) ? +(+_target).toFixed(2) : fromRate;
-    commRate = commBasis > 0 ? +(commission / commBasis).toFixed(6) : rate0;
+    commission = +(commBasis * rate).toFixed(2);
+    commRate = rate;
   } else {
     // مفيش سعر متفق: gross-up — سعر العميل = (المورد + الإضافات + الإداري) ÷ (١ − النسبة)
     const costBase = +(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2);
     const adminOnCost = +(costBase * +adminPctR.value).toFixed(2);
     commission = 0;
-    const clientTotal = +((costBase + adminOnCost) / (1 - rate0)).toFixed(2);
-    commission = +(clientTotal * rate0).toFixed(2);
+    const clientTotal = +((costBase + adminOnCost) / (1 - rate)).toFixed(2);
+    commission = +(clientTotal * rate).toFixed(2);
     adminIncluded = true;
     warnings.push('سعر مبني بالـgross-up: الإداري ' + adminOnCost + ' جوّه سعر العميل — مش سطر زيادة على الفاتورة');
   }
   // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو المبني بالـgross-up
   const beforeAdmin = agreedTotal != null
     ? +agreedTotal.toFixed(2)
-    : +((+(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2)) * (1 + +adminPctR.value) / (1 - rate0)).toFixed(2);
+    : +((+(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2)) * (1 + +adminPctR.value) / (1 - rate)).toFixed(2);
   const admin = adminIncluded ? 0 : +(beforeAdmin * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
@@ -248,7 +250,7 @@ function buildPrice(input, ctx) {
     hand_price: handPrice,
     components,
     supplier_price: +supplier.toFixed(2),
-    commission, commission_pct: +commRate, commission_rate_nominal: +rate0, commission_base: agreed != null ? 'agreed_offer' : (handPrice != null ? 'hand_price' : 'gross_up'), commission_target: _target != null ? +_target : null, admin_included_in_price: adminIncluded,
+    commission, commission_pct: +commRate, commission_rate_nominal: +rate0, commission_step_pct: _step, commission_base: agreed != null ? 'agreed_offer' : (handPrice != null ? 'hand_price' : 'gross_up'), admin_included_in_price: adminIncluded,
     client_price: beforeAdmin,          // سعر العميل قبل الإداري (نفس معنى client_price في compute)
     admin, invoice_before_vat: invoiceBeforeVat, vat, total,
     owner_share: ownerShare, owner_take: ownerTake, dizel_and_agent: dizelAndAgent,
@@ -290,7 +292,7 @@ function fromOperation(o, ctx) {
     commission_pct: op.commission_pct != null ? +op.commission_pct : null,
     agreed_price: agreedOfferPrice(op),
     hand_price: op.hand_price != null ? +op.hand_price : null,
-    commission_target: op.commission_target != null ? +op.commission_target : null,
+    negotiated: op.negotiated === true || op.negotiated === 1 || op.negotiated === 'نعم',
     admin_pct: adminPct,
     vat_rate: op.c_vat_rate != null ? +op.c_vat_rate : null,
   }, Object.assign({ operation: op.code, client: op.client || op.client_code || null }, c));
