@@ -17,6 +17,13 @@ const nf = (m) => { const e = new Error(m || 'غير موجود'); e.status = 40
 const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
 
 function call(path, { kind = 'client', p, perms = { request: true }, body = {} }) {
+  // ٢٨ ديسمبر ٢٠٢٦ (تشخيص client-docs-gate ١١/٢٧): فلتر بيانات الاختبار في db.js بيستثني
+  // `is_test=1` من كل قراءة على `parties`/`offers`/`operations`… والصفوف اللي التست بيزرعها
+  // بتتوسم is_test=1 — فالبوابة مكانتش بتشوف العميل وترجّع «العميل مش موجود».
+  // الحل في التست (مش في الكود): النداء جوه D.withTest() — نفس مفتاح شاشات الإدارة.
+  return D.withTest(() => _call(path, { kind, p, perms, body }));
+}
+function _call(path, { kind = 'client', p, perms = { request: true }, body = {} }) {
   const out = { sent: null, err: null, status: 0 };
   try {
     RQ.serve(['portal', ...path], 'POST', {
@@ -97,9 +104,11 @@ try {
   addDoc(other, 'بطاقة / سجل تجاري');
   r = call(['quote-req', String(qid), 'order'], { p: { code: other }, body: {} });
   ok(!r.err && !!r.sent && r.sent.ok === true, '٧) بعد رفع الأوراق: التحويل عدّى', String(r.err && r.err.message));
-  const off = r.sent && r.sent.code ? D.db.prepare("SELECT * FROM offers WHERE code=?").get(String(r.sent.code)) : null;
+  // القراءة برضه جوه withTest: العرض اللي الكود كتبه بيتوسم is_test=1 في بيئة التست،
+  // والفلتر بيخفيه عن أي SELECT عادي — نفس سبب «العميل مش موجود» فوق.
+  const off = r.sent && r.sent.code ? D.withTest(() => D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(r.sent.code))) : null;
   ok(!!off && off.client === other, '٧) العرض (offer) اتكتب على العميل الصح', JSON.stringify(off && off.client));
-  if (off) D.db.prepare('DELETE FROM offers WHERE code=?').run(String(r.sent.code));
+  if (off) D.withTest(() => D.db.prepare('DELETE FROM offers WHERE code=?').run(String(r.sent.code)));
   // ---------- ٨) العميل بيرفع بنفسه: نوعه من قايمة مسموحة، مش «أخرى» دايمًا ----------
   ok(DOCS.selfDocKind({ kind: 'بطاقة / سجل تجاري' }) === DOCS.KIND.id, '٨) الطرف يقدر يسمّي مستنده «بطاقة / سجل تجاري»', DOCS.selfDocKind({ kind: 'بطاقة / سجل تجاري' }));
   ok(DOCS.selfDocKind({ kind: 'مستند غريب' }) === DOCS.KIND.other, '٨) نوع برّه القايمة بيرجع «أخرى»', DOCS.selfDocKind({ kind: 'مستند غريب' }));   // ٢٦ ديسمبر: «بوليصة شحن» بقت KIND.waybill في UI-159

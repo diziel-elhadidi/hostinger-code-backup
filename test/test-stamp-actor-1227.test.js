@@ -1,13 +1,20 @@
 'use strict';
 // ============================================================================
-// TEST-STAMP-ACTOR-1227 — أمر محمد ٢٧ ديسمبر (عبر main):
-// «الصفوف اللي بتتعمل من حساب is_test=1 أو في رحلة تجريبية تتوسم is_test=1 صراحة».
+// TEST-STAMP-ACTOR-1227 — **اتعدّل ٢٨ ديسمبر ٢٠٢٦** (قرار محمد عبر main، بعد تشخيص client-docs-gate).
 //
 //   node test/test-stamp-actor-1227.test.js
 //
-// السبب: isTestEnv() بترجّع false على برود (env_name="dashboard")، فرحلة تجريبية بحساب تيست
-// كانت بتتسجل is_test=0 — تفضل ظاهرة في الشاشات وتفلت من التصفير.
-// التيست بيثبت: الحساب التيست → is_test=1 · الحساب العادي → 0 · جوه withTest() → 1.
+// الحكم القديم (٢٧ ديسمبر): «الصف اللي بيتعمل من حساب is_test=1 أو جوه رحلة تجريبية يتوسم is_test=1».
+// **الحكم الجديد (٢٨ ديسمبر):** «الوسم ميتحطش على أي صف اتعمله فاعل حقيقي — الوسم بيتحط من زارع
+// البيانات التجريبية بس». السبب: الفلتر شغال في كل البيئات، فصف حقيقي متوسم test بيختفي عن كل
+// قراءة (العميل بيرجع له «العميل مش موجود» في بوابة المستندات وكل طلب). TEST-STAMP-ACTOR بقى
+// **تسجيل بس** — بيكتب سطر في اللوج ومابيوسمش.
+//
+// خريطة الفحوص القديمة → الجديدة (كل فحص قديم ليه بديله هنا، مفيش فحص اتشال):
+//   «صف من حساب is_test=1 → is_test=1»  ⇒  «صف من حساب is_test=1 → is_test=0 (تسجيل بس)»
+//   «صف من حساب عادي → is_test=0»       ⇒  نفسه (اتأكد)
+//   «صف جوه withTest() → is_test=1»     ⇒  «صف جوه withTest() → is_test=0 (سياق عرض مش زارع)»
+//   الوسم الصريح من الزارع (`is_test: 1`) ⇒ في test/test-stamp-actor-log-only.test.js
 // ============================================================================
 process.env.DATA_DIR = process.env.DATA_DIR || require('./_drill').mk('stampactor-');
 
@@ -35,7 +42,7 @@ const stampOf = (code) => { try { let r = null; D.withTest(() => { r = D.db.prep
 let c1 = null;
 try { c1 = D.insert('trucks', { type: 'تريلا', head_plate: 'أ ب ج 9101', status: 'متاحة' }, testUser); } catch (e) { mkErr = e.message; }
 ok(!!c1, 'الصف اتعمل من حساب التيست', c1 || mkErr);
-if (c1) ok(Number(stampOf(c1)) === 1, 'صف اتعمل من حساب is_test=1 → is_test=1 (مش 0)', stampOf(c1));
+if (c1) ok(Number(stampOf(c1)) === 0, 'صف اتعمل من حساب is_test=1 → is_test=0 (تسجيل بس، مش وسم)', stampOf(c1));
 
 // ---- ٢) صف من حساب عادي على نفس البيئة → is_test=0
 let c2 = null;
@@ -47,7 +54,7 @@ if (c2) ok(Number(stampOf(c2)) === 0, 'صف اتعمل من حساب عادي �
 let c3 = null;
 try { D.withTest(() => { c3 = D.insert('trucks', { type: 'تريلا', head_plate: 'أ ب ج 9103', status: 'متاحة' }, realUser); }); } catch (e) { }
 ok(!!c3, 'صف الرحلة التجريبية اتعمل', c3);
-if (c3) ok(Number(stampOf(c3)) === 1, 'صف جوه withTest() → is_test=1', stampOf(c3));
+if (c3) ok(Number(stampOf(c3)) === 0, 'صف جوه withTest() → is_test=0 (سياق عرض مش زارع)', stampOf(c3));
 
 console.log('\n' + (fail ? 'FAILED ' : 'OK ') + pass + '/' + (pass + fail));
 process.exit(fail ? 1 : 0);
