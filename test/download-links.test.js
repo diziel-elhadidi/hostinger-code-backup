@@ -28,7 +28,8 @@ const SRC = fs.readFileSync(path.join(ROOT, 'apkpage.js'), 'utf8');
 // ---------- حالة المتجر مطابقة للحقيقة ----------
 ok(/app\.diziel\.client/.test(SRC) && /client: \{ on: true/.test(SRC), 'تطبيق العميل مربوط بجوجل بلاي (منشور فعلًا)');
 ok(/app\.diziel\.staff/.test(SRC) && /staff: \{ on: true/.test(SRC), 'تطبيق الموظفين مربوط بجوجل بلاي (منشور فعلًا)');
-ok(/partner: \{ on: false/.test(SRC), 'تطبيق الشريك مش مربوط بمتجر (صفحة المتجر بترد 404)');
+// 2026-12-28: الشريك بقى منشور على المتجر (تحقق حي: صفحته بترد 200 ومطوّرها Diziel Co.) — الفحص القديم كان بيثبّت حقيقة بايتت
+ok(/app\.diziel\.partner/.test(SRC) && /partner: \{ on: true/.test(SRC), 'تطبيق الشريك مربوط بجوجل بلاي (منشور فعلًا)');
 
 // ---------- الصفحة الفعلية ----------
 let ar = '', en = '';
@@ -36,7 +37,7 @@ try { ar = APK.page('ar', { headers: {} }); en = APK.page('en', { headers: {} })
 ok(ar.length > 1000, 'صفحة التحميل العربية بتتولد', String(ar.length));
 ok(/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.client/.test(ar), 'العميل: زرار المتجر ظاهر');
 ok(/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.staff/.test(ar), 'الموظفين: زرار المتجر ظاهر');
-ok(!/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.partner/.test(ar), 'الشريك: مفيش زرار متجر وهمي');
+ok(/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.partner/.test(ar), 'الشريك: زرار المتجر ظاهر (منشور)');
 ok(/diziel\.com\/download\/diziel-partner\.apk/.test(ar), 'الشريك: زرار على الملف الشغّال على موقع الشركة');
 
 // كل روابط APK الداخلية لازم تكون لملفات موجودة فعلًا
@@ -60,7 +61,7 @@ ok(!/noicon/.test(ar) || imgs.length >= 1, 'بديل الأيقونة بيظهر
 
 // النسخة الإنجليزية كذلك
 ok(/Available on Google Play|play\.google\.com/.test(en), 'النسخة الإنجليزية فيها زرار المتجر');
-ok(en.indexOf('app.diziel.partner') < 0, 'النسخة الإنجليزية مفيهاش متجر الشريك');
+ok(/play\.google\.com\/store\/apps\/details\?id=app\.diziel\.partner/.test(en), 'النسخة الإنجليزية فيها متجر الشريك');
 
 // ---------- السيرفر: فشل صفحة التحميل مايرجعش صفحة الهبوط ----------
 const dlRoute = (SRV.match(/cleanPth === '\/download'\)[^\n]*/) || [''])[0];
@@ -68,5 +69,5 @@ ok(/catch \(e\)[\s\S]{0,400}writeHead\(503/.test(dlRoute) || /writeHead\(503/.te
 ok(dlRoute.indexOf('return res.end(H)') > 0, 'المسار لسه بيرد الصفحة عند النجاح');
 
 fs.rmSync(DIR, { recursive: true, force: true });
-console.log(fails ? '\nFAILED download — ' + fails + '/' + checks : '\nOK download — ' + checks + '/' + checks + ' فحص: المتجر المنشور ظاهر، والشريك على ملف شغّال، ومفيش زرار بيودّي صفحة HTML');
+console.log(fails ? '\nFAILED download — ' + fails + '/' + checks : '\nOK download — ' + checks + '/' + checks + ' فحص: التلات تطبيقات على المتجر المنشور، ومفيش زرار بيودّي صفحة HTML');
 process.exit(fails ? 1 : 0);

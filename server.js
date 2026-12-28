@@ -1798,6 +1798,20 @@ async function apiInner(req, res, url) {
     D.audit(u.username, 'invite_recipient', 'settings', String(p[1]), { number: String(b.number || '').slice(0, 20) });
     return send(res, 200, { ok: true, code: row.code, recipient: row.recipient || '' }), true;
   }
+  // FEAT-CONTACT-INVITES: دعوة جهة اتصال من التطبيق — أي مستخدم مسجّل يدعو رقم من جهاته.
+  if (p[0] === 'invite-links' && !p[1] && method === 'POST') {
+    const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
+    const b = await readBody(req) || {};
+    const IV = require('./invites');
+    let out; try { out = IV.contactInvite({ phone: b.phone, name: b.name, kind: b.kind }, u); } catch (e) { throw bad(e.message); }
+    D.audit(u.username, 'invite_contact', 'settings', String(out.code), { phone: String(out.phone || '').slice(0, 20), reused: !!out.reused });
+    return send(res, 200, out), true;
+  }
+  if (p[0] === 'invite-links' && !p[1] && method === 'GET') {
+    const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
+    const IV = require('./invites');
+    return send(res, 200, { invites: IV.listContact(u) }), true;
+  }
   if (p[0] === 'invite-settings' && method === 'POST') {   // 2026-12-08: الحد اليومي قابل للتعديل من المالك
     const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
     if (!require('./itperms').isOwner(u)) throw forbid('إعدادات الحملات للمالك فقط');
@@ -2634,7 +2648,7 @@ async function apiInner(req, res, url) {
   const _agentAcct = (() => { if (u.role !== PT.ROLE) return false; try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { return false; } })();
   // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-  if (u.role === PT.ROLE && !(_agentAcct && p[0] === 'agent') && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal', 'terms', 'uploads', 'load-board', 'training', 'client-errors', 'docscore'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw permErr(p, u.role);
+  if (u.role === PT.ROLE && !(_agentAcct && p[0] === 'agent') && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal', 'terms', 'uploads', 'load-board', 'training', 'client-errors', 'docscore', 'webauthn'].includes(p[0])   /* UI-144: البصمة لكل دور (قاعدة محمد) — تسجيل البصمة للعميل بجلسة سارية بس */ && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw permErr(p, u.role);
   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
   if (u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer', 'legal', 'terms', 'uploads', 'docs', 'training'].includes(p[0])) throw permErr(p, u.role);
   if (u.role === OB.ROLE && !['password', 'me', 'legal', '2fa', 'terms'].includes(p[0])) throw forbid('حسابك ما زال بانتظار مراجعة الشركة. سيُفعّل بمجرد المراجعة.');       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
