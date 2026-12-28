@@ -67,10 +67,14 @@ function lines(code, u) {
   const freight = canSeeFreight(u);
   const profit = canSeeProfit(u);
   const base = nz(o.c_rate) != null && nz(o.qty) != null ? r2(+o.c_rate * +o.qty) : nz(o.client_price);
-  const split = TS.linesFor(o.code, base);
+  // SPLIT-SINGLE-SOURCE (٢٨ ديسمبر ٢٠٢٦): التوزيع بيتاخد من النقلة المحسوبة نفسها (نفس مسار compute)،
+  // مش من نولون محسوب هنا — ده كان بيطلع رقم تالت لنفس النقلة. المدخل ناقص = رفض صريح بيتعرض في الشاشة.
+  let split = null, splitErr = null;
+  try { split = TS.linesFor(o.code); } catch (e) { splitErr = e; split = { source: null, pct: null, override: null, lines: [], calc: null }; }
   const calc = split.calc;
   const billed = nz(o.client_price);
-  out.split = freight ? { source: split.source, pct: split.pct, override: split.override, rows: split.lines, calc } : null;
+  out.split = freight ? { source: split.source, pct: split.pct, override: split.override, rows: split.lines, calc,
+    why: splitErr ? { ar: 'التوزيع مش محسوب: ' + (splitErr.message || ''), en: 'Split not computed: ' + (splitErr.message || '') } : null } : null;
   if (!freight) out.hidden.push('split');
   out.client = freight ? {
     label: T.client, rate: nz(o.c_rate), qty: nz(o.qty), base,

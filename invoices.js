@@ -309,6 +309,10 @@ function adminRateFor(opCode) {
 }
 
 // ---------- قراءة النقلة المحسوبة ----------
+// ٢٨ ديسمبر ٢٠٢٦: عمود is_test مخزّن نص («0.0» / «1») في بعض الصفوف — و«0.0» نص حقيقي في JS،
+// فـ`o.is_test ? 1 : 0` كان بيوسم فاتورة نقلة عادية is_test=1، فتختفي من الدفتر والتقارير.
+function _isTestOp(o) { const v = o && o.is_test; return (v === 1 || v === true || String(v == null ? '' : v).trim() === '1') ? 1 : 0; }
+
 function computedOp(opCode) {
   try {
     const c = require('./compute').computeAll();
@@ -317,7 +321,9 @@ function computedOp(opCode) {
     // 2026-12-25 (COMPUTED-OP-404): كان بيرجّع null، فالمستدعين بيحوّلوه ٤٠٤ «النقلة غير موجودة أو غير محسوبة»
     // — رسالة مضلِّلة: المشكلة في الحساب مش في وجود النقلة، واللي بيقراها يدوّر على نقلة مش موجودة.
     // ٤٠٩ صريحة بتقول السبب الحقيقي، و«مش موجودة» تفضل ٤٠٤ من الفرع التاني (رجوع null من الخريطة).
-    const x = new Error('تعذّر حساب النقلة ' + String(opCode || '') + ' — المشكلة في الحساب مش في وجود النقلة. جرّب تاني، ولو استمر كلّم الدعم.');
+    // ٢٨ ديسمبر ٢٠٢٦: الرسالة بتحمل السبب الحقيقي اللي جاي من الحساب (كان بيختفي في نص عام،
+    // واللي بيقرا الرسالة كان بيدوّر في المكان الغلط). السبب الأصلي بيظهر بالنص.
+    const x = new Error('تعذّر حساب النقلة ' + String(opCode || '') + ' — ' + String((e && e.message) || e || 'خطأ غير معروف') + ' (المشكلة في الحساب مش في وجود النقلة. جرّب تاني، ولو استمر كلّم الدعم.)');
     x.status = 409; x.code = 'OP_COMPUTE_FAILED'; x.cause = String((e && e.message) || e);
     throw x;
   }
@@ -499,8 +505,18 @@ function linesFor(o) {
     subtotal = r2(subtotal + _amt);
   }
   if (adminAmt > 0) {
-    // UI-098: النسبة على سطر الفاتورة من pct.js (كسر في التخزين · نسبة في العرض)
-    lines = lines.concat([{ description: 'رسوم إدارية ' + require('./pct').pctText(afp, 1, 'ar-latin'), description_en: 'Admin fees ' + require('./pct').pctText(afp, 1, 'en'), qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282503566 · ٥:٣٧ص، وأمر main ١٢:٢٢): سطر «رسوم إدارية» اتشال خالص من كل المسارات.
+    //   الإداري بيتلمّ جوّه سطر النقل، والإجمالي ما بيتغيّرش. في التقسيم الداخلي بيفضل بند مستقل.
+    let folded = false;
+    lines = lines.map((l) => {
+      if (folded) return l;
+      if (/^(قيمة النقل|نولون)/.test(String(l.description || ''))) { folded = true; return Object.assign({}, l, { line_total: r2(N(l.line_total) + adminAmt) }); }
+      return l;
+    });
+    if (!folded) {
+      if (lines.length) lines = lines.map((l, idx) => idx === 0 ? Object.assign({}, l, { line_total: r2(N(l.line_total) + adminAmt) }) : l);
+      else lines = [{ description: 'قيمة النقل', qty: null, unit: null, unit_price: null, line_total: adminAmt }];
+    }
     subtotal = r2(subtotal + adminAmt);
   }
   // رسم البوليصة الورقية بند مارّ على العميل — بيتضاف بعد أي إعادة بناء للسطور (سطر «قيمة النقل»)
@@ -744,7 +760,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     invNo = nextNo('INV-' + issue.slice(0, 4) + '-', 'inv-' + issue.slice(0, 4));
     db.prepare(`INSERT INTO invoices(invoice_no,op_code,party_code,party_name,issue_date,due_date,currency,subtotal,vat_rate,vat_amount,total,status,notes,is_test,eta_status,vat_base,created_by,created_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(invNo, opCode, o.client || null, o.client_name || null, issue, due, currency,
-      subtotal, vatRate, vatAmount, total, 'صادرة', notes || null, o.is_test ? 1 : 0, 'not_sent', vatBase, user, now());
+      subtotal, vatRate, vatAmount, total, 'صادرة', notes || null, _isTestOp(o), 'not_sent', vatBase, user, now());
     db.prepare('UPDATE invoices SET service_code=? WHERE invoice_no=?').run(serviceCode, invNo);
     let n = 0;
     for (const l of lines) {
@@ -1168,7 +1184,7 @@ function createDraftFromOp({ opCode, user, notes }) {
   D.tx(() => {
     db.prepare(`INSERT INTO invoices(invoice_no,op_code,party_code,party_name,issue_date,due_date,currency,subtotal,vat_rate,vat_amount,total,status,notes,is_test,eta_status,vat_base,created_by,created_at,service_code,auto_generated)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`).run(invNo, opCode, o.client || null, o.client_name || null, issue, null, currency,
-      subtotal, vatRate, vatAmount, total, 'مسودة', notes || ('مسودة آلية: نقلة اتسلمت ' + (ymdOf(o.delivery_date) || '') + ' ببوليصة وإثبات تسليم'), o.is_test ? 1 : 0, 'not_sent', vatBase, (user && user.username) || 'system', now(), serviceCode);
+      subtotal, vatRate, vatAmount, total, 'مسودة', notes || ('مسودة آلية: نقلة اتسلمت ' + (ymdOf(o.delivery_date) || '') + ' ببوليصة وإثبات تسليم'), _isTestOp(o), 'not_sent', vatBase, (user && user.username) || 'system', now(), serviceCode);
     let n = 0;
     for (const l of lines) { n += 1; db.prepare('INSERT INTO invoice_lines(invoice_no,line_no,description,qty,unit,unit_price,line_total) VALUES(?,?,?,?,?,?,?)').run(invNo, n, l.description, l.qty, l.unit, l.unit_price, l.line_total); }
     audit((user && user.username) || 'system', 'invoice_draft_auto', invNo, { op_code: opCode, total, service_code: serviceCode, vat_base: vatBase, delivery_date: ymdOf(o.delivery_date) || null });

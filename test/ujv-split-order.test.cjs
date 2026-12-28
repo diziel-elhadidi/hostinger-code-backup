@@ -52,5 +52,9 @@ assert.strictEqual(off.subtotal, 63345.00, 'قبل الضريبة على الم�
 assert.strictEqual(off.sum4, 63345.00, 'تقسيم وكيل العمولة (مورد + وكيل + ديزل + إداري) = ٦٣٣٤٥٫٠٠ — الفعلي ' + off.sum4);
 assert.strictEqual(off.sum4, off.subtotal, 'تقسيم الوكيل (' + off.sum4 + ') = سطر الفاتورة قبل الضريبة (' + off.subtotal + ') — لازم صفر فرق');
 assert.strictEqual(off.vat, Math.round((63345.00 * 0.14) * 100) / 100, 'الضريبة = ١٤٪ × ٦٣٣٤٥ بالقرش');
+// ٧) المستند: سطر نقل واحد ٦٣٣٤٥ من غير سطر إداري · ومجموع السطور = قبل الضريبة (أمر مين ١٢:٢٢)
+assert.strictEqual(off.lines.some((l) => /رسوم إدارية/.test(String(l.description))), false, 'مفيش سطر «رسوم إدارية» على المستند');
+assert.strictEqual(Math.round(off.lines.reduce((s2, l) => s2 + Number(l.line_total), 0) * 100) / 100, 63345.00, 'مجموع سطور المستند = ٦٣٣٤٥٫٠٠');
+assert.strictEqual(Number(off.sp.admin), 1845.00, 'وفي التقسيم الداخلي الإداري بند مستقل = ١٨٤٥');
 console.log('UJ-SPLIT-ORDER PASS ' + JSON.stringify({ off: { subtotal: off.subtotal, vat: off.vat, total: off.total, supplier: Number(off.sp.cost_budget), agent: Number(off.sp.agent), diesel: Number(off.sp.dizel_take), admin: Number(off.sp.admin), sum4: off.sum4, lines: off.lines.map((l) => [l.description, Number(l.line_total)]) } }));
 H.done();

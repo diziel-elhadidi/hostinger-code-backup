@@ -115,6 +115,19 @@ function settingsBearers() {
   } catch (e) { return {}; }
 }
 
+// ---- سعر العرض المقبول (قرار محمد عبر main، ٢٨ ديسمبر ٢٠٢٦ ٤:٣٧) ----
+// «النقلة اللي جاية من عرض مورد مقبول تفضل على سعرها المتفق عليه. مفيش إعادة تسعير من المكوّنات.»
+// السعر المتفق عليه = client_price على عرض المورد اللي قبله العميل. لو مفيش، مفيش سعر متفق عليه.
+function agreedOfferPrice(op) {
+  try {
+    const offer = (op && op.offer) || null;
+    if (!offer) return null;
+    const r = D.db.prepare("SELECT client_price FROM supplier_quotes WHERE offer=? AND COALESCE(accepted_via,'')='العميل' AND client_price IS NOT NULL AND COALESCE(status,'')<>'ملغى' ORDER BY rowid DESC LIMIT 1").get(String(offer));
+    const n = r ? num(r.client_price) : null;
+    return (n != null && n > 0) ? n : null;
+  } catch (e) { return null; }
+}
+
 // ---- البناء ----
 // input: { supplier_price | (qty & s_rate), road, detention, loading, insurance,
 //          commission_pct, admin_pct, vat_rate }
@@ -129,6 +142,11 @@ function buildPrice(input, ctx) {
   // (١) سعر المورد — من النقلة (كمية × نولون المورد) أو رقم صريح. مفيش افتراضي: صفر = مفيش سعر.
   const supplierFromQty = (num(i.qty) != null && num(i.s_rate) != null) ? +(num(i.qty) * num(i.s_rate)).toFixed(2) : null;
   const supR = resolveComponent('supplier_price', c, i.supplier_price != null ? i.supplier_price : supplierFromQty, null);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): تلات حالات لسعر العميل، بالترتيب —
+  //   (١) سعر عرض مقبول ⇒ هو السعر، بالحرف. (٢) سعر مكتوب بإيد على النقلة ⇒ هو الأساس والعمولة فوقه.
+  //   (٣) مفيش سعر خالص ⇒ المكوّنات بتبني السعر.
+  const agreed = (num(i.agreed_price) != null && +num(i.agreed_price) > 0) ? +num(i.agreed_price) : null;
+  const handPrice = (num(i.hand_price) != null && +num(i.hand_price) > 0) ? +num(i.hand_price) : null;
   const supplier = +supR.value;
   if (!(supplier > 0)) warnings.push('سعر المورد مش مسجّل — سعر العميل مش هيتحسب على رقم مفترض');
 
@@ -155,31 +173,47 @@ function buildPrice(input, ctx) {
   const sumBy = (who) => +bearerRows.filter((r) => r.bearer === who).reduce((s, r) => s + r.value, 0).toFixed(2);
   const clientBorne = sumBy('client'), ownerBorne = sumBy('owner'), dizelBorne = sumBy('dizel');
 
-  // (٥) عمولة ديزل — نسبة على سعر المورد (قرار محمد)، والنسبة ليها التلات مستويات
+  // (٥) عمولة ديزل — قرار محمد (٢٨ ديسمبر، عبر main): الأساس = **السعر المتفق عليه قبل الضريبة** (مش سعر المورد)،
+  //     والعمولة **بتتخصم منه** مش بتتزاد عليه. النسبة ليها التلات مستويات (نقلة > عميل > إعدادات > ٧٪).
   const commPctR = resolveComponent('commission_pct', c, i.commission_pct, require('./ratedefaults').DEFAULT_COMM_PCT);
-  const commission = +(supplier * +commPctR.value).toFixed(2);
-
+  const rate0 = +commPctR.value;
   // (٦) التأمين — مبلغ على النقلة، ووضعه (سطر صريح/مدفون) معامل
   const insR = resolveComponent('insurance', c, i.insurance, 0);
-  // قرار محمد ٢٨ ديسمبر: المفتاح مقفول ⇒ مفيش قسط في سعر العميل ولا في وعاء الإداري ولا الضريبة
+  // قرار محمد ٢٨ ديسمبر: المفتاح `insurance_premium` مقفول ⇒ مفيش قسط في سعر العميل ولا في وعاء الإداري ولا الضريبة
   const insurance = (() => { try { return require('./pricelayer').insuranceOn() ? +insR.value : 0; } catch (e) { return +insR.value; } })();
-
-  // (٧) المصاريف الإدارية — نسبة على سعر العميل قبل الإداري
   const adminPctR = resolveComponent('admin_pct', c, i.admin_pct, require('./pricelayer').settingsAdminPct());
   // (٨) الضرائب — نسبة
   const vatPctR = resolveComponent('vat_rate', c, i.vat_rate, (() => { try { return +((D.getSettings() || {}).vat_rate ?? 0.14); } catch (e) { return 0.14; } })());
 
-  // ٢٨ ديسمبر (أمر main): النولون المتفق عليه مقدّس — لو النقلة عليها c_rate × الكمية، سعر العميل = النولون + الإضافات اللي عليه،
-  // ومفيش إعادة بناء ولا عمولة مضافة (الهامش جوّه النولون). من غير نولون ⇒ بناء من سعر المورد + العمولة.
-  const _qtyN = num(i.qty);
-  const _crN = num(i.client_rate);
-  const agreedClient = (_crN != null && _qtyN != null && _crN > 0 && _qtyN > 0) ? +(_crN * _qtyN).toFixed(2) : null;
-  const beforeAdmin = (agreedClient != null)
-    ? +(agreedClient + roadR.value + detR.value + exR.value + clientBorne + (insMode === 'line' ? insurance : 0)).toFixed(2)
-    : +(supplier + roadR.value + detR.value + exR.value + clientBorne + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
-  // قرار محمد ٢٨ ديسمبر (285165102): الإداري = ٣٪ × سعر العميل **لوحده** — التأمين برّه وعاء الإداري خلاص.
-  const adminBase = +beforeAdmin.toFixed(2);
-  const admin = +(adminBase * +adminPctR.value).toFixed(2);
+  const extrasSum = +(roadR.value + detR.value + exR.value + clientBorne).toFixed(2);
+  // سعر الاتفاق: عرض مقبول > (نولون مكتوب بإيد + الإضافات) > مفيش سعر متفق (يتبني بالـgross-up)
+  const agreedTotal = agreed != null ? agreed : (handPrice != null ? +(handPrice + extrasSum).toFixed(2) : null);
+  // أساس العمولة = السعر المتفق عليه نفسه (نولون/عرض) قبل الإضافات — الإضافات بنود منفصلة
+  const commBasis = agreed != null ? agreed : (handPrice != null ? handPrice : null);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282514467): العمولة = النسبة × السعر دايماً — السعر يتغير فالعمولة تتغير معاه.
+  //   مفيش مبلغ مطلق متجمّد. اللي بيتحرك لو العميل فاصل هو **النسبة**: بتزيد بخطوة من الإعدادات
+  //   (commission_negotiation_step_pct، مؤقتًا صفر لحد ما محمد يبعت الرقم) — والمالك مايشوفهاش.
+  const _step = i.negotiated ? +(require('./pricelayer').negotiationStepPct() || 0) : 0;
+  const rate = +(rate0 + _step).toFixed(6);
+  let commission, commRate = rate, adminIncluded = false;
+  if (agreedTotal != null) {
+    commission = +(commBasis * rate).toFixed(2);
+    commRate = rate;
+  } else {
+    // مفيش سعر متفق: gross-up — سعر العميل = (المورد + الإضافات + الإداري) ÷ (١ − النسبة)
+    const costBase = +(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2);
+    const adminOnCost = +(costBase * +adminPctR.value).toFixed(2);
+    commission = 0;
+    const clientTotal = +((costBase + adminOnCost) / (1 - rate)).toFixed(2);
+    commission = +(clientTotal * rate).toFixed(2);
+    adminIncluded = true;
+    warnings.push('سعر مبني بالـgross-up: الإداري ' + adminOnCost + ' جوّه سعر العميل — مش سطر زيادة على الفاتورة');
+  }
+  // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو المبني بالـgross-up
+  const beforeAdmin = agreedTotal != null
+    ? +agreedTotal.toFixed(2)
+    : +((+(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2)) * (1 + +adminPctR.value) / (1 - rate)).toFixed(2);
+  const admin = adminIncluded ? 0 : +(beforeAdmin * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
   //   'exclusive': الأساس = سعر العميل قبل الإداري + التأمين، والضريبة فوقه، والإجمالي = الفاتورة + الضريبة.
@@ -216,13 +250,15 @@ function buildPrice(input, ctx) {
     { key: 'vat', label: LABELS.vat, value: vat, source: vatPctR.source, pct: +vatPctR.value },
   ];
 
-  for (const _c of components) { try { _c.label_en = LABELS_EN[_c.key]; } catch (e) {} }
+  const priceSource = agreed != null ? 'agreed_offer' : (handPrice != null ? 'hand_price' : 'components');
   return {
-    ok: supplier > 0,
+    ok: supplier > 0 || agreed != null || handPrice != null,
+    source: priceSource,
+    agreed_price: agreed,
+    hand_price: handPrice,
     components,
     supplier_price: +supplier.toFixed(2),
-    commission, commission_pct: +commPctR.value, commission_base: 'supplier_price',
-    client_price_source: agreedClient != null ? "agreed_rate" : "supplier_plus_commission", agreed_client: agreedClient,
+    commission, commission_pct: +commRate, commission_rate_nominal: +rate0, commission_step_pct: _step, commission_base: agreed != null ? 'agreed_offer' : (handPrice != null ? 'hand_price' : 'gross_up'), admin_included_in_price: adminIncluded,
     client_price: beforeAdmin,          // سعر العميل قبل الإداري (نفس معنى client_price في compute)
     admin, invoice_before_vat: invoiceBeforeVat, vat, total,
     owner_share: ownerShare, owner_take: ownerTake, dizel_and_agent: dizelAndAgent,
@@ -264,6 +300,9 @@ function fromOperation(o, ctx) {
     })(),
     insurance: op.ins_price != null ? +op.ins_price : null,
     commission_pct: op.commission_pct != null ? +op.commission_pct : null,
+    agreed_price: agreedOfferPrice(op),
+    hand_price: op.hand_price != null ? +op.hand_price : null,
+    negotiated: op.negotiated === true || op.negotiated === 1 || op.negotiated === 'نعم',
     admin_pct: adminPct,
     vat_rate: op.c_vat_rate != null ? +op.c_vat_rate : null,
   }, Object.assign({ operation: op.code, client: op.client || op.client_code || null }, c));
@@ -315,4 +354,4 @@ function setDefaults(map, u) {
   return next;
 }
 
-module.exports = { COMPONENTS, BEARER_COMPONENTS, BEARERS, LABELS, OWNER_SHARES, INSURANCE_MODES, VAT_MODES, buildPrice, fromOperation, vatSplit, settingsBearers, resolveComponent, setOverride, clearOverride, setDefaults, settingsDefaults, ensure };
+module.exports = { agreedOfferPrice, COMPONENTS, BEARER_COMPONENTS, BEARERS, LABELS, OWNER_SHARES, INSURANCE_MODES, VAT_MODES, buildPrice, fromOperation, vatSplit, settingsBearers, resolveComponent, setOverride, clearOverride, setDefaults, settingsDefaults, ensure };

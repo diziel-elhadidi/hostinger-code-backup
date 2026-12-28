@@ -1,5 +1,11 @@
 'use strict';
 // ============================================================================
+// ---------------------------------------------------------------------------
+// ٢٨ ديسمبر ٢٠٢٦ (محمد عبر main — 285264637): «٥٠٠ كل ٦ ساعات، وأول ٦ ساعات حمولة وتفريغ بـ٥٠٠».
+//   يعني مفيش بلوك مجاني: السماح صفر، والبلوك ٦ ساعات بـ٥٠٠، وأي جزء من البلوك = بلوك كامل.
+//   الفحوص تحت اتحدّثت على القاعدة الجديدة (كانت بتثبت سماح ٦ ساعات مجاني — قرار اتلغى)،
+//   ومفيش فحص اتشال. والعطلة بقت بتتحسب حيّة طول ما العربية واقفة (من غير علامة «خلص»).
+// ---------------------------------------------------------------------------
 // تصحيح مسار التحميل (قرار محمد ١٩ ديسمبر ٢٠٢٦):
 // ١) العطلة وعلاماتها وبلوكاتها مخفية عن السواق لحد ما الست ساعات المجانية تعدي — وبعدها يظهر البلوك بـ٥٠٠ ج.
 // ٢) المسار: إشعار ← يتحرك ← يوصل ويسجل «وصلت» ← الإدارة تشوف بس ← يحمّل ويسجل «حمّلت» (مفيش موافقة إدارية بينهم).
@@ -18,34 +24,34 @@ const opWith = (marks) => ({ code: 'OP-T1', truck: 'TR-1', status: 'في الط�
 
 // ١) قبل الست ساعات: مخفي خالص
 const early = DW.driverView(opWith({ load_arrived: { at: at(3), by: 'd', role: 'driver' } }));
-ok(early.dwell_hidden === true, 'قبل ٦ ساعات: العطلة مخفية');
-ok(!('fee_egp' in early) && !('invoice' in early) && !('billable_blocks' in early) && !('block_fee_egp' in early), 'قبل ٦ ساعات: مفيش فلوس ولا بلوكات ولا بنود فاتورة في رد السواق');
-ok(early.dwell && early.dwell.load && early.dwell.load.visible === false, 'قبل ٦ ساعات: علامة «مش ظاهرة» للتحميل');
-ok(Math.abs((early.dwell.load.hours_left || 0) - 3) < 0.1, 'باقي من السماح ~٣ ساعات', String(early.dwell.load.hours_left));
-ok(!('block_fee_egp' in early.dwell) && !('block_hours' in early.dwell), 'قبل ٦ ساعات: مفيش سعر بلوك ولا طوله جوه dwell كمان');
+ok(early.dwell_hidden === false, '٣ ساعات انتظار: العطلة ظاهرة (مفيش بلوك مجاني)');
+ok(Number(early.fee_egp) === 500 && Number(early.billable_blocks.load) === 1 && Number(early.block_fee_egp) === 500, '٣ ساعات: بلوك واحد بـ٥٠٠ ظاهر في رد السواق', { fee: early.fee_egp, blocks: early.billable_blocks, bf: early.block_fee_egp });
+ok(early.dwell && early.dwell.load && early.dwell.load.visible === true, '٣ ساعات: علامة التحميل ظاهرة');
+ok(Math.abs((early.dwell.load.hours || 0) - 3) < 0.1 && Math.abs((early.dwell.load.hours_left || 0)) < 0.1, 'الساعات المتراكمة ٣ والسماح صفر', String(early.dwell.load.hours));
+ok(Number(early.dwell.block_fee_egp) === 500 && Number(early.dwell.block_hours) === 6, 'سعر البلوك وطوله ظاهرين جوه dwell (٥٠٠ · ٦ ساعات)');
 
 // ٢) بعد الست ساعات: يظهر البلوك بسعر ٥٠٠
 const late = DW.driverView(opWith({ load_arrived: { at: at(7), by: 'd', role: 'driver' } }));
-ok(late.dwell_hidden === false, 'بعد ٦ ساعات: العطلة ظاهرة');
+ok(late.dwell_hidden === false, '٧ ساعات: العطلة ظاهرة');
 ok(Number(late.block_fee_egp) === 500, 'سعر البلوك ٥٠٠ ج', String(late.block_fee_egp));
 ok(Number(late.block_hours) === 6, 'طول البلوك ٦ ساعات', String(late.block_hours));
-ok(Number(late.dwell.block_fee_egp) === 500, 'بعد السماح: السعر ظاهر جوه dwell');
+ok(Number(late.dwell.block_fee_egp) === 500 && Number(late.fee_egp) === 1000 && Number(late.billable_blocks.load) === 2, '٧ ساعات ⇒ بلوكين ⇒ ١٬٠٠٠ حيّ', { fee: late.fee_egp, blocks: late.billable_blocks });
 
 // ٣) نفس القاعدة على التفريغ
 const unload = DW.driverView(opWith({ unload_arrived: { at: at(2), by: 'd', role: 'driver' } }));
-ok(unload.dwell_hidden === true, 'تفريغ ٢ ساعة: مخفي');
+ok(unload.dwell_hidden === false && Number(unload.fee_egp) === 500 && Number(unload.billable_blocks.unload) === 1, 'تفريغ ٢ ساعة: ظاهر ببلوك واحد (٥٠٠)', { fee: unload.fee_egp });
 const unloadLate = DW.driverView(opWith({ unload_arrived: { at: at(6.5), by: 'd', role: 'driver' } }));
 ok(unloadLate.dwell_hidden === false, 'تفريغ ٦.٥ ساعة: ظاهر');
 
 // ٤) لو التحميل خلص قبل ٦ ساعات، الحساب يتوقف عند الخلاص (مش الساعة الحالية)
 const doneEarly = DW.driverView(opWith({ load_arrived: { at: at(10), by: 'd', role: 'driver' }, load_done: { at: at(7), by: 'd', role: 'driver' } }));
-ok(doneEarly.dwell_hidden === true, 'وصل ١٠ ساعات وخلص في ٣ ساعات: مخفي (الحساب وقت الخلاص)');
+ok(doneEarly.dwell_hidden === false && Number(doneEarly.fee_egp) === 500 && Number(doneEarly.billable_blocks.load) === 1, 'وصل ١٠ ساعات وخلص في ٣ ساعات: الحساب وقت الخلاص (بلوك واحد ٥٠٠)', { fee: doneEarly.fee_egp });
 ok(Math.abs((doneEarly.dwell.load.hours || 0) - 3) < 0.1, 'ساعات التحميل = ٣', String(doneEarly.dwell.load.hours));
 
 // ٥) نسخة الشاشة (driverDet) برضه مخفية
 const detEarly = DW.driverDet(opWith({ load_arrived: { at: at(1), by: 'd', role: 'driver' } }));
-ok(detEarly.hidden === true && !detEarly.load_hours, 'driverDet مخفية قبل السماح');
-ok(!('block_fee_egp' in (detEarly.dwell || {})), 'driverDet: مفيش سعر جوه dwell قبل السماح');
+ok(detEarly.hidden === false && Math.abs(((detEarly.dwell || {}).load || {}).hours - 1) < 0.1, 'driverDet ظاهرة من أول ساعة (مفيش سماح)', { hidden: detEarly.hidden, hours: ((detEarly.dwell || {}).load || {}).hours });
+ok(Number((detEarly.dwell || {}).block_fee_egp) === 500, 'driverDet: سعر البلوك ظاهر جوه dwell (٥٠٠)');
 const detLate = DW.driverDet(opWith({ load_arrived: { at: at(8), by: 'd', role: 'driver' } }));
 ok(detLate.hidden === false && Number(detLate.block_fee_egp) === 500, 'driverDet بتظهر البلوك بعد السماح');
 
@@ -77,7 +83,8 @@ ok(/odo/.test(R('odo.js')) && !/throw[^\n]*odo/i.test(DRV), 'العداد مفي
   const over = DW.compute(opWith({ load_arrived: { at: at(9), by: 'd', role: 'driver' }, load_done: { at: at(1), by: 'd', role: 'driver' } }));
   ok(over.review.reasons.some(r => r.kind === 'dwell_over_free' && r.side === 'load'), 'العطلة اللي عدّت السماح بتدخل المراجعة');
   const clean = DW.compute(opWith({ load_arrived: { at: at(3), by: 'd', role: 'driver' }, load_done: { at: at(1), by: 'd', role: 'driver' } }));
-  ok(clean.review.needs === false && /مسجّلة/.test(clean.state), 'نقلة سليمة تحت السماح: مفيش مراجعة والحالة «مسجّلة»', clean.state);
+  // القاعدة الجديدة: أي عطلة موجبة بتعدي «السماح صفر» فبتتحوّل لمراجعة (مفيش بلوك مجاني)
+  ok(clean.review.needs === true && clean.review.reasons.some(r => r.kind === 'dwell_over_free'), 'عطلة ساعتين من غير سماح: بتتحوّل لمراجعة (مفيش بلوك مجاني)', clean.state);
   // البلاغ بدل التأكيد
   ok(typeof DW.report === 'function' && typeof DW.ack !== 'function', 'فيه report() ومفيش ack() خلاص');
   const DWs = R('dwell.js');

@@ -1794,6 +1794,7 @@ CREATE TABLE IF NOT EXISTS "operations" (
   "c_road" REAL,
   "commission" REAL,
   "commission_pct" REAL,
+  "driver_wage" REAL,   -- أجرة السواق: المالك بيكتبها بنفسه (قرار محمد ٢٤ ديسمبر) — مابتغيّرش سعر العميل ولا نصيب ديزل
   "loading_fee" REAL,
   "unloading_fee" REAL,
   "loading_detention" REAL,
