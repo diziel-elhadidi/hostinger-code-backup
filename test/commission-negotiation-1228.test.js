@@ -65,6 +65,12 @@ ok(r2(c3.commission) === 4400 && r2(c3.commission_pct) === 0.08, '٣) بخطوة
 ok(r2(c3.client_price) === 55000, '٣) والسعر المتفق ما اتغيّرش (٥٥٬٠٠٠)', c3.client_price);
 D.setSetting('commission_negotiation_step_pct', 0);
 
+// ٥) قرار محمد 282544898: «لو فاصل النسبة تفضل ثابتة افتراضيا» — الخطوة صفر افتراضي، والنسبة ٧٪،
+//    والعمولة بتتحرك مع السعر. الفحص ده مقفول على الرقم اللي محمد قاله: ٣٬٨٥٠ على ٥٥٬٠٠٠.
+const n5 = CP.buildPrice({ supplier_price: 48000, hand_price: 55000, negotiated: true }, { operation: 'NEG-OP-5', client: 'CL-A' });
+ok(r2(n5.commission_pct) === 0.07 && r2(n5.commission) === 3850, '٥) تفاوض بسعر أقل ⇒ النسبة لسه ٧٪ والعمولة نزلت مع السعر (٣٬٨٥٠ على ٥٥٬٠٠٠)', { r: n5.commission_pct, c: n5.commission });
+ok(r2(n5.client_price) === 55000 && r2(n5.owner_take) === 48000, '٥) والسعر ٥٥٬٠٠٠ والمالك ٤٨٬٠٠٠ زي ما هما', { p: n5.client_price, o: n5.owner_take });
+
 // ٤) المالك مش بيشوف النسبة: كود كشف المالك/البوابة مابيقراش نسبة عمولة ديزل
 const pd = fs.readFileSync(path.join(ROOT, 'partnerdesk.js'), 'utf8');
 ok(!/diesel_margin_pct|commission_pct|settingsCommissionPct/.test(pd), '٤) كشف المالك مابيعرضش نسبة عمولة ديزل ولا زيادتها', null);
