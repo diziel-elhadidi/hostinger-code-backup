@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 95175,
+   "ui": 95296,
    "enum": 1
   },
   "counts": {
-   "total": 20856,
+   "total": 20976,
    "error": 2185,
-   "ui": 18387,
+   "ui": 18507,
    "enum": 148
   }
  },
@@ -104471,6 +104471,606 @@
   "ui.95174": {
    "ar": "لا توجد شحنة جارية على حسابك الآن",
    "en": "There is no running shipment on your account right now",
+   "src": "ui"
+  },
+  "ui.95176": {
+   "ar": "لا توجد طلبات ربط أو فك في الانتظار",
+   "en": "No linking or unlinking requests are pending",
+   "src": "ui"
+  },
+  "ui.95177": {
+   "ar": "لا توجد عطلة بانتظار الاعتماد على هذه النقلة",
+   "en": "There is no holiday awaiting approval on this trip",
+   "src": "ui"
+  },
+  "ui.95178": {
+   "ar": "لا توجد فواتير مفتوحة على حسابك",
+   "en": "There are no open invoices on your account",
+   "src": "ui"
+  },
+  "ui.95179": {
+   "ar": "لا توجد كمية بانتظار الاعتماد على هذه النقلة",
+   "en": "There is no quantity awaiting approval on this trip",
+   "src": "ui"
+  },
+  "ui.95180": {
+   "ar": "لا توجد مركبة مربوطة بحسابك",
+   "en": "No vehicle is linked to your account",
+   "src": "ui"
+  },
+  "ui.95181": {
+   "ar": "لا توجد مقطورة مسجّلة بالرقم (${v}). إن كانت مقطورة جديدة فسجّلها من زر (إضافة مقطورة).",
+   "en": "No trailer is registered with the number (${v}). If it is a new trailer, register it from the (add trailer) button.",
+   "src": "ui"
+  },
+  "ui.95182": {
+   "ar": "لا جدول فواتير مستقل: الفاتورة تُخزَّن كمستند بنوع invoice، والتحصيل في ledger، ورقم الفاتورة في installments.invoice_no",
+   "en": "There is no separate invoices table: the invoice is stored as a document of type invoice, the collection in ledger, and the invoice number in installments.invoice_no",
+   "src": "ui"
+  },
+  "ui.95183": {
+   "ar": "لا حركة على الوكلاء بعد.",
+   "en": "No movements on agents yet.",
+   "src": "ui"
+  },
+  "ui.95184": {
+   "ar": "لا حساب نشط بهذا الرقم. تأكد من الرقم أو تواصل مع الدعم.",
+   "en": "No active account with this number. Check the number or contact support.",
+   "src": "ui"
+  },
+  "ui.95185": {
+   "ar": "لا حقل قابل للكتابة",
+   "en": "No writable field",
+   "src": "ui"
+  },
+  "ui.95186": {
+   "ar": "لا خط يحتاج مراجعة — كل الخطوط لها قائمة بنفس الوحدة. جرّب الإصدار.",
+   "en": "No line needs review — all the lines have a price list in the same unit. Try issuing.",
+   "src": "ui"
+  },
+  "ui.95187": {
+   "ar": "لا خيارات في هذه الشاشة بعد.",
+   "en": "No options on this screen yet.",
+   "src": "ui"
+  },
+  "ui.95188": {
+   "ar": "لا رحلة مناسبة نجرّب عليها الآن",
+   "en": "No suitable trip to try it on right now",
+   "src": "ui"
+  },
+  "ui.95189": {
+   "ar": "لا سائقين مطابقين",
+   "en": "No matching drivers",
+   "src": "ui"
+  },
+  "ui.95190": {
+   "ar": "لا سعر صرف للعملة ${cur} في الإعدادات. أضفه من شاشة التسعير أولًا.",
+   "en": "There is no exchange rate for the currency ${cur} in settings. Add it from the pricing screen first.",
+   "src": "ui"
+  },
+  "ui.95191": {
+   "ar": "لا سعر للنقلة",
+   "en": "No price for the trip",
+   "src": "ui"
+  },
+  "ui.95192": {
+   "ar": "لا سعر مقترح من العميل على هذا العرض.",
+   "en": "No price proposed by the client on this offer.",
+   "src": "ui"
+  },
+  "ui.95193": {
+   "ar": "لا سواقين بمستندات ناقصة",
+   "en": "No drivers with missing documents",
+   "src": "ui"
+  },
+  "ui.95194": {
+   "ar": "لا شحنات بدأت اليوم",
+   "en": "No shipments started today",
+   "src": "ui"
+  },
+  "ui.95195": {
+   "ar": "لا شحنات على حسابك",
+   "en": "No shipments on your account",
+   "src": "ui"
+  },
+  "ui.95196": {
+   "ar": "لا شحنات لك اليوم",
+   "en": "No shipments for you today",
+   "src": "ui"
+  },
+  "ui.95197": {
+   "ar": "لا شيء متوقف على أي وكيل الآن.",
+   "en": "Nothing is stuck on any agent right now.",
+   "src": "ui"
+  },
+  "ui.95198": {
+   "ar": "لا شيء متوقف على هذا الوكيل.",
+   "en": "Nothing is stuck on this agent.",
+   "src": "ui"
+  },
+  "ui.95199": {
+   "ar": "لا صفوف في الملف",
+   "en": "No rows in the file",
+   "src": "ui"
+  },
+  "ui.95200": {
+   "ar": "لا صور مختارة",
+   "en": "No photos selected",
+   "src": "ui"
+  },
+  "ui.95201": {
+   "ar": "لا صورة رخصة على الشاحنة — ارفعها أولًا، فالاعتماد ليس بديلًا عن المستند.",
+   "en": "No licence photo on the vehicle — upload it first, since approval is not a substitute for the document.",
+   "src": "ui"
+  },
+  "ui.95202": {
+   "ar": "لا صورة مسجلة لهذا السواق — ارفع الصورة أولًا",
+   "en": "No photo is recorded for this driver — upload the photo first",
+   "src": "ui"
+  },
+  "ui.95203": {
+   "ar": "لا صورة مسجلة لهذا السواق — لا شيء يُرفض",
+   "en": "No photo is recorded for this driver — nothing to reject",
+   "src": "ui"
+  },
+  "ui.95204": {
+   "ar": "لا صورة وجه معتمدة",
+   "en": "No approved face photo",
+   "src": "ui"
+  },
+  "ui.95205": {
+   "ar": "لا طلب تحقق مفتوح",
+   "en": "No open verification request",
+   "src": "ui"
+  },
+  "ui.95206": {
+   "ar": "لا طلب فك من صاحب الشاحنة",
+   "en": "No unlinking request from the vehicle owner",
+   "src": "ui"
+  },
+  "ui.95207": {
+   "ar": "لا طلبات عروض بعد.",
+   "en": "No quote requests yet.",
+   "src": "ui"
+  },
+  "ui.95208": {
+   "ar": "لا قاع محسوب لهذا السعر",
+   "en": "No floor calculated for this price",
+   "src": "ui"
+  },
+  "ui.95209": {
+   "ar": "لا قسم مسموح لحسابك بعد.",
+   "en": "No department is allowed for your account yet.",
+   "src": "ui"
+  },
+  "ui.95210": {
+   "ar": "لا مدفوعات مسجلة بعد.",
+   "en": "No payments recorded yet.",
+   "src": "ui"
+  },
+  "ui.95211": {
+   "ar": "لا مستندات أماكن منتهية أو قاربت على الانتهاء",
+   "en": "No place documents are expired or near expiry",
+   "src": "ui"
+  },
+  "ui.95212": {
+   "ar": "لا مستندات على حسابك بعد.",
+   "en": "No documents on your account yet.",
+   "src": "ui"
+  },
+  "ui.95213": {
+   "ar": "لا مستندات مرفوعة على حسابك — ارفعها من شاشة حسابي",
+   "en": "No documents uploaded on your account — upload them from the my account screen",
+   "src": "ui"
+  },
+  "ui.95214": {
+   "ar": "لا مكان تحميل مسجل على رحلتك الحالية",
+   "en": "No loading place recorded on your current trip",
+   "src": "ui"
+  },
+  "ui.95215": {
+   "ar": "لا ملفات في الطلب",
+   "en": "No files on the request",
+   "src": "ui"
+  },
+  "ui.95216": {
+   "ar": "لا مهام متأخرة",
+   "en": "No late tasks",
+   "src": "ui"
+  },
+  "ui.95217": {
+   "ar": "لا نسخة احتياطية ناجحة مسجلة",
+   "en": "No successful backup recorded",
+   "src": "ui"
+  },
+  "ui.95218": {
+   "ar": "لا نقلات جارية على مسجّلي الوكيل أو على مركباته الآن.",
+   "en": "No trips are running on the agent's registrations or their vehicles right now.",
+   "src": "ui"
+  },
+  "ui.95219": {
+   "ar": "لا نقلات على حسابك بعد.",
+   "en": "No trips on your account yet.",
+   "src": "ui"
+  },
+  "ui.95220": {
+   "ar": "لا نقلة جارية الآن",
+   "en": "No trip is running right now",
+   "src": "ui"
+  },
+  "ui.95221": {
+   "ar": "لا نواقص في بياناتك ومستنداتك",
+   "en": "No gaps in your details and documents",
+   "src": "ui"
+  },
+  "ui.95222": {
+   "ar": "لا يزال مسودة",
+   "en": "Still a draft",
+   "src": "ui"
+  },
+  "ui.95223": {
+   "ar": "لا يُسأل أي طرف عن تعطل بسبب قوة قاهرة خارجة عن إرادته، مع إشعار الطرف الآخر كتابيًا.",
+   "en": "No party is held liable for a failure caused by force majeure beyond their control, with written notice to the other party.",
+   "src": "ui"
+  },
+  "ui.95224": {
+   "ar": "لا يمكن اعتماد التسوية الآن: ${o.settle_status}. المطلوب: تسليم الرحلة + نولون المورد + رفع إثبات التسليم${K.calcBasis(o) ? ' + اعتماد الكمية الفعلية بعد التحميل' : ''}.",
+   "en": "The settlement cannot be approved now: ${o.settle_status}. Required: delivering the trip + the supplier freight + uploading the proof of delivery${K.calcBasis(o) ? ' + approving the actual quantity after loading' : ''}.",
+   "src": "ui"
+  },
+  "ui.95225": {
+   "ar": "لا يمكن الحذف: الطرف عليه حساب دخول (${ua.join('، ')}). عطّل الحساب أو اربطه بطرف تاني الأول، أو غيّر حالة الطرف إلى غير نشط بدل الحذف.",
+   "en": "It cannot be deleted: the party has a sign-in account (${ua.join(', ')}). Disable the account or link it to another party first, or change the party's status to inactive instead of deleting.",
+   "src": "ui"
+  },
+  "ui.95226": {
+   "ar": "لا يمكن الحذف: الطرف مورد أو مالك في ${n} عملية. غيّر الحالة إلى غير نشط بدلاً من الحذف.",
+   "en": "It cannot be deleted: the party is a supplier or an owner in ${n} operations. Change the status to inactive instead of deleting.",
+   "src": "ui"
+  },
+  "ui.95227": {
+   "ar": "لا يمكن الحذف: مرتبط بـ ${n} سجل في (${od.title}). غيّر الحالة إلى غير نشط بدلاً من الحذف.",
+   "en": "It cannot be deleted: linked to ${n} records in (${od.title}). Change the status to inactive instead of deleting.",
+   "src": "ui"
+  },
+  "ui.95228": {
+   "ar": "لا يمكن ترحيل شهر لم يأت بعد",
+   "en": "A month that has not come yet cannot be posted",
+   "src": "ui"
+  },
+  "ui.95229": {
+   "ar": "لا يمكن حظر الجهاز الحالي",
+   "en": "The current device cannot be blocked",
+   "src": "ui"
+  },
+  "ui.95230": {
+   "ar": "لا يمكنك إحالة نفسك.",
+   "en": "You cannot refer yourself.",
+   "src": "ui"
+  },
+  "ui.95231": {
+   "ar": "لا يوجد بريد مسجَّل على الحساب. أرسل طلبك من البريد أو واتساب المسجَّل في حسابك.",
+   "en": "No email is registered on the account. Send your request from the email or WhatsApp registered on your account.",
+   "src": "ui"
+  },
+  "ui.95232": {
+   "ar": "لا يوجد تاريخ انتهاء رخصة مسجَّل — تواصل مع الإدارة.",
+   "en": "No licence expiry date is recorded — contact management.",
+   "src": "ui"
+  },
+  "ui.95233": {
+   "ar": "لا يوجد حجم متوقع (عدد شاحنات أو قيمة شهرية)",
+   "en": "No expected volume (number of vehicles or monthly value)",
+   "src": "ui"
+  },
+  "ui.95234": {
+   "ar": "لا يوجد حساب مالك مسجل",
+   "en": "No owner account is registered",
+   "src": "ui"
+  },
+  "ui.95235": {
+   "ar": "لا يوجد سجل سائق مرتبط بحسابك — تواصل مع الإدارة لتربطه.",
+   "en": "No driver record is linked to your account — contact management to link it.",
+   "src": "ui"
+  },
+  "ui.95236": {
+   "ar": "لا يوجد سجل سائق مرتبط بحسابك.",
+   "en": "No driver record is linked to your account.",
+   "src": "ui"
+  },
+  "ui.95237": {
+   "ar": "لا يوجد صف للنقلة في جدول operations",
+   "en": "There is no row for the trip in the operations table",
+   "src": "ui"
+  },
+  "ui.95238": {
+   "ar": "لا يوجد طلب مفتوح لحسابك.",
+   "en": "There is no open request for your account.",
+   "src": "ui"
+  },
+  "ui.95239": {
+   "ar": "لا يوجد كشف بنكي للشهر على حساب",
+   "en": "There is no bank statement for the month on an account",
+   "src": "ui"
+  },
+  "ui.95240": {
+   "ar": "لا يوجد مالك مسجل في النظام — لا يمكن إنشاء حساب أدمن قبل تسجيل المالك.",
+   "en": "No owner is registered in the system — an admin account cannot be created before the owner is registered.",
+   "src": "ui"
+  },
+  "ui.95241": {
+   "ar": "لا يوجد مالك مسجل في النظام — لا يمكن ترقية حساب لأدمن قبل تسجيل المالك.",
+   "en": "No owner is registered in the system — an account cannot be upgraded to admin before the owner is registered.",
+   "src": "ui"
+  },
+  "ui.95242": {
+   "ar": "لا يوجد معرّف للقرار",
+   "en": "There is no identifier for the decision",
+   "src": "ui"
+  },
+  "ui.95243": {
+   "ar": "لا يوجد وزن فارغ للشاحنة — وبدونه لا نعرف الحمولة المسموحة. سجّل الوزن الفارغ.",
+   "en": "There is no empty weight for the vehicle — and without it we do not know the allowed load. Record the empty weight.",
+   "src": "ui"
+  },
+  "ui.95244": {
+   "ar": "لازم «${NAMES[PREV[st]]}» تتسجل الأول.",
+   "en": "«${NAMES[PREV[st]]}» must be recorded first.",
+   "src": "ui"
+  },
+  "ui.95245": {
+   "ar": "لازم تسجّل «${NAMES[PREV[st]]}» الأول.",
+   "en": "You must record «${NAMES[PREV[st]]}» first.",
+   "src": "ui"
+  },
+  "ui.95246": {
+   "ar": "لازم تسجيل دخول.",
+   "en": "Signing in is required.",
+   "src": "ui"
+  },
+  "ui.95247": {
+   "ar": "لازم توافق على العرض عشان يتسجل التأكيد",
+   "en": "You must accept the offer for the confirmation to be recorded",
+   "src": "ui"
+  },
+  "ui.95248": {
+   "ar": "لازم يساوي مبلغ المصروف",
+   "en": "It must equal the expense amount",
+   "src": "ui"
+  },
+  "ui.95249": {
+   "ar": "لازم يكون أكبر من صفر",
+   "en": "It must be greater than zero",
+   "src": "ui"
+  },
+  "ui.95250": {
+   "ar": "لازم يكون في المستقبل",
+   "en": "It must be in the future",
+   "src": "ui"
+  },
+  "ui.95251": {
+   "ar": "لازم يكون فيه اختيارين على الأقل",
+   "en": "There must be at least two options",
+   "src": "ui"
+  },
+  "ui.95252": {
+   "ar": "لسه بدري: التفعيل بعد",
+   "en": "Too early: activation after",
+   "src": "ui"
+  },
+  "ui.95253": {
+   "ar": "لسه عندك سؤال؟",
+   "en": "Still have a question?",
+   "src": "ui"
+  },
+  "ui.95254": {
+   "ar": "لسه ما اتقدمتش",
+   "en": "Not submitted yet",
+   "src": "ui"
+  },
+  "ui.95255": {
+   "ar": "لسه مااتقدّمش أو اتقرر خلاص",
+   "en": "Not submitted yet or already decided",
+   "src": "ui"
+  },
+  "ui.95256": {
+   "ar": "لقد اعتذرت عن هذا الطلب بالفعل، فلا يمكنك إرسال سعر عليه. تواصل مع الشركة إن أردت الرجوع.",
+   "en": "You already declined this request, so you cannot send a price on it. Contact the company if you want to reverse it.",
+   "src": "ui"
+  },
+  "ui.95257": {
+   "ar": "لكل حتة وزن: قائم وفارغ وصورة ميزان، والصافي بيتحسب تلقائي. الجرار ممكن يتوزن على أكتر من حتة وبيتجمعوا. لو عدّلت أي وزن بعد قرار، التذكرة ترجع للبداية وتحتاج تأكيد وموافقة من جديد.",
+   "en": "Every weighing point: loaded, empty and a scale photo, and the net is calculated automatically. A trailer can be weighed at more than one point and they are added up. If you change any weight after a decision, the ticket goes back to the start and needs confirmation and approval again.",
+   "src": "ui"
+  },
+  "ui.95258": {
+   "ar": "لكل نوع معامل بيعكس تكلفته",
+   "en": "Every type has a factor reflecting its cost",
+   "src": "ui"
+  },
+  "ui.95259": {
+   "ar": "للرمل والزلط ومواد البناء اللي بتتفضي بالقلب.",
+   "en": "For sand, gravel and building materials that are tipped out.",
+   "src": "ui"
+  },
+  "ui.95260": {
+   "ar": "للسوائل، وبيتحدد نوعها وسعتها قبل التسعير.",
+   "en": "For liquids, and their type and capacity are set before pricing.",
+   "src": "ui"
+  },
+  "ui.95261": {
+   "ar": "للعطلة بالأيام بس. العطلة بالساعات سماحها من إعدادات العطلة بالساعات.",
+   "en": "For holidays in days only. The allowance for hourly holidays comes from the hourly holiday settings.",
+   "src": "ui"
+  },
+  "ui.95262": {
+   "ar": "للعميل المستوى = ائتمان، ولغيره = تنفيذ. تصنيف داخلي بس، وما بيغيّرش معاملة حد.",
+   "en": "For a client the level = credit, and for others = execution. It is an internal classification only, and it does not change how anyone is treated.",
+   "src": "ui"
+  },
+  "ui.95263": {
+   "ar": "للقراءة فقط الآن",
+   "en": "Read-only for now",
+   "src": "ui"
+  },
+  "ui.95264": {
+   "ar": "للمالك والأدمن فقط. كل تغيير بيتسجل في التدقيق بالقيمة قبل وبعد.",
+   "en": "For the owner and the admin only. Every change is recorded in the audit with the value before and after.",
+   "src": "ui"
+  },
+  "ui.95265": {
+   "ar": "للمعدات التقيلة والمركبات اللي مش بتنزل من الرصيف لوحدها.",
+   "en": "For heavy equipment and vehicles that do not come down from the ramp by themselves.",
+   "src": "ui"
+  },
+  "ui.95266": {
+   "ar": "لم ترفعه بعد",
+   "en": "Not uploaded yet",
+   "src": "ui"
+  },
+  "ui.95267": {
+   "ar": "لم يُبنَ بعد — القسم موجود في الشريط فقط.",
+   "en": "Not built yet — the section exists in the bar only.",
+   "src": "ui"
+  },
+  "ui.95268": {
+   "ar": "لم يُتأكد بعد أن البضاعة سليمة: اعتماد الكمية الفعلية ناقص.",
+   "en": "It is not yet confirmed that the cargo is sound: the approval of the actual quantity is missing.",
+   "src": "ui"
+  },
+  "ui.95269": {
+   "ar": "لم يتغير أي إعداد — لم يُحفظ شيء.",
+   "en": "No setting changed — nothing was saved.",
+   "src": "ui"
+  },
+  "ui.95270": {
+   "ar": "لم يتغير أي تفضيل — لم يُحفظ شيء.",
+   "en": "No preference changed — nothing was saved.",
+   "src": "ui"
+  },
+  "ui.95271": {
+   "ar": "لم يصلك الكود؟ تقدر تطلبه تاني بعد ${resendLeft} ثانية",
+   "en": "Didn't get the code? You can request it again after ${resendLeft} seconds",
+   "src": "ui"
+  },
+  "ui.95272": {
+   "ar": "لم يُوصل بعد في هذه الشاشة.",
+   "en": "Not delivered yet on this screen.",
+   "src": "ui"
+  },
+  "ui.95273": {
+   "ar": "لما تبقى «نعم» العميل يقدر يطلب آجل أو قسط. القرار للستاف بس، ومش بيظهر للعميل في أي شاشة.",
+   "en": "When it is «yes» the client can request credit or instalments. The decision is for staff only, and it does not show to the client on any screen.",
+   "src": "ui"
+  },
+  "ui.95274": {
+   "ar": "لماذا العملية تحت المراجعة؟",
+   "en": "Why is the operation under review?",
+   "src": "ui"
+  },
+  "ui.95275": {
+   "ar": "لمتابعة الرحلة: ${location.host} — رقم الرحلة ${o.code}",
+   "en": "To follow the trip: ${location.host} — trip number ${o.code}",
+   "src": "ui"
+  },
+  "ui.95276": {
+   "ar": "لنقل المركبات بالعدد.",
+   "en": "For moving vehicles by count.",
+   "src": "ui"
+  },
+  "ui.95277": {
+   "ar": "لو البريد ده مسجل عندنا هيوصلك كود من 6 أرقام صالح 5 دقايق. لو ما وصلكش، اتأكد من البريد أو كلّم الشركة.",
+   "en": "If this email is registered with us, a 6-digit code valid for 5 minutes will reach you. If it does not arrive, check the email or contact the company.",
+   "src": "ui"
+  },
+  "ui.95278": {
+   "ar": "لو التصريح مسؤوليتك، بنكتب كده. ولو محتاج مننا ترتيب، بنكتبه بند منفصل في العرض.",
+   "en": "If the permit is your responsibility, we write it that way. And if you need us to arrange it, we write it as a separate item in the offer.",
+   "src": "ui"
+  },
+  "ui.95279": {
+   "ar": "لو الجهة عميل مسجّل عندنا. بلازمتها عشان التحويل لعقد وطلبات بعد الفوز.",
+   "en": "If the party is a client registered with us. It is required for converting to a contract and requests after winning.",
+   "src": "ui"
+  },
+  "ui.95280": {
+   "ar": "لو الحمولة أكبر من حد العربية، بنقسّمها على أكتر من عربية وبتتكتب في العرض بالعدد.",
+   "en": "If the load is larger than the vehicle's limit, we split it over more than one vehicle and it is written in the offer by count.",
+   "src": "ui"
+  },
+  "ui.95281": {
+   "ar": "لو الحمولة فوق الحد المسموح؟",
+   "en": "What if the load is over the allowed limit?",
+   "src": "ui"
+  },
+  "ui.95282": {
+   "ar": "لو الخط مش متسعّر قبل كده، بنحسبه من المسافة والوزن ونوع العربية، وبيرجعلك عرض مكتوب. مفيش سعر بيتقال على التليفون وبيتغير بعد كده.",
+   "en": "If the route was not priced before, we calculate it from the distance, the weight and the vehicle type, and a written offer comes back to you. No price is said on the phone and changed afterwards.",
+   "src": "ui"
+  },
+  "ui.95283": {
+   "ar": "لو الشريك مسجل كطرف (عميل/مورد/بروكر) اربطه هنا — منه بيتحسب أداء الشريك وتبادل البيانات.",
+   "en": "If the partner is registered as a party (client/supplier/broker) link them here — the partner's performance and the data exchange are calculated from it.",
+   "src": "ui"
+  },
+  "ui.95284": {
+   "ar": "لو المستلم طلب مكان تاني بعد ما الشحنة اتحركت، ابعت الطلب. الشركة هتسعّره وتوافق قبل ما الوجهة تتغير، والفرق بيظهر في حساب الرحلة.",
+   "en": "If the recipient asked for another place after the shipment moved, send the request. The company prices it and approves it before the destination changes, and the difference shows in the trip account.",
+   "src": "ui"
+  },
+  "ui.95285": {
+   "ar": "لو بتشحن بشكل متكرر، املا البيانات دي وهنكلّمك على نفس الرقم.",
+   "en": "If you ship regularly, fill in these details and we will contact you on the same number.",
+   "src": "ui"
+  },
+  "ui.95286": {
+   "ar": "لو حصلت مشكلة؟",
+   "en": "If a problem happens?",
+   "src": "ui"
+  },
+  "ui.95287": {
+   "ar": "لوحة الأرقام الرئيسية في ديزل (العمليات والمالية والـ CRM) حسب صلاحيات حسابك.",
+   "en": "The main figures dashboard in Diziel (operations, finance and the CRM) according to your account's permissions.",
+   "src": "ui"
+  },
+  "ui.95288": {
+   "ar": "لوحة التنبيهات",
+   "en": "The alerts panel",
+   "src": "ui"
+  },
+  "ui.95289": {
+   "ar": "لوحة الرأس موجودة بالفعل (${dup.code})",
+   "en": "The header panel already exists (${dup.code})",
+   "src": "ui"
+  },
+  "ui.95290": {
+   "ar": "لوحة عمليات لحظية",
+   "en": "A live operations board",
+   "src": "ui"
+  },
+  "ui.95291": {
+   "ar": "ليس أمرًا معروفًا — أقرب شيء لدي",
+   "en": "Not a known command — the closest thing I have",
+   "src": "ui"
+  },
+  "ui.95292": {
+   "ar": "ليس شات فقط — كل شيء يتحول إلى قرار برقم، والقرار يُنفّذ ويُسجل.",
+   "en": "Not just a chat — everything turns into a decision with a number, and the decision is carried out and recorded.",
+   "src": "ui"
+  },
+  "ui.95293": {
+   "ar": "لينك أو مرجع المراجعة",
+   "en": "The review link or reference",
+   "src": "ui"
+  },
+  "ui.95294": {
+   "ar": "لينك الدخول ظاهر في شاشة الموظف",
+   "en": "The sign-in link shows on the employee screen",
+   "src": "ui"
+  },
+  "ui.95295": {
+   "ar": "لينك المشاركة اتنسخ — ابعته لزميلك",
+   "en": "The sharing link was copied — send it to your colleague",
    "src": "ui"
   }
  }
