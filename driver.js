@@ -319,6 +319,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       // قرار محمد ٢٠٢٦-١٢-٢٣: الإقرار بيتسجل بس لما السواق يشوف النص ويأكده في الشاشة —
       // نسخة النص + بصمتها لازم ييجوا من الشاشة، وبنرفض قبل أي كتابة لو مش مطابقين.
       const _ackTx = (b.ack_text_version || b.ack_text_hash) ? require('./custodyack').checkAckText({ version: b.ack_text_version, hash: b.ack_text_hash }) : null;
+      // WEB-CUSTODY-ACK-MISSING-TEXT-VERSION-HASH: لو الشاشة بعتت من غير نسخة النص، الإقرار مايتسجلش
+      // وده مش بيبان للسواق. بنسجّله في التدقيق كمراقبة (مش منع) عشان أي عميل بيبعت ناقص يبان بالاسم.
+      if (!_ackTx) { try { D.audit(u.username, 'custody_ack_text_missing', 'operations', o.code, { stage, from: 'driver/custody-confirm' }); } catch (e) {} }
       const _at = D.now();
       list.push({ stage, at: _at, note, by: u.username, text_version: _ackTx ? _ackTx.version : null, text_hash: _ackTx ? _ackTx.hash : null });
       let _ack = null; let stage9 = false;

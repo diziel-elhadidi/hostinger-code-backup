@@ -14632,7 +14632,47 @@ function custConfirmedNow(t) {
   if (g.required === false) return true;   // مفيش عهدة مطلوبة على النقلة → مفيش حاجة تتأكد
   return !!g.ok;
 }
-async function drvCustConfirm(t, quiet) { try { await api('driver/custody-confirm', { method: 'POST', body: { code: t.code, stage: 'قبل التحرك' } }); if (!quiet) { toast('تم تأكيد استلام العهدة'); driverApp(); } return true; } catch (e) { fail(e); return false; } }
+// WEB-CUSTODY-ACK-MISSING-TEXT-VERSION-HASH (٢٨ ديسمبر ٢٠٢٦) — شيت إقرار العهدة في شاشة السواق.
+// قرار محمد (٢٣ ديسمبر): مفيش إقرار من غير ما السواق يقرأ النص ويأكده. الشاشة كانت بتسجّل التأكيد من
+// غير نسخة النص وبصمتها، والسيرفر مايسجّلش الإقرار من غيرهم ⇒ السواق يشوف «تم» والبوابة تفضل مقفولة.
+// الشيت: النص بالحرف + ☐ «أقررت بما سبق» + «استلمت — بعد التحميل»، والبصمة بتتحسب في المتصفح من نفس
+// النص المعروض، والنسخة والبصمة بيتبعتوا للسيرفر مع التأكيد، والرد لازم يقول إن الإقرار اتسجل.
+let drvCustAckAfter = null;
+function drvSha256(str) {
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(str))).then((b) => Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join(''));
+}
+function drvCustAckSheet(t) {
+  const info = (t && t.custody_ack_text) || null;
+  const text = String((info && info.text) || '');
+  const after = drvCustAckAfter; drvCustAckAfter = null;
+  let fin = null;
+  const pTxt = h('div', { dir: 'rtl', style: 'white-space:pre-wrap;max-height:46vh;overflow:auto;background:#F2F6FA;border-radius:8px;padding:10px;font-size:13px;line-height:1.8' });
+  pTxt.textContent = text;
+  const chk = h('input', { type: 'checkbox' });
+  const err = h('div', { class: 'err' });
+  const go = h('button', { class: 'btn gold', onclick: async () => {
+    err.textContent = '';
+    if (!info || !info.version) { err.textContent = 'نص الإقرار مش متاح — افتح الشاشة تاني'; return; }
+    if (!chk.checked) { err.textContent = 'لازم تأكد إنك أقررت بما سبق'; return; }
+    const hash = await drvSha256(text);
+    if (hash !== info.hash) { err.textContent = 'نص الإقرار اتغيّر — افتح الشاشة تاني واقرأ النص الحالي'; return; }
+    go.disabled = true;
+    try {
+      const r = await api('driver/custody-confirm', { method: 'POST', body: { code: t.code, stage: 'بعد التحميل', ack_text_version: info && info.version, ack_text_hash: hash } });
+      if (r && r.custody_ack_recorded === false) { err.textContent = 'الإقرار ماتسجّلش — افتح الشاشة تاني'; return; }
+      if (fin) fin(true);
+      toast('تم تسجيل إقرار استلام العهدة');
+      if (typeof after === 'function') after(); else driverApp();
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    finally { go.disabled = false; }
+  } }, 'استلمت — بعد التحميل');
+  return dialog((f) => { fin = f; return h('div', { class: 'modal dlg-box', role: 'dialog', 'aria-modal': 'true' },
+    h('p', { class: 'dlg-msg' }, 'إقرار استلام العهدة — اقرأ النص كامل قبل التأكيد:'),
+    pTxt,
+    h('label', { class: 'dlg-msg', style: 'display:flex;align-items:center;gap:8px;margin:10px 0 0' }, chk, h('span', {}, 'أقررت بما سبق')),
+    h('div', { class: 'actions' }, go, h('button', { class: 'btn ghost', onclick: () => { if (fin) fin(null); } }, 'رجوع')),
+    err); });
+}
 // ---- ربط السائق بالشاحنة (p54h38): الزر في الصفحة الرئيسية، والطلب بيستنى موافقة صاحب الشاحنة ----
 function drvLinkPanel() {
   const tp = (x) => [x.head_plate || x.code, x.type, x.tons ? x.tons + ' طن' : '', x.region].filter(Boolean).join(' • ');
@@ -14795,7 +14835,7 @@ function drawDriver() {
             : h('div', { class: 'drv-share' }, h('button', { class: 'btn big go', onclick: drvStart }, icon(IC.pin, 24), h('span', {}, 'ابدأ مشاركة الموقع')), h('small', { class: 'muted' }, 'الشركة والعميل سيتابعان مكان الشاحنة في هذه الرحلة فقط.')),
           (t.accept && t.accept.can_act) ? driverAcceptBox(t) : (t.accept && t.accept.state === 'pending_owner') ? h('div', { class: 'asst-chk warn' }, 'الرحلة لا تزال بانتظار موافقة المالك — هتوصلك لما يوافق.') : null,
           t.waiting_client ? h('div', { class: 'asst-chk warn' }, 'الرحلة بانتظار موافقة العميل على الشاحنة. ستتمكن من البدء بمجرد موافقته.') : null,
-          (!t.waiting_client && t.custody_required && !custConfirmedNow(t) && ['جاري التنفيذ', 'تم التحميل'].includes(t.status)) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #C8861A' }, h('div', { class: 'asst-chk warn' }, 'هذه الرحلة فيها عهدة. أكّد استلامها قبل التحرك.'), h('button', { class: 'btn big', onclick: () => drvCustConfirm(t) }, 'أكدت استلام العهدة')) : null,
+          (!t.waiting_client && t.custody_required && !custConfirmedNow(t) && ['جاري التنفيذ', 'تم التحميل'].includes(t.status)) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #C8861A' }, h('div', { class: 'asst-chk warn' }, 'هذه الرحلة فيها عهدة. أكّد استلامها قبل التحرك.'), h('button', { class: 'btn big', onclick: () => drvCustAckSheet(t) }, 'أكدت استلام العهدة')) : null,
           (!t.waiting_client && t.custody_required && custConfirmedNow(t)) ? h('div', { class: 'asst-chk ok' }, 'تم تأكيد استلام العهدة.') : null,
           (t.can_load_photo || t.load_photos > 0) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #1f6feb' },
             h('div', { class: 'asst-chk' + (t.load_photos > 0 ? ' ok' : ' warn') }, t.load_photos > 0 ? ('صور التحميل: ' + t.load_photos + ' — إثبات التحميل متسجل.') : 'لا توجد صورة تحميل بعد. ارفع صورة واحدة على الأقل قبل «في الطريق».'),
@@ -14808,7 +14848,7 @@ function drawDriver() {
             h('div', { class: 'asst-chk' + (t.pod > 0 ? ' ok' : ' warn') }, t.pod > 0 ? ('إثبات التسليم مرفوع (' + t.pod + ' صورة) — يمكنك تأكيد التسليم.') : 'قبل تأكيد التسليم يجب رفع صورة إيصال العميل الموقع.'),
             podButton(t),
             h('button', { class: 'btn ghost sm', onclick: () => { location.hash = '#/pod'; } }, 'افتح شاشة إثبات التسليم')) : null,
-          (!t.waiting_client && nx) ? h('button', { class: 'btn big gold', onclick: async () => { if (!await askConfirm(nx[1])) return; try { await api('driver/status', { method: 'POST', body: { to: t.next } }); toast('تم التحديث'); if (t.next === 'تم التسليم') drvStop(false); driverApp(); } catch (e) { if (e && e.data && e.data.need_custody_confirm) { if (await askConfirm(e.message, 'أكدت استلام العهدة')) { if (await drvCustConfirm(t, true)) { try { await api('driver/status', { method: 'POST', body: { to: t.next } }); toast('تم التحديث'); } catch (e2) { fail(e2); } } } driverApp(); return; } fail(e); driverApp(); } } }, nx[0]) : null,
+          (!t.waiting_client && nx) ? h('button', { class: 'btn big gold', onclick: async () => { if (!await askConfirm(nx[1])) return; try { await api('driver/status', { method: 'POST', body: { to: t.next } }); toast('تم التحديث'); if (t.next === 'تم التسليم') drvStop(false); driverApp(); } catch (e) { if (e && e.data && e.data.need_custody_confirm) { if (await askConfirm(e.message, 'أكدت استلام العهدة')) { drvCustAckAfter = async () => { try { await api('driver/status', { method: 'POST', body: { to: t.next } }); toast('تم التحديث'); } catch (e2) { fail(e2); } driverApp(); }; drvCustAckSheet(t); } driverApp(); return; } fail(e); driverApp(); } } }, nx[0]) : null,
           h('button', { class: 'btn ghost', onclick: async () => { const why = await askText('اكتب ما حدث (عطل في الشاحنة أو حادث) — سيرى التشغيل البلاغ فورًا:', '', { required: true, ok: 'أرسل البلاغ' }); if (why === null) return; try { const r = await api('driver/incident', { method: 'POST', body: { type: 'عطل أو حادث', details: why } }); toast('تم إرسال البلاغ' + (r && r.code ? ' — ' + r.code : '')); } catch (e) { toast(e.message, true); } } }, 'بلّغ عن عطل أو حادث'),   /* 2026-12-09 (D34) */
           t.to_place ? h('a', { class: 'btn ghost', href: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(t.to_place), target: '_blank', rel: 'noopener' }, 'افتح الوجهة في خرائط جوجل') : null)
         : h('div', { class: 'panel', style: 'text-align:center' }, h('h3', { style: 'margin:6px 0' }, 'لا توجد رحلة جارية الآن'), h('div', { class: 'muted' }, 'أول ما الشركة تسجّل لك رحلة وتعتمدها هتظهر هنا.'), h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: () => driverApp() }, 'تحديث')),
