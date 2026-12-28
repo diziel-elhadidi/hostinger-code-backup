@@ -18822,5 +18822,16 @@ window.I18N_EN={
   " · ملغى {v}":" · voided {v}",
   "سبب إلغاء الإشعار {code} (مطلوب):":"Reason for voiding note {code} (required):",
   "اعتماد الإيصال {no} — {who} — {amt}؟":"Approve receipt {no} — {who} — {amt}?",
-  "مستني اعتماد: {n}":"Awaiting approval: {n}"
+  "مستني اعتماد: {n}":"Awaiting approval: {n}",
+  "فيه {n} صف تجريبي مخفي —":"There are {n} hidden test rows —",
+  "حالة الصيانة — {code}":"Maintenance status — {code}",
+  "العداد الحالي: {odo}":"Current odometer: {odo}",
+  "{n} كم":"{n} km",
+  " · مستحق: {v}":" · due: {v}",
+  "كل {km} · آخر {last} · {d}":"Every {km} · last {last} · {d}",
+  "الجاية {km}":"Next {km}",
+  "تسجيل صيانة — {code}":"Log maintenance — {code}",
+  "العداد: {odo}":"Odometer: {odo}",
+  "أمر {code} — {truck} · {st}":"Order {code} — {truck} · {st}",
+  "النوع: {k} · الورشة: {v} · العداد: {o}":"Type: {k} · Workshop: {v} · Odometer: {o}"
 };

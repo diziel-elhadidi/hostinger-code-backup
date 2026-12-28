@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93408,
+   "ui": 93419,
    "enum": 1
   },
   "counts": {
-   "total": 19010,
+   "total": 19021,
    "error": 2084,
-   "ui": 16642,
+   "ui": 16653,
    "enum": 148
   }
  },
@@ -95241,6 +95241,61 @@
   "ui.93407": {
    "ar": "مستني اعتماد: {n}",
    "en": "Awaiting approval: {n}",
+   "src": "ui"
+  },
+  "ui.93408": {
+   "ar": "فيه {n} صف تجريبي مخفي —",
+   "en": "There are {n} hidden test rows —",
+   "src": "ui"
+  },
+  "ui.93409": {
+   "ar": "حالة الصيانة — {code}",
+   "en": "Maintenance status — {code}",
+   "src": "ui"
+  },
+  "ui.93410": {
+   "ar": "العداد الحالي: {odo}",
+   "en": "Current odometer: {odo}",
+   "src": "ui"
+  },
+  "ui.93411": {
+   "ar": "{n} كم",
+   "en": "{n} km",
+   "src": "ui"
+  },
+  "ui.93412": {
+   "ar": " · مستحق: {v}",
+   "en": " · due: {v}",
+   "src": "ui"
+  },
+  "ui.93413": {
+   "ar": "كل {km} · آخر {last} · {d}",
+   "en": "Every {km} · last {last} · {d}",
+   "src": "ui"
+  },
+  "ui.93414": {
+   "ar": "الجاية {km}",
+   "en": "Next {km}",
+   "src": "ui"
+  },
+  "ui.93415": {
+   "ar": "تسجيل صيانة — {code}",
+   "en": "Log maintenance — {code}",
+   "src": "ui"
+  },
+  "ui.93416": {
+   "ar": "العداد: {odo}",
+   "en": "Odometer: {odo}",
+   "src": "ui"
+  },
+  "ui.93417": {
+   "ar": "أمر {code} — {truck} · {st}",
+   "en": "Order {code} — {truck} · {st}",
+   "src": "ui"
+  },
+  "ui.93418": {
+   "ar": "النوع: {k} · الورشة: {v} · العداد: {o}",
+   "en": "Type: {k} · Workshop: {v} · Odometer: {o}",
    "src": "ui"
   }
  }

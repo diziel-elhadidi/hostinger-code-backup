@@ -1,13 +1,13 @@
 {
- "generated_at": "2026-12-28T16:15:30.985Z",
+ "generated_at": "2026-12-28T16:16:35.786Z",
  "files": 81,
  "distinct_arabic_strings": 13691,
- "complete": 11876,
- "split": 1815,
+ "complete": 11886,
+ "split": 1805,
  "by_kind": {
   "lead_punct": 392,
-  "trail_space": 1361,
-  "trail_punct": 62
+  "trail_space": 1350,
+  "trail_punct": 63
  },
  "entries": [
   {
@@ -277,14 +277,8 @@
   {
    "file": "public/app.js",
    "line": 77,
-   "kind": "trail_space",
-   "text": "فيه "
-  },
-  {
-   "file": "public/app.js",
-   "line": 77,
-   "kind": "trail_space",
-   "text": " صف تجريبي مخفي — "
+   "kind": "trail_punct",
+   "text": "فيه {n} صف تجريبي مخفي —"
   },
   {
    "file": "public/app.js",
@@ -804,81 +798,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 2057,
-   "kind": "trail_space",
-   "text": "حالة الصيانة — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2058,
-   "kind": "trail_space",
-   "text": "العداد الحالي: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2058,
-   "kind": "trail_space",
-   "text": " · مستحق: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2062,
-   "kind": "trail_space",
-   "text": "كل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2062,
-   "kind": "trail_space",
-   "text": " · آخر "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2064,
-   "kind": "trail_space",
-   "text": "الجاية "
-  },
-  {
-   "file": "public/app.js",
    "line": 2071,
    "kind": "lead_punct",
    "text": " — كل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2084,
-   "kind": "trail_space",
-   "text": "تسجيل صيانة — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2102,
-   "kind": "trail_space",
-   "text": "العداد: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2168,
-   "kind": "trail_space",
-   "text": "أمر "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2170,
-   "kind": "trail_space",
-   "text": "النوع: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2170,
-   "kind": "trail_space",
-   "text": " · الورشة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2170,
-   "kind": "trail_space",
-   "text": " · العداد: "
   },
   {
    "file": "public/app.js",
@@ -2841,6 +2763,12 @@
    "line": 5700,
    "kind": "trail_space",
    "text": "أدوار متوقفة: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 5702,
+   "kind": "trail_space",
+   "text": "كل "
   },
   {
    "file": "public/app.js",
@@ -7268,6 +7196,12 @@
    "file": "public/app.js",
    "line": 15788,
    "kind": "trail_space",
+   "text": "النوع: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 15788,
+   "kind": "trail_space",
    "text": " · الكود: "
   },
   {
@@ -8013,6 +7947,12 @@
    "line": 18981,
    "kind": "trail_space",
    "text": " · البيئة: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 19034,
+   "kind": "trail_space",
+   "text": "فيه "
   },
   {
    "file": "public/app.js",
