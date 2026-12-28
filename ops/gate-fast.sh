@@ -39,6 +39,30 @@ STARTED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 T0=$(date +%s)
 TMPD="$(mktemp -d /tmp/gf-XXXXXX)"
 export TMPD
+
+# ---------- تنضيف مخرجات الران (GATE-LEAVES-DRILL-DIRS، أمر main ٢٨ ديسمبر) ----------
+# قفل: التنضيف بيحصل بس لو إحنا الران الوحيد على الدومين (flock)
+exec 9>"$DRILL_ROOT/.gate-fast.lock" 2>/dev/null || true
+GATE_LOCK=0
+if flock -n 9 2>/dev/null; then GATE_LOCK=1; fi
+for _d in "$DRILL_ROOT"/restore-drill-*/ "$DRILL_ROOT"/gate-*/; do [ -d "$_d" ] && printf "%s\n" "$_d"; done > "$TMPD/artifacts_before"
+cleanup_artifacts() {
+  local rc=$?
+  trap - EXIT
+  if [ "${GATE_LOCK:-0}" = 1 ] && [ -f "$TMPD/artifacts_before" ]; then
+    for _d in "$DRILL_ROOT"/restore-drill-*/ "$DRILL_ROOT"/gate-*/; do
+      [ -d "$_d" ] || continue
+      grep -qxF "$_d" "$TMPD/artifacts_before" 2>/dev/null && continue
+      rm -rf -- "$_d" 2>/dev/null || true
+    done
+    echo "GATE_CLEANUP=done"
+  else
+    echo "GATE_CLEANUP=skipped_other_run"
+  fi
+  [ -d "$TMPD" ] && rm -rf -- "$TMPD" 2>/dev/null || true
+  exit $rc
+}
+trap cleanup_artifacts EXIT
 git status --porcelain 2>/dev/null | sed 's/^...//' | sort > "$TMPD/dirty_before"
 DIRTY_BEFORE=$(wc -l < "$TMPD/dirty_before")
 
