@@ -2591,13 +2591,13 @@ function incidentActionsBox(row) {
     h('div', { class: 'bar', style: 'align-items:center;gap:8px;flex-wrap:wrap' }, h('b', {}, 'إجراءات الحادث'), h('span', { class: 'sp' })),
     h('p', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' }, 'أمر الصيانة للتشغيل، وقيد المطالبة للحسابات. قيد المطالبة بيتعمل «بانتظار الاعتماد» — مايدخلش كشف لحد ما محاسب تاني يعتمده.'),
     canMaint ? h('div', { class: 'bar', style: 'gap:6px;flex-wrap:wrap' }, truckIn, h('button', { class: 'btn sm', onclick: async () => {
-      try { const r = await api('maint-orders/from-incident/' + encodeURIComponent(row.code), { method: 'POST', body: truckIn.value.trim() ? { truck: truckIn.value.trim() } : {} }); toast('أمر صيانة ' + r.code + ' على العربية ' + r.truck); truckIn.value = ''; } catch (e) { toast(tr(e.message), true); }
+      try { const r = await api('maint-orders/from-incident/' + encodeURIComponent(row.code), { method: 'POST', body: truckIn.value.trim() ? { truck: truckIn.value.trim() } : {} }); toast(trf('أمر صيانة {code} على العربية {truck}', { code: r.code, truck: r.truck })); truckIn.value = ''; } catch (e) { toast(tr(e.message), true); }
     } }, 'أمر صيانة')) : null,
     canClaim ? h('div', { class: 'bar', style: 'gap:6px;flex-wrap:wrap;margin-top:6px' }, typeSel, h('button', { class: 'btn sm', onclick: async () => {
       if (!typeSel.value) return toast('اختار نوع الحركة الأول', true);
-      try { const r = await api('incidents/' + encodeURIComponent(row.code) + '/claim', { method: 'POST', body: { type: typeSel.value } }); toast('اتقيدت المطالبة ' + r.ledger + ' بانتظار اعتماد الحسابات'); typeSel.value = ''; } catch (e) { toast(tr(e.message), true); }
+      try { const r = await api('incidents/' + encodeURIComponent(row.code) + '/claim', { method: 'POST', body: { type: typeSel.value } }); toast(trf('اتقيدت المطالبة {no} بانتظار اعتماد الحسابات', { no: r.ledger })); typeSel.value = ''; } catch (e) { toast(tr(e.message), true); }
     } }, 'قيد مطالبة في الحسابات')) : null,
-    row.claim_ledger ? h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'المطالبة متقيدة في الحسابات: ' + row.claim_ledger) : null);
+    row.claim_ledger ? h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, trf('المطالبة متقيدة في الحسابات: {v}', { v: row.claim_ledger })) : null);
   return box;
 }
 function axleWarnBox(row) { if (!row || !row.truck) return null; const tons = row.tons != null && row.tons !== '' ? row.tons : row.load_weight; return axleLine(row.truck, tons); }
@@ -2613,9 +2613,9 @@ async function pageAxleLoads(main) {
   const PR = d.params || {}; const pv = (k, dv) => (PR[k] && PR[k].value != null ? PR[k].value : dv); const psrc = (k) => (PR[k] ? (PR[k].source || '') + ' · ' + (PR[k].read_at || '') : '');
   const bands = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'حدود الزيادة والعقوبة'),
     h('ul', { style: 'margin:4px 0;padding-inline-start:18px' },
-      h('li', {}, 'السماح: ' + pv('grace_pct', 5) + '% — بدون رسوم. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('grace_pct'))),
+      h('li', {}, trf('السماح: {p}% — بدون رسوم. ', { p: pv('grace_pct', 5) }), h('small', { class: 'muted', dir: 'ltr' }, psrc('grace_pct'))),
       h('li', {}, 'لحد ' + pv('allow_pct', 30) + '% فوق الحد القانوني — ' + pv('fine_egp_per_ton', 35) + ' جنيه على كل طن زيادة من أول طن (شاملة الضريبة). ', h('small', { class: 'muted', dir: 'ltr' }, psrc('fine_egp_per_ton'))),
-      h('li', {}, 'فوق ' + pv('block_pct', 30) + '% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ', h('small', { class: 'muted', dir: 'ltr' }, psrc('block_pct'))),
+      h('li', {}, trf('فوق {p}% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ', { p: pv('block_pct', 30) }), h('small', { class: 'muted', dir: 'ltr' }, psrc('block_pct'))),
       h('li', {}, 'أساس الغرامة: ', h('select', { 'aria-label': 'أساس حساب الغرامة', onchange: async (ev) => { try { await api('settings', { method: 'PUT', body: { fine_base_mode: ev.target.value } }); toast('أساس الغرامة اتظبط'); } catch (e) { toast(tr(e.message), true); } } },
         h('option', { value: 'over_legal', selected: (d.fine_base_mode || 'over_legal') === 'over_legal' ? '' : null }, 'من أول طن فوق الحد القانوني'),
         h('option', { value: 'over_grace', selected: (d.fine_base_mode || '') === 'over_grace' ? '' : null }, 'من أول طن فوق السماح المجاني')),
@@ -2634,7 +2634,7 @@ async function pageAxleLoads(main) {
     h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:6px' }, gateSel('axleload_gate_mode', 'بوابة الحمولة على النقلة', _gmode('axleload')), gateSel('axleweigh_gate_mode', 'بوابة وزن الميزان', _gmode('axleweigh'))),
     h('p', { class: 'muted', style: 'margin-top:6px' }, 'للمالك والأدمن فقط. كل تغيير بيتسجل في التدقيق بالقيمة قبل وبعد.'));
   const axDefList = (d.trucks_using_default || []);
-  const axSrcTxt = (t) => (t.limit_source === 'settings' ? 'حد من الإعدادات: ' + t.limit_ton + ' طن' : t.limit_source === 'derived' ? 'حد مشتق من ' + t.axles + ' محاور: ' + t.limit_ton + ' طن' : 'عدد المحاور مش مسجل — مفيش حد');
+  const axSrcTxt = (t) => (t.limit_source === 'settings' ? trf('حد من الإعدادات: {t} طن', { t: t.limit_ton }) : t.limit_source === 'derived' ? trf('حد مشتق من {a} محاور: {t} طن', { a: t.axles, t: t.limit_ton }) : 'عدد المحاور مش مسجل — مفيش حد');
   const axDefBox = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'عربيات ملهاش تكوين محاور (' + (d.trucks_using_default_count != null ? d.trucks_using_default_count : axDefList.length) + ')'),
     h('p', { class: 'muted' }, 'الحد القانوني في مصر على المحور مش رقم واحد: المفرد الأمامي ٧ طن · المفرد الخلفي ١٣ · المزدوج الضيق ٢٠ · الثلاثي الضيق ٣٠ (هيئة الطرق والكباري — garb.gov.eg/PermissibleLoads.aspx، قراءة ٢٠٢٦-١٢-٢١). فالعربية اللي ملهاش تكوين محاور بيتحسب لها حد من عدد محاورها؛ ولو عدد المحاور نفسه مش مسجل، مفيش حد ومفيش تخمين. ولو المالك حدد رقم افتراضي من الإعدادات، رقمه هو اللي يمشي. كله تحذير مسجّل في التدقيق — مش رفض.'),
     axDefList.length

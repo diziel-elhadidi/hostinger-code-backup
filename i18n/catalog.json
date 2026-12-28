@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93538,
+   "ui": 93545,
    "enum": 1
   },
   "counts": {
-   "total": 19140,
+   "total": 19147,
    "error": 2084,
-   "ui": 16772,
+   "ui": 16779,
    "enum": 148
   }
  },
@@ -95891,6 +95891,41 @@
   "ui.93537": {
    "ar": " · اتخطرت {d}",
    "en": " · notified {d}",
+   "src": "ui"
+  },
+  "ui.93538": {
+   "ar": "أمر صيانة {code} على العربية {truck}",
+   "en": "Maintenance order {code} on truck {truck}",
+   "src": "ui"
+  },
+  "ui.93539": {
+   "ar": "اتقيدت المطالبة {no} بانتظار اعتماد الحسابات",
+   "en": "Claim {no} recorded, awaiting accounts approval",
+   "src": "ui"
+  },
+  "ui.93540": {
+   "ar": "المطالبة متقيدة في الحسابات: {v}",
+   "en": "Claim recorded in accounts: {v}",
+   "src": "ui"
+  },
+  "ui.93541": {
+   "ar": "السماح: {p}% — بدون رسوم. ",
+   "en": "Allowance: {p}% — no fees. ",
+   "src": "ui"
+  },
+  "ui.93542": {
+   "ar": "فوق {p}% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ",
+   "en": "Above {p}% — traffic law violation 50–200 EGP + banned from bridges. ",
+   "src": "ui"
+  },
+  "ui.93543": {
+   "ar": "حد من الإعدادات: {t} طن",
+   "en": "Limit from settings: {t} tons",
+   "src": "ui"
+  },
+  "ui.93544": {
+   "ar": "حد مشتق من {a} محاور: {t} طن",
+   "en": "Limit derived from {a} axles: {t} tons",
    "src": "ui"
   }
  }
