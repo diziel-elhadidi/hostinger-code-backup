@@ -933,10 +933,52 @@ function agentTermsOf(partyCode) {
 }
 function context(u) { const c = K.computeAll(); let _ap = u.party; let _role = null; try { const _PR = require('./partyroles'); _ap = _PR.activeParty(u) || u.party; _role = _PR.activeRole(u); } catch (e) {} const p = c.maps.par.get(_ap); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } return { c, p, kind: kindOf(p), role: _role || kindOf(p), perms: permsOf(u, _role) }; }
 
-function home(u) {
+// 2684 CLIENT-HOME-TRACKING-SCOPE (قرار محمد ٢٨ ديسمبر): التتبع في الشاشة الرئيسية للعميل —
+// نطاق تلاتة (عربية / طلب / الكل) + **٥ حالات** للتتبع. القراءة من `track.live` (نفس مصدر الخريطة)
+// وحالة النقلة من نفس مصدر باقي الشاشات. مفيش لوحة عربية قبل «تم الاتفاق»، ومفيش تليفون سواق.
+const TRACK_STATES = {
+  live: 'إشارة حية',
+  stale: 'إشارة قديمة',
+  no_signal: 'مفيش إشارة',
+  not_started: 'لسه ما بدأتش',
+  finished: 'خلصت',
+};
+const TRACK_SCOPES = ['truck', 'request', 'all'];
+function clientHomeTracking(c, partyCode, opts) {
+  const x = opts || {};
+  const scope = TRACK_SCOPES.includes(String(x.scope)) ? String(x.scope) : 'all';
+  const want = String(x.code || '').trim().toUpperCase();
+  const ops = mineOps(c, partyCode, 'client');
+  const counts = { live: 0, stale: 0, no_signal: 0, not_started: 0, finished: 0 };
+  const items = [];
+  for (const o of ops) {
+    const of_ = (c && c.maps && c.maps.off.get(o.offer)) || {};
+    const agreed = String(of_.status || '') === STG.OFFER_AGREED;
+    const plate = agreed && o.truck ? ((c.maps.trk.get(String(o.truck)) || {}).head_plate || null) : null;   // RADAR-PLATE-HIDDEN-UNTIL-AGREED
+    const isActive = ACTIVE.includes(String(o.status || ''));
+    let st = 'finished';
+    if (isActive) {
+      let lv = null; try { lv = TR.live(o.code, true); } catch (e) { lv = null; }
+      if (!lv) st = (o.driver || o.truck || o.accept_state) ? 'no_signal' : 'not_started';
+      else st = (lv.state === 'live') ? 'live' : 'stale';
+    }
+    // النطاق: عربية = عربية محددة · طلب = طلب محدد · الكل = كل النقلات
+    if (scope === 'truck' && want && String(o.truck || '').toUpperCase() !== want) continue;
+    if (scope === 'request' && want && String(o.offer || '').toUpperCase() !== want) continue;
+    counts[st] = (counts[st] || 0) + 1;
+    const it = { code: o.code, offer: o.offer || null, state: st, state_label: TRACK_STATES[st], truck_plate: plate };
+    if (st === 'live' || st === 'stale') { try { const lv = TR.live(o.code, true); if (lv) { it.lat = lv.lat; it.lng = lv.lng; it.at = lv.at; it.age_min = lv.age_min; } } catch (e) { } }
+    items.push(it);
+  }
+  const order = ['live', 'stale', 'no_signal', 'not_started', 'finished'];
+  const state = order.find((k) => counts[k] > 0) || 'not_started';
+  return { scope, scopes: TRACK_SCOPES, states: order.map((k) => ({ key: k, label: TRACK_STATES[k] })), state, state_label: TRACK_STATES[state], counts, items: items.slice(0, 100) };
+}
+function home(u, q) {
   const x = context(u); if (!x) return null; const { c, p, kind, perms } = x; const S = c.S; const _scope = projectScopeOf(u); const ops = scopeOps(c, u, mineOps(c, p.code, kind)); const month = c.today.slice(0, 7); const mineTruck = require('./linking').ownerTruckSet(p.code);
   const _RV = (() => { try { return require('./partyroles').view(u); } catch (e) { return { active_party: p.code, roles: [] }; } })();
   const out = { party: { code: p.code, name: p.name, name_en: (p.name_en || p.name || ''), type: p.type }, kind, party_role: x.role, role_label: (() => { try { return require('./partyroles').ROLE_LABELS[x.role] || null; } catch (e) { return null; } })(), active_party: _RV.active_party, roles: _RV.roles, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
+    tracking: (kind === 'client' ? (() => { try { return clientHomeTracking(c, p.code, { scope: q && q.get ? q.get('track_scope') : null, code: q && q.get ? q.get('track_code') : null }); } catch (e) { return null; } })() : undefined),
     summary: { total: ops.length, need_ok: kind === 'client' && perms.approve_truck ? ops.filter(o => require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok && o.client_ok !== STG.CLIENT_APPROVED).length : 0, active: ops.filter(o => ACTIVE.includes(o.status)).length, delivered_month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length, weight_alerts: ops.filter(o => o.weight_diff != null && o.weight_diff > 0).length },
     shipments: ops.slice(0, 150).map(o => { const s = shipment(c, o, kind, perms); if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } } return s; }) };   // 2026-12-08: خط سير كل عربية على خريطة العميل
   // 2026-12-15 (قرار محمد): إعدادات البيانة تبان في البوابة — التطبيق يعرضها من غير ما يكتبها بإيده
@@ -3057,7 +3099,7 @@ async function route(ctx) {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Content-Disposition': `attachment; filename="diziel-data-${encodeURIComponent(x.p.code)}-${D.now().slice(0, 10)}.json"`, 'Cache-Control': 'private, no-store' });
       res.end(body); return true;
     }
-    if (p[1] === 'home') { const h = home(u); if (!h) throw noParty();
+    if (p[1] === 'home') { const _q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return null; } })(); const h = home(u, _q); if (!h) throw noParty();
       // 2651 CLIENT-NOTIF-ONLY-FOR-GAPS: النواقص والمستنيات بتتبعت **إشعار في الجرس** عند فتح الرئيسية.
       // مفيش كارت ولا تاب ليها — الحساب حي والمنع من التكرار جوه sweep.
       try { if (h.kind === 'client' && h.party && h.party.code) require('./notifbell').sweep(h.party.code); } catch (e) {}
