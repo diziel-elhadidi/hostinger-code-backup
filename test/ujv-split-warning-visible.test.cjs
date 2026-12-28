@@ -29,14 +29,14 @@ async function callGet(code) {
   assert.ok(_info >= 1, 'BELOW_SUPPLIER لسه متسجل كصف معلومات في اللوج — الفعلي ' + _info);
   assert.strictEqual(Number(r.payload.calc && r.payload.calc.diesel_net), 10770, 'التقسيم نفسه في نفس الرد: ديزل ١٠٧٧٠ — الفعلي ' + (r.payload.calc && r.payload.calc.diesel_net));
   // ٢) مورد ٥٦٠٠٠ ⇒ ديزل ٦٫٩٪ < ٨٪ ⇒ التحذير يظهر في نفس الرد والطلب بيكمل
-  trip('W2', 56000);
+  trip('W2', 58000);   // تصحيح main ٣:٣٠م: النصيب = الباقي + الإداري ⇒ ٥٨٠٠٠ هو اللي بينزل تحت ٨٪
   r = await callGet('OP-W2');
   assert.strictEqual(r.st, 200, 'الطلب بيكمل (مفيش منع) — الرد ' + r.st);
   const _d = (r.payload.warnings || []).find((w) => w.code === 'DIESEL_BELOW_MIN');
   assert.deepStrictEqual((r.payload.warnings || []).map((w) => w.code), ['DIESEL_BELOW_MIN'], 'تحذير واحد بس: DIESEL_BELOW_MIN — الفعلي ' + JSON.stringify((r.payload.warnings || []).map((w) => w.code)));
-  assert.strictEqual(Number(_d.dizel_take), 4270, 'نصيب ديزل ٤٢٧٠ في التحذير — الفعلي ' + _d.dizel_take);
+  assert.strictEqual(Number(_d.dizel_take), 4115, 'نصيب ديزل ٤٢٧٠ في التحذير — الفعلي ' + _d.dizel_take);
   assert.strictEqual(Number(_d.min_amount), 4920, 'الحد الأدنى ٤٩٢٠');
-  assert.strictEqual(Number(r.payload.calc && r.payload.calc.diesel_net), 4270, 'التقسيم نفسه جنب التحذير');
+  assert.strictEqual(Number(r.payload.calc && r.payload.calc.diesel_net), 2270, 'التقسيم نفسه جنب التحذير');
   // ٣) مين شاف التحذير متسجل
   const aud = D.db.prepare("SELECT * FROM audit WHERE action='split_warning_seen' ORDER BY id DESC LIMIT 1").get();
   assert.ok(aud, 'صف تدقيق split_warning_seen');
