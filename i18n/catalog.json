@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93983,
+   "ui": 93991,
    "enum": 1
   },
   "counts": {
-   "total": 19584,
+   "total": 19592,
    "error": 2084,
-   "ui": 17216,
+   "ui": 17224,
    "enum": 148
   }
  },
@@ -98111,6 +98111,46 @@
   "ui.93982": {
    "ar": "مفيش جداول مسموحة لك في التصدير",
    "en": "You have no tables allowed for export",
+   "src": "ui"
+  },
+  "ui.93983": {
+   "ar": "شروط الدفع",
+   "en": "Payment terms",
+   "src": "ui"
+  },
+  "ui.93984": {
+   "ar": "الشروط متاحة على السيرفر، ولو النص فاضي كلّم التشغيل.",
+   "en": "The terms are served from the server; if the text is empty, contact operations.",
+   "src": "ui"
+  },
+  "ui.93985": {
+   "ar": "قرأت شروط الدفع (إصدار {v1}) وموافق عليها.",
+   "en": "I have read the payment terms (version {v1}) and accept them.",
+   "src": "ui"
+  },
+  "ui.93986": {
+   "ar": "لازم توافق على شروط الدفع الأول",
+   "en": "You need to accept the payment terms first",
+   "src": "ui"
+  },
+  "ui.93987": {
+   "ar": "اتسجلت موافقتك على شروط الدفع",
+   "en": "Your acceptance of the payment terms is recorded",
+   "src": "ui"
+  },
+  "ui.93988": {
+   "ar": "لازم توافق على شروط الدفع قبل ما تبعت طلب.",
+   "en": "You need to accept the payment terms before sending a request.",
+   "src": "ui"
+  },
+  "ui.93989": {
+   "ar": "اقرأ ووافق",
+   "en": "Read and accept",
+   "src": "ui"
+  },
+  "ui.93990": {
+   "ar": "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه",
+   "en": "The payment terms text changed — read the current version and accept it",
    "src": "ui"
   }
  }
