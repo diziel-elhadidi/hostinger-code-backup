@@ -38,7 +38,7 @@ function boot(today) {
 }
 
 const base = {
-  name: 'نقل رمل', from_place: 'الصالحية الجديدة', to_place: 'العاشر من رمضان',
+  name: 'نقل رمل', entity_kind: 'مصنع', entity_name: 'مصنع النيل', from_place: 'الصالحية الجديدة', to_place: 'العاشر من رمضان',
   cargo: 'رمل', truck_type: 'تريلا فرش', contractor: 'K1',
   total_qty: 50, qty_unit: 'نقلة', agreed_price: 4200,
   start_date: '2027-01-01', end_date: '2027-03-31',

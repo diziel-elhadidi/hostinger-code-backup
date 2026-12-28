@@ -177,5 +177,44 @@ function boot() {
   ok(v.stage_vs_price === 3000, 'الفرق ٣٠٠٠ = ١٨٠٠٠ − ١٥٠٠٠', String(v.stage_vs_price));
 }
 
+
+// 14) الراوتات: مسار العميل/الوكيل ومسار الستاف
+{
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE operations (code TEXT PRIMARY KEY, status TEXT, price REAL, client TEXT, offer TEXT, truck TEXT)');
+  db.exec('CREATE TABLE offers (code TEXT PRIMARY KEY, client TEXT)');
+  db.exec('CREATE TABLE trucks (code TEXT PRIMARY KEY, agent TEXT)');
+  db.exec("INSERT INTO offers (code,client) VALUES ('OF-1','C1')");
+  db.exec("INSERT INTO trucks (code,agent) VALUES ('TR-1','A1')");
+  db.exec("INSERT INTO operations (code,status,price,client,offer,truck) VALUES ('OP-1','تم التحميل',15000,'C1','OF-1','TR-1')");
+  const sv = create({ db, now: () => '2026-12-28T10:00:00Z', audit: () => {} });
+  sv.ensure();
+  let got = null;
+  const ctx = (party, b) => ({ res: {}, party, b: b || {}, u: { username: party }, send: (r, code, body) => { got = { code, body }; return true; },
+    forbid: (m) => { const e = new Error(m); e.status = 403; throw e; }, nf: (m) => { const e = new Error(m); e.status = 404; throw e; } });
+
+  got = null;
+  ok(sv.serve(['api', 'trip', 'OP-1', 'stages'], 'GET', ctx('C1')) === true && got.body.states.length === 4, 'العميل يقرا شريط نقلة بتاعته');
+  ok(sv.canSee('A1', 'OP-1') === true, 'وكيل العربية شايف');
+  throws(() => sv.serve(['api', 'trip', 'OP-1', 'stages'], 'GET', ctx('C2')), 'طرف بره النقلة مرفوض', 403);
+  throws(() => sv.serve(['api', 'trip', 'OP-9', 'stages'], 'GET', ctx('C1')), 'نقلة مش موجودة مرفوض', 403);
+
+  got = null;
+  ok(sv.serve(['api', 'trip', 'OP-1', 'stage-value'], 'POST', ctx('C1', { stage: 'تسليم البضاعة', value: 250000 })) === true, 'العميل يسجل قيمة التسليم');
+  ok(got.body.stages['تسليم البضاعة'].value === 250000, 'القيمة اتحفظت من الراوت', String(got.body.stages['تسليم البضاعة'].value));
+
+  const st = (isStaff, b) => ({ res: {}, u: { username: 'ops1' }, isStaff, b: b || {}, send: (r, code, body) => { got = { code, body }; return true; } });
+  throws(() => sv.serveStaff(['trips', 'OP-1', 'stages'], 'GET', st(false)), 'غير الستاف مايستخدمش مسار الستاف', 403);
+  got = null;
+  ok(sv.serveStaff(['trips', 'OP-1', 'stages'], 'GET', st(true)) === true && got.body.states.length === 4, 'الستاف يقرا الشريط');
+  got = null;
+  ok(sv.serveStaff(['trips', 'OP-1', 'values'], 'POST', st(true, { goods_value: 300000, freight_estimate: 15000 })) === true, 'الستاف يصرح قيمة البضاعة والنولون');
+  ok(got.body.goods_value === 300000 && got.body.freight_estimate === 15000, 'القيم اتحفظت من الراوت', got.body.goods_value + '/' + got.body.freight_estimate);
+  got = null;
+  ok(sv.serveStaff(['trips', 'OP-1', 'stage-value'], 'POST', st(true, { stage: 'استلام العهدة', value: 300000 })) === true, 'الستاف يسجل قيمة مرحلة');
+  ok(sv.serve(['api', 'trip', 'OP-1', 'other'], 'GET', ctx('C1')) === false, 'راوت مش معروف بيرجع false');
+  ok(sv.serveStaff(['trips', 'OP-1', 'other'], 'GET', st(true)) === false, 'راوت ستاف مش معروف بيرجع false');
+}
+
 console.log('\n' + pass + ' ناجح، ' + fail + ' فاشل');
 process.exit(fail ? 1 : 0);
