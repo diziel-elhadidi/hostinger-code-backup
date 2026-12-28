@@ -3,7 +3,7 @@
  "expires": "2027-03-31",
  "files": {
   "portal.js": {
-   "count": 115,
+   "count": 113,
    "snippets": [
     {
      "snippet": "!== 'تم الاتفاق'",
@@ -63,7 +63,7 @@
     },
     {
      "snippet": "= 'تم الاتفاق'",
-     "allowed": 6
+     "allowed": 5
     },
     {
      "snippet": "= 'تم التسليم'",
@@ -227,7 +227,7 @@
     },
     {
      "snippet": "=== 'تم الاتفاق'",
-     "allowed": 4
+     "allowed": 3
     },
     {
      "snippet": "=== 'تم التسليم'",

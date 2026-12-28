@@ -712,8 +712,10 @@ function timeline(code) {
 const CANCEL_MIN = 10;
 function cancelInfo(f, c) {
   const no = { can_cancel: false, cancel_left: null };
-  if (!f || ['مرفوض', 'ملغي', 'تم الاتفاق'].includes(f.status)) return no;
-  if (c && c.R && Array.isArray(c.R.operations) && c.R.operations.some(o => o.offer === f.code && o.status !== STG.OP_CANCELED)) return no;
+  // GATES-195/188: مفيش مقارنة نص — مفتاح الحالة + المسند الواحد «فيه رحلة غير ملغاة».
+  const _G = require('./gates');
+  if (!f || ['cancelled', 'rejected', 'closed', 'approved'].indexOf(require('./statuskeys').resolveStatusKey(f.status).key) >= 0) return no;
+  if (c && c.R && Array.isArray(c.R.operations) && _G.hasNonCancelledTrip(c.R.operations.filter(o => o.offer === f.code))) return no;
   const t0 = Date.parse(f.created_at || ''); if (!(t0 > 0)) return no;
   const left = t0 + CANCEL_MIN * 60000 - Date.now(); if (!(left > 0)) return no;
   const s = Math.ceil(left / 1000); return { can_cancel: true, cancel_left: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
@@ -723,10 +725,16 @@ function cancelInfo(f, c) {
 const LATE_CANCEL_MSG = 'فترة الإلغاء الذاتي انتهت. أرسل لنا على واتساب وسنلغيه لك.';
 const AGREEMENT_CANCEL_MSG = 'هذا الطلب وصل إلى مرحلة الاتفاق، فلا يُلغى من التطبيق. سجلنا طلبك وأرسلناه للتشغيل، وسيتواصل معك بالمستحق قبل الإلغاء.';
 function cancelRule(o) {
-  const x = o || {}; const st = String(x.status || '');
-  if (['مرفوض', 'ملغي'].includes(st)) return { ok: false, code: 400, reason: 'closed', error: 'هذا الطلب مقفل بالفعل' };
-  if (st === 'تم الاتفاق' || (+x.accepted_quotes || 0) > 0) return { ok: false, code: 409, reason: 'agreement', cancel_requested: true, error: AGREEMENT_CANCEL_MSG };
-  if (x.has_open_trip) return { ok: false, code: 409, reason: 'trip_open', error: LATE_CANCEL_MSG };
+  const x = o || {};
+  // GATES-195: القرار كله في gates.clientCanCancel (مفتاح حالة + مسندات الرحلات)، ومفيش مقارنة نص هنا.
+  const _G = require('./gates');
+  const _trips = Array.isArray(x.trips) ? x.trips : (x.has_open_trip ? [{ status: 'في الطريق' }] : []);
+  const _d = _G.clientCanCancel({ status: x.status, accepted_quotes: x.accepted_quotes, agreed: x.agreed === true }, _trips);
+  if (!_d.ok) {
+    const _reason = _d.code === 'AGREEMENT_REVIEW' ? 'agreement' : _d.code === 'TRIP_STARTED' ? 'trip_open' : _d.code === 'TRIP_DELIVERED' ? 'delivered' : _d.code === 'ALREADY_CLOSED' ? 'closed' : 'unknown';
+    const _err = _d.code === 'TRIP_STARTED' || _d.code === 'TRIP_DELIVERED' ? LATE_CANCEL_MSG : _d.message_ar;
+    return { ok: false, code: _d.code === 'ALREADY_CLOSED' ? 400 : 409, reason: _reason, cancel_requested: _d.cancel_requested === true, error: _err, gate: _d.code };
+  }
   const t0 = Date.parse(x.created_at || ''); const left = t0 > 0 ? t0 + CANCEL_MIN * 60000 - (+x.now || Date.now()) : 0;
   if (!(left > 0)) return { ok: false, code: 409, reason: 'window', error: LATE_CANCEL_MSG };
   return { ok: true, left_ms: left, minutes_left: Math.round(left / 60000) };
@@ -2551,7 +2559,7 @@ async function route(ctx) {
         const f = c.R.offers.find(r => r.code === p[2] && r.client === party.code); if (!f) throw nf('الطلب غير موجود');
         const fLive = D.getRow('offers', f.code);   // الحالة من قاعدة البيانات وليس من الكاش
         const _accQ = D.db.prepare("SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status='مقبول'").get(f.code).c;
-        const _rule = cancelRule({ status: String(fLive ? fLive.status : f.status), accepted_quotes: _accQ, has_open_trip: c.R.operations.some(o => o.offer === f.code && o.status !== STG.OP_CANCELED), created_at: f.created_at });
+        const _rule = cancelRule({ status: String(fLive ? fLive.status : f.status), accepted_quotes: _accQ, trips: c.R.operations.filter(o => o.offer === f.code), created_at: f.created_at });
         if (!_rule.ok) {
           if (_rule.reason === 'closed') throw bad(_rule.error);
           if (_rule.reason === 'agreement') {

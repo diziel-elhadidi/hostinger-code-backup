@@ -43,5 +43,10 @@ r = close({ approved: 'تم الاعتماد', remainder: 0 }, op('تم التس
 ok('GATES-196 نص قديم معناه الاعتماد بيتحوّل لمفتاح approved', r.ok === true && r.approved_key === 'approved', r);
 ok('GATES-196 رسالة الباقي مفيهاش أي تفصيل داخلي', !/سعر|تأمين|هامش|عمولة/.test(close({ approved: 'معتمد', remainder: 10 }, op('تم التسليم')).message_ar));
 
+console.log('== GATES-196: الربط في راوت إقفال التسوية ==');
+const SRV = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8');
+ok('GATES-196 راوت الإقفال بيتأكد من canCloseSettlement قبل الكتابة', /canCloseSettlement\(\{ approved: 'معتمد'[\s\S]{0,400}settled: 'نعم'/.test(SRV));
+ok('GATES-196 الشرط بيرمي برسالة العميل وكود السبب', /_CL\.code/.test(SRV) && /bad\(_CL\.message_ar\)/.test(SRV));
+
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail ? 1 : 0);
