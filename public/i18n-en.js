@@ -18973,5 +18973,17 @@ window.I18N_EN={
   "اعتماد سحب {code} بمبلغ {amt} {cur} للشريك {who}؟":"Approve withdrawal {code} of {amt} {cur} for partner {who}?",
   "سبب إلغاء السحب {code}":"Reason for cancelling withdrawal {code}",
   "أوزع أرباح {m} على الشركاء بالحصص الحالية وأحوّلها للخزنة؟":"Distribute {m} profit to partners with current shares and move it to the treasury?",
-  "توزيع {p} — صافي الربح {net}":"Distribution {p} — net profit {net}"
+  "توزيع {p} — صافي الربح {net}":"Distribution {p} — net profit {net}",
+  "جديد {n}":"New {n}",
+  "الوكيل: {agent} • المسؤول: {human}":"Agent: {agent} • owner: {human}",
+  "الشاشة: {v}":"Screen: {v}",
+  "المسؤول: {v}":"Owner: {v}",
+  "دليل {a}/{b}":"Proof {a}/{b}",
+  "الاستحقاق {d}":"Due {d}",
+  "مرحلة {v}":"Phase {v}",
+  "بنود التطوير {n}":"Dev items {n}",
+  "تعذر تحميل بنود التطوير: {err}":"Could not load dev items: {err}",
+  "تعذر تحميل التطبيقات: {err}":"Could not load the apps: {err}",
+  "APK {size} ميجا • {at}":"APK {size} MB • {at}",
+  "الوكيل: {v}":"Agent: {v}"
 };

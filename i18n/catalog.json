@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93559,
+   "ui": 93571,
    "enum": 1
   },
   "counts": {
-   "total": 19161,
+   "total": 19173,
    "error": 2084,
-   "ui": 16793,
+   "ui": 16805,
    "enum": 148
   }
  },
@@ -95996,6 +95996,66 @@
   "ui.93558": {
    "ar": "توزيع {p} — صافي الربح {net}",
    "en": "Distribution {p} — net profit {net}",
+   "src": "ui"
+  },
+  "ui.93559": {
+   "ar": "جديد {n}",
+   "en": "New {n}",
+   "src": "ui"
+  },
+  "ui.93560": {
+   "ar": "الوكيل: {agent} • المسؤول: {human}",
+   "en": "Agent: {agent} • owner: {human}",
+   "src": "ui"
+  },
+  "ui.93561": {
+   "ar": "الشاشة: {v}",
+   "en": "Screen: {v}",
+   "src": "ui"
+  },
+  "ui.93562": {
+   "ar": "المسؤول: {v}",
+   "en": "Owner: {v}",
+   "src": "ui"
+  },
+  "ui.93563": {
+   "ar": "دليل {a}/{b}",
+   "en": "Proof {a}/{b}",
+   "src": "ui"
+  },
+  "ui.93564": {
+   "ar": "الاستحقاق {d}",
+   "en": "Due {d}",
+   "src": "ui"
+  },
+  "ui.93565": {
+   "ar": "مرحلة {v}",
+   "en": "Phase {v}",
+   "src": "ui"
+  },
+  "ui.93566": {
+   "ar": "بنود التطوير {n}",
+   "en": "Dev items {n}",
+   "src": "ui"
+  },
+  "ui.93567": {
+   "ar": "تعذر تحميل بنود التطوير: {err}",
+   "en": "Could not load dev items: {err}",
+   "src": "ui"
+  },
+  "ui.93568": {
+   "ar": "تعذر تحميل التطبيقات: {err}",
+   "en": "Could not load the apps: {err}",
+   "src": "ui"
+  },
+  "ui.93569": {
+   "ar": "APK {size} ميجا • {at}",
+   "en": "APK {size} MB • {at}",
+   "src": "ui"
+  },
+  "ui.93570": {
+   "ar": "الوكيل: {v}",
+   "en": "Agent: {v}",
    "src": "ui"
   }
  }

@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:45:05.578Z",
+ "generated_at": "2026-12-28T16:46:24.493Z",
  "files": 81,
- "distinct_arabic_strings": 13655,
- "complete": 12001,
- "split": 1654,
+ "distinct_arabic_strings": 13659,
+ "complete": 12013,
+ "split": 1646,
  "by_kind": {
   "lead_punct": 381,
-  "trail_space": 1209,
+  "trail_space": 1201,
   "trail_punct": 64
  },
  "entries": [
@@ -1386,81 +1386,15 @@
   },
   {
    "file": "public/app.js",
-   "line": 3604,
-   "kind": "trail_space",
-   "text": "جديد "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3607,
-   "kind": "trail_space",
-   "text": "الوكيل: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3607,
-   "kind": "trail_space",
-   "text": " • المسؤول: "
-  },
-  {
-   "file": "public/app.js",
    "line": 3614,
    "kind": "trail_space",
    "text": "دليل: "
   },
   {
    "file": "public/app.js",
-   "line": 3616,
-   "kind": "trail_space",
-   "text": "الشاشة: "
-  },
-  {
-   "file": "public/app.js",
    "line": 3617,
    "kind": "lead_punct",
    "text": "+ دليل"
-  },
-  {
-   "file": "public/app.js",
-   "line": 3680,
-   "kind": "trail_space",
-   "text": "دليل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3683,
-   "kind": "trail_space",
-   "text": "الاستحقاق "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3684,
-   "kind": "trail_space",
-   "text": "مرحلة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3697,
-   "kind": "trail_space",
-   "text": "بنود التطوير "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3703,
-   "kind": "trail_space",
-   "text": "تعذر تحميل بنود التطوير: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3712,
-   "kind": "trail_space",
-   "text": "تعذر تحميل التطبيقات: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3722,
-   "kind": "trail_space",
-   "text": " ميجا • "
   },
   {
    "file": "public/app.js",
@@ -4850,6 +4784,12 @@
    "file": "public/app.js",
    "line": 10332,
    "kind": "trail_space",
+   "text": " • المسؤول: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 10332,
+   "kind": "trail_space",
    "text": " • مسجّل منذ "
   },
   {
@@ -6644,6 +6584,12 @@
    "file": "public/app.js",
    "line": 17743,
    "kind": "trail_space",
+   "text": "جديد "
+  },
+  {
+   "file": "public/app.js",
+   "line": 17743,
+   "kind": "trail_space",
    "text": " · تحت المراجعة "
   },
   {
@@ -6951,6 +6897,12 @@
    "line": 18613,
    "kind": "trail_space",
    "text": "يهم: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 18616,
+   "kind": "trail_space",
+   "text": "الشاشة: "
   },
   {
    "file": "public/app.js",
