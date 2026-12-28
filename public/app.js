@@ -15741,8 +15741,9 @@ function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('butto
 const telHref = (v) => { const d = arDigits(String(v || '')).replace(/[^\d+]/g, ''); return d ? (d.startsWith('0') ? '+2' + d : d) : ''; };
 function siteDock(pub) {
   const it = (ic, t, fn) => h('button', { type: 'button', onclick: fn }, icon(ic, 22), h('span', {}, t));
-  const num = coWa(pub); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : ''; const tel = '';   // UI-196 (قرار محمد ٢١ ديسمبر): مفيش مكالمات تليفون في ديزل — ولا روابط tel: في صفحات الموقع
-  return h('nav', { class: 'lx-dock', 'aria-label': 'اختصارات' }, it(NAV_IC.pricing, 'احسب السعر', () => siteGo('calc')), it(IC.pin, 'تتبع شحنة', () => siteGo('track')), tel ? h('a', { href: tel, 'aria-label': 'اتصل بينا' }, icon(IC.phone, 22), h('span', {}, 'اتصال')) : null,
+  // WB-02 (قرار main ٢٨ ديسمبر): مفيش أي رابط مكالمة في الدوك — ولا بناء tel: من متغير. التواصل واتساب أو من داخل المحادثة.
+  const num = coWa(pub); const wa = num ? waLink(num, `استفسار من موقع ${brand()}: `) : '';
+  return h('nav', { class: 'lx-dock', 'aria-label': 'اختصارات' }, it(NAV_IC.pricing, 'احسب السعر', () => siteGo('calc')), it(IC.pin, 'تتبع شحنة', () => siteGo('track')),
     wa ? h('a', { href: wa, target: '_blank', rel: 'noopener' }, icon(IC.chat, 22), h('span', {}, 'واتساب')) : null, S.account ? it(IC.user, 'حسابي', openAccount) : it(IC.user, 'دخول', () => showLogin()));
 }
 // شاشات الدخول والتسجيل: داخل إطار الموقع على الرابط الرئيسي، ومستقلة داخل التطبيقات
