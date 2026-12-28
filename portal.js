@@ -754,6 +754,10 @@ function reqChildren(f, perms, c) {
   return list.sort((a, b) => String(a.start_date || '').localeCompare(String(b.start_date || '')) || (a.id - b.id)).map((o) => {
     const canc = o.status === STG.OP_CANCELED; const st = canc ? 'ملغاة' : extStatus(o.status); const sno = canc ? null : stageNoOf(o); const si = canc ? null : clientIdx(sno);
     const row = { code: o.code, status: st, status_code: canc ? 'CANCELLED' : statusCode(st), stage: si, stage_no: sno, stage_name: canc ? 'ملغاة' : (si != null && si >= 0 ? CLIENT_STAGE_LIST[si] : null), stage_i18n: require('./i18n').statePair(canc ? 'ملغاة' : (si != null && si >= 0 ? CLIENT_STAGE_LIST[si] : '')), cancelled: canc, date: o.start_date || null, delivery_date: o.delivery_date || null, plate: o.plate || '', quantity: o._qc != null ? o._qc : null, unit: (K.calcUnit ? K.calcUnit(o) : '') || 'طن' };
+    // CLIENT-TRIP-ODOMETER (بند العميل): العدّاد = المسافة المقطوعة فعلاً من نقاط التتبع —
+    // **مش مسافة التسعير**. مسافة التسعير مجمّدة على قيمتها وقت الاتفاق، والاسم هنا بيقول كده.
+    row.traveled_km = (() => { try { const _m = require('./track').odometerOf(o.code); return _m && _m.done_km != null ? _m.done_km : null; } catch (e) { return null; } })();
+    row.traveled_label = 'مسافة مقطوعة فعلاً (العدّاد) — مش مسافة التسعير';
     const inv = invBy.get(o.code) || null;
     if (inv) row.invoice = Object.assign({ no: inv.invoice_no || null, date: inv.issue_date || null, status: inv.status || '' }, seeMoney ? { total: inv.total == null ? null : inv.total } : {});
     if (seeMoney) { const _pr = canc ? null : ((o.client_price != null && o.client_price !== 0) ? o.client_price : ((o.cinv != null && o.cinv !== 0) ? o.cinv : null)); row.price = _pr; }   // النقلة الملغاة ليس لها سعر مستحق // سعر النقلة للعميل — null إن لم يُسجل بعد (وليس صفرًا مضللًا)
