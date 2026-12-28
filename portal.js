@@ -735,6 +735,22 @@ function offerExpiry(f, S) {
   if (!Number.isFinite(at)) return { offer_valid_hours: h, offer_expires_at: null, offer_expires_in_h: null };
   return { offer_valid_hours: h, offer_expires_at: new Date(at).toISOString(), offer_expires_in_h: Math.round((at - Date.now()) / 3600000) };
 }
+// UI-DESIGN-CLIENT-TERMS (٢٨ ديسمبر ٢٠٢٦): شروط العرض اللي العميل بيقراها قبل ما يقرر.
+// القيم من صف الطلب زي ما هي — مفيش أي حساب فلوس هنا، ومفيش حقول داخلية (اعتماد · هامش · سعر مورد).
+function offerTerms(f, S) {
+  const pt = String((f && f.pay_terms) || '').trim();
+  const num = (v) => (v == null || v === '' ? null : Number(v));
+  return Object.assign(offerExpiry(f, S), {
+    code: f.code,
+    pay_terms: pt || null,
+    pay_terms_i18n: { ar: pt, en: PAY_TERMS_EN[pt] || '' },
+    credit_days: num(f.credit_days),
+    advance_pct: num(f.advance_pct),
+    special_terms: String(f.special_terms || ''),
+    ins_type: f.ins_type ? String(f.ins_type) : null,
+    cargo_value: num(f.cargo_value),
+  });
+}
 function shipment(c, o, kind, perms) {
   const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
   const _oe = offerExpiry(of_, c.S);
@@ -1720,6 +1736,15 @@ async function route(ctx) {
         throw nf('الطلب غير موجود');   // 2026-12-14 (قرار محمد): طلب ليس لك = نفس رد الطلب غير الموجود — لا فرق يكشف لأحد أن هذا الكود موجود
       }
       return send(res, 200, requestView(f, xq.perms, xq.c, xq.p.code)), true;
+    }
+    // UI-DESIGN-CLIENT-TERMS (٢٨ ديسمبر ٢٠٢٦): شروط العرض عند العميل — نفس فحص الملكية، قراءة بس.
+    if (method === 'GET' && p[1] === 'requests' && p[2] && p[3] === 'terms' && !p[4]) {
+      const xq = context(u); if (!xq) throw noParty();
+      if (!REQ_ACCT(xq)) throw forbid('فتح الطلبات من حساب العميل أو الوكيل أو المالك فقط');
+      const rq = String(p[2]).trim();
+      const f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
+      if (!f || String(f.client || '').toUpperCase() !== String(xq.p.code).toUpperCase()) throw nf('الطلب غير موجود');
+      return send(res, 200, offerTerms(f, xq.c.S)), true;
     }
     // entry-permits-read: العميل يرى تصاريح الدخول التي على نقلاته هو فقط
     if (method === 'GET' && p[1] === 'entry-permits' && !p[2]) {
