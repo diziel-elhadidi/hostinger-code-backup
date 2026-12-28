@@ -35,7 +35,7 @@ H.ok('حالة مش معروفة: البوابة بتقفل (fail-closed)', unkn
 const three = ['مسودة', 'جديد', 'تحت المراجعة'];
 const threeOk = three.every((st) => { const r = G.clientCanEditOrder({ status: st, approval: 'بانتظار' }, []); return r.ok === true && r.code === 'OK'; });
 H.ok('التعديل مسموح في الحالات التلاتة بس (مسودة · مُرسل · تحت المراجعة)', threeOk, JSON.stringify(three.map((st) => [st, G.clientCanEditOrder({ status: st, approval: 'بانتظار' }, []).code])));
-const outside = ['تم الاتفاق', 'قيد التسعير', 'تم التسليم'];
+const outside = ['تم الاتفاق', 'تم التسليم', 'مرفوض'];
 const outsideBlocked = outside.every((st) => G.clientCanEditOrder({ status: st, approval: 'بانتظار' }, []).ok === false);
 H.ok('أي حالة بره التلاتة: التعديل مقفول', outsideBlocked, JSON.stringify(outside.map((st) => [st, G.clientCanEditOrder({ status: st, approval: 'بانتظار' }, []).code])));
 const started = G.clientCanEditOrder({ status: 'جديد', approval: 'بانتظار' }, [{ status: 'تم التحميل' }]);
@@ -48,5 +48,13 @@ const approvedForm = G.clientCanEditOrder({ status: 'جديد', approval: 'تم�
 H.ok('«تمت الموافقة» بتتقري معتمد (مفتاح مش نص)', approvedForm.ok === false && approvedForm.code === 'ORDER_APPROVED_LOCKED', JSON.stringify(approvedForm));
 const pricedOrder = G.clientCanEditOrder({ status: 'جديد', approval: 'بانتظار', priced: true }, []);
 H.ok('طلب اتسعّر: التعديل مقفول لحد طلب التعديل', pricedOrder.ok === false && pricedOrder.code === 'PENDING_PRICED', JSON.stringify(pricedOrder));
+
+// ---------- ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): «العميل يشوف اللي بعته ويعدّله لحد ما الشركة تسعّره» ----------
+// ٣ حالات كانت مش معرّفة في statuskeys ⇒ البوابة كانت بترجّع UNKNOWN_STATUS (fail-closed) فالعميل ماكانش يقدر يلغي طلبه.
+const maps = { 'قيد التسعير': 'under_review', 'جاري التسعير': 'under_review', 'مرسل للعميل': 'priced' };
+H.ok('الحالات التلاتة بقت معروفة بمفاتيحها', Object.keys(maps).every((st) => SK.resolveStatusKey(st).key === maps[st]), JSON.stringify(Object.keys(maps).map((st) => [st, SK.resolveStatusKey(st).key])));
+H.ok('«قيد التسعير» و«جاري التسعير»: العميل يقدر يلغي طلبه', ['قيد التسعير', 'جاري التسعير'].every((st) => G.clientCanCancel({ status: st }, []).ok === true), JSON.stringify(['قيد التسعير', 'جاري التسعير'].map((st) => G.clientCanCancel({ status: st }, []).code)));
+H.ok('«قيد التسعير» و«جاري التسعير»: العميل يقدر يعدّل', ['قيد التسعير', 'جاري التسعير'].every((st) => G.clientCanEditOrder({ status: st, approval: 'بانتظار' }, []).ok === true), JSON.stringify(['قيد التسعير', 'جاري التسعير'].map((st) => G.clientCanEditOrder({ status: st, approval: 'بانتظار' }, []).code)));
+H.ok('«مرسل للعميل»: يتلغي (مش إلغاء مباشر بعد الاتفاق؟ لأ — لسه يقدر يلغي) ومش بيتعدل', G.clientCanCancel({ status: 'مرسل للعميل' }, []).ok === true && G.clientCanEditOrder({ status: 'مرسل للعميل', approval: 'بانتظار' }, []).code === 'PENDING_PRICED', JSON.stringify({ cancel: G.clientCanCancel({ status: 'مرسل للعميل' }, []).code, edit: G.clientCanEditOrder({ status: 'مرسل للعميل', approval: 'بانتظار' }, []).code }));
 
 H.done();
