@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93822,
+   "ui": 93828,
    "enum": 1
   },
   "counts": {
-   "total": 19424,
+   "total": 19430,
    "error": 2084,
-   "ui": 17056,
+   "ui": 17062,
    "enum": 148
   }
  },
@@ -97311,6 +97311,36 @@
   "ui.93821": {
    "ar": "قبل أي طلب: لازم تقرأ وتوافق على ",
    "en": "Before any request: read and accept ",
+   "src": "ui"
+  },
+  "ui.93822": {
+   "ar": "توكيل مرفوع",
+   "en": "Power of attorney uploaded",
+   "src": "ui"
+  },
+  "ui.93823": {
+   "ar": "موافقة العميل على البوليصة",
+   "en": "Client approved the waybill",
+   "src": "ui"
+  },
+  "ui.93824": {
+   "ar": "تحفظ العميل على التسليم",
+   "en": "Client objected to the delivery",
+   "src": "ui"
+  },
+  "ui.93825": {
+   "ar": "تم رفع التوكيل",
+   "en": "Power of attorney uploaded",
+   "src": "ui"
+  },
+  "ui.93826": {
+   "ar": "تحفظ",
+   "en": "Objection",
+   "src": "ui"
+  },
+  "ui.93827": {
+   "ar": "معترض",
+   "en": "Objecting",
    "src": "ui"
   }
  }

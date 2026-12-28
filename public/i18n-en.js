@@ -19236,5 +19236,11 @@ window.I18N_EN={
   "مفيش ناقص — حسابك كامل.":"Nothing missing — your account is complete.",
   "النسبة دي على حسابك ككل (مش على عربية معيّنة)، وبتتحسب من السيرفر.":"This percentage is for your account as a whole (not a specific truck), and it is calculated on the server.",
   "نسبة توثيقي":"My verification",
-  "قبل أي طلب: لازم تقرأ وتوافق على ":"Before any request: read and accept "
+  "قبل أي طلب: لازم تقرأ وتوافق على ":"Before any request: read and accept ",
+  "توكيل مرفوع":"Power of attorney uploaded",
+  "موافقة العميل على البوليصة":"Client approved the waybill",
+  "تحفظ العميل على التسليم":"Client objected to the delivery",
+  "تم رفع التوكيل":"Power of attorney uploaded",
+  "تحفظ":"Objection",
+  "معترض":"Objecting"
 };
