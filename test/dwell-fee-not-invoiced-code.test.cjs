@@ -23,7 +23,10 @@ t.ok(billedHours === 18, 'عطلة السواق بتحسب ١٨ ساعة بلو�
 // c_det عمود محسوب مش مخزّن — بنحطه على صف الحساب زي ما compute بيرجّعه
 // client_price في compute بيضم c_det جوّاه (compute.js:379) — بنحاكي ده: ١٠٠ نولون + ٧٠٠ عطلة
 const _base = K.computeAll().maps.ops.get(s.op);
-const op = Object.assign({}, _base, { c_det: 700, c_det_rate: 700, client_price: Number(_base.client_price || 0) + 700 });
+// فيكستشر: نظام جديد + مبلغ عطلة معتمد (قرار محمد ٢٥ ديسمبر)
+D.db.prepare("UPDATE operations SET dwell_system='dwell_fee', dwell_fee_review=?, dwell_fee_approved_egp=? WHERE code=?").run(DW.FEE_OK, 700, s.op);
+const _b2 = K.computeAll().maps.ops.get(s.op);
+const op = Object.assign({}, _b2, { dwell_system: 'dwell_fee', c_det: 700, c_det_rate: 700, client_price: Number(_b2.client_price || 0) + 700 });
 const dwellLines = (r) => (r.lines || []).filter((l) => /عطلة/.test(String(l.description || '')));
 
 // ١) المفتاح مقفول (الافتراضي) = صفر سطور عطلة، والوعاء مشلول منه c_det
@@ -37,8 +40,8 @@ D.setSetting('dwell_fee_invoice', 'on');
 const on = IV.linesFor(op);
 const dl = dwellLines(on);
 t.ok(dl.length === 1, 'المفتاح مفتوح: سطر عطلة واحد بس', dl.length);
-t.ok(!!dl[0] && dl[0].qty === 1 && dl[0].unit_price === 700 && dl[0].line_total === 700, 'السطر = يوم واحد × سعر يوم العقد ٧٠٠', JSON.stringify(dl[0]));
-t.ok(!!dl[0] && /يوم/.test(String(dl[0].description)), 'وصف السطر بيقول الأيام والسعر', dl[0] && dl[0].description);
+t.ok(!!dl[0] && dl[0].line_total === 700 && dl[0].unit === 'بلوك', 'السطر بإجمالي المبلغ المعتمد ٧٠٠ (بلوكات)', JSON.stringify(dl[0]));
+t.ok(!!dl[0] && /مبلغ معتمد/.test(String(dl[0].description)) && /700/.test(String(dl[0].description)), 'وصف السطر بيقول المبلغ المعتمد (مش ضربة حساب)', dl[0] && dl[0].description);
 t.ok(Math.abs((on.subtotal - off.subtotal) - 700) < 0.01, 'الفرق بين المفتاح المفتوح والمقفول = سطر العطلة بالظبط (٧٠٠)', JSON.stringify({ off: off.subtotal, on: on.subtotal }));
 
 // ٣) مفيش حالة سطرين

@@ -1189,7 +1189,8 @@ CREATE TABLE IF NOT EXISTS fx_rates (
   set_by TEXT NOT NULL,
   set_at TEXT NOT NULL DEFAULT (datetime('now')),
   note TEXT,
-  is_test INTEGER NOT NULL DEFAULT 1,
+  -- الافتراضي 0 — الفلتر شغال على برود بقرار محمد 268521746، فأي DEFAULT 1 بيخفي بيانات حقيقية
+  is_test INTEGER NOT NULL DEFAULT 0,
   UNIQUE(currency, rate_date),
   CHECK (UPPER(currency) <> 'EGP' AND currency <> 'جنيه')
 );
@@ -1379,7 +1380,8 @@ CREATE TABLE IF NOT EXISTS invoices (
   total REAL NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'صادرة',
   notes TEXT,
-  is_test INTEGER DEFAULT 1,
+  -- الافتراضي 0 — الفلتر شغال على برود بقرار محمد 268521746، فأي DEFAULT 1 بيخفي بيانات حقيقية
+  is_test INTEGER DEFAULT 0,
   eta_status TEXT DEFAULT 'not_sent',
   eta_uuid TEXT,
   service_code TEXT,
@@ -1792,6 +1794,7 @@ CREATE TABLE IF NOT EXISTS "operations" (
   "c_road" REAL,
   "commission" REAL,
   "commission_pct" REAL,
+  "driver_wage" REAL,   -- أجرة السواق: المالك بيكتبها بنفسه (قرار محمد ٢٤ ديسمبر) — مابتغيّرش سعر العميل ولا نصيب ديزل
   "loading_fee" REAL,
   "unloading_fee" REAL,
   "loading_detention" REAL,
@@ -2412,7 +2415,7 @@ CREATE TABLE IF NOT EXISTS repair_payments (
   "void" INTEGER DEFAULT 0,
   "breakdown_id" INTEGER
 );
-CREATE TABLE IF NOT EXISTS request_expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, offer_code TEXT, kind TEXT, bearer TEXT, amount REAL, created_at TEXT);
+CREATE TABLE IF NOT EXISTS request_expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, offer_code TEXT, kind TEXT, bearer TEXT, amount REAL, created_at TEXT, confirmed INTEGER NOT NULL DEFAULT 0, confirmed_at TEXT, confirmed_by TEXT);
 CREATE TABLE IF NOT EXISTS rewards (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   referrer_user INTEGER NOT NULL,

@@ -4,9 +4,11 @@ const N = require('./_named')('INVOICE-NOT-IN-LEDGER');
 const H = require('./_evharness').boot('invledger');
 const c = (x) => N.codeOf(x);
 require('../invoices');
-const cl = c(H.D.insert('parties', { name: 'عميل', type: 'عميل مباشر', status: 'نشط' }, 'test'));
-const offer = c(H.D.insert('offers', { client: cl, from_place: 'القاهرة', to_place: 'طنطا', status: 'تم الاتفاق', date: '2026-12-20', tons: 10, qty_plan: 10 }, 'test'));
-const op = c(H.D.insert('operations', { offer, client: cl, status: 'جاري التنفيذ', start_date: '2026-12-20', c_rate: 100, tons: 10, c_cur: 'جنيه' }, 'test'));
+// فيكستشر: H.ins مش H.D.insert — الإدخال عبر D.insert مش بيتكتب في وضع _named (العدّاد بيرجّع صفر بعد الإدخال)
+H.ins('parties', { code: 'CL-NL', name: 'عميل', type: 'عميل مباشر', status: 'نشط' });
+H.ins('offers', { code: 'OF-NL', client: 'CL-NL', client_name: 'عميل', from_place: 'القاهرة', to_place: 'طنطا', status: 'تم الاتفاق', date: '2026-12-20', tons: 10, qty_plan: 10, price: 1000, trucks_needed: 1, pay_terms: 'كاش', currency: 'جنيه' });
+H.ins('operations', { code: 'OP-NL', offer: 'OF-NL', client: 'CL-NL', status: 'جاري التنفيذ', start_date: '2026-12-20', c_rate: 100, tons: 10, c_cur: 'جنيه' });
+const cl = 'CL-NL', offer = 'OF-NL', op = 'OP-NL';
 H.db.prepare("UPDATE operations SET approval='بانتظار الاعتماد' WHERE code=?").run(op); H.D.bump();
 H.ins('invoices', { invoice_no: 'INV-NL-1', op_code: op, party_code: cl, party_name: 'عميل', issue_date: '2026-12-20', subtotal: 1000, vat_amount: 0, total: 1000, status: 'صادرة', currency: 'جنيه', created_at: '2026-12-20T00:00:00Z' });
 const due = require('../compute').computeAll().maps.ops.get(op)._due;

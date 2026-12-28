@@ -58,7 +58,7 @@ const TS = require('../tripsplit');
   ok(!x2.e, '٢) الأدمن عدّل السعر قبل الدفع', x2.e && x2.e.message);
   ok(JSON.stringify(rowOf(op1)) === before2, '٢) النسب المتجمّدة ماتغيّرتش', JSON.stringify(rowOf(op1)));
   const a2 = amt(op1, 10500);
-  ok(a2.inv === 10815 && a2.owner === 8400, '٢) المبالغ بالسعر الجديد والنسب القديمة (١٠٬٨١٥ / ٨٬٤٠٠)', JSON.stringify(a2));
+  ok(a2.inv === 10815 && a2.owner === 9765, '٢) المبالغ بالسعر الجديد والنسب القديمة (١٠٬٨١٥ / ٩٬٧٦٥ — عمولة ٧٪)', JSON.stringify(a2));
 
   // ٣) غير الأدمن/المحاسب قبل الدفع ⇒ مرفوض
   const x3 = thr(() => upd(op1, { c_rate: 13000, price_override: 'محاولة سيلز' }, sales));
