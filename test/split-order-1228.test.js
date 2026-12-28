@@ -94,12 +94,15 @@ const lfOwn = TS.linesFor('ORD-OWN');
 const co = lfOwn.calc;
 ok(ci && r2(ci.insurance) === 1500 && ci.insurance_bearer === 'dizel', '(٨أ) فيه شركة تأمين: القسط ١٬٥٠٠ ومتحمّله ديزل', { ins: ci && ci.insurance, bearer: ci && ci.insurance_bearer });
 ok(co && r2(co.insurance) === 1500 && co.insurance_bearer === 'dizel', '(٨ب) مفيش شركة تأمين: القسط ١٬٥٠٠ ومتحمّله ديزل برضه', { ins: co && co.insurance, bearer: co && co.insurance_bearer });
-ok(r2(ci.diesel_net) === r2(c.diesel_net), '(٨أ) نصيب ديزل ما بيتغيّرش بالقسط — التأمين على حساب العربية', { with_ins: ci.diesel_net, without: c.diesel_net });
+// ٢٨ ديسمبر ٢٠٢٦ (محمد عبر main ١٠:١٥م): «القسط المكتوب يكسب» — التأمين بقى ١٬٥٠٠ (المكتوب) بدل
+// ١٣٪ × ٤٩٬٥٠٠ = ٦٬٤٣٥. الفرق ٤٬٩٣٥ بيتشال من حساب العربية، فديزل بياخده:
+// ديزل = (٦١٥٠٠ + ١٨٤٥) − ٤٩٬٥٠٠ − ١٬٥٠٠ − ٩٩٠ = ١١٬٣٥٥ = ٦٬٤٢٠ + ٤٬٩٣٥.
+ok(r2(ci.diesel_net) === r2(r2(c.diesel_net) + 4935), '(٨أ) القسط المكتوب أرخص ⇒ الفرق ٤٬٩٣٥ بيروح لديزل (١١٬٣٥٥)', { with_ins: ci.diesel_net, without: c.diesel_net });
 ok(r2(co.diesel_net) === r2(ci.diesel_net), '(٨ب) اسم شركة التأمين مابيغيّرش نصيب ديزل — القسط عليه في الحالتين', { insurer_case: ci.diesel_net, own_case: co.diesel_net });
 ok(r2(ci.truck_take) === r2(c.truck_take) && r2(ci.agent_commission) === r2(c.agent_commission) && r2(ci.admin_fee) === r2(c.admin_fee), '(٨) العربية والوكيل والإداري زي ما هم — القسط مابيلمسهمش', { truck: ci.truck_take, agent: ci.agent_commission, admin: ci.admin_fee });
-ok(r2(r2(ci.truck_take) + r2(ci.diesel_net) + r2(ci.agent_commission) + 6435) === r2(ci.client_account),
+ok(r2(r2(ci.truck_take) + r2(ci.diesel_net) + r2(ci.agent_commission) + 1500) === r2(ci.client_account),
   '(٨أ) القفل: العربية + الوكيل + ديزل + الإداري + القسط المحجوز = اللي العميل بيدفعه', { shares: r2(r2(ci.truck_take) + r2(ci.agent_commission) + r2(ci.diesel_net) + r2(ci.admin_fee)), ins: ci.insurance, paid: r2(ci.client_account) });
-ok(r2(r2(co.truck_take) + r2(co.diesel_net) + r2(co.agent_commission) + 6435) === r2(co.client_account),
+ok(r2(r2(co.truck_take) + r2(co.diesel_net) + r2(co.agent_commission) + 1500) === r2(co.client_account),
   '(٨ب) القفل نفسه في حالة تأمين ديزل', { shares: r2(r2(co.truck_take) + r2(co.agent_commission) + r2(co.diesel_net) + r2(co.admin_fee)), paid: r2(co.client_account) });
 ok(r2(ci.client_account) === r2(c.client_account) && r2(co.client_account) === r2(ci.client_account), '(٨) القسط مدفون في سعر العميل — مش مضاف فوقه', { insurer: r2(ci.client_account), own: r2(co.client_account), without: r2(c.client_account) });
 const _saleSetting = (() => { try { return (D.getSettings() || {}).insurance_sale_enabled; } catch (e) { return undefined; } })();
@@ -116,7 +119,10 @@ ok(PL.premiumOf({ ins_price: 1500 }) === 1500 && PL.premiumOf({}) === 0, '(٩) �
 const withPremium = PL.splitPrice(61500, 'single', 49500, 1500, null, { operation: 'ORD-EXACT', insuranceToInsurer: true });
 ok(withPremium.insurance === 1500, '(٩) قسط مكتوب ١٬٥٠٠ ⇒ ١٬٥٠٠ بالظبط', withPremium.insurance);
 ok(r2(withPremium.invoice) === r2(61500 + withPremium.admin), '(٩) العميل بيدفع السعر + الإداري — القسط جوّه السعر مش فوقه', { invoice: withPremium.invoice, admin: withPremium.admin });
-ok(r2(withPremium.dizel_take) === r2(61500 + 1845 - 49500 - 6435 - 990), '(٩) نصيب ديزل = (٦١٥٠٠+١٨٤٥) − ٤٩٬٥٠٠ − ٦٬٤٣٥ − ٩٩٠ = ٦٬٤٢٠', withPremium.dizel_take);
+// القسط المكتوب ١٬٥٠٠ يكسب (مش ١٣٪ × ٤٩٬٥٠٠ = ٦٬٤٣٥):
+// ديزل = (٦١٥٠٠ + ١٨٤٥) − ٤٩٬٥٠٠ − ١٬٥٠٠ − ٩٩٠ = ١١٬٣٥٥ · والقفل: ٤٩٬٥٠٠ + ١٬٥٠٠ + ١١٬٣٥٥ + ٩٩٠ = ٦٣٬٣٤٥
+ok(r2(withPremium.dizel_take) === 11355, '(٩) نصيب ديزل = (٦١٥٠٠+١٨٤٥) − ٤٩٬٥٠٠ − ١٬٥٠٠ − ٩٩٠ = ١١٬٣٥٥', withPremium.dizel_take);
+ok(r2(r2(49500) + r2(withPremium.insurance_reserved) + r2(withPremium.dizel_take) + r2(withPremium.agent)) === r2(withPremium.invoice), '(٩) القفل: عربية ٤٩٬٥٠٠ + تأمين ١٬٥٠٠ + ديزل ١١٬٣٥٥ + وكيل ٩٩٠ = ٦٣٬٣٤٥', { ins: withPremium.insurance_reserved, inv: withPremium.invoice });
 const noPremium = PL.splitPrice(61500, 'single', 49500, 0, null, { operation: 'ORD-NOPREM', insuranceToInsurer: true });
 ok(noPremium.insurance === 0 && noPremium.insurance_bearer === null, '(٩) من غير قسط ⇒ صفر', { ins: noPremium.insurance, bearer: noPremium.insurance_bearer });
 ok(noPremium.warn == null, '(٩) من غير قسط مفيش تحذير', noPremium.warn);
