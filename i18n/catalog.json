@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 95859,
+   "ui": 95940,
    "enum": 1
   },
   "counts": {
-   "total": 21533,
+   "total": 21613,
    "error": 2185,
-   "ui": 19064,
+   "ui": 19144,
    "enum": 148
   }
  },
@@ -107856,6 +107856,406 @@
   "ui.95858": {
    "ar": "نسبة التنفيذ الإجمالية${dp ? ' (' + d.roles[dp] + ')' : ''}:",
    "en": "The overall execution ratio${dp ? ' (' + d.roles[dp] + ')' : ''}:",
+   "src": "ui"
+  },
+  "ui.95860": {
+   "ar": "— المسموح:",
+   "en": "— Allowed:",
+   "src": "ui"
+  },
+  "ui.95861": {
+   "ar": "أطراف",
+   "en": "Parties",
+   "src": "ui"
+  },
+  "ui.95862": {
+   "ar": "أطول من",
+   "en": "longer than",
+   "src": "ui"
+  },
+  "ui.95863": {
+   "ar": "الأرقام",
+   "en": "The figures",
+   "src": "ui"
+  },
+  "ui.95864": {
+   "ar": "البوابة",
+   "en": "The gate",
+   "src": "ui"
+  },
+  "ui.95865": {
+   "ar": "التعريف",
+   "en": "Definition",
+   "src": "ui"
+  },
+  "ui.95866": {
+   "ar": "الجديد",
+   "en": "New",
+   "src": "ui"
+  },
+  "ui.95867": {
+   "ar": "الجهة",
+   "en": "The party",
+   "src": "ui"
+  },
+  "ui.95868": {
+   "ar": "السطر",
+   "en": "The line",
+   "src": "ui"
+  },
+  "ui.95869": {
+   "ar": "الصور",
+   "en": "Photos",
+   "src": "ui"
+  },
+  "ui.95870": {
+   "ar": "الغي",
+   "en": "Cancel",
+   "src": "ui"
+  },
+  "ui.95871": {
+   "ar": "الفعلي",
+   "en": "Actual",
+   "src": "ui"
+  },
+  "ui.95872": {
+   "ar": "الفلترة",
+   "en": "Filtering",
+   "src": "ui"
+  },
+  "ui.95873": {
+   "ar": "القديم",
+   "en": "Old",
+   "src": "ui"
+  },
+  "ui.95874": {
+   "ar": "النص أطول من",
+   "en": "The text is longer than",
+   "src": "ui"
+  },
+  "ui.95875": {
+   "ar": "الوثيقة",
+   "en": "The document",
+   "src": "ui"
+  },
+  "ui.95876": {
+   "ar": "بضاعة",
+   "en": "Cargo",
+   "src": "ui"
+  },
+  "ui.95877": {
+   "ar": "تحصيل من",
+   "en": "Collection from",
+   "src": "ui"
+  },
+  "ui.95878": {
+   "ar": "ثابت",
+   "en": "Fixed",
+   "src": "ui"
+  },
+  "ui.95879": {
+   "ar": "حرف",
+   "en": "character",
+   "src": "ui"
+  },
+  "ui.95880": {
+   "ar": "حقل",
+   "en": "field",
+   "src": "ui"
+  },
+  "ui.95881": {
+   "ar": "حل",
+   "en": "Solution",
+   "src": "ui"
+  },
+  "ui.95882": {
+   "ar": "خد",
+   "en": "Take",
+   "src": "ui"
+  },
+  "ui.95883": {
+   "ar": "خزنة",
+   "en": "Cash box",
+   "src": "ui"
+  },
+  "ui.95884": {
+   "ar": "خط",
+   "en": "Line",
+   "src": "ui"
+  },
+  "ui.95885": {
+   "ar": "سعر",
+   "en": "Price",
+   "src": "ui"
+  },
+  "ui.95886": {
+   "ar": "صفحة التتبع",
+   "en": "The tracking page",
+   "src": "ui"
+  },
+  "ui.95887": {
+   "ar": "عند التحميل",
+   "en": "At loading",
+   "src": "ui"
+  },
+  "ui.95888": {
+   "ar": "غير مسجّلة",
+   "en": "Not recorded",
+   "src": "ui"
+  },
+  "ui.95889": {
+   "ar": "غير موجودة",
+   "en": "Not found",
+   "src": "ui"
+  },
+  "ui.95890": {
+   "ar": "قالب",
+   "en": "Template",
+   "src": "ui"
+  },
+  "ui.95891": {
+   "ar": "قيمته",
+   "en": "Its value",
+   "src": "ui"
+  },
+  "ui.95892": {
+   "ar": "كود النقلة",
+   "en": "The trip code",
+   "src": "ui"
+  },
+  "ui.95893": {
+   "ar": "لا سعر",
+   "en": "No price",
+   "src": "ui"
+  },
+  "ui.95894": {
+   "ar": "لجهة",
+   "en": "For the party",
+   "src": "ui"
+  },
+  "ui.95895": {
+   "ar": "لرحلة",
+   "en": "For the trip",
+   "src": "ui"
+  },
+  "ui.95896": {
+   "ar": "مسموح",
+   "en": "Allowed",
+   "src": "ui"
+  },
+  "ui.95897": {
+   "ar": "ملغية",
+   "en": "Cancelled",
+   "src": "ui"
+  },
+  "ui.95898": {
+   "ar": "نسبة",
+   "en": "Percentage",
+   "src": "ui"
+  },
+  "ui.95899": {
+   "ar": "وثيقة تأمين",
+   "en": "Insurance document",
+   "src": "ui"
+  },
+  "ui.95900": {
+   "ar": "يتسجل",
+   "en": "Is recorded",
+   "src": "ui"
+  },
+  "ui.95901": {
+   "ar": "— رسالة",
+   "en": "— Message",
+   "src": "ui"
+  },
+  "ui.95902": {
+   "ar": "· السبب:",
+   "en": "· Reason:",
+   "src": "ui"
+  },
+  "ui.95903": {
+   "ar": "البارامتر",
+   "en": "The parameter",
+   "src": "ui"
+  },
+  "ui.95904": {
+   "ar": "التوزيع",
+   "en": "The distribution",
+   "src": "ui"
+  },
+  "ui.95905": {
+   "ar": "الحالية",
+   "en": "Current",
+   "src": "ui"
+  },
+  "ui.95906": {
+   "ar": "الخدمة",
+   "en": "The service",
+   "src": "ui"
+  },
+  "ui.95907": {
+   "ar": "الوضع",
+   "en": "The mode",
+   "src": "ui"
+  },
+  "ui.95908": {
+   "ar": "خطط",
+   "en": "Plans",
+   "src": "ui"
+  },
+  "ui.95909": {
+   "ar": "رسوم إدارية",
+   "en": "Administrative fees",
+   "src": "ui"
+  },
+  "ui.95910": {
+   "ar": "زيادة على المتبقي في",
+   "en": "An increase over the remaining in",
+   "src": "ui"
+  },
+  "ui.95911": {
+   "ar": "سجل تجاري",
+   "en": "Commercial register",
+   "src": "ui"
+  },
+  "ui.95912": {
+   "ar": "على الطرف",
+   "en": "On the party",
+   "src": "ui"
+  },
+  "ui.95913": {
+   "ar": "قسط التأمين",
+   "en": "The insurance premium",
+   "src": "ui"
+  },
+  "ui.95914": {
+   "ar": "لكل عميل",
+   "en": "Per client",
+   "src": "ui"
+  },
+  "ui.95915": {
+   "ar": "معدّل",
+   "en": "Adjusted",
+   "src": "ui"
+  },
+  "ui.95916": {
+   "ar": "وسيلة دفع غير معتمدة:",
+   "en": "An unapproved payment method:",
+   "src": "ui"
+  },
+  "ui.95917": {
+   "ar": "إثبات تسليم —",
+   "en": "Proof of delivery —",
+   "src": "ui"
+  },
+  "ui.95918": {
+   "ar": "التصريح",
+   "en": "The permit",
+   "src": "ui"
+  },
+  "ui.95919": {
+   "ar": "المطالبة",
+   "en": "The claim",
+   "src": "ui"
+  },
+  "ui.95920": {
+   "ar": "تصريح",
+   "en": "Permit",
+   "src": "ui"
+  },
+  "ui.95921": {
+   "ar": "تصريح دخول —",
+   "en": "Entry permit —",
+   "src": "ui"
+  },
+  "ui.95922": {
+   "ar": "تقرير",
+   "en": "Report",
+   "src": "ui"
+  },
+  "ui.95923": {
+   "ar": "سند عهدة —",
+   "en": "Custody note —",
+   "src": "ui"
+  },
+  "ui.95924": {
+   "ar": "— المتاح:",
+   "en": "— Available:",
+   "src": "ui"
+  },
+  "ui.95925": {
+   "ar": "الحل",
+   "en": "The solution",
+   "src": "ui"
+  },
+  "ui.95926": {
+   "ar": "ابعت",
+   "en": "Send",
+   "src": "ui"
+  },
+  "ui.95927": {
+   "ar": "التقرير مش جاهز —",
+   "en": "The report is not ready —",
+   "src": "ui"
+  },
+  "ui.95928": {
+   "ar": "المتوقع",
+   "en": "Expected",
+   "src": "ui"
+  },
+  "ui.95929": {
+   "ar": "تحميل…",
+   "en": "Loading…",
+   "src": "ui"
+  },
+  "ui.95930": {
+   "ar": "التأكيد اتسجل قبل كده في",
+   "en": "The confirmation was already recorded in",
+   "src": "ui"
+  },
+  "ui.95931": {
+   "ar": "مين أكّد",
+   "en": "Who confirmed",
+   "src": "ui"
+  },
+  "ui.95932": {
+   "ar": "الخارجية",
+   "en": "External",
+   "src": "ui"
+  },
+  "ui.95933": {
+   "ar": "الملاك",
+   "en": "Owners",
+   "src": "ui"
+  },
+  "ui.95934": {
+   "ar": "مشاركة",
+   "en": "Sharing",
+   "src": "ui"
+  },
+  "ui.95935": {
+   "ar": "موردين",
+   "en": "Suppliers",
+   "src": "ui"
+  },
+  "ui.95936": {
+   "ar": "الاتجاه",
+   "en": "Direction",
+   "src": "ui"
+  },
+  "ui.95937": {
+   "ar": "أقل مبلغ",
+   "en": "The minimum amount",
+   "src": "ui"
+  },
+  "ui.95938": {
+   "ar": "إرسال الإيميل من النظام فشل:",
+   "en": "Sending the email from the system failed:",
+   "src": "ui"
+  },
+  "ui.95939": {
+   "ar": "المرسل",
+   "en": "Sender",
    "src": "ui"
   }
  }

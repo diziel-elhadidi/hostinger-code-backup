@@ -110,6 +110,91 @@
    "text": "نقل بضائع من ${a} إلى ${z}${main ?",
    "reason": "multi-line template fragment (truncated in extraction)",
    "batch": 24
+  },
+  {
+   "text": ": رقم",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "(و",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": ").join('، ')}",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "المحسوب (",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "بس.",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "ديل",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "نقلة (",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "يوم (",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "يوم.",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": ": الرقم",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "» أو «",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "(نسخة",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "/ دائن",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "٢٤",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "٤٠٤",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "مرفوع (",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
+  },
+  {
+   "text": "مقفولة (",
+   "reason": "piece/punctuation or code value — code item, not a translation",
+   "batch": 27
   }
  ]
 }
