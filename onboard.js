@@ -181,6 +181,9 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
         { key: 'فرد', ar: 'فرد', en: 'Individual' },
         { key: 'خدمة', ar: 'خدمة', en: 'Service provider' },
       ],
+      // APP-CLIENT-SIGNUP-CLIENT-CLASS (٢٨ ديسمبر ٢٠٢٦): نوع العميل إجباري في التسجيل، والتطبيق بياخد
+      // القوايم كلها من الرد ده — فالقايمة لازم تكون هنا كمان، بنفس شكل supplier_classes.
+      client_classes: (M.FIXED.client_classes || []).map((c) => ({ key: c, ar: c, en: c === 'شركة' ? 'Company' : c === 'فرد' ? 'Individual' : c })),
       provider_specialties: PROVIDER_SPECIALTIES,
       tracks: AG.TRACKS,
     }), true;
