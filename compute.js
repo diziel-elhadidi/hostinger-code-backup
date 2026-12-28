@@ -627,7 +627,7 @@ function computeAll(opts) {
     const ref = x.last_contact || since; x.days_idle = ref ? Math.max(0, dayDiff(today, ref)) : null;
     x.next_followup = last && last.next_date ? last.next_date : null; x.next_action = last ? (last.next_action || '') : '';
     x.followup_status = !active ? '' : x.next_followup ? (x.next_followup < today ? 'متأخرة' : x.next_followup === today ? 'اليوم' : x.next_followup <= addDays(today, 7) ? 'هذا الأسبوع' : 'قادمة')
-      : l.length === 0 ? 'لم يتم التواصل' : x.days_idle > N(S.idle_days) ? 'خامل' : 'بدون موعد';
+      : l.length === 0 ? 'لم يتم التواصل' : x.days_idle >= N(S.idle_days) ? 'خامل' : 'بدون موعد';   // ٢٨ ديسمبر ٢٠٢٦ (محمد 285264637): «الساكن = ٣٠ يوم من غير طلب» — يوم ٣٠ بيدخل، ٢٩ لأ
   };
   for (const p of R.parties) if (String(p.type || _noteNoType(p)).startsWith('عميل')) crmFill(p, p.code, p.status !== 'غير نشط', null);
   // أقرب تذكير مفتوح من النشاطات (activity.js) لكل فرصة ومهمة: يظهر في القائمة دون فتح السجل
