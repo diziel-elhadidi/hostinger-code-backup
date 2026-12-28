@@ -1197,7 +1197,7 @@ function autoCandidates(opts) {
   for (const o of ops) {
     if (!o || !o.code) continue;
     if (String(o.status || '') === 'ملغاة') continue;
-    if (o.is_test) continue;
+    if (require('./db').isTestVal(o.is_test)) continue;   // ٢٨ ديسمبر ٢٠٢٦: العمود نوعه TEXT وبيخزّن '0.0' — والنص ده truthy في JS، فالنقلة الحقيقية كانت بتتشال من الطابور
     if (!o._fin) continue;                       // لسه ما خلصتش
     if (!o._pod) continue;                       // مفيش إثبات تسليم
     if (!o._bol) continue;                       // مفيش بوليصة سارية

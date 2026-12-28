@@ -219,6 +219,8 @@ function calcFromSplit(s, pctObj) {
     diesel_net: r2(s.dizel_take),
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد «حذر وسجل»): تحذير السعر تحت التكلفة بيرجع مع النتيجة للشاشة — مش منع
     warn: s.warn || null,
+    // مواصفة محمد ٢٨ ديسمبر: تحذير الحد الأدنى لنصيب ديزل (٨٪ × P) — الطلب بيكمل، التحذير للمراجعة
+    warn_min_diesel: s.warn_min_diesel || null, insurance_reserved: s.insurance_reserved != null ? r2(s.insurance_reserved) : 0,
     // حالة القسط: 'insurer' (مستحق لشركة التأمين) أو 'dizel' (تأمين ديزل نفسه)
     insurance_bearer: s.insurance_bearer || null,
     pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_commission_pct: pct100(s.agent_pct) },
