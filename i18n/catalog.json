@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 21613,
+   "total": 21585,
    "error": 2185,
-   "ui": 19144,
+   "ui": 19116,
    "enum": 148
   }
  },
@@ -107858,19 +107858,9 @@
    "en": "The overall execution ratio${dp ? ' (' + d.roles[dp] + ')' : ''}:",
    "src": "ui"
   },
-  "ui.95860": {
-   "ar": "— المسموح:",
-   "en": "— Allowed:",
-   "src": "ui"
-  },
   "ui.95861": {
    "ar": "أطراف",
    "en": "Parties",
-   "src": "ui"
-  },
-  "ui.95862": {
-   "ar": "أطول من",
-   "en": "longer than",
    "src": "ui"
   },
   "ui.95863": {
@@ -107898,11 +107888,6 @@
    "en": "The party",
    "src": "ui"
   },
-  "ui.95868": {
-   "ar": "السطر",
-   "en": "The line",
-   "src": "ui"
-  },
   "ui.95869": {
    "ar": "الصور",
    "en": "Photos",
@@ -107928,11 +107913,6 @@
    "en": "Old",
    "src": "ui"
   },
-  "ui.95874": {
-   "ar": "النص أطول من",
-   "en": "The text is longer than",
-   "src": "ui"
-  },
   "ui.95875": {
    "ar": "الوثيقة",
    "en": "The document",
@@ -107943,34 +107923,14 @@
    "en": "Cargo",
    "src": "ui"
   },
-  "ui.95877": {
-   "ar": "تحصيل من",
-   "en": "Collection from",
-   "src": "ui"
-  },
   "ui.95878": {
    "ar": "ثابت",
    "en": "Fixed",
    "src": "ui"
   },
-  "ui.95879": {
-   "ar": "حرف",
-   "en": "character",
-   "src": "ui"
-  },
   "ui.95880": {
    "ar": "حقل",
    "en": "field",
-   "src": "ui"
-  },
-  "ui.95881": {
-   "ar": "حل",
-   "en": "Solution",
-   "src": "ui"
-  },
-  "ui.95882": {
-   "ar": "خد",
-   "en": "Take",
    "src": "ui"
   },
   "ui.95883": {
@@ -108003,11 +107963,6 @@
    "en": "Not recorded",
    "src": "ui"
   },
-  "ui.95889": {
-   "ar": "غير موجودة",
-   "en": "Not found",
-   "src": "ui"
-  },
   "ui.95890": {
    "ar": "قالب",
    "en": "Template",
@@ -108026,16 +107981,6 @@
   "ui.95893": {
    "ar": "لا سعر",
    "en": "No price",
-   "src": "ui"
-  },
-  "ui.95894": {
-   "ar": "لجهة",
-   "en": "For the party",
-   "src": "ui"
-  },
-  "ui.95895": {
-   "ar": "لرحلة",
-   "en": "For the trip",
    "src": "ui"
   },
   "ui.95896": {
@@ -108063,16 +108008,6 @@
    "en": "Recorded",
    "src": "ui"
   },
-  "ui.95901": {
-   "ar": "— رسالة",
-   "en": "— Message",
-   "src": "ui"
-  },
-  "ui.95902": {
-   "ar": "· السبب:",
-   "en": "· Reason:",
-   "src": "ui"
-  },
   "ui.95903": {
    "ar": "البارامتر",
    "en": "The parameter",
@@ -108081,11 +108016,6 @@
   "ui.95904": {
    "ar": "التوزيع",
    "en": "The distribution",
-   "src": "ui"
-  },
-  "ui.95905": {
-   "ar": "الحالية",
-   "en": "Current",
    "src": "ui"
   },
   "ui.95906": {
@@ -108098,29 +108028,9 @@
    "en": "The mode",
    "src": "ui"
   },
-  "ui.95908": {
-   "ar": "خطط",
-   "en": "Plans",
-   "src": "ui"
-  },
-  "ui.95909": {
-   "ar": "رسوم إدارية",
-   "en": "Administrative fees",
-   "src": "ui"
-  },
-  "ui.95910": {
-   "ar": "زيادة على المتبقي في",
-   "en": "An increase over the remaining in",
-   "src": "ui"
-  },
   "ui.95911": {
    "ar": "سجل تجاري",
    "en": "Commercial register",
-   "src": "ui"
-  },
-  "ui.95912": {
-   "ar": "على الطرف",
-   "en": "On the party",
    "src": "ui"
   },
   "ui.95913": {
@@ -108138,21 +108048,6 @@
    "en": "Adjusted",
    "src": "ui"
   },
-  "ui.95916": {
-   "ar": "وسيلة دفع غير معتمدة:",
-   "en": "An unapproved payment method:",
-   "src": "ui"
-  },
-  "ui.95917": {
-   "ar": "إثبات تسليم —",
-   "en": "Proof of delivery —",
-   "src": "ui"
-  },
-  "ui.95918": {
-   "ar": "التصريح",
-   "en": "The permit",
-   "src": "ui"
-  },
   "ui.95919": {
    "ar": "المطالبة",
    "en": "The claim",
@@ -108161,26 +108056,6 @@
   "ui.95920": {
    "ar": "تصريح",
    "en": "Permit",
-   "src": "ui"
-  },
-  "ui.95921": {
-   "ar": "تصريح دخول —",
-   "en": "Entry permit —",
-   "src": "ui"
-  },
-  "ui.95922": {
-   "ar": "تقرير",
-   "en": "Report",
-   "src": "ui"
-  },
-  "ui.95923": {
-   "ar": "سند عهدة —",
-   "en": "Custody note —",
-   "src": "ui"
-  },
-  "ui.95924": {
-   "ar": "— المتاح:",
-   "en": "— Available:",
    "src": "ui"
   },
   "ui.95925": {
@@ -108193,11 +108068,6 @@
    "en": "Send",
    "src": "ui"
   },
-  "ui.95927": {
-   "ar": "التقرير مش جاهز —",
-   "en": "The report is not ready —",
-   "src": "ui"
-  },
   "ui.95928": {
    "ar": "المتوقع",
    "en": "Expected",
@@ -108206,11 +108076,6 @@
   "ui.95929": {
    "ar": "تحميل…",
    "en": "Loading…",
-   "src": "ui"
-  },
-  "ui.95930": {
-   "ar": "التأكيد اتسجل قبل كده في",
-   "en": "The confirmation was already recorded in",
    "src": "ui"
   },
   "ui.95931": {
@@ -108246,11 +108111,6 @@
   "ui.95937": {
    "ar": "أقل مبلغ",
    "en": "The minimum amount",
-   "src": "ui"
-  },
-  "ui.95938": {
-   "ar": "إرسال الإيميل من النظام فشل:",
-   "en": "Sending the email from the system failed:",
    "src": "ui"
   },
   "ui.95939": {

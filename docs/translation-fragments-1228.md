@@ -96,3 +96,37 @@
 - خط الأساس وقت كتابة الملف: **١١٢٣** نص.
 - الـ٧٨ دول جزء من ١١٤٣ جزء متبقي: ١٢٠ طويلة (٤٢ منهم اتترجمو في كوميت `0df4953`، و٧٨ هنا) + ١٠٢٣ أقصر من ٤١ حرف.
 - تصنيف الـ١١٤٣ كامل في `/workspace/i18n-fragments-classification.md` (٠ enum · ٤ وحدات · ٨٢١ شغل حقيقي).
+
+## إضافات (٢٨): مفاتيح بلا استخدام حرفي — الجملة الأم لازم تتعالج في الكود
+
+كل مفتاح هنا كان متسجّل في القاموس لكنه **مش بيتفعّل** (مفيش استخدام حرفي ليه في الكود). اتشال من القاموس ورجع لخط الأساس، والجملة الأم اللي جواه هي اللي محتاجة تتكتب كجملة كاملة.
+
+- `— المسموح:` ← الجملة الأم في **bol.js:1392**: `catch (e) { if (e.message === 'BAD_ROLE') throw new HttpErr(400, 'الدور غلط — المسموح: شاحن، سائق، مستلم، مندوب'); throw e; }`
+- `أطول من` ← الجملة الأم في **public/app.js:3284**: `const ROW_ORDERS = { leads: [['-id', 'الأحدث أولاً'], ['due_at', 'المتأخر والأقرب موعداً أولاً'], ['-days_idle', 'الأطول من غير تواصل'], ['id', 'الأقدم أولاً']] };`
+- `السطر` ← الجملة الأم في **public/adv.js:316**: `const node = h('div', { class: 'panel', style: 'padding:10px;margin:8px 0' }, h('h4', { class: 'set-h' }, 'مولّد التصميمات'), h('p', { class: 'muted' }, 'تصميم بالهوية بيتولّد في ا`
+- `النص أطول من` ← الجملة الأم في **public/qr-mini.js:31**: `if (!v) throw new Error('qr: النص أطول من 78 بايت');`
+- `تحصيل من` ← الجملة الأم في **public/app.js:8748**: `const cPay = pay({ type: 'تحصيل من عميل', party: c.code, offer: d.code });`
+- `حرف` ← الجملة الأم في **public/404.html:43**: `<p>الرابط اللي فتحته مش موجود عندنا — يمكن اتغيّر أو فيه حرف غلط. مش مشكلة، من هنا تقدر تكمل:</p>`
+- `حل` ← الجملة الأم في **public/404.html:37**: `<a class="btn gold dz-signup-btn" href="/#signup">اطلب رحلة</a>`
+- `خد` ← الجملة الأم في **public/404.html:58**: `<nav class="lx-fc" aria-label="خدماتنا"><h4>خدماتنا</h4>`
+- `غير موجودة` ← الجملة الأم في **public/app.js:2997**: `else if (!permCard(k, main)) main.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('الصفحة غير موجودة')), h('div', { class: 'actions', style: 'justify-content:flex-s`
+- `لجهة` ← الجملة الأم في **public/404.html:63**: `<div class="lx-disc">ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط نقل، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكو`
+- `لرحلة` ← الجملة الأم في **public/adv.js:24**: `h('td', {}, t.status === 'pending' && canDecide() ? [h('button', { class: 'btn sm', onclick: () => act(t.id, 'approve') }, 'اعتماد'), ' ', h('button', { class: 'btn danger sm', onc`
+- `— رسالة` ← الجملة الأم في **public/app.js:439**: `// p54h44: الحجب المؤقت (429) — رسالة واضحة + زرار «حاول تاني» + سطر إن الحجب بيروح لوحده`
+- `· السبب:` ← الجملة الأم في **invoices.js:599**: `const err = new Error('نسب النقلة مش مقروءة من الداتابيز — الفاتورة ماتطلعش. النقلة: ' + opCode + ' · السبب: ' + String((e && e.message) || e).slice(0, 160));`
+- `الحالية` ← الجملة الأم في **public/aihq.js:801**: `sec('المهمة الحالية', [el('p', '', a.current_task || 'لا مهمة مسجلة الآن.'), a.last_heartbeat ? el('p', 'hq-ago', 'آخر نبضة: ' + ago(a.last_heartbeat) + ' · ' + absTime(a.last_hear`
+- `خطط` ← الجملة الأم في **public/app.js:751**: `const ADMIN_NAV = [['devdocs', 'الخطط'], ['agents', 'وكلاء ديزل'], ['users', 'المستخدمين'], ['settings', 'الإعدادات'], ['automation', 'الأتمتة'], ['audit', 'سجل التدقيق'], ['actlog`
+- `رسوم إدارية` ← الجملة الأم في **invoices.js:411**: `lines = lines.concat([{ description: 'رسوم إدارية ' + require('./pct').pctText(afp, 1, 'ar-latin'), qty: null, unit: null, unit_price: null, line_total: adminAmt }]);`
+- `زيادة على المتبقي في` ← الجملة الأم في **invoices.js:844**: `if (excess > 0) creditOut = addCredit({ party: inv.party_code, cur: inv.currency, amount: excess, source: 'دفعة زيادة', ref: inv.invoice_no, user: u, note: 'زيادة على المتبقي في ' `
+- `على الطرف` ← الجملة الأم في **public/app.js:242**: `// توحيد المفتاح على الطرفين — نفس القاعدة للقاموس ونص البحث (i18n-norm.js)`
+- `وسيلة دفع غير معتمدة:` ← الجملة الأم في **invoices.js:813**: `if (payMethod && require('./payfields').METHODS.indexOf(payMethod) < 0) throw bad('وسيلة دفع غير معتمدة: ' + payMethod + ' — المسموح: ' + require('./payfields').METHODS.join(' / ')`
+- `إثبات تسليم —` ← الجملة الأم في **public/app.js:13150**: `piecesLbl.textContent = 'العدد (إثبات تسليم — اختياري)';`
+- `التصريح` ← الجملة الأم في **public/app.js:12947**: `// 2026-12-06 (تليجرام 67751139): سؤال التفويض يفتح بس لما التصريح مطلوب`
+- `تصريح دخول —` ← الجملة الأم في **docprint.js:166**: `return { ok: true, html: permitHtml(row), title: 'تصريح دخول — ' + code };`
+- `تقرير` ← الجملة الأم في **public/adv.js:74**: `if (rp) secs.push(h('div', { class: 'panel' }, h('h4', { class: 'set-h' }, 'المتوقع مقابل المستحق (قراءة بس)'), h('p', { class: 'muted' }, `${rp.trips} رحلة بالجنيه. التقرير ما بيع`
+- `سند عهدة —` ← الجملة الأم في **docprint.js:159**: `if (k === 'custody') { row = D.getRow('custody', code); if (!row) return { ok: false, status: 404, error: 'سند العهدة غير موجود' }; return { ok: true, html: custodyHtml(row), title`
+- `— المتاح:` ← الجملة الأم في **carrierequip.js:68**: `if (!known.includes(kind)) throw bad('نوع معدة غير معروف: ' + kind + ' — المتاح: ' + known.join(' · '));`
+- `التقرير مش جاهز —` ← الجملة الأم في **podreport.js:190**: `if (hard.length) throw err('التقرير مش جاهز — ' + hard.join(' · '));`
+- `التأكيد اتسجل قبل كده في` ← الجملة الأم في **salesconfirmlink.js:90**: `if (link.used_at) return { status: 409, body: { error: 'التأكيد اتسجل قبل كده في ' + link.used_at } };`
+- `إرسال الإيميل من النظام فشل:` ← الجملة الأم في **mail.js:102**: `if (ids.length) N.notify(ids, { title: 'بريد الإرسال واقع', body: 'إرسال الإيميل من النظام فشل: ' + why + ' — أكواد الدخول على البريد لن تصل حتى يتم الإصلاح.', type: 'mail_down', k`
+
