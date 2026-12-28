@@ -85,6 +85,16 @@
    "text": "trips, money, tasks, requests, bols — مفصولة بفاصلة. فاضية = كل اللي دوره يسمح بيه.",
    "reason": "code (query fields list)",
    "batch": 12
+  },
+  {
+   "text": "عرضك اتقبل${x.take ?",
+   "reason": "multi-line template fragment (truncated in extraction)",
+   "batch": 18
+  },
+  {
+   "text": "عرضك متأكد${x.take ?",
+   "reason": "multi-line template fragment (truncated in extraction)",
+   "batch": 18
   }
  ]
 }
