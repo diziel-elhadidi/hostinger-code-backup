@@ -80,7 +80,15 @@ function byParty(curArg, month, opts) {
   const o = opts || {};
   const mo = /^\d{4}-\d{2}$/.test(String(month || '')) ? String(month) : null;
   const from = mo ? mo + '-01' : (String(o.from || '').slice(0, 10) || null);
-  const to = mo ? mo + '-31' : (String(o.to || '').slice(0, 10) || null);
+  // ٢٩ ديسمبر ٢٠٢٦ (عيوب برود — main ١:١٦ص): كان `mo + '-31'`، فالتقرير بيبني تاريخ نهاية **مستحيل**
+  //   (2026-11-31 · 2026-02-31). التاريخ المستحيل بيخلي المقارنة النصية `d > to` تسقط أي يوم بين
+  //   آخر يوم حقيقي و«31» — يعني صفوف آخر الشهر تختفي من التقرير في الشهور القصيرة.
+  //   بقى آخر يوم حقيقي في الشهر: Date.UTC(y, mo, 0) = يوم ٠ من الشهر اللي بعده = آخر يوم في mo.
+  const monthEnd = (m) => {
+    const y = +String(m).slice(0, 4), mm = +String(m).slice(5, 7);
+    return m + '-' + String(new Date(Date.UTC(y, mm, 0)).getUTCDate()).padStart(2, '0');
+  };
+  const to = mo ? monthEnd(mo) : (String(o.to || '').slice(0, 10) || null);
   const c = K.computeAll(); const allIts = items(c);
   const curs = [...new Set([K.BASE, ...allIts.map((x) => x.cur)])]; const cur = curs.includes(curArg) ? curArg : K.BASE;
   const par = c.maps.par || new Map();
