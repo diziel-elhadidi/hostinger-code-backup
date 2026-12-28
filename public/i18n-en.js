@@ -18816,5 +18816,11 @@ window.I18N_EN={
   " • محسوب {i} • باقي {b}":" • invoiced {i} • balance {b}",
   "مقطورة {t}":"Trailer {t}",
   "مقدم {p}٪ والباقي عند التسليم":"{p}% advance, rest on delivery",
-  "آجل {n} يوم":"Credit {n} days"
+  "آجل {n} يوم":"Credit {n} days",
+  "سبب إلغاء الإيصال {code} (إلزامي — الإيصال مابيتحذفش):":"Reason for voiding receipt {code} (required — the receipt is never deleted):",
+  " · {n} إيصال":" · {n} receipts",
+  " · ملغى {v}":" · voided {v}",
+  "سبب إلغاء الإشعار {code} (مطلوب):":"Reason for voiding note {code} (required):",
+  "اعتماد الإيصال {no} — {who} — {amt}؟":"Approve receipt {no} — {who} — {amt}?",
+  "مستني اعتماد: {n}":"Awaiting approval: {n}"
 };

@@ -5035,7 +5035,7 @@ async function pageDepositReceipts(main) {
   box.appendChild(filters);
   if (canWrite && ui.issue) box.appendChild(depositReceiptIssue(() => { ui.issue = false; route(); }));
   const doVoid = async (r) => {
-    const why = await askText('سبب إلغاء الإيصال ' + r.code + ' (إلزامي — الإيصال مابيتحذفش):', '', { ok: 'إلغاء الإيصال' });
+    const why = await askText(trf('سبب إلغاء الإيصال {code} (إلزامي — الإيصال مابيتحذفش):', { code: r.code }), '', { ok: 'إلغاء الإيصال' });
     if (why === null) return;
     if (DR && !DR.voidReasonOk(why)) return toast('اكتب سبب الإلغاء');
     try { await api('deposit-receipts/' + encodeURIComponent(r.code) + '/void', { method: 'POST', body: (DR ? DR.voidBody(why) : { reason: why }) }); toast('اتلغى الإيصال'); route(); }
@@ -5069,7 +5069,7 @@ async function pageDepositReceipts(main) {
     h('td', { colspan: cols.length, style: 'padding:10px 14px;text-align:start;color:#FFFFFF !important;background:#0E1620 !important;font-weight:800;border-top:2px solid #22303D' },
       h('span', { style: 'color:#FFFFFF;font-weight:700' }, 'إجمالي الساري (بدون الملغى):'),
       h('b', { dir: 'ltr', style: 'color:#FFD666;font-size:15px;margin-inline-start:6px' }, sumTxt),
-      h('span', { style: 'color:#C7D6E4;font-weight:600' }, ' · ' + tt.count + ' إيصال' + (tt.voided ? ' · ملغى ' + tt.voided : '')))));
+      h('span', { style: 'color:#C7D6E4;font-weight:600' }, trf(' · {n} إيصال', { n: tt.count }) + (tt.voided ? trf(' · ملغى {v}', { v: tt.voided }) : '')))));
   box.appendChild(rows.length
     ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, cols.map((x) => h('th', { style: 'background:#22303d;color:#F2F6FA;font-weight:700;padding:6px 8px' }, x)))), h('tbody', {}, trs), drFoot))
     : h('div', { class: 'card muted' }, ui.tab === 'unlinked' ? 'مفيش إيصالات غير مربوطة بحركة.' : 'مفيش إيصالات في الفترة دي.'));
@@ -5146,7 +5146,7 @@ async function pageCreditNotes(main) {
   const rows = raw.map((x) => (CN ? CN.normalize(x) : x));
   const tt = CN ? CN.totals(raw) : { before_tax: 0, tax: 0, total: 0, count: rows.length, voided: 0 };
   const doVoid = async (r) => {
-    const why = await askText('سبب إلغاء الإشعار ' + r.code + ' (مطلوب):', '', { ok: 'إلغاء الإشعار' });
+    const why = await askText(trf('سبب إلغاء الإشعار {code} (مطلوب):', { code: r.code }), '', { ok: 'إلغاء الإشعار' });
     if (why === null) return;
     if (CN && !CN.voidReasonOk(why)) return toast('اكتب سبب الإلغاء');
     try { await api('credit-notes/' + encodeURIComponent(r.code) + '/void', { method: 'POST', body: (CN ? CN.voidBody(why) : { reason: why }) }); toast('اتلغى الإشعار'); route(); }
@@ -5253,7 +5253,7 @@ async function pagePaymentReceipts(main) {
   const act = async (r, what, body, ask) => {
     let payload = body || {};
     if (what === 'approve') {
-      const okA = await askConfirm('اعتماد الإيصال ' + (r.receipt_no || '') + ' — ' + (r.client_name || r.client_id || '') + ' — ' + M(r.amount) + '؟');
+      const okA = await askConfirm(trf('اعتماد الإيصال {no} — {who} — {amt}؟', { no: (r.receipt_no || ''), who: (r.client_name || r.client_id || ''), amt: M(r.amount) }));
       if (!okA) return;
     }
     if (ask) { const why = await askText(ask, '', { required: true, ok: what === 'reject' ? 'رفض الإيصال' : 'إلغاء الإيصال' }); if (why === null) return; payload = { reason: why }; }
@@ -5274,7 +5274,7 @@ async function pagePaymentReceipts(main) {
       ? h('span', {}, h('button', { class: 'btn sm', onclick: () => act(r, 'approve') }, 'اعتماد'), ' ', h('button', { class: 'btn ghost sm', onclick: () => act(r, 'reject', null, 'سبب رفض الإيصال ' + r.receipt_no + ' (مطلوب):') }, 'رفض'))
       : (canApprove && r.status === 'approved' ? h('button', { class: 'btn ghost sm', onclick: () => act(r, 'void', null, 'سبب إلغاء الإيصال ' + r.receipt_no + ' (مطلوب):') }, 'إلغاء') : null))));
   box.appendChild(h('div', { style: 'display:flex;gap:10px;align-items:center;margin:0 0 8px' },
-    h('b', {}, 'مستني اعتماد: ' + pending),
+    h('b', {}, trf('مستني اعتماد: {n}', { n: pending })),
     h('span', { class: 'muted' }, '· ' + rows.length + ' إيصال في الفلتر')));
   box.appendChild(rows.length
     ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
