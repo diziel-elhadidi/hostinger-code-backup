@@ -18797,5 +18797,8 @@ window.I18N_EN={
   "رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم":"A cheque number only goes with a cheque — change the payment method or clear it",
   "اكتب كود النقلة (op)":"Enter the trip code (op)",
   "تحذيرات الطقس":"Weather alerts",
-  "رياح شديدة أو أمطار أو حرارة/برودة تعدّي العتبات على نقلة لك":"High wind, rain, or temperature past the thresholds on one of your trips"
+  "رياح شديدة أو أمطار أو حرارة/برودة تعدّي العتبات على نقلة لك":"High wind, rain, or temperature past the thresholds on one of your trips",
+  "تنبيه طقس — {w}":"Weather alert — {w}",
+  " كم/س":" km/h",
+  " مم/س":" mm/h"
 };

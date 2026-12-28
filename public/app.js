@@ -12131,6 +12131,20 @@ async function portalProjectTeamAdd(code) {
     } }, 'إسناد')], 640);
 }
 
+// UJ-NOTIF-11 / 11.3 (٢٨ ديسمبر ٢٠٢٦ — أمر main): تحذير الطقس على النقلة في شاشة الطلب.
+// القراءة من /api/weather?op= (بيتحقق من أطراف النقلة على السيرفر) — مفيش أي حساب هنا، والقيم من الـAPI.
+function weatherStrip(opCode) {
+  const box = h('div', { 'data-wx': String(opCode || '') });
+  if (!opCode) return box;
+  api('weather?op=' + encodeURIComponent(String(opCode))).then((d) => {
+    const list = (d && d.alerts) || []; if (!list.length) return;
+    const isEn = L10N.lang !== 'ar';
+    const unit = (m) => (m === 'wind' ? ' كم/س' : m === 'rain' ? ' مم/س' : '°');
+    const txt = list.map((a) => (isEn ? (a.label_en || a.label) : a.label) + ': ' + fmtNum(a.value) + unit(a.metric)).join(' · ');
+    box.append(h('div', { class: 'asst-chk warn', style: 'margin-top:6px', role: 'status' }, h('span', {}, trf('تنبيه طقس — {w}', { w: txt }))));
+  }).catch(() => { });
+  return box;
+}
 // 2026-12-14: شريط الـ١٢ مرحلة القديم اتشال بالكامل — ستيبر المراحل بقى من السيرفر (١٠ للعميل)
 // ---------- الطلب المجمع: كل عربية لوحدها، وحالتها، وموافقة العميل على كل واحدة ----------
 function portalOrder(code) {
@@ -12175,6 +12189,7 @@ function portalOrder(code) {
   const card = (x) => h('div', { class: 'panel', style: 'margin-bottom:10px' },
     h('div', { class: 'ship-h' }, h('b', {}, hasTruck(x) ? (x.plate || x.truck) : 'شاحنة بدون تعيين'), h('span', { class: 'badge', style: 'background:' + bgOf(x) }, stOf(x)), x.live && x.live.state === 'live' ? h('span', { class: 'badge live' }, 'على الخريطة الآن') : null),
     h('div', { class: 'muted' }, [x.code, x.driver_name, x.truck_type, x.trailer ? 'مقطورة ' + x.trailer : ''].filter(Boolean).join(' • ')),
+    weatherStrip(x.code),
     dsLine(x),
     hasTruck(x) ? (accPending(x) ? null : stepper(x, P_STAGES)) : h('div', { class: 'muted' }, 'لم يرشّح التشغيل شاحنة على هذه العملية بعد. بمجرد ترشيح سائق وشاحنة ستراهما هنا وتعتمدهما قبل التحرك.'),
     x.client_ok === 'مرفوض' && x.client_ok_note ? h('div', { class: 'asst-chk warn' }, 'سبب الرفض: ' + x.client_ok_note) : null,
@@ -12351,6 +12366,7 @@ async function portalShipment(code) {
   const mapBox = h('div', { class: 'panel', hidden: !s.live }), mapEl = h('div', { class: 'map small', dir: 'ltr' }), mapInfo = h('div', { class: 'p-mapinfo' }); mapBox.append(h('h4', {}, 'موقع الشاحنة الآن'), mapEl, mapInfo);
   portalShell('shipment', h('div', { class: 'dz-acts', style: 'margin-bottom:8px' }, h('a', { class: 'btn ghost sm dz-back', href: '#/home' }, '→ كل الرحلات'), s.offer ? h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(s.offer) }, 'الطلب ' + s.offer + ' — كل العربيات') : null, chatBtn(s.code), h('button', { type: 'button', class: 'btn ghost sm', onclick: () => shareLinkDialog({ code: s.code }) }, 'لينك مشاركة التتبع')),   // UI-144: العميل يعمل لينك تتبع لنقلته ويبعته لعميله
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(s)), h('div', { class: 'muted' }, `رحلة ${s.code} • بدأت ${fmtDate(s.start_date)}`), null   /* 2026-12-14: شريط الـ١٢ مرحلة القديم اتشال — الستيبر بقى ١٠ مراحل من السيرفر */, stepper(s, s.stages, times)),
+    weatherStrip(s.code),   // UJ-NOTIF-11: تحذير الطقس على النقلة نفسها
     (s.accept && s.accept.can_act) ? ownerAcceptBox(s) : null,
     (s.close && (s.close.need || s.close.decided)) ? closeBox(s) : null,
     podBoxFor(s.code, String(s.pod || '') === 'مرفوع' || s.pod === true),
