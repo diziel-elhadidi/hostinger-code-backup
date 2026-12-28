@@ -132,4 +132,59 @@ function orderHasBlockingTrip(order, trips) {
     message_en: blocked ? 'The order has a live trip, so it can’t be edited from the portal. Please contact customer service.' : '' };
 }
 
-module.exports = { canApproveSettlement, canCloseSettlement, hasNonCancelledTrip, hasOpenTrip, hasStartedTrip, clientCanCancel, orderHasBlockingTrip, MSG, CANCEL_MSG };
+
+// ---------- GATES-184 / 185: سلم تعديل الطلب ----------
+const EDIT_MSG = {
+  OK: { ar: 'تقدر تعدّل الطلب.', en: 'You can edit the order.' },
+  ORDER_APPROVED_LOCKED: { ar: 'الطلب معتمد ومقفول للتعديل. أي تغيير يروح لخدمة العملاء.', en: 'The order is approved and locked for editing. Any change goes through customer service.' },
+  TRIP_STARTED: { ar: 'الرحلة بدأت، فمينفعش يتعدّل الطلب. تواصل مع خدمة العملاء.', en: 'The trip has started, so the order can’t be edited. Please contact customer service.' },
+  PENDING_PRICED: { ar: 'الطلب مُسعَّر وبانتظار الموافقة — التعديل مستني قرار الشركة.', en: 'The order is priced and awaiting approval — editing is pending the company’s decision.' },
+  UNKNOWN_STATUS: { ar: 'حالة الطلب غير معروفة — التعديل موقوف للمراجعة. تواصل مع خدمة العملاء.', en: 'The order status is unknown — editing is on hold for review. Please contact customer service.' },
+  ORDER_LOCKED_BY_TRIP: { ar: 'الطلب مرتبط برحلة قائمة، فمينفعش يتعدّل من البوابة. تواصل مع خدمة العملاء.', en: 'The order has a live trip, so it can’t be edited from the portal. Please contact customer service.' },
+};
+const APPROVED_OR_LATER = ['approved', 'assigned', 'in_progress', 'loaded', 'on_way', 'delivered', 'closed'];
+// ١٨٥: «معتمد أو بعده» — من مفتاح الحالة أو مفتاح الاعتماد، وأي نص قديم معناه الاعتماد بيتحوّل لمفتاح.
+function isApprovedOrLater(order) {
+  const o = order || {};
+  const k = SK.resolveStatusKey(o.status);
+  const a = SK.resolveStatusKey(o.approval);
+  const approved = a.key === 'approved' || APPROVED_OR_LATER.indexOf(k.key) >= 0;
+  return { approved: approved, key: k.key, known: k.known, approval_key: a.key, approval_known: a.known };
+}
+// ١٨٤: التعديل للعميل قبل الاعتماد بس — draft / submitted / under_review.
+// «مُسعَّر بانتظار الموافقة» معلّقة على قرار محمد (سؤال ١)، فالبوابة ترفضها بكود PENDING_PRICED.
+function clientCanEditOrder(order, trips) {
+  const o = order || {};
+  const k = SK.resolveStatusKey(o.status);
+  const base = { key: k.key, known: k.known, op: o.code || null };
+  const out = (ok, code, extra) => Object.assign(base, { ok: ok, code: code, message_ar: EDIT_MSG[code].ar, message_en: EDIT_MSG[code].en }, extra || {});
+  if (!k.known) return out(false, 'UNKNOWN_STATUS');
+  if (hasStartedTrip(trips)) return out(false, 'TRIP_STARTED');
+  if (orderHasBlockingTrip(o, trips).blocked) return out(false, 'ORDER_LOCKED_BY_TRIP');
+  const al = isApprovedOrLater(o);
+  if (al.approved) return out(false, 'ORDER_APPROVED_LOCKED', { approved_key: al.approval_key });
+  if (k.key === 'priced' || o.priced === true) return out(false, 'PENDING_PRICED');
+  if (['draft', 'submitted', 'under_review'].indexOf(k.key) < 0) return out(false, 'UNKNOWN_STATUS');
+  return out(true, 'OK');
+}
+
+
+// ---------- GATES-198: الإقرار على النقلة ----------
+// ممنوع على الملغاة أو الباطلة (TRIP_CANCELLED)، ومسموح في كل الحالات الحية والمسلّمة.
+// إقرار قديم على نقلة اتلغت بعد كده يفضل مقروء — البوابة بتمنع **إقرار جديد** بس.
+const ACK_MSG = {
+  OK: { ar: 'تقدر تقر على النقلة.', en: 'You can acknowledge the trip.' },
+  TRIP_CANCELLED: { ar: 'لا يمكن الإقرار على نقلة ملغية.', en: 'You can’t acknowledge a cancelled trip.' },
+  UNKNOWN_STATUS: { ar: 'حالة النقلة غير معروفة — الإقرار موقوف للمراجعة.', en: 'The trip status is unknown — acknowledgement is on hold for review.' },
+};
+function canAcknowledgeCustody(op) {
+  const o = op || {};
+  const k = SK.resolveStatusKey(o.status);
+  const base = { op: o.code || null, key: k.key, known: k.known };
+  const out = (ok, code) => Object.assign(base, { ok: ok, code: code, message_ar: ACK_MSG[code].ar, message_en: ACK_MSG[code].en });
+  if (!k.known) return out(false, 'UNKNOWN_STATUS');
+  if (isCancelled(k.key)) return out(false, 'TRIP_CANCELLED');
+  return out(true, 'OK');
+}
+
+module.exports = { canApproveSettlement, canCloseSettlement, canAcknowledgeCustody, hasNonCancelledTrip, hasOpenTrip, hasStartedTrip, clientCanCancel, orderHasBlockingTrip, clientCanEditOrder, isApprovedOrLater, MSG, CANCEL_MSG, EDIT_MSG, ACK_MSG };

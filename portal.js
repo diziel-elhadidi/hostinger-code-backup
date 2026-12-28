@@ -1301,7 +1301,8 @@ async function route(ctx) {
       const code = String(p[2]).trim().toUpperCase();
       const o = mineOps(xc.c, xc.p.code, xc.kind).find(r => r.code === code);
       if (!o) throw nf('الرحلة مش على حسابك');
-      if (['ملغاة'].includes(String(o.status || ''))) throw bad('الرحلة ملغاة — مفيش إقرار عليها');
+      // GATES-198: البوابة دالة نقية — ممنوع إقرار على ملغية/باطلة، والحالة غير المعروفة ممنوعة.
+      { const _AK = require('./gates').canAcknowledgeCustody(o); if (!_AK.ok) { const _e = bad(_AK.message_ar); _e.code = _AK.code; throw _e; } }
       const bc = (await readBody(req, 4000)) || {};
       try {
         const ack = require('./custodyflow').recordClientAck(code, { mode: 'electronic', signer_kind: bc.signer_kind === 'delegate' ? 'delegate' : 'client', signer_name: bc.signer_name || xc.p.name || u.name, signer_role: bc.signer_role || null, note: bc.note || null, by_user: u.username, ip: require('./netip').clientIp(req) });
@@ -2329,11 +2330,13 @@ async function route(ctx) {
         // وأي حاجة تلمس المسار/الوزن/البضاعة/السعر بتبقى «طلب تعديل» مكتوب للتشغيل (reqchange.js).
         const SAFE_AFTER_PRICE = ['pickup_at', 'pickup_mode', 'notes', 'receiver_name', 'receiver_phone', 'receiver_note'];
         const _safeOnly = Object.keys(b).filter((k) => b[k] != null && b[k] !== '').every((k) => SAFE_AFTER_PRICE.includes(k));
-        if (c.R.operations.some(o => o.offer === cur.code && o.status !== STG.OP_CANCELED)) throw bad('فُتحت رحلة على هذا الطلب — التعديل يتم من التشغيل.');
-
-        if (!['مسودة', 'جديد', 'ناقص بيانات'].includes(curSt) && !_safeOnly) throw bad('هذا الطلب خرج من مرحلة التعديل (' + curSt + '). كلّم التشغيل لو محتاج تغيير.');
-        if (String(cur.approval || '') === STG.APPROVED && !_safeOnly) throw bad('الطلب اعتمد بالفعل — التعديل يتم من التشغيل.');
-        if (isPriced(cur) && !_safeOnly) throw bad('الطلب سُعِّر بالفعل — التعديل يتم من التشغيل.');
+        // GATES-194/183/184/185/197: بوابة تعديل واحدة — gates.clientCanEditOrder.
+        // ١٩٤ و١٨٣ على الأشدّ (أمر main ٢٨ ديسمبر): أي رحلة مفتاحها مش cancelled تقفل التعديل، والمسلّمة كمان.
+        // ١٩٧: أول ما الرحلة تبدأ، التعديل يتقفل على الكل — حتى الحقول الآمنة.
+        const _GT = c.R.operations.filter(o => o.offer === cur.code);
+        const _ED = require('./gates').clientCanEditOrder({ code: cur.code, status: curSt, approval: cur.approval, priced: isPriced(cur) }, _GT);
+        if (_ED.code === 'TRIP_STARTED' || _ED.code === 'ORDER_LOCKED_BY_TRIP') throw bad(_ED.message_ar);
+        if (!_safeOnly && !_ED.ok) throw bad(_ED.message_ar);
         // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٤م (قرار محمد): حقول الفلوس مش من مدخل العميل — ترفض وتتسجل، والقيمة من إعدادات الشركة/شروط المشروع.
         { const _rej = [];
           for (const _k of ['pay_terms', 'advance_pct', 'unit_price', 'custody_amount', 'settle_amount'])
