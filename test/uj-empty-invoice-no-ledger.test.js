@@ -13,7 +13,8 @@ const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== und
 
 const now = D.now();
 const ins = H.ins;
-ins('parties', { code: 'CL-E1', type: 'عميل مباشر', name: 'عميل فاتورة', status: 'نشط', approval: 'معتمد', credit_limit: 100000, created_at: now });
+// ٢٨ ديسمبر ٢٠٢٦ (بوابة تصنيف الطرف): الطرف لازم يكون مصنّف — unknown/فاضي = ممنوع أي حركة فلوس
+ins('parties', { code: 'CL-E1', type: 'عميل مباشر', name: 'عميل فاتورة', client_class: 'شركة', status: 'نشط', approval: 'معتمد', credit_limit: 100000, created_at: now });
 ins('offers', { code: 'OF-E1', date: '2026-12-01', client: 'CL-E1', from_place: 'القاهرة', to_place: 'أسيوط', status: 'جديد', price: 0, tons: 20, pay_terms: 'on_delivery', approval: 'معتمد', created_at: now });
 ins('operations', { code: 'OP-E0', offer: 'OF-E1', status: 'تحت التشغيل', start_date: '2026-12-02', truck: 'TR-E1', tons: 20, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'معتمد', is_test: 0 });
 ins('operations', { code: 'OP-E1', offer: 'OF-E1', status: 'تم التسليم', start_date: '2026-12-02', delivery_date: '2026-12-04', truck: 'TR-E1', tons: 20, c_rate: 10000, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'معتمد', is_test: 0 });
