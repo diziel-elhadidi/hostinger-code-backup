@@ -848,7 +848,7 @@ function home(u) {
   }
   if (kind === 'supplier' || kind === 'owner' || kind === 'service_provider') out.trucks = c.R.trucks.filter(t => SPS.truckInScope(kind, p, t, mineTruck)).map(t => {
     const tl = t.trailer ? c.maps.trl.get(t.trailer) : null;
-    let docs = []; try { docs = D.db.prepare("SELECT id,kind,name,mime,size,created_at FROM attachments WHERE entity='trucks' AND ref_code=? ORDER BY id DESC").all(t.code).map(a => ({ id: a.id, kind: a.kind || '', name: a.name || '', mime: a.mime || '', size: a.size || 0, created_at: a.created_at })); } catch (e) { docs = []; }
+    let docs = []; if (kind !== 'service_provider') try { docs = D.db.prepare("SELECT id,kind,name,mime,size,created_at FROM attachments WHERE entity='trucks' AND ref_code=? ORDER BY id DESC").all(t.code).map(a => ({ id: a.id, kind: a.kind || '', name: a.name || '', mime: a.mime || '', size: a.size || 0, created_at: a.created_at })); } catch (e) { docs = []; }   // ٢٨ ديسمبر ٢٠٢٦: مستندات العربية مش من صلاحيات مزود الخدمة
     const myOps = ops.filter(o => o.truck === t.code);
     const trips = myOps.slice(0, 5).map(o => ({ code: o.code, date: o.date, from: o.from_place || '', from_name: placeNameOf(o.from_place), to: o.to_place || '', to_name: placeNameOf(o.to_place), status: o.status || '', status_i18n: require('./i18n').statePair(o.status || ''), from_place_i18n: placeI18n(o.from_place), to_place_i18n: placeI18n(o.to_place) }));
     return { code: t.code, head_plate: t.head_plate, trailer_plate: t.trailer_plate || '', trailer: tl ? { code: tl.code, plate: tl.plate, type: tl.type || '', license_exp: tl.license_exp || null, license_status: tl.license_status || '', days_left: tl.days_left == null ? null : tl.days_left } : null,
@@ -866,7 +866,8 @@ function home(u) {
         const mon = c.today.slice(0, 7);
         return { rows: ex.slice(0, 40).map(e => ({ code: e.code, date: e.date || null, category: e.category || '', amount: e.amount == null ? null : e.amount, details: e.details || '', status: e.status || '', method: e.method || '', proof_id: withProof.get(e.code) || null })), month_total: ex.filter(e => String(e.date || '').startsWith(mon)).reduce((a, e) => a + (+e.amount || 0), 0), total: ex.reduce((a, e) => a + (+e.amount || 0), 0), count: ex.length };
       } catch (e) { return { rows: [], month_total: 0, total: 0, count: 0 }; } })(),
-      trailer_log: (() => { try { return D.db.prepare("SELECT at,user,action,detail FROM audit WHERE entity='trucks' AND code=? AND action IN ('truck_trailer_link','truck_trailer_unlink','trailer_move') ORDER BY id DESC LIMIT 10").all(t.code).map(r => ({ at: r.at, user: r.user, action: r.action, detail: r.detail })); } catch (e) { return []; } })() };
+      trailer_log: (() => { try { if (kind === 'service_provider') return [];   // ٢٨ ديسمبر: سجل أحداث العربية الداخلي مش شغل مزود الخدمة
+        return D.db.prepare("SELECT at,user,action,detail FROM audit WHERE entity='trucks' AND code=? AND action IN ('truck_trailer_link','truck_trailer_unlink','trailer_move') ORDER BY id DESC LIMIT 10").all(t.code).map(r => ({ at: r.at, user: r.user, action: r.action, detail: r.detail })); } catch (e) { return []; } })() };
   });
   if (kind === 'supplier' || kind === 'owner') { try { out.fuel = FUEL.home(c, p, kind, perms); } catch (e) { console.error('fuel home:', e && e.message); } }
   if (kind === 'supplier' || kind === 'owner') {
