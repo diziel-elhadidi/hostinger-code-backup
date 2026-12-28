@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93447,
+   "ui": 93455,
    "enum": 1
   },
   "counts": {
-   "total": 19049,
+   "total": 19057,
    "error": 2084,
-   "ui": 16681,
+   "ui": 16689,
    "enum": 148
   }
  },
@@ -95436,6 +95436,46 @@
   "ui.93446": {
    "ar": "سبب الرفض: {v}",
    "en": "Rejection reason: {v}",
+   "src": "ui"
+  },
+  "ui.93447": {
+   "ar": "طلب عروض أسعار للطلب {code}",
+   "en": "Request quotes for order {code}",
+   "src": "ui"
+  },
+  "ui.93448": {
+   "ar": "نشر الطلب لكل الموردين — {code}",
+   "en": "Publish the order to all suppliers — {code}",
+   "src": "ui"
+  },
+  "ui.93449": {
+   "ar": "سعر العميل من عروض الموردين — {code}",
+   "en": "Client price from supplier quotes — {code}",
+   "src": "ui"
+  },
+  "ui.93450": {
+   "ar": "اتعمل {n} طلب: {list}",
+   "en": "Created {n} requests: {list}",
+   "src": "ui"
+  },
+  "ui.93451": {
+   "ar": "اتفتح {n} عقد: {list}",
+   "en": "Opened {n} contracts: {list}",
+   "src": "ui"
+  },
+  "ui.93452": {
+   "ar": "رقم التسجيل الضريبي: {v}",
+   "en": "Tax registration number: {v}",
+   "src": "ui"
+  },
+  "ui.93453": {
+   "ar": "سجل تجاري: {v}",
+   "en": "Commercial register: {v}",
+   "src": "ui"
+  },
+  "ui.93454": {
+   "ar": "مكان التحميل: {v}",
+   "en": "Loading place: {v}",
    "src": "ui"
   }
  }

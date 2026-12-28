@@ -18861,5 +18861,13 @@ window.I18N_EN={
   "الاستحقاق: {d}":"Due: {d}",
   " • {st}":" • {st}",
   "اعتمدها: {who}":"Approved by: {who}",
-  "سبب الرفض: {v}":"Rejection reason: {v}"
+  "سبب الرفض: {v}":"Rejection reason: {v}",
+  "طلب عروض أسعار للطلب {code}":"Request quotes for order {code}",
+  "نشر الطلب لكل الموردين — {code}":"Publish the order to all suppliers — {code}",
+  "سعر العميل من عروض الموردين — {code}":"Client price from supplier quotes — {code}",
+  "اتعمل {n} طلب: {list}":"Created {n} requests: {list}",
+  "اتفتح {n} عقد: {list}":"Opened {n} contracts: {list}",
+  "رقم التسجيل الضريبي: {v}":"Tax registration number: {v}",
+  "سجل تجاري: {v}":"Commercial register: {v}",
+  "مكان التحميل: {v}":"Loading place: {v}"
 };

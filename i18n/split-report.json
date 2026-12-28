@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:34:09.565Z",
+ "generated_at": "2026-12-28T16:35:19.131Z",
  "files": 81,
- "distinct_arabic_strings": 13690,
- "complete": 11910,
- "split": 1780,
+ "distinct_arabic_strings": 13689,
+ "complete": 11918,
+ "split": 1771,
  "by_kind": {
   "lead_punct": 390,
-  "trail_space": 1327,
+  "trail_space": 1318,
   "trail_punct": 63
  },
  "entries": [
@@ -4200,27 +4200,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 8000,
-   "kind": "trail_space",
-   "text": "طلب عروض أسعار للطلب "
-  },
-  {
-   "file": "public/app.js",
    "line": 8003,
    "kind": "lead_punct",
    "text": " — فيهم ${d.type_unknown} عربية بنوع غير مسجّل"
-  },
-  {
-   "file": "public/app.js",
-   "line": 8017,
-   "kind": "trail_space",
-   "text": "نشر الطلب لكل الموردين — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 8036,
-   "kind": "trail_space",
-   "text": "سعر العميل من عروض الموردين — "
   },
   {
    "file": "public/app.js",
@@ -4410,24 +4392,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 8290,
-   "kind": "trail_space",
-   "text": " طلب: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 8292,
-   "kind": "trail_space",
-   "text": "اتفتح "
-  },
-  {
-   "file": "public/app.js",
-   "line": 8292,
-   "kind": "trail_space",
-   "text": " عقد: "
-  },
-  {
-   "file": "public/app.js",
    "line": 8301,
    "kind": "trail_space",
    "text": "الطلبات اللي اتعملت من العرض: "
@@ -4446,18 +4410,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 8329,
-   "kind": "trail_space",
-   "text": "رقم التسجيل الضريبي: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 8329,
-   "kind": "trail_space",
-   "text": "سجل تجاري: "
-  },
-  {
-   "file": "public/app.js",
    "line": 8330,
    "kind": "trail_space",
    "text": "رقم: "
@@ -4467,12 +4419,6 @@
    "line": 8330,
    "kind": "trail_space",
    "text": "التاريخ: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 8345,
-   "kind": "trail_space",
-   "text": "مكان التحميل: "
   },
   {
    "file": "public/app.js",
