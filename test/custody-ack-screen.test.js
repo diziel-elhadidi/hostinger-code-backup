@@ -36,7 +36,8 @@ const CF = require('../custodyflow'), CA = require('../custodyack');
   H.ok(gMid.ok === false, 'DRIVER-CUSTODY-ACK-MISSING: إقرار العميل لوحده مش كفاية — مستني إقرار السواق', JSON.stringify(gMid.blocked));
 
   CF.recordDriverAck('OP-CA', { stage: 'بعد التحميل', note: null });
-  CA.driverAck({ op: 'OP-CA', user: { username: 'u-dr-ca', role: 'driver', id: drid, name: 'سواق العهدة' } });
+  // إقرار السواق بقى بيتطلب نسخة النص وبصمتها (custodyack.js:42) — نفس اللي الشاشة بتبعته
+  CA.driverAck({ op: 'OP-CA', text_version: CA.ACK_TEXT_VERSION, text_hash: CA.ackTextHash(), user: { username: 'u-dr-ca', role: 'driver', id: drid, name: 'سواق العهدة' } });
   CF.sync('OP-CA');
   const g1 = CF.gate('OP-CA');
   H.ok(g1.ok === true, 'DRIVER-CUSTODY-ACK-MISSING: بعد إقرار الطرفين البوابة اتفتحت — السواق يقدر يحرّك النقلة', JSON.stringify(g1.blocked));
