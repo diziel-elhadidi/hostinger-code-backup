@@ -2565,6 +2565,23 @@ async function route(ctx) {
       }
 
       // ---- العميل يلغي طلبه: مجاني قبل ما تتفتح رحلة على الطلب. بعدها الإدارة بتحدد المستحق. ----
+      // ---- CLIENT-BULK-ORDER-EXCEL (بند 2639): طلب مجمع من ملف — معاينة الأول، وكل صف غلط بيترفض لوحده ----
+      if (p[1] === 'requests' && p[2] === 'bulk' && (p[3] === 'preview' || p[3] === 'commit') && !p[4] && method === 'POST' && REQ_ACCT(x)) {
+        if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.');
+        const BO = require('./bulkorder');
+        if (p[3] === 'preview') {
+          const rv = BO.review(b);
+          if (!rv.rows.length) throw bad('الملف فاضي أو مفيهوش صفوف — تأكد من الأعمدة: من · إلى · التاريخ · الوزن');
+          const rej = rv.rows.filter((r) => !r.ok).map((r) => ({ row: r.row, errors: r.errors }));
+          return send(res, 200, { ok: true, preview: true, total: rv.rows.length, valid: rv.ok, rejected: rv.rejected,
+            rows: rv.rows.map((r) => ({ row: r.row, ok: r.ok, errors: r.errors, data: r.ok ? r.data : null })),
+            rejected_csv: rej.length ? BO.rejectedCsv(rej) : '' }), true;
+        }
+        const out = BO.commit(b, { client: party.code, user: u.username });
+        try { D.audit(u.username, 'client_bulk_order', 'offers', String((out.created[0] || {}).code || ''), { created: out.created.length, failed: out.failed }); } catch (e) {}
+        return send(res, 200, { ok: true, created: out.created, rejected: out.rejected, created_count: out.ok, rejected_count: out.failed,
+          rejected_csv: out.rejected.length ? require('./bulkorder').rejectedCsv(out.rejected) : '' }), true;
+      }
       // ---- CLIENT-ADDON-ON-ACTIVE-ORDER (بند 2665): العميل اللي عنده طلب شغال يطلب أي حاجة إضافية ----
       // الطلب الإضافي بيتربط بالطلب الأصلي (`parent_offer`) ومش بيتحسب طلب جديد في عدّاد الطلبات المفتوحة.
       // شروط: الطلب الأصلي للعميل نفسه، ومش ملغي ولا مقفول. مفيش أي سعر هنا — التشغيل بيسعّره زي أي طلب.
