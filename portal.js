@@ -17,6 +17,15 @@ try { require('./transportplans').ensure(); } catch (e) { require('./procsafe').
 // خطة النقل — ٧ بنود (2657 · 2658 · 2659 · 2660 · 2661 · 2662 · 2664): جدول الخطة وإصداراتها
 // guarded زي transportplans: الموديول بينزل مع وكيله، ومفيش require لموديول مش موجود يكسر البوابة
 if (require('fs').existsSync(require('path').join(__dirname, 'contractplans.js'))) { try { require('./contractplans').ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:contractplans' }); } }
+// TRIP-STAGES-WITH-VALUES (٢٨ ديسمبر ٢٠٢٦ — قرار main): قيم المراحل والنولون التقديري وقيمة البضاعة.
+//   instance واحد عند الإقلاع وensure مرة واحدة — create() بتعمل DDL جوّاها، فمش تنادي عليها في كل طلب.
+const SV_STAGES = (() => {
+  try {
+    if (!require('fs').existsSync(require('path').join(__dirname, 'stagevalues.js'))) return null;
+    return require('./stagevalues').create({ db: require('./db').db, now: require('./db').now, audit: require('./db').audit });
+  } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:stagevalues' }); return null; }
+})();
+if (SV_STAGES) { try { SV_STAGES.ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:stagevalues.ensure' }); } }
 
 // UJ-NOTIF-TYPE (2026-12-22): كل إشعار من بوابة الأطراف بياخد نوعه من المركز،
 //   ولو مستلمه فاضي بيتسجل notify_skipped_no_recipients بدل ما يضيع في سلة واحدة.
@@ -1219,6 +1228,26 @@ function oneShipment(u, code) {
     if (has) s.breakdown = [[K.calcBasis(o) ? `الكمية المحتسبة (${K.calcUnit(o)})` : 'الوزن / العدد', (cl ? o._qc : o._qs) ?? null, 'num'], ['النولون', n(cl ? (n(o.c_rate) + (o._kx ? 0 : n(o.commission_amt))) : o.s_rate)]   /* UJ-CLIENT-08: العمولة متضمّنة في نولون العميل — مفيش سطر عمولة ومفيش فجوة تتطرح */, ['بياتات', n(cl ? o.c_overnight : o.s_overnight)], [o._det_hours_hit ? `عطلات (التحميل ${+o.det_load_hours || 0} ساعة، التعتيق ${+o.det_unload_hours || 0} ساعة)` : o._det_on && (cl ? o.det_days : o.det_days_s) ? `عطلات (${cl ? o.det_days : o.det_days_s} يوم)` : 'عطلات', n(cl ? o.c_det : o.s_det)], ...(o._det_hours_hit ? (cl ? (o._det_cx || []) : (o._det_sx || [])).map(g => [`عطلات (بعملة مكان العطلة — ${g.cur})`, n(g.amt)]) : []), ['رسوم طريق', n(cl ? o.c_road : o.s_road)], ...(cl && n(o.c_div) ? [['فرق التحويلة', n(o.c_div)]] : []),   /* فرق التحويلة جوّه client_price — لازم يبان عشان البنود تجمع للإجمالي */ ...(cl && n(o.s_tip) && o.c_cur === o.s_cur ? [['إكرامية (محصّلة من العميل)', n(o.s_tip)]] : []), ['الإجمالي', cl ? K.round2(o.client_price + (o.c_cur === o.s_cur ? n(o.s_tip) : 0)) : o.supplier_price, 'sum'],
       ...(cl && o.c_vat_amt ? [['ضريبة القيمة المضافة', o.c_vat_amt]] : []), ['يخصم: عهدة', n(cl ? o.c_custody : o.s_custody)], ['يخصم: خصم مكتب', n(cl ? o.c_office : o.s_office)], ['يخصم: عجز', n(cl ? o.c_short : o.s_short)], ['القيمة النهائية', cl ? K.round2(o.cinv + (o.c_cur === o.s_cur ? n(o.s_tip) : 0)) : o.sinv, 'sum'], ...(cl || o._settled ? [['الدفعات', cl ? o.camt : o.samt], ['المتبقي', cl ? o.crem : o.srem, 'sum']] : [])].filter(r => r[2] === 'sum' || (r[1] != null && r[1] !== 0)).map(([l, v, k]) => ({ l, l_en: labelEn(l), v, k: k || '' }));
   }
+  // ٢٨ ديسمبر ٢٠٢٦ (UJ-CLIENT-08 — محمد عبر main): الإجمالي = client_price، والبنود الظاهرة لازم
+  // تجمع له بالظبط، ومفيش سطر عمولة. النولون = الإجمالي − مجموع البنود التانية، فمستحيل تبقى فيه فجوة
+  // ومستحيل العمولة تتضاف مرتين (كانت البنود ٢٤١٦٫٢٥ والإجمالي ١١٢٥، والنولون لوحده ٢٠٩١٫٢٥).
+  // بيتعامل مع الشكلين: [label, value, kind] و { l, v, k }.
+  try {
+    if (Array.isArray(s.breakdown) && s.breakdown.length) {
+      const _n2 = (v) => +v || 0;
+      const _lab = (y) => (Array.isArray(y) ? y[0] : (y && y.l)) || '';
+      const _val = (y) => (Array.isArray(y) ? y[1] : (y && y.v));
+      const _kind = (y) => (Array.isArray(y) ? y[2] : (y && y.k)) || '';
+      const _set = (y, v) => (Array.isArray(y) ? [y[0], v, y[2]] : Object.assign({}, y, { v: v }));
+      const _sumLine = s.breakdown.find((y) => _kind(y) === 'sum' || _lab(y) === 'الإجمالي');
+      const _tot = _sumLine ? _n2(_val(_sumLine)) : (x.kind === 'client' ? _n2(o.client_price) : _n2(o.supplier_price));
+      const _i = s.breakdown.findIndex((y) => _lab(y) === 'النولون');
+      if (_i >= 0 && Number.isFinite(_tot)) {
+        const _other = s.breakdown.reduce((a, y, idx) => (idx === _i || _kind(y) === 'sum' || _kind(y) === 'num') ? a : a + _n2(_val(y)), 0);
+        s.breakdown[_i] = _set(s.breakdown[_i], K.round2(_tot - _other));
+      }
+    }
+  } catch (e) { /* العرض مش بوابة فلوس — فشل التنسيق مايوقفش الشاشة */ }
   try { s.docs = docsNeed(o, x.c); } catch (e) { s.docs = { required: [], missing: [], ok: true, error: e && e.message }; }
   try { s.doc_access = require('./shipdoc').forShipment(x.c, o); } catch (e) { s.doc_access = { error: 'docs_unavailable' }; }   // 2026-12-15: رخص السواق والعربية والرقم القومي للعميل — على نقلته وبعد موافقة السواق   // المطلوب والناقص على النقلة
   try { Object.assign(s, require('./pflow').state(o.code)); } catch (e) {}
@@ -1544,7 +1573,9 @@ async function route(ctx) {
       const _pb = (method === 'POST' || method === 'PUT' || method === 'DELETE') ? (_hasBody ? await readBody(req, 13e6) : null) : (typeof b !== 'undefined' ? b : null);
       if (require('./transportplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true;
       // خطة النقل: نفس التوقيع ونفس الـcontext — وبنفس الحماية (وجود الملف) عشان مايكسرش البوابة لو لسه ماوصلش
-      if (require('fs').existsSync(require('path').join(__dirname, 'contractplans.js')) && require('./contractplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true; }
+      if (require('fs').existsSync(require('path').join(__dirname, 'contractplans.js')) && require('./contractplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true;
+      // TRIP-STAGES-WITH-VALUES: قراءة مراحل النقلة وتسجيل قيمة المرحلة من العميل/الوكيل صاحب النقلة
+      if (SV_STAGES && SV_STAGES.serve(p, method, { party: (context(u) || {}).p.code, b: _pb, res, send, forbid })) return true; }
     // بند ٤١٤: طلبات تعديل العميل بعد التسعير/التعاقد (reqchange.js) — العميل ينشئ ويقرأ طلباته هو بس
     if (p[1] === 'request-changes' && !p[2]) {
       const RC = require('./reqchange'); const xr = context(u); if (!xr) throw noParty();
@@ -3084,11 +3115,11 @@ async function route(ctx) {
         if (TR.tooMany('pay|' + u.id, 10)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
         const amount = Number(String(b.amount ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '')); if (!(amount > 0 && amount < 1e9)) throw bad('اكتب المبلغ الذي حوّلته');
         const METHODS = ['تحويل بنكي', 'إنستاباي', 'محفظة إلكترونية', 'نقدي', 'شيك']; const method = METHODS.includes(b.method) ? b.method : null; if (!method) throw bad('اختار طريقة الدفع');
-        if (method === require('./terms').T.PAY_CHEQUE && String(party.tax_class || '').trim() === STG.TAX_INDIVIDUAL) throw bad('الدفع بالشيك غير متاح للعميل الفرد');
-        // CHEQUE-NO (٢٨ ديسمبر ٢٠٢٦ — أمر main): الشيك بلا رقمه مرفوض — نفس قاعدة transfer-receipts.
-        const _chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).replace(/[\u0660-\u0669]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
-        if (method === require('./terms').T.PAY_CHEQUE) { if (!/^[0-9]{3,20}$/.test(_chequeNo)) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة'); }
-        else if (_chequeNo) throw bad('رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم');
+        // ٢٨ ديسمبر ٢٠٢٦ (بند CLIENT-CHEQUE-PAYMENTS صف ٢٦٤٠ «سداد بالشيكات للشركات والأفراد» — عبر main ٥:٣٦م):
+        // المنع عن العميل الفرد اتشال. وقرار main ٦:٠١م: **رقم الشيك حقل إجباري** — كود الطلب مش كفاية للمحاسبة.
+        // دورة حياة الشيك (تحصيل/إرجاع) مش في البند — مش متعملة هنا.
+        const chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).trim().slice(0, 40);
+        if (method === require('./terms').T.PAY_CHEQUE && chequeNo.length < 2) throw bad('اكتب رقم الشيك — إجباري للسداد بالشيك');
         let ref = null; if (b.ref) { const k = String(b.ref); const ok = c.R.offers.some(f => f.code === k && f.client === party.code) || mineOps(c, party.code, kind).some(o => o.code === k); if (!ok) throw nf('الطلب أو الرحلة غير موجودة'); ref = k; }
         { const _bal = Number(party.balance); const _why = String(b.reason || b.over_reason || '').trim();   // 2026-12-08 (بند ٣ مالي): لا تحصيل أكبر من المتبقي بدون سبب مكتوب
           if (Number.isFinite(_bal) && _bal > 0 && amount > _bal + 0.005) {
@@ -3102,7 +3133,7 @@ async function route(ctx) {
         const _prvP = _IDMp.prior(u.id, 'portal/payment', _ikp);
         if (_prvP) return send(res, 200, _IDMp.replay(_prvP)), true;
         const EX = require('./extras'); const fl = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);
-        const text = `المبلغ ${amount} ج.م • ${method}${ref ? ' • ' + ref : ''}${note ? ' • ' + note : ''}`;
+        const text = `المبلغ ${amount} ج.م • ${method}${chequeNo ? ' • شيك رقم ' + chequeNo : ''}${ref ? ' • ' + ref : ''}${note ? ' • ' + note : ''}`;
         // موجة ١: نفس مفتاح التكرار = مرفق واحد وليس اثنين
         const id = D.tx(() => _IDMp.once(_ikp, 'portal/payment', () => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('parties', party.code, PAY_KIND, fl.name, fl.mime, fl.size, fl.stored, text, D.now(), u.username); D.audit(u.username, 'attach', 'parties', party.code, { name: fl.name, kind: PAY_KIND, amount, method, ref: ref || undefined }); return Number(r.lastInsertRowid); })); D.bump();
         _IDMp.save(u.id, 'portal/payment', _ikp, { ok: true, id });

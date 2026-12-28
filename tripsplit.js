@@ -123,17 +123,23 @@ function hasFirstPayment(operation, dbh) {
 function freezeRates(operation, opts) {
   ensure();
   const o = opts || {};
-  const op = (() => { try { return D.db.prepare('SELECT code, c_rate, agreed_price, status FROM operations WHERE code=?').get(String(operation || '')); } catch (e) { return null; } })();
+  const op = (() => { try { return D.db.prepare('SELECT code, c_rate, agreed_price, status, truck FROM operations WHERE code=?').get(String(operation || '')); } catch (e) { return null; } })();
   if (!op) return { ok: false, reason: 'no-operation' };
   if (!(Number(op.c_rate) > 0 || Number(op.agreed_price) > 0)) return { ok: true, skipped: 'no-price' };
   // النسب المتجمّدة ماتتعادش قراءتها أبدًا: لو فيه صف، مفيش أي كتابة (تغيير السعر بيغيّر المبالغ بس).
   const ex = (() => { try { return D.db.prepare('SELECT id FROM op_split WHERE operation=?').get(String(op.code)); } catch (e) { return null; } })();
   if (ex) return { ok: true, skipped: 'exists' };
   const c = cfg();
+  // ٢٨ ديسمبر ٢٠٢٦ (محمد ٨:٥٩م): «ديزل ٧٪ · الوكيل ٣٪ · المنفّذ ٩٠٪». عمولة الوكيل بتتجمّد **صفر**
+  // لو مفيش وكيل على النقلة (مفيش وكيل على العربية) — عشان المنفّذ ياخد الباقي كامل (١٠٥٠٠ ⇒ ٩٧٦٥)،
+  // ولو فيه وكيل بتتجمّد ٣٪ (١٠٥٠٠ ⇒ ٩٤٥٠). النسبة نفسها من الإعدادات المالية.
+  const _ag = (() => { try { const t = D.db.prepare('SELECT agent FROM trucks WHERE code=?').get(String(op.truck || '')); return t && String(t.agent || '').trim(); } catch (e) { return ''; } })();
+  const _agentPct = _ag ? c.agent_commission_pct : 0;
   const why = o.by ? ('اتفاق سعر — ' + String(o.by).slice(0, 60)) : 'اتفاق سعر';
   D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_commission_pct, reason, set_by, set_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at')
-    .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, c.agent_commission_pct, why, String(o.by || 'system').slice(0, 60), new Date().toISOString());
-  return { ok: true, frozen: { admin_fee_pct: c.admin_fee_pct, diesel_margin_pct: c.diesel_margin_pct, agent_commission_pct: c.agent_commission_pct } };
+    
+    .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, _agentPct, why, String(o.by || 'system').slice(0, 60), new Date().toISOString());
+  return { ok: true, frozen: { admin_fee_pct: c.admin_fee_pct, diesel_margin_pct: c.diesel_margin_pct, agent_commission_pct: _agentPct, agent_on_trip: !!_ag } };
 }
 
 function overrideOf(operation) {
@@ -195,7 +201,12 @@ function splitOf(o, rvIn) {
   const commGiven = (Array.isArray(op.cp_components) && op.cp_components.length && op.commission_amt != null) ? N(op.commission_amt) : null;
   // حالة التأمين من بيانات النقلة: فيه شركة تأمين ⇒ القسط مستحق لها (برّه نصيب ديزل)، مفيش ⇒ تأمين ديزل نفسه.
   const insToInsurer = !!(op.ins_company && String(op.ins_company).trim());
-  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer });
+  // ٢٨ ديسمبر ٢٠٢٦: أجر النقل لوحده = سعر العميل − الإضافات (نفس مفردات clientprice.js:188) — عشان
+  // الإداري يتحسب على النقل بس في المحركين ويقفلوا على نفس الرقم بالقرش.
+  const _EXTRA_KEYS = ['road', 'detention', 'extras', 'loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention'];
+  const _extrasSum = +((Array.isArray(op.cp_components) ? op.cp_components : []).reduce((a, x) => a + (_EXTRA_KEYS.indexOf(String(x && x.key)) >= 0 ? (N(x.value) || 0) : 0), 0)).toFixed(2);
+  const _adminBase = +((price - _extrasSum) > 0 ? +(price - _extrasSum).toFixed(2) : price);
+  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer, adminBase: _adminBase });
 }
 
 // تحويل نتيجة pricelayer لشكل العرض — مكان واحد بس، مفيش نسخة تانية منه
@@ -234,7 +245,11 @@ function calcFromSplit(s, pctObj) {
     // في حالة (ب) القسط جوّه نصيب ديزل، فمفيش إضافة.
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): الإداري **بند مستقل** في التقسيم، فالقفل لازم يضمه:
     // مجموع (مورد + وكيل + ديزل + إداري) + القسط اللي بيروح لشركة التأمين = اللي العميل بيدفعه قبل الضريبة.
-    check: r2(r2(s.cost_budget) + r2(s.dizel_take) + r2(s.agent) + r2(s.admin) + (s.insurance_bearer === 'insurer' ? r2(s.insurance) : 0)) === r2(s.invoice),
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م «القسط على ديزل»): القسط بيتخصم من ديزل في كل الحالات،
+    // فالقفل = (مورد + ديزل + وكيل + إداري) + القسط المحجوز = الفاتورة (القسط جوّه السعر ومتخصم من ديزل ومحجوز لشركة التأمين).
+    // ٢٨ ديسمبر ٢٠٢٦ ٩:٠١م: عمولة الوكيل بقت **جوّه** نصيب ديزل (العمولة من نسبة ديزل) — فمابتتضافش تاني في القفل.
+    // ٢٨ ديسمبر ٩:١٢م: المالك(صافي) + التأمين + ديزل(صافي بعد الوكيل) + الوكيل = الفاتورة — الإداري جوّه ديزل.
+    check: r2(r2(s.cost_budget) + r2(s.insurance_reserved || s.insurance || 0) + r2(s.dizel_take) + r2(s.agent || 0)) === r2(s.invoice),
   };
 }
 

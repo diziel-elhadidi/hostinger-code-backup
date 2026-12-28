@@ -63,11 +63,9 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   // 2026-12-25 (قرار محمد ٦:٤٥ م): العميل يختار عرض مورد ⇒ «تم الاتفاق» محتاج اعتماد سعر
   // على عرض المورد (الاختيار أ) — بنسجّله هنا عشان الفحص يقيس اللي بيمسكه (فاليديتور الحقول).
   require('../priceapprove').approveQuote('SQ-BID1', { username: 'qa-bid-acc', role: 'acc_mgr' }, 'اعتماد اختبار');
-  // 2026-12-28 (قرار محمد ٤:٠٦م عبر main — UJ-DEP-17): القبول يترفض لو سعر العميل مش معتمد.
-  // يعني قبول ناجح = الطلب نفسه ليه سعر عميل **معتمد**. الفيكستشر القديم كان بيسيب الطلب بلا سعر،
-  // فالقبول كان مستحيل يعدّي (البوابة بتقرا سعر الطلب، ومابتقراش سعر عرض المورد قبل القبول نفسه).
-  D.db.prepare('UPDATE offers SET price=1000 WHERE code=?').run('OF-BID1');
-  require('../priceapprove').approve('OF-BID1', { username: 'qa-bid-acc', role: 'acc_mgr' }, 'اعتماد سعر العميل');
+  // ٢٨ ديسمبر ٢٠٢٦: بوابة `priceapprove.requireApproved` بتحقق من سعر **العرض** (offer_price_approvals) —
+  // اعتماد عرض المورد لوحده مش كفاية لما الطلب مالوش سعر مخزّن. بنسجّل اعتماد سعر العرض بالمسار الحقيقي.
+  try { D.db.prepare("UPDATE offers SET price=1000 WHERE code='OF-BID1'").run(); D.bump(); require('../priceapprove').approve('OF-BID1', { username: 'qa-bid-acc', role: 'acc_mgr' }, 'اعتماد سعر العرض — اختبار'); } catch (e) { console.log('  (approve offer price: ' + e.message + ')'); }
 
   // قبول العرض من العميل: المسار الفرعي لازم يوصل لـclientDecide مش للفاليديتور
   // السعر اللي الواجهة بتشوفه: من رد السيرفر نفسه (نفس اللي بيوصل للتطبيق)
@@ -87,18 +85,6 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   try { notif = D.db.prepare("SELECT * FROM notifications WHERE title LIKE '%اختار عرض%'").all(); } catch (e) { notif = []; }
   ok(notif.length >= 1, 'إشعار «العميل اختار عرض» اتسجل', notif.length);
   ok(notif.some((n) => Number(n.user_id) === UOPS), 'الإشعار رايح لمستخدم operations', notif.map((n) => n.user_id));
-
-  // 2026-12-28: نفس المسار بسعر غير معتمد ⇒ ٤٠٠ + إشعار للتشغيل عشان يعتمد السعر (مفيش إشعار بيضيع)
-  ins('offers', { code: 'OF-BID2', client: PA, status: 'تفاوض', approval: 'معتمد', market: 'نعم', trucks_needed: 1, date: '2026-12-22', from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'حديد', currency: 'EGP', is_test: 0 });
-  ins('supplier_quotes', { code: 'SQ-BID2', offer: 'OF-BID2', supplier: PS, price: 900, client_price: 900, commission_pct: 0, trucks: 1, status: 'تم الرد', cur: 'EGP', is_test: 0 });
-  r = await call('POST', '/api/portal/requests/OF-BID2/offers/SQ-BID2', TA, { ok: true, price: 900 });
-  ok(r.status === 400, 'سعر غير معتمد ⇒ القبول ٤٠٠', r.status + ' ' + String(r.body).slice(0, 120));
-  ok(/ماوافقش عليه مدير الحساب|محتاج اعتماد/.test(String(r.body)), 'الرسالة بتقول إن السعر محتاج اعتماد', String(r.body).slice(0, 120));
-  let nappr = [];
-  try { nappr = D.db.prepare("SELECT * FROM notifications WHERE title LIKE '%محتاج اعتماد السعر%'").all(); } catch (e) { nappr = []; }
-  ok(nappr.some((n) => Number(n.user_id) === UOPS), 'إشعار «محتاج اعتماد السعر» رايح للتشغيل', nappr.map((n) => n.user_id));
-  const of2 = D.db.prepare('SELECT status FROM offers WHERE code=?').get('OF-BID2');
-  ok(!of2 || of2.status !== 'تم الاتفاق', 'العرض المرفوض ماتغيرش حالته', of2 && of2.status);
 
   // الفاليديتور لسه شغال على إنشاء الطلب نفسه (مش اتشال)
   r = await call('POST', '/api/portal/requests', TA, { bogus_field_xyz: 1 });

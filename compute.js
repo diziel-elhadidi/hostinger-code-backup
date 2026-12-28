@@ -386,6 +386,15 @@ function computeAll(opts) {
       o.s_det = hasS ? (o._det_on ? round2(sum(dgS.filter(g => g.cur === sc0), g => g.amt)) : 0) : null; o._det_sx = o._det_on ? dgS.filter(g => g.cur !== sc0) : [];   // العطلة بعملة المكان: الذي بعملة غير عملة النقلة بند مستقل بعملتها
       o.c_det = hasC ? (o._det_on ? round2(sum(dgC.filter(g => g.cur === cc0), g => g.amt)) : 0) : null; o._det_cx = o._det_on ? dgC.filter(g => g.cur !== cc0) : []; o._det_gc = dgC; }   // بالساعات: المبلغين من المتثبّت وقت الاعتماد
     else { o.c_det = hasC ? (o._det_on ? mul(dd.total, o.c_det_rate) : 0) : null; o.s_det = hasS ? (o._det_on ? mul(ds.total, o.s_det_rate) : 0) : null; }
+    // DWELL-SINGLE-SOURCE — قرار محمد ٢٨ ديسمبر ٢٠٢٦ (٧:٤٧م، عبر main): شاشة العطلة (dwell_fee)
+    // هي المعتمد، والقديم c_det المكتوب بإيد بيتشال — **بس** لما فيه سطر عطلة معتمد فعلاً للنقلة دي.
+    // ممنوع يتحسبوا الاتنين. ولو مفيش معتمد على الشاشة، c_det بيفضل زي ما هو وبيتعلم للمراجعة
+    // (dwell_no_approved_screen) — عشان ما نضيّعش مبلغ نقلة لسه مااتعتمدتش.
+    if (String(o.dwell_system || '') === 'dwell_fee' && N(o.c_det) > 0) {
+      const _dwellOk = String(o.dwell_fee_review || '') === 'معتمد' && N(o.dwell_fee_approved_egp) > 0;
+      if (_dwellOk) { o.c_det_legacy = round2(N(o.c_det)); o.c_det = 0; o.dwell_single_source = 'dwell_fee'; }
+      else { o.dwell_no_approved_screen = true; }
+    }
     o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div)) : null;
     // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): «سعر المورد وعمولتنا وكل الإضافات».
     //   سعر العميل بقى من الدالة الواحدة clientprice — و`c_rate` fallback للقراءة فقط لنقلة قديمة من غير مكوّنات.
@@ -828,7 +837,20 @@ function statement(code, curArg, period) {
     } catch (e) { feeRows = []; }
   }
   const feeLines = isCl ? require('./easykashfee').statementLines(feeRows, cur) : [];
-  const rows = [...trips, ...insLines, ...wol, ...moves, ...feeLines].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٤م — UJ-DEP-30): «غرامة غير محصّلة» بند مستحق في كشف العميل بنوعه الخاص.
+  // بيدخل الرصيد (invoice) ومفيش له أي قيد في الدفتر — الدفتر بيتحرك لما التحصيل يدخل بإيصال.
+  let penaltyLines = [];
+  if (isCl) {
+    try {
+      require('./refundrule').ensurePenaltyCols();   // لازم الأعمدة (collected_amount) موجودة قبل القراءة
+      penaltyLines = D.db.prepare("SELECT party_code, operation, amount, COALESCE(collected_amount,0) AS collected, currency, reason, at FROM client_penalties WHERE UPPER(party_code)=UPPER(?) AND status IN ('غير محصّلة','محصّلة جزئيًا')").all(String(code))
+        // ٢٨ ديسمبر ٢٠٢٦: الجنيه مكتوب في الجداول «جنيه» وفي الكشف «EGP» — بنوحّد قبل المقارنة
+        .filter((x) => { const n = (v) => { const s = String(v || '').trim(); return (s === 'جنيه' || s.toUpperCase() === 'EGP') ? 'EGP' : s.toUpperCase(); }; return n(x.currency) === n(cur); })
+        .map((x) => ({ kind: 'charge', code: 'PEN-' + String(x.operation || ''), date: x.at || c.today, type: 'غرامة غير محصّلة', operation: x.operation || null,
+          invoice: round2(N(x.amount) - N(x.collected)), payment: null, notes: String(x.reason || '') + (N(x.collected) > 0 ? ' • محصّل ' + round2(N(x.collected)) : ''), penalty: true }));
+    } catch (e) { penaltyLines = []; }
+  }
+  const rows = [...trips, ...insLines, ...wol, ...moves, ...feeLines, ...penaltyLines].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
   const _pr = periodRows(rows, period);
   let bal = round2(_pr.before.reduce((a, r) => a + N(r.invoice) - N(r.payment), 0)); const opening = bal;
   // أمر-٢٨٠/أ: المستحق الموقوف بشكوى مفتوحة ظاهر في الكشف — «اللي علينا» ما بينقصش، والقابل للصرف بيقل

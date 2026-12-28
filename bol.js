@@ -346,6 +346,11 @@ function buildSnapshot(trip, extra) {
   const snap = {
     meta: { generated_at: now(), terms: { client: 'AGR-C-v3.1', supplier: 'AGR-S-v2.1' }, lawyer_draft: true },
     client_no: String(trip.client_bol_no || '').trim() || null,   // CH-019: رقم بوليصة العميل — اختياري، مبيوقفش الإصدار
+    // OUT-BOL-01 (٢٨ ديسمبر ٢٠٢٦): التحميل من مقاول — اسم المقاول ورقم بوليصته. الاتنين اختياريين،
+    // ومبيوقفوش الإصدار: نقلة مباشرة (مفيش مقاول) بتطبع «—».
+    contractor: (String(trip.contractor_name || '').trim() || String(trip.contractor_bol_no || '').trim())
+      ? { name: String(trip.contractor_name || '').trim() || null, bol_no: String(trip.contractor_bol_no || '').trim() || null }
+      : null,
     // بند 419: الشروط الخاصة على الطلب (special_terms) — كانت متخزنة ومتوعود إنها «بتتطبع على عرض السعر»
     // بس مش مطبوعة في أي مكان فعليًا. بند 411: صياغة العطلة القاطعة (مدة مجانية + سعر + مين يتحملها) —
     // نفس القصة: det_rate/det_bearer/det_on متخزنين بس مش مطبوعين على البوليصة.
@@ -992,7 +997,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       <div class="brand"><div class="brand-t">شركة الشبكة العنكبوتية للنقل البري · معاً نحو نقل أذكى</div><div class="brand-b">بوليصة شحن إلكترونية</div><span class="chip" style="border-color:${C.color};color:${C.color === '#1f2a44' ? '#1f2a44' : '#8a5a00'}">${esc(C.chip)}</span></div>
       <div class="qrbox">${qrInline}<div class="qrc" dir="ltr">${esc(bol.verify_code)}</div><div class="qrs">${valid ? '✓ صالحة، آخر إصدار' : '✕ ملغاة'}</div><div class="qrl">امسح: تتبع الشحنة</div><div class="qru" dir="ltr">/b/${esc(bol.verify_code)}</div></div>
     </div>
-    <table class="t ids"><tr><th>رقم البوليصة</th><td><b dir="ltr">${esc(bol.bol_no)}</b></td><th>كود النقلة</th><td><span dir="ltr">${esc(bol.op_code)}</span></td><th>أمر الشغل</th><td><span dir="ltr">${esc(bol.wo_code)}</span></td><th>الإصدار</th><td><span dir="ltr">${esc(fmtDt(bol.issued_at))}</span></td><th>رقم الختم</th><td><span dir="ltr">${esc(bol.seal_no)}</span></td></tr><tr><th>رقم بوليصة العميل</th><td colspan="9">${s.client_no ? '<b dir="ltr">' + esc(s.client_no) + '</b>' : '<span style="color:#5b6b7c">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>'}</td></tr></table>
+    <table class="t ids"><tr><th>رقم البوليصة</th><td><b dir="ltr">${esc(bol.bol_no)}</b></td><th>كود النقلة</th><td><span dir="ltr">${esc(bol.op_code)}</span></td><th>أمر الشغل</th><td><span dir="ltr">${esc(bol.wo_code)}</span></td><th>الإصدار</th><td><span dir="ltr">${esc(fmtDt(bol.issued_at))}</span></td><th>رقم الختم</th><td><span dir="ltr">${esc(bol.seal_no)}</span></td></tr><tr><th>رقم بوليصة العميل</th><td colspan="9">${s.client_no ? '<b dir="ltr">' + esc(s.client_no) + '</b>' : '<span style="color:#5b6b7c">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>'}</td></tr><tr><th>بوليصة المقاول</th><td colspan="9">${(s.contractor && (s.contractor.name || s.contractor.bol_no)) ? ((s.contractor.name ? '<b>' + esc(s.contractor.name) + '</b>' : '') + (s.contractor.bol_no ? ' — <span dir="ltr">' + esc(s.contractor.bol_no) + '</span>' : '')) : '<span style="color:#5b6b7c">— (يتكتب لو التحميل من مقاول)</span>'}</td></tr></table>
     ${secs.join('')}
     ${footer(1)}
   </div>`;

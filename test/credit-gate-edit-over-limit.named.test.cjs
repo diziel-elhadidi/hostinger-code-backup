@@ -3,7 +3,8 @@
 //   ١) الافتراضي «منع» (قرار محمد ٢٥ ديسمبر ٢٠٢٦ ٥:١٢ م: «منع فوق الحد») — مش تحذير.
 //   ٢) رفع سعر طلب موجود فوق حد العميل (٤٩٠٠ ← ٥٠١٠) بيترفض، والسعر ما بيتغيّرش في القاعدة.
 //   ٣) نفس الحفظ تحت الحد بيعدّي — البوابة على الحقول، مش على الحفظ كله.
-//   ٤) ائتمان صفر = مفيش بوابة: نفس الرفع على عميل ائتمانه صفر بيعدّي.
+//   ٤) ائتمان صفر = بوابة مقفولة (قرار محمد ٢٨ ديسمبر: الافتراضي صفر ائتمان ⇒ مفيش آجل).
+//      نفس الرفع على عميل ائتمانه صفر بيترفض بحد ائتماني صفر — والمسار الصح ليه عربون/كاش مش آجل.
 //   ٥) نفس البوابة على الحقول زي الإنشاء (نفس الرسالة «الحد الائتماني»).
 //
 // على HEAD قبل الإصلاح: (١) بيفشل (الافتراضي warn) و(٢) بيفشل (PUT بيرجع ٢٠٠ والسعر بيتغيّر).
@@ -20,8 +21,8 @@ const H = require('./_evharness').boot('named-credit-edit');
   const base = { from_place: 'القاهرة', to_place: 'طنطا', truck_type: 'تريلا', cargo: 'حديد', trucks_needed: 1, tons: 20,
     calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'uninsured', pay_terms: 'آجل بعدد أيام', credit_days: 30,
     deliver_by: '2027-12-30', weigh_tol: 0.003, status: 'جديد', date: '2026-12-20' };
-  const offer = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'CE-1', price: 4900 }), 'test'));
-  const offer0 = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'CE-0', price: 5000 }), 'test'));
+  const offer = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'CE-1', price: 4900, is_test: 0 }), 'test'));
+  const offer0 = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'CE-0', price: 5000, is_test: 0 }), 'test'));
   H.D.bump();
 
   const r = await H.call('PUT', '/api/offers/' + offer, { cookie: ck, body: { price: 5010, price_reason: 'مراجعة سعر' } });
@@ -33,7 +34,7 @@ const H = require('./_evharness').boot('named-credit-edit');
   N.ok(r2.status === 200, 'نفس الحفظ تحت الحد (٤٩٥٠) بيعدّي', r2.status + ' ' + r2.body.slice(0, 170));
 
   const r3 = await H.call('PUT', '/api/offers/' + offer0, { cookie: ck, body: { price: 5100, price_reason: 'مراجعة سعر' } });
-  N.ok(r3.status === 200, 'عميل ائتمانه صفر: رفع السعر لـ٥١٠٠ بيعدّي (صفر ائتمان = مفيش بوابة)', r3.status + ' ' + r3.body.slice(0, 170));
+  N.ok(r3.status === 400 && /الحد الائتماني/.test(r3.body) && /صفر/.test(r3.body), 'عميل ائتمانه صفر: رفع السعر لـ٥١٠٠ بيترفض بحد ائتماني صفر', r3.status + ' ' + r3.body.slice(0, 170));
 
   N.done();
 })();

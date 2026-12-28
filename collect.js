@@ -227,6 +227,13 @@ function status(partyCode) {
     }
     m.set(key, e);
   }
+  // ٢٨ ديسمبر ٢٠٢٦ (COLLECT-SUSPEND-IGNORES-INSTALLMENTS): القايمة كانت بتتبني من **الفواتير الصادرة**
+  // بس، فعميل عليه أقساط متأخرة ومفيش فاتورة صادرة عليه ماكانش بيظهر في التحصيل أصلًا — يعني حارس
+  // إيقاف الخدمة ماكانش بيشوفه. بنزوّد صف للطرف اللي عليه قسط متأخر، والضم تحت بيكمّل الأرقام.
+  // فشل الاستكشاف مايوقفش التقرير: القراءة المالية الفعلية تحت (`overdueOf` لكل طرف) لسه بترمي ٤٠٩.
+  // اللي بيتأثر هنا هو اكتشاف عميل مالوش فاتورة أصلًا — بيتسجل بصوت عالي في auditfail مش في السكوت.
+  try { const IN = require('./debtplans'); for (const r of (IN.overdueAll() || [])) { const k = String(r.party || ''); if (!k || m.has(k)) continue; m.set(k, { party: k, client: r.party_name || k, outstanding: 0, overdue: 0, invoices: 0, oldest_days: 0, due_dates: [] }); } }
+  catch (e) { try { require('./auditfail').write({ action: 'collect_status_installment_scan', entity: 'collect' }, e); } catch (x) {} }
   const list = [...m.values()].map((e) => {
     const overDays = e.oldest_days >= +c.service_stop_days;
     const overAmount = e.overdue >= +c.service_stop_min_amount;
@@ -239,8 +246,19 @@ function status(partyCode) {
   // UJ-INSTALL (2026-12-22): القسط المتأخر بيظهر في المديونيات جنب الفواتير
   // 2026-12-25 (COLLECT-FAIL-LOUD): الـcatch الفاضي كان بيسقّط القسط المتأخر من مديونية العميل بصمت —
   // يعني عميل متأخر عليه أقساط يبان نضيف، وحارس إيقاف الخدمة يعديه. نفس قاعدة باقي القراءات في الملف.
-  try { const IN = require('./debtplans'); for (const row of list) { const od = IN.overdueOf(row.party); if (od.amount > 0) { row.installments_overdue = od.amount; row.overdue = R2(row.overdue + od.amount); } } }
+  try { const IN = require('./debtplans'); for (const row of list) { const od = IN.overdueOf(row.party); if (od.amount > 0) { row.installments_overdue = od.amount; row.overdue = R2(row.overdue + od.amount);
+    // أقدم تأخير من الأقساط كمان — وإلا العميل اللي متأخر بأقساط بس يفضل «٠ يوم» فيعدّي حارس الإيقاف
+    for (const r of (od.rows || [])) { const _d = r.due_date ? daysBetween(r.due_date, today) : 0; if (_d > row.oldest_days) row.oldest_days = _d; } } } }
   catch (e) { const _ui = unavailable('status.installments', e); if (_ui) throw _ui; }
+  // COLLECT-SUSPEND-IGNORES-INSTALLMENTS (٢٨ ديسمبر ٢٠٢٦): الإيقاف كان بيتحسب **قبل** ضم الأقساط المتأخرة،
+  // فعميل متأخر بأقساطه بس (مفيش فاتورة متأخرة) كان بيبان «نضيف» وحارس إيقاف الخدمة بيعديه.
+  // القرار دلوقتي بيتحسب بعد الضم بنفس الحدود بالحرف — مفيش حد جديد ومفيش رقم محفوظ بيتغيّر.
+  for (const row of list) {
+    const overDays = row.oldest_days >= +c.service_stop_days;
+    const overAmount = row.overdue >= +c.service_stop_min_amount;
+    row.suspended = c.service_stop_mode !== 'off' && row.overdue > 0.005 && overDays && overAmount;
+    row.why = row.suspended ? ('متأخر ' + row.overdue.toLocaleString('en-US') + ' من ' + row.oldest_days + ' يوم (الحد ' + c.service_stop_days + ' يوم)') : '';
+  }
   const totals = list.reduce((a, r) => ({ outstanding: R2(a.outstanding + r.outstanding), overdue: R2(a.overdue + r.overdue), suspended: a.suspended + (r.suspended ? 1 : 0) }), { outstanding: 0, overdue: 0, suspended: 0 });
   return { today, mode: c.service_stop_mode, days: c.service_stop_days, min_amount: c.service_stop_min_amount, clients: list, totals, rules: { service_stop_days: c.service_stop_days, service_stop_min_amount: c.service_stop_min_amount } };
 }
@@ -424,7 +442,15 @@ function creditCheck(clientCode, order, opts) {
   if (!ev) return { reason: null, unknown: true, limit: null, open: null, order: null, after: null, terms: null, warn: false, info: false, note: '' };
   // عميل آجل بأيام متفق عليها: معلومة بس — over بيفضل رقم حقيقي للعرض، بس مش سبب منع ولا تحذير.
   const over = ev.info === true ? false : ev.over === true;
-  return { reason: over ? String(ev.msg || '') : null, unknown: false, limit: ev.limit, open: ev.open, order: ev.order, after: ev.after, terms: ev.terms || null, over: ev.over === true,
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:٢٨م): «أي حالة مفيش سبب ⇒ رفض صريح مش ٢٠٠». البوابة كانت بترجّع
+  // over=true وmsg فاضي ⇒ reason='' ⇒ blocked=false ⇒ الطلب بيعدّي فوق الحد من غير أي رسالة.
+  // دلوقتي: لو over ومفيش نص، السبب بيتولّد من الأرقام نفسها (حد · مفتوح · طلب · بعده).
+  let _why = over ? String(ev.msg || '').trim() : '';
+  if (over && !_why) {
+    const _n = (v) => (v == null || v === '' || isNaN(+v)) ? '—' : String(Math.round((+v) * 100) / 100);
+    _why = 'تجاوز حد الائتمان: الحد ' + _n(ev.limit) + ' · المفتوح ' + _n(ev.open) + ' · الطلب ' + _n(ev.order) + ' · بعده ' + _n(ev.after);
+  }
+  return { reason: over ? _why : null, unknown: false, limit: ev.limit, open: ev.open, order: ev.order, after: ev.after, terms: ev.terms || null, over: ev.over === true,
     warn: ev.warn === true, info: ev.info === true, note: ev.info === true ? String(ev.msg || '') : '' };
 }
 // العقد اللي server.js بينادي عليه: blocked + why (نص السبب) + الأرقام.
@@ -436,7 +462,10 @@ function creditCheck(clientCode, order, opts) {
 // فحص المتأخرات مكانه guard() وstatus() — مش هنا. (الفحص اللي بيثبت ده: test/credit-gate-mode.test.js)
 function blockReason(clientCode, order, opts) {
   const c = creditCheck(clientCode, order, opts);
-  return { blocked: !!c.reason, why: c.reason || '', limit: c.limit, open: c.open, order: c.order, after: c.after,
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:٢٨م): حارس من غير سبب = حارس مش بيحرس.
+  // ملاحظة: `unknown` (مفيش كود عميل أو قراءة فاشلة) **مش** منع هنا — المنع في guard()،
+  // وتيست `collect-blockreason` بيثبت ده. اللي اتصلح: over=true ونص السبب فاضي ⇒ سبب من الأرقام.
+  return { blocked: !!c.reason, why: c.reason || '', unknown: !!c.unknown, limit: c.limit, open: c.open, order: c.order, after: c.after,
     unknown: !!c.unknown, terms: c.terms, kind: c.info ? 'info' : (c.reason ? 'warn' : null), note: c.note || '' };
 }
 

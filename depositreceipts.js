@@ -13,6 +13,7 @@
 //   POST /api/deposit-receipts            { ledger_code, amount?, ref_no?, note?, received_by?, at? }
 //   POST /api/deposit-receipts/<code>/void { reason }
 const D = require('./db');
+const RT = require('./receipttext');   // lang: عربي للعميل العربي، وإنجليزي+عربي لو العميل طلب إنجليزي
 
 const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 const r2 = (v) => Math.round(N(v) * 100) / 100;
@@ -188,6 +189,13 @@ function voidNote(code, input, u) {
 const READ = ['admin', 'executive', 'accountant', 'fin_mgr', 'acc_mgr', 'reviewer', 'operations', 'ops_mgr', 'sales'];
 const WRITE = ['admin', 'executive', 'accountant', 'fin_mgr', 'acc_mgr'];
 
+// text(code|row, opts) — سطور طباعة الإيصال بلغة العميل (نص بس، مفيش أي حساب)
+function text(codeOrRow, opts) {
+  const r = (typeof codeOrRow === 'object' && codeOrRow) ? codeOrRow : view(codeOrRow);
+  if (!r) return [];
+  return RT.render(r, Object.assign({ kind: 'deposit' }, opts || {}));
+}
+
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, forbid, bad: badFn, nf: nfFn } = ctx;
   if (p[0] !== 'deposit-receipts') return false;
@@ -210,4 +218,4 @@ async function route(ctx) {
   throw nfFn('المسار غير موجود');
 }
 
-module.exports = { ensure, create, view, list, voidNote, pickable, collectWhy, PICK_WHERE, route, READ, WRITE };
+module.exports = { ensure, create, view, list, voidNote, pickable, collectWhy, text, PICK_WHERE, route, READ, WRITE };

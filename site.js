@@ -110,6 +110,16 @@ function publicAds() {
   return { enabled: !globalOff, slots };
 }
 async function publicRoute({ req, res, p, method, send, readBody, ip }) {
+  // ٢٨ ديسمبر ٢٠٢٦ (بند todo-01M9ZFAV9V3MHCXS418EF0FA7F): مساعد صفحة الطلب بيقرا `/landing-knowledge.json`
+  // وكان ٤٠٤ على برود — الملف في جذر الريبو مش في public/، فمفيش حاجة بتخدمه كـURL.
+  // الراوت بيرجّعه زي ما هو (قراءة بس، مفيش بيانات مستخدمين — ملف معرفة ثابت).
+  if (p[0] === 'landing-knowledge.json' && method === 'GET') {
+    try {
+      const raw = require('node:fs').readFileSync(require('node:path').join(__dirname, 'landing-knowledge.json'), 'utf8');
+      JSON.parse(raw);   // ملف مش JSON سليم = ٥٠٠ واضح، مش ملف مكسور للعميل
+      return send(res, 200, raw, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' }), true;
+    } catch (e) { return send(res, 500, { error: 'ملف معرفة صفحة الطلب غير متاح', error_en: 'Landing knowledge file unavailable' }), true; }
+  }
   if (p[0] === 'public' && p[1] === 'stats' && method === 'GET') return send(res, 200, stats()), true;
   if (p[0] === 'public' && p[1] === 'ads' && method === 'GET') return send(res, 200, publicAds()), true;
   if (p[0] === 'public' && p[1] === 'watch' && p[2] && method === 'GET') {   // 2026-12-08: تتبع بتوكن مشاركة

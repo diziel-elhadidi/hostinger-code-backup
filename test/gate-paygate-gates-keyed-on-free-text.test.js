@@ -1,79 +1,60 @@
 'use strict';
 // ============================================================================
-// test/gate-paygate-gates-keyed-on-free-text.test.js (٢٨ ديسمبر ٢٠٢٦ — بند ١٦ من قايمة الفلوس)
-//   «paygate.js:45 — تحصيل العميل بيتحدد بنص عربي في SQL».
-//
-//   المطلوب إثباته (والبند حالته «محتاج إثبات»): قرار التحصيل على النقلة بيتحدد
-//   بـ**معنى** الحالة مش بتهجئتها. الاختبار ده بيشتغل على القاعدة الحقيقية:
-//   بيزرع قيود تحصيل بنفس المعنى بتهجئات مختلفة، وقيود مش معتمدة، وقيود ملغاة،
-//   وبيسأل `paygate.paidFor` — اللي بوابة التحميل بتستخدمه — عن المتحصل.
-//   (الملف `paygate-collection-179.test.js` بيثبت دالة القرار نفسها؛ ده بيثبت
-//    السلوك على البيانات المخزّنة، وده اللي كان بيتحدد بالحرف قبل كده.)
+// GATES-KEYED-ON-FREE-TEXT (paygate.paidFor) — التحصيل المعتمد على النقلة.
+//   العيب القديم: الشرط كله (نوع القيد + الحالة المالية + الاعتماد) كان **نص عربي جوه SQL**،
+//   فأي فرق في صياغة الحالة (مُعتمد / معتمد / تم الاعتماد) كان بيغيّر النتيجة بصمت.
+//   الإصلاح (GATES-179): الاستعلام يرجّع الحالة الخام، والقرار في JS بمفتاح واحد
+//   (statuskeys.resolveStatusKey) — والحالة المجهولة **مش** متحصّلة (فشل مغلق).
+//   المطلوب إثباته هنا: (١) الاعتماد بكل صيغه العربية بيتحسب · (٢) الحالة المجهولة مش بتتحسب ·
+//   (٣) القيد الملغي (void) مش بيتحسب · (٤) نوع قيد تاني مش بيتحسب · (٥) الاستعلام نفسه مفيهوش
+//   نص عربي (الرجوع للنص = انحدار).
+//   مصدر القرار: بند القايمة GATES-KEYED-ON-FREE-TEXT / paygate.js:45 (٢٨ ديسمبر ٢٠٢٦) +
+//   تعليق GATES-179 فوق الاستعلام في paygate.js.
 //   node test/gate-paygate-gates-keyed-on-free-text.test.js
 // ============================================================================
-const fs = require('node:fs');
-const path = require('node:path');
 const H = require('./_evharness').boot('paygate-keyed');
-const D = require('../db');
-const K = require('../compute');
+const _ok0 = H.ok.bind(H); H.ok = (c, l, x) => _ok0(c, 'GATES-KEYED-ON-FREE-TEXT: ' + l, x);
+const path = require('node:path');
+const fs = require('node:fs');
+const D = H.D, ins = H.ins;
 const PG = require('../paygate');
-const SK = require('../statuskeys');
-const { ST } = require('../statuses');
 
-let fails = 0, checks = 0;
-const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + String(x).slice(0, 240) : '')); } else console.log('✓ ' + l); };
-const COL = ST.LEDGER_CLIENT_COLLECT;
+ins('parties', { code: 'CL-PG', type: 'عميل مباشر', name: 'عميل البوابة', status: 'نشط', approval: 'معتمد', credit_limit: 0, credit_days: 0 });
+ins('offers', { code: 'OF-PG', date: '2026-12-01', client: 'CL-PG', from_place: 'القاهرة', to_place: 'أسيوط', status: 'تم الاتفاق', price: 9000, tons: 20 });
+ins('operations', { code: 'OP-PG', offer: 'OF-PG', status: 'تحت التشغيل', start_date: '2026-12-02', tons: 20, client_price: 9000, c_cur: 'EGP' });
+const comp = { maps: { ops: new Map([['OP-PG', { code: 'OP-PG', offer: 'OF-PG', status: 'تحت التشغيل', client_price: 9000, c_cur: 'EGP' }]]) }, R: { operations: [] } };
+// نوع قيد التحصيل من نفس الثوابت اللي الكود بيستخدمها
+const ledgerType = require('../statuses').ST.LEDGER_CLIENT_COLLECT;
+H.ok(!!ledgerType, 'ثابت نوع قيد تحصيل العميل موجود في statuses (LEDGER_CLIENT_COLLECT)', ledgerType);
 
-(async () => {
-  const today = H.D.now().slice(0, 10);
-  H.ins('parties', { code: 'CL-PG', name: 'عميل بوابة', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد' });
-  H.ins('trucks', { code: 'TRK-PG', head_plate: 'ص ل ن 1', type: 'نقل', status: 'نشط', approval: 'معتمد' });
-  H.ins('offers', { code: 'OF-PG', client: 'CL-PG', status: 'تم الاتفاق', approval: 'معتمد', date: today, from_place: 'القاهرة', to_place: 'أسيوط', trucks_needed: 1 });
-  H.ins('operations', { code: 'OP-PG', offer: 'OF-PG', status: 'تم التسليم', truck: 'TRK-PG', driver: 'DR-PG', start_date: today, approval: 'معتمد', delivery_date: today, c_rate: 10000, c_cur: 'جنيه' });
-  H.D.bump();
+const addLedger = (doc, net, review, extra) => ins('ledger', Object.assign({ doc_no: doc, operation: 'OP-PG', offer: 'OF-PG', net: net, currency: 'EGP', type: ledgerType, review: review, void: 'لا' }, extra || {}));
 
-  // ١) نفس المعنى بتهجئات مختلفة — كلها لازم تتحسب
-  const approvedVariants = ['معتمد', 'تم الاعتماد', 'موافق', 'approved'];
-  // ٢) مش معتمدة — ولا واحدة تتحسب
-  const notApproved = ['بانتظار الاعتماد', 'مرفوض', 'قيد المراجعة', 'حالة مخترعة'];
-  let i = 0;
-  for (const rv of approvedVariants) H.ins('ledger', { operation: 'OP-PG', offer: 'OF-PG', type: COL, review: rv, net: 1000, currency: 'جنيه', date: today });
-  for (const rv of notApproved) H.ins('ledger', { operation: 'OP-PG', offer: 'OF-PG', type: COL, review: rv, net: 500, currency: 'جنيه', date: today });
-  // ٣) معتمد بس ملغي (void) — مايتحسبش
-  H.ins('ledger', { operation: 'OP-PG', offer: 'OF-PG', type: COL, review: 'معتمد', net: 700, currency: 'جنيه', date: today, void: 'نعم' });
-  // ٤) معتمد بس نوع تاني (مش تحصيل من عميل) — مايتحسبش
-  H.ins('ledger', { operation: 'OP-PG', offer: 'OF-PG', type: 'مصروف', review: 'معتمد', net: 900, currency: 'جنيه', date: today });
-  // ٥) عملة تانية — مايتحسبش في الجنيه
-  H.ins('ledger', { operation: 'OP-PG', offer: 'OF-PG', type: COL, review: 'معتمد', net: 400, currency: 'دولار', date: today });
-  H.D.bump();
+// ١) الاعتماد بكل صيغه العربية = متحصّل
+for (const [i, rv] of ['معتمد', 'مُعتمد', 'تم الاعتماد', 'تمت الموافقة'].entries()) addLedger('PG-OK-' + i, 1000, rv);
+const r1 = PG.paidFor(comp, 'OP-PG');
+H.ok(Number(r1.collected) === 4000, 'الاعتماد بكل صيغه العربية بيتحسب (٤ × ١٠٠٠)', r1);
 
-  const comp = K.computeAll();
-  const p = PG.paidFor(comp, 'OP-PG');
-  const expected = approvedVariants.length * 1000;   // ٤ قيود × ١٠٠٠
-  ok(p.collected === expected, '١) المتحصل = مجموع القيود المعتمدة بأي تهجئة (٤٠٠٠)', JSON.stringify(p) + ' vs ' + expected);
-  ok(p.own === expected, '١) والقيود كلها على النقلة نفسها', p.own);
+// ٢) الحالة المجهولة مش متحصّلة — فشل مغلق
+addLedger('PG-UNK', 5000, 'حالة مخترعة');
+const r2 = PG.paidFor(comp, 'OP-PG');
+H.ok(Number(r2.collected) === 4000, 'حالة اعتماد مجهولة ما بتتحسبش (لسه ٤٠٠٠)', r2);
 
-  // ٢) الحالة اللي مش معتمدة ما دخلتش في الحساب
-  ok(p.collected !== expected + notApproved.length * 500, '٢) القيود غير المعتمدة مش محسوبة', p.collected);
-  ok(p.collected !== expected + 700, '٢) والملغي (void) مش محسوب', p.collected);
-  ok(p.collected !== expected + 900, '٢) والقيود من نوع تاني مش محسوبة', p.collected);
-  ok(p.collected !== expected + 400, '٢) والعملة التانية مش محسوبة في الجنيه', p.collected);
+// ٣) قيد ملغي مش بيتحسب حتى لو معتمد
+addLedger('PG-VOID', 3000, 'معتمد', { void: 'نعم' });
+const r3 = PG.paidFor(comp, 'OP-PG');
+H.ok(Number(r3.collected) === 4000, 'القيد الملغي ما بيتحسبش', r3);
 
-  // ٣) الفرق بين المعنى والتهجئة: لو القرار كان بالحرف، قيد واحد بس كان اتحسب
-  ok(p.collected !== 1000, '٣) مفيش اعتماد على تهجئة واحدة بعينها (مش ١٠٠٠)', p.collected);
+// ٤) نوع قيد تاني مش بيتحسب
+addLedger('PG-OTHER', 2000, 'معتمد', { type: 'مصروف' });
+const r4 = PG.paidFor(comp, 'OP-PG');
+H.ok(Number(r4.collected) === 4000, 'قيد من نوع تاني ما بيتحسبش كتحصيل', r4);
 
-  // ٤) حالة مجهولة = مفتاح فاضي ⇒ مايتحسبش (فشل مغلق، مش فشل مفتوح)
-  const unknown = SK.resolveStatusKey('حالة مخترعة');
-  ok(unknown.key === null && unknown.known === false, '٤) الحالة المجهولة مالهاش مفتاح (known=false)', JSON.stringify(unknown));
-  ok(SK.resolveStatusKey('تم الاعتماد').key === 'approved' && SK.resolveStatusKey('معتمد').key === 'approved' && SK.resolveStatusKey('approved').key === 'approved', '٤) والثلاث تهجئات بترجع نفس المفتاح', JSON.stringify(SK.resolveStatusKey('تم الاعتماد')));
+// ٥) الرجوع للنص العربي جوه SQL = انحدار
+const src = fs.readFileSync(path.join(__dirname, '..', 'paygate.js'), 'utf8');
+const sqlStart = src.indexOf('function paidFor');
+const sqlBlock = src.slice(sqlStart, src.indexOf('return { own', sqlStart));
+H.ok(!/[\u0600-\u06FF]/.test(sqlBlock), 'الاستعلام/الفلتر مفيهوش نص عربي (القرار بمفتاح حالة)', sqlBlock.slice(0, 120));
 
-  // ٥) **بنيوي**: مفيش نص عربي في أي شرط SQL داخل paygate، والقرار من resolveStatusKey
-  const SRC = fs.readFileSync(path.join(__dirname, '..', 'paygate.js'), 'utf8');
-  const sqlArabic = SRC.split('\n').filter((ln) => /\bWHERE\b/.test(ln) && /[\u0600-\u06FF]/.test(ln));
-  ok(sqlArabic.length === 0, '٥) بنيوي: مفيش نص عربي في شروط SQL بـpaygate.js', sqlArabic.join(' | ').slice(0, 160));
-  ok(/SK\.resolveStatusKey\(r\.review\)\.key === 'approved'/.test(SRC), '٥) بنيوي: القرار على مفتاح الحالة', 'resolveStatusKey');
-  ok(SRC.indexOf("String(r.type || '') === String(ST.LEDGER_CLIENT_COLLECT)") > -1, '٥) بنيوي: ونوع القيد من الثابت مش من نص حر', 'ST');
-
-  console.log((fails ? 'FAILED ' : 'OK ') + (checks - fails) + '/' + checks);
-  H.done();
-})().catch((e) => { console.log('✗ استثناء: ' + (e && e.stack || e)); console.log('FAILED 1'); process.exit(1); });
+const _f = H.T.fail.length;
+console.log('\n' + (_f ? 'FAILED — ' : 'OK — ') + '✓' + H.T.pass + ' ✗' + _f);
+process.exit(_f ? 1 : 0);

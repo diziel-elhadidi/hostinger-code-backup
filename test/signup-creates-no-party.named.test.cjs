@@ -7,7 +7,11 @@ const H = require('./_evharness').boot('named-signup');
   N.ok(r.status === 200, 'التسجيل نفسه نجح', r.status + ' ' + r.body.slice(0, 180));
   const u = H.db.prepare("SELECT party FROM users WHERE username='01012345677'").get();
   N.ok(u && u.party, 'المستخدم الجديد مربوط بطرف (users.party)', u);
-  const p = u && u.party ? H.db.prepare('SELECT approval FROM parties WHERE code=?').get(u.party) : null;
+  // ٢٨ ديسمبر ٢٠٢٦: هارنس _named بيكتب ملف .drill ⇒ isTestEnv()=true ⇒ كل صف بيتوسم is_test=1،
+  // وقراءة db.js بتفلتر صفوف التيست (زي المنتج بالحرف). فالفحص بيقرا صفه من ملف القاعدة مباشرة.
+  const path = require('node:path'), { DatabaseSync } = require('node:sqlite');
+  const raw = new DatabaseSync(path.join(process.env.DATA_DIR, 'app.db'));
+  const p = u && u.party ? raw.prepare('SELECT approval, is_test FROM parties WHERE code=?').get(u.party) : null;
   N.ok(p && p.approval === 'بانتظار الموافقة', 'الطرف «بانتظار الموافقة» لحد الاعتماد', p);
   N.done();
 })();
