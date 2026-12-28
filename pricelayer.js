@@ -709,7 +709,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, comm_base_kind: _baseKind, comm_base_fallback: commBaseFallback, pass_through: passThrough, admin_on_top: true,
     admin, comm, agent, dizel_take, cost_budget, warn, warn_below_supplier: warnBelowSupplier, warn_min_diesel: warnMinDiesel, insurance_reserved: _insReservedOut,
     insurance_bearer: ins > 0 ? 'dizel' : null,
-    insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net };
+    insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net, insurance_reserved: (_insReservedOut != null ? _insReservedOut : null) };
 }
 // قسط التأمين اللي بيتخصم من سعر النقلة قبل التوزيع (قرار محمد ١٩ ديسمبر، تنفيذ ٢١ ديسمبر):
 // هو مبلغ تأمين البضاعة المحاسب به على العميل (ins_price). لو مش متسجل → صفر.
