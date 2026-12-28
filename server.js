@@ -5125,12 +5125,9 @@ function serveStatic(req, res, url) {
     if (!fs.existsSync(fp)) { res.writeHead(404); return res.end('Not found'); }
     return sendFile(fp, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
   }
-  // PROD-INDEX-ONE-VERSION (٢٩ ديسمبر ٢٠٢٦، قرار main): صفحة رئيسية واحدة —
-  //   /index.html كان بيتخدم خام من الديسك (٨٣٠٣ بايت) و«/» بيتخدم محقون من نفس الملف (١٦٧٦٩)،
-  //   فأي زائر أو كراولر بيشوف نسختين. بقى /index.html ٣٠١ على «/».
-  if ((req.method === 'GET' || req.method === 'HEAD') && cleanPth === '/index.html') {
-    res.writeHead(301, { Location: '/' }); return res.end();
-  }
+  // CLIENT-LOGIN-AT-INDEX (٢٩ ديسمبر ٢٠٢٦): /index.html هو اللي بيخدم التطبيق اللي فيه #login و#signup
+  //   (شاشة دخول وتسجيل العميل الحقيقية). الـ301 على «/» اللي كان هنا بيكسر المسار ده —
+  //   فاتشال. النسخة الواحدة بتتحقق من ناحية الـcanonical (واحد، مثبّت على diziel.com).
   if (cleanPth === '/' || cleanPth === '/index.html') { let homeBody = null; try { homeBody = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch (e) { homeBody = null; } if (homeBody == null) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Not found'); } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store, must-revalidate' })); return res.end(stampV(SEO.homeHtml('https://diziel.com', homeBody.replace('<!--manifest-->', SITE_MANIFEST_TAG)))); }
   if (SPA_META[cleanPth]) {
     const [tt, ds] = SPA_META[cleanPth];
