@@ -128,9 +128,10 @@ console.log('— ٦) التركيب على موديول التسعير الحق�
     require('node:module')._load = orig;
   }
   if (P) {
+    ok(P.__pricingLimitsInstalled === true, 'الخطاف اتركب وقت تحميل pricing.js');
     const before = { get: P.get, clean: P.clean, quote: P.quote };
     L.install(P, { stored: () => ({}) });
-    ok(P.get !== before.get && P.clean !== before.clean && P.quote !== before.quote, 'الدوال التلاتة اتلفّت');
+    ok(P.get === before.get && P.clean === before.clean && P.quote === before.quote, 'التركيب تاني مابيغلّفش مرتين (idempotent)');
     const cfg = P.get();
     eq(cfg.min_km, 100, 'PR.get بيرجع أقل مسافة ١٠٠');
     eq(cfg.price_cap_amount, 55000, 'PR.get بيرجع السقف ٥٥٬٠٠٠');
