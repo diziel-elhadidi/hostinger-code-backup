@@ -18616,5 +18616,20 @@ window.I18N_EN={
   "الأرقام اتغيرت بعد ما عرضناها عليك — افتح البطاقة تاني واقرأ الأرقام الحالية.":"The figures changed after we showed them to you — open the card again and read the current figures.",
   "تنبيه طقس —":"Weather alert —",
   "(الحد":"(threshold",
-  "الوزن اتسجل ومستني تأكيد التشغيل. الوزن المعتمد ما زال":"The weight is recorded and awaiting operations confirmation. The approved weight is still"
+  "الوزن اتسجل ومستني تأكيد التشغيل. الوزن المعتمد ما زال":"The weight is recorded and awaiting operations confirmation. The approved weight is still",
+  "جهات الاتصال":"Contacts",
+  "نوع الاستيراد «":"Import type «",
+  "الملف ناقص عمود:":"The file is missing a column:",
+  "مفيش حساب عميل على الجلسة.":"No client account on this session.",
+  "required/collected غير منتهي":"required/collected is not finite",
+  "المسافة المقطوعة فعلاً (العدّاد)":"Distance actually travelled (odometer)",
+  "نصيب العربية من النسب (":"The truck's share of the split (",
+  "إقرار التأمين إجباري: قول مؤمَّن من العميل ولا من الناقل ولا بدون تأمين — الإفصاح إجباري، والشراء مش إجباري.":"The insurance declaration is mandatory: state whether the cargo is insured by the client or by the carrier, or uninsured — disclosure is mandatory, buying is not.",
+  "جهة التأمين «":"Insurance party «",
+  "«بدون تأمين» محتاج إقرار مسؤولية صريح منك (ack).":"«Uninsured» needs an explicit liability acknowledgement from you (ack).",
+  "مؤمَّن من":"Insured by",
+  "خطوة «":"Step «",
+  "تعذّر حفظ الخطوة:":"The step could not be saved:",
+  "فاضل خطوة:":"One step left:",
+  "تعذّر تسجيل إقرار التأمين على الطلب:":"The insurance declaration could not be recorded on the request:"
 };
