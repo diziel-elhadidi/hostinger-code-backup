@@ -219,11 +219,13 @@ function checkMove(opCode, comp) {
   // TRIP-MOVES-WITH-NO-PRICE (بند 104): فحص السعر قبل إعفاء الفئة — نقلة بلا سعر مالهاش عربون نحاسبه،
   // فالإعفاء هنا معناه تتحرك بلا سعر خالص. «مش عارف = مقفول» بتتقدم على الإعفاء.
   if (!(num(o.client_price) > 0)) return { ok: false, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
-  // قرار محمد ١٩ ديسمبر (٢٠٢٦/١٢/٠٧٠): «العميل الفرد لازم يدفع عربون قبل ما العربية تتحرك ·
-  // الشركة أو المصنع الكبير الموثوق ممكن يمشي بدون عربون». فالإعفاء: شركة ومصنع بس.
-  // مقاول ومكتب مش في قراره — بيدفعوا. والفاضي بيدفع كمان.
-  const EXEMPT_CLASSES = ['شركة', 'مصنع'];
-  if (cls && EXEMPT_CLASSES.indexOf(cls) >= 0) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls };
+  // قرار محمد ٢٨ ديسمبر ٢٠٢٦ (282241170، منقول من `origin/release` — نفس القاعدة بالحرف):
+  //   «الإعفاء = فئة شركة + بيانات كاملة» · «١٠٠٪ بس تعفي — مفيش استثناء».
+  // ده بيضيّق قرار ١٩ ديسمبر: **«مصنع» طلع من الإعفاء**، والفرد بيدفع زي ما هو.
+  // fail-closed: أي فشل في حساب نسبة التوثيق = مش معفي (والفاضي مش معفي).
+  let _ds = null;
+  try { _ds = require('./docscore').partyScoreOf(o.client); } catch (e) { _ds = null; }
+  if (cls === ST.CLIENT_COMPANY && _ds && _ds.pct === 100) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls, doc_pct: 100, doc_missing: [] };
   const base = num(o.client_price);
   if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
   const paid = paidFor(comp, opCode);

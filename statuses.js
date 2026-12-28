@@ -40,6 +40,8 @@ const ST = {
   PARTY_SUPPLIER: from(F.party_types, 'مورد', 'PARTY_SUPPLIER'),
   PARTY_OWNER_INDIV: from(F.party_types, 'مالك فرد', 'PARTY_OWNER_INDIV'),
   TAX_INDIVIDUAL: from(F.tax_classes, 'فرد', 'TAX_INDIVIDUAL'),
+  // فئة العميل الشركة — من meta.FIXED.client_classes (إعفاء عربون التحرك، قرار محمد ٢٨ ديسمبر)
+  CLIENT_COMPANY: from(F.client_classes, 'شركة', 'CLIENT_COMPANY'),
   PARTY_ACTIVE: from(F.party_status, 'نشط', 'PARTY_ACTIVE'),
   OFFER_NEW: from(F.offer_status, 'جديد', 'OFFER_NEW'),
   SUPPLIER_SERVICE: from(F.supplier_classes, 'خدمة', 'SUPPLIER_SERVICE'),

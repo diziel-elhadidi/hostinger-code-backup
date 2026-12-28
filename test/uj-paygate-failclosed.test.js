@@ -21,6 +21,9 @@ ok(!!PG, 'paygate بيتحمّل');
 ok(!!MG, 'movegate بيتحمّل');
 if (!PG || !MG || !K) { console.log('\n' + pass + ' نجح · ' + fail + ' فشل'); process.exit(1); }
 
+// قرار محمد ٢٨ ديسمبر ٢٠٢٦ (282241170، على `origin/release`): الإعفاء = فئة «شركة» + توثيق ١٠٠٪.
+// الفحص القديم كان بيعتبر أي «شركة» معفاة — القاعدة اتضيّقت، فبنثبّت نسبة التوثيق ١٠٠٪ هنا.
+try { const _ds = require('../docscore'); _ds.partyScoreOf = () => ({ pct: 100, exempt: true, missing: [], missing_codes: [] }); } catch (e) { }
 const op = (code, cls) => ({ code, c_class: cls, client_price: 10000, c_cur: 'جنيه', status: 'جاري التنفيذ', client: 'C-1' });
 const comp = { maps: { ops: new Map([
   ['OP-EMPTY', op('OP-EMPTY', '')],
@@ -77,7 +80,10 @@ ok(ST.indexOf("catch (e) { dep = null; }") < 0, 'stages.js: البلع القد�
 const PGSRC = fs.readFileSync(path.join(ROOT, 'paygate.js'), 'utf8');
 ok(PGSRC.indexOf("return { ok: true, why: 'COMPUTE_FAILED'") < 0, 'paygate.js: الافتراضي المفتوح عند عطل الحساب اتشال');
 ok(/const r = compFail \? \{ ok: false, why: 'COMPUTE_FAILED'/.test(PGSRC), 'paygate.js: COMPUTE_FAILED بقى ok:false');
-ok(/const EXEMPT_CLASSES = \['شركة', 'مصنع'\]/.test(PGSRC), 'paygate.js: الإعفاء قايمة مكتوبة = شركة ومصنع (قرار محمد ١٩ ديسمبر)');
+// خريطة التحويل (٢٨ ديسمبر): القايمة القديمة ['شركة','مصنع'] اتلغت — «مصنع» طلع من الإعفاء،
+// والإعفاء بقى «شركة + توثيق ١٠٠٪». الفحص بقى على القاعدة الجديدة مش على نص القايمة القديمة.
+ok(/(CLIENT_COMPANY|'شركة')/.test(PGSRC) && /pct === 100/.test(PGSRC) && !/EXEMPT_CLASSES = \['شركة', 'مصنع'\]/.test(PGSRC),
+  'paygate.js: الإعفاء = شركة + توثيق ١٠٠٪ (قرار محمد ٢٨ ديسمبر) — مفيش قايمة «شركة ومصنع» القديمة');
 ok(PGSRC.indexOf("if (cls !== 'فرد')") < 0, 'paygate.js: شرط «أي حاجة مش فرد = معفي» اتشال');
 
 console.log('\n' + pass + ' نجح · ' + fail + ' فشل');
