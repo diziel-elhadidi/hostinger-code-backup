@@ -3100,6 +3100,17 @@ async function route(ctx) {
     if (p[1] === 'trucks' && p[2] === 'nearby' && !p[3] && method === 'GET') {
       const xr = context(u); if (!xr) throw noParty();
       if (xr.kind !== 'client') throw forbid('الرادار لحساب العميل فقط');
+      // RADAR-INSIDE-REQUEST (قرار محمد ٢٨ ديسمبر ٢٠٢٦ — رسالة 282580503: «إما يفتح طلب فقط»):
+      // الرادار بيشتغل **جوه إنشاء الطلب** بس. من غير طلب مفتوح/مسودة على حساب العميل ده ⇒ ٤٠٣.
+      // ده استثناء محدود على قرار ١٩ ديسمبر، مش إلغاء له: بره الطلب الرادار مقفول زي ما هو.
+      const _openReq = (() => {
+        try {
+          const CLOSED = ['تم الاتفاق', 'مرفوض', 'ملغي', 'ملغى', 'منتهي', 'مقفول'];
+          const r = D.db.prepare("SELECT code FROM offers WHERE client=? AND ifnull(status,'') NOT IN (" + CLOSED.map(() => '?').join(',') + ") ORDER BY id DESC LIMIT 1").get(String(xr.p.code), ...CLOSED);
+          return r ? String(r.code) : null;
+        } catch (e) { return null; }
+      })();
+      if (!_openReq) { const e = forbid('الرادار بيفتح جوه طلب جديد بس — ابدأ طلب الأول وحدد المسار.'); e.code = 'RADAR_NEEDS_REQUEST'; throw e; }
       const q = new URL(req.url, 'https://x').searchParams;
       const rawLat = q.get('lat'), rawLng = q.get('lng');
       const lat = Number(rawLat), lng = Number(rawLng);
@@ -3133,10 +3144,13 @@ async function route(ctx) {
         if (!at || (now - at) > FRESH) continue;
         const cap = Number(t.rated_capacity_ton) || Number(t.tons) || 0;
         if (tons > 0 && cap > 0 && cap < tons) continue;
-        out.push({ code: t.code, plate: t.plate || '', type: t.type || '', tons: cap || null, last_seen: new Date(at).toISOString(), minutes_ago: Math.round((now - at) / 60000), distance_km: hav(lat, lng, Number(loc.lat), Number(loc.lng)), rating: null });
+        // RADAR-DOTS-ONLY: نقط للسياق مش للإغراء — مفيش لوحة ولا كود عربية ولا نوع ولا حمولة ولا اسم مالك ولا سعر.
+        // المؤهل (الحمولة) بيتفلتر فوق بالسيرفر، لكن مايتقالش للعميل.
+        out.push({ id: 't' + (out.length + 1), lat: Number(loc.lat), lng: Number(loc.lng), minutes_ago: Math.round((now - at) / 60000), distance_km: hav(lat, lng, Number(loc.lat), Number(loc.lng)) });
       }
       out.sort((a, b) => a.distance_km - b.distance_km);
-      return send(res, 200, { count: out.length, fresh_minutes: 10, trucks: out.slice(0, 20), note: 'الأجرة بتتحسب لما تحدد الوجهة — الرادار بيعرض القريب المتاح بس.' }), true;
+      // العدد الدقيق مايتبعتش (قرار محمد): بنقول فيه نقط ولا لأ، ومش بنعدّها للعميل.
+      return send(res, 200, { has_points: out.length > 0, request: _openReq, fresh_minutes: 10, points: out.slice(0, 20), note: 'نقط عربيات قريبة — للسياق بس. الأجرة بتتحسب لما تحدد الوجهة.' }), true;
     }
     if (p[1] === 'bols' && !p[2]) {   // 2026-12-06: بوالص الشحن — العميل على طلباته، والمالك والوكيل على عربياتهم (2026-12-15)
       const x = context(u); if (!x) throw nf(); if (!['client', 'owner', 'supplier'].includes(x.kind)) throw nf();
