@@ -2713,7 +2713,8 @@ function exportBar(k) {
     h('span', { class: 'muted', style: 'font-size:12px' }, trf('تصدير شهر {v}', { v: m })),
     h('a', { class: 'btn sm', href: '/api/export/' + ent + '?format=xlsx&month=' + encodeURIComponent(m), download: '' }, 'تصدير Excel'),
     h('a', { class: 'btn ghost sm', href: '/api/export/' + ent + '?format=csv&month=' + encodeURIComponent(m), download: '' }, 'CSV'),
-    h('a', { class: 'btn ghost sm', href: '/api/export/monthly?month=' + encodeURIComponent(m), download: '' }, 'الملف الشهري الشامل'));
+    h('a', { class: 'btn ghost sm', href: '/api/export/monthly?month=' + encodeURIComponent(m), download: '' }, 'الملف الشهري الشامل'),
+    h('a', { class: 'btn ghost sm', href: '/api/export/all?format=csv', download: '', title: tr('كل بيانات الشركة اللي صلاحيتك تسمح بيها في ملف واحد') }, tr('كل بيانات الشركة')));   // بند ١٦: «بنظم مش بنخطف»
 }
 
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): شاشة الأصول والإهلاك. بتقرا من /api/assets بس — صفر حساب هنا.

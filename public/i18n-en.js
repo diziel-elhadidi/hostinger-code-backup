@@ -19392,5 +19392,9 @@ window.I18N_EN={
   "خاصة بالوكيل":"Agent-only",
   "من المالك/المورد":"From owner/supplier",
   "من العميل":"From client",
-  "كل مميزات المالك والعميل معاك، وكمان أدواتك كوسيط: استقطاب وربط ومتابعة وعمولة.":"Every owner and client feature is yours too, plus your broker tools: recruiting, linking, follow-up and commission."
+  "كل مميزات المالك والعميل معاك، وكمان أدواتك كوسيط: استقطاب وربط ومتابعة وعمولة.":"Every owner and client feature is yours too, plus your broker tools: recruiting, linking, follow-up and commission.",
+  "كل بيانات الشركة":"All company data",
+  "كل بيانات الشركة اللي صلاحيتك تسمح بيها في ملف واحد":"Every company table your permissions allow, in one file",
+  "بيان الملف":"File manifest",
+  "مفيش جداول مسموحة لك في التصدير":"You have no tables allowed for export"
 };

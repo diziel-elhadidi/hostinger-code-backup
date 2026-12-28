@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93979,
+   "ui": 93983,
    "enum": 1
   },
   "counts": {
-   "total": 19580,
+   "total": 19584,
    "error": 2084,
-   "ui": 17212,
+   "ui": 17216,
    "enum": 148
   }
  },
@@ -98091,6 +98091,26 @@
   "ui.93978": {
    "ar": "كل مميزات المالك والعميل معاك، وكمان أدواتك كوسيط: استقطاب وربط ومتابعة وعمولة.",
    "en": "Every owner and client feature is yours too, plus your broker tools: recruiting, linking, follow-up and commission.",
+   "src": "ui"
+  },
+  "ui.93979": {
+   "ar": "كل بيانات الشركة",
+   "en": "All company data",
+   "src": "ui"
+  },
+  "ui.93980": {
+   "ar": "كل بيانات الشركة اللي صلاحيتك تسمح بيها في ملف واحد",
+   "en": "Every company table your permissions allow, in one file",
+   "src": "ui"
+  },
+  "ui.93981": {
+   "ar": "بيان الملف",
+   "en": "File manifest",
+   "src": "ui"
+  },
+  "ui.93982": {
+   "ar": "مفيش جداول مسموحة لك في التصدير",
+   "en": "You have no tables allowed for export",
    "src": "ui"
   }
  }
