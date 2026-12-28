@@ -201,7 +201,12 @@ function splitOf(o, rvIn) {
   const commGiven = (Array.isArray(op.cp_components) && op.cp_components.length && op.commission_amt != null) ? N(op.commission_amt) : null;
   // حالة التأمين من بيانات النقلة: فيه شركة تأمين ⇒ القسط مستحق لها (برّه نصيب ديزل)، مفيش ⇒ تأمين ديزل نفسه.
   const insToInsurer = !!(op.ins_company && String(op.ins_company).trim());
-  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer });
+  // ٢٨ ديسمبر ٢٠٢٦: أجر النقل لوحده = سعر العميل − الإضافات (نفس مفردات clientprice.js:188) — عشان
+  // الإداري يتحسب على النقل بس في المحركين ويقفلوا على نفس الرقم بالقرش.
+  const _EXTRA_KEYS = ['road', 'detention', 'extras', 'loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention'];
+  const _extrasSum = +((Array.isArray(op.cp_components) ? op.cp_components : []).reduce((a, x) => a + (_EXTRA_KEYS.indexOf(String(x && x.key)) >= 0 ? (N(x.value) || 0) : 0), 0)).toFixed(2);
+  const _adminBase = +((price - _extrasSum) > 0 ? +(price - _extrasSum).toFixed(2) : price);
+  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer, adminBase: _adminBase });
 }
 
 // تحويل نتيجة pricelayer لشكل العرض — مكان واحد بس، مفيش نسخة تانية منه
