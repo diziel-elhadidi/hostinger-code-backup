@@ -8707,13 +8707,14 @@ async function quoteHere({ client, lead, name, back }) {
   const w = {}; const txt = (k) => (w[k] = h('input', {})); const num = (k, v) => (w[k] = h('input', { type: 'text', inputmode: 'decimal', class: 'numin', autocomplete: 'off', value: v == null ? '' : v }));
   const sel = (k, opts, v) => (w[k] = h('select', {}, opts.map(o => h('option', { value: o, selected: o === v }, o || '—'))));
   const fld = (k, el, full) => { const f = F(k); return f ? h('div', { class: 'field' + (full ? ' full' : '') }, h('label', {}, f.l), el()) : null; };
+  // UI-127: حقول التشغيل والحسابات (عهدة · بوليصة · تصريح · أيام الرحلة · طريقة السداد) مكانها هنا — مش فورم العميل.
   const body = h('div', {}, lead && !code ? h('div', { class: 'asst-chk' }, 'العرض هيتسجّل على العميل المحتمل والمرحلة تبقى (تم إرسال العرض). التحويل لعميل بزر (تحويل إلى عميل) في الكارت وقت ما تحب، والعرض بيتنقل معاه.') : null,
     !S.meta.user.approves ? h('p', { class: 'muted' }, 'العرض هيفضل بانتظار موافقة الإدارة.') : null,
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, lead && !code ? 'العميل المحتمل' : 'العميل'), who),
       fld('from_place', () => txt('from_place')), fld('to_place', () => txt('to_place')), fld('cargo', () => txt('cargo')), fld('tons', () => num('tons')), fld('trucks_needed', () => num('trucks_needed', 1)),
       fld('calc', () => sel('calc', [''].concat(F('calc').opts || []), '')), fld('unit', () => sel('unit', [''].concat(F('unit').opts || []), '')), fld('qty_plan', () => num('qty_plan')), fld('unit_price', () => num('unit_price')), fld('bill_cycle', () => sel('bill_cycle', [''].concat(F('bill_cycle').opts || []), '')), fld('price', () => num('price')), fld('price_channel', () => sel('price_channel', [''].concat(F('price_channel').opts || []), '')),
       fld('deal', () => sel('deal', [''].concat(F('deal').opts || []), '')), fld('det_on', () => sel('det_on', [''].concat(F('det_on').opts || []), '')), fld('det_free_load', () => num('det_free_load')), fld('det_free_unload', () => num('det_free_unload')), fld('det_rate', () => num('det_rate')),
-      fld('date', () => (w.date = h('input', { type: 'date', value: todayISO() }))), fld('pay_terms', () => (w.pay_terms = payTermsSel(''))), fld('status', () => sel('status', ['جديد', 'قيد التسعير', 'مرسل للعميل'], 'جديد')), fld('notes', () => (w.notes = h('textarea', { rows: 2 })), true)), err);
+      fld('date', () => (w.date = h('input', { type: 'date', value: todayISO() }))), fld('pay_terms', () => (w.pay_terms = payTermsSel(''))), fld('pay_method', () => txt('pay_method')), fld('custody_amount', () => num('custody_amount')), fld('settle_amount', () => num('settle_amount')), fld('pay_notes', () => txt('pay_notes')), fld('unload_papers', () => txt('unload_papers')), fld('permit_req', () => txt('permit_req')), fld('permit_type', () => txt('permit_type')), fld('permit_no', () => txt('permit_no')), fld('permit_exp', () => (w.permit_exp = h('input', { type: 'date' }))), fld('trip_days', () => num('trip_days')), fld('status', () => sel('status', ['جديد', 'قيد التسعير', 'مرسل للعميل'], 'جديد')), fld('notes', () => (w.notes = h('textarea', { rows: 2 })), true)), err);
   const read = (k) => { if (!w[k]) return ''; const f = F(k); let v = String(w[k].value || '').trim();
     if (isNum(f.t)) { v = arDigits(v).replace(/٫/g, '.').replace(/[,٬\s]/g, ''); if (v !== '' && !/^(\d+\.?\d*|\.\d+)$/.test(v)) throw new Error(`${f.l}: اكتب رقم صحيح (أرقام فقط، بدون سالب أو حروف)`); } return v; };
   const save = async () => { if (busy) return; busy = true; err.textContent = '';
@@ -12644,6 +12645,28 @@ async function pickPoint(title, cur, done) {   // 2026-12-07 (محمد): بحث 
 }
 const REQ_STEPS = ['بيانات الطلب'];   // 2026-12-07 (محمد — 74566906): شاشة واحدة بأربع أقسام — الشاشة التانية اتفضّت
 const ARN = (x) => String(x).replace(/[0-9]/g, (d) => '0123456789'[+d]);   // 2026-12-06 (تليجرام 67489521): البضاعة اتنقلت للخطوة 1 فبقوا 3 خطوات   // 2026-12-06 (تليجرام 67387378): ترتيب المراحل المعتمد
+// UI-127 (٢٨ ديسمبر ٢٠٢٦ — قرار محمد عبر Main): حقول التشغيل والحسابات مش بتتعرض في فورم طلب العميل.
+// مكانها فورم التشغيل (quoteHere) بنفس المفاتيح، عشان مفيش حقل يضيع. حقول التسعير والدفع (calc/unit/unit_price/qty_plan/pay_terms)
+// فضلت في فورم العميل زي ما هي — نقلها بيغيّر اللي السيرفر بيحسب ويقبل بيه، وده مش ترتيب واجهة.
+const REQ_OPS_KEYS = ['custody_amount', 'settle_amount', 'pay_notes', 'unload_papers', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'trip_days', 'pay_method'];
+const REQ_OPS_EXP_KINDS = ['شامل', 'مصروف طريق', 'مصروف حمولة', 'مصروف تفريغ', 'تصاريح', 'غرامات أوزان'];   // 2026-12-07 (محمد — 74601508): «شامل» = الشركة بتتحملها
+function reqOpsMissing(w) {
+  const miss = [];
+  if (!w.permit_no && !w.permit_exp) return miss;   // الحقول دي في فورم التشغيل — مش على العميل
+  if (w.permit_req && w.permit_req.value === 'مطلوب') {
+    if (!w.permit_type || !String(w.permit_type.value || '').trim()) miss.push('نوع التصريح');
+    if (!w.permit_no || !String(w.permit_no.value || '').trim()) miss.push('رقم التصريح');
+    if (!w.permit_exp || !w.permit_exp.value) miss.push('صلاحية التصريح');
+    if (!w.permit_cargo_auth || !w.permit_cargo_auth.value) miss.push('هل فيه تفويض للحمولة');
+  }
+  return miss;
+}
+function reqOpsPayload(b, w, expRows) {
+  for (const k of REQ_OPS_KEYS) if (w[k] && String(w[k].value == null ? '' : w[k].value).trim() !== '') b[k] = String(w[k].value).trim();
+  const exs = (expRows || []).map((r) => { const k = String(r.kind.value || ''); return { kind: k, bearer: k === 'شامل' ? 'company' : 'customer', amount: Math.round((+r.amt.value || 0) * 100) / 100 }; }).filter((x) => x.kind && (x.amount > 0 || x.bearer === 'company'));
+  if (exs.length) { b.expenses = exs; b.expense_bearer = exs.some((x) => x.bearer === 'company') ? 'company' : 'customer'; }
+  return b;
+}
 const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387378 + 67385248): الطلب بقى 4 مراحل: المواقع ← مواصفات الشاحنة ← البضاعة ← الحساب والشروط
   const hm = PORTAL.home || {};
   let projects = PORTAL.projects;
@@ -13024,7 +13047,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
 
   // ===== 2026-12-07 (محمد — 74450760 + رد 74474946): بلوك الدفع =====
   // الإجمالي = قيمة الشحنة من الحاسبة. العهدة يدخلها العميل، والباقي عند التفريغ = الإجمالي − العهدة.
-  // التصفية عند التفريغ = اللي اتدفع فعلاً (ممكن يساوي الباقي أو أقل). آجل/قسط للعميل الموثوق بس.
+  // المبلغ المدفوع وقت التفريغ = اللي اتدفع فعلاً (ممكن يساوي الباقي أو أقل). آجل/قسط للعميل الموثوق بس.
   const payMoney = (n) => fmtNum(Math.round(n)) + ' ج.م';
   const payNum = (el) => { const v = String((el && el.value) || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660); return v && +v > 0 ? +v : 0; };
   const custodyIn = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'مثال: 5000' });
@@ -13065,7 +13088,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   creditKind.onchange = () => { const on = !!creditKind.value; creditWrap.style.display = on ? '' : 'none'; penNote.style.display = on ? '' : 'none'; };
   const payBlock = h('div', {},
     h('div', { class: 'dz-sec-h' }, 'الدفع'),
-    h('div', { class: 'grid g2' }, fld('custody_amount', 'قيمة عهدة عند التحميل (ج.م)', custodyIn, false, 'ما سيُدفع وقت التحميل. اتركها فارغة إذا لم توجد عهدة.')),
     // UI-128 (قرار محمد ٢٥ ديسمبر): «ما دُفع فعلاً عند التفريغ» مابقاش يُسأل وقت إنشاء الطلب — بيتسجل في خطوة التفريغ
     //   على قسط «قبل التفريغ» في خطة سداد النقلة (payplan.js: paid_amount). مفيش ميزة اتشالت، الحقل بس اتنقل مكانه.
     h('div', { class: 'grid g2' },
@@ -13268,8 +13290,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'grid' },
       fld('permit_req', 'تصريح الشاحنة مطلوب؟', sel(['مطلوب', 'مش مطلوب'], '— اختار —')), authFld,
       fld('permit_type', 'نوع التصريح', h('input', { placeholder: 'مثال: تصريح نقل دولي / تصريح حمولة زائدة' })),
-      fld('permit_no', 'رقم التصريح', h('input', { placeholder: 'رقم التصريح' })),
-      fld('permit_exp', 'صلاحية التصريح (تاريخ الانتهاء)', h('input', { type: 'date' })),
+      // UI-127: رقم وصلاحية التصريح اتنقلوا لفورم التشغيل (reqOpsPayload / quoteHere)
       projSel ? fld('project', 'المشروع / المصنع (اختياري)', projSel) : null,
       fld('notes', 'ملاحظات (تفاصيل التحميل، رقم التواصل…)', h('textarea', { rows: 2 }), true)),
     h('div', { class: 'dz-sec-h' }, '17. البوليصة'),
@@ -13329,23 +13350,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     fold(['سفتي', 'العدد', 'طول المقطورة'], paneA);
     fold(['مدة الرحلة', 'نوع التصريح', 'رقم التصريح', 'صلاحية التصريح', 'المشروع', 'ملاحظات (تفاصيل التحميل'], paneB);
   }
-  const EXP_KINDS = ['شامل', 'مصروف طريق', 'مصروف حمولة', 'مصروف تفريغ', 'تصاريح', 'غرامات أوزان'];   // 2026-12-07 (محمد — 74601508): «شامل» = الشركة بتتحملها
-  const expList = h('div', {});
-  const expSumEl = h('div', { style: 'display:none;font-size:13px;font-weight:700;margin:4px 0 8px;color:#0b2240' }, '');
-  const paintExpSum = () => { const s2 = expSum(); expSumEl.style.display = s2 > 0 ? '' : 'none'; expSumEl.textContent = s2 > 0 ? 'إجمالي المصروفات: ' + fmtNum(Math.round(s2)) + ' ج.م' : ''; };
-  const addExpRow = () => {
-    const kind = sel(EXP_KINDS, '— النوع —');
-    const amt = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal', placeholder: 'المبلغ (ج.م)' });
-    kind.style.flex = '1 1 auto'; amt.style.flex = '0 0 104px';
-    const row = h('div', { style: 'display:flex;gap:6px;align-items:center;margin:0 0 8px' }, kind, amt);
-    const del = h('button', { type: 'button', class: 'btn ghost sm', style: 'flex:0 0 auto', 'aria-label': 'امسح السطر', onclick: () => { const i = expRows.findIndex((r) => r.node === row); if (i >= 0) expRows.splice(i, 1); row.remove(); paintExpSum(); } }, '×');
-    row.append(del);
-    expRows.push({ kind, amt, node: row });
-    amt.addEventListener('input', paintExpSum); kind.addEventListener('change', paintExpSum);
-    expList.append(row); paintExpSum();
-  };
-  addExpRow();
-  const expAdd = h('button', { type: 'button', class: 'btn ghost sm', onclick: addExpRow }, '+ أضف مصروفاً');
+  // UI-127 (٢٨ ديسمبر ٢٠٢٦): أسطر المصروف (نوع + مبلغ) اتنقلت لفورم التشغيل — مش في فورم العميل.
+  // expRows فضل فاضي عشان حساب الإجمالي (expSum) وسعر الطلب يفضلوا شغالين زي ما هم.
   // UI-127: حقول التشغيل/الحسابات في قسم مقفول — مفيش حقل اتشال ولا اتغيّر منطق حسابه،
   // الخانات لسه في الـDOM وبتتقري زي الأول، بس مش بتربك العميل وسط حقول الحجز.
   // UI-129: بيانات المستلم ومرجع العميل — اختياري في الإنشاء (الكيان والسيرفر بيقبلوهم أصلًا)
@@ -13355,7 +13361,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const clientRefIn = h('input', { type: 'text', maxlength: '60', 'aria-label': 'مرجع العميل أو أمر الشراء' });
   const secMoney = h('details', { class: 'ops-extra' },
     h('summary', { class: 'dz-sec-h', style: 'cursor:pointer' }, 'تشغيل/حسابات (اختياري)'),
-    h('div', { class: 'dz-sec-h' }, 'المصروف (نوع + مبلغ)'), expList, expAdd, expSumEl,
     h('div', { class: 'dz-sec-h' }, 'التأمين على البضاعة'), insWrap);
   const accMoney = dzAcc('4', 'المصروف والتأمين', true, secMoney);
   const accPay = dzAcc('5', 'الدفع والسداد والعطلة والتصاريح', true, paneB);
@@ -13425,12 +13430,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       // 2026-12-07: الوزن والعدد مش بيوقفوا الإرسال — الناقص يمشي «ناقص بيانات»
       }
       // UI-125 (قرار محمد): سعر الوحدة مابقاش إجباري — «العميل يطلب وديزل تسعّر». لو اتكتب بيتبعت زي الأول.
-      if (w.permit_req && w.permit_req.value === 'مطلوب') {
-        if (!w.permit_type.value.trim()) miss.push('نوع التصريح');
-        if (!w.permit_no.value.trim()) miss.push('رقم التصريح');
-        if (!w.permit_exp.value) miss.push('صلاحية التصريح');
-        if (!w.permit_cargo_auth.value) miss.push('هل فيه تفويض للحمولة');
-      }
+      { const _om = reqOpsMissing(w); if (_om.length) miss.push(..._om); }   // UI-127: فحص حقول التصريح بقى في reqOpsMissing
     }
     if (n === 2) {
       if (!String(basisSel.value || '')) miss.push('السعر شامل ولا غير شامل');
@@ -13503,7 +13503,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (CRED_OK && creditKind.value) { b.credit_kind = creditKind.value; b.pay_due_date = String(payDue.value || ''); }   // آجل/قسط للعميل الموثوق بس
 
     b.ins_type = w.ins_type.value === 'مؤمن' ? 'insured' : 'uninsured'; if (b.ins_type === 'insured') b.cargo_value = String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660);
-    for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) if (w[k] && w[k].value) b[k] = w[k].value;
+    for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) if (w[k] && w[k].value) b[k] = w[k].value;
+    reqOpsPayload(b, w, expRows);   // UI-127: حقول التشغيل اللي اتنقلت — بترجع تتبعت لو موجودة
     {   // 2026-12-07: تفاصيل النوع — درجة الحرارة وطول المقطورة أعمدة مستقلة، والباقي متجمّع في وصف الشاحنة
       const tl = String(tfVal({ k: 'trailer_len' }) || '').replace(/[^0-9.]/g, ''); if (tl && +tl > 0) b.trailer_len = +tl;
       const tq = tfVal({ k: 'temp_req' }); if (tq) b.temp_req = tq;
