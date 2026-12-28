@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93217,
+   "ui": 93220,
    "enum": 1
   },
   "counts": {
-   "total": 18819,
+   "total": 18822,
    "error": 2084,
-   "ui": 16451,
+   "ui": 16454,
    "enum": 148
   }
  },
@@ -94286,6 +94286,21 @@
   "ui.93216": {
    "ar": "تعذّر تسجيل إقرار التأمين على الطلب:",
    "en": "The insurance declaration could not be recorded on the request:",
+   "src": "ui"
+  },
+  "ui.93217": {
+   "ar": "تصنيف الطرف «",
+   "en": "Party class «",
+   "src": "ui"
+  },
+  "ui.93218": {
+   "ar": "نصيب العربية من النسبة الافتراضية (",
+   "en": "Truck share from the default percentage (",
+   "src": "ui"
+  },
+  "ui.93219": {
+   "ar": "نصيب ديزل ",
+   "en": "Diesel share ",
    "src": "ui"
   }
  }
