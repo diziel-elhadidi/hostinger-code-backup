@@ -248,5 +248,60 @@ function plain1User() { return reload('plain1'); }
   ok(k.request === true && k.approve_shipment === true && k.accountant === true, '١٣·٣ صاحب الحساب زي ما هو: كل مفاتيحه', k);
 }
 
+/* =========================== ١٤) العهدة تفويض منفصل =========================== */
+{
+  const fin1 = mkUser('fin1', 'portal', 'OW-1', { member: true, accountant: true, finance_read: true });
+  OD.grant({ u: owner1, party: 'OW-1', username: 'fin1', perm: 'accounts_manager', scope: 'account', mode: 'permanent' });
+  ok(OD.canOn(reload('fin1'), 'settle_full', { truck: 'TR-1' }).ok === true, '١٤·١ مدير الحسابات بيصفي');
+  ok(OD.canOn(reload('fin1'), 'custody_receive', { trip: 'OP-1' }).ok === false, '١٤·٢ مدير الحسابات مايفتحش استلام العهدة — تفويض لوحده');
+  throws(() => CF.custodyGate('fin1', 'OP-1'), 'مفيش تفويض', '١٤·٣ استلام العهدة مرفوض لمدير الحسابات');
+  OD.grant({ u: owner1, party: 'OW-1', username: 'fin1', perm: 'custody_receive', scope: 'account', mode: 'permanent' });
+  let okNow = true; try { CF.custodyGate('fin1', 'OP-1'); } catch (e) { okNow = false; }
+  ok(okNow === true, '١٤·٤ بعد تفويض العهدة صراحةً عدّى');
+}
+
+/* =========================== ١٥) مراجعة ٩٠ يوم للدائم =========================== */
+{
+  const rv1 = mkUser('rv1', 'portal', 'OW-1', { member: true, request: true });
+  const g = OD.grant({ u: owner1, party: 'OW-1', username: 'rv1', perm: 'ops_manager', scope: 'account', mode: 'permanent' });
+  const days = Math.round((Date.parse(g.row.review_due_at) - Date.parse(g.row.granted_at)) / 864e5);
+  ok(days === 90, '١٥·١ الدائم بياخد مراجعة بعد ٩٠ يوم', days);
+  ok(OD.canOn(reload('rv1'), 'trip_manage', { truck: 'TR-1' }).ok === true, '١٥·٢ شغال قبل المراجعة');
+  D.db.prepare('UPDATE owner_delegations SET review_due_at=? WHERE id=?').run(new Date(Date.now() - 60000).toISOString(), g.id);
+  OD.sweep();
+  const st = D.db.prepare('SELECT state FROM owner_delegations WHERE id=?').get(g.id);
+  ok(st.state === 'review', '١٥·٣ بعد ٩٠ يوم بقى «محتاج مراجعة»', st.state);
+  ok(OD.canOn(reload('rv1'), 'trip_manage', { truck: 'TR-1' }).ok === false, '١٥·٤ ووقف فعّاليته لحد ما المالك يراجع');
+  ok(keysOf(rv1).approve_shipment === false, '١٥·٥ المفتاح اتشال من orgteam كمان');
+  const rn = OD.renew({ u: owner1, id: g.id });
+  ok(rn.ok === true && Date.parse(rn.review_due_at) > Date.now(), '١٥·٦ المالك جدّد — دورة ٩٠ يوم جديدة');
+  ok(OD.canOn(reload('rv1'), 'trip_manage', { truck: 'TR-1' }).ok === true, '١٥·٧ رجع شغال بعد التجديد');
+  const once = OD.grant({ u: owner1, party: 'OW-1', username: 'rv1', perm: 'custody_receive', scope: 'trip', scopeCode: 'OP-1', mode: 'once' });
+  throws(() => OD.renew({ u: owner1, id: once.id }), 'مايتجددش', '١٥·٨ «مرة واحدة» مايتجددش — منح جديد');
+}
+
+/* =========================== ١٦) العضو مايورثش صاحب الحساب =========================== */
+{
+  const sneaky = mkUser('sneaky', 'portal', 'OW-1', { member: true, owner: true, request: true });
+  const p = PR.permsFor('owner', { member: true, owner: true });
+  ok(p.owner === false, '١٦·١ permsFor: عضو بعلم owner=true لسه owner=false', p.owner);
+  ok(OT.isPrincipal(reload('sneaky')) === false, '١٦·٢ orgteam.isPrincipal: عضو مش صاحب حساب');
+  ok(OT.permsOf(reload('sneaky')).role === 'member', '١٦·٣ دوره member مش principal');
+  ok(OT.permsOf(reload('sneaky')).approve_shipment === false, '١٦·٤ ماواخدش مفاتيح صاحب الحساب');
+  ok(OT.isPrincipal(reload('owner1')) === true, '١٦·٥ صاحب الحساب لسه principal');
+}
+
+/* =========================== ١٧) السند القانوني للعربية =========================== */
+{
+  const TA = require('../truckauthority');
+  const g = TA.gateFor(reload('owner1'), 'TR-1');
+  ok(g.ok === true && g.why === 'owner', '١٧·١ صاحب الحساب بيعقد على عربيته', g.why);
+  const m = TA.gateFor(reload('sc1'), 'TR-1');
+  ok(m.ok === false, '١٧·٢ عضو فريق مش مفوَّض إدارة العربية مايعقدش', m.reason && m.reason.slice(0, 30));
+  OD.grant({ u: owner1, party: 'OW-1', username: 'sc1', perm: 'truck_manage', scope: 'truck', scopeCode: 'TR-1', mode: 'permanent' });
+  const m2 = TA.gateFor(reload('sc1'), 'TR-1');
+  ok(m2.ok === true && m2.why === 'delegated_truck_manage', '١٧·٣ بعد تفويض «إدارة العربية كاملة» بيعقد', m2.why);
+}
+
 console.log('\nOWNER-DELEGATION RESULT pass=' + pass + ' fail=' + fail);
 process.exit(fail ? 1 : 0);
