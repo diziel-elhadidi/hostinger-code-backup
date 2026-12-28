@@ -72,5 +72,15 @@ const b2 = PC.moneyBlock(mem.prepare("SELECT * FROM parties WHERE code='C-1'").g
 ok(b2.ok === false, 'ولسه ممنوع على الفلوس لحد ما حد يحدده — التعلّم مش تحديد');
 ok(mem.prepare("SELECT COUNT(*) n FROM audit WHERE action='party_class_marked_unknown'").get().n === 1, 'التعلّم متسجل في التدقيق');
 
+
+// ---- ٨) التوصيل: مسار إنشاء الأطراف في server.js بيعدّي على الحارس ----
+const fs = require('node:fs'), path = require('node:path');
+const SRV = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+const gi = SRV.indexOf("if (e === 'parties') require('./partyclass').checkCreate(out);");
+const ii = SRV.indexOf('const code = D.tx(() => { if (ntl) out.trailer = D.insert');
+ok(gi > 0, 'server.js بينادي partyclass.checkCreate على إنشاء الطرف');
+ok(gi > 0 && ii > 0 && gi < ii, 'والنداء قبل الـD.insert نفسه (مش بعده)');
+ok(/if \(e === 'parties'\) require\('\.\/partyclass'\)\.checkCreate\(out\);/.test(SRV), 'الشرط على جدول parties بس — مش كل الجداول');
+
 console.log(fails ? '\n✗ ' + fails + ' فشل من ' + checks : '\n✓ كل الـ' + checks + ' فحص عدّوا');
 process.exit(fails ? 1 : 0);
