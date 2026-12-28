@@ -212,6 +212,39 @@ const TR = D.insert('trucks', { head_plate: 'س ط ق 9001', type: 'تريلا',
     ok(M.code === 200 && (M.out.rows || []).every((x) => x.driver === DR2), '«طلباتي» رجّعت طلبات مش بتاعته');
   });
 
+  // ===== UJ-DRV-2 (٢٨ ديسمبر ٢٠٢٦ — أمر main): «رخصته وبياناته في الطلب» =====
+  //   الطلب لازم يحمل رخصة السواق وبياناته (رقم · درجة · انتهاء · حالة · قومي)، مش بوليان «الرخصة سارية».
+  await t('UJ-DRV-2 الطلب بيحمل رخصة السواق وبياناته', () => {
+    const r = R.create({ driver: DR, party: OWN, truck: TR, by: DR, bad });
+    const row = D.db.prepare('SELECT * FROM driver_truck_requests WHERE id=?').get(r.id);
+    const v = R.view(row);
+    ok(v.driver_name === 'سواق طالب', 'اسم السواق: ' + v.driver_name);
+    ok(v.driver_phone === '01000000601', 'تليفون السواق: ' + v.driver_phone);
+    ok(v.driver_license_no === 'L1', 'رقم الرخصة: ' + v.driver_license_no);
+    ok(v.driver_license_exp === '2030-01-01', 'انتهاء الرخصة: ' + v.driver_license_exp);
+    ok(v.driver_license_status === 'ساري', 'حالة الرخصة: ' + v.driver_license_status);
+    ok(v.driver_license_ok === true, 'الرخصة سارية (البوليان زي ما هو)');
+  });
+
+  await t('UJ-DRV-2 سواق من غير رخصة: الطلب بيقول «غير مسجل» مش بيسكت', () => {
+    D.db.prepare("INSERT INTO drivers(code,name,phone,status) VALUES(?,?,?,?)").run('DR-NOL', 'سواق بلا رخصة', '01000000609', 'نشط');
+    const id = Number(D.db.prepare("INSERT INTO driver_truck_requests(driver,party,truck,status,hours,created_at,expires_at) VALUES(?,?,1,'pending',72,?,?)")
+      .run('DR-NOL', OWN, new Date().toISOString(), new Date(Date.now() + 72 * 3600000).toISOString()).lastInsertRowid);
+    const row = D.db.prepare('SELECT * FROM driver_truck_requests WHERE id=?').get(id);
+    const v = R.view(row);
+    ok(v.driver_license_status === 'غير مسجل', 'الحالة: ' + v.driver_license_status);
+    ok(v.driver_license_ok === false && v.driver_license_no === null, 'ومفيش رقم رخصة متخيّل: ' + JSON.stringify([v.driver_license_ok, v.driver_license_no]));
+  });
+
+  await t('UJ-DRV-2 رخصة منتهية: الطلب بيقول «منتهي» وبياناتها ظاهرة', () => {
+    D.db.prepare("INSERT INTO drivers(code,name,phone,status,license_no,license_exp) VALUES(?,?,?,?,?,?)").run('DR-EXP', 'سواق رخصته منتهية', '01000000610', 'نشط', 'L9', '2020-01-01');
+    const id = Number(D.db.prepare("INSERT INTO driver_truck_requests(driver,party,truck,status,hours,created_at,expires_at) VALUES(?,?,1,'pending',72,?,?)")
+      .run('DR-EXP', OWN, new Date().toISOString(), new Date(Date.now() + 72 * 3600000).toISOString()).lastInsertRowid);
+    const v = R.view(D.db.prepare('SELECT * FROM driver_truck_requests WHERE id=?').get(id));
+    ok(v.driver_license_status === 'منتهي' && v.driver_license_ok === false, 'الحالة: ' + v.driver_license_status);
+    ok(v.driver_license_no === 'L9' && v.driver_license_exp === '2020-01-01', 'البيانات ظاهرة حتى لو منتهية: ' + JSON.stringify([v.driver_license_no, v.driver_license_exp]));
+  });
+
   console.log(fail ? `\n${fail} فشل · ${pass} نجح` : `\n${pass} نجح · 0 فشل`);
   process.exit(fail ? 1 : 0);
 })();

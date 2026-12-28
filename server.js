@@ -2000,6 +2000,8 @@ async function apiInner(req, res, url) {
   // خطط النقل — مسار الستاف (serveStaff). محمي بوجود الملف: الموديول بينزل من وكيله، وrequire مكشوف
   // كان بيوقع البوابة كلها لو الملف مش في الشجرة (نفس اللي حصل مع partyclass.js). نمط portal.js:1431.
   if (p[0] === 'contract-plans' && require('fs').existsSync(require('path').join(__dirname, 'contractplans.js')) && require('./contractplans').serveStaff(p, method, { u: getUser(req), b: await readBody(req).catch(() => ({})), res, send, bad, nf })) return;
+  // TRIP-STAGES-WITH-VALUES — مسار الستاف: قيمة البضاعة وتقدير النولون وتسجيل قيمة المرحلة.
+  if (p[0] === 'trips' && SV_STAGES && SV_STAGES.serveStaff(p, method, { u: getUser(req), isStaff: isStaffReq(req), b: await readBody(req).catch(() => ({})), res, send })) return;
   if (await require('./contractsign').route({ req, res, url, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip: clientIp(req) })) return;   // UJ-CT-03: توقيع العميل على العقد (نسخة ثابتة + كود على حسابه)
   if (await require('./agreement').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip: clientIp(req) })) return;   // بند ٤٧٥: كود الموافقة على الاتفاق (agreement_code) — إيميل دلوقتي، SMS/واتساب في الخطة القريبة
   if (await require('./convo').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad })) return;   // EX-000060: شاشة المحادثة والقرارات (تيست)   // 2026-12-12: نظام صلاحيات واحد (مالك + تفويضات)   // الصلاحيات المالية: منح/سحب (أدمن فقط) + القايمة   // روابط الدفع (إيزي كاش): إنشاء/قايمة/استعلام   // حزمة التقسيط (test فقط، متوقفة افتراضيًا: installments_enabled=0)   // شاشة المدير التنفيذي (test فقط): مهام + طلبات محمد   // المقر التفاعلي: حالة الوكلاء الحقيقية
@@ -2637,6 +2639,7 @@ async function apiInner(req, res, url) {
   if (await require('./tour').route({ req, res, url, p, method, u, send, readBody, bad })) return;   // الجولات التفاعلية
   if (await require('./featurecat').route({ req, res, url, p, method, u, send, readBody, bad })) return;   // صفحات المميزات لكل دور (بند ١٥)
   if (await require('./payterms').route({ req, res, p, method, u, send, readBody, bad, ctx: { ip: clientIp(req) } })) return;   // سجل قبول شروط الدفع بإصدار (بند فلوس ٦)
+  if (await require('./indicative').route({ req, res, p, method, u, send, readBody, bad })) return;   // السعر الاسترشادي — التشغيل والإدارة بس (بند فلوس ٩)
   if (await require('./social').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare })) return;   // توثيق صفحات التواصل: أي مستخدم مسجّل، قبل بوابات الأدوار
   // p54h43: صاحب سجل السائق (مالك سايق من البوابة أو السائق نفسه) يفتح مرفقات سجله هو فقط — قبل بوابة الأدوار
   // 2026-12-21 (طلب محمد عبر Main): أرشيف المستندات — كل المرفقات في مكان واحد، قراءة بس.
@@ -4980,6 +4983,14 @@ function hiddenPath(req, res, url) {
 // بند ٤٧ (قرار ج): ملفات داخلية لا تُقدّم إلا بجلسة موظفين. share.html وreport.html شاشات عامة، وليست هنا.
 const INTERNAL_PATH = /^\/(agents-roster\.json|aihq-agents\.json|plan4\.html|proto\/client\.html|partner-preview\/flutter\.js\.map|site-preview(-v1)?\/hq(\/.*)?)$/i;
 function isStaffReq(req) { try { const u = getUser(req); return !!u && !EXT_ROLES_CK.includes(String(u.role)); } catch (e) { return false; } }
+// TRIP-STAGES-WITH-VALUES (٢٨ ديسمبر ٢٠٢٦): instance واحدة عند الإقلاع — create() بتعمل DDL جوّاها.
+const SV_STAGES = (() => {
+  try {
+    if (!require('fs').existsSync(require('path').join(__dirname, 'stagevalues.js'))) return null;
+    return require('./stagevalues').create({ db: require('./db').db, now: require('./db').now, audit: require('./db').audit });
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'server.js:stagevalues' }); } catch (e2) {} return null; }
+})();
+if (SV_STAGES) { try { SV_STAGES.ensure(); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'server.js:stagevalues.ensure' }); } catch (e2) {} } }
 function internalPath(req, res, url) {
   let d = url.pathname; try { d = decodeURIComponent(d); } catch (e) {}
   d = path.posix.normalize(d.replace(/\\/g, '/'));
