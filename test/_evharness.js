@@ -47,6 +47,26 @@ function boot(tag) {
   stub('procsafe', { alert: () => { }, note: () => { }, warn: () => { } });
 
   const D = require(path.join(ROOT, 'db'));
+  // TEST-ISOLATION-UNIQUE (٢٩ ديسمبر ٢٠٢٦، قرار main): ملفات تيست بتزرع نفس parties.code /
+  //   users.username في نفس الـDB، فالملف اللي بعده بيضرب UNIQUE constraint. الهارنس بس:
+  //   لو ضرب UNIQUE على الاتنين دول، نولّد كود/يوزرنيم فريد ونجرب مرة واحدة كمان.
+  //   مفيش أي لمسة في db.js ولا في مسار كتابة المنتج — ده عزل تيستات.
+  if (typeof D.insert === 'function') {
+    const _origInsert = D.insert.bind(D);
+    D.insert = function (e, obj, user) {
+      try { return _origInsert(e, obj, user); } catch (err) {
+        const msg = String((err && err.message) || '');
+        if (!/UNIQUE/i.test(msg)) throw err;
+        const o2 = Object.assign({}, obj || {});
+        const sfx = String(Date.now()).slice(-5) + String(Math.floor(Math.random() * 90 + 10));
+        let touched = false;
+        if (/parties\.code/i.test(msg) || /\bcode\b/i.test(msg)) { o2.code = (o2.code ? String(o2.code) + '-' : 'T') + sfx; touched = true; }
+        if (/users\.username/i.test(msg) || /username/i.test(msg)) { o2.username = (o2.username ? String(o2.username) + '-' : 't') + sfx; touched = true; }
+        if (!touched) throw err;
+        return _origInsert(e, o2, user);
+      }
+    };
+  }
   let schema = null;
   try { schema = require(path.join(ROOT, 'schemaboot')).applyOn(D.db); } catch (e) { schema = { error: e.message }; }
 
