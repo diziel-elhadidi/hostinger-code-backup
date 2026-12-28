@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93419,
+   "ui": 93425,
    "enum": 1
   },
   "counts": {
-   "total": 19021,
+   "total": 19027,
    "error": 2084,
-   "ui": 16653,
+   "ui": 16659,
    "enum": 148
   }
  },
@@ -95296,6 +95296,36 @@
   "ui.93418": {
    "ar": "النوع: {k} · الورشة: {v} · العداد: {o}",
    "en": "Type: {k} · Workshop: {v} · Odometer: {o}",
+   "src": "ui"
+  },
+  "ui.93419": {
+   "ar": "المتصفح رفض اختيار المجلد: {err}. إذا اخترت مجلد النظام (مثل Desktop أو Documents) فاختر مجلداً فرعياً بداخله.",
+   "en": "The browser refused the folder: {err}. If you picked a system folder (Desktop or Documents), pick a subfolder inside it.",
+   "src": "ui"
+  },
+  "ui.93420": {
+   "ar": "تعذر إنشاء المجلد: {err}",
+   "en": "Could not create the folder: {err}",
+   "src": "ui"
+  },
+  "ui.93421": {
+   "ar": "كلمة السر ضعيفة: {why}",
+   "en": "Weak password: {why}",
+   "src": "ui"
+  },
+  "ui.93422": {
+   "ar": "الهاش مطابق للسيرفر {sha}",
+   "en": "Hash matches the server {sha}",
+   "src": "ui"
+  },
+  "ui.93423": {
+   "ar": "المرحلة {no}",
+   "en": "Phase {no}",
+   "src": "ui"
+  },
+  "ui.93424": {
+   "ar": "البنود: {n} · متوسط الأولوية: {avg} · آخر تعديل: {at}",
+   "en": "Items: {n} · average priority: {avg} · last edited: {at}",
    "src": "ui"
   }
  }

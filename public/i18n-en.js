@@ -18833,5 +18833,11 @@ window.I18N_EN={
   "تسجيل صيانة — {code}":"Log maintenance — {code}",
   "العداد: {odo}":"Odometer: {odo}",
   "أمر {code} — {truck} · {st}":"Order {code} — {truck} · {st}",
-  "النوع: {k} · الورشة: {v} · العداد: {o}":"Type: {k} · Workshop: {v} · Odometer: {o}"
+  "النوع: {k} · الورشة: {v} · العداد: {o}":"Type: {k} · Workshop: {v} · Odometer: {o}",
+  "المتصفح رفض اختيار المجلد: {err}. إذا اخترت مجلد النظام (مثل Desktop أو Documents) فاختر مجلداً فرعياً بداخله.":"The browser refused the folder: {err}. If you picked a system folder (Desktop or Documents), pick a subfolder inside it.",
+  "تعذر إنشاء المجلد: {err}":"Could not create the folder: {err}",
+  "كلمة السر ضعيفة: {why}":"Weak password: {why}",
+  "الهاش مطابق للسيرفر {sha}":"Hash matches the server {sha}",
+  "المرحلة {no}":"Phase {no}",
+  "البنود: {n} · متوسط الأولوية: {avg} · آخر تعديل: {at}":"Items: {n} · average priority: {avg} · last edited: {at}"
 };
