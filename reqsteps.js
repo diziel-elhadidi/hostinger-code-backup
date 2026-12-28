@@ -115,8 +115,8 @@ function persistOnOffer(code, decl) {
   const v = validateInsurance(decl);
   if (!v.ok) return v;
   try {
-    const cols = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name));
-    for (const [c, t] of [['ins_declared_by', 'TEXT'], ['ins_policy_no', 'TEXT'], ['ins_no_insurance_ack', 'INTEGER'], ['ins_declared_at', 'TEXT']]) if (!cols.has(c)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c + ' ' + t);
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار main): الأعمدة الأربعة بقت في schema.sql — مفيش ALTER عند التشغيل.
+    // السبب: السكيما تتصلح لوحدها = انحراف بيبان في الفحص الصارم (g4-GLAUDIT-SCHEMA-STRICT) ومبيتعرفش.
     D.db.prepare('UPDATE offers SET ins_declared_by=?, ins_policy_no=?, ins_no_insurance_ack=?, ins_declared_at=? WHERE code=?')
       .run(v.by, v.policy_no || null, v.ack ? 1 : 0, D.now(), String(code));
   } catch (e) { return { ok: false, code: 'PERSIST_FAILED', message: 'تعذّر تسجيل إقرار التأمين على الطلب: ' + ((e && e.message) || e) }; }
