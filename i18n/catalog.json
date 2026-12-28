@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93315,
+   "ui": 93318,
    "enum": 1
   },
   "counts": {
-   "total": 18916,
+   "total": 18919,
    "error": 2084,
-   "ui": 16548,
+   "ui": 16551,
    "enum": 148
   }
  },
@@ -94771,6 +94771,21 @@
   "ui.93314": {
    "ar": "action لازم تكون open/cancel/extend/cover.",
    "en": "action must be open, cancel, extend or cover.",
+   "src": "ui"
+  },
+  "ui.93315": {
+   "ar": "صورة الميزان — {}",
+   "en": "Scale photo — {}",
+   "src": "ui"
+  },
+  "ui.93316": {
+   "ar": "أضف وزن",
+   "en": "Add weight",
+   "src": "ui"
+  },
+  "ui.93317": {
+   "ar": "مرفوع: {} صورة",
+   "en": "Uploaded: {} photo(s)",
    "src": "ui"
   }
  }
