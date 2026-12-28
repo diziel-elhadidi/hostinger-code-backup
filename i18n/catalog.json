@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 95777,
+   "ui": 95816,
    "enum": 1
   },
   "counts": {
-   "total": 21453,
+   "total": 21491,
    "error": 2185,
-   "ui": 18984,
+   "ui": 19022,
    "enum": 148
   }
  },
@@ -107456,6 +107456,196 @@
   "ui.95776": {
    "ar": "وزن التحميل أو التفريغ غير مسجَّل",
    "en": "The loading or unloading weight is not recorded",
+   "src": "ui"
+  },
+  "ui.95778": {
+   "ar": "وسوم (بفاصلة)",
+   "en": "Tags (comma separated)",
+   "src": "ui"
+  },
+  "ui.95779": {
+   "ar": "وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وأي خطأ فيها مسؤولية العميل.",
+   "en": "A description of the goods, the weight, the quantity, the destination and the recipient's details, and any error in them is the client's responsibility.",
+   "src": "ui"
+  },
+  "ui.95780": {
+   "ar": "وصف العنوان بالعربي إلزامي — الإحداثيات وحدها لا تكفي. اكتب علامة واضحة تُوصل إلى المكان.",
+   "en": "Describing the address in Arabic is mandatory — coordinates alone are not enough. Write a clear landmark that leads to the place.",
+   "src": "ui"
+  },
+  "ui.95781": {
+   "ar": "وصل المخزن ٣:١٠ م",
+   "en": "Arrived at the warehouse 3:10 PM",
+   "src": "ui"
+  },
+  "ui.95782": {
+   "ar": "وصل تقييم على رحلة",
+   "en": "A rating on a trip arrived",
+   "src": "ui"
+  },
+  "ui.95783": {
+   "ar": "وصلت للحد (${d.max_requests} طلبات) قبل التفعيل.",
+   "en": "You reached the limit (${d.max_requests} requests) before activation.",
+   "src": "ui"
+  },
+  "ui.95784": {
+   "ar": "وصلت للحد اليومي (${limitOf()} رسالة).",
+   "en": "You reached the daily limit (${limitOf()} messages).",
+   "src": "ui"
+  },
+  "ui.95785": {
+   "ar": "وصلك عرض سعر على طلبك",
+   "en": "A quote arrived for your request",
+   "src": "ui"
+  },
+  "ui.95786": {
+   "ar": "وصلك عروض أسعار على ${s.offers_open} طلبات.",
+   "en": "Quotes arrived for ${s.offers_open} requests.",
+   "src": "ui"
+  },
+  "ui.95787": {
+   "ar": "وضع البوابة لازم يكون off أو warn أو block — ومفيش أي حاجة اتغيرت.",
+   "en": "The gate mode must be off, warn or block — and nothing was changed.",
+   "src": "ui"
+  },
+  "ui.95788": {
+   "ar": "وضع العرض للأدمن فقط",
+   "en": "The display mode is for the admin only",
+   "src": "ui"
+  },
+  "ui.95789": {
+   "ar": "وضع العرض مسموح (demo_allow=1). اقفله بعد أول عميل حقيقي: setSetting(\"demo_allow\",\"0\")",
+   "en": "Display mode is allowed (demo_allow=1). Close it after the first real client: setSetting(\"demo_allow\",\"0\")",
+   "src": "ui"
+  },
+  "ui.95790": {
+   "ar": "وضع العرض مقفول (demo_allow=0).",
+   "en": "Display mode is closed (demo_allow=0).",
+   "src": "ui"
+  },
+  "ui.95791": {
+   "ar": "وضعا السعر: سعر مسند وبانتظار موافقة المورد",
+   "en": "The two price modes: a priced assignment and awaiting the supplier's approval",
+   "src": "ui"
+  },
+  "ui.95792": {
+   "ar": "وعاء الضريبة على العمولة (قاعدة المحاسب: ١٤٪ على الإجمالي أو على العمولة)",
+   "en": "The tax base on the commission (the accountant's rule: 14% on the total or on the commission)",
+   "src": "ui"
+  },
+  "ui.95793": {
+   "ar": "وعاءان فقط: قيمة النقلة (كما اليوم — ١٤٪ على الإجمالي) أو العمولة فقط. وإن اخترت العمولة والنقلة ليس فيها عمولة مسجلة، تُحظر البوليصة بسبب مسمّى ولا تصدر بصفر.",
+   "en": "Only two bases: the trip value (as today — 14% on the total) or the commission only. And if you choose the commission and the trip has no recorded commission, the bill of lading is blocked for a missing name and does not issue at zero.",
+   "src": "ui"
+  },
+  "ui.95794": {
+   "ar": "وقت آخر إجراء",
+   "en": "The last action time",
+   "src": "ui"
+  },
+  "ui.95795": {
+   "ar": "وقت التفويض مش تاريخ صحيح.",
+   "en": "The delegation time is not a valid date.",
+   "src": "ui"
+  },
+  "ui.95796": {
+   "ar": "وقود مقاس: ${_liters} لتر × ${_delta} ج",
+   "en": "Metered fuel: ${_liters} litres × ${_delta} EGP",
+   "src": "ui"
+  },
+  "ui.95797": {
+   "ar": "وكلاء التشغيل",
+   "en": "Operations agents",
+   "src": "ui"
+  },
+  "ui.95798": {
+   "ar": "وكلاء الذكاء الاصطناعي",
+   "en": "AI agents",
+   "src": "ui"
+  },
+  "ui.95799": {
+   "ar": "وكلاء مسجّلين",
+   "en": "Registered agents",
+   "src": "ui"
+  },
+  "ui.95800": {
+   "ar": "وكلاء مش مؤهلين لنوع الشاحنة",
+   "en": "Agents not qualified for the vehicle type",
+   "src": "ui"
+  },
+  "ui.95801": {
+   "ar": "وكيل غير معروف",
+   "en": "An unknown agent",
+   "src": "ui"
+  },
+  "ui.95802": {
+   "ar": "وكيلك اقترح عربية",
+   "en": "Your agent proposed a vehicle",
+   "src": "ui"
+  },
+  "ui.95803": {
+   "ar": "ولا إثبات تسليم عليها. القفل يحتاج قرارًا مكتوبًا من المالك على هذه النقلة (شاشة استثناءات إثبات التسليم).",
+   "en": "and no proof of delivery on it. Closing needs a written decision from the owner on this trip (the proof of delivery exceptions screen).",
+   "src": "ui"
+  },
+  "ui.95804": {
+   "ar": "ولا يوجد رد من الشركة حتى الآن. والشركة تتابع.",
+   "en": "and there is no reply from the company yet. The company is following up.",
+   "src": "ui"
+  },
+  "ui.95805": {
+   "ar": "يتم إثبات التسليم برفع إيصال الاستلام الموقع، وأي عجز أو تلف يُثبت كتابةً على بوليصة النقل وقت الاستلام قبل التوقيع.",
+   "en": "The proof of delivery is made by uploading the signed receipt, and any shortfall or damage is proven in writing on the consignment note at receipt time before signing.",
+   "src": "ui"
+  },
+  "ui.95806": {
+   "ar": "يجب أن يكون load (تحميل) أو unload (تسليم). عدّلها وأرسل الطلب مرة أخرى.",
+   "en": "It must be load (loading) or unload (delivery). Correct it and send the request again.",
+   "src": "ui"
+  },
+  "ui.95807": {
+   "ar": "يحسب نصيب كل شريك من صافي ربح الشهر في قائمة الدخل الرسمية، ويحوّله لخزنة الأرباح كرصيد مستحق بعد الاعتماد.",
+   "en": "It calculates each partner's share of the month's net profit in the official income statement, and moves it to the profits cash box as a due balance after approval.",
+   "src": "ui"
+  },
+  "ui.95808": {
+   "ar": "يُحظر أي بضاعة محظورة أو خطرة أو قابلة للاشتعال إلا بتصريح كتابي، والعميل مسؤول قانونيًا وماليًا عنها.",
+   "en": "Any prohibited, hazardous or flammable goods are banned without a written permit, and the client is legally and financially responsible for them.",
+   "src": "ui"
+  },
+  "ui.95809": {
+   "ar": "يخلي مجموع الحصص",
+   "en": "It makes the total shares",
+   "src": "ui"
+  },
+  "ui.95810": {
+   "ar": "يرجّع الجداول (الكيانات) التي يستطيع حسابك قراءتها في نظام ديزل، وأسماء حقولها وأنواعها. ابدأ به إن لم تكن تعرف أسماء الجداول أو الحقول.",
+   "en": "It returns the tables (entities) that your account can read in the Diziel system, with their field names and types. Start with it if you do not know the table or field names.",
+   "src": "ui"
+  },
+  "ui.95811": {
+   "ar": "يوجد رابط دفع شغال على هذه المرحلة — أكمله بدل فتح رابط جديد.",
+   "en": "There is a working payment link on this stage — complete it instead of opening a new link.",
+   "src": "ui"
+  },
+  "ui.95812": {
+   "ar": "يوجد طلب تحقق مفتوح على هذه النقلة بالفعل",
+   "en": "There is already an open verification request on this trip",
+   "src": "ui"
+  },
+  "ui.95813": {
+   "ar": "يوم (من الإعدادات)",
+   "en": "days (from settings)",
+   "src": "ui"
+  },
+  "ui.95814": {
+   "ar": "يوم على التقديم",
+   "en": "days on the submission",
+   "src": "ui"
+  },
+  "ui.95815": {
+   "ar": "يومًا — علّم على الإقرار أدناه الحقول قبل الحفظ.",
+   "en": "days — tick the fields on the acknowledgement below before saving.",
    "src": "ui"
   }
  }
