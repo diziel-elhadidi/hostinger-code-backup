@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93520,
+   "ui": 93531,
    "enum": 1
   },
   "counts": {
-   "total": 19122,
+   "total": 19133,
    "error": 2084,
-   "ui": 16754,
+   "ui": 16765,
    "enum": 148
   }
  },
@@ -95801,6 +95801,61 @@
   "ui.93519": {
    "ar": "اتحفظ {n} تنبيه",
    "en": "Saved {n} alerts",
+   "src": "ui"
+  },
+  "ui.93520": {
+   "ar": "صورة الميزان — {v}",
+   "en": "Scale photo — {v}",
+   "src": "ui"
+  },
+  "ui.93521": {
+   "ar": "أضف {v}",
+   "en": "Add {v}",
+   "src": "ui"
+  },
+  "ui.93522": {
+   "ar": "مرفوع: {n} صورة — الإيصال مُسجّل.",
+   "en": "Uploaded: {n} photos — the receipt is recorded.",
+   "src": "ui"
+  },
+  "ui.93523": {
+   "ar": "صور التحميل: {n} — إثبات التحميل متسجل.",
+   "en": "Load photos: {n} — loading proof is recorded.",
+   "src": "ui"
+  },
+  "ui.93524": {
+   "ar": "وقت الوصول لنقطة التحميل: {v}",
+   "en": "Arrival time at the loading point: {v}",
+   "src": "ui"
+  },
+  "ui.93525": {
+   "ar": "تقبل الرحلة {code}؟",
+   "en": "Accept trip {code}?",
+   "src": "ui"
+  },
+  "ui.93526": {
+   "ar": "مصروف طريق — الرحلة {code}",
+   "en": "Road expense — trip {code}",
+   "src": "ui"
+  },
+  "ui.93527": {
+   "ar": "المالك: {v}",
+   "en": "Owner: {v}",
+   "src": "ui"
+  },
+  "ui.93528": {
+   "ar": "توقف السواق {who}؟ هيتسجل باسمك.",
+   "en": "Pause driver {who}? It will be recorded under your name.",
+   "src": "ui"
+  },
+  "ui.93529": {
+   "ar": "اتشغل {name}",
+   "en": "{name} is active",
+   "src": "ui"
+  },
+  "ui.93530": {
+   "ar": "اتوقف {name}",
+   "en": "{name} is paused",
    "src": "ui"
   }
  }

@@ -18934,5 +18934,16 @@ window.I18N_EN={
   " — {v}":" — {v}",
   "اتحفظ {n} سطر توزيع":"Saved {n} distribution rows",
   " · {n} متخطي":" · {n} skipped",
-  "اتحفظ {n} تنبيه":"Saved {n} alerts"
+  "اتحفظ {n} تنبيه":"Saved {n} alerts",
+  "صورة الميزان — {v}":"Scale photo — {v}",
+  "أضف {v}":"Add {v}",
+  "مرفوع: {n} صورة — الإيصال مُسجّل.":"Uploaded: {n} photos — the receipt is recorded.",
+  "صور التحميل: {n} — إثبات التحميل متسجل.":"Load photos: {n} — loading proof is recorded.",
+  "وقت الوصول لنقطة التحميل: {v}":"Arrival time at the loading point: {v}",
+  "تقبل الرحلة {code}؟":"Accept trip {code}?",
+  "مصروف طريق — الرحلة {code}":"Road expense — trip {code}",
+  "المالك: {v}":"Owner: {v}",
+  "توقف السواق {who}؟ هيتسجل باسمك.":"Pause driver {who}? It will be recorded under your name.",
+  "اتشغل {name}":"{name} is active",
+  "اتوقف {name}":"{name} is paused"
 };
