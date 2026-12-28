@@ -90,6 +90,23 @@ const CL = { id: 901, username: 'fm12-a', role: 'portal', party: 'PT-FM12' };
   const bad1 = await call(['portal', 'request', 'steps', 'nonsense'], 'POST', CL, {});
   ok('خطوة مش معروفة ⇒ ٤٠٠ بقايمة الخطوات', bad1.status === 400 && /شحنة|shipment/.test(String(bad1.payload && bad1.payload.message)), JSON.stringify(bad1.payload && bad1.payload.message));
 
+  console.log('== ٨) البند بكوده: مكان واحد يخففه لو محمد طلب ==');
+  ok('كود البند موجود في الموديول', RS.RULE_CODE === 'INSURANCE-DECLARATION-REQUIRED-FM12', RS.RULE_CODE);
+  ok('الإفصاح إجباري افتراضيًا', RS.disclosureRequired() === true, RS.disclosureRequired());
+  ok('الرفض بيحمل كود البند', (() => { const v = RS.validateInsurance({}); return v.ok === false && v.rule === RS.RULE_CODE; })(), JSON.stringify(RS.validateInsurance({})));
+  ok('المفتاح في meta.DEFAULT_SETTINGS', require('../meta').DEFAULT_SETTINGS.req_insurance_required === true, 'flag');
+  // التخفيف: مفتاح واحد false ⇒ الطلب يعدّي من غير إفصاح (ومفيش كود تاني يتلمس)
+  const D0 = require('../db');
+  const orig = D0.getSettings;
+  D0.getSettings = () => ({ req_insurance_required: false });
+  try {
+    ok('بالمفتاح false: مفيش إفصاح ⇒ بيعدّي', RS.validateInsurance({}).ok === true, JSON.stringify(RS.validateInsurance({})));
+    const sv = RS.save('PT-FM12', 'insurance', null);
+    ok('وبنسجل الخطوة «متخطية» عشان ما تعلقش الطلب', sv.ok === true, JSON.stringify({ ok: sv.ok }));
+    const sb = RS.submit('PT-FM12');
+    ok('والتسليم بيعدّي', sb.ok === true, JSON.stringify({ ok: sb.ok, m: sb.message }));
+  } finally { D0.getSettings = orig; }
+
   console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('FAILED: ' + (e && e.stack || e)); process.exit(1); });
