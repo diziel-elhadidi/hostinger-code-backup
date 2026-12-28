@@ -389,11 +389,21 @@ function computeAll(opts) {
     o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div)) : null;
     // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): «سعر المورد وعمولتنا وكل الإضافات».
     //   سعر العميل بقى من الدالة الواحدة clientprice — و`c_rate` fallback للقراءة فقط لنقلة قديمة من غير مكوّنات.
-    const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({}, o, { supplier_price: o.supplier_price }), {}); } catch (e) { return null; } })();
+    // سعر العرض المقبول مقدّس (قرار محمد عبر main ٢٨ ديسمبر): بنمرّر سعر النقلة المكتوب بإيد كـhand_price،
+    // والدالة بتقرر: عرض مقبول ⇒ سعره، مكتوب بإيد ⇒ هو الأساس + العمولة، مفيش سعر ⇒ المكوّنات.
+    const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({}, o, { supplier_price: o.supplier_price, hand_price: hasC ? round2(nolonC) : null }), {}); } catch (e) { return null; } })();
     const _cpOk = !!(_cp && _cp.ok);
-    o.client_price_source = _cpOk ? 'clientprice' : 'c_rate_fallback';
+    o.client_price_source = _cpOk ? (_cp.source === 'agreed_offer' ? 'agreed_offer' : (_cp.source === 'hand_price' ? 'hand_price' : 'clientprice')) : 'c_rate_fallback';
+    o.client_price_origin = _cpOk ? _cp.source : 'c_rate_fallback';
     o.client_price = hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + N(o.c_div) + (kx ? 0 : o.commission_amt))) : null;   // WP-09: + فرق التحويلة للعميل (c_div)
-    if (_cpOk) { o.cp_components = _cp.components; o.cp_warnings = _cp.warnings; o.cp_admin = _cp.admin; o.cp_admin_pct = _cp.components.find((c) => c.key === 'admin').pct; }   // ٢٨ ديسمبر ٢٠٢٦: مرجّع — العمولة في الدفتر تفضل زي ما كانت (أساس سعر العميل) لحد ما محمد يحدد الأساس؛ التغيير الوحيد هو النسبة الافتراضية ٧٪   // 2026-12-17 (قرار محمد): الإكرامية ليست من مستحق المورد — لا s_tip هنا · WP-09: + فرق التحويلة للمورد (s_div)
+    if (_cpOk) { o.cp_components = _cp.components; o.cp_warnings = _cp.warnings; o.cp_admin = _cp.admin; o.cp_admin_pct = _cp.components.find((c) => c.key === 'admin').pct;
+      // ٢٨ ديسمبر ٢٠٢٦ (قرار main): رقم العمولة في الدفتر = العمولة اللي جوّه سعر العميل بالظبط — مفيش صفر مضلِّل
+      o.commission_amt = _cp.commission; o.commission_pct_eff = _cp.commission_pct;
+      // وعاء العمولة المعروض لازم يقول الحقيقة: عرض مقبول / سعر مكتوب بإيد / سعر المورد
+      if (_cp.source === 'hand_price') { o.commission_base_kind = 'hand_price'; o.commission_base_amt = round2(nolonC); }
+      else if (_cp.source === 'agreed_offer') { o.commission_base_kind = 'agreed_offer'; o.commission_base_amt = round2(_cp.agreed_price || 0); }
+      // التنبيه (UJ-PRICE-COMM-1) بيتحسب تاني بعد ما العمولة النهائية اتحددت — فرق الأساس لازم يطابق الرقم اللي في الدفتر
+      if (o._comm_base_warn) { o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission_pct))); o._comm_base_diff = round2(N(o.commission_amt) - N(o._comm_base_alt)); } }   // 2026-12-17 (قرار محمد): الإكرامية ليست من مستحق المورد — لا s_tip هنا · WP-09: + فرق التحويلة للمورد (s_div)
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
     o._vat = hasC && o.c_vat === 'نعم';     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة

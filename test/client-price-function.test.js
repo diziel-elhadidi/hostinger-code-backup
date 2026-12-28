@@ -148,12 +148,14 @@ try { D.bump(); } catch (e) { /* لا */ }
 const C2 = require(path.join(ROOT, 'compute')).computeAll(); const ao = C2.maps.ops.get(EQOP2);
 ok(!!ao, '(١١) نقلة المحوّل اتحسبت');
 if (ao) {
-  const built = CP.fromOperation(ao, {});
-  ok(built.supplier_price === 48000 && built.commission === 9600, '(١١) المحوّل بياخد نفس مدخلات النقلة: مورد ٤٨٬٠٠٠ وعمولة ٩٬٦٠٠', { s: built.supplier_price, c: built.commission });
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٤:٣٧): النقلة دي سعرها مكتوب بإيد ⇒ مسار hand_price، والعمولة على السعر المكتوب.
+  // بنمرّر نفس اللي compute بيمرّره (hand_price = نولون العميل) عشان نقارن نفس المسار.
+  const built = CP.fromOperation(Object.assign({}, ao, { hand_price: r2(30 * 2000) }), {});
+  ok(built.supplier_price === 48000 && built.commission === 12000, '(١١) المحوّل بياخد نفس مدخلات النقلة: مورد ٤٨٬٠٠٠ وعمولة ١٢٬٠٠٠ (على السعر المكتوب)', { s: built.supplier_price, c: built.commission });
   // بعد الربط (قرار محمد 282180975): المسار والدالة لازم يطلعوا نفس الرقم بالظبط
   const gapFare = r2(ao.client_price - built.client_price);
   ok(gapFare === 0, '(١١) بعد الربط: سعر العميل من compute = سعر العميل من الدالة (فرق صفر)', gapFare);
-  ok(ao.client_price_source === 'clientprice', '(١١) مصدر سعر العميل مسجّل على النقلة = clientprice', ao.client_price_source);
+  ok(ao.client_price_source === 'hand_price', '(١١) مصدر سعر العميل مسجّل على النقلة = hand_price', ao.client_price_source);
   const invL = require(path.join(ROOT, 'invoices')).linesFor(ao);
   ok(r2(invL.subtotal) === r2(built.invoice_before_vat), '(١١) فاتورة العميل = فاتورة الدالة قبل الضريبة', { inv: invL.subtotal, fn: built.invoice_before_vat });
   ok(r2(ao.c_vat_amt) === r2(built.vat), '(١١) الضريبة على النقلة = ضريبة الدالة', { op: ao.c_vat_amt, fn: built.vat });
@@ -220,7 +222,7 @@ const C5 = require(path.join(ROOT, 'compute')).computeAll(); const fo = C5.maps.
 ok(!!fo, '(١٤) نقلة من غير سعر مورد اتحسبت');
 if (fo) {
   const oldFormula = r2(30 * 2000 + 1000 + 0 + 500 + r2(30 * 2000 * 0.20));
-  ok(fo.client_price_source === 'c_rate_fallback', '(١٤) المصدر مسجّل fallback (مفيش مكوّنات)', fo.client_price_source);
+  ok(fo.client_price_source === 'hand_price', '(١٤) المصدر مسجّل hand_price (سعر مكتوب بإيد — مفيش مكوّنات)', fo.client_price_source);
   ok(r2(fo.client_price) === oldFormula, '(١٤) سعر العميل = المعادلة القديمة بالحرف (نولون العميل + بياتات + طريق + عمولة)', { got: fo.client_price, old: oldFormula });
 }
 
