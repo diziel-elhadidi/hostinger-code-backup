@@ -602,7 +602,11 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // ٢٨ ديسمبر ٢٠٢٦ (مواصفة محمد ٣:٠٧–٣:١٠م): التأمين نسبة × P في **بند محجوز لوحده** — مش على العربية ولا على ديزل.
     //   صفر في التشغيل التجريبي (insurance_pct = 0)، ولو مش متسجل بيرجع لمبلغ النقلة القديم (ins_price).
     const _insPct = numSettingPct('insurance_pct', 0.13);   // ٢٨ ديسمبر ٩:١٠م (محمد): تأمين بضاعة ١٣٪ من حساب العربية — إعداد
-    const _insReserved = _insPct > 0 ? +(_insPct * P).toFixed(2) : ins;
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main ١٠:١٥م — الحالة (ب)): **القسط المكتوب يكسب**.
+    //   لو النقلة عليها قسط تأمين مسجّل برقم ⇒ ده اللي يتحسب (مش ١٣٪ × P) · مفيش قسط مسجّل ⇒ ١٣٪ × P.
+    //   في الحالتين التأمين بيتخصم من حساب العربية وميتضافش كبند على فاتورة العميل — سعر العميل
+    //   مايتغيّرش بسبب القسط (كان قبل كده بيتجاهل القسط المكتوب ويحسب ١٣٪ دايمًا).
+    const _insReserved = ins > 0 ? ins : +(_insPct * P).toFixed(2);
     // ٢٨ ديسمبر ٢٠٢٦ ٩:٠٨م (محمد، عبر main): النموذج النهائي — client_price = P + إداري ٣٪ ·
     //   المالك = P − ٧٪ · ديزل = (P + الإداري) − المالك − الوكيل · والتأمين **مش بند على العميل**:
     //   بيتخصم من حساب العربية (المالك). مثال محمد على ١٠٬٠٠٠: عميل ١٠٬٣٠٠ · مالك ٩٬٣٠٠ · ديزل ١٬٠٠٠.
@@ -622,7 +626,8 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     if (_costKnown != null) {
       const _sup = +_costKnown;
       cost_budget = +_sup.toFixed(2);
-      _insReservedOut = +(0.13 * _sup).toFixed(2);
+      // نفس القرار على فرع سعر المورد المسجّل: القسط المكتوب يكسب، وإلا ١٣٪ × سعر المورد.
+      _insReservedOut = ins > 0 ? ins : +(0.13 * _sup).toFixed(2);
       const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
       dizel_take = +((P + admin) - _sup - _insReservedOut - _agentSup).toFixed(2);
       agent_override = _agentSup;
