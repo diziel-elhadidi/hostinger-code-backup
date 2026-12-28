@@ -434,12 +434,15 @@ CREATE TABLE IF NOT EXISTS client_credits (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   party_code TEXT NOT NULL,
   amount REAL NOT NULL,
-  cur TEXT NOT NULL DEFAULT 'EGP',
+  -- ٢٨ ديسمبر ٢٠٢٦ (UJ-MONEY-02): تعريف واحد للجدول. المخطط ده كان أشد من تعريف invoices.js
+  -- (cur NOT NULL · created_at NOT NULL)، فأي كتابة بالمخطط الجديد (currency/remaining/at) كانت هتفشل على قاعدة جديدة.
+  -- الأعمدة القديمة بتفضل موجودة بقيم افتراضية، ومش إجبارية.
+  cur TEXT DEFAULT 'EGP',
   bol_id INTEGER,
   bol_no TEXT,
   ref TEXT,
   source TEXT,
-  created_at TEXT NOT NULL,
+  created_at TEXT,
   "at" TEXT,
   "created_by" TEXT,
   "currency" TEXT NOT NULL DEFAULT 'جنيه',
@@ -1189,7 +1192,8 @@ CREATE TABLE IF NOT EXISTS fx_rates (
   set_by TEXT NOT NULL,
   set_at TEXT NOT NULL DEFAULT (datetime('now')),
   note TEXT,
-  is_test INTEGER NOT NULL DEFAULT 1,
+  -- الافتراضي 0 — الفلتر شغال على برود بقرار محمد 268521746، فأي DEFAULT 1 بيخفي بيانات حقيقية
+  is_test INTEGER NOT NULL DEFAULT 0,
   UNIQUE(currency, rate_date),
   CHECK (UPPER(currency) <> 'EGP' AND currency <> 'جنيه')
 );
@@ -1379,7 +1383,8 @@ CREATE TABLE IF NOT EXISTS invoices (
   total REAL NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'صادرة',
   notes TEXT,
-  is_test INTEGER DEFAULT 1,
+  -- الافتراضي 0 — الفلتر شغال على برود بقرار محمد 268521746، فأي DEFAULT 1 بيخفي بيانات حقيقية
+  is_test INTEGER DEFAULT 0,
   eta_status TEXT DEFAULT 'not_sent',
   eta_uuid TEXT,
   service_code TEXT,
@@ -1792,6 +1797,16 @@ CREATE TABLE IF NOT EXISTS "operations" (
   "c_road" REAL,
   "commission" REAL,
   "commission_pct" REAL,
+  "driver_wage" REAL,   -- أجرة السواق: المالك بيكتبها بنفسه (قرار محمد ٢٤ ديسمبر) — مابتغيّرش سعر العميل ولا نصيب ديزل
+  "loading_fee" REAL,
+  "unloading_fee" REAL,
+  "loading_detention" REAL,
+  "unloading_detention" REAL,
+  "component_bearers" TEXT,
+  "loading_fee_bearer" TEXT,
+  "unloading_fee_bearer" TEXT,
+  "loading_detention_bearer" TEXT,
+  "unloading_detention_bearer" TEXT,
   "c_class" TEXT,
   "c_vat_rate" REAL,
   "c_vat" TEXT,
@@ -2403,7 +2418,7 @@ CREATE TABLE IF NOT EXISTS repair_payments (
   "void" INTEGER DEFAULT 0,
   "breakdown_id" INTEGER
 );
-CREATE TABLE IF NOT EXISTS request_expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, offer_code TEXT, kind TEXT, bearer TEXT, amount REAL, created_at TEXT);
+CREATE TABLE IF NOT EXISTS request_expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, offer_code TEXT, kind TEXT, bearer TEXT, amount REAL, created_at TEXT, confirmed INTEGER NOT NULL DEFAULT 0, confirmed_at TEXT, confirmed_by TEXT);
 CREATE TABLE IF NOT EXISTS rewards (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   referrer_user INTEGER NOT NULL,
@@ -5142,3 +5157,33 @@ CREATE TABLE IF NOT EXISTS profit_distributions(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   period TEXT, amount REAL NOT NULL, rows_json TEXT NOT NULL,
   note TEXT, at TEXT, by_user TEXT);
+
+-- ============================================================================
+-- ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 281861811): تفويض المالك لصلاحياته على فريقه.
+-- مدير العمليات · مدير الحسابات · إدارة الفريق · استلام عهدة · تصفية كاملة ·
+-- إدارة رحلة · إدارة العربية كاملة — كل تفويض مرة واحدة أو دائم (مراجعة كل ٩٠ يوم).
+-- المصدر الوحيد للمنطق: ownerdelegation.js؛ الجدول ده للتخزين بس.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS owner_delegations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party TEXT NOT NULL,
+  delegate_username TEXT NOT NULL,
+  delegate_user INTEGER,
+  delegate_name TEXT,
+  perm TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT 'account',
+  scope_code TEXT,
+  mode TEXT NOT NULL DEFAULT 'permanent',
+  state TEXT NOT NULL DEFAULT 'active',
+  granted_by TEXT NOT NULL,
+  granted_at TEXT NOT NULL,
+  expires_at TEXT,
+  review_due_at TEXT,
+  used_at TEXT,
+  used_ref TEXT,
+  revoked_by TEXT,
+  revoked_at TEXT,
+  note TEXT
+);
+CREATE INDEX IF NOT EXISTS od_party_user ON owner_delegations(party, delegate_username, state);
+CREATE INDEX IF NOT EXISTS od_user ON owner_delegations(delegate_username, state);

@@ -17,7 +17,10 @@ const SHA_FILE = require('node:path').resolve(__dirname, '../../../.deployed_sha
 function liveSha() { try { const v = String(require('node:fs').readFileSync(SHA_FILE, 'utf8')).trim(); if (v) return v; } catch (e) { }
   try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); } catch (e) { return null; } }
 const BUILD_SHA = liveSha();
-const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
+const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops',
+  // ٢٨ ديسمبر ٢٠٢٦ (أمر main): تفاصيل orphans كانت بتتشال في الرد المختصر، فالرقم اللي بيفرق في الفلوس
+  // (`orphan_offer_clients`) مكانش بيظهر لحد — بيبان «5/6» وبس. التفاصيل التلاتة بقت جزء من الرد دايمًا.
+  'orphan_party_codes', 'accounts', 'orphan_offer_clients', 'codes', 'err', 'error', 'env', 'note'];
 
 function lvl(ok, warn) { return ok ? 'ok' : (warn ? 'warn' : 'down'); }
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -94,6 +97,21 @@ function quotaCheck(home, dataDir) {
     if (age > QUOTA_STALE_MS) return Object.assign({ status: 'unknown', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة — الحالة غير معروفة' }, base);
     return Object.assign({ status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB) }, base);
   } catch (e) { return { status: 'warn', error: 'quota: ' + ((e && e.message) || e), quota_gb: QUOTA_GB }; }
+}
+// ٢٨ ديسمبر ٢٠٢٦ (أمر main): HEALTH-FALSE-DOWN — الخطوة كانت بتنادي C.testBypassCheck وهي مش موجودة،
+// فبتطلع «down: is not a function» دايمًا. دلوقتي فحص حقيقي: بيقرا متغيرات الـbypass اللي الكود بيستخدمها فعلًا.
+// فشل مغلق: بره بيئة التيست، أي متغير مفتوح = warn بسبب صريح. جوّه التيست = ok (متوقع).
+const BYPASS_ENV = ['DIZIEL_TEST_FAST_LOGIN', 'DIZIEL_TEST_STEPUP', 'DIZIEL_BREAKGLASS', 'DIZIEL_ALLOW_WIPE', 'DIZIEL_EMERGENCY_CODE', 'FORCE_TEST_FILTER', 'OWNER_ASSIGN_ONLY'];
+function testBypassCheck() {
+  const isTest = String(process.env.DIZIEL_TEST || '') === '1' || String(process.env.NODE_ENV || '') === 'test';
+  const on = BYPASS_ENV.filter((k) => {
+    const v = process.env[k];
+    if (v == null || String(v).trim() === '') return false;
+    return !/^(0|false|off|no)$/i.test(String(v).trim());
+  });
+  if (!on.length) return { status: 'ok', note: 'مفيش مفتاح تجاوز مفتوح', env: [] };
+  if (isTest) return { status: 'ok', note: 'مفاتيح تجاوز مفتوحة على بيئة تيست — متوقع', env: on };
+  return { status: 'warn', note: 'مفتاح تجاوز مفتوح على بيئة مش تيست: ' + on.join(' · '), env: on, count: on.length };
 }
 function memCheck() {
   const mu = process.memoryUsage();
@@ -258,6 +276,13 @@ function serve(ctx) {
     const slim = {}; for (const kk of PUBLIC_KEYS) if (kk in v) slim[kk] = v[kk];
     out.checks[k] = slim;
   }
+  /* ٢٨ ديسمبر ٢٠٢٦ (أمر main): تفاصيل orphans على مستوى الرد نفسه — مش جوّه checks.
+     الرد المختصر بيمسح checks لغير الموظفين، فالرقم اللي بيفرق في الفلوس (`orphan_offer_clients`)
+     كان بيختفي ويبقى «5/6» بس من غير ما حد يعرف فيه عروض بعميل مش موجود ولا لأ. */
+  try {
+    const _o = (d.checks && d.checks.orphans) || {};
+    out.orphans = { status: _o.status || 'unknown', orphan_party_codes: Number(_o.orphan_party_codes || 0), accounts: Number(_o.accounts || 0), orphan_offer_clients: Number(_o.orphan_offer_clients || 0) };
+  } catch (e) { out.orphans = { status: 'unknown', error: String((e && e.message) || e).slice(0, 120) }; }
   /* ٢٣ ديسمبر 2026 (أمر main): سطور دفتر يدوي بلا أب بتختفي من كل تقرير (gl.entries بيلف على gl_entries).
      الرقم يبان بدل ما يختفي. الحذف في قاعدة برود محتاج «موافق» من محمد — هنا كشف بس. */
   try {
@@ -270,4 +295,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck, quotaCheck, testBypassCheck } };

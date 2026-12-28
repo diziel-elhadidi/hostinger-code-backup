@@ -231,8 +231,18 @@ function gateFor(u, truck) {
   const role = String(u.role || '');
   try {
     const pc0 = String(u.party || '');
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): عضو الفريق على حساب المالك مش «المالك» هنا.
+    // السند القانوني للمالك نفسه؛ العضو بيعقد باسمه بس لو المالك فوّضه «إدارة العربية كاملة».
+    let _member = false;
+    try { _member = (JSON.parse((u && u.perms) || '{}') || {}).member === true; } catch (e) { _member = false; }
     const t = pc0 ? D.db.prepare('SELECT owner1, owner2 FROM trucks WHERE UPPER(code)=?').get(U(tr)) : null;
-    if (t && [t.owner1, t.owner2].map((x) => String(x || '')).indexOf(pc0) >= 0) return { ok: true, why: 'owner' };
+    if (!_member && t && [t.owner1, t.owner2].map((x) => String(x || '')).indexOf(pc0) >= 0) return { ok: true, why: 'owner' };
+    if (_member) {
+      let _ok = false;
+      try { _ok = require('./ownerdelegation').canOn(u, 'truck_manage', { truck: tr }).ok; } catch (e) { _ok = false; }
+      if (_ok) return { ok: true, why: 'delegated_truck_manage' };
+      return { ok: false, reason: 'التعاقد على العربية لصاحب الحساب أو اللي المالك فوّضه بإدارتها — كلّم صاحب الحساب.' };
+    }
   } catch (e) {}
   if (['admin', 'executive', 'operations', 'ops_mgr'].includes(role)) return { ok: true, why: 'staff' };
   const ag = currentAgent(tr);
@@ -275,3 +285,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 }
 
 module.exports = { route, ensure, view, guard, gateFor, evaluate, setManaged, addPoa, nameMatch, normTokens, rowOf, poaOf, currentAgent, BASIS, STATE, SCOPE };
+

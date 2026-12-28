@@ -10,6 +10,7 @@ const GTYPE = {
   'الموردين': 'liability', [A.hold]: 'liability', [A.vat]: 'liability', [A.wht_out]: 'liability', [A.tax_settle]: 'liability', [A.wo]: 'liability',
   [A.ins_rev]: 'revenue', [A.ins_cost]: 'expense', [A.ins_pay]: 'liability', [A.rev]: 'revenue', [A.comm]: 'revenue', [A.other_rev]: 'revenue',
   [A.cost]: 'expense', [A.other_cost]: 'expense', [A.exp]: 'expense',
+  'مصروف الإهلاك': 'expense', 'مجمع إهلاك الأصول': 'asset',   // ٢٨ ديسمبر ٢٠٢٦: الإهلاك مصروف، والمجمع أصل سالب
   // أرباح الشركاء (WP-27): مستحق للشركاء = خصم، والتوزيع = حقوق ملكية سالبة
   'أرباح موزعة مستحقة للشركاء': 'liability', 'توزيعات أرباح الشركاء': 'equity',
 };
@@ -23,6 +24,9 @@ function aggregate(cur, from, to, showTest) {
   let rows = all.filter(e => e.cur === cur);
   if (from) rows = rows.filter(e => e.date >= from);
   if (to) rows = rows.filter(e => e.date <= to);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): الإهلاك مصروف في قائمة الدخل. قيوده في gl_entries (مصدر واحد للحساب
+  // في depreciation.js) وبتتضاف هنا كقيود دفتر — من غير ما تغيّر أي مبلغ مدفوع فعلاً.
+  try { const DEP = require('./depreciation'); rows = rows.concat(DEP.entriesFor(from, to).filter(e => (e.cur || K.BASE) === cur)); } catch (e) { /* القوائم تكمل حتى لو الإهلاك لسه مش مبني */ }
   const G = new Map(), Acc = new Map();
   for (const e of rows) for (const l of e.lines) {
     const t = typeOf(l.group);

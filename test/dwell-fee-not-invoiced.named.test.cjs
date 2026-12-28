@@ -8,7 +8,10 @@ const K = N.req('compute'); const IV = N.req('invoices'); const DW = N.req('dwel
 DW.ensure && DW.ensure();
 D.db.prepare('UPDATE operations SET dwell_json=? WHERE code=?').run(JSON.stringify({ marks: { load_arrived: { at: '2026-12-20T00:00:00Z' }, load_done: { at: '2026-12-21T00:00:00Z' } } }), s.op);
 const base = K.computeAll().maps.ops.get(s.op);
-const op = Object.assign({}, base, { c_det: 700, c_det_rate: 700, client_price: Number(base.client_price || 0) + 700 });
+// فيكستشر: النقلة على النظام الجديد، ومبلغ العطلة معتمد (قرار محمد ٢٥ ديسمبر: مفيش مبلغ في الفاتورة قبل الاعتماد)
+D.db.prepare("UPDATE operations SET dwell_system='dwell_fee', dwell_fee_review=?, dwell_fee_approved_egp=? WHERE code=?").run(DW.FEE_OK, 700, s.op);
+const _b2 = K.computeAll().maps.ops.get(s.op);
+const op = Object.assign({}, _b2, { dwell_system: 'dwell_fee', c_det: 700, c_det_rate: 700, client_price: Number(_b2.client_price || 0) + 700 });
 const dw = () => (IV.linesFor(op).lines || []).filter((l) => /عطلة/.test(String(l.description || '')));
 let n = dw().length;
 N.ok(n === 0, 'المفتاح مقفول (الافتراضي): صفر سطور عطلة', 'سطور=' + n);

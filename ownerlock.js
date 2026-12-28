@@ -92,6 +92,8 @@ function snapshot(o) {
 
 // بيكتب القفل. idempotent: لو فيه قفل ساري مابيكتبش تاني.
 function lock(opCode, user, comp) {
+  // ASSIGNMENT-GATES: settlement lock needs client + owner gates recorded
+  { const _ag = require('./assignmentgates'); let _row = null; try { _row = require('./db').db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || '')); } catch (e) { _row = null; } if (_row) _ag.need(_row, 'settle'); }
   ensure();
   const code = String(opCode || '');
   const c = comp || require('./compute').computeAll();

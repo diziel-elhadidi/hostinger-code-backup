@@ -32,23 +32,53 @@ const parse = (v) => { try { return v ? JSON.parse(v) : {}; } catch (e) { return
 const hours = (ms) => Math.round((ms / 3600000) * 100) / 100;
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285264637): «٥٠٠ كل ٦ ساعات، وأول ٦ ساعات حمولة وتفريغ بـ٥٠٠، ده للمحلي،
+// وكل مكان بيتكتب له بنوده». يعني: مفيش بلوك مجاني، والبلوك ٦ ساعات بـ٥٠٠، وأي جزء من البلوك = بلوك كامل.
+// مصدر واحد للأرقام: نفس مفاتيح الإعدادات اللي بقتل الفاتورة وشاشة العطلة (det_block_hours · det_rate_amount ·
+// det_free_hours_load/unload). مفاتيح dwell_* القديمة بتتقري كاحتياطي لو موجودة، مفيش رقمين.
+function numSetting(S, keys, dflt) {
+  for (const k of keys) { const v = S[k]; if (v != null && String(v).trim() !== '' && Number.isFinite(+v)) return +v; }
+  return dflt;
+}
 function cfg() {
   const S = D.getSettings() || {};
   return {
-    free_load: S.free_load_hours == null ? 6 : Number(S.free_load_hours),
-    free_unload: S.free_unload_hours == null ? 6 : Number(S.free_unload_hours),
-    fee: S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp),
-    block_hours: S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours),
-    block_fee: S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp),
+    // أول بلوك مدفوع: السماح الافتراضي صفر (كان ٦)
+    // قرار ٢٨ ديسمبر: مفيش بلوك مجاني. المفتاح القديم free_*_hours (افتراضي ٦) مابيتقريش خلاص —
+    // اللي عايز سماح بيكتبه صريح في det_free_hours_*.
+    free_load: numSetting(S, ['det_free_hours_load'], 0),
+    free_unload: numSetting(S, ['det_free_hours_unload'], 0),
+    fee: numSetting(S, ['det_rate_amount', 'dwell_hour_fee_egp'], 500),
+    block_hours: numSetting(S, ['det_block_hours', 'dwell_block_hours'], 6),
+    block_fee: numSetting(S, ['det_rate_amount', 'dwell_block_fee_egp'], 500),
     scope: S.dwell_fee_scope || 'per_truck'
   };
+}
+// بنود المكان: places.det_profile ممكن يكتب block_hours / block_fee / free_hours للمكان ده («كل مكان بيتكتب له بنوده»).
+// أي مكان من غير بنود = الإعداد العام. مفيش مصدر تالت.
+function placeBlockCfg(o) {
+  const base = cfg();
+  try {
+    const pid = (o && (o.from_place_id || o.from_place)) || null;
+    if (!pid) return base;
+    const row = D.db.prepare('SELECT det_profile FROM places WHERE code=? OR id=?').get(String(pid), +pid || -1);
+    if (!row || !row.det_profile) return base;
+    const pr = typeof row.det_profile === 'string' ? JSON.parse(row.det_profile) : row.det_profile;
+    const out = Object.assign({}, base);
+    if (pr && Number.isFinite(+pr.block_hours) && +pr.block_hours > 0) out.block_hours = +pr.block_hours;
+    if (pr && Number.isFinite(+pr.block_fee) && +pr.block_fee >= 0) out.block_fee = +pr.block_fee;
+    if (pr && Number.isFinite(+pr.free_hours) && +pr.free_hours >= 0) { out.free_load = +pr.free_hours; out.free_unload = +pr.free_hours; }
+    out.place_terms = (pr && pr.terms) ? String(pr.terms) : null;
+    out.source = 'place';
+    return out;
+  } catch (e) { return base; }
 }
 function opRow(code) { try { return D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(code || '')); } catch (e) { return null; } }
 function plateOf(truck) { try { const t = D.db.prepare('SELECT head_plate FROM trucks WHERE code=?').get(String(truck || '')); return t ? (t.head_plate || '') : ''; } catch (e) { return ''; } }
 const CLOSED = (o) => !!(o && (o.closed_at || ['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(o.status || ''))));
 
 function compute(o) {
-  const d = parse(o.dwell_json); const marks = d.marks || {}; const c = cfg();
+  const d = parse(o.dwell_json); const marks = d.marks || {}; const c = placeBlockCfg(o);
   const out = { stages: {}, deltas: {}, flagged: [], review: { needs: false, reasons: [] }, reports: Array.isArray(d.reports) ? d.reports : [], hours: { load: 0, unload: 0 }, free: { load: c.free_load, unload: c.free_unload }, fee_egp: 0, state: '', scope: c.scope, fee_per_hour: c.fee, block_hours: c.block_hours, block_fee_egp: c.block_fee, basis: 'per_block' };
   // 2026-12-19 (قرار محمد عبر main): مفيش تأكيد عميل لكل علامة. السواق هو اللي بيوثّق، والعميل بيشوف بعدين
   // ولو عنده خلاف بيعمل بلاغ على المرحلة (d.reports). فوقت السواق هو الأساس ومفيش دلتا مع تأكيد عميل.
@@ -66,10 +96,16 @@ function compute(o) {
     if (a1 && !a0) { out.review.reasons.push({ kind: 'out_of_order', stage: side + '_done', at: a1.at, after_stage: side + '_arrived', detail: '«' + LABEL[side + '_done'] + '» اتسجلت من غير «' + LABEL[side + '_arrived'] + '»' }); out.flagged.push(side + '_done'); }
   }
   out.blocks = { load: 0, unload: 0 };
+  out.live = { load: false, unload: false };
   for (const side of ['load', 'unload']) {
     const a0 = marks[side + '_arrived'], a1 = marks[side + '_done'];
-    if (a0 && a1) {
-      const h = hours(Math.max(0, Date.parse(a1.at) - Date.parse(a0.at)));
+    // ٢٨ ديسمبر ٢٠٢٦ (أمر main): العطلة بتتحسب **حيّة** طول ما العربية واقفة — من غير علامة «خلص»
+    // النهاية = الوقت الحالي (مش صفر). النقلة المقفولة من غير علامة خلاص مالهاش عطلة حيّة.
+    const _live = !a1 && !!a0 && !CLOSED(o);
+    const _endAt = a1 ? a1.at : (_live ? now() : null);
+    if (_live) out.live[side] = true;
+    if (a0 && _endAt) {
+      const h = hours(Math.max(0, Date.parse(_endAt) - Date.parse(a0.at)));
       const excess = round2(Math.max(0, h - (side === 'load' ? c.free_load : c.free_unload)));
       out.hours[side] = excess;   // للعرض بس — الحساب بالبلوكات
       // 2026-12-15 (قرار محمد): أي زيادة موجبة بتفتح بلوك كامل — ceil(الزيادة ÷ 6)
@@ -377,9 +413,12 @@ function feeInvoiceLine(o) {
   if (!(amt > 0)) return null;
   const m = compute(o || {});
   const blocks = m.billable_blocks || 0;
-  return { description: 'عطلة — ' + blocks + ' بلوك × ' + m.block_fee_egp + ' ج (مبلغ معتمد)', qty: blocks || 1, unit: 'بلوك',
-    unit_price: m.block_fee_egp || amt, line_total: amt, amount: amt, approved: true };
+  // قرار محمد ٢٥ ديسمبر (DWELL-FEE-APPROVAL): مبلغ العطلة مايدخلش الفاتورة غير بعد اعتماد الأدمن للمبلغ.
+  // الوصف بيعرض **المبلغ المعتمد** نفسه، وعدد البلوكات معلومة جانبية — مش ضرب (كان بيكتب «٣ بلوك × ٥٠٠»
+  // والإجمالي ٧٠٠، فالعميل كان بيقرا ضربة حساب مالهاش علاقة باللي بيدفعه).
+  return { description: 'عطلة — ' + blocks + ' بلوك (مبلغ معتمد ' + amt + ' ج)', qty: blocks || 1, unit: 'بلوك',
+    unit_price: blocks > 0 ? round2(amt / blocks) : amt, line_total: amt, amount: amt, approved: true };
 }
 
-module.exports = { ensure, route, record, report, view, driverView, driverDet, driverHours, compute, invoiceLines, applyDiscount, STAGES, LABEL, FLAG_MIN,
+module.exports = { ensure, route, record, report, view, driverView, driverDet, driverHours, compute, cfg, placeBlockCfg, invoiceLines, applyDiscount, STAGES, LABEL, FLAG_MIN,
   feeProposal, approveFee, rejectFee, feeInvoiceLine, FEE_WAIT, FEE_OK, FEE_NO };
