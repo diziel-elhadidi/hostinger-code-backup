@@ -657,7 +657,7 @@ function shipment(c, o, kind, perms) {
     //   خالص، حتى لو الحساب عنده صلاحية driver_phone. التواصل بيتم من محادثة النقلة (مكتوبة/صوتية).
     //   الرقم لسه بيظهر للسواق نفسه وللعمليات.
     s.driver_phone_available = false;
-    s.driver_phone = null;
+    delete s.driver_phone;   // TRACK-CLIENT-HIDDEN-FIELDS: الحقل نفسه مايتصدّرش للعميل (مش بس قيمته null)
     s.driver_contact_open = (_st === 'accepted' && !_done);
     s.driver_started = (_st === 'accepted');
     s.accept_state = _st;
