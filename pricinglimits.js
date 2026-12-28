@@ -76,21 +76,24 @@ function applyLimits(cfg, out, bad) {
   if (!out || out.on_request || out.ok === false) return out;
   const c = effective(cfg);
   const kmIn = +out.km || 0;
-  if (c.min_km > 0 && kmIn > 0 && kmIn < c.min_km) {
-    throw (bad || bad400)('المسافة ' + r2(kmIn) + ' كم أقل من أقل مسافة محاسبة (' + c.min_km + ' كم) — عدّل المسافة أو راجع إعداد التسعير');
-  }
   const before = +out.price || 0;
   let price = before;
   const lines = Array.isArray(out.lines) ? out.lines : (out.lines = []);
+  // قرار محمد ٢٨ ديسمبر (رسالة 282085226): الحد الأدنى ١٠٠ كم — المسافة الأقل بتتحسب ١٠٠ (تعويض لأعلى)، مش رفض
+  if (c.min_km > 0 && kmIn > 0 && kmIn < c.min_km) {
+    lines.push({ label: 'الحد الأدنى ' + c.min_km + ' كيلو مسافة', detail: 'المسافة ' + r2(kmIn) + ' كم بتحسب ' + c.min_km + ' كم', value: r2(out.price) });
+  }
   if (c.min_trip_price > 0 && price < c.min_trip_price) {
     price = c.min_trip_price;
     lines.push({ label: 'أقل سعر للنقلة', detail: 'الحد ' + c.min_trip_price + ' جنيه', value: r2(price) });
   }
-  // السقف مربوط بمسافة: بيتطبق على النقلة price_cap_from_km أو أطول، وسقف مش أرضية
+  // السقف مربوط بمسافة، وبيتحسب لكل عربية لوحدها (قرار محمد ٢٨ ديسمبر) — وسقف مش أرضية
+  const trucks = Math.max(1, Math.trunc(+out.trucks || 1));
   const capApplies = c.price_cap_amount > 0 && (c.price_cap_from_km <= 0 || kmIn >= c.price_cap_from_km);
-  if (capApplies && price > c.price_cap_amount) {
-    price = c.price_cap_amount;
-    lines.push({ label: 'سقف السعر (' + c.price_cap_from_km + ' كم أو أكتر)', detail: 'الحد ' + c.price_cap_amount + ' جنيه', value: r2(price) });
+  const capTotal = capApplies ? r2(c.price_cap_amount * trucks) : 0;
+  if (capTotal > 0 && price > capTotal) {
+    price = capTotal;
+    lines.push({ label: 'سقف السعر (' + c.price_cap_from_km + ' كم أو أكتر، ' + c.price_cap_amount + ' لكل عربية)', detail: trucks > 1 ? trucks + ' عربية × ' + c.price_cap_amount : 'عربية واحدة', value: r2(price) });
   }
   if (price !== before) {
     out.price = r2(price);
@@ -112,7 +115,7 @@ function applyLimits(cfg, out, bad) {
       out.margin = Object.assign({}, out.margin, { egp, pct: pctv, flag: pctv < (+out.margin.min_pct || 0) ? 'red' : 'ok' });
     }
   }
-  out.limits = { min_km: c.min_km, price_cap_amount: c.price_cap_amount, price_cap_from_km: c.price_cap_from_km, min_trip_price: c.min_trip_price, price_cap_applied: !!capApplies };
+  out.limits = { min_km: c.min_km, price_cap_amount: c.price_cap_amount, price_cap_from_km: c.price_cap_from_km, min_trip_price: c.min_trip_price, trucks, price_cap_total: capTotal, price_cap_applied: !!(capTotal > 0 && before > capTotal) };
   return out;
 }
 

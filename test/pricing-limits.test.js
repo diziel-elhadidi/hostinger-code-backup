@@ -29,10 +29,13 @@ const fakeBase = (price, extra) => (cfg, input) => Object.assign({
 
 console.log('— ١) أقل مسافة محاسبة —');
 {
-  let msg = '';
-  try { L.applyLimits(CFG, fakeBase(20000)(CFG, { km: 99, tons: 30 }), bad); } catch (e) { msg = e.message; }
-  ok(/أقل من أقل مسافة محاسبة/.test(msg), '٩٩ كم مرفوضة', msg || 'عدّت من غير رفض');
-  eq(L.applyLimits(CFG, fakeBase(11550)(CFG, { km: 100, tons: 30 }), bad).price, 11550, '١٠٠ كم عدّت بنفس السعر');
+  const a99 = L.applyLimits(CFG, fakeBase(12500)(CFG, { km: 99, tons: 30 }), bad);
+  eq(a99.price, 12500, '٩٩ كم بتتحسب ١٠٠ وبالسعر ١٢٬٥٠٠');
+  ok(a99.lines.some((x) => /الحد الأدنى 100 كيلو مسافة/.test(x.label)), 'سطر «الحد الأدنى ١٠٠ كيلو مسافة» ظاهر');
+  eq(L.applyLimits(CFG, fakeBase(12500)(CFG, { km: 60, tons: 30 }), bad).price, 12500, '٦٠ كم بتتحسب ١٠٠ برضه');
+  const a100 = L.applyLimits(CFG, fakeBase(12500)(CFG, { km: 100, tons: 30 }), bad);
+  eq(a100.price, 12500, '١٠٠ كم بالسعر نفسه');
+  ok(!a100.lines.some((x) => /الحد الأدنى/.test(x.label)), '١٠٠ كم: مفيش سطر حد أدنى');
   eq(L.applyLimits(CFG, fakeBase(15450)(CFG, { km: 150, tons: 30 }), bad).price, 15450, '١٥٠ كم عدّت بنفس السعر');
 }
 
@@ -42,6 +45,10 @@ console.log('— ٢) السقف مربوط بالمسافة —');
   eq(cap1400.price, 55000, '١٬٤٠٠ كم: ٦١٬٥٠٠ بيتقص لـ٥٥٬٠٠٠');
   eq(cap1400.per_ton, 1833.33, 'سعر الطن اتعاد حسابه بعد السقف');
   ok(cap1400.lines.some((x) => /سقف السعر/.test(x.label)), 'سطر السقف ظاهر في تفصيل السعر');
+  const twoUnder = L.applyLimits(CFG, fakeBase(68500, { trucks: 2 })(CFG, { km: 1100, tons: 40 }), bad);
+  eq(twoUnder.price, 68500, 'عربيتين عند ١٬١٠٠ كم: السقف ١١٠٬٠٠٠ فالسعر ٦٨٬٥٠٠ بيفضل');
+  const twoOver = L.applyLimits(CFG, fakeBase(129500, { trucks: 2 })(CFG, { km: 1500, tons: 60 }), bad);
+  eq(twoOver.price, 110000, 'عربيتين: ١٢٩٬٥٠٠ بيتقص لـ١١٠٬٠٠٠ (٥٥٬٠٠٠ لكل عربية)');
   const cap1100 = L.applyLimits(CFG, fakeBase(56000)(CFG, { km: 1100, tons: 30 }), bad);
   eq(cap1100.price, 55000, '١٬١٠٠ كم بالظبط: ٥٦٬٠٠٠ بيتقص لـ٥٥٬٠٠٠');
   const below = L.applyLimits(CFG, fakeBase(51500)(CFG, { km: 1100, tons: 30 }), bad);
@@ -138,11 +145,14 @@ console.log('— ٦) التركيب على موديول التسعير الحق�
     eq(cfg.price_cap_from_km, 1100, 'PR.get بيرجع بداية السقف ١٬١٠٠ كم');
     eq(cfg.min_trip_price, 8000, 'PR.get بيرجع أقل سعر للنقلة ٨٬٠٠٠');
     const q = (km, tons, extra) => P.quote(Object.assign({}, cfg, extra || {}), { km, tons, choices: { truck: 0 } }, bad);
-    let m = ''; try { q(99, 30); } catch (e) { m = e.message; }
-    ok(/أقل من أقل مسافة محاسبة/.test(m), 'المحرك الحقيقي بيرفض ٩٩ كم', m || 'عدّى');
+    const q99 = q(99, 30);
+    eq(q99.price, 12500, 'المحرك الحقيقي: ٩٩ كم بتتحسب ١٠٠ = ١٢٬٥٠٠');
+    ok(q99.lines.some((x) => /الحد الأدنى 100 كيلو مسافة/.test(x.label)), 'المحرك الحقيقي: سطر الحد الأدنى ظاهر');
+    eq(q(60, 30).price, 12500, 'المحرك الحقيقي: ٦٠ كم = ١٢٬٥٠٠');
     eq(q(900, 30).price, 45000, 'المحرك الحقيقي: ٩٠٠ كم × ٣٠ طن = ٤٥٬٠٠٠ (من غير سقف)');
     eq(q(1100, 30).price, 51500, 'المحرك الحقيقي: ١٬١٠٠ كم × ٣٠ طن = ٥١٬٥٠٠ (تحت السقف ⇒ بيفضل)');
-    eq(q(1100, 40).price, 55000, 'المحرك الحقيقي: ١٬١٠٠ كم × ٤٠ طن = ٥٥٬٥٠٠ ⇒ يتقص لـ٥٥٬٠٠٠');
+    eq(q(1100, 40).price, 68500, 'المحرك الحقيقي: ١٬١٠٠ كم × ٤٠ طن (عربيتين) = ٦٨٬٥٠٠ — تحت سقف ١١٠٬٠٠٠');
+    eq(q(1500, 60).price, 110000, 'المحرك الحقيقي: ١٬٥٠٠ كم × ٦٠ طن (عربيتين) ⇒ ١١٠٬٠٠٠');
     eq(q(1400, 30).price, 55000, 'المحرك الحقيقي: ١٬٤٠٠ كم × ٣٠ طن = ٦١٬٥٠٠ ⇒ يتقص لـ٥٥٬٠٠٠');
     eq(q(100, 30).price, 12500, 'المحرك الحقيقي: ١٠٠ كم × ٣٠ طن = ١٢٬٥٠٠');
     eq(q(150, 30).price, 17000, 'المحرك الحقيقي: ١٥٠ كم × ٣٠ طن = ١٧٬٠٠٠ (من غير أي تدخل)');
