@@ -54,7 +54,8 @@
     const err = h('div', { class: 'err' });
     const rows = [];
 
-    const totalValue = () => (Number(qty.value) > 0 && Number(price.value) > 0) ? Math.round(Number(qty.value) * Number(price.value) * 100) / 100 : 0;
+    // قاعدة الحسبة الواحدة (قرار محمد ٣:٣٨ م): الشاشة مابتحسبش قيمة خطة ولا نسبة — قيمة الخطة بترجع من
+    // السيرفر (total_value)، ومطابقة الجدول بقيمة الخطة بيرفضها الموديول برسالته هو.
     const redraw = () => {
       rowsBox.replaceChildren();
       rows.forEach((r, i) => {
@@ -74,10 +75,8 @@
     };
     const sumRows = () => Math.round(rows.reduce((s, r) => s + (Number(r.amount) || 0), 0) * 100) / 100;
     const live = () => {
-      const tv = totalValue(), sr = sumRows();
-      const okv = tv > 0 && Math.abs(tv - sr) < 0.01;
-      sumLine.textContent = 'قيمة الخطة: ' + money(tv, cur.value) + ' · مجموع الجدول: ' + money(sr, cur.value) + (okv ? '' : ' — لازم يتساووا قبل الحفظ');
-      sumLine.style.color = okv ? '' : '#b3261e';
+      sumLine.textContent = 'مجموع الجدول: ' + money(sumRows(), cur.value) + ' — السيرفر بيقارنه بقيمة الخطة ويرفض لو مش متساوي';
+      sumLine.style.color = '';
     };
     qty.oninput = live; price.oninput = live; cur.oninput = live;
 
@@ -237,12 +236,11 @@
       let p = null;
       try { p = await api(S + '/' + id); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, e.message)); return; }
       const sch = p.schedule || [];
-      const paid = Math.round(sch.reduce((s, x) => s + (Number(x.paid) || 0), 0) * 100) / 100;
+      const paid = Number(p.paid_total) || 0;   // من الـAPI (view.paid_total) — مفيش جمع في الشاشة
       const tv = Number(p.total_value) || 0;
-      const sum = Math.round(sch.reduce((s, x) => s + (Number(x.amount) || 0), 0) * 100) / 100;
       const ck = [
         ['مقاول موجود ونوعه متحدد', !!p.contractor],
-        ['جدول سداد مجموعه = قيمة الخطة', sch.length > 0 && Math.abs(sum - tv) < 0.01],
+        ['جدول سداد فيه مواعيد وطرق (المطابقة مع قيمة الخطة بيفحصها السيرفر عند الاعتماد)', sch.length > 0],
         ['بداية ونهاية موجودين', !!p.start_date && !!p.end_date],
       ];
       const schRows = sch.map((s) => h('tr', {},
@@ -276,9 +274,9 @@
       const rvRows = sch.map((s) => ({ due_date: s.due_date, amount: s.amount, method: s.method, note: s.note || '' }));
       const rvSum = h('div', { class: 'muted', style: 'margin-top:6px' });
       const rvLive = () => {
-        const tv2 = Math.round((Number(rvQty.value) || 0) * (Number(rvPrice.value) || 0) * 100) / 100;
+        // قاعدة الحسبة الواحدة: مفيش ضرب كمية × سعر هنا — قيمة الخطة بترجع من السيرفر
         const sr = Math.round(rvRows.reduce((a, r) => a + (Number(r.amount) || 0), 0) * 100) / 100;
-        rvSum.textContent = 'قيمة الخطة بعد التعديل: ' + money(tv2, rvCur.value) + ' · مجموع الجدول: ' + money(sr, rvCur.value) + (Math.abs(tv2 - sr) < 0.01 && tv2 > 0 ? '' : ' — لازم يتساووا');
+        rvSum.textContent = 'مجموع الجدول: ' + money(sr, rvCur.value) + ' — السيرفر بيقارنه بقيمة الخطة بعد التعديل';
       };
       const rvDraw = () => {
         rvSchBox.replaceChildren();
@@ -297,11 +295,11 @@
       const gCount = h('input', { inputmode: 'numeric', value: 1 });
       const gDate = h('input', { type: 'date', value: today() });
       const gPrev = h('div', { class: 'muted', style: 'margin-top:6px' });
+      let gRemain = null;   // المتبقي من الـAPI — مش حساب محلي
       const gLive = () => {
-        const each = Number(gQty.value) || 0, cnt = Math.max(1, Math.trunc(Number(gCount.value) || 1));
-        const want = Math.round(each * cnt * 100) / 100;
-        const rem = p.total_qty == null ? null : Math.round((Number(p.total_qty) - Number(p.paid_total ? 0 : 0)) * 100) / 100;
-        gPrev.textContent = 'هيتولد ' + cnt + ' طلب بإجمالي ' + num(want) + ' ' + (p.qty_unit || '') + ' بسعر ' + money(p.agreed_price, p.cur) + ' — والمتبقي بعدها ' + (rem == null ? '—' : num(Math.round((rem - want) * 100) / 100)) + ' ' + (p.qty_unit || '');
+        // قاعدة الحسبة الواحدة: الشاشة مابتحسبش إجمالي التوليد ولا المتبقي بعده — المتبقي من GET /:id/meter
+        // والسيرفر بيرفض التوليد فوق الكمية برسالته.
+        gPrev.textContent = (gRemain == null ? 'المتبقي على الخطة بيحسبه السيرفر عند التنفيذ' : 'المتبقي على الخطة: ' + num(gRemain) + ' ' + (p.qty_unit || '')) + ' · السعر المتفق: ' + money(p.agreed_price, p.cur) + ' — الإجمالي بيرجعه السيرفر بعد التوليد';
       };
       gQty.oninput = gLive; gCount.oninput = gLive; gLive();
 

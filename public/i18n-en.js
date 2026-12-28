@@ -18697,5 +18697,6 @@ window.I18N_EN={
   "قيمة الخطة:":"Plan value:",
   "قيمة الخطة بعد التعديل:":"Plan value after the edit:",
   "هيتولد":"Will generate",
-  "الطرف غير موجود.":"The party was not found."
+  "الطرف غير موجود.":"The party was not found.",
+  "مجموع الجدول:":"Schedule total:"
 };
