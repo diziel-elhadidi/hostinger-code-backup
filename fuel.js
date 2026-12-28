@@ -212,6 +212,9 @@ function addFill(ctx, u, party, kind, c, b) {
     // 2026-12-27 (FUEL-WALLET-BALANCE-DECREMENT): التعبئة كانت بتزوّد total_spend بس، والرصيد بيفضل زي ما هو
     // ⇒ الرقم اللي على الشاشة كذب. الرصيد = إيداع معتمد − تعبئات، فكل تعبئة بتنقصه بالمبلغ.
     D.db.prepare('UPDATE fuel_wallets SET total_spend=?, balance=?, balance_at=?, updated_at=? WHERE id=?').run(money((Number(W.total_spend) || 0) + total), money((Number(W.balance) || 0) - total), date, D.now(), W.id);
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282245115): السولار اللي ديزل دفعته بيتخصم من حساب العربية/المالك —
+    // سطر واحد لكل مصروف، مفتاحه expense_id، وبيتلغي مع إلغاء المصروف.
+    if (exCode) { try { require('./carexpsync').sync(exCode); } catch (e) { try { D.audit(u.username, 'fuel_car_sync_failed', 'expenses', exCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) { } } }
     D.audit(u.username, 'fuel_fill_add', 'fuel_fills', code, { truck: t.code, liters, total, expense: exCode, off_network: offNet, deferred: deferNote || null });
     if (!exCode) { try { D.db.prepare('INSERT OR IGNORE INTO fuel_alerts(akey,truck,type,reason,value,threshold,state,created_at) VALUES(?,?,?,?,?,?,?,?)').run('defer:' + code, t.code, 'مصروف وقود مؤجل', 'تعبئة ' + date + ' على ' + t.code + ' اتسجلت بس مصروفها ما اتسجلش: ' + deferNote, total, null, 'مفتوح', D.now()); } catch (e2) {} }
     return { code, expense: exCode, total };
