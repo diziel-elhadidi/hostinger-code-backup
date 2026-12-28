@@ -823,7 +823,11 @@ function agentTermsOf(partyCode) {
     return { kind: 'agent', role: 'agent', agent: a.code, name: a.name || a.code, trip_pct: +a.trip_pct || 0, reg_fee: +a.reg_fee || 0, pay_basis: 'per_trip', credit: false, trusted_required: false, note: 'الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.' };
   } catch (e) { return null; }
 }
-function context(u) { const c = K.computeAll(); let _ap = u.party; let _role = null; try { const _PR = require('./partyroles'); _ap = _PR.activeParty(u) || u.party; _role = _PR.activeRole(u); } catch (e) {} const p = c.maps.par.get(_ap); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } return { c, p, kind: kindOf(p), role: _role || kindOf(p), perms: permsOf(u, _role) }; }
+function context(u) { const c = K.computeAll(); let _ap = u.party; let _role = null; try { const _PR = require('./partyroles'); _ap = _PR.activeParty(u) || u.party; _role = _PR.activeRole(u); } catch (e) {} const p = c.maps.par.get(_ap); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } const _perms = permsOf(u, _role);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): عضو الفريق بياخد كمان اللي المالك فوّضه صراحة (ownerdelegation).
+  // owner (صاحب الحساب) ما بيتغيّرش — التفويض بيوسّع العضو في حدود دوره، مش بيخلّيه صاحب حساب.
+  try { const _OD = require('./ownerdelegation'); for (const _k of _OD.accountKeys(u)) _perms[_k] = true; } catch (e) {}
+  return { c, p, kind: kindOf(p), role: _role || kindOf(p), perms: _perms }; }
 
 function home(u) {
   const x = context(u); if (!x) return null; const { c, p, kind, perms } = x; const S = c.S; const _scope = projectScopeOf(u); const ops = scopeOps(c, u, mineOps(c, p.code, kind)); const month = c.today.slice(0, 7); const mineTruck = require('./linking').ownerTruckSet(p.code);
@@ -1297,6 +1301,8 @@ async function route(ctx) {
       const ba = (await readBody(req, 4000)) || {};
       const o = mineOps(xa.c, xa.p.code, xa.kind).find(r => r.code === String(p[2]).trim());
       if (!o) throw nf('الرحلة ليست على حسابك');
+      // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): «يدير رحلة» صلاحية المالك يوزّعها — عضو الفريق محتاج تفويضها.
+      if (xa.perms.member === true && !xa.perms.trip_manage && !xa.perms.owner) throw forbid('إدارة الرحلة محتاجة تفويض «إدارة رحلة» من صاحب الحساب.');
       const rr = assignOp(xa, u, o, ba);
       return send(res, 200, rr), true;
     }
@@ -1724,7 +1730,7 @@ async function route(ctx) {
         return send(res, 200, { code }), true;
       }
       if (p[1] === 'projects' && p[2] && p[3] === 'team' && !p[4] && kind === 'client') {   // WP-06: إسناد موظف على مشروع بدور وصلاحيات
-        if (!x.perms.owner) throw forbid('إدارة فريق المشروع للشخص المفوَّض فقط');
+        if (!x.perms.owner && !x.perms.team_manage) throw forbid('إدارة فريق المشروع لصاحب الحساب أو مدير الفريق اللي عيّنه');
         const row = D.db.prepare("SELECT code, name FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(String(p[2]), party.code);
         if (!row) throw nf('المشروع مش موجود على حسابك');
         const un = String(b.username || '').trim();
@@ -1742,7 +1748,7 @@ async function route(ctx) {
         return send(res, 200, { team: projectTeam(row.code) }), true;
       }
       if (p[1] === 'projects' && p[2] && p[3] === 'team' && p[4] && p[5] === 'delete' && kind === 'client') {   // WP-06: شيل موظف من المشروع
-        if (!x.perms.owner) throw forbid('إدارة فريق المشروع للشخص المفوَّض فقط');
+        if (!x.perms.owner && !x.perms.team_manage) throw forbid('إدارة فريق المشروع لصاحب الحساب أو مدير الفريق اللي عيّنه');
         const row = D.db.prepare("SELECT code FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(String(p[2]), party.code);
         if (!row) throw nf('المشروع مش موجود على حسابك');
         const r = D.db.prepare('DELETE FROM project_members WHERE id=? AND project=?').run(+p[4], row.code);
@@ -1751,8 +1757,12 @@ async function route(ctx) {
       }
       if (p[1] === 'team') {
         if ((method === 'PUT') !== !!p[2]) throw nf();
-        if (!x.perms.owner) throw forbid('إدارة موظفي المؤسسة للشخص المفوَّض فقط');
-        const allowed = permKeysFor(kind).filter(k => k !== 'owner' && (!['driver_phone', 'map'].includes(k) || x.perms[k]));   // FIN_GATE: accounts بتتعرض دايمًا للمفوَّض   // المفوَّض لا يمنح صلاحية ليست عنده
+        // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): إدارة الفريق مش محتاجة إنك «صاحب الحساب» —
+        // المالك بيفوّض «إدارة الفريق» لمدير العمليات أو مدير الحسابات (ownerdelegation).
+        if (!x.perms.owner && !x.perms.team_manage) throw forbid('إدارة موظفي المؤسسة لصاحب الحساب أو مدير الفريق اللي عيّنه');
+        // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): اللي بيفوّض ما يمنحش صلاحية مش عنده. صاحب الحساب عنده الكل؛
+        // مدير الفريق المفوَّض بيمنح من مفاتيحه هو بس (شاملة اللي اتفوّض له).
+        const allowed = permKeysFor(kind).filter(k => k !== 'owner' && (x.perms.owner === true || x.perms[k] === true));   // FIN_GATE: accounts بتتعرض دايمًا للمفوَّض   // المفوَّض لا يمنح صلاحية ليست عنده
         const teamPerms = (src, base) => { const o = Object.assign({}, base); for (const k of Object.keys(PERM_LABELS)) if (k !== 'owner') o[k] = allowed.includes(k) && !!(src && src[k]); const allPm = ((D.getSettings().lists || {}).payment_methods) || []; if (src && Array.isArray(src.pay_methods)) { const pickPm = src.pay_methods.filter(m => allPm.includes(m)); if (pickPm.length && pickPm.length < allPm.length) o.pay_methods = pickPm; else delete o.pay_methods; } else delete o.pay_methods; return OT.normalizePerms(o); };   // UJ-ORG-19/20: المحاسب بياخد القراءة، والمراجع مالوش كتابة
         if (!p[2]) {
           const name = String(b.name || '').trim().slice(0, 80); if (name.length < 3) throw bad('اكتب اسم الموظف');
@@ -2624,7 +2634,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, truck: tk.code, cap: valC }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على الشاحنة من البوابة (2026-12-08)
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mineT) throw nf('العربية غير موجودة');
@@ -2656,7 +2666,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, code: exCode }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'trailer' && (kind === 'supplier' || kind === 'owner')) {   // ربط/فك مقطورة بعد الإنشاء (قرار محمد 2026-12-08)
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('ربط المقطورات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('ربط المقطورات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mineT) throw nf('العربية غير موجودة');
@@ -2684,7 +2694,7 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, trailer: tcode, created: !ex }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'docs' && (kind === 'supplier' || kind === 'owner')) {   // رفع مستند لعربية من البوابة (2026-12-08)
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('رفع مستندات العربيات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('رفع مستندات العربيات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mine = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
         if (!mine) throw nf('العربية غير موجودة');
@@ -2734,7 +2744,7 @@ async function route(ctx) {
         return send(res, 200, { code, poa_state: poa, poa_note: note }), true;
       }
       if (p[1] === 'drivers' && p[2] === 'invite' && (kind === 'supplier' || kind === 'owner')) {
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية دعوة سائقين. تواصل مع الشخص المفوَّض في مؤسستك.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية دعوة سائقين. تواصل مع الشخص المفوَّض في مؤسستك.');
         const q = String(b.target || b.driver || b.phone || '').trim(); if (!q) throw bad('اكتب كود السائق أو رقم موبايله');
         const OB = require('./onboard'); const ph = OB.phoneNorm(q);
         const d = c.R.drivers.find(dr => dr.code.toUpperCase() === q.toUpperCase() || (ph && OB.phoneNorm(dr.phone) === ph));
@@ -2749,7 +2759,7 @@ async function route(ctx) {
         return send(res, 200, { ok: true, id, driver: { code: d.code, name: d.name } }), true;
       }
       if (p[1] === 'links' && p[2] && p[3] && ['unlink', 'unlink-approve'].includes(p[3]) && (kind === 'supplier' || kind === 'owner')) {
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.');
         const lk = D.db.prepare("SELECT * FROM driver_links WHERE id=? AND status='active'").get(+p[2]); if (!lk || !LK_MINE(c, party, kind)(c.maps.trk.get(lk.truck))) throw nf('الربط غير موجود');
         const open = D.db.prepare("SELECT * FROM driver_unlinks WHERE link=? AND status IN ('pending','admin_pending') ORDER BY id DESC LIMIT 1").get(lk.id);
         const busy = c.R.operations.some(o => o.driver === lk.driver && o.truck === lk.truck && K.ACTIVE.has(o.status));
@@ -2771,7 +2781,7 @@ async function route(ctx) {
         return send(res, 200, { ok: true, status: 'ended' }), true;
       }
       if (p[1] === 'links' && p[2] && p[3] && ['approve', 'reject'].includes(p[3]) && (kind === 'supplier' || kind === 'owner')) {
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.');
+        if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.');
         const r = D.db.prepare('SELECT * FROM driver_links WHERE id=?').get(+p[2]); if (!r) throw nf('الطلب غير موجود');
         const t = c.maps.trk.get(r.truck); if (!LK_MINE(c, party, kind)(t)) throw nf('الطلب غير موجود');
         if (r.status !== 'pending') throw bad('تم البتّ في الطلب بالفعل');
@@ -2845,7 +2855,7 @@ async function route(ctx) {
     if (p[1] === 'links' && (p[3] !== 'file')) {
       const gx = context(u); if (!gx) throw noParty(); const gc = gx.c, gp = gx.p, gk = gx.kind;
       if (gk !== 'supplier' && gk !== 'owner') throw forbid('طلبات الربط لأصحاب الشاحنات فقط');
-      if (gk === 'supplier' && !gx.perms.fleet) throw forbid('حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.');
+      if ((gk === 'supplier' || (gk === 'owner' && gx.perms.member === true)) && !gx.perms.fleet) throw forbid('حسابك لا يملك صلاحية إدارة الأسطول. تواصل مع الشخص المفوَّض في مؤسستك.');
       if (p[2]) {
         const r = D.db.prepare('SELECT * FROM driver_links WHERE id=?').get(+p[2]); if (!r || !LK_MINE(gc, gp, gk)(gc.maps.trk.get(r.truck))) throw nf('الطلب غير موجود');
         const dr = gc.maps.drv.get(r.driver) || {}; const IMG = ['.jpg', '.jpeg', '.png', '.webp', '.pdf'];
@@ -2859,7 +2869,7 @@ async function route(ctx) {
     }
     if (p[1] === 'expenses' && p[2] && p[3] === 'file' && p[4]) {   // فاتورة مصروف — لصاحب العربية بس
       const fx = context(u); if (!fx) throw noParty();
-      if (fx.kind === 'supplier' && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية الأسطول.');
+      if ((fx.kind === 'supplier' || (fx.kind === 'owner' && fx.perms.member === true)) && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية الأسطول.');
       const ex = D.db.prepare('SELECT * FROM expenses WHERE 1=1' + D.noTest('expenses') + ' AND code=?').get(String(p[2]).toUpperCase()); if (!ex) throw nf('المصروف غير موجود');
       const tk = ex.truck ? fx.c.maps.trk.get(ex.truck) : null; if (!tk) throw nf('العربية غير موجودة');
       const mineT = fx.kind === 'supplier' ? tk.supplier === fx.p.code : require('./linking').ownsTruck(tk.code, fx.p.code);
@@ -2906,7 +2916,7 @@ async function route(ctx) {
     }
     if (p[1] === 'trucks' && p[2] && p[3] === 'file' && p[4]) {   // مستند عربية لصاحبها (2026-12-08)
       const fx = context(u); if (!fx) throw noParty();
-      if (fx.kind === 'supplier' && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية الأسطول.');
+      if ((fx.kind === 'supplier' || (fx.kind === 'owner' && fx.perms.member === true)) && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية الأسطول.');
       const tk = fx.c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
       const mineT = fx.kind === 'supplier' ? tk.supplier === fx.p.code : require('./linking').ownsTruck(tk.code, fx.p.code);
       if (!mineT) throw nf('العربية غير موجودة');
@@ -2919,7 +2929,7 @@ async function route(ctx) {
     }
     if (p[1] === 'links' && p[2] && p[3] === 'file' && p[4]) {   // صورة مرفق للسائق — للمراجعة قبل الموافقة بس، وبتتسجل في الأوديت
       const fx = context(u); if (!fx) throw noParty();
-      if (fx.kind === 'supplier' && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية إدارة الأسطول.');
+      if ((fx.kind === 'supplier' || (fx.kind === 'owner' && fx.perms.member === true)) && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية إدارة الأسطول.');
       const r = D.db.prepare('SELECT * FROM driver_links WHERE id=?').get(+p[2]); if (!r || !LK_MINE(fx.c, fx.p, fx.kind)(fx.c.maps.trk.get(r.truck))) throw nf('الطلب غير موجود');
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=? AND entity=? AND ref_code=?').get(+p[4], 'drivers', r.driver); if (!a) throw nf('المرفق غير موجود');
       const path = require('path'), fs = require('fs'); const full = path.join(D.DATA_DIR, 'files', a.stored); if (!fs.existsSync(full)) throw nf('الملف غير موجود على السيرفر');
@@ -2942,7 +2952,7 @@ async function route(ctx) {
     }
     if (p[1] === 'shipment' && p[2]) { const s = oneShipment(u, p[2]); if (!s) throw nf('الرحلة غير موجودة'); return send(res, 200, s), true; }
     if (p[1] === 'order' && p[2]) { const o = orderView(u, p[2]); if (!o) throw nf('الطلب غير موجود'); return send(res, 200, o), true; }
-    if (p[1] === 'team') { const x = context(u); if (!x) throw nf(); if (!x.perms.owner) throw forbid('إدارة موظفي المؤسسة للشخص المفوَّض فقط');
+    if (p[1] === 'team') { const x = context(u); if (!x) throw nf(); if (!x.perms.owner && !x.perms.team_manage) throw forbid('إدارة موظفي المؤسسة لصاحب الحساب أو مدير الفريق اللي عيّنه');
       const keys = permKeysFor(x.kind).filter(k => k !== 'owner' && (!['accounts', 'driver_phone', 'map'].includes(k) || x.perms[k]));
       const rows = D.db.prepare('SELECT * FROM users WHERE role=? AND party=? ORDER BY id').all(ROLE, x.p.code).filter(r => rawPerms(r).member === true);
       return send(res, 200, { members: rows.map(r => Object.assign(accRow(r), { rejected: rawPerms(r).rejected === true, pay_methods: Array.isArray(rawPerms(r).pay_methods) ? rawPerms(r).pay_methods : null })), labels: Object.fromEntries(keys.map(k => [k, PERM_LABELS[k]])), pay_methods: payMethodsFor(u), max: MAX_TEAM, roles: OT.rolesView(), org_labels: OT.LABELS }), true; }
@@ -3043,7 +3053,7 @@ async function route(ctx) {
     }
     if (p[1] === 'projects' && p[2] && p[3] === 'team' && !p[4]) {   // WP-06: فريق المشروع وصلاحيات الموظفين عليه
       const x = context(u); if (!x) throw nf(); if (x.kind !== 'client') throw nf();
-      if (!x.perms.owner) throw forbid('إدارة فريق المشروع للشخص المفوَّض فقط');
+      if (!x.perms.owner && !x.perms.team_manage) throw forbid('إدارة فريق المشروع لصاحب الحساب أو مدير الفريق اللي عيّنه');
       const row = D.db.prepare("SELECT code FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(String(p[2]), x.p.code);
       if (!row) throw nf('المشروع مش موجود على حسابك');
       const L = (D.getSettings().lists || {});
@@ -3338,4 +3348,5 @@ try {   // 2026-12-07: أعمدة صفحة الطلب الجديدة (الوزن
     if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === c)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c + ' TEXT');
   }
 } catch (e) { console.error('offer cols', e.message); }
+
 

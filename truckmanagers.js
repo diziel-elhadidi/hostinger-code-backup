@@ -99,7 +99,9 @@ async function route(ctx) {
   if (!visible) throw nf('المركبة غير موجودة');
   if (method === 'GET') return send(res, 200, { ok: true, truck, managers: managersOf(truck), can_manage: isOwner }), true;
   if (method !== 'POST') throw bad('استخدم POST');
-  if (!isOwner) throw forbid('إدارة مدراء العربية للمالك بس');
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): «إدارة العربية كاملة» صلاحية المالك يوزّعها على فريقه (ownerdelegation).
+  const _canTruck = isOwner || (() => { try { return require('./ownerdelegation').canOn(u, 'truck_manage', { truck: truck }).ok; } catch (e) { return false; } })();
+  if (!_canTruck) throw forbid('إدارة مدراء العربية للمالك أو اللي المالك فوّضه بإدارة العربية');
   const b = (await readBody(req, 4000)) || {};
   const action = String(b.action || 'add');
   const r = action === 'remove' ? removeManager(truck, b.party, u.username) : addManager(truck, b.party, b.kind || 'agent', u.username);
@@ -107,3 +109,4 @@ async function route(ctx) {
 }
 
 module.exports = { route, ensure, managersOf, isManager, addManager, removeManager, ownerParties };
+
