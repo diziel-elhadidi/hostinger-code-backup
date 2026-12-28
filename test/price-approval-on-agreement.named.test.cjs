@@ -46,6 +46,14 @@ const T = require('../tenders');
   const trow = H.db.prepare('SELECT * FROM tenders WHERE code=?').get('TN-PA-1');
   const out = T.convert(trow, {}, sales, (m) => { const e = new Error(m); e.status = 400; return e; });
   const made = (out && out.offers) || [];
+  // ٢٨ ديسمبر ٢٠٢٦: العروض المتولّدة من التحويل بتتعمل عبر الكود ⇒ بتتوسم is_test=1 في هارنس .drill،
+  // وقراءة المنتج بتفلترها (404). الفيكستشر بيحوّل صفوفه لصفوف إنتاجية قبل القياس.
+  {
+    const path = require('node:path'), { DatabaseSync } = require('node:sqlite');
+    const raw = new DatabaseSync(path.join(process.env.DATA_DIR, 'app.db'));
+    for (const cc of made) raw.prepare('UPDATE offers SET is_test=0 WHERE code=?').run(cc);
+    raw.close();
+  }
   const sts = made.map((c) => (H.db.prepare('SELECT status FROM offers WHERE code=?').get(c) || {}).status);
   N.ok(made.length > 0 && sts.every((s) => s === 'جديد'), 'التحويل من مناقصة بيعمل عروض «جديد» — مش اتفاق ملزم', JSON.stringify({ made, sts }));
   const r4 = made.length ? await H.call('PUT', '/api/offers/' + made[0], { cookie: ck, body: { status: 'تم الاتفاق' } }) : { status: 0, body: 'مفيش عرض اتولد' };
