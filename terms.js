@@ -49,11 +49,24 @@ const T = {
   // حالة خطة النقل/التسعير
   PRICED: pick(null, 'متسعّر'),
   DELETED: pick(null, 'حذف'),
+  QUOTE_CANCELED: pick(null, 'ملغى'),
+  QUOTE_EXCUSED: pick(null, 'اعتذر'),
+  QUOTE_UNPICKED: pick(null, 'غير مختار'),
+  // بادئة أنواع العملاء في party_types («عميل مباشر» / «عميل باطن»)
+  CLIENT_PREFIX: pick(null, 'عميل'),
+  // نوع نقل حاويات
+  CONTAINERS: pick(null, 'حاويات'),
+  // علامة صف تجريبي في نص حر
+  TEST_MARK: pick(null, '[اختبار',
+  // قيمة احتياطية في قوايم حرة
+  OTHER: pick(null, 'أخرى'),
+  // جسم الحاوية الافتراضي في قايمة أنواع الجسم
+  BODY_OPEN: pick(null, 'مفتوحة'),
 };
 // المصطلحات اللي لسه مش في meta.FIXED — لو اتضافت هناك، pick() بياخد قيمة meta تلقائيًا.
 const PENDING_META = [
   'QUOTE_ACCEPTED', 'PENDING_REPLY', 'OP_INCOMPLETE', 'REQUESTED', 'PICKUP_SCHEDULED',
   'PAY_CHEQUE', 'BOL_PAID', 'AUDIENCE_PARTNER', 'ATTACH_OFFER_DOCS', 'ATTACH_PHOTO',
-  'NO', 'DELREQ_NEW', 'DELREQ_QUEUED', 'OP_AWAIT_APPROVAL', 'CUR_EGP', 'PRICED', 'DELETED',
+  'NO', 'QUOTE_CANCELED', 'QUOTE_EXCUSED', 'CLIENT_PREFIX', 'CONTAINERS', 'TEST_MARK', 'OTHER', 'BODY_OPEN', 'QUOTE_UNPICKED', 'DELREQ_NEW', 'DELREQ_QUEUED', 'OP_AWAIT_APPROVAL', 'CUR_EGP', 'PRICED', 'DELETED',
 ];
 module.exports = { T, TERMS: T, pick, PENDING_META };
