@@ -187,7 +187,9 @@ function splitOf(o, rvIn) {
   // والقسط بيتعدى لوحده كمعامل (مدفون في السعر، مش مضاف عليه).
   const price = r2(N(op.client_price));
   const insPrice = N(op.ins_price) > 0 ? r2(N(op.ins_price)) : 0;
-  const cost = basis === 'supplier' ? (N(op.supplier_price) || null) : null;
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): العربية بتاخد سعرها المتفق **بالظبط** مهما كان أساس العمولة،
+  // فسعر المورد بيتمرر دايمًا كتكلفة — التقسيم بيحسب منه نصيب العربية والباقي لديزل.
+  const cost = N(op.supplier_price) || null;
   if (basis === 'supplier' && !(cost > 0)) return { ok: false, code: 'NO_SUPPLIER_PRICE', message: 'أساس العمولة «سعر المورد» والنقلة ' + op.code + ' مالهاش سعر مورد — التوزيع مابيتحسبش بمدخلات ناقصة' };
   const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel_margin_pct, agent_pct: r.pct.agent_commission_pct } : null;
   const commGiven = (Array.isArray(op.cp_components) && op.cp_components.length && op.commission_amt != null) ? N(op.commission_amt) : null;
