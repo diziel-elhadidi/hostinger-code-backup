@@ -978,6 +978,7 @@ function home(u, q) {
   const x = context(u); if (!x) return null; const { c, p, kind, perms } = x; const S = c.S; const _scope = projectScopeOf(u); const ops = scopeOps(c, u, mineOps(c, p.code, kind)); const month = c.today.slice(0, 7); const mineTruck = require('./linking').ownerTruckSet(p.code);
   const _RV = (() => { try { return require('./partyroles').view(u); } catch (e) { return { active_party: p.code, roles: [] }; } })();
   const out = { party: { code: p.code, name: p.name, name_en: (p.name_en || p.name || ''), type: p.type }, kind, party_role: x.role, role_label: (() => { try { return require('./partyroles').ROLE_LABELS[x.role] || null; } catch (e) { return null; } })(), active_party: _RV.active_party, roles: _RV.roles, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
+    tenders: (kind === 'client' ? (() => { try { return require('./clienttenders').tab(p.code); } catch (e) { return { available: true, open_count: 0, late_count: 0 }; } })() : undefined),
     tracking: (kind === 'client' ? (() => { try { return clientHomeTracking(c, p.code, { scope: q && q.get ? q.get('track_scope') : null, code: q && q.get ? q.get('track_code') : null }); } catch (e) { return null; } })() : undefined),
     summary: { total: ops.length, need_ok: kind === 'client' && perms.approve_truck ? ops.filter(o => require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok && o.client_ok !== STG.CLIENT_APPROVED).length : 0, active: ops.filter(o => ACTIVE.includes(o.status)).length, delivered_month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length, weight_alerts: ops.filter(o => o.weight_diff != null && o.weight_diff > 0).length },
     shipments: ops.slice(0, 150).map(o => { const s = shipment(c, o, kind, perms); if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } } return s; }) };   // 2026-12-08: خط سير كل عربية على خريطة العميل
@@ -3215,6 +3216,19 @@ async function route(ctx) {
       if (!href) throw nf('رقم الشركة غير مسجل في الإعدادات');
       D.audit(u.username, 'contact_wa_open', 'operations', o.code, {});
       res.writeHead(302, { Location: href, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end();
+    }
+    // 2663 CLIENT-TENDERS-TAB: مناقصات العميل (قراءة) — تحت «طلب جديد»
+    if (p[1] === 'tenders' && !p[2] && method === 'GET') {
+      const _xt = context(u); if (!_xt) throw noParty();
+      if (_xt.kind !== 'client' && _xt.kind !== 'agent' && _xt.kind !== 'owner') throw forbid('المناقصات من حساب العميل أو الوكيل أو المالك فقط');
+      return send(res, 200, require('./clienttenders').listFor(_xt.p.code, { accounts: !!(_xt.perms && _xt.perms.accounts) })), true;
+    }
+    if (p[1] === 'tenders' && p[2] && method === 'GET') {
+      const _xt2 = context(u); if (!_xt2) throw noParty();
+      if (_xt2.kind !== 'client' && _xt2.kind !== 'agent' && _xt2.kind !== 'owner') throw forbid('المناقصات من حساب العميل أو الوكيل أو المالك فقط');
+      const _c = require('./clienttenders').cardFor(_xt2.p.code, p[2]);
+      if (!_c) throw nf('المناقصة غير موجودة');   // مناقصة مش بتاعته = نفس رد غير الموجود
+      return send(res, 200, _c), true;
     }
     // 2638 CLIENT-DATA-IMPORT: أنواع الاستيراد المتاحة (مرجعية بس)
     if (p[1] === 'import' && !p[2] && method === 'GET') { const _xi = context(u); if (!_xi) throw noParty(); if (!REQ_ACCT(_xi)) throw forbid('الاستيراد من حساب العميل أو الوكيل أو المالك فقط'); return send(res, 200, { kinds: require('./clientimport').kinds() }), true; }
