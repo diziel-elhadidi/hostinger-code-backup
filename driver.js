@@ -194,8 +194,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,shot_at,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run('operations', _code, kind, f.name, f.mime, f.size, f.stored, 'من تطبيق السواق (أحداث المراحل) — ' + _body.stage + ' — ' + (meta.slot === 'bol' ? 'بوليصة موقّعة' : 'صورة بضاعة'), D.now(), u.username, 'driver_app', _body.captured_at || null, pl.lat != null ? +pl.lat : null, pl.lng != null ? +pl.lng : null);
         return f.stored;
       } });
-      if (_out.status === 200 && _out.json && _out.json.deduped === false) { try { D.audit(u.username, 'stage_event', 'operations', _code, { stage: _body.stage, kind: _body.kind || 'stage', action: _body.action }); D.bump(); } catch (e) {} }
-      if (_out.status === 409 && _out.json && _out.json.code) { try { D.audit(u.username, 'stage_event_blocked', 'operations', _code, { stage: _body.stage, code: _out.json.code }); } catch (e) {} }
+      // 2026-12-28 (بند DRIVER-STAGE-EVENTS-SILENT-CATCH): كان catch فاضي — لو التدقيق وقع،
+      //   الحدث يتسجل في op_stage_events ومحدش يعرف إن سطر التدقيق ضاع. بقى بيطلع في auditfail.
+      if (_out.status === 200 && _out.json && _out.json.deduped === false) { try { D.audit(u.username, 'stage_event', 'operations', _code, { stage: _body.stage, kind: _body.kind || 'stage', action: _body.action }); D.bump(); } catch (e) { try { require('./auditfail').write({ action: 'stage_event', entity: 'operations', entity_id: _code, username: u.username, detail: { stage: _body.stage, kind: _body.kind || 'stage' } }, e); } catch (x) { } } }
+      if (_out.status === 409 && _out.json && _out.json.code) { try { D.audit(u.username, 'stage_event_blocked', 'operations', _code, { stage: _body.stage, code: _out.json.code }); } catch (e) { try { require('./auditfail').write({ action: 'stage_event_blocked', entity: 'operations', entity_id: _code, username: u.username, detail: { stage: _body.stage, code: _out.json.code } }, e); } catch (x) { } } }
       return send(res, _out.status, _out.json), true;
     }
     // UI-017 (2026-12-23): الويب المنشور بينادي `driver/arrive-load` وماكانش موجود.
