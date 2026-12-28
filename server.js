@@ -5574,7 +5574,22 @@ async function handle(req, res) {
   }
   // WP-06 (2026-12-20): صفحة تقدم المشاريع للمكتب — كانت موديول مش موصول بأي راوت
   if ((req.method === 'GET' || req.method === 'HEAD') && /^\/tasks\/?$/.test(url.pathname)) { if (await require('./projtasks').route({ req, res, url })) return; }
-  try { if (url.pathname.startsWith('/api/')) { let _st = url.searchParams.get('show_test'); if (_st == null) { try { const _u0 = getUser(req); if (_u0 && _u0.role === 'admin') _st = demoPrefFor(_u0).on ? '1' : '0'; } catch (e0) { } } await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1', lang: /^en/i.test(String(req.headers['accept-language'] || '')) ? 'en' : 'ar', surface: (url.pathname.split('/').filter(Boolean)[0] || 'root'), rid: String(req.headers['x-request-id'] || '') || null }, () => api(req, res, url)); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) serveStatic(req, res, url); }
+  try { if (url.pathname.startsWith('/api/')) { let _st = url.searchParams.get('show_test'); if (_st == null) { try { const _u0 = getUser(req); if (_u0 && _u0.role === 'admin') _st = demoPrefFor(_u0).on ? '1' : '0'; } catch (e0) { } } await D.reqCtx.run({ ip: clientIp(req), show_test: _st === '1', lang: /^en/i.test(String(req.headers['accept-language'] || '')) ? 'en' : 'ar', surface: (url.pathname.split('/').filter(Boolean)[0] || 'root'), rid: String(req.headers['x-request-id'] || '') || null }, () => api(req, res, url)); } else if (!(await MCP.route({ req, res, url, dispatch: handle, ip: clientIp(req) }))) {
+      // ٢٨ ديسمبر ٢٠٢٦ (بند todo-01M9ZFAV9V3MHCXS418EF0FA7F): `/landing-knowledge.json` كان ٤٠٤ على برود —
+      // الملف في جذر الريبو مش في public/، فمساعد صفحة الطلب كان بيشتغل بلا معرفة. الراوت بيرجّعه زي ما هو.
+      if (url.pathname === '/landing-knowledge.json' && req.method === 'GET') {
+        try {
+          const _raw = fs.readFileSync(path.join(__dirname, 'landing-knowledge.json'), 'utf8');
+          JSON.parse(_raw);
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300' });
+          return res.end(_raw);
+        } catch (e) {
+          res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+          return res.end(JSON.stringify({ error: 'ملف معرفة صفحة الطلب غير متاح', error_en: 'Landing knowledge file unavailable' }));
+        }
+      }
+      serveStatic(req, res, url);
+    } }
   catch (err) {
     if (err && err.report) return send(res, 200, err.report);
     if (err instanceof HttpErr) return send(res, err.status, Object.assign({ error: err.message, error_en: err.en || undefined, code: err.code || undefined }, err.extra || {}), Object.assign(err.ck ? { 'Set-Cookie': err.ck } : {}, err.status === 429 ? { 'Retry-After': '60' } : {}));   // PH-14-F08: Retry-After مع كل 429   // err.ck: كوكي جهاز الدخول المبكر (p54h19)
