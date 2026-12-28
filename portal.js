@@ -526,9 +526,12 @@ const payMethodsFor = (u) => { const S = D.getSettings(); const all = (S.lists &
 const maskName = (v) => String(v || '').trim().split(/\s+/).map(w => (w.match(/[\u0600-\u06FFA-Za-z]/) || [''])[0]).filter(Boolean).map(ch => ch + '.').join(' ');
 const contactOpen = (o) => !!o && OA.stateOf(o) === 'accepted';   // التواصل يفتح مع بداية الرحلة — نفس شرط opsaccept (موافقة المالك + قبول السواق)
 const waHref = (phone, text) => { const d = String(phone || '').replace(/[^0-9]/g, ''); return d ? 'https://wa.me/' + d + (text ? '?text=' + encodeURIComponent(text) : '') : null; };
-const loginBlockReason = (userRow) => {   // 2026-12-10: وقف الطرف/السائق = وقف الدخول (whitelist: «نشط» بس)
-  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party)); if (p && require('./statuskeys').isActive(p.status)) return 'الحساب موقوف. وقف الحساب معناه وقف الدخول — كلّم الشركة.'; } } catch (e) {}
-  try { const d = D.db.prepare('SELECT status FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(userRow.id); if (d && require('./statuskeys').isActive(d.status)) return 'حساب السائق موقوف — كلّم الشركة.'; } catch (e) {}
+// 2026-12-28 (عيب حرج — أمر main): الشرط كان معكوس — `isActive(status)` بيرجّع true للطرف النشط،
+// فكان بيمنع الدخول على **كل حساب نشط** ويسمح للموقوف. الصح: المنع على الحالة السالبة صراحةً
+// (isInactive: غير نشط · موقوف · inactive). الحالة الفاضية أو المجهولة مش منع دخول — وقف الحساب لازم يكون صريح.
+const loginBlockReason = (userRow) => {   // 2026-12-10: وقف الطرف/السائق = وقف الدخول
+  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party)); if (p && require('./statuskeys').isInactive(p.status)) return 'الحساب موقوف. وقف الحساب معناه وقف الدخول — كلّم الشركة.'; } } catch (e) {}
+  try { const d = D.db.prepare('SELECT status FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(userRow.id); if (d && require('./statuskeys').isInactive(d.status)) return 'حساب السائق موقوف — كلّم الشركة.'; } catch (e) {}
   return userRow.role === ROLE && rawPerms(userRow).pending === true ? 'الحساب ما زال ينتظر موافقة الشركة. سيُفعّل بمجرد المراجعة.' : null;
 };
 const teamPending = () => D.db.prepare('SELECT * FROM users WHERE role=? AND active=0 ORDER BY id').all(ROLE).filter(r => rawPerms(r).pending === true).map(r => { const pa = D.getRow('parties', r.party || ''); return { id: r.id, username: r.username, name: r.name, party: r.party, party_name: pa ? pa.name : '', by: rawPerms(r).by || '', at: r.created_at }; });
