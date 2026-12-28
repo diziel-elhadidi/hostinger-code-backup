@@ -1,76 +1,36 @@
 'use strict';
-// ============================================================================
-// payterms.js — TERMS-ACCEPT-RECORD-V1 (بند ٦ من قايمة الفلوس، ٢٨ ديسمبر ٢٠٢٦)
-//
-//   «تسجيل قبول شروط الدفع بإصدار وتاريخ ومين قبل، لحظة الطلب — والبوابة تتحقق
-//    من القبول المسجل مش من وجود pay_terms».
-//
-//   اللي كان: pay_terms مجرد حقل في الفورم (وقايمة إجبارية في العروض). مش بيسجل
-//   إن العميل **شاف** الشروط ولا **وافق** عليها، ولا بإصدار إيه. فمفيش دليل لو
-//   الإصدار اتغيّر أو العميل قال «أنا ماوافقتش».
-//
-//   اللي هنا: سجل قبول مستقل (user_id · party · version · accepted_at · ip · ua)،
-//   والقرار في دالة واحدة `accepted(u)` — البوابة تسألها، مش تسأل الفورم.
-//   مفيش فلوس هنا: السجل إثبات موافقة، مش حركة مالية ولا تغيير سعر.
-// ============================================================================
-const D = require('./db');
+// payterms.js — ميعاد الدفع: كود مخزّن + تسمية معروضة (قاعدة محمد ١٨ ديسمبر: «الترجمة ممنوع تغيّر قيمة مخزّنة»)
+// القايمة في الإعدادات عربي («فوري · بعد التفريغ · آجل بعدد أيام») واللي متخزّن على برود أكواد
+// (credit30 ×١٣٠ · on_delivery ×٣٨ · فاضي ×١٠). الموديول ده مصدر واحد للطرفين:
+// codeOf() بياخد أي صيغة (كود · عربي · قديم) ويرجّع الكود القانوني، و labelOf() بيرجّع العربي.
+const CODES = ['immediate', 'advance', 'on_delivery', 'credit'];
+const LABELS = { immediate: 'فوري', advance: 'مقدم', on_delivery: 'بعد التفريغ', credit: 'آجل بعدد أيام' };
+const ALIASES = {
+  immediate: 'immediate', 'فوري': 'immediate', فورى: 'immediate',
+  advance: 'advance', 'مقدم': 'advance',
+  on_delivery: 'on_delivery', 'بعد التفريغ': 'on_delivery', 'عند التفريغ': 'on_delivery', delivery: 'on_delivery',
+  credit: 'credit', 'آجل بعدد أيام': 'credit', 'آجل': 'credit', 'اجل': 'credit', 'credit30': 'credit', credit60: 'credit', credit90: 'credit',
+};
+const norm = (s) => String(s == null ? '' : s).trim().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/\s+/g, ' ').toLowerCase();
 
-// الإصدار الحالي لنص شروط الدفع. تغييره من الإعدادات (pay_terms_version) بيخلي
-// كل الحسابات تحتاج قبول جديد — وده المقصود: نص جديد = قبول جديد.
-const DEFAULT_VERSION = 'v1';
-function currentVersion() {
-  let v = '';
-  try { v = String((D.getSettings() || {}).pay_terms_version || '').trim(); } catch (e) { v = ''; }
-  return (v || DEFAULT_VERSION).slice(0, 40);
+// بيرجّع الكود القانوني أو null لو مش معروف (مفيش تخمين)
+function codeOf(value) {
+  const v = norm(value);
+  if (!v) return null;
+  for (const k of Object.keys(ALIASES)) if (norm(k) === v) return ALIASES[k];
+  // credit + رقم أيام (credit30 · credit 45)
+  const m = v.match(/^credit\s*(\d{1,3})?$/);
+  if (m) return 'credit';
+  // «آجل 30 يوم» / «آجل 30» / «اجل ٤٥ يوم» — الحقل حر النص في meta (pay_terms: text)
+  // واللي متخزّن على برود صيغ مختلفة. من غير السطر ده، «آجل 30 يوم» بيرجع null
+  // فبوابة التسليم تفتكره «مش آجل» وتقفل شركة ليها آجل. (الرقم أيام مش شرط.)
+  const mc = v.match(/^ا?جل\s*[0-9\u0660-\u0669]{0,3}\s*(يوم|يومان|شهر|شهور)?$/);
+  if (mc) return 'credit';
+  return null;
 }
+function labelOf(value) { const c = codeOf(value); return c ? LABELS[c] : null; }
+// آجل = معلومة مش منع. البوابة بتقرا من الخريطة — مش من بادئة نص.
+function isCredit(value) { return codeOf(value) === 'credit'; }
+function isKnown(value) { return codeOf(value) !== null; }
 
-// نص الشروط: بيتقرا من الإعدادات لو موجود، وإلا النص الافتراضي المختصر.
-// (المحتوى نفسه قرار محمد — الكود مابيخترعش شروط.)
-function termsText() {
-  let t = '';
-  try { t = String((D.getSettings() || {}).pay_terms_text || '').trim(); } catch (e) { t = ''; }
-  return t.slice(0, 8000);
-}
-
-function record(u, version, meta) {
-  if (!u || !u.id) throw new Error('مفيش حساب');
-  const v = String(version || currentVersion()).slice(0, 40);
-  const at = D.now();
-  const m = meta || {};
-  D.db.prepare('INSERT INTO pay_terms_acceptances(user_id, party, version, accepted_at, ip, ua) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id, version) DO NOTHING')
-    .run(u.id, (u.party || null), v, at, String(m.ip || '').slice(0, 60) || null, String(m.ua || '').slice(0, 200) || null);
-  return accepted(u);
-}
-
-// القبول المسجل للحساب على الإصدار الحالي — ده اللي البوابة بتسأل عنه.
-function accepted(u) {
-  const need = currentVersion();
-  const out = { required_version: need, accepted: false, accepted_version: null, accepted_at: null, accepted_by: null };
-  if (!u || !u.id) return out;
-  try {
-    const cur = D.db.prepare('SELECT version, accepted_at FROM pay_terms_acceptances WHERE user_id=? AND version=?').get(u.id, need);
-    if (cur) return Object.assign(out, { accepted: true, accepted_version: cur.version, accepted_at: cur.accepted_at, accepted_by: u.name || u.username || null });
-    const any = D.db.prepare('SELECT version, accepted_at FROM pay_terms_acceptances WHERE user_id=? ORDER BY id DESC LIMIT 1').get(u.id);
-    if (any) return Object.assign(out, { accepted_version: any.version, accepted_at: any.accepted_at, accepted_by: u.name || u.username || null });
-  } catch (e) { /* جدول لسه مااتعملش = مفيش قبول مسجل (فشل مغلق) */ }
-  return out;
-}
-
-async function route({ req, res, p, method, u, send, readBody, bad, ctx }) {
-  if (p[0] !== 'pay-terms') return false;
-  if (method === 'GET' && !p[1]) {
-    return send(res, 200, Object.assign({ text: termsText() }, accepted(u))), true;
-  }
-  if (method === 'POST' && p[1] === 'accept') {
-    const b = (await readBody(req)) || {};
-    if (b.accepted !== true) throw bad('لازم توافق على شروط الدفع الأول');
-    const v = String(b.version || '').trim() || currentVersion();
-    if (v !== currentVersion()) throw bad('نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه');
-    const st = record(u, v, { ip: (ctx && ctx.ip) || '', ua: String((req && req.headers && req.headers['user-agent']) || '') });
-    try { D.audit(u.username, 'pay_terms_accept', 'pay_terms', v, { party: u.party || null }); } catch (e) {}
-    return send(res, 200, Object.assign({ ok: true }, st)), true;
-  }
-  return false;
-}
-
-module.exports = { route, currentVersion, termsText, record, accepted, DEFAULT_VERSION };
+module.exports = { CODES, LABELS, ALIASES, codeOf, labelOf, isCredit, isKnown };
