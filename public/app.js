@@ -11512,8 +11512,42 @@ async function portalRoute() {
     if (k === 'terms' && parts[1] && hm.kind === 'client') return await portalTerms(decodeURIComponent(parts[1]));   // UI-DESIGN-CLIENT-TERMS: شروط العرض عند العميل
     if (k === 'pre-publish' && parts[1]) return await pagePrePublish(decodeURIComponent(parts[1]));   // UI-DESIGN-PRE-PUBLISH: شاشة قبل النشر
     if (k === 'find-trucks' && hm.kind === 'client') return await pageFindTrucks();   // طلب بحث عن عربيات (الخيار أ)
+    if (k === 'cargo-types' && hm.kind === 'client') return await pageCargoTypes();   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
   } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
+}
+
+// ---------- CLIENT-CARGO-TYPES-SAVED (٢٨ ديسمبر ٢٠٢٦): دفتر أنواع البضاعة على حساب العميل ----------
+// السيرفر كان جاهز من ٢٠٢٦-١٢-٠٧ (portal.js: cargo-types — GET/POST وdelete وrename، جدول client_cargo_types).
+// الناقص كان شاشة: إضافة/حذف أنواع بيشحنها العميل من حسابه. الشاشة بتقرا `custom` من الرد زي ما هو.
+async function pageCargoTypes() {
+  const box = h('div', {});
+  let name = '';
+  const inp = h('input', { class: 'inp', placeholder: tr('اكتب نوع البضاعة (مثال: حديد · أسمنت · مواد غذائية)'), oninput: (e) => { name = e.target.value; } });
+  const err = h('div', { class: 'err' });
+  const btn = h('button', { class: 'btn', onclick: async () => {
+    err.textContent = ''; btn.disabled = true;
+    try { await api('portal/cargo-types', { method: 'POST', body: { name } }); inp.value = ''; name = ''; toast(tr('اتحفظ')); await draw(); }
+    catch (e) { err.textContent = tr(e.message); }
+    btn.disabled = false;
+  } }, tr('أضف'));
+  const draw = async () => {
+    let d = null;
+    try { d = await api('portal/cargo-types'); } catch (e) { box.replaceChildren(h('h1', { class: 'dz-h1' }, tr('أنواع بضاعتي')), h('p', { class: 'err' }, tr(e.message))); return; }
+    const names = (d && d.custom) || [];
+    const rows = names.map((nm) => h('div', { class: 'dz-sec-row', style: 'padding:6px 0;border-bottom:1px solid var(--line,#eee)' },
+      h('span', {}, String(nm || '')),
+      h('button', { class: 'btn ghost sm', onclick: async () => {
+        try { await api('portal/cargo-types/delete', { method: 'POST', body: { name: nm } }); toast(tr('اتحذف')); await draw(); }
+        catch (e) { toast(tr(e.message), true); }
+      } }, tr('حذف'))));
+    box.replaceChildren(h('h1', { class: 'dz-h1' }, tr('أنواع بضاعتي')),
+      h('p', { class: 'muted' }, tr('الأنواع دي بتتحفظ على حسابك وتلاقيها جاهزة وقت الطلب.')),
+      h('div', { class: 'panel' }, h('div', { class: 'field' }, inp), err, h('div', { class: 'dz-acts' }, btn)),
+      h('div', { class: 'panel' }, ...(rows.length ? rows : [h('div', { class: 'muted' }, tr('مفيش أنواع محفوظة لسه.'))])));
+  };
+  portalShell('cargo-types', box);
+  await draw();
 }
 
 // ---------- «طلب بحث عن عربيات» للعميل (٢٨ ديسمبر ٢٠٢٦ — الخيار أ) ----------
@@ -16887,6 +16921,7 @@ function portalNav() {
     items.push(['deficit', 'العجز والشكاوي', 'list']);
     if (hm.tenders && hm.tenders.available) items.push(['tenders', 'المناقصات', 'list', hm.tenders.open_count]);   // UI-DESIGN-TENDER-CLIENT: تاب المناقصات في بوابة العميل
     if (hm.perms.request) items.push(['find-trucks', 'دوّر على عربيات', 'wheel']);   // طلب بحث عن عربيات — مفيش قايمة عربيات للعميل (قرار ١٩/٢٨ ديسمبر)
+    items.push(['cargo-types', 'أنواع بضاعتي', 'list']);   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة على الحساب
     items.push(['permits', 'تصاريح الدخول', 'doc']);   // UI-144: تصاريح الدخول من بوابة الويب
     items.push(['referral', 'الإحالة', 'list']);   // UI-290
     if (hm.perms.request) items.push(['request', 'طلب نقل جديد', 'req']);
