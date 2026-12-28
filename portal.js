@@ -1939,16 +1939,15 @@ async function route(ctx) {
         const f = EXU.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
         const aid = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
           .run('parties', party.code, 'إيصال تحويل', f.name, f.mime, f.size, f.stored, 'إيصال تحويل رفعه العميل من بوابته', D.now(), u.username).lastInsertRowid);
-        // ⚠ WORKAROUND مؤقت (٢٨ ديسمبر ٢٠٢٦): paymentreceipts.create() بيرجّع null في سياق الطلب —
-        //   الصف ما بيتكتبش خالص رغم إن عدّاد الأرقام بيزيد (شوف تقرير المشرف). عشان كده بنكتب الصف
-        //   هنا مباشرة في نفس الجدول بنفس الأعمدة: مطالبة pending بس، مفيش أي مسار مالي جديد.
-        //   **السبب الجذري اتحدد (٢٨ ديسمبر ٢٠٢٦):** create() بتنادي nextNo() اللي بيفتح D.tx، وده بيتصادم مع
-        //   معاملة الطلب في بعض المسارات فيرجّع الصف كأنه اترول-باك (COUNT(*) = 0 بعد الإنشاء، وview() بترجع null).
-        //   إثبات: نفس النداء من غير معاملة الطلب بينجح (PR.create رجّع PR-2026-000002 في بروب مستقل).
-        //   **لما D.tx يتصلح للنداء المتداخل، الجزء ده يتشال ويرجع يستخدم PR.create().**
         // CHEQUE-BANK (٢٨ ديسمبر ٢٠٢٦ — قرار main): الشيك بيتسجل ببنكه — الخانة إجبارية على الفورم وبيتحقق منها هنا كمان.
         const bank = String(b.bank == null ? '' : b.bank).trim();
         if (method === 'cheque' && bank.length < 2) throw bad('اسم البنك إجباري للشيك');
+        // ⚠ WORKAROUND مؤقت (٢٨ ديسمبر ٢٠٢٦): paymentreceipts.create() بترجّع null في مسار الطلب —
+        //   الصف بيختفي فورًا بعد الـINSERT (COUNT(*) = ٠) رغم إن nextNo() بترجّع رقم.
+        //   اتأكد إن ده مش تداخل معاملات: D.tx اتصلحت بـSAVEPOINT (b515f9bc + الإصلاح) والتيستات
+        //   بتاعة النداء المتداخل خضراء، والمسار شغّال بـPR.create في test/uj-pay-05-1 و cheque-no-required
+        //   لكن بيفشل في test/ui-144-transfer-receipt. السبب لسه مش مثبت ⇒ مفيش شيل قبل الإثبات.
+        //   الكتابة هنا مباشرة بنفس أعمدة create(): مطالبة pending بس، مفيش أي مسار مالي جديد.
         const received = receivedAt || D.now().slice(0, 10);
         const no = PR.nextNo(received);
         D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,is_test,cheque_no,bank,cheque_date)
