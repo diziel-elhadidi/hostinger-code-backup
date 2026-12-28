@@ -5,6 +5,7 @@ const N = require('./_named')('CUSTODY-ACK-OVERWRITE');
 const H = require('./_evharness').boot('g3a-custover');
 (async () => {
   const CF = require('../custodyflow');
+  require('../custodyack').ensure();
   H.ins('parties', { code: 'CD-CO', name: 'عميل العهدة', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد' });
   H.ins('offers', { code: 'OF-CO', date: '2026-12-01', client: 'CD-CO', from_place: 'أ', to_place: 'ب', status: 'تم الاتفاق', approval: 'معتمد' });
   H.ins('operations', { code: 'OP-CO', offer: 'OF-CO', status: 'في الطريق', start_date: '2026-12-02', has_custody: 'نعم', approval: 'معتمد', created_at: H.D.now() });

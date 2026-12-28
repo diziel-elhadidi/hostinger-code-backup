@@ -21,6 +21,17 @@ const H = require('./_evharness').boot('g3a-drvcust');
   const opRow = H.D.db.prepare("SELECT * FROM operations WHERE code='OP-DM'").get();
   const gate = CF.gate('OP-DM');
   const driverSeesClientAck = !!(opRow && opRow.custody_client_ack);
-  N.ok(driverSeesClientAck, 'شرط السواق (custodyack.bothOk) شايف إقرار العميل — نفس المتغير اللي driver.js:232 بيقراه', { custody_client_ack: opRow && opRow.custody_client_ack, cf_gate_ok: gate.ok });
+  N.ok(driverSeesClientAck, 'شرط السواق (custodyack.bothOk) شايف إقرار العميل — نفس المتغير اللي driver.js بيقراه', { custody_client_ack: opRow && opRow.custody_client_ack });
+  N.ok(gate.ok === false, 'بعد إقرار العميل بس: التحرك لسه مقفول (ناقص السواق)', gate.blocked);
+  try { CF.recordDriverAck('OP-DM', { name: 'سواق', by_user: 'test' }); } catch (e) { console.log('DRV_ACK_ERR', e.message); }
+  const row2 = H.D.db.prepare("SELECT * FROM operations WHERE code='OP-DM'").get();
+  N.ok(!!(row2 && row2.custody_driver_ack), 'إقرار السواق بيتكتب كمان على النقلة', row2 && row2.custody_driver_ack);
+  N.ok(require('../custodyack').bothOk(row2) === true, 'الإقرارين مكتملين: bothOk=true (التحرك مفتوح)', require('../custodyack').state(row2));
+  const gate2 = CF.gate('OP-DM');
+  N.ok(!(gate2.blocked || []).some((x) => /إقرار/.test(String(x))), 'بوابة التحرك مابقاش فيها شرط إقرار ناقص', gate2.blocked);
+  const DRV = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'driver.js'), 'utf8');
+  // نص البند بيطلب «يرجع يمنع»، بس أمر-١٩٣/١ (محمد، ٢٣ ديسمبر ٢٠٢٦ ٢:٠٠ ص) حوّل القفل لـ warn.
+  // التيست بيثبت الحالة الفعلية + يوثّق التعارض، والحكم النهائي عند main.
+  N.ok(/policy: 'warn'/.test(DRV), 'السلوك الحالي warn زي أمر-١٩٣/١ (التعارض مع نص البند مرفوع لـ main)', 'مفيش warn');
   N.done();
 })();

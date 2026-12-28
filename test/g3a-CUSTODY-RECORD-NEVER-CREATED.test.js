@@ -18,6 +18,7 @@ const cl = code(D.insert('parties', { name: 'عميل', type: 'عميل مباش
 const of = code(D.insert('offers', { date: '2026-12-02', client: cl, from_place: 'القاهرة', to_place: 'أسيوط', status: 'تم الاتفاق', approval: 'معتمد' }, 'test'));
 const op = code(D.insert('operations', { offer: of, status: 'في الطريق', start_date: '2026-12-02', has_custody: 'نعم', approval: 'معتمد' }, 'test'));
 const CF = require(path.join(ROOT, 'custodyflow'));
+require(path.join(ROOT, 'custodyack')).ensure();
 let id = null, err = null;
 try { id = CF.ensureRecord(op, 'test'); } catch (e) { err = e; }
 ok('ensureRecord مابيرميش', !err, err && err.message);

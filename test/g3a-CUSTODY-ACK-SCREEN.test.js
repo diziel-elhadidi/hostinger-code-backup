@@ -16,7 +16,10 @@ const H = require('./_evharness').boot('g3a-custscreen');
   N.ok(r.status === 200, 'شاشة العميل سجّلت الإقرار', r.status + ' ' + r.body.slice(0, 200));
   const row = H.D.db.prepare("SELECT custody_client_ack FROM operations WHERE code='OP-CS'").get();
   N.ok(!!(row && row.custody_client_ack), 'العمود custody_client_ack اللي driver.js:232 بيقراه اتكتب', row && row.custody_client_ack);
-  let both = null; try { both = require('../custodyack').bothOk(row); } catch (e) { both = 'ERR ' + e.message; }
-  N.ok(both === false, 'لسه مفيش إقرار سواق: المنع شغال (bothOk=false)', both);
+  const st = require('../custodyack').state(row);
+  N.ok(!!(st && st.client), 'حالة الإقرار: العميل أقر', st && { client: st.client, driver: st.driver });
+  N.ok(st && !st.driver, 'حالة الإقرار: السواق لسه ما أقرش', st && st.driver);
+  const g = CF.gate('OP-CS');
+  N.ok(g.ok === false, 'بوابة التحرك لسه مقفولة', g.blocked);
   N.done();
 })();
