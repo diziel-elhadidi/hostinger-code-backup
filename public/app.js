@@ -6524,6 +6524,31 @@ function loadGateCard(s) {
       h('button', { class: 'btn sm', onclick: save }, 'حفظ')),
     err);
 }
+// UJ-NOTIF-11 (٢٨ ديسمبر ٢٠٢٦ — قرار محمد 282187827): عتبات تنبيه الطقس من الشاشة.
+// إشعار بس لأطراف النقلة؛ المقاييس: حرارة · أمطار · رياح. مفيش مفتاح API — النداء من السيرفر لـOpen-Meteo.
+function weatherCard(s) {
+  const w = (s && s.weather_alerts) || {};
+  const err = h('div', { class: 'err' });
+  const on = h('input', { type: 'checkbox', checked: w.enabled !== false });
+  const wind = h('input', { type: 'number', min: '1', max: '200', step: '1', value: String(w.wind_kmh == null ? 40 : w.wind_kmh) });
+  const rain = h('input', { type: 'number', min: '0', max: '200', step: '0.5', value: String(w.rain_mm == null ? 2 : w.rain_mm) });
+  const hi = h('input', { type: 'number', min: '-20', max: '60', step: '1', value: String(w.temp_high == null ? 42 : w.temp_high) });
+  const lo = h('input', { type: 'number', min: '-30', max: '60', step: '1', value: String(w.temp_low == null ? 5 : w.temp_low) });
+  const row = (lbl, el) => h('label', { style: 'display:flex;flex-direction:column;gap:4px;font-size:12px' }, lbl, el);
+  const save = h('button', { type: 'button', class: 'btn', onclick: async () => {
+    err.textContent = '';
+    try {
+      await api('settings', { method: 'PUT', body: { weather_alerts: { enabled: on.checked, wind_kmh: +arDigits(wind.value), rain_mm: +arDigits(rain.value), temp_high: +arDigits(hi.value), temp_low: +arDigits(lo.value) } } });
+      S.meta = await api('meta'); toast('اتحفظت عتبات تنبيه الطقس');
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+  } }, 'حفظ عتبات الطقس');
+  return h('div', { class: 'panel' },
+    h('h4', {}, 'تنبيه الطقس (Open-Meteo)'),
+    h('p', { class: 'muted', style: 'font-size:12px;line-height:1.8' }, 'إشعار بس لأطراف النقلة (عميل · مورد · سواق · تشغيل) لما الحرارة أو الأمطار أو الرياح تعدّي الحد. مفيش مكالمة ولا SMS.'),
+    h('label', { style: 'display:flex;align-items:center;gap:8px;font-size:13px;margin-bottom:8px' }, on, h('span', {}, 'التنبيه شغال')),
+    h('div', { class: 'grid g2' }, row('الرياح أعلى من (كم/س)', wind), row('الأمطار أعلى من (مم/ساعة)', rain), row('الحرارة أعلى من (°)', hi), row('الحرارة أقل من (°)', lo)),
+    err, h('div', { style: 'margin-top:8px' }, save));
+}
 function pageSettings(main) {
   const s = S.meta.settings; const L = S.meta.lists; const err = h('div', { class: 'err' });
   const vat = h('input', { type: 'number', step: '0.01', value: s.vat_rate }), whtC = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_client_rate ?? 0 }), whtS = h('input', { type: 'number', step: '0.005', min: 0, value: s.wht_supplier_rate ?? 0 }), alert = h('input', { type: 'number', value: s.alert_days }), warn = h('input', { type: 'number', step: '0.05', value: s.credit_warn }), idle = h('input', { type: 'number', value: s.idle_days ?? 30 }), co = h('input', { value: s.company_name }), bn = h('input', { value: s.brand_name || '' }), sos = h('input', { value: s.emergency_whatsapp || '', placeholder: 'أدخل رقم الموبايل', inputmode: 'tel', dir: 'ltr' }), sosPhone = h('input', { value: s.sos_phone || '', placeholder: 'مثال: +201xxxxxxxxx', inputmode: 'tel', dir: 'ltr' }), gid = h('input', { value: s.google_client_id || '', placeholder: 'xxxxxxxx.apps.googleusercontent.com', dir: 'ltr' }); const isAdmin = S.meta.user.role === 'admin';
@@ -6609,7 +6634,8 @@ function pageSettings(main) {
   if (isAdmin) main.appendChild(extGatesCard());   // ٢١ ديسمبر ٢٠٢٦: مفاتيح الميزات الخارجية التسع
   if (isAdmin) main.appendChild(custodyAckCard(s));
   if (isAdmin) main.appendChild(loadGateCard(s));
-  if (isAdmin) main.appendChild(lateRulesCard(s));   // LATE-PENALTY-SETTINGS + REFTARIFF-SPREAD-SETTING   // LOAD-PAY-GATE-SWITCH: وضع بوابة التحميل من الشاشة، مش من env
+  if (isAdmin) main.appendChild(lateRulesCard(s));
+  if (isAdmin) main.appendChild(weatherCard(s));   // UJ-NOTIF-11: عتبات تنبيه الطقس   // LATE-PENALTY-SETTINGS + REFTARIFF-SPREAD-SETTING   // LOAD-PAY-GATE-SWITCH: وضع بوابة التحميل من الشاشة، مش من env
   if (isAdmin) main.appendChild(h('div', { class: 'panel' }, h('h4', {}, 'معادلة التسعير'),
     h('p', { class: 'muted' }, 'السعر = المسافة (كم) × الوقت (ساعة) × معامل نوع العربية × المعامل العام. المسافة والوقت بيتسجلوا على النقلة.'),
     h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'المعامل العام'), pFact),
