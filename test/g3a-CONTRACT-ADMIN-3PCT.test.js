@@ -11,17 +11,19 @@ let pass = 0, fail = 0;
 const ok = (l, c, x) => { if (c) { pass++; console.log('ok CONTRACT-ADMIN-3PCT: ' + l); } else { fail++; console.log('x CONTRACT-ADMIN-3PCT: ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 240) : '')); } };
 const PL = require(path.join(ROOT, 'pricelayer'));
 const P = 10000, COST = 7000;
+const bud = (x) => Math.abs(+x.cost_budget - (P - +x.comm - (String(x.agent_from) === 'price' ? +x.agent : 0))) < 0.01;
 const c = PL.splitPrice(P, 'contract', COST);
 ok('توزيع العقد بيرجع نتيجة', !!(c && c.ok), c && c.message);
 if (c && c.ok) {
   ok('الإداري ٣٪ سطر منفصل = 300', Math.abs(+c.admin - 300) < 0.01, c.admin);
   ok('الفاتورة = سعر العميل + الإداري (فوقه)', Math.abs(+c.invoice - (P + 300)) < 0.01, c.invoice);
-  ok('ميزانية الناقل مخصوم منها العمولة (مستحقات الناقل أقل من التكلفة)', +c.cost_budget < COST, { cost_budget: c.cost_budget, cost: COST });
+  ok('العمولة محسومة من ميزانية الناقل', bud(c) && +c.cost_budget < P, { cost_budget: c.cost_budget, comm: c.comm, agent: c.agent, agent_from: c.agent_from });
 }
 const s = PL.splitPrice(P, 'single', COST);
 if (s && s.ok) {
   ok('نقلة فردية: الإداري فوق السعر كمان', Math.abs(+s.admin - 300) < 0.01, s.admin);
-  ok('نقلة فردية: ميزانية الناقل مخصوم منها العمولة', +s.cost_budget < COST, { cost_budget: s.cost_budget, cost: COST });
+  ok('نفس القاعدة على النقلة الفردية (مفيش استثناء للعقد)', bud(s), { cost_budget: s.cost_budget, comm: s.comm, agent: s.agent, agent_from: s.agent_from });
+  ok('العقد والفردية بنفس الأرقام (إداري · عمولة · ميزانية الناقل)', Math.abs(+c.cost_budget - +s.cost_budget) < 0.01 && Math.abs(+c.comm - +s.comm) < 0.01 && Math.abs(+c.admin - +s.admin) < 0.01, { contract: { admin: c.admin, comm: c.comm, budget: c.cost_budget }, single: { admin: s.admin, comm: s.comm, budget: s.cost_budget } });
 }
 console.log('g3a-CONTRACT-ADMIN-3PCT: ' + pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);

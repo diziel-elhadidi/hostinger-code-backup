@@ -79,6 +79,7 @@ function view(code) {
     received_at: r.received_at, received_by: r.received_by || null, ref_no: r.ref_no || null, note: r.note || null,
     status: r.status, void_reason: r.void_reason || null, void_by: r.void_by || null, void_at: r.void_at || null,
     created_by: r.created_by || null, created_at: r.created_at || null, is_test: Number(r.is_test || 0) ? 1 : 0,
+    ...require('./receiptlang').stamp(r.status, r.party),   // RECEIPT-LANG-RULES
   };
 }
 

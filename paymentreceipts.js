@@ -118,6 +118,7 @@ function view(no) {
     reject_reason: r.reject_reason || null, void_reason: r.void_reason || null, void_by: r.void_by || null, void_at: r.void_at || null,
     note: r.note || null, attachment_doc_id: r.attachment_doc_id || null, ledger_code: r.ledger_code || null, operation: r.operation || null,
     is_test: N(r.is_test) ? 1 : 0,
+    ...require('./receiptlang').stamp(r.status, r.client_id),   // RECEIPT-LANG-RULES: لغة العميل + نص الحالة
   };
 }
 

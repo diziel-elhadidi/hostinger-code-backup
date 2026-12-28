@@ -80,6 +80,7 @@ function view(code) {
     subtotal: r2(r.subtotal), vat_rate: N(r.vat_rate), vat_amount: r2(r.vat_amount), total: r2(r.total),
     status: r.status, void_reason: r.void_reason || null, void_by: r.void_by || null, void_at: r.void_at || null, source: r.source || null,
     created_by: r.created_by || null, created_at: r.created_at || null, is_test: Number(r.is_test || 0) ? 1 : 0,
+    ...require('./receiptlang').stamp(r.status, r.party),   // RECEIPT-LANG-RULES
   };
 }
 

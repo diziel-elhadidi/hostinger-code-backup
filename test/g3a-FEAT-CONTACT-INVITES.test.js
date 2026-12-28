@@ -1,24 +1,23 @@
 'use strict';
-// FEAT-CONTACT-INVITES — دعوة جهة اتصال من داخل التطبيق: مسار بيعمل رابط دعوة لرقم من جهات الاتصال.
+// FEAT-CONTACT-INVITES — دعوة جهة اتصال من داخل التطبيق: مسار API بيعمل رابط دعوة لرقم من جهات الاتصال.
 const N = require('./_named')('FEAT-CONTACT-INVITES');
 const H = require('./_evharness').boot('g3a-invites');
 (async () => {
   const owner = H.user('inv_owner', 'admin', { is_owner: 1 });
+  try { H.D.db.prepare("INSERT OR IGNORE INTO owner_accounts(username) VALUES(?)").run('inv_owner'); } catch (e) { console.log('OWNER_ERR', e.message); }
   const ck = H.sess(owner);
-  const tries = [];
-  for (const url of ['/api/invite-links', '/api/invites', '/api/invite']) {
-    const r = await H.call('POST', url, { cookie: ck, body: { kind: 'contact', phone: '01000000009', name: 'جهة اتصال' } });
-    tries.push(url + '=' + r.status);
-    if (r.status === 200 && /code/i.test(r.body)) {
-      N.ok(true, 'مسار دعوة جهة اتصال شغال: ' + url, r.body.slice(0, 160));
-      const list = await H.call('GET', '/api/invite-links', { cookie: ck });
-      N.ok(list.status === 200 && /01000000009|code/.test(list.body), 'الدعوة ظاهرة في القايمة', list.status);
-      N.done();
-      return;
-    }
-  }
-  N.ok(false, 'مفيش مسار بيعمل دعوة لجهة اتصال من التطبيق', tries.join(' · '));
-  const IV = require('../invites');
-  N.ok(typeof IV.create === 'function', 'وحدة الدعوات فيها create (بس مفيش مسار من التطبيق)', typeof IV.create);
+  const r = await H.call('POST', '/api/invite-links', { cookie: ck, body: { kind: 'client', phone: '01000000009', name: 'جهة اتصال' } });
+  N.ok(r.status === 200, 'مسار دعوة جهة اتصال موجود', r.status + ' ' + r.body.slice(0, 200));
+  const j = r.json || {};
+  N.ok(!!j.code, 'الرابط اتولد بكود', j.code);
+  N.ok(/^\/join\?c=/.test(String(j.url || '')), 'الرابط بيوصّل لصفحة الانضمام', j.url);
+  N.ok(String(j.phone || '') === '01000000009', 'الرقم اتسجل على الدعوة', j.phone);
+  const link = j.code ? H.D.db.prepare('SELECT * FROM invite_links WHERE code=?').get(String(j.code).toLowerCase()) : null;
+  N.ok(!!link && String(link.recipient || '') === '01000000009', 'الدعوة محفوظة برقم جهة الاتصال', link && link.recipient);
+  const bad = await H.call('POST', '/api/invite-links', { cookie: ck, body: { kind: 'client', phone: '12' } });
+  N.ok(bad.status === 400, 'رقم غلط بيترفض برسالة', bad.status + ' ' + bad.body.slice(0, 120));
+  const noOwner = H.sess(H.user('inv_sales', 'sales'));
+  const forb = await H.call('POST', '/api/invite-links', { cookie: noOwner, body: { kind: 'client', phone: '01000000010' } });
+  N.ok(forb.status === 403, 'غير المالك مابيعملش دعوات', forb.status);
   N.done();
 })();

@@ -40,7 +40,9 @@ const DEFAULT_INSURANCE_BASE = RD.DEFAULT_INSURANCE_BASE;
 const DEFAULT_CASES = {
   single:       { label: 'نقلة فردية',  admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_COMM_PCT, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all' },
   consolidated: { label: 'طلبات مجمعة', admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_COMM_PCT, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all' },
-  contract:     { label: 'عقد',         admin_pct: 0.00, comm_pct: 0.00, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all', admin_negotiable: true }
+  // CONTRACT-ADMIN-3PCT (قرار محمد ٢٨ ديسمبر عبر main): نفس القاعدة على العقد، مفيش استثناء —
+  // الإداري ٣٪ سطر فوق سعر العميل، والعمولة بتتحسب وتتخصم من مستحقات الناقل زي أي نقلة.
+  contract:     { label: 'عقد',         admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_COMM_PCT, agent_pct: DEFAULT_AGENT_PCT, admin_applies_to: 'all', admin_negotiable: true }
 };
 const CASE_KEYS = Object.keys(DEFAULT_CASES);
 function layerCfg() { return pricing().sales_layer || {}; }
@@ -532,13 +534,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const comm = commPct;
   const commInPrice = true, agentInPrice = r.agent_from === 'price';   // stacking اتشال: العمولة دايمًا جوه السعر
   let cost_budget, dizel_take;
-  if (r.key === 'contract') {
-    //     العقد = فرق لا نسبة (محمد، 2026-12-10): نصيب ديزل = رقم العقد − تكلفة المورد − الوكيل.
-    // أقصى تكلفة = رقم العقد − الوكيل، والوكيل دايمًا من الفرق.
-    const c = +cost > 0 ? +cost : null;
-    cost_budget = +(base - agent).toFixed(2);
-    dizel_take = c == null ? null : +(base - c - agent).toFixed(2);
-  } else {
+  {
     // الإداري مش بيتخصم من السعر (فوقه) — فميزانية العربية = السعر − العمولة − الوكيل (لو من السعر).
     cost_budget = +(base - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
     dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);

@@ -1778,6 +1778,23 @@ async function apiInner(req, res, url) {
     D.audit(uu.username, 'track_share_link', 'operations', o2.code, {});
     return send(res, 200, { url: '/w/' + L2.wtoken, op: o2.code }), true;
   }
+  if (p[0] === 'invite-links' && !p[1] && method === 'POST') {   // FEAT-CONTACT-INVITES: دعوة جهة اتصال من داخل التطبيق
+    const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
+    if (!require('./itperms').isOwner(u)) throw forbid('دعوات جهات الاتصال للمالك فقط');
+    const b = await readBody(req) || {};
+    const phone = String(b.phone || b.number || '').replace(/[^0-9+]/g, '').slice(0, 20);
+    if (phone.length < 7) throw bad('اكتب رقم جهة الاتصال (٧ أرقام على الأقل)');
+    const IV = require('./invites');
+    const kind = String(b.kind || 'client').trim();
+    if (!IV.KINDS_AR[kind]) throw bad('نوع الدعوة غير معروف — المقبول: ' + Object.keys(IV.KINDS_AR).join(' · '));
+    const name = String(b.name || '').trim().slice(0, 80) || ('دعوة ' + phone);
+    const camp = IV.create(name, kind, 1, u.username, b.days);
+    const link = (camp && (camp.links || [])[0]) || null;
+    if (!link) throw bad('تعذر إنشاء رابط الدعوة');
+    IV.setRecipient(link.code, phone);
+    try { D.audit(u.username, 'contact_invite', 'settings', link.code, { phone, kind }); } catch (e) { }
+    return send(res, 200, { ok: true, code: link.code, url: link.url, phone, kind, name, expires_at: link.expires_at || null }), true;
+  }
   if (p[0] === 'invite-links' && p[1] && p[2] === 'sent' && method === 'POST') {   // 2026-12-08: «علّم كمبعوت» — عدّاد الإرسال اليدوي
     const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
     if (!require('./itperms').isOwner(u)) throw forbid('حملات الدعوة للمالك فقط');
