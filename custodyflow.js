@@ -227,10 +227,25 @@ function writeAck(op, party, d) {
   return Object.assign({ id }, row);
 }
 
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): «خلي السواق يستلم عهده» — استلام العهدة صلاحية يوزّعها المالك.
+// عضو فريق بيسجّل استلام عهدة على نقلة لازم يكون عنده تفويض custody_receive (مرة واحدة أو دائم).
+// السواق نفسه وصاحب الحساب مش محتاجين تفويض.
+function custodyGate(byUser, opCode) {
+  const un = String(byUser || '').trim().toLowerCase();
+  if (!un) return;
+  let u = null;
+  try { u = D.db.prepare('SELECT * FROM users WHERE lower(username)=?').get(un) || null; } catch (e) { u = null; }
+  if (!u) return;
+  let p = {}; try { p = JSON.parse(u.perms || '{}') || {}; } catch (e) { p = {}; }
+  if (p.member !== true) return;   // صاحب الحساب أو حساب سواق — مش عضو فريق
+  require('./ownerdelegation').need(u, 'custody_receive', { trip: opCode, consume: true }, 'custody:' + String(opCode || ''));
+}
+
 // إقرار السواق: بيكتب نفس صف custody_confirms القديم (توافق خلفي) + صف في custody_acks
 function recordDriverAck(op, o) {
   o = o || {};
   const code = String(op || '').trim().toUpperCase();
+  custodyGate(o.by_user, code);
   const arr = arrival(code);
   const ack = writeAck(code, 'driver', {
     mode: 'electronic', signer_kind: 'driver', signer_name: o.name || o.by_user || null, signer_role: 'سائق',
@@ -283,6 +298,7 @@ function recordClientAck(op, o) {
 function recordDelegation(op, o) {
   o = o || {};
   const code = String(op || '').trim().toUpperCase();
+  custodyGate(o.by_user, code);
   const rows = custodyRows(code); if (!rows.length) throw err('مفيش سجل عهدة ساري على النقلة دي — سجّل العهدة الأول.');
   const name = String(o.name || '').trim(), role = String(o.role || '').trim();
   if (!name) throw err('اكتب اسم المفوَّض.');
@@ -433,6 +449,7 @@ module.exports = {
   DEFAULTS, MODES, SIGNERS, MODE_AR, SIGNER_AR, CUST_STAGES,
   ensure, cfg, arrival, custodyRows, sync, ensureRecord, ackOf, acksOf,
   recordDriverAck, recordClientAck, recordDelegation, voidAck,
-  gate, summary, route,
+  gate, summary, route, custodyGate,
 };
 try { ensure(); } catch (e) { console.error('custodyflow ensure: ' + (e && e.message)); }
+
