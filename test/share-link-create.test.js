@@ -45,5 +45,11 @@ const PB = require('../pubtrack');
 
   const foreign = await H.call('POST', '/api/share/manage', { cookie: ck, body: { operation: 'OP-NOT-MINE' } });
   N.ok(foreign.status === 404 || foreign.status === 400, 'نقلة مش موجودة/مش بتاعته مرفوضة', foreign.status + ' ' + foreign.body.slice(0, 120));
+  // ---- الربط في بوابة العميل ----
+  const fs = require('node:fs'), path = require('node:path');
+  const A = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  N.ok(/onclick: \(\) => shareLinkDialog\(\{ code: s\.code \}\)/.test(A), 'زرار لينك المشاركة مركّب على شاشة الرحلة في بوابة العميل');
+  N.ok(/shareLinkDialog\(row\)/.test(A) && /api\('share\/manage\?operation=/.test(A), 'الزرار بيستخدم نفس مسار share/manage (مش مسار جديد)');
+  N.ok(/api\('share\/manage', \{ method: 'POST', body: \{ operation: row\.code \} \}\)/.test(A), 'الإنشاء من الواجهة بيبعت رقم النقلة زي ما هو');
   N.done();
 })();
