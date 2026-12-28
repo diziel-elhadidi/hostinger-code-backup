@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 93640,
+   "ui": 93761,
    "enum": 1
   },
   "counts": {
-   "total": 19334,
+   "total": 19454,
    "error": 2185,
-   "ui": 16865,
+   "ui": 16985,
    "enum": 148
   }
  },
@@ -96861,6 +96861,606 @@
   "ui.93639": {
    "ar": "السعر بيتحدد إمتى؟",
    "en": "When is the price set?",
+   "src": "ui"
+  },
+  "ui.93641": {
+   "ar": "السعر بيتحسب من إيه",
+   "en": "What the price is calculated from",
+   "src": "ui"
+  },
+  "ui.93642": {
+   "ar": "السعر بيتعلن قبل التحرك، والعرض بيوصلك مكتوب بالسعر وشروطه ومدة صلاحيته.",
+   "en": "The price is announced before movement, and the offer reaches you in writing with its price, terms and validity period.",
+   "src": "ui"
+  },
+  "ui.93643": {
+   "ar": "السعر بيتغير بعد الاتفاق؟",
+   "en": "Does the price change after the agreement?",
+   "src": "ui"
+  },
+  "ui.93644": {
+   "ar": "السعر بيتقال قبل ما العربية تتحرك، ومفيش إضافة من غير موافقة مكتوبة.",
+   "en": "The price is stated before the vehicle moves, and nothing is added without written approval.",
+   "src": "ui"
+  },
+  "ui.93645": {
+   "ar": "السعر بيظهر إمتى؟",
+   "en": "When does the price appear?",
+   "src": "ui"
+  },
+  "ui.93646": {
+   "ar": "السعر عند الوزن الأساسي (${r2(cap)} طن)",
+   "en": "The price at the base weight (${r2(cap)} tons)",
+   "src": "ui"
+  },
+  "ui.93647": {
+   "ar": "السعر قبل التحرك، مش بعد التسليم",
+   "en": "The price before movement, not after delivery",
+   "src": "ui"
+  },
+  "ui.93648": {
+   "ar": "السعر لازم يكون أكبر من صفر",
+   "en": "The price must be greater than zero",
+   "src": "ui"
+  },
+  "ui.93649": {
+   "ar": "السعر والتفاصيل",
+   "en": "The price and the details",
+   "src": "ui"
+  },
+  "ui.93650": {
+   "ar": "السعر وشروطه ومدته بتوصلك مكتوب قبل أي تحرك — مفيش رقم شفوي.",
+   "en": "The price, its terms and its validity reach you in writing before any movement — no verbal figure.",
+   "src": "ui"
+  },
+  "ui.93651": {
+   "ar": "السلام عليكم {name}،\\n\\n...\\n\\n{me}",
+   "en": "Peace be upon you {name},\n\n...\n\n{me}",
+   "src": "ui"
+  },
+  "ui.93652": {
+   "ar": "السواق رفض الرحلة",
+   "en": "The driver rejected the trip",
+   "src": "ui"
+  },
+  "ui.93653": {
+   "ar": "السواق رفض رحلة",
+   "en": "The driver rejected a trip",
+   "src": "ui"
+  },
+  "ui.93654": {
+   "ar": "السواق قبل الرحلة",
+   "en": "The driver accepted the trip",
+   "src": "ui"
+  },
+  "ui.93655": {
+   "ar": "السواق مربوط بالعربية",
+   "en": "The driver is linked to the vehicle",
+   "src": "ui"
+  },
+  "ui.93656": {
+   "ar": "السوبر أدمن واحد فقط: «${cur[0]}» معلّم بالفعل، ومفيش إنشاء حساب مالك تاني",
+   "en": "Only one super admin: «${cur[0]}» is already marked, and no other owner account can be created",
+   "src": "ui"
+  },
+  "ui.93657": {
+   "ar": "السيارات: ${w.used} من ${w.need}",
+   "en": "Vehicles: ${w.used} of ${w.need}",
+   "src": "ui"
+  },
+  "ui.93658": {
+   "ar": "الشاحنات اللي لسه ما اتنفذتش (${c.left} × ${fmtNum(c.price)})",
+   "en": "Vehicles not yet executed (${c.left} × ${fmtNum(c.price)})",
+   "src": "ui"
+  },
+  "ui.93659": {
+   "ar": "الشاحنة ${full.truck} في عملية جارية أخرى",
+   "en": "Vehicle ${full.truck} is on another operation in progress",
+   "src": "ui"
+  },
+  "ui.93660": {
+   "ar": "الشاحنة ${truck ? truck.head_plate || truck.code : op.truck} من غير مقطورة",
+   "en": "Vehicle ${truck ? truck.head_plate || truck.code : op.truck} has no trailer",
+   "src": "ui"
+  },
+  "ui.93661": {
+   "ar": "الشاحنة في عملية جارية (${act[0].code})، أنهِها أولاً",
+   "en": "The vehicle is on an operation in progress (${act[0].code}), finish it first",
+   "src": "ui"
+  },
+  "ui.93662": {
+   "ar": "الشبكة قطعت. جرب تاني.",
+   "en": "The network dropped. Try again.",
+   "src": "ui"
+  },
+  "ui.93663": {
+   "ar": "الشحنة جوه حاوية، وبيتحدد نوعها ووزنها",
+   "en": "The shipment is inside a container, and its type and weight are set",
+   "src": "ui"
+  },
+  "ui.93664": {
+   "ar": "الشحنة من غير سائق",
+   "en": "The shipment has no driver",
+   "src": "ui"
+  },
+  "ui.93665": {
+   "ar": "الشريك المنقول منه غير موجود.",
+   "en": "The partner transferred from does not exist.",
+   "src": "ui"
+  },
+  "ui.93666": {
+   "ar": "الشريك المنقول منه والمنقول له واحد.",
+   "en": "The partner transferred from and the one transferred to are the same.",
+   "src": "ui"
+  },
+  "ui.93667": {
+   "ar": "الشريك غير موجود.",
+   "en": "The partner does not exist.",
+   "src": "ui"
+  },
+  "ui.93668": {
+   "ar": "الشريك لسه له حصة",
+   "en": "The partner still has a share",
+   "src": "ui"
+  },
+  "ui.93669": {
+   "ar": "الشهر اللي السحب منه (2026-11). سيبه فاضي لو السحب من رصيد متراكم.",
+   "en": "The month the withdrawal is from (2026-11). Leave it empty if the withdrawal is from accumulated balance.",
+   "src": "ui"
+  },
+  "ui.93670": {
+   "ar": "الشهر غير صحيح",
+   "en": "Invalid month",
+   "src": "ui"
+  },
+  "ui.93671": {
+   "ar": "الشهر لازم يكون بالشكل YYYY-MM",
+   "en": "The month must be in YYYY-MM form",
+   "src": "ui"
+  },
+  "ui.93672": {
+   "ar": "الصفحة رجّعت",
+   "en": "The page returned",
+   "src": "ui"
+  },
+  "ui.93673": {
+   "ar": "الصفحة مردّتش في الوقت",
+   "en": "The page did not respond in time",
+   "src": "ui"
+  },
+  "ui.93674": {
+   "ar": "الصفحة مش موجودة — ${brandT()}",
+   "en": "Page not found — ${brandT()}",
+   "src": "ui"
+  },
+  "ui.93675": {
+   "ar": "الصفحة مش موجودة — ديزل",
+   "en": "Page not found — Diziel",
+   "src": "ui"
+  },
+  "ui.93676": {
+   "ar": "الصفحة موجودة لكن لا نجد فيها اسم الشركة ولا رقم التليفون",
+   "en": "The page exists but we cannot find the company name or phone number on it",
+   "src": "ui"
+  },
+  "ui.93677": {
+   "ar": "الصوت غير مفعّل بعد — يُفتح بفلاج بعد قرار محمد",
+   "en": "Audio is not enabled yet — it opens by a flag after Mohamed's decision",
+   "src": "ui"
+  },
+  "ui.93678": {
+   "ar": "الصور المطلوبة: أمامي · خلفي · جانبي يمين · جانبي شمال · لوحة الأرقام.",
+   "en": "Required photos: front · rear · right side · left side · number plate.",
+   "src": "ui"
+  },
+  "ui.93679": {
+   "ar": "الصورة أكبر من 8 ميجا — صوّرها تاني بجودة أقل",
+   "en": "The image is larger than 8 MB — take it again at lower quality",
+   "src": "ui"
+  },
+  "ui.93680": {
+   "ar": "الصورة ماوصلتش",
+   "en": "The image did not arrive",
+   "src": "ui"
+  },
+  "ui.93681": {
+   "ar": "الصورة مبعوتة قبل كده",
+   "en": "The image was sent before",
+   "src": "ui"
+  },
+  "ui.93682": {
+   "ar": "الطباعة GET بس",
+   "en": "Printing is GET only",
+   "src": "ui"
+  },
+  "ui.93683": {
+   "ar": "الطرف ${full.party} ليس من أطراف العملية ${o.code}",
+   "en": "Party ${full.party} is not one of the parties of operation ${o.code}",
+   "src": "ui"
+  },
+  "ui.93684": {
+   "ar": "الطرف ${p.code} نوعه (${p.type}) ولا يناسب حساب ${KINDS[s.kind]}",
+   "en": "Party ${p.code} has type (${p.type}) which does not fit the account ${KINDS[s.kind]}",
+   "src": "ui"
+  },
+  "ui.93685": {
+   "ar": "الطرف مطابق — مفيش سبب للرفض. لو عندك سبب تاني سجّله كملاحظة.",
+   "en": "The party matches — there is no reason to reject. If you have another reason, record it as a note.",
+   "src": "ui"
+  },
+  "ui.93686": {
+   "ar": "الطلب #${id} اترفض${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.",
+   "en": "Request #${id} was rejected${b.note ? ': ' + String(b.note).slice(0, 120) : ''}.",
+   "src": "ui"
+  },
+  "ui.93687": {
+   "ar": "الطلب #${id} اتسحب.",
+   "en": "Request #${id} was withdrawn.",
+   "src": "ui"
+  },
+  "ui.93688": {
+   "ar": "الطلب #${id} اتوافق عليه لمدة ${hours} ساعة.",
+   "en": "Request #${id} was approved for ${hours} hours.",
+   "src": "ui"
+  },
+  "ui.93689": {
+   "ar": "الطلب ${f.code} ${f.status} ولا يقبل عروض أسعار",
+   "en": "Request ${f.code} is ${f.status} and does not accept quotes",
+   "src": "ui"
+  },
+  "ui.93690": {
+   "ar": "الطلب ${f.code} ما زال ينتظر موافقة الإدارة",
+   "en": "Request ${f.code} is still awaiting management approval",
+   "src": "ui"
+  },
+  "ui.93691": {
+   "ar": "الطلب أكبر من المسموح",
+   "en": "The request is larger than allowed",
+   "src": "ui"
+  },
+  "ui.93692": {
+   "ar": "الطلب اتقبل — استخدم «فك الربط»",
+   "en": "The request was accepted — use «unlink»",
+   "src": "ui"
+  },
+  "ui.93693": {
+   "ar": "الطلب اتقفل — الرد مش متاح",
+   "en": "The request is closed — the reply is not available",
+   "src": "ui"
+  },
+  "ui.93694": {
+   "ar": "الطلب انتهت صلاحيته. اضغط «دخول بالبصمة» تاني.",
+   "en": "The request expired. Press «sign in with biometrics» again.",
+   "src": "ui"
+  },
+  "ui.93695": {
+   "ar": "الطلب انتهت صلاحيته. اضغط «فعّل البصمة» تاني.",
+   "en": "The request expired. Press «enable biometrics» again.",
+   "src": "ui"
+  },
+  "ui.93696": {
+   "ar": "الطلب انتهى. لو لسه محتاج استرجاع، اتواصل من نفس محادثتك.",
+   "en": "The request expired. If you still need recovery, contact us from the same conversation.",
+   "src": "ui"
+  },
+  "ui.93697": {
+   "ar": "الطلب حُوّل إلى عقد — لا يمكن رفضه",
+   "en": "The request was converted into a contract — it cannot be rejected",
+   "src": "ui"
+  },
+  "ui.93698": {
+   "ar": "الطلب حُوّل إلى عقد بالفعل — لا يحتاج مراجعة",
+   "en": "The request was already converted into a contract — no review needed",
+   "src": "ui"
+  },
+  "ui.93699": {
+   "ar": "الطلب ده مش عليك",
+   "en": "This request is not yours",
+   "src": "ui"
+  },
+  "ui.93700": {
+   "ar": "الطلب غير مسموح",
+   "en": "The request is not allowed",
+   "src": "ui"
+  },
+  "ui.93701": {
+   "ar": "الطلب غير معتمد بعد — تلزم موافقة الإدارة قبل تحويله إلى أمر شغل.",
+   "en": "The request is not approved yet — management approval is needed before converting it into a work order.",
+   "src": "ui"
+  },
+  "ui.93702": {
+   "ar": "الطلب لسه قابل للتعديل مباشرة — عدّله من شاشة الطلب بدل ما تطلب تعديل.",
+   "en": "The request can still be edited directly — edit it from the request screen instead of requesting a change.",
+   "src": "ui"
+  },
+  "ui.93703": {
+   "ar": "الطلب مقفول — مفيش نشر عليه",
+   "en": "The request is closed — nothing can be published on it",
+   "src": "ui"
+  },
+  "ui.93704": {
+   "ar": "الطلبات ${L.length + U.length}",
+   "en": "Requests ${L.length + U.length}",
+   "src": "ui"
+  },
+  "ui.93705": {
+   "ar": "الطلبات كثيرة الآن. جرّب بعد قليل أو تواصل معنا على واتساب.",
+   "en": "There are many requests right now. Try again shortly or contact us on WhatsApp.",
+   "src": "ui"
+  },
+  "ui.93706": {
+   "ar": "الطلبات وأوامر الشغل (${rows.length})",
+   "en": "Requests and work orders (${rows.length})",
+   "src": "ui"
+  },
+  "ui.93707": {
+   "ar": "العامل (${name}): من اختيار واحد إلى 30 اختيار",
+   "en": "The worker (${name}): from one option to 30 options",
+   "src": "ui"
+  },
+  "ui.93708": {
+   "ar": "العجز في الشحنة مسجّل ومتابَع",
+   "en": "The shipment shortfall is recorded and followed up",
+   "src": "ui"
+  },
+  "ui.93709": {
+   "ar": "العجز والشكاوي والاقتراحات",
+   "en": "Shortfalls, complaints and suggestions",
+   "src": "ui"
+  },
+  "ui.93710": {
+   "ar": "العداد (${atKm}) أقل من آخر صيانة مسجلة (${last.at_km}) — راجع القراءة",
+   "en": "The odometer (${atKm}) is lower than the last recorded maintenance (${last.at_km}) — check the reading",
+   "src": "ui"
+  },
+  "ui.93711": {
+   "ar": "العدد ${L.length}",
+   "en": "Count ${L.length}",
+   "src": "ui"
+  },
+  "ui.93712": {
+   "ar": "العربيات على الطريق",
+   "en": "Vehicles on the road",
+   "src": "ui"
+  },
+  "ui.93713": {
+   "ar": "العربية اتسندت",
+   "en": "The vehicle was assigned",
+   "src": "ui"
+  },
+  "ui.93714": {
+   "ar": "العربية الحالية",
+   "en": "The current vehicle",
+   "src": "ui"
+  },
+  "ui.93715": {
+   "ar": "العربية غير معتمدة من الإدارة بعد.",
+   "en": "The vehicle is not approved by management yet.",
+   "src": "ui"
+  },
+  "ui.93716": {
+   "ar": "العربية وصلت المخزن ٣:١٠ م.",
+   "en": "The vehicle reached the warehouse at 3:10 PM.",
+   "src": "ui"
+  },
+  "ui.93717": {
+   "ar": "العرض ${f.code} ليس أمر شغل (حالته ${f.status || '—'})",
+   "en": "Offer ${f.code} is not a work order (its status is ${f.status || '—'})",
+   "src": "ui"
+  },
+  "ui.93718": {
+   "ar": "العرض ${of_.code} طلب ${of_.trucks_needed} شاحنة وتم فتح ${mine} عمليات بالفعل",
+   "en": "Offer ${of_.code} requested ${of_.trucks_needed} vehicles and ${mine} operations were already opened",
+   "src": "ui"
+  },
+  "ui.93719": {
+   "ar": "العرض أقل من التكلفة المتوقعة — اكتب سبب الاعتماد في الملاحظة",
+   "en": "The offer is below the expected cost — write the approval reason in the note",
+   "src": "ui"
+  },
+  "ui.93720": {
+   "ar": "العرض اتحجز لك. المورد لسه عنده فرصة يعتذر لحد ${fmtCairo(o.firm_at)}",
+   "en": "The offer was reserved for you. The supplier still has a chance to decline until ${fmtCairo(o.firm_at)}",
+   "src": "ui"
+  },
+  "ui.93721": {
+   "ar": "العرض المكتوب",
+   "en": "The written offer",
+   "src": "ui"
+  },
+  "ui.93722": {
+   "ar": "العرض صالح لحد",
+   "en": "The offer is valid until",
+   "src": "ui"
+  },
+  "ui.93723": {
+   "ar": "العرض على عميل محتمل — حوّله لعميل الأول، وبعدين اعمله عقد.",
+   "en": "The offer is on a prospect — convert it to a client first, then make it a contract.",
+   "src": "ui"
+  },
+  "ui.93724": {
+   "ar": "العرض لا يزال على عميل محتمل. حوّله إلى عميل أولًا، واربط العرض به.",
+   "en": "The offer is still on a prospect. Convert it to a client first and link the offer to them.",
+   "src": "ui"
+  },
+  "ui.93725": {
+   "ar": "العرض ما زال ينتظر موافقة الإدارة. بعد الموافقة يتحول إلى أمر شغل.",
+   "en": "The offer is still awaiting management approval. After approval it becomes a work order.",
+   "src": "ui"
+  },
+  "ui.93726": {
+   "ar": "العرض مالوش إجمالي محدد — كلّم المبيعات",
+   "en": "The offer has no fixed total — talk to sales",
+   "src": "ui"
+  },
+  "ui.93727": {
+   "ar": "العرض مش موجود",
+   "en": "The offer does not exist",
+   "src": "ui"
+  },
+  "ui.93728": {
+   "ar": "العروض بتوصل هنا",
+   "en": "Offers arrive here",
+   "src": "ui"
+  },
+  "ui.93729": {
+   "ar": "العروض في الفترة",
+   "en": "Offers in the period",
+   "src": "ui"
+  },
+  "ui.93730": {
+   "ar": "العطل مش على العربية دي",
+   "en": "The fault is not on this vehicle",
+   "src": "ui"
+  },
+  "ui.93731": {
+   "ar": "العطل ملغي بالفعل",
+   "en": "The fault is already cancelled",
+   "src": "ui"
+  },
+  "ui.93732": {
+   "ar": "العطلة بالساعات",
+   "en": "Idle time in hours",
+   "src": "ui"
+  },
+  "ui.93733": {
+   "ar": "العطلة والانتظار",
+   "en": "Idle time and waiting",
+   "src": "ui"
+  },
+  "ui.93734": {
+   "ar": "العطلة والانتظار بيتحسبوا إزاي؟",
+   "en": "How are idle time and waiting calculated?",
+   "src": "ui"
+  },
+  "ui.93735": {
+   "ar": "العطلة: البند ${id} مكرر",
+   "en": "Idle: item ${id} is duplicated",
+   "src": "ui"
+  },
+  "ui.93736": {
+   "ar": "العقد مرفوض — لن يُسعّر.",
+   "en": "The contract is rejected — it will not be priced.",
+   "src": "ui"
+  },
+  "ui.93737": {
+   "ar": "العقد مرفوض في المراجعة — مينفعش يتوقّع. راجعه من جديد أو سجّل عقد جديد.",
+   "en": "The contract was rejected in review — it cannot be signed. Review it again or record a new contract.",
+   "src": "ui"
+  },
+  "ui.93738": {
+   "ar": "العملاء المحتملون في الفترة",
+   "en": "Prospects in the period",
+   "src": "ui"
+  },
+  "ui.93739": {
+   "ar": "العمليات في الفترة",
+   "en": "Operations in the period",
+   "src": "ui"
+  },
+  "ui.93740": {
+   "ar": "العملية ${o.code} تخص العميل ${cl}",
+   "en": "Operation ${o.code} belongs to client ${cl}",
+   "src": "ui"
+  },
+  "ui.93741": {
+   "ar": "العملية ${o.code} ملغاة ولا تُسجَّل عليها حركات",
+   "en": "Operation ${o.code} is cancelled and no entries can be recorded on it",
+   "src": "ui"
+  },
+  "ui.93742": {
+   "ar": "العملية لا تزال في انتظار موافقة الإدارة",
+   "en": "The operation is still awaiting management approval",
+   "src": "ui"
+  },
+  "ui.93743": {
+   "ar": "العمولة المستحقة مش ممكن تكون سالبة",
+   "en": "The commission due cannot be negative",
+   "src": "ui"
+  },
+  "ui.93744": {
+   "ar": "العميل (ج.م)",
+   "en": "The client (EGP)",
+   "src": "ui"
+  },
+  "ui.93745": {
+   "ar": "العميل ${cl.name} (${cl.code}) مرفوض من الإدارة، ولا يمكن بدء التشغيل",
+   "en": "Client ${cl.name} (${cl.code}) is rejected by management, and operation cannot start",
+   "src": "ui"
+  },
+  "ui.93746": {
+   "ar": "العميل أصدر تصريح دخول رقم",
+   "en": "The client issued entry permit number",
+   "src": "ui"
+  },
+  "ui.93747": {
+   "ar": "العميل اختار عرض",
+   "en": "The client chose an offer",
+   "src": "ui"
+  },
+  "ui.93748": {
+   "ar": "العميل اعترض على كمية الرحلة",
+   "en": "The client objected to the trip quantity",
+   "src": "ui"
+  },
+  "ui.93749": {
+   "ar": "العميل اقترح سعر على عرضك",
+   "en": "The client proposed a price on your offer",
+   "src": "ui"
+  },
+  "ui.93750": {
+   "ar": "العميل المسجّل مش موجود في الأطراف",
+   "en": "The registered client is not found among the parties",
+   "src": "ui"
+  },
+  "ui.93751": {
+   "ar": "العميل فاوض على عرض",
+   "en": "The client negotiated on an offer",
+   "src": "ui"
+  },
+  "ui.93752": {
+   "ar": "العميل لسه ما رفعهوش",
+   "en": "The client has not uploaded it yet",
+   "src": "ui"
+  },
+  "ui.93753": {
+   "ar": "العميل ما ردش — الفرق محتاج قرار التشغيل",
+   "en": "The client did not reply — the difference needs an operations decision",
+   "src": "ui"
+  },
+  "ui.93754": {
+   "ar": "العهدة ${code} على النقلة ${row && row.operation || ''}: ${t}.",
+   "en": "Custody ${code} on trip ${row && row.operation || ''}: ${t}.",
+   "src": "ui"
+  },
+  "ui.93755": {
+   "ar": "الفترة ${days} يوم، والكمية (${full.qty} شهر) أكبر منها",
+   "en": "The period is ${days} days, and the quantity (${full.qty} months) is greater",
+   "src": "ui"
+  },
+  "ui.93756": {
+   "ar": "الفترة ${days} يوم، والكمية (${full.qty}) أكبر منها",
+   "en": "The period is ${days} days, and the quantity (${full.qty}) is greater",
+   "src": "ui"
+  },
+  "ui.93757": {
+   "ar": "الفترة بتبدأ قبل بدء تشغيل النقلة (${o.start_date})",
+   "en": "The period starts before the trip's start date (${o.start_date})",
+   "src": "ui"
+  },
+  "ui.93758": {
+   "ar": "الفترة بتعدّي تاريخ انتهاء الإيجار (${o.delivery_date})",
+   "en": "The period goes beyond the rental end date (${o.delivery_date})",
+   "src": "ui"
+  },
+  "ui.93759": {
+   "ar": "الفترة متداخلة مع الفاتورة ${clash.code} (${clash.from_date} ← ${clash.to_date})",
+   "en": "The period overlaps invoice ${clash.code} (${clash.from_date} ← ${clash.to_date})",
+   "src": "ui"
+  },
+  "ui.93760": {
+   "ar": "الفجوة (متوقع − مستحق)",
+   "en": "The gap (expected − due)",
    "src": "ui"
   }
  }
