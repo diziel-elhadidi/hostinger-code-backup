@@ -2688,6 +2688,20 @@ async function route(ctx) {
       }
 
       // ---- العميل يلغي طلبه: مجاني قبل ما تتفتح رحلة على الطلب. بعدها الإدارة بتحدد المستحق. ----
+      // ---- CLIENT-DATA-IMPORT (بند 2638): استيراد مرجعية بس — مفيش أوامر ولا نقلات ولا نقاط سابقة ----
+      if (p[1] === 'import' && p[2] === 'preview' && method === 'POST' && REQ_ACCT(x)) {
+        const b2 = b || {};
+        const rv = require('./clientimport').review(b2.kind, b2.rows || b2.csv || '');
+        return send(res, rv.ok ? 200 : 400, rv), true;
+      }
+      if (p[1] === 'import' && p[2] === 'commit' && method === 'POST' && REQ_ACCT(x)) {
+        const b3 = b || {};
+        const out = require('./clientimport').commit(party.code, b3.kind, b3.rows || b3.csv || '');
+        if (!out.ok) return send(res, 400, out), true;
+        // الملف المرفوض بيتنزّل بنفس الأسباب
+        const csv = require('./clientimport').rejectedCsv(out);
+        return send(res, 200, Object.assign({}, out, { rejected_csv: csv || null })), true;
+      }
       // ---- CLIENT-CALCULATOR (بند 2652): مسافة ووقت ومدى تقديري — مفيش تكلفة ولا هامش ولا معادلة للعميل ----
       if (p[1] === 'calc' && !p[2] && method === 'POST' && REQ_ACCT(x)) {
         const CE = require('./calcest');
@@ -3202,6 +3216,8 @@ async function route(ctx) {
       D.audit(u.username, 'contact_wa_open', 'operations', o.code, {});
       res.writeHead(302, { Location: href, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end();
     }
+    // 2638 CLIENT-DATA-IMPORT: أنواع الاستيراد المتاحة (مرجعية بس)
+    if (p[1] === 'import' && !p[2] && method === 'GET') { const _xi = context(u); if (!_xi) throw noParty(); if (!REQ_ACCT(_xi)) throw forbid('الاستيراد من حساب العميل أو الوكيل أو المالك فقط'); return send(res, 200, { kinds: require('./clientimport').kinds() }), true; }
     if (p[1] === 'shipment' && p[2]) { const s = oneShipment(u, p[2]); if (!s) throw nf('الرحلة غير موجودة'); return send(res, 200, s), true; }
     if (p[1] === 'order' && p[2]) { const o = orderView(u, p[2]); if (!o) throw nf('الطلب غير موجود'); return send(res, 200, o), true; }
     if (p[1] === 'team') { const x = context(u); if (!x) throw nf(); if (!x.perms.owner) throw forbid('إدارة موظفي المؤسسة للشخص المفوَّض فقط');
