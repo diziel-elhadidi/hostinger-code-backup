@@ -83,6 +83,8 @@ function create(opts) {
       indicative_min INTEGER, indicative_max INTEGER,
       share_token TEXT UNIQUE,
       locked INTEGER NOT NULL DEFAULT 0,
+      qty_total REAL, qty_trips INTEGER,
+      contractor_party TEXT, contractor_locked INTEGER NOT NULL DEFAULT 0,
       parent_id INTEGER,
       template_id INTEGER,
       created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
@@ -99,6 +101,8 @@ function create(opts) {
         ['est_price', 'REAL'], ['est_per_ton', 'REAL'], ['est_km', 'REAL'], ['est_cur', 'TEXT'], ['est_at', 'TEXT'], ['est_note', 'TEXT'],
         ['indicative_min', 'INTEGER'], ['indicative_max', 'INTEGER'],
         ['share_token', 'TEXT'], ['locked', 'INTEGER NOT NULL DEFAULT 0'], ['parent_id', 'INTEGER'], ['template_id', 'INTEGER'], ['created_by', 'TEXT'],
+        // CLIENT-TRANSPORT-PLAN-ENTITY: الكمية الإجمالية والنقلات والمقاول (تحديد ديزل)
+        ['qty_total', 'REAL'], ['qty_trips', 'INTEGER'], ['contractor_party', 'TEXT'], ['contractor_locked', 'INTEGER NOT NULL DEFAULT 0'],
       ];
       const have = new Set(db.prepare("SELECT name FROM pragma_table_info('transport_plans')").all().map((r) => r.name));
       const added = [];
@@ -125,6 +129,23 @@ function create(opts) {
       cargo_type TEXT NOT NULL, name TEXT NOT NULL, fields TEXT NOT NULL,
       active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, UNIQUE(cargo_type, name)
     )`);
+    // CLIENT-TRANSPORT-PLAN-ENTITY: الجدول الزمني (بيكتبه العميل) وجدول السداد (بتكتبه ديزل)
+    db.exec(`CREATE TABLE IF NOT EXISTS transport_plan_timeline (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL, seq INTEGER NOT NULL,
+      from_date TEXT NOT NULL, to_date TEXT NOT NULL,
+      trucks INTEGER NOT NULL DEFAULT 1, note TEXT,
+      created_by TEXT, created_at TEXT NOT NULL
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS ix_tptl_plan ON transport_plan_timeline(plan_id)');
+    db.exec(`CREATE TABLE IF NOT EXISTS transport_plan_schedule (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL, seq INTEGER NOT NULL,
+      due_date TEXT NOT NULL, amount REAL NOT NULL, cur TEXT NOT NULL DEFAULT 'EGP',
+      method TEXT, status TEXT NOT NULL DEFAULT 'مجدول', note TEXT,
+      paid_at TEXT, created_by TEXT, created_at TEXT NOT NULL
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS ix_tpsc_plan ON transport_plan_schedule(plan_id)');
     // كل طلب مسجل تحت خطته (UJ-PLAN-14): عمود على offers نفسه — مفيش جدول ربط موازي
     try {
       const cols = db.prepare("SELECT name FROM pragma_table_info('offers')").all().map((r) => r.name);
@@ -188,7 +209,7 @@ function create(opts) {
   }
 
   // ---------- الحفظ والقراءة ----------
-  const COLS = 'id,party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,indicative_min,indicative_max,share_token,locked,parent_id,template_id,created_by,created_at,updated_at';
+  const COLS = 'id,party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,indicative_min,indicative_max,share_token,locked,qty_total,qty_trips,contractor_party,contractor_locked,parent_id,template_id,created_by,created_at,updated_at';
 
   function rowOf(party, id) {
     return db.prepare(`SELECT ${COLS} FROM transport_plans WHERE id=? AND party_code=?`).get(Math.trunc(+id), String(party)) || null;
@@ -200,6 +221,89 @@ function create(opts) {
 
   function alertsOf(planId, onlyOpen) {
     try { return db.prepare('SELECT * FROM transport_plan_alerts WHERE plan_id=?' + (onlyOpen ? ' AND seen=0' : '') + ' ORDER BY id DESC LIMIT 40').all(planId); } catch (e) { return []; }
+  }
+
+  // ---------- CLIENT-TRANSPORT-PLAN-ENTITY: الجدول الزمني وجدول السداد والعدّاد ----------
+  function timelineOf(planId) {
+    try { return db.prepare('SELECT id,seq,from_date,to_date,trucks,note FROM transport_plan_timeline WHERE plan_id=? ORDER BY seq,id').all(planId); } catch (e) { return []; }
+  }
+
+  function scheduleOf(planId) {
+    try { return db.prepare('SELECT id,seq,due_date,amount,cur,method,status,note,paid_at FROM transport_plan_schedule WHERE plan_id=? ORDER BY seq,id').all(planId); } catch (e) { return []; }
+  }
+
+  // عدّاد الكمية: المنقول من طلبات الخطة نفسها (offers.plan_id) — مفيش جدول عدّاد موازي
+  const OFFER_DONE = ['منفذ', 'تم التسليم', 'مسلم', 'مكتمل'];
+  const OFFER_DEAD = ['ملغي', 'ملغاة', 'ملغى', 'مرفوض'];
+  function meterOf(r) {
+    let rows = [];
+    try { rows = db.prepare('SELECT code,tons,status FROM offers WHERE plan_id=?').all(r.id); } catch (e) { rows = []; }
+    let done = 0, open = 0, trips = 0;
+    for (const o of rows) {
+      const st = String(o.status || '').trim();
+      if (OFFER_DEAD.includes(st)) continue;
+      const t = Number(o.tons) || 0;
+      trips += 1;
+      if (OFFER_DONE.includes(st)) done += t; else open += t;
+    }
+    const total = r.qty_total == null ? null : +r.qty_total;
+    const used = r2(done + open);
+    return {
+      qty_total: total, qty_done: r2(done), qty_open: r2(open), qty_used: used,
+      qty_remaining: total == null ? null : r2(Math.max(0, total - used)),
+      pct: total ? Math.min(100, Math.round((used / total) * 100)) : null,
+      trips_done: trips, trips_total: r.qty_trips == null ? null : +r.qty_trips,
+    };
+  }
+
+  function addTimeline(party, id, input, by) {
+    const r = rowOf(party, id);
+    if (!r) { const e = new Error('الخطة غير موجودة'); e.status = 404; throw e; }
+    if (r.status === STATUS.CANCELLED) { const e = new Error('الخطة ملغاة'); e.status = 409; throw e; }
+    const b = input || {};
+    const from = isoDay(b.from_date), to = isoDay(b.to_date || b.from_date);
+    if (!isDay(from) || !isDay(to)) { const e = new Error('الجدول الزمني محتاج تواريخ بصيغة YYYY-MM-DD'); e.status = 400; throw e; }
+    if (to < from) { const e = new Error('نهاية الشريحة الزمنية قبل بدايتها'); e.status = 400; throw e; }
+    const trucks = Math.trunc(Number(b.trucks) || 0);
+    if (trucks < 1) { const e = new Error('عدد عربيات الشريحة لازم ١ على الأقل'); e.status = 400; throw e; }
+    const seq = (db.prepare('SELECT COALESCE(MAX(seq),0) s FROM transport_plan_timeline WHERE plan_id=?').get(r.id).s || 0) + 1;
+    db.prepare('INSERT INTO transport_plan_timeline (plan_id,seq,from_date,to_date,trucks,note,created_by,created_at) VALUES (?,?,?,?,?,?,?,?)')
+      .run(r.id, seq, from, to, trucks, String(b.note || '').trim().slice(0, 200) || null, by || null, now());
+    audit(by || null, 'plan_timeline_add', 'transport_plans', String(r.id), { seq, from, to, trucks });
+    return { ok: true, plan: view(rowOf(party, r.id), true) };
+  }
+
+  // جدول السداد بتكتبه ديزل (admin) — العميل بيقراه بس
+  function setSchedule(party, id, rows, by) {
+    const r = rowOf(party, id);
+    if (!r) { const e = new Error('الخطة غير موجودة'); e.status = 404; throw e; }
+    const list = Array.isArray(rows) ? rows : [];
+    const at = now();
+    const clean2 = [];
+    list.forEach((x, i) => {
+      const due = isoDay(x && x.due_date);
+      const amount = Number(x && x.amount);
+      if (!isDay(due)) { const e = new Error('صف السداد ' + (i + 1) + ': تاريخ الاستحقاق مطلوب YYYY-MM-DD'); e.status = 400; throw e; }
+      if (!isFinite(amount) || amount <= 0) { const e = new Error('صف السداد ' + (i + 1) + ': المبلغ لازم أكبر من صفر'); e.status = 400; throw e; }
+      clean2.push({ due, amount: r2(amount), cur: String((x && x.cur) || r.est_cur || 'EGP').slice(0, 8), method: String((x && x.method) || '').trim().slice(0, 40) || null, note: String((x && x.note) || '').trim().slice(0, 200) || null });
+    });
+    db.prepare('DELETE FROM transport_plan_schedule WHERE plan_id=?').run(r.id);
+    clean2.forEach((x, i) => db.prepare('INSERT INTO transport_plan_schedule (plan_id,seq,due_date,amount,cur,method,status,note,created_by,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .run(r.id, i + 1, x.due, x.amount, x.cur, x.method, 'مجدول', x.note, by || null, at));
+    audit(by || null, 'plan_schedule_set', 'transport_plans', String(r.id), { rows: clean2.length });
+    return { ok: true, schedule: scheduleOf(r.id) };
+  }
+
+  // المقاول: بتحدده ديزل، ويتقفل بعد أول تحديد — تغييره بيحتاج إصدار جديد
+  function setContractor(party, id, contractor, by) {
+    const r = rowOf(party, id);
+    if (!r) { const e = new Error('الخطة غير موجودة'); e.status = 404; throw e; }
+    if (r.contractor_locked) return { ok: false, status: 409, error: 'المقاول اتقفل بعد أول تحديد — التغيير بيحتاج إصدار جديد للخطة' };
+    const c = String(contractor || '').trim().slice(0, 60);
+    if (!c) { const e = new Error('كود المقاول مطلوب'); e.status = 400; throw e; }
+    db.prepare('UPDATE transport_plans SET contractor_party=?, contractor_locked=1, updated_at=? WHERE id=? AND party_code=?').run(c, now(), r.id, String(party));
+    audit(by || null, 'plan_contractor', 'transport_plans', String(r.id), { contractor: c });
+    return { ok: true, plan: view(rowOf(party, r.id), true) };
   }
 
   function view(r, withAlerts) {
@@ -217,6 +321,9 @@ function create(opts) {
       est_km: r.est_km == null ? null : +r.est_km, est_cur: r.est_cur || 'EGP', est_at: r.est_at || null, est_note: r.est_note || null,
       indicative_min: r.indicative_min == null ? null : +r.indicative_min, indicative_max: r.indicative_max == null ? null : +r.indicative_max,
       share_token: r.share_token || null, parent_id: r.parent_id || null, template_id: r.template_id || null,
+      qty_total: r.qty_total == null ? null : +r.qty_total, qty_trips: r.qty_trips == null ? null : +r.qty_trips,
+      contractor_party: r.contractor_party || null, contractor_locked: !!r.contractor_locked,
+      meter: meterOf(r), timeline: timelineOf(r.id), schedule: scheduleOf(r.id),
       created_by: r.created_by || null, created_at: r.created_at, updated_at: r.updated_at,
       uses: uses.length, last_offer: uses.length ? uses[uses.length - 1].offer : null,
       can_order: !r.locked && r.status !== STATUS.CANCELLED,
@@ -258,6 +365,15 @@ function create(opts) {
     if (out.pallets != null && (!isFinite(out.pallets) || out.pallets < 0)) { const e = new Error('عدد البالتات غلط'); e.status = 400; throw e; }
     const tc = input.trucks_count !== undefined ? input.trucks_count : b.trucks_count;
     out.trucks_count = Math.max(1, Math.trunc(Number(tc) || 1));
+    // CLIENT-TRANSPORT-PLAN-ENTITY: الكمية الإجمالية وعدد النقلات (الوحدة طن — نفس وحدة الموديول)
+    const qt = input.qty_total !== undefined ? input.qty_total : b.qty_total;
+    out.qty_total = qt === '' || qt == null ? null : Number(qt);
+    if (out.qty_total != null && (!isFinite(out.qty_total) || out.qty_total <= 0)) { const e = new Error('الكمية الإجمالية لازم رقم أكبر من صفر'); e.status = 400; throw e; }
+    if (out.qty_total != null && out.qty_total > 100000) { const e = new Error('الكمية الإجمالية أكبر من أي خطة — راجع الرقم'); e.status = 400; throw e; }
+    const qtr = input.qty_trips !== undefined ? input.qty_trips : b.qty_trips;
+    out.qty_trips = qtr === '' || qtr == null ? null : Math.trunc(Number(qtr));
+    if (out.qty_trips != null && (!isFinite(out.qty_trips) || out.qty_trips <= 0)) { const e = new Error('عدد النقلات لازم رقم صحيح أكبر من صفر'); e.status = 400; throw e; }
+    // contractor_party مش من إدخال العميل: بتحدده ديزل بـsetContractor — أي قيمة جاية من الطلب بتتجاهل
     out.frequency = input.frequency !== undefined ? s(input.frequency, 20) : (b.frequency || FREQ[0]);
     if (!FREQ.includes(out.frequency)) { const e = new Error('التكرار لازم واحد من: ' + FREQ.join(' / ')); e.status = 400; throw e; }
     const nd = input.next_date !== undefined ? input.next_date : b.next_date;
@@ -310,12 +426,13 @@ function create(opts) {
     const est = c.tons ? estimate(c) : { price: null, note: 'محتاج حمولة بالطن عشان يتسعّر' };
     const status = est.price > 0 ? STATUS.PRICED : STATUS.DRAFT;
     const info = db.prepare(`INSERT INTO transport_plans
-      (party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,indicative_min,indicative_max,locked,parent_id,template_id,created_by,created_at,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?)`)
+      (party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,indicative_min,indicative_max,locked,qty_total,qty_trips,contractor_party,contractor_locked,parent_id,template_id,created_by,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,NULL,0,?,?,?,?,?)`)
       .run(code, c.name, c.from_place, c.to_place, c.cargo_type || null, c.cargo || null, c.truck_type || null, c.tons, c.pallets, c.trucks_count,
         c.frequency, c.next_date, c.end_date, c.permit_req, c.permit_exp, c.notes || null, status,
         est.price == null ? null : est.price, est.per_ton == null ? null : est.per_ton, est.km == null ? null : est.km, est.cur || 'EGP', est.price ? at : null, est.note || null,
         est.indicative_min == null ? null : Math.round(est.indicative_min), est.indicative_max == null ? null : Math.round(est.indicative_max),
+        c.qty_total == null ? null : c.qty_total, c.qty_trips == null ? null : c.qty_trips,
         (input && input.parent_id) || null, (input && input.template_id) || null, by || null, at, at);
     const id = Number(info.lastInsertRowid);
     audit(by || null, 'plan_create', 'transport_plans', String(id), { party: code, from: c.from_place, to: c.to_place, price: est.price });
@@ -334,8 +451,9 @@ function create(opts) {
     assertNotBanned(c);
     const at = now();
     const est = c.tons ? estimate(c) : { price: null, note: 'محتاج حمولة بالطن عشان يتسعّر' };
-    db.prepare(`UPDATE transport_plans SET name=?,from_place=?,to_place=?,cargo_type=?,cargo=?,truck_type=?,tons=?,pallets=?,trucks_count=?,frequency=?,next_date=?,end_date=?,permit_req=?,permit_exp=?,notes=?,status=?,est_price=?,est_per_ton=?,est_km=?,est_cur=?,est_at=?,est_note=?,indicative_min=?,indicative_max=?,updated_at=? WHERE id=? AND party_code=?`)
+    db.prepare(`UPDATE transport_plans SET name=?,from_place=?,to_place=?,cargo_type=?,cargo=?,truck_type=?,tons=?,pallets=?,trucks_count=?,qty_total=?,qty_trips=?,frequency=?,next_date=?,end_date=?,permit_req=?,permit_exp=?,notes=?,status=?,est_price=?,est_per_ton=?,est_km=?,est_cur=?,est_at=?,est_note=?,indicative_min=?,indicative_max=?,updated_at=? WHERE id=? AND party_code=?`)
       .run(c.name, c.from_place, c.to_place, c.cargo_type || null, c.cargo || null, c.truck_type || null, c.tons, c.pallets, c.trucks_count,
+        c.qty_total == null ? null : c.qty_total, c.qty_trips == null ? null : c.qty_trips,
         c.frequency, c.next_date, c.end_date, c.permit_req, c.permit_exp, c.notes || null,
         est.price > 0 ? STATUS.PRICED : STATUS.DRAFT, est.price == null ? null : est.price, est.per_ton == null ? null : est.per_ton,
         est.km == null ? null : est.km, est.cur || 'EGP', est.price ? at : null, est.note || null,
@@ -720,6 +838,8 @@ function create(opts) {
     if (id && method === 'DELETE' && !act) return send(c.res, 200, removePlan(code, id, u.username)), true;
     if (id && method === 'POST' && act === 'copy') return send(c.res, 200, copyPlan(code, id, u.username, b || {})), true;
     if (id && method === 'POST' && act === 'order') return send(c.res, 200, orderPlan(code, id, b || {}, u.username)), true;
+    if (id && method === 'POST' && act === 'timeline') return send(c.res, 200, addTimeline(code, id, b || {}, u.username)), true;
+    if (id && method === 'POST' && act === 'schedule') { const e = new Error('مبالغ السداد بتتحدد من ديزل — العميل بيشوفها بس'); e.status = 403; throw e; }
     if (id && method === 'POST' && act === 'share') return send(c.res, 200, sharePlan(code, id, u.username)), true;
     if (id && method === 'POST' && act === 'unshare') return send(c.res, 200, unsharePlan(code, id, u.username)), true;
     if (id && method === 'POST' && act === 'contract') return send(c.res, 200, toContract(code, id, b || {}, u.username)), true;
@@ -737,6 +857,7 @@ function create(opts) {
     estimate, priceCheck, scanPrices, reminders, generateDue, nextDateOf,
     templates, seedTemplates, applyTemplate, suggest, analyze, checkRisks, marketFor,
     alertsOf, usesOf, raise, permitsOf, serve,
+    timelineOf, scheduleOf, addTimeline, setSchedule, setContractor, meterOf,
     FREQ, STATUS, DEFAULT_BANNED, PERMIT_REQS, REMIND_DAYS, PRICE_ALERT_PCT, MAX_PLANS,
   };
 }
