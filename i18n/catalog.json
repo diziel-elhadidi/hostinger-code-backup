@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93312,
+   "ui": 93315,
    "enum": 1
   },
   "counts": {
-   "total": 18913,
+   "total": 18916,
    "error": 2084,
-   "ui": 16545,
+   "ui": 16548,
    "enum": 148
   }
  },
@@ -94756,6 +94756,21 @@
   "ui.93311": {
    "ar": "مفيش موافقة تأخير على الطلب ",
    "en": "There is no deferral approval on offer ",
+   "src": "ui"
+  },
+  "ui.93312": {
+   "ar": "اكتب رقم الطلب.",
+   "en": "Write the offer number.",
+   "src": "ui"
+  },
+  "ui.93313": {
+   "ar": "استخدم GET أو POST.",
+   "en": "Use GET or POST.",
+   "src": "ui"
+  },
+  "ui.93314": {
+   "ar": "action لازم تكون open/cancel/extend/cover.",
+   "en": "action must be open, cancel, extend or cover.",
    "src": "ui"
   }
  }

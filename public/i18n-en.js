@@ -18725,5 +18725,8 @@ window.I18N_EN={
   "موديول موافقة الآجل مش محمّل":"The deferred-payment approval module is not loaded",
   "تهيئة جدول موافقة الآجل فشلت: ":"Setting up the deferred-payment approval table failed: ",
   "قراءة موافقة الآجل فشلت: ":"Reading the deferred-payment approval failed: ",
-  "مفيش موافقة تأخير على الطلب ":"There is no deferral approval on offer "
+  "مفيش موافقة تأخير على الطلب ":"There is no deferral approval on offer ",
+  "اكتب رقم الطلب.":"Write the offer number.",
+  "استخدم GET أو POST.":"Use GET or POST.",
+  "action لازم تكون open/cancel/extend/cover.":"action must be open, cancel, extend or cover."
 };
