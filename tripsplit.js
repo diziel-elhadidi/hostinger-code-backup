@@ -44,6 +44,8 @@ function ensure() {
   // COMMISSION-PER-ORDER-OVERRIDE (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦): أساس العمولة يتعدل على النقلة كمان،
   // فوق أساس الإعدادات. العمود بيتضاف للجداول اللي اتعملت قبل كده (ALTER آمن ومش بيمسح أي صف).
   try { const cols = new Set(D.db.prepare('PRAGMA table_info(op_split)').all().map((c) => c.name)); if (!cols.has('commission_base')) D.db.exec('ALTER TABLE op_split ADD COLUMN commission_base TEXT'); } catch (e) { console.error('tripsplit ensure commission_base:', e && e.message); }
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): مبلغ ديزل المستهدف بالجنيه بيتجمّد وقت اتفاق السعر — قاعدة التفاوض بتمنع نزوله
+  try { const cols2 = new Set(D.db.prepare('PRAGMA table_info(op_split)').all().map((c) => c.name)); if (!cols2.has('commission_target')) D.db.exec('ALTER TABLE op_split ADD COLUMN commission_target REAL'); } catch (e) { console.error('tripsplit ensure commission_target:', e && e.message); }
   ready = true;
 }
 
@@ -130,9 +132,12 @@ function freezeRates(operation, opts) {
   if (ex) return { ok: true, skipped: 'exists' };
   const c = cfg();
   const why = o.by ? ('اتفاق سعر — ' + String(o.by).slice(0, 60)) : 'اتفاق سعر';
-  D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_commission_pct, reason, set_by, set_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at')
-    .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, c.agent_commission_pct, why, String(o.by || 'system').slice(0, 60), new Date().toISOString());
-  return { ok: true, frozen: { admin_fee_pct: c.admin_fee_pct, diesel_margin_pct: c.diesel_margin_pct, agent_commission_pct: c.agent_commission_pct } };
+  // مبلغ ديزل المستهدف = السعر المتفق عليه وقت التجميد × النسبة. ده اللي بيتثبت؛ النسبة اللي بتتحرك بعد كده.
+  const _priceAt = +(Number(op.agreed_price) > 0 ? Number(op.agreed_price) : Number(op.c_rate) > 0 ? Number(op.c_rate) : 0);
+  const _target = _priceAt > 0 ? +(_priceAt * c.diesel_margin_pct).toFixed(2) : null;
+  D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_commission_pct, commission_target, reason, set_by, set_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, commission_target=excluded.commission_target, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at')
+    .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, c.agent_commission_pct, _target, why, String(o.by || 'system').slice(0, 60), new Date().toISOString());
+  return { ok: true, frozen: { admin_fee_pct: c.admin_fee_pct, diesel_margin_pct: c.diesel_margin_pct, agent_commission_pct: c.agent_commission_pct, commission_target: _target } };
 }
 
 function overrideOf(operation) {
@@ -150,6 +155,8 @@ function resolve(operation) {
   // أساس العمولة: تجاوز النقلة (لو متسجل وقيمة معروفة) > إعداد المالك في شاشة الإعدادات
   const _ovBase = ov && ov.commission_base != null ? String(ov.commission_base) : '';
   out.basis = PL.COMMISSION_BASES.includes(_ovBase) ? _ovBase : PL.commissionBaseCfg();
+  // مبلغ ديزل المستهدف المتجمّد (قاعدة التفاوض) — بيتقرا بس في حساب العمولة، ومش بيظهر في أي شاشة للمالك
+  out.commission_target = ov && ov.commission_target != null ? +ov.commission_target : null;
   out.basis_source = PL.COMMISSION_BASES.includes(_ovBase) ? 'trip' : 'settings';
   if (ov) out.override = { reason: ov.reason || null, set_by: ov.set_by || null, set_at: ov.set_at || null, commission_base: ov.commission_base || null };
   return out;

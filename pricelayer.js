@@ -74,7 +74,7 @@ function commissionBaseCfg() {
     const v = String((D.getSettings() || {}).commission_base || '').trim();
     if (COMMISSION_BASES.includes(v)) return v;
   } catch (e) { /* الافتراضي */ }
-  return 'supplier';   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): الافتراضي سعر المورد
+  return 'client';   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): الأساس = سعر العميل المتفق قبل الضريبة
 }
 // نسبة العمولة الافتراضية من إعداد المالك — null = مش متسجلة (نرجع لسلسلة الحالة/الافتراضي زي ما كانت)
 function settingsCommissionPct() {

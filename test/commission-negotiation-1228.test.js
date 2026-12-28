@@ -1,0 +1,66 @@
+'use strict';
+// ============================================================================
+// commission-negotiation-1228 — قرار محمد ٢٨ ديسمبر ٢٠٢٦ (عبر main):
+//   «٧٪ مخصوم من السعر اللي تم الاتفاق فيه مع العميل. ولو العميل بيتتفاوض مع المالك النسبة تزيد
+//    تلقائيا بدون معرفة المالك.»
+// القواعد اللي بيتحقق منها الملف:
+//   ١) أساس العمولة = سعر العميل المتفق قبل الضريبة (مش سعر المورد).
+//   ٢) العمولة بتتخصم من السعر المتفق، والسعر نفسه ما بيتغيّرش.
+//   ٣) مفيش سعر متفق ⇒ gross-up: سعر العميل = (المورد + الإضافات + الإداري) ÷ (١ − النسبة).
+//   ٤) التفاوض: مبلغ ديزل المطلق بيتجمّد وقت اتفاق السعر؛ لو السعر نزل، النسبة تزيد والمبلغ ما ينزلش،
+//      والمالك بياخد سعر المورد بالظبط ومش بيشوف النسبة.
+//   node test/commission-negotiation-1228.test.js
+// ============================================================================
+const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const ROOT = path.join(__dirname, '..');
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { pass++; console.log('✓ ' + l); } };
+const r2 = (v) => Math.round((+v + Number.EPSILON) * 100) / 100;
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dz-neg-'));
+process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
+try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
+try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
+
+const D = require(path.join(ROOT, 'db'));
+const CP = require(path.join(ROOT, 'clientprice'));
+const TS = require(path.join(ROOT, 'tripsplit'));
+const K = require(path.join(ROOT, 'compute'));
+
+// ١) gross-up على مثال محمد بالحرف: مورد ٤٩٬٥٠٠ + إداري ٣٪ = ٥٠٬٩٨٥ ⇒ سعر العميل ٥٤٬٨٢٢٫٥٨ وعمولة ٣٬٨٣٧٫٥٨
+const g = CP.buildPrice({ supplier_price: 49500 }, { operation: 'NEG-G', client: 'CL-G' });
+ok(g.source === 'components', '١) مفيش سعر متفق ⇒ المسار components', g.source);
+ok(r2(g.client_price) === 54822.58, '١) سعر العميل = (٤٩٬٥٠٠ + إداري ١٬٤٨٥) ÷ ٠٫٩٣ = ٥٤٬٨٢٢٫٥٨', g.client_price);
+ok(r2(g.commission) === 3837.58, '١) العمولة = ٧٪ × ٥٤٬٨٢٢٫٥٨ = ٣٬٨٣٧٫٥٨', g.commission);
+ok(r2(g.admin) === 0 && g.admin_included_in_price === true, '١) الإداري جوّه الـgross-up (مفيش سطر زيادة)', { a: g.admin, inc: g.admin_included_in_price });
+
+// ٢) سعر متفق مسجّل: مقدّس، والعمولة بتتخصم منه
+const a = CP.buildPrice({ supplier_price: 48000, agreed_price: 60000 }, { operation: 'NEG-A', client: 'CL-A' });
+ok(a.source === 'agreed_offer', '٢) السعر المتفق مسجّل كـagreed_offer', a.source);
+ok(r2(a.client_price) === 60000, '٢) سعر العميل = السعر المتفق ٦٠٬٠٠٠ بالحرف', a.client_price);
+ok(r2(a.commission) === 4200, '٢) العمولة ٧٪ × ٦٠٬٠٠٠ = ٤٬٢٠٠ — مخصومة من السعر مش مضافة عليه', a.commission);
+ok(r2(a.owner_take) === 48000, '٢) المالك بياخد سعر المورد ٤٨٬٠٠٠ بالظبط', a.owner_take);
+
+// ٣) قاعدة التفاوض: تجميد مبلغ ديزل وقت اتفاق السعر، والنسبة تزيد لو السعر نزل
+const code = 'NEG-OP-1';
+D.db.prepare('INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_rate,tons,c_cur,s_cur,calc,qty_plan,agreed_price,ins_price,c_vat,c_class,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)')
+  .run(code, 'جاري التنفيذ', '2026-12-28', 60000, 48000, 30, 'جنيه', 'جنيه', 'بالنقلة (مبلغ مقطوع)', 1, 60000, 0, 'لا', 'مقاول');
+D.bump();
+const fr = TS.freezeRates(code, { by: 'elhadidi' });
+ok(fr.ok && r2(fr.frozen.commission_target) === 4200, '٣) وقت اتفاق السعر اتجمّد مبلغ ديزل = ٤٬٢٠٠', fr.frozen);
+const c1 = K.computeAll().maps.ops.get(code);
+ok(r2(c1.commission_amt) === 4200 && r2(c1.client_price) === 60000, '٣) قبل التفاوض: عمولة ٤٬٢٠٠ على سعر ٦٠٬٠٠٠', { c: c1.commission_amt, p: c1.client_price });
+// العميل فاصل: السعر نزل لـ٥٥٬٠٠٠
+D.db.prepare('UPDATE operations SET agreed_price=55000, c_rate=55000 WHERE code=?').run(code); D.bump();
+const c2 = K.computeAll().maps.ops.get(code);
+ok(r2(c2.client_price) === 55000, '٣) السعر الجديد للعميل ٥٥٬٠٠٠ زي ما اتفق', c2.client_price);
+ok(r2(c2.commission_amt) === 4200, '٣) مبلغ ديزل ما نزلش: لسه ٤٬٢٠٠ (النسبة زادت)', c2.commission_amt);
+ok(r2(c2.commission_pct_eff) > 0.07, '٣) النسبة الفعلية زادت فوق ٧٪', c2.commission_pct_eff);
+ok(r2(c2.truck_take) === 48000, '٣) المالك لسه بياخد سعر المورد ٤٨٬٠٠٠ — مفيش أي أثر عليه', c2.truck_take);
+
+// ٤) المالك مش بيشوف النسبة: كود كشف المالك/البوابة مابيقراش نسبة عمولة ديزل
+const pd = fs.readFileSync(path.join(ROOT, 'partnerdesk.js'), 'utf8');
+ok(!/diesel_margin_pct|commission_pct|settingsCommissionPct/.test(pd), '٤) كشف المالك مابيعرضش نسبة عمولة ديزل ولا زيادتها', null);
+
+console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
+fs.rmSync(DIR, { recursive: true, force: true });
+process.exit(fail ? 1 : 0);
