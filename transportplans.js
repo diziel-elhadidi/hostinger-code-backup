@@ -531,6 +531,12 @@ function create(opts) {
     const b = input || {};
     const tons = Number(b.tons) > 0 ? Number(b.tons) : (r.tons != null ? +r.tons : null);
     const trucks = Math.max(1, Math.trunc(Number(b.trucks_needed) || Number(r.trucks_count) || 1));
+    // CLIENT-TRANSPORT-PLAN-QUANTITY-METER: ممنوع طلب يعدي الكمية الإجمالية للخطة
+    if (standing) {
+      const m = meterOf(r);
+      const want = Number(tons) || 0;
+      if (m.qty_remaining != null && want > m.qty_remaining + TOL) { const e = new Error('الكمية المطلوبة أكبر من باقي الخطة — الباقي ' + m.qty_remaining + ' طن'); e.status = 409; throw e; }
+    }
     if (tons != null && r.tons != null && Math.abs(tons - r.tons) > TOL) { const e = new Error('الحمولة مختلفة عن الخطة — عدّل الخطة الأول عشان الطلب يفضل مربوط بخطته'); e.status = 400; throw e; }
     const note = 'من خطة نقل #' + r.id + (r.est_price ? ' — سعر تقديري ' + r.est_price + ' ' + (r.est_cur || 'EGP') : '');
     const row = {
