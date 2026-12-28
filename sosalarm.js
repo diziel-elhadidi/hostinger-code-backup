@@ -39,7 +39,8 @@ function text(r, stage, extra) {
 // opts: { alerts, extra, dedupe_minutes }
 function send(r, stage, opts) {
   const o = opts || {};
-  if (!r || r.is_test) return { sent: false, reason: 'test' };
+  // IS-TEST-TRUTHINESS: العلامة نص «0.0» و`!!'0.0'` = true ⇒ كان إنذار حقيقي بيتلغي كأنه اختبار
+  if (!r || require('./db').isTestVal(r.is_test)) return { sent: false, reason: 'test' };
   const t = text(r, stage, o.extra);
   const alerts = o.alerts || require('./monitor/alert');
   const p = alerts.send({

@@ -24,7 +24,9 @@ ok(/custodyack'\)\.bothOk\(_caRow\)/.test(block), 'شرط custodyack.bothOk لس
 ok(/missingSide\(_caRow\)/.test(block), 'وبيحسب الناقص بـmissingSide (عشان يبان في اللوج)');
 
 // ٢) مابيرميش — warn
-const branch = block.slice(block.indexOf('bothOk'), block.indexOf("require('./paygate').guardMove"));
+// ٢٨ ديسمبر ٢٠٢٦: القطعة القديمة كانت بتقف عند بوابة المقدم، وبقت تشمل بوابة اتفاق الأرقام
+// (TRIP-AGREE-GATE) اللي بترمي فعلًا — فالفحص بقى بيقيس حاجة مش بتاعته. بنقف عند بوابة العهدة نفسها.
+const branch = block.slice(block.indexOf('bothOk'), block.indexOf('CF.gate(cur.code)'));
 ok(!/throw _e;/.test(branch), 'الفرع مابيرميش خطأ (مفيش throw) — مابيمنعش التحويل');
 
 // ٣) بيسجّل في اللوج باسم واضح

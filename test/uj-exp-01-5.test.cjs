@@ -20,21 +20,27 @@ console.log('== المسار الورقي ==');
 setS('custody_client_ack_mode', 'both');
 const s2 = H.seed(D);
 H.seedCustody(D, s2);
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد: الإقرار الإلكتروني هو الأساس): الورقي بقى بطلب مسجّل من العميل.
+CF.requestPaper(s2.op, { requested_by: 'مسؤول العميل', source: 'portal' });
 let threw = null;
 try { CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول العميل', by_user: 'ops1' }); } catch (e) { threw = e; }
 t.ok('الورقي من غير رقم مستند أو صورة مرفوض', !!threw && /رقم المستند|صورة/.test(threw.message), threw && threw.message);
 const paper = CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول العميل', doc_no: 'DOC-12', by_user: 'ops1' });
 t.ok('الورقي برقم المستند بيتسجل', paper.mode === 'paper' && paper.doc_no === 'DOC-12');
 
-console.log('== الإعدادات بتقفل المسار ==');
+console.log('== الإعداد مايقفلش الإلكتروني، والورقي بطلب العميل ==');
+// (بديل الفحصين القديمين «الإعدادات بتقفل المسار»: مفتاح الإعداد مش هو الحاكم — طلب العميل هو الحاكم)
 setS('custody_client_ack_mode', 'paper');
 threw = null;
 try { CF.recordClientAck(s2.op, { mode: 'electronic', signer_kind: 'client', signer_name: 'مسؤول العميل', by_user: 'client1' }); } catch (e) { threw = e; }
-t.ok('لما الإعدادات تبقى «ورقي»: الإلكتروني مرفوض', !!threw && /ورقي/.test(threw.message), threw && threw.message);
+t.ok('الإقرار الإلكتروني بيتسجل مهما كان الإعداد (هو الأساس)', !threw, threw && threw.message);
 setS('custody_client_ack_mode', 'electronic');
-threw = null;
-try { CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول العميل', doc_no: 'DOC-13', by_user: 'ops1' }); } catch (e) { threw = e; }
-t.ok('ولما تبقى «إلكتروني»: الورقي مرفوض', !!threw && /إلكتروني/.test(threw.message), threw && threw.message);
+const paper2 = CF.recordClientAck(s2.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول العميل', doc_no: 'DOC-13', by_user: 'ops1' });
+t.ok('والورقي بيتسجل ولو الإعداد «إلكتروني» — بطلب العميل المسجّل', !!paper2 && paper2.mode === 'paper', JSON.stringify(paper2 && paper2.mode));
+const s3 = H.seed(D); H.seedCustody(D, s3); CF.recordDriverAck(s3.op, { name: 'سواق تجربة', by_user: 'driver1' });
+let threw3 = null;
+try { CF.recordClientAck(s3.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول العميل', doc_no: 'DOC-15', by_user: 'ops1' }); } catch (e) { threw3 = e; }
+t.ok('ومن غير طلب: الورقي مرفوض في أي إعداد', !!threw3 && /ورقي/.test(threw3.message), threw3 && threw3.message);
 
 console.log('== الإقرار القديم بيتحفظ ملغي مش بيتمسح ==');
 setS('custody_client_ack_mode', 'both');

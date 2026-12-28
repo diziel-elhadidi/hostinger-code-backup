@@ -58,7 +58,7 @@ function attach({ trip, tractor, trailer, note, user, ip }) {
     AL.log({ action: 'trip_combination_detach', entity: 'trip_combination', entity_id: String(cur.id), before: { trip: cur.trip, tractor: cur.tractor, trailer: cur.trailer || null, attached_at: cur.attached_at }, after: { detached_at: at }, detail: 'فك تلقائي قبل تشكيلة جديدة', username: user.username, role: user.role, surface: 'app', ip: ip || '-', request_id: 'tc-' + cur.id });
     closed = cur.id;
   }
-  const isT = (t.is_test ? 1 : 0);
+  const isT = (D.isTestVal(t.is_test) ? 1 : 0);   // IS-TEST-TRUTHINESS: operations.is_test نص «0.0» و!!'0.0' = true
   const id = Number(D.db.prepare(`INSERT INTO trip_combination(trip,tractor,trailer,attached_at,attached_by,note,created_at,created_by,is_test)
     VALUES(?,?,?,?,?,?,?,?,?)`).run(String(trip), String(tractor), trailer ? String(trailer) : null, at, user.username, String(note || '').slice(0, 200) || null, at, user.username, isT).lastInsertRowid);
   AL.log({ action: 'trip_combination_attach', entity: 'trip_combination', entity_id: String(id), before: closed ? { closed: closed } : null, after: { trip: String(trip), tractor: String(tractor), trailer: trailer ? String(trailer) : null, attached_at: at }, detail: 'ربط تشكيلة (' + perm.as + ')', username: user.username, role: user.role, surface: 'app', ip: ip || '-', request_id: 'tc-' + id });
