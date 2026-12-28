@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:16:35.786Z",
+ "generated_at": "2026-12-28T16:17:58.464Z",
  "files": 81,
- "distinct_arabic_strings": 13691,
- "complete": 11886,
- "split": 1805,
+ "distinct_arabic_strings": 13692,
+ "complete": 11892,
+ "split": 1800,
  "by_kind": {
-  "lead_punct": 392,
-  "trail_space": 1350,
+  "lead_punct": 391,
+  "trail_space": 1346,
   "trail_punct": 63
  },
  "entries": [
@@ -2976,18 +2976,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 6001,
-   "kind": "trail_space",
-   "text": "المتصفح رفض اختيار المجلد: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6001,
-   "kind": "lead_punct",
-   "text": ". إذا اخترت مجلد النظام (مثل Desktop أو Documents) فاختر مجلداً فرعياً بداخله."
-  },
-  {
-   "file": "public/app.js",
    "line": 6011,
    "kind": "trail_space",
    "text": "المكان الحالي: "
@@ -2995,20 +2983,8 @@
   {
    "file": "public/app.js",
    "line": 6011,
-   "kind": "trail_space",
-   "text": "تعذر إنشاء المجلد: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6011,
    "kind": "lead_punct",
    "text": "+ مجلد جديد هنا"
-  },
-  {
-   "file": "public/app.js",
-   "line": 6021,
-   "kind": "trail_space",
-   "text": "كلمة السر ضعيفة: "
   },
   {
    "file": "public/app.js",
@@ -3021,12 +2997,6 @@
    "line": 6032,
    "kind": "lead_punct",
    "text": ". لم تُعمل نسخة جديدة لأن محتوى النظام لم يتغيّر منذ ذلك الحين."
-  },
-  {
-   "file": "public/app.js",
-   "line": 6042,
-   "kind": "trail_space",
-   "text": "الهاش مطابق للسيرفر "
   },
   {
    "file": "public/app.js",
@@ -3057,30 +3027,6 @@
    "line": 6051,
    "kind": "trail_space",
    "text": "كلمة السر ما اتحفظتش في أي مكان. "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6062,
-   "kind": "trail_space",
-   "text": "المرحلة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6073,
-   "kind": "trail_space",
-   "text": "البنود: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6073,
-   "kind": "trail_space",
-   "text": " · متوسط الأولوية: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6073,
-   "kind": "trail_space",
-   "text": " · آخر تعديل: "
   },
   {
    "file": "public/app.js",
@@ -3240,6 +3186,12 @@
   },
   {
    "file": "public/app.js",
+   "line": 6265,
+   "kind": "trail_space",
+   "text": "المرحلة "
+  },
+  {
+   "file": "public/app.js",
    "line": 6279,
    "kind": "trail_punct",
    "text": "${g[1]} — ${gt.n} بند · خلص ${gt.done} من ${gt.live} (${gt.pctDone}%) · متوسط ${gt.pctAvg}%"
@@ -3333,6 +3285,24 @@
    "line": 6334,
    "kind": "trail_space",
    "text": " • البنود المنفذة بدون إثبات: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 6380,
+   "kind": "trail_space",
+   "text": "البنود: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 6380,
+   "kind": "trail_space",
+   "text": " · متوسط الأولوية: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 6380,
+   "kind": "trail_space",
+   "text": " · آخر تعديل: "
   },
   {
    "file": "public/app.js",
