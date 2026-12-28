@@ -747,3 +747,5 @@ function kaDiscount(volumeEgp, tiers) {
   return { pct: hit ? hit.pct : 0, tier: hit, tiers: list, note: hit ? `حجم ${v.toLocaleString('en-US')} ج.م → شريحة من ${hit.from_egp.toLocaleString('en-US')} بخصم ${hit.pct}%` : 'الحجم أقل من أول شريحة — مفيش خصم' };
 }
 module.exports = { get, defaults, clean, quote, distance, resolve, placeNames, publicOptions, publicQuote, capacityOf, costFloor, demurrageOf, demurrageTerms, demurrageDefaultsText, dtRuleFor, PLACES, ROUND_STEPS, roundMoney, limits, routeAllowed, ROUTE_LIMITS, kaVolumeTiers, kaDiscount };
+
+require('./pricinglimits').install(module.exports);

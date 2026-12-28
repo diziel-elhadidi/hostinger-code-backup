@@ -176,10 +176,12 @@ function decideOwner(u, partyCode, opCode, ok, note) {
   const auth = approveAuthority(u, partyCode, o.truck);   // UJ-SEC-PARTYROLES: مالك العربية أو مسؤول التشغيل اللي عيّنه، وعلى عربيته هو بس
   if (!auth.ok) throw err(auth.code === 'company' ? 400 : 403, auth.why);
   const st = stateOf(o);
+  require('./assignmentgates').need(o, 'owner');   // ASSIGNMENT-GATES: owner needs client first
   if (st !== 'pending_owner') throw err(400, st === 'pending_driver' || st === 'accepted' ? 'الرحلة عدّت مرحلة موافقة المالك' : 'الرحلة ' + label(st));
   const why = String(note || '').trim().slice(0, 300);
   if (!ok && !why) throw err(400, 'اكتب سبب الرفض');
   const at = D.now(), by = u.name || u.username || 'المالك';
+  if (ok) require('./assignmentgates').pass(o, 'owner', u.username);   // ASSIGNMENT-GATES
   const patch = ok
     ? { owner_ok: YES, owner_ok_at: at, owner_ok_by: by, owner_ok_note: null }
     : { owner_ok: NO, owner_ok_at: at, owner_ok_by: by, owner_ok_note: why, status: 'ملغاة', cancel_reason: 'رفض المالك: ' + why };

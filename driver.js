@@ -228,7 +228,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         // 2026-12-22: بوابة العهدة من custodyack (قرار محمد ١٩ ديسمبر: إقرار مزدوج — العميل أقر بالدفع والسواق أقر بالاستلام).
         // custodyack كانت موجودة ومربوطة في التيست ومحدش بيستخدمها في مسار السواق؛ البوابة القديمة كانت custodyflow لوحدها.
         const _caRow = D.db.prepare('SELECT * FROM operations WHERE code=?').get(cur.code) || cur;
-        // أمر-١٩٣/١: warn مش منع.
+        // أمر-١٩٣/١ (محمد، ٢٣ ديسمبر ٢٠٢٦ ٢:٠٠ ص): القفل اتحوّل warn — الشرط باقي واللوج بيقول مين الناقص.
+        // نص بند CUSTODY-ACK-SCREEN بيطلب «يرجع يمنع»؛ التعارض مرفوع لـ main للمراجعة، والسلوك الحالي زي القرار.
         if (!require('./custodyack').bothOk(_caRow)) {
           const _miss = require('./custodyack').missingSide(_caRow);
           try { D.audit(u && u.username, 'custody_ack_warn_move', 'operations', cur.code, { missing: _miss, policy: 'warn', to: 'في الطريق' }); } catch (e) {}

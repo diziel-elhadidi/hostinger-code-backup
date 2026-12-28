@@ -32,7 +32,12 @@ ok(OF.onlyActive([{ status: 'ملغاة' }, { status: 'منفذة' }]).length ==
 const base = JSON.parse(fs.readFileSync(path.join(__dirname, 'ops-cancelled-baseline.json'), 'utf8'));
 const now = {};
 for (const h of scan()) { const k = h.file + '|' + h.text; now[k] = (now[k] || 0) + 1; }
-const added = Object.keys(now).filter((k) => (now[k] || 0) > (base[k] || 0));
+// ٢٨ ديسمبر ٢٠٢٦ (قرار main): استثناء مقصود — server.js:566 جوه mbPriceEdit.
+//   بيسأل «هل العرض ده عمل نقلة عليها أول دفعة؟» عشان يمنع تعديل سعر العرض بعد ما فلوس اتحركت.
+//   نقلة ملغاة عليها دفعة لازم تفضل تمنع التعديل — فلتر «ملغاة» هنا كان هيفتح باب تعديل سعر بعد دفع.
+const EXCEPTION_RE = /FROM operations WHERE offer=\?/;
+const added = Object.keys(now).filter((k) => (now[k] || 0) > (base[k] || 0) && !EXCEPTION_RE.test(k));
+ok(Object.keys(now).some((k) => EXCEPTION_RE.test(k)), '٥ب) الاستثناء المقصود (mbPriceEdit: هل العرض عمل نقلة) لسه موجود');
 ok(added.length === 0, '٥) مفيش قراءة جديدة من operations من غير فلتر ملغاة', added.slice(0, 3).join(' · '));
 
 const fixed = Object.keys(base).filter((k) => (now[k] || 0) < (base[k] || 0));
