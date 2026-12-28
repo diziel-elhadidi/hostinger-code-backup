@@ -18904,5 +18904,13 @@ window.I18N_EN={
   "تفاصيل {label}":"Details {label}",
   "إيرادات متوقعة: {v}":"Expected revenue: {v}",
   "التزامات: {v}":"Obligations: {v}",
-  "الصافي: {net} · الرصيد بعد الشهر: {bal}":"Net: {net} · balance after the month: {bal}"
+  "الصافي: {net} · الرصيد بعد الشهر: {bal}":"Net: {net} · balance after the month: {bal}",
+  "سجل تعديلات {no}: {title}":"Edit history {no}: {title}",
+  "تعديل بند {no}":"Edit item {no}",
+  "بند جديد في: {name}":"New item in: {name}",
+  "توثيق: {v}":"Documentation: {v}",
+  "الجزء {p}: {name}":"Part {p}: {name}",
+  "قسم: {v}":"Department: {v}",
+  "شغالين على {n} بند، أهمها: {list}":"Working on {n} items, top: {list}",
+  "خلصنا {d} بند من {t}، وفاضل {w} جاري و{n} جاي و{df} مؤجل.":"Finished {d} of {t} items; {w} in progress, {n} next, {df} deferred."
 };

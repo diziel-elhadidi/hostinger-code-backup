@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93490,
+   "ui": 93498,
    "enum": 1
   },
   "counts": {
-   "total": 19092,
+   "total": 19100,
    "error": 2084,
-   "ui": 16724,
+   "ui": 16732,
    "enum": 148
   }
  },
@@ -95651,6 +95651,46 @@
   "ui.93489": {
    "ar": "الصافي: {net} · الرصيد بعد الشهر: {bal}",
    "en": "Net: {net} · balance after the month: {bal}",
+   "src": "ui"
+  },
+  "ui.93490": {
+   "ar": "سجل تعديلات {no}: {title}",
+   "en": "Edit history {no}: {title}",
+   "src": "ui"
+  },
+  "ui.93491": {
+   "ar": "تعديل بند {no}",
+   "en": "Edit item {no}",
+   "src": "ui"
+  },
+  "ui.93492": {
+   "ar": "بند جديد في: {name}",
+   "en": "New item in: {name}",
+   "src": "ui"
+  },
+  "ui.93493": {
+   "ar": "توثيق: {v}",
+   "en": "Documentation: {v}",
+   "src": "ui"
+  },
+  "ui.93494": {
+   "ar": "الجزء {p}: {name}",
+   "en": "Part {p}: {name}",
+   "src": "ui"
+  },
+  "ui.93495": {
+   "ar": "قسم: {v}",
+   "en": "Department: {v}",
+   "src": "ui"
+  },
+  "ui.93496": {
+   "ar": "شغالين على {n} بند، أهمها: {list}",
+   "en": "Working on {n} items, top: {list}",
+   "src": "ui"
+  },
+  "ui.93497": {
+   "ar": "خلصنا {d} بند من {t}، وفاضل {w} جاري و{n} جاي و{df} مؤجل.",
+   "en": "Finished {d} of {t} items; {w} in progress, {n} next, {df} deferred.",
    "src": "ui"
   }
  }

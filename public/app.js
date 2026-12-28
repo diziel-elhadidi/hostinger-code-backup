@@ -6119,14 +6119,14 @@ async function pageDevPlan(main, base) {   // الخطط: خطة تطوير ال
     const logB = h('div', {}); api(`devplan/plans/${cur.id}/log`).then(x => logB.replaceChildren(x.rows.length ? h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['التاريخ', 'مين', 'إيه', 'السبب', 'القرار المرجعي'].map(y => h('th', {}, y)))), h('tbody', {}, x.rows.map(y => h('tr', {}, [fmtT(y.at), y.by || '', `${y.action}${y.ver ? ' v' + y.ver : ''} ${y.detail || ''}`, y.reason || '', y.decision_txt || ''].map(z => h('td', {}, z)))))) : h('p', { class: 'muted' }, 'لا يوجد سجل بعد'))).catch(() => {});
     modal((cur.frozen ? 'فك/ضبط تجميد: ' : 'تجميد الخطة: ') + cur.name, h('div', { class: 'form' }, h('p', { class: 'muted' }, 'التجميد يُنشئ إصدارًا مرقمًا بتاريخه ولقطة بالبنود. أي تجميد أو فك يتطلب قرارًا مرجعيًا وسببًا.'), md, rs, f.el, h('div', { class: 'bar' }, cur.frozen ? [h('button', { class: 'btn', onclick: go('unfreeze') }, 'فك التجميد'), h('button', { class: 'btn ghost', onclick: go('freeze-mode') }, 'تغيير نمط التجميد فقط')] : h('button', { class: 'btn', onclick: go('freeze') }, 'تجميد الخطة الآن')), h('h4', {}, 'سجل التجميد والتعديلات على الخطة'), logB), [], 860); };
   const histRows = (rows) => rows.length ? h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['التاريخ والوقت', 'مين', 'إيه اتغير', 'قبل', 'بعد', 'القرار المرجعي'].map(x => h('th', {}, x)))), h('tbody', {}, rows.map(x => h('tr', { style: 'cursor:default' }, h('td', {}, fmtT(x.at)), h('td', {}, x.by || ''), h('td', {}, x.action === 'إنشاء' ? 'إنشاء البند' : x.field), h('td', {}, x.before || '—'), h('td', {}, x.after || '—'), h('td', { class: 'muted', style: 'font-size:.85em' }, x.decision_txt || '—'))))) : h('p', { class: 'muted' }, 'لا توجد تعديلات مسجلة');
-  const showHist = async (r) => { try { const hh = await api(`devplan/${r.id}/history`); modal('سجل تعديلات ' + planNo(r.id) + ': ' + r.title, histRows(hh.rows), [], 900); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } };
+  const showHist = async (r) => { try { const hh = await api(`devplan/${r.id}/history`); modal(trf('سجل تعديلات {no}: {title}', { no: planNo(r.id), title: r.title }), histRows(hh.rows), [], 900); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } };
   const edit = (r) => { const sts = d.statuses.includes(r && r.status) || !r ? d.statuses : [r.status, ...d.statuses], depts = [...new Set(d.rows.map(x => x.dept).filter(Boolean))];
     const f = { title: h('input', { value: r ? r.title : '' }), plan: h('select', {}, plans.filter(p => edOK(p.id)).map(p => h('option', { value: p.id, selected: (r ? r.plan_id : cur.id) === p.id ? '' : null }, p.name))), dept: h('input', { value: r ? r.dept || '' : '', list: 'pl-dept', placeholder: 'مثال: الأمان، التشغيل، المبيعات' }), owner: h('input', { value: r ? r.owner : '', placeholder: 'اسم الشخص أو الأداة' }), kind: h('select', {}, d.kinds.map(k => h('option', { value: k, selected: r && r.owner_kind === k }, k))), status: h('select', {}, sts.map(k => h('option', { value: k, selected: (r ? r.status : 'جديد') === k ? '' : null }, k))), pct: h('input', { type: 'number', min: 0, max: 100, value: r && r.pct_set ? r.pct : '', placeholder: 'تلقائي من الحالة' }), ref: h('input', { value: r ? r.ref || '' : '', placeholder: 'رقم الباتش أو المرجع' }), phase: h('select', {}, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].filter(k => k <= 3 || k === 0 || cur.phases.some(x => x.no === k)).map(k => h('option', { value: k, selected: r ? r.phase === k : k === 1 }, k ? `م${k}: ${phName(k)}` : 'بدون مرحلة'))), note: h('textarea', { rows: 4 }, r ? r.note || '' : ''), dec: decSelect(ui.plLastDec), deps: h('select', { multiple: '', size: 6 }, prow.filter(x => !r || x.id !== r.id).map(x => h('option', { value: x.id, selected: depsOf(r).includes(x.id) ? '' : null }, planNo(x.id) + ' ' + x.title))) };
     const grp = (t, ...kids) => h('fieldset', { style: 'border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:0 0 12px' }, h('legend', { style: 'font-weight:700;padding:0 6px' }, t), h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px 14px' }, ...kids));
     const lb = (t, el, wide) => h('label', { style: wide ? 'grid-column:1/-1' : '' }, t, el);
     const hist = h('div', {}); if (r) api(`devplan/${r.id}/history`).then(x => { hist.replaceChildren(histRows(x.rows)); }).catch(() => {});
     const save = h('button', { class: 'btn', onclick: async () => { try { if (!f.dec.sel.value) return toast('اختار القرار المرجعي (إجباري) من آخر النموذج'); ui.plLastDec = f.dec.sel.value; await apiD('devplan', { method: 'POST', body: { decision_id: f.dec.sel.value, id: r ? r.id : null, plan_id: f.plan.value, title: f.title.value, dept: f.dept.value, owner: f.owner.value, owner_kind: f.kind.value, status: f.status.value, pct: f.pct.value, ref: f.ref.value, phase: f.phase.value, note: f.note.value, depends_on: [...f.deps.selectedOptions].map(o => o.value).join(',') } }); closeModal(); toast('تم الحفظ'); route(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'حفظ');
-    modal(r ? 'تعديل بند ' + planNo(r.id) : 'بند جديد في: ' + cur.name, h('div', { class: 'form' }, h('datalist', { id: 'pl-dept' }, depts.map(k => h('option', { value: k }))),
+    modal(r ? trf('تعديل بند {no}', { no: planNo(r.id) }) : trf('بند جديد في: {name}', { name: cur.name }), h('div', { class: 'form' }, h('datalist', { id: 'pl-dept' }, depts.map(k => h('option', { value: k }))),
       grp('البند', lb('اسم البند', f.title, true), lb('الخطة', f.plan), lb('المرحلة (الجزء)', f.phase), lb('القسم', f.dept)),
       grp('التنفيذ', lb('مَن يعمل عليه', f.owner), lb('نوعه', f.kind), lb('الحالة', f.status), lb('نسبة التنفيذ % (فارغ = تلقائي)', f.pct), lb('المرجع', f.ref),
         lb('يعتمد على (اختياري، للمخطط)', f.deps, true), h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { const sg = suggestDeps(r ? Object.assign({}, r, { phase: +f.phase.value, dept: f.dept.value }) : { phase: +f.phase.value, dept: f.dept.value }); for (const o of f.deps.options) o.selected = sg.includes(+o.value); toast(sg.length ? 'اقتراح: بنود الجزء السابق في نفس القسم (راجعه قبل الحفظ)' : 'مفيش اقتراح'); } }, 'اقتراح تلقائي')),
@@ -6169,7 +6169,7 @@ async function pageDevPlan(main, base) {   // الخطط: خطة تطوير ال
       h('summary', { style: 'cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 130px 115px 120px 104px;gap:8px;align-items:center;padding:6px 8px' },
         h('div', { style: 'min-width:0;overflow-wrap:anywhere' }, h('span', { class: 'muted', style: 'font-size:.8em;margin-inline-end:6px;direction:ltr;display:inline-block' }, planNo(r.id)), h('b', {}, r.title), planNameOf(r.plan_id) ? h('span', { class: 'muted', style: 'font-size:.72em;margin-inline-start:6px;padding:1px 6px;border:1px solid var(--line);border-radius:9px;white-space:nowrap' }, planNameOf(r.plan_id)) : null),
         h('div', {}, h('b', {}, r.owner), h('div', { class: 'muted', style: 'font-size:.78em' }, r.owner_kind || '—')),
-        h('div', {}, h('b', {}, r.status), h('div', { class: 'muted', style: 'font-size:.78em' }, 'توثيق: ' + (r.doc_status || 'غير موثق'))),
+        h('div', {}, h('b', {}, r.status), h('div', { class: 'muted', style: 'font-size:.78em' }, trf('توثيق: {v}', { v: (r.doc_status || 'غير موثق') }))),
         h('div', {}, pctBar(r.pct_eff, r.pct_auto)),
         h('div', { style: 'text-align:center;font-size:.85em' }, r.proofs ? h('span', {}, proofTxt(r)) : (r.no_proof_warn ? h('b', { style: 'color:#c0392b' }, '⚠ بدون إثبات') : h('span', { class: 'muted' }, '—')))),   // بند 436
       meta);
@@ -6192,7 +6192,7 @@ async function pageDevPlan(main, base) {   // الخطط: خطة تطوير ال
         return h('details', { open: '', style: 'margin:4px 18px 4px 0' }, sumTxt('الخطة: ' + (plan.name || ''), prs),
           ph.map((p) => {
             const pr = prs.filter(r => r.phase === p);
-            return h('details', { open: '', style: 'margin:4px 18px 4px 0' }, sumTxt(p ? ('الجزء ' + p + ': ' + pPhName(plan, p)) : 'بدون جزء', pr),
+            return h('details', { open: '', style: 'margin:4px 18px 4px 0' }, sumTxt(p ? trf('الجزء {p}: {name}', { p, name: pPhName(plan, p) }) : 'بدون جزء', pr),
               head, pr.map(item));
           }));
       }));
@@ -6287,7 +6287,7 @@ async function pageDevPlan(main, base) {   // الخطط: خطة تطوير ال
     if (deps.length) {
       const dt = pTally(rowsIn);
       body.push(h('tr', {}, h('td', { colspan: 10, style: 'background:#e6eef2;font-weight:700;padding:5px 8px' }, `الأقسام — ${dt.n} بند · خلص ${dt.done} من ${dt.live} (${dt.pctDone}%) · متوسط ${dt.pctAvg}%`)));
-      for (const dn of deps) body.push(pRow('قسم: ' + dn, pTally(rowsIn.filter(r => (r.dept || 'بدون قسم') === dn)), false));
+      for (const dn of deps) body.push(pRow(trf('قسم: {v}', { v: dn }), pTally(rowsIn.filter(r => (r.dept || 'بدون قسم') === dn)), false));
     }
     if (!body.length) return null;
     const t = pTally(rowsIn), cols = ['الخطة / المرحلة', 'الإجمالي', 'خلص', 'جاري', 'جاي', 'مؤجل', 'ملغي', 'انتهى بدون إثبات', 'نسبة الإنجاز', 'متوسط نسب البنود'];
@@ -6327,8 +6327,8 @@ async function devWhere(ui) {   // «أين نحن الآن»: المرحلة و
     h('div', { style: 'margin:8px 0' },
       h('ul', { style: 'margin:6px 0;padding-inline-start:20px;line-height:1.9' },
         h('li', {}, 'إحنا دلوقتي في مرحلة ', h('b', {}, curPh ? ('م' + curPh + ' — ' + phName(sys, curPh)) : 'غير محددة'), ' من خطة النظام.'),
-        h('li', {}, curWip.length ? ('شغالين على ' + curWip.length + ' بند، أهمها: ' + curWip.slice(0, 3).map(r => String(r.title || '').slice(0, 40)).join('، ')) : 'لا توجد بنود نشطة الآن.'),
-        h('li', {}, 'خلصنا ' + by('done').length + ' بند من ' + rows.length + '، وفاضل ' + by('wip').length + ' جاري و' + by('next').length + ' جاي و' + by('def').length + ' مؤجل.'),
+        h('li', {}, curWip.length ? trf('شغالين على {n} بند، أهمها: {list}', { n: curWip.length, list: curWip.slice(0, 3).map(r => String(r.title || '').slice(0, 40)).join('، ') }) : 'لا توجد بنود نشطة الآن.'),
+        h('li', {}, trf('خلصنا {d} بند من {t}، وفاضل {w} جاري و{n} جاي و{df} مؤجل.', { d: by('done').length, t: rows.length, w: by('wip').length, n: by('next').length, df: by('def').length })),
         h('li', {}, noProof.length ? ('⚠ فيه ' + noProof.length + ' بند متسجل «منفذ» من غير إثبات.') : 'كل بند متسجل «منفذ» معاه إثبات.')),
       h('details', { style: 'margin-top:6px' }, h('summary', { class: 'muted', style: 'cursor:pointer;font-size:.85em' }, 'الأكواد والتفاصيل'),
         h('p', { class: 'muted', style: 'font-size:.85em;margin:4px 0' }, 'المرحلة: ' + (curPh ? ('م' + curPh + ' / ' + sys.name) : '—') + ' • البنود الشغالة: ' + (curWip.length ? curWip.map(r => pn(r.id)).join('، ') : '—') + ' • البنود المنفذة بدون إثبات: ' + (noProof.length ? noProof.map(r => pn(r.id)).join('، ') : '—')))),
