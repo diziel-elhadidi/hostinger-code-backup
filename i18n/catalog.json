@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 94330,
+   "ui": 94451,
    "enum": 1
   },
   "counts": {
-   "total": 20018,
+   "total": 20138,
    "error": 2185,
-   "ui": 17549,
+   "ui": 17669,
    "enum": 148
   }
  },
@@ -100281,6 +100281,606 @@
   "ui.94329": {
    "ar": "تاريخ التسليم (${dd}) قبل تاريخ بداية التشغيل (${sd}). صحّح تاريخ التسليم.",
    "en": "The delivery date (${dd}) is before the start-of-operation date (${sd}). Correct the delivery date.",
+   "src": "ui"
+  },
+  "ui.94331": {
+   "ar": "تاريخ التقديم",
+   "en": "Submission date",
+   "src": "ui"
+  },
+  "ui.94332": {
+   "ar": "تاريخ التقديم لازم يكون YYYY-MM-DD",
+   "en": "The submission date must be YYYY-MM-DD",
+   "src": "ui"
+  },
+  "ui.94333": {
+   "ar": "تاريخ النتيجة",
+   "en": "Result date",
+   "src": "ui"
+  },
+  "ui.94334": {
+   "ar": "تاريخ النهاية لازم يكون YYYY-MM-DD",
+   "en": "The end date must be YYYY-MM-DD",
+   "src": "ui"
+  },
+  "ui.94335": {
+   "ar": "تاريخ تغيير البارامترات المالية",
+   "en": "Date the financial parameters changed",
+   "src": "ui"
+  },
+  "ui.94336": {
+   "ar": "تاريخ فتح الأمر لازم يكون YYYY-MM-DD",
+   "en": "The order open date must be YYYY-MM-DD",
+   "src": "ui"
+  },
+  "ui.94337": {
+   "ar": "تاريخ ووقت غير صالح",
+   "en": "Invalid date and time",
+   "src": "ui"
+  },
+  "ui.94338": {
+   "ar": "تتبع الشحنة بلينك من غير تسجيل",
+   "en": "Track the shipment by link without signing in",
+   "src": "ui"
+  },
+  "ui.94339": {
+   "ar": "تثبيت الحمولة وطريقة التحميل",
+   "en": "Pinning the load and the loading method",
+   "src": "ui"
+  },
+  "ui.94340": {
+   "ar": "تجديد التأمين",
+   "en": "Insurance renewal",
+   "src": "ui"
+  },
+  "ui.94341": {
+   "ar": "تجديد التأمين — ديزل",
+   "en": "Insurance renewal — Diziel",
+   "src": "ui"
+  },
+  "ui.94342": {
+   "ar": "تجديد تأمين مستحق",
+   "en": "An insurance renewal is due",
+   "src": "ui"
+  },
+  "ui.94343": {
+   "ar": "تحت المراجعة (١)",
+   "en": "Under review (1)",
+   "src": "ui"
+  },
+  "ui.94344": {
+   "ar": "تحديث على رحلتك",
+   "en": "An update on your trip",
+   "src": "ui"
+  },
+  "ui.94345": {
+   "ar": "تحديثات الرحلات والعطلات",
+   "en": "Trip and holiday updates",
+   "src": "ui"
+  },
+  "ui.94346": {
+   "ar": "تحديد «تمت في الميعاد؟»",
+   "en": "Setting «done on time?»",
+   "src": "ui"
+  },
+  "ui.94347": {
+   "ar": "تحديد كلمة مرور جديدة",
+   "en": "Set a new password",
+   "src": "ui"
+  },
+  "ui.94348": {
+   "ar": "تحذف الملاحظة؟",
+   "en": "Delete the note?",
+   "src": "ui"
+  },
+  "ui.94349": {
+   "ar": "تحذير (warn)",
+   "en": "Warning (warn)",
+   "src": "ui"
+  },
+  "ui.94350": {
+   "ar": "تحصيل فاتورة",
+   "en": "Collecting an invoice",
+   "src": "ui"
+  },
+  "ui.94351": {
+   "ar": "تحصيل مستحقات عملاء (${pct}% من ${fmt(r)})",
+   "en": "Collecting client dues (${pct}% of ${fmt(r)})",
+   "src": "ui"
+  },
+  "ui.94352": {
+   "ar": "تحقق بخطوتين وأجهزة موثوقة",
+   "en": "Two-step verification and trusted devices",
+   "src": "ui"
+  },
+  "ui.94353": {
+   "ar": "تحقق من الأرشيف",
+   "en": "Verify from the archive",
+   "src": "ui"
+  },
+  "ui.94354": {
+   "ar": "تحميل تطبيقات ديزل",
+   "en": "Download the Diziel apps",
+   "src": "ui"
+  },
+  "ui.94355": {
+   "ar": "تحميل وتشغيل",
+   "en": "Loading and operating",
+   "src": "ui"
+  },
+  "ui.94356": {
+   "ar": "تحميل وتنزيل المعدات",
+   "en": "Loading and unloading equipment",
+   "src": "ui"
+  },
+  "ui.94357": {
+   "ar": "تحوّل الخطة لطلب نقل بالسعر التقديري",
+   "en": "Converts the plan into a transport request at the estimated price",
+   "src": "ui"
+  },
+  "ui.94358": {
+   "ar": "تحوّل الخطة لعقد سعر ثابت بالسعر",
+   "en": "Converts the plan into a fixed-price contract at the price",
+   "src": "ui"
+  },
+  "ui.94359": {
+   "ar": "تحويل العرض لعقد للعرض المقبول بس",
+   "en": "Converting the offer to a contract is for the accepted offer only",
+   "src": "ui"
+  },
+  "ui.94360": {
+   "ar": "تحويل المناقصة لعقد مفتوح + طلب لكل بند فايز/مسعّر؟",
+   "en": "Convert the tender into an open contract + a request for each won/priced item?",
+   "src": "ui"
+  },
+  "ui.94361": {
+   "ar": "تحويل طلب العميل لأمر شغل لمدير التشغيل",
+   "en": "Converting the client request into a work order is for the operations manager",
+   "src": "ui"
+  },
+  "ui.94362": {
+   "ar": "تحويل لعقد وطلبات",
+   "en": "Convert to a contract and requests",
+   "src": "ui"
+  },
+  "ui.94363": {
+   "ar": "تحويلات كتير",
+   "en": "Many transfers",
+   "src": "ui"
+  },
+  "ui.94364": {
+   "ar": "تذكرة الميزان — مطابقة كمية التحميل والتفريغ",
+   "en": "The weighbridge ticket — matching the loading and unloading quantity",
+   "src": "ui"
+  },
+  "ui.94365": {
+   "ar": "تذكير: ${a.kind}",
+   "en": "Reminder: ${a.kind}",
+   "src": "ui"
+  },
+  "ui.94366": {
+   "ar": "ترحيل مرتب ${e.name} عن شهر ${ui.month}؟ الصافي ${money2(c.net)}. بعد الترحيل الأرقام والمؤثرات بتتقفل.",
+   "en": "Post ${e.name}'s salary for the month ${ui.month}? Net ${money2(c.net)}. After posting, the figures and the entries are locked.",
+   "src": "ui"
+  },
+  "ui.94367": {
+   "ar": "ترحيل مرتب ${r.name} عن شهر ${ui.month}؟ الصافي ${money2(r.net)}",
+   "en": "Post ${r.name}'s salary for the month ${ui.month}? Net ${money2(r.net)}",
+   "src": "ui"
+  },
+  "ui.94368": {
+   "ar": "ترخيص المركبة",
+   "en": "Vehicle licence",
+   "src": "ui"
+  },
+  "ui.94369": {
+   "ar": "ترخيص المركبة منتهٍ/غير مسجَّل",
+   "en": "The vehicle licence is expired/not recorded",
+   "src": "ui"
+  },
+  "ui.94370": {
+   "ar": "ترخيص شاحنة ينتهي بعد ${dl} يوم",
+   "en": "A vehicle licence expires in ${dl} days",
+   "src": "ui"
+  },
+  "ui.94371": {
+   "ar": "ترخيص مقطورة ينتهي بعد ${dl} يوم",
+   "en": "A trailer licence expires in ${dl} days",
+   "src": "ui"
+  },
+  "ui.94372": {
+   "ar": "تُرسل الصورة في طلب صورة منفصل (kind=photo)، لا مع حدث المرحلة",
+   "en": "The photo is sent in a separate photo request (kind=photo), not with the stage event",
+   "src": "ui"
+  },
+  "ui.94373": {
+   "ar": "تسجيل «تم التسليم» من الـAPI يحتاج إثبات تسليم (POD) مرفوع على الشحنة أولًا. ارفع المستند وبعدها حدّث الحالة.",
+   "en": "Recording «delivered» from the API needs a proof of delivery (POD) uploaded on the shipment first. Upload the document and then update the status.",
+   "src": "ui"
+  },
+  "ui.94374": {
+   "ar": "تسجيل ${x.ref} بدون ضريبة قيمة مضافة؟",
+   "en": "Record ${x.ref} with no VAT?",
+   "src": "ui"
+  },
+  "ui.94375": {
+   "ar": "تسجيل التقديم",
+   "en": "Submission recording",
+   "src": "ui"
+  },
+  "ui.94376": {
+   "ar": "تسجيل السجل التجاري والرقم الضريبي في الإعدادات (مدير النظام)",
+   "en": "Recording the commercial register and the tax number in settings (system admin)",
+   "src": "ui"
+  },
+  "ui.94377": {
+   "ar": "تسجيل الشكوى",
+   "en": "Recording the complaint",
+   "src": "ui"
+  },
+  "ui.94378": {
+   "ar": "تسجيل المكافآت شغّال",
+   "en": "Reward recording is on",
+   "src": "ui"
+  },
+  "ui.94379": {
+   "ar": "تسجيل النتيجة",
+   "en": "Recording the result",
+   "src": "ui"
+  },
+  "ui.94380": {
+   "ar": "تسجيل تطبيق المصادقة",
+   "en": "Registering the authenticator app",
+   "src": "ui"
+  },
+  "ui.94381": {
+   "ar": "تسجيلات جديدة",
+   "en": "New signups",
+   "src": "ui"
+  },
+  "ui.94382": {
+   "ar": "تسجيلات جديدة: ${r.signups.new} • معتمدة: ${r.signups.approved}",
+   "en": "New signups: ${r.signups.new} • approved: ${r.signups.approved}",
+   "src": "ui"
+  },
+  "ui.94383": {
+   "ar": "تسجيلات معتمدة",
+   "en": "Approved signups",
+   "src": "ui"
+  },
+  "ui.94384": {
+   "ar": "تسعير من عروض الموردين: تكلفة ${cost} + عمولة",
+   "en": "Pricing from supplier quotes: cost ${cost} + commission",
+   "src": "ui"
+  },
+  "ui.94385": {
+   "ar": "تسعير واعتماد",
+   "en": "Pricing and approval",
+   "src": "ui"
+  },
+  "ui.94386": {
+   "ar": "تسوية العميل مكتملة",
+   "en": "The client settlement is complete",
+   "src": "ui"
+  },
+  "ui.94387": {
+   "ar": "تسوية وإثبات",
+   "en": "Settlement and evidence",
+   "src": "ui"
+  },
+  "ui.94388": {
+   "ar": "تصدير السجل (CSV)",
+   "en": "Export the log (CSV)",
+   "src": "ui"
+  },
+  "ui.94389": {
+   "ar": "تصريح الدخول اتلغى",
+   "en": "The entry permit was cancelled",
+   "src": "ui"
+  },
+  "ui.94390": {
+   "ar": "تصريح مطلوب ولا لأ",
+   "en": "Whether a permit is required",
+   "src": "ui"
+  },
+  "ui.94391": {
+   "ar": "تصميم بالهوية بيتولّد في المتصفح. اكتب النص وانزّل الصورة. الصور الحقيقية من شغلك بترفعها إنت على القناة. راجع النص قبل النشر.",
+   "en": "The branded design is generated in the browser. Write the text and download the image. Real photos from your work are uploaded by you to the channel. Review the text before publishing.",
+   "src": "ui"
+  },
+  "ui.94392": {
+   "ar": "تصنيف المورد",
+   "en": "Supplier classification",
+   "src": "ui"
+  },
+  "ui.94393": {
+   "ar": "تصنيف المورد غير صالح (عام أو فرد أو خدمة)",
+   "en": "The supplier classification is not valid (general, individual or service)",
+   "src": "ui"
+  },
+  "ui.94394": {
+   "ar": "تصنيفات كبار العملاء",
+   "en": "Key account classifications",
+   "src": "ui"
+  },
+  "ui.94395": {
+   "ar": "تطابق تام على حقل: {\"status\":\"جاري التنفيذ\"} (اختياري)",
+   "en": "Exact match on a field: {\"status\":\"جاري التنفيذ\"} (optional)",
+   "src": "ui"
+  },
+  "ui.94396": {
+   "ar": "تطبيق التحقق على حسابك",
+   "en": "The authenticator app on your account",
+   "src": "ui"
+  },
+  "ui.94397": {
+   "ar": "تطبيق السائق بلينك آمن من غير تحميل",
+   "en": "The driver app by link is safe with no download",
+   "src": "ui"
+  },
+  "ui.94398": {
+   "ar": "تظهر في رسالة الرفض",
+   "en": "Appears in the rejection message",
+   "src": "ui"
+  },
+  "ui.94399": {
+   "ar": "تعامل السائق",
+   "en": "Dealing with the driver",
+   "src": "ui"
+  },
+  "ui.94400": {
+   "ar": "تعديل شروط النقل والبوليصة (terms_edit)",
+   "en": "Editing the transport terms and the bill of lading (terms_edit)",
+   "src": "ui"
+  },
+  "ui.94401": {
+   "ar": "تعديل هذا الملف = الموافقة الصريحة الوحيدة لإضافة إيميل. سطر واحد لكل إيميل في bootstrap_emails.",
+   "en": "Editing this file = the only explicit approval for adding an email. One line per email in bootstrap_emails.",
+   "src": "ui"
+  },
+  "ui.94402": {
+   "ar": "تعذر إرسال الكود. حاول بعد قليل أو كلّم مدير النظام.",
+   "en": "The code could not be sent. Try again shortly or contact the system admin.",
+   "src": "ui"
+  },
+  "ui.94403": {
+   "ar": "تعذر إنشاء الحملة",
+   "en": "The campaign could not be created",
+   "src": "ui"
+  },
+  "ui.94404": {
+   "ar": "تعذّر إنشاء المجموعة",
+   "en": "The group could not be created",
+   "src": "ui"
+  },
+  "ui.94405": {
+   "ar": "تعذر إنشاء رابط تتبع",
+   "en": "A tracking link could not be created",
+   "src": "ui"
+  },
+  "ui.94406": {
+   "ar": "تعذّر التحميل، جرّب تاني",
+   "en": "Loading failed, try again",
+   "src": "ui"
+  },
+  "ui.94407": {
+   "ar": "تعذّر تحميل الأقسام",
+   "en": "The sections could not be loaded",
+   "src": "ui"
+  },
+  "ui.94408": {
+   "ar": "تعذر تحميل الأقسام — حدّث الصفحة",
+   "en": "The sections could not be loaded — refresh the page",
+   "src": "ui"
+  },
+  "ui.94409": {
+   "ar": "تعذر تحميل الخريطة — الموقع هيتابع كإحداثيات",
+   "en": "The map could not be loaded — the location will be followed as coordinates",
+   "src": "ui"
+  },
+  "ui.94410": {
+   "ar": "تعذّر تحويل التسجيل إلى نص الآن. جرّب مرة أخرى.",
+   "en": "The recording could not be turned into text now. Try again.",
+   "src": "ui"
+  },
+  "ui.94411": {
+   "ar": "تعذر تسجيل الإثبات البديل",
+   "en": "The alternative evidence could not be recorded",
+   "src": "ui"
+  },
+  "ui.94412": {
+   "ar": "تعذر تسجيل الاستثناء",
+   "en": "The exception could not be recorded",
+   "src": "ui"
+  },
+  "ui.94413": {
+   "ar": "تعذّر تسجيل البند",
+   "en": "The item could not be recorded",
+   "src": "ui"
+  },
+  "ui.94414": {
+   "ar": "تعذّر تسجيل التقييم",
+   "en": "The rating could not be recorded",
+   "src": "ui"
+  },
+  "ui.94415": {
+   "ar": "تعذر تشغيل التسجيل",
+   "en": "The recording could not be started",
+   "src": "ui"
+  },
+  "ui.94416": {
+   "ar": "تعذّر تعليمها غير مقروءة",
+   "en": "It could not be marked unread",
+   "src": "ui"
+  },
+  "ui.94417": {
+   "ar": "تعذر توليد الكود",
+   "en": "The code could not be generated",
+   "src": "ui"
+  },
+  "ui.94418": {
+   "ar": "تعذر فتح النسخة: كلمة السر غلط أو الملف تالف.",
+   "en": "The copy could not be opened: the password is wrong or the file is corrupted.",
+   "src": "ui"
+  },
+  "ui.94419": {
+   "ar": "تعذّر فحص الحساب الآن",
+   "en": "The account could not be checked now",
+   "src": "ui"
+  },
+  "ui.94420": {
+   "ar": "تعذر فك الصورة للفحص",
+   "en": "The image could not be decoded for the check",
+   "src": "ui"
+  },
+  "ui.94421": {
+   "ar": "تعذر قراءة الملف",
+   "en": "The file could not be read",
+   "src": "ui"
+  },
+  "ui.94422": {
+   "ar": "تعذّرت إضافة المدير",
+   "en": "The admin could not be added",
+   "src": "ui"
+  },
+  "ui.94423": {
+   "ar": "تعذّرت قراءة التسجيل.",
+   "en": "The recording could not be read.",
+   "src": "ui"
+  },
+  "ui.94424": {
+   "ar": "تعريف الحقول يجب أن يكون قائمة",
+   "en": "The field definitions must be a list",
+   "src": "ui"
+  },
+  "ui.94425": {
+   "ar": "تعريف بالخدمة",
+   "en": "About the service",
+   "src": "ui"
+  },
+  "ui.94426": {
+   "ar": "تعليق العميل (اختياري)",
+   "en": "The client's comment (optional)",
+   "src": "ui"
+  },
+  "ui.94427": {
+   "ar": "تعليق المالك على مهمتك",
+   "en": "The owner's comment on your task",
+   "src": "ui"
+  },
+  "ui.94428": {
+   "ar": "تعليم المحادثة غير مقروءة",
+   "en": "Mark the conversation unread",
+   "src": "ui"
+  },
+  "ui.94429": {
+   "ar": "تعمل نسخة احتياطية مشفرة الآن؟",
+   "en": "Create an encrypted backup now?",
+   "src": "ui"
+  },
+  "ui.94430": {
+   "ar": "تعمل نسخة من الخطة؟",
+   "en": "Make a copy of the plan?",
+   "src": "ui"
+  },
+  "ui.94431": {
+   "ar": "تغطية الحمولة والحد الأقصى للعربية",
+   "en": "Load coverage and the vehicle's maximum",
+   "src": "ui"
+  },
+  "ui.94432": {
+   "ar": "تغيير العربية",
+   "en": "Change the vehicle",
+   "src": "ui"
+  },
+  "ui.94433": {
+   "ar": "تغيير العربية أو إلغاء النقلة",
+   "en": "Change the vehicle or cancel the trip",
+   "src": "ui"
+  },
+  "ui.94434": {
+   "ar": "تغيير حالة الرحلة والعطلات التي تحتاج موافقتك",
+   "en": "Trip status changes and holidays that need your approval",
+   "src": "ui"
+  },
+  "ui.94435": {
+   "ar": "تغيير رقم حساب التحويل (اللي العملاء بتحوّل عليه) للمالك أو مدير النظام بس.",
+   "en": "Changing the transfer account number (the one clients transfer to) is for the owner or the system admin only.",
+   "src": "ui"
+  },
+  "ui.94436": {
+   "ar": "تغيير موعد الصرف يحتاج سببًا مكتوبًا في «pay_due_reason» — التأجيل لا يتم بالسكوت.",
+   "en": "Changing the payment date needs a written reason in «pay_due_reason» — a postponement does not happen by silence.",
+   "src": "ui"
+  },
+  "ui.94437": {
+   "ar": "تفاصيل العرض",
+   "en": "Offer details",
+   "src": "ui"
+  },
+  "ui.94438": {
+   "ar": "تفاصيل النقلة",
+   "en": "Trip details",
+   "src": "ui"
+  },
+  "ui.94439": {
+   "ar": "تفاوض ودي ٣٠ يوم، وبعدها الجهة القضائية المختصة.",
+   "en": "Friendly negotiation for 30 days, then the competent judicial authority.",
+   "src": "ui"
+  },
+  "ui.94440": {
+   "ar": "تفتح منه أي موقع دون أن تترك ديزيل، ويستخدمه المساعد ويعرض لك الصفحة في المحادثة.",
+   "en": "Open any site from it without leaving Diziel; the assistant uses it and shows you the page in the conversation.",
+   "src": "ui"
+  },
+  "ui.94441": {
+   "ar": "تفعيل إشعارات المحادثة",
+   "en": "Turn on conversation notifications",
+   "src": "ui"
+  },
+  "ui.94442": {
+   "ar": "تفويض بالنيابة (لو اللي أقر مفوَّض)",
+   "en": "Power of attorney (if the person acknowledging is authorised)",
+   "src": "ui"
+  },
+  "ui.94443": {
+   "ar": "تفويض وقت الغياب",
+   "en": "Delegation during absence",
+   "src": "ui"
+  },
+  "ui.94444": {
+   "ar": "تقدر تبعت ${MAX_TRIAL} طلبات بس قبل تفعيل الحساب. الباقي بعد التفعيل.",
+   "en": "You can send ${MAX_TRIAL} requests only before the account is activated. The rest after activation.",
+   "src": "ui"
+  },
+  "ui.94445": {
+   "ar": "تقديري على الكمية المتفق عليها (${fmtNum(P.qty_plan)} ${P.unit})، والفاتورة النهائية على الكمية الفعلية المعتمدة بعد التحميل.",
+   "en": "Estimated on the agreed quantity (${fmtNum(P.qty_plan)} ${P.unit}), and the final invoice on the actual approved quantity after loading.",
+   "src": "ui"
+  },
+  "ui.94446": {
+   "ar": "تقرير الأمن 8:00",
+   "en": "The security report 8:00",
+   "src": "ui"
+  },
+  "ui.94447": {
+   "ar": "تقرير التزام بمواعيد التسليم",
+   "en": "Delivery-on-time compliance report",
+   "src": "ui"
+  },
+  "ui.94448": {
+   "ar": "تقرير المتابعة 9:30",
+   "en": "The follow-up report 9:30",
+   "src": "ui"
+  },
+  "ui.94449": {
+   "ar": "تقرير انحراف الأسعار",
+   "en": "Price deviation report",
+   "src": "ui"
+  },
+  "ui.94450": {
+   "ar": "تقرير للقراءة فقط. لم تُعدَّل أي بيانات.",
+   "en": "A read-only report. No data was changed.",
    "src": "ui"
   }
  }
