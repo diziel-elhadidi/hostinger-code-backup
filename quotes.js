@@ -405,7 +405,13 @@ function clientDecide(ctx, x, offerCode, quoteCode, b) {
     D.tx(() => { set(q.code, { status: ST.lost, decided_by: name, decided_at: D.now(), decision_note: 'رفض العميل' + (note ? ': ' + note : '') }); PL.add(PL.CLI, 'رفض العميل', f, { price: clientPrice(q, f), trucks: q.trucks, via: 'تطبيق العميل', by: who(u), ref: q.code }); D.audit(u.username, 'quote_client_reject', 'offers', f.code, { quote: q.code, supplier: q.supplier, note: note || undefined }); }); toSupplier(q.supplier, { title: 'لم يتم اختيار عرضك', body: `${routeTxt(f)}: العميل اختار عرض تاني أو رفض العرض.`, tag: q.code }); return { ok: true }; }
   // UJ-DEP-17 (أمر main 2026-12-28): البوابة قبل أي كتابة — كان requireApproved بيتنفّذ من db.update بعد ما
   // doAccept بيسجل «مقبول» على العرض، فالرد ٤٠٠ بيسيب العرض متقبل ومربوط بالعميل. الشرط هنا الأول، وصفر كتابة لو رفض.
-  require('./priceapprove').requireApproved(f, bad);
+  // UJ-DEP-17 (قرار محمد ٢٨ ديسمبر، عبر main ٤:٠٦م): القبول يترفض لو سعر العميل مش معتمد —
+  // **والإشعار للتشغيل بيطلع على المحاولة المرفوضة** (عشان يعتمد السعر)، فمفيش إشعار بيضيع.
+  try { require('./priceapprove').requireApproved(f); }
+  catch (e) {
+    try { toStaff(READERS.concat(['operations']), f, { title: 'العميل اختار عرض — محتاج اعتماد السعر', body: `${f.client_name || ''} • ${f.code} • ${(e && e.message) || ''}` }); } catch (x) { }
+    throw bad((e && e.message) || 'سعر العميل لسه ماوافقش عليه مدير الحساب');
+  }
   const afterDeadline = expired(q);   // قرار محمد 2026-12-07 عبر Main: العرض المنتهي تحذير لا منع — القبول يعدي ويُسجل أنه كان بعد الميعاد
   if (q.status !== ST.replied) throw bad(q.status === ST.accepted ? 'اخترت هذا العرض بالفعل' : 'هذا العرض غير متاح الآن. حدّث الصفحة.');
   if (taken(rows) >= need(f)) throw bad('اخترت عدد الشاحنات المطلوب بالفعل');

@@ -45,7 +45,9 @@ function call(method, url, opt) {
   const r = await call('POST', '/api/portal/requests/' + OF + '/offers/' + Q, { cookie: 'csid=' + sess(uOwn), body: { ok: true, price: 1000 } });
   const msg = String((r.json && (r.json.error || r.json.message)) || r.body || '');
   console.log('  [رد]', r.status, msg.slice(0, 140));
-  ok('اختيار العميل عدّى (200)', r.status === 200, r.status + ' · ' + msg);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٤:٠٦م): القبول يترفض لو السعر مش معتمد (UJ-DEP-17)، **والإشعار للتشغيل
+  // بيطلع على المحاولة المرفوضة** عشان يعتمد السعر — التعديل ده بيحفظ الإشعار مش بيلغيه.
+  ok('اختيار العميل اترفض (400) — سعر مش معتمد', r.status === 400, r.status + ' · ' + msg);
 
   const rows = D.db.prepare('SELECT * FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 5').all(uOps);
   const after = D.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=?').get(uOps).c;
