@@ -78,3 +78,17 @@ test('٥) الداخلي الفاشل مش بيسيب عدّاد زايد على
   const after = D.db.prepare('SELECT seq FROM payment_receipt_counters').get();
   assert.deepStrictEqual(after, before, 'العداد زي ما كان (الكل رجع)');
 });
+
+// main ٥:٢٧م: الـROLLBACK المتلفّف في try مش لازم يبلع الخطأ الأصلي.
+test('٦) لو ROLLBACK نفسه فشل، الخطأ الأصلي بيطلع زي ما هو', () => {
+  put('TX-R');
+  let seen = null;
+  try {
+    D.tx(() => {
+      put('TX-S');
+      D.db.exec('COMMIT');          // المعاملة اتقفلت من جوه ⇒ ROLLBACK بتاع tx هيفشل
+      throw new Error('الخطأ الأصلي');
+    });
+  } catch (e) { seen = e.message; }
+  assert.strictEqual(seen, 'الخطأ الأصلي', 'الخطأ الأصلي لازم يوصل للطالب مش يتبلع');
+});
