@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92849,
+   "ui": 93092,
    "enum": 1
   },
   "counts": {
-   "total": 18452,
+   "total": 18694,
    "error": 2084,
-   "ui": 16084,
+   "ui": 16326,
    "enum": 148
   }
  },
@@ -92452,6 +92452,1216 @@
    "ar": "أيام الآجل غير محددة على حسابك — كلّم الشركة لتحددها أولًا.",
    "en": "Credit days are not set on your account — contact the company to set them first.",
    "src": "error"
+  },
+  "ui.92850": {
+   "ar": "أرسل التأهيل على واتساب",
+   "en": "Send the qualification on WhatsApp",
+   "src": "ui"
+  },
+  "ui.92851": {
+   "ar": "بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.",
+   "en": "It opens WhatsApp with a ready message containing your details. No data is saved on the site.",
+   "src": "ui"
+  },
+  "ui.92852": {
+   "ar": "أدخل رقم الموبايل",
+   "en": "Enter the mobile number",
+   "src": "ui"
+  },
+  "ui.92853": {
+   "ar": "جدول السداد — ديزل",
+   "en": "The payment schedule — Diziel",
+   "src": "ui"
+  },
+  "ui.92854": {
+   "ar": "النسب اللي بتحكم دفعات النقلات وبوابة العربون. المجموع لازم ١٠٠٪.",
+   "en": "The percentages that govern trip payments and the deposit gate. The total must be 100%.",
+   "src": "ui"
+  },
+  "ui.92855": {
+   "ar": "عربون الحجز ٪",
+   "en": "Booking deposit %",
+   "src": "ui"
+  },
+  "ui.92856": {
+   "ar": "عند التحميل ٪",
+   "en": "At loading %",
+   "src": "ui"
+  },
+  "ui.92857": {
+   "ar": "قبل التفريغ ٪",
+   "en": "Before unloading %",
+   "src": "ui"
+  },
+  "ui.92858": {
+   "ar": "كلمة مرور حسابك (تأكيد)",
+   "en": "Your account password (confirm)",
+   "src": "ui"
+  },
+  "ui.92859": {
+   "ar": "الأصل اتضاف",
+   "en": "The asset was added",
+   "src": "ui"
+  },
+  "ui.92860": {
+   "ar": "الشهر ده اترحّل قبل كده",
+   "en": "This month was already posted",
+   "src": "ui"
+  },
+  "ui.92861": {
+   "ar": "اترحّل قسط الشهر",
+   "en": "The month's instalment was posted",
+   "src": "ui"
+  },
+  "ui.92862": {
+   "ar": "حجم الملف أكبر من",
+   "en": "The file size is larger than",
+   "src": "ui"
+  },
+  "ui.92863": {
+   "ar": "الملف أكبر من",
+   "en": "The file is larger than",
+   "src": "ui"
+  },
+  "ui.92864": {
+   "ar": "قايمة البوالص ما رجعتش — مش هنعرف لو النقلة ليها بوليصة:",
+   "en": "The bills of lading list did not come back — we will not know whether the trip has a bill of lading:",
+   "src": "ui"
+  },
+  "ui.92865": {
+   "ar": "اكتب الحمولة بالطن — لازم رقم أكبر من صفر",
+   "en": "Type the load in tons — it must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.92866": {
+   "ar": "أقصى حجم",
+   "en": "Maximum size",
+   "src": "ui"
+  },
+  "ui.92867": {
+   "ar": "معاينة صورتك الشخصية",
+   "en": "A preview of your profile photo",
+   "src": "ui"
+  },
+  "ui.92868": {
+   "ar": "نشر ${who} نسخة v${x.version}؟ النسخة المنشورة الحالية بتفضل محفوظة، والجديدة بتحل محلها، وكل المستخدمين في الجمهور ده هيتطلب منهم القبول من جديد.",
+   "en": "Publish ${who} version v${x.version}? The currently published version stays saved, the new one replaces it, and every user in this audience will be asked to accept again.",
+   "src": "ui"
+  },
+  "ui.92869": {
+   "ar": "تشغيل جوب الحذف الآن؟ هيفحص ${rows.length} طلب وينفّذ ${ready} جاهز منهم — التعمية نهائية مالهاش رجوع.",
+   "en": "Run the deletion job now? It will check ${rows.length} requests and carry out ${ready} of them that are ready — anonymisation is final with no way back.",
+   "src": "ui"
+  },
+  "ui.92870": {
+   "ar": "تقديم أمر ${r.code} للاعتماد بتكلفة ${fmtNum(t)} ج.م (قطع غيار ${fmtNum(costOf(pP))} + مصنعية ${fmtNum(costOf(pL))} + أخرى ${fmtNum(costOf(pO))})؟",
+   "en": "Submit work order ${r.code} for approval at a cost of ${fmtNum(t)} EGP (spare parts ${fmtNum(costOf(pP))} + labour ${fmtNum(costOf(pL))} + other ${fmtNum(costOf(pO))})?",
+   "src": "ui"
+  },
+  "ui.92871": {
+   "ar": "اعتماد تكلفة أمر ${r.code} بإجمالي ${fmtNum(r.total_cost || 0)} ج.م؟ المبلغ هيدخل حساب العربية.",
+   "en": "Approve the cost of work order ${r.code} totalling ${fmtNum(r.total_cost || 0)} EGP? The amount enters the vehicle's account.",
+   "src": "ui"
+  },
+  "ui.92872": {
+   "ar": "الأصول والإهلاك",
+   "en": "Assets and depreciation",
+   "src": "ui"
+  },
+  "ui.92873": {
+   "ar": "القيمة المتبقية",
+   "en": "The residual value",
+   "src": "ui"
+  },
+  "ui.92874": {
+   "ar": "شهر البداية (YYYY-MM)",
+   "en": "Start month (YYYY-MM)",
+   "src": "ui"
+  },
+  "ui.92875": {
+   "ar": "إضافة أصل",
+   "en": "Add an asset",
+   "src": "ui"
+  },
+  "ui.92876": {
+   "ar": "مفيش أصول مسجلة لسه.",
+   "en": "No assets registered yet.",
+   "src": "ui"
+  },
+  "ui.92877": {
+   "ar": "ترحيل شهر",
+   "en": "Post a month",
+   "src": "ui"
+  },
+  "ui.92878": {
+   "ar": "القسط الشهري",
+   "en": "The monthly instalment",
+   "src": "ui"
+  },
+  "ui.92879": {
+   "ar": "المجمع",
+   "en": "Accumulated",
+   "src": "ui"
+  },
+  "ui.92880": {
+   "ar": "القيمة الدفترية",
+   "en": "Book value",
+   "src": "ui"
+  },
+  "ui.92881": {
+   "ar": "شهور فاضلة",
+   "en": "Months left",
+   "src": "ui"
+  },
+  "ui.92882": {
+   "ar": "PDF، صور، Word، Excel، نص (حتى",
+   "en": "PDF, images, Word, Excel, text (up to",
+   "src": "ui"
+  },
+  "ui.92883": {
+   "ar": "ميجا)",
+   "en": "MB)",
+   "src": "ui"
+  },
+  "ui.92884": {
+   "ar": "ميجا). يمكنك إضافة أكثر من إثبات.",
+   "en": "MB). You can add more than one proof.",
+   "src": "ui"
+  },
+  "ui.92885": {
+   "ar": "أساس العمولة",
+   "en": "The commission basis",
+   "src": "ui"
+  },
+  "ui.92886": {
+   "ar": "سعر العميل − التأمين",
+   "en": "Client price − insurance",
+   "src": "ui"
+  },
+  "ui.92887": {
+   "ar": "على مين —",
+   "en": "Borne by —",
+   "src": "ui"
+  },
+  "ui.92888": {
+   "ar": "نسبة عمولة ديزل %",
+   "en": "Diziel commission %",
+   "src": "ui"
+  },
+  "ui.92889": {
+   "ar": "النسبة الافتراضية على كل نقلة. بتتخصم من وعاء العمولة والعربية بتشوف الباقي. العميل ما بيشوفهاش.",
+   "en": "The default percentage on every trip. It is deducted from the commission base and the vehicle sees the rest. The client does not see it.",
+   "src": "ui"
+  },
+  "ui.92890": {
+   "ar": "سعر العميل = العمولة على السعر كله · سعر العميل − التأمين = القسط بيتخصم قبل العمولة · سعر المورد = العمولة على سعر المورد. وتنفع تغيّرها لنقلة واحدة من شاشة تقسيم النقلة.",
+   "en": "Client price = the commission on the whole price · client price − insurance = the premium is deducted before the commission · supplier price = the commission on the supplier price. You can change it for a single trip from the trip split screen.",
+   "src": "ui"
+  },
+  "ui.92891": {
+   "ar": "افتراضي «على مين» للمكوّنات الأربعة",
+   "en": "The default «borne by» for the four components",
+   "src": "ui"
+  },
+  "ui.92892": {
+   "ar": "مصاريف التحميل",
+   "en": "Loading expenses",
+   "src": "ui"
+  },
+  "ui.92893": {
+   "ar": "مصاريف التفريغ",
+   "en": "Unloading expenses",
+   "src": "ui"
+  },
+  "ui.92894": {
+   "ar": "عطلة التحميل",
+   "en": "Loading holiday",
+   "src": "ui"
+  },
+  "ui.92895": {
+   "ar": "عطلة التفريغ",
+   "en": "Unloading holiday",
+   "src": "ui"
+  },
+  "ui.92896": {
+   "ar": "العميل = يتضاف على سعر العميل · المالك = يتخصم من نصيب المالك · ديزل = تتحمله ديزل. الافتراضي هنا بيتطبق على النقلات الجديدة، وكل نقلة تقدر تغيّره من شاشتها.",
+   "en": "Client = added to the client price · owner = deducted from the owner's share · Diziel = borne by Diziel. The default here applies to new trips, and each trip can change it from its own screen.",
+   "src": "ui"
+  },
+  "ui.92897": {
+   "ar": "رسم البوليصة الورقية (ج للنسخة)",
+   "en": "The paper bill of lading fee (EGP per copy)",
+   "src": "ui"
+  },
+  "ui.92898": {
+   "ar": "القيمة الافتراضية على كل طلب بوليصة ورقية — بند مارّ على العميل ومن غير عمولة عليه. ينفع تعدّلها لطلب واحد من شاشة تقسيم النقلة.",
+   "en": "The default value on every paper bill of lading request — a pass-through item on the client with no commission on it. You can change it for a single request from the trip split screen.",
+   "src": "ui"
+  },
+  "ui.92899": {
+   "ar": "قرار محمد ٢٦ ديسمبر: الاتنين شغالين — إلكتروني (الافتراضي، بتأكيد العميل) ونقدي لما الدفع نقدي. تقدر تغيّر الاختيار من تحت وتحفظ.",
+   "en": "Mohamed's decision, 26 December: both work — electronic (the default, with the client's confirmation) and cash when the payment is cash. You can change the choice below and save.",
+   "src": "ui"
+  },
+  "ui.92900": {
+   "ar": "حذف الإشعار ده؟",
+   "en": "Delete this alert?",
+   "src": "ui"
+  },
+  "ui.92901": {
+   "ar": "PDF أو صور أو Word أو Excel، حتى",
+   "en": "PDF or images or Word or Excel, up to",
+   "src": "ui"
+  },
+  "ui.92902": {
+   "ar": "ميجا للملف.",
+   "en": "MB per file.",
+   "src": "ui"
+  },
+  "ui.92903": {
+   "ar": "تحذف خط ${f.from || '؟'} ← ${f.to || '؟'} بكل أنواع العربيات وأسعارها (${types})؟ الحذف بيتطبق لما تحفظ.",
+   "en": "Delete the route ${f.from || '?'} ← ${f.to || '?'} with all its vehicle types and prices (${types})? The deletion applies when you save.",
+   "src": "ui"
+  },
+  "ui.92904": {
+   "ar": "عرض المزيد (",
+   "en": "Show more (",
+   "src": "ui"
+  },
+  "ui.92905": {
+   "ar": "فاضل)",
+   "en": "left)",
+   "src": "ui"
+  },
+  "ui.92906": {
+   "ar": "تفك ربط ${entity === 'hq' ? 'المقر' : 'الفرع'} «${code}» عن المكان «${p.name || p.code}»؟",
+   "en": "Unlink the ${entity === 'hq' ? 'head office' : 'branch'} «${code}» from the place «${p.name || p.code}»?",
+   "src": "ui"
+  },
+  "ui.92907": {
+   "ar": "تشيل ${t.name || t.username || 'الموظف'} (${t.role || 'بدون دور'}) من فريق المشروع؟ مش هيشوف نقلات ولا فلوس المشروع تاني.",
+   "en": "Remove ${t.name || t.username || 'the employee'} (${t.role || 'no role'}) from the project team? They will no longer see the project's trips or money.",
+   "src": "ui"
+  },
+  "ui.92908": {
+   "ar": "تحذف «${p.name || 'المكان'}» من أماكني؟ بيتشال من القايمة المحفوظة — الطلبات القديمة مش بتتأثر.",
+   "en": "Delete «${p.name || 'the place'}» from my places? It is removed from the saved list — old requests are unaffected.",
+   "src": "ui"
+  },
+  "ui.92909": {
+   "ar": "نجمع لك عروضًا من الموردين (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.",
+   "en": "We are collecting quotes from suppliers for you (${wait} have not replied yet). As soon as a quote arrives it will show here.",
+   "src": "ui"
+  },
+  "ui.92910": {
+   "ar": "صوّر المستند من الكاميرا أو ارفعه من الملفات (صورة أو PDF، حتى",
+   "en": "Photograph the document with the camera or upload it from your files (image or PDF, up to",
+   "src": "ui"
+  },
+  "ui.92911": {
+   "ar": "ميجا).",
+   "en": "MB).",
+   "src": "ui"
+  },
+  "ui.92912": {
+   "ar": "كلمة المرور * (٨ حروف على الأقل)",
+   "en": "Password * (at least 8 characters)",
+   "src": "ui"
+  },
+  "ui.92913": {
+   "ar": "طوارئ - السائق ${(d.driver && d.driver.name) || ''}${t ? ' - رحلة ' + t.code : ''}:",
+   "en": "Emergency - the driver ${(d.driver && d.driver.name) || ''}${t ? ' - trip ' + t.code : ''}:",
+   "src": "ui"
+  },
+  "ui.92914": {
+   "ar": "مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. نقبل صورًا و PDF حتى",
+   "en": "Your own documents: contracts, licences, bills of lading, transfer photos. We accept images and PDF up to",
+   "src": "ui"
+  },
+  "ui.92915": {
+   "ar": "ميجا، وهذه المستندات تخص حسابك أنت فقط.",
+   "en": "MB, and these documents belong to your account only.",
+   "src": "ui"
+  },
+  "ui.92916": {
+   "ar": "نهائي؟ — مدين",
+   "en": "Final? — debit",
+   "src": "ui"
+  },
+  "ui.92917": {
+   "ar": ". الترحيل نهائي — التصحيح بقيد عكسي مش حذف.",
+   "en": ". Posting is final — correction is by a reversing entry, not a deletion.",
+   "src": "ui"
+  },
+  "ui.92918": {
+   "ar": "جاري تحميل خطة المشروع…",
+   "en": "Loading the project plan…",
+   "src": "ui"
+  },
+  "ui.92919": {
+   "ar": "لقطة إثبات",
+   "en": "Evidence snapshot",
+   "src": "ui"
+  },
+  "ui.92920": {
+   "ar": "افتح الإثبات:",
+   "en": "Open the evidence:",
+   "src": "ui"
+  },
+  "ui.92921": {
+   "ar": "لقطة شاشة",
+   "en": "Screenshot",
+   "src": "ui"
+  },
+  "ui.92922": {
+   "ar": "ديزل مش بتطلب تحويل لأي حساب غير المكتوب هنا — وللتأكيد كلّمنا على واتساب",
+   "en": "Diziel never asks for a transfer to any account other than the one written here — and to confirm, message us on WhatsApp",
+   "src": "ui"
+  },
+  "ui.92923": {
+   "ar": "تأكيد بيانات الحساب البنكي",
+   "en": "Confirm the bank account details",
+   "src": "ui"
+  },
+  "ui.92924": {
+   "ar": "أكدت بيانات الحساب البنكي على واتساب ديزل قبل التسجيل",
+   "en": "I confirmed the bank account details on Diziel's WhatsApp before registering",
+   "src": "ui"
+  },
+  "ui.92925": {
+   "ar": "اعتماد شحن ${x.code} بمبلغ ${egp(x.amount)}${x.method ? ' (' + x.method + ')' : ''}؟ المبلغ هيدخل محفظة وقود العربية.",
+   "en": "Approve a fuel top-up of ${x.code} for ${egp(x.amount)}${x.method ? ' (' + x.method + ')' : ''}? The amount enters the vehicle's fuel wallet.",
+   "src": "ui"
+  },
+  "ui.92926": {
+   "ar": "سبب رفض شحن ${x.code} (هيظهر للي سجّله وفي سجل التدقيق):",
+   "en": "The reason for rejecting the fuel top-up ${x.code} (it shows to whoever recorded it and in the audit log):",
+   "src": "ui"
+  },
+  "ui.92927": {
+   "ar": "مثال: 1500",
+   "en": "Example: 1500",
+   "src": "ui"
+  },
+  "ui.92928": {
+   "ar": "سنوي",
+   "en": "Annual",
+   "src": "ui"
+  },
+  "ui.92929": {
+   "ar": "مثال: 1",
+   "en": "Example: 1",
+   "src": "ui"
+  },
+  "ui.92930": {
+   "ar": "كود الباقة",
+   "en": "The package code",
+   "src": "ui"
+  },
+  "ui.92931": {
+   "ar": "الدورة",
+   "en": "The cycle",
+   "src": "ui"
+  },
+  "ui.92932": {
+   "ar": "التقارير المشمولة",
+   "en": "The reports included",
+   "src": "ui"
+  },
+  "ui.92933": {
+   "ar": "السعر مطلوب ورقم موجب",
+   "en": "The price is required and must be a positive number",
+   "src": "ui"
+  },
+  "ui.92934": {
+   "ar": "${list.length} من ${rows.length} حركة (آخر ${lim})",
+   "en": "${list.length} of ${rows.length} movements (the last ${lim})",
+   "src": "ui"
+  },
+  "ui.92935": {
+   "ar": "اكتب رقم في خانة",
+   "en": "Type a number in the",
+   "src": "ui"
+  },
+  "ui.92936": {
+   "ar": "النسبة في",
+   "en": "The percentage in",
+   "src": "ui"
+  },
+  "ui.92937": {
+   "ar": "المجموع لازم ١٠٠٪ — دلوقتي",
+   "en": "The total must be 100% — right now",
+   "src": "ui"
+  },
+  "ui.92938": {
+   "ar": "الخزنة للمالك فقط.",
+   "en": "The cash box is for the owner only.",
+   "src": "ui"
+  },
+  "ui.92939": {
+   "ar": "مراجعة ديزل",
+   "en": "Diziel review",
+   "src": "ui"
+  },
+  "ui.92940": {
+   "ar": "السعر والعرض",
+   "en": "The price and the offer",
+   "src": "ui"
+  },
+  "ui.92941": {
+   "ar": "القفل",
+   "en": "The lock",
+   "src": "ui"
+  },
+  "ui.92942": {
+   "ar": "${d.name || code} اتوقف وفيه ${openTrips} رحلة مفتوحة — السبب: ${why}",
+   "en": "${d.name || code} was suspended and has ${openTrips} open trips — the reason: ${why}",
+   "src": "ui"
+  },
+  "ui.92943": {
+   "ar": "جدول الأصول + المجمع + القيمة الدفترية",
+   "en": "The assets table + accumulated + book value",
+   "src": "ui"
+  },
+  "ui.92944": {
+   "ar": "أصل واحد + جدول الأقساط",
+   "en": "One asset + the instalments table",
+   "src": "ui"
+  },
+  "ui.92945": {
+   "ar": "ترحيل قسط شهر",
+   "en": "Posting a month's instalment",
+   "src": "ui"
+  },
+  "ui.92946": {
+   "ar": "رسم البوليصة لازم يكون رقم صفر أو أكتر",
+   "en": "The bill of lading fee must be zero or more",
+   "src": "ui"
+  },
+  "ui.92947": {
+   "ar": "رسم البوليصة أكبر من الحد المعقول (١٠٠٬٠٠٠) — راجع الرقم",
+   "en": "The bill of lading fee is above the reasonable limit (100,000) — check the number",
+   "src": "ui"
+  },
+  "ui.92948": {
+   "ar": "النطاق لازم يكون trip أو client",
+   "en": "The scope must be trip or client",
+   "src": "ui"
+  },
+  "ui.92949": {
+   "ar": "رقم النقلة أو كود العميل مطلوب",
+   "en": "The trip number or the client code is required",
+   "src": "ui"
+  },
+  "ui.92950": {
+   "ar": "مكوّن غير معروف:",
+   "en": "An unknown component:",
+   "src": "ui"
+  },
+  "ui.92951": {
+   "ar": "القيمة لازم تكون رقم صفر أو أكتر",
+   "en": "The value must be zero or more",
+   "src": "ui"
+  },
+  "ui.92952": {
+   "ar": "نوع التعويض مطلوب",
+   "en": "The compensation type is required",
+   "src": "ui"
+  },
+  "ui.92953": {
+   "ar": "اختار مسؤول اعتماد واحد على الأقل",
+   "en": "Choose at least one approval officer",
+   "src": "ui"
+  },
+  "ui.92954": {
+   "ar": "دور غير معروف:",
+   "en": "An unknown role:",
+   "src": "ui"
+  },
+  "ui.92955": {
+   "ar": "السقف لازم يكون رقم",
+   "en": "The cap must be a number",
+   "src": "ui"
+  },
+  "ui.92956": {
+   "ar": "السقف لازم يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة",
+   "en": "The cap must be greater than zero — if the type is banned, remove it from the list",
+   "src": "ui"
+  },
+  "ui.92957": {
+   "ar": "نص السياسة مطلوب",
+   "en": "The policy text is required",
+   "src": "ui"
+  },
+  "ui.92958": {
+   "ar": "مفيش مسودة تنشر — اكتب نص السياسة الأول",
+   "en": "There is no draft to publish — write the policy text first",
+   "src": "ui"
+  },
+  "ui.92959": {
+   "ar": "اسم الموظف مطلوب",
+   "en": "The employee's name is required",
+   "src": "ui"
+  },
+  "ui.92960": {
+   "ar": "الطرف المعلن مطلوب (كود المالك/المورد/الشريك)",
+   "en": "The disclosed party is required (the owner/supplier/partner code)",
+   "src": "ui"
+  },
+  "ui.92961": {
+   "ar": "نوع العلاقة غير معروف — المتاح:",
+   "en": "The relationship type is unknown — available:",
+   "src": "ui"
+  },
+  "ui.92962": {
+   "ar": "اكتب وصف العلاقة — الإفصاح من غير وصف مش إفصاح",
+   "en": "Write the relationship description — a disclosure without a description is not a disclosure",
+   "src": "ui"
+  },
+  "ui.92963": {
+   "ar": "اكتب سبب رفع الإفصاح",
+   "en": "Write the reason for raising the disclosure",
+   "src": "ui"
+  },
+  "ui.92964": {
+   "ar": "طلب بلا طرف — مفيش بوابة تقيّمه",
+   "en": "A request with no party — no gate can assess it",
+   "src": "ui"
+  },
+  "ui.92965": {
+   "ar": "طلب بلا سعر — بوابة الحد اتخطت",
+   "en": "A request with no price — the limit gate was skipped",
+   "src": "ui"
+  },
+  "ui.92966": {
+   "ar": "قراءة العرض فشلت فمش قادرين نحسب حد الائتمان:",
+   "en": "Reading the offer failed so we cannot calculate the credit limit:",
+   "src": "ui"
+  },
+  "ui.92967": {
+   "ar": "القايمة للقراءة فقط — التعديل من شاشة العميل",
+   "en": "The list is read-only — change it from the client screen",
+   "src": "ui"
+  },
+  "ui.92968": {
+   "ar": "قراءة فقط. الافتراضي صفر لكل عميل، والرفع من شاشة العميل (صلاحية أدمن) وبيتسجل في التدقيق.",
+   "en": "Read-only. The default is zero for every client, and raising it is from the client screen (admin permission) and is recorded in the audit.",
+   "src": "ui"
+  },
+  "ui.92969": {
+   "ar": "مفيش عجز معتمد على النقلة دي، أو مفيش فاتورة صادرة تتخصم منها",
+   "en": "There is no approved shortfall on this trip, or no issued invoice to deduct it from",
+   "src": "ui"
+  },
+  "ui.92970": {
+   "ar": "قراءة بنود اللوحة فشلت:",
+   "en": "Reading the board items failed:",
+   "src": "ui"
+  },
+  "ui.92971": {
+   "ar": "كود الأصل مطلوب",
+   "en": "The asset code is required",
+   "src": "ui"
+  },
+  "ui.92972": {
+   "ar": "اسم الأصل مطلوب",
+   "en": "The asset name is required",
+   "src": "ui"
+  },
+  "ui.92973": {
+   "ar": "تكلفة الأصل لازم تكون أكبر من صفر",
+   "en": "The asset cost must be greater than zero",
+   "src": "ui"
+  },
+  "ui.92974": {
+   "ar": "القيمة المتبقية لازم تكون من صفر لأقل من التكلفة",
+   "en": "The residual value must be from zero to less than the cost",
+   "src": "ui"
+  },
+  "ui.92975": {
+   "ar": "عدد شهور الإهلاك لازم يكون بين ١ و٦٠٠",
+   "en": "The number of depreciation months must be between 1 and 600",
+   "src": "ui"
+  },
+  "ui.92976": {
+   "ar": "شهر البداية لازم يكون YYYY-MM",
+   "en": "The start month must be YYYY-MM",
+   "src": "ui"
+  },
+  "ui.92977": {
+   "ar": "عطلة —",
+   "en": "Holiday —",
+   "src": "ui"
+  },
+  "ui.92978": {
+   "ar": "رصيد المحفظة مش كفاية: المتاح",
+   "en": "The wallet balance is not enough: available",
+   "src": "ui"
+  },
+  "ui.92979": {
+   "ar": "ج.م والمطلوب",
+   "en": "EGP and required",
+   "src": "ui"
+  },
+  "ui.92980": {
+   "ar": "ج.م. اشحن المحفظة الأول.",
+   "en": "EGP. Top up the wallet first.",
+   "src": "ui"
+  },
+  "ui.92981": {
+   "ar": "لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف. علّم على التأكيد أولًا — والتواصل بواتساب من صفحة التواصل.",
+   "en": "No top-up is recorded before the bank account details are confirmed by phone. Tick the confirmation first — and contact on WhatsApp from the contact page.",
+   "src": "ui"
+  },
+  "ui.92982": {
+   "ar": "منح استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.",
+   "en": "Granting the gate exception is in Mohamed's hands by name alone — not by role.",
+   "src": "ui"
+  },
+  "ui.92983": {
+   "ar": "سحب استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.",
+   "en": "Withdrawing the gate exception is in Mohamed's hands by name alone — not by role.",
+   "src": "ui"
+  },
+  "ui.92984": {
+   "ar": "معلّق بلا منشئ مسجّل — مينفعش يتعتمد قبل ما يبقى منشئه معروف (الأربع عيون).",
+   "en": "Pending with no recorded creator — it cannot be approved before its creator is known (four eyes).",
+   "src": "ui"
+  },
+  "ui.92985": {
+   "ar": "تاريخ الاجتماع مطلوب (YYYY-MM-DD)",
+   "en": "The meeting date is required (YYYY-MM-DD)",
+   "src": "ui"
+  },
+  "ui.92986": {
+   "ar": "عنوان الاجتماع مطلوب",
+   "en": "The meeting title is required",
+   "src": "ui"
+  },
+  "ui.92987": {
+   "ar": "الاجتماع معتمد ومتقفل — مفيش قرارات جديدة عليه",
+   "en": "The meeting is approved and closed — no new decisions on it",
+   "src": "ui"
+  },
+  "ui.92988": {
+   "ar": "نص القرار مطلوب",
+   "en": "The decision text is required",
+   "src": "ui"
+  },
+  "ui.92989": {
+   "ar": "مفيش محضر — الاجتماع مابيتعتمدش من غير محضر",
+   "en": "There are no minutes — a meeting is not approved without minutes",
+   "src": "ui"
+  },
+  "ui.92990": {
+   "ar": "مفيش مفتاح تجاوز مفتوح",
+   "en": "There is no open override key",
+   "src": "ui"
+  },
+  "ui.92991": {
+   "ar": "مفاتيح تجاوز مفتوحة على بيئة تيست — متوقع",
+   "en": "Open override keys on a test environment — expected",
+   "src": "ui"
+  },
+  "ui.92992": {
+   "ar": "مفتاح تجاوز مفتوح على بيئة مش تيست:",
+   "en": "An override key is open on a non-test environment:",
+   "src": "ui"
+  },
+  "ui.92993": {
+   "ar": "مايتديش منحة لنفسك",
+   "en": "You cannot grant to yourself",
+   "src": "ui"
+  },
+  "ui.92994": {
+   "ar": "فيه منحة سارية للمستخدم",
+   "en": "There is a valid grant for the user",
+   "src": "ui"
+  },
+  "ui.92995": {
+   "ar": "اكتب سبب إلغاء المنحة",
+   "en": "Write the reason for cancelling the grant",
+   "src": "ui"
+  },
+  "ui.92996": {
+   "ar": "مصروف رقم",
+   "en": "Expense number",
+   "src": "ui"
+  },
+  "ui.92997": {
+   "ar": "تعذّر تأكيد المصروف:",
+   "en": "The expense could not be approved:",
+   "src": "ui"
+  },
+  "ui.92998": {
+   "ar": "قيمة النقل",
+   "en": "The transport value",
+   "src": "ui"
+  },
+  "ui.92999": {
+   "ar": "دفعة رقم",
+   "en": "Payment number",
+   "src": "ui"
+  },
+  "ui.93000": {
+   "ar": "الدفعة ملغية — مش ممكن تتحصّل",
+   "en": "The payment is voided — it cannot be collected",
+   "src": "ui"
+  },
+  "ui.93001": {
+   "ar": "الوسيلة «",
+   "en": "The method «",
+   "src": "ui"
+  },
+  "ui.93002": {
+   "ar": "اسم المستثمر المحتمل مطلوب",
+   "en": "The prospect's name is required",
+   "src": "ui"
+  },
+  "ui.93003": {
+   "ar": "بيانات التواصل مطلوبة — مستثمر من غير تواصل مش سجل",
+   "en": "Contact details are required — an investor with no contact is not a record",
+   "src": "ui"
+  },
+  "ui.93004": {
+   "ar": "مرحلة غير معروفة — المتاح:",
+   "en": "An unknown stage — available:",
+   "src": "ui"
+  },
+  "ui.93005": {
+   "ar": "الانتقال من «",
+   "en": "Moving from «",
+   "src": "ui"
+  },
+  "ui.93006": {
+   "ar": "» لـ«",
+   "en": "» to «",
+   "src": "ui"
+  },
+  "ui.93007": {
+   "ar": "» محتاج سبب مكتوب",
+   "en": "» needs a written reason",
+   "src": "ui"
+  },
+  "ui.93008": {
+   "ar": "[journal] فحص عمود is_test وقع لـ",
+   "en": "[journal] the is_test column check failed for",
+   "src": "ui"
+  },
+  "ui.93009": {
+   "ar": "— اتطبّق الفلتر الافتراضي",
+   "en": "— the default filter was applied",
+   "src": "ui"
+  },
+  "ui.93010": {
+   "ar": "مخزن المستندات مش مقروء — بوابة المستندات بتعدّي المعتمدين",
+   "en": "The document store is unreadable — the documents gate passes the approved ones",
+   "src": "ui"
+  },
+  "ui.93011": {
+   "ar": ": عدّى على اعتماد قديم (",
+   "en": ": passed on an old approval (",
+   "src": "ui"
+  },
+  "ui.93012": {
+   "ar": ") والمخزن مش مقروء. راجع مستودع المستندات.",
+   "en": ") and the store is unreadable. Check the document repository.",
+   "src": "ui"
+  },
+  "ui.93013": {
+   "ar": "مخزن المستندات مش مقروء — الاعتماد القديم عدّى مع تنبيه",
+   "en": "The document store is unreadable — the old approval passed with a warning",
+   "src": "ui"
+  },
+  "ui.93014": {
+   "ar": "«فرد» = شخص طبيعي (بطاقة الرقم القومي بس). «شركة» = سجل تجاري وبطاقة ضريبية. بيحدد المستندات المطلوبة قبل أي طلب نقل (reqquote).",
+   "en": "«Individual» = a natural person (national ID only). «Company» = commercial register and tax card. It sets the documents required before any transport request (reqquote).",
+   "src": "ui"
+  },
+  "ui.93015": {
+   "ar": "قرار محمد ٢٨ ديسمبر: فرق التحويلة مايدخلش سعر العميل غير لما العميل يوافق على السعر الجديد.",
+   "en": "Mohamed's decision, 28 December: the diversion difference does not enter the client price until the client approves the new price.",
+   "src": "ui"
+  },
+  "ui.93016": {
+   "ar": "المالك بيكتب أجرة السواق بنفسه. لو فاضية بتتحسب ١٥٪ من نولون المالك. ديزل مش طرف في الفلوس دي — مابتغيّرش سعر العميل ولا نصيب ديزل.",
+   "en": "The owner writes the driver's wage themselves. If it is empty it is calculated as 15% of the owner's freight. Diziel is not a party to this money — it changes neither the client price nor Diziel's share.",
+   "src": "ui"
+  },
+  "ui.93017": {
+   "ar": "من غير شروط دفع — حدد كاش أو آجل قبل قبوله.",
+   "en": "With no payment terms — set cash or credit before accepting it.",
+   "src": "ui"
+  },
+  "ui.93018": {
+   "ar": "اختار نوع العميل: فرد أو شركة",
+   "en": "Choose the client type: individual or company",
+   "src": "ui"
+  },
+  "ui.93019": {
+   "ar": "اكتب إيميل صحيح، مثال: name@gmail.com — أو سيبه فاضي.",
+   "en": "Type a valid email, example: name@gmail.com — or leave it empty.",
+   "src": "ui"
+  },
+  "ui.93020": {
+   "ar": "نوع التفويض غير معروف:",
+   "en": "An unknown delegation type:",
+   "src": "ui"
+  },
+  "ui.93021": {
+   "ar": "حدد حساب المالك",
+   "en": "Select the owner account",
+   "src": "ui"
+  },
+  "ui.93022": {
+   "ar": "حدد عضو الفريق اللي هياخد التفويض",
+   "en": "Select the team member who will take the delegation",
+   "src": "ui"
+  },
+  "ui.93023": {
+   "ar": "» مش بيتفوّض على النطاق ده",
+   "en": "» is not delegated on this scope",
+   "src": "ui"
+  },
+  "ui.93024": {
+   "ar": "حدد",
+   "en": "Select",
+   "src": "ui"
+  },
+  "ui.93025": {
+   "ar": "مش موجودة",
+   "en": "Not found",
+   "src": "ui"
+  },
+  "ui.93026": {
+   "ar": "تاريخ الانتهاء مش تاريخ صحيح",
+   "en": "The expiry date is not a valid date",
+   "src": "ui"
+  },
+  "ui.93027": {
+   "ar": "تاريخ الانتهاء لازم يكون بعد النهارده",
+   "en": "The expiry date must be after today",
+   "src": "ui"
+  },
+  "ui.93028": {
+   "ar": "دائم (مراجعة كل",
+   "en": "Permanent (review every",
+   "src": "ui"
+  },
+  "ui.93029": {
+   "ar": "اكتب حصص الشركاء — مفيش قايمة فاضية",
+   "en": "Write the partners' shares — there is no empty list",
+   "src": "ui"
+  },
+  "ui.93030": {
+   "ar": "كل صف لازم يكون له كود شريك",
+   "en": "Every row must have a partner code",
+   "src": "ui"
+  },
+  "ui.93031": {
+   "ar": "متكرر — حصة واحدة لكل شريك",
+   "en": "Duplicate — one share per partner",
+   "src": "ui"
+  },
+  "ui.93032": {
+   "ar": "نسبة الشريك",
+   "en": "The partner's percentage",
+   "src": "ui"
+  },
+  "ui.93033": {
+   "ar": "مش رقم",
+   "en": "is not a number",
+   "src": "ui"
+  },
+  "ui.93034": {
+   "ar": "لازم تكون بين ٠ و١٠٠",
+   "en": "must be between 0 and 100",
+   "src": "ui"
+  },
+  "ui.93035": {
+   "ar": "٪ — لازم ١٠٠٪ بالظبط",
+   "en": "% — it must be exactly 100%",
+   "src": "ui"
+  },
+  "ui.93036": {
+   "ar": "expireConfirms failed — التحويلات المعلّقة لسه محتاجة فحص",
+   "en": "expireConfirms failed — the pending transfers still need checking",
+   "src": "ui"
+  },
+  "ui.93037": {
+   "ar": "اكتب القيمة المعلنة للبضاعة — إجبارية على كل طلب.",
+   "en": "Write the declared cargo value — it is mandatory on every request.",
+   "src": "ui"
+  },
+  "ui.93038": {
+   "ar": "العميل بعت شروط دفع/مقدم/أجل — اترفضت واتسجلت، والقيمة بتتحدد من التسعير",
+   "en": "The client sent payment terms/down payment/credit — they were refused and recorded, and the value is set from the pricing",
+   "src": "ui"
+  },
+  "ui.93039": {
+   "ar": "شرائح الحجم مؤجلة بقرار محمد ٢٦ ديسمبر (268427289) — صفر لحد التشغيل، وتتفعّل بعد أول شهر شغل حقيقي بأرقام من التشغيل",
+   "en": "Volume bands are deferred by Mohamed's decision of 26 December (268427289) — zero until launch, and they are enabled after the first month of real work with figures from operations",
+   "src": "ui"
+  },
+  "ui.93040": {
+   "ar": "سقف السعر (جنيه)",
+   "en": "The price cap (EGP)",
+   "src": "ui"
+  },
+  "ui.93041": {
+   "ar": "بداية تطبيق السقف (كم)",
+   "en": "The start of the cap (km)",
+   "src": "ui"
+  },
+  "ui.93042": {
+   "ar": "أقل سعر للنقلة (جنيه)",
+   "en": "The minimum price per trip (EGP)",
+   "src": "ui"
+  },
+  "ui.93043": {
+   "ar": "سقف السعر (",
+   "en": "The price cap (",
+   "src": "ui"
+  },
+  "ui.93044": {
+   "ar": "مفيش حصص شركاء مسجّلة — التوزيع محتاج حصص",
+   "en": "No partner shares are recorded — the distribution needs shares",
+   "src": "ui"
+  },
+  "ui.93045": {
+   "ar": "٪ — التوزيع محتاج ١٠٠٪",
+   "en": "% — the distribution needs 100%",
+   "src": "ui"
+  },
+  "ui.93046": {
+   "ar": "المبلغ الموزّع لازم يكون أكبر من صفر",
+   "en": "The distributed amount must be greater than zero",
+   "src": "ui"
+  },
+  "ui.93047": {
+   "ar": "حرف على الأقل",
+   "en": "characters at least",
+   "src": "ui"
+  },
+  "ui.93048": {
+   "ar": "المورد اعتذر عن عرضك",
+   "en": "The supplier declined your offer",
+   "src": "ui"
+  },
+  "ui.93049": {
+   "ar": "تواصل معنا | ${brandT()}",
+   "en": "Contact us | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.93050": {
+   "ar": "الوحدة «",
+   "en": "The unit «",
+   "src": "ui"
+  },
+  "ui.93051": {
+   "ar": "» مالهاش أساس سعر — العرض يتسعّر بوحدة طن أو بالتة أو عربية.",
+   "en": "» has no price basis — the offer is priced by the ton, pallet or vehicle unit.",
+   "src": "ui"
+  },
+  "ui.93052": {
+   "ar": "حدد وحدة الحساب (طن / بالتة / عربية) قبل تسعير العرض.",
+   "en": "Set the unit of account (ton / pallet / vehicle) before pricing the offer.",
+   "src": "ui"
+  },
+  "ui.93053": {
+   "ar": "النقلة عليها دفعة مسجلة. للتعديل اكتب سبب (٥ أحرف على الأقل) في price_override.",
+   "en": "The trip has a recorded payment. To change it, write a reason (at least 5 characters) in price_override.",
+   "src": "ui"
+  },
+  "ui.93054": {
+   "ar": "تعديل السعر محتاج سبب مكتوب (٥ أحرف على الأقل) في price_override.",
+   "en": "Changing the price needs a written reason (at least 5 characters) in price_override.",
+   "src": "ui"
+  },
+  "ui.93055": {
+   "ar": "الحد الائتماني: العميل",
+   "en": "The credit limit: the client",
+   "src": "ui"
+  },
+  "ui.93056": {
+   "ar": "أجرة السواق: اكتب رقم بين 0 و 0.5 (مثال 0.15).",
+   "en": "The driver's wage: type a number between 0 and 0.5 (example 0.15).",
+   "src": "ui"
+  },
+  "ui.93057": {
+   "ar": "نسبة العمولة لازم تكون من 0 لأقل من 0.5 (مثال 0.2 يعني 20%) — مفيش أي حاجة اتغيرت.",
+   "en": "The commission percentage must be from 0 to less than 0.5 (example 0.2 means 20%) — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.93058": {
+   "ar": "افتراضيات المتحمّلين لازم تكون كائن: مكوّن ← على مين — مفيش أي حاجة اتغيرت.",
+   "en": "The bearers' defaults must be an object: component ← borne by — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.93059": {
+   "ar": "متحمّل غير معروف للمكوّن",
+   "en": "An unknown bearer for the component",
+   "src": "ui"
+  },
+  "ui.93060": {
+   "ar": "أساس العمولة لازم يكون واحد من:",
+   "en": "The commission basis must be one of:",
+   "src": "ui"
+  },
+  "ui.93061": {
+   "ar": "بوابة البوليصة مالهاش وضع «مقفولة» — البوليصة ماتطلعش من غير تأمين الناقل. اختار warn أو block.",
+   "en": "The bill of lading gate has no «closed» mode — the bill does not issue without the carrier's insurance. Choose warn or block.",
+   "src": "ui"
+  },
+  "ui.93062": {
+   "ar": "dwell_fee_invoice يقبل on أو off بس — ومفيش أي حاجة اتغيرت.",
+   "en": "dwell_fee_invoice accepts on or off only — and nothing was changed.",
+   "src": "ui"
+  },
+  "ui.93063": {
+   "ar": "جدول السداد:",
+   "en": "The payment schedule:",
+   "src": "ui"
+  },
+  "ui.93064": {
+   "ar": "لازم يكون رقم من ٠ لـ ١٠٠ — مفيش أي حاجة اتغيرت.",
+   "en": "must be a number from 0 to 100 — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.93065": {
+   "ar": "نسبة الرسوم الإدارية ليها مسار واحد بس: /api/settings/admin-fee (المالك ومدير الحسابات). مفيش أي حاجة اتغيرت.",
+   "en": "The administrative fee percentage has one path only: /api/settings/admin-fee (the owner and the accounts manager). Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.93066": {
+   "ar": "سياسة كلمة المرور:",
+   "en": "The password policy:",
+   "src": "ui"
+  },
+  "ui.93067": {
+   "ar": "رقم من ٦ لـ١٢٨",
+   "en": "a number from 6 to 128",
+   "src": "ui"
+  },
+  "ui.93068": {
+   "ar": "وحدات السعر: اكتب وحدة واحدة على الأقل",
+   "en": "Price units: write at least one unit",
+   "src": "ui"
+  },
+  "ui.93069": {
+   "ar": "وحدات السعر: اسم الوحدة أطول من ٤٠ حرف",
+   "en": "Price units: the unit name is longer than 40 characters",
+   "src": "ui"
+  },
+  "ui.93070": {
+   "ar": "الرقم الضريبي لازم ٩ أرقام (أو فاضي للمسح).",
+   "en": "The tax number must be 9 digits (or empty to clear).",
+   "src": "ui"
+  },
+  "ui.93071": {
+   "ar": "النسب اللي بتحكم جدول سداد النقلات وبوابة العربون",
+   "en": "The percentages that govern the trip payment schedule and the deposit gate",
+   "src": "ui"
+  },
+  "ui.93072": {
+   "ar": "التوزيع محتاج نقلة محسوبة (كود النقلة ناقص)",
+   "en": "The distribution needs a calculated trip (the trip code is missing)",
+   "src": "ui"
+  },
+  "ui.93073": {
+   "ar": "أساس العمولة «سعر المورد» والنقلة",
+   "en": "The commission basis is «supplier price» and the trip",
+   "src": "ui"
+  },
+  "ui.93074": {
+   "ar": "مفيش فاعل محدد — التفعيل بيتطلب حساب مالك أو مدير مالي.",
+   "en": "There is no specified actor — activation needs an owner account or a finance manager.",
+   "src": "ui"
+  },
+  "ui.93075": {
+   "ar": "تفعيل ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «",
+   "en": "Activating VAT is for the owner or the finance manager only — the role «",
+   "src": "ui"
+  },
+  "ui.93076": {
+   "ar": "بدون دور",
+   "en": "No role",
+   "src": "ui"
+  },
+  "ui.93077": {
+   "ar": "» مش مسموح. الأدوار المسموحة:",
+   "en": "» is not allowed. Allowed roles:",
+   "src": "ui"
+  },
+  "ui.93078": {
+   "ar": "لازم تأكيد مكتوب بنص مطابق: «",
+   "en": "A written confirmation with matching text is required: «",
+   "src": "ui"
+  },
+  "ui.93079": {
+   "ar": "» — مفيش تفعيل بالضغط على مفتاح.",
+   "en": "» — there is no activation by pressing a key.",
+   "src": "ui"
+  },
+  "ui.93080": {
+   "ar": "مفيش رقم تسجيل ضريبي مؤكد في النظام (company_tax_id + tax_no_confirmed) — ممنوع تفعيل ضريبة من غير تسجيل مسجل.",
+   "en": "There is no confirmed tax registration number in the system (company_tax_id + tax_no_confirmed) — activating tax without a recorded registration is not allowed.",
+   "src": "ui"
+  },
+  "ui.93081": {
+   "ar": "الرقم الضريبي اللي في الطلب (",
+   "en": "The tax number on the request (",
+   "src": "ui"
+  },
+  "ui.93082": {
+   "ar": ") مختلف عن المسجل في النظام (",
+   "en": ") differs from the one registered in the system (",
+   "src": "ui"
+  },
+  "ui.93083": {
+   "ar": ") — التفعيل بيربط بالمسجل.",
+   "en": ") — activation binds to the registered one.",
+   "src": "ui"
+  },
+  "ui.93084": {
+   "ar": "تاريخ التسجيل الضريبي مطلوب بصيغة YYYY-MM-DD.",
+   "en": "The tax registration date is required as YYYY-MM-DD.",
+   "src": "ui"
+  },
+  "ui.93085": {
+   "ar": "تاريخ التسجيل في المستقبل (",
+   "en": "The registration date is in the future (",
+   "src": "ui"
+  },
+  "ui.93086": {
+   "ar": ") — التسجيل بيتم قبل التفعيل مش بعده.",
+   "en": ") — registration happens before activation, not after.",
+   "src": "ui"
+  },
+  "ui.93087": {
+   "ar": "إطفاء ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «",
+   "en": "Turning off VAT is for the owner or the finance manager only — the role «",
+   "src": "ui"
+  },
+  "ui.93088": {
+   "ar": "» مش مسموح.",
+   "en": "» is not allowed.",
+   "src": "ui"
+  },
+  "ui.93089": {
+   "ar": "سبب الإطفاء مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.",
+   "en": "The reason for turning it off is required (at least 5 characters) — it is recorded in the audit.",
+   "src": "ui"
+  },
+  "ui.93090": {
+   "ar": "vat_registered مكتوب من برّه بوابة التفعيل — النظام بيتعامل معاه كأنه مقفول",
+   "en": "vat_registered was written from outside the activation gate — the system treats it as closed",
+   "src": "ui"
+  },
+  "ui.93091": {
+   "ar": "الفواتير الصادرة قبل الإلغاء مابتتغيّرش — الإلغاء بيسري على اللي جاي",
+   "en": "Invoices issued before the cancellation do not change — the cancellation applies to what comes next",
+   "src": "ui"
   }
  }
 }
