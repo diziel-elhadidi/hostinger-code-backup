@@ -19445,5 +19445,6 @@ window.I18N_EN={
   "كل مميزات {v1}":"All {v1} features",
   "افتح الشاشة":"Open the screen",
   "بيان الملف":"File statement",
-  "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه":"The payment terms text changed - read the current version and accept it"
+  "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه":"The payment terms text changed - read the current version and accept it",
+  "إلغاء النقلة {code}؟ — {who} بيلغي، {h} ساعة قبل التحميل. هيتسجل باسمك.":"Cancel trip {code}? {who} is cancelling, {h} hours before loading. It will be recorded under your name."
 };

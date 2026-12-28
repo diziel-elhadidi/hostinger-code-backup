@@ -5125,13 +5125,20 @@ function serveStatic(req, res, url) {
     if (!fs.existsSync(fp)) { res.writeHead(404); return res.end('Not found'); }
     return sendFile(fp, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
   }
-  if (cleanPth === '/' || cleanPth === '/index.html') { let homeBody = null; try { homeBody = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch (e) { homeBody = null; } if (homeBody == null) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Not found'); } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store, must-revalidate' })); return res.end(stampV(SEO.homeHtml(SEO.baseOf(req), homeBody.replace('<!--manifest-->', SITE_MANIFEST_TAG)))); }
+  // PROD-INDEX-ONE-VERSION (٢٩ ديسمبر ٢٠٢٦، قرار main): صفحة رئيسية واحدة —
+  //   /index.html كان بيتخدم خام من الديسك (٨٣٠٣ بايت) و«/» بيتخدم محقون من نفس الملف (١٦٧٦٩)،
+  //   فأي زائر أو كراولر بيشوف نسختين. بقى /index.html ٣٠١ على «/».
+  if ((req.method === 'GET' || req.method === 'HEAD') && cleanPth === '/index.html') {
+    res.writeHead(301, { Location: '/' }); return res.end();
+  }
+  if (cleanPth === '/' || cleanPth === '/index.html') { let homeBody = null; try { homeBody = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch (e) { homeBody = null; } if (homeBody == null) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Not found'); } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store, must-revalidate' })); return res.end(stampV(SEO.homeHtml('https://diziel.com', homeBody.replace('<!--manifest-->', SITE_MANIFEST_TAG)))); }
   if (SPA_META[cleanPth]) {
     const [tt, ds] = SPA_META[cleanPth];
-    const base = SEO.baseOf(req);
+    const base = 'https://diziel.com';   // CANONICAL-PINNED-MARKETING: الصفحات التسويقية/القانونية على الدومين العام مهما كان Host
     const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8')
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(tt)}</title>`)
+      .replace(/<link rel="canonical"[^>]*>\s*/g, '')
       .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(ds)}">\n<link rel="canonical" href="${esc(base + cleanPth)}">`);
     res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'] }));
     return res.end(stampV(html));
@@ -5484,7 +5491,9 @@ async function handle(req, res) {
     // UJ-DRIVER-08 (2026-12-22): /driver/ كان بيحوّل على /download — يعني اللينك اللي مع السواقين بيوديهم
     // على صفحة تحميل، والشاشة الشغالة (فيها قبول الرحلة وكل أزرار المراحل) موجودة على «/» ومحدش بيوصلها.
     // بقى يوجّه للويب الشغال. البوابة زي ما هي: السواق اللي مش قابض الرحلة لسه بياخد ٤٠٠ على أول مرحلة.
-    if ((req.method === 'GET' || req.method === 'HEAD') && /^\/driver(\/|$)/.test(_pu0)) { res.writeHead(302, { Location: '/', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
+    // ٢٩ ديسمبر ٢٠٢٦ (قرار main): /driver كان بيحوّل على «/» (الصفحة التسويقية) — بقى ٣٠١ على /download
+    //   زي /owner. تطبيق السواق Flutter، ومدخل النقلة الحقيقي /t/<token> ما بيتغيّرش.
+    if ((req.method === 'GET' || req.method === 'HEAD') && /^\/driver(\/|$)/.test(_pu0)) { res.writeHead(301, { Location: '/download', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
     // 2026-12-15 (main): /supplier/ كان يذهب إلى /app/partner/ الذي 404 — صار يذهب إلى صفحة التحميل مثل /driver/
     // OWNER-LINK-GOES-TO-DOWNLOAD (٢٥ ديسمبر ٢٠٢٦): /supplier/ كان بيحوّل على صفحة تحميل APK —
     // وكل إشعارات المالك في السيرفر بتشاور على /supplier/#/… فكان كل لينك بيوصله مكسور.
@@ -5496,7 +5505,12 @@ async function handle(req, res) {
     if (m && (req.method === 'GET' || req.method === 'HEAD')) {
       // 2026-12-19 (بند ٤٧ محور ١): ملفات النقطة والنسخ الاحتياطية مش بتتسلم من /app/* كمان — نفس قاعدة hiddenPath.
       if (/(^|\/)\.(?!well-known(\/|$))/.test(_p0) || /-backup-\d{6,}[^\/]*$/i.test(_p0)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end('Not found'); }
-      if (m[1] === 'staff' && !staffGateOk(req)) { return sendErr(res, 403, 'شاشات الستاف محتاجة تسجيل دخول', 'Staff screens require signing in.', { headers: { 'X-Robots-Tag': 'noindex, nofollow' } }); }
+      // ٢٩ ديسمبر ٢٠٢٦ (STAFF-ROUTE-RETURNS-RAW-JSON): غير المسجّل كان بياخد JSON ٤٠٣ خام في المتصفح.
+      //   دلوقتي بيتحوّل لصفحة الدخول، وبعد الدخول بيرجع لنفس المسار اللي كان رايحه.
+      if (m[1] === 'staff' && !staffGateOk(req)) {
+        res.writeHead(302, { Location: '/?next=' + encodeURIComponent(_p0 || '/app/staff/'), 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
+        return res.end();
+      }
       const GT = dzGateOpen() ? '' : process.env.DZOPS_TOKEN;
       const ck = String(req.headers.cookie || '');
       const ok = !GT || ck.split(';').map(x => x.trim()).indexOf('dzops=' + GT) >= 0 || (m[1] === 'client' && _sgIsTestEnv());   // 2026-12-18 (أمر main): العميل عام على التيست
@@ -5505,7 +5519,9 @@ async function handle(req, res) {
         res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }); return sendErr(res, 403, 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.', 'This demo needs an access link. Open the link (?k=…) once in this browser and everything will open.', { extra: { gate: true, need_gate: true } }); }
       let rel = m[1] + String(m[2] || '/');
       if (rel.endsWith('/')) rel += 'index.html';
-      const base = path.join(__dirname, 'app-private', 'app');
+      // ٢٩ ديسمبر ٢٠٢٦: تطبيق الستاف مش في app-private/app (اللي فيه client بس) — مكانه public/app.
+      //   كل مسار بياخد مكانه الصح بدل ٤٠٤ «Not found» على /app/staff/.
+      const base = m[1] === 'staff' ? path.join(__dirname, 'public', 'app') : path.join(__dirname, 'app-private', 'app');
       const full = path.normalize(path.join(base, rel));
       if (!full.startsWith(base + path.sep)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('forbidden'); }
       try {

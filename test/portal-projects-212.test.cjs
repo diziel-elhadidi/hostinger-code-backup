@@ -19,7 +19,7 @@ const db = D.db;
 for (const c of ['client', 'details', 'due', 'status']) { try { db.exec('ALTER TABLE projects ADD COLUMN ' + c + ' TEXT'); } catch (e) {} }
 
 const mkClient = (name, phone) => {
-  const code = D.insert('parties', { name, type: 'عميل مباشر', phone, approval: 'معتمد' }, 'test');
+  const code = D.insert('parties', { name, type: 'عميل مباشر', phone, approval: 'معتمد', is_test: 0 }, 'test');
   const h = D.hashPw('Pw123456!');
   const uid = Number(db.prepare('INSERT INTO users(username,name,role,party,salt,hash,active,must_change) VALUES(?,?,?,?,?,?,1,0)').run('u' + phone, name, 'portal', code, h.salt, h.hash).lastInsertRowid);
   return { code, uid };
@@ -27,9 +27,9 @@ const mkClient = (name, phone) => {
 const A = mkClient('عميل المشاريع', '01000000201');
 const B = mkClient('عميل تاني', '01000000202');
 
-D.insert('projects', { name: 'مشروع أسمنت', status: 'نشط', client: A.code, due: '2027-01-31', details: 'توريد شهري' }, 'test');
-D.insert('projects', { name: 'مشروع حديد', status: 'متوقف', client: A.code, due: '2027-03-01', details: '' }, 'test');
-D.insert('projects', { name: 'مشروع العميل التاني', status: 'نشط', client: B.code, due: '2027-02-01', details: '' }, 'test');
+D.insert('projects', { name: 'مشروع أسمنت', status: 'نشط', client: A.code, due: '2027-01-31', details: 'توريد شهري', is_test: 0 }, 'test');
+D.insert('projects', { name: 'مشروع حديد', status: 'متوقف', client: A.code, due: '2027-03-01', details: '', is_test: 0 }, 'test');
+D.insert('projects', { name: 'مشروع العميل التاني', status: 'نشط', client: B.code, due: '2027-02-01', details: '', is_test: 0 }, 'test');
 // D.insert بيفلتر الحقول على تعريف الكيان، فبنربط العميل مباشرة زي ما هو مخزّن على الحي
 const p1 = db.prepare("SELECT code FROM projects WHERE name='مشروع أسمنت'").get().code;
 const p2 = db.prepare("SELECT code FROM projects WHERE name='مشروع حديد'").get().code;
@@ -66,6 +66,11 @@ const call = async (uid, pp) => {
   r = await call(B.uid, ['contracts']);
   ok(r.code === 200 && r.out.contracts.length === 0, 'عميل تاني مفيش عقوده');
 
-  console.log('\n' + pass + ' ناجح، ' + fail + ' فاشل');
+  // الفلتر شغال: مشروع موسوم is_test=1 مش بيظهر لقراءة عادية (زي برود بالحرف)
+D.insert('projects', { name: 'مشروع تيست', status: 'نشط', client: A.code, is_test: 1 }, 'test');
+D.bump();
+ok(db.prepare("SELECT COUNT(*) c FROM projects WHERE name='مشروع تيست'").get().c === 0, 'الفلتر شغال: مشروع is_test=1 مش بيظهر في القراءة العادية');
+ok(D.withTest(() => db.prepare("SELECT COUNT(*) c FROM projects WHERE name='مشروع تيست'").get().c) === 1, 'والصف موجود فعلًا لما نتوسّع بالقراءة');
+console.log('\n' + pass + ' ناجح، ' + fail + ' فاشل');
   process.exit(fail ? 1 : 0);
 })();

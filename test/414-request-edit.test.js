@@ -91,7 +91,7 @@ async function runClient(role, apiMap, req) {
   const shell = el('div', {});
   const ctx = {
     S: { meta: { user: { role } }, data: {} }, PORTAL: { home: {} },
-    h: el, tr: (x) => x, toast: (m) => toasts.push(String(m)),
+    h: el, tr: (x) => x, trf: (t, v) => { let o = String(t == null ? '' : t); if (v) o = o.replace(/\{(\w+)\}/g, (m, k) => (v[k] == null ? m : String(v[k]))); return o; }, toast: (m) => toasts.push(String(m)),
     fmtNum: (n) => String(Math.round(Number(n) * 100) / 100), dzDmy: (v) => (v ? String(v).slice(0, 10) : '—'),
     encodeURIComponent, JSON, Math, Number, String, Object, Array, Promise, Error, console, setTimeout,
     location: { hash: '#/request/' + (req && req.code || 'OF-1') + '/edit' },
