@@ -68,6 +68,8 @@ function setOverride(operation, fee, reason, u) {
   if (n > 100000) throw bad('رسم البوليصة أكبر من الحد المعقول (١٠٠٬٠٠٠) — راجع الرقم');
   const why = String(reason || '').trim().slice(0, 300);
   if (why.length < 5) throw bad('سبب التعديل مطلوب (٥ حروف على الأقل)');
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): رسم البوليصة بيتقفل عند أول دفعة زي باقي النسب.
+  try { if (require('./tripsplit').hasFirstPayment(op)) throw Object.assign(new Error('النقلة ' + op + ' اتدفع عليها — رسم البوليصة مقفول (freezeRates). التعديل مرفوض.'), { status: 400, code: 'RATE_FROZEN' }); } catch (e) { if (e && e.code === 'RATE_FROZEN') throw e; }
   const by = (u && (u.username || u.name)) || 'system';
   const at = D.now();
   const before = feeFor(op);
