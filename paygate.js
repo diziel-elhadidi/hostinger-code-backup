@@ -224,7 +224,11 @@ function checkMove(opCode, comp) {
   // fail-closed: أي فشل في حساب النسبة = مش معفي (والفاضي مش معفي).
   let _ds = null;
   try { _ds = require('./docscore').partyScoreOf(o.client); } catch (e) { _ds = null; }
-  if (cls === ST.CLIENT_COMPANY && _ds && _ds.pct === 100) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls, doc_pct: 100, doc_missing: [] };   // GATES-ARABIC: القيمة من الثابت مش نص حر
+  // ٢٨ ديسمبر ٢٠٢٦ (محمد ٨:٠٧م، عبر main): **مفيش إعفاء تلقائي للفردي** — نسبة التوثيق مش بتعفي
+  // لوحدها. الإعفاء قرار يدوي من لوحة التحكم على عميل محدد (depositexempt)، والشركات الكاملة
+  // التوثيق زي ما هي. الاثنين إعفاء صريح مسجّل، مش استنتاج من نسبة.
+  if (cls === ST.CLIENT_COMPANY && _ds && _ds.pct === 100) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls, doc_pct: 100, doc_missing: [] };   // GATES-ARABIC: القيمة من الثابت مش نص
+  try { const _ex = require('./depositexempt').activeFor(D.db, o.client); if (_ex) return { ok: true, why: 'MANUAL_EXEMPT', mode: m, client_class: cls, exempt_by: _ex.granted_by || null, exempt_at: _ex.granted_at || null, exempt_reason: _ex.reason || null }; } catch (e) { /* فشل القراءة = مفيش إعفاء (فشل مغلق) */ }
   const base = num(o.client_price);
   if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
   const paid = paidFor(comp, opCode);

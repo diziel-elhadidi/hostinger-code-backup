@@ -404,7 +404,20 @@ function create(opts) {
         const _e = new Error('تعذر فحص الطلب: القاعدة اللي البوابة بتقرا منها مش قاعدة الخطة — الطلب متوقف.');
         _e.status = 409; _e.code = 'CREDIT_GATE_FOREIGN_DB'; throw _e;
       }
-      require('./createguard').guard(String(party), by || {}, r || {}, { value: Number(r.est_price) || 0, where: 'transportplans.order' });
+      // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:٥٩م — UJ-PLAN): البوابة كانت بتتنادى **بلا شرط دفع**، فشرط الدفع
+      // بيتحسب «مجهول» ⇒ عميل كاش بلا حد ائتماني مايقدرش يطلب من خطة (٤٠٩ «مفيش حد ائتماني متسجل»).
+      // المصدر (زي portal.contract_order): شرط دفع عقد العميل لو موجود؛ وإلا من أيام الائتمان المتفق عليها —
+      // صفر يوم = عميل كاش (النظام نفسه بيعرّفه كده)، وفوقها آجل.
+      const _pt = (() => {
+        try {
+          const _db = require('./db').db;
+          const c = _db.prepare("SELECT pay_terms FROM client_contracts WHERE UPPER(COALESCE(party_code,''))=UPPER(?) AND COALESCE(status,'')<>'ملغى' ORDER BY id DESC LIMIT 1").get(String(party));
+          if (c && String(c.pay_terms || '').trim()) return String(c.pay_terms).trim();
+          const p = _db.prepare('SELECT credit_days FROM parties WHERE code=?').get(String(party));
+          return (+(p && p.credit_days) || 0) > 0 ? 'آجل' : 'كاش';
+        } catch (e) { return null; }
+      })();
+      require('./createguard').guard(String(party), by || {}, r || {}, { value: Number(r.est_price) || 0, where: 'transportplans.order', payTerms: _pt });
     }
     let code;
     if (insertOffer) code = insertOffer(row, by);

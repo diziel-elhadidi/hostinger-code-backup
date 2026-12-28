@@ -523,7 +523,7 @@ catch (e) { console.error('[schemaboot] createMissingTables ' + (e && e.message)
 // مكانت بتتضاف أبدًا على قاعدة جديدة، وأي كتابة عليها كانت ترمي «no column named …». بقت تتضاف بعد إنشاء الجداول.
 try {
   const _hOps = new Set(db.prepare('PRAGMA table_info("operations")').all().map((r) => r.name));
-  if (_hOps.size) for (const _c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp', 'dwell_fee_approved_by', 'dwell_fee_approved_at', 'from_place_id', 'to_place_id', 'trip_scope'])
+  if (_hOps.size) for (const _c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp', 'dwell_fee_approved_by', 'dwell_fee_approved_at', 'from_place_id', 'to_place_id', 'trip_scope', 'cancel_fee_by'])
     if (!_hOps.has(_c)) db.exec('ALTER TABLE "operations" ADD COLUMN "' + _c + '" TEXT');
 } catch (e) { console.error('[migrate-after-schema] ' + (e && e.message)); }
 
@@ -1121,7 +1121,27 @@ let _txDepth = 0; const _pendingQ = [];
 function flushPending() { while (_pendingQ.length) { const q = _pendingQ.shift(); try { pendingApproval(q.e, q.code, q.patch, q.user, q.st, q.fields); } catch (e) { } } }
 // 2026-12-15 (درس مدفوع): أي سكربت يكتب صفوفًا بـSQL مباشر يجب أن ينادي D.bump() بعد الكتابة — الإصدار صار في القاعدة (settings.data_version) فالنداء يلغي كاش كل الـworkers الحية، لا الذي ناداه فقط.
 // 2026-12-17 (بند ٥): mode=immediate لمنع سباق الفحص-والكتابة في مسارات الفلوس
-function tx(fn, mode) { db.exec(mode === 'immediate' ? 'BEGIN IMMEDIATE' : 'BEGIN'); _txDepth++; try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); try { flushPending(); } catch (e) { } throw err; } finally { _txDepth--; } }
+// ٢٨ ديسمبر ٢٠٢٦ (main ٥:٢٥م — عيب «الصف بيتكتب والعداد بيزيد» في سياق الطلب): التداخل بقى SAVEPOINT.
+// قبل كده: أي نداء جوه معاملة خارجية كان بيعمل BEGIN تاني ⇒ SQLite بيرمي
+// «cannot start a transaction within a transaction» ⇒ الكاتش بينفّذ ROLLBACK **على المعاملة الخارجية**
+// ⇒ شغل الطلب كله بيضيع (والإيصال بيرجع null). مقيس: /tmp/tx-probe.js.
+// دلوقتي: بره أي معاملة = BEGIN/COMMIT زي الأول · جوه معاملة = SAVEPOINT/RELEASE/ROLLBACK TO.
+function tx(fn, mode) {
+  if (_txDepth > 0) {
+    const sp = 'dzsp_' + _txDepth;
+    db.exec('SAVEPOINT ' + sp); _txDepth++;
+    try { const r = fn(); db.exec('RELEASE ' + sp); return r; }
+    catch (err) {
+      try { db.exec('ROLLBACK TO ' + sp); } catch (e) { }
+      try { db.exec('RELEASE ' + sp); } catch (e) { }
+      throw err;                       // الفشل الداخلي بيرجع للداخل بس؛ الخارجي بيكمّل
+    } finally { _txDepth--; }
+  }
+  db.exec(mode === 'immediate' ? 'BEGIN IMMEDIATE' : 'BEGIN'); _txDepth++;
+  try { const r = fn(); db.exec('COMMIT'); return r; }
+  catch (err) { try { db.exec('ROLLBACK'); } catch (e) { } bump(); try { flushPending(); } catch (e) { } throw err; }
+  finally { _txDepth--; }
+}
 
 function backup(force) {
   try {

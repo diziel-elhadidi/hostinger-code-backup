@@ -42,9 +42,11 @@ ok(CA.state(withDel).delegations[0].name === 'منى من المالية', 'ال
 
 // ---- ٤) القفل على مرحلة «في الطريق» ----
 ok(/custodyack'\)\.bothOk/.test(DRV), 'بوابة السواق بتقرأ الإقرارين مع بعض (bothOk)');
-// أمر-١٩٣/١ (محمد، 2026-12-23): القفل اتحوّل warn — الشرط باقي واللوج بيقول مين الناقص
-ok(/missingSide\(_caRow\)/.test(DRV) && /missing=/.test(DRV), 'الناقص بيتسجل في اللوج (warn مش قفل)');
-ok(/policy: 'warn'/.test(DRV), 'العهدة الناقصة مابتمنعش التحرك — warn فقط (أمر-١٩٣/١)');
+// ٢٨ ديسمبر ٢٠٢٦ (محمد، ٧:٤٧م): «إقرار العميل والسواق قبل التحرك يمنع التحرك (مش تحذير)» —
+// ده بيقلب أمر-١٩٣/١ (٢٣ ديسمبر) اللي كان warn. الشرط باقي، والناقص بيتسمّى في الرسالة واللوج.
+ok(/missingSide\(_caRow\)/.test(DRV), 'الناقص بيتحدد بالطرف (missingSide)');
+ok(/policy: 'block'/.test(DRV), 'العهدة الناقصة بتمنع التحرك — block (قرار محمد ٢٨ ديسمبر)');
+ok(/custody_ack_block_move/.test(DRV), 'المنع بيتسجل في التدقيق باسم custody_ack_block_move');
 ok(/custodyack'\)\.driverAck/.test(DRV), 'تأكيد السواق بقى إقرار استلام واحد');
 ok(/require\('\.\/custodyack'\)\.route/.test(SRV), 'مسارات العهدة متوصلة في السيرفر');
 const SRC = R('custodyack.js');

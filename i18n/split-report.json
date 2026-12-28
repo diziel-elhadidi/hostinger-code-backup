@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:57:57.889Z",
+ "generated_at": "2026-12-28T17:21:08.937Z",
  "files": 81,
- "distinct_arabic_strings": 13665,
- "complete": 12117,
- "split": 1548,
+ "distinct_arabic_strings": 13693,
+ "complete": 12231,
+ "split": 1462,
  "by_kind": {
-  "lead_punct": 380,
-  "trail_space": 1104,
+  "lead_punct": 372,
+  "trail_space": 1026,
   "trail_punct": 64
  },
  "entries": [
@@ -288,39 +288,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 254,
-   "kind": "trail_space",
-   "text": "هذا التعديل يحتاج موافقة مستخدم آخر. الطلب رقم "
-  },
-  {
-   "file": "public/app.js",
    "line": 367,
    "kind": "trail_punct",
    "text": "·—|،"
-  },
-  {
-   "file": "public/app.js",
-   "line": 539,
-   "kind": "trail_space",
-   "text": "رحلة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 555,
-   "kind": "trail_space",
-   "text": "من "
-  },
-  {
-   "file": "public/app.js",
-   "line": 555,
-   "kind": "trail_space",
-   "text": " إلى "
-  },
-  {
-   "file": "public/app.js",
-   "line": 556,
-   "kind": "trail_space",
-   "text": "حتى "
   },
   {
    "file": "public/app.js",
@@ -348,33 +318,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 861,
-   "kind": "trail_space",
-   "text": "⚠ تنبيه: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 861,
-   "kind": "lead_punct",
-   "text": " (اضغط للتفاصيل)"
-  },
-  {
-   "file": "public/app.js",
-   "line": 863,
-   "kind": "trail_space",
-   "text": "🔴 تنبيه: مفتاح التقارير المالية شغال على التيست — بيانات حقيقية مكشوفة دلوقتي. هيقفل لوحده خلال "
-  },
-  {
-   "file": "public/app.js",
    "line": 922,
    "kind": "trail_space",
    "text": "طوارئ - ${m.user.name}: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 949,
-   "kind": "trail_space",
-   "text": "اتفعل: "
   },
   {
    "file": "public/app.js",
@@ -396,12 +342,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 1007,
-   "kind": "trail_space",
-   "text": "الدور: "
-  },
-  {
-   "file": "public/app.js",
    "line": 1032,
    "kind": "trail_punct",
    "text": "نسبة %"
@@ -410,7 +350,7 @@
    "file": "public/app.js",
    "line": 1124,
    "kind": "lead_punct",
-   "text": " — آخر مزامنة ناجحة "
+   "text": " — آخر مزامنة ناجحة {v1}"
   },
   {
    "file": "public/app.js",
@@ -456,12 +396,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 1315,
-   "kind": "trail_space",
-   "text": "مَن قبل "
-  },
-  {
-   "file": "public/app.js",
    "line": 1413,
    "kind": "lead_punct",
    "text": " (نسخة "
@@ -477,24 +411,6 @@
    "line": 1494,
    "kind": "lead_punct",
    "text": "— بدون نقلة (الجمهور: العمليات فقط) —"
-  },
-  {
-   "file": "public/app.js",
-   "line": 1502,
-   "kind": "trail_space",
-   "text": "بدأت المشاركة · "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1516,
-   "kind": "trail_space",
-   "text": "آخر مشاركة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1516,
-   "kind": "trail_space",
-   "text": " · توقفت "
   },
   {
    "file": "public/app.js",
@@ -516,105 +432,27 @@
   },
   {
    "file": "public/app.js",
-   "line": 1534,
-   "kind": "trail_space",
-   "text": "سُجّل طلب حذف حسابك — التنفيذ يوم "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1538,
-   "kind": "trail_space",
-   "text": "مش هنقدر ننفذ الحذف دلوقتي: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1557,
-   "kind": "trail_space",
-   "text": "اتفحص "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1557,
-   "kind": "trail_space",
-   "text": " طلب — اتنفذ "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1557,
-   "kind": "trail_space",
-   "text": " · تأجل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1557,
-   "kind": "trail_space",
-   "text": " · تم التخطي "
-  },
-  {
-   "file": "public/app.js",
    "line": 1770,
    "kind": "lead_punct",
    "text": "— بيتحمّل… (الصفحة اللي فاتت لسه ظاهرة)"
   },
   {
    "file": "public/app.js",
-   "line": 1794,
-   "kind": "trail_space",
-   "text": "الشاحنة "
-  },
-  {
-   "file": "public/app.js",
    "line": 1796,
    "kind": "trail_space",
-   "text": " ملهاش تكوين محاور — بتتحسب على الحد الافتراضي من الإعدادات، وده تحذير مسجّل مش رفض. "
+   "text": "الشاحنة {v1} ملهاش تكوين محاور — بتتحسب على الحد الافتراضي من الإعدادات، وده تحذير مسجّل مش رفض. "
   },
   {
    "file": "public/app.js",
-   "line": 1798,
-   "kind": "trail_space",
-   "text": "الحد القانوني للشاحنة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1798,
-   "kind": "trail_space",
-   "text": " الرقم مؤقت — الصف فيه تعارض في المصدر (المطبوع "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1798,
-   "kind": "lead_punct",
-   "text": "، ومجموع المحاور "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1801,
-   "kind": "trail_space",
-   "text": " الوزن "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1802,
+   "line": 1804,
    "kind": "trail_space",
    "text": "الوزن "
   },
   {
    "file": "public/app.js",
-   "line": 1802,
+   "line": 1804,
    "kind": "trail_space",
    "text": " طن: زيادة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1802,
-   "kind": "lead_punct",
-   "text": "% — حتى ٥٪ مسموح بدون غرامة."
-  },
-  {
-   "file": "public/app.js",
-   "line": 1803,
-   "kind": "lead_punct",
-   "text": "% — فوق ٥٪ وحتى ٢٥٪: مسموح بغرامة."
   },
   {
    "file": "public/app.js",
@@ -624,99 +462,15 @@
   },
   {
    "file": "public/app.js",
-   "line": 1835,
-   "kind": "trail_space",
-   "text": " خطوة · أول ٣٠ دقيقة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1838,
-   "kind": "trail_space",
-   "text": "بدأه "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1838,
-   "kind": "trail_space",
-   "text": "مقفول "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1849,
-   "kind": "trail_space",
-   "text": "المسؤول: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1849,
-   "kind": "trail_space",
-   "text": " · الدليل: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1849,
-   "kind": "trail_space",
-   "text": " · تصعيد: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1850,
-   "kind": "trail_space",
-   "text": "اتعمل "
-  },
-  {
-   "file": "public/app.js",
    "line": 1906,
    "kind": "lead_punct",
    "text": "(تعديله بيروح طلب للتشغيل)"
   },
   {
    "file": "public/app.js",
-   "line": 1988,
-   "kind": "trail_space",
-   "text": "السبب: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1988,
-   "kind": "trail_space",
-   "text": " · اتبعت: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1988,
-   "kind": "trail_space",
-   "text": " · اتحسم بواسطة "
-  },
-  {
-   "file": "public/app.js",
    "line": 2071,
    "kind": "lead_punct",
    "text": " — كل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2452,
-   "kind": "trail_space",
-   "text": "الموافقة الأولى "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2452,
-   "kind": "trail_space",
-   "text": " · الموافقة التانية "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2452,
-   "kind": "trail_space",
-   "text": " · آخر تغيير "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2563,
-   "kind": "trail_space",
-   "text": "الشركة: "
   },
   {
    "file": "public/app.js",
@@ -728,25 +482,7 @@
    "file": "public/app.js",
    "line": 2563,
    "kind": "trail_space",
-   "text": "وثيقة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2563,
-   "kind": "trail_space",
    "text": " · المبلغ: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2612,
-   "kind": "trail_space",
-   "text": "مؤقت (المطبوع "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2612,
-   "kind": "trail_space",
-   "text": "مستحيل — الفارغ "
   },
   {
    "file": "public/app.js",
@@ -764,19 +500,7 @@
    "file": "public/app.js",
    "line": 2617,
    "kind": "trail_space",
-   "text": "لحد "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2617,
-   "kind": "lead_punct",
-   "text": "% فوق الحد القانوني — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2617,
-   "kind": "trail_space",
-   "text": " جنيه على كل طن زيادة من أول طن (شاملة الضريبة). "
+   "text": "لحد {v1}% فوق الحد القانوني — {v2} جنيه على كل طن زيادة من أول طن (شاملة الضريبة). "
   },
   {
    "file": "public/app.js",
@@ -795,36 +519,6 @@
    "line": 2622,
    "kind": "lead_punct",
    "text": " — للمالك والأدمن"
-  },
-  {
-   "file": "public/app.js",
-   "line": 2654,
-   "kind": "trail_space",
-   "text": " طن × "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2655,
-   "kind": "trail_space",
-   "text": "الإجمالي "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2655,
-   "kind": "trail_space",
-   "text": " طن · الحد "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2655,
-   "kind": "trail_space",
-   "text": " طن · الزيادة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2677,
-   "kind": "trail_space",
-   "text": "لديها حمولة مسجلة: "
   },
   {
    "file": "public/app.js",
@@ -858,18 +552,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 2685,
-   "kind": "trail_space",
-   "text": "شاحنات مسجّلة بتكوين محاور: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2685,
-   "kind": "lead_punct",
-   "text": ". ما ليس له تكوين محاور بياخد الحد الافتراضي من الإعدادات، وبيتسجل تحذير في التدقيق بدل الرفض."
-  },
-  {
-   "file": "public/app.js",
    "line": 2687,
    "kind": "trail_space",
    "text": "تعارض مسجّل في الصورة: "
@@ -879,12 +561,6 @@
    "line": 2789,
    "kind": "trail_space",
    "text": "${al.no_email.length} موظف من غير إيميل ولا تطبيق توثيق: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2789,
-   "kind": "trail_space",
-   "text": "أدمن من غير تطبيق توثيق (البديل الآمن لو الإيميل وقع): "
   },
   {
    "file": "public/app.js",
@@ -918,12 +594,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 2842,
-   "kind": "trail_space",
-   "text": "نسخة الأمان قبل الاسترجاع: "
-  },
-  {
-   "file": "public/app.js",
    "line": 2851,
    "kind": "lead_punct",
    "text": "+ مجموعة / قسم جديد"
@@ -933,12 +603,6 @@
    "line": 2851,
    "kind": "lead_punct",
    "text": "+ ملف"
-  },
-  {
-   "file": "public/app.js",
-   "line": 2859,
-   "kind": "trail_space",
-   "text": "آخر نسخة ناجحة: "
   },
   {
    "file": "public/app.js",
@@ -954,51 +618,15 @@
   },
   {
    "file": "public/app.js",
-   "line": 2863,
-   "kind": "trail_space",
-   "text": "حساب المالك الحالي: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2863,
-   "kind": "lead_punct",
-   "text": " — النسخ الاحتياطي متاح له فقط."
-  },
-  {
-   "file": "public/app.js",
    "line": 2865,
    "kind": "trail_space",
    "text": "أرقام النظام الحالية: "
   },
   {
    "file": "public/app.js",
-   "line": 2870,
-   "kind": "trail_space",
-   "text": "⏸ غير مفعّل. "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2884,
-   "kind": "trail_space",
-   "text": "ظاهر "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2884,
-   "kind": "lead_punct",
-   "text": " — مرتبة بالنقلات الفعلية أولاً"
-  },
-  {
-   "file": "public/app.js",
    "line": 2885,
    "kind": "lead_punct",
    "text": "— النوع —"
-  },
-  {
-   "file": "public/app.js",
-   "line": 2890,
-   "kind": "trail_space",
-   "text": "الحد المتوقع للنوع: "
   },
   {
    "file": "public/app.js",
@@ -1014,48 +642,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 2916,
-   "kind": "trail_space",
-   "text": "الناقص: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2929,
-   "kind": "trail_space",
-   "text": "مطابق "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2929,
-   "kind": "trail_space",
-   "text": " · سيُحدَّث "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2929,
-   "kind": "trail_space",
-   "text": " · موجود أصلاً "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2929,
-   "kind": "trail_space",
-   "text": " · مش موجود "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2929,
-   "kind": "trail_space",
-   "text": " · لوحة مكررة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2929,
-   "kind": "trail_space",
-   "text": " · خطأ "
-  },
-  {
-   "file": "public/app.js",
    "line": 2929,
    "kind": "lead_punct",
    "text": " — اتنفذ"
@@ -1065,36 +651,6 @@
    "line": 2929,
    "kind": "lead_punct",
    "text": " — معاينة بس"
-  },
-  {
-   "file": "public/app.js",
-   "line": 2940,
-   "kind": "trail_space",
-   "text": "إجمالي "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2940,
-   "kind": "trail_space",
-   "text": " · تحتاج مراجعة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2955,
-   "kind": "trail_space",
-   "text": " • أعمدة قديمة ستُوضع في الملاحظات: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2957,
-   "kind": "trail_space",
-   "text": "مسح للقراءة فقط: مفيش أي كتابة ولا تعديل في القديمة ولا في الجديدة. المسار: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2959,
-   "kind": "trail_space",
-   "text": "خطأ: "
   },
   {
    "file": "public/app.js",
@@ -1239,6 +795,12 @@
    "line": 3617,
    "kind": "lead_punct",
    "text": "+ دليل"
+  },
+  {
+   "file": "public/app.js",
+   "line": 3655,
+   "kind": "trail_space",
+   "text": "الإجمالي "
   },
   {
    "file": "public/app.js",
@@ -2034,6 +1596,12 @@
   },
   {
    "file": "public/app.js",
+   "line": 5607,
+   "kind": "trail_space",
+   "text": "السبب: "
+  },
+  {
+   "file": "public/app.js",
    "line": 5611,
    "kind": "trail_space",
    "text": "طلب إجازة لـ "
@@ -2079,6 +1647,12 @@
    "line": 5677,
    "kind": "trail_space",
    "text": "النطاق (م) "
+  },
+  {
+   "file": "public/app.js",
+   "line": 5680,
+   "kind": "trail_space",
+   "text": "من "
   },
   {
    "file": "public/app.js",
@@ -2187,6 +1761,12 @@
    "line": 5800,
    "kind": "lead_punct",
    "text": " (بيتعمل تلقائيًا وقت إنشاء كل نسخة، قبل التشفير — مش قابل لإعادة الفحص من هنا بعد كده، بند 432)"
+  },
+  {
+   "file": "public/app.js",
+   "line": 5890,
+   "kind": "trail_space",
+   "text": "لحد "
   },
   {
    "file": "public/app.js",
@@ -2385,6 +1965,12 @@
    "line": 6147,
    "kind": "trail_space",
    "text": "التوثيق: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 6152,
+   "kind": "trail_space",
+   "text": "المسؤول: "
   },
   {
    "file": "public/app.js",
@@ -3240,6 +2826,12 @@
   },
   {
    "file": "public/app.js",
+   "line": 7920,
+   "kind": "trail_space",
+   "text": "الشاحنة "
+  },
+  {
+   "file": "public/app.js",
    "line": 7985,
    "kind": "trail_space",
    "text": "البضاعة: "
@@ -3789,6 +3381,12 @@
    "line": 9020,
    "kind": "trail_space",
    "text": "مدير المدفوعات: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 9022,
+   "kind": "trail_space",
+   "text": "ظاهر "
   },
   {
    "file": "public/app.js",
@@ -4692,2287 +4290,2137 @@
   },
   {
    "file": "public/app.js",
-   "line": 11521,
+   "line": 11682,
    "kind": "trail_space",
    "text": "الحد الائتماني الحالي: "
   },
   {
    "file": "public/app.js",
-   "line": 11522,
+   "line": 11683,
    "kind": "trail_space",
    "text": "مدة السداد: "
   },
   {
    "file": "public/app.js",
-   "line": 11523,
+   "line": 11684,
    "kind": "trail_space",
    "text": "إصدار الإقرار: "
   },
   {
    "file": "public/app.js",
-   "line": 11531,
+   "line": 11692,
    "kind": "trail_space",
    "text": "الإقرار ساري — موقّع في "
   },
   {
    "file": "public/app.js",
-   "line": 11531,
+   "line": 11692,
    "kind": "trail_space",
    "text": " على حد "
   },
   {
    "file": "public/app.js",
-   "line": 11586,
+   "line": 11747,
    "kind": "lead_punct",
    "text": " — وكيلها: "
   },
   {
    "file": "public/app.js",
-   "line": 11630,
+   "line": 11791,
    "kind": "lead_punct",
    "text": " — المهلة خلصت"
   },
   {
    "file": "public/app.js",
-   "line": 11653,
+   "line": 11814,
    "kind": "trail_space",
    "text": "السعر: "
   },
   {
    "file": "public/app.js",
-   "line": 11653,
+   "line": 11814,
    "kind": "trail_space",
    "text": "المتبقي: "
   },
   {
    "file": "public/app.js",
-   "line": 11658,
+   "line": 11819,
    "kind": "trail_space",
    "text": "أهلاً ⁨${S.meta.user.name}⁩، "
   },
   {
    "file": "public/app.js",
-   "line": 11662,
+   "line": 11823,
    "kind": "lead_punct",
    "text": " — عمولتك على النقلات المنفذة — بتتخصم من حساب العربية وبتستحق لك. مفيش آجل على طلباتك."
   },
   {
    "file": "public/app.js",
-   "line": 11908,
+   "line": 12069,
    "kind": "lead_punct",
    "text": " (جزء من "
   },
   {
    "file": "public/app.js",
-   "line": 11915,
+   "line": 12076,
    "kind": "lead_punct",
    "text": ") — عدّل المبلغ."
   },
   {
    "file": "public/app.js",
-   "line": 12002,
+   "line": 12163,
    "kind": "trail_space",
    "text": "مرجع "
   },
   {
    "file": "public/app.js",
-   "line": 12160,
+   "line": 12322,
    "kind": "lead_punct",
    "text": " (متبقي ${req.cancel_left})"
   },
   {
    "file": "public/app.js",
-   "line": 12186,
+   "line": 12348,
    "kind": "lead_punct",
    "text": " — جاهزة للتحميل"
   },
   {
    "file": "public/app.js",
-   "line": 12186,
+   "line": 12348,
    "kind": "lead_punct",
    "text": " — ناقصة"
   },
   {
    "file": "public/app.js",
-   "line": 12306,
+   "line": 12349,
+   "kind": "trail_space",
+   "text": "الناقص: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 12468,
    "kind": "lead_punct",
    "text": " — مستند POD"
   },
   {
    "file": "public/app.js",
-   "line": 12306,
+   "line": 12468,
    "kind": "lead_punct",
    "text": " — بوليصة موقّعة"
   },
   {
    "file": "public/app.js",
-   "line": 12351,
+   "line": 12513,
    "kind": "lead_punct",
    "text": " — الحسابات بتراجع الاعتراض."
   },
   {
    "file": "public/app.js",
-   "line": 12354,
+   "line": 12516,
    "kind": "lead_punct",
    "text": " — موافقتك مطلوبة"
   },
   {
    "file": "public/app.js",
-   "line": 12367,
+   "line": 12529,
    "kind": "trail_space",
    "text": "الطلب "
   },
   {
    "file": "public/app.js",
-   "line": 12367,
+   "line": 12529,
    "kind": "lead_punct",
    "text": " — كل العربيات"
   },
   {
    "file": "public/app.js",
-   "line": 12391,
+   "line": 12553,
    "kind": "trail_space",
    "text": "المستحق: "
   },
   {
    "file": "public/app.js",
-   "line": 12391,
+   "line": 12553,
    "kind": "trail_space",
    "text": "المدفوع: "
   },
   {
    "file": "public/app.js",
-   "line": 12400,
+   "line": 12562,
    "kind": "trail_space",
    "text": " آخر تحديث ${ago(x.live.age_min)}${x.live.speed != null && x.live.state === 'live' ? ' • السرعة ' + x.live.speed + ' كم/س' : ''} "
   },
   {
    "file": "public/app.js",
-   "line": 12427,
+   "line": 12589,
    "kind": "trail_space",
    "text": "سعر اليوم: "
   },
   {
    "file": "public/app.js",
-   "line": 12442,
+   "line": 12604,
    "kind": "trail_space",
    "text": "لازم تكمل: "
   },
   {
    "file": "public/app.js",
-   "line": 12503,
+   "line": 12665,
    "kind": "trail_space",
    "text": "أماكني — "
   },
   {
    "file": "public/app.js",
-   "line": 12617,
+   "line": 12779,
    "kind": "trail_space",
    "text": "رقم العقد: "
   },
   {
    "file": "public/app.js",
-   "line": 12656,
+   "line": 12818,
    "kind": "trail_space",
    "text": "إنشاء طلب نقل بحمولة "
   },
   {
    "file": "public/app.js",
-   "line": 12667,
+   "line": 12829,
    "kind": "trail_space",
    "text": "التأمين: مؤمن — قيمة معلنة "
   },
   {
    "file": "public/app.js",
-   "line": 12667,
+   "line": 12829,
    "kind": "lead_punct",
    "text": " + تأمين "
   },
   {
    "file": "public/app.js",
-   "line": 12667,
+   "line": 12829,
    "kind": "trail_space",
    "text": " • الإجمالي "
   },
   {
    "file": "public/app.js",
-   "line": 12713,
+   "line": 12875,
    "kind": "lead_punct",
    "text": "+ أضف مكان جديد"
   },
   {
    "file": "public/app.js",
-   "line": 12787,
+   "line": 12949,
    "kind": "lead_punct",
    "text": ") — اخترناه بدلاً من التكرار"
   },
   {
    "file": "public/app.js",
-   "line": 12792,
+   "line": 12954,
    "kind": "trail_space",
    "text": "اتسجل المكان "
   },
   {
    "file": "public/app.js",
-   "line": 12792,
+   "line": 12954,
    "kind": "lead_punct",
    "text": " — حُفظ على النقلة"
   },
   {
    "file": "public/app.js",
-   "line": 12828,
+   "line": 12990,
    "kind": "trail_space",
    "text": "النقطة: خط العرض "
   },
   {
    "file": "public/app.js",
-   "line": 12828,
+   "line": 12990,
    "kind": "trail_space",
    "text": " • خط الطول "
   },
   {
    "file": "public/app.js",
-   "line": 12917,
+   "line": 13079,
    "kind": "trail_space",
    "text": "مطلوب لنوع المركبة المختار: "
   },
   {
    "file": "public/app.js",
-   "line": 12982,
+   "line": 13144,
    "kind": "trail_space",
    "text": "السعر الاسترشادي قبل الضريبة: من "
   },
   {
    "file": "public/app.js",
-   "line": 12982,
+   "line": 13144,
+   "kind": "trail_space",
+   "text": " إلى "
+  },
+  {
+   "file": "public/app.js",
+   "line": 13144,
    "kind": "trail_space",
    "text": "السعر الاسترشادي قبل الضريبة: "
   },
   {
    "file": "public/app.js",
-   "line": 12982,
+   "line": 13144,
    "kind": "lead_punct",
    "text": " (محسوب على "
   },
   {
    "file": "public/app.js",
-   "line": 12982,
+   "line": 13144,
    "kind": "lead_punct",
    "text": " (من غير مسافة الطريق — تقدير بالأسماء)"
   },
   {
    "file": "public/app.js",
-   "line": 12982,
+   "line": 13144,
    "kind": "lead_punct",
    "text": " — تقريبي، والسعر النهائي بعد المراجعة."
   },
   {
    "file": "public/app.js",
-   "line": 12984,
+   "line": 13146,
    "kind": "trail_space",
    "text": "تعذر جلب السعر الاسترشادي: "
   },
   {
    "file": "public/app.js",
-   "line": 12984,
+   "line": 13146,
    "kind": "lead_punct",
    "text": " — تقدر توافق على السعر وتكمل، أو اضغط «تحديث السعر» لإعادة المحاولة."
   },
   {
    "file": "public/app.js",
-   "line": 13008,
+   "line": 13170,
    "kind": "lead_punct",
    "text": "— وصف البضاعة من القائمة (اختياري) —"
   },
   {
    "file": "public/app.js",
-   "line": 13029,
+   "line": 13191,
    "kind": "trail_space",
    "text": "زيادة: "
   },
   {
    "file": "public/app.js",
-   "line": 13059,
+   "line": 13221,
    "kind": "lead_punct",
    "text": "— بدون مشروع —"
   },
   {
    "file": "public/app.js",
-   "line": 13079,
+   "line": 13241,
    "kind": "trail_space",
    "text": "من: "
   },
   {
    "file": "public/app.js",
-   "line": 13080,
+   "line": 13242,
    "kind": "trail_space",
    "text": "إلى: "
   },
   {
    "file": "public/app.js",
-   "line": 13081,
+   "line": 13243,
    "kind": "trail_space",
    "text": "الوزن: "
   },
   {
    "file": "public/app.js",
-   "line": 13082,
+   "line": 13244,
    "kind": "trail_space",
    "text": "عدد العربيات: "
   },
   {
    "file": "public/app.js",
-   "line": 13098,
+   "line": 13260,
    "kind": "lead_punct",
    "text": " (حوالي "
   },
   {
    "file": "public/app.js",
-   "line": 13114,
+   "line": 13276,
    "kind": "lead_punct",
    "text": " — خط العرض "
   },
   {
    "file": "public/app.js",
-   "line": 13142,
+   "line": 13304,
    "kind": "trail_space",
    "text": "المسافة بالطريق: "
   },
   {
    "file": "public/app.js",
-   "line": 13142,
+   "line": 13304,
    "kind": "trail_space",
    "text": "المسافة بالطريق (تقدير): "
   },
   {
    "file": "public/app.js",
-   "line": 13143,
+   "line": 13305,
    "kind": "trail_space",
    "text": "المسافة المباشرة: "
   },
   {
    "file": "public/app.js",
-   "line": 13243,
+   "line": 13405,
    "kind": "trail_space",
    "text": "تفاصيل الشاحنة — "
   },
   {
    "file": "public/app.js",
-   "line": 13248,
+   "line": 13410,
    "kind": "lead_punct",
    "text": "— اختياري —"
   },
   {
    "file": "public/app.js",
-   "line": 13259,
+   "line": 13421,
    "kind": "trail_space",
    "text": "طول الشاحنة "
   },
   {
    "file": "public/app.js",
-   "line": 13274,
+   "line": 13436,
    "kind": "trail_space",
    "text": "آجل "
   },
   {
    "file": "public/app.js",
-   "line": 13300,
+   "line": 13462,
    "kind": "lead_punct",
    "text": " (متضافة على إجمالي الطلب)"
   },
   {
    "file": "public/app.js",
-   "line": 13304,
+   "line": 13466,
    "kind": "lead_punct",
    "text": " — الإجمالي كله عند التفريغ"
   },
   {
    "file": "public/app.js",
-   "line": 13313,
+   "line": 13475,
    "kind": "trail_space",
    "text": "التأخير عن ميعاد الصرف عليه غرامة "
   },
   {
    "file": "public/app.js",
-   "line": 13313,
+   "line": 13475,
    "kind": "lead_punct",
    "text": " — أعلى من نسبة إيزي كاش "
   },
   {
    "file": "public/app.js",
-   "line": 13367,
+   "line": 13529,
    "kind": "lead_punct",
    "text": "— اختر وحدة الحساب —"
   },
   {
    "file": "public/app.js",
-   "line": 13430,
+   "line": 13592,
    "kind": "trail_space",
    "text": " طن) — الطلب محتاج "
   },
   {
    "file": "public/app.js",
-   "line": 13482,
+   "line": 13644,
    "kind": "trail_space",
    "text": "مصروف الطريق: "
   },
   {
    "file": "public/app.js",
-   "line": 13482,
+   "line": 13644,
    "kind": "trail_space",
    "text": " كم × "
   },
   {
    "file": "public/app.js",
-   "line": 13482,
+   "line": 13644,
    "kind": "trail_space",
    "text": " ج.م/كم = "
   },
   {
    "file": "public/app.js",
-   "line": 13502,
+   "line": 13664,
    "kind": "trail_space",
    "text": "البوليصة ورقية من العميل: بنستلمها ونوصّلها لمكان التسليم، والعمولة تتحسب على العميل حسب الإعدادات — والعنوان: "
   },
   {
    "file": "public/app.js",
-   "line": 13794,
+   "line": 13956,
    "kind": "trail_space",
    "text": " · أبعاد: "
   },
   {
    "file": "public/app.js",
-   "line": 13811,
+   "line": 13973,
    "kind": "trail_space",
    "text": "عهدة مطلوبة: "
   },
   {
    "file": "public/app.js",
-   "line": 13844,
+   "line": 14006,
    "kind": "trail_space",
    "text": "حجز مسبق: "
   },
   {
    "file": "public/app.js",
-   "line": 13845,
+   "line": 14007,
    "kind": "trail_space",
    "text": "سعر مقترح: "
   },
   {
    "file": "public/app.js",
-   "line": 13846,
+   "line": 14008,
    "kind": "trail_space",
    "text": "مؤمن — القيمة المعلنة "
   },
   {
    "file": "public/app.js",
-   "line": 13850,
+   "line": 14012,
    "kind": "lead_punct",
    "text": " (بالطريق)"
   },
   {
    "file": "public/app.js",
-   "line": 13850,
+   "line": 14012,
    "kind": "lead_punct",
    "text": " (تقدير)"
   },
   {
    "file": "public/app.js",
-   "line": 13851,
+   "line": 14013,
    "kind": "trail_space",
    "text": " و "
   },
   {
    "file": "public/app.js",
-   "line": 13851,
+   "line": 14013,
    "kind": "lead_punct",
    "text": ". يمكنك إرسال الطلب عادي، لكن راجع النقطة لأن السعر محسوب عليها."
   },
   {
    "file": "public/app.js",
-   "line": 13909,
+   "line": 14071,
    "kind": "trail_space",
    "text": "⚠ العرض ده فات ميعاده (آخر ميعاد للرد عدّى) — السعر مش ملزم للمورد وممكن يعتذر. "
   },
   {
    "file": "public/app.js",
-   "line": 13909,
+   "line": 14071,
    "kind": "trail_space",
    "text": "تأكيد اختيار العرض: ${pMoney(o.price, x.currency)} للشاحنة${o.count > 1 ? "
   },
   {
    "file": "public/app.js",
-   "line": 13909,
+   "line": 14071,
    "kind": "lead_punct",
    "text": " : ''}؟ السعر لا يشمل ضريبة القيمة المضافة إن وُجدت."
   },
   {
    "file": "public/app.js",
-   "line": 13921,
+   "line": 14083,
    "kind": "trail_punct",
    "text": "التزام بالميعاد ${Math.round(o.on_time * 100)}%"
   },
   {
    "file": "public/app.js",
-   "line": 13922,
+   "line": 14084,
    "kind": "trail_space",
    "text": "صلاحية العرض حتى "
   },
   {
    "file": "public/app.js",
-   "line": 13922,
+   "line": 14084,
    "kind": "trail_space",
    "text": "آخر ميعاد للرد "
   },
   {
    "file": "public/app.js",
-   "line": 13956,
+   "line": 14118,
    "kind": "trail_space",
    "text": "المتوقع: "
   },
   {
    "file": "public/app.js",
-   "line": 13968,
+   "line": 14130,
    "kind": "trail_space",
    "text": "السعر للشاحنة: "
   },
   {
    "file": "public/app.js",
-   "line": 13973,
+   "line": 14135,
    "kind": "trail_space",
    "text": "عرض سعرك — "
   },
   {
    "file": "public/app.js",
-   "line": 13990,
+   "line": 14152,
    "kind": "trail_space",
    "text": "سعرك: "
   },
   {
    "file": "public/app.js",
-   "line": 13990,
+   "line": 14152,
    "kind": "trail_space",
    "text": "متاح من "
   },
   {
    "file": "public/app.js",
-   "line": 13992,
+   "line": 14154,
    "kind": "trail_space",
    "text": "عرضك متأكد${x.take ? "
   },
   {
    "file": "public/app.js",
-   "line": 13992,
+   "line": 14154,
    "kind": "lead_punct",
    "text": " : ''}. الشركة بتجهّز الرحلة وهتلاقيها في رحلاتي."
   },
   {
    "file": "public/app.js",
-   "line": 13992,
+   "line": 14154,
    "kind": "trail_space",
    "text": "عرضك اتقبل${x.take ? "
   },
   {
    "file": "public/app.js",
-   "line": 13992,
+   "line": 14154,
    "kind": "lead_punct",
    "text": " : ''}. أكّد التنفيذ قبل ${fmtDT(x.cancel_until).slice(-5)}؛ ولو ما أكدتش، ينتهي ميعاد التأكيد ومش ملزم لأي طرف."
   },
   {
    "file": "public/app.js",
-   "line": 13994,
+   "line": 14156,
    "kind": "trail_space",
    "text": "السعر المعروض عليك: "
   },
   {
    "file": "public/app.js",
-   "line": 14080,
+   "line": 14242,
    "kind": "lead_punct",
    "text": " — إجبارية قبل الاعتماد"
   },
   {
    "file": "public/app.js",
-   "line": 14116,
+   "line": 14278,
    "kind": "trail_space",
    "text": "منتهٍ من "
   },
   {
    "file": "public/app.js",
-   "line": 14116,
+   "line": 14278,
    "kind": "trail_space",
    "text": "فاضل "
   },
   {
    "file": "public/app.js",
-   "line": 14168,
+   "line": 14330,
    "kind": "lead_punct",
    "text": "). إذا اختلف، يتوقف الطلب «بانتظار توكيل» حتى ترفع التوكيل."
   },
   {
    "file": "public/app.js",
-   "line": 14194,
+   "line": 14356,
    "kind": "trail_space",
    "text": "صوّر المستند من الكاميرا أو ارفعه من الملفات (صورة أو PDF، حتى "
   },
   {
    "file": "public/app.js",
-   "line": 14275,
+   "line": 14437,
    "kind": "trail_space",
    "text": "سُجّلت الشاحنة "
   },
   {
    "file": "public/app.js",
-   "line": 14275,
+   "line": 14437,
    "kind": "trail_space",
    "text": "تم تسجيل الشاحنة "
   },
   {
    "file": "public/app.js",
-   "line": 14353,
+   "line": 14515,
    "kind": "trail_space",
    "text": "ترخيص الرأس: "
   },
   {
    "file": "public/app.js",
-   "line": 14354,
+   "line": 14516,
    "kind": "trail_space",
    "text": "التأمين: "
   },
   {
    "file": "public/app.js",
-   "line": 14363,
+   "line": 14525,
    "kind": "trail_space",
    "text": "ترخيص المقطورة: "
   },
   {
    "file": "public/app.js",
-   "line": 14441,
+   "line": 14603,
    "kind": "trail_space",
    "text": " • رُفع "
   },
   {
    "file": "public/app.js",
-   "line": 14446,
+   "line": 14608,
    "kind": "trail_space",
    "text": " • رخصة "
   },
   {
    "file": "public/app.js",
-   "line": 14498,
+   "line": 14660,
    "kind": "trail_space",
    "text": "طلب ربط على الشاحنة "
   },
   {
    "file": "public/app.js",
-   "line": 14498,
+   "line": 14660,
    "kind": "trail_space",
    "text": "تم إرسال طلب الربط للسائق "
   },
   {
    "file": "public/app.js",
-   "line": 14498,
+   "line": 14660,
    "kind": "trail_space",
    "text": " على الشاحنة "
   },
   {
    "file": "public/app.js",
-   "line": 14502,
+   "line": 14664,
    "kind": "trail_space",
    "text": "انتهاء الرخصة: "
   },
   {
    "file": "public/app.js",
-   "line": 14514,
+   "line": 14676,
    "kind": "trail_space",
    "text": "تليفون "
   },
   {
    "file": "public/app.js",
-   "line": 14514,
+   "line": 14676,
    "kind": "trail_space",
    "text": "العربية: "
   },
   {
    "file": "public/app.js",
-   "line": 14521,
+   "line": 14683,
    "kind": "trail_space",
    "text": "آخر رحلة "
   },
   {
    "file": "public/app.js",
-   "line": 14522,
+   "line": 14684,
    "kind": "trail_space",
    "text": "السائق طلب فك الربط: "
   },
   {
    "file": "public/app.js",
-   "line": 14522,
+   "line": 14684,
    "kind": "trail_space",
    "text": "طلب فك من عندك: "
   },
   {
    "file": "public/app.js",
-   "line": 14522,
+   "line": 14684,
    "kind": "lead_punct",
    "text": " (فيه رحلة جارية — القرار عند الإدارة)"
   },
   {
    "file": "public/app.js",
-   "line": 14540,
+   "line": 14702,
    "kind": "trail_space",
    "text": "رخصة "
   },
   {
    "file": "public/app.js",
-   "line": 14540,
+   "line": 14702,
    "kind": "trail_space",
    "text": "تنتهي "
   },
   {
    "file": "public/app.js",
-   "line": 14541,
+   "line": 14703,
    "kind": "trail_space",
    "text": "الشاحنة: "
   },
   {
    "file": "public/app.js",
-   "line": 14543,
+   "line": 14705,
    "kind": "trail_space",
    "text": "تم القبول وسحبنا "
   },
   {
    "file": "public/app.js",
-   "line": 14603,
+   "line": 14765,
    "kind": "trail_space",
    "text": "تثبيت "
   },
   {
    "file": "public/app.js",
-   "line": 14658,
+   "line": 14820,
    "kind": "lead_punct",
    "text": ". اكتبه هنا لنوصلك إلى طلبك."
   },
   {
    "file": "public/app.js",
-   "line": 14669,
+   "line": 14831,
    "kind": "trail_space",
    "text": "هتتسجل بكود إحالة: "
   },
   {
    "file": "public/app.js",
-   "line": 14709,
+   "line": 14871,
    "kind": "trail_space",
    "text": "أهلاً، "
   },
   {
    "file": "public/app.js",
-   "line": 14722,
+   "line": 14884,
    "kind": "trail_space",
    "text": "بياناتي "
   },
   {
    "file": "public/app.js",
-   "line": 14723,
+   "line": 14885,
    "kind": "trail_space",
    "text": "استفسار عن تسجيل ${s.name} (${s.phone || ''}): "
   },
   {
    "file": "public/app.js",
-   "line": 14783,
+   "line": 14945,
    "kind": "trail_space",
    "text": "كود "
   },
   {
    "file": "public/app.js",
-   "line": 14784,
+   "line": 14946,
    "kind": "trail_space",
    "text": "صالح لحد "
   },
   {
    "file": "public/app.js",
-   "line": 14835,
+   "line": 14997,
    "kind": "trail_space",
    "text": "آخر إرسال: "
   },
   {
    "file": "public/app.js",
-   "line": 14835,
+   "line": 14997,
    "kind": "trail_space",
    "text": " • الدقة "
   },
   {
    "file": "public/app.js",
-   "line": 14935,
+   "line": 15097,
    "kind": "trail_space",
    "text": "صاحب الشاحنة طلب فك الربط: "
   },
   {
    "file": "public/app.js",
-   "line": 14935,
+   "line": 15097,
    "kind": "trail_space",
    "text": "طلب فك الربط اتبعت لصاحب الشاحنة: "
   },
   {
    "file": "public/app.js",
-   "line": 14987,
+   "line": 15149,
    "kind": "trail_space",
    "text": "صافي الإيصال "
   },
   {
    "file": "public/app.js",
-   "line": 14987,
+   "line": 15149,
    "kind": "trail_space",
    "text": "قائم "
   },
   {
    "file": "public/app.js",
-   "line": 14987,
+   "line": 15149,
    "kind": "lead_punct",
    "text": " / فارغ "
   },
   {
    "file": "public/app.js",
-   "line": 14994,
+   "line": 15156,
    "kind": "trail_space",
    "text": "إجمالي الصافي: "
   },
   {
    "file": "public/app.js",
-   "line": 14994,
+   "line": 15156,
    "kind": "trail_space",
    "text": "إجمالي الوحدات: "
   },
   {
    "file": "public/app.js",
-   "line": 14997,
+   "line": 15159,
    "kind": "lead_punct",
    "text": " — قائم"
   },
   {
    "file": "public/app.js",
-   "line": 14998,
+   "line": 15160,
    "kind": "lead_punct",
    "text": " — فارغ"
   },
   {
    "file": "public/app.js",
-   "line": 14999,
+   "line": 15161,
    "kind": "lead_punct",
    "text": " — صافي الإيصال"
   },
   {
    "file": "public/app.js",
-   "line": 15000,
+   "line": 15162,
    "kind": "lead_punct",
    "text": " — عدد الوحدات"
   },
   {
    "file": "public/app.js",
-   "line": 15070,
+   "line": 15232,
    "kind": "trail_space",
    "text": "عربية "
   },
   {
    "file": "public/app.js",
-   "line": 15090,
+   "line": 15238,
+   "kind": "trail_space",
+   "text": "رحلة "
+  },
+  {
+   "file": "public/app.js",
+   "line": 15252,
    "kind": "lead_punct",
    "text": ") هو الذي يُحسب بدلًا منه، وترى العمليات أن وقت الوصول غير مسجل."
   },
   {
    "file": "public/app.js",
-   "line": 15107,
+   "line": 15269,
    "kind": "trail_space",
    "text": "طوارئ - السائق ${d.driver.name}${t ? ' - رحلة ' + t.code : ''}: "
   },
   {
    "file": "public/app.js",
-   "line": 15126,
+   "line": 15288,
    "kind": "trail_space",
    "text": "طوارئ - السائق ${(d.driver && d.driver.name) || ''}${t ? ' - رحلة ' + t.code : ''}: "
   },
   {
    "file": "public/app.js",
-   "line": 15290,
+   "line": 15452,
    "kind": "lead_punct",
    "text": "+ اقترح عربية"
   },
   {
    "file": "public/app.js",
-   "line": 15294,
+   "line": 15456,
    "kind": "lead_punct",
    "text": "+ اقترح عربية على مالك"
   },
   {
    "file": "public/app.js",
-   "line": 15300,
+   "line": 15462,
    "kind": "lead_punct",
    "text": "— اختار المالك —"
   },
   {
    "file": "public/app.js",
-   "line": 15321,
+   "line": 15483,
    "kind": "trail_space",
    "text": "ردك: "
   },
   {
    "file": "public/app.js",
-   "line": 15353,
+   "line": 15515,
    "kind": "lead_punct",
    "text": "+ إضافة سائق"
   },
   {
    "file": "public/app.js",
-   "line": 15400,
+   "line": 15562,
    "kind": "lead_punct",
    "text": "+ دفعة صيانة"
   },
   {
    "file": "public/app.js",
-   "line": 15401,
+   "line": 15563,
    "kind": "trail_space",
    "text": "إجمالي المسجّل على شاحناتك: "
   },
   {
    "file": "public/app.js",
-   "line": 15401,
+   "line": 15563,
    "kind": "lead_punct",
    "text": " — ديزل لا تراه."
   },
   {
    "file": "public/app.js",
-   "line": 15434,
+   "line": 15596,
    "kind": "trail_space",
    "text": "سُجّل السائق "
   },
   {
    "file": "public/app.js",
-   "line": 15434,
+   "line": 15596,
    "kind": "lead_punct",
    "text": " — بانتظار اعتماد الإدارة"
   },
   {
    "file": "public/app.js",
-   "line": 15455,
+   "line": 15617,
    "kind": "trail_space",
    "text": "مستندات "
   },
   {
    "file": "public/app.js",
-   "line": 15520,
+   "line": 15682,
    "kind": "trail_punct",
    "text": "لا توجد نتائج بـ «"
   },
   {
    "file": "public/app.js",
-   "line": 15549,
+   "line": 15711,
    "kind": "trail_space",
    "text": "العربيات: "
   },
   {
    "file": "public/app.js",
-   "line": 15550,
+   "line": 15712,
    "kind": "trail_space",
    "text": "السائقون العاملون: "
   },
   {
    "file": "public/app.js",
-   "line": 15551,
+   "line": 15713,
    "kind": "trail_space",
    "text": "طلبات مفتوحة: "
   },
   {
    "file": "public/app.js",
-   "line": 15593,
+   "line": 15755,
    "kind": "trail_space",
    "text": "وكيل ديزل — "
   },
   {
    "file": "public/app.js",
-   "line": 15614,
+   "line": 15776,
    "kind": "trail_space",
    "text": "وكيل ديزل ${a.name} (${a.code}): "
   },
   {
    "file": "public/app.js",
-   "line": 15720,
+   "line": 15882,
    "kind": "trail_punct",
    "text": "نسبة الرحلات %"
   },
   {
    "file": "public/app.js",
-   "line": 15756,
+   "line": 15918,
    "kind": "trail_space",
    "text": "السلام عليكم ${a.name}، "
   },
   {
    "file": "public/app.js",
-   "line": 15788,
+   "line": 15950,
    "kind": "trail_space",
    "text": "النوع: "
   },
   {
    "file": "public/app.js",
-   "line": 15788,
+   "line": 15950,
    "kind": "trail_space",
    "text": " · الكود: "
   },
   {
    "file": "public/app.js",
-   "line": 15788,
+   "line": 15950,
    "kind": "trail_space",
    "text": " · أضافه: "
   },
   {
    "file": "public/app.js",
-   "line": 15793,
+   "line": 15955,
    "kind": "trail_space",
    "text": "موانع: "
   },
   {
    "file": "public/app.js",
-   "line": 15876,
+   "line": 16038,
    "kind": "lead_punct",
    "text": "— طرف جديد —"
   },
   {
    "file": "public/app.js",
-   "line": 15880,
+   "line": 16042,
    "kind": "lead_punct",
    "text": "— سائق جديد —"
   },
   {
    "file": "public/app.js",
-   "line": 15891,
+   "line": 16053,
    "kind": "trail_space",
    "text": "تنبيه: نفس رقم الموبايل مسجّل للطرف ${s.same_party.map(x => "
   },
   {
    "file": "public/app.js",
-   "line": 15891,
+   "line": 16053,
    "kind": "lead_punct",
    "text": ").join('، ')}"
   },
   {
    "file": "public/app.js",
-   "line": 15898,
+   "line": 16060,
    "kind": "trail_space",
    "text": "تحوّل إلى "
   },
   {
    "file": "public/app.js",
-   "line": 15901,
+   "line": 16063,
    "kind": "trail_punct",
    "text": "السلام عليكم ${s.contact || s.name}، تم تفعيل حسابك على ${S.meta.settings.company_name}. ${s.no_account ? 'ادخل بإيميلك وكود الدخول من هنا' : 'ادخل برقم موبايلك وكلمة المرور من هنا'}:\\n${location.origin}/${s.kind}/"
   },
   {
    "file": "public/app.js",
-   "line": 15903,
+   "line": 16065,
    "kind": "trail_space",
    "text": "السلام عليكم ${s.contact || s.name}، بخصوص طلب التسجيل على ${S.meta.settings.company_name}: "
   },
   {
    "file": "public/app.js",
-   "line": 15915,
+   "line": 16077,
    "kind": "trail_space",
    "text": "السائق مالوش حساب على التطبيق. "
   },
   {
    "file": "public/app.js",
-   "line": 15949,
+   "line": 16111,
    "kind": "trail_space",
    "text": "قوة كلمة المرور: "
   },
   {
    "file": "public/app.js",
-   "line": 16057,
+   "line": 16219,
    "kind": "trail_space",
    "text": "استفسار من موقع ${brand()}: "
   },
   {
    "file": "public/app.js",
-   "line": 16751,
+   "line": 16915,
    "kind": "trail_space",
    "text": "بقى الدور النشط: "
   },
   {
    "file": "public/app.js",
-   "line": 16853,
+   "line": 17017,
    "kind": "lead_punct",
    "text": "— اختار النقلة —"
   },
   {
    "file": "public/app.js",
-   "line": 16864,
+   "line": 17028,
    "kind": "trail_space",
    "text": "التصريح اتطلع "
   },
   {
    "file": "public/app.js",
-   "line": 16873,
+   "line": 17037,
    "kind": "trail_space",
    "text": "إلغاء التصريح "
   },
   {
    "file": "public/app.js",
-   "line": 16912,
+   "line": 17076,
    "kind": "trail_space",
    "text": "استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}: "
   },
   {
    "file": "public/app.js",
-   "line": 16967,
+   "line": 17131,
    "kind": "trail_space",
    "text": "استُخدم "
   },
   {
    "file": "public/app.js",
-   "line": 16973,
+   "line": 17137,
    "kind": "lead_punct",
    "text": "+ مكان من الخريطة"
   },
   {
    "file": "public/app.js",
-   "line": 16974,
+   "line": 17138,
    "kind": "lead_punct",
    "text": "+ عنوان بدون نقطة"
   },
   {
    "file": "public/app.js",
-   "line": 16987,
+   "line": 17151,
    "kind": "trail_space",
    "text": "حذف "
   },
   {
    "file": "public/app.js",
-   "line": 16987,
+   "line": 17151,
    "kind": "trail_space",
    "text": "تعديل "
   },
   {
    "file": "public/app.js",
-   "line": 17008,
+   "line": 17172,
    "kind": "trail_space",
    "text": "متأخر — كان "
   },
   {
    "file": "public/app.js",
-   "line": 17008,
+   "line": 17172,
    "kind": "trail_space",
    "text": "الميعاد "
   },
   {
    "file": "public/app.js",
-   "line": 17049,
+   "line": 17213,
    "kind": "trail_space",
    "text": "انتهى الفحص: "
   },
   {
    "file": "public/app.js",
-   "line": 17142,
+   "line": 17306,
    "kind": "trail_punct",
    "text": "للتأكيد اكتب كلمة «حذف»"
   },
   {
    "file": "public/app.js",
-   "line": 17142,
+   "line": 17306,
    "kind": "trail_space",
    "text": "سُجّل طلب الحذف — التنفيذ يوم "
   },
   {
    "file": "public/app.js",
-   "line": 17145,
+   "line": 17309,
    "kind": "trail_space",
    "text": "اتقفلت "
   },
   {
    "file": "public/app.js",
-   "line": 17152,
+   "line": 17316,
    "kind": "trail_space",
    "text": "طوارئ - ${hm.party.name} (${hm.party.code}): "
   },
   {
    "file": "public/app.js",
-   "line": 17164,
+   "line": 17328,
    "kind": "trail_space",
    "text": "أقصى حجم "
   },
   {
    "file": "public/app.js",
-   "line": 17168,
+   "line": 17332,
    "kind": "trail_space",
    "text": "مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. نقبل صورًا و PDF حتى "
   },
   {
    "file": "public/app.js",
-   "line": 17196,
+   "line": 17360,
    "kind": "trail_space",
    "text": "موظفو المؤسسة "
   },
   {
    "file": "public/app.js",
-   "line": 17196,
+   "line": 17360,
    "kind": "lead_punct",
    "text": "+ موظف"
   },
   {
    "file": "public/app.js",
-   "line": 17249,
+   "line": 17413,
    "kind": "trail_punct",
    "text": "}: كل طن زيادة يزوّد السعر ${+(x.pct * 100).toFixed(3)}%"
   },
   {
    "file": "public/app.js",
-   "line": 17311,
+   "line": 17475,
    "kind": "trail_punct",
    "text": "زيادة السعر لكل طن %"
   },
   {
    "file": "public/app.js",
-   "line": 17315,
+   "line": 17479,
    "kind": "trail_punct",
    "text": "المعامل المحسوب × ${+fx.toFixed(4)} — زيادة ${+((fx - 1) * 100).toFixed(2)}%"
   },
   {
    "file": "public/app.js",
-   "line": 17330,
+   "line": 17494,
    "kind": "trail_punct",
    "text": "عمولة/إداري على السعر %"
   },
   {
    "file": "public/app.js",
-   "line": 17332,
+   "line": 17496,
    "kind": "trail_punct",
    "text": "نصيب السائق من السعر %"
   },
   {
    "file": "public/app.js",
-   "line": 17398,
+   "line": 17562,
    "kind": "trail_punct",
    "text": "نطاق السعر ± %"
   },
   {
    "file": "public/app.js",
-   "line": 17398,
+   "line": 17562,
    "kind": "trail_punct",
    "text": "صفر = رقم واحد. 5 = من −5% إلى +5%"
   },
   {
    "file": "public/app.js",
-   "line": 17460,
+   "line": 17624,
    "kind": "trail_space",
    "text": "اتحفظ على "
   },
   {
    "file": "public/app.js",
-   "line": 17521,
+   "line": 17685,
    "kind": "trail_space",
    "text": " قسط · "
   },
   {
    "file": "public/app.js",
-   "line": 17560,
+   "line": 17724,
    "kind": "trail_space",
    "text": " شاحنة بدون اعتماد مسجل · "
   },
   {
    "file": "public/app.js",
-   "line": 17590,
+   "line": 17754,
    "kind": "trail_space",
    "text": "فُتح العقد "
   },
   {
    "file": "public/app.js",
-   "line": 17605,
+   "line": 17769,
    "kind": "trail_space",
    "text": "ساري "
   },
   {
    "file": "public/app.js",
-   "line": 17605,
+   "line": 17769,
    "kind": "trail_space",
    "text": " · موقوف "
   },
   {
    "file": "public/app.js",
-   "line": 17605,
+   "line": 17769,
    "kind": "trail_space",
    "text": " · مقفول "
   },
   {
    "file": "public/app.js",
-   "line": 17663,
+   "line": 17827,
    "kind": "trail_space",
    "text": "مقفول بإخطار: "
   },
   {
    "file": "public/app.js",
-   "line": 17696,
+   "line": 17860,
    "kind": "trail_space",
    "text": "حُوّل الطلب لعقد "
   },
   {
    "file": "public/app.js",
-   "line": 17699,
+   "line": 17863,
    "kind": "trail_space",
    "text": "تحويل طلب لعقد مفتوح — "
   },
   {
    "file": "public/app.js",
-   "line": 17716,
+   "line": 17880,
    "kind": "trail_space",
    "text": "رفض طلب عقد — "
   },
   {
    "file": "public/app.js",
-   "line": 17743,
+   "line": 17907,
    "kind": "trail_space",
    "text": "جديد "
   },
   {
    "file": "public/app.js",
-   "line": 17743,
+   "line": 17907,
    "kind": "trail_space",
    "text": " · تحت المراجعة "
   },
   {
    "file": "public/app.js",
-   "line": 17743,
+   "line": 17907,
    "kind": "trail_space",
    "text": " · حُوّل "
   },
   {
    "file": "public/app.js",
-   "line": 17743,
+   "line": 17907,
    "kind": "trail_space",
    "text": " · مرفوض "
   },
   {
    "file": "public/app.js",
-   "line": 17743,
+   "line": 17907,
    "kind": "trail_space",
    "text": " · تيست "
   },
   {
    "file": "public/app.js",
-   "line": 17765,
+   "line": 17929,
    "kind": "trail_space",
    "text": "العقد: "
   },
   {
    "file": "public/app.js",
-   "line": 17785,
+   "line": 17949,
    "kind": "lead_punct",
    "text": "— اختار الحساب —"
   },
   {
    "file": "public/app.js",
-   "line": 17802,
+   "line": 17966,
    "kind": "trail_space",
    "text": " سطر · مطابق "
   },
   {
    "file": "public/app.js",
-   "line": 17802,
+   "line": 17966,
    "kind": "trail_space",
    "text": " · متسوّى "
   },
   {
    "file": "public/app.js",
-   "line": 17802,
+   "line": 17966,
    "kind": "trail_space",
    "text": " · مفتوح "
   },
   {
    "file": "public/app.js",
-   "line": 17827,
+   "line": 17991,
    "kind": "lead_punct",
    "text": "— حركة من النظام —"
   },
   {
    "file": "public/app.js",
-   "line": 17843,
+   "line": 18007,
    "kind": "trail_space",
    "text": "مطابقة كشف — "
   },
   {
    "file": "public/app.js",
-   "line": 17882,
+   "line": 18046,
    "kind": "trail_space",
    "text": " مدين "
   },
   {
    "file": "public/app.js",
-   "line": 17882,
+   "line": 18046,
    "kind": "lead_punct",
    "text": " / دائن "
   },
   {
    "file": "public/app.js",
-   "line": 17883,
+   "line": 18047,
    "kind": "trail_space",
    "text": "ترحيل القيد "
   },
   {
    "file": "public/app.js",
-   "line": 17883,
+   "line": 18047,
    "kind": "trail_space",
    "text": " نهائي؟ — مدين "
   },
   {
    "file": "public/app.js",
-   "line": 17883,
+   "line": 18047,
    "kind": "trail_space",
    "text": " · دائن "
   },
   {
    "file": "public/app.js",
-   "line": 17883,
+   "line": 18047,
    "kind": "trail_space",
    "text": " · الحسابات: "
   },
   {
    "file": "public/app.js",
-   "line": 17883,
+   "line": 18047,
    "kind": "lead_punct",
    "text": ". الترحيل نهائي — التصحيح بقيد عكسي مش حذف."
   },
   {
    "file": "public/app.js",
-   "line": 17885,
+   "line": 18049,
    "kind": "trail_space",
    "text": "اترحّل القيد "
   },
   {
    "file": "public/app.js",
-   "line": 17888,
+   "line": 18052,
    "kind": "trail_space",
    "text": "تحذف المسودة "
   },
   {
    "file": "public/app.js",
-   "line": 17889,
+   "line": 18053,
    "kind": "trail_space",
    "text": "اعتُمد القيد "
   },
   {
    "file": "public/app.js",
-   "line": 17890,
+   "line": 18054,
    "kind": "trail_space",
    "text": "اتعمل قيد عكسي للقيد "
   },
   {
    "file": "public/app.js",
-   "line": 17900,
+   "line": 18064,
    "kind": "trail_space",
    "text": "آخر "
   },
   {
    "file": "public/app.js",
-   "line": 17934,
+   "line": 18098,
    "kind": "trail_space",
    "text": "مدين "
   },
   {
    "file": "public/app.js",
-   "line": 17935,
+   "line": 18099,
    "kind": "trail_space",
    "text": "الفرق "
   },
   {
    "file": "public/app.js",
-   "line": 17947,
+   "line": 18111,
    "kind": "lead_punct",
    "text": "+ سطر"
   },
   {
    "file": "public/app.js",
-   "line": 17955,
+   "line": 18119,
    "kind": "trail_space",
    "text": "القيد "
   },
   {
    "file": "public/app.js",
-   "line": 17956,
+   "line": 18120,
    "kind": "trail_space",
    "text": "حُفظ القيد "
   },
   {
    "file": "public/app.js",
-   "line": 18282,
+   "line": 18446,
    "kind": "trail_space",
    "text": "التكلفة: "
   },
   {
    "file": "public/app.js",
-   "line": 18282,
+   "line": 18446,
    "kind": "trail_space",
    "text": "اللي بعده: "
   },
   {
    "file": "public/app.js",
-   "line": 18285,
+   "line": 18449,
    "kind": "trail_space",
    "text": "صاحب القرار: "
   },
   {
    "file": "public/app.js",
-   "line": 18286,
+   "line": 18450,
    "kind": "trail_space",
    "text": "القرار: "
   },
   {
    "file": "public/app.js",
-   "line": 18298,
+   "line": 18462,
    "kind": "trail_space",
    "text": "معنى الحالة: "
   },
   {
    "file": "public/app.js",
-   "line": 18363,
+   "line": 18527,
    "kind": "lead_punct",
    "text": "— للمالك فقط (صلاحية، وليس عطلًا)"
   },
   {
    "file": "public/app.js",
-   "line": 18391,
+   "line": 18555,
    "kind": "trail_space",
    "text": "مؤمن — القيمة "
   },
   {
    "file": "public/app.js",
-   "line": 18412,
+   "line": 18576,
    "kind": "trail_space",
    "text": "تعديل سعر "
   },
   {
    "file": "public/app.js",
-   "line": 18412,
+   "line": 18576,
    "kind": "trail_space",
    "text": "تسعير "
   },
   {
    "file": "public/app.js",
-   "line": 18429,
+   "line": 18593,
    "kind": "trail_space",
    "text": "سبب رفض "
   },
   {
    "file": "public/app.js",
-   "line": 18429,
+   "line": 18593,
    "kind": "lead_punct",
    "text": " (هيظهر للعميل):"
   },
   {
    "file": "public/app.js",
-   "line": 18443,
+   "line": 18607,
    "kind": "trail_space",
    "text": "سعّره: "
   },
   {
    "file": "public/app.js",
-   "line": 18474,
+   "line": 18638,
    "kind": "trail_space",
    "text": "ميعاد الدفع: "
   },
   {
    "file": "public/app.js",
-   "line": 18475,
+   "line": 18639,
    "kind": "trail_space",
    "text": "السداد: "
   },
   {
    "file": "public/app.js",
-   "line": 18476,
+   "line": 18640,
    "kind": "trail_space",
    "text": "ملاحظاتك: "
   },
   {
    "file": "public/app.js",
-   "line": 18479,
+   "line": 18643,
    "kind": "trail_space",
    "text": "العرض صالح حتى: "
   },
   {
    "file": "public/app.js",
-   "line": 18482,
+   "line": 18646,
    "kind": "trail_space",
    "text": "الطلب ده اتعمل بالفعل: "
   },
   {
    "file": "public/app.js",
-   "line": 18482,
-   "kind": "trail_space",
-   "text": "اتعمل طلب "
-  },
-  {
-   "file": "public/app.js",
-   "line": 18485,
-   "kind": "trail_space",
-   "text": "اترفض: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 18529,
+   "line": 18693,
    "kind": "trail_space",
    "text": "اكتب سبب طلب التعديل للبند: "
   },
   {
    "file": "public/app.js",
-   "line": 18544,
-   "kind": "trail_space",
-   "text": "عند المنافس: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 18555,
-   "kind": "trail_space",
-   "text": "افتح الإثبات: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 18578,
-   "kind": "trail_space",
-   "text": "إثبات جديد: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 18601,
+   "line": 18765,
    "kind": "trail_space",
    "text": "تعديل: "
   },
   {
    "file": "public/app.js",
-   "line": 18613,
-   "kind": "trail_space",
-   "text": "يهم: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 18616,
+   "line": 18780,
    "kind": "trail_space",
    "text": "الشاشة: "
   },
   {
    "file": "public/app.js",
-   "line": 18619,
+   "line": 18783,
    "kind": "trail_space",
    "text": "اتسجلت "
   },
   {
    "file": "public/app.js",
-   "line": 18619,
+   "line": 18783,
    "kind": "trail_space",
    "text": " • آخر تعديل "
   },
   {
    "file": "public/app.js",
-   "line": 18621,
+   "line": 18785,
    "kind": "lead_punct",
    "text": "+ إثبات"
   },
   {
    "file": "public/app.js",
-   "line": 18632,
+   "line": 18796,
    "kind": "trail_space",
    "text": "الوجع: "
   },
   {
    "file": "public/app.js",
-   "line": 18633,
+   "line": 18797,
    "kind": "trail_space",
    "text": "الفائدة: "
   },
   {
    "file": "public/app.js",
-   "line": 18636,
+   "line": 18800,
    "kind": "trail_space",
    "text": "حذف الميزة "
   },
   {
    "file": "public/app.js",
-   "line": 18641,
+   "line": 18805,
    "kind": "lead_punct",
    "text": "+ ميزة جديدة"
   },
   {
    "file": "public/app.js",
-   "line": 18643,
+   "line": 18807,
    "kind": "trail_space",
    "text": "ميزات تعمل (تيست/لايف) بدون لقطة شاشة: "
   },
   {
    "file": "public/app.js",
-   "line": 18643,
+   "line": 18807,
    "kind": "lead_punct",
    "text": " — افتح الميزة واضغط «+ إثبات» وارفع اللقطة. ("
   },
   {
    "file": "public/app.js",
-   "line": 18667,
+   "line": 18831,
    "kind": "trail_space",
    "text": "تعديل قالب: "
   },
   {
    "file": "public/app.js",
-   "line": 18696,
-   "kind": "trail_space",
-   "text": "مرفوض: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 18699,
+   "line": 18863,
    "kind": "trail_space",
    "text": "سبب العميل: "
   },
   {
    "file": "public/app.js",
-   "line": 18729,
+   "line": 18893,
    "kind": "trail_punct",
    "text": "طلب صلاحية: أريد فتح شاشة «"
   },
   {
    "file": "public/app.js",
-   "line": 18729,
+   "line": 18893,
    "kind": "lead_punct",
    "text": ") ومحتاج صلاحية "
   },
   {
    "file": "public/app.js",
-   "line": 18732,
+   "line": 18896,
    "kind": "trail_space",
    "text": "الشاشة دي محتاجة صلاحية: "
   },
   {
    "file": "public/app.js",
-   "line": 18939,
-   "kind": "trail_space",
-   "text": "تسجيل مصروف على "
-  },
-  {
-   "file": "public/app.js",
-   "line": 18978,
+   "line": 19142,
    "kind": "trail_space",
    "text": "السواق مش هيبدأ نقلة: "
   },
   {
    "file": "public/app.js",
-   "line": 18980,
+   "line": 19144,
    "kind": "lead_punct",
    "text": " (مقبول على تيست)"
   },
   {
    "file": "public/app.js",
-   "line": 18980,
+   "line": 19144,
    "kind": "lead_punct",
    "text": " (مرفوض على برود)"
   },
   {
    "file": "public/app.js",
-   "line": 18981,
+   "line": 19145,
    "kind": "trail_space",
    "text": "البوابة على السواق ده: "
   },
   {
    "file": "public/app.js",
-   "line": 18981,
+   "line": 19145,
    "kind": "trail_space",
    "text": " · البيئة: "
   },
   {
    "file": "public/app.js",
-   "line": 19149,
+   "line": 19313,
    "kind": "trail_space",
    "text": "صرف "
   },
   {
    "file": "public/app.js",
-   "line": 19149,
+   "line": 19313,
    "kind": "trail_space",
    "text": "توريد "
   },
   {
    "file": "public/app.js",
-   "line": 19225,
+   "line": 19389,
    "kind": "trail_space",
    "text": "تجاوز بـ "
   },
   {
    "file": "public/app.js",
-   "line": 19317,
+   "line": 19481,
    "kind": "trail_space",
    "text": "سعر اللتر الافتراضي "
   },
   {
    "file": "public/app.js",
-   "line": 19350,
+   "line": 19514,
    "kind": "trail_space",
    "text": "⚠ آخر نسخة فاشلة أو مش متحققة: "
   },
   {
    "file": "public/app.js",
-   "line": 19364,
-   "kind": "trail_space",
-   "text": " · عدد الجداول: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19365,
-   "kind": "trail_space",
-   "text": "✖ فشلت النسخة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19417,
-   "kind": "trail_space",
-   "text": "اتعملت دفعة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19424,
-   "kind": "trail_space",
-   "text": "أُرسلت إلى "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19429,
+   "line": 19593,
    "kind": "trail_space",
    "text": "مسودة "
   },
   {
    "file": "public/app.js",
-   "line": 19429,
+   "line": 19593,
    "kind": "trail_space",
    "text": " · معتمد "
   },
   {
    "file": "public/app.js",
-   "line": 19455,
+   "line": 19619,
    "kind": "trail_space",
    "text": "مقفول — "
   },
   {
    "file": "public/app.js",
-   "line": 19456,
+   "line": 19620,
    "kind": "trail_space",
    "text": "راجعه: "
   },
   {
    "file": "public/app.js",
-   "line": 19456,
+   "line": 19620,
    "kind": "trail_space",
    "text": " · تاريخ المراجعة: "
   },
   {
    "file": "public/app.js",
-   "line": 19456,
+   "line": 19620,
    "kind": "trail_space",
    "text": " · سريان من: "
   },
   {
    "file": "public/app.js",
-   "line": 19456,
-   "kind": "trail_space",
-   "text": " · ملاحظة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19471,
-   "kind": "trail_space",
-   "text": "البوابة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19486,
-   "kind": "trail_space",
-   "text": "نص دفعة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19494,
-   "kind": "trail_space",
-   "text": "دفعة مراجعة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19499,
+   "line": 19663,
    "kind": "trail_space",
    "text": " · أنشأها "
   },
   {
    "file": "public/app.js",
-   "line": 19499,
+   "line": 19663,
    "kind": "trail_space",
    "text": " · أُرسلت إلى "
   },
   {
    "file": "public/app.js",
-   "line": 19540,
+   "line": 19704,
    "kind": "trail_space",
    "text": "مشروع "
   },
   {
    "file": "public/app.js",
-   "line": 19571,
+   "line": 19735,
    "kind": "lead_punct",
    "text": " (متأخر)"
   },
   {
    "file": "public/app.js",
-   "line": 19616,
+   "line": 19780,
    "kind": "trail_space",
    "text": "العميل "
   },
   {
    "file": "public/app.js",
-   "line": 19617,
+   "line": 19781,
    "kind": "trail_space",
    "text": "كبير عملاء — التصنيف "
   },
   {
    "file": "public/app.js",
-   "line": 19617,
-   "kind": "trail_space",
-   "text": " · أولوية الإسناد "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19618,
+   "line": 19782,
    "kind": "lead_punct",
    "text": " (تصنيفه: "
   },
   {
    "file": "public/app.js",
-   "line": 19639,
+   "line": 19803,
    "kind": "lead_punct",
    "text": ") بس مفيش طرف متصنف بيها."
   },
   {
    "file": "public/app.js",
-   "line": 19709,
+   "line": 19873,
    "kind": "lead_punct",
    "text": ". الرصيد بيتحسب من الحركات بس، مفيش رصيد بيتكتب بإيد."
   },
   {
    "file": "public/app.js",
-   "line": 19714,
+   "line": 19878,
    "kind": "trail_space",
    "text": "حركة "
   },
   {
    "file": "public/app.js",
-   "line": 19762,
+   "line": 19926,
    "kind": "lead_punct",
    "text": "+ صنف جديد"
   },
   {
    "file": "public/app.js",
-   "line": 19852,
+   "line": 20016,
    "kind": "trail_space",
    "text": "كشف "
   },
   {
    "file": "public/app.js",
-   "line": 19889,
+   "line": 20053,
    "kind": "trail_space",
    "text": "الحقول المقنعة: "
   },
   {
    "file": "public/app.js",
-   "line": 19965,
+   "line": 20129,
    "kind": "trail_space",
    "text": "فضل معاك "
   },
   {
    "file": "public/app.js",
-   "line": 19972,
+   "line": 20136,
    "kind": "trail_space",
    "text": "محاولات غلط كتير — القفل شغال لحد "
   },
   {
    "file": "public/app.js",
-   "line": 19977,
+   "line": 20141,
    "kind": "trail_space",
    "text": "أكواد الاسترجاع المتبقية: "
   },
   {
    "file": "public/app.js",
-   "line": 19977,
-   "kind": "trail_space",
-   "text": " · محاولات فاشلة في آخر ١٥ دقيقة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19999,
-   "kind": "trail_space",
-   "text": "قيمة السر — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20035,
+   "line": 20199,
    "kind": "lead_punct",
    "text": "+ مفتاح جديد"
   },
   {
    "file": "public/app.js",
-   "line": 20137,
+   "line": 20301,
    "kind": "trail_space",
    "text": "الصفوف: "
   },
   {
    "file": "public/app.js",
-   "line": 20137,
+   "line": 20301,
    "kind": "trail_space",
    "text": " · سليمة: "
   },
   {
    "file": "public/app.js",
-   "line": 20137,
+   "line": 20301,
    "kind": "trail_space",
    "text": " · فيها خطأ: "
   },
   {
    "file": "public/app.js",
-   "line": 20137,
+   "line": 20301,
    "kind": "trail_space",
    "text": " · أعمدة مش معروفة: "
   },
   {
    "file": "public/app.js",
-   "line": 20165,
+   "line": 20329,
    "kind": "trail_space",
    "text": " · درجة "
   },
   {
    "file": "public/app.js",
-   "line": 20165,
+   "line": 20329,
    "kind": "lead_punct",
    "text": "). النظام مابيبعتش لوحده — ابعته وارجع سجّل."
   },
   {
    "file": "public/app.js",
-   "line": 20181,
-   "kind": "trail_space",
-   "text": "درجة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20190,
+   "line": 20354,
    "kind": "trail_space",
    "text": "اتولّد "
   },
   {
    "file": "public/app.js",
-   "line": 20190,
+   "line": 20354,
    "kind": "trail_space",
    "text": " تذكير · اتوقف "
   },
   {
    "file": "public/app.js",
-   "line": 20216,
+   "line": 20380,
    "kind": "trail_space",
    "text": "الأسبوع "
   },
   {
    "file": "public/app.js",
-   "line": 20216,
+   "line": 20380,
    "kind": "lead_punct",
    "text": ") · خطوط: "
   },
   {
    "file": "public/app.js",
-   "line": 20216,
+   "line": 20380,
    "kind": "trail_space",
    "text": " · ليها مؤشر: "
   },
   {
    "file": "public/app.js",
-   "line": 20216,
+   "line": 20380,
    "kind": "trail_space",
    "text": " · بيانات غير كافية: "
   },
   {
    "file": "public/app.js",
-   "line": 20216,
+   "line": 20380,
    "kind": "trail_space",
    "text": " · الحد الأدنى "
   },
   {
    "file": "public/app.js",
-   "line": 20246,
+   "line": 20410,
    "kind": "trail_space",
    "text": "عربيات: "
   },
   {
    "file": "public/app.js",
-   "line": 20246,
+   "line": 20410,
    "kind": "trail_space",
    "text": " · فوق حد "
   },
   {
    "file": "public/app.js",
-   "line": 20246,
+   "line": 20410,
    "kind": "trail_space",
    "text": " · متوسط الأسطول: "
   },
   {
    "file": "public/app.js",
-   "line": 20255,
+   "line": 20419,
    "kind": "trail_punct",
    "text": "حد التنبيه %"
   },
   {
    "file": "public/app.js",
-   "line": 20293,
+   "line": 20457,
    "kind": "trail_space",
    "text": "اتسجل شحن "
   },
   {
    "file": "public/app.js",
-   "line": 20293,
+   "line": 20457,
    "kind": "lead_punct",
    "text": " — الرصيد بقى "
   },
   {
    "file": "public/app.js",
-   "line": 20315,
+   "line": 20479,
    "kind": "trail_space",
    "text": "اتسجلت تعبئة "
   },
   {
    "file": "public/app.js",
-   "line": 20315,
+   "line": 20479,
    "kind": "trail_space",
    "text": " ومصروفها "
   },
   {
    "file": "public/app.js",
-   "line": 20355,
-   "kind": "trail_space",
-   "text": "اتعتمد الشحن "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20356,
-   "kind": "trail_space",
-   "text": "اترفض الشحن "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20370,
+   "line": 20534,
    "kind": "trail_space",
    "text": "المحفظة عند بترو اب، وديزل هي اللي بتشحن وتعتمد. الشحن ما يتحسبش في الرصيد قبل اعتماد الإدارة. آخر تحديث للرصيد: "
   },
   {
    "file": "public/app.js",
-   "line": 20413,
-   "kind": "trail_space",
-   "text": "خلع إطار "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20416,
+   "line": 20580,
    "kind": "trail_space",
    "text": "إطارات: "
   },
   {
    "file": "public/app.js",
-   "line": 20416,
+   "line": 20580,
    "kind": "trail_space",
    "text": " · قربت تخلص (أقل من "
   },
   {
    "file": "public/app.js",
-   "line": 20416,
+   "line": 20580,
    "kind": "trail_space",
    "text": " كم): "
   },
   {
    "file": "public/app.js",
-   "line": 20416,
+   "line": 20580,
    "kind": "trail_space",
    "text": " · من غير بيانات كفاية: "
   },
   {
    "file": "public/app.js",
-   "line": 20424,
+   "line": 20588,
    "kind": "lead_punct",
    "text": "+ تركيب إطار"
   },
   {
    "file": "public/app.js",
-   "line": 20452,
-   "kind": "trail_space",
-   "text": "اشتراك في "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20468,
+   "line": 20632,
    "kind": "lead_punct",
    "text": "+ باقة جديدة"
   },
   {
    "file": "public/app.js",
-   "line": 20471,
+   "line": 20635,
    "kind": "trail_space",
    "text": "أولويته: "
   },
   {
    "file": "public/app.js",
-   "line": 20472,
+   "line": 20636,
    "kind": "trail_space",
    "text": "التقارير المشمولة: "
   },
   {
    "file": "public/app.js",
-   "line": 20492,
+   "line": 20656,
    "kind": "trail_space",
    "text": "اتضافت "
   },
   {
    "file": "public/app.js",
-   "line": 20508,
-   "kind": "trail_space",
-   "text": "خروج بالتة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20511,
-   "kind": "trail_space",
-   "text": "رجوع بالتة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20514,
+   "line": 20678,
    "kind": "trail_space",
    "text": "بالتات: "
   },
   {
    "file": "public/app.js",
-   "line": 20514,
+   "line": 20678,
    "kind": "trail_space",
    "text": " · عند عملاء: "
   },
   {
    "file": "public/app.js",
-   "line": 20514,
+   "line": 20678,
    "kind": "trail_space",
    "text": " · متأخرة الرجوع: "
   },
   {
    "file": "public/app.js",
-   "line": 20518,
-   "kind": "trail_space",
-   "text": "بالتة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20518,
-   "kind": "trail_space",
-   "text": " · عند: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20525,
+   "line": 20689,
    "kind": "lead_punct",
    "text": "+ بالتات"
   },
@@ -7554,6 +7002,12 @@
   },
   {
    "file": "public/devplan-detail.js",
+   "line": 204,
+   "kind": "trail_space",
+   "text": "البوابة: "
+  },
+  {
+   "file": "public/devplan-detail.js",
    "line": 315,
    "kind": "lead_punct",
    "text": " — بلا مستشار"
@@ -8022,6 +7476,12 @@
   },
   {
    "file": "public/hqview.js",
+   "line": 441,
+   "kind": "trail_space",
+   "text": "إجمالي "
+  },
+  {
+   "file": "public/hqview.js",
    "line": 484,
    "kind": "trail_space",
    "text": "حالة القرارات — إجمالي "
@@ -8205,6 +7665,12 @@
    "line": 726,
    "kind": "trail_space",
    "text": " • إجمالي المهام "
+  },
+  {
+   "file": "public/hqview.js",
+   "line": 728,
+   "kind": "trail_space",
+   "text": "مقفول "
   },
   {
    "file": "public/hqview.js",
@@ -8712,6 +8178,12 @@
   },
   {
    "file": "public/plan.js",
+   "line": 124,
+   "kind": "trail_space",
+   "text": "اتعمل طلب "
+  },
+  {
+   "file": "public/plan.js",
    "line": 131,
    "kind": "trail_space",
    "text": "اللينك: "
@@ -8880,6 +8352,12 @@
   },
   {
    "file": "public/room.js",
+   "line": 95,
+   "kind": "trail_space",
+   "text": "اترفض: "
+  },
+  {
+   "file": "public/room.js",
    "line": 96,
    "kind": "trail_space",
    "text": "تعذّر: "
@@ -8937,6 +8415,12 @@
    "line": 299,
    "kind": "lead_punct",
    "text": " — هذا الأمر لم يُوصل بعد: "
+  },
+  {
+   "file": "public/room.js",
+   "line": 369,
+   "kind": "trail_space",
+   "text": "خطأ: "
   },
   {
    "file": "public/secretsview.js",

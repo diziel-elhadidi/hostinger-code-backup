@@ -230,10 +230,15 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const _caRow = D.db.prepare('SELECT * FROM operations WHERE code=?').get(cur.code) || cur;
         // أمر-١٩٣/١ (محمد، ٢٣ ديسمبر ٢٠٢٦ ٢:٠٠ ص): القفل اتحوّل warn — الشرط باقي واللوج بيقول مين الناقص.
         // نص بند CUSTODY-ACK-SCREEN بيطلب «يرجع يمنع»؛ التعارض مرفوع لـ main للمراجعة، والسلوك الحالي زي القرار.
+        // ٢٨ ديسمبر ٢٠٢٦ (محمد، قرار ٧:٤٧م): «إقرار العميل والسواق قبل التحرك يمنع التحرك (مش تحذير)».
+        // ده بيقلب أمر-١٩٣/١ (٢٣ ديسمبر) اللي كان بيحوّله warn — والتحويل ده بقى **منع** برسالة
+        // بتسمّي الطرف الناقص، وصف تدقيق باسم custody_ack_block_move (مش warn).
         if (!require('./custodyack').bothOk(_caRow)) {
           const _miss = require('./custodyack').missingSide(_caRow);
-          try { D.audit(u && u.username, 'custody_ack_warn_move', 'operations', cur.code, { missing: _miss, policy: 'warn', to: 'في الطريق' }); } catch (e) {}
-          console.warn('[custody-ack][warn] move-allowed-without-full-ack code=' + cur.code + ' missing=' + _miss + ' policy=warn');
+          try { D.audit(u && u.username, 'custody_ack_block_move', 'operations', cur.code, { missing: _miss, policy: 'block', to: 'في الطريق' }); } catch (e) {}
+          const _e = bad('التحرك ممنوع قبل الإقرار المزدوج على العهدة — الناقص: ' + _miss + '. لازم العميل يقر بالدفع والسواق يقر بالاستلام الأول.');
+          _e.extra = { custody_ack: { missing: _miss, both_ok: false }, code: cur.code, stage: 'قبل التحرك' };
+          throw _e;
         }
         const _g = CF.gate(cur.code); if (!_g.ok) { const _first = _g.conditions.find((x) => !x.ok) || {};
         const _msg = _first.key === 'driver_ack' ? 'أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.' : ('مش هتتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · '));

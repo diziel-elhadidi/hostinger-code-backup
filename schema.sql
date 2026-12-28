@@ -5205,3 +5205,18 @@ CREATE TABLE IF NOT EXISTS rate_overrides (
   UNIQUE (scope, ref_code, key)
 );
 CREATE INDEX IF NOT EXISTS rate_overrides_ref ON rate_overrides(scope, ref_code);
+
+-- TERMS-ACCEPT-RECORD-V1 (٢٨ ديسمبر ٢٠٢٦ — بند ٦ من قايمة الفلوس):
+-- قبول شروط الدفع بيتسجل بإصدار وتاريخ ومين قبل — والبوابة تتحقق من القبول المسجل
+-- مش من مجرد وجود حقل pay_terms في الفورم. صف واحد لكل (حساب · إصدار).
+CREATE TABLE IF NOT EXISTS pay_terms_acceptances (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  party TEXT,
+  version TEXT NOT NULL,
+  accepted_at TEXT NOT NULL,
+  ip TEXT,
+  ua TEXT,
+  UNIQUE (user_id, version)
+);
+CREATE INDEX IF NOT EXISTS pay_terms_acc_party ON pay_terms_acceptances(party);
