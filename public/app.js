@@ -18414,6 +18414,20 @@ function guideShot(step) {
   if (!src) return null;
   return h('div', { class: 'dz-gvis' }, h('img', { src, alt: step.title, loading: 'lazy' }));
 }
+function guideVideo(step) {
+  // GUIDE-VIDEO (بند 14): مشغّل فيديو الشرح للخطوة. الرابط بييجي من السيرفر (إعدادات guide_videos) — مفيش رابط مزروع هنا،
+  // ولو مفيش رابط مفيش مشغّل. ملف مباشر => <video>، ويوتيوب/فيميو => تضمين.
+  const v = step && step.video; if (!v || !v.url) return null;
+  const head = h('div', { style: 'display:flex;align-items:center;gap:8px;margin-bottom:6px' },
+    h('b', { style: 'font-size:13px' }, v.title || 'فيديو الشرح'),
+    v.seconds ? h('small', { class: 'muted' }, `${Math.round(v.seconds)} ثانية`) : null);
+  const node = v.kind === 'embed'
+    ? h('iframe', { src: v.url, title: v.title || step.title || 'فيديو الشرح', loading: 'lazy', allowfullscreen: 'true', referrerpolicy: 'no-referrer', style: 'width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000' })
+    : h('video', { src: v.url, poster: v.poster || null, controls: 'controls', playsinline: 'playsinline', preload: 'none', style: 'width:100%;border-radius:10px;background:#000' });
+  const wrap = h('div', { class: 'dz-gvid', style: 'margin:8px 0 10px' }, head, node);
+  if (v.kind !== 'embed') wrap.addEventListener('play', () => guideEvent('video_played', step.id), true);
+  return wrap;
+}
 async function guideBoot() {
   if (GUIDE.booted || !S.meta) return; GUIDE.booted = true;
   if (S.meta.portal) return;   // 2026-12-07 (قرار محمد): مفيش دليل خطوات ولا فتح تلقائي في تطبيق العميل
@@ -18446,6 +18460,7 @@ async function guideOpen(stepId, isAuto = false) {
         h('h4', {}, `${cur.ord}. ${cur.title}`),
         h('p', {}, cur.body),
         guideShot(cur),
+        guideVideo(cur),
         h('div', { class: 'dz-gd-acts' },
           cur.tour_id && window.DZTOUR ? h('button', { type: 'button', class: 'btn line', onclick: () => { guideClose(); DZTOUR.start(cur.tour_id); } }, 'جرّبها خطوة بخطوة') : null,
           h('button', { type: 'button', class: 'btn gold', onclick: () => { guideClose(); if (cur.action_url) { const u = cur.action_url; if (u.includes('#/')) location.hash = '#' + u.split('#')[1]; else location.href = u; } } }, 'اعملها الآن'),
