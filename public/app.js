@@ -3601,10 +3601,10 @@ function appTopBlock(ui, draw) {
     const open = ui.appOpen[a.key] === undefined ? true : !!ui.appOpen[a.key]; const cnt = a.counts || {}; const nw = (cnt['جديد'] || 0) + (cnt['جديدة'] || 0);
     box.append(h('div', { role: 'button', tabindex: 0, style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;margin:0 0 6px;border:1px solid var(--line);border-radius:10px;background:var(--surf);cursor:pointer', onclick: () => { ui.appOpen[a.key] = !open; draw(); } },
       h('b', {}, a.name + ' — ' + a.total + ' بند'),
-      h('span', { class: 'badge', style: 'background:#6C5CE726' }, 'جديد ' + nw),
+      h('span', { class: 'badge', style: 'background:#6C5CE726' }, trf('جديد {n}', { n: nw })),
       Object.keys(cnt).filter((k) => k !== 'جديد' && k !== 'جديدة').map((k) => h('span', { class: 'badge', style: 'background:' + (APPST[k] || 'var(--tint2)') }, k + ' ' + cnt[k])),
       h('span', { class: 'sp' }),
-      h('span', { class: 'muted', style: 'font-size:12px' }, 'الوكيل: ' + (a.owner_agent || '—') + ' • المسؤول: ' + (a.owner_human || 'بدون مسؤول')),
+      h('span', { class: 'muted', style: 'font-size:12px' }, trf('الوكيل: {agent} • المسؤول: {human}', { agent: (a.owner_agent || '—'), human: (a.owner_human || 'بدون مسؤول') })),
       h('span', { class: 'muted' }, open ? '▲' : '▼')));
     if (open) box.append(h('div', { style: 'padding:0 4px 8px' }, a.items.map((x) => h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border-bottom:1px solid var(--line)' },
       h('span', { class: 'badge', style: 'background:var(--tint2);color:var(--mut)' }, x.code),
@@ -3613,7 +3613,7 @@ function appTopBlock(ui, draw) {
       (x.proofs && x.proofs.length) ? x.proofs.slice(0, 4).map((pr) => pr.kind === 'note' ? h('span', { class: 'badge', style: 'background:#27AE6022;color:inherit', title: pr.title || '' }, '📝 ملاحظة') : h('a', { href: pr.url, target: '_blank', rel: 'noopener', class: 'badge', style: 'background:#27AE6022;color:inherit;text-decoration:none', title: pr.title || '' }, (pr.kind === 'file' ? '📎 ' : '🔗 ') + 'الدليل')) : h('span', { class: 'badge', style: 'background:var(--tint2);color:var(--mut)' }, 'بدون إثبات'),
       (x.evidence && x.src !== 'defect') ? h('span', { class: 'muted', style: 'font-size:11.5px;max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: x.evidence }, 'دليل: ' + x.evidence) : null,
       h('span', { class: 'sp' }),
-      h('span', { class: 'muted', style: 'font-size:12px' }, x.src === 'defect' ? 'الشاشة: ' + (x.owner || '—') : 'المسؤول: ' + (x.owner || 'بدون مسؤول')),
+      h('span', { class: 'muted', style: 'font-size:12px' }, x.src === 'defect' ? trf('الشاشة: {v}', { v: (x.owner || '—') }) : trf('المسؤول: {v}', { v: (x.owner || 'بدون مسؤول') })),
       h('button', { type: 'button', class: 'btn ghost sm', onclick: (e) => { e.stopPropagation(); appProofAdd(x, draw); } }, '+ دليل')))));
   });
   box.append(h('div', { style: 'padding:2px 2px 0' }, h('a', { class: 'btn ghost sm', href: '#/tasks/apps' }, 'تاب التطبيقات الكامل')));
@@ -3677,11 +3677,11 @@ async function pageTasksTabs(main, openCode, appKey) {
   const devCard = (r) => h('div', { class: 'kcard', tabindex: 0 },
     h('div', { class: 'ktags' }, h('span', { class: 'ktag', style: 'background:#E4E9FB' }, devCode(r)),
       h('span', { class: 'ktag', style: 'background:' + (DEV_BG[r.status] || '#EEF1F8') }, r.status || '—'),
-      r.proofs ? h('span', { class: 'ktag', style: 'background:#DDF3E4' }, 'دليل ' + (r.proofs_ok || 0) + '/' + r.proofs) : null),
+      r.proofs ? h('span', { class: 'ktag', style: 'background:#DDF3E4' }, trf('دليل {a}/{b}', { a: (r.proofs_ok || 0), b: r.proofs })) : null),
     h('b', {}, txt(r.title)),
     r.owner ? h('small', {}, txt(r.owner)) : null,
-    r.due ? h('small', {}, 'الاستحقاق ' + fmtDate(r.due)) : null,
-    h('div', { class: 'kfoot' }, h('span', { class: 'kfoot-x' }), r.phase ? h('span', { class: 'kx' }, 'مرحلة ' + txt(r.phase)) : null));
+    r.due ? h('small', {}, trf('الاستحقاق {d}', { d: fmtDate(r.due) })) : null,
+    h('div', { class: 'kfoot' }, h('span', { class: 'kfoot-x' }), r.phase ? h('span', { class: 'kx' }, trf('مرحلة {v}', { v: txt(r.phase) })) : null));
   const devBoard = (rows) => h('div', { class: 'kboard' }, DEV_COLS.map(([name, color]) => { const items = rows.filter((r) => devColOf(r.status) === name);
     return h('section', { class: 'kcol' + (items.length ? '' : ' kcol-empty'), style: items.length ? null : 'min-height:0;align-self:flex-start;padding-bottom:12px' },
       h('header', {}, h('i', { style: 'background:' + color }), h('b', {}, name), h('span', { class: 'kn' }, items.length)),
@@ -3694,13 +3694,13 @@ async function pageTasksTabs(main, openCode, appKey) {
     const byCol = {}; rows.forEach((r) => { const c = devColOf(r.status); byCol[c] = (byCol[c] || 0) + 1; });
     const vbtn = (v, t) => h('button', { type: 'button', class: devView === v ? 'btn sm' : 'btn ghost sm', onclick: () => { devView = v; devDraw(); } }, t);
     const head = h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surf)' },
-      h('b', {}, 'بنود التطوير ' + rows.length), DEV_COLS.map(([n, c]) => h('span', { class: 'badge', style: 'background:' + c + '26' }, n + ' ' + (byCol[n] || 0))), h('span', { class: 'sp' }), vbtn('board', 'عرض اللوحة'), vbtn('table', 'عرض الجدول'));
+      h('b', {}, trf('بنود التطوير {n}', { n: rows.length })), DEV_COLS.map(([n, c]) => h('span', { class: 'badge', style: 'background:' + c + '26' }, n + ' ' + (byCol[n] || 0))), h('span', { class: 'sp' }), vbtn('board', 'عرض اللوحة'), vbtn('table', 'عرض الجدول'));
     devBox.replaceChildren(head, devView === 'board' ? devBoard(rows) : devTable(rows));
   };
   const devLoad = () => { if (devRows) return devDraw();
     devBox.replaceChildren(h('div', { class: 'muted', style: 'padding:14px;text-align:center' }, 'يحمّل بنود التطوير…'));
     api('devplan').then((d) => { devRows = Array.isArray(d) ? d : (d.rows || []); devDraw(); })
-      .catch((e) => devBox.replaceChildren(h('div', { class: 'err', style: 'padding:12px;border-radius:8px' }, 'تعذر تحميل بنود التطوير: ' + tr(e.message)))); };
+      .catch((e) => devBox.replaceChildren(h('div', { class: 'err', style: 'padding:12px;border-radius:8px' }, trf('تعذر تحميل بنود التطوير: {err}', { err: tr(e.message) })))); };
   b3.addEventListener('click', () => { b1.className = 'btn ghost sm'; b2.className = 'btn ghost sm'; b3.className = 'btn sm on'; holder.hidden = true; frame.style.display = 'none'; devBox.style.display = 'block'; devStrip(); devLoad(); });
   const appsBox = h('div', { style: 'display:none' });
   const APP_ST_CLR = { 'تم': '#27AE60', 'شغال': '#F39C12', 'مؤجل': '#95A0B4', 'مش متتبَّع': '#C7CEDB' };
@@ -3709,7 +3709,7 @@ async function pageTasksTabs(main, openCode, appKey) {
     appsBox.replaceChildren(h('div', { class: 'muted', style: 'padding:14px;text-align:center' }, 'يحمّل التطبيقات…'));
     let d = null;
     try { d = await api('devplan/apps'); }
-    catch (e) { appsBox.replaceChildren(h('div', { class: 'err', style: 'padding:12px;border-radius:8px' }, 'تعذر تحميل التطبيقات: ' + tr(e.message))); return; }
+    catch (e) { appsBox.replaceChildren(h('div', { class: 'err', style: 'padding:12px;border-radius:8px' }, trf('تعذر تحميل التطبيقات: {err}', { err: tr(e.message) }))); return; }
     const apps = (d && d.apps) || [];
     if (!apps.length) { appsBox.replaceChildren(h('div', { class: 'muted', style: 'padding:14px' }, 'لا توجد تطبيقات مسجّلة')); return; }
     const step = (s) => h('div', { title: s.note || '', style: 'flex:1 1 140px;min-width:130px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surf)' },
@@ -3718,8 +3718,8 @@ async function pageTasksTabs(main, openCode, appKey) {
       s.evidence ? h('div', { style: 'font-size:11px;color:#0A7D3E;margin-top:4px;word-break:break-word' }, s.evidence) : null,
       s.note ? h('div', { style: 'font-size:11px;color:var(--mut);margin-top:3px' }, s.note) : null);
     const card = (a2) => h('div', { style: 'border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;background:var(--surf)' },
-      h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px' }, h('b', { style: 'font-size:15px' }, a2.name), h('span', { class: 'badge' }, a2.pct + '%'), h('span', { style: 'font-size:11.5px;color:var(--mut)' }, 'الوكيل: ' + (a2.owner_agent || '—') + ' • المسؤول: ' + (a2.owner_human || '—')),
-        a2.apk ? h('span', { style: 'font-size:12px;color:var(--mut)' }, 'APK ' + a2.apk.size_mb + ' ميجا • ' + a2.apk.at) : null,
+      h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px' }, h('b', { style: 'font-size:15px' }, a2.name), h('span', { class: 'badge' }, a2.pct + '%'), h('span', { style: 'font-size:11.5px;color:var(--mut)' }, trf('الوكيل: {agent} • المسؤول: {human}', { agent: (a2.owner_agent || '—'), human: (a2.owner_human || '—') })),
+        a2.apk ? h('span', { style: 'font-size:12px;color:var(--mut)' }, trf('APK {size} ميجا • {at}', { size: a2.apk.size_mb, at: a2.apk.at })) : null,
         h('span', { class: 'sp' }), h('b', { style: 'font-size:12.5px;color:#2D8CFF' }, 'واقف في: ' + a2.now), h('button', { type: 'button', class: 'btn ghost sm', onclick: () => appGroup(a2.key, a2.name) }, 'افتح المجموعة')),
       h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap' }, a2.stages.map(step)),
       h('div', { style: 'font-size:12px;color:var(--mut);margin-top:9px' }, h('b', {}, 'أول مرحلة مفتوحة: '), a2.first_open || '—', a2.blocker ? h('span', {}, ' • ', h('b', {}, 'بيوقفها: '), a2.blocker) : null));
@@ -3746,7 +3746,7 @@ async function pageTasksTabs(main, openCode, appKey) {
         h('span', { class: 'ktag', style: 'background:' + (DEV_BG[x.status] || '#EEF1F8') }, x.status),
         x.src === 'defect' ? h('span', { class: 'ktag', style: 'background:#FAD4D0' }, 'عيب مسجّل') : null),
       h('b', {}, x.title || ''), x.owner ? h('small', {}, x.owner) : null,
-      x.due ? h('small', {}, 'الاستحقاق ' + fmtDate(x.due)) : null,
+      x.due ? h('small', {}, trf('الاستحقاق {d}', { d: fmtDate(x.due) })) : null,
       x.evidence ? h('small', {}, 'الدليل: ' + x.evidence) : null,
       (x.proofs && x.proofs.length) ? x.proofs.slice(0, 4).map((pr) => pr.kind === 'note' ? h('span', { class: 'badge', style: 'background:#27AE6022' }, '📝 ملاحظة') : h('a', { href: pr.url, target: '_blank', rel: 'noopener', class: 'badge', style: 'background:#27AE6022;color:inherit;text-decoration:none' }, (pr.kind === 'file' ? '📎 ' : '🔗 ') + (pr.title || pr.url).slice(0, 30))) : null,
       h('button', { type: 'button', class: 'btn ghost sm', onclick: (e) => { e.stopPropagation(); appProofAdd(x, () => appGroup(key, name)); } }, '+ دليل'));
@@ -9014,7 +9014,7 @@ async function pageLinks(main) {
             h('button', { class: 'btn ghost sm', onclick: async () => { const p = await askText('كود الوكيل الجديد:', '', {}); if (!p) return; act('links/agent-change/request', { truck: code, new_agent: p.trim(), reason: 'طلب من الشاشة' }, 'اتعمل طلب تغيير الوكيل'); } }, 'تغيير الوكيل'),
             h('button', { class: 'btn ghost sm', onclick: async () => { const a = await askText('مبلغ المخالصة (فاضي = الصافي)', '', {}); act('links/settlement', { truck: code, amount: a ? Number(a) : undefined }, 'اتعملت مخالصة'); } }, 'مخالصة'))),
         h('div', { class: 'muted', style: 'margin-top:6px' }, trf('المالكون: {v}', { v: (owners.join(' · ') || '—') })),
-        h('div', { class: 'muted' }, 'الوكيل: ' + (agents.map((x) => x.agent_party + ' (' + x.kind + ')').join(' · ') || t.supplier || '—')),
+        h('div', { class: 'muted' }, trf('الوكيل: {v}', { v: (agents.map((x) => x.agent_party + ' (' + x.kind + ')').join(' · ') || t.supplier || '—') })),
         h('div', { class: 'muted' }, trf('السائقون: {v}', { v: (drivers.map((x) => x.driver).join(' · ') || '—') })),
         h('div', { class: 'muted' }, 'مدير الرحلات: ', mgrRow('trips')),
         h('div', { class: 'muted' }, 'مدير المدفوعات: ', mgrRow('payments')));
