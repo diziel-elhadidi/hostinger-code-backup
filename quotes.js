@@ -225,8 +225,16 @@ function doAccept(q, f, rows, by, via, note) {
   const now = D.now(); const left = Math.max(1, need(f) - taken(rows)); const take = Math.min(+q.trucks || 1, left); const cp = clientPrice(Object.assign({}, q, { client_price: null }), f); const mins = cancelMinutes();
   set(q.code, { status: ST.accepted, decided_by: by, decided_at: now, decision_note: note || null, accepted_at: now, accepted_via: via, client_price: cp, commission_pct: commOf(f), take, confirm_at: null, confirm_by: null, cancel_until: mins > 0 ? new Date(Date.now() + mins * 60000).toISOString() : null, withdrawn_at: null, withdraw_note: null, client_notified_at: null, client_notified_by: null });
   toSupplier(q.supplier, { title: 'عرضك اتقبل مبدئيًا — أكّد التنفيذ', body: `${routeTxt(f)} • ${take} شاحنة.${mins > 0 ? ` أكّد التنفيذ خلال ${mins} دقيقة من تطبيقك. لو ما أكدتش، العرض ينتهي ميعاد تأكيده ومش ملزم لأي طرف.` : ' أكّد التنفيذ من تطبيقك.'}`, tag: q.code });
+  // 2675 GATE-INSIDE-DB-UPDATE (٢٨ ديسمبر): السحب على النقلات المفتوحة **مايتمّش قبل بوابة سعر العميل**.
+  // كان السحب بيحصل جوه doAccept قبل أي بوابة — فأي مسار قبول (العميل/الشركة) كان بيكتب أسعار على النقلات
+  // وسعر العميل لسه مش مؤكَّد كتابةً. البوابة (`pricegate.acceptBlocked`) بتقيس `offers.price_confirmed_at`.
+  // القبول نفسه مايتغيّرش (العميل يختار عرضه عادي) — اللي بيتقفل هو **ترحيل الأسعار للنقلات**.
+  let _pg = { ok: true, why: 'GATE_OFF' };
+  try { _pg = require('./pricegate').acceptBlocked(f, (typeof D.getSettings === 'function' ? (D.getSettings() || {}) : {})); } catch (e) { _pg = { ok: false, why: 'GATE_ERROR' }; }
+  if (!_pg.ok) { try { D.audit(by, 'quote_accept_pull_blocked', 'offers', q.offer, { quote: q.code, why: _pg.why }); } catch (e) { } }
   // 2026-12-11 (EX-000040): السحب لحظة القبول — النقلات المفتوحة على نفس العرض والمورد بتاخد سعر عرض المورد المقبول فورًا، والخانات الفاضية بس
   try {
+    if (!_pg.ok) throw Object.assign(new Error('PULL_BLOCKED'), { _skip: true });
     const opsQ = D.db.prepare("SELECT * FROM operations WHERE offer=? AND supplier_snap=? AND status<>'ملغاة'").all(q.offer, q.supplier);
     for (const o of opsQ) {
       const rt = opRates(f, Object.assign({}, q, { status: ST.accepted, client_price: cp }), o.calc, o.qty_plan);
@@ -236,7 +244,7 @@ function doAccept(q, f, rows, by, via, note) {
       if (rt.c_rate != null && (o.c_rate == null || o.c_rate === '')) patch.c_rate = rt.c_rate;
       if (Object.keys(patch).length) { D.update('operations', o.code, patch, by); D.audit(by, 'quote_accept_pull', 'operations', o.code, { quote: q.code, patch }); }
     }
-  } catch (e) { try { console.error('[accept-pull]', e && e.message); } catch (_) {} }
+  } catch (e) { if (!(e && e._skip)) { try { console.error('[accept-pull]', e && e.message); } catch (_) {} } }
   return { client_price: cp, take, covered: taken(rows) + take >= need(f) };
 }
 // العدد المطلوب اكتمل: باقي العروض المفتوحة تتقفل (وبترجع تتفتح لو المورد المقبول انسحب)
@@ -525,4 +533,5 @@ function priceGuard(full, of0, S, bad) {
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي غير مطابق للعرض: ' + shown + '. إن كان هذا الإجمالي فاكتب سعر الوحدة بدلًا منه.');
 }
 
-module.exports = { withdraw, READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS, clientPrice };
+// _doAccept: خطاف تست لبند 2675 — نفس الدالة اللي المسارات بتناديها
+module.exports = { _doAccept: doAccept, withdraw, READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS, clientPrice };
