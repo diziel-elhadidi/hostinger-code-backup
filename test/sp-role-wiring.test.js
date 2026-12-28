@@ -61,6 +61,8 @@ ok(/kind === 'supplier' \|\| kind === 'owner' \|\| kind === 'service_provider'\)
 ok(/const mineOps = \(c, code, kind\) => kind === 'service_provider' \? \[\] :/.test(PORTAL), 'portal.js: مزود الخدمة مالوش نقلات (mineOps = [])');
 ok(/if \(kind === 'service_provider'\) return \{ rows: \[\], month_total: 0, total: 0, count: 0 \};/.test(PORTAL), 'portal.js: مصروفات العربية مقفولة على مزود الخدمة (فلوس صاحب العربية)');
 ok(/\(kind === 'supplier' \|\| kind === 'service_provider'\) && !x\.perms\.fleet/.test(PORTAL), 'portal.js: تسجيل مصروف عربية مقفول على مزود الخدمة من غير صلاحية أسطول');
+ok(PORTAL.indexOf("if (kind !== 'service_provider') try { docs = D.db.prepare") >= 0, 'portal.js: مستندات العربية مقفولة على مزود الخدمة');
+ok(PORTAL.indexOf("if (kind === 'service_provider') return [];   // ٢٨ ديسمبر: سجل أحداث العربية") >= 0, 'portal.js: سجل أحداث العربية مقفول على مزود الخدمة');
 ok(/xf\.kind !== 'supplier' && xf\.kind !== 'owner'/.test(PORTAL), 'portal.js: وحدة الوقود لسه للمورد والمالك بس');
 
 // ---- ٦) جدول الربط ----
