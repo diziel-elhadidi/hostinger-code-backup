@@ -32,6 +32,19 @@ const H = require('./_evharness').boot('ui144-passkey-receiver');
   const ce = await H.call('POST', '/api/webauthn/client-error', { body: { error: 'NotAllowedError', where: 'login' } });
   N.ok(ce.status === 200 || ce.status === 204, 'تقرير خطأ المتصفح بيتسجل مش بيضرب', ce.status + ' ' + ce.body.slice(0, 120));
 
+  // ربط المفتاح بالجلسة: التحدي بيتخزن بمفتاح reg:<user_id>، والاعتماد بيتحقق منه ويكتب المفتاح على نفس المستخدم
+  const finBad = await H.call('POST', '/api/webauthn/register-finish', { cookie: ck, body: { credential: { id: 'bogus', response: {} } } });
+  N.ok(finBad.status === 400, 'إتمام التسجيل بمفتاح غير صالح بيترفض', finBad.status + ' ' + finBad.body.slice(0, 160));
+  const D = require('../db');
+  N.ok(D.db.prepare('SELECT COUNT(*) c FROM webauthn_creds').get().c === 0, 'مفيش مفتاح اتخزن من محاولة فاشلة');
+
+  H.ins('parties', { code: 'CL-PK2', name: 'عميل تاني', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'شركة' });
+  H.D.bump && H.D.bump();
+  const ck2 = H.sess(H.user('pk_client2', 'portal', { party: 'CL-PK2', perms: JSON.stringify({ owner: true }) }));
+  await H.call('POST', '/api/webauthn/register-begin', { cookie: ck2, body: {} });   // جلسة تانية عندها تحدّي خاص بيها
+  const cross = await H.call('POST', '/api/webauthn/register-finish', { cookie: ck2, body: { credential: { id: 'bogus2', response: {} } } });
+  N.ok(cross.status === 400, 'تحدّي مستخدم مايتقفلش بمفتاح غلط ولا بيتخطى التحقق', cross.status + ' ' + cross.body.slice(0, 160));
+
   // ---------- بيانات المستلم ----------
   H.ins('offers', { code: 'ORD-RCV-1', date: H.D.now().slice(0, 10), client: 'CL-PK', status: 'جديد', approval: 'معتمد', cargo: 'حديد', tons: 20, truck_type: 'تريلا', from_place: 'القاهرة', to_place: 'أسيوط', from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18, ins_type: 'uninsured', cargo_value: 400000, deliver_by: H.D.now().slice(0, 10), receiver_name: 'أحمد المستلم', receiver_phone: '01000000001', receiver_note: 'يسلم بعد ٥ العصر' });
   H.D.bump && H.D.bump();
