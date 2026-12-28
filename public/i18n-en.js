@@ -18264,5 +18264,12 @@ window.I18N_EN={
   "أولًا — هذا البلاغ ليس بديلًا عنهما.":"first — this report is not a substitute for them.",
   "شهادة ميلاد العربية (مستند الملكية)":"Vehicle registration (proof of ownership)",
   "تحديد كلمة مرور جديدة — ديزل | New password — Diziel":"New password — Diziel",
-  "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.":"The document proving the vehicle is yours — the sale contract or the source document."
+  "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.":"The document proving the vehicle is yours — the sale contract or the source document.",
+  "بياتات تحميل":"Loading overnight",
+  "بياتات تفريغ":"Unloading overnight",
+  "متحمّل بياتات التحميل":"Loading overnight borne by",
+  "متحمّل بياتات التفريغ":"Unloading overnight borne by",
+  "متحمّل مصاريف التحميل":"Loading fee borne by",
+  "متحمّل مصاريف التفريغ":"Unloading fee borne by",
+  "الفاضي = ماتحددش: البند مايدخلش سعر العميل لحد ما يتحدد.":"Empty = not decided: the item stays out of the client price until it is set."
 };
