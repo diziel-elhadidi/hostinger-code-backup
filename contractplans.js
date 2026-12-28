@@ -327,6 +327,7 @@ function create(opts) {
 
     // قرار محمد ٢٨ ديسمبر: حصر الكيان إجباري للخطط الجديدة بس — الخطة القديمة
     // اللي من غير كيان مااتقفلتش ومااتوقفتش عن الاعتماد (الفحص هنا في الإنشاء بس).
+    const cap = normCapacity(b, null);
     const entityIn = b.entity || { kind: b.entity_kind, name: b.entity_name, ref: b.entity_ref, profile: b.entity_profile };
     let entity = null;
     if (flagDefaultOn('plan_entity_required') || (entityIn && (entityIn.kind || entityIn.name))) entity = normEntity(entityIn, null);
@@ -335,12 +336,14 @@ function create(opts) {
     const info = db.prepare(`INSERT INTO contract_plans
       (party_code,name,contractor,from_place,to_place,cargo,truck_type,total_qty,qty_unit,agreed_price,price_unit,cur,
        start_date,end_date,status,version,paused,notes,created_by,created_at,updated_at,
-       entity_kind,entity_name,entity_ref,entity_profile)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?)`)
+       entity_kind,entity_name,entity_ref,entity_profile,
+       capacity_qty,capacity_unit,capacity_per,capacity_action)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?,?,?,?,?)`)
       .run(pcode, txt(b.name) || null, contractor, from, to, txt(b.cargo) || null, truck,
         r2(qty), unit, r2(price), priceUnit, cur, start || null, end || null,
         STATUS.DRAFT, 1, txt(b.notes) || null, by || null, at, at,
-        entity ? entity.kind : null, entity ? entity.name : null, entity ? entity.ref : null, entity ? entity.profileRaw : null);
+        entity ? entity.kind : null, entity ? entity.name : null, entity ? entity.ref : null, entity ? entity.profileRaw : null,
+        cap.qty, cap.unit, cap.per, cap.action);
     const id = Number(info.lastInsertRowid);
     const totalValue = r2(r2(qty) * r2(price));
     normSchedule(id, b.schedule, totalValue, at);
@@ -462,6 +465,23 @@ function create(opts) {
       audit(by || null, 'contract_plan_window_warn', 'contract_plans', String(r.id), { date: tripDay, start_date: startDay || null, end_date: endDay || null });
     }
 
+    // بوابة طاقة التشغيل — مقفولة افتراضيًا (plan_capacity_gate) لحد ما الدفعات تخلص.
+    // لما تتفتح: التعدي رفض ٤٠٩، إلا لو capacity_action=تحذير بيمر ويسجل.
+    const capacityWarnings = [];
+    if (flagOn('plan_capacity_gate')) {
+      const cap = capacityOf(r, tripDay);
+      if (cap.limit != null) {
+        const need = unit === 'طن' ? r2(each * count) : count;
+        const after = unit === 'طن' ? r2(cap.used + need) : cap.used + need;
+        if (after > cap.limit + 0.001) {
+          const msg = 'طاقة التشغيل خلصت: السقف ' + cap.limit + ' ' + cap.unit + '/' + cap.per + ' · مستخدم ' + cap.used + ' · مطلوب ' + need;
+          if (cap.action === 'رفض') throw fail(409, msg);
+          capacityWarnings.push(msg);
+          audit(by || null, 'contract_plan_capacity_warn', 'contract_plans', String(r.id), { limit: cap.limit, used: cap.used, need, unit: cap.unit, per: cap.per, day: tripDay });
+        }
+      }
+    }
+
     const orders = [];
     for (let i = 0; i < count; i++) {
       const row = {
@@ -487,7 +507,7 @@ function create(opts) {
       orders.push({ offer: String(code), qty: each, qty_unit: unit, price });
     }
     audit(by || null, 'contract_plan_generate', 'contract_plans', String(r.id), { orders: orders.length, qty: total, unit, price });
-    return { ok: true, plan: r.id, version: Number(r.version) || 1, orders, committed: committedOf(r.id), remaining: r2(Number(r.total_qty) - committedOf(r.id)), date: tripDay, window_warnings: warnings };
+    return { ok: true, plan: r.id, version: Number(r.version) || 1, orders, committed: committedOf(r.id), remaining: r2(Number(r.total_qty) - committedOf(r.id)), date: tripDay, window_warnings: warnings, capacity_warnings: capacityWarnings };
   }
 
   // الخطط اللي يحق للـcron يولّد منها النهاردة (شغالة · مش موقوفة · جوه الجدول الزمني · لسه فيها متبقي)
@@ -805,6 +825,38 @@ function create(opts) {
     };
   }
 
+  function normCapacity(input, base) {
+    const b = input || {};
+    const has = (k) => Object.prototype.hasOwnProperty.call(b, k);
+    let qty = base && base.qty != null ? base.qty : null;
+    if (has('capacity_qty')) {
+      if (b.capacity_qty === null || b.capacity_qty === '') qty = null;
+      else {
+        const n = Number(b.capacity_qty);
+        if (!(n > 0)) throw fail(400, 'طاقة التشغيل لازم تكون أكبر من صفر');
+        qty = r2(n);
+      }
+    }
+    const unit = has('capacity_unit') ? (txt(b.capacity_unit) || 'نقلة') : ((base && base.unit) || 'نقلة');
+    if (!['نقلة', 'طن', 'عربية'].includes(unit)) throw fail(400, 'وحدة الطاقة «' + unit + '» مش معروفة');
+    const per = has('capacity_per') ? (txt(b.capacity_per) || 'يوم') : ((base && base.per) || 'يوم');
+    if (!['يوم', 'أسبوع'].includes(per)) throw fail(400, 'مدة الطاقة «' + per + '» مش معروفة');
+    const action = has('capacity_action') ? (txt(b.capacity_action) || 'رفض') : ((base && base.action) || 'رفض');
+    if (!['رفض', 'تحذير'].includes(action)) throw fail(400, 'سلوك التعدي «' + action + '» مش معروف');
+    return { qty, unit, per, action };
+  }
+
+  function setCapacity(party, id, input, by) {
+    const r = rowOrThrow(party, id);
+    const cap = normCapacity(input, { qty: r.capacity_qty == null ? null : r2(r.capacity_qty), unit: r.capacity_unit, per: r.capacity_per, action: r.capacity_action });
+    const at = now();
+    const before = { qty: r.capacity_qty == null ? null : r2(r.capacity_qty), unit: r.capacity_unit || null, per: r.capacity_per || null, action: r.capacity_action || null };
+    db.prepare('UPDATE contract_plans SET capacity_qty=?, capacity_unit=?, capacity_per=?, capacity_action=?, updated_at=? WHERE id=? AND party_code=?')
+      .run(cap.qty, cap.unit, cap.per, cap.action, at, r.id, String(party));
+    audit(by || null, 'contract_plan_capacity', 'contract_plans', String(r.id), { before, after: cap });
+    return view(rowOf(party, r.id));
+  }
+
   function setEntity(party, id, input, by) {
     const r = rowOrThrow(party, id);
     const e = normEntity(input, { kind: r.entity_kind || null, name: r.entity_name || null, ref: r.entity_ref || null, profileRaw: r.entity_profile });
@@ -1031,7 +1083,7 @@ function create(opts) {
     ensure, lists, methods,
     create: createPlan, view, list, rowOf, scheduleOf,
     approve, approveFields, start, staffOnly, rowOrThrow, pendingOf,
-    setEntity, capacityOf, capacityAction, bidsOf, addBid, withdrawBid, decideBid, bidsOpen,
+    setEntity, setCapacity, capacityOf, capacityAction, bidsOf, addBid, withdrawBid, decideBid, bidsOpen,
     contractsOf, openContract, sendContract, signContract,
     ENTITY_KINDS, BID_KINDS, BID, CON,
     generate, ordersOf, committedOf, due,
