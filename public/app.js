@@ -3236,11 +3236,22 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) ntfP
 const OFFER_OPEN = ['جديد', 'قيد التسعير', 'مرسل للعميل', 'تفاوض'], OFFER_LOST = ['مرفوض', 'ملغي'];
 const offerStale = (r) => r.idle_days != null && (['مرسل للعميل', 'تفاوض'].includes(r.status) ? r.idle_days >= 3 : ['جديد', 'قيد التسعير'].includes(r.status) ? r.idle_days >= 2 : false);
 const daysAgo = (iso) => { const t = Date.parse(iso); return Number.isNaN(t) ? null : Math.round((Date.parse(todayISO()) - t) / 86400000); };
+// SPLIT-WARNINGS-UI (٢٨ ديسمبر ٢٠٢٦): تحذيرات تقسيم النقلة كانت بتتحسب وتتسجل ومحدش بيشوفها.
+// بتتعرض قبل زرار الاتفاق، عربي + إنجليزي من نفس العنصر، **ومايمنعش** الاتفاق.
+async function splitWarnText(code) {
+  try {
+    if (!code || !window.dzSplitWarn) return [];
+    const r = await api('trip-split/' + encodeURIComponent(code));
+    return window.dzSplitWarn.render(r && r.warnings);
+  } catch (e) { return []; }
+}
 async function offerMove(r, to) {
   if (r.approval && r.approval !== 'معتمد') throw new Error('العرض ما زال بانتظار موافقة الإدارة ولن يتحرك قبلها.');
   const body = { status: to };
   if (to === 'تم الاتفاق') { if ('calc' in r && !r.calc) throw new Error('حدد طريقة الحساب في العرض الأول (وزن / عدد / إيجار يومي / شهري / مبلغ مقطوع) قبل تحويله لأمر شغل'); if ('price' in r && !(r.price > 0) && !await askConfirm(`العرض ${r.code} بلا سعر للعميل بعد، فلن تصدر فاتورة العميل تلقائيًا بمجرد بدء الرحلة. هل تحوّله إلى أمر شغل أيضًا؟`)) return false;
-    if (!await askConfirm(`تحويل العرض ${r.code} إلى أمر شغل؟ سيذهب إلى التشغيل (أوامر الشغل) لتُضاف عليه شاحنة وسائق.`)) return false; }
+    const _warns = await splitWarnText(r.operation || r.op || r.code);
+    const _wTxt = _warns.length ? ('\n\n⚠ ' + _warns.map((x) => x.text + (x.details ? ' — ' + x.details : '')).join('\n⚠ ') + '\n\nالتحذير معلومة — تقدر تكمّل الاتفاق.') : '';
+    if (!await askConfirm(`تحويل العرض ${r.code} إلى أمر شغل؟ سيذهب إلى التشغيل (أوامر الشغل) لتُضاف عليه شاحنة وسائق.` + _wTxt)) return false; }
   if (OFFER_LOST.includes(to)) { const why = await askText(to === 'مرفوض' ? 'سبب رفض العميل للعرض (بيتسجل عشان نعرف بنخسر ليه):' : 'سبب إلغاء العرض:', r.reason || '', { required: true }); if (why === null) return false; if (!why.trim()) throw new Error('لازم تكتب السبب'); body.reason = why.trim(); }
   await api('offers/' + encodeURIComponent(r.code), { method: 'PUT', body }); return { status: to === 'تم الاتفاق' ? 'أمر شغل (تم الاتفاق)' : to };
 }
