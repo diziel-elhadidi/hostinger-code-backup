@@ -140,7 +140,14 @@ function keysForAccount(u) {
   if (role === 'portal') {
     const pr = partyRoleFor(u);
     if (!pr) { logUnresolved(u, 'keysForAccount:portal', {}); return []; }
-    try { const x = require('./partyroles').permsFor(pr, p); return all.filter((k) => x[k] === true); } catch (e) { return []; }
+    try {
+      const x = require('./partyroles').permsFor(pr, p);
+      // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): مفاتيح عضو الفريق = مفاتيح دوره + اللي المالك فوّضه صراحة
+      // (ownerdelegation — مرة واحدة أو دائم). التفويض بيوسّع في حدود الدور، ومابيعديش المصفوفة.
+      let dk = [];
+      try { dk = require('./ownerdelegation').accountKeys(u); } catch (e2) { dk = []; }
+      return all.filter((k) => x[k] === true || dk.indexOf(k) >= 0);
+    } catch (e) { return []; }
   }
   if (Object.prototype.hasOwnProperty.call(STAFF_KEYS, role)) {
     const set = STAFF_KEYS[role];
@@ -267,3 +274,4 @@ function stampRequester(code, x, partyCode, u) {
 const rolesView = () => ROLES.filter((r) => r !== 'principal').map((r) => ({ key: r, label: ROLE_LABELS[r], perms: ROLE_KEYS[r].map((k) => ({ key: k, label: LABELS[k] })) }));
 
 module.exports = { logUnresolved, STAFF_KEYS, keysForAccount, partyRoleFor, isPrincipal, PRINCIPAL_ROLES, isReviewerOnly, LABELS, ERR, ROLE_KEYS, ROLES, ROLE_LABELS, raw, isMember, roleOf, permsOf, can, gate, need, normalizePerms, log, auditList, setRole, rolesView, accountRole, permsForAccount, needAccount, stampRequester };
+
