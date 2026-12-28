@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:36:36.064Z",
+ "generated_at": "2026-12-28T16:37:10.834Z",
  "files": 81,
- "distinct_arabic_strings": 13681,
- "complete": 11937,
- "split": 1744,
+ "distinct_arabic_strings": 13675,
+ "complete": 11943,
+ "split": 1732,
  "by_kind": {
-  "lead_punct": 389,
-  "trail_space": 1292,
+  "lead_punct": 385,
+  "trail_space": 1284,
   "trail_punct": 63
  },
  "entries": [
@@ -3516,12 +3516,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 7287,
-   "kind": "trail_space",
-   "text": "ينتهي: "
-  },
-  {
-   "file": "public/app.js",
    "line": 7288,
    "kind": "trail_space",
    "text": "اتمنحت لحد "
@@ -3546,75 +3540,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 7342,
-   "kind": "trail_space",
-   "text": "نصيبي من أرباح "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7346,
-   "kind": "trail_space",
-   "text": "أرقام الشركة لشهر "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7346,
-   "kind": "lead_punct",
-   "text": ": إيراد "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7346,
-   "kind": "lead_punct",
-   "text": " — صافي ربح "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7356,
-   "kind": "trail_space",
-   "text": "نقلات الشهر: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7356,
-   "kind": "lead_punct",
-   "text": " — إيراد "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7356,
-   "kind": "lead_punct",
-   "text": " — هامش "
-  },
-  {
-   "file": "public/app.js",
    "line": 7362,
    "kind": "lead_punct",
    "text": "). التوزيع سجل مستقل وما بيكتبش قيد في دفتر اليومية."
-  },
-  {
-   "file": "public/app.js",
-   "line": 7373,
-   "kind": "trail_space",
-   "text": "افتتاحي "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7373,
-   "kind": "trail_space",
-   "text": "٪ · حركة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7378,
-   "kind": "trail_space",
-   "text": "اتفاقية "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7395,
-   "kind": "trail_space",
-   "text": "أعتمد توزيع أرباح "
   },
   {
    "file": "public/app.js",

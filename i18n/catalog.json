@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93475,
+   "ui": 93482,
    "enum": 1
   },
   "counts": {
-   "total": 19077,
+   "total": 19084,
    "error": 2084,
-   "ui": 16709,
+   "ui": 16716,
    "enum": 148
   }
  },
@@ -95576,6 +95576,41 @@
   "ui.93474": {
    "ar": "سبب إيقاف حساب الصرف للمالك {owner}:",
    "en": "Reason for pausing the owner payout account {owner}:",
+   "src": "ui"
+  },
+  "ui.93475": {
+   "ar": "ينتهي: {d}",
+   "en": "Ends: {d}",
+   "src": "ui"
+  },
+  "ui.93476": {
+   "ar": "نصيبي من أرباح {p}",
+   "en": "My share of {p} profit",
+   "src": "ui"
+  },
+  "ui.93477": {
+   "ar": "أرقام الشركة لشهر {p}: إيراد {rev} — صافي ربح {net} {cur}",
+   "en": "Company figures for {p}: revenue {rev} — net profit {net} {cur}",
+   "src": "ui"
+  },
+  "ui.93478": {
+   "ar": "نقلات الشهر: {t} — إيراد {rev} — هامش {m}",
+   "en": "Month trips: {t} — revenue {rev} — margin {m}",
+   "src": "ui"
+  },
+  "ui.93479": {
+   "ar": "افتتاحي {a}٪ · حركة {b}٪",
+   "en": "Opening {a}% · movement {b}%",
+   "src": "ui"
+  },
+  "ui.93480": {
+   "ar": "اتفاقية {no}",
+   "en": "Agreement {no}",
+   "src": "ui"
+  },
+  "ui.93481": {
+   "ar": "أعتمد توزيع أرباح {m} بالحصص الحالية؟ السطور المعتمدة أو المصروفة ما بتتعدلش.",
+   "en": "Approve the {m} profit distribution with the current shares? Approved or paid lines are not edited.",
    "src": "ui"
   }
  }

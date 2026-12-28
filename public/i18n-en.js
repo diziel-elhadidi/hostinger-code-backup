@@ -18889,5 +18889,12 @@ window.I18N_EN={
   "بنود الخطة — {code}":"Plan items — {code}",
   "اتسجل القرار: {st}":"Decision recorded: {st}",
   "مفيش حسابات مسجلة لمالك السيارة {owner}.":"No accounts recorded for truck owner {owner}.",
-  "سبب إيقاف حساب الصرف للمالك {owner}:":"Reason for pausing the owner payout account {owner}:"
+  "سبب إيقاف حساب الصرف للمالك {owner}:":"Reason for pausing the owner payout account {owner}:",
+  "ينتهي: {d}":"Ends: {d}",
+  "نصيبي من أرباح {p}":"My share of {p} profit",
+  "أرقام الشركة لشهر {p}: إيراد {rev} — صافي ربح {net} {cur}":"Company figures for {p}: revenue {rev} — net profit {net} {cur}",
+  "نقلات الشهر: {t} — إيراد {rev} — هامش {m}":"Month trips: {t} — revenue {rev} — margin {m}",
+  "افتتاحي {a}٪ · حركة {b}٪":"Opening {a}% · movement {b}%",
+  "اتفاقية {no}":"Agreement {no}",
+  "أعتمد توزيع أرباح {m} بالحصص الحالية؟ السطور المعتمدة أو المصروفة ما بتتعدلش.":"Approve the {m} profit distribution with the current shares? Approved or paid lines are not edited."
 };
