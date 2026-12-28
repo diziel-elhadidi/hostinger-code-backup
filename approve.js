@@ -136,7 +136,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     D.tx(() => {
       D.db.prepare('UPDATE users SET active=?, perms=? WHERE id=?').run(yes ? 1 : 0, JSON.stringify(perms), id);
       D.audit(u.username, yes ? 'team_approve' : 'team_reject', 'users', t.username, { party: t.party, name: t.name });
-      if (!yes) { try { D.db.prepare('DELETE FROM sessions WHERE user_id=?').run(id); } catch (e) { /* مفيش جلسات */ } }
+      if (!yes) { try { require('./sessionkill').killAll(D, id, 'team_reject'); } catch (e) { /* مفيش جلسات */ } }   // بند إبطال جلسات عضو الفريق (رسالة محمد 281724836): الرفض بيسدّ الجلسات ويلغي توكنات التحديث ويسجل session_kill
     });
     D.bump();
     try { const NT = require('./notify'); NT.safe(() => NT.notify(NT.party(t.party), { title: yes ? 'حساب موظف اتفعّل' : 'حساب موظف اترفض', body: (t.name || t.username) + (yes ? ' — الحساب اتفعّل.' : ' — الشركة رفضت الحساب.'), tag: 'team-' + id , type: 'account', url: '/staff/#/users'})); } catch (e) { /* الإشعار مش شرط */ }
