@@ -80,9 +80,12 @@ ok(noCost && noCost.ok === true && noCost.warn == null, '(٤) من غير سعر
 // ---------------------------------------------------------------------------
 // ٥) التأمين مدفون: مفيش سطر تأمين، والإجمالي = السعر + التأمين + الإداري
 // ---------------------------------------------------------------------------
-const withIns = PL.splitPrice(10000, 'single', 12000, 500, null, { operation: 'OP-INS' });
-// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): الإجمالي قبل الضريبة = سعر العميل + الإداري، والتأمين مابيدخلش أي وعاء
-ok(withIns && withIns.insurance === 500 && r2(withIns.invoice) === r2(10000 + withIns.admin), '(٥) الإجمالي = سعر العميل + الإداري، والتأمين مش مضاف ومش سطر مستقل', withIns && { ins: withIns.insurance, invoice: withIns.invoice, admin: withIns.admin });
+const withIns = PL.splitPrice(10000, 'single', 12000, 500, null, { operation: 'OP-INS', insuranceToInsurer: true });
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285209105): القسط pass-through — بيتحصّل من العميل مدفونًا في سطر النقل
+// (مش سطر مستقل) وبيطلع لشركة التأمين، ومابيدخلش في نصيب حد. فالإجمالي = سعر العميل + الإداري + القسط.
+ok(withIns && withIns.insurance === 500 && r2(withIns.invoice) === r2(10000 + withIns.admin + 500), '(٥) الإجمالي = سعر العميل + الإداري + القسط (مدفون، مش سطر مستقل)', withIns && { ins: withIns.insurance, invoice: withIns.invoice, admin: withIns.admin });
+const noInsSame = PL.splitPrice(10000, 'single', 12000, 0, null, { operation: 'OP-INS0' });
+ok(withIns && r2(withIns.dizel_take) === r2(noInsSame.dizel_take), '(٥) القسط مش في نصيب ديزل — نفس الرقم بالقرش مع التأمين ومن غيره', { with_ins: withIns && withIns.dizel_take, without: r2(noInsSame.dizel_take) });
 const lines = TS.linesFor('OP-INS', 10000, 500);
 ok(lines && Array.isArray(lines.lines) && lines.lines.filter((l) => l.k === 'insurance').length === 1, '(٥) سطر التأمين في العرض واحد بس (قسط العميل) — مفيش سطر إضافي', lines && lines.lines.map((l) => l.k));
 // التحذير بيوصل للشاشة من مسار النقلة (سعر مورد حقيقي) — المسار الصريح بالسعر من غير مورد مابيحسبش تحذير سعر

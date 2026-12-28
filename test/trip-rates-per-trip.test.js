@@ -55,8 +55,8 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   ok(r1.source === 'trip' && r1.pct.agent_commission_pct === 0.05 && r1.pct.diesel_margin_pct === 0.08 && r1.pct.admin_fee_pct === 0.03,
     'النقلة بتقرا نسبها هي والباقي من الإعداد', r1.pct);
   const c1 = TS.calc(10000, r1.pct, 0);
-  ok(c1 && r2(c1.agent_commission) === 500 && r2(c1.diesel_margin) === 800 && r2(c1.admin_fee) === 300 && r2(c1.truck_take) === 9200,
-    'الحساب على النقلة بنسبها: وكيل ٥٠٠ · عمولة ٨٠٠ · إداري ٣٠٠ (فوق السعر) · عربية ٩٢٠٠', c1 && { agent: c1.agent_commission, comm: c1.diesel_margin, admin: c1.admin_fee, truck: c1.truck_take });
+  ok(c1 && r2(c1.agent_commission) === 500 && r2(c1.diesel_margin) === 800 && r2(c1.admin_fee) === 300 && r2(c1.truck_take) === 9500,
+    'الحساب على النقلة بنسبها: وكيل ٥٠٠ · عمولة ٨٠٠ · إداري ٣٠٠ (فوق السعر) · عربية ٩٬٥٠٠ (١٠٬٣٠٠ − ٨٠٠)', c1 && { agent: c1.agent_commission, comm: c1.diesel_margin, admin: c1.admin_fee, truck: c1.truck_take });
 
   // ---------- ٤) النقلة التانية بنسب الإعداد ----------
   const r2v = TS.resolve('OP-R2');
