@@ -191,7 +191,8 @@ function buildPrice(input, ctx) {
     const sp = vatSplit(vatBaseAmt, +vatPctR.value, 'inclusive');
     vat = sp.vat; total = sp.total;
   } else {
-    vatBaseAmt = vatBase === 'price' ? beforeAdmin : +(beforeAdmin + insurance).toFixed(2);
+    // قرار محمد ٢٨ ديسمبر: الإداري جوّه الوعاء الضريبي — الوعاء = الإجمالي قبل الضريبة (سعر العميل + التأمين + الإداري)
+    vatBaseAmt = vatBase === 'price' ? beforeAdmin : +invoiceBeforeVat.toFixed(2);
     vat = +(vatBaseAmt * +vatPctR.value).toFixed(2);
     total = +(invoiceBeforeVat + vat).toFixed(2);
   }
