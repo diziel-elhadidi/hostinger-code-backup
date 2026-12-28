@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93372,
+   "ui": 93374,
    "enum": 1
   },
   "counts": {
-   "total": 18974,
+   "total": 18976,
    "error": 2084,
-   "ui": 16606,
+   "ui": 16608,
    "enum": 148
   }
  },
@@ -95061,6 +95061,16 @@
   "ui.93371": {
    "ar": "التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. ولو مش عايز تمر على المتجر، نزّل ملف أندرويد أو استخدم نسخة الويب.",
    "en": "All three apps are on Google Play: client, service provider, and staff. If you would rather skip the store, download the Android file or use the web version.",
+   "src": "ui"
+  },
+  "ui.93372": {
+   "ar": "الرمز صالح — باقي {n} ثانية",
+   "en": "Code valid — {n}s left",
+   "src": "ui"
+  },
+  "ui.93373": {
+   "ar": "الرقم {n}",
+   "en": "Digit {n}",
    "src": "ui"
   }
  }

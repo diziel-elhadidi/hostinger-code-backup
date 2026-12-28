@@ -382,6 +382,13 @@ function tr(s) {
   if (typeof out !== 'string') { L10N.miss.add(key); out = key; }
   out = str.match(/^\s*/)[0] + out + str.match(/\s*$/)[0]; L10N.memo.set(str, out); return out;
 }
+// I18N-SPLIT-STRINGS-1143: تجميع الجملة قبل الترجمة — قالب واحد بمتغيّراته، مش نُصّين بيتلزقوا.
+// trf('الرمز صالح — باقي {n} ثانية', { n: left }) → القالب كامل بالعربي أو بالإنجليزي، وبعدها القيمة.
+function trf(tpl, vars) {
+  let out = tr(tpl);
+  if (vars) out = String(out).replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k])));
+  return out;
+}
 // 2026-12-19 (عطل رندر): أي نص بيتعرض في كارت/خلية لازم يبقى نص — لو وصل كائن بناخد منه العنوان بدل [object Object]
 function txt(v) { if (v == null || v === false) return ''; if (typeof v === 'string') return v; if (typeof v === 'number' || typeof v === 'boolean') return String(v); if (Array.isArray(v)) return v.map(txt).filter(Boolean).join(' • '); if (typeof v === 'object') return txt(v.title || v.name || v.ar || v.label || v.code || ''); return String(v); };
 // الثيم
@@ -621,7 +628,7 @@ function refCode(src, txt) { const t = String(txt || '').trim(); if (!t) return 
 // ---------- login / shell ----------
 // خانات كود التحقق الست (طلب المالك 51835528): تنقّل تلقائي، لصق كامل، مسح يرجع للخانة اللي قبلها
 function otpCells(onFull) {
-  const cells = Array.from({ length: 6 }, (_, i) => h('input', { inputmode: 'numeric', autocomplete: i === 0 ? 'one-time-code' : 'off', maxlength: 1, dir: 'ltr', 'aria-label': 'الرقم ' + (i + 1) }));
+  const cells = Array.from({ length: 6 }, (_, i) => h('input', { inputmode: 'numeric', autocomplete: i === 0 ? 'one-time-code' : 'off', maxlength: 1, dir: 'ltr', 'aria-label': trf('الرقم {n}', { n: i + 1 }) }));
   const val = () => cells.map(c => c.value).join('');
   cells.forEach((c, i) => {
     c.addEventListener('input', () => { c.value = c.value.replace(/\D/g, '').slice(-1); if (c.value && i < 5) cells[i + 1].focus(); /* 2026-12-18 (أمر main): ممنوع الإرسال التلقائي عند اكتمال 6 أرقام — الإرسال بزر أو Enter بس */ });
@@ -689,7 +696,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
   const totpLine = h('p', { class: 'muted', style: 'display:none;margin:6px 0 0' });
   let totpT0 = 0, totpTimer = null;
   const tickTotp = () => { const left = 90 - Math.floor((Date.now() - totpT0) / 1000);
-    totpLine.textContent = left > 0 ? ('الرمز صالح — باقي ' + left + ' ثانية') : 'الرمز انتهى، اطلب واحد جديد'; };
+    totpLine.textContent = left > 0 ? trf('الرمز صالح — باقي {n} ثانية', { n: left }) : 'الرمز انتهى، اطلب واحد جديد'; };
   const startTotp = () => { if (totpTimer) clearInterval(totpTimer); totpT0 = Date.now(); tickTotp(); totpTimer = setInterval(tickTotp, 1000); };
   const codePane = h('div', { style: 'display:none' }, otpMsg, cells.el, totpLine, remRow, resendLine);
   window.__dzGoogleAsUser = () => (u.value || '').trim();   // D8: الاسم اللي كتبه بيتحول مع تسجيل جوجل عشان يبقى طلب اعتماد لو الحساب مالوش إيميل
