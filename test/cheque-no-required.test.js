@@ -44,7 +44,10 @@ const B64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   ok(letters.status === 400, 'رقم شيك فيه حروف → 400', letters.status + ' ' + letters.body.slice(0, 140));
 
   // ---- ٢) الشيك برقمه: بيمشي، والرقم بيتسجل ----
-  const chq = await post({ method: 'شيك', cheque_no: '123456', note: 'شيك بنك مصر' });
+  // CHEQUE-BANK (٢٨ ديسمبر ٢٠٢٦ — قرار main): البنك بقى إجباري مع الرقم، والمصدر الوحيد للسطر PR.create()
+  const noBank = await post({ method: 'شيك', cheque_no: '123456', note: 'من غير بنك' });
+  ok(noBank.status === 400, 'شيك برقمه من غير بنك → 400', noBank.status + ' ' + noBank.body.slice(0, 140));
+  const chq = await post({ method: 'شيك', cheque_no: '123456', bank: 'بنك مصر', note: 'شيك بنك مصر' });
   const no = chq.json && chq.json.receipt && chq.json.receipt.receipt_no;
   ok(chq.status === 200 && !!no, 'شيك برقمه → 200 ورقم إيصال', chq.status + ' ' + chq.body.slice(0, 160));
   const row = no ? D.db.prepare('SELECT * FROM payment_receipts WHERE receipt_no=?').get(String(no)) : null;
@@ -52,7 +55,9 @@ const B64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   ok(!!row && String(row.reference) === '123456', 'رقم الشيك متسجل كمرجع الإيصال', row && row.reference);
   ok(!!row && String(row.status) === 'pending', 'الشيك برضه مطالبة pending — مش دفعة', row && row.status);
   const aud = no ? D.db.prepare("SELECT * FROM audit WHERE action='client_transfer_receipt' AND code=?").get(String(no)) : null;
-  ok(!!aud && /cheque/.test(String(aud.detail || aud.meta || '')), 'التدقيق فيه الطريقة ورقم الشيك', aud && String(aud.detail || aud.meta || '').slice(0, 120));
+  ok(!!aud && /cheque/.test(String(aud.detail || aud.meta || '')), 'التدقيق فيه الطريقة', aud && String(aud.detail || aud.meta || '').slice(0, 120));
+  const audCount = no ? D.db.prepare('SELECT COUNT(*) c FROM audit WHERE code=?').get(String(no)).c : 0;
+  ok(Number(audCount) === 1, 'سطر تدقيق واحد بس للحركة (مفيش مسارين)', audCount);
 
   // ---- ٣) رقم شيك مع طريقة مش شيك: مرفوض (ما يتسجلش رقم شيك على تحويل) ----
   const mixed = await post({ method: 'تحويل بنكي', reference: 'TRX-77', cheque_no: '123456' });

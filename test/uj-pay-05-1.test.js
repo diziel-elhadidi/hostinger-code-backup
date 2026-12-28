@@ -57,8 +57,17 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   // ٥) شيك: رقمه إجباري، ولو اتبعت مع تحويل مرفوض
   const rChqNo = await H.call('POST', '/api/portal/transfer-receipts', { cookie: ck, headers: CH, body: { amount: 800, method: 'شيك', data: PNG, name: 'c.png' } });
   ok(rChqNo.status >= 400 && rChqNo.status < 500, '٥) شيك من غير رقم ⇒ مرفوض', rChqNo.status);
-  const rChqOk = await H.call('POST', '/api/portal/transfer-receipts', { cookie: ck, headers: CH, body: { amount: 800, method: 'شيك', cheque_no: '778812', data: PNG, name: 'c.png' } });
-  ok(rChqOk.status === 200 && ((rChqOk.json || {}).receipt || {}).method === 'cheque', '٥) شيك برقمه ⇒ مطالبة pending', rChqOk.status);
+  // CHEQUE-BANK (٢٨ ديسمبر ٢٠٢٦ — قرار main): الشيك بلا بنكه مرفوض، وبنكه بيتسجل على الإيصال
+  const rChqNoBank = await H.call('POST', '/api/portal/transfer-receipts', { cookie: ck, headers: CH, body: { amount: 800, method: 'شيك', cheque_no: '778812', data: PNG, name: 'c.png' } });
+  ok(rChqNoBank.status >= 400 && rChqNoBank.status < 500, '٥) شيك برقمه من غير بنك ⇒ مرفوض', rChqNoBank.status + ' ' + String(rChqNoBank.body).slice(0, 120));
+  const rChqOk = await H.call('POST', '/api/portal/transfer-receipts', { cookie: ck, headers: CH, body: { amount: 800, method: 'شيك', cheque_no: '778812', bank: 'بنك مصر', data: PNG, name: 'c.png' } });
+  ok(rChqOk.status === 200 && ((rChqOk.json || {}).receipt || {}).method === 'cheque', '٥) شيك برقمه وبنكه ⇒ مطالبة pending', rChqOk.status);
+  const chqNo = ((rChqOk.json || {}).receipt || {}).receipt_no;
+  const chqRow = chqNo ? D.db.prepare('SELECT * FROM payment_receipts WHERE receipt_no=?').get(String(chqNo)) : null;
+  ok(!!chqRow && String(chqRow.bank || '') === 'بنك مصر' && String(chqRow.cheque_no || '') === '778812', '٥) رقم الشيك وبنكه متسجلين على الصف', chqRow && { no: chqRow.cheque_no, bank: chqRow.bank });
+  ok(!!chqRow && String(chqRow.created_by || '') === 'portal:tr_client', '٥) مصدره العميل زي الأول (portal:…)', chqRow && chqRow.created_by);
+  const chqAud = chqNo ? D.db.prepare('SELECT * FROM audit WHERE code=?').all(String(chqNo)) : [];
+  ok(chqAud.length === 1 && String(chqAud[0].action) === 'client_transfer_receipt', '٥) سطر تدقيق واحد للحركة (مفيش مسارين)', JSON.stringify(chqAud.map((r) => r.action)));
   const rMix = await H.call('POST', '/api/portal/transfer-receipts', { cookie: ck, headers: CH, body: { amount: 900, method: 'تحويل بنكي', reference: 'TRX-1', cheque_no: '999', data: PNG, name: 'x.png' } });
   ok(rMix.status >= 400 && rMix.status < 500, '٥) رقم شيك مع تحويل ⇒ مرفوض', rMix.status);
 

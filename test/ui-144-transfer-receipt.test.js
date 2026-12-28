@@ -39,8 +39,9 @@ const B64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   N.ok(row && row.attachment_doc_id, 'الإيصال الأصلي محفوظ ومربوط بالمطالبة', row && row.attachment_doc_id);
   const att = row && D.db.prepare('SELECT * FROM attachments WHERE id=?').get(Number(row.attachment_doc_id));
   N.ok(!!att && String(att.kind) === 'إيصال تحويل' && String(att.ref_code) === 'CL-TR', 'المرفق متسجل على ملف العميل بنوع «إيصال تحويل»', att && { kind: att.kind, ref: att.ref_code });
+  // ٢٨ ديسمبر ٢٠٢٦: سطر تدقيق واحد للحركة — الترحيل لـPR.create() موقوف على عيب D.tx المتداخل (شوف تعليق portal.js)
   const aud = D.db.prepare("SELECT * FROM audit WHERE action='client_transfer_receipt' AND code=?").get(String(no));
-  N.ok(!!aud, 'التدقيق client_transfer_receipt متسجل', aud && aud.action);
+  N.ok(!!aud, 'التدقيق client_transfer_receipt متسجل (سطر واحد)', aud && aud.action);
 
   // أهم فحص: مفيش أي أثر مالي
   const room1 = await H.call('GET', '/api/portal/client-room', { cookie: ck });
