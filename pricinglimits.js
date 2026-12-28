@@ -121,7 +121,9 @@ function applyLimits(cfg, out, bad) {
 function install(P, opts) {
   const o = opts || {};
   if (!P || P.__pricingLimitsInstalled) return P;
-  const stored = typeof o.stored === 'function' ? o.stored : () => ({});
+  // المصدر الافتراضي للقيم المحفوظة: settings.pricing (نفس موديول db بتاع المشروع)
+  const stored = typeof o.stored === 'function' ? o.stored
+    : () => { try { return (require('./db').getSettings() || {}).pricing || {}; } catch (e) { return {}; } };
   const baseQuote = P.quote, baseClean = P.clean, baseGet = P.get;
   const asBad = (bad) => (typeof bad === 'function' ? bad : bad400);
   P.get = function getWithLimits() { return effective(baseGet()); };
