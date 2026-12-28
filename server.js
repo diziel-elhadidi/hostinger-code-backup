@@ -5631,7 +5631,9 @@ try { const _cgN = require('./closeguard').install(D.db); console.log('[closegua
 // القياس: أول طلب بعد إقلاع بارد كان بيدفع ٢٣٫٦ ثانية (تحميل الموديولات + computeAll على قاعدة فاضية)
 // — التكلفة دي بتتنقل للإقلاع بدل ما أول عميل يدفعها.
 // القاعدة: التسخين **مايمنعش الإقلاع**. أي فشل بيتسجل وبيتكمّل عادي، ومفيش أي منطق أو مبلغ بيتغيّر.
+let _warmDone = null;
 function warmNow() {
+  if (_warmDone && _warmDone.ok) return _warmDone;
   const res = { ok: true, modules: 0, total: 0, computeAllMs: 0, queryMs: 0, totalMs: 0, error: null };
   const t0 = Date.now();
   try {
@@ -5645,10 +5647,16 @@ function warmNow() {
     const tQ = Date.now(); try { D.db.prepare('SELECT 1 AS x').get(); } catch (e) { } res.queryMs = Date.now() - tQ;
   } catch (e) { res.ok = false; res.error = (e && e.message) || String(e); }
   res.totalMs = Date.now() - t0;
+  _warmDone = res;
   global.__dzWarm = Object.assign({ beforeListen: true, at: Date.now() }, res);
   try { console.log('[warmup-before-listen] modules ' + res.modules + '/' + res.total + ' · computeAll ' + res.computeAllMs + 'ms · total ' + res.totalMs + 'ms' + (res.ok ? '' : ' · FAILED: ' + res.error)); } catch (e) { }
   return res;
 }
+
+// على Hostinger المدخل هو hostinger-test.js — يعني require.main مش server.js، وبلوك الإقلاع تحت عمره ما بيشتغل.
+// فالتسخين بيتنفّذ هنا مع تحميل الموديول (زي startBackground)، وده قبل أي listen في أي مسار إقلاع.
+// لو فشل: سطر في اللوج وبس — الإقلاع بيكمّل و__dzWarm.ok=false.
+try { warmNow(); } catch (e) { try { console.error('[warmup-before-listen] failed: ' + ((e && e.message) || e)); } catch (e2) { } }
 
 if (require.main === module) {
   require('./procsafe').install({ dir: D.DATA_DIR });   // 2026-12-18: أي انقطاع يتسجل في api-errors.log قبل الخروج
