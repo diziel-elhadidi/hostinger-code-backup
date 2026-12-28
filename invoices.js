@@ -553,7 +553,15 @@ function linesFor(o) {
     lines = lines.concat([{ description: 'رسم بوليصة ورقية', qty: 1, unit: 'نسخة', unit_price: _pbFee, line_total: _pbFee }]);
     subtotal = r2(subtotal + _pbFee);
   }
-  return { currency: cur, subtotal, lines };
+  // ٢٩ ديسمبر ٢٠٢٦ (main ١:١١ص — قرار محمد «دالة واحدة والكل يقرا منها»): الفاتورة بتفصّل سطورها،
+  //   فالمستهلك مش محتاج يستنتج حاجة بقسمة. النولون الصافي (من غير الإداري) هو أساس التوزيع،
+  //   والرسوم المارّة (عطلة · مصاريف على العميل · بوليصة ورقية) بتزيد الإجمالي ومش من حق حد.
+  const _fl = lines.find((l) => /^(قيمة النقل|نولون)/.test(String(l.description || '')));
+  const _freightGross = _fl ? r2(N(_fl.line_total)) : 0;
+  return { currency: cur, subtotal, lines,
+    freight: r2(_freightGross - adminAmt),      // أساس التوزيع: النولون من غير الإداري
+    admin: r2(adminAmt),
+    pass_through: r2(subtotal - _freightGross) };  // عطلة + مصاريف + بوليصة — مش من حق حد
 }
 
 // 2026-12-17 (بند ٤ + ٥): إلغاء دفعة باعتماد مزدوج + مفتاح منع التكرار. الإضافة تراكمية — لا مسح ولا تعديل بيانات.
@@ -734,7 +742,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   const dup = db.prepare("SELECT invoice_no FROM invoices WHERE op_code=? AND status='صادرة'").get(opCode);
   if (dup) { const e = new Error('توجد فاتورة صادرة بالفعل لهذه النقلة: ' + dup.invoice_no); e.status = 409; e.invoice_no = dup.invoice_no; throw e; }
   assertMoneyAllowed(o.client);   // بوابة تصنيف الطرف (unknown ⇒ ممنوع)
-  const { currency, subtotal, lines } = linesFor(o);
+  const { currency, subtotal, lines, freight: _freightLine, admin: _adminLine, pass_through: _passThroughLine } = linesFor(o);
   if (!lines.length || subtotal <= 0) { const e = new Error('النقلة ليس فيها مبلغ عميل محسوب — لن تُولَّد الفاتورة على رقم غير موجود'); e.status = 400; throw e; }
   // قرار main ٢٢ ديسمبر ٢٠٢٦: الفاتورة الصادرة حدث محاسبي (بتتقيد في الدفتر)، فمينفعش تطلع
   // على سعر لسه بانتظار الموافقة الإدارية — وإلا الدفتر هيعترف بمستحق غير معتمد.
@@ -766,7 +774,9 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   let _split = null;
   try {
     const PL = require('./pricelayer');
-    const _price = (o.client_price != null ? r2(N(o.client_price) + PL.premiumOf(o)) : subtotal);   // الوعاء قبل الضريبة = الريت + قسط التأمين
+    // ٢٩ ديسمبر ٢٠٢٦ (main): أساس التوزيع = **سطر النولون من الفاتورة نفسها** من غير الإداري،
+    //   مش سعر العميل ومش قسمة. الفاتورة هي اللي بتفصّل، والدالة بتقرا منها (مش العكس).
+    const _price = _freightLine > 0 ? _freightLine : (o.client_price != null ? r2(N(o.client_price) + PL.premiumOf(o)) : subtotal);
     const _ins = 0;   // قرار محمد ٢١ ديسمبر (نهائي): الوعاء = الريت + القسط، بلا خصم — القسط مدفون في الإجمالي
     // 2026-12-21: نسبة النقلة الخاصة (op_split) لازم تدخل الحساب — كانت بتتجاهل في الفاتورة.
     // MONEY-CATCH-1222: كان catch صامت بيرجّع null → التوزيع بيتحسب بنسب الإعدادات بدل نسب النقلة.
@@ -780,9 +790,24 @@ function createFromOp({ opCode, dueDays, user, notes }) {
       ? N(require('./bolfee').feeFor(o.code).fee) : 0;
     let _basisAudit = null;
     try { _basisAudit = require('./tripsplit').resolve(opCode).basis; } catch (e) { _basisAudit = null; }
-    _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFeeAudit, commissionBase: _basisAudit });
-    if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins, rates_source: (_rv && _rv.source) || 'settings', rates: _ovp || null, commission_base: _split.comm_base_kind, commission_base_amount: _split.comm_base });
+    _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _passThroughLine, commissionBase: _basisAudit });
+    if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, {
+      subtotal: subtotal, freight: _freightLine, admin_line: _adminLine, pass_through: _passThroughLine,
+      split_invoice: _split.invoice, split_owner: _split.cost_budget, split_admin: _split.admin, split_agent: _split.agent, split_diesel: _split.dizel_take,
+      // ٢٩ ديسمبر ٢٠٢٦: المقارنة **بند بند** — الإجمالي الصح مش دليل (درس حالة B).
+      expect_invoice: r2(_freightLine + _adminLine),
+      diff_invoice: r2((_split.invoice || 0) - r2(_freightLine + _adminLine)),
+      diff_admin: r2((_split.admin || 0) - _adminLine),
+      insurance: _ins, rates_source: (_rv && _rv.source) || 'settings', rates: _ovp || null, commission_base: _split.comm_base_kind, commission_base_amount: _split.comm_base });
     else audit(user, 'invoice_pricelayer_check_fail', opCode, { subtotal: subtotal, code: (_split && _split.code) || null, price: _price });
+    // ٢٩ ديسمبر ٢٠٢٦: أي فرق بين الدالة والفاتورة **بيتعمله تدقيق باسمه** ومش بيعدّي صامت.
+    //   الإجمالي المتوقع من الدالة = النولون + الإداري + الرسوم المارّة، ومقارنته بالإجمالي المفصّل.
+    if (_split && _split.ok) {
+      const _exp = r2((_split.invoice || 0) + (_passThroughLine || 0));
+      if (Math.abs(_exp - subtotal) > 0.01 || Math.abs((_split.admin || 0) - _adminLine) > 0.01) {
+        try { audit(user, 'invoice_split_mismatch', opCode, { subtotal: subtotal, from_function: _exp, diff: r2(_exp - subtotal), admin_line: _adminLine, admin_function: _split.admin, freight: _freightLine, pass_through: _passThroughLine }); } catch (e3) { }
+      }
+    }
   } catch (e) { try { audit(user, 'invoice_pricelayer_check_err', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
   // EX-105 (قرار محمد 2026-12-12): السقف أداة إدارية للعميل الآجل فقط. الكاش/الدفع عند التسليم لا يحتاج سقف،
   //   وطريقة الدفع إن لم تكن مسجلة أو مفهومة: نقف ونسأل — لا نمر.
