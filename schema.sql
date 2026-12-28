@@ -5142,3 +5142,33 @@ CREATE TABLE IF NOT EXISTS profit_distributions(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   period TEXT, amount REAL NOT NULL, rows_json TEXT NOT NULL,
   note TEXT, at TEXT, by_user TEXT);
+
+-- ============================================================================
+-- ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 281861811): تفويض المالك لصلاحياته على فريقه.
+-- مدير العمليات · مدير الحسابات · إدارة الفريق · استلام عهدة · تصفية كاملة ·
+-- إدارة رحلة · إدارة العربية كاملة — كل تفويض مرة واحدة أو دائم (مراجعة كل ٩٠ يوم).
+-- المصدر الوحيد للمنطق: ownerdelegation.js؛ الجدول ده للتخزين بس.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS owner_delegations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party TEXT NOT NULL,
+  delegate_username TEXT NOT NULL,
+  delegate_user INTEGER,
+  delegate_name TEXT,
+  perm TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT 'account',
+  scope_code TEXT,
+  mode TEXT NOT NULL DEFAULT 'permanent',
+  state TEXT NOT NULL DEFAULT 'active',
+  granted_by TEXT NOT NULL,
+  granted_at TEXT NOT NULL,
+  expires_at TEXT,
+  review_due_at TEXT,
+  used_at TEXT,
+  used_ref TEXT,
+  revoked_by TEXT,
+  revoked_at TEXT,
+  note TEXT
+);
+CREATE INDEX IF NOT EXISTS od_party_user ON owner_delegations(party, delegate_username, state);
+CREATE INDEX IF NOT EXISTS od_user ON owner_delegations(delegate_username, state);
