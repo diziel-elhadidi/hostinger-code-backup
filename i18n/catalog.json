@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93220,
+   "ui": 93283,
    "enum": 1
   },
   "counts": {
-   "total": 18822,
+   "total": 18885,
    "error": 2084,
-   "ui": 16454,
+   "ui": 16517,
    "enum": 148
   }
  },
@@ -94301,6 +94301,321 @@
   "ui.93219": {
    "ar": "نصيب ديزل ",
    "en": "Diesel share ",
+   "src": "ui"
+  },
+  "ui.93220": {
+   "ar": "تم تسجيل إقرار استلام العهدة",
+   "en": "Custody receipt acknowledgement recorded",
+   "src": "ui"
+  },
+  "ui.93221": {
+   "ar": "نص الإقرار مش متاح — افتح الشاشة تاني",
+   "en": "The acknowledgement text is unavailable — reopen the screen",
+   "src": "ui"
+  },
+  "ui.93222": {
+   "ar": "لازم تأكد إنك أقررت بما سبق",
+   "en": "You must confirm that you acknowledged the above",
+   "src": "ui"
+  },
+  "ui.93223": {
+   "ar": "نص الإقرار اتغيّر — افتح الشاشة تاني واقرأ النص الحالي",
+   "en": "The acknowledgement text changed — reopen the screen and read the current text",
+   "src": "ui"
+  },
+  "ui.93224": {
+   "ar": "الإقرار ماتسجّلش — افتح الشاشة تاني",
+   "en": "The acknowledgement was not recorded — reopen the screen",
+   "src": "ui"
+  },
+  "ui.93225": {
+   "ar": "إقرار استلام العهدة — اقرأ النص كامل قبل التأكيد:",
+   "en": "Custody receipt acknowledgement — read the full text before confirming:",
+   "src": "ui"
+  },
+  "ui.93226": {
+   "ar": "الخطة اتسجلت مسودة — محتاجة اعتماد ديزل قبل التشغيل",
+   "en": "The plan was saved as a draft — it needs Diesel approval before it can run",
+   "src": "ui"
+  },
+  "ui.93227": {
+   "ar": "اتولد",
+   "en": "Generated",
+   "src": "ui"
+  },
+  "ui.93228": {
+   "ar": "طلب على الخطة بسعر",
+   "en": "order on the plan at a price of",
+   "src": "ui"
+  },
+  "ui.93229": {
+   "ar": "موقوفة مؤقتًا",
+   "en": "Temporarily paused",
+   "src": "ui"
+  },
+  "ui.93230": {
+   "ar": "اسم الخطة (اختياري)",
+   "en": "Plan name (optional)",
+   "src": "ui"
+  },
+  "ui.93231": {
+   "ar": "الكمية الإجمالية",
+   "en": "Total quantity",
+   "src": "ui"
+  },
+  "ui.93232": {
+   "ar": "السعر المتفق عليه",
+   "en": "Agreed price",
+   "src": "ui"
+  },
+  "ui.93233": {
+   "ar": "كود المقاول",
+   "en": "Contractor code",
+   "src": "ui"
+  },
+  "ui.93234": {
+   "ar": "أضف موعد سداد",
+   "en": "Add a payment instalment",
+   "src": "ui"
+  },
+  "ui.93235": {
+   "ar": "وحدة السعر",
+   "en": "Price unit",
+   "src": "ui"
+  },
+  "ui.93236": {
+   "ar": "المقاول",
+   "en": "Contractor",
+   "src": "ui"
+  },
+  "ui.93237": {
+   "ar": "النهاية",
+   "en": "End",
+   "src": "ui"
+  },
+  "ui.93238": {
+   "ar": "خطط النقل المتعاقد عليها",
+   "en": "Contracted transport plans",
+   "src": "ui"
+  },
+  "ui.93239": {
+   "ar": "مفيش خطط بالحالة دي.",
+   "en": "No plans in this status.",
+   "src": "ui"
+  },
+  "ui.93240": {
+   "ar": "مفيش خطط نقل لسه — اعمل خطة جديدة",
+   "en": "No transport plans yet — create a new plan",
+   "src": "ui"
+  },
+  "ui.93241": {
+   "ar": "القيمة:",
+   "en": "Value:",
+   "src": "ui"
+  },
+  "ui.93242": {
+   "ar": "اتنقل",
+   "en": "Moved",
+   "src": "ui"
+  },
+  "ui.93243": {
+   "ar": "خطة نقل",
+   "en": "Transport plan",
+   "src": "ui"
+  },
+  "ui.93244": {
+   "ar": "الملتزم بيه",
+   "en": "Committed",
+   "src": "ui"
+  },
+  "ui.93245": {
+   "ar": "مفيش مواعيد سداد على الخطة دي.",
+   "en": "No payment instalments on this plan.",
+   "src": "ui"
+  },
+  "ui.93246": {
+   "ar": "المتسدد:",
+   "en": "Paid:",
+   "src": "ui"
+  },
+  "ui.93247": {
+   "ar": "مفيش إصدارات قديمة — دي أول نسخة.",
+   "en": "No earlier versions — this is the first one.",
+   "src": "ui"
+  },
+  "ui.93248": {
+   "ar": "الاعتماد والتشغيل والتعديل من ديزل. أي تعديل بيرجّع الخطة مسودة وتستنى اعتماد جديد.",
+   "en": "Approval, starting and editing are done by Diesel. Any edit returns the plan to draft and it waits for a new approval.",
+   "src": "ui"
+  },
+  "ui.93249": {
+   "ar": "مفيش خطط مطابقة.",
+   "en": "No matching plans.",
+   "src": "ui"
+  },
+  "ui.93250": {
+   "ar": "الإيقاف",
+   "en": "Pause",
+   "src": "ui"
+  },
+  "ui.93251": {
+   "ar": "سبب التعديل (5 حروف على الأقل)",
+   "en": "Reason for the edit (at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.93252": {
+   "ar": "الكمية للطلب الواحد",
+   "en": "Quantity per order",
+   "src": "ui"
+  },
+  "ui.93253": {
+   "ar": "سبب الإيقاف (3 حروف على الأقل)",
+   "en": "Reason for pausing (at least 3 characters)",
+   "src": "ui"
+  },
+  "ui.93254": {
+   "ar": "المتسدد",
+   "en": "Paid",
+   "src": "ui"
+  },
+  "ui.93255": {
+   "ar": "مراجعة واعتماد",
+   "en": "Review and approve",
+   "src": "ui"
+  },
+  "ui.93256": {
+   "ar": "الخطة معتمدة — جاهزة للتشغيل",
+   "en": "The plan is approved — ready to start",
+   "src": "ui"
+  },
+  "ui.93257": {
+   "ar": "الخطة شغالة — التوليد اتفتح",
+   "en": "The plan is running — generation is open",
+   "src": "ui"
+  },
+  "ui.93258": {
+   "ar": "توليد طلبات",
+   "en": "Generate orders",
+   "src": "ui"
+  },
+  "ui.93259": {
+   "ar": "الكمية للطلب الواحد (",
+   "en": "Quantity per order (",
+   "src": "ui"
+  },
+  "ui.93260": {
+   "ar": "عدد الطلبات",
+   "en": "Number of orders",
+   "src": "ui"
+  },
+  "ui.93261": {
+   "ar": "تاريخ الطلبات",
+   "en": "Orders date",
+   "src": "ui"
+  },
+  "ui.93262": {
+   "ar": "اتولدت الطلبات",
+   "en": "Orders generated",
+   "src": "ui"
+  },
+  "ui.93263": {
+   "ar": "ولّد الطلبات",
+   "en": "Generate the orders",
+   "src": "ui"
+  },
+  "ui.93264": {
+   "ar": "السعر من الخطة المتفق عليها — الشاشة مالهاش خانة سعر، وأي سعر يتبعت بيرفض الطلب.",
+   "en": "The price comes from the agreed plan — this screen has no price field, and any price sent with an order is rejected.",
+   "src": "ui"
+  },
+  "ui.93265": {
+   "ar": "تعديل بإصدار",
+   "en": "Edit with a new version",
+   "src": "ui"
+  },
+  "ui.93266": {
+   "ar": "أضف موعد",
+   "en": "Add an instalment",
+   "src": "ui"
+  },
+  "ui.93267": {
+   "ar": "هيتحفظ إصدار جديد، والخطة هترجع مسودة تستنى اعتماد. الطلبات المتولدة قبل كده بتفضل بسعرها وإصدارها.",
+   "en": "A new version will be saved and the plan returns to draft waiting for approval. Orders generated earlier keep their own price and version.",
+   "src": "ui"
+  },
+  "ui.93268": {
+   "ar": "اتحفظ إصدار جديد — الخطة رجعت مسودة",
+   "en": "A new version was saved — the plan is back to draft",
+   "src": "ui"
+  },
+  "ui.93269": {
+   "ar": "إيقاف / استئناف",
+   "en": "Pause / resume",
+   "src": "ui"
+  },
+  "ui.93270": {
+   "ar": "الخطة موقوفة مؤقتًا",
+   "en": "The plan is temporarily paused",
+   "src": "ui"
+  },
+  "ui.93271": {
+   "ar": "الخطة رجعت للتوليد",
+   "en": "The plan is generating again",
+   "src": "ui"
+  },
+  "ui.93272": {
+   "ar": "استئناف",
+   "en": "Resume",
+   "src": "ui"
+  },
+  "ui.93273": {
+   "ar": "سبب الإيقاف",
+   "en": "Reason for pausing",
+   "src": "ui"
+  },
+  "ui.93274": {
+   "ar": "التوليد بيقف. الكمية والجدول الزمني والطلبات المتولدة والمدفوع ما بيتأثروش.",
+   "en": "Generation stops. The quantity, the schedule, the orders already generated and the paid amount are not affected.",
+   "src": "ui"
+  },
+  "ui.93275": {
+   "ar": "الخطة اتوقفت مؤقتًا",
+   "en": "The plan was paused",
+   "src": "ui"
+  },
+  "ui.93276": {
+   "ar": "إيقاف مؤقت",
+   "en": "Pause temporarily",
+   "src": "ui"
+  },
+  "ui.93277": {
+   "ar": "مطابقة السداد",
+   "en": "Payment reconciliation",
+   "src": "ui"
+  },
+  "ui.93278": {
+   "ar": "مفيش جدول سداد على الخطة.",
+   "en": "This plan has no payment schedule.",
+   "src": "ui"
+  },
+  "ui.93279": {
+   "ar": "قيمة الخطة:",
+   "en": "Plan value:",
+   "src": "ui"
+  },
+  "ui.93280": {
+   "ar": "قيمة الخطة بعد التعديل:",
+   "en": "Plan value after the edit:",
+   "src": "ui"
+  },
+  "ui.93281": {
+   "ar": "هيتولد",
+   "en": "Will generate",
+   "src": "ui"
+  },
+  "ui.93282": {
+   "ar": "الطرف غير موجود.",
+   "en": "The party was not found.",
    "src": "ui"
   }
  }
