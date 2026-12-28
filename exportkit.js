@@ -124,6 +124,27 @@ async function route({ req, res, url, p, method, u, send, bad, forbid }) {
     res.end(csv); return true;
   }
 
+  // EXPORT-ALL (بند ١٦ — وعد «بنظم مش بنخطف»): كل بيانات الشركة اللي الحساب مسموح له يقراها في ملف واحد.
+  // نفس صلاحيات القراءة ونفس تقنيع الحقول المالية والرقم القومي — التصدير الكامل مش باب خلفي.
+  if (p[1] === 'all') {
+    const allowed = entitiesFor(u);
+    if (!allowed.length) throw forbid('مفيش جداول مسموحة لك في التصدير');
+    const manifest = { entity: 'manifest', title: 'بيان الملف', head: ['الجدول', 'العنوان', 'عدد الصفوف'], body: [], count: 0 };
+    const blocks = [];
+    for (const en of allowed) {
+      const b = build(en, u, {});
+      if (!b.head.length) continue;
+      blocks.push(b); manifest.body.push([en, b.title, b.count]);
+    }
+    manifest.count = manifest.body.length;
+    const total = blocks.reduce((a, b) => a + b.count, 0);
+    audit(u, 'all', { tables: blocks.length, rows: total });
+    const out = csvOf([manifest].concat(blocks));
+    const stamp = String(D.now()).slice(0, 10);
+    res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="diziel-all-data-' + stamp + '.csv"', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+    res.end(out); return true;
+  }
+
   const e = String(p[1] || '');
   if (!M.entities[e]) throw bad('الجدول غير معروف');
   if (!entitiesFor(u).includes(e)) throw forbid('مالكش صلاحية قراءة ' + ((M.entities[e] || {}).title || e));
