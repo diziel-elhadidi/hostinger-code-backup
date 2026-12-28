@@ -1159,7 +1159,7 @@ CREATE TABLE IF NOT EXISTS fuel_cards (id INTEGER PRIMARY KEY AUTOINCREMENT, tru
 CREATE TABLE IF NOT EXISTS fuel_fills (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, date TEXT NOT NULL, truck TEXT NOT NULL, driver TEXT, operation TEXT, station TEXT, station_lat REAL, station_lng REAL, liters REAL NOT NULL, price REAL NOT NULL, total REAL NOT NULL, odometer REAL, off_network INTEGER NOT NULL DEFAULT 0, petro_ref TEXT, source TEXT NOT NULL DEFAULT 'يدوي', match_state TEXT, expense_code TEXT, photo_id INTEGER, note TEXT, created_by TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS fuel_limits (id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT NOT NULL UNIQUE, period TEXT, amount_limit REAL, liter_limit REAL, per_fill_limit REAL, fills_per_day REAL, work_days TEXT, carry_over INTEGER, created_at TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS fuel_statements (id INTEGER PRIMARY KEY AUTOINCREMENT, month TEXT NOT NULL, truck TEXT NOT NULL, driver TEXT, liters REAL, egp REAL, km REAL, l_per_100 REAL, prev_egp REAL, created_at TEXT);
-CREATE TABLE IF NOT EXISTS fuel_topups (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, date TEXT NOT NULL, amount REAL NOT NULL, method TEXT, transfer_ref TEXT, bank_confirmed_by TEXT, confirmed_at TEXT, note TEXT, created_by TEXT, created_at TEXT, state TEXT);
+CREATE TABLE IF NOT EXISTS fuel_topups (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, date TEXT NOT NULL, amount REAL NOT NULL, method TEXT, transfer_ref TEXT, bank_confirmed_by TEXT, confirmed_at TEXT, note TEXT, created_by TEXT, created_at TEXT, state TEXT, method_code TEXT, owner_code TEXT, truck TEXT);
 CREATE TABLE IF NOT EXISTS fuel_wallets (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT UNIQUE, balance REAL NOT NULL DEFAULT 0, balance_at TEXT, total_topup REAL NOT NULL DEFAULT 0, total_spend REAL NOT NULL DEFAULT 0, alert_min REAL, price REAL, note TEXT, created_at TEXT, updated_at TEXT);
 CREATE TABLE IF NOT EXISTS fx_exchanges (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -5181,3 +5181,183 @@ CREATE TABLE IF NOT EXISTS owner_delegations (
 );
 CREATE INDEX IF NOT EXISTS od_party_user ON owner_delegations(party, delegate_username, state);
 CREATE INDEX IF NOT EXISTS od_user ON owner_delegations(delegate_username, state);
+-- ===== 2026-12-27: المحفظة الأم (بنود ٢٥٠٦–٢٥٢٤) — نفس DDL wallet.js بالحرف =====
+-- جداول المحفظة — نفس DDL اللي في wallet.js بالحرف (مصدر واحد، مفيش نسخة تانية تتفرّق)
+CREATE TABLE IF NOT EXISTS wallet_exceptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  movement_no TEXT,
+  by_code TEXT,
+  user_id INTEGER,
+  reason TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL DEFAULT 0,
+  meta TEXT
+);
+CREATE TABLE IF NOT EXISTS wallet_channels (
+  code TEXT PRIMARY KEY,
+  name_ar TEXT NOT NULL,
+  name_en TEXT,
+  gl_code TEXT,
+  sort INTEGER NOT NULL DEFAULT 100,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS pay_methods (
+  code TEXT PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('bank','wallet','cash','cheque','other')),
+  label TEXT NOT NULL,
+  currency TEXT NOT NULL DEFAULT 'EGP',
+  gl_code TEXT NOT NULL,
+  bank_account_code TEXT,
+  requires_proof INTEGER NOT NULL DEFAULT 1,
+  active INTEGER NOT NULL DEFAULT 1,
+  sort INTEGER NOT NULL DEFAULT 100,
+  note TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE TABLE IF NOT EXISTS wallet_accounts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  node_key TEXT NOT NULL UNIQUE,
+  class TEXT NOT NULL CHECK (class IN ('party','company')),
+  party_type TEXT CHECK (party_type IS NULL OR party_type IN ('owner','agent','client','driver')),
+  party_code TEXT,
+  channel TEXT NOT NULL DEFAULT 'main',
+  parent_id INTEGER REFERENCES wallet_accounts(id),
+  truck_code TEXT,
+  currency TEXT NOT NULL DEFAULT 'EGP',
+  gl_code TEXT NOT NULL,
+  sign INTEGER NOT NULL DEFAULT 1,
+  balance_cached INTEGER,
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT,
+  CHECK ((class='party'  AND party_type IS NOT NULL AND party_code IS NOT NULL)
+      OR (class='company' AND gl_code IS NOT NULL)),
+  CHECK (class='company' OR truck_code IS NULL OR party_type='owner')
+);
+CREATE INDEX IF NOT EXISTS ix_wallet_accounts_party ON wallet_accounts(party_code, channel);
+CREATE INDEX IF NOT EXISTS ix_wallet_accounts_truck ON wallet_accounts(truck_code);
+CREATE TABLE IF NOT EXISTS wallet_movements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  movement_no TEXT NOT NULL UNIQUE,
+  occurred_at TEXT NOT NULL,
+  kind TEXT NOT NULL CHECK (kind IN ('topup','spend','transfer','refund','adjust','reversal')),
+  currency TEXT NOT NULL,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+  debit_account_id INTEGER NOT NULL REFERENCES wallet_accounts(id),
+  credit_account_id INTEGER NOT NULL REFERENCES wallet_accounts(id),
+  method_code TEXT,
+  method_ref TEXT,
+  source_type TEXT NOT NULL,
+  source_id TEXT,
+  invoice_ref TEXT,
+  ordered_by TEXT,
+  approved_by TEXT,
+  approved_at TEXT,
+  gl_entry_id INTEGER,
+  status TEXT NOT NULL DEFAULT 'posted' CHECK (status IN ('posted','void')),
+  reversal_of INTEGER REFERENCES wallet_movements(id),
+  created_by TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  memo TEXT,
+  CHECK (debit_account_id <> credit_account_id)
+);
+CREATE INDEX IF NOT EXISTS ix_wm_debit ON wallet_movements(debit_account_id, occurred_at);
+CREATE INDEX IF NOT EXISTS ix_wm_credit ON wallet_movements(credit_account_id, occurred_at);
+CREATE INDEX IF NOT EXISTS ix_wm_source ON wallet_movements(source_type, source_id);
+CREATE TABLE IF NOT EXISTS wallet_orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_no TEXT NOT NULL UNIQUE,
+  kind TEXT NOT NULL CHECK (kind IN ('topup','payment','refund','transfer')),
+  account_id INTEGER NOT NULL REFERENCES wallet_accounts(id),
+  truck_code TEXT,
+  beneficiary_type TEXT,
+  beneficiary_id TEXT,
+  invoice_ref TEXT,
+  amount_minor INTEGER NOT NULL CHECK (amount_minor > 0),
+  currency TEXT NOT NULL DEFAULT 'EGP',
+  purpose TEXT,
+  method_code TEXT,
+  method_ref TEXT,
+  ordered_by TEXT,
+  ordered_at TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','posted','canceled')),
+  approved_by TEXT,
+  approved_at TEXT,
+  reject_reason TEXT,
+  movement_id INTEGER REFERENCES wallet_movements(id),
+  created_at TEXT,
+  CHECK (kind <> 'payment' OR (invoice_ref IS NOT NULL AND invoice_ref <> ''))
+);
+CREATE INDEX IF NOT EXISTS ix_wo_account ON wallet_orders(account_id, status);
+CREATE VIEW IF NOT EXISTS v_wallet_balance AS
+SELECT a.id AS account_id,
+       COALESCE(SUM(a.sign * CASE WHEN m.credit_account_id = a.id THEN m.amount_minor
+                                  WHEN m.debit_account_id  = a.id THEN -m.amount_minor END), 0) AS balance_minor
+FROM wallet_accounts a
+LEFT JOIN wallet_movements m
+  ON (m.debit_account_id = a.id OR m.credit_account_id = a.id) AND m.status = 'posted'
+GROUP BY a.id;
+CREATE VIEW IF NOT EXISTS v_wallet_tree AS
+WITH RECURSIVE t(root_id, account_id) AS (
+  SELECT id, id FROM wallet_accounts
+  UNION ALL
+  SELECT t.root_id, c.id FROM t JOIN wallet_accounts c ON c.parent_id = t.account_id
+)
+SELECT root_id, account_id FROM t;
+CREATE VIEW IF NOT EXISTS v_wallet_subtree AS
+SELECT t.root_id AS account_id,
+       COALESCE(SUM((SELECT sign FROM wallet_accounts WHERE id = t.account_id) *
+                    CASE WHEN m.credit_account_id = t.account_id THEN m.amount_minor
+                         WHEN m.debit_account_id  = t.account_id THEN -m.amount_minor END), 0) AS balance_minor
+FROM v_wallet_tree t
+LEFT JOIN wallet_movements m
+  ON (m.debit_account_id = t.account_id OR m.credit_account_id = t.account_id) AND m.status = 'posted'
+GROUP BY t.root_id;
+CREATE VIEW IF NOT EXISTS v_truck_spend AS
+SELECT a.truck_code AS truck_code,
+       substr(m.occurred_at, 1, 10) AS day,
+       substr(m.occurred_at, 1, 7)  AS month,
+       SUM(m.amount_minor) AS spent_minor
+FROM wallet_movements m
+JOIN wallet_accounts a ON a.id = m.debit_account_id
+WHERE a.truck_code IS NOT NULL AND m.status = 'posted'
+GROUP BY a.truck_code, day, month;
+CREATE TRIGGER IF NOT EXISTS trg_wm_no_negative
+BEFORE INSERT ON wallet_movements
+FOR EACH ROW
+WHEN (SELECT class FROM wallet_accounts WHERE id = NEW.debit_account_id) = 'party'
+ AND COALESCE((SELECT balance_minor FROM v_wallet_balance WHERE account_id = NEW.debit_account_id), 0) < NEW.amount_minor
+BEGIN
+  SELECT RAISE(ABORT, 'INSUFFICIENT_FUNDS');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_wm_same_currency
+BEFORE INSERT ON wallet_movements
+FOR EACH ROW
+WHEN (SELECT currency FROM wallet_accounts WHERE id = NEW.debit_account_id)
+  <> (SELECT currency FROM wallet_accounts WHERE id = NEW.credit_account_id)
+  OR (SELECT currency FROM wallet_accounts WHERE id = NEW.debit_account_id) <> NEW.currency
+BEGIN
+  SELECT RAISE(ABORT, 'CURRENCY_MISMATCH');
+END;
+CREATE TRIGGER IF NOT EXISTS trg_wm_immutable_upd BEFORE UPDATE ON wallet_movements
+BEGIN SELECT RAISE(ABORT, 'LEDGER_IMMUTABLE'); END;
+CREATE TRIGGER IF NOT EXISTS trg_wm_immutable_del BEFORE DELETE ON wallet_movements
+BEGIN SELECT RAISE(ABORT, 'LEDGER_IMMUTABLE'); END;
+
+-- 2026-12-28: طلبات عكس حركات المحفظة (أربع عيون) — نفس DDL wallet.js بالحرف
+CREATE TABLE IF NOT EXISTS wallet_reversals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  movement_no TEXT NOT NULL,
+  movement_id INTEGER,
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'معلق' CHECK (status IN ('معلق','معتمد','مرفوض')),
+  requested_by TEXT,
+  requested_at TEXT,
+  decided_by TEXT,
+  decided_at TEXT,
+  decision_note TEXT,
+  reversal_movement_no TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wallet_reversals_pending ON wallet_reversals(movement_no) WHERE status='معلق';

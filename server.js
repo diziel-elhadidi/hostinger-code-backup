@@ -1721,6 +1721,7 @@ async function apiInner(req, res, url) {
   if (await require('./site').publicRoute({ req, res, p, method, send, readBody, ip })) return;
   if (await require('./landing-rfq').route({ req, res, p, method, send, readBody, bad, forbid, ip })) return;   // ويدجت الموقع: طلب عرض سعر + مساعد + خيط الزائر (2026-12-10)
   if (await require('./intlprice').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, ip })) return;
+  if (await require('./wallet-http').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // 2026-12-27 (بنود ٢٥٠٦–٢٥٢٤): مسارات المحفظة — بعد تعريف p/method، وgetUser هنا مش u
   if (await require('./lockouts').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid })) return;   // UJ-SC-08: عرض/فك أقفال الدخول (أدمن أو تنفيذي بس)
   if (await require('./acqcost').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf: (m) => new HttpErr(404, m || 'مسار غير معروف'), url: new URL(String(req.url || '/'), 'http://x') })) return;   // UJ-AQC-6: تكلفة اكتساب العميل — الموديول كان جاهز (acqcost.js) ومش متوصل بأي راوت
   if (await require('./salesconfirmlink').route({ req, res, p, method, send, readBody, ip, tooMany: (k, n) => TR.tooMany(k, n) })) return;   // بند ٤٠٨ + ١٦٨: رابط تأكيد العميل على عرض السعر (عام بتوكن + حد ٣٠/دقيقة لكل IP)   // بند ٤٠٨ + ١٦٨ (قرار محمد ١٧ ديسمبر): رابط تأكيد العميل على عرض السعر المرقّم — عام بتوكن، قبل بلوكات public

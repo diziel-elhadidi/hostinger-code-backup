@@ -63,7 +63,14 @@ const SEED = [
   ['6000', 'رأس المال', 'Capital', 'equity', 'رأس المال', 0, 70],
   ['6010', 'أرباح مرحلة', 'Retained earnings', 'equity', 'أرباح مرحلة', 0, 71],
   ['6020', 'توزيعات أرباح الشركاء', 'Partner profit distributions', 'equity', 'توزيعات أرباح الشركاء', 0, 72],
-  ['7000', 'قيود تسوية معلقة', 'Suspense', 'asset', 'قيود تسوية معلقة', 0, 80]
+  ['7000', 'قيود تسوية معلقة', 'Suspense', 'asset', 'قيود تسوية معلقة', 0, 80],
+  // 2026-12-27 (بنود ٢٥٠٦–٢٥٢٤ · المحفظة الأم): حسابات الحركة المالية للمحفظة — إضافي، الأكواد القديمة زي ما هي.
+  ['1130', 'مديونية عربيات/ملاك', 'Trucks and owners receivable', 'asset', 'مديونية عربيات/ملاك', 0, 24],
+  ['1210', 'وقود مدفوع مقدمًا', 'Prepaid fuel', 'asset', 'وقود مدفوع مقدمًا', 0, 26],
+  ['2110', 'أرصدة أطراف مقدمة — أم', 'Party prepaid balances', 'liability', 'أرصدة أطراف مقدمة', 0, 27],
+  ['2111', 'أرصدة أطراف مقدمة — وقود', 'Party prepaid balances — fuel', 'liability', 'أرصدة أطراف مقدمة', 0, 28],
+  ['2112', 'أرصدة أطراف مقدمة — رسوم طريق', 'Party prepaid balances — road fees', 'liability', 'أرصدة أطراف مقدمة', 0, 29],
+  ['2113', 'أرصدة أطراف مقدمة — خدمات ديزل', 'Party prepaid balances — diesel services', 'liability', 'أرصدة أطراف مقدمة', 0, 35]
 ];
 
 let _ready = false;
@@ -314,4 +321,42 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   return false;
 }
 
-module.exports = { ensure, entries, list, detail, create, updateEntry, post, reverse, removeDraft, route, SEED };
+// 2026-12-27 (بنود ٢٥٠٦–٢٥٢٤ · المحفظة الأم): ترحيل قيد من داخل transaction المتصل.
+// نفس فحوصات post(): توازن · شهر مقفول · سقف اعتماد — بس على الـhandle اللي جاي من المتصل،
+// عشان القيد والحركة يبقوا في نفس الـtransaction (مفيش كتابة GL من مكانين).
+// ref مفتاح تكرار: نفس ref + نفس source = نفس القيد، مش قيد تاني.
+// source='wallet' بترحّل فورًا (posted): المحفظة عندها حراسها واعتمادها (wallet_orders) — والباقي draft/pending.
+function glPost(tx, o) {
+  ensure();
+  const h = tx && typeof tx.prepare === 'function' ? tx : D.db;
+  const b = o || {};
+  const date = String(b.entry_date || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw err(400, 'glPost: التاريخ لازم يكون بصيغة YYYY-MM-DD');
+  const ym = date.slice(0, 7);
+  if (lockedPeriod(ym)) throw err(400, 'شهر ' + ym + ' مقفول — ممنوع الترحيل فيه');
+  const src = String(b.source || 'manual').trim() || 'manual';
+  const ref = String(b.ref || '').trim().slice(0, 80) || null;
+  if (ref) {
+    const ex = h.prepare('SELECT id,no FROM gl_entries WHERE ref=? AND source=? LIMIT 1').get(ref, src);
+    if (ex) return { id: ex.id, no: ex.no, existing: true };
+  }
+  const { lines, total } = cleanLines(b.lines);
+  const cur = String(b.currency || BASE).trim() || BASE;
+  const auto = src === 'wallet';
+  const who = String(b.created_by || 'system').slice(0, 80);
+  const at = String(b.created_at || '').trim() || nowISO();
+  const status = auto ? 'posted' : (approveLimitSet() && r2(total) > approveLimit() ? 'pending' : 'draft');
+  const info = h.prepare('INSERT INTO gl_entries (entry_date,memo,ref,source,status,period,currency,total,created_by,created_at,posted_by,posted_at,approved_by,approved_at,is_test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(date, String(b.memo || '').trim().slice(0, 400) || null, ref, src, status, ym, cur, total, who, at,
+      auto ? who : null, auto ? at : null, auto ? who : null, auto ? at : null, b.is_test ? 1 : 0);
+  const id = Number(info.lastInsertRowid);
+  const no = 'JE-' + String(id).padStart(5, '0');
+  h.prepare('UPDATE gl_entries SET no=? WHERE id=?').run(no, id);
+  const ins = h.prepare('INSERT INTO gl_lines (entry_id,seq,account_code,party_code,op_code,debit,credit,note) VALUES (?,?,?,?,?,?,?,?)');
+  for (const l of lines) ins.run(id, l.seq, l.account_code, l.party_code, l.op_code, l.debit, l.credit, l.note);
+  const made = { id, no, status, total, currency: cur };
+  try { logAct('post', made, { after: { no, entry_date: date, total, currency: cur, source: src, ref, status } }); } catch (e) { console.error('[gl] glPost: تسجيل الحركة فشل — ' + ((e && e.message) || e)); }
+  return { id, no, status, total };
+}
+
+module.exports = { ensure, entries, list, detail, create, updateEntry, post, glPost, reverse, removeDraft, route, SEED };
