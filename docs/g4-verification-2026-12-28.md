@@ -333,3 +333,11 @@ cd - && for f in test/g4-*.test.js; do node "$f" | tail -1; done
 - الحالات بتتحسب من الواقع: `track.live` (حد ٥ دقايق `LIVE_MIN`) + حالة النقلة؛ النقلة المسندة بلا نقاط = `no_signal`، وغير المسندة = `not_started`.
 - النطاق من الـquery: `?track_scope=truck|request|all&track_code=…` (الراوت بيمرّر `searchParams` لـ`home`).
 - **لوحة العربية بعد «تم الاتفاق» بس** (RADAR-PLATE-HIDDEN-UNTIL-AGREED) — نقلة مش متفق عليها مالهاش `truck_plate` خالص. ومفيش تليفون سواق ولا أي حقل فلوس.
+
+## 2638 CLIENT-DATA-IMPORT — استيراد بيانات العميل (مرجعية بس)
+**الحكم: إصلاح — ٣٠ ✓ / ٠ على الفرع · على الأصل `21fcb1c5`: `Cannot find module '../clientimport'`.** التست: `test/client-data-import-2638.test.js`.
+
+- **قاعدة القرار (محمد ٢٨ ديسمبر عبر main): استيراد مرجعية بس — مفيش أوامر ولا نقلات ولا قيود ولا نقاط سابقة.** الأنواع المسموحة تلاتة وبس: `places` (أماكني) · `cargo_types` (أنواع بضاعتي) · `contacts` (جهات الاتصال). أي نوع حركة (`offers` · `operations` · `ledger` · `track_points` · `invoices` · `custody` …) ⇒ **٤٠٠** برسالة القاعدة، **وصفر كتابة**.
+- نفس قواعد 2639: **صف بسطر وسببه** · **معاينة قبل الحفظ بنفس دالة الفاليديشن** · **الملف المرفوض بيتنزّل CSV بنفس الأسباب** (`rejected_csv`).
+- كل صف بيتكتب على **عميل الجلسة** (`party_code` من السياق) — مفيش اسم عميل من الملف. التكرار بيتخطى (نفس الاسم على نفس العميل ⇒ `skipped`).
+- المسارات: `GET /api/portal/import` (الأنواع) · `POST /api/portal/import/preview` · `POST /api/portal/import/commit`.
