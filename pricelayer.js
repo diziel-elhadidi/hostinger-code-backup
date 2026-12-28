@@ -493,8 +493,11 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // (النسب والجداول ماتغيّرتش — ده إعادة توزيع الباقي بس.)
   // ٢٢ ديسمبر ٢٠٢٦ (أمر main): رجوع تغيير القسمة — العمولة رجعت على سعر العميل (base) زي برود.
   // الرسوم المارّة (passThrough) سايبينها: قرار تاني مش قسمة.
-  const commPct = +(base * r.comm_pct).toFixed(2);
-  const comm = commPct;
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282075734 عبر main): العمولة **على سعر المورد** في كل مسار —
+  // «سعر العميل = سعر المورد + الإداري، وعمولة ديزل بتتخصم من مستحقات المالك». مفيش عمولة على سعر العميل.
+  // من غير سعر مورد (cost فاضي) بنرجع للأساس القديم (السعر − الرسوم المارّة) لأنه الوحيد المتاح.
+  const comm = +((commBase) * r.comm_pct).toFixed(2);
+  const commPct = comm;   // الاسم القديم محفوظ للتوافق مع أي قارئ خارجي
   const commInPrice = true, agentInPrice = r.agent_from === 'price';   // stacking اتشال: العمولة دايمًا جوه السعر
   let cost_budget, dizel_take;
   if (r.key === 'contract') {
