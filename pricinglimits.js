@@ -5,7 +5,10 @@
 //
 // تلات قيم في محرك التسعير بقت **إعدادات** (settings.pricing) بدل ما تكون أرقام مدفونة:
 //   • min_km          أقل مسافة محاسبة = ١٠٠ كم   (الافتراضي القديم كان ٥٠) — أي مسافة أقل بتترفض
-//   • price_cap       سقف السعر       = ٥٥٬٠٠٠ ج  (ماكانش فيه سقف خالص)
+//   • price_cap_amount  سقف السعر      = ٥٥٬٠٠٠ ج  (ماكانش فيه سقف خالص)
+//   • price_cap_from_km بداية السقف    = ١٬١٠٠ كم (قرار محمد ٢٨ ديسمبر: «السقف هنا لمسافة 1100»)
+//                       السقف بيتطبق على النقلة ١٬١٠٠ كم أو أطول، وسقف مش أرضية:
+//                       لو السعر المحسوب أقل من السقف، السعر المحسوب هو اللي يمشي.
 //   • min_trip_price  أقل سعر للنقلة   = ٨٬٠٠٠ ج   (ماكانش فيه؛ أقرب حاجة كانت أرضية الوزن)
 //
 // كلها مؤقتة لحد جلسة التسعير، وبتتعدل من شاشة التسعير. اللي هنا افتراضي بيتحط
@@ -16,12 +19,13 @@
 // الملف مستقل: مفيش require جواه، عشان يتختبر من غير قاعدة بيانات.
 // ============================================================================
 
-const DEFAULTS = { min_km: 100, price_cap: 55000, min_trip_price: 8000 };
+const DEFAULTS = { min_km: 100, price_cap_amount: 55000, price_cap_from_km: 1100, min_trip_price: 8000 };
 // الافتراضي القديم لأقل مسافة في pricing.js:99 — أي إعداد محفوظ لسه عليه بيتحوّل للجديد (ترحيل مؤقت)
 const OLD_MIN_KM = 50;
 const LIMITS = {
   min_km: { label: 'أقل مسافة محاسبة (كم)', min: 0, max: 500 },
-  price_cap: { label: 'سقف السعر (جنيه)', min: 0, max: 1e7 },
+  price_cap_amount: { label: 'سقف السعر (جنيه)', min: 0, max: 1e7 },
+  price_cap_from_km: { label: 'بداية تطبيق السقف (كم)', min: 0, max: 10000 },
   min_trip_price: { label: 'أقل سعر للنقلة (جنيه)', min: 0, max: 1e7 },
 };
 
@@ -40,10 +44,12 @@ function effective(cfg) {
   const c = Object.assign({}, cfg || {});
   if (!has(c.min_km)) c.min_km = DEFAULTS.min_km;
   else if (+c.min_km === OLD_MIN_KM) c.min_km = DEFAULTS.min_km;
-  if (!has(c.price_cap)) c.price_cap = DEFAULTS.price_cap;
+  if (!has(c.price_cap_amount)) c.price_cap_amount = DEFAULTS.price_cap_amount;
+  if (!has(c.price_cap_from_km)) c.price_cap_from_km = DEFAULTS.price_cap_from_km;
   if (!has(c.min_trip_price)) c.min_trip_price = DEFAULTS.min_trip_price;
   c.min_km = +c.min_km || 0;
-  c.price_cap = +c.price_cap || 0;
+  c.price_cap_amount = +c.price_cap_amount || 0;
+  c.price_cap_from_km = +c.price_cap_from_km || 0;
   c.min_trip_price = +c.min_trip_price || 0;
   return c;
 }
@@ -55,10 +61,11 @@ function applyClean(out, body, bad, stored) {
   const cur = effective(Object.assign({}, (stored && typeof stored === 'object') ? stored : {}, out || {}));
   const pick = (k) => (has(b[k]) ? b[k] : (has(out[k]) ? out[k] : cur[k]));
   out.min_km = number(pick('min_km'), LIMITS.min_km.label, LIMITS.min_km.min, LIMITS.min_km.max, bad);
-  out.price_cap = number(pick('price_cap'), LIMITS.price_cap.label, LIMITS.price_cap.min, LIMITS.price_cap.max, bad);
+  out.price_cap_amount = number(pick('price_cap_amount'), LIMITS.price_cap_amount.label, LIMITS.price_cap_amount.min, LIMITS.price_cap_amount.max, bad);
+  out.price_cap_from_km = number(pick('price_cap_from_km'), LIMITS.price_cap_from_km.label, LIMITS.price_cap_from_km.min, LIMITS.price_cap_from_km.max, bad);
   out.min_trip_price = number(pick('min_trip_price'), LIMITS.min_trip_price.label, LIMITS.min_trip_price.min, LIMITS.min_trip_price.max, bad);
-  if (out.price_cap > 0 && out.min_trip_price > out.price_cap) {
-    throw (bad || bad400)('أقل سعر للنقلة (' + out.min_trip_price + ') أكبر من سقف السعر (' + out.price_cap + ') — راجع الرقمين');
+  if (out.price_cap_amount > 0 && out.min_trip_price > out.price_cap_amount) {
+    throw (bad || bad400)('أقل سعر للنقلة (' + out.min_trip_price + ') أكبر من سقف السعر (' + out.price_cap_amount + ') — راجع الرقمين');
   }
   return out;
 }
@@ -79,9 +86,11 @@ function applyLimits(cfg, out, bad) {
     price = c.min_trip_price;
     lines.push({ label: 'أقل سعر للنقلة', detail: 'الحد ' + c.min_trip_price + ' جنيه', value: r2(price) });
   }
-  if (c.price_cap > 0 && price > c.price_cap) {
-    price = c.price_cap;
-    lines.push({ label: 'سقف السعر', detail: 'الحد ' + c.price_cap + ' جنيه', value: r2(price) });
+  // السقف مربوط بمسافة: بيتطبق على النقلة price_cap_from_km أو أطول، وسقف مش أرضية
+  const capApplies = c.price_cap_amount > 0 && (c.price_cap_from_km <= 0 || kmIn >= c.price_cap_from_km);
+  if (capApplies && price > c.price_cap_amount) {
+    price = c.price_cap_amount;
+    lines.push({ label: 'سقف السعر (' + c.price_cap_from_km + ' كم أو أكتر)', detail: 'الحد ' + c.price_cap_amount + ' جنيه', value: r2(price) });
   }
   if (price !== before) {
     out.price = r2(price);
@@ -103,7 +112,7 @@ function applyLimits(cfg, out, bad) {
       out.margin = Object.assign({}, out.margin, { egp, pct: pctv, flag: pctv < (+out.margin.min_pct || 0) ? 'red' : 'ok' });
     }
   }
-  out.limits = { min_km: c.min_km, price_cap: c.price_cap, min_trip_price: c.min_trip_price };
+  out.limits = { min_km: c.min_km, price_cap_amount: c.price_cap_amount, price_cap_from_km: c.price_cap_from_km, min_trip_price: c.min_trip_price, price_cap_applied: !!capApplies };
   return out;
 }
 
