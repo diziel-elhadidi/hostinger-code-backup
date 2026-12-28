@@ -98,6 +98,16 @@ function dzLogFault(d) {
 }
 window.addEventListener('error', (e) => dzLogFault({ kind: 'js', action: String((e && e.message) || 'error').slice(0, 120), message: String((e && e.filename) || '') + ':' + String((e && e.lineno) || '') }));
 window.addEventListener('unhandledrejection', (e) => dzLogFault({ kind: 'promise', action: 'unhandled', message: String((e && e.reason && e.reason.message) || (e && e.reason) || '') }));
+// API-NO-TIMEOUT (٢٨ ديسمبر ٢٠٢٦): مفيش طلب يستنى للأبد. مهلة افتراضية ١٥ ثانية، وسقف ٦٠ للنداءات
+// الطويلة المعروفة (تقارير/تصدير/طباعة/PDF/جملة/كشف حساب/مزامنة شيت)، وo.timeout بيعدّي أي سقف.
+const API_TIMEOUT_MS = 15000;
+const API_LONG_TIMEOUT_MS = 60000;
+const API_LONG_PATH = /(^|\/)(reports|export|print|quote|bulk|billing|sheet)(\/|$)|pdf/i;
+function apiTimeoutFor(path, o) {
+  const explicit = Number(o && o.timeout);
+  if (explicit > 0) return explicit;
+  return API_LONG_PATH.test(String(path || '')) ? API_LONG_TIMEOUT_MS : API_TIMEOUT_MS;
+}
 async function apiRawCore(path, o = {}) {
   if (path === 'pricing/quote' && o.body && PLACE_AR.size) o = Object.assign({}, o, { body: Object.assign({}, o.body, o.body.from ? { from: placeAr(o.body.from) } : {}, o.body.to ? { to: placeAr(o.body.to) } : {}) });
   const __dzDemoOn = (() => { try { return localStorage.getItem('dz_show_demo_on') === '1'; } catch (e) { return false; } })();
@@ -106,8 +116,20 @@ async function apiRawCore(path, o = {}) {
   const _hdr = { 'Content-Type': 'application/json', 'X-Requested-With': 'app', 'X-App-Area': (typeof APP !== 'undefined' ? APP : '') || '' };
   if (_isWrite && o.editReason) { try { _hdr['X-Edit-Reason'] = unescape(encodeURIComponent(String(o.editReason).slice(0, 300))); } catch (e) {} }   // UX-F1: سبب تعديل مبلغ بعد الاعتماد — السيرفر بيقراه من X-Edit-Reason (UTF-8 كـlatin1)
   if (_isWrite) { try { if (window.__dzTaskRef) _hdr['X-Task-Ref'] = String(window.__dzTaskRef); } catch (e) {} }   // 2026-12-14: العنوان مبقاش في هيدر — fetch بيرفض أي قيمة غير ISO-8859-1 فكان بيكسر كل كتابة. السيرفر بيبني العنوان العربي من المسار.   // 2026-12-14: كل كتابة بمرجع مهمة
-  let r; try { r = await fetch('/api/' + path, { method: o.method || 'GET', headers: _hdr, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin', signal: o.signal }); }   // X-App-Area: السيرفر بيميّز جلسة العميل (csid) عن جلسة الموظف (sid) على نفس المتصفح (عيب 51797458)
-  catch (e0) { if (e0 && e0.name === 'AbortError') throw new Error('تم إلغاء الرفع.'); throw new Error('تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.'); }
+  const _to = apiTimeoutFor(path, o); const _ac = new AbortController();
+  const _timer = setTimeout(() => { try { _ac.abort(); } catch (e) {} }, _to);
+  let r;
+  try { r = await fetch('/api/' + path, { method: o.method || 'GET', headers: _hdr, body: o.body ? JSON.stringify(o.body) : undefined, credentials: 'same-origin', signal: o.signal || _ac.signal }); }   // X-App-Area: السيرفر بيميّز جلسة العميل (csid) عن جلسة الموظف (sid) على نفس المتصفح (عيب 51797458)
+  catch (e0) {
+    if (e0 && e0.name === 'AbortError' && o.signal) throw new Error('تم إلغاء الرفع.');   // إلغاء المستخدم ليه الأولوية ورسالته مختلفة
+    if (e0 && e0.name === 'AbortError' && !_isWrite) {   // القراءة آمنة: محاولة تانية واحدة بس
+      if (!o._retried) { clearTimeout(_timer); return apiRawCore(path, Object.assign({}, o, { _retried: true })); }
+      throw new Error('السيرفر بطيء — جرّب تاني.');
+    }
+    if (e0 && e0.name === 'AbortError') throw new Error('السيرفر بطيء — جرّب تاني.');   // الكتابة مابتتكررش أبدًا
+    throw new Error('تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.');
+  }
+  finally { clearTimeout(_timer); }
   try { if (r && r.headers && r.headers.get("X-Test-Hidden")) dzTestHidden(+r.headers.get("X-Test-Hidden")); } catch (e) {}
   
   try { const _ar = r && r.headers && r.headers.get("X-Task-Ref-Auto"); if (_ar) { window.__dzTaskRef = _ar; } } catch (e) {}   // مرجع المهمة الآلية
