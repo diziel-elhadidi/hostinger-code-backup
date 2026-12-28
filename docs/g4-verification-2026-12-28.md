@@ -341,3 +341,12 @@ cd - && for f in test/g4-*.test.js; do node "$f" | tail -1; done
 - نفس قواعد 2639: **صف بسطر وسببه** · **معاينة قبل الحفظ بنفس دالة الفاليديشن** · **الملف المرفوض بيتنزّل CSV بنفس الأسباب** (`rejected_csv`).
 - كل صف بيتكتب على **عميل الجلسة** (`party_code` من السياق) — مفيش اسم عميل من الملف. التكرار بيتخطى (نفس الاسم على نفس العميل ⇒ `skipped`).
 - المسارات: `GET /api/portal/import` (الأنواع) · `POST /api/portal/import/preview` · `POST /api/portal/import/commit`.
+
+## 2663 CLIENT-TENDERS-TAB — المناقصات في تطبيق العميل
+**الحكم: إصلاح — ١٨ ✓ / ٠ على الفرع · على الأصل `21fcb1c5`: `Cannot find module '../clienttenders'`.** التست: `test/client-tenders-tab-2663.test.js`.
+
+- **تاب في الرئيسية:** `home.tenders = {available: true, open_count, late_count}` — التاب موجود دايمًا جوه «طلب جديد»، حتى لو صفر مناقصات (مش خطأ).
+- **القايمة:** `GET /api/portal/tenders` — مناقصات العميل **هو بس** (`tenders.issuer_party = party.code`) مع الحالة والموعد والمتبقي والبنود وعددها.
+- **التفاصيل:** `GET /api/portal/tenders/<code>` — قراءة: الحالة · الموعد · المتبقي · البنود (خط السير · العربية · الطن · عدد النقلات) · المستندات. مناقصة عميل تاني ⇒ **٤٠٤ بنفس رسالة غير الموجود** (مش ٤٠٣ يكشف إنها موجودة).
+- **مفيش فلوس داخلية:** مفيش `cost_total` · `cost_price` · `margin_value` · `estimated_value` · سعر مورد في أي رد. و`price_total` (قيمة مناقصته هو) ما بيتبعتش غير لما يكون من حقه يشوف الأرقام.
+- **مصدر واحد للحالات:** القايمة من `tenders.OPEN` / `tenders.CLOSED` — مش نسخة تانية في الموديول الجديد.
