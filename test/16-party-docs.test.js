@@ -26,7 +26,7 @@ const D = require('../db');
 let PD = null; try { PD = require('../partydocs'); } catch (e) { PD = null; }
 const P = PD || { PENDING: 'مستني اعتماد', APPROVED: 'معتمد', REJECTED: 'مرفوض', OTHER: 'غير معروف',
   target: () => ({ missing: true }), upload: async () => ({ missing: true }), setKind: () => ({ missing: true }),
-  decide: () => ({ missing: true }), mine: () => ({ docs: [] }) };
+  decide: () => ({ missing: true }), mine: () => ({ docs: [] }), queue: () => ({ docs: [] }) };
 
 // ---- تهيئة ----
 D.db.prepare("INSERT INTO parties(code,name,type) VALUES('OW-016','مالك عربية','مالك')").run();
