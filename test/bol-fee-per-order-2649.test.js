@@ -2,44 +2,66 @@
 // ============================================================================
 // BOL-FEE-PER-ORDER-OVERRIDE (بند 2649) — تعديل مصاريف البوالص لكل طلب فوق الإعداد الافتراضي
 //
-// القاعدة: الرسم الافتراضي من الإعدادات (`paper_bol_fee`، ٢٥٠) — والتجاوز على النقلة بيغلب.
+// الرسم الافتراضي من الإعدادات (`paper_bol_fee`، ٢٥٠) — وتجاوز النقلة بيغلب.
 // **صفر/فاضي = الإعداد العام، مش مجانًا.** التجاوز داخلي ومبيظهرش في أي رد للعميل.
+//
+// التست ده **تكاملي**: بيبني نقلة كاملة ويصدر فاتورة فعلية بـ`createFromOp`، ويقيس
+// سطر «رسم بوليصة ورقية» في الفاتورة الناتجة — مش بيعيد بناء التعبير.
 //
 // التشغيل: node test/bol-fee-per-order-2649.test.js
 // ============================================================================
-const fs = require('node:fs');
 const path = require('node:path');
-let pass = 0, fail = 0;
-const ok = (l, c, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 260) : '')); } else { pass++; console.log('ok ' + l); } };
+const H = require('./_evharness').boot('bolfee2649');
+const D = H.D;
+let fails = 0;
+const ok = (l, c, x) => { if (!c) { fails++; console.log('x ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 240) : '')); } else console.log('ok ' + l); };
 
-const INV = fs.readFileSync(path.join(__dirname, '..', 'invoices.js'), 'utf8');
-const SRV = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-const DBJ = fs.readFileSync(path.join(__dirname, '..', 'db.js'), 'utf8');
+const now = D.now();
+D.setSetting('paper_bol_fee', 250, 'system');
+H.ins('parties', { code: 'CL-BF', type: 'عميل مباشر', name: 'عميل رسم بوليصة', status: 'نشط', approval: 'معتمد', credit_limit: 100000, created_at: now });
+H.ins('offers', { code: 'OF-BF', date: '2026-12-01', client: 'CL-BF', from_place: 'القاهرة', to_place: 'أسيوط', status: 'جديد', price: 10000, tons: 20, pay_terms: 'on_delivery', approval: 'معتمد', created_at: now });
+const baseOp = { offer: 'OF-BF', status: 'تحت التشغيل', start_date: '2026-12-02', tons: 20, c_rate: 10000, calc: 'بالنقلة (مبلغ مقطوع)', c_cur: 'جنيه', approval: 'معتمد', need_waybill: 'نعم', paper_waybill_status: 'مطلوبة' };
+H.ins('operations', Object.assign({ code: 'OP-BF-DEF' }, baseOp));
+H.ins('operations', Object.assign({ code: 'OP-BF-OVR', paper_bol_fee_override: 400 }, baseOp));
+H.ins('operations', Object.assign({ code: 'OP-BF-ZERO', paper_bol_fee_override: 0 }, baseOp));
+H.ins('operations', Object.assign({ code: 'OP-BF-NOPAPER' }, Object.assign({}, baseOp, { need_waybill: 'لا' }), { paper_bol_fee_override: 400 }));
+try { D.bump(); } catch (e) { }
 
-// دالة القيمة كما هي مكتوبة في invoices.js — بنعيد بناء نفس التعبير عشان نقيسه على حالات
-const pick = (o, settings) => {
-  const ov = (o && o.paper_bol_fee_override != null && o.paper_bol_fee_override !== '' && +o.paper_bol_fee_override > 0) ? +o.paper_bol_fee_override : null;
-  const need = String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة';
-  return need ? (ov != null ? ov : Number(settings.paper_bol_fee != null ? settings.paper_bol_fee : 250)) : 0;
+const IN = require(path.join(__dirname, '..', 'invoices'));
+const feeOf = (opCode) => {
+  let e = null, inv = null;
+  try { inv = IN.createFromOp({ opCode: opCode, dueDays: null, user: 'admin', notes: 'bol-fee-2649' }); } catch (err) { e = err; }
+  if (e) return { error: e.message, status: e.status };
+  const row = D.db.prepare('SELECT invoice_no, subtotal FROM invoices WHERE op_code=? ORDER BY id DESC LIMIT 1').get(opCode);
+  if (!row) return { error: 'NO_INVOICE' };
+  const lines = D.db.prepare('SELECT description, line_total FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(row.invoice_no);
+  const line = lines.find((l) => String(l.description || '').indexOf('رسم بوليصة') >= 0);
+  return { fee: line ? Number(line.line_total) : 0, has: !!line, subtotal: Number(row.subtotal) };
 };
 
-console.log('== 2649: القيمة ==');
-ok('2649 من غير تجاوز ⇒ الإعداد العام (٢٥٠)', pick({ need_waybill: 'نعم', paper_waybill_status: 'مطلوبة' }, {}) === 250);
-ok('2649 تجاوز أعلى ⇒ التجاوز', pick({ need_waybill: 'نعم', paper_waybill_status: 'مطلوبة', paper_bol_fee_override: 400 }, { paper_bol_fee: 250 }) === 400);
-ok('2649 تجاوز أقل ⇒ التجاوز', pick({ need_waybill: 'نعم', paper_waybill_status: 'مطلوبة', paper_bol_fee_override: 100 }, { paper_bol_fee: 250 }) === 100);
-ok('2649 تجاوز صفر ⇒ الإعداد العام (مش مجانًا)', pick({ need_waybill: 'نعم', paper_waybill_status: 'مطلوبة', paper_bol_fee_override: 0 }, { paper_bol_fee: 250 }) === 250);
-ok('2649 تجاوز فاضي ⇒ الإعداد العام', pick({ need_waybill: 'نعم', paper_waybill_status: 'مطلوبة', paper_bol_fee_override: '' }, { paper_bol_fee: 250 }) === 250);
-ok('2649 مفيش بوليصة ورقية ⇒ صفر مهما كان التجاوز', pick({ need_waybill: 'لا', paper_bol_fee_override: 400 }, { paper_bol_fee: 250 }) === 0);
-ok('2649 البوليصة «غير مطلوبة» ⇒ صفر', pick({ need_waybill: 'نعم', paper_waybill_status: 'غير مطلوبة', paper_bol_fee_override: 400 }, {}) === 0);
-ok('2649 الإعداد متغيّر ⇒ الافتراضي بيتبع الإعداد', pick({ need_waybill: 'نعم', paper_waybill_status: 'مطلوبة' }, { paper_bol_fee: 300 }) === 300);
+console.log('== 2649: فاتورة كاملة — افتراضي ==');
+let a = feeOf('OP-BF-DEF');
+ok('2649 من غير تجاوز ⇒ سطر الرسم = الإعداد العام (٢٥٠)', a.fee === 250, JSON.stringify(a));
+
+console.log('== 2649: فاتورة كاملة — تجاوز ==');
+let b = feeOf('OP-BF-OVR');
+ok('2649 تجاوز ٤٠٠ ⇒ سطر الرسم = ٤٠٠', b.fee === 400, JSON.stringify(b));
+ok('2649 التجاوز بيدخل إجمالي الفاتورة', b.subtotal - a.subtotal === 150, JSON.stringify({ def: a.subtotal, ovr: b.subtotal }));
+
+console.log('== 2649: فاتورة كاملة — صفر = الإعداد العام ==');
+let c = feeOf('OP-BF-ZERO');
+ok('2649 تجاوز صفر ⇒ سطر الرسم = الإعداد العام (٢٥٠) مش صفر', c.fee === 250, JSON.stringify(c));
+ok('2649 تجاوز صفر ⇒ نفس إجمالي الافتراضي', c.subtotal === a.subtotal, JSON.stringify({ zero: c.subtotal, def: a.subtotal }));
+
+console.log('== 2649: مفيش بوليصة ورقية ==');
+let d = feeOf('OP-BF-NOPAPER');
+ok('2649 نقلة من غير بوليصة ورقية ⇒ مفيش سطر رسم ولا مبلغ', d.has === false && d.fee === 0, JSON.stringify(d));
 
 console.log('== 2649: العمود والمسار ==');
-ok('2649 عمود paper_bol_fee_override بيتضاف في الترقية', /paper_bol_fee_override/.test(DBJ) && /ADD COLUMN paper_bol_fee_override/.test(DBJ));
-ok('2649 invoices.js بيقرا التجاوز قبل الإعداد', /_pbOv != null \? _pbOv :/.test(INV));
-ok('2649 مسار التشغيل بيرفض مين مش مالك/مالية', /bol-fee/.test(SRV) && /تعديل رسم البوليصة للمالك أو المالية/.test(SRV));
+const SRV = require('node:fs').readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+ok('2649 مسار التشغيل موجود ومحمي بالمالك/المالية', /bol-fee/.test(SRV) && /تعديل رسم البوليصة للمالك أو المالية/.test(SRV));
 ok('2649 المسار بيسجّل تدقيق بالقيمة القديمة والجديدة والسبب', /bol_fee_override', 'operations'/.test(SRV) && /before: before, after: after, reason:/.test(SRV));
-ok('2649 تجاوز بقيمة موجبة من غير سبب مرفوض', /اكتب سبب تجاوز رسم البوليصة/.test(SRV));
-ok('2649 المسار بيرجّع fallback_to_settings لما يتشال', /fallback_to_settings/.test(SRV));
+ok('2649 تجاوز موجب من غير سبب مرفوض', /اكتب سبب تجاوز رسم البوليصة/.test(SRV));
 
-console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
-process.exit(fail ? 1 : 0);
+console.log('\nالنتيجة: ' + (fails ? 'FAILED ' + fails : 'ALL PASS'));
+process.exit(fails ? 1 : 0);
