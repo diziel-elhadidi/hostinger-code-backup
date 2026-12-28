@@ -53,21 +53,24 @@ const ex = TS.calc(10000, { admin_fee_pct: 0.04, diesel_margin_pct: 0.07, agent_
 ok(ex.client_account === 10400, 'UJ-TRUCK-04 · المثال: حساب العميل ١٠٬٤٠٠ (السعر + ٤٪ إداري فوقه)', ex.client_account);
 ok(ex.truck_take === 9300, 'UJ-TRUCK-06 · المثال: اللي العربية بتاخده ٩٬٣٠٠', ex.truck_take);
 ok(ex.agent_commission === 200, 'UJ-TRUCK-05 · المثال: عمولة الوكيل ٢٠٠', ex.agent_commission);
-ok(ex.diesel_net === 900, 'UJ-TRUCK-06 · المثال: صافي ديزل ٩٠٠ (٤٠٠ + ٧٠٠ − ٢٠٠)', ex.diesel_net);
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): الإداري بند مستقل مش جوّه ديزل ⇒ ديزل = قبل الضريبة − عربية − وكيل − إداري = ١٠٤٠٠ − ٩٣٠٠ − ٢٠٠ − ٤٠٠
+  ok(ex.diesel_net === 500, 'UJ-TRUCK-06 · المثال: صافي ديزل ٥٠٠ (١٠٤٠٠ − ٩٣٠٠ − ٢٠٠ − ٤٠٠)', ex.diesel_net);
 ok(ex.admin_fee === 400 && ex.diesel_margin === 700, 'UJ-TRUCK-04 · المثال: مصاريف ٤٠٠ وهامش ٧٠٠', JSON.stringify({ admin: ex.admin_fee, margin: ex.diesel_margin }));
-ok(ex.check === true, 'UJ-TRUCK-06 · الحساب مقفول (عميل − عربية − عمولة = صافي ديزل)', ex.check);
+ok(ex.check === true, 'UJ-TRUCK-06 · الحساب مقفول (عربية + وكيل + ديزل + إداري = اللي العميل بيدفعه قبل الضريبة)', ex.check);
 
 // الافتراضيات من الإعدادات = أرقام محمد
 const def = TS.cfg();
-ok(def.admin_fee_pct === 0.03 && def.diesel_margin_pct === 0.20 && def.agent_commission_pct === 0.02, 'UJ-TRUCK-04 · الافتراضي ٣٪ · ٢٠٪ · ٢٪ من الإعدادات (قرار ٢٥ ديسمبر ٢:١٧)', JSON.stringify(def));
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): هامش ديزل ٧٪ مش ٢٠٪ — النسبة الافتراضية في ratedefaults.js
+  ok(def.admin_fee_pct === 0.03 && def.diesel_margin_pct === 0.07 && def.agent_commission_pct === 0.02, 'UJ-TRUCK-04 · الافتراضي ٣٪ · ٢٠٪ · ٢٪ من الإعدادات (قرار ٢٥ ديسمبر ٢:١٧)', JSON.stringify(def));
 const defCalc = TS.calc(10000);
-ok(defCalc.client_account === 10300 && defCalc.truck_take === 8000 && defCalc.agent_commission === 200 && defCalc.diesel_net === 2100, 'UJ-TRUCK-06 · نفس المثال من الافتراضيات من غير أي تمرير', JSON.stringify(defCalc));
+ok(defCalc.client_account === 10300 && defCalc.truck_take === 9300 && defCalc.agent_commission === 200 && defCalc.diesel_net === 500, 'UJ-TRUCK-06 · نفس المثال من الافتراضيات من غير أي تمرير', JSON.stringify(defCalc));
 
-// تعديل الإعدادات بيغيّر الحساب
-TS.saveCfg(Object.assign({}, TS.cfg(), { admin_fee_pct: 0.05 })); D.bump();
+// تعديل الإعدادات بيغيّر الحساب — ٢٨ ديسمبر ٢٠٢٦ (ADMIN_FEE_SINGLE_PATH): نسبة الإداري ليها مسار واحد بس
+//   (`/api/settings/admin-fee`) و`saveCfg` بترفض كتابتها — التيست كان بيكتبها من هناك فكان بيرمي. الكتابة بقت من الإعداد مباشرة.
+D.setSetting('admin_fee_pct', 0.05); D.bump();
 const s5 = TS.calc(10000);
-ok(s5.client_account === 10500 && s5.diesel_net === 2300, 'UJ-TRUCK-04 · تعديل المصاريف الإدارية في الإعدادات بيغيّر نصيب ديزل مش حساب العميل', JSON.stringify({ account: s5.client_account, net: s5.diesel_net }));
-TS.saveCfg(Object.assign({}, TS.cfg(), { admin_fee_pct: 0.03 })); D.bump();
+ok(s5.client_account === 10500 && s5.diesel_net === 500, 'UJ-TRUCK-04 · الإداري ٥٪: حساب العميل ١٠٥٠٠ وصافي ديزل ٥٠٠ (بند الإداري مستقل)', JSON.stringify({ client: s5.client_account, diesel: s5.diesel_net }));
+D.setSetting('admin_fee_pct', 0.03); D.bump();
 
 // تعديل على النقلة الواحدة (override) بسبب + سجل
 const su = { username: 'owner_test', role: 'admin', name: 'اختبار' };
@@ -77,7 +80,8 @@ TS.setOverride('OP-SMOKE', { diesel_margin_pct: 10, reason: 'منافسة على
 const ov = TS.resolve('OP-SMOKE');
 ok(ov.source === 'trip' && ov.pct.diesel_margin_pct === 0.10, 'UJ-TRUCK-06 · النسبة اتعدلت على النقلة لوحدها', JSON.stringify(ov.pct_text));
 const ovc = TS.calc(10000, ov.pct);
-ok(ovc.truck_take === 9000 && ovc.diesel_net === 1100, 'UJ-TRUCK-06 · الهامش ١٠٪ على النقلة (مع إداري ٣٪): العربية ٩٬٠٠٠ وصافي ديزل ١٬١٠٠', JSON.stringify({ truck: ovc.truck_take, net: ovc.diesel_net }));
+// ٢٨ ديسمبر ٢٠٢٦ (285165102): الإداري بند مستقل ⇒ صافي ديزل = ١٠٣٠٠ − ٩٠٠٠ − ٢٠٠ (وكيل) − ٣٠٠ (إداري) = ٨٠٠
+ok(ovc.truck_take === 9000 && ovc.diesel_net === 800, 'UJ-TRUCK-06 · الهامش ١٠٪ على النقلة (مع إداري ٣٪): العربية ٩٬٠٠٠ وصافي ديزل ٨٠٠', JSON.stringify({ truck: ovc.truck_take, net: ovc.diesel_net }));
 const aud = D.db.prepare("SELECT * FROM audit WHERE action='op_split_set' AND code=? ORDER BY id DESC LIMIT 1").get('OP-SMOKE');
 ok(!!aud && !!aud.user, 'UJ-TRUCK-06 · التعديل اتسجل في audit بمين وامتى', aud && aud.user);
 TS.clearOverride('OP-SMOKE', su);
@@ -91,7 +95,7 @@ const u = { username: 't', role: 'admin', name: 'اختبار' };
 const ln = TM.lines('OP-SMOKE', u);
 ok(!!ln && ln.client && ln.agent && ln.profit && ln.split, 'UJ-TRUCK-04 · السطور التلاتة راجعة للإدارة');
 ok(ln.split.rows.length === 7 && ln.split.rows.map((x) => x.k).join(',') === 'client_account,base,admin_fee,diesel_margin,agent_commission,truck_take,diesel_net', 'UJ-TRUCK-06 · سطر الحساب الكامل بالسبع سطور بالترتيب', ln.split.rows.map((x) => x.k).join(','));
-ok(ln.client.base === 1000 && ln.client.account === 1030 && ln.profit.diesel_net === 210, 'UJ-TRUCK-06 · الشاشة بتحسب على نولون النقلة (١٬٠٠٠ → عميل ١٬٠٣٠ وصافي ٢١٠)', JSON.stringify({ base: ln.client.base, account: ln.client.account, net: ln.profit.diesel_net }));
+ok(ln.client.base === 1000 && ln.client.account === 1030 && ln.profit.diesel_net === 180, 'UJ-TRUCK-06 · الشاشة بتحسب على نولون النقلة (١٬٠٠٠ → عميل ١٬٠٣٠ وصافي ديزل ١٨٠ = ١٠٣٠ − ٨٠٠ − ٢٠ − ٣٠)', JSON.stringify({ base: ln.client.base, account: ln.client.account, net: ln.profit.diesel_net }));
 ok(ln.agent.amount === 20 && ln.agent.paid_by && ln.agent.pct === 2, 'UJ-TRUCK-05 · سطر الوكيل: ٢٪ من النولون وديزل اللي بتدفعها', JSON.stringify({ pct: ln.agent.pct, amount: ln.agent.amount }));
 ok(ln.agent.owner_net === 800, 'UJ-TRUCK-05 · المالك بياخد النقلة − هامش ديزل بس (مش ناقص العمولة)', ln.agent.owner_net);
 const uOps = { username: 'x', role: 'operations' };
