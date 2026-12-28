@@ -13556,6 +13556,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (pts.from && pts.from.name && !b.from_desc && String(pts.from.name).trim() !== String(b.from_place || '').trim()) b.from_desc = String(pts.from.name).trim(); if (pts.to && pts.to.name && !b.to_desc && String(pts.to.name).trim() !== String(b.to_place || '').trim()) b.to_desc = String(pts.to.name).trim();
     { if (road) { b.distance_km = road.km; b.distance_kind = road.kind; } else { const dk = distKm(); if (dk != null) { b.distance_km = dk; b.distance_kind = 'straight'; } } }
     if (dlv.value) b.deliver_by = String(dlv.value).trim(); if (draftCode) b.code = draftCode;   // بنكمّل المسودة نفسها
+    b.accept_pay_terms = true; b.terms_version = 'PAY-TERMS-v1';   // TERMS-ACCEPT-RECORD-V1: مفيش إرسال من غير الشيك بوكس (الزر مقفول قبله)
     {   // 2026-12-07 (محمد): النوع اللي العميل كتبه في «أخرى» بيتحفظ زي أي نوع
       const cv = String((w.cargo && w.cargo.value) || '').trim();
       if (cv && cargoSel.has('__other')) { try { await api('portal/cargo-types', { method: 'POST', body: { name: cv } }); } catch (e) {} }
@@ -13595,7 +13596,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const btns = [];
     if (step > 1) btns.push(h('button', { class: 'btn ghost', onclick: back }, 'رجوع'));
     if (step < REQ_STEPS.length) btns.push(h('button', { class: 'btn', onclick: next }, step === 1 ? 'التالي' : 'التالي'));   // 2026-12-06 (قرار 67322067): زرار الخطوة 1 اسمه «أكمل الطلب»
-    else btns.push(h('button', { class: 'btn', onclick: send }, 'ابدأ الطلب'));
+    else {   // TERMS-ACCEPT-RECORD-V1 (قرار محمد ٢٨ ديسمبر): قبول شروط الدفع إجباري قبل الإرسال
+      const acc = h('input', { type: 'checkbox', id: 'dz-pay-terms-ok', 'aria-label': 'أوافق على شروط الدفع' });
+      const sendBtn = h('button', { class: 'btn', disabled: true, onclick: send }, 'ابدأ الطلب');
+      acc.addEventListener('change', () => { sendBtn.disabled = !acc.checked; });
+      btns.push(h('label', { class: 'dz-terms-acc', for: 'dz-pay-terms-ok', style: 'display:flex;gap:6px;align-items:center;margin:0 8px;font-size:13px' },
+        acc, h('span', {}, 'أوافق على شروط الدفع — إصدار PAY-TERMS-v1 · I accept the payment terms (PAY-TERMS-v1)')));
+      btns.push(sendBtn);
+    }
     acts.replaceChildren(...btns);
     syncIns();
   };
