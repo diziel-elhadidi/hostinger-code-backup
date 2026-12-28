@@ -24,8 +24,6 @@ t.ok(billedHours === 18, 'عطلة السواق بتحسب ١٨ ساعة بلو�
 // client_price في compute بيضم c_det جوّاه (compute.js:379) — بنحاكي ده: ١٠٠ نولون + ٧٠٠ عطلة
 const _base = K.computeAll().maps.ops.get(s.op);
 // فيكستشر: نظام جديد + مبلغ عطلة معتمد (قرار محمد ٢٥ ديسمبر)
-// فيكستشر: الأعمدة دي بتتضاف في الترحيل على قاعدة موجودة؛ القاعدة الطازجة في التيست مابتمرهاش — بنضيفها هنا (تيست بس)
-for (const _c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp']) { try { D.db.exec('ALTER TABLE operations ADD COLUMN ' + _c + ' TEXT'); } catch (e) {} }
 D.db.prepare("UPDATE operations SET dwell_system='dwell_fee', dwell_fee_review=?, dwell_fee_approved_egp=? WHERE code=?").run(DW.FEE_OK, 700, s.op);
 const _b2 = K.computeAll().maps.ops.get(s.op);
 const op = Object.assign({}, _b2, { dwell_system: 'dwell_fee', c_det: 700, c_det_rate: 700, client_price: Number(_b2.client_price || 0) + 700 });
