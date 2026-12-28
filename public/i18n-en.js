@@ -18922,5 +18922,17 @@ window.I18N_EN={
   "مجموع الأعمدة {a} لا يساوي الصفوف المعروضة {b}":"Column total {a} does not match displayed rows {b}",
   "تعديل المشروع — {name}":"Edit project — {name}",
   "سُجّل الدليل على {code}":"Proof recorded on {code}",
-  "معروض {s} من {t} فاتورة • إجمالي المعروض {sum}":"Showing {s} of {t} invoices • shown total {sum}"
+  "معروض {s} من {t} فاتورة • إجمالي المعروض {sum}":"Showing {s} of {t} invoices • shown total {sum}",
+  "أسرار مخزنة نص عادي (مش مشفرة): {v}":"Secrets stored in plain text (not encrypted): {v}",
+  "أسرار من غير تصنيف: {v}":"Unclassified secrets: {v}",
+  "اتحفظ {a} طلب · اترفض {b}":"Saved {a} orders · rejected {b}",
+  "احفظ {n} صف سليم":"Save {n} valid rows",
+  "تذكير السداد — {who}":"Payment reminder — {who}",
+  "درجة {t}":"Tier {t}",
+  "الدرجات: {tiers} يوم · مستحقات: {cnt} · وصلت درجة تذكير: {hit}":"Tiers: {tiers} days · receivables: {cnt} · reached reminder tier: {hit}",
+  "اتحفظ {code}":"Saved {code}",
+  " — {v}":" — {v}",
+  "اتحفظ {n} سطر توزيع":"Saved {n} distribution rows",
+  " · {n} متخطي":" · {n} skipped",
+  "اتحفظ {n} تنبيه":"Saved {n} alerts"
 };
