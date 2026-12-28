@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93297,
+   "ui": 93305,
    "enum": 1
   },
   "counts": {
-   "total": 18899,
+   "total": 18906,
    "error": 2084,
-   "ui": 16531,
+   "ui": 16538,
    "enum": 148
   }
  },
@@ -94686,6 +94686,41 @@
   "ui.93296": {
    "ar": "· الإعدادات",
    "en": "· settings",
+   "src": "ui"
+  },
+  "ui.93298": {
+   "ar": "مش مفوترة — اطلع الفاتورة الأول، وبعدها اعتمد العجز",
+   "en": "Not invoiced — issue the invoice first, then approve the shortage",
+   "src": "ui"
+  },
+  "ui.93299": {
+   "ar": "الاسترداد المطلوب (",
+   "en": "Requested refund (",
+   "src": "ui"
+  },
+  "ui.93300": {
+   "ar": ") أكبر من المدفوع على النقلة (",
+   "en": ") is larger than the amount paid on the trip (",
+   "src": "ui"
+  },
+  "ui.93301": {
+   "ar": "الاسترداد اتعمل بالفعل على النقلة ",
+   "en": "Refund already applied on trip ",
+   "src": "ui"
+  },
+  "ui.93302": {
+   "ar": "— مفيش استرداد مرتين",
+   "en": "— no double refund",
+   "src": "ui"
+  },
+  "ui.93303": {
+   "ar": "تعذر تنفيذ الاسترداد",
+   "en": "Could not apply the refund",
+   "src": "ui"
+  },
+  "ui.93304": {
+   "ar": "اكتب رقم الشيك — إجباري للسداد بالشيك",
+   "en": "Enter the cheque number — required for cheque payment",
    "src": "ui"
   }
  }

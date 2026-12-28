@@ -18711,5 +18711,12 @@ window.I18N_EN={
   "مش موجودة — اتجربت: النقلة ":"is missing — tried: trip ",
   "· العقد ":"· contract ",
   "· العميل ":"· client ",
-  "· الإعدادات":"· settings"
+  "· الإعدادات":"· settings",
+  "مش مفوترة — اطلع الفاتورة الأول، وبعدها اعتمد العجز":"Not invoiced — issue the invoice first, then approve the shortage",
+  "الاسترداد المطلوب (":"Requested refund (",
+  ") أكبر من المدفوع على النقلة (":") is larger than the amount paid on the trip (",
+  "الاسترداد اتعمل بالفعل على النقلة ":"Refund already applied on trip ",
+  "— مفيش استرداد مرتين":"— no double refund",
+  "تعذر تنفيذ الاسترداد":"Could not apply the refund",
+  "اكتب رقم الشيك — إجباري للسداد بالشيك":"Enter the cheque number — required for cheque payment"
 };
