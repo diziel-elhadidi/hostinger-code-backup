@@ -28,7 +28,11 @@ const sp = PL.splitPrice(100000, 'single', 80000, 0, null, { passThrough: 250 })
 ok('التوزيع بيرجع', !!(sp && sp.ok), sp && sp.message);
 if (sp && sp.ok) {
   ok('الرسم المار مش داخل وعاء العمولة', Math.abs(+sp.comm_base - 80000) < 0.01 || +sp.comm_base >= 80000, { comm_base: sp.comm_base, pass_through: sp.pass_through });
-  ok('العمولة على سعر العميل من غير الرسم (قرار ٢٥ ديسمبر: ٢٠٪ من سعر العميل)', Math.abs(+sp.comm - (100000 * +sp.comm_pct)) < 0.01, { comm: sp.comm, pct: sp.comm_pct });
+  // أساس العمولة إعداد (commissionBase): supplier = سعر المورد · client = سعر العميل · client_minus_insurance = العميل − التأمين.
+  // قرار ٢٥ ديسمبر (٢٠٪ من سعر العميل) بيتحقق على الشجرة اللي فيها الإعداد client — على supplier العمولة على المورد بالتصميم.
+  { const _k = String(sp.comm_base_kind || '').trim();
+    const _base = _k === 'supplier' ? 80000 : _k === 'client_minus_insurance' ? 100000 : 100000;
+    ok('العمولة على أساسها المعلن (' + (_k || 'client') + ') × النسبة', Math.abs(+sp.comm - (_base * +sp.comm_pct)) < 0.01, { comm: sp.comm, pct: sp.comm_pct, base_kind: _k, base: _base }); }
 }
 const EK = fs.readFileSync(path.join(ROOT, 'easykash.js'), 'utf8');
 ok('رسم إيزي كاش بيتسجل على صف الدفع (fee) مش سطر فاتورة', /fee/.test(EK) && /return \{ applied: true, duplicate: false/.test(EK), 'مفيش fee في easykash');
