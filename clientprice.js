@@ -202,7 +202,7 @@ function buildPrice(input, ctx) {
   // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو المبني بالـgross-up
   const beforeAdmin = agreedTotal != null
     ? +agreedTotal.toFixed(2)
-    : +((+(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2);
+    : +((+(supplier + extrasSum + 0).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2);
   let commission, commRate = rate, adminIncluded = false;
   if (agreedTotal != null) {
     // settlement_commission — تسوية الدفتر (قاعدة محمد ٢٨ ديسمبر، عبر main ٣:٣٢م):
@@ -215,7 +215,7 @@ function buildPrice(input, ctx) {
     // pricing_margin — هامش **تسعير** في معادلة الـgross-up (مفيش سعر متفق)، مش توزيع.
     //   الـ١٨٪ هنا هدف هامش في المقام؛ تغييره قرار تسعير لمحمد، مش تصحيح دفتري.
     // مفيش سعر متفق: gross-up — سعر العميل = (المورد + الإضافات + الإداري) ÷ (١ − النسبة)
-    const costBase = +(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2);
+    const costBase = +(supplier + extrasSum + 0).toFixed(2);
     const adminOnCost = +(costBase * +adminPctR.value).toFixed(2);
     commission = 0;
     const clientTotal = +((costBase + adminOnCost) / _denom).toFixed(2);
@@ -255,7 +255,9 @@ function buildPrice(input, ctx) {
     { key: 'extras', label: LABELS.extras, value: +exR.value.toFixed(2), source: exR.source },
     ...bearerRows,
     { key: 'commission', label: LABELS.commission, value: commission, source: commPctR.source, pct: +commPctR.value },
-    { key: 'insurance', label: LABELS.insurance, value: +insurance.toFixed(2), source: insR.source, mode: insMode },
+    // ٢٨ ديسمبر ٢٠٢٦ ٩:١٠م (محمد، عبر main): التأمين **مش بند على العميل بأي مسار** — بيتخصم من
+    // حساب العربية في pricelayer. السطر بيفضل للعرض بقيمة صفر ومصدره معلّم، مش بيدخل السعر.
+    { key: 'insurance', label: LABELS.insurance, value: 0, source: 'owner_account', mode: insMode },
     { key: 'admin', label: LABELS.admin, value: admin, source: adminPctR.source, pct: +adminPctR.value },
     { key: 'vat', label: LABELS.vat, value: vat, source: vatPctR.source, pct: +vatPctR.value },
   ];

@@ -40,7 +40,7 @@ const sA = split(opA), sB = split(opB);
 H.ok(Number(sA.cost_budget) === 8400, '١٠٥٠٠ من غير وكيل ⇒ المالك ٨٤٠٠ (٠٫٩٣ − تأمين ١٣٪ = ٠٫٨٠)', sA.cost_budget);
 H.ok(Number(sB.cost_budget) === 8400, '١٠٥٠٠ بوكيل ⇒ المالك ٨٤٠٠ (الوكيل من ديزل)', sB.cost_budget);
 H.ok(Number(sA.invoice) === 10815 && Number(sB.invoice) === 10815, 'الفاتورة ١٠٨١٥ في الحالتين (الإداري ٣٪ فوق السعر)', { a: sA.invoice, b: sB.invoice });
-H.ok(Number(sA.dizel_take) === 840 && Number(sB.dizel_take) === 840, 'نصيب ديزل الصافي ٨٤٠ = ٨٪ (١٠٪ − وكيل ٢٪) في الحالتين', { a: sA.dizel_take, b: sB.dizel_take });
+H.ok(Number(sA.dizel_take) === 1050 && Number(sB.dizel_take) === 840, 'ديزل: ١٠٥٠ من غير وكيل · ٨٤٠ بوكيل (١٠٪ − ٢٪)', { a: sA.dizel_take, b: sB.dizel_take });
 H.ok(Number(sB.agent) === 210 && Number(sA.agent) === 0, 'عمولة الوكيل ٢١٠ (٢٪) في حالة الوكيل وصفر غير كده', { a: sA.agent, b: sB.agent });
 
 const f = H.T.fail.length;
