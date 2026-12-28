@@ -536,7 +536,7 @@ const fmtDate = (v) => { if (!v) return ''; const t = String(v); let d = null; i
 const fmtDT = (v) => { const d = new Date(v); return !v || Number.isNaN(d.getTime()) ? String(v || '') : `${fmtDate(v)} ${dzDigits(p2(d.getHours()) + ':' + p2(d.getMinutes()))}`; };
 const fmtCairo = (v) => { if (!v) return ''; const t = String(v).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t.split('-').reverse().join('/'); const naive = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(t) && !/(Z|[+-]\d{2}:?\d{2})$/.test(t); const d = new Date(naive ? t.replace(' ', 'T') + 'Z' : t); if (Number.isNaN(d.getTime())) return t.slice(0, 16); return new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d).replace(',', ''); };   // توقيت القاهرة dd/mm/yyyy HH:MM — أرقام لاتينية دايمًا
 const arDigits = (v) => String(v == null ? '' : v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));   // الأرقام العربية تُقرأ كأرقام عادية
-const tripTitle = (x) => (x.from_place || x.to_place) ? `${x.from_place || '؟'} ← ${x.to_place || '؟'}` : 'رحلة ' + (x.code || '');
+const tripTitle = (x) => (x.from_place || x.to_place) ? `${x.from_place || '؟'} ← ${x.to_place || '؟'}` : trf('رحلة {v1}', { v1: (x.code || '') });
 const isNum = (t) => ['number', 'money', 'pct', 'int', 'rating'].includes(t);
 function fmt(f, v) {
   if (v == null || v === '') return '';
@@ -552,8 +552,8 @@ const BASE_CUR = 'جنيه'; const curOf = (v) => v || BASE_CUR; const curSfx = 
 // UI-199: نطاق من–إلى لو فيه حد أدنى وأقصى، ومن غير رقم خالص لو مفيش سعر (نفس قاعدة pricelabel.js)
 function offerPriceLabel(r) { const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(String(v).replace(/[^\d.-]/g, '')); return Number.isFinite(x) && x > 0 ? x : null; };
   const lo = n(r && r.price_min), hi = n(r && r.price_max), one = n(r && r.price);
-  if (lo != null && hi != null) { const a = Math.min(lo, hi), b = Math.max(lo, hi); return a === b ? moneyC(a, r.currency) : 'من ' + moneyC(a, r.currency) + ' إلى ' + moneyC(b, r.currency); }
-  if (lo != null) return 'من ' + moneyC(lo, r.currency); if (hi != null) return 'حتى ' + moneyC(hi, r.currency);
+  if (lo != null && hi != null) { const a = Math.min(lo, hi), b = Math.max(lo, hi); return a === b ? moneyC(a, r.currency) : trf('من {v1} إلى {v2}', { v1: moneyC(a, r.currency), v2: moneyC(b, r.currency) }); }
+  if (lo != null) return trf('من {v1}', { v1: moneyC(lo, r.currency) }); if (hi != null) return 'حتى ' + moneyC(hi, r.currency);
   if (one != null) return moneyC(one, r.currency); return 'السعر بيوصلك بعد المراجعة'; }
 const CURK = ['c_cur', 'k_cur', 's_cur']; const inCur = (f) => f.group === 'cur' || CURK.includes(f.k);   // خانات العملة: بتتطوي في النماذج
 const isFx = (r) => !!r && [r.c_cur, r.s_cur, r.k_cur, r.currency, r.s_currency, r.comm_currency, r.cur].some(c => c && c !== BASE_CUR);
@@ -858,9 +858,9 @@ NAV_IC.myhr = ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 7v5l3 2']; NAV_IC.a
 NAV_IC.automation = ['M13 2 4 14h7l-1 8 9-12h-7z'];
 NAV_IC.features = ['M4 4h7v7H4z', 'M13 4h7v7h-7z', 'M4 13h7v7H4z', 'M13 13h7v7h-7z']; NAV_IC.agents = ['M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21a8 8 0 0 1 16 0', 'M17 14l2 2 3-3']; NAV_IC.trialbal = NAV_IC.journal; NAV_IC.income = ['M3 3v18h18', 'M7 14l4-4 3 3 5-6']; NAV_IC.balancesheet = ['M4 5h16', 'M4 5v14', 'M20 5v14', 'M4 19h16', 'M12 5v14', 'M7 9h2', 'M15 9h2']; NAV_IC.cashbook = ['M3 7h18v10H3z', 'M3 10h18', 'M7 14h4'];
 NAV_IC.pw = ['M8 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M11 12L21 2', 'M17 6l3 3', 'M14 9l2 2']; NAV_IC.logout = ['M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4', 'M16 17l5-5-5-5', 'M21 12H9'];
-function dzBkBanner() { if (/^#\/aihq/.test(location.hash || '')) { const o0 = document.getElementById('bk-alert-top'); if (o0) o0.remove(); return; } const old = document.getElementById('bk-alert-top'); if (old) old.remove(); const al = S.meta && S.meta.backup_alert; if (!al) return; const bar = h('a', { id: 'bk-alert-top', href: '#/backup', style: 'position:fixed;top:0;left:0;right:0;z-index:9999;display:block;text-align:center;padding:6px 10px;font-size:14px;text-decoration:none;color:#fff;background:' + (al.level === 'error' ? '#b3261e' : '#a15c00') }, '⚠ تنبيه: ' + al.msg + ' (اضغط للتفاصيل)'); document.body.appendChild(bar); }
+function dzBkBanner() { if (/^#\/aihq/.test(location.hash || '')) { const o0 = document.getElementById('bk-alert-top'); if (o0) o0.remove(); return; } const old = document.getElementById('bk-alert-top'); if (old) old.remove(); const al = S.meta && S.meta.backup_alert; if (!al) return; const bar = h('a', { id: 'bk-alert-top', href: '#/backup', style: 'position:fixed;top:0;left:0;right:0;z-index:9999;display:block;text-align:center;padding:6px 10px;font-size:14px;text-decoration:none;color:#fff;background:' + (al.level === 'error' ? '#b3261e' : '#a15c00') }, trf('⚠ تنبيه: {v1} (اضغط للتفاصيل)', { v1: al.msg })); document.body.appendChild(bar); }
 // بند 433: شريط أحمر ثابت لكل الموظفين وقت ما مفتاح التقارير المالية التجريبي يكون شغال (بيقفل نفسه بعد ساعة من التفعيل)
-function finKeyBanner() { const old = document.getElementById('fin-key-top'); if (old) old.remove(); const fk = S.meta && S.meta.fin_test_key; if (!fk || !fk.active) return; const mins = Math.max(0, Math.ceil((fk.remaining_seconds || 0) / 60)); const top = document.getElementById('bk-alert-top') ? '30px' : '0'; const bar = h('a', { id: 'fin-key-top', href: '#/settings', style: 'position:fixed;top:' + top + ';left:0;right:0;z-index:9999;display:block;text-align:center;padding:6px 10px;font-size:14px;text-decoration:none;color:#fff;background:#b3261e;font-weight:bold' }, '🔴 تنبيه: مفتاح التقارير المالية شغال على التيست — بيانات حقيقية مكشوفة دلوقتي. هيقفل لوحده خلال ' + mins + ' دقيقة تقريباً (اضغط للإيقاف الآن)'); document.body.appendChild(bar); }
+function finKeyBanner() { const old = document.getElementById('fin-key-top'); if (old) old.remove(); const fk = S.meta && S.meta.fin_test_key; if (!fk || !fk.active) return; const mins = Math.max(0, Math.ceil((fk.remaining_seconds || 0) / 60)); const top = document.getElementById('bk-alert-top') ? '30px' : '0'; const bar = h('a', { id: 'fin-key-top', href: '#/settings', style: 'position:fixed;top:' + top + ';left:0;right:0;z-index:9999;display:block;text-align:center;padding:6px 10px;font-size:14px;text-decoration:none;color:#fff;background:#b3261e;font-weight:bold' }, trf('🔴 تنبيه: مفتاح التقارير المالية شغال على التيست — بيانات حقيقية مكشوفة دلوقتي. هيقفل لوحده خلال {v1} دقيقة تقريباً (اضغط للإيقاف الآن)', { v1: mins })); document.body.appendChild(bar); }
 // EX-000060: شريط الأقسام الجديد (١٢ قسم في صف واحد) — بيتضاف جنب القايمة القديمة، والراوت القديم زي ما هو
 function dzSecBar() { return h('div', { class: 'dzsec-host', id: 'dzsec-host' }, (window.DZSEC && typeof DZSEC.bar === 'function') ? DZSEC.bar() : null); }
 function shell() {
@@ -1004,7 +1004,7 @@ async function devicesModal(scope) {   // PH-09-F03: أجهزتي
 function whoLines(u) {
   const pf = u.profile || {}, isG = (n) => !n || n === u.role_name || n === 'مدير النظام' || n === 'مدير'; const name = [pf.emp_name, u.name].find(n => !isG(n)) || u.username;
   const dept = pf.emp_role || (u.dept && (u.dept.name || u.dept)) || ''; const l1 = [u.username ? '@' + u.username : '', pf.employee || ''].filter(Boolean).join(' • ');
-  const detail = [pf.employee ? `الرقم الوظيفي: ${pf.employee}` : (u.is_owner ? null : 'غير مرتبط بموظف: اربطه من شاشة المستخدمين ليظهر رقمه الوظيفي'), pf.dept_no ? `داخل القسم (${dept}): رقم ${pf.dept_no} من ${pf.dept_total}` : null, pf.sys_no ? `داخل النظام: رقم ${pf.sys_no} من ${pf.sys_total}` : null, 'الدور: ' + (u.role_name || '')].filter(Boolean);
+  const detail = [pf.employee ? `الرقم الوظيفي: ${pf.employee}` : (u.is_owner ? null : 'غير مرتبط بموظف: اربطه من شاشة المستخدمين ليظهر رقمه الوظيفي'), pf.dept_no ? `داخل القسم (${dept}): رقم ${pf.dept_no} من ${pf.dept_total}` : null, pf.sys_no ? `داخل النظام: رقم ${pf.sys_no} من ${pf.sys_total}` : null, trf('الدور: {v1}', { v1: (u.role_name || '') })].filter(Boolean);
   return { name, line1: l1, role: `الوظيفة: ${pf.emp_role || 'غير محددة'} • الدور: ${u.role_name || ''}`, detail };
 }
 function avatarEl(u, size, ini) {
@@ -1312,7 +1312,7 @@ async function pageLegalDocs(main) {
           h('td', {}, a2.via || '—'),
           h('td', { dir: 'ltr' }, a2.ip || '—')));
         const tbl = h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, head), h('tbody', {}, trs)));
-        modal('مَن قبل ' + (x.kind_label || x.kind) + ' (' + rows.length + ')', rows.length ? tbl : h('p', { class: 'muted' }, 'لا يوجد قبول مسجل لهذا النوع بعد.'), [], 700);
+        modal(trf('مَن قبل {v1} ({v2})', { v1: (x.kind_label || x.kind), v2: rows.length }), rows.length ? tbl : h('p', { class: 'muted' }, 'لا يوجد قبول مسجل لهذا النوع بعد.'), [], 700);
       } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     };
 
@@ -1499,7 +1499,7 @@ async function pageShare(main) {
       let body = { op: opSel.value || '' };
       if (audSel.value) body.audience = audSel.value;
       if (withGeo) { const g = await geoNow(); if (g.error) { err.textContent = g.error; return; } body.lat = g.lat; body.lng = g.lng; body.acc = g.acc; }
-      try { const r = await api('share/start', { method: 'POST', body }); toast('بدأت المشاركة · ' + r.code + ' — ' + (r.audience_ar || r.audience)); draw(); }
+      try { const r = await api('share/start', { method: 'POST', body }); toast(trf('بدأت المشاركة · {v1} — {v2}', { v1: r.code, v2: (r.audience_ar || r.audience) })); draw(); }
       catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     };
     box.replaceChildren(h('div', { class: 'card', style: 'padding:14px' },
@@ -1531,11 +1531,11 @@ function deleteMyAccount() {
     try {
       const r = await api('account-deletion-self', { method: 'POST', body: { confirm: 'حذف' } });
       closeModal();
-      toast('سُجّل طلب حذف حسابك — التنفيذ يوم ' + String(r.due_at || '').slice(0, 10));
+      toast(trf('سُجّل طلب حذف حسابك — التنفيذ يوم {v1}', { v1: String(r.due_at || '').slice(0, 10) }));
       setTimeout(() => { try { logout(); } catch (e) {} }, 2600);
     } catch (e) {
       const d = (e && e.data) || {};
-      if (d.blocks && d.blocks.length) S._delErr.textContent = d.alternative || ('مش هنقدر ننفذ الحذف دلوقتي: ' + d.blocks.map(b => b.why + ' (' + b.n + ')').join(' · '));
+      if (d.blocks && d.blocks.length) S._delErr.textContent = d.alternative || (trf('مش هنقدر ننفذ الحذف دلوقتي: {v1}', { v1: d.blocks.map(b => b.why + ' (' + b.n + ')').join(' · ') }));
       else S._delErr.textContent = tr(e.message);
     }
   } }, 'أكّد طلب الحذف')], 560);
@@ -1554,7 +1554,7 @@ async function pageAcctDel(main) {
     try { d = await api('account-deletion/queue'); } catch (e) { box.append(h('div', { class: 'err' }, tr(e.message))); return; }
     const rows = d.rows || [];
     const act = async (path, id, msg) => {
-      try { const r = await api(path, { method: 'POST', body: id ? { id: id } : {} }); toast(msg); if (r && r.job) toast('اتفحص ' + r.job.checked + ' طلب — اتنفذ ' + r.job.executed.length + ' · تأجل ' + r.job.failed.length + ' · تم التخطي ' + r.job.skipped.length); draw(); }
+      try { const r = await api(path, { method: 'POST', body: id ? { id: id } : {} }); toast(msg); if (r && r.job) toast(trf('اتفحص {v1} طلب — اتنفذ {v2} · تأجل {v3} · تم التخطي {v4}', { v1: r.job.checked, v2: r.job.executed.length, v3: r.job.failed.length, v4: r.job.skipped.length })); draw(); }
       catch (e) { (dzSilent(e) || toast(tr(e.message))); }
     };
     const canExecRole = !!(S.meta && S.meta.user && (S.meta.user.role === 'admin' || S.meta.user.is_owner));   // قرار محمد: التنفيذ للمالك أو مدير النظام، التنفيذي بيشوف بس
@@ -1791,9 +1791,9 @@ function axleVerdict(cfg, tons) {
 function axleLine(truckCode, tons) {
   if (!truckCode) return h('div', { class: 'muted', style: 'margin:4px 0' }, 'اختار الشاحنة، وحد الحمولة القانوني هيظهر هنا من تكوين محاورها.');
   const t = (S.data.trucks || []).find(r => r.code === truckCode);
-  if (!t) return h('div', { class: 'muted', style: 'margin:4px 0' }, 'الشاحنة ' + truckCode + ' ليس في قائمة الشاحنات.');
+  if (!t) return h('div', { class: 'muted', style: 'margin:4px 0' }, trf('الشاحنة {v1} ليس في قائمة الشاحنات.', { v1: truckCode }));
   const cfg = axleCfgByCode(t.axle_config);
-  if (!cfg) return h('div', { class: 'asst-chk warn', style: 'margin:4px 0' }, 'الشاحنة ' + truckCode + ' ملهاش تكوين محاور — بتتحسب على الحد الافتراضي من الإعدادات، وده تحذير مسجّل مش رفض. ', h('a', { href: '#/trucks/' + encodeURIComponent(truckCode), style: 'font-weight:800;text-decoration:underline' }, 'اضبط تكوين المحاور من ملف الشاحنة'), '.');
+  if (!cfg) return h('div', { class: 'asst-chk warn', style: 'margin:4px 0' }, trf('الشاحنة {v1} ملهاش تكوين محاور — بتتحسب على الحد الافتراضي من الإعدادات، وده تحذير مسجّل مش رفض. ', { v1: truckCode }), h('a', { href: '#/trucks/' + encodeURIComponent(truckCode), style: 'font-weight:800;text-decoration:underline' }, 'اضبط تكوين المحاور من ملف الشاحنة'), '.');
   const _lim = cfg.effective != null ? cfg.effective : cfg.tons;
   const head = 'الحد القانوني للشاحنة ' + truckCode + ': ' + _lim + ' طن (' + cfg.code + ' — ' + (cfg.axles || []).join(' + ') + ').' + (cfg.provisional ? ' الرقم مؤقت — الصف فيه تعارض في المصدر (المطبوع ' + cfg.tons + '، ومجموع المحاور ' + cfg.sum + ').' : '');
   const v = axleVerdict(cfg, tons);
@@ -1832,10 +1832,10 @@ function disputeGuideBox(row) {
   const draw = async () => {
     body.textContent = '';
     let d; try { d = await api(url()); } catch (e) { prog.textContent = ''; body.append(h('div', { class: 'err' }, tr(e.message))); return; }
-    prog.textContent = d.progress.done + ' من ' + d.progress.total + ' خطوة · أول ٣٠ دقيقة ' + d.progress.first30_done + '/' + d.progress.first30;
+    prog.textContent = d.progress.done + trf(' من {v1} خطوة · أول ٣٠ دقيقة {v2}/{v3}', { v1: d.progress.total, v2: d.progress.first30_done, v3: d.progress.first30 });
     body.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, d.playbook.label + ' — ' + d.playbook.hint));
     if (!d.run) body.append(h('div', { class: 'bar' }, h('button', { class: 'btn sm', onclick: () => post(url('/start'), {}, 'بدأ الإجراء') }, 'ابدأ الإجراء'), h('span', { class: 'muted', style: 'font-size:12px' }, 'لحد ما يبدأ، الخطوات معروضة للمراجعة بس.')));
-    else body.append(h('div', { class: 'bar' }, h('span', { class: 'muted', style: 'font-size:12px' }, 'بدأه ' + (d.run.started_by || '—') + ' · ' + dzDmy(d.run.started_at)), h('span', { class: 'sp' }), d.run.status === 'جارية' ? h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('ملاحظة الإقفال (اختياري)'); if (n === null) return; post(url('/close'), { note: n }, 'اتقفل الإجراء'); } }, 'اقفل الإجراء') : h('span', { class: 'badge' }, 'مقفول ' + dzDmy(d.run.closed_at))));
+    else body.append(h('div', { class: 'bar' }, h('span', { class: 'muted', style: 'font-size:12px' }, trf('بدأه {v1} · {v2}', { v1: (d.run.started_by || '—'), v2: dzDmy(d.run.started_at) })), h('span', { class: 'sp' }), d.run.status === 'جارية' ? h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('ملاحظة الإقفال (اختياري)'); if (n === null) return; post(url('/close'), { note: n }, 'اتقفل الإجراء'); } }, 'اقفل الإجراء') : h('span', { class: 'badge' }, 'مقفول ' + dzDmy(d.run.closed_at))));
     for (const ph of ['أول ٥ دقائق', '٥–١٥ دقيقة', '١٥–٣٠ دقيقة', 'بعد ٣٠ دقيقة']) {
       const list = d.steps.filter((s) => s.phase === ph); if (!list.length) continue;
       body.append(h('div', { style: 'font-weight:700;margin:10px 0 4px;font-size:13px' }, ph));

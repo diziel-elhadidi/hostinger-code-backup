@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93707,
+   "ui": 93722,
    "enum": 1
   },
   "counts": {
-   "total": 19309,
+   "total": 19324,
    "error": 2084,
-   "ui": 16941,
+   "ui": 16956,
    "enum": 148
   }
  },
@@ -96736,6 +96736,81 @@
   "ui.93706": {
    "ar": " · عند: {v}",
    "en": " · at: {v}",
+   "src": "ui"
+  },
+  "ui.93707": {
+   "ar": "رحلة {v1}",
+   "en": "Trip {v1}",
+   "src": "ui"
+  },
+  "ui.93708": {
+   "ar": "من {v1} إلى {v2}",
+   "en": "From {v1} to {v2}",
+   "src": "ui"
+  },
+  "ui.93709": {
+   "ar": "من {v1}",
+   "en": "From {v1}",
+   "src": "ui"
+  },
+  "ui.93710": {
+   "ar": "⚠ تنبيه: {v1} (اضغط للتفاصيل)",
+   "en": "⚠ Alert: {v1} (tap for details)",
+   "src": "ui"
+  },
+  "ui.93711": {
+   "ar": "🔴 تنبيه: مفتاح التقارير المالية شغال على التيست — بيانات حقيقية مكشوفة دلوقتي. هيقفل لوحده خلال {v1} دقيقة تقريباً (اضغط للإيقاف الآن)",
+   "en": "🔴 Alert: the finance reports switch is running on test — real data is exposed right now. It will lock itself in about {v1} minutes (tap to stop now)",
+   "src": "ui"
+  },
+  "ui.93712": {
+   "ar": "الدور: {v1}",
+   "en": "Role: {v1}",
+   "src": "ui"
+  },
+  "ui.93713": {
+   "ar": "مَن قبل {v1} ({v2})",
+   "en": "Accepted by {v1} ({v2})",
+   "src": "ui"
+  },
+  "ui.93714": {
+   "ar": "بدأت المشاركة · {v1} — {v2}",
+   "en": "Sharing started · {v1} — {v2}",
+   "src": "ui"
+  },
+  "ui.93715": {
+   "ar": "سُجّل طلب حذف حسابك — التنفيذ يوم {v1}",
+   "en": "Your account deletion request is recorded — it runs on {v1}",
+   "src": "ui"
+  },
+  "ui.93716": {
+   "ar": "مش هنقدر ننفذ الحذف دلوقتي: {v1}",
+   "en": "We can't run the deletion right now: {v1}",
+   "src": "ui"
+  },
+  "ui.93717": {
+   "ar": "اتفحص {v1} طلب — اتنفذ {v2} · تأجل {v3} · تم التخطي {v4}",
+   "en": "Checked {v1} requests — executed {v2} · deferred {v3} · skipped {v4}",
+   "src": "ui"
+  },
+  "ui.93718": {
+   "ar": "الشاحنة {v1} ليس في قائمة الشاحنات.",
+   "en": "Truck {v1} is not in the truck list.",
+   "src": "ui"
+  },
+  "ui.93719": {
+   "ar": "الشاحنة {v1} ملهاش تكوين محاور — بتتحسب على الحد الافتراضي من الإعدادات، وده تحذير مسجّل مش رفض. ",
+   "en": "Truck {v1} has no axle configuration — it is calculated on the default limit from settings; this is a logged warning, not a rejection. ",
+   "src": "ui"
+  },
+  "ui.93720": {
+   "ar": " من {v1} خطوة · أول ٣٠ دقيقة {v2}/{v3}",
+   "en": " · step {v1} · first 30 minutes {v2}/{v3}",
+   "src": "ui"
+  },
+  "ui.93721": {
+   "ar": "بدأه {v1} · {v2}",
+   "en": "Started by {v1} · {v2}",
    "src": "ui"
   }
  }
