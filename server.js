@@ -4150,6 +4150,8 @@ const SETTINGS_NOT_SAVED = [];
   // تفعيل أحداث المراحل لرحلة (أدمن)
   if (await require('./driver-stage-events').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
   if (await require('./custodyack').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
+  if (await require('./depositexempt-route').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // إعفاء الديبوزيت اليدوي (محمد ٢٨ ديسمبر ٨:٠٧م)
+  if (await require('./creditapproval-route').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // موافقة تأخير المستحقات (محمد ٢٨ ديسمبر — main ٧:٢١م و٩:٣٨م)
   if (await require('./collect').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
   if (await require('./origdocs').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;
   if (await require('./shares').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;

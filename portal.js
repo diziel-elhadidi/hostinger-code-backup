@@ -1217,6 +1217,26 @@ function oneShipment(u, code) {
     if (has) s.breakdown = [[K.calcBasis(o) ? `الكمية المحتسبة (${K.calcUnit(o)})` : 'الوزن / العدد', (cl ? o._qc : o._qs) ?? null, 'num'], ['النولون', n(cl ? (n(o.c_rate) + (o._kx ? 0 : n(o.commission_amt))) : o.s_rate)]   /* UJ-CLIENT-08: العمولة متضمّنة في نولون العميل — مفيش سطر عمولة ومفيش فجوة تتطرح */, ['بياتات', n(cl ? o.c_overnight : o.s_overnight)], [o._det_hours_hit ? `عطلات (التحميل ${+o.det_load_hours || 0} ساعة، التعتيق ${+o.det_unload_hours || 0} ساعة)` : o._det_on && (cl ? o.det_days : o.det_days_s) ? `عطلات (${cl ? o.det_days : o.det_days_s} يوم)` : 'عطلات', n(cl ? o.c_det : o.s_det)], ...(o._det_hours_hit ? (cl ? (o._det_cx || []) : (o._det_sx || [])).map(g => [`عطلات (بعملة مكان العطلة — ${g.cur})`, n(g.amt)]) : []), ['رسوم طريق', n(cl ? o.c_road : o.s_road)], ...(cl && n(o.c_div) ? [['فرق التحويلة', n(o.c_div)]] : []),   /* فرق التحويلة جوّه client_price — لازم يبان عشان البنود تجمع للإجمالي */ ...(cl && n(o.s_tip) && o.c_cur === o.s_cur ? [['إكرامية (محصّلة من العميل)', n(o.s_tip)]] : []), ['الإجمالي', cl ? K.round2(o.client_price + (o.c_cur === o.s_cur ? n(o.s_tip) : 0)) : o.supplier_price, 'sum'],
       ...(cl && o.c_vat_amt ? [['ضريبة القيمة المضافة', o.c_vat_amt]] : []), ['يخصم: عهدة', n(cl ? o.c_custody : o.s_custody)], ['يخصم: خصم مكتب', n(cl ? o.c_office : o.s_office)], ['يخصم: عجز', n(cl ? o.c_short : o.s_short)], ['القيمة النهائية', cl ? K.round2(o.cinv + (o.c_cur === o.s_cur ? n(o.s_tip) : 0)) : o.sinv, 'sum'], ...(cl || o._settled ? [['الدفعات', cl ? o.camt : o.samt], ['المتبقي', cl ? o.crem : o.srem, 'sum']] : [])].filter(r => r[2] === 'sum' || (r[1] != null && r[1] !== 0)).map(([l, v, k]) => ({ l, l_en: labelEn(l), v, k: k || '' }));
   }
+  // ٢٨ ديسمبر ٢٠٢٦ (UJ-CLIENT-08 — محمد عبر main): الإجمالي = client_price، والبنود الظاهرة لازم
+  // تجمع له بالظبط، ومفيش سطر عمولة. النولون = الإجمالي − مجموع البنود التانية، فمستحيل تبقى فيه فجوة
+  // ومستحيل العمولة تتضاف مرتين (كانت البنود ٢٤١٦٫٢٥ والإجمالي ١١٢٥، والنولون لوحده ٢٠٩١٫٢٥).
+  // بيتعامل مع الشكلين: [label, value, kind] و { l, v, k }.
+  try {
+    if (Array.isArray(s.breakdown) && s.breakdown.length) {
+      const _n2 = (v) => +v || 0;
+      const _lab = (y) => (Array.isArray(y) ? y[0] : (y && y.l)) || '';
+      const _val = (y) => (Array.isArray(y) ? y[1] : (y && y.v));
+      const _kind = (y) => (Array.isArray(y) ? y[2] : (y && y.k)) || '';
+      const _set = (y, v) => (Array.isArray(y) ? [y[0], v, y[2]] : Object.assign({}, y, { v: v }));
+      const _sumLine = s.breakdown.find((y) => _kind(y) === 'sum' || _lab(y) === 'الإجمالي');
+      const _tot = _sumLine ? _n2(_val(_sumLine)) : (x.kind === 'client' ? _n2(o.client_price) : _n2(o.supplier_price));
+      const _i = s.breakdown.findIndex((y) => _lab(y) === 'النولون');
+      if (_i >= 0 && Number.isFinite(_tot)) {
+        const _other = s.breakdown.reduce((a, y, idx) => (idx === _i || _kind(y) === 'sum' || _kind(y) === 'num') ? a : a + _n2(_val(y)), 0);
+        s.breakdown[_i] = _set(s.breakdown[_i], K.round2(_tot - _other));
+      }
+    }
+  } catch (e) { /* العرض مش بوابة فلوس — فشل التنسيق مايوقفش الشاشة */ }
   try { s.docs = docsNeed(o, x.c); } catch (e) { s.docs = { required: [], missing: [], ok: true, error: e && e.message }; }
   try { s.doc_access = require('./shipdoc').forShipment(x.c, o); } catch (e) { s.doc_access = { error: 'docs_unavailable' }; }   // 2026-12-15: رخص السواق والعربية والرقم القومي للعميل — على نقلته وبعد موافقة السواق   // المطلوب والناقص على النقلة
   try { Object.assign(s, require('./pflow').state(o.code)); } catch (e) {}

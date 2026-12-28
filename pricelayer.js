@@ -530,7 +530,12 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   //   «تبدأ من سعر العميل، تضيف عليه الإداري، بعدين تحاسب الباقي.»
   //   الإداري = admin_pct × سعر العميل **لوحده** — التأمين مابيدخلش أي وعاء (محمد وقّف قسط التأمين من الإعدادات).
   //   اللي قبل الضريبة = سعر العميل + الإداري، والتقسيم كله بيبدأ من الرقم ده.
-  const admin = +((P * r.admin_pct)).toFixed(2);
+  // ٢٨ ديسمبر ٢٠٢٦ (محمد ٩:٢٤م عبر main ١٠:٢٠م — ADMIN-BASE-SPLIT-VS-INVOICE): الإداري ٣٪ على **أجر النقل بس**،
+  // والمصروفات/الإضافات مارّة (مش عليها إداري). clientprice.js:226 كان كده من الأول، وpricelayer كان بيحسبه
+  // على السعر كله ⇒ فرق ٣٪ × الإضافات بين التقسيم والفاتورة (٤٥ جنيه على ١٬٥٠٠ إضافات).
+  // النداء اللي عارف أجر النقل بيمرره في _o.adminBase؛ من غيره (مفيش إضافات) الأساس = السعر زي ما كان.
+  const _adminBase = +((opts || {}).adminBase) > 0 ? +(+((opts || {}).adminBase)).toFixed(2) : P;
+  const admin = +((_adminBase * r.admin_pct)).toFixed(2);
   const base = +(P + admin).toFixed(2);
   // قرار محمد ٢٢ ديسمبر ٢٠٢٦: العمولة (هامش ديزل) بتتحسب على **سعر المورد**، وسعر العميل = سعر المورد + الهامش.
   // والرسوم اللي بتعدّي على العميل زي ما هي (رسم إيزي كاش + رسم البوليصة الورقية) **مش عليها عمولة**.
@@ -566,7 +571,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   let comm = _commGiven != null ? _commGiven : commPct;   // let: القسمة النهائية بتضبطه على نصيب ديزل الفعلي
   const commInPrice = true, agentInPrice = r.agent_from === 'price';   // stacking اتشال: العمولة دايمًا جوه السعر
   const numSettingPct = (k, d) => { try { const v = +((require('./db').getSettings() || {})[k]); return Number.isFinite(v) && v >= 0 ? v : d; } catch (e) { return d; } };
-  let cost_budget, dizel_take, warnBelowSupplier = null, warnMinDiesel = null, _insReservedOut = null;
+  let cost_budget, dizel_take, warnBelowSupplier = null, warnMinDiesel = null, _insReservedOut = null, agent_override = null;
   if (r.key === 'contract') {
     //     العقد = فرق لا نسبة (محمد، 2026-12-10): نصيب ديزل = رقم العقد − تكلفة المورد − الوكيل.
     // أقصى تكلفة = رقم العقد − الوكيل، والوكيل دايمًا من الفرق.
@@ -588,13 +593,51 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     const _truckByPct = +(P * _truckPct).toFixed(2);
     const _costKnown = +cost > 0 ? +(+cost).toFixed(2) : null;
     cost_budget = _costKnown != null ? _costKnown : _truckByPct;
+    // ٢٨ ديسمبر ٢٠٢٦ (محمد ٨:٥٩م): «ديزل ٧٪ · الوكيل ٣٪ · المنفّذ ٩٠٪» — النسب من الإعدادات المالية،
+    // والمنفّذ بياخد **الباقي** مش نسبة محفورة. من غير سعر مورد مسجّل:
+    //   نصيب المنفّذ = P − ديزل − وكيل (والوكيل صفر لو مفيش وكيل على النقلة).
+    //   ⇒ ١٠٥٠٠ من غير وكيل = ٩٧٦٥ · ١٠٥٠٠ بوكيل ٣٪ = ٩٤٥٠.
+    // ٢٨ ديسمبر ٢٠٢٦ ٩:٠١م (محمد عبر main): «العمولة من نسبة ديزل مش من المالك» — عمولة الوكيل
+    // بتطلع **من الـ٧٪ بتاعة ديزل**، مش من نصيب المنفّذ. ⇒ نصيب المنفّذ = P − ٧٪ في الحالتين،
+    // وديزل ٧٪ منها حصة الوكيل (٣٪) والباقي لديزل.
+    // ٢٨ ديسمبر ٢٠٢٦ ٩:٠٨م (محمد، عبر main): النموذج النهائي —
+    //   client_price = P + إداري ٣٪ · المالك = P − ٧٪ · ديزل = (P + الإداري) − المالك − الوكيل ·
+    //   التأمين **مش بند على العميل**: بيتخصم من حساب العربية (المالك).
+
     // ٢٨ ديسمبر ٢٠٢٦ (مواصفة محمد ٣:٠٧–٣:١٠م): التأمين نسبة × P في **بند محجوز لوحده** — مش على العربية ولا على ديزل.
     //   صفر في التشغيل التجريبي (insurance_pct = 0)، ولو مش متسجل بيرجع لمبلغ النقلة القديم (ins_price).
-    const _insPct = numSettingPct('insurance_pct', 0);
-    const _insReserved = _insPct > 0 ? +(_insPct * P).toFixed(2) : ins;
-    // ديزل = الباقي بعد العربية والوكيل والتأمين المحجوز
-    dizel_take = +(P - cost_budget - agent - _insReserved).toFixed(2);
-    _insReservedOut = _insReserved;
+    const _insPct = numSettingPct('insurance_pct', 0.13);   // ٢٨ ديسمبر ٩:١٠م (محمد): تأمين بضاعة ١٣٪ من حساب العربية — إعداد
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main ١٠:١٥م — الحالة (ب)): **القسط المكتوب يكسب**.
+    //   لو النقلة عليها قسط تأمين مسجّل برقم ⇒ ده اللي يتحسب (مش ١٣٪ × P) · مفيش قسط مسجّل ⇒ ١٣٪ × P.
+    //   في الحالتين التأمين بيتخصم من حساب العربية وميتضافش كبند على فاتورة العميل — سعر العميل
+    //   مايتغيّرش بسبب القسط (كان قبل كده بيتجاهل القسط المكتوب ويحسب ١٣٪ دايمًا).
+    const _insReserved = ins > 0 ? ins : +(_insPct * P).toFixed(2);
+    // ٢٨ ديسمبر ٢٠٢٦ ٩:٠٨م (محمد، عبر main): النموذج النهائي — client_price = P + إداري ٣٪ ·
+    //   المالك = P − ٧٪ · ديزل = (P + الإداري) − المالك − الوكيل · والتأمين **مش بند على العميل**:
+    //   بيتخصم من حساب العربية (المالك). مثال محمد على ١٠٬٠٠٠: عميل ١٠٬٣٠٠ · مالك ٩٬٣٠٠ · ديزل ١٬٠٠٠.
+    if (_costKnown == null) {
+      const _ownerBase = +(P - (P * (+r.comm_pct || 0))).toFixed(2);
+      cost_budget = +(_ownerBase - _insReserved).toFixed(2);
+      dizel_take = +((P + admin) - _ownerBase - agent).toFixed(2);
+      _insReservedOut = _insReserved;
+    }
+    // ديزل = الباقي بعد العربية والتأمين المحجوز (عمولة الوكيل بتتخصم من ديزل نفسه، مش من العربية)
+    // ٢٨ ديسمبر ٢٠٢٦ ٩:١٢م (محمد عبر main — الفرع (أ)): التأمين ١٣٪ × P بيتخصم من **حساب العربية**
+    // دايمًا (سعر المورد − التأمين)، وديزل = (P + الإداري) − سعر المورد − الوكيل — **قبل** التأمين.
+    // ٢٨ ديسمبر ٩:٢٣م (محمد عبر main) — فرع **سعر المورد المسجّل والسعر متفق عليه**:
+    //   سعر العميل **مايتغيّرش** · العربية بتستلم سعرها المورد كامل · التأمين ١٣٪ والعمولة ٧٪
+    //   والوكيل ٢٪ كلهم **من سعر المورد** · والفرق بين المتفق والمورد هو اللي بيتوزع (يروح لديزل).
+    //   على مورد ٤٩٬٥٠٠ وسعر متفق ٦١٬٥٠٠: تأمين ٦٬٤٣٥ · وكيل ٩٩٠ · ديزل = (٦١٥٠٠+١٨٤٥) − ٤٩٥٠٠ − ٦٤٣٥ − ٩٩٠ = ٦٬٤٢٠.
+    if (_costKnown != null) {
+      const _sup = +_costKnown;
+      cost_budget = +_sup.toFixed(2);
+      // نفس القرار على فرع سعر المورد المسجّل: القسط المكتوب يكسب، وإلا ١٣٪ × سعر المورد.
+      _insReservedOut = ins > 0 ? ins : +(0.13 * _sup).toFixed(2);
+      const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
+      dizel_take = +((P + admin) - _sup - _insReservedOut - _agentSup).toFixed(2);
+      agent_override = _agentSup;
+    }
+    if (_costKnown == null) _insReservedOut = _insReserved;
     // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين = الباقي نفسه.
     // الـ١٨٪ مابقتش أساس على مسار التسوية (تفضل في الإعدادات للـpricing_margin في الـgross-up بس).
     comm = dizel_take;
@@ -682,9 +725,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   }
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, comm_base_kind: _baseKind, comm_base_fallback: commBaseFallback, pass_through: passThrough, admin_on_top: true,
-    admin, comm, agent, dizel_take, cost_budget, warn, warn_below_supplier: warnBelowSupplier, warn_min_diesel: warnMinDiesel, insurance_reserved: _insReservedOut,
+    admin, comm, agent: (agent_override != null ? agent_override : agent), dizel_take, cost_budget, warn, warn_below_supplier: warnBelowSupplier, warn_min_diesel: warnMinDiesel, insurance_reserved: _insReservedOut,
     insurance_bearer: ins > 0 ? 'dizel' : null,
-    insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net };
+    insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net, insurance_reserved: (_insReservedOut != null ? _insReservedOut : null) };
 }
 // قسط التأمين اللي بيتخصم من سعر النقلة قبل التوزيع (قرار محمد ١٩ ديسمبر، تنفيذ ٢١ ديسمبر):
 // هو مبلغ تأمين البضاعة المحاسب به على العميل (ins_price). لو مش متسجل → صفر.
