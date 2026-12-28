@@ -21,6 +21,16 @@ const ok = (l, c, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefi
 const DIR = path.join(os.homedir(), '.dz-test-glaudit');
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test'; process.env.BOOTFP_STORE = path.join(DIR, 'bootfp.json');
+// ٢٨ ديسمبر ٢٠٢٦ (أمر main): القاعدة كانت بتتبني من قالب /tmp القديم، فالفحص الصارم كان بيبلّغ عن
+// أعمدة موجودة أصلًا في schema.sql. القالب بقى بيتولّد من schema.sql الحالي في كل ران — نفس
+// اللي بوابة ops/test-gate.sh بتعمله — فالفحص بيقيس السكيما الحقيقية مش نسخة محفوظة.
+{
+  const tpl = path.join(DIR, 'schema-template.db');
+  process.env.DZ_SCHEMA_TEMPLATE = tpl;
+  try {
+    require('node:child_process').execFileSync(process.execPath, [path.join(__dirname, '..', 'ops', 'schema-template.js'), path.join(__dirname, '..', 'schema.sql'), tpl], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (e) { console.log('WARN: توليد قالب السكيما من schema.sql فشل — ' + (e && e.message)); }
+}
 try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => { }, assert: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => false, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
 try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
 
