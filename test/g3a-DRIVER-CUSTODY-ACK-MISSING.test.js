@@ -12,7 +12,7 @@ const H = require('./_evharness').boot('g3a-drvcust');
   H.ins('drivers', { code: 'DR-DM', name: 'سواق', phone: '01099998888', status: 'نشط' });
   H.D.bump && H.D.bump();
   require('../custodyack').ensure();
-  H.D.insert('custody', { date: '2026-12-02', operation: 'OP-DM', side: 'العميل فقط', amount: 0, notes: 'سجل عهدة للفحص' }, 'test');
+  H.D.db.prepare("INSERT INTO custody(date,operation,side,amount,notes,created_at) VALUES(?,?,?,?,?,?)").run('2026-12-02','OP-DM','العميل فقط',0,'سجل عهدة للفحص',H.D.now());
   const ck = H.sess(H.user('dm_client', 'portal', { party: 'CD-DM', perms: JSON.stringify({ owner: true }) }));
   const r = await H.call('POST', '/api/portal/ops/OP-DM/custody-ack', { cookie: ck, body: { signer_name: 'محمد العميل' } });
   N.ok(r.status === 200, 'العميل أقر من شاشته', r.status + ' ' + r.body.slice(0, 160));
