@@ -12350,6 +12350,15 @@ const CTR_PAY_AR = { cash: 'نقدي', transfer: 'تحويل بنكي', credit: 
 const ptTxt = (r) => !r ? '' : r.pay_terms === 'advance' ? 'مقدم ' + (r.advance_pct || '؟') + '٪ والباقي عند التسليم' : r.pay_terms === 'on_delivery' ? 'كامل عند التسليم' : r.pay_terms === 'credit' ? 'آجل ' + (r.pay_days || r.credit_days || '؟') + ' يوم' : '';   // 2026-12-07 ميعاد الدفع
 
 const REQ_KINDS = [['single', 'نقلة واحدة', 'شحنة واحدة بسعر من الحاسبة — نفس الفورم'], ['open', 'طلبات متعددة', 'عربيات ثابتة على مسار متكرر — العمليات تسعّره، وبعدها تطلب نقلة بضغطة'], ['long', 'عقد مفتوح', 'طلب عرض بسيط: الشركة + المسار + الكميات + المدة']];
+// UI-144: تكرار طلب — بيفتح فورم طلب جديد بنفس بيانات طلب قديم (نفس مسودة الفورم، مفيش منطق جديد ومفيش حساب سعر)
+function repeatRequest(x) {
+  const d = (typeof window !== 'undefined' && window.dzRepeatDraft) ? window.dzRepeatDraft(x) : null;
+  if (!d) { toast('مش قادر أقرا الطلب ده', true); return; }
+  PORTAL.reqDraft = d;
+  PORTAL.reqKind = 'single';
+  PORTAL.reqType = '';
+  requestForm();
+}
 function startRequest() {
   PORTAL.reqKind = '';
   const box = h('div', {}, REQ_KINDS.map(([k, t, d]) => h('button', { type: 'button', class: 'btn ghost', style: 'display:block;width:100%;text-align:right;margin-bottom:8px;padding:12px', onclick: () => { closeModal(); PORTAL.reqKind = k; if (k === 'single') requestForm(); else contractForm(k); } }, h('b', {}, t), h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, d))));
@@ -13756,7 +13765,7 @@ function portalOffersIn() {
         h('div', { class: 'ship-h' }, h('b', {}, 'طلب رقم ' + x.code), h('span', { class: 'badge', style: 'background:' + (REQ7_BG[st] || '#eee') }, st)),
         h('div', { class: 'muted' }, [tripTitle(x), fmtDate(x.date), x.cargo, x.tons ? x.tons + ' طن' : '', x.trucks_needed ? trucksWord(x.trucks_needed) : ''].filter(Boolean).join(' • ')),
         clientOffers(x),
-        h('div', { class: 'dz-acts' }, h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(x.code) }, 'تفاصيل الطلب')));
+        h('div', { class: 'dz-acts' }, h('button', { type: 'button', class: 'btn ghost sm', onclick: () => repeatRequest(x) }, 'تكرار الطلب'), h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(x.code) }, 'تفاصيل الطلب')));
     }) : h('div', { class: 'panel muted' }, wait ? `نجمع لك عروضًا من الموردين (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.` : 'لا توجد عروض واردة بعد. بمجرد أن يرسل وكيل عرضاً على أحد طلباتك سيظهر هنا.')));
 }
 function ctrKindBox() {   // طلبات متعددة / عقود مفتوحة جوه «طلباتي» + المتوقع في كل نوع
@@ -13780,7 +13789,7 @@ function portalRequests() {
     h('h4', { style: 'margin:8px 0 6px' }, 'نقلة واحدة'),
     h('div', { class: 'p-list', style: 'padding-bottom:calc(96px + env(safe-area-inset-bottom))' }, R.length ? R.map(x => h('div', { class: 'ship', style: 'cursor:default' }, h('div', { class: 'ship-h' }, h('b', {}, 'طلب رقم ' + x.code), h('span', { class: 'badge', style: 'margin-inline-start:6px' }, 'نقلة واحدة'), h('span', { class: 'badge', style: 'background:' + (REQ7_BG[reqStatus7(x)] || '#eee') }, reqStatus7(x))),
       h('div', { class: 'muted' }, [((x.from_place || x.to_place) ? tripTitle(x) : ''), fmtDate(x.date), x.cargo, x.tons ? x.tons + ' طن' : '', x.trucks_needed ? trucksWord(x.trucks_needed) : '', x.trips ? `تم تنفيذ ${x.trips} رحلة` : ''].filter(Boolean).join(' • ')), x.note ? h('div', { class: 'err' }, x.note) : null,
-      'price' in x && x.price != null ? h('div', { class: 'ship-m' }, h('span', {}, 'السعر للشاحنة: ', h('b', {}, pMoney(x.price, x.currency)))) : null, x.calc ? calcChip(x.calc.terms, x.calc.unit_price, x.calc.unit, x.currency) : null, x.det ? detParty(x.det, x.currency) : null, x.market ? clientOffers(x) : null, h('div', { class: 'dz-acts' }, h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(x.code) }, x.trucks_needed && x.trucks_needed > 1 ? `عربيات الطلب (${x.trucks_needed})` : 'تفاصيل الطلب')))) : h('div', { class: 'panel muted' }, 'لا توجد طلبات بعد. اطلب رحلة جديدة وستجدها هنا.')));
+      'price' in x && x.price != null ? h('div', { class: 'ship-m' }, h('span', {}, 'السعر للشاحنة: ', h('b', {}, pMoney(x.price, x.currency)))) : null, x.calc ? calcChip(x.calc.terms, x.calc.unit_price, x.calc.unit, x.currency) : null, x.det ? detParty(x.det, x.currency) : null, x.market ? clientOffers(x) : null, h('div', { class: 'dz-acts' }, h('button', { type: 'button', class: 'btn ghost sm', onclick: () => repeatRequest(x) }, 'تكرار الطلب'), h('a', { class: 'btn ghost sm', href: '#/order/' + encodeURIComponent(x.code) }, x.trucks_needed && x.trucks_needed > 1 ? `عربيات الطلب (${x.trucks_needed})` : 'تفاصيل الطلب')))) : h('div', { class: 'panel muted' }, 'لا توجد طلبات بعد. اطلب رحلة جديدة وستجدها هنا.')));
 }
 // ---------- تطبيق المورد: طلبات عروض الأسعار ----------
 function portalQuoteForm(x) {
