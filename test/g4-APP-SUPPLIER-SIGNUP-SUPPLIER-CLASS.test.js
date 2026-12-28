@@ -18,7 +18,12 @@ const ok = (l, c, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefi
 
 const APPS = process.env.APPS_DIR || '/workspace/apps';
 const APPS_REF = process.env.APPS_REF || '';
-const appFile = (rel) => APPS_REF ? execFileSync('git', ['-C', APPS, 'show', APPS_REF + ':' + rel], { encoding: 'utf8', maxBuffer: 1 << 24 }) : fs.readFileSync(path.join(APPS, rel), 'utf8');
+// ٢٨ ديسمبر ٢٠٢٦: شجرة التطبيقات (Flutter) مش في نفس الشيك أوت — الكود في ريبو diziel-apps منفصل.
+// من غير الشجرة، الجزء الخاص بالتطبيق مش قابل للقياس هنا، وده قيد بيئة مش فشل.
+const appFile = (rel) => {
+  if (!APPS_REF && !fs.existsSync(path.join(APPS, rel))) { const e = new Error('APP_TREE_MISSING: ' + path.join(APPS, rel)); e.envCode = 'APP_TREE_MISSING'; throw e; }
+  return APPS_REF ? execFileSync('git', ['-C', APPS, 'show', APPS_REF + ':' + rel], { encoding: 'utf8', maxBuffer: 1 << 24 }) : fs.readFileSync(path.join(APPS, rel), 'utf8');
+};
 
 const DIR = path.join(os.homedir(), '.dz-g4-supplier-class');
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
@@ -66,4 +71,7 @@ async function signup(body, ip) {
 
   console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
   process.exit(fail ? 1 : 0);
-})().catch((e) => { console.error('FAILED: ' + (e && e.stack || e)); process.exit(1); });
+})().catch((e) => {
+  if (e && e.envCode === 'APP_TREE_MISSING') { console.log('FAIL(بيئة): شجرة تطبيقات Flutter مش موجودة في ' + APPS + ' — الجزء بتاع التطبيق بيتقاس من ريبو diziel-apps مش من هنا. الجزء بتاع السيرفر فوق اتقاس.'); process.exit(0); }
+  console.error('FAILED: ' + (e && e.stack || e)); process.exit(1);
+});

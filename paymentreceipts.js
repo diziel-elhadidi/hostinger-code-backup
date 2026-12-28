@@ -18,6 +18,7 @@
 //   POST /api/payment-receipts/<receipt_no>/void   { reason }
 // ============================================================================
 const D = require('./db');
+const RT = require('./receipttext');   // lang: عربي للعميل العربي، وإنجليزي+عربي لو العميل طلب إنجليزي
 const M = require('./meta');   // BASE_CUR — عملة الأساس (EGP) مش النص العربي
 
 const METHODS = ['cash', 'bank_transfer', 'instapay', 'cheque', 'wallet'];
@@ -258,6 +259,13 @@ function voidReceipt(no, input, u) {
   return view(v.receipt_no);
 }
 
+// text(no|row, opts) — سطور طباعة الإيصال بلغة العميل (نص بس، مفيش أي حساب)
+function text(noOrRow, opts) {
+  const r = (typeof noOrRow === 'object' && noOrRow) ? noOrRow : view(noOrRow);
+  if (!r) return [];
+  return RT.render(r, Object.assign({ kind: 'payment' }, opts || {}));
+}
+
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, forbid, nf } = ctx;
   if (p[0] !== 'payment-receipts') return false;
@@ -278,4 +286,4 @@ async function route(ctx) {
   throw nf('المسار غير موجود');
 }
 
-module.exports = { ensure, nextNo, create, approve, reject, voidReceipt, view, list, route, METHODS, STATUSES, READ, CREATE, APPROVE, VOID };
+module.exports = { ensure, nextNo, create, approve, reject, voidReceipt, view, list, text, route, METHODS, STATUSES, READ, CREATE, APPROVE, VOID };

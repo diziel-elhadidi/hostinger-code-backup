@@ -316,6 +316,12 @@ function migrate() {
     // BOL-FEE-PER-ORDER-OVERRIDE (٢٨ ديسمبر): تجاوز رسم البوليصة الورقية لكل نقلة فوق الإعداد العام
     { try { const oc = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
       if (!oc.includes('paper_bol_fee_override')) db.exec('ALTER TABLE operations ADD COLUMN paper_bol_fee_override REAL'); } catch (e) { } }
+    // OUT-BOL-01 (٢٨ ديسمبر ٢٠٢٦): اسم المقاول ورقم بوليصة المقاول على النقلة — إضافة بس، الافتراضي فاضي.
+    // ليه هنا كمان: نفس درس paper_bol_fee — العمود لازم يتزود في مساري الإنشاء (schema.sql + الهجرة)،
+    // وأي واحد ناقص بيرجّع العيب بصمت على القواعد القديمة.
+    { try { const oc2 = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
+      if (!oc2.includes('contractor_name')) db.exec('ALTER TABLE operations ADD COLUMN contractor_name TEXT');
+      if (!oc2.includes('contractor_bol_no')) db.exec('ALTER TABLE operations ADD COLUMN contractor_bol_no TEXT'); } catch (e) { } }
     if (!pc.includes('client_class')) { try { db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) { console.error('client_class upgrade: ' + e.message); } }
     if (!flag('client_class_done')) setFlag('client_class_done');
   }

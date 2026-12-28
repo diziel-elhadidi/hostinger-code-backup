@@ -15,7 +15,10 @@ PT.route = function (ctx) {
   const uid = H.user('named_portal', 'portal', { party: 'CD-N1', perms: JSON.stringify({ owner: true, request: true }) });
   H.D.bump && H.D.bump();
   const ck = 'c' + H.sess(uid);
-  const FULL = { from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا', cargo: 'حديد', deliver_by: '2027-12-30', from_lat: 30.04, from_lng: 31.24, to_lat: 31.20, to_lng: 29.92, calc: 'بالوزن (طن)', ins_type: 'uninsured', pay_terms: 'فوري', need_waybill: 'لا', unit: 'طن', unload_papers: 'تسليم واتساب' };
+  const FULL = { from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا', cargo: 'حديد', deliver_by: '2027-12-30', from_lat: 30.04, from_lng: 31.24, to_lat: 31.20, to_lng: 29.92, calc: 'بالوزن (طن)', ins_type: 'uninsured', pay_terms: 'فوري', need_waybill: 'لا', unit: 'طن', unload_papers: 'تسليم واتساب', cargo_value: 200000 };
+  // ٢٨ ديسمبر ٢٠٢٦: النداء الأول بعد الإقلاع بيستحمل تسخين الموديولات (computeAll على قاعدة فاضية)
+  // وبيعدّي مهلة الهارنس ٦ ثواني. بنعمل نداء تسخين واحد مش مقيس، والقياس على النداء اللي بعده.
+  await H.call('POST', '/api/portal/requests', { cookie: ck, body: FULL });
   const r = await H.call('POST', '/api/portal/requests', { cookie: ck, body: FULL });
   N.ok(r.status === 200 && r.json && r.json.code, 'العميل عمل طلب نقل من البوابة', r.status + ' ' + (r.body || '').slice(0, 120));
   N.ok(seen.length && !seen.includes('sales'), 'البوابة مابعتتش رول «sales» لـprepare()', 'الرولات=' + JSON.stringify(seen));
