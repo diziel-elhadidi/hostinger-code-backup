@@ -61,10 +61,20 @@
 - **UJ-GAP-05** — `client_pay_enabled` مقفول (`portal.js:417`) والمسار بيرمي «الدفع أونلاين غير مفعّل» (`portal.js:1641`). محتاج تفعيل المفتاح + مزوّد دفع ومفاتيحه.
 - **UJ-GAP-07** — مفيش مسار تأمين في بوابة العميل (لا قسط ولا مزوّد). `insure.js` موجود ومش موصول. محتاج مزوّد تأمين مرخّص وسعره.
 
-## الموقوف (محتاج مصدر بره الريبو)
+## مقيس على تطبيق العميل (`diziel-apps` @ `3748b43`، قراءة بس)
 
-- **CLIENT-TRUCK-TYPES-APP-CACHE** — حارس السيرفر `clienttrucktypes.js` شغال، والناقص كود التطبيق (هل بيحفظ أنواع الشاحنات على الجهاز).
-- **UI-144** — مقارنة «التطبيق فيه / الويب ناقص» محتاجة كود التطبيق نفسه.
+- **CLIENT-TRUCK-TYPES-APP-CACHE — مقفول بدليل.** مفيش كاش لأنواع الشاحنات على الجهاز:
+  كاش التطبيق عنده مفتاحين بس `diziel_cache_driver_home` و `diziel_cache_portal_home`
+  (`packages/diziel_core/lib/src/api/api_client.dart:188-191`)، وأنواع الشاحنات مش منهم.
+  القايمة بتيجي من `lists.truck_types` من السيرفر (`packages/diziel_core/lib/src/orders/order_options.dart:180,302,327`)
+  والسيرفر بينقّيها بـ`clienttrucktypes.js` قبل ما تطلع (`portal.js:905-907`). التيست: `test/g4-CLIENT-TRUCK-TYPES-APP-CACHE.test.js`.
+- **UI-145 — فجوة مثبتة، ٤ مسارات ناقصة في التطبيق:** `bols/:no/decision` · `pay/start` · `dues` · `diversion`.
+  الموجود فعلًا في `portal_service.dart`: `portal/bols` (2809) · `portal/bols/<no>/print` (2695) · `portal/reports` (2450) ·
+  `portal/projects` (2301) · `portal/contracts` (2307) · `portal/statement` (2266) · `portal/payments` (2464) · `portal/collections` (2270).
+- **UI-144 — مقارنة شاشة بشاشة:** الويب ٢٩ راوت في بوابة العميل، والتطبيق دروار بـ١٠ عناصر + كروت في الرئيسية
+  (`apps/client_app/lib/main.dart:200-265`). الموجود مؤكد: طلبات · طلب جديد · اختيار عرض · تفاصيل طلب · عروض موردين · نقلة ·
+  عقود · مشاريع · مدفوعات · حسابي · فريق · مستندات · بوالص+طباعة · أسطول. الخدمة موجودة والشاشة مش مؤكدة:
+  car-entries · fuel · truckexp · plans · credit-ack. مش لاقي: agents · guide · medrive · pay · dues · diversion · قرار البوليصة.
 
 ## ملاحظات تنفيذ
 
