@@ -30,6 +30,46 @@
     return kinds.map((k) => ({ kind: k, optional: opt.includes(k), doc: byKind.get(k) || null }));
   }
 
+  // ----- طابور مستندات الأطراف: المالك والسواق (PARTY-DOCS — قرار محمد ٢٨ ديسمبر ٢٠٢٦) -----
+  // الرفض بيطلب سبب إجباري، والمنتهي مايتعتمدش، والمرفوض بيفضل ظاهر لصاحبه بسببه.
+  window.partyDocsPanel = function () {
+    const box = h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 6px' }, 'مستندات الأطراف'), h('div', { class: 'muted' }, 'جاري التحميل…'));
+    const openDoc = (d) => {
+      const note = h('input', { class: 'dlg-in', placeholder: 'سبب الرفض (إجباري)' }), er = h('div', { class: 'err' });
+      const act = (ok) => async () => {
+        if (!ok && String(note.value || '').trim().length < 5) { er.textContent = 'سبب الرفض إجباري (٥ حروف على الأقل)'; return; }
+        try { await api('party-docs/' + d.id + '/decide', { method: 'POST', body: { ok: ok, reason: note.value } }); closeModal(); toast(ok ? 'تم الاعتماد' : 'تم الرفض بالسبب'); draw(); }
+        catch (e) { er.textContent = e.message; }
+      };
+      modal((d.kind || 'مستند') + ' • ' + d.ref_code, h('div', {},
+        d.expired ? h('div', { class: 'err' }, 'المستند منتهي الصلاحية — مينفعش يتعتمد. ارفع نسخة سارية.') : null,
+        h('p', {}, h('a', { href: '/api/attachments/' + d.id + '/file', target: '_blank', rel: 'noopener' }, d.name || 'الملف')),
+        note, er),
+      [h('button', { class: 'btn go', onclick: act(true) }, 'اعتماد'), h('button', { class: 'btn danger', onclick: act(false) }, 'رفض')], 480);
+    };
+    const draw = async () => {
+      let r; try { r = await api('party-docs/queue'); }
+      catch (e) { box.replaceChildren(h('h3', { style: 'margin:0 0 6px' }, 'مستندات الأطراف'), h('p', { class: 'err' }, e.message)); return; }
+      const rows = r.docs || [];
+      const trs = rows.map((d) => h('tr', {},
+        h('td', {}, d.kind || '—'),
+        h('td', {}, (d.entity === 'drivers' ? 'سواق: ' : 'عربية: ') + (d.ref_code || '')),
+        h('td', {}, h('a', { href: '/api/attachments/' + d.id + '/file', target: '_blank', rel: 'noopener' }, d.name || 'الملف')),
+        h('td', {}, d.by || ''), h('td', {}, d.at || ''),
+        h('td', {}, d.expired ? badge('منتهي', '#F8D7DA') : badge('مستني اعتماد', '#FFE699')),
+        h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => openDoc(d) }, 'فتح'))));
+      box.replaceChildren(
+        h('h3', { style: 'margin:0 0 6px' }, 'مستندات الأطراف — مستنية اعتماد (' + rows.length + ')'),
+        rows.length
+          ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+            h('thead', {}, h('tr', {}, ['النوع', 'صاحب المستند', 'الملف', 'مين رفعه', 'الوقت', 'الحالة', ''].map((x) => h('th', {}, x)))),
+            h('tbody', {}, trs)))
+          : h('p', { class: 'muted' }, 'مفيش مستندات أطراف مستنية اعتماد.'));
+    };
+    draw();
+    return box;
+  };
+
   // ----- للسواق -----
   window.drvDocsPanel = function () {
     const box = h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 6px' }, 'مستنداتي'), h('div', { class: 'muted' }, 'جاري التحميل…'));
@@ -78,5 +118,7 @@
     q.oninput = draw; flt.onchange = draw;
     main.replaceChildren(h('h2', {}, 'مستندات السواقين'), h('p', { class: 'muted' }, 'هذه المستندات مطلوبة من كل السائقين لكنها اختيارية الآن. الأصفر: قارب على الانتهاء (خلال ' + r.alert_days + ' يوم). الأحمر: منتهي.'), h('div', { class: 'row', style: 'display:flex;gap:8px;margin:8px 0' }, q, flt), body);
     draw();
+    // PARTY-DOCS: طابور مستندات المالك والسواق فوق جدول السواقين
+    try { main.insertBefore(window.partyDocsPanel(), main.children[1] || null); } catch (e) {}
   };
 })();
