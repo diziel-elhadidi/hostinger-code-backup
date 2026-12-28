@@ -4228,6 +4228,25 @@ const SETTINGS_NOT_SAVED = [];
   // ---- العطلات: الأوبريشن يسجل أيام الانتظار في التحميل والتعتيق، ومدير التشغيل (أو الإدارة) يعتمد. بعد الاعتماد تدخل حساب العميل والمورد ----
   //   POST /api/operations/<code>/detention            { load_days, unload_days, note }  أو  { load_hours, unload_hours, note } (بالساعات، لازم det_kind على النقلة)
   //   POST /api/operations/<code>/detention/approve    |  /reject { note }
+  // BOL-FEE-PER-ORDER-OVERRIDE (بند 2649، ٢٨ ديسمبر — فك تجميد على المسار ده بس بأمر main):
+  //   تجاوز رسم البوليصة الورقية لكل نقلة فوق الإعداد العام. صفر/فاضي = الإعداد العام (مش مجانًا).
+  //   داخلي: مبيظهرش في أي رد بيشوفه العميل. صلاحية المالك/المالية، وتدقيق بالقيمة القديمة والجديدة والسبب.
+  if (p[0] === 'operations' && p[1] && p[2] === 'bol-fee' && method === 'POST') {
+    const c = K.computeAll(); const o = c.maps.ops.get(p[1]);
+    if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة');
+    let _boss = false; try { _boss = require('./scope').moneyBoss(u); } catch (e) { _boss = false; }
+    if (!(_boss || ['admin', 'executive', 'accountant', 'fin_mgr', 'fin_manager'].includes(u.role))) throw forbid('تعديل رسم البوليصة للمالك أو المالية');
+    const b = await readBody(req);
+    const raw = (b.fee == null || b.fee === '') ? null : Number(b.fee);
+    if (raw != null && (!Number.isFinite(raw) || raw < 0 || raw > 100000)) throw bad('قيمة رسم البوليصة غير صحيحة');
+    const why = String(b.reason || '').trim().slice(0, 300);
+    if (raw != null && raw > 0 && why.length < 3) throw bad('اكتب سبب تجاوز رسم البوليصة');
+    const before = (o.paper_bol_fee_override == null || o.paper_bol_fee_override === '') ? null : Number(o.paper_bol_fee_override);
+    const after = (raw != null && raw > 0) ? raw : null;
+    D.update('operations', o.code, { paper_bol_fee_override: after }, u.username);
+    D.audit(u.username, 'bol_fee_override', 'operations', o.code, { before: before, after: after, reason: why || null });
+    return send(res, 200, { ok: true, paper_bol_fee_override: after, fallback_to_settings: after == null });
+  }
   if (p[0] === 'operations' && p[1] && p[2] === 'detention' && method === 'POST') {
     const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة'); const b = await readBody(req); const who = u.name || u.username; const boss = SC.canApprove(u, 'operations', o);
     if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} ما زالت تنتظر موافقة الإدارة`); if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`); if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);
