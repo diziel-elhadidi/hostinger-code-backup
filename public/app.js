@@ -727,14 +727,14 @@ async function loginByEmailCode() {
   const email = await askText('اكتب بريدك الإلكتروني المسجّل عندنا — هيوصلك كود من ٦ أرقام.', '', { ok: 'ابعت الكود' });
   if (email === null) return;
   const em = String(email || '').trim();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast('اكتب بريدًا صحيحًا', true); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast(tr('اكتب بريدًا صحيحًا'), true); return; }
   try { await api('auth/otp/send', { method: 'POST', body: { email: em } }); }
   catch (e) { toast(tr(e.message), true); return; }
   const code = await askCode('اكتب الكود اللي وصلك على الإيميل (صالح ٥ دقايق)', 'دخول', async () => { await api('auth/otp/send', { method: 'POST', body: { email: em } }); });
   if (code === null) return;
   try {
     await api('auth/otp/verify', { method: 'POST', body: { email: em, code: String(code || '').trim() } });
-    toast('تم الدخول');
+    toast(tr('تم الدخول'));
     await boot();
   } catch (e) { toast(tr(e.message), true); }
 }
