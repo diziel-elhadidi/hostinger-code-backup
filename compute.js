@@ -386,6 +386,15 @@ function computeAll(opts) {
       o.s_det = hasS ? (o._det_on ? round2(sum(dgS.filter(g => g.cur === sc0), g => g.amt)) : 0) : null; o._det_sx = o._det_on ? dgS.filter(g => g.cur !== sc0) : [];   // العطلة بعملة المكان: الذي بعملة غير عملة النقلة بند مستقل بعملتها
       o.c_det = hasC ? (o._det_on ? round2(sum(dgC.filter(g => g.cur === cc0), g => g.amt)) : 0) : null; o._det_cx = o._det_on ? dgC.filter(g => g.cur !== cc0) : []; o._det_gc = dgC; }   // بالساعات: المبلغين من المتثبّت وقت الاعتماد
     else { o.c_det = hasC ? (o._det_on ? mul(dd.total, o.c_det_rate) : 0) : null; o.s_det = hasS ? (o._det_on ? mul(ds.total, o.s_det_rate) : 0) : null; }
+    // DWELL-SINGLE-SOURCE — قرار محمد ٢٨ ديسمبر ٢٠٢٦ (٧:٤٧م، عبر main): شاشة العطلة (dwell_fee)
+    // هي المعتمد، والقديم c_det المكتوب بإيد بيتشال — **بس** لما فيه سطر عطلة معتمد فعلاً للنقلة دي.
+    // ممنوع يتحسبوا الاتنين. ولو مفيش معتمد على الشاشة، c_det بيفضل زي ما هو وبيتعلم للمراجعة
+    // (dwell_no_approved_screen) — عشان ما نضيّعش مبلغ نقلة لسه مااتعتمدتش.
+    if (String(o.dwell_system || '') === 'dwell_fee' && N(o.c_det) > 0) {
+      const _dwellOk = String(o.dwell_fee_review || '') === 'معتمد' && N(o.dwell_fee_approved_egp) > 0;
+      if (_dwellOk) { o.c_det_legacy = round2(N(o.c_det)); o.c_det = 0; o.dwell_single_source = 'dwell_fee'; }
+      else { o.dwell_no_approved_screen = true; }
+    }
     o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div)) : null;
     // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): «سعر المورد وعمولتنا وكل الإضافات».
     //   سعر العميل بقى من الدالة الواحدة clientprice — و`c_rate` fallback للقراءة فقط لنقلة قديمة من غير مكوّنات.
