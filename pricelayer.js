@@ -65,15 +65,16 @@ function settingsAdminPct() {
 // COMMISSION-SETTINGS (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦):
 //   «نسيبها افتراضي رقم ونعدله من الإعدادات» — العمولة بقت إعدادين في شاشة الإعدادات المالية (المالك فقط):
 //   settings.commission_pct (النسبة الافتراضية) و settings.commission_base (الأساس).
-//   الأساس: 'client' (سعر العميل — السلوك الحالي) · 'client_minus_insurance' (سعر العميل − التأمين) · 'supplier' (سعر المورد).
-//   الافتراضي 'client' = صفر تغيير في أي رقم لحد ما المالك يختار أساس تاني بنفسه.
+//   الأساس: 'supplier' (سعر المورد — قرار محمد ٢٨ ديسمبر عبر main: العمولة سطر جوه بناء سعر العميل ومحسوبة على سعر المورد)
+//   · 'client' (سعر العميل — السلوك القديم) · 'client_minus_insurance' (سعر العميل − التأمين).
+//   الافتراضي بقى 'supplier' بأمر محمد، ولسه بيتغيّر من شاشة الإعدادات أو على نقلة واحدة.
 const COMMISSION_BASES = ['client', 'client_minus_insurance', 'supplier'];
 function commissionBaseCfg() {
   try {
     const v = String((D.getSettings() || {}).commission_base || '').trim();
     if (COMMISSION_BASES.includes(v)) return v;
   } catch (e) { /* الافتراضي */ }
-  return 'client';
+  return 'supplier';   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): الافتراضي سعر المورد
 }
 // نسبة العمولة الافتراضية من إعداد المالك — null = مش متسجلة (نرجع لسلسلة الحالة/الافتراضي زي ما كانت)
 function settingsCommissionPct() {
