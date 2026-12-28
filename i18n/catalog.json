@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93601,
+   "ui": 93611,
    "enum": 1
   },
   "counts": {
-   "total": 19203,
+   "total": 19213,
    "error": 2084,
-   "ui": 16835,
+   "ui": 16845,
    "enum": 148
   }
  },
@@ -96206,6 +96206,56 @@
   "ui.93600": {
    "ar": "بيرفع المستند {i}/{n}…",
    "en": "Uploading document {i}/{n}…",
+   "src": "ui"
+  },
+  "ui.93601": {
+   "ar": "فيه {n} دفعة معلّقة تحتاج مراجعة",
+   "en": "{n} pending payment needs review",
+   "src": "ui"
+  },
+  "ui.93602": {
+   "ar": "فيه {n} دفعات معلّقة تحتاج مراجعة",
+   "en": "{n} pending payments need review",
+   "src": "ui"
+  },
+  "ui.93603": {
+   "ar": "صنف جديد — {wh}",
+   "en": "New item — {wh}",
+   "src": "ui"
+  },
+  "ui.93604": {
+   "ar": "تنبيه: {item} وصل حد إعادة الطلب (الرصيد {stock})",
+   "en": "Alert: {item} reached its reorder point (balance {stock})",
+   "src": "ui"
+  },
+  "ui.93605": {
+   "ar": "الرصيد الحالي: {stock} {unit}",
+   "en": "Current balance: {stock} {unit}",
+   "src": "ui"
+  },
+  "ui.93606": {
+   "ar": "أكده {who}",
+   "en": "Confirmed by {who}",
+   "src": "ui"
+  },
+  "ui.93607": {
+   "ar": "سُجّلت التعبئة {code} واحتُسبت مصروفاً على الشاحنة",
+   "en": "Fill {code} recorded and charged as a truck expense",
+   "src": "ui"
+  },
+  "ui.93608": {
+   "ar": "مصروف {v}",
+   "en": "Expense {v}",
+   "src": "ui"
+  },
+  "ui.93609": {
+   "ar": "تعذر قراءة الحالة: {err}",
+   "en": "Could not read the status: {err}",
+   "src": "ui"
+  },
+  "ui.93610": {
+   "ar": "✔ تم إنشاء النسخة: {v}",
+   "en": "✔ Backup created: {v}",
    "src": "ui"
   }
  }

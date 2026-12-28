@@ -19031,7 +19031,7 @@ async function payReviewBanner() {
     if (!box || box.querySelector('.payrev-banner')) return;
     const j = await payReviewData(); if (!j) return;
     const el = h('div', { class: 'asst-chk warn payrev-banner', style: 'cursor:pointer;margin:0 0 10px' },
-      h('span', {}, 'فيه ' + j.count + (j.count === 1 ? ' دفعة معلّقة' : ' دفعات معلّقة') + ' تحتاج مراجعة'),
+      h('span', {}, j.count === 1 ? trf('فيه {n} دفعة معلّقة تحتاج مراجعة', { n: j.count }) : trf('فيه {n} دفعات معلّقة تحتاج مراجعة', { n: j.count })),
       h('span', { class: 'muted' }, 'اضغط لعرض التفاصيل'));
     el.onclick = () => payReviewOpen(j.rows);
     box.prepend(el);
@@ -19122,7 +19122,7 @@ async function portalParts() {
       try { await api('parts/items', { method: 'POST', body: { warehouse_id: whId, code: code.value.trim(), name: name.value.trim(), unit: unit.value.trim(), min_qty: min.value, reorder_qty: reo.value } }); closeModal(); reload(); }
       catch (e) { er.textContent = e.message; }
     };
-    modal('صنف جديد — ' + (wh && wh.name || ''), h('div', { class: 'grid' },
+    modal(trf('صنف جديد — {wh}', { wh: (wh && wh.name || '') }), h('div', { class: 'grid' },
       h('div', { class: 'field' }, h('label', {}, 'كود الصنف *'), code),
       h('div', { class: 'field' }, h('label', {}, 'اسم الصنف *'), name),
       h('div', { class: 'field' }, h('label', {}, 'الوحدة'), unit),
@@ -19142,7 +19142,7 @@ async function portalParts() {
       try {
         const body = kind === 'out' ? { warehouse_id: whId, item: row.code, qty: qty.value, truck: truck.value.trim(), note: nt.value } : { warehouse_id: whId, item: row.code, qty: qty.value, unit_cost: cost.value, note: nt.value };
         const r = await api('parts/' + (kind === 'out' ? 'issue' : 'receive'), { method: 'POST', body });
-        if (r && r.below_min) toast('تنبيه: ' + row.name + ' وصل حد إعادة الطلب (الرصيد ' + r.stock + ')', true);
+        if (r && r.below_min) toast(trf('تنبيه: {item} وصل حد إعادة الطلب (الرصيد {stock})', { item: row.name, stock: r.stock }), true);
         closeModal(); reload();
       } catch (e) { er.textContent = e.message; }
     };
@@ -19150,7 +19150,7 @@ async function portalParts() {
       h('div', { class: 'field' }, h('label', {}, 'الكمية *'), qty),
       kind === 'out' ? h('div', { class: 'field' }, h('label', {}, 'العربية'), truck) : h('div', { class: 'field' }, h('label', {}, 'تكلفة الوحدة'), cost),
       h('div', { class: 'field full' }, h('label', {}, 'ملاحظة'), nt),
-      h('small', { class: 'muted full' }, 'الرصيد الحالي: ' + row.stock + ' ' + (row.unit || '')), er),
+      h('small', { class: 'muted full' }, trf('الرصيد الحالي: {stock} {unit}', { stock: row.stock, unit: (row.unit || '') })), er),
       [h('button', { class: 'btn', onclick: go }, kind === 'out' ? 'صرف' : 'توريد')], 600);
   };
 
@@ -19202,7 +19202,7 @@ async function portalFuel() {
         h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'آخر الشحنات'),
           (F.topups || []).length ? h('div', { class: 'p-list' }, (F.topups || []).map(t => h('div', { class: 'ship', style: 'cursor:default' },
             h('div', { class: 'ship-h' }, h('b', {}, num(t.amount) + ' ج.م'), h('span', { class: 'muted' }, t.date ? fmtDate(t.date) : '')),
-            h('div', { class: 'muted' }, [t.method, t.ref, t.confirmed_by ? 'أكده ' + t.confirmed_by : ''].filter(Boolean).join(' • ')))))
+            h('div', { class: 'muted' }, [t.method, t.ref, t.confirmed_by ? trf('أكده {who}', { who: t.confirmed_by }) : ''].filter(Boolean).join(' • ')))))
             : h('p', { class: 'muted' }, 'لم يُسجَّل أي شحن بعد.')));
     }
 
@@ -19278,14 +19278,14 @@ async function portalFuel() {
             const fi = fFile.querySelector('input[type=file]'); const f5 = fi && fi.files && fi.files[0];
             if (f5) { body.name = f5.name; body.data = await new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(',')[1] || ''); rd.onerror = () => no(new Error('تعذرت قراءة الملف')); rd.readAsDataURL(f5); }); }
             const r = await api('portal/fuel/fills', { method: 'POST', body });
-            toast('سُجّلت التعبئة ' + (r.code || '') + ' واحتُسبت مصروفاً على الشاحنة');
+            toast(trf('سُجّلت التعبئة {code} واحتُسبت مصروفاً على الشاحنة', { code: (r.code || '') }));
             PORTAL.home = null; await portalRoute();
           } catch (e) { fErr.textContent = tr(e.message); }
         } }, 'سجّل التعبئة'))),
       h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'آخر التعبئات'),
         (F.fills || []).length ? h('div', { class: 'p-list' }, (F.fills || []).map(x => h('div', { class: 'ship', style: 'cursor:default' },
           h('div', { class: 'ship-h' }, h('b', {}, (x.truck || '') + ' — ' + num(x.liters) + ' لتر'), chip(num(x.total) + ' ج.م')),
-          h('div', { class: 'muted' }, [x.date ? fmtDate(x.date) : '', x.station || '', x.off_network ? 'بره الشبكة' : '', x.expense ? 'مصروف ' + x.expense : ''].filter(Boolean).join(' • ')))))
+          h('div', { class: 'muted' }, [x.date ? fmtDate(x.date) : '', x.station || '', x.off_network ? 'بره الشبكة' : '', x.expense ? trf('مصروف {v}', { v: x.expense }) : ''].filter(Boolean).join(' • ')))))
           : h('p', { class: 'muted' }, 'لا توجد تعبئات مسجلة بعد.')));
     }
 
@@ -19353,13 +19353,13 @@ async function portalFuel() {
         line('فحص السلامة (integrity_check)', v.integrity || '—'); line('عدد الجداول', v.tables == null ? '—' : v.tables);
         line('عدد الصفوف (الجداول الرئيسية)', s.counts ? Object.entries(s.counts).map(([k, x]) => k + '=' + x).join(' · ') : '—');
         line('عدد النسخ المحفوظة', s.files_count == null ? '—' : s.files_count);
-      } catch (e) { stat.textContent = 'تعذر قراءة الحالة: ' + e.message; }
+      } catch (e) { stat.textContent = trf('تعذر قراءة الحالة: {err}', { err: e.message }); }
     }
     btn.addEventListener('click', async () => {
       btn.disabled = true; const t0 = btn.textContent; btn.textContent = 'جارٍ أخذ النسخة…'; out.textContent = '';
       try {
         const r = await api('backup-x/now', { action: 'now' }); const c = r.created || {}, v = r.verify || {};
-        out.append(H('div', { style: 'color:#0b6b2f;font-weight:700' }, '✔ تم إنشاء النسخة: ' + (c.name || '')));
+        out.append(H('div', { style: 'color:#0b6b2f;font-weight:700' }, trf('✔ تم إنشاء النسخة: {v}', { v: (c.name || '') })));
         out.append(H('div', { style: 'font-size:13px;direction:ltr;text-align:start' }, 'bytes: ' + (c.bytes || '') + ' · sha256: ' + (c.sha || '')));
         out.append(H('div', { style: 'font-size:13px' }, 'فحص السلامة: ' + (v.integrity || '—') + ' · عدد الجداول: ' + (v.tables == null ? '—' : v.tables)));
       } catch (e) { out.append(H('div', { style: 'background:#b3261e;color:#fff;padding:8px;border-radius:8px' }, '✖ فشلت النسخة: ' + e.message)); }
@@ -19697,7 +19697,7 @@ async function pageParts(main) {
         const r = await post(kind === 'out' ? 'parts/issue' : 'parts/receive',
           kind === 'out' ? { item: row.code, qty: qty.value, truck: truck.value, operation: op.value, note: nt.value }
             : { item: row.code, qty: qty.value, unit_cost: cost.value, note: nt.value }, kind === 'out' ? 'اتصرف' : 'اتورد');
-        if (r && r.below_min) toast('تنبيه: ' + row.name + ' وصل حد إعادة الطلب (الرصيد ' + r.stock + ')', true);
+        if (r && r.below_min) toast(trf('تنبيه: {item} وصل حد إعادة الطلب (الرصيد {stock})', { item: row.name, stock: r.stock }), true);
         closeModal(); pageParts(main);
       } catch (e) { er.textContent = tr(e.message); }
     };
@@ -19706,7 +19706,7 @@ async function pageParts(main) {
       kind === 'out' ? h('div', { class: 'field' }, h('label', {}, 'العربية'), truck) : h('div', { class: 'field' }, h('label', {}, 'تكلفة الوحدة'), cost),
       kind === 'out' ? h('div', { class: 'field' }, h('label', {}, 'النقلة'), op) : null,
       h('div', { class: 'field full' }, h('label', {}, 'ملاحظة'), nt),
-      h('small', { class: 'muted full' }, 'الرصيد الحالي: ' + row.stock + ' ' + (row.unit || '') + '. الرصيد بيتحسب من الحركات بس، مفيش رصيد بيتكتب بإيد.'), er),
+      h('small', { class: 'muted full' }, trf('الرصيد الحالي: {stock} {unit}', { stock: row.stock, unit: (row.unit || '') }) + '. الرصيد بيتحسب من الحركات بس، مفيش رصيد بيتكتب بإيد.'), er),
       [h('button', { class: 'btn', onclick: go }, kind === 'out' ? 'صرف' : 'توريد')], 640);
   };
   const moves = async (row) => {
