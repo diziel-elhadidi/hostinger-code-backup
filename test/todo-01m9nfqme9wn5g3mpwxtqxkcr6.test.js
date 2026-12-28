@@ -56,7 +56,7 @@ const CH = { 'x-app-area': 'client' };
   const r3 = await H.call('GET', '/api/portal/requests/OF-IN', { cookie: ckClient, headers: CH });
   ok(r3.status === 200, '٤) العميل بيفتح طلبه', r3.status + ' ' + String(r3.body).slice(0, 160));
   const j3 = r3.json || {};
-  ok(j3.indicative && Number(j3.indicative.price) === 13000, '٤) وبيشوف السعر الاسترشادي', JSON.stringify(j3.indicative));
+  ok(j3.indicative && Number(j3.indicative.price) === 13000, '٤) وبيشوف السعر الاسترشادي', JSON.stringify(j3.indicative) + ' | keys=' + Object.keys(j3).length + ' | status=' + j3.status);
 
   // ٥) العميل مايعدّلش: الدور مرفوض
   const r4 = await H.call('POST', '/api/offers/OF-IN/indicative', { cookie: ckClient, headers: CH, body: { price: 1 } });
