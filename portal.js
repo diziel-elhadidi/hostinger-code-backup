@@ -1918,7 +1918,7 @@ async function route(ctx) {
       //   مفيش قيد ولا حركة في الفاتورة أو الكشف ولا خصم من الرصيد — الاعتماد بيمشي على مسار الإيصالات الموجود.
       if (p[1] === 'transfer-receipts' && kind === 'client' && !p[2]) {
         const TRL = require('./track'); if (TRL.tooMany('ptr|' + u.id, 30)) throw bad('محاولات كتير على رفع الإيصالات. استنى دقيقة وجرّب تاني.');
-        const PR = require('./paymentreceipts'); const EXU = require('./extras');
+        const PR = require('./paymentreceipts'); PR.ensure(); const EXU = require('./extras');   // ensure: أعمدة الشيك (cheque_no/bank/cheque_date) موجودة قبل الكتابة
         const amtRaw = String(b.amount == null ? '' : b.amount).replace(/[,\s]/g, '');
         const amount = Number(amtRaw);
         if (!(amount > 0)) throw bad('اكتب مبلغ التحويل');
@@ -1942,12 +1942,19 @@ async function route(ctx) {
         // ⚠ WORKAROUND مؤقت (٢٨ ديسمبر ٢٠٢٦): paymentreceipts.create() بيرجّع null في سياق الطلب —
         //   الصف ما بيتكتبش خالص رغم إن عدّاد الأرقام بيزيد (شوف تقرير المشرف). عشان كده بنكتب الصف
         //   هنا مباشرة في نفس الجدول بنفس الأعمدة: مطالبة pending بس، مفيش أي مسار مالي جديد.
-        //   **لما السبب الجذري في create() يتصلح، الجزء ده يتشال ويرجع يستخدم PR.create().**
+        //   **السبب الجذري اتحدد (٢٨ ديسمبر ٢٠٢٦):** create() بتنادي nextNo() اللي بيفتح D.tx، وده بيتصادم مع
+        //   معاملة الطلب في بعض المسارات فيرجّع الصف كأنه اترول-باك (COUNT(*) = 0 بعد الإنشاء، وview() بترجع null).
+        //   إثبات: نفس النداء من غير معاملة الطلب بينجح (PR.create رجّع PR-2026-000002 في بروب مستقل).
+        //   **لما D.tx يتصلح للنداء المتداخل، الجزء ده يتشال ويرجع يستخدم PR.create().**
+        // CHEQUE-BANK (٢٨ ديسمبر ٢٠٢٦ — قرار main): الشيك بيتسجل ببنكه — الخانة إجبارية على الفورم وبيتحقق منها هنا كمان.
+        const bank = String(b.bank == null ? '' : b.bank).trim();
+        if (method === 'cheque' && bank.length < 2) throw bad('اسم البنك إجباري للشيك');
         const received = receivedAt || D.now().slice(0, 10);
         const no = PR.nextNo(received);
-        D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,is_test)
-          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, party.code, party.name || party.code, amount, method, reference, received, 'pending',
-          'portal:' + u.username, D.now(), String(b.note || '').trim().slice(0, 500) || null, String(aid), 0);
+        D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,is_test,cheque_no,bank,cheque_date)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, party.code, party.name || party.code, amount, method, reference, received, 'pending',
+          'portal:' + u.username, D.now(), String(b.note || '').trim().slice(0, 500) || null, String(aid), 0,
+          method === 'cheque' ? chequeNo : null, method === 'cheque' ? bank : null, method === 'cheque' ? received : null);
         const v = PR.view(no);
         if (!v) throw bad('تعذر تسجيل المطالبة — جرّب تاني');
         D.audit(u.username, 'client_transfer_receipt', 'payment_receipts', no, { amount, method, reference, cheque_no: method === 'cheque' ? chequeNo : null, attachment_id: aid });
