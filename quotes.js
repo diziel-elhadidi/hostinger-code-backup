@@ -388,6 +388,9 @@ function clientDecide(ctx, x, offerCode, quoteCode, b) {
   const q = one(quoteCode); if (!q || q.offer !== f.code || q.price == null) throw nf('العرض غير موجود'); const rows = byOffer(f.code); const name = 'العميل: ' + who(u);
   if (b.ok !== true) { if (q.status !== ST.replied) throw bad('هذا العرض غير متاح الآن'); const note = String(b.note || '').trim().slice(0, 300);
     D.tx(() => { set(q.code, { status: ST.lost, decided_by: name, decided_at: D.now(), decision_note: 'رفض العميل' + (note ? ': ' + note : '') }); PL.add(PL.CLI, 'رفض العميل', f, { price: clientPrice(q, f), trucks: q.trucks, via: 'تطبيق العميل', by: who(u), ref: q.code }); D.audit(u.username, 'quote_client_reject', 'offers', f.code, { quote: q.code, supplier: q.supplier, note: note || undefined }); }); toSupplier(q.supplier, { title: 'لم يتم اختيار عرضك', body: `${routeTxt(f)}: العميل اختار عرض تاني أو رفض العرض.`, tag: q.code }); return { ok: true }; }
+  // UJ-DEP-17 (أمر main 2026-12-28): البوابة قبل أي كتابة — كان requireApproved بيتنفّذ من db.update بعد ما
+  // doAccept بيسجل «مقبول» على العرض، فالرد ٤٠٠ بيسيب العرض متقبل ومربوط بالعميل. الشرط هنا الأول، وصفر كتابة لو رفض.
+  require('./priceapprove').requireApproved(f, bad);
   const afterDeadline = expired(q);   // قرار محمد 2026-12-07 عبر Main: العرض المنتهي تحذير لا منع — القبول يعدي ويُسجل أنه كان بعد الميعاد
   if (q.status !== ST.replied) throw bad(q.status === ST.accepted ? 'اخترت هذا العرض بالفعل' : 'هذا العرض غير متاح الآن. حدّث الصفحة.');
   if (taken(rows) >= need(f)) throw bad('اخترت عدد الشاحنات المطلوب بالفعل');

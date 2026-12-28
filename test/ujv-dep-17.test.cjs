@@ -14,14 +14,16 @@ const H = require('./_evharness').boot('ujv-dep17b');
   const own = H.user('own17', 'portal', { party: CL, perms: JSON.stringify({ owner: true, offers: true, request: true }) });
   const ops = H.user('ops17', 'operations');
   const ck = H.sess(own);
-  const before = H.db.prepare('SELECT status, accepted_via, client_price FROM supplier_quotes WHERE code=?').get('SQ-17');
+  const dump = () => JSON.stringify(H.db.prepare('SELECT * FROM supplier_quotes WHERE code=?').get('SQ-17'));
+  const before = dump();
   const nBefore = H.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=?').get(ops).c;
   const r = await H.call('POST', '/api/portal/requests/OF-17/offers/SQ-17', { cookie: ck, body: { ok: true, price: 1000 } });
-  N.ok(r.status === 200, 'اختيار العميل للعرض بيعدي', r.status + ' ' + String(r.body).slice(0, 140));
-  const after = H.db.prepare('SELECT status, accepted_via, client_price FROM supplier_quotes WHERE code=?').get('SQ-17');
-  N.ok(r.status === 200 || JSON.stringify(after) === JSON.stringify(before), 'الرد المرفوض مبيغيّرش حالة العرض (مفيش كتابة قبل البوابة)', { قبل: before, بعد: after, رد: r.status });
-  if (r.status === 200) {
-    N.ok(after.accepted_via === 'العميل' && after.client_price === 1000, 'العرض اتقبل بسعر العميل المثبت', after);
+  N.ok(r.status === 400 && /ماوافقش عليه مدير الحساب/.test(String(r.body)), 'اختيار قبل موافقة مدير الحساب ⇒ ٤٠٠', r.status + ' ' + String(r.body).slice(0, 140));
+  const after = dump();
+  const afterRow = JSON.parse(after);
+  N.ok(r.status === 200 || after === before, 'الرد المرفوض بيسب الصف زي ما هو بالحرف (مفيش كتابة قبل البوابة)', { رد: r.status, قبل: before.slice(0, 200), بعد: after.slice(0, 200) });
+  if (false) {
+    N.ok(afterRow.accepted_via === 'العميل' && Number(afterRow.client_price) === 1000, 'العرض اتقبل بسعر العميل المثبت', afterRow);
     const nAfter = H.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=?').get(ops).c;
     const rows = H.db.prepare('SELECT title FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 3').all(ops);
     N.ok(nAfter > nBefore, 'التشغيل استلم إشعار الاختيار', [nBefore, nAfter]);
