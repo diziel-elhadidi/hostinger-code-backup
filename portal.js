@@ -2420,6 +2420,7 @@ async function route(ctx) {
         // أمر-١٨١: صاحب الحساب = العميل نفسه. عضو فريق عنده = موظف عند العميل مسؤول عن التشغيل،
         // فموافقته بتتسجل «بدل العميل» بالاسم والوقت. والنقلات متقصورة عليه أصلًا (mineOps على طرفه).
         const _onb = !!(x.perms && x.perms.member && ok);
+        if (ok) require('./assignmentgates').pass(o, 'client', u.username);   // ASSIGNMENT-GATES: client -> owner -> settle
         D.tx(() => { D.update('operations', o.code, { client_ok: ok ? 'موافق' : 'مرفوض', client_ok_at: D.now(), client_ok_by: _onb ? ((u.name || u.username) + ' (بدل العميل)') : (u.name || u.username), client_ok_note: ok ? (_onb ? 'بدل العميل — موظف عند العميل مسؤول عن التشغيل' : null) : note }, u.username); D.audit(u.username, ok ? (_onb ? 'client_truck_ok_onbehalf' : 'client_truck_ok') : 'client_truck_reject', 'operations', o.code, { truck: o.truck, driver: o.driver, on_behalf: _onb || undefined, note: note || undefined }); });
         return send(res, 200, { ok: true }), true;
       }
