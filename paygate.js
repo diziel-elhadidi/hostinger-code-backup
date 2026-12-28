@@ -164,7 +164,10 @@ function guard(opCode, u, input, comp) {
   let boss = false;
   try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
   if (boss && why.length >= 5) {
-    try { D.audit(who, 'load_pay_gate_override', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, reason: why, pcts: r.pcts }); } catch (e) {}
+    // SILENT-CATCH-MONEY (٢٨ ديسمبر ٢٠٢٦، main ١٠:٣٢م): تجاوز بوابة الدفع كان بيسجّل التدقيق في
+    // `catch (e) {}` — يعني تجاوز تحصيل يقدر يعدّي **من غير أثر**. الفشل بقى في auditfail.
+    try { D.audit(who, 'load_pay_gate_override', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, reason: why, pcts: r.pcts }); }
+    catch (e) { try { require('./auditfail').write({ action: 'load_pay_gate_override', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, reason: why } }, e); } catch (x) {} }
     return Object.assign({ override: true }, r);
   }
   if (m === 'warn') {
@@ -265,7 +268,9 @@ function guardMove(opCode, u, input, comp) {
     return Object.assign({ override: true }, r);
   }
   if (m === 'warn') {
-    try { D.audit(who, 'move_pay_gate_warn', 'operations', opCode, { required: r.required || 0, collected: r.collected || 0, missing: r.missing || 0, cur: r.cur || '', role: (u && u.role) || null, why_code: r.why || null }); } catch (e) {}
+    // نفس القاعدة: تحذير «النقلة اتحركت قبل التحصيل» مايتبلعش لو فشلت كتابته.
+    try { D.audit(who, 'move_pay_gate_warn', 'operations', opCode, { required: r.required || 0, collected: r.collected || 0, missing: r.missing || 0, cur: r.cur || '', role: (u && u.role) || null, why_code: r.why || null }); }
+    catch (e) { try { require('./auditfail').write({ action: 'move_pay_gate_warn', entity: 'operations', entity_id: opCode, username: who, detail: { missing: r.missing || 0 } }, e); } catch (x) {} }
     return Object.assign({ warn: true }, r);
   }
   const fmt = (v) => Number(v || 0).toLocaleString('en-US');
