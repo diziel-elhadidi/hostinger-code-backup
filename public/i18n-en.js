@@ -18788,5 +18788,11 @@ window.I18N_EN={
   "جوجل بلاي":"Google Play",
   "التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. ولو مش عايز تمر على المتجر، نزّل ملف أندرويد أو استخدم نسخة الويب.":"All three apps are on Google Play: client, service provider, and staff. If you would rather skip the store, download the Android file or use the web version.",
   "الرمز صالح — باقي {n} ثانية":"Code valid — {n}s left",
-  "الرقم {n}":"Digit {n}"
+  "الرقم {n}":"Digit {n}",
+  "رقم الشيك":"Cheque number",
+  "اكتب رقم الشيك (أرقام من ٣ لـ ٢٠ خانة).":"Enter the cheque number (3 to 20 digits).",
+  "رقم المرجع (اختياري)":"Reference number (optional)",
+  "طريقة الدفع غير معروفة — تحويل بنكي أو إنستاباي أو شيك":"Unknown payment method — bank transfer, InstaPay, or cheque",
+  "رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة":"Cheque number is required — 3 to 20 digits",
+  "رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم":"A cheque number only goes with a cheque — change the payment method or clear it"
 };

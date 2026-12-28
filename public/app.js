@@ -11940,6 +11940,13 @@ async function portalDuesPanel(methodLabel) {
 function transferReceiptForm(onDone) {
   const amt = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'مبلغ التحويل' });
   const ref = h('input', { type: 'text', maxlength: '60', dir: 'ltr', autocomplete: 'off', 'aria-label': 'رقم مرجع التحويل' });
+  // CHEQUE-NO (٢٨ ديسمبر ٢٠٢٦ — أمر main): الشيك بيطلب رقمه إجباري، والسيرفر بيرفض الشيك من غيره
+  const mth = h('select', { 'aria-label': 'طريقة الدفع' }, ['تحويل بنكي', 'إنستاباي', 'شيك'].map((m) => h('option', { value: m }, m)));
+  const chq = h('input', { type: 'text', inputmode: 'numeric', maxlength: '20', dir: 'ltr', autocomplete: 'off', 'aria-label': 'رقم الشيك' });
+  const chqField = h('div', { class: 'field', style: 'display:none' }, h('label', {}, 'رقم الشيك'), chq);
+  const refLabel = h('label', {}, 'رقم المرجع (من البنك)');
+  const syncMethod = () => { const c = mth.value === 'شيك'; chqField.style.display = c ? '' : 'none'; refLabel.textContent = c ? 'رقم المرجع (اختياري)' : 'رقم المرجع (من البنك)'; };
+  mth.onchange = syncMethod; syncMethod();
   const when = h('input', { type: 'date', value: new Date().toISOString().slice(0, 10), 'aria-label': 'تاريخ التحويل' });
   const note = h('input', { type: 'text', maxlength: '200', 'aria-label': 'ملاحظة' });
   const file = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,.webp,.pdf,.heic' });
@@ -11949,14 +11956,16 @@ function transferReceiptForm(onDone) {
     err.textContent = '';
     const f = file.files && file.files[0];
     if (!(Number(String(amt.value).replace(/[,\s]/g, '')) > 0)) { err.textContent = 'اكتب مبلغ التحويل.'; return; }
-    if (String(ref.value || '').trim().length < 2) { err.textContent = 'اكتب رقم مرجع التحويل من البنك.'; return; }
+    const isChq = mth.value === 'شيك';
+    if (isChq) { if (!/^[0-9]{3,20}$/.test(String(chq.value || '').trim())) { err.textContent = 'اكتب رقم الشيك (أرقام من ٣ لـ ٢٠ خانة).'; return; } }
+    else if (String(ref.value || '').trim().length < 2) { err.textContent = 'اكتب رقم مرجع التحويل من البنك.'; return; }
     if (!f) { err.textContent = 'اختار صورة أو PDF الإيصال.'; return; }
     if (f.size > 9 * 1048576) { err.textContent = 'أقصى حجم ٩ ميجا.'; return; }
     go.disabled = true;
     const rd = new FileReader();
     rd.onload = async () => {
       try {
-        await api('portal/transfer-receipts', { method: 'POST', body: { amount: String(amt.value).replace(/[,\s]/g, ''), reference: String(ref.value).trim(), received_at: String(when.value || ''), note: String(note.value || '').trim(), name: f.name, data: String(rd.result) } });
+        await api('portal/transfer-receipts', { method: 'POST', body: { amount: String(amt.value).replace(/[,\s]/g, ''), method: mth.value, cheque_no: isChq ? String(chq.value || '').trim() : '', reference: String(ref.value).trim(), received_at: String(when.value || ''), note: String(note.value || '').trim(), name: f.name, data: String(rd.result) } });
         closeModal(); toast('اترفع الإيصال — المالية هتراجعه');
         if (typeof onDone === 'function') onDone();
       } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); go.disabled = false; }
@@ -11968,7 +11977,9 @@ function transferReceiptForm(onDone) {
     h('p', { class: 'muted' }, 'الإيصال ده مطالبة بتتراجع من المالية. مش بيخصم من رصيدك ولا بيتسجل دفعة لحد ما تتعتمد.'),
     h('div', { class: 'grid' },
       h('div', { class: 'field' }, h('label', {}, 'مبلغ التحويل'), amt),
-      h('div', { class: 'field' }, h('label', {}, 'رقم المرجع (من البنك)'), ref),
+      h('div', { class: 'field' }, h('label', {}, 'طريقة الدفع'), mth),
+      h('div', { class: 'field' }, refLabel, ref),
+      chqField,
       h('div', { class: 'field' }, h('label', {}, 'تاريخ التحويل'), when),
       h('div', { class: 'field' }, h('label', {}, 'ملاحظة (اختياري)'), note),
       h('div', { class: 'field full' }, h('label', {}, 'صورة الإيصال (أو PDF)'), file)),
