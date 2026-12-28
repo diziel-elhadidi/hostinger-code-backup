@@ -13,7 +13,10 @@ const J = require(path.join(__dirname, '..', 'journal'));
 
 ins('parties', { code: 'CL-IL', type: 'عميل مباشر', name: 'عميل الفاتورة', status: 'نشط', approval: 'معتمد', credit_limit: 100000, created_at: now });
 ins('offers', { code: 'OF-IL', date: '2026-12-01', client: 'CL-IL', from_place: 'القاهرة', to_place: 'أسيوط', status: 'جديد', price: 0, tons: 20, pay_terms: 'on_delivery', approval: 'معتمد', created_at: now });
-ins('operations', { code: 'OP-IL', offer: 'OF-IL', status: 'تحت التشغيل', start_date: '2026-12-02', truck: 'TR-IL', tons: 20, c_rate: 10000, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'بانتظار الموافقة', is_test: 0 });
+// بوابة اعتماد السعر مقصودة — الفاتورة بعد الاعتماد بس
+// (كانت النقلة متسجلة «بانتظار الموافقة» وبوابة INVOICE_PRICE_NOT_APPROVED بتمنع الفاتورة —
+//  البوابة صح والتست كان بيحرس سلوك قديم. الفحوص التلاتة زي ما هي، بس بعد اعتماد السعر.)
+ins('operations', { code: 'OP-IL', offer: 'OF-IL', status: 'تحت التشغيل', start_date: '2026-12-02', truck: 'TR-IL', tons: 20, c_rate: 10000, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'معتمد', is_test: 0 });
 try { D.bump(); } catch (e) { }
 
 let err = null;
