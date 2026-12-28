@@ -11508,9 +11508,54 @@ async function portalRoute() {
     if (k === 'referral') return await portalReferral();   // UI-290: إشعارات الإحالة بتفتح #/referral   // شاشة العميل: نقلاته وبوالصه ومدفوعاته ومستنداته
     if (k === 'permits' && hm.kind === 'client') return await portalEntryPermits();   // UI-144: تصاريح الدخول من بوابة الويب
     if (k === 'deficit') { for (let w = 0; w < 60 && typeof window.pageDeficitPortal !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageDeficitPortal === 'function') return window.pageDeficitPortal(); }
+    if (k === 'tenders' && hm.kind === 'client') return await portalTenders();   // UI-DESIGN-TENDER-CLIENT: مناقصات العميل (قراءة بس)
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
   } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
 }
+
+// ---------- UI-DESIGN-TENDER-CLIENT (٢٨ ديسمبر ٢٠٢٦): مناقصات العميل في بوابة الويب ----------
+// المصدر واحد: /api/portal/tenders و/api/portal/tenders/:code (clienttenders.js، بند 2663).
+// قراءة بس، ومفيش أي رقم مورد ولا تكلفة ولا هامش في الرد — الأرقام اللي بتظهر هي اللي السيرفر باعتها.
+async function portalTenders() {
+  const box = h('div', {});
+  const draw = async () => {
+    let d = null;
+    try { d = await api('portal/tenders'); }
+    catch (e) { box.replaceChildren(h('h1', { class: 'dz-h1' }, tr('المناقصات')), h('p', { class: 'err' }, tr(e.message))); return; }
+    const items = (d && d.items) || [];
+    const rows = items.map((t) => h('div', { class: 'panel', style: 'margin-bottom:8px' },
+      h('div', { class: 'dz-sec-row' },
+        h('div', {},
+          h('b', {}, String(t.title || t.code || '')),
+          h('small', { class: 'muted', style: 'display:block' }, trf('آخر موعد: {v1}', { v1: (t.deadline ? String(t.deadline).slice(0, 10) : '—') }) + ' · ' + trf('عدد المسارات: {v1}', { v1: (t.lanes_count || 0) }))),
+        h('div', { style: 'display:flex;gap:6px;align-items:center' },
+          h('span', { class: 'badge' }, String(t.status || '—')),
+          t.late ? h('span', { class: 'badge', style: 'background:#b3261e;color:#fff' }, tr('متأخرة')) : null,
+          (t.days_left != null && t.days_left >= 0 && t.open) ? h('span', { class: 'badge' }, trf('باقي {v1} يوم', { v1: t.days_left })) : null,
+          h('button', { class: 'btn sm', onclick: () => card(t.code) }, tr('التفاصيل'))))));
+    box.replaceChildren(h('h1', { class: 'dz-h1' }, tr('المناقصات')),
+      h('p', { class: 'muted' }, trf('مفتوحة {v1} · متأخرة {v2} · الإجمالي {v3}', { v1: (d.open_count || 0), v2: (d.late_count || 0), v3: (d.total || 0) })),
+      ...(rows.length ? rows : [h('div', { class: 'panel muted' }, tr('مفيش مناقصات مسجّلة على حسابك.'))]));
+  };
+  const card = async (code) => {
+    let c = null;
+    try { c = await api('portal/tenders/' + encodeURIComponent(code)); }
+    catch (e) { toast(tr(e.message), true); return; }
+    const lanes = (c && c.lanes) || [];
+    const head = h('tr', {}, h('th', {}, tr('من')), h('th', {}, tr('إلى')), h('th', {}, tr('نوع العربية')), h('th', {}, tr('البضاعة')), h('th', {}, tr('طن')), h('th', {}, tr('النقلات')));
+    const body = lanes.map((l) => h('tr', {}, h('td', {}, String(l.from || '—')), h('td', {}, String(l.to || '—')), h('td', {}, String(l.truck_type || '—')), h('td', {}, String(l.cargo || '—')), h('td', {}, l.tons == null ? '—' : String(l.tons)), h('td', {}, l.trips == null ? '—' : String(l.trips))));
+    modal(trf('مناقصة {v1}', { v1: String(c.code || code) }), h('div', {},
+      h('div', { class: 'panel' }, h('div', {}, h('b', {}, String(c.title || ''))),
+        h('div', { class: 'muted' }, trf('الحالة: {v1}', { v1: String(c.status || '—') }) + ' · ' + trf('آخر موعد: {v1}', { v1: (c.deadline ? String(c.deadline).slice(0, 10) : '—') }) + (c.price_total != null ? ' · ' + trf('قيمة مناقصتك: {v1}', { v1: String(c.price_total) }) : '')),
+        c.scope_desc ? h('div', { style: 'margin-top:6px;white-space:pre-wrap' }, String(c.scope_desc)) : null),
+      h('div', { class: 'panel' }, h('b', {}, tr('البنود')),
+        lanes.length ? h('table', { class: 'tbl' }, h('thead', {}, head), h('tbody', {}, body)) : h('div', { class: 'muted' }, tr('مفيش بنود مسجّلة.'))),
+      h('div', { class: 'muted' }, trf('المستندات: {v1}', { v1: (c.docs_count || (c.docs || []).length || 0) }))), [], 720);
+  };
+  portalShell('tenders', box);
+  await draw();
+}
+
 // ---------- شاشة إقرار الحد الائتماني (docs-1219 — بند المستندات ١٩ ديسمبر ٢٠٢٦) ----------
 async function portalCreditAckPage() {
   let m;
@@ -16723,6 +16768,7 @@ function portalNav() {
     items.push(['places', 'الأماكن والعناوين', 'pin']);   // placesbook8-nav
     items.push(['room', 'غرفتي', 'doc']);   // شاشة العميل: نقلاته وبوليصة كل نقلة ومدفوعاته ومستنداته
     items.push(['deficit', 'العجز والشكاوي', 'list']);
+    if (hm.tenders && hm.tenders.available) items.push(['tenders', 'المناقصات', 'list', hm.tenders.open_count]);   // UI-DESIGN-TENDER-CLIENT: تاب المناقصات في بوابة العميل
     items.push(['permits', 'تصاريح الدخول', 'doc']);   // UI-144: تصاريح الدخول من بوابة الويب
     items.push(['referral', 'الإحالة', 'list']);   // UI-290
     if (hm.perms.request) items.push(['request', 'طلب نقل جديد', 'req']);
