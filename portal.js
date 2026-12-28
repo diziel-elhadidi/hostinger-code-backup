@@ -841,6 +841,13 @@ function reqChildren(f, perms, c) {
     // **مش مسافة التسعير**. مسافة التسعير مجمّدة على قيمتها وقت الاتفاق، والاسم هنا بيقول كده.
     row.traveled_km = (() => { try { const _m = require('./track').odometerOf(o.code); return _m && _m.done_km != null ? _m.done_km : null; } catch (e) { return null; } })();
     row.traveled_label = 'مسافة مقطوعة فعلاً (العدّاد) — مش مسافة التسعير';
+    // ── إثبات التسليم في قايمة أبناء الطلب (طلب main ٢٨ ديسمبر) ─────────────────────────
+    // pod: من stages.deliveryProofOk (POD مرفوع أو بوليصة موقّعة) — نفس الدالة اللي بتستخدمها بوابة التسليم.
+    // pod_docs: مستندات الإثبات من attachments (entity=operations · ref_code=النقلة · kind=POD_KIND).
+    // received_by: من snapshot البوليصة (bols.receiver_name) — مفيش عمود مستلم على النقلة نفسها، فمفيش عمود جديد.
+    row.pod = (() => { try { const r = require('./stages').deliveryProofOk(o.code); return { ok: !!r.ok, via: r.via || null, why: r.why || null }; } catch (e) { return { ok: false, via: null, why: null }; } })();
+    row.pod_docs = (() => { try { return D.db.prepare("SELECT id, name, created_at FROM attachments WHERE entity='operations' AND ref_code=? AND kind=?").all(String(o.code), require('./compute').POD_KIND).map((x) => ({ id: x.id, name: x.name || '', at: x.created_at || null })); } catch (e) { return []; } })();
+    row.received_by = (() => { try { const b = D.db.prepare('SELECT receiver_name FROM bols WHERE op_code=? ORDER BY id DESC LIMIT 1').get(String(o.code)); return (b && b.receiver_name) ? String(b.receiver_name) : null; } catch (e) { return null; } })();
     const inv = invBy.get(o.code) || null;
     if (inv) row.invoice = Object.assign({ no: inv.invoice_no || null, date: inv.issue_date || null, status: inv.status || '' }, seeMoney ? { total: inv.total == null ? null : inv.total } : {});
     if (seeMoney) { const _pr = canc ? null : ((o.client_price != null && o.client_price !== 0) ? o.client_price : ((o.cinv != null && o.cinv !== 0) ? o.cinv : null)); row.price = _pr; }   // النقلة الملغاة ليس لها سعر مستحق // سعر النقلة للعميل — null إن لم يُسجل بعد (وليس صفرًا مضللًا)
