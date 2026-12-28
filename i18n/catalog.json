@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 95940,
+   "ui": 96043,
    "enum": 1
   },
   "counts": {
-   "total": 21585,
+   "total": 21687,
    "error": 2185,
-   "ui": 19116,
+   "ui": 19218,
    "enum": 148
   }
  },
@@ -108116,6 +108116,516 @@
   "ui.95939": {
    "ar": "المرسل",
    "en": "Sender",
+   "src": "ui"
+  },
+  "ui.95941": {
+   "ar": "✓ مسجلة",
+   "en": "✓ Recorded",
+   "src": "ui"
+  },
+  "ui.95942": {
+   "ar": "✗ ناقصة",
+   "en": "✗ Missing",
+   "src": "ui"
+  },
+  "ui.95943": {
+   "ar": "🔈 اسمع الرد",
+   "en": "🔈 Hear the reply",
+   "src": "ui"
+  },
+  "ui.95944": {
+   "ar": "آخر ٣٠ يوم",
+   "en": "The last 30 days",
+   "src": "ui"
+  },
+  "ui.95945": {
+   "ar": "آخر إجراء",
+   "en": "The last action",
+   "src": "ui"
+  },
+  "ui.95946": {
+   "ar": "آخر دفعة",
+   "en": "The last payment",
+   "src": "ui"
+  },
+  "ui.95947": {
+   "ar": "آخر مراجعة",
+   "en": "The last review",
+   "src": "ui"
+  },
+  "ui.95948": {
+   "ar": "آخر مرة",
+   "en": "The last time",
+   "src": "ui"
+  },
+  "ui.95949": {
+   "ar": "أحمال خفيفة",
+   "en": "Light loads",
+   "src": "ui"
+  },
+  "ui.95950": {
+   "ar": "أحمال صغيرة",
+   "en": "Small loads",
+   "src": "ui"
+  },
+  "ui.95951": {
+   "ar": "أرقام ثابتة:",
+   "en": "Fixed numbers:",
+   "src": "ui"
+  },
+  "ui.95952": {
+   "ar": "أسئلة سريعة",
+   "en": "Quick questions",
+   "src": "ui"
+  },
+  "ui.95953": {
+   "ar": "أضف الشرط",
+   "en": "Add the condition",
+   "src": "ui"
+  },
+  "ui.95954": {
+   "ar": "أضف سائق",
+   "en": "Add a driver",
+   "src": "ui"
+  },
+  "ui.95955": {
+   "ar": "أضف شاحنة",
+   "en": "Add a vehicle",
+   "src": "ui"
+  },
+  "ui.95956": {
+   "ar": "أضف مستخدم",
+   "en": "Add a user",
+   "src": "ui"
+  },
+  "ui.95957": {
+   "ar": "أعمدة العرض",
+   "en": "Display columns",
+   "src": "ui"
+  },
+  "ui.95958": {
+   "ar": "أقدم فاتورة",
+   "en": "The oldest invoice",
+   "src": "ui"
+  },
+  "ui.95959": {
+   "ar": "أقل من ٥٠٪",
+   "en": "Less than 50%",
+   "src": "ui"
+  },
+  "ui.95960": {
+   "ar": "أقل من ٧٠٪",
+   "en": "Less than 70%",
+   "src": "ui"
+  },
+  "ui.95961": {
+   "ar": "أمان الحساب",
+   "en": "Account security",
+   "src": "ui"
+  },
+  "ui.95962": {
+   "ar": "أو ارفض",
+   "en": "Or reject",
+   "src": "ui"
+  },
+  "ui.95963": {
+   "ar": "أوقّع العقد",
+   "en": "Sign the contract",
+   "src": "ui"
+  },
+  "ui.95964": {
+   "ar": "أول نقلة",
+   "en": "A first trip",
+   "src": "ui"
+  },
+  "ui.95965": {
+   "ar": "أيام التأخر",
+   "en": "Days late",
+   "src": "ui"
+  },
+  "ui.95966": {
+   "ar": "أيام سكون",
+   "en": "Idle days",
+   "src": "ui"
+  },
+  "ui.95967": {
+   "ar": "أيقونة",
+   "en": "Icon",
+   "src": "ui"
+  },
+  "ui.95968": {
+   "ar": "أين يتلكّك",
+   "en": "Where it stumbles",
+   "src": "ui"
+  },
+  "ui.95969": {
+   "ar": "إجابة",
+   "en": "Answer",
+   "src": "ui"
+  },
+  "ui.95970": {
+   "ar": "إجراء جديد",
+   "en": "New action",
+   "src": "ui"
+  },
+  "ui.95971": {
+   "ar": "إرسال صورة",
+   "en": "Send a photo",
+   "src": "ui"
+  },
+  "ui.95972": {
+   "ar": "إرسال مستند",
+   "en": "Send a document",
+   "src": "ui"
+  },
+  "ui.95973": {
+   "ar": "إرسال موقعك",
+   "en": "Send your location",
+   "src": "ui"
+  },
+  "ui.95974": {
+   "ar": "إرفاق",
+   "en": "Attach",
+   "src": "ui"
+  },
+  "ui.95975": {
+   "ar": "إرفاق صورة",
+   "en": "Attach a photo",
+   "src": "ui"
+  },
+  "ui.95976": {
+   "ar": "إرفاق ملف",
+   "en": "Attach a file",
+   "src": "ui"
+  },
+  "ui.95977": {
+   "ar": "إزاي تختار",
+   "en": "How to choose",
+   "src": "ui"
+  },
+  "ui.95978": {
+   "ar": "إسناد لسائق",
+   "en": "Assign to a driver",
+   "src": "ui"
+  },
+  "ui.95979": {
+   "ar": "إشعار تجربة",
+   "en": "A test notification",
+   "src": "ui"
+  },
+  "ui.95980": {
+   "ar": "إشعارات",
+   "en": "Notifications",
+   "src": "ui"
+  },
+  "ui.95981": {
+   "ar": "إضافات",
+   "en": "Add-ons",
+   "src": "ui"
+  },
+  "ui.95982": {
+   "ar": "إضافة قالب",
+   "en": "Add a template",
+   "src": "ui"
+  },
+  "ui.95983": {
+   "ar": "إغلاق البحث",
+   "en": "Close the search",
+   "src": "ui"
+  },
+  "ui.95984": {
+   "ar": "إلغاء الرد",
+   "en": "Cancel the reply",
+   "src": "ui"
+  },
+  "ui.95985": {
+   "ar": "إهلاك",
+   "en": "Depreciation",
+   "src": "ui"
+  },
+  "ui.95986": {
+   "ar": "ابعت الكود",
+   "en": "Send the code",
+   "src": "ui"
+  },
+  "ui.95987": {
+   "ar": "ابعت رسالة",
+   "en": "Send a message",
+   "src": "ui"
+  },
+  "ui.95988": {
+   "ar": "اتأكد امتى",
+   "en": "Confirm when",
+   "src": "ui"
+  },
+  "ui.95989": {
+   "ar": "اتجدد",
+   "en": "Renewed",
+   "src": "ui"
+  },
+  "ui.95990": {
+   "ar": "اتحفظ البند",
+   "en": "The item was saved",
+   "src": "ui"
+  },
+  "ui.95991": {
+   "ar": "اتصرف (ج)",
+   "en": "Paid out (EGP)",
+   "src": "ui"
+  },
+  "ui.95992": {
+   "ar": "اتعمل الطلب",
+   "en": "The request was created",
+   "src": "ui"
+  },
+  "ui.95993": {
+   "ar": "اتعملت نسخة",
+   "en": "A copy was made",
+   "src": "ui"
+  },
+  "ui.95994": {
+   "ar": "اتمسحت",
+   "en": "Deleted",
+   "src": "ui"
+  },
+  "ui.95995": {
+   "ar": "اتنبّه",
+   "en": "Alerted",
+   "src": "ui"
+  },
+  "ui.95996": {
+   "ar": "اتنشر",
+   "en": "Published",
+   "src": "ui"
+  },
+  "ui.95997": {
+   "ar": "اتنفّذ",
+   "en": "Carried out",
+   "src": "ui"
+  },
+  "ui.95998": {
+   "ar": "اختار تاني",
+   "en": "Choose another",
+   "src": "ui"
+  },
+  "ui.95999": {
+   "ar": "اسم أو كود",
+   "en": "Name or code",
+   "src": "ui"
+  },
+  "ui.96000": {
+   "ar": "اسم الإجراء",
+   "en": "The action name",
+   "src": "ui"
+  },
+  "ui.96001": {
+   "ar": "اسم الحملة",
+   "en": "The campaign name",
+   "src": "ui"
+  },
+  "ui.96002": {
+   "ar": "اسم المجلد",
+   "en": "The folder name",
+   "src": "ui"
+  },
+  "ui.96003": {
+   "ar": "اسم المراجع",
+   "en": "The reviewer's name",
+   "src": "ui"
+  },
+  "ui.96004": {
+   "ar": "اشيل السواق",
+   "en": "Remove the driver",
+   "src": "ui"
+  },
+  "ui.96005": {
+   "ar": "اطلب بضغطة",
+   "en": "Request with one press",
+   "src": "ui"
+  },
+  "ui.96006": {
+   "ar": "اطلب نقل",
+   "en": "Request transport",
+   "src": "ui"
+  },
+  "ui.96007": {
+   "ar": "اعمل النسخة",
+   "en": "Make the copy",
+   "src": "ui"
+  },
+  "ui.96008": {
+   "ar": "اعمل تصميم",
+   "en": "Make a design",
+   "src": "ui"
+  },
+  "ui.96009": {
+   "ar": "اعمل عقد",
+   "en": "Make a contract",
+   "src": "ui"
+  },
+  "ui.96010": {
+   "ar": "افتح الرحلة",
+   "en": "Open the trip",
+   "src": "ui"
+  },
+  "ui.96011": {
+   "ar": "افتح السجل",
+   "en": "Open the record",
+   "src": "ui"
+  },
+  "ui.96012": {
+   "ar": "افتح الشاشة",
+   "en": "Open the screen",
+   "src": "ui"
+  },
+  "ui.96013": {
+   "ar": "افتح المهام",
+   "en": "Open the tasks",
+   "src": "ui"
+  },
+  "ui.96014": {
+   "ar": "افتراضي 20",
+   "en": "Default 20",
+   "src": "ui"
+  },
+  "ui.96015": {
+   "ar": "افحص السعر",
+   "en": "Check the price",
+   "src": "ui"
+  },
+  "ui.96016": {
+   "ar": "اقبل الرحلة",
+   "en": "Accept the trip",
+   "src": "ui"
+  },
+  "ui.96017": {
+   "ar": "اقترح كابشن",
+   "en": "Suggest a caption",
+   "src": "ui"
+  },
+  "ui.96018": {
+   "ar": "اقفل مالياً",
+   "en": "Close financially",
+   "src": "ui"
+  },
+  "ui.96019": {
+   "ar": "اكتب أمرك",
+   "en": "Type your command",
+   "src": "ui"
+  },
+  "ui.96020": {
+   "ar": "اكتب القناة",
+   "en": "Type the channel",
+   "src": "ui"
+  },
+  "ui.96021": {
+   "ar": "اكتب رسالة",
+   "en": "Type a message",
+   "src": "ui"
+  },
+  "ui.96022": {
+   "ar": "الإجماليات",
+   "en": "The totals",
+   "src": "ui"
+  },
+  "ui.96023": {
+   "ar": "الاجتماع",
+   "en": "The meeting",
+   "src": "ui"
+  },
+  "ui.96024": {
+   "ar": "الاقتراحات",
+   "en": "The suggestions",
+   "src": "ui"
+  },
+  "ui.96025": {
+   "ar": "البند *",
+   "en": "The item *",
+   "src": "ui"
+  },
+  "ui.96026": {
+   "ar": "التذاكر",
+   "en": "The tickets",
+   "src": "ui"
+  },
+  "ui.96027": {
+   "ar": "التعليق",
+   "en": "The comment",
+   "src": "ui"
+  },
+  "ui.96028": {
+   "ar": "الثيم: غامق",
+   "en": "Theme: dark",
+   "src": "ui"
+  },
+  "ui.96029": {
+   "ar": "الحافز",
+   "en": "The incentive",
+   "src": "ui"
+  },
+  "ui.96030": {
+   "ar": "الحركات",
+   "en": "The movements",
+   "src": "ui"
+  },
+  "ui.96031": {
+   "ar": "الحساب نشط",
+   "en": "The account is active",
+   "src": "ui"
+  },
+  "ui.96032": {
+   "ar": "الخزنة",
+   "en": "The cash box",
+   "src": "ui"
+  },
+  "ui.96033": {
+   "ar": "الخسارة",
+   "en": "The loss",
+   "src": "ui"
+  },
+  "ui.96034": {
+   "ar": "الخطوات",
+   "en": "The steps",
+   "src": "ui"
+  },
+  "ui.96035": {
+   "ar": "الخطوة",
+   "en": "The step",
+   "src": "ui"
+  },
+  "ui.96036": {
+   "ar": "الذي أحضرته",
+   "en": "The one you brought",
+   "src": "ui"
+  },
+  "ui.96037": {
+   "ar": "الذي بعده",
+   "en": "The one after it",
+   "src": "ui"
+  },
+  "ui.96038": {
+   "ar": "الربط",
+   "en": "Linking",
+   "src": "ui"
+  },
+  "ui.96039": {
+   "ar": "الربط فشل",
+   "en": "Linking failed",
+   "src": "ui"
+  },
+  "ui.96040": {
+   "ar": "السوائل",
+   "en": "Liquids",
+   "src": "ui"
+  },
+  "ui.96041": {
+   "ar": "السياسة",
+   "en": "The policy",
+   "src": "ui"
+  },
+  "ui.96042": {
+   "ar": "الشكاوي",
+   "en": "The complaints",
    "src": "ui"
   }
  }

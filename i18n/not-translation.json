@@ -335,6 +335,96 @@
    "text": "إرسال الإيميل من النظام فشل:",
    "reason": "مفتاح بلا استخدام حرفي — الجملة الأم في mail.js:102",
    "batch": 27
+  },
+  {
+   "text": "١) الطلب",
+   "reason": "demo value",
+   "batch": 29
+  },
+  {
+   "text": "10 أدوار",
+   "reason": "demo value",
+   "batch": 29
+  },
+  {
+   "text": "٢ محور",
+   "reason": "data label in pricing config",
+   "batch": 29
+  },
+  {
+   "text": "٢) وقّع",
+   "reason": "step number heading",
+   "batch": 29
+  },
+  {
+   "text": "٣ محاور",
+   "reason": "data label in pricing config",
+   "batch": 29
+  },
+  {
+   "text": "٣) التشغيل",
+   "reason": "step number heading",
+   "batch": 29
+  },
+  {
+   "text": "٤ محاور",
+   "reason": "data label in pricing config",
+   "batch": 29
+  },
+  {
+   "text": "44 موظف",
+   "reason": "demo value",
+   "batch": 29
+  },
+  {
+   "text": "٤٥٠٠ جنيه",
+   "reason": "demo value",
+   "batch": 29
+  },
+  {
+   "text": "٥ محاور",
+   "reason": "data label in pricing config",
+   "batch": 29
+  },
+  {
+   "text": "٦٠٠ كم",
+   "reason": "demo value",
+   "batch": 29
+  },
+  {
+   "text": "from مطلوب",
+   "reason": "API parameter name",
+   "batch": 29
+  },
+  {
+   "text": "s:جديدة",
+   "reason": "enum pill key",
+   "batch": 29
+  },
+  {
+   "text": "s:مكتملة",
+   "reason": "enum pill key",
+   "batch": 29
+  },
+  {
+   "text": "اعتماد «",
+   "reason": "piece (opens a quote)",
+   "batch": 29
+  },
+  {
+   "text": "الأدلة (",
+   "reason": "piece (opens a paren)",
+   "batch": 29
+  },
+  {
+   "text": "التوثيق (",
+   "reason": "piece (opens a paren)",
+   "batch": 29
+  },
+  {
+   "text": "السيناريو «",
+   "reason": "piece (opens a quote)",
+   "batch": 29
   }
  ]
 }
