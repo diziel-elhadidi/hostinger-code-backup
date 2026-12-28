@@ -80,6 +80,10 @@ const get = async (code) => (await call('GET', ['legal-templates', code])).body;
   const marked = t0.doc.body.replace('</body>', '<!--TPL-TEST-MARK--></body>');
   await call('PUT', ['legal-templates', 'SITE-TERMS'], { body: marked, note: 'تيست نشر' });
   const t1 = await get('SITE-TERMS');
+  let pubBlock = 0;
+  try { await call('POST', ['legal-templates', 'SITE-TERMS', 'publish'], {}); } catch (e) { pubBlock = e.status || 0; }
+  ok('٣) النشر مقفول عند الانحراف (409)', pubBlock === 409, String(pubBlock));
+  await call('POST', ['legal-templates', 'SITE-TERMS', 'resolve'], { action: 'accept' });
   const pub = await call('POST', ['legal-templates', 'SITE-TERMS', 'publish'], {});
   ok('٣) النشر بيرجع نفس الإصدار الحالي', pub.body && pub.body.version === t1.doc.version, JSON.stringify(pub.body));
   const pv = await call('GET', ['legal-templates', 'SITE-TERMS', 'preview']);
@@ -91,6 +95,13 @@ const get = async (code) => (await call('GET', ['legal-templates', code])).body;
   ok('٦) العلامات القديمة (__ADDR__) لسه بتتعامل', String(publicHtml.html).indexOf('__ADDR__') < 0);
 
   // ---------- ٤) المطبوع بياخد إصداره ----------
+  // ٢٨ ديسمبر ٢٠٢٦: بعد أي تعديل من الشاشة القالب بيبقى مختلف عن ملف المستودع — الطباعة مقفولة لحد الحل.
+  let driftBlock = 0;
+  try { await call('GET', ['legal-templates', 'AGR-C-v4', 'print']); } catch (e) { driftBlock = e.status || 0; }
+  ok('٤) الانحراف بيقفل الطباعة (409) مش تحذير وبس', driftBlock === 409, String(driftBlock));
+  const rsv = await call('POST', ['legal-templates', 'AGR-C-v4', 'resolve'], { action: 'accept' });
+  ok('٤) حل الانحراف (تثبيت القالب كمرجع) بيفتح الطباعة', rsv.body && rsv.body.ok === true, JSON.stringify(rsv.body));
+  ok('٤) بعد الحل مفيش انحراف على AGR-C-v4', T.drift().every((x) => x.code !== 'AGR-C-v4'), JSON.stringify(T.drift().map((x) => x.code)));
   const pr = await call('GET', ['legal-templates', 'AGR-C-v4', 'print'], null, '/legal-templates/AGR-C-v4/print?ref=OP-77&party_a=X');
   ok('٤) الطباعة بترجع صفحة HTML', pr.statusCode === 200 && /text\/html/.test(pr.headers['Content-Type'] || ''), pr.statusCode + ' ' + (pr.headers['Content-Type'] || ''));
   ok('٤) المطبوع عليه الإصدار', String(pr.body).indexOf('إصدار ' + (c2.doc.version)) > 0, String(pr.body).slice(0, 200));
@@ -119,7 +130,17 @@ const get = async (code) => (await call('GET', ['legal-templates', code])).body;
 
   // ---------- ٨) كشف الانحراف بين القالب والملف ----------
   ok('٨) في حالة التزامن: مفيش انحراف على AGR-P-v1', T.drift().every((x) => x.code !== 'AGR-P-v1'), JSON.stringify(T.drift()));
-  ok('٨) بعد تعديل من الشاشة: الانحراف بيظهر بوضوح', T.drift().some((x) => x.code === 'AGR-C-v4'), JSON.stringify(T.drift().map((x) => x.code)));
+  // الانحراف الحقيقي = حد عدّل ملف المستودع بعد ما القالب اتبنى منه/اتثبت كمرجع.
+  const fsx = require('fs'), pathx = require('path');
+  const f8 = pathx.join(__dirname, '..', 'docs', 'contracts', 'AGR-S-v3.md');
+  const orig8 = fsx.readFileSync(f8, 'utf8');
+  let d8 = [];
+  try { fsx.writeFileSync(f8, orig8 + '\n\nسطر اتضاف في الملف بس\n'); d8 = T.drift().map((x) => x.code); }
+  finally { fsx.writeFileSync(f8, orig8); }
+  ok('٨) تعديل الملف في المستودع = انحراف ظاهر', d8.indexOf('AGR-S-v3') >= 0, JSON.stringify(d8));
+  ok('٨) رجوع الملف لأصله = الانحراف بيختفي', T.drift().every((x) => x.code !== 'AGR-S-v3'), JSON.stringify(T.drift().map((x) => x.code)));
+  const rsv2 = await call('POST', ['legal-templates', 'AGR-C-v4', 'resolve'], { action: 'accept' });
+  ok('٨) حل الانحراف بيشيل التحذير', rsv2.body && rsv2.body.ok === true && T.drift().every((x) => x.code !== 'AGR-C-v4'));
 
   console.log('\nlegal-templates: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);

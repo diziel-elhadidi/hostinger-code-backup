@@ -56,6 +56,7 @@ function ensure() {
     id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, version INTEGER NOT NULL,
     body TEXT NOT NULL, note TEXT, changed_by TEXT, changed_at TEXT,
     added INTEGER DEFAULT 0, removed INTEGER DEFAULT 0, UNIQUE(code, version))`);
+  D.db.exec(`CREATE TABLE IF NOT EXISTS legal_tpl_ref (code TEXT PRIMARY KEY, file_sha TEXT NOT NULL, at TEXT)`);
   D.db.exec(`CREATE TABLE IF NOT EXISTS legal_tpl_prints (
     id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, version INTEGER NOT NULL,
     printed_by TEXT, printed_at TEXT, ref TEXT, hash TEXT, vars TEXT)`);
@@ -125,6 +126,10 @@ const currentVersion = (code) => { ensureSeeded(); const r = rowOf(code); return
 const bodyAt = (code, version) => { ensureSeeded(); try { const v = D.db.prepare('SELECT body FROM legal_tpl_versions WHERE UPPER(code)=? AND version=?').get(String(code || '').toUpperCase(), Number(version) || 0); return v ? v.body : null; } catch (e) { return null; } };
 // LEGAL-TPL-DRIFT (قرار main ٢٨ ديسمبر): لو ملف المستند في الريبو اتعدل بعد التحميل، القالب في القاعدة بيفضل
 // هو المصدر — بس لازم يبان بوضوح إن الاتنين مختلفين، بدل ما حد يعدّل في ملف ويظن إن النظام بيقراه.
+// مرجع الملف: بصمة الملف اللي القالب اتبنى منها (أو اللي اتعتمد إنه قديم). الانحراف = الملف اتغير بعد المرجع.
+function fileSha(d) { try { return hashOf(fs.readFileSync(path.join(__dirname, d.file), 'utf8')); } catch (e) { return null; } }
+function refSha(code) { try { const r = D.db.prepare('SELECT file_sha FROM legal_tpl_ref WHERE UPPER(code)=?').get(String(code || '').toUpperCase()); return r ? r.file_sha : null; } catch (e) { return null; } }
+function setRef(code, sha) { D.db.prepare('INSERT INTO legal_tpl_ref(code,file_sha,at) VALUES(?,?,?) ON CONFLICT(code) DO UPDATE SET file_sha=excluded.file_sha, at=excluded.at').run(String(code).toUpperCase(), sha, nowISO()); }
 function drift() {
   const out = [];
   for (const d of DOCS) {
@@ -132,7 +137,11 @@ function drift() {
     const row = rowOf(d.code); if (!row) continue;
     let raw = ''; try { raw = fs.readFileSync(path.join(__dirname, d.file), 'utf8'); } catch (e) { continue; }
     if (!String(raw).trim()) continue;
-    if (toTemplate(d.code, raw).trim() !== String(row.body || '').trim()) out.push({ code: d.code, file: d.file, version: row.version });
+    const cur = hashOf(raw);
+    const ref = refSha(d.code);
+    // لو مفيش مرجع مسجّل: المرجع هو نص القالب نفسه (يعني الانحراف = الملف اتغير عن اللي القالب اتبنى منه).
+    const differs = ref ? cur !== ref : toTemplate(d.code, raw).trim() !== String(row.body || '').trim();
+    if (differs) out.push({ code: d.code, file: d.file, version: row.version });
   }
   return out;
 }
@@ -311,6 +320,31 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return res.end(docHtml(row, r.text, { banner, by: u.username })), true;
   }
 
+  const drifted = drift().filter((x) => x.code === row.code);
+  if (drifted.length && (method === 'GET' && (p[2] === 'print' || p[2] === 'preview'))) {
+    throw new HttpErrLike(409, 'القالب مختلف عن ملف المستودع (' + def.file + ') — الطباعة والمعاينة مقفولة لحد ما تحلّ الانحراف: استورد نص الملف كإصدار جديد، أو ثبّت القالب كمرجع.');
+  }
+  if (method === 'POST' && p[2] === 'resolve') {
+    if (!canWrite) throw forbid('حل انحراف القالب للإدارة والقانوني');
+    const b = await readBody(req);
+    const act = String((b && b.action) || '');
+    if (!def.file) throw bad('القالب ده مالوش ملف في المستودع');
+    if (act === 'import') {
+      const raw = fs.readFileSync(path.join(__dirname, def.file), 'utf8');
+      const r = saveVersion(row.code, toTemplate(row.code, raw), u, 'استيراد نص ملف المستودع');
+      setRef(row.code, fileSha(def));
+      alog({ action: 'legal_tpl_drift_import', entity: 'legal_tpl', entity_id: row.code, after: { version: r.version } });
+      return send(res, 200, { ok: true, action: 'import', version: r.version }), true;
+    }
+    if (act === 'accept') {
+      const sha = fileSha(def); if (!sha) throw bad('ملف المستودع مش موجود');
+      setRef(row.code, sha);
+      alog({ action: 'legal_tpl_drift_accept', entity: 'legal_tpl', entity_id: row.code, after: { version: row.version } });
+      return send(res, 200, { ok: true, action: 'accept', version: row.version }), true;
+    }
+    throw bad('اختر: import (استورد نص الملف) أو accept (ثبّت القالب كمرجع)');
+  }
+
   if (method === 'GET' && p[2] === 'print') {
     const extra = {}; if (req && req.url) { try { const q = new URL(req.url, 'http://x').searchParams; ['party_a', 'party_b', 'ref'].forEach((k) => { if (q.get(k)) extra[k] = q.get(k); }); } catch (e) {} }
     const rec = recordPrint(row.code, u, extra.ref, extra);
@@ -333,10 +367,11 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 
   if (method === 'POST' && p[2] === 'publish') {
     if (!canWrite) throw forbid('نشر القالب للإدارة والقانوني');
+    if (drifted.length) throw new HttpErrLike(409, 'القالب مختلف عن ملف المستودع (' + def.file + ') — النشر مقفول لحد ما تحلّ الانحراف.');
     return send(res, 200, publish(row.code, u)), true;
   }
 
   throw nf();
 }
 
-module.exports = { route, ensure, seed, render, settingsVars, publicPage, saveVersion, publish, recordPrint, toTemplate, currentVersion, bodyAt, drift, rowOf, DOCS, KINDS, VAR_LABEL };
+module.exports = { route, ensure, seed, render, settingsVars, publicPage, saveVersion, publish, recordPrint, toTemplate, currentVersion, bodyAt, drift, setRef, refSha, fileSha, rowOf, DOCS, KINDS, VAR_LABEL };

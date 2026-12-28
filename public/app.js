@@ -20097,6 +20097,13 @@ async function pageLegalTemplates(main) {
       (d.missing && d.missing.length) ? h('div', { class: 'err', style: 'margin-top:6px' }, 'متغيرات مش معروفة في القالب: ' + d.missing.join(' · ')) : null,
       (d.empty && d.empty.length) ? h('div', { class: 'err', style: 'margin-top:6px' }, 'متغيرات فاضية (هتطلع فراغ في المستند): ' + d.empty.map((k) => (d.var_labels || {})[k] || k).join(' · ')) : null);
     const btnSave = d.can_write ? h('button', { class: 'btn', onclick: save }, 'حفظ كإصدار جديد') : null;
+    const drifted = (d.drift && d.drift.length) ? d.drift[0] : null;
+    const resolve = async (action) => { err.textContent = ''; try { await api('legal-templates/' + encodeURIComponent(code) + '/resolve', { method: 'POST', body: { action: action } }); toast(action === 'import' ? 'اتستورد نص الملف كإصدار جديد' : 'اتثبت القالب كمرجع'); openDoc(code); } catch (e) { err.textContent = tr(e.message); } };
+    const driftCard = drifted ? h('div', { class: 'card', style: 'padding:10px;margin-bottom:10px;border:1px solid #d9534f' },
+      h('b', { style: 'color:#d9534f' }, 'القالب مختلف عن ملف المستودع (' + drifted.file + ')'),
+      h('p', { class: 'muted', style: 'margin:6px 0' }, 'الطباعة والمعاينة والنشر مقفولين لحد ما تحل الانحراف. القالب هو المصدر، والملف مش بيتقرا وقت التشغيل.'),
+      h('div', { class: 'bar' }, d.can_write ? h('button', { class: 'btn', onclick: () => resolve('import') }, 'استورد نص الملف كإصدار جديد') : null,
+        d.can_write ? h('button', { class: 'btn ghost', onclick: () => resolve('accept') }, 'ثبّت القالب كمرجع (الملف قديم)') : null)) : null;
     const btnPub = (d.can_write && doc.kind === 'site') ? h('button', { class: 'btn ghost', onclick: publish }, 'نشر على الصفحة العامة') : null;
     const editCard = h('div', { class: 'card', style: 'padding:10px;margin-bottom:10px' }, body, h('div', { style: 'margin-top:6px' }, note),
       h('div', { class: 'bar', style: 'margin-top:8px' }, btnSave,
@@ -20110,7 +20117,7 @@ async function pageLegalTemplates(main) {
       prRows.length ? h('div', { class: 'tbl', style: 'margin-top:6px' }, prTable) : h('p', { class: 'muted' }, 'مفيش طباعة مسجلة لسه.'));
     const bar = h('div', { class: 'bar' }, h('button', { class: 'btn ghost sm', onclick: () => draw() }, '← رجوع للقايمة'), h('b', {}, doc.title),
       h('span', { class: 'muted', dir: 'ltr' }, doc.code + ' · v' + doc.version + (doc.published_version != null ? ' · منشور v' + doc.published_version : ' · مش منشور')));
-    box.replaceChildren(bar, varsCard, editCard, verCard, prCard);
+    box.replaceChildren(bar, driftCard, varsCard, editCard, verCard, prCard);
   };
   await draw();
 }
