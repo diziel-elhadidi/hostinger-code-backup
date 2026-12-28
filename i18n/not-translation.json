@@ -52,31 +52,6 @@
    "batch": 2
   },
   {
-   "text": "أي وكيل يجب أن يرسل X-Agent-Id مع الطلب — لا يمر مفتاح بدون مرجع مهمة.",
-   "reason": "API header name in an integration rule",
-   "batch": 3
-  },
-  {
-   "text": "إجراء المراجعة غير معروف",
-   "reason": "unknown-action code message",
-   "batch": 3
-  },
-  {
-   "text": "إجراء غير معروف على السحب",
-   "reason": "unknown-action code message",
-   "batch": 3
-  },
-  {
-   "text": "إجمالي التاب الحالي من /api/taskstats",
-   "reason": "internal endpoint name",
-   "batch": 3
-  },
-  {
-   "text": "إنشاء الشحنات لمفاتيح العملاء بس في v1",
-   "reason": "API version note",
-   "batch": 3
-  },
-  {
    "text": "القرار لازم accept أو reject",
    "reason": "API value (accept/reject)",
    "batch": 3
@@ -90,6 +65,16 @@
    "text": "المرحلة من ١٢",
    "reason": "fragment (stage x of 12 assembled in the view)",
    "batch": 3
+  },
+  {
+   "text": "${pc}% · ${tr('باقي حوالي')} ${left} ${tr('ساعة')} · ${km.toLocaleString('en-US')} ${tr('كم')}",
+   "reason": "tr() lookup keys",
+   "batch": 10
+  },
+  {
+   "text": "assignee و project حقول ref — بيتوسّعوا لكائن في طبقة القايمة، والاسم النصي بيتحسب هنا",
+   "reason": "dev comment (code identifiers)",
+   "batch": 10
   }
  ]
 }
