@@ -374,7 +374,9 @@ function linesFor(o) {
   const push = (desc, q, u, up, tot) => { if (tot == null) return; if (Math.abs(r2(tot)) < 0.005) return; out.push({ description: desc, qty: q, unit: u, unit_price: up, line_total: r2(tot) }); };
   const base = N(o.c_rate) * (qty != null && qty > 0 ? qty : 1);
   push('نولون النقل', qty, unit, N(o.c_rate), base);
-  push('بياتات', null, null, null, N(o.c_overnight));
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282143390): بياتات تحميل · بياتات تفريغ · مصاريف تحميل · مصاريف تفريغ
+  // سطر لكل بند على العميل. النقلة القديمة (c_overnight) سطر «بياتات» واحد زي ما هو بالحرف.
+  for (const _fl of require('./opsfees').invoiceLines(o)) push(_fl.description, null, null, null, _fl.line_total);
   push('رسوم طريق', null, null, null, N(o.c_road));
   // العطلة القديمة (c_det) بتتحاسب بس لو المفتاح مفتوح **و**النقلة على النظام القديم — غير كده بتتشال من الفاتورة
   const _useOldDet = dwellInvoiceOn() && dwellSystemOf(o) !== 'dwell_fee';
