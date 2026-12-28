@@ -75,6 +75,8 @@ function ensure() {
   CREATE INDEX IF NOT EXISTS payment_receipts_status ON payment_receipts(status);
   CREATE TABLE IF NOT EXISTS payment_receipt_counters(year TEXT PRIMARY KEY, seq INTEGER NOT NULL DEFAULT 0);`);
   try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN operation TEXT'); } catch (e) { /* موجود */ }
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٥م): ربط صريح ببند غرامة — الإيصال بيقفل البند اللي هو مكتوب عليه بس
+  try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN penalty_ref TEXT'); } catch (e) { /* موجود */ }
   _ok = true;
 }
 
@@ -117,7 +119,7 @@ function view(no) {
     approved_by: r.approved_by || null, approved_at: r.approved_at || null,
     reject_reason: r.reject_reason || null, void_reason: r.void_reason || null, void_by: r.void_by || null, void_at: r.void_at || null,
     note: r.note || null, attachment_doc_id: r.attachment_doc_id || null, ledger_code: r.ledger_code || null, operation: r.operation || null,
-    is_test: N(r.is_test) ? 1 : 0,
+    is_test: N(r.is_test) ? 1 : 0, penalty_ref: r.penalty_ref || null,
   };
 }
 
@@ -173,10 +175,10 @@ function create(input, u) {
   for (let attempt = 0; attempt < 5 && !out; attempt++) {
     const no = nextNo(receivedAt);
     try {
-      D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,operation,is_test)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, client, clientName(client), amount, method, reference || null, receivedAt, st0,
+      D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,operation,is_test,penalty_ref)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, client, clientName(client), amount, method, reference || null, receivedAt, st0,
         WHO(u), D.now(), String(b.note == null ? '' : b.note).trim().slice(0, 500) || null, (attachId || null),
-        String(b.operation == null ? '' : b.operation).trim() || null, TESTF());
+        String(b.operation == null ? '' : b.operation).trim() || null, TESTF(), String(b.penalty_ref == null ? '' : b.penalty_ref).trim() || null);
       out = no;
     } catch (e) {
       if (!/UNIQUE|constraint/i.test(String(e && e.message))) throw e;   // تصادم رقم = نعيد المحاولة
@@ -211,7 +213,12 @@ function approve(no, input, u) {
     ledgerCode = saved && (saved.code || saved);
     D.db.prepare("UPDATE payment_receipts SET status='approved', approved_by=?, approved_at=?, ledger_code=? WHERE receipt_no=?")
       .run(WHO(u), D.now(), String(ledgerCode || ''), v.receipt_no);
-    D.audit(WHO(u), 'payment_receipt_approve', 'payment_receipts', v.receipt_no, { client: v.client_id, amount: v.amount, ledger: ledgerCode, method: v.method });
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٥م): الإيصال اللي عليه penalty_ref بيقفل بنده — جوه نفس المعاملة،
+    // والقيد بيتعمل هنا (نفس مسار الإيصال) زي أي تحصيل. جزئي ⇒ «محصّلة جزئيًا» بالباقي.
+    if (v.penalty_ref) {
+      require('./refundrule').collectPenalty(v.penalty_ref, v.receipt_no, v.amount, u);
+    }
+    D.audit(WHO(u), 'payment_receipt_approve', 'payment_receipts', v.receipt_no, { client: v.client_id, amount: v.amount, ledger: ledgerCode, method: v.method, penalty_ref: v.penalty_ref || null });
   });
   D.bump();
   return view(v.receipt_no);
