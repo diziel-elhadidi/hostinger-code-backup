@@ -173,6 +173,40 @@ if (bo) {
   ok(bb.owner_take === 47750, '(١٢) نصيب المالك = ٤٨٬٠٠٠ − ٢٥٠ = ٤٧٬٧٥٠', bb.owner_take);
 }
 
+// ---------------------------------------------------------------------------
+// ١٣) افتراضي «على مين» من الإعدادات: بيطبّق على نقلة جديدة، ومابيمسّش نقلة قديمة ليها متحمّل متسجل
+// ---------------------------------------------------------------------------
+const META = require(path.join(ROOT, 'meta'));
+ok((META.DEFAULT_LISTS.component_bearers || []).join('|') === 'العميل|المالك|ديزل', '(١٣) قايمة المتحمّلين في النظام: العميل · المالك · ديزل', META.DEFAULT_LISTS.component_bearers);
+const opFields = (META.entities.operations.fields || []).map((f) => f.k);
+const need = ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention', 'loading_fee_bearer', 'unloading_fee_bearer', 'loading_detention_bearer', 'unloading_detention_bearer'];
+ok(need.every((k) => opFields.includes(k)), '(١٣) الأربع خانات و«على مين» موجودين على شاشة النقلة', need.filter((k) => !opFields.includes(k)));
+
+D.setSetting('price_component_bearers', { loading_fee: 'العميل', unloading_fee: 'المالك', loading_detention: 'ديزل', unloading_detention: 'المالك' });
+ok(JSON.stringify(CP.settingsBearers()) === JSON.stringify({ loading_fee: 'العميل', unloading_fee: 'المالك', loading_detention: 'ديزل', unloading_detention: 'المالك' }), '(١٣) الافتراضي بيتحفظ ويتقرا من الإعدادات', CP.settingsBearers());
+const pNew = CP.buildPrice({ qty: 30, s_rate: 1600, loading_fee: 300, unloading_fee: 200, loading_detention: 100, unloading_detention: 50, insurance: 1500, commission_pct: 0.20, admin_pct: 0.03, vat_rate: 0.14 }, { operation: 'OP-NEW', client: 'CL-NEW' });
+ok(pNew.client_borne === 300 && pNew.owner_borne === 250 && pNew.dizel_borne === 100, '(١٣) نقلة جديدة بتاخد افتراضي الإعدادات (عميل ٣٠٠ · مالك ٢٥٠ · ديزل ١٠٠)', { c: pNew.client_borne, o: pNew.owner_borne, d: pNew.dizel_borne });
+
+// نقلة قديمة: متحمّلها متسجل على الصف — الإعداد الجديد مابيمسّهاش
+const OLDOP = 'CP-OLD-1';
+try {
+  D.db.prepare('INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_rate,tons,c_cur,s_cur,calc,qty_plan,loading_fee,unloading_fee,loading_detention,unloading_detention,loading_fee_bearer,unloading_fee_bearer,loading_detention_bearer,unloading_detention_bearer,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)')
+    .run(OLDOP, 'تم التسليم', '2026-12-20', 2000, 1600, 30, 'جنيه', 'جنيه', 'بالطن', 30, 300, 200, 100, 50, 'المالك', 'المالك', 'المالك', 'المالك');
+} catch (e) { console.log('  (إدخال النقلة القديمة: ' + e.message + ')'); }
+try { D.bump(); } catch (e) { /* لا */ }
+const C4 = require(path.join(ROOT, 'compute')).computeAll(); const oldOp = C4.maps.ops.get(OLDOP);
+ok(!!oldOp, '(١٣) النقلة القديمة اتحسبت');
+if (oldOp) {
+  const ob = CP.fromOperation(oldOp, {});
+  ok(ob.client_borne === 0 && ob.owner_borne === 650, '(١٣) النقلة القديمة لسه بمتحمّلها المتسجل (كلها على المالك ٦٥٠) — الإعداد الجديد مامسّهاش', { c: ob.client_borne, o: ob.owner_borne });
+}
+// شاشة الإعدادات بتبعت الحقل، والسيرفر بيحرسه للمالك
+const appSrc = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+ok(/price_component_bearers: Object\.fromEntries/.test(appSrc), '(١٣) شاشة الإعدادات بتبعت افتراضيات المتحمّلين', null);
+const srvSrc2 = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+const blk = srvSrc2.slice(srvSrc2.indexOf("if ('price_component_bearers' in b)"), srvSrc2.indexOf("if ('price_component_bearers' in b)") + 400);
+ok(/isOwner\(u\)/.test(blk) && /forbid\(/.test(blk), '(١٣) تغيير الافتراضي محروس للمالك فقط', blk.slice(0, 70));
+
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
 fs.rmSync(DIR, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);

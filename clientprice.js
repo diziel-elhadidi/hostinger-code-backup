@@ -133,7 +133,10 @@ function buildPrice(input, ctx) {
   //     كل واحد «على مين»: العميل (يتضاف على سعر العميل) · المالك (يتخصم من نصيبه) · ديزل (تتحملها ديزل).
   //     المتحمّل بييجي من: input.bearers[مكوّن] أو ctx.bearers[مكوّن] أو الإعدادات (price_component_bearers) أو 'client'.
   const bearersIn = Object.assign({}, settingsBearers(), (c.bearers || {}), (i.bearers || {}));
-  const bearerOf = (k) => BEARERS.includes(String(bearersIn[k] || '')) ? String(bearersIn[k]) : 'client';
+  // القيم بتتخزن من الشاشة بالعربي (زي باقي قوايم النظام): العميل / المالك / ديزل — وبنقبل الكود الإنجليزي كمان
+  const BEARER_AR = { 'العميل': 'client', 'المالك': 'owner', 'ديزل': 'dizel' };
+  const normBearer = (v) => { const t = String(v == null ? '' : v).trim(); return BEARER_AR[t] || (BEARERS.includes(t) ? t : null); };
+  const bearerOf = (k) => normBearer(bearersIn[k]) || 'client';
   const bearerRows = BEARER_COMPONENTS.map((k) => {
     const r = resolveComponent(k, c, i[k], 0);
     const bearer = bearerOf(k);
@@ -224,7 +227,15 @@ function fromOperation(o, ctx) {
     unloading_fee: op.unloading_fee != null ? +op.unloading_fee : null,
     loading_detention: op.loading_detention != null ? +op.loading_detention : null,
     unloading_detention: op.unloading_detention != null ? +op.unloading_detention : null,
-    bearers: (() => { try { const b = typeof op.component_bearers === 'string' ? JSON.parse(op.component_bearers) : op.component_bearers; return (b && typeof b === 'object') ? b : {}; } catch (e) { return {}; } })(),
+    // المتحمّل: أعمدة النقلة الأربعة الأول (اللي الشاشة بتكتبها)، وبعدها JSON عام لو موجود
+    bearers: (() => {
+      const out = {};
+      try { const b = typeof op.component_bearers === 'string' ? JSON.parse(op.component_bearers) : op.component_bearers; if (b && typeof b === 'object') Object.assign(out, b); } catch (e) { /* لا */ }
+      for (const k of ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention']) {
+        const v = op[k + '_bearer']; if (v != null && String(v).trim() !== '') out[k] = v;
+      }
+      return out;
+    })(),
     insurance: op.ins_price != null ? +op.ins_price : null,
     commission_pct: op.commission_pct != null ? +op.commission_pct : null,
     admin_pct: adminPct,
