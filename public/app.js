@@ -2232,7 +2232,7 @@ async function pageMaintOrders(main) {
           if (!String(nKind.value || '').trim()) return toast('اكتب نوع الصيانة', true);
           try {
             const r = await api('maint-orders', { method: 'POST', body: { truck: nTruck.value, kind: nKind.value, description: nDesc.value, vendor_name: nVendor.value, odometer_km: nOdo.value } });
-            toast('اتفتح أمر ' + ((r && (r.code || (r.order && r.order.code))) || ''));
+            toast(trf('اتفتح أمر {code}', { code: ((r && (r.code || (r.order && r.order.code))) || '') }));
             nTruck.value = ''; nKind.value = ''; nDesc.value = ''; nVendor.value = ''; nOdo.value = '';
             await draw();
           } catch (e) { toast(tr(e.message), true); }
@@ -2286,7 +2286,7 @@ async function pagePayPlan(main, code0) {
     msg.textContent = '';
     const plan = (d && d.plan) || [];
     const cs = (d && d.can_start) || {};
-    if (!plan.length) { gateBox.append(h('div', { class: 'panel' }, h('p', { class: 'muted' }, 'مفيش خطة سداد للنقلة ' + code + ' — يا إما الكود مش صح، يا إما النقلة لسه مالهاش إجمالي متفق عليه.'))); return; }
+    if (!plan.length) { gateBox.append(h('div', { class: 'panel' }, h('p', { class: 'muted' }, trf('مفيش خطة سداد للنقلة {code} — يا إما الكود مش صح، يا إما النقلة لسه مالهاش إجمالي متفق عليه.', { code })))); return; }
     const total = plan.reduce((s, r) => s + Number(r.amount || 0), 0);
     const paid = plan.filter(r => String(r.status) === 'مدفوعة').reduce((s, r) => s + Number(r.paid_amount != null ? r.paid_amount : r.amount || 0), 0);
     const left = Math.round((total - paid) * 100) / 100;
@@ -2303,8 +2303,8 @@ async function pagePayPlan(main, code0) {
             : cs.mode === 'off' ? 'بوابة العربون مقفولة حاليًا (الوضع off) — مفيش منع.'
               : (cs.why || 'العربون محصّل — مفيش حاجة واقفة على الفلوس.'))
           : String(cs.why || 'العربون لسه مش مدفوع.'),
-        cs.deposit ? h('span', {}, ' · العربون المطلوب: ' + moneyC(cs.deposit.amount)) : null,
-        cs.mode ? h('small', { style: 'display:block;font-size:11px;margin-top:4px' }, 'وضع البوابة: ' + String(cs.mode)) : null)));
+        cs.deposit ? h('span', {}, trf(' · العربون المطلوب: {v}', { v: moneyC(cs.deposit.amount) })) : null,
+        cs.mode ? h('small', { style: 'display:block;font-size:11px;margin-top:4px' }, trf('وضع البوابة: {v}', { v: String(cs.mode) })) : null)));
     // جدول السداد المعتمد في النظام (paysched) — للمقارنة بس
     try {
       const ps = await api('pay-sched');
@@ -2312,7 +2312,7 @@ async function pagePayPlan(main, code0) {
         const pick = (k) => { const r = plan.find(x => x.key === k); return r ? Number(r.pct) : null; };
         const pairs = [['deposit', Number(ps.deposit)], ['on_arrival', Number(ps.after_load)], ['before_unload', Number(ps.before_unload)]];
         const same = pairs.every(([k, v]) => pick(k) == null || Math.abs(pick(k) - v) < 0.01);
-        schedBox.append(h('span', {}, 'جدول السداد المعتمد في النظام: ' + fmtNum(ps.deposit) + '٪ / ' + fmtNum(ps.after_load) + '٪ / ' + fmtNum(ps.before_unload) + '٪.'),
+        schedBox.append(h('span', {}, trf('جدول السداد المعتمد في النظام: {a}٪ / {b}٪ / {c}٪.', { a: fmtNum(ps.deposit), b: fmtNum(ps.after_load), c: fmtNum(ps.before_unload) })),
           same ? '' : h('b', { style: 'color:#8a5a00' }, ' تنبيه: نسب خطة النقلة (' + pairs.map(([k]) => fmtNum(pick(k) == null ? 0 : pick(k))).join(' / ') + '٪) مختلفة عن الجدول المعتمد — راجعها قبل التحصيل.'));
       }
     } catch (e) { }
@@ -2327,12 +2327,12 @@ async function pagePayPlan(main, code0) {
       return h('tr', {}, h('td', { style: 'white-space:normal;min-width:110px' }, h('span', { style: 'font-size:12px' }, r.label || r.key),
         h('span', { style: 'display:block;margin-top:3px' }, dzBadge(st || '—', PAYPLAN_TONE[st] || 'grey'), h('small', { class: 'muted', style: 'font-size:11px;margin-inline-start:4px' }, fmtNum(r.pct) + '٪'))),
         h('td', { style: 'white-space:nowrap' }, h('b', { dir: 'ltr', style: 'font-size:12px' }, moneyC(r.amount)),
-          r.paid_amount == null ? '' : h('small', { class: 'muted', style: 'display:block;font-size:10px' }, 'محصّل ' + moneyC(r.paid_amount)),
-          h('small', { class: 'muted', style: 'display:block;font-size:10px' }, 'استحقاق ' + dzDmy(r.due_at))),
+          r.paid_amount == null ? '' : h('small', { class: 'muted', style: 'display:block;font-size:10px' }, trf('محصّل {v}', { v: moneyC(r.paid_amount) })),
+          h('small', { class: 'muted', style: 'display:block;font-size:10px' }, trf('استحقاق {d}', { d: dzDmy(r.due_at) }))),
         act);
     });
     tblBox.append(h('div', { class: 'panel', style: 'margin:8px 0' },
-      h('h4', { style: 'margin:0 0 6px' }, 'بنود الخطة — ' + code),
+      h('h4', { style: 'margin:0 0 6px' }, trf('بنود الخطة — {code}', { code })),
       h('div', { class: 'tbl', style: 'margin:6px 0;max-height:none' }, h('table', { class: 'mini', style: 'width:100%' },
         h('thead', {}, h('tr', {}, th.map(x => h('th', { style: 'white-space:normal' }, x)))),
         h('tbody', {}, rows)))));
@@ -2347,7 +2347,7 @@ async function pagePayPlan(main, code0) {
             if (!String(why.value || '').trim()) return toast('اكتب سبب الإلغاء', true);
             try {
               const r = await api('payplan/cancel', { method: 'POST', body: { op_code: code, by: by.value, hours_to_load: hrs.value, reason: why.value } });
-              toast('اتسجل القرار: ' + (r.state || ''));
+              toast(trf('اتسجل القرار: {st}', { st: (r.state || '') }));
               if (r.why) msg.textContent = String(r.why);
               await load(code);
             } catch (e) { toast(tr(e.message), true); }
@@ -2420,7 +2420,7 @@ async function pageOwnerAccounts(main) {
     const active = accs.filter(a => Number(a.active) === 1).length;
     stats.append(dzStat('حسابات مسجلة', accs.length), dzStat('معتمدة وشغالة', active, 'green'), dzStat('موقوفة', accs.length - active, accs.length - active ? 'orange' : 'grey'));
     if (!accs.length) {
-      tblBox.append(h('div', { class: 'panel' }, h('p', { class: 'muted' }, oc ? 'مفيش حسابات مسجلة لمالك السيارة ' + oc + '.' : 'مفيش حسابات ملاك مسجلة لسه.')));
+      tblBox.append(h('div', { class: 'panel' }, h('p', { class: 'muted' }, oc ? trf('مفيش حسابات مسجلة لمالك السيارة {owner}.', { owner: oc }) : 'مفيش حسابات ملاك مسجلة لسه.')));
       return;
     }
     const cards = accs.map((a) => {
@@ -2435,7 +2435,7 @@ async function pageOwnerAccounts(main) {
         catch (e) { toast(tr(e.message), true); }
       } }, 'موافقة تانية'));
       if (canWrite && on) act.append(h('button', { class: 'btn danger sm', onclick: async () => {
-        const why = await askText('سبب إيقاف حساب الصرف للمالك ' + (a.owner_code || '') + ':', '', { required: true, ok: 'أوقف الحساب' });
+        const why = await askText(trf('سبب إيقاف حساب الصرف للمالك {owner}:', { owner: (a.owner_code || '') }), '', { required: true, ok: 'أوقف الحساب' });
         if (why === null) return;
         try { await api('owner-accounts/' + a.id + '/deactivate', { method: 'POST', body: { reason: why } }); toast('اتوقف الحساب'); await load(); }
         catch (e) { toast(tr(e.message), true); }
