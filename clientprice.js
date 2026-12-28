@@ -199,11 +199,21 @@ function buildPrice(input, ctx) {
   // وإلا الوكيل بيتخصم من نصيب العربية (كان (١ − ١٨٪) بس ⇒ العربية بتطلع أقل من سعرها بـ٢٤١ جنيه).
   const _agentRate = (() => { try { return +(require('./pricelayer').ratesFor('single').agent_pct) || 0; } catch (e) { return 0; } })();
   const _denom = Math.max(0.01, 1 - rate - _agentRate);
+  // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو المبني بالـgross-up
+  const beforeAdmin = agreedTotal != null
+    ? +agreedTotal.toFixed(2)
+    : +((+(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2);
   let commission, commRate = rate, adminIncluded = false;
   if (agreedTotal != null) {
-    commission = +(commBasis * rate).toFixed(2);
+    // settlement_commission — تسوية الدفتر (قاعدة محمد ٢٨ ديسمبر، عبر main ٣:٣٢م):
+    //   العمولة = P − العربية − الوكيل − التأمين = الباقي اللي ديزل بتاخده. الـ١٨٪ **مش أساس** على المسار ده.
+    //   بيستخدمه: ownerBase (حالة price_minus_commission) · dizelAndAgent · وعاء الضريبة لما الأساس «عمولة» ·
+    //   حجز العمولة (commissionhold) · حصص الشركاء اللي بتقرا commission_amt.
+    commission = +(beforeAdmin - (+supplier || 0) - +(beforeAdmin * _agentRate).toFixed(2) - (+insurance || 0)).toFixed(2);
     commRate = rate;
   } else {
+    // pricing_margin — هامش **تسعير** في معادلة الـgross-up (مفيش سعر متفق)، مش توزيع.
+    //   الـ١٨٪ هنا هدف هامش في المقام؛ تغييره قرار تسعير لمحمد، مش تصحيح دفتري.
     // مفيش سعر متفق: gross-up — سعر العميل = (المورد + الإضافات + الإداري) ÷ (١ − النسبة)
     const costBase = +(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2);
     const adminOnCost = +(costBase * +adminPctR.value).toFixed(2);
@@ -213,10 +223,6 @@ function buildPrice(input, ctx) {
     adminIncluded = true;
     warnings.push('سعر مبني بالـgross-up: الإداري ' + adminOnCost + ' جوّه سعر العميل — مش سطر زيادة على الفاتورة');
   }
-  // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو المبني بالـgross-up
-  const beforeAdmin = agreedTotal != null
-    ? +agreedTotal.toFixed(2)
-    : +((+(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2);
   const admin = adminIncluded ? 0 : +(beforeAdmin * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
