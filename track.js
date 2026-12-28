@@ -81,8 +81,16 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
   const c = K.computeAll(); const o = c.maps.ops.get(L.operation); if (!o) return gone();
   const active = ACTIVE.includes(o.status) && (!o.approval || o.approval === 'معتمد');
   if (method === 'GET') {
-    return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', active, ended: !active, every: SEND_EVERY,
-      trip: { track_no: require('./pubtrack').ensureTrackNo(o.code) || '', code: o.code, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', driver_name: (c.maps.drv.get(o.driver) || {}).display_handle || String(o.driver_name || '').trim().split(/\s+/).filter(Boolean).map(w => w[0] + '.').join(' ') } }), true;   // اسم السواق مقنّع في الصفحة العامة
+    // TRACK-PUBLIC-LINK-DECISION (قرار محمد 285597417: «يفضل» — اللينك العام بيفضل من غير دخول):
+    // نفس قايمة الحقول المحظورة على النقلة والخط الزمني بتتطبق هنا: مفيش سعر عربية/مورد،
+    // ولا تأمين، ولا تليفون سواق، ولا هامش، ولا عمولة. واللوحة مستخبية لحد «تم الاتفاق».
+    const _agreedPub = (() => {
+      try { const f = o.offer ? c.maps.off.get(String(o.offer)) : null; return String((f && f.status) || '') === 'تم الاتفاق'; } catch (e) { return false; }
+    })();
+    const _pubTrip = { track_no: require('./pubtrack').ensureTrackNo(o.code) || '', code: o.code, from_place: o.from_place || '', to_place: o.to_place || '',
+      driver_name: (c.maps.drv.get(o.driver) || {}).display_handle || String(o.driver_name || '').trim().split(/\s+/).filter(Boolean).map((w) => w[0] + '.').join(' ') };   // اسم السواق مقنّع
+    if (_agreedPub) _pubTrip.plate = o.plate || '';
+    return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', active, ended: !active, every: SEND_EVERY, trip: _pubTrip }), true;
   }
   if (method === 'POST') {
     if (!active) return send(res, 200, { ok: true, ended: true, saved: 0 }), true;
