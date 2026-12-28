@@ -1,215 +1,215 @@
 {
- "note": "GATES: مقارنات نص عربي قديمة مسموحة مؤقتًا — كل سطر له تاريخ انتهاء. أي مقارنة جديدة تفشل التست.",
- "expires": "2027-03-31",
- "files": {
-  "portal.js": {
-   "count": 55,
-   "snippets": [
-    {
-     "snippet": "!== 'حذف'",
-     "allowed": 1
+  "note": "GATES: مقارنات نص عربي قديمة مسموحة مؤقتًا — كل سطر له تاريخ انتهاء. أي مقارنة جديدة تفشل التست.",
+  "expires": "2027-03-31",
+  "files": {
+    "portal.js": {
+      "count": 41,
+      "snippets": [
+        {
+          "snippet": "!== 'حذف'",
+          "allowed": 1
+        },
+        {
+          "snippet": "!== 'متسعّر'",
+          "allowed": 1
+        },
+        {
+          "snippet": "=== 'التوكيل'",
+          "allowed": 1
+        },
+        {
+          "snippet": "=== 'بانتظار الرد'",
+          "allowed": 1
+        },
+        {
+          "snippet": "=== 'تم الاتفاق'",
+          "allowed": 0
+        },
+        {
+          "snippet": "=== 'حجز ميعاد'",
+          "allowed": 1
+        },
+        {
+          "snippet": "=== 'شيك'",
+          "allowed": 1
+        },
+        {
+          "snippet": "=== 'فرد'",
+          "allowed": 0
+        },
+        {
+          "snippet": "=== 'مالك فرد'",
+          "allowed": 0
+        },
+        {
+          "snippet": "=== 'مطلوب'",
+          "allowed": 1
+        },
+        {
+          "snippet": "=== 'مقبول'",
+          "allowed": 1
+        },
+        {
+          "snippet": "=== 'مورد'",
+          "allowed": 0
+        },
+        {
+          "snippet": "=== 'ناقص بيانات'",
+          "allowed": 1
+        },
+        {
+          "snippet": "=== 'نعم'",
+          "allowed": 0
+        },
+        {
+          "snippet": "AND approval='معتمد'",
+          "allowed": 0
+        },
+        {
+          "snippet": "AND client=? AND status='جديد'",
+          "allowed": 1
+        },
+        {
+          "snippet": "AND COALESCE(internal,'لا'",
+          "allowed": 2
+        },
+        {
+          "snippet": "AND kind='صورة'",
+          "allowed": 1
+        },
+        {
+          "snippet": "AND ref_code=? AND kind='صورة'",
+          "allowed": 1
+        },
+        {
+          "snippet": "AND ref_code=? AND kind='مرفقات الطلب'",
+          "allowed": 2
+        },
+        {
+          "snippet": "AND status NOT IN ('ملغاة'",
+          "allowed": 1
+        },
+        {
+          "snippet": "AND supplier_class='خدمة'",
+          "allowed": 0
+        },
+        {
+          "snippet": "AND truck=? AND status IN ('بانتظار الاعتماد'",
+          "allowed": 1
+        },
+        {
+          "snippet": "includes('أخرى'",
+          "allowed": 1
+        },
+        {
+          "snippet": "includes('فرد'",
+          "allowed": 0
+        },
+        {
+          "snippet": "includes('مفتوحة'",
+          "allowed": 1
+        },
+        {
+          "snippet": "indexOf('[اختبار'",
+          "allowed": 1
+        },
+        {
+          "snippet": "indexOf('حاويات'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT 1 FROM driver_invites WHERE party=? AND driver=? AND status='بانتظار الرد'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT code,name,name_ar,status,area,track FROM agents WHERE status='نشط'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT code,name,phone,phone2,contact,address,provider_specialty FROM parties WHERE type='مورد'",
+          "allowed": 0
+        },
+        {
+          "snippet": "SELECT code,name,status,reg_fee,trip_pct FROM agents WHERE own_party=? OR code=? ORDER BY (status='نشط'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT code,title,status,priority,due,details,kind,created_at FROM tasks WHERE party=? AND audience='شريك'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT COUNT(*) c FROM incidents WHERE party=? AND status='مفتوح'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT count(*) c FROM supplier_quotes WHERE offer=? AND price IS NOT NULL AND price > 0 AND status NOT IN ('ملغى'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status='مقبول'",
+          "allowed": 2
+        },
+        {
+          "snippet": "SELECT di.*, d.name AS driver_name FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.party=? AND di.status='بانتظار الرد'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT DISTINCT party_code pc, COALESCE(currency,'جنيه'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT id, project, username, member_name, role, perms, COALESCE(active,'نعم'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT perms FROM project_members WHERE username=? AND project=? AND COALESCE(active,'نعم'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT project FROM project_members WHERE username=? AND COALESCE(active,'نعم'",
+          "allowed": 1
+        },
+        {
+          "snippet": "SELECT truck FROM truck_agent_links WHERE agent_party=? AND status='نشط'",
+          "allowed": 1
+        },
+        {
+          "snippet": "startsWith('عميل'",
+          "allowed": 1
+        },
+        {
+          "snippet": "UPDATE project_members SET role=?, perms=?, member_name=?, active='نعم'",
+          "allowed": 1
+        },
+        {
+          "snippet": "UPDATE trucks SET poa_state='توكيل مرفوع'",
+          "allowed": 1
+        }
+      ]
     },
-    {
-     "snippet": "!== 'متسعّر'",
-     "allowed": 1
+    "paygate.js": {
+      "count": 0,
+      "snippets": []
     },
-    {
-     "snippet": "=== 'التوكيل'",
-     "allowed": 1
+    "delivergate.js": {
+      "count": 0,
+      "snippets": []
     },
-    {
-     "snippet": "=== 'بانتظار الرد'",
-     "allowed": 1
+    "licgate.js": {
+      "count": 0,
+      "snippets": []
     },
-    {
-     "snippet": "=== 'تم الاتفاق'",
-     "allowed": 3
-    },
-    {
-     "snippet": "=== 'حجز ميعاد'",
-     "allowed": 1
-    },
-    {
-     "snippet": "=== 'شيك'",
-     "allowed": 1
-    },
-    {
-     "snippet": "=== 'فرد'",
-     "allowed": 3
-    },
-    {
-     "snippet": "=== 'مالك فرد'",
-     "allowed": 1
-    },
-    {
-     "snippet": "=== 'مطلوب'",
-     "allowed": 1
-    },
-    {
-     "snippet": "=== 'مقبول'",
-     "allowed": 1
-    },
-    {
-     "snippet": "=== 'مورد'",
-     "allowed": 1
-    },
-    {
-     "snippet": "=== 'ناقص بيانات'",
-     "allowed": 1
-    },
-    {
-     "snippet": "=== 'نعم'",
-     "allowed": 1
-    },
-    {
-     "snippet": "AND COALESCE(internal,'لا'",
-     "allowed": 2
-    },
-    {
-     "snippet": "AND approval='معتمد'",
-     "allowed": 1
-    },
-    {
-     "snippet": "AND client=? AND status='جديد'",
-     "allowed": 1
-    },
-    {
-     "snippet": "AND kind='صورة'",
-     "allowed": 1
-    },
-    {
-     "snippet": "AND ref_code=? AND kind='صورة'",
-     "allowed": 1
-    },
-    {
-     "snippet": "AND ref_code=? AND kind='مرفقات الطلب'",
-     "allowed": 2
-    },
-    {
-     "snippet": "AND status NOT IN ('ملغاة'",
-     "allowed": 1
-    },
-    {
-     "snippet": "AND supplier_class='خدمة'",
-     "allowed": 1
-    },
-    {
-     "snippet": "AND truck=? AND status IN ('بانتظار الاعتماد'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT 1 FROM driver_invites WHERE party=? AND driver=? AND status='بانتظار الرد'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT COUNT(*) c FROM incidents WHERE party=? AND status='مفتوح'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status='مقبول'",
-     "allowed": 2
-    },
-    {
-     "snippet": "SELECT DISTINCT party_code pc, COALESCE(currency,'جنيه'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT code,name,name_ar,status,area,track FROM agents WHERE status='نشط'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT code,name,phone,phone2,contact,address,provider_specialty FROM parties WHERE type='مورد'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT code,name,status,reg_fee,trip_pct FROM agents WHERE own_party=? OR code=? ORDER BY (status='نشط'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT code,title,status,priority,due,details,kind,created_at FROM tasks WHERE party=? AND audience='شريك'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT count(*) c FROM supplier_quotes WHERE offer=? AND price IS NOT NULL AND price > 0 AND status NOT IN ('ملغى'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT di.*, d.name AS driver_name FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.party=? AND di.status='بانتظار الرد'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT id, project, username, member_name, role, perms, COALESCE(active,'نعم'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT perms FROM project_members WHERE username=? AND project=? AND COALESCE(active,'نعم'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT project FROM project_members WHERE username=? AND COALESCE(active,'نعم'",
-     "allowed": 1
-    },
-    {
-     "snippet": "SELECT truck FROM truck_agent_links WHERE agent_party=? AND status='نشط'",
-     "allowed": 1
-    },
-    {
-     "snippet": "UPDATE project_members SET role=?, perms=?, member_name=?, active='نعم'",
-     "allowed": 1
-    },
-    {
-     "snippet": "UPDATE trucks SET poa_state='توكيل مرفوع'",
-     "allowed": 1
-    },
-    {
-     "snippet": "includes('أخرى'",
-     "allowed": 1
-    },
-    {
-     "snippet": "includes('فرد'",
-     "allowed": 2
-    },
-    {
-     "snippet": "includes('مفتوحة'",
-     "allowed": 1
-    },
-    {
-     "snippet": "indexOf('[اختبار'",
-     "allowed": 1
-    },
-    {
-     "snippet": "indexOf('حاويات'",
-     "allowed": 1
-    },
-    {
-     "snippet": "startsWith('عميل'",
-     "allowed": 1
+    "stages.js": {
+      "count": 0,
+      "snippets": []
     }
-   ]
-  },
-  "paygate.js": {
-   "count": 0,
-   "snippets": []
-  },
-  "delivergate.js": {
-   "count": 0,
-   "snippets": []
-  },
-  "licgate.js": {
-   "count": 0,
-   "snippets": []
-  },
-  "stages.js": {
-   "count": 0,
-   "snippets": []
   }
- }
 }
