@@ -12,7 +12,7 @@ const H = require('./_evharness').boot('priceappr');
 const PA = require('../priceapprove');
 const T = require('../tenders');
 (async () => {
-  H.ins('parties', { code: 'PA-C1', name: 'عميل اعتماد السعر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
+  H.ins('parties', { code: 'PA-C1', name: 'عميل اعتماد السعر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 100000, is_test: 0 });   // حد ائتماني حقيقي: الفحص ده عن اعتماد السعر مش عن بوابة الائتمان (صفر ائتمان = مقفول بقرار محمد)
   const accId = H.user('pa_acc', 'acc_mgr');
   const salesId = H.user('pa_sales', 'sales');
   const acc = { id: accId, username: 'pa_acc', name: 'pa_acc', role: 'acc_mgr' };
