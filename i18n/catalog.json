@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93386,
+   "ui": 93394,
    "enum": 1
   },
   "counts": {
-   "total": 18988,
+   "total": 18996,
    "error": 2084,
-   "ui": 16620,
+   "ui": 16628,
    "enum": 148
   }
  },
@@ -95131,6 +95131,46 @@
   "ui.93385": {
    "ar": " مم/س",
    "en": " mm/h",
+   "src": "ui"
+  },
+  "ui.93386": {
+   "ar": "اعتراضك المسجّل: {v}",
+   "en": "Your recorded objection: {v}",
+   "src": "ui"
+  },
+  "ui.93387": {
+   "ar": "تأكيد والدفع {amt}",
+   "en": "Confirm and pay {amt}",
+   "src": "ui"
+  },
+  "ui.93388": {
+   "ar": "القسط {amt}",
+   "en": "Installment {amt}",
+   "src": "ui"
+  },
+  "ui.93389": {
+   "ar": "أول قسط {d}",
+   "en": "First installment {d}",
+   "src": "ui"
+  },
+  "ui.93390": {
+   "ar": "طريقتك الحالية: {v}",
+   "en": "Your current method: {v}",
+   "src": "ui"
+  },
+  "ui.93391": {
+   "ar": "ينتهي {d}",
+   "en": "Ends {d}",
+   "src": "ui"
+  },
+  "ui.93392": {
+   "ar": "المكان: {v}",
+   "en": "Place: {v}",
+   "src": "ui"
+  },
+  "ui.93393": {
+   "ar": "نسبة توثيق العربية {p}٪",
+   "en": "Truck documentation {p}%",
    "src": "ui"
   }
  }
