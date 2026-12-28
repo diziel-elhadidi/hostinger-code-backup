@@ -11510,8 +11510,47 @@ async function portalRoute() {
     if (k === 'deficit') { for (let w = 0; w < 60 && typeof window.pageDeficitPortal !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageDeficitPortal === 'function') return window.pageDeficitPortal(); }
     if (k === 'tenders' && hm.kind === 'client') return await portalTenders();   // UI-DESIGN-TENDER-CLIENT: مناقصات العميل (قراءة بس)
     if (k === 'terms' && parts[1] && hm.kind === 'client') return await portalTerms(decodeURIComponent(parts[1]));   // UI-DESIGN-CLIENT-TERMS: شروط العرض عند العميل
+    if (k === 'pre-publish' && parts[1]) return await pagePrePublish(decodeURIComponent(parts[1]));   // UI-DESIGN-PRE-PUBLISH: شاشة قبل النشر
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
   } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
+}
+
+// ---------- UI-DESIGN-PRE-PUBLISH (٢٨ ديسمبر ٢٠٢٦): شاشة «قبل النشر» ----------
+// بتقرا من مسارين موجودين أصلاً — GET /api/quotes/candidates?offer= وGET /api/offers/:code/price-approve —
+// وبعدين بتنشر بالنشر الموجود POST /api/quotes/publish. مفيش أي حساب فلوس هنا ومفيش منطق نشر جديد.
+async function pagePrePublish(code) {
+  const back = h('a', { class: 'btn ghost sm dz-back', href: '#/offers' }, '→ الطلبات والعروض');
+  const box = h('div', {});
+  const chk = (good, label, note) => h('div', { class: 'dz-sec-row', style: 'padding:6px 0;border-bottom:1px solid var(--line,#eee)' },
+    h('span', {}, (good ? '✓ ' : '✗ ') + label), h('span', { class: 'muted' }, note || ''));
+  const draw = async () => {
+    let cd = null, pa = null, err = null;
+    try { cd = await api('quotes/candidates?offer=' + encodeURIComponent(code)); } catch (e) { err = e; }
+    try { pa = await api('offers/' + encodeURIComponent(code) + '/price-approve'); } catch (e) { pa = null; }
+    if (err) { box.replaceChildren(h('h1', { class: 'dz-h1' }, tr('قبل النشر')), h('p', { class: 'err' }, tr(err.message))); return; }
+    const of = (cd && cd.offer) || {};
+    const st = (pa && pa.state) || {};
+    const pub = Number(cd.publishable || 0);
+    const approved = st.approved === true;
+    const places = !!(String(of.from_place || '').trim() && String(of.to_place || '').trim());
+    const market = String(of.market || '') === 'نعم';
+    const ready = pub > 0 && places;   // النشر للسوق مابيتوقفش على اعتماد السعر في السيرفر (بوابة الاعتماد على قبول العميل) — الشاشة بتعرضها كمعلومة بس
+    const btn = h('button', { class: 'btn', disabled: (!ready || market) ? '' : null, onclick: async () => {
+      btn.disabled = true;
+      try { await api('quotes/publish', { method: 'POST', body: { offer: code } }); toast(tr('اتنشر على الموردين')); await draw(); }
+      catch (e) { toast(tr(e.message), true); btn.disabled = false; }
+    } }, market ? tr('منشور بالفعل') : tr('انشر لكل الموردين'));
+    box.replaceChildren(h('h1', { class: 'dz-h1' }, tr('قبل النشر')),
+      h('div', { class: 'muted' }, trf('الطلب {v1}', { v1: String(of.code || code) })),
+      h('div', { class: 'panel' },
+        chk(approved, tr('سعر العميل معتمد'), approved ? '' : tr('محتاج اعتماد من مدير الحساب')),
+        chk(places, tr('مكان التحميل والتسليم متسجلين'), places ? '' : tr('اكتب المكانين في الطلب')),
+        chk(pub > 0, trf('موردون جاهزون للنشر: {v1}', { v1: pub }), Number(cd.carrier_blocked || 0) ? trf('محجوبون: {v1}', { v1: cd.carrier_blocked }) : ''),
+        chk(!market, tr('مش منشور قبل كده'), market ? tr('منشور بالفعل') : '')),
+      h('div', { class: 'dz-acts', style: 'margin-top:8px' }, btn));
+  };
+  portalShell('pre-publish', back, box);
+  await draw();
 }
 
 // ---------- UI-DESIGN-CLIENT-TERMS (٢٨ ديسمبر ٢٠٢٦): شروط العرض عند العميل ----------
