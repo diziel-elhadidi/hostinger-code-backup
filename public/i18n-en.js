@@ -18795,5 +18795,7 @@ window.I18N_EN={
   "طريقة الدفع غير معروفة — تحويل بنكي أو إنستاباي أو شيك":"Unknown payment method — bank transfer, InstaPay, or cheque",
   "رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة":"Cheque number is required — 3 to 20 digits",
   "رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم":"A cheque number only goes with a cheque — change the payment method or clear it",
-  "اكتب كود النقلة (op)":"Enter the trip code (op)"
+  "اكتب كود النقلة (op)":"Enter the trip code (op)",
+  "تحذيرات الطقس":"Weather alerts",
+  "رياح شديدة أو أمطار أو حرارة/برودة تعدّي العتبات على نقلة لك":"High wind, rain, or temperature past the thresholds on one of your trips"
 };

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93381,
+   "ui": 93383,
    "enum": 1
   },
   "counts": {
-   "total": 18983,
+   "total": 18985,
    "error": 2084,
-   "ui": 16615,
+   "ui": 16617,
    "enum": 148
   }
  },
@@ -95106,6 +95106,16 @@
   "ui.93380": {
    "ar": "اكتب كود النقلة (op)",
    "en": "Enter the trip code (op)",
+   "src": "ui"
+  },
+  "ui.93381": {
+   "ar": "تحذيرات الطقس",
+   "en": "Weather alerts",
+   "src": "ui"
+  },
+  "ui.93382": {
+   "ar": "رياح شديدة أو أمطار أو حرارة/برودة تعدّي العتبات على نقلة لك",
+   "en": "High wind, rain, or temperature past the thresholds on one of your trips",
    "src": "ui"
   }
  }
