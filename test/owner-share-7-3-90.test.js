@@ -3,6 +3,7 @@
 // OWNER-SHARE-7-3-90 — نصيب المنفّذ = سعر العميل − ديزل ٧٪ − وكيل ٣٪ (لو فيه وكيل).
 //   مصدر القرار: محمد ٢٨ ديسمبر ٨:٥٩م (عبر main) — «ديزل ٧٪ · الوكيل ٣٪ · المنفّذ ٩٠٪، قابلة
 //   للتعديل من الإعدادات المالية، والكود يقراها وقت الطلب ويجمّدها على الطلب».
+//   نموذج محمد ٢٨ ديسمبر ٩:٠٨–٩:١٠م: عميل ١٫٠٣ · مالك ٠٫٩٣ − تأمين ١٣٪ = ٠٫٨٠ · ديزل ٠٫١٠ − وكيل ٢٪ = ٠٫٠٨.
 //   تصحيح محمد ٢٨ ديسمبر ٩:٠١م: «العمولة من نسبة ديزل مش من المالك» ⇒ المنفّذ ٩٧٦٥ في الحالتين،
 //   وديزل ٧٣٥ منها ٣١٥ للوكيل. الفاتورة ١٠٨١٥ في الحالتين.
 //   node test/owner-share-7-3-90.test.js
@@ -32,15 +33,15 @@ const split = (c) => { const r = row(c); return PL.splitPrice(10500, 'single', n
 // ١) النسب المتجمّدة
 H.ok(Number(row(opA).diesel_margin_pct) === 0.07, 'ديزل ٧٪ متجمّدة على النقلة (من الإعدادات)', row(opA).diesel_margin_pct);
 H.ok(Number(row(opA).agent_commission_pct) === 0, 'نقلة بلا وكيل: عمولة الوكيل متجمّدة صفر', row(opA).agent_commission_pct);
-H.ok(Number(row(opB).agent_commission_pct) === 0.03, 'نقلة بوكيل: عمولة الوكيل ٣٪', row(opB).agent_commission_pct);
+H.ok(Number(row(opB).agent_commission_pct) === 0.02, 'نقلة بوكيل: عمولة الوكيل ٢٪ (نموذج ٩:٠٨م)', row(opB).agent_commission_pct);
 
 // ٢) المبالغ
 const sA = split(opA), sB = split(opB);
-H.ok(Number(sA.cost_budget) === 9765, '١٠٥٠٠ من غير وكيل ⇒ المنفّذ ٩٧٦٥', sA.cost_budget);
-H.ok(Number(sB.cost_budget) === 9765, '١٠٥٠٠ بوكيل ٣٪ ⇒ المنفّذ ٩٧٦٥ (الوكيل من ديزل مش من المنفّذ)', sB.cost_budget);
+H.ok(Number(sA.cost_budget) === 8400, '١٠٥٠٠ من غير وكيل ⇒ المالك ٨٤٠٠ (٠٫٩٣ − تأمين ١٣٪ = ٠٫٨٠)', sA.cost_budget);
+H.ok(Number(sB.cost_budget) === 8400, '١٠٥٠٠ بوكيل ⇒ المالك ٨٤٠٠ (الوكيل من ديزل)', sB.cost_budget);
 H.ok(Number(sA.invoice) === 10815 && Number(sB.invoice) === 10815, 'الفاتورة ١٠٨١٥ في الحالتين (الإداري ٣٪ فوق السعر)', { a: sA.invoice, b: sB.invoice });
-H.ok(Number(sA.dizel_take) === 735 && Number(sB.dizel_take) === 735, 'نصيب ديزل ٧٣٥ = ٧٪ في الحالتين (منها ٣١٥ للوكيل في الحالة ب)', { a: sA.dizel_take, b: sB.dizel_take });
-H.ok(Number(sB.agent) === 315 && Number(sA.agent) === 0, 'عمولة الوكيل ٣١٥ في حالة الوكيل وصفر غير كده', { a: sA.agent, b: sB.agent });
+H.ok(Number(sA.dizel_take) === 840 && Number(sB.dizel_take) === 840, 'نصيب ديزل الصافي ٨٤٠ = ٨٪ (١٠٪ − وكيل ٢٪) في الحالتين', { a: sA.dizel_take, b: sB.dizel_take });
+H.ok(Number(sB.agent) === 210 && Number(sA.agent) === 0, 'عمولة الوكيل ٢١٠ (٢٪) في حالة الوكيل وصفر غير كده', { a: sA.agent, b: sB.agent });
 
 const f = H.T.fail.length;
 console.log('\n' + (f ? 'FAILED — ' : 'OK — ') + '✓' + H.T.pass + ' ✗' + f);

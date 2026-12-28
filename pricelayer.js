@@ -595,13 +595,25 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // ٢٨ ديسمبر ٢٠٢٦ ٩:٠١م (محمد عبر main): «العمولة من نسبة ديزل مش من المالك» — عمولة الوكيل
     // بتطلع **من الـ٧٪ بتاعة ديزل**، مش من نصيب المنفّذ. ⇒ نصيب المنفّذ = P − ٧٪ في الحالتين،
     // وديزل ٧٪ منها حصة الوكيل (٣٪) والباقي لديزل.
-    if (_costKnown == null) cost_budget = +(P - (P * (+r.comm_pct || 0))).toFixed(2);
+    // ٢٨ ديسمبر ٢٠٢٦ ٩:٠٨م (محمد، عبر main): النموذج النهائي —
+    //   client_price = P + إداري ٣٪ · المالك = P − ٧٪ · ديزل = (P + الإداري) − المالك − الوكيل ·
+    //   التأمين **مش بند على العميل**: بيتخصم من حساب العربية (المالك).
+
     // ٢٨ ديسمبر ٢٠٢٦ (مواصفة محمد ٣:٠٧–٣:١٠م): التأمين نسبة × P في **بند محجوز لوحده** — مش على العربية ولا على ديزل.
     //   صفر في التشغيل التجريبي (insurance_pct = 0)، ولو مش متسجل بيرجع لمبلغ النقلة القديم (ins_price).
-    const _insPct = numSettingPct('insurance_pct', 0);
+    const _insPct = numSettingPct('insurance_pct', 0.13);   // ٢٨ ديسمبر ٩:١٠م (محمد): تأمين بضاعة ١٣٪ من حساب العربية — إعداد
     const _insReserved = _insPct > 0 ? +(_insPct * P).toFixed(2) : ins;
+    // ٢٨ ديسمبر ٢٠٢٦ ٩:٠٨م (محمد، عبر main): النموذج النهائي — client_price = P + إداري ٣٪ ·
+    //   المالك = P − ٧٪ · ديزل = (P + الإداري) − المالك − الوكيل · والتأمين **مش بند على العميل**:
+    //   بيتخصم من حساب العربية (المالك). مثال محمد على ١٠٬٠٠٠: عميل ١٠٬٣٠٠ · مالك ٩٬٣٠٠ · ديزل ١٬٠٠٠.
+    if (_costKnown == null) {
+      const _ownerBase = +(P - (P * (+r.comm_pct || 0))).toFixed(2);
+      cost_budget = +(_ownerBase - _insReserved).toFixed(2);
+      dizel_take = +((P + admin) - _ownerBase - agent).toFixed(2);
+      _insReservedOut = _insReserved;
+    }
     // ديزل = الباقي بعد العربية والتأمين المحجوز (عمولة الوكيل بتتخصم من ديزل نفسه، مش من العربية)
-    dizel_take = +(P - cost_budget - _insReserved).toFixed(2);
+    if (_costKnown != null) dizel_take = +(P - cost_budget - _insReserved).toFixed(2);
     _insReservedOut = _insReserved;
     // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين = الباقي نفسه.
     // الـ١٨٪ مابقتش أساس على مسار التسوية (تفضل في الإعدادات للـpricing_margin في الـgross-up بس).
