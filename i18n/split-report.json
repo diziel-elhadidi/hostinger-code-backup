@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:44:36.081Z",
+ "generated_at": "2026-12-28T16:45:05.578Z",
  "files": 81,
- "distinct_arabic_strings": 13657,
- "complete": 11994,
- "split": 1663,
+ "distinct_arabic_strings": 13655,
+ "complete": 12001,
+ "split": 1654,
  "by_kind": {
   "lead_punct": 381,
-  "trail_space": 1218,
+  "trail_space": 1209,
   "trail_punct": 64
  },
  "entries": [
@@ -3432,75 +3432,15 @@
   },
   {
    "file": "public/app.js",
-   "line": 7478,
-   "kind": "trail_space",
-   "text": "صرف سحب — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7495,
-   "kind": "trail_space",
-   "text": "حركة الشريك — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7513,
-   "kind": "trail_space",
-   "text": "مرجع "
-  },
-  {
-   "file": "public/app.js",
    "line": 7513,
    "kind": "trail_space",
    "text": "إيصال "
   },
   {
    "file": "public/app.js",
-   "line": 7515,
-   "kind": "trail_space",
-   "text": " · صرف: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7518,
-   "kind": "trail_space",
-   "text": "اعتماد سحب "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7518,
-   "kind": "trail_space",
-   "text": " بمبلغ "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7518,
-   "kind": "trail_space",
-   "text": " للشريك "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7523,
-   "kind": "trail_space",
-   "text": "سبب إلغاء السحب "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7538,
-   "kind": "trail_space",
-   "text": "أوزع أرباح "
-  },
-  {
-   "file": "public/app.js",
    "line": 7539,
    "kind": "trail_space",
    "text": "اتوزع "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7541,
-   "kind": "trail_space",
-   "text": "توزيع "
   },
   {
    "file": "public/app.js",
@@ -5319,6 +5259,12 @@
    "line": 11915,
    "kind": "lead_punct",
    "text": ") — عدّل المبلغ."
+  },
+  {
+   "file": "public/app.js",
+   "line": 12002,
+   "kind": "trail_space",
+   "text": "مرجع "
   },
   {
    "file": "public/app.js",
