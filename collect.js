@@ -424,7 +424,15 @@ function creditCheck(clientCode, order, opts) {
   if (!ev) return { reason: null, unknown: true, limit: null, open: null, order: null, after: null, terms: null, warn: false, info: false, note: '' };
   // عميل آجل بأيام متفق عليها: معلومة بس — over بيفضل رقم حقيقي للعرض، بس مش سبب منع ولا تحذير.
   const over = ev.info === true ? false : ev.over === true;
-  return { reason: over ? String(ev.msg || '') : null, unknown: false, limit: ev.limit, open: ev.open, order: ev.order, after: ev.after, terms: ev.terms || null, over: ev.over === true,
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:٢٨م): «أي حالة مفيش سبب ⇒ رفض صريح مش ٢٠٠». البوابة كانت بترجّع
+  // over=true وmsg فاضي ⇒ reason='' ⇒ blocked=false ⇒ الطلب بيعدّي فوق الحد من غير أي رسالة.
+  // دلوقتي: لو over ومفيش نص، السبب بيتولّد من الأرقام نفسها (حد · مفتوح · طلب · بعده).
+  let _why = over ? String(ev.msg || '').trim() : '';
+  if (over && !_why) {
+    const _n = (v) => (v == null || v === '' || isNaN(+v)) ? '—' : String(Math.round((+v) * 100) / 100);
+    _why = 'تجاوز حد الائتمان: الحد ' + _n(ev.limit) + ' · المفتوح ' + _n(ev.open) + ' · الطلب ' + _n(ev.order) + ' · بعده ' + _n(ev.after);
+  }
+  return { reason: over ? _why : null, unknown: false, limit: ev.limit, open: ev.open, order: ev.order, after: ev.after, terms: ev.terms || null, over: ev.over === true,
     warn: ev.warn === true, info: ev.info === true, note: ev.info === true ? String(ev.msg || '') : '' };
 }
 // العقد اللي server.js بينادي عليه: blocked + why (نص السبب) + الأرقام.
@@ -436,7 +444,10 @@ function creditCheck(clientCode, order, opts) {
 // فحص المتأخرات مكانه guard() وstatus() — مش هنا. (الفحص اللي بيثبت ده: test/credit-gate-mode.test.js)
 function blockReason(clientCode, order, opts) {
   const c = creditCheck(clientCode, order, opts);
-  return { blocked: !!c.reason, why: c.reason || '', limit: c.limit, open: c.open, order: c.order, after: c.after,
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:٢٨م): حارس من غير سبب = حارس مش بيحرس.
+  // ملاحظة: `unknown` (مفيش كود عميل أو قراءة فاشلة) **مش** منع هنا — المنع في guard()،
+  // وتيست `collect-blockreason` بيثبت ده. اللي اتصلح: over=true ونص السبب فاضي ⇒ سبب من الأرقام.
+  return { blocked: !!c.reason, why: c.reason || '', unknown: !!c.unknown, limit: c.limit, open: c.open, order: c.order, after: c.after,
     unknown: !!c.unknown, terms: c.terms, kind: c.info ? 'info' : (c.reason ? 'warn' : null), note: c.note || '' };
 }
 
