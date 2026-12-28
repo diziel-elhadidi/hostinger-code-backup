@@ -566,7 +566,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   let comm = _commGiven != null ? _commGiven : commPct;   // let: القسمة النهائية بتضبطه على نصيب ديزل الفعلي
   const commInPrice = true, agentInPrice = r.agent_from === 'price';   // stacking اتشال: العمولة دايمًا جوه السعر
   const numSettingPct = (k, d) => { try { const v = +((require('./db').getSettings() || {})[k]); return Number.isFinite(v) && v >= 0 ? v : d; } catch (e) { return d; } };
-  let cost_budget, dizel_take, warnBelowSupplier = null, warnMinDiesel = null, _insReservedOut = null;
+  let cost_budget, dizel_take, warnBelowSupplier = null, warnMinDiesel = null, _insReservedOut = null, agent_override = null;
   if (r.key === 'contract') {
     //     العقد = فرق لا نسبة (محمد، 2026-12-10): نصيب ديزل = رقم العقد − تكلفة المورد − الوكيل.
     // أقصى تكلفة = رقم العقد − الوكيل، والوكيل دايمًا من الفرق.
@@ -615,11 +615,19 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // ديزل = الباقي بعد العربية والتأمين المحجوز (عمولة الوكيل بتتخصم من ديزل نفسه، مش من العربية)
     // ٢٨ ديسمبر ٢٠٢٦ ٩:١٢م (محمد عبر main — الفرع (أ)): التأمين ١٣٪ × P بيتخصم من **حساب العربية**
     // دايمًا (سعر المورد − التأمين)، وديزل = (P + الإداري) − سعر المورد − الوكيل — **قبل** التأمين.
+    // ٢٨ ديسمبر ٩:٢٣م (محمد عبر main) — فرع **سعر المورد المسجّل والسعر متفق عليه**:
+    //   سعر العميل **مايتغيّرش** · العربية بتستلم سعرها المورد كامل · التأمين ١٣٪ والعمولة ٧٪
+    //   والوكيل ٢٪ كلهم **من سعر المورد** · والفرق بين المتفق والمورد هو اللي بيتوزع (يروح لديزل).
+    //   على مورد ٤٩٬٥٠٠ وسعر متفق ٦١٬٥٠٠: تأمين ٦٬٤٣٥ · وكيل ٩٩٠ · ديزل = (٦١٥٠٠+١٨٤٥) − ٤٩٥٠٠ − ٦٤٣٥ − ٩٩٠ = ٦٬٤٢٠.
     if (_costKnown != null) {
-      cost_budget = +(_costKnown - _insReserved).toFixed(2);
-      dizel_take = +((P + admin) - _costKnown - agent).toFixed(2);
+      const _sup = +_costKnown;
+      cost_budget = +_sup.toFixed(2);
+      _insReservedOut = +(0.13 * _sup).toFixed(2);
+      const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
+      dizel_take = +((P + admin) - _sup - _insReservedOut - _agentSup).toFixed(2);
+      agent_override = _agentSup;
     }
-    _insReservedOut = _insReserved;
+    if (_costKnown == null) _insReservedOut = _insReserved;
     // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين = الباقي نفسه.
     // الـ١٨٪ مابقتش أساس على مسار التسوية (تفضل في الإعدادات للـpricing_margin في الـgross-up بس).
     comm = dizel_take;
@@ -707,7 +715,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   }
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, comm_base_kind: _baseKind, comm_base_fallback: commBaseFallback, pass_through: passThrough, admin_on_top: true,
-    admin, comm, agent, dizel_take, cost_budget, warn, warn_below_supplier: warnBelowSupplier, warn_min_diesel: warnMinDiesel, insurance_reserved: _insReservedOut,
+    admin, comm, agent: (agent_override != null ? agent_override : agent), dizel_take, cost_budget, warn, warn_below_supplier: warnBelowSupplier, warn_min_diesel: warnMinDiesel, insurance_reserved: _insReservedOut,
     insurance_bearer: ins > 0 ? 'dizel' : null,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net, insurance_reserved: (_insReservedOut != null ? _insReservedOut : null) };
 }
