@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93380,
+   "ui": 93381,
    "enum": 1
   },
   "counts": {
-   "total": 18982,
+   "total": 18983,
    "error": 2084,
-   "ui": 16614,
+   "ui": 16615,
    "enum": 148
   }
  },
@@ -95101,6 +95101,11 @@
   "ui.93379": {
    "ar": "رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم",
    "en": "A cheque number only goes with a cheque — change the payment method or clear it",
+   "src": "ui"
+  },
+  "ui.93380": {
+   "ar": "اكتب كود النقلة (op)",
+   "en": "Enter the trip code (op)",
    "src": "ui"
   }
  }
