@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 96143,
+   "ui": 96222,
    "enum": 1
   },
   "counts": {
-   "total": 21786,
+   "total": 21864,
    "error": 2185,
-   "ui": 19317,
+   "ui": 19395,
    "enum": 148
   }
  },
@@ -109121,6 +109121,396 @@
   "ui.96142": {
    "ar": "حفظ الإجراء",
    "en": "Save the action",
+   "src": "ui"
+  },
+  "ui.96144": {
+   "ar": "حفظ المسودة",
+   "en": "Save draft",
+   "src": "ui"
+  },
+  "ui.96145": {
+   "ar": "حفظ النتيجة",
+   "en": "Save result",
+   "src": "ui"
+  },
+  "ui.96146": {
+   "ar": "حوادث",
+   "en": "Incidents",
+   "src": "ui"
+  },
+  "ui.96147": {
+   "ar": "خانة فاضية",
+   "en": "Empty field",
+   "src": "ui"
+  },
+  "ui.96148": {
+   "ar": "خده لنفسي",
+   "en": "Take it for myself",
+   "src": "ui"
+  },
+  "ui.96149": {
+   "ar": "خط زمني حي",
+   "en": "Live timeline",
+   "src": "ui"
+  },
+  "ui.96150": {
+   "ar": "خطأ فاتورة",
+   "en": "Invoice error",
+   "src": "ui"
+  },
+  "ui.96151": {
+   "ar": "خطة النقل #",
+   "en": "Transport plan #",
+   "src": "ui"
+  },
+  "ui.96152": {
+   "ar": "خلصت المدة",
+   "en": "The period ended",
+   "src": "ui"
+  },
+  "ui.96153": {
+   "ar": "خيارات",
+   "en": "Options",
+   "src": "ui"
+  },
+  "ui.96154": {
+   "ar": "دليل المهمة",
+   "en": "Task guide",
+   "src": "ui"
+  },
+  "ui.96155": {
+   "ar": "ده مش طلبك",
+   "en": "This is not your request",
+   "src": "ui"
+  },
+  "ui.96156": {
+   "ar": "رأس",
+   "en": "Head",
+   "src": "ui"
+  },
+  "ui.96157": {
+   "ar": "راجع الطلب",
+   "en": "Review the request",
+   "src": "ui"
+  },
+  "ui.96158": {
+   "ar": "راجع عمولتك",
+   "en": "Review your commission",
+   "src": "ui"
+  },
+  "ui.96159": {
+   "ar": "رحلات حاليه",
+   "en": "Current trips",
+   "src": "ui"
+  },
+  "ui.96160": {
+   "ar": "رخصة سيارة",
+   "en": "Vehicle licence",
+   "src": "ui"
+  },
+  "ui.96161": {
+   "ar": "رسالة حرة",
+   "en": "Free message",
+   "src": "ui"
+  },
+  "ui.96162": {
+   "ar": "رسالة صوتية",
+   "en": "Voice message",
+   "src": "ui"
+  },
+  "ui.96163": {
+   "ar": "رفع الصور",
+   "en": "Upload photos",
+   "src": "ui"
+  },
+  "ui.96164": {
+   "ar": "رفع الملفات",
+   "en": "Upload files",
+   "src": "ui"
+  },
+  "ui.96165": {
+   "ar": "رقم العقد",
+   "en": "Contract number",
+   "src": "ui"
+  },
+  "ui.96166": {
+   "ar": "زر الدعوة",
+   "en": "Invite button",
+   "src": "ui"
+  },
+  "ui.96167": {
+   "ar": "سبب الرفض؟",
+   "en": "Reason for rejection?",
+   "src": "ui"
+  },
+  "ui.96168": {
+   "ar": "سجل البنود",
+   "en": "Item log",
+   "src": "ui"
+  },
+  "ui.96169": {
+   "ar": "سجل التوقيع",
+   "en": "Signing log",
+   "src": "ui"
+  },
+  "ui.96170": {
+   "ar": "سجّل السداد",
+   "en": "Record the payment",
+   "src": "ui"
+  },
+  "ui.96171": {
+   "ar": "سجّل العطل",
+   "en": "Record the fault",
+   "src": "ui"
+  },
+  "ui.96172": {
+   "ar": "سجّل باسمك",
+   "en": "Register with your name",
+   "src": "ui"
+  },
+  "ui.96173": {
+   "ar": "سطر «مسودة»",
+   "en": "The word \"draft\"",
+   "src": "ui"
+  },
+  "ui.96174": {
+   "ar": "سعر الباقة",
+   "en": "Package price",
+   "src": "ui"
+  },
+  "ui.96175": {
+   "ar": "سعر وعرض",
+   "en": "Price and offer",
+   "src": "ui"
+  },
+  "ui.96176": {
+   "ar": "سعرك الحالي",
+   "en": "Your current price",
+   "src": "ui"
+  },
+  "ui.96177": {
+   "ar": "سعرنا/نقلة",
+   "en": "Our price/trip",
+   "src": "ui"
+  },
+  "ui.96178": {
+   "ar": "سفر / إجازة",
+   "en": "Travel / leave",
+   "src": "ui"
+  },
+  "ui.96179": {
+   "ar": "سواقين",
+   "en": "Drivers",
+   "src": "ui"
+  },
+  "ui.96180": {
+   "ar": "سولار محمل",
+   "en": "Loaded diesel",
+   "src": "ui"
+  },
+  "ui.96181": {
+   "ar": "سياسة السعر",
+   "en": "Pricing policy",
+   "src": "ui"
+  },
+  "ui.96182": {
+   "ar": "سيستم",
+   "en": "System",
+   "src": "ui"
+  },
+  "ui.96183": {
+   "ar": "شاحناتك",
+   "en": "Your trucks",
+   "src": "ui"
+  },
+  "ui.96184": {
+   "ar": "شاحنة جديدة",
+   "en": "New truck",
+   "src": "ui"
+  },
+  "ui.96185": {
+   "ar": "شارك موقعك",
+   "en": "Share your location",
+   "src": "ui"
+  },
+  "ui.96186": {
+   "ar": "شاشة المدير",
+   "en": "Manager screen",
+   "src": "ui"
+  },
+  "ui.96187": {
+   "ar": "شرط جديد",
+   "en": "New condition",
+   "src": "ui"
+  },
+  "ui.96188": {
+   "ar": "شركة التأمين: —",
+   "en": "Insurer: —",
+   "src": "ui"
+  },
+  "ui.96189": {
+   "ar": "شروط السداد",
+   "en": "Payment terms",
+   "src": "ui"
+  },
+  "ui.96190": {
+   "ar": "شروط القبول",
+   "en": "Acceptance terms",
+   "src": "ui"
+  },
+  "ui.96191": {
+   "ar": "شغل الآن",
+   "en": "Work now",
+   "src": "ui"
+  },
+  "ui.96192": {
+   "ar": "شغل مفتوح",
+   "en": "Open work",
+   "src": "ui"
+  },
+  "ui.96193": {
+   "ar": "شكاوى جديدة",
+   "en": "New complaints",
+   "src": "ui"
+  },
+  "ui.96194": {
+   "ar": "شكوى إجراء",
+   "en": "Action complaint",
+   "src": "ui"
+  },
+  "ui.96195": {
+   "ar": "شوف النص",
+   "en": "Show the text",
+   "src": "ui"
+  },
+  "ui.96196": {
+   "ar": "صرف رصيد",
+   "en": "Withdraw a balance",
+   "src": "ui"
+  },
+  "ui.96197": {
+   "ar": "صف العملية",
+   "en": "Describe the operation",
+   "src": "ui"
+  },
+  "ui.96198": {
+   "ar": "صور العربية",
+   "en": "Vehicle photos",
+   "src": "ui"
+  },
+  "ui.96199": {
+   "ar": "طقم",
+   "en": "Set",
+   "src": "ui"
+  },
+  "ui.96200": {
+   "ar": "طقم فرامل",
+   "en": "Brake set",
+   "src": "ui"
+  },
+  "ui.96201": {
+   "ar": "طلب عرض سعر",
+   "en": "Request a quote",
+   "src": "ui"
+  },
+  "ui.96202": {
+   "ar": "طلبات مجمعة",
+   "en": "Bulk requests",
+   "src": "ui"
+  },
+  "ui.96203": {
+   "ar": "طلبك اترفض",
+   "en": "Your request was rejected",
+   "src": "ui"
+  },
+  "ui.96204": {
+   "ar": "طلبك وصل",
+   "en": "Your request arrived",
+   "src": "ui"
+  },
+  "ui.96205": {
+   "ar": "عجز البضاعة",
+   "en": "Goods shortfall",
+   "src": "ui"
+  },
+  "ui.96206": {
+   "ar": "عجز التحصيل",
+   "en": "Collection shortfall",
+   "src": "ui"
+  },
+  "ui.96207": {
+   "ar": "عدد النقلات",
+   "en": "Number of trips",
+   "src": "ui"
+  },
+  "ui.96208": {
+   "ar": "عدّل السعر",
+   "en": "Edit the price",
+   "src": "ui"
+  },
+  "ui.96209": {
+   "ar": "عربون الحجز",
+   "en": "Booking deposit",
+   "src": "ui"
+  },
+  "ui.96210": {
+   "ar": "عرضنا",
+   "en": "Our offer",
+   "src": "ui"
+  },
+  "ui.96211": {
+   "ar": "عروضك",
+   "en": "Your offers",
+   "src": "ui"
+  },
+  "ui.96212": {
+   "ar": "عطل جديد",
+   "en": "New fault",
+   "src": "ui"
+  },
+  "ui.96213": {
+   "ar": "عقد اتوقّع",
+   "en": "A contract was signed",
+   "src": "ui"
+  },
+  "ui.96214": {
+   "ar": "عقدك اترفض",
+   "en": "Your contract was rejected",
+   "src": "ui"
+  },
+  "ui.96215": {
+   "ar": "عقدك اتسعّر",
+   "en": "Your contract was priced",
+   "src": "ui"
+  },
+  "ui.96216": {
+   "ar": "عملاء جداد",
+   "en": "New clients",
+   "src": "ui"
+  },
+  "ui.96217": {
+   "ar": "عملاء نشطين",
+   "en": "Active clients",
+   "src": "ui"
+  },
+  "ui.96218": {
+   "ar": "عند التفريغ",
+   "en": "At unloading",
+   "src": "ui"
+  },
+  "ui.96219": {
+   "ar": "عهدة الرحلة",
+   "en": "Trip custody",
+   "src": "ui"
+  },
+  "ui.96220": {
+   "ar": "غلاف الصفحة",
+   "en": "Page cover",
+   "src": "ui"
+  },
+  "ui.96221": {
+   "ar": "فات ميعاده",
+   "en": "Overdue",
    "src": "ui"
   }
  }

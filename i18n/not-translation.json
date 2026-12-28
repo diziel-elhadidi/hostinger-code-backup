@@ -425,6 +425,96 @@
    "text": "السيناريو «",
    "reason": "piece (opens a quote)",
    "batch": 29
+  },
+  {
+   "text": "١ عملية",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:234",
+   "batch": 31
+  },
+  {
+   "text": "١١:٠٥ ص",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:364",
+   "batch": 31
+  },
+  {
+   "text": "١١:٢٥ ص",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:363",
+   "batch": 31
+  },
+  {
+   "text": "١٢ طن",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:253",
+   "batch": 31
+  },
+  {
+   "text": "١٢٣٤٥٦",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/secretsview.js:69",
+   "batch": 31
+  },
+  {
+   "text": "١٢٤٠٠ جنيه",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:300",
+   "batch": 31
+  },
+  {
+   "text": "١٨٠ كم",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:252",
+   "batch": 31
+  },
+  {
+   "text": "٣:١٢ م",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:366",
+   "batch": 31
+  },
+  {
+   "text": "٤ جديد",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:360",
+   "batch": 31
+  },
+  {
+   "text": "٤ رحلات",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:192",
+   "batch": 31
+  },
+  {
+   "text": "٤٠٠٠ جنيه",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:302",
+   "batch": 31
+  },
+  {
+   "text": "٤٢٠ كم",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:275",
+   "batch": 31
+  },
+  {
+   "text": "٨٤٠٠ جنيه",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:301",
+   "batch": 31
+  },
+  {
+   "text": "٩:٤٠ ص",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:365",
+   "batch": 31
+  },
+  {
+   "text": "بكرة ٩:٠٠ ص",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:349",
+   "batch": 31
+  },
+  {
+   "text": "جامبو ٢٠ طن",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:342",
+   "batch": 31
+  },
+  {
+   "text": "حتى ٢٠ طن",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:182",
+   "batch": 31
+  },
+  {
+   "text": "حتى ٤٠ طن",
+   "reason": "demo display value (number/unit/time) - not UI text, at public/proto/client.html:181",
+   "batch": 31
   }
  ]
 }
