@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:35:53.340Z",
+ "generated_at": "2026-12-28T16:36:36.064Z",
  "files": 81,
- "distinct_arabic_strings": 13684,
- "complete": 11927,
- "split": 1757,
+ "distinct_arabic_strings": 13681,
+ "complete": 11937,
+ "split": 1744,
  "by_kind": {
-  "lead_punct": 390,
-  "trail_space": 1304,
+  "lead_punct": 389,
+  "trail_space": 1292,
   "trail_punct": 63
  },
  "entries": [
@@ -801,84 +801,6 @@
    "line": 2071,
    "kind": "lead_punct",
    "text": " — كل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2235,
-   "kind": "trail_space",
-   "text": "اتفتح أمر "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2289,
-   "kind": "trail_space",
-   "text": "مفيش خطة سداد للنقلة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2289,
-   "kind": "lead_punct",
-   "text": " — يا إما الكود مش صح، يا إما النقلة لسه مالهاش إجمالي متفق عليه."
-  },
-  {
-   "file": "public/app.js",
-   "line": 2306,
-   "kind": "trail_space",
-   "text": " · العربون المطلوب: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2307,
-   "kind": "trail_space",
-   "text": "وضع البوابة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2315,
-   "kind": "trail_space",
-   "text": "جدول السداد المعتمد في النظام: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2315,
-   "kind": "trail_space",
-   "text": "٪ / "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2330,
-   "kind": "trail_space",
-   "text": "محصّل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2331,
-   "kind": "trail_space",
-   "text": "استحقاق "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2335,
-   "kind": "trail_space",
-   "text": "بنود الخطة — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2350,
-   "kind": "trail_space",
-   "text": "اتسجل القرار: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2423,
-   "kind": "trail_space",
-   "text": "مفيش حسابات مسجلة لمالك السيارة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2438,
-   "kind": "trail_space",
-   "text": "سبب إيقاف حساب الصرف للمالك "
   },
   {
    "file": "public/app.js",

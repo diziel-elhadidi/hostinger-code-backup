@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93464,
+   "ui": 93475,
    "enum": 1
   },
   "counts": {
-   "total": 19066,
+   "total": 19077,
    "error": 2084,
-   "ui": 16698,
+   "ui": 16709,
    "enum": 148
   }
  },
@@ -95521,6 +95521,61 @@
   "ui.93463": {
    "ar": "{n} ساعة",
    "en": "{n} hours",
+   "src": "ui"
+  },
+  "ui.93464": {
+   "ar": "اتفتح أمر {code}",
+   "en": "Order opened {code}",
+   "src": "ui"
+  },
+  "ui.93465": {
+   "ar": "مفيش خطة سداد للنقلة {code} — يا إما الكود مش صح، يا إما النقلة لسه مالهاش إجمالي متفق عليه.",
+   "en": "No payment plan for trip {code} — either the code is wrong, or the trip has no agreed total yet.",
+   "src": "ui"
+  },
+  "ui.93466": {
+   "ar": " · العربون المطلوب: {v}",
+   "en": " · Required deposit: {v}",
+   "src": "ui"
+  },
+  "ui.93467": {
+   "ar": "وضع البوابة: {v}",
+   "en": "Gateway mode: {v}",
+   "src": "ui"
+  },
+  "ui.93468": {
+   "ar": "جدول السداد المعتمد في النظام: {a}٪ / {b}٪ / {c}٪.",
+   "en": "Approved payment schedule: {a}% / {b}% / {c}%.",
+   "src": "ui"
+  },
+  "ui.93469": {
+   "ar": "محصّل {v}",
+   "en": "Collected {v}",
+   "src": "ui"
+  },
+  "ui.93470": {
+   "ar": "استحقاق {d}",
+   "en": "Due {d}",
+   "src": "ui"
+  },
+  "ui.93471": {
+   "ar": "بنود الخطة — {code}",
+   "en": "Plan items — {code}",
+   "src": "ui"
+  },
+  "ui.93472": {
+   "ar": "اتسجل القرار: {st}",
+   "en": "Decision recorded: {st}",
+   "src": "ui"
+  },
+  "ui.93473": {
+   "ar": "مفيش حسابات مسجلة لمالك السيارة {owner}.",
+   "en": "No accounts recorded for truck owner {owner}.",
+   "src": "ui"
+  },
+  "ui.93474": {
+   "ar": "سبب إيقاف حساب الصرف للمالك {owner}:",
+   "en": "Reason for pausing the owner payout account {owner}:",
    "src": "ui"
   }
  }

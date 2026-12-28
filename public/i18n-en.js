@@ -18878,5 +18878,16 @@ window.I18N_EN={
   "{k} · اتفتح {d}":"{k} · opened {d}",
   "التكلفة {t} ج.م":"Cost {t} EGP",
   "الأوامر: {o} · مفتوح: {op} · مقفول: {cl} · إجمالي التكلفة: {c} ج.م · متوسط زمن الاعتماد: {h}":"Orders: {o} · open: {op} · closed: {cl} · total cost: {c} EGP · average approval time: {h}",
-  "{n} ساعة":"{n} hours"
+  "{n} ساعة":"{n} hours",
+  "اتفتح أمر {code}":"Order opened {code}",
+  "مفيش خطة سداد للنقلة {code} — يا إما الكود مش صح، يا إما النقلة لسه مالهاش إجمالي متفق عليه.":"No payment plan for trip {code} — either the code is wrong, or the trip has no agreed total yet.",
+  " · العربون المطلوب: {v}":" · Required deposit: {v}",
+  "وضع البوابة: {v}":"Gateway mode: {v}",
+  "جدول السداد المعتمد في النظام: {a}٪ / {b}٪ / {c}٪.":"Approved payment schedule: {a}% / {b}% / {c}%.",
+  "محصّل {v}":"Collected {v}",
+  "استحقاق {d}":"Due {d}",
+  "بنود الخطة — {code}":"Plan items — {code}",
+  "اتسجل القرار: {st}":"Decision recorded: {st}",
+  "مفيش حسابات مسجلة لمالك السيارة {owner}.":"No accounts recorded for truck owner {owner}.",
+  "سبب إيقاف حساب الصرف للمالك {owner}:":"Reason for pausing the owner payout account {owner}:"
 };
