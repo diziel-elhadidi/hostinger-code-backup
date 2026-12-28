@@ -818,7 +818,7 @@ function isPriced(f) {
 }
 function requestView(f, perms, c, owner) {
   const st = f.status === STG.OFFER_DRAFT ? STG.OFFER_DRAFT : f.approval === AP.PENDING ? 'بانتظار موافقة الشركة' : f.approval === AP.NO ? 'مرفوض' : (REQ_STATE[f.status] || f.status);   // 2026-12-06: المسودة حالتها مسودة وليست بانتظار الموافقة
-  const r = Object.assign({ code: f.code, status: f.status, date: f.date, from_place: f.from_place || '', from_place_name: placeNameOf(f.from_place), to_place: f.to_place || '', to_place_name: placeNameOf(f.to_place), from_name: placeNameOf(f.from_place), to_name: placeNameOf(f.to_place), from_place_i18n: placeI18n(f.from_place), to_place_i18n: placeI18n(f.to_place), cargo: f.cargo || '', trip_type: f.trip_type || '', truck_type: f.truck_type || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, pickup_mode: f.pickup_mode || 'حجز الآن', pickup_at: f.pickup_at || null, max_load: f.max_load ?? null, project: f.project || null, calc: f.calc || null, country: f.country || null, customs_port: f.customs_port || null, from_lat: f.from_lat ?? null, from_lng: f.from_lng ?? null, to_lat: f.to_lat ?? null, to_lng: f.to_lng ?? null, from_desc: f.from_desc || null, to_desc: f.to_desc || null, distance_km: f.distance_km ?? null, distance_kind: f.distance_kind || null, truck_desc: f.truck_desc || null, cargo_codes: f.cargo_codes || null, trip_days: f.trip_days ?? null, det_on: f.det_on || null, det_rate: f.det_rate == null ? null : +f.det_rate, det_free_load: f.det_free_load == null ? null : +f.det_free_load, det_free_unload: f.det_free_unload == null ? null : +f.det_free_unload, det_bearer: f.det_bearer || null, special_terms: f.special_terms || null, installment_count: f.installment_count == null ? null : +f.installment_count, pricing_state: f.pricing_state || null, counter_price: f.counter_price ?? null, price_hint: f.price_hint ?? null, safety_tools: f.safety_tools, cargo_safety: f.cargo_safety || null || null, permit: f.permit_req ? { req: f.permit_req, type: f.permit_type || null, no: f.permit_no || null, exp: f.permit_exp || null, cargo_auth: f.permit_cargo_auth || null } : null, state: st, state_i18n: require('./i18n').statePair(st), note: f.approval === AP.NO ? (f.approval_note || '') : (['مرفوض', 'ملغي'].includes(f.status) ? f.reason || '' : ''), trips: f.ops_count || 0, currency: K.curOf(f.currency), approval: f.approval || null, approved_at: f.approval_at || null,
+  const r = Object.assign({ code: f.code, parent_offer: f.parent_offer || null, is_addon: !!f.parent_offer, status: f.status, date: f.date, from_place: f.from_place || '', from_place_name: placeNameOf(f.from_place), to_place: f.to_place || '', to_place_name: placeNameOf(f.to_place), from_name: placeNameOf(f.from_place), to_name: placeNameOf(f.to_place), from_place_i18n: placeI18n(f.from_place), to_place_i18n: placeI18n(f.to_place), cargo: f.cargo || '', trip_type: f.trip_type || '', truck_type: f.truck_type || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, pickup_mode: f.pickup_mode || 'حجز الآن', pickup_at: f.pickup_at || null, max_load: f.max_load ?? null, project: f.project || null, calc: f.calc || null, country: f.country || null, customs_port: f.customs_port || null, from_lat: f.from_lat ?? null, from_lng: f.from_lng ?? null, to_lat: f.to_lat ?? null, to_lng: f.to_lng ?? null, from_desc: f.from_desc || null, to_desc: f.to_desc || null, distance_km: f.distance_km ?? null, distance_kind: f.distance_kind || null, truck_desc: f.truck_desc || null, cargo_codes: f.cargo_codes || null, trip_days: f.trip_days ?? null, det_on: f.det_on || null, det_rate: f.det_rate == null ? null : +f.det_rate, det_free_load: f.det_free_load == null ? null : +f.det_free_load, det_free_unload: f.det_free_unload == null ? null : +f.det_free_unload, det_bearer: f.det_bearer || null, special_terms: f.special_terms || null, installment_count: f.installment_count == null ? null : +f.installment_count, pricing_state: f.pricing_state || null, counter_price: f.counter_price ?? null, price_hint: f.price_hint ?? null, safety_tools: f.safety_tools, cargo_safety: f.cargo_safety || null || null, permit: f.permit_req ? { req: f.permit_req, type: f.permit_type || null, no: f.permit_no || null, exp: f.permit_exp || null, cargo_auth: f.permit_cargo_auth || null } : null, state: st, state_i18n: require('./i18n').statePair(st), note: f.approval === AP.NO ? (f.approval_note || '') : (['مرفوض', 'ملغي'].includes(f.status) ? f.reason || '' : ''), trips: f.ops_count || 0, currency: K.curOf(f.currency), approval: f.approval || null, approved_at: f.approval_at || null,
     receiver_name: f.receiver_name || null, receiver_phone: f.receiver_phone || null, receiver_note: f.receiver_note || null,
     pickup_from: f.pickup_from || null, pickup_to: f.pickup_to || null, client_ref: f.client_ref || null, deliver_by: f.deliver_by || null, notify_name: f.notify_name || null, notify_phone: f.notify_phone || null,
     weight_kg: f.weight_kg == null ? null : +f.weight_kg, pieces: f.pieces == null ? null : +f.pieces, pallets: f.pallets == null ? null : +f.pallets,
@@ -938,7 +938,7 @@ function home(u) {
   if (x.role === 'agent') {   // WP-01: الوكيل يشوف طلباته هو (اللي عملها بشخصية العميل) وشروطه
     out.terms = agentTermsOf(p.code);
     out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
-    out.summary.requests_active = (out.requests || []).filter(r => !['مرفوض', 'ملغي'].includes(r.state)).length;
+    out.summary.requests_active = (out.requests || []).filter(r => !r.is_addon && !['مرفوض', 'ملغي'].includes(r.state)).length;   // بند ٢٦٦٥: الإضافة مش طلب جديد
   }
   out.reports = D.db.prepare('SELECT code, date, type, status, operation, op_stage, details, resolution FROM incidents WHERE party=? ORDER BY id DESC LIMIT 20').all(p.code).map(r => ({ code: r.code, date: r.date, type: r.type, status: r.status, shipment: r.operation || null, stage: r.op_stage || null, details: r.details || '', resolution: ['تم الحل', 'مغلق بدون حل'].includes(r.status) ? r.resolution || '' : '' }));
   { const _codes = out.reports.map((r) => r.code).filter(Boolean); const _ph = {};   // complaint-photos: بلاغات الطرف فقط (أقصاها ٢٠) — لا تحميل لصور عملاء آخرين
@@ -2557,6 +2557,32 @@ async function route(ctx) {
       }
 
       // ---- العميل يلغي طلبه: مجاني قبل ما تتفتح رحلة على الطلب. بعدها الإدارة بتحدد المستحق. ----
+      // ---- CLIENT-ADDON-ON-ACTIVE-ORDER (بند 2665): العميل اللي عنده طلب شغال يطلب أي حاجة إضافية ----
+      // الطلب الإضافي بيتربط بالطلب الأصلي (`parent_offer`) ومش بيتحسب طلب جديد في عدّاد الطلبات المفتوحة.
+      // شروط: الطلب الأصلي للعميل نفسه، ومش ملغي ولا مقفول. مفيش أي سعر هنا — التشغيل بيسعّره زي أي طلب.
+      if (p[1] === 'requests' && p[2] && p[3] === 'addon' && !p[4] && REQ_ACCT(x)) {
+        if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.');
+        const parent = D.getRow('offers', String(p[2]));
+        if (!parent || String(parent.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
+        const _SK = require('./statuskeys');
+        const _pk = _SK.keyOf(parent.status);
+        if (['cancelled', 'rejected', 'closed'].indexOf(_pk) >= 0) throw bad('الطلب الأصلي مقفول أو ملغي — مينفعش يتضاف عليه. اعمل طلب جديد.');
+        const _liveOps = c.R.operations.filter(o => o.offer === parent.code);
+        const _anyLive = _liveOps.some(o => _SK.keyOf(o.status) !== 'cancelled');
+        if (!_anyLive && !['submitted', 'under_review', 'priced', 'approved', 'assigned', 'in_progress'].includes(_pk)) throw bad('الطلب الأصلي مش شغال — مينفعش يتضاف عليه. اعمل طلب جديد.');
+        const why = String(b.reason || b.note || '').trim().slice(0, 500);
+        if (why.length < 3) throw bad('اكتب المطلوب الإضافي.');
+        const _add = { client: parent.client, from_place: parent.from_place || '', to_place: parent.to_place || '',
+          cargo: String(b.cargo || '').slice(0, 200), notes: why, status: 'جديد', date: D.now().slice(0, 10),
+          created_at: D.now(), created_by: u.username, parent_offer: parent.code, project: parent.project || null };
+        let code2 = null;
+        D.tx(() => { code2 = D.insert('offers', _add, u.username);
+          // parent_offer مش من حقول meta، وD.insert بيفلتر على الحقول المعروفة — فبيتكتب بتحديث صريح في نفس المعاملة
+          if (code2) D.db.prepare('UPDATE offers SET parent_offer=? WHERE code=?').run(parent.code, String(code2));
+          D.audit(u.username, 'client_addon_request', 'offers', String(code2 || ''), { parent: parent.code, note: why }); });
+        try { const NT2 = require('./notify'); _notifyTyped(NT2.staff(['operations', 'sales', 'admin']), { title: 'طلب إضافي على طلب شغال', body: party.name + ' طلب إضافة على ' + parent.code + ': ' + why, tag: 'addon-' + String(code2 || '') }); } catch (e) {}
+        return send(res, 200, { ok: true, code: code2, parent_offer: parent.code }), true;
+      }
       if (p[1] === 'requests' && p[2] && p[3] === 'cancel' && REQ_ACCT(x)) {
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.');
         const f = c.R.offers.find(r => r.code === p[2] && r.client === party.code); if (!f) throw nf('الطلب غير موجود');
