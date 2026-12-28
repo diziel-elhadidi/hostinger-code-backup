@@ -63,6 +63,16 @@ const line = DW.feeInvoiceLine(opA);
 ok(line && r2(line.line_total) === r2(m7.fee_egp), '(٤) سطر الفاتورة = رقم شاشة العطلة بالقرش', { line: line && line.line_total, screen: m7.fee_egp });
 ok(line && /بلوك/.test(String(line.description)) && r2(line.unit_price) === 500, '(٤) السطر مكتوب بلوكات × ٥٠٠', line && line.description);
 
+// ٤ب) شاشة السواق الحيّة: البلوكات والمبلغ بيظهروا طول ما هو واقف (من غير علامة «خلص»)
+const live7 = DW.driverView(op(7, { status: 'جاري التنفيذ' }));
+ok(live7.dwell_hidden === false && Number(live7.fee_egp) === 1000, '(٤ب) سواق واقف ٧ ساعات: الشاشة بتقول ١٬٠٠٠ حيّ', { fee: live7.fee_egp, blocks: live7.billable_blocks });
+const live6 = DW.driverView(op(6, { status: 'جاري التنفيذ' }));
+ok(Number(live6.fee_egp) === 500, '(٤ب) سواق واقف ٦ ساعات: الشاشة بتقول ٥٠٠', live6.fee_egp);
+ok(Number(live7.fee_egp) === r2(DW.compute(op(7, { status: 'جاري التنفيذ' })).fee_egp), '(٤ب) الشاشة من نفس دالة العطلة — مفيش حساب تاني', null);
+// والسطر في الفاتورة نفس الرقم لما المبلغ يتعتمد
+const liveApproved = DW.feeInvoiceLine(op(7, { status: 'جاري التنفيذ', dwell_fee_review: 'معتمد', dwell_fee_approved_egp: 1000 }));
+ok(liveApproved && r2(liveApproved.line_total) === 1000, '(٤ب) سطر الفاتورة = نفس رقم الشاشة (١٬٠٠٠)', liveApproved && liveApproved.line_total);
+
 // ٥) الإعداد بيتقرا من نفس مفاتيح الإعدادات العامة (مصدر واحد)
 D.setSetting('det_block_hours', 6);
 D.setSetting('det_rate_amount', 750);

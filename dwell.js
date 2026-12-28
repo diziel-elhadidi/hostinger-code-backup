@@ -96,10 +96,16 @@ function compute(o) {
     if (a1 && !a0) { out.review.reasons.push({ kind: 'out_of_order', stage: side + '_done', at: a1.at, after_stage: side + '_arrived', detail: '«' + LABEL[side + '_done'] + '» اتسجلت من غير «' + LABEL[side + '_arrived'] + '»' }); out.flagged.push(side + '_done'); }
   }
   out.blocks = { load: 0, unload: 0 };
+  out.live = { load: false, unload: false };
   for (const side of ['load', 'unload']) {
     const a0 = marks[side + '_arrived'], a1 = marks[side + '_done'];
-    if (a0 && a1) {
-      const h = hours(Math.max(0, Date.parse(a1.at) - Date.parse(a0.at)));
+    // ٢٨ ديسمبر ٢٠٢٦ (أمر main): العطلة بتتحسب **حيّة** طول ما العربية واقفة — من غير علامة «خلص»
+    // النهاية = الوقت الحالي (مش صفر). النقلة المقفولة من غير علامة خلاص مالهاش عطلة حيّة.
+    const _live = !a1 && !!a0 && !CLOSED(o);
+    const _endAt = a1 ? a1.at : (_live ? now() : null);
+    if (_live) out.live[side] = true;
+    if (a0 && _endAt) {
+      const h = hours(Math.max(0, Date.parse(_endAt) - Date.parse(a0.at)));
       const excess = round2(Math.max(0, h - (side === 'load' ? c.free_load : c.free_unload)));
       out.hours[side] = excess;   // للعرض بس — الحساب بالبلوكات
       // 2026-12-15 (قرار محمد): أي زيادة موجبة بتفتح بلوك كامل — ceil(الزيادة ÷ 6)
