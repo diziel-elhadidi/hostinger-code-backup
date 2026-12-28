@@ -15,6 +15,8 @@ const TYPES = {
   close: { kind: 'close_approval', label: 'موافقة على الإقفال', url: (code) => '/client/#/shipment/' + String(code || '') },
   docs: { kind: 'doc_missing', label: 'مستند ناقص', url: () => '/client/#/documents' },
   quote: { kind: 'quote_expiring', label: 'عرض سعر بيخلص', url: (code) => '/client/#/request/' + String(code || '') },
+  // 2651 CLIENT-NOTIF-ONLY-FOR-GAPS: النواقص والمستنيات إشعار في الجرس بس — مفيش كارت ولا تاب
+  data: { kind: 'data_missing', label: 'بيانات ناقصة', url: (code) => '/client/#/request/' + String(code || '') },
 };
 
 function recipients(partyCode) {
@@ -72,6 +74,48 @@ function quoteExpiring(o) {
     body: 'عرض السعر على طلبك ' + String(x.code || '') + ' قرب ينتهي' + (x.days_left != null ? ' (باقي ' + x.days_left + ' يوم)' : '') + '. راجعه قبل ما يقفل.' });
 }
 
+// ---------- ٢٦٥١: النواقص والمستنيات — إشعار في الجرس بس ----------
+// قرار محمد: النواقص (مستند ناقص · طلب ناقص بيانات) والمستنيات تظهر **إشعار في الجرس**،
+// ومفيش كارت ولا تاب مخصص ليها. فالحساب هنا حي (من نفس مصادر البوابة)، ومفيش جدول جديد.
+function gaps(partyCode) {
+  const code = String(partyCode || '').trim();
+  const out = [];
+  if (!code) return out;
+  // ١) مستندات ناقصة أو مستنية اعتماد
+  try {
+    const d = require('./reqquote').clientDocs(code);
+    const miss = (d && d.missing) || [];
+    const unap = (d && d.unapproved) || [];
+    const all = miss.concat(unap.filter((k) => miss.indexOf(k) < 0));
+    if (all.length) out.push({ type: 'docs', ref_type: 'parties', ref_code: code, title: 'مستندات ناقصة على حسابك',
+      body: 'محتاجين: ' + all.join(' · ') + '.', tag: 'doc_missing-' + code });
+  } catch (e) { /* الحساب مش عميل أو الورق مش متاح — مفيش إشعار */ }
+  // ٢) طلبات واقفة على «ناقص بيانات»
+  try {
+    const T = require('./terms').T;
+    const rows = D.db.prepare('SELECT code FROM offers WHERE client=? AND status=? ORDER BY id DESC LIMIT 20').all(code, T.OP_INCOMPLETE);
+    for (const r of rows) out.push({ type: 'data', ref_type: 'offers', ref_code: r.code, title: 'طلبك ناقص بيانات',
+      body: 'الطلب ' + r.code + ' مستني بيانات ناقصة عشان يتحرك.', tag: 'data_missing-' + r.code });
+  } catch (e) { }
+  return out;
+}
+// بيبعت إشعار لكل نقص لسه مابلّغش عنه (نفس المستخدم + نفس الوسم + لسه مقروءش ⇒ مفيش تكرار)
+function sweep(partyCode) {
+  const g = gaps(partyCode);
+  if (!g.length) return { emitted: 0, skipped: 0, total: 0 };
+  const ids = recipients(partyCode);
+  if (!ids.length) return { emitted: 0, skipped: g.length, total: g.length };
+  let emitted = 0, skipped = 0;
+  for (const it of g) {
+    let dup = false;
+    try { dup = !!D.db.prepare('SELECT 1 FROM notifications WHERE user_id=? AND tag=? AND ref_code=? AND read_at IS NULL LIMIT 1').get(ids[0], it.tag, it.ref_code); } catch (e) { dup = false; }
+    if (dup) { skipped++; continue; }
+    const n = emit(it.type, partyCode, { code: it.ref_code, ref_type: it.ref_type, title: it.title, body: it.body });
+    if (n) emitted++; else skipped++;
+  }
+  return { emitted, skipped, total: g.length };
+}
+
 // ---------- العدّاد ----------
 // غير المقروء للعميل من جدول notifications نفسه. مفيش رقم مخترع ومفيش كاش.
 function counter(userId) {
@@ -84,4 +128,4 @@ function items(userId, limit) {
   } catch (e) { return []; }
 }
 
-module.exports = { TYPES, emit, bolIssued, truckApprovalNeeded, closeApprovalNeeded, docMissing, quoteExpiring, counter, items };
+module.exports = { TYPES, emit, bolIssued, truckApprovalNeeded, closeApprovalNeeded, docMissing, quoteExpiring, counter, items, gaps, sweep };
