@@ -18800,5 +18800,13 @@ window.I18N_EN={
   "رياح شديدة أو أمطار أو حرارة/برودة تعدّي العتبات على نقلة لك":"High wind, rain, or temperature past the thresholds on one of your trips",
   "تنبيه طقس — {w}":"Weather alert — {w}",
   " كم/س":" km/h",
-  " مم/س":" mm/h"
+  " مم/س":" mm/h",
+  "اعتراضك المسجّل: {v}":"Your recorded objection: {v}",
+  "تأكيد والدفع {amt}":"Confirm and pay {amt}",
+  "القسط {amt}":"Installment {amt}",
+  "أول قسط {d}":"First installment {d}",
+  "طريقتك الحالية: {v}":"Your current method: {v}",
+  "ينتهي {d}":"Ends {d}",
+  "المكان: {v}":"Place: {v}",
+  "نسبة توثيق العربية {p}٪":"Truck documentation {p}%"
 };
