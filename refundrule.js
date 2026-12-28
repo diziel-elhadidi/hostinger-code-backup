@@ -7,12 +7,17 @@
 //   الدالة **قراءة/حساب بس** — مش موصولة بأي مسار صرف لحد ما محمد يعتمد السياسة.
 const D = require('./db');
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
+// ٢٨ ديسمبر ٢٠٢٦: تصحيح عمودين — `deposit_receipts` عموده **operation** مش op_code،
+// و`invoice_payments` مالوش op_code خالص (مربوط بالفاتورة). قبل التصحيح الاستعلام كان بيرمي،
+// والخطأ متبلَّع ⇒ paid = ٠ دايمًا ⇒ أي استرداد بيطلع صفر. (قِيس: المدفوع ٢٠٬٠٠٠ كان بيرجع ٠.)
 function paidOf(opCode) {
   const c = String(opCode || '');
   if (!c) return 0;
   let paid = 0;
-  try { paid += Number(D.db.prepare("SELECT COALESCE(SUM(amount),0) a FROM deposit_receipts WHERE op_code=? AND COALESCE(void,'')<>'نعم'").get(c).a) || 0; } catch (e) { }
-  try { paid += Number(D.db.prepare("SELECT COALESCE(SUM(amount),0) a FROM invoice_payments WHERE op_code=? AND voided_at IS NULL").get(c).a) || 0; } catch (e) { }
+  try { paid += Number(D.db.prepare("SELECT COALESCE(SUM(amount),0) a FROM deposit_receipts WHERE operation=? AND COALESCE(status,'')<>'ملغى' AND COALESCE(void_reason,'')=''").get(c).a) || 0; } catch (e) { }
+  try {
+    paid += Number(D.db.prepare("SELECT COALESCE(SUM(p.amount),0) a FROM invoice_payments p JOIN invoices i ON i.invoice_no=p.invoice_no WHERE i.op_code=? AND p.voided_at IS NULL").get(c).a) || 0;
+  } catch (e) { }
   return r2(paid);
 }
 function ruleOf(opCodeOrRow) {
@@ -26,4 +31,89 @@ function ruleOf(opCodeOrRow) {
   else { mode = 'none'; refund = 0; }
   return { ok: true, operation: row.code || null, paid, cancel_fee: fee, cancel_fee_state: state || null, mode, refund, fee_kept: r2(paid - refund) };
 }
-module.exports = { ruleOf, paidOf };
+// ---- ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main ٦:٠٢م): «محتاج غرامة إلغاء لو العربية اتحركت فعلا والباقي تمام» ----
+// الشرط الحاكم = هل العربية اتحركت فعلًا؟ المصدر **مقيس** ومطابق للي compute بيحسبه (compute.js:473):
+//   أول حدث مرحلة غير ملغي (op_stage_events) · أو الحالة في مراحل التنفيذ · أو جلسة قيادة سجّلت حركة
+//   (drv_sessions.moving_sec) · أو إثبات تسليم (pods). مفيش خانة يدوية.
+const MOVED_STATUSES = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً'];
+function movedOf(opCodeOrRow) {
+  const row = (opCodeOrRow && typeof opCodeOrRow === 'object') ? opCodeOrRow : (D.getRow('operations', String(opCodeOrRow || '')) || {});
+  const code = String(row.code || '');
+  const st = String(row.status || '').trim();
+  if (MOVED_STATUSES.includes(st)) return { moved: true, why: 'الحالة: ' + st };
+  if (!code) return { moved: false, why: 'مفيش كود نقلة' };
+  try {
+    const ev = D.db.prepare('SELECT MIN(event_at) t FROM op_stage_events WHERE op=? AND COALESCE(void,0)=0').get(code);
+    if (ev && ev.t) return { moved: true, why: 'أول حدث مرحلة: ' + String(ev.t) };
+  } catch (e) { }
+  try {
+    const dr = D.db.prepare('SELECT moving_sec FROM drv_sessions WHERE op=? ORDER BY id DESC LIMIT 1').get(code);
+    if (dr && +dr.moving_sec > 0) return { moved: true, why: 'جلسة قيادة سجّلت حركة (' + Math.round(+dr.moving_sec / 60) + ' دقيقة)' };
+  } catch (e) { }
+  try {
+    const pd = D.db.prepare('SELECT COUNT(*) n FROM pods WHERE op_code=?').get(code);
+    if (pd && +pd.n > 0) return { moved: true, why: 'إثبات تسليم مسجل' };
+  } catch (e) { }
+  return { moved: false, why: 'مفيش أي حركة مسجلة على النقلة' };
+}
+
+// القاعدة الكاملة: (١) متحركتش ⇒ استرداد كامل مهما كان الرقم (٢) الحالة «لا رسوم» حاكمة على الرقم
+// (٣) اتحركت ⇒ الرسوم بتتخصم (٤) الاسترداد **مش سالب**: الغرامة ≥ المدفوع ⇒ استرداد صفر
+//     والفرق يتسجل «غرامة غير محصّلة» (دَين على العميل، مش خصم تلقائي — قرار main ٦:٠٣م).
+const NO_FEE_STATES = ['لا رسوم', 'غير مستحقة', 'معفى', 'بدون رسوم'];
+function ruleOf(opCodeOrRow) {
+  const row = (opCodeOrRow && typeof opCodeOrRow === 'object') ? opCodeOrRow : (D.getRow('operations', String(opCodeOrRow || '')) || {});
+  const paid = (opCodeOrRow && typeof opCodeOrRow === 'object' && opCodeOrRow._paid != null) ? r2(opCodeOrRow._paid) : paidOf(row.code);
+  const mv = (opCodeOrRow && typeof opCodeOrRow === 'object' && opCodeOrRow._moved != null) ? { moved: !!opCodeOrRow._moved, why: 'من النداء' } : movedOf(row);
+  const fee0 = r2(row.cancel_fee);
+  const state = String(row.cancel_fee_state || '').trim();
+  const noFee = NO_FEE_STATES.includes(state) || fee0 <= 0.005;
+  let mode = 'full', fee = 0, refund = paid, penalty_uncollected = 0;
+  if (!mv.moved) { mode = 'full'; fee = 0; refund = paid; }            // متحركتش ⇒ لا رسوم
+  else if (noFee) { mode = 'full'; fee = 0; refund = paid; }             // «لا رسوم» حاكمة
+  else if (fee0 < paid - 0.005) { mode = 'balance'; fee = fee0; refund = r2(paid - fee0); }
+  else { mode = 'none'; fee = fee0; refund = 0; penalty_uncollected = r2(Math.max(0, fee0 - paid)); }
+  return { ok: true, operation: row.code || null, paid, cancel_fee: fee0, cancel_fee_state: state || null,
+    moved: mv.moved, moved_why: mv.why, mode, refund, fee_kept: r2(paid - refund), penalty_uncollected };
+}
+
+// تنفيذ الاسترداد بعد اعتماد الإلغاء: بيكتب صف في client_credits (نفس مصدر الرصيد في النظام).
+// حالة الصف: «رد مطلوب» لو العميل مالوش مستحقات (نقدي) · «رصيد» لو عليه فلوس (قرار main ٦:٠٢م).
+// الحماية: لازم اعتماد صريح (approved) + مش نفس اللي سجّل رسوم الإلغاء (فصل مهام).
+function applyRefund(opCode, u, opts) {
+  const o = opts || {};
+  const who = String((u && (u.username || u.name)) || '').trim();
+  if (o.approved !== true) { const e = new Error('الاسترداد محتاج اعتماد صريح'); e.code = 'REFUND_NEEDS_APPROVAL'; throw e; }
+  if (!who) { const e = new Error('مفيش معتمد'); e.code = 'REFUND_NO_APPROVER'; throw e; }
+  const row = D.getRow('operations', String(opCode || '')) || {};
+  if (!row.code) { const e = new Error('النقلة غير موجودة'); e.code = 'REFUND_NO_OP'; throw e; }
+  // ٢٨ ديسمبر ٢٠٢٦: `operations` مالوش عمود `cancel_fee_by` — الفحص بيتخطى لحد ما يبقى فيه عمود
+  // يسجل مين كتب الرسوم (مسجل عند main). العمود لو اتعمل، الفحص بيشتغل تلقائيًا.
+  const rec = String(row.cancel_fee_by || '').trim();
+  if (rec && rec === who) { const e = new Error('اللي سجّل رسوم الإلغاء مايعتمدش الاسترداد'); e.code = 'REFUND_FOUR_EYES'; throw e; }
+  // ٢٨ ديسمبر ٢٠٢٦: `operations` مالوش عمود client — العميل من العرض (offers.client).
+  const _of = (() => { try { return D.getRow('offers', String(row.offer || '')) || {}; } catch (e) { return {}; } })();
+  const party = String(_of.client || row.client || '').trim();
+  if (!party) { const e = new Error('النقلة مش مربوطة بعميل (عرض مفقود)'); e.code = 'REFUND_NO_PARTY'; throw e; }
+  const r = ruleOf(row);
+  if (!(r.refund > 0)) return Object.assign({}, r, { applied: false, reason: r.penalty_uncollected > 0 ? 'غرامة غير محصّلة' : 'مفيش مبلغ يسترد' });
+  // رصيد العميل من نفس مصدر النظام (compute) — لو مالوش مستحقات ⇒ نقدي، لو عليه ⇒ رصيد
+  let balance = (o.party_balance != null) ? r2(o.party_balance) : null;   // override للاختبار/النداء من مسار عنده الرصيد
+  if (balance == null) try { const C = require('./compute'); const A = C.computeAll(); const p = (A && A.R && A.R.parties || []).find((x) => String(x.code).toUpperCase() === String(party || '').toUpperCase()); if (p) balance = r2(p.balance); } catch (e) { balance = null; }
+  const cash = balance == null ? true : !(balance > 0.005);
+  const state = cash ? 'رد مطلوب' : 'رصيد';
+  const ref = 'REFUND-' + row.code;
+  try {
+    const CR = require('./credits')(D); CR.ensure();
+    if (D.db.prepare('SELECT 1 FROM client_credits WHERE ref=?').get(ref)) return Object.assign({}, r, { applied: false, reason: 'الاسترداد مسجل بالفعل', ref });
+    const at = D.now();
+    D.db.prepare('INSERT INTO client_credits(party_code,amount,cur,currency,remaining,refund_state,ref,source,source_ref,at,created_at,created_by,note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .run(party, r.refund, 'EGP', 'جنيه', state === 'رصيد' ? r.refund : 0, state, ref, 'استرداد إلغاء النقلة ' + row.code, row.code, at, at, who, 'غرامة إلغاء ' + r.fee_kept + (r.penalty_uncollected > 0 ? ' — غير محصّلة ' + r.penalty_uncollected : ''));
+  } catch (e) {
+    if (e && e.code) throw e;
+    const er = new Error('تعذر تسجيل الاسترداد: ' + (e && e.message)); er.code = 'REFUND_WRITE_FAILED'; throw er;
+  }
+  try { D.audit(who, 'refund_applied', 'operations', row.code, { refund: r.refund, fee_kept: r.fee_kept, penalty_uncollected: r.penalty_uncollected, state, moved_why: r.moved_why }); } catch (e) { }
+  return Object.assign({}, r, { applied: true, ref, refund_state: state, party_balance: balance, cash });
+}
+module.exports = { ruleOf, paidOf, movedOf, applyRefund };
