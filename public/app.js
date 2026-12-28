@@ -7417,10 +7417,10 @@ async function pagePartnerFinance(main) {
     try {
       const r = await api('partners/report?month=' + encodeURIComponent(ui.month) + '&cur=' + encodeURIComponent(ui.cur || 'EGP'));
       const lines = [r.title, '', 'الإيراد: ' + STMO(r.company.revenue) + ' ' + r.cur, 'المصروفات: ' + STMO(r.company.expenses), 'صافي الربح: ' + STMO(r.company.net_profit),
-        'مجموع الحصص: ' + STMO(r.shares.total_pct * 100) + '٪ · عدد الشركاء: ' + r.shares.partners, 'إجمالي التوزيع المسجل: ' + STMO(r.distribution.total), ''];
+        trf('مجموع الحصص: {p}٪ · عدد الشركاء: {n}', { p: STMO(r.shares.total_pct * 100), n: r.shares.partners }), trf('إجمالي التوزيع المسجل: {v}', { v: STMO(r.distribution.total) }), ''];
       for (const p of r.partners) lines.push(p.name + ' — حصة ' + STMO(p.share_pct * 100) + '٪ — نصيبه ' + STMO(p.amount) + ' — مستحق ' + STMO(p.due) + (p.commission ? ' — عمولة ' + STMO(p.commission) : ''));
       lines.push(''); for (const n of r.notes) lines.push('• ' + n);
-      modal('تقرير الشركاء الشهري — ' + r.period, h('pre', { dir: 'rtl', style: 'white-space:pre-wrap;font-size:13px;line-height:1.9' }, lines.join('\n')), [h('button', { class: 'btn', onclick: () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' })); a.download = 'partner-report-' + r.period + '.txt'; a.click(); } catch (e) { toast('التنزيل مش متاح', true); } } }, 'تنزيل التقرير'), h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'قفل')]);
+      modal(trf('تقرير الشركاء الشهري — {p}', { p: r.period }), h('pre', { dir: 'rtl', style: 'white-space:pre-wrap;font-size:13px;line-height:1.9' }, lines.join('\n')), [h('button', { class: 'btn', onclick: () => { try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' })); a.download = 'partner-report-' + r.period + '.txt'; a.click(); } catch (e) { toast('التنزيل مش متاح', true); } } }, 'تنزيل التقرير'), h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'قفل')]);
     } catch (e) { toast(tr(e.message), true); }
   };
   if (canWrite) {
@@ -7460,8 +7460,8 @@ async function pagePartnerFund(main) {
     const rc = h('input', { placeholder: 'رقم الإيصال في المستودع' });
     const per = h('input', { placeholder: 'عن فترة (2026-11)', value: ui.month });
     const nt = h('input', { placeholder: 'ملاحظة' });
-    modal('سحب أرباح — ' + (p.name || p.code), h('div', { class: 'form' },
-      h('p', { class: 'muted' }, 'المتاح ' + STMO(p.available) + ' ' + d.cur + ' · مستحق ' + STMO(p.earned) + ' · مسحوب ' + STMO(p.paid) + ' · معلّق ' + STMO(p.inflight)),
+    modal(trf('سحب أرباح — {who}', { who: (p.name || p.code) }), h('div', { class: 'form' },
+      h('p', { class: 'muted' }, trf('المتاح {a} {cur} · مستحق {e} · مسحوب {p} · معلّق {i}', { a: STMO(p.available), cur: d.cur, e: STMO(p.earned), p: STMO(p.paid), i: STMO(p.inflight) })),
       h('label', {}, 'المبلغ'), amt, h('label', {}, 'طريقة الصرف'), mth, h('label', {}, 'المرجع'), ref, h('label', {}, 'الإيصال'), rc, h('label', {}, 'عن فترة'), per, h('label', {}, 'ملاحظة'), nt),
     [h('button', { class: 'btn gold', onclick: async () => {
       try {

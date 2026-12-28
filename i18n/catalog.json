@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93545,
+   "ui": 93550,
    "enum": 1
   },
   "counts": {
-   "total": 19147,
+   "total": 19152,
    "error": 2084,
-   "ui": 16779,
+   "ui": 16784,
    "enum": 148
   }
  },
@@ -95926,6 +95926,31 @@
   "ui.93544": {
    "ar": "حد مشتق من {a} محاور: {t} طن",
    "en": "Limit derived from {a} axles: {t} tons",
+   "src": "ui"
+  },
+  "ui.93545": {
+   "ar": "مجموع الحصص: {p}٪ · عدد الشركاء: {n}",
+   "en": "Total shares: {p}% · partners: {n}",
+   "src": "ui"
+  },
+  "ui.93546": {
+   "ar": "إجمالي التوزيع المسجل: {v}",
+   "en": "Recorded distribution total: {v}",
+   "src": "ui"
+  },
+  "ui.93547": {
+   "ar": "تقرير الشركاء الشهري — {p}",
+   "en": "Monthly partners report — {p}",
+   "src": "ui"
+  },
+  "ui.93548": {
+   "ar": "سحب أرباح — {who}",
+   "en": "Withdraw profit — {who}",
+   "src": "ui"
+  },
+  "ui.93549": {
+   "ar": "المتاح {a} {cur} · مستحق {e} · مسحوب {p} · معلّق {i}",
+   "en": "Available {a} {cur} · earned {e} · withdrawn {p} · in flight {i}",
    "src": "ui"
   }
  }

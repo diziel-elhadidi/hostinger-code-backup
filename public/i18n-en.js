@@ -18959,5 +18959,10 @@ window.I18N_EN={
   "السماح: {p}% — بدون رسوم. ":"Allowance: {p}% — no fees. ",
   "فوق {p}% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ":"Above {p}% — traffic law violation 50–200 EGP + banned from bridges. ",
   "حد من الإعدادات: {t} طن":"Limit from settings: {t} tons",
-  "حد مشتق من {a} محاور: {t} طن":"Limit derived from {a} axles: {t} tons"
+  "حد مشتق من {a} محاور: {t} طن":"Limit derived from {a} axles: {t} tons",
+  "مجموع الحصص: {p}٪ · عدد الشركاء: {n}":"Total shares: {p}% · partners: {n}",
+  "إجمالي التوزيع المسجل: {v}":"Recorded distribution total: {v}",
+  "تقرير الشركاء الشهري — {p}":"Monthly partners report — {p}",
+  "سحب أرباح — {who}":"Withdraw profit — {who}",
+  "المتاح {a} {cur} · مستحق {e} · مسحوب {p} · معلّق {i}":"Available {a} {cur} · earned {e} · withdrawn {p} · in flight {i}"
 };
