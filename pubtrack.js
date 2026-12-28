@@ -48,9 +48,34 @@ function ensureTrackNo(opCode) {
   }
   return null;
 }
+// TRACK-LINK-NO-REVOKE (٢٨ ديسمبر): رقم التتبع العام كان مش قابل للإلغاء — «إيقاف» بيكدب واللينك بيفضل شغال.
+//   الإلغاء بيتسجل على الرقم نفسه، وbyTrackNo بيرجّع null بعده (يعني الـAPI بيرد ٤٠٤ «رابط متوقف»).
+function ensureRevocations() { try { D.db.exec('CREATE TABLE IF NOT EXISTS track_revocations(track_no TEXT PRIMARY KEY, at TEXT, by TEXT)'); } catch (e) { } }
+function isRevoked(no) {
+  ensureRevocations();
+  const t = String(no || '').trim().toUpperCase(); if (!t) return false;
+  try { return !!D.db.prepare('SELECT 1 FROM track_revocations WHERE track_no=?').get(t); } catch (e) { return false; }
+}
+function revoke(no, by) {
+  ensureRevocations();
+  const t = String(no || '').trim().toUpperCase();
+  if (!/^DZ[A-Z0-9]{10}$/.test(t)) return { ok: false, error: 'رقم تتبع غير صالح' };
+  try { D.db.prepare('INSERT INTO track_revocations(track_no,at,by) VALUES(?,?,?) ON CONFLICT(track_no) DO NOTHING').run(t, D.now(), String(by || 'system')); }
+  catch (e) { return { ok: false, error: e.message }; }
+  try { D.audit(by || 'system', 'track_revoke', 'operations', t); } catch (e) { }
+  return { ok: true, track_no: t };
+}
+// رقم التتبع المتولّد على نقلة (على العرض لو موجود، وإلا على النقلة) — من غير ما نولّد رقم جديد
+function trackNoOf(code) {
+  try {
+    const r = D.db.prepare('SELECT o.track_no AS op_track, f.track_no AS offer_track FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(code || ''));
+    return r ? String(r.offer_track || r.op_track || '') : '';
+  } catch (e) { return ''; }
+}
 function byTrackNo(no) {
   const t = String(no || '').trim().toUpperCase();
   if (!/^DZ[A-Z0-9]{10}$/.test(t)) return null;
+  if (isRevoked(t)) return null;   // TRACK-LINK-NO-REVOKE: رقم ملغي = ٤٠٤
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   try { return D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(f.track_no)=? OR UPPER(o.track_no)=?').get(t, t) || null; } catch (e) { return { err: String(e.message) }; }
 }
@@ -146,4 +171,4 @@ async function pageRoute({ req, res, p, method, ip }) {
   return true;
 }
 
-module.exports = { apiRoute, pageRoute, payload, page, ensureTrackNo, byTrackNo, newTrackNo, PER_MIN, STAGE };
+module.exports = { apiRoute, pageRoute, payload, page, ensureTrackNo, byTrackNo, newTrackNo, PER_MIN, STAGE, revoke, isRevoked, trackNoOf };

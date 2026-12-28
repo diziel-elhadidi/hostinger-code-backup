@@ -11372,7 +11372,8 @@ async function portalRoute() {
     if (k === 'pay') return portalPay();
     if (k === 'collections' && hm.kind === 'client') return portalCollectionsPage();   // collections
     if (k === 'places' && (hm.kind === 'client' || hm.kind === 'owner')) return portalPlacesPage();   // placesbook6
-    if (k === 'room') return await window.pageClientRoom();   // شاشة العميل: نقلاته وبوالصه ومدفوعاته ومستنداته
+    if (k === 'room') return await window.pageClientRoom();
+    if (k === 'referral') return await portalReferral();   // UI-290: إشعارات الإحالة بتفتح #/referral   // شاشة العميل: نقلاته وبوالصه ومدفوعاته ومستنداته
     if (k === 'deficit') { for (let w = 0; w < 60 && typeof window.pageDeficitPortal !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageDeficitPortal === 'function') return window.pageDeficitPortal(); }
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
   } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
@@ -16361,6 +16362,7 @@ function portalNav() {
     items.push(['places', 'الأماكن والعناوين', 'pin']);   // placesbook8-nav
     items.push(['room', 'غرفتي', 'doc']);   // شاشة العميل: نقلاته وبوليصة كل نقلة ومدفوعاته ومستنداته
     items.push(['deficit', 'العجز والشكاوي', 'list']);
+    items.push(['referral', 'الإحالة', 'list']);   // UI-290
     if (hm.perms.request) items.push(['request', 'طلب نقل جديد', 'req']);
     return { items, acctItem };
   }
@@ -16405,6 +16407,34 @@ function portalRoles() {
         h('small', { class: 'muted', style: 'display:block;margin-top:8px' }, 'الصلاحيات دي بتتحدد من نوع الدور. لو محتاج صلاحية زيادة على حسابك كلّم الشركة.')));
   }).catch((e) => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));
   return portalShell('roles', box);
+}
+// UI-290 (٢٨ ديسمبر): شاشة الإحالة في بوابة العميل. إشعارات الإحالة بتفتح /client/#/referral وكان
+//   مفيش route بالاسم ده فبتقع على الرئيسية. الرد من نفس مسار التطبيق portal/referral (UI-172).
+async function portalReferral() {
+  const box = h('div', { class: 'panel' }, h('div', { class: 'muted' }, 'جاري التحميل…'));
+  portalShell('referral', h('h1', { class: 'dz-h1' }, 'الإحالة'), box);
+  let d = null;
+  try { d = await api('portal/referral'); } catch (e) { box.textContent = ''; box.append(h('div', { class: 'err' }, tr(e.message))); return; }
+  if (!d) { box.textContent = ''; box.append(h('div', { class: 'err' }, 'مفيش بيانات إحالة على حسابك.')); return; }
+  const link = String(d.share_link || '');
+  const linkIn = h('input', { value: link, dir: 'ltr', readonly: true, style: 'flex:1;min-width:0' });
+  const copy = h('button', { type: 'button', class: 'btn gold', onclick: async () => { try { await navigator.clipboard.writeText(link); toast('اتنسخ اللينك'); } catch (e) { linkIn.select(); try { document.execCommand('copy'); toast('اتنسخ اللينك'); } catch (x) { toast('انسخ اللينك يدوي', true); } } } }, 'نسخ اللينك');
+  const stat = (l, v) => h('div', { class: 'panel', style: 'padding:10px 12px;min-width:110px' }, h('div', { class: 'muted', style: 'font-size:12px' }, l), h('b', {}, v == null ? '—' : String(v)));
+  const acc = Array.isArray(d.accounts) ? d.accounts : [];
+  box.textContent = '';
+  box.append(
+    h('div', { class: 'muted' }, 'كودك'),
+    h('b', { dir: 'ltr', style: 'font-size:18px' }, String(d.code || '—')),
+    h('div', { style: 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap' }, linkIn, copy),
+    h('div', { style: 'display:flex;gap:8px;margin-top:12px;flex-wrap:wrap' }, stat('أحضرت', d.brought), stat('حسابات نشطة', d.active), stat('رحلات مقفولة', d.closed_trips)),
+    h('div', { style: 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap' }, stat('مكافأة مستحقة', d.rewards && d.rewards.eligible), stat('مدفوعة', d.rewards && d.rewards.paid)),
+    d.rule ? h('p', { class: 'muted', style: 'margin-top:10px' }, String(d.rule)) : null,
+    h('h4', { style: 'margin-top:14px' }, 'اللي أحضرتهم'),
+    acc.length ? h('div', { class: 'p-list' }, acc.map(a => h('div', { class: 'ship', style: 'cursor:default' },
+      h('div', { class: 'ship-h' }, h('b', {}, a.name || '—'), h('span', { class: 'badge' }, a.active ? 'نشط' : 'مسجّل')),
+      h('div', { class: 'muted' }, [a.phone, a.joined ? fmtDate(a.joined) : '', a.closed_trips ? fmtNum(a.closed_trips) + ' رحلة' : '', a.reward_total ? fmtNum(a.reward_total) + ' ج.م مكافآت' : ''].filter(Boolean).join(' • ')))))
+      : h('div', { class: 'panel muted' }, 'لسه محدش سجّل بكودك. شارك اللينك وهتلاقي كل واحد هنا.')
+  );
 }
 function portalShell(cur, ...body) {
   const m = S.meta, hm = PORTAL.home, { items, acctItem } = portalNav(), wa = coWa(); const name = hm ? hm.party.name : m.user.name;
