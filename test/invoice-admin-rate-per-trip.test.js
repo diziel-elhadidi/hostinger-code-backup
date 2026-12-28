@@ -45,10 +45,12 @@ ok('فشل قراءة نسبة النقلة: مفيش رمي', threw === null, t
 ok('فشل قراءة نسبة النقلة: بيرجع الافتراضي', v === 0.03, String(v));
 tsThrows = false;
 
-// ٥) السطر في الفاتورة بيستخدم الدالة (مش adminPct مباشرة)
+// ٥) النسبة الداخلية بتيجي من الدالة (مش adminPct مباشرة)
+// قرار محمد 282487057 — الرسوم الإدارية داخل سطر النقل، مفيش سطر مستقل
 const src = fs.readFileSync(path.join(__dirname, '..', 'invoices.js'), 'utf8');
-ok('سطر الرسوم الإدارية بياخد النسبة من adminRateFor', /const afp = adminRateFor\(opCode\);/.test(src));
-ok('مفيش استدعاء قديم adminPct() لسطر الرسوم', !/const afp = N\(require\('\.\/pricelayer'\)\.adminPct\(\)\);/.test(src));
+ok('النسبة الداخلية بتتقري من adminRateFor', /const afp = adminRateFor\(/.test(src));
+ok('مفيش استدعاء قديم adminPct() لسطر الرسوم', !/adminPct\(\)\);/.test(src));
+ok('مفيش سطر «رسوم إدارية» على الفاتورة (الإداري بيتلمّ في سطر النقل)', !/description: 'رسوم إدارية/.test(src));
 
 if (realTs) require.cache[tsPath] = realTs; else delete require.cache[tsPath];
 if (realPl) require.cache[plPath] = realPl;
