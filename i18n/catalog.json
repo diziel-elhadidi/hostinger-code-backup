@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 93398,
+   "ui": 93519,
    "enum": 1
   },
   "counts": {
-   "total": 19094,
+   "total": 19214,
    "error": 2185,
-   "ui": 16625,
+   "ui": 16745,
    "enum": 148
   }
  },
@@ -95661,6 +95661,606 @@
   "ui.93397": {
    "ar": "الـ IT والبلاغات التقنية",
    "en": "IT and technical reports",
+   "src": "ui"
+  },
+  "ui.93399": {
+   "ar": "الأبعاد والتغليف",
+   "en": "Dimensions and packaging",
+   "src": "ui"
+  },
+  "ui.93400": {
+   "ar": "الأجرة بتتحسب لما تحدد الوجهة — الرادار بيعرض القريب المتاح بس.",
+   "en": "The fare is calculated once you set the destination — the radar only shows what is nearby and available.",
+   "src": "ui"
+  },
+  "ui.93401": {
+   "ar": "الأربع خطوات",
+   "en": "The four steps",
+   "src": "ui"
+  },
+  "ui.93402": {
+   "ar": "الأرشيف (${fmtNum(d.archived)})",
+   "en": "Archive (${fmtNum(d.archived)})",
+   "src": "ui"
+  },
+  "ui.93403": {
+   "ar": "الأرشيف مسجّل ومش موجود على القرص",
+   "en": "The archive is recorded but not present on disk",
+   "src": "ui"
+  },
+  "ui.93404": {
+   "ar": "الأسبوع الجاي",
+   "en": "Next week",
+   "src": "ui"
+  },
+  "ui.93405": {
+   "ar": "الأسعار الحالية: ${cur.rows.length} سطر · ${countries.join('، ')}",
+   "en": "Current prices: ${cur.rows.length} rows · ${countries.join('، ')}",
+   "src": "ui"
+  },
+  "ui.93406": {
+   "ar": "الأصل · أبيض · نسخة العميل (الشاحن)",
+   "en": "Original · white · client (shipper) copy",
+   "src": "ui"
+  },
+  "ui.93407": {
+   "ar": "الأصل SVG ويُحفظ كما هو — لا معاينة مضغوطة له.",
+   "en": "The original is SVG and is saved as is — no compressed preview for it.",
+   "src": "ui"
+  },
+  "ui.93408": {
+   "ar": "الأصناف اللي رصيدها وصل الحد الأدنى، والكمية المقترحة للطلب.",
+   "en": "Items whose balance reached the minimum, with the suggested order quantity.",
+   "src": "ui"
+  },
+  "ui.93409": {
+   "ar": "الأعطال المسجلة",
+   "en": "Reported faults",
+   "src": "ui"
+  },
+  "ui.93410": {
+   "ar": "الأمر بدأ خلاص",
+   "en": "The order has already started",
+   "src": "ui"
+  },
+  "ui.93411": {
+   "ar": "الأمر مااتقدمش للاعتماد — قدّمه الأول بتكلفته",
+   "en": "The order was not submitted for approval — submit it first with its cost",
+   "src": "ui"
+  },
+  "ui.93412": {
+   "ar": "الأمر مش في حالة تسمح بالتقديم للاعتماد",
+   "en": "The order is not in a state that allows submitting for approval",
+   "src": "ui"
+  },
+  "ui.93413": {
+   "ar": "الأنواع اللي بتظهر في الطلب",
+   "en": "The types shown in the request",
+   "src": "ui"
+  },
+  "ui.93414": {
+   "ar": "الإثبات «لينك» يجب أن يكون رابطًا كاملًا يبدأ بـhttp أو https وفيه دومين.",
+   "en": "A «link» proof must be a full URL starting with http or https and containing a domain.",
+   "src": "ui"
+  },
+  "ui.93415": {
+   "ar": "الإثبات / المرجع",
+   "en": "Proof / reference",
+   "src": "ui"
+  },
+  "ui.93416": {
+   "ar": "الإجراء جاري بالفعل",
+   "en": "The action is already in progress",
+   "src": "ui"
+  },
+  "ui.93417": {
+   "ar": "الإجراءات المعرّفة",
+   "en": "Defined actions",
+   "src": "ui"
+  },
+  "ui.93418": {
+   "ar": "الإجمالي: ${d.tables.length} جدول • ${d.total_rows} صف",
+   "en": "Total: ${d.tables.length} tables • ${d.total_rows} rows",
+   "src": "ui"
+  },
+  "ui.93419": {
+   "ar": "الإحالة غير موجودة",
+   "en": "The referral does not exist",
+   "src": "ui"
+  },
+  "ui.93420": {
+   "ar": "الإدارة وافقت على فك الربط بالشاحنة ${lk.truck}.",
+   "en": "Management approved unlinking from vehicle ${lk.truck}.",
+   "src": "ui"
+  },
+  "ui.93421": {
+   "ar": "الإدارة وافقت على فك ربطك بالشاحنة ${lk.truck}.",
+   "en": "Management approved unlinking you from vehicle ${lk.truck}.",
+   "src": "ui"
+  },
+  "ui.93422": {
+   "ar": "الإسكندرية — برج العرب",
+   "en": "Alexandria — Borg El Arab",
+   "src": "ui"
+  },
+  "ui.93423": {
+   "ar": "الإسماعيلية — السويس مستنية تأكيد الوزن من المخزن.",
+   "en": "Ismailia — Suez is waiting for the weight confirmation from the warehouse.",
+   "src": "ui"
+  },
+  "ui.93424": {
+   "ar": "الإسماعيلية ← السويس",
+   "en": "Ismailia ← Suez",
+   "src": "ui"
+  },
+  "ui.93425": {
+   "ar": "الإشعارات اتفعّلت على الجهاز ده",
+   "en": "Notifications are enabled on this device",
+   "src": "ui"
+  },
+  "ui.93426": {
+   "ar": "الإشعارات تعمل على هذا الجهاز.",
+   "en": "Notifications work on this device.",
+   "src": "ui"
+  },
+  "ui.93427": {
+   "ar": "الإضافات ومن يتحملها",
+   "en": "Additions and who bears them",
+   "src": "ui"
+  },
+  "ui.93428": {
+   "ar": "الإعدادات بتقول الإقرار من العميل نفسه بس.",
+   "en": "Settings say the acknowledgement comes from the client personally only.",
+   "src": "ui"
+  },
+  "ui.93429": {
+   "ar": "الإعدادات بتقول الإقرار من المفوَّض بالنيابة بس.",
+   "en": "Settings say the acknowledgement comes from the delegate on their behalf only.",
+   "src": "ui"
+  },
+  "ui.93430": {
+   "ar": "الإعلان متسجل خلاص في المناقصة",
+   "en": "The announcement is already recorded in the tender",
+   "src": "ui"
+  },
+  "ui.93431": {
+   "ar": "الإفراج عن حجز العمولة لمدير النظام أو مسؤول الحسابات",
+   "en": "Releasing the commission hold is for the system administrator or accounts manager",
+   "src": "ui"
+  },
+  "ui.93432": {
+   "ar": "الإقرار الورقي لازم معاه رقم المستند الموقّع أو صورة مرفقة.",
+   "en": "A paper acknowledgement must carry the signed document number or an attached image.",
+   "src": "ui"
+  },
+  "ui.93433": {
+   "ar": "الإلغاء لطلب لم يُبت فيه بعد",
+   "en": "Cancellation of a request that has not been decided yet",
+   "src": "ui"
+  },
+  "ui.93434": {
+   "ar": "الإيراد (${p.trips} رحلة اتنفذت)",
+   "en": "Revenue (${p.trips} trips executed)",
+   "src": "ui"
+  },
+  "ui.93435": {
+   "ar": "الإيميل diziel.eg@gmail.com",
+   "en": "Email diziel.eg@gmail.com",
+   "src": "ui"
+  },
+  "ui.93436": {
+   "ar": "الاتجاه — ٦ شهور",
+   "en": "Direction — 6 months",
+   "src": "ui"
+  },
+  "ui.93437": {
+   "ar": "الاجتماع ما يتعتمدش من غير قرارات مكتوبة.",
+   "en": "The meeting cannot be approved without written decisions.",
+   "src": "ui"
+  },
+  "ui.93438": {
+   "ar": "الاجتماع ما يتعتمدش والنصاب مش مكتمل.",
+   "en": "The meeting cannot be approved while the quorum is incomplete.",
+   "src": "ui"
+  },
+  "ui.93439": {
+   "ar": "الاحداثيات غير صحيحة",
+   "en": "The coordinates are invalid",
+   "src": "ui"
+  },
+  "ui.93440": {
+   "ar": "الاسترجاع غير متاح دلوقتي.",
+   "en": "Recovery is not available right now.",
+   "src": "ui"
+  },
+  "ui.93441": {
+   "ar": "الاسترجاع مابيتفعّلش قبل ٢٤ ساعة، ومحتاج كود تاني وقت التفعيل.",
+   "en": "Recovery does not activate before 24 hours, and needs another code at activation.",
+   "src": "ui"
+  },
+  "ui.93442": {
+   "ar": "الاسم · الوقت · IP · بصمة النسخة · إصدار العقد. التصدير للستاف (المحامي).",
+   "en": "Name · time · IP · version fingerprint · contract version. Export to staff (the lawyer).",
+   "src": "ui"
+  },
+  "ui.93443": {
+   "ar": "الاسم الكامل",
+   "en": "Full name",
+   "src": "ui"
+  },
+  "ui.93444": {
+   "ar": "الاسم كاملاً",
+   "en": "Full name",
+   "src": "ui"
+  },
+  "ui.93445": {
+   "ar": "الاسم كما هو — لم يُحفظ شيء.",
+   "en": "The name is as it is — nothing was saved.",
+   "src": "ui"
+  },
+  "ui.93446": {
+   "ar": "الافتراضي: مفيش شرط مانع مفعّل",
+   "en": "Default: no blocking condition is enabled",
+   "src": "ui"
+  },
+  "ui.93447": {
+   "ar": "الاقتراحات المفتوحة",
+   "en": "Open suggestions",
+   "src": "ui"
+  },
+  "ui.93448": {
+   "ar": "الالتزام الكلي",
+   "en": "Total commitment",
+   "src": "ui"
+  },
+  "ui.93449": {
+   "ar": "الانسحاب لازم له تاريخ انسحاب.",
+   "en": "A withdrawal must have a withdrawal date.",
+   "src": "ui"
+  },
+  "ui.93450": {
+   "ar": "الباقي وقت التنبيه",
+   "en": "Time remaining until the alert",
+   "src": "ui"
+  },
+  "ui.93451": {
+   "ar": "البحث في المحادثة لم يُوصل بعد.",
+   "en": "Conversation search is not connected yet.",
+   "src": "ui"
+  },
+  "ui.93452": {
+   "ar": "البصمة ما اتأكدتش. جرّب تاني.",
+   "en": "The fingerprint was not confirmed. Try again.",
+   "src": "ui"
+  },
+  "ui.93453": {
+   "ar": "البصمة ما اتطابقتش.",
+   "en": "The fingerprint did not match.",
+   "src": "ui"
+  },
+  "ui.93454": {
+   "ar": "البصمة محجوبة جوه التطبيق المثبّت. افتح test.diziel.app من كروم نفسه وجرّب.",
+   "en": "Biometrics are blocked inside the installed app. Open test.diziel.app in Chrome itself and try.",
+   "src": "ui"
+  },
+  "ui.93455": {
+   "ar": "البضاعة (اختياري)",
+   "en": "Goods (optional)",
+   "src": "ui"
+  },
+  "ui.93456": {
+   "ar": "البضاعة غير مؤمنة",
+   "en": "The goods are not insured",
+   "src": "ui"
+  },
+  "ui.93457": {
+   "ar": "البضاعة مؤمنة",
+   "en": "The goods are insured",
+   "src": "ui"
+  },
+  "ui.93458": {
+   "ar": "البند لازم يكون فيه مسار أو بضاعة على الأقل",
+   "en": "The item must have at least a route or goods",
+   "src": "ui"
+  },
+  "ui.93459": {
+   "ar": "البند مش تابع للمناقصة دي",
+   "en": "The item does not belong to this tender",
+   "src": "ui"
+  },
+  "ui.93460": {
+   "ar": "البند مش مقفول — مش محتاج إرجاع",
+   "en": "The item is not closed — no return is needed",
+   "src": "ui"
+  },
+  "ui.93461": {
+   "ar": "البند مش موجود",
+   "en": "The item does not exist",
+   "src": "ui"
+  },
+  "ui.93462": {
+   "ar": "البنك (للتحويل البنكي)",
+   "en": "The bank (for bank transfer)",
+   "src": "ui"
+  },
+  "ui.93463": {
+   "ar": "البوست ملغي — مايتحركش",
+   "en": "The post is cancelled — it cannot be moved",
+   "src": "ui"
+  },
+  "ui.93464": {
+   "ar": "البوست منشور — الإلغاء مش بينفع بعد النشر",
+   "en": "The post is published — cancellation is not possible after publishing",
+   "src": "ui"
+  },
+  "ui.93465": {
+   "ar": "البوليصة الإلكترونية للنقلة، وكود التحقق في bols.verify_code",
+   "en": "The electronic waybill for the trip, and the verification code in bols.verify_code",
+   "src": "ui"
+  },
+  "ui.93466": {
+   "ar": "البيئة دي مقفولة.",
+   "en": "This environment is locked.",
+   "src": "ui"
+  },
+  "ui.93467": {
+   "ar": "البيانات التجريبية مخفية من الأرقام (${ex} سجل).",
+   "en": "Sample data is hidden from the figures (${ex} records).",
+   "src": "ui"
+  },
+  "ui.93468": {
+   "ar": "البيانات مش مقروءة",
+   "en": "The data is unreadable",
+   "src": "ui"
+  },
+  "ui.93469": {
+   "ar": "التأكيد التاني لدور مالي معتمد بس.",
+   "en": "The second confirmation is for an approved finance role only.",
+   "src": "ui"
+  },
+  "ui.93470": {
+   "ar": "التأكيد للعرض المقبول الذي ما زال في المهلة",
+   "en": "Confirmation is for an accepted offer still within the deadline",
+   "src": "ui"
+  },
+  "ui.93471": {
+   "ar": "التأكيد للعرض المقبول بس",
+   "en": "Confirmation is for an accepted offer only",
+   "src": "ui"
+  },
+  "ui.93472": {
+   "ar": "التأمين الابتدائي",
+   "en": "The initial insurance",
+   "src": "ui"
+  },
+  "ui.93473": {
+   "ar": "التأمين على البضاعة إجباري؟",
+   "en": "Is goods insurance mandatory?",
+   "src": "ui"
+  },
+  "ui.93474": {
+   "ar": "التأمين على البضاعة جوه التسعير",
+   "en": "Goods insurance inside the pricing",
+   "src": "ui"
+  },
+  "ui.93475": {
+   "ar": "التأمين على البضاعة: مؤمنة أو غير مؤمنة",
+   "en": "Goods insurance: insured or not insured",
+   "src": "ui"
+  },
+  "ui.93476": {
+   "ar": "التحصيل الفعلي بيتسجل في دفتر الحسابات بإيد محاسب — الرقم هنا توثيق للمطالبة.",
+   "en": "The actual collection is recorded in the ledger by an accountant — the figure here documents the claim.",
+   "src": "ui"
+  },
+  "ui.93477": {
+   "ar": "التحصيل والمتأخرات",
+   "en": "Collections and arrears",
+   "src": "ui"
+  },
+  "ui.93478": {
+   "ar": "التحصيلات من ناحية التشغيل",
+   "en": "Collections from the operations side",
+   "src": "ui"
+  },
+  "ui.93479": {
+   "ar": "التحقق مفعّل على هذا الحساب — لا مهلة تتمدّد",
+   "en": "Verification is enabled on this account — no grace period is extended",
+   "src": "ui"
+  },
+  "ui.93480": {
+   "ar": "التحقق من إثبات التسليم · Delivery proof verification",
+   "en": "Delivery proof verification · التحقق من إثبات التسليم",
+   "src": "ui"
+  },
+  "ui.93481": {
+   "ar": "التحقق من إثبات تسليم",
+   "en": "Delivery proof verification",
+   "src": "ui"
+  },
+  "ui.93482": {
+   "ar": "التحقق من بوليصة",
+   "en": "Waybill verification",
+   "src": "ui"
+  },
+  "ui.93483": {
+   "ar": "التحقق من بوليصة الشحن · Bill of lading verification",
+   "en": "Bill of lading verification · التحقق من بوليصة الشحن",
+   "src": "ui"
+  },
+  "ui.93484": {
+   "ar": "التحميل (صور ومستند)",
+   "en": "Loading (photos and document)",
+   "src": "ui"
+  },
+  "ui.93485": {
+   "ar": "التحميل والتفريغ جوه مصر",
+   "en": "Loading and unloading inside Egypt",
+   "src": "ui"
+  },
+  "ui.93486": {
+   "ar": "التحميل والتفريغ في نفس المنطقة",
+   "en": "Loading and unloading in the same area",
+   "src": "ui"
+  },
+  "ui.93487": {
+   "ar": "التحميل: ${dn(r.det_load_days)} يوم",
+   "en": "Loading: ${dn(r.det_load_days)} days",
+   "src": "ui"
+  },
+  "ui.93488": {
+   "ar": "التحميل: ${dn(r.det_load_hours)} ساعة",
+   "en": "Loading: ${dn(r.det_load_hours)} hours",
+   "src": "ui"
+  },
+  "ui.93489": {
+   "ar": "التذكرة تأكدت بالفعل — والتعديل من التشغيل",
+   "en": "The ticket is already confirmed — changes come from operations",
+   "src": "ui"
+  },
+  "ui.93490": {
+   "ar": "التذكرة غير موجودة",
+   "en": "The ticket does not exist",
+   "src": "ui"
+  },
+  "ui.93491": {
+   "ar": "التذكير لطلب ما زال ينتظر الرد",
+   "en": "The reminder is for a request still awaiting a reply",
+   "src": "ui"
+  },
+  "ui.93492": {
+   "ar": "التزام بالميعاد ${Math.round(o.on_time * 100)}%",
+   "en": "On-time commitment ${Math.round(o.on_time * 100)}%",
+   "src": "ui"
+  },
+  "ui.93493": {
+   "ar": "التسجيل أطول من ١٢ ميجا — سجّل مقطع أقصر",
+   "en": "The recording is longer than 12 MB — record a shorter clip",
+   "src": "ui"
+  },
+  "ui.93494": {
+   "ar": "التسجيل أطول من المسموح (الحد ٨ ميجا). سجّل سؤال أقصر.",
+   "en": "The recording is longer than allowed (limit 8 MB). Record a shorter question.",
+   "src": "ui"
+  },
+  "ui.93495": {
+   "ar": "التسجيل فاضي",
+   "en": "The recording is empty",
+   "src": "ui"
+  },
+  "ui.93496": {
+   "ar": "التسجيل فاضي — جرب تاني",
+   "en": "The recording is empty — try again",
+   "src": "ui"
+  },
+  "ui.93497": {
+   "ar": "التسجيل هنا لا يحرّك فلوس: بيثبت إن الصرف تم بمستنده ومرجعه.",
+   "en": "Recording here does not move money: it proves the payment happened with its document and reference.",
+   "src": "ui"
+  },
+  "ui.93498": {
+   "ar": "التسعير مقفول حاليًا",
+   "en": "Pricing is currently closed",
+   "src": "ui"
+  },
+  "ui.93499": {
+   "ar": "التسليم (صور وتوقيع POD)",
+   "en": "Delivery (photos and POD signature)",
+   "src": "ui"
+  },
+  "ui.93500": {
+   "ar": "التسليم ٣:٤٥ م",
+   "en": "Delivery 3:45 PM",
+   "src": "ui"
+  },
+  "ui.93501": {
+   "ar": "التسليم ٤:٠٠ م",
+   "en": "Delivery 4:00 PM",
+   "src": "ui"
+  },
+  "ui.93502": {
+   "ar": "التسليم ٧:٣٠ م",
+   "en": "Delivery 7:30 PM",
+   "src": "ui"
+  },
+  "ui.93503": {
+   "ar": "التسليم بكرة ٩:٠٠ ص",
+   "en": "Delivery tomorrow 9:00 AM",
+   "src": "ui"
+  },
+  "ui.93504": {
+   "ar": "التسليم في الميعاد",
+   "en": "Delivery on time",
+   "src": "ui"
+  },
+  "ui.93505": {
+   "ar": "التسوية المالية",
+   "en": "The financial settlement",
+   "src": "ui"
+  },
+  "ui.93506": {
+   "ar": "التسوية بتتعمل جوه النقلة",
+   "en": "The settlement is made inside the trip",
+   "src": "ui"
+  },
+  "ui.93507": {
+   "ar": "التسوية بتتكتب بعد إثبات التسليم على نفس الرحلة.",
+   "en": "The settlement is written after the proof of delivery on the same trip.",
+   "src": "ui"
+  },
+  "ui.93508": {
+   "ar": "التصريح المطلوب لنقلها",
+   "en": "The permit required to transport it",
+   "src": "ui"
+  },
+  "ui.93509": {
+   "ar": "التصنيف من بيانات العميل · الأولوية في الإسناد · تقرير الإدارة",
+   "en": "Classification from the client's data · priority in assignment · management report",
+   "src": "ui"
+  },
+  "ui.93510": {
+   "ar": "التصنيف: نوع الشغل × المستوى",
+   "en": "Classification: work type × level",
+   "src": "ui"
+  },
+  "ui.93511": {
+   "ar": "التعاقد متسجل والمفتاح مفتوح، لكن مسار إصدار الوثيقة لسه بيتبني.",
+   "en": "The contracting is recorded and the key is open, but the document issuance path is still being built.",
+   "src": "ui"
+  },
+  "ui.93512": {
+   "ar": "التعتيق: ${dn(r.det_unload_days)} يوم",
+   "en": "Unloading: ${dn(r.det_unload_days)} days",
+   "src": "ui"
+  },
+  "ui.93513": {
+   "ar": "التعتيق: ${dn(r.det_unload_hours)} ساعة",
+   "en": "Unloading: ${dn(r.det_unload_hours)} hours",
+   "src": "ui"
+  },
+  "ui.93514": {
+   "ar": "التغطية والحماية من الرطوبة",
+   "en": "Coverage and protection from moisture",
+   "src": "ui"
+  },
+  "ui.93515": {
+   "ar": "التغليف أو طريقة التحميل",
+   "en": "Packaging or the loading method",
+   "src": "ui"
+  },
+  "ui.93516": {
+   "ar": "التفعيل محجوب جوه التطبيق المثبّت. افتح test.diziel.app من كروم نفسه وجرّب.",
+   "en": "Activation is blocked inside the installed app. Open test.diziel.app in Chrome itself and try.",
+   "src": "ui"
+  },
+  "ui.93517": {
+   "ar": "التقارير والتصنيف",
+   "en": "Reports and classification",
+   "src": "ui"
+  },
+  "ui.93518": {
+   "ar": "التقدير وطلب عرض سعر",
+   "en": "Estimate and request a quote",
    "src": "ui"
   }
  }
