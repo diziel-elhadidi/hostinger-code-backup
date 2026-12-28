@@ -282,7 +282,8 @@ function fromOperation(o, ctx) {
     client_rate: op.client_rate != null ? +op.client_rate : (op.c_rate != null ? +op.c_rate : null),
     qty: op.qty != null ? +op.qty : (op.tons != null ? +op.tons : (op.qty_plan != null ? +op.qty_plan : null)),
     road: op.c_road != null ? +op.c_road : null,
-    extras: (op.c_overnight != null || op.c_div != null) ? +((+op.c_overnight || 0) + (+op.c_div || 0)).toFixed(2) : null,
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ١٢:٥٦ · بند ٦): فرق التحويلة مايدخلش الإضافات غير بموافقة العميل على السعر الجديد
+    extras: (op.c_overnight != null || (op.c_div != null && String(op.c_div_approved || '').trim() === 'نعم')) ? +((+op.c_overnight || 0) + (String(op.c_div_approved || '').trim() === 'نعم' ? (+op.c_div || 0) : 0)).toFixed(2) : null,
     detention: op.c_det != null ? +op.c_det : null,
     // الأربع مكوّنات بمتحمّل (اتضافت على النقلة ٢٨ ديسمبر): مصاريف تحميل/تفريغ · عطلة تحميل/تفريغ
     loading_fee: op.loading_fee != null ? +op.loading_fee : null,
