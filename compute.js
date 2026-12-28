@@ -392,7 +392,13 @@ function computeAll(opts) {
     o.vat_base_mode = _vbm;
     o._vat_base_missing = !!(o._vat && _vbm !== 'value' && !(N(o.commission_amt) > 0));
     // قرار محمد ٢١ ديسمبر: أساس الضريبة = الريت + قسط التأمين (القسط جزء من إجمالي العميل قبل الضريبة)
-    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0));
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): الإداري خدمة مدفوعة — بيدخل وعاء الضريبة.
+    // وعاء الضريبة = سعر العميل + التأمين + الإداري (+ أي بند على العميل). الرقم واحد ويستخدمه أمر الفاتورة كمان.
+    o.admin_fee_amt = (() => { if (!hasC) return 0;
+      let pct = 0; try { const _rv = require('./tripsplit').resolve(o.code); if (_rv && _rv.source === 'trip' && _rv.pct && _rv.pct.admin_fee_pct != null && isFinite(+_rv.pct.admin_fee_pct)) pct = +_rv.pct.admin_fee_pct; } catch (e) {}
+      if (!(pct > 0)) { try { pct = +require('./pricelayer').adminPct() || 0; } catch (e) { pct = 0; } }
+      return pct > 0 ? round2((N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)) * pct) : 0; })();
+    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0) + N(o.admin_fee_amt));
     o.vat_base_amt = o._vat ? round2(_vbAmt) : null;
     o.c_vat_amt = o._vat ? (o._vat_base_missing ? null : mul(_vbAmt, vr)) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
     if (periodic) {   // كل فاتورة بسعرها (المثبّت وقت الاعتماد، وقبله سعر النقلة الحالي). إجماليات النقلة = مجموع الفواتير المعتمدة + الإضافات

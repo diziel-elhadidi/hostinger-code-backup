@@ -391,7 +391,8 @@ function linesFor(o) {
   // فإصدار أي فاتورة كان بيرمي ReferenceError: opCode is not defined — مسار فواتير كامل واقع.
   // النقلة بتوصل هنا كـ`o` والكود بتاعها `o.code`.
   const afp = adminRateFor(o && o.code);
-  const adminAmt = afp > 0 ? r2(base * afp) : 0;
+  // ٢٨ ديسمبر ٢٠٢٦: الرقم من compute (o.admin_fee_amt) عشان سطر الفاتورة ووعاء الضريبة يبقوا نفس الرقم بالحرف.
+  const adminAmt = (o && o.admin_fee_amt != null) ? r2(N(o.admin_fee_amt)) : (afp > 0 ? r2(base * afp) : 0);
   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيشوف سعر رحلة واحد — مفيش سطر تأمين منفصل.
   //   القسط مدفون في الريت، وبيتخصم جوّاه قبل التوزيع (pricelayer.splitPrice).
   // قرار محمد ٢٢ ديسمبر: رسم البوليصة الورقية ٢٥٠ جنيه بند مارّ على العميل — بيظهر بس لما البوليصة
