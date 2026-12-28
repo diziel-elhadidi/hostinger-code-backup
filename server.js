@@ -1798,6 +1798,20 @@ async function apiInner(req, res, url) {
     D.audit(u.username, 'invite_recipient', 'settings', String(p[1]), { number: String(b.number || '').slice(0, 20) });
     return send(res, 200, { ok: true, code: row.code, recipient: row.recipient || '' }), true;
   }
+  // FEAT-CONTACT-INVITES: دعوة جهة اتصال من التطبيق — أي مستخدم مسجّل يدعو رقم من جهاته.
+  if (p[0] === 'invite-links' && !p[1] && method === 'POST') {
+    const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
+    const b = await readBody(req) || {};
+    const IV = require('./invites');
+    let out; try { out = IV.contactInvite({ phone: b.phone, name: b.name, kind: b.kind }, u); } catch (e) { throw bad(e.message); }
+    D.audit(u.username, 'invite_contact', 'settings', String(out.code), { phone: String(out.phone || '').slice(0, 20), reused: !!out.reused });
+    return send(res, 200, out), true;
+  }
+  if (p[0] === 'invite-links' && !p[1] && method === 'GET') {
+    const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
+    const IV = require('./invites');
+    return send(res, 200, { invites: IV.listContact(u) }), true;
+  }
   if (p[0] === 'invite-settings' && method === 'POST') {   // 2026-12-08: الحد اليومي قابل للتعديل من المالك
     const u = getUser(req); if (!u) throw forbid('سجّل الدخول');
     if (!require('./itperms').isOwner(u)) throw forbid('إعدادات الحملات للمالك فقط');
