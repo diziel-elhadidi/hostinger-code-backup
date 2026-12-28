@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93722,
+   "ui": 93740,
    "enum": 1
   },
   "counts": {
-   "total": 19324,
+   "total": 19342,
    "error": 2084,
-   "ui": 16956,
+   "ui": 16974,
    "enum": 148
   }
  },
@@ -96811,6 +96811,96 @@
   "ui.93721": {
    "ar": "بدأه {v1} · {v2}",
    "en": "Started by {v1} · {v2}",
+   "src": "ui"
+  },
+  "ui.93722": {
+   "ar": "هذا التعديل يحتاج موافقة مستخدم آخر. الطلب رقم {v1}",
+   "en": "This change needs another user's approval. Request no. {v1}",
+   "src": "ui"
+  },
+  "ui.93723": {
+   "ar": "حتى {v1}",
+   "en": "Up to {v1}",
+   "src": "ui"
+  },
+  "ui.93724": {
+   "ar": "اتفعل: {v1}",
+   "en": "Enabled: {v1}",
+   "src": "ui"
+  },
+  "ui.93725": {
+   "ar": "مش متاح{v1}{v2}",
+   "en": "Not available{v1}{v2}",
+   "src": "ui"
+  },
+  "ui.93726": {
+   "ar": "آخر مشاركة: {v1} · {v2}{v3}",
+   "en": "Last share: {v1} · {v2}{v3}",
+   "src": "ui"
+  },
+  "ui.93727": {
+   "ar": "الحد القانوني للشاحنة {v1}: {v2} طن ({v3} — {v4}).{v5}",
+   "en": "Legal limit for truck {v1}: {v2} tons ({v3} — {v4}).{v5}",
+   "src": "ui"
+  },
+  "ui.93728": {
+   "ar": " الوزن {v1} طن داخل الحد.",
+   "en": " Weight {v1} tons is within the limit.",
+   "src": "ui"
+  },
+  "ui.93729": {
+   "ar": "الوزن {v1} طن: زيادة {v2}% — حتى ٥٪ مسموح بدون غرامة.",
+   "en": "Weight {v1} tons: {v2}% over — up to 5% is allowed with no fine.",
+   "src": "ui"
+  },
+  "ui.93730": {
+   "ar": "مقفول {v1}",
+   "en": "Closed {v1}",
+   "src": "ui"
+  },
+  "ui.93731": {
+   "ar": "المسؤول: {v1} · الدليل: {v2}{v3}",
+   "en": "Owner: {v1} · Evidence: {v2}{v3}",
+   "src": "ui"
+  },
+  "ui.93732": {
+   "ar": "اتعمل {v1} — {v2}{v3}",
+   "en": "Done {v1} — {v2}{v3}",
+   "src": "ui"
+  },
+  "ui.93733": {
+   "ar": "السبب: {v1} · اتبعت: {v2}{v3}",
+   "en": "Reason: {v1} · Sent: {v2}{v3}",
+   "src": "ui"
+  },
+  "ui.93734": {
+   "ar": "الموافقة الأولى {v1}{v2}{v3} · آخر تغيير {v4}{v5}",
+   "en": "First approval {v1}{v2}{v3} · Last change {v4}{v5}",
+   "src": "ui"
+  },
+  "ui.93735": {
+   "ar": "الشركة: {v1}",
+   "en": "Company: {v1}",
+   "src": "ui"
+  },
+  "ui.93736": {
+   "ar": "مؤقت (المطبوع {v1})",
+   "en": "Provisional (printed {v1})",
+   "src": "ui"
+  },
+  "ui.93737": {
+   "ar": "لحد {v1}% فوق الحد القانوني — {v2} جنيه على كل طن زيادة من أول طن (شاملة الضريبة). ",
+   "en": "Up to {v1}% over the legal limit — {v2} EGP per extra ton from the first ton (tax included). ",
+   "src": "ui"
+  },
+  "ui.93738": {
+   "ar": " جنيه ({v1} طن × {v2})",
+   "en": " EGP ({v1} tons × {v2})",
+   "src": "ui"
+  },
+  "ui.93739": {
+   "ar": "الإجمالي {v1} طن · الحد {v2} طن · الزيادة {v3} · {v4} · {v5}",
+   "en": "Total {v1} tons · Limit {v2} tons · Over {v3} · {v4} · {v5}",
    "src": "ui"
   }
  }
