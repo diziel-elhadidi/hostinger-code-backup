@@ -97,6 +97,14 @@
   عقود · مشاريع · مدفوعات · حسابي · فريق · مستندات · بوالص+طباعة · أسطول. الخدمة موجودة والشاشة مش مؤكدة:
   car-entries · fuel · truckexp · plans · credit-ack. مش لاقي: agents · guide · medrive · pay · dues · diversion · قرار البوليصة.
 
+## بند تشغيل — مراحل السواق (`BUILD-FLAG-DRIVER-STAGES`)
+
+فلاج البناء `DIZIEL_DRIVER_STAGE_EVENTS` اتفتح في بناء المتجر (قرار محمد ٢٨ ديسمبر ٢٠٢٦ — «افتح الفلاج»)، بس الفلاج لوحده مش بيطلّع المراحل:
+
+- **شرطان مع بعض:** `trip.stageEventsActive` من السيرفر + `driverStageEventsEnabled` من البناء (`packages/diziel_core/lib/src/driver/driver_trip_tab.dart:241-247`). الفلاج مفتوح والنقلة مش مفعّلة ⇒ **صفر مراحل**. الفلاج مقفول والنقلة مفعّلة ⇒ رسالة «حدّث التطبيق».
+- **التشغيل مطلوب منه:** تفعيل `operations.stage_events_on` لكل نقلة عبر `POST /api/stage-events/activate { code, on }` (أدمن أو مدير تنفيذي — `driver-stage-events.js:429-459`). الافتراضي مقفول (`stage_events_default`).
+- **ده بند تشغيل مش كود:** مفيش تغيير مطلوب في الريبو الخلفي. أي نقلة جديدة لازم تتفعّل قبل ما السواق يشوف المراحل.
+
 ## ملاحظات تنفيذ
 
 - **UI-127** (فورم طلب العميل): خرج منه خمسة حقول تشغيل (عهدة · التصفية عند التفريغ · رقم وصلاحية التصريح · أسطر المصروف) + `trip_days`، وبقت في فورم التشغيل `quoteHere` بنفس المفاتيح. `permit_req` · `unload_papers` · `pay_method` · `pay_notes` فضلوا في فورم العميل بقرار محمد (العميل هو اللي بيصدر التصريح وبيطلب أوراق التفريغ وبيختار السداد). حقول التسعير (`calc` · `unit` · `unit_price` · `qty_plan` · `pay_terms`) ما اتلمستش.
