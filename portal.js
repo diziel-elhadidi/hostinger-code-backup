@@ -1573,7 +1573,11 @@ async function route(ctx) {
             const d = D.db.prepare('SELECT name, phone FROM drivers WHERE code=?').get(String(op.driver));
             if (!d) return null;
             const ph = String(d.phone || '').replace(/\D/g, '');
-            return { name: d.name || '', phone_masked: ph ? ('*'.repeat(Math.max(0, ph.length - 3)) + ph.slice(-3)) : null };
+            // PHONE-MASK-REVEALS-3-DIGITS (٢٨ ديسمبر ٢٠٢٦ — قرار محمد 282503566: كل طرف يشوف اللي عليه وله بس):
+            // كان الماسك بيكشف آخر ٣ أرقام من تليفون السواق قبل أي إذن. من غير صلاحية driver_phone
+            // (أو لو النقلة مش مقبولة/خلصت) مفيش أي جزء من الرقم بيتبعت — الاسم بس.
+            const _canPhone = !!(_xcR && _xcR.perms && _xcR.perms.driver_phone);   // الاستعلام فوق أصلًا بيستثني الملغاة/المسلّمة/المقفلة
+            return { name: d.name || '', phone_masked: (_canPhone && ph) ? ('*'.repeat(Math.max(0, ph.length - 3)) + ph.slice(-3)) : null };
           } catch (e) { return null; }
         })();
         return send(res, 200, {

@@ -175,6 +175,20 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   ok('العميل وافق على العربية', _tk.status === 200, _tk.status + ' ' + JSON.stringify(_tk.body).slice(0, 160));
   ok('الرحلة بقت مقبولة من المالك والسواق', !!opCode && OA.stateOf(D.getRow('operations', opCode)) === 'accepted', opCode ? OA.stateOf(D.getRow('operations', opCode)) : 'no op');
 
+  // ===== PHONE-MASK-REVEALS-3-DIGITS: مفيش أي جزء من رقم السواق من غير صلاحية driver_phone =====
+  {
+    const _truck = String((D.getRow('operations', opCode) || {}).truck || '');
+    const _u1 = D.db.prepare("SELECT id, perms FROM users WHERE username='client1'").get();
+    let _pp = {}; try { _pp = JSON.parse(_u1.perms || '{}') || {}; } catch (e) { _pp = {}; }
+    const _had = _pp.driver_phone;
+    _pp.driver_phone = false; D.db.prepare('UPDATE users SET perms=? WHERE id=?').run(JSON.stringify(_pp), _u1.id); D.bump();
+    const _np = await call('client1', 'GET', 'portal/truck/' + encodeURIComponent(_truck));
+    ok('PHONE-MASK-REVEALS-3-DIGITS: من غير صلاحية driver_phone مفيش أي جزء من الرقم', _np.status === 200 && !((_np.body || {}).assigned_driver || {}).phone_masked, _np.status + ' ' + JSON.stringify(((_np.body || {}).assigned_driver) || null));
+    _pp.driver_phone = _had === undefined ? true : _had; D.db.prepare('UPDATE users SET perms=? WHERE id=?').run(JSON.stringify(_pp), _u1.id); D.bump();
+    const _wp = await call('client1', 'GET', 'portal/truck/' + encodeURIComponent(_truck));
+    ok('PHONE-MASK-REVEALS-3-DIGITS: مع الصلاحية بيرجع ماسك ٣ أرقام بس', _wp.status === 200 && /^\*+\d{3}$/.test(String(((_wp.body || {}).assigned_driver || {}).phone_masked || '')), _wp.status + ' ' + JSON.stringify(((_wp.body || {}).assigned_driver) || null));
+  }
+
   // ===== ٣) المراحل من تطبيق السواق: ٧ ← ٨ ← ٩ (عهدة) ← ١٠ =====
   const stage = (n, extra) => call('drv1', 'POST', 'driver/stage', Object.assign({ stage: n }, extra || {}));
   const s7 = await stage(7); ok('UJ-LOAD-01: السواق سجل «وصلت للتحميل» (٧)', s7.status === 200, s7.status + ' ' + JSON.stringify(s7.body).slice(0, 160));
