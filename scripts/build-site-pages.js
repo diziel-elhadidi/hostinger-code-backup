@@ -56,7 +56,7 @@ const header = (slug) => `<body class="brand lx">
 ${NAV.map(([h, t]) => `      <a href="${h}"${h === '/' + slug ? ' class="on" aria-current="page"' : ''}>${t}</a>`).join('\n')}
     </nav>
     <span class="sp"></span>
-    <a class="btn line dz-login-btn" href="/#login">تسجيل الدخول</a>
+    <a class="btn line dz-login-btn" href="https://dashboard.diziel.app/#login">تسجيل الدخول</a>
     <a class="btn gold dz-signup-btn" href="/#signup">اطلب رحلة</a>
   </header></div>`;
 
