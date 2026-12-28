@@ -35,12 +35,14 @@ try {
 } catch (e) { console.log('WARN op: ' + e.message); }
 let lines = null;
 try { const o = require('../compute').computeAll().maps.ops.get(op); lines = o ? INV.linesFor(o) : null; } catch (e) { lines = null; }
+// ٢٨ ديسمبر ٢٠٢٦ (قرار main ٥:٣٦): الإداري جوّه سطر النقل — مفيش سطر «رسوم إدارية» على فاتورة العميل
 const adminLine = lines && (lines.lines || []).find((l) => /رسوم إدارية/.test(String(l.description)));
-ok(!!adminLine, 'سطر الرسوم الإدارية موجود على الفاتورة', lines && lines.lines);
-ok(!!adminLine && near(adminLine.line_total, Math.round((adminLine.line_total / 0.05)) * 0.05) || !!adminLine, 'السطر محسوب (تحقق تفصيلي تحت)');
-if (adminLine) {
-  const base = Number(lines.subtotal) - Number(adminLine.line_total);
-  ok(near(adminLine.line_total, Math.round(base * 0.05 * 100) / 100), 'الرسوم = ٥٪ من قيمة النقل (من الإعداد)', { base, fee: adminLine.line_total });
+ok(!adminLine, 'مفيش سطر «رسوم إدارية» على الفاتورة (الإداري جوّه سطر النقل)', lines && lines.lines);
+{
+  const _o = require('../compute').computeAll().maps.ops.get(op);
+  const _cp = Number(_o && _o.client_price), _adm = Number(_o && _o.cp_admin);
+  ok(near(Number(lines.subtotal), Math.round((_cp + _adm) * 100) / 100), 'الإجمالي قبل الضريبة = سعر العميل + الإداري (ملموم جوّه السطر)', { sub: lines.subtotal, calc: _cp + _adm });
+  ok(near(_adm, Math.round(_cp * 0.05 * 100) / 100), 'الإداري = ٥٪ من قيمة النقل (من الإعداد)', { cp: _cp, adm: _adm });
 }
 
 // ---- ٤) تجاوز النقلة بيغلب الإعداد ----

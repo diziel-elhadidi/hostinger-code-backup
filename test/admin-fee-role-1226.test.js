@@ -66,13 +66,16 @@ const put = (cookie, body) => H.call('PUT', '/api/settings/admin-fee', { cookie,
   try { D.db.prepare("INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_rate,tons,c_cur,s_cur,calc,qty_plan,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,0)").run(op, 'تم التسليم', '2026-12-26', 10000, 8000, 30, 'جنيه', 'جنيه', 'بالنقلة (مبلغ مقطوع)', 1); } catch (e) { console.log('WARN op: ' + e.message); }
   const linesOf = () => { try { const o = require('../compute').computeAll().maps.ops.get(op); return o ? INV.linesFor(o) : null; } catch (e) { return null; } };
   const L = linesOf();
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٥:٣٦): الإداري جوّه سطر النقل — مفيش سطر «رسوم إدارية» على فاتورة العميل
   const line = L && (L.lines || []).find((x) => /رسوم إدارية/.test(String(x.description)));
-  ok(!!line, 'سطر الرسوم الإدارية موجود على الفاتورة', L && L.lines);
-  if (line) { const base = Number(L.subtotal) - Number(line.line_total); ok(near(line.line_total, Math.round(base * 0.03 * 100) / 100), 'الرسوم = ٣٪ (القيمة من الإعداد)', { base, fee: line.line_total }); }
+  ok(!line, 'مفيش سطر «رسوم إدارية» على الفاتورة (الإداري جوّه سطر النقل)', L && L.lines);
+  { const _o = require('../compute').computeAll().maps.ops.get(op);
+    ok(near(Number(L.subtotal), Math.round((Number(_o.client_price) + Number(_o.cp_admin)) * 100) / 100), 'الإجمالي قبل الضريبة = سعر العميل + الإداري', { sub: L.subtotal });
+    ok(near(Number(_o.cp_admin), Math.round(Number(_o.client_price) * 0.03 * 100) / 100), 'الإداري = ٣٪ (القيمة من الإعداد)', { adm: _o.cp_admin }); }
   await put(cAcc, { admin_fee_pct: 0.05 });
   const L2 = linesOf();
-  const line2 = L2 && (L2.lines || []).find((x) => /رسوم إدارية/.test(String(x.description)));
-  if (line2) { const base2 = Number(L2.subtotal) - Number(line2.line_total); ok(near(line2.line_total, Math.round(base2 * 0.05 * 100) / 100), 'بعد التغيير لـ5٪ الفاتورة الجديدة بتاخد ٥٪', { base2, fee: line2.line_total }); }
+  { const _o2 = require('../compute').computeAll().maps.ops.get(op);
+    ok(near(Number(_o2.cp_admin), Math.round(Number(_o2.client_price) * 0.05 * 100) / 100), 'بعد التغيير لـ5٪ الإداري بقى ٥٪ من قيمة النقل', { adm: _o2.cp_admin }); }
   try { TS.setOverride(op, { admin_fee_pct: 0.07, diesel_margin_pct: 0.2, agent_commission_pct: 0.02, reason: 'اتفاق خاص' }, { username: 'own1226', role: 'admin' }); } catch (e) { console.log('WARN override: ' + e.message); }
   ok(near(INV.adminRateFor(op), 0.07), 'تجاوز النقلة بيغلب الإعداد (0.07)', INV.adminRateFor(op));
 
