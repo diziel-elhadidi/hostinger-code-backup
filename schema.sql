@@ -5307,3 +5307,19 @@ CREATE TRIGGER IF NOT EXISTS trg_wm_immutable_upd BEFORE UPDATE ON wallet_moveme
 BEGIN SELECT RAISE(ABORT, 'LEDGER_IMMUTABLE'); END;
 CREATE TRIGGER IF NOT EXISTS trg_wm_immutable_del BEFORE DELETE ON wallet_movements
 BEGIN SELECT RAISE(ABORT, 'LEDGER_IMMUTABLE'); END;
+
+-- 2026-12-28: طلبات عكس حركات المحفظة (أربع عيون) — نفس DDL wallet.js بالحرف
+CREATE TABLE IF NOT EXISTS wallet_reversals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  movement_no TEXT NOT NULL,
+  movement_id INTEGER,
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'معلق' CHECK (status IN ('معلق','معتمد','مرفوض')),
+  requested_by TEXT,
+  requested_at TEXT,
+  decided_by TEXT,
+  decided_at TEXT,
+  decision_note TEXT,
+  reversal_movement_no TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wallet_reversals_pending ON wallet_reversals(movement_no) WHERE status='معلق';

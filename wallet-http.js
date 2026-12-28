@@ -45,7 +45,7 @@ function route(ctx) {
         const extra = (e.available_minor != null || e.required_minor != null)
           ? { available_minor: e.available_minor, required_minor: e.required_minor, available: e.available_minor != null ? e.available_minor / W.MINOR : null, required: e.required_minor != null ? e.required_minor / W.MINOR : null }
           : null;
-        if (e.http === 403) throw forbid(e.message);
+        if (e.http === 403) throw httpErr(403, e.message, e.code);   // ٢٨/١٢: كود الخطأ بيتنقل (FOUR_EYES …) مش رسالة بس
         if (e.http === 404) throw nf(e.message);
         throw httpErr(e.http, e.message, e.code, extra);
       }
@@ -225,14 +225,38 @@ function route(ctx) {
     })();
   }
 
-  // POST /wallet/movements/:no/reverse — عكس حركة (المالية بس، بسبب مكتوب). الدفعة على الفاتورة تتلغي معاها.
+  // POST /wallet/movements/:no/reverse — طلب عكس حركة (المالية · سبب مكتوب). مفيش تنفيذ فوري:
+  //   الطلب يفضل معلّق لحد ما شخص تاني يعتمده (أربع عيون) — قرار محمد ٢٨/١٢ (281920301).
   if (method === 'POST' && p[1] === 'movements' && p[2] && p[3] === 'reverse') {
     return (async () => {
       const b = (await readBody(req)) || {};
       return wrap(() => {
-        if (!isFin(u)) throw forbid('عكس حركة محفظة اعتماد مالي — للمالية فقط');
-        const r = W.reverseMovement({ movement_no: decodeURIComponent(p[2]), by: u.username, reason: b.reason || '' });
-        return send(res, 200, { movement_no: r.movement_no, reverses: decodeURIComponent(p[2]), amount: W.r2(r.amount_minor / W.MINOR), voided_invoice_payments: r.voided_invoice_payments || 0 });
+        if (!isFin(u)) throw forbid('طلب عكس حركة محفظة اعتماد مالي — للمالية فقط');
+        const r = W.requestReversal({ movement_no: decodeURIComponent(p[2]), by: u.username, reason: b.reason || '' });
+        return send(res, 200, { request_id: r.request_id, movement_no: r.movement_no, status: r.status, needs_approval: true });
+      });
+    })();
+  }
+
+  // GET /wallet/reversals — طلبات العكس المعلّقة (المالية)
+  if (method === 'GET' && p[1] === 'reversals') {
+    return wrap(() => {
+      if (!isFin(u)) throw forbid('طلبات عكس المحفظة للمالية فقط');
+      return send(res, 200, { requests: W.reversalRequests({ status: q.status || 'معلق' }) });
+    });
+  }
+
+  // POST /wallet/reversals/:id/approve|reject — قرار على طلب العكس (شخص غير اللي طلب)
+  if (method === 'POST' && p[1] === 'reversals' && p[2] && (p[3] === 'approve' || p[3] === 'reject')) {
+    return (async () => {
+      const b = (await readBody(req)) || {};
+      return wrap(() => {
+        if (!isFin(u)) throw forbid('اعتماد عكس المحفظة للمالية فقط');
+        const r = W.decideReversal({ request_id: Number(p[2]), approve: p[3] === 'approve', by: u.username, note: b.note || null });
+        return send(res, 200, {
+          request_id: r.request_id, movement_no: r.movement_no, status: r.status, changed: !!r.changed,
+          reversal_movement_no: r.reversal_movement_no || null, voided_invoice_payments: r.voided_invoice_payments || 0,
+        });
       });
     })();
   }

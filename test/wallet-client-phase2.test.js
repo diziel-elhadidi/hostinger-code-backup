@@ -175,17 +175,35 @@ const glBalanced = () => {
   r = await call('wallet/pay-trip', 'POST', CLIENT5, { invoice_ref: 'INV-W1', amount: 300 });
   ok(r.status === 200 && r.body.skipped === true && db.prepare("SELECT COUNT(*) AS c FROM invoice_payments WHERE invoice_no='INV-W1'").get().c === payCount,
     'دفعة تانية على نفس الفاتورة ⇒ skipped ومفيش صف تاني (' + payCount + ' صف)');
-  // عكس الحركة ⇒ الدفعة تتلغي والمتبقي يرجع
+  // عكس الحركة بقى «طلب + اعتماد رباعي» (قرار محمد ٢٨/١٢ · 281920301)
   const mvNo = pay1[0].reference;
-  r = await call('wallet/movements/' + mvNo + '/reverse', 'POST', FINU, { reason: 'اختبار عكس دفعة محفظة' });
+  const ACC5 = W.partyAccount('client', 'CLI5', 'main', null, 'EGP');
+  const balBeforeReq = money(W.balance(ACC5));
+  r = await call('wallet/movements/' + mvNo + '/reverse', 'POST', FINU, { reason: 'اختبار طلب عكس دفعة محفظة' });
+  const reqId = r.body.request_id;
+  ok(r.status === 200 && r.body.status === 'معلق' && r.body.needs_approval === true, 'طلب العكس ⇒ معلّق (needs_approval) مش تنفيذ فوري');
+  ok(money(W.balance(ACC5)) === balBeforeReq && W.invoiceRemaining({ invoice_ref: 'INV-W1' }).remaining_minor === 0 && String(db.prepare("SELECT voided_at FROM invoice_payments WHERE invoice_no='INV-W1'").get().voided_at || '') === '',
+    'طلب معلّق ⇒ مفيش تغيير: الرصيد ' + balBeforeReq + ' والمتبقي ٠ والدفعة لسه مش ملغية');
+  r = await call('wallet/movements/' + mvNo + '/reverse', 'POST', FINU, { reason: 'طلب تاني على نفس الحركة' });
+  ok(r.status === 409 && r.body.code === 'REVERSAL_PENDING', 'طلب تاني على نفس الحركة وهو معلّق ⇒ ٤٠٩ REVERSAL_PENDING');
+  r = await call('wallet/reversals/' + reqId + '/approve', 'POST', FINU, {});
+  ok(r.status === 403 && r.body.code === 'FOUR_EYES', 'اعتماد الطلب من نفس اللي طلبه ⇒ ٤٠٣ FOUR_EYES');
+  r = await call('wallet/reversals/' + reqId + '/approve', 'POST', { id: 9, role: 'acc_mgr', username: 'accmgr' }, {});
   const pay2 = db.prepare("SELECT * FROM invoice_payments WHERE invoice_no='INV-W1'").get();
-  ok(r.status === 200 && r.body.voided_invoice_payments === 1 && String(pay2.voided_at || '').length > 0,
-    'عكس الحركة ⇒ الدفعة اتلغت (voided_at متسجل)');
-  ok(W.invoiceRemaining({ invoice_ref: 'INV-W1' }).remaining_minor === 30000, 'المتبقي رجع ٣٠٠ بعد العكس');
-  ok(money(W.balance(W.partyAccount('client', 'CLI5', 'main', null, 'EGP'))) === 1000, 'الرصيد رجع ١٠٠٠ بعد العكس');
-  // عكس نفس الحركة تاني ⇒ مرفوض
-  r = await call('wallet/movements/' + mvNo + '/reverse', 'POST', FINU, { reason: 'اختبار عكس مرتين' });
-  ok(r.status === 409 && r.body.code === 'ALREADY_REVERSED', 'عكس نفس الحركة تاني ⇒ ٤٠٩ ALREADY_REVERSED');
+  ok(r.status === 200 && r.body.status === 'معتمد' && r.body.voided_invoice_payments === 1 && String(pay2.voided_at || '').length > 0,
+    'اعتماد من شخص تاني ⇒ حركة عكس + الدفعة اتلغت (voided_at متسجل)');
+  ok(W.invoiceRemaining({ invoice_ref: 'INV-W1' }).remaining_minor === 30000, 'المتبقي رجع ٣٠٠ بعد الاعتماد');
+  ok(money(W.balance(ACC5)) === 1000, 'الرصيد رجع ١٠٠٠ بعد الاعتماد');
+  r = await call('wallet/reversals/' + reqId + '/approve', 'POST', { id: 9, role: 'acc_mgr', username: 'accmgr' }, {});
+  ok(r.status === 409 && r.body.code === 'REVERSAL_NOT_PENDING', 'اعتماد نفس الطلب تاني ⇒ ٤٠٩ REVERSAL_NOT_PENDING');
+  const mvTopup = db.prepare("SELECT movement_no FROM wallet_movements WHERE kind='topup' ORDER BY id DESC LIMIT 1").get().movement_no;
+  const balBeforeReject = money(W.balance(ACC5));
+  r = await call('wallet/movements/' + mvTopup + '/reverse', 'POST', FINU, { reason: 'طلب عكس شحن للاختبار' });
+  const rejId = r.body.request_id;
+  r = await call('wallet/reversals/' + rejId + '/reject', 'POST', { id: 9, role: 'acc_mgr', username: 'accmgr' }, { note: 'مرفوض للاختبار' });
+  ok(r.status === 200 && r.body.status === 'مرفوض' && r.body.changed === false && money(W.balance(ACC5)) === balBeforeReject,
+    'رفض الطلب ⇒ مفيش تغيير (الرصيد ' + balBeforeReject + ')');
+  ok(db.prepare("SELECT COUNT(*) AS c FROM wallet_movements WHERE reversal_of IS NOT NULL").get().c === 1, 'حركة عكس واحدة بس في الدفتر (من الطلب المعتمد)');
   // فاتورة جزء نقدي + جزء محفظة
   db.prepare("INSERT INTO invoices(invoice_no,party_code,issue_date,currency,total) VALUES('INV-W2','CLI5','2026-12-28','جنيه',300)").run();
   db.prepare("INSERT INTO invoice_payments(invoice_no,at,amount,currency,method) VALUES('INV-W2','2026-12-28T02:30:00',100,'جنيه','كاش')").run();

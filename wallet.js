@@ -204,6 +204,21 @@ CREATE TABLE IF NOT EXISTS wallet_orders (
   CHECK (kind <> 'payment' OR (invoice_ref IS NOT NULL AND invoice_ref <> ''))
 );
 CREATE INDEX IF NOT EXISTS ix_wo_account ON wallet_orders(account_id, status);
+-- ٢٨/١٢: طلبات عكس الحركات — أربع عيون زي إلغاء دفعة الفاتورة (قرار محمد 281920301)
+CREATE TABLE IF NOT EXISTS wallet_reversals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  movement_no TEXT NOT NULL,
+  movement_id INTEGER,
+  reason TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'معلق' CHECK (status IN ('معلق','معتمد','مرفوض')),
+  requested_by TEXT,
+  requested_at TEXT,
+  decided_by TEXT,
+  decided_at TEXT,
+  decision_note TEXT,
+  reversal_movement_no TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_wallet_reversals_pending ON wallet_reversals(movement_no) WHERE status='معلق';
 CREATE VIEW IF NOT EXISTS v_wallet_balance AS
 SELECT a.id AS account_id,
        COALESCE(SUM(a.sign * CASE WHEN m.credit_account_id = a.id THEN m.amount_minor
@@ -795,28 +810,69 @@ function refund(o) {
   });
 }
 
-// عكس حركة — قرار محمد ٢٨/١٢: «إلغاء الحركة أو عكسها ⇒ الدفعة تتلغي معاها والمتبقي يرجع».
-// الحركة الأصلية مابتتعدلش (الدفتر غير قابل للتعديل) — بنعمل حركة عكس مربوطة بيها،
-// ودفعات الفاتورة المرتبطة بيها بتتلغي في نفس المعاملة.
-function reverseMovement(o) {
+// عكس حركة — قرار محمد ٢٨/١٢ (رسائل 281920301 · 281902076): «إلغاء الحركة أو عكسها ⇒ الدفعة تتلغي
+// معاها والمتبقي يرجع»، و«العكس يعدي على مسار الطلب والاعتماد الرباعي زي أي إلغاء دفعة».
+//   الطلب: requestReversal() ⇒ صف «معلق» في wallet_reversals (مفيش أي تغيير على الفلوس).
+//   القرار: decideReversal() ⇒ الاعتماد بيرحّل حركة العكس + يلغي دفعات الفاتورة + يعلّم الطلب «معتمد»
+//   كله في transaction واحدة. الرفض بيسيب كل حاجة زي ما هي. مفيش اعتماد لنفس اللي طلب (أربع عيون).
+function _reversalTarget(d, movementNo) {
+  const mv = d.prepare('SELECT * FROM wallet_movements WHERE movement_no=?').get(String(movementNo || ''));
+  if (!mv) throw fail('MOVEMENT_NOT_FOUND', 'الحركة مش موجودة: ' + (movementNo || '—'), 404);
+  if (String(mv.status) !== 'posted') throw fail('MOVEMENT_NOT_POSTED', 'الحركة مش مرحّلة', 400);
+  const rev = d.prepare('SELECT movement_no FROM wallet_movements WHERE reversal_of=?').get(mv.id);
+  if (rev) throw fail('ALREADY_REVERSED', 'الحركة معكوسة بالفعل: ' + rev.movement_no, 409);
+  return mv;
+}
+function requestReversal(o) {
   ensure();
   const d = db();
-  const mv = d.prepare('SELECT * FROM wallet_movements WHERE movement_no=?').get(String(o.movement_no || ''));
-  if (!mv) throw fail('MOVEMENT_NOT_FOUND', 'الحركة مش موجودة: ' + (o.movement_no || '—'), 404);
-  if (String(mv.status) !== 'posted') throw fail('MOVEMENT_NOT_POSTED', 'الحركة مش مرحّلة', 400);
-  const already = d.prepare('SELECT movement_no FROM wallet_movements WHERE reversal_of=?').get(mv.id);
-  if (already) throw fail('ALREADY_REVERSED', 'الحركة معكوسة بالفعل: ' + already.movement_no, 409);
+  const mv = _reversalTarget(d, o.movement_no);
   const reason = String(o.reason || '').trim();
   if (reason.length < 10) throw fail('REASON_REQUIRED', 'سبب العكس مكتوب إلزامي (١٠ حروف على الأقل)', 400);
+  const pending = d.prepare("SELECT * FROM wallet_reversals WHERE movement_no=? AND status='معلق'").get(mv.movement_no);
+  if (pending) throw fail('REVERSAL_PENDING', 'في طلب عكس معلّق على الحركة دي (# ' + pending.id + ')', 409);
+  const info = d.prepare("INSERT INTO wallet_reversals(movement_no,movement_id,reason,status,requested_by,requested_at) VALUES(?,?,?,'معلق',?,?)")
+    .run(mv.movement_no, mv.id, reason.slice(0, 500), o.by || 'system', stamp());
+  try { D().audit(o.by || 'system', 'wallet_reversal_request', 'wallet_movements', mv.movement_no, { reason: reason.slice(0, 200), request_id: Number(info.lastInsertRowid) }); } catch (e) {}
+  return { request_id: Number(info.lastInsertRowid), movement_no: mv.movement_no, status: 'معلق', needs_approval: true };
+}
+function decideReversal(o) {
+  ensure();
+  const d = db();
+  const req = d.prepare('SELECT * FROM wallet_reversals WHERE id=?').get(Number(o.request_id));
+  if (!req) throw fail('REVERSAL_NOT_FOUND', 'طلب العكس مش موجود', 404);
+  if (String(req.status) !== 'معلق') throw fail('REVERSAL_NOT_PENDING', 'طلب العكس مش معلّق (' + req.status + ')', 409);
+  const by = String(o.by || '').trim();
+  if (!by) throw fail('APPROVER_REQUIRED', 'مين اللي بيراجع؟', 400);
+  if (String(req.requested_by || '').toLowerCase() === by.toLowerCase()) throw fail('FOUR_EYES', 'الأربع عيون: من طلب العكس ليس من يعتمده', 403);
+  const approve = o.approve !== false;
+  if (!approve) {
+    d.prepare("UPDATE wallet_reversals SET status='مرفوض', decided_by=?, decided_at=?, decision_note=? WHERE id=?")
+      .run(by, stamp(), String(o.note || '').slice(0, 300) || null, req.id);
+    try { D().audit(by, 'wallet_reversal_reject', 'wallet_movements', req.movement_no, { request_id: req.id, note: String(o.note || '').slice(0, 200) }); } catch (e) {}
+    return { request_id: req.id, movement_no: req.movement_no, status: 'مرفوض', changed: false };
+  }
+  const mv = _reversalTarget(d, req.movement_no);
   const rev = post({
     kind: 'reversal', amount_minor: mv.amount_minor, currency: mv.currency, occurred_at: stamp(),
     debit: mv.credit_account_id, credit: mv.debit_account_id, reversal_of: mv.id,
     source_type: String(mv.source_type || 'manual') + '_reversal', source_id: mv.source_id || null,
-    invoice_ref: mv.invoice_ref || null, created_by: o.by || 'system',
-    memo: ('عكس ' + mv.movement_no + ' — ' + reason).slice(0, 200),
-    after: (dd, m) => { const n = voidInvoicePayments(dd, mv.movement_no, o.by, reason); m.voided_invoice_payments = n; },
+    invoice_ref: mv.invoice_ref || null, created_by: by,
+    memo: ('عكس ' + mv.movement_no + ' — ' + String(req.reason || '')).slice(0, 200),
+    after: (dd, m) => {
+      const n = voidInvoicePayments(dd, mv.movement_no, by, req.reason);
+      m.voided_invoice_payments = n;
+      dd.prepare("UPDATE wallet_reversals SET status='معتمد', decided_by=?, decided_at=?, decision_note=?, reversal_movement_no=? WHERE id=?")
+        .run(by, stamp(), String(o.note || '').slice(0, 300) || null, m.movement_no, req.id);
+    },
   });
-  return rev;
+  try { D().audit(by, 'wallet_reversal_approve', 'wallet_movements', req.movement_no, { request_id: req.id, reversal: rev.movement_no, amount: r2(rev.amount_minor / MINOR) }); } catch (e) {}
+  return { request_id: req.id, movement_no: req.movement_no, status: 'معتمد', changed: true, reversal_movement_no: rev.movement_no, voided_invoice_payments: rev.voided_invoice_payments || 0 };
+}
+function reversalRequests(o) {
+  ensure();
+  const st = String((o && o.status) || 'معلق');
+  return db().prepare('SELECT * FROM wallet_reversals WHERE status=? ORDER BY id DESC LIMIT 200').all(st);
 }
 
 // كشف حساب محفظة: الحركات + رصيد جاري + رصيد افتتاحي قبل الفترة (بند ٢٥١١)
@@ -1120,7 +1176,7 @@ function invariants() {
 module.exports = {
   use, ensure, DDL, CHANNELS, REQUIRED_GL, glMissing, glExists,
   accountFor, companyAccount, partyAccount, balance, subtreeBalance, partyBalances,
-  post, topup, spend, transfer, refund, payInvoice, gate, reverseMovement, statement, payMethod, defaultMethod, methods, channels,
+  post, topup, spend, transfer, refund, payInvoice, gate, requestReversal, decideReversal, reversalRequests, statement, payMethod, defaultMethod, methods, channels,
   createOrder, decideOrder, truckLimits, invariants, verify, health, fuelReport, invoiceRemaining, lastTopupMethod,
   postFuelDeposit, migrateLegacyFuel, prepaidExempt, prepaidExemptIds,
   GL_ROLES, glMap, setGlMap, resolveGl, fuelAccount, fuelBalance, fuelStats, postFuelTopup, postFuelFill, defaultMethod,
