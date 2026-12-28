@@ -1268,7 +1268,7 @@ let _ops = null;
 // مش أمان — الكود الميت بيحيى. فالاتنين: الحارس قبل الفتح + readOnly دايمًا.
 if (process.env.DZ_OPS_EXTERNAL === '1') {
   require('./envguard').assertNotProdWrite(OPS_DB);   // بره try: خطأ الحارس لازم يوقف العملية، مش يتحوّل لـ_ops=null في صمت
-  try { _ops = new DatabaseSync(OPS_DB, { readOnly: true }); _ops.exec('PRAGMA busy_timeout=5000;'); } catch (e) { _ops = null; }
+  try { _ops = new DatabaseSync(OPS_DB, { readOnly: true }); _ops.exec('PRAGMA busy_timeout=5000;'); } catch (e) { _ops = null; try { require('./procsafe').note('ops_db_open_failed', e, { where: 'db.js:OPS_DB', path: String(OPS_DB) }); } catch (x) { try { console.error('db.js: فتح قاعدة الأوبس فشل — ' + ((e && e.message) || e)); } catch (y) { } } }
 }
 const _opsTables = new Set();
 if (_ops) { try { for (const r of _ops.prepare("SELECT name FROM sqlite_master WHERE type IN ('table','view')").all()) _opsTables.add(String(r.name).toLowerCase()); } catch (e) {} }
