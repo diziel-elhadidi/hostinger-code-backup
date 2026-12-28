@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93092,
+   "ui": 93202,
    "enum": 1
   },
   "counts": {
-   "total": 18694,
+   "total": 18804,
    "error": 2084,
-   "ui": 16326,
+   "ui": 16436,
    "enum": 148
   }
  },
@@ -93661,6 +93661,556 @@
   "ui.93091": {
    "ar": "الفواتير الصادرة قبل الإلغاء مابتتغيّرش — الإلغاء بيسري على اللي جاي",
    "en": "Invoices issued before the cancellation do not change — the cancellation applies to what comes next",
+   "src": "ui"
+  },
+  "ui.93092": {
+   "ar": "ديزل: اطلب نقل",
+   "en": "Diziel: Request a move",
+   "src": "ui"
+  },
+  "ui.93093": {
+   "ar": "ديزل — بيحمّل…",
+   "en": "Diziel — loading…",
+   "src": "ui"
+  },
+  "ui.93094": {
+   "ar": "ديزل شريك",
+   "en": "Diziel Partner",
+   "src": "ui"
+  },
+  "ui.93095": {
+   "ar": "ديزل: الموظفين",
+   "en": "Diziel: Staff",
+   "src": "ui"
+  },
+  "ui.93096": {
+   "ar": "بسجّل الدخول…",
+   "en": "Signing in…",
+   "src": "ui"
+  },
+  "ui.93097": {
+   "ar": "تم الدخول ✔",
+   "en": "Signed in ✔",
+   "src": "ui"
+  },
+  "ui.93098": {
+   "ar": "السيرفر رد",
+   "en": "Server responded",
+   "src": "ui"
+  },
+  "ui.93099": {
+   "ar": "الدخول بحساب جوجل",
+   "en": "Sign in with Google",
+   "src": "ui"
+  },
+  "ui.93100": {
+   "ar": "اتحفظت عتبات تنبيه الطقس",
+   "en": "Weather alert thresholds saved",
+   "src": "ui"
+  },
+  "ui.93101": {
+   "ar": "اتنسخ اللينك",
+   "en": "Link copied",
+   "src": "ui"
+  },
+  "ui.93102": {
+   "ar": "انسخ اللينك يدوي",
+   "en": "Copy the link manually",
+   "src": "ui"
+  },
+  "ui.93103": {
+   "ar": "حفظ عتبات الطقس",
+   "en": "Save weather thresholds",
+   "src": "ui"
+  },
+  "ui.93104": {
+   "ar": "تنبيه الطقس (Open-Meteo)",
+   "en": "Weather alert (Open-Meteo)",
+   "src": "ui"
+  },
+  "ui.93105": {
+   "ar": "إشعار بس لأطراف النقلة (عميل · مورد · سواق · تشغيل) لما الحرارة أو الأمطار أو الرياح تعدّي الحد. مفيش مكالمة ولا SMS.",
+   "en": "Notification only to the trip parties (client · supplier · driver · operations) when temperature, rain or wind crosses the threshold. No call and no SMS.",
+   "src": "ui"
+  },
+  "ui.93106": {
+   "ar": "التنبيه شغال",
+   "en": "Alert enabled",
+   "src": "ui"
+  },
+  "ui.93107": {
+   "ar": "الرياح أعلى من (كم/س)",
+   "en": "Wind above (km/h)",
+   "src": "ui"
+  },
+  "ui.93108": {
+   "ar": "الأمطار أعلى من (مم/ساعة)",
+   "en": "Rain above (mm/hour)",
+   "src": "ui"
+  },
+  "ui.93109": {
+   "ar": "الحرارة أعلى من (°)",
+   "en": "Temperature above (°)",
+   "src": "ui"
+  },
+  "ui.93110": {
+   "ar": "الحرارة أقل من (°)",
+   "en": "Temperature below (°)",
+   "src": "ui"
+  },
+  "ui.93111": {
+   "ar": "دي كل اللي هيتسجل في الطلب. تقدر ترجع لأي خطوة تعدّل قبل الإرسال.",
+   "en": "This is everything that will be recorded on the request. You can go back to any step and edit before sending.",
+   "src": "ui"
+  },
+  "ui.93112": {
+   "ar": "الإحالة",
+   "en": "Referral",
+   "src": "ui"
+  },
+  "ui.93113": {
+   "ar": "مفيش بيانات إحالة على حسابك.",
+   "en": "No referral data on your account.",
+   "src": "ui"
+  },
+  "ui.93114": {
+   "ar": "كودك",
+   "en": "Your code",
+   "src": "ui"
+  },
+  "ui.93115": {
+   "ar": "أحضرت",
+   "en": "You referred",
+   "src": "ui"
+  },
+  "ui.93116": {
+   "ar": "حسابات نشطة",
+   "en": "Active accounts",
+   "src": "ui"
+  },
+  "ui.93117": {
+   "ar": "مكافأة مستحقة",
+   "en": "Reward due",
+   "src": "ui"
+  },
+  "ui.93118": {
+   "ar": "اللي أحضرتهم",
+   "en": "People you referred",
+   "src": "ui"
+  },
+  "ui.93119": {
+   "ar": "ج.م مكافآت",
+   "en": "EGP rewards",
+   "src": "ui"
+  },
+  "ui.93120": {
+   "ar": "لسه محدش سجّل بكودك. شارك اللينك وهتلاقي كل واحد هنا.",
+   "en": "Nobody has signed up with your code yet. Share the link and everyone will show up here.",
+   "src": "ui"
+  },
+  "ui.93121": {
+   "ar": "تم الرفض بالسبب",
+   "en": "Rejected with a reason",
+   "src": "ui"
+  },
+  "ui.93122": {
+   "ar": "مستندات الأطراف",
+   "en": "Party documents",
+   "src": "ui"
+  },
+  "ui.93123": {
+   "ar": "سبب الرفض (إجباري)",
+   "en": "Rejection reason (required)",
+   "src": "ui"
+  },
+  "ui.93124": {
+   "ar": "المستند منتهي الصلاحية — مينفعش يتعتمد. ارفع نسخة سارية.",
+   "en": "The document has expired — it cannot be approved. Upload a valid copy.",
+   "src": "ui"
+  },
+  "ui.93125": {
+   "ar": "سواق:",
+   "en": "Driver:",
+   "src": "ui"
+  },
+  "ui.93126": {
+   "ar": "عربية:",
+   "en": "Truck:",
+   "src": "ui"
+  },
+  "ui.93127": {
+   "ar": "مستندات الأطراف — مستنية اعتماد (",
+   "en": "Party documents — awaiting approval (",
+   "src": "ui"
+  },
+  "ui.93128": {
+   "ar": "مين رفعه",
+   "en": "Uploaded by",
+   "src": "ui"
+  },
+  "ui.93129": {
+   "ar": "مفيش مستندات أطراف مستنية اعتماد.",
+   "en": "No party documents are awaiting approval.",
+   "src": "ui"
+  },
+  "ui.93130": {
+   "ar": "سبب الرفض إجباري (٥ حروف على الأقل)",
+   "en": "A rejection reason is required (at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.93131": {
+   "ar": "اكتب نقطة البداية والوجهة.",
+   "en": "Enter the origin and the destination.",
+   "src": "ui"
+  },
+  "ui.93132": {
+   "ar": "اكتب كود النقلة.",
+   "en": "Enter the trip code.",
+   "src": "ui"
+  },
+  "ui.93133": {
+   "ar": "مفيش سجل عهدة ساري على النقلة دي — الطلب الورقي مالوش معنى من غير عهدة.",
+   "en": "There is no active custody record on this trip — a paper request makes no sense without custody.",
+   "src": "ui"
+  },
+  "ui.93134": {
+   "ar": "اكتب اسم العميل اللي طلب الإقرار الورقي.",
+   "en": "Enter the name of the client who requested the paper acknowledgement.",
+   "src": "ui"
+  },
+  "ui.93135": {
+   "ar": "الإقرار الإلكتروني من التطبيق هو الأساس — الورقي بس لما العميل يطلبه. مفيش طلب ورقي مسجّل على النقلة دي.",
+   "en": "The electronic acknowledgement in the app is the default — paper only when the client asks for it. No paper request is recorded on this trip.",
+   "src": "ui"
+  },
+  "ui.93136": {
+   "ar": "اكتب اسم العميل اللي طلب الإقرار الورقي — الطلب مالوش معنى من غير صاحبه",
+   "en": "Enter the name of the client who requested the paper acknowledgement — the request is meaningless without its owner",
+   "src": "ui"
+  },
+  "ui.93137": {
+   "ar": "إلكتروني في التطبيق هو الأساس، والورقي متاح بس لما العميل يطلبه.",
+   "en": "Electronic in the app is the default; paper is available only when the client asks for it.",
+   "src": "ui"
+  },
+  "ui.93138": {
+   "ar": "اتعمل من",
+   "en": "Created from",
+   "src": "ui"
+  },
+  "ui.93139": {
+   "ar": "حساب تيست",
+   "en": "Test account",
+   "src": "ui"
+  },
+  "ui.93140": {
+   "ar": "سياق عرض تجريبي",
+   "en": "Demo display context",
+   "src": "ui"
+  },
+  "ui.93141": {
+   "ar": "— **مش متوسم** is_test (قرار محمد ٢٨ ديسمبر)",
+   "en": "— **not tagged** is_test (Mohamed's decision, 28 December)",
+   "src": "ui"
+  },
+  "ui.93142": {
+   "ar": "UI-127: بتتحدد من فورم التشغيل، مش من فورم العميل.",
+   "en": "UI-127: set from the operations form, not the client form.",
+   "src": "ui"
+  },
+  "ui.93143": {
+   "ar": "بوليصة جديدة",
+   "en": "New BOL",
+   "src": "ui"
+  },
+  "ui.93144": {
+   "ar": "موافقة على العربية",
+   "en": "Truck approval",
+   "src": "ui"
+  },
+  "ui.93145": {
+   "ar": "موافقة على الإقفال",
+   "en": "Closure approval",
+   "src": "ui"
+  },
+  "ui.93146": {
+   "ar": "مستند ناقص",
+   "en": "Missing document",
+   "src": "ui"
+  },
+  "ui.93147": {
+   "ar": "عرض سعر بيخلص",
+   "en": "Quote expiring",
+   "src": "ui"
+  },
+  "ui.93148": {
+   "ar": "بوليصة جديدة على شحنتك",
+   "en": "New BOL on your shipment",
+   "src": "ui"
+  },
+  "ui.93149": {
+   "ar": "عربية مستنية موافقتك",
+   "en": "A truck is waiting for your approval",
+   "src": "ui"
+  },
+  "ui.93150": {
+   "ar": "النقلة جاهزة للإقفال — محتاجة موافقتك",
+   "en": "The trip is ready to close — it needs your approval",
+   "src": "ui"
+  },
+  "ui.93151": {
+   "ar": "مستند ناقص على حسابك",
+   "en": "A document is missing on your account",
+   "src": "ui"
+  },
+  "ui.93152": {
+   "ar": "عرض السعر بيخلص",
+   "en": "The quote is expiring",
+   "src": "ui"
+  },
+  "ui.93153": {
+   "ar": "مستندات ناقصة على حسابك",
+   "en": "Documents are missing on your account",
+   "src": "ui"
+  },
+  "ui.93154": {
+   "ar": "طلبك ناقص بيانات",
+   "en": "Your request is missing details",
+   "src": "ui"
+  },
+  "ui.93155": {
+   "ar": "حسابك مش مربوط بسجل سواق — كلّم التشغيل.",
+   "en": "Your account is not linked to a driver record — contact operations.",
+   "src": "ui"
+  },
+  "ui.93156": {
+   "ar": "حسابك مش مربوط بطرف في النظام — كلّم التشغيل عشان يظبطوا الحساب. الرفع مقفول لحد ساعتها.",
+   "en": "Your account is not linked to a party in the system — contact operations to fix the account. Uploads are locked until then.",
+   "src": "ui"
+  },
+  "ui.93157": {
+   "ar": "الرفع متاح للعميل والمالك والسواق بس.",
+   "en": "Uploads are available to the client, the owner and the driver only.",
+   "src": "ui"
+  },
+  "ui.93158": {
+   "ar": "مفيش عربية مربوطة بحسابك — كلّم التشغيل.",
+   "en": "No truck is linked to your account — contact operations.",
+   "src": "ui"
+  },
+  "ui.93159": {
+   "ar": "العربية دي مش على حسابك.",
+   "en": "This truck is not on your account.",
+   "src": "ui"
+  },
+  "ui.93160": {
+   "ar": "نوع الملف غير مسموح. المسموح: JPG / PNG / WEBP / HEIC / PDF",
+   "en": "File type not allowed. Allowed: JPG / PNG / WEBP / HEIC / PDF",
+   "src": "ui"
+  },
+  "ui.93161": {
+   "ar": "الملف فارغ.",
+   "en": "The file is empty.",
+   "src": "ui"
+  },
+  "ui.93162": {
+   "ar": "الحد الأقصى للمستند ٨ ميجابايت — الملف ده",
+   "en": "The maximum document size is 8 MB — this file is",
+   "src": "ui"
+  },
+  "ui.93163": {
+   "ar": "ميجا. صوّر المستند من جديد أو صغّر الصورة.",
+   "en": "MB. Photograph the document again or shrink the image.",
+   "src": "ui"
+  },
+  "ui.93164": {
+   "ar": "نوع مستند غير معروف: «",
+   "en": "Unknown document type: «",
+   "src": "ui"
+  },
+  "ui.93165": {
+   "ar": "». اختار من القايمة.",
+   "en": "». Choose from the list.",
+   "src": "ui"
+  },
+  "ui.93166": {
+   "ar": "المستند ده مش على حسابك.",
+   "en": "This document is not on your account.",
+   "src": "ui"
+  },
+  "ui.93167": {
+   "ar": "المستند اتراجع خلاص — التغيير بأمر من التشغيل.",
+   "en": "The document has already been reviewed — changes are by operations order.",
+   "src": "ui"
+  },
+  "ui.93168": {
+   "ar": "اعتماد المستندات للتشغيل بس.",
+   "en": "Approving documents is for operations only.",
+   "src": "ui"
+  },
+  "ui.93169": {
+   "ar": "المستند ده مش من مستندات الأطراف.",
+   "en": "This document is not one of the party documents.",
+   "src": "ui"
+  },
+  "ui.93170": {
+   "ar": "المستند منتهي (انتهى في",
+   "en": "The document has expired (expired on",
+   "src": "ui"
+  },
+  "ui.93171": {
+   "ar": ") — ارفع نسخة سارية قبل الاعتماد.",
+   "en": ") — upload a valid copy before approving.",
+   "src": "ui"
+  },
+  "ui.93172": {
+   "ar": "سبب الرفض إجباري (٥ حروف على الأقل) — صاحب المستند لازم يعرف يصلح إيه.",
+   "en": "A rejection reason is required (at least 5 characters) — the document owner must know what to fix.",
+   "src": "ui"
+  },
+  "ui.93173": {
+   "ar": "طابور المستندات للتشغيل بس.",
+   "en": "The documents queue is for operations only.",
+   "src": "ui"
+  },
+  "ui.93174": {
+   "ar": "عندك أكتر من عربية — اختار العربية الأول.",
+   "en": "You have more than one truck — choose the truck first.",
+   "src": "ui"
+  },
+  "ui.93175": {
+   "ar": "النوع اتسجل. المستند مستني اعتماد التشغيل.",
+   "en": "The type is saved. The document is awaiting operations approval.",
+   "src": "ui"
+  },
+  "ui.93176": {
+   "ar": "مفيش لينك تتبع متولّد على الرحلة دي",
+   "en": "No tracking link has been generated for this trip",
+   "src": "ui"
+  },
+  "ui.93177": {
+   "ar": "تعذّر إيقاف اللينك",
+   "en": "The link could not be stopped",
+   "src": "ui"
+  },
+  "ui.93178": {
+   "ar": "الملف فاضي أو مفيهوش صفوف — تأكد من الأعمدة: من · إلى · التاريخ · الوزن",
+   "en": "The file is empty or has no rows — check the columns: from · to · date · weight",
+   "src": "ui"
+  },
+  "ui.93179": {
+   "ar": "الطلب الأصلي مقفول أو ملغي — مينفعش يتضاف عليه. اعمل طلب جديد.",
+   "en": "The original request is closed or cancelled — nothing can be added to it. Create a new request.",
+   "src": "ui"
+  },
+  "ui.93180": {
+   "ar": "الطلب الأصلي مش شغال — مينفعش يتضاف عليه. اعمل طلب جديد.",
+   "en": "The original request is not active — nothing can be added to it. Create a new request.",
+   "src": "ui"
+  },
+  "ui.93181": {
+   "ar": "اكتب المطلوب الإضافي.",
+   "en": "Enter the additional service needed.",
+   "src": "ui"
+  },
+  "ui.93182": {
+   "ar": "طلب إضافي على طلب شغال",
+   "en": "Additional request on an active request",
+   "src": "ui"
+  },
+  "ui.93183": {
+   "ar": "نقط عربيات قريبة — للسياق بس. الأجرة بتتحسب لما تحدد الوجهة.",
+   "en": "Nearby truck points — for context only. The fare is calculated once you set the destination.",
+   "src": "ui"
+  },
+  "ui.93184": {
+   "ar": "رقم تتبع غير صالح",
+   "en": "Invalid tracking number",
+   "src": "ui"
+  },
+  "ui.93185": {
+   "ar": "وسيط شحن بري للبضائع في مصر:",
+   "en": "A land freight broker for cargo in Egypt:",
+   "src": "ui"
+  },
+  "ui.93186": {
+   "ar": "نقل بري للبضائع بين كل محافظات مصر مع ${brandT()}: ${pricesOn() ? 'سعر استرشادي من الحاسبة، ' : ''}شاحنات متراجعة، وتتبع مباشر لحد التسليم.",
+   "en": "Land freight for cargo between all Egyptian governorates with ${brandT()}: ${pricesOn() ? 'an indicative price from the calculator, ' : ''}vetted trucks, and live tracking through to delivery.",
+   "src": "ui"
+  },
+  "ui.93187": {
+   "ar": "إعداد تنبيه الطقس لازم يكون كائن {wind_kmh, rain_mm, temp_high, temp_low} — مفيش أي حاجة اتغيرت.",
+   "en": "The weather alert setting must be an object {wind_kmh, rain_mm, temp_high, temp_low} — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.93188": {
+   "ar": "قيمة غير صالحة في تنبيه الطقس:",
+   "en": "Invalid value in the weather alert:",
+   "src": "ui"
+  },
+  "ui.93189": {
+   "ar": "حد البرودة لازم يكون أقل من حد الحرارة — مفيش أي حاجة اتغيرت.",
+   "en": "The cold threshold must be lower than the heat threshold — nothing was changed.",
+   "src": "ui"
+  },
+  "ui.93190": {
+   "ar": "قيمة رسم البوليصة غير صحيحة",
+   "en": "The BOL fee value is invalid",
+   "src": "ui"
+  },
+  "ui.93191": {
+   "ar": "اكتب سبب تجاوز رسم البوليصة",
+   "en": "Enter the reason for overriding the BOL fee",
+   "src": "ui"
+  },
+  "ui.93192": {
+   "ar": "سطور اتفاق النقلة",
+   "en": "Trip agreement lines",
+   "src": "ui"
+  },
+  "ui.93193": {
+   "ar": "ما اتحسبتش (",
+   "en": "Not counted (",
+   "src": "ui"
+  },
+  "ui.93194": {
+   "ar": ") — البطاقة مش بتطلع بأرقام ناقصة.",
+   "en": ") — the card is not shown with missing figures.",
+   "src": "ui"
+  },
+  "ui.93195": {
+   "ar": "الاتفاق متأكد بالفعل في",
+   "en": "The agreement is already confirmed on",
+   "src": "ui"
+  },
+  "ui.93196": {
+   "ar": "— مفيش تأكيد تاني.",
+   "en": "— there is no second confirmation.",
+   "src": "ui"
+  },
+  "ui.93197": {
+   "ar": "التأكيد لازم يتبعت بالبصمة اللي الشاشة عرضتها (agree_hash).",
+   "en": "The confirmation must be sent with the fingerprint the screen showed (agree_hash).",
+   "src": "ui"
+  },
+  "ui.93198": {
+   "ar": "الأرقام اتغيرت بعد ما عرضناها عليك — افتح البطاقة تاني واقرأ الأرقام الحالية.",
+   "en": "The figures changed after we showed them to you — open the card again and read the current figures.",
+   "src": "ui"
+  },
+  "ui.93199": {
+   "ar": "تنبيه طقس —",
+   "en": "Weather alert —",
+   "src": "ui"
+  },
+  "ui.93200": {
+   "ar": "(الحد",
+   "en": "(threshold",
+   "src": "ui"
+  },
+  "ui.93201": {
+   "ar": "الوزن اتسجل ومستني تأكيد التشغيل. الوزن المعتمد ما زال",
+   "en": "The weight is recorded and awaiting operations confirmation. The approved weight is still",
    "src": "ui"
   }
  }
