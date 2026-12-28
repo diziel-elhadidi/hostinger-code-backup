@@ -2859,7 +2859,9 @@ async function route(ctx) {
         if (TR.tooMany('pay|' + u.id, 10)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
         const amount = Number(String(b.amount ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '')); if (!(amount > 0 && amount < 1e9)) throw bad('اكتب المبلغ الذي حوّلته');
         const METHODS = ['تحويل بنكي', 'إنستاباي', 'محفظة إلكترونية', 'نقدي', 'شيك']; const method = METHODS.includes(b.method) ? b.method : null; if (!method) throw bad('اختار طريقة الدفع');
-        if (method === require('./terms').T.PAY_CHEQUE && String(party.tax_class || '').trim() === STG.TAX_INDIVIDUAL) throw bad('الدفع بالشيك غير متاح للعميل الفرد');
+        // ٢٨ ديسمبر ٢٠٢٦ (بند CLIENT-CHEQUE-PAYMENTS صف ٢٦٤٠ «سداد بالشيكات للشركات والأفراد» — عبر main ٥:٣٦م):
+        // المنع عن العميل الفرد اتشال. طريقة الشيك نفسها والمرجع الإجباري زي ما هما (paymentreceipts: NEEDS_REF).
+        // دورة حياة الشيك (تحصيل/إرجاع) مش في البند — مش متعملة هنا.
         let ref = null; if (b.ref) { const k = String(b.ref); const ok = c.R.offers.some(f => f.code === k && f.client === party.code) || mineOps(c, party.code, kind).some(o => o.code === k); if (!ok) throw nf('الطلب أو الرحلة غير موجودة'); ref = k; }
         { const _bal = Number(party.balance); const _why = String(b.reason || b.over_reason || '').trim();   // 2026-12-08 (بند ٣ مالي): لا تحصيل أكبر من المتبقي بدون سبب مكتوب
           if (Number.isFinite(_bal) && _bal > 0 && amount > _bal + 0.005) {
