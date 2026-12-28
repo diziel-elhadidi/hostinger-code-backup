@@ -1,4 +1,15 @@
 'use strict';
+// BOL-FIXED-LIABILITY-BOX (قرار محمد): نص المسؤولية من الإعدادات، والافتراضي = النص القديم بالحرف
+const LIABILITY_TITLE = 'قبل التوقيع — حدود مسؤولية ديزل';
+const LIABILITY_HTML_DEF = '<div class="cap"><span class="cap-h">قبل التوقيع — حدود مسؤولية ديزل</span><b>ديزل وسيط نقل بري وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم.</b> <b>ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span class="cap-en" dir="ltr">Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery.</span><span class="cap-en" dir="ltr">This does not affect the customer\'s right of recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>';
+function liabilityCap() {
+  const st = (() => { try { return require('./db').getSettings() || {}; } catch (e) { return {}; } })();
+  const ar = String(st.bol_liability_text || '').trim();
+  if (!ar) return LIABILITY_HTML_DEF;
+  const en = String(st.bol_liability_text_en || '').trim() || 'Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery.';
+  return '<div class="cap"><span class="cap-h">' + LIABILITY_TITLE + '</span><b>' + ar + '</b><br><span class="cap-en" dir="ltr">' + en + '</span></div>';
+}
+
 // bol.js — البوليصة الإلكترونية (e-BOL) لديزل. ملف جديد بالكامل، لا يعدّل أي موديول قائم.
 // يتربط بالسيرفر عبر بلوك تفويض في server.js: /api/bol/* ← هذا الملف.
 // التخزين: نفس قاعدة app.db (WAL) بجداول مستقلة bols / bol_versions / bol_signatures / bol_counters.
@@ -824,12 +835,13 @@ function printHtmlRaw(bol, copyKey, opts) {
   // 2026-12-22 (قرار محمد 222136154 + طلب «سطر السقف جنب خانة توقيع العميل»):
   // جملة السقف معرّفة مرة واحدة، وبتتطبع في مكانين: صندوق الصفة فوق، وسطر بارز فوق مربعات التوقيع.
   // 2026-12-24 (أمر-٣٠٥): سقف عمولة الوساطة اتشال من البوليصة — نص المسؤولية بقى ٦ نقاط بلا أي سقف بمبلغ أو نسبة (meta.js هو المصدر).
+
   secs.push(section(N(), 'الأطراف', `<table class="t">
     ${row2('الشاحن (العميل)', copyKey === 'carrier' ? `<span dir="ltr">${esc((P.shipper && P.shipper.code) || '—')}</span>` : `<b>${esc(P.shipper && P.shipper.name)}</b><br>${P.shipper && P.shipper.address ? 'العنوان: ' + esc(P.shipper.address) + '<br>' : ''}الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
     ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
-  </table>` + `<div class="cap"><span class="cap-h">قبل التوقيع — حدود مسؤولية ديزل</span><b>ديزل وسيط نقل بري وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم.</b> <b>ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span class="cap-en" dir="ltr">Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery.</span><span class="cap-en" dir="ltr">This does not affect the customer's right of recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
+  </table>` + `${liabilityCap()}`));
 
   const tm = (t) => t || {};
   const LT = tm(R.load_times), UT = tm(R.unload_times);
@@ -1530,4 +1542,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+module.exports = { liabilityCap, LIABILITY_TITLE, jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};

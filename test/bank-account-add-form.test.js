@@ -39,6 +39,9 @@ const ctx = (method, p, body) => {
   const app = (() => { try { return fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8'); } catch (e) { return ''; } })();
   const posts = app.match(/api\('bank\/accounts'[^)]*method: 'POST'/g) || [];
   t('BANK-ACCOUNT-ADD-FORM-MISSING · الشاشة فيها POST لإضافة حساب', posts.length > 0, 'مفيش POST لـbank/accounts في public/app.js — الشاشة بتقرا بس');
+  t('BANK-ACCOUNT-ADD-FORM-MISSING · الفورم فيه الحقول الخمسة (اسم · بنك · رقم · عملة · رصيد افتتاحي)', /'aria-label': 'اسم الحساب'/.test(app) && /'aria-label': 'البنك'/.test(app) && /'aria-label': 'رقم الحساب'/.test(app) && /'aria-label': 'العملة'/.test(app) && /'aria-label': 'الرصيد الافتتاحي'/.test(app), null);
+  t('BANK-ACCOUNT-ADD-FORM-MISSING · الفورم عربي وإنجليزي', /Add bank account/.test(app) && /إضافة حساب بنكي/.test(app), null);
+  t('BANK-ACCOUNT-ADD-FORM-MISSING · خطأ الكود المكرر بيتعرض', /الكود مستخدم بالفعل/.test(app) && /Code already used/.test(app), null);
   console.log('\nالنتيجة: نجح ' + ok + ' · فشل ' + bad);
   process.exit(bad ? 1 : 0);
 })();

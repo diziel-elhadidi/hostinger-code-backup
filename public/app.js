@@ -17348,8 +17348,28 @@ async function pageBank(main) {
     try { const v = await api('bank/statements', { method: 'POST', body: { account_id: +accSel.value, file_name: fileIn.value, is_test: 1, lines } }); toast('سُجّل كشف بـ' + v.lines.length + ' سطر'); location.hash = '#/bank/' + v.statement.id; }
     catch (e) { err.textContent = dzSilent(e) ? '' : e.message; }
   };
+  // BANK-ACCOUNT-ADD-FORM-MISSING: فورم إضافة حساب بنكي — الـAPI كان موجود والشاشة مالهاش POST
+  const addAcc = (() => {
+    const L = h('input', { placeholder: 'اسم الحساب · Label', 'aria-label': 'اسم الحساب' });
+    const BK = h('input', { placeholder: 'البنك · Bank', 'aria-label': 'البنك' });
+    const NO = h('input', { placeholder: 'رقم الحساب · Account no', 'aria-label': 'رقم الحساب' });
+    const CUR = h('input', { placeholder: 'العملة · Currency', value: 'جنيه', 'aria-label': 'العملة' });
+    const OB = h('input', { type: 'number', placeholder: 'الرصيد الافتتاحي · Opening balance', 'aria-label': 'الرصيد الافتتاحي' });
+    const e2 = h('div', { class: 'err' });
+    const save = async () => {
+      e2.textContent = '';
+      if (!L.value.trim()) { e2.textContent = 'اسم الحساب مطلوب · Label is required'; return; }
+      try {
+        await api('bank/accounts', { method: 'POST', body: { code: 'BNK-' + Date.now().toString(36).toUpperCase(), label: L.value.trim(), bank: BK.value.trim(), account_no: NO.value.trim(), currency: CUR.value.trim() || 'جنيه', opening_balance: +OB.value || 0 } });
+        toast('اتضاف الحساب · Account added'); pageBank(main);
+      } catch (err2) { e2.textContent = /مستخدم/.test(String(err2.message)) ? 'الكود مستخدم بالفعل · Code already used' : tr(err2.message); }
+    };
+    return h('div', { class: 'panel' }, h('h4', {}, 'إضافة حساب بنكي · Add bank account'),
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start' }, L, BK, NO, CUR, OB, h('button', { class: 'btn gold', onclick: save }, 'أضف الحساب · Add'), e2));
+  })();
   main.replaceChildren(
     h('div', { class: 'head' }, h('h2', {}, 'المطابقة البنكية'), h('span', { class: 'sp' }), h('a', { class: 'btn ghost', href: '#/journal' }, 'دفتر اليومية')),
+    canWrite ? addAcc : null,
     h('div', { class: 'panel' }, h('h4', {}, 'كشوف البنك'),
       accs.length ? null : h('p', { class: 'muted' }, 'لا توجد حسابات بنكية مسجلة. أضف حسابًا من تبويب الحسابات أو من نموذج الكشف أدناه.'),
       sts.length ? h('div', { class: 'cl-rows' }, sts.map((s) => h('div', { class: 'cl-r', style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
