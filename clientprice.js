@@ -191,7 +191,7 @@ function buildPrice(input, ctx) {
   const beforeAdmin = agreed != null
     ? +(agreed + commission).toFixed(2)
     : handPrice != null
-      ? +handPrice.toFixed(2)
+      ? +(handPrice + extrasSum).toFixed(2)   // ٢٨ ديسمبر (قرار main): النولون المكتوب + الإضافات (بياتات/طريق/عطلات/تحميل) فوقه
       : +(supplier + extrasSum + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
   const admin = +(beforeAdmin * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
