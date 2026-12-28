@@ -128,10 +128,15 @@ function create(opts) {
       plan_id INTEGER NOT NULL,
       stage_code TEXT NOT NULL,
       value_amount REAL, value_cur TEXT, value_kind TEXT,
+      qty REAL, weight_kg REAL, cond TEXT,
       source TEXT, at TEXT NOT NULL, by TEXT,
       UNIQUE(plan_id, stage_code)
     )`);
     db.exec('CREATE INDEX IF NOT EXISTS ix_tps_plan ON transport_plan_stages(plan_id)');
+    try {   // الأعمدة الجديدة لجدول موجود (CREATE IF NOT EXISTS مش بيضيف أعمدة)
+      const have = new Set(db.prepare("SELECT name FROM pragma_table_info('transport_plan_stages')").all().map((r) => r.name));
+      for (const c of [['qty', 'REAL'], ['weight_kg', 'REAL'], ['cond', 'TEXT']]) if (!have.has(c[0])) db.exec('ALTER TABLE transport_plan_stages ADD COLUMN ' + c[0] + ' ' + c[1]);
+    } catch (e) {}
     db.exec(`CREATE TABLE IF NOT EXISTS transport_plan_templates (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       cargo_type TEXT NOT NULL, name TEXT NOT NULL, fields TEXT NOT NULL,
@@ -202,9 +207,9 @@ function create(opts) {
   // ---------- الحفظ والقراءة ----------
   // المراحل التلاتة (قرار محمد 282376684): القيمة النوعية cash = فلوس بتتحرك · declared = تعريفية (مش في كشف الحساب)
   const STAGE_DEFS = [
-    { code: 'goods_received', ar: 'استلام البضاعة', kind: 'declared' },
+    { code: 'goods_received', ar: 'استلام البضاعة', kind: 'declared' },   // تقييم التأمين (declared)
     { code: 'custody', ar: 'استلام العهدة', kind: 'cash' },
-    { code: 'goods_delivered', ar: 'تسليم البضاعة', kind: 'cash' }
+    { code: 'goods_delivered', ar: 'تسليم البضاعة', kind: 'quantity' }   // المسلَّم كمية/وزن/حالة — مش مبلغ (قرار 282423439)
   ];
   const STAGE_BY_CODE = {}; for (const d of STAGE_DEFS) STAGE_BY_CODE[d.code] = d;
   function stagesOf(planId) {
@@ -217,6 +222,7 @@ function create(opts) {
       return {
         stage_code: d.code, stage_ar: d.ar, value_kind: r.value_kind || d.kind,
         value_amount: r.value_amount == null ? null : +r.value_amount, value_cur: r.value_cur || (r.value_amount == null ? null : 'EGP'),
+        qty: r.qty == null ? null : +r.qty, weight_kg: r.weight_kg == null ? null : +r.weight_kg, cond: r.cond || null,
         source: r.source || null, at: r.at || null, by: r.by || null
       };
     });
@@ -231,10 +237,15 @@ function create(opts) {
       const raw = it && it.value_amount;
       const amt = (raw == null || raw === '') ? null : Number(raw);
       if (amt != null && !Number.isFinite(amt)) continue;
-      db.prepare(`INSERT INTO transport_plan_stages(plan_id,stage_code,value_amount,value_cur,value_kind,source,at,by)
-        VALUES(?,?,?,?,?,?,?,?)
-        ON CONFLICT(plan_id,stage_code) DO UPDATE SET value_amount=excluded.value_amount, value_cur=excluded.value_cur, value_kind=excluded.value_kind, source=excluded.source, at=excluded.at, by=excluded.by`)
-        .run(Math.trunc(+planId), code, amt, amt == null ? null : (it.value_cur || 'EGP'), def.kind, String((it && it.source) || source || 'plan'), at, by || null);
+      const qty = (it && it.qty != null && it.qty !== '') ? Number(it.qty) : null;
+      const wt = (it && it.weight_kg != null && it.weight_kg !== '') ? Number(it.weight_kg) : null;
+      const cond = (it && it.cond) ? String(it.cond).trim() : null;
+      db.prepare(`INSERT INTO transport_plan_stages(plan_id,stage_code,value_amount,value_cur,value_kind,qty,weight_kg,cond,source,at,by)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?)
+        ON CONFLICT(plan_id,stage_code) DO UPDATE SET value_amount=excluded.value_amount, value_cur=excluded.value_cur, value_kind=excluded.value_kind, qty=excluded.qty, weight_kg=excluded.weight_kg, cond=excluded.cond, source=excluded.source, at=excluded.at, by=excluded.by`)
+        .run(Math.trunc(+planId), code, amt, amt == null ? null : (it.value_cur || 'EGP'), def.kind,
+          Number.isFinite(qty) ? qty : null, Number.isFinite(wt) ? wt : null, cond,
+          String((it && it.source) || source || 'plan'), at, by || null);
     }
   }
   const COLS = 'id,party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,cargo_value,cargo_value_cur,indicative_min,indicative_max,share_token,locked,parent_id,template_id,created_by,created_at,updated_at';

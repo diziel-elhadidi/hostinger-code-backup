@@ -142,7 +142,26 @@ function build(code) {
   // اللي بيمنع الإصدار فعلًا: النقلة مش مسلّمة، أو مفيش تأكيد عميل من غير استثناء مكتوب
   if (!conf.length) blockers.push('تأكيد/توقيع العميل غير مسجل — لازم استثناء مكتوب قبل الإصدار');
   if (!READY_STATUS.includes(String(o.status || ''))) blockers.push('حالة النقلة «' + (o.status || '—') + '» — التقرير بعد التسليم');
+  // قرار محمد 282423439: POD قراءة مجمّعة من المراحل — المستلَم مقابل المسلَّم + الفرق + العهدة + المستحق
+  const cargo_check = (() => {
+    try {
+      const SG = require('./stages');
+      const ev = SG.view(o.code);
+      const s8 = ev.find((x) => x.stage === 8) || null, s9 = ev.find((x) => x.stage === 9) || null, s13 = ev.find((x) => x.stage === 13) || null;
+      const d = SG.diffVsReceived(o.code, { qty: s13 ? s13.qty : null, weight_kg: s13 ? s13.weight_kg : null, cond: s13 ? s13.cond : null });
+      return {
+        received: s8 ? { at: s8.event_at, qty: s8.qty, weight_kg: s8.weight_kg, cond: s8.cond, declared_value: s8.value_amount, cur: s8.value_cur } : null,
+        delivered: s13 ? { at: s13.event_at, qty: s13.qty, weight_kg: s13.weight_kg, cond: s13.cond } : null,
+        diff: d.diff, diff_labels: d.labels, has_diff: d.has_diff, diff_note: s13 ? (s13.diff_note || null) : null,
+        custody: s9 ? { amount: s9.value_amount, cur: s9.value_cur, at: s9.event_at } : null,
+        due: o.client_price != null ? +o.client_price : (o.cinv != null ? +o.cinv : null), due_cur: o.c_cur || 'EGP',
+        collected: (() => { try { const r = require('./paygate').paidFor(require('./compute').computeAll(), o.code); return r ? r.collected : null; } catch (e) { return null; } })()
+      };
+    } catch (e) { return null; }
+  })();
+  if (cargo_check && cargo_check.has_diff && !cargo_check.diff_note) warnings.push('فيه فرق بين المستلَم والمسلَّم من غير سبب مسجّل');
   return {
+    cargo_check,
     operation: o.code,
     status: o.status || null,
     client: { code: o.client || null, name: o.client_name || null },

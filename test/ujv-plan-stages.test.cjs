@@ -16,7 +16,7 @@ const plan = T.create('CL-PL', {
   stages: [
     { stage_code: 'goods_received', value_amount: 250000 },
     { stage_code: 'custody', value_amount: 15000 },
-    { stage_code: 'goods_delivered', value_amount: 60381 }
+    { stage_code: 'goods_delivered', qty: 20, weight_kg: 20000, cond: 'سليمة' }
   ]
 }, 'tester');
 assert.strictEqual(plan.stages.length, 3, 'الخطة بترجع ٣ مراحل — الفعلي ' + plan.stages.length);
@@ -25,8 +25,11 @@ assert.strictEqual(byCode.goods_received.value_amount, 250000, 'استلام ا�
 assert.strictEqual(byCode.goods_received.value_kind, 'declared', 'استلام البضاعة تعريفية (declared)');
 assert.strictEqual(byCode.custody.value_amount, 15000, 'استلام العهدة = مبلغ العهدة');
 assert.strictEqual(byCode.custody.value_kind, 'cash', 'العهدة فلوس بتتحرك (cash)');
-assert.strictEqual(byCode.goods_delivered.value_amount, 60381, 'تسليم البضاعة = المحصَّل');
-assert.strictEqual(byCode.goods_delivered.value_kind, 'cash', 'التسليم فلوس بتتحرك (cash)');
+assert.strictEqual(byCode.goods_delivered.value_amount, null, 'تسليم البضاعة مش مبلغ (قرار 282423439)');
+assert.strictEqual(byCode.goods_delivered.value_kind, 'quantity', 'التسليم كمية/وزن/حالة (quantity)');
+assert.strictEqual(byCode.goods_delivered.qty, 20, 'كمية المسلَّم على الخطة');
+assert.strictEqual(byCode.goods_delivered.weight_kg, 20000, 'وزن المسلَّم على الخطة');
+assert.strictEqual(byCode.goods_delivered.cond, 'سليمة', 'حالة المسلَّم على الخطة');
 assert.strictEqual(plan.cargo_value, 250000, 'قيمة البضاعة على الخطة');
 // القراءة من جديد (مش من الذاكرة)
 const again = T.get('CL-PL', plan.id);
@@ -49,16 +52,16 @@ assert.strictEqual(after.stages.find((s) => s.stage_code === 'custody').value_am
 H.ins('offers', { code: 'OF-PL', client: 'CL-PL', client_name: 'عميل خطة', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-28', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, price: 60381, trucks_needed: 1, pay_terms: 'كاش', currency: 'EGP', plan_id: plan.id });
 H.ins('operations', { code: 'OP-PL', offer: 'OF-PL', client: 'CL-PL', status: 'جاري التنفيذ', approval: 'معتمد', c_rate: 60381, qty: 1, calc: 'مقطوع', c_vat: 'نعم', declared_value: 250000 });
 if (D.bump) D.bump();
-SG.rec('OP-PL', 8, { user: 'tester', role: 'admin' });   // استلام البضاعة
+SG.rec('OP-PL', 8, { user: 'tester', role: 'admin', qty: 20, weight_kg: 20000, cond: 'سليمة' });   // استلام البضاعة
 SG.rec('OP-PL', 9, { user: 'tester', role: 'admin' });   // استلام العهدة
 const ev = SG.view('OP-PL');
 const s8 = ev.find((x) => x.stage === 8), s9 = ev.find((x) => x.stage === 9);
 assert.ok(s8 && s9, 'الحدثين اتسجلوا');
-assert.strictEqual(s8.value_amount, 250000, 'استلام البضاعة أخد قيمة الخطة — الفعلي ' + s8.value_amount);
-assert.strictEqual(s8.value_source, 'plan#' + plan.id, 'المصدر مسجّل: الخطة — الفعلي ' + s8.value_source);
+assert.strictEqual(s8.value_amount, 250000, 'استلام البضاعة = قيمة البضاعة على النقلة — الفعلي ' + s8.value_amount);
+assert.strictEqual(s8.value_source, 'auto:declared', 'المصدر: قيمة البضاعة على النقلة — الفعلي ' + s8.value_source);
 assert.strictEqual(s8.value_kind, 'declared', 'استلام البضاعة تعريفية');
 assert.strictEqual(s9.value_amount, 15000, 'استلام العهدة أخد قيمة الخطة — الفعلي ' + s9.value_amount);
-assert.strictEqual(s9.value_source, 'plan#' + plan.id, 'مصدر العهدة: الخطة');
+assert.strictEqual(s9.value_source, 'plan#' + plan.id, 'مصدر العهدة: الخطة (مفيش سجل عهدة على النقلة) — الفعلي ' + s9.value_source);
 assert.strictEqual(s9.value_kind, 'cash', 'العهدة cash');
 
 // ٥) صفحة المشاركة العامة: قيمة العهدة ما تظهرش
@@ -78,5 +81,19 @@ const oldId = D.db.prepare("SELECT id FROM transport_plans WHERE created_at='202
 const oldPlan = T.get('CL-PL', oldId);
 assert.strictEqual(oldPlan.cargo_value, null, 'خطة قديمة = قيمة بضاعة null');
 assert.strictEqual(oldPlan.stages.length, 3, 'خطة قديمة بترجع المراحل فاضية');
-console.log('UJ-PLAN-STAGES PASS', JSON.stringify({ stages: 3, cargo_value: 250000, custody: 15000, est_price_unchanged: true, source: 'plan#' + plan.id }));
+// ٧) تسليم البضاعة: كمية/وزن/حالة — والفرق عن المستلَم بيتحسب ويظهر، وسبب الفرق إلزامي
+SG.rec('OP-PL', 13, { user: 'tester', role: 'admin', qty: 19, weight_kg: 19500, cond: 'ناقصة', diff_note: 'نقص ١ طن عند التفريغ' });
+const ev13 = SG.view('OP-PL').find((x) => x.stage === 13);
+assert.strictEqual(ev13.value_amount, null, 'التسليم مسجّلش مبلغ');
+assert.strictEqual(ev13.value_kind, 'quantity', 'نوع قيمة التسليم quantity');
+assert.strictEqual(ev13.qty, 19, 'كمية المسلَّم');
+assert.strictEqual(ev13.cond, 'ناقصة', 'حالة المسلَّم');
+const d = SG.diffVsReceived('OP-PL', { qty: 19, weight_kg: 19500, cond: 'ناقصة' });
+assert.strictEqual(d.diff.qty, -1, 'فرق الكمية = −١');
+assert.strictEqual(d.diff.weight_kg, -500, 'فرق الوزن = −٥٠٠');
+assert.strictEqual(d.diff.cond_changed, true, 'الحالة اتغيرت');
+// حالة غلط (مش في القايمة) بترفض
+let condErr = null; try { SG.rec('OP-PL', 13, { user: 'tester', role: 'admin', cond: 'مكسورة' }); } catch (e) { condErr = e; }
+assert.ok(condErr && /مش في القايمة/.test(condErr.message), 'حالة بره القايمة بترفض — ' + (condErr && condErr.message));
+console.log('UJ-PLAN-STAGES PASS', JSON.stringify({ stages: 3, cargo_value: 250000, custody: 15000, est_price_unchanged: true, source: 'plan#' + plan.id, delivered_qty: ev13.qty, diff_qty: d.diff.qty, diff_weight: d.diff.weight_kg, cond_changed: d.diff.cond_changed }));
 H.done();

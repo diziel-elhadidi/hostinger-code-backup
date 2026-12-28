@@ -16,12 +16,12 @@ const STATUS_OF = { 8: 'تم التحميل', 10: 'في الطريق', 13: 'تم
 const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13, 'مقفلة مالياً': 15 };   // الحالة ← أقل مرحلة مقابلة (الـfallback) — WP-09 (TRIP-15): «مقفلة مالياً» تظهر «انتهاء» (١٥) لا «تم التسليم» (١٣)
 const OFFLINE_MS = 3600e3;
 // بند 2685 (قرار محمد 282376684 · ٢٨ ديسمبر ٢٠٢٦): لكل مرحلة قيمتها — القيمة النوعية والرقم بيتسجلوا مع الحدث
-D.db.exec(`CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0, value_amount REAL, value_cur TEXT, value_kind TEXT, value_source TEXT);
+D.db.exec(`CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0, value_amount REAL, value_cur TEXT, value_kind TEXT, value_source TEXT, qty REAL, weight_kg REAL, cond TEXT, diff_note TEXT);
 CREATE INDEX IF NOT EXISTS op_stage_events_op ON op_stage_events(op, stage);`);
 // UJ-STAGE-VALUES: أعمدة القيمة بتتضاف لجدول موجود (CREATE TABLE IF NOT EXISTS مش بيضيف أعمدة)
 (function valueCols() {
   let have = []; try { have = D.db.prepare("SELECT name FROM pragma_table_info('op_stage_events')").all().map(r => r.name); } catch (e) { return; }
-  for (const c of [['value_amount', 'REAL'], ['value_cur', 'TEXT'], ['value_kind', 'TEXT'], ['value_source', 'TEXT']]) {
+  for (const c of [['value_amount', 'REAL'], ['value_cur', 'TEXT'], ['value_kind', 'TEXT'], ['value_source', 'TEXT'], ['qty', 'REAL'], ['weight_kg', 'REAL'], ['cond', 'TEXT'], ['diff_note', 'TEXT']]) {
     if (have.indexOf(c[0]) < 0) { try { D.db.exec('ALTER TABLE op_stage_events ADD COLUMN ' + c[0] + ' ' + c[1]); } catch (e) {} }
   }
 })();
@@ -49,33 +49,68 @@ function clientPriceOk(opCode) {
   if (Number.isFinite(v) && v > 0) return { ok: true, price: v };
   return { ok: false, code: o.code, why: 'النقلة لسه من غير سعر عميل محسوب — سجّل سعر العميل (النولون) قبل «تم التحميل».' };
 }
+// الفرق بين المستلَم (مرحلة ٨) والمسلَّم (مرحلة ١٣) — كمية/وزن/حالة. ده أساس أي نزاع (قرار 282423439)
+function diffVsReceived(op, delivered) {
+  const d = delivered || {};
+  let rec8 = null;
+  try { rec8 = D.db.prepare('SELECT qty, weight_kg, cond FROM op_stage_events WHERE op=? AND stage=8 AND void=0 ORDER BY id DESC LIMIT 1').get(String(op)); } catch (e) { rec8 = null; }
+  const out = { received: rec8 ? { qty: rec8.qty == null ? null : +rec8.qty, weight_kg: rec8.weight_kg == null ? null : +rec8.weight_kg, cond: rec8.cond || null } : null,
+    delivered: { qty: d.qty == null ? null : +d.qty, weight_kg: d.weight_kg == null ? null : +d.weight_kg, cond: d.cond || null },
+    diff: { qty: null, weight_kg: null, cond_changed: false }, labels: [], has_diff: false };
+  const r = out.received;
+  if (!r) return out;                                   // مفيش استلام مسجّل — مفيش مقارنة
+  if (r.qty != null && out.delivered.qty != null) { out.diff.qty = r2v(out.delivered.qty - r.qty); if (out.diff.qty !== 0) { out.labels.push('الكمية ' + r.qty + ' → ' + out.delivered.qty); out.has_diff = true; } }
+  if (r.weight_kg != null && out.delivered.weight_kg != null) { out.diff.weight_kg = r2v(out.delivered.weight_kg - r.weight_kg); if (out.diff.weight_kg !== 0) { out.labels.push('الوزن ' + r.weight_kg + ' → ' + out.delivered.weight_kg); out.has_diff = true; } }
+  if (r.cond && out.delivered.cond && r.cond !== out.delivered.cond) { out.diff.cond_changed = true; out.labels.push('الحالة ' + r.cond + ' → ' + out.delivered.cond); out.has_diff = true; }
+  return out;
+}
 function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_at || t;
   if (stage === 8) _lockOnLoad(op, o);
   const sv = stageValue(op, stage, o);
-  D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx,lat,lng,value_amount,value_cur,value_kind,value_source) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  const _cond = (o.cond == null || o.cond === '') ? null : String(o.cond).trim();
+  if (_cond && CONDITIONS.indexOf(_cond) < 0) { const e = new Error('حالة البضاعة «' + _cond + '» مش في القايمة — اختار: ' + CONDITIONS.join(' · ')); e.status = 400; throw e; }
+  const _qty = (o.qty == null || o.qty === '') ? null : Number(o.qty);
+  const _wt = (o.weight_kg == null || o.weight_kg === '') ? null : Number(o.weight_kg);
+  // قرار محمد 282423439: أي فرق بين المستلَم والمسلَّم لازم يتسجّل سببه — مفيش تسليم بفرق صامت
+  if (stage === 13) {
+    const d = diffVsReceived(op, { qty: _qty, weight_kg: _wt, cond: _cond });
+    if (d.has_diff && !String(o.diff_note || '').trim()) {
+      const e = new Error('فيه فرق بين المستلَم والمسلَّم (' + d.labels.join(' · ') + ') — سجّل سببه قبل التسليم');
+      e.status = 400; e.code = 'POD_DIFF_NEEDS_REASON'; throw e;
+    }
+  }
+  D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx,lat,lng,value_amount,value_cur,value_kind,value_source,qty,weight_kg,cond,diff_note) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run(op, stage, at, t, o.user || null, o.role || null, o.reason || null, o.approx ? 1 : 0, o.lat ?? null, o.lng ?? null,
-      sv ? sv.amount : null, sv ? sv.cur : null, sv ? sv.kind : null, sv ? sv.source : null);
+      sv ? sv.amount : null, sv ? sv.cur : null, (sv ? sv.kind : (VALUE_KIND[stage] || null)), sv ? sv.source : null,
+      Number.isFinite(_qty) ? _qty : null, Number.isFinite(_wt) ? _wt : null, _cond, (o.diff_note || null));
   D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined, value: sv || undefined }); }
 // بند 2685: قيمة كل مرحلة — «استلام البضاعة» تعريفية (declared) · «استلام العهدة» و«تسليم البضاعة» فلوس بتتحرك (cash)
-const VALUE_KIND = { 8: 'declared', 9: 'cash', 13: 'cash' };
+// قرار محمد 282423439 (٢٨ ديسمبر): العهدة cash · تقييم التأمين عند الاستلام declared · المسلَّم quantity (مش فلوس)
+const VALUE_KIND = { 8: 'declared', 9: 'cash', 13: 'quantity' };
+// حالة البضاعة قايمة مقفولة مش نص حر
+const CONDITIONS = ['سليمة', 'تالفة', 'مبللة', 'ناقصة', 'أخرى'];
 const VALUE_CODE = { 8: 'goods_received', 9: 'custody', 13: 'goods_delivered' };
 const r2v = (n) => Math.round((Number(n) || 0) * 100) / 100;
+// المحصَّل الحقيقي دلوقتي على النقلة — نفس مصدر البوابة (paygate.paidFor) مش حساب تاني
+function collectedNow(op) {
+  try {
+    const PG = require('./paygate');
+    const comp = require('./compute').computeAll();
+    const r = PG.paidFor(comp, String(op));
+    if (!r) return null;
+    const v = Number(r.collected);
+    if (!Number.isFinite(v)) return null;
+    const o = comp && comp.maps && comp.maps.ops ? comp.maps.ops.get(String(op)) : null;
+    return { amount: r2v(v), cur: (o && (o.k_cur || o.c_cur)) || 'EGP' };
+  } catch (e) { return null; }
+}
 function stageValue(op, stage, o) {
   o = o || {};
   const kind = VALUE_KIND[stage] || null;
   if (o.value_amount != null && o.value_amount !== '' && Number.isFinite(+o.value_amount)) return { amount: r2v(o.value_amount), cur: o.value_cur || 'EGP', kind, source: 'manual' };
   const code = VALUE_CODE[stage];
   if (!code) return null;
-  // ١) قيمة الخطة لو النقلة جاية من خطة نقل — الخطة المرجع المبدئي (قرار main ٢٨ ديسمبر)
-  try {
-    const orow = D.db.prepare('SELECT offer FROM operations WHERE code=?').get(String(op)) || {};
-    const off = orow.offer ? D.db.prepare('SELECT plan_id FROM offers WHERE code=?').get(String(orow.offer)) : null;
-    if (off && off.plan_id) {
-      const st = D.db.prepare('SELECT value_amount, value_cur FROM transport_plan_stages WHERE plan_id=? AND stage_code=?').get(off.plan_id, code);
-      if (st && st.value_amount != null) return { amount: r2v(st.value_amount), cur: st.value_cur || 'EGP', kind, source: 'plan#' + off.plan_id };
-    }
-  } catch (e) { /* الجدول لسه مش موجود — بنكمل على القيمة الفعلية */ }
-  // ٢) القيمة الفعلية من البيانات نفسها
+  // ١) القيمة الفعلية من البيانات نفسها — الفعلي بيغلب المرجع
   try {
     if (stage === 8) {
       const orow = D.db.prepare('SELECT declared_value, c_cur FROM operations WHERE code=?').get(String(op)) || {};
@@ -88,7 +123,16 @@ function stageValue(op, stage, o) {
       if (Number.isFinite(v) && v > 0) return { amount: r2v(v), cur: 'EGP', kind: 'cash', source: 'auto:custody' };
     }
   } catch (e) {}
-  return null;   // ١٣: المحصَّل بيتقرا حي وقت العرض — مش بيتجمّد وقت الحدث
+  // ٣) وأخيرًا قيمة الخطة — المرجع المبدئي لما مفيش قيمة فعلية على النقلة (قرار main ٢٨ ديسمبر)
+  try {
+    const orow = D.db.prepare('SELECT offer FROM operations WHERE code=?').get(String(op)) || {};
+    const off = orow.offer ? D.db.prepare('SELECT plan_id FROM offers WHERE code=?').get(String(orow.offer)) : null;
+    if (off && off.plan_id) {
+      const st = D.db.prepare('SELECT value_amount, value_cur FROM transport_plan_stages WHERE plan_id=? AND stage_code=?').get(off.plan_id, code);
+      if (st && st.value_amount != null) return { amount: r2v(st.value_amount), cur: st.value_cur || 'EGP', kind, source: 'plan#' + off.plan_id };
+    }
+  } catch (e) {}
+  return null;
 }
 // 2026-12-20 (main): قفل حق صاحب العربية يتكتب مع حدث التحميل نفسه — إما الاتنين أو مفيش.
 // من غيره guardPayout بيرفض كل دفعة مورد على النقلة (server.js:921).
@@ -115,7 +159,15 @@ function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer, d
     if (String(o.driver || '').trim() && String(o.truck || '').trim() && !t[4]) t[4] = o.assigned_at || t[3] || D.now();
     for (const k of Object.keys(t)) { D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx) VALUES(?,?,?,?,?,?,?,1)').run(o.code, +k, t[k], D.now(), 'system', 'system', 'تعبئة من سجل التدقيق (تقريبي)'); n++; } }
   return n; }
-const view = (op) => D.db.prepare('SELECT stage,event_at,recorded_at,by_user,by_role,reason,approx,value_amount,value_cur,value_kind,value_source FROM op_stage_events WHERE op=? AND void=0 ORDER BY stage, id').all(op).map(r => Object.assign(r, { name: NAMES[r.stage] }));
+const view = (op) => {
+  const live = collectedNow(op);
+  return D.db.prepare('SELECT stage,event_at,recorded_at,by_user,by_role,reason,approx,value_amount,value_cur,value_kind,value_source,qty,weight_kg,cond,diff_note FROM op_stage_events WHERE op=? AND void=0 ORDER BY stage, id').all(op).map(r => Object.assign(r, {
+    name: NAMES[r.stage],
+    // «المحصَّل وقت التسليم» = value_amount (snapshot تاريخي) · «المحصَّل الحالي» = value_live (حي)
+    collected_now_amount: r.stage === 13 && live ? live.amount : null,   // التحصيل بند منفصل عن التسليم (قرار 282423439)
+    collected_now_cur: r.stage === 13 && live ? live.cur : null
+  }));
+};
 // المرحلة الحالية: الأبعد بين الأحداث والحالة — لا نقلة تظهر واقفة على «طلب» خطأً
 function stageNoOf(o) { let ev = 0; try { const r = D.db.prepare('SELECT MAX(stage) m FROM op_stage_events WHERE op=? AND COALESCE(void,0)=0').get(o.code); ev = r && r.m ? +r.m : 0; } catch (e) {}
   return Math.max(ev, STATUS_STAGE[o.status] || NUM.CREATE); }   // 2026-12-20: مفيش تحويل «مقفلة مالياً» لـ«تم التسليم» — المقفلة = الانتهاء (١٥)
@@ -391,5 +443,5 @@ function importDates(opCode, row, user) {
   }
   return n;
 }
-module.exports = { route, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
+module.exports = { route, diffVsReceived, CONDITIONS, VALUE_KIND, importDates, moveGate, moveReadyOf, moveGateOverrideOf, moveGateSince, rec, syncMoneyStage, voidStage, has, view, backfill, ensureAssigned, stageNoOf, offerRequest, tripCreated, markCustody, recordEnd, openFinancialDispute, custodyRequired, clientPriceOk, deliveryProofOk, weightBlock, NAMES, NUM, CLIENT_STAGES, DRIVER_LABELS, DRIVER_STAGES, STATUS_STAGE, STATUS_OF, PREV, OFFICE_STAGES };
 try { const n = module.exports.backfill(); if (n) console.log('stages backfill', n); } catch (e) { console.error('stages backfill', e.message); }
