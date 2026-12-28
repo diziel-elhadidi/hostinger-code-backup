@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93310,
+   "ui": 93312,
    "enum": 1
   },
   "counts": {
-   "total": 18912,
+   "total": 18914,
    "error": 2084,
-   "ui": 16544,
+   "ui": 16546,
    "enum": 148
   }
  },
@@ -94751,6 +94751,16 @@
   "ui.93309": {
    "ar": "مفيش تصاريح على حسابك بعد. اختار نقلة واطلع أول تصريح.",
    "en": "No permits on your account yet. Pick a trip and issue your first permit.",
+   "src": "ui"
+  },
+  "ui.93310": {
+   "ar": "تكرار الطلب",
+   "en": "Repeat order",
+   "src": "ui"
+  },
+  "ui.93311": {
+   "ar": "مش قادر أقرا الطلب ده",
+   "en": "Could not read this request",
    "src": "ui"
   }
  }

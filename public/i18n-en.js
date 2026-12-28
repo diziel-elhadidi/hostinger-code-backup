@@ -18724,5 +18724,7 @@ window.I18N_EN={
   "التصريح اتلغى":"Permit cancelled",
   "تصاريحي":"My permits",
   "تصريح جديد":"New permit",
-  "مفيش تصاريح على حسابك بعد. اختار نقلة واطلع أول تصريح.":"No permits on your account yet. Pick a trip and issue your first permit."
+  "مفيش تصاريح على حسابك بعد. اختار نقلة واطلع أول تصريح.":"No permits on your account yet. Pick a trip and issue your first permit.",
+  "تكرار الطلب":"Repeat order",
+  "مش قادر أقرا الطلب ده":"Could not read this request"
 };
