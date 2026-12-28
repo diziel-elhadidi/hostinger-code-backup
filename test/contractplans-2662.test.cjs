@@ -77,7 +77,7 @@ function active(cp, extra) {
   throws(() => cp.generate('C1', v2.id, { count: 1 }, 'ops1'), 'توليد من إصدار معدل قبل الاعتماد مرفوض', 409);
   cp.approve('C1', v2.id, 'staff', 'ops1');
   cp.start('C1', v2.id, 'ops1');
-  const g = cp.generate('C1', v2.id, { count: 1 }, 'ops1');
+  const g = cp.generate('C1', v2.id, { count: 1, date: '2027-02-01' }, 'ops1');
   ok(g.orders[0].price === 4500, 'بعد الاعتماد التوليد بالسعر الجديد', String(g.orders[0].price));
 }
 
@@ -85,7 +85,7 @@ function active(cp, extra) {
 {
   const { cp } = boot();
   const p = active(cp);
-  const g = cp.generate('C1', p.id, { count: 2 }, 'ops1');
+  const g = cp.generate('C1', p.id, { count: 2, date: '2027-02-01' }, 'ops1');
   cp.revise('C1', p.id, { total_qty: 55, schedule: [{ due_date: '2027-01-15', amount: 231000, method: 'تحويل بنكي' }] }, 'زيادة طفيفة بعد طلب إضافي', 'ops1');
   const orders = cp.ordersOf(p.id);
   ok(orders.length === 2 && orders.every((o) => o.version === 1), 'الطلبات القديمة على الإصدار ١', JSON.stringify(orders.map((o) => o.version)));
@@ -96,7 +96,7 @@ function active(cp, extra) {
 {
   const { cp } = boot();
   const p = active(cp);
-  cp.generate('C1', p.id, { count: 5 }, 'ops1');
+  cp.generate('C1', p.id, { count: 5, date: '2027-02-01' }, 'ops1');
   throws(() => cp.revise('C1', p.id, { total_qty: 3, schedule: [{ due_date: '2027-01-15', amount: 12600, method: 'تحويل بنكي' }] }, 'تقليل الكمية لأي سبب', 'ops1'),
     'تقليل الكمية تحت المتولد مرفوض', 400);
 }
