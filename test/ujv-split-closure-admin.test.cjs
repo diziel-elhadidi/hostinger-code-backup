@@ -8,11 +8,14 @@ const TS = require('../tripsplit');
 const D = H.D, assert = require('assert');
 const r2 = (x) => Math.round(x * 100) / 100;
 // ١) المثال المرجعي بأسعار صريحة: ٤٪ إداري · ٧٪ هامش · ٢٪ وكيل
-const a = TS.calc(10000, { admin_fee_pct: 0.04, diesel_margin_pct: 0.07, agent_commission_pct: 0.02 });
+// ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد ٨٠/٢/١٨): ٨٠٪ عربية · ٢٪ وكيل · ١٨٪ ديزل من سعر العميل، والإداري ٤٪ فوقهم.
+const a = TS.calc(10000, { admin_fee_pct: 0.04, diesel_margin_pct: 0.18, agent_commission_pct: 0.02 });
 const sumA = r2(a.truck_take + a.agent_commission + a.diesel_net + a.admin_fee);
 assert.strictEqual(a.client_account, 10400, 'حساب العميل ١٠٤٠٠ — الفعلي ' + a.client_account);
 assert.strictEqual(sumA, a.client_account, 'مورد + وكيل + ديزل + إداري = اللي العميل بيدفعه — ' + sumA + ' مقابل ' + a.client_account);
 assert.strictEqual(a.check, true, 'الحساب مقفول (check = true) — كان false على كل نقلة');
+assert.strictEqual(a.truck_take, 8000, 'نصيب العربية ٨٠٪ = ٨٠٠٠ — الفعلي ' + a.truck_take);
+assert.strictEqual(a.diesel_net, 1800, 'نصيب ديزل ١٨٪ = ١٨٠٠ — الفعلي ' + a.diesel_net);
 // ٢) نفس الشيء بالافتراضيات (٣٪ إداري · ٧٪ هامش · ٢٪ وكيل)
 const b = TS.calc(10000);
 const sumB = r2(b.truck_take + b.agent_commission + b.diesel_net + b.admin_fee);

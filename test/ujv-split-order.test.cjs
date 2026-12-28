@@ -32,7 +32,8 @@ for (const [label, on] of [['المفتاح مقفول', false], ['المفتا�
   const wantVat = Math.round(wantBase * VAT * 100) / 100;
   assert.strictEqual(Number(r.inv.vat_amount), wantVat, label + ': الضريبة = ١٤٪ × ' + wantBase + ' = ' + wantVat + ' — الفعلي ' + r.inv.vat_amount);
   // ٣) التقسيم: المورد + الوكيل + ديزل + الإداري = اللي العميل بيدفعه قبل الضريبة (بالقرش)
-  assert.strictEqual(Number(r.sp.cost_budget), SUPPLIER, label + ': المورد بياخد سعره بالظبط — الفعلي ' + r.sp.cost_budget);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد النهائي): العربية بتاخد سعرها المتفق بالظبط — مش نسبة.
+  assert.strictEqual(Number(r.sp.cost_budget), SUPPLIER, label + ': العربية بتاخد سعر المورد بالظبط ٤٩٥٠٠ — الفعلي ' + r.sp.cost_budget);
   // لو المفتاح مفتوح: القسط بند مارّ برّه التقسيم (قرار محمد ٢١ ديسمبر) — فالمجموع + القسط = قبل الضريبة
   const prem = on ? 1500 : 0;
   assert.strictEqual(Math.round((r.sum4 + prem) * 100) / 100, r.subtotal, label + ': مجموع (مورد + وكيل + ديزل + إداري) + القسط المارّ = قبل الضريبة — المجموع ' + r.sum4 + ' + ' + prem + ' مقابل ' + r.subtotal);
