@@ -823,7 +823,20 @@ function statement(code, curArg, period) {
     } catch (e) { feeRows = []; }
   }
   const feeLines = isCl ? require('./easykashfee').statementLines(feeRows, cur) : [];
-  const rows = [...trips, ...insLines, ...wol, ...moves, ...feeLines].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٤م — UJ-DEP-30): «غرامة غير محصّلة» بند مستحق في كشف العميل بنوعه الخاص.
+  // بيدخل الرصيد (invoice) ومفيش له أي قيد في الدفتر — الدفتر بيتحرك لما التحصيل يدخل بإيصال.
+  let penaltyLines = [];
+  if (isCl) {
+    try {
+      require('./refundrule').ensurePenalties();
+      penaltyLines = D.db.prepare("SELECT party_code, operation, amount, currency, reason, at FROM client_penalties WHERE UPPER(party_code)=UPPER(?) AND status='غير محصّلة'").all(String(code))
+        // ٢٨ ديسمبر ٢٠٢٦: الجنيه مكتوب في الجداول «جنيه» وفي الكشف «EGP» — بنوحّد قبل المقارنة
+        .filter((x) => { const n = (v) => { const s = String(v || '').trim(); return (s === 'جنيه' || s.toUpperCase() === 'EGP') ? 'EGP' : s.toUpperCase(); }; return n(x.currency) === n(cur); })
+        .map((x) => ({ kind: 'charge', code: 'PEN-' + String(x.operation || ''), date: x.at || c.today, type: 'غرامة غير محصّلة', operation: x.operation || null,
+          invoice: round2(N(x.amount)), payment: null, notes: String(x.reason || ''), penalty: true }));
+    } catch (e) { penaltyLines = []; }
+  }
+  const rows = [...trips, ...insLines, ...wol, ...moves, ...feeLines, ...penaltyLines].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
   const _pr = periodRows(rows, period);
   let bal = round2(_pr.before.reduce((a, r) => a + N(r.invoice) - N(r.payment), 0)); const opening = bal;
   // أمر-٢٨٠/أ: المستحق الموقوف بشكوى مفتوحة ظاهر في الكشف — «اللي علينا» ما بينقصش، والقابل للصرف بيقل
