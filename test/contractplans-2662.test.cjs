@@ -59,8 +59,11 @@ function active(cp, extra) {
   const v2 = cp.revise('C1', p.id, { total_qty: 60, schedule: [{ due_date: '2027-01-15', amount: 252000, method: 'تحويل بنكي' }] }, 'زيادة الكمية ١٠ نقلات بطلب العميل', 'ops1');
   ok(v2.version === 2, 'الإصدار بقى ٢', String(v2.version));
   ok(v2.total_qty === 60 && v2.total_value === 252000, 'الكمية والقيمة الجديدة محفوظين', v2.total_qty + '/' + v2.total_value);
-  ok(v2.status === 'مسودة', 'الخطة رجعت مسودة تستنى اعتماد تاني', v2.status);
-  ok(v2.approved_at === null, 'اعتماد الإصدار القديم اتشال');
+  // قرار محمد ٢٠٢٦-١٢-٢٨: الاعتماد مرة واحدة — الخطة بتفضل معتمدة، واللي بيتقفل هو التوليد
+  // لحد اعتماد الحقل اللي اتغير بس (هنا الكمية).
+  ok(v2.status === 'شغالة', 'الخطة فضلت شغالة — مش رجعت مسودة', v2.status);
+  ok(!!v2.approved_at, 'اعتماد الخطة مااتشالش');
+  ok(JSON.stringify(v2.pending_approval) === JSON.stringify(['total_qty']), 'الكمية هي الحقل المستني اعتماد', JSON.stringify(v2.pending_approval));
   const vs = cp.versionsOf('C1', p.id);
   ok(vs.length === 1 && vs[0].version === 1, 'الإصدار القديم اتحفظ بلقطة', String(vs.length));
   ok(vs[0].snapshot.plan.total_qty === 50 && vs[0].snapshot.plan.agreed_price === 4200, 'اللقطة فيها كمية وسعر الإصدار القديم');
@@ -74,18 +77,23 @@ function active(cp, extra) {
   const { cp } = boot();
   const p = active(cp);
   const v2 = cp.revise('C1', p.id, { agreed_price: 4500, schedule: [{ due_date: '2027-01-15', amount: 225000, method: 'تحويل بنكي' }] }, 'سعر جديد بعد مراجعة السوق', 'ops1');
-  throws(() => cp.generate('C1', v2.id, { count: 1 }, 'ops1'), 'توليد من إصدار معدل قبل الاعتماد مرفوض', 409);
-  cp.approve('C1', v2.id, 'staff', 'ops1');
-  cp.start('C1', v2.id, 'ops1');
-  const g = cp.generate('C1', v2.id, { count: 1 }, 'ops1');
-  ok(g.orders[0].price === 4500, 'بعد الاعتماد التوليد بالسعر الجديد', String(g.orders[0].price));
+  throws(() => cp.generate('C1', v2.id, { count: 1, date: '2027-02-01' }, 'ops1'), 'توليد من إصدار معدل قبل اعتماد الحقل مرفوض', 409);
+  ok(JSON.stringify(v2.pending_approval) === JSON.stringify(['agreed_price']), 'السعر هو الحقل المستني اعتماد', JSON.stringify(v2.pending_approval));
+  throws(() => cp.approveFields('C1', v2.id, ['total_qty'], 'client1', 'client1'), 'العميل مايعتمدش التعديل', 403);
+  throws(() => cp.approveFields('C1', v2.id, ['cargo'], 'staff', 'ops1'), 'حقل مش مستني اعتماد مرفوض', 400);
+  const ap = cp.approveFields('C1', v2.id, ['agreed_price'], 'staff', 'ops1');
+  ok(ap.pending_approval.length === 0, 'بعد الاعتماد مفيش حقل مستني', JSON.stringify(ap.pending_approval));
+  ok(ap.status === 'شغالة', 'الخطة لسه شغالة — مفيش اعتماد من أول وجديد', ap.status);
+  const g = cp.generate('C1', v2.id, { count: 1, date: '2027-02-01' }, 'ops1');
+  ok(g.orders[0].price === 4500, 'بعد اعتماد الفرق التوليد بالسعر الجديد', String(g.orders[0].price));
+  throws(() => cp.approveFields('C1', v2.id, [], 'staff', 'ops1'), 'مفيش حقل مستني — اعتماد تاني مرفوض', 409);
 }
 
 // 3) الطلبات القديمة بتفضل بإصدارها
 {
   const { cp } = boot();
   const p = active(cp);
-  const g = cp.generate('C1', p.id, { count: 2 }, 'ops1');
+  const g = cp.generate('C1', p.id, { count: 2, date: '2027-02-01' }, 'ops1');
   cp.revise('C1', p.id, { total_qty: 55, schedule: [{ due_date: '2027-01-15', amount: 231000, method: 'تحويل بنكي' }] }, 'زيادة طفيفة بعد طلب إضافي', 'ops1');
   const orders = cp.ordersOf(p.id);
   ok(orders.length === 2 && orders.every((o) => o.version === 1), 'الطلبات القديمة على الإصدار ١', JSON.stringify(orders.map((o) => o.version)));
@@ -96,7 +104,7 @@ function active(cp, extra) {
 {
   const { cp } = boot();
   const p = active(cp);
-  cp.generate('C1', p.id, { count: 5 }, 'ops1');
+  cp.generate('C1', p.id, { count: 5, date: '2027-02-01' }, 'ops1');
   throws(() => cp.revise('C1', p.id, { total_qty: 3, schedule: [{ due_date: '2027-01-15', amount: 12600, method: 'تحويل بنكي' }] }, 'تقليل الكمية لأي سبب', 'ops1'),
     'تقليل الكمية تحت المتولد مرفوض', 400);
 }
@@ -123,6 +131,19 @@ function active(cp, extra) {
   ok(cp.versionsOf('C1', p.id).length === 2, 'إصدارين محفوظين في التاريخ', String(cp.versionsOf('C1', p.id).length));
   throws(() => cp.revise('C1', p.id, { contractor: 'K9' }, 'مقاول مش موجود أصلاً', 'ops1'), 'مقاول غير موجود مرفوض', 400);
   throws(() => cp.revise('C1', p.id, { contractor: 'C1' }, 'العميل نفسه مقاول', 'ops1'), 'العميل نفسه مقاول مرفوض', 400);
+}
+
+// 6) تعديل مبيلمسش كمية/سعر/مدى: الإصدار بيفضل معتمد وبيتولّد منه على طول
+{
+  const { cp } = boot();
+  const p = active(cp);
+  const v2 = cp.revise('C1', p.id, { cargo: 'رمل مغسول', notes: 'تعديل وصف البضاعة' }, 'تصحيح وصف البضاعة بالاتفاق', 'ops1');
+  ok(v2.version === 2, 'الإصدار بقى ٢', String(v2.version));
+  ok(v2.pending_approval.length === 0, 'مفيش حقل مستني اعتماد', JSON.stringify(v2.pending_approval));
+  ok(v2.status === 'شغالة', 'الخطة لسه شغالة', v2.status);
+  const g = cp.generate('C1', p.id, { count: 1, date: '2027-02-01' }, 'ops1');
+  ok(g.ok && g.orders.length === 1, 'التوليد بيمشي على طول من غير اعتماد جديد');
+  ok(g.version === 2, 'الطلب اتولد على الإصدار ٢', String(g.version));
 }
 
 console.log('\n' + pass + ' ناجح، ' + fail + ' فاشل');

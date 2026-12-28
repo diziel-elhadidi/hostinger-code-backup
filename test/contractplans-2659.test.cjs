@@ -60,7 +60,7 @@ function active(cp, extra) {
 {
   const { cp, offers, guarded, audited } = boot();
   const p = active(cp);
-  const g = cp.generate('C1', p.id, { count: 3 }, 'ops1');
+  const g = cp.generate('C1', p.id, { count: 3, date: '2027-02-01' }, 'ops1');
   ok(g.ok && g.orders.length === 3, 'التوليد ولّد ٣ طلبات', String(g.orders.length));
   ok(g.orders.every((o) => o.price === 4200), 'كل طلب بسعر الخطة المتفق (4200)', JSON.stringify(g.orders.map((o) => o.price)));
   ok(offers.length === 3 && offers[0].client === 'C1', 'الطلبات اتعملت على نفس الطرف');
@@ -79,7 +79,7 @@ function active(cp, extra) {
   const p = active(cp, { total_qty: 5, schedule: [{ due_date: '2027-01-15', amount: 21000, method: 'نقدي' }] });
   throws(() => cp.generate('C1', p.id, { count: 6 }, 'ops1'), 'توليد أكبر من الكمية الإجمالية مرفوض', 409);
   ok(offers.length === 0, 'مفيش طلب اتولد من المحاولة المرفوضة');
-  cp.generate('C1', p.id, { count: 5 }, 'ops1');
+  cp.generate('C1', p.id, { count: 5, date: '2027-02-01' }, 'ops1');
   ok(offers.length === 5, 'التوليد لحد الكمية بالظبط مسموح');
   throws(() => cp.generate('C1', p.id, { count: 1 }, 'ops1'), 'توليد بعد ما الكمية خلصت مرفوض', 409);
   ok(cp.due('2026-12-28').length === 0 || cp.due('2026-12-28').every((x) => x.id !== p.id), 'الخطة الخالصة مش داخلة في قايمة المستحق');
@@ -110,7 +110,7 @@ function active(cp, extra) {
     { due_date: '2027-01-15', amount: 20000, method: 'تحويل بنكي' },
     { due_date: '2027-02-15', amount: 15000, method: 'شيك' },
   ] });
-  const g = cp.generate('C1', p.id, { qty: 20, count: 2 }, 'ops1');
+  const g = cp.generate('C1', p.id, { qty: 20, count: 2, date: '2027-02-01' }, 'ops1');
   ok(g.orders.length === 2 && g.orders[0].qty === 20, 'كل طلب ٢٠ طن', String(g.orders[0].qty));
   ok(offers[0].tons === 20 && offers[0].unit_price === 350, 'الحمولة وسعر الطن من الخطة', offers[0].tons + '/' + offers[0].unit_price);
   ok(offers[0].price === 7000, 'قيمة الطلب = ٢٠ × ٣٥٠', String(offers[0].price));
