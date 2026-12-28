@@ -471,7 +471,7 @@ function computeAll(opts) {
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
     } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
-    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (+o.ins_price > 0 ? +o.ins_price : 0)) : 0;   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
+    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (+o.ins_price > 0 ? +o.ins_price : 0) + N(require('./adminfee').feeOf(o))) : 0;   // + الإداري من نفس مصدر الفاتورة (قرار محمد ٢٥ ديسمبر)   // + الإداري (قرار محمد ٢٥ ديسمبر · منقول من فرع التسعير): المستحق = الفاتورة   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
     // 2026-12-21: نسبة النقلة الخاصة (op_split) بتدخل حساب النصيب — مش العرض بس.
     try { const _rv = _rvEarly || require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
       if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
