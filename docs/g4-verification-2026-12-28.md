@@ -55,6 +55,27 @@
 | UJ-PRV-2 | إصلاح (إقرار السرية نوع خامس في `legal.js`) | 3 فشل + انهيار | 6/0 |
 | UJ-NOTIF-11 / 11.3 / 11.5 | إصلاح (تنبيه طقس Open-Meteo) | الملف مش موجود | 30/0 |
 
+## مقارنة تطبيق العميل (شاشة بشاشة)
+
+المرجع: الويب = بوابة العميل ٢٩ راوت في `public/app.js`. التطبيق = `diziel-apps` @ `3748b43` (`apps/client_app/lib/main.dart` دروار بـ١٠ عناصر + كروت رئيسية، و`packages/diziel_core/lib/src/portal/*`).
+
+| البند | الحكم في تطبيق العميل | الدليل |
+|---|---|---|
+| طلباتي · طلب جديد · اختيار عرض · تفاصيل طلب | موجود | `main.dart:206,115` · `portal_screens.dart:562,176` |
+| نقلة (تفاصيل/تتبع) | موجود | `main.dart:389` (`ShipmentScreen`) |
+| عقود · مشاريع · مدفوعات · حسابي · فريق · مستندات | موجود | `main.dart:216,222,228,265,253,240` |
+| بوالص + طباعة | موجود | `portal_service.dart:2809,2695` |
+| أسطول (عربيات/سواقين) | موجود | `portal_screens.dart:1005` |
+| **truckexp** — مصاريف العربية | **موجود** | `portal_screens.dart:1327` → `fleet/truck_expenses_screen.dart:77` · النداء `portal/trucks/<truck>/expenses` (`portal_service.dart:2354`) |
+| **car-entries** — حساب العربية | **مش موجود في تطبيق العميل** (موجود في تطبيق الوكيل) | `agent/agent_screens.dart:922` + الهَب `:651`؛ صفر ذكر في `apps/client_app` أو `lib/src/portal` |
+| **fuel** — الوقود | **مش موجود في تطبيق العميل** (موجود في تطبيق المورد) | `fuel/fuel_screen.dart:26` · `apps/provider_app/lib/main.dart:264` · `fleet/truck_expenses_screen.dart:185` |
+| **plans** — خطط الأقساط | **مش موجود** | صفر ذكر في `apps/client_app/lib/main.dart` و`lib/src/portal`؛ كارت القسط `main.dart:337` بيفتح النقلة مش خطة |
+| **credit-ack** — إقرار الائتمان | **مش موجود** | صفر ذكر لـ`credit-ack`/`creditAck`/`credit_ack` في ٣٠٨ ملف Dart |
+
+**فجوات مؤكدة (UI-145):** `bols/:no/decision` · `pay/start` · `dues` · `diversion` — صفر ذكر في التطبيق.
+
+**أسئلة مفتوحة لمحمد (مش قرار فني):** هل الوقود وحساب العربية وخطط الأقساط وإقرار الائتمان مطلوبين في تطبيق العميل، ولا مكانهم الويب/تطبيق المورد؟
+
 ## العيوب المتبقية (مش موجود)
 
 - **UI-145** — السيرفر جاهز بالسبعة مسارات (`portal.js`: `bols/:no/decision` · `pay/start` · `dues` · `diversion` · `reports` · `projects` · `contracts`)، والناقص شاشات في تطبيق العميل. الحزمة المنشورة `public/app/client/main.dart.js` بتنده `portal/bols/<no>/print` بس.
