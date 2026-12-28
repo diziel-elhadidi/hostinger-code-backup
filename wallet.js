@@ -519,8 +519,11 @@ function post(o) {
     refresh.run(debit.id, debit.id);
     refresh.run(credit.id, credit.id);
     try { D().audit(o.created_by || 'system', 'wallet_post', 'wallet_movements', movementNo, { kind: o.kind, amount: r2(amount / MINOR), debit: debit.node_key, credit: credit.node_key, source: o.source_id || null }); } catch (e) {}
+    const _out = { id, movement_no: movementNo, gl_entry_id: glId, amount_minor: amount, currency, debit_account_id: debit.id, credit_account_id: credit.id };
+    // ٢٨/١٢: أي كتابة مرتبطة بالحركة (زي دفعة الفاتورة) بتتعمل في نفس الـtransaction — مش بعدها
+    if (typeof o.after === 'function') o.after(d, _out);
     try { D().bump(); } catch (e) {}
-    return { id, movement_no: movementNo, gl_entry_id: glId, amount_minor: amount, currency, debit_account_id: debit.id, credit_account_id: credit.id };
+    return _out;
   });
 }
 
@@ -627,20 +630,26 @@ function invoiceRemaining(o) {
   const ref = String((o && (o.invoice_ref || o.bol_no || o.source_id)) || '').trim();
   if (!ref) return { found: false, ref: null, remaining_minor: 0 };
   let inv = null;
-  try { inv = d.prepare('SELECT invoice_no,total,currency,op_code FROM invoices WHERE invoice_no=?').get(ref); } catch (e) { inv = null; }
+  try { inv = d.prepare('SELECT invoice_no,total,currency,op_code,party_code,is_test FROM invoices WHERE invoice_no=?').get(ref); } catch (e) { inv = null; }
   if (inv) {
     const rem = (Number(inv.total) || 0) - invoicePaid(d, inv.invoice_no);
-    return { found: true, ref, invoices: 1, currency: normCur(inv.currency), remaining_minor: Math.round(rem * MINOR) };
+    return { found: true, ref, invoices: 1, currency: normCur(inv.currency), remaining_minor: Math.round(rem * MINOR),
+      rows: [{ invoice_no: inv.invoice_no, currency: inv.currency, is_test: inv.is_test, op_code: inv.op_code, party_code: inv.party_code, remaining_minor: Math.round(rem * MINOR) }] };
   }
   // مرجع بوليصة/نقلة: الفواتير اللي على نفس النقلة
   let op = ref;
   try { const b = d.prepare('SELECT op_code FROM bols WHERE bol_no=?').get(ref); if (b && b.op_code) op = String(b.op_code); } catch (e) {}
   let rows = [];
-  try { rows = d.prepare('SELECT invoice_no,total,currency FROM invoices WHERE op_code=?').all(op); } catch (e) { rows = []; }
+  try { rows = d.prepare('SELECT invoice_no,total,currency,op_code,party_code,is_test FROM invoices WHERE op_code=?').all(op); } catch (e) { rows = []; }
   if (!rows.length) return { found: false, ref, remaining_minor: 0 };
   let rem = 0, cur = null;
-  for (const r of rows) { rem += (Number(r.total) || 0) - invoicePaid(d, r.invoice_no); cur = cur || normCur(r.currency); }
-  return { found: true, ref, invoices: rows.length, currency: cur || 'EGP', remaining_minor: Math.round(rem * MINOR) };
+  const out = [];
+  for (const r of rows) {
+    const left = (Number(r.total) || 0) - invoicePaid(d, r.invoice_no);
+    rem += left; cur = cur || normCur(r.currency);
+    out.push({ invoice_no: r.invoice_no, currency: r.currency, is_test: r.is_test, op_code: r.op_code, party_code: r.party_code, remaining_minor: Math.round(left * MINOR) });
+  }
+  return { found: true, ref, invoices: rows.length, currency: cur || 'EGP', remaining_minor: Math.round(rem * MINOR), rows: out };
 }
 
 // وسيلة الاسترداد — قرار محمد ٢٨/١٢ (رسالة 281881107): «يرجع على نفس وسيلة آخر شحن».
@@ -657,15 +666,70 @@ function lastTopupMethod(party_type, party_code, channel, currency) {
 
 // سداد فاتورة من محفظة العميل (بند ٢٥٠٩) — الخصم على النقلة أو العربون
 // مدين محفظة العميل (التزام يقل) · دائن مديونية العميل (أصل يقل). الإيراد ما بيتلمسش.
+// ---------------------------------------------------------------------------
+// تسجيل دفعة المحفظة على الفاتورة — قرار محمد ٢٨/١٢ (رسالة 281902076 · اقتراح أ):
+//   «حركة المحفظة بتكتب صف في invoice_payments بـmethod ورقم الحركة، عشان المتبقي على الفاتورة ينقص
+//    والكشف البنكي يتسوى.»
+//   الوسيلة بتتسجل بالقيمة المعتمدة في النظام «محفظة إلكترونية» (payfields.METHODS) — مش 'wallet' —
+//   عشان تقارير الفواتير وفلتر الوسائل يفضلوا متسقين. رقم الحركة في reference و idem_key.
+//   نفس اللي بيعمله مسار دفعة الفاتورة في invoices.js: صف الدفعة + سطر في الدفتر المشتق + حالة الفاتورة.
+// ---------------------------------------------------------------------------
+const WALLET_METHOD_LABEL = 'محفظة إلكترونية';
+function recordInvoicePayments(d, rows, appliedMinor, refBase, by, note) {
+  let left = Math.round(Number(appliedMinor) || 0);
+  let count = 0;
+  const at = stamp();
+  for (const r of (rows || [])) {
+    if (!(left > 0)) break;
+    const take = Math.min(left, Math.max(0, Number(r.remaining_minor) || 0));
+    if (!(take > 0)) continue;
+    const amount = r2(take / MINOR);
+    try {
+      d.prepare('INSERT INTO invoice_payments(invoice_no,at,amount,currency,method,reference,note,received_by,idem_key) VALUES(?,?,?,?,?,?,?,?,?)')
+        .run(r.invoice_no, at, amount, r.currency || 'جنيه', WALLET_METHOD_LABEL, String(refBase).slice(0, 80),
+          ('محفظة ديزل — حركة ' + refBase + (note ? ' · ' + String(note).slice(0, 80) : '')).slice(0, 200), by || null, refBase + ':' + r.invoice_no);
+    } catch (e) {
+      if (/UNIQUE/i.test(String((e && e.message) || ''))) { left -= take; continue; }   // نفس الحركة مسجلة قبل كده
+      throw e;
+    }
+    // الدفتر المشتق (اللي كشف العميل بيقرا منه) — نفس نداء invoices.js
+    const DD = D();
+    if (typeof DD.insert === 'function') {
+      try {
+        DD.insert('ledger', {
+          date: String(at).slice(0, 10), type: 'تحصيل من عميل', party: r.party_code || null, operation: r.op_code || null,
+          net: amount, currency: r.currency || 'جنيه', method: WALLET_METHOD_LABEL,
+          ref_no: String(refBase).slice(0, 80), pay_proof: 'مرجع', pay_by: by || null, pay_at: String(at).slice(0, 10), review: 'معتمد',
+          is_test: Number(r.is_test) ? 1 : 0,
+          notes: ('دفعة على الفاتورة ' + r.invoice_no + ' من محفظة ديزل — حركة ' + refBase).slice(0, 400),
+        }, by || 'system');
+      } catch (e) { console.error('[wallet] سطر الدفتر للدفعة ' + r.invoice_no + ' فشل: ' + ((e && e.message) || e)); throw e; }
+    }
+    // حالة الفاتورة زي مسار الدفع العادي
+    try {
+      const inv = d.prepare('SELECT total FROM invoices WHERE invoice_no=?').get(r.invoice_no);
+      const paid = invoicePaid(d, r.invoice_no);
+      if (inv && paid >= (Number(inv.total) || 0) - 0.005) d.prepare("UPDATE invoices SET status='مدفوعة' WHERE invoice_no=?").run(r.invoice_no);
+    } catch (e) { /* الحالة مش حرجة — المتبقي محسوب من الدفعات */ }
+    count++; left -= take;
+  }
+  return count;
+}
+// إلغاء دفعات المحفظة المرتبطة بحركة (بتتنادى من العكس)
+function voidInvoicePayments(d, movementNo, by, reason) {
+  const rows = d.prepare("SELECT * FROM invoice_payments WHERE idem_key LIKE ? AND COALESCE(voided_at,'')=''").all(String(movementNo) + ':%');
+  for (const r of rows) {
+    d.prepare('UPDATE invoice_payments SET voided_at=?, voided_by=?, void_reason=? WHERE id=?')
+      .run(stamp(), by || 'system', String(reason || '').slice(0, 300), Number(r.id));
+    try { d.prepare("UPDATE invoices SET status='صادرة' WHERE invoice_no=? AND status='مدفوعة'").run(r.invoice_no); } catch (e) {}
+  }
+  return rows.length;
+}
+
 function payInvoice(o) {
   ensure();
   const requested = Math.round(Number(o.amount_minor));
-  // الخصم على النقلة بيتسجل مرة واحدة — نفس المصدر (نقلة/فاتورة) مايتخصمش مرتين.
   const _key = String(o.bol_no || o.source_id || o.invoice_ref || '');
-  if (_key) {
-    const _ex = db().prepare("SELECT * FROM wallet_movements WHERE source_type='trip_invoice' AND source_id=? AND status='posted' LIMIT 1").get(_key);
-    if (_ex) return { id: _ex.id, movement_no: _ex.movement_no, duplicate: true, amount_minor: _ex.amount_minor, applied_minor: _ex.amount_minor, currency: _ex.currency };
-  }
   const rem = invoiceRemaining(o);
   if (!rem.found) throw fail('INVOICE_NOT_FOUND', 'الفاتورة أو النقلة مش موجودة: ' + (_key || '—'));
   const cur = o.currency || rem.currency || 'EGP';
@@ -673,8 +737,14 @@ function payInvoice(o) {
   const cap = Math.max(0, Number(rem.remaining_minor) || 0);
   // السقف: الأقل من المطلوب والمتبقي — الزيادة تفضل في المحفظة، مفيش رفض
   const applied = Math.min(requested, cap);
+  // فاتورة مسددة بالكامل ⇒ مفيش خصم ومفيش خطأ (قرار محمد ٢٨/١٢) — وده بيغطي إعادة نفس الطلب كمان
   if (!(applied > 0)) {
     return { id: null, movement_no: null, skipped: true, amount_minor: 0, applied_minor: 0, requested_minor: requested, invoice_remaining_minor: cap, currency: cur };
+  }
+  // حارس التكرار: نفس المصدر بنفس المبلغ واتسجل قبل كده ⇒ نفس الحركة، مش حركة تانية (بند ٢٥٠٩)
+  if (_key) {
+    const _ex = db().prepare("SELECT * FROM wallet_movements WHERE source_type='trip_invoice' AND source_id=? AND amount_minor=? AND status='posted' LIMIT 1").get(_key, applied);
+    if (_ex) return { id: _ex.id, movement_no: _ex.movement_no, duplicate: true, amount_minor: _ex.amount_minor, applied_minor: _ex.amount_minor, requested_minor: requested, invoice_remaining_minor: cap, currency: _ex.currency };
   }
   // ٤٠٩ هنا بس: الرصيد نفسه أقل من المبلغ اللي هيتخصم
   gate({ party_type: 'client', party_code: o.party_code, channel: 'main', amount_minor: applied, currency: cur });
@@ -686,6 +756,8 @@ function payInvoice(o) {
     invoice_ref: o.invoice_ref || null,
     ordered_by: o.ordered_by || o.party_code, approved_by: o.approved_by || null, approved_at: o.approved_at || null,
     created_by: o.created_by || 'system', memo: o.memo || ('سداد فاتورة ' + (o.invoice_ref || o.bol_no || '')),
+    // ٢٨/١٢: الدفعة على الفاتورة بتتكتب في نفس الـtransaction — إما الاتنين أو ولا واحد
+    after: (dd, m) => { recordInvoicePayments(dd, rem.rows, applied, m.movement_no, o.created_by, o.memo); },
   });
   return Object.assign(mv, { applied_minor: applied, requested_minor: requested, invoice_remaining_minor: cap - applied, capped: applied < requested });
 }
@@ -721,6 +793,30 @@ function refund(o) {
     approved_by: o.approved_by || null, approved_at: o.approved_at || null,
     created_by: o.created_by || 'system', memo: o.memo || 'استرداد',
   });
+}
+
+// عكس حركة — قرار محمد ٢٨/١٢: «إلغاء الحركة أو عكسها ⇒ الدفعة تتلغي معاها والمتبقي يرجع».
+// الحركة الأصلية مابتتعدلش (الدفتر غير قابل للتعديل) — بنعمل حركة عكس مربوطة بيها،
+// ودفعات الفاتورة المرتبطة بيها بتتلغي في نفس المعاملة.
+function reverseMovement(o) {
+  ensure();
+  const d = db();
+  const mv = d.prepare('SELECT * FROM wallet_movements WHERE movement_no=?').get(String(o.movement_no || ''));
+  if (!mv) throw fail('MOVEMENT_NOT_FOUND', 'الحركة مش موجودة: ' + (o.movement_no || '—'), 404);
+  if (String(mv.status) !== 'posted') throw fail('MOVEMENT_NOT_POSTED', 'الحركة مش مرحّلة', 400);
+  const already = d.prepare('SELECT movement_no FROM wallet_movements WHERE reversal_of=?').get(mv.id);
+  if (already) throw fail('ALREADY_REVERSED', 'الحركة معكوسة بالفعل: ' + already.movement_no, 409);
+  const reason = String(o.reason || '').trim();
+  if (reason.length < 10) throw fail('REASON_REQUIRED', 'سبب العكس مكتوب إلزامي (١٠ حروف على الأقل)', 400);
+  const rev = post({
+    kind: 'reversal', amount_minor: mv.amount_minor, currency: mv.currency, occurred_at: stamp(),
+    debit: mv.credit_account_id, credit: mv.debit_account_id, reversal_of: mv.id,
+    source_type: String(mv.source_type || 'manual') + '_reversal', source_id: mv.source_id || null,
+    invoice_ref: mv.invoice_ref || null, created_by: o.by || 'system',
+    memo: ('عكس ' + mv.movement_no + ' — ' + reason).slice(0, 200),
+    after: (dd, m) => { const n = voidInvoicePayments(dd, mv.movement_no, o.by, reason); m.voided_invoice_payments = n; },
+  });
+  return rev;
 }
 
 // كشف حساب محفظة: الحركات + رصيد جاري + رصيد افتتاحي قبل الفترة (بند ٢٥١١)
@@ -1024,7 +1120,7 @@ function invariants() {
 module.exports = {
   use, ensure, DDL, CHANNELS, REQUIRED_GL, glMissing, glExists,
   accountFor, companyAccount, partyAccount, balance, subtreeBalance, partyBalances,
-  post, topup, spend, transfer, refund, payInvoice, gate, statement, payMethod, defaultMethod, methods, channels,
+  post, topup, spend, transfer, refund, payInvoice, gate, reverseMovement, statement, payMethod, defaultMethod, methods, channels,
   createOrder, decideOrder, truckLimits, invariants, verify, health, fuelReport, invoiceRemaining, lastTopupMethod,
   postFuelDeposit, migrateLegacyFuel, prepaidExempt, prepaidExemptIds,
   GL_ROLES, glMap, setGlMap, resolveGl, fuelAccount, fuelBalance, fuelStats, postFuelTopup, postFuelFill, defaultMethod,

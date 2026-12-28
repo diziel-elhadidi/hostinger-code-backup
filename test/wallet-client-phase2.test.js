@@ -23,9 +23,9 @@ INSERT INTO gl_accounts(code,name,type,sort,created_at) VALUES
  ('2112','أرصدة مقدمة — رسوم طريق','liability',2112,'t'),('2113','أرصدة مقدمة — خدمات ديزل','liability',2113,'t'),
  ('3000','إيرادات النقل','income',3000,'t'),('4000','تكلفة النقل','expense',4000,'t');
 CREATE TABLE invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT UNIQUE NOT NULL, op_code TEXT, party_code TEXT,
-  issue_date TEXT, currency TEXT DEFAULT 'جنيه', total REAL NOT NULL DEFAULT 0, status TEXT DEFAULT 'صادرة');
+  issue_date TEXT, currency TEXT DEFAULT 'جنيه', total REAL NOT NULL DEFAULT 0, status TEXT DEFAULT 'صادرة', is_test INTEGER DEFAULT 0);
 CREATE TABLE invoice_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT NOT NULL, at TEXT NOT NULL, amount REAL NOT NULL,
-  currency TEXT DEFAULT 'جنيه', method TEXT, reference TEXT, note TEXT, received_by TEXT, voided_at TEXT, voided_by TEXT, void_reason TEXT);
+  currency TEXT DEFAULT 'جنيه', method TEXT, reference TEXT, note TEXT, received_by TEXT, voided_at TEXT, voided_by TEXT, void_reason TEXT, idem_key TEXT);
 CREATE TABLE bols (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT UNIQUE, op_code TEXT, status TEXT DEFAULT 'valid');
 INSERT INTO parties(code,name,type) VALUES('CLI1','عميل أ','عميل'),('CLI2','عميل ب','عميل'),('CLI3','عميل ج','عميل'),('CLI4','عميل د','عميل'),('OWN1','مالك تجريبي','مالك فرد');
 INSERT INTO invoices(invoice_no,party_code,issue_date,currency,total) VALUES
@@ -37,7 +37,8 @@ INSERT INTO invoices(invoice_no,party_code,issue_date,currency,total) VALUES
 INSERT INTO invoice_payments(invoice_no,at,amount,currency,method) VALUES('INV-ZERO','2026-12-28T02:00:00',100,'جنيه','CASH');
 `);
 let T = '2026-12-28T03:00:00';
-const stub = { db, now: () => T,
+const ledgerRows = [];
+const stub = { db, now: () => T, insert: (e, obj, user) => { if (e === 'ledger') { ledgerRows.push({ obj, user }); return ledgerRows.length; } return 0; },
   tx: (fn) => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { try { db.exec('ROLLBACK'); } catch (x) {} throw e; } },
   audit: () => {}, bump: () => {} };
 
@@ -90,7 +91,7 @@ const glBalanced = () => {
   const mv1 = r.body.movement_no;
   r = await call('wallet/pay-trip', 'POST', CLIENT1, { invoice_ref: 'INV-9001', amount: 400 });
   const cnt = db.prepare("SELECT COUNT(*) AS c FROM wallet_movements WHERE source_type='trip_invoice' AND source_id='INV-9001'").get().c;
-  ok(r.status === 200 && r.body.duplicate === true && r.body.movement_no === mv1 && cnt === 1, 'نفس الفاتورة تاني ⇒ مفيش حركة جديدة (حركة واحدة · duplicate=true)');
+  ok(r.status === 200 && r.body.skipped === true && cnt === 1 && money(W.balance(acc1)) === 600, 'نفس الفاتورة تاني (وهي مسددة) ⇒ مفيش حركة جديدة (حركة واحدة · skipped)');
   ok(money(W.balance(acc1)) === 600, 'الرصيد مااتخصمش مرتين (٦٠٠)');
 
   // ===== ٣) بوابة ٤٠٩ عند الرصيد الناقص =====
@@ -142,8 +143,8 @@ const glBalanced = () => {
   r = await call('wallet/pay-trip', 'POST', CLIENT4, { invoice_ref: 'INV-CAP', amount: 500 });
   ok(r.status === 200 && r.body.applied === 300 && r.body.balance === 700 && r.body.invoice_remaining === 0 && r.body.capped === true,
     'فاتورة متبقيها ٣٠٠ والطلب ٥٠٠ والرصيد ١٠٠٠ ⇒ خصم ٣٠٠ والرصيد ٧٠٠ (الباقي ٢٠٠ فضل في المحفظة)');
-  ok(money(W.balance(acc4)) === 700 && W.invoiceRemaining({ invoice_ref: 'INV-CAP' }).remaining_minor === 30000,
-    'المحفظة ٧٠٠ · والمتبقي المسجّل على الفاتورة نفسه (٣٠٠) — المحفظة مابتكتبش دفعة على الفاتورة (سؤال مفتوح)');
+  ok(money(W.balance(acc4)) === 700 && W.invoiceRemaining({ invoice_ref: 'INV-CAP' }).remaining_minor === 0,
+    'المحفظة ٧٠٠ · والمتبقي على الفاتورة بقى صفر (الدفعة اتسجلت في invoice_payments)');
   // ب) فاتورة متبقي عليها ٠ ⇒ مفيش خصم ومفيش خطأ
   const beforeZero = money(W.balance(acc4));
   const mvCount0 = db.prepare("SELECT COUNT(*) AS c FROM wallet_movements WHERE source_id='INV-ZERO'").get().c;
@@ -157,6 +158,44 @@ const glBalanced = () => {
     'الرصيد ١٠٠ والطلب ٥٠٠ على فاتورة متبقيها ٣٠٠ ⇒ ٤٠٩ (المطلوب ٣٠٠ = سقف الفاتورة، المتاح ١٠٠)');
   ok(money(W.balance(acc3)) === 100 && db.prepare("SELECT COUNT(*) AS c FROM wallet_movements WHERE source_id='INV-CAP2'").get().c === 0,
     'بعد الـ٤٠٩: الرصيد ١٠٠ زي ما هو ومفيش حركة على الفاتورة');
+
+  // ===== ١٠) دفعة المحفظة تتسجل على الفاتورة (قرار محمد ٢٨/١٢ — اقتراح أ) =====
+  W.topup({ party_type: 'client', party_code: 'CLI5', amount_minor: 100000, method_code: 'BANK-NBE', created_by: 'acc', source_id: 'FT-C5' });
+  const CLIENT5 = { id: 7, role: 'portal', party: 'CLI5', username: 'cli5' };
+  db.prepare("INSERT INTO invoices(invoice_no,party_code,issue_date,currency,total) VALUES('INV-W1','CLI5','2026-12-28','جنيه',300)").run();
+  r = await call('wallet/pay-trip', 'POST', CLIENT5, { invoice_ref: 'INV-W1', amount: 300 });
+  const pay1 = db.prepare("SELECT * FROM invoice_payments WHERE invoice_no='INV-W1'").all();
+  ok(r.status === 200 && pay1.length === 1 && pay1[0].amount === 300 && pay1[0].method === 'محفظة إلكترونية' && pay1[0].reference === r.body.movement_no,
+    'دفع ٣٠٠ من المحفظة على فاتورة ٣٠٠ ⇒ صف واحد في invoice_payments بوسيلة «محفظة إلكترونية» ومرجعه رقم الحركة (' + (pay1[0] && pay1[0].reference) + ')');
+  ok(W.invoiceRemaining({ invoice_ref: 'INV-W1' }).remaining_minor === 0, 'المتبقي على الفاتورة بقى صفر');
+  ok(db.prepare("SELECT status FROM invoices WHERE invoice_no='INV-W1'").get().status === 'مدفوعة', 'حالة الفاتورة بقت «مدفوعة» زي مسار الدفع العادي');
+  ok(ledgerRows.some((x) => x.obj && x.obj.ref_no === r.body.movement_no && x.obj.net === 300 && x.obj.type === 'تحصيل من عميل'),
+    'اتكتب سطر في الدفتر المشتق «تحصيل من عميل» ٣٠٠ بنفس رقم الحركة (كشف العميل بيشوفه)');
+  const payCount = pay1.length;
+  r = await call('wallet/pay-trip', 'POST', CLIENT5, { invoice_ref: 'INV-W1', amount: 300 });
+  ok(r.status === 200 && r.body.skipped === true && db.prepare("SELECT COUNT(*) AS c FROM invoice_payments WHERE invoice_no='INV-W1'").get().c === payCount,
+    'دفعة تانية على نفس الفاتورة ⇒ skipped ومفيش صف تاني (' + payCount + ' صف)');
+  // عكس الحركة ⇒ الدفعة تتلغي والمتبقي يرجع
+  const mvNo = pay1[0].reference;
+  r = await call('wallet/movements/' + mvNo + '/reverse', 'POST', FINU, { reason: 'اختبار عكس دفعة محفظة' });
+  const pay2 = db.prepare("SELECT * FROM invoice_payments WHERE invoice_no='INV-W1'").get();
+  ok(r.status === 200 && r.body.voided_invoice_payments === 1 && String(pay2.voided_at || '').length > 0,
+    'عكس الحركة ⇒ الدفعة اتلغت (voided_at متسجل)');
+  ok(W.invoiceRemaining({ invoice_ref: 'INV-W1' }).remaining_minor === 30000, 'المتبقي رجع ٣٠٠ بعد العكس');
+  ok(money(W.balance(W.partyAccount('client', 'CLI5', 'main', null, 'EGP'))) === 1000, 'الرصيد رجع ١٠٠٠ بعد العكس');
+  // عكس نفس الحركة تاني ⇒ مرفوض
+  r = await call('wallet/movements/' + mvNo + '/reverse', 'POST', FINU, { reason: 'اختبار عكس مرتين' });
+  ok(r.status === 409 && r.body.code === 'ALREADY_REVERSED', 'عكس نفس الحركة تاني ⇒ ٤٠٩ ALREADY_REVERSED');
+  // فاتورة جزء نقدي + جزء محفظة
+  db.prepare("INSERT INTO invoices(invoice_no,party_code,issue_date,currency,total) VALUES('INV-W2','CLI5','2026-12-28','جنيه',300)").run();
+  db.prepare("INSERT INTO invoice_payments(invoice_no,at,amount,currency,method) VALUES('INV-W2','2026-12-28T02:30:00',100,'جنيه','كاش')").run();
+  const bankBefore = db.prepare("SELECT COALESCE(SUM(debit),0)+COALESCE(SUM(credit),0) AS s FROM gl_lines WHERE account_code IN ('1010','1020','1030','1040','1050')").get().s;
+  r = await call('wallet/pay-trip', 'POST', CLIENT5, { invoice_ref: 'INV-W2', amount: 200 });
+  ok(r.status === 200 && r.body.applied === 200 && W.invoiceRemaining({ invoice_ref: 'INV-W2' }).remaining_minor === 0,
+    'فاتورة ٣٠٠ اتسدد منها ١٠٠ كاش + ٢٠٠ محفظة ⇒ المتبقي صفر');
+  // الكشف البنكي مابيتأثرش: مفيش أي سطر على حسابات النقدية/البنك من دفعات المحفظة
+  const bankAfter = db.prepare("SELECT COALESCE(SUM(debit),0)+COALESCE(SUM(credit),0) AS s FROM gl_lines WHERE account_code IN ('1010','1020','1030','1040','1050')").get().s;
+  ok(Number(bankAfter) === Number(bankBefore), 'الدفع من المحفظة مابيلمسش حسابات النقدية والبنك (' + bankBefore + ' → ' + bankAfter + ') — الكشف البنكي مابيتأثرش');
 
   // ===== ٧) القيد المزدوج متوازن =====
   const entries = db.prepare('SELECT id, total FROM gl_entries').all();

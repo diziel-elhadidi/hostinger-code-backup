@@ -225,6 +225,18 @@ function route(ctx) {
     })();
   }
 
+  // POST /wallet/movements/:no/reverse — عكس حركة (المالية بس، بسبب مكتوب). الدفعة على الفاتورة تتلغي معاها.
+  if (method === 'POST' && p[1] === 'movements' && p[2] && p[3] === 'reverse') {
+    return (async () => {
+      const b = (await readBody(req)) || {};
+      return wrap(() => {
+        if (!isFin(u)) throw forbid('عكس حركة محفظة اعتماد مالي — للمالية فقط');
+        const r = W.reverseMovement({ movement_no: decodeURIComponent(p[2]), by: u.username, reason: b.reason || '' });
+        return send(res, 200, { movement_no: r.movement_no, reverses: decodeURIComponent(p[2]), amount: W.r2(r.amount_minor / W.MINOR), voided_invoice_payments: r.voided_invoice_payments || 0 });
+      });
+    })();
+  }
+
   // POST /wallet/transfer — المالك بيوزّع من محفظته على قناة أو عربية
   if (method === 'POST' && p[1] === 'transfer') {
     return (async () => {
