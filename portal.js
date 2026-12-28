@@ -3118,8 +3118,10 @@ async function route(ctx) {
         // ٢٨ ديسمبر ٢٠٢٦ (بند CLIENT-CHEQUE-PAYMENTS صف ٢٦٤٠ «سداد بالشيكات للشركات والأفراد» — عبر main ٥:٣٦م):
         // المنع عن العميل الفرد اتشال. وقرار main ٦:٠١م: **رقم الشيك حقل إجباري** — كود الطلب مش كفاية للمحاسبة.
         // دورة حياة الشيك (تحصيل/إرجاع) مش في البند — مش متعملة هنا.
-        const chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).trim().slice(0, 40);
-        if (method === require('./terms').T.PAY_CHEQUE && chequeNo.length < 2) throw bad('اكتب رقم الشيك — إجباري للسداد بالشيك');
+        // CHEQUE-NO-STRICT (٢٨ ديسمبر ٢٠٢٦ — قرار main): نفس قاعدة transfer-receipts بالحرف —
+        // أرقام ٣ لـ ٢٠ خانة بس (بعد تحويل الأرقام العربية). كان length<2 فبيمرّر «١٢» وحروف.
+        const chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).replace(/[\u0660-\u0669]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+        if (method === require('./terms').T.PAY_CHEQUE && !/^[0-9]{3,20}$/.test(chequeNo)) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة');
         let ref = null; if (b.ref) { const k = String(b.ref); const ok = c.R.offers.some(f => f.code === k && f.client === party.code) || mineOps(c, party.code, kind).some(o => o.code === k); if (!ok) throw nf('الطلب أو الرحلة غير موجودة'); ref = k; }
         { const _bal = Number(party.balance); const _why = String(b.reason || b.over_reason || '').trim();   // 2026-12-08 (بند ٣ مالي): لا تحصيل أكبر من المتبقي بدون سبب مكتوب
           if (Number.isFinite(_bal) && _bal > 0 && amount > _bal + 0.005) {
