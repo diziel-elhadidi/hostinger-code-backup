@@ -21,6 +21,16 @@ const PENDING = 'مستني اعتماد';
 const APPROVED = 'معتمد';
 const REJECTED = 'مرفوض';
 const OTHER = 'غير معروف';
+// أنواع مستندات العميل من `docreq.js` (مصدر واحد للمستندات المعتمدة) + البطاقة.
+function clientKinds() {
+  try {
+    const R = require('./docreq');
+    const out = ['بطاقة الرقم القومي'];
+    for (const k of [R.CLIENT_SERVICE_CONTRACT, R.CREDIT_ACK, R.NDA]) if (k && out.indexOf(k) < 0) out.push(k);
+    out.push(OTHER);
+    return out;
+  } catch (e) { return ['بطاقة الرقم القومي', OTHER]; }
+}
 const EXPIRED = 'منتهية';
 const MAX_BYTES = 8 * 1024 * 1024;   // سقف واضح للمستند — واللي فوقه بيترفض برسالة
 const KINDS = ['رخصة عربية', 'رخصة سواق', 'بطاقة الرقم القومي', 'عقد', 'بوليصة', 'فاتورة', OTHER];
@@ -40,7 +50,13 @@ function target(u, truckCode) {
     if (!c) throw err(403, 'حسابك مش مربوط بسجل سواق — كلّم التشغيل.', 'NOT_A_DRIVER');
     return { entity: 'drivers', code: c, label: c };
   }
-  if (!u || !u.party) throw err(403, 'الرفع متاح للمالك والسواق بس.', 'ROLE_NOT_ALLOWED');
+  // العميل: هدف واحد دايمًا — طرفه هو. مفيش اختيار ومفيش تخمين.
+  if (role === 'portal' || role === 'client') {
+    const pc = String((u && u.party) || '').trim();
+    if (!pc) throw err(403, 'حسابك مش مربوط بطرف في النظام — كلّم التشغيل عشان يظبطوا الحساب. الرفع مقفول لحد ساعتها.', 'NO_PARTY');
+    return { entity: 'parties', code: pc, label: pc };
+  }
+  if (!u || !u.party) throw err(403, 'الرفع متاح للعميل والمالك والسواق بس.', 'ROLE_NOT_ALLOWED');
   const list = trucksOf(u.party);
   if (!list.length) throw err(400, 'مفيش عربية مربوطة بحسابك — كلّم التشغيل.', 'NO_TRUCK');
   if (truckCode) {
@@ -91,7 +107,8 @@ async function upload({ u, body, suggestFn }) {
   if (!buf.length) throw err(400, 'الملف فارغ.', 'FILE_EMPTY');
   if (buf.length > MAX_BYTES) throw err(400, 'الحد الأقصى للمستند ٨ ميجابايت — الملف ده ' + (buf.length / 1048576).toFixed(1) + ' ميجا. صوّر المستند من جديد أو صغّر الصورة.', 'FILE_TOO_BIG');
   const chosen = String(b.kind || '').trim();
-  if (chosen && KINDS.indexOf(chosen) < 0) throw err(400, 'نوع مستند غير معروف: «' + chosen + '». اختار من القايمة.', 'KIND_NOT_ALLOWED');
+  const ALLOWED = t.entity === 'parties' ? clientKinds() : KINDS;
+  if (chosen && ALLOWED.indexOf(chosen) < 0) throw err(400, 'نوع مستند غير معروف: «' + chosen + '». اختار من القايمة.', 'KIND_NOT_ALLOWED');
   const stored = crypto.randomBytes(16).toString('hex') + ext;
   const dir = filesDir();
   fs.mkdirSync(dir, { recursive: true });
@@ -107,7 +124,7 @@ async function upload({ u, body, suggestFn }) {
     .run(t.entity, t.code, kind, name, TYPE_EXT[ext], buf.length, stored, 'رفع من ' + (String(u.role) === 'driver' ? 'تطبيق السواق' : 'تطبيق الشريك'), D.now(), String(u.username || ''), String(u.role) === 'driver' ? 'driver_app' : 'owner_app', sha, PENDING, expiry).lastInsertRowid);
   try { D.audit(String(u.username || ''), 'party_doc_upload', 'attachments', String(id), { entity: t.entity, ref: t.code, suggested: sug ? sug.title : null, suggested_key: sug ? sug.key : null, chosen: chosen || null, kind, auto: false, sha256: sha }); } catch (e) {}
   try { D.bump(); } catch (e) {}
-  return { ok: true, id, entity: t.entity, ref_code: t.code, label: t.label, kind, review: PENDING, suggested_kind: sug ? sug.title : null, suggested_key: sug ? sug.key : null, suggested_expiry: (sug && sug.expiry) || null, expiry, kinds: KINDS, max_mb: 8, sha256: sha, needs_kind_confirm: !chosen, message: chosen ? 'المستند اترفع ومستني اعتماد التشغيل.' : (sug ? 'النوع المقترح: ' + sug.title + ' — أكّده أو غيّره.' : 'مش عارفين نوع المستند — اختار النوع من القايمة.') };
+  return { ok: true, id, entity: t.entity, ref_code: t.code, label: t.label, kind, review: PENDING, suggested_kind: sug ? sug.title : null, suggested_key: sug ? sug.key : null, suggested_expiry: (sug && sug.expiry) || null, expiry, kinds: ALLOWED, max_mb: 8, sha256: sha, needs_kind_confirm: !chosen, message: chosen ? 'المستند اترفع ومستني اعتماد التشغيل.' : (sug ? 'النوع المقترح: ' + sug.title + ' — أكّده أو غيّره.' : 'مش عارفين نوع المستند — اختار النوع من القايمة.') };
 }
 
 // تأكيد/تغيير النوع (المستخدم) — بيتسجل جنب المقترح في التدقيق
@@ -116,7 +133,8 @@ function setKind({ u, id, kind }) {
   if (!mine) throw err(403, 'المستند ده مش على حسابك.', 'NOT_YOURS');
   if (String(a.review || '') !== PENDING) throw err(409, 'المستند اتراجع خلاص — التغيير بأمر من التشغيل.', 'ALREADY_REVIEWED');
   const k = String(kind || '').trim();
-  if (KINDS.indexOf(k) < 0) throw err(400, 'نوع مستند غير معروف: «' + k + '». اختار من القايمة.', 'KIND_NOT_ALLOWED');
+  const ALLOWED = String(a.entity) === 'parties' ? clientKinds() : KINDS;
+  if (ALLOWED.indexOf(k) < 0) throw err(400, 'نوع مستند غير معروف: «' + k + '». اختار من القايمة.', 'KIND_NOT_ALLOWED');
   D.db.prepare('UPDATE attachments SET kind=? WHERE id=?').run(k, a.id);
   try { D.audit(String(u.username || ''), 'party_doc_kind', 'attachments', String(a.id), { before: a.kind, chosen: k }); } catch (e) {}
   try { D.bump(); } catch (e) {}
@@ -129,7 +147,7 @@ function decide({ u, id, ok, reason }) {
   if (REVIEW_ROLES.indexOf(role) < 0) throw err(403, 'اعتماد المستندات للتشغيل بس.', 'ROLE_NOT_ALLOWED');
   const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(Number(id));
   if (!a) throw err(404, 'المستند غير موجود.', 'NOT_FOUND');
-  if (['drivers', 'trucks'].indexOf(String(a.entity)) < 0) throw err(400, 'المستند ده مش من مستندات الأطراف.', 'NOT_PARTY_DOC');
+  if (['drivers', 'trucks', 'parties'].indexOf(String(a.entity)) < 0) throw err(400, 'المستند ده مش من مستندات الأطراف.', 'NOT_PARTY_DOC');
   if (ok === true) {
     const today = D.now().slice(0, 10);
     if (a.expiry && String(a.expiry).slice(0, 10) < today) throw err(409, 'المستند منتهي (انتهى في ' + String(a.expiry).slice(0, 10) + ') — ارفع نسخة سارية قبل الاعتماد.', 'EXPIRED');
@@ -149,7 +167,7 @@ function queue({ u, review }) {
   const role = String((u && u.role) || '');
   if (REVIEW_ROLES.indexOf(role) < 0) throw err(403, 'طابور المستندات للتشغيل بس.', 'ROLE_NOT_ALLOWED');
   const want = String(review || PENDING);
-  const rows = D.db.prepare("SELECT id, entity, ref_code, kind, name, review, review_note, created_at, expiry, created_by FROM attachments WHERE entity IN ('drivers','trucks') AND COALESCE(NULLIF(review,''),?) = ? ORDER BY id DESC LIMIT 200").all(PENDING, want);
+  const rows = D.db.prepare("SELECT id, entity, ref_code, kind, name, review, review_note, created_at, expiry, created_by FROM attachments WHERE entity IN ('drivers','trucks','parties') AND COALESCE(NULLIF(review,''),?) = ? ORDER BY id DESC LIMIT 200").all(PENDING, want);
   const today = D.now().slice(0, 10);
   return {
     ok: true, review: want, count: rows.length,
@@ -179,4 +197,4 @@ function mine({ u, truck }) {
   };
 }
 
-module.exports = { queue, PENDING, APPROVED, REJECTED, EXPIRED, OTHER, MAX_BYTES, KINDS, REVIEW_ROLES, target, suggest, upload, setKind, decide, mine };
+module.exports = { queue, clientKinds, PENDING, APPROVED, REJECTED, EXPIRED, OTHER, MAX_BYTES, KINDS, REVIEW_ROLES, target, suggest, upload, setKind, decide, mine };
