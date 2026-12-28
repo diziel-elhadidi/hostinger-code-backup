@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS invoices (
   total REAL NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'صادرة',
   notes TEXT,
-  is_test INTEGER DEFAULT 1,
+  is_test INTEGER DEFAULT 0,   -- ٢٨ ديسمبر ٢٠٢٦: كان DEFAULT 1 — أي فاتورة بتتكتب من غير is_test صريح كانت بتتوسم اختبار وتختفي من التقارير
   eta_status TEXT DEFAULT 'not_sent',
   eta_uuid TEXT,
   service_code TEXT,
