@@ -190,7 +190,7 @@ function create(input, u) {
   if (method === 'cheque') {
     cheque.no = String(b.cheque_no || reference || '').trim().slice(0, 40);
     cheque.bank = String(b.bank || '').trim().slice(0, 80);
-    if (cheque.no.length < 3) throw err(400, 'رقم الشيك إجباري (٣ حروف على الأقل)');
+    if (!/^[A-Za-z0-9\u0660-\u0669-]{3,20}$/.test(String(cheque.no).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)}))) throw err(400, 'رقم الشيك إجباري (٣ حروف على الأقل)');
     if (cheque.bank.length < 2) throw err(400, 'اسم البنك إجباري للشيك');
     const cd = String(b.cheque_date || receivedAt).slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(cd)) throw err(400, 'تاريخ الشيك غير صحيح');
