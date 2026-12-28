@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:10:40.282Z",
+ "generated_at": "2026-12-28T16:13:44.796Z",
  "files": 81,
- "distinct_arabic_strings": 13692,
- "complete": 11863,
- "split": 1829,
+ "distinct_arabic_strings": 13690,
+ "complete": 11871,
+ "split": 1819,
  "by_kind": {
-  "lead_punct": 395,
-  "trail_space": 1372,
+  "lead_punct": 393,
+  "trail_space": 1364,
   "trail_punct": 62
  },
  "entries": [
@@ -6156,30 +6156,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 11724,
-   "kind": "trail_space",
-   "text": "طلب رقم "
-  },
-  {
-   "file": "public/app.js",
-   "line": 11866,
-   "kind": "trail_space",
-   "text": "تأكيد الموافقة على البوليصة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 11866,
-   "kind": "lead_punct",
-   "text": " (إصدار "
-  },
-  {
-   "file": "public/app.js",
-   "line": 11866,
-   "kind": "lead_punct",
-   "text": ")؟"
-  },
-  {
-   "file": "public/app.js",
    "line": 11908,
    "kind": "lead_punct",
    "text": " (جزء من "
@@ -6189,42 +6165,6 @@
    "line": 11915,
    "kind": "lead_punct",
    "text": ") — عدّل المبلغ."
-  },
-  {
-   "file": "public/app.js",
-   "line": 12055,
-   "kind": "trail_space",
-   "text": "الأدوار المطلوبة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 12056,
-   "kind": "trail_space",
-   "text": "نقلات "
-  },
-  {
-   "file": "public/app.js",
-   "line": 12056,
-   "kind": "trail_space",
-   "text": " • اتسلمت "
-  },
-  {
-   "file": "public/app.js",
-   "line": 12056,
-   "kind": "trail_space",
-   "text": " • شغالة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 12056,
-   "kind": "trail_space",
-   "text": " • محسوب "
-  },
-  {
-   "file": "public/app.js",
-   "line": 12056,
-   "kind": "trail_space",
-   "text": " • باقي "
   },
   {
    "file": "public/app.js",
@@ -6243,12 +6183,6 @@
    "line": 12186,
    "kind": "lead_punct",
    "text": " — ناقصة"
-  },
-  {
-   "file": "public/app.js",
-   "line": 12191,
-   "kind": "trail_space",
-   "text": "مقطورة "
   },
   {
    "file": "public/app.js",
@@ -6315,12 +6249,6 @@
    "line": 12442,
    "kind": "trail_space",
    "text": "لازم تكمل: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 12483,
-   "kind": "trail_space",
-   "text": "آجل "
   },
   {
    "file": "public/app.js",
@@ -6555,6 +6483,12 @@
    "line": 13259,
    "kind": "trail_space",
    "text": "طول الشاحنة "
+  },
+  {
+   "file": "public/app.js",
+   "line": 13274,
+   "kind": "trail_space",
+   "text": "آجل "
   },
   {
    "file": "public/app.js",
@@ -9927,6 +9861,12 @@
    "line": 40,
    "kind": "trail_space",
    "text": "استخدام "
+  },
+  {
+   "file": "public/kpichips.js",
+   "line": 45,
+   "kind": "trail_space",
+   "text": "نقلات "
   },
   {
    "file": "public/kpichips.js",

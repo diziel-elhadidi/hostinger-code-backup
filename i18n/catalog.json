@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93394,
+   "ui": 93402,
    "enum": 1
   },
   "counts": {
-   "total": 18996,
+   "total": 19004,
    "error": 2084,
-   "ui": 16628,
+   "ui": 16636,
    "enum": 148
   }
  },
@@ -95171,6 +95171,46 @@
   "ui.93393": {
    "ar": "نسبة توثيق العربية {p}٪",
    "en": "Truck documentation {p}%",
+   "src": "ui"
+  },
+  "ui.93394": {
+   "ar": "طلب رقم {code}",
+   "en": "Request {code}",
+   "src": "ui"
+  },
+  "ui.93395": {
+   "ar": "تأكيد الموافقة على البوليصة {no} (إصدار {v})؟",
+   "en": "Confirm approval of waybill {no} (version {v})?",
+   "src": "ui"
+  },
+  "ui.93396": {
+   "ar": "الأدوار المطلوبة: {v}",
+   "en": "Required roles: {v}",
+   "src": "ui"
+  },
+  "ui.93397": {
+   "ar": "نقلات {t} • اتسلمت {d} • شغالة {a}",
+   "en": "Trips {t} • delivered {d} • active {a}",
+   "src": "ui"
+  },
+  "ui.93398": {
+   "ar": " • محسوب {i} • باقي {b}",
+   "en": " • invoiced {i} • balance {b}",
+   "src": "ui"
+  },
+  "ui.93399": {
+   "ar": "مقطورة {t}",
+   "en": "Trailer {t}",
+   "src": "ui"
+  },
+  "ui.93400": {
+   "ar": "مقدم {p}٪ والباقي عند التسليم",
+   "en": "{p}% advance, rest on delivery",
+   "src": "ui"
+  },
+  "ui.93401": {
+   "ar": "آجل {n} يوم",
+   "en": "Credit {n} days",
    "src": "ui"
   }
  }
