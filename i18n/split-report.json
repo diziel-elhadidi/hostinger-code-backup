@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:37:49.079Z",
+ "generated_at": "2026-12-28T16:38:25.575Z",
  "files": 81,
- "distinct_arabic_strings": 13674,
- "complete": 11950,
- "split": 1724,
+ "distinct_arabic_strings": 13669,
+ "complete": 11955,
+ "split": 1714,
  "by_kind": {
-  "lead_punct": 385,
-  "trail_space": 1275,
+  "lead_punct": 384,
+  "trail_space": 1266,
   "trail_punct": 64
  },
  "entries": [
@@ -2838,24 +2838,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 6122,
-   "kind": "trail_space",
-   "text": "سجل تعديلات "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6129,
-   "kind": "trail_space",
-   "text": "تعديل بند "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6129,
-   "kind": "trail_space",
-   "text": "بند جديد في: "
-  },
-  {
-   "file": "public/app.js",
    "line": 6142,
    "kind": "trail_space",
    "text": "تسمية مرحلة في: "
@@ -2922,18 +2904,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 6172,
-   "kind": "trail_space",
-   "text": "توثيق: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6195,
-   "kind": "trail_space",
-   "text": "الجزء "
-  },
-  {
-   "file": "public/app.js",
    "line": 6224,
    "kind": "lead_punct",
    "text": " (البند ده بدأ/خلص والأساس لسه ما خلصش)"
@@ -2964,12 +2934,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 6290,
-   "kind": "trail_space",
-   "text": "قسم: "
-  },
-  {
-   "file": "public/app.js",
    "line": 6301,
    "kind": "lead_punct",
    "text": "«متوسط نسب البنود» = متوسط نسبة كل بند كما هي مسجّلة في النظام، فالبند الجاري بياخد نسبة جزئية — عشان كده بيختلف عن «نسبة الإنجاز»."
@@ -2997,36 +2961,6 @@
    "line": 6329,
    "kind": "trail_space",
    "text": "إحنا دلوقتي في مرحلة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6330,
-   "kind": "trail_space",
-   "text": "شغالين على "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6330,
-   "kind": "trail_space",
-   "text": " بند، أهمها: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6331,
-   "kind": "trail_space",
-   "text": "خلصنا "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6331,
-   "kind": "trail_space",
-   "text": " بند من "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6331,
-   "kind": "lead_punct",
-   "text": "، وفاضل "
   },
   {
    "file": "public/app.js",
@@ -3783,6 +3717,12 @@
    "line": 7569,
    "kind": "trail_space",
    "text": "اترفع في المستندات: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 7572,
+   "kind": "trail_space",
+   "text": "قسم: "
   },
   {
    "file": "public/app.js",
