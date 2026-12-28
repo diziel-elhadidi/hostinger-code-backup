@@ -19428,5 +19428,6 @@ window.I18N_EN={
   "مالكش صلاحية قراءة السعر الاسترشادي":"You are not allowed to read the indicative price",
   "تعذر حفظ السعر الاسترشادي":"Could not save the indicative price",
   "سعر استرشادي على طلبك":"An indicative price on your request",
-  "السعر الاسترشادي:":"Indicative price:"
+  "السعر الاسترشادي:":"Indicative price:",
+  "الإيصال ده مسجل عندنا بالفعل ومستني مراجعة المالية — مش محتاج ترفعه تاني":"This receipt is already on file and waiting for finance review - you do not need to upload it again"
 };
