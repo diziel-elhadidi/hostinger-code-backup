@@ -71,11 +71,13 @@ const BODY = {
 
   // ٤) مفتاح الإيقاف
   D.setSetting('pay_terms_accept_mode', 'off');
-  await new Promise((r) => setTimeout(r, 1100));   // كاش الإعدادات ثانية
+  D.bump();   // إبطال كاش الإعدادات فورًا (من غير انتظار) — عشان الفحص مايبقاش معتمد على توقيت
+  await new Promise((r) => setTimeout(r, 200));
   const r3 = await H.call('POST', '/api/portal/requests', { cookie: ck, body: Object.assign({}, BODY, { to_place: 'طنطا', tons: 3, notes: 'بدون موافقة والبوابة مطفية' }) });
   H.ok('٤) البوابة مطفية (off) ⇒ الطلب بيعدي بدون موافقة', r3.status === 200, r3.status + ' · ' + String(r3.body).slice(0, 200));
   D.setSetting('pay_terms_accept_mode', 'enforce');
-  await new Promise((r) => setTimeout(r, 1100));
+  D.bump();
+  await new Promise((r) => setTimeout(r, 200));
   H.ok('٤) رجع enforce ⇒ الحارس شغال تاني', String(PTA.mode()) === 'enforce', PTA.mode());
 
   process.exit(H.done('uj-pay-terms-accept-at-order'));

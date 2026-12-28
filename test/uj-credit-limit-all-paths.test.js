@@ -80,7 +80,8 @@ const audits = (action) => { try { return D.db.prepare('SELECT user, code, detai
 
   // ٣) مسار البوابة/الموبايل: الطلب الآجل بيتوقف لو العميل فوق الحد
   D.setSetting('defaults', Object.assign({}, (D.getSettings() || {}).defaults || {}, { pay_terms: 'آجل بعدد أيام', credit_days: 30 }));
-  await new Promise((r) => setTimeout(r, 1100));
+  D.bump();
+  await new Promise((r) => setTimeout(r, 200));
   for (const k of ['بطاقة الرقم القومي', 'السجل التجاري', 'البطاقة الضريبية']) H.ins('attachments', { entity: 'parties', ref_code: 'CL-Z3', kind: k, name: k + '.pdf', mime: 'application/pdf', size: 1, stored: 'test/' + k + '.pdf', review: 'معتمد', created_at: '2026-12-20', created_by: 'ops' });
   const cuid = H.user('cl-z3', 'portal', { party: 'CL-Z3' });
   const ckz = H.sess(cuid);
