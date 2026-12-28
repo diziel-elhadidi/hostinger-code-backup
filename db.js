@@ -865,7 +865,9 @@ function insert(e, obj, user) {
     // والنتيجة إن عميل حقيقي ممكن يتوسم test ويختفي عن كل قراءة (الفلتر شغال في كل البيئات).
     // بقى **تسجيل بس** — من غير وسم.
     cols.push('is_test');
-    const _tst = obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0);
+    // IS-TEST-TRUTHINESS (٢٨ ديسمبر): العلامة بتوصل نص «0.0» من صف مقروء، و`!!'0.0'` = true
+    // ⇒ كان أي D.insert جاي بالعلامة من صف حقيقي بيتحول ١ (الجذر بتاع كل الفواتير/القيود المتعلّمة غلط).
+    const _tst = obj.is_test != null ? (isTestVal(obj.is_test) ? 1 : 0) : (isTestEnv() ? 1 : 0);
     if (!_tst) {
       try {
         const _byActor = actorIsTest(user);
