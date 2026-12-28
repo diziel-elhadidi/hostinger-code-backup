@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:40:57.737Z",
+ "generated_at": "2026-12-28T16:41:53.518Z",
  "files": 81,
- "distinct_arabic_strings": 13666,
- "complete": 11970,
- "split": 1696,
+ "distinct_arabic_strings": 13664,
+ "complete": 11979,
+ "split": 1685,
  "by_kind": {
-  "lead_punct": 384,
-  "trail_space": 1248,
+  "lead_punct": 383,
+  "trail_space": 1238,
   "trail_punct": 64
  },
  "entries": [
@@ -6384,45 +6384,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 15001,
-   "kind": "trail_space",
-   "text": "صورة الميزان — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 15002,
-   "kind": "trail_space",
-   "text": "أضف "
-  },
-  {
-   "file": "public/app.js",
-   "line": 15066,
-   "kind": "trail_space",
-   "text": "مرفوع: "
-  },
-  {
-   "file": "public/app.js",
    "line": 15070,
    "kind": "trail_space",
    "text": "عربية "
-  },
-  {
-   "file": "public/app.js",
-   "line": 15085,
-   "kind": "trail_space",
-   "text": "صور التحميل: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 15085,
-   "kind": "lead_punct",
-   "text": " — إثبات التحميل متسجل."
-  },
-  {
-   "file": "public/app.js",
-   "line": 15088,
-   "kind": "trail_space",
-   "text": "وقت الوصول لنقطة التحميل: "
   },
   {
    "file": "public/app.js",
@@ -6441,18 +6405,6 @@
    "line": 15126,
    "kind": "trail_space",
    "text": "طوارئ - السائق ${(d.driver && d.driver.name) || ''}${t ? ' - رحلة ' + t.code : ''}: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 15142,
-   "kind": "trail_space",
-   "text": "تقبل الرحلة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 15175,
-   "kind": "trail_space",
-   "text": "مصروف طريق — الرحلة "
   },
   {
    "file": "public/app.js",
@@ -6483,24 +6435,6 @@
    "line": 15353,
    "kind": "lead_punct",
    "text": "+ إضافة سائق"
-  },
-  {
-   "file": "public/app.js",
-   "line": 15363,
-   "kind": "trail_space",
-   "text": "توقف السواق "
-  },
-  {
-   "file": "public/app.js",
-   "line": 15368,
-   "kind": "trail_space",
-   "text": "اتشغل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 15368,
-   "kind": "trail_space",
-   "text": "اتوقف "
   },
   {
    "file": "public/app.js",

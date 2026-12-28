@@ -14998,8 +14998,8 @@ function tripWeighInline(code) {
       const ta = h('input', { type: 'text', inputmode: 'decimal', class: 'numin', placeholder: 'فارغ (طن)', 'aria-label': label + ' — فارغ' });
       const nt = h('input', { type: 'text', inputmode: 'decimal', class: 'numin', placeholder: 'صافي الإيصال (طن)', 'aria-label': label + ' — صافي الإيصال' });
       const un = h('input', { type: 'text', inputmode: 'numeric', class: 'numin', placeholder: 'عدد الوحدات (اختياري)', 'aria-label': label + ' — عدد الوحدات' });
-      const fl = h('input', { type: 'file', accept: 'image/*', capture: 'environment', 'aria-label': 'صورة الميزان — ' + label });
-      const btn = h('button', { class: 'btn sm' }, 'أضف ' + label);
+      const fl = h('input', { type: 'file', accept: 'image/*', capture: 'environment', 'aria-label': trf('صورة الميزان — {v}', { v: label }) });
+      const btn = h('button', { class: 'btn sm' }, trf('أضف {v}', { v: label }));
       btn.onclick = async () => {
         const body = { code, side: key }; const gg = num(g.value), tt = num(ta.value), nn2 = num(nt.value), uu = num(un.value);
         if (gg !== '' || tt !== '') { if (gg === '' || tt === '') { msg.textContent = tr('اكتب القائم والفارغ معاً'); return; } body.gross = +gg; body.tare = +tt; }
@@ -15017,7 +15017,7 @@ function tripWeighInline(code) {
         h('label', { class: 'det-f' }, h('small', {}, 'صافي الإيصال (طن)'), nt),
         h('label', { class: 'det-f' }, h('small', {}, 'عدد الوحدات (اختياري)'), un),
         h('label', { class: 'det-f' }, h('small', {}, 'صورة الميزان'), fl),
-        h('button', { class: 'btn sm', onclick: btn.onclick }, 'أضف ' + label));
+        h('button', { class: 'btn sm', onclick: btn.onclick }, trf('أضف {v}', { v: label })));
     };
     const reqBtn = (t.can && t.can.request) ? h('button', {
       class: 'btn sm gold', disabled: !(t.load_weight != null && t.unload_weight != null),
@@ -15063,7 +15063,7 @@ function drawDriverPod() {
       h('small', { class: 'muted' }, 'الرحلة الحالية'), h('h3', { style: 'margin:6px 0' }, tripTitle(t)),
       h('div', { class: 'muted' }, [t.code, t.plate ? 'شاحنة ' + t.plate : '', t.status].filter(Boolean).join(' • ')),
       h('div', { style: 'margin-top:12px' }, podButton(t)),
-      h('div', { class: 'asst-chk' + (t.pod > 0 ? ' ok' : ' warn') }, t.pod > 0 ? ('مرفوع: ' + t.pod + ' صورة — الإيصال مُسجّل.') : 'لم يُرفع إيصال بعد. صوّر إيصال العميل الموقع وارفعه.'),
+      h('div', { class: 'asst-chk' + (t.pod > 0 ? ' ok' : ' warn') }, t.pod > 0 ? trf('مرفوع: {n} صورة — الإيصال مُسجّل.', { n: t.pod }) : 'لم يُرفع إيصال بعد. صوّر إيصال العميل الموقع وارفعه.'),
       confirmBtn))));
 }
 function drawDriver() {
@@ -15082,10 +15082,10 @@ function drawDriver() {
           (!t.waiting_client && t.custody_required && !custConfirmedNow(t) && ['جاري التنفيذ', 'تم التحميل'].includes(t.status)) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #C8861A' }, h('div', { class: 'asst-chk warn' }, 'هذه الرحلة فيها عهدة. أكّد استلامها قبل التحرك.'), h('button', { class: 'btn big', onclick: () => drvCustAckSheet(t) }, 'أكدت استلام العهدة')) : null,
           (!t.waiting_client && t.custody_required && custConfirmedNow(t)) ? h('div', { class: 'asst-chk ok' }, 'تم تأكيد استلام العهدة.') : null,
           (t.can_load_photo || t.load_photos > 0) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #1f6feb' },
-            h('div', { class: 'asst-chk' + (t.load_photos > 0 ? ' ok' : ' warn') }, t.load_photos > 0 ? ('صور التحميل: ' + t.load_photos + ' — إثبات التحميل متسجل.') : 'لا توجد صورة تحميل بعد. ارفع صورة واحدة على الأقل قبل «في الطريق».'),
+            h('div', { class: 'asst-chk' + (t.load_photos > 0 ? ' ok' : ' warn') }, t.load_photos > 0 ? trf('صور التحميل: {n} — إثبات التحميل متسجل.', { n: t.load_photos }) : 'لا توجد صورة تحميل بعد. ارفع صورة واحدة على الأقل قبل «في الطريق».'),
             loadPhotoButton(t)) : null,
           (['جاري التنفيذ', 'تم التحميل'].includes(t.status)) ? (t.load_arrived_at
-            ? h('div', { class: 'asst-chk ok' }, 'وقت الوصول لنقطة التحميل: ' + String(t.load_arrived_at).slice(0, 16).replace('T', ' '))
+            ? h('div', { class: 'asst-chk ok' }, trf('وقت الوصول لنقطة التحميل: {v}', { v: String(t.load_arrived_at).slice(0, 16).replace('T', ' ') }))
             : h('div', { class: 'panel' }, loadArriveButton(t))) : null,
           (t.status === 'تم التحميل' && !t.load_arrived_at) ? h('small', { class: 'muted' }, 'وقت الوصول غير مسجل — وقت «تم التحميل» (' + (t.load_done_at ? String(t.load_done_at).slice(0, 16).replace('T', ' ') : '—') + ') هو الذي يُحسب بدلًا منه، وترى العمليات أن وقت الوصول غير مسجل.') : null,
           (t.can_pod) ? h('div', { class: 'panel', style: 'border-inline-start:4px solid #C62828' },   // drv-pod-ui: مفيش تسليم من غير إيصال — الزرار في شاشة الرحلة نفسها
@@ -15139,7 +15139,7 @@ function waitingTripsBox(d) {
   const card = (w0) => {
     const accept = h('button', { class: 'btn gold sm' }, 'اقبل الرحلة');
     const reject = h('button', { class: 'btn ghost sm' }, 'ارفض');
-    accept.onclick = async () => { if (!await askConfirm('تقبل الرحلة ' + w0.code + '؟')) return;
+    accept.onclick = async () => { if (!await askConfirm(trf('تقبل الرحلة {code}؟', { code: w0.code }))) return;
       try { await api('driver/ops/' + encodeURIComponent(w0.code) + '/accept', { method: 'POST', body: { ok: true } }); toast('قبلت الرحلة'); driverApp(); } catch (e) { toast(tr(e.message), true); } };
     reject.onclick = async () => { const n = await askText('سبب الرفض (هيوصل للتشغيل):', '', { required: true, ok: 'رفض الرحلة' }); if (n === null) return;
       try { await api('driver/ops/' + encodeURIComponent(w0.code) + '/accept', { method: 'POST', body: { ok: false, note: n } }); toast('اترفضت — التشغيل هيرشح غيرها'); driverApp(); } catch (e) { toast(tr(e.message), true); } };
@@ -15172,7 +15172,7 @@ function roadExpenseBox(d, t) {
         closeModal(); toast('اترفع الإيصال — التشغيل والحسابات شايفينه');
       } catch (e) { go.disabled = false; er.textContent = tr(e.message); }
     };
-    modal('مصروف طريق — الرحلة ' + t.code, h('div', { class: 'field' }, h('label', {}, 'الإيصال (صورة أو PDF)'), file),
+    modal(trf('مصروف طريق — الرحلة {code}', { code: t.code }), h('div', { class: 'field' }, h('label', {}, 'الإيصال (صورة أو PDF)'), file),
       h('div', { class: 'field' }, h('label', {}, 'المبلغ (ج.م)'), amt),
       h('div', { class: 'field' }, h('label', {}, 'ملاحظة'), note), er, [go], 460);
   };
@@ -15318,7 +15318,7 @@ function agChangesPanel(changes, reload) {
     h('p', { class: 'muted', style: 'margin-top:0' }, 'يطلب المالك نقل الشاحنة إلى وكيل آخر، وأنت ترد بذكر السبب. القرار النهائي للإدارة، وتبقى الشاحنة معك حتى الاعتماد.'),
     agTbl(['اللوحة', 'المالك', 'من وكيل ← لوكيل', 'السبب وردّك', 'الحالة', 'التاريخ', ''], changes.map(c => h('tr', {},
       h('td', {}, c.plate || c.truck), h('td', {}, c.owner_name || '—'), h('td', { style: 'white-space:normal' }, (c.from_name || '—') + ' ← ' + (c.to_name || 'بيتحدد بعدين')),
-      h('td', { style: 'white-space:normal;min-width:230px' }, h('div', {}, 'المالك: ' + (c.reason || '—')), c.agent_reason ? h('div', { class: 'muted', style: 'margin-top:2px' }, 'ردك: ' + c.agent_reason) : null),
+      h('td', { style: 'white-space:normal;min-width:230px' }, h('div', {}, trf('المالك: {v}', { v: (c.reason || '—') })), c.agent_reason ? h('div', { class: 'muted', style: 'margin-top:2px' }, 'ردك: ' + c.agent_reason) : null),
       h('td', {}, agBadge2(c.status_label + (c.expired ? ' — المهلة خلصت' : ''), AG_CH_BG[c.status])),
       h('td', {}, fmtDate(c.created_at)),
       h('td', {}, c.can_agent_decide ? agTwo(h('button', { class: 'btn sm', onclick: () => agChangeReply(c.id, 'approve', reload) }, 'موافق'), h('button', { class: 'btn ghost sm', onclick: () => agChangeReply(c.id, 'reject', reload) }, 'رافض')) : null))), 'لا توجد طلبات تغيير وكيل.'));
@@ -15360,12 +15360,12 @@ function agSecPanel(k) {
                 const on = x.status !== 'نشط';
                 let body = { active: on };
                 if (!on) {
-                  if (!await askConfirm('توقف السواق ' + (x.name || x.code) + '؟ هيتسجل باسمك.')) return;
+                  if (!await askConfirm(trf('توقف السواق {who}؟ هيتسجل باسمك.', { who: (x.name || x.code) }))) return;
                   const why = await askText('سبب الإيقاف (مطلوب — بيتسجل في سجل النشاط ويوصل للتشغيل):', '', { required: true, ok: 'أوقف السواق' });
                   if (why === null) return;
                   body = { active: false, reason: why, confirm_open: true };
                 }
-                try { await api('agent/drivers/' + encodeURIComponent(x.code) + '/status', { method: 'POST', body }); toast(on ? 'اتشغل ' + x.name : 'اتوقف ' + x.name); load(); } catch (e) { toast(e.message || 'تعذر التحديث', true); }
+                try { await api('agent/drivers/' + encodeURIComponent(x.code) + '/status', { method: 'POST', body }); toast(on ? trf('اتشغل {name}', { name: x.name }) : trf('اتوقف {name}', { name: x.name })); load(); } catch (e) { toast(e.message || 'تعذر التحديث', true); }
               } }, x.status === 'نشط' ? 'إيقاف' : 'تشغيل'),
               h('button', { class: 'btn sm ghost', onclick: () => agDriverDocs(x, load) }, 'المستندات'))))))
             : h('p', { class: 'muted', style: 'margin:0' }, 'لا يوجد سائقون تحت وكالتك بعد. اضغط «إضافة سائق» أو أرسل رابط التسجيل من قسم «طلبات انضمام».'),
