@@ -12754,7 +12754,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const tons = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal' });
   const trucks = h('input', { type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: '—' });
   const maxLoad = h('input', { type: 'number', min: 0, step: 'any', inputmode: 'decimal' });
-  const tripDays = h('input', { type: 'number', min: 1, step: 1, inputmode: 'numeric', placeholder: 'مثال: 2' });   // 2026-12-06 (تليجرام 67385248): مدة الرحلة
+  // 2026-12-06 (تليجرام 67385248): مدة الرحلة — الحقل نفسه بقى في فورم التشغيل (UI-127، ٢٨ ديسمبر ٢٠٢٦)
   const detLoad = sel(['نعم', 'لا'], '— اختار —'), detUnload = sel(['نعم', 'لا'], '— اختار —');
   let priceState = 'needs_quotes', priceHint = null, hintTried = false, priceRange = null;   // UI-125: الافتراضي «أطلب تسعير» مش «اكتب سعرك»   // UI-011: النطاق لما spread>0
   const counterIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'اكتب السعر الذي تقترحه', style: 'margin-top:8px' });
@@ -13309,7 +13309,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       payBlock),
     h('div', { class: 'dz-sec-h' }, '15. العطلة'),
     h('div', { class: 'grid' },
-      fld('trip_days', 'مدة الرحلة المتوقعة (أيام)', tripDays, false, 'عدد الأيام من التحميل إلى التفريغ. اتركها فارغة إن لم يكن معروفًا.'),
+      // UI-127 (٢٨ ديسمبر ٢٠٢٦ — قرار الأب): «مدة الرحلة» خرجت من فورم العميل — العميل مش اللي يعرف النقلة بتاخد كام يوم.
+      // مكانها فورم التشغيل (quoteHere). الحقل هنا مش موجود، وطلبها بيتبعت من reqOpsPayload لو اتحددت هناك.
       fld('det_load_yn', 'حسبة عطلة التحميل *', detLoad, false, 'لو «نعم»: انتظار الشاحنة في التحميل يُحسب بعد أيام السماح.'),
       fld('det_unload_yn', 'حسبة عطلة التفريغ *', detUnload, false, 'لو «نعم»: انتظار الشاحنة في التفريغ يُحسب بعد أيام السماح.')),
     h('div', { class: 'dz-sec-h' }, '16. التصاريح والتفويضات والمصانع'),
@@ -13464,7 +13465,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!ptCode()) miss.push('ميعاد الدفع'); else if (!payOk()) miss.push(ptCode() === 'advance' ? 'نسبة المقدم (من 1 لـ99)' : 'عدد أيام الآجل');
       if (!w.det_load_yn.value) miss.push('حسبة عطلة التحميل');
       if (!w.det_unload_yn.value) miss.push('حسبة عطلة التفريغ');
-      const tdv = String(w.trip_days.value || '').trim(); if (tdv && !(+tdv > 0)) miss.push('مدة الرحلة (أيام)');
       if (papersReq() && !w.unload_papers.value) miss.push('البوليصة: إزاي تتسلم؟');
       if (!priceState) miss.push('ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من الموردين)');
       if (priceState === 'counter' && !(+counterIn.value > 0)) miss.push('السعر المقترح');
@@ -13517,7 +13517,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     {   // 2026-12-06 (تليجرام 67385248): حسبة عطلة التحميل/التفريغ بتتخزن في بند العطلة (det_on)
       const dl = w.det_load_yn.value === 'نعم', du = w.det_unload_yn.value === 'نعم';
       if (dl || du) b.det_on = dl && du ? 'التحميل والتعتيق' : (dl ? 'التحميل فقط' : 'التعتيق فقط');
-      const tdv = String(w.trip_days.value || '').trim(); if (tdv) b.trip_days = +tdv;
+      // مدة الرحلة بقت من حقول التشغيل — reqOpsPayload بيبعتها لو موجودة
     }
     if (priceState) b.pricing_state = priceState;
     if (priceState === 'counter') b.counter_price = +counterIn.value;
