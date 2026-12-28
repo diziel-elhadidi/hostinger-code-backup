@@ -18912,5 +18912,15 @@ window.I18N_EN={
   "الجزء {p}: {name}":"Part {p}: {name}",
   "قسم: {v}":"Department: {v}",
   "شغالين على {n} بند، أهمها: {list}":"Working on {n} items, top: {list}",
-  "خلصنا {d} بند من {t}، وفاضل {w} جاري و{n} جاي و{df} مؤجل.":"Finished {d} of {t} items; {w} in progress, {n} next, {df} deferred."
+  "خلصنا {d} بند من {t}، وفاضل {w} جاري و{n} جاي و{df} مؤجل.":"Finished {d} of {t} items; {w} in progress, {n} next, {df} deferred.",
+  "وصلت لآخر {t}":"Reached the end of {t}",
+  "معروض {s} من {t}":"Showing {s} of {t}",
+  "إضافة في عمود {v}":"Add in column {v}",
+  "المكتمل {d} من {t}":"Completed {d} of {t}",
+  " · معروض {s}":" · showing {s}",
+  "حالات مش ليها عمود في البورد: {v}":"Statuses with no board column: {v}",
+  "مجموع الأعمدة {a} لا يساوي الصفوف المعروضة {b}":"Column total {a} does not match displayed rows {b}",
+  "تعديل المشروع — {name}":"Edit project — {name}",
+  "سُجّل الدليل على {code}":"Proof recorded on {code}",
+  "معروض {s} من {t} فاتورة • إجمالي المعروض {sum}":"Showing {s} of {t} invoices • shown total {sum}"
 };
