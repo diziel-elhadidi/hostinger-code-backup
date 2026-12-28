@@ -2860,8 +2860,10 @@ async function route(ctx) {
         const amount = Number(String(b.amount ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '')); if (!(amount > 0 && amount < 1e9)) throw bad('اكتب المبلغ الذي حوّلته');
         const METHODS = ['تحويل بنكي', 'إنستاباي', 'محفظة إلكترونية', 'نقدي', 'شيك']; const method = METHODS.includes(b.method) ? b.method : null; if (!method) throw bad('اختار طريقة الدفع');
         // ٢٨ ديسمبر ٢٠٢٦ (بند CLIENT-CHEQUE-PAYMENTS صف ٢٦٤٠ «سداد بالشيكات للشركات والأفراد» — عبر main ٥:٣٦م):
-        // المنع عن العميل الفرد اتشال. طريقة الشيك نفسها والمرجع الإجباري زي ما هما (paymentreceipts: NEEDS_REF).
+        // المنع عن العميل الفرد اتشال. وقرار main ٦:٠١م: **رقم الشيك حقل إجباري** — كود الطلب مش كفاية للمحاسبة.
         // دورة حياة الشيك (تحصيل/إرجاع) مش في البند — مش متعملة هنا.
+        const chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).trim().slice(0, 40);
+        if (method === require('./terms').T.PAY_CHEQUE && chequeNo.length < 2) throw bad('اكتب رقم الشيك — إجباري للسداد بالشيك');
         let ref = null; if (b.ref) { const k = String(b.ref); const ok = c.R.offers.some(f => f.code === k && f.client === party.code) || mineOps(c, party.code, kind).some(o => o.code === k); if (!ok) throw nf('الطلب أو الرحلة غير موجودة'); ref = k; }
         { const _bal = Number(party.balance); const _why = String(b.reason || b.over_reason || '').trim();   // 2026-12-08 (بند ٣ مالي): لا تحصيل أكبر من المتبقي بدون سبب مكتوب
           if (Number.isFinite(_bal) && _bal > 0 && amount > _bal + 0.005) {
@@ -2875,7 +2877,7 @@ async function route(ctx) {
         const _prvP = _IDMp.prior(u.id, 'portal/payment', _ikp);
         if (_prvP) return send(res, 200, _IDMp.replay(_prvP)), true;
         const EX = require('./extras'); const fl = EX.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']); const note = String(b.note || '').trim().slice(0, 200);
-        const text = `المبلغ ${amount} ج.م • ${method}${ref ? ' • ' + ref : ''}${note ? ' • ' + note : ''}`;
+        const text = `المبلغ ${amount} ج.م • ${method}${chequeNo ? ' • شيك رقم ' + chequeNo : ''}${ref ? ' • ' + ref : ''}${note ? ' • ' + note : ''}`;
         // موجة ١: نفس مفتاح التكرار = مرفق واحد وليس اثنين
         const id = D.tx(() => _IDMp.once(_ikp, 'portal/payment', () => { const r = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('parties', party.code, PAY_KIND, fl.name, fl.mime, fl.size, fl.stored, text, D.now(), u.username); D.audit(u.username, 'attach', 'parties', party.code, { name: fl.name, kind: PAY_KIND, amount, method, ref: ref || undefined }); return Number(r.lastInsertRowid); })); D.bump();
         _IDMp.save(u.id, 'portal/payment', _ikp, { ok: true, id });

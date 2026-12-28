@@ -25,22 +25,25 @@ const cntBefore = cnt();
 
 (async () => {
   // (١) شيك برقم مرجع ⇒ يعدي
-  const r1 = await pay({ amount: 5000, method: 'شيك', ref: 'REQ-CHQ-1' });
+  const r1 = await pay({ amount: 5000, method: 'شيك', cheque_no: 'CHQ-9001', ref: 'REQ-CHQ-1' });
   ok(r1.status === 200, '(١) عميل فرد + شيك برقم مرجع ⇒ الطلب عدّى (200)', { status: r1.status, body: String(r1.body || '').slice(0, 220) });
   ok(String(r1.body || '').indexOf('غير متاح للعميل الفرد') < 0, '(١) مفيش رسالة المنع القديمة', String(r1.body || '').slice(0, 200));
 
-  // (٢) شيك من غير رقم مرجع — **مقيس: بيعدّي**. مسار البوابة مابيفرضش مرجع للشيك،
-  // والمرجع الإجباري موجود في paymentreceipts بس (NEEDS_REF). ده فجوة مفتوحة محتاجة قرار main:
-  // «المرجع» هنا = كود الطلب/الرحلة (اللي المسار بيربطه) ولا رقم الشيك؟ التيست بيثبّت السلوك الحالي مش أكتر.
+  // (٢) شيك من غير رقم شيك ⇒ يترفض (قرار main ٢٨ ديسمبر ٦:٠١م: رقم الشيك إجباري)
   const r2 = await pay({ amount: 5000, method: 'شيك' });
-  ok(r2.status === 200, '(٢) [سلوك حالي] شيك بدون مرجع من البوابة بيعدّي — فجوة مفتوحة', { status: r2.status, body: String(r2.body || '').slice(0, 200) });
+  ok(r2.status === 400 && /رقم الشيك/.test(String(r2.body || '')), '(٢) شيك بدون رقم شيك مرفوض (٤٠٠ برسالة واضحة)', { status: r2.status, body: String(r2.body || '').slice(0, 220) });
+  // (٢-ب) شيك برقم شيك ⇒ يعدّي والرقم بيتخزن مع الإيصال
+  const r2b = await pay({ amount: 5000, method: 'شيك', cheque_no: 'CHQ-778899', ref: 'REQ-CHQ-1' });
+  ok(r2b.status === 200, '(٢-ب) شيك برقم شيك ⇒ ٢٠٠', { status: r2b.status, body: String(r2b.body || '').slice(0, 200) });
+  const att = D.db.prepare("SELECT note FROM attachments WHERE ref_code='CHQ-IND' ORDER BY id DESC LIMIT 1").get() || {};
+  ok(/CHQ-778899/.test(String(att.note || '')), '(٢-ب) رقم الشيك متخزّن مع الإيصال', att.note);
 
   // (٣) التحويل البنكي لسه شغال للفرد (مفيش كسر في المسار)
   const r3 = await pay({ amount: 1000, method: 'تحويل بنكي', ref: 'REQ-CHQ-1' });
-  ok(r3.status === 200, '(٣) تحويل بنكي لسه شغال (200)', { status: r3.status, body: String(r3.body || '').slice(0, 200) });
+  ok(r3.status === 200, '(٣) تحويل بنكي بدون cheque_no لسه شغال (200)', { status: r3.status, body: String(r3.body || '').slice(0, 200) });
 
   console.log('INFO إيصالات العميل قبل/بعد: ' + cntBefore + ' → ' + cnt());
   console.log('\n' + (fails ? '✗ فشل ' + fails : 'PORTAL-CHEQUE-INDIVIDUAL: كل الفحوص نجحت'));
-  H.done(null, { pass: 5 - fails });
+  H.done(null, { pass: 7 - fails });
   process.exit(fails ? 1 : 0);
 })();
