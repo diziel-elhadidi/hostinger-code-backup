@@ -18808,5 +18808,13 @@ window.I18N_EN={
   "طريقتك الحالية: {v}":"Your current method: {v}",
   "ينتهي {d}":"Ends {d}",
   "المكان: {v}":"Place: {v}",
-  "نسبة توثيق العربية {p}٪":"Truck documentation {p}%"
+  "نسبة توثيق العربية {p}٪":"Truck documentation {p}%",
+  "طلب رقم {code}":"Request {code}",
+  "تأكيد الموافقة على البوليصة {no} (إصدار {v})؟":"Confirm approval of waybill {no} (version {v})?",
+  "الأدوار المطلوبة: {v}":"Required roles: {v}",
+  "نقلات {t} • اتسلمت {d} • شغالة {a}":"Trips {t} • delivered {d} • active {a}",
+  " • محسوب {i} • باقي {b}":" • invoiced {i} • balance {b}",
+  "مقطورة {t}":"Trailer {t}",
+  "مقدم {p}٪ والباقي عند التسليم":"{p}% advance, rest on delivery",
+  "آجل {n} يوم":"Credit {n} days"
 };
