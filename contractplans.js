@@ -1,0 +1,249 @@
+'use strict';
+// ============================================================================
+// contractplans.js — خطط النقل المتعاقد عليها (بنود العميل)
+//   2657 كيان الخطة   · 2658 الاعتماد (مسودة ← معتمدة ← شغالة)
+//   2659 توليد الطلبات بالسعر المتفق · 2660 عدّاد الكمية
+//   2661 مطابقة السداد · 2662 إصدار جديد · 2664 إيقاف مؤقت واستئناف
+// ----------------------------------------------------------------------------
+// الفرق عن transportplans.js: transportplans وصفة خط (من/إلى + بضاعة + تكرار) بتتسعّر
+// من محرك التسعير وبتتحول لطلب واحد. اللي هنا **عقد كمية**: العميل متفق على كمية
+// إجمالية (نقلات أو طن) بسعر متفق عليه، مع مقاول وجدول سداد وجدول زمني، والطلبات
+// بتتولد منها بنفس السعر المتفق — من غير أي تسعير جديد ومن غير أي سعر في الإدخال.
+//
+// الموديول مستقل: كل التبعيات بتتحقن (db / now / audit / settings / insertOffer / canApprove)
+// عشان الاختبارات تشتغل من غير سيرفر ومن غير قاعدة حقيقية (نفس نمط transportplans.js).
+//
+// الراوتات: /api/portal/contract-plans/* — بتتسجل في portal.js بسطر واحد (serve).
+// ============================================================================
+
+const STATUS = { DRAFT: 'مسودة', APPROVED: 'معتمدة', ACTIVE: 'شغالة', CLOSED: 'مقفلة', CANCELLED: 'ملغاة' };
+const UNITS = ['نقلة', 'طن'];
+// نفس قايمة meta.js payment_methods — القيمة الافتراضية، والإعدادات بتغلبها
+const DEFAULT_METHODS = ['نقدي', 'تحويل بنكي', 'إنستاباي', 'محفظة إلكترونية', 'فودافون كاش', 'شيك', 'مقاصة'];
+const TOL = 0.5;          // تسامح مقارنة المبالغ (جنيه) والكميات
+
+const r2 = (x) => Math.round((Number(x || 0) + Number.EPSILON) * 100) / 100;
+const txt = (v) => String(v == null ? '' : v).trim();
+const isoDay = (d) => String(d || '').slice(0, 10);
+const isDay = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ''));
+
+function create(opts) {
+  const o = opts || {};
+  const db = o.db;
+  if (!db) throw new Error('contractplans: db مطلوب');
+  const now = typeof o.now === 'function' ? o.now : () => new Date().toISOString();
+  const audit = typeof o.audit === 'function' ? o.audit : () => {};
+  const settingsOf = typeof o.settings === 'function' ? o.settings : () => ({});
+  const insertOffer = typeof o.insertOffer === 'function' ? o.insertOffer : null;
+  const canApprove = typeof o.canApprove === 'function' ? o.canApprove : null;
+
+  const fail = (status, message, code) => { const e = new Error(message); e.status = status; if (code) e.code = code; return e; };
+
+  // ---------- الجداول ----------
+  function ensure() {
+    db.exec(`CREATE TABLE IF NOT EXISTS contract_plans (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      party_code TEXT NOT NULL,
+      name TEXT,
+      contractor TEXT,
+      from_place TEXT NOT NULL, to_place TEXT NOT NULL,
+      cargo TEXT, truck_type TEXT NOT NULL,
+      total_qty REAL NOT NULL, qty_unit TEXT NOT NULL DEFAULT 'نقلة',
+      agreed_price REAL NOT NULL, price_unit TEXT, cur TEXT NOT NULL DEFAULT 'EGP',
+      start_date TEXT, end_date TEXT,
+      status TEXT NOT NULL DEFAULT 'مسودة',
+      version INTEGER NOT NULL DEFAULT 1,
+      paused INTEGER NOT NULL DEFAULT 0, pause_reason TEXT, paused_at TEXT,
+      approved_by TEXT, approved_at TEXT, started_at TEXT,
+      notes TEXT,
+      created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS ix_cp_party ON contract_plans(party_code, status)');
+    db.exec('CREATE INDEX IF NOT EXISTS ix_cp_status ON contract_plans(status, paused)');
+
+    db.exec(`CREATE TABLE IF NOT EXISTS contract_plan_schedule (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL,
+      seq INTEGER NOT NULL,
+      due_date TEXT NOT NULL,
+      amount REAL NOT NULL,
+      method TEXT,
+      note TEXT,
+      paid REAL NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS ix_cps_plan ON contract_plan_schedule(plan_id, seq)');
+
+    // الأعمدة اللي اتضافت بعد أول نسخة من الجدول: CREATE TABLE IF NOT EXISTS مبيكملش
+    // جدول موجود، فأي عمود جديد على نسخة قديمة بيتضاف بـALTER (نفس درس UJ-PLAN-20).
+    const want = [
+      ['name', 'TEXT'], ['contractor', 'TEXT'], ['cargo', 'TEXT'],
+      ['price_unit', 'TEXT'], ['cur', "TEXT NOT NULL DEFAULT 'EGP'"],
+      ['start_date', 'TEXT'], ['end_date', 'TEXT'],
+      ['version', 'INTEGER NOT NULL DEFAULT 1'],
+      ['paused', 'INTEGER NOT NULL DEFAULT 0'], ['pause_reason', 'TEXT'], ['paused_at', 'TEXT'],
+      ['approved_by', 'TEXT'], ['approved_at', 'TEXT'], ['started_at', 'TEXT'], ['notes', 'TEXT'],
+    ];
+    try {
+      const have = new Set(db.prepare("SELECT name FROM pragma_table_info('contract_plans')").all().map((r) => r.name));
+      const added = [];
+      for (const pair of want) if (!have.has(pair[0])) { db.exec('ALTER TABLE contract_plans ADD COLUMN ' + pair[0] + ' ' + pair[1]); added.push(pair[0]); }
+      if (added.length) { try { audit('system', 'contract_plans_alter', 'contract_plans', null, { added }); } catch (e) { /* التدقيق اختياري */ } }
+    } catch (e) { /* الجدول اتولد كامل دلوقتي */ }
+  }
+
+  // ---------- قوايم ----------
+  function methods() {
+    const S = settingsOf() || {};
+    const v = S.payment_methods;
+    return Array.isArray(v) && v.length ? v.map(String) : DEFAULT_METHODS.slice();
+  }
+
+  function lists() {
+    return { units: UNITS.slice(), methods: methods(), status: [STATUS.DRAFT, STATUS.APPROVED, STATUS.ACTIVE, STATUS.CLOSED, STATUS.CANCELLED] };
+  }
+
+  // ---------- التحقق ----------
+  function contractorOf(code) {
+    const c = txt(code);
+    if (!c) return null;
+    let row = null;
+    try { row = db.prepare('SELECT code, type FROM parties WHERE code=?').get(c); } catch (e) { row = null; }
+    if (!row) throw fail(400, 'المقاول «' + c + '» مش موجود في الأطراف');
+    if (!txt(row.type)) throw fail(400, 'المقاول «' + c + '» نوعه فاضي — حدّد نوع الطرف الأول');
+    return c;
+  }
+
+  function normSchedule(planId, list, totalValue, at) {
+    const arr = Array.isArray(list) ? list : [];
+    if (!arr.length) return [];
+    const ms = methods();
+    const rows = arr.map((x, i) => {
+      const due = isoDay(x && x.due_date);
+      if (!isDay(due)) throw fail(400, 'موعد السداد رقم ' + (i + 1) + ' تاريخه مش سليم (YYYY-MM-DD)');
+      const amount = Number(x && x.amount);
+      if (!(amount > 0)) throw fail(400, 'مبلغ السداد رقم ' + (i + 1) + ' لازم يكون أكبر من صفر');
+      const method = txt(x && x.method);
+      if (!method) throw fail(400, 'طريقة السداد رقم ' + (i + 1) + ' مطلوبة');
+      if (!ms.includes(method)) throw fail(400, 'طريقة السداد «' + method + '» مش من القايمة (' + ms.join(' · ') + ')');
+      return { due_date: due, amount: r2(amount), method, note: txt(x && x.note) || null };
+    }).sort((a, b) => (a.due_date < b.due_date ? -1 : a.due_date > b.due_date ? 1 : 0));
+    const sum = r2(rows.reduce((s, r) => s + r.amount, 0));
+    if (Math.abs(sum - totalValue) > TOL) {
+      throw fail(400, 'مجموع جدول السداد ' + sum + ' مش مطابق لقيمة الخطة ' + totalValue + ' — لازم يتساووا');
+    }
+    rows.forEach((r, i) => {
+      db.prepare('INSERT INTO contract_plan_schedule (plan_id,seq,due_date,amount,method,note,paid,created_at) VALUES (?,?,?,?,?,?,0,?)')
+        .run(planId, i + 1, r.due_date, r.amount, r.method, r.note, at);
+    });
+    return rows.length;
+  }
+
+  function scheduleOf(planId) {
+    return db.prepare('SELECT * FROM contract_plan_schedule WHERE plan_id=? ORDER BY seq').all(planId)
+      .map((r) => ({ id: r.id, seq: r.seq, due_date: r.due_date, amount: r2(r.amount), method: r.method, note: r.note, paid: r2(r.paid) }));
+  }
+
+  function rowOf(party, id) {
+    const r = db.prepare('SELECT * FROM contract_plans WHERE id=? AND party_code=?').get(Number(id) || 0, String(party));
+    return r || null;
+  }
+
+  function view(r) {
+    if (!r) return null;
+    const v = Object.assign({}, r);
+    v.total_qty = r2(r.total_qty);
+    v.agreed_price = r2(r.agreed_price);
+    v.qty_unit = r.qty_unit || UNITS[0];
+    v.price_unit = r.price_unit || v.qty_unit;
+    v.total_value = r2(Number(r.total_qty) * Number(r.agreed_price));
+    v.paused = !!r.paused;
+    v.version = Number(r.version) || 1;
+    v.schedule = scheduleOf(r.id);
+    v.paid_total = r2(v.schedule.reduce((s, x) => s + x.paid, 0));
+    return v;
+  }
+
+  function list(party, filter) {
+    const f = filter || {};
+    let sql = 'SELECT * FROM contract_plans WHERE party_code=?';
+    const args = [String(party)];
+    if (f.status) { sql += ' AND status=?'; args.push(String(f.status)); }
+    sql += ' ORDER BY id DESC LIMIT 200';
+    return db.prepare(sql).all(...args).map((r) => {
+      const v = view(r);
+      return { id: v.id, name: v.name, from_place: v.from_place, to_place: v.to_place, truck_type: v.truck_type, contractor: v.contractor,
+        total_qty: v.total_qty, qty_unit: v.qty_unit, agreed_price: v.agreed_price, cur: v.cur, total_value: v.total_value,
+        start_date: v.start_date, end_date: v.end_date, status: v.status, version: v.version, paused: v.paused, paid_total: v.paid_total };
+    });
+  }
+
+  // ---------- 2657: كيان الخطة ----------
+  function createPlan(party, input, by) {
+    const b = input || {};
+    const pcode = txt(party);
+    if (!pcode) throw fail(400, 'الخطة لازم تكون على طرف');
+    const from = txt(b.from_place), to = txt(b.to_place);
+    if (!from || !to) throw fail(400, 'مكان التحميل ومكان التفريغ مطلوبين');
+    if (from === to) throw fail(400, 'مكان التحميل ومكان التفريغ ماينفعش يكونوا نفس المكان');
+    const truck = txt(b.truck_type);
+    if (!truck) throw fail(400, 'نوع العربية مطلوب في الخطة');
+    const qty = Number(b.total_qty);
+    if (!(qty > 0)) throw fail(400, 'الكمية الإجمالية لازم تكون أكبر من صفر');
+    const unit = txt(b.qty_unit) || UNITS[0];
+    if (!UNITS.includes(unit)) throw fail(400, 'وحدة الكمية «' + unit + '» مش معروفة (نقلة / طن)');
+    const price = Number(b.agreed_price);
+    if (!(price > 0)) throw fail(400, 'السعر المتفق عليه لازم يكون أكبر من صفر');
+    const priceUnit = txt(b.price_unit) || unit;
+    if (!UNITS.includes(priceUnit)) throw fail(400, 'وحدة السعر «' + priceUnit + '» مش معروفة (نقلة / طن)');
+    const cur = txt(b.cur) || 'EGP';
+    const start = isoDay(b.start_date), end = isoDay(b.end_date);
+    if (start && !isDay(start)) throw fail(400, 'تاريخ بداية الخطة مش سليم');
+    if (end && !isDay(end)) throw fail(400, 'تاريخ نهاية الخطة مش سليم');
+    if (start && end && end < start) throw fail(400, 'نهاية الخطة قبل بدايتها');
+    const contractor = contractorOf(b.contractor);
+    if (contractor && contractor === pcode) throw fail(400, 'العميل نفسه ماينفعش يكون المقاول');
+
+    const at = now();
+    const info = db.prepare(`INSERT INTO contract_plans
+      (party_code,name,contractor,from_place,to_place,cargo,truck_type,total_qty,qty_unit,agreed_price,price_unit,cur,
+       start_date,end_date,status,version,paused,notes,created_by,created_at,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?)`)
+      .run(pcode, txt(b.name) || null, contractor, from, to, txt(b.cargo) || null, truck,
+        r2(qty), unit, r2(price), priceUnit, cur, start || null, end || null,
+        STATUS.DRAFT, 1, txt(b.notes) || null, by || null, at, at);
+    const id = Number(info.lastInsertRowid);
+    const totalValue = r2(r2(qty) * r2(price));
+    normSchedule(id, b.schedule, totalValue, at);
+    audit(by || null, 'contract_plan_create', 'contract_plans', String(id), { total_qty: r2(qty), unit, price: r2(price), contractor });
+    return view(rowOf(pcode, id));
+  }
+
+  return {
+    ensure, lists, methods,
+    create: createPlan, view, list, rowOf, scheduleOf,
+    STATUS, UNITS, DEFAULT_METHODS,
+  };
+}
+
+// نسخة النظام الحقيقي — بتتبني أول استخدام (portal.js بيناديها)
+let _real = null;
+function real() {
+  if (_real) return _real;
+  const D = require('./db');
+  _real = create({
+    db: D.db,
+    now: () => D.now(),
+    audit: (by, action, entity, id, detail) => { try { D.audit(by, action, entity, id, detail); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'contractplans.js:audit' }); } catch (x) {} } },
+    settings: () => D.getSettings(),
+    insertOffer: (row, by) => D.insert('offers', row, by),
+  });
+  return _real;
+}
+
+module.exports = {
+  create,
+  get: () => real(),
+  ensure: () => real().ensure(),
+  STATUS, UNITS, DEFAULT_METHODS,
+};
