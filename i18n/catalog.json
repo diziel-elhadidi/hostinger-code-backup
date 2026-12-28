@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93430,
+   "ui": 93435,
    "enum": 1
   },
   "counts": {
-   "total": 19032,
+   "total": 19037,
    "error": 2084,
-   "ui": 16664,
+   "ui": 16669,
    "enum": 148
   }
  },
@@ -95351,6 +95351,31 @@
   "ui.93429": {
    "ar": "حد الإرسال النهاردة: {sent} من {cap} ({pct}%) — فاضل {left}",
    "en": "Today's send limit: {sent} of {cap} ({pct}%) — {left} left",
+   "src": "ui"
+  },
+  "ui.93430": {
+   "ar": "تفويض مدير للعربية {code}",
+   "en": "Delegate a manager for truck {code}",
+   "src": "ui"
+  },
+  "ui.93431": {
+   "ar": "المالكون: {v}",
+   "en": "Owners: {v}",
+   "src": "ui"
+  },
+  "ui.93432": {
+   "ar": "السائقون: {v}",
+   "en": "Drivers: {v}",
+   "src": "ui"
+  },
+  "ui.93433": {
+   "ar": "من 5 • {n} تقييم",
+   "en": "out of 5 • {n} ratings",
+   "src": "ui"
+  },
+  "ui.93434": {
+   "ar": "عندك {n} رحلات مستنية تقييمك",
+   "en": "You have {n} trips waiting for your rating",
    "src": "ui"
   }
  }

@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:19:39.283Z",
+ "generated_at": "2026-12-28T16:20:51.059Z",
  "files": 81,
- "distinct_arabic_strings": 13690,
- "complete": 11896,
- "split": 1794,
+ "distinct_arabic_strings": 13688,
+ "complete": 11899,
+ "split": 1789,
  "by_kind": {
   "lead_punct": 390,
-  "trail_space": 1341,
+  "trail_space": 1336,
   "trail_punct": 63
  },
  "entries": [
@@ -4818,24 +4818,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 9013,
-   "kind": "trail_space",
-   "text": "تفويض مدير للعربية "
-  },
-  {
-   "file": "public/app.js",
-   "line": 9016,
-   "kind": "trail_space",
-   "text": "المالكون: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 9018,
-   "kind": "trail_space",
-   "text": "السائقون: "
-  },
-  {
-   "file": "public/app.js",
    "line": 9019,
    "kind": "trail_space",
    "text": "مدير الرحلات: "
@@ -4845,18 +4827,6 @@
    "line": 9020,
    "kind": "trail_space",
    "text": "مدير المدفوعات: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 9075,
-   "kind": "trail_space",
-   "text": "من 5 • "
-  },
-  {
-   "file": "public/app.js",
-   "line": 9088,
-   "kind": "trail_space",
-   "text": "عندك "
   },
   {
    "file": "public/app.js",

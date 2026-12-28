@@ -18844,5 +18844,10 @@ window.I18N_EN={
   " • {d}":" • {d}",
   "فشل: {st}":"Failed: {st}",
   "فشل حفظ الرقم: {st}":"Could not save the number: {st}",
-  "حد الإرسال النهاردة: {sent} من {cap} ({pct}%) — فاضل {left}":"Today's send limit: {sent} of {cap} ({pct}%) — {left} left"
+  "حد الإرسال النهاردة: {sent} من {cap} ({pct}%) — فاضل {left}":"Today's send limit: {sent} of {cap} ({pct}%) — {left} left",
+  "تفويض مدير للعربية {code}":"Delegate a manager for truck {code}",
+  "المالكون: {v}":"Owners: {v}",
+  "السائقون: {v}":"Drivers: {v}",
+  "من 5 • {n} تقييم":"out of 5 • {n} ratings",
+  "عندك {n} رحلات مستنية تقييمك":"You have {n} trips waiting for your rating"
 };

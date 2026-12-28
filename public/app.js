@@ -9010,12 +9010,12 @@ async function pageLinks(main) {
         h('div', { class: 'bar', style: 'justify-content:space-between' },
           h('b', { dir: 'ltr' }, code + (t.head_plate ? ' · ' + t.head_plate : '')),
           h('div', { class: 'chips' },
-            h('button', { class: 'btn ghost sm', onclick: async () => { const p = await askParty('تفويض مدير للعربية ' + code); if (!p) return; const sc = (await askText('النطاق: trips أو payments أو both', 'both', {})) || 'both'; act('links/managers/grant', { truck: code, manager_party: p.trim(), scope: sc.trim() }, 'اتفوّض'); } }, 'فوّض مدير'),
+            h('button', { class: 'btn ghost sm', onclick: async () => { const p = await askParty(trf('تفويض مدير للعربية {code}', { code })); if (!p) return; const sc = (await askText('النطاق: trips أو payments أو both', 'both', {})) || 'both'; act('links/managers/grant', { truck: code, manager_party: p.trim(), scope: sc.trim() }, 'اتفوّض'); } }, 'فوّض مدير'),
             h('button', { class: 'btn ghost sm', onclick: async () => { const p = await askText('كود الوكيل الجديد:', '', {}); if (!p) return; act('links/agent-change/request', { truck: code, new_agent: p.trim(), reason: 'طلب من الشاشة' }, 'اتعمل طلب تغيير الوكيل'); } }, 'تغيير الوكيل'),
             h('button', { class: 'btn ghost sm', onclick: async () => { const a = await askText('مبلغ المخالصة (فاضي = الصافي)', '', {}); act('links/settlement', { truck: code, amount: a ? Number(a) : undefined }, 'اتعملت مخالصة'); } }, 'مخالصة'))),
-        h('div', { class: 'muted', style: 'margin-top:6px' }, 'المالكون: ' + (owners.join(' · ') || '—')),
+        h('div', { class: 'muted', style: 'margin-top:6px' }, trf('المالكون: {v}', { v: (owners.join(' · ') || '—') })),
         h('div', { class: 'muted' }, 'الوكيل: ' + (agents.map((x) => x.agent_party + ' (' + x.kind + ')').join(' · ') || t.supplier || '—')),
-        h('div', { class: 'muted' }, 'السائقون: ' + (drivers.map((x) => x.driver).join(' · ') || '—')),
+        h('div', { class: 'muted' }, trf('السائقون: {v}', { v: (drivers.map((x) => x.driver).join(' · ') || '—') })),
         h('div', { class: 'muted' }, 'مدير الرحلات: ', mgrRow('trips')),
         h('div', { class: 'muted' }, 'مدير المدفوعات: ', mgrRow('payments')));
     });
@@ -9072,7 +9072,7 @@ function rtSummary(kind, code) {   // ملخص تقييم طرف: المتوسط
   api('twoway/summary?kind=' + encodeURIComponent(kind) + '&code=' + encodeURIComponent(code)).then(d => {
     if (!d || !d.n) { box.replaceChildren(h('span', { class: 'muted' }, 'لا توجد تقييمات على الرحلات بعد.')); return; }
     box.replaceChildren(
-      h('div', { class: 'dz-rs-head' }, rtStarEl(Math.round(d.avg)), h('b', {}, fmtNum(d.avg)), h('span', { class: 'muted' }, 'من 5 • ' + d.n + ' تقييم'), d.label ? h('span', { class: 'badge', style: 'background:' + (d.avg >= 4 ? '#C6EFCE' : d.avg >= 3 ? '#FFE699' : '#F8CBAD') }, d.label) : null, d.cases ? h('span', { class: 'badge', style: 'background:#F8CBAD' }, d.cases + ' تقييم سالب اتحوّل لحالة') : null),
+      h('div', { class: 'dz-rs-head' }, rtStarEl(Math.round(d.avg)), h('b', {}, fmtNum(d.avg)), h('span', { class: 'muted' }, trf('من 5 • {n} تقييم', { n: d.n })), d.label ? h('span', { class: 'badge', style: 'background:' + (d.avg >= 4 ? '#C6EFCE' : d.avg >= 3 ? '#FFE699' : '#F8CBAD') }, d.label) : null, d.cases ? h('span', { class: 'badge', style: 'background:#F8CBAD' }, d.cases + ' تقييم سالب اتحوّل لحالة') : null),
       h('div', { class: 'dz-rs-bars' }, [5, 4, 3, 2, 1].map(s => h('div', {}, h('span', {}, s + '★'), h('span', { class: 'bg' }, h('span', { class: 'b', style: 'width:' + (d.n ? Math.round((d.dist[s] || 0) / d.n * 100) : 0) + '%' })), h('small', {}, String(d.dist[s] || 0))))),
       d.recent && d.recent.length ? h('div', { class: 'dz-rs-list' }, d.recent.map(r => h('div', { class: 'dz-rs-i' }, rtStarEl(r.stars), h('small', { class: 'muted' }, r.by + ' • ' + fmtDate(String(r.at).slice(0, 10))), r.tags && r.tags.length ? h('div', { class: 'muted' }, r.tags.join(' • ')) : null, r.note ? h('div', {}, r.note) : null))) : null);
   }).catch(() => box.replaceChildren(h('span', { class: 'muted' }, 'التقييم غير متاح الآن.')));
@@ -9085,7 +9085,7 @@ function rtPendingBox(side) {   // رحلات مستنية تقييمي
   api('twoway/pending').then(d => {
     const rows = (d && d.rows) || [];
     if (!rows.length) { box.replaceChildren(); return; }
-    box.replaceChildren(h('div', { class: 'panel dz-rt-pending' }, h('h4', {}, rows.length === 1 ? 'عندك رحلة مستنية تقييمك' : 'عندك ' + rows.length + ' رحلات مستنية تقييمك'),
+    box.replaceChildren(h('div', { class: 'panel dz-rt-pending' }, h('h4', {}, rows.length === 1 ? 'عندك رحلة مستنية تقييمك' : trf('عندك {n} رحلات مستنية تقييمك', { n: rows.length })),
       rows.slice(0, 3).map(r => h('div', { class: 'dz-rt-prow' }, h('div', { class: 'muted' }, r.code + (r.ratee ? ' • ' + r.ratee : '') + (side === 'client' ? '' : ' • ' + fmtDate(r.date)) + ' • لحد ' + fmtDate(r.deadline)), ratingBox(r.code, side)))));
   }).catch(() => {});
   return box;
