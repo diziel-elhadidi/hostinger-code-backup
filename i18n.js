@@ -79,6 +79,13 @@ const T = {
     // 2026-12-19 (قرار محمد): وحدة الحساب في شاشة الطلب يوم/شهر
     'يوم': ['DAY', 'Day'],
     'شهر': ['MONTH', 'Month'],
+    // LISTS-CARGO-KINDS-QTY-UNITS-INCOMPLETE (٢٨ ديسمبر ٢٠٢٦): كل وحدة مستخدمة في meta.js price_units
+    // لازم يكون لها مقابل إنجليزي، وإلا الواجهة الإنجليزية بتعرض عربي مخلوط.
+    'متر': ['MTR', 'Metre'],
+    'م3': ['CBM', 'Cubic metre (m3)'],
+    'لتر': ['LTR', 'Litre'],
+    'عربية': ['TRUCK', 'Truck load'],
+    'بالتة': ['PAL', 'Pallet'],
   },
   pay_methods: {
     'كاش': ['CASH', 'Cash'],
