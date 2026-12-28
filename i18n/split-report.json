@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:44:00.302Z",
+ "generated_at": "2026-12-28T16:44:36.081Z",
  "files": 81,
- "distinct_arabic_strings": 13661,
- "complete": 11989,
- "split": 1672,
+ "distinct_arabic_strings": 13657,
+ "complete": 11994,
+ "split": 1663,
  "by_kind": {
   "lead_punct": 381,
-  "trail_space": 1227,
+  "trail_space": 1218,
   "trail_punct": 64
  },
  "entries": [
@@ -3372,24 +3372,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 7420,
-   "kind": "trail_space",
-   "text": "مجموع الحصص: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7420,
-   "kind": "trail_space",
-   "text": "٪ · عدد الشركاء: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7420,
-   "kind": "trail_space",
-   "text": "إجمالي التوزيع المسجل: "
-  },
-  {
-   "file": "public/app.js",
    "line": 7421,
    "kind": "lead_punct",
    "text": " — حصة "
@@ -3411,12 +3393,6 @@
    "line": 7421,
    "kind": "lead_punct",
    "text": " — عمولة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7423,
-   "kind": "trail_space",
-   "text": "تقرير الشركاء الشهري — "
   },
   {
    "file": "public/app.js",
@@ -3453,36 +3429,6 @@
    "line": 7449,
    "kind": "lead_punct",
    "text": "» ودائن الالتزام، والصرف مدين الالتزام ودائن النقدية بطريقة الصرف."
-  },
-  {
-   "file": "public/app.js",
-   "line": 7463,
-   "kind": "trail_space",
-   "text": "سحب أرباح — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7464,
-   "kind": "trail_space",
-   "text": "المتاح "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7464,
-   "kind": "trail_space",
-   "text": " · مستحق "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7464,
-   "kind": "trail_space",
-   "text": " · مسحوب "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7464,
-   "kind": "trail_space",
-   "text": " · معلّق "
   },
   {
    "file": "public/app.js",
