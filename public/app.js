@@ -2513,12 +2513,12 @@ async function pageDuesWatch(main) {
       rows.push(h('tr', {},
         h('td', { style: 'white-space:normal;min-width:110px' }, h('span', { style: 'font-size:12px' }, r.client_name || r.client || '—'),
           h('small', { class: 'muted', style: 'display:block;font-size:10px;direction:ltr;text-align:start' }, r.bol_no || ''),
-          h('small', { class: 'muted', style: 'display:block;font-size:10px' }, r.delivered_on ? 'اتسلّمت ' + dzDmy(r.delivered_on) : 'لسه ما اتسلّمتش')),
+          h('small', { class: 'muted', style: 'display:block;font-size:10px' }, r.delivered_on ? trf('اتسلّمت {d}', { d: dzDmy(r.delivered_on) }) : 'لسه ما اتسلّمتش')),
         h('td', { style: 'white-space:nowrap' }, h('b', { dir: 'ltr', style: 'font-size:12px' }, moneyC(r.remaining)),
           h('small', { class: 'muted', style: 'display:block;font-size:10px' }, 'من ' + moneyC(r.total))),
         h('td', { style: 'white-space:nowrap' }, r.op_code ? h('a', { href: '#/operations/' + encodeURIComponent(r.op_code), style: 'font-size:11px;white-space:nowrap' }, r.op_code) : '—',
           h('small', { class: 'muted', style: 'display:block;font-size:10px' }, r.op_status || ''))));
-      rows.push(h('tr', {}, h('td', { colspan: '3', style: 'white-space:normal;font-size:10px;color:#6b7385;border-top:0;padding-top:0' }, 'سبب الظهور: ' + (r.why || '—'))));
+      rows.push(h('tr', {}, h('td', { colspan: '3', style: 'white-space:normal;font-size:10px;color:#6b7385;border-top:0;padding-top:0' }, trf('سبب الظهور: {v}', { v: (r.why || '—') }))));
     });
     tblBox.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('h4', { style: 'margin:0 0 6px' }, 'تذاكر بدون ميعاد صرف'),
@@ -2558,11 +2558,11 @@ function claimBox(row) {
       return;
     }
     const c = d.claim;
-    st.textContent = c.number + ' · ' + c.status + ' · مهلة الإخطار ' + dzDmy(c.notifyBy);
+    st.textContent = trf('{no} · {st} · مهلة الإخطار {d}', { no: c.number, st: c.status, d: dzDmy(c.notifyBy) });
     body.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' },
       (c.insurer ? 'الشركة: ' + c.insurer : 'شركة التأمين: —') + ' · ' + (c.policy ? 'وثيقة ' + c.policy : 'مفيش رقم وثيقة') + ' · المبلغ: ' + (c.amount != null ? fmtNum(c.amount) : '—') +
-      (c.notifiedAt ? ' · اتخطرت ' + dzDmy(c.notifiedAt) : (c.late ? ' · ⚠ المهلة عدّت' : ' · لسه ما اتخطرتش'))));
-    if (c.missing && c.missing.length) body.append(h('div', { style: 'font-size:12px;color:#8a6d00' }, 'ناقص: ' + c.missing.map((k) => (DOCS.find((x) => x[0] === k) || [k, k])[1]).join(' · ')));
+      (c.notifiedAt ? trf(' · اتخطرت {d}', { d: dzDmy(c.notifiedAt) }) : (c.late ? ' · ⚠ المهلة عدّت' : ' · لسه ما اتخطرتش'))));
+    if (c.missing && c.missing.length) body.append(h('div', { style: 'font-size:12px;color:#8a6d00' }, trf('ناقص: {v}', { v: c.missing.map((k) => (DOCS.find((x) => x[0] === k) || [k, k])[1]).join(' · ')));
     body.append(h('div', { class: 'bar', style: 'flex-wrap:wrap;gap:6px' }, DOCS.map(([k, l]) => {
       const has = (c.documents || []).includes(k);
       return h('button', { class: 'btn sm ' + (has ? 'ghost' : ''), disabled: has || c.status === 'مقبولة' || c.status === 'مرفوضة' ? '' : null, onclick: () => post('claims/' + encodeURIComponent(c.number) + '/doc', { doc: k }, 'اتسجل المستند') }, (has ? '✓ ' : '+ ') + l);
@@ -2572,7 +2572,7 @@ function claimBox(row) {
       ['مفتوحة', 'مستندات ناقصة', 'متقدمة'].filter((x) => x !== c.status).map((x) => h('button', { class: 'btn ghost sm', onclick: () => post('claims/' + encodeURIComponent(c.number) + '/status', { status: x }, 'اتغيرت الحالة') }, '→ ' + x)),
       ['مقبولة', 'مرفوضة'].includes(c.status) ? null : h('button', { class: 'btn danger sm', onclick: async () => { const r = await askText('سبب القرار (إجباري للرفض)'); if (r === null) return; post('claims/' + encodeURIComponent(c.number) + '/status', { status: 'مرفوضة', reason: r }, 'اترفضت'); } }, 'رفض بقرار'),
       h('span', { class: 'muted', style: 'font-size:11px' }, 'الاعتماد والرفض للإدارة والحسابات')));
-    if (c.decision_note) body.append(h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, 'القرار: ' + c.decision_note + (c.decided_by ? ' — ' + c.decided_by : '')));
+    if (c.decision_note) body.append(h('div', { class: 'muted', style: 'font-size:12px;margin-top:4px' }, trf('القرار: {note}', { note: c.decision_note }) + (c.decided_by ? trf(' — {who}', { who: c.decided_by }) : '')));
   };
   draw();
   return box;

@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:41:53.518Z",
+ "generated_at": "2026-12-28T16:42:25.123Z",
  "files": 81,
- "distinct_arabic_strings": 13664,
- "complete": 11979,
- "split": 1685,
+ "distinct_arabic_strings": 13666,
+ "complete": 11985,
+ "split": 1681,
  "by_kind": {
   "lead_punct": 383,
-  "trail_space": 1238,
+  "trail_space": 1234,
   "trail_punct": 64
  },
  "entries": [
@@ -822,24 +822,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 2516,
-   "kind": "trail_space",
-   "text": "اتسلّمت "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2521,
-   "kind": "trail_space",
-   "text": "سبب الظهور: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2561,
-   "kind": "trail_space",
-   "text": " · مهلة الإخطار "
-  },
-  {
-   "file": "public/app.js",
    "line": 2563,
    "kind": "trail_space",
    "text": "الشركة: "
@@ -861,24 +843,6 @@
    "line": 2563,
    "kind": "trail_space",
    "text": " · المبلغ: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2564,
-   "kind": "trail_space",
-   "text": " · اتخطرت "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2565,
-   "kind": "trail_space",
-   "text": "ناقص: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2575,
-   "kind": "trail_space",
-   "text": "القرار: "
   },
   {
    "file": "public/app.js",
@@ -4332,6 +4296,12 @@
   },
   {
    "file": "public/app.js",
+   "line": 8863,
+   "kind": "trail_space",
+   "text": "ناقص: "
+  },
+  {
+   "file": "public/app.js",
    "line": 8866,
    "kind": "trail_space",
    "text": "عرض سعر — "
@@ -7017,6 +6987,12 @@
    "line": 18285,
    "kind": "trail_space",
    "text": "صاحب القرار: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 18286,
+   "kind": "trail_space",
+   "text": "القرار: "
   },
   {
    "file": "public/app.js",
