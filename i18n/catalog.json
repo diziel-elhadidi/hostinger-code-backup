@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 93161,
+   "ui": 93277,
    "enum": 1
   },
   "counts": {
-   "total": 18859,
+   "total": 18974,
    "error": 2185,
-   "ui": 16390,
+   "ui": 16505,
    "enum": 148
   }
  },
@@ -94486,6 +94486,581 @@
   "ui.93160": {
    "ar": "أو اعمل ملف /.well-known/diziel-verify.txt جواه الكود",
    "en": "Or create the file /.well-known/diziel-verify.txt containing the code",
+   "src": "ui"
+  },
+  "ui.93162": {
+   "ar": "أول تخطٍّ لبوابة التراخيص بسبب دفعة الاستيراد التاريخية 2026-12-14",
+   "en": "First licence-gate bypass caused by the historical import batch 2026-12-14",
+   "src": "ui"
+  },
+  "ui.93163": {
+   "ar": "أول نقلة · الإثبات · الاستمرارية · شروط القبول والنسبة",
+   "en": "First trip · the proof · continuity · acceptance terms and commission",
+   "src": "ui"
+  },
+  "ui.93164": {
+   "ar": "أول/الموعد القادم",
+   "en": "First / next due",
+   "src": "ui"
+  },
+  "ui.93165": {
+   "ar": "أي بيع تحت الحد مرفوض مهما كان المرجع. الفاضي في «من» أو «العربية» معناه أي.",
+   "en": "Any sale below the limit is rejected whatever the reference. Empty in «from» or «vehicle» means any.",
+   "src": "ui"
+  },
+  "ui.93166": {
+   "ar": "أي زيادة فوق الحد ليها تأكيد مسجّل باسم صاحبه ووقته",
+   "en": "Any increase above the limit has a confirmation recorded with its owner's name and time",
+   "src": "ui"
+  },
+  "ui.93167": {
+   "ar": "أيام الانتظار في التحميل: ${fmtNum(t.det.load_days || 0)}",
+   "en": "Waiting days at loading: ${fmtNum(t.det.load_days || 0)}",
+   "src": "ui"
+  },
+  "ui.93168": {
+   "ar": "أيام الانتظار في التعتيق: ${fmtNum(t.det.unload_days || 0)}",
+   "en": "Waiting days at unloading: ${fmtNum(t.det.unload_days || 0)}",
+   "src": "ui"
+  },
+  "ui.93169": {
+   "ar": "أيام تصعيد المهام المتأخرة للمدير",
+   "en": "Days before overdue tasks escalate to the manager",
+   "src": "ui"
+  },
+  "ui.93170": {
+   "ar": "أين المركبات؟",
+   "en": "Where are the vehicles?",
+   "src": "ui"
+  },
+  "ui.93171": {
+   "ar": "إبلاغ العميل فورًا بأي حادث أو تأخير.",
+   "en": "Inform the client immediately of any incident or delay.",
+   "src": "ui"
+  },
+  "ui.93172": {
+   "ar": "إثبات التسليم (POD)",
+   "en": "Proof of delivery (POD)",
+   "src": "ui"
+  },
+  "ui.93173": {
+   "ar": "إجازة ${l.kind} من ${l.from_date} لـ ${l.to_date}${note ? ' — ' + note : ''}",
+   "en": "${l.kind} leave from ${l.from_date} to ${l.to_date}${note ? ' — ' + note : ''}",
+   "src": "ui"
+  },
+  "ui.93174": {
+   "ar": "إجبارية صور العربية والمقطورة قبل الاعتماد",
+   "en": "Vehicle and trailer photos are mandatory before approval",
+   "src": "ui"
+  },
+  "ui.93175": {
+   "ar": "إجراءات فعّالة",
+   "en": "Effective procedures",
+   "src": "ui"
+  },
+  "ui.93176": {
+   "ar": "إجمالي العجز",
+   "en": "Total shortfall",
+   "src": "ui"
+  },
+  "ui.93177": {
+   "ar": "إجمالي العرض صفر — سعّر البنود الأول",
+   "en": "The offer total is zero — price the lines first",
+   "src": "ui"
+  },
+  "ui.93178": {
+   "ar": "إجمالي العمليات المفتوحة",
+   "en": "Total open operations",
+   "src": "ui"
+  },
+  "ui.93179": {
+   "ar": "إجمالي المسافة",
+   "en": "Total distance",
+   "src": "ui"
+  },
+  "ui.93180": {
+   "ar": "إجمالي المسافة لكل العربيات",
+   "en": "Total distance for all vehicles",
+   "src": "ui"
+  },
+  "ui.93181": {
+   "ar": "إجمالي المستحق",
+   "en": "Total due",
+   "src": "ui"
+  },
+  "ui.93182": {
+   "ar": "إجمالي المستحق ليهم",
+   "en": "Total due to them",
+   "src": "ui"
+  },
+  "ui.93183": {
+   "ar": "إجمالي المسلَّم",
+   "en": "Total delivered",
+   "src": "ui"
+  },
+  "ui.93184": {
+   "ar": "إجمالي الملاك",
+   "en": "Total owners",
+   "src": "ui"
+  },
+  "ui.93185": {
+   "ar": "إجمالي المناقصات",
+   "en": "Total tenders",
+   "src": "ui"
+  },
+  "ui.93186": {
+   "ar": "إجمالي الوزن",
+   "en": "Total weight",
+   "src": "ui"
+  },
+  "ui.93187": {
+   "ar": "إجمالي الوزن لكل العمليات",
+   "en": "Total weight for all operations",
+   "src": "ui"
+  },
+  "ui.93188": {
+   "ar": "إجمالي باقة مجمعة (كل الخدمات + مصاريف الإنهاء)",
+   "en": "Bundled package total (all services + closing fees)",
+   "src": "ui"
+  },
+  "ui.93189": {
+   "ar": "إجمالي مسافة الرحلات الشغالة النهاردة",
+   "en": "Total distance of trips running today",
+   "src": "ui"
+  },
+  "ui.93190": {
+   "ar": "إدارة الخزائن",
+   "en": "Vault management",
+   "src": "ui"
+  },
+  "ui.93191": {
+   "ar": "إرسال الإيميل غير متاح حاليًا. تواصل مع مدير النظام.",
+   "en": "Sending email is not available right now. Contact the system administrator.",
+   "src": "ui"
+  },
+  "ui.93192": {
+   "ar": "إرسال الاقتراح",
+   "en": "Send the suggestion",
+   "src": "ui"
+  },
+  "ui.93193": {
+   "ar": "إرسال الطابور",
+   "en": "Send the queue",
+   "src": "ui"
+  },
+  "ui.93194": {
+   "ar": "إرسال تسجيل صوتي",
+   "en": "Send a voice note",
+   "src": "ui"
+  },
+  "ui.93195": {
+   "ar": "إرسال واتساب",
+   "en": "Send WhatsApp",
+   "src": "ui"
+  },
+  "ui.93196": {
+   "ar": "إزاي بنحسب سعر النقلة، وإيه اللي بيتكتب في العرض",
+   "en": "How we price a trip, and what goes into the offer",
+   "src": "ui"
+  },
+  "ui.93197": {
+   "ar": "إزاي بيدخل في الحساب",
+   "en": "How it is counted",
+   "src": "ui"
+  },
+  "ui.93198": {
+   "ar": "إصدار كلمة مرور مؤقتة جديدة للحساب ${a.username}؟ القديمة هتتلغي.",
+   "en": "Issue a new temporary password for the account ${a.username}? The old one will be revoked.",
+   "src": "ui"
+  },
+  "ui.93199": {
+   "ar": "إظهار كل الملفات (${bd.files.length})",
+   "en": "Show all files (${bd.files.length})",
+   "src": "ui"
+  },
+  "ui.93200": {
+   "ar": "إعادة فتح قفل صاحب العربية لمدير النظام أو مسؤول الحسابات",
+   "en": "Releasing the vehicle owner's lock is for the system administrator or accounts manager",
+   "src": "ui"
+  },
+  "ui.93201": {
+   "ar": "إعدادات الإيميل والمتابعة",
+   "en": "Email and follow-up settings",
+   "src": "ui"
+  },
+  "ui.93202": {
+   "ar": "إقرار السواق باستلام العهدة",
+   "en": "Driver's acknowledgement of receiving the custody",
+   "src": "ui"
+  },
+  "ui.93203": {
+   "ar": "إقرار العميل بدفع العهدة",
+   "en": "Client's acknowledgement of paying the custody",
+   "src": "ui"
+  },
+  "ui.93204": {
+   "ar": "إقرار العميل شرط خامس لبوابة التحرك من التحميل",
+   "en": "The client acknowledgement is a fifth condition for the move-from-loading gate",
+   "src": "ui"
+  },
+  "ui.93205": {
+   "ar": "إقرار العميل على العهدة",
+   "en": "The client's acknowledgement of the custody",
+   "src": "ui"
+  },
+  "ui.93206": {
+   "ar": "إقرار العميل على العهدة (بوابة التحرك من التحميل)",
+   "en": "The client's acknowledgement of the custody (move-from-loading gate)",
+   "src": "ui"
+  },
+  "ui.93207": {
+   "ar": "إلغاء الإحالة صلاحية مالية.",
+   "en": "Cancelling a referral is a finance permission.",
+   "src": "ui"
+  },
+  "ui.93208": {
+   "ar": "إلغاء الاستثناء",
+   "en": "Cancel the exception",
+   "src": "ui"
+  },
+  "ui.93209": {
+   "ar": "إلغاء التوثيق",
+   "en": "Cancel the verification",
+   "src": "ui"
+  },
+  "ui.93210": {
+   "ar": "إلغاء المفتاح «${k.name}»؟ أي نظام بيستخدمه هيقف فورًا.",
+   "en": "Revoke the key «${k.name}»? Any system using it stops immediately.",
+   "src": "ui"
+  },
+  "ui.93211": {
+   "ar": "إلغاء النقلة",
+   "en": "Cancel the trip",
+   "src": "ui"
+  },
+  "ui.93212": {
+   "ar": "إلغاء طلب \"${x.title}\"؟",
+   "en": "Cancel the request \"${x.title}\"?",
+   "src": "ui"
+  },
+  "ui.93213": {
+   "ar": "إلغاء طلب حذف حساب",
+   "en": "Cancel the account deletion request",
+   "src": "ui"
+  },
+  "ui.93214": {
+   "ar": "إلغاء وضع العرض",
+   "en": "Leave demo mode",
+   "src": "ui"
+  },
+  "ui.93215": {
+   "ar": "إن أوقفت نوعًا فلن يصلك أي إشعار منه، لا في التطبيق ولا على الموبايل.",
+   "en": "If you switch a type off you will get no notification of it, neither in the app nor on the phone.",
+   "src": "ui"
+  },
+  "ui.93216": {
+   "ar": "إن لم تكن مربوطًا بشاحنة بعد",
+   "en": "If you are not linked to a vehicle yet",
+   "src": "ui"
+  },
+  "ui.93217": {
+   "ar": "إيقاف الشريك ${pt.name} فورًا؟ جلساته المفتوحة هتتقفل",
+   "en": "Suspend the partner ${pt.name} immediately? Their open sessions will be closed",
+   "src": "ui"
+  },
+  "ui.93218": {
+   "ar": "إيميل الشركة متظبط",
+   "en": "The company email is configured",
+   "src": "ui"
+  },
+  "ui.93219": {
+   "ar": "إيميل الشركة مش متظبط",
+   "en": "The company email is not configured",
+   "src": "ui"
+  },
+  "ui.93220": {
+   "ar": "إيه اللي بيدخل في عرض النقل الدولي",
+   "en": "What goes into an international transport offer",
+   "src": "ui"
+  },
+  "ui.93221": {
+   "ar": "ابحث في البند أو الرقم…",
+   "en": "Search the item or the number…",
+   "src": "ui"
+  },
+  "ui.93222": {
+   "ar": "ابحث في المحادثة…",
+   "en": "Search the conversation…",
+   "src": "ui"
+  },
+  "ui.93223": {
+   "ar": "ابحث في نص القرار أو الكود…",
+   "en": "Search the decision text or the code…",
+   "src": "ui"
+  },
+  "ui.93224": {
+   "ar": "ابعت بنود التوزيع: نقلات ومبالغ",
+   "en": "Send the distribution lines: trips and amounts",
+   "src": "ui"
+  },
+  "ui.93225": {
+   "ar": "ابعت طلب الحجز",
+   "en": "Send the booking request",
+   "src": "ui"
+  },
+  "ui.93226": {
+   "ar": "ابعتلنا تفاصيل الشحنة، وهنرجّعلك عرض مكتوب بالسعر وشروطه.",
+   "en": "Send us the shipment details and we will come back with a written offer with its price and terms.",
+   "src": "ui"
+  },
+  "ui.93227": {
+   "ar": "اتأكدت الأرقام",
+   "en": "The numbers are confirmed",
+   "src": "ui"
+  },
+  "ui.93228": {
+   "ar": "اتبعت — هنرد عليك بالسعر",
+   "en": "Sent — we will reply with the price",
+   "src": "ui"
+  },
+  "ui.93229": {
+   "ar": "اتبعت الطلب لـ ${res.created.length} مورد",
+   "en": "The request was sent to ${res.created.length} suppliers",
+   "src": "ui"
+  },
+  "ui.93230": {
+   "ar": "اتبعت لـ ${r.created.length} مورد جديد",
+   "en": "Sent to ${r.created.length} new suppliers",
+   "src": "ui"
+  },
+  "ui.93231": {
+   "ar": "اتحدث الاقتراح",
+   "en": "The suggestion was updated",
+   "src": "ui"
+  },
+  "ui.93232": {
+   "ar": "اتحدثت الشكوى",
+   "en": "The complaint was updated",
+   "src": "ui"
+  },
+  "ui.93233": {
+   "ar": "اتحركت بالحمولة",
+   "en": "Moved with the load",
+   "src": "ui"
+  },
+  "ui.93234": {
+   "ar": "اتحفظ ${r.count} سطر، والأسعار ظهرت في الموقع",
+   "en": "Saved ${r.count} rows, and the prices appeared on the website",
+   "src": "ui"
+  },
+  "ui.93235": {
+   "ar": "اتحفظ الإجراء",
+   "en": "The action was saved",
+   "src": "ui"
+  },
+  "ui.93236": {
+   "ar": "اتحفظت إعدادات التسعير",
+   "en": "Pricing settings saved",
+   "src": "ui"
+  },
+  "ui.93237": {
+   "ar": "اتحفظت الحدود",
+   "en": "The limits were saved",
+   "src": "ui"
+  },
+  "ui.93238": {
+   "ar": "اتحفظت الخطة",
+   "en": "The plan was saved",
+   "src": "ui"
+  },
+  "ui.93239": {
+   "ar": "اترحّل ${r.posted} موظف",
+   "en": "Posted ${r.posted} employees",
+   "src": "ui"
+  },
+  "ui.93240": {
+   "ar": "اترد على استغاثة",
+   "en": "Responded to an SOS",
+   "src": "ui"
+  },
+  "ui.93241": {
+   "ar": "اترفض التسعير",
+   "en": "The pricing was rejected",
+   "src": "ui"
+  },
+  "ui.93242": {
+   "ar": "اتركها فارغة إن لم ترغب في تغييرها",
+   "en": "Leave it empty if you do not want to change it",
+   "src": "ui"
+  },
+  "ui.93243": {
+   "ar": "اتركها فاضية لو مش مقيّم",
+   "en": "Leave it empty if it is not priced",
+   "src": "ui"
+  },
+  "ui.93244": {
+   "ar": "اتسجل الاقتراح",
+   "en": "The suggestion was recorded",
+   "src": "ui"
+  },
+  "ui.93245": {
+   "ar": "اتسجل التقديم",
+   "en": "The application was recorded",
+   "src": "ui"
+  },
+  "ui.93246": {
+   "ar": "اتسجل التقييم",
+   "en": "The rating was recorded",
+   "src": "ui"
+  },
+  "ui.93247": {
+   "ar": "اتسجل السائق ${row && row.name || code}.",
+   "en": "Driver ${row && row.name || code} was registered.",
+   "src": "ui"
+  },
+  "ui.93248": {
+   "ar": "اتسجلت الشكوى",
+   "en": "The complaint was recorded",
+   "src": "ui"
+  },
+  "ui.93249": {
+   "ar": "اتسجلت المناقصة",
+   "en": "The tender was recorded",
+   "src": "ui"
+  },
+  "ui.93250": {
+   "ar": "اتسجلت النتيجة",
+   "en": "The result was recorded",
+   "src": "ui"
+  },
+  "ui.93251": {
+   "ar": "اتضاف ${r.added}",
+   "en": "Added ${r.added}",
+   "src": "ui"
+  },
+  "ui.93252": {
+   "ar": "اتضاف مستخدم (${row.username}) بدور ${row.role}.",
+   "en": "A user (${row.username}) was added with the role ${row.role}.",
+   "src": "ui"
+  },
+  "ui.93253": {
+   "ar": "اتضافت الشاحنة ${code}${plate ? ' (' + plate + ')' : ''}.",
+   "en": "Vehicle ${code}${plate ? ' (' + plate + ')' : ''} was added.",
+   "src": "ui"
+  },
+  "ui.93254": {
+   "ar": "اتطلب من ${s.asked}",
+   "en": "Requested from ${s.asked}",
+   "src": "ui"
+  },
+  "ui.93255": {
+   "ar": "اتطلبت المراجعة",
+   "en": "The review was requested",
+   "src": "ui"
+  },
+  "ui.93256": {
+   "ar": "اتعتمد التسعير",
+   "en": "The pricing was approved",
+   "src": "ui"
+  },
+  "ui.93257": {
+   "ar": "اتعتمد المستند",
+   "en": "The document was approved",
+   "src": "ui"
+  },
+  "ui.93258": {
+   "ar": "اتعطل من شاشة المستخدمين",
+   "en": "Disabled from the users screen",
+   "src": "ui"
+  },
+  "ui.93259": {
+   "ar": "اتعمل عقد سعر ثابت",
+   "en": "A fixed-price contract was created",
+   "src": "ui"
+  },
+  "ui.93260": {
+   "ar": "اتفاقية الشريك وشروطها",
+   "en": "The partner agreement and its terms",
+   "src": "ui"
+  },
+  "ui.93261": {
+   "ar": "اتفحص سعر الخط",
+   "en": "The route price was checked",
+   "src": "ui"
+  },
+  "ui.93262": {
+   "ar": "اتقفل تنبيه طوارئ",
+   "en": "The emergency alert was closed",
+   "src": "ui"
+  },
+  "ui.93263": {
+   "ar": "اتقفلت المجموعة — انتهت النقلة، فلا رسائل جديدة",
+   "en": "The group was closed — the trip ended, so no new messages",
+   "src": "ui"
+  },
+  "ui.93264": {
+   "ar": "اتكلّفت بمهمة جديدة",
+   "en": "You were assigned a new task",
+   "src": "ui"
+  },
+  "ui.93265": {
+   "ar": "اتلغت — رسوم",
+   "en": "Cancelled — fees",
+   "src": "ui"
+  },
+  "ui.93266": {
+   "ar": "اتلغى التسجيل",
+   "en": "The registration was cancelled",
+   "src": "ui"
+  },
+  "ui.93267": {
+   "ar": "اتلغى. متعرضهوش عند الدخول.",
+   "en": "Cancelled. Do not show it on sign-in.",
+   "src": "ui"
+  },
+  "ui.93268": {
+   "ar": "اتنسخ الرابط",
+   "en": "Copy the link",
+   "src": "ui"
+  },
+  "ui.93269": {
+   "ar": "اتنشر الطلب لـ ${r.created.length} مورد",
+   "en": "The request was published to ${r.created.length} suppliers",
+   "src": "ui"
+  },
+  "ui.93270": {
+   "ar": "احتفظ بهذا الرقم للمتابعة. سيراجعه فريق ديزل ويتواصل معك على الرقم الذي كتبته.",
+   "en": "Keep this number for follow-up. The Diziel team will review it and contact you on the number you entered.",
+   "src": "ui"
+  },
+  "ui.93271": {
+   "ar": "احسب نسبة المشروع",
+   "en": "Calculate the project percentage",
+   "src": "ui"
+  },
+  "ui.93272": {
+   "ar": "احسبها بنفسك",
+   "en": "Work it out yourself",
+   "src": "ui"
+  },
+  "ui.93273": {
+   "ar": "احفظ الأسعار دي (${preview.rows.length} سطر) مكان القديمة",
+   "en": "Save these prices (${preview.rows.length} rows) in place of the old ones",
+   "src": "ui"
+  },
+  "ui.93274": {
+   "ar": "اختار الحساب البنكي",
+   "en": "Choose the bank account",
+   "src": "ui"
+  },
+  "ui.93275": {
+   "ar": "اختار العربية المناسبة لشحنتك",
+   "en": "Choose the right vehicle for your shipment",
+   "src": "ui"
+  },
+  "ui.93276": {
+   "ar": "اختار العرض اللي هيتنفّذ",
+   "en": "Choose the offer to be executed",
    "src": "ui"
   }
  }

@@ -50,6 +50,31 @@
    "text": "stops يجب أن تكون مصفوفة نقاط مرتّبة. أرسلها كـJSON array من الكائنات.",
    "reason": "API payload shape",
    "batch": 2
+  },
+  {
+   "text": "أي وكيل يجب أن يرسل X-Agent-Id مع الطلب — لا يمر مفتاح بدون مرجع مهمة.",
+   "reason": "API header name in an integration rule",
+   "batch": 3
+  },
+  {
+   "text": "إجراء المراجعة غير معروف",
+   "reason": "unknown-action code message",
+   "batch": 3
+  },
+  {
+   "text": "إجراء غير معروف على السحب",
+   "reason": "unknown-action code message",
+   "batch": 3
+  },
+  {
+   "text": "إجمالي التاب الحالي من /api/taskstats",
+   "reason": "internal endpoint name",
+   "batch": 3
+  },
+  {
+   "text": "إنشاء الشحنات لمفاتيح العملاء بس في v1",
+   "reason": "API version note",
+   "batch": 3
   }
  ]
 }
