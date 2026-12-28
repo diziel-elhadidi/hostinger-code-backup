@@ -75,6 +75,8 @@ function ensure() {
   CREATE INDEX IF NOT EXISTS payment_receipts_status ON payment_receipts(status);
   CREATE TABLE IF NOT EXISTS payment_receipt_counters(year TEXT PRIMARY KEY, seq INTEGER NOT NULL DEFAULT 0);`);
   try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN operation TEXT'); } catch (e) { /* موجود */ }
+  // CLIENT-CHEQUE-PAYMENTS (بند فلوس ٤): تفاصيل الشيك جزء من الإيصال نفسه — رقم الشيك والبنك وتاريخ الاستحقاق.
+  for (const c of ['cheque_no', 'bank', 'cheque_date']) { try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN ' + c + ' TEXT'); } catch (e) { /* موجود */ } }
   _ok = true;
 }
 
@@ -117,6 +119,7 @@ function view(no) {
     approved_by: r.approved_by || null, approved_at: r.approved_at || null,
     reject_reason: r.reject_reason || null, void_reason: r.void_reason || null, void_by: r.void_by || null, void_at: r.void_at || null,
     note: r.note || null, attachment_doc_id: r.attachment_doc_id || null, ledger_code: r.ledger_code || null, operation: r.operation || null,
+    cheque_no: r.cheque_no || null, bank: r.bank || null, cheque_date: r.cheque_date || null,
     is_test: N(r.is_test) ? 1 : 0,
   };
 }
@@ -167,16 +170,28 @@ function create(input, u) {
   }
   const receivedAt = String(b.received_at || today()).slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedAt)) throw err(400, 'تاريخ الاستلام غير صحيح');
+  // شيك: رقم الشيك والبنك إجباريين، وتاريخ الاستحقاق (ممكن يكون مؤجل) افتراضيًا تاريخ الاستلام.
+  const cheque = { no: null, bank: null, date: null };
+  if (method === 'cheque') {
+    cheque.no = String(b.cheque_no || reference || '').trim().slice(0, 40);
+    cheque.bank = String(b.bank || '').trim().slice(0, 80);
+    if (cheque.no.length < 3) throw err(400, 'رقم الشيك إجباري (٣ حروف على الأقل)');
+    if (cheque.bank.length < 2) throw err(400, 'اسم البنك إجباري للشيك');
+    const cd = String(b.cheque_date || receivedAt).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cd)) throw err(400, 'تاريخ الشيك غير صحيح');
+    cheque.date = cd;
+  }
   const st0 = String(b.status || 'pending').trim();
   if (st0 !== 'pending' && st0 !== 'draft') throw err(400, 'الإيصال بيتعمل pending أو draft بس — الاعتماد مش من شاشة الإنشاء');
   let out = null;
   for (let attempt = 0; attempt < 5 && !out; attempt++) {
     const no = nextNo(receivedAt);
     try {
-      D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,operation,is_test)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, client, clientName(client), amount, method, reference || null, receivedAt, st0,
+      D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,operation,is_test,cheque_no,bank,cheque_date)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, client, clientName(client), amount, method, reference || null, receivedAt, st0,
         WHO(u), D.now(), String(b.note == null ? '' : b.note).trim().slice(0, 500) || null, (attachId || null),
-        String(b.operation == null ? '' : b.operation).trim() || null, TESTF());
+        String(b.operation == null ? '' : b.operation).trim() || null, TESTF(),
+        cheque.no || null, cheque.bank || null, cheque.date || null);
       out = no;
     } catch (e) {
       if (!/UNIQUE|constraint/i.test(String(e && e.message))) throw e;   // تصادم رقم = نعيد المحاولة
