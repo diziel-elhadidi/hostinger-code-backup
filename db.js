@@ -517,7 +517,7 @@ catch (e) { console.error('[schemaboot] createMissingTables ' + (e && e.message)
 // مكانت بتتضاف أبدًا على قاعدة جديدة، وأي كتابة عليها كانت ترمي «no column named …». بقت تتضاف بعد إنشاء الجداول.
 try {
   const _hOps = new Set(db.prepare('PRAGMA table_info("operations")').all().map((r) => r.name));
-  if (_hOps.size) for (const _c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp', 'dwell_fee_approved_by', 'dwell_fee_approved_at', 'from_place_id', 'to_place_id', 'trip_scope'])
+  if (_hOps.size) for (const _c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp', 'dwell_fee_approved_by', 'dwell_fee_approved_at', 'from_place_id', 'to_place_id', 'trip_scope', 'cancel_fee_by'])
     if (!_hOps.has(_c)) db.exec('ALTER TABLE "operations" ADD COLUMN "' + _c + '" TEXT');
 } catch (e) { console.error('[migrate-after-schema] ' + (e && e.message)); }
 

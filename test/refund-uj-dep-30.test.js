@@ -65,16 +65,15 @@ const ap2 = R.applyRefund('OP-MOVED', { username: 'acc1' }, { approved: true });
 ok(ap2.applied === false, '(٦) إعادة التنفيذ مابتكررش الصف', ap2.reason);
 ok(D.db.prepare("SELECT COUNT(*) n FROM client_credits WHERE ref='REFUND-OP-MOVED'").get().n === 1, '(٦) صف واحد بس', null);
 
-// (٧) فصل مهام — **متعطل حاليًا**: `operations` مالوش عمود `cancel_fee_by` (مسجل عند main).
-//     الفحص موجود في applyRefund وبشتغل تلقائيًا لو العمود اتعمل.
+// (٧) فصل مهام — العمود `cancel_fee_by` اتعمل (٢٨ ديسمبر، قرار main ٦:٠٨م) وبيُكتب في optruck.cancel.
 H.ins('offers', { code: 'OF-OP-4EYES', client: 'CL-RF', status: 'منفذ', date: '2026-12-20', is_test: 0 });
 H.ins('operations', { code: 'OP-4EYES', offer: 'OF-OP-4EYES', status: 'جاري التنفيذ', cancel_fee: 1000, cancel_fee_by: 'acc1', is_test: 0 });
 pay('OP-4EYES');
 const hasCol = D.db.prepare('PRAGMA table_info(operations)').all().some((c) => c.name === 'cancel_fee_by');
 let e2 = null;
 try { R.applyRefund('OP-4EYES', { username: 'acc1' }, { approved: true }); } catch (e) { e2 = e.code; }
-if (hasCol) ok(e2 === 'REFUND_FOUR_EYES', '(٧) نفس اللي سجّل الرسوم مرفوض', e2);
-else ok(e2 !== 'REFUND_FOUR_EYES' && !hasCol, '(٧) فصل المهام متعطل: مفيش عمود cancel_fee_by (مسجل)', { hasCol, err: e2 });
+ok(hasCol, '(٧) عمود cancel_fee_by موجود على operations', hasCol);
+ok(e2 === 'REFUND_FOUR_EYES', '(٧) نفس اللي سجّل الرسوم مرفوض (فصل مهام)', e2);
 
 // (٨) العميل اللي عليه مستحقات ⇒ «رصيد» مش نقدي
 H.ins('invoices', { invoice_no: 'INV-RF-1', party_code: 'CL-RF', issue_date: '2026-12-20', created_at: '2026-12-20T09:00:00Z', subtotal: 50000, vat_amount: 0, total: 50000, status: 'صادرة', currency: 'جنيه', is_test: 0 });
@@ -82,6 +81,18 @@ const ap3 = R.applyRefund('OP-NOMOVE', { username: 'acc2' }, { approved: true, p
 const cc3 = D.db.prepare("SELECT amount,refund_state FROM client_credits WHERE ref='REFUND-OP-NOMOVE'").get();
 ok(ap3.applied === true && cc3 && cc3.refund_state === 'رصيد', '(٨) عليه مستحقات ⇒ الصف «رصيد»', cc3 && cc3.refund_state);
 
+// (٩) الإلغاء الحقيقي بيكتب مين حدد الرسوم، والقاعدة بعدها بتقراه
+const OT = require('../optruck'); if (OT.setDb) OT.setDb(D);
+H.ins('offers', { code: 'OF-OP-CXL', client: 'CL-RF', status: 'منفذ', date: '2026-12-20', is_test: 0 });
+H.ins('operations', { code: 'OP-CXL', offer: 'OF-OP-CXL', status: 'جاري التنفيذ', start_date: '2026-12-20', c_cur: 'جنيه', is_test: 0 });
+pay('OP-CXL');
+const cxl = OT.cancelOp('OP-CXL', { username: 'acc9' }, { reason: 'إلغاء قبل التحرك' });
+const rowC = D.db.prepare("SELECT cancel_fee_state,cancel_fee_by FROM operations WHERE code='OP-CXL'").get();
+ok(cxl && cxl.status === 'ملغاة', '(٩) النقلة اتلغت من المسار الحقيقي', cxl && cxl.status);
+ok(rowC && rowC.cancel_fee_by === 'acc9', '(٩) cancel_fee_by اتكتب باسم اللي ألغى', rowC && rowC.cancel_fee_by);
+const rC = R.ruleOf('OP-CXL');
+ok(rC.moved === false && rC.mode === 'full' && rC.refund === 20000, '(٩) إلغاء قبل التحرك ⇒ استرداد كامل ٢٠٬٠٠٠', { moved: rC.moved, mode: rC.mode, refund: rC.refund });
+
 console.log('\n' + (fails ? '✗ فشل ' + fails : 'REFUND-UJ-DEP-30: كل الفحوص نجحت'));
-H.done(null, { pass: 16 - fails });
+H.done(null, { pass: 20 - fails });
 process.exit(fails ? 1 : 0);

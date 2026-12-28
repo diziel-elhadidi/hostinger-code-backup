@@ -493,6 +493,8 @@ F('join_date','تاريخ الانضمام','date',{group:'more'}), F('address',
       C('sales_emp_name','موظف السيلز','text',{filter:'select'}), C('from_place','مكان التحميل','text'), C('to_place','مكان التفريغ','text'),
       F('start_date','تاريخ بدء التشغيل','date',{req:true,def:'today',edit:['admin','executive','sales','operations']}),
       F('cancel_fee','رسوم الإلغاء (تُحددها الإدارة)','money',{edit:['admin','executive'],hint:'تتحدد بعد تحرك الشاحنة بس. سيبها فاضية لحد ما القيمة تتحدد.'}), C('cancel_fee_basis','أساس رسوم الإلغاء','text',{nosheet:true}), C('cancel_fee_state','حالة رسوم الإلغاء','text'),
+      // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:٠٨م): مين سجّل رسوم الإلغاء — لازم لفصل المهام على الاسترداد
+      C('cancel_fee_by','مين حدد رسوم الإلغاء','text',{fin:true,nosheet:true}),
       F('distance_km','المسافة (كم)','number',{edit:['admin','executive','operations','sales'],hint:'مسافة الرحلة بالكيلومتر — بتدخل في معادلة السعر.'}), F('trip_hours','مدة الرحلة (ساعة)','number',{edit:['admin','executive','operations','sales'],hint:'الوقت الفعلي بالساعات — بتدخل في معادلة السعر.'}),
       C('calc_price','السعر بالمعادلة (مسافة × وقت × نوع × معامل)','money',{fin:true}), C('calc_price_formula','تفصيل المعادلة','text',{nosheet:true}),
       F('driver','السائق','ref',{ref:'drivers',reqNew:true,edit:['admin','executive','operations'],hint:'السائق سجل مستقل ومش تابع لمورد: يطلع مع أي شاحنة.'}),
