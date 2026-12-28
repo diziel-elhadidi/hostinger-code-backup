@@ -2414,7 +2414,7 @@ CREATE TABLE IF NOT EXISTS repair_payments (
   "void" INTEGER DEFAULT 0,
   "breakdown_id" INTEGER
 );
-CREATE TABLE IF NOT EXISTS request_expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, offer_code TEXT, kind TEXT, bearer TEXT, amount REAL, created_at TEXT);
+CREATE TABLE IF NOT EXISTS request_expenses(id INTEGER PRIMARY KEY AUTOINCREMENT, offer_code TEXT, kind TEXT, bearer TEXT, amount REAL, created_at TEXT, confirmed INTEGER NOT NULL DEFAULT 0, confirmed_at TEXT, confirmed_by TEXT);
 CREATE TABLE IF NOT EXISTS rewards (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   referrer_user INTEGER NOT NULL,
