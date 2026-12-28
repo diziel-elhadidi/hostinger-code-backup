@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93991,
+   "ui": 94002,
    "enum": 1
   },
   "counts": {
-   "total": 19592,
+   "total": 19603,
    "error": 2084,
-   "ui": 17224,
+   "ui": 17235,
    "enum": 148
   }
  },
@@ -98151,6 +98151,61 @@
   "ui.93990": {
    "ar": "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه",
    "en": "The payment terms text changed — read the current version and accept it",
+   "src": "ui"
+  },
+  "ui.93991": {
+   "ar": "سداد بشيك",
+   "en": "Pay by cheque",
+   "src": "ui"
+  },
+  "ui.93992": {
+   "ar": "مفيش شيكات مسجلة.",
+   "en": "No cheques recorded yet.",
+   "src": "ui"
+  },
+  "ui.93993": {
+   "ar": "الشيك بيتسجل «بانتظار الاعتماد»، والرصيد مايتغيرش غير بعد اعتماد المحاسب.",
+   "en": "The cheque is recorded as awaiting approval; the balance only changes after the accountant approves it.",
+   "src": "ui"
+  },
+  "ui.93994": {
+   "ar": "تاريخ الشيك",
+   "en": "Cheque date",
+   "src": "ui"
+  },
+  "ui.93995": {
+   "ar": "سجّل الشيك",
+   "en": "Record the cheque",
+   "src": "ui"
+  },
+  "ui.93996": {
+   "ar": "اتسجل الشيك — بانتظار اعتماد المحاسب",
+   "en": "Cheque recorded — awaiting the accountant approval",
+   "src": "ui"
+  },
+  "ui.93997": {
+   "ar": "رقم الشيك إجباري (٣ حروف على الأقل)",
+   "en": "Cheque number is required (at least 3 characters)",
+   "src": "ui"
+  },
+  "ui.93998": {
+   "ar": "اسم البنك إجباري للشيك",
+   "en": "Bank name is required for a cheque",
+   "src": "ui"
+  },
+  "ui.93999": {
+   "ar": "تاريخ الشيك غير صحيح",
+   "en": "Cheque date is not valid",
+   "src": "ui"
+  },
+  "ui.94000": {
+   "ar": "تعذر تسجيل الشيك",
+   "en": "Could not record the cheque",
+   "src": "ui"
+  },
+  "ui.94001": {
+   "ar": "شيك جديد من",
+   "en": "New cheque from",
    "src": "ui"
   }
  }

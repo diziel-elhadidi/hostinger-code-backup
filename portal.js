@@ -2798,6 +2798,26 @@ async function route(ctx) {
       // CLIENT-RECEIVED (٢٨ ديسمبر ٢٠٢٦ — قرار محمد عبر main): العميل يأكد الاستلام من التطبيق.
       // **إقرار منفصل عن POD**: بيسجل مين أكّد وامتى وملاحظة، ويبعت إشعار للتشغيل.
       // مفيش تغيير حالة، ومفيش أي أثر مالي — النقلة بتتقفل من التشغيل والفلوس على الـPOD.
+      // CLIENT-CHEQUE-PAYMENTS (بند فلوس ٤ — «سداد بالشيكات للشركات والأفراد»): العميل بيسجل شيك
+      // برقمه وبنكه وتاريخ استحقاقه. الإيصال بيتعمل pending على مسار إيصالات الدفع الموجود،
+      // ومفيش أي أثر مالي لحد ما المحاسب يعتمده (الاعتماد هو اللي بيكتب قيد التحصيل).
+      if (p[1] === 'cheques' && !p[2] && method === 'POST') {
+        const xq = context(u); if (!xq) throw noParty();
+        const PRq = require('./paymentreceipts');
+        const bb = b || {};
+        let opc = String(bb.operation || '').trim();
+        if (opc && !mineOps(c, party.code, kind).some(r => r.code === opc)) opc = '';
+        let v;
+        try {
+          v = PRq.create({
+            client_id: xq.p.code, amount: bb.amount, method: 'cheque', reference: bb.cheque_no,
+            cheque_no: bb.cheque_no, bank: bb.bank, cheque_date: bb.cheque_date,
+            received_at: bb.received_at, note: bb.note, operation: opc || undefined, status: 'pending',
+          }, u);
+        } catch (e) { throw bad(e && e.message ? e.message : 'تعذر تسجيل الشيك'); }
+        try { const NT6 = require('./notify'); _notifyTyped(NT6.staff(M.MANAGERS.concat(['accountant'])), { title: 'شيك جديد من ' + (party.name || xq.p.code), body: `إيصال ${v.receipt_no} — ${v.amount} — بنك ${v.bank || ''} — استحقاق ${v.cheque_date || ''}`, url: '/staff/#/paymentreceipts', tag: 'cheque-' + v.receipt_no }, 'money'); } catch (e) {}
+        return send(res, 200, v), true;
+      }
       if (p[1] === 'shipments' && p[2] && p[3] === 'received' && kind === 'client' && method === 'POST') {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         const at = D.now(); const by = String(u.name || u.username || '').trim().slice(0, 60) || 'العميل';
@@ -3762,6 +3782,15 @@ async function route(ctx) {
         });
       } catch (e) { decisions = []; }
       return send(res, 200, { limit: Number(pc2.credit_limit || 0), days: Number(pc2.credit_days || 0), balance: Number(pc2.balance || 0), open_wo_value: Number(pc2.open_wo_value || 0), status: pc2.credit_status || '', decisions }), true;
+    }
+    // CLIENT-CHEQUE-PAYMENTS (بند فلوس ٤ — «سداد بالشيكات للشركات والأفراد»):
+    // العميل بيسجل شيك برقمه وبنكه وتاريخ استحقاقه. الإيصال بيتعمل pending ومفيش أي أثر مالي
+    // لحد ما المحاسب يعتمده من مسار إيصالات الدفع نفسه (الاعتماد هو اللي بيكتب قيد التحصيل).
+    if (p[1] === 'cheques' && !p[2] && method === 'GET') {
+      const xq = context(u); if (!xq) throw noParty();
+      const PRq = require('./paymentreceipts');
+      const l = PRq.list({ client: xq.p.code, method: 'cheque' });
+      return send(res, 200, { rows: l.rows, pending_count: l.pending_count }), true;
     }
     if (p[1] === 'service-providers' && !p[2] && method === 'GET') {   // بند ٦٤٩ (٢٠٢٦-١٢-١٨): دليل مزودي الخدمة المعتمدين — ظاهر لأصحاب العربيات/الموردين بس
       const xsp = context(u); if (!xsp) throw noParty(); if (!['supplier', 'owner'].includes(xsp.kind)) throw forbid('دليل مزودي الخدمة لأصحاب العربيات والموردين فقط');

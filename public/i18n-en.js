@@ -19404,5 +19404,16 @@ window.I18N_EN={
   "اتسجلت موافقتك على شروط الدفع":"Your acceptance of the payment terms is recorded",
   "لازم توافق على شروط الدفع قبل ما تبعت طلب.":"You need to accept the payment terms before sending a request.",
   "اقرأ ووافق":"Read and accept",
-  "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه":"The payment terms text changed — read the current version and accept it"
+  "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه":"The payment terms text changed — read the current version and accept it",
+  "سداد بشيك":"Pay by cheque",
+  "مفيش شيكات مسجلة.":"No cheques recorded yet.",
+  "الشيك بيتسجل «بانتظار الاعتماد»، والرصيد مايتغيرش غير بعد اعتماد المحاسب.":"The cheque is recorded as awaiting approval; the balance only changes after the accountant approves it.",
+  "تاريخ الشيك":"Cheque date",
+  "سجّل الشيك":"Record the cheque",
+  "اتسجل الشيك — بانتظار اعتماد المحاسب":"Cheque recorded — awaiting the accountant approval",
+  "رقم الشيك إجباري (٣ حروف على الأقل)":"Cheque number is required (at least 3 characters)",
+  "اسم البنك إجباري للشيك":"Bank name is required for a cheque",
+  "تاريخ الشيك غير صحيح":"Cheque date is not valid",
+  "تعذر تسجيل الشيك":"Could not record the cheque",
+  "شيك جديد من":"New cheque from"
 };

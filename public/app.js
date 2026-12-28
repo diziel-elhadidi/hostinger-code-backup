@@ -17304,6 +17304,33 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
       socBox.append(socStat); loadChecks();
       const money2 = (v) => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });   // credit
       const creditLimitBox = h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الحد الائتماني'), h('div', { class: 'muted' }, 'جاري التحميل…'));
+      // CLIENT-CHEQUE-PAYMENTS (بند فلوس ٤): العميل بيسجل شيك، والإيصال يفضل «بانتظار الاعتماد»
+      // لحد ما المحاسب يعتمده — الشاشة مابتحسبش أي رصيد، بترفع الطلب وبتعرض حالته.
+      const chequeBox = h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, tr('سداد بشيك')), h('div', { class: 'muted' }, tr('جاري التحميل…')));
+      const drawCheques = async () => {
+        let l = null; try { l = await api('portal/cheques'); } catch (e) { l = null; }
+        const rows = (l && l.rows) || [];
+        const f = (k, ph, type) => h('input', { id: 'dz-chq-' + k, type: type || 'text', placeholder: tr(ph), style: 'width:100%' });
+        const st = (x) => tr(x === 'approved' ? 'معتمد' : x === 'pending' ? 'بانتظار الاعتماد' : x === 'rejected' ? 'مرفوض' : String(x || ''));
+        const list = rows.length
+          ? h('div', { style: 'margin-top:8px' }, rows.slice(0, 8).map((r) => h('div', { class: 'dz-sec-row' },
+            h('div', {}, String(r.cheque_no || '') + ' · ' + String(r.bank || '')),
+            h('div', { class: r.status === 'approved' ? '' : 'muted' }, String(r.amount) + ' · ' + st(r.status) + ' · ' + String(r.cheque_date || r.received_at || '')))))
+          : h('div', { class: 'muted', style: 'margin-top:8px' }, tr('مفيش شيكات مسجلة.'));
+        chequeBox.replaceChildren(
+          h('h4', {}, tr('سداد بشيك')),
+          h('small', { class: 'muted', style: 'display:block;margin-bottom:6px' }, tr('الشيك بيتسجل «بانتظار الاعتماد»، والرصيد مايتغيرش غير بعد اعتماد المحاسب.')),
+          h('div', { class: 'grid' }, f('amount', 'المبلغ', 'number'), f('cheque_no', 'رقم الشيك'), f('bank', 'البنك'), f('cheque_date', 'تاريخ الشيك', 'date')),
+          h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('button', { type: 'button', class: 'btn gold', onclick: async () => {
+            const val = (k) => { const el = document.getElementById('dz-chq-' + k); return el ? String(el.value || '').trim() : ''; };
+            try {
+              await api('portal/cheques', { method: 'POST', body: { amount: Number(val('amount')), cheque_no: val('cheque_no'), bank: val('bank'), cheque_date: val('cheque_date') || undefined } });
+              toast(tr('اتسجل الشيك — بانتظار اعتماد المحاسب')); drawCheques();
+            } catch (e) { toast(tr(e.message), true); }
+          } }, tr('سجّل الشيك'))),
+          list);
+      };
+      drawCheques();
       api('portal/credit-limit').then((cr) => {
         const row = (k, v, cls) => h('div', { class: 'dz-sec-row' }, h('div', {}, k), h('div', { class: cls || '' }, v));
         const over = cr.status === 'تجاوز الحد';
@@ -17323,6 +17350,7 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
         err,
         h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'توثيق الحساب'), (d.party && d.party.verified) ? h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'موثق ✓') : h('span', { class: 'badge', style: 'background:#FFE699' }, 'قيد التوثيق'), h('small', { class: 'muted', style: 'margin-inline-start:8px' }, (d.party && d.party.verified) ? 'مستنداتك اتعمدت وحسابك موثق.' : 'بيتوثق تلقائيًا أول ما مستنداتك تتعمد.')),
         creditLimitBox,
+        chequeBox,
         socBox,
         (hm.perms && hm.perms.accounts) ? h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'كشف الحساب والفواتير'), h('div', { class: 'muted' }, 'الفواتير وحركة الحساب والمدفوعات في صفحة الحساب.'), h('div', { class: 'dz-acts' }, h('a', { class: 'btn sm ghost', href: '#/account' }, 'افتح كشف الحساب'))) : null,
         h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الأماكن والعناوين'),
