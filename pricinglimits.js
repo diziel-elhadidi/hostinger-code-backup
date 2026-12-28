@@ -1,0 +1,128 @@
+'use strict';
+// ============================================================================
+// pricinglimits.js — ٢٨ ديسمبر ٢٠٢٦
+// قرار محمد (رسالة 282022345): «أيوه ده كلامي نفذه مؤقتًا لحين جلسة التسعير»
+//
+// تلات قيم في محرك التسعير بقت **إعدادات** (settings.pricing) بدل ما تكون أرقام مدفونة:
+//   • min_km          أقل مسافة محاسبة = ١٠٠ كم   (الافتراضي القديم كان ٥٠) — أي مسافة أقل بتترفض
+//   • price_cap       سقف السعر       = ٥٥٬٠٠٠ ج  (ماكانش فيه سقف خالص)
+//   • min_trip_price  أقل سعر للنقلة   = ٨٬٠٠٠ ج   (ماكانش فيه؛ أقرب حاجة كانت أرضية الوزن)
+//
+// كلها مؤقتة لحد جلسة التسعير، وبتتعدل من شاشة التسعير. اللي هنا افتراضي بيتحط
+// لما الإعداد يكون فاضي بس — مفيش رقم منها مكتوب جوه مسار الحساب.
+// باقي المحرك (شرائح المسافة · أرضية الوزن · التقريب · الطريق الوعر · معامل الطريق ·
+// معامل السولار · طبقة البيع) ما اتلمسش خالص.
+//
+// الملف مستقل: مفيش require جواه، عشان يتختبر من غير قاعدة بيانات.
+// ============================================================================
+
+const DEFAULTS = { min_km: 100, price_cap: 55000, min_trip_price: 8000 };
+// الافتراضي القديم لأقل مسافة في pricing.js:99 — أي إعداد محفوظ لسه عليه بيتحوّل للجديد (ترحيل مؤقت)
+const OLD_MIN_KM = 50;
+const LIMITS = {
+  min_km: { label: 'أقل مسافة محاسبة (كم)', min: 0, max: 500 },
+  price_cap: { label: 'سقف السعر (جنيه)', min: 0, max: 1e7 },
+  min_trip_price: { label: 'أقل سعر للنقلة (جنيه)', min: 0, max: 1e7 },
+};
+
+const has = (v) => v !== undefined && v !== null && v !== '';
+const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
+const bad400 = (m) => { const e = new Error(m); e.status = 400; return e; };
+
+function number(v, label, min, max, bad) {
+  const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? +v : NaN);
+  if (!Number.isFinite(n) || n < min || n > max) throw (bad || bad400)(label + ': اكتب رقم بين ' + min + ' و ' + max);
+  return n;
+}
+
+// الإعداد الفعّال: أي مفتاح فاضي (أو لسه على الافتراضي القديم ٥٠) ياخد القيمة المؤقتة
+function effective(cfg) {
+  const c = Object.assign({}, cfg || {});
+  if (!has(c.min_km)) c.min_km = DEFAULTS.min_km;
+  else if (+c.min_km === OLD_MIN_KM) c.min_km = DEFAULTS.min_km;
+  if (!has(c.price_cap)) c.price_cap = DEFAULTS.price_cap;
+  if (!has(c.min_trip_price)) c.min_trip_price = DEFAULTS.min_trip_price;
+  c.min_km = +c.min_km || 0;
+  c.price_cap = +c.price_cap || 0;
+  c.min_trip_price = +c.min_trip_price || 0;
+  return c;
+}
+
+// بعد clean الأصلي: تحقق + تثبيت القيم التلاتة في الإعداد اللي بيتحفظ.
+// أي قيمة مش في الطلب بتاخد المحفوظ الحالي، ولو مفيش محفوظ بتاخد الافتراضي.
+function applyClean(out, body, bad, stored) {
+  const b = body || {};
+  const cur = effective(Object.assign({}, (stored && typeof stored === 'object') ? stored : {}, out || {}));
+  const pick = (k) => (has(b[k]) ? b[k] : (has(out[k]) ? out[k] : cur[k]));
+  out.min_km = number(pick('min_km'), LIMITS.min_km.label, LIMITS.min_km.min, LIMITS.min_km.max, bad);
+  out.price_cap = number(pick('price_cap'), LIMITS.price_cap.label, LIMITS.price_cap.min, LIMITS.price_cap.max, bad);
+  out.min_trip_price = number(pick('min_trip_price'), LIMITS.min_trip_price.label, LIMITS.min_trip_price.min, LIMITS.min_trip_price.max, bad);
+  if (out.price_cap > 0 && out.min_trip_price > out.price_cap) {
+    throw (bad || bad400)('أقل سعر للنقلة (' + out.min_trip_price + ') أكبر من سقف السعر (' + out.price_cap + ') — راجع الرقمين');
+  }
+  return out;
+}
+
+// بعد quote الأصلي: رفض المسافة الأقل من الحد، وتطبيق أقل سعر للنقلة والسقف على السعر النهائي.
+// بيعدّل نفس الحقول المشتقة اللي الحاسبة بتعرضها (سعر الطن · السعر بالعملة · الهامش · النطاق).
+function applyLimits(cfg, out, bad) {
+  if (!out || out.on_request || out.ok === false) return out;
+  const c = effective(cfg);
+  const kmIn = +out.km || 0;
+  if (c.min_km > 0 && kmIn > 0 && kmIn < c.min_km) {
+    throw (bad || bad400)('المسافة ' + r2(kmIn) + ' كم أقل من أقل مسافة محاسبة (' + c.min_km + ' كم) — عدّل المسافة أو راجع إعداد التسعير');
+  }
+  const before = +out.price || 0;
+  let price = before;
+  const lines = Array.isArray(out.lines) ? out.lines : (out.lines = []);
+  if (c.min_trip_price > 0 && price < c.min_trip_price) {
+    price = c.min_trip_price;
+    lines.push({ label: 'أقل سعر للنقلة', detail: 'الحد ' + c.min_trip_price + ' جنيه', value: r2(price) });
+  }
+  if (c.price_cap > 0 && price > c.price_cap) {
+    price = c.price_cap;
+    lines.push({ label: 'سقف السعر', detail: 'الحد ' + c.price_cap + ' جنيه', value: r2(price) });
+  }
+  if (price !== before) {
+    out.price = r2(price);
+    const tons = +out.tons || 0;
+    if (tons > 0) out.per_ton = r2(out.price / tons);
+    const fx = +out.fx_rate || 1;
+    out.price_fx = r2(out.price / fx);
+    if (tons > 0) out.per_ton_fx = r2(out.price / fx / tons);
+    const sp = +c.spread || 0;
+    if (sp > 0 && (out.low != null || out.high != null)) {
+      const step = +c.round_to || 0;
+      const rnd = (v) => (step > 0 ? Math.round(v / step) * step : r2(v));
+      out.low = rnd(out.price * (1 - sp));
+      out.high = rnd(out.price * (1 + sp));
+    }
+    if (out.margin && out.margin.egp != null && out.cost && out.cost.total != null) {
+      const egp = r2(out.price - out.cost.total);
+      const pctv = out.price > 0 ? +(egp / out.price).toFixed(4) : 0;
+      out.margin = Object.assign({}, out.margin, { egp, pct: pctv, flag: pctv < (+out.margin.min_pct || 0) ? 'red' : 'ok' });
+    }
+  }
+  out.limits = { min_km: c.min_km, price_cap: c.price_cap, min_trip_price: c.min_trip_price };
+  return out;
+}
+
+// التركيب على موديول التسعير: بنلفّ الدوال المصدّرة (get · clean · quote) من غير ما نلمس
+// جوه أي دالة أصلية. أي حاجة بتستدعي PR.get/PR.clean/PR.quote بتاخد النسخة الملفوفة.
+function install(P, opts) {
+  const o = opts || {};
+  if (!P || P.__pricingLimitsInstalled) return P;
+  const stored = typeof o.stored === 'function' ? o.stored : () => ({});
+  const baseQuote = P.quote, baseClean = P.clean, baseGet = P.get;
+  const asBad = (bad) => (typeof bad === 'function' ? bad : bad400);
+  P.get = function getWithLimits() { return effective(baseGet()); };
+  P.clean = function cleanWithLimits(body, bad) { return applyClean(baseClean(body, asBad(bad)), body, asBad(bad), stored()); };
+  P.quote = function quoteWithLimits(cfg, input, bad) {
+    const c = effective(Object.assign({}, cfg || {}));
+    return applyLimits(c, baseQuote(c, input, asBad(bad)), asBad(bad));
+  };
+  P.__pricingLimitsInstalled = true;
+  return P;
+}
+
+module.exports = { DEFAULTS, LIMITS, OLD_MIN_KM, effective, applyClean, applyLimits, install };
