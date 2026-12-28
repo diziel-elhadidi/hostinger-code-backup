@@ -347,11 +347,57 @@ function create(opts) {
       .map((r) => ({ id: r.id, party_code: r.party_code, total_qty: r2(r.total_qty), committed: committedOf(r.id), remaining: r2(Number(r.total_qty) - committedOf(r.id)) }));
   }
 
+  // ---------- 2660: عدّاد الكمية (اتنقل كام من الإجمالي) ----------
+  // تلات أرقام مختلفة عشان محدش يخلطهم:
+  //   total = الكمية الإجمالية في العقد · committed = اللي اتولّد له طلب (متولد + منفذ)
+  //   moved = اللي اتنفذ فعلًا (العدّاد الظاهر للعميل) · remaining = الإجمالي − الملتزم بيه
+  function movedOf(planId) {
+    const rows = db.prepare("SELECT qty FROM contract_plan_orders WHERE plan_id=? AND state='منفذ'").all(Number(planId) || 0);
+    return r2(rows.reduce((s, r) => s + Number(r.qty || 0), 0));
+  }
+
+  function meter(party, id) {
+    const r = rowOrThrow(party, id);
+    const total = r2(Number(r.total_qty));
+    const committed = committedOf(r.id);
+    const moved = movedOf(r.id);
+    const remaining = r2(total - committed);
+    const orders = ordersOf(r.id);
+    return {
+      plan: r.id, qty_unit: r.qty_unit || UNITS[0], version: Number(r.version) || 1,
+      total_qty: total, committed, moved, remaining,
+      pct: total > 0 ? Math.round((moved / total) * 1000) / 10 : 0,
+      over: moved > total + 0.001,
+      orders: orders.length, open_orders: orders.filter((o) => o.state === ORDER_STATES.NEW).length,
+      paused: !!r.paused, status: r.status,
+    };
+  }
+
+  // تنفيذ طلب متولد: بينقل الكمية من «ملتزم» لـ«اتنقل» — والكمية ما تعدّيش كمية الطلب نفسه
+  function markDelivered(party, id, offer, input, by) {
+    const r = rowOrThrow(party, id);
+    const code = txt(offer);
+    if (!code) throw fail(400, 'رقم الطلب مطلوب');
+    const ord = db.prepare('SELECT * FROM contract_plan_orders WHERE plan_id=? AND offer=?').get(r.id, code);
+    if (!ord) throw fail(404, 'الطلب «' + code + '» مش متولد من الخطة دي');
+    if (ord.state === ORDER_STATES.DONE) throw fail(409, 'الطلب «' + code + '» متنفذ بالفعل');
+    const b = input || {};
+    const qty = b.qty != null ? r2(Number(b.qty)) : r2(ord.qty);
+    if (!(qty > 0)) throw fail(400, 'الكمية المنفذة لازم تكون أكبر من صفر');
+    if (qty > r2(ord.qty) + 0.001) throw fail(400, 'الكمية المنفذة ' + qty + ' أكبر من كمية الطلب ' + r2(ord.qty));
+    const at = now();
+    db.prepare("UPDATE contract_plan_orders SET state='منفذ', qty=?, delivered_at=? WHERE id=?")
+      .run(qty, at, ord.id);
+    audit(by || null, 'contract_plan_delivered', 'contract_plans', String(r.id), { offer: code, qty });
+    return { ok: true, meter: meter(party, r.id) };
+  }
+
   return {
     ensure, lists, methods,
     create: createPlan, view, list, rowOf, scheduleOf,
     approve, start, staffOnly, rowOrThrow,
     generate, ordersOf, committedOf, due,
+    meter, movedOf, markDelivered,
     STATUS, UNITS, DEFAULT_METHODS,
   };
 }
