@@ -529,6 +529,23 @@ const waHref = (phone, text) => { const d = String(phone || '').replace(/[^0-9]/
 // 2026-12-28 (عيب حرج — أمر main): الشرط كان معكوس — `isActive(status)` بيرجّع true للطرف النشط،
 // فكان بيمنع الدخول على **كل حساب نشط** ويسمح للموقوف. الصح: المنع على الحالة السالبة صراحةً
 // (isInactive: غير نشط · موقوف · inactive). الحالة الفاضية أو المجهولة مش منع دخول — وقف الحساب لازم يكون صريح.
+// OLD-CLIENT-TERMS-FIRST-LOGIN (٢٨ ديسمبر ٢٠٢٦): الشروط قبل أي طلب — مش عند الدخول بس.
+// الباندل كان بيقرا terms_version في مسار الدخول، والشرط «قبل أي طلب» مكانش متحقق: عميل
+// ماعندوش قبول للنصوص المنشورة كان يقدر يطلب. البوابة دي بتقيس **النصوص المنشورة المطلوبة**
+// لجمهوره هو؛ لو مفيش نصوص مطلوبة منشورة (الحالة الافتراضية) مابتوقفش حاجة.
+function firstRequestLegalGate(u) {
+  let pend = [];
+  try { pend = require('./legal').pendingFor(u); } catch (e) { pend = []; }
+  if (!pend.length) return null;
+  const names = pend.map((d) => String(d.title_ar || d.title || d.kind || '').trim()).filter(Boolean).join(' · ');
+  return {
+    error: 'قبل أي طلب: لازم تقرأ وتوافق على ' + (names || 'النصوص القانونية') + ' — افتح «النصوص القانونية» في حسابك واضغط موافق، وبعدها ابعت الطلب.',
+    error_en: 'Before any request: read and accept ' + (names || 'the legal terms') + ' — open “Legal texts” in your account, tap agree, then send the request.',
+    need_legal: true,
+    pending: pend.map((d) => ({ id: d.id, kind: d.kind, title: d.title_ar || d.title, version: d.version })),
+  };
+}
+
 const loginBlockReason = (userRow) => {   // 2026-12-10: وقف الطرف/السائق = وقف الدخول
   try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party)); if (p && require('./statuskeys').isInactive(p.status)) return 'الحساب موقوف. وقف الحساب معناه وقف الدخول — كلّم الشركة.'; } } catch (e) {}
   try { const d = D.db.prepare('SELECT status FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(userRow.id); if (d && require('./statuskeys').isInactive(d.status)) return 'حساب السائق موقوف — كلّم الشركة.'; } catch (e) {}
@@ -2294,6 +2311,7 @@ async function route(ctx) {
       }
       if (p[1] === 'requests' && p[2] === 'draft' && !p[3] && REQ_ACCT(x)) {   // 2026-12-06 (تليجرام 67459358): مسودة برقم من أول الفلو   // WP-01: الوكيل بيطلب كعميل
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
+        { const _lg = firstRequestLegalGate(u); if (_lg) return send(res, 403, _lg), true; }   // OLD-CLIENT-TERMS-FIRST-LOGIN: الشروط قبل أي طلب (حتى المسودة)
         if (waiting('offers', r => r.client === party.code && r.status === STG.OFFER_DRAFT) >= 5) throw bad('عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.');
         const dr = ctx.prepare('offers', { client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق' }, { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: ['client', 'status', 'from_place', 'to_place', 'source'] });
         const dcode = D.tx(() => D.insert('offers', dr.out, u.username));
@@ -2311,6 +2329,7 @@ async function route(ctx) {
         const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = _ik ? IDM.prior(u.id, 'portal/requests', _ik) : null;
         if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس Idempotency-Key = الطلب نفسه، وليس طلبًا جديدًا (عيب «فشل الاتصال» والطلب وصل)
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
+        { const _lg2 = firstRequestLegalGate(u); if (_lg2) return send(res, 403, _lg2), true; }   // OLD-CLIENT-TERMS-FIRST-LOGIN: الشروط قبل أي طلب
         // UJ-PAY-01-3 (2026-12-22): عميل متأخر ما يفتحش طلب من بوابته — نفس حارس server.js بالظبط.
         //   block = 400 بالسبب · warn = صف تدقيق والطلب يعدّي · off = مفيش فحص. الافتراضي warn زي ما هو.
         try { require('./collect').guardOrThrow(party.code, u, b || {}); }
