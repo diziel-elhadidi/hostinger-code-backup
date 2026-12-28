@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93307,
+   "ui": 93308,
    "enum": 1
   },
   "counts": {
-   "total": 18908,
+   "total": 18909,
    "error": 2084,
-   "ui": 16540,
+   "ui": 16541,
    "enum": 148
   }
  },
@@ -94731,6 +94731,11 @@
   "ui.93306": {
    "ar": ". لازم العميل يقر بالدفع والسواق يقر بالاستلام الأول.",
    "en": ". The client must acknowledge payment and the driver must acknowledge receipt first.",
+   "src": "ui"
+  },
+  "ui.93307": {
+   "ar": "استخدم POST.",
+   "en": "Use POST.",
    "src": "ui"
   }
  }
