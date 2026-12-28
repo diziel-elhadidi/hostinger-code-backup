@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92849,
+   "ui": 92864,
    "enum": 1
   },
   "counts": {
-   "total": 18450,
+   "total": 18465,
    "error": 2082,
-   "ui": 16084,
+   "ui": 16099,
    "enum": 148
   }
  },
@@ -92441,6 +92441,81 @@
   "ui.92848": {
    "ar": "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.",
    "en": "The document proving the vehicle is yours — the sale contract or the source document.",
+   "src": "ui"
+  },
+  "ui.92849": {
+   "ar": "على مين — مصاريف التحميل",
+   "en": "Borne by — loading fee",
+   "src": "ui"
+  },
+  "ui.92850": {
+   "ar": "على مين — مصاريف التفريغ",
+   "en": "Borne by — unloading fee",
+   "src": "ui"
+  },
+  "ui.92851": {
+   "ar": "عطلة تحميل",
+   "en": "Loading detention",
+   "src": "ui"
+  },
+  "ui.92852": {
+   "ar": "على مين — عطلة التحميل",
+   "en": "Borne by — loading detention",
+   "src": "ui"
+  },
+  "ui.92853": {
+   "ar": "عطلة تفريغ",
+   "en": "Unloading detention",
+   "src": "ui"
+  },
+  "ui.92854": {
+   "ar": "على مين — عطلة التفريغ",
+   "en": "Borne by — unloading detention",
+   "src": "ui"
+  },
+  "ui.92855": {
+   "ar": "افتراضي «على مين» للمكوّنات الأربعة",
+   "en": "Default “borne by” for the four components",
+   "src": "ui"
+  },
+  "ui.92856": {
+   "ar": "العميل = يتضاف على سعر العميل · المالك = يتخصم من نصيب المالك · ديزل = تتحمله ديزل. الافتراضي هنا بيتطبق على النقلات الجديدة، وكل نقلة تقدر تغيّرها من شاشتها.",
+   "en": "Client = added to the client price · Owner = deducted from the owner share · Diesel = absorbed by Diesel. The default here applies to new trips; each trip can change it from its own screen.",
+   "src": "ui"
+  },
+  "ui.92857": {
+   "ar": "أساس العمولة",
+   "en": "Commission basis",
+   "src": "ui"
+  },
+  "ui.92858": {
+   "ar": "سعر العميل − التأمين",
+   "en": "Client price − insurance",
+   "src": "ui"
+  },
+  "ui.92859": {
+   "ar": "نسبة عمولة ديزل %",
+   "en": "Diesel commission rate %",
+   "src": "ui"
+  },
+  "ui.92860": {
+   "ar": "رسم البوليصة الورقية (ج للنسخة)",
+   "en": "Paper BOL fee (EGP per copy)",
+   "src": "ui"
+  },
+  "ui.92861": {
+   "ar": "النسبة الافتراضية على كل نقلة. بتتخصم من وعاء العمولة والعربية بتشوف الباقي. العميل ما بيشوفهاش.",
+   "en": "The default rate on every trip. It is deducted from the commission base and the truck takes the rest. The client does not see it.",
+   "src": "ui"
+  },
+  "ui.92862": {
+   "ar": "سعر العميل = العمولة على السعر كله · سعر العميل − التأمين = القسط بيتخصم قبل العمولة · سعر المورد = العمولة على سعر المورد. وتنفع تغيّرها لنقلة واحدة من شاشة تقسيم النقلة.",
+   "en": "Client price = commission on the full price · Client price − insurance = the premium is deducted before the commission · Supplier price = commission on the supplier price. You can change it for a single trip from the trip-split screen.",
+   "src": "ui"
+  },
+  "ui.92863": {
+   "ar": "القيمة الافتراضية على كل طلب بوليصة ورقية — بند مارّ على العميل ومن غير عمولة عليه. ينفع تعدّلها لطلب واحد من شاشة تقسيم النقلة.",
+   "en": "The default on every paper-BOL request — a pass-through line on the client with no commission on it. You can change it for a single order from the trip-split screen.",
    "src": "ui"
   }
  }
