@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:39:45.605Z",
+ "generated_at": "2026-12-28T16:40:57.737Z",
  "files": 81,
- "distinct_arabic_strings": 13668,
- "complete": 11963,
- "split": 1705,
+ "distinct_arabic_strings": 13666,
+ "complete": 11970,
+ "split": 1696,
  "by_kind": {
   "lead_punct": 384,
-  "trail_space": 1257,
+  "trail_space": 1248,
   "trail_punct": 64
  },
  "entries": [
@@ -1245,12 +1245,6 @@
    "line": 2890,
    "kind": "lead_punct",
    "text": " (محتاج تأكيد)"
-  },
-  {
-   "file": "public/app.js",
-   "line": 2898,
-   "kind": "trail_space",
-   "text": "اتحفظ "
   },
   {
    "file": "public/app.js",
@@ -7620,27 +7614,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 20019,
-   "kind": "trail_space",
-   "text": "أسرار مخزنة نص عادي (مش مشفرة): "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20020,
-   "kind": "trail_space",
-   "text": "أسرار من غير تصنيف: "
-  },
-  {
-   "file": "public/app.js",
    "line": 20035,
    "kind": "lead_punct",
    "text": "+ مفتاح جديد"
-  },
-  {
-   "file": "public/app.js",
-   "line": 20123,
-   "kind": "trail_space",
-   "text": " طلب · اترفض "
   },
   {
    "file": "public/app.js",
@@ -7668,18 +7644,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 20139,
-   "kind": "trail_space",
-   "text": "احفظ "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20164,
-   "kind": "trail_space",
-   "text": "تذكير السداد — "
-  },
-  {
-   "file": "public/app.js",
    "line": 20165,
    "kind": "trail_space",
    "text": " · درجة "
@@ -7692,27 +7656,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 20179,
+   "line": 20181,
    "kind": "trail_space",
    "text": "درجة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20184,
-   "kind": "trail_space",
-   "text": "الدرجات: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20184,
-   "kind": "trail_space",
-   "text": " يوم · مستحقات: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 20184,
-   "kind": "trail_space",
-   "text": " · وصلت درجة تذكير: "
   },
   {
    "file": "public/app.js",

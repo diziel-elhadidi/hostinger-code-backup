@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93508,
+   "ui": 93520,
    "enum": 1
   },
   "counts": {
-   "total": 19110,
+   "total": 19122,
    "error": 2084,
-   "ui": 16742,
+   "ui": 16754,
    "enum": 148
   }
  },
@@ -95741,6 +95741,66 @@
   "ui.93507": {
    "ar": "معروض {s} من {t} فاتورة • إجمالي المعروض {sum}",
    "en": "Showing {s} of {t} invoices • shown total {sum}",
+   "src": "ui"
+  },
+  "ui.93508": {
+   "ar": "أسرار مخزنة نص عادي (مش مشفرة): {v}",
+   "en": "Secrets stored in plain text (not encrypted): {v}",
+   "src": "ui"
+  },
+  "ui.93509": {
+   "ar": "أسرار من غير تصنيف: {v}",
+   "en": "Unclassified secrets: {v}",
+   "src": "ui"
+  },
+  "ui.93510": {
+   "ar": "اتحفظ {a} طلب · اترفض {b}",
+   "en": "Saved {a} orders · rejected {b}",
+   "src": "ui"
+  },
+  "ui.93511": {
+   "ar": "احفظ {n} صف سليم",
+   "en": "Save {n} valid rows",
+   "src": "ui"
+  },
+  "ui.93512": {
+   "ar": "تذكير السداد — {who}",
+   "en": "Payment reminder — {who}",
+   "src": "ui"
+  },
+  "ui.93513": {
+   "ar": "درجة {t}",
+   "en": "Tier {t}",
+   "src": "ui"
+  },
+  "ui.93514": {
+   "ar": "الدرجات: {tiers} يوم · مستحقات: {cnt} · وصلت درجة تذكير: {hit}",
+   "en": "Tiers: {tiers} days · receivables: {cnt} · reached reminder tier: {hit}",
+   "src": "ui"
+  },
+  "ui.93515": {
+   "ar": "اتحفظ {code}",
+   "en": "Saved {code}",
+   "src": "ui"
+  },
+  "ui.93516": {
+   "ar": " — {v}",
+   "en": " — {v}",
+   "src": "ui"
+  },
+  "ui.93517": {
+   "ar": "اتحفظ {n} سطر توزيع",
+   "en": "Saved {n} distribution rows",
+   "src": "ui"
+  },
+  "ui.93518": {
+   "ar": " · {n} متخطي",
+   "en": " · {n} skipped",
+   "src": "ui"
+  },
+  "ui.93519": {
+   "ar": "اتحفظ {n} تنبيه",
+   "en": "Saved {n} alerts",
    "src": "ui"
   }
  }

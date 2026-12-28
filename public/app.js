@@ -2895,7 +2895,7 @@ async function route() {
             if (e.value !== '') body.empty_kg = +e.value;
             if (ax.value !== '') body.axles = +ax.value;
             if (ac.value.trim()) body.axle_config = ac.value.trim();
-            try { const res = await api('trucks/' + encodeURIComponent(r.code) + '/license', { method: 'POST', body: body }); toast('اتحفظ ' + r.code + (res.warnings && res.warnings.length ? ' — ' + res.warnings.map((w) => w.ar).join(' · ') : '')); draw(); } catch (err) { toast(tr(err.message), true); }
+            try { const res = await api('trucks/' + encodeURIComponent(r.code) + '/license', { method: 'POST', body: body }); toast(trf('اتحفظ {code}', { code: r.code }) + (res.warnings && res.warnings.length ? trf(' — {v}', { v: res.warnings.map((w) => w.ar).join(' · ') }) : '')); draw(); } catch (err) { toast(tr(err.message), true); }
           } }, 'حفظ');
           const docIn = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,.webp,.heic,.pdf', style: 'display:none', onchange: async () => {
             const f = docIn.files && docIn.files[0]; if (!f) return;
@@ -7395,7 +7395,7 @@ async function pagePartnerFinance(main) {
         if (!await askConfirm(trf('أعتمد توزيع أرباح {m} بالحصص الحالية؟ السطور المعتمدة أو المصروفة ما بتتعدلش.', { m: ui.month }), 'اعتمد التوزيع')) return;
         try {
           const w = await api('partners/distribute', { method: 'POST', body: { month: ui.month, cur: ui.cur || 'EGP', commit: true } });
-          toast('اتحفظ ' + w.saved.length + ' سطر توزيع' + (w.skipped.length ? ' · ' + w.skipped.length + ' متخطي' : ''));
+          toast(trf('اتحفظ {n} سطر توزيع', { n: w.saved.length }) + (w.skipped.length ? trf(' · {n} متخطي', { n: w.skipped.length }) : ''));
           route();
         } catch (e) { toast(tr(e.message), true); }
       } }, 'اعتماد التوزيع');
@@ -20016,8 +20016,8 @@ async function pageSecrets(main) {
     };
     const chips = [];
     if (v.body.key_ready === false) chips.push(h('div', { class: 'err', style: 'padding:10px;margin:0 0 8px' }, 'مفتاح التشفير (DIZIEL_SECRET_KEY) مش مضبوط على السيرفر — أي قيمة جديدة هتتخزن نص عادي لحد ما المفتاح يتظبط وتشغل migrate.'));
-    if ((v.body.plain || []).length) chips.push(h('div', { class: 'err', style: 'padding:10px;margin:0 0 8px' }, 'أسرار مخزنة نص عادي (مش مشفرة): ' + v.body.plain.join('، ')));
-    if ((v.body.unclassified || []).length) chips.push(h('p', { class: 'muted' }, 'أسرار من غير تصنيف: ' + v.body.unclassified.join('، ')));
+    if ((v.body.plain || []).length) chips.push(h('div', { class: 'err', style: 'padding:10px;margin:0 0 8px' }, trf('أسرار مخزنة نص عادي (مش مشفرة): {v}', { v: v.body.plain.join('، ') })));
+    if ((v.body.unclassified || []).length) chips.push(h('p', { class: 'muted' }, trf('أسرار من غير تصنيف: {v}', { v: v.body.unclassified.join('، ') })));
     const logBox = h('div', {});
     const loadLog = async () => {
       logBox.replaceChildren(h('div', { class: 'muted', style: 'padding:8px' }, 'جاري تحميل السجل…'));
@@ -20120,7 +20120,7 @@ async function pageBulkOrders(main) {
   const readFile = () => new Promise((res) => { const f = file.files && file.files[0]; if (!f) return res(''); const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.onerror = () => res(''); r.readAsText(f, 'utf-8'); });
   const payload = async () => { const t = String(txt.value || '').trim(); return t || await readFile(); };
   const save = async (text) => {
-    try { const r = await api('bulk-orders/commit', { method: 'POST', body: { text } }); toast('اتحفظ ' + r.created_count + ' طلب · اترفض ' + r.failed_count); pageBulkOrders(main); }
+    try { const r = await api('bulk-orders/commit', { method: 'POST', body: { text } }); toast(trf('اتحفظ {a} طلب · اترفض {b}', { a: r.created_count, b: r.failed_count })); pageBulkOrders(main); }
     catch (e) { toast(e.message, true); }
   };
   const preview = async () => {
@@ -20136,7 +20136,7 @@ async function pageBulkOrders(main) {
       out.replaceChildren(
         h('div', { class: 'info', style: 'margin:8px 0' }, 'الصفوف: ' + fmtNum(r.total) + ' · سليمة: ' + fmtNum(r.ok_count) + ' · فيها خطأ: ' + fmtNum(r.bad_count) + (r.unknown_columns && r.unknown_columns.length ? ' · أعمدة مش معروفة: ' + r.unknown_columns.join('، ') : '')),
         dzFeatTbl(['صف', 'الحالة', 'العميل', 'من', 'إلى', 'التاريخ', 'طن', 'السبب'], rows),
-        r.ok_count ? h('div', { style: 'margin:8px 0' }, h('button', { class: 'btn', onclick: () => save(text) }, 'احفظ ' + fmtNum(r.ok_count) + ' صف سليم'), h('span', { class: 'muted', style: 'margin-inline-start:8px' }, 'الصفوف اللي فيها خطأ مش هتتحفظ، والباقي بيتحفظ عادي.')) : null);
+        r.ok_count ? h('div', { style: 'margin:8px 0' }, h('button', { class: 'btn', onclick: () => save(text) }, trf('احفظ {n} صف سليم', { n: fmtNum(r.ok_count) })), h('span', { class: 'muted', style: 'margin-inline-start:8px' }, 'الصفوف اللي فيها خطأ مش هتتحفظ، والباقي بيتحفظ عادي.')) : null);
     } catch (e) { out.replaceChildren(h('div', { class: 'err' }, e.message)); }
   };
   main.replaceChildren(
@@ -20161,7 +20161,7 @@ async function pagePayReminders(main) {
     if (ar) acts.push(h('button', { class: 'btn ghost sm', onclick: async () => { if (await dzCopy(ar)) toast('اتنسخ النص'); } }, 'انسخ النص'));
     if (ph) acts.push(h('a', { class: 'btn ghost sm', href: waLink(ph, ar), target: '_blank', rel: 'noopener' }, 'افتح واتساب العميل'));
     acts.push(h('a', { class: 'btn ghost sm', href: '#/clients/' + encodeURIComponent(p.client || ''), onclick: () => closeModal() }, 'كارت العميل'));
-    modal('تذكير السداد — ' + (p.client_name || p.client || ''), h('div', {},
+    modal(trf('تذكير السداد — {who}', { who: (p.client_name || p.client || '') }), h('div', {},
       h('p', { class: 'muted' }, 'ده النص اللي اتولد (' + (p.doc || '') + ' · درجة ' + (p.tier || '') + ' · ' + fmtNum(p.amount, 2) + '). النظام مابيبعتش لوحده — ابعته وارجع سجّل.'),
       ta,
       en ? h('details', {}, h('summary', {}, 'النص الإنجليزي'), h('div', { class: 'muted', style: 'white-space:pre-wrap' }, en)) : null,
@@ -20176,12 +20176,12 @@ async function pagePayReminders(main) {
       const r = await api('pay-reminders?date=' + encodeURIComponent(date.value));
       const due = (r.due || []).map(x => h('tr', { style: 'cursor:default' },
         h('td', { dir: 'ltr' }, x.doc), h('td', {}, x.client_name || x.client || '—'), h('td', {}, fmtNum(x.remaining, 2)),
-        h('td', {}, x.due), h('td', {}, fmtNum(x.days_late)), h('td', {}, dzBadge('درجة ' + x.tier, x.tier >= 15 ? '#F8CBAD' : '#FFF2CC'))));
+        h('td', {}, x.due), h('td', {}, fmtNum(x.days_late)), h('td', {}, dzBadge(trf('درجة {t}', { t: x.tier }), x.tier >= 15 ? '#F8CBAD' : '#FFF2CC'))));
       const pend = (r.pending || []).map(p => h('tr', { style: 'cursor:default' },
         h('td', { dir: 'ltr' }, p.doc), h('td', {}, p.client_name || p.client || '—'), h('td', {}, 'درجة ' + p.tier),
         h('td', {}, fmtNum(p.amount, 2)), h('td', {}, dzBadge(p.state)), h('td', {}, h('button', { class: 'btn ghost sm', onclick: () => openReminder(p) }, 'اعرض النص وسجّل الإرسال'))));
       box.replaceChildren(
-        h('div', { class: 'info', style: 'margin:8px 0' }, 'الدرجات: ' + (r.tiers || []).join(' / ') + ' يوم · مستحقات: ' + fmtNum(r.receivable_count) + ' · وصلت درجة تذكير: ' + fmtNum(r.due_count)),
+        h('div', { class: 'info', style: 'margin:8px 0' }, trf('الدرجات: {tiers} يوم · مستحقات: {cnt} · وصلت درجة تذكير: {hit}', { tiers: (r.tiers || []).join(' / '), cnt: fmtNum(r.receivable_count), hit: fmtNum(r.due_count)),
         h('h3', {}, 'مستحق التذكير النهاردة'), due.length ? dzFeatTbl(['المستند', 'العميل', 'الباقي', 'ميعاد الاستحقاق', 'متأخر (يوم)', 'الدرجة'], due) : h('p', { class: 'muted' }, 'مفيش مستندات وصلت درجة تذكير في التاريخ ده.'),
         h('h3', {}, 'تذكيرات مستحقة (لسه ماتبعتتش)'), pend.length ? dzFeatTbl(['المستند', 'العميل', 'الدرجة', 'المبلغ', 'الحالة', ''], pend) : h('p', { class: 'muted' }, 'مفيش تذكيرات مستحقة. دوس «ولّد التذكيرات» بعد ما تراجع المستحقات.'));
     } catch (e) { box.replaceChildren(h('div', { class: 'err' }, e.message)); }
@@ -20246,7 +20246,7 @@ async function pageFuelDev(main) {
         h('div', { class: 'info', style: 'margin:8px 0' }, 'عربيات: ' + fmtNum(r.trucks) + ' · فوق حد ' + fmtNum(r.threshold_pct) + '%: ' + fmtNum((r.alerts || []).length) + ' · متوسط الأسطول: ' + (r.fleet_avg_l_per_100 == null ? '—' : fmtNum(r.fleet_avg_l_per_100, 1)) + ' لتر/١٠٠كم'),
         r.note ? h('p', { class: 'err' }, r.note) : null,
         rows.length ? dzFeatTbl(['العربية', 'تعبئات', 'كم', 'لتر', 'لتر/١٠٠كم', 'المرجع', 'مصدر المرجع', 'الانحراف', 'الحالة'], rows) : null,
-        h('div', { style: 'margin:8px 0' }, h('button', { class: 'btn ghost sm', onclick: async () => { try { const s = await api('fuel-deviation/alerts', { method: 'POST', body: { from: from.value, to: to.value, threshold: thr.value } }); toast('اتحفظ ' + s.saved + ' تنبيه'); } catch (e) { toast(e.message, true); } } }, 'احفظ التنبيهات')),
+        h('div', { style: 'margin:8px 0' }, h('button', { class: 'btn ghost sm', onclick: async () => { try { const s = await api('fuel-deviation/alerts', { method: 'POST', body: { from: from.value, to: to.value, threshold: thr.value } }); toast(trf('اتحفظ {n} تنبيه', { n: s.saved })); } catch (e) { toast(e.message, true); } } }, 'احفظ التنبيهات')),
         h('p', { class: 'muted' }, 'الاستهلاك من قراءات العدّاد في تعبئات السولار. المرجع: الرقم المسجل للعربية، وإن مكنش موجود فوسيط الأسطول. مفيش قراءة عدّاد = العربية مش داخلة الحساب.'));
     } catch (e) { box.replaceChildren(h('div', { class: 'err' }, e.message)); }
   };
