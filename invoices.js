@@ -394,8 +394,11 @@ function linesFor(o) {
   //   القسط مدفون في الريت، وبيتخصم جوّاه قبل التوزيع (pricelayer.splitPrice).
   // قرار محمد ٢٢ ديسمبر: رسم البوليصة الورقية ٢٥٠ جنيه بند مارّ على العميل — بيظهر بس لما البوليصة
   // الورقية مطلوبة فعلًا (need_waybill = نعم وحالتها مش «غير مطلوبة»). ومش عليه عمولة.
+  // PAPER-BOL-FEE-SETTING / BOL-FEE-PER-ORDER-OVERRIDE (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦):
+  //   الرسم من bolfee — قيمة واحدة افتراضية من الإعدادات، وتعديل اختياري على النقلة (بسبب ومين وامتى).
+  //   مفيش رقم مكتوب هنا خلاص (كان 250 ثابت في الاحتياطي).
   const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
-    ? N((require('./db').getSettings() || {}).paper_bol_fee != null ? (require('./db').getSettings() || {}).paper_bol_fee : 250) : 0;
+    ? N(require('./bolfee').feeFor(o.code).fee) : 0;
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
   const sub0 = r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det)));
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
@@ -610,8 +613,14 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     // (القراءة اتنقلت فوق الـtry — فشلها ٤٠٩ ومش بيتسجل وينسى)
     const _rv = _ovp ? { source: 'trip' } : { source: 'settings' };
     // سعر المورد بيدخل قاعدة العمولة، والرسوم المارّة (البوليصة الورقية) بتتستبعد منها
-    _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFee });
-    if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins, rates_source: (_rv && _rv.source) || 'settings', rates: _ovp || null });
+    // ٢٨ ديسمبر ٢٠٢٦ (BOL-FEE-PER-ORDER-OVERRIDE): _pbFee كان مش معرّف هنا (معرّف جوّه linesFor) — كان ReferenceError
+    // بيتاخد في catch صامت، فالمراجعة ماكانتش بتتنفذ خالص. بقى بيتقري من bolfee بنفس مصدر الفاتورة.
+    const _pbFeeAudit = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
+      ? N(require('./bolfee').feeFor(o.code).fee) : 0;
+    let _basisAudit = null;
+    try { _basisAudit = require('./tripsplit').resolve(opCode).basis; } catch (e) { _basisAudit = null; }
+    _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFeeAudit, commissionBase: _basisAudit });
+    if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins, rates_source: (_rv && _rv.source) || 'settings', rates: _ovp || null, commission_base: _split.comm_base_kind, commission_base_amount: _split.comm_base });
     else audit(user, 'invoice_pricelayer_check_fail', opCode, { subtotal: subtotal, code: (_split && _split.code) || null, price: _price });
   } catch (e) { try { audit(user, 'invoice_pricelayer_check_err', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
   // EX-105 (قرار محمد 2026-12-12): السقف أداة إدارية للعميل الآجل فقط. الكاش/الدفع عند التسليم لا يحتاج سقف،
