@@ -24,9 +24,10 @@ function ok(cond, name, extra) { if (cond) { pass++; console.log('✓ ' + name);
 server.listen(0, '127.0.0.1', async () => {
   const port = server.address().port;
   try {
-    // ١) /index.html ⇒ ٣٠١ على «/» (نسخة واحدة)
+    // ١) /index.html بيفتح (مش ٣٠١) — هو اللي بيخدم التطبيق اللي فيه #login و#signup
     const ix = await get(port, '/index.html');
-    ok(ix.status === 301 && String(ix.headers.location) === '/', '١) /index.html ⇒ ٣٠١ على «/»', ix.status + ' ' + (ix.headers && ix.headers.location));
+    ok(ix.status === 200, '١) /index.html بتفتح (٢٠٠) — مسار دخول العميل', ix.status);
+    ok(hrefs(ix.body)[0] === 'https://diziel.com/', '١ب) و«/» و«/index.html» نفس الـcanonical', hrefs(ix.body)[0]);
 
     // ٢) «/» ⇒ ٢٠٠ ووسم canonical واحد على diziel.com مهما كان Host
     const home = await get(port, '/');
