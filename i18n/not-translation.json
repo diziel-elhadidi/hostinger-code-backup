@@ -95,6 +95,11 @@
    "text": "عرضك متأكد${x.take ?",
    "reason": "multi-line template fragment (truncated in extraction)",
    "batch": 18
+  },
+  {
+   "text": "محمد أحمد علي",
+   "reason": "proper name (placeholder person)",
+   "batch": 21
   }
  ]
 }
