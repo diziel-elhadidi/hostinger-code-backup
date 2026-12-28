@@ -325,3 +325,11 @@ cd - && for f in test/g4-*.test.js; do node "$f" | tail -1; done
   - **المسافة:** `done_km · total_km · remaining_km · pct` من العدّاد (`track.odometerOf`) — **المقطوعة فعلًا**، والاسم في الرد بيقول كده. مسافة التسعير (`offers.distance_km` / `operations.distance_km`) ما اتغيّرتش في التست.
   - **خطة المراحل:** كل مراحل العميل بـ`done` / `current`، ومرحلة حالية واحدة بس، والملغاة مالهاش مرحلة حالية.
 - **مفيش فلوس على الكارت:** التست بيفشل لو ظهر `price|ins_|insurance|commission|margin|driver_phone|supplier`.
+
+## 2684 CLIENT-HOME-TRACKING-SCOPE — نطاق التتبع في الرئيسية + ٥ حالات
+**الحكم: إصلاح — ٢١ ✓ / ٠ على الفرع · على الأصل `21fcb1c5`: مفيش `tracking` في رد الرئيسية خالص.** التست: `test/client-home-tracking-2684.test.js`.
+
+- `home(u, q)` بترجّع `tracking` للعميل: النطاقات `['truck','request','all']` (الافتراضي `all`، وأي قيمة غلط بترجع `all`) + **٥ حالات** بالترتيب: `live` إشارة حية · `stale` إشارة قديمة · `no_signal` مفيش إشارة · `not_started` لسه ما بدأتش · `finished` خلصت — لكل واحدة مفتاح واسم عربي.
+- الحالات بتتحسب من الواقع: `track.live` (حد ٥ دقايق `LIVE_MIN`) + حالة النقلة؛ النقلة المسندة بلا نقاط = `no_signal`، وغير المسندة = `not_started`.
+- النطاق من الـquery: `?track_scope=truck|request|all&track_code=…` (الراوت بيمرّر `searchParams` لـ`home`).
+- **لوحة العربية بعد «تم الاتفاق» بس** (RADAR-PLATE-HIDDEN-UNTIL-AGREED) — نقلة مش متفق عليها مالهاش `truck_plate` خالص. ومفيش تليفون سواق ولا أي حقل فلوس.
