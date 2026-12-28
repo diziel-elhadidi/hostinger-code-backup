@@ -4608,7 +4608,7 @@ if (!code) {
     const p = s.party; const fxc = s.currency && s.currency !== BASE_CUR ? s.currency : ''; const f = (v, c = 'money') => fmt({ t: c }, v) || '0';
     const card = (l, v, w) => h('div', { class: 'card' + (w ? ' warn' : '') }, h('div', { class: 'n' }, v), h('div', { class: 'l' }, l));
     out.replaceChildren(h('div', { class: 'printonly' }, h('h3', {}, S.meta.settings.company_name), h('div', {}, `كشف حساب بتاريخ ${fmtDate(todayISO())}`), fxc ? h('div', {}, 'العملة: ', h('b', {}, fxc)) : null),
-      h('h3', {}, `${p.code} — ${p.name} (${p.type})`), curTabs(s, show), fxc ? h('div', { class: 'asst-chk warn stm-cur' }, h('span', {}, 'الكشف ده بعملة ', h('b', {}, fxc), '. كل عملة رصيدها لوحدها من غير تحويل.')) : null, h('p', { class: 'muted' }, [p.phone ? 'تليفون: ' + p.phone : '', p.sales_name ? ' • موظف السيلز: ' + p.sales_name : '', p.credit_limit ? ' • حد الائتمان: ' + f(p.credit_limit) : '', p.tax_class ? ' • للضريبة: ' + p.tax_class : '', p.credit_days != null ? ' • مدة السداد: ' + p.credit_days + ' يوم' : ''].join('')),
+      h('h3', {}, `${p.code} — ${p.name} (${p.type})`), curTabs(s, show), fxc ? h('div', { class: 'asst-chk warn stm-cur' }, h('span', {}, 'الكشف ده بعملة ', h('b', {}, fxc), '. كل عملة رصيدها لوحدها من غير تحويل.')) : null, h('p', { class: 'muted' }, [p.phone ? trf('تليفون: {v}', { v: p.phone }) : '', p.sales_name ? ' • موظف السيلز: ' + p.sales_name : '', p.credit_limit ? ' • حد الائتمان: ' + f(p.credit_limit) : '', p.tax_class ? ' • للضريبة: ' + p.tax_class : '', p.credit_days != null ? ' • مدة السداد: ' + p.credit_days + ' يوم' : ''].join('')),
       h('div', { class: 'stm-head' }, card('المطلوب سداده', f(p.invoiced)), card('إجمالي الدفعات', f(p.paid)), card(s.direction, f(p.balance), p.balance > 0), card('المتأخر عن الاستحقاق', f(p.overdue), p.overdue > 0), p.pending ? card('تحت التسوية (غير مستحق بعد)', f(p.pending)) : null, p.credit_status ? card('حالة الائتمان', p.credit_status) : null, p.commit_label ? card('الالتزام التشغيلي', `${f(p.commit_pct, 'pct')} (${p.commit_label})`) : null),
       s.insurance && s.insurance.total ? h('div', { class: 'asst-chk ' + (s.insurance.approved ? '' : 'warn'), style: 'margin:8px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap' }, h('span', {}, 'تأمين البضاعة (سطر منفصل): ', h('b', {}, f(s.insurance.total)), ' • ', s.insurance.status),
         !s.insurance.approved && S.meta.entities.tax_payments && S.meta.entities.tax_payments.can && S.meta.entities.tax_payments.can.update ? h('button', { class: 'btn gold sm', onclick: async () => { const n = await askText('اعتماد معالجة تأمين البضاعة (مرة واحدة، ثم يُطبَّق على الفواتير والقيود). ملاحظة اختيارية:', ''); if (n === null) return; try { await api('insurance-approval', { method: 'POST', body: { note: n } }); toast('تم اعتماد معالجة التأمين'); S.meta = await api('meta'); route(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'اعتماد معالجة التأمين') : null) : null,
@@ -10329,7 +10329,7 @@ async function pageParty(main, code) {
     h('div', { class: 'head' }, h('h2', {}, `${p.code} — ${p.name}`), st('parties', 'type', p.type), p.status ? h('span', { class: 'badge', style: 'background:' + (p.status === 'نشط' ? '#C6EFCE' : '#D9D9D9') }, p.status) : null, p.tier ? h('span', { class: 'badge', style: 'background:#BDD7EE' }, 'تصنيف ' + p.tier) : null, h('span', { class: 'sp' }),
       E.parties.can.update ? h('a', { class: 'btn', href: '#/' + partyNav(p.type) + '/' + p.code }, 'تعديل البيانات') : null,
       d.statement ? h('a', { class: 'btn ghost', href: '#/statement/' + p.code }, 'كشف الحساب') : null, waButton(p.phone, 'واتساب', waText), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
-    h('p', { class: 'muted' }, [p.phone ? 'تليفون: ' + p.phone : '', p.email ? ' • بريد: ' + p.email : '', p.contact ? ' • المسؤول: ' + p.contact : '', p.address ? ' • ' + p.address : '', p.sales_name ? ' • موظف السيلز: ' + p.sales_name : '', p.reg_date ? ' • مسجّل منذ ' + fmtDate(p.reg_date) : ''].join('') || 'لا توجد بيانات تواصل'),
+    h('p', { class: 'muted' }, [p.phone ? trf('تليفون: {v}', { v: p.phone }) : '', p.email ? trf(' • بريد: {v}', { v: p.email }) : '', p.contact ? trf(' • المسؤول: {v}', { v: p.contact }) : '', p.address ? ' • ' + p.address : '', p.sales_name ? ' • موظف السيلز: ' + p.sales_name : '', p.reg_date ? ' • مسجّل منذ ' + fmtDate(p.reg_date) : ''].join('') || 'لا توجد بيانات تواصل'),
     h('div', { class: 'cards' },
       has('balance') ? [card(d.is_client ? 'الرصيد المستحق عليه' : 'الرصيد المستحق له', f(p.balance), p.balance > 0 && d.is_client), card('المتأخر عن الاستحقاق', f(p.overdue), p.overdue > 0), p.fx_balance ? card('أرصدة بعملات أخرى', p.fx_balance, true) : null] : null,
       has('credit_status') && d.is_client ? card('حالة الائتمان', p.credit_status ? `${p.credit_status}${p.usage != null ? ' (' + f(p.usage, 'pct') + ')' : ''}` : '—', p.credit_status === 'تجاوز الحد') : null,
@@ -10388,7 +10388,7 @@ async function asstDocReqs() {
   return h('div', {}, h('h4', {}, `طلبات المستندات المفتوحة (${open.length})`),
     h('div', { class: 'asst-list' }, open.slice(0, 8).map((x) => h('div', { class: 'asst-item', style: 'cursor:default' },
       h('b', {}, `${x.kind} — ${x.ref_code}`), h('small', { class: 'muted' }, ` ${x.entity} · ${x.by_user || ''}`),
-      x.notify_error ? h('div', { class: 'err' }, 'الإشعار ماحصلش: ' + x.notify_error) : null))));
+      x.notify_error ? h('div', { class: 'err' }, trf('الإشعار ماحصلش: {err}', { err: x.notify_error })) : null))));
 }
 async function assistHome() {
   try { if (!AST.menu) AST.menu = await api('assist/menu'); } catch (e) { asstBody(h('div', { class: 'err' }, e.message)); return; }
@@ -10500,7 +10500,7 @@ function ctForm(kind, row, d, after) {
     kind === 'cargo' ? h('label', {}, 'المركبات المطابقة (أنواع الشاحنات)') : null, tkBoxes,
     kind === 'cargo' ? h('label', {}, 'أنواع المقطورات المقبولة (الترشيح بيطابقها)') : null, trBoxes,
     h('label', { class: 'chk' }, active, ' مفعّل'), err);
-  modal(isNew ? (kind === 'cargo' ? 'نوع بضاعة جديد' : 'نوع مقطورة جديد') : 'تعديل — ' + row.code, body, [h('button', { class: 'btn', onclick: async () => {
+  modal(isNew ? (kind === 'cargo' ? 'نوع بضاعة جديد' : 'نوع مقطورة جديد') : trf('تعديل — {code}', { code: row.code }), body, [h('button', { class: 'btn', onclick: async () => {
     if (!ar.value.trim()) { err.textContent = 'الاسم بالعربي مطلوب'; ar.focus(); return; }
     const payload = { code: code.value.trim(), name_ar: ar.value, name_en: en.value, active: active.checked };
     if (desc) payload.descr = desc.value;
@@ -10556,7 +10556,7 @@ async function pagePlaces(main) {
         h('div', { class: 'chips' }, h('button', { class: 'chip' + (!plKind ? ' on' : ''), onclick: () => { S.plkind = ''; S.plpage = 1; draw(); } }, 'كل الأنواع'),
           ...kinds.map((k) => h('button', { class: 'chip' + (plKind === k ? ' on' : ''), onclick: () => { S.plkind = plKind === k ? '' : k; S.plpage = 1; draw(); } }, k))),
         h('span', { style: 'flex:1' }),
-        h('span', { class: 'muted', style: 'font-size:.85em' }, list.length + ' مكان · صفحة ' + page + ' من ' + pages),
+        h('span', { class: 'muted', style: 'font-size:.85em' }, trf('{n} مكان · صفحة {p} من {t}', { n: list.length, p: page, t: pages })),
         h('button', { class: 'btn ghost sm', disabled: page <= 1 ? '' : null, onclick: () => { S.plpage = page - 1; draw(); } }, 'السابق'),
         h('button', { class: 'btn ghost sm', disabled: page >= pages ? '' : null, onclick: () => { S.plpage = page + 1; draw(); } }, 'التالي')),
       h('p', { class: 'muted' }, 'المكان يُخزَّن مرة واحدة ويُستخدم في كل الشحنات بعده. وصف العنوان بالعربي إلزامي، والإحداثيات وحدها لا تكفي.'),
@@ -10666,7 +10666,7 @@ function placeForm(pl, after) {
   const body = h('div', { class: 'form' }, h('label', {}, 'اسم المكان'), nm, h('label', {}, 'الاسم الإنجليزي (يتعرض للمستخدم الإنجليزي)'), nme, h('label', {}, 'نوع المكان'), sty, h('label', {}, 'المنطقة'), rgn, h('label', {}, 'تحميل / تنزيل'), kd, h('label', {}, 'وصف العنوان (إلزامي)'), ds,
     h('label', {}, 'الموقع على الخريطة'), mapEl, hint, h('div', { style: 'display:flex;gap:8px' }, lat, lng),
     h('label', {}, 'جهة الاتصال'), cn, cp, h('label', {}, 'مواعيد العمل'), wh, h('label', {}, 'ملاحظات'), nt, err);
-  modal(isNew ? 'مكان جديد' : 'تعديل مكان — ' + pl.code, body, [h('button', { class: 'btn', onclick: async () => {
+  modal(isNew ? 'مكان جديد' : trf('تعديل مكان — {code}', { code: pl.code }), body, [h('button', { class: 'btn', onclick: async () => {
     if (!nm.value.trim()) { err.textContent = 'اسم المكان مطلوب'; nm.focus(); return; }
     if (!ds.value.trim()) { err.textContent = 'وصف العنوان بالعربي إلزامي — الإحداثيات وحدها لا تكفي. اكتب علامة تدل على المكان.'; ds.focus(); return; }
     const payload = { name: nm.value, name_en: nme.value, site_type: sty.value, region: rgn.value, kind: kd.value, addr_desc: ds.value, lat: lat.value, lng: lng.value, contact_name: cn.value, contact_phone: cp.value, work_hours: wh.value, notes: nt.value };
@@ -10697,7 +10697,7 @@ function placeDocs(pl, after) {
       toast('اترفع المستند'); file.value = ''; num.value = ''; iss.value = ''; issd.value = ''; expd.value = ''; drawList(); after && after();
     } catch (e) { err.textContent = dzSilent(e) ? '' : e.message; }
   } }, 'رفع المستند');
-  const body = h('div', {}, h('h4', {}, 'مستندات ' + (pl.name || pl.code)), listBox,
+  const body = h('div', {}, h('h4', {}, trf('مستندات {v}', { v: (pl.name || pl.code) })), listBox,
     h('div', { class: 'panel' }, h('label', {}, 'إضافة مستند'), kind, num, iss, h('div', { style: 'display:flex;gap:8px;align-items:center' }, h('small', {}, 'الإصدار'), issd, h('small', {}, 'الانتهاء'), expd), file, up, err));
   modal('مستندات المكان', body, [], 700);
   drawList();
@@ -10751,9 +10751,9 @@ async function opsLogView(root) {
       const eq = g.equal === true ? 'متساويين' : g.equal === false ? 'مختلفين' : 'مش متاح';
       const svc = (s.services || []).map((x) => x.name + ': ' + (x.ok === true ? 'شغالة' : x.ok === false ? 'واقفة' : 'مش متاح') + (x.note ? ' (' + x.note + ')' : '')).join(' · ');
       strip.replaceChildren(
-        line('الكود', (g.local || 'مش متاح') + ' محلي · ' + (g.remote || 'مش متاح') + ' ريموت · ' + eq),
+        line('الكود', trf('{local} محلي · {remote} ريموت · {eq}', { local: (g.local || 'مش متاح'), remote: (g.remote || 'مش متاح'), eq })),
         line('الخدمات', svc || 'مش متاح'),
-        line('بنود بانتظار إثبات', ev.count == null ? ('غير متاح — ' + (ev.why || '')) : ev.count),
+        line('بنود بانتظار إثبات', ev.count == null ? trf('غير متاح — {why}', { why: (ev.why || '') }) : ev.count),
         line('آخر تحديث', new Date(s.at).toLocaleString(dzLoc())));
     }).catch(() => strip.replaceChildren(h('span', { class: 'muted' }, 'حالة النظام: غير متاح'))); }
   const q = h('input', { placeholder: 'بحث في السجل (كلمة أو رقم رسالة)', autocomplete: 'off' });

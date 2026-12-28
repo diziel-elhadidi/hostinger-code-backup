@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93571,
+   "ui": 93581,
    "enum": 1
   },
   "counts": {
-   "total": 19173,
+   "total": 19183,
    "error": 2084,
-   "ui": 16805,
+   "ui": 16815,
    "enum": 148
   }
  },
@@ -96056,6 +96056,56 @@
   "ui.93570": {
    "ar": "الوكيل: {v}",
    "en": "Agent: {v}",
+   "src": "ui"
+  },
+  "ui.93571": {
+   "ar": "تليفون: {v}",
+   "en": "Phone: {v}",
+   "src": "ui"
+  },
+  "ui.93572": {
+   "ar": " • بريد: {v}",
+   "en": " • email: {v}",
+   "src": "ui"
+  },
+  "ui.93573": {
+   "ar": " • المسؤول: {v}",
+   "en": " • contact: {v}",
+   "src": "ui"
+  },
+  "ui.93574": {
+   "ar": "الإشعار ماحصلش: {err}",
+   "en": "Notification failed: {err}",
+   "src": "ui"
+  },
+  "ui.93575": {
+   "ar": "تعديل — {code}",
+   "en": "Edit — {code}",
+   "src": "ui"
+  },
+  "ui.93576": {
+   "ar": "{n} مكان · صفحة {p} من {t}",
+   "en": "{n} places · page {p} of {t}",
+   "src": "ui"
+  },
+  "ui.93577": {
+   "ar": "تعديل مكان — {code}",
+   "en": "Edit place — {code}",
+   "src": "ui"
+  },
+  "ui.93578": {
+   "ar": "مستندات {v}",
+   "en": "Documents {v}",
+   "src": "ui"
+  },
+  "ui.93579": {
+   "ar": "{local} محلي · {remote} ريموت · {eq}",
+   "en": "{local} local · {remote} remote · {eq}",
+   "src": "ui"
+  },
+  "ui.93580": {
+   "ar": "غير متاح — {why}",
+   "en": "Not available — {why}",
    "src": "ui"
   }
  }

@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:46:24.493Z",
+ "generated_at": "2026-12-28T16:47:17.657Z",
  "files": 81,
  "distinct_arabic_strings": 13659,
- "complete": 12013,
- "split": 1646,
+ "complete": 12023,
+ "split": 1636,
  "by_kind": {
   "lead_punct": 381,
-  "trail_space": 1201,
+  "trail_space": 1191,
   "trail_punct": 64
  },
  "entries": [
@@ -1797,12 +1797,6 @@
    "line": 4611,
    "kind": "lead_punct",
    "text": ". كل عملة رصيدها لوحدها من غير تحويل."
-  },
-  {
-   "file": "public/app.js",
-   "line": 4611,
-   "kind": "trail_space",
-   "text": "تليفون: "
   },
   {
    "file": "public/app.js",
@@ -4778,18 +4772,6 @@
    "file": "public/app.js",
    "line": 10332,
    "kind": "trail_space",
-   "text": " • بريد: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10332,
-   "kind": "trail_space",
-   "text": " • المسؤول: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10332,
-   "kind": "trail_space",
    "text": " • مسجّل منذ "
   },
   {
@@ -4803,12 +4785,6 @@
    "line": 10349,
    "kind": "lead_punct",
    "text": " (اكتب ${p.code} في خانة \"كود مرتبط\" عند إنشاء المهمة)"
-  },
-  {
-   "file": "public/app.js",
-   "line": 10391,
-   "kind": "trail_space",
-   "text": "الإشعار ماحصلش: "
   },
   {
    "file": "public/app.js",
@@ -4842,21 +4818,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 10503,
-   "kind": "trail_space",
-   "text": "تعديل — "
-  },
-  {
-   "file": "public/app.js",
    "line": 10552,
    "kind": "lead_punct",
    "text": "+ مكان جديد"
-  },
-  {
-   "file": "public/app.js",
-   "line": 10559,
-   "kind": "trail_space",
-   "text": " مكان · صفحة "
   },
   {
    "file": "public/app.js",
@@ -4869,36 +4833,6 @@
    "line": 10626,
    "kind": "lead_punct",
    "text": "+ ربط مهمة مفتوحة بالمكان"
-  },
-  {
-   "file": "public/app.js",
-   "line": 10669,
-   "kind": "trail_space",
-   "text": "تعديل مكان — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10700,
-   "kind": "trail_space",
-   "text": "مستندات "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10754,
-   "kind": "trail_space",
-   "text": " محلي · "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10754,
-   "kind": "trail_space",
-   "text": " ريموت · "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10756,
-   "kind": "trail_space",
-   "text": "غير متاح — "
   },
   {
    "file": "public/app.js",
@@ -6213,6 +6147,12 @@
    "line": 15434,
    "kind": "lead_punct",
    "text": " — بانتظار اعتماد الإدارة"
+  },
+  {
+   "file": "public/app.js",
+   "line": 15455,
+   "kind": "trail_space",
+   "text": "مستندات "
   },
   {
    "file": "public/app.js",
