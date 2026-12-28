@@ -4,7 +4,7 @@
 // الأنواع: شروط الاستخدام، سياسة الخصوصية، موافقة السائق على مشاركة بياناته، إقرار الرحلات الخارجية. الجمهور: الكل أو عميل أو مورد/مالك أو سائق أو وكيل أو موظف.
 const D = require('./db'); const M = require('./meta');
 
-const KINDS = { terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية', driver_consent: 'موافقة السائق على مشاركة بياناته', external_ack: 'إقرار الرحلات الخارجية' };
+const KINDS = { terms: 'شروط الاستخدام', privacy: 'سياسة الخصوصية', driver_consent: 'موافقة السائق على مشاركة بياناته', external_ack: 'إقرار الرحلات الخارجية', confidentiality_ack: 'إقرار السرية' };   // UJ-PRV-2 (٢٨ ديسمبر): إقرار السرية نوع خامس بسجل قبول بنسخته
 const AUD = { all: 'الكل', client: 'العملاء', supplier: 'الموردين والملاك', driver: 'السائقين', agent: 'الوكلاء', staff: 'الموظفين' };
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const ST = { draft: 'مسودة', published: 'منشور', superseded: 'نسخة قديمة' };
