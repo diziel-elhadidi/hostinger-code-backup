@@ -2168,9 +2168,9 @@ async function pageMaintOrders(main) {
     detailBox.append(h('h4', { style: 'margin:0 0 6px' }, trf('أمر {code} — {truck} · {st}', { code: (r.code || code), truck: (r.truck || ''), st: status })),
       h('div', { class: 'muted', style: 'font-size:12px;line-height:1.8' },
         trf('النوع: {k} · الورشة: {v} · العداد: {o}', { k: (r.kind || '—'), v: (r.vendor_name || '—'), o: (r.odometer_km == null ? '—' : trf('{n} كم', { n: fmtNum(r.odometer_km) })) }) +
-        ' · قطع الغيار: ' + fmtNum(r.parts_cost || 0) + ' · المصنعية: ' + fmtNum(r.labor_cost || 0) + ' · أخرى: ' + fmtNum(r.other_cost || 0) +
-        ' · الإجمالي: ' + fmtNum(r.total_cost || 0) + ' ج.م · اتفتح: ' + dzDmy(r.opened_at) + (r.approved_at ? ' · اتعتمد: ' + dzDmy(r.approved_at) : '') + (r.cancel_reason ? ' · سبب الإلغاء: ' + r.cancel_reason : '')),
-      r.description ? h('div', { style: 'font-size:12px;margin-top:4px' }, 'الوصف: ' + r.description) : null);
+        trf(' · قطع الغيار: {p} · المصنعية: {l} · أخرى: {o}', { p: fmtNum(r.parts_cost || 0), l: fmtNum(r.labor_cost || 0), o: fmtNum(r.other_cost || 0) }) +
+        trf(' · الإجمالي: {t} ج.م · اتفتح: {d}', { t: fmtNum(r.total_cost || 0), d: dzDmy(r.opened_at) }) + (r.approved_at ? trf(' · اتعتمد: {d}', { d: dzDmy(r.approved_at) }) : '') + (r.cancel_reason ? trf(' · سبب الإلغاء: {v}', { v: r.cancel_reason }) : '')),
+      r.description ? h('div', { style: 'font-size:12px;margin-top:4px' }, trf('الوصف: {v}', { v: r.description })) : null);
     const acts = h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin:8px 0' });
     if (canWrite && status === 'مفتوح') acts.append(h('button', { class: 'btn sm', onclick: () => move(r.code, 'start', {}, 'بدأ التنفيذ') }, 'ابدأ التنفيذ'));
     if (canWrite && (status === 'مفتوح' || status === 'قيد التنفيذ')) {
@@ -2208,9 +2208,9 @@ async function pageMaintOrders(main) {
         h('button', { class: 'btn sm ghost', onclick: () => draw() }, 'اعرض')),
       table(['الكود', 'العربية', 'الحالة'],
         rows.map(r => h('tr', { style: 'cursor:pointer', onclick: () => showDetail(r.code) },
-          h('td', {}, h('b', { dir: 'ltr' }, r.code), h('small', { class: 'muted', style: 'display:block;font-size:11px;white-space:normal' }, (r.kind || '') + ' · اتفتح ' + dzDmy(r.opened_at))),
+          h('td', {}, h('b', { dir: 'ltr' }, r.code), h('small', { class: 'muted', style: 'display:block;font-size:11px;white-space:normal' }, trf('{k} · اتفتح {d}', { k: (r.kind || ''), d: dzDmy(r.opened_at) }))),
           h('td', { dir: 'ltr' }, r.truck),
-          h('td', {}, r.status, h('small', { class: 'muted', style: 'display:block;font-size:11px' }, 'التكلفة ' + fmtNum(r.total_cost || 0) + ' ج.م')))),
+          h('td', {}, r.status, h('small', { class: 'muted', style: 'display:block;font-size:11px' }, trf('التكلفة {t} ج.م', { t: fmtNum(r.total_cost || 0) }))))),
         'مفيش أوامر صيانة بالفلتر ده.'));
     repBox.textContent = '';
     repBox.append(h('button', { class: 'btn sm ghost', onclick: async () => {
@@ -2218,7 +2218,7 @@ async function pageMaintOrders(main) {
         const rp = await api('maint-orders/report');
         repBox.textContent = '';
         repBox.append(h('h4', { style: 'margin:0 0 6px' }, 'تقرير أوامر الصيانة'),
-          h('div', { class: 'muted', style: 'font-size:12px;line-height:1.8' }, 'الأوامر: ' + (rp.orders || 0) + ' · مفتوح: ' + (rp.open || 0) + ' · مقفول: ' + (rp.closed || 0) + ' · إجمالي التكلفة: ' + fmtNum(rp.cost_total || 0) + ' ج.م · متوسط زمن الاعتماد: ' + (rp.avg_hours_to_approve == null ? '—' : rp.avg_hours_to_approve + ' ساعة')),
+          h('div', { class: 'muted', style: 'font-size:12px;line-height:1.8' }, trf('الأوامر: {o} · مفتوح: {op} · مقفول: {cl} · إجمالي التكلفة: {c} ج.م · متوسط زمن الاعتماد: {h}', { o: (rp.orders || 0), op: (rp.open || 0), cl: (rp.closed || 0), c: fmtNum(rp.cost_total || 0), h: (rp.avg_hours_to_approve == null ? '—' : trf('{n} ساعة', { n: rp.avg_hours_to_approve })) })),
           table(['العربية', 'أوامر', 'تكلفة'], ((rp.by_truck) || []).map(t => h('tr', {}, h('td', { dir: 'ltr' }, t.truck), h('td', { dir: 'ltr' }, t.orders), h('td', { dir: 'ltr' }, fmtNum(t.cost || 0)))), 'مفيش تكاليف مسجلة.'));
       } catch (e) { toast(tr(e.message), true); }
     } }, 'تقرير التكاليف'));
