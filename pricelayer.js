@@ -537,11 +537,16 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   //   client_minus_insurance: سعر العميل − قسط التأمين. client: سعر العميل (السلوك الحالي).
   const _baseKind = (typeof _o.commissionBase === 'string' && COMMISSION_BASES.includes(_o.commissionBase)) ? _o.commissionBase : commissionBaseCfg();
   let commBase, commBaseFallback = null;
-  if (_baseKind === 'supplier') { if (+cost > 0) commBase = +(+cost).toFixed(2); else { commBase = +(base - passThrough).toFixed(2); commBaseFallback = 'client'; } }
-  else if (_baseKind === 'client_minus_insurance') commBase = +Math.max(0, base - ins).toFixed(2);
-  else commBase = +base.toFixed(2);
-  // الإداري اتحدد فوق (٣٪ × سعر العميل لوحده) — والوكيل عمولته من اللي قبل الضريبة.
-  const agent = +(base * r.agent_pct).toFixed(2);
+  // من غير سعر مورد: الرجوع لأساس العميل = **سعر العميل المتفق** (قاعدة محمد: العمولة على السعر المتفق)،
+  // مش اللي قبل الضريبة بعد الإداري.
+  if (_baseKind === 'supplier') { if (+cost > 0) commBase = +(+cost).toFixed(2); else { commBase = +(P - passThrough).toFixed(2); commBaseFallback = 'client'; } }
+  else if (_baseKind === 'client_minus_insurance') commBase = +Math.max(0, P - ins).toFixed(2);
+  // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد المكتوبة): «العمولة ٧٪ على السعر المتفق قبل الضريبة» —
+  // أساسها سعر العميل المتفق، مش اللي قبل الضريبة بعد الإداري.
+  else commBase = +P.toFixed(2);
+  // الإداري اتحدد فوق (٣٪ × سعر العميل لوحده). ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد المكتوبة): عمولة الوكيل
+  // كمان على **سعر العميل المتفق** قبل الإداري — مش على اللي قبل الضريبة بعد الإداري.
+  const agent = +(P * r.agent_pct).toFixed(2);
   // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): الإداري بيتضاف **فوق** سعر العميل في الفاتورة — مش بيتخصم منه.
   // ٢٥ ديسمبر ٢٠٢٦: الإداري فوق السعر دايمًا، والعمولة جوّه السعر دايمًا (مفتاح stacking اتشال).
   // قرار محمد ٢٢ ديسمبر ٢٠٢٦ (رسالة 220388124): حصة العربية = سعر المورد **بالظبط**، وأي فرق بعد
@@ -571,7 +576,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     } else {
       // من غير سعر مورد: ميزانية العربية = السعر − العمولة − الوكيل (لو من السعر).
       cost_budget = +(base - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
-      dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
+      // ٢٨ ديسمبر ٢٠٢٦ (ترتيب محمد): ديزل = الباقي من اللي قبل الضريبة بعد العربية والوكيل.
+      // الصيغة القديمة (admin + comm − agent) كانت مبنية على base = سعر العميل — اتغيّرت مع الترتيب الجديد.
+      dizel_take = +(base - cost_budget - agent).toFixed(2);
     }
   }
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): «حذر وسجل» — مش منع.
@@ -579,6 +586,14 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   //   ومابيتصلحش. لو سعر العميل < (المورد + الوكيل + الإداري) بيتسجل تحذير في سجل التدقيق
   //   (رقم النقلة + الفرق) وبيرجع `warn` مع النتيجة عشان الشاشة تعرضه. نفس المعالجة لو نصيب ديزل سالب.
   //   التأمين مش جزء من الشرط ده ومابيتضافش كسطر — مدفون (قرار ٢١ ديسمبر).
+  // ٢٨ ديسمبر ٢٠٢٦ (محمد 285239975: «شغل الحالتين»): القسط ليه حالتين بدالة واحدة، والفرق من بيانات النقلة:
+  //   (أ) في شركة تأمين (operations.ins_company) → القسط برّه نصيب ديزل ومستحق لشركة التأمين.
+  //   (ب) مفيش شركة تأمين (تأمين ديزل نفسه) → القسط يفضل في نصيب ديزل.
+  //   في الحالتين العميل بيدفع القسط مدفونًا في سطر النقل.
+  const _insToInsurer = _o.insuranceToInsurer === true;
+  const _insWithDizel = ins > 0 && !_insToInsurer ? ins : 0;
+  // حالة (ب): القسط بيفضل مع ديزل ⇒ نصيبه بيزيد بمقدار القسط (والعميل بيدفعه في الحالتين).
+  if (_insWithDizel > 0 && dizel_take != null) dizel_take = +(dizel_take + _insWithDizel).toFixed(2);
   const _costFor = +cost > 0 ? +cost : 0;
   const _shortfall = +((_costFor + agent + admin) - base).toFixed(2);
   let warn = null;
@@ -593,9 +608,11 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   }
   // الفاتورة = سعر العميل + الإداري (فوق السعر) + العمولة لو on_top
   // الفاتورة = سعر العميل + بند الخدمة (خارج التقسيم) + الإداري فوقه. بند الخدمة مش عليه عمولة ولا وكيل.
-  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): العميل بيدفع سعر العميل + الإداري. التأمين مدفون في السعر
-  // ومابيتضافش كسطر ومابيدخلش أي وعاء — فالإجمالي قبل الضريبة = اللي قبل الضريبة نفسه.
-  const invoice = +base.toFixed(2);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285209105): قسط التأمين pass-through — بيتحصّل من العميل **مدفون في سطر النقل**
+  // (مش سطر مستقل)، وبيطلع لشركة التأمين (مستحق عليها في الدفتر)، وصفر في نصيب ديزل وصفر في الربح.
+  // فالإجمالي اللي العميل بيدفعه قبل الضريبة = (سعر العميل + الإداري) + القسط، والتقسيم بين الأطراف
+  // بيفضل على (سعر العميل + الإداري) لوحده — القسط مش من حق حد.
+  const invoice = +(base + ins).toFixed(2);
   // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من مبلغ المالك كسطر منفصل.
   // الأساس إعداد: 'trip' = سعر النقلة (الوعاء بعد قسط التأمين)، 'cargo' = قيمة البضاعة المعلنة.
   // افتراضي صفر → مفيش خصم ومفيش سطر، والحساب زي ما هو بالحرف.
@@ -611,6 +628,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, comm_base_kind: _baseKind, comm_base_fallback: commBaseFallback, pass_through: passThrough, admin_on_top: true,
     admin, comm, agent, dizel_take, cost_budget, warn,
+    insurance_bearer: ins > 0 ? (_insToInsurer ? 'insurer' : 'dizel') : null,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net };
 }
 // قسط التأمين اللي بيتخصم من سعر النقلة قبل التوزيع (قرار محمد ١٩ ديسمبر، تنفيذ ٢١ ديسمبر):

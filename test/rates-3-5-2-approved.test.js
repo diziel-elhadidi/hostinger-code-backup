@@ -1,6 +1,12 @@
 'use strict';
 // ============================================================================
 // test/rates-3-5-2-approved.test.js
+// ---------------------------------------------------------------------------
+// ٢٨ ديسمبر ٢٠٢٦ (محمد عبر main — الترتيب الجديد): البداية سعر العميل المتفق ← الإداري ٣٪ على سعر
+//   العميل لوحده ← اللي قبل الضريبة = السعر + الإداري ← التقسيم منه (المورد سعره · الوكيل عمولته على
+//   السعر المتفق · ديزل الباقي) ← التأمين مابيدخلش أي وعاء ومابيتضافش كسطر.
+//   الأرقام تحت متحدّثة على الترتيب ده (كانت على القديم: admin على السعر + التأمين).
+// ---------------------------------------------------------------------------
 // ⚠️ ٢٥ ديسمبر ٢٠٢٦ ٢:١٧: جدول ٣/٥/٢ (رسالة 250146681) **اتلغى**.
 // 🔄 ٢٨ ديسمبر ٢٠٢٦ ٤:٢٩ (قرار 282224113): الافتراضي بقى عمولة **٧٪** بدل ٢٠٪ (النسبة المكتوبة على النقلة لو موجودة).
 //   إداري ٣٪ **فوق سعر العميل** · عمولة ديزل ٧٪ بتتخصم من السعر والباقي للعربية ·
@@ -33,15 +39,15 @@ const row = (P) => {
 
   const a = row(10000);
   ok(a.invoice === 10300, '١٠٬٠٠٠: العميل بيدفع ١٠٬٣٠٠ (١٠٬٠٠٠ + ٣٪ إدارية فوق السعر)', a.invoice);
-  ok(a.truck === 9300, '١٠٬٠٠٠: العربية بتاخد ٩٬٣٠٠ (١٠٬٠٠٠ − ٧٪ عمولة)', a.truck);
-  ok(a.diesel === 800, '١٠٬٠٠٠: ديزل بتاخد ٨٠٠ (٣٠٠ إداري + ٧٠٠ عمولة − ٢٠٠ للوكيل)', a.diesel);
+  ok(a.truck === 9600, '١٠٬٠٠٠: العربية بتاخد ٩٬٦٠٠ (اللي قبل الضريبة ١٠٬٣٠٠ − ٧٠٠ عمولة)', a.truck);
+  ok(a.diesel === 500, '١٠٬٠٠٠: ديزل بتاخد ٥٠٠ (الباقي بعد العربية ٩٬٦٠٠ والوكيل ٢٠٠ من ١٠٬٣٠٠)', a.diesel);
   ok(a.agent === 200, '١٠٬٠٠٠: الوكيل ٢٠٠', a.agent);
   ok(r2(a.truck + a.diesel + a.agent) === a.invoice, '١٠٬٠٠٠: الإجمالي بيقفل على ١٠٬٣٠٠', a.truck + a.diesel + a.agent);
 
   const b = row(20000);
   ok(b.invoice === 20600, '٢٠٬٠٠٠: العميل بيدفع ٢٠٬٦٠٠', b.invoice);
-  ok(b.truck === 18600, '٢٠٬٠٠٠: العربية بتاخد ١٨٬٦٠٠', b.truck);
-  ok(b.diesel === 1600, '٢٠٬٠٠٠: ديزل بتاخد ١٬٦٠٠', b.diesel);
+  ok(b.truck === 19200, '٢٠٬٠٠٠: العربية بتاخد ١٩٬٢٠٠', b.truck);
+  ok(b.diesel === 1000, '٢٠٬٠٠٠: ديزل بتاخد ١٬٠٠٠ (الباقي)', b.diesel);
   ok(b.agent === 400, '٢٠٬٠٠٠: الوكيل ٤٠٠', b.agent);
   ok(r2(b.truck + b.diesel + b.agent) === b.invoice, '٢٠٬٠٠٠: الإجمالي بيقفل على ٢٠٬٦٠٠', b.truck + b.diesel + b.agent);
 
@@ -53,8 +59,8 @@ const row = (P) => {
   // قرار محمد ٢٥ ديسمبر (٢:١٧ + ٩:٥٠م): التأمين بند مستقل على العميل — **مش بيتخصم قبل التوزيع**،
   // والوعاء = سعر النقلة زي ما هو. الفحص القديم كان بيثبت base = السعر − التأمين وده قرار ملغي.
   const ins = PL.splitPrice(10000, 'single', null, 2000);
-  ok(r2(ins.base) === 10000 && r2(ins.admin) === 360 && r2(ins.comm) === 700 && r2(ins.agent) === 200, 'تأمين ٢٬٠٠٠: الوعاء ١٠٬٠٠٠ (السعر) · إداري ٣٦٠ · عمولة ٧٠٠ · وكيل ٢٠٠', { base: ins.base, admin: ins.admin, comm: ins.comm, agent: ins.agent });
-  ok(r2(ins.cost_budget) === 9300 && r2(ins.dizel_take) === 860 && r2(ins.invoice) === 12360, 'تأمين ٢٬٠٠٠: العربية ٩٬٣٠٠ · ديزل ٨٦٠ · العميل ١٢٬٣٦٠ (التأمين بند مستقل فوق)', { truck: ins.cost_budget, diesel: ins.dizel_take, inv: ins.invoice });
+  ok(r2(ins.base) === 10300 && r2(ins.admin) === 300 && r2(ins.comm) === 700 && r2(ins.agent) === 200, 'تأمين ٢٬٠٠٠: الإداري ٣٠٠ على سعر العميل (التأمين مش في الوعاء) · اللي قبل الضريبة ١٠٬٣٠٠ · عمولة ٧٠٠ · وكيل ٢٠٠', { base: ins.base, admin: ins.admin, comm: ins.comm, agent: ins.agent });
+  ok(r2(ins.cost_budget) === 9600 && r2(ins.dizel_take) === 2500 && r2(ins.invoice) === 12300, 'تأمين ٢٬٠٠٠ (مفيش شركة ⇒ تأمين ديزل نفسه): العربية ٩٬٦٠٠ · ديزل ٢٬٥٠٠ (٥٠٠ + القسط) · العميل ١٢٬٣٠٠', { truck: ins.cost_budget, diesel: ins.dizel_take, inv: ins.invoice });
 
   // نقلة بنسب مخصصة: نفس المحرك بنسبها
   H.ins('operations', { code: 'OP-R352', status: 'جاري التنفيذ' });
@@ -62,12 +68,12 @@ const row = (P) => {
   const rr = TS.resolve('OP-R352');
   const c = TS.calc(10000, rr.pct, 0);
   ok(rr.source === 'trip' && r2(c.admin_fee) === 500 && r2(c.diesel_margin) === 700 && r2(c.agent_commission) === 200, 'نقلة بنسبها: إداري ٥٠٠ · عمولة ٧٠٠ · وكيل ٢٠٠', { admin: c.admin_fee, comm: c.diesel_margin, agent: c.agent_commission });
-  ok(r2(c.truck_take) === 9300 && r2(c.diesel_net) === 1000, 'نقلة بنسبها: العربية ٩٬٣٠٠ · ديزل ١٬٠٠٠', { truck: c.truck_take, diesel: c.diesel_net });
+  ok(r2(c.truck_take) === 9800 && r2(c.diesel_net) === 500, 'نقلة بنسبها: العربية ٩٬٨٠٠ · ديزل ٥٠٠', { truck: c.truck_take, diesel: c.diesel_net });
 
   // النقلة اللي ماليهاش نسب خاصة بتاخد الافتراضي الجديد
   H.ins('operations', { code: 'OP-R352-B', status: 'جاري التنفيذ' });
   const d = TS.calc(10000, TS.resolve('OP-R352-B').pct, 0);
-  ok(r2(d.truck_take) === 9300 && r2(d.diesel_net) === 800 && r2(d.agent_commission) === 200, 'نقلة بدون تخصيص: العربية ٩٬٣٠٠ · ديزل ٨٠٠ · وكيل ٢٠٠', { truck: d.truck_take, diesel: d.diesel_net, agent: d.agent_commission });
+  ok(r2(d.truck_take) === 9600 && r2(d.diesel_net) === 500 && r2(d.agent_commission) === 200, 'نقلة بدون تخصيص: العربية ٩٬٦٠٠ · ديزل ٥٠٠ · وكيل ٢٠٠', { truck: d.truck_take, diesel: d.diesel_net, agent: d.agent_commission });
 
   H.done();
 })().catch((e) => { console.log('FAIL exception: ' + (e && e.stack || e)); process.exit(1); });

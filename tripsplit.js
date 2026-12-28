@@ -191,7 +191,9 @@ function splitOf(o, rvIn) {
   if (basis === 'supplier' && !(cost > 0)) return { ok: false, code: 'NO_SUPPLIER_PRICE', message: 'أساس العمولة «سعر المورد» والنقلة ' + op.code + ' مالهاش سعر مورد — التوزيع مابيتحسبش بمدخلات ناقصة' };
   const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel_margin_pct, agent_pct: r.pct.agent_commission_pct } : null;
   const commGiven = (Array.isArray(op.cp_components) && op.cp_components.length && op.commission_amt != null) ? N(op.commission_amt) : null;
-  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code });
+  // حالة التأمين من بيانات النقلة: فيه شركة تأمين ⇒ القسط مستحق لها (برّه نصيب ديزل)، مفيش ⇒ تأمين ديزل نفسه.
+  const insToInsurer = !!(op.ins_company && String(op.ins_company).trim());
+  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code, insuranceToInsurer: insToInsurer });
 }
 
 // تحويل نتيجة pricelayer لشكل العرض — مكان واحد بس، مفيش نسخة تانية منه
@@ -215,6 +217,8 @@ function calcFromSplit(s, pctObj) {
     diesel_net: r2(s.dizel_take),
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد «حذر وسجل»): تحذير السعر تحت التكلفة بيرجع مع النتيجة للشاشة — مش منع
     warn: s.warn || null,
+    // حالة القسط: 'insurer' (مستحق لشركة التأمين) أو 'dizel' (تأمين ديزل نفسه)
+    insurance_bearer: s.insurance_bearer || null,
     pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_commission_pct: pct100(s.agent_pct) },
     commission_base: s.comm_base_kind || null, commission_base_amount: s.comm_base != null ? r2(s.comm_base) : null, commission_base_fallback: s.comm_base_fallback || null,
     rule: 'العميل بيدفع السعر + المصاريف الإدارية · التأمين بيتخصم قبل التوزيع · العربية بتاخد السعر − التأمين − العمولة · الوكيل بيتخصم من نصيب ديزل · صافي ديزل = الإداري + العمولة − الوكيل',
@@ -222,7 +226,9 @@ function calcFromSplit(s, pctObj) {
     // الحساب مقفول لما سطور النقلة تساوي اللي العميل بيدفعه ناقص قسط التأمين (القسط مش جزء من التوزيع)
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): الإداري بقى جوّه اللي قبل الضريبة، فالقفل = مجموع الأنصبة
     // (العربية + الوكيل + ديزل) يساوي اللي قبل الضريبة نفسه — مفيش طرح تأمين (التأمين مابيدخلش أي وعاء).
-    check: r2(r2(s.cost_budget) + r2(s.dizel_take) + r2(s.agent)) === r2(s.invoice),
+    // القفل: الأنصبة + القسط اللي بيروح لشركة التأمين (حالة أ) = اللي العميل بيدفعه قبل الضريبة.
+    // في حالة (ب) القسط جوّه نصيب ديزل، فمفيش إضافة.
+    check: r2(r2(s.cost_budget) + r2(s.dizel_take) + r2(s.agent) + (s.insurance_bearer === 'insurer' ? r2(s.insurance) : 0)) === r2(s.invoice),
   };
 }
 
