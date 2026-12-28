@@ -11513,8 +11513,31 @@ async function portalRoute() {
     if (k === 'pre-publish' && parts[1]) return await pagePrePublish(decodeURIComponent(parts[1]));   // UI-DESIGN-PRE-PUBLISH: شاشة قبل النشر
     if (k === 'find-trucks' && hm.kind === 'client') return await pageFindTrucks();   // طلب بحث عن عربيات (الخيار أ)
     if (k === 'cargo-types' && hm.kind === 'client') return await pageCargoTypes();   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة
+    if (k === 'verification' && hm.kind === 'client') return await pageVerification();   // PARTY-VERIFICATION-PERCENT: نسبة توثيق الحساب
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
   } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
+}
+
+// ---------- PARTY-VERIFICATION-PERCENT (٢٨ ديسمبر ٢٠٢٦): نسبة توثيق الحساب ----------
+// النسبة لكل **حساب** (مش عربية) — من /api/portal/home (account_docs_*). قاعدة الإعفاء من الديبوزيت
+// محسوبة في السيرفر (docscore.partyScore: فئة «شركة» + ١٠٠٪)، والشاشة بتعرضها زي ما هي.
+async function pageVerification() {
+  const hm = PORTAL.home || {};
+  const pct = hm.account_docs_pct == null ? null : Number(hm.account_docs_pct);
+  const miss = hm.account_docs_missing_ar || [];
+  const exempt = hm.account_docs_exempt === true;
+  const row = (k, v) => h('div', { class: 'dz-sec-row', style: 'padding:6px 0;border-bottom:1px solid var(--line,#eee)' }, h('span', { class: 'muted' }, k), h('b', {}, v));
+  const box = h('div', {},
+    h('h1', { class: 'dz-h1' }, tr('نسبة توثيق حسابي')),
+    h('div', { class: 'panel' },
+      row(tr('النسبة'), pct == null ? '—' : trf('{v1}%', { v1: pct })),
+      hm.account_docs_total ? row(tr('المكتمل'), trf('{v1} من {v2}', { v1: (hm.account_docs_done || 0), v2: hm.account_docs_total })) : null,
+      row(tr('الإعفاء من الديبوزيت'), exempt ? tr('معفي — حساب موثّق بالكامل') : tr('غير معفي')),
+      (!exempt && hm.account_docs_exempt_reason) ? h('div', { class: 'muted', style: 'margin-top:6px' }, String(hm.account_docs_exempt_reason)) : null),
+    h('div', { class: 'panel' }, h('b', {}, tr('الناقص في حسابك')),
+      miss.length ? h('ul', {}, ...miss.map((x) => h('li', {}, String(x)))) : h('div', { class: 'muted' }, tr('مفيش ناقص — حسابك كامل.'))),
+    h('div', { class: 'muted' }, tr('النسبة دي على حسابك ككل (مش على عربية معيّنة)، وبتتحسب من السيرفر.')));
+  portalShell('verification', box);
 }
 
 // ---------- CLIENT-CARGO-TYPES-SAVED (٢٨ ديسمبر ٢٠٢٦): دفتر أنواع البضاعة على حساب العميل ----------
@@ -16922,6 +16945,7 @@ function portalNav() {
     if (hm.tenders && hm.tenders.available) items.push(['tenders', 'المناقصات', 'list', hm.tenders.open_count]);   // UI-DESIGN-TENDER-CLIENT: تاب المناقصات في بوابة العميل
     if (hm.perms.request) items.push(['find-trucks', 'دوّر على عربيات', 'wheel']);   // طلب بحث عن عربيات — مفيش قايمة عربيات للعميل (قرار ١٩/٢٨ ديسمبر)
     items.push(['cargo-types', 'أنواع بضاعتي', 'list']);   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة على الحساب
+    items.push(['verification', 'نسبة توثيقي', 'doc']);   // PARTY-VERIFICATION-PERCENT: نسبة توثيق الحساب وحالة الإعفاء
     items.push(['permits', 'تصاريح الدخول', 'doc']);   // UI-144: تصاريح الدخول من بوابة الويب
     items.push(['referral', 'الإحالة', 'list']);   // UI-290
     if (hm.perms.request) items.push(['request', 'طلب نقل جديد', 'req']);
