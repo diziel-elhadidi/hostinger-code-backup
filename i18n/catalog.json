@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93435,
+   "ui": 93439,
    "enum": 1
   },
   "counts": {
-   "total": 19037,
+   "total": 19041,
    "error": 2084,
-   "ui": 16669,
+   "ui": 16673,
    "enum": 148
   }
  },
@@ -95376,6 +95376,26 @@
   "ui.93434": {
    "ar": "عندك {n} رحلات مستنية تقييمك",
    "en": "You have {n} trips waiting for your rating",
+   "src": "ui"
+  },
+  "ui.93435": {
+   "ar": "بلا حالة {n}",
+   "en": "No status {n}",
+   "src": "ui"
+  },
+  "ui.93436": {
+   "ar": "أعمدة متجاهلة: {v}",
+   "en": "Ignored columns: {v}",
+   "src": "ui"
+  },
+  "ui.93437": {
+   "ar": "السطر الأول عناوين الأعمدة بنفس أسماء الحقول (أو المفتاح). الأعمدة المسموحة: {v}",
+   "en": "The first row is column headers matching field names (or keys). Allowed columns: {v}",
+   "src": "ui"
+  },
+  "ui.93438": {
+   "ar": "الحد القانوني: {t} طن",
+   "en": "Legal limit: {t} tons",
    "src": "ui"
   }
  }

@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:20:51.059Z",
+ "generated_at": "2026-12-28T16:33:39.127Z",
  "files": 81,
  "distinct_arabic_strings": 13688,
- "complete": 11899,
- "split": 1789,
+ "complete": 11903,
+ "split": 1785,
  "by_kind": {
   "lead_punct": 390,
-  "trail_space": 1336,
+  "trail_space": 1332,
   "trail_punct": 63
  },
  "entries": [
@@ -1974,12 +1974,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 4070,
-   "kind": "trail_space",
-   "text": "بلا حالة "
-  },
-  {
-   "file": "public/app.js",
    "line": 4071,
    "kind": "trail_space",
    "text": "مجموع المجموعة "
@@ -2010,18 +2004,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 4107,
-   "kind": "trail_space",
-   "text": "أعمدة متجاهلة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 4116,
-   "kind": "trail_space",
-   "text": "السطر الأول عناوين الأعمدة بنفس أسماء الحقول (أو المفتاح). الأعمدة المسموحة: "
-  },
-  {
-   "file": "public/app.js",
    "line": 4158,
    "kind": "trail_space",
    "text": "سعر مقترح من السجل: متوسط ${money2(r.avg)} للشاحنة على ${r.n} سعر (من ${money2(r.min)} إلى ${money2(r.max)}). اقتراح فقط. "
@@ -2031,12 +2013,6 @@
    "line": 4176,
    "kind": "trail_space",
    "text": "فيه اسم قريب مستخدم قبل كده: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 4190,
-   "kind": "trail_space",
-   "text": "الحد القانوني: "
   },
   {
    "file": "public/app.js",
