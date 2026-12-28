@@ -4673,6 +4673,9 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'tasks' && !out.verified_at) { out.verified_at = D.now(); out.verified_by = (u && (u.name || u.username)) || 'مستخدم'; }
     // 2026-12-22 (UJ-VR-06): الرقم القومي إجباري على إنشاء الكيانات الشخصية من الواجهة/الـAPI
     if (['drivers', 'parties', 'agents'].includes(e)) out = require('./persons').enforceEntity(e, out, { strict: true });
+    // 2677 PARTY-CLIENT-CLASS-EMPTY (قرار محمد ٢٨ ديسمبر، عبر main): تصنيف الطرف إجباري على أي حساب
+    // حقيقي من أي مسار إنشاء. العميل المحتمل (lead) مستثنى — التصنيف بيتطلب لما يتحول لحساب.
+    if (e === 'parties') require('./partyclass').checkCreate(out);
     const code = D.tx(() => { if (ntl) out.trailer = D.insert('trailers', ntl, u.username); const c = D.insert(e, out, u.username); if (after) after(c);
       // 2026-12-15 18:20 (main): تثبيت سماحية الميزان داخل معاملة الإنشاء نفسها — وفشله يوقف الإنشاء (rollback)، وليس يُسجل ونكمل
       if (e === 'operations') require('./weighmatch').freezeTol(c, u.username, { inTx: true });
