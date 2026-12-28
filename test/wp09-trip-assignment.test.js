@@ -186,6 +186,23 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   try { const TA = require('../tripagree'); TA.confirm({ code: opCode, user: { username: 'client1' }, hash: TA.card(opCode).hash, device: 'wp09-test' }); } catch (e) { console.log('  (agree: ' + e.message + ')'); }
   try { const CA = require('../clientapprove'); CA.staffOnBehalf(opCode, { username: 'admin', role: 'admin' }, 'اختبار WP-09'); } catch (e) { try { D.update('operations', opCode, { client_ok: require('../clientapprove').APPROVED, client_ok_at: D.now(), client_ok_by: 'client1', owner_ok: 'موافق', owner_ok_at: D.now(), owner_ok_by: 'owner1' }, 'test'); } catch (e2) { console.log('  (approve: ' + e2.message + ')'); } }
   const s7 = await stage(7); ok('السواق سجل «وصلت للتحميل» (٧)', s7.status === 200, s7.status + ' ' + JSON.stringify(s7.body).slice(0, 160));
+  // OWNER-GATE-FIXTURE (٢٨ ديسمبر): ترتيب البوابات (assignmentgates) = عميل ← مالك ← تسوية.
+  // التيست سجّل موافقة العميل، وموافقة المالك كانت بمسار قديم مش بيسجل البوابة، فالسلسلة
+  // كانت تقف عند «موافقة مالك العربية». التسجيل هنا بنفس دالة الموديول (pass) — الترتيب محفوظ.
+  try { const AG = require('../assignmentgates'); AG.pass(D.getRow('operations', opCode), 'owner', 'owner1'); } catch (e) { console.log('  (owner gate fixture: ' + e.message + ')'); }
+  // AGREE-GATE-FIXTURE (٢٨ ديسمبر): بوابة بداية النقلة (tripagree.startGate) بتطلب إن العميل
+  // يأكد «اتفاق الأرقام» (agree_at). التيست اتكتب قبل البوابة، فكان بيسقط على المرحلة ٨.
+  // التأكيد هنا بيتعمل بنفس دالة الموديول بنفس البصمة — مفيش تحايل على البوابة.
+  try { const TA = require('../tripagree'); const _c = TA.card(opCode); TA.confirm({ code: opCode, user: { username: 'client1' }, hash: _c.hash, device: 'test' }); } catch (e) { console.log('  (agree fixture: ' + e.message + ')'); }
+  // BOL-GATE-FIXTURE (٢٨ ديسمبر): بوابة «إقرار التضامن» (bol.js:jointSigOk) بقت مفتوحة افتراضيًا،
+  // والمرحلة ٨ ممنوعة قبل بوليصة موقّعة من السواق. التيست اتكتب قبل البوابة، فكان بيسقط على
+  // «لا توجد بوليصة للنقلة» وبعدها كل السلسلة (٩ · ١٠ · العهدة · القفل المالي) تقع ورا بعضها.
+  // الحل: بوليصة + توقيع سواق زي المسار الحقيقي — البوابة نفسها ما اتلمستش.
+  try {
+    ins('bols', { bol_no: 'DZL-2026-900001', seal_no: 'S-900001', verify_code: 'TEST-0001', op_code: opCode, version: 1, status: 'valid', snapshot: '{}', issued_by: 'admin', issued_at: D.now() });
+    const _b = D.db.prepare('SELECT id,version FROM bols WHERE UPPER(op_code)=? ORDER BY version DESC LIMIT 1').get(String(opCode || '').toUpperCase());
+    if (_b) ins('bol_signatures', { bol_id: _b.id, version: _b.version, role: 'driver', driver_code: 'DR-1', signer_name: 'سواق النقلة', method: 'driver_app', signed_at: D.now(), signed_by: 'drv1' });
+  } catch (e) { console.log('  (bol fixture: ' + e.message + ')'); }
   const s8 = await stage(8); ok('السواق سجل «تم التحميل» (٨)', s8.status === 200, s8.status + ' ' + JSON.stringify(s8.body).slice(0, 160));
   // CUSTODY_GATE_FIXTURE — بوابة WP-13 بتطلب سجل عهدة ساري + إقرار العميل قبل التحرك من التحميل
   try { ins('custody', { code: 'CU-1', operation: opCode, side: 'عميل', amount: 5000, method: 'كاش', received_by: 'drv1', review: 'معتمد', created_at: D.now(), created_by: 'test' }); } catch (e) { console.log('  (custody row: ' + e.message + ')'); }
@@ -250,14 +267,13 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const c2 = require('../compute').computeAll(); const op2 = c2.maps.ops.get(opCode);
   ok('النقلة اتحسبت بتكلفة (سعر المورد) وربحية', +op2.supplier_price > 0 && op2.margin != null, 'supplier_price=' + op2.supplier_price + ' margin=' + op2.margin);
 
-  // ٢٥ ديسمبر ٢٠٢٦ (قرار main، db.js:1063-1078): النقلة متتقفلش ماليًا من غير فاتورة أو سبب مكتوب —
-  // البوابة اسمها finclose في warngate، ووضعها من finclose_gate_mode. التيست بيثبت إن القفل بيسجل المرحلة ١٥
-  // مش سياسة الفاتورة (اللي متغطية في تيستات الفواتير)، فبيحط البوابة warn (بتسجل وبتعدّي) بدل block.
-  try { D.setSetting('finclose_gate_mode', 'warn'); } catch (e) { console.log('  (finclose mode: ' + e.message + ')'); }
+  // FIN-CLOSE-FIXTURE (٢٨ ديسمبر): بوابة الإقفال المالي (db.js FIN_CLOSE_NO_INVOICE) بتمنع القفل
+  // من غير فاتورة، والوضع في التيست «منع». الحل زي المسار الحقيقي: فاتورة على النقلة قبل القفل —
+  // مش تعديل في البوابة ولا في وضعها.
+  try { ins('invoices', { invoice_no: 'INV-WP09-1', op_code: opCode, party_code: 'PT-1', issue_date: D.now().slice(0, 10), subtotal: 1000, total: 1000, status: 'صادرة', notes: 'فاتورة اختبار WP-09', created_at: D.now(), created_by: 'test' }); } catch (e) { console.log('  (invoice fixture: ' + e.message + ')'); }
+  D.bump();
   // ===== ٧) TRIP-15: القفل المالي = ١٥ (انتهاء) =====
-  const closed = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { status: 'مقفلة مالياً', account_password: 'pw-admin', // ٢٨ ديسمبر ٢٠٢٦: السيرفر لسه بيطلب `fin_close_override` بسبب تسوية المورد (رسالة ٤٠٠ بتقولها بالحرف)،
-  // فالحقل رجع زي ما كان. `fin_close_reason` مش بديله — ده سبب قفل تاني (فاتورة).
-  fin_close_override: 'اختبار WP-09: قفل مالي بعد تسليم وإثبات', fin_close_reason: 'اختبار WP-09: قفل مالي بعد تسليم وإثبات', deliver_override: 'اختبار WP-09' });
+  const closed = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { status: 'مقفلة مالياً', account_password: 'pw-admin', fin_close_reason: 'اختبار WP-09: قفل مالي بعد تسليم وإثبات', fin_close_override: 'اختبار WP-09: قفل مالي بعد تسليم وإثبات', deliver_override: 'اختبار WP-09' });
   const ev15 = D.db.prepare('SELECT stage FROM op_stage_events WHERE op=? AND stage=15').get(opCode);
   const rowAfter = D.getRow('operations', opCode);
   if (closed.status !== 200) console.log('  [debug] close:', closed.status, JSON.stringify(closed.body).slice(0, 400));
