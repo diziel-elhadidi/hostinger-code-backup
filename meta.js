@@ -218,6 +218,8 @@ const DEFAULT_SETTINGS = {
   // 1718 FM-12 / INSURANCE-DECLARATION-REQUIRED-FM12: إقرار التأمين إجباري على الإفصاح (مش على الشراء).
   //   محمد لو طلب تخفيفه: المفتاح ده بيتحوّل false — والمنطق كله في reqsteps.js (مكان واحد).
   req_insurance_required: true,
+  // 2675: بوابة سعر العميل جوه db.update — 'off' | 'monitor' (افتراضي: مراقبة) | 'enforce'
+  price_gate_in_db_update: 'monitor',
 };   // 2026-12-11 (EX-000048): حدود حارس «الإجمالي في خانة الوحدة»
 
 const F = (k,l,t,o={}) => Object.assign({k,l,t}, o);
