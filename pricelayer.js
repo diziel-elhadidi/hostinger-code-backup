@@ -632,7 +632,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       const _sup = +_costKnown;
       cost_budget = +_sup.toFixed(2);
       // نفس القرار على فرع سعر المورد المسجّل: القسط المكتوب يكسب، وإلا ١٣٪ × سعر المورد.
-      _insReservedOut = ins > 0 ? ins : +(0.13 * _sup).toFixed(2);
+      _insReservedOut = ins > 0 ? ins : +(_insPct * _sup).toFixed(2);   // ٢٨ ديسمبر ١١:٤٤م — كان ٠٫١٣ مكتوبة في الكود؛ بقت من الإعدادات (insurance_pct) زي الفرع التاني
       const _agentSup = +(_sup * (+r.agent_pct || 0)).toFixed(2);
       dizel_take = +((P + admin) - _sup - _insReservedOut - _agentSup).toFixed(2);
       agent_override = _agentSup;
