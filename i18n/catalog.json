@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93740,
+   "ui": 93765,
    "enum": 1
   },
   "counts": {
-   "total": 19342,
+   "total": 19367,
    "error": 2084,
-   "ui": 16974,
+   "ui": 16999,
    "enum": 148
   }
  },
@@ -96901,6 +96901,131 @@
   "ui.93739": {
    "ar": "الإجمالي {v1} طن · الحد {v2} طن · الزيادة {v3} · {v4} · {v5}",
    "en": "Total {v1} tons · Limit {v2} tons · Over {v3} · {v4} · {v5}",
+   "src": "ui"
+  },
+  "ui.93740": {
+   "ar": " — آخر مزامنة ناجحة {v1}",
+   "en": " — last successful sync {v1}",
+   "src": "ui"
+  },
+  "ui.93741": {
+   "ar": " · توقفت {v1}",
+   "en": " · stopped {v1}",
+   "src": "ui"
+  },
+  "ui.93742": {
+   "ar": " الرقم مؤقت — الصف فيه تعارض في المصدر (المطبوع {v1}، ومجموع المحاور {v2}).",
+   "en": " The figure is provisional — the row has a conflict in the source (printed {v1}, axle sum {v2}).",
+   "src": "ui"
+  },
+  "ui.93743": {
+   "ar": "الوزن {v1} طن: زيادة {v2}% — فوق ٥٪ وحتى ٢٥٪: مسموح بغرامة.",
+   "en": "Weight {v1} tons: {v2}% over — above 5% and up to 25%: allowed with a fine.",
+   "src": "ui"
+  },
+  "ui.93744": {
+   "ar": " · تصعيد: {v1}",
+   "en": " · escalated: {v1}",
+   "src": "ui"
+  },
+  "ui.93745": {
+   "ar": " · اتحسم بواسطة {v1}",
+   "en": " · decided by {v1}",
+   "src": "ui"
+  },
+  "ui.93746": {
+   "ar": " · الموافقة التانية {v1}{v2}",
+   "en": " · second approval {v1}{v2}",
+   "src": "ui"
+  },
+  "ui.93747": {
+   "ar": "وثيقة {v1}",
+   "en": "Policy {v1}",
+   "src": "ui"
+  },
+  "ui.93748": {
+   "ar": "مستحيل — الفارغ {v1} طن",
+   "en": "Impossible — empty weight {v1} tons",
+   "src": "ui"
+  },
+  "ui.93749": {
+   "ar": "لديها حمولة مسجلة: {v1} من {v2}{v3}",
+   "en": "Has a recorded load: {v1} of {v2}{v3}",
+   "src": "ui"
+  },
+  "ui.93750": {
+   "ar": "شاحنات مسجّلة بتكوين محاور: {v1} من {v2}. ما ليس له تكوين محاور بياخد الحد الافتراضي من الإعدادات، وبيتسجل تحذير في التدقيق بدل الرفض.",
+   "en": "Registered trucks with axle configuration: {v1} of {v2}. Those without one take the default limit from settings, and an audit warning is logged instead of a rejection.",
+   "src": "ui"
+  },
+  "ui.93751": {
+   "ar": "أدمن من غير تطبيق توثيق (البديل الآمن لو الإيميل وقع): {v1}",
+   "en": "Admins without an authenticator app (the safe fallback if email is down): {v1}",
+   "src": "ui"
+  },
+  "ui.93752": {
+   "ar": "تم النسخ{v1}",
+   "en": "Copied{v1}",
+   "src": "ui"
+  },
+  "ui.93753": {
+   "ar": "نسخة الأمان قبل الاسترجاع: {v1}",
+   "en": "Safety copy before restore: {v1}",
+   "src": "ui"
+  },
+  "ui.93754": {
+   "ar": "آخر نسخة ناجحة: {v1}.",
+   "en": "Last successful backup: {v1}.",
+   "src": "ui"
+  },
+  "ui.93755": {
+   "ar": "حساب المالك الحالي: {v1} — النسخ الاحتياطي متاح له فقط.",
+   "en": "Current owner account: {v1} — backup is available to it only.",
+   "src": "ui"
+  },
+  "ui.93756": {
+   "ar": "⏸ غير مفعّل. {v1}",
+   "en": "⏸ Not enabled. {v1}",
+   "src": "ui"
+  },
+  "ui.93757": {
+   "ar": "ظاهر {v1} من {v2} — مرتبة بالنقلات الفعلية أولاً",
+   "en": "Showing {v1} of {v2} — sorted by actual trips first",
+   "src": "ui"
+  },
+  "ui.93758": {
+   "ar": "الحد المتوقع للنوع: {v1} كجم{v2}{v3}",
+   "en": "Expected limit for the type: {v1} kg{v2}{v3}",
+   "src": "ui"
+  },
+  "ui.93759": {
+   "ar": "الناقص: {v1}",
+   "en": "Missing: {v1}",
+   "src": "ui"
+  },
+  "ui.93760": {
+   "ar": "مطابق {v1} · سيُحدَّث {v2} · موجود أصلاً {v3} · مش موجود {v4} · لوحة مكررة {v5} · خطأ {v6}{v7}",
+   "en": "Matched {v1} · will update {v2} · already exists {v3} · not found {v4} · duplicate plate {v5} · error {v6}{v7}",
+   "src": "ui"
+  },
+  "ui.93761": {
+   "ar": "إجمالي {v1} · تحتاج مراجعة {v2}{v3}",
+   "en": "Total {v1} · need review {v2}{v3}",
+   "src": "ui"
+  },
+  "ui.93762": {
+   "ar": " • أعمدة قديمة ستُوضع في الملاحظات: {v1}",
+   "en": " • old columns will go into notes: {v1}",
+   "src": "ui"
+  },
+  "ui.93763": {
+   "ar": "مسح للقراءة فقط: مفيش أي كتابة ولا تعديل في القديمة ولا في الجديدة. المسار: {v1}",
+   "en": "Read-only scan: no writes or edits to the old or the new database. Path: {v1}",
+   "src": "ui"
+  },
+  "ui.93764": {
+   "ar": "خطأ: {v1}",
+   "en": "Error: {v1}",
    "src": "ui"
   }
  }
