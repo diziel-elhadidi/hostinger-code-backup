@@ -3,31 +3,15 @@
  "expires": "2027-03-31",
  "files": {
   "portal.js": {
-   "count": 74,
+   "count": 55,
    "snippets": [
-    {
-     "snippet": "!== 'تم الاتفاق'",
-     "allowed": 2
-    },
     {
      "snippet": "!== 'حذف'",
      "allowed": 1
     },
     {
-     "snippet": "!== 'ساري'",
-     "allowed": 1
-    },
-    {
-     "snippet": "!== 'لا'",
-     "allowed": 1
-    },
-    {
      "snippet": "!== 'متسعّر'",
      "allowed": 1
-    },
-    {
-     "snippet": "!== 'نشط'",
-     "allowed": 2
     },
     {
      "snippet": "=== 'التوكيل'",
@@ -42,14 +26,6 @@
      "allowed": 3
     },
     {
-     "snippet": "=== 'تم التسليم'",
-     "allowed": 1
-    },
-    {
-     "snippet": "=== 'جاري التنفيذ'",
-     "allowed": 2
-    },
-    {
      "snippet": "=== 'حجز ميعاد'",
      "allowed": 1
     },
@@ -58,16 +34,8 @@
      "allowed": 1
     },
     {
-     "snippet": "=== 'عام'",
-     "allowed": 1
-    },
-    {
      "snippet": "=== 'فرد'",
      "allowed": 3
-    },
-    {
-     "snippet": "=== 'لا'",
-     "allowed": 1
     },
     {
      "snippet": "=== 'مالك فرد'",
@@ -82,18 +50,6 @@
      "allowed": 1
     },
     {
-     "snippet": "=== 'مقفلة مالياً'",
-     "allowed": 1
-    },
-    {
-     "snippet": "=== 'منتهي'",
-     "allowed": 2
-    },
-    {
-     "snippet": "=== 'منتهية'",
-     "allowed": 1
-    },
-    {
      "snippet": "=== 'مورد'",
      "allowed": 1
     },
@@ -103,7 +59,7 @@
     },
     {
      "snippet": "=== 'نعم'",
-     "allowed": 5
+     "allowed": 1
     },
     {
      "snippet": "AND COALESCE(internal,'لا'",
