@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93374,
+   "ui": 93380,
    "enum": 1
   },
   "counts": {
-   "total": 18976,
+   "total": 18982,
    "error": 2084,
-   "ui": 16608,
+   "ui": 16614,
    "enum": 148
   }
  },
@@ -95071,6 +95071,36 @@
   "ui.93373": {
    "ar": "الرقم {n}",
    "en": "Digit {n}",
+   "src": "ui"
+  },
+  "ui.93374": {
+   "ar": "رقم الشيك",
+   "en": "Cheque number",
+   "src": "ui"
+  },
+  "ui.93375": {
+   "ar": "اكتب رقم الشيك (أرقام من ٣ لـ ٢٠ خانة).",
+   "en": "Enter the cheque number (3 to 20 digits).",
+   "src": "ui"
+  },
+  "ui.93376": {
+   "ar": "رقم المرجع (اختياري)",
+   "en": "Reference number (optional)",
+   "src": "ui"
+  },
+  "ui.93377": {
+   "ar": "طريقة الدفع غير معروفة — تحويل بنكي أو إنستاباي أو شيك",
+   "en": "Unknown payment method — bank transfer, InstaPay, or cheque",
+   "src": "ui"
+  },
+  "ui.93378": {
+   "ar": "رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة",
+   "en": "Cheque number is required — 3 to 20 digits",
+   "src": "ui"
+  },
+  "ui.93379": {
+   "ar": "رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم",
+   "en": "A cheque number only goes with a cheque — change the payment method or clear it",
    "src": "ui"
   }
  }
