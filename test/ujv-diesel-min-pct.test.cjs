@@ -55,4 +55,4 @@ assert.ok(m2.warn_min_diesel, 'بحد أدنى ٢٥٪ التحذير بيظهر 
 assert.strictEqual(r2(m2.warn_min_diesel.min_amount), r2(P * 0.25), 'الحد الأدنى من الإعداد = ١٥٣٧٥');
 D.setSetting('min_diziel_pct', 0.08); D.bump();
 console.log('UJ-DIESEL-MIN-PCT PASS ' + JSON.stringify({ ref: { truck: r2(ref.cost_budget), agent: r2(ref.agent), diesel: r2(ref.dizel_take), admin: r2(ref.admin), share_pct: r2((ref.dizel_take + ref.admin) / P * 100), warn: ref.warn_min_diesel }, c1: { share: r2(c1.dizel_take + c1.admin), warn: !!c1.warn_min_diesel }, c2: { share: r2(c2.dizel_take + c2.admin), warn: !!c2.warn_min_diesel }, high_truck: { truck: r2(hi.cost_budget), diesel: r2(hi.dizel_take), min: r2(hi.warn_min_diesel.min_amount), shortfall: r2(hi.warn_min_diesel.shortfall), by: hi.warn_min_diesel.by, proceeds: r2(hi.cost_budget + hi.agent + hi.dizel_take) }, insured: { reserved: r2(wi.insurance_reserved), diesel: r2(wi.dizel_take) } }));
-H.done();
+H.done(null, { pass: 30 });

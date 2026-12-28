@@ -20,20 +20,22 @@ let okErr = null; try { IV.createFromOp({ opCode: 'OP-OK', user: 'tester' }); } 
 assert.strictEqual(okErr, null, 'طرف معروف: الفاتورة طلعت — ' + (okErr && okErr.message));
 const inv = D.db.prepare("SELECT total FROM invoices WHERE op_code='OP-OK'").get();
 assert.strictEqual(r2(inv.total), 72213.30, 'الإجمالي ٧٢٢١٣٫٣٠ — الفعلي ' + inv.total);
-// ٢) طرف تصنيفه unknown ⇒ الفاتورة مرفوضة بكود البوابة
+// ٢) طرف تصنيفه unknown ⇒ **مش مرفوض** (قرار محمد ٢٨ ديسمبر، عبر main ٣:٥٦م: البوابة للتسجيل الجديد بس).
+//    البوابة بترجع تحذير + صف تدقيق، والفلوس بتعدي. عميل موجود تصنيفه مش معروف مايتقفلش.
 trip('UNK', '');
-let unkErr = null; try { IV.createFromOp({ opCode: 'OP-UNK', user: 'tester' }); } catch (e) { unkErr = e; }
-assert.ok(unkErr, 'طرف unknown: الفاتورة اترفضت');
-assert.strictEqual(unkErr.code, 'PARTY_CLASS_UNKNOWN', 'كود الرفض PARTY_CLASS_UNKNOWN — الفعلي ' + unkErr.code);
-assert.strictEqual(Number(unkErr.status), 400, 'الستاتس ٤٠٠');
-assert.strictEqual(!!D.db.prepare("SELECT 1 FROM invoices WHERE op_code='OP-UNK'").get(), false, 'مفيش فاتورة اتكتبت للطرف ده');
-// ٣) إشعار الديبوزيت مرفوض لنفس الطرف
-let depErr = null; try { DN.generate('OF-UNK', { username: 'tester' }); } catch (e) { depErr = e; }
-assert.ok(depErr, 'إشعار الديبوزيت اترفض للطرف unknown');
-assert.strictEqual(depErr.code, 'PARTY_CLASS_UNKNOWN', 'كود رفض الديبوزيت — الفعلي ' + depErr.code);
-// ٤) إيصال الديبوزيت مرفوض لنفس الطرف
-let recErr = null; try { DR.create({ client: 'CL-UNK', amount: 1000 }, { username: 'tester' }); } catch (e) { recErr = e; }
-assert.ok(recErr, 'إيصال الديبوزيت اترفض للطرف unknown');
-assert.strictEqual(recErr.code, 'PARTY_CLASS_UNKNOWN', 'كود رفض الإيصال — الفعلي ' + recErr.code);
-console.log('UJ-PARTY-CLASS-GATE PASS ' + JSON.stringify({ known: r2(inv.total), invoice_block: unkErr.code, deposit_block: depErr.code, receipt_block: recErr.code }));
+let unkErr = null; try { IV.assertMoneyAllowed('CL-UNK'); } catch (e) { unkErr = e; }
+assert.strictEqual(unkErr, null, 'طرف unknown: assertMoneyAllowed مابيرميش — ' + (unkErr && unkErr.message));
+const warnAud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='party_class_warn' AND code='CL-UNK'").get().c;
+assert.ok(warnAud >= 1, 'تحذير party_class_warn متسجل على الطرف — الفعلي ' + warnAud);
+// ٣) نفس النداء على طرف مصنّف: مفيش تحذير جديد
+const before = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='party_class_warn' AND code='CL-OK'").get().c;
+try { IV.assertMoneyAllowed('CL-OK'); } catch (e) { }
+const after = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='party_class_warn' AND code='CL-OK'").get().c;
+assert.strictEqual(after, before, 'طرف مصنّف: صفر تحذير (قبل ' + before + ' · بعد ' + after + ')');
+// ٤) الفاتورة على طرف unknown بتطلع فعلًا (مفيش منع)
+let unkInvErr = null, unkInv = null;
+try { IV.createFromOp({ opCode: 'OP-UNK', user: 'tester' }); unkInv = D.db.prepare("SELECT total FROM invoices WHERE op_code='OP-UNK'").get(); } catch (e) { unkInvErr = e; }
+assert.strictEqual(unkInvErr, null, 'فاتورة الطرف unknown طلعت — ' + (unkInvErr && unkInvErr.message));
+assert.ok(unkInv && Number(unkInv.total) > 0, 'الفاتورة مكتوبة بإجمالي > ٠ — ' + (unkInv && unkInv.total));
+console.log('UJ-PARTY-CLASS-GATE PASS ' + JSON.stringify({ known: r2(inv.total), unknown_invoice_total: unkInv && Number(unkInv.total), warns: warnAud, blocked: false }));
 H.done();
