@@ -11,7 +11,7 @@ const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== und
 const now = D.now();
 const ins = H.ins;
 
-ins('parties', { code: 'CL-S1', type: 'عميل مباشر', name: 'عميل فاتورة', status: 'نشط', approval: 'معتمد', credit_limit: 100000, created_at: now });
+ins('parties', { code: 'CL-S1', type: 'عميل مباشر', client_class: 'شركة', name: 'عميل فاتورة', status: 'نشط', approval: 'معتمد', credit_limit: 100000, created_at: now });   // 2677: تصنيف الطرف إجباري — من غيره الفلوس ممنوعة قبل حراس الفاتورة
 ins('offers', { code: 'OF-S1', date: '2026-12-01', client: 'CL-S1', from_place: 'القاهرة', to_place: 'أسيوط', status: 'جديد', price: 0, tons: 20, pay_terms: 'on_delivery', approval: 'معتمد', created_at: now });
 // نقلة سعرها لسه بانتظار الموافقة الإدارية
 ins('operations', { code: 'OP-S-PEND', offer: 'OF-S1', status: 'تحت التشغيل', start_date: '2026-12-02', truck: 'TR-S1', tons: 20, c_rate: 10000, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'بانتظار الموافقة', is_test: 0 });
