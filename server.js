@@ -5496,7 +5496,12 @@ async function handle(req, res) {
     if (m && (req.method === 'GET' || req.method === 'HEAD')) {
       // 2026-12-19 (بند ٤٧ محور ١): ملفات النقطة والنسخ الاحتياطية مش بتتسلم من /app/* كمان — نفس قاعدة hiddenPath.
       if (/(^|\/)\.(?!well-known(\/|$))/.test(_p0) || /-backup-\d{6,}[^\/]*$/i.test(_p0)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end('Not found'); }
-      if (m[1] === 'staff' && !staffGateOk(req)) { return sendErr(res, 403, 'شاشات الستاف محتاجة تسجيل دخول', 'Staff screens require signing in.', { headers: { 'X-Robots-Tag': 'noindex, nofollow' } }); }
+      // ٢٩ ديسمبر ٢٠٢٦ (STAFF-ROUTE-RETURNS-RAW-JSON): غير المسجّل كان بياخد JSON ٤٠٣ خام في المتصفح.
+      //   دلوقتي بيتحوّل لصفحة الدخول، وبعد الدخول بيرجع لنفس المسار اللي كان رايحه.
+      if (m[1] === 'staff' && !staffGateOk(req)) {
+        res.writeHead(302, { Location: '/?next=' + encodeURIComponent(_p0 || '/app/staff/'), 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' });
+        return res.end();
+      }
       const GT = dzGateOpen() ? '' : process.env.DZOPS_TOKEN;
       const ck = String(req.headers.cookie || '');
       const ok = !GT || ck.split(';').map(x => x.trim()).indexOf('dzops=' + GT) >= 0 || (m[1] === 'client' && _sgIsTestEnv());   // 2026-12-18 (أمر main): العميل عام على التيست
@@ -5505,7 +5510,9 @@ async function handle(req, res) {
         res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' }); return sendErr(res, 403, 'النسخة التجريبية تحتاج رابط دخول. افتح رابط الدخول (?k=…) مرة واحدة على هذا المتصفح، وبعدها سيفتح كل شيء.', 'This demo needs an access link. Open the link (?k=…) once in this browser and everything will open.', { extra: { gate: true, need_gate: true } }); }
       let rel = m[1] + String(m[2] || '/');
       if (rel.endsWith('/')) rel += 'index.html';
-      const base = path.join(__dirname, 'app-private', 'app');
+      // ٢٩ ديسمبر ٢٠٢٦: تطبيق الستاف مش في app-private/app (اللي فيه client بس) — مكانه public/app.
+      //   كل مسار بياخد مكانه الصح بدل ٤٠٤ «Not found» على /app/staff/.
+      const base = m[1] === 'staff' ? path.join(__dirname, 'public', 'app') : path.join(__dirname, 'app-private', 'app');
       const full = path.normalize(path.join(base, rel));
       if (!full.startsWith(base + path.sep)) { res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('forbidden'); }
       try {
