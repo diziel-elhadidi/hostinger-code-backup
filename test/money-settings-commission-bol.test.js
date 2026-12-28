@@ -181,8 +181,9 @@ if (eo) {
   const eightWithIns = r2(sup + fareGap + over + road + det + comm + ins + admin + vat);
   ok(paid === r2(eightWithIns - ins), '(٦ب) الإجمالي المدفوع = الثمانية **ناقص التأمين** — التأمين مش سطر على الفاتورة (قسط مدفون في الريت، قرار ٢١ ديسمبر) — فرق ١٬٥٠٠', { paid, eightWithIns });
   // مصاريف التحميل: مفيش خانة ليها على النقلة لحد الآن — لازم تتسجل كصفر صريح مش تتخفي
-  let loadFeeCols = []; try { loadFeeCols = D.db.prepare('PRAGMA table_info(operations)').all().map((c) => String(c.name)).filter((n) => /(^|_)(load|loading|unload)_(fee|charge|cost)|(^|_)(fee|charge|cost)_(load|loading|unload)/.test(n)); } catch (e) { loadFeeCols = ['<تعذر الفحص>']; }
-  ok(loadFeeCols.length === 0, '(٦ب) «مصاريف التحميل» مالهاش خانة على النقلة — المكوّن ده لسه مش مبني (مسجّل كناقص، مش متخفي)', loadFeeCols);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282143390): الأربع خانات اتضافت على النقلة، وكل واحدة ليها «على مين»
+  let bearCols = []; try { bearCols = D.db.prepare('PRAGMA table_info(operations)').all().map((c) => String(c.name)).filter((n) => ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention', 'component_bearers'].includes(n)); } catch (e) { bearCols = []; }
+  ok(bearCols.length === 5, '(٦ب) الأربع خانات + المتحمّل موجودين على النقلة', bearCols);
 }
 
 // ---------------------------------------------------------------------------
