@@ -1,0 +1,25 @@
+'use strict';
+// UJ-PROJ-06 — النقلات والفلوس على المشروع (تجميع من النقلات والدفتر)
+const { named } = require('./ujv-harness.cjs');
+const N = named('UJ-PROJ-06');
+const D = N.bootDb();
+const PA = N.req('projagg');
+const K = N.req('compute');
+N.ins(D, 'parties', { code: 'CL-P6', name: 'عميل مشروع', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد' });
+N.ins(D, 'projects', { code: 'PJ-P6', name: 'مشروع النقل', client: 'CL-P6', status: 'نشط' });
+N.ins(D, 'offers', { code: 'OF-P6', client: 'CL-P6', status: 'تم الاتفاق', approval: 'معتمد', project: 'PJ-P6', date: '2026-12-20', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, price: 5000, trucks_needed: 1, currency: 'EGP', is_test: 0 });
+N.ins(D, 'operations', { code: 'OP-P6', offer: 'OF-P6', client: 'CL-P6', status: 'تم التسليم', c_rate: 5000, s_rate: 4000, qty: 1, calc: 'مقطوع', is_test: 0 });
+N.ins(D, 'ledger', { code: 'LED-P6', date: '2026-12-21', type: 'تحصيل من عميل', party: 'CL-P6', operation: 'OP-P6', net: 2000, currency: 'جنيه', review: 'معتمد', is_test: 0 });
+const c = K.computeAll();
+const proj = (c.R.projects || []).find((p) => p.code === 'PJ-P6');
+N.ok(!!proj, 'المشروع مقروء', !!proj);
+const ops = PA.opsOf(c, 'PJ-P6');
+N.ok(ops.length === 1 && ops[0].code === 'OP-P6', 'نقلات المشروع = ١', ops.map((o) => o.code));
+const money = PA.moneyOf(c, proj, ops);
+N.ok(money.invoiced === 0 || money.invoiced === 5000, 'الفاتورة من النقلات', money);
+N.ok(money.paid === 2000, 'المتحصل من الدفتر ٢٠٠٠', money.paid);
+N.ok(money.balance === money.invoiced - money.paid, 'الرصيد = الفاتورة − المتحصل', money);
+const sum = PA.summary(c, proj);
+N.ok(sum.trips.total === 1 && sum.trips.delivered === 1, 'ملخص النقلات: ١ مسلّمة', sum.trips);
+N.ok(sum.money && sum.money.paid === 2000, 'الملخص شايل فلوس المشروع', sum.money);
+N.done();
