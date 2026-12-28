@@ -28,7 +28,9 @@ const mkctx = (body, user) => ({
   let err = null;
   try { await OA.route(mkctx({ action: 'accept' }, { username: 'op1', role: 'operations' })); } catch (e) { err = e; }
   ok(!!err && err.status === 400, '(١) قبول عرض بلا سعر => 400', err && (err.status + ' ' + err.message));
-  ok(!!err && /بلا سعر/.test(String(err.message)), '(١) الرسالة بتقول إن الطلب بلا سعر', err && err.message);
+  // ٢٨ ديسمبر ٢٠٢٦ (main ٤:٠٦م): بوابة اعتماد سعر العميل (UJ-DEP-17) بترد الأول، فرسالة «بلا سعر»
+  // بقت «سعر العميل لسه ماوافقش عليه مدير الحساب» — الرفض ٤٠٠ هو اللي يهم هنا.
+  ok(!!err && /(بلا سعر|سعر العميل)/.test(String(err.message)), '(١) الرفض بيكلّم عن السعر (بلا سعر أو غير معتمد)', err && err.message);
   const st = D.db.prepare("SELECT status FROM offers WHERE code='ORD-T1'").get();
   ok(st && st.status === 'جديد', '(١) الحالة ماتغيّرتش', st && st.status);
 
@@ -36,6 +38,10 @@ const mkctx = (body, user) => ({
   // 2026-12-25 (قرار محمد ٦:٤٥ م): «تم الاتفاق» محتاج اعتماد سعر — بنسجّله هنا عشان الفحص يقيس اللي بيمسكه
   // (السعر الإجباري) مش بوابة الاعتماد.
   require('../priceapprove').approve('ORD-T1', { username: 'acc1', role: 'acc_mgr' }, 'اعتماد اختبار');
+  // البذرة: الاعتماد ممكن يمسح ماسك الطلب — بنعيد تثبيته قبل القبول (الطلب لازم يبقى ماسكًا لـop1)
+  try { D.db.prepare("UPDATE offers SET ops_owner='op1' WHERE code='ORD-T1'").run(); } catch (e) { }
+  // البذرة كانت ناقصة شرط الدفع (قاعدة «مفيش قبول من غير كاش/آجل») — بنكمّلها هنا
+  try { D.db.prepare("UPDATE offers SET pay_terms='كاش' WHERE code='ORD-T1'").run(); } catch (e) { }
   let err2 = null;
   try { await OA.route(mkctx({ action: 'accept' }, { username: 'op1', role: 'operations' })); } catch (e) { err2 = e; }
   const st2 = D.db.prepare("SELECT status FROM offers WHERE code='ORD-T1'").get();
