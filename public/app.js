@@ -14019,13 +14019,13 @@ function expChip(v) {   // حالة تاريخ الانتهاء: أصفر قبل
   const n = expDays(v);
   const bg = n == null ? 'var(--line)' : n < 0 ? 'var(--id-bad-bg)' : n <= EXP_SOON ? 'var(--id-warn-bg)' : 'var(--id-good-bg)';
   const fg = n == null ? 'var(--mut)' : n < 0 ? 'var(--bad)' : n <= EXP_SOON ? 'var(--warn-fg)' : 'var(--good)';
-  const txt = n == null ? '' : n < 0 ? 'منتهٍ من ' + Math.abs(n) + ' يوم' : n === 0 ? 'بينتهي النهاردة' : 'فاضل ' + n + ' يوم';
+  const txt = n == null ? '' : n < 0 ? trf('منتهٍ من {n} يوم', { n: Math.abs(n) }) : n === 0 ? 'بينتهي النهاردة' : trf('فاضل {n} يوم', { n });
   return h('span', { class: 'badge', style: 'background:' + bg + ';color:' + fg }, fmtDate(v) + (txt ? ' • ' + txt : ''));
 }
 function expHint(node, v) {   // شريط تحذير تحت حقل التاريخ بيتحدث أول ما المستخدم يختار
   const box = h('small', { class: 'muted' }, 'مش مسجل');
   const paint = () => { const n = expDays(v()); if (n == null) { box.textContent = 'مش مسجل — تقدر تسجله بعدين'; box.style.color = 'var(--mut)'; return; }
-    box.textContent = n < 0 ? 'هذا التاريخ مضى — الرخصة منتهية' : n <= EXP_SOON ? 'فاضل ' + n + ' يوم على الانتهاء — يفضل التجديد' : 'ساري • فاضل ' + n + ' يوم';
+    box.textContent = n < 0 ? 'هذا التاريخ مضى — الرخصة منتهية' : n <= EXP_SOON ? trf('فاضل {n} يوم على الانتهاء — يفضل التجديد', { n }) : trf('ساري • فاضل {n} يوم', { n });
     box.style.color = n < 0 ? 'var(--bad)' : n <= EXP_SOON ? 'var(--warn-fg)' : 'var(--good)'; };
   node.addEventListener('change', paint); node.addEventListener('input', paint); paint();
   return box;
@@ -14071,9 +14071,9 @@ function truckAnglesPanel(truckCode) {
       if (!f) return;
       try {
         const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result || '').split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
-        const att = await api('attachments', { method: 'POST', body: { entity: 'trucks', code: truckCode, kind: 'صورة', name: f.name, note: 'زاوية ' + angle, data } });
+        const att = await api('attachments', { method: 'POST', body: { entity: 'trucks', code: truckCode, kind: 'صورة', name: f.name, note: trf('زاوية {v}', { v: angle }), data } });
         await api('truck-photos', { method: 'POST', body: { truck: truckCode, angle, attachment_id: att.id } });
-        toast('اترفعت صورة ' + angle); await draw();
+        toast(trf('اترفعت صورة {v}', { v: angle }); await draw();
       } catch (e) { toast(tr(e.message), true); }
     };
     box.replaceChildren(
@@ -14114,7 +14114,7 @@ async function portalTrucks() {
     h('h4', { style: 'margin:0 0 6px' }, 'تراخيص أو تأمين قارب على الانتهاء (' + soon.length + ')'),
     h('div', { class: 'p-list' }, soon.map(t => h('div', { class: 'ship', style: 'cursor:pointer', onclick: () => truckFile(t.code) },
       h('div', { class: 'ship-h' }, h('b', {}, t.head_plate || t.code), t.days_left < 0 ? h('span', { class: 'badge', style: 'background:var(--id-bad-bg);color:var(--bad)' }, 'منتهٍ من ' + Math.abs(t.days_left) + ' يوم') : h('span', { class: 'badge', style: 'background:var(--id-warn-bg);color:var(--warn-fg)' }, 'فاضل ' + t.days_left + ' يوم')),
-      h('div', { class: 'muted' }, ['أقرب انتهاء: ' + fmtDate(t.nearest_exp), t.type || ''].filter(Boolean).join(' • ')))))) : null;
+      h('div', { class: 'muted' }, [trf('أقرب انتهاء: {d}', { d: fmtDate(t.nearest_exp) }), t.type || ''].filter(Boolean).join(' • ')))))) : null;
   portalShell('trucks', reqBox, h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, `عربياتي (${T.length})`), h('span', { class: 'sp' }), add),
     h('p', { class: 'muted', style: 'margin-top:-4px' }, 'اضغط على أي شاحنة لفتح ملفها: البيانات، المستندات، الرخصة، المقطورة، السائق، والرحلات.'),
     soonBox, lkPending(lk), body);
@@ -14226,7 +14226,7 @@ function truckNewForm() {
   const saveBtn = h('button', { class: 'btn gold', onclick: submit }, 'سجّل الشاحنة');
   function paint() {
     bodyBox.replaceChildren(steps[idx][1]);
-    stepLbl.textContent = 'خطوة ' + (idx + 1) + ' من ' + steps.length + ' — ' + steps[idx][0];
+    stepLbl.textContent = trf('خطوة {i} من {n} — {name}', { i: (idx + 1), n: steps.length, name: steps[idx][0] });
     prev.style.display = idx === 0 ? 'none' : '';
     next.style.display = idx === steps.length - 1 ? 'none' : '';
     saveBtn.style.display = idx === steps.length - 1 ? '' : 'none';
@@ -14257,7 +14257,7 @@ function truckNewForm() {
     if (!check()) return;
     // UI-168: مفيش تسجيل من غير إجابة صريحة على كل مهمة أمان
     { const missSafe = TRUCK_SAFETY.map(([k, l]) => [k, l]).filter(([k]) => !safety[k]);
-      if (missSafe.length) { err.textContent = 'لسه مااخترتش: ' + missSafe.map(([, l]) => l).join('، '); return; } }
+      if (missSafe.length) { err.textContent = trf('لسه مااخترتش: {v}', { v: missSafe.map(([, l]) => l).join('، ') }); return; } }
     const body = { has_trailer: hasTr.value === 'أيوه' ? 'yes' : 'no', type: typeSel.value, body_type: bodyOf(typeSel.value), work_areas: [...areas], safety };
     ['head_plate', 'tons', 'len_m', 'axles', 'traffic_dept', 'license_unit', 'license_start', 'head_exp', 'insurance_exp', 'brand', 'model', 'year', 'chassis', 'motor', 'color', 'license_owner_name', 'cool_brand', 'cool_no', 'trailer_plate', 'trailer_type', 'trailer_len', 'trailer_axles', 'trailer_exp'].forEach(k => { if (F[k] && String(F[k].value).trim() !== '') body[k] = String(F[k].value).trim(); });
     if (hasTr.value !== 'أيوه') { delete body.trailer_plate; delete body.trailer_type; delete body.trailer_len; delete body.trailer_axles; delete body.trailer_exp; }
@@ -14266,7 +14266,7 @@ function truckNewForm() {
       const r = await api('portal/trucks', { method: 'POST', body });
       const code = (r && r.code) || '';
       for (let i = 0; i < docs.length; i++) {
-        saveBtn.textContent = 'بيرفع المستند ' + (i + 1) + '/' + docs.length + '…';
+        saveBtn.textContent = trf('بيرفع المستند {i}/{n}…', { i: (i + 1), n: docs.length });
         const d = docs[i];
         const data = await new Promise((ok, no) => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(',')[1] || ''); rd.onerror = () => no(new Error('تعذرت قراءة الملف')); rd.readAsDataURL(d.file); });
         await api('portal/trucks/' + encodeURIComponent(code) + '/docs', { method: 'POST', body: { kind: d.kind, name: d.file.name, data } });
