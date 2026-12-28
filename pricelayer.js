@@ -587,12 +587,14 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // العمولة المعروضة = النسبة على أساسها (زي ما هي)، ونصيب ديزل الفعلي = الباقي بعد العربية والوكيل والتأمين.
     // الرقمين مختلفين بالتعريف: العمولة نسبة، والباقي هو اللي ديزل بتاخده فعلًا.
     // ٢٨ ديسمبر ٢٠٢٦ (أمر main): لو نصيب العربية من النسب أقل من سعر المورد المسجّل — تنبيه وتسجيل، مش تعدية صامتة.
-    if (+cost > 0 && cost_budget < +cost - 0.005) {
-      const _gap = +((+cost) - cost_budget).toFixed(2);
+    // التحذير بيتقارن بنصيب العربية **من النسب** (الافتراضي) مقابل سعر المورد المسجّل:
+    // لو ٨٠٪ مش مغطّية لسعر المورد، النظام بينبّه ويسجّل — والقسمة الفعلية بتفضل سعر المورد بالظبط.
+    if (+cost > 0 && _truckByPct < +cost - 0.005) {
+      const _gap = +((+cost) - _truckByPct).toFixed(2);
       warnBelowSupplier = {
         code: 'SPLIT-BELOW-SUPPLIER', operation: (_o.operation || null), price: P,
-        truck_share: cost_budget, truck_pct: _truckPct, supplier: +(+cost).toFixed(2), shortfall: _gap,
-        message: 'نصيب العربية من النسب (' + (_truckPct * 100) + '% × ' + P + ' = ' + cost_budget + ') أقل من سعر المورد المسجّل ' + (+cost).toFixed(2) + ' بفرق ' + _gap,
+        truck_share: _truckByPct, truck_actual: cost_budget, truck_pct: _truckPct, supplier: +(+cost).toFixed(2), shortfall: _gap,
+        message: 'نصيب العربية من النسبة الافتراضية (' + (_truckPct * 100) + '% × ' + P + ' = ' + _truckByPct + ') أقل من سعر المورد المسجّل ' + (+cost).toFixed(2) + ' بفرق ' + _gap + ' — القسمة الفعلية بتحاسب سعر المورد بالظبط',
         message_en: 'Truck share (' + cost_budget + ') is below the registered supplier price (' + (+cost).toFixed(2) + ') by ' + _gap
       };
       try { require('./db').audit('system', 'split_below_supplier', 'operations', String(_o.operation || ''), warnBelowSupplier); } catch (e) {}
