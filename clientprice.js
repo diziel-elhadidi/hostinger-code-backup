@@ -109,6 +109,19 @@ function settingsBearers() {
   } catch (e) { return {}; }
 }
 
+// ---- سعر العرض المقبول (قرار محمد عبر main، ٢٨ ديسمبر ٢٠٢٦ ٤:٣٧) ----
+// «النقلة اللي جاية من عرض مورد مقبول تفضل على سعرها المتفق عليه. مفيش إعادة تسعير من المكوّنات.»
+// السعر المتفق عليه = client_price على عرض المورد اللي قبله العميل. لو مفيش، مفيش سعر متفق عليه.
+function agreedOfferPrice(op) {
+  try {
+    const offer = (op && op.offer) || null;
+    if (!offer) return null;
+    const r = D.db.prepare("SELECT client_price FROM supplier_quotes WHERE offer=? AND COALESCE(accepted_via,'')='العميل' AND client_price IS NOT NULL AND COALESCE(status,'')<>'ملغى' ORDER BY rowid DESC LIMIT 1").get(String(offer));
+    const n = r ? num(r.client_price) : null;
+    return (n != null && n > 0) ? n : null;
+  } catch (e) { return null; }
+}
+
 // ---- البناء ----
 // input: { supplier_price | (qty & s_rate), road, detention, loading, insurance,
 //          commission_pct, admin_pct, vat_rate }
@@ -123,6 +136,11 @@ function buildPrice(input, ctx) {
   // (١) سعر المورد — من النقلة (كمية × نولون المورد) أو رقم صريح. مفيش افتراضي: صفر = مفيش سعر.
   const supplierFromQty = (num(i.qty) != null && num(i.s_rate) != null) ? +(num(i.qty) * num(i.s_rate)).toFixed(2) : null;
   const supR = resolveComponent('supplier_price', c, i.supplier_price != null ? i.supplier_price : supplierFromQty, null);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): تلات حالات لسعر العميل، بالترتيب —
+  //   (١) سعر عرض مقبول ⇒ هو السعر، بالحرف. (٢) سعر مكتوب بإيد على النقلة ⇒ هو الأساس والعمولة فوقه.
+  //   (٣) مفيش سعر خالص ⇒ المكوّنات بتبني السعر.
+  const agreed = (num(i.agreed_price) != null && +num(i.agreed_price) > 0) ? +num(i.agreed_price) : null;
+  const handPrice = (num(i.hand_price) != null && +num(i.hand_price) > 0) ? +num(i.hand_price) : null;
   const supplier = +supR.value;
   if (!(supplier > 0)) warnings.push('سعر المورد مش مسجّل — سعر العميل مش هيتحسب على رقم مفترض');
 
@@ -149,8 +167,14 @@ function buildPrice(input, ctx) {
   const clientBorne = sumBy('client'), ownerBorne = sumBy('owner'), dizelBorne = sumBy('dizel');
 
   // (٥) عمولة ديزل — نسبة على سعر المورد (قرار محمد)، والنسبة ليها التلات مستويات
-  const commPctR = resolveComponent('commission_pct', c, i.commission_pct, require('./ratedefaults').DEFAULT_COMM_PCT);
-  const commission = +(supplier * +commPctR.value).toFixed(2);
+  // مع سعر عرض مقبول: النسبة اللي مكتوبة على النقلة بس (مفيش نسبة من الإعدادات — الهامش جوّه السعر المتفق عليه).
+  // مع سعر مكتوب بإيد: العمولة على السعر المكتوب. غير كده: على سعر المورد (افتراضي ٧٪ من الإعدادات).
+  const _writtenPct = num(i.commission_pct);
+  const commPctR = agreed != null
+    ? { value: (_writtenPct != null ? +_writtenPct : 0), source: (_writtenPct != null ? 'input' : 'agreed_offer') }
+    : resolveComponent('commission_pct', c, i.commission_pct, require('./ratedefaults').DEFAULT_COMM_PCT);
+  const commBase = agreed != null ? agreed : (handPrice != null ? handPrice : supplier);
+  const commission = +(commBase * +commPctR.value).toFixed(2);
 
   // (٦) التأمين — مبلغ على النقلة، ووضعه (سطر صريح/مدفون) معامل
   const insR = resolveComponent('insurance', c, i.insurance, 0);
@@ -161,7 +185,10 @@ function buildPrice(input, ctx) {
   // (٨) الضرائب — نسبة
   const vatPctR = resolveComponent('vat_rate', c, i.vat_rate, (() => { try { return +((D.getSettings() || {}).vat_rate ?? 0.14); } catch (e) { return 0.14; } })());
 
-  const beforeAdmin = +(supplier + roadR.value + detR.value + exR.value + clientBorne + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
+  const extrasSum = +(roadR.value + detR.value + exR.value + clientBorne).toFixed(2);
+  const beforeAdmin = agreed != null
+    ? +(agreed + commission).toFixed(2)
+    : +(+(handPrice != null ? handPrice : supplier) + extrasSum + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
   const admin = +(beforeAdmin * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
@@ -198,11 +225,15 @@ function buildPrice(input, ctx) {
     { key: 'vat', label: LABELS.vat, value: vat, source: vatPctR.source, pct: +vatPctR.value },
   ];
 
+  const priceSource = agreed != null ? 'agreed_offer' : (handPrice != null ? 'hand_price' : 'components');
   return {
-    ok: supplier > 0,
+    ok: supplier > 0 || agreed != null || handPrice != null,
+    source: priceSource,
+    agreed_price: agreed,
+    hand_price: handPrice,
     components,
     supplier_price: +supplier.toFixed(2),
-    commission, commission_pct: +commPctR.value, commission_base: 'supplier_price',
+    commission, commission_pct: +commPctR.value, commission_base: agreed != null ? 'agreed_offer' : (handPrice != null ? 'hand_price' : 'supplier_price'),
     client_price: beforeAdmin,          // سعر العميل قبل الإداري (نفس معنى client_price في compute)
     admin, invoice_before_vat: invoiceBeforeVat, vat, total,
     owner_share: ownerShare, owner_take: ownerTake, dizel_and_agent: dizelAndAgent,
@@ -242,6 +273,8 @@ function fromOperation(o, ctx) {
     })(),
     insurance: op.ins_price != null ? +op.ins_price : null,
     commission_pct: op.commission_pct != null ? +op.commission_pct : null,
+    agreed_price: agreedOfferPrice(op),
+    hand_price: op.hand_price != null ? +op.hand_price : null,
     admin_pct: adminPct,
     vat_rate: op.c_vat_rate != null ? +op.c_vat_rate : null,
   }, Object.assign({ operation: op.code, client: op.client || op.client_code || null }, c));
@@ -293,4 +326,4 @@ function setDefaults(map, u) {
   return next;
 }
 
-module.exports = { COMPONENTS, BEARER_COMPONENTS, BEARERS, LABELS, OWNER_SHARES, INSURANCE_MODES, VAT_MODES, buildPrice, fromOperation, vatSplit, settingsBearers, resolveComponent, setOverride, clearOverride, setDefaults, settingsDefaults, ensure };
+module.exports = { agreedOfferPrice, COMPONENTS, BEARER_COMPONENTS, BEARERS, LABELS, OWNER_SHARES, INSURANCE_MODES, VAT_MODES, buildPrice, fromOperation, vatSplit, settingsBearers, resolveComponent, setOverride, clearOverride, setDefaults, settingsDefaults, ensure };
