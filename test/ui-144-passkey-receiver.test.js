@@ -22,8 +22,9 @@ const H = require('./_evharness').boot('ui144-passkey-receiver');
   N.ok(reg.status !== 500, 'تسجيل البصمة بيرد رد منظّم لحساب عميل (مش ٥٠٠)', reg.status + ' ' + reg.body.slice(0, 160));
   if (reg.status === 200) N.ok(!!(reg.json && (reg.json.publicKey || reg.json.challenge || reg.json.options)), 'الرد فيه خيارات WebAuthn', JSON.stringify(reg.json).slice(0, 160));
   if (reg.status === 503) N.ok(/WEBAUTHN_UNAVAILABLE/.test(reg.body), 'غير المفعّل بيقول السبب بكود واضح', reg.body.slice(0, 120));
-  // فجوة معروفة: حساب «بوابة» بيترفض من تسجيل البصمة (٤٠٣) — مبلَّغ عنها للمشرف، والتيست بيثبت السلوك الحالي
-  if (reg.status === 403) N.ok(/نوع حسابك|account type/i.test(reg.body), 'حساب العميل بيترفض من تسجيل البصمة برسالة واضحة (فجوة مبلَّغ عنها)', reg.body.slice(0, 120));
+  N.ok(reg.status !== 403, 'حساب العميل مسموح له يبدأ تسجيل بصمة (مش ٤٠٣)', reg.status + ' ' + reg.body.slice(0, 160));
+  const finAnon = await H.call('POST', '/api/webauthn/register-finish', { body: { id: 'x', response: {} } });
+  N.ok(finAnon.status === 401 || finAnon.status === 403, 'إتمام التسجيل من غير جلسة مرفوض', finAnon.status + ' ' + finAnon.body.slice(0, 120));
 
   const lb = await H.call('POST', '/api/webauthn/login-begin', { body: { username: 'no_such_user_xyz' } });
   N.ok([200, 400, 401, 404, 503].includes(lb.status), 'دخول البصمة بيرد رد منظّم لحساب مش موجود (مش ٥٠٠)', lb.status + ' ' + lb.body.slice(0, 140));
