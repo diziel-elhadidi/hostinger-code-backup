@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 95816,
+   "ui": 95859,
    "enum": 1
   },
   "counts": {
-   "total": 21491,
+   "total": 21533,
    "error": 2185,
-   "ui": 19022,
+   "ui": 19064,
    "enum": 148
   }
  },
@@ -107646,6 +107646,216 @@
   "ui.95815": {
    "ar": "يومًا — علّم على الإقرار أدناه الحقول قبل الحفظ.",
    "en": "days — tick the fields on the acknowledgement below before saving.",
+   "src": "ui"
+  },
+  "ui.95817": {
+   "ar": "— العمل يسير من أداة النشر، وليس يدويًا على الملفات.",
+   "en": "— The work runs from the publishing tool, not by hand on the files.",
+   "src": "ui"
+  },
+  "ui.95818": {
+   "ar": "— العنوان على نطاق ميت أو مردود. صحّحه أو شيل النطاق من قايمة النطاقات الميتة في الإعدادات.",
+   "en": "— The address is on a dead or bounced domain. Correct it or remove the domain from the dead domains list in settings.",
+   "src": "ui"
+  },
+  "ui.95819": {
+   "ar": "— القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.",
+   "en": "— The rule: the owner's phone + the national ID card + the licence name matching the card's name.",
+   "src": "ui"
+  },
+  "ui.95820": {
+   "ar": "— القرار والتنفيذ والإثبات في سجل واحد بالرقم.",
+   "en": "— The decision, the execution and the evidence in one record by number.",
+   "src": "ui"
+  },
+  "ui.95821": {
+   "ar": "— تتحدث عاديًا، وترسل صورة أو ملفًا أو فويس.",
+   "en": "— You talk normally, and send a photo, a file or a voice note.",
+   "src": "ui"
+  },
+  "ui.95822": {
+   "ar": "— سجّل حركة تخفيض/استرداد تنقلها لصفر قبل ما تسجّل الانسحاب.",
+   "en": "— Record a reduction/refund movement that takes it to zero before you record the withdrawal.",
+   "src": "ui"
+  },
+  "ui.95823": {
+   "ar": "— عمولتك على النقلات المنفذة — بتتخصم من حساب العربية وبتستحق لك. مفيش آجل على طلباتك.",
+   "en": "— Your commission on executed trips — it is deducted from the vehicle's account and becomes due to you. There is no credit on your requests.",
+   "src": "ui"
+  },
+  "ui.95824": {
+   "ar": "— كل قرار يصدر برقم، ولا يُنفَّذ شيء من غيره.",
+   "en": "— Every decision is issued with a number, and nothing is carried out without one.",
+   "src": "ui"
+  },
+  "ui.95825": {
+   "ar": "— نقلاتي وبوليصة كل نقلة ومدفوعاتي ومستنداتي، آخر تحديث",
+   "en": "— My trips, each trip's bill of lading, my payments and my documents, last update",
+   "src": "ui"
+  },
+  "ui.95826": {
+   "ar": "· هامش ${Math.round((1 - hs.supplier.price / l.price) * 100)}%",
+   "en": "· margin ${Math.round((1 - hs.supplier.price / l.price) * 100)}%",
+   "src": "ui"
+  },
+  "ui.95827": {
+   "ar": "\"خامل\" = لا تواصل منذ أكثر من ${x.c.S.idle_days} يوم.",
+   "en": "\"Idle\" = no contact for more than ${x.c.S.idle_days} days.",
+   "src": "ui"
+  },
+  "ui.95828": {
+   "ar": "\"قريبة\" = خلال ${x.c.S.alert_days} يوم (تتغير من الإعدادات).",
+   "en": "\"Near\" = within ${x.c.S.alert_days} days (changes from settings).",
+   "src": "ui"
+  },
+  "ui.95829": {
+   "ar": "«${labelOf(key)}» اتقرأ آليًا ومحتاج تأكيدك من الصورة قبل الحفظ. راجعه في الصورة وبعدين علّم عليه.",
+   "en": "«${labelOf(key)}» was read automatically and needs your confirmation from the photo before saving. Check it in the photo and then tick it.",
+   "src": "ui"
+  },
+  "ui.95830": {
+   "ar": "«${labelOf(key)}» غير متحقق: ${vv.reason || 'قيمة غير مقبولة'}. صحّحه أو امسحه قبل الحفظ.",
+   "en": "«${labelOf(key)}» is not verified: ${vv.reason || 'value not accepted'}. Correct it or clear it before saving.",
+   "src": "ui"
+  },
+  "ui.95831": {
+   "ar": "«عام» = شركة نقل مرخّصة (سجل تجاري + رخصة نقل بري). «فرد» = مالك عربية بصفته الشخصية (رقم قومي). «خدمة» = مزود خدمة (قطع غيار/سولار/زيوت..) مش ناقل. إجباري عند إنشاء مورد جديد.",
+   "en": "«General» = a licensed transport company (commercial register + road transport licence). «Individual» = a vehicle owner in their personal capacity (national ID). «Service» = a service provider (spare parts/diesel/oils..) and not a carrier. Mandatory when creating a new supplier.",
+   "src": "ui"
+  },
+  "ui.95832": {
+   "ar": "«منفذ» محتاج دليل مكتوب كمان — مفيش تنفيذ من غير إثبات",
+   "en": "«Executed» also needs written evidence — no execution without proof",
+   "src": "ui"
+  },
+  "ui.95833": {
+   "ar": "⚠ ${late.length} قرار متأخر عن تاريخ استحقاقه:",
+   "en": "⚠ ${late.length} decisions past their due date:",
+   "src": "ui"
+  },
+  "ui.95834": {
+   "ar": "1) امسح الكود بتطبيق Google Authenticator أو Authy.",
+   "en": "1) Scan the code with the Google Authenticator or Authy app.",
+   "src": "ui"
+  },
+  "ui.95835": {
+   "ar": "أخطاء (${rep.errors.length}) — لن يتم الاستيراد قبل إصلاحها:",
+   "en": "Errors (${rep.errors.length}) — the import will not happen before they are fixed:",
+   "src": "ui"
+  },
+  "ui.95836": {
+   "ar": "إن لم تكن الكاميرا متاحة، فاكتب هذا المفتاح يدويًا في التطبيق:",
+   "en": "If the camera is not available, type this key by hand in the app:",
+   "src": "ui"
+  },
+  "ui.95837": {
+   "ar": "اتطلب من الوكلاء دول قبل كده على نفس الطلب:",
+   "en": "These agents were already requested before on the same request:",
+   "src": "ui"
+  },
+  "ui.95838": {
+   "ar": "استفسار - ${name}${hm ? ' (' + hm.party.code + ')' : ''}:",
+   "en": "Inquiry - ${name}${hm ? ' (' + hm.party.code + ')' : ''}:",
+   "src": "ui"
+  },
+  "ui.95839": {
+   "ar": "استفسار عن تسجيل ${s.name} (${s.phone || ''}):",
+   "en": "An inquiry about the signup of ${s.name} (${s.phone || ''}):",
+   "src": "ui"
+  },
+  "ui.95840": {
+   "ar": "اسم غير صالح: من غير \\\\ / : * ? \" < > | ومن غير نقطة في الأول",
+   "en": "Invalid name: without \\ / : * ? \" < > | and without a dot at the start",
+   "src": "ui"
+  },
+  "ui.95841": {
+   "ar": "اكتب هذا الكود في وصف/بيو الصفحة (يمكنك مسحه بعد التوثيق):",
+   "en": "Put this code in the page description/bio (you can delete it after verification):",
+   "src": "ui"
+  },
+  "ui.95842": {
+   "ar": "التحقق من السجل التجاري/البطاقة الضريبية:",
+   "en": "Verification of the commercial register/tax card:",
+   "src": "ui"
+  },
+  "ui.95843": {
+   "ar": "التسجيل مقفول حاليًا. افتحه من السيرفر (SSH) بأمر:",
+   "en": "Registration is currently closed. Open it from the server (SSH) with the command:",
+   "src": "ui"
+  },
+  "ui.95844": {
+   "ar": "التصريح بيتحدد في الطلب، وبيتكتب في العرض مع باقي الشروط:",
+   "en": "The permit is set in the request, and written in the offer with the rest of the terms:",
+   "src": "ui"
+  },
+  "ui.95845": {
+   "ar": "الرابط اللي فتحته مش موجود عندنا — يمكن اتغيّر أو فيه حرف غلط. مش مشكلة، من هنا تقدر تكمل:",
+   "en": "The link you opened is not with us — it may have changed or has a wrong character. No problem, you can continue from here:",
+   "src": "ui"
+  },
+  "ui.95846": {
+   "ar": "المالك أعاد تعيين كلمة سرك في نظام ديزل.\\nكلمة السر المؤقتة:",
+   "en": "The owner reset your password in the Diziel system.\\nThe temporary password:",
+   "src": "ui"
+  },
+  "ui.95847": {
+   "ar": "المالك أعاد تعيين كلمة سرك. كلمة السر المؤقتة:",
+   "en": "The owner reset your password. The temporary password:",
+   "src": "ui"
+  },
+  "ui.95848": {
+   "ar": "رحلات بعملات تانية (كل عملة لوحدها، مش مجموعة مع الجنيه):",
+   "en": "Trips in other currencies (each currency on its own, not combined with the pound):",
+   "src": "ui"
+  },
+  "ui.95849": {
+   "ar": "ضريبة قسط التأمين (منفصلة — غير محسوبة في صافي الالتزام لحد ما تُقرَّر):",
+   "en": "The insurance premium tax (separate — not counted in the net obligation until it is decided):",
+   "src": "ui"
+  },
+  "ui.95850": {
+   "ar": "ضع هذا السطر داخل <head> في الصفحة الرئيسية:",
+   "en": "Put this line inside <head> on the home page:",
+   "src": "ui"
+  },
+  "ui.95851": {
+   "ar": "طوارئ - ${hm.party.name} (${hm.party.code}):",
+   "en": "Emergency - ${hm.party.name} (${hm.party.code}):",
+   "src": "ui"
+  },
+  "ui.95852": {
+   "ar": "طوارئ - السائق ${d.driver.name}${t ? ' - رحلة ' + t.code : ''}:",
+   "en": "Emergency - the driver ${d.driver.name}${t ? ' - trip ' + t.code : ''}:",
+   "src": "ui"
+  },
+  "ui.95853": {
+   "ar": "علّم البنود اللي فازت واكتب سعر الترسية لوختلف عن سعرنا:",
+   "en": "Mark the items that won and write the award price if it differs from our price:",
+   "src": "ui"
+  },
+  "ui.95854": {
+   "ar": "كود تأكيد الإيميل الاحتياطي لاسترجاع حساب المالك:",
+   "en": "The backup email confirmation code for the owner account recovery:",
+   "src": "ui"
+  },
+  "ui.95855": {
+   "ar": "لا يجوز أن يكون المراجع منشئ المهمة ولا المكلَّف بها ولا المستخدم نفسه الذي يسجّل المراجعة:",
+   "en": "The reviewer must not be the task creator, nor its assignee, nor the same user recording the review:",
+   "src": "ui"
+  },
+  "ui.95856": {
+   "ar": "مش هيتحرك من التحميل قبل شروط بوابة العهدة:",
+   "en": "It will not move from loading before the custody gate conditions:",
+   "src": "ui"
+  },
+  "ui.95857": {
+   "ar": "مشغل بنص بين تنصيص مزدوج، والحذف على جداولهم بيرمي no such column:",
+   "en": "A trigger with a text in double quotes, and deleting on their tables throws no such column:",
+   "src": "ui"
+  },
+  "ui.95858": {
+   "ar": "نسبة التنفيذ الإجمالية${dp ? ' (' + d.roles[dp] + ')' : ''}:",
+   "en": "The overall execution ratio${dp ? ' (' + d.roles[dp] + ')' : ''}:",
    "src": "ui"
   }
  }
