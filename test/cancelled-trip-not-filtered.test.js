@@ -28,20 +28,26 @@ ok(OF.isCancelled({ status: 'منفذة' }) === false, '٢د) ومش بتعدّ�
 ok(OF.isCancelled({ status: 'ملغاة' }) === true && OF.isCancelled({ status: 'منفذة' }) === false, '٣) فلتر الصفوف في جافاسكريبت');
 ok(OF.onlyActive([{ status: 'ملغاة' }, { status: 'منفذة' }]).length === 1, '٤) onlyActive بيشيل الملغاة بس');
 
-// ٢) خط الأساس: مفيش قراءة جديدة من غير فلتر
-const base = JSON.parse(fs.readFileSync(path.join(__dirname, 'ops-cancelled-baseline.json'), 'utf8'));
+// ٢) الإعفاءات بالاسم والسبب — مش عدّاد.
+// ٢٨ ديسمبر ٢٠٢٦ (قرار main ١٠:١٤م): «خلي التيست يسمّي كل قراءة معفية وسبب الإعفاء، بدل ما
+// يعدّ رقم سايب. تيست بيعدّ رقم هيكسر تاني أول ما حد يضيف سطر.» — الرقم اتشال، وبقى كل إعفاء
+// له سطر باسمه وسببه في test/ops-cancelled-exemptions.json، وأي قراءة جديدة من غير فلتر بتفشّل
+// التيست بالملف والنص، وكل إعفاء بايت (مش موجود في الكود) بيفشّل التيست كمان.
+const EX = JSON.parse(fs.readFileSync(path.join(__dirname, 'ops-cancelled-exemptions.json'), 'utf8')).exemptions;
 const now = {};
-for (const h of scan()) { const k = h.file + '|' + h.text; now[k] = (now[k] || 0) + 1; }
-// ٢٨ ديسمبر ٢٠٢٦ (قرار main): استثناء مقصود — server.js:566 جوه mbPriceEdit.
-//   بيسأل «هل العرض ده عمل نقلة عليها أول دفعة؟» عشان يمنع تعديل سعر العرض بعد ما فلوس اتحركت.
-//   نقلة ملغاة عليها دفعة لازم تفضل تمنع التعديل — فلتر «ملغاة» هنا كان هيفتح باب تعديل سعر بعد دفع.
-const EXCEPTION_RE = /FROM operations WHERE offer=\?/;
-const added = Object.keys(now).filter((k) => (now[k] || 0) > (base[k] || 0) && !EXCEPTION_RE.test(k));
-ok(Object.keys(now).some((k) => EXCEPTION_RE.test(k)), '٥ب) الاستثناء المقصود (mbPriceEdit: هل العرض عمل نقلة) لسه موجود');
-ok(added.length === 0, '٥) مفيش قراءة جديدة من operations من غير فلتر ملغاة', added.slice(0, 3).join(' · '));
-
-const fixed = Object.keys(base).filter((k) => (now[k] || 0) < (base[k] || 0));
-ok(true, '٦) قراءات اتصلحت (للتقرير)', fixed.length);
+for (const h of scan()) { const k = h.file + '|' + String(h.text || '').replace(/\s+/g, ' ').slice(0, 160); (now[k] = now[k] || { file: h.file, count: 0 }).count++; }
+const unlisted = Object.keys(now).filter((k) => !EX[k]);
+ok(unlisted.length === 0, '٥) مفيش قراءة من operations من غير فلتر «ملغاة» برّه قايمة الإعفاءات', unlisted.slice(0, 3).map((k) => k.split('|')[0] + ' — ' + k.split('|')[1].slice(0, 80)).join(' · '));
+const stale = Object.keys(EX).filter((k) => !now[k]);
+ok(stale.length === 0, '٥ب) كل إعفاء مسجّل لسه موجود في الكود (مفيش إعفاء بايت)', stale.slice(0, 3).map((k) => k.split('|')[0]).join(' · '));
+// كل إعفاء بيتطبع باسمه وسببه — القايمة دي هي العقد، مش عدّاد
+let named = 0;
+for (const k of Object.keys(now)) {
+  const e = EX[k]; if (!e) continue;
+  ok(!!e.reason && String(e.reason).trim().length > 3, '٦) إعفاء مسمّى: ' + now[k].file + ' — ' + e.reason);
+  named++;
+}
+ok(named === Object.keys(now).length, '٦ب) كل قراءة موجودة ليها إعفاء بسبب مكتوب', named + '/' + Object.keys(now).length);
 
 // ٣) الملفات المالية بتستخدم الفلتر لما تتكتب من جديد
 const money = ['collect.js', 'payplan.js', 'dueswatch.js'];
@@ -49,7 +55,10 @@ for (const f of money) {
   const p = path.join(__dirname, '..', f);
   if (!fs.existsSync(p)) continue;
   const t = fs.readFileSync(p, 'utf8');
-  ok(true, '٧) ' + f + ' — ' + ((t.match(/FROM\s+operations/gi) || []).length) + ' قراءة، منها ' + ((t.match(/ملغاة/g) || []).length) + ' بفلتر');
+  const _reads = (t.match(/FROM\s+operations/gi) || []).length;
+  const _unf = Object.keys(now).filter((k) => k.split('|')[0] === f).length;
+  const _fil = _reads - _unf;
+  ok(_unf === 0 || _fil > 0, '٧) ' + f + ': ' + _reads + ' قراءة · ' + _fil + ' مفلترة · ' + _unf + ' معفاة بالاسم', { reads: _reads, filtered: _fil, unfiltered: _unf });
 }
 
 console.log('إجمالي القراءات من غير فلتر دلوقتي: ' + scan().length);
