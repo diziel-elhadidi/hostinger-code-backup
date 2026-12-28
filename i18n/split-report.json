@@ -1,13 +1,13 @@
 {
- "generated_at": "2026-12-28T16:37:10.834Z",
+ "generated_at": "2026-12-28T16:37:49.079Z",
  "files": 81,
- "distinct_arabic_strings": 13675,
- "complete": 11943,
- "split": 1732,
+ "distinct_arabic_strings": 13674,
+ "complete": 11950,
+ "split": 1724,
  "by_kind": {
   "lead_punct": 385,
-  "trail_space": 1284,
-  "trail_punct": 63
+  "trail_space": 1275,
+  "trail_punct": 64
  },
  "entries": [
   {
@@ -5005,38 +5005,8 @@
   {
    "file": "public/app.js",
    "line": 10052,
-   "kind": "trail_space",
-   "text": "هيتحفظ بالإعدادات اللي على الشاشة دلوقتي: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10052,
-   "kind": "trail_space",
-   "text": " · تحصيل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10057,
-   "kind": "trail_space",
-   "text": "صافي: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10057,
-   "kind": "trail_space",
-   "text": "رصيد: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10069,
-   "kind": "trail_space",
-   "text": "الصافي: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10069,
-   "kind": "trail_space",
-   "text": " · أقل رصيد: "
+   "kind": "trail_punct",
+   "text": "هيتحفظ بالإعدادات اللي على الشاشة دلوقتي: {sc} · تحصيل {p}%"
   },
   {
    "file": "public/app.js",
@@ -5053,32 +5023,14 @@
   {
    "file": "public/app.js",
    "line": 10100,
+   "kind": "trail_space",
+   "text": " · تحصيل "
+  },
+  {
+   "file": "public/app.js",
+   "line": 10100,
    "kind": "lead_punct",
    "text": "% — الفعلي من حركة الخزينة في كل شهر."
-  },
-  {
-   "file": "public/app.js",
-   "line": 10121,
-   "kind": "trail_space",
-   "text": "تفاصيل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10123,
-   "kind": "trail_space",
-   "text": "إيرادات متوقعة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10125,
-   "kind": "trail_space",
-   "text": "التزامات: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 10127,
-   "kind": "trail_space",
-   "text": " · الرصيد بعد الشهر: "
   },
   {
    "file": "public/app.js",
