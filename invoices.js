@@ -376,10 +376,14 @@ function linesFor(o) {
   // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): سطور الفاتورة من مكوّنات الدالة الواحدة نفسها
   //   (سعر المورد · طريق · عطلات · إضافات · المكوّنات اللي على العميل · عمولة ديزل) — مفيش سطر مبني على نولون قديم.
   if (Array.isArray(o.cp_components) && o.cp_components.length) {
+    const _agreed = o.cp_agreed_client != null ? Number(o.cp_agreed_client) : 0;
+    const _agreedMode = _agreed > 0;
+    if (_agreedMode) push('قيمة النقل المتفق عليها', qty, unit, N(o.c_rate), _agreed, 'Agreed transport value');
     for (const c of o.cp_components) {
-      if (['insurance', 'admin', 'vat'].includes(c.key)) continue;      // التأمين مدفون · الإداري والضريبة سطورهم تحت
+      if (['insurance', 'admin', 'vat'].includes(c.key)) continue;
+      if (_agreedMode && ['supplier_price', 'commission'].includes(c.key)) continue;
       if (!(Number(c.value) > 0)) continue;
-      if (c.bearer && c.bearer !== 'client') continue;                    // اللي على المالك أو ديزل مش على فاتورة العميل
+      if (c.bearer && c.bearer !== 'client') continue;      // اللي على المالك/الشركة أو المورد مش على فاتورة العميل
       push(c.label || c.key, null, null, null, Number(c.value), c.label_en || null);
     }
   } else {
@@ -424,7 +428,7 @@ function linesFor(o) {
   { const _dl = dwellInvoiceLine(o); if (_dl) { lines = lines.concat([_dl]); subtotal = r2(subtotal + _dl.line_total); } }
   if (adminAmt > 0) {
     // UI-098: النسبة على سطر الفاتورة من pct.js (كسر في التخزين · نسبة في العرض)
-    lines = lines.concat([{ description: 'رسوم إدارية ' + require('./pct').pctText(afp, 1, 'ar-latin'), qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
+    lines = lines.concat([{ description: 'رسوم إدارية ' + require('./pct').pctText(afp, 1, 'ar-latin'), description_en: 'Admin fees ' + require('./pct').pctText(afp, 1, 'en'), qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
     subtotal = r2(subtotal + adminAmt);
   }
   // رسم البوليصة الورقية بند مارّ على العميل — بيتضاف بعد أي إعادة بناء للسطور (سطر «قيمة النقل»)
