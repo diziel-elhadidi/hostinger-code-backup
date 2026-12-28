@@ -197,8 +197,9 @@ if (eo) {
   ok(comm === 12000, '(٦ب) العمولة ٢٠٪ × ٦٠٬٠٠٠ = ١٢٬٠٠٠ — جوّه السعر، مش مضافة عليه', comm);
   // الدالة نفسها لما مفيش سعر متفق عليه ولا مكتوب: المكوّنات بتبني السعر (المعادلة الأصلية)
   const _eq = require(path.join(ROOT, 'clientprice')).buildPrice({ qty: 30, s_rate: 1600, road: 500, extras: 1000, insurance: 1500, commission_pct: 0.20 }, { operation: 'EQ-C', client: 'CL-EQ' });
-  ok(_eq.source === 'components' && r2(_eq.client_price) === 63731.25 && r2(_eq.commission) === 12746.25, '(٦ب) من غير سعر: gross-up — سعر العميل ٦٣٬٧٣١٫٢٥ وعمولة ١٢٬٧٤٦٫٢٥ (٢٠٪)', { src: _eq.source, c: _eq.client_price, comm: _eq.commission });
-  ok(r2(_eq.admin) === 0 && r2(_eq.vat) === 8922.38, '(٦ب) من غير سعر: الإداري مش محسوب في بناء السعر (٠) والضريبة ٨٬٩٢٢٫٣٨', { admin: _eq.admin, vat: _eq.vat });
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): مقام الـgross-up بيشيل الوكيل كمان مع الهامش ⇒ (١ − ٢٠٪ − ٢٪) = ٠٫٧٨.
+  ok(_eq.source === 'components' && r2(_eq.client_price) === 65365.38 && r2(_eq.commission) === 13073.08, '(٦ب) من غير سعر: gross-up — سعر العميل ٦٥٬٣٦٥٫٣٨ وعمولة ١٣٬٠٧٣٫٠٨ (٢٠٪)', { src: _eq.source, c: r2(_eq.client_price), comm: r2(_eq.commission) });
+  ok(r2(_eq.admin) === 0 && r2(_eq.vat) === 9151.15, '(٦ب) من غير سعر: الإداري مش محسوب في بناء السعر (٠) والضريبة ٩٬١٥١٫١٥', { admin: r2(_eq.admin), vat: r2(_eq.vat) });
   // الفرق الحقيقي دلوقتي: التأمين مش سطر على الفاتورة (قرار ٢١ ديسمبر: «القسط مدفون في الريت»)،
   // فهو بيدخل وعاء الضريبة بس ومش بيتحصّل كسطر مستقل. يعني من الثمانية، التأمين لسه مش مكوّن صريح في الإجمالي.
   const paid = r2(L.subtotal + vat);

@@ -46,8 +46,18 @@ function clientUsers(client) {
 // التوليد: بيسجّل الإشعار كمسودة من غير أي إرسال — ده اللي الدورة بتستخدمه
 function generate(code, u, note) {
   ensure();
+  // ٢٨ ديسمبر ٢٠٢٦: بوابة تصنيف الطرف **قبل** أي حساب — unknown ⇒ ممنوع ديبوزيت (نفس بوابة الفاتورة).
+  //   بتتنفذ قبل depositOf عشان الرفض ييجي بكود التصنيف مش بسبب حساب ناقص.
+  try {
+    const _c = String(code || '');
+    let _client = (() => { try { const r = D.db.prepare('SELECT client FROM offers WHERE code=?').get(_c); return r && r.client; } catch (e) { return null; } })();
+    if (!_client) { try { const o = D.db.prepare('SELECT client FROM operations WHERE code=?').get(_c); _client = o && o.client; } catch (e) {} }
+    if (!_client) { try { const o = D.db.prepare('SELECT client FROM operations WHERE offer=?').get(_c); _client = o && o.client; } catch (e) {} }
+    if (_client) require('./invoices').assertMoneyAllowed(_client);
+  } catch (e) { if (e && e.code) throw e; }
   const d = depositOf(code);
   if (!d.ok) { const e = new Error(d.reason); e.status = 400; throw e; }
+  try { require('./invoices').assertMoneyAllowed(d.client); } catch (e) { if (e && e.code) throw e; }
   const ids = clientUsers(d.client);
   if (!ids.length) return { ok: false, code: 'NO_CLIENT_ACCOUNT', offer: d.offer, amount: d.amount,
     reason: 'مفيش حساب بوابة نشط للعميل ' + (d.client || '—') + ' — الإشعار محتاج حساب عميل مربوط بالطرف' };

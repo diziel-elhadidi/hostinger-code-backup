@@ -563,7 +563,8 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   const _commGiven = +(_o.commissionAmount) > 0 ? +(+_o.commissionAmount).toFixed(2) : null;
   let comm = _commGiven != null ? _commGiven : commPct;   // let: القسمة النهائية بتضبطه على نصيب ديزل الفعلي
   const commInPrice = true, agentInPrice = r.agent_from === 'price';   // stacking اتشال: العمولة دايمًا جوه السعر
-  let cost_budget, dizel_take, warnBelowSupplier = null;
+  const numSettingPct = (k, d) => { try { const v = +((require('./db').getSettings() || {})[k]); return Number.isFinite(v) && v >= 0 ? v : d; } catch (e) { return d; } };
+  let cost_budget, dizel_take, warnBelowSupplier = null, warnMinDiesel = null, _insReservedOut = null;
   if (r.key === 'contract') {
     //     العقد = فرق لا نسبة (محمد، 2026-12-10): نصيب ديزل = رقم العقد − تكلفة المورد − الوكيل.
     // أقصى تكلفة = رقم العقد − الوكيل، والوكيل دايمًا من الفرق.
@@ -582,20 +583,42 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     const _truckByPct = +(P * _truckPct).toFixed(2);
     const _costKnown = +cost > 0 ? +(+cost).toFixed(2) : null;
     cost_budget = _costKnown != null ? _costKnown : _truckByPct;
-    // ديزل = الباقي بعد العربية والوكيل والتأمين (التأمين لو بيروح لشركة، بيترجّع لديزل في البلوك اللي تحت لو مفيش شركة)
-    dizel_take = +(P - cost_budget - agent - ins).toFixed(2);
+    // ٢٨ ديسمبر ٢٠٢٦ (مواصفة محمد ٣:٠٧–٣:١٠م): التأمين نسبة × P في **بند محجوز لوحده** — مش على العربية ولا على ديزل.
+    //   صفر في التشغيل التجريبي (insurance_pct = 0)، ولو مش متسجل بيرجع لمبلغ النقلة القديم (ins_price).
+    const _insPct = numSettingPct('insurance_pct', 0);
+    const _insReserved = _insPct > 0 ? +(_insPct * P).toFixed(2) : ins;
+    // ديزل = الباقي بعد العربية والوكيل والتأمين المحجوز
+    dizel_take = +(P - cost_budget - agent - _insReserved).toFixed(2);
+    _insReservedOut = _insReserved;
     // العمولة المعروضة = النسبة على أساسها (زي ما هي)، ونصيب ديزل الفعلي = الباقي بعد العربية والوكيل والتأمين.
     // الرقمين مختلفين بالتعريف: العمولة نسبة، والباقي هو اللي ديزل بتاخده فعلًا.
     // ٢٨ ديسمبر ٢٠٢٦ (أمر main): لو نصيب العربية من النسب أقل من سعر المورد المسجّل — تنبيه وتسجيل، مش تعدية صامتة.
-    if (+cost > 0 && cost_budget < +cost - 0.005) {
-      const _gap = +((+cost) - cost_budget).toFixed(2);
+    // التحذير بيتقارن بنصيب العربية **من النسب** (الافتراضي) مقابل سعر المورد المسجّل:
+    // لو ٨٠٪ مش مغطّية لسعر المورد، النظام بينبّه ويسجّل — والقسمة الفعلية بتفضل سعر المورد بالظبط.
+    if (+cost > 0 && _truckByPct < +cost - 0.005) {
+      const _gap = +((+cost) - _truckByPct).toFixed(2);
       warnBelowSupplier = {
         code: 'SPLIT-BELOW-SUPPLIER', operation: (_o.operation || null), price: P,
-        truck_share: cost_budget, truck_pct: _truckPct, supplier: +(+cost).toFixed(2), shortfall: _gap,
-        message: 'نصيب العربية من النسب (' + (_truckPct * 100) + '% × ' + P + ' = ' + cost_budget + ') أقل من سعر المورد المسجّل ' + (+cost).toFixed(2) + ' بفرق ' + _gap,
+        truck_share: _truckByPct, truck_actual: cost_budget, truck_pct: _truckPct, supplier: +(+cost).toFixed(2), shortfall: _gap,
+        message: 'نصيب العربية من النسبة الافتراضية (' + (_truckPct * 100) + '% × ' + P + ' = ' + _truckByPct + ') أقل من سعر المورد المسجّل ' + (+cost).toFixed(2) + ' بفرق ' + _gap + ' — القسمة الفعلية بتحاسب سعر المورد بالظبط',
         message_en: 'Truck share (' + cost_budget + ') is below the registered supplier price (' + (+cost).toFixed(2) + ') by ' + _gap
       };
       try { require('./db').audit('system', 'split_below_supplier', 'operations', String(_o.operation || ''), warnBelowSupplier); } catch (e) {}
+    }
+  }
+  // ٢٨ ديسمبر ٢٠٢٦ (مواصفة محمد): حد أدنى لنصيب ديزل = ٨٪ من سعر العميل (min_diziel_pct من الإعدادات).
+  //   لو أقل: الطلب **يكمل عادي** — تحذير واضح للأدمن والمالية، ويتسجل مين كمّل رغم التحذير. مفيش منع.
+  {
+    const _minPct = numSettingPct('min_diziel_pct', 0.08);
+    const _minAmt = +(_minPct * P).toFixed(2);
+    if (dizel_take != null && dizel_take < _minAmt - 0.005) {
+      warnMinDiesel = {
+        code: 'DIESEL_BELOW_MIN', operation: (_o.operation || null), price: P, min_pct: _minPct, min_amount: _minAmt,
+        dizel_take: dizel_take, shortfall: +(_minAmt - dizel_take).toFixed(2), by: (_o.by || _o.user || null),
+        message: 'نصيب ديزل ' + dizel_take + ' أقل من الحد الأدنى ' + _minPct * 100 + '% من ' + P + ' = ' + _minAmt + ' — الطلب بيكمل، والتحذير للمراجعة قبل الاتفاق',
+        message_en: 'Diesel share ' + dizel_take + ' is below the ' + _minPct * 100 + '% minimum (' + _minAmt + ') — continues with a warning'
+      };
+      try { require('./db').audit((_o.by || _o.user || 'system'), 'diesel_below_min', 'operations', String(_o.operation || ''), warnMinDiesel); } catch (e) {}
     }
   }
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): «حذر وسجل» — مش منع.
@@ -644,7 +667,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   }
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, comm_base_kind: _baseKind, comm_base_fallback: commBaseFallback, pass_through: passThrough, admin_on_top: true,
-    admin, comm, agent, dizel_take, cost_budget, warn, warn_below_supplier: warnBelowSupplier,
+    admin, comm, agent, dizel_take, cost_budget, warn, warn_below_supplier: warnBelowSupplier, warn_min_diesel: warnMinDiesel, insurance_reserved: _insReservedOut,
     insurance_bearer: ins > 0 ? (_insToInsurer ? 'insurer' : 'dizel') : null,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net };
 }
