@@ -67,33 +67,45 @@ const PHONE = '01000000099';
     return list.find((s) => s.code === 'OP-DP1') || null;
   };
 
-  // ١) السواق لسه ما قبلش → الرقم null
+  // القاعدة الثابتة (محمد، ٢٨ ديسمبر ٢٨٢٠١٦٣٤١ — عبر main): رقم السواق مش بيظهر للعميل في أي رد.
+  // مش «null» بس — المفتاح نفسه مايكونش موجود، ولا الرقم يتسرّب في أي حتة من الرد.
+  // ده بديل الفحص القديم اللي كان بيتوقع ظهور الرقم بعد قبول السواق.
+  const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+  const rawText = async (tok) => (await call('GET', '/api/portal/home', tok)).body || '';
+
+  // ١) السواق لسه ما قبلش
   let s = await shipOf(T1);
   ok(!!s, 'النقلة ظاهرة في بوابة العميل', s && Object.keys(s).length);
-  ok(s && s.driver_phone === null, 'قبل قبول السواق: الرقم null', s && s.driver_phone);
+  ok(!has(s, 'driver_phone'), 'قبل قبول السواق: مفيش مفتاح driver_phone خالص', s && s.driver_phone);
   ok(s && s.driver_contact_open === false, 'قبل القبول: التواصل مقفول', s && s.driver_contact_open);
+  ok(s && s.driver_phone_available === false, 'ومفيش أي علامة إن الكشف متاح (false دايمًا)', s && s.driver_phone_available);
 
-  // ٢) السواق قبل → الرقم بيظهر لصاحب الصلاحية
+  // ٢) السواق قبل → لسه مش بيظهر، ولا حتى لصاحب صلاحية driver_phone
   D.db.prepare("UPDATE operations SET driver_ok='نعم' WHERE code='OP-DP1'").run(); D.bump();
   s = await shipOf(T1);
-  ok(s && s.driver_phone === PHONE, 'بعد قبول السواق: الرقم ظاهر', s && s.driver_phone);
-  ok(s && s.driver_phone_available === true, 'والكشف معلَّم متاح', s && s.driver_phone_available);
+  ok(!has(s, 'driver_phone'), 'بعد قبول السواق: الرقم لسه مش موجود (القاعدة: مش بيظهر للعميل)', s && s.driver_phone);
+  ok(s && s.driver_phone_available === false, 'ولا علامة «متاح» بعد القبول', s && s.driver_phone_available);
+  const t1 = await rawText(T1);
+  ok(t1.indexOf(PHONE) < 0, 'بعد القبول: رقم السواق مش موجود في أي حتة من رد العميل', t1.length);
 
-  // ٣) عميل بلا صلاحية driver_phone → null حتى بعد القبول
+  // ٣) عميل بلا صلاحية driver_phone → نفس النتيجة
   s = await shipOf(T2);
-  ok(s && s.driver_phone === null, 'بلا صلاحية: الرقم null حتى بعد القبول', s && s.driver_phone);
-  ok(s && s.driver_phone_available === false, 'ومش معلَّم متاح', s && s.driver_phone_available);
+  ok(!has(s, 'driver_phone'), 'بلا صلاحية: مفيش مفتاح driver_phone', s && s.driver_phone);
 
-  // ٤) النقلة خلصت → الرقم بيتشال تلقائيًا
+  // ٤) النقلة خلصت
   D.db.prepare("UPDATE operations SET status='تم التسليم' WHERE code='OP-DP1'").run(); D.bump();
   s = await shipOf(T1);
-  ok(s && s.driver_phone === null, 'بعد التسليم: الرقم اتشال تلقائيًا', s && s.driver_phone);
+  ok(!has(s, 'driver_phone'), 'بعد التسليم: لسه مش موجود', s && s.driver_phone);
   ok(s && s.driver_contact_open === false, 'وبعد التسليم: التواصل مقفول', s && s.driver_contact_open);
+  const t2 = await rawText(T1);
+  ok(t2.indexOf(PHONE) < 0, 'بعد التسليم: رقم السواق مش في أي حتة من الرد', t2.length);
 
-  // ٥) اتلغت → null
+  // ٥) اتلغت
   D.db.prepare("UPDATE operations SET status='ملغاة' WHERE code='OP-DP1'").run(); D.bump();
   s = await shipOf(T1);
-  ok(s && s.driver_phone === null, 'ملغاة: الرقم null', s && s.driver_phone);
+  ok(!has(s, 'driver_phone'), 'ملغاة: لسه مش موجود', s && s.driver_phone);
+  const t3 = await rawText(T1);
+  ok(t3.indexOf(PHONE) < 0, 'ملغاة: رقم السواق مش في أي حتة من الرد', t3.length);
 
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
   process.exit(fails ? 1 : 0);
