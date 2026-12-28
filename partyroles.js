@@ -19,16 +19,21 @@ const MATRIX = {
   // وfleet=false — يعني مايقدرش يضيف عربية ولا سواق. الصف ده بيرجّع له صلاحيات الأسطول اللي كانت شغالة على برود،
   // من غير صلاحيات العميل (approve_truck / offers)، والاعتماد مربوط بالعربية في opsaccept.approveAuthority.
   supplier: { driver_phone: false, map: true, request: true, approve_truck: false, fleet: true, quote: true, offers: false, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): مزود الخدمة (parties.supplier_class='خدمة') دور مستقل.
+  // قبل كده كان بيرث صف المورد كامل — يعني مزود قطع غيار/كاوتش يقدر يوافق على شحنة (approve_shipment)
+  // ويشوف الماليات (finance_read · accountant) ويدخل سوق النقل (quote). الصف ده أقل ما يمكن:
+  // خريطة + عربياته المربوطة (providerscope.truckInScope) + طلباته + كشفه هو. مفيش اعتماد ومفيش فلوس ومفيش أسطول.
+  service_provider: { driver_phone: false, map: true, request: false, approve_truck: false, fleet: false, quote: false, offers: false, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
   agent: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: true, quote: true, offers: true, fuel_wallet: true, approve_shipment: true, accountant: true, finance_read: true },
   broker: { driver_phone: true, map: true, request: true, approve_truck: false, fleet: false, quote: true, offers: true, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
   driver: { driver_phone: false, map: true, request: false, approve_truck: false, fleet: false, quote: false, offers: false, fuel_wallet: false, approve_shipment: false, accountant: false, finance_read: false },
 };
-const ROLE_LABELS = { client: { ar: 'عميل', en: 'Client' }, owner: { ar: 'مالك', en: 'Owner' }, supplier: { ar: 'مورد', en: 'Supplier' }, agent: { ar: 'وكيل', en: 'Agent' }, broker: { ar: 'بروكر', en: 'Broker' }, driver: { ar: 'سائق', en: 'Driver' } };
+const ROLE_LABELS = { client: { ar: 'عميل', en: 'Client' }, owner: { ar: 'مالك', en: 'Owner' }, supplier: { ar: 'مورد', en: 'Supplier' }, service_provider: { ar: 'مزود خدمة', en: 'Service provider' }, agent: { ar: 'وكيل', en: 'Agent' }, broker: { ar: 'بروكر', en: 'Broker' }, driver: { ar: 'سائق', en: 'Driver' } };
 // أي صلاحية بتخص الدور ده؟ (المصفوفة + اللي على مستوى الحساب)
 // ٢٢ ديسمبر ٢٠٢٦: الـfallback القديم كان بيرجّع true لـaccounts/trusted/owner لأي دور —
 // يعني roleHas('driver','accounts') === true. المفاتيح دي على مستوى الحساب مش الدور.
 const ACCOUNT_LEVEL = {
-  accounts: { client: true, owner: true, supplier: true, agent: true, broker: true, driver: false },
+  accounts: { client: true, owner: true, supplier: true, agent: true, broker: true, driver: false, service_provider: true },   // مزود الخدمة: كشفه هو بس (والمنح صريح زي المورد)
   trusted: { client: true },
   owner: { owner: true, agent: true },
 };
@@ -73,11 +78,13 @@ function ensure() {
   } catch (e) {}
   ready = true;
 }
-const kindOfParty = (type) => String(type || '').startsWith('عميل') ? 'client' : type === 'مورد' ? 'supplier' : type === 'مالك فرد' ? 'owner' : 'broker';
+// ٢٨ ديسمبر ٢٠٢٦: التصنيف بيفرّق مزود الخدمة عن المورد الناقل — نفس نوع «مورد» وتصنيف مختلف.
+const kindOfParty = (type, supplierClass) => String(type || '').startsWith('عميل') ? 'client' : type === 'مورد' ? (String(supplierClass == null ? '' : supplierClass).trim() === 'خدمة' ? 'service_provider' : 'supplier') : type === 'مالك فرد' ? 'owner' : 'broker';
 const isAgentParty = (code) => { try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? LIMIT 1').get(String(code || '')); } catch (e) { return false; } };
-function partyRoleOf(p) { if (!p) return null; const k = kindOfParty(p.type); return k === 'supplier' && isAgentParty(p.code) ? 'agent' : k; }
+function partyRoleOf(p) { if (!p) return null; const k = kindOfParty(p.type, p.supplier_class); return k === 'supplier' && isAgentParty(p.code) ? 'agent' : k; }
 const digits = (s) => String(s == null ? '' : s).replace(/[^0-9]/g, '').replace(/^20/, '').replace(/^0+/, '');
-const partyOf = (code) => { try { return D.db.prepare('SELECT code,name,name_en,type,status FROM parties WHERE code=?').get(String(code || '')) || null; } catch (e) { return null; } };
+// ٢٨ ديسمبر ٢٠٢٦: صف الطرف كامل (D.getRow) بدل SELECT بأعمدة مختارة — محتاجين supplier_class عشان نفرّق مزود الخدمة عن المورد الناقل.
+const partyOf = (code) => { try { return D.getRow('parties', String(code || '')) || null; } catch (e) { return null; } };
 function truckCount(code) { try { return D.db.prepare('SELECT count(*) c FROM trucks WHERE owner1=? OR owner2=? OR supplier=? OR agent=?').get(String(code), String(code), String(code), String(code)).c; } catch (e) { return 0; } }
 
 // كل أدوار الحساب
@@ -121,7 +128,8 @@ function listFor(u) {
     const d = (() => { try { return D.db.prepare('SELECT code,name FROM drivers WHERE code=?').get(String(u.party)); } catch (e) { return null; } })();
     if (d) push(d.code, 'driver', d.name || d.code);
   }
-  for (const r of out) if (r.party_role !== 'driver' && r.party_role !== 'client') r.trucks = truckCount(r.party);
+  // ٢٨ ديسمبر: عدّ عربيات مزود الخدمة من جدول الربط، مش من عمود المورد (هو مش ناقل).
+  for (const r of out) if (r.party_role === 'service_provider') { try { r.trucks = require('./providerscope').providerTruckSet(r.party).size; } catch (e) { r.trucks = 0; } } else if (r.party_role !== 'driver' && r.party_role !== 'client') r.trucks = truckCount(r.party);
   return out;
 }
 
@@ -171,3 +179,4 @@ function roleOfUser(u) {
 }
 
 module.exports = { EXPLICIT_GRANT, denyPerms, ensure, kindOfParty, partyRoleOf, listFor, activeParty, activeRole, setActive, view, roleOfUser, permsFor, roleHas, MATRIX, ROLE_LABELS };
+

@@ -1,6 +1,7 @@
 'use strict';
 const { clientIp } = require('./netip');
 const { ST: STG } = require('./statuses');   // GATES-KEYED-ON-FREE-TEXT: حالات النقلة من مصدر واحد (STG مش ST — فيه ST محلي في الملف)
+const SPS = require('./providerscope');   // ٢٨ ديسمبر ٢٠٢٦: نطاق عربيات مزود الخدمة — مصدر واحد (مش عمود المورد)
 // بوابة الأطراف: حساب دخول خاص بكل طرف (عميل / مورد / مالك / بروكر) يرى بياناته هو فقط.
 //   /api/portal/*            للطرف نفسه (role = portal). الطرف يُؤخذ من الجلسة دائماً وليس من الطلب.
 //   /api/portal-accounts     للإدارة: إنشاء الحسابات وتعطيلها وتحديد صلاحياتها.
@@ -528,9 +529,10 @@ const loginBlockReason = (userRow) => {   // 2026-12-10: وقف الطرف/ال�
 const teamPending = () => D.db.prepare('SELECT * FROM users WHERE role=? AND active=0 ORDER BY id').all(ROLE).filter(r => rawPerms(r).pending === true).map(r => { const pa = D.getRow('parties', r.party || ''); return { id: r.id, username: r.username, name: r.name, party: r.party, party_name: pa ? pa.name : '', by: rawPerms(r).by || '', at: r.created_at }; });
 const extStatus = (s) => s === 'مقفلة مالياً' ? 'تم التسليم' : s;    // الإقفال المالي شأن داخلي
 const canMap = (kind, perms) => perms.map && kind !== 'broker';
-const kindOf = (p) => p.type.startsWith('عميل') ? 'client' : p.type === 'مورد' ? 'supplier' : p.type === 'مالك فرد' ? 'owner' : 'broker';
+// ٢٨ ديسمبر ٢٠٢٦: مزود الخدمة (supplier_class='خدمة') دوره مستقل — مش 'supplier'. التصنيف من مصدر واحد في partyroles.
+const kindOf = (p) => require('./partyroles').kindOfParty(p.type, p.supplier_class);
 // ---- ربط السائق بالشاحنة (p54h38): صاحب الشاحنة أو مدير الأسطول بيراجع طلب السائق ويوافق/يرفض ----
-const LK_MINE = (c, party, kind) => (t) => !!t && (kind === 'supplier' ? t.supplier === party.code : require('./linking').ownsTruck(t.code, party.code));
+const LK_MINE = (c, party, kind) => (t) => !!t && SPS.truckInScope(kind, party, t);
 const lkDriverUsers = (code) => D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(String(code || '')).map(r => r.id);
 const lkTrips = (c, r) => c.R.operations.filter(o => o.driver === r.driver && o.truck === r.truck).sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id);
 // 2026-12-15 (طلب تطبيق الشريك): بيانات القرار على طلب الربط — حالة وثائق السواق والعربية في نفس الرد.
@@ -573,7 +575,7 @@ const lkView = (c, r) => { const t = c.maps.trk.get(r.truck) || {}, dr = c.maps.
 const isTestFlag = (v) => Number(v) === 1;   // '1.0' · '1' · 1 · true → تجريبي | '0.0' · 0 · '' · null → حقيقي
 const partyIsTest = (code) => { try { return isTestFlag((D.db.prepare('SELECT is_test FROM parties WHERE code=?').get(String(code || '')) || {}).is_test); } catch (e) { return false; } };
 const ownTestOk = (code) => (D.isTestEnv() || partyIsTest(code));
-const mineOps = (c, code, kind) => c.R.operations.filter(o => AP.isApproved(o) && (!K.TEST_FLAG(o) || ownTestOk(code))   /* TEST-FILTER: قرار مقصود — الاستثناء بيشتغل على بيئة التيست بس، على برود الطرف مايشوفش تيست */)   /* testparty-sees-own */.filter(o => kind === 'client' ? o.client === code : kind === 'supplier' ? o.supplier === code : kind === 'owner' ? (o._o1 === code || o._o2 === code) : o.broker === code)
+const mineOps = (c, code, kind) => kind === 'service_provider' ? [] : c.R.operations.filter(o => AP.isApproved(o) && (!K.TEST_FLAG(o) || ownTestOk(code))   /* TEST-FILTER: قرار مقصود — الاستثناء بيشتغل على بيئة التيست بس، على برود الطرف مايشوفش تيست */)   /* testparty-sees-own */.filter(o => kind === 'client' ? o.client === code : kind === 'supplier' ? o.supplier === code : kind === 'owner' ? (o._o1 === code || o._o2 === code) : o.broker === code)
   .sort((a, b) => (b.start_date || '').localeCompare(a.start_date || '') || b.id - a.id);
 const driverTrips = (c, code) => c.R.operations.filter(o => AP.isApproved(o) && (!K.TEST_FLAG(o) || (D.isTestEnv() && K.TEST_FLAG(c.maps.drv.get(code) || {})))   /* TEST-FILTER: نفس القرار — بيئة التيست بس */ && o.driver === code)   /* testparty-sees-own */;   // قرار Main 2026-12-10: رحلات السواق باسمه وليس باسم مالك العربية
 
@@ -844,7 +846,7 @@ function home(u) {
       out.account = { currency: K.BASE, fx: tt.filter(x => x.cur !== K.BASE).map(x => ({ cur: x.cur, invoiced: x.due, paid: x.paid, balance: x.balance, overdue: 0, pending: x.pending })), invoiced: b0.due, paid: b0.paid, balance: b0.balance, overdue: 0, pending: b0.pending, direction: 'المستحق لك على الشركة', credit_days: null, basis: 'truck_ownership', ops: b0.ops };
     } catch (e) {}
   }
-  if (kind === 'supplier' || kind === 'owner') out.trucks = c.R.trucks.filter(t => kind === 'supplier' ? t.supplier === p.code : mineTruck.has(t.code)).map(t => {
+  if (kind === 'supplier' || kind === 'owner' || kind === 'service_provider') out.trucks = c.R.trucks.filter(t => SPS.truckInScope(kind, p, t, mineTruck)).map(t => {
     const tl = t.trailer ? c.maps.trl.get(t.trailer) : null;
     let docs = []; try { docs = D.db.prepare("SELECT id,kind,name,mime,size,created_at FROM attachments WHERE entity='trucks' AND ref_code=? ORDER BY id DESC").all(t.code).map(a => ({ id: a.id, kind: a.kind || '', name: a.name || '', mime: a.mime || '', size: a.size || 0, created_at: a.created_at })); } catch (e) { docs = []; }
     const myOps = ops.filter(o => o.truck === t.code);
@@ -856,6 +858,7 @@ function home(u) {
       status: t.status, license_status: t.license_status, head_exp: t.head_exp || null, insurance_exp: t.insurance_exp || null, nearest_exp: t.nearest_exp, days_left: t.days_left, approval: t.approval, approval_note: t.approval_note || '',
       supplier_name: t.supplier_name || '', notes: t.notes || '', docs, trips, trips_count: myOps.length,
       expenses: (() => { try {
+        if (kind === 'service_provider') return { rows: [], month_total: 0, total: 0, count: 0 };   // ٢٨ ديسمبر ٢٠٢٦: فلوس عربية صاحبها مش شغل مزود الخدمة
         const ex = (c.R.expenses || []).filter(e => e.truck === t.code).sort((a, b2) => String(b2.date || '').localeCompare(String(a.date || '')));
         const codes = ex.slice(0, 60).map(e => e.code);
         let withProof = new Map();
@@ -1186,7 +1189,7 @@ function assignOp(xa, u, o, ba) {
   if (PAST.indexOf(String(o.status || '')) >= 0 || String(o.status || '') === STG.OP_CANCELED) throw bad('الرحلة بدأت أو ملغاة — لا تغيير بعد البداية');
   const tk = xa.c.maps.trk.get(String(ba.truck || o.truck || '').toUpperCase());
   if (!tk) throw bad('اختار عربية من أسطولك');
-  const mineT = (xa.kind === 'supplier' && tk.supplier === xa.p.code) || require('./truckmanagers').isManager(tk.code, xa.p.code);
+  const mineT = SPS.truckInScope(xa.kind, xa.p, tk) || require('./truckmanagers').isManager(tk.code, xa.p.code);
   if (!mineT) throw forbid('هذه العربية ليست على حسابك');
   if (!AP.isApproved(tk)) throw bad('العربية غير معتمدة من الإدارة');
   { const _tl = require('./licgate').truckAssignIssues(tk.code, o.truck, xa.c.today); if (_tl.length) throw bad('لن تُسند العربية قبل الرخصة: ' + _tl.map(i => i.msg).join(' · ')); }   // 2026-12-20 (أمر main)
@@ -2624,9 +2627,9 @@ async function route(ctx) {
         D.bump(); return send(res, 200, { ok: true, truck: tk.code, cap: valC }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'expenses' && (kind === 'supplier' || kind === 'owner')) {   // مصروف/صيانة على الشاحنة من البوابة (2026-12-08)
-        if (kind === 'supplier' && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
+        if ((kind === 'supplier' || kind === 'service_provider') && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
-        const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
+        const mineT = SPS.truckInScope(kind, party, tk);
         if (!mineT) throw nf('العربية غير موجودة');
         if (TR.tooMany('ptrkexp|' + u.id, 30)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
         const actor2 = { role: 'data', username: u.username, name: u.name };
@@ -2658,7 +2661,7 @@ async function route(ctx) {
       if (p[1] === 'trucks' && p[2] && p[3] === 'trailer' && (kind === 'supplier' || kind === 'owner')) {   // ربط/فك مقطورة بعد الإنشاء (قرار محمد 2026-12-08)
         if (kind === 'supplier' && !x.perms.fleet) throw forbid('ربط المقطورات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
-        const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
+        const mineT = SPS.truckInScope(kind, party, tk);
         if (!mineT) throw nf('العربية غير موجودة');
         const act2 = String(b.action || 'link');
         if (act2 === 'unlink') {
@@ -2686,7 +2689,7 @@ async function route(ctx) {
       if (p[1] === 'trucks' && p[2] && p[3] === 'docs' && (kind === 'supplier' || kind === 'owner')) {   // رفع مستند لعربية من البوابة (2026-12-08)
         if (kind === 'supplier' && !x.perms.fleet) throw forbid('رفع مستندات العربيات محتاج صلاحية الأسطول. كلّم الشخص المفوَّض في مؤسستك.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
-        const mine = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
+        const mine = SPS.truckInScope(kind, party, tk);
         if (!mine) throw nf('العربية غير موجودة');
         const TK_DOCS = ['رخصة العربية', 'رخصة المقطورة', 'التوكيل', 'شهادة ميلاد', 'تأمين', 'صورة العربية', 'محضر فحص', 'أخرى'];
         const bd = b; const dk = TK_DOCS.includes(bd.kind) ? bd.kind : null; if (!dk) throw bad('اختار نوع المستند');
@@ -2859,10 +2862,10 @@ async function route(ctx) {
     }
     if (p[1] === 'expenses' && p[2] && p[3] === 'file' && p[4]) {   // فاتورة مصروف — لصاحب العربية بس
       const fx = context(u); if (!fx) throw noParty();
-      if (fx.kind === 'supplier' && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية الأسطول.');
+      if ((fx.kind === 'supplier' || fx.kind === 'service_provider') && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية الأسطول.');
       const ex = D.db.prepare('SELECT * FROM expenses WHERE 1=1' + D.noTest('expenses') + ' AND code=?').get(String(p[2]).toUpperCase()); if (!ex) throw nf('المصروف غير موجود');
       const tk = ex.truck ? fx.c.maps.trk.get(ex.truck) : null; if (!tk) throw nf('العربية غير موجودة');
-      const mineT = fx.kind === 'supplier' ? tk.supplier === fx.p.code : require('./linking').ownsTruck(tk.code, fx.p.code);
+      const mineT = SPS.truckInScope(fx.kind, fx.p, tk);
       if (!mineT) throw nf('المصروف غير موجود');
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=? AND entity=? AND ref_code=?').get(+p[4], 'expenses', ex.code); if (!a) throw nf('المرفق غير موجود');
       const path = require('path'), fs = require('fs'); const full = path.join(D.DATA_DIR, 'files', a.stored); if (!fs.existsSync(full)) throw nf('الملف غير موجود على السيرفر');
@@ -2881,7 +2884,7 @@ async function route(ctx) {
       const tk = lk ? gx.c.maps.trk.get(lk.truck) : null;
       const trips = driverTrips(gx.c, d.code).slice(0, 10).map(o => ({ code: o.code, date: o.date, from: o.from_place || '', to: o.to_place || '', status: o.status || '' }));
       const hist = D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 10").all(d.code).map(r2 => ({ truck: r2.truck, ended_at: r2.ended_at || r2.requested_at || null, reason: r2.end_reason || '' }));
-      const gxMine = require('./linking').ownerTruckSet(gx.p.code); const trucks = gx.c.R.trucks.filter(t => (gx.kind === 'supplier' ? t.supplier === gx.p.code : gxMine.has(t.code)) && AP.isApproved(t)).map(t => ({ code: t.code, plate: t.head_plate || t.code }));
+      const gxMine = require('./linking').ownerTruckSet(gx.p.code); const trucks = gx.c.R.trucks.filter(t => SPS.truckInScope(gx.kind, gx.p, t, gxMine) && AP.isApproved(t)).map(t => ({ code: t.code, plate: t.head_plate || t.code }));
       return send(res, 200, { events: require('./pflow').listFor({ driver: d.code, limit: 20 }), driver: { code: d.code, name: d.name, phone_available: !!d.phone, license_no: d.license_no || '', license_exp: d.license_exp || null, license_status: d.license_status || '', status: d.status, approval: d.approval, approval_note: d.approval_note || '' }, docs: docs.map(a => ({ id: a.id, kind: a.kind || '', name: a.name || '', created_at: a.created_at })), truck: tk ? { code: tk.code, plate: tk.head_plate || tk.code, type: tk.type || '' } : null, link: lk ? { id: lk.id, since: lk.decided_at || lk.requested_at || null } : null, trips, history: hist, trucks }), true;
     }
     if (p[1] === 'drivers' && p[2] && p[3] === 'file' && p[4]) {   // مستند سواق لصاحب العربية
@@ -2900,15 +2903,15 @@ async function route(ctx) {
     if (p[1] === 'trucks' && p[2] && p[3] === 'record') {
       const rx = context(u); if (!rx) throw noParty();
       const rk = rx.c.maps.trk.get(String(p[2]).toUpperCase()); if (!rk) throw nf('العربية غير موجودة');
-      const mineR = rx.kind === 'supplier' ? rk.supplier === rx.p.code : require('./linking').ownsTruck(rk.code, rx.p.code);
+      const mineR = SPS.truckInScope(rx.kind, rx.p, rk);
       if (!mineR) throw nf('العربية غير موجودة');
       return send(res, 200, { ok: true, truck: rk.code, plate: rk.head_plate || '', events: require('./pflow').listFor({ truck: rk.code, limit: 50 }) }), true;
     }
     if (p[1] === 'trucks' && p[2] && p[3] === 'file' && p[4]) {   // مستند عربية لصاحبها (2026-12-08)
       const fx = context(u); if (!fx) throw noParty();
-      if (fx.kind === 'supplier' && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية الأسطول.');
+      if ((fx.kind === 'supplier' || fx.kind === 'service_provider') && !fx.perms.fleet) throw forbid('حسابك لا يملك صلاحية الأسطول.');
       const tk = fx.c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
-      const mineT = fx.kind === 'supplier' ? tk.supplier === fx.p.code : require('./linking').ownsTruck(tk.code, fx.p.code);
+      const mineT = SPS.truckInScope(fx.kind, fx.p, tk);
       if (!mineT) throw nf('العربية غير موجودة');
       const a = D.db.prepare('SELECT * FROM attachments WHERE id=? AND entity=? AND ref_code=?').get(+p[4], 'trucks', tk.code); if (!a) throw nf('المرفق غير موجود');
       const path = require('path'), fs = require('fs'); const full = path.join(D.DATA_DIR, 'files', a.stored); if (!fs.existsSync(full)) throw nf('الملف غير موجود على السيرفر');
@@ -3224,7 +3227,7 @@ async function route(ctx) {
     if (p[1] === 'partner-tasks' && !p[2] && method === 'GET') {   // بند ٦٤٣ (٢٠٢٦-١٢-١٨): مهام الشريك — تذكيرات تلقائية + مهام يسندها الستاف (كلاهما باختيار محمد)
       const xt = context(u); if (!xt) throw noParty(); if (!['supplier', 'owner'].includes(xt.kind)) throw forbid('مهام الشريك لأصحاب العربيات والموردين فقط');
       const { c: ct, p: pt, kind: kt } = xt; const mineTruckT = require('./linking').ownerTruckSet(pt.code);
-      const myTrucks = ct.R.trucks.filter(t => kt === 'supplier' ? t.supplier === pt.code : mineTruckT.has(t.code));
+      const myTrucks = ct.R.trucks.filter(t => SPS.truckInScope(kt, pt, t, mineTruckT));
       const myDriverCodes = new Set(ct.maps.supDrivers.get(pt.code) || []);
       const myDrivers = ct.R.drivers.filter(d => myDriverCodes.has(d.code) || d.supplier === pt.code);
       const reminders = [];
@@ -3338,4 +3341,5 @@ try {   // 2026-12-07: أعمدة صفحة الطلب الجديدة (الوزن
     if (!D.db.prepare('PRAGMA table_info(offers)').all().some((x) => x.name === c)) D.db.exec('ALTER TABLE offers ADD COLUMN ' + c + ' TEXT');
   }
 } catch (e) { console.error('offer cols', e.message); }
+
 

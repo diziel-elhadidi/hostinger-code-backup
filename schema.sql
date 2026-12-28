@@ -2869,6 +2869,13 @@ CREATE TABLE IF NOT EXISTS truck_manager_links (
     manager_name TEXT, scope TEXT NOT NULL DEFAULT 'both', status TEXT NOT NULL DEFAULT 'نشط',
     granted_by TEXT, granted_at TEXT, revoked_by TEXT, revoked_at TEXT, note TEXT,
     created_at TEXT, created_by TEXT, is_test INTEGER NOT NULL DEFAULT 0);
+-- ٢٨ ديسمبر ٢٠٢٦: ربط مزود الخدمة (supplier_class='خدمة') بالعربيات اللي بيخدمها.
+-- العلاقة دي مش عمود trucks.supplier — ده للمورد الناقل. كل مسار بوابة بيحسب نطاق مزود الخدمة
+-- بيمر من providerscope.truckInScope.
+CREATE TABLE IF NOT EXISTS provider_truck_links (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, provider_party TEXT NOT NULL, truck TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'مربوط', note TEXT,
+    created_at TEXT, created_by TEXT, ended_at TEXT, ended_by TEXT, is_test INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS truck_managers(truck_code TEXT NOT NULL, kind TEXT NOT NULL, party TEXT NOT NULL, added_by TEXT, added_at TEXT);
 CREATE TABLE IF NOT EXISTS truck_owner_links (
     id INTEGER PRIMARY KEY AUTOINCREMENT, truck TEXT NOT NULL, owner_party TEXT NOT NULL,
@@ -3283,6 +3290,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_money_confirms ON money_confirms(entity, en
 CREATE UNIQUE INDEX IF NOT EXISTS ux_persons_national_id
         ON persons(national_id) WHERE national_id IS NOT NULL AND national_id <> '';
 CREATE UNIQUE INDEX IF NOT EXISTS ux_truck_managers ON truck_managers(truck_code, party);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_provider_truck ON provider_truck_links(provider_party, truck);
 CREATE INDEX IF NOT EXISTS weigh_parts_op ON weigh_parts(operation, side);
 
 -- ==== trigger ====
@@ -5142,3 +5150,4 @@ CREATE TABLE IF NOT EXISTS profit_distributions(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   period TEXT, amount REAL NOT NULL, rows_json TEXT NOT NULL,
   note TEXT, at TEXT, by_user TEXT);
+

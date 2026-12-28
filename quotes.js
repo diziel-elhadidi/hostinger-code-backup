@@ -158,7 +158,9 @@ function count(u) { if (!READERS.includes(u.role)) return 0; const now = D.now()
   const SCq = require('./scope'); const cq = K.computeAll(); let n = 0; for (const [code, qs] of byOf) { if (!SCq.see('offers', cq.maps.off.get(code), u, cq)) continue; const dec = !mk.has(code) && qs.some(q => q.status === ST.replied) && !qs.some(q => q.status === ST.accepted); if (dec || qs.some(q => isLate(q, now)) || qs.some(q => q.status === ST.withdrawn && !q.client_notified_at)) n++; } return n; }
 
 function offerOrThrow(c, code, bad, nf) { const f = c.maps.off.get(code); if (!f) throw nf('الطلب غير موجود'); if (!AP.isApproved(f)) throw bad(`الطلب ${f.code} ما زال ينتظر موافقة الإدارة`); if (OFFER_CLOSED.includes(f.status)) throw bad(`الطلب ${f.code} ${f.status} ولا يقبل عروض أسعار`); return f; }
-const okSupplier = (sp) => !!sp && sp.type === 'مورد' && AP.isApproved(sp) && sp.status !== 'غير نشط';
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): مزود الخدمة (supplier_class='خدمة') مش ناقل — مبياخدش طلبات عروض سعر نقل.
+// الشرط من providerscope عشان يبقى مصدر واحد للتمييز بين المورد الناقل ومزود الخدمة.
+const okSupplier = (sp) => !!sp && require('./providerscope').isCarrierSupplier(sp) && AP.isApproved(sp) && sp.status !== 'غير نشط';
 
 function candidates(code, u, bad, nf) {
   const c = K.computeAll(); const f = offerOrThrow(c, code, bad, nf); const now = D.now(); const rows = all(); const mine = new Map(rows.filter(q => q.offer === code && q.status !== ST.void).map(q => [q.supplier, q.status]));
@@ -296,7 +298,9 @@ function syncOffer(f, c, by, byName, reason) {
 const S_STATE = { [ST.wait]: 'مطلوب ردّك', [ST.replied]: 'تم إرسال عرضك', [ST.declined]: 'اعتذرت عن الطلب', [ST.accepted]: 'تم قبول عرضك', [ST.lost]: 'لم يتم اختيار عرضك', [ST.void]: 'أُلغي الطلب', [ST.withdrawn]: 'انسحبت من العرض' };
 // PH-19-F09: العروض المنشورة (السوق المفتوح) تظهر لكل مورد معتمد وقت دخوله، حتى لو سُجل بعد النشر. يُعمل له صف طلب سعر مرة واحدة لكل عرض مفتوح.
 function joinMarket(c, code) {
-  const sp = c.maps.par.get(code); if (!okSupplier(sp)) return; if (!LG.carrier(sp).ok) return;   // بند 526: ناقل رخصة نقله منتهية مايتفتحلوش طلبات في السوق المفتوح
+  const sp = c.maps.par.get(code); if (!okSupplier(sp)) return;
+  if (require('./providerscope').isServiceProvider(sp)) return;   // ٢٨ ديسمبر ٢٠٢٦: مزود الخدمة مالوش سوق نقل حتى لو نوعه «مورد»
+  if (!LG.carrier(sp).ok) return;   // بند 526: ناقل رخصة نقله منتهية مايتفتحلوش طلبات في السوق المفتوح
   const now = D.now();
   const mine = new Set(D.db.prepare('SELECT offer FROM supplier_quotes WHERE supplier=?').all(code).map(r => r.offer));
   for (const f of c.R.offers || []) { if (f.market !== 'نعم' || mine.has(f.code) || OFFER_CLOSED.includes(f.status) || !AP.isApproved(f) || !sameCur(f)) continue;
@@ -524,3 +528,4 @@ function priceGuard(full, of0, S, bad) {
 }
 
 module.exports = { withdraw, READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS, clientPrice };
+
