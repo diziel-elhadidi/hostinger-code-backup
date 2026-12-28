@@ -306,4 +306,4 @@ async function route(ctx) {
   return send(res, 200, setOverride(p[1], b, u)), true;
 }
 
-module.exports = { freezeRates, hasFirstPayment, DEFAULTS, KEYS, LABELS, ensure, cfg, saveCfg, insuranceCfg, saveInsurance, resolve, calc, linesFor, setOverride, clearOverride, overrideOf, route };
+module.exports = { DIESEL_SEE, ROUTE_ROLES, LINE_ROLES, canLine, agentOf, driverOf, ownsOp, accountantOwns, freezeRates, hasFirstPayment, DEFAULTS, KEYS, LABELS, ensure, cfg, saveCfg, insuranceCfg, saveInsurance, resolve, calc, linesFor, setOverride, clearOverride, overrideOf, route };

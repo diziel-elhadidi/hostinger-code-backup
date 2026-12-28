@@ -81,7 +81,7 @@ try { const _fx = require('./fxcenter').ensure(); if (_fx.failed && _fx.failed.l
 // جدول جديد على برود (truck_managers): أي فشل في إنشائه = البوت لا يقلع، والترانزاكشن يرجّع كل شيء.
 // جداول موجودة أصلًا: التسامح صريح — سطر لوج ونكمل، وليس exit.
 { const _newEns = [['truck_managers', () => require('./truckmanagers').ensure()]];
-  const _oldEns = [['driver_stage_events', () => require('./driver-stage-events').ensureSchema(D.db)], ['weighmatch', () => require('./weighmatch').ensure()]];
+  const _oldEns = [['driver_stage_events', () => require('./driver-stage-events').ensureSchema(D.db)], ['weighmatch', () => require('./weighmatch').ensure()], ['custodyparty', () => require('./custodyparty').ensure()]];   // 2026-12-28: عمود custody.received_by_party (متسامح زي باقي الجداول القديمة)
   try {
     D.tx(() => {
       for (const [_nn, _nf] of _newEns) _nf();
@@ -304,15 +304,18 @@ function noteFail(ip, un) { for (const k of [ip + '|' + un, ip]) { const r = fai
 function failDetail(req, reason) { const h = (req && req.headers) || {}; return { reason, ua: String(h['user-agent'] || '').slice(0, 200), path: '/api/login', area: String(h['x-app-area'] || '').slice(0, 20) }; }
 
 // ---------- field-level visibility / validation ----------
-const SC = require('./scope'); const HR = require('./hr');
-const canSeeFin = (u) => (M.PRICING || M.FINANCE).includes(u.role);   // 2026-12-07: الأسعار للمدير المالي والسيلز، وليس للمحاسب
+const SC = require('./scope'); const HR = require('./hr'); const MV = require('./moneyvis');   // 2026-12-28: فئات المال (mny) — مصدر واحد لرؤية الأرقام المالية
+// 2026-12-28: قراءة الماليات بقت على MV.allowed (فئات mny في meta.js) — وده بيصلح الباج الميت القديم
+// (M.PRICING || M.FINANCE): الطرف الأول دايمًا truthy فالقسمة على FINANCE ما كانتش بتتنفذ، والمحاسب كان محجوب
+// عن نولون العميل رغم قرار 24 ديسمبر. canSeeFin بقيت لمسار الكتابة (finSee) بس — وبنفس نطاق التسعير المقصود.
+const canSeeFin = (u) => (M.PRICING || []).includes(u.role);   // الكتابة/التسعير: مدير النظام والمالية والمبيعات   // 2026-12-07: الأسعار للمدير المالي والسيلز، وليس للمحاسب
 const finSee = (u, f) => canSeeFin(u) || (!!f.see && f.see.includes(u.role));   // حقل مالي يراه دور إضافي (أسعار المورد للأوبريشن)
 // D25 (قرار Main 2026-12-09): أي دور يقرر بلاغ عجز يجب أن يقرأ المبالغ التي يقررها. قراءة فقط — ومسار الكتابة (finSee) لم يتغير.
 const shortageDecider = (u) => !!u && (u.role === 'admin' || u.role === 'accountant');
 const finRead = (u, f) => finSee(u, f) || (!!f.decideRead && shortageDecider(u));
 function visibleRow(e, row, u) {
   const def = M.entities[e]; const out = {};
-  for (const f of def.fields) { if (f.hidden || (f.fin && !finRead(u, f)) || (f.not && f.not.includes(u.role))) continue; out[f.k] = row[f.k] ?? null; }
+  for (const f of def.fields) { if (f.hidden || (MV.isMoneyField(f) ? !MV.allowed(u, f, row) : (f.fin && !finRead(u, f))) || (f.not && f.not.includes(u.role))) continue; out[f.k] = row[f.k] ?? null; }   // 2026-12-28: الحقل المالي بيتقرر بفئته (mny) وصفه
   if (e === 'operations') { const AK = ['owner_ok', 'owner_ok_at', 'owner_ok_by', 'owner_ok_note', 'driver_ok', 'driver_ok_at', 'driver_ok_by', 'driver_ok_note']; for (const k of AK) if (!(k in out)) out[k] = row[k] ?? null; }   // أعمدة موافقة المالك/قبول السواق: قراءة فقط — ليست في meta.js حتى لا تكون قابلة للكتابة من راوت التعديل العام
   // TRIP-LAST-SEEN-AGE (٢٥ ديسمبر ٢٠٢٦): كارت النقلة بيعرف الموقع متوقف من كام دقيقة (مصدر: truck_positions)
   if (e === 'operations') { try { Object.assign(out, require('./lastseen').ageOf(row.truck)); } catch (er) { out.last_seen_age_min = null; out.last_seen_stale = null; } }
@@ -360,7 +363,7 @@ function metaFor(u) {
     if (!def.read.includes(RL.gateRole(u)) && !(RL.gateOn() && require('./perms').can(u, k, 'view'))) continue;   // H12: الصلاحيات من role_full لمدير القسم (خلف إعداد perm_by_role_full — مقفول افتراضيًا)
     ents[k] = { title: def.title, groups: def.groups || {}, hiddenGroups: def.hiddenGroups || [], badge_status: def.badge_status || {}, defaultSort: def.defaultSort || 'code', system: !!def.system,
       can: { create: def.create.includes(RL.gateRole(u)), update: def.update.includes(RL.gateRole(u)), del: def.del.includes(RL.gateRole(u)) },   // H12
-      fields: def.fields.filter(f => !f.hidden && !(f.fin && !finRead(u, f)) && !(f.not && f.not.includes(u.role))).map(f => ({ k: f.k, l: f.l, t: f.t, computed: !!f.computed, req: !!f.req, reqNew: !!f.reqNew, auto: !!f.auto, group: f.group || null, filter: f.filter || null, badge: f.badge || null, badBad: !!f.badBad, ref: f.ref || null, free: !!f.free, refTypes: f.refTypes || null, refRoles: f.refRoles || null, def: f.def ?? null, hint: f.hint || null, cur: f.cur || null, lock: !!f.lockAfterCreate, imm: !!f.imm, noform: !!f.noform, fin: !!f.fin, opts: optsOf(f), dep: f.dep || null, w: f.w || null,
+      fields: def.fields.filter(f => !f.hidden && !(MV.isMoneyField(f) ? !MV.allowed(u, f, null) : (f.fin && !finRead(u, f))) && !(f.not && f.not.includes(u.role))).map(f => ({ k: f.k, l: f.l, t: f.t, computed: !!f.computed, req: !!f.req, reqNew: !!f.reqNew, auto: !!f.auto, group: f.group || null, filter: f.filter || null, badge: f.badge || null, badBad: !!f.badBad, ref: f.ref || null, free: !!f.free, refTypes: f.refTypes || null, refRoles: f.refRoles || null, def: f.def ?? null, hint: f.hint || null, cur: f.cur || null, lock: !!f.lockAfterCreate, imm: !!f.imm, noform: !!f.noform, fin: !!f.fin, opts: optsOf(f), dep: f.dep || null, w: f.w || null,
         editable: !f.computed && !f.auto && (f.edit || def.editDefault || def.update).includes(u.role) })) };
   }
   const confSet = !['admin', 'executive', 'accountant'].includes(u.role);   // الإعدادات الحساسة (عمولة ديزل، الضرائب المستقطعة، حدود الائتمان) لا تُرسل لغير الإدارة والحسابات
@@ -649,6 +652,12 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'offers' && full.weigh_tol != null && String(full.weigh_tol).trim() !== '') { const wt = Number(full.weigh_tol); if (!(wt > 0) || wt > 0.1) throw bad('نسبة السماح في مطابقة كمية التحميل والتفريغ لازم تكون كسر أكبر من صفر وأقل من 0.1 (0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن)'); }
   if (!existing) for (const f of def.fields) if (!f.computed && !f.auto && !f.noform && !(f.k in out) && f.def !== undefined && f.def !== null && ((f.edit || def.editDefault || def.create).includes(u.role) || !require('./fieldgate').canWriteField(f, u, def, existing, opts))) { out[f.k] = f.def === 'today' ? K.todayISO() : f.def; full[f.k] = out[f.k]; }   // UJ-PORTAL-FIELDS-01: حقل مطلوب له افتراضي والدور مش بيكتبه (زي «تاريخ العرض» من البوابة) بياخد افتراضيه بدل ما الإنشاء يقع بـ«مطلوب»
   for (const f of def.fields) if ((f.req || (f.reqNew && !existing)) && !f.computed && !f.auto && !f.noform && (full[f.k] === null || full[f.k] === undefined || full[f.k] === '')) throw bad(`${f.l}: مطلوب`);   // reqNew: مطلوب عند الإنشاء بس (السجلات القديمة تتصلح بالتدريج)
+  // 2026-12-28: العهدة لازم تعلن المستلم الفعلي — العمود ده اللي بيحدد مين يشوف المبلغ
+  if (e === 'custody') {
+    const _rp = String((out.received_by_party != null ? out.received_by_party : (full && full.received_by_party)) || '').trim();
+    if (!existing && !_rp) throw bad('اختر «المستلم الفعلي للعهدة»: client / owner / driver / company — من غيرها العهدة مش بتتحفظ.');
+    if (_rp && !require('./custodyparty').VALUES.includes(_rp)) throw bad('قيمة «المستلم الفعلي للعهدة» غير معروفة: ' + _rp);
+  }
   ID.check(e, full, existing, comp, bad);   // ممنوع تكرار الموبايلات واللوحات والأرقام القومية وأسماء الشركات
   // بند 10: السائق مايمسكش رحلتين نشطين في نفس الوقت — رفض من السيرفر على كل مسارات الحفظ (إنشاء/تعديل/إسناد جماعي)
   // 2026-12-09 (I1): تأمين البضاعة — مبلغ التأمين مرفوض من غير شركة تأمين مسجلة على النقلة

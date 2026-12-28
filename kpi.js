@@ -222,7 +222,7 @@ function _dashStamp() {
   let s = ''; try { s = JSON.stringify(cfg()); } catch (e) { }
   return fp + '|' + v + '|' + s;
 }
-function dashboard(month) {
+function dashboard(month, u) {
   const _k = String(month == null ? '' : month);
   const _st = _dashStamp();
   const _hit = _dashCache.get(_k);
@@ -261,7 +261,7 @@ function _dashboardCalc(month) {
   return { month: cur.month, period: { from: cur.from, to: cur.to }, cards, series, current: cur, previous: prev, targets: c };
 }
 
-function report(month) {
+function report(month, u) {
   const c = cfg();
   const cur = summary(month);
   const rows = opsRows(cur.from, cur.to);
@@ -277,7 +277,7 @@ function report(month) {
   };
   const clients = group((o) => o.client_name || o.client || o.client_name_join || o.client_join).slice(0, 15);
   const routes = group((o) => (o.from_place || '?') + ' → ' + (o.to_place || '?')).slice(0, 15);
-  const sales = salesBoard(month);
+  const sales = filterSalesBoard(salesBoard(month), u);   // 2026-12-28: الهامش للإدارة والمالية بس
   const tasks = taskProductivity(month);
   const alerts = [];
   if (cur.on_time_pct != null && cur.on_time_pct < c.on_time_target) alerts.push({ level: 'warn', text: 'الالتزام بالمواعيد ' + cur.on_time_pct + '% أقل من الهدف ' + c.on_time_target + '%' });
@@ -295,6 +295,42 @@ function report(month) {
   };
 }
 
+// 2026-12-28 (قرار محمد 282547953): الهامش في لوحة المبيعات لـ admin/executive/fin_mgr بس.
+// موظف المبيعات يشوف إيراده هو بس (عدد + إيراد + عملاء) — من غير تكلفة ولا هامش.
+const SALES_MARGIN_ROLES = ['admin', 'executive', 'fin_mgr'];
+function _empNameOf(u) {
+  const emp = String((u && u.employee) || '');
+  if (!emp) return '';
+  try { const r = DB().db.prepare('SELECT name FROM employees WHERE code=?').get(emp); return String((r && r.name) || '').trim(); } catch (e) { return ''; }
+}
+function filterSalesBoard(board, u) {
+  const role = String((u && u.role) || '');
+  const keep = SALES_MARGIN_ROLES.includes(role);
+  const b = Object.assign({}, board || {});
+  const strip = (r) => { const o = Object.assign({}, r); if (!keep) { delete o.cost; delete o.margin; delete o.margin_pct; } return o; };
+  b.rows = (b.rows || []).map(strip);
+  if (!keep) {
+    const nm = _empNameOf(u);
+    b.rows = nm ? b.rows.filter((r) => String(r.name || '').trim() === nm) : [];
+    const t = b.rows.reduce((a, r) => ({ ops: a.ops + (r.ops || 0), revenue: a.revenue + (r.revenue || 0) }), { ops: 0, revenue: 0 });
+    b.totals = { ops: t.ops, revenue: Math.round(t.revenue * 100) / 100, employees: b.rows.length };
+  }
+  return b;
+}
+function filterSalesByEmployee(perEmp, u) {
+  const role = String((u && u.role) || '');
+  if (SALES_MARGIN_ROLES.includes(role)) return perEmp;
+  const nm = _empNameOf(u);
+  const rows = (perEmp && perEmp.rows) || [];
+  const mine = rows.filter((r) => String(r.name || '').trim() === nm).map((r) => {
+    const o = Object.assign({}, r);
+    delete o.margin; delete o.margin_pct;
+    if (o.current) { o.current = Object.assign({}, o.current); delete o.current.margin; delete o.current.margin_pct; }
+    if (Array.isArray(o.months)) o.months = o.months.map((m) => { const x = Object.assign({}, m); delete x.margin; delete x.margin_pct; return x; });
+    return o;
+  });
+  return Object.assign({}, perEmp || {}, { rows: mine });
+}
 function salesBoard(month) {
   const p = monthRange(month);
   const rows = opsRows(p.from, p.to).filter((o) => isDelivered(o) && !isCancelled(o));
@@ -429,7 +465,7 @@ function inline(entity, codes, month) {
     const ut = utilization(rows, p.from, p.to);
     for (const r of ut.rows) if (!want.size || want.has(String(r.code))) out[r.code] = { ops: r.trips, pct: r.pct, revenue: r.revenue };
   } else if (entity === 'employees') {
-    const sb = salesBoard(p.month), tp = taskProductivity(p.month);
+    const sb = filterSalesBoard(salesBoard(p.month), u), tp = taskProductivity(p.month);   // 2026-12-28
     for (const r of sb.rows) if (!want.size || want.has(r.name)) out[r.name] = { ops: r.ops, revenue: r.revenue, margin_pct: r.margin_pct };
     for (const r of tp.rows) if (!want.size || want.has(r.name)) out[r.name] = Object.assign(out[r.name] || {}, { tasks_done: r.done, tasks_pct: r.done_pct });
   }
@@ -464,9 +500,11 @@ async function route(ctx) {
   if (p[0] !== 'kpi') return false;
   if (!isReader(u)) throw forbid('التقارير والمؤشرات للإدارة والأقسام المسؤولة بس');
   const q = url.searchParams;
-  if (method === 'GET' && p.length === 1) { send(res, 200, dashboard(q.get('month'))); return true; }
-  if (method === 'GET' && p[1] === 'report') { send(res, 200, report(q.get('month'))); return true; }
-  if (method === 'GET' && p[1] === 'sales') { send(res, 200, { board: salesBoard(q.get('month')), per_employee: salesByEmployee(q.get('month')) }); return true; }
+  if (method === 'GET' && p.length === 1) { send(res, 200, dashboard(q.get('month'), u)); return true; }
+  if (method === 'GET' && p[1] === 'report') { send(res, 200, report(q.get('month'), u)); return true; }
+  if (method === 'GET' && p[1] === 'sales') {   // 2026-12-28: الفلتر حسب الدور — الهامش للإدارة والمالية بس، والموظف يشوف إيراده هو
+    send(res, 200, { board: filterSalesBoard(salesBoard(q.get('month')), u), per_employee: filterSalesByEmployee(salesByEmployee(q.get('month')), u) }); return true;
+  }
   if (method === 'GET' && p[1] === 'tasks') { send(res, 200, taskProductivity(q.get('month'))); return true; }
   if (method === 'GET' && p[1] === 'agent-fuel') {   // UJ-RP-12: تقرير الوكيل والوقود — سيلز ممنوع (بيانات عمولات ووقود)
     let _fr = String(u && u.role || ''); try { _fr = require('./roles').fullRole(u) || _fr; } catch (e) { }
@@ -478,4 +516,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { setDb, cfg, ensure, monthRange, addMonths, summary, dashboard, report, salesBoard, salesByEmployee, taskProductivity, agentFuel, inline, saveTargets, onTime, deficit, utilization, route, DEFAULTS };
+module.exports = { filterSalesBoard, filterSalesByEmployee, SALES_MARGIN_ROLES, setDb, cfg, ensure, monthRange, addMonths, summary, dashboard, report, salesBoard, salesByEmployee, taskProductivity, agentFuel, inline, saveTargets, onTime, deficit, utilization, route, DEFAULTS };

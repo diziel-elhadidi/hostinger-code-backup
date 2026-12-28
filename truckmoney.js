@@ -24,7 +24,7 @@ const T = {
 };
 
 const SEE_FREIGHT = [...new Set(['admin', 'executive', 'operations', 'ops_mgr', ...M.FINANCE])];   // UJ-TRUCK-04 · UJ-TRUCK-05
-const SEE_PROFIT = ['admin', 'executive'];                                                        // UJ-TRUCK-06
+const SEE_PROFIT = ['admin', 'executive', 'fin_mgr'];   // 2026-12-28: الإدارة المالية تشوف الكل (قرار محمد 282507354)                                                        // UJ-TRUCK-06
 const AGENT_STATUS = { pending: { ar: 'بانتظار موافقة المالك', en: 'Waiting for owner' }, accepted: { ar: 'موافق', en: 'Accepted' }, rejected: { ar: 'مرفوض', en: 'Rejected' } };
 
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;

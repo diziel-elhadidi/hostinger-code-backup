@@ -94,12 +94,20 @@ function compute(period) {
   };
 }
 
+const MARGIN_ROLES = ['admin', 'executive', 'fin_mgr'];   // ربح ديزل — 2026-12-28
+// متوسط هامش النقلة = ربح ديزل: لمحمد والإدارة المالية بس (قاعدة اللي بيدفع فلوس هوا اللي يشوفها)
+const filterKpis = (kpis, role) => MARGIN_ROLES.includes(String(role || '')) ? kpis : (kpis || []).filter((x) => x && x.key !== 'avg_margin');
+
 async function route({ req, res, p, method, u, send, forbid, bad, nf }) {
   if (p[0] !== 'kpis') return false;
   const role = String((u && u.role) || '');
   if (!['admin', 'executive', 'fin_mgr', 'acc_mgr', 'accountant', 'sales_mgr', 'ops_mgr'].includes(role)) throw forbid('لوحة المؤشرات للإدارة والماليات ومديري الأقسام.');
-  if (method === 'GET') { const q = String((new URL(req.url, 'https://x')).searchParams.get('period') || ''); send(res, 200, compute(q)); return true; }
+  if (method === 'GET') {
+    const q = String((new URL(req.url, 'https://x')).searchParams.get('period') || '');
+    const out = compute(q); out.kpis = filterKpis(out.kpis, role);   // 2026-12-28
+    send(res, 200, out); return true;
+  }
   throw nf();
 }
 
-module.exports = { compute, route, deliverByMap, onTimeOf };
+module.exports = { compute, route, deliverByMap, onTimeOf, filterKpis, MARGIN_ROLES };

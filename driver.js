@@ -136,17 +136,24 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     }
     if (p[1] === 'money' && method === 'GET') {   // «فلوسي»: العهدة والإكرامية من بنود الرحلات الحقيقية — لا أرقام ثابتة ولا «تجريبي»
       const r2 = (n) => Math.round((+n || 0) * 100) / 100;
+      const _wagePct = () => { try { const v = +require('./pricelayer').ratesFor('single').driver_pct; return Number.isFinite(v) && v > 0 && v < 0.5 ? v : 0.15; } catch (e) { return 0.15; } };   // 2026-12-28: من pricelayer — مفيش رقم مكتوب هنا
       const done = ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status)).slice(0, 40);
       const trips = done.map(o => {
-        const custody = r2((c.R.custody || []).filter(x => x.operation === o.code && x.state === 'سارية').reduce((t, x) => t + (+x.amount || 0), 0));
+        // 2026-12-28: السواق يشوف العهدة اللي استلمها هو بس (received_by_party='driver')،
+        // والصفوف اللي مش محددة بتطلع كتحذير بعدّاد — مش كرقم في حسابه.
+        const _cu = require('./custodyparty').forDriver(c.R.custody, o.code);
+        const custody = r2(_cu.amount);
+        // 2026-12-28 (قرار محمد 282541444): ناولون العربية كامل + أجر السواق 15% منه (توزيع، مش بيغيّر أي إجمالي).
+        const truck_noloon = o.supplier_price == null ? null : r2(o.supplier_price);
+        const wage = truck_noloon == null ? null : r2(truck_noloon * _wagePct());
         const tip = r2(+o.s_tip || 0);
-        return { code: o.code, date: o.delivery_date || o.start_date || '', route: (o.from_place || '—') + ' ← ' + (o.to_place || '—'), status: o.status, custody, tip_client: 0, tip_company: 0, tip_total: tip };
+        return { code: o.code, date: o.delivery_date || o.start_date || '', route: (o.from_place || '—') + ' ← ' + (o.to_place || '—'), status: o.status, custody, custody_unassigned: _cu.unassigned, truck_noloon, wage, wage_pct: Math.round(_wagePct() * 1000) / 10, tip_client: 0, tip_company: 0, tip_total: tip };
       });
-      const tot = trips.reduce((a, t) => ({ custody: a.custody + t.custody, tip: a.tip + t.tip_total }), { custody: 0, tip: 0 });
+      const tot = trips.reduce((a, t) => ({ custody: a.custody + t.custody, unassigned: a.unassigned + (t.custody_unassigned || 0), noloon: a.noloon + (t.truck_noloon || 0), wage: a.wage + (t.wage || 0), tip: a.tip + t.tip_total }), { custody: 0, unassigned: 0, noloon: 0, wage: 0, tip: 0 });
       const note = trips.length
         ? 'آخر ' + trips.length + ' رحلة مسلّمة على حسابك. العهدة جزء من حساب المركبة لا أجرتك، والإكرامية بند مسجّل على الرحلة.'
         : 'لا توجد رحلات مُسلَّمة على حسابك حتى الآن، فالأرقام صفر. وستظهر أول رحلة تُسلَّم هنا.';
-      return send(res, 200, { trips, totals: { custody: r2(tot.custody), tip_client: 0, tip_company: 0, tip_total: r2(tot.tip) }, note }), true;
+      return send(res, 200, { trips, totals: { custody: r2(tot.custody), custody_unassigned: tot.unassigned, truck_noloon: r2(tot.noloon), wage: r2(tot.wage), wage_pct: Math.round(_wagePct() * 1000) / 10, tip_client: 0, tip_company: 0, tip_total: r2(tot.tip) }, note }), true;
     }
     if (p[1] === 'home' && method === 'GET') {
       const _plc = (() => { const m = new Map(); try { for (const r of D.db.prepare('SELECT code, name, lat, lng FROM places').all()) m.set(String(r.code), r); } catch (e) {} return m; })();
