@@ -50,6 +50,9 @@ const CH = { 'x-app-area': 'client' };
   ok(Number(det2.from) === 12500 && Number(det2.to) === 13000, '٣) والقديم في التعديل التاني = ١٢٥٠٠', JSON.stringify(det2));
 
   // ٤) العميل بيشوفه في طلبه
+  //     compute بيكاش ~ثانية (سلوك معروف: أي تيست بيقرا بعد كتابة لازم يستنى الـcache)،
+  //     فبنستنى قبل القراءة بدل ما نقرا نسخة قديمة ونقول إن الميزة ضاعت.
+  await new Promise((r) => setTimeout(r, 1200));
   const r3 = await H.call('GET', '/api/portal/requests/OF-IN', { cookie: ckClient, headers: CH });
   ok(r3.status === 200, '٤) العميل بيفتح طلبه', r3.status + ' ' + String(r3.body).slice(0, 160));
   const j3 = r3.json || {};
