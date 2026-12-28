@@ -18945,5 +18945,12 @@ window.I18N_EN={
   "المالك: {v}":"Owner: {v}",
   "توقف السواق {who}؟ هيتسجل باسمك.":"Pause driver {who}? It will be recorded under your name.",
   "اتشغل {name}":"{name} is active",
-  "اتوقف {name}":"{name} is paused"
+  "اتوقف {name}":"{name} is paused",
+  "اتسلّمت {d}":"Delivered {d}",
+  "سبب الظهور: {v}":"Shown because: {v}",
+  "{no} · {st} · مهلة الإخطار {d}":"{no} · {st} · notice deadline {d}",
+  "ناقص: {v}":"Missing: {v}",
+  "القرار: {note}":"Decision: {note}",
+  " — {who}":" — {who}",
+  " · اتخطرت {d}":" · notified {d}"
 };
