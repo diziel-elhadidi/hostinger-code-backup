@@ -18,7 +18,7 @@
 #  sha · head · porcelain قبل/بعد · sha256 للقايمتين · لكل ملف rc/الوقت/✓/✗ · وقت الران ·
 #  وsha256 للملف كله في آخره. أي تعديل يدوي في الإثبات يبقى مكشوف.
 #
-# الاستخدام: ops/test-gate.sh [--budget 60] [--no-removals] [--only a.test.js] [--no-proof]
+# الاستخدام: ops/test-gate.sh [--budget 60] [--no-removals] [--only a.test.js] [--no-proof] [--dry-run]
 # الخروج: 0 = عدّت، 1 = مقفولة، 2 = خطأ استخدام/بيئة.
 set -uo pipefail
 
@@ -26,6 +26,7 @@ BUDGET=60
 REMOVALS=1
 PROOF=1
 ONLY=""
+DRY=0
 PROOF_FILE="${GATE_PROOF_FILE:-/home/u203575446/private-backups-diziel/.gate-pass.json}"
 LOG="${GATE_LOG:-/home/u203575446/private-backups-diziel/test-gate.log}"
 
@@ -36,6 +37,7 @@ while [ $# -gt 0 ]; do
     --no-proof) PROOF=0; shift ;;
     --proof-file) PROOF_FILE="${2:?}"; shift 2 ;;
     --only) ONLY="${2:-}"; shift 2 ;;
+    --dry-run) DRY=1; shift ;;   # TIMEOUT-15S-FIXED-BUDGET: يطبع ميزانية كل ملف من غير تشغيل
     -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
     *) echo "UNKNOWN_ARG $1"; exit 2 ;;
   esac
@@ -108,6 +110,23 @@ echo "GATE_SHA=$SHA"
 echo "GATE_BUDGET=${BUDGET}s"
 echo "GATE_FILES=$TOTAL"
 echo "GATE_DIRTY_BEFORE=$DIRTY_BEFORE"
+
+# TIMEOUT-15S-FIXED-BUDGET (٢٨ ديسمبر ٢٠٢٦): الميزانية بتتحسب لكل ملف من مكان واحد.
+# الافتراضي = --budget، والملفات البطيئة بطبعها ليها سطر في test/slow-tests.txt بسبب مكتوب.
+budget_for() {
+  local f="$1" b="$BUDGET" sb
+  if [ -f test/slow-tests.txt ]; then
+    sb=$(awk -v f="$f" '$1==f && $1 !~ /^#/ {print $2; exit}' test/slow-tests.txt)
+    case "${sb:-}" in ''|*[!0-9]*) ;; *) b="$sb" ;; esac
+  fi
+  printf '%s' "$b"
+}
+
+if [ "$DRY" -eq 1 ]; then
+  while IFS= read -r f; do [ -z "$f" ] && continue; printf 'BUDGET\t%s\t%s\n' "$f" "$(budget_for "$f")"; done < "$TMPD/run"
+  exit 0
+fi
+
 log "START sha=$SHA files=$TOTAL budget=$BUDGET dirty=$DIRTY_BEFORE"
 
 : > "$TMPD/out"; : > "$TMPD/removed"
@@ -118,11 +137,7 @@ while IFS= read -r f; do
   if [ ! -f "test/$f" ]; then printf '%s\tMISSING\t0\t-\n' "$f" >> "$TMPD/out"; FAILS=$((FAILS+1)); continue; fi
   # ميزانية لكل ملف: بعض الملفات بطيئة بطبعها (سويب صياغة على ~٩٠٠ ملف) مش معلّقة.
   # test/slow-tests.txt = "<اسم الملف> <ثواني>". من غيره: الميزانية العامة.
-  b="$BUDGET"
-  if [ -f test/slow-tests.txt ]; then
-    sb=$(awk -v f="$f" '$1==f {print $2; exit}' test/slow-tests.txt)
-    case "${sb:-}" in ''|*[!0-9]*) ;; *) b="$sb" ;; esac
-  fi
+  b=$(budget_for "$f")
   t0=$(date +%s)
   o="$TMPD/o.$$"
   timeout "$b" node "test/$f" > "$o" 2>&1 < /dev/null

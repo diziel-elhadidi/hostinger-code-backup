@@ -316,6 +316,12 @@ function migrate() {
     // BOL-FEE-PER-ORDER-OVERRIDE (٢٨ ديسمبر): تجاوز رسم البوليصة الورقية لكل نقلة فوق الإعداد العام
     { try { const oc = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
       if (!oc.includes('paper_bol_fee_override')) db.exec('ALTER TABLE operations ADD COLUMN paper_bol_fee_override REAL'); } catch (e) { } }
+    // OUT-BOL-01 (٢٨ ديسمبر ٢٠٢٦): اسم المقاول ورقم بوليصة المقاول على النقلة — إضافة بس، الافتراضي فاضي.
+    // ليه هنا كمان: نفس درس paper_bol_fee — العمود لازم يتزود في مساري الإنشاء (schema.sql + الهجرة)،
+    // وأي واحد ناقص بيرجّع العيب بصمت على القواعد القديمة.
+    { try { const oc2 = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
+      if (!oc2.includes('contractor_name')) db.exec('ALTER TABLE operations ADD COLUMN contractor_name TEXT');
+      if (!oc2.includes('contractor_bol_no')) db.exec('ALTER TABLE operations ADD COLUMN contractor_bol_no TEXT'); } catch (e) { } }
     if (!pc.includes('client_class')) { try { db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) { console.error('client_class upgrade: ' + e.message); } }
     if (!flag('client_class_done')) setFlag('client_class_done');
   }
@@ -517,7 +523,7 @@ catch (e) { console.error('[schemaboot] createMissingTables ' + (e && e.message)
 // مكانت بتتضاف أبدًا على قاعدة جديدة، وأي كتابة عليها كانت ترمي «no column named …». بقت تتضاف بعد إنشاء الجداول.
 try {
   const _hOps = new Set(db.prepare('PRAGMA table_info("operations")').all().map((r) => r.name));
-  if (_hOps.size) for (const _c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp', 'dwell_fee_approved_by', 'dwell_fee_approved_at', 'from_place_id', 'to_place_id', 'trip_scope'])
+  if (_hOps.size) for (const _c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp', 'dwell_fee_approved_by', 'dwell_fee_approved_at', 'from_place_id', 'to_place_id', 'trip_scope', 'cancel_fee_by'])
     if (!_hOps.has(_c)) db.exec('ALTER TABLE "operations" ADD COLUMN "' + _c + '" TEXT');
 } catch (e) { console.error('[migrate-after-schema] ' + (e && e.message)); }
 
@@ -1115,40 +1121,26 @@ let _txDepth = 0; const _pendingQ = [];
 function flushPending() { while (_pendingQ.length) { const q = _pendingQ.shift(); try { pendingApproval(q.e, q.code, q.patch, q.user, q.st, q.fields); } catch (e) { } } }
 // 2026-12-15 (درس مدفوع): أي سكربت يكتب صفوفًا بـSQL مباشر يجب أن ينادي D.bump() بعد الكتابة — الإصدار صار في القاعدة (settings.data_version) فالنداء يلغي كاش كل الـworkers الحية، لا الذي ناداه فقط.
 // 2026-12-17 (بند ٥): mode=immediate لمنع سباق الفحص-والكتابة في مسارات الفلوس
-// ٢٨ ديسمبر ٢٠٢٦ (قرار main — عيب كتابة بتضيع): النداء المتداخل كان بيفتح BEGIN جوه معاملة مفتوحة،
-//   فـSQLite بيرمي، والـcatch بينفّذ ROLLBACK على **المعاملة الخارجية** — يعني الكتابة اللي جوه بتضيع
-//   بصمت (الملاحظة: paymentreceipts.create() بترجّع صف مش موجود، COUNT(*) = ٠ بعد الإنشاء).
-//   الحل: النداء المتداخل بياخد SAVEPOINT ويتقفل بـRELEASE / ROLLBACK TO — مفيش BEGIN متداخل،
-//   والمعاملة الخارجية ما بتتأثرش بفشل النداء الداخلي، وbump/flushPending على المستوى الخارجي بس.
-let _spSeq = 0;
+// ٢٨ ديسمبر ٢٠٢٦ (main ٥:٢٥م — عيب «الصف بيتكتب والعداد بيزيد» في سياق الطلب): التداخل بقى SAVEPOINT.
+// قبل كده: أي نداء جوه معاملة خارجية كان بيعمل BEGIN تاني ⇒ SQLite بيرمي
+// «cannot start a transaction within a transaction» ⇒ الكاتش بينفّذ ROLLBACK **على المعاملة الخارجية**
+// ⇒ شغل الطلب كله بيضيع (والإيصال بيرجع null). مقيس: /tmp/tx-probe.js.
+// دلوقتي: بره أي معاملة = BEGIN/COMMIT زي الأول · جوه معاملة = SAVEPOINT/RELEASE/ROLLBACK TO.
 function tx(fn, mode) {
-  // ٢٨ ديسمبر ٢٠٢٦ (قرار main — عيب كتابة بتضيع): النداء المتداخل كان بيفتح BEGIN جوه معاملة مفتوحة،
-  //   SQLite يرمي، والـcatch ينفّذ ROLLBACK على **المعاملة الخارجية** ⇒ الكتابة اللي جوه تضيع بصمت.
-  //   الحل: SAVEPOINT + RELEASE / ROLLBACK TO للنداء المتداخل — مفيش BEGIN متداخل، والخارجي ما بيتأثرش.
-  //   الكشف مش بالعدّاد بس: فيه مسارات بتفتح معاملة بـBEGIN مباشر بره D.tx، فبنجرّب BEGIN،
-  //   ولو السواقة قالت «فيه معاملة مفتوحة» نرجع SAVEPOINT. النتيجة واحدة مهما كان مصدر المعاملة.
-  let nested = _txDepth > 0;
-  if (!nested) {
-    try { db.exec(mode === 'immediate' ? 'BEGIN IMMEDIATE' : 'BEGIN'); }
-    catch (e) {
-      if (/within a transaction|already a transaction|cannot start/i.test(String((e && e.message) || ''))) nested = true;
-      else throw e;
-    }
+  if (_txDepth > 0) {
+    const sp = 'dzsp_' + _txDepth;
+    db.exec('SAVEPOINT ' + sp); _txDepth++;
+    try { const r = fn(); db.exec('RELEASE ' + sp); return r; }
+    catch (err) {
+      try { db.exec('ROLLBACK TO ' + sp); } catch (e) { }
+      try { db.exec('RELEASE ' + sp); } catch (e) { }
+      throw err;                       // الفشل الداخلي بيرجع للداخل بس؛ الخارجي بيكمّل
+    } finally { _txDepth--; }
   }
-  const sp = nested ? ('sp_tx_' + (++_spSeq)) : null;
-  if (nested) db.exec('SAVEPOINT ' + sp);
-  _txDepth++;
-  try {
-    const r = fn();
-    if (nested) db.exec('RELEASE ' + sp); else db.exec('COMMIT');
-    return r;
-  } catch (err) {
-    try {
-      if (nested) { db.exec('ROLLBACK TO ' + sp); db.exec('RELEASE ' + sp); } else db.exec('ROLLBACK');
-    } catch (e) { try { require('./procsafe').note('tx_rollback_failed', e, { where: 'db.js:tx', nested }); } catch (e2) {} }
-    if (!nested) { bump(); try { flushPending(); } catch (e) { } }
-    throw err;
-  } finally { _txDepth--; }
+  db.exec(mode === 'immediate' ? 'BEGIN IMMEDIATE' : 'BEGIN'); _txDepth++;
+  try { const r = fn(); db.exec('COMMIT'); return r; }
+  catch (err) { try { db.exec('ROLLBACK'); } catch (e) { } bump(); try { flushPending(); } catch (e) { } throw err; }
+  finally { _txDepth--; }
 }
 
 function backup(force) {

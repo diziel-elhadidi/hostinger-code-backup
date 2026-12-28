@@ -38,7 +38,7 @@ function boot() {
 }
 
 const base = {
-  name: 'نقل رمل', from_place: 'الصالحية الجديدة', to_place: 'العاشر من رمضان',
+  name: 'نقل رمل', entity_kind: 'مصنع', entity_name: 'مصنع النيل', from_place: 'الصالحية الجديدة', to_place: 'العاشر من رمضان',
   cargo: 'رمل', truck_type: 'تريلا فرش', contractor: 'K1',
   total_qty: 50, qty_unit: 'نقلة', agreed_price: 4200,
   start_date: '2027-01-01', end_date: '2027-03-31',
@@ -65,7 +65,7 @@ function active(cp, extra) {
 {
   const { cp } = boot();
   const p = active(cp);
-  cp.generate('C1', p.id, { count: 3 }, 'ops1');
+  cp.generate('C1', p.id, { count: 3, date: '2027-02-01' }, 'ops1');
   const m = cp.meter('C1', p.id);
   ok(m.committed === 3 && m.moved === 0, '٣ طلبات متولدة: ملتزم ٣ واتنقل ٠', m.committed + '/' + m.moved);
   ok(m.remaining === 47 && m.open_orders === 3, 'المتبقي ٤٧ والطلبات المفتوحة ٣');
@@ -75,7 +75,7 @@ function active(cp, extra) {
 {
   const { cp, audited } = boot();
   const p = active(cp);
-  const g = cp.generate('C1', p.id, { count: 3 }, 'ops1');
+  const g = cp.generate('C1', p.id, { count: 3, date: '2027-02-01' }, 'ops1');
   const d = cp.markDelivered('C1', p.id, g.orders[0].offer, {}, 'ops1');
   ok(d.meter.moved === 1 && d.meter.committed === 3, 'طلب متنفذ: اتنقل ١ من ٣ ملتزم');
   ok(d.meter.remaining === 47, 'المتبقي مااتغيرش بالتنفيذ', String(d.meter.remaining));
@@ -90,7 +90,7 @@ function active(cp, extra) {
 {
   const { cp } = boot();
   const p = active(cp);
-  const g = cp.generate('C1', p.id, { count: 1 }, 'ops1');
+  const g = cp.generate('C1', p.id, { count: 1, date: '2027-02-01' }, 'ops1');
   cp.markDelivered('C1', p.id, g.orders[0].offer, {}, 'ops1');
   throws(() => cp.markDelivered('C1', p.id, g.orders[0].offer, {}, 'ops1'), 'تنفيذ نفس الطلب تاني مرفوض', 409);
   throws(() => cp.markDelivered('C1', p.id, 'OF-9999', {}, 'ops1'), 'طلب مش من الخطة مرفوض', 404);
@@ -100,7 +100,7 @@ function active(cp, extra) {
   const { cp } = boot();
   const p = active(cp, { qty_unit: 'طن', total_qty: 100, agreed_price: 350,
     schedule: [{ due_date: '2027-01-15', amount: 35000, method: 'تحويل بنكي' }] });
-  const g = cp.generate('C1', p.id, { qty: 20, count: 1 }, 'ops1');
+  const g = cp.generate('C1', p.id, { qty: 20, count: 1, date: '2027-02-01' }, 'ops1');
   throws(() => cp.markDelivered('C1', p.id, g.orders[0].offer, { qty: 25 }, 'ops1'), 'كمية منفذة أكبر من كمية الطلب مرفوضة', 400);
   const d = cp.markDelivered('C1', p.id, g.orders[0].offer, { qty: 18 }, 'ops1');
   ok(d.meter.moved === 18 && d.meter.committed === 18, 'الكمية الفعلية ١٨ طن بدل ٢٠ اتسجلت', d.meter.moved + '/' + d.meter.committed);
@@ -112,7 +112,7 @@ function active(cp, extra) {
   const { cp } = boot();
   const p = active(cp, { qty_unit: 'طن', total_qty: 40, agreed_price: 100,
     schedule: [{ due_date: '2027-01-15', amount: 4000, method: 'نقدي' }] });
-  const g = cp.generate('C1', p.id, { qty: 10, count: 2 }, 'ops1');
+  const g = cp.generate('C1', p.id, { qty: 10, count: 2, date: '2027-02-01' }, 'ops1');
   cp.markDelivered('C1', p.id, g.orders[0].offer, {}, 'ops1');
   const m = cp.meter('C1', p.id);
   ok(m.moved === 10 && m.committed === 20 && m.remaining === 20, 'طن: اتنقل ١٠ من ٢٠ ملتزم ومتبقي ٢٠', JSON.stringify(m));

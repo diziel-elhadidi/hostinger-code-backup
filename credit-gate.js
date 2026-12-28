@@ -16,6 +16,50 @@ const r2 = (v) => Math.round(v * 100) / 100;
 //   (٠٤٦ كان «مفيش ائتمان عملاء… قبول العرض مايتقفلش بسبب أقساط» — محمد لغاه هنا بنص «قرار ٨:٢٩ أحدث»).
 //   evaluate() هو الحساب الوحيد؛ الدالة دي بس بتوصّله بالعرض وبتقول ممنوع ولا لأ حسب وضع البوابة.
 //   mode() = block افتراضيًا؛ warn بيسجّل ويعدّي؛ off بيطفي البوابة (للتشغيل التدريجي).
+// ============================================================================
+// ٢٨ ديسمبر ٢٠٢٦ — الآجل بقى **موافقة تأخير مستحقات** (creditapproval.js)، مش حد ائتمان من ديزل.
+//   مصدر القرار: محمد `289691877` (عبر main ٧:١٣م): «ديزل مابتديش آجل خالص. العميل الآجل لازم حد
+//   يغطيه: المورد أو الوكيل أو شركة تقسيط… مفيش غطاء ⇒ كاش»، وmain ٧:٢١م: الترتيب (١) credit-gate.
+//   • عرض بشروط كاش/عند التسليم ⇒ زي ما هو (مفيش ائتمان أصلًا).
+//   • عرض بشروط آجل ⇒ لازم سجل موافقة **مفتوح** على الطلب نفسه. مفيش ⇒ منع (كاش).
+//   • السجل موجود ⇒ التاريخ والمبلغ بيتفحصوا بـallowsTrip: بعد الاستحقاق أو فوق المبلغ المعتمد ⇒ منع.
+//   • حد العميل (credit_limit) مابقاش بوابة الآجل — بيتحسب ويتعرض للمعلومة بس (limit/open/after).
+//   • شروط السداد غير محددة (pay_terms فاضي) ⇒ مسار الحد القديم زي ما هو لحد ما محمد يحددها.
+// ============================================================================
+let CA = null; try { CA = require('./creditapproval'); } catch (e) { CA = null; }
+let _caReady = false;
+function approvalRec(offerCode) {
+  if (!CA) return { ok: false, code: 'CREDIT_APPROVAL_UNAVAILABLE', message: 'موديول موافقة الآجل مش محمّل' };
+  try { if (!_caReady) { CA.ensure(D.db); _caReady = true; } }
+  catch (e) { _caReady = false; return { ok: false, code: 'CREDIT_APPROVAL_UNAVAILABLE', message: 'تهيئة جدول موافقة الآجل فشلت: ' + String((e && e.message) || e).slice(0, 160) }; }
+  try { return { ok: true, rec: CA.activeFor(D.db, offerCode) }; }
+  catch (e) { return { ok: false, code: 'CREDIT_APPROVAL_UNAVAILABLE', message: 'قراءة موافقة الآجل فشلت: ' + String((e && e.message) || e).slice(0, 160) }; }
+}
+// القرار على عرض آجل. md = وضع البوابة (block/warn/off) — في warn بنسجّل ونعدّي، زي مسار الحد.
+function approvalGate(o, md) {
+  const a = approvalRec(o && o.code);
+  if (!a.ok) return { ok: false, blocked: false, over: false, code: a.code, message: a.message };
+  const amount = orderValue(o);
+  const blocked = md === 'block';
+  if (!a.rec) {
+    return { ok: false, blocked, over: false, code: blocked ? 'CREDIT_NO_APPROVAL' : 'CREDIT_NO_APPROVAL_WARN', approval: null, amount: amount,
+      msg: 'مفيش موافقة تأخير على الطلب ' + String((o && o.code) || '') + ' — الآجل مش حد من ديزل: الأطراف اللي مستحقاتها بتتأخر لازم توافق. يبقى كاش.' };
+  }
+  const chk = CA.allowsTrip(a.rec, o.date, amount);
+  if (!chk.ok) {
+    const code = chk.why === 'PAST_DUE' ? 'CREDIT_APPROVAL_PAST_DUE' : chk.why === 'OVER_AMOUNT' ? 'CREDIT_APPROVAL_OVER_AMOUNT' : 'CREDIT_APPROVAL_' + String(chk.why || 'NO');
+    const msg = chk.why === 'PAST_DUE'
+      ? 'موافقة الآجل على الطلب ' + String(o.code) + ' استحقت في ' + String(chk.due) + ' والنقلة بتاريخ ' + String(chk.date) + ' — محتاجة تمديد بإصدار جديد. يبقى كاش.'
+      : chk.why === 'OVER_AMOUNT'
+        ? 'مبلغ النقلة ' + String(chk.amount) + ' أكبر من مبلغ الآجل المعتمد ' + String(chk.cap) + ' على الطلب ' + String(o.code) + ' — محتاجة موافقة بمبلغ أكبر. يبقى كاش.'
+        : 'موافقة الآجل على الطلب ' + String(o.code) + ' مش مكفية (' + String(chk.why) + ') — يبقى كاش.';
+    return { ok: false, blocked, over: false, code: blocked ? code : code + '_WARN', approval: { id: a.rec.id, due: chk.due || null }, amount: amount, msg: msg };
+  }
+  return { ok: true, blocked: false, over: false, code: 'OK', amount: amount,
+    approval: { id: a.rec.id, due: chk.due || null, client_days: a.rec.client_days, credit_amount: a.rec.credit_amount },
+    msg: 'الطلب ' + String(o.code) + ' عليه موافقة آجل مفتوحة (استحقاق ' + String(chk.due || '—') + ') — الآجل متاح.' };
+}
+
 function check(offerCode) {
   // ٢٦ ديسمبر ٢٠٢٦ (قرار main): البوابة مطفية = تخطي مسجّل، مش ممنوع ومش صامت.
   //   التعطيل مصدره الوحيد الإعداد credit_gate_off (شاشة الإعدادات، owner/admin) وsetGateOff بيسجله.
@@ -30,9 +74,26 @@ function check(offerCode) {
   try { o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(offerCode || '')); }
   catch (e) { return { ok: false, blocked: false, over: false, code: 'CREDIT_GATE_UNAVAILABLE', message: 'قراءة العرض فشلت فمش قادرين نحسب حد الائتمان: ' + String((e && e.message) || e).slice(0, 160) }; }
   if (!o) return { ok: false, blocked: false, over: false, code: 'OFFER_NOT_FOUND', message: 'العرض ' + String(offerCode || '') + ' غير موجود' };
-  const ev = evaluate(o.client, orderValue(o), { payTerms: o.pay_terms });
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٩:٣٤م، سياسة محمد: «كاش الأول، والآجل بموافقة أو حد»):
+  // عرض مكتوبش فيه شروط سداد = **كاش** — مايتحسبش آجل ولا بيتقفل بحد ائتمان.
+  const _tc = termsClass(o.pay_terms);
+  const ev = evaluate(o.client, orderValue(o), { payTerms: _tc === 'credit' ? o.pay_terms : 'كاش' });
   if (!ev) return { ok: false, blocked: false, over: false, code: 'CREDIT_UNKNOWN_CLIENT', client: o.client, message: 'العميل ' + String(o.client || '') + ' مش موجود في الحسابات — مش قادرين نحسب حده' };
-  const md = mode(), over = !!ev.over, blocked = over && md === 'block';
+  const md = mode();
+  // عرض بشروط آجل ⇒ **موافقة تأخير أو حد**: الموافقة بتفتح اللي الحد قافله، والحد بيفضل بوابة زي ما كان.
+  //   مصدر القرار: main ٩:٣٤م «الآجل بموافقة أو حد» — والقرار ده **متنازع** مع نص محمد `289691877`
+  //   («ديزل مابتديش آجل خالص… مفيش غطاء ⇒ كاش») وطالب توضيح من main. لحد ما يتحدد، الشكل المطبّق
+  //   **ما بيرجعش حاجة للورا**: كل عرض بيعدّي النهارده بحد ائتمان لسه بيعدّي، والموافقة بتزوّد قدرة الفتح بس.
+  if (_tc === 'credit') {
+    const ap = approvalGate(o, md);
+    const over = ev.over === true, limitBlocked = over && md === 'block';
+    if (ap.ok) return Object.assign({}, ev, ap, { mode: md, over: false, limit_over: over, terms: 'credit' });
+    if (!limitBlocked) return Object.assign({}, ev, { mode: md, over, blocked: false, ok: true, terms: 'credit',
+      code: over ? 'CREDIT_OVER_WARN' : 'OK', approval_reason: ap.code, approval_msg: ap.msg });
+    return Object.assign({}, ev, { mode: md, over, blocked: true, ok: false, terms: 'credit',
+      code: 'CREDIT_OVER_LIMIT', approval_reason: ap.code, approval_msg: ap.msg });
+  }
+  const over = !!ev.over, blocked = over && md === 'block';
   return Object.assign({}, ev, { ok: !blocked, blocked, over, mode: md,
     code: blocked ? 'CREDIT_OVER_LIMIT' : over ? 'CREDIT_OVER_WARN' : 'OK' });
 }
@@ -198,4 +259,4 @@ function setGateOff(on, user) {
 // مش بتظهر في balance — وسقف ائتمان مش بيعدّ الالتزام = سقف مش موجود.
 // مش بنعدّ العرض اللي ليه wo_quote لأنه أصلا محسوب في open_wo_value.
 function mode() { const m = String(process.env.CREDIT_GATE_MODE || 'block').trim().toLowerCase(); return (m === 'block' || m === 'warn' || m === 'off') ? m : 'block'; }
-module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG };
+module.exports = { check, orderValue, tripValue, evaluate, mode, termsClass, prepaidOf, prepaidOn, gateOff, setGateOff, skipAudit, GATE_FLAG, approvalGate };

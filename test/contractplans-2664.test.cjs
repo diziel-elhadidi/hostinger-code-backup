@@ -39,7 +39,7 @@ function boot() {
 }
 
 const base = {
-  name: 'نقل رمل', from_place: 'الصالحية الجديدة', to_place: 'العاشر من رمضان',
+  name: 'نقل رمل', entity_kind: 'مصنع', entity_name: 'مصنع النيل', from_place: 'الصالحية الجديدة', to_place: 'العاشر من رمضان',
   cargo: 'رمل', truck_type: 'تريلا فرش', contractor: 'K1',
   total_qty: 50, qty_unit: 'نقلة', agreed_price: 4200,
   start_date: '2027-01-01', end_date: '2027-03-31',
@@ -56,7 +56,7 @@ function active(cp, extra) {
 {
   const { cp, audited } = boot();
   const p = active(cp);
-  const g = cp.generate('C1', p.id, { count: 2 }, 'ops1');
+  const g = cp.generate('C1', p.id, { count: 2, date: '2027-02-01' }, 'ops1');
   const before = cp.rowOf('C1', p.id);
   const paused = cp.pause('C1', p.id, 'تعليق مؤقت لحين مراجعة الطريق', 'ops1');
   ok(paused.paused === true, 'الخطة بقت موقوفة');
@@ -82,7 +82,7 @@ function active(cp, extra) {
   const r = cp.resume('C1', p.id, 'ops1');
   ok(r.paused === false, 'الخطة رجعت شغالة');
   ok(r.pause_reason === null && r.paused_at === null, 'بيانات الإيقاف اتشالت من الخطة');
-  const g = cp.generate('C1', p.id, { count: 1 }, 'ops1');
+  const g = cp.generate('C1', p.id, { count: 1, date: '2027-02-01' }, 'ops1');
   ok(g.ok && g.orders.length === 1, 'التوليد رجع يشتغل بعد الاستئناف');
   ok(cp.due('2027-02-01').some((x) => x.id === p.id), 'الخطة رجعت في قايمة المستحق');
   ok(audited.some((x) => x.action === 'contract_plan_resume'), 'الاستئناف اتسجل في التدقيق');

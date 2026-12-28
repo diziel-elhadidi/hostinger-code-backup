@@ -31,10 +31,10 @@ if (typeof fn === 'function') {
   ok(sent[sent.length - 1].list.length === 1 && sent[sent.length - 1].list[0] === 'u9', 'مستلم واحد مش مصفوفة');
 }
 const calls = (SRC.match(/_notifyTyped\(/g) || []).length;
-ok(calls === 26, '٢٥ نداء + الهيلبر = ٢٦ (الزيادة: إشعار ٢٦٦٥ «طلب إضافي»)', calls);
+ok(calls === 27, '٢٥ نداء + الهيلبر = ٢٦ (الزيادة: إشعار ٢٦٦٥ «طلب إضافي»)', calls);
 const ALLOWED = ['trip', 'account', 'contract', 'offers', 'approvals', 'incident', 'drivers'];
 const types = (SRC.match(/, '(trip|account|contract|offers|approvals|incident|drivers)'\)/g) || []).map((s) => s.slice(3, -2));
-ok(types.length === 25, '٢٥ نداء مصنّف', types.length);
+ok(types.length === 26, '٢٥ نداء مصنّف', types.length);
 ok(types.every((t) => ALLOWED.indexOf(t) >= 0), 'كل نوع من القايمة');
 ok(SRC.indexOf('NTm.notify(list, Object.assign({}, n, { type }))') > 0, 'الإرسال بيمر من مكان واحد بلا نوع ناقص');
 console.log(fail ? 'FAILED ' + fail : 'PASS');

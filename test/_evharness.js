@@ -71,7 +71,12 @@ function boot(tag) {
     const have = cols(t); const k = Object.keys(o).filter((x) => have.has(x));
     if (!have.size) throw new Error('no table ' + t);
     if (!k.length) throw new Error('no matching columns for ' + t);
-    return D.db.prepare('INSERT INTO "' + t + '" (' + k.map((x) => '"' + x + '"').join(',') + ') VALUES (' + k.map(() => '?').join(',') + ')').run(...k.map((x) => o[x])).lastInsertRowid;
+    const _id = D.db.prepare('INSERT INTO "' + t + '" (' + k.map((x) => '"' + x + '"').join(',') + ') VALUES (' + k.map(() => '?').join(',') + ')').run(...k.map((x) => o[x])).lastInsertRowid;
+    // ٢٨ ديسمبر ٢٠٢٦ (UJ-DEP-30 · main ١٠:٢٩م): الكتابة المباشرة بالـSQL مابتبطلش كاش compute —
+    // فأي تيست بيكتب صف بعد ما computeAll اتبنت بيقرا **بيانات قديمة** (عميل جديد يبان مش موجود،
+    // وstatement بيرجّع null). المسار ده كان بيوقّع refund-uj-dep-30 على برود. الإبطال هنا عند الكتابة.
+    try { D.bump(); } catch (e) { /* الإبطال مايوقفش التيست */ }
+    return _id;
   }
   function user(name, role, extra) {
     const h = D.hashPw('pw-' + name);

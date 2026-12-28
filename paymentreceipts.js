@@ -18,6 +18,7 @@
 //   POST /api/payment-receipts/<receipt_no>/void   { reason }
 // ============================================================================
 const D = require('./db');
+const RT = require('./receipttext');   // lang: عربي للعميل العربي، وإنجليزي+عربي لو العميل طلب إنجليزي
 const M = require('./meta');   // BASE_CUR — عملة الأساس (EGP) مش النص العربي
 
 const METHODS = ['cash', 'bank_transfer', 'instapay', 'cheque', 'wallet'];
@@ -86,6 +87,8 @@ function ensure() {
   try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN operation TEXT'); } catch (e) { /* موجود */ }
   // CLIENT-CHEQUE-PAYMENTS (بند فلوس ٤): تفاصيل الشيك جزء من الإيصال نفسه — رقم الشيك والبنك وتاريخ الاستحقاق.
   for (const c of ['cheque_no', 'bank', 'cheque_date']) { try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN ' + c + ' TEXT'); } catch (e) { /* موجود */ } }
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٥م): ربط صريح ببند غرامة — الإيصال بيقفل البند اللي هو مكتوب عليه بس
+  try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN penalty_ref TEXT'); } catch (e) { /* موجود */ }
   _ok = true;
 }
 
@@ -132,7 +135,7 @@ function view(no) {
     reject_reason: r.reject_reason || null, void_reason: r.void_reason || null, void_by: r.void_by || null, void_at: r.void_at || null,
     note: r.note || null, attachment_doc_id: r.attachment_doc_id || null, ledger_code: r.ledger_code || null, operation: r.operation || null,
     cheque_no: r.cheque_no || null, bank: r.bank || null, cheque_date: r.cheque_date || null,
-    is_test: N(r.is_test) ? 1 : 0,
+    is_test: N(r.is_test) ? 1 : 0, penalty_ref: r.penalty_ref || null,
   };
 }
 
@@ -199,11 +202,11 @@ function create(input, u) {
   for (let attempt = 0; attempt < 5 && !out; attempt++) {
     const no = nextNo(receivedAt);
     try {
-      D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,operation,is_test,cheque_no,bank,cheque_date)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, client, clientName(client), amount, method, reference || null, receivedAt, st0,
+      D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,operation,is_test,cheque_no,bank,cheque_date,penalty_ref)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, client, clientName(client), amount, method, reference || null, receivedAt, st0,
         WHO(u), D.now(), String(b.note == null ? '' : b.note).trim().slice(0, 500) || null, (attachId || null),
         String(b.operation == null ? '' : b.operation).trim() || null, TESTF(),
-        cheque.no || null, cheque.bank || null, cheque.date || null);
+        cheque.no || null, cheque.bank || null, cheque.date || null, String(b.penalty_ref == null ? '' : b.penalty_ref).trim() || null);
       out = no;
     } catch (e) {
       if (!/UNIQUE|constraint/i.test(String(e && e.message))) throw e;   // تصادم رقم = نعيد المحاولة
@@ -242,7 +245,12 @@ function approve(no, input, u) {
     ledgerCode = saved && (saved.code || saved);
     D.db.prepare("UPDATE payment_receipts SET status='approved', approved_by=?, approved_at=?, ledger_code=? WHERE receipt_no=?")
       .run(WHO(u), D.now(), String(ledgerCode || ''), v.receipt_no);
-    D.audit(WHO(u), 'payment_receipt_approve', 'payment_receipts', v.receipt_no, { client: v.client_id, amount: v.amount, ledger: ledgerCode, method: v.method });
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٥م): الإيصال اللي عليه penalty_ref بيقفل بنده — جوه نفس المعاملة،
+    // والقيد بيتعمل هنا (نفس مسار الإيصال) زي أي تحصيل. جزئي ⇒ «محصّلة جزئيًا» بالباقي.
+    if (v.penalty_ref) {
+      require('./refundrule').collectPenalty(v.penalty_ref, v.receipt_no, v.amount, u);
+    }
+    D.audit(WHO(u), 'payment_receipt_approve', 'payment_receipts', v.receipt_no, { client: v.client_id, amount: v.amount, ledger: ledgerCode, method: v.method, penalty_ref: v.penalty_ref || null });
   });
   D.bump();
   return view(v.receipt_no);
@@ -289,6 +297,13 @@ function voidReceipt(no, input, u) {
   return view(v.receipt_no);
 }
 
+// text(no|row, opts) — سطور طباعة الإيصال بلغة العميل (نص بس، مفيش أي حساب)
+function text(noOrRow, opts) {
+  const r = (typeof noOrRow === 'object' && noOrRow) ? noOrRow : view(noOrRow);
+  if (!r) return [];
+  return RT.render(r, Object.assign({ kind: 'payment' }, opts || {}));
+}
+
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, forbid, nf } = ctx;
   if (p[0] !== 'payment-receipts') return false;
@@ -309,4 +324,4 @@ async function route(ctx) {
   throw nf('المسار غير موجود');
 }
 
-module.exports = { ensure, nextNo, create, approve, reject, voidReceipt, view, list, route, METHODS, STATUSES, READ, CREATE, APPROVE, VOID };
+module.exports = { ensure, nextNo, create, approve, reject, voidReceipt, view, list, text, route, METHODS, STATUSES, READ, CREATE, APPROVE, VOID };
