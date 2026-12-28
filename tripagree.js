@@ -83,11 +83,18 @@ function confirm({ code, user, hash, device, ip }) {
 
 function agreed(code) { const r = rawRow(code); return !!(r && r.agree_at); }
 // بوابة بداية النقلة: مفيش بداية قبل تأكيد العميل (بتتنادى من مسار المرحلة — مش من الشاشة)
+// الحالات اللي معناها النقلة بدأت خلاص — الحارس على الانتقالات الجديدة بس
+// (أمر main ٢٨ ديسمبر: متكسرش نقلة شغالة بالفعل بدأت قبل النشر)
+const STARTED = ['في الطريق', 'تم التسليم', 'مقفلة مالياً', 'مقفلة', 'منتهية', 'ملغاة', 'ملغية'];
 function startGate(code) {
   const r = rawRow(code);
   if (!r) return { ok: false, reason: 'النقلة غير موجودة.' };
-  if (!r.agree_at) return { ok: false, reason: 'النقلة ' + norm(code) + ' مابتبدأش قبل ما العميل يأكد اتفاق الأرقام في التطبيق.' };
-  return { ok: true, at: r.agree_at, by: r.agree_by || null };
+  if (r.agree_at) return { ok: true, at: r.agree_at, by: r.agree_by || null };
+  if (STARTED.includes(String(r.status || ''))) return { ok: true, skipped: 'already_started', status: r.status };
+  const o = opOf(code);
+  const client = String((o && o.client) || '').trim();
+  if (!client) return { ok: true, skipped: 'no_client' };   // نقلة من غير عميل مالهاش اتفاق يتأكد
+  return { ok: false, reason: 'النقلة ' + norm(code) + ' مابتبدأش قبل ما العميل يأكد اتفاق الأرقام في التطبيق.', code: 'AGREE_NOT_CONFIRMED' };
 }
 
 function clientOwnsTrip(u, code) {
