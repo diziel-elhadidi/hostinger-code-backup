@@ -1738,6 +1738,8 @@ async function apiInner(req, res, url) {
   if (await require('./ocrequests').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // طلب عقد تشغيل من العميل + طابور فريق ديزل (2026-12-15)
   // المستندات التعاقدية: نسخ + مراجعة محامٍ + دفعات + بوابة إصدار (2026-12-15)
   if (await require('./contractdocs').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
+  // محرك القوالب القانونية (٢٨ ديسمبر ٢٠٢٦): قايمة القوالب · تعديل بإصدار · معاينة · طباعة بإصدار · نشر للصفحات العامة
+  if (await require('./legaltpl').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   // رخصة العربية: رفع من الوكيل/المالك واعتماد من التشغيل (2026-12-15)
   // 2026-12-15: الصفحات التوثيقية كانت تحت /downloads/ (مسار عام). بقت هنا بجلسة موظفين بس.
   if (method === 'GET' && p[0] === 'static-docs' && p[1]) {
@@ -4928,9 +4930,14 @@ function serveStatic(req, res, url) {
   // والـnoindex مقصود لحد مراجعة المحامي المصري للنص (إصدار ٢).
   // FND-04 (2026-12-22): صفحة الشروط كانت بتتبعت خام، فـ__ADDR__ كان بيظهر حرفيًا في الفوتر.
   const addrFill = (htm) => { try { const _s = D.getSettings() || {}; return require('./legaladdr').fill(htm, _s.company_address, _s.company_phone); } catch (e) { return htm; } };
+  // LEGAL-TEMPLATE-ENGINE (٢٨ ديسمبر ٢٠٢٦ — قرار محمد): الصفحة القانونية والصفحة اللي في الداشبورد من نفس
+  // القالب. لو فيه إصدار منشور في legal_tpl بنخدمه؛ لو مفيش، الملف زي ما هو (نفس السلوك القديم بالحرف).
+  const legalTpl = (pp) => { try { return require('./legaltpl').publicPage(pp); } catch (e) { return null; } };
   // LEGAL-DIR-CRASH (2026-12-23): التعريف اتنقل لمستوى الموديول قبل servePreview — كان جوّه الهاندلر فكان بيكسرها.   // PROD-STATIC-LEGAL-BYPASS (2026-12-22): قوالب القانون بره الجذر الاستاتيكي   // UJ-LEGAL-ADDR-01: الاستبدال في legaladdr.js — كل مسار قانوني بيعدّي منه
   if (req.method === 'GET' && (pth === '/terms' || pth === '/terms/')) {
+    const _tpl3 = legalTpl(pth);
     const ft = path.join(LEGAL_DIR, 'terms.html');   // PROD-STATIC-LEGAL-BYPASS
+    if (_tpl3) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(_tpl3.html); }
     if (fs.existsSync(ft)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex' })); return res.end(addrFill(fs.readFileSync(ft, 'utf8'))); }
   }
   // UJ-SEO-10 (2026-12-22): /privacy/ar و/terms/ar كانوا 404 على الداشبورد (والمتاجر بتطلب روابط ثابتة).
@@ -4938,8 +4945,9 @@ function serveStatic(req, res, url) {
   { const _lg = { '/privacy/ar': ['privacy.html', 'https://diziel.com/privacy/', 1], '/terms/ar': ['terms.html', 'https://diziel.com/terms/', 0], '/privacy/en': ['en/privacy.html', 'https://diziel.com/privacy/en/', 1], '/privacy/': ['privacy.html', 'https://diziel.com/privacy/', 1] }[(pth.replace(/\/+$/, '') || '/')];
     if (req.method === 'GET' && _lg) {
       const _fp = (() => { const _a = path.join(LEGAL_DIR, _lg[0]); return fs.existsSync(_a) ? _a : path.join(__dirname, 'public', _lg[0]); })();   // PROD-STATIC-LEGAL-BYPASS
-      if (fs.existsSync(_fp)) {
-        let _h = addrFill(fs.readFileSync(_fp, 'utf8'));
+      const _tpl4 = legalTpl(pth.replace(/\/+$/, ''));
+      if (_tpl4 || fs.existsSync(_fp)) {
+        let _h = _tpl4 ? _tpl4.html : addrFill(fs.readFileSync(_fp, 'utf8'));
         const _c = '<link rel="canonical" href="' + _lg[1] + '">';
         _h = /<link rel="canonical"[^>]*>/.test(_h) ? _h.replace(/<link rel="canonical"[^>]*>/, _c) : _h.replace('</head>', _c + '\n</head>');
         const _hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
@@ -4962,6 +4970,8 @@ function serveStatic(req, res, url) {
   // UI-194: /en/account-deletion كان 404 — المتاجر والمراجع بتستخدمه. الـalias بيوصل لنفس ملف الإنجليزي.
   if (req.method === 'GET' && (cleanPth === '/account-deletion' || cleanPth === '/account-deletion-en' || cleanPth === '/en/account-deletion')) {   // 2026-12-14 (متطلب Google Play): رابط نضيف لصفحة حذف الحساب
     const fdel = (() => { const _n = (cleanPth === '/account-deletion-en' || cleanPth === '/en/account-deletion') ? 'account-deletion-en.html' : 'account-deletion.html'; const _a = path.join(LEGAL_DIR, _n); return fs.existsSync(_a) ? _a : path.join(__dirname, 'public', _n); })();   // PROD-STATIC-LEGAL-BYPASS
+    const _tpl5 = (cleanPth === '/account-deletion') ? legalTpl(cleanPth) : null;   // النسخة الإنجليزية ملف مستقل مش قالب (لسه)
+    if (_tpl5) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'index, follow' })); return res.end(_tpl5.html); }
     if (fs.existsSync(fdel)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'index, follow' })); return res.end(addrFill(fs.readFileSync(fdel, 'utf8'))); }   // UJ-LEGAL-ADDR-01: كان بيبعت الملف خام فـ__ADDR__ ظهر حرفيًا على صفحة حية
   }
   if (req.method === 'GET' && cleanPth === '/download') { try { const PL = require('./pubs').pickLang(req); const _dlLang = PL.fresh ? 'ar' : PL.lang; let H = require('./apkpage').page(_dlLang, req); const _dlBase = SEO.baseOf(req); const _dlCanon = '<link rel="canonical" href="' + _dlBase + '/download">'; H = H.indexOf('rel="canonical"') >= 0 ? H.replace(/<link rel="canonical"[^>]*>/, _dlCanon) : H.replace('</head>', _dlCanon + '\n</head>'); const hd = Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', 'Vary': 'Cookie' }); if (PL.setCookie) hd['Set-Cookie'] = PL.setCookie; res.writeHead(200, hd); return res.end(H); } catch (e) { console.error('apkpage:', e && e.message); res.writeHead(503, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' })); return res.end(require('./htmlmsg').msgPage(req, { titleAr: 'صفحة التحميل مش متاحة دلوقتي', titleEn: 'Download page unavailable', bodyAr: 'جرّب تاني بعد شوية. لو استمرت المشكلة، التطبيقات متاحة على جوجل بلاي.', bodyEn: 'Try again in a moment. If it keeps happening, the apps are on Google Play.' })); } }   // 2026-12-14: صفحة تحميل التطبيقات — إنجليزي افتراضي وعربي بزرار
@@ -5042,6 +5052,8 @@ const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how
   // كان كود ميت على الإنتاج. الملفات اتنقلت لـtemplates/legal (بره الجذر الاستاتيكي) والمسار العام زي ما هو.
   { const _LF = { '/terms.html': 'terms.html', '/privacy.html': 'privacy.html', '/account-deletion.html': 'account-deletion.html' }[f];
     if (_LF && req.method === 'GET') {
+      const _tpl6 = legalTpl(f);
+      if (_tpl6) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' })); return res.end(_tpl6.html); }
       const _lp = path.join(LEGAL_DIR, _LF);
       if (fs.existsSync(_lp)) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' })); return res.end(addrFill(fs.readFileSync(_lp, 'utf8'))); }
     } }

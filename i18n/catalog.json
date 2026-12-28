@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92849,
+   "ui": 92883,
    "enum": 1
   },
   "counts": {
-   "total": 18450,
+   "total": 18484,
    "error": 2082,
-   "ui": 16084,
+   "ui": 16118,
    "enum": 148
   }
  },
@@ -92441,6 +92441,176 @@
   "ui.92848": {
    "ar": "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.",
    "en": "The document proving the vehicle is yours — the sale contract or the source document.",
+   "src": "ui"
+  },
+  "ui.92849": {
+   "ar": "آخر تعديل",
+   "en": "Last updated",
+   "src": "ui"
+  },
+  "ui.92850": {
+   "ar": "إمتى",
+   "en": "When",
+   "src": "ui"
+  },
+  "ui.92851": {
+   "ar": "إيه اللي اتغير في الإصدار ده؟ (اختياري)",
+   "en": "What changed in this version? (optional)",
+   "src": "ui"
+  },
+  "ui.92852": {
+   "ar": "اتحفظ إصدار v",
+   "en": "Saved version v",
+   "src": "ui"
+  },
+  "ui.92853": {
+   "ar": "اتنشر v",
+   "en": "Published v",
+   "src": "ui"
+  },
+  "ui.92854": {
+   "ar": "التغيير",
+   "en": "Change",
+   "src": "ui"
+  },
+  "ui.92855": {
+   "ar": "الشروط والأحكام (صفحة الموقع)",
+   "en": "Terms and conditions (website page)",
+   "src": "ui"
+  },
+  "ui.92856": {
+   "ar": "القوالب القانونية",
+   "en": "Legal templates",
+   "src": "ui"
+  },
+  "ui.92857": {
+   "ar": "المتغيرات",
+   "en": "Variables",
+   "src": "ui"
+  },
+  "ui.92858": {
+   "ar": "المتغيرات اللي بتتقرا من الإعدادات دلوقتي:",
+   "en": "Variables read from settings right now:",
+   "src": "ui"
+  },
+  "ui.92859": {
+   "ar": "بصمة",
+   "en": "Fingerprint",
+   "src": "ui"
+  },
+  "ui.92860": {
+   "ar": "حذف الحساب (صفحة الموقع)",
+   "en": "Account deletion (website page)",
+   "src": "ui"
+  },
+  "ui.92861": {
+   "ar": "حفظ كإصدار جديد",
+   "en": "Save as a new version",
+   "src": "ui"
+  },
+  "ui.92862": {
+   "ar": "سياسة الخصوصية (صفحة الموقع)",
+   "en": "Privacy policy (website page)",
+   "src": "ui"
+  },
+  "ui.92863": {
+   "ar": "شروط الاتفاق (المطبوعة)",
+   "en": "Agreement terms (printed)",
+   "src": "ui"
+  },
+  "ui.92864": {
+   "ar": "شروط بوليصة الشحن (المطبوعة)",
+   "en": "Waybill terms (printed)",
+   "src": "ui"
+  },
+  "ui.92865": {
+   "ar": "طباعة / PDF (بتسجل الإصدار)",
+   "en": "Print / PDF (records the version)",
+   "src": "ui"
+  },
+  "ui.92866": {
+   "ar": "معاينة الصفحة",
+   "en": "Preview page",
+   "src": "ui"
+  },
+  "ui.92867": {
+   "ar": "مفيش تغيير",
+   "en": "No change",
+   "src": "ui"
+  },
+  "ui.92868": {
+   "ar": "مفيش نص في الطلب",
+   "en": "No text in the request",
+   "src": "ui"
+  },
+  "ui.92869": {
+   "ar": "ملحق عقد مزود الخدمة (الناقل) — إصدار ١",
+   "en": "Service provider contract addendum (carrier) — version 1",
+   "src": "ui"
+  },
+  "ui.92870": {
+   "ar": "منشور v",
+   "en": "Published v",
+   "src": "ui"
+  },
+  "ui.92871": {
+   "ar": "نشر على الصفحة العامة",
+   "en": "Publish to the public page",
+   "src": "ui"
+  },
+  "ui.92872": {
+   "ar": "← رجوع للقايمة",
+   "en": "← Back to the list",
+   "src": "ui"
+  },
+  "ui.92873": {
+   "ar": "· مش منشور",
+   "en": "· not published",
+   "src": "ui"
+  },
+  "ui.92874": {
+   "ar": "· منشور v",
+   "en": "· published v",
+   "src": "ui"
+  },
+  "ui.92875": {
+   "ar": "المطبوعات المسجلة",
+   "en": "Recorded prints",
+   "src": "ui"
+  },
+  "ui.92876": {
+   "ar": "سطر)",
+   "en": "line)",
+   "src": "ui"
+  },
+  "ui.92877": {
+   "ar": "متغير",
+   "en": "variables",
+   "src": "ui"
+  },
+  "ui.92878": {
+   "ar": "متغيرات فاضية (هتطلع فراغ في المستند):",
+   "en": "Empty variables (they will appear blank in the document):",
+   "src": "ui"
+  },
+  "ui.92879": {
+   "ar": "متغيرات فاضية في الإعدادات:",
+   "en": "Empty variables in settings:",
+   "src": "ui"
+  },
+  "ui.92880": {
+   "ar": "متغيرات مش معروفة في القالب:",
+   "en": "Unknown variables in the template:",
+   "src": "ui"
+  },
+  "ui.92881": {
+   "ar": "مصدر واحد: نفس القالب بيغذي صفحة الموقع والمطبوع. المتغيرات {{company_name}} و{{company_cr}} و{{bank_iban}} بتتقرا من الإعدادات. كل حفظ بيعمل إصدار جديد — مفيش تعديل بيضيع ومفيش مسح.",
+   "en": "One source: the same template feeds the website page and the printed copy. The variables {{company_name}}, {{company_cr}} and {{bank_iban}} are read from settings. Every save creates a new version — nothing is lost and nothing is deleted.",
+   "src": "ui"
+  },
+  "ui.92882": {
+   "ar": "مفيش طباعة مسجلة لسه.",
+   "en": "No prints recorded yet.",
    "src": "ui"
   }
  }
