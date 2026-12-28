@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93794,
+   "ui": 93808,
    "enum": 1
   },
   "counts": {
-   "total": 19396,
+   "total": 19410,
    "error": 2084,
-   "ui": 17028,
+   "ui": 17042,
    "enum": 148
   }
  },
@@ -97171,6 +97171,76 @@
   "ui.93793": {
    "ar": "→ الطلبات والعروض",
    "en": "→ Requests and offers",
+   "src": "ui"
+  },
+  "ui.93794": {
+   "ar": "دوّر على عربيات",
+   "en": "Find trucks",
+   "src": "ui"
+  },
+  "ui.93795": {
+   "ar": "نوع العربية (اختياري)",
+   "en": "Truck type (optional)",
+   "src": "ui"
+  },
+  "ui.93796": {
+   "ar": "الكمية بالطن (اختياري)",
+   "en": "Quantity in tons (optional)",
+   "src": "ui"
+  },
+  "ui.93797": {
+   "ar": "عدد النقلات (اختياري)",
+   "en": "Trips (optional)",
+   "src": "ui"
+  },
+  "ui.93798": {
+   "ar": "محتاجها امتى (اختياري)",
+   "en": "Needed on (optional)",
+   "src": "ui"
+  },
+  "ui.93799": {
+   "ar": "ابعت الطلب للتشغيل",
+   "en": "Send the request to operations",
+   "src": "ui"
+  },
+  "ui.93800": {
+   "ar": "وصل طلبك للتشغيل",
+   "en": "Your request reached operations",
+   "src": "ui"
+  },
+  "ui.93801": {
+   "ar": "عرض: {v1}",
+   "en": "Offer: {v1}",
+   "src": "ui"
+  },
+  "ui.93802": {
+   "ar": "اكتب إنت بيدور على إيه، والتشغيل يدوّرلك ويرد بعرض. مش هتشوف قايمة عربيات.",
+   "en": "Write what you are looking for; operations will search and reply with an offer. You will not see a truck list.",
+   "src": "ui"
+  },
+  "ui.93803": {
+   "ar": "طلبات البحث بتاعتك",
+   "en": "Your search requests",
+   "src": "ui"
+  },
+  "ui.93804": {
+   "ar": "مفيش طلبات بحث لسه.",
+   "en": "No search requests yet.",
+   "src": "ui"
+  },
+  "ui.93805": {
+   "ar": "العميل بيدور على عربيات — ",
+   "en": "The client is looking for trucks — ",
+   "src": "ui"
+  },
+  "ui.93806": {
+   "ar": "وصلك عرض على طلب البحث ",
+   "en": "You received an offer on search request ",
+   "src": "ui"
+  },
+  "ui.93807": {
+   "ar": "جاهز للمراجعة.",
+   "en": "is ready to review.",
    "src": "ui"
   }
  }
