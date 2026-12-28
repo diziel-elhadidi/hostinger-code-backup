@@ -25,11 +25,11 @@
 // ============================================================================
 const D = require('./db');
 
-const COMPONENTS = ['supplier_price', 'road', 'detention', 'loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention', 'commission', 'insurance', 'admin', 'vat'];
+const COMPONENTS = ['supplier_price', 'road', 'detention', 'extras', 'loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention', 'commission', 'insurance', 'admin', 'vat'];
 const BEARER_COMPONENTS = ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention'];
 const BEARERS = ['client', 'owner', 'dizel'];
 const LABELS = {
-  supplier_price: 'سعر المورد', road: 'مصاريف الطريق', detention: 'العطلات',
+  supplier_price: 'سعر المورد', road: 'مصاريف الطريق', detention: 'العطلات', extras: 'إضافات أخرى (بياتات/تحويلة)',
   loading_fee: 'مصاريف تحميل', unloading_fee: 'مصاريف تفريغ',
   loading_detention: 'عطلة تحميل', unloading_detention: 'عطلة تفريغ',
   commission: 'عمولة ديزل', insurance: 'التأمين', admin: 'المصاريف الإدارية', vat: 'الضرائب',
@@ -129,6 +129,8 @@ function buildPrice(input, ctx) {
   // (٢) مصاريف الطريق · (٣) العطلات — مدخلات على النقلة، وكل واحدة ليها المستويات التلاتة
   const roadR = resolveComponent('road', c, i.road, 0);
   const detR = resolveComponent('detention', c, i.detention, 0);
+  // إضافات أخرى على النقلة (بياتات · فرق تحويلة …) — «كل الإضافات» في قرار محمد 282180975
+  const exR = resolveComponent('extras', c, i.extras, 0);
   // (٤) أربع مكوّنات بمتحمّل (قرار محمد 282143390): مصاريف تحميل/تفريغ وعطلة تحميل/تفريغ.
   //     كل واحد «على مين»: العميل (يتضاف على سعر العميل) · المالك (يتخصم من نصيبه) · ديزل (تتحملها ديزل).
   //     المتحمّل بييجي من: input.bearers[مكوّن] أو ctx.bearers[مكوّن] أو الإعدادات (price_component_bearers) أو 'client'.
@@ -159,7 +161,7 @@ function buildPrice(input, ctx) {
   // (٨) الضرائب — نسبة
   const vatPctR = resolveComponent('vat_rate', c, i.vat_rate, (() => { try { return +((D.getSettings() || {}).vat_rate ?? 0.14); } catch (e) { return 0.14; } })());
 
-  const beforeAdmin = +(supplier + roadR.value + detR.value + clientBorne + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
+  const beforeAdmin = +(supplier + roadR.value + detR.value + exR.value + clientBorne + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
   const admin = +(beforeAdmin * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
@@ -188,6 +190,7 @@ function buildPrice(input, ctx) {
     { key: 'supplier_price', label: LABELS.supplier_price, value: +supplier.toFixed(2), source: supR.source },
     { key: 'road', label: LABELS.road, value: +roadR.value.toFixed(2), source: roadR.source },
     { key: 'detention', label: LABELS.detention, value: +detR.value.toFixed(2), source: detR.source },
+    { key: 'extras', label: LABELS.extras, value: +exR.value.toFixed(2), source: exR.source },
     ...bearerRows,
     { key: 'commission', label: LABELS.commission, value: commission, source: commPctR.source, pct: +commPctR.value },
     { key: 'insurance', label: LABELS.insurance, value: +insurance.toFixed(2), source: insR.source, mode: insMode },
@@ -221,6 +224,7 @@ function fromOperation(o, ctx) {
   return buildPrice({
     supplier_price: op.supplier_price != null ? +op.supplier_price : null,
     road: op.c_road != null ? +op.c_road : null,
+    extras: (op.c_overnight != null || op.c_div != null) ? +((+op.c_overnight || 0) + (+op.c_div || 0)).toFixed(2) : null,
     detention: op.c_det != null ? +op.c_det : null,
     // الأربع مكوّنات بمتحمّل (اتضافت على النقلة ٢٨ ديسمبر): مصاريف تحميل/تفريغ · عطلة تحميل/تفريغ
     loading_fee: op.loading_fee != null ? +op.loading_fee : null,

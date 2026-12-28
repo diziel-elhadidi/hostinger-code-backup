@@ -150,10 +150,13 @@ ok(!!ao, '(١١) نقلة المحوّل اتحسبت');
 if (ao) {
   const built = CP.fromOperation(ao, {});
   ok(built.supplier_price === 48000 && built.commission === 9600, '(١١) المحوّل بياخد نفس مدخلات النقلة: مورد ٤٨٬٠٠٠ وعمولة ٩٬٦٠٠', { s: built.supplier_price, c: built.commission });
+  // بعد الربط (قرار محمد 282180975): المسار والدالة لازم يطلعوا نفس الرقم بالظبط
   const gapFare = r2(ao.client_price - built.client_price);
-  ok(gapFare === 13000, '(١١) الفرق بين سعر العميل الحالي والدالة = ١٣٬٠٠٠ (فرق النولون ١٢٬٠٠٠ + بياتات ١٬٠٠٠)', gapFare);
-  const curTotal = r2(require(path.join(ROOT, 'invoices')).linesFor(ao).subtotal + ao.c_vat_amt);
-  ok(r2(curTotal - built.total) === 14877, '(١١) فرق الإجمالي المدفوع = ١٤٬٨٧٧ (الحالي ٨٣٬٠٦٤ مقابل الدالة ٦٨٬١٨٧)', { cur: curTotal, fn: built.total });
+  ok(gapFare === 0, '(١١) بعد الربط: سعر العميل من compute = سعر العميل من الدالة (فرق صفر)', gapFare);
+  ok(ao.client_price_source === 'clientprice', '(١١) مصدر سعر العميل مسجّل على النقلة = clientprice', ao.client_price_source);
+  const invL = require(path.join(ROOT, 'invoices')).linesFor(ao);
+  ok(r2(invL.subtotal) === r2(built.invoice_before_vat), '(١١) فاتورة العميل = فاتورة الدالة قبل الضريبة', { inv: invL.subtotal, fn: built.invoice_before_vat });
+  ok(r2(ao.c_vat_amt) === r2(built.vat), '(١١) الضريبة على النقلة = ضريبة الدالة', { op: ao.c_vat_amt, fn: built.vat });
 }
 
 // ---------------------------------------------------------------------------
@@ -206,6 +209,20 @@ ok(/price_component_bearers: Object\.fromEntries/.test(appSrc), '(١٣) شاشة
 const srvSrc2 = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 const blk = srvSrc2.slice(srvSrc2.indexOf("if ('price_component_bearers' in b)"), srvSrc2.indexOf("if ('price_component_bearers' in b)") + 400);
 ok(/isOwner\(u\)/.test(blk) && /forbid\(/.test(blk), '(١٣) تغيير الافتراضي محروس للمالك فقط', blk.slice(0, 70));
+
+// ---------------------------------------------------------------------------
+// ١٤) نقلة قديمة من غير سعر مورد: الرقم القديم بالحرف (c_rate fallback)
+// ---------------------------------------------------------------------------
+const OLDFARE = 'CP-OLD-FARE';
+try { D.db.prepare('INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,tons,c_cur,calc,qty_plan,c_overnight,c_road,commission_pct,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,0)').run(OLDFARE, 'تم التسليم', '2026-12-20', 2000, 30, 'جنيه', 'بالطن', 30, 1000, 500, 0.20); } catch (e) { console.log('  (إدخال النقلة القديمة: ' + e.message + ')'); }
+try { D.bump(); } catch (e) { /* لا */ }
+const C5 = require(path.join(ROOT, 'compute')).computeAll(); const fo = C5.maps.ops.get(OLDFARE);
+ok(!!fo, '(١٤) نقلة من غير سعر مورد اتحسبت');
+if (fo) {
+  const oldFormula = r2(30 * 2000 + 1000 + 0 + 500 + r2(30 * 2000 * 0.20));
+  ok(fo.client_price_source === 'c_rate_fallback', '(١٤) المصدر مسجّل fallback (مفيش مكوّنات)', fo.client_price_source);
+  ok(r2(fo.client_price) === oldFormula, '(١٤) سعر العميل = المعادلة القديمة بالحرف (نولون العميل + بياتات + طريق + عمولة)', { got: fo.client_price, old: oldFormula });
+}
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
 fs.rmSync(DIR, { recursive: true, force: true });
