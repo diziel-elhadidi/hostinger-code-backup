@@ -34,8 +34,42 @@ const GENERAL = ['عام', 'general'];
 const TON_UNIT = ['طن', 'بالوزن (طن)', 'ton', 'tons'];
 const PENDING_POA = ['مستني توكيل', 'بانتظار توكيل', 'مستنى توكيل'];
 
+
+// ---------- GATES: دالة التحويل الواحدة (بند 179 وما بعده) ----------
+// الورقة بتطلب **دالة تحويل واحدة** في الملف ده: تستقبل المفتاح اللاتيني أو النص العربي القديم
+// أو الإنجليزي، وترجّع { key, known }. أي حالة مش معروفة = known:false، والبوابات بتفشل مغلق.
+const KEY_ALIASES = {
+  draft: ['draft', 'مسودة'],
+  submitted: ['submitted', 'مرسل', 'مُرسل', 'مقدم', 'جديد'],
+  under_review: ['under_review', 'قيد المراجعة', 'تحت المراجعة', 'مراجعة'],
+  priced: ['priced', 'مسعر', 'مُسعّر', 'تم التسعير', 'متسعر', 'متسعّر'],
+  approved: ['approved', 'معتمد', 'موافق', 'موافقة', 'تم الاعتماد', 'تمت الموافقة', 'تم الاتفاق'],
+  assigned: ['assigned', 'مسند', 'مُسند', 'تم الإسناد', 'رحلة مسندة'],
+  in_progress: ['in_progress', 'جاري التنفيذ', 'قيد التنفيذ', 'شغالة', 'شغال'],
+  loaded: ['loaded', 'تم التحميل', 'محمل', 'محملة'],
+  on_way: ['on_way', 'في الطريق', 'بدأ التحرك', 'تحرك'],
+  delivered: ['delivered', 'تم التسليم', 'مسلمة', 'مسلّمة', 'تم التسليم للعميل'],
+  closed: ['closed', 'مقفلة مالياً', 'مقفولة مالياً', 'مقفول', 'مغلقة', 'منتهية'],
+  cancelled: ['cancelled', 'canceled', 'ملغاة', 'ملغي', 'ملغى', 'ملغيه', 'ملغات', 'void', 'باطلة'],
+  rejected: ['rejected', 'مرفوض', 'مرفوضة'],
+  open: ['open', 'مفتوحة', 'مفتوح'],
+  pending: ['pending', 'معلق', 'معلقة', 'في الانتظار', 'بانتظار الموافقة'],
+};
+const KEY_LOOKUP = (() => {
+  const m = new Map();
+  for (const k of Object.keys(KEY_ALIASES)) for (const a of KEY_ALIASES[k]) { const n = norm(a); if (n && !m.has(n)) m.set(n, k); }
+  return m;
+})();
+function resolveStatusKey(raw) {
+  const n = norm(raw);
+  if (!n) return { key: null, known: false, raw: String(raw == null ? '' : raw) };
+  const k = KEY_LOOKUP.get(n) || null;
+  return { key: k, known: !!k, raw: String(raw == null ? '' : raw) };
+}
+const keyOf = (raw) => resolveStatusKey(raw).key;
+
 module.exports = {
-  norm, oneOf,
+  norm, oneOf, resolveStatusKey, keyOf, KEY_ALIASES,
   isCanceled: (v) => oneOf(v, CANCELED),
   isInactive: (v) => oneOf(v, INACTIVE),
   isApproved: (v) => oneOf(v, APPROVED),

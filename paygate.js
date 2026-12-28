@@ -8,6 +8,7 @@
 // الاستثناء: مسؤول مالي (scope.moneyBoss) + سبب مكتوب ٥ حروف على الأقل، وبيتسجل في audit باسمه.
 const D = require('./db');
 const { ST } = require('./statuses');   // GATES-KEYED-ON-FREE-TEXT: قيم البوابات من مصدر واحد
+const SK = require('./statuskeys');     // GATES-179: دالة التحويل الواحدة للحالة
 const K = require('./compute');
 const PS = require('./paysched');
 
@@ -52,11 +53,15 @@ function paidFor(comp, opCode) {
   const cur = K.curOf(o.c_cur);
   let rows = [];
   try {
+    // GATES-179: كان الشرط كله نص عربي جوه SQL (`type='تحصيل من عميل' … review='معتمد'`).
+    // الاستعلام بقى يرجّع الحالة الخام، والقرار في JS بمفتاح حالة واحد (resolveStatusKey).
     rows = D.db.prepare(
-      "SELECT operation, offer, net, currency FROM ledger" +
-      " WHERE type='" + ST.LEDGER_CLIENT_COLLECT + "' AND COALESCE(void,'')<>'" + ST.YES + "' AND COALESCE(review,'')='" + ST.APPROVED + "'" +
-      " AND (operation=? OR (offer=? AND COALESCE(operation,'')=''))"
+      'SELECT operation, offer, net, currency, type, review, void FROM ledger' +
+      ' WHERE (operation=? OR (offer=? AND COALESCE(operation,\'\')=\'\'))'
     ).all(opCode, o.offer || '');
+    rows = rows.filter((r) => String(r.type || '') === String(ST.LEDGER_CLIENT_COLLECT)
+      && String(r.void || '').trim() !== String(ST.YES)
+      && SK.resolveStatusKey(r.review).key === 'approved');
   } catch (e) { require('./gatefail').throwGate('paygate.paidFor', e, { op: String(opCode || '') }); }   // كان rows = []: «مفيش مستحقات» = البوابة تعدي
   let own = 0, offerLevel = 0;
   for (const r of rows) {
@@ -101,12 +106,44 @@ function check(opCode, comp) {
   const paid = paidFor(comp, opCode);
   const req = required(comp, opCode);
   const missing = r2(Math.max(0, req - paid.collected));
+  // GATES-179: قرار التحصيل بعد التسليم بيتحسب هنا كمان بنفس الدالة الواحدة (تقارير الأوبس).
+  const collection = clientCollectionDue(o, { collected: paid.collected });
   return {
     ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur),
     required: req, collected: paid.collected, missing,
     own: paid.own, offer_share: paid.share, base,
-    pcts: PS.pcts(),
+    pcts: PS.pcts(), collection: collection,
   };
+}
+
+// ---------- GATES-179: متى يصبح مستحق العميل قابلًا للتحصيل ----------
+// دالة نقية واحدة: تاخد الرحلة والمدفوعات، وترجّع قرارًا واحدًا (مسموح/مرفوض) مع المبلغ المستحق
+// وكود السبب. مفيش مقارنة نص عربي هنا — كلها على مفتاح الحالة من resolveStatusKey.
+// أي حالة مش معروفة = ممنوع (فشل مغلق)، وكود UNKNOWN_STATUS.
+const DUE_MSG = {
+  DUE: { ar: 'المستحق بعد التسليم', en: 'Due after delivery' },
+  NOTHING_DUE: { ar: 'مفيش مستحق على الرحلة', en: 'Nothing is due on this trip' },
+  COLLECT_NOT_DELIVERED: { ar: 'المستحق بعد التسليم', en: 'Due after delivery' },
+  NO_COLLECTION_CANCELLED: { ar: 'الرحلة ملغاة — مفيش تحصيل', en: 'The trip is cancelled — nothing to collect' },
+  CLOSED_BUT_DUE: { ar: 'الرحلة مقفولة ماليًا وفيها مستحق — المالية تراجعها', en: 'The trip is financially closed with an amount still due — finance will review it' },
+  UNKNOWN_STATUS: { ar: 'حالة الرحلة غير معروفة — التحصيل موقوف للمراجعة', en: 'The trip status is unknown — collection is on hold for review' },
+};
+function clientCollectionDue(op, payments) {
+  const o = op || {};
+  const k = SK.resolveStatusKey(o.status);
+  const paidRaw = payments == null ? 0 : (payments.collected != null ? payments.collected : (payments.paid != null ? payments.paid : payments));
+  const paid = num(paidRaw);
+  const amountRaw = (o.client_price != null && num(o.client_price) !== 0) ? o.client_price : o.cinv;
+  const amount = num(amountRaw);
+  const base = { op: o.code || null, key: k.key, known: k.known, amount: r2(amount), paid: r2(paid) };
+  const no = (code, extra) => Object.assign(base, { ok: false, due: 0, code: code, message_ar: DUE_MSG[code].ar, message_en: DUE_MSG[code].en }, extra || {});
+  if (!k.known) return no('UNKNOWN_STATUS');
+  if (k.key === 'cancelled' || k.key === 'void') return no('NO_COLLECTION_CANCELLED');
+  if (k.key !== 'delivered' && k.key !== 'closed') return no('COLLECT_NOT_DELIVERED');
+  const due = r2(Math.max(0, amount - paid));
+  if (!(due > 0.009)) return no('NOTHING_DUE');
+  if (k.key === 'closed') return no('CLOSED_BUT_DUE', { due: due });
+  return Object.assign(base, { ok: true, due: due, code: 'DUE', message_ar: DUE_MSG.DUE.ar, message_en: DUE_MSG.DUE.en });
 }
 
 // الحارس اللي بيتنادى من مسارات الكتابة. بيرمي خطأ 400 في وضع block.
@@ -269,4 +306,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { mode, moveMode, check, checkMove, guard, guardMove, paidFor, required, requiredMove, status, route, MODES, KEY, MOVE_KEY, DEF_MODE };
+module.exports = { mode, moveMode, check, checkMove, guard, guardMove, paidFor, required, requiredMove, clientCollectionDue, status, route, MODES, KEY, MOVE_KEY, DEF_MODE };
