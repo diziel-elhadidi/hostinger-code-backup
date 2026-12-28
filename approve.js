@@ -193,7 +193,12 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (e === 'offers' && p[3] === 'approve' && !partial && r.status === 'تم الاتفاق' && !r.exec_code && r.client) patch.exec_code = D.reserveExecCode(String(r.date || '').slice(0, 4) || undefined);
     D.tx(() => { D.update(e, r.code, patch, u.username); D.audit(u.username, partial ? 'approval_partial' : 'approval_' + p[3], e, r.code, p[3] === 'reject' ? { note: patch.approval_note } : null); });
     if (e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) { try { require('./notify').opDual(r, partial ? 'partial' : p[3] === 'approve' ? 'done' : 'rejected', u, patch.approval_note); } catch (e2) { require('./notifyfail').record({ module: 'approve.opDual', ref: String(r.code || '') }, e2); } }
-    if (e === 'operations' && p[3] === 'approve') { try { require('./track').ensureLink(r.code, u.username); } catch {} }
+    if (e === 'operations' && p[3] === 'approve') { try { require('./track').ensureLink(r.code, u.username); } catch {}
+      // UJ-TRACK-PUB (٢٨ ديسمبر، قرار main): رقم التتبع بيتولد وقت القبول مش وقت أول فتح لينك —
+      // عشان النقلة المقبولة ما تطبعش مستند ورقم التتبع فاضي. الفشل بيتسجل ومابيوقعش القبول،
+      // واللينك يفضل يولّد بعدين زي الأول (توليد كسول).
+      try { require('./pubtrack').ensureTrackNo(r.code); }
+      catch (e2) { try { require('./notifyfail').record({ module: 'approve.track_no', ref: String(r.code || '') }, e2); } catch (_) {} } }
     // من أرسل الطلب من تطبيقه (عميل أو مورد) يصله قرار الشركة
     // التوسعة: قرار الشاحنة/السائق يوصل للمورد مهما كان مصدر التسجيل
     if (['offers', 'trucks', 'drivers'].includes(e) && (r.source === 'تطبيق' || e !== 'offers')) { const NT = require('./notify'); const ok = p[3] === 'approve';   const pc = e === 'offers' ? r.client : (r.supplier || r.owner1 || '');   // UJ-OWNER-04: عربية المالك مالها supplier — الإشعار بيروح للمالك (owner1) const what = e === 'offers' ? `طلب النقل ${r.from_place || ''} ← ${r.to_place || ''}` : e === 'trucks' ? `الشاحنة ${r.head_plate || ''}` : `السائق ${r.name || ''}`;
