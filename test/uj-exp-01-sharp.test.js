@@ -15,6 +15,8 @@ H.seedCustody(D, s);
 CF.recordDriverAck(s.op, { name: 'سواق تجربة', by_user: 'driver1' });
 
 setS('custody_client_ack_mode', 'both');
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد: الإقرار الإلكتروني هو الأساس): الورقي بقى بطلب مسجّل من العميل.
+CF.requestPaper(s.op, { requested_by: 'مسؤول العميل', source: 'portal' });
 const paper = CF.recordClientAck(s.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول العميل', doc_no: 'DOC-S1', by_user: 'ops1' });
 t.ok('إقرار العميل الورقي اتسجل برقم مستنده', paper.mode === 'paper' && paper.doc_no === 'DOC-S1', JSON.stringify(paper));
 t.ok('البوابة مفتوحة وقت الإعداد «الاتنين»', CF.gate(s.op).ok === true, JSON.stringify(CF.gate(s.op).blocked));
@@ -26,8 +28,12 @@ t.ok('شرط إقرار العميل لسه متحقق بعد رجوع الإع�
 t.ok('البوابة لسه مفتوحة — النقلة ماتتقفلش على إقرار اتسجل', g.ok === true, JSON.stringify(g.blocked));
 t.ok('«إقرار العميل» مش في قايمة المانع', !(g.blocked || []).some((x) => /إقرار العميل/.test(String(x))), JSON.stringify(g.blocked));
 
+// (بديل الفحص القديم «الإعداد بيحكم التسجيل الجديد»: الحاكم بقى طلب العميل، مش مفتاح الإعداد)
+const paper2 = CF.recordClientAck(s.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول تاني', doc_no: 'DOC-S2', by_user: 'ops1' });
+t.ok('ورقي جديد بطلب مسجّل: بيتسجل ويبدل اللي قبله (مش مرفوض)', !!paper2 && paper2.mode === 'paper' && paper2.doc_no === 'DOC-S2', JSON.stringify(paper2 && paper2.doc_no));
+const s2n = H.seed(D); H.seedCustody(D, s2n); CF.recordDriverAck(s2n.op, { name: 'سواق تجربة', by_user: 'driver1' });
 let threw = null;
-try { CF.recordClientAck(s.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول تاني', doc_no: 'DOC-S2', by_user: 'ops1' }); } catch (e) { threw = e; }
-t.ok('الإعداد بيحكم التسجيل الجديد (ورقي جديد مرفوض في وضع إلكتروني)', !!threw && /ورقي/.test(threw.message), threw && threw.message);
+try { CF.recordClientAck(s2n.op, { mode: 'paper', signer_kind: 'client', signer_name: 'مسؤول تاني', doc_no: 'DOC-S3', by_user: 'ops1' }); } catch (e) { threw = e; }
+t.ok('ورقي من غير طلب العميل: مرفوض', !!threw && /ورقي/.test(threw.message), threw && threw.message);
 
 t.done();

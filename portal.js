@@ -3576,7 +3576,11 @@ async function route(ctx) {
     }
     if (p[1] === 'dues' && !p[2]) {   // 2026-12-07: مستحقات العميل للدفع أونلاين
       const xd = context(u); if (!xd) throw noParty(); if (xd.kind !== 'client') throw forbid('الدفع أونلاين للعملاء فقط'); if (!xd.perms.accounts) throw forbid('المستحقات محتاجة صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.');
-      return send(res, 200, { enabled: clientPayEnabled(), dues: clientDuesFor(xd.p.code) }), true;
+      // CLIENT-APP-PAY-START (2680) — سطر التوصيل: ملخّص المستحقات من clientdues.js (موديول وكيل تاني).
+      // محمي: لو الموديول لسه ماوصلش في دفعة الدمج، /api/portal/dues يفضل شغال وdues_summary بترجع null.
+      const _dues = clientDuesFor(xd.p.code);
+      let _ds = null; try { _ds = require('./clientdues').summary(_dues); } catch (e) { _ds = null; }
+      return send(res, 200, { enabled: clientPayEnabled(), dues: _dues, dues_summary: _ds }), true;
     }
     if (p[1] === 'pay-method' && !p[2]) {   // 2026-12-06: طرق الدفع المتاحة + اختيار العميل المحفوظ
       const x = context(u); if (!x) throw nf();
