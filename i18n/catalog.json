@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 93879,
+   "ui": 94000,
    "enum": 1
   },
   "counts": {
-   "total": 19571,
+   "total": 19691,
    "error": 2185,
-   "ui": 17102,
+   "ui": 17222,
    "enum": 148
   }
  },
@@ -98046,6 +98046,606 @@
   "ui.93878": {
    "ar": "المكان ${code} غير مسجل في الأماكن",
    "en": "The place ${code} is not registered in places",
+   "src": "ui"
+  },
+  "ui.93880": {
+   "ar": "المكان غير مسجَّل في الأماكن",
+   "en": "The place is not registered in places",
+   "src": "ui"
+  },
+  "ui.93881": {
+   "ar": "المكان في الكود",
+   "en": "The place in the code",
+   "src": "ui"
+  },
+  "ui.93882": {
+   "ar": "المكان مفيهوش مستندات مسجلة — كلّم المكتب",
+   "en": "The place has no registered documents — contact the office",
+   "src": "ui"
+  },
+  "ui.93883": {
+   "ar": "المكتمل ${done} من ${tot}",
+   "en": "Completed ${done} of ${tot}",
+   "src": "ui"
+  },
+  "ui.93884": {
+   "ar": "الملاحظات تقول إنها ليست فرصة (رقم خطأ أو غير محتاجين نقل): اقفلها (مفقودة)",
+   "en": "The notes say it is not an opportunity (wrong number or they do not need transport): close it (lost)",
+   "src": "ui"
+  },
+  "ui.93885": {
+   "ar": "الملاك — مركز المتابعة · ديزل",
+   "en": "Owners — the follow-up centre · Diziel",
+   "src": "ui"
+  },
+  "ui.93886": {
+   "ar": "الملاك تحت وكالتك (${list.length})",
+   "en": "Owners under your agency (${list.length})",
+   "src": "ui"
+  },
+  "ui.93887": {
+   "ar": "الملف PDF من غير طبقة نص — اضغط «اقرأ المستند» لقراءته بالصور.",
+   "en": "The PDF has no text layer — press «read the document» to read it as images.",
+   "src": "ui"
+  },
+  "ui.93888": {
+   "ar": "الملف لازم يكون صورة (JPG أو PNG)",
+   "en": "The file must be an image (JPG or PNG)",
+   "src": "ui"
+  },
+  "ui.93889": {
+   "ar": "الملف ليس JSON صحيحًا",
+   "en": "The file is not valid JSON",
+   "src": "ui"
+  },
+  "ui.93890": {
+   "ar": "الملف مش موجود.",
+   "en": "The file does not exist.",
+   "src": "ui"
+  },
+  "ui.93891": {
+   "ar": "الملف مش نسخة ديزل (.dzbk).",
+   "en": "The file is not a Diziel backup (.dzbk).",
+   "src": "ui"
+  },
+  "ui.93892": {
+   "ar": "المنافس الفايز",
+   "en": "The winning competitor",
+   "src": "ui"
+  },
+  "ui.93893": {
+   "ar": "المناقصة اتحولت لعقد — البنود مقفولة",
+   "en": "The tender was converted into a contract — the items are locked",
+   "src": "ui"
+  },
+  "ui.93894": {
+   "ar": "المناقصة اتحولت لعقد — بنود التسعير مقفولة. عدّل على الطلبات نفسها.",
+   "en": "The tender was converted into a contract — the pricing items are locked. Edit the requests themselves.",
+   "src": "ui"
+  },
+  "ui.93895": {
+   "ar": "المهمة ناقصة",
+   "en": "The task is incomplete",
+   "src": "ui"
+  },
+  "ui.93896": {
+   "ar": "الموافقة اتأكدت بالكود. توقيع الاتفاق نفسه بيتم في مساره المخصص.",
+   "en": "The approval was confirmed by the code. Signing the agreement itself happens in its own path.",
+   "src": "ui"
+  },
+  "ui.93897": {
+   "ar": "المورد (ج.م)",
+   "en": "The supplier (EGP)",
+   "src": "ui"
+  },
+  "ui.93898": {
+   "ar": "المورد أكّد عرضك",
+   "en": "The supplier confirmed your offer",
+   "src": "ui"
+  },
+  "ui.93899": {
+   "ar": "الموضوع والجهة وآخر ميعاد إجباريين",
+   "en": "The subject, the party and the deadline are mandatory",
+   "src": "ui"
+  },
+  "ui.93900": {
+   "ar": "الموظف مش مربوط بحساب — اربطه الأول (account) قبل ما تعيّنه مسؤول موارد بشرية",
+   "en": "The employee is not linked to an account — link them first (account) before appointing them as HR officer",
+   "src": "ui"
+  },
+  "ui.93901": {
+   "ar": "الموظفين المعيّنين: ${d.assign.length}",
+   "en": "Appointed employees: ${d.assign.length}",
+   "src": "ui"
+  },
+  "ui.93902": {
+   "ar": "الناقل ${code} غير موجود في سجل السائقين",
+   "en": "Carrier ${code} does not exist in the drivers register",
+   "src": "ui"
+  },
+  "ui.93903": {
+   "ar": "النتيجة (${pc(p.pct)} من الإيراد)",
+   "en": "The result (${pc(p.pct)} of revenue)",
+   "src": "ui"
+  },
+  "ui.93904": {
+   "ar": "النزول لآخر رسالة",
+   "en": "Jump to the last message",
+   "src": "ui"
+  },
+  "ui.93905": {
+   "ar": "النسبة المقترحة",
+   "en": "The proposed percentage",
+   "src": "ui"
+  },
+  "ui.93906": {
+   "ar": "النسخ مش متاح — حدد النص وانسخه",
+   "en": "Copying is not available — select the text and copy it",
+   "src": "ui"
+  },
+  "ui.93907": {
+   "ar": "النسخ واقف: آخر نسخة من ${bk.hours_since ?? '؟'} ساعة",
+   "en": "Copying is stopped: the last copy was ${bk.hours_since ?? '?'} hours ago",
+   "src": "ui"
+  },
+  "ui.93908": {
+   "ar": "النسخة من غير كلمة سر ممنوعة. اكتب كلمة سر قوية (12 حرف على الأقل).",
+   "en": "A backup without a password is not allowed. Enter a strong password (at least 12 characters).",
+   "src": "ui"
+  },
+  "ui.93909": {
+   "ar": "النص (المتغيرات: {name} {company} {me} {phone})",
+   "en": "The text (variables: {name} {company} {me} {phone})",
+   "src": "ui"
+  },
+  "ui.93910": {
+   "ar": "النص أو وصف الإجراء",
+   "en": "The text or the description of the action",
+   "src": "ui"
+  },
+  "ui.93911": {
+   "ar": "النظام الداخلي (dashboard.diziel.app)",
+   "en": "The internal system (dashboard.diziel.app)",
+   "src": "ui"
+  },
+  "ui.93912": {
+   "ar": "النظام بيجهّز التجديد وينبّه في وقته — والتأكيد بيد بشرية، مفيش دفع تلقائي",
+   "en": "The system prepares the renewal and alerts in time — confirmation is human, with no automatic payment",
+   "src": "ui"
+  },
+  "ui.93913": {
+   "ar": "النظام في وضع الإغلاق الطارئ حالياً. الدخول متوقف مؤقتاً، تواصل مع الإدارة.",
+   "en": "The system is in emergency lockdown right now. Sign-in is suspended temporarily, contact management.",
+   "src": "ui"
+  },
+  "ui.93914": {
+   "ar": "النظام في وضع الإغلاق الطارئ: الكتابة متوقفة مؤقتاً (القراءة بس متاحة).",
+   "en": "The system is in emergency lockdown: writing is suspended temporarily (read only).",
+   "src": "ui"
+  },
+  "ui.93915": {
+   "ar": "النقل البري الدولي من مصر للسعودية وليبيا والسودان | ${brandT()}",
+   "en": "International road transport from Egypt to Saudi Arabia, Libya and Sudan | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.93916": {
+   "ar": "النقل البري للبضائع بين محافظات مصر — خطوط وأسعار | ${brandT()}",
+   "en": "Road cargo transport between Egypt's governorates — routes and prices | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.93917": {
+   "ar": "النقل البري للبضائع من مصر ${c.to} | ${brandT()}",
+   "en": "Road cargo transport from Egypt ${c.to} | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.93918": {
+   "ar": "النقل الثقيل في مصر — تريلات وشاحنات لكل الحمولات | ${brandT()}",
+   "en": "Heavy transport in Egypt — trailers and trucks for every load | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.93919": {
+   "ar": "النقل الثقيل في مصر — ديزل",
+   "en": "Heavy transport in Egypt — Diziel",
+   "src": "ui"
+  },
+  "ui.93920": {
+   "ar": "النقل الثقيل: لوبد وقلاب وصهريج — والحد القانوني قبل التحميل",
+   "en": "Heavy transport: lowbed, tipper and tanker — and the legal limit before loading",
+   "src": "ui"
+  },
+  "ui.93921": {
+   "ar": "النقل الدولي — ديزل",
+   "en": "International transport — Diziel",
+   "src": "ui"
+  },
+  "ui.93922": {
+   "ar": "النقل الدولي: الدولة والمنفذ والمستندات في عرض واحد",
+   "en": "International transport: the country, the crossing and the documents in one offer",
+   "src": "ui"
+  },
+  "ui.93923": {
+   "ar": "النقلات المنفذة",
+   "en": "Executed trips",
+   "src": "ui"
+  },
+  "ui.93924": {
+   "ar": "النقلة ${code}: اتقفلت تسويتها. راجع كشف حسابك للتفاصيل.",
+   "en": "Trip ${code}: its settlement was closed. Check your statement for the details.",
+   "src": "ui"
+  },
+  "ui.93925": {
+   "ar": "النقلة ${existing.code} ما زالت تنتظر اعتماد الإدارة، ولن تتحرك قبله.",
+   "en": "Trip ${existing.code} is still awaiting management approval and will not move before it.",
+   "src": "ui"
+  },
+  "ui.93926": {
+   "ar": "النقلة ${o.code} تابعة لأمر الشغل ${o.offer || '—'} وليس ${full.offer}",
+   "en": "Trip ${o.code} belongs to work order ${o.offer || '—'} and not ${full.offer}",
+   "src": "ui"
+  },
+  "ui.93927": {
+   "ar": "النقلة ${o.code} لا تزال في انتظار موافقة الإدارة",
+   "en": "Trip ${o.code} is still awaiting management approval",
+   "src": "ui"
+  },
+  "ui.93928": {
+   "ar": "النقلة ${o.code} ما زالت تنتظر موافقة الإدارة",
+   "en": "Trip ${o.code} is still awaiting management approval",
+   "src": "ui"
+  },
+  "ui.93929": {
+   "ar": "النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.",
+   "en": "Trip ${o.code} is financially closed. Accounts open it first if there is a correction.",
+   "src": "ui"
+  },
+  "ui.93930": {
+   "ar": "النقلة ${o.code} ملغاة",
+   "en": "Trip ${o.code} is cancelled",
+   "src": "ui"
+  },
+  "ui.93931": {
+   "ar": "النقلة ${o.code}: ${note.slice(0, 120)}",
+   "en": "Trip ${o.code}: ${note.slice(0, 120)}",
+   "src": "ui"
+  },
+  "ui.93932": {
+   "ar": "النقلة ${o.code}: ${reason.slice(0, 160)}",
+   "en": "Trip ${o.code}: ${reason.slice(0, 160)}",
+   "src": "ui"
+  },
+  "ui.93933": {
+   "ar": "النقلة ${o.code}: ${String(o.stage_review_reason || '').slice(0, 160)}",
+   "en": "Trip ${o.code}: ${String(o.stage_review_reason || '').slice(0, 160)}",
+   "src": "ui"
+  },
+  "ui.93934": {
+   "ar": "النقلة ${o.code}: التحميل ${lw} طن، التفريغ ${uw} طن (عجز ${diff} طن).",
+   "en": "Trip ${o.code}: loaded ${lw} tons, unloaded ${uw} tons (shortfall ${diff} tons).",
+   "src": "ui"
+  },
+  "ui.93935": {
+   "ar": "النقلة اتسندت",
+   "en": "The trip was assigned",
+   "src": "ui"
+  },
+  "ui.93936": {
+   "ar": "النقلة اتسوّت ماليًا — اعكس التسوية الأول من شاشة الحسابات.",
+   "en": "The trip is financially settled — reverse the settlement first from the accounts screen.",
+   "src": "ui"
+  },
+  "ui.93937": {
+   "ar": "النقلة ليس لها مالك سيارة مسجل — لا يوجد حساب معتمد للصرف.",
+   "en": "The trip has no registered vehicle owner — there is no approved account to pay from.",
+   "src": "ui"
+  },
+  "ui.93938": {
+   "ar": "النقلة ملغاة أو غير معتمدة من الإدارة بعد",
+   "en": "The trip is cancelled or not approved by management yet",
+   "src": "ui"
+  },
+  "ui.93939": {
+   "ar": "النهاردة ${dmy(x.today)} — العدد ${L.length}",
+   "en": "Today ${dmy(x.today)} — count ${L.length}",
+   "src": "ui"
+  },
+  "ui.93940": {
+   "ar": "النوع: ${r.det_kind_eff}${r.det_kind_src ? ' (' + r.det_kind_src + ')' : ''}",
+   "en": "Type: ${r.det_kind_eff}${r.det_kind_src ? ' (' + r.det_kind_src + ')' : ''}",
+   "src": "ui"
+  },
+  "ui.93941": {
+   "ar": "الهدف لازم يكون صفر أو أكتر",
+   "en": "The target must be zero or more",
+   "src": "ui"
+  },
+  "ui.93942": {
+   "ar": "الواقعة مسجلة على النقلة",
+   "en": "The incident is recorded on the trip",
+   "src": "ui"
+  },
+  "ui.93943": {
+   "ar": "الوثيقة الجديدة",
+   "en": "The new document",
+   "src": "ui"
+  },
+  "ui.93944": {
+   "ar": "الوثيقة القديمة",
+   "en": "The old document",
+   "src": "ui"
+  },
+  "ui.93945": {
+   "ar": "الوحدة (كود)",
+   "en": "The unit (code)",
+   "src": "ui"
+  },
+  "ui.93946": {
+   "ar": "الوزن ${r2(tons)} طن أكبر من حمولة ${_tLabel || 'العربية'} (${r2(cap)} طن)",
+   "en": "The weight ${r2(tons)} tons is greater than the capacity of ${_tLabel || 'the vehicle'} (${r2(cap)} tons)",
+   "src": "ui"
+  },
+  "ui.93947": {
+   "ar": "الوزن أو الحجم: طن، أو متر مكعب، أو عدد",
+   "en": "Weight or volume: tons, cubic metres, or count",
+   "src": "ui"
+  },
+  "ui.93948": {
+   "ar": "الوزن أو الكمية",
+   "en": "The weight or the quantity",
+   "src": "ui"
+  },
+  "ui.93949": {
+   "ar": "الوزن الأساسي ${pcMoney(t.base_tons)} طن. الحمولة الأقل بتتحاسب كرحلة كاملة.",
+   "en": "The base weight ${pcMoney(t.base_tons)} tons. A smaller load is charged as a full trip.",
+   "src": "ui"
+  },
+  "ui.93950": {
+   "ar": "الوزن الفارغ للعربية بيتسجل عشان الحساب يطلع صح",
+   "en": "The vehicle's empty weight is recorded so the calculation comes out right",
+   "src": "ui"
+  },
+  "ui.93951": {
+   "ar": "الوزن الفعلي والتغليف",
+   "en": "The actual weight and the packaging",
+   "src": "ui"
+  },
+  "ui.93952": {
+   "ar": "الوزن الفعلي ومكان التفريغ",
+   "en": "The actual weight and the unloading place",
+   "src": "ui"
+  },
+  "ui.93953": {
+   "ar": "الوزن على المحاور وطريقة التحميل",
+   "en": "The axle weight and the loading method",
+   "src": "ui"
+  },
+  "ui.93954": {
+   "ar": "الوزن محسوب تلقائي: ${n} × ${uw} طن = ${calc} طن",
+   "en": "The weight is calculated automatically: ${n} × ${uw} tons = ${calc} tons",
+   "src": "ui"
+  },
+  "ui.93955": {
+   "ar": "الوزن والمستند",
+   "en": "The weight and the document",
+   "src": "ui"
+  },
+  "ui.93956": {
+   "ar": "الوقت المتبقي",
+   "en": "The time remaining",
+   "src": "ui"
+  },
+  "ui.93957": {
+   "ar": "الوكلاء بيترفعوا مقفولين. أول تشغيل بيبقى قرارك: اضغط شغّل الوكيل على اللي تحبه.",
+   "en": "Agents are imported switched off. The first activation is your decision: press activate on the ones you want.",
+   "src": "ui"
+  },
+  "ui.93958": {
+   "ar": "الوكلاء والملاك",
+   "en": "Agents and owners",
+   "src": "ui"
+  },
+  "ui.93959": {
+   "ar": "الوكيل (اختياري)",
+   "en": "The agent (optional)",
+   "src": "ui"
+  },
+  "ui.93960": {
+   "ar": "الوكيل ${action === 'accept' ? 'أكّد إدارة' : 'رفض إدارة'} العربية ${r.truck}.",
+   "en": "The agent ${action === 'accept' ? 'confirmed the management of' : 'rejected the management of'} vehicle ${r.truck}.",
+   "src": "ui"
+  },
+  "ui.93961": {
+   "ar": "الوكيل الجديد غير مربوط بحسابك. أرسل له دعوة وانتظر القبول أولًا.",
+   "en": "The new agent is not linked to your account. Send them an invitation and wait for acceptance first.",
+   "src": "ui"
+  },
+  "ui.93962": {
+   "ar": "الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.",
+   "en": "The agent requests on their own terms: their commission on executed trips, with no credit on their request.",
+   "src": "ui"
+  },
+  "ui.93963": {
+   "ar": "املأها فقط إن لم يكن الجسم في القائمة (الجسم = أخرى).",
+   "en": "Fill this only if the body is not in the list (body = other).",
+   "src": "ui"
+  },
+  "ui.93964": {
+   "ar": "انت مسجّل دخول من ${open.day}. سجّل خروج الأول.",
+   "en": "You are signed in from ${open.day}. Sign out first.",
+   "src": "ui"
+  },
+  "ui.93965": {
+   "ar": "انتظار، وعطلة، وتصاريح، ورسوم طريق — كل واحدة بند لوحده",
+   "en": "Waiting, idle time, permits and road fees — each one is its own item",
+   "src": "ui"
+  },
+  "ui.93966": {
+   "ar": "انتقال غير مسموح من (${from}) إلى (${to})",
+   "en": "A transition from (${from}) to (${to}) is not allowed",
+   "src": "ui"
+  },
+  "ui.93967": {
+   "ar": "انتهاء العقود",
+   "en": "Contract expiries",
+   "src": "ui"
+  },
+  "ui.93968": {
+   "ar": "انتهاء العقود — ديزل",
+   "en": "Contract expiries — Diziel",
+   "src": "ui"
+  },
+  "ui.93969": {
+   "ar": "انتهت صلاحية الاسترجاع. اطلب رابطًا جديدًا.",
+   "en": "The recovery expired. Request a new link.",
+   "src": "ui"
+  },
+  "ui.93970": {
+   "ar": "انتهى ميعاد تأكيد العرض",
+   "en": "The offer confirmation deadline passed",
+   "src": "ui"
+  },
+  "ui.93971": {
+   "ar": "انسخ الكابشن",
+   "en": "Copy the caption",
+   "src": "ui"
+  },
+  "ui.93972": {
+   "ar": "انسخ المسودة",
+   "en": "Copy the draft",
+   "src": "ui"
+  },
+  "ui.93973": {
+   "ar": "انسخ نص القالب",
+   "en": "Copy the template text",
+   "src": "ui"
+  },
+  "ui.93974": {
+   "ar": "انسخ نص واتساب",
+   "en": "Copy the WhatsApp text",
+   "src": "ui"
+  },
+  "ui.93975": {
+   "ar": "انشر على القناة بنفسك وبعدين سجّل رابط المنشور هنا.",
+   "en": "Publish to the channel yourself and then record the post link here.",
+   "src": "ui"
+  },
+  "ui.93976": {
+   "ar": "انضمام مورد أو صاحب شحنة",
+   "en": "Join as a supplier or a shipper",
+   "src": "ui"
+  },
+  "ui.93977": {
+   "ar": "اوصف المشكلة: بتحصل فين؟ إمتى؟ إيه اللي بيظهر؟",
+   "en": "Describe the problem: where does it happen? When? What appears?",
+   "src": "ui"
+  },
+  "ui.93978": {
+   "ar": "باسمك. ادخل ووافق أو ارفض.",
+   "en": "In your name. Sign in and approve or reject.",
+   "src": "ui"
+  },
+  "ui.93979": {
+   "ar": "باقي ${d.days} يوم",
+   "en": "${d.days} days remaining",
+   "src": "ui"
+  },
+  "ui.93980": {
+   "ar": "بالحصص الحالية؟ السطور المعتمدة أو المصروفة ما بتتعدلش.",
+   "en": "With the current shares? Approved or paid lines cannot be changed.",
+   "src": "ui"
+  },
+  "ui.93981": {
+   "ar": "بتتاخد من النقلة لو مش متسجلة هنا. مطالبة التأمين ما تزيدش عنها.",
+   "en": "Taken from the trip if not recorded here. The insurance claim does not exceed it.",
+   "src": "ui"
+  },
+  "ui.93982": {
+   "ar": "بتتحدد مع فريق التشغيل",
+   "en": "Set with the operations team",
+   "src": "ui"
+  },
+  "ui.93983": {
+   "ar": "بتتفضل مع المستلم وقت الاستلام",
+   "en": "Paid with the consignee at collection time",
+   "src": "ui"
+  },
+  "ui.93984": {
+   "ar": "بتتقسم شرائح كيلومترات، ولكل شريحة سعرها",
+   "en": "Split into kilometre bands, and each band has its own price",
+   "src": "ui"
+  },
+  "ui.93985": {
+   "ar": "بتحميل الأقسام…",
+   "en": "Loading the sections…",
+   "src": "ui"
+  },
+  "ui.93986": {
+   "ar": "بتحميل المحادثة…",
+   "en": "Loading the conversation…",
+   "src": "ui"
+  },
+  "ui.93987": {
+   "ar": "بتختار في الطلب إذا كانت البضاعة مؤمنة أو غير مؤمنة، والاختيار بيظهر في العرض.",
+   "en": "You choose in the request whether the goods are insured or not, and the choice appears in the offer.",
+   "src": "ui"
+  },
+  "ui.93988": {
+   "ar": "بترجع موقعة بإثبات التسليم",
+   "en": "Comes back signed with the proof of delivery",
+   "src": "ui"
+  },
+  "ui.93989": {
+   "ar": "بتستنى موافقة",
+   "en": "Awaiting approval",
+   "src": "ui"
+  },
+  "ui.93990": {
+   "ar": "بتشتغلوا فين؟",
+   "en": "Where do you work?",
+   "src": "ui"
+  },
+  "ui.93991": {
+   "ar": "بتقول البضاعة والوزن والخط والميعاد، وبنراجع نوع العربية المناسب للحمولة.",
+   "en": "It states the goods, weight, route and date, and we review the right vehicle type for the load.",
+   "src": "ui"
+  },
+  "ui.93992": {
+   "ar": "بجيب الأرقام…",
+   "en": "Fetching the figures…",
+   "src": "ui"
+  },
+  "ui.93993": {
+   "ar": "بحث باسم السواق أو الموبايل",
+   "en": "Search by driver name or mobile",
+   "src": "ui"
+  },
+  "ui.93994": {
+   "ar": "بحث بالاسم أو المفتاح",
+   "en": "Search by name or key",
+   "src": "ui"
+  },
+  "ui.93995": {
+   "ar": "بحث بالكود أو الاسم…",
+   "en": "Search by code or name…",
+   "src": "ui"
+  },
+  "ui.93996": {
+   "ar": "بحث في البند أو الجهة أو الإثبات",
+   "en": "Search in the item, the party or the evidence",
+   "src": "ui"
+  },
+  "ui.93997": {
+   "ar": "بحث في المحادثة",
+   "en": "Search the conversation",
+   "src": "ui"
+  },
+  "ui.93998": {
+   "ar": "بحث في خريطة المعلومات (نوع / جدول / حقل / شاشة)",
+   "en": "Search the information map (type / table / field / screen)",
+   "src": "ui"
+  },
+  "ui.93999": {
+   "ar": "بحث: الاسم أو المسلسل (PL-0017 أو 17) أو المشغل أو الملاحظة",
+   "en": "Search: the name or serial (PL-0017 or 17), the operator or the note",
    "src": "ui"
   }
  }
