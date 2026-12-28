@@ -23,8 +23,9 @@ function isTestAccount(u) {
     if (!u) return false;
     if (isTestPhone(u.phone) || isTestPhone(u.username)) return true;
     if (u.party && typeof D.isTestRow === 'function' && (D.isTestRow('parties', u.party) || D.isTestRow('drivers', u.party))) return true;
-    const s = D.db.prepare('SELECT is_test FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(u.id);
-    if (s && s.is_test) return true;
+    // الفلتر العادي بيخفي صفوف is_test — وده بالظبط اللي بندوّر عليه هنا، فبنقرا بwithTest
+    const s = (typeof D.withTest === 'function' ? D.withTest : (fn) => fn())(() => D.db.prepare('SELECT is_test FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(u.id));
+    if (s && D.isTestVal(s.is_test)) return true;   // IS-TEST-TRUTHINESS: signups.is_test نص
   } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'referral.js:28' }); } catch (x) {} }
   return false;
 }
