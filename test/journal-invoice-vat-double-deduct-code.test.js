@@ -20,7 +20,7 @@ db.exec('CREATE TABLE debt_plans(code TEXT PRIMARY KEY, party TEXT, total REAL, 
 db.exec('CREATE TABLE debt_installments(id INTEGER PRIMARY KEY AUTOINCREMENT, plan TEXT, seq INTEGER, due_date TEXT, amount REAL, paid_amount REAL, paid_at TEXT)');
 db.exec('CREATE TABLE debt_invoices(id INTEGER PRIMARY KEY AUTOINCREMENT, contract_ref TEXT, plan TEXT, party TEXT, kind TEXT, total REAL, currency TEXT, issued_at TEXT, reason TEXT, status TEXT)');
 db.exec('CREATE TABLE invoices(id INTEGER PRIMARY KEY AUTOINCREMENT, op_code TEXT, invoice_no TEXT, subtotal REAL, vat_amount REAL, total REAL, status TEXT)');
-db.exec('CREATE TABLE credit_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, party TEXT, currency TEXT, issue_date TEXT, subtotal REAL, vat_amount REAL, total REAL, status TEXT)');
+db.exec('CREATE TABLE credit_notes(id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, party TEXT, currency TEXT, issue_date TEXT, subtotal REAL, vat_amount REAL, total REAL, op_code TEXT, status TEXT)');
 db.exec('CREATE TABLE gl_entries(id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT, ref TEXT, text TEXT, cur TEXT)');
 db.exec('CREATE TABLE gl_lines(id INTEGER PRIMARY KEY AUTOINCREMENT, entry INTEGER, account TEXT, debit REAL, credit REAL)');
 // فاتورة صادرة: صافي ١٠٠٠ + ضريبة ١٤٠ = ١١٤٠
@@ -53,7 +53,10 @@ for (const code of ['OP-1', 'OP-2']) {
   const vatLine = e.lines.find((l) => String(l.account).indexOf('ضريبة') >= 0);
   const revLine = e.lines.find((l) => String(l.account).indexOf('أوامر شغل') >= 0 || String(l.account).indexOf('إيراد') >= 0);
   same(vatLine ? vatLine.credit : 0, 140, 'JOURNAL-VAT: الضريبة في القيد مرة واحدة (١٤٠) — مش متخصومة مرتين (' + code + ')');
-  same(revLine ? revLine.credit : 0, code === 'OP-2' ? 950 : 1000, 'JOURNAL-VAT: الإيراد = صافي الفاتورة قبل الضريبة ناقص خصم العجز (' + code + ')');
+  // ٢٨ ديسمبر ٢٠٢٦ (main ٥:٣١م): العجز بيتخصم في الإشعار الدائن، مش في قيد الفاتورة —
+  // الدليل: journal-invoice-vat-double-deduct.behavior.test.js (CN-1: مدين إيراد ٥٠٠ · مدين ضريبة ٧٠ · دائن عميل ٥٧٠).
+  // قيد الفاتورة بيفضل بصافي الفاتورة قبل الضريبة (١٠٠٠) للتنقلتين.
+  same(revLine ? revLine.credit : 0, 1000, 'JOURNAL-VAT: الإيراد = صافي الفاتورة قبل الضريبة ناقص خصم العجز (' + code + ')');
 }
 
 console.log('\n' + (fails ? '✗ فشل ' + fails : 'JOURNAL-INVOICE-VAT-DOUBLE-DEDUCT: كل الفحوص نجحت'));
