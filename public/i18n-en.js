@@ -19015,5 +19015,15 @@ window.I18N_EN={
   "أقرب انتهاء: {d}":"Nearest expiry: {d}",
   "خطوة {i} من {n} — {name}":"Step {i} of {n} — {name}",
   "لسه مااخترتش: {v}":"Not selected yet: {v}",
-  "بيرفع المستند {i}/{n}…":"Uploading document {i}/{n}…"
+  "بيرفع المستند {i}/{n}…":"Uploading document {i}/{n}…",
+  "فيه {n} دفعة معلّقة تحتاج مراجعة":"{n} pending payment needs review",
+  "فيه {n} دفعات معلّقة تحتاج مراجعة":"{n} pending payments need review",
+  "صنف جديد — {wh}":"New item — {wh}",
+  "تنبيه: {item} وصل حد إعادة الطلب (الرصيد {stock})":"Alert: {item} reached its reorder point (balance {stock})",
+  "الرصيد الحالي: {stock} {unit}":"Current balance: {stock} {unit}",
+  "أكده {who}":"Confirmed by {who}",
+  "سُجّلت التعبئة {code} واحتُسبت مصروفاً على الشاحنة":"Fill {code} recorded and charged as a truck expense",
+  "مصروف {v}":"Expense {v}",
+  "تعذر قراءة الحالة: {err}":"Could not read the status: {err}",
+  "✔ تم إنشاء النسخة: {v}":"✔ Backup created: {v}"
 };

@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:50:21.324Z",
+ "generated_at": "2026-12-28T16:52:26.035Z",
  "files": 81,
- "distinct_arabic_strings": 13664,
- "complete": 12042,
- "split": 1622,
+ "distinct_arabic_strings": 13661,
+ "complete": 12048,
+ "split": 1613,
  "by_kind": {
   "lead_punct": 380,
-  "trail_space": 1178,
+  "trail_space": 1169,
   "trail_punct": 64
  },
  "entries": [
@@ -6876,24 +6876,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 19034,
-   "kind": "trail_space",
-   "text": "فيه "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19125,
-   "kind": "trail_space",
-   "text": "صنف جديد — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19145,
-   "kind": "trail_space",
-   "text": " وصل حد إعادة الطلب (الرصيد "
-  },
-  {
-   "file": "public/app.js",
    "line": 19149,
    "kind": "trail_space",
    "text": "صرف "
@@ -6906,33 +6888,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 19153,
-   "kind": "trail_space",
-   "text": "الرصيد الحالي: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19205,
-   "kind": "trail_space",
-   "text": "أكده "
-  },
-  {
-   "file": "public/app.js",
    "line": 19225,
    "kind": "trail_space",
    "text": "تجاوز بـ "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19281,
-   "kind": "trail_space",
-   "text": "سُجّلت التعبئة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19288,
-   "kind": "trail_space",
-   "text": "مصروف "
   },
   {
    "file": "public/app.js",
@@ -6945,18 +6903,6 @@
    "line": 19350,
    "kind": "trail_space",
    "text": "⚠ آخر نسخة فاشلة أو مش متحققة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19356,
-   "kind": "trail_space",
-   "text": "تعذر قراءة الحالة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 19362,
-   "kind": "trail_space",
-   "text": "✔ تم إنشاء النسخة: "
   },
   {
    "file": "public/app.js",
