@@ -80,7 +80,10 @@ function commissionBaseCfg() {
 // نسبة العمولة الافتراضية من إعداد المالك — null = مش متسجلة (نرجع لسلسلة الحالة/الافتراضي زي ما كانت)
 function settingsCommissionPct() {
   try {
-    const raw = (D.getSettings() || {}).commission_pct;
+    // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد ٨٠/٢/١٨): المفتاح الرسمي بقى `diesel_pct` (١٨٪ من سعر العميل).
+    //   `commission_pct` القديم بيفضل شغال كـfallback لو الجديد مش متسجل — صفر تغيير للي مش مسجّل.
+    const _S = D.getSettings() || {};
+    const raw = (_S.diesel_pct != null && _S.diesel_pct !== '') ? _S.diesel_pct : _S.commission_pct;
     if (raw == null || raw === '') return null;
     const n = +raw;
     if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
@@ -558,9 +561,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // ٢٨ ديسمبر ٢٠٢٦ (قرار main): رقم العمولة اللي جوّه سعر العميل بييجي من الدالة الواحدة لما يكون معروف
   // (سعر عرض مقبول / سعر مكتوب بإيد / مكوّنات). التقسيم بيمشي على نفس الرقم — مفيش رقمين للعمولة.
   const _commGiven = +(_o.commissionAmount) > 0 ? +(+_o.commissionAmount).toFixed(2) : null;
-  const comm = _commGiven != null ? _commGiven : commPct;
+  let comm = _commGiven != null ? _commGiven : commPct;   // let: القسمة النهائية بتضبطه على نصيب ديزل الفعلي
   const commInPrice = true, agentInPrice = r.agent_from === 'price';   // stacking اتشال: العمولة دايمًا جوه السعر
-  let cost_budget, dizel_take;
+  let cost_budget, dizel_take, warnBelowSupplier = null;
   if (r.key === 'contract') {
     //     العقد = فرق لا نسبة (محمد، 2026-12-10): نصيب ديزل = رقم العقد − تكلفة المورد − الوكيل.
     // أقصى تكلفة = رقم العقد − الوكيل، والوكيل دايمًا من الفرق.
@@ -568,17 +571,31 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     cost_budget = +(base - agent).toFixed(2);
     dizel_take = c == null ? null : +(base - c - agent).toFixed(2);
   } else {
-    if (+cost > 0) {
-      // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282143390): المالك بياخد **سعر المورد بالظبط**.
-      // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102 — الأحدث، وأمر main ١٢:٢٢): الإداري **بند مستقل** مش جوّه ديزل،
-      // فمجموع (مورد + وكيل + ديزل + إداري) = اللي العميل بيدفعه قبل الضريبة بالقرش.
-      cost_budget = +(+cost).toFixed(2);
-      dizel_take = +(base - +cost - agent - admin).toFixed(2);
-    } else {
-      // من غير سعر مورد: ميزانية العربية = السعر − العمولة − الوكيل (لو من السعر).
-      // الإداري بند مستقل (285165102): بيتشال من ميزانية العربية، ونصيب ديزل = العمولة نفسها.
-      cost_budget = +(base - admin - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
-      dizel_take = +(base - cost_budget - (agentInPrice ? 0 : agent) - admin).toFixed(2);
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد — قاعدة ٨٠/٢/١٨): النسب من **سعر العميل**، والإداري ٣٪ **فوقهم**.
+    //   نصيب العربية ٨٠٪ · الوكيل ٢٪ · ديزل ١٨٪ · الإداري ٣٪ فوقهم ⇒ (عربية + وكيل + ديزل) = سعر العميل،
+    //   وقبل الضريبة = سعر العميل + الإداري. كل نسبة من الإعدادات — مفيش ثابت في الكود.
+    const _truckPct = (() => { try { const v = +((require('./db').getSettings() || {}).truck_pct); return Number.isFinite(v) && v > 0 ? v : RD.DEFAULT_TRUCK_PCT; } catch (e) { return RD.DEFAULT_TRUCK_PCT; } })();
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد النهائي): **العربية مش نسبة** — بتاخد سعرها المتفق بالظبط.
+    //   النسب بتتطبق على **الباقي**: الباقي = سعر النقل − سعر العربية ⇒ منه وكيل ٢٪ (من سعر النقل) · تأمين لو فيه
+    //   بوليصة · والباقي ديزل. والإداري ٣٪ فوق على سعر النقل. المصاريف والعطلات بنود على الفاتورة، مش في القسمة.
+    //   الـ٨٠/٢/١٨ تفضل **افتراضيات في الإعدادات** وبتشتغل لما مفيش سعر مورد مسجّل على النقلة.
+    const _truckByPct = +(P * _truckPct).toFixed(2);
+    const _costKnown = +cost > 0 ? +(+cost).toFixed(2) : null;
+    cost_budget = _costKnown != null ? _costKnown : _truckByPct;
+    // ديزل = الباقي بعد العربية والوكيل والتأمين (التأمين لو بيروح لشركة، بيترجّع لديزل في البلوك اللي تحت لو مفيش شركة)
+    dizel_take = +(P - cost_budget - agent - ins).toFixed(2);
+    // العمولة المعروضة = النسبة على أساسها (زي ما هي)، ونصيب ديزل الفعلي = الباقي بعد العربية والوكيل والتأمين.
+    // الرقمين مختلفين بالتعريف: العمولة نسبة، والباقي هو اللي ديزل بتاخده فعلًا.
+    // ٢٨ ديسمبر ٢٠٢٦ (أمر main): لو نصيب العربية من النسب أقل من سعر المورد المسجّل — تنبيه وتسجيل، مش تعدية صامتة.
+    if (+cost > 0 && cost_budget < +cost - 0.005) {
+      const _gap = +((+cost) - cost_budget).toFixed(2);
+      warnBelowSupplier = {
+        code: 'SPLIT-BELOW-SUPPLIER', operation: (_o.operation || null), price: P,
+        truck_share: cost_budget, truck_pct: _truckPct, supplier: +(+cost).toFixed(2), shortfall: _gap,
+        message: 'نصيب العربية من النسب (' + (_truckPct * 100) + '% × ' + P + ' = ' + cost_budget + ') أقل من سعر المورد المسجّل ' + (+cost).toFixed(2) + ' بفرق ' + _gap,
+        message_en: 'Truck share (' + cost_budget + ') is below the registered supplier price (' + (+cost).toFixed(2) + ') by ' + _gap
+      };
+      try { require('./db').audit('system', 'split_below_supplier', 'operations', String(_o.operation || ''), warnBelowSupplier); } catch (e) {}
     }
   }
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): «حذر وسجل» — مش منع.
@@ -627,7 +644,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   }
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, comm_base_kind: _baseKind, comm_base_fallback: commBaseFallback, pass_through: passThrough, admin_on_top: true,
-    admin, comm, agent, dizel_take, cost_budget, warn,
+    admin, comm, agent, dizel_take, cost_budget, warn, warn_below_supplier: warnBelowSupplier,
     insurance_bearer: ins > 0 ? (_insToInsurer ? 'insurer' : 'dizel') : null,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net };
 }
