@@ -1,0 +1,38 @@
+// UJ-CINV-INVOICE-PARITY — المستحق على العميل = مجموع الفاتورة (شرط قبول الدمج · ٢٨ ديسمبر ٢٠٢٦)
+// أي فرق ≠ ٠ يفشّل. ثلاث حالات: نقلة مرجعية · نقلة بإعفاء تأمين · نقلة إداري بس (بدون تأمين).
+const H = require('./_evharness').boot('ujv-cinv-invoice-parity');
+const D = H.D;
+const assert = require('assert');
+function trip(sfx, op) {
+  H.ins('parties', { code: 'CL-' + sfx, name: 'عميل ' + sfx, type: 'عميل مباشر', client_class: 'شركة', status: 'نشط', approval: 'معتمد', phone: '+2010000' + sfx });
+  H.ins('offers', { code: 'OF-' + sfx, client: 'CL-' + sfx, client_name: 'عميل ' + sfx, status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-20', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, price: 60381, trucks_needed: 1, pay_terms: 'كاش', currency: 'EGP' });
+  H.ins('operations', Object.assign({ code: 'OP-' + sfx, offer: 'OF-' + sfx, client: 'CL-' + sfx, supplier: 'SP-1', status: 'تم التسليم', approval: 'معتمد', c_rate: 60381, qty: 1, s_rate: 49500, calc: 'مقطوع', c_vat: 'نعم' }, op));
+  if (D.bump) D.bump();
+  const c = require('../compute').computeAll();
+  const row = (c.R.operations || []).find((x) => x.code === 'OP-' + sfx) || {};
+  require('../invoices').createFromOp({ opCode: 'OP-' + sfx, user: 'tester' });
+  const inv = D.db.prepare("SELECT subtotal, vat_amount, total FROM invoices WHERE op_code=?").get('OP-' + sfx);
+  const lines = D.db.prepare('SELECT description, line_total FROM invoice_lines WHERE invoice_no=(SELECT invoice_no FROM invoices WHERE op_code=?) ORDER BY line_no').all('OP-' + sfx);
+  const sumLines = Math.round(lines.reduce((s, l) => s + Number(l.line_total || 0), 0) * 100) / 100;
+  return { cinv: Number(row.cinv), inv, lines, sumLines, admin: Number((lines.find((l) => /رسوم إدارية/.test(l.description)) || {}).line_total || 0) };
+}
+const out = {};
+// ١) النقلة المرجعية: ريت ٦٠٣٨١ + تأمين ١٥٠٠ + إداري + ضريبة
+let r = trip('01', { ins_price: 1500, ins_cost: 1200 });
+assert.ok(r.admin > 0, 'فيه سطر إداري');
+assert.strictEqual(Math.abs(r.cinv - Number(r.inv.total)) < 0.01, true, 'المرجعية: cinv ' + r.cinv + ' = الفاتورة ' + r.inv.total);
+assert.strictEqual(Math.abs(r.sumLines - Number(r.inv.subtotal)) < 0.01, true, 'المرجعية: مجموع السطور = الإجمالي قبل الضريبة');
+out.reference = { cinv: r.cinv, subtotal: Number(r.inv.subtotal), vat: Number(r.inv.vat_amount), total: Number(r.inv.total), admin: r.admin };
+// ٢) إعفاء تأمين: من غير قسط
+r = trip('02', {});
+assert.strictEqual(Math.abs(r.cinv - Number(r.inv.total)) < 0.01, true, 'إعفاء تأمين: cinv ' + r.cinv + ' = الفاتورة ' + r.inv.total);
+assert.strictEqual(Math.abs(r.sumLines - Number(r.inv.subtotal)) < 0.01, true, 'إعفاء تأمين: مجموع السطور = الإجمالي قبل الضريبة');
+out.no_insurance = { cinv: r.cinv, subtotal: Number(r.inv.subtotal), vat: Number(r.inv.vat_amount), total: Number(r.inv.total), admin: r.admin };
+// ٣) إداري بس: تأمين صفر وإداري موجود
+r = trip('03', { ins_price: 0, c_vat: 'نعم' });
+assert.ok(r.admin > 0, 'إداري بس: فيه سطر إداري');
+assert.strictEqual(Math.abs(r.cinv - Number(r.inv.total)) < 0.01, true, 'إداري بس: cinv ' + r.cinv + ' = الفاتورة ' + r.inv.total);
+assert.strictEqual(Math.abs(r.sumLines - Number(r.inv.subtotal)) < 0.01, true, 'إداري بس: مجموع السطور = الإجمالي قبل الضريبة');
+out.admin_only = { cinv: r.cinv, subtotal: Number(r.inv.subtotal), vat: Number(r.inv.vat_amount), total: Number(r.inv.total), admin: r.admin };
+console.log('UJ-CINV-INVOICE-PARITY PASS ' + JSON.stringify(out));
+H.done();

@@ -406,7 +406,9 @@ function linesFor(o) {
   // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): لو سعر العميل جاي من الدالة الواحدة، الإداري هو اللي حسبته الدالة
   // (نسبة على سعر العميل نفسه) — مفيش حساب موازي بنسبة على نولون قديم.
   const afp = adminRateFor(o && o.code);
-  const adminAmt = (o && o.cp_admin != null) ? r2(N(o.cp_admin)) : (afp > 0 ? r2(base * afp) : 0);
+  // CINV-INVOICE-PARITY: نفس مصدر الإداري اللي cinv بيستخدمه (cp_admin أو مسار c_rate) — وعاء = سعر العميل + التأمين
+  const _premForAdmin = (() => { try { return require('./pricelayer').premiumOf(o) || 0; } catch (e) { return 0; } })();
+  const adminAmt = (o && o.cp_admin != null) ? r2(N(o.cp_admin)) : (afp > 0 ? r2(r2(base + _premForAdmin) * afp) : 0);
   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيشوف سعر رحلة واحد — مفيش سطر تأمين منفصل.
   //   القسط مدفون في الريت، وبيتخصم جوّاه قبل التوزيع (pricelayer.splitPrice).
   // قرار محمد ٢٢ ديسمبر: رسم البوليصة الورقية ٢٥٠ جنيه بند مارّ على العميل — بيظهر بس لما البوليصة
@@ -417,7 +419,9 @@ function linesFor(o) {
   const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
     ? N(require('./bolfee').feeFor(o.code).fee) : 0;
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
-  const sub0 = r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det)));
+  const _prem = (() => { try { return require('./pricelayer').premiumOf(o) || 0; } catch (e) { return 0; } })();
+  // القسط مدفون في إجمالي النقل (قرار ٢١ ديسمبر) — بيتضاف للوعاء قبل الضريبة، ومش سطر منفصل
+  const sub0 = r2(r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det))) + _prem);
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
   let lines = out;
   let subtotal = sub0;
@@ -622,7 +626,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   let _split = null;
   try {
     const PL = require('./pricelayer');
-    const _price = (o.client_price != null ? N(o.client_price) : subtotal) + PL.premiumOf(o);   // الوعاء قبل الضريبة = الريت + قسط التأمين
+    const _price = (o.client_price != null ? r2(N(o.client_price) + PL.premiumOf(o)) : subtotal);   // الوعاء قبل الضريبة = الريت + قسط التأمين
     const _ins = 0;   // قرار محمد ٢١ ديسمبر (نهائي): الوعاء = الريت + القسط، بلا خصم — القسط مدفون في الإجمالي
     // 2026-12-21: نسبة النقلة الخاصة (op_split) لازم تدخل الحساب — كانت بتتجاهل في الفاتورة.
     // MONEY-CATCH-1222: كان catch صامت بيرجّع null → التوزيع بيتحسب بنسب الإعدادات بدل نسب النقلة.
@@ -656,7 +660,12 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   //   والفاتورة الصادرة معناها لا تتغير إن تغيّر الإعداد بعد ذلك.
   const vatBase = vb.set ? vb.base : 'undetermined';
   const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
-  const _vt = vatOf(o, vb, subtotal);
+  // CINV-INVOICE-PARITY (٢٨ ديسمبر): الوعاء الضريبي = سعر العميل + التأمين **بدون الإداري** — نفس قاعدة clientprice
+  // المكتوبة («الأساس = سعر العميل قبل الإداري + التأمين») ونفس اللي cinv بيحسبه. الفاتورة لازم تساوي المستحق.
+  const _adminLine = (lines || []).find((l) => /رسوم إدارية/.test(String(l.description || '')));
+  const _adminInSub = _adminLine ? r2(N(_adminLine.line_total)) : 0;
+  const _vatBaseAmt = r2(Math.max(0, r2(subtotal - _adminInSub)));
+  const _vt = vatOf(o, vb, _vatBaseAmt);
   const vatAmount = _vt.amount;
   const total = r2(subtotal + vatAmount);
   require('./vatguard').assertTotal({ base: subtotal, vat: vatAmount, total: total, on: vatOf(o, vb, subtotal).applies, where: 'فاتورة العميل ' + opCode });   // VAT-NO-HIDDEN-ANYWHERE

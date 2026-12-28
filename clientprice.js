@@ -176,7 +176,10 @@ function buildPrice(input, ctx) {
   const beforeAdmin = (agreedClient != null)
     ? +(agreedClient + roadR.value + detR.value + exR.value + clientBorne + (insMode === 'line' ? insurance : 0)).toFixed(2)
     : +(supplier + roadR.value + detR.value + exR.value + clientBorne + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
-  const admin = +(beforeAdmin * +adminPctR.value).toFixed(2);
+  // قرار محمد ٢٥ ديسمبر (أمر-٢٧٦): وعاء الإداري = سعر العميل + قسط التأمين — حتى لو القسط مدفون مش سطر.
+  // الضريبة وقاعدة العميل (client_price) ما اتغيروش: الضريبة لسه على (سعر العميل + التأمين) بدون الإداري.
+  const adminBase = +(beforeAdmin + insurance).toFixed(2);
+  const admin = +(adminBase * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
   //   'exclusive': الأساس = سعر العميل قبل الإداري + التأمين، والضريبة فوقه، والإجمالي = الفاتورة + الضريبة.
