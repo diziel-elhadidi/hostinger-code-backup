@@ -52,7 +52,7 @@ function byTrackNo(no) {
   const t = String(no || '').trim().toUpperCase();
   if (!/^DZ[A-Z0-9]{10}$/.test(t)) return null;
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-  try { return D.db.prepare('SELECT o.* FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(f.track_no)=? OR UPPER(o.track_no)=?').get(t, t) || null; } catch (e) { return { err: String(e.message) }; }
+  try { return D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(f.track_no)=? OR UPPER(o.track_no)=?').get(t, t) || null; } catch (e) { return { err: String(e.message) }; }
 }
 
 function payload(token) {
@@ -85,10 +85,14 @@ function payload(token) {
   out.stages = SEQ.map((st, i) => ({ key: st, label: STAGE[st] || st, done: curIdx >= 0 && i <= curIdx, current: i === curIdx }));
   out.live = last ? { lat: last.lat, lng: last.lng, at: last.at, minutes_ago: last.minutes_ago, state: 'live' } : null;
   // UI-189: كارت السائق — اسم أول فقط + لوحة العربية، بدون رقم تليفون (بيانات شخصية ما تطلعش برقم تتبع)
+  // RADAR-PLATE-HIDDEN-UNTIL-AGREED (قرار محمد ٢٨٢٠١٦٣٤١ — عبر main ٢٨ ديسمبر): لوحة العربية ما تطلعش
+  //   في رد التتبع العام قبل «تم الاتفاق». قبل كده كانت بتطلع مع أول نقطة موقع مهما كانت حالة العرض.
+  const AGREED_STATES = ['تم الاتفاق', 'مقفول', 'مقفلة مالياً', 'تم التسليم'];
+  const agreed = AGREED_STATES.includes(String(o.offer_status || ''));
   try {
     const drv = o.driver ? D.db.prepare('SELECT name FROM drivers WHERE code=?').get(o.driver) : null;
     const first = drv && drv.name ? String(drv.name).trim().split(/\s+/)[0] : '';
-    out.driver = first ? { name: first, truck_plate: o.truck ? String(o.truck) : null } : null;
+    out.driver = first ? (agreed ? { name: first, truck_plate: o.truck ? String(o.truck) : null } : { name: first }) : null;
   } catch (e) { out.driver = null; }
   try {
     out.path = D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? AND lat IS NOT NULL AND lng IS NOT NULL ORDER BY ts ASC, id ASC LIMIT 300').all(o.code)
