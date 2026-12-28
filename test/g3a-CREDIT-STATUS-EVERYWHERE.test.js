@@ -14,10 +14,15 @@ const ROOT = path.join(__dirname, '..');
   let R = null; try { R = K.computeAll(); } catch (e) { R = null; }
   N.ok(!!R, 'computeAll اشتغل');
   if (R) {
-    const p = (R.parties || []).find((x) => String(x.code) === 'CD-CR');
+    // ٢٨ ديسمبر ٢٠٢٦: computeAll بيرجّع {S, today, R, maps, ...} — الصفوف في R.R مش في R مباشرة (التيست كان بيقرا غلط)
+    const RP = (R.R || R);
+    const p = (RP.parties || []).find((x) => String(x.code) === 'CD-CR');
     N.ok(!!p && !!p.credit_status, 'credit_status محسوب على العميل', p && p.credit_status);
     N.ok(!!p && p.credit_status === 'تجاوز الحد', 'تجاوز الحد بيتقرا «تجاوز الحد»', p && p.credit_status);
-    N.ok(!!(R.kpi && R.kpi.over_credit > 0), 'تنبيه التجاوز في مؤشرات اللوحة', R.kpi && R.kpi.over_credit);
+    // ٢٨ ديسمبر ٢٠٢٦: المؤشر اسمه over_credit وجوه finance اللي بيرجّعه dashboard() — مش في kpi ولا في R مباشرة
+    let FIN = RP.finance || R.finance || {};
+    if (!Object.keys(FIN).length) { try { FIN = (require('../compute').dashboard(RP) || {}).finance || {}; } catch (e) { FIN = {}; } }
+    N.ok(Number(FIN.over_credit || 0) > 0, 'تنبيه التجاوز في مؤشرات اللوحة', FIN.over_credit);
   }
   const CSRC = fs.readFileSync(path.join(ROOT, 'compute.js'), 'utf8');
   N.ok(/- 25/.test(CSRC), 'خصم ٢٥ من تقييم الدفع عند التجاوز');

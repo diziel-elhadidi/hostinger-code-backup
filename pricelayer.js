@@ -41,7 +41,9 @@ const DEFAULT_DRIVER_PCT = RD.DEFAULT_DRIVER_PCT;
 const DEFAULT_CASES = {
   single:       { label: 'نقلة فردية',  admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_COMM_PCT, agent_pct: DEFAULT_AGENT_PCT, driver_pct: DEFAULT_DRIVER_PCT, admin_applies_to: 'all' },
   consolidated: { label: 'طلبات مجمعة', admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: DEFAULT_COMM_PCT, agent_pct: DEFAULT_AGENT_PCT, driver_pct: DEFAULT_DRIVER_PCT, admin_applies_to: 'all' },
-  contract:     { label: 'عقد',         admin_pct: 0.00, comm_pct: 0.00, agent_pct: DEFAULT_AGENT_PCT, driver_pct: DEFAULT_DRIVER_PCT, admin_applies_to: 'all', admin_negotiable: true }
+  // ٢٨ ديسمبر ٢٠٢٦ (مواصفة محمد + main ٤:٢٨م): الإداري ٣٪ × P بينطبق على العقد كمان — كان ٠ فالفاتورة
+  // مابقتش تزيد الإداري فوق سعر العميل. بقى ياخد نسبة الإعدادات زي باقي الحالات.
+  contract:     { label: 'عقد',         admin_pct: DEFAULT_ADMIN_ON_TOP_PCT, comm_pct: 0.00, agent_pct: DEFAULT_AGENT_PCT, driver_pct: DEFAULT_DRIVER_PCT, admin_applies_to: 'all', admin_negotiable: true }
 };
 const CASE_KEYS = Object.keys(DEFAULT_CASES);
 function layerCfg() { return pricing().sales_layer || {}; }
