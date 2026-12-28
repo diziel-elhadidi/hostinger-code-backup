@@ -16593,6 +16593,41 @@ function portalRoles() {
 }
 // UI-290 (٢٨ ديسمبر): شاشة الإحالة في بوابة العميل. إشعارات الإحالة بتفتح /client/#/referral وكان
 //   مفيش route بالاسم ده فبتقع على الرئيسية. الرد من نفس مسار التطبيق portal/referral (UI-172).
+// FEAT-CONTACT-INVITES: زرار «دعوة جهة اتصال» — التمرير لوحدة dzContactInvites (اختيار من جهات الاتصال + POST /api/invite-links).
+//   مفيش أي فلوس هنا: دعوة بكود ولينك وبس. نصوص الشاشة من الوحدة نفسها (عربي/إنجليزي) عشان ماتتكررش.
+function inviteContactDialog() {
+  const CI = (typeof window !== 'undefined') ? window.dzContactInvites : null;
+  const L = (typeof L10N !== 'undefined' && L10N.lang) ? L10N.lang : 'ar';
+  if (!CI) { toast(tr('مقدرناش نعمل الدعوة — جرّب تاني'), true); return; }
+  const phone = h('input', { type: 'tel', dir: 'ltr', autocomplete: 'off', 'aria-label': CI.t(L, 'phone') });
+  const nameIn = h('input', { type: 'text', maxlength: '80', 'aria-label': CI.t(L, 'name') });
+  const err = h('div', { class: 'err' });
+  const out = h('div', {});
+  const pick = CI.canPick() ? h('button', { type: 'button', class: 'btn ghost', style: 'margin-bottom:8px', onclick: async () => {
+    const c = await CI.pickContact();
+    if (c) { phone.value = c.phone || ''; nameIn.value = c.name || ''; }
+  } }, CI.t(L, 'pick')) : null;
+  const go = h('button', { type: 'button', class: 'btn gold', onclick: async () => {
+    err.textContent = ''; go.disabled = true;
+    try {
+      const inv = await CI.send({ phone: phone.value, name: nameIn.value }, { lang: L });
+      const link = CI.linkOf(inv, location.origin);
+      const txt = CI.shareText(inv, L, location.origin);
+      out.textContent = '';
+      out.append(h('div', { class: 'panel', style: 'margin-top:10px' },
+        h('b', {}, CI.t(L, 'done')),
+        h('div', { dir: 'ltr', style: 'margin:6px 0;word-break:break-all' }, link),
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
+          h('button', { type: 'button', class: 'btn ghost sm', onclick: () => { try { navigator.clipboard.writeText(link); toast(CI.t(L, 'copy')); } catch (e) { toast(CI.t(L, 'copy'), true); } } }, CI.t(L, 'copy')),
+          h('a', { class: 'btn ghost sm', href: waLink(phone.value, txt), target: '_blank', rel: 'noopener' }, CI.t(L, 'share')))));
+    } catch (e) { err.textContent = tr(e.message); }
+    go.disabled = false;
+  } }, CI.t(L, 'send'));
+  modal(CI.t(L, 'title'), h('div', {}, pick,
+    h('div', { class: 'field' }, h('label', {}, CI.t(L, 'manual')), phone),
+    h('div', { class: 'field' }, h('label', {}, CI.t(L, 'name')), nameIn),
+    err, out, h('div', { style: 'margin-top:10px' }, go)), [], 520);
+}
 async function portalReferral() {
   const box = h('div', { class: 'panel' }, h('div', { class: 'muted' }, 'جاري التحميل…'));
   portalShell('referral', h('h1', { class: 'dz-h1' }, 'الإحالة'), box);
@@ -16608,7 +16643,7 @@ async function portalReferral() {
   box.append(
     h('div', { class: 'muted' }, 'كودك'),
     h('b', { dir: 'ltr', style: 'font-size:18px' }, String(d.code || '—')),
-    h('div', { style: 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap' }, linkIn, copy),
+    h('div', { style: 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap' }, linkIn, copy, h('button', { type: 'button', class: 'btn ghost', onclick: () => inviteContactDialog() }, window.dzContactInvites ? window.dzContactInvites.t((typeof L10N !== 'undefined' && L10N.lang) ? L10N.lang : 'ar', 'title') : '')),
     h('div', { style: 'display:flex;gap:8px;margin-top:12px;flex-wrap:wrap' }, stat('أحضرت', d.brought), stat('حسابات نشطة', d.active), stat('رحلات مقفولة', d.closed_trips)),
     h('div', { style: 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap' }, stat('مكافأة مستحقة', d.rewards && d.rewards.eligible), stat('مدفوعة', d.rewards && d.rewards.paid)),
     d.rule ? h('p', { class: 'muted', style: 'margin-top:10px' }, String(d.rule)) : null,

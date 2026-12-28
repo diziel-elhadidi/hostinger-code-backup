@@ -18726,5 +18726,16 @@ window.I18N_EN={
   "تصريح جديد":"New permit",
   "مفيش تصاريح على حسابك بعد. اختار نقلة واطلع أول تصريح.":"No permits on your account yet. Pick a trip and issue your first permit.",
   "تكرار الطلب":"Repeat order",
-  "مش قادر أقرا الطلب ده":"Could not read this request"
+  "مش قادر أقرا الطلب ده":"Could not read this request",
+  "مقدرناش نعمل الدعوة — جرّب تاني":"Could not create the invite — try again",
+  "دعوة جهة اتصال":"Invite a contact",
+  "انضم لديزل من اللينك ده:":"Join Diziel with this link:",
+  "اختار من جهات الاتصال":"Pick from contacts",
+  "أو اكتب الرقم":"Or type the number",
+  "الاسم (اختياري)":"Name (optional)",
+  "اعمل دعوة":"Create invite",
+  "انسخ اللينك":"Copy link",
+  "شارك":"Share",
+  "الدعوة جاهزة":"Invite ready",
+  "رقم غير صالح":"Invalid number"
 };

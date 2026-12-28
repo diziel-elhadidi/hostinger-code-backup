@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93312,
+   "ui": 93323,
    "enum": 1
   },
   "counts": {
-   "total": 18914,
+   "total": 18925,
    "error": 2084,
-   "ui": 16546,
+   "ui": 16557,
    "enum": 148
   }
  },
@@ -94761,6 +94761,61 @@
   "ui.93311": {
    "ar": "مش قادر أقرا الطلب ده",
    "en": "Could not read this request",
+   "src": "ui"
+  },
+  "ui.93312": {
+   "ar": "مقدرناش نعمل الدعوة — جرّب تاني",
+   "en": "Could not create the invite — try again",
+   "src": "ui"
+  },
+  "ui.93313": {
+   "ar": "دعوة جهة اتصال",
+   "en": "Invite a contact",
+   "src": "ui"
+  },
+  "ui.93314": {
+   "ar": "انضم لديزل من اللينك ده:",
+   "en": "Join Diziel with this link:",
+   "src": "ui"
+  },
+  "ui.93315": {
+   "ar": "اختار من جهات الاتصال",
+   "en": "Pick from contacts",
+   "src": "ui"
+  },
+  "ui.93316": {
+   "ar": "أو اكتب الرقم",
+   "en": "Or type the number",
+   "src": "ui"
+  },
+  "ui.93317": {
+   "ar": "الاسم (اختياري)",
+   "en": "Name (optional)",
+   "src": "ui"
+  },
+  "ui.93318": {
+   "ar": "اعمل دعوة",
+   "en": "Create invite",
+   "src": "ui"
+  },
+  "ui.93319": {
+   "ar": "انسخ اللينك",
+   "en": "Copy link",
+   "src": "ui"
+  },
+  "ui.93320": {
+   "ar": "شارك",
+   "en": "Share",
+   "src": "ui"
+  },
+  "ui.93321": {
+   "ar": "الدعوة جاهزة",
+   "en": "Invite ready",
+   "src": "ui"
+  },
+  "ui.93322": {
+   "ar": "رقم غير صالح",
+   "en": "Invalid number",
    "src": "ui"
   }
  }
