@@ -30,16 +30,22 @@ D.db.prepare('INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_
 D.bump();
 const o1 = K.computeAll().maps.ops.get(code);
 ok(!!o1, '٢) النقلة اتحسبت');
-ok(r2(o1.driver_wage) === 9000, '٢) أجرة السواق = ١٥٪ × النولون ٦٠٬٠٠٠ = ٩٬٠٠٠', o1.driver_wage);
+ok(r2(o1.driver_wage_eff) === 7200, '٢) أجرة السواق = ١٥٪ × نولون المالك ٤٨٬٠٠٠ = ٧٬٢٠٠', o1.driver_wage_eff);
+ok(o1.driver_wage_source === 'pct', '٢) المصدر: نسبة (المالك مكتبش رقم)', o1.driver_wage_source);
 ok(r2(o1.client_price) === 61500, '٢) سعر العميل ٦١٬٥٠٠ — الأجرة مازوّدتش عليه', o1.client_price);
 ok(r2(o1.truck_take) === 48000, '٢) نصيب المالك ٤٨٬٠٠٠ — الأجرة ماقلتش منه', o1.truck_take);
 
 // تغيير النسبة من الإعدادات: الرقم بيتغيّر، والأرقام التانية لأ
 D.setSetting('driver_pct', 0.20); D.bump();
 const o2 = K.computeAll().maps.ops.get(code);
-ok(r2(o2.driver_wage) === 12000, '٣) بنسبة ٢٠٪: الأجرة ١٢٬٠٠٠', o2.driver_wage);
+ok(r2(o2.driver_wage_eff) === 9600, '٣) بنسبة ٢٠٪: الأجرة ٩٬٦٠٠ (٢٠٪ × ٤٨٬٠٠٠)', o2.driver_wage_eff);
 ok(r2(o2.client_price) === r2(o1.client_price) && r2(o2.truck_take) === r2(o1.truck_take) && r2(o2.dizel_take) === r2(o1.dizel_take), '٣) سعر العميل ونصيب المالك ونصيب ديزل ما اتغيّروش', { c: o2.client_price, t: o2.truck_take, d: o2.dizel_take });
 D.db.prepare("DELETE FROM settings WHERE k='driver_pct'").run();
+// ٤) المالك كتب الأجرة بنفسه: رقمه هو اللي يمشي، والـ١٥٪ ما بتظهرش كأنها محسوبة، ومفيش إجمالي بيتغيّر
+D.db.prepare("UPDATE operations SET driver_wage=8000 WHERE code=?").run(code); D.bump();
+const o3 = K.computeAll().maps.ops.get(code);
+ok(r2(o3.driver_wage_eff) === 8000 && o3.driver_wage_source === 'manual', '٤) المالك كتب ٨٬٠٠٠ ⇒ الأجرة ٨٬٠٠٠ (المصدر manual)', { w: o3.driver_wage_eff, s: o3.driver_wage_source });
+ok(r2(o3.client_price) === r2(o1.client_price) && r2(o3.truck_take) === r2(o1.truck_take) && r2(o3.dizel_take) === r2(o1.dizel_take), '٤) سعر العميل ونصيب المالك ونصيب ديزل ما اتغيّروش برقم المالك', { c: o3.client_price, t: o3.truck_take, d: o3.dizel_take });
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
 fs.rmSync(DIR, { recursive: true, force: true });

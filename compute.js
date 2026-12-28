@@ -404,10 +404,14 @@ function computeAll(opts) {
       else if (_cp.source === 'agreed_offer') { o.commission_base_kind = 'agreed_offer'; o.commission_base_amt = round2(_cp.agreed_price || 0); }
       // التنبيه (UJ-PRICE-COMM-1) بيتحسب تاني بعد ما العمولة النهائية اتحددت — فرق الأساس لازم يطابق الرقم اللي في الدفتر
       if (o._comm_base_warn) { o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission_pct))); o._comm_base_diff = round2(N(o.commission_amt) - N(o._comm_base_alt)); } }   // 2026-12-17 (قرار محمد): الإكرامية ليست من مستحق المورد — لا s_tip هنا · WP-09: + فرق التحويلة للمورد (s_div)
-    // أجرة السواق (قرار محمد ٢٤ ديسمبر ٢٠٢٦: «أجرة السواق ١٥٪ من النولون»): رقم تكلفة مسجّل على النقلة.
-    //   ديزل مش طرف في فلوس السواق — المالك بيدفعها من نصيبه، فمابتغيّرش سعر العميل ولا نصيب المالك ولا التقسيم.
+    // أجرة السواق (قرار محمد ٢٤ ديسمبر ٢٠٢٦: «أجرة السواق ١٥٪ من النولون» + «المالك بيكتب الأجر بنفسه»).
+    //   الأساس = نولون المالك/المورد (مش سعر العميل): الأجرة بتخرج من فلوس المالك.
+    //   لو المالك كتب رقم على النقلة (operations.driver_wage) هو اللي يمشي والـ١٥٪ ما بتظهرش كأنها محسوبة.
+    //   رقم تكلفة مسجّل: مابيزوّدش سعر العميل ومابيقللش نصيب المالك ومابيدخلش التقسيم.
     o.driver_pct_eff = require('./pricelayer').driverPct();
-    o.driver_wage = hasC ? round2(mul(nolonC, o.driver_pct_eff)) : null;
+    o.driver_wage_manual = N(o.driver_wage) > 0 ? round2(N(o.driver_wage)) : null;
+    o.driver_wage_source = o.driver_wage_manual != null ? 'manual' : 'pct';
+    o.driver_wage_eff = !hasS ? null : (o.driver_wage_manual != null ? o.driver_wage_manual : round2(mul(o.supplier_price || 0, o.driver_pct_eff)));
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
     o._vat = hasC && o.c_vat === 'نعم';     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
