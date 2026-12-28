@@ -40,8 +40,8 @@ D.setSetting('dwell_fee_invoice', 'on');
 const on = IV.linesFor(op);
 const dl = dwellLines(on);
 t.ok(dl.length === 1, 'المفتاح مفتوح: سطر عطلة واحد بس', dl.length);
-t.ok(!!dl[0] && dl[0].qty === 1 && dl[0].unit_price === 700 && dl[0].line_total === 700, 'السطر = يوم واحد × سعر يوم العقد ٧٠٠', JSON.stringify(dl[0]));
-t.ok(!!dl[0] && /يوم/.test(String(dl[0].description)), 'وصف السطر بيقول الأيام والسعر', dl[0] && dl[0].description);
+t.ok(!!dl[0] && dl[0].line_total === 700 && dl[0].unit === 'بلوك', 'السطر بإجمالي المبلغ المعتمد ٧٠٠ (بلوكات)', JSON.stringify(dl[0]));
+t.ok(!!dl[0] && /مبلغ معتمد/.test(String(dl[0].description)) && /700/.test(String(dl[0].description)), 'وصف السطر بيقول المبلغ المعتمد (مش ضربة حساب)', dl[0] && dl[0].description);
 t.ok(Math.abs((on.subtotal - off.subtotal) - 700) < 0.01, 'الفرق بين المفتاح المفتوح والمقفول = سطر العطلة بالظبط (٧٠٠)', JSON.stringify({ off: off.subtotal, on: on.subtotal }));
 
 // ٣) مفيش حالة سطرين

@@ -377,8 +377,11 @@ function feeInvoiceLine(o) {
   if (!(amt > 0)) return null;
   const m = compute(o || {});
   const blocks = m.billable_blocks || 0;
-  return { description: 'عطلة — ' + blocks + ' بلوك × ' + m.block_fee_egp + ' ج (مبلغ معتمد)', qty: blocks || 1, unit: 'بلوك',
-    unit_price: m.block_fee_egp || amt, line_total: amt, amount: amt, approved: true };
+  // قرار محمد ٢٥ ديسمبر (DWELL-FEE-APPROVAL): مبلغ العطلة مايدخلش الفاتورة غير بعد اعتماد الأدمن للمبلغ.
+  // الوصف بيعرض **المبلغ المعتمد** نفسه، وعدد البلوكات معلومة جانبية — مش ضرب (كان بيكتب «٣ بلوك × ٥٠٠»
+  // والإجمالي ٧٠٠، فالعميل كان بيقرا ضربة حساب مالهاش علاقة باللي بيدفعه).
+  return { description: 'عطلة — ' + blocks + ' بلوك (مبلغ معتمد ' + amt + ' ج)', qty: blocks || 1, unit: 'بلوك',
+    unit_price: blocks > 0 ? round2(amt / blocks) : amt, line_total: amt, amount: amt, approved: true };
 }
 
 module.exports = { ensure, route, record, report, view, driverView, driverDet, driverHours, compute, invoiceLines, applyDiscount, STAGES, LABEL, FLAG_MIN,

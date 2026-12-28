@@ -31,7 +31,7 @@ D.db.prepare("UPDATE operations SET dwell_system='dwell_fee', dwell_fee_review=?
 const _bNew = Object.assign({}, K.computeAll().maps.ops.get(s.op)); delete _bNew.cp_components;
 const opNew = Object.assign({}, _bNew, { dwell_system: 'dwell_fee', c_det: 700, c_det_rate: 700, client_price: Number(base.client_price || 0) + 700 });
 const oldLine = (r) => (r.lines || []).filter((l) => String(l.description) === 'عطلة');
-const newLine = (r) => (r.lines || []).filter((l) => l.unit === 'يوم' && /عطلة/.test(String(l.description)));
+const newLine = (r) => (r.lines || []).filter((l) => l.unit === 'بلوك' && /عطلة/.test(String(l.description)));
 
 // ١) المفتاح مقفول (الافتراضي) = صفر سطور عطلة للنقلتين
 const offOld = IV.linesFor(opOld), offNew = IV.linesFor(opNew);
@@ -43,7 +43,7 @@ D.setSetting('dwell_fee_invoice', 'on');
 const onOld = IV.linesFor(opOld), onNew = IV.linesFor(opNew);
 t.ok(oldLine(onOld).length === 1 && oldLine(onOld)[0].line_total === 700, 'نقلة قديمة: سطر العطلة القديم (c_det = ٧٠٠) بس', JSON.stringify(oldLine(onOld)));
 t.ok(newLine(onOld).length === 0, 'نقلة قديمة: مفيش سطر dwell_fee', newLine(onOld).length);
-t.ok(newLine(onNew).length === 1 && newLine(onNew)[0].qty === 1 && newLine(onNew)[0].line_total === 700, 'نقلة جديدة: سطر عطلة واحد = يوم × سعر يوم العقد (٧٠٠)', JSON.stringify(newLine(onNew)));
+t.ok(newLine(onNew).length === 1 && newLine(onNew)[0].line_total === 700, 'نقلة جديدة: سطر عطلة واحد بإجمالي المبلغ المعتمد (٧٠٠)', JSON.stringify(newLine(onNew)));
 t.ok(oldLine(onNew).length === 0, 'نقلة جديدة: مفيش سطر c_det القديم', oldLine(onNew).length);
 
 // ٣) أهم فحص: مفيش نقلة بتاخد الاتنين
