@@ -13,15 +13,17 @@ try { const ep = require.resolve('../envguard'); require.cache[ep] = { id: ep, f
     check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
 try { const pp = require.resolve('../procsafe'); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => {}, note: () => {}, warn: () => {} } }; } catch (e) { }
 const PG = require('../paygate');
+const TA = require('../termsaccept');
+const ACC = TA.record({ by: 'client-1' });   // TERMS-ACCEPT-RECORD-V1: القبول المسجل (إصدار + تاريخ)
 let ok = 0, bad = 0;
 const t = (n, c, x) => { if (c) { ok++; console.log('✓ ' + n); } else { bad++; console.log('✗ ' + n + (x !== undefined ? ' :: ' + JSON.stringify(x).slice(0, 180) : '')); } };
 const mk = (code, cls, extra) => Object.assign({ code, c_class: cls, client_price: 10000, c_cur: 'جنيه', status: 'جاري التنفيذ', client: 'C-1' }, extra || {});
 const comp = { maps: { ops: new Map([
   ['OP-IND', mk('OP-IND', 'فرد')],
   ['OP-EMPTY', mk('OP-EMPTY', '')],
-  ['OP-CO', mk('OP-CO', 'شركة', { requester_terms: { pay_terms: 'آجل ٣٠ يوم' } })],
-  ['OP-FAC', mk('OP-FAC', 'مصنع', { requester_terms: { pay_terms: 'آجل ١٥ يوم' } })],
-  ['OP-AG', mk('OP-AG', 'وكيل', { requester_terms: { pay_terms: 'آجل ٣٠ يوم', pay_method: 'تحويل' } })],
+  ['OP-CO', mk('OP-CO', 'شركة', { requester_terms: Object.assign({ pay_terms: 'آجل ٣٠ يوم' }, ACC) })],
+  ['OP-FAC', mk('OP-FAC', 'مصنع', { requester_terms: Object.assign({ pay_terms: 'آجل ١٥ يوم' }, ACC) })],
+  ['OP-AG', mk('OP-AG', 'وكيل', { requester_terms: Object.assign({ pay_terms: 'آجل ٣٠ يوم', pay_method: 'تحويل' }, ACC) })],
   ['OP-CO-NOTERMS', mk('OP-CO-NOTERMS', 'شركة')],
 ]) } };
 const safe = (code) => { try { return PG.checkMove(code, comp) || {}; } catch (e) { return { ok: false, why: 'THREW:' + e.message }; } };

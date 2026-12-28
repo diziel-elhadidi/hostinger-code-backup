@@ -2242,6 +2242,7 @@ async function route(ctx) {
           }
         }
         require('./createguard').guard((out && out.client) || party.code, u, b || {}, { value: Number(out.price) || Number(out.client_price) || 0, where: 'portal.request_submit', payTerms: out.pay_terms || null });   // ٢٦ ديسمبر (بند ١): شرط الدفع المحسوب على السيرفر مش كلام العميل   // CREATE-GUARD-PATHS: مسار الحفظ والمسار التعديل — الاتنين فوق البوابة
+        const _TA = require('./termsaccept'); try { _TA.ensure(); } catch (e) { } const _acc = (b && b.accept_pay_terms) ? _TA.record({ version: (b && b.terms_version) || _TA.VERSION, by: u.username }) : null; if (_acc) Object.assign(out, _acc);   // TERMS-ACCEPT-RECORD-V1
         const code = draftRow ? D.tx(() => { D.update('offers', draftRow.code, Object.assign({}, out, { status: out.status || 'جديد' }), u.username); D.audit(u.username, 'request_submitted', 'offers', draftRow.code, { from_draft: true }); return draftRow.code; }) : D.tx(() => D.insert('offers', out, u.username)); const NT = require('./notify');
         OT.stampRequester(code, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب (عميل/وكيل/مالك) على العرض نفسه
         // ٢٥ ديسمبر ٢٠٢٦: prep.after كان بيتنادى في server.js:3909 وبيتنسى هنا — تحويل نوع البضاعة كان بيحصل والتحويل مش بيتسجل.

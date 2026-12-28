@@ -312,7 +312,7 @@ function computeAll(opts) {
     // UJ-ORDER-20: شاشة العمليات تفرّق طلب الوكيل/المالك بمصدره وبشروطه (نفس حقول العرض، مفيش مسار تاني)
     o.requester_role = of_ ? String(of_.requester_role || '') || (of_.client ? 'client' : '') : '';
     o.requester_label = o.requester_role === 'agent' ? 'وكيل' : o.requester_role === 'owner' ? 'مالك' : o.requester_role === 'client' ? 'عميل' : '';
-    o.requester_terms = of_ ? { pay_terms: of_.pay_terms || null, pay_method: of_.pay_method || null, credit_days: of_.credit_days ?? null, advance_pct: of_.advance_pct ?? null, price_basis: of_.price_basis || null, special_terms: of_.special_terms || null } : null;
+    o.requester_terms = of_ ? { pay_terms: of_.pay_terms || null, pay_method: of_.pay_method || null, credit_days: of_.credit_days ?? null, advance_pct: of_.advance_pct ?? null, price_basis: of_.price_basis || null, special_terms: of_.special_terms || null, terms_version: of_.terms_version || null, terms_accepted_at: of_.terms_accepted_at || null, terms_accepted_by: of_.terms_accepted_by || null } : null;   // TERMS-ACCEPT-RECORD-V1
     o.plate = t ? t.head_plate : ''; o.supplier = o.supplier_snap || (t ? t.supplier || '' : ''); const osp = par.get(o.supplier); o.supplier_name = osp ? osp.name : (o.supplier ? 'كود غير موجود' : '');
     const oe = t ? emp.get(t.ops_emp) : null; o.ops_emp = t ? t.ops_emp || '' : ''; o.ops_emp_name = oe ? oe.name : 'غير مسندة';   // PH-07-F15
     o.driver_name = d ? d.name : '';

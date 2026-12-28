@@ -22,10 +22,12 @@ ok(!!MG, 'movegate بيتحمّل');
 if (!PG || !MG || !K) { console.log('\n' + pass + ' نجح · ' + fail + ' فشل'); process.exit(1); }
 
 const op = (code, cls) => ({ code, c_class: cls, client_price: 10000, c_cur: 'جنيه', status: 'جاري التنفيذ', client: 'C-1' });
+// TERMS-ACCEPT-RECORD-V1 (قرار محمد ٢٨ ديسمبر): الإعفاء بقى مشروط بقبول شروط دفع مسجل
+let ACC = {}; try { ACC = require('../termsaccept').record({ by: 'client-1' }); } catch (e) { }
 const comp = { maps: { ops: new Map([
   ['OP-EMPTY', op('OP-EMPTY', '')],
   ['OP-NULL', op('OP-NULL', null)],
-  ['OP-CO', op('OP-CO', 'شركة')],
+  ['OP-CO', Object.assign(op('OP-CO', 'شركة'), { requester_terms: Object.assign({ pay_terms: 'آجل ٣٠ يوم' }, ACC) })],
   ['OP-CON', op('OP-CON', 'مقاول')],
   ['OP-OFF', op('OP-OFF', 'مكتب')],
   ['OP-IND', op('OP-IND', 'فرد')],
