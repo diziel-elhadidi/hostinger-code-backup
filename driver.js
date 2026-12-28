@@ -238,6 +238,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const _g = CF.gate(cur.code); if (!_g.ok) { const _first = _g.conditions.find((x) => !x.ok) || {};
         const _msg = _first.key === 'driver_ack' ? 'أكّد استلام العهدة الأول، وبعدها تقدر تتحرك. اضغط «أكدت استلام العهدة» في نفس الشاشة.' : ('مش هتتحرك من التحميل قبل شروط بوابة العهدة: ' + _g.blocked.join(' · '));
         const e = bad(_msg); e.extra = { custody_gate: _g, need_custody_confirm: _first.key === 'driver_ack', code: cur.code, stage: 'قبل التحرك' }; throw e; } }
+      // TRIP-AGREE-GATE (قرار محمد ٢٨ ديسمبر ٢٨٤٩٦٩٠٩٧): مفيش «في الطريق» قبل ما العميل يأكد اتفاق الأرقام في التطبيق
+      if (to === 'في الطريق') { const _ag = require('./tripagree').startGate(cur.code); if (!_ag.ok) { const _e = bad(_ag.reason); _e.extra = { agree_gate: _ag, code: cur.code }; throw _e; } }
       // UJ-MOVE-GATE-WIRE (2026-12-22): مسار السائق كان بيعدي من غير بوابة المقدم — نفس الحارس المشترك
       // اللي على مسار الإدارة في stages.js، مش نسخة تانية من المنطق.
       if (to === 'في الطريق') require('./paygate').guardMove(cur.code, u, b);

@@ -180,7 +180,10 @@ async function route(ctx) {
   // السواق: /api/driver/ops/<op>/custody-ack | custody-delegate
   if (p[0] === 'driver' && p[1] === 'ops' && p[2] && (p[3] === 'custody-ack' || p[3] === 'custody-delegate') && method === 'POST') {
     const b = (await readBody(req, 8000)) || {};
-    if (p[3] === 'custody-ack') return send(res, 200, wrap(() => driverAck({ op: p[2], user: u, note: b.note, photo_id: b.photo_id, ip }))), true;
+    // CUSTODYACK-TEXT-DROPPED (٢٨ ديسمبر ٢٠٢٦): الراوتر كان بينادي driverAck من غير نسخة النص وبصمتها،
+    // وdriverAck بيرفض الإقرار من غيرهم ⇒ المسار كان بيرد ٤٠٠ لكل حد، يعني السواق مايقدرش يقر في الإنتاج.
+    // بنمرر الاتنين بأسماء الحقلين (ack_text_* زي تطبيق السواق، أو text_* زي التستات).
+    if (p[3] === 'custody-ack') return send(res, 200, wrap(() => driverAck({ op: p[2], user: u, note: b.note, photo_id: b.photo_id, ip, text_version: b.ack_text_version || b.text_version, text_hash: b.ack_text_hash || b.text_hash }))), true;
     return send(res, 200, wrap(() => delegate({ op: p[2], side: 'driver', user: u, name: b.name, delegate_user: b.delegate_user, note: b.note, photo_id: b.photo_id, ip }))), true;
   }
   // المفوَّض: قبول/رفض التفويض — /api/portal/ops/<op>/custody-delegate-answer و /api/driver/ops/<op>/custody-delegate-answer

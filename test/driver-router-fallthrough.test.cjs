@@ -53,7 +53,10 @@ function call(method, pathName, cookie, body) {
 const err = (r) => { try { return JSON.parse(r.body).error || ''; } catch (e) { return r.body.slice(0, 120); } };
 
 (async () => {
-  const r = await call('POST', '/api/driver/ops/' + encodeURIComponent(s.op) + '/custody-ack', 'csid=tok-drv-router', {});
+  // ٢٨ ديسمبر ٢٠٢٦: البوابة بقت تطلب نسخة نص الإقرار وبصمتها (قرار محمد ٢٣ ديسمبر) — العميل الحقيقي
+  // بياخدهم من payload النقلة (driver.js:58 -> ack_text) وبيبعتهم. التست كان بيبعت جسم فاضي.
+  const _ti = require('../custodyack').ackTextInfo();
+  const r = await call('POST', '/api/driver/ops/' + encodeURIComponent(s.op) + '/custody-ack', 'csid=tok-drv-router', { ack_text_version: _ti.version, ack_text_hash: _ti.hash });
   console.log('  [driver/ops/:code/custody-ack] ' + r.status + ' ' + err(r));
   ok(!(r.status === 404 && err(r) === 'غير موجود'), 'DRIVER-ROUTER: المسار بيوصل للراوتر اللي بعد driver.js (مش 404 من driver.js)', r.status + ' ' + err(r));
   ok(r.status === 200, 'DRIVER-ROUTER: إقرار السواق بيرد 200', r.status + ' ' + err(r));

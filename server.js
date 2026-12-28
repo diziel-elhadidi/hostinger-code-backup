@@ -2729,6 +2729,9 @@ async function apiInner(req, res, url) {
   // WP-09 (UJ-LOAD-37): التحويلة — طلب/تسعير/اعتماد قبل ما الوجهة تتغير
   if (await require('./tripdiversion').route(ctx)) return;
   if (await require('./tripdiversion').routeOp(ctx)) return;
+  // ASSETS-WIRE (٢٨ ديسمبر ٢٠٢٦ — أمر main): تسجيل وحدة الأصول والإهلاك بسطر واحد.
+  // الوحدة بتسجّل نفسها بـ addRoute، والصلاحية جواها (مالك + ستاف مالي، أي حد تاني ٤٠٣).
+  if (await require('./assets').route(ctx)) return;
   if (await require('./stages').route(ctx)) return;   // p87: مراحل الرحلة (١٤)
   if (await require('./paygate').route({ res, p, method, u, send, forbid, nf })) return;   // بند 495: حالة بوابة الدفع وفحصها للمالية والإدارة
   if (await require('./warngate').route({ res, p, method, u, send, forbid, nf })) return;   // 313: شاشة البوابات الموحدة — GET /api/gates (مالية وإدارة)
@@ -3601,7 +3604,7 @@ const SETTINGS_NOT_SAVED = [];
       if (_ad.length && !_adm) _deny('الإعداد ده لمدير النظام فقط: ' + _ad.join(' · '), 'settings_admin_denied', _ad.join(','));
     }
     {   // 2026-12-14: لا 200 كاذبة — أي مفتاح غير معروف يُرفض باسمه، ولا صف تدقيق ولا رد «نجح» بدون تغيير فعلي
-      const KNOWN = ['ai_staff_block','otp_channel','late_delivery','reftariff_spread','vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','discount_cap','maint_intervals','equip_kinds','equip_check_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','axle_allow_pct','axle_grace_pct','axle_fine_egp_per_ton','axle_block_pct','axle_susp_single_tons','axle_susp_bogie_tons','axle_default_limit_ton','axleload_gate_mode','axleweigh_gate_mode','credithold_gate_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until','eta_enabled','ETA_MODE','ETA_DRY_RUN','ETA_LIVE_SEND_CONFIRMED','ETA_SELLER_TRN','ETA_SELLER_NAME','ETA_SELLER_BRANCH_ID','ETA_ACTIVITY_CODE','ETA_SELLER_ADDRESS','gl_approve_limit','install_ledger_mode','insure_policy_gate','pi_insurer','pi_policy_no','pi_exp','sales_enabled','custody_client_ack_mode','custody_client_ack_signer','custody_client_ack_gate','custody_client_ack_decided','truck_photos_required','whatsapp_enabled','eta_receipt_enabled','contract_esign_enabled','insurance_sale_enabled','telematics_enabled','iscore_enabled','wallet_payout_enabled','invoice_factoring_enabled','iscore_cfg','notif_priority','notif_quiet','notif_whatsapp','move_pay_gate_mode','load_pay_gate_mode','payout_gate_mode','payplan_gate_mode','credit_gate_mode','paper_bol_fee','commission_pct','commission_base','price_component_bearers','agent_commission_pct','insurance_pct','insurance_base','credit_gate_off','dwell_fee_invoice','password_policy','price_units'];   // بند 500: سقف اعتماد ترحيل قيود اليومية (gl.js) — موجود على برود بقيمة افتراضية، الناقص عرضه/تعديله من شاشة الإعدادات   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد ؛ بند 465 (فاتورة إلكترونية ETA، وضع sandbox): مفاتيح الإعداد فقط — مفيش سر مكتوب هنا، الأسرار (ETA_CLIENT_ID/SECRET) من خزنة secrets.js
+      const KNOWN = ['ai_staff_block','otp_channel','late_delivery','reftariff_spread','weather_alerts','vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','discount_cap','maint_intervals','equip_kinds','equip_check_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','axle_allow_pct','axle_grace_pct','axle_fine_egp_per_ton','axle_block_pct','axle_susp_single_tons','axle_susp_bogie_tons','axle_default_limit_ton','axleload_gate_mode','axleweigh_gate_mode','credithold_gate_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until','eta_enabled','ETA_MODE','ETA_DRY_RUN','ETA_LIVE_SEND_CONFIRMED','ETA_SELLER_TRN','ETA_SELLER_NAME','ETA_SELLER_BRANCH_ID','ETA_ACTIVITY_CODE','ETA_SELLER_ADDRESS','gl_approve_limit','install_ledger_mode','insure_policy_gate','pi_insurer','pi_policy_no','pi_exp','sales_enabled','custody_client_ack_mode','custody_client_ack_signer','custody_client_ack_gate','custody_client_ack_decided','truck_photos_required','whatsapp_enabled','eta_receipt_enabled','contract_esign_enabled','insurance_sale_enabled','telematics_enabled','iscore_enabled','wallet_payout_enabled','invoice_factoring_enabled','iscore_cfg','notif_priority','notif_quiet','notif_whatsapp','move_pay_gate_mode','load_pay_gate_mode','payout_gate_mode','payplan_gate_mode','credit_gate_mode','paper_bol_fee','agent_commission_pct','insurance_pct','insurance_base','credit_gate_off','dwell_fee_invoice','password_policy','price_units','commission_pct','commission_base','price_component_bearers'];   // ٢٨ ديسمبر: دمج — مفتاح من الفرعين، مفيش مفتاح ضاع
       const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
       if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — لم يتغير أي شيء.'); }
       { const _ns = Object.keys(b || {}).filter((k) => SETTINGS_NOT_SAVED.includes(k)); if (_ns.length) { try { D.audit(u.username, 'settings_not_saved', 'settings', _ns.slice(0, 5).join(','), { keys: _ns }); } catch (e) {} throw bad('الإعداد ده مش بيتحفظ لسه — محتاج كود: ' + _ns.join('، ') + '. مفيش أي حاجة اتغيرت.'); } }
@@ -3712,6 +3715,19 @@ const SETTINGS_NOT_SAVED = [];
       const curS = Number((D.getSettings() || {}).reftariff_spread);
       const beforeS = Number.isFinite(curS) ? curS : 0.15;
       if (beforeS !== v) { D.setSetting('reftariff_spread', v); D.audit(u.username, 'settings_reftariff_spread', 'settings', 'reftariff_spread', { before: beforeS, after: v }); }
+    }
+    // UJ-NOTIF-11 (٢٨ ديسمبر ٢٠٢٦ — قرار محمد 282187827): عتبات تنبيه الطقس من الشاشة.
+    // كل عتبة لوحدها، والأرقام بتتحقق قبل أي كتابة. غياب المفتاح = مفيش تغيير.
+    if ('weather_alerts' in b) {
+      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('عتبات تنبيه الطقس للمالك أو الأدمن فقط');
+      const raw = b.weather_alerts;
+      if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) throw bad('إعداد تنبيه الطقس لازم يكون كائن {wind_kmh, rain_mm, temp_high, temp_low} — مفيش أي حاجة اتغيرت.');
+      const W = require('./weather');
+      const curW = W.cfg();
+      const numW = (k, min, max) => { const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قيمة غير صالحة في تنبيه الطقس: ' + k + ' — لازم رقم بين ' + min + ' و' + max + '. مفيش أي حاجة اتغيرت.'); return v; };
+      const nextW = { enabled: raw.enabled === undefined ? curW.enabled : !!raw.enabled, wind_kmh: numW('wind_kmh', 1, 200), rain_mm: numW('rain_mm', 0, 200), temp_high: numW('temp_high', -20, 60), temp_low: numW('temp_low', -30, 60), horizon_h: raw.horizon_h === undefined ? curW.horizon_h : numW('horizon_h', 1, 48) };
+      if (nextW.temp_low >= nextW.temp_high) throw bad('حد البرودة لازم يكون أقل من حد الحرارة — مفيش أي حاجة اتغيرت.');
+      if (JSON.stringify(curW) !== JSON.stringify(nextW)) { D.setSetting('weather_alerts', nextW); try { D.audit(u.username, 'settings_weather_alerts', 'settings', 'weather_alerts', { before: curW, after: nextW }); } catch (e) { } }
     }
     // UJ-SET-01 (2026-12-22): الخمسة دول كانوا في KNOWN وبيترفضوا 400 من SETTINGS_NOT_SAVED.
     // كلهم ليهم قارئ على السيرفر (salesquotes:240 · truckmaint:30 · carrierequip:30,34 · email:14) — الحفظ بس كان الناقص.
@@ -5578,6 +5594,8 @@ function startBackground() {
   if (_bgStarted) return; _bgStarted = true;
   // 2026-12-22: تذكير مهل مطالبات التأمين — sweepDeadlines كانت موجودة ومحدش بينده بيها
   try { require('./insurance').startJobs(); } catch (e) {}
+  // UJ-NOTIF-11 (٢٨ ديسمبر ٢٠٢٦): تنبيه طقس على النقلات — إشعار بس، مرة كل ساعة على الأكثر.
+  try { require('./weather').start(); } catch (e) {}
   // KEEPALIVE 2026-12-11: طلب داخلي دوري لمنع نوم الـhandler. متقفل افتراضيًا.
   try {
     const _logKA = (m) => { try { require('fs').appendFileSync(require('path').join(D.DATA_DIR, 'boot-jobs.log'), new Date().toISOString() + ' ' + m + '\n'); } catch (e) {} };

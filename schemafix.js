@@ -149,6 +149,56 @@ function ensure(db) {
     try { process.env.WALLET_INSTALL_ERROR = m.slice(0, 300); } catch (e2) {}
   }
 
+  // ٢٨ ديسمبر ٢٠٢٦ (أمر محمد عبر main — SCHEMA_GUARD_STRICT صارم افتراضيًا): الأعمدة اللي الكود
+  // بيستخدمها وماكانتش بتتعمل في الهجرة. الوضع الصارم بيوقع الإقلاع على أي عمود ناقص،
+  // فبتتعمل هنا مرة واحدة وبتبقى جزء من السكيما.
+  add("users", "terms_need", "TEXT");
+  add("audit", "executor", "TEXT");
+  add("audit", "task_ref", "TEXT");
+  add("drivers", "training_state", "TEXT");
+  add("drivers", "training_score", "REAL");
+  add("drivers", "training_at", "TEXT");
+  add("tasks", "verify_note", "TEXT");
+  add("signups", "provider_specialty", "TEXT");
+  add("operations", "dwell_fee_review", "TEXT");
+  add("operations", "dwell_fee_approved_egp", "REAL");
+  add("operations", "dwell_fee_approved_by", "TEXT");
+  add("operations", "dwell_fee_approved_at", "TEXT");
+  add("operations", "odocs_method", "TEXT");
+  add("operations", "odocs_ref", "TEXT");
+  add("operations", "odocs_holder", "TEXT");
+  add("operations", "odocs_state", "TEXT");
+  add("operations", "odocs_at", "TEXT");
+  add("operations", "odocs_history", "TEXT");
+  add("operations", "c_docs_fee", "TEXT");
+  add("operations", "plate", "TEXT");
+  add("operations", "driver_name", "TEXT");
+  add("operations", "provider_pct", "REAL");
+  add("operations", "provider_amt", "REAL");
+  add("operations", "provider_party", "TEXT");
+  add("operations", "agree_hash", "TEXT");
+  add("operations", "agree_at", "TEXT");
+  add("operations", "agree_by", "TEXT");
+  add("operations", "agree_device", "TEXT");
+  add("operations", "agree_total", "REAL");
+  add("operations", "agree_lines", "TEXT");
+  add("incidents", "ins_filed_at", "TEXT");
+  add("incidents", "ins_settled_at", "TEXT");
+  add("incidents", "ins_note", "TEXT");
+  add("incidents", "sc_json", "TEXT");
+  add("incidents", "sc_police_no", "TEXT");
+  add("incidents", "sc_det_days", "INTEGER");
+  add("incidents", "sc_det_authority", "TEXT");
+  add("incidents", "sc_det_released_at", "TEXT");
+  add("incidents", "sc_saved_at", "TEXT");
+  add("incidents", "sc_saved_by", "TEXT");
+
+  // ٢٨ ديسمبر ٢٠٢٦ (أمر محمد عبر main): تريجرات تدقيق على الدفتر — تسجّل مش تمنع.
+  // بتتعمل هنا عشان تشتغل مع كل إقلاع من غير ما نلمس server.js.
+  try { require('./tripagree').ensure(); done.push('tripagree'); } catch (e) { console.error('[tripagree] ' + (e && e.message)); }
+  try { require('./weigh').ensure(); done.push('weigh'); } catch (e) { console.error('[tripagree] ' + (e && e.message)); }
+  try { require('./glaudit').ensure(db); done.push('glaudit'); } catch (e) { console.error('[glaudit] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
+
   return done;
 }
 

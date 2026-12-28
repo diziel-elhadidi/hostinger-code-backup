@@ -636,6 +636,16 @@ function labelEn(l) {
   m = t.match(/^عطلات \(بعملة مكان العطلة، (.+)\)$/); if (m) return 'Dwell (at stop currency, ' + m[1] + ')';
   return '';
 }
+// CUSTODY-PAYER (قرار محمد ٢٨ ديسمبر — رسالة 282502810): قيمة العهدة تظهر للعميل **بس** لما يكون هو اللي دافعها.
+//   الدافع مش عمود جديد — العهدة سجلات في جدول custody بـ side («العميل فقط» / «المورد فقط» / «العميل والمورد»)،
+//   و compute.js:282 بيجمع c_custody من كل السجلات اللي side <> 'المورد فقط' ⇒ c_custody > 0 = العميل دافع.
+//   الحجب هنا على السيرفر: لو العميل مش دافع، الرقم مش بيتبعت أصلاً (مش بيتخفي في الواجهة).
+//   المورد والمالك زي ما كانوا بالحرف (شرط perms.accounts) — القرار خاص بشاشة العميل.
+function custodyView(kind, perms, o) {
+  const cuAmt = +(((kind === 'supplier' ? o.s_custody : o.c_custody)) || 0);
+  if (kind === 'client') { const payer = cuAmt > 0 ? 'client' : null; return { payer, amount: payer === 'client' ? cuAmt : null }; }
+  return { payer: null, amount: (perms && perms.accounts && cuAmt > 0) ? cuAmt : null };
+}
 function shipment(c, o, kind, perms) {
   const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
   const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, project: of_.project || null, from_place: o.from_place || '', from_place_name: placeNameOf(o.from_place), to_place: o.to_place || '', to_place_name: placeNameOf(o.to_place), from_name: placeNameOf(o.from_place), to_name: placeNameOf(o.to_place), cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate, status: st, stage: clientIdx(stageNoOf(o)), stage_no: stageNoOf(o), stage_name: CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || null, stage_i18n: require('./i18n').statePair(CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || ''), status_i18n: require('./i18n').statePair(st), from_place_i18n: placeI18n(o.from_place), to_place_i18n: placeI18n(o.to_place), cancelled: o.status === STG.OP_CANCELED, delivery_date: o.delivery_date || null, on_time: o.on_time || null };
@@ -643,12 +653,14 @@ function shipment(c, o, kind, perms) {
   Object.assign(s, cargoInfo({ cargo: o.cargo || of_.cargo || '', cargo_codes: of_.cargo_codes || o.cargo_codes || '', cargo_type_other: of_.cargo_type_other || '' }));   // نوع البضاعة للعميل/المورد
   // كود + اسم مستخدم للعميل قبل بدء الرحلة، والرقم بيتكشف بعد البدء بس
   s.driver_name = (d && d.name ? String(d.name).trim().split(/\s+/)[0] : '') || o.driver_name || ''; s.driver_code = (d && d.driver_code) || o.driver || ''; s.driver_username = (d && d.display_handle) || '';
-  if (kind === 'client') {   // UJ-CLIENT-10 (2026-12-22): الرقم كان بيتحسب في _ok وبعدين يتسجّل null دايمًا — يعني العميل ماكانش بيشوفه خالص
+  if (kind === 'client') {
     const _st = OA.stateOf(o);
     const _done = ['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(o.status || ''));
-    const _ok = !!(perms.driver_phone && _st === 'accepted' && !_done && d && d.phone);
-    s.driver_phone_available = !!_ok;
-    s.driver_phone = _ok ? String(d.phone) : null;   // بيتشال تلقائيًا لما النقلة تخلص أو تتلغي
+    // TRACK-CLIENT-HIDDEN-FIELDS (قرار محمد ٢٨ ديسمبر — رسالة 282149726): رقم السواق **مش** بيوصل للعميل
+    //   خالص، حتى لو الحساب عنده صلاحية driver_phone. التواصل بيتم من محادثة النقلة (مكتوبة/صوتية).
+    //   الرقم لسه بيظهر للسواق نفسه وللعمليات.
+    s.driver_phone_available = false;
+    s.driver_phone = null;
     s.driver_contact_open = (_st === 'accepted' && !_done);
     s.driver_started = (_st === 'accepted');
     s.accept_state = _st;
@@ -666,7 +678,8 @@ function shipment(c, o, kind, perms) {
   try { s.entry_permit = require('./entrypermits').ofOp(o.code); } catch (e) { s.entry_permit = null; }   // تصريح الدخول على النقلة
   let cc = []; try { cc = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {}
   const cuAmt = +(((kind === 'supplier' ? o.s_custody : o.c_custody)) || 0);   // العهدة الفعلية على الرحلة: العلم لوحده كان بيقول «لا» وفي نفس الوقت فيه عهدة مخصومة من الحساب
-  Object.assign(s, { has_custody: (o.has_custody === 'نعم' || cuAmt > 0) ? 'نعم' : 'لا', custody_amount: perms.accounts && cuAmt > 0 ? cuAmt : null, custody_currency: kind === 'supplier' ? o.s_cur : o.c_cur, custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return require('./custodyflow').summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null });
+  const _cv = custodyView(kind, perms, o);   // CUSTODY-PAYER: الدافع والقيمة من مصدر واحد
+  Object.assign(s, { has_custody: (o.has_custody === 'نعم' || cuAmt > 0) ? 'نعم' : 'لا', custody_amount: _cv.amount, custody_payer: _cv.payer, custody_currency: kind === 'supplier' ? o.s_cur : o.c_cur, custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return require('./custodyflow').summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null });
   if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && o.status === 'جاري التنفيذ' && o.client_ok !== STG.CLIENT_APPROVED }); }
   return s;
 }
@@ -1249,6 +1262,7 @@ async function route(ctx) {
   }
   if (p[0] === 'portal' && await require('./dwell').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: العطلة — تأكيد العميل وقراءة الحالة
   if (p[0] === 'portal' && await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
+  if (p[0] === 'portal' && await require('./tripagree').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // ٢٠٢٨-١٢-٢٨: بطاقة اتفاق النقلة — العميل يشوف سطور الفاتورة ويأكد بالبصمة
 
   // 2026-12-24 (docs-1219): قراءة وتوقيع إقرار الحد الائتماني
   if (p[0] === 'portal' && p[1] === 'credit-ack' && !p[2]) {
@@ -2422,6 +2436,16 @@ async function route(ctx) {
         if (!ok) return send(res, 409, { error: 'الكود غلط أو منتهي.', ok: false }), true;
         return send(res, 200, { ok: true }), true;
       }
+      // UJ-CLOSE-09 (٢٨ ديسمبر): العميل يقفل نقلته من البوابة — بنفس دالة الإقفال الموجودة (pflow.close)،
+      //   مفيش منطق إقفال جديد. الضوابط: نقلته هو بس (mineOps)، إثبات التسليم شرط، وأول طرف يقفل بيثبت.
+      if (p[1] === 'shipments' && p[2] && p[3] === 'close' && kind === 'client' && method === 'POST') {
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const PF = require('./pflow');
+        const r = PF.close(o, 'client', u.username, b && b.pod_doc_id, b && b.note);
+        if (r && r.locked) throw Object.assign(new Error('النقلة مقفولة من ' + r.closed_by + ' في ' + r.closed_at), { status: 409 });
+        if (r && r.need_pod) throw bad('ارفع إثبات التسليم الأول');
+        return send(res, 200, r), true;
+      }
       // 2026-12-13: دورة النقلة من ناحية الشريك — قبول/رفض، إثبات تسليم، إقفال
       if (p[1] === 'shipments' && p[2] && ['accept', 'pod', 'close'].includes(String(p[3])) && method === 'POST') {
         if (kind !== 'supplier' && kind !== 'owner') throw forbid('دورة هذه النقلة للشريك أو المالك فقط');
@@ -2443,6 +2467,30 @@ async function route(ctx) {
         if (r2.locked) throw Object.assign(new Error('النقلة مقفولة من ' + r2.closed_by + ' في ' + r2.closed_at), { status: 409 });
         if (r2.need_pod) throw bad('ارفع إثبات التسليم الأول');
         return send(res, 200, r2), true;
+      }
+      // UI-013 (٢٨ ديسمبر): تطبيق العميل بينادي POST portal/shipments/:code/share و share-stop ومفيش كان
+      //   لهم handler — زرار «مشاركة التتبع» ماكانش بيعمل حاجة. بقى بيفتح/يقفل جلسة مشاركة حية على النقلة
+      //   بتاعته، بنفس share_sessions اللي share.js بيستخدمها (تنفيذ واحد مش نسخة تانية).
+      if (p[1] === 'shipments' && p[2] && (p[3] === 'share' || p[3] === 'share-stop') && method === 'POST') {
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const SH = require('./share');
+        const _sip = (ctx && ctx.ip) || '-';
+        const out = p[3] === 'share'
+          ? SH.startSession(u, Object.assign({}, b || {}, { op: o.code }), _sip, bad, forbid, nf)
+          : SH.stopSession(u, Object.assign({}, b || {}, { reason: (b && b.reason) || 'إيقاف من التطبيق' }), _sip, bad, forbid, nf);
+        return send(res, 200, out), true;
+      }
+      // TRACK-LINK-NO-REVOKE (٢٨ ديسمبر): العميل بيوقف مشاركة تتبع رحلته — رقم التتبع العام بيتقفل فعلاً
+      //   واللينك اللي اتبعت لأي حد بيرد ٤٠٤ من بعدها. قبل كده مفيش مسار إيقاف خالص.
+      //   POST /api/portal/shipments/<code>/track/stop
+      if (p[1] === 'shipments' && p[2] && p[3] === 'track' && p[4] === 'stop' && method === 'POST') {
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const PT = require('./pubtrack'); const no = PT.trackNoOf(o.code);
+        if (!no) throw bad('مفيش لينك تتبع متولّد على الرحلة دي');
+        const rv = PT.revoke(no, u.username || u.name || 'portal');
+        if (!rv.ok) throw bad(rv.error || 'تعذّر إيقاف اللينك');
+        try { require('./notify'); } catch (e) { }
+        return send(res, 200, { ok: true, track_no: no, stopped: true }), true;
       }
       // العطلة بالساعات استرشادية: العميل يوافق على مبلغها أو يرفضه بسبب قبل ما تدخل حسابه وحساب المورد
       //   POST /api/portal/shipments/<code>/detention   { ok: true }  أو  { ok: false, note }
@@ -2645,7 +2693,15 @@ async function route(ctx) {
       }
       if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, require('./quotes').portalReply(ctx, x, p[2], b)), true;   // المورد يرد على طلب عرض سعر
       // UJ-OWNER-04 (٢١ ديسمبر ٢٠٢٦): نفس الحاجز على المالك — عضو فريق المالك من غير صلاحية الأسطول ما يضيفش عربية.
-      if (['trucks', 'drivers'].includes(p[1]) && (kind === 'supplier' || kind === 'owner') && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.');
+      // FLEET-PERM-SCOPE (٢٨ ديسمبر ٢٠٢٦ — أمر main، قرار محمد «الصلاحيات مقفولة افتراضيًا»):
+      // `perms.fleet` يحرس **إضافة عربيات وسواقين** بس. مصروفات العربية وسقف المصروف
+      // بيحرسهم **الملكية** (`ownsTruck`) — حارس بيمنع مالك من مصروف عربيته شلل مش أمان.
+      const _fleetAddOnly = ['trucks', 'drivers'].includes(p[1]) && !(p[1] === 'trucks' && p[2] && ['expenses', 'expense-cap'].includes(String(p[3] || '')));
+      if (_fleetAddOnly && (kind === 'supplier' || kind === 'owner') && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.');
+      // OWNER-ONLY-403 (٢٨ ديسمبر ٢٠٢٦ — أمر main): وحدة الوقود ومصروفات العربية للمالك/المورد.
+      // حساب عميل على أي مسار منهم بيرد **٤٠٣ صريح** — مش ٢٠٠ فاضي ولا سقوط على ٤٠٤،
+      // لأن الشاشة بتقرا الرد الفاضي «مفيش بيانات» وده أخطر من الفتح.
+      if (kind === 'client' && p[1] && (p[1] === 'fuel' || (p[1] === 'trucks' && p[2] && ['expenses', 'expense-cap'].includes(String(p[3] || ''))))) throw forbid('وحدة الوقود ومصروفات العربيات لحسابات الملاك والموردين.');
       if (p[1] === 'fuel' && p[2] && (kind === 'supplier' || kind === 'owner')) {   // وحدة الوقود (2026-12-09)
         const FX = { bad, forbid, nf, prepare: ctx.prepare, perms: x.perms };
         if (p[2] === 'fills') return send(res, 200, FUEL.addFill(FX, u, party, kind, c, b)), true;
@@ -2658,7 +2714,7 @@ async function route(ctx) {
         if (kind !== 'owner') throw forbid('سقف المصروف يحدده صاحب العربية نفسه. والمورد لا يحدد السقف.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineC = require('./linking').ownsTruck(tk.code, party.code);
-        if (!mineC) throw nf('العربية غير موجودة');
+        if (!mineC) throw forbid('العربية دي مش على حسابك — مصروفها وسقفها لصاحبها.');   // ٢٨ ديسمبر: الملكية تحرس المصروف، والرفض ٤٠٣ صريح
         const rawC = b.cap !== undefined ? b.cap : (b.amount !== undefined ? b.amount : '');
         const numC = Number(String(rawC).replace(/[\u0660-\u0669]/g, (d) => '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)).replace(/,/g, ''));
         if (!Number.isFinite(numC) || numC < 0 || numC > 1e9) throw bad('اكتب سقفًا شهريًا صحيحًا للعربية (اكتب 0 إن لم ترد سقفًا)');
@@ -2671,7 +2727,7 @@ async function route(ctx) {
         if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
-        if (!mineT) throw nf('العربية غير موجودة');
+        if (!mineT) throw forbid('العربية دي مش على حسابك — مصروفها لصاحبها.');   // ٢٨ ديسمبر: الملكية تحرس المصروف، والرفض ٤٠٣ صريح
         if (TR.tooMany('ptrkexp|' + u.id, 30)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
         const actor2 = { role: 'data', username: u.username, name: u.name };
         const inp = { date: String(b.date || K.todayISO()).slice(0, 10), category: String(b.category || '').trim(), amount: b.amount, details: String(b.details || '').trim(), truck: tk.code };
@@ -3097,6 +3153,17 @@ async function route(ctx) {
     if (p[1] === 'trucks' && p[2] === 'nearby' && !p[3] && method === 'GET') {
       const xr = context(u); if (!xr) throw noParty();
       if (xr.kind !== 'client') throw forbid('الرادار لحساب العميل فقط');
+      // RADAR-INSIDE-REQUEST (قرار محمد ٢٨ ديسمبر ٢٠٢٦ — رسالة 282580503: «إما يفتح طلب فقط»):
+      // الرادار بيشتغل **جوه إنشاء الطلب** بس. من غير طلب مفتوح/مسودة على حساب العميل ده ⇒ ٤٠٣.
+      // ده استثناء محدود على قرار ١٩ ديسمبر، مش إلغاء له: بره الطلب الرادار مقفول زي ما هو.
+      const _openReq = (() => {
+        try {
+          const CLOSED = ['تم الاتفاق', 'مرفوض', 'ملغي', 'ملغى', 'منتهي', 'مقفول'];
+          const r = D.db.prepare("SELECT code FROM offers WHERE client=? AND ifnull(status,'') NOT IN (" + CLOSED.map(() => '?').join(',') + ") ORDER BY id DESC LIMIT 1").get(String(xr.p.code), ...CLOSED);
+          return r ? String(r.code) : null;
+        } catch (e) { return null; }
+      })();
+      if (!_openReq) { const e = forbid('الرادار بيفتح جوه طلب جديد بس — ابدأ طلب الأول وحدد المسار.'); e.code = 'RADAR_NEEDS_REQUEST'; throw e; }
       const q = new URL(req.url, 'https://x').searchParams;
       const rawLat = q.get('lat'), rawLng = q.get('lng');
       const lat = Number(rawLat), lng = Number(rawLng);
@@ -3130,10 +3197,13 @@ async function route(ctx) {
         if (!at || (now - at) > FRESH) continue;
         const cap = Number(t.rated_capacity_ton) || Number(t.tons) || 0;
         if (tons > 0 && cap > 0 && cap < tons) continue;
-        out.push({ code: t.code, plate: t.plate || '', type: t.type || '', tons: cap || null, last_seen: new Date(at).toISOString(), minutes_ago: Math.round((now - at) / 60000), distance_km: hav(lat, lng, Number(loc.lat), Number(loc.lng)), rating: null });
+        // RADAR-DOTS-ONLY: نقط للسياق مش للإغراء — مفيش لوحة ولا كود عربية ولا نوع ولا حمولة ولا اسم مالك ولا سعر.
+        // المؤهل (الحمولة) بيتفلتر فوق بالسيرفر، لكن مايتقالش للعميل.
+        out.push({ id: 't' + (out.length + 1), lat: Number(loc.lat), lng: Number(loc.lng), minutes_ago: Math.round((now - at) / 60000), distance_km: hav(lat, lng, Number(loc.lat), Number(loc.lng)) });
       }
       out.sort((a, b) => a.distance_km - b.distance_km);
-      return send(res, 200, { count: out.length, fresh_minutes: 10, trucks: out.slice(0, 20), note: 'الأجرة بتتحسب لما تحدد الوجهة — الرادار بيعرض القريب المتاح بس.' }), true;
+      // العدد الدقيق مايتبعتش (قرار محمد): بنقول فيه نقط ولا لأ، ومش بنعدّها للعميل.
+      return send(res, 200, { has_points: out.length > 0, request: _openReq, fresh_minutes: 10, points: out.slice(0, 20), note: 'نقط عربيات قريبة — للسياق بس. الأجرة بتتحسب لما تحدد الوجهة.' }), true;
     }
     if (p[1] === 'bols' && !p[2]) {   // 2026-12-06: بوالص الشحن — العميل على طلباته، والمالك والوكيل على عربياتهم (2026-12-15)
       const x = context(u); if (!x) throw nf(); if (!['client', 'owner', 'supplier'].includes(x.kind)) throw nf();
@@ -3351,7 +3421,7 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
+module.exports = { custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {
