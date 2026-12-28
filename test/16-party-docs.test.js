@@ -57,7 +57,7 @@ const body = (extra) => Object.assign({ name: 'lic.png', data: PNG }, extra || {
   const t1 = P.target(OWN1);
   ok(t1.needs_choice === true && t1.choices.length === 2, 'مالك بعربيتين ⇒ اختيار (مفيش تخمين عربية)', t1);
   throws(() => P.target(OWN1, 'TR-16-C'), /مش على حسابك/, 'عربية مش بتاعته مرفوضة');
-  throws(() => P.target({ id: 9, username: 'x', role: 'sales' }), /للمالك والسواق/, 'دور تاني ممنوع يرفع');
+  throws(() => P.target({ id: 9, username: 'x', role: 'sales' }), /والسواق/, 'دور تاني ممنوع يرفع');
 
   // ===== ٢) الرفع: مستني اعتماد + النوع اقتراح =====
   const up1 = await P.upload({ u: DRV, body: body(), suggestFn: async () => ({ key: 'driving_license', title: 'رخصة سواق' }) });
@@ -144,6 +144,45 @@ const body = (extra) => Object.assign({ name: 'lic.png', data: PNG }, extra || {
   ok(/سبب الرفض إجباري/.test(WEB), 'الرفض في اللوحة بيطلب سبب إجباري');
   ok(/منتهي الصلاحية — مينفعش يتعتمد/.test(WEB), 'المنتهي بيبان إنه مايتعمدش');
   ok(/main\.insertBefore\(window\.partyDocsPanel\(\)/.test(WEB), 'البانل متوصّل في صفحة المستندات');
+
+  // ===== ١١) العميل: هدفه هو، ومفيش ربط ⇒ NO_PARTY مش ٥٠٠ =====
+  const CLI = { id: 9100, username: 'cli16', role: 'portal', party: 'CD-016' };
+  D.db.prepare("INSERT INTO parties(code,name,type,status,approval) VALUES('CD-016','عميل مستندات','عميل مباشر','نشط','معتمد')").run();
+  const tc = P.target(CLI);
+  ok(tc.entity === 'parties' && tc.code === 'CD-016', 'العميل ⇒ طرفه هو (هدف واحد، مفيش اختيار)', tc);
+  let noParty = null; try { P.target({ id: 9101, username: 'orphan', role: 'portal', party: '' }); } catch (e) { noParty = e; }
+  ok(!!noParty && noParty.status === 403 && noParty.code === 'NO_PARTY', 'عميل مش مربوط ⇒ ٤٠٣ NO_PARTY برسالة واضحة', noParty && noParty.message);
+  const upC = await P.upload({ u: CLI, body: body({ kind: 'بطاقة الرقم القومي' }), suggestFn: async () => null });
+  ok(upC.ok === true && upC.entity === 'parties' && upC.ref_code === 'CD-016', 'مستند العميل بيتحفظ على طرفه', { e: upC.entity, r: upC.ref_code });
+  ok((upC.kinds || []).indexOf('عقد خدمة موقّع') >= 0, 'أنواع العميل جاية من docreq (عقد الخدمة موجود)', upC.kinds);
+  let wrongKind = null; try { await P.upload({ u: CLI, body: body({ kind: 'رخصة عربية' }), suggestFn: async () => null }); } catch (e) { wrongKind = e; }
+  ok(!!wrongKind && wrongKind.code === 'KIND_NOT_ALLOWED', 'العميل مايرفعش نوع بتاع عربيات (رخصة عربية)', wrongKind && wrongKind.message);
+
+  // ===== ١٢) العزل: مالك/وكيل/سواق مايشوفوش مستندات العميل =====
+  const ownerList = P.mine({ u: OWN2 });
+  ok(!ownerList.docs.some((d) => d.id === (upC && upC.id)), 'المالك مايشوفش مستند العميل في قايمته');
+  const drvList = P.mine({ u: DRV });
+  ok(!drvList.docs.some((d) => d.id === (upC && upC.id)), 'السواق مايشوفش مستند العميل في قايمته');
+  let steal = null; try { P.setKind({ u: OWN2, id: upC.id, kind: 'عقد' }); } catch (e) { steal = e; }
+  ok(!!steal && steal.status === 403, 'المالك مايغيّرش نوع مستند العميل', steal && steal.message);
+  let drvSteal = null; try { P.setKind({ u: DRV, id: upC.id, kind: 'عقد' }); } catch (e) { drvSteal = e; }
+  ok(!!drvSteal && drvSteal.status === 403, 'السواق مايغيّرش نوع مستند العميل', drvSteal && drvSteal.message);
+  const q2 = P.queue({ u: OPS });
+  ok(q2.docs.some((d) => d.id === (upC && upC.id)), 'مستند العميل بيوصل طابور التشغيل');
+
+  // ===== ١٣) الانتهاء: إمبارح ⇒ منتهية · بكرة ⇒ معتمد (الحالتين على بعض) =====
+  const yest = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const tmrw = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const upY = await P.upload({ u: DRV, body: body({ expiry: yest }), suggestFn: async () => null });
+  const upT = await P.upload({ u: DRV, body: body({ expiry: tmrw }), suggestFn: async () => null });
+  const list2 = P.mine({ u: DRV });
+  const dY = list2.docs.find((d) => d.id === (upY && upY.id));
+  const dT = list2.docs.find((d) => d.id === (upT && upT.id));
+  ok(!!dY && dY.expired === true && dY.state === 'منتهية', 'تاريخه إمبارح ⇒ منتهية', dY && dY.state);
+  ok(!!dT && dT.expired === false && dT.state === 'مستني اعتماد', 'تاريخه بكرة ⇒ مش منتهية (لسه مستني اعتماد)', dT && dT.state);
+  P.decide({ u: OPS, id: upT.id, ok: true });
+  const dT2 = P.mine({ u: DRV }).docs.find((d) => d.id === (upT && upT.id));
+  ok(!!dT2 && dT2.state === 'معتمد' && dT2.expired === false, 'تاريخه بكرة + اعتماد ⇒ معتمد', dT2 && dT2.state);
 
   console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed / ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
