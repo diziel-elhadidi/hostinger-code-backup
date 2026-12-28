@@ -18964,5 +18964,14 @@ window.I18N_EN={
   "إجمالي التوزيع المسجل: {v}":"Recorded distribution total: {v}",
   "تقرير الشركاء الشهري — {p}":"Monthly partners report — {p}",
   "سحب أرباح — {who}":"Withdraw profit — {who}",
-  "المتاح {a} {cur} · مستحق {e} · مسحوب {p} · معلّق {i}":"Available {a} {cur} · earned {e} · withdrawn {p} · in flight {i}"
+  "المتاح {a} {cur} · مستحق {e} · مسحوب {p} · معلّق {i}":"Available {a} {cur} · earned {e} · withdrawn {p} · in flight {i}",
+  "صرف سحب — {code}":"Withdrawal payout — {code}",
+  "حركة الشريك — {who}":"Partner movement — {who}",
+  "مرجع {v}":"Ref {v}",
+  "{who}":"{who}",
+  " · صرف: {v}":" · paid by: {v}",
+  "اعتماد سحب {code} بمبلغ {amt} {cur} للشريك {who}؟":"Approve withdrawal {code} of {amt} {cur} for partner {who}?",
+  "سبب إلغاء السحب {code}":"Reason for cancelling withdrawal {code}",
+  "أوزع أرباح {m} على الشركاء بالحصص الحالية وأحوّلها للخزنة؟":"Distribute {m} profit to partners with current shares and move it to the treasury?",
+  "توزيع {p} — صافي الربح {net}":"Distribution {p} — net profit {net}"
 };

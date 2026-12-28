@@ -7475,7 +7475,7 @@ async function pagePartnerFund(main) {
     const mth = h('select', {}, ['تحويل بنكي', 'إنستاباي', 'كاش', 'شيك'].map((m) => h('option', { value: m, selected: w.method === m }, m)));
     const ref = h('input', { placeholder: 'مرجع التحويل / رقم الشيك', value: w.ref_no || '' });
     const rc = h('input', { placeholder: 'رقم الإيصال في المستودع', value: w.receipt_doc || '' });
-    modal('صرف سحب — ' + w.code, h('div', { class: 'form' },
+    modal(trf('صرف سحب — {code}', { code: w.code }), h('div', { class: 'form' },
       h('p', { class: 'muted' }, (w.partner_name || w.partner) + ' · ' + STMO(w.amount) + ' ' + w.cur + ' · ' + (w.status || '')),
       h('label', {}, 'طريقة الصرف'), mth, h('label', {}, 'المرجع'), ref, h('label', {}, 'الإيصال'), rc,
       h('p', { class: 'muted' }, 'التسجيل هنا لا يحرّك فلوس: بيثبت إن الصرف تم بمستنده ومرجعه.')),
@@ -7492,7 +7492,7 @@ async function pagePartnerFund(main) {
         h('td', { class: 'num' }, r.in ? STMO(r.in) : '—'), h('td', { class: 'num' }, r.out ? STMO(r.out) : '—'),
         h('td', { class: 'num' }, STMO(r.balance)), h('td', {}, r.status), h('td', {}, r.by || '—')));
       const content = m.rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, head), h('tbody', {}, body))) : h('p', { class: 'muted' }, 'مفيش حركة على الشريك في العملة دي.');
-      modal('حركة الشريك — ' + (name || code), content, [h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'قفل')]);
+      modal(trf('حركة الشريك — {who}', { who: (name || code) }), content, [h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'قفل')]);
     } catch (e) { toast(tr(e.message), true); }
   };
 
@@ -7510,17 +7510,17 @@ async function pagePartnerFund(main) {
     h('td', {}, h('b', {}, w.code), h('small', { class: 'muted', style: 'display:block' }, fmtDate(w.date))),
     h('td', {}, w.partner_name || w.partner),
     h('td', { class: 'num' }, STMO(w.amount) + ' ' + w.cur),
-    h('td', {}, w.method || '—', (w.ref_no || w.receipt_doc) ? h('small', { class: 'muted', style: 'display:block' }, [w.ref_no ? 'مرجع ' + w.ref_no : '', w.receipt_doc ? 'إيصال ' + w.receipt_doc : ''].filter(Boolean).join(' · ')) : null),
+    h('td', {}, w.method || '—', (w.ref_no || w.receipt_doc) ? h('small', { class: 'muted', style: 'display:block' }, [w.ref_no ? trf('مرجع {v}', { v: w.ref_no }) : '', w.receipt_doc ? 'إيصال ' + w.receipt_doc : ''].filter(Boolean).join(' · ')) : null),
     h('td', {}, h('span', { class: 'badge', style: 'color:#1f2937;background:' + ({ 'مصروف': '#C6EFCE', 'معتمد': '#BDD7EE', 'بانتظار الاعتماد': '#FFE699', 'ملغى': '#D9D9D9', 'مسودة': '#EDEDED' }[w.status] || '#EDEDED') }, w.status),
-      w.approved_by ? h('small', { class: 'muted', style: 'display:block' }, w.approved_by + (w.paid_by ? ' · صرف: ' + w.paid_by : '')) : null),
+      w.approved_by ? h('small', { class: 'muted', style: 'display:block' }, trf('{who}', { who: w.approved_by }) + (w.paid_by ? trf(' · صرف: {v}', { v: w.paid_by }) : '')) : null),
     h('td', {}, canWrite ? h('span', { style: 'display:inline-flex;gap:4px;flex-wrap:wrap' },
       ['مسودة', 'بانتظار الاعتماد'].includes(w.status) ? h('button', { class: 'btn sm', onclick: async () => {
-        if (!await askConfirm('اعتماد سحب ' + w.code + ' بمبلغ ' + STMO(w.amount) + ' ' + w.cur + ' للشريك ' + (w.partner_name || w.partner) + '؟', 'اعتمد')) return;
+        if (!await askConfirm(trf('اعتماد سحب {code} بمبلغ {amt} {cur} للشريك {who}؟', { code: w.code, amt: STMO(w.amount), cur: w.cur, who: (w.partner_name || w.partner) }), 'اعتمد')) return;
         try { await api('partners/withdraw/' + encodeURIComponent(w.code) + '/approve', { method: 'POST', body: {} }); toast('اتعتمد'); route(); } catch (e) { toast(tr(e.message), true); }
       } }, 'اعتماد') : null,
       w.status === 'معتمد' ? h('button', { class: 'btn sm gold', onclick: () => payModal(w) }, 'صرف') : null,
       !['مصروف', 'ملغى'].includes(w.status) ? h('button', { class: 'btn ghost sm', onclick: async () => {
-        const r = await askText('سبب إلغاء السحب ' + w.code, '', { required: true }); if (r === null) return;
+        const r = await askText(trf('سبب إلغاء السحب {code}', { code: w.code }), '', { required: true }); if (r === null) return;
         try { await api('partners/withdraw/' + encodeURIComponent(w.code) + '/cancel', { method: 'POST', body: { reason: r } }); toast('اتلغى'); route(); } catch (e) { toast(tr(e.message), true); }
       } }, 'إلغاء') : null) : null)));
   box.append(h('div', { class: 'panel' }, h('h4', {}, 'سحوبات الشركاء'),
@@ -7535,10 +7535,10 @@ async function pagePartnerFund(main) {
         const tbl = h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['الشريك', 'النسبة', 'نصيبه'].map((x) => h('th', {}, x)))),
           h('tbody', {}, (r.rows || []).map((x) => h('tr', { style: 'cursor:default' }, h('td', {}, x.partner_name || x.partner), h('td', { class: 'num' }, STMO(x.share_pct * 100) + '٪'), h('td', { class: 'num' }, STMO(x.amount))))));
         const ok = h('button', { class: 'btn gold sm', onclick: async () => {
-          if (!await askConfirm('أوزع أرباح ' + ui.month + ' على الشركاء بالحصص الحالية وأحوّلها للخزنة؟', 'وزع')) return;
+          if (!await askConfirm(trf('أوزع أرباح {m} على الشركاء بالحصص الحالية وأحوّلها للخزنة؟', { m: ui.month }), 'وزع')) return;
           try { const w = await api('partners/distribute', { method: 'POST', body: { month: ui.month, cur: ui.cur || 'EGP', commit: true } }); toast('اتوزع ' + w.saved.length + ' سطر — بقوا مستحق للشركاء'); route(); } catch (e) { toast(tr(e.message), true); }
         } }, 'توزيع بضغطة');
-        prev.replaceChildren(h('div', { class: 'panel' }, h('h4', {}, 'توزيع ' + r.figures.period + ' — صافي الربح ' + STMO(r.figures.net_profit)), h('div', { class: 'tbl' }, tbl), h('div', { class: 'bar' }, ok)));
+        prev.replaceChildren(h('div', { class: 'panel' }, h('h4', {}, trf('توزيع {p} — صافي الربح {net}', { p: r.figures.period, net: STMO(r.figures.net_profit) })), h('div', { class: 'tbl' }, tbl), h('div', { class: 'bar' }, ok)));
       } catch (e) { toast(tr(e.message), true); }
     } }, 'توزيع بضغطة على الشركاء');
     box.append(h('div', { class: 'panel' }, h('h4', {}, 'توزيع أرباح الشهر'),
