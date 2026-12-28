@@ -1055,8 +1055,21 @@ function prepare(e, input, u, existing, opts = {}) {
     if ('status' in out && !['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(out.status || '').trim())) throw bad('اختار حالة صحيحة للرحلة');
     if (full.status === 'ملغاة' && (!existing || existing.status !== 'ملغاة')) {
       // UJ-LOAD-34: شروط إلغاء النقلة في الطريق — في opcancel.js عشان تتختبر لوحدها
-      const _oc = require('./opcancel').check(full, ex);
+      // REFUND-ON-CANCEL (قرار محمد ٢٨ ديسمبر ٢٠٢٦): الإلغاء بعد دفع مسموح للمالك/المحاسب، ومعاه استرداد بالشرائح
+      const _oc = require('./opcancel').check(full, ex, u);
       if (!_oc.ok) throw bad(_oc.msg);
+      if (_oc.refund) {
+        const _prevRF = after;
+        after = (code) => {
+          if (_prevRF) _prevRF(code);
+          try {
+            const _r = require('./refund').onCancel(full, code, _oc.paid, u);
+            D.audit(u.username, 'refund_on_cancel', 'operations', code, _r);
+          } catch (e) {
+            D.audit(u.username, 'refund_on_cancel_failed', 'operations', code, { msg: String((e && e.message) || '').slice(0, 200), plan: _oc.refund });
+          }
+        };
+      }
     }
     // بعد اعتماد التسوية حساب المورد يتقفل
     if (ex && ex._settled) {
