@@ -191,8 +191,9 @@ async function route(ctx) {
     const PD = require('./partydocs');
     try {
       if (method === 'GET') {
-        let truck = null;
-        try { truck = new URL(String(req.url || ''), 'http://x').searchParams.get('truck'); } catch (e) { truck = null; }
+        let truck = null, qs = null;
+        try { const sp = new URL(String(req.url || ''), 'http://x').searchParams; truck = sp.get('truck'); qs = sp.get('review'); } catch (e) { truck = null; qs = null; }
+        if (p[1] === 'queue') return send(res, 200, PD.queue({ u, review: qs })), true;   // طابور التشغيل
         return send(res, 200, PD.mine({ u, truck })), true;
       }
       const b = (await readBody(req, 12e6)) || {};

@@ -103,6 +103,34 @@ const body = (extra) => Object.assign({ name: 'lic.png', data: PNG }, extra || {
   const good = P.decide({ u: OPS, id: up2.id, ok: true });
   ok(good.review === P.APPROVED, 'الاعتماد بيحول الحالة لـ«معتمد»', good.review);
 
+  // ===== ٧) سقف الحجم والنوع =====
+  const big = Buffer.alloc(9 * 1024 * 1024, 1).toString('base64');
+  let bigErr = null; try { await P.upload({ u: DRV, body: { name: 'big.png', data: big }, suggestFn: async () => null }); } catch (e) { bigErr = e; }
+  ok(!!bigErr && /٨ ميجابايت/.test(String(bigErr.message)) && bigErr.code === 'FILE_TOO_BIG', 'ملف فوق ٨ ميجا بيترفض برسالة واضحة', bigErr && bigErr.message);
+  let extErr = null; try { await P.upload({ u: DRV, body: { name: 'virus.exe', data: PNG }, suggestFn: async () => null }); } catch (e) { extErr = e; }
+  ok(!!extErr && extErr.code === 'FILE_TYPE_NOT_ALLOWED', 'نوع ملف مش مسموح بيترفض', extErr && extErr.message);
+
+  // ===== ٨) منتهي الصلاحية =====
+  const upExp = await P.upload({ u: DRV, body: body({ expiry: '2020-01-01' }), suggestFn: async () => null });
+  ok(upExp.ok === true && upExp.expiry === '2020-01-01', 'تاريخ الانتهاء بيتخزن', upExp.expiry);
+  let expErr = null; try { P.decide({ u: OPS, id: upExp.id, ok: true }); } catch (e) { expErr = e; }
+  ok(!!expErr && expErr.code === 'EXPIRED', 'اعتماد مستند منتهي مرفوض بسبب واضح', expErr && expErr.message);
+  const listExp = P.mine({ u: DRV });
+  const dExp = listExp.docs.find((d) => d.id === (upExp && upExp.id));
+  ok(!!dExp && dExp.state === 'منتهية' && dExp.expired === true, 'المنتهي بيبان «منتهية» في القايمة مش «معتمد»', dExp && dExp.state);
+  const upFut = await P.upload({ u: DRV, body: body({ expiry: '2099-12-31' }), suggestFn: async () => null });
+  P.decide({ u: OPS, id: upFut.id, ok: true });
+  const dFut = P.mine({ u: DRV }).docs.find((d) => d.id === (upFut && upFut.id));
+  ok(!!dFut && dFut.state === 'معتمد' && dFut.expired === false, 'الساري بعد الاعتماد «معتمد»', dFut && dFut.state);
+
+  // ===== ٩) طابور التشغيل =====
+  let qErr = null; try { P.queue({ u: SALES }); } catch (e) { qErr = e; }
+  ok(!!qErr && /للتشغيل/.test(String(qErr.message)), 'طابور المستندات ممنوع على غير التشغيل');
+  const q = P.queue({ u: OPS });
+  ok(q.ok === true && q.docs.length >= 1, 'التشغيل بيشوف المستندات المستنية', q.count);
+  ok(q.docs.every((d) => d.review === 'مستني اعتماد'), 'الطابور الافتراضي = المستني اعتماد بس');
+  ok(q.docs.some((d) => d.expired === true), 'الطابور بيعلّم المنتهي');
+
   // ===== ٦) الراوتر متوصّل فعلاً =====
   const SRC = fs.readFileSync(path.join(__dirname, '..', 'extras.js'), 'utf8');
   ok(/p\[0\] === 'party-docs'/.test(SRC), 'الراوتر /api/party-docs متوصّل في extras.js');
