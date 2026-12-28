@@ -3,7 +3,10 @@
 module.exports = function planapi(code) {
   const N = require('./_named')(code);
   const H = require('./_evharness').boot('plan-' + code.replace(/[^0-9a-z]/gi, ''));
-  H.ins('parties', { code: 'CD-P1', name: 'عميل خطط', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد' });
+  // UJ-PLAN-13 (2026-12-28): البوابة الائتمانية (credit-gate.js) بتقرا parties.credit_limit/credit_days،
+  // ومش client_credit_limits. من غيرهم التحويل لطلب بيرجع 409 «مفيش حد ائتماني»، فالخطة كانت تفضل
+  // «متسعّرة» والمسح ينجح — يعني التست كان بيقيس غلط. الحد هنا بيخلي مسار «خطة → طلب» يشتغل فعلًا.
+  H.ins('parties', { code: 'CD-P1', name: 'عميل خطط', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد', credit_limit: 1000000, credit_days: 30 });
   const ck = 'c' + H.sess(H.user('named_plan', 'portal', { party: 'CD-P1', perms: JSON.stringify({ owner: true, request: true }) }));
   H.D.bump && H.D.bump();
   const PLAN = { from_place: 'العاشر من رمضان', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا ستارة', cargo_type: 'جاف' };
