@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2121,
+   "err": 2122,
    "ui": 94015,
    "enum": 1
   },
   "counts": {
-   "total": 19616,
-   "error": 2084,
+   "total": 19617,
+   "error": 2085,
    "ui": 17248,
    "enum": 148
   }
@@ -98272,6 +98272,11 @@
    "ar": "السعر الاسترشادي:",
    "en": "Indicative price:",
    "src": "ui"
+  },
+  "err.2121": {
+   "ar": "الإيصال ده مسجل عندنا بالفعل ومستني مراجعة المالية — مش محتاج ترفعه تاني",
+   "en": "This receipt is already on file and waiting for finance review - you do not need to upload it again",
+   "src": "error"
   }
  }
 }

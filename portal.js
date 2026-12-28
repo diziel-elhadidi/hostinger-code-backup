@@ -1951,7 +1951,7 @@ async function route(ctx) {
         const received = receivedAt || D.now().slice(0, 10);
         // منع رفع نفس الإيصال مرتين: نفس العميل + نفس الطريقة + نفس المرجع + نفس المبلغ ولسه pending
         const dup = D.withTest ? D.withTest(() => D.db.prepare("SELECT receipt_no FROM payment_receipts WHERE client_id=? AND method=? AND ifnull(reference,'')=? AND amount=? AND status='pending'").get(party.code, method, reference, amount)) : null;
-        if (dup) throw bad('الإيصال ده مسجل عندنا بالفعل برقم ' + dup.receipt_no + ' — مستني مراجعة المالية، مش محتاج ترفعه تاني');
+        if (dup) throw bad('الإيصال ده مسجل عندنا بالفعل ومستني مراجعة المالية — مش محتاج ترفعه تاني');
         const rec = PR.create({ client_id: party.code, amount, method, reference, received_at: received, status: 'pending',
           note: String(b.note || '').trim().slice(0, 500), attachment_doc_id: aid,
           cheque_no: method === 'cheque' ? chequeNo : null, bank: method === 'cheque' ? bank : null }, { username: 'portal:' + u.username });
