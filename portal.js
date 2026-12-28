@@ -2504,7 +2504,9 @@ async function route(ctx) {
         if (!(x.perms.accounts || x.perms.owner || x.perms.approve_truck)) throw forbid('حسابك لا يملك صلاحية الموافقة على التسوية. تواصل مع الشخص المفوَّض في مؤسستك.');
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         if (o._settled) throw bad('التسوية معتمدة بالفعل — لا شيء يتطلب موافقتك');
-        if (o.status !== 'تم التسليم') throw bad('الموافقة على التسوية تُفتح بعد تسليم الشحنة');
+        // GATES-187: البوابة بقت دالة نقية واحدة (gates.canApproveSettlement) — مفيش مقارنة نص هنا.
+        const _AP = require('./gates').canApproveSettlement(o);
+        if (!_AP.ok) { const _e = bad(_AP.message_ar); _e.code = _AP.code; throw _e; }
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب عدم الموافقة');
         // UJ-CLOSE-05-2 (قرار محمد 2026-12-22): مفيش إقفال حساب رحلة قبل شرطين مع بعض:
         //   ١) إثبات تسليم مرفوع (POD على النقلة أو بوليصة موقّعة).
