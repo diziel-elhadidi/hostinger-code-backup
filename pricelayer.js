@@ -588,6 +588,11 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     const _truckByPct = +(P * _truckPct).toFixed(2);
     const _costKnown = +cost > 0 ? +(+cost).toFixed(2) : null;
     cost_budget = _costKnown != null ? _costKnown : _truckByPct;
+    // ٢٨ ديسمبر ٢٠٢٦ (محمد ٨:٥٩م): «ديزل ٧٪ · الوكيل ٣٪ · المنفّذ ٩٠٪» — النسب من الإعدادات المالية،
+    // والمنفّذ بياخد **الباقي** مش نسبة محفورة. من غير سعر مورد مسجّل:
+    //   نصيب المنفّذ = P − ديزل − وكيل (والوكيل صفر لو مفيش وكيل على النقلة).
+    //   ⇒ ١٠٥٠٠ من غير وكيل = ٩٧٦٥ · ١٠٥٠٠ بوكيل ٣٪ = ٩٤٥٠.
+    if (_costKnown == null) cost_budget = +(P - (P * (+r.comm_pct || 0)) - agent).toFixed(2);
     // ٢٨ ديسمبر ٢٠٢٦ (مواصفة محمد ٣:٠٧–٣:١٠م): التأمين نسبة × P في **بند محجوز لوحده** — مش على العربية ولا على ديزل.
     //   صفر في التشغيل التجريبي (insurance_pct = 0)، ولو مش متسجل بيرجع لمبلغ النقلة القديم (ins_price).
     const _insPct = numSettingPct('insurance_pct', 0);
