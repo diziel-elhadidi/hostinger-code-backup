@@ -17,7 +17,10 @@ const SHA_FILE = require('node:path').resolve(__dirname, '../../../.deployed_sha
 function liveSha() { try { const v = String(require('node:fs').readFileSync(SHA_FILE, 'utf8')).trim(); if (v) return v; } catch (e) { }
   try { return String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); } catch (e) { return null; } }
 const BUILD_SHA = liveSha();
-const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops'];
+const PUBLIC_KEYS = ['status', 'free_pct', 'free_gb', 'used_gb', 'quota_gb', 'measured_at', 'total_gb', 'sys_avail_pct', 'rss_mb', 'heap_pct', 'ms', 'age_days', 'count', 'db_mb', 'index_bytes', 'ops',
+  // ٢٨ ديسمبر ٢٠٢٦ (أمر main): تفاصيل orphans كانت بتتشال في الرد المختصر، فالرقم اللي بيفرق في الفلوس
+  // (`orphan_offer_clients`) مكانش بيظهر لحد — بيبان «5/6» وبس. التفاصيل التلاتة بقت جزء من الرد دايمًا.
+  'orphan_party_codes', 'accounts', 'orphan_offer_clients', 'codes', 'err', 'error', 'env', 'note'];
 
 function lvl(ok, warn) { return ok ? 'ok' : (warn ? 'warn' : 'down'); }
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -273,6 +276,13 @@ function serve(ctx) {
     const slim = {}; for (const kk of PUBLIC_KEYS) if (kk in v) slim[kk] = v[kk];
     out.checks[k] = slim;
   }
+  /* ٢٨ ديسمبر ٢٠٢٦ (أمر main): تفاصيل orphans على مستوى الرد نفسه — مش جوّه checks.
+     الرد المختصر بيمسح checks لغير الموظفين، فالرقم اللي بيفرق في الفلوس (`orphan_offer_clients`)
+     كان بيختفي ويبقى «5/6» بس من غير ما حد يعرف فيه عروض بعميل مش موجود ولا لأ. */
+  try {
+    const _o = (d.checks && d.checks.orphans) || {};
+    out.orphans = { status: _o.status || 'unknown', orphan_party_codes: Number(_o.orphan_party_codes || 0), accounts: Number(_o.accounts || 0), orphan_offer_clients: Number(_o.orphan_offer_clients || 0) };
+  } catch (e) { out.orphans = { status: 'unknown', error: String((e && e.message) || e).slice(0, 120) }; }
   /* ٢٣ ديسمبر 2026 (أمر main): سطور دفتر يدوي بلا أب بتختفي من كل تقرير (gl.entries بيلف على gl_entries).
      الرقم يبان بدل ما يختفي. الحذف في قاعدة برود محتاج «موافق» من محمد — هنا كشف بس. */
   try {
