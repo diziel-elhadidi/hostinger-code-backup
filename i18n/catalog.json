@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93626,
+   "ui": 93649,
    "enum": 1
   },
   "counts": {
-   "total": 19228,
+   "total": 19251,
    "error": 2084,
-   "ui": 16860,
+   "ui": 16883,
    "enum": 148
   }
  },
@@ -96331,6 +96331,121 @@
   "ui.93625": {
    "ar": "المسار الثابت للقاعدة القديمة (قراءة فقط): {v}",
    "en": "Legacy database fixed path (read only): {v}",
+   "src": "ui"
+  },
+  "ui.93626": {
+   "ar": "تعذّر تحميل الفلاتر: {v}",
+   "en": "Could not load filters: {v}",
+   "src": "ui"
+  },
+  "ui.93627": {
+   "ar": "فُتح الفلتر: {v}",
+   "en": "Filter opened: {v}",
+   "src": "ui"
+  },
+  "ui.93628": {
+   "ar": "تحويل إلى عميل — {v}",
+   "en": "Convert to client — {v}",
+   "src": "ui"
+  },
+  "ui.93629": {
+   "ar": "تسجيل تواصل — {v}",
+   "en": "Log contact — {v}",
+   "src": "ui"
+  },
+  "ui.93630": {
+   "ar": "تواصل بخصوص الطلب {v}",
+   "en": "Contact about request {v}",
+   "src": "ui"
+  },
+  "ui.93631": {
+   "ar": "مشاكل الرحلات — {v}",
+   "en": "Trip issues — {v}",
+   "src": "ui"
+  },
+  "ui.93632": {
+   "ar": " · فوق الهدف: {v}",
+   "en": " · above target: {v}",
+   "src": "ui"
+  },
+  "ui.93633": {
+   "ar": "تم رفع {v}",
+   "en": "Uploaded {v}",
+   "src": "ui"
+  },
+  "ui.93634": {
+   "ar": "بند: {v}",
+   "en": "Item: {v}",
+   "src": "ui"
+  },
+  "ui.93635": {
+   "ar": "توليد المفتاح في المتصفح فشل: {v}",
+   "en": "Key generation in the browser failed: {v}",
+   "src": "ui"
+  },
+  "ui.93636": {
+   "ar": "تصدير المفتاح فشل: {v}",
+   "en": "Key export failed: {v}",
+   "src": "ui"
+  },
+  "ui.93637": {
+   "ar": "التنزيل فشل: {v}",
+   "en": "Download failed: {v}",
+   "src": "ui"
+  },
+  "ui.93638": {
+   "ar": " • آخر دخول {v}",
+   "en": " • last login {v}",
+   "src": "ui"
+  },
+  "ui.93639": {
+   "ar": "قراءة {v}",
+   "en": "Reading {v}",
+   "src": "ui"
+  },
+  "ui.93640": {
+   "ar": " · العدد {v}",
+   "en": " · count {v}",
+   "src": "ui"
+  },
+  "ui.93641": {
+   "ar": "تسمية مرحلة في: {v}",
+   "en": "Phase label in: {v}",
+   "src": "ui"
+  },
+  "ui.93642": {
+   "ar": "رصيد الإجازات السنوية {v}",
+   "en": "Annual leave balance {v}",
+   "src": "ui"
+  },
+  "ui.93643": {
+   "ar": "تم تسجيل {v}",
+   "en": "Recorded {v}",
+   "src": "ui"
+  },
+  "ui.93644": {
+   "ar": "صورة وجه مرجعية للسائق {v}",
+   "en": "Driver reference face photo {v}",
+   "src": "ui"
+  },
+  "ui.93645": {
+   "ar": "معامل: {v}",
+   "en": "Coefficient: {v}",
+   "src": "ui"
+  },
+  "ui.93646": {
+   "ar": "التدوير فشل: {v}",
+   "en": "Rotation failed: {v}",
+   "src": "ui"
+  },
+  "ui.93647": {
+   "ar": " · صفوف مرجعية بتفضل: {v}",
+   "en": " · reference rows remaining: {v}",
+   "src": "ui"
+  },
+  "ui.93648": {
+   "ar": "فشل تحميل الحملات: {v}",
+   "en": "Could not load campaigns: {v}",
    "src": "ui"
   }
  }
