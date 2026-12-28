@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93202,
+   "ui": 93217,
    "enum": 1
   },
   "counts": {
-   "total": 18804,
+   "total": 18819,
    "error": 2084,
-   "ui": 16436,
+   "ui": 16451,
    "enum": 148
   }
  },
@@ -94211,6 +94211,81 @@
   "ui.93201": {
    "ar": "الوزن اتسجل ومستني تأكيد التشغيل. الوزن المعتمد ما زال",
    "en": "The weight is recorded and awaiting operations confirmation. The approved weight is still",
+   "src": "ui"
+  },
+  "ui.93202": {
+   "ar": "جهات الاتصال",
+   "en": "Contacts",
+   "src": "ui"
+  },
+  "ui.93203": {
+   "ar": "نوع الاستيراد «",
+   "en": "Import type «",
+   "src": "ui"
+  },
+  "ui.93204": {
+   "ar": "الملف ناقص عمود:",
+   "en": "The file is missing a column:",
+   "src": "ui"
+  },
+  "ui.93205": {
+   "ar": "مفيش حساب عميل على الجلسة.",
+   "en": "No client account on this session.",
+   "src": "ui"
+  },
+  "ui.93206": {
+   "ar": "required/collected غير منتهي",
+   "en": "required/collected is not finite",
+   "src": "ui"
+  },
+  "ui.93207": {
+   "ar": "المسافة المقطوعة فعلاً (العدّاد)",
+   "en": "Distance actually travelled (odometer)",
+   "src": "ui"
+  },
+  "ui.93208": {
+   "ar": "نصيب العربية من النسب (",
+   "en": "The truck's share of the split (",
+   "src": "ui"
+  },
+  "ui.93209": {
+   "ar": "إقرار التأمين إجباري: قول مؤمَّن من العميل ولا من الناقل ولا بدون تأمين — الإفصاح إجباري، والشراء مش إجباري.",
+   "en": "The insurance declaration is mandatory: state whether the cargo is insured by the client or by the carrier, or uninsured — disclosure is mandatory, buying is not.",
+   "src": "ui"
+  },
+  "ui.93210": {
+   "ar": "جهة التأمين «",
+   "en": "Insurance party «",
+   "src": "ui"
+  },
+  "ui.93211": {
+   "ar": "«بدون تأمين» محتاج إقرار مسؤولية صريح منك (ack).",
+   "en": "«Uninsured» needs an explicit liability acknowledgement from you (ack).",
+   "src": "ui"
+  },
+  "ui.93212": {
+   "ar": "مؤمَّن من",
+   "en": "Insured by",
+   "src": "ui"
+  },
+  "ui.93213": {
+   "ar": "خطوة «",
+   "en": "Step «",
+   "src": "ui"
+  },
+  "ui.93214": {
+   "ar": "تعذّر حفظ الخطوة:",
+   "en": "The step could not be saved:",
+   "src": "ui"
+  },
+  "ui.93215": {
+   "ar": "فاضل خطوة:",
+   "en": "One step left:",
+   "src": "ui"
+  },
+  "ui.93216": {
+   "ar": "تعذّر تسجيل إقرار التأمين على الطلب:",
+   "en": "The insurance declaration could not be recorded on the request:",
    "src": "ui"
   }
  }
