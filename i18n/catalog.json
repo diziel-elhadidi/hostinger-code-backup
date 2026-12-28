@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93498,
+   "ui": 93508,
    "enum": 1
   },
   "counts": {
-   "total": 19100,
+   "total": 19110,
    "error": 2084,
-   "ui": 16732,
+   "ui": 16742,
    "enum": 148
   }
  },
@@ -95691,6 +95691,56 @@
   "ui.93497": {
    "ar": "خلصنا {d} بند من {t}، وفاضل {w} جاري و{n} جاي و{df} مؤجل.",
    "en": "Finished {d} of {t} items; {w} in progress, {n} next, {df} deferred.",
+   "src": "ui"
+  },
+  "ui.93498": {
+   "ar": "وصلت لآخر {t}",
+   "en": "Reached the end of {t}",
+   "src": "ui"
+  },
+  "ui.93499": {
+   "ar": "معروض {s} من {t}",
+   "en": "Showing {s} of {t}",
+   "src": "ui"
+  },
+  "ui.93500": {
+   "ar": "إضافة في عمود {v}",
+   "en": "Add in column {v}",
+   "src": "ui"
+  },
+  "ui.93501": {
+   "ar": "المكتمل {d} من {t}",
+   "en": "Completed {d} of {t}",
+   "src": "ui"
+  },
+  "ui.93502": {
+   "ar": " · معروض {s}",
+   "en": " · showing {s}",
+   "src": "ui"
+  },
+  "ui.93503": {
+   "ar": "حالات مش ليها عمود في البورد: {v}",
+   "en": "Statuses with no board column: {v}",
+   "src": "ui"
+  },
+  "ui.93504": {
+   "ar": "مجموع الأعمدة {a} لا يساوي الصفوف المعروضة {b}",
+   "en": "Column total {a} does not match displayed rows {b}",
+   "src": "ui"
+  },
+  "ui.93505": {
+   "ar": "تعديل المشروع — {name}",
+   "en": "Edit project — {name}",
+   "src": "ui"
+  },
+  "ui.93506": {
+   "ar": "سُجّل الدليل على {code}",
+   "en": "Proof recorded on {code}",
+   "src": "ui"
+  },
+  "ui.93507": {
+   "ar": "معروض {s} من {t} فاتورة • إجمالي المعروض {sum}",
+   "en": "Showing {s} of {t} invoices • shown total {sum}",
    "src": "ui"
   }
  }

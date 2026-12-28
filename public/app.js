@@ -3430,7 +3430,7 @@ function boardView(main, { key, ent, rows, ui, openForm, draw, reload, pageData 
     const shown = Math.min(cap, loaded);
     const done = loaded >= total && cap >= loaded;
     const box = h('div', { style: 'display:flex;justify-content:center;margin:14px 0 4px' });
-    const lbl = h('small', { class: 'muted' }, done ? ('وصلت لآخر ' + total) : ('معروض ' + shown + ' من ' + total));
+    const lbl = h('small', { class: 'muted' }, done ? trf('وصلت لآخر {t}', { t: total }) : trf('معروض {s} من {t}', { s: shown, t: total }));
     box.append(lbl);
     if (!done) {
       const spin = h('small', { class: 'muted', style: 'margin-inline-start:8px' }, '');
@@ -3455,12 +3455,12 @@ function boardView(main, { key, ent, rows, ui, openForm, draw, reload, pageData 
     const head = h('header', fold ? { style: 'cursor:pointer', title: shut ? 'افتح' : 'اقفل', onclick: tgl } : {}, h('i', { style: 'background:' + color }), h('b', {}, name), h('span', { class: 'kn' }, items.length), fold && !shut ? h('span', { class: 'muted', style: 'display:inline-flex' }, icon(['M3 7l5 5-5 5', 'M21 7l-5 5 5 5'], 16)) : null);
     const el = shut ? h('section', { class: 'kcol', title: 'اضغط للفتح', style: 'min-height:320px;padding:12px 0 14px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:10px', onclick: tgl },   // مقفول: شريط رأسي رفيع، الاسم والعدد بالطول
         h('span', { style: `width:100%;height:4px;margin-top:-12px;border-radius:16px 16px 0 0;background:${color}` }), h('span', { class: 'kn', style: 'margin:0' }, items.length), h('b', { style: 'writing-mode:vertical-rl;font-size:14px;color:var(--ink)' }, name), h('span', { class: 'muted', style: 'display:inline-flex;margin-top:auto' }, icon(['M8 7l-5 5 5 5', 'M16 7l5 5-5 5'], 16))) : h('section', { class: 'kcol' }, head,
-      ent.can.create && B.addIn(name) ? h('button', { class: 'kadd', 'aria-label': 'إضافة في عمود ' + name, style: 'background:' + color, onclick: () => openForm(null, Object.assign({ [B.col]: name }, B.projects && ui.project && ui.project !== '-' ? { project: ui.project } : {})) }, '+ ' + B.addLabel) : null,
+      ent.can.create && B.addIn(name) ? h('button', { class: 'kadd', 'aria-label': trf('إضافة في عمود {v}', { v: name }), style: 'background:' + color, onclick: () => openForm(null, Object.assign({ [B.col]: name }, B.projects && ui.project && ui.project !== '-' ? { project: ui.project } : {})) }, '+ ' + B.addLabel) : null,
       h('div', { class: 'klist' }, (() => { const show = items.slice(0, Math.max(0, _budget)); _budget -= show.length; return show.length ? show.map(cardEl).concat(items.length > show.length ? [h('div', { class: 'kempty' }, '+' + (items.length - show.length) + ' كارت — اضغط «حمّل الباقي»')] : []) : h('div', { class: 'kempty' }, 'لا يوجد'); })()));
     el.addEventListener('dragover', (e) => { if (dragged && dragged[B.col] !== name) { e.preventDefault(); el.classList.add('over'); } }); el.addEventListener('dragleave', () => el.classList.remove('over'));
     el.addEventListener('drop', async (e) => { e.preventDefault(); el.classList.remove('over'); const r = dragged; if (!r || r[B.col] === name) return; try { const res = await B.move(r, name); if (res === false) return; toast('تم النقل إلى: ' + ((res && res.status) || name)); invalidate(); route(); } catch (x) { fail(x); } }); return el; };
   const pjBar = projects ? h('div', { class: 'pjbar' }, [['', 'كل المهام', rows], ...projects.filter(p => p.status !== 'منتهي' || ui.project === p.code).map(p => [p.code, p.name, rows.filter(r => r.project === p.code), p]), ['-', 'بدون مشروع', rows.filter(r => !r.project)]].map(([code, name, rs, p]) => { const _TS = S.dzTaskStats || {}; const done = code === '' ? (((_TS.all || {}).by || {})['مكتملة'] || 0) : rs.filter(r => r.status === 'مكتملة').length, tot = code === '' ? ((((_TS.all || {}).total) || 0) || rs.length) : rs.filter(r => r.status !== 'ملغاة').length, shown = rs.length;   // 2026-12-19: الإجمالي من taskstats — السقف للرسم بس
-      return h('button', { class: 'pj' + ((ui.project || '') === code ? ' on' : ''), onclick: () => { ui.project = code; draw(); } }, h('b', {}, name), h('small', {}, tot ? (`المكتمل ${done} من ${tot}` + (shown < tot ? ` · معروض ${shown}` : '')) : 'لا توجد مهام'), h('span', { class: 'pjbar-p' }, h('span', { style: `width:${tot ? Math.round(done / tot * 100) : 0}%` })), p && p.due ? h('small', {}, 'الموعد ' + fmtDate(p.due)) : null); }),
+      return h('button', { class: 'pj' + ((ui.project || '') === code ? ' on' : ''), onclick: () => { ui.project = code; draw(); } }, h('b', {}, name), h('small', {}, tot ? (trf('المكتمل {d} من {t}', { d: done, t: tot }) + (shown < tot ? trf(' · معروض {s}', { s: shown }) : '')) : 'لا توجد مهام'), h('span', { class: 'pjbar-p' }, h('span', { style: `width:${tot ? Math.round(done / tot * 100) : 0}%` })), p && p.due ? h('small', {}, 'الموعد ' + fmtDate(p.due)) : null); }),
     h('button', { class: 'pj new', onclick: () => projectForm(null) }, '+ مشروع جديد')) : null;
   const cur = projects && ui.project && ui.project !== '-' ? projects.find(p => p.code === ui.project) : null;
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, cur ? cur.name : ent.title), cur ? h('span', { class: 'badge', style: 'background:' + ({ 'نشط': '#BDD7EE', 'متوقف': '#FFE699', 'منتهي': '#C6EFCE' }[cur.status] || '#eee') }, cur.status) : null, viewTabs(ui, draw), h('span', { class: 'sp' }), orderCtl(key, ui, rows, draw),
@@ -3473,14 +3473,14 @@ function boardView(main, { key, ent, rows, ui, openForm, draw, reload, pageData 
     const seen = new Map(); for (const r of list) { const st = String(r[B.col] == null ? '' : r[B.col]); if (!cols.includes(st)) seen.set(st, (seen.get(st) || 0) + 1); }
     const sumCols = cols.reduce((a, c) => a + list.filter((r) => String(r[B.col]) === c).length, 0);
     const notes = [];
-    if (seen.size) notes.push('حالات مش ليها عمود في البورد: ' + [...seen.entries()].map(([s, n]) => '«' + (s || '(فاضي)') + '» ×' + n).join(' · '));
-    if (sumCols !== list.length) notes.push('مجموع الأعمدة ' + sumCols + ' لا يساوي الصفوف المعروضة ' + list.length);
+    if (seen.size) notes.push(trf('حالات مش ليها عمود في البورد: {v}', { v: [...seen.entries()].map(([s, n]) => '«' + (s || '(فاضي)') + '» ×' + n).join(' · ') }));
+    if (sumCols !== list.length) notes.push(trf('مجموع الأعمدة {a} لا يساوي الصفوف المعروضة {b}', { a: sumCols, b: list.length }));
     if (notes.length) main.insertBefore(h('div', { class: 'err', style: 'margin:0 0 10px;padding:8px 10px;border:1px solid #b00020;border-radius:8px;font-size:12.5px' }, '⚠ ' + notes.join(' — ')), main.firstChild ? main.firstChild.nextSibling : null);
   }
 }
 function projectForm(row) {
   load('employees').catch(() => []).then(E => { const nm = h('input', { value: row ? row.name : '' }), mg = h('select', {}, h('option', { value: '' }, '— بدون —'), E.map(x => h('option', { value: x.code, selected: row && row.manager === x.code }, `${x.code} — ${x.name}`))), st = h('select', {}, ['نشط', 'متوقف', 'منتهي'].map(x => h('option', { value: x, selected: row && row.status === x }, x))), due = h('input', { type: 'date', value: row ? row.due || '' : '' }), det = h('textarea', { rows: 3 }, row ? row.details || '' : ''), err = h('div', { class: 'err' });
-    modal(row ? 'تعديل المشروع — ' + row.name : 'مشروع جديد', h('div', {}, h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'اسم المشروع *'), nm), h('div', { class: 'field' }, h('label', {}, 'مسؤول المشروع'), mg), h('div', { class: 'field' }, h('label', {}, 'الحالة'), st), h('div', { class: 'field' }, h('label', {}, 'موعد الانتهاء'), due), h('div', { class: 'field full' }, h('label', {}, 'الوصف'), det)), err, h('small', { class: 'muted' }, 'بعد الحفظ افتح المشروع وأضف مهامه الفرعية من عمود "جديدة".')),
+    modal(row ? trf('تعديل المشروع — {name}', { name: row.name }) : 'مشروع جديد', h('div', {}, h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'اسم المشروع *'), nm), h('div', { class: 'field' }, h('label', {}, 'مسؤول المشروع'), mg), h('div', { class: 'field' }, h('label', {}, 'الحالة'), st), h('div', { class: 'field' }, h('label', {}, 'موعد الانتهاء'), due), h('div', { class: 'field full' }, h('label', {}, 'الوصف'), det)), err, h('small', { class: 'muted' }, 'بعد الحفظ افتح المشروع وأضف مهامه الفرعية من عمود "جديدة".')),
       [h('button', { class: 'btn', onclick: async () => { try { const body = { name: nm.value, manager: mg.value || null, status: st.value, due: due.value || null, details: det.value || null }; let code = row && row.code; if (row) await api('projects/' + row.code, { method: 'PUT', body }); else code = (await api('projects', { method: 'POST', body })).code; closeModal(); toast('تم حفظ المشروع'); invalidate(); if (S.ui.tasks) S.ui.tasks.project = code; route(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } } }, 'حفظ')], 680); });
 }
 
@@ -3581,7 +3581,7 @@ function appProofAdd(x, draw) {   // رفع دليل لبند من صف البن
       } else if (url.value.trim()) {
         await api('devplan/apps-proof', { method: 'POST', body: { src: x.src, ref: String(x.ref || x.code).replace(/^(PL|DF)-0*/, ''), kind: 'link', url: url.value.trim() } });
       } else { err.textContent = 'الصق رابط أو اختار ملف'; return; }
-      closeModal(); toast('سُجّل الدليل على ' + x.code); if (typeof APPALL !== 'undefined') APPALL = null; if (draw) draw();
+      closeModal(); toast(trf('سُجّل الدليل على {code}', { code: x.code })); if (typeof APPALL !== 'undefined') APPALL = null; if (draw) draw();
     } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
   modal('إضافة دليل — ' + x.code + ' · ' + String(x.title || '').slice(0, 60), h('div', { class: 'form' }, h('label', {}, 'رابط الدليل'), url, h('label', {}, 'أو ارفع ملفاً (صورة / PDF)'), file, h('label', {}, 'أو ملاحظة نصية'), note, err, h('small', { class: 'muted' }, 'يُسجّل الدليل في نفس مكان إثباتات تاب التطبيقات، ويظهر على البند مباشرة.')), [h('button', { class: 'btn', onclick: save }, 'حفظ الدليل')], 520);
@@ -17478,7 +17478,7 @@ async function pageInvoices(main) {
     const shown = list.filter((r) => (!st || String(r.status || '') === st) && (!term || [r.invoice_no, r.party_name, r.party_code].some((v) => String(v || '').toLowerCase().includes(term))));
     tbody.replaceChildren(...shown.map(rowOf));
     const tot = shown.reduce((a, r) => a + (+r.total || 0), 0);
-    sumEl.textContent = 'معروض ' + shown.length + ' من ' + list.length + ' فاتورة • إجمالي المعروض ' + fmtNum(tot, 2);
+    sumEl.textContent = trf('معروض {s} من {t} فاتورة • إجمالي المعروض {sum}', { s: shown.length, t: list.length, sum: fmtNum(tot, 2) });
   };
   q.addEventListener('input', apply); stSel.addEventListener('change', apply);
   if (!loadWhy) apply();

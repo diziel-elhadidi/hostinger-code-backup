@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:38:25.575Z",
+ "generated_at": "2026-12-28T16:39:45.605Z",
  "files": 81,
- "distinct_arabic_strings": 13669,
- "complete": 11955,
- "split": 1714,
+ "distinct_arabic_strings": 13668,
+ "complete": 11963,
+ "split": 1705,
  "by_kind": {
   "lead_punct": 384,
-  "trail_space": 1266,
+  "trail_space": 1257,
   "trail_punct": 64
  },
  "entries": [
@@ -1416,24 +1416,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 3433,
-   "kind": "trail_space",
-   "text": "وصلت لآخر "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3433,
-   "kind": "trail_space",
-   "text": "معروض "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3458,
-   "kind": "trail_space",
-   "text": "إضافة في عمود "
-  },
-  {
-   "file": "public/app.js",
    "line": 3459,
    "kind": "trail_punct",
    "text": " كارت — اضغط «حمّل الباقي»"
@@ -1453,38 +1435,14 @@
   {
    "file": "public/app.js",
    "line": 3476,
-   "kind": "trail_space",
-   "text": "حالات مش ليها عمود في البورد: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3476,
    "kind": "lead_punct",
    "text": "(فاضي)"
-  },
-  {
-   "file": "public/app.js",
-   "line": 3477,
-   "kind": "trail_space",
-   "text": "مجموع الأعمدة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3477,
-   "kind": "trail_space",
-   "text": " لا يساوي الصفوف المعروضة "
   },
   {
    "file": "public/app.js",
    "line": 3482,
    "kind": "lead_punct",
    "text": "— بدون —"
-  },
-  {
-   "file": "public/app.js",
-   "line": 3483,
-   "kind": "trail_space",
-   "text": "تعديل المشروع — "
   },
   {
    "file": "public/app.js",
@@ -1515,12 +1473,6 @@
    "line": 3562,
    "kind": "trail_space",
    "text": " • فاتت الاستحقاق "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3584,
-   "kind": "trail_space",
-   "text": "سُجّل الدليل على "
   },
   {
    "file": "public/app.js",
@@ -6891,12 +6843,6 @@
    "line": 17460,
    "kind": "trail_space",
    "text": "اتحفظ على "
-  },
-  {
-   "file": "public/app.js",
-   "line": 17481,
-   "kind": "trail_space",
-   "text": " فاتورة • إجمالي المعروض "
   },
   {
    "file": "public/app.js",
