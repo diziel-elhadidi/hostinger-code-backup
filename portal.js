@@ -526,9 +526,12 @@ const payMethodsFor = (u) => { const S = D.getSettings(); const all = (S.lists &
 const maskName = (v) => String(v || '').trim().split(/\s+/).map(w => (w.match(/[\u0600-\u06FFA-Za-z]/) || [''])[0]).filter(Boolean).map(ch => ch + '.').join(' ');
 const contactOpen = (o) => !!o && OA.stateOf(o) === 'accepted';   // التواصل يفتح مع بداية الرحلة — نفس شرط opsaccept (موافقة المالك + قبول السواق)
 const waHref = (phone, text) => { const d = String(phone || '').replace(/[^0-9]/g, ''); return d ? 'https://wa.me/' + d + (text ? '?text=' + encodeURIComponent(text) : '') : null; };
-const loginBlockReason = (userRow) => {   // 2026-12-10: وقف الطرف/السائق = وقف الدخول (whitelist: «نشط» بس)
-  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party)); if (p && require('./statuskeys').isActive(p.status)) return 'الحساب موقوف. وقف الحساب معناه وقف الدخول — كلّم الشركة.'; } } catch (e) {}
-  try { const d = D.db.prepare('SELECT status FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(userRow.id); if (d && require('./statuskeys').isActive(d.status)) return 'حساب السائق موقوف — كلّم الشركة.'; } catch (e) {}
+// 2026-12-28 (عيب حرج — أمر main): الشرط كان معكوس — `isActive(status)` بيرجّع true للطرف النشط،
+// فكان بيمنع الدخول على **كل حساب نشط** ويسمح للموقوف. الصح: المنع على الحالة السالبة صراحةً
+// (isInactive: غير نشط · موقوف · inactive). الحالة الفاضية أو المجهولة مش منع دخول — وقف الحساب لازم يكون صريح.
+const loginBlockReason = (userRow) => {   // 2026-12-10: وقف الطرف/السائق = وقف الدخول
+  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party)); if (p && require('./statuskeys').isInactive(p.status)) return 'الحساب موقوف. وقف الحساب معناه وقف الدخول — كلّم الشركة.'; } } catch (e) {}
+  try { const d = D.db.prepare('SELECT status FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(userRow.id); if (d && require('./statuskeys').isInactive(d.status)) return 'حساب السائق موقوف — كلّم الشركة.'; } catch (e) {}
   return userRow.role === ROLE && rawPerms(userRow).pending === true ? 'الحساب ما زال ينتظر موافقة الشركة. سيُفعّل بمجرد المراجعة.' : null;
 };
 const teamPending = () => D.db.prepare('SELECT * FROM users WHERE role=? AND active=0 ORDER BY id').all(ROLE).filter(r => rawPerms(r).pending === true).map(r => { const pa = D.getRow('parties', r.party || ''); return { id: r.id, username: r.username, name: r.name, party: r.party, party_name: pa ? pa.name : '', by: rawPerms(r).by || '', at: r.created_at }; });
@@ -720,9 +723,22 @@ function clientTripCard(c, o) {
   out.current_stage = canc ? { no: null, name: 'ملغاة' } : { no: sno != null ? sno : null, name: (si >= 0 ? CLIENT_STAGE_LIST[si] : null) };
   return out;
 }
+// OFFER-EXPIRY (٢٨ ديسمبر ٢٠٢٦ — سؤال وكيل التطبيقات): مفيش عمود صلاحية للعرض في الجدول،
+// فالصلاحية محسوبة: تاريخ العرض + نافذة من الإعدادات (offer_valid_hours، افتراضي ٤٨ ساعة).
+// بنبعت الاتنين: اللحظة (offer_expires_at) والباقي بالساعات (offer_expires_in_h، سالب = عدّت).
+function offerValidHours(S) { const v = Number(S && S.offer_valid_hours); return Number.isFinite(v) && v > 0 && v <= 24 * 30 ? v : 48; }
+function offerExpiry(f, S) {
+  const h = offerValidHours(S);
+  const base = String((f && (f.created_at || f.date)) || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(base)) return { offer_valid_hours: h, offer_expires_at: null, offer_expires_in_h: null };
+  const at = Date.parse(base + 'T00:00:00Z') + h * 3600 * 1000;
+  if (!Number.isFinite(at)) return { offer_valid_hours: h, offer_expires_at: null, offer_expires_in_h: null };
+  return { offer_valid_hours: h, offer_expires_at: new Date(at).toISOString(), offer_expires_in_h: Math.round((at - Date.now()) / 3600000) };
+}
 function shipment(c, o, kind, perms) {
   const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
-  const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, project: of_.project || null, from_place: o.from_place || '', from_place_name: placeNameOf(o.from_place), to_place: o.to_place || '', to_place_name: placeNameOf(o.to_place), from_name: placeNameOf(o.from_place), to_name: placeNameOf(o.to_place), cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, status: st, stage: clientIdx(stageNoOf(o)), stage_no: stageNoOf(o), stage_name: CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || null, stage_i18n: require('./i18n').statePair(CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || ''), status_i18n: require('./i18n').statePair(st), from_place_i18n: placeI18n(o.from_place), to_place_i18n: placeI18n(o.to_place), cancelled: o.status === STG.OP_CANCELED, delivery_date: o.delivery_date || null, on_time: o.on_time || null };
+  const _oe = offerExpiry(of_, c.S);
+  const s = Object.assign(offerExpiry(of_, c.S), { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, project: of_.project || null, from_place: o.from_place || '', from_place_name: placeNameOf(o.from_place), to_place: o.to_place || '', to_place_name: placeNameOf(o.to_place), from_name: placeNameOf(o.from_place), to_name: placeNameOf(o.to_place), cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, status: st, stage: clientIdx(stageNoOf(o)), stage_no: stageNoOf(o), stage_name: CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || null, stage_i18n: require('./i18n').statePair(CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || ''), status_i18n: require('./i18n').statePair(st), from_place_i18n: placeI18n(o.from_place), to_place_i18n: placeI18n(o.to_place), cancelled: o.status === STG.OP_CANCELED, delivery_date: o.delivery_date || null, on_time: o.on_time || null });
   Object.assign(s, { pickup_from: of_.pickup_from || null, pickup_to: of_.pickup_to || null, client_ref: of_.client_ref || null, deliver_by: of_.deliver_by || null, notify_name: of_.notify_name || null, notify_phone: of_.notify_phone || null, receiver_name: of_.receiver_name || null, receiver_phone: of_.receiver_phone || null, receiver_note: of_.receiver_note || null, weight_kg: of_.weight_kg == null ? null : +of_.weight_kg, pieces: of_.pieces == null ? null : +of_.pieces, pallets: of_.pallets == null ? null : +of_.pallets, parcels: parseJson(of_.parcels), return_leg: parseJson(of_.return_leg) });   // 2026-12-14: المستلم والطرود والراجعة على النقلة
   Object.assign(s, cargoInfo({ cargo: o.cargo || of_.cargo || '', cargo_codes: of_.cargo_codes || o.cargo_codes || '', cargo_type_other: of_.cargo_type_other || '' }));   // نوع البضاعة للعميل/المورد
   // كود + اسم مستخدم للعميل قبل بدء الرحلة، والرقم بيتكشف بعد البدء بس
@@ -841,6 +857,13 @@ function reqChildren(f, perms, c) {
     // **مش مسافة التسعير**. مسافة التسعير مجمّدة على قيمتها وقت الاتفاق، والاسم هنا بيقول كده.
     row.traveled_km = (() => { try { const _m = require('./track').odometerOf(o.code); return _m && _m.done_km != null ? _m.done_km : null; } catch (e) { return null; } })();
     row.traveled_label = 'مسافة مقطوعة فعلاً (العدّاد) — مش مسافة التسعير';
+    // ── إثبات التسليم في قايمة أبناء الطلب (طلب main ٢٨ ديسمبر) ─────────────────────────
+    // pod: من stages.deliveryProofOk (POD مرفوع أو بوليصة موقّعة) — نفس الدالة اللي بتستخدمها بوابة التسليم.
+    // pod_docs: مستندات الإثبات من attachments (entity=operations · ref_code=النقلة · kind=POD_KIND).
+    // received_by: من snapshot البوليصة (bols.receiver_name) — مفيش عمود مستلم على النقلة نفسها، فمفيش عمود جديد.
+    row.pod = (() => { try { const r = require('./stages').deliveryProofOk(o.code); return { ok: !!r.ok, via: r.via || null, why: r.why || null }; } catch (e) { return { ok: false, via: null, why: null }; } })();
+    row.pod_docs = (() => { try { return D.db.prepare("SELECT id, name, created_at FROM attachments WHERE entity='operations' AND ref_code=? AND kind=?").all(String(o.code), require('./compute').POD_KIND).map((x) => ({ id: x.id, name: x.name || '', at: x.created_at || null })); } catch (e) { return []; } })();
+    row.received_by = (() => { try { const b = D.db.prepare('SELECT receiver_name FROM bols WHERE op_code=? ORDER BY id DESC LIMIT 1').get(String(o.code)); return (b && b.receiver_name) ? String(b.receiver_name) : null; } catch (e) { return null; } })();
     const inv = invBy.get(o.code) || null;
     if (inv) row.invoice = Object.assign({ no: inv.invoice_no || null, date: inv.issue_date || null, status: inv.status || '' }, seeMoney ? { total: inv.total == null ? null : inv.total } : {});
     if (seeMoney) { const _pr = canc ? null : ((o.client_price != null && o.client_price !== 0) ? o.client_price : ((o.cinv != null && o.cinv !== 0) ? o.cinv : null)); row.price = _pr; }   // النقلة الملغاة ليس لها سعر مستحق // سعر النقلة للعميل — null إن لم يُسجل بعد (وليس صفرًا مضللًا)
@@ -904,8 +927,9 @@ function isPriced(f) {
   return false;
 }
 function requestView(f, perms, c, owner) {
+  const _S = (c && c.S) || (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
   const st = f.status === STG.OFFER_DRAFT ? STG.OFFER_DRAFT : f.approval === AP.PENDING ? 'بانتظار موافقة الشركة' : f.approval === AP.NO ? 'مرفوض' : (REQ_STATE[f.status] || f.status);   // 2026-12-06: المسودة حالتها مسودة وليست بانتظار الموافقة
-  const r = Object.assign({ code: f.code, parent_offer: f.parent_offer || null, is_addon: !!f.parent_offer, status: f.status, date: f.date, from_place: f.from_place || '', from_place_name: placeNameOf(f.from_place), to_place: f.to_place || '', to_place_name: placeNameOf(f.to_place), from_name: placeNameOf(f.from_place), to_name: placeNameOf(f.to_place), from_place_i18n: placeI18n(f.from_place), to_place_i18n: placeI18n(f.to_place), cargo: f.cargo || '', trip_type: f.trip_type || '', truck_type: f.truck_type || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, pickup_mode: f.pickup_mode || 'حجز الآن', pickup_at: f.pickup_at || null, max_load: f.max_load ?? null, project: f.project || null, calc: f.calc || null, country: f.country || null, customs_port: f.customs_port || null, from_lat: f.from_lat ?? null, from_lng: f.from_lng ?? null, to_lat: f.to_lat ?? null, to_lng: f.to_lng ?? null, from_desc: f.from_desc || null, to_desc: f.to_desc || null, distance_km: f.distance_km ?? null, distance_kind: f.distance_kind || null, truck_desc: f.truck_desc || null, cargo_codes: f.cargo_codes || null, trip_days: f.trip_days ?? null, det_on: f.det_on || null, det_rate: f.det_rate == null ? null : +f.det_rate, det_free_load: f.det_free_load == null ? null : +f.det_free_load, det_free_unload: f.det_free_unload == null ? null : +f.det_free_unload, det_bearer: f.det_bearer || null, special_terms: f.special_terms || null, installment_count: f.installment_count == null ? null : +f.installment_count, pricing_state: f.pricing_state || null, counter_price: f.counter_price ?? null, price_hint: f.price_hint ?? null, safety_tools: f.safety_tools, cargo_safety: f.cargo_safety || null || null, permit: f.permit_req ? { req: f.permit_req, type: f.permit_type || null, no: f.permit_no || null, exp: f.permit_exp || null, cargo_auth: f.permit_cargo_auth || null } : null, state: st, state_i18n: require('./i18n').statePair(st), note: f.approval === AP.NO ? (f.approval_note || '') : (['مرفوض', 'ملغي'].includes(f.status) ? f.reason || '' : ''), trips: f.ops_count || 0, currency: K.curOf(f.currency), approval: f.approval || null, approved_at: f.approval_at || null,
+  const r = Object.assign(offerExpiry(f, _S), { code: f.code, parent_offer: f.parent_offer || null, is_addon: !!f.parent_offer, status: f.status, date: f.date, from_place: f.from_place || '', from_place_name: placeNameOf(f.from_place), to_place: f.to_place || '', to_place_name: placeNameOf(f.to_place), from_name: placeNameOf(f.from_place), to_name: placeNameOf(f.to_place), from_place_i18n: placeI18n(f.from_place), to_place_i18n: placeI18n(f.to_place), cargo: f.cargo || '', trip_type: f.trip_type || '', truck_type: f.truck_type || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, pickup_mode: f.pickup_mode || 'حجز الآن', pickup_at: f.pickup_at || null, max_load: f.max_load ?? null, project: f.project || null, calc: f.calc || null, country: f.country || null, customs_port: f.customs_port || null, from_lat: f.from_lat ?? null, from_lng: f.from_lng ?? null, to_lat: f.to_lat ?? null, to_lng: f.to_lng ?? null, from_desc: f.from_desc || null, to_desc: f.to_desc || null, distance_km: f.distance_km ?? null, distance_kind: f.distance_kind || null, truck_desc: f.truck_desc || null, cargo_codes: f.cargo_codes || null, trip_days: f.trip_days ?? null, det_on: f.det_on || null, det_rate: f.det_rate == null ? null : +f.det_rate, det_free_load: f.det_free_load == null ? null : +f.det_free_load, det_free_unload: f.det_free_unload == null ? null : +f.det_free_unload, det_bearer: f.det_bearer || null, special_terms: f.special_terms || null, installment_count: f.installment_count == null ? null : +f.installment_count, pricing_state: f.pricing_state || null, counter_price: f.counter_price ?? null, price_hint: f.price_hint ?? null, safety_tools: f.safety_tools, cargo_safety: f.cargo_safety || null || null, permit: f.permit_req ? { req: f.permit_req, type: f.permit_type || null, no: f.permit_no || null, exp: f.permit_exp || null, cargo_auth: f.permit_cargo_auth || null } : null, state: st, state_i18n: require('./i18n').statePair(st), note: f.approval === AP.NO ? (f.approval_note || '') : (['مرفوض', 'ملغي'].includes(f.status) ? f.reason || '' : ''), trips: f.ops_count || 0, currency: K.curOf(f.currency), approval: f.approval || null, approved_at: f.approval_at || null,
     receiver_name: f.receiver_name || null, receiver_phone: f.receiver_phone || null, receiver_note: f.receiver_note || null,
     pickup_from: f.pickup_from || null, pickup_to: f.pickup_to || null, client_ref: f.client_ref || null, deliver_by: f.deliver_by || null, notify_name: f.notify_name || null, notify_phone: f.notify_phone || null,
     weight_kg: f.weight_kg == null ? null : +f.weight_kg, pieces: f.pieces == null ? null : +f.pieces, pallets: f.pallets == null ? null : +f.pallets,
@@ -991,8 +1015,38 @@ function home(u, q) {
     tenders: (kind === 'client' ? (() => { try { return require('./clienttenders').tab(p.code); } catch (e) { return { available: true, open_count: 0, late_count: 0 }; } })() : undefined),
     tracking: (kind === 'client' ? (() => { try { return clientHomeTracking(c, p.code, { scope: q && q.get ? q.get('track_scope') : null, code: q && q.get ? q.get('track_code') : null }); } catch (e) { return null; } })() : undefined),
     summary: { total: ops.length, need_ok: kind === 'client' && perms.approve_truck ? ops.filter(o => require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok && o.client_ok !== STG.CLIENT_APPROVED).length : 0, active: ops.filter(o => ACTIVE.includes(o.status)).length, delivered_month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length, weight_alerts: ops.filter(o => o.weight_diff != null && o.weight_diff > 0).length },
-    shipments: ops.slice(0, 150).map(o => { const s = shipment(c, o, kind, perms); if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } } return s; }) };   // 2026-12-08: خط سير كل عربية على خريطة العميل
+    // DOCS-MISSING (٢٨ ديسمبر ٢٠٢٦ — أمر main): كل شحنة بتيجي ومعاها مستنداتها الناقصة،
+    // عشان تطبيق العميل يبني «مستندات ناقصة» من غير نداء لكل رحلة. حساب واحد على السيرفر،
+    // والنتيجة متكاشة لكل عربية جوه نفس الطلب (نقلات كتير بنفس العربية = حساب واحد).
+    shipments: (() => {
+      const _ds = (() => { try { return require('./docscore'); } catch (e) { return null; } })();
+      const _cache = new Map();
+      const _docsOf = (truck) => {
+        if (!_ds || !truck) return { codes: [], ar: [], ready: null };
+        const k = String(truck);
+        if (_cache.has(k)) return _cache.get(k);
+        let v = { codes: [], ar: [], ready: null };
+        try { const cc = _ds.compute('trucks', k); if (cc) v = { codes: cc.missing_codes || [], ar: cc.missing || [], ready: !!cc.ready }; } catch (e) { }
+        _cache.set(k, v); return v;
+      };
+      return ops.slice(0, 150).map(o => {
+        const s = shipment(c, o, kind, perms);
+        if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } }
+        const dm = _docsOf(o.truck);
+        s.docs_missing = dm.codes;          // أكواد المستندات الناقصة (فاضية = مكتملة)
+        s.docs_missing_ar = dm.ar;          // نفس النواقص بالعربي للتوافق مع الشاشات القديمة
+        s.docs_ready = dm.ready;            // null = مفيش عربية مسندة لسه
+        return s;
+      });
+    })() };   // 2026-12-08: خط سير كل عربية على خريطة العميل
   // 2026-12-15 (قرار محمد): إعدادات البيانة تبان في البوابة — التطبيق يعرضها من غير ما يكتبها بإيده
+  // DOCS-MISSING (٢٨ ديسمبر ٢٠٢٦ — أمر main): نواقص مستندات الحساب على الرد نفسه.
+  try {
+    const _pds = require('./docscore').partyScoreOf(p.code);
+    out.account_docs_missing = (_pds && _pds.missing_codes) || [];
+    out.account_docs_missing_ar = (_pds && _pds.missing) || [];
+    out.account_docs_pct = _pds ? _pds.pct : null;
+  } catch (e) { out.account_docs_missing = []; out.account_docs_missing_ar = []; out.account_docs_pct = null; }
   out.dwell = { free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)) };
   if (kind === 'owner') { try { out.agents = D.db.prepare('SELECT code,name,name_ar,status,area,track FROM agents WHERE status=? ORDER BY code').all(STG.PARTY_ACTIVE).all().map((a) => ({ code: a.code, name: a.name_ar || a.name || a.code, status: a.status, area: a.area || '', track: a.track || '' })); } catch (e) { out.agents = []; } }
   if (perms.accounts) out.account = { currency: K.BASE, fx: (p._fx || []).map(x => ({ cur: x.cur, invoiced: x.invoiced, paid: x.paid, balance: x.balance, overdue: x.overdue, pending: x.pending ?? null })), invoiced: p.invoiced, paid: p.paid, balance: p.balance, overdue: p.overdue, pending: p.pending ?? null, direction: kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), credit_days: p.credit_days ?? null };
@@ -1676,6 +1730,15 @@ async function route(ctx) {
       const rows = D.db.prepare('SELECT * FROM entry_permits ORDER BY id DESC LIMIT 200').all().filter((r) => setC.has(String(r.op_code).toUpperCase())).map(EP.view);
       return send(res, 200, { permits: rows, statuses: EP.STATUS.map((k) => ({ code: k, label: EP.LABEL[k] })) }), true;
     }
+    // UI-144: إيصالات التحويل اللي العميل رفعها — مطالبات بحالة (مستني مراجعة/معتمد/مرفوض بسبب).
+    //   مصدرها created_by = 'portal:<user>'، ومفيش أي أثر على الرصيد أو الكشف قبل اعتماد المالية.
+    if (method === 'GET' && p[1] === 'transfer-receipts' && !p[2]) {
+      const xg = context(u); if (!xg) throw noParty();
+      if (xg.kind !== 'client') throw forbid('إيصالات التحويل من حساب العميل فقط');
+      const PR = require('./paymentreceipts');
+      const rows = (PR.list({ client: xg.p.code }).rows || []).filter((r) => /^portal:/i.test(String(r.created_by || '')));
+      return send(res, 200, { receipts: rows }), true;
+    }
       // ===== UJ-CLAIM-01 / UJ-TRUCK-01 (2026-12-22): مسارات بوابة العميل للمطالبات وجواز الشاحنة =====
       //   العقود دي بيبني عليها وكيل تطبيق العميل — الأسماء والحقول بالحرف.
       //   كل حاجة scoped على الطرف اللي داخل: كود مش بتاعه = 404 (مش 403، لأن 403 بتقول إن الحاجة موجودة).
@@ -1776,6 +1839,45 @@ async function route(ctx) {
         if (!mine) throw bad('النقلة غير موجودة على حسابك: ' + (opc || '—'));
         const _ep = EP.issue(mine.code, { site_name: b.site_name, by: u.username, role: u.role, c });
         return send(res, _ep.ok ? 200 : 400, _ep), true;
+      }
+      // UI-144: رفع إيصال تحويل من العميل = مطالبة pending للمالية، مش دفعة.
+      //   مفيش قيد ولا حركة في الفاتورة أو الكشف ولا خصم من الرصيد — الاعتماد بيمشي على مسار الإيصالات الموجود.
+      if (p[1] === 'transfer-receipts' && kind === 'client' && !p[2]) {
+        const TRL = require('./track'); if (TRL.tooMany('ptr|' + u.id, 30)) throw bad('محاولات كتير على رفع الإيصالات. استنى دقيقة وجرّب تاني.');
+        const PR = require('./paymentreceipts'); const EXU = require('./extras');
+        const amtRaw = String(b.amount == null ? '' : b.amount).replace(/[,\s]/g, '');
+        const amount = Number(amtRaw);
+        if (!(amount > 0)) throw bad('اكتب مبلغ التحويل');
+        // CHEQUE-NO (٢٨ ديسمبر ٢٠٢٦ — أمر main، قرار محمد): الشيك من غير رقمه مرفوض على السيرفر.
+        // تحويل بنكي/إنستاباي زي ما هما: رقم مرجع التحويل إجباري.
+        const METHOD_MAP = { 'تحويل بنكي': 'bank_transfer', 'إنستاباي': 'instapay', 'شيك': 'cheque', bank_transfer: 'bank_transfer', instapay: 'instapay', cheque: 'cheque' };
+        const method = METHOD_MAP[String(b.method == null ? 'تحويل بنكي' : b.method).trim()];
+        if (!method) throw bad('طريقة الدفع غير معروفة — تحويل بنكي أو إنستاباي أو شيك');
+        const chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).replace(/[\u0660-\u0669]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+        if (method === 'cheque') {
+          if (!/^[0-9]{3,20}$/.test(chequeNo)) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة');
+        } else if (chequeNo) throw bad('رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم');
+        const reference = method === 'cheque' ? chequeNo : String(b.reference || '').trim();
+        if (method !== 'cheque' && reference.length < 2) throw bad('رقم مرجع التحويل إجباري (من البنك)');
+        const receivedAt = String(b.received_at || '').trim().slice(0, 10);
+        if (receivedAt && !/^\d{4}-\d{2}-\d{2}$/.test(receivedAt)) throw bad('تاريخ التحويل غير صحيح');
+        if (!String(b.data || '').trim()) throw bad('ارفع صورة إيصال التحويل');
+        const f = EXU.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
+        const aid = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
+          .run('parties', party.code, 'إيصال تحويل', f.name, f.mime, f.size, f.stored, 'إيصال تحويل رفعه العميل من بوابته', D.now(), u.username).lastInsertRowid);
+        // ⚠ WORKAROUND مؤقت (٢٨ ديسمبر ٢٠٢٦): paymentreceipts.create() بيرجّع null في سياق الطلب —
+        //   الصف ما بيتكتبش خالص رغم إن عدّاد الأرقام بيزيد (شوف تقرير المشرف). عشان كده بنكتب الصف
+        //   هنا مباشرة في نفس الجدول بنفس الأعمدة: مطالبة pending بس، مفيش أي مسار مالي جديد.
+        //   **لما السبب الجذري في create() يتصلح، الجزء ده يتشال ويرجع يستخدم PR.create().**
+        const received = receivedAt || D.now().slice(0, 10);
+        const no = PR.nextNo(received);
+        D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,is_test)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, party.code, party.name || party.code, amount, method, reference, received, 'pending',
+          'portal:' + u.username, D.now(), String(b.note || '').trim().slice(0, 500) || null, String(aid), 0);
+        const v = PR.view(no);
+        if (!v) throw bad('تعذر تسجيل المطالبة — جرّب تاني');
+        D.audit(u.username, 'client_transfer_receipt', 'payment_receipts', no, { amount, method, reference, cheque_no: method === 'cheque' ? chequeNo : null, attachment_id: aid });
+        return send(res, 200, { ok: true, receipt: v }), true;
       }
       if (p[1] === 'entry-permits' && p[2] && p[3] === 'cancel' && kind === 'client') {
         const EP = require('./entrypermits');
@@ -2860,6 +2962,10 @@ async function route(ctx) {
         const amount = Number(String(b.amount ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '')); if (!(amount > 0 && amount < 1e9)) throw bad('اكتب المبلغ الذي حوّلته');
         const METHODS = ['تحويل بنكي', 'إنستاباي', 'محفظة إلكترونية', 'نقدي', 'شيك']; const method = METHODS.includes(b.method) ? b.method : null; if (!method) throw bad('اختار طريقة الدفع');
         if (method === require('./terms').T.PAY_CHEQUE && String(party.tax_class || '').trim() === STG.TAX_INDIVIDUAL) throw bad('الدفع بالشيك غير متاح للعميل الفرد');
+        // CHEQUE-NO (٢٨ ديسمبر ٢٠٢٦ — أمر main): الشيك بلا رقمه مرفوض — نفس قاعدة transfer-receipts.
+        const _chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).replace(/[\u0660-\u0669]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+        if (method === require('./terms').T.PAY_CHEQUE) { if (!/^[0-9]{3,20}$/.test(_chequeNo)) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة'); }
+        else if (_chequeNo) throw bad('رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم');
         let ref = null; if (b.ref) { const k = String(b.ref); const ok = c.R.offers.some(f => f.code === k && f.client === party.code) || mineOps(c, party.code, kind).some(o => o.code === k); if (!ok) throw nf('الطلب أو الرحلة غير موجودة'); ref = k; }
         { const _bal = Number(party.balance); const _why = String(b.reason || b.over_reason || '').trim();   // 2026-12-08 (بند ٣ مالي): لا تحصيل أكبر من المتبقي بدون سبب مكتوب
           if (Number.isFinite(_bal) && _bal > 0 && amount > _bal + 0.005) {

@@ -30,7 +30,8 @@ function facts(code) {
   const overdue = N(p.overdue);
   const lateBand = overdue <= 0 ? 'none' : row && row.b90 > 0 ? '90+' : row && (row.b30 > 0 || row.b60 > 0) ? '30+' : '<30';
   const months = p.reg_date ? Math.max(0, Math.floor((new Date(today) - new Date(p.reg_date)) / (30.44 * 864e5))) : 0;
-  return { p, today, trips, overdue, lateBand, months, monthly: Math.round(collected / MONTHS), identity: !!String(p.national_id || p.commercial_reg || '').trim(), taxNo: !!String(p.tax_no || '').trim() };
+  // ٢٨ ديسمبر ٢٠٢٦ (CREDIT-STATUS-EVERYWHERE): التقييم بيقرا credit_status المحسوب على العميل كمان
+  return { p, credit_status: String(p.credit_status || ''), today, trips, overdue, lateBand, months, monthly: Math.round(collected / MONTHS), identity: !!String(p.national_id || p.commercial_reg || '').trim(), taxNo: !!String(p.tax_no || '').trim() };
 }
 
 function score(f, answers) {
@@ -41,6 +42,8 @@ function score(f, answers) {
   add('شكل الكيان', cls === 'شركة' ? 5 : cls ? 3 : 0, 5, cls || 'غير محدد');
   add('مدة التعامل', f.months >= 24 ? 10 : f.months >= 12 ? 7 : f.months >= 6 ? 4 : 0, 10, f.months + ' شهر');
   add('النقلات المنفذة', f.trips >= 50 ? 15 : f.trips >= 20 ? 11 : f.trips >= 5 ? 7 : f.trips >= 1 ? 3 : 0, 15, f.trips + ' نقلة');
+  // ٢٨ ديسمبر ٢٠٢٦: تجاوز حد الائتمان بيسحب ٢٥ من التقييم (نفس خصم تقييم الدفع في compute)
+  add('حد الائتمان', f.credit_status === 'تجاوز الحد' ? 0 : f.credit_status === 'تحذير' ? 10 : 25, 25, f.credit_status || 'غير محدد');
   add('انتظام السداد', f.lateBand === 'none' ? 25 : f.lateBand === '<30' ? 12 : 0, 25, f.lateBand === 'none' ? 'لا توجد متأخرات' : 'متأخرات ' + f.overdue.toLocaleString('en-US') + ' (' + f.lateBand + ' يوم)');
   const missing = [];
   for (const q of QUESTIONS) {

@@ -29,7 +29,20 @@ function ensure() {
 const now = () => D.now();
 const err = (msg, status) => { const e = new Error(msg); e.status = status || 400; return e; };
 
-function opRow(code) { try { return D.db.prepare('SELECT code,from_place,to_place,status,start_date,delivery_date FROM operations WHERE code=?').get(String(code || '').trim().toUpperCase()) || null; } catch (e) { return null; } }
+// SHARE-LINK-OPROW (٢٨ ديسمبر ٢٠٢٦): جدول operations مالهوش أعمدة الأماكن — الأماكن على العرض (offers).
+//   الاستعلام القديم كان بيرمي (no such column: from_place) والـcatch بيحوّله null، فكل إنشاء لينك كان
+//   بيرجع «النقلة غير موجودة». الأماكن بقت بتيجي بjoin على العرض، وباقي الأعمدة زي ما هي.
+//   ورقم التتبع العام (DZ…) بيتجاب من pubtrack — مش رقم العرض المقروء (UJ-TRACK-PUB).
+function opRow(code) {
+  const c = String(code || '').trim().toUpperCase();
+  try {
+    const r = D.db.prepare(`SELECT o.code, f.from_place, f.to_place, o.status, o.start_date, o.delivery_date
+      FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(o.code)=?`).get(c);
+    if (r) return r;
+  } catch (e) { /* الجدول مش جاهز بعد — بنجرب الشكل الأصلي */ }
+  try { return D.db.prepare('SELECT code,status,start_date,delivery_date FROM operations WHERE code=?').get(c) || null; } catch (e) { return null; }
+}
+function publicNoOf(code) { try { return require('./pubtrack').trackNoOf(String(code || '').trim().toUpperCase()) || ''; } catch (e) { return ''; } }
 
 // مراحل الرحلة = قايمة حالات النقلة نفسها (نفس اللي الشاشة بتستخدمه)
 function stages() {
@@ -55,7 +68,7 @@ function payload(code) {
   const idx = Math.max(0, st.indexOf(status));
   const out = {
     company: String(S.company_name || 'ديزل'),
-    code: String(o.code || ''),
+    code: publicNoOf(o.code),   // SHARE-LINK-PUBNO: اللينك العام بيعرض رقم DZ العام، مش كود النقلة الداخلي
     from_place: String(o.from_place || ''),
     to_place: String(o.to_place || ''),
     status,

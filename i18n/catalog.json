@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93284,
+   "ui": 93707,
    "enum": 1
   },
   "counts": {
-   "total": 18886,
+   "total": 19309,
    "error": 2084,
-   "ui": 16518,
+   "ui": 16941,
    "enum": 148
   }
  },
@@ -10180,7 +10180,7 @@
   },
   "ui.1597": {
    "ar": "المسؤولية عن البضاعة\n\n١. ديزل وسيط شحن بين الشاحن والجهة المشغّلة وهي الناقل، وليست ناقلًا. النقل تنفّذه الجهة المشغّلة المذكورة في هذه البوليصة.\n٢. الجهة المشغّلة مسؤولة عن البضاعة من وقت استلامها من الشاحن حتى تسليمها للمرسل إليه بنفس الحالة والعدد أو الوزن المثبت في هذه البوليصة.\n٣. مسؤولية ديزل مقصورة على التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.\n٤. أي عجز أو تلف أو ضياع يُثبت كتابةً على هذه البوليصة وقت الاستلام مع الكمية والسبب والصور، ويُخطر به ديزل كتابةً خلال ٧ أيام من التسليم، وتُوجّه المطالبة إلى الجهة المشغّلة وتأمينها. ولا يُعتد بأي مطالبة لم تُثبت وقت الاستلام أو لم تُخطر في الميعاد.\n٥. التأمين على البضاعة اختيار الشاحن، وإن وُجد يُكتب رقم وثيقته على البوليصة. ديزل تتعاون في استكمال مستندات المطالبة، وليست طرفًا فيها ولا مسؤولة عن قرار شركة التأمين.\n٦. لا شيء في هذه البوليصة يعفي من المسؤولية المترتبة على الغش أو الخطأ الجسيم.",
-   "en": "Liability for the cargo 1. Diziel is a freight broker between the shipper and the operating carrier, and is not a carrier. Carriage is performed by the operating carrier named in this bill of lading. 2. The operating carrier is responsible for the cargo from receipt from the shipper until delivery to the consignee in the same condition and count or weight stated in this bill of lading, within the value declared in the bill of lading. 3. Diziel's liability is limited to verifying the carrier's, driver's and vehicle's documents, following up the trip, and documenting the cargo's condition in photos at loading and delivery; it assists the customer in claiming against the carrier or the insurer, and suspends the carrier's dues for the trip until the claim is settled. Diziel is answerable for its own fault only, such as failure to verify or providing incorrect data, and liability shall be determined in accordance with the law. 4. Any shortage, damage or loss must be recorded in writing on this bill of lading at the time of receipt with the quantity, cause and photos, and notified to Diziel in writing within 7 days of delivery; the claim is directed to the operating carrier and its insurer. No claim not recorded at receipt or not notified within that period will be accepted. 5. Cargo insurance is the shipper's choice; where taken, the policy number is written on this bill of lading. Diziel assists in completing claim documents but is not a party to the claim and is not responsible for the insurer's decision. 6. Nothing in this bill of lading exempts from liability arising from fraud or gross negligence.",
+   "en": "Liability for the cargo 1. Diziel is a freight broker between the shipper and the operating carrier, and is not a carrier. Carriage is performed by the operating carrier named in this bill of lading. 2. The operating carrier is responsible for the cargo from receipt from the shipper until delivery to the consignee in the same condition and count or weight stated in this bill of lading, within the value declared in the bill of lading. 3. Diziel's responsibility is confined to verifying the carrier's, driver's and vehicle's documents, following up the trip, and documenting the cargo's condition in photos at loading and delivery; it assists the customer in claiming against the carrier or the insurer, and suspends the carrier's dues for the trip until the claim is settled. Diziel is answerable for its own fault only, such as failure to verify or providing incorrect data, and liability shall be determined in accordance with the law. 4. Any shortage, damage or loss must be recorded in writing on this bill of lading at the time of receipt with the quantity, cause and photos, and notified to Diziel in writing within 7 days of delivery; the claim is directed to the operating carrier and its insurer. No claim not recorded at receipt or not notified within that period will be accepted. 5. Cargo insurance is the shipper's choice; where taken, the policy number is written on this bill of lading. Diziel assists in completing claim documents but is not a party to the claim and is not responsible for the insurer's decision. 6. Nothing in this bill of lading exempts from liability arising from fraud or gross negligence.",
    "src": "ui"
   },
   "ui.1598": {
@@ -32284,7 +32284,7 @@
   },
   "ui.6023": {
    "ar": "terms.liability_cap",
-   "en": "Diziel's liability is limited to verifying the carrier's, driver's and vehicle's documents, following the trip, documenting the cargo condition with photographs at loading and delivery, cooperating with the customer in the claim with the carrier or the insurer, and suspending the carrier's dues for the trip until the claim is settled. Diziel is answerable only for its own fault, and its liability is determined in accordance with the law.",
+   "en": "Diziel's responsibility is confined to verifying the carrier's, driver's and vehicle's documents, following the trip, documenting the cargo condition with photographs at loading and delivery, cooperating with the customer in the claim with the carrier or the insurer, and suspending the carrier's dues for the trip until the claim is settled. Diziel is answerable only for its own fault, and its liability is determined in accordance with the law.",
    "src": "ui"
   },
   "ui.6024": {
@@ -62916,7 +62916,7 @@
   },
   "ui.10486": {
    "ar": "مسؤولية ديزل مقصورة على التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.",
-   "en": "Diziel's liability is limited to verifying the carrier's, driver's and vehicle's documents, following the trip, documenting the cargo condition with photographs at loading and delivery, cooperating with the customer in the claim with the carrier or the insurer, and suspending the carrier's dues for the trip until the claim is settled. Diziel is answerable only for its own fault, such as failure to verify or providing incorrect data, and its liability is determined in accordance with the law.",
+   "en": "Diziel's responsibility is confined to verifying the carrier's, driver's and vehicle's documents, following the trip, documenting the cargo condition with photographs at loading and delivery, cooperating with the customer in the claim with the carrier or the insurer, and suspending the carrier's dues for the trip until the claim is settled. Diziel is answerable only for its own fault, such as failure to verify or providing incorrect data, and its liability is determined in accordance with the law.",
    "src": "ui"
   },
   "ui.10487": {
@@ -94621,6 +94621,2121 @@
   "ui.93283": {
    "ar": "مجموع الجدول:",
    "en": "Schedule total:",
+   "src": "ui"
+  },
+  "ui.93284": {
+   "ar": "سعر العميل لسه ماوافقش عليه مدير الحساب",
+   "en": "The client price has not been approved by the account manager yet",
+   "src": "ui"
+  },
+  "ui.93285": {
+   "ar": "العميل اختار عرض — محتاج اعتماد السعر",
+   "en": "The client picked a quote — price approval needed",
+   "src": "ui"
+  },
+  "ui.93286": {
+   "ar": "نطاق غير معروف: ",
+   "en": "Unknown scope: ",
+   "src": "ui"
+  },
+  "ui.93287": {
+   "ar": "مفتاح نسبة غير معروف: ",
+   "en": "Unknown rate key: ",
+   "src": "ui"
+  },
+  "ui.93288": {
+   "ar": "— المفاتيح: ",
+   "en": "— keys: ",
+   "src": "ui"
+  },
+  "ui.93289": {
+   "ar": "مقفول: ديزل = الباقي بعد العربية والوكيل والتأمين — مفيش نسبة بتحكم فيه. للعرض فقط.",
+   "en": "is locked: diesel takes the remainder after the truck, agent and insurance — no percentage controls it. Display only.",
+   "src": "ui"
+  },
+  "ui.93290": {
+   "ar": "ماينفعش على نطاق ",
+   "en": "cannot be used on scope ",
+   "src": "ui"
+  },
+  "ui.93291": {
+   "ar": "اتدفع عليها — النسب مقفولة (freezeRates). التعديل مرفوض.",
+   "en": "has a payment recorded — rates are frozen (freezeRates). The change is refused.",
+   "src": "ui"
+  },
+  "ui.93292": {
+   "ar": "اتدفع عليها — النسب مقفولة.",
+   "en": "has a payment recorded — rates are frozen.",
+   "src": "ui"
+  },
+  "ui.93293": {
+   "ar": "مش موجودة — اتجربت: النقلة ",
+   "en": "is missing — tried: trip ",
+   "src": "ui"
+  },
+  "ui.93294": {
+   "ar": "· العقد ",
+   "en": "· contract ",
+   "src": "ui"
+  },
+  "ui.93295": {
+   "ar": "· العميل ",
+   "en": "· client ",
+   "src": "ui"
+  },
+  "ui.93296": {
+   "ar": "· الإعدادات",
+   "en": "· settings",
+   "src": "ui"
+  },
+  "ui.93297": {
+   "ar": "تصاريح الدخول",
+   "en": "Entry permits",
+   "src": "ui"
+  },
+  "ui.93298": {
+   "ar": "جهة التحميل",
+   "en": "Loading site",
+   "src": "ui"
+  },
+  "ui.93299": {
+   "ar": "اطلع تصريح",
+   "en": "Issue permit",
+   "src": "ui"
+  },
+  "ui.93300": {
+   "ar": "— اختار النقلة —",
+   "en": "— Choose the trip —",
+   "src": "ui"
+  },
+  "ui.93301": {
+   "ar": "اختار النقلة الأول.",
+   "en": "Choose the trip first.",
+   "src": "ui"
+  },
+  "ui.93302": {
+   "ar": "التصريح اتطلع",
+   "en": "Permit issued",
+   "src": "ui"
+  },
+  "ui.93303": {
+   "ar": "إلغاء التصريح",
+   "en": "Cancel permit",
+   "src": "ui"
+  },
+  "ui.93304": {
+   "ar": "لو التصريح اتلغى، جهة التحميل مش هتقبله.",
+   "en": "If the permit is cancelled, the loading site will not accept it.",
+   "src": "ui"
+  },
+  "ui.93305": {
+   "ar": "سبب الإلغاء (اختياري)",
+   "en": "Cancellation reason (optional)",
+   "src": "ui"
+  },
+  "ui.93306": {
+   "ar": "التصريح اتلغى",
+   "en": "Permit cancelled",
+   "src": "ui"
+  },
+  "ui.93307": {
+   "ar": "تصاريحي",
+   "en": "My permits",
+   "src": "ui"
+  },
+  "ui.93308": {
+   "ar": "تصريح جديد",
+   "en": "New permit",
+   "src": "ui"
+  },
+  "ui.93309": {
+   "ar": "مفيش تصاريح على حسابك بعد. اختار نقلة واطلع أول تصريح.",
+   "en": "No permits on your account yet. Pick a trip and issue your first permit.",
+   "src": "ui"
+  },
+  "ui.93310": {
+   "ar": "تكرار الطلب",
+   "en": "Repeat order",
+   "src": "ui"
+  },
+  "ui.93311": {
+   "ar": "مش قادر أقرا الطلب ده",
+   "en": "Could not read this request",
+   "src": "ui"
+  },
+  "ui.93312": {
+   "ar": "مقدرناش نعمل الدعوة — جرّب تاني",
+   "en": "Could not create the invite — try again",
+   "src": "ui"
+  },
+  "ui.93313": {
+   "ar": "دعوة جهة اتصال",
+   "en": "Invite a contact",
+   "src": "ui"
+  },
+  "ui.93314": {
+   "ar": "انضم لديزل من اللينك ده:",
+   "en": "Join Diziel with this link:",
+   "src": "ui"
+  },
+  "ui.93315": {
+   "ar": "اختار من جهات الاتصال",
+   "en": "Pick from contacts",
+   "src": "ui"
+  },
+  "ui.93316": {
+   "ar": "أو اكتب الرقم",
+   "en": "Or type the number",
+   "src": "ui"
+  },
+  "ui.93317": {
+   "ar": "الاسم (اختياري)",
+   "en": "Name (optional)",
+   "src": "ui"
+  },
+  "ui.93318": {
+   "ar": "اعمل دعوة",
+   "en": "Create invite",
+   "src": "ui"
+  },
+  "ui.93319": {
+   "ar": "انسخ اللينك",
+   "en": "Copy link",
+   "src": "ui"
+  },
+  "ui.93320": {
+   "ar": "شارك",
+   "en": "Share",
+   "src": "ui"
+  },
+  "ui.93321": {
+   "ar": "الدعوة جاهزة",
+   "en": "Invite ready",
+   "src": "ui"
+  },
+  "ui.93322": {
+   "ar": "رقم غير صالح",
+   "en": "Invalid number",
+   "src": "ui"
+  },
+  "ui.93323": {
+   "ar": "ترتيب العروض",
+   "en": "Sort offers",
+   "src": "ui"
+  },
+  "ui.93324": {
+   "ar": "الأرخص أولاً",
+   "en": "Cheapest first",
+   "src": "ui"
+  },
+  "ui.93325": {
+   "ar": "الأغلى أولاً",
+   "en": "Most expensive first",
+   "src": "ui"
+  },
+  "ui.93326": {
+   "ar": "أقرب تاريخ متاح",
+   "en": "Earliest available date",
+   "src": "ui"
+  },
+  "ui.93327": {
+   "ar": "أعلى التزام",
+   "en": "Best on-time record",
+   "src": "ui"
+  },
+  "ui.93328": {
+   "ar": "بدون ترتيب",
+   "en": "No sorting",
+   "src": "ui"
+  },
+  "ui.93329": {
+   "ar": "نوع النقطة",
+   "en": "Stop type",
+   "src": "ui"
+  },
+  "ui.93330": {
+   "ar": "مكان النقطة",
+   "en": "Stop place",
+   "src": "ui"
+  },
+  "ui.93331": {
+   "ar": "اسم المكان (مخزن، مصنع، عميل…)",
+   "en": "Place name (warehouse, factory, customer…)",
+   "src": "ui"
+  },
+  "ui.93332": {
+   "ar": "مفيش نقاط إضافية. لو الرحلة فيها أكتر من تحميل وتسليم، ضيفها هنا.",
+   "en": "No extra stops. If the trip has more than one loading and one delivery point, add them here.",
+   "src": "ui"
+  },
+  "ui.93333": {
+   "ar": "شيل النقطة",
+   "en": "Remove stop",
+   "src": "ui"
+  },
+  "ui.93334": {
+   "ar": "نقاط متعددة (اختياري)",
+   "en": "Multiple stops (optional)",
+   "src": "ui"
+  },
+  "ui.93335": {
+   "ar": "ضيف نقطة",
+   "en": "Add stop",
+   "src": "ui"
+  },
+  "ui.93336": {
+   "ar": "أقصى عدد نقاط في الرحلة ",
+   "en": "Maximum stops per trip is ",
+   "src": "ui"
+  },
+  "ui.93337": {
+   "ar": "اكتب مكان النقطة الأول.",
+   "en": "Type the stop place first.",
+   "src": "ui"
+  },
+  "ui.93338": {
+   "ar": "النقطة مش موجودة.",
+   "en": "That stop does not exist.",
+   "src": "ui"
+  },
+  "ui.93339": {
+   "ar": "النقطة رقم ",
+   "en": "Stop number ",
+   "src": "ui"
+  },
+  "ui.93340": {
+   "ar": "من غير مكان.",
+   "en": "has no place.",
+   "src": "ui"
+  },
+  "ui.93341": {
+   "ar": "مش قادر أضيف نقطة دلوقتي.",
+   "en": "Cannot add a stop right now.",
+   "src": "ui"
+  },
+  "ui.93342": {
+   "ar": "لينك مشاركة التتبع",
+   "en": "Tracking share link",
+   "src": "ui"
+  },
+  "ui.93343": {
+   "ar": "رفع إيصال تحويل",
+   "en": "Upload transfer receipt",
+   "src": "ui"
+  },
+  "ui.93344": {
+   "ar": "مبلغ التحويل",
+   "en": "Transfer amount",
+   "src": "ui"
+  },
+  "ui.93345": {
+   "ar": "رقم مرجع التحويل",
+   "en": "Transfer reference number",
+   "src": "ui"
+  },
+  "ui.93346": {
+   "ar": "رقم المرجع (من البنك)",
+   "en": "Reference number (from the bank)",
+   "src": "ui"
+  },
+  "ui.93347": {
+   "ar": "تاريخ التحويل",
+   "en": "Transfer date",
+   "src": "ui"
+  },
+  "ui.93348": {
+   "ar": "صورة الإيصال (أو PDF)",
+   "en": "Receipt image (or PDF)",
+   "src": "ui"
+  },
+  "ui.93349": {
+   "ar": "اكتب مبلغ التحويل.",
+   "en": "Enter the transfer amount.",
+   "src": "ui"
+  },
+  "ui.93350": {
+   "ar": "اكتب رقم مرجع التحويل من البنك.",
+   "en": "Enter the transfer reference number from the bank.",
+   "src": "ui"
+  },
+  "ui.93351": {
+   "ar": "اختار صورة أو PDF الإيصال.",
+   "en": "Choose the receipt image or PDF.",
+   "src": "ui"
+  },
+  "ui.93352": {
+   "ar": "أقصى حجم ٩ ميجا.",
+   "en": "Maximum size is 9 MB.",
+   "src": "ui"
+  },
+  "ui.93353": {
+   "ar": "مش قادر أقرا الملف.",
+   "en": "Could not read the file.",
+   "src": "ui"
+  },
+  "ui.93354": {
+   "ar": "اترفع الإيصال — المالية هتراجعه",
+   "en": "Receipt uploaded — finance will review it",
+   "src": "ui"
+  },
+  "ui.93355": {
+   "ar": "إيصالات التحويل",
+   "en": "Transfer receipts",
+   "src": "ui"
+  },
+  "ui.93356": {
+   "ar": "مفيش إيصالات تحويل مرفوعة بعد.",
+   "en": "No transfer receipts uploaded yet.",
+   "src": "ui"
+  },
+  "ui.93357": {
+   "ar": "سبب الرفض: ",
+   "en": "Rejection reason: ",
+   "src": "ui"
+  },
+  "ui.93358": {
+   "ar": "مستني مراجعة المالية",
+   "en": "Awaiting finance review",
+   "src": "ui"
+  },
+  "ui.93359": {
+   "ar": "إيصال التحويل بيتبعت للمالية كمراجعة. رصيدك ما بيتغيّرش منه لحد ما المالية تعتمده.",
+   "en": "A transfer receipt goes to finance for review. Your balance does not change until finance approves it.",
+   "src": "ui"
+  },
+  "ui.93360": {
+   "ar": "الإيصال ده مطالبة بتتراجع من المالية. مش بيخصم من رصيدك ولا بيتسجل دفعة لحد ما تتعتمد.",
+   "en": "This receipt is a claim reviewed by finance. It does not deduct from your balance and is not recorded as a payment until approved.",
+   "src": "ui"
+  },
+  "ui.93361": {
+   "ar": "محاولات كتير على رفع الإيصالات. استنى دقيقة وجرّب تاني.",
+   "en": "Too many receipt uploads. Wait a minute and try again.",
+   "src": "ui"
+  },
+  "ui.93362": {
+   "ar": "اكتب مبلغ التحويل",
+   "en": "Enter the transfer amount",
+   "src": "ui"
+  },
+  "ui.93363": {
+   "ar": "رقم مرجع التحويل إجباري (من البنك)",
+   "en": "Transfer reference number is required (from the bank)",
+   "src": "ui"
+  },
+  "ui.93364": {
+   "ar": "تاريخ التحويل غير صحيح",
+   "en": "Transfer date is invalid",
+   "src": "ui"
+  },
+  "ui.93365": {
+   "ar": "ارفع صورة إيصال التحويل",
+   "en": "Upload the transfer receipt image",
+   "src": "ui"
+  },
+  "ui.93366": {
+   "ar": "تعذر تسجيل المطالبة — جرّب تاني",
+   "en": "Could not record the claim — try again",
+   "src": "ui"
+  },
+  "ui.93367": {
+   "ar": "اكتب بريدًا صحيحًا",
+   "en": "Enter a valid email",
+   "src": "ui"
+  },
+  "ui.93368": {
+   "ar": "تم الدخول",
+   "en": "Signed in",
+   "src": "ui"
+  },
+  "ui.93369": {
+   "ar": "الدخول بكود على الإيميل",
+   "en": "Sign in with an email code",
+   "src": "ui"
+  },
+  "ui.93370": {
+   "ar": "جوجل بلاي",
+   "en": "Google Play",
+   "src": "ui"
+  },
+  "ui.93371": {
+   "ar": "التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. ولو مش عايز تمر على المتجر، نزّل ملف أندرويد أو استخدم نسخة الويب.",
+   "en": "All three apps are on Google Play: client, service provider, and staff. If you would rather skip the store, download the Android file or use the web version.",
+   "src": "ui"
+  },
+  "ui.93372": {
+   "ar": "الرمز صالح — باقي {n} ثانية",
+   "en": "Code valid — {n}s left",
+   "src": "ui"
+  },
+  "ui.93373": {
+   "ar": "الرقم {n}",
+   "en": "Digit {n}",
+   "src": "ui"
+  },
+  "ui.93374": {
+   "ar": "رقم الشيك",
+   "en": "Cheque number",
+   "src": "ui"
+  },
+  "ui.93375": {
+   "ar": "اكتب رقم الشيك (أرقام من ٣ لـ ٢٠ خانة).",
+   "en": "Enter the cheque number (3 to 20 digits).",
+   "src": "ui"
+  },
+  "ui.93376": {
+   "ar": "رقم المرجع (اختياري)",
+   "en": "Reference number (optional)",
+   "src": "ui"
+  },
+  "ui.93377": {
+   "ar": "طريقة الدفع غير معروفة — تحويل بنكي أو إنستاباي أو شيك",
+   "en": "Unknown payment method — bank transfer, InstaPay, or cheque",
+   "src": "ui"
+  },
+  "ui.93378": {
+   "ar": "رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة",
+   "en": "Cheque number is required — 3 to 20 digits",
+   "src": "ui"
+  },
+  "ui.93379": {
+   "ar": "رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم",
+   "en": "A cheque number only goes with a cheque — change the payment method or clear it",
+   "src": "ui"
+  },
+  "ui.93380": {
+   "ar": "اكتب كود النقلة (op)",
+   "en": "Enter the trip code (op)",
+   "src": "ui"
+  },
+  "ui.93381": {
+   "ar": "تحذيرات الطقس",
+   "en": "Weather alerts",
+   "src": "ui"
+  },
+  "ui.93382": {
+   "ar": "رياح شديدة أو أمطار أو حرارة/برودة تعدّي العتبات على نقلة لك",
+   "en": "High wind, rain, or temperature past the thresholds on one of your trips",
+   "src": "ui"
+  },
+  "ui.93383": {
+   "ar": "تنبيه طقس — {w}",
+   "en": "Weather alert — {w}",
+   "src": "ui"
+  },
+  "ui.93384": {
+   "ar": " كم/س",
+   "en": " km/h",
+   "src": "ui"
+  },
+  "ui.93385": {
+   "ar": " مم/س",
+   "en": " mm/h",
+   "src": "ui"
+  },
+  "ui.93386": {
+   "ar": "اعتراضك المسجّل: {v}",
+   "en": "Your recorded objection: {v}",
+   "src": "ui"
+  },
+  "ui.93387": {
+   "ar": "تأكيد والدفع {amt}",
+   "en": "Confirm and pay {amt}",
+   "src": "ui"
+  },
+  "ui.93388": {
+   "ar": "القسط {amt}",
+   "en": "Installment {amt}",
+   "src": "ui"
+  },
+  "ui.93389": {
+   "ar": "أول قسط {d}",
+   "en": "First installment {d}",
+   "src": "ui"
+  },
+  "ui.93390": {
+   "ar": "طريقتك الحالية: {v}",
+   "en": "Your current method: {v}",
+   "src": "ui"
+  },
+  "ui.93391": {
+   "ar": "ينتهي {d}",
+   "en": "Ends {d}",
+   "src": "ui"
+  },
+  "ui.93392": {
+   "ar": "المكان: {v}",
+   "en": "Place: {v}",
+   "src": "ui"
+  },
+  "ui.93393": {
+   "ar": "نسبة توثيق العربية {p}٪",
+   "en": "Truck documentation {p}%",
+   "src": "ui"
+  },
+  "ui.93394": {
+   "ar": "طلب رقم {code}",
+   "en": "Request {code}",
+   "src": "ui"
+  },
+  "ui.93395": {
+   "ar": "تأكيد الموافقة على البوليصة {no} (إصدار {v})؟",
+   "en": "Confirm approval of waybill {no} (version {v})?",
+   "src": "ui"
+  },
+  "ui.93396": {
+   "ar": "الأدوار المطلوبة: {v}",
+   "en": "Required roles: {v}",
+   "src": "ui"
+  },
+  "ui.93397": {
+   "ar": "نقلات {t} • اتسلمت {d} • شغالة {a}",
+   "en": "Trips {t} • delivered {d} • active {a}",
+   "src": "ui"
+  },
+  "ui.93398": {
+   "ar": " • محسوب {i} • باقي {b}",
+   "en": " • invoiced {i} • balance {b}",
+   "src": "ui"
+  },
+  "ui.93399": {
+   "ar": "مقطورة {t}",
+   "en": "Trailer {t}",
+   "src": "ui"
+  },
+  "ui.93400": {
+   "ar": "مقدم {p}٪ والباقي عند التسليم",
+   "en": "{p}% advance, rest on delivery",
+   "src": "ui"
+  },
+  "ui.93401": {
+   "ar": "آجل {n} يوم",
+   "en": "Credit {n} days",
+   "src": "ui"
+  },
+  "ui.93402": {
+   "ar": "سبب إلغاء الإيصال {code} (إلزامي — الإيصال مابيتحذفش):",
+   "en": "Reason for voiding receipt {code} (required — the receipt is never deleted):",
+   "src": "ui"
+  },
+  "ui.93403": {
+   "ar": " · {n} إيصال",
+   "en": " · {n} receipts",
+   "src": "ui"
+  },
+  "ui.93404": {
+   "ar": " · ملغى {v}",
+   "en": " · voided {v}",
+   "src": "ui"
+  },
+  "ui.93405": {
+   "ar": "سبب إلغاء الإشعار {code} (مطلوب):",
+   "en": "Reason for voiding note {code} (required):",
+   "src": "ui"
+  },
+  "ui.93406": {
+   "ar": "اعتماد الإيصال {no} — {who} — {amt}؟",
+   "en": "Approve receipt {no} — {who} — {amt}?",
+   "src": "ui"
+  },
+  "ui.93407": {
+   "ar": "مستني اعتماد: {n}",
+   "en": "Awaiting approval: {n}",
+   "src": "ui"
+  },
+  "ui.93408": {
+   "ar": "فيه {n} صف تجريبي مخفي —",
+   "en": "There are {n} hidden test rows —",
+   "src": "ui"
+  },
+  "ui.93409": {
+   "ar": "حالة الصيانة — {code}",
+   "en": "Maintenance status — {code}",
+   "src": "ui"
+  },
+  "ui.93410": {
+   "ar": "العداد الحالي: {odo}",
+   "en": "Current odometer: {odo}",
+   "src": "ui"
+  },
+  "ui.93411": {
+   "ar": "{n} كم",
+   "en": "{n} km",
+   "src": "ui"
+  },
+  "ui.93412": {
+   "ar": " · مستحق: {v}",
+   "en": " · due: {v}",
+   "src": "ui"
+  },
+  "ui.93413": {
+   "ar": "كل {km} · آخر {last} · {d}",
+   "en": "Every {km} · last {last} · {d}",
+   "src": "ui"
+  },
+  "ui.93414": {
+   "ar": "الجاية {km}",
+   "en": "Next {km}",
+   "src": "ui"
+  },
+  "ui.93415": {
+   "ar": "تسجيل صيانة — {code}",
+   "en": "Log maintenance — {code}",
+   "src": "ui"
+  },
+  "ui.93416": {
+   "ar": "العداد: {odo}",
+   "en": "Odometer: {odo}",
+   "src": "ui"
+  },
+  "ui.93417": {
+   "ar": "أمر {code} — {truck} · {st}",
+   "en": "Order {code} — {truck} · {st}",
+   "src": "ui"
+  },
+  "ui.93418": {
+   "ar": "النوع: {k} · الورشة: {v} · العداد: {o}",
+   "en": "Type: {k} · Workshop: {v} · Odometer: {o}",
+   "src": "ui"
+  },
+  "ui.93419": {
+   "ar": "المتصفح رفض اختيار المجلد: {err}. إذا اخترت مجلد النظام (مثل Desktop أو Documents) فاختر مجلداً فرعياً بداخله.",
+   "en": "The browser refused the folder: {err}. If you picked a system folder (Desktop or Documents), pick a subfolder inside it.",
+   "src": "ui"
+  },
+  "ui.93420": {
+   "ar": "تعذر إنشاء المجلد: {err}",
+   "en": "Could not create the folder: {err}",
+   "src": "ui"
+  },
+  "ui.93421": {
+   "ar": "كلمة السر ضعيفة: {why}",
+   "en": "Weak password: {why}",
+   "src": "ui"
+  },
+  "ui.93422": {
+   "ar": "الهاش مطابق للسيرفر {sha}",
+   "en": "Hash matches the server {sha}",
+   "src": "ui"
+  },
+  "ui.93423": {
+   "ar": "المرحلة {no}",
+   "en": "Phase {no}",
+   "src": "ui"
+  },
+  "ui.93424": {
+   "ar": "البنود: {n} · متوسط الأولوية: {avg} · آخر تعديل: {at}",
+   "en": "Items: {n} · average priority: {avg} · last edited: {at}",
+   "src": "ui"
+  },
+  "ui.93425": {
+   "ar": "روابط: {l} • تسجيلات: {s}",
+   "en": "Links: {l} • signups: {s}",
+   "src": "ui"
+  },
+  "ui.93426": {
+   "ar": " • {d}",
+   "en": " • {d}",
+   "src": "ui"
+  },
+  "ui.93427": {
+   "ar": "فشل: {st}",
+   "en": "Failed: {st}",
+   "src": "ui"
+  },
+  "ui.93428": {
+   "ar": "فشل حفظ الرقم: {st}",
+   "en": "Could not save the number: {st}",
+   "src": "ui"
+  },
+  "ui.93429": {
+   "ar": "حد الإرسال النهاردة: {sent} من {cap} ({pct}%) — فاضل {left}",
+   "en": "Today's send limit: {sent} of {cap} ({pct}%) — {left} left",
+   "src": "ui"
+  },
+  "ui.93430": {
+   "ar": "تفويض مدير للعربية {code}",
+   "en": "Delegate a manager for truck {code}",
+   "src": "ui"
+  },
+  "ui.93431": {
+   "ar": "المالكون: {v}",
+   "en": "Owners: {v}",
+   "src": "ui"
+  },
+  "ui.93432": {
+   "ar": "السائقون: {v}",
+   "en": "Drivers: {v}",
+   "src": "ui"
+  },
+  "ui.93433": {
+   "ar": "من 5 • {n} تقييم",
+   "en": "out of 5 • {n} ratings",
+   "src": "ui"
+  },
+  "ui.93434": {
+   "ar": "عندك {n} رحلات مستنية تقييمك",
+   "en": "You have {n} trips waiting for your rating",
+   "src": "ui"
+  },
+  "ui.93435": {
+   "ar": "بلا حالة {n}",
+   "en": "No status {n}",
+   "src": "ui"
+  },
+  "ui.93436": {
+   "ar": "أعمدة متجاهلة: {v}",
+   "en": "Ignored columns: {v}",
+   "src": "ui"
+  },
+  "ui.93437": {
+   "ar": "السطر الأول عناوين الأعمدة بنفس أسماء الحقول (أو المفتاح). الأعمدة المسموحة: {v}",
+   "en": "The first row is column headers matching field names (or keys). Allowed columns: {v}",
+   "src": "ui"
+  },
+  "ui.93438": {
+   "ar": "الحد القانوني: {t} طن",
+   "en": "Legal limit: {t} tons",
+   "src": "ui"
+  },
+  "ui.93439": {
+   "ar": "تعذر تفعيل الإشعارات: {err}",
+   "en": "Could not enable notifications: {err}",
+   "src": "ui"
+  },
+  "ui.93440": {
+   "ar": "متابعة {d}",
+   "en": "Follow up {d}",
+   "src": "ui"
+  },
+  "ui.93441": {
+   "ar": "المكلّف: {v}",
+   "en": "Assignee: {v}",
+   "src": "ui"
+  },
+  "ui.93442": {
+   "ar": "أنشأها: {who}",
+   "en": "Created by: {who}",
+   "src": "ui"
+  },
+  "ui.93443": {
+   "ar": "الاستحقاق: {d}",
+   "en": "Due: {d}",
+   "src": "ui"
+  },
+  "ui.93444": {
+   "ar": " • {st}",
+   "en": " • {st}",
+   "src": "ui"
+  },
+  "ui.93445": {
+   "ar": "اعتمدها: {who}",
+   "en": "Approved by: {who}",
+   "src": "ui"
+  },
+  "ui.93446": {
+   "ar": "سبب الرفض: {v}",
+   "en": "Rejection reason: {v}",
+   "src": "ui"
+  },
+  "ui.93447": {
+   "ar": "طلب عروض أسعار للطلب {code}",
+   "en": "Request quotes for order {code}",
+   "src": "ui"
+  },
+  "ui.93448": {
+   "ar": "نشر الطلب لكل الموردين — {code}",
+   "en": "Publish the order to all suppliers — {code}",
+   "src": "ui"
+  },
+  "ui.93449": {
+   "ar": "سعر العميل من عروض الموردين — {code}",
+   "en": "Client price from supplier quotes — {code}",
+   "src": "ui"
+  },
+  "ui.93450": {
+   "ar": "اتعمل {n} طلب: {list}",
+   "en": "Created {n} requests: {list}",
+   "src": "ui"
+  },
+  "ui.93451": {
+   "ar": "اتفتح {n} عقد: {list}",
+   "en": "Opened {n} contracts: {list}",
+   "src": "ui"
+  },
+  "ui.93452": {
+   "ar": "رقم التسجيل الضريبي: {v}",
+   "en": "Tax registration number: {v}",
+   "src": "ui"
+  },
+  "ui.93453": {
+   "ar": "سجل تجاري: {v}",
+   "en": "Commercial register: {v}",
+   "src": "ui"
+  },
+  "ui.93454": {
+   "ar": "مكان التحميل: {v}",
+   "en": "Loading place: {v}",
+   "src": "ui"
+  },
+  "ui.93455": {
+   "ar": " · قطع الغيار: {p} · المصنعية: {l} · أخرى: {o}",
+   "en": " · Parts: {p} · labour: {l} · other: {o}",
+   "src": "ui"
+  },
+  "ui.93456": {
+   "ar": " · الإجمالي: {t} ج.م · اتفتح: {d}",
+   "en": " · Total: {t} EGP · opened: {d}",
+   "src": "ui"
+  },
+  "ui.93457": {
+   "ar": " · اتعتمد: {d}",
+   "en": " · approved: {d}",
+   "src": "ui"
+  },
+  "ui.93458": {
+   "ar": " · سبب الإلغاء: {v}",
+   "en": " · cancellation reason: {v}",
+   "src": "ui"
+  },
+  "ui.93459": {
+   "ar": "الوصف: {v}",
+   "en": "Description: {v}",
+   "src": "ui"
+  },
+  "ui.93460": {
+   "ar": "{k} · اتفتح {d}",
+   "en": "{k} · opened {d}",
+   "src": "ui"
+  },
+  "ui.93461": {
+   "ar": "التكلفة {t} ج.م",
+   "en": "Cost {t} EGP",
+   "src": "ui"
+  },
+  "ui.93462": {
+   "ar": "الأوامر: {o} · مفتوح: {op} · مقفول: {cl} · إجمالي التكلفة: {c} ج.م · متوسط زمن الاعتماد: {h}",
+   "en": "Orders: {o} · open: {op} · closed: {cl} · total cost: {c} EGP · average approval time: {h}",
+   "src": "ui"
+  },
+  "ui.93463": {
+   "ar": "{n} ساعة",
+   "en": "{n} hours",
+   "src": "ui"
+  },
+  "ui.93464": {
+   "ar": "اتفتح أمر {code}",
+   "en": "Order opened {code}",
+   "src": "ui"
+  },
+  "ui.93465": {
+   "ar": "مفيش خطة سداد للنقلة {code} — يا إما الكود مش صح، يا إما النقلة لسه مالهاش إجمالي متفق عليه.",
+   "en": "No payment plan for trip {code} — either the code is wrong, or the trip has no agreed total yet.",
+   "src": "ui"
+  },
+  "ui.93466": {
+   "ar": " · العربون المطلوب: {v}",
+   "en": " · Required deposit: {v}",
+   "src": "ui"
+  },
+  "ui.93467": {
+   "ar": "وضع البوابة: {v}",
+   "en": "Gateway mode: {v}",
+   "src": "ui"
+  },
+  "ui.93468": {
+   "ar": "جدول السداد المعتمد في النظام: {a}٪ / {b}٪ / {c}٪.",
+   "en": "Approved payment schedule: {a}% / {b}% / {c}%.",
+   "src": "ui"
+  },
+  "ui.93469": {
+   "ar": "محصّل {v}",
+   "en": "Collected {v}",
+   "src": "ui"
+  },
+  "ui.93470": {
+   "ar": "استحقاق {d}",
+   "en": "Due {d}",
+   "src": "ui"
+  },
+  "ui.93471": {
+   "ar": "بنود الخطة — {code}",
+   "en": "Plan items — {code}",
+   "src": "ui"
+  },
+  "ui.93472": {
+   "ar": "اتسجل القرار: {st}",
+   "en": "Decision recorded: {st}",
+   "src": "ui"
+  },
+  "ui.93473": {
+   "ar": "مفيش حسابات مسجلة لمالك السيارة {owner}.",
+   "en": "No accounts recorded for truck owner {owner}.",
+   "src": "ui"
+  },
+  "ui.93474": {
+   "ar": "سبب إيقاف حساب الصرف للمالك {owner}:",
+   "en": "Reason for pausing the owner payout account {owner}:",
+   "src": "ui"
+  },
+  "ui.93475": {
+   "ar": "ينتهي: {d}",
+   "en": "Ends: {d}",
+   "src": "ui"
+  },
+  "ui.93476": {
+   "ar": "نصيبي من أرباح {p}",
+   "en": "My share of {p} profit",
+   "src": "ui"
+  },
+  "ui.93477": {
+   "ar": "أرقام الشركة لشهر {p}: إيراد {rev} — صافي ربح {net} {cur}",
+   "en": "Company figures for {p}: revenue {rev} — net profit {net} {cur}",
+   "src": "ui"
+  },
+  "ui.93478": {
+   "ar": "نقلات الشهر: {t} — إيراد {rev} — هامش {m}",
+   "en": "Month trips: {t} — revenue {rev} — margin {m}",
+   "src": "ui"
+  },
+  "ui.93479": {
+   "ar": "افتتاحي {a}٪ · حركة {b}٪",
+   "en": "Opening {a}% · movement {b}%",
+   "src": "ui"
+  },
+  "ui.93480": {
+   "ar": "اتفاقية {no}",
+   "en": "Agreement {no}",
+   "src": "ui"
+  },
+  "ui.93481": {
+   "ar": "أعتمد توزيع أرباح {m} بالحصص الحالية؟ السطور المعتمدة أو المصروفة ما بتتعدلش.",
+   "en": "Approve the {m} profit distribution with the current shares? Approved or paid lines are not edited.",
+   "src": "ui"
+  },
+  "ui.93482": {
+   "ar": "هيتحفظ بالإعدادات اللي على الشاشة دلوقتي: {sc} · تحصيل {p}%",
+   "en": "Will save with the settings on screen now: {sc} · collection {p}%",
+   "src": "ui"
+  },
+  "ui.93483": {
+   "ar": "صافي: {v}",
+   "en": "Net: {v}",
+   "src": "ui"
+  },
+  "ui.93484": {
+   "ar": "رصيد: {v}",
+   "en": "Balance: {v}",
+   "src": "ui"
+  },
+  "ui.93485": {
+   "ar": "الصافي: {net} · أقل رصيد: {min}",
+   "en": "Net: {net} · lowest balance: {min}",
+   "src": "ui"
+  },
+  "ui.93486": {
+   "ar": "تفاصيل {label}",
+   "en": "Details {label}",
+   "src": "ui"
+  },
+  "ui.93487": {
+   "ar": "إيرادات متوقعة: {v}",
+   "en": "Expected revenue: {v}",
+   "src": "ui"
+  },
+  "ui.93488": {
+   "ar": "التزامات: {v}",
+   "en": "Obligations: {v}",
+   "src": "ui"
+  },
+  "ui.93489": {
+   "ar": "الصافي: {net} · الرصيد بعد الشهر: {bal}",
+   "en": "Net: {net} · balance after the month: {bal}",
+   "src": "ui"
+  },
+  "ui.93490": {
+   "ar": "سجل تعديلات {no}: {title}",
+   "en": "Edit history {no}: {title}",
+   "src": "ui"
+  },
+  "ui.93491": {
+   "ar": "تعديل بند {no}",
+   "en": "Edit item {no}",
+   "src": "ui"
+  },
+  "ui.93492": {
+   "ar": "بند جديد في: {name}",
+   "en": "New item in: {name}",
+   "src": "ui"
+  },
+  "ui.93493": {
+   "ar": "توثيق: {v}",
+   "en": "Documentation: {v}",
+   "src": "ui"
+  },
+  "ui.93494": {
+   "ar": "الجزء {p}: {name}",
+   "en": "Part {p}: {name}",
+   "src": "ui"
+  },
+  "ui.93495": {
+   "ar": "قسم: {v}",
+   "en": "Department: {v}",
+   "src": "ui"
+  },
+  "ui.93496": {
+   "ar": "شغالين على {n} بند، أهمها: {list}",
+   "en": "Working on {n} items, top: {list}",
+   "src": "ui"
+  },
+  "ui.93497": {
+   "ar": "خلصنا {d} بند من {t}، وفاضل {w} جاري و{n} جاي و{df} مؤجل.",
+   "en": "Finished {d} of {t} items; {w} in progress, {n} next, {df} deferred.",
+   "src": "ui"
+  },
+  "ui.93498": {
+   "ar": "وصلت لآخر {t}",
+   "en": "Reached the end of {t}",
+   "src": "ui"
+  },
+  "ui.93499": {
+   "ar": "معروض {s} من {t}",
+   "en": "Showing {s} of {t}",
+   "src": "ui"
+  },
+  "ui.93500": {
+   "ar": "إضافة في عمود {v}",
+   "en": "Add in column {v}",
+   "src": "ui"
+  },
+  "ui.93501": {
+   "ar": "المكتمل {d} من {t}",
+   "en": "Completed {d} of {t}",
+   "src": "ui"
+  },
+  "ui.93502": {
+   "ar": " · معروض {s}",
+   "en": " · showing {s}",
+   "src": "ui"
+  },
+  "ui.93503": {
+   "ar": "حالات مش ليها عمود في البورد: {v}",
+   "en": "Statuses with no board column: {v}",
+   "src": "ui"
+  },
+  "ui.93504": {
+   "ar": "مجموع الأعمدة {a} لا يساوي الصفوف المعروضة {b}",
+   "en": "Column total {a} does not match displayed rows {b}",
+   "src": "ui"
+  },
+  "ui.93505": {
+   "ar": "تعديل المشروع — {name}",
+   "en": "Edit project — {name}",
+   "src": "ui"
+  },
+  "ui.93506": {
+   "ar": "سُجّل الدليل على {code}",
+   "en": "Proof recorded on {code}",
+   "src": "ui"
+  },
+  "ui.93507": {
+   "ar": "معروض {s} من {t} فاتورة • إجمالي المعروض {sum}",
+   "en": "Showing {s} of {t} invoices • shown total {sum}",
+   "src": "ui"
+  },
+  "ui.93508": {
+   "ar": "أسرار مخزنة نص عادي (مش مشفرة): {v}",
+   "en": "Secrets stored in plain text (not encrypted): {v}",
+   "src": "ui"
+  },
+  "ui.93509": {
+   "ar": "أسرار من غير تصنيف: {v}",
+   "en": "Unclassified secrets: {v}",
+   "src": "ui"
+  },
+  "ui.93510": {
+   "ar": "اتحفظ {a} طلب · اترفض {b}",
+   "en": "Saved {a} orders · rejected {b}",
+   "src": "ui"
+  },
+  "ui.93511": {
+   "ar": "احفظ {n} صف سليم",
+   "en": "Save {n} valid rows",
+   "src": "ui"
+  },
+  "ui.93512": {
+   "ar": "تذكير السداد — {who}",
+   "en": "Payment reminder — {who}",
+   "src": "ui"
+  },
+  "ui.93513": {
+   "ar": "درجة {t}",
+   "en": "Tier {t}",
+   "src": "ui"
+  },
+  "ui.93514": {
+   "ar": "الدرجات: {tiers} يوم · مستحقات: {cnt} · وصلت درجة تذكير: {hit}",
+   "en": "Tiers: {tiers} days · receivables: {cnt} · reached reminder tier: {hit}",
+   "src": "ui"
+  },
+  "ui.93515": {
+   "ar": "اتحفظ {code}",
+   "en": "Saved {code}",
+   "src": "ui"
+  },
+  "ui.93516": {
+   "ar": " — {v}",
+   "en": " — {v}",
+   "src": "ui"
+  },
+  "ui.93517": {
+   "ar": "اتحفظ {n} سطر توزيع",
+   "en": "Saved {n} distribution rows",
+   "src": "ui"
+  },
+  "ui.93518": {
+   "ar": " · {n} متخطي",
+   "en": " · {n} skipped",
+   "src": "ui"
+  },
+  "ui.93519": {
+   "ar": "اتحفظ {n} تنبيه",
+   "en": "Saved {n} alerts",
+   "src": "ui"
+  },
+  "ui.93520": {
+   "ar": "صورة الميزان — {v}",
+   "en": "Scale photo — {v}",
+   "src": "ui"
+  },
+  "ui.93521": {
+   "ar": "أضف {v}",
+   "en": "Add {v}",
+   "src": "ui"
+  },
+  "ui.93522": {
+   "ar": "مرفوع: {n} صورة — الإيصال مُسجّل.",
+   "en": "Uploaded: {n} photos — the receipt is recorded.",
+   "src": "ui"
+  },
+  "ui.93523": {
+   "ar": "صور التحميل: {n} — إثبات التحميل متسجل.",
+   "en": "Load photos: {n} — loading proof is recorded.",
+   "src": "ui"
+  },
+  "ui.93524": {
+   "ar": "وقت الوصول لنقطة التحميل: {v}",
+   "en": "Arrival time at the loading point: {v}",
+   "src": "ui"
+  },
+  "ui.93525": {
+   "ar": "تقبل الرحلة {code}؟",
+   "en": "Accept trip {code}?",
+   "src": "ui"
+  },
+  "ui.93526": {
+   "ar": "مصروف طريق — الرحلة {code}",
+   "en": "Road expense — trip {code}",
+   "src": "ui"
+  },
+  "ui.93527": {
+   "ar": "المالك: {v}",
+   "en": "Owner: {v}",
+   "src": "ui"
+  },
+  "ui.93528": {
+   "ar": "توقف السواق {who}؟ هيتسجل باسمك.",
+   "en": "Pause driver {who}? It will be recorded under your name.",
+   "src": "ui"
+  },
+  "ui.93529": {
+   "ar": "اتشغل {name}",
+   "en": "{name} is active",
+   "src": "ui"
+  },
+  "ui.93530": {
+   "ar": "اتوقف {name}",
+   "en": "{name} is paused",
+   "src": "ui"
+  },
+  "ui.93531": {
+   "ar": "اتسلّمت {d}",
+   "en": "Delivered {d}",
+   "src": "ui"
+  },
+  "ui.93532": {
+   "ar": "سبب الظهور: {v}",
+   "en": "Shown because: {v}",
+   "src": "ui"
+  },
+  "ui.93533": {
+   "ar": "{no} · {st} · مهلة الإخطار {d}",
+   "en": "{no} · {st} · notice deadline {d}",
+   "src": "ui"
+  },
+  "ui.93534": {
+   "ar": "ناقص: {v}",
+   "en": "Missing: {v}",
+   "src": "ui"
+  },
+  "ui.93535": {
+   "ar": "القرار: {note}",
+   "en": "Decision: {note}",
+   "src": "ui"
+  },
+  "ui.93536": {
+   "ar": " — {who}",
+   "en": " — {who}",
+   "src": "ui"
+  },
+  "ui.93537": {
+   "ar": " · اتخطرت {d}",
+   "en": " · notified {d}",
+   "src": "ui"
+  },
+  "ui.93538": {
+   "ar": "أمر صيانة {code} على العربية {truck}",
+   "en": "Maintenance order {code} on truck {truck}",
+   "src": "ui"
+  },
+  "ui.93539": {
+   "ar": "اتقيدت المطالبة {no} بانتظار اعتماد الحسابات",
+   "en": "Claim {no} recorded, awaiting accounts approval",
+   "src": "ui"
+  },
+  "ui.93540": {
+   "ar": "المطالبة متقيدة في الحسابات: {v}",
+   "en": "Claim recorded in accounts: {v}",
+   "src": "ui"
+  },
+  "ui.93541": {
+   "ar": "السماح: {p}% — بدون رسوم. ",
+   "en": "Allowance: {p}% — no fees. ",
+   "src": "ui"
+  },
+  "ui.93542": {
+   "ar": "فوق {p}% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ",
+   "en": "Above {p}% — traffic law violation 50–200 EGP + banned from bridges. ",
+   "src": "ui"
+  },
+  "ui.93543": {
+   "ar": "حد من الإعدادات: {t} طن",
+   "en": "Limit from settings: {t} tons",
+   "src": "ui"
+  },
+  "ui.93544": {
+   "ar": "حد مشتق من {a} محاور: {t} طن",
+   "en": "Limit derived from {a} axles: {t} tons",
+   "src": "ui"
+  },
+  "ui.93545": {
+   "ar": "مجموع الحصص: {p}٪ · عدد الشركاء: {n}",
+   "en": "Total shares: {p}% · partners: {n}",
+   "src": "ui"
+  },
+  "ui.93546": {
+   "ar": "إجمالي التوزيع المسجل: {v}",
+   "en": "Recorded distribution total: {v}",
+   "src": "ui"
+  },
+  "ui.93547": {
+   "ar": "تقرير الشركاء الشهري — {p}",
+   "en": "Monthly partners report — {p}",
+   "src": "ui"
+  },
+  "ui.93548": {
+   "ar": "سحب أرباح — {who}",
+   "en": "Withdraw profit — {who}",
+   "src": "ui"
+  },
+  "ui.93549": {
+   "ar": "المتاح {a} {cur} · مستحق {e} · مسحوب {p} · معلّق {i}",
+   "en": "Available {a} {cur} · earned {e} · withdrawn {p} · in flight {i}",
+   "src": "ui"
+  },
+  "ui.93550": {
+   "ar": "صرف سحب — {code}",
+   "en": "Withdrawal payout — {code}",
+   "src": "ui"
+  },
+  "ui.93551": {
+   "ar": "حركة الشريك — {who}",
+   "en": "Partner movement — {who}",
+   "src": "ui"
+  },
+  "ui.93552": {
+   "ar": "مرجع {v}",
+   "en": "Ref {v}",
+   "src": "ui"
+  },
+  "ui.93553": {
+   "ar": "{who}",
+   "en": "{who}",
+   "src": "ui"
+  },
+  "ui.93554": {
+   "ar": " · صرف: {v}",
+   "en": " · paid by: {v}",
+   "src": "ui"
+  },
+  "ui.93555": {
+   "ar": "اعتماد سحب {code} بمبلغ {amt} {cur} للشريك {who}؟",
+   "en": "Approve withdrawal {code} of {amt} {cur} for partner {who}?",
+   "src": "ui"
+  },
+  "ui.93556": {
+   "ar": "سبب إلغاء السحب {code}",
+   "en": "Reason for cancelling withdrawal {code}",
+   "src": "ui"
+  },
+  "ui.93557": {
+   "ar": "أوزع أرباح {m} على الشركاء بالحصص الحالية وأحوّلها للخزنة؟",
+   "en": "Distribute {m} profit to partners with current shares and move it to the treasury?",
+   "src": "ui"
+  },
+  "ui.93558": {
+   "ar": "توزيع {p} — صافي الربح {net}",
+   "en": "Distribution {p} — net profit {net}",
+   "src": "ui"
+  },
+  "ui.93559": {
+   "ar": "جديد {n}",
+   "en": "New {n}",
+   "src": "ui"
+  },
+  "ui.93560": {
+   "ar": "الوكيل: {agent} • المسؤول: {human}",
+   "en": "Agent: {agent} • owner: {human}",
+   "src": "ui"
+  },
+  "ui.93561": {
+   "ar": "الشاشة: {v}",
+   "en": "Screen: {v}",
+   "src": "ui"
+  },
+  "ui.93562": {
+   "ar": "المسؤول: {v}",
+   "en": "Owner: {v}",
+   "src": "ui"
+  },
+  "ui.93563": {
+   "ar": "دليل {a}/{b}",
+   "en": "Proof {a}/{b}",
+   "src": "ui"
+  },
+  "ui.93564": {
+   "ar": "الاستحقاق {d}",
+   "en": "Due {d}",
+   "src": "ui"
+  },
+  "ui.93565": {
+   "ar": "مرحلة {v}",
+   "en": "Phase {v}",
+   "src": "ui"
+  },
+  "ui.93566": {
+   "ar": "بنود التطوير {n}",
+   "en": "Dev items {n}",
+   "src": "ui"
+  },
+  "ui.93567": {
+   "ar": "تعذر تحميل بنود التطوير: {err}",
+   "en": "Could not load dev items: {err}",
+   "src": "ui"
+  },
+  "ui.93568": {
+   "ar": "تعذر تحميل التطبيقات: {err}",
+   "en": "Could not load the apps: {err}",
+   "src": "ui"
+  },
+  "ui.93569": {
+   "ar": "APK {size} ميجا • {at}",
+   "en": "APK {size} MB • {at}",
+   "src": "ui"
+  },
+  "ui.93570": {
+   "ar": "الوكيل: {v}",
+   "en": "Agent: {v}",
+   "src": "ui"
+  },
+  "ui.93571": {
+   "ar": "تليفون: {v}",
+   "en": "Phone: {v}",
+   "src": "ui"
+  },
+  "ui.93572": {
+   "ar": " • بريد: {v}",
+   "en": " • email: {v}",
+   "src": "ui"
+  },
+  "ui.93573": {
+   "ar": " • المسؤول: {v}",
+   "en": " • contact: {v}",
+   "src": "ui"
+  },
+  "ui.93574": {
+   "ar": "الإشعار ماحصلش: {err}",
+   "en": "Notification failed: {err}",
+   "src": "ui"
+  },
+  "ui.93575": {
+   "ar": "تعديل — {code}",
+   "en": "Edit — {code}",
+   "src": "ui"
+  },
+  "ui.93576": {
+   "ar": "{n} مكان · صفحة {p} من {t}",
+   "en": "{n} places · page {p} of {t}",
+   "src": "ui"
+  },
+  "ui.93577": {
+   "ar": "تعديل مكان — {code}",
+   "en": "Edit place — {code}",
+   "src": "ui"
+  },
+  "ui.93578": {
+   "ar": "مستندات {v}",
+   "en": "Documents {v}",
+   "src": "ui"
+  },
+  "ui.93579": {
+   "ar": "{local} محلي · {remote} ريموت · {eq}",
+   "en": "{local} local · {remote} remote · {eq}",
+   "src": "ui"
+  },
+  "ui.93580": {
+   "ar": "غير متاح — {why}",
+   "en": "Not available — {why}",
+   "src": "ui"
+  },
+  "ui.93581": {
+   "ar": "خصم العطلة — {code}",
+   "en": "Leave deduction — {code}",
+   "src": "ui"
+  },
+  "ui.93582": {
+   "ar": "المصدر: {src} · آخر مزامنة ناجحة {at} · {n} صف",
+   "en": "Source: {src} · last successful sync {at} · {n} rows",
+   "src": "ui"
+  },
+  "ui.93583": {
+   "ar": "متأخر {gap} — التنبيه وصل بعد أن سجّل الجهاز",
+   "en": "Late {gap} — the alert arrived after the device logged it",
+   "src": "ui"
+  },
+  "ui.93584": {
+   "ar": "بواسطة {who} · بعد {gap}",
+   "en": "By {who} · after {gap}",
+   "src": "ui"
+  },
+  "ui.93585": {
+   "ar": "السائق {v}",
+   "en": "Driver {v}",
+   "src": "ui"
+  },
+  "ui.93586": {
+   "ar": "افتح الحادث {code}",
+   "en": "Open incident {code}",
+   "src": "ui"
+  },
+  "ui.93587": {
+   "ar": "افتح النقلة {code}",
+   "en": "Open trip {code}",
+   "src": "ui"
+  },
+  "ui.93588": {
+   "ar": "🚨 استغاثة {code}",
+   "en": "🚨 SOS {code}",
+   "src": "ui"
+  },
+  "ui.93589": {
+   "ar": "بواسطة {who}",
+   "en": "By {who}",
+   "src": "ui"
+  },
+  "ui.93590": {
+   "ar": "المصدر: {v}",
+   "en": "Source: {v}",
+   "src": "ui"
+  },
+  "ui.93591": {
+   "ar": "منتهٍ من {n} يوم",
+   "en": "Expired {n} days ago",
+   "src": "ui"
+  },
+  "ui.93592": {
+   "ar": "فاضل {n} يوم",
+   "en": "{n} days left",
+   "src": "ui"
+  },
+  "ui.93593": {
+   "ar": "فاضل {n} يوم على الانتهاء — يفضل التجديد",
+   "en": "{n} days to expiry — renewal advised",
+   "src": "ui"
+  },
+  "ui.93594": {
+   "ar": "ساري • فاضل {n} يوم",
+   "en": "Valid • {n} days left",
+   "src": "ui"
+  },
+  "ui.93595": {
+   "ar": "زاوية {v}",
+   "en": "Angle {v}",
+   "src": "ui"
+  },
+  "ui.93596": {
+   "ar": "اترفعت صورة {v}",
+   "en": "Photo {v} uploaded",
+   "src": "ui"
+  },
+  "ui.93597": {
+   "ar": "أقرب انتهاء: {d}",
+   "en": "Nearest expiry: {d}",
+   "src": "ui"
+  },
+  "ui.93598": {
+   "ar": "خطوة {i} من {n} — {name}",
+   "en": "Step {i} of {n} — {name}",
+   "src": "ui"
+  },
+  "ui.93599": {
+   "ar": "لسه مااخترتش: {v}",
+   "en": "Not selected yet: {v}",
+   "src": "ui"
+  },
+  "ui.93600": {
+   "ar": "بيرفع المستند {i}/{n}…",
+   "en": "Uploading document {i}/{n}…",
+   "src": "ui"
+  },
+  "ui.93601": {
+   "ar": "فيه {n} دفعة معلّقة تحتاج مراجعة",
+   "en": "{n} pending payment needs review",
+   "src": "ui"
+  },
+  "ui.93602": {
+   "ar": "فيه {n} دفعات معلّقة تحتاج مراجعة",
+   "en": "{n} pending payments need review",
+   "src": "ui"
+  },
+  "ui.93603": {
+   "ar": "صنف جديد — {wh}",
+   "en": "New item — {wh}",
+   "src": "ui"
+  },
+  "ui.93604": {
+   "ar": "تنبيه: {item} وصل حد إعادة الطلب (الرصيد {stock})",
+   "en": "Alert: {item} reached its reorder point (balance {stock})",
+   "src": "ui"
+  },
+  "ui.93605": {
+   "ar": "الرصيد الحالي: {stock} {unit}",
+   "en": "Current balance: {stock} {unit}",
+   "src": "ui"
+  },
+  "ui.93606": {
+   "ar": "أكده {who}",
+   "en": "Confirmed by {who}",
+   "src": "ui"
+  },
+  "ui.93607": {
+   "ar": "سُجّلت التعبئة {code} واحتُسبت مصروفاً على الشاحنة",
+   "en": "Fill {code} recorded and charged as a truck expense",
+   "src": "ui"
+  },
+  "ui.93608": {
+   "ar": "مصروف {v}",
+   "en": "Expense {v}",
+   "src": "ui"
+  },
+  "ui.93609": {
+   "ar": "تعذر قراءة الحالة: {err}",
+   "en": "Could not read the status: {err}",
+   "src": "ui"
+  },
+  "ui.93610": {
+   "ar": "✔ تم إنشاء النسخة: {v}",
+   "en": "✔ Backup created: {v}",
+   "src": "ui"
+  },
+  "ui.93611": {
+   "ar": "تغيّر اسم المستخدم إلى {v}",
+   "en": "Username changed to {v}",
+   "src": "ui"
+  },
+  "ui.93612": {
+   "ar": "اتقفل: {v}",
+   "en": "Locked: {v}",
+   "src": "ui"
+  },
+  "ui.93613": {
+   "ar": "الخريطة غير متاحة: {v}",
+   "en": "Map unavailable: {v}",
+   "src": "ui"
+  },
+  "ui.93614": {
+   "ar": "مشاركة شغالة · {v}",
+   "en": "Active share · {v}",
+   "src": "ui"
+  },
+  "ui.93615": {
+   "ar": "اعتمده {v}",
+   "en": "Approved by {v}",
+   "src": "ui"
+  },
+  "ui.93616": {
+   "ar": "تعديل الطلب {v}",
+   "en": "Edit request {v}",
+   "src": "ui"
+  },
+  "ui.93617": {
+   "ar": "طلب تعديل على {v}",
+   "en": "Change request on {v}",
+   "src": "ui"
+  },
+  "ui.93618": {
+   "ar": " · ناقصة البيانات: {v}",
+   "en": " · missing data: {v}",
+   "src": "ui"
+  },
+  "ui.93619": {
+   "ar": "تصدير شهر {v}",
+   "en": "Export month {v}",
+   "src": "ui"
+  },
+  "ui.93620": {
+   "ar": "معاينة الاسترجاع: {v}",
+   "en": "Restore preview: {v}",
+   "src": "ui"
+  },
+  "ui.93621": {
+   "ar": "القرار المرجعي (إجباري): {v}",
+   "en": "Reference decision (required): {v}",
+   "src": "ui"
+  },
+  "ui.93622": {
+   "ar": "نسخ: {v}",
+   "en": "Copy: {v}",
+   "src": "ui"
+  },
+  "ui.93623": {
+   "ar": "فشلت: {v}",
+   "en": "Failed: {v}",
+   "src": "ui"
+  },
+  "ui.93624": {
+   "ar": " · تحتاج مراجعة وعلى شاحنات تعمل {v}",
+   "en": " · need review and are on active trucks {v}",
+   "src": "ui"
+  },
+  "ui.93625": {
+   "ar": "المسار الثابت للقاعدة القديمة (قراءة فقط): {v}",
+   "en": "Legacy database fixed path (read only): {v}",
+   "src": "ui"
+  },
+  "ui.93626": {
+   "ar": "تعذّر تحميل الفلاتر: {v}",
+   "en": "Could not load filters: {v}",
+   "src": "ui"
+  },
+  "ui.93627": {
+   "ar": "فُتح الفلتر: {v}",
+   "en": "Filter opened: {v}",
+   "src": "ui"
+  },
+  "ui.93628": {
+   "ar": "تحويل إلى عميل — {v}",
+   "en": "Convert to client — {v}",
+   "src": "ui"
+  },
+  "ui.93629": {
+   "ar": "تسجيل تواصل — {v}",
+   "en": "Log contact — {v}",
+   "src": "ui"
+  },
+  "ui.93630": {
+   "ar": "تواصل بخصوص الطلب {v}",
+   "en": "Contact about request {v}",
+   "src": "ui"
+  },
+  "ui.93631": {
+   "ar": "مشاكل الرحلات — {v}",
+   "en": "Trip issues — {v}",
+   "src": "ui"
+  },
+  "ui.93632": {
+   "ar": " · فوق الهدف: {v}",
+   "en": " · above target: {v}",
+   "src": "ui"
+  },
+  "ui.93633": {
+   "ar": "تم رفع {v}",
+   "en": "Uploaded {v}",
+   "src": "ui"
+  },
+  "ui.93634": {
+   "ar": "بند: {v}",
+   "en": "Item: {v}",
+   "src": "ui"
+  },
+  "ui.93635": {
+   "ar": "توليد المفتاح في المتصفح فشل: {v}",
+   "en": "Key generation in the browser failed: {v}",
+   "src": "ui"
+  },
+  "ui.93636": {
+   "ar": "تصدير المفتاح فشل: {v}",
+   "en": "Key export failed: {v}",
+   "src": "ui"
+  },
+  "ui.93637": {
+   "ar": "التنزيل فشل: {v}",
+   "en": "Download failed: {v}",
+   "src": "ui"
+  },
+  "ui.93638": {
+   "ar": " • آخر دخول {v}",
+   "en": " • last login {v}",
+   "src": "ui"
+  },
+  "ui.93639": {
+   "ar": "قراءة {v}",
+   "en": "Reading {v}",
+   "src": "ui"
+  },
+  "ui.93640": {
+   "ar": " · العدد {v}",
+   "en": " · count {v}",
+   "src": "ui"
+  },
+  "ui.93641": {
+   "ar": "تسمية مرحلة في: {v}",
+   "en": "Phase label in: {v}",
+   "src": "ui"
+  },
+  "ui.93642": {
+   "ar": "رصيد الإجازات السنوية {v}",
+   "en": "Annual leave balance {v}",
+   "src": "ui"
+  },
+  "ui.93643": {
+   "ar": "تم تسجيل {v}",
+   "en": "Recorded {v}",
+   "src": "ui"
+  },
+  "ui.93644": {
+   "ar": "صورة وجه مرجعية للسائق {v}",
+   "en": "Driver reference face photo {v}",
+   "src": "ui"
+  },
+  "ui.93645": {
+   "ar": "معامل: {v}",
+   "en": "Coefficient: {v}",
+   "src": "ui"
+  },
+  "ui.93646": {
+   "ar": "التدوير فشل: {v}",
+   "en": "Rotation failed: {v}",
+   "src": "ui"
+  },
+  "ui.93647": {
+   "ar": " · صفوف مرجعية بتفضل: {v}",
+   "en": " · reference rows remaining: {v}",
+   "src": "ui"
+  },
+  "ui.93648": {
+   "ar": "فشل تحميل الحملات: {v}",
+   "en": "Could not load campaigns: {v}",
+   "src": "ui"
+  },
+  "ui.93649": {
+   "ar": "افتراضي النوع: {v}",
+   "en": "Type default: {v}",
+   "src": "ui"
+  },
+  "ui.93650": {
+   "ar": "طلب تحويل ← {v}",
+   "en": "Transfer request ← {v}",
+   "src": "ui"
+  },
+  "ui.93651": {
+   "ar": "تحويل مسؤولية مصروف {v}",
+   "en": "Transfer expense responsibility {v}",
+   "src": "ui"
+  },
+  "ui.93652": {
+   "ar": "كشف مصاريف العربية {v}",
+   "en": "Truck expense statement {v}",
+   "src": "ui"
+  },
+  "ui.93653": {
+   "ar": "لينك مشاركة — {v}",
+   "en": "Share link — {v}",
+   "src": "ui"
+  },
+  "ui.93654": {
+   "ar": "تصنيف {v}",
+   "en": "Category {v}",
+   "src": "ui"
+  },
+  "ui.93655": {
+   "ar": " · إثبات: {v}",
+   "en": " · proof: {v}",
+   "src": "ui"
+  },
+  "ui.93656": {
+   "ar": "سطر {v}",
+   "en": "Row {v}",
+   "src": "ui"
+  },
+  "ui.93657": {
+   "ar": "صدرت البوليصة {v}",
+   "en": "Waybill issued {v}",
+   "src": "ui"
+  },
+  "ui.93658": {
+   "ar": "رابط التتبع للسائق — {v}",
+   "en": "Driver tracking link — {v}",
+   "src": "ui"
+  },
+  "ui.93659": {
+   "ar": "حساب دخول جديد — {v}",
+   "en": "New login account — {v}",
+   "src": "ui"
+  },
+  "ui.93660": {
+   "ar": "أهلاً {v}",
+   "en": "Welcome {v}",
+   "src": "ui"
+  },
+  "ui.93661": {
+   "ar": "استثناء من شروط التحرك — {v}",
+   "en": "Movement condition exception — {v}",
+   "src": "ui"
+  },
+  "ui.93662": {
+   "ar": "التحرك للتحميل مش متاح — {v}",
+   "en": "Movement to loading unavailable — {v}",
+   "src": "ui"
+  },
+  "ui.93663": {
+   "ar": "كود {v}",
+   "en": "Code {v}",
+   "src": "ui"
+  },
+  "ui.93664": {
+   "ar": "صادر إلكترونياً من نظام ديزل — رقم العقد {v}",
+   "en": "Issued electronically by Diziel — contract no. {v}",
+   "src": "ui"
+  },
+  "ui.93665": {
+   "ar": "اتعمل طلب {v}",
+   "en": "Request created {v}",
+   "src": "ui"
+  },
+  "ui.93666": {
+   "ar": "نوع النقل: {v}",
+   "en": "Transport type: {v}",
+   "src": "ui"
+  },
+  "ui.93667": {
+   "ar": " · بروز: {v}",
+   "en": " · prominence: {v}",
+   "src": "ui"
+  },
+  "ui.93668": {
+   "ar": "فاوض على السعر — {v}",
+   "en": "Negotiate the price — {v}",
+   "src": "ui"
+  },
+  "ui.93669": {
+   "ar": "رفع مستند للعربية {v}",
+   "en": "Upload truck document {v}",
+   "src": "ui"
+  },
+  "ui.93670": {
+   "ar": "ربط مقطورة بالعربية {v}",
+   "en": "Attach trailer to truck {v}",
+   "src": "ui"
+  },
+  "ui.93671": {
+   "ar": "فك المقطورة عن {v}",
+   "en": "Detach trailer from {v}",
+   "src": "ui"
+  },
+  "ui.93672": {
+   "ar": "التوكيل: {v}",
+   "en": "Power of attorney: {v}",
+   "src": "ui"
+  },
+  "ui.93673": {
+   "ar": "ملف العربية {v}",
+   "en": "Truck profile {v}",
+   "src": "ui"
+  },
+  "ui.93674": {
+   "ar": "اتعمل سجل السائق {v}",
+   "en": "Driver record created {v}",
+   "src": "ui"
+  },
+  "ui.93675": {
+   "ar": "ملف السواق {v}",
+   "en": "Driver profile {v}",
+   "src": "ui"
+  },
+  "ui.93676": {
+   "ar": "السواق: {v}",
+   "en": "Driver: {v}",
+   "src": "ui"
+  },
+  "ui.93677": {
+   "ar": "ملاحظة السائق: {v}",
+   "en": "Driver note: {v}",
+   "src": "ui"
+  },
+  "ui.93678": {
+   "ar": "مراجعة السائق {v}",
+   "en": "Driver review {v}",
+   "src": "ui"
+  },
+  "ui.93679": {
+   "ar": "صدرت البوليصة {no} — بتجاوز مسجل",
+   "en": "Waybill {no} issued — with a recorded override",
+   "src": "ui"
+  },
+  "ui.93680": {
+   "ar": "اترفض: {v}",
+   "en": "Rejected: {v}",
+   "src": "ui"
+  },
+  "ui.93681": {
+   "ar": "عند المنافس: {v}",
+   "en": "At the competitor: {v}",
+   "src": "ui"
+  },
+  "ui.93682": {
+   "ar": "افتح الإثبات: {v}",
+   "en": "Open proof: {v}",
+   "src": "ui"
+  },
+  "ui.93683": {
+   "ar": "إثبات جديد: {v}",
+   "en": "New proof: {v}",
+   "src": "ui"
+  },
+  "ui.93684": {
+   "ar": "يهم: {v}",
+   "en": "Impacts: {v}",
+   "src": "ui"
+  },
+  "ui.93685": {
+   "ar": "مرفوض: {v}",
+   "en": "Rejected: {v}",
+   "src": "ui"
+  },
+  "ui.93686": {
+   "ar": "تسجيل مصروف على {v}",
+   "en": "Log expense on {v}",
+   "src": "ui"
+  },
+  "ui.93687": {
+   "ar": " · عدد الجداول: {v}",
+   "en": " · table count: {v}",
+   "src": "ui"
+  },
+  "ui.93688": {
+   "ar": "✖ فشلت النسخة: {v}",
+   "en": "✖ Backup failed: {v}",
+   "src": "ui"
+  },
+  "ui.93689": {
+   "ar": "اتعملت دفعة {v}",
+   "en": "Payment created {v}",
+   "src": "ui"
+  },
+  "ui.93690": {
+   "ar": "أُرسلت إلى {v}",
+   "en": "Sent to {v}",
+   "src": "ui"
+  },
+  "ui.93691": {
+   "ar": " · ملاحظة: {v}",
+   "en": " · note: {v}",
+   "src": "ui"
+  },
+  "ui.93692": {
+   "ar": "البوابة: {v}",
+   "en": "Gateway: {v}",
+   "src": "ui"
+  },
+  "ui.93693": {
+   "ar": "نص دفعة {v}",
+   "en": "Half payment {v}",
+   "src": "ui"
+  },
+  "ui.93694": {
+   "ar": "دفعة مراجعة {v}",
+   "en": "Review batch {v}",
+   "src": "ui"
+  },
+  "ui.93695": {
+   "ar": " · أولوية الإسناد {v}",
+   "en": " · assignment priority {v}",
+   "src": "ui"
+  },
+  "ui.93696": {
+   "ar": " · محاولات فاشلة في آخر ١٥ دقيقة: {v}",
+   "en": " · failed attempts in the last 15 minutes: {v}",
+   "src": "ui"
+  },
+  "ui.93697": {
+   "ar": "قيمة السر — {v}",
+   "en": "Secret value — {v}",
+   "src": "ui"
+  },
+  "ui.93698": {
+   "ar": "درجة {v}",
+   "en": "Tier {v}",
+   "src": "ui"
+  },
+  "ui.93699": {
+   "ar": "اتعتمد الشحن {v}",
+   "en": "Shipment approved {v}",
+   "src": "ui"
+  },
+  "ui.93700": {
+   "ar": "اترفض الشحن {v}",
+   "en": "Shipment rejected {v}",
+   "src": "ui"
+  },
+  "ui.93701": {
+   "ar": "خلع إطار {v}",
+   "en": "Tyre removed {v}",
+   "src": "ui"
+  },
+  "ui.93702": {
+   "ar": "اشتراك في {v}",
+   "en": "Subscription on {v}",
+   "src": "ui"
+  },
+  "ui.93703": {
+   "ar": "خروج بالتة {v}",
+   "en": "Pallet out {v}",
+   "src": "ui"
+  },
+  "ui.93704": {
+   "ar": "رجوع بالتة {v}",
+   "en": "Pallet returned {v}",
+   "src": "ui"
+  },
+  "ui.93705": {
+   "ar": "بالتة {v}",
+   "en": "Pallet {v}",
+   "src": "ui"
+  },
+  "ui.93706": {
+   "ar": " · عند: {v}",
+   "en": " · at: {v}",
    "src": "ui"
   }
  }

@@ -29,7 +29,10 @@ const newTrackNo = () => 'DZ' + Array.from(crypto.randomBytes(10)).map((b) => AL
 function _opTrackRow(code) {
   // 2026-12-22: الرقم بيتخزن على العرض لو موجود، وإلا على النقلة نفسها — قبل كده UPDATE على صفر صفوف
   // كان بيرجّع رقم مش متخزن أصلًا: الرقم بيتغير كل نداء واللينك اللي بيتبعت للعميل بيرد ٤٠٤.
-  try { return D.db.prepare('SELECT o.code, o.track_no AS op_track, f.track_no AS offer_track FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(code)); } catch (e) { return null; }
+  // UJ-TRACK-PUB: فلتر is_test العام بيشيل النقلة التجريبية من القراءة، والقرار (١٨ ديسمبر)
+  // إن النقلات التجريبية بتتتبع عادي — فالسؤال هنا بيتشغّل بـwithTest عشان الصف يبان.
+  const q = () => D.db.prepare('SELECT o.code, o.track_no AS op_track, f.track_no AS offer_track FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(code));
+  try { return (typeof D.withTest === 'function') ? D.withTest(q) : q(); } catch (e) { return null; }
 }
 // UJ-TRACK-PUB (٢٨ ديسمبر): الرقم اللي بيتسلّم للعميل لازم يكون هو اللي اللينك العام بيقبله.
 // قبل كده ensureTrackNo كان بيرجّع offers.track_no المقروء (YYMM-0001) على إنه رقم التتبع العام،
@@ -89,7 +92,9 @@ function byTrackNo(no) {
   if (!/^DZ[A-Z0-9]{10}$/.test(t)) return null;
   if (isRevoked(t)) return null;   // TRACK-LINK-NO-REVOKE: رقم ملغي = ٤٠٤
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-  try { return D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(f.track_no)=? OR UPPER(o.track_no)=?').get(t, t) || null; } catch (e) { return { err: String(e.message) }; }
+  // UJ-TRACK-PUB: نفس السبب — التتبع العام بيشوف النقلة التجريبية كمان (مفيش فلوس في الرد).
+  const q = () => D.db.prepare('SELECT o.*, f.status AS offer_status FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(f.track_no)=? OR UPPER(o.track_no)=?').get(t, t) || null;
+  try { return (typeof D.withTest === 'function') ? D.withTest(q) : q(); } catch (e) { return { err: String(e.message) }; }
 }
 
 function payload(token) {

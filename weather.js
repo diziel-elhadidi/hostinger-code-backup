@@ -167,7 +167,7 @@ async function checkTrip(o, opts) {
           body_en: (METRIC_EN[w.metric] || w.metric) + ': ' + Math.round(w.value * 10) / 10 + unitOf(w.metric) + ' (limit ' + w.threshold + ')',
           url: '/chat.html?op=' + encodeURIComponent(op),
           tag: 'weather-' + op + '-' + w.metric + '-' + day,
-          type: 'trip'
+          type: 'weather'   // نوع مستقل بتفضيلاته — ما يتقفلش مع تفضيلات الرحلات
         });
         sent++;
       } catch (e) { try { require('./notifyfail').record({ module: 'weather', ref: op }, e); } catch (x) { } }

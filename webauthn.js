@@ -199,7 +199,12 @@ async function clientError(ctx, D) {   // 2026-12-12: خطأ المتصفح يص
   return send(ctx.res, 200, { ok: true });
 }
 
+// UI-144: مسار تسجيل البصمة بيوصل من server.js من غير HttpErr في الـctx، فأي فشل تحقق كان بيرمي
+// TypeError (HttpErr is not a constructor) ⇒ ٥٠٠ بدل ٤٠٠. بنحط بديل محلي بنفس الشكل لو مش موجود.
+class DzHttpErr extends Error { constructor(status, message) { super(message); this.status = status; this.code = 'HTTP_' + status; } }
+function withHttpErr(ctx) { if (typeof ctx.HttpErr !== 'function') ctx.HttpErr = DzHttpErr; return ctx; }
 async function route(ctx) {
+  withHttpErr(ctx);
   const { p, method, u } = ctx;
   if (p[0] !== 'webauthn' || method !== 'POST') return false;
   if (!available()) { ctx.send(ctx.res, 503, { error: UNAVAILABLE_MSG, error_en: 'Passkey verification is not enabled on this server.', code: 'WEBAUTHN_UNAVAILABLE' }); return true; }
@@ -211,6 +216,7 @@ async function route(ctx) {
 }
 
 async function publicRoute(ctx) {
+  withHttpErr(ctx);
   const { p, method, newSession } = ctx;
   if (p[0] !== 'webauthn' || method !== 'POST') return false;
   const act = String(p[1] || '');

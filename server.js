@@ -1586,6 +1586,31 @@ async function apiInner(req, res, url) {
     const counts = D.db.prepare('SELECT kind, COUNT(*) c FROM dup_findings GROUP BY kind').all();
     return send(res, 200, { counts: counts, count: rows.length, rows: rows }), true;
   }
+  // UJ-NOTIF-11 / 11.3 (٢٨ ديسمبر ٢٠٢٦ — أمر main): تحذيرات الطقس لنقلة واحدة.
+  // قراءة من جدول weather_alerts اللي المحرّك بيكتبه — مفيش نداء مزوّد هنا (الشاشة ما تدفعش ثمن استدعاء خارجي).
+  // ٤٠١ من غير جلسة، و٤٠٣ لأي حد مش من أطراف النقلة (عميل أو سواق) — التحذير بيانات تشغيل مش عامة.
+  if (method === 'GET' && p[0] === 'weather' && !p[1]) {
+    const _wu = (() => { try { return getUser(req); } catch (e) { return null; } })();
+    if (!_wu) throw new HttpErr(401, 'سجّل الدخول الأول.');
+    const _code = String((url && url.searchParams && url.searchParams.get('op')) || '').trim().toUpperCase();
+    if (!_code) throw bad('اكتب كود النقلة (op)');
+    const _op = D.db.prepare('SELECT o.code, o.status, o.driver, f.client FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(o.code)=?').get(_code);
+    if (!_op) throw nf('النقلة غير موجودة');
+    const _STAFFR = ['admin', 'executive', 'data', 'operations', 'reviewer', 'accountant', 'finance', 'sales'];
+    if (_STAFFR.indexOf(String(_wu.role || '')) < 0) {
+      const _me = String(_wu.party || '').toUpperCase();
+      const _mine = _me && (_me === String(_op.client || '').toUpperCase() || _me === String(_op.driver || '').toUpperCase());
+      if (!_mine) throw forbid('النقلة دي مش على حسابك.');
+    }
+    const WX = require('./weather'); WX.ensure();
+    const _rows = D.db.prepare('SELECT metric, value, threshold, at, day, users FROM weather_alerts WHERE op=? ORDER BY at ASC LIMIT 30').all(_op.code);
+    const _c = WX.cfg();
+    return send(res, 200, {
+      op: _op.code, enabled: _c.enabled, provider: WX.PROVIDER,
+      thresholds: { wind_kmh: _c.wind_kmh, rain_mm: _c.rain_mm, temp_high: _c.temp_high, temp_low: _c.temp_low },
+      alerts: _rows.map((r) => ({ metric: r.metric, label: WX.METRIC_AR[r.metric] || r.metric, label_en: WX.METRIC_EN[r.metric] || r.metric, value: r.value, threshold: r.threshold, at: r.at, day: r.day }))
+    }), true;
+  }
   if (p[0] === 'health') return require('./health').serve({ req, res, send, url, D, PUB, appDir: __dirname, staffOf: () => isStaffReq(req), adminOf: () => { try { const u = getUser(req); return !!(u && u.role === 'admin'); } catch (e) { return false; } } });
   // 2026-12-15 (قرار main): قايمة واحدة لكل عربية ناقصة مستندات أو بيانات رخصة — مرتبة بالنقلات الفعلية الأول.
   // status_code ثلاث حالات: no_doc / doc_unreadable / doc_ok (الحالة من docsgate، ولا حساب آخر هنا).
@@ -2648,7 +2673,7 @@ async function apiInner(req, res, url) {
   const _agentAcct = (() => { if (u.role !== PT.ROLE) return false; try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { return false; } })();
   // حساب الطرف لا يصل إلا لمسارات البوابة — ماعدا وضع السائق لمالك مربوط بسجل سائق (p54h41)
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
-  if (u.role === PT.ROLE && !(_agentAcct && p[0] === 'agent') && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal', 'terms', 'uploads', 'load-board', 'training', 'client-errors', 'docscore'].includes(p[0]) && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw permErr(p, u.role);
+  if (u.role === PT.ROLE && !(_agentAcct && p[0] === 'agent') && !['password', 'portal', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal', 'terms', 'uploads', 'load-board', 'training', 'client-errors', 'docscore', 'webauthn'].includes(p[0])   /* UI-144: البصمة لكل دور (قاعدة محمد) — تسجيل البصمة للعميل بجلسة سارية بس */ && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw permErr(p, u.role);
   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
   if (u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer', 'legal', 'terms', 'uploads', 'docs', 'training'].includes(p[0])) throw permErr(p, u.role);
   if (u.role === OB.ROLE && !['password', 'me', 'legal', '2fa', 'terms'].includes(p[0])) throw forbid('حسابك ما زال بانتظار مراجعة الشركة. سيُفعّل بمجرد المراجعة.');       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
