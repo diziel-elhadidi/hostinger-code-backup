@@ -16,6 +16,8 @@
 // باقي المحرك (شرائح المسافة · أرضية الوزن · التقريب · الطريق الوعر · معامل الطريق ·
 // معامل السولار · طبقة البيع) ما اتلمسش خالص.
 //
+// كل سطر جديد بيتولد بلغتين: label (عربي) وlabel_en (إنجليزي) — الترجمة كمرحلة مؤجلة،
+// بس الجديد مايتولدش بلغة واحدة (قاعدة محمد).
 // الملف مستقل: مفيش require جواه، عشان يتختبر من غير قاعدة بيانات.
 // ============================================================================
 
@@ -81,11 +83,17 @@ function applyLimits(cfg, out, bad) {
   const lines = Array.isArray(out.lines) ? out.lines : (out.lines = []);
   // قرار محمد ٢٨ ديسمبر (رسالة 282085226): الحد الأدنى ١٠٠ كم — المسافة الأقل بتتحسب ١٠٠ (تعويض لأعلى)، مش رفض
   if (c.min_km > 0 && kmIn > 0 && kmIn < c.min_km) {
-    lines.push({ label: 'الحد الأدنى ' + c.min_km + ' كيلو مسافة', detail: 'المسافة ' + r2(kmIn) + ' كم بتحسب ' + c.min_km + ' كم', value: r2(out.price) });
+    lines.push({ label: 'الحد الأدنى ' + c.min_km + ' كيلو مسافة',
+      label_en: 'Minimum billable distance: ' + c.min_km + ' km',
+      detail: 'المسافة ' + r2(kmIn) + ' كم بتحسب ' + c.min_km + ' كم',
+      detail_en: 'Distance ' + r2(kmIn) + ' km billed as ' + c.min_km + ' km',
+      value: r2(out.price) });
   }
   if (c.min_trip_price > 0 && price < c.min_trip_price) {
     price = c.min_trip_price;
-    lines.push({ label: 'أقل سعر للنقلة', detail: 'الحد ' + c.min_trip_price + ' جنيه', value: r2(price) });
+    lines.push({ label: 'أقل سعر للنقلة', label_en: 'Minimum trip price',
+      detail: 'الحد ' + c.min_trip_price + ' جنيه', detail_en: 'Floor ' + c.min_trip_price + ' EGP',
+      value: r2(price) });
   }
   // السقف مربوط بمسافة، وبيتحسب لكل عربية لوحدها (قرار محمد ٢٨ ديسمبر) — وسقف مش أرضية
   const trucks = Math.max(1, Math.trunc(+out.trucks || 1));
@@ -93,7 +101,11 @@ function applyLimits(cfg, out, bad) {
   const capTotal = capApplies ? r2(c.price_cap_amount * trucks) : 0;
   if (capTotal > 0 && price > capTotal) {
     price = capTotal;
-    lines.push({ label: 'سقف السعر (' + c.price_cap_from_km + ' كم أو أكتر، ' + c.price_cap_amount + ' لكل عربية)', detail: trucks > 1 ? trucks + ' عربية × ' + c.price_cap_amount : 'عربية واحدة', value: r2(price) });
+    lines.push({ label: 'سقف السعر (' + c.price_cap_from_km + ' كم أو أكتر، ' + c.price_cap_amount + ' لكل عربية)',
+      label_en: 'Price cap (from ' + c.price_cap_from_km + ' km, ' + c.price_cap_amount + ' per truck)',
+      detail: trucks > 1 ? trucks + ' عربية × ' + c.price_cap_amount : 'عربية واحدة',
+      detail_en: trucks > 1 ? trucks + ' trucks × ' + c.price_cap_amount : 'one truck',
+      value: r2(price) });
   }
   if (price !== before) {
     out.price = r2(price);

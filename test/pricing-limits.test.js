@@ -158,6 +158,14 @@ console.log('— ٦) التركيب على موديول التسعير الحق�
     eq(q(150, 30).price, 17000, 'المحرك الحقيقي: ١٥٠ كم × ٣٠ طن = ١٧٬٠٠٠ (من غير أي تدخل)');
     eq(q(100, 30, { min_trip_price: 20000 }).price, 20000, 'المحرك الحقيقي: أقل سعر للنقلة بيرفع السعر');
     eq(q(1100, 30, { price_cap_amount: 0 }).price, 51500, 'المحرك الحقيقي: سقف مقفول ⇒ السعر المحسوب');
+    // كل سطر جديد بيتولد بلغتين (قاعدة محمد): label عربي + label_en إنجليزي
+    const ar = /[\u0600-\u06FF]/;
+    const l99 = (q(99, 30).lines || []).find((x) => x.label_en && /Minimum billable distance/.test(x.label_en));
+    ok(!!l99 && !ar.test(l99.label_en), 'سطر الحد الأدنى متولّد بالإنجليزي (label_en)');
+    const lCap = (q(1400, 30).lines || []).find((x) => x.label_en && /Price cap/.test(x.label_en));
+    ok(!!lCap && !ar.test(lCap.label_en), 'سطر السقف متولّد بالإنجليزي (label_en)');
+    const lTrip = (q(100, 30, { min_trip_price: 20000 }).lines || []).find((x) => x.label_en && /Minimum trip price/.test(x.label_en));
+    ok(!!lTrip && !ar.test(lTrip.label_en), 'سطر أقل سعر للنقلة متولّد بالإنجليزي (label_en)');
   }
 }
 

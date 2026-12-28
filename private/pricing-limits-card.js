@@ -3,18 +3,31 @@
    بطاقة إعدادات التسعير المرن على شاشة التسعير (مؤقتة لحد جلسة التسعير):
      أقل مسافة محاسبة · بداية تطبيق السقف · سقف السعر · أقل سعر للنقلة
    بتقرا القيم من GET /api/pricing وبتكتب بـ PUT /api/pricing (نفس مسار الشاشة).
-   بتستخدم نفس كلاسات الشاشة (card · row · f · mut · input · button) عشان تبان جزء منها،
-   ومفيش أي ستايل جوه الملف غير المسافات الصغيرة.
+   بتستخدم نفس كلاسات الشاشة (card · row · f · mut · input · button) عشان تبان جزء منها.
+   كل نص فيها بيتولد بلغتين (عربي/إنجليزي) واللغة بتتاخد من lang بتاع الصفحة —
+   قاعدة محمد: البند الجديد مايتولدش بلغة واحدة.
    ========================================================================== */
 (function () {
   'use strict';
   var AREA = { 'x-app-area': 'staff', 'x-requested-with': 'app' };
-  var FIELDS = [
-    ['min_km', 'أقل مسافة محاسبة (كم)'],
-    ['price_cap_from_km', 'بداية تطبيق السقف (كم)'],
-    ['price_cap_amount', 'سقف السعر (جنيه)'],
-    ['min_trip_price', 'أقل سعر للنقلة (جنيه)']
-  ];
+  var EN = String((document.documentElement && document.documentElement.getAttribute('lang')) || 'ar').toLowerCase().indexOf('en') === 0;
+
+  var TXT = {
+    title: { ar: 'إعدادات التسعير المرن', en: 'Flexible pricing limits' },
+    note: { ar: 'مؤقتة لحد جلسة التسعير. بتتحفظ في إعدادات التسعير وبتتطبق على أي حساب جديد.', en: 'Temporary until the pricing session. Saved in the pricing settings and applied to every new quote.' },
+    save: { ar: 'حفظ', en: 'Save' },
+    saving: { ar: 'بيتحفظ…', en: 'Saving…' },
+    saved: { ar: 'اتحفظ ✓', en: 'Saved ✓' },
+    readFail: { ar: 'مش قادر أقرا الإعدادات: ', en: 'Could not read the settings: ' },
+    needNumber: { ar: ': اكتب رقم', en: ': enter a number' },
+    fields: [
+      { key: 'min_km', ar: 'أقل مسافة محاسبة (كم)', en: 'Minimum billable distance (km)' },
+      { key: 'price_cap_from_km', ar: 'بداية تطبيق السقف (كم)', en: 'Price cap applies from (km)' },
+      { key: 'price_cap_amount', ar: 'سقف السعر (جنيه)', en: 'Price cap (EGP)' },
+      { key: 'min_trip_price', ar: 'أقل سعر للنقلة (جنيه)', en: 'Minimum trip price (EGP)' }
+    ]
+  };
+  function t(x) { return EN ? x.en : x.ar; }
 
   function call(path, opts) {
     return fetch(path, Object.assign({
@@ -32,39 +45,39 @@
     var box = document.createElement('div');
     box.className = 'card';
     box.id = 'pl-card';
-    var html = '<h3>إعدادات التسعير المرن</h3>' +
-      '<div class="mut" style="margin:-4px 0 12px">مؤقتة لحد جلسة التسعير. بتتحفظ في إعدادات التسعير وبتتطبق على أي حساب جديد.</div>' +
+    var html = '<h3>' + t(TXT.title) + '</h3>' +
+      '<div class="mut" style="margin:-4px 0 12px">' + t(TXT.note) + '</div>' +
       '<div class="row">';
-    FIELDS.forEach(function (f) {
-      html += '<div class="f"><label for="pl-' + f[0] + '">' + f[1] + '</label>' +
-        '<input id="pl-' + f[0] + '" inputmode="decimal"></div>';
+    TXT.fields.forEach(function (f) {
+      html += '<div class="f"><label for="pl-' + f.key + '">' + t(f) + '</label>' +
+        '<input id="pl-' + f.key + '" inputmode="decimal"></div>';
     });
     html += '<div class="f" style="flex:0 0 auto"><label>&nbsp;</label>' +
-      '<button id="pl-save" type="button">حفظ</button></div></div>' +
+      '<button id="pl-save" type="button">' + t(TXT.save) + '</button></div></div>' +
       '<div class="mut" id="pl-msg" style="margin-top:10px"></div>';
     box.innerHTML = html;
 
     var msg = box.querySelector('#pl-msg');
-    function show(t, ok) { msg.textContent = t; msg.className = ok ? 'grn' : 'err'; }
+    function show(x, ok) { msg.textContent = x; msg.className = ok ? 'grn' : 'err'; }
 
     call('/api/pricing').then(function (cfg) {
-      FIELDS.forEach(function (f) {
-        var v = cfg[f[0]];
-        box.querySelector('#pl-' + f[0]).value = (v === undefined || v === null) ? '' : v;
+      TXT.fields.forEach(function (f) {
+        var v = cfg[f.key];
+        box.querySelector('#pl-' + f.key).value = (v === undefined || v === null) ? '' : v;
       });
-    }).catch(function (e) { show('مش قادر أقرا الإعدادات: ' + e.message, false); });
+    }).catch(function (e) { show(t(TXT.readFail) + e.message, false); });
 
     box.querySelector('#pl-save').onclick = function () {
-      show('بيتحفظ…', true);
+      show(t(TXT.saving), true);
       call('/api/pricing').then(function (cur) {
-        FIELDS.forEach(function (f) {
-          var el = box.querySelector('#pl-' + f[0]);
+        TXT.fields.forEach(function (f) {
+          var el = box.querySelector('#pl-' + f.key);
           var n = Number(String(el.value).trim());
-          if (!isFinite(n)) throw new Error(f[1] + ': اكتب رقم');
-          cur[f[0]] = n;
+          if (!isFinite(n)) throw new Error(t(f) + t(TXT.needNumber));
+          cur[f.key] = n;
         });
         return call('/api/pricing', { method: 'PUT', body: JSON.stringify(cur) });
-      }).then(function () { show('اتحفظ ✓', true); })
+      }).then(function () { show(t(TXT.saved), true); })
         .catch(function (e) { show(e.message, false); });
     };
     return box;
