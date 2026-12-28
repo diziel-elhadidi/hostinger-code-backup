@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:17:58.464Z",
+ "generated_at": "2026-12-28T16:18:38.618Z",
  "files": 81,
- "distinct_arabic_strings": 13692,
+ "distinct_arabic_strings": 13691,
  "complete": 11892,
- "split": 1800,
+ "split": 1799,
  "by_kind": {
   "lead_punct": 391,
-  "trail_space": 1346,
+  "trail_space": 1345,
   "trail_punct": 63
  },
  "entries": [
@@ -3183,12 +3183,6 @@
    "line": 6257,
    "kind": "trail_space",
    "text": "الفرز: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6265,
-   "kind": "trail_space",
-   "text": "المرحلة "
   },
   {
    "file": "public/app.js",
