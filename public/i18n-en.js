@@ -18698,5 +18698,18 @@ window.I18N_EN={
   "قيمة الخطة بعد التعديل:":"Plan value after the edit:",
   "هيتولد":"Will generate",
   "الطرف غير موجود.":"The party was not found.",
-  "مجموع الجدول:":"Schedule total:"
+  "مجموع الجدول:":"Schedule total:",
+  "سعر العميل لسه ماوافقش عليه مدير الحساب":"The client price has not been approved by the account manager yet",
+  "العميل اختار عرض — محتاج اعتماد السعر":"The client picked a quote — price approval needed",
+  "نطاق غير معروف: ":"Unknown scope: ",
+  "مفتاح نسبة غير معروف: ":"Unknown rate key: ",
+  "— المفاتيح: ":"— keys: ",
+  "مقفول: ديزل = الباقي بعد العربية والوكيل والتأمين — مفيش نسبة بتحكم فيه. للعرض فقط.":"is locked: diesel takes the remainder after the truck, agent and insurance — no percentage controls it. Display only.",
+  "ماينفعش على نطاق ":"cannot be used on scope ",
+  "اتدفع عليها — النسب مقفولة (freezeRates). التعديل مرفوض.":"has a payment recorded — rates are frozen (freezeRates). The change is refused.",
+  "اتدفع عليها — النسب مقفولة.":"has a payment recorded — rates are frozen.",
+  "مش موجودة — اتجربت: النقلة ":"is missing — tried: trip ",
+  "· العقد ":"· contract ",
+  "· العميل ":"· client ",
+  "· الإعدادات":"· settings"
 };
