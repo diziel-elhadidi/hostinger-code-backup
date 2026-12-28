@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 94814,
+   "ui": 94935,
    "enum": 1
   },
   "counts": {
-   "total": 20498,
+   "total": 20618,
    "error": 2185,
-   "ui": 18029,
+   "ui": 18149,
    "enum": 148
   }
  },
@@ -102681,6 +102681,606 @@
   "ui.94813": {
    "ar": "شروط استحقاق المورد",
    "en": "The supplier's eligibility terms",
+   "src": "ui"
+  },
+  "ui.94815": {
+   "ar": "شروط بوليصة الجهة المشغّلة — إصدار ٣",
+   "en": "The operating party's bill of lading terms — issue 3",
+   "src": "ui"
+  },
+  "ui.94816": {
+   "ar": "شروط بوليصة العميل — إصدار ٤",
+   "en": "The client's bill of lading terms — issue 4",
+   "src": "ui"
+  },
+  "ui.94817": {
+   "ar": "شروط قبول المرشح",
+   "en": "Candidate acceptance terms",
+   "src": "ui"
+  },
+  "ui.94818": {
+   "ar": "شروط قبول المرشح — ديزل",
+   "en": "Candidate acceptance terms — Diziel",
+   "src": "ui"
+  },
+  "ui.94819": {
+   "ar": "شريحة المسافة ${i + 1}: نهايتها يجب أن تكون أكبر من نهاية الشريحة السابقة (${prev} كم)",
+   "en": "Distance band ${i + 1}: its end must be greater than the previous band's end (${prev} km)",
+   "src": "ui"
+  },
+  "ui.94820": {
+   "ar": "شريحة الوزن ${i + 1}: نهايتها لازم تكون أكبر من ${prev} طن",
+   "en": "Weight band ${i + 1}: its end must be greater than ${prev} tons",
+   "src": "ui"
+  },
+  "ui.94821": {
+   "ar": "شريك الحصص لازم تكون له حصة افتتاحية أكبر من صفر — أو سجّل حركة حصص بعد إنشائه.",
+   "en": "A share partner must have an opening share greater than zero — or record a share movement after creating them.",
+   "src": "ui"
+  },
+  "ui.94822": {
+   "ar": "شريك حصص: له نسبة في الشركة. شريك تجاري: بيجيب عملاء وله عمولة. شريك تشغيلي: بيدير جزء من التشغيل.",
+   "en": "A share partner: holds a percentage in the company. A commercial partner: brings clients and has a commission. An operational partner: runs part of the operation.",
+   "src": "ui"
+  },
+  "ui.94823": {
+   "ar": "شغال — هيقفل لوحده خلال ${mins} دقيقة تقريبًا (آخر تفعيل: ${cur.granted_by || ''}).",
+   "en": "Active — it will close by itself in about ${mins} minutes (last activation: ${cur.granted_by || ''}).",
+   "src": "ui"
+  },
+  "ui.94824": {
+   "ar": "شغال — يتبقى ${pt.days_left} يوم",
+   "en": "Active — ${pt.days_left} days left",
+   "src": "ui"
+  },
+  "ui.94825": {
+   "ar": "شغّال دلوقتي${st.note ? ': ' + st.note : ''}. الكتابة والدخول متوقفين لغيرك.",
+   "en": "Active right now${st.note ? ': ' + st.note : ''}. Writing and sign-in are suspended for everyone else.",
+   "src": "ui"
+  },
+  "ui.94826": {
+   "ar": "شغالين من اللي سجّلتهم (${fmtNum(a.reg_fee)} ج لكل واحد)",
+   "en": "Working, from those you registered (${fmtNum(a.reg_fee)} EGP each)",
+   "src": "ui"
+  },
+  "ui.94827": {
+   "ar": "شغّل التنبيه دلوقتي",
+   "en": "Run the alert now",
+   "src": "ui"
+  },
+  "ui.94828": {
+   "ar": "شكاوى اتقفلت",
+   "en": "Complaints closed",
+   "src": "ui"
+  },
+  "ui.94829": {
+   "ar": "شكر بعد التسليم",
+   "en": "A thank-you after delivery",
+   "src": "ui"
+  },
+  "ui.94830": {
+   "ar": "شهر ${m.split('-').reverse().join('/')} — العمليات محسوبة بتاريخ بدء التشغيل.",
+   "en": "Month ${m.split('-').reverse().join('/')} — the operations are counted by their start-of-operation date.",
+   "src": "ui"
+  },
+  "ui.94831": {
+   "ar": "شوف الرحلات العاملة الآن",
+   "en": "See the trips running now",
+   "src": "ui"
+  },
+  "ui.94832": {
+   "ar": "صافي فقط (طن) — إن لم يوجد قائم وفارغ",
+   "en": "Net only (tons) — if there is no loaded and empty figure",
+   "src": "ui"
+  },
+  "ui.94833": {
+   "ar": "صباح الخير — ملخص ${DAYS[now.getDay()]} ${t}",
+   "en": "Good morning — the summary for ${DAYS[now.getDay()]} ${t}",
+   "src": "ui"
+  },
+  "ui.94834": {
+   "ar": "صرف المورد ممنوع قبل التحصيل: المصروف",
+   "en": "A supplier payment is not allowed before collection: the expense",
+   "src": "ui"
+  },
+  "ui.94835": {
+   "ar": "صرف/تحويل إلى ${x.to_treasury}",
+   "en": "An issue/transfer to ${x.to_treasury}",
+   "src": "ui"
+  },
+  "ui.94836": {
+   "ar": "صرف/تحويل من ${x.from_treasury}",
+   "en": "An issue/transfer from ${x.from_treasury}",
+   "src": "ui"
+  },
+  "ui.94837": {
+   "ar": "صف ${e.row}: ${e.msg}",
+   "en": "Row ${e.row}: ${e.msg}",
+   "src": "ui"
+  },
+  "ui.94838": {
+   "ar": "صفحاتي على السوشيال",
+   "en": "My social pages",
+   "src": "ui"
+  },
+  "ui.94839": {
+   "ar": "صفحة ${ui.page + 1} من ${pages}",
+   "en": "Page ${ui.page + 1} of ${pages}",
+   "src": "ui"
+  },
+  "ui.94840": {
+   "ar": "صفحة الهبوط (diziel.app)",
+   "en": "The landing page (diziel.app)",
+   "src": "ui"
+  },
+  "ui.94841": {
+   "ar": "صفحة تسجيل سواقين وملاك من الموقع",
+   "en": "The driver and owner signup page on the site",
+   "src": "ui"
+  },
+  "ui.94842": {
+   "ar": "صلاحية الكود",
+   "en": "The code's validity",
+   "src": "ui"
+  },
+  "ui.94843": {
+   "ar": "صنف جديد / تعديل حد",
+   "en": "A new item / changing a limit",
+   "src": "ui"
+  },
+  "ui.94844": {
+   "ar": "صوت (قريبًا)",
+   "en": "Voice (soon)",
+   "src": "ui"
+  },
+  "ui.94845": {
+   "ar": "صور الطلب/النقلة من تطبيق العميل — القيمة الافتراضية أخرى",
+   "en": "Photos of the request/trip from the client app — the default is other",
+   "src": "ui"
+  },
+  "ui.94846": {
+   "ar": "صور العربية والمقطورة — الإجبارية قبل الاعتماد",
+   "en": "Photos of the vehicle and the trailer — mandatory before approval",
+   "src": "ui"
+  },
+  "ui.94847": {
+   "ar": "صورة الشركة الآن",
+   "en": "The company's photo now",
+   "src": "ui"
+  },
+  "ui.94848": {
+   "ar": "صورة في محادثة",
+   "en": "A photo in a conversation",
+   "src": "ui"
+  },
+  "ui.94849": {
+   "ar": "صيانة العربية بالكيلومترات",
+   "en": "Vehicle maintenance by kilometres",
+   "src": "ui"
+  },
+  "ui.94850": {
+   "ar": "ضاع التليفون والأكواد؟ إعادة التعيين من السيرفر بس (reset-vault-gate.js).",
+   "en": "Lost the phone and the codes? Reset from the server only (reset-vault-gate.js).",
+   "src": "ui"
+  },
+  "ui.94851": {
+   "ar": "ضبط أهداف الوكلاء صلاحية مالية (مدير النظام أو المحاسب المسؤول).",
+   "en": "Setting agent targets is a finance permission (system admin or the responsible accountant).",
+   "src": "ui"
+  },
+  "ui.94852": {
+   "ar": "ضريبة القيمة المضافة (${+(s.vat_rate * 100).toFixed(2)}%)",
+   "en": "VAT (${+(s.vat_rate * 100).toFixed(2)}%)",
+   "src": "ui"
+  },
+  "ui.94853": {
+   "ar": "طريق وعر: ${r2(_roughKm)} كم من ${km} كم",
+   "en": "Rough road: ${r2(_roughKm)} km of ${km} km",
+   "src": "ui"
+  },
+  "ui.94854": {
+   "ar": "طريقة التقديم",
+   "en": "How to submit",
+   "src": "ui"
+  },
+  "ui.94855": {
+   "ar": "طريقة الحساب والكمية المتفق عليها",
+   "en": "The calculation method and the agreed quantity",
+   "src": "ui"
+  },
+  "ui.94856": {
+   "ar": "طريقة الدفع المحفوظة (${d.saved}) مش متاحة لحسابك دلوقتي.",
+   "en": "The saved payment method (${d.saved}) is not available for your account right now.",
+   "src": "ui"
+  },
+  "ui.94857": {
+   "ar": "طلب إضافة إيميل لحساب",
+   "en": "A request to add an email to an account",
+   "src": "ui"
+  },
+  "ui.94858": {
+   "ar": "طلب التعديل فاضي",
+   "en": "The change request is empty",
+   "src": "ui"
+  },
+  "ui.94859": {
+   "ar": "طلب الرخصة اترفض",
+   "en": "The licence request was rejected",
+   "src": "ui"
+  },
+  "ui.94860": {
+   "ar": "طلب العرض نُفّذ بالفعل",
+   "en": "The quote request was already carried out",
+   "src": "ui"
+  },
+  "ui.94861": {
+   "ar": "طلب العرض نُفّذ بالفعل — ولا يُلغى",
+   "en": "The quote request was already carried out — and is not cancelled",
+   "src": "ui"
+  },
+  "ui.94862": {
+   "ar": "طلب النقل ${code} وصل للشركة ومحتاج مراجعة. هتلاقي حالته في «طلباتي».",
+   "en": "The transport request ${code} reached the company and needs review. You will find its status in «my requests».",
+   "src": "ui"
+  },
+  "ui.94863": {
+   "ar": "طلب الوكيل نفسه — العمولة من حساب العربية",
+   "en": "The agent requested it themselves — the commission comes from the vehicle's account",
+   "src": "ui"
+  },
+  "ui.94864": {
+   "ar": "طلب تأكيد عملية نسخ احتياطي",
+   "en": "A request to confirm a backup operation",
+   "src": "ui"
+  },
+  "ui.94865": {
+   "ar": "طلب تعديل بنود عقد #",
+   "en": "A request to change contract items #",
+   "src": "ui"
+  },
+  "ui.94866": {
+   "ar": "طلب تعديل من عميل",
+   "en": "A change request from a client",
+   "src": "ui"
+  },
+  "ui.94867": {
+   "ar": "طلب جديد من المالك",
+   "en": "A new request from the owner",
+   "src": "ui"
+  },
+  "ui.94868": {
+   "ar": "طلب جهاز جديد الدخول إلى حسابك",
+   "en": "A request for a new device to sign in to your account",
+   "src": "ui"
+  },
+  "ui.94869": {
+   "ar": "طلب ربط إيميل جوجل بحساب",
+   "en": "A request to link a Google email to an account",
+   "src": "ui"
+  },
+  "ui.94870": {
+   "ar": "طلب ربط سائق",
+   "en": "A driver linking request",
+   "src": "ui"
+  },
+  "ui.94871": {
+   "ar": "طلب عرض سعر جديد",
+   "en": "A new quote request",
+   "src": "ui"
+  },
+  "ui.94872": {
+   "ar": "طلب عقد تشغيل جديد",
+   "en": "A new operating contract request",
+   "src": "ui"
+  },
+  "ui.94873": {
+   "ar": "طلب عقد لا يزال مفتوحًا — انتظر رد فريق ديزل على الموجود أولًا",
+   "en": "A contract request is still open — wait for the Diziel team's reply on the existing one first",
+   "src": "ui"
+  },
+  "ui.94874": {
+   "ar": "طلب على رخصة غير مرفوعة",
+   "en": "A request on a licence that is not uploaded",
+   "src": "ui"
+  },
+  "ui.94875": {
+   "ar": "طلب فتح رخصة",
+   "en": "A licence access request",
+   "src": "ui"
+  },
+  "ui.94876": {
+   "ar": "طلب كود تأكيد عملية نسخ احتياطي",
+   "en": "A request for a backup confirmation code",
+   "src": "ui"
+  },
+  "ui.94877": {
+   "ar": "طلب منحة صلاحية IT",
+   "en": "An IT permission grant request",
+   "src": "ui"
+  },
+  "ui.94878": {
+   "ar": "طلب نقل أونلاين بخطوات مرقمة",
+   "en": "An online transport request in numbered steps",
+   "src": "ui"
+  },
+  "ui.94879": {
+   "ar": "طلب نقل دولي جديد من الموقع",
+   "en": "A new international transport request from the site",
+   "src": "ui"
+  },
+  "ui.94880": {
+   "ar": "طلبات إدارة عربيات (${pend} مستني ردك)",
+   "en": "Vehicle management requests (${pend} awaiting your reply)",
+   "src": "ui"
+  },
+  "ui.94881": {
+   "ar": "طلبات إدارة عربيات (${trucks.length})",
+   "en": "Vehicle management requests (${trucks.length})",
+   "src": "ui"
+  },
+  "ui.94882": {
+   "ar": "طلبات إنشاء الحسابات",
+   "en": "Account creation requests",
+   "src": "ui"
+  },
+  "ui.94883": {
+   "ar": "طلبات إنشاء الحسابات (${d.signups.length})",
+   "en": "Account creation requests (${d.signups.length})",
+   "src": "ui"
+  },
+  "ui.94884": {
+   "ar": "طلبات اتعرض لها سعر",
+   "en": "Requests that got a price",
+   "src": "ui"
+  },
+  "ui.94885": {
+   "ar": "طلبات الأوبريشن",
+   "en": "Operations requests",
+   "src": "ui"
+  },
+  "ui.94886": {
+   "ar": "طلبات السواقين",
+   "en": "Driver requests",
+   "src": "ui"
+  },
+  "ui.94887": {
+   "ar": "طلبات السواقين · الحوافز · تكلفة الاكتساب · المراجعات · صور العربيات",
+   "en": "Driver requests · incentives · acquisition cost · reviews · vehicle photos",
+   "src": "ui"
+  },
+  "ui.94888": {
+   "ar": "طلبات العروض",
+   "en": "Quote requests",
+   "src": "ui"
+  },
+  "ui.94889": {
+   "ar": "طلبات المستندات المفتوحة (${open.length})",
+   "en": "Open document requests (${open.length})",
+   "src": "ui"
+  },
+  "ui.94890": {
+   "ar": "طلبات تغيير الوكيل (${changes.length})",
+   "en": "Agent change requests (${changes.length})",
+   "src": "ui"
+  },
+  "ui.94891": {
+   "ar": "طلبات كتير في وقت قصير",
+   "en": "Too many requests in a short time",
+   "src": "ui"
+  },
+  "ui.94892": {
+   "ar": "طلبات كتير في وقت قصير. استنى دقيقة.",
+   "en": "Too many requests in a short time. Wait a minute.",
+   "src": "ui"
+  },
+  "ui.94893": {
+   "ar": "طلبات كثيرة في وقت قصير. انتظر قليلًا وحاول مرة أخرى.",
+   "en": "Too many requests in a short time. Wait a little and try again.",
+   "src": "ui"
+  },
+  "ui.94894": {
+   "ar": "طلبات كثيرة في وقت قصير. يُرفع الحجب تلقائيًا بعد دقيقة تقريبًا، ولا حاجة لفعل شيء — انتظر قليلًا واضغط «حاول تاني».",
+   "en": "Too many requests in a short time. The block lifts automatically after about a minute, and there is nothing to do — wait a little and press «try again».",
+   "src": "ui"
+  },
+  "ui.94895": {
+   "ar": "طلبات كثيرة، انتظر دقيقة",
+   "en": "Too many requests, wait a minute",
+   "src": "ui"
+  },
+  "ui.94896": {
+   "ar": "طلبات منتظرة",
+   "en": "Pending requests",
+   "src": "ui"
+  },
+  "ui.94897": {
+   "ar": "طلبات مواقع كتير في وقت قصير. المشاركة هتشتغل لوحدها بعد دقيقة.",
+   "en": "Too many location requests in a short time. Sharing will work again by itself after a minute.",
+   "src": "ui"
+  },
+  "ui.94898": {
+   "ar": "طلبات نقل بعتها للتجربة (${s.requests.length})",
+   "en": "Transport requests you sent as a trial (${s.requests.length})",
+   "src": "ui"
+  },
+  "ui.94899": {
+   "ar": "طلبت تحويل الرحلة إلى «${open.new_to}»${open.km_added ? ' (+' + fmtNum(open.km_added) + ' كم)' : ''}. الطلب ${open.status} — الشركة بتسعّره وتعتمده، وبعدها الوجهة بتتغير.",
+   "en": "You requested turning the trip into «${open.new_to}»${open.km_added ? ' (+' + fmtNum(open.km_added) + ' km)' : ''}. The request is ${open.status} — the company prices it and approves it, and then the destination changes.",
+   "src": "ui"
+  },
+  "ui.94900": {
+   "ar": "طلبت كودًا كتير على البريد ده — جرّب بعد ساعة",
+   "en": "You requested too many codes on this email — try after an hour",
+   "src": "ui"
+  },
+  "ui.94901": {
+   "ar": "طلبك ${code} اترفض${why ? ': ' + why : '.'}",
+   "en": "Your request ${code} was rejected${why ? ': ' + why : '.'}",
+   "src": "ui"
+  },
+  "ui.94902": {
+   "ar": "طلبك ${code} اتلغى. لو محتاج تنقل تاني اعمل طلب جديد أو كلم الشركة.",
+   "en": "Your request ${code} was cancelled. If you need to move again, make a new request or contact the company.",
+   "src": "ui"
+  },
+  "ui.94903": {
+   "ar": "طلبك ${code} اتوافق عليه ومحتاج مراجعة من الشركة. هتلاقي حالته في «طلباتي».",
+   "en": "Your request ${code} was approved and needs review by the company. You will find its status in «my requests».",
+   "src": "ui"
+  },
+  "ui.94904": {
+   "ar": "طلبك ${code}${r.from_place ? ' من ' + r.from_place : ''}${r.to_place ? ' إلى ' + r.to_place : ''} اتوافق عليه، وبنشوف الشاحنة المناسبة.",
+   "en": "Your request ${code}${r.from_place ? ' from ' + r.from_place : ''}${r.to_place ? ' to ' + r.to_place : ''} was approved, and we are looking for the right vehicle.",
+   "src": "ui"
+  },
+  "ui.94905": {
+   "ar": "طلبك اتسجل. الإدارة هتفعّل الإيميل على حسابك، وبعدها استخدم «نسيت كلمة المرور» عادي.",
+   "en": "Your request was recorded. Management will activate the email on your account, and then use «forgot password» normally.",
+   "src": "ui"
+  },
+  "ui.94906": {
+   "ar": "طلبك اتسجل. الإدارة هتفعّل الإيميل على حسابك، وبعدها تقدر تدخل بجوجل.",
+   "en": "Your request was recorded. Management will activate the email on your account, and then you can sign in with Google.",
+   "src": "ui"
+  },
+  "ui.94907": {
+   "ar": "طن أو غيّر العربية.",
+   "en": "tons or change the vehicle.",
+   "src": "ui"
+  },
+  "ui.94908": {
+   "ar": "طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.",
+   "en": "tons, and above that is not allowed on bridges. Reduce the load or add more vehicles.",
+   "src": "ui"
+  },
+  "ui.94909": {
+   "ar": "طنطا — المنصورة واصل التسليم",
+   "en": "Tanta — Mansoura, arriving for delivery",
+   "src": "ui"
+  },
+  "ui.94910": {
+   "ar": "طنطا ← المنصورة",
+   "en": "Tanta ← Mansoura",
+   "src": "ui"
+  },
+  "ui.94911": {
+   "ar": "ظاهر آخر ${max} من ${rows.length}. الباقي في صفحة الطلبات والعروض.",
+   "en": "Showing the last ${max} of ${rows.length}. The rest is in the requests and offers page.",
+   "src": "ui"
+  },
+  "ui.94912": {
+   "ar": "ظاهر أحدث ${d.shown} قيد من ${d.total}. ضيّق الفترة أو صدّر CSV.",
+   "en": "Showing the newest ${d.shown} entries of ${d.total}. Narrow the period or export CSV.",
+   "src": "ui"
+  },
+  "ui.94913": {
+   "ar": "عالج العجز والنزاع",
+   "en": "Handle the shortfall and the dispute",
+   "src": "ui"
+  },
+  "ui.94914": {
+   "ar": "عالية/عاجلة مفتوحة",
+   "en": "High/urgent, open",
+   "src": "ui"
+  },
+  "ui.94915": {
+   "ar": "عتبة الانحراف لازم تكون رقم أكبر من صفر، أو فاضية لإلغائها",
+   "en": "The deviation threshold must be a number greater than zero, or empty to cancel it",
+   "src": "ui"
+  },
+  "ui.94916": {
+   "ar": "عجز التحصيل + عجز البضاعة + الشكاوي + الاقتراحات",
+   "en": "Collection shortfall + cargo shortfall + complaints + suggestions",
+   "src": "ui"
+  },
+  "ui.94917": {
+   "ar": "عجز بضاعة مسجل بلا بلاغ",
+   "en": "A cargo shortfall recorded with no report",
+   "src": "ui"
+  },
+  "ui.94918": {
+   "ar": "عجز وزن على نقلة",
+   "en": "A weight shortfall on a trip",
+   "src": "ui"
+  },
+  "ui.94919": {
+   "ar": "عداد تشخيصي: إجمالي السيرفر مقابل عدّاد /api/taskstats",
+   "en": "A diagnostic counter: the server total against the /api/taskstats counter",
+   "src": "ui"
+  },
+  "ui.94920": {
+   "ar": "عدّت ومفيش إخطار مسجّل.",
+   "en": "It passed and no alert was recorded.",
+   "src": "ui"
+  },
+  "ui.94921": {
+   "ar": "عدد أيام الحجز لازم يكون رقم صفر أو أكبر",
+   "en": "The number of booking days must be zero or more",
+   "src": "ui"
+  },
+  "ui.94922": {
+   "ar": "عدد الأماكن المسجلة ${L.length}",
+   "en": "The number of registered places ${L.length}",
+   "src": "ui"
+  },
+  "ui.94923": {
+   "ar": "عدد الأمتار (${tons} طن ÷ ${special.density})",
+   "en": "The number of cubic metres (${tons} tons ÷ ${special.density})",
+   "src": "ui"
+  },
+  "ui.94924": {
+   "ar": "عدد التقييمات",
+   "en": "The number of ratings",
+   "src": "ui"
+  },
+  "ui.94925": {
+   "ar": "عدد الشاحنات اللي بتحتاجها في الشهر",
+   "en": "The number of vehicles you need in the month",
+   "src": "ui"
+  },
+  "ui.94926": {
+   "ar": "عدد المحاور (${axleN}) غير معرّف في الإعدادات. اختر من القائمة أو أضفه في شاشة الإعدادات.",
+   "en": "The axle count (${axleN}) is not defined in settings. Choose from the list or add it in the settings screen.",
+   "src": "ui"
+  },
+  "ui.94927": {
+   "ar": "عدد النقلات الجارية حالياً المسندة لموظف الأوبريشن ده، مقسّمة حسب حالة النقلة. بيظهر لموظفي الأوبريشن بس.",
+   "en": "The number of running trips currently assigned to this operations employee, split by trip status. It shows to operations staff only.",
+   "src": "ui"
+  },
+  "ui.94928": {
+   "ar": "عدد شحنات النهاردة ${L.length}",
+   "en": "Today's shipments count ${L.length}",
+   "src": "ui"
+  },
+  "ui.94929": {
+   "ar": "عدّل سعره ${q.rounds - 1} مرة",
+   "en": "Changed its price ${q.rounds - 1} times",
+   "src": "ui"
+  },
+  "ui.94930": {
+   "ar": "عدّى بني سويف ٢:٥٠ م",
+   "en": "Passed Beni Suef 2:50 PM",
+   "src": "ui"
+  },
+  "ui.94931": {
+   "ar": "عربون حجز مستحق",
+   "en": "A booking deposit is due",
+   "src": "ui"
+  },
+  "ui.94932": {
+   "ar": "عربيات اقترحتها على ملّاك (${requests.length})",
+   "en": "Vehicles you proposed to owners (${requests.length})",
+   "src": "ui"
+  },
+  "ui.94933": {
+   "ar": "عربيات الطلب (${x.trucks_needed})",
+   "en": "The request's vehicles (${x.trucks_needed})",
+   "src": "ui"
+  },
+  "ui.94934": {
+   "ar": "عربيات الوقود (${T.length})",
+   "en": "Fuel vehicles (${T.length})",
    "src": "ui"
   }
  }
