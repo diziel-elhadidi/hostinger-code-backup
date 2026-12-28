@@ -640,12 +640,14 @@ function shipment(c, o, kind, perms) {
   Object.assign(s, cargoInfo({ cargo: o.cargo || of_.cargo || '', cargo_codes: of_.cargo_codes || o.cargo_codes || '', cargo_type_other: of_.cargo_type_other || '' }));   // نوع البضاعة للعميل/المورد
   // كود + اسم مستخدم للعميل قبل بدء الرحلة، والرقم بيتكشف بعد البدء بس
   s.driver_name = (d && d.name ? String(d.name).trim().split(/\s+/)[0] : '') || o.driver_name || ''; s.driver_code = (d && d.driver_code) || o.driver || ''; s.driver_username = (d && d.display_handle) || '';
-  if (kind === 'client') {   // UJ-CLIENT-10 (2026-12-22): الرقم كان بيتحسب في _ok وبعدين يتسجّل null دايمًا — يعني العميل ماكانش بيشوفه خالص
+  if (kind === 'client') {
     const _st = OA.stateOf(o);
     const _done = ['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(o.status || ''));
-    const _ok = !!(perms.driver_phone && _st === 'accepted' && !_done && d && d.phone);
-    s.driver_phone_available = !!_ok;
-    s.driver_phone = _ok ? String(d.phone) : null;   // بيتشال تلقائيًا لما النقلة تخلص أو تتلغي
+    // TRACK-CLIENT-HIDDEN-FIELDS (قرار محمد ٢٨ ديسمبر — رسالة 282149726): رقم السواق **مش** بيوصل للعميل
+    //   خالص، حتى لو الحساب عنده صلاحية driver_phone. التواصل بيتم من محادثة النقلة (مكتوبة/صوتية).
+    //   الرقم لسه بيظهر للسواق نفسه وللعمليات.
+    s.driver_phone_available = false;
+    s.driver_phone = null;
     s.driver_contact_open = (_st === 'accepted' && !_done);
     s.driver_started = (_st === 'accepted');
     s.accept_state = _st;
@@ -2400,6 +2402,18 @@ async function route(ctx) {
         if (r2.locked) throw Object.assign(new Error('النقلة مقفولة من ' + r2.closed_by + ' في ' + r2.closed_at), { status: 409 });
         if (r2.need_pod) throw bad('ارفع إثبات التسليم الأول');
         return send(res, 200, r2), true;
+      }
+      // UI-013 (٢٨ ديسمبر): تطبيق العميل بينادي POST portal/shipments/:code/share و share-stop ومفيش كان
+      //   لهم handler — زرار «مشاركة التتبع» ماكانش بيعمل حاجة. بقى بيفتح/يقفل جلسة مشاركة حية على النقلة
+      //   بتاعته، بنفس share_sessions اللي share.js بيستخدمها (تنفيذ واحد مش نسخة تانية).
+      if (p[1] === 'shipments' && p[2] && (p[3] === 'share' || p[3] === 'share-stop') && method === 'POST') {
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const SH = require('./share');
+        const _sip = (ctx && ctx.ip) || '-';
+        const out = p[3] === 'share'
+          ? SH.startSession(u, Object.assign({}, b || {}, { op: o.code }), _sip, bad, forbid, nf)
+          : SH.stopSession(u, Object.assign({}, b || {}, { reason: (b && b.reason) || 'إيقاف من التطبيق' }), _sip, bad, forbid, nf);
+        return send(res, 200, out), true;
       }
       // TRACK-LINK-NO-REVOKE (٢٨ ديسمبر): العميل بيوقف مشاركة تتبع رحلته — رقم التتبع العام بيتقفل فعلاً
       //   واللينك اللي اتبعت لأي حد بيرد ٤٠٤ من بعدها. قبل كده مفيش مسار إيقاف خالص.
