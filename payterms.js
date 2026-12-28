@@ -125,4 +125,4 @@ function labelOf(value) { const c = codeOf(value); return c ? LABELS[c] : null; 
 function isCredit(value) { return codeOf(value) === 'credit'; }
 function isKnown(value) { return codeOf(value) !== null; }
 
-module.exports = { route, currentVersion, termsText, record, accepted, DEFAULT_VERSION, CODES, LABELS, ALIASES, codeOf, labelOf, isCredit, isKnown };
+module.exports = { route, currentVersion, termsText, record, accepted, gate, mode, MODES, DEFAULT_VERSION, CODES, LABELS, ALIASES, codeOf, labelOf, isCredit, isKnown };
