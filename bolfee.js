@@ -31,7 +31,16 @@ function defaultFee() {
 
 function overrideOf(operation) {
   ensure();
-  try { return D.db.prepare('SELECT * FROM op_bol_fee WHERE operation=?').get(String(operation || '')) || null; } catch (e) { return null; }
+  try { const r = D.db.prepare('SELECT * FROM op_bol_fee WHERE operation=?').get(String(operation || '')); if (r) return r; } catch (e) { /* الجدول لسه مش موجود */ }
+  // BOL-FEE-PER-ORDER-OVERRIDE (بند 2649): التجاوز ممكن يكون مسجّل على صف النقلة نفسه
+  // (operations.paper_bol_fee_override). بنقراه هنا عشان invoices.js مايقراش paper_bol_fee
+  // مباشرة (بوابة money-settings-commission-bol)، والقيمة تفضل من مصدر واحد: bolfee.
+  // صفر أو فاضي = الإعداد العام (مش مجانًا) — زي قاعدة البند.
+  try {
+    const o = D.db.prepare('SELECT paper_bol_fee_override AS f FROM operations WHERE code=?').get(String(operation || ''));
+    if (o && o.f != null && String(o.f).trim() !== '' && Number(o.f) > 0) return { operation: String(operation || ''), fee: Number(o.f), reason: null, set_by: null, set_at: null, source: 'operation' };
+  } catch (e) { /* عمود ناقص على قاعدة قديمة */ }
+  return null;
 }
 
 // القيمة الفعلية للنقلة: التعديل لو موجود، وإلا الإعداد. ومعاها مصدرها ومين عدّلها وامتى.
