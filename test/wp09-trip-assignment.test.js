@@ -250,6 +250,10 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   const c2 = require('../compute').computeAll(); const op2 = c2.maps.ops.get(opCode);
   ok('النقلة اتحسبت بتكلفة (سعر المورد) وربحية', +op2.supplier_price > 0 && op2.margin != null, 'supplier_price=' + op2.supplier_price + ' margin=' + op2.margin);
 
+  // ٢٥ ديسمبر ٢٠٢٦ (قرار main، db.js:1063-1078): النقلة متتقفلش ماليًا من غير فاتورة أو سبب مكتوب —
+  // البوابة اسمها finclose في warngate، ووضعها من finclose_gate_mode. التيست بيثبت إن القفل بيسجل المرحلة ١٥
+  // مش سياسة الفاتورة (اللي متغطية في تيستات الفواتير)، فبيحط البوابة warn (بتسجل وبتعدّي) بدل block.
+  try { D.setSetting('finclose_gate_mode', 'warn'); } catch (e) { console.log('  (finclose mode: ' + e.message + ')'); }
   // ===== ٧) TRIP-15: القفل المالي = ١٥ (انتهاء) =====
   const closed = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { status: 'مقفلة مالياً', account_password: 'pw-admin', // ٢٨ ديسمبر ٢٠٢٦: السيرفر لسه بيطلب `fin_close_override` بسبب تسوية المورد (رسالة ٤٠٠ بتقولها بالحرف)،
   // فالحقل رجع زي ما كان. `fin_close_reason` مش بديله — ده سبب قفل تاني (فاتورة).
