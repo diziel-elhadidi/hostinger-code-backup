@@ -10,7 +10,7 @@ const H = require('./_evharness').boot('g3a-custscreen');
   H.ins('operations', { code: 'OP-CS', offer: 'OF-CS', status: 'في الطريق', start_date: '2026-12-02', has_custody: 'نعم', approval: 'معتمد', created_at: H.D.now() });
   H.D.bump && H.D.bump();
   require('../custodyack').ensure();
-  H.D.insert('custody', { date: '2026-12-02', operation: 'OP-CS', side: 'العميل فقط', amount: 0, notes: 'سجل عهدة للفحص' }, 'test');
+  H.D.db.prepare("INSERT INTO custody(date,operation,side,amount,notes,created_at) VALUES(?,?,?,?,?,?)").run('2026-12-02','OP-CS','العميل فقط',0,'سجل عهدة للفحص',H.D.now());
   const ck = H.sess(H.user('cs_client', 'portal', { party: 'CD-CS', perms: JSON.stringify({ owner: true }) }));
   const r = await H.call('POST', '/api/portal/ops/OP-CS/custody-ack', { cookie: ck, body: { signer_name: 'محمد العميل' } });
   N.ok(r.status === 200, 'شاشة العميل سجّلت الإقرار', r.status + ' ' + r.body.slice(0, 200));

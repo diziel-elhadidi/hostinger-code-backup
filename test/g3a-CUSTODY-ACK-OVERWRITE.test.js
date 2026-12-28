@@ -9,7 +9,7 @@ const H = require('./_evharness').boot('g3a-custover');
   H.ins('offers', { code: 'OF-CO', date: '2026-12-01', client: 'CD-CO', from_place: 'أ', to_place: 'ب', status: 'تم الاتفاق', approval: 'معتمد' });
   H.ins('operations', { code: 'OP-CO', offer: 'OF-CO', status: 'في الطريق', start_date: '2026-12-02', has_custody: 'نعم', approval: 'معتمد', created_at: H.D.now() });
   H.D.bump && H.D.bump();
-  H.D.insert('custody', { date: '2026-12-02', operation: 'OP-CO', side: 'العميل فقط', amount: 0, notes: 'سجل عهدة للفحص' }, 'test');
+  H.D.db.prepare("INSERT INTO custody(date,operation,side,amount,notes,created_at) VALUES(?,?,?,?,?,?)").run('2026-12-02','OP-CO','العميل فقط',0,'سجل عهدة للفحص',H.D.now());
   const first = CF.recordClientAck('OP-CO', { mode: 'electronic', signer_kind: 'client', signer_name: 'محمد العميل', signer_role: 'العميل', by_user: 'test' });
   N.ok(!!first && !!first.id, 'الإقرار الأول اتسجل', JSON.stringify(first && first.id));
   let err = null;
