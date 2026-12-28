@@ -19242,5 +19242,11 @@ window.I18N_EN={
   "تحفظ العميل على التسليم":"Client objected to the delivery",
   "تم رفع التوكيل":"Power of attorney uploaded",
   "تحفظ":"Objection",
-  "معترض":"Objecting"
+  "معترض":"Objecting",
+  "فيديو الشرح":"Explainer video",
+  "تحديد فيديو الشرح من صلاحية مدير النظام":"Setting the explainer video is an administrator permission",
+  "حدد الخطوة أو مفتاح الفيديو":"Choose the step or the video key",
+  "خطوة غير موجودة":"Step not found",
+  "رابط الفيديو لازم يبدأ بـ https:// أو /":"The video link must start with https:// or /",
+  "رابط الفيديو طويل":"The video link is too long"
 };

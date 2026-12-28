@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93828,
+   "ui": 93834,
    "enum": 1
   },
   "counts": {
-   "total": 19430,
+   "total": 19436,
    "error": 2084,
-   "ui": 17062,
+   "ui": 17068,
    "enum": 148
   }
  },
@@ -97341,6 +97341,36 @@
   "ui.93827": {
    "ar": "معترض",
    "en": "Objecting",
+   "src": "ui"
+  },
+  "ui.93828": {
+   "ar": "فيديو الشرح",
+   "en": "Explainer video",
+   "src": "ui"
+  },
+  "ui.93829": {
+   "ar": "تحديد فيديو الشرح من صلاحية مدير النظام",
+   "en": "Setting the explainer video is an administrator permission",
+   "src": "ui"
+  },
+  "ui.93830": {
+   "ar": "حدد الخطوة أو مفتاح الفيديو",
+   "en": "Choose the step or the video key",
+   "src": "ui"
+  },
+  "ui.93831": {
+   "ar": "خطوة غير موجودة",
+   "en": "Step not found",
+   "src": "ui"
+  },
+  "ui.93832": {
+   "ar": "رابط الفيديو لازم يبدأ بـ https:// أو /",
+   "en": "The video link must start with https:// or /",
+   "src": "ui"
+  },
+  "ui.93833": {
+   "ar": "رابط الفيديو طويل",
+   "en": "The video link is too long",
    "src": "ui"
   }
  }

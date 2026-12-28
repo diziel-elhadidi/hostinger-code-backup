@@ -398,11 +398,13 @@ function doneMap(u, role) {
 function closedBefore(u, role, tourId) {
   try { return !!D.db.prepare("SELECT 1 FROM guide_events WHERE user_id=? AND role=? AND event IN ('tour_closed','tour_skipped','tour_completed') AND step_id LIKE ? LIMIT 1").get(u.id, role, tourId + '#%'); } catch (e) { return false; }
 }
+function videoForTour(stepKey) { try { return require('./guide').videoFor('tour:' + stepKey); } catch (e) { return null; } }
 function payload(u, role, t) {
   const done = doneMap(u, role);
   const steps = t.tour.steps.map((s, i) => ({
     id: t.id + '#' + i, ord: i + 1, title: s.title, body: s.body,
     route: s.route || null, target: s.target || null, advance: s.advance || null,
+    video: videoForTour(t.id + '#' + i),   // GUIDE-VIDEO (بند 14): فيديو الشرح للخطوة، لو محدد في الإعدادات
     done: !!done[t.id + '#' + i]
   }));
   const doneCount = steps.filter(s => s.done).length;
@@ -440,7 +442,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad }) {
 
   if (method === 'POST' && p[1] === 'event') {
     const b = await readBody(req);
-    const ALLOWED = ['tour_started', 'tour_step_viewed', 'tour_step_done', 'tour_closed', 'tour_completed', 'tour_skipped'];
+    const ALLOWED = ['tour_started', 'tour_step_viewed', 'tour_step_done', 'tour_closed', 'tour_completed', 'tour_skipped', 'video_played'];   // video_played: مشاهدة فيديو الشرح (بند 14)
     if (!ALLOWED.includes(b.event)) throw bad('حدث الجولة غير صحيح');
     const t = resolve(b.tour, role);
     if (!t) throw bad('هذه الجولة غير موجودة');
