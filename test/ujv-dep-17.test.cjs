@@ -46,5 +46,23 @@ const H = require('./_evharness').boot('ujv-dep17b');
   const rej = await H.call('POST', '/api/portal/requests/OF-17C/offers/SQ-17C', { cookie: ck, body: { ok: false, note: 'غالي' } });
   const q3 = H.db.prepare('SELECT status, decision_note FROM supplier_quotes WHERE code=?').get('SQ-17C');
   N.ok(rej.status === 200 && q3 && String(q3.status) !== 'تم الرد' && /غالي/.test(String(q3.decision_note || '')), 'رفض العميل بيقفل العرض بسبب مكتوب', { s: rej.status, q: q3 });
+
+  // مسار الموظف: قبول العرض بعد تأكيد السعر لكن قبل موافقة مدير الحساب على سعر العميل
+  H.ins('offers', { code: 'OF-17D', client: CL, client_name: 'عميل اختيار', status: 'مرسل للعميل', market: 'نعم', approval: 'معتمد', date: '2026-12-22', from_place: 'القاهرة', to_place: 'أسيوط', tons: 10, price: 1500, trucks_needed: 1, pay_terms: 'cash', quote_commission: 0, is_test: 0 });
+  H.ins('supplier_quotes', { code: 'SQ-17D', offer: 'OF-17D', supplier: SP, price: 1500, basis: 'للنقلة', status: 'تم الرد', trucks: 1, take: 1 });
+  H.ins('operations', { code: 'OP-17D', offer: 'OF-17D', supplier: SP, supplier_snap: SP, status: 'جديد', calc: 'مقطوع', qty: 1, is_test: 0 });
+  H.db.prepare("UPDATE offers SET price_confirmed_at='2026-12-22T10:00:00Z', price_confirmed_by='عميل' WHERE code='OF-17D'").run();
+  if (H.D.bump) H.D.bump();
+  const staff = H.user('st_17d', 'admin');
+  const sck = H.sess(staff);
+  const qBefore = JSON.stringify(H.db.prepare('SELECT * FROM supplier_quotes WHERE code=?').get('SQ-17D'));
+  const oBefore = JSON.stringify(H.db.prepare('SELECT * FROM operations WHERE code=?').get('OP-17D'));
+  await H.call('POST', '/api/offers/OF-17D/accept', { cookie: sck, body: { action: 'claim' } });
+  const st = await H.call('POST', '/api/offers/OF-17D/accept', { cookie: sck, body: { action: 'accept' } });
+  const qAfter = JSON.stringify(H.db.prepare('SELECT * FROM supplier_quotes WHERE code=?').get('SQ-17D'));
+  const oAfter = JSON.stringify(H.db.prepare('SELECT * FROM operations WHERE code=?').get('OP-17D'));
+  N.ok(st.status === 400 && /ماوافقش عليه مدير الحساب/.test(String(st.body)), 'قبول الموظف من غير موافقة سعر العميل ⇒ ٤٠٠', st.status + ' ' + String(st.body).slice(0, 140));
+  N.ok(qAfter === qBefore, 'صفر كتابة على supplier_quotes في مسار الموظف', { قبل: qBefore.slice(0, 160), بعد: qAfter.slice(0, 160) });
+  N.ok(oAfter === oBefore, 'صفر كتابة على operations في مسار الموظف', { قبل: oBefore.slice(0, 160), بعد: oAfter.slice(0, 160) });
   H.done();
 })();
