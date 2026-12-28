@@ -168,7 +168,14 @@ function buildPrice(input, ctx) {
   // (٨) الضرائب — نسبة
   const vatPctR = resolveComponent('vat_rate', c, i.vat_rate, (() => { try { return +((D.getSettings() || {}).vat_rate ?? 0.14); } catch (e) { return 0.14; } })());
 
-  const beforeAdmin = +(supplier + roadR.value + detR.value + exR.value + clientBorne + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
+  // ٢٨ ديسمبر (أمر main): النولون المتفق عليه مقدّس — لو النقلة عليها c_rate × الكمية، سعر العميل = النولون + الإضافات اللي عليه،
+  // ومفيش إعادة بناء ولا عمولة مضافة (الهامش جوّه النولون). من غير نولون ⇒ بناء من سعر المورد + العمولة.
+  const _qtyN = num(i.qty);
+  const _crN = num(i.client_rate);
+  const agreedClient = (_crN != null && _qtyN != null && _crN > 0 && _qtyN > 0) ? +(_crN * _qtyN).toFixed(2) : null;
+  const beforeAdmin = (agreedClient != null)
+    ? +(agreedClient + roadR.value + detR.value + exR.value + clientBorne + (insMode === 'line' ? insurance : 0)).toFixed(2)
+    : +(supplier + roadR.value + detR.value + exR.value + clientBorne + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
   const admin = +(beforeAdmin * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
@@ -211,6 +218,7 @@ function buildPrice(input, ctx) {
     components,
     supplier_price: +supplier.toFixed(2),
     commission, commission_pct: +commPctR.value, commission_base: 'supplier_price',
+    client_price_source: agreedClient != null ? "agreed_rate" : "supplier_plus_commission", agreed_client: agreedClient,
     client_price: beforeAdmin,          // سعر العميل قبل الإداري (نفس معنى client_price في compute)
     admin, invoice_before_vat: invoiceBeforeVat, vat, total,
     owner_share: ownerShare, owner_take: ownerTake, dizel_and_agent: dizelAndAgent,
@@ -231,6 +239,8 @@ function fromOperation(o, ctx) {
   try { const rv = require('./tripsplit').resolve(op.code); adminPct = (+rv.pct.admin_fee_pct || 0); } catch (e) { adminPct = null; }
   return buildPrice({
     supplier_price: op.supplier_price != null ? +op.supplier_price : null,
+    client_rate: op.client_rate != null ? +op.client_rate : (op.c_rate != null ? +op.c_rate : null),
+    qty: op.qty != null ? +op.qty : (op.tons != null ? +op.tons : (op.qty_plan != null ? +op.qty_plan : null)),
     road: op.c_road != null ? +op.c_road : null,
     extras: (op.c_overnight != null || op.c_div != null) ? +((+op.c_overnight || 0) + (+op.c_div || 0)).toFixed(2) : null,
     detention: op.c_det != null ? +op.c_det : null,
