@@ -18631,5 +18631,8 @@ window.I18N_EN={
   "خطوة «":"Step «",
   "تعذّر حفظ الخطوة:":"The step could not be saved:",
   "فاضل خطوة:":"One step left:",
-  "تعذّر تسجيل إقرار التأمين على الطلب:":"The insurance declaration could not be recorded on the request:"
+  "تعذّر تسجيل إقرار التأمين على الطلب:":"The insurance declaration could not be recorded on the request:",
+  "تصنيف الطرف «":"Party class «",
+  "نصيب العربية من النسبة الافتراضية (":"Truck share from the default percentage (",
+  "نصيب ديزل ":"Diesel share "
 };
