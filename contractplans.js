@@ -22,6 +22,7 @@ const UNITS = ['نقلة', 'طن'];
 const DEFAULT_METHODS = ['نقدي', 'تحويل بنكي', 'إنستاباي', 'محفظة إلكترونية', 'فودافون كاش', 'شيك', 'مقاصة'];
 const TOL = 0.5;          // تسامح مقارنة المبالغ (جنيه) والكميات
 
+const crypto = require('node:crypto');
 const r2 = (x) => Math.round((Number(x || 0) + Number.EPSILON) * 100) / 100;
 const txt = (v) => String(v == null ? '' : v).trim();
 const isoDay = (d) => String(d || '').slice(0, 10);
@@ -114,6 +115,44 @@ function create(opts) {
     )`);
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_cpv_plan ON contract_plan_versions(plan_id, version)');
 
+    // تقديمات الوكلاء والموردين على الخطة (تعريف محمد الموسّع ٢٠٢٦-١٢-٢٨)
+    //   جولة (round) لكل تقديم: التعديل بيبقى جولة جديدة، والقديم بيفضل في التاريخ.
+    db.exec(`CREATE TABLE IF NOT EXISTS contract_plan_bids (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL,
+      party_code TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      price REAL NOT NULL, price_unit TEXT, cur TEXT NOT NULL DEFAULT 'EGP',
+      trucks INTEGER, available_from TEXT, note TEXT,
+      status TEXT NOT NULL DEFAULT 'مقدّم',
+      round INTEGER NOT NULL DEFAULT 1,
+      at TEXT NOT NULL, by TEXT,
+      decided_at TEXT, decided_by TEXT, decision_note TEXT
+    )`);
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_cpb ON contract_plan_bids(plan_id, party_code, round)');
+    db.exec('CREATE INDEX IF NOT EXISTS ix_cpb_plan ON contract_plan_bids(plan_id, status)');
+
+    // تعاقدات بتتفتح على الخطة — لقطة + بصمة زي contractsign.js
+    db.exec(`CREATE TABLE IF NOT EXISTS contract_plan_contracts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL,
+      party_code TEXT NOT NULL,
+      kind TEXT,
+      scope_qty REAL, scope_unit TEXT,
+      price REAL, price_unit TEXT, cur TEXT NOT NULL DEFAULT 'EGP',
+      status TEXT NOT NULL DEFAULT 'مسودة',
+      snapshot TEXT, hash TEXT,
+      sent_at TEXT, signed_at TEXT, signed_by TEXT, sign_ip TEXT,
+      at TEXT NOT NULL, by TEXT
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS ix_cpc_plan ON contract_plan_contracts(plan_id, status)');
+
+    // تاريخ النقلة على الطلب المتولد — الطاقة بتتحسب عليه، مش على وقت التوليد
+    try {
+      const oc = new Set(db.prepare("SELECT name FROM pragma_table_info('contract_plan_orders')").all().map((r) => r.name));
+      if (!oc.has('trip_date')) db.exec('ALTER TABLE contract_plan_orders ADD COLUMN trip_date TEXT');
+    } catch (e) { /* الجدول لسه ما اتعملش */ }
+
     // الأعمدة اللي اتضافت بعد أول نسخة من الجدول: CREATE TABLE IF NOT EXISTS مبيكملش
     // جدول موجود، فأي عمود جديد على نسخة قديمة بيتضاف بـALTER (نفس درس UJ-PLAN-20).
     const want = [
@@ -124,6 +163,8 @@ function create(opts) {
       ['paused', 'INTEGER NOT NULL DEFAULT 0'], ['pause_reason', 'TEXT'], ['paused_at', 'TEXT'],
       ['approved_by', 'TEXT'], ['approved_at', 'TEXT'], ['started_at', 'TEXT'], ['notes', 'TEXT'],
       ['pending_approval', 'TEXT'],
+      ['entity_kind', 'TEXT'], ['entity_name', 'TEXT'], ['entity_ref', 'TEXT'], ['entity_profile', 'TEXT'],
+      ['capacity_qty', 'REAL'], ['capacity_unit', 'TEXT'], ['capacity_per', 'TEXT'], ['capacity_action', 'TEXT'],
     ];
     try {
       const have = new Set(db.prepare("SELECT name FROM pragma_table_info('contract_plans')").all().map((r) => r.name));
@@ -235,6 +276,8 @@ function create(opts) {
     v.total_value = r2(Number(r.total_qty) * Number(r.agreed_price));
     v.paused = !!r.paused;
     v.pending_approval = pendingOf(r);
+    v.entity = { kind: r.entity_kind || null, name: r.entity_name || null, ref: r.entity_ref || null, profile: parseJSON(r.entity_profile) };
+    v.capacity = { qty: r.capacity_qty == null ? null : r2(r.capacity_qty), unit: r.capacity_unit || null, per: r.capacity_per || null, action: r.capacity_action || null };
     v.version = Number(r.version) || 1;
     v.schedule = scheduleOf(r.id);
     v.paid_total = r2(v.schedule.reduce((s, x) => s + x.paid, 0));
@@ -282,14 +325,22 @@ function create(opts) {
     const contractor = contractorOf(b.contractor);
     if (contractor && contractor === pcode) throw fail(400, 'العميل نفسه ماينفعش يكون المقاول');
 
+    // قرار محمد ٢٨ ديسمبر: حصر الكيان إجباري للخطط الجديدة بس — الخطة القديمة
+    // اللي من غير كيان مااتقفلتش ومااتوقفتش عن الاعتماد (الفحص هنا في الإنشاء بس).
+    const entityIn = b.entity || { kind: b.entity_kind, name: b.entity_name, ref: b.entity_ref, profile: b.entity_profile };
+    let entity = null;
+    if (flagDefaultOn('plan_entity_required') || (entityIn && (entityIn.kind || entityIn.name))) entity = normEntity(entityIn, null);
+
     const at = now();
     const info = db.prepare(`INSERT INTO contract_plans
       (party_code,name,contractor,from_place,to_place,cargo,truck_type,total_qty,qty_unit,agreed_price,price_unit,cur,
-       start_date,end_date,status,version,paused,notes,created_by,created_at,updated_at)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?)`)
+       start_date,end_date,status,version,paused,notes,created_by,created_at,updated_at,
+       entity_kind,entity_name,entity_ref,entity_profile)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?,?,?,?,?,?,?)`)
       .run(pcode, txt(b.name) || null, contractor, from, to, txt(b.cargo) || null, truck,
         r2(qty), unit, r2(price), priceUnit, cur, start || null, end || null,
-        STATUS.DRAFT, 1, txt(b.notes) || null, by || null, at, at);
+        STATUS.DRAFT, 1, txt(b.notes) || null, by || null, at, at,
+        entity ? entity.kind : null, entity ? entity.name : null, entity ? entity.ref : null, entity ? entity.profileRaw : null);
     const id = Number(info.lastInsertRowid);
     const totalValue = r2(r2(qty) * r2(price));
     normSchedule(id, b.schedule, totalValue, at);
@@ -431,8 +482,8 @@ function create(opts) {
       let code;
       if (insertOffer) code = insertOffer(row, by);
       else { const D = require('./db'); code = D.insert('offers', row, by); }
-      db.prepare('INSERT INTO contract_plan_orders (plan_id,version,offer,qty,qty_unit,price,cur,state,at,by) VALUES (?,?,?,?,?,?,?,?,?,?)')
-        .run(r.id, Number(r.version) || 1, String(code), each, unit, price, r.cur || 'EGP', ORDER_STATES.NEW, at, by || null);
+      db.prepare('INSERT INTO contract_plan_orders (plan_id,version,offer,qty,qty_unit,price,cur,state,at,by,trip_date) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+        .run(r.id, Number(r.version) || 1, String(code), each, unit, price, r.cur || 'EGP', ORDER_STATES.NEW, at, by || null, tripDay);
       orders.push({ offer: String(code), qty: each, qty_unit: unit, price });
     }
     audit(by || null, 'contract_plan_generate', 'contract_plans', String(r.id), { orders: orders.length, qty: total, unit, price });
@@ -574,6 +625,8 @@ function create(opts) {
         from_place: r.from_place, to_place: r.to_place, cargo: r.cargo, truck_type: r.truck_type,
         total_qty: r2(r.total_qty), qty_unit: r.qty_unit, agreed_price: r2(r.agreed_price), price_unit: r.price_unit, cur: r.cur,
         start_date: r.start_date, end_date: r.end_date, status: r.status, version: Number(r.version) || 1, notes: r.notes,
+        entity_kind: r.entity_kind || null, entity_name: r.entity_name || null, entity_ref: r.entity_ref || null, entity_profile: parseJSON(r.entity_profile),
+        capacity_qty: r.capacity_qty == null ? null : r2(r.capacity_qty), capacity_unit: r.capacity_unit || null, capacity_per: r.capacity_per || null, capacity_action: r.capacity_action || null,
       },
       schedule: scheduleOf(r.id),
       orders: ordersOf(r.id),
@@ -687,6 +740,238 @@ function create(opts) {
     return view(rowOf(party, r.id));
   }
 
+  // ==========================================================================
+  // تعريف محمد الموسّع للخطة (٢٠٢٦-١٢-٢٨): حصر الكيان · طاقة التشغيل ·
+  // تقديمات الوكلاء والموردين · تعاقدات على الخطة.
+  // قرارات محمد: الطاقة نقلة/يوم والتعدي رفض · قبول التقديم للستاف ·
+  // العقد بيتفتح تلقائي عند القبول · الكيان إجباري للخطط الجديدة بس.
+  // ==========================================================================
+  const ENTITY_KINDS = ['مصنع', 'مزرعة', 'غير ذلك'];
+  const BID_KINDS = ['وكيل', 'مورد'];
+  const BID = { NEW: 'مقدّم', ACCEPTED: 'مقبول', REJECTED: 'مرفوض', WITHDRAWN: 'مسحوب' };
+  const CON = { DRAFT: 'مسودة', SENT: 'مرسل', SIGNED: 'موقّع', CANCELLED: 'ملغي' };
+
+  const parseJSON = (v) => { try { return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+  // مفتاح سلوك: مقفول افتراضيًا إلا لو الإعداد قال غير كده
+  function flagOn(key) {
+    const S = settingsOf() || {};
+    const v = S[key];
+    if (v === undefined || v === null || v === '') return false;
+    if (v === false || v === 0) return false;
+    const t = String(v).trim().toLowerCase();
+    return !(t === '0' || t === 'off' || t === 'false' || t === 'لا' || t === 'مقفول');
+  }
+  // مفتاح شغال افتراضيًا (بيتقفل بإعداد صريح)
+  function flagDefaultOn(key) {
+    const S = settingsOf() || {};
+    const v = S[key];
+    if (v === undefined || v === null || v === '') return true;
+    if (v === false || v === 0) return false;
+    const t = String(v).trim().toLowerCase();
+    return !(t === '0' || t === 'off' || t === 'false' || t === 'لا' || t === 'مقفول');
+  }
+  function planById(id) {
+    const r = db.prepare('SELECT * FROM contract_plans WHERE id=?').get(Number(id) || 0);
+    if (!r) throw fail(404, 'الخطة غير موجودة');
+    return r;
+  }
+  function partyOf(code) {
+    const c = txt(code);
+    if (!c) throw fail(400, 'كود الطرف مطلوب');
+    const r = db.prepare('SELECT code, type, name_ar, active FROM parties WHERE code=?').get(c);
+    if (!r) throw fail(404, 'الطرف «' + c + '» مش موجود');
+    return r;
+  }
+
+  // ---------- ٤) حصر الكيان ----------
+  function normEntity(input, base) {
+    const b = input || {};
+    const kind = txt(b.kind) || txt(base && base.kind);
+    if (!kind) throw fail(400, 'نوع الكيان مطلوب (مصنع · مزرعة · غير ذلك)');
+    if (!ENTITY_KINDS.includes(kind)) throw fail(400, 'نوع الكيان «' + kind + '» مش معروف (' + ENTITY_KINDS.join(' · ') + ')');
+    let profile = base ? base.profileRaw : null;
+    if (b.profile !== undefined) {
+      if (b.profile === null) profile = null;
+      else {
+        if (typeof b.profile !== 'object' || Array.isArray(b.profile)) throw fail(400, 'وصف الكيان لازم يكون كائن (مفتاح/قيمة)');
+        profile = JSON.stringify(b.profile);
+      }
+    }
+    return {
+      kind,
+      name: b.name !== undefined ? (txt(b.name) || null) : (base ? base.name : null),
+      ref: b.ref !== undefined ? (txt(b.ref) || null) : (base ? base.ref : null),
+      profileRaw: profile,
+    };
+  }
+
+  function setEntity(party, id, input, by) {
+    const r = rowOrThrow(party, id);
+    const e = normEntity(input, { kind: r.entity_kind || null, name: r.entity_name || null, ref: r.entity_ref || null, profileRaw: r.entity_profile });
+    const at = now();
+    const before = { kind: r.entity_kind || null, name: r.entity_name || null, ref: r.entity_ref || null, profile: parseJSON(r.entity_profile) };
+    const changed = String(before.kind) !== String(e.kind) || String(before.name) !== String(e.name) || String(before.ref) !== String(e.ref) || String(r.entity_profile || '') !== String(e.profileRaw || '');
+    if (!changed) throw fail(400, 'مفيش أي تغيير في بيانات الكيان');
+    // تعديل بعد الاعتماد = إصدار جديد بلقطة (الكيان مش من حقول الاعتماد الجوهري)
+    const curVersion = Number(r.version) || 1;
+    if (r.approved_at) {
+      db.prepare('INSERT INTO contract_plan_versions (plan_id,version,snapshot,reason,at,by) VALUES (?,?,?,?,?,?)')
+        .run(r.id, curVersion, snapshotOf(r), 'تعديل بيانات الكيان بعد الاعتماد', at, by || null);
+    }
+    const nextVersion = r.approved_at ? curVersion + 1 : curVersion;
+    db.prepare('UPDATE contract_plans SET entity_kind=?, entity_name=?, entity_ref=?, entity_profile=?, version=?, updated_at=? WHERE id=? AND party_code=?')
+      .run(e.kind, e.name, e.ref, e.profileRaw, nextVersion, at, r.id, String(party));
+    audit(by || null, 'contract_plan_entity', 'contract_plans', String(r.id), { before, after: { kind: e.kind, name: e.name, ref: e.ref, profile: parseJSON(e.profileRaw) }, version: nextVersion });
+    return view(rowOf(party, r.id));
+  }
+
+  // ---------- ١) طاقة التشغيل: نقلة/يوم، والتعدي رفض ----------
+  function capacityAction(r) {
+    const a = txt(r && r.capacity_action);
+    return a === 'تحذير' ? 'تحذير' : 'رفض';
+  }
+  function capacityOf(plan, day) {
+    const r = typeof plan === 'object' && plan ? plan : planById(plan);
+    const limit = r.capacity_qty == null ? null : r2(r.capacity_qty);
+    const unit = txt(r.capacity_unit) || 'نقلة';
+    const per = txt(r.capacity_per) || 'يوم';
+    const d = isoDay(day || now());
+    if (!isDay(d)) throw fail(400, 'اليوم مش سليم');
+    let from = d, to = d;
+    if (per === 'أسبوع') {
+      const dt = new Date(d + 'T00:00:00Z');
+      const wd = (dt.getUTCDay() + 6) % 7;              // الاثنين = ٠
+      const st = new Date(dt.getTime() - wd * 86400000);
+      const en = new Date(st.getTime() + 6 * 86400000);
+      from = st.toISOString().slice(0, 10);
+      to = en.toISOString().slice(0, 10);
+    }
+    const rows = db.prepare("SELECT qty, trip_date, at FROM contract_plan_orders WHERE plan_id=? AND state IN ('متولد','منفذ')").all(r.id)
+      .map((x) => ({ qty: Number(x.qty || 0), day: isoDay(x.trip_date) || isoDay(x.at) }))
+      .filter((x) => x.day >= from && x.day <= to);
+    const used = unit === 'طن' ? r2(rows.reduce((a, x) => a + x.qty, 0)) : rows.length;
+    const remaining = limit == null ? null : r2(limit - used);
+    return { plan: r.id, unit, per, from, to, limit, used, remaining, over: limit != null && used > limit + 0.001, orders: rows.length, action: capacityAction(r) };
+  }
+
+  // ---------- ٢) تقديمات الوكلاء والموردين ----------
+  function bidsOpen(r) {
+    if (!flagDefaultOn('plan_bids_gate')) return true;   // مقفول = التقديم مفتوح
+    return r.status === STATUS.ACTIVE && !Number(r.paused);
+  }
+  function bidsOf(planId) {
+    return db.prepare('SELECT * FROM contract_plan_bids WHERE plan_id=? ORDER BY id').all(Number(planId) || 0)
+      .map((x) => ({ id: x.id, plan_id: x.plan_id, party_code: x.party_code, kind: x.kind, price: r2(x.price), price_unit: x.price_unit, cur: x.cur,
+        trucks: x.trucks == null ? null : Number(x.trucks), available_from: x.available_from, note: x.note, status: x.status, round: Number(x.round) || 1,
+        at: x.at, by: x.by, decided_at: x.decided_at, decided_by: x.decided_by, decision_note: x.decision_note }));
+  }
+  function addBid(party, planId, input, by) {
+    const r = planById(planId);
+    const p = partyOf(party);
+    if (Number(p.active) === 0) throw fail(409, 'الطرف «' + p.code + '» موقوف — مش بيقدّم');
+    const b = input || {};
+    const kind = txt(b.kind);
+    if (!BID_KINDS.includes(kind)) throw fail(400, 'نوع المقدّم لازم يكون وكيل أو مورد');
+    const price = Number(b.price);
+    if (!(price > 0)) throw fail(400, 'سعر التقديم لازم يكون أكبر من صفر');
+    const trucks = b.trucks == null || b.trucks === '' ? null : Math.trunc(Number(b.trucks));
+    if (trucks != null && !(trucks > 0)) throw fail(400, 'عدد العربيات لازم يكون أكبر من صفر');
+    const from = b.available_from ? isoDay(b.available_from) : null;
+    if (from && !isDay(from)) throw fail(400, 'تاريخ الإتاحة مش سليم');
+    if (!bidsOpen(r)) throw fail(409, 'الخطة «' + r.status + '»' + (Number(r.paused) ? ' وموقوفة' : '') + ' — التقديم على الخطة وهي شغالة بس');
+    const open = db.prepare("SELECT * FROM contract_plan_bids WHERE plan_id=? AND party_code=? AND status='مقدّم'").get(r.id, p.code);
+    if (open) throw fail(409, 'عندك تقديم مفتوح على الخطة دي (جولة ' + open.round + ') — اسحبه الأول قبل ما تقدّم تاني');
+    const round = (db.prepare('SELECT MAX(round) AS m FROM contract_plan_bids WHERE plan_id=? AND party_code=?').get(r.id, p.code).m || 0) + 1;
+    const at = now();
+    const info = db.prepare(`INSERT INTO contract_plan_bids (plan_id,party_code,kind,price,price_unit,cur,trucks,available_from,note,status,round,at,by)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(r.id, p.code, kind, r2(price), txt(b.price_unit) || null, txt(b.cur) || 'EGP', trucks, from, txt(b.note) || null, BID.NEW, round, at, by || p.code);
+    audit(by || null, 'contract_plan_bid', 'contract_plans', String(r.id), { party: p.code, kind, price: r2(price), round });
+    return bidsOf(r.id).find((x) => x.id === Number(info.lastInsertRowid));
+  }
+  function withdrawBid(party, planId, bidId, by) {
+    const r = planById(planId);
+    const bid = db.prepare('SELECT * FROM contract_plan_bids WHERE id=? AND plan_id=?').get(Number(bidId) || 0, r.id);
+    if (!bid) throw fail(404, 'التقديم غير موجود');
+    if (String(bid.party_code) !== txt(party)) throw fail(403, 'ده تقديم طرف تاني');
+    if (bid.status !== BID.NEW) throw fail(409, 'التقديم «' + bid.status + '» — السحب على المقدّم بس');
+    db.prepare('UPDATE contract_plan_bids SET status=?, decided_at=?, decided_by=? WHERE id=? AND status=?').run(BID.WITHDRAWN, now(), by || null, bid.id, BID.NEW);
+    audit(by || null, 'contract_plan_bid_withdraw', 'contract_plans', String(r.id), { bid: bid.id, party: bid.party_code, round: bid.round });
+    return bidsOf(r.id).find((x) => x.id === bid.id);
+  }
+  // القرار للستاف (ديزل). القبول بيفتح عقد مسودة جاهز للإرسال على نفس الطرف.
+  function decideBid(planId, bidId, action, note, by) {
+    const r = planById(planId);
+    const bid = db.prepare('SELECT * FROM contract_plan_bids WHERE id=? AND plan_id=?').get(Number(bidId) || 0, r.id);
+    if (!bid) throw fail(404, 'التقديم غير موجود');
+    const st = txt(action) === 'accept' ? BID.ACCEPTED : txt(action) === 'reject' ? BID.REJECTED : null;
+    if (!st) throw fail(400, 'القرار لازم يكون accept أو reject');
+    if (bid.status !== BID.NEW) throw fail(409, 'التقديم «' + bid.status + '» — القرار على المقدّم بس');
+    db.prepare('UPDATE contract_plan_bids SET status=?, decided_at=?, decided_by=?, decision_note=? WHERE id=? AND status=?')
+      .run(st, now(), by || null, txt(note) || null, bid.id, BID.NEW);
+    audit(by || null, 'contract_plan_bid_' + txt(action), 'contract_plans', String(r.id), { bid: bid.id, party: bid.party_code, round: bid.round });
+    let contract = null;
+    if (st === BID.ACCEPTED && flagDefaultOn('plan_contract_on_accept')) {
+      contract = openContract(r.id, { party_code: bid.party_code, kind: bid.kind, scope_qty: bid.trucks, scope_unit: 'عربية', price: bid.price, price_unit: bid.price_unit, cur: bid.cur }, by);
+    }
+    return { bid: bidsOf(r.id).find((x) => x.id === bid.id), contract };
+  }
+
+  // ---------- ٣) تعاقدات بتتفتح على الخطة ----------
+  function contractSnapshot(r, b) {
+    return JSON.stringify({
+      plan: { id: r.id, version: Number(r.version) || 1, party_code: r.party_code, from_place: r.from_place, to_place: r.to_place, cargo: r.cargo,
+        truck_type: r.truck_type, total_qty: r2(r.total_qty), qty_unit: r.qty_unit, agreed_price: r2(r.agreed_price), cur: r.cur,
+        start_date: r.start_date, end_date: r.end_date },
+      contract: { party_code: txt(b.party_code), kind: txt(b.kind), scope_qty: b.scope_qty == null ? null : r2(Number(b.scope_qty)),
+        scope_unit: txt(b.scope_unit) || r.qty_unit, price: b.price == null ? null : r2(Number(b.price)), price_unit: txt(b.price_unit) || null, cur: txt(b.cur) || r.cur || 'EGP' },
+    });
+  }
+  const hashOf = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
+  function contractsOf(planId) {
+    return db.prepare('SELECT * FROM contract_plan_contracts WHERE plan_id=? ORDER BY id').all(Number(planId) || 0)
+      .map((x) => ({ id: x.id, plan_id: x.plan_id, party_code: x.party_code, kind: x.kind, scope_qty: x.scope_qty == null ? null : r2(x.scope_qty), scope_unit: x.scope_unit,
+        price: x.price == null ? null : r2(x.price), price_unit: x.price_unit, cur: x.cur, status: x.status, hash: x.hash,
+        at: x.at, by: x.by, sent_at: x.sent_at, signed_at: x.signed_at, signed_by: x.signed_by }));
+  }
+  function openContract(planId, input, by) {
+    const r = planById(planId);
+    if (flagDefaultOn('plan_contracts_gate') && r.status !== STATUS.ACTIVE) throw fail(409, 'الخطة «' + r.status + '» — التعاقد على الخطة الشغالة بس');
+    const b = input || {};
+    const p = partyOf(b.party_code);
+    const snap = contractSnapshot(r, { party_code: p.code, kind: b.kind, scope_qty: b.scope_qty, scope_unit: b.scope_unit, price: b.price, price_unit: b.price_unit, cur: b.cur });
+    const at = now();
+    const info = db.prepare(`INSERT INTO contract_plan_contracts (plan_id,party_code,kind,scope_qty,scope_unit,price,price_unit,cur,status,snapshot,hash,at,by)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)
+      .run(r.id, p.code, txt(b.kind) || null, b.scope_qty == null ? null : r2(Number(b.scope_qty)), txt(b.scope_unit) || r.qty_unit || null,
+        b.price == null ? null : r2(Number(b.price)), txt(b.price_unit) || null, txt(b.cur) || r.cur || 'EGP', CON.DRAFT, snap, hashOf(snap), at, by || null);
+    audit(by || null, 'contract_plan_contract_open', 'contract_plans', String(r.id), { contract: Number(info.lastInsertRowid), party: p.code });
+    return contractsOf(r.id).find((x) => x.id === Number(info.lastInsertRowid));
+  }
+  function sendContract(planId, contractId, by) {
+    const r = planById(planId);
+    const c = db.prepare('SELECT * FROM contract_plan_contracts WHERE id=? AND plan_id=?').get(Number(contractId) || 0, r.id);
+    if (!c) throw fail(404, 'العقد غير موجود');
+    if (c.status !== CON.DRAFT) throw fail(409, 'العقد «' + c.status + '» — الإرسال على المسودة بس');
+    db.prepare('UPDATE contract_plan_contracts SET status=?, sent_at=? WHERE id=? AND status=?').run(CON.SENT, now(), c.id, CON.DRAFT);
+    audit(by || null, 'contract_plan_contract_send', 'contract_plans', String(r.id), { contract: c.id, party: c.party_code });
+    return contractsOf(r.id).find((x) => x.id === c.id);
+  }
+  function signContract(party, planId, contractId, input, by) {
+    const r = planById(planId);
+    const c = db.prepare('SELECT * FROM contract_plan_contracts WHERE id=? AND plan_id=?').get(Number(contractId) || 0, r.id);
+    if (!c) throw fail(404, 'العقد غير موجود');
+    if (String(c.party_code) !== txt(party)) throw fail(403, 'العقد ده على طرف تاني');
+    if (c.status !== CON.SENT) throw fail(409, 'العقد «' + c.status + '» — التوقيع على العقد المرسل بس');
+    // النسخة الثابتة هي المرجع: البصمة الحالية لازم تساوي اللي اتحفظت وقت الإرسال
+    if (hashOf(c.snapshot) !== String(c.hash || '')) throw fail(409, 'العقد اتغيّر — اطلب نسخة جديدة قبل التوقيع');
+    const b = input || {};
+    db.prepare('UPDATE contract_plan_contracts SET status=?, signed_at=?, signed_by=?, sign_ip=? WHERE id=? AND status=?')
+      .run(CON.SIGNED, now(), txt(b.name) || txt(party), txt(b.ip) || null, c.id, CON.SENT);
+    audit(by || null, 'contract_plan_contract_sign', 'contract_plans', String(r.id), { contract: c.id, party: c.party_code, name: txt(b.name) || null });
+    return contractsOf(r.id).find((x) => x.id === c.id);
+  }
+
   // ---------- الراوتات ----------
   // العميل: خططه هو بس. الاعتماد/التوليد/الإيقاف قرارات ديزل — بتيجي من serveStaff.
   function serve(p, method, c) {
@@ -746,6 +1031,9 @@ function create(opts) {
     ensure, lists, methods,
     create: createPlan, view, list, rowOf, scheduleOf,
     approve, approveFields, start, staffOnly, rowOrThrow, pendingOf,
+    setEntity, capacityOf, capacityAction, bidsOf, addBid, withdrawBid, decideBid, bidsOpen,
+    contractsOf, openContract, sendContract, signContract,
+    ENTITY_KINDS, BID_KINDS, BID, CON,
     generate, ordersOf, committedOf, due,
     meter, movedOf, markDelivered,
     pay, paymentsOf, reconcile,
