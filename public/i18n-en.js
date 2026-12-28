@@ -18985,5 +18985,15 @@ window.I18N_EN={
   "تعذر تحميل بنود التطوير: {err}":"Could not load dev items: {err}",
   "تعذر تحميل التطبيقات: {err}":"Could not load the apps: {err}",
   "APK {size} ميجا • {at}":"APK {size} MB • {at}",
-  "الوكيل: {v}":"Agent: {v}"
+  "الوكيل: {v}":"Agent: {v}",
+  "تليفون: {v}":"Phone: {v}",
+  " • بريد: {v}":" • email: {v}",
+  " • المسؤول: {v}":" • contact: {v}",
+  "الإشعار ماحصلش: {err}":"Notification failed: {err}",
+  "تعديل — {code}":"Edit — {code}",
+  "{n} مكان · صفحة {p} من {t}":"{n} places · page {p} of {t}",
+  "تعديل مكان — {code}":"Edit place — {code}",
+  "مستندات {v}":"Documents {v}",
+  "{local} محلي · {remote} ريموت · {eq}":"{local} local · {remote} remote · {eq}",
+  "غير متاح — {why}":"Not available — {why}"
 };
