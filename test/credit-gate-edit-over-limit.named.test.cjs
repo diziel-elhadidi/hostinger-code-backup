@@ -20,8 +20,8 @@ const H = require('./_evharness').boot('named-credit-edit');
   const base = { from_place: 'القاهرة', to_place: 'طنطا', truck_type: 'تريلا', cargo: 'حديد', trucks_needed: 1, tons: 20,
     calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'uninsured', pay_terms: 'آجل بعدد أيام', credit_days: 30,
     deliver_by: '2027-12-30', weigh_tol: 0.003, status: 'جديد', date: '2026-12-20' };
-  const offer = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'CE-1', price: 4900 }), 'test'));
-  const offer0 = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'CE-0', price: 5000 }), 'test'));
+  const offer = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'CE-1', price: 4900, is_test: 0 }), 'test'));
+  const offer0 = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'CE-0', price: 5000, is_test: 0 }), 'test'));
   H.D.bump();
 
   const r = await H.call('PUT', '/api/offers/' + offer, { cookie: ck, body: { price: 5010, price_reason: 'مراجعة سعر' } });
