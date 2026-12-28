@@ -8,8 +8,8 @@
 // اللي اتعمل هنا:
 //   ١) فلتر واحد مشترك (opsfilter.js) بدل ما كل استعلام يكتب الشرط بنفسه وينساه.
 //   ٢) أداة قياس (scripts/ops-filter-audit.js) بتطلّع كل قراءة من غير فلتر.
-//   ٣) خط أساس (test/ops-cancelled-baseline.json) + التيست ده: أي قراءة جديدة
-//      من غير فلتر بتفشّل التيست فورًا، والقديم بيتصلّح تدريجيًا بقرار.
+//   ٣) قايمة إعفاءات بالاسم والسبب (test/ops-cancelled-exemptions.json) + التيست ده: أي قراءة
+//      جديدة من غير فلتر بتفشّل التيست فورًا، وأي إعفاء بايت بيفشّله كمان. (٢٨ ديسمبر: العدّاد اتشال)
 const fs = require('fs');
 const path = require('path');
 const { scan } = require('../scripts/ops-filter-audit');
