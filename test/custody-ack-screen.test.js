@@ -28,6 +28,9 @@ const CF = require('../custodyflow'), CA = require('../custodyack');
   H.ok(r.status === 200, 'CUSTODY-ACK-SCREEN: إقرار العميل اتسجل من بوابة العميل', r.status + ' ' + r.body.slice(0, 240));
 
   const ackRow = H.db.prepare("SELECT * FROM custody_acks WHERE operation='OP-CA' AND party='client'").get();
+  // الوكيل التاني لقي إن driver.js:232 بيقرا operations.custody_client_ack — لازم الإقرار يوصل هناك كمان
+  { const _o = H.db.prepare("SELECT custody_client_ack FROM operations WHERE code='OP-CA'").get() || {};
+    H.ok(!!_o.custody_client_ack, 'CUSTODY-ACK-SCREEN: الإقرار اتكتب كمان في operations.custody_client_ack (اللي بوابة السواق بتقراه)', _o.custody_client_ack); }
   H.ok(!!ackRow, 'CUSTODY-ACK-SCREEN: الإقرار في custody_acks — السجل اللي بوابة التحرك بتقراه');
   const opRow = H.db.prepare("SELECT * FROM operations WHERE code='OP-CA'").get();
   H.ok(!!opRow.custody_client_ack, 'CUSTODY-ACK-SCREEN: ونفس الإقرار في custodyack (custody_client_ack) — السجلين متطابقين');
