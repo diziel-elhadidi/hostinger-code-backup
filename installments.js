@@ -133,6 +133,10 @@ function cfg() {
     lateFeeGrace: num(S.installments_late_fee_grace) ?? 5,
     activateRoles: arr(S.installments_activate_roles, ['admin', 'accountant']),
     cancelRoles: arr(S.installments_cancel_roles, ['admin']),
+    // ٢٨ ديسمبر ٢٠٢٦ (بند INSTALMENTS-PER-ENTITY-FLAG صف ٢٦٤١ — قرار main ٥:٣٨م): مفتاح التقسيط لكل كيان
+    // (عميل · صاحب عربية · وكيل) **مقفول افتراضيًا**. مقفول ⇒ كل التقسيط على العميل زي دلوقتي بالحرف؛
+    // مفتوح ⇒ المفتاح بيتقرأ لكل كيان لوحده. المفتاح ده مش بيغيّر أي قيمة محسوبة.
+    perEntity: S.installments_per_entity === true || S.installments_per_entity === 1 || S.installments_per_entity === '1',
   };
 }
 
