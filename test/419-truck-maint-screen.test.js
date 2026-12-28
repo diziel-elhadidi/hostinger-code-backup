@@ -79,7 +79,7 @@ async function run(role, apiMap) {
   const toasts = [];
   const ctx = {
     S: { meta: { user: { role } }, data: {} },
-    h: el, tr: (x) => x, toast: (m, bad) => toasts.push(String(m)),
+    h: el, tr: (x) => x, trf: (t, v) => { let o = String(t == null ? '' : t); if (v) o = o.replace(/\{(\w+)\}/g, (m, k) => (v[k] == null ? m : String(v[k]))); return o; }, toast: (m, bad) => toasts.push(String(m)),
     fmtNum: (n) => String(Math.round(Number(n) * 100) / 100), dzDmy: (v) => (v ? String(v).slice(0, 10) : '—'),
     encodeURIComponent, JSON, Math, Number, String, Object, Array, Promise, Error, console,
     prompt: () => 'سبب',

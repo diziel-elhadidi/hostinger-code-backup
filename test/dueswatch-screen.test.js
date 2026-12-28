@@ -73,7 +73,7 @@ async function run(user, apiMap) {
   const calls = []; const toasts = [];
   const ctx = {
     S: { meta: { user, entities: { offers: { update: ['sales_mgr'] } } }, data: {} }, data: {},
-    h: el, tr: (x) => x, toast: (m) => toasts.push(String(m)),
+    h: el, tr: (x) => x, trf: (t, v) => { let o = String(t == null ? '' : t); if (v) o = o.replace(/\{(\w+)\}/g, (m, k) => (v[k] == null ? m : String(v[k]))); return o; }, toast: (m) => toasts.push(String(m)),
     fmtNum: (n) => String(Math.round(Number(n) * 100) / 100), moneyC: (v) => String(v),
     dzDmy: (v) => (v ? String(v).slice(0, 10) : '—'), dzBadge: (t) => el('span', {}, t), dzStat: (l, v) => el('div', {}, l + ': ' + v),
     DZ_TONE: { grey: '#eee', green: '#cfc', red: '#fcc', yellow: '#ffc', blue: '#ccf', orange: '#fc9' },

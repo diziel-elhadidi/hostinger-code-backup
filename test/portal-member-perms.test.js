@@ -17,7 +17,7 @@ const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== unde
 const db = D.db;
 for (const c of ['client', 'details', 'due', 'status', 'place', 'roles_required']) { try { db.exec('ALTER TABLE projects ADD COLUMN ' + c + ' TEXT'); } catch (e) {} }
 
-const clCode = D.insert('parties', { name: 'عميل الصلاحيات', type: 'عميل مباشر', phone: '01000000301', approval: 'معتمد' }, 'test');
+const clCode = D.insert('parties', { name: 'عميل الصلاحيات', type: 'عميل مباشر', phone: '01000000301', approval: 'معتمد', is_test: 0 }, 'test');
 const cl = { code: (clCode && clCode.code) || clCode };
 const h = D.hashPw('Pw123456!');
 const mk = (un, perms) => Number(db.prepare('INSERT INTO users(username,name,role,party,salt,hash,active,must_change,perms) VALUES(?,?,?,?,?,?,1,0,?)')
@@ -26,7 +26,7 @@ const owner = mk('mp-owner', { member: false, owner: true, accounts: true });
 const memberTrips = mk('mp-trips', { member: true });
 const memberMoney = mk('mp-money', { member: true, accounts: true });   // حساب عنده صلاحية الفلوس، والمشروع بيسمح بـmoney
 const memberNone = mk('mp-none', { member: true });
-const _pj = D.insert('projects', { name: 'مشروع الصلاحيات', status: 'نشط', client: cl.code, place: 'طنطا' }, 'test');
+const _pj = D.insert('projects', { name: 'مشروع الصلاحيات', status: 'نشط', client: cl.code, place: 'طنطا', is_test: 0 }, 'test');
 const pj = (_pj && _pj.code) || _pj;
 db.prepare('UPDATE projects SET client=? WHERE code=?').run(cl.code, pj);
 const pm = (un, perms) => db.prepare("INSERT INTO project_members(project,username,role,perms,active,created_at) VALUES(?,?,?,?, 'نعم', ?)").run(pj, un, 'حسابات', perms, D.now());
@@ -74,6 +74,11 @@ const call = async (uid, pp) => {
   const st = await call(memberTrips, ['statement']);
   ok(st.out === null || st.code === 403, 'عضو بصلاحية trips بس: مفيش كشف حساب', { code: st.code, out: st.out });
 
-  console.log('\n' + pass + ' ناجح، ' + fail + ' فاشل');
+  // الفلتر شغال: طرف موسوم is_test=1 مش بيظهر في القراءة العادية
+D.insert('parties', { code: 'CL-TESTONLY', name: 'طرف تيست', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: 1 }, 'test');
+D.bump();
+ok(db.prepare("SELECT COUNT(*) c FROM parties WHERE code='CL-TESTONLY'").get().c === 0, 'الفلتر شغال: طرف is_test=1 مش بيظهر في القراءة العادية');
+ok(D.withTest(() => db.prepare("SELECT COUNT(*) c FROM parties WHERE code='CL-TESTONLY'").get().c) === 1, 'والصف موجود فعلًا لما نتوسّع بالقراءة');
+console.log('\n' + pass + ' ناجح، ' + fail + ' فاشل');
   process.exit(fail ? 1 : 0);
 })();

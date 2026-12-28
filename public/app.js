@@ -2346,6 +2346,11 @@ async function pagePayPlan(main, code0) {
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, by, hrs, why,
           h('button', { class: 'btn danger sm', onclick: async () => {
             if (!String(why.value || '').trim()) return toast('اكتب سبب الإلغاء', true);
+            // UI-009 (قرار محمد): الإلغاء بيرجّع عربون — مفيش POST من غير تأكيد صريح،
+            // والتأكيد بيقول النقلة ومين بيلغي وكام ساعة قبل التحميل.
+            const _who = by.value === 'client' ? 'العميل' : 'ديزل';
+            const _ok = await askConfirm(trf('إلغاء النقلة {code}؟ — {who} بيلغي، {h} ساعة قبل التحميل. هيتسجل باسمك.', { code: code, who: _who, h: String(hrs.value || '0') }));
+            if (!_ok) return;
             try {
               const r = await api('payplan/cancel', { method: 'POST', body: { op_code: code, by: by.value, hours_to_load: hrs.value, reason: why.value } });
               toast(trf('اتسجل القرار: {st}', { st: (r.state || '') }));
