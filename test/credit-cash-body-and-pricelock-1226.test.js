@@ -25,13 +25,16 @@ const STAFF = { id: 7, username: 'acc7', role: 'accountant' };
 const run = (u, body, opts) => { try { return { ok: true, r: CG.guard('C-ZERO', u, body, opts) }; } catch (e) { return { ok: false, status: e.status, code: e.code, msg: String(e.message) }; } };
 
 // ===== (١) شرط الدفع من العميل =====
+// اتغيرت بقرار محمد ٢٨ ديسمبر ٢٠٢٦ (رسالة 282564908): كان «حد صفر = منع»، بقى «حد صفر = عربون».
+// الفحصين دول كانوا بيثبتوا قاعدة اتلغت — والقاعدة الجديدة بتتقاس في uj-credit-limit-all-paths.
 {
   const r = run(PORTAL, { pay_terms: 'كاش' }, { value: 5000, where: 'portal.request_submit' });
-  ok(r.ok === false && r.status === 409 && r.code === 'CREDIT_LIMIT', '١أ) عميل حده صفر كتب «كاش» في الجسم ⇒ ٤٠٩ (الجسم مالوش صوت)', r);
+  ok(r.ok === true && r.r && r.r.mustDeposit === true && r.r.code === 'CREDIT_LIMIT_ZERO',
+    '١أ) عميل حده صفر ⇒ الطلب بيتحول عربون مش منع (قرار محمد 282564908) — وجسم العميل لسه مالوش صوت', r);
 }
 {
   const r = run(PORTAL, {}, { value: 5000, where: 'portal.request_submit' });
-  ok(r.ok === false && r.status === 409, '١ب) نفس العميل من غير شرط ⇒ ٤٠٩ (زي الأول — مفيش فرق بين «كتب» و«ماكتبش»)', r);
+  ok(r.ok === true && r.r && r.r.mustDeposit === true, '١ب) نفس العميل من غير شرط في الجسم ⇒ عربون زي الأول (مفيش فرق بين «كتب» و«ماكتبش»)', r);
 }
 {
   const r = run(PORTAL, { pay_terms: 'كاش' }, { value: 5000, where: 'portal.request_submit', payTerms: 'immediate' });

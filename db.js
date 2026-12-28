@@ -856,6 +856,10 @@ function insert(e, obj, user) {
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { require('./persons').linkAfterInsert(e, code, obj); } catch (err) { } }
   // TG-05 (2026-12-22): النداء كان تايه — notifyNewOffer كانت مكتوبة ومصدّرة ومحدش بيناديها، فالطلب الجديد مكانش بيوصل غرفة التحكم على تليجرام
+  // UJ-DISP-13-13 (٢٨ ديسمبر ٢٠٢٦): الإجراء الأوتوماتيكي لكل نوع نزاع — كان الإجراء (playbook) موجود
+  // لكل نوع في disputeguide.js لكن بيتفتح بضغطة من حد؛ الحادث كان بيتسجل ومفيش إجراء بيبدأ.
+  // بقى أي حادث جديد بيبدأ إجراء نوعه لوحده، وبيسجّل مين بدأه (النظام) في التدقيق.
+  if (e === 'incidents') { try { const DG = require('./disputeguide'); DG.start(code, { username: 'system', name: 'النظام' }); } catch (err) { console.error('dispute auto-start:', err && err.message); } }
   if (e === 'offers' && _creditDeposit) { try { audit(user || 'system', 'credit_zero_auto_deposit', 'offers', code, { client: _creditDeposit.client, limit: _creditDeposit.limit, unset: _creditDeposit.unset, advance_pct: _creditDeposit.advance_pct, note: 'حد صفر ⇒ عربون مش رفض' }); } catch (err) {} }
   if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } } try { Promise.resolve(require('./ops/offeralert').notifyNewOffer({ D: module.exports, code, row: Object.assign({}, obj, { code }) })).catch((err) => console.error('offerAlert:', err && err.message)); } catch (err) { console.error('offerAlert:', err && err.message); }
   // قرار محمد 2026-12-13: العميل يوصله إشعار مع كل تغيير في حالة طلبه — أولها «وصل»

@@ -49,7 +49,10 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
     from_lat: 30.04, from_lng: 31.23, to_lat: 27.18, to_lng: 31.18,
     unload_papers: 'أوراق ورقية', pickup_mode: 'فورًا', trip_type: 'نقل محلي', truck_type: 'جامبو',
     cargo_l: 6, cargo_w: 2.4, cargo_h: 2.6,
-    photos: [{ name: 'cargo1.png', data: 'data:image/png;base64,' + PNG }, { name: 'cargo2.png', data: 'data:image/png;base64,' + PNG }]
+    photos: [{ name: 'cargo1.png', data: 'data:image/png;base64,' + PNG }, { name: 'cargo2.png', data: 'data:image/png;base64,' + PNG }],
+    // PAY-TERMS-ACCEPT-AT-ORDER (قرار محمد ٢٨ ديسمبر ٢٠٢٦، 282561682): العميل بيوافق على شروط الدفع لحظة الطلب.
+    // التطبيق بيبعت الحقل ده بعد ما يعرض نص GET /api/portal/pay-terms.
+    pay_terms_accept: true
   };
   r = await call('POST', '/api/portal/requests', T, B); j = J(r);
   const code = j && j.code;
