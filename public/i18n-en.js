@@ -18849,5 +18849,9 @@ window.I18N_EN={
   "المالكون: {v}":"Owners: {v}",
   "السائقون: {v}":"Drivers: {v}",
   "من 5 • {n} تقييم":"out of 5 • {n} ratings",
-  "عندك {n} رحلات مستنية تقييمك":"You have {n} trips waiting for your rating"
+  "عندك {n} رحلات مستنية تقييمك":"You have {n} trips waiting for your rating",
+  "بلا حالة {n}":"No status {n}",
+  "أعمدة متجاهلة: {v}":"Ignored columns: {v}",
+  "السطر الأول عناوين الأعمدة بنفس أسماء الحقول (أو المفتاح). الأعمدة المسموحة: {v}":"The first row is column headers matching field names (or keys). Allowed columns: {v}",
+  "الحد القانوني: {t} طن":"Legal limit: {t} tons"
 };

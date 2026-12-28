@@ -4067,7 +4067,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
       const autoN = (((S.dzTaskStats || {}).groups || {}).auto) || 0;   // 2026-12-19: ٧٧ سجل آلي — عدّاد مستقل مش داخل في الإجمالي
       const gap = grand ? grand - tot : 0;
       return h('div', { class: 'chips' }, [''].concat(vals).map(q => h('button', { class: 'chip' + ((ui.filters.review_state || '') === q ? ' on' : ''), onclick: () => { ui.filters.closure = (q === 'مكتمل بدليل' ? 'done' : q === 'غير مكتمل' ? 'open' : ''); apply(); } }, q || 'كل البنود', h('small', {}, q ? (fc[q] || 0) : tot))),
-        canSeeDiag() && gap > 0 ? h('span', { class: 'badge', style: 'background:#FDE2E2;color:#C0392B' }, 'بلا حالة ' + gap) : null,
+        canSeeDiag() && gap > 0 ? h('span', { class: 'badge', style: 'background:#FDE2E2;color:#C0392B' }, trf('بلا حالة {n}', { n: gap })) : null,
         canSeeDiag() ? h('span', { class: 'muted', style: 'font-size:.8em' }, 'مجموع المجموعة ' + tot + (grand ? (' من ' + grand + (tot === grand ? ' ✓' : ' ✗')) : '') + (autoN ? (' · ' + autoN + ' سجل آلي') : '')) : null); };
     const search = h('input', { type: 'search', placeholder: 'بحث في كل البيانات (السيرفر) — بيدوّر في كل الصفحات', title: 'بحث على السيرفر: بيدوّر في كل البيانات مش في الصفوف المعروضة بس', 'aria-label': 'بحث في كل البيانات', value: ui.search, oninput: (e) => { ui.search = e.target.value; clearTimeout(ui.t); ui.t = setTimeout(() => { apply(); const s = $('input[type=search]'); if (s) { const pos = e.target.selectionStart; s.focus(); s.setSelectionRange(pos, pos); } }, 300); } });
     main.replaceChildren(
@@ -4104,7 +4104,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
           h('tbody', {}, rep.preview.map(r => h('tr', {}, prevKeys.map(k => h('td', {}, r[k] ?? ''))))))) : null;
         out.replaceChildren(
           h('p', {}, `سيتم استيراد ${rep.created} صف صالح.`),
-          rep.unknown && rep.unknown.length ? h('p', { class: 'muted' }, 'أعمدة متجاهلة: ' + rep.unknown.join('، ')) : null,
+          rep.unknown && rep.unknown.length ? h('p', { class: 'muted' }, trf('أعمدة متجاهلة: {v}', { v: rep.unknown.join('، ') })) : null,
           prevTbl,
           rep.errors.length ? h('div', {}, h('p', { class: 'err' }, `أخطاء (${rep.errors.length}) — لن يتم الاستيراد قبل إصلاحها:`), h('ul', {}, rep.errors.slice(0, 30).map(e => h('li', {}, `صف ${e.row}: ${e.msg}`))))
             : h('button', { class: 'btn gold', onclick: async () => { try { const r2 = await api(key + '/import', { method: 'POST', body: reqBody }); toast(`تم استيراد ${r2.created} سجل`); closeModal(); invalidate(); route(); } catch (e) { fail(e); } } }, `تأكيد الاستيراد (${rep.created} سجل)`)
@@ -4113,7 +4113,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     };
     inp.onchange = runDry;
     modal('استيراد من Excel / CSV', h('div', {},
-      h('p', { class: 'muted' }, 'السطر الأول عناوين الأعمدة بنفس أسماء الحقول (أو المفتاح). الأعمدة المسموحة: ' + inFields.map(f => f.l).join('، ')),
+      h('p', { class: 'muted' }, trf('السطر الأول عناوين الأعمدة بنفس أسماء الحقول (أو المفتاح). الأعمدة المسموحة: {v}', { v: inFields.map(f => f.l).join('، ') })),
       h('p', { class: 'muted' }, 'التواريخ بصيغة 2026-10-31 أو 31/10/2026، والنسب مثل 50%. الاستيراد كله أو لا شيء.'),
       h('div', { class: 'actions', style: 'justify-content:flex-start;flex-wrap:wrap;margin-bottom:8px' }, inp, h('a', { class: 'btn ghost', href: `/api/${key}/template.xlsx` }, 'نزل نموذج Excel')),
       paste,
@@ -4187,7 +4187,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     if (key === 'leads' && inputs.reason && inputs.stage) { const upd = () => { const fw = inputs.reason.parentElement; if (fw) fw.hidden = inputs.stage.value !== 'مفقودة'; }; inputs.stage.addEventListener('change', () => { upd(); if (inputs.stage.value === 'مفقودة') inputs.reason.focus(); }); setTimeout(upd); }   // سبب الخسارة بيظهر بس مع (مفقودة)
     if (key === 'trucks' && inputs.axle_config) {
       const line = h('div', { class: 'muted', style: 'margin:4px 0' });
-      const upd = () => { const cfg = axleCfgByCode(inputs.axle_config.value); line.replaceChildren.apply(line, cfg ? [h('b', {}, 'الحد القانوني: ' + cfg.tons + ' طن'), ' — ' + cfg.title + (cfg.verified ? '' : ' · ⚠ الصف فيه تعارض في الصورة (المطبوع ' + cfg.tons + ' والمجموع ' + cfg.sum + ')')] : ['لا يوجد تكوين مختار — هيتحسب على الحد الافتراضي من الإعدادات مع تحذير.']); };
+      const upd = () => { const cfg = axleCfgByCode(inputs.axle_config.value); line.replaceChildren.apply(line, cfg ? [h('b', {}, trf('الحد القانوني: {t} طن', { t: cfg.tons })), ' — ' + cfg.title + (cfg.verified ? '' : ' · ⚠ الصف فيه تعارض في الصورة (المطبوع ' + cfg.tons + ' والمجموع ' + cfg.sum + ')')] : ['لا يوجد تكوين مختار — هيتحسب على الحد الافتراضي من الإعدادات مع تحذير.']); };
       inputs.axle_config.addEventListener('change', upd); setTimeout(upd, 0); inputs.axle_config.closest('.field').append(line);
     }
     if (key === 'operations' && inputs.truck && inputs.tons) {
