@@ -54,7 +54,9 @@ const hist = (q) => { try { return JSON.parse(q.history || '[]') || []; } catch 
 const perTruck = (q, of_) => q.price == null ? null : q.basis === 'للطن' ? (of_ && +of_.tons > 0 ? r2(q.price * +of_.tons) : null) : q.price;
 // عمولة ديزل: نسبة الطلب لو متحددة، وإلا نسبة الإعدادات. سعر العميل للشاحنة = سعر المورد للشاحنة × (1 + العمولة) مقرّب لأعلى جنيه.
 const commOf = (f) => { const v = f ? f.quote_commission : null; if (v != null && v !== '' && +v >= 0) return +v; return M.quoteMarkup(D.getSettings()); };
-const cancelMinutes = () => { const m = +D.getSettings().quote_cancel_minutes; return m >= 0 && m <= 1440 ? m : 15; };
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٢٢ ديسمبر، تصحيح تراجع): الافتراضي ١٥ دقيقة. القيمة ٠ في الإعدادات
+// معناها «مهلة صفر» = القبول بيعدّي والإلغاء مقفول فورًا، وده مش القرار — ٠/فاضي/غير صالح ⇒ ١٥.
+const cancelMinutes = () => { const m = +D.getSettings().quote_cancel_minutes; return m > 0 && m <= 1440 ? m : 15; };
 const sameCur = (f) => K.curOf(f && f.currency) === K.curOf(f && f.s_currency);   // عملة العميل = عملة المورد
 const clientPrice = (q, f) => { if (q.client_price != null && [ST.accepted, ST.withdrawn].includes(q.status)) return q.client_price; if (!sameCur(f)) return null; const v = perTruck(q, f); return v == null ? null : Math.ceil(r2(v * (1 + commOf(f)))); };
 const need = (f) => +f.trucks_needed > 0 ? +f.trucks_needed : 1;
@@ -540,4 +542,4 @@ function priceGuard(full, of0, S, bad) {
 }
 
 // _doAccept: خطاف تست لبند 2675 — نفس الدالة اللي المسارات بتناديها
-module.exports = { _doAccept: doAccept, withdraw, READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS, clientPrice };
+module.exports = { cancelMinutes, _doAccept: doAccept, withdraw, READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS, clientPrice };

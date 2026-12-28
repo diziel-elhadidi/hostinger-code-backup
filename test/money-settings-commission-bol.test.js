@@ -64,18 +64,20 @@ ok(M.DEFAULT_SETTINGS.commission_base === 'client', '(١) الافتراضي ف�
 D.setSetting('commission_pct', 0.20);
 D.setSetting('commission_base', 'client');
 const sClient = PL.splitPrice(100000, 'single', 80000, 0);
-ok(r2(sClient.comm) === 20000, '(٢) أساس «سعر العميل»: ٢٠٪ × ١٠٠٬٠٠٠ = ٢٠٬٠٠٠', r2(sClient.comm));
+// ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين (الباقي) — الأساس مابيغيّرش الرقم
+ok(r2(sClient.comm) === 18000, '(٢) العمولة = ١٠٠٬٠٠٠ − ٨٠٬٠٠٠ − ٢٬٠٠٠ = ١٨٬٠٠٠ (قاعدة ٢٨ ديسمبر)', r2(sClient.comm));
 ok(sClient.comm_base_kind === 'client' && r2(sClient.comm_base) === 100000, '(٢) الأساس المسجّل ١٠٠٬٠٠٠ ونوعه client', { kind: sClient.comm_base_kind, base: r2(sClient.comm_base) });
 
 const sSupplier = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBase: 'supplier' });
-ok(r2(sSupplier.comm) === 16000, '(٢) أساس «سعر المورد»: ٢٠٪ × ٨٠٬٠٠٠ = ١٦٬٠٠٠', r2(sSupplier.comm));
+ok(r2(sSupplier.comm) === 18000, '(٢) نفس الرقم مهما كان الأساس — العمولة باقي (١٨٬٠٠٠)', r2(sSupplier.comm));
 ok(sSupplier.comm_base_kind === 'supplier' && r2(sSupplier.comm_base) === 80000, '(٢) الأساس المسجّل ٨٠٬٠٠٠ ونوعه supplier', { kind: sSupplier.comm_base_kind, base: r2(sSupplier.comm_base) });
 
 const sIns = PL.splitPrice(100000, 'single', 80000, 5000, null, { commissionBase: 'client_minus_insurance' });
-ok(r2(sIns.comm) === 19000, '(٢) أساس «سعر العميل − التأمين»: ٢٠٪ × ٩٥٬٠٠٠ = ١٩٬٠٠٠', r2(sIns.comm));
+ok(r2(sIns.comm) === 13000, '(٢) التأمين ٥٬٠٠٠ بيتحجز قبل الباقي ⇒ ١٨٬٠٠٠ − ٥٬٠٠٠ = ١٣٬٠٠٠', r2(sIns.comm));
 
 const sNoCost = PL.splitPrice(100000, 'single', null, 0, null, { commissionBase: 'supplier' });
-ok(r2(sNoCost.comm) === 20000 && sNoCost.comm_base_fallback === 'client', '(٢) «سعر المورد» من غير سعر مورد بيرجع لأساس العميل ومعلّم الرجوع', { comm: r2(sNoCost.comm), fallback: sNoCost.comm_base_fallback });
+// قاعدة ٢٨ ديسمبر (main ٣:٣٢م): العمولة باقي ⇒ ١٨٬٠٠٠ مهما كان الأساس
+ok(r2(sNoCost.comm) === 18000 && sNoCost.comm_base_fallback === 'client', '(٢) «سعر المورد» من غير سعر مورد بيرجع لأساس العميل ومعلّم الرجوع', { comm: r2(sNoCost.comm), fallback: sNoCost.comm_base_fallback });
 
 D.setSetting('commission_base', 'client');
 
@@ -103,8 +105,8 @@ ok(!!audA && audA.user === 'owner', '(٣) التعديل في سجل التدق�
 // ---------------------------------------------------------------------------
 const cA = TS.calc(100000, TS.resolve('OPSET-A').pct, 0, TS.resolve('OPSET-A').basis);
 const cB = TS.calc(100000, TS.resolve('OPSET-B').pct, 0, TS.resolve('OPSET-B').basis);
-ok(r2(cA.diesel_margin) === 10000, '(٤) النقلة A: عمولة ١٠٪ = ١٠٬٠٠٠ (سعر المورد مش مسجّل على شاشة التقسيم فالأساس رجع للعميل)', r2(cA.diesel_margin));
-ok(r2(cB.diesel_margin) === 20000, '(٤) النقلة B: عمولة ٢٠٪ = ٢٠٬٠٠٠', r2(cB.diesel_margin));
+ok(r2(cA.diesel_margin) === 18000, '(٤) النقلة A: العمولة باقي = ١٨٬٠٠٠ (قاعدة ٢٨ ديسمبر — النسبة مابقتش أساس)', r2(cA.diesel_margin));
+ok(r2(cB.diesel_margin) === 18000, '(٤) النقلة B: العمولة باقي = ١٨٬٠٠٠ (قاعدة ٢٨ ديسمبر)', r2(cB.diesel_margin));
 // ٢٨ ديسمبر ٢٠٢٦ (الترتيب الجديد): اللي قبل الضريبة = ١٠٠٬٠٠٠ + إداري ٣٬٠٠٠ = ١٠٣٬٠٠٠، والعربية = اللي قبل الضريبة − العمولة
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): العربية مش نسبة — من غير سعر مورد مسجّل بتاخد ٨٠٪ من السعر، والباقي بيتقسم
 ok(r2(cA.truck_take) === 80000 && r2(cB.truck_take) === 80000, '(٤) نصيب العربية ٨٠٪ = ٨٠٬٠٠٠ في الحالتين (النسبة على ديزل هي اللي بتتغير)', { a: r2(cA.truck_take), b: r2(cB.truck_take) });
@@ -179,7 +181,7 @@ if (eo) {
   ok(!adminLine, '(٦ب) مفيش سطر «رسوم إدارية» على الفاتورة', adminLine);
   ok(sup === 48000, '(٦ب) سعر المورد = ٤٨٬٠٠٠', sup);
   ok(r2(eo.commission_base_amt) === 60000 && String(eo.commission_base_kind) === 'hand_price', '(٦ب) وعاء العمولة = السعر المكتوب بإيد ٦٠٬٠٠٠ (مسار hand_price)', { base: eo.commission_base_amt, kind: eo.commission_base_kind });
-  ok(comm === 12000, '(٦ب) عمولة ديزل = ٢٠٪ × ٦٠٬٠٠٠ = ١٢٬٠٠٠ (السعر المكتوب بإيد)', comm);
+  ok(comm === 12270, '(٦ب) عمولة ديزل = الباقي بعد العربية والوكيل = ١٢٬٢٧٠ (قاعدة ٢٨ ديسمبر)', comm);
   ok(road === 500 && over === 1000 && det === 0, '(٦ب) مصاريف الطريق ٥٠٠ · البياتات ١٬٠٠٠ · العطلات ٠', { road, over, det });
   ok(ins === 1500, '(٦ب) التأمين ١٬٥٠٠ داخل بناء السعر', ins);
   ok(admin === 1845, '(٦ب) المصاريف الإدارية ٣٪ على (النولون ٦٠٬٠٠٠ + إضافات ١٬٥٠٠) = ١٬٨٤٥', admin);
@@ -194,7 +196,7 @@ if (eo) {
   // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٤:٤٢): السعر المكتوب بإيد = اللي العميل بيدفعه بالحرف. العمولة جوّاه مش مضافة عليه.
   const hand = 60000;   // ٣٠ طن × ٢٠٠٠ — السعر المكتوب بإيد على النقلة
   ok(cprice === hand + 1500, '(٦ب) سعر العميل = النولون المكتوب ٦٠٬٠٠٠ + إضافات ١٬٥٠٠ = ٦١٬٥٠٠', { cprice, hand });
-  ok(comm === 12000, '(٦ب) العمولة ٢٠٪ × ٦٠٬٠٠٠ = ١٢٬٠٠٠ — جوّه السعر، مش مضافة عليه', comm);
+  ok(comm === 12270, '(٦ب) العمولة = الباقي ١٢٬٢٧٠ — جوّه السعر، مش مضافة عليه (قاعدة ٢٨ ديسمبر)', comm);
   // الدالة نفسها لما مفيش سعر متفق عليه ولا مكتوب: المكوّنات بتبني السعر (المعادلة الأصلية)
   const _eq = require(path.join(ROOT, 'clientprice')).buildPrice({ qty: 30, s_rate: 1600, road: 500, extras: 1000, insurance: 1500, commission_pct: 0.20 }, { operation: 'EQ-C', client: 'CL-EQ' });
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): مقام الـgross-up بيشيل الوكيل كمان مع الهامش ⇒ (١ − ٢٠٪ − ٢٪) = ٠٫٧٨.
