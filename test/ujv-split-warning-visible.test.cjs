@@ -24,15 +24,16 @@ async function callGet(code) {
   assert.strictEqual(r.st, 200, 'الرد 200');
   // المرجع: مفيش تحذير حد أدنى (١٧٫٥٪ > ٨٪). تحذير «تحت سعر المورد» بيظهر لأن ٨٠٪ من P = ٤٩٢٠٠ < ٤٩٥٠٠
   // (تنبيه مقصود من أمر سابق: النسبة الافتراضية مش مغطّية لسعر المورد) — القسمة الفعلية سعر المورد بالظبط.
-  assert.deepStrictEqual(r.payload.warnings.map((w) => w.code), ['BELOW_SUPPLIER'], 'المرجع: BELOW_SUPPLIER بس — الفعلي ' + JSON.stringify(r.payload.warnings.map((w) => w.code)));
-  assert.strictEqual(r.payload.warnings.some((w) => w.code === 'DIESEL_BELOW_MIN'), false, 'المرجع: مفيش تحذير حد أدنى');
+  assert.deepStrictEqual(r.payload.warnings.map((w) => w.code), [], 'المرجع: warnings فاضية تمامًا — الفعلي ' + JSON.stringify(r.payload.warnings.map((w) => w.code)));
+  const _info = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='split_below_supplier'").get().c;
+  assert.ok(_info >= 1, 'BELOW_SUPPLIER لسه متسجل كصف معلومات في اللوج — الفعلي ' + _info);
   assert.strictEqual(Number(r.payload.calc && r.payload.calc.diesel_net), 10770, 'التقسيم نفسه في نفس الرد: ديزل ١٠٧٧٠ — الفعلي ' + (r.payload.calc && r.payload.calc.diesel_net));
   // ٢) مورد ٥٦٠٠٠ ⇒ ديزل ٦٫٩٪ < ٨٪ ⇒ التحذير يظهر في نفس الرد والطلب بيكمل
   trip('W2', 56000);
   r = await callGet('OP-W2');
   assert.strictEqual(r.st, 200, 'الطلب بيكمل (مفيش منع) — الرد ' + r.st);
   const _d = (r.payload.warnings || []).find((w) => w.code === 'DIESEL_BELOW_MIN');
-  assert.ok(_d, 'DIESEL_BELOW_MIN في الرد — الفعلي ' + JSON.stringify((r.payload.warnings || []).map((w) => w.code)));
+  assert.deepStrictEqual((r.payload.warnings || []).map((w) => w.code), ['DIESEL_BELOW_MIN'], 'تحذير واحد بس: DIESEL_BELOW_MIN — الفعلي ' + JSON.stringify((r.payload.warnings || []).map((w) => w.code)));
   assert.strictEqual(Number(_d.dizel_take), 4270, 'نصيب ديزل ٤٢٧٠ في التحذير — الفعلي ' + _d.dizel_take);
   assert.strictEqual(Number(_d.min_amount), 4920, 'الحد الأدنى ٤٩٢٠');
   assert.strictEqual(Number(r.payload.calc && r.payload.calc.diesel_net), 4270, 'التقسيم نفسه جنب التحذير');
@@ -44,6 +45,6 @@ async function callGet(code) {
   // ٤) المرجع ماسجلش «شاف تحذير» — الصف الوحيد هو بتاع OP-W2
   const cnt = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='split_warning_seen'").get().c;
   assert.ok(cnt >= 1, 'صفوف «شاف تحذير» متسجلة — الفعلي ' + cnt);
-  console.log('UJ-SPLIT-WARNING-VISIBLE PASS ' + JSON.stringify({ ref: { warnings: ['BELOW_SUPPLIER'], diesel: 10770 }, high: { warnings: r.payload.warnings.map((w) => w.code), diesel: 4270, status: r.st }, seen_by: String(aud.user), audit_rows: cnt }));
+  console.log('UJ-SPLIT-WARNING-VISIBLE PASS ' + JSON.stringify({ ref: { warnings: [], diesel: 10770 }, high: { warnings: r.payload.warnings.map((w) => w.code), diesel: 4270, status: r.st }, seen_by: String(aud.user), audit_rows: cnt }));
   H.done();
 })().catch((e) => { console.error(e.message); process.exit(1); });
