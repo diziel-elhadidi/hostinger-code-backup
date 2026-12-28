@@ -11459,6 +11459,7 @@ async function portalRoute() {
     if (k === 'places' && (hm.kind === 'client' || hm.kind === 'owner')) return portalPlacesPage();   // placesbook6
     if (k === 'room') return await window.pageClientRoom();
     if (k === 'referral') return await portalReferral();   // UI-290: إشعارات الإحالة بتفتح #/referral   // شاشة العميل: نقلاته وبوالصه ومدفوعاته ومستنداته
+    if (k === 'permits' && hm.kind === 'client') return await portalEntryPermits();   // UI-144: تصاريح الدخول من بوابة الويب
     if (k === 'deficit') { for (let w = 0; w < 60 && typeof window.pageDeficitPortal !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageDeficitPortal === 'function') return window.pageDeficitPortal(); }
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
   } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
@@ -16534,6 +16535,7 @@ function portalNav() {
     items.push(['places', 'الأماكن والعناوين', 'pin']);   // placesbook8-nav
     items.push(['room', 'غرفتي', 'doc']);   // شاشة العميل: نقلاته وبوليصة كل نقلة ومدفوعاته ومستنداته
     items.push(['deficit', 'العجز والشكاوي', 'list']);
+    items.push(['permits', 'تصاريح الدخول', 'doc']);   // UI-144: تصاريح الدخول من بوابة الويب
     items.push(['referral', 'الإحالة', 'list']);   // UI-290
     if (hm.perms.request) items.push(['request', 'طلب نقل جديد', 'req']);
     return { items, acctItem };
@@ -16607,6 +16609,69 @@ async function portalReferral() {
       h('div', { class: 'muted' }, [a.phone, a.joined ? fmtDate(a.joined) : '', a.closed_trips ? fmtNum(a.closed_trips) + ' رحلة' : '', a.reward_total ? fmtNum(a.reward_total) + ' ج.م مكافآت' : ''].filter(Boolean).join(' • ')))))
       : h('div', { class: 'panel muted' }, 'لسه محدش سجّل بكودك. شارك اللينك وهتلاقي كل واحد هنا.')
   );
+}
+// UI-144 (٢٨ ديسمبر ٢٠٢٦): تصاريح الدخول من بوابة الويب.
+//   العميل يطلع تصريح دخول لجهة التحميل على نقلة من نقلاته، ويشوف تصاريحه، ويلغي الساري منها.
+//   السيرفر: GET portal/entry-permits (تصاريحه هو بس) · POST portal/entry-permits {op_code, site_name} ·
+//   POST portal/entry-permits/<code>/cancel {reason}. مفيش أي حساب في الواجهة — الحالة والأكواد من الـAPI.
+async function portalEntryPermits() {
+  const box = h('div', {}, h('div', { class: 'panel muted' }, 'جاري التحميل…'));
+  portalShell('permits', h('h1', { class: 'dz-h1' }, 'تصاريح الدخول'), box);
+  const err = h('div', { class: 'err' });
+  const draw = async () => {
+    box.textContent = '';
+    let d = null, trips = [];
+    try { d = await api('portal/entry-permits'); }
+    catch (e) { box.append(h('div', { class: 'err' }, tr(e.message))); return; }
+    try { const cr = await api('portal/client-room'); trips = (cr && cr.trips) || []; } catch (e) { trips = []; }
+    const stLbl = {}; ((d && d.statuses) || []).forEach((s) => { stLbl[s.code] = s.label; });
+    const rows = (d && d.permits) || [];
+    const tripSel = h('select', { 'aria-label': 'النقلة' },
+      h('option', { value: '' }, '— اختار النقلة —'),
+      trips.map((t) => h('option', { value: String(t.no || '') }, String(t.no || '') + ' — ' + String(t.from_place || '') + ' ← ' + String(t.to_place || ''))));
+    const site = h('input', { type: 'text', maxlength: '120', 'aria-label': 'جهة التحميل' });
+    const issue = h('button', { type: 'button', class: 'btn gold' }, 'اطلع تصريح');
+    issue.onclick = async () => {
+      err.textContent = '';
+      const op = String(tripSel.value || '').trim();
+      if (!op) { err.textContent = 'اختار النقلة الأول.'; return; }
+      issue.disabled = true;
+      try {
+        const r = await api('portal/entry-permits', { method: 'POST', body: { op_code: op, site_name: String(site.value || '').trim() } });
+        toast((r && r.code) ? ('التصريح اتطلع: ' + r.code) : 'التصريح اتطلع');
+        await draw();
+      } catch (e) {
+        const bl = (e && e.data && Array.isArray(e.data.blockers)) ? e.data.blockers : null;   // السيرفر بيرجّع أسباب المنع (سواق/مركبة) — بتتعرض للعميل زي ما هي
+        err.textContent = bl && bl.length ? bl.map(tr).join(' · ') : tr(e.message);
+        issue.disabled = false;
+      }
+    };
+    const cancelRow = (p) => h('div', { style: 'margin-top:6px' }, h('button', { type: 'button', class: 'btn ghost sm', onclick: async () => {
+      const yes = await askConfirm('إلغاء التصريح ' + String(p.code || '') + '؟', 'لو التصريح اتلغى، جهة التحميل مش هتقبله.');
+      if (!yes) return;
+      const why = await askText('سبب الإلغاء (اختياري)');
+      try {
+        await api('portal/entry-permits/' + encodeURIComponent(p.code) + '/cancel', { method: 'POST', body: { reason: String(why || '').trim() } });
+        toast('التصريح اتلغى');
+        await draw();
+      } catch (e) { err.textContent = tr(e.message); }
+    } }, 'إلغاء التصريح'));
+    box.append(
+      h('div', { class: 'panel' },
+        h('h4', {}, 'تصريح جديد'),
+        h('div', { class: 'field' }, h('label', {}, 'النقلة'), tripSel),
+        h('div', { class: 'field' }, h('label', {}, 'جهة التحميل'), site),
+        issue),
+      err,
+      h('h4', { style: 'margin-top:14px' }, 'تصاريحي (' + rows.length + ')'),
+      rows.length
+        ? h('div', { class: 'p-list' }, rows.map((p) => h('div', { class: 'ship', style: 'cursor:default' },
+          h('div', { class: 'ship-h' }, h('b', { dir: 'ltr' }, String(p.code || '—')), h('span', { class: 'badge' }, tr(stLbl[p.status] || p.status || '—'))),
+          h('div', { class: 'muted' }, [String(p.op_code || ''), String(p.site_name || ''), p.valid_until ? fmtDate(p.valid_until) : ''].filter(Boolean).join(' • ')),
+          p.status === 'active' ? cancelRow(p) : null)))
+        : h('div', { class: 'panel muted' }, 'مفيش تصاريح على حسابك بعد. اختار نقلة واطلع أول تصريح.'));
+  };
+  await draw();
 }
 function portalShell(cur, ...body) {
   const m = S.meta, hm = PORTAL.home, { items, acctItem } = portalNav(), wa = coWa(); const name = hm ? hm.party.name : m.user.name;
