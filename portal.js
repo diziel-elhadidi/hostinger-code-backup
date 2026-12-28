@@ -14,6 +14,9 @@ const M = require('./meta'); const D = require('./db'); const K = require('./com
 const FUEL = require('./fuel');   // وحدة الوقود (بترو اب): تسجيل التعبئة والشحن والحدود والتنبيهات
 const OT = require('./orgteam');   // UJ-ORG-16..22: أدوار فريق الوكيل والمالك وصلاحياتهم وسجل تدقيقهم
 try { require('./transportplans').ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:transportplans' }); }
+// خطة النقل — ٧ بنود (2657 · 2658 · 2659 · 2660 · 2661 · 2662 · 2664): جدول الخطة وإصداراتها
+// guarded زي transportplans: الموديول بينزل مع وكيله، ومفيش require لموديول مش موجود يكسر البوابة
+if (require('fs').existsSync(require('path').join(__dirname, 'contractplans.js'))) { try { require('./contractplans').ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:contractplans' }); } }
 
 // UJ-NOTIF-TYPE (2026-12-22): كل إشعار من بوابة الأطراف بياخد نوعه من المركز،
 //   ولو مستلمه فاضي بيتسجل notify_skipped_no_recipients بدل ما يضيع في سلة واحدة.
@@ -1423,7 +1426,9 @@ async function route(ctx) {
     // UJ-PLAN-12: DELETE بييجي من غير جسم — readBody كان بيرمي «JSON غير صالح» فالحذف ماكانش بيشتغل.
     { const _hasBody = Number(req.headers['content-length'] || 0) > 0 || String(req.headers['transfer-encoding'] || '').length > 0;
       const _pb = (method === 'POST' || method === 'PUT' || method === 'DELETE') ? (_hasBody ? await readBody(req, 13e6) : null) : (typeof b !== 'undefined' ? b : null);
-      if (require('./transportplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true; }
+      if (require('./transportplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true;
+      // خطة النقل: نفس التوقيع ونفس الـcontext — وبنفس الحماية (وجود الملف) عشان مايكسرش البوابة لو لسه ماوصلش
+      if (require('fs').existsSync(require('path').join(__dirname, 'contractplans.js')) && require('./contractplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true; }
     // بند ٤١٤: طلبات تعديل العميل بعد التسعير/التعاقد (reqchange.js) — العميل ينشئ ويقرأ طلباته هو بس
     if (p[1] === 'request-changes' && !p[2]) {
       const RC = require('./reqchange'); const xr = context(u); if (!xr) throw noParty();
