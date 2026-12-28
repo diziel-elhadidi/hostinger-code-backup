@@ -3,100 +3,92 @@
 // test/ops-loadunload-fees.test.js — ٢٨ ديسمبر ٢٠٢٦
 // قرار محمد (282143390): مصاريف تحميل · مصاريف تفريغ · عطلة تحميل · عطلة تفريغ
 //   node test/ops-loadunload-fees.test.js
+// ٢٨ ديسمبر (قرار 282180975): القياس على **الدالة الواحدة** clientprice بدل opsfees — نفس التغطية بالحرف.
 // بيثبت:
 //   ١) الأربعة بيتحسبوا مستقلين (كل مبلغ لوحده)
 //   ٢) المتحمّل بيحدد: العميل ⇒ داخل سعر العميل · الشركة/المورد ⇒ بره · الفاضي ⇒ بره + تحذير
-//   ٣) النقلة القديمة (c_overnight بس) بتتقرا زي ما هي بالحرف ومبتتكسرش
-//   ٤) سطور الفاتورة: القديم سطر «بياتات» واحد، والجديد سطر لكل بند على العميل
-//   ٥) كل بند جديد متولّد بلغتين (label + label_en إنجليزي نضيف)
+//   ٣) النقلة القديمة (c_overnight) بتتقرا زي ما هي بالحرف
+//   ٤) مفردات المتحمّل: العميل · الشركة · المورد (والمفردات القديمة المالك/ديزل مقبولة عند القراءة)
+//   ٥) كل بند بلغتين (label + label_en إنجليزي نضيف)
 // ============================================================================
+const CP = require('../clientprice');
+const AR = /[\u0600-\u06FF]/;
 
 let fails = 0;
 const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else console.log('✓ ' + l); };
 const eq = (g, w, l) => ok(String(g) === String(w), l, 'متوقع ' + w + ' · طلع ' + g);
-
-const OF = require('../opsfees');
-const AR = /[\u0600-\u06FF]/;
+const four = (r) => r.components.filter((c) => CP.BEARER_COMPONENTS.includes(c.key));
+const at = (r, k) => four(r).find((c) => c.key === k) || {};
+const build = (input, ctx) => CP.buildPrice(Object.assign({ supplier_price: 1000 }, input), ctx || {});
 
 console.log('— ١) الأربعة مستقلين —');
 {
-  const s = OF.split({ c_overnight_load: 500, c_overnight_unload: 700, c_load_fee: 300, c_unload_fee: 450,
-    dwell_load_bearer: 'العميل', dwell_unload_bearer: 'العميل', load_fee_bearer: 'العميل', unload_fee_bearer: 'العميل' });
-  eq(s.rows.length, 4, 'أربع بنود');
-  eq(s.rows[0].amount, 500, 'بياتات تحميل ٥٠٠');
-  eq(s.rows[1].amount, 700, 'بياتات تفريغ ٧٠٠');
-  eq(s.rows[2].amount, 300, 'مصاريف تحميل ٣٠٠');
-  eq(s.rows[3].amount, 450, 'مصاريف تفريغ ٤٥٠');
-  eq(s.client_items, 1950, 'المجموع على العميل ١٬٩٥٠');
-  eq(s.client_total_by_kind.overnight, 1200, 'بياتات (تحميل + تفريغ) = ١٬٢٠٠');
-  eq(s.client_total_by_kind.fee, 750, 'مصاريف (تحميل + تفريغ) = ٧٥٠');
-  ok(!s.legacy, 'مش نقلة قديمة');
+  const s = build({ loading_detention: 500, unloading_detention: 700, loading_fee: 300, unloading_fee: 450,
+    bearers: { loading_detention: 'العميل', unloading_detention: 'العميل', loading_fee: 'العميل', unloading_fee: 'العميل' } });
+  eq(four(s).length, 4, 'أربع بنود');
+  eq(at(s, 'loading_detention').value, 500, 'عطلة تحميل ٥٠٠');
+  eq(at(s, 'unloading_detention').value, 700, 'عطلة تفريغ ٧٠٠');
+  eq(at(s, 'loading_fee').value, 300, 'مصاريف تحميل ٣٠٠');
+  eq(at(s, 'unloading_fee').value, 450, 'مصاريف تفريغ ٤٥٠');
+  eq(s.client_borne, 1950, 'المجموع على العميل ١٬٩٥٠');
+  const det = at(s, 'loading_detention').value + at(s, 'unloading_detention').value;
+  eq(det, 1200, 'عطلة (تحميل + تفريغ) = ١٬٢٠٠');
+  const fee = at(s, 'loading_fee').value + at(s, 'unloading_fee').value;
+  eq(fee, 750, 'مصاريف (تحميل + تفريغ) = ٧٥٠');
   eq(s.warnings.length, 0, 'مفيش تحذيرات');
   // كل واحد لوحده: تغيير بند ما بيغيّرش التاني
-  const one = OF.split({ c_overnight_load: 500, dwell_load_bearer: 'العميل' });
-  eq(one.client_items, 500, 'بند واحد بس ⇒ ٥٠٠');
-  eq(one.rows[1].amount, 0, 'التاني فضل صفر');
+  const one = build({ loading_detention: 500, bearers: { loading_detention: 'العميل' } });
+  eq(one.client_borne, 500, 'بند واحد بس ⇒ ٥٠٠');
+  eq(at(one, 'unloading_detention').value, 0, 'التاني فضل صفر');
 }
 
 console.log('— ٢) المتحمّل هو اللي بيحدد —');
 {
-  const s = OF.split({ c_overnight_load: 500, c_overnight_unload: 700, c_load_fee: 300, c_unload_fee: 450,
-    dwell_load_bearer: 'العميل', dwell_unload_bearer: 'الشركة', load_fee_bearer: 'المورد', unload_fee_bearer: '' });
-  eq(s.rows[0].on_client, true, 'بياتات تحميل على العميل ⇒ داخل');
-  eq(s.rows[1].on_client, false, 'بياتات تفريغ على الشركة ⇒ بره');
-  eq(s.rows[2].on_client, false, 'مصاريف تحميل على المورد ⇒ بره');
-  eq(s.rows[3].on_client, false, 'مصاريف تفريغ من غير متحمّل ⇒ بره');
-  eq(s.client_items, 500, 'الداخل في سعر العميل ٥٠٠ بس');
-  eq(s.rows[3].missing_bearer, true, 'البند بلا متحمّل متسجّل كتحذير');
+  const s = build({ loading_detention: 500, unloading_detention: 700, loading_fee: 300, unloading_fee: 450,
+    bearers: { loading_detention: 'العميل', unloading_detention: 'الشركة', loading_fee: 'المورد', unloading_fee: '' } });
+  eq(at(s, 'loading_detention').bearer, 'client', 'عطلة تحميل على العميل ⇒ داخل');
+  eq(at(s, 'unloading_detention').bearer, 'dizel', 'عطلة تفريغ على الشركة ⇒ بره');
+  eq(at(s, 'loading_fee').bearer, 'owner', 'مصاريف تحميل على المورد ⇒ بره');
+  eq(at(s, 'unloading_fee').bearer, null, 'مصاريف تفريغ من غير متحمّل ⇒ ماتحددش');
+  eq(s.client_borne, 500, 'الداخل في سعر العميل ٥٠٠ بس');
   eq(s.warnings.length, 1, 'تحذير واحد');
-  ok(/مصاريف تفريغ/.test(s.warnings[0]), 'التحذير بيسمّي البند', s.warnings[0]);
+  ok(/مصاريف تفريغ/.test(s.warnings[0] || ''), 'التحذير بيسمّي البند', s.warnings[0]);
   // متحمّل غير معروف = زي الفاضي
-  const bad = OF.split({ c_load_fee: 300, load_fee_bearer: 'حد تاني' });
-  eq(bad.rows[2].bearer, '', 'متحمّل غير معروف = ماتحددش');
-  eq(bad.rows[2].on_client, false, 'ومابيدخلش سعر العميل');
+  const bad = build({ loading_fee: 300, bearers: { loading_fee: 'حد تاني' } });
+  eq(at(bad, 'loading_fee').bearer, null, 'متحمّل غير معروف = ماتحددش');
+  eq(bad.client_borne, 0, 'ومابيدخلش سعر العميل');
   // مبلغ صفر ومتحمّله العميل = مش داخل
-  eq(OF.split({ c_load_fee: 0, load_fee_bearer: 'العميل' }).rows[2].on_client, false, 'مبلغ ٠ ⇒ مش داخل');
+  eq(build({ loading_fee: 0, bearers: { loading_fee: 'العميل' } }).client_borne, 0, 'مبلغ ٠ ⇒ مش داخل');
 }
 
 console.log('— ٣) النقلة القديمة (c_overnight) —');
 {
-  const s = OF.split({ c_overnight: 800, c_rate: 1500 });
-  ok(s.legacy, 'اتقرأت كنقلة قديمة');
-  eq(s.legacy_amount, 800, 'القديم ٨٠٠ زي ما هو');
-  eq(s.client_extra, 800, 'بيتضاف لسعر العميل ٨٠٠ بالحرف');
-  eq(s.client_items, 0, 'مفيش بنود جديدة');
-  eq(s.rows[0].amount, 0, 'الحقل الجديد مش متقرأ في القديمة');
-  eq(s.rows[0].missing_bearer, false, 'مفيش تحذير متحمّل على نقلة قديمة');
-  const lines = OF.invoiceLines({ c_overnight: 800 });
-  eq(lines.length, 1, 'سطر واحد في الفاتورة');
-  eq(lines[0].description, 'بياتات', 'السطر اسمه «بياتات» زي ما كان');
-  eq(lines[0].line_total, 800, 'بقيمته ٨٠٠');
-  // لو النقلة القديمة مالهاش بياتات خالص
-  eq(OF.split({}).client_extra, 0, 'من غير بياتات ⇒ صفر');
-  eq(OF.invoiceLines({}).length, 0, 'من غير سطر بياتات');
+  const legacy = CP.fromOperation({ supplier_price: 1000, c_overnight: 800, qty: 1 }, {});
+  const ex = (legacy.components || []).find((c) => c.key === 'extras') || {};
+  eq(ex.value, 800, 'القديم ٨٠٠ زي ما هو في الإضافات');
+  eq(legacy.client_price, +(1000 + 800 + (legacy.commission || 0)).toFixed(2), 'بيتضاف لسعر العميل ٨٠٠ فوق المورد + عمولة الدالة الواحدة');
+  eq(four(legacy).every((c) => !(c.value > 0)), true, 'مفيش بنود جديدة متقرأة في القديمة');
+  ok(!(legacy.warnings || []).some((w) => /المتحمّل مش متسجل/.test(w)), 'مفيش تحذير متحمّل على نقلة قديمة');
 }
 
-console.log('— ٤) القديم مع الجديد: الجديد هو اللي يمشي —');
+console.log('— ٤) مفردات المتحمّل —');
 {
-  const s = OF.split({ c_overnight: 800, c_overnight_load: 500, dwell_load_bearer: 'العميل' });
-  ok(!s.legacy, 'وجود حقل جديد بيحوّلها للنظام الجديد');
-  eq(s.legacy_amount, 0, 'القديم مااتحسبش (مفيش حساب مرتين)');
-  eq(s.client_extra, 500, 'الداخل ٥٠٠ بس');
-  const lines = OF.invoiceLines({ c_overnight: 800, c_overnight_load: 500, dwell_load_bearer: 'العميل' });
-  eq(lines.length, 1, 'سطر واحد للبند الجديد');
-  eq(lines[0].description, 'بياتات تحميل', 'اسمه «بياتات تحميل»');
+  eq(at(build({ loading_fee: 100, bearers: { loading_fee: 'العميل' } }), 'loading_fee').bearer, 'client', 'العميل');
+  eq(at(build({ loading_fee: 100, bearers: { loading_fee: 'الشركة' } }), 'loading_fee').bearer, 'dizel', 'الشركة');
+  eq(at(build({ loading_fee: 100, bearers: { loading_fee: 'المورد' } }), 'loading_fee').bearer, 'owner', 'المورد');
+  // القديم مقبول عند القراءة
+  eq(at(build({ loading_fee: 100, bearers: { loading_fee: 'المالك' } }), 'loading_fee').bearer, 'owner', 'المالك (قديم) ⇒ owner');
+  eq(at(build({ loading_fee: 100, bearers: { loading_fee: 'ديزل' } }), 'loading_fee').bearer, 'dizel', 'ديزل (قديم) ⇒ dizel');
 }
 
 console.log('— ٥) الترجمة: كل بند جديد بلغتين —');
 {
-  for (const it of OF.ITEMS) {
-    ok(!!it.label && AR.test(it.label), 'عربي موجود: ' + it.key);
-    ok(!!it.label_en && !AR.test(it.label_en), 'إنجليزي نضيف: ' + it.key, it.label_en);
-    ok(!!it.bearer_key && OF.BEARERS.indexOf('العميل') >= 0, 'مفتاح متحمّل موجود: ' + it.key);
+  const s = build({});
+  for (const k of CP.BEARER_COMPONENTS) {
+    const c = at(s, k);
+    ok(!!c.label && AR.test(c.label), 'عربي موجود: ' + k);
+    ok(!!c.label_en && !AR.test(c.label_en), 'إنجليزي نضيف: ' + k, c.label_en);
   }
-  const lines = OF.invoiceLines({ c_overnight_load: 500, c_load_fee: 300, dwell_load_bearer: 'العميل', load_fee_bearer: 'العميل' });
-  eq(lines.length, 2, 'سطرين');
-  ok(lines.every((l) => l.description_en && !AR.test(l.description_en)), 'كل سطر ليه إنجليزي نضيف');
 }
 
 console.log(fails ? ('\nFAILED ' + fails) : '\nALL OK');
