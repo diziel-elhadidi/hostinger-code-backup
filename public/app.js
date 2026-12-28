@@ -7284,7 +7284,7 @@ async function pageItPerms(main) {   // صلاحيات IT التفصيلية (p5
         if (sc.owner_only) return h('td', {}, h('small', { class: 'muted' }, 'للمالك فقط'));
         if (a.grantable === false) return h('td', {}, h('small', { class: 'muted' }, g ? 'منحة مسجّلة (غير مفعّلة)' : '—'));
         return h('td', {}, g
-          ? h('div', {}, h('small', {}, 'ينتهي: ' + fmt(g.expires_at)), h('button', { class: 'btn danger sm', onclick: async () => { if (!await askConfirm(`سحب منحة «${sc.label}» من ${a.name}؟`)) return; try { await api('it-perms/revoke', { method: 'POST', body: { id: g.id } }); toast('اتسحبت المنحة'); const nd = await api('it-perms'); d.rows = nd.rows; draw(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'سحب'))
+          ? h('div', {}, h('small', {}, trf('ينتهي: {d}', { d: fmt(g.expires_at) })), h('button', { class: 'btn danger sm', onclick: async () => { if (!await askConfirm(`سحب منحة «${sc.label}» من ${a.name}؟`)) return; try { await api('it-perms/revoke', { method: 'POST', body: { id: g.id } }); toast('اتسحبت المنحة'); const nd = await api('it-perms'); d.rows = nd.rows; draw(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'سحب'))
           : h('button', { class: 'btn ghost sm', onclick: async () => { if (!await askConfirm(`منح «${sc.label}» للأدمن ${a.name} لمدة ${d.days} يوم؟`)) return; try { const r = await api('it-perms', { method: 'POST', body: { username: a.username, section: sc.key, days: +((document.getElementById('itp-days') || {}).value || d.days) } }); toast('اتمنحت لحد ' + fmt(r.expires_at)); const nd = await api('it-perms'); d.rows = nd.rows; draw(); } catch (e) { (dzSilent(e) || toast(tr(e.message))); } } }, 'منح'));
       })));
       tbl.append(body); box.append(h('div', { class: 'tbl' }, tbl));
@@ -7339,11 +7339,11 @@ async function pagePartnerFinance(main) {
     const p = d.partner;
     box.append(h('div', { class: 'cards' },
       h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(p.share_pct * 100) + '٪'), h('div', { class: 'l' }, 'حصتي الحالية')),
-      h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(p.month_amount) + ' ' + d.cur), h('div', { class: 'l' }, 'نصيبي من أرباح ' + d.period)),
+      h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(p.month_amount) + ' ' + d.cur), h('div', { class: 'l' }, trf('نصيبي من أرباح {p}', { p: d.period }))),
       h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(p.dues.due) + ' ' + d.cur), h('div', { class: 'l' }, 'مستحق معتمد لسه ما اتصرفش')),
       h('div', { class: 'card' }, h('div', { class: 'n' }, STMO(p.dues.pending) + ' ' + d.cur), h('div', { class: 'l' }, 'بانتظار الاعتماد'))));
     if (d.company_hidden) box.append(h('p', { class: 'muted' }, 'أرقام الشركة (الإيراد وصافي الربح) محتاجة منحة «الأرباح والهوامش» من المالك.'));
-    else if (d.company) box.append(h('p', { class: 'muted' }, 'أرقام الشركة لشهر ' + d.period + ': إيراد ' + STMO(d.company.revenue) + ' — صافي ربح ' + STMO(d.company.net_profit) + ' ' + d.cur));
+    else if (d.company) box.append(h('p', { class: 'muted' }, trf('أرقام الشركة لشهر {p}: إيراد {rev} — صافي ربح {net} {cur}', { p: d.period, rev: STMO(d.company.revenue), net: STMO(d.company.net_profit), cur: d.cur })));
     // UJ-PTN-5: تبادل/تصدير بياناتي — ملف CSV من نفس أرقام الشاشة (حصتي · نصيبي · توزيعاتي · مستحقاتي)
     box.append(h('div', { class: 'panel' }, h('div', { class: 'head' }, h('h4', {}, 'تبادل بياناتي'), h('span', { class: 'sp' }),
       h('a', { class: 'btn sm', href: '/api/partners/me/export?month=' + encodeURIComponent(ui.month) + '&cur=' + encodeURIComponent(ui.cur || 'EGP'), download: '' }, 'تصدير بياناتي (CSV)')),
@@ -7353,7 +7353,7 @@ async function pagePartnerFinance(main) {
       rows.length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['الشهر', 'النسبة', 'نصيبي', 'العمولة', 'الحالة', 'الصرف'].map((x) => h('th', {}, x)))),
         h('tbody', {}, rows.map((r) => h('tr', { style: 'cursor:default' }, h('td', {}, r.period), h('td', { class: 'num' }, STMO(r.share_pct * 100) + '٪'), h('td', { class: 'num' }, STMO(r.amount)), h('td', { class: 'num' }, STMO(r.commission)), h('td', {}, r.status), h('td', {}, r.paid_at ? fmtDate(r.paid_at) : '—')))))) : h('p', { class: 'muted' }, 'مفيش توزيعات مسجلة لسه.')));
     if (p.performance && p.performance.party) box.append(h('div', { class: 'panel' }, h('h4', {}, 'أدائي على الأعمال المرتبطة بيا'),
-      h('p', {}, 'نقلات الشهر: ' + STMO(p.performance.trips) + ' — إيراد ' + STMO(p.performance.revenue) + ' — هامش ' + STMO(p.performance.margin))));
+      h('p', {}, trf('نقلات الشهر: {t} — إيراد {rev} — هامش {m}', { t: STMO(p.performance.trips), rev: STMO(p.performance.revenue), m: STMO(p.performance.margin) }))));
     return;
   }
 
@@ -7370,12 +7370,12 @@ async function pagePartnerFinance(main) {
   const body = h('tbody', {});
   body.append(...(d.partners || []).map((p) => h('tr', { style: 'cursor:default' },
     h('td', {}, h('b', {}, p.name || p.code), h('small', { class: 'muted', style: 'display:block' }, p.code + ' · ' + (p.kind || ''))),
-    h('td', { class: 'num' }, STMO(p.share_pct * 100) + '٪', h('small', { class: 'muted', style: 'display:block' }, 'افتتاحي ' + STMO(p.opening_pct * 100) + '٪ · حركة ' + STMO(p.moved_pct * 100) + '٪')),
+    h('td', { class: 'num' }, STMO(p.share_pct * 100) + '٪', h('small', { class: 'muted', style: 'display:block' }, trf('افتتاحي {a}٪ · حركة {b}٪', { a: STMO(p.opening_pct * 100), b: STMO(p.moved_pct * 100) }))),
     h('td', { class: 'num' }, STMO(p.month_amount)),
     h('td', { class: 'num' }, STMO(p.dues && p.dues.due)),
     h('td', { class: 'num' }, STMO(p.dues && p.dues.pending)),
     h('td', { class: 'num' }, STMO(p.dues && p.dues.commission)),
-    h('td', {}, p.agreement_no ? h('span', { class: 'badge', style: 'background:#C6EFCE' }, 'اتفاقية ' + p.agreement_no) : h('span', { class: 'badge', style: 'background:#F8CBAD' }, 'مفيش اتفاقية')),
+    h('td', {}, p.agreement_no ? h('span', { class: 'badge', style: 'background:#C6EFCE' }, trf('اتفاقية {no}', { no: p.agreement_no })) : h('span', { class: 'badge', style: 'background:#F8CBAD' }, 'مفيش اتفاقية')),
     h('td', {}, p.status))));
   box.append(h('div', { class: 'panel' }, h('h4', {}, 'حصص الشركاء'),
     (d.partners || []).length ? h('div', { class: 'tbl' }, h('table', { class: 'mini' },
@@ -7392,7 +7392,7 @@ async function pagePartnerFinance(main) {
         h('td', { class: 'num' }, STMO(x.amount)), h('td', { class: 'num' }, STMO(x.commission))));
       const tbl = h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, head), h('tbody', {}, rows)));
       const okBtn = h('button', { class: 'btn gold sm', onclick: async () => {
-        if (!await askConfirm('أعتمد توزيع أرباح ' + ui.month + ' بالحصص الحالية؟ السطور المعتمدة أو المصروفة ما بتتعدلش.', 'اعتمد التوزيع')) return;
+        if (!await askConfirm(trf('أعتمد توزيع أرباح {m} بالحصص الحالية؟ السطور المعتمدة أو المصروفة ما بتتعدلش.', { m: ui.month }), 'اعتمد التوزيع')) return;
         try {
           const w = await api('partners/distribute', { method: 'POST', body: { month: ui.month, cur: ui.cur || 'EGP', commit: true } });
           toast('اتحفظ ' + w.saved.length + ' سطر توزيع' + (w.skipped.length ? ' · ' + w.skipped.length + ' متخطي' : ''));
