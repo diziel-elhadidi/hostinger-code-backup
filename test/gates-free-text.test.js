@@ -20,7 +20,9 @@ ok(M.FIXED.ledger_types.includes(S.ST.LEDGER_CLIENT_COLLECT), 'GATES-KEYED-ON-FR
 
 // ٢) المواضع اللي اتحوّلت: مفيش نص حر فاضل، والثابت بيستخدم
 for (const [f, raws, used] of [
-  ['paygate.js', ["=== 'ملغاة'", "!== 'ملغاة'", "<>'نعم'", "='معتمد'"], ['ST.OP_CANCELED', 'ST.YES', 'ST.APPROVED', 'ST.LEDGER_CLIENT_COLLECT']],
+  // خريطة التحويل (GATES-179): `ST.APPROVED` مبقاش في paygate — قرار الاعتماد بقى في
+  // `SK.resolveStatusKey(r.review).key === 'approved'`، والفحص البديل تحته بعد اللوب.
+  ['paygate.js', ["=== 'ملغاة'", "!== 'ملغاة'", "<>'نعم'", "='معتمد'"], ['ST.OP_CANCELED', 'ST.YES', 'ST.LEDGER_CLIENT_COLLECT']],
   ['custodyack.js', ["=== 'نعم'"], ['ST.YES']],
 ]) {
   const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -28,12 +30,19 @@ for (const [f, raws, used] of [
   for (const u of used) ok(src.includes(u), 'GATES-KEYED-ON-FREE-TEXT: ' + f + ' بيستخدم ' + u);
 }
 
-// ٢ب) portal.js — مجموعة إلغاء النقلة (٧ مقارنات) اتحوّلت على STG.OP_CANCELED
+// ٢أ-بديل) paygate.js — الاعتماد بقى بمفتاح الحالة مش بثابت نصي (بديل فحص ST.APPROVED)
+{
+  const src = fs.readFileSync(path.join(ROOT, 'paygate.js'), 'utf8');
+  ok(/resolveStatusKey\(r\.review\)\.key === 'approved'/.test(src), 'GATES-KEYED-ON-FREE-TEXT: paygate.js — الاعتماد بمفتاح حالة واحد (بديل ST.APPROVED)');
+}
+
+// ٢ب) portal.js — مجموعة إلغاء النقلة اتحوّلت على STG.OP_CANCELED
+//     (٧ كانوا في الملف؛ اتنين منهم اتحوّلوا لدوال في gates.js: hasNonCancelledTrip · orderHasBlockingTrip)
 {
   const src = fs.readFileSync(path.join(ROOT, 'portal.js'), 'utf8');
   ok(!/o\.status\s*[!=]==\s*'ملغاة'/.test(src), 'GATES-KEYED-ON-FREE-TEXT: portal.js — مقارنات o.status مع «ملغاة» اتشالت');
   ok(!/String\(st\)\s*===\s*'ملغاة'/.test(src), 'GATES-KEYED-ON-FREE-TEXT: portal.js — String(st) === «ملغاة» اتشالت');
-  ok((src.match(/STG\.OP_CANCELED/g) || []).length >= 7, 'GATES-KEYED-ON-FREE-TEXT: portal.js بيستخدم STG.OP_CANCELED في المجموعة', (src.match(/STG\.OP_CANCELED/g) || []).length);
+  ok((src.match(/STG\.OP_CANCELED/g) || []).length >= 6, 'GATES-KEYED-ON-FREE-TEXT: portal.js بيستخدم STG.OP_CANCELED في المجموعة (٦ + دوال gates.js)', (src.match(/STG\.OP_CANCELED/g) || []).length);
 }
 
 // ٢ج) portal.js — مجموعة الطلبات والاعتماد والحالة (٩ مواضع)

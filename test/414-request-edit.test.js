@@ -36,7 +36,11 @@ const beSafe = (PORTAL.match(/const SAFE_AFTER_PRICE = \[([^\]]+)\]/) || [])[1].
 ok(uiSafe.length >= 4 && uiSafe.every((k) => beSafe.includes(k)), 'كل حقل تعديل مباشر في الشاشة مسموح بيه على السيرفر', uiSafe.join(',') + ' ⊄ ' + beSafe.join(','));
 const STG_SRC = fs.readFileSync(path.join(ROOT, 'statuses.js'), 'utf8');
 ok(/OP_CANCELED: from\(F\.op_status, 'ملغاة', 'OP_CANCELED'\)/.test(STG_SRC), 'GATES-KEYED-ON-FREE-TEXT: STG.OP_CANCELED = «ملغاة» — المقارنة مفتاحية مش نص حر');
-ok(/if \(c\.R\.operations\.some\(o => o\.offer === cur\.code && o\.status !== STG\.OP_CANCELED\)\) throw bad/.test(PORTAL), 'بعد فتح الرحلة السيرفر بيرفض التعديل المباشر');
+// GATES-194/183 (٢٨ ديسمبر): الشرط القديم اللي كان مكتوب في الراوت نفسه بقى بوابة واحدة
+// `gates.clientCanEditOrder` — نفس السلوك (الرحلة تقفل التعديل) من مكان واحد. الفحص بيتأكد من الجديد
+// وبيتأكد إن النسخة القديمة اتشالت، عشان ميرجعوش يتفرقوا تاني.
+ok(/clientCanEditOrder\(\{ code: cur\.code/.test(PORTAL), 'بعد فتح الرحلة السيرفر بيرفض التعديل المباشر (عبر gates.clientCanEditOrder)');
+ok(!/c\.R\.operations\.some\(o => o\.offer === cur\.code && o\.status !== STG\.OP_CANCELED\)/.test(PORTAL), 'مفيش نسخة تانية من شرط الرحلة في الراوت');
 ok(/_safeOnly/.test(PORTAL), 'السيرفر بيفرق بين تعديل آمن وتعديل محتاج موافقة');
 const uiDecide = (APP.match(/const REQCH_DECIDE = \[([^\]]+)\]/) || [])[1].split(',').map(s => s.trim().replace(/^'|'$/g, '')).filter(Boolean);
 const beDecide = (RC.match(/const DECIDE_ROLES = \[([^\]]+)\]/) || [])[1].split(',').map(s => s.trim().replace(/^'|'$/g, '')).filter(Boolean);

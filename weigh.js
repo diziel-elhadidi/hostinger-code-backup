@@ -12,7 +12,10 @@ function ensure() {
   if (ready) return;
   const cols = [['scale_ticket_no', 'TEXT'], ['scale_at', 'TEXT'], ['scale_place', 'TEXT'], ['scale_photo', 'TEXT'],
     ['scale_proposed_net_kg', 'REAL'], ['scale_proposed_by', 'TEXT'], ['scale_proposed_reason', 'TEXT'], ['scale_proposed_photo', 'TEXT'],
-    ['scale_dispute_state', 'TEXT'], ['scale_driver_note', 'TEXT'], ['scale_driver_at', 'TEXT'], ['scale_driver_by', 'TEXT']];
+    ['scale_dispute_state', 'TEXT'], ['scale_driver_note', 'TEXT'], ['scale_driver_at', 'TEXT'], ['scale_driver_by', 'TEXT'],
+    // DRV-WEIGHT-PENDING (قرار محمد ٢٨ ديسمبر ٢٠٢٦ — «ب»): وزن السواق في أعمدة مستقلة، والحالة pending
+    // لحد ما التشغيل يأكد. مفيش جزء وزن بيتكتب من وزن السواق قبل التأكيد.
+    ['drv_weight', 'REAL'], ['drv_weight_at', 'TEXT'], ['drv_weight_by', 'TEXT'], ['drv_weight_state', 'TEXT']];
   try {
     const have = new Set(D.db.prepare('PRAGMA table_info(weigh_tickets)').all().map((r) => r.name));
     for (const [c, t] of cols) if (!have.has(c)) D.db.exec('ALTER TABLE weigh_tickets ADD COLUMN ' + c + ' ' + t);
@@ -57,6 +60,61 @@ function syncTicket(opCode) {
   D.db.prepare('UPDATE weigh_tickets SET load_weight=?, unload_weight=?, weight_diff=?, updated_at=? WHERE id=?').run(s.load_kg || null, s.unload_kg || null, (s.load_kg || s.unload_kg) ? s.diff_kg : null, now(), t.id);
   try { D.bump(); } catch (e) {}
   return Object.assign({}, ticketOf(opCode), { totals: s });
+}
+
+// ---------------------------------------------------------------------------
+// DRV-WEIGHT-PENDING (قرار محمد ٢٨ ديسمبر ٢٠٢٦ عبر main — قرار «ب»)
+// السواق يكتب الوزن اللي شافه → drv_weight (كيلوجرام) + الحالة pending.
+// **الوزن المعتمد = مجموع weigh_parts**، فوزن السواق مايغيّرش totals() ولا weight_diff
+// غير لما التشغيل يأكد: ساعتها بيتحول لصف جزء مستقل (mode='driver_confirmed') زي مسار تذكرة الميزان.
+// الفرض على السيرفر مش على الشاشة: كل حساب الفرق بيقرا الأجزاء، ومفيش جزء قبل التأكيد.
+// ---------------------------------------------------------------------------
+const DRV_STATES = ['pending', 'confirmed', 'rejected'];
+const DRV_OPS_ROLES = ['operations', 'ops_mgr', 'admin', 'executive'];
+function drvErr(status, msg, en) { const e = new Error(msg); e.status = status; if (en) e.en = en; return e; }
+
+function driverWeight({ op: opCode, tons, kg, user }) {
+  ensure();
+  const o = opOf(opCode); if (!o) throw drvErr(404, 'النقلة غير موجودة. راجع كود النقلة من «رحلاتي».', 'Trip not found. Check the trip code in My Trips.');
+  const t = ensureTicket(opCode); if (!t) throw drvErr(409, 'لا تذكرة ميزان على هذه النقلة. سجّل الوزن من شاشة الميزان أولًا.', 'No weigh ticket on this trip yet.');
+  if (String(t.drv_weight_state || '') === 'confirmed') throw drvErr(409, 'الوزن ده اتأكد من التشغيل — التصحيح بأمر تصحيح مسجّل بسبب، مش بتعديل من التطبيق.', 'This weight is already confirmed by operations. Corrections need a recorded reason.');
+  // num('') بيرجّع 0 مش null، فالحقل الفاضي لازم يتعامل كغايب قبل التحويل
+  const _has = (v) => v !== null && v !== undefined && String(v).trim() !== '';
+  let k = _has(kg) ? num(kg) : null;
+  if (k == null) { const tn = _has(tons) ? num(tons) : null; k = tn == null ? null : r2(tn * 1000); }
+  if (!(k > 0)) throw drvErr(400, 'اكتب الوزن المستلم — رقم أكبر من صفر (tons بالطن أو kg بالكيلوجرام).', 'Enter the received weight — a number above zero (tons, or kg).');
+  const at = now();
+  D.db.prepare("UPDATE weigh_tickets SET drv_weight=?, drv_weight_at=?, drv_weight_by=?, drv_weight_state='pending', updated_at=? WHERE id=?")
+    .run(r2(k), at, String((user && user.username) || ''), at, t.id);
+  try { AL.log({ surface: 'api', role: (user && user.role) || 'driver', ip: '-', action: 'drv_weight_submit', entity: 'weigh_tickets', entity_id: String(t.id), before: { drv_weight: t.drv_weight || null, state: t.drv_weight_state || null }, after: { drv_weight_kg: r2(k), state: 'pending' }, detail: 'وزن مستلم من السواق على النقلة ' + o.code + ' — مستني تأكيد التشغيل', username: user && user.username, request_id: 'drvw-' + t.id }); } catch (e) {}
+  try { D.bump(); } catch (e) {}
+  const tot = totals(o.code);
+  return { ok: true, op: o.code, drv_weight_kg: r2(k), drv_weight_state: 'pending', counted: false, effective_net_kg: tot.load_kg, message: 'الوزن اتسجل ومستني تأكيد التشغيل. الوزن المعتمد ما زال ' + r2(tot.load_kg / 1000) + ' طن لحد ما يتأكد.' };
+}
+
+function decideDriverWeight({ op: opCode, ok, note, user }) {
+  ensure();
+  const o = opOf(opCode); if (!o) throw drvErr(404, 'النقلة غير موجودة.', 'Trip not found.');
+  const t = ensureTicket(opCode); if (!t) throw drvErr(404, 'لا تذكرة ميزان على هذه النقلة.', 'No weigh ticket on this trip.');
+  const role = String((user && user.role) || '');
+  if (DRV_OPS_ROLES.indexOf(role) < 0) throw drvErr(403, 'تأكيد وزن السواق من حق التشغيل بس.', 'Only operations may confirm the driver weight.');
+  if (String(t.drv_weight_state || '') !== 'pending') throw drvErr(409, 'مفيش وزن سواق مستني قرار على النقلة دي.', 'No driver weight is waiting for a decision.');
+  const at = now();
+  const before = { state: 'pending', load_kg: Number(t.load_weight) || 0, drv_weight: Number(t.drv_weight) || 0 };
+  if (ok) {
+    // التأكيد = صف جزء مستقل بالفرق، فمجموع الأجزاء يساوي وزن السواق (نفس مسار قبول تذكرة الميزان)
+    const delta = r2(Number(t.drv_weight) - totals(o.code).load_kg);
+    const seq = partsOf(o.code, 'load').length + 1;
+    D.db.prepare('INSERT INTO weigh_parts(operation,side,seq,gross,tare,net,photo,at,by,created_at,mode) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+      .run(o.code, 'load', seq, null, null, delta, null, at, 'driver+ops', now(), 'driver_confirmed');
+  }
+  D.db.prepare('UPDATE weigh_tickets SET drv_weight_state=?, updated_at=? WHERE id=?').run(ok ? 'confirmed' : 'rejected', at, t.id);
+  const after = syncTicket(o.code);
+  try { AL.log({ surface: 'api', role: role || '-', ip: '-', action: ok ? 'drv_weight_confirm' : 'drv_weight_reject', entity: 'weigh_tickets', entity_id: String(t.id), before: before, after: { state: ok ? 'confirmed' : 'rejected', load_kg: after ? after.load_weight : null, note: String(note || '').slice(0, 120) }, detail: 'قرار التشغيل على وزن السواق — النقلة ' + o.code, username: user && user.username, request_id: 'drvwd-' + t.id }); } catch (e) {}
+  try { D.bump(); } catch (e) {}
+  const tot = totals(o.code);
+  try { require('./chat').sys(o.code, ok ? ('التشغيل أكد وزن السواق. الوزن المعتمد بقى ' + r2(tot.load_kg / 1000) + ' طن.') : ('التشغيل رفض وزن السواق' + (String(note || '').trim() ? ' (' + String(note).trim().slice(0, 120) + ')' : '') + '. الوزن المعتمد ما زال ' + r2(tot.load_kg / 1000) + ' طن.')); } catch (e) {}
+  return { ok: true, op: o.code, drv_weight_state: ok ? 'confirmed' : 'rejected', effective_net_kg: tot.load_kg, counted: !!ok, message: ok ? ('اتأكد. الوزن المعتمد بقى ' + r2(tot.load_kg / 1000) + ' طن.') : ('اترفض. الوزن المعتمد ما زال ' + r2(tot.load_kg / 1000) + ' طن.') };
 }
 
 // وقت الوزن يجب أن يكون بعد انتهاء التحميل من العطلة
@@ -272,6 +330,11 @@ async function route(ctx) {
     if (!dc || String(o.driver || '') !== dc) throw forbid('هذه النقلة ليست على حسابك. افتح «رحلاتي» واختر نقلة من القائمة.');
     if (method === 'GET') return send(res, 200, { op: o.code, ticket: ticketOf(o.code), totals: totals(o.code), parts: partsOf(o.code), limit: limitCheck(o.code) }), true;
     const b = (await readBody(req, 8000)) || {};
+    if (p[4] === 'weight') {
+      // DRV-WEIGHT-PENDING: السواق يكتب وزنه — pending، ومايتحسبش غير بعد تأكيد التشغيل
+      try { return send(res, 200, driverWeight({ op: o.code, tons: b.tons, kg: b.kg, user: u })), true; }
+      catch (e) { if (e.status === 404) throw nf(e.message); if (e.status === 409 || e.status === 400) return send(res, e.status, { error: e.message, error_en: e.en || require('./errtext').en(e.message) }), true; throw bad(e.message); }
+    }
     if (p[4] === 'decide') {
       try { return send(res, 200, driverDecide({ op: o.code, ok: b.ok === true, note: b.note, user: u })), true; }
       catch (e) { if (e.status === 409) return send(res, 409, { error: e.message, error_en: e.en || require('./errtext').en(e.message) }), true; if (e.status === 404) throw nf(e.message); throw bad(e.message); }
@@ -295,4 +358,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { ensure, route, addPart, totals, syncTicket, limitCheck, propose, driverDecide, ticketOf, partsOf, SIDES, legalLimit, LIGHT_TYPES, NO_LIMIT_EXEMPT, typeCovered };
+module.exports = { ensure, route, addPart, totals, syncTicket, limitCheck, propose, driverDecide, driverWeight, decideDriverWeight, ticketOf, partsOf, SIDES, DRV_STATES, DRV_OPS_ROLES, legalLimit, LIGHT_TYPES, NO_LIMIT_EXEMPT, typeCovered };

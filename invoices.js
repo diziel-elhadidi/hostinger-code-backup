@@ -481,8 +481,9 @@ function linesFor(o) {
   // PAPER-BOL-FEE-SETTING / BOL-FEE-PER-ORDER-OVERRIDE (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦):
   //   الرسم من bolfee — قيمة واحدة افتراضية من الإعدادات، وتعديل اختياري على النقلة (بسبب ومين وامتى).
   //   مفيش رقم مكتوب هنا خلاص (كان 250 ثابت في الاحتياطي).
+  const _pbOv = (o && o.paper_bol_fee_override != null && o.paper_bol_fee_override !== '' && +o.paper_bol_fee_override > 0) ? +o.paper_bol_fee_override : null;
   const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
-    ? N(require('./bolfee').feeFor(o.code).fee) : 0;
+    ? (_pbOv != null ? _pbOv : N(require('./bolfee').feeFor(o.code).fee)) : 0;
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
   const _prem = (() => { try { return require('./pricelayer').premiumOf(o) || 0; } catch (e) { return 0; } })();
   // القسط مدفون في إجمالي النقل (قرار ٢١ ديسمبر) — بيتضاف للوعاء قبل الضريبة، ومش سطر منفصل

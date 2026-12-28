@@ -462,12 +462,26 @@ async function route(ctx) {
   if (p[0] !== 'stage-events') return false;
   if (!u) throw forbid('سجّل الدخول');
   // 2026-12-15 (main، مراجعة): بوابة الدور على الراوتر نفسه. التجاوز وحده يأخذ أدواره الأوسع من داخل فرعه.
-  const isOverrideReq = method === 'POST' && p[1] === 'override';
+  const isOverrideReq = method === 'POST' && (p[1] === 'override' || p[1] === 'driver-weight');
   if (!isOverrideReq && !['admin', 'executive'].includes(u.role)) throw forbid('تفعيل أحداث المراحل للأدمن والمدير التنفيذي بس');
   const D = require('./db'); ensureSchema(D.db);
   /* 2026-12-15 (main، قرار محمد): تجاوز إداري مكتوب بيقفل مرحلة ناقصة.
      مش استثناء صامت: سبب ≥٢٠ حرف + مين وافق + الدور + الوقت + صف في stage_overrides + سطر تدقيق،
      والمرحلة تتحسب منجزة لكن النقلة تفضل معلّمة إنها اتقفلت بتجاوز. */
+  /* DRV-WEIGHT-PENDING (قرار محمد ٢٨ ديسمبر ٢٠٢٦ — «ب»): تأكيد وزن السواق من التشغيل.
+     الكتابة على weigh_tickets.drv_* بحالة pending، والفرق مايتحسبش من وزن السواق قبل التأكيد. */
+  if (method === 'POST' && p[1] === 'driver-weight') {
+    const b = (await readBody(req, 8000)) || {};
+    const code = String(b.code || b.op || '').trim().toUpperCase();
+    if (!code) throw bad('اكتب كود الرحلة');
+    try { return send(res, 200, require('./weigh').decideDriverWeight({ op: code, ok: b.ok === true, note: b.note, user: u })), true; }
+    catch (e) {
+      if (e.status === 404) throw nf(e.message);
+      if (e.status === 403) throw forbid(e.message);
+      if (e.status === 409 || e.status === 400) return send(res, e.status, { error: e.message, error_en: e.en || require('./errtext').en(e.message) }), true;
+      throw bad(e.message);
+    }
+  }
   if (method === 'POST' && p[1] === 'override') {
     const isOwnerU = (() => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } })();
     if (OVERRIDE_ROLES.indexOf(String(u.role || '')) < 0 && !isOwnerU) throw forbid('تجاوز إغلاق المرحلة للتشغيل ومدير التشغيل والحسابات والإدارة بس');

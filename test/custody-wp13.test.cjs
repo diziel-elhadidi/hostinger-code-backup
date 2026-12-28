@@ -1,6 +1,11 @@
 'use strict';
 // test/custody-wp13.test.cjs — WP-13 «العهدة في التحميل: مكان ووقت وإقرارات»
 // بيشتغل على قاعدة فاضية في .testdata (زي باقي اختبارات .test.cjs)، ومش بيلمس test ولا prod.
+// ---------------------------------------------------------------------------
+// مصدر القرار (٧): محمد، ٢٨ ديسمبر ٢٠٢٦، عبر main — «إلكتروني في التطبيق هو الأساس، والورقي متاح
+// بس لما العميل يطلبه». يعني: (١) إعداد مسار الإقرار مابقاش بيقفل الإقرار الإلكتروني،
+// (٢) الإقرار الورقي مابقاش بديل دائم — لازم طلب ورقي مسجّل من العميل الأول (custody_paper_requests)،
+// (٣) القرار مابقاش «معلّق» ولا المسار «مؤقت». التست ده اتحدّث على القاعدة دي بتاريخ ٢٨ ديسمبر ٢٠٢٦.
 const path = require('node:path');
 const fs = require('node:fs');
 const assert = require('node:assert');
@@ -111,20 +116,23 @@ function cond(g, key) { return (g.conditions || []).find((x) => x.key === key) |
   ok('بوابة التحرك من التحميل اتفتحت بالشروط الخمسة', g.ok === true, g.blocked.join(' · '));
   ok('إقرار العميل في العرض للطرفين', (() => { const s = CF.summary('OP-1'); return s.client_ack && s.client_ack.signer_name === 'أحمد — مدير المشتريات' && s.driver_ack && !!s.driver_ack.at; })());
 
-  console.log('== القرار ٧: المسارين شغالين كإعدادات، والافتراضي مؤقت ==');
+  console.log('== القرار ٧ (محمد ٢٨ ديسمبر ٢٠٢٦ عبر main): إلكتروني في التطبيق هو الأساس، والورقي بطلب العميل بس ==');
   let c = CF.cfg();
-  ok('الافتراضي إلكتروني ومعلّم مؤقت', c.mode === 'electronic' && c.temporary === true && !!c.pending_decision);
-  ok('السؤال المعلّق واحد وواضح', /إلكتروني/.test(c.pending_decision.question) && /مين يقر/.test(c.pending_decision.question));
+  ok('القرار متقرر ومش «مؤقت»', c.decided === true && c.temporary === false && c.pending_decision === null, JSON.stringify({ decided: c.decided, temporary: c.temporary }));
+  ok('نص القرار متسجل في العرض', !!c.decision && /إلكتروني/.test(c.decision.text) && /يطلبه/.test(c.decision.text), c.decision);
   set('custody_client_ack_mode', 'paper');
   let threw = null; try { CF.recordClientAck('OP-1', { mode: 'electronic', signer_kind: 'client', signer_name: 'حد' }); } catch (e) { threw = e.message; }
-  ok('على مسار «ورقي» الإقرار الإلكتروني مرفوض', !!threw && /ورقي/.test(threw), threw);
+  ok('الإقرار الإلكتروني مابقاش بيتقفل بإعداد المسار (الورقي مش شرط)', !threw, threw);
   threw = null; try { CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد' }); } catch (e) { threw = e.message; }
-  ok('الإقرار الورقي من غير مستند مرفوض', !!threw && /مستند/.test(threw), threw);
+  ok('الإقرار الورقي من غير مستند مرفوض', !!threw && /مستند|يطلبه/.test(threw), threw);
+  threw = null; try { CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد', signer_role: 'مدير', doc_no: 'PAP-2026-77', by_user: 'ops1' }); } catch (e) { threw = e.message; }
+  ok('الورقي من غير طلب مسجّل من العميل مرفوض (مابقاش بديل دائم)', !!threw && /يطلبه/.test(threw), threw);
+  CF.requestPaper('OP-1', { requested_by: 'أحمد — المشتريات', user: 'client1', source: 'client-app' });
   const pack = CF.recordClientAck('OP-1', { mode: 'paper', signer_kind: 'client', signer_name: 'أحمد', signer_role: 'مدير', doc_no: 'PAP-2026-77', by_user: 'ops1' });
-  ok('الإقرار الورقي برقم المستند اتسجل', pack.mode === 'paper' && pack.doc_no === 'PAP-2026-77');
-  ok('البوابة مفتوحة على المسار الورقي', gateOf('OP-1').ok === true);
+  ok('الورقي بعد طلب العميل وبرقم المستند اتسجل', pack.mode === 'paper' && pack.doc_no === 'PAP-2026-77');
+  ok('البوابة مفتوحة على الورقي المطلوب', gateOf('OP-1').ok === true);
   set('custody_client_ack_mode', 'both');
-  ok('مسار «الاتنين» بيقبل الورقي والإلكتروني', CF.gate('OP-1').ok === true && CF.cfg().mode === 'both');
+  ok('إعداد «الاتنين» مابيغيّرش القاعدة: الورقي لسه بطلب', gateOf('OP-1').ok === true && CF.cfg().mode === 'both');
 
   console.log('== بند ٣: تفويض بالنيابة ==');
   resetCfg(); set('custody_client_ack_signer', 'delegate');

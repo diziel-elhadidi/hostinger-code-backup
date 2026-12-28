@@ -22,10 +22,10 @@ ok(src.indexOf('NTm.notify(list, Object.assign') > 0, 'مفيش NT.notify بره
 
 // ٣) عدد النداءات المصنّفة وأنواعها
 const calls = src.match(/_notifyTyped\(/g) || [];
-ok(calls.length === 25, '٢٤ نداء + الهيلبر = ٢٥', calls.length);
+ok(calls.length === 26, '٢٥ نداء + الهيلبر = ٢٦ (الزيادة: إشعار ٢٦٦٥ «طلب إضافي»)', calls.length);
 const ALLOWED = ['trip', 'account', 'contract', 'offers', 'approvals', 'incident', 'drivers'];
 const types = (src.match(/, '(trip|account|contract|offers|approvals|incident|drivers)'\)/g) || []).map((x) => x.slice(3, -2));
-ok(types.length === 24, '٢٤ نوع متسجل', types.length);
+ok(types.length === 25, '٢٥ نوع متسجل', types.length);
 ok(types.every((x) => ALLOWED.indexOf(x) >= 0), 'كل الأنواع من القايمة', JSON.stringify([...new Set(types)]));
 ok(types.indexOf('other') < 0, 'مفيش other');
 

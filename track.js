@@ -35,6 +35,49 @@ function pathOf(op) {
   const rows = D.db.prepare('SELECT lat,lng FROM track_points WHERE operation=? ORDER BY ts, id').all(op); const step = Math.ceil(rows.length / PATH_MAX) || 1;
   return rows.filter((r, i) => i % step === 0 || i === rows.length - 1).map(r => [r.lat, r.lng]);
 }
+// ---------- CLIENT-TRIP-ODOMETER (منقولة من instinct/client-items-1228-plan5 — نفس الكود بالحرف) ----------
+const R_EARTH_KM = 6371.0088;
+const rad = (d) => (Number(d) * Math.PI) / 180;
+function haversineKm(a, b) {
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R_EARTH_KM * Math.asin(Math.min(1, Math.sqrt(s)));
+}
+function agreedKmOf(op) {
+  try {
+    const r = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(op));
+    if (r) {
+      if (r.distance_km != null && String(r.distance_km).trim() !== '' && Number(r.distance_km) > 0) return Number(r.distance_km);
+      const sum = (Number(r.km_loaded) || 0) + (Number(r.km_empty) || 0);
+      if (sum > 0) return sum;
+      if (r.offer) {
+        const o = D.db.prepare('SELECT distance_km FROM offers WHERE code=?').get(String(r.offer));
+        if (o && Number(o.distance_km) > 0) return Number(o.distance_km);
+      }
+    }
+  } catch (e) { /* أعمدة ناقصة على قاعدة قديمة — العدّاد يشتغل من غير إجمالي */ }
+  return null;
+}
+function odometerOf(op, totalKm) {
+  let rows = [];
+  try { rows = D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? ORDER BY ts, id').all(String(op)); } catch (e) { rows = []; }
+  let done = 0;
+  for (let i = 1; i < rows.length; i++) done += haversineKm(rows[i - 1], rows[i]);
+  const total = totalKm != null && Number(totalKm) > 0 ? Number(totalKm) : agreedKmOf(op);
+  const doneR = Math.round(done * 100) / 100;
+  const over = total != null ? doneR > total : false;
+  return {
+    points: rows.length,
+    done_km: doneR,
+    total_km: total == null ? null : Math.round(total * 100) / 100,
+    remaining_km: total == null ? null : Math.round(Math.max(0, total - doneR) * 100) / 100,
+    pct: total ? Math.min(100, Math.round((doneR / total) * 100)) : null,
+    over,
+    over_km: over ? Math.round((doneR - total) * 100) / 100 : 0,
+    last_at: rows.length ? new Date(Number(rows[rows.length - 1].ts)).toISOString() : null,
+  };
+}
+
 function prune() {   // حذف النقاط الأقدم من مدة الاحتفاظ — يرجع عدد الصفوف المحذوفة
   try { const r = D.db.prepare('DELETE FROM track_points WHERE ts<?').run(Date.now() - KEEP_DAYS * 86400000); return r.changes || 0; } catch (e) { return 0; }
 }
@@ -81,8 +124,16 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
   const c = K.computeAll(); const o = c.maps.ops.get(L.operation); if (!o) return gone();
   const active = ACTIVE.includes(o.status) && (!o.approval || o.approval === 'معتمد');
   if (method === 'GET') {
-    return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', active, ended: !active, every: SEND_EVERY,
-      trip: { track_no: require('./pubtrack').ensureTrackNo(o.code) || '', code: o.code, from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', driver_name: (c.maps.drv.get(o.driver) || {}).display_handle || String(o.driver_name || '').trim().split(/\s+/).filter(Boolean).map(w => w[0] + '.').join(' ') } }), true;   // اسم السواق مقنّع في الصفحة العامة
+    // TRACK-PUBLIC-LINK-DECISION (قرار محمد 285597417: «يفضل» — اللينك العام بيفضل من غير دخول):
+    // نفس قايمة الحقول المحظورة على النقلة والخط الزمني بتتطبق هنا: مفيش سعر عربية/مورد،
+    // ولا تأمين، ولا تليفون سواق، ولا هامش، ولا عمولة. واللوحة مستخبية لحد «تم الاتفاق».
+    const _agreedPub = (() => {
+      try { const f = o.offer ? c.maps.off.get(String(o.offer)) : null; return String((f && f.status) || '') === 'تم الاتفاق'; } catch (e) { return false; }
+    })();
+    const _pubTrip = { track_no: require('./pubtrack').ensureTrackNo(o.code) || '', code: o.code, from_place: o.from_place || '', to_place: o.to_place || '',
+      driver_name: (c.maps.drv.get(o.driver) || {}).display_handle || String(o.driver_name || '').trim().split(/\s+/).filter(Boolean).map((w) => w[0] + '.').join(' ') };   // اسم السواق مقنّع
+    if (_agreedPub) _pubTrip.plate = o.plate || '';
+    return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', active, ended: !active, every: SEND_EVERY, trip: _pubTrip }), true;
   }
   if (method === 'POST') {
     if (!active) return send(res, 200, { ok: true, ended: true, saved: 0 }), true;
@@ -163,4 +214,4 @@ function ensureLink(opCode, byUser = 'system') {
   }
   return L;
 }
-module.exports = { route, publicRoute, live, pathOf, savePoints, tooMany, ensureLink, ensureWatch, watchOf, linkOf, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };
+module.exports = { route, publicRoute, live, pathOf, savePoints, odometerOf, agreedKmOf, tooMany, ensureLink, ensureWatch, watchOf, linkOf, ACTIVE, LIVE_MIN, SEND_EVERY, TOKEN_RE };

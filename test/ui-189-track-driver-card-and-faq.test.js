@@ -6,7 +6,9 @@ const t = (c, l) => { if (c) { ok++; console.log('  ✓ ' + l); } else { bad++; 
 const pb = fs.readFileSync(path.join(__dirname, '..', 'pubtrack.js'), 'utf8');
 const seo = fs.readFileSync(path.join(__dirname, '..', 'seo.js'), 'utf8');
 console.log('UI-189 — كارت السائق ونص الأسئلة');
-t(/out\.driver = first \? \{ name: first, truck_plate/.test(pb), 'الرد فيه كارت سائق (اسم أول + لوحة العربية)');
+// ٢٨ ديسمبر (TRACK-TIMELINE-API-PLATE): اللوحة بقت مشروطة بـ«تم الاتفاق» — الكارت نفسه زي ما هو
+t(/out\.driver = first \?/.test(pb), 'الرد فيه كارت سائق (اسم أول)');
+t(/agreed \? \{ name: first, truck_plate/.test(pb), 'لوحة العربية في الكارت بس بعد «تم الاتفاق»');
 t(!/phone/.test(pb.slice(pb.indexOf('out.driver'), pb.indexOf('out.driver') + 400)), 'مفيش رقم تليفون في بيانات السائق (بيانات شخصية)');
 t(/split\(\/\\s\+\/\)\[0\]/.test(pb), 'الاسم الأول بس مش الاسم الكامل');
 t(/out\.live/.test(pb) && /out\.path/.test(pb), 'live وpath موجودين (زي UI-187)');
