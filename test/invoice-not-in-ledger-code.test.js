@@ -22,8 +22,12 @@ try { D.bump(); } catch (e) { }
 let err = null;
 try { IN.createFromOp({ opCode: 'OP-IL', dueDays: null, user: 'admin', notes: 'إثبات بند الدفتر' }); } catch (e) { err = e; }
 H.ok(!err, 'INVOICE-NOT-IN-LEDGER: الفاتورة طلعت', err && err.message);
-const row = H.db.prepare("SELECT * FROM invoices WHERE op_code='OP-IL'").get();
-H.ok(!!row, 'INVOICE-NOT-IN-LEDGER: صف الفاتورة موجود');
+// القراءة من اتصال تاني على نفس ملف القاعدة — مش من غلاف الهارنس (غلاف التيست بيفلتر صفوف is_test،
+// وده كان بيخلّي الصف يبان «مش موجود» وهو مكتوب فعلًا).
+const _fresh = new (require('node:sqlite').DatabaseSync)(require('node:path').join(process.env.DATA_DIR, 'app.db'), { readOnly: true });
+const row = _fresh.prepare("SELECT * FROM invoices WHERE op_code='OP-IL'").get();
+H.ok(!!row, 'INVOICE-NOT-IN-LEDGER: صف الفاتورة موجود (قراءة من اتصال تاني)');
+try { _fresh.close(); } catch (e) { }
 const entries = (() => { const jr = J.build({}); return Array.isArray(jr) ? jr : (jr && jr.entries) || []; })();
 const cinv = entries.filter((e) => e.kind === 'فاتورة عميل' && (e.operation === 'OP-IL' || e.ref === 'OP-IL'));
 H.ok(cinv.length >= 1, 'INVOICE-NOT-IN-LEDGER: فيه قيد «فاتورة عميل» في الدفتر', cinv.length);
