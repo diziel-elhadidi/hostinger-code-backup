@@ -65,19 +65,19 @@ D.setSetting('commission_pct', 0.20);
 D.setSetting('commission_base', 'client');
 const sClient = PL.splitPrice(100000, 'single', 80000, 0);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين (الباقي) — الأساس مابيغيّرش الرقم
-ok(r2(sClient.comm) === 18000, '(٢) العمولة = ١٠٠٬٠٠٠ − ٨٠٬٠٠٠ − ٢٬٠٠٠ = ١٨٬٠٠٠ (قاعدة ٢٨ ديسمبر)', r2(sClient.comm));
+ok(r2(sClient.comm) === 20000, '(٢) العمولة = ١٠٠٬٠٠٠ − ٨٠٬٠٠٠ = ٢٠٬٠٠٠ (محمد ٢٨ ديسمبر ٩:٠١م: الوكيل من ديزل مش من المالك)', r2(sClient.comm));
 ok(sClient.comm_base_kind === 'client' && r2(sClient.comm_base) === 100000, '(٢) الأساس المسجّل ١٠٠٬٠٠٠ ونوعه client', { kind: sClient.comm_base_kind, base: r2(sClient.comm_base) });
 
 const sSupplier = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBase: 'supplier' });
-ok(r2(sSupplier.comm) === 18000, '(٢) نفس الرقم مهما كان الأساس — العمولة باقي (١٨٬٠٠٠)', r2(sSupplier.comm));
+ok(r2(sSupplier.comm) === 20000, '(٢) نفس الرقم مهما كان الأساس — العمولة باقي (٢٠٬٠٠٠)', r2(sSupplier.comm));
 ok(sSupplier.comm_base_kind === 'supplier' && r2(sSupplier.comm_base) === 80000, '(٢) الأساس المسجّل ٨٠٬٠٠٠ ونوعه supplier', { kind: sSupplier.comm_base_kind, base: r2(sSupplier.comm_base) });
 
 const sIns = PL.splitPrice(100000, 'single', 80000, 5000, null, { commissionBase: 'client_minus_insurance' });
-ok(r2(sIns.comm) === 13000, '(٢) التأمين ٥٬٠٠٠ بيتحجز قبل الباقي ⇒ ١٨٬٠٠٠ − ٥٬٠٠٠ = ١٣٬٠٠٠', r2(sIns.comm));
+ok(r2(sIns.comm) === 15000, '(٢) التأمين ٥٬٠٠٠ بيتحجز قبل الباقي ⇒ ٢٠٬٠٠٠ − ٥٬٠٠٠ = ١٥٬٠٠٠', r2(sIns.comm));
 
 const sNoCost = PL.splitPrice(100000, 'single', null, 0, null, { commissionBase: 'supplier' });
 // قاعدة ٢٨ ديسمبر (main ٣:٣٢م): العمولة باقي ⇒ ١٨٬٠٠٠ مهما كان الأساس
-ok(r2(sNoCost.comm) === 18000 && sNoCost.comm_base_fallback === 'client', '(٢) «سعر المورد» من غير سعر مورد بيرجع لأساس العميل ومعلّم الرجوع', { comm: r2(sNoCost.comm), fallback: sNoCost.comm_base_fallback });
+ok(r2(sNoCost.comm) === 20000 && sNoCost.comm_base_fallback === 'client', '(٢) «سعر المورد» من غير سعر مورد بيرجع لأساس العميل ومعلّم الرجوع', { comm: r2(sNoCost.comm), fallback: sNoCost.comm_base_fallback });
 
 D.setSetting('commission_base', 'client');
 
@@ -105,8 +105,8 @@ ok(!!audA && audA.user === 'owner', '(٣) التعديل في سجل التدق�
 // ---------------------------------------------------------------------------
 const cA = TS.calc(100000, TS.resolve('OPSET-A').pct, 0, TS.resolve('OPSET-A').basis);
 const cB = TS.calc(100000, TS.resolve('OPSET-B').pct, 0, TS.resolve('OPSET-B').basis);
-ok(r2(cA.diesel_margin) === 18000, '(٤) النقلة A: العمولة باقي = ١٨٬٠٠٠ (قاعدة ٢٨ ديسمبر — النسبة مابقتش أساس)', r2(cA.diesel_margin));
-ok(r2(cB.diesel_margin) === 18000, '(٤) النقلة B: العمولة باقي = ١٨٬٠٠٠ (قاعدة ٢٨ ديسمبر)', r2(cB.diesel_margin));
+ok(r2(cA.diesel_margin) === 20000, '(٤) النقلة A: العمولة باقي = ٢٠٬٠٠٠ (الوكيل جوّه ديزل — ٢٨ ديسمبر ٩:٠١م)', r2(cA.diesel_margin));
+ok(r2(cB.diesel_margin) === 20000, '(٤) النقلة B: العمولة باقي = ٢٠٬٠٠٠ (٢٨ ديسمبر ٩:٠١م)', r2(cB.diesel_margin));
 // ٢٨ ديسمبر ٢٠٢٦ (الترتيب الجديد): اللي قبل الضريبة = ١٠٠٬٠٠٠ + إداري ٣٬٠٠٠ = ١٠٣٬٠٠٠، والعربية = اللي قبل الضريبة − العمولة
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): العربية مش نسبة — من غير سعر مورد مسجّل بتاخد ٨٠٪ من السعر، والباقي بيتقسم
 ok(r2(cA.truck_take) === 80000 && r2(cB.truck_take) === 80000, '(٤) نصيب العربية ٨٠٪ = ٨٠٬٠٠٠ في الحالتين (النسبة على ديزل هي اللي بتتغير)', { a: r2(cA.truck_take), b: r2(cB.truck_take) });
