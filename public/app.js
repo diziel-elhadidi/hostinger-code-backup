@@ -3088,7 +3088,7 @@ async function route() {
     else if (k === 'instinct') { if (typeof window.pageInstinct === 'function') await window.pageInstinct(main); else main.append(h('p', { class: 'err' }, 'صفحة الوكيل لم تُحمّل.')); }
     else if (k === 'bol' && !parts[1]) await pageBolPicker(main);   // 2026-12-21 (أمر main): قايمة اختيار نقلة جوه الشاشة بدل نص التوجيه
     else if (k === 'fuel' || k === 'fueladmin') await pageFuelAdmin(main);
-    else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); }
+    else if (S.meta.entities[k]) { await pageEntity(main, k, parts[1]); if (k === 'ledger') attachLedgerMore(main); if (k === 'offers' && parts[1]) indicativeBox(main, parts[1]); }
     else if (permCard(k, main)) { }
     else if (!permCard(k, main)) main.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('الصفحة غير موجودة')), h('div', { class: 'actions', style: 'justify-content:flex-start;gap:8px' }, h('a', { class: 'btn', href: '#/dashboard' }, tr('الرجوع للوحة التحكم')), h('button', { class: 'btn ghost', type: 'button', onclick: () => route() }, tr('حاول تاني')))));   // UI-231: مش صفحة مفقودة من غير مخرج
     // UJ-CORE-03: شريط تصدير Excel فوق أي شاشة فيها جدول
@@ -12447,7 +12447,7 @@ function portalOrder(code) {
   portalShell('order', h('div', {}, back, editBox, cancelBox),
     h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 4px' }, tripTitle(req)),
       h('div', { class: 'muted' }, [`طلب ${req.code}`, fmtDate(req.date), req.state].filter(Boolean).join(' • ')),
-      h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('يتحمل التخليص', req.customs_bearer), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
+      h('div', { class: 'info' }, row('التوقيت', (req.pickup_mode === 'حجز ميعاد' || req.pickup_mode === 'scheduled') && req.pickup_at ? fmtCairo(req.pickup_at) : 'فورًا'), row('نوع النقل', req.truck_type), row('وصف الشاحنة', req.truck_desc), req.temp_req ? row('درجة الحرارة المطلوبة', req.temp_req) : null, req.trailer_len ? row('طول المقطورة', req.trailer_len + ' م') : null, row('إحداثيات التحميل', req.from_lat != null ? `خط العرض ${req.from_lat} • خط الطول ${req.from_lng}` : null), row('إحداثيات التسليم', req.to_lat != null ? `خط العرض ${req.to_lat} • خط الطول ${req.to_lng}` : null), row('الدولة', req.country), row('المنفذ الجمركي', req.customs_port), row('يتحمل التخليص', req.customs_bearer), row('وحدة الحساب', req.calc ? (req.calc.terms || req.calc.unit || (typeof req.calc === 'string' ? req.calc : '')) : null), row('البضاعة', req.cargo), row('الحمولة الكلية', req.tons != null ? fmtNum(req.tons) + ' طن' : null), row('أقصى حمولة للشاحنة', req.max_load != null ? fmtNum(req.max_load) + ' طن' : null), row('عدد الشاحنات المطلوبة', need || null), row('المشروع', req.project), 'price' in req && req.price != null ? row('السعر للشاحنة', pMoney(req.price, req.currency)) : null, req.indicative && req.indicative.price != null ? row(tr('السعر الاسترشادي'), pMoney(req.indicative.price, req.currency) + (req.indicative.note ? ' — ' + req.indicative.note : '')) : null, (function () { var y = req.pay || null, b = []; if (y) { if (y.method) b.push(y.method); if (y.terms) b.push(y.terms); if (y.advance_pct != null) b.push('مقدم ' + y.advance_pct + '%'); } return row('طريقة السداد', b.length ? b.join(' • ') : 'مش محددة'); })()   /* PH-PAYLINE */)),
     h('div', { class: 'cards' },
       h('div', { class: 'card' + (assigned < need ? ' warn' : '') }, h('div', { class: 'n' }, `${assigned} من ${need || assigned}`), h('div', { class: 'l' }, 'شاحنات معيّنة')),
       h('div', { class: 'card' + (nWait ? ' warn' : '') }, h('div', { class: 'n' }, String(nWait)), h('div', { class: 'l' }, 'مستنية موافقتك')),
@@ -18876,6 +18876,37 @@ async function pageFeaturePages(main, role, slug) {
         d.prev ? h('a', { class: 'btn line', href: '#/featurepages/' + encodeURIComponent(role) + '/' + encodeURIComponent(d.prev.slug) }, tr(d.prev.title)) : null,
         d.next ? h('a', { class: 'btn line', href: '#/featurepages/' + encodeURIComponent(role) + '/' + encodeURIComponent(d.next.slug) }, tr(d.next.title)) : null));
   } catch (e) { main.append(h('p', { class: 'err' }, tr(e.message))); }
+}
+// EX-110 (بند فلوس ٩): السعر الاسترشادي — بيتعدّل من التشغيل والإدارة بس،
+// والعميل بيشوفه ومش بيعدّله، وكل تعديل بيتسجل في التدقيق بالقديم والجديد.
+function indicativeBox(main, code) {
+  if (!main || !code) return;
+  const who = String(((S.meta && S.meta.user && S.meta.user.role) || ''));
+  if (!['operations', 'ops_mgr', 'admin', 'executive', 'sales', 'sales_mgr'].includes(who)) return;
+  const box = h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, tr('السعر الاسترشادي')), h('div', { class: 'muted' }, tr('جاري التحميل…')));
+  const draw = async () => {
+    let v = null; try { v = await api('offers/' + encodeURIComponent(code) + '/indicative'); } catch (e) { v = null; }
+    const price = v && v.price != null ? String(v.price) : '';
+    const note = (v && v.note) || '';
+    const pi = h('input', { id: 'dz-ind-price', type: 'number', value: price, placeholder: tr('مبلغ بالجنيه'), style: 'width:140px' });
+    const nt = h('input', { id: 'dz-ind-note', value: note, placeholder: tr('ملاحظة تظهر للعميل'), style: 'flex:1;min-width:180px' });
+    box.replaceChildren(
+      h('h4', {}, tr('السعر الاسترشادي')),
+      h('small', { class: 'muted', style: 'display:block;margin-bottom:6px' }, tr('يظهر للعميل على طلبه ومش بيقدر يعدّله. كل تعديل بيتسجل في التدقيق بالقديم والجديد.')),
+      v && v.price != null ? h('div', { class: 'dz-sec-row' }, h('div', {}, pMoney(v.price)), h('div', { class: 'muted' }, (v.by || '') + ' · ' + String(v.at || '').slice(0, 16).replace('T', ' '))) : null,
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:6px' }, pi, nt),
+      h('div', { class: 'dz-acts', style: 'margin-top:8px' },
+        h('button', { type: 'button', class: 'btn gold', onclick: async () => {
+          try { await api('offers/' + encodeURIComponent(code) + '/indicative', { method: 'POST', body: { price: pi.value === '' ? null : Number(pi.value), note: nt.value } }); toast(tr('اتحفظ السعر الاسترشادي')); draw(); }
+          catch (e) { toast(tr(e.message), true); }
+        } }, tr('احفظ')),
+        h('button', { type: 'button', class: 'btn ghost', onclick: async () => {
+          try { await api('offers/' + encodeURIComponent(code) + '/indicative', { method: 'POST', body: { price: null } }); toast(tr('اتمسح السعر الاسترشادي')); draw(); }
+          catch (e) { toast(tr(e.message), true); }
+        } }, tr('امسح'))));
+  };
+  draw();
+  main.append(box);
 }
 async function pageFeatures(main) {
   let d; try { d = await api('features'); } catch (e) { pageErr(main, e, () => route()); return; }   // UI-231

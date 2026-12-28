@@ -2637,6 +2637,7 @@ async function apiInner(req, res, url) {
   if (await require('./tour').route({ req, res, url, p, method, u, send, readBody, bad })) return;   // الجولات التفاعلية
   if (await require('./featurecat').route({ req, res, url, p, method, u, send, readBody, bad })) return;   // صفحات المميزات لكل دور (بند ١٥)
   if (await require('./payterms').route({ req, res, p, method, u, send, readBody, bad, ctx: { ip: clientIp(req) } })) return;   // سجل قبول شروط الدفع بإصدار (بند فلوس ٦)
+  if (await require('./indicative').route({ req, res, p, method, u, send, readBody, bad })) return;   // السعر الاسترشادي — التشغيل والإدارة بس (بند فلوس ٩)
   if (await require('./social').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare })) return;   // توثيق صفحات التواصل: أي مستخدم مسجّل، قبل بوابات الأدوار
   // p54h43: صاحب سجل السائق (مالك سايق من البوابة أو السائق نفسه) يفتح مرفقات سجله هو فقط — قبل بوابة الأدوار
   // 2026-12-21 (طلب محمد عبر Main): أرشيف المستندات — كل المرفقات في مكان واحد، قراءة بس.

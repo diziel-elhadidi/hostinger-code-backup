@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 94003,
+   "ui": 94015,
    "enum": 1
   },
   "counts": {
-   "total": 19604,
+   "total": 19616,
    "error": 2084,
-   "ui": 17236,
+   "ui": 17248,
    "enum": 148
   }
  },
@@ -98211,6 +98211,66 @@
   "ui.94002": {
    "ar": "لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.",
    "en": "You need to accept the payment terms before sending the request — open Payment terms and accept the current version.",
+   "src": "ui"
+  },
+  "ui.94003": {
+   "ar": "مبلغ بالجنيه",
+   "en": "Amount in EGP",
+   "src": "ui"
+  },
+  "ui.94004": {
+   "ar": "ملاحظة تظهر للعميل",
+   "en": "A note shown to the client",
+   "src": "ui"
+  },
+  "ui.94005": {
+   "ar": "يظهر للعميل على طلبه ومش بيقدر يعدّله. كل تعديل بيتسجل في التدقيق بالقديم والجديد.",
+   "en": "Shown to the client on their request; they cannot edit it. Every change is audited with the old and new value.",
+   "src": "ui"
+  },
+  "ui.94006": {
+   "ar": "اتحفظ السعر الاسترشادي",
+   "en": "Indicative price saved",
+   "src": "ui"
+  },
+  "ui.94007": {
+   "ar": "اتمسح السعر الاسترشادي",
+   "en": "Indicative price cleared",
+   "src": "ui"
+  },
+  "ui.94008": {
+   "ar": "السعر الاسترشادي بيتعدّل من التشغيل والإدارة فقط",
+   "en": "The indicative price is edited by operations and management only",
+   "src": "ui"
+  },
+  "ui.94009": {
+   "ar": "السعر الاسترشادي لازم يكون رقم أكبر من صفر",
+   "en": "The indicative price must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.94010": {
+   "ar": "السعر الاسترشادي كبير بشكل غير معقول",
+   "en": "The indicative price is unreasonably large",
+   "src": "ui"
+  },
+  "ui.94011": {
+   "ar": "مالكش صلاحية قراءة السعر الاسترشادي",
+   "en": "You are not allowed to read the indicative price",
+   "src": "ui"
+  },
+  "ui.94012": {
+   "ar": "تعذر حفظ السعر الاسترشادي",
+   "en": "Could not save the indicative price",
+   "src": "ui"
+  },
+  "ui.94013": {
+   "ar": "سعر استرشادي على طلبك",
+   "en": "An indicative price on your request",
+   "src": "ui"
+  },
+  "ui.94014": {
+   "ar": "السعر الاسترشادي:",
+   "en": "Indicative price:",
    "src": "ui"
   }
  }

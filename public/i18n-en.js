@@ -19416,5 +19416,17 @@ window.I18N_EN={
   "تاريخ الشيك غير صحيح":"Cheque date is not valid",
   "تعذر تسجيل الشيك":"Could not record the cheque",
   "شيك جديد من":"New cheque from",
-  "لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.":"You need to accept the payment terms before sending the request — open Payment terms and accept the current version."
+  "لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.":"You need to accept the payment terms before sending the request — open Payment terms and accept the current version.",
+  "مبلغ بالجنيه":"Amount in EGP",
+  "ملاحظة تظهر للعميل":"A note shown to the client",
+  "يظهر للعميل على طلبه ومش بيقدر يعدّله. كل تعديل بيتسجل في التدقيق بالقديم والجديد.":"Shown to the client on their request; they cannot edit it. Every change is audited with the old and new value.",
+  "اتحفظ السعر الاسترشادي":"Indicative price saved",
+  "اتمسح السعر الاسترشادي":"Indicative price cleared",
+  "السعر الاسترشادي بيتعدّل من التشغيل والإدارة فقط":"The indicative price is edited by operations and management only",
+  "السعر الاسترشادي لازم يكون رقم أكبر من صفر":"The indicative price must be a number greater than zero",
+  "السعر الاسترشادي كبير بشكل غير معقول":"The indicative price is unreasonably large",
+  "مالكش صلاحية قراءة السعر الاسترشادي":"You are not allowed to read the indicative price",
+  "تعذر حفظ السعر الاسترشادي":"Could not save the indicative price",
+  "سعر استرشادي على طلبك":"An indicative price on your request",
+  "السعر الاسترشادي:":"Indicative price:"
 };
