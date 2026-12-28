@@ -251,7 +251,7 @@ const dispName = (r) => (L10N.lang === 'en' && r && String(r.name_en || '').trim
 function dzFourEyesBanner(j) {
   const old = document.getElementById('dz-4e-banner'); if (old) old.remove();
   const bar = h('div', { id: 'dz-4e-banner', role: 'alert', style: 'position:fixed;left:0;right:0;bottom:0;z-index:9998;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px 14px;background:#7a3e00;color:#fff;font-size:14px' },
-    h('b', {}, 'هذا التعديل يحتاج موافقة مستخدم آخر. الطلب رقم ' + (j && j.approval_id != null ? j.approval_id : '—')),
+    h('b', {}, trf('هذا التعديل يحتاج موافقة مستخدم آخر. الطلب رقم {v1}', { v1: (j && j.approval_id != null ? j.approval_id : '—') })),
     h('button', { class: 'btn ghost sm', style: 'color:#fff;border-color:#fff', onclick: () => { try { bar.remove(); } catch (e) {} } }, 'إخفاء'));
   document.body.append(bar);
   setTimeout(() => { try { bar.remove(); } catch (e) {} }, 20000);
@@ -553,7 +553,7 @@ const BASE_CUR = 'جنيه'; const curOf = (v) => v || BASE_CUR; const curSfx = 
 function offerPriceLabel(r) { const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(String(v).replace(/[^\d.-]/g, '')); return Number.isFinite(x) && x > 0 ? x : null; };
   const lo = n(r && r.price_min), hi = n(r && r.price_max), one = n(r && r.price);
   if (lo != null && hi != null) { const a = Math.min(lo, hi), b = Math.max(lo, hi); return a === b ? moneyC(a, r.currency) : trf('من {v1} إلى {v2}', { v1: moneyC(a, r.currency), v2: moneyC(b, r.currency) }); }
-  if (lo != null) return trf('من {v1}', { v1: moneyC(lo, r.currency) }); if (hi != null) return 'حتى ' + moneyC(hi, r.currency);
+  if (lo != null) return trf('من {v1}', { v1: moneyC(lo, r.currency) }); if (hi != null) return trf('حتى {v1}', { v1: moneyC(hi, r.currency) });
   if (one != null) return moneyC(one, r.currency); return 'السعر بيوصلك بعد المراجعة'; }
 const CURK = ['c_cur', 'k_cur', 's_cur']; const inCur = (f) => f.group === 'cur' || CURK.includes(f.k);   // خانات العملة: بتتطوي في النماذج
 const isFx = (r) => !!r && [r.c_cur, r.s_cur, r.k_cur, r.currency, r.s_currency, r.comm_currency, r.cur].some(c => c && c !== BASE_CUR);
@@ -946,7 +946,7 @@ function nameModal() {   // تعديل الاسم الكامل (بيظهر في 
       box.textContent = ''; let r;
       try { r = await api('portal/notif-prefs'); } catch (e) { box.append(h('div', { class: 'err' }, tr(e.message))); return; }
       box.append(h('p', { class: 'muted' }, r.note || ''));
-      const flip = async (ev, on) => { try { await api('portal/notif-prefs', { method: 'POST', body: { key: ev.key, on: on } }); toast(on ? 'اتفعل: ' + ev.label : trf('اتقفل: {v}', { v: ev.label })); } catch (e) { toast(tr(e.message), true); } draw(); };
+      const flip = async (ev, on) => { try { await api('portal/notif-prefs', { method: 'POST', body: { key: ev.key, on: on } }); toast(on ? trf('اتفعل: {v1}', { v1: ev.label }): trf('اتقفل: {v}', { v: ev.label })); } catch (e) { toast(tr(e.message), true); } draw(); };
       for (const ev of r.events) box.append(h('div', { class: 'dz-sec-row' }, h('div', {}, h('b', {}, ev.label), h('div', { class: 'muted', style: 'font-size:12px' }, ev.note || '')),
         h('button', { class: 'btn sm ' + (ev.on ? 'ghost' : 'gold'), onclick: () => flip(ev, !ev.on) }, ev.on ? 'مفعّل — اقفله' : 'مقفول — فعّله')));
     };
@@ -1121,7 +1121,7 @@ async function consistencyView(main) {
     wrap.append(h('div', { class: m.available ? 'muted' : 'err', style: 'margin:6px 0;font-size:13px;padding:6px;border-radius:8px' },
       m.available
         ? trf('المصدر: {src} · آخر مزامنة ناجحة {at} · {n} صف', { src: (m.source || 'الشيت'), at: when(m.last_ok_at), n: (m.rows || 0) })
-        : 'مش متاح' + (m.last_ok_at ? ' — آخر مزامنة ناجحة ' + when(m.last_ok_at) : ' — لا توجد مزامنة ناجحة') + (m.last_fail_at ? ' · آخر فشل ' + when(m.last_fail_at) : '')));
+        : trf('مش متاح{v1}{v2}', { v1: (m.last_ok_at ? ' — آخر مزامنة ناجحة ' + when(m.last_ok_at) : ' — لا توجد مزامنة ناجحة'), v2: (m.last_fail_at ? ' · آخر فشل ' + when(m.last_fail_at) : '') })));
     if (!m.available) return;
     const mk = h('select', { onchange: () => { st.kind = mk.value; draw(); } }, [h('option', { value: '' }, 'كل الأنواع')].concat((d.kinds || []).map((k) => h('option', { value: k, selected: k === st.kind }, k))));
     const ms = h('select', { onchange: () => { st.status = ms.value; draw(); } }, [h('option', { value: '' }, 'كل الحالات')].concat((d.statuses || []).map((s) => h('option', { value: s, selected: s === st.status }, s))));
@@ -1513,7 +1513,7 @@ async function pageShare(main) {
         h('button', { class: 'btn ghost', onclick: () => start(false) }, 'ابدأ بدون إرسال موقع'),
         h('a', { class: 'btn ghost', href: '#/sos', onclick: () => {} }, 'شاشة الطوارئ')),
       err,
-      last ? h('p', { class: 'muted', style: 'margin-top:12px' }, 'آخر مشاركة: ' + last.code + ' · ' + (last.status_ar || last.status) + (last.stopped_at ? ' · توقفت ' + fmtAt(last.stopped_at) : '')) : null));
+      last ? h('p', { class: 'muted', style: 'margin-top:12px' }, trf('آخر مشاركة: {v1} · {v2}{v3}', { v1: last.code, v2: (last.status_ar || last.status), v3: (last.stopped_at ? ' · توقفت ' + fmtAt(last.stopped_at) : '') })) : null));
   };
   await draw();
 }
@@ -1795,11 +1795,11 @@ function axleLine(truckCode, tons) {
   const cfg = axleCfgByCode(t.axle_config);
   if (!cfg) return h('div', { class: 'asst-chk warn', style: 'margin:4px 0' }, trf('الشاحنة {v1} ملهاش تكوين محاور — بتتحسب على الحد الافتراضي من الإعدادات، وده تحذير مسجّل مش رفض. ', { v1: truckCode }), h('a', { href: '#/trucks/' + encodeURIComponent(truckCode), style: 'font-weight:800;text-decoration:underline' }, 'اضبط تكوين المحاور من ملف الشاحنة'), '.');
   const _lim = cfg.effective != null ? cfg.effective : cfg.tons;
-  const head = 'الحد القانوني للشاحنة ' + truckCode + ': ' + _lim + ' طن (' + cfg.code + ' — ' + (cfg.axles || []).join(' + ') + ').' + (cfg.provisional ? ' الرقم مؤقت — الصف فيه تعارض في المصدر (المطبوع ' + cfg.tons + '، ومجموع المحاور ' + cfg.sum + ').' : '');
+  const head = trf('الحد القانوني للشاحنة {v1}: {v2} طن ({v3} — {v4}).{v5}', { v1: truckCode, v2: _lim, v3: cfg.code, v4: (cfg.axles || []).join(' + '), v5: (cfg.provisional ? ' الرقم مؤقت — الصف فيه تعارض في المصدر (المطبوع ' + cfg.tons + '، ومجموع المحاور ' + cfg.sum + ').' : '') });
   const v = axleVerdict(cfg, tons);
   if (!v) return h('div', { class: 'muted', style: 'margin:4px 0' }, head);
-  if (v.band === 'ok') return h('div', { class: 'muted', style: 'margin:4px 0' }, head + ' الوزن ' + v.weight + ' طن داخل الحد.');
-  const txt = v.band === 'grace' ? 'الوزن ' + v.weight + ' طن: زيادة ' + v.pct + '% — حتى ٥٪ مسموح بدون غرامة.'
+  if (v.band === 'ok') return h('div', { class: 'muted', style: 'margin:4px 0' }, head + trf(' الوزن {v1} طن داخل الحد.', { v1: v.weight }));
+  const txt = v.band === 'grace' ? trf('الوزن {v1} طن: زيادة {v2}% — حتى ٥٪ مسموح بدون غرامة.', { v1: v.weight, v2: v.pct })
     : v.band === 'fine' ? 'الوزن ' + v.weight + ' طن: زيادة ' + v.pct + '% — فوق ٥٪ وحتى ٢٥٪: مسموح بغرامة.'
       : 'الوزن ' + v.weight + ' طن: زيادة ' + v.pct + '% — فوق 25% ممنوع. دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية.';
   return h('div', { class: v.band === 'block' ? 'err' : 'asst-chk warn', style: 'margin:4px 0' }, h('b', {}, head + ' '), txt);
@@ -1835,7 +1835,7 @@ function disputeGuideBox(row) {
     prog.textContent = d.progress.done + trf(' من {v1} خطوة · أول ٣٠ دقيقة {v2}/{v3}', { v1: d.progress.total, v2: d.progress.first30_done, v3: d.progress.first30 });
     body.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, d.playbook.label + ' — ' + d.playbook.hint));
     if (!d.run) body.append(h('div', { class: 'bar' }, h('button', { class: 'btn sm', onclick: () => post(url('/start'), {}, 'بدأ الإجراء') }, 'ابدأ الإجراء'), h('span', { class: 'muted', style: 'font-size:12px' }, 'لحد ما يبدأ، الخطوات معروضة للمراجعة بس.')));
-    else body.append(h('div', { class: 'bar' }, h('span', { class: 'muted', style: 'font-size:12px' }, trf('بدأه {v1} · {v2}', { v1: (d.run.started_by || '—'), v2: dzDmy(d.run.started_at) })), h('span', { class: 'sp' }), d.run.status === 'جارية' ? h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('ملاحظة الإقفال (اختياري)'); if (n === null) return; post(url('/close'), { note: n }, 'اتقفل الإجراء'); } }, 'اقفل الإجراء') : h('span', { class: 'badge' }, 'مقفول ' + dzDmy(d.run.closed_at))));
+    else body.append(h('div', { class: 'bar' }, h('span', { class: 'muted', style: 'font-size:12px' }, trf('بدأه {v1} · {v2}', { v1: (d.run.started_by || '—'), v2: dzDmy(d.run.started_at) })), h('span', { class: 'sp' }), d.run.status === 'جارية' ? h('button', { class: 'btn ghost sm', onclick: async () => { const n = await askText('ملاحظة الإقفال (اختياري)'); if (n === null) return; post(url('/close'), { note: n }, 'اتقفل الإجراء'); } }, 'اقفل الإجراء') : h('span', { class: 'badge' }, trf('مقفول {v1}', { v1: dzDmy(d.run.closed_at) }))));
     for (const ph of ['أول ٥ دقائق', '٥–١٥ دقيقة', '١٥–٣٠ دقيقة', 'بعد ٣٠ دقيقة']) {
       const list = d.steps.filter((s) => s.phase === ph); if (!list.length) continue;
       body.append(h('div', { style: 'font-weight:700;margin:10px 0 4px;font-size:13px' }, ph));
@@ -1846,8 +1846,8 @@ function disputeGuideBox(row) {
             h('div', { style: 'flex:1' },
               h('b', { style: s.done ? 'text-decoration:line-through;opacity:.7' : '' }, s.n + '. ' + s.t),
               h('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, s.d),
-              h('div', { class: 'muted', style: 'font-size:11px;margin-top:3px' }, 'المسؤول: ' + s.who + ' · الدليل: ' + s.ev + (s.esc && s.esc !== '—' ? ' · تصعيد: ' + s.esc : '')),
-              s.done ? h('div', { class: 'muted', style: 'font-size:11px;color:#157347;margin-top:2px' }, 'اتعمل ' + dzDmy(s.done_at) + ' — ' + (s.done_by || '') + (s.note ? ' · ' + s.note : '')) : null))));
+              h('div', { class: 'muted', style: 'font-size:11px;margin-top:3px' }, trf('المسؤول: {v1} · الدليل: {v2}{v3}', { v1: s.who, v2: s.ev, v3: (s.esc && s.esc !== '—' ? ' · تصعيد: ' + s.esc : '') })),
+              s.done ? h('div', { class: 'muted', style: 'font-size:11px;color:#157347;margin-top:2px' }, trf('اتعمل {v1} — {v2}{v3}', { v1: dzDmy(s.done_at), v2: (s.done_by || ''), v3: (s.note ? ' · ' + s.note : '') })) : null))));
       }
     }
   };
@@ -1985,7 +1985,7 @@ async function pageReqChanges(main) {
     const tbl = h('div', { class: 'tbl', style: 'max-height:none;margin:6px 0' }, h('table', { class: 'mini', style: 'width:100%' }, h('thead', {}, head), rowsEl));
     const kids = [
       h('div', { class: 'bar', style: 'margin:0 0 6px' }, h('h4', { style: 'margin:0' }, trf('طلب تعديل على {v}', { v: row.code })), dzBadge(row.status, row.status === 'مقبول' ? 'green' : row.status === 'مرفوض' ? 'red' : 'yellow')),
-      h('div', { class: 'muted', style: 'font-size:12px;line-height:1.8' }, 'السبب: ' + (row.reason || '—') + ' · اتبعت: ' + dzDmy(String(row.created_at || '').slice(0, 10)) + (row.decided_by ? ' · اتحسم بواسطة ' + row.decided_by : '')),
+      h('div', { class: 'muted', style: 'font-size:12px;line-height:1.8' }, trf('السبب: {v1} · اتبعت: {v2}{v3}', { v1: (row.reason || '—'), v2: dzDmy(String(row.created_at || '').slice(0, 10)), v3: (row.decided_by ? ' · اتحسم بواسطة ' + row.decided_by : '') })),
       tbl
     ];
     if (row.status === 'بانتظار الموافقة' && canDecide) kids.push(h('div', { class: 'bar', style: 'margin-top:8px' },
@@ -2449,7 +2449,7 @@ async function pageOwnerAccounts(main) {
         h('div', { dir: 'ltr', style: 'font-size:12px;margin-top:2px;word-break:break-all' }, a.account_no || a.iban || '—'),
         a.iban && a.account_no ? h('div', { dir: 'ltr', style: 'font-size:10px;color:#6b7385;word-break:break-all' }, a.iban) : null,
         h('div', { class: 'muted', style: 'font-size:10px;margin-top:4px;white-space:normal' },
-          'الموافقة الأولى ' + (a.approved_by || '—') + (a.approved_at ? ' · ' + dzDmy(a.approved_at) : '') + (a.approved_by2 ? ' · الموافقة التانية ' + a.approved_by2 + (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '') : ' · مستنية موافقة شخص تاني') + ' · آخر تغيير ' + (a.changed_by || '—') + (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '')));
+          trf('الموافقة الأولى {v1}{v2}{v3} · آخر تغيير {v4}{v5}', { v1: (a.approved_by || '—'), v2: (a.approved_at ? ' · ' + dzDmy(a.approved_at) : ''), v3: (a.approved_by2 ? ' · الموافقة التانية ' + a.approved_by2 + (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '') : ' · مستنية موافقة شخص تاني'), v4: (a.changed_by || '—'), v5: (a.changed_at ? ' · ' + dzDmy(a.changed_at) : '') })));
     });
     tblBox.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('h4', { style: 'margin:0 0 6px' }, 'الحسابات المعتمدة'),
@@ -2515,7 +2515,7 @@ async function pageDuesWatch(main) {
           h('small', { class: 'muted', style: 'display:block;font-size:10px;direction:ltr;text-align:start' }, r.bol_no || ''),
           h('small', { class: 'muted', style: 'display:block;font-size:10px' }, r.delivered_on ? trf('اتسلّمت {d}', { d: dzDmy(r.delivered_on) }) : 'لسه ما اتسلّمتش')),
         h('td', { style: 'white-space:nowrap' }, h('b', { dir: 'ltr', style: 'font-size:12px' }, moneyC(r.remaining)),
-          h('small', { class: 'muted', style: 'display:block;font-size:10px' }, 'من ' + moneyC(r.total))),
+          h('small', { class: 'muted', style: 'display:block;font-size:10px' }, trf('من {v1}', { v1: moneyC(r.total) }))),
         h('td', { style: 'white-space:nowrap' }, r.op_code ? h('a', { href: '#/operations/' + encodeURIComponent(r.op_code), style: 'font-size:11px;white-space:nowrap' }, r.op_code) : '—',
           h('small', { class: 'muted', style: 'display:block;font-size:10px' }, r.op_status || ''))));
       rows.push(h('tr', {}, h('td', { colspan: '3', style: 'white-space:normal;font-size:10px;color:#6b7385;border-top:0;padding-top:0' }, trf('سبب الظهور: {v}', { v: (r.why || '—') }))));
@@ -2560,7 +2560,7 @@ function claimBox(row) {
     const c = d.claim;
     st.textContent = trf('{no} · {st} · مهلة الإخطار {d}', { no: c.number, st: c.status, d: dzDmy(c.notifyBy) });
     body.append(h('div', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' },
-      (c.insurer ? 'الشركة: ' + c.insurer : 'شركة التأمين: —') + ' · ' + (c.policy ? 'وثيقة ' + c.policy : 'مفيش رقم وثيقة') + ' · المبلغ: ' + (c.amount != null ? fmtNum(c.amount) : '—') +
+      (c.insurer ? trf('الشركة: {v1}', { v1: c.insurer }): 'شركة التأمين: —') + ' · ' + (c.policy ? 'وثيقة ' + c.policy : 'مفيش رقم وثيقة') + ' · المبلغ: ' + (c.amount != null ? fmtNum(c.amount) : '—') +
       (c.notifiedAt ? trf(' · اتخطرت {d}', { d: dzDmy(c.notifiedAt) }) : (c.late ? ' · ⚠ المهلة عدّت' : ' · لسه ما اتخطرتش'))));
     if (c.missing && c.missing.length) body.append(h('div', { style: 'font-size:12px;color:#8a6d00' }, trf('ناقص: {v}', { v: c.missing.map((k) => (DOCS.find((x) => x[0] === k) || [k, k])[1]).join(' · ') })));
     body.append(h('div', { class: 'bar', style: 'flex-wrap:wrap;gap:6px' }, DOCS.map(([k, l]) => {
@@ -2609,12 +2609,12 @@ async function pageAxleLoads(main) {
   const trucks = S.data.trucks || [], withCfg = trucks.filter(t => t.axle_config).length;
   const note = (c) => c.verified ? h('span', { style: 'color:#2a9d8f' }, 'مطابق') : h('b', { style: 'color:#b9770e' }, '⚠ تعارض في الصورة');
   const tbl = h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الكود', 'تكوين المحاور', 'توزيع الحمل على المحاور (طن)', 'مجموعات المحاور', 'المحاور الفيزيائية', 'الحد القانوني', 'الشكل في الملحق', 'الحالة', 'الحمولة المسموحة', 'المصدر والتاريخ'].map(x => h('th', {}, x)))),
-    h('tbody', {}, cfgs.map(c => h('tr', { style: c.verified ? '' : 'background:rgba(224,161,0,.18)' }, h('td', { dir: 'ltr' }, c.code), h('td', {}, c.title), h('td', { dir: 'ltr' }, (c.axles || []).join(' + ')), h('td', {}, c.count), h('td', {}, c.physical_axles != null ? c.physical_axles : '—'), h('td', {}, h('b', {}, (c.effective != null ? c.effective : c.tons) + ' طن'), c.provisional ? h('div', { class: 'muted' }, 'مؤقت (المطبوع ' + c.tons + ')') : null), h('td', {}, c.vehicle || ''), h('td', {}, note(c)), h('td', {}, c.impossible ? h('b', { style: 'color:#b00020' }, 'مستحيل — الفارغ ' + c.tare_tons + ' طن') : h('span', {}, (c.payload_allowed != null ? c.payload_allowed + ' طن' : '—'), c.tare_estimate ? h('small', { class: 'muted' }, ' (فارغ تقديري ' + c.tare_tons + ')') : null)), h('td', { class: 'muted', dir: 'ltr' }, (d.source_url || '').replace(/^https?:\/\//, '') + ' · ' + (d.source_read_at || ''))))));
+    h('tbody', {}, cfgs.map(c => h('tr', { style: c.verified ? '' : 'background:rgba(224,161,0,.18)' }, h('td', { dir: 'ltr' }, c.code), h('td', {}, c.title), h('td', { dir: 'ltr' }, (c.axles || []).join(' + ')), h('td', {}, c.count), h('td', {}, c.physical_axles != null ? c.physical_axles : '—'), h('td', {}, h('b', {}, (c.effective != null ? c.effective : c.tons) + ' طن'), c.provisional ? h('div', { class: 'muted' }, trf('مؤقت (المطبوع {v1})', { v1: c.tons })) : null), h('td', {}, c.vehicle || ''), h('td', {}, note(c)), h('td', {}, c.impossible ? h('b', { style: 'color:#b00020' }, 'مستحيل — الفارغ ' + c.tare_tons + ' طن') : h('span', {}, (c.payload_allowed != null ? c.payload_allowed + ' طن' : '—'), c.tare_estimate ? h('small', { class: 'muted' }, ' (فارغ تقديري ' + c.tare_tons + ')') : null)), h('td', { class: 'muted', dir: 'ltr' }, (d.source_url || '').replace(/^https?:\/\//, '') + ' · ' + (d.source_read_at || ''))))));
   const PR = d.params || {}; const pv = (k, dv) => (PR[k] && PR[k].value != null ? PR[k].value : dv); const psrc = (k) => (PR[k] ? (PR[k].source || '') + ' · ' + (PR[k].read_at || '') : '');
   const bands = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'حدود الزيادة والعقوبة'),
     h('ul', { style: 'margin:4px 0;padding-inline-start:18px' },
       h('li', {}, trf('السماح: {p}% — بدون رسوم. ', { p: pv('grace_pct', 5) }), h('small', { class: 'muted', dir: 'ltr' }, psrc('grace_pct'))),
-      h('li', {}, 'لحد ' + pv('allow_pct', 30) + '% فوق الحد القانوني — ' + pv('fine_egp_per_ton', 35) + ' جنيه على كل طن زيادة من أول طن (شاملة الضريبة). ', h('small', { class: 'muted', dir: 'ltr' }, psrc('fine_egp_per_ton'))),
+      h('li', {}, trf('لحد {v1}% فوق الحد القانوني — {v2} جنيه على كل طن زيادة من أول طن (شاملة الضريبة). ', { v1: pv('allow_pct', 30), v2: pv('fine_egp_per_ton', 35) }), h('small', { class: 'muted', dir: 'ltr' }, psrc('fine_egp_per_ton'))),
       h('li', {}, trf('فوق {p}% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ', { p: pv('block_pct', 30) }), h('small', { class: 'muted', dir: 'ltr' }, psrc('block_pct'))),
       h('li', {}, 'أساس الغرامة: ', h('select', { 'aria-label': 'أساس حساب الغرامة', onchange: async (ev) => { try { await api('settings', { method: 'PUT', body: { fine_base_mode: ev.target.value } }); toast('أساس الغرامة اتظبط'); } catch (e) { toast(tr(e.message), true); } } },
         h('option', { value: 'over_legal', selected: (d.fine_base_mode || 'over_legal') === 'over_legal' ? '' : null }, 'من أول طن فوق الحد القانوني'),
@@ -2651,8 +2651,8 @@ async function pageAxleLoads(main) {
     const pct = Math.round((gross - lim) / lim * 10000) / 100, over = Math.round((gross - lim) * 100) / 100;
     const g = pv('grace_pct', 5), b = pv('block_pct', 30), f = pv('fine_egp_per_ton', 35);
     const bandTxt = pct <= 0 ? 'داخل الحد' : pct <= g ? 'سماح بدون رسوم' : pct <= b ? 'غرامة' : 'ممنوع — مخالفة مرور + منع من الكباري';
-    const feeTxt = pct <= 0 ? 'لا توجد رسوم' : pct <= g ? 'لا توجد رسوم' : pct <= b ? Math.round(over * f) + ' جنيه (' + over + ' طن × ' + f + ')' : 'غير مسموح';
-    out.textContent = 'الإجمالي ' + gross + ' طن · الحد ' + lim + ' طن · الزيادة ' + (pct > 0 ? pct + '%' : '0%') + ' · ' + bandTxt + ' · ' + feeTxt;
+    const feeTxt = pct <= 0 ? 'لا توجد رسوم' : pct <= g ? 'لا توجد رسوم' : pct <= b ? Math.round(over * f) + trf(' جنيه ({v1} طن × {v2})', { v1: over, v2: f }) : 'غير مسموح';
+    out.textContent = trf('الإجمالي {v1} طن · الحد {v2} طن · الزيادة {v3} · {v4} · {v5}', { v1: gross, v2: lim, v3: (pct > 0 ? pct + '%' : '0%'), v4: bandTxt, v5: feeTxt });
   };
   [sel, iTare, iLoad].forEach(x => x.addEventListener('input', calc));
   const calculator = h('div', { class: 'panel', style: 'margin:8px 0' }, h('h4', {}, 'حاسبة الزيادة'),
