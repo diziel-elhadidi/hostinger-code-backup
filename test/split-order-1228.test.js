@@ -55,7 +55,7 @@ ok(r2(c.client_account) === r2(CLIENT + c.admin_fee), '(٣) اللي قبل ال
 // ٤) التقسيم من اللي قبل الضريبة
 ok(r2(c.truck_take) === SUPPLIER, '(٤) المورد سعره بالظبط ٤٩٬٥٠٠', c.truck_take);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد المكتوبة): عمولة الوكيل على سعر العميل المتفق، مش على اللي قبل الضريبة
-ok(r2(c.agent_commission) === r2(CLIENT * 0.02), '(٤) الوكيل ٢٪ من سعر العميل المتفق = ١٬٢٣٠٫٠٠', { agent: c.agent_commission, expected: r2(CLIENT * 0.02) });
+ok(r2(c.agent_commission) === r2(CLIENT * 0.03), '(٤) الوكيل ٣٪ من سعر العميل المتفق = ١٬٨٤٥٫٠٠ (قرار محمد ٢٨ ديسمبر ٨:٥٩م)', { agent: c.agent_commission, expected: r2(CLIENT * 0.02) });
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م): ديزل = سعر العميل − المورد − الوكيل (الإداري فوق السعر مش من التوزيع)
 ok(r2(c.diesel_net) === r2(61500 - r2(c.truck_take) - r2(c.agent_commission)), '(٤) ديزل = ٦١٥٠٠ − ٤٩٥٠٠ − ١٢٣٠ = ١٠٬٧٧٠', c.diesel_net);
 

@@ -123,17 +123,23 @@ function hasFirstPayment(operation, dbh) {
 function freezeRates(operation, opts) {
   ensure();
   const o = opts || {};
-  const op = (() => { try { return D.db.prepare('SELECT code, c_rate, agreed_price, status FROM operations WHERE code=?').get(String(operation || '')); } catch (e) { return null; } })();
+  const op = (() => { try { return D.db.prepare('SELECT code, c_rate, agreed_price, status, truck FROM operations WHERE code=?').get(String(operation || '')); } catch (e) { return null; } })();
   if (!op) return { ok: false, reason: 'no-operation' };
   if (!(Number(op.c_rate) > 0 || Number(op.agreed_price) > 0)) return { ok: true, skipped: 'no-price' };
   // النسب المتجمّدة ماتتعادش قراءتها أبدًا: لو فيه صف، مفيش أي كتابة (تغيير السعر بيغيّر المبالغ بس).
   const ex = (() => { try { return D.db.prepare('SELECT id FROM op_split WHERE operation=?').get(String(op.code)); } catch (e) { return null; } })();
   if (ex) return { ok: true, skipped: 'exists' };
   const c = cfg();
+  // ٢٨ ديسمبر ٢٠٢٦ (محمد ٨:٥٩م): «ديزل ٧٪ · الوكيل ٣٪ · المنفّذ ٩٠٪». عمولة الوكيل بتتجمّد **صفر**
+  // لو مفيش وكيل على النقلة (مفيش وكيل على العربية) — عشان المنفّذ ياخد الباقي كامل (١٠٥٠٠ ⇒ ٩٧٦٥)،
+  // ولو فيه وكيل بتتجمّد ٣٪ (١٠٥٠٠ ⇒ ٩٤٥٠). النسبة نفسها من الإعدادات المالية.
+  const _ag = (() => { try { const t = D.db.prepare('SELECT agent FROM trucks WHERE code=?').get(String(op.truck || '')); return t && String(t.agent || '').trim(); } catch (e) { return ''; } })();
+  const _agentPct = _ag ? c.agent_commission_pct : 0;
   const why = o.by ? ('اتفاق سعر — ' + String(o.by).slice(0, 60)) : 'اتفاق سعر';
   D.db.prepare('INSERT INTO op_split(operation, admin_fee_pct, diesel_margin_pct, agent_commission_pct, reason, set_by, set_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at')
-    .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, c.agent_commission_pct, why, String(o.by || 'system').slice(0, 60), new Date().toISOString());
-  return { ok: true, frozen: { admin_fee_pct: c.admin_fee_pct, diesel_margin_pct: c.diesel_margin_pct, agent_commission_pct: c.agent_commission_pct } };
+    
+    .run(String(op.code), c.admin_fee_pct, c.diesel_margin_pct, _agentPct, why, String(o.by || 'system').slice(0, 60), new Date().toISOString());
+  return { ok: true, frozen: { admin_fee_pct: c.admin_fee_pct, diesel_margin_pct: c.diesel_margin_pct, agent_commission_pct: _agentPct, agent_on_trip: !!_ag } };
 }
 
 function overrideOf(operation) {
