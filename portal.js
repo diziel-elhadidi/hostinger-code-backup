@@ -2381,6 +2381,16 @@ async function route(ctx) {
         if (!ok) return send(res, 409, { error: 'الكود غلط أو منتهي.', ok: false }), true;
         return send(res, 200, { ok: true }), true;
       }
+      // UJ-CLOSE-09 (٢٨ ديسمبر): العميل يقفل نقلته من البوابة — بنفس دالة الإقفال الموجودة (pflow.close)،
+      //   مفيش منطق إقفال جديد. الضوابط: نقلته هو بس (mineOps)، إثبات التسليم شرط، وأول طرف يقفل بيثبت.
+      if (p[1] === 'shipments' && p[2] && p[3] === 'close' && kind === 'client' && method === 'POST') {
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const PF = require('./pflow');
+        const r = PF.close(o, 'client', u.username, b && b.pod_doc_id, b && b.note);
+        if (r && r.locked) throw Object.assign(new Error('النقلة مقفولة من ' + r.closed_by + ' في ' + r.closed_at), { status: 409 });
+        if (r && r.need_pod) throw bad('ارفع إثبات التسليم الأول');
+        return send(res, 200, r), true;
+      }
       // 2026-12-13: دورة النقلة من ناحية الشريك — قبول/رفض، إثبات تسليم، إقفال
       if (p[1] === 'shipments' && p[2] && ['accept', 'pod', 'close'].includes(String(p[3])) && method === 'POST') {
         if (kind !== 'supplier' && kind !== 'owner') throw forbid('دورة هذه النقلة للشريك أو المالك فقط');
