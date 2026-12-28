@@ -18734,13 +18734,13 @@ window.I18N_EN={
   "مرفوع: {} صورة":"Uploaded: {} photo(s)",
   "صورة الميزان — {v}":"Scale photo — {v}",
   "أضف {v}":"Add {v}",
-  "مرفوع: {n} صورة — الإيصال مُسجّل.":"Uploaded: {n} photo(s) — the receipt is recorded.",
-  "صور التحميل: {n} — إثبات التحميل متسجل.":"Loading photos: {n} — loading proof is recorded.",
+  "مرفوع: {n} صورة — الإيصال مُسجّل.":"Uploaded: {n} photos — the receipt is recorded.",
+  "صور التحميل: {n} — إثبات التحميل متسجل.":"Load photos: {n} — loading proof is recorded.",
   "وقت الوصول لنقطة التحميل: {v}":"Arrival time at the loading point: {v}",
-  "تقبل الرحلة {code}؟":"Do you accept trip {code}?",
+  "تقبل الرحلة {code}؟":"Accept trip {code}?",
   "مصروف طريق — الرحلة {code}":"Road expense — trip {code}",
   "المالك: {v}":"Owner: {v}",
-  "توقف السواق {who}؟ هيتسجل باسمك.":"Stop driver {who}? It will be recorded in your name.",
-  "اتشغل {name}":"{name} started",
-  "اتوقف {name}":"{name} stopped"
+  "توقف السواق {who}؟ هيتسجل باسمك.":"Pause driver {who}? It will be recorded under your name.",
+  "اتشغل {name}":"{name} is active",
+  "اتوقف {name}":"{name} is paused"
 };
