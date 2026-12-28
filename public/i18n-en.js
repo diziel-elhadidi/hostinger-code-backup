@@ -19225,5 +19225,16 @@ window.I18N_EN={
   "جاهز للمراجعة.":"is ready to review.",
   "اكتب نوع البضاعة (مثال: حديد · أسمنت · مواد غذائية)":"Write the cargo type (e.g. steel · cement · foodstuffs)",
   "الأنواع دي بتتحفظ على حسابك وتلاقيها جاهزة وقت الطلب.":"These types are saved on your account and are ready when you order.",
-  "مفيش أنواع محفوظة لسه.":"No saved types yet."
+  "مفيش أنواع محفوظة لسه.":"No saved types yet.",
+  "نسبة توثيق حسابي":"My account verification",
+  "المكتمل":"Completed",
+  "{v1} من {v2}":"{v1} of {v2}",
+  "الإعفاء من الديبوزيت":"Deposit exemption",
+  "معفي — حساب موثّق بالكامل":"Exempt — fully verified account",
+  "غير معفي":"Not exempt",
+  "الناقص في حسابك":"Missing on your account",
+  "مفيش ناقص — حسابك كامل.":"Nothing missing — your account is complete.",
+  "النسبة دي على حسابك ككل (مش على عربية معيّنة)، وبتتحسب من السيرفر.":"This percentage is for your account as a whole (not a specific truck), and it is calculated on the server.",
+  "نسبة توثيقي":"My verification",
+  "قبل أي طلب: لازم تقرأ وتوافق على ":"Before any request: read and accept "
 };

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93811,
+   "ui": 93822,
    "enum": 1
   },
   "counts": {
-   "total": 19413,
+   "total": 19424,
    "error": 2084,
-   "ui": 17045,
+   "ui": 17056,
    "enum": 148
   }
  },
@@ -97256,6 +97256,61 @@
   "ui.93810": {
    "ar": "مفيش أنواع محفوظة لسه.",
    "en": "No saved types yet.",
+   "src": "ui"
+  },
+  "ui.93811": {
+   "ar": "نسبة توثيق حسابي",
+   "en": "My account verification",
+   "src": "ui"
+  },
+  "ui.93812": {
+   "ar": "المكتمل",
+   "en": "Completed",
+   "src": "ui"
+  },
+  "ui.93813": {
+   "ar": "{v1} من {v2}",
+   "en": "{v1} of {v2}",
+   "src": "ui"
+  },
+  "ui.93814": {
+   "ar": "الإعفاء من الديبوزيت",
+   "en": "Deposit exemption",
+   "src": "ui"
+  },
+  "ui.93815": {
+   "ar": "معفي — حساب موثّق بالكامل",
+   "en": "Exempt — fully verified account",
+   "src": "ui"
+  },
+  "ui.93816": {
+   "ar": "غير معفي",
+   "en": "Not exempt",
+   "src": "ui"
+  },
+  "ui.93817": {
+   "ar": "الناقص في حسابك",
+   "en": "Missing on your account",
+   "src": "ui"
+  },
+  "ui.93818": {
+   "ar": "مفيش ناقص — حسابك كامل.",
+   "en": "Nothing missing — your account is complete.",
+   "src": "ui"
+  },
+  "ui.93819": {
+   "ar": "النسبة دي على حسابك ككل (مش على عربية معيّنة)، وبتتحسب من السيرفر.",
+   "en": "This percentage is for your account as a whole (not a specific truck), and it is calculated on the server.",
+   "src": "ui"
+  },
+  "ui.93820": {
+   "ar": "نسبة توثيقي",
+   "en": "My verification",
+   "src": "ui"
+  },
+  "ui.93821": {
+   "ar": "قبل أي طلب: لازم تقرأ وتوافق على ",
+   "en": "Before any request: read and accept ",
    "src": "ui"
   }
  }
