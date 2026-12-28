@@ -18777,6 +18777,14 @@ async function clauseReviewModal(c, after) {
 
 // ---------- بند ١٥: صفحات المميزات — صفحة لكل ميزة داخل صفحة كل دور ----------
 // النصوص كلها من /api/featurecat (مش مكتوبة هنا)، وكل رابط بيودّي على الشاشة الحقيقية اللي بتعمل الميزة.
+// شارة أصل الميزة: الوكيل عنده مميزات المالك والعميل (قاعدة محمد) — فالفرق يبان على الصفحة.
+const FCAT_VIA = { agent: 'خاصة بالوكيل', supplier: 'من المالك/المورد', client: 'من العميل' };
+function fcatVia(f) {
+  if (!f || !f.via) return null;
+  const lbl = f.own ? FCAT_VIA.agent : FCAT_VIA[f.via];
+  if (!lbl) return null;
+  return h('small', { style: 'margin-inline-start:6px;font-size:11px;padding:1px 6px;border-radius:99px;background:#eef2f7;color:#4a5a70;font-weight:400' }, tr(lbl));
+}
 async function pageFeaturePages(main, role, slug) {
   main.textContent = '';
   main.append(h('h2', {}, tr('صفحات المميزات')),
@@ -18800,14 +18808,14 @@ async function pageFeaturePages(main, role, slug) {
         h('p', { class: 'muted', style: 'margin:0 0 10px;font-size:13px' }, tr(d.role.blurb)));
       const g = grid();
       (d.features || []).forEach((f) => g.append(h('a', { class: 'card dz-fcat-feat', href: '#/featurepages/' + encodeURIComponent(role) + '/' + encodeURIComponent(f.slug), style: cardStyle },
-        h('b', { style: 'display:block;font-size:14px' }, tr(f.title)),
+        h('b', { style: 'display:block;font-size:14px' }, tr(f.title), fcatVia(f)),
         h('div', { class: 'muted', style: 'font-size:13px;margin-top:4px;line-height:1.7' }, tr(f.body)))));
       main.append(g); return;
     }
     const d = await api('featurecat/' + encodeURIComponent(role) + '/' + encodeURIComponent(slug));
     const f = d.feature || {};
     main.append(h('a', { class: 'btn line sm', href: '#/featurepages/' + encodeURIComponent(role), style: 'margin:0 0 10px;display:inline-block' }, trf('كل مميزات {v1}', { v1: tr(d.role.label) })),
-      h('h3', { style: 'margin:6px 0' }, tr(f.title)),
+      h('h3', { style: 'margin:6px 0' }, tr(f.title), fcatVia(f)),
       h('p', { style: 'line-height:1.9;margin:0 0 8px' }, tr(f.body)),
       h('ul', { style: 'line-height:1.9;margin:0 0 10px' }, (f.bullets || []).map((b) => h('li', {}, tr(Array.isArray(b) ? b[0] : b)))),
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },

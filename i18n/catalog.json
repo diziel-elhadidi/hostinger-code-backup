@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93975,
+   "ui": 93979,
    "enum": 1
   },
   "counts": {
-   "total": 19576,
+   "total": 19580,
    "error": 2084,
-   "ui": 17208,
+   "ui": 17212,
    "enum": 148
   }
  },
@@ -98071,6 +98071,26 @@
   "ui.93974": {
    "ar": "كل مميزات {v1}",
    "en": "All {v1} features",
+   "src": "ui"
+  },
+  "ui.93975": {
+   "ar": "خاصة بالوكيل",
+   "en": "Agent-only",
+   "src": "ui"
+  },
+  "ui.93976": {
+   "ar": "من المالك/المورد",
+   "en": "From owner/supplier",
+   "src": "ui"
+  },
+  "ui.93977": {
+   "ar": "من العميل",
+   "en": "From client",
+   "src": "ui"
+  },
+  "ui.93978": {
+   "ar": "كل مميزات المالك والعميل معاك، وكمان أدواتك كوسيط: استقطاب وربط ومتابعة وعمولة.",
+   "en": "Every owner and client feature is yours too, plus your broker tools: recruiting, linking, follow-up and commission.",
    "src": "ui"
   }
  }
