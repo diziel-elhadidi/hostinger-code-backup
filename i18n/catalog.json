@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 93277,
+   "ui": 93398,
    "enum": 1
   },
   "counts": {
-   "total": 18974,
+   "total": 19094,
    "error": 2185,
-   "ui": 16505,
+   "ui": 16625,
    "enum": 148
   }
  },
@@ -95061,6 +95061,606 @@
   "ui.93276": {
    "ar": "اختار العرض اللي هيتنفّذ",
    "en": "Choose the offer to be executed",
+   "src": "ui"
+  },
+  "ui.93278": {
+   "ar": "اختار تصنيف المورد (عام / فرد / خدمة) قبل التفعيل — نوع الطرف «مورد»",
+   "en": "Choose the supplier classification (general / individual / service) before activation — the party type is «supplier»",
+   "src": "ui"
+  },
+  "ui.93279": {
+   "ar": "اختار حالة التأمين على البضاعة",
+   "en": "Choose the insurance status of the goods",
+   "src": "ui"
+  },
+  "ui.93280": {
+   "ar": "اختار حقل واحد على الأقل",
+   "en": "Choose at least one field",
+   "src": "ui"
+  },
+  "ui.93281": {
+   "ar": "اختار صورة الأول",
+   "en": "Choose an image first",
+   "src": "ui"
+  },
+  "ui.93282": {
+   "ar": "اختار عربية أو سائق",
+   "en": "Choose a vehicle or a driver",
+   "src": "ui"
+  },
+  "ui.93283": {
+   "ar": "اختار عرض السعر",
+   "en": "Choose the price offer",
+   "src": "ui"
+  },
+  "ui.93284": {
+   "ar": "اختار محتاج إيه، والوكيل المسؤول هيطلعلك ويشرحلك.",
+   "en": "Choose what you need and the responsible agent will come to you and explain.",
+   "src": "ui"
+  },
+  "ui.93285": {
+   "ar": "اختار موظف الأول",
+   "en": "Choose an employee first",
+   "src": "ui"
+  },
+  "ui.93286": {
+   "ar": "اختار نوع الحركة…",
+   "en": "Choose the transaction type…",
+   "src": "ui"
+  },
+  "ui.93287": {
+   "ar": "اختار وكيل واحد على الأقل من قائمة النشر",
+   "en": "Choose at least one agent from the publishing list",
+   "src": "ui"
+  },
+  "ui.93288": {
+   "ar": "اختبار مواقيت الصلاة",
+   "en": "Test the prayer times",
+   "src": "ui"
+  },
+  "ui.93289": {
+   "ar": "اختبار: ٢٠ عربية",
+   "en": "Test: 20 vehicles",
+   "src": "ui"
+  },
+  "ui.93290": {
+   "ar": "اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)",
+   "en": "Choose the service provider's speciality (parts / diesel / oils / cards / tyres / insurance)",
+   "src": "ui"
+  },
+  "ui.93291": {
+   "ar": "اختر مقطورة مسجّلة أو سجّل مقطورة جديدة، وليس الاثنين معًا",
+   "en": "Choose a registered trailer or register a new one, not both",
+   "src": "ui"
+  },
+  "ui.93292": {
+   "ar": "اختر نوع المورد: عام أو فرد أو خدمة",
+   "en": "Choose the supplier type: general, individual or service",
+   "src": "ui"
+  },
+  "ui.93293": {
+   "ar": "اختياري — يربط النقلة بمشروع. النقلات القديمة بتفضل من غير مشروع.",
+   "en": "Optional — links the trip to a project. Older trips stay without a project.",
+   "src": "ui"
+  },
+  "ui.93294": {
+   "ar": "ادعُ أو اربط سائق",
+   "en": "Invite or link a driver",
+   "src": "ui"
+  },
+  "ui.93295": {
+   "ar": "ادفع المستحق",
+   "en": "Pay the amount due",
+   "src": "ui"
+  },
+  "ui.93296": {
+   "ar": "اربط السائقين والملاك",
+   "en": "Link drivers and owners",
+   "src": "ui"
+  },
+  "ui.93297": {
+   "ar": "ارفع مصاريف الرحلة",
+   "en": "Upload the trip expenses",
+   "src": "ui"
+  },
+  "ui.93298": {
+   "ar": "ارفع ملف صوتي",
+   "en": "Upload an audio file",
+   "src": "ui"
+  },
+  "ui.93299": {
+   "ar": "اسأل بصوتك أو اكتب سؤالك…",
+   "en": "Ask with your voice or type your question…",
+   "src": "ui"
+  },
+  "ui.93300": {
+   "ar": "استثناء على الطلب",
+   "en": "Exception on the request",
+   "src": "ui"
+  },
+  "ui.93301": {
+   "ar": "استخدم ${pcMoney(q.price)} جنيه كسعر العرض",
+   "en": "Use ${pcMoney(q.price)} EGP as the offer price",
+   "src": "ui"
+  },
+  "ui.93302": {
+   "ar": "استخدم الرقم في أي مراجعة أو مكالمة.",
+   "en": "Use the number in any review or call.",
+   "src": "ui"
+  },
+  "ui.93303": {
+   "ar": "استرشادي؛ السعر النهائي في عرض مكتوب بعد مراجعة الشحنة.",
+   "en": "Indicative; the final price is in a written offer after reviewing the shipment.",
+   "src": "ui"
+  },
+  "ui.93304": {
+   "ar": "استقطاب الوكلاء",
+   "en": "Agent acquisition",
+   "src": "ui"
+  },
+  "ui.93305": {
+   "ar": "استقطب السائقين والملاك",
+   "en": "Recruit drivers and owners",
+   "src": "ui"
+  },
+  "ui.93306": {
+   "ar": "استلم الإسناد",
+   "en": "Accept the assignment",
+   "src": "ui"
+  },
+  "ui.93307": {
+   "ar": "استلم التسوية",
+   "en": "Accept the settlement",
+   "src": "ui"
+  },
+  "ui.93308": {
+   "ar": "استلم الطلبات المتاحة",
+   "en": "Take the available requests",
+   "src": "ui"
+  },
+  "ui.93309": {
+   "ar": "اسم الجدول، مثلاً operations",
+   "en": "Table name, for example operations",
+   "src": "ui"
+  },
+  "ui.93310": {
+   "ar": "اسم المستند أو الرقم",
+   "en": "Document name or number",
+   "src": "ui"
+  },
+  "ui.93311": {
+   "ar": "اسم المستند مطلوب",
+   "en": "Document name is required",
+   "src": "ui"
+  },
+  "ui.93312": {
+   "ar": "اسم الموقّع مطلوب",
+   "en": "Signatory name is required",
+   "src": "ui"
+  },
+  "ui.93313": {
+   "ar": "اسم جدول واحد لعرض حقوله بالتفصيل (اختياري)",
+   "en": "One table name to show its fields in detail (optional)",
+   "src": "ui"
+  },
+  "ui.93314": {
+   "ar": "اسم من نكلمه",
+   "en": "Who we should call",
+   "src": "ui"
+  },
+  "ui.93315": {
+   "ar": "اشتراك تأمين على السواق",
+   "en": "Insurance subscription on drivers",
+   "src": "ui"
+  },
+  "ui.93316": {
+   "ar": "اشتراكات وتراخيص تقنية",
+   "en": "Technical subscriptions and licences",
+   "src": "ui"
+  },
+  "ui.93317": {
+   "ar": "اشتغل على الخط ${s.route_trips} مرة",
+   "en": "Worked on the route ${s.route_trips} times",
+   "src": "ui"
+  },
+  "ui.93318": {
+   "ar": "اضبط المركبات والتسعير",
+   "en": "Set up vehicles and pricing",
+   "src": "ui"
+  },
+  "ui.93319": {
+   "ar": "اضغط الزر حتى تتابع الشركة والعميل مكان الشاحنة",
+   "en": "Press the button so the company and the client can follow the vehicle's location",
+   "src": "ui"
+  },
+  "ui.93320": {
+   "ar": "اضغط على كارت وكيل تشوف شغله المفتوح واللي واقف عنده.",
+   "en": "Tap an agent card to see their open work and what they are stuck on.",
+   "src": "ui"
+  },
+  "ui.93321": {
+   "ar": "اضغط لعرض بنود",
+   "en": "Tap to show the lines",
+   "src": "ui"
+  },
+  "ui.93322": {
+   "ar": "اطلب بهذا السعر",
+   "en": "Request at this price",
+   "src": "ui"
+  },
+  "ui.93323": {
+   "ar": "اعتذر ${s.declined}",
+   "en": "Declined ${s.declined}",
+   "src": "ui"
+  },
+  "ui.93324": {
+   "ar": "اعتراض العميل على بوليصة",
+   "en": "The client's objection to a waybill",
+   "src": "ui"
+  },
+  "ui.93325": {
+   "ar": "اعتماد التسعير",
+   "en": "Approve the pricing",
+   "src": "ui"
+  },
+  "ui.93326": {
+   "ar": "اعتماد العجز ${x.code} — الرحلة ${x.operation}",
+   "en": "Approve the shortfall ${x.code} — trip ${x.operation}",
+   "src": "ui"
+  },
+  "ui.93327": {
+   "ar": "اعتماد القيد يجب أن يكون من مستخدم آخر غير الذي أنشأه (الأربع عيون).",
+   "en": "Approving the entry must come from a user other than the one who created it (four eyes).",
+   "src": "ui"
+  },
+  "ui.93328": {
+   "ar": "اعتماد تغيير الوكيل",
+   "en": "Approve the agent change",
+   "src": "ui"
+  },
+  "ui.93329": {
+   "ar": "اعتماد توزيع أرباح",
+   "en": "Approve the profit distribution",
+   "src": "ui"
+  },
+  "ui.93330": {
+   "ar": "اعتمد التسويات والاستثناءات",
+   "en": "Approve settlements and exceptions",
+   "src": "ui"
+  },
+  "ui.93331": {
+   "ar": "اعرض البوليصة",
+   "en": "Show the waybill",
+   "src": "ui"
+  },
+  "ui.93332": {
+   "ar": "اعمل طلب نقل",
+   "en": "Create a transport request",
+   "src": "ui"
+  },
+  "ui.93333": {
+   "ar": "افتح التقرير",
+   "en": "Open the report",
+   "src": "ui"
+  },
+  "ui.93334": {
+   "ar": "افتح الرابط من إيميلك واكتب كلمة المرور الجديدة مرتين.",
+   "en": "Open the link from your email and type the new password twice.",
+   "src": "ui"
+  },
+  "ui.93335": {
+   "ar": "افتح الكارت في الدليل",
+   "en": "Open the card in the directory",
+   "src": "ui"
+  },
+  "ui.93336": {
+   "ar": "افتح في الخرائط",
+   "en": "Open in maps",
+   "src": "ui"
+  },
+  "ui.93337": {
+   "ar": "افحص البوابة",
+   "en": "Check the gate",
+   "src": "ui"
+  },
+  "ui.93338": {
+   "ar": "اقتراحك لازم يكون أقل من ${egp(cur, f)} للشاحنة.",
+   "en": "Your suggestion must be less than ${egp(cur, f)} per vehicle.",
+   "src": "ui"
+  },
+  "ui.93339": {
+   "ar": "اقترح تسجيل العربية",
+   "en": "Suggest registering the vehicle",
+   "src": "ui"
+  },
+  "ui.93340": {
+   "ar": "اقترحت ${pMoney(o.counter, x.currency)} — مستني رد الوكيل",
+   "en": "You proposed ${pMoney(o.counter, x.currency)} — waiting for the agent's reply",
+   "src": "ui"
+  },
+  "ui.93341": {
+   "ar": "اقرأ الرد بصوت",
+   "en": "Read the reply aloud",
+   "src": "ui"
+  },
+  "ui.93342": {
+   "ar": "اقرأ الكود للعميل على التليفون — الكود لا يظهر للسائق في أي شاشة.",
+   "en": "Read the code to the client on the phone — the code never appears to the driver on any screen.",
+   "src": "ui"
+  },
+  "ui.93343": {
+   "ar": "اقفل التقرير",
+   "en": "Close the report",
+   "src": "ui"
+  },
+  "ui.93344": {
+   "ar": "اكتب أمرك: اعمل عرض سعر للعميل عسكر نقل القاهرة–الإسكندرية",
+   "en": "Type your command: create a price offer for the client Askar Transport Cairo–Alexandria",
+   "src": "ui"
+  },
+  "ui.93345": {
+   "ar": "اكتب إيميل صحيح.",
+   "en": "Enter a valid email.",
+   "src": "ui"
+  },
+  "ui.93346": {
+   "ar": "اكتب اسم اللي بيقر (العميل أو المفوَّض).",
+   "en": "Enter the name of the person reading (the client or the delegate).",
+   "src": "ui"
+  },
+  "ui.93347": {
+   "ar": "اكتب اسم المستخدم أو رقم الموبايل الأول.",
+   "en": "Enter the username or mobile number first.",
+   "src": "ui"
+  },
+  "ui.93348": {
+   "ar": "اكتب اسم المستخدم اللي هيتفوّض",
+   "en": "Enter the username to be delegated",
+   "src": "ui"
+  },
+  "ui.93349": {
+   "ar": "اكتب اسم المفوَّض.",
+   "en": "Enter the delegate's name.",
+   "src": "ui"
+  },
+  "ui.93350": {
+   "ar": "اكتب اسم المكان أو حدد النقطة على الخريطة",
+   "en": "Enter the place name or pick the point on the map",
+   "src": "ui"
+  },
+  "ui.93351": {
+   "ar": "اكتب اسمك ورقمك، ونفس الموظف يتابع معاك بنفس المحادثة.",
+   "en": "Enter your name and number, and the same employee will follow up with you in the same conversation.",
+   "src": "ui"
+  },
+  "ui.93352": {
+   "ar": "اكتب الإيميل الذي سيُوقف",
+   "en": "Enter the email to be suspended",
+   "src": "ui"
+  },
+  "ui.93353": {
+   "ar": "اكتب الاقتراح والسبب والفايدة المتوقعة",
+   "en": "Write the suggestion, the reason and the expected benefit",
+   "src": "ui"
+  },
+  "ui.93354": {
+   "ar": "اكتب التفاصيل: ما الذي حدث، ومتى، ومَن المعني",
+   "en": "Write the details: what happened, when, and who is involved",
+   "src": "ui"
+  },
+  "ui.93355": {
+   "ar": "اكتب العمولة مبلغًا أو نسبة من النولون، وليس الاثنين معًا",
+   "en": "Enter the commission as an amount or a percentage of the freight, not both",
+   "src": "ui"
+  },
+  "ui.93356": {
+   "ar": "اكتب الكود وافحص.",
+   "en": "Enter the code and check.",
+   "src": "ui"
+  },
+  "ui.93357": {
+   "ar": "اكتب بريدًا إلكترونيًا صحيحًا",
+   "en": "Enter a valid email address",
+   "src": "ui"
+  },
+  "ui.93358": {
+   "ar": "اكتب رسالة... أو ابعت صورة أو ملف",
+   "en": "Type a message... or send an image or a file",
+   "src": "ui"
+  },
+  "ui.93359": {
+   "ar": "اكتب رسالتك…",
+   "en": "Type your message…",
+   "src": "ui"
+  },
+  "ui.93360": {
+   "ar": "اكتب رقم العقد فوق وشوف الأرشيف.",
+   "en": "Enter the contract number above and look at the archive.",
+   "src": "ui"
+  },
+  "ui.93361": {
+   "ar": "اكتب رقم العقد فوق وشوف السجل.",
+   "en": "Enter the contract number above and look at the log.",
+   "src": "ui"
+  },
+  "ui.93362": {
+   "ar": "اكتب سؤالك بنفسك",
+   "en": "Type your question yourself",
+   "src": "ui"
+  },
+  "ui.93363": {
+   "ar": "اكتب سؤالك تحت بالعامية، وأنا أدور في الدليل وأجيب لك نفس الكلام.",
+   "en": "Type your question below in plain language and I will search the guide and bring you the same wording.",
+   "src": "ui"
+  },
+  "ui.93364": {
+   "ar": "اكتب سبب إعادة الفتح (٥ حروف على الأقل)",
+   "en": "Write the reason for reopening (at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.93365": {
+   "ar": "اكتب سبب إلغاء أمر الصيانة",
+   "en": "Write the reason for cancelling the maintenance order",
+   "src": "ui"
+  },
+  "ui.93366": {
+   "ar": "اكتب سبب إلغاء الإقرار.",
+   "en": "Write the reason for cancelling the acknowledgement.",
+   "src": "ui"
+  },
+  "ui.93367": {
+   "ar": "اكتب سبب إلغاء التفويض",
+   "en": "Write the reason for cancelling the delegation",
+   "src": "ui"
+  },
+  "ui.93368": {
+   "ar": "اكتب سبب الإرجاع (مطلوب للتدقيق)",
+   "en": "Write the reason for the return (required for audit)",
+   "src": "ui"
+  },
+  "ui.93369": {
+   "ar": "اكتب سبب الإفراج (٥ حروف على الأقل)",
+   "en": "Write the reason for release (at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.93370": {
+   "ar": "اكتب سبب الإلغاء (١٠ حروف على الأقل)",
+   "en": "Write the reason for cancellation (at least 10 characters)",
+   "src": "ui"
+  },
+  "ui.93371": {
+   "ar": "اكتب سبب التعديل — التشغيل بيمر على السبب قبل الموافقة",
+   "en": "Write the reason for the change — operations reviews the reason before approving",
+   "src": "ui"
+  },
+  "ui.93372": {
+   "ar": "اكتب سبب الخسارة بوضوح (مثلًا: الرقم خطأ، أو لا نحتاج نقلًا، أو السعر مرتفع)",
+   "en": "Write the reason for the loss clearly (for example: wrong number, no transport needed, or the price is high)",
+   "src": "ui"
+  },
+  "ui.93373": {
+   "ar": "اكتب سبب الرفض — العميل لازم يعرف ليه",
+   "en": "Write the rejection reason — the client needs to know why",
+   "src": "ui"
+  },
+  "ui.93374": {
+   "ar": "اكتب سبب الرفض (٥ حروف على الأقل)",
+   "en": "Write the rejection reason (at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.93375": {
+   "ar": "اكتب سبب القبول تحت التكلفة (٥ حروف على الأقل)",
+   "en": "Write the reason for accepting below cost (at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.93376": {
+   "ar": "اكتب سبب القرار (سطر واحد على الأقل).",
+   "en": "Write the reason for the decision (at least one line).",
+   "src": "ui"
+  },
+  "ui.93377": {
+   "ar": "اكتب سبب النسخة الجديدة (٥ أحرف على الأقل) — يُسجَّل في سجل إصدارات البوليصة",
+   "en": "Write the reason for the new version (at least 5 characters) — it is recorded in the waybill versions log",
+   "src": "ui"
+  },
+  "ui.93378": {
+   "ar": "اكتب سبب تفعيل المطابقة على هذه النقلة (يُسجل في سجل التدقيق)",
+   "en": "Write the reason for enabling matching on this trip (it is recorded in the audit log)",
+   "src": "ui"
+  },
+  "ui.93379": {
+   "ar": "اكتب شركة التأمين",
+   "en": "Enter the insurance company",
+   "src": "ui"
+  },
+  "ui.93380": {
+   "ar": "اكتب صفة المفوَّض (مدير / محاسب / مندوب…).",
+   "en": "Enter the delegate's capacity (manager / accountant / representative…).",
+   "src": "ui"
+  },
+  "ui.93381": {
+   "ar": "اكتب صفة المفوَّض.",
+   "en": "Enter the delegate's capacity.",
+   "src": "ui"
+  },
+  "ui.93382": {
+   "ar": "اكتب عنوان البند",
+   "en": "Enter the item title",
+   "src": "ui"
+  },
+  "ui.93383": {
+   "ar": "اكتب كلمة مرور حسابك الأول.",
+   "en": "Enter your account password first.",
+   "src": "ui"
+  },
+  "ui.93384": {
+   "ar": "اكتب كود الاسترجاع.",
+   "en": "Enter the recovery code.",
+   "src": "ui"
+  },
+  "ui.93385": {
+   "ar": "اكتب كود السائق",
+   "en": "Enter the driver code",
+   "src": "ui"
+  },
+  "ui.93386": {
+   "ar": "اكتب كود النقلة عشان تشوف العربية والرسوم المتوقعة للإلغاء قبل أي تعديل.",
+   "en": "Enter the trip code to see the vehicle and the expected cancellation fees before any change.",
+   "src": "ui"
+  },
+  "ui.93387": {
+   "ar": "اكتب ما حدث بالتفصيل",
+   "en": "Write what happened in detail",
+   "src": "ui"
+  },
+  "ui.93388": {
+   "ar": "اكتب ما حدث، وسنراجعه ونكلّمك على نفس الرقم. وإن كانت معك صور فارفعها.",
+   "en": "Write what happened and we will review it and call you on the same number. If you have photos, upload them.",
+   "src": "ui"
+  },
+  "ui.93389": {
+   "ar": "اكتب مسؤول تنفيذ القرار — القرار من غير مسؤول مش بيتنفذ.",
+   "en": "Enter the person responsible for executing the decision — a decision without an owner is not executed.",
+   "src": "ui"
+  },
+  "ui.93390": {
+   "ar": "اكتب مكان التحميل والتسليم",
+   "en": "Enter the loading and delivery places",
+   "src": "ui"
+  },
+  "ui.93391": {
+   "ar": "اكتب ملاحظتك لصاحب المهمة",
+   "en": "Write your note to the task owner",
+   "src": "ui"
+  },
+  "ui.93392": {
+   "ar": "اكتب نسبة واحدة على الأقل",
+   "en": "Enter at least one percentage",
+   "src": "ui"
+  },
+  "ui.93393": {
+   "ar": "اكتب نص البوست",
+   "en": "Write the post text",
+   "src": "ui"
+  },
+  "ui.93394": {
+   "ar": "اكتب نص القرار بالتفصيل",
+   "en": "Write the decision text in detail",
+   "src": "ui"
+  },
+  "ui.93395": {
+   "ar": "اكتب نوع العطل",
+   "en": "Write the fault type",
+   "src": "ui"
+  },
+  "ui.93396": {
+   "ar": "اكتب نوع المصروف",
+   "en": "Write the expense type",
+   "src": "ui"
+  },
+  "ui.93397": {
+   "ar": "الـ IT والبلاغات التقنية",
+   "en": "IT and technical reports",
    "src": "ui"
   }
  }
