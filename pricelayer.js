@@ -520,7 +520,9 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   else if (_baseKind === 'client_minus_insurance') commBase = +Math.max(0, base - ins).toFixed(2);
   else commBase = +base.toFixed(2);
   // الإداري ٣٪ على السعر + بند الخدمة (قرار محمد ٩:٥٠م): ٣٪ × (P + التأمين/الخدمة).
-  const admin = +(((P + ins) * r.admin_pct)).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
+  // قرار محمد ٢٨ ديسمبر (285165102): الترتيب — سعر العميل → الإداري ٣٪ على **سعر العميل لوحده** → الضريبة على (السعر + الإداري).
+  // التأمين برّه وعاء الإداري خلاص.
+  const admin = +((P * r.admin_pct)).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
   // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): الإداري بيتضاف **فوق** سعر العميل في الفاتورة — مش بيتخصم منه.
   // ٢٥ ديسمبر ٢٠٢٦: الإداري فوق السعر دايمًا، والعمولة جوّه السعر دايمًا (مفتاح stacking اتشال).
   // قرار محمد ٢٢ ديسمبر ٢٠٢٦ (رسالة 220388124): حصة العربية = سعر المورد **بالظبط**، وأي فرق بعد
@@ -540,8 +542,15 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     dizel_take = c == null ? null : +(base - c - agent).toFixed(2);
   } else {
     // الإداري مش بيتخصم من السعر (فوقه) — فميزانية العربية = السعر − العمولة − الوكيل (لو من السعر).
-    cost_budget = +(base - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
-    dizel_take = +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
+    // قرار محمد ٢٨ ديسمبر: المورد بياخد سعره بالظبط · الوكيل عمولته · وديزل الباقي بعد الإداري.
+    // (الإداري جزء من اللي بيدفعه العميل ومش بيتخصم من حد، فبيتخصم من الباقي اللي بيروح لديزل عشان المجموع يقفل بالقرش)
+    const _costExact = +cost > 0 ? +(+cost).toFixed(2) : null;
+    cost_budget = _costExact != null ? _costExact : +(base - (commInPrice ? comm : 0) - (agentInPrice ? agent : 0)).toFixed(2);
+    // قرار محمد ٢٨ ديسمبر: المورد سعره بالظبط · الوكيل عمولته · ديزل الباقي من سعر العميل · والإداري بند مستقل فوقه.
+    // الأربعة مع بعض = اللي العميل بيدفعه قبل الضريبة (سعر العميل + الإداري) بالقرش.
+    dizel_take = _costExact != null
+      ? +(base - _costExact - (agentInPrice ? 0 : agent)).toFixed(2)
+      : +(admin + comm - (agentInPrice ? 0 : agent)).toFixed(2);
     if (dizel_take < -1e-9) {   // حماية عامة: ممنوع أي توزيع يجعل نصيب ديزل سالبًا (ليست خاصة بالعقد)
       return { ok: false, code: 'NEGATIVE_TAKE', case: r.key, price: P, admin, comm, agent, dizel_take, cost_budget,
         message: 'هذا التوزيع يجعل نصيب ديزل ' + dizel_take + ' (' + r.label + ') — مرفوض قبل أي حساب تكلفة' };
@@ -570,7 +579,16 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
 // قسط التأمين اللي بيتخصم من سعر النقلة قبل التوزيع (قرار محمد ١٩ ديسمبر، تنفيذ ٢١ ديسمبر):
 // هو مبلغ تأمين البضاعة المحاسب به على العميل (ins_price). لو مش متسجل → صفر.
 // العميل بيدفع سعر النقلة كامل والقسط جزء منه — مفيش تحصيل مزدوج.
+// قرار محمد ٢٨ ديسمبر: قسط التأمين بيتقفل من الإعدادات (`insurance_premium`)، والافتراضي **مقفول**.
+// مقفول ⇒ صفر في سعر العميل · وعاء الإداري · وعاء الضريبة · نصيب ديزل. المفتاح بيفضل موجود لليوم اللي يترجع فيه.
+function insuranceOn() {
+  try {
+    const v = String(((require('./db').getSettings() || {}).insurance_premium) == null ? 'off' : (require('./db').getSettings() || {}).insurance_premium).trim().toLowerCase();
+    return v === 'on' || v === 'true' || v === '1' || v === 'yes' || v === 'نعم';
+  } catch (e) { return false; }
+}
 function premiumOf(op) {
+  if (!insuranceOn()) return 0;                      // المفتاح مقفول: مفيش قسط في أي حساب
   const o = op || {};
   const a = +o.ins_price > 0 ? +o.ins_price : 0;
   const b = +o.insurance > 0 ? +o.insurance : 0;
@@ -579,6 +597,8 @@ function premiumOf(op) {
 // البوابة: ممنوع حالة تدفع فيها ديزل قسط تأمين ومتحصلوش من العميل.
 function insuranceGuard(op, price) {
   const o = op || {}, P = +price;
+  // المفتاح مقفول (قرار محمد ٢٨ ديسمبر): ديزل مابتدفعش قسط ولا بتحصّله — مفيش تكلفة ومفيش قسط، فالبوابة مالهاش موضوع
+  if (!insuranceOn()) return { ok: true, premium: 0, cost: 0, off: true };
   const premium = premiumOf(o);
   const cost = +o.ins_cost > 0 ? +(+o.ins_cost).toFixed(2) : 0;
   if (cost > 0 && !(premium > 0)) return { ok: false, code: 'INSURANCE_UNCOLLECTED', premium: 0, cost,
@@ -636,4 +656,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
+module.exports = { insuranceOn, COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };

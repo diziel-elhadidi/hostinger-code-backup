@@ -405,7 +405,8 @@ function computeAll(opts) {
     // قرار محمد ٢١ ديسمبر: أساس الضريبة = الريت + قسط التأمين (القسط جزء من إجمالي العميل قبل الضريبة)
     // قرار محمد ٢٨ ديسمبر: الإداري **جوّه** الوعاء الضريبي — الوعاء = سعر العميل + التأمين + الإداري
     const _adminVat = (() => { try { return N(require('./adminfee').feeOf(o)); } catch (e) { return 0; } })();
-    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0) + _adminVat);
+    // قرار محمد ٢٨ ديسمبر: الوعاء الضريبي = سعر العميل + الإداري (بدون أي قسط تأمين)
+    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + _adminVat);
     o.vat_base_amt = o._vat ? round2(_vbAmt) : null;
     o.c_vat_amt = o._vat ? (o._vat_base_missing ? null : mul(_vbAmt, vr)) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
     if (periodic) {   // كل فاتورة بسعرها (المثبّت وقت الاعتماد، وقبله سعر النقلة الحالي). إجماليات النقلة = مجموع الفواتير المعتمدة + الإضافات
@@ -473,14 +474,14 @@ function computeAll(opts) {
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
     } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
-    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (+o.ins_price > 0 ? +o.ins_price : 0) + N(require('./adminfee').feeOf(o))) : 0;   // + الإداري من نفس مصدر الفاتورة (قرار محمد ٢٥ ديسمبر)   // + الإداري (قرار محمد ٢٥ ديسمبر · منقول من فرع التسعير): المستحق = الفاتورة   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
+    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (require('./pricelayer').premiumOf(o)) + N(require('./adminfee').feeOf(o))) : 0;   // + الإداري من نفس مصدر الفاتورة (قرار محمد ٢٥ ديسمبر)   // + الإداري (قرار محمد ٢٥ ديسمبر · منقول من فرع التسعير): المستحق = الفاتورة   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
     // 2026-12-21: نسبة النقلة الخاصة (op_split) بتدخل حساب النصيب — مش العرض بس.
     try { const _rv = _rvEarly || require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
       if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
         // COMMISSION-SETTINGS (٢٨ ديسمبر ٢٠٢٦): أساس العمولة (إعداد المالك أو تجاوز النقلة) بيدخل حساب النصيب.
         // سعر المورد بيتدخل كتكلفة بس لما الأساس يكون «سعر المورد» — غير كده مفيش تغيير في أي رقم.
         const _basis = _rv.basis || 'client';
-        const _sp = require('./pricelayer').splitPrice(round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)), 'single', _basis === 'supplier' ? (N(o.supplier_price) || null) : null, 0, _ovp, { cargoValue: N(o.declared_value), commissionBase: _basis });
+        const _sp = require('./pricelayer').splitPrice(round2(N(o.client_price) + (require('./pricelayer').premiumOf(o))), 'single', _basis === 'supplier' ? (N(o.supplier_price) || null) : null, 0, _ovp, { cargoValue: N(o.declared_value), commissionBase: _basis });
         if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent;
           // 2026-12-25 (قرار محمد 250146681): عمولة الوكيل بقت من نصيب ديزل، فخرجت من أساس فاتورة المورد.
           // قبل كده كانت نصيب العربية + الوكيل. الفرق ضريبة مدخلات ~٤٤ جنيه على النقلة ١٣٬٧٧٥.
