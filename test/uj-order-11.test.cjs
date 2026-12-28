@@ -21,7 +21,9 @@ t.ok('طلب مؤمَّن من غير قيمة معلنة مرفوض', /if \(it 
 
 console.log('== القيمة بتوصل لسجل النزاع ==');
 const offer = H.code(D.insert('offers', { client: s.client, from_place: 'القاهرة', to_place: 'أسوان', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-20', tons: 20, cargo_value: 500000, ins_type: 'insured' }, 'test'));
-const op = H.code(D.insert('operations', { offer: offer, client: s.client, supplier: s.supplier, truck: s.truck, driver: s.driver, status: 'جاري التنفيذ', start_date: '2026-12-20', c_rate: 100, s_rate: 80, c_cur: 'جنيه', s_cur: 'جنيه' }, 'test'));
+const op = H.code(D.insert('operations', // ٢٨ ديسمبر ٢٠٢٦: `client` و`supplier` أعمدة محسوبة على operations (بتتقرا من العرض) — db.insert بيرفض
+// الأعمدة غير المعروفة (DINSERT-UNKNOWN-COLUMN)، فالتيست بيسيبها للعرض زي ما الواجهة بتعمل.
+  { offer: offer, truck: s.truck, driver: s.driver, status: 'جاري التنفيذ', start_date: '2026-12-20', c_rate: 100, s_rate: 80, c_cur: 'جنيه', s_cur: 'جنيه' }, 'test'));
 const inc = H.code(D.insert('incidents', { date: '2026-12-20', type: 'تلف بضاعة', severity: 'متوسط', status: 'مفتوح', title: 'تلف جزء من الشحنة', details: 'تلف ٢ طن', operation: op, claim: 40000 }, 'test'));
 const v = DI.view(inc);
 t.ok('القيمة المعلنة بتتاخد من النقلة لو مش متسجلة على النزاع', v.declared_value === 500000, String(v.declared_value));
