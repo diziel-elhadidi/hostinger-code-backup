@@ -58,7 +58,7 @@ const T2 = D.insert('trucks', { head_plate: 'ت ا ن 2002', type: 'تريلا',
 const T3 = D.insert('trucks', { head_plate: 'م و ر 3003', type: 'تريلا', tons: 30, status: 'متاحة', approval: 'معتمد', supplier: 'SP-1' }, 'test');
 const T4 = D.insert('trucks', { head_plate: 'ش ر ك 4004', type: 'تريلا', tons: 30, status: 'متاحة', approval: 'معتمد' }, 'test');   // عربية مسجلة باسم الشركة
 
-const mkOp = (truck, extra) => D.insert('operations', Object.assign({ client: 'CL-1', truck, driver: DR, start_date: today, status: 'جديدة', approval: 'معتمد', price_mode: WAIT_PRICE }, extra || {}), 'test');
+const mkOp = (truck, extra) => D.insert('operations', Object.assign({ truck, driver: DR, start_date: today, status: 'جديدة', approval: 'معتمد', price_mode: WAIT_PRICE }, extra || {}), 'test');
 
 const callPortal = async (uid, pp, method, body) => {
   let out = null, code = 200;

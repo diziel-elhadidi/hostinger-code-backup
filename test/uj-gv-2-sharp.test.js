@@ -228,7 +228,7 @@ const callApprove = async (u, id, action) => {
     const party = D.insert('parties', { name: 'شريك تجاري', type: 'مورد', status: 'نشط', phone: '01000000203' }, 'test');
     const p3 = D.insert('partners', { name: 'شريك تجاري', status: 'نشط', kind: 'شريك تجاري', agreement_no: 'AGR-4', share_pct: 0, commission_pct: 0.05, party, join_date: '2026-01-01' }, 'test');
     const offer = D.insert('offers', { client: party, from_place: 'القاهرة', to_place: 'أسيوط', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-05', tons: 30 }, 'test');
-    const opc = D.insert('operations', { offer, supplier: party, status: 'مقفلة مالياً', settled: 'نعم', start_date: '2026-12-05', delivery_date: '2026-12-08', c_rate: 100000, s_rate: 80000, cur: 'EGP' }, 'test');
+    const opc = D.insert('operations', { offer, status: 'مقفلة مالياً', settled: 'نعم', start_date: '2026-12-05', delivery_date: '2026-12-08', c_rate: 100000, s_rate: 80000}, 'test');
     // صفوف التيست بتتستبعد من الكومبيوت — بنشيل العلم عشان النقلة تتحسب زي الحقيقية
     D.db.prepare('UPDATE operations SET is_test=0 WHERE code=?').run(opc);
     D.db.prepare('UPDATE offers SET is_test=0 WHERE code=?').run(offer);

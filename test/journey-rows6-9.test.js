@@ -20,7 +20,7 @@ function mkClient() {
   made.parties.push(code); return code;
 }
 function mkTruck() {
-  const c = D.insert('trucks', { plate: 'QAJ-' + Math.floor(Math.random() * 9000 + 1000), type: 'قلاب', status: 'متاحة' }, 'qa-batch-a');
+  const c = D.insert('trucks', { type: 'قلاب', status: 'متاحة' }, 'qa-batch-a');
   const code = typeof c === 'string' ? c : c.code;
   D.db.prepare('UPDATE trucks SET is_test=1 WHERE code=?').run(code);
   made.trucks.push(code); return code;
@@ -32,8 +32,7 @@ function mkDriver() {
   made.drivers.push(code); return code;
 }
 function mkOp(client) {
-  const c = D.insert('operations', {
-    client, from_place: 'القاهرة', to_place: 'أسوان', cargo: 'أسمنت', date: K.todayISO ? K.todayISO() : undefined,
+  const c = D.insert('operations', { cargo: 'أسمنت',
     status: 'جاري', start_date: (K.todayISO ? K.todayISO() : new Date().toISOString().slice(0, 10))
   }, 'qa-batch-a');
   const code = typeof c === 'string' ? c : c.code;

@@ -21,6 +21,6 @@ module.exports = function seed(name) {
   const truck = code(D.insert('trucks', { head_plate: 'TEST-1', type: 'تريلا', status: 'متاحة' }, 'test'));
   const driver = code(D.insert('drivers', { name: 'سواق تجربة', phone: '01000000003', status: 'نشط' }, 'test'));
   const offer = code(D.insert('offers', { client: client, from_place: 'القاهرة', to_place: 'الإسكندرية', status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-20', tons: 30 }, 'test'));
-  const op = code(D.insert('operations', { offer: offer, client: client, supplier: supplier, truck: truck, driver: driver, status: 'في الطريق', start_date: '2026-12-20' }, 'test'));
+  const op = code(D.insert('operations', { offer: offer, truck: truck, driver: driver, status: 'في الطريق', start_date: '2026-12-20' }, 'test'));
   return { D: D, DIR: DIR, client: client, supplier: supplier, truck: truck, driver: driver, offer: offer, op: op };
 };
