@@ -89,7 +89,7 @@ async function run(role, apiMap) {
   const toasts = [];
   const ctx = {
     S: { meta: { user: { role } }, data: {} },
-    h: el, tr: (x) => x, dzCodePicker: (id) => ({ id, value: '', addEventListener() {} }), toast: (m) => toasts.push(String(m)),
+    h: el, tr: (x) => x, trf: (t, v) => { let o = String(t == null ? '' : t); if (v) o = o.replace(/\{(\w+)\}/g, (m, k) => (v[k] == null ? m : String(v[k]))); return o; }, dzCodePicker: (id) => ({ id, value: '', addEventListener() {} }), toast: (m) => toasts.push(String(m)),
     fmtNum: (n) => String(Math.round(Number(n) * 100) / 100), dzDmy: (v) => (v ? String(v).slice(0, 10) : '—'),
     // 2026-12-25 (أمر main): الشاشة بتستخدم dzCodePicker (UI-080) — وهمية بتكفي للريندر
     dzCodePicker: async (ent) => ({ id: 'dzdl-' + String(ent), dl: null, rows: [] }),
