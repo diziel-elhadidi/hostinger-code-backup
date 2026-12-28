@@ -128,7 +128,7 @@ fetch('/api/public/track/' + encodeURIComponent(${JSON.stringify(token)}), { hea
    if (!d || d.error) { c.className = 'err'; c.textContent = (d && d.error) || 'رابط غير صالح'; return; }
    const rows = [['كود النقلة', d.code], ['الحالة', d.status], ['المرحلة', d.stage], ['من', d.from_place], ['إلى', d.to_place],
      ['المسافة المتبقية', d.remaining_km == null ? '—' : d.remaining_km + ' كم'],
-     ['الوصول المتوقع', d.eta_at ? new Date(d.eta_at).toLocaleString('ar-EG') : '—'],
+     ['الوصول المتوقع', d.eta_at ? new Date(d.eta_at).toLocaleString('ar-EG-u-nu-latn') : '—'],
      ['آخر تحديث للموقع', d.last_position ? d.last_position.minutes_ago + ' دقيقة' : 'لسه ما وصلش']];
    c.className = '';
    c.innerHTML = rows.map(([k, v]) => '<div class="row"><span>' + k + '</span><b>' + (v || '—') + '</b></div>').join('');

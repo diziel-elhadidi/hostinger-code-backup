@@ -131,7 +131,7 @@ function confirm(username, code, ip) {
 /* ---------- التحقق ---------- */
 function verifyCode(username, code, ip) {
   const until = lockedUntil(ip);
-  if (until) { const e = new Error('محاولات كتير. مقفول لحد ' + new Date(until).toLocaleTimeString('ar-EG')); e.status = 429; e.locked_until = until; throw e; }
+  if (until) { const e = new Error('محاولات كتير. مقفول لحد ' + new Date(until).toLocaleTimeString('ar-EG-u-nu-latn')); e.status = 429; e.locked_until = until; throw e; }
   const secret = secretPlain();
   if (!secret) { const e = new Error('التسجيل غير مكتمل.'); e.status = 400; throw e; }
   const last = +(getRaw(K.laststep) || 0);

@@ -90,7 +90,7 @@ function renew(id, by) {
   D.db.prepare('UPDATE referral_codes SET expires_at=? WHERE id=?').run(new Date(Date.now() + ttlMin() * 60000).toISOString(), id); D.audit(by, 'referral_renew', 'referral_codes', pretty(r.code), {}); return true;
 }
 // نص واتساب جاهز يبعته الأدمن بإيده (من غير ما الكود يظهر في أي مكان قبل ما يتولّد)
-function whatsappText(r, company) { return `السلام عليكم، ده كود التسجيل في ${company || 'ديزل'} كـ${KIND_NAMES[r.kind]}: ${pretty(r.code)}\nالكود لرقم ${r.phone} بس، ويتستخدم مرة واحدة، وصالح لحد ${new Date(r.expires_at).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric' })}.`; }
+function whatsappText(r, company) { return `السلام عليكم، ده كود التسجيل في ${company || 'ديزل'} كـ${KIND_NAMES[r.kind]}: ${pretty(r.code)}\nالكود لرقم ${r.phone} بس، ويتستخدم مرة واحدة، وصالح لحد ${new Date(r.expires_at).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric' })}.`; }
 
 
 // ===== تأكيد ملكية رقم الموبايل (مرحلة ١: توليد الكود هنا، والإرسال يدوي على واتساب الشركة) =====
@@ -122,7 +122,7 @@ function pvRequest(u) {
   return { ok: true, cooldown: 0, state: pvState(u) };
 }
 function pvWhatsapp(u, phone, code, exp) {
-  const t = new Date(exp).toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric' });
+  const t = new Date(exp).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric' });
   return 'السلام عليكم ' + (u.name || '') + '،\nكود تأكيد رقم موبايلك في ديزل: ' + code + '\nاكتبه في تطبيق السواقين. الكود صالح لحد ' + t + '، ويُستخدم مرة واحدة.';
 }
 function pvGenerate(userId, by) {
