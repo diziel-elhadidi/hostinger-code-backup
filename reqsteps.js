@@ -13,6 +13,13 @@
 // ============================================================================
 const D = require('./db');
 
+// كود البند: لو محمد طلب تخفيف إقرار التأمين، التعديل في المكان ده + مفتاح الإعداد
+// `req_insurance_required` (meta.DEFAULT_SETTINGS). مفيش نسخة تانية من القاعدة في أي ملف.
+const RULE_CODE = 'INSURANCE-DECLARATION-REQUIRED-FM12';
+function disclosureRequired() {
+  try { const st = D.getSettings() || {}; if (st.req_insurance_required === false) return false; } catch (e) { }
+  return true;
+}
 const STEPS = ['shipment', 'contact', 'insurance'];
 const LABELS = { shipment: 'بيانات الشحنة', contact: 'بيانات التواصل', insurance: 'إقرار التأمين' };
 const INSURED_BY = { client: 'العميل', carrier: 'الناقل', none: 'بدون تأمين' };
@@ -48,7 +55,11 @@ function validateContact(d) {
 function validateInsurance(d) {
   const x = d || {};
   const by = String(x.by || x.insured_by || '').trim().toLowerCase();
-  if (!by) return { ok: false, code: 'INSURANCE_NOT_DISCLOSED', message: 'إقرار التأمين إجباري: قول مؤمَّن من العميل ولا من الناقل ولا بدون تأمين — الإفصاح إجباري، والشراء مش إجباري.' };
+  // INSURANCE-DECLARATION-REQUIRED-FM12: الإفصاح إجباري افتراضيًا — ومفتاح واحد بيخففه لو محمد طلب
+  if (!by) {
+    if (!disclosureRequired()) return { ok: true, by: null, label: null, policy_no: null, ack: false, required: false, rule: RULE_CODE };
+    return { ok: false, code: 'INSURANCE_NOT_DISCLOSED', rule: RULE_CODE, message: 'إقرار التأمين إجباري: قول مؤمَّن من العميل ولا من الناقل ولا بدون تأمين — الإفصاح إجباري، والشراء مش إجباري.' };
+  }
   if (!INSURED_BY[by]) return { ok: false, code: 'INSURANCE_UNKNOWN', message: 'جهة التأمين «' + by + '» مش معروفة. المتاح: ' + Object.keys(INSURED_BY).join(' · ') };
   if (by === 'none') {
     if (x.ack !== true && x.acknowledged !== true) return { ok: false, code: 'NO_INSURANCE_ACK_REQUIRED', message: '«بدون تأمين» محتاج إقرار مسؤولية صريح منك (ack).' };
@@ -71,10 +82,11 @@ function state(partyCode) {
 function save(partyCode, step, data) {
   const s = String(step || '').trim();
   if (!STEPS.includes(s)) return { ok: false, code: 'UNKNOWN_STEP', message: 'خطوة «' + s + '» مش معروفة. الخطوات: ' + STEPS.join(' · ') };
-  const v = VALIDATORS[s](data);
+  // خطوة التأمين: لو الإفصاح مش إجباري ومفيش إفصاح، بنسجلها «متخطية» عشان ما تعلقش الطلب
+  const v = (s === 'insurance' && !data && !disclosureRequired()) ? { ok: true, skipped: true } : VALIDATORS[s](data);
   if (!v.ok) return Object.assign({ ok: false, step: s }, v);
   ensure();
-  const payload = JSON.stringify(Object.assign({}, data || {}, { __ok: true, __at: D.now() }));
+  const payload = JSON.stringify(Object.assign({}, data || {}, { __ok: true, __at: D.now() }, v.skipped ? { __skipped: true } : {}));
   try {
     const r = rowOf(partyCode);
     if (r) D.db.prepare('UPDATE request_steps SET ' + s + '=?, updated_at=? WHERE party_code=?').run(payload, D.now(), String(partyCode));
@@ -111,4 +123,4 @@ function persistOnOffer(code, decl) {
   return { ok: true, by: v.by, policy_no: v.policy_no || null, ack: !!v.ack };
 }
 
-module.exports = { STEPS, LABELS, INSURED_BY, ensure, validateShipment, validateContact, validateInsurance, state, save, submit, persistOnOffer };
+module.exports = { RULE_CODE, disclosureRequired, STEPS, LABELS, INSURED_BY, ensure, validateShipment, validateContact, validateInsurance, state, save, submit, persistOnOffer };
