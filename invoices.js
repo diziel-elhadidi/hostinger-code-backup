@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS invoices (
   total REAL NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'صادرة',
   notes TEXT,
-  is_test INTEGER DEFAULT 1,
+  is_test INTEGER DEFAULT 0,   -- ٢٨ ديسمبر ٢٠٢٦: كان DEFAULT 1 — أي فاتورة بتتكتب من غير is_test صريح كانت بتتوسم اختبار وتختفي من التقارير
   eta_status TEXT DEFAULT 'not_sent',
   eta_uuid TEXT,
   service_code TEXT,
@@ -298,6 +298,10 @@ function adminRateFor(opCode) {
 }
 
 // ---------- قراءة النقلة المحسوبة ----------
+// ٢٨ ديسمبر ٢٠٢٦: عمود is_test مخزّن نص («0.0» / «1») في بعض الصفوف — و«0.0» نص حقيقي في JS،
+// فـ`o.is_test ? 1 : 0` كان بيوسم فاتورة نقلة عادية is_test=1، فتختفي من الدفتر والتقارير.
+function _isTestOp(o) { const v = o && o.is_test; return (v === 1 || v === true || String(v == null ? '' : v).trim() === '1') ? 1 : 0; }
+
 function computedOp(opCode) {
   try {
     const c = require('./compute').computeAll();
@@ -306,7 +310,9 @@ function computedOp(opCode) {
     // 2026-12-25 (COMPUTED-OP-404): كان بيرجّع null، فالمستدعين بيحوّلوه ٤٠٤ «النقلة غير موجودة أو غير محسوبة»
     // — رسالة مضلِّلة: المشكلة في الحساب مش في وجود النقلة، واللي بيقراها يدوّر على نقلة مش موجودة.
     // ٤٠٩ صريحة بتقول السبب الحقيقي، و«مش موجودة» تفضل ٤٠٤ من الفرع التاني (رجوع null من الخريطة).
-    const x = new Error('تعذّر حساب النقلة ' + String(opCode || '') + ' — المشكلة في الحساب مش في وجود النقلة. جرّب تاني، ولو استمر كلّم الدعم.');
+    // ٢٨ ديسمبر ٢٠٢٦: الرسالة بتحمل السبب الحقيقي اللي جاي من الحساب (كان بيختفي في نص عام،
+    // واللي بيقرا الرسالة كان بيدوّر في المكان الغلط). السبب الأصلي بيظهر بالنص.
+    const x = new Error('تعذّر حساب النقلة ' + String(opCode || '') + ' — ' + String((e && e.message) || e || 'خطأ غير معروف') + ' (المشكلة في الحساب مش في وجود النقلة. جرّب تاني، ولو استمر كلّم الدعم.)');
     x.status = 409; x.code = 'OP_COMPUTE_FAILED'; x.cause = String((e && e.message) || e);
     throw x;
   }
@@ -373,13 +379,24 @@ function linesFor(o) {
   const out = [];
   const push = (desc, q, u, up, tot) => { if (tot == null) return; if (Math.abs(r2(tot)) < 0.005) return; out.push({ description: desc, qty: q, unit: u, unit_price: up, line_total: r2(tot) }); };
   const base = N(o.c_rate) * (qty != null && qty > 0 ? qty : 1);
-  push('نولون النقل', qty, unit, N(o.c_rate), base);
-  push('بياتات', null, null, null, N(o.c_overnight));
-  push('رسوم طريق', null, null, null, N(o.c_road));
+  // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): سطور الفاتورة من مكوّنات الدالة الواحدة نفسها
+  //   (سعر المورد · طريق · عطلات · إضافات · المكوّنات اللي على العميل · عمولة ديزل) — مفيش سطر مبني على نولون قديم.
+  if (Array.isArray(o.cp_components) && o.cp_components.length) {
+    for (const c of o.cp_components) {
+      if (['insurance', 'admin', 'vat'].includes(c.key)) continue;      // التأمين مدفون · الإداري والضريبة سطورهم تحت
+      if (!(Number(c.value) > 0)) continue;
+      if (c.bearer && c.bearer !== 'client') continue;                    // اللي على المالك أو ديزل مش على فاتورة العميل
+      push(c.label || c.key, null, null, null, Number(c.value));
+    }
+  } else {
+    push('نولون النقل', qty, unit, N(o.c_rate), base);
+    push('بياتات', null, null, null, N(o.c_overnight));
+    push('رسوم طريق', null, null, null, N(o.c_road));
+  }
   // العطلة القديمة (c_det) بتتحاسب بس لو المفتاح مفتوح **و**النقلة على النظام القديم — غير كده بتتشال من الفاتورة
   const _useOldDet = dwellInvoiceOn() && dwellSystemOf(o) !== 'dwell_fee';
-  if (_useOldDet) push('عطلة', null, null, null, N(o.c_det));
-  if (o.commission_amt != null && N(o.commission_amt) > 0) push('عمولة ديزل', null, null, null, N(o.commission_amt));
+  if (_useOldDet && !(Array.isArray(o.cp_components) && o.cp_components.length)) push('عطلة', null, null, null, N(o.c_det));
+  if (!(Array.isArray(o.cp_components) && o.cp_components.length) && o.commission_amt != null && N(o.commission_amt) > 0) push('عمولة ديزل', null, null, null, N(o.commission_amt));
   // EX-108 (قرار محمد 2026-12-12): الرسوم الإدارية سطر صريح على نولون النقل، قبل الضريبة.
   //   النسبة من pricelayer (ratesFor) — المصدر الواحد لكل نسبة فلوس. مش من إعداد تاني.
   // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — أمر-٢٧٦): نسبة الإداري من **نسبة النقلة** لو ليها نسبة خاصة،
@@ -388,14 +405,19 @@ function linesFor(o) {
   // العيب اللي اتصلّح هنا (٢٥ ديسمبر): كنت بستخدم `opCode` جوه linesFor() وهو مش معرّف فيها (البارامتر اسمه o)،
   // فإصدار أي فاتورة كان بيرمي ReferenceError: opCode is not defined — مسار فواتير كامل واقع.
   // النقلة بتوصل هنا كـ`o` والكود بتاعها `o.code`.
+  // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): لو سعر العميل جاي من الدالة الواحدة، الإداري هو اللي حسبته الدالة
+  // (نسبة على سعر العميل نفسه) — مفيش حساب موازي بنسبة على نولون قديم.
   const afp = adminRateFor(o && o.code);
-  const adminAmt = afp > 0 ? r2(base * afp) : 0;
+  const adminAmt = (o && o.cp_admin != null) ? r2(N(o.cp_admin)) : (afp > 0 ? r2(base * afp) : 0);
   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيشوف سعر رحلة واحد — مفيش سطر تأمين منفصل.
   //   القسط مدفون في الريت، وبيتخصم جوّاه قبل التوزيع (pricelayer.splitPrice).
   // قرار محمد ٢٢ ديسمبر: رسم البوليصة الورقية ٢٥٠ جنيه بند مارّ على العميل — بيظهر بس لما البوليصة
   // الورقية مطلوبة فعلًا (need_waybill = نعم وحالتها مش «غير مطلوبة»). ومش عليه عمولة.
+  // PAPER-BOL-FEE-SETTING / BOL-FEE-PER-ORDER-OVERRIDE (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦):
+  //   الرسم من bolfee — قيمة واحدة افتراضية من الإعدادات، وتعديل اختياري على النقلة (بسبب ومين وامتى).
+  //   مفيش رقم مكتوب هنا خلاص (كان 250 ثابت في الاحتياطي).
   const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
-    ? N((require('./db').getSettings() || {}).paper_bol_fee != null ? (require('./db').getSettings() || {}).paper_bol_fee : 250) : 0;
+    ? N(require('./bolfee').feeFor(o.code).fee) : 0;
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
   const sub0 = r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det)));
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
@@ -406,9 +428,21 @@ function linesFor(o) {
   }
   // سطر العطلة الوحيد (لو المفتاح مفتوح) — بعد أي إعادة بناء للسطور عشان مايتشالش
   { const _dl = dwellInvoiceLine(o); if (_dl) { lines = lines.concat([_dl]); subtotal = r2(subtotal + _dl.line_total); } }
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main 282503566 + أمر main ٥:٣٦): الإداري جزء من هامش ديزل ومش بند على العميل.
+  //   العميل بيشوف سطر نقل واحد + الإضافات اللي بيتحملها + الضريبة. الإداري بيتلمّ جوّه سطر النقل (نفس الإجمالي)،
+  //   ومفيش سطر «رسوم إدارية» ولا بيتعرض هامش ديزل على أي مستند للعميل.
   if (adminAmt > 0) {
-    // UI-098: النسبة على سطر الفاتورة من pct.js (كسر في التخزين · نسبة في العرض)
-    lines = lines.concat([{ description: 'رسوم إدارية ' + require('./pct').pctText(afp, 1, 'ar-latin'), qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
+    let folded = false;
+    lines = lines.map((l) => {
+      if (folded) return l;
+      if (/^(قيمة النقل|نولون)/.test(String(l.description || ''))) { folded = true; return Object.assign({}, l, { line_total: r2(N(l.line_total) + adminAmt) }); }
+      return l;
+    });
+    if (!folded) {
+      // مفيش سطر نولون صريح: بنضم الإداري لأول سطر نقل/إضافات، وإلا بنعمل سطر النقل الواحد
+      if (lines.length) lines = lines.map((l, idx) => idx === 0 ? Object.assign({}, l, { line_total: r2(N(l.line_total) + adminAmt) }) : l);
+      else lines = [{ description: 'قيمة النقل', qty: null, unit: null, unit_price: null, line_total: r2(sub0 + adminAmt) }];
+    }
     subtotal = r2(subtotal + adminAmt);
   }
   // رسم البوليصة الورقية بند مارّ على العميل — بيتضاف بعد أي إعادة بناء للسطور (سطر «قيمة النقل»)
@@ -610,8 +644,14 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     // (القراءة اتنقلت فوق الـtry — فشلها ٤٠٩ ومش بيتسجل وينسى)
     const _rv = _ovp ? { source: 'trip' } : { source: 'settings' };
     // سعر المورد بيدخل قاعدة العمولة، والرسوم المارّة (البوليصة الورقية) بتتستبعد منها
-    _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFee });
-    if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins, rates_source: (_rv && _rv.source) || 'settings', rates: _ovp || null });
+    // ٢٨ ديسمبر ٢٠٢٦ (BOL-FEE-PER-ORDER-OVERRIDE): _pbFee كان مش معرّف هنا (معرّف جوّه linesFor) — كان ReferenceError
+    // بيتاخد في catch صامت، فالمراجعة ماكانتش بتتنفذ خالص. بقى بيتقري من bolfee بنفس مصدر الفاتورة.
+    const _pbFeeAudit = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
+      ? N(require('./bolfee').feeFor(o.code).fee) : 0;
+    let _basisAudit = null;
+    try { _basisAudit = require('./tripsplit').resolve(opCode).basis; } catch (e) { _basisAudit = null; }
+    _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFeeAudit, commissionBase: _basisAudit });
+    if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins, rates_source: (_rv && _rv.source) || 'settings', rates: _ovp || null, commission_base: _split.comm_base_kind, commission_base_amount: _split.comm_base });
     else audit(user, 'invoice_pricelayer_check_fail', opCode, { subtotal: subtotal, code: (_split && _split.code) || null, price: _price });
   } catch (e) { try { audit(user, 'invoice_pricelayer_check_err', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
   // EX-105 (قرار محمد 2026-12-12): السقف أداة إدارية للعميل الآجل فقط. الكاش/الدفع عند التسليم لا يحتاج سقف،
@@ -641,7 +681,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     invNo = nextNo('INV-' + issue.slice(0, 4) + '-', 'inv-' + issue.slice(0, 4));
     db.prepare(`INSERT INTO invoices(invoice_no,op_code,party_code,party_name,issue_date,due_date,currency,subtotal,vat_rate,vat_amount,total,status,notes,is_test,eta_status,vat_base,created_by,created_at)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(invNo, opCode, o.client || null, o.client_name || null, issue, due, currency,
-      subtotal, vatRate, vatAmount, total, 'صادرة', notes || null, o.is_test ? 1 : 0, 'not_sent', vatBase, user, now());
+      subtotal, vatRate, vatAmount, total, 'صادرة', notes || null, _isTestOp(o), 'not_sent', vatBase, user, now());
     db.prepare('UPDATE invoices SET service_code=? WHERE invoice_no=?').run(serviceCode, invNo);
     let n = 0;
     for (const l of lines) {
@@ -1064,7 +1104,7 @@ function createDraftFromOp({ opCode, user, notes }) {
   D.tx(() => {
     db.prepare(`INSERT INTO invoices(invoice_no,op_code,party_code,party_name,issue_date,due_date,currency,subtotal,vat_rate,vat_amount,total,status,notes,is_test,eta_status,vat_base,created_by,created_at,service_code,auto_generated)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)`).run(invNo, opCode, o.client || null, o.client_name || null, issue, null, currency,
-      subtotal, vatRate, vatAmount, total, 'مسودة', notes || ('مسودة آلية: نقلة اتسلمت ' + (ymdOf(o.delivery_date) || '') + ' ببوليصة وإثبات تسليم'), o.is_test ? 1 : 0, 'not_sent', vatBase, (user && user.username) || 'system', now(), serviceCode);
+      subtotal, vatRate, vatAmount, total, 'مسودة', notes || ('مسودة آلية: نقلة اتسلمت ' + (ymdOf(o.delivery_date) || '') + ' ببوليصة وإثبات تسليم'), _isTestOp(o), 'not_sent', vatBase, (user && user.username) || 'system', now(), serviceCode);
     let n = 0;
     for (const l of lines) { n += 1; db.prepare('INSERT INTO invoice_lines(invoice_no,line_no,description,qty,unit,unit_price,line_total) VALUES(?,?,?,?,?,?,?)').run(invNo, n, l.description, l.qty, l.unit, l.unit_price, l.line_total); }
     audit((user && user.username) || 'system', 'invoice_draft_auto', invNo, { op_code: opCode, total, service_code: serviceCode, vat_base: vatBase, delivery_date: ymdOf(o.delivery_date) || null });

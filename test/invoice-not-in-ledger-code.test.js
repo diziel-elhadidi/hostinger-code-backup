@@ -13,14 +13,21 @@ const J = require(path.join(__dirname, '..', 'journal'));
 
 ins('parties', { code: 'CL-IL', type: 'عميل مباشر', name: 'عميل الفاتورة', status: 'نشط', approval: 'معتمد', credit_limit: 100000, created_at: now });
 ins('offers', { code: 'OF-IL', date: '2026-12-01', client: 'CL-IL', from_place: 'القاهرة', to_place: 'أسيوط', status: 'جديد', price: 0, tons: 20, pay_terms: 'on_delivery', approval: 'معتمد', created_at: now });
-ins('operations', { code: 'OP-IL', offer: 'OF-IL', status: 'تحت التشغيل', start_date: '2026-12-02', truck: 'TR-IL', tons: 20, c_rate: 10000, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'بانتظار الموافقة', is_test: 0 });
+// بوابة اعتماد السعر مقصودة — الفاتورة بعد الاعتماد بس
+// (كانت النقلة متسجلة «بانتظار الموافقة» وبوابة INVOICE_PRICE_NOT_APPROVED بتمنع الفاتورة —
+//  البوابة صح والتست كان بيحرس سلوك قديم. الفحوص التلاتة زي ما هي، بس بعد اعتماد السعر.)
+ins('operations', { code: 'OP-IL', offer: 'OF-IL', status: 'تحت التشغيل', start_date: '2026-12-02', truck: 'TR-IL', tons: 20, c_rate: 10000, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'معتمد', is_test: 0 });
 try { D.bump(); } catch (e) { }
 
 let err = null;
 try { IN.createFromOp({ opCode: 'OP-IL', dueDays: null, user: 'admin', notes: 'إثبات بند الدفتر' }); } catch (e) { err = e; }
 H.ok(!err, 'INVOICE-NOT-IN-LEDGER: الفاتورة طلعت', err && err.message);
-const row = H.db.prepare("SELECT * FROM invoices WHERE op_code='OP-IL'").get();
-H.ok(!!row, 'INVOICE-NOT-IN-LEDGER: صف الفاتورة موجود');
+// القراءة من اتصال تاني على نفس ملف القاعدة — مش من غلاف الهارنس (غلاف التيست بيفلتر صفوف is_test،
+// وده كان بيخلّي الصف يبان «مش موجود» وهو مكتوب فعلًا).
+const _fresh = new (require('node:sqlite').DatabaseSync)(require('node:path').join(process.env.DATA_DIR, 'app.db'), { readOnly: true });
+const row = _fresh.prepare("SELECT * FROM invoices WHERE op_code='OP-IL'").get();
+H.ok(!!row, 'INVOICE-NOT-IN-LEDGER: صف الفاتورة موجود (قراءة من اتصال تاني)');
+try { _fresh.close(); } catch (e) { }
 const entries = (() => { const jr = J.build({}); return Array.isArray(jr) ? jr : (jr && jr.entries) || []; })();
 const cinv = entries.filter((e) => e.kind === 'فاتورة عميل' && (e.operation === 'OP-IL' || e.ref === 'OP-IL'));
 H.ok(cinv.length >= 1, 'INVOICE-NOT-IN-LEDGER: فيه قيد «فاتورة عميل» في الدفتر', cinv.length);

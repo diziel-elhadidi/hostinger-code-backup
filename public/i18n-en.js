@@ -18264,5 +18264,20 @@ window.I18N_EN={
   "أولًا — هذا البلاغ ليس بديلًا عنهما.":"first — this report is not a substitute for them.",
   "شهادة ميلاد العربية (مستند الملكية)":"Vehicle registration (proof of ownership)",
   "تحديد كلمة مرور جديدة — ديزل | New password — Diziel":"New password — Diziel",
-  "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.":"The document proving the vehicle is yours — the sale contract or the source document."
+  "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.":"The document proving the vehicle is yours — the sale contract or the source document.",
+  "على مين — مصاريف التحميل":"Borne by — loading fee",
+  "على مين — مصاريف التفريغ":"Borne by — unloading fee",
+  "عطلة تحميل":"Loading detention",
+  "على مين — عطلة التحميل":"Borne by — loading detention",
+  "عطلة تفريغ":"Unloading detention",
+  "على مين — عطلة التفريغ":"Borne by — unloading detention",
+  "افتراضي «على مين» للمكوّنات الأربعة":"Default “borne by” for the four components",
+  "العميل = يتضاف على سعر العميل · المالك = يتخصم من نصيب المالك · ديزل = تتحمله ديزل. الافتراضي هنا بيتطبق على النقلات الجديدة، وكل نقلة تقدر تغيّرها من شاشتها.":"Client = added to the client price · Owner = deducted from the owner share · Diesel = absorbed by Diesel. The default here applies to new trips; each trip can change it from its own screen.",
+  "أساس العمولة":"Commission basis",
+  "سعر العميل − التأمين":"Client price − insurance",
+  "نسبة عمولة ديزل %":"Diesel commission rate %",
+  "رسم البوليصة الورقية (ج للنسخة)":"Paper BOL fee (EGP per copy)",
+  "النسبة الافتراضية على كل نقلة. بتتخصم من وعاء العمولة والعربية بتشوف الباقي. العميل ما بيشوفهاش.":"The default rate on every trip. It is deducted from the commission base and the truck takes the rest. The client does not see it.",
+  "سعر العميل = العمولة على السعر كله · سعر العميل − التأمين = القسط بيتخصم قبل العمولة · سعر المورد = العمولة على سعر المورد. وتنفع تغيّرها لنقلة واحدة من شاشة تقسيم النقلة.":"Client price = commission on the full price · Client price − insurance = the premium is deducted before the commission · Supplier price = commission on the supplier price. You can change it for a single trip from the trip-split screen.",
+  "القيمة الافتراضية على كل طلب بوليصة ورقية — بند مارّ على العميل ومن غير عمولة عليه. ينفع تعدّلها لطلب واحد من شاشة تقسيم النقلة.":"The default on every paper-BOL request — a pass-through line on the client with no commission on it. You can change it for a single order from the trip-split screen."
 };
