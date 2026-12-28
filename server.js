@@ -5125,13 +5125,20 @@ function serveStatic(req, res, url) {
     if (!fs.existsSync(fp)) { res.writeHead(404); return res.end('Not found'); }
     return sendFile(fp, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }));
   }
-  if (cleanPth === '/' || cleanPth === '/index.html') { let homeBody = null; try { homeBody = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch (e) { homeBody = null; } if (homeBody == null) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Not found'); } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store, must-revalidate' })); return res.end(stampV(SEO.homeHtml(SEO.baseOf(req), homeBody.replace('<!--manifest-->', SITE_MANIFEST_TAG)))); }
+  // PROD-INDEX-ONE-VERSION (٢٩ ديسمبر ٢٠٢٦، قرار main): صفحة رئيسية واحدة —
+  //   /index.html كان بيتخدم خام من الديسك (٨٣٠٣ بايت) و«/» بيتخدم محقون من نفس الملف (١٦٧٦٩)،
+  //   فأي زائر أو كراولر بيشوف نسختين. بقى /index.html ٣٠١ على «/».
+  if ((req.method === 'GET' || req.method === 'HEAD') && cleanPth === '/index.html') {
+    res.writeHead(301, { Location: '/' }); return res.end();
+  }
+  if (cleanPth === '/' || cleanPth === '/index.html') { let homeBody = null; try { homeBody = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch (e) { homeBody = null; } if (homeBody == null) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Not found'); } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store, must-revalidate' })); return res.end(stampV(SEO.homeHtml('https://diziel.com', homeBody.replace('<!--manifest-->', SITE_MANIFEST_TAG)))); }
   if (SPA_META[cleanPth]) {
     const [tt, ds] = SPA_META[cleanPth];
-    const base = SEO.baseOf(req);
+    const base = 'https://diziel.com';   // CANONICAL-PINNED-MARKETING: الصفحات التسويقية/القانونية على الدومين العام مهما كان Host
     const esc = (x) => String(x).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
     const html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8')
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(tt)}</title>`)
+      .replace(/<link rel="canonical"[^>]*>\s*/g, '')
       .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(ds)}">\n<link rel="canonical" href="${esc(base + cleanPth)}">`);
     res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'] }));
     return res.end(stampV(html));
