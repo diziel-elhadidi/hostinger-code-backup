@@ -123,6 +123,7 @@ function create(opts) {
       ['version', 'INTEGER NOT NULL DEFAULT 1'],
       ['paused', 'INTEGER NOT NULL DEFAULT 0'], ['pause_reason', 'TEXT'], ['paused_at', 'TEXT'],
       ['approved_by', 'TEXT'], ['approved_at', 'TEXT'], ['started_at', 'TEXT'], ['notes', 'TEXT'],
+      ['pending_approval', 'TEXT'],
     ];
     try {
       const have = new Set(db.prepare("SELECT name FROM pragma_table_info('contract_plans')").all().map((r) => r.name));
@@ -233,6 +234,7 @@ function create(opts) {
     v.price_unit = r.price_unit || v.qty_unit;
     v.total_value = r2(Number(r.total_qty) * Number(r.agreed_price));
     v.paused = !!r.paused;
+    v.pending_approval = pendingOf(r);
     v.version = Number(r.version) || 1;
     v.schedule = scheduleOf(r.id);
     v.paid_total = r2(v.schedule.reduce((s, x) => s + x.paid, 0));
@@ -296,6 +298,27 @@ function create(opts) {
   }
 
   // ---------- 2658: الاعتماد (مسودة ← معتمدة ← شغالة) ----------
+  // الحقول المعدلة المستنية اعتماد ديزل (فاضي = مفيش حاجة مستنية)
+  function pendingOf(r) {
+    try { const v = r && r.pending_approval ? JSON.parse(r.pending_approval) : []; return Array.isArray(v) ? v.map(String) : []; } catch (e) { return []; }
+  }
+
+  // اعتماد الحقول اللي اتغيرت بس — مش اعتماد الخطة من أول وجديد
+  function approveFields(party, id, fields, actor, by) {
+    const r = rowOrThrow(party, id);
+    if (!staffOnly(actor, r)) throw fail(403, 'اعتماد التعديل قرار ديزل — مش من حساب العميل');
+    const pend = pendingOf(r);
+    if (!pend.length) throw fail(409, 'مفيش حقول مستنية اعتماد على الخطة دي');
+    const want = Array.isArray(fields) && fields.length ? fields.map(String) : pend.slice();
+    for (const f of want) if (!pend.includes(f)) throw fail(400, 'الحقل «' + f + '» مش من الحقول المستنية (' + pend.join(' · ') + ')');
+    const left = pend.filter((f) => !want.includes(f));
+    const at = now();
+    db.prepare('UPDATE contract_plans SET pending_approval=?, approved_by=?, approved_at=?, updated_at=? WHERE id=? AND party_code=?')
+      .run(left.length ? JSON.stringify(left) : null, r.approved_by || by || null, r.approved_at || at, at, r.id, String(party));
+    audit(by || null, 'contract_plan_approve_fields', 'contract_plans', String(r.id), { approved: want, remaining: left });
+    return view(rowOf(party, r.id));
+  }
+
   function rowOrThrow(party, id) {
     const r = rowOf(party, id);
     if (!r) throw fail(404, 'الخطة غير موجودة');
@@ -359,6 +382,8 @@ function create(opts) {
     const r = rowOrThrow(party, id);
     if (r.status !== STATUS.ACTIVE) throw fail(409, 'الخطة «' + r.status + '» — التوليد على الخطة الشغالة بس');
     if (Number(r.paused)) throw fail(409, 'الخطة موقوفة مؤقتًا' + (txt(r.pause_reason) ? ' (' + r.pause_reason + ')' : '') + ' — مفيش توليد لحد الاستئناف');
+    const pend = pendingOf(r);
+    if (pend.length) throw fail(409, 'الحقول المعدلة مستنية اعتماد ديزل: ' + pend.join(' · ') + ' — مفيش توليد قبل الاعتماد');
     const b = input || {};
     if (b.price != null || b.unit_price != null) throw fail(400, 'السعر من الخطة المتفق عليها — الطلب مايجيبش سعر');
     const unit = r.qty_unit || UNITS[0];
@@ -610,8 +635,20 @@ function create(opts) {
     for (const k of Object.keys(next)) { sets.push(k + '=?'); args.push(next[k] === '' ? null : next[k]); }
     if (next.start_date !== undefined) { const i = sets.indexOf('start_date=?'); args[i] = fStart || null; }
     if (next.end_date !== undefined) { const i = sets.indexOf('end_date=?'); args[i] = fEnd || null; }
-    sets.push('version=?', 'status=?', 'approved_by=NULL', 'approved_at=NULL', 'started_at=NULL', 'paused=0', 'pause_reason=NULL', 'paused_at=NULL', 'updated_at=?');
-    args.push(curVersion + 1, STATUS.DRAFT, at);
+    // قرار محمد ٢٠٢٦-١٢-٢٨ (عبر main): الاعتماد مرة واحدة، والموافقة على الفرق بس.
+    //   التعديل اللي مبيلمسش كمية/سعر/مدى → الإصدار بيفضل معتمد وبيتولّد منه على طول.
+    //   التعديل اللي بيلمس واحد منهم → الخطة تفضل معتمدة، والجينيريت بيتقفل لحد اعتماد
+    //   الحقول اللي اتغيرت بس (approveFields) — مش اعتماد من أول وجديد.
+    const MATERIAL = ['total_qty', 'agreed_price', 'start_date', 'end_date'];
+    const changed = MATERIAL.filter((k) => {
+      if (next[k] === undefined) return false;
+      const before = k === 'start_date' ? (isoDay(r.start_date) || '') : k === 'end_date' ? (isoDay(r.end_date) || '') : r2(r[k]);
+      const after = k === 'start_date' ? (fStart || '') : k === 'end_date' ? (fEnd || '') : r2(next[k]);
+      return String(before) !== String(after);
+    });
+    sets.push('version=?', 'updated_at=?');
+    args.push(curVersion + 1, at);
+    if (changed.length) { sets.push('pending_approval=?'); args.push(JSON.stringify(changed)); }
     args.push(r.id, String(party));
     db.prepare('UPDATE contract_plans SET ' + sets.join(', ') + ' WHERE id=? AND party_code=?').run(...args);
 
@@ -619,7 +656,7 @@ function create(opts) {
       db.prepare('DELETE FROM contract_plan_schedule WHERE plan_id=?').run(r.id);
       insertSchedule(r.id, newSchedule, at);
     }
-    audit(by || null, 'contract_plan_revise', 'contract_plans', String(r.id), { from_version: curVersion, to_version: curVersion + 1, reason: why, changes: Object.keys(next) });
+    audit(by || null, 'contract_plan_revise', 'contract_plans', String(r.id), { from_version: curVersion, to_version: curVersion + 1, reason: why, changes: Object.keys(next), pending_approval: changed });
     return view(rowOf(party, r.id));
   }
 
@@ -672,6 +709,10 @@ function create(opts) {
     if (id && method === 'GET' && act === 'payments') return send(c.res, 200, reconcile(code, id)), true;
     if (id && method === 'GET' && act === 'versions') return send(c.res, 200, { versions: versionsOf(code, id) }), true;
     if (id && method === 'POST' && act === 'pay') return send(c.res, 200, pay(code, id, b || {}, u.username)), true;
+    // قرار محمد ٢٠٢٦-١٢-٢٨: العميل يوقف خطته ويشغّلها تاني من عنده.
+    //   pause/resume مقيدين بالطرف بتاع الحساب (code) — خطة حد تاني بتخرج 404 من rowOrThrow.
+    if (id && method === 'POST' && act === 'pause') return send(c.res, 200, pause(code, id, (b && b.reason) || '', u.username)), true;
+    if (id && method === 'POST' && act === 'resume') return send(c.res, 200, resume(code, id, u.username)), true;
     return false;
   }
 
@@ -693,6 +734,7 @@ function create(opts) {
     if (id && method === 'POST' && act === 'start') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, start(r.party_code, id, by)), true; }
     if (id && method === 'POST' && act === 'generate') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, generate(r.party_code, id, b || {}, by)), true; }
     if (id && method === 'POST' && act === 'revise') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, revise(r.party_code, id, b || {}, (b && b.reason) || '', by)), true; }
+    if (id && method === 'POST' && act === 'approve-fields') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, approveFields(r.party_code, id, (b && b.fields) || [], 'staff', by)), true; }
     if (id && method === 'POST' && act === 'pause') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, pause(r.party_code, id, (b && b.reason) || '', by)), true; }
     if (id && method === 'GET' && act === 'payments') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, reconcile(r.party_code, id)), true; }
     if (id && method === 'POST' && (act === 'pay' || act === 'payments')) { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, pay(r.party_code, id, b || {}, by)), true; }
@@ -703,7 +745,7 @@ function create(opts) {
   return {
     ensure, lists, methods,
     create: createPlan, view, list, rowOf, scheduleOf,
-    approve, start, staffOnly, rowOrThrow,
+    approve, approveFields, start, staffOnly, rowOrThrow, pendingOf,
     generate, ordersOf, committedOf, due,
     meter, movedOf, markDelivered,
     pay, paymentsOf, reconcile,
