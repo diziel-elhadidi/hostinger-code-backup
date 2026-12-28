@@ -137,12 +137,12 @@ function guard(opCode, u, input, comp) {
   // COMPUTE_FAILED معندوش نسب ولا مبالغ — رسالته جاهزة، ومابيمشيش على نص النسب (كان بيرمي TypeError)
   if (r.why === 'COMPUTE_FAILED') {
     const e0 = new Error(String(r.message || 'حساب النقلة وقع — بوابة الدفع مقفولة.') + ' المالية تقدر تفتح البوابة بسبب مكتوب من مسؤول مالي، والاستثناء بيتسجل باسمه.');
-    e0.status = 400; e0.code = 'PAY_GATE';
+    e0.status = 409; e0.code = 'PAY_GATE';
     throw e0;
   }
   if (r.why === 'NO_PRICE') {
     const e0 = new Error('مفيش تحميل لنقلة من غير سعر: سعر العميل على النقلة ' + opCode + ' مش محسوب (الريت/الكمية ناقصة) — سجّل السعر الأول، وبعدها البوابة هتحسب المستحق.');
-    e0.status = 400; e0.code = 'PAY_GATE'; e0.gate = { why: 'NO_PRICE', required: 0, collected: 0, missing: 0, cur: r.cur || '' };
+    e0.status = 409; e0.code = 'PAY_GATE'; e0.gate = { why: 'NO_PRICE', required: 0, collected: 0, missing: 0, cur: r.cur || '' };
     throw e0;
   }
   const msg = 'مفيش تحميل قبل الدفع: مستحق مرحلة الوصول (' + r.pcts[0] + '% + ' + r.pcts[1] + '%) = ' +
@@ -150,7 +150,7 @@ function guard(opCode, u, input, comp) {
     ' ' + r.cur + ' — ناقص ' + r.missing.toLocaleString('en-US') + ' ' + r.cur + '. ' +
     'سجّل التحصيل من شاشة الحسابات، أو استثناء بسبب مكتوب من مسؤول مالي.';
   const e = new Error(msg);
-  e.status = 400; e.code = 'PAY_GATE';
+  e.status = 409; e.code = 'PAY_GATE';
   throw e;
 }
 
@@ -230,7 +230,7 @@ function guardMove(opCode, u, input, comp) {
     'سجّل التحصيل من شاشة الحسابات، أو استخدم استثناء البوابة بسبب مكتوب من صاحب الصلاحية' +
     (_go && _go.allowed ? ' — والصلاحية موجودة على حسابك، ناقص بس سبب مكتوب (٥ حروف).' : '.');
   const e = new Error(msg);
-  e.status = 400; e.code = 'MOVE_PAY_GATE'; e.gate = { why: r.why || null, required: r.required || 0, collected: r.collected || 0, missing: r.missing || 0, cur: r.cur || '' };
+  e.status = 409; e.code = 'MOVE_PAY_GATE'; e.gate = { why: r.why || null, required: r.required || 0, collected: r.collected || 0, missing: r.missing || 0, cur: r.cur || '' };
   throw e;
 }
 // حالة البوابة للأسبوع التجريبي: الوضع + عدّاد التحذيرات والاستثناءات + آخر الصفوف
