@@ -18721,5 +18721,9 @@ window.I18N_EN={
   "اكتب رقم الشيك — إجباري للسداد بالشيك":"Enter the cheque number — required for cheque payment",
   "التحرك ممنوع قبل الإقرار المزدوج على العهدة — الناقص: ":"Move is blocked until both custody acknowledgements are in — missing: ",
   ". لازم العميل يقر بالدفع والسواق يقر بالاستلام الأول.":". The client must acknowledge payment and the driver must acknowledge receipt first.",
-  "استخدم POST.":"Use POST."
+  "استخدم POST.":"Use POST.",
+  "موديول موافقة الآجل مش محمّل":"The deferred-payment approval module is not loaded",
+  "تهيئة جدول موافقة الآجل فشلت: ":"Setting up the deferred-payment approval table failed: ",
+  "قراءة موافقة الآجل فشلت: ":"Reading the deferred-payment approval failed: ",
+  "مفيش موافقة تأخير على الطلب ":"There is no deferral approval on offer "
 };

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93308,
+   "ui": 93312,
    "enum": 1
   },
   "counts": {
-   "total": 18909,
+   "total": 18913,
    "error": 2084,
-   "ui": 16541,
+   "ui": 16545,
    "enum": 148
   }
  },
@@ -94736,6 +94736,26 @@
   "ui.93307": {
    "ar": "استخدم POST.",
    "en": "Use POST.",
+   "src": "ui"
+  },
+  "ui.93308": {
+   "ar": "موديول موافقة الآجل مش محمّل",
+   "en": "The deferred-payment approval module is not loaded",
+   "src": "ui"
+  },
+  "ui.93309": {
+   "ar": "تهيئة جدول موافقة الآجل فشلت: ",
+   "en": "Setting up the deferred-payment approval table failed: ",
+   "src": "ui"
+  },
+  "ui.93310": {
+   "ar": "قراءة موافقة الآجل فشلت: ",
+   "en": "Reading the deferred-payment approval failed: ",
+   "src": "ui"
+  },
+  "ui.93311": {
+   "ar": "مفيش موافقة تأخير على الطلب ",
+   "en": "There is no deferral approval on offer ",
    "src": "ui"
   }
  }
