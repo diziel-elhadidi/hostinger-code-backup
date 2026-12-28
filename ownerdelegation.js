@@ -25,7 +25,10 @@ const D = require('./db');
 const TABLE = 'owner_delegations';
 const SCOPES = ['account', 'truck', 'trip'];
 const MODES = ['once', 'permanent'];
-const STATES = { active: 'ساري', used: 'اتستخدم', revoked: 'مسحوب', expired: 'منتهي' };
+const STATES = { active: 'ساري', used: 'اتستخدم', revoked: 'مسحوب', expired: 'منتهي', review: 'محتاج مراجعة' };
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): التفويض «الدائم» بيتعرض على المالك كل ٩٠ يوم.
+// بعد ٩٠ يوم بيبقى «محتاج مراجعة» ومابيبقاش فعّال غير لما المالك يجدده — مش بيمتد لوحده.
+const REVIEW_DAYS = 90;
 
 /* ---- كتالوج التفويضات: مفتاح التفويض ← المفاتيح اللي بيفتحها + النطاقات المسموحة ----
    grants: المفاتيح اللي بتتقرا بعد كده في partyroles/orgteam/portal/opsaccept/linking/custodyflow.
@@ -66,6 +69,11 @@ function ensure() {
     revoked_at TEXT,
     note TEXT
   )`);
+  // عمود المراجعة (٩٠ يوم للدائم) — يتضاف على قاعدة قديمة كمان، مش بس على الجديدة
+  try {
+    const cols = new Set(D.db.prepare('PRAGMA table_info(' + TABLE + ')').all().map((c) => c.name));
+    if (!cols.has('review_due_at')) D.db.exec('ALTER TABLE ' + TABLE + ' ADD COLUMN review_due_at TEXT');
+  } catch (e) { /* الجدول لسه بيتعمل */ }
   D.db.exec(`CREATE INDEX IF NOT EXISTS od_party_user ON ${TABLE}(party, delegate_username, state)`);
   D.db.exec(`CREATE INDEX IF NOT EXISTS od_user ON ${TABLE}(delegate_username, state)`);
 }
@@ -96,6 +104,10 @@ function sweep() {
   // مرة واحدة: اللي عدّى تاريخه يبقى منتهي. الدائم (expires_at فاضي) ما بينتهيش بالوقت.
   try {
     D.db.prepare(`UPDATE ${TABLE} SET state='expired' WHERE state='active' AND expires_at IS NOT NULL AND expires_at<=?`).run(now());
+  } catch (e) {}
+  // الدائم اللي عدّى ٩٠ يوم من آخر منح/تجديد: «محتاج مراجعة» — بيقف لحد ما المالك يجدده
+  try {
+    D.db.prepare(`UPDATE ${TABLE} SET state='review' WHERE state='active' AND mode='permanent' AND review_due_at IS NOT NULL AND review_due_at<=?`).run(now());
   } catch (e) {}
 }
 
@@ -271,15 +283,16 @@ function grant(o) {
 
   const at = now();
   let expires = null;
+  const reviewDue = mode === 'permanent' ? new Date(Date.parse(at) + REVIEW_DAYS * 864e5).toISOString() : null;
   if (o.expiresAt) {
     const t = Date.parse(String(o.expiresAt));
     if (isNaN(t)) throw err('تاريخ الانتهاء مش تاريخ صحيح');
     if (t <= Date.parse(at)) throw err('تاريخ الانتهاء لازم يكون بعد النهارده');
     expires = new Date(t).toISOString();
   }
-  const id = Number(D.db.prepare(`INSERT INTO ${TABLE}(party,delegate_username,delegate_user,delegate_name,perm,scope,scope_code,mode,state,granted_by,granted_at,expires_at,note)
-    VALUES(?,?,?,?,?,?,?,?,'active',?,?,?,?)`).run(party, username, target ? Number(target.id) : null, str(target && (target.name || target.username), 80) || username,
-    perm, scope, scopeCode, mode, str((u && u.username) || o.grantedBy || 'system', 60), at, expires, str(o.note, 300) || null).lastInsertRowid);
+  const id = Number(D.db.prepare(`INSERT INTO ${TABLE}(party,delegate_username,delegate_user,delegate_name,perm,scope,scope_code,mode,state,granted_by,granted_at,expires_at,review_due_at,note)
+    VALUES(?,?,?,?,?,?,?,?,'active',?,?,?,?,?)`).run(party, username, target ? Number(target.id) : null, str(target && (target.name || target.username), 80) || username,
+    perm, scope, scopeCode, mode, str((u && u.username) || o.grantedBy || 'system', 60), at, expires, reviewDue, str(o.note, 300) || null).lastInsertRowid);
   const row = D.db.prepare(`SELECT * FROM ${TABLE} WHERE id=?`).get(id);
   audit(u || { username: o.grantedBy }, 'delegation_grant', row, { perm, scope, scope_code: scopeCode, mode, username: username, expires_at: expires });
   try { require('./orgteam').log({ party: party, u: u || { username: o.grantedBy || 'system' }, action: 'delegation_grant', ref_type: TABLE, ref_code: String(id), detail: { perm, scope, scope_code: scopeCode, mode, delegate: username } }); } catch (e) {}
@@ -308,14 +321,42 @@ function revoke(o) {
   return { ok: true, id: id, state: 'revoked' };
 }
 
+// تجديد المالك للتفويض الدائم بعد المراجعة (٩٠ يوم): بيرجع ساري وبيبدأ دورة جديدة
+function renew(o) {
+  ensure();
+  o = o || {};
+  const u = o.u || null;
+  const id = Number(o.id) || 0;
+  const r = (() => { try { return D.db.prepare(`SELECT * FROM ${TABLE} WHERE id=?`).get(id) || null; } catch (e) { return null; } })();
+  if (!r) throw Object.assign(new Error('التفويض غير موجود'), { status: 404 });
+  if (r.mode !== 'permanent') throw Object.assign(new Error('التفويض «مرة واحدة» مايتجددش — اعمله منح جديد'), { status: 400 });
+  if (r.state === 'revoked') throw Object.assign(new Error('التفويض مسحوب — اعمله منح جديد'), { status: 400 });
+  if (u) {
+    if (String(u.party || '') !== String(r.party)) throw Object.assign(new Error('التفويض على حساب تاني'), { status: 403 });
+    const keys = delegatorKeys(u, r.party);
+    if (!isPrincipal(u, r.party) && !keys.has('team_manage')) throw Object.assign(new Error('التجديد لصاحب الحساب أو مدير الفريق'), { status: 403 });
+  }
+  const at = now();
+  const due = new Date(Date.parse(at) + REVIEW_DAYS * 864e5).toISOString();
+  D.db.prepare(`UPDATE ${TABLE} SET state='active', review_due_at=? WHERE id=?`).run(due, id);
+  audit(u || { username: o.by }, 'delegation_renew', r, { perm: r.perm, delegate: r.delegate_username, review_due_at: due });
+  try { require('./orgteam').log({ party: r.party, u: u || { username: o.by || 'system' }, action: 'delegation_renew', ref_type: TABLE, ref_code: String(id), detail: { perm: r.perm, review_due_at: due } }); } catch (e) {}
+  try { D.bump(); } catch (e) {}
+  return { ok: true, id: id, state: 'active', review_due_at: due };
+}
+
 function list(o) {
   ensure(); sweep();
   o = o || {};
   const where = ['party=?']; const args = [str(o.party, 40)];
   if (o.username) { where.push('delegate_username=?'); args.push(String(o.username).toLowerCase()); }
-  if (o.include_closed !== true) where.push("state IN ('active','used')");
+  if (o.include_closed !== true) where.push("state IN ('active','used','review')");
   const rows = D.db.prepare(`SELECT * FROM ${TABLE} WHERE ${where.join(' AND ')} ORDER BY id DESC LIMIT ?`).all(...args, Math.min(Math.max(Number(o.limit) || 200, 1), 500));
-  return rows.map((r) => Object.assign({}, r, { perm_ar: (CATALOG[r.perm] || {}).ar || r.perm, state_ar: STATES[r.state] || r.state, money: !!(CATALOG[r.perm] || {}).money }));
+  const t = Date.parse(now());
+  return rows.map((r) => Object.assign({}, r, {
+    perm_ar: (CATALOG[r.perm] || {}).ar || r.perm, state_ar: STATES[r.state] || r.state, money: !!(CATALOG[r.perm] || {}).money,
+    review_days_left: r.review_due_at ? Math.max(0, Math.ceil((Date.parse(r.review_due_at) - t) / 864e5)) : null,
+  }));
 }
 
 /* ---------------- التحقق عند الاستخدام ----------------
@@ -398,7 +439,8 @@ function view(o) {
   }
   return {
     catalog: PERMS.map((k) => ({ key: k, label: CATALOG[k].ar, label_en: CATALOG[k].en, money: CATALOG[k].money, grants: CATALOG[k].grants.slice(), scopes: CATALOG[k].scopes.slice() })),
-    modes: [{ key: 'once', label: 'مرة واحدة' }, { key: 'permanent', label: 'دائم' }],
+    modes: [{ key: 'once', label: 'مرة واحدة' }, { key: 'permanent', label: 'دائم (مراجعة كل ' + REVIEW_DAYS + ' يوم)' }],
+    review_days: REVIEW_DAYS,
     scopes: SCOPES.slice(),
     members: Object.keys(byUser).map((k) => byUser[k]),
   };
@@ -407,6 +449,6 @@ function view(o) {
 module.exports = {
   TABLE, CATALOG, PERMS, ALL_KEYS, SCOPES, MODES, STATES,
   ensure, sweep, activeRows, accountKeys, allKeys, delegatorKeys, isPrincipal,
-  partyOwnsTruck, targetAllowed, grant, revoke, list, canOn, consume, need, view,
+  partyOwnsTruck, targetAllowed, grant, revoke, renew, list, canOn, consume, need, view, REVIEW_DAYS,
   ctxOf, matchScope, partyKeys,
 };

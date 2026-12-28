@@ -77,6 +77,9 @@ function roleOf(u) {
 const PRINCIPAL_ROLES = ['owner', 'partner_owner'];
 function isPrincipal(u) {
   const p = raw(u);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): عضو الفريق مايورثش صاحب الحساب — حتى لو users.perms فيه owner=true
+  // من صف قديم. العضوية بتسبق العلم: عضو = مفاتيح دوره + تفويضه بس (ownerdelegation).
+  if (p.member === true) return false;
   if (p.owner === true) return true;
   return PRINCIPAL_ROLES.includes(String((u && u.role) || ''));
 }
