@@ -125,7 +125,18 @@ try {
   if (!_cols.includes('eta_submission_id')) db.exec('ALTER TABLE invoices ADD COLUMN eta_submission_id TEXT');
   if (!_cols.includes('eta_document_hash')) db.exec('ALTER TABLE invoices ADD COLUMN eta_document_hash TEXT');
   if (!_cols.includes('eta_dry_run_at')) db.exec('ALTER TABLE invoices ADD COLUMN eta_dry_run_at TEXT');
+  // EXPENSES-ON-INVOICE (قرار محمد 285218500): بصمة الفاتورة — بتتغيّر لما يتغيّر أي محتوى فيها (منها علامة «في انتظار تأكيد المبلغ»)
+  if (!_cols.includes('fingerprint')) db.exec('ALTER TABLE invoices ADD COLUMN fingerprint TEXT');
 } catch (e) { console.error('invoices migrate:', e.message); }
+// EXPENSES-ON-INVOICE: عمود تأكيد المبلغ على مصاريف الطلب (قرار محمد 285218500) — الجداول القديمة بتاخده هنا
+try {
+  const _ec = db.prepare('PRAGMA table_info(request_expenses)').all().map((c) => c.name);
+  if (_ec.length) {
+    if (!_ec.includes('confirmed')) db.exec('ALTER TABLE request_expenses ADD COLUMN confirmed INTEGER NOT NULL DEFAULT 0');
+    if (!_ec.includes('confirmed_at')) db.exec('ALTER TABLE request_expenses ADD COLUMN confirmed_at TEXT');
+    if (!_ec.includes('confirmed_by')) db.exec('ALTER TABLE request_expenses ADD COLUMN confirmed_by TEXT');
+  }
+} catch (e) { console.error('invoices migrate request_expenses:', e.message); }
 
 const CREDIT_WARN = 0.7;
 
@@ -366,6 +377,50 @@ function dwellInvoiceLine(o) {
   return { description: fl.description, qty: fl.qty, unit: fl.unit, unit_price: fl.unit_price, line_total: r2(fl.line_total) };
 }
 
+// EXPENSES-ON-INVOICE — قرار محمد ٢٨ ديسمبر ٢٠٢٦ (285218500):
+// «مصاريف على العميل» بتدخل الفاتورة سطر لكل نوع، جوّه الوعاء الضريبي زي باقي سطور العميل،
+// وعلامة «في انتظار تأكيد المبلغ» طول ما المبلغ مش متأكد. اللي «على الشركة» مش على فاتورة العميل.
+// الإداري والعمولة مش بيتحسبوا عليها — أساسهم سعر العميل المتفق، مش المصاريف.
+const EXPENSE_PENDING_NOTE = 'في انتظار تأكيد المبلغ';
+function customerExpenses(o) {
+  try {
+    const offer = o && (o.offer || o.offer_code);
+    if (!offer) return [];
+    return db.prepare('SELECT id, kind, bearer, amount, confirmed FROM request_expenses WHERE offer_code=? ORDER BY id').all(offer)
+      .filter((r) => String(r.bearer || '').trim().toLowerCase() === 'customer');
+  } catch (e) { return []; }
+}
+// بصمة الفاتورة: sha256 على المحتوى اللي العميل بيشوفه (رقم · قبل الضريبة · ضريبة · إجمالي · السطور)
+function invoiceFingerprint(invoiceNo) {
+  const crypto = require('crypto');
+  const inv = db.prepare('SELECT invoice_no, subtotal, vat_amount, total FROM invoices WHERE invoice_no=?').get(invoiceNo);
+  if (!inv) return null;
+  const lines = db.prepare('SELECT description, line_total FROM invoice_lines WHERE invoice_no=? ORDER BY line_no').all(invoiceNo);
+  const canon = JSON.stringify([inv.invoice_no, r2(N(inv.subtotal)), r2(N(inv.vat_amount)), r2(N(inv.total)), lines.map((l) => [String(l.description), r2(N(l.line_total))])]);
+  return crypto.createHash('sha256').update(canon, 'utf8').digest('hex').slice(0, 32);
+}
+// تأكيد مبلغ مصروف: العلامة تتشال من سطر الفاتورة القائمة، والبصمة تتغيّر.
+function confirmExpense(id, by) {
+  const row = db.prepare('SELECT * FROM request_expenses WHERE id=?').get(id);
+  if (!row) return { ok: false, code: 'NOT_FOUND' };
+  db.prepare('UPDATE request_expenses SET confirmed=1, confirmed_at=?, confirmed_by=? WHERE id=?').run(new Date().toISOString(), by || null, id);
+  const touched = [];
+  try {
+    const invs = db.prepare('SELECT i.invoice_no FROM invoices i JOIN operations op ON op.code=i.op_code WHERE op.offer=?').all(row.offer_code);
+    for (const iv of invs) {
+      const ls = db.prepare('SELECT id, description FROM invoice_lines WHERE invoice_no=?').all(iv.invoice_no);
+      for (const l of ls) {
+        if (String(l.description).indexOf(EXPENSE_PENDING_NOTE) >= 0 && String(l.description).indexOf(String(row.kind || '')) === 0) {
+          db.prepare('UPDATE invoice_lines SET description=? WHERE id=?').run(String(row.kind), l.id);
+        }
+      }
+      db.prepare('UPDATE invoices SET fingerprint=? WHERE invoice_no=?').run(invoiceFingerprint(iv.invoice_no), iv.invoice_no);
+      touched.push(iv.invoice_no);
+    }
+  } catch (e) { console.error('confirmExpense:', e.message); }
+  try { D.bump(); } catch (e) {}
+  return { ok: true, id, invoices: touched };
+}
 function linesFor(o) {
   const cur = o.c_cur || 'جنيه';
   const qty = o._qc != null ? o._qc : (o.qty_plan != null ? +o.qty_plan : null);
@@ -430,6 +485,15 @@ function linesFor(o) {
   }
   // سطر العطلة الوحيد (لو المفتاح مفتوح) — بعد أي إعادة بناء للسطور عشان مايتشالش
   { const _dl = dwellInvoiceLine(o); if (_dl) { lines = lines.concat([_dl]); subtotal = r2(subtotal + _dl.line_total); } }
+  // EXPENSES-ON-INVOICE: مصاريف الطلب اللي على العميل — سطر لكل نوع، والعلامة طول ما المبلغ مش متأكد
+  for (const _e of customerExpenses(o)) {
+    const _amt = r2(N(_e.amount));
+    if (!(_amt > 0)) continue;
+    const _pending = !(Number(_e.confirmed) > 0);
+    const _desc = String(_e.kind || 'مصروف') + (_pending ? ' — ' + EXPENSE_PENDING_NOTE : '');
+    lines = lines.concat([{ description: _desc, description_en: null, qty: 1, unit: 'بند', unit_price: _amt, line_total: _amt }]);
+    subtotal = r2(subtotal + _amt);
+  }
   if (adminAmt > 0) {
     // UI-098: النسبة على سطر الفاتورة من pct.js (كسر في التخزين · نسبة في العرض)
     lines = lines.concat([{ description: 'رسوم إدارية ' + require('./pct').pctText(afp, 1, 'ar-latin'), description_en: 'Admin fees ' + require('./pct').pctText(afp, 1, 'en'), qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
@@ -684,6 +748,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
       db.prepare('INSERT INTO invoice_lines(invoice_no,line_no,description,qty,unit,unit_price,line_total) VALUES(?,?,?,?,?,?,?)')
         .run(invNo, n, l.description, l.qty, l.unit, l.unit_price, l.line_total);
     }
+    try { db.prepare('UPDATE invoices SET fingerprint=? WHERE invoice_no=?').run(invoiceFingerprint(invNo), invNo); } catch (e) { console.error('fingerprint:', e.message); }
     audit(user, 'invoice_issue', invNo, { op_code: opCode, total, service_code: serviceCode, vat_base: vatBase });
     // SHORTAGE-CREDIT-NOTE (قرار محمد ٢٥ ديسمبر ٢٠٢٦): العجز مابيخصمش من الفاتورة — الفاتورة بتفضل زي ما اتعملت،
     //   والعجز بيطلع إشعار دائن منفصل مربوط بالفاتورة والنقلة (مدين إيراد / دائن عميل).
@@ -1153,6 +1218,6 @@ function issueDraft({ opCode, dueDays, user, notes }) {
   return { invoice_no: invNo, credit: cr, issued_from_draft: d.invoice_no };
 }
 
-module.exports = { dwellInvoiceOn, dwellSystemOf, dwellInvoiceLine, creditGateOrThrow, adminRateFor, route, createFromOp, creditCheck, paidOf, outstandingOf, integrity, CREDIT_WARN, creditOf, addCredit, useCredit, CREDIT_REFUND_MIN, ensureClientCredits,
+module.exports = { EXPENSE_PENDING_NOTE, customerExpenses, invoiceFingerprint, confirmExpense, dwellInvoiceOn, dwellSystemOf, dwellInvoiceLine, creditGateOrThrow, adminRateFor, route, createFromOp, creditCheck, paidOf, outstandingOf, integrity, CREDIT_WARN, creditOf, addCredit, useCredit, CREDIT_REFUND_MIN, ensureClientCredits,
   AUTO_WINDOW_HOURS, autoCandidates, createDraftFromOp, autoGenerateDrafts, issueDraft, etaBuyerFromParty, linesFor,  route, createFromOp, creditCheck, paidOf, outstandingOf, integrity, CREDIT_WARN, creditOf, addCredit, useCredit, CREDIT_REFUND_MIN, ensureClientCredits,
   AUTO_WINDOW_HOURS, autoCandidates, createDraftFromOp, autoGenerateDrafts, issueDraft, etaBuyerFromParty };   // UJ-DEP-23: نوع المشتري (فرد=P / غير كده=B) متاح للاختبار والاستخدام
