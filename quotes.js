@@ -265,6 +265,8 @@ function remindDue() {
     const left = (Date.parse(q.cancel_until) - now) / 60000;
     if (!(left > 0 && left <= 5)) continue;
     set(q.code, { client_remind_at: iso });
+    // 2653: نفس التنبيه بيدخل جرس العميل بنوع «عرض بيخلص» ورابط صفحة الطلب
+    try { const f0 = D.getRow('offers', q.offer); if (f0 && f0.client) require('./notifbell').quoteExpiring({ code: f0.code, client: f0.client, days_left: 0 }); } catch (e) {}
     try { const f = D.getRow('offers', q.offer); if (f) toClient(f, { title: 'فاضل وقت قليل على تأكيد العرض', body: routeTxt(f) + ': فاضل ' + Math.max(1, Math.round(left)) + ' انتظر: المورد لم يؤكد العرض بعد. وإن لم يؤكده في المهلة ينتهي العرض ولا يكون ملزمًا.', tag: 'offer-' + f.code + '-due' }); } catch (e) {}
     n++;
   }

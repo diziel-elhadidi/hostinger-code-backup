@@ -1207,6 +1207,12 @@ function loadGuard(truckType, cargoTon, b, u, bad) {
 
 // إسناد/تغيير العربية والسواق على نقلة — نفس المنطق لبوابة المالك وللوكيل المدير (قرار محمد 2026-12-15)
 function assignOp(xa, u, o, ba) {
+  // 2653: بعد الإسناد، العميل بيوصله إشعار إن عربية مستنية موافقته (يفتح صفحة النقلة)
+  const _assignOut = _assignOp(xa, u, o, ba);
+  try { if (o && o.client) require('./notifbell').truckApprovalNeeded({ code: o.code, client: o.client }); } catch (e) {}
+  return _assignOut;
+}
+function _assignOp(xa, u, o, ba) {
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const forbid = (m) => Object.assign(new Error(m), { status: 403 });
   const nf = (m) => Object.assign(new Error(m), { status: 404 });
@@ -1618,6 +1624,8 @@ async function route(ctx) {
       const x = context(u); if (!x) throw noParty(); const { c, p: party, kind } = x;
       // CLIENT-DOCS-GATE: أوراق العميل إجبارية قبل أي طلب نقل من الشاشة (ويب) — نفس بوابة reqquote
       if (method === 'POST' && kind === 'client' && ((p[1] === 'requests' && !p[2] && !p[3]) || (p[1] === 'contracts' && (!p[2] || p[3] === 'order')))) {   // PORTAL-DRAFT-ROUTE-ALWAYS-400 (٢٨ ديسمبر): المسودة (p[2]='draft') مش طلب — البوابة على الإرسال بس
+        // 2653: لو الناقص مستندات، العميل بيوصله إشعار في الجرس بنوعه ورابط صفحة المستندات
+        { try { const _dq = require('./reqquote').clientDocs(party.code); if (_dq && _dq.ok === false && _dq.missing && _dq.missing.length) require('./notifbell').docMissing(party.code, _dq.missing); } catch (e) {} }
         require('./reqquote').assertClientDocs(x, bad);
       } const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
       const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
