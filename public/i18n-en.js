@@ -17319,6 +17319,7 @@ window.I18N_EN={
   "qr: النص أطول من 78 بايت":"qr: text is longer than 78 bytes",
   "qr: مساحة غير كافية (bitIdx=":"qr: not enough space (bitIdx=",
   "مفيش شرط ديبوزيت على النقلة دي":"No deposit condition on this trip",
+  "المواد الخطرة مش متاحة على المنصة حاليًا":"Hazardous materials are not available on the platform at the moment",
   "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.":"Could not open the tax report (404). Refresh the page; if the problem persists, contact support.",
   "إقرار الحد الائتماني":"Credit limit acknowledgement",
   "الحد الائتماني الحالي: ":"Current credit limit: ",
