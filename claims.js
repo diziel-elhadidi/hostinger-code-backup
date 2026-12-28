@@ -222,7 +222,15 @@ async function route(ctx) {
     D.tx(() => { D.update('shortages', x.code, { status: 'معتمد', c_amount: ca > 0 ? ca : null, s_amount: sa > 0 ? sa : null, decided_by: who(u), decided_at: K.todayISO(), decision_note: note || null }, u.username); D.audit(u.username, 'shortage_approve', 'shortages', x.code, { operation: x.operation, c_amount: ca, s_amount: sa });
       // SHORTAGE-CREDIT-NOTE (قرار محمد ٢٥ ديسمبر): العجز المعتمد بعد إصدار الفاتورة بيطلع له إشعار دائن هنا.
       //   fail-closed: لو الإشعار مطلعش، قرار العجز مايثبتش (الخصم في الدفتر لازم يبقى له مستند).
-      if (ca > 0) require('./creditnotes').shortageFor(x.operation, u, { inTx: true }); });
+      // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٥:٣٣م — fail-closed): مفيش اعتماد عجز من غير إشعار دائن.
+      //   الإشعار الدائن هو المستند اللي بيخصم العجز في الدفتر (الدليل: journal-invoice-vat-double-deduct.behavior.test.js).
+      //   لو النقلة مش مفوترة، `shortageFor` بترجّع null من غير ما ترمي — قبل كده كان الرد بيتجاهَل،
+      //   فالعجز كان بيتعتمد والخصم مايوصلش الدفتر خالص. دلوقتي: الاعتماد يترفض والرسالة تقول السبب،
+      //   والمعاملة ترجع فالعجز يفضل «بانتظار القرار» (مفيش حالة عالقة).
+      if (ca > 0) {
+        const _cn = require('./creditnotes').shortageFor(x.operation, u, { inTx: true });
+        if (!_cn) throw bad('النقلة ' + x.operation + ' مش مفوترة — اطلع الفاتورة الأول، وبعدها اعتمد العجز');
+      } });
     require('./moneyreview').addIfNeeded({ entity: 'shortages', code: x.code, amount: (ca + sa), cur: 'EGP', user: u, isTest: require('./db').isTestVal(x.is_test) });   // 2026-12-18: اعتماد محاسب يدخل مراجعة المدير
     require('./notify').shortFlow(x.code, Object.assign({}, x, { c_amount: ca, s_amount: sa }), 'approved', u);   // مركز الإشعارات: قرار العجز للمسجّل والأطراف (من غير مبلغ)
     return send(res, 200, { ok: true }), true;
