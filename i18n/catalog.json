@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93297,
+   "ui": 93310,
    "enum": 1
   },
   "counts": {
-   "total": 18899,
+   "total": 18912,
    "error": 2084,
-   "ui": 16531,
+   "ui": 16544,
    "enum": 148
   }
  },
@@ -94686,6 +94686,71 @@
   "ui.93296": {
    "ar": "· الإعدادات",
    "en": "· settings",
+   "src": "ui"
+  },
+  "ui.93297": {
+   "ar": "تصاريح الدخول",
+   "en": "Entry permits",
+   "src": "ui"
+  },
+  "ui.93298": {
+   "ar": "جهة التحميل",
+   "en": "Loading site",
+   "src": "ui"
+  },
+  "ui.93299": {
+   "ar": "اطلع تصريح",
+   "en": "Issue permit",
+   "src": "ui"
+  },
+  "ui.93300": {
+   "ar": "— اختار النقلة —",
+   "en": "— Choose the trip —",
+   "src": "ui"
+  },
+  "ui.93301": {
+   "ar": "اختار النقلة الأول.",
+   "en": "Choose the trip first.",
+   "src": "ui"
+  },
+  "ui.93302": {
+   "ar": "التصريح اتطلع",
+   "en": "Permit issued",
+   "src": "ui"
+  },
+  "ui.93303": {
+   "ar": "إلغاء التصريح",
+   "en": "Cancel permit",
+   "src": "ui"
+  },
+  "ui.93304": {
+   "ar": "لو التصريح اتلغى، جهة التحميل مش هتقبله.",
+   "en": "If the permit is cancelled, the loading site will not accept it.",
+   "src": "ui"
+  },
+  "ui.93305": {
+   "ar": "سبب الإلغاء (اختياري)",
+   "en": "Cancellation reason (optional)",
+   "src": "ui"
+  },
+  "ui.93306": {
+   "ar": "التصريح اتلغى",
+   "en": "Permit cancelled",
+   "src": "ui"
+  },
+  "ui.93307": {
+   "ar": "تصاريحي",
+   "en": "My permits",
+   "src": "ui"
+  },
+  "ui.93308": {
+   "ar": "تصريح جديد",
+   "en": "New permit",
+   "src": "ui"
+  },
+  "ui.93309": {
+   "ar": "مفيش تصاريح على حسابك بعد. اختار نقلة واطلع أول تصريح.",
+   "en": "No permits on your account yet. Pick a trip and issue your first permit.",
    "src": "ui"
   }
  }

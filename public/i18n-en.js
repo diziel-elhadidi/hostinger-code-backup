@@ -18711,5 +18711,18 @@ window.I18N_EN={
   "مش موجودة — اتجربت: النقلة ":"is missing — tried: trip ",
   "· العقد ":"· contract ",
   "· العميل ":"· client ",
-  "· الإعدادات":"· settings"
+  "· الإعدادات":"· settings",
+  "تصاريح الدخول":"Entry permits",
+  "جهة التحميل":"Loading site",
+  "اطلع تصريح":"Issue permit",
+  "— اختار النقلة —":"— Choose the trip —",
+  "اختار النقلة الأول.":"Choose the trip first.",
+  "التصريح اتطلع":"Permit issued",
+  "إلغاء التصريح":"Cancel permit",
+  "لو التصريح اتلغى، جهة التحميل مش هتقبله.":"If the permit is cancelled, the loading site will not accept it.",
+  "سبب الإلغاء (اختياري)":"Cancellation reason (optional)",
+  "التصريح اتلغى":"Permit cancelled",
+  "تصاريحي":"My permits",
+  "تصريح جديد":"New permit",
+  "مفيش تصاريح على حسابك بعد. اختار نقلة واطلع أول تصريح.":"No permits on your account yet. Pick a trip and issue your first permit."
 };

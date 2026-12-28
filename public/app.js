@@ -16638,7 +16638,7 @@ async function portalEntryPermits() {
       issue.disabled = true;
       try {
         const r = await api('portal/entry-permits', { method: 'POST', body: { op_code: op, site_name: String(site.value || '').trim() } });
-        toast((r && r.code) ? ('التصريح اتطلع: ' + r.code) : 'التصريح اتطلع');
+        toast(r && r.code ? ('التصريح اتطلع ' + String(r.code)) : 'التصريح اتطلع');
         await draw();
       } catch (e) {
         const bl = (e && e.data && Array.isArray(e.data.blockers)) ? e.data.blockers : null;   // السيرفر بيرجّع أسباب المنع (سواق/مركبة) — بتتعرض للعميل زي ما هي
@@ -16663,7 +16663,7 @@ async function portalEntryPermits() {
         h('div', { class: 'field' }, h('label', {}, 'جهة التحميل'), site),
         issue),
       err,
-      h('h4', { style: 'margin-top:14px' }, 'تصاريحي (' + rows.length + ')'),
+      h('h4', { style: 'margin-top:14px' }, 'تصاريحي', h('b', {}, String(rows.length))),
       rows.length
         ? h('div', { class: 'p-list' }, rows.map((p) => h('div', { class: 'ship', style: 'cursor:default' },
           h('div', { class: 'ship-h' }, h('b', { dir: 'ltr' }, String(p.code || '—')), h('span', { class: 'badge' }, tr(stLbl[p.status] || p.status || '—'))),
