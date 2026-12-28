@@ -1801,8 +1801,17 @@ async function route(ctx) {
         const amtRaw = String(b.amount == null ? '' : b.amount).replace(/[,\s]/g, '');
         const amount = Number(amtRaw);
         if (!(amount > 0)) throw bad('اكتب مبلغ التحويل');
-        const reference = String(b.reference || '').trim();
-        if (reference.length < 2) throw bad('رقم مرجع التحويل إجباري (من البنك)');
+        // CHEQUE-NO (٢٨ ديسمبر ٢٠٢٦ — أمر main، قرار محمد): الشيك من غير رقمه مرفوض على السيرفر.
+        // تحويل بنكي/إنستاباي زي ما هما: رقم مرجع التحويل إجباري.
+        const METHOD_MAP = { 'تحويل بنكي': 'bank_transfer', 'إنستاباي': 'instapay', 'شيك': 'cheque', bank_transfer: 'bank_transfer', instapay: 'instapay', cheque: 'cheque' };
+        const method = METHOD_MAP[String(b.method == null ? 'تحويل بنكي' : b.method).trim()];
+        if (!method) throw bad('طريقة الدفع غير معروفة — تحويل بنكي أو إنستاباي أو شيك');
+        const chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).replace(/[\u0660-\u0669]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+        if (method === 'cheque') {
+          if (!/^[0-9]{3,20}$/.test(chequeNo)) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة');
+        } else if (chequeNo) throw bad('رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم');
+        const reference = method === 'cheque' ? chequeNo : String(b.reference || '').trim();
+        if (method !== 'cheque' && reference.length < 2) throw bad('رقم مرجع التحويل إجباري (من البنك)');
         const receivedAt = String(b.received_at || '').trim().slice(0, 10);
         if (receivedAt && !/^\d{4}-\d{2}-\d{2}$/.test(receivedAt)) throw bad('تاريخ التحويل غير صحيح');
         if (!String(b.data || '').trim()) throw bad('ارفع صورة إيصال التحويل');
@@ -1816,11 +1825,11 @@ async function route(ctx) {
         const received = receivedAt || D.now().slice(0, 10);
         const no = PR.nextNo(received);
         D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,is_test)
-          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, party.code, party.name || party.code, amount, 'bank_transfer', reference, received, 'pending',
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, party.code, party.name || party.code, amount, method, reference, received, 'pending',
           'portal:' + u.username, D.now(), String(b.note || '').trim().slice(0, 500) || null, String(aid), 0);
         const v = PR.view(no);
         if (!v) throw bad('تعذر تسجيل المطالبة — جرّب تاني');
-        D.audit(u.username, 'client_transfer_receipt', 'payment_receipts', no, { amount, reference, attachment_id: aid });
+        D.audit(u.username, 'client_transfer_receipt', 'payment_receipts', no, { amount, method, reference, cheque_no: method === 'cheque' ? chequeNo : null, attachment_id: aid });
         return send(res, 200, { ok: true, receipt: v }), true;
       }
       if (p[1] === 'entry-permits' && p[2] && p[3] === 'cancel' && kind === 'client') {
@@ -2906,6 +2915,10 @@ async function route(ctx) {
         const amount = Number(String(b.amount ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '')); if (!(amount > 0 && amount < 1e9)) throw bad('اكتب المبلغ الذي حوّلته');
         const METHODS = ['تحويل بنكي', 'إنستاباي', 'محفظة إلكترونية', 'نقدي', 'شيك']; const method = METHODS.includes(b.method) ? b.method : null; if (!method) throw bad('اختار طريقة الدفع');
         if (method === require('./terms').T.PAY_CHEQUE && String(party.tax_class || '').trim() === STG.TAX_INDIVIDUAL) throw bad('الدفع بالشيك غير متاح للعميل الفرد');
+        // CHEQUE-NO (٢٨ ديسمبر ٢٠٢٦ — أمر main): الشيك بلا رقمه مرفوض — نفس قاعدة transfer-receipts.
+        const _chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).replace(/[\u0660-\u0669]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+        if (method === require('./terms').T.PAY_CHEQUE) { if (!/^[0-9]{3,20}$/.test(_chequeNo)) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة'); }
+        else if (_chequeNo) throw bad('رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم');
         let ref = null; if (b.ref) { const k = String(b.ref); const ok = c.R.offers.some(f => f.code === k && f.client === party.code) || mineOps(c, party.code, kind).some(o => o.code === k); if (!ok) throw nf('الطلب أو الرحلة غير موجودة'); ref = k; }
         { const _bal = Number(party.balance); const _why = String(b.reason || b.over_reason || '').trim();   // 2026-12-08 (بند ٣ مالي): لا تحصيل أكبر من المتبقي بدون سبب مكتوب
           if (Number.isFinite(_bal) && _bal > 0 && amount > _bal + 0.005) {
