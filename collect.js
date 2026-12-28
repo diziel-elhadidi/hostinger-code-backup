@@ -230,8 +230,10 @@ function status(partyCode) {
   // ٢٨ ديسمبر ٢٠٢٦ (COLLECT-SUSPEND-IGNORES-INSTALLMENTS): القايمة كانت بتتبني من **الفواتير الصادرة**
   // بس، فعميل عليه أقساط متأخرة ومفيش فاتورة صادرة عليه ماكانش بيظهر في التحصيل أصلًا — يعني حارس
   // إيقاف الخدمة ماكانش بيشوفه. بنزوّد صف للطرف اللي عليه قسط متأخر، والضم تحت بيكمّل الأرقام.
+  // فشل الاستكشاف مايوقفش التقرير: القراءة المالية الفعلية تحت (`overdueOf` لكل طرف) لسه بترمي ٤٠٩.
+  // اللي بيتأثر هنا هو اكتشاف عميل مالوش فاتورة أصلًا — بيتسجل بصوت عالي في auditfail مش في السكوت.
   try { const IN = require('./debtplans'); for (const r of (IN.overdueAll() || [])) { const k = String(r.party || ''); if (!k || m.has(k)) continue; m.set(k, { party: k, client: r.party_name || k, outstanding: 0, overdue: 0, invoices: 0, oldest_days: 0, due_dates: [] }); } }
-  catch (e) { const _ua = unavailable('status.installments.all', e); if (_ua) throw _ua; }
+  catch (e) { try { require('./auditfail').write({ action: 'collect_status_installment_scan', entity: 'collect' }, e); } catch (x) {} }
   const list = [...m.values()].map((e) => {
     const overDays = e.oldest_days >= +c.service_stop_days;
     const overAmount = e.overdue >= +c.service_stop_min_amount;
