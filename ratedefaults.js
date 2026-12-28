@@ -22,6 +22,8 @@ const DEFAULT_ADMIN_ON_TOP_PCT = 0.03;   // مصاريف إدارية — فوق
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282224113): «العمولة = النسبة المكتوبة على النقلة، ولو مفيش تبقى ٧٪ من الإعدادات».
 //   الـ٢٠٪ القديمة (قرار ٢٥ ديسمبر ٢:١٧) اتشالت كافتراضي، والـ١٠٪ بتاعة العروض مش العمولة.
 const DEFAULT_COMM_PCT = 0.07;           // عمولة ديزل الافتراضية — ٧٪ (قرار ٢٨ ديسمبر 2026)
+// خطوة زيادة نسبة العمولة لما العميل يتفاوض مع المالك — إعداد (قرار محمد 282514467). مؤقتًا صفر لحد ما يبعت الرقم.
+const DEFAULT_COMM_NEGOTIATION_STEP_PCT = 0;
 // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من **مبلغ المالك** كسطر منفصل.
 // الافتراضي صفر = مفيش خصم ومفيش سطر. الأساس إعداد تاني: 'trip' (سعر النقلة) أو 'cargo' (قيمة البضاعة).
 const DEFAULT_INSURANCE_PCT = 0;
@@ -34,4 +36,4 @@ function fmt(pct) {
   return { pct: +pct || 0, value: val, ar: num.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]) + '٪', en: num + '%' };
 }
 
-module.exports = { DEFAULT_AGENT_PCT, DEFAULT_ADMIN_ON_TOP_PCT, DEFAULT_COMM_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, fmt };
+module.exports = { DEFAULT_COMM_NEGOTIATION_STEP_PCT, DEFAULT_AGENT_PCT, DEFAULT_ADMIN_ON_TOP_PCT, DEFAULT_COMM_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, fmt };

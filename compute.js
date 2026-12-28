@@ -391,7 +391,7 @@ function computeAll(opts) {
     //   سعر العميل بقى من الدالة الواحدة clientprice — و`c_rate` fallback للقراءة فقط لنقلة قديمة من غير مكوّنات.
     // سعر العرض المقبول مقدّس (قرار محمد عبر main ٢٨ ديسمبر): بنمرّر سعر النقلة المكتوب بإيد كـhand_price،
     // والدالة بتقرر: عرض مقبول ⇒ سعره، مكتوب بإيد ⇒ هو الأساس + العمولة، مفيش سعر ⇒ المكوّنات.
-    const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({}, o, { supplier_price: o.supplier_price, hand_price: hasC ? round2(nolonC) : null, commission_target: (_rvEarly && _rvEarly.commission_target != null ? _rvEarly.commission_target : null) }), {}); } catch (e) { return null; } })();
+    const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({}, o, { supplier_price: o.supplier_price, hand_price: hasC ? round2(nolonC) : null, negotiated: (!blank(o.agreed_reason) || (N(o.agreed_price) > 0 && hasC && N(o.agreed_price) < round2(nolonC))) }), {}); } catch (e) { return null; } })();
     const _cpOk = !!(_cp && _cp.ok);
     o.client_price_source = _cpOk ? (_cp.source === 'agreed_offer' ? 'agreed_offer' : (_cp.source === 'hand_price' ? 'hand_price' : 'clientprice')) : 'c_rate_fallback';
     o.client_price_origin = _cpOk ? _cp.source : 'c_rate_fallback';
