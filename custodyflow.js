@@ -176,7 +176,7 @@ function sync(op) {
 // عهدة ساري» وهو مش عارف إنه لازم يعمل سجل تاني.
 function ensureRecord(op, u) {
   const code = String(op || '').trim().toUpperCase(); if (!code) return null;
-  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody, from_place, from_place_id FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
+  const o = (() => { try { return D.db.prepare('SELECT code, status, has_custody, from_place_id FROM operations WHERE code=?').get(code); } catch (e) { return null; } })();
   if (!o || String(o.has_custody || '') !== 'نعم') return null;
   let rows = []; try { rows = custodyRows(code); } catch (e) { rows = []; }
   if (rows.length) return null;   // فيه سجل ساري — مفيش حاجة نضيفها
@@ -218,7 +218,14 @@ function writeAck(op, party, d) {
     at: d.at || D.now(), by_user: d.by_user || null, ip: d.ip || null, note: d.note || null, doc_no: d.doc_no || null,
     attachment_id: d.attachment_id != null ? +d.attachment_id : null, created_at: D.now(),
   };
-  if (prev) { // إقرار جديد بيبدل القديم: القديم يفضل في الجدول ملغي بسبب (مفيش حذف)
+  // CUSTODY-ACK-OVERWRITE: الإقرار الموقّع مايتكتبش فوقه. إقرار تاني على نفس الطرف = 409،
+  // والأول يفضل زي ما هو بالحرف. (نفس حماية custodyack.clientAck — مصدر واحد للقاعدة.)
+  // الاستبدال المتعمد بس بـ d.replace === true (مسار إداري صريح)، وبيسجل سبب.
+  if (prev && d.replace !== true) {
+    const e = new Error('فيه إقرار ساري بالفعل للطرف «' + party + '» على النقلة ' + code + ' بتاريخ ' + (prev.at || '—') + '. الإقرار الموقّع مايتغيّرش — لو محتاج تصحيح، لازم استبدال صريح بموافقة.');
+    e.status = 409; e.code = 'CUSTODY_ACK_EXISTS'; throw e;
+  }
+  if (prev && d.replace === true) { // استبدال صريح: القديم يفضل في الجدول ملغي بسبب (مفيش حذف)
     D.db.prepare('UPDATE custody_acks SET void=1, void_reason=?, void_by=?, void_at=? WHERE id=?').run('استبدال بإقرار أحدث', row.by_user || 'system', D.now(), prev.id);
   }
   const id = Number(D.db.prepare(`INSERT INTO custody_acks(operation,custody,party,mode,signer_kind,signer_name,signer_role,stage,place,lat,lng,at,by_user,ip,note,doc_no,attachment_id,created_at)
@@ -237,6 +244,13 @@ function recordDriverAck(op, o) {
     stage: o.stage || null, place: o.place || arr.place, lat: o.lat != null ? o.lat : arr.lat, lng: o.lng != null ? o.lng : arr.lng,
     at: o.at || D.now(), by_user: o.by_user || null, ip: o.ip || null, note: o.note || null,
   });
+  // DRIVER-CUSTODY-ACK-MISSING: نفس التزامن للسواق — العمود اللي driver.js بيقراه.
+  try {
+    try { require('./custodyack').ensure(); } catch (e) { /* الأعمدة بتتضاف في ensure بتاع custodyack */ }
+    const rec = { at: ack.at, by: ack.by_user || '', by_name: ack.signer_name || '' };
+    D.db.prepare('UPDATE operations SET custody_driver_ack=? WHERE code=?').run(JSON.stringify(rec), code);
+    D.bump();
+  } catch (e) { throw new Error('إقرار السواق اتسجل بس كتابته على النقلة فشلت: ' + ((e && e.message) || e)); }
   return ack;
 }
 
@@ -267,6 +281,14 @@ function recordClientAck(op, o) {
     place: o.place || rows[0].custody_place || arr.place, lat: arr.lat, lng: arr.lng,
     at: o.at || D.now(), by_user: o.by_user || null, ip: o.ip || null, note: o.note || null, doc_no: docNo || null, attachment_id: att,
   });
+  // CUSTODY-ACK-SCREEN: نفس الإقرار بيتكتب كمان في operations.custody_client_ack — العمود اللي
+  // driver.js بيقراه في بوابة التحرك. مصدرين لنفس الحقيقة كان أصل العيب؛ بقوا متزامنين من هنا.
+  try {
+    try { require('./custodyack').ensure(); } catch (e) { /* الأعمدة بتتضاف في ensure بتاع custodyack */ }
+    const rec = { at: ack.at, by: ack.by_user || '', by_name: ack.signer_name || '', delegate: ack.signer_kind === 'delegate', delegate_name: ack.signer_kind === 'delegate' ? ack.signer_name : null, note: ack.note || null, photo_id: ack.attachment_id || null };
+    D.db.prepare('UPDATE operations SET custody_client_ack=? WHERE code=?').run(JSON.stringify(rec), code);
+    D.bump();
+  } catch (e) { throw new Error('إقرار العميل اتسجل بس كتابته على النقلة فشلت — مش هنسيبه نص-مسجل: ' + ((e && e.message) || e)); }
   // إخطار غرفة التشغيل: الإقرار وصل، والبوابة اتفتحت لو ده آخر شرط
   try {
     const NT = require('./notify');
