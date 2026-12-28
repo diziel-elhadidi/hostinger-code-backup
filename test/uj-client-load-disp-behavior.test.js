@@ -32,6 +32,9 @@ const BASE = 'http://127.0.0.1:' + process.env.PORT;
 // الدفع زي ما بيقفل بوابة التسليم. البوابتين متغطيين سلوكيًا في uj-dep-26-move-wiring-behavior.
 D.setSetting('load_pay_gate_mode', 'off');
 D.setSetting('move_pay_gate_mode', 'off');
+// TRIP-15: بوابة القفل المالي (finclose) — وضعها الافتراضي block. في التيست بنخليها warn
+// عشان نقفل بسبب مكتوب بدون فاتورة (القاعدة نفسها: مفيش قفل من غير فاتورة أو سبب ≥٥ حروف).
+D.setSetting('finclose_gate_mode', 'warn');
 
 const T = { pass: 0, fail: [] };
 const ok = (name, cond, extra) => { if (cond) { T.pass++; console.log('✓ ' + name); } else { T.fail.push(name + (extra ? ' :: ' + extra : '')); console.log('✗ ' + name + (extra ? ' :: ' + extra : '')); } };
@@ -264,11 +267,13 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   ok('النقلة اتحسبت بتكلفة (سعر المورد) وربحية', +op2.supplier_price > 0 && op2.margin != null, 'supplier_price=' + op2.supplier_price + ' margin=' + op2.margin);
 
   // ===== ٧) TRIP-15: القفل المالي = ١٥ (انتهاء) =====
-  const closed = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { status: 'مقفلة مالياً', account_password: 'pw-admin', fin_close_override: 'اختبار WP-09: قفل مالي بعد تسليم وإثبات', deliver_override: 'اختبار WP-09' });
+  const closed = await call('admin', 'PUT', 'operations/' + encodeURIComponent(opCode), { status: 'مقفلة مالياً', account_password: 'pw-admin', fin_close_reason: 'اختبار: قفل مالي بعد التسليم وإثبات', fin_close_override: 'اختبار WP-09: قفل مالي بعد تسليم وإثبات', deliver_override: 'اختبار WP-09' });
   const ev15 = D.db.prepare('SELECT stage FROM op_stage_events WHERE op=? AND stage=15').get(opCode);
   const rowAfter = D.getRow('operations', opCode);
   if (closed.status !== 200) console.log('  [debug] close:', closed.status, JSON.stringify(closed.body).slice(0, 400));
   const SG = require('../stages'); const stNo = SG.stageNoOf(rowAfter);
+  ok('TRIP-15: القفل المالي اتسجل مرحلة ١٥ (انتهاء)', rowAfter.status === 'مقفلة مالياً' && !!ev15, 'status=' + rowAfter.status + ' ev15=' + JSON.stringify(ev15 || null));
+  ok('TRIP-15: المرحلة الحالية للنقلة المقفلة = ١٥ مش ١٣', stNo === 15, 'stageNoOf=' + stNo);
 
   // ===== ٨) عمولة الوكيل على نقلة حقيقية متولدة من طلب وكيل =====
   // المصدر الوحيد للعمولة هو agentcomm.js (WP-01): نسبة الوكيل × تكلفة العربية (supplier_price، ولو null فـ sinv).
