@@ -32,7 +32,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   // ---------- ٥) الافتراضي من الإعداد ----------
   const base = TS.resolve('OP-R2');
   ok(base.source === 'settings' && base.pct.agent_commission_pct === 0.02, 'الافتراضي: نسبة الوكيل ٢٪ من الإعداد', base.pct);
-  ok(base.pct.admin_fee_pct === 0.03 && base.pct.diesel_margin_pct === 0.20, 'الافتراضي: إداري ٣٪ وعمولة ديزل ٢٠٪', base.pct);
+  ok(base.pct.admin_fee_pct === 0.03 && base.pct.diesel_margin_pct === 0.07, 'الافتراضي: إداري ٣٪ وعمولة ديزل ٧٪ (قرار 282224113)', base.pct);
 
   // ---------- ٢) التعديل بعد الإنشاء: سبب إجباري ----------
   let noReason = null;
@@ -52,7 +52,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   // ---------- ٤) النقلة التانية بنسب الإعداد ----------
   const r2v = TS.resolve('OP-R2');
   const c2 = TS.calc(10000, r2v.pct, 0);
-  ok(c2 && r2(c2.agent_commission) === 200 && r2(c2.diesel_margin) === 2000, 'النقلة التانية لسه على الافتراضي (وكيل ٢٠٠ · عمولة ٢٬٠٠٠)', c2 && { agent: c2.agent_commission, comm: c2.diesel_margin });
+  ok(c2 && r2(c2.agent_commission) === 200 && r2(c2.diesel_margin) === 700, 'النقلة التانية لسه على الافتراضي (وكيل ٢٠٠ · عمولة ٧٠٠)', c2 && { agent: c2.agent_commission, comm: c2.diesel_margin });
 
   // ---------- ٢) التدقيق: مين وامتى وقبل/بعد ----------
   TS.setOverride('OP-R1', { agent_commission_pct: 6, reason: 'تعديل بعد الإنشاء' }, su);
