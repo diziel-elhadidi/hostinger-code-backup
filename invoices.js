@@ -373,15 +373,24 @@ function linesFor(o) {
   const out = [];
   const push = (desc, q, u, up, tot) => { if (tot == null) return; if (Math.abs(r2(tot)) < 0.005) return; out.push({ description: desc, qty: q, unit: u, unit_price: up, line_total: r2(tot) }); };
   const base = N(o.c_rate) * (qty != null && qty > 0 ? qty : 1);
-  push('نولون النقل', qty, unit, N(o.c_rate), base);
-  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282143390): بياتات تحميل · بياتات تفريغ · مصاريف تحميل · مصاريف تفريغ
-  // سطر لكل بند على العميل. النقلة القديمة (c_overnight) سطر «بياتات» واحد زي ما هو بالحرف.
-  for (const _fl of require('./opsfees').invoiceLines(o)) push(_fl.description, null, null, null, _fl.line_total);
-  push('رسوم طريق', null, null, null, N(o.c_road));
+  // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): سطور الفاتورة من مكوّنات الدالة الواحدة نفسها
+  //   (سعر المورد · طريق · عطلات · إضافات · المكوّنات اللي على العميل · عمولة ديزل) — مفيش سطر مبني على نولون قديم.
+  if (Array.isArray(o.cp_components) && o.cp_components.length) {
+    for (const c of o.cp_components) {
+      if (['insurance', 'admin', 'vat'].includes(c.key)) continue;      // التأمين مدفون · الإداري والضريبة سطورهم تحت
+      if (!(Number(c.value) > 0)) continue;
+      if (c.bearer && c.bearer !== 'client') continue;                    // اللي على المالك أو ديزل مش على فاتورة العميل
+      push(c.label || c.key, null, null, null, Number(c.value));
+    }
+  } else {
+    push('نولون النقل', qty, unit, N(o.c_rate), base);
+    push('بياتات', null, null, null, N(o.c_overnight));
+    push('رسوم طريق', null, null, null, N(o.c_road));
+  }
   // العطلة القديمة (c_det) بتتحاسب بس لو المفتاح مفتوح **و**النقلة على النظام القديم — غير كده بتتشال من الفاتورة
   const _useOldDet = dwellInvoiceOn() && dwellSystemOf(o) !== 'dwell_fee';
-  if (_useOldDet) push('عطلة', null, null, null, N(o.c_det));
-  if (o.commission_amt != null && N(o.commission_amt) > 0) push('عمولة ديزل', null, null, null, N(o.commission_amt));
+  if (_useOldDet && !(Array.isArray(o.cp_components) && o.cp_components.length)) push('عطلة', null, null, null, N(o.c_det));
+  if (!(Array.isArray(o.cp_components) && o.cp_components.length) && o.commission_amt != null && N(o.commission_amt) > 0) push('عمولة ديزل', null, null, null, N(o.commission_amt));
   // EX-108 (قرار محمد 2026-12-12): الرسوم الإدارية سطر صريح على نولون النقل، قبل الضريبة.
   //   النسبة من pricelayer (ratesFor) — المصدر الواحد لكل نسبة فلوس. مش من إعداد تاني.
   // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — أمر-٢٧٦): نسبة الإداري من **نسبة النقلة** لو ليها نسبة خاصة،
@@ -390,14 +399,19 @@ function linesFor(o) {
   // العيب اللي اتصلّح هنا (٢٥ ديسمبر): كنت بستخدم `opCode` جوه linesFor() وهو مش معرّف فيها (البارامتر اسمه o)،
   // فإصدار أي فاتورة كان بيرمي ReferenceError: opCode is not defined — مسار فواتير كامل واقع.
   // النقلة بتوصل هنا كـ`o` والكود بتاعها `o.code`.
+  // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): لو سعر العميل جاي من الدالة الواحدة، الإداري هو اللي حسبته الدالة
+  // (نسبة على سعر العميل نفسه) — مفيش حساب موازي بنسبة على نولون قديم.
   const afp = adminRateFor(o && o.code);
-  const adminAmt = afp > 0 ? r2(base * afp) : 0;
+  const adminAmt = (o && o.cp_admin != null) ? r2(N(o.cp_admin)) : (afp > 0 ? r2(base * afp) : 0);
   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيشوف سعر رحلة واحد — مفيش سطر تأمين منفصل.
   //   القسط مدفون في الريت، وبيتخصم جوّاه قبل التوزيع (pricelayer.splitPrice).
   // قرار محمد ٢٢ ديسمبر: رسم البوليصة الورقية ٢٥٠ جنيه بند مارّ على العميل — بيظهر بس لما البوليصة
   // الورقية مطلوبة فعلًا (need_waybill = نعم وحالتها مش «غير مطلوبة»). ومش عليه عمولة.
+  // PAPER-BOL-FEE-SETTING / BOL-FEE-PER-ORDER-OVERRIDE (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦):
+  //   الرسم من bolfee — قيمة واحدة افتراضية من الإعدادات، وتعديل اختياري على النقلة (بسبب ومين وامتى).
+  //   مفيش رقم مكتوب هنا خلاص (كان 250 ثابت في الاحتياطي).
   const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
-    ? N((require('./db').getSettings() || {}).paper_bol_fee != null ? (require('./db').getSettings() || {}).paper_bol_fee : 250) : 0;
+    ? N(require('./bolfee').feeFor(o.code).fee) : 0;
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
   const sub0 = r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det)));
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
@@ -612,8 +626,14 @@ function createFromOp({ opCode, dueDays, user, notes }) {
     // (القراءة اتنقلت فوق الـtry — فشلها ٤٠٩ ومش بيتسجل وينسى)
     const _rv = _ovp ? { source: 'trip' } : { source: 'settings' };
     // سعر المورد بيدخل قاعدة العمولة، والرسوم المارّة (البوليصة الورقية) بتتستبعد منها
-    _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFee });
-    if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins, rates_source: (_rv && _rv.source) || 'settings', rates: _ovp || null });
+    // ٢٨ ديسمبر ٢٠٢٦ (BOL-FEE-PER-ORDER-OVERRIDE): _pbFee كان مش معرّف هنا (معرّف جوّه linesFor) — كان ReferenceError
+    // بيتاخد في catch صامت، فالمراجعة ماكانتش بتتنفذ خالص. بقى بيتقري من bolfee بنفس مصدر الفاتورة.
+    const _pbFeeAudit = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
+      ? N(require('./bolfee').feeFor(o.code).fee) : 0;
+    let _basisAudit = null;
+    try { _basisAudit = require('./tripsplit').resolve(opCode).basis; } catch (e) { _basisAudit = null; }
+    _split = PL.splitPrice(_price, String(o.case_key || 'single'), N(o.supplier_price) || null, _ins, _ovp, { passThrough: _pbFeeAudit, commissionBase: _basisAudit });
+    if (_split && _split.ok) audit(user, 'invoice_pricelayer_check', opCode, { subtotal: subtotal, split_invoice: _split.invoice, split_cost_budget: _split.cost_budget, diff: r2(_split.invoice - subtotal), insurance: _ins, rates_source: (_rv && _rv.source) || 'settings', rates: _ovp || null, commission_base: _split.comm_base_kind, commission_base_amount: _split.comm_base });
     else audit(user, 'invoice_pricelayer_check_fail', opCode, { subtotal: subtotal, code: (_split && _split.code) || null, price: _price });
   } catch (e) { try { audit(user, 'invoice_pricelayer_check_err', opCode, { err: String((e && e.message) || e).slice(0, 160) }); } catch (e2) {} }
   // EX-105 (قرار محمد 2026-12-12): السقف أداة إدارية للعميل الآجل فقط. الكاش/الدفع عند التسليم لا يحتاج سقف،
