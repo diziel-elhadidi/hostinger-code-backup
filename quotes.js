@@ -54,7 +54,9 @@ const hist = (q) => { try { return JSON.parse(q.history || '[]') || []; } catch 
 const perTruck = (q, of_) => q.price == null ? null : q.basis === 'للطن' ? (of_ && +of_.tons > 0 ? r2(q.price * +of_.tons) : null) : q.price;
 // عمولة ديزل: نسبة الطلب لو متحددة، وإلا نسبة الإعدادات. سعر العميل للشاحنة = سعر المورد للشاحنة × (1 + العمولة) مقرّب لأعلى جنيه.
 const commOf = (f) => { const v = f ? f.quote_commission : null; if (v != null && v !== '' && +v >= 0) return +v; return M.quoteMarkup(D.getSettings()); };
-const cancelMinutes = () => { const m = +D.getSettings().quote_cancel_minutes; return m >= 0 && m <= 1440 ? m : 15; };
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٢٢ ديسمبر، تصحيح تراجع): الافتراضي ١٥ دقيقة. القيمة ٠ في الإعدادات
+// معناها «مهلة صفر» = القبول بيعدّي والإلغاء مقفول فورًا، وده مش القرار — ٠/فاضي/غير صالح ⇒ ١٥.
+const cancelMinutes = () => { const m = +D.getSettings().quote_cancel_minutes; return m > 0 && m <= 1440 ? m : 15; };
 const sameCur = (f) => K.curOf(f && f.currency) === K.curOf(f && f.s_currency);   // عملة العميل = عملة المورد
 const clientPrice = (q, f) => { if (q.client_price != null && [ST.accepted, ST.withdrawn].includes(q.status)) return q.client_price; if (!sameCur(f)) return null; const v = perTruck(q, f); return v == null ? null : Math.ceil(r2(v * (1 + commOf(f)))); };
 const need = (f) => +f.trucks_needed > 0 ? +f.trucks_needed : 1;
@@ -403,7 +405,13 @@ function clientDecide(ctx, x, offerCode, quoteCode, b) {
     D.tx(() => { set(q.code, { status: ST.lost, decided_by: name, decided_at: D.now(), decision_note: 'رفض العميل' + (note ? ': ' + note : '') }); PL.add(PL.CLI, 'رفض العميل', f, { price: clientPrice(q, f), trucks: q.trucks, via: 'تطبيق العميل', by: who(u), ref: q.code }); D.audit(u.username, 'quote_client_reject', 'offers', f.code, { quote: q.code, supplier: q.supplier, note: note || undefined }); }); toSupplier(q.supplier, { title: 'لم يتم اختيار عرضك', body: `${routeTxt(f)}: العميل اختار عرض تاني أو رفض العرض.`, tag: q.code }); return { ok: true }; }
   // UJ-DEP-17 (أمر main 2026-12-28): البوابة قبل أي كتابة — كان requireApproved بيتنفّذ من db.update بعد ما
   // doAccept بيسجل «مقبول» على العرض، فالرد ٤٠٠ بيسيب العرض متقبل ومربوط بالعميل. الشرط هنا الأول، وصفر كتابة لو رفض.
-  require('./priceapprove').requireApproved(f, bad);
+  // UJ-DEP-17 (قرار محمد ٢٨ ديسمبر، عبر main ٤:٠٦م): القبول يترفض لو سعر العميل مش معتمد —
+  // **والإشعار للتشغيل بيطلع على المحاولة المرفوضة** (عشان يعتمد السعر)، فمفيش إشعار بيضيع.
+  try { require('./priceapprove').requireApproved(f); }
+  catch (e) {
+    try { toStaff(READERS.concat(['operations']), f, { title: 'العميل اختار عرض — محتاج اعتماد السعر', body: `${f.client_name || ''} • ${f.code} • ${(e && e.message) || ''}` }); } catch (x) { }
+    throw bad((e && e.message) || 'سعر العميل لسه ماوافقش عليه مدير الحساب');
+  }
   const afterDeadline = expired(q);   // قرار محمد 2026-12-07 عبر Main: العرض المنتهي تحذير لا منع — القبول يعدي ويُسجل أنه كان بعد الميعاد
   if (q.status !== ST.replied) throw bad(q.status === ST.accepted ? 'اخترت هذا العرض بالفعل' : 'هذا العرض غير متاح الآن. حدّث الصفحة.');
   if (taken(rows) >= need(f)) throw bad('اخترت عدد الشاحنات المطلوب بالفعل');
@@ -540,4 +548,4 @@ function priceGuard(full, of0, S, bad) {
 }
 
 // _doAccept: خطاف تست لبند 2675 — نفس الدالة اللي المسارات بتناديها
-module.exports = { _doAccept: doAccept, withdraw, READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS, clientPrice };
+module.exports = { cancelMinutes, _doAccept: doAccept, withdraw, READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS, clientPrice };

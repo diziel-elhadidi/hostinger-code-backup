@@ -23,4 +23,4 @@ if (led.length) assert.strictEqual(Math.round(Number(led[0].amount || led[0].deb
 const gp = CP.buildPrice({ supplier_price: 49500, qty: 1 }, {});
 assert.ok(gp && gp.commission > 0, 'الـgross-up لسه بيحسب هامش نسبة');
 console.log('UJ-COMMISSION-SETTLEMENT PASS ' + JSON.stringify({ commission_amt: Number(op.commission_amt), ownerBase: cp && cp.ownerBase, grossup_commission: gp && gp.commission, grossup_price: gp && gp.client_price, ledger_commission: led.length ? Number(led[0].amount || led[0].debit) : null }));
-H.done();
+H.done(null, { pass: 5 });
