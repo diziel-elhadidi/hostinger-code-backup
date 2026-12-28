@@ -998,8 +998,38 @@ function home(u, q) {
     tenders: (kind === 'client' ? (() => { try { return require('./clienttenders').tab(p.code); } catch (e) { return { available: true, open_count: 0, late_count: 0 }; } })() : undefined),
     tracking: (kind === 'client' ? (() => { try { return clientHomeTracking(c, p.code, { scope: q && q.get ? q.get('track_scope') : null, code: q && q.get ? q.get('track_code') : null }); } catch (e) { return null; } })() : undefined),
     summary: { total: ops.length, need_ok: kind === 'client' && perms.approve_truck ? ops.filter(o => require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok && o.client_ok !== STG.CLIENT_APPROVED).length : 0, active: ops.filter(o => ACTIVE.includes(o.status)).length, delivered_month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length, weight_alerts: ops.filter(o => o.weight_diff != null && o.weight_diff > 0).length },
-    shipments: ops.slice(0, 150).map(o => { const s = shipment(c, o, kind, perms); if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } } return s; }) };   // 2026-12-08: خط سير كل عربية على خريطة العميل
+    // DOCS-MISSING (٢٨ ديسمبر ٢٠٢٦ — أمر main): كل شحنة بتيجي ومعاها مستنداتها الناقصة،
+    // عشان تطبيق العميل يبني «مستندات ناقصة» من غير نداء لكل رحلة. حساب واحد على السيرفر،
+    // والنتيجة متكاشة لكل عربية جوه نفس الطلب (نقلات كتير بنفس العربية = حساب واحد).
+    shipments: (() => {
+      const _ds = (() => { try { return require('./docscore'); } catch (e) { return null; } })();
+      const _cache = new Map();
+      const _docsOf = (truck) => {
+        if (!_ds || !truck) return { codes: [], ar: [], ready: null };
+        const k = String(truck);
+        if (_cache.has(k)) return _cache.get(k);
+        let v = { codes: [], ar: [], ready: null };
+        try { const cc = _ds.compute('trucks', k); if (cc) v = { codes: cc.missing_codes || [], ar: cc.missing || [], ready: !!cc.ready }; } catch (e) { }
+        _cache.set(k, v); return v;
+      };
+      return ops.slice(0, 150).map(o => {
+        const s = shipment(c, o, kind, perms);
+        if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } }
+        const dm = _docsOf(o.truck);
+        s.docs_missing = dm.codes;          // أكواد المستندات الناقصة (فاضية = مكتملة)
+        s.docs_missing_ar = dm.ar;          // نفس النواقص بالعربي للتوافق مع الشاشات القديمة
+        s.docs_ready = dm.ready;            // null = مفيش عربية مسندة لسه
+        return s;
+      });
+    })() };   // 2026-12-08: خط سير كل عربية على خريطة العميل
   // 2026-12-15 (قرار محمد): إعدادات البيانة تبان في البوابة — التطبيق يعرضها من غير ما يكتبها بإيده
+  // DOCS-MISSING (٢٨ ديسمبر ٢٠٢٦ — أمر main): نواقص مستندات الحساب على الرد نفسه.
+  try {
+    const _pds = require('./docscore').partyScoreOf(p.code);
+    out.account_docs_missing = (_pds && _pds.missing_codes) || [];
+    out.account_docs_missing_ar = (_pds && _pds.missing) || [];
+    out.account_docs_pct = _pds ? _pds.pct : null;
+  } catch (e) { out.account_docs_missing = []; out.account_docs_missing_ar = []; out.account_docs_pct = null; }
   out.dwell = { free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)) };
   if (kind === 'owner') { try { out.agents = D.db.prepare('SELECT code,name,name_ar,status,area,track FROM agents WHERE status=? ORDER BY code').all(STG.PARTY_ACTIVE).all().map((a) => ({ code: a.code, name: a.name_ar || a.name || a.code, status: a.status, area: a.area || '', track: a.track || '' })); } catch (e) { out.agents = []; } }
   if (perms.accounts) out.account = { currency: K.BASE, fx: (p._fx || []).map(x => ({ cur: x.cur, invoiced: x.invoiced, paid: x.paid, balance: x.balance, overdue: x.overdue, pending: x.pending ?? null })), invoiced: p.invoiced, paid: p.paid, balance: p.balance, overdue: p.overdue, pending: p.pending ?? null, direction: kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), credit_days: p.credit_days ?? null };
