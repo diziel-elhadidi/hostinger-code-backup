@@ -18952,5 +18952,12 @@ window.I18N_EN={
   "ناقص: {v}":"Missing: {v}",
   "القرار: {note}":"Decision: {note}",
   " — {who}":" — {who}",
-  " · اتخطرت {d}":" · notified {d}"
+  " · اتخطرت {d}":" · notified {d}",
+  "أمر صيانة {code} على العربية {truck}":"Maintenance order {code} on truck {truck}",
+  "اتقيدت المطالبة {no} بانتظار اعتماد الحسابات":"Claim {no} recorded, awaiting accounts approval",
+  "المطالبة متقيدة في الحسابات: {v}":"Claim recorded in accounts: {v}",
+  "السماح: {p}% — بدون رسوم. ":"Allowance: {p}% — no fees. ",
+  "فوق {p}% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. ":"Above {p}% — traffic law violation 50–200 EGP + banned from bridges. ",
+  "حد من الإعدادات: {t} طن":"Limit from settings: {t} tons",
+  "حد مشتق من {a} محاور: {t} طن":"Limit derived from {a} axles: {t} tons"
 };

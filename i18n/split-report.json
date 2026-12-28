@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:42:25.123Z",
+ "generated_at": "2026-12-28T16:44:00.302Z",
  "files": 81,
- "distinct_arabic_strings": 13666,
- "complete": 11985,
- "split": 1681,
+ "distinct_arabic_strings": 13661,
+ "complete": 11989,
+ "split": 1672,
  "by_kind": {
-  "lead_punct": 383,
-  "trail_space": 1234,
+  "lead_punct": 381,
+  "trail_space": 1227,
   "trail_punct": 64
  },
  "entries": [
@@ -846,30 +846,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 2594,
-   "kind": "trail_space",
-   "text": "أمر صيانة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2594,
-   "kind": "trail_space",
-   "text": " على العربية "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2598,
-   "kind": "trail_space",
-   "text": "اتقيدت المطالبة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2600,
-   "kind": "trail_space",
-   "text": "المطالبة متقيدة في الحسابات: "
-  },
-  {
-   "file": "public/app.js",
    "line": 2612,
    "kind": "trail_space",
    "text": "مؤقت (المطبوع "
@@ -890,13 +866,7 @@
    "file": "public/app.js",
    "line": 2616,
    "kind": "trail_space",
-   "text": "السماح: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2616,
-   "kind": "lead_punct",
-   "text": "% — بدون رسوم. "
+   "text": "السماح: {p}% — بدون رسوم. "
   },
   {
    "file": "public/app.js",
@@ -920,13 +890,7 @@
    "file": "public/app.js",
    "line": 2618,
    "kind": "trail_space",
-   "text": "فوق "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2618,
-   "kind": "lead_punct",
-   "text": "% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. "
+   "text": "فوق {p}% — مخالفة قانون المرور 50–200 جنيه + منع من الكباري. "
   },
   {
    "file": "public/app.js",
@@ -939,24 +903,6 @@
    "line": 2622,
    "kind": "lead_punct",
    "text": " — للمالك والأدمن"
-  },
-  {
-   "file": "public/app.js",
-   "line": 2637,
-   "kind": "trail_space",
-   "text": "حد من الإعدادات: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2637,
-   "kind": "trail_space",
-   "text": "حد مشتق من "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2637,
-   "kind": "trail_space",
-   "text": " محاور: "
   },
   {
    "file": "public/app.js",
