@@ -3,10 +3,38 @@
  "expires": "2027-03-31",
  "files": {
   "portal.js": {
-   "count": 48,
+   "count": 74,
    "snippets": [
     {
+     "snippet": "!== 'تم الاتفاق'",
+     "allowed": 2
+    },
+    {
      "snippet": "!== 'حذف'",
+     "allowed": 1
+    },
+    {
+     "snippet": "!== 'ساري'",
+     "allowed": 1
+    },
+    {
+     "snippet": "!== 'لا'",
+     "allowed": 1
+    },
+    {
+     "snippet": "!== 'متسعّر'",
+     "allowed": 1
+    },
+    {
+     "snippet": "!== 'نشط'",
+     "allowed": 2
+    },
+    {
+     "snippet": "=== 'التوكيل'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'بانتظار الرد'",
      "allowed": 1
     },
     {
@@ -14,12 +42,68 @@
      "allowed": 3
     },
     {
-     "snippet": "=== 'فرد'",
+     "snippet": "=== 'تم التسليم'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'جاري التنفيذ'",
      "allowed": 2
     },
     {
-     "snippet": "=== 'نعم'",
+     "snippet": "=== 'حجز ميعاد'",
      "allowed": 1
+    },
+    {
+     "snippet": "=== 'شيك'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'عام'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'فرد'",
+     "allowed": 3
+    },
+    {
+     "snippet": "=== 'لا'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'مالك فرد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'مطلوب'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'مقبول'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'مقفلة مالياً'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'منتهي'",
+     "allowed": 2
+    },
+    {
+     "snippet": "=== 'منتهية'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'مورد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'ناقص بيانات'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'نعم'",
+     "allowed": 5
     },
     {
      "snippet": "AND COALESCE(internal,'لا'",
@@ -31,14 +115,6 @@
     },
     {
      "snippet": "AND client=? AND status='جديد'",
-     "allowed": 1
-    },
-    {
-     "snippet": "AND id<>?\").get(r.driver, r.id)) throw bad('السائق مربوط بشاحنة أخرى الآن. يجب فكه أولًا.'",
-     "allowed": 1
-    },
-    {
-     "snippet": "AND id<>?\").get(r.truck, r.id)) throw bad('الشاحنة مربوطة بسائق آخر بالفعل.'",
      "allowed": 1
     },
     {
@@ -135,14 +211,6 @@
     },
     {
      "snippet": "UPDATE trucks SET poa_state='توكيل مرفوع'",
-     "allowed": 1
-    },
-    {
-     "snippet": "WHERE id=?\").run(u.username, D.now(), open.reason || 'فك الربط'",
-     "allowed": 1
-    },
-    {
-     "snippet": "WHERE id=?\").run(u.username, now, 'العربية أُخذت بسائق آخر'",
      "allowed": 1
     },
     {

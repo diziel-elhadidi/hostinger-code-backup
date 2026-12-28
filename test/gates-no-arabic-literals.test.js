@@ -25,7 +25,7 @@ const PATTERNS = [
   new RegExp('(===|!==|==|!=)\\s*([\'"])([^\'"\\n]*[' + AR + '][^\'"\\n]*)\\2', 'g'),
   new RegExp('(includes|indexOf|startsWith|endsWith)\\(\\s*([\'"])([^\'"\\n]*[' + AR + '][^\'"\\n]*)\\2', 'g'),
   // SQL: نص عربي جوّه شرط استعلام (مش تعيين رسالة) — لازم كلمة SQL قبله
-  new RegExp("\\b(SELECT|UPDATE|DELETE FROM|WHERE|AND|OR|SET)\\s[^'\\n]*'([^'\\n]*[" + AR + "][^'\\n]*)'", 'g'),
+  new RegExp("\\b(SELECT|UPDATE|DELETE FROM|WHERE|AND|OR|SET)\\s[^'\"\\n]*'([^'\"\\n]*[" + AR + "][^'\"\\n]*)'", 'g'),
 ];
 function scan(file) {
   const out = [];
