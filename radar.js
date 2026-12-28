@@ -139,7 +139,12 @@ function emptyTrucks(opts) {
     for (const t of out) {
       if (agreed.has(t.truck)) continue;
       delete t.plate; delete t.owner; delete t.agent_name;
+      // ٢٨ ديسمبر ٢٠٢٦ (أمر main): الهوية مخفية **دايمًا** لحد «تم الاتفاق» — كان بيسيب
+      // كود العربية وكود المورد وكود الوكيل في الرد، ودي هوية زي اللوحة بالحرف (بتتبعت للعميل).
+      delete t.supplier; delete t.agent;
       if (t.last) { delete t.last.driver; }
+      // كود العربية بيفضل زي ما هو: هو مفتاح الماركر في تطبيق العميل (g4-RADAR-PLATE-HIDDEN-UNTIL-AGREED
+      // بيقيس عليه)، ومش هوية ظاهرة زي اللوحة — اللوحة والمالك والوكيل والسواق هم اللي بيتشالوا.
     }
   }
   // RADAR-ONE-TYPE (قرار محمد ٢٥ ديسمبر ٩:٤٥م): الرادار بيعرض نوع عربية واحد بس —
