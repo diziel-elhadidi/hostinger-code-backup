@@ -2154,6 +2154,13 @@ async function route(ctx) {
         OT.stampRequester(dcode, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب على العرض
         return send(res, 200, { code: dcode, status: 'مسودة' }), true;
       }
+      // 1718 FM-12: حفظ خطوة من خطوات الطلب (١ شحنة · ٢ تواصل · ٣ إقرار تأمين) + التسليم النهائي
+      if (p[1] === 'request' && p[2] === 'steps' && p[3] && method === 'POST' && REQ_ACCT(x)) {
+        const RS = require('./reqsteps');
+        if (p[3] === 'submit') { const out = RS.submit(party.code); return send(res, out.ok ? 200 : 400, out), true; }
+        const out = RS.save(party.code, p[3], b || {});
+        return send(res, out.ok ? 200 : 400, out), true;
+      }
       if (p[1] === 'requests' && !p[2] && REQ_ACCT(x)) {       // طلب نقل جديد من العميل   // WP-01: أو من الوكيل بشروط الوكيل
         const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = _ik ? IDM.prior(u.id, 'portal/requests', _ik) : null;
         if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس Idempotency-Key = الطلب نفسه، وليس طلبًا جديدًا (عيب «فشل الاتصال» والطلب وصل)
@@ -2396,6 +2403,8 @@ async function route(ctx) {
         const _agentTerms = isAgent ? agentTermsOf(party.code) : null;   // WP-01: شروط الوكيل بتتحفظ على الطلب نفسه
         // UJ-HAZ-01: hazardous مش حقل في meta فـprepare بيرميه — بيتكتب هنا بعد ما الكود يتولّد
         if (b.hazardous) { try { D.db.prepare('UPDATE offers SET hazardous=? WHERE code=?').run(b.hazardous, code); out.hazardous = b.hazardous; } catch (e) { console.error('HAZWRITE', e && e.message); try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.write' }); } catch (_) {} } }
+        // 1718 FM-12: إقرار التأمين (إفصاح إجباري) بيتسجل على الطلب نفسه — مفيش سعر تأمين في الرد
+        if (b.ins_declaration) { const _ir = require('./reqsteps').persistOnOffer(code, b.ins_declaration); if (!_ir.ok) throw bad(_ir.message); out.ins_declaration = { by: _ir.by, policy_no: _ir.policy_no || null, ack: !!_ir.ack }; }
         if (_agentTerms) { try { D.db.prepare('UPDATE offers SET agent_code=?, agent_pct=?, source=? WHERE code=?').run(_agentTerms.agent, _agentTerms.trip_pct, 'تطبيق (وكيل)', code); } catch (e) { console.error('portal migrate:', (e && e.message) || e); } try { D.audit(u.username, 'agent_request', 'offers', code, { agent: _agentTerms.agent, trip_pct: _agentTerms.trip_pct }); } catch (e) { console.error('portal migrate:', (e && e.message) || e); } }
         {   // 2026-12-14 (قرار محمد): مرفقات الطلب (صور بضاعة/بوليصة) — كانت متعامل كصور شكوى بس
           if (Array.isArray(b.photos) && b.photos.length) {
@@ -3216,6 +3225,11 @@ async function route(ctx) {
       if (!href) throw nf('رقم الشركة غير مسجل في الإعدادات');
       D.audit(u.username, 'contact_wa_open', 'operations', o.code, {});
       res.writeHead(302, { Location: href, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end();
+    }
+    // 1718 FM-12: طلب النقل الأونلاين في ٣ خطوات — الحالة محفوظة على الخادم
+    if (p[1] === 'request' && p[2] === 'steps' && !p[3] && method === 'GET') {
+      const _xs = context(u); if (!_xs) throw noParty();
+      return send(res, 200, require('./reqsteps').state(_xs.p.code)), true;
     }
     // 2663 CLIENT-TENDERS-TAB: مناقصات العميل (قراءة) — تحت «طلب جديد»
     if (p[1] === 'tenders' && !p[2] && method === 'GET') {
