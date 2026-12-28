@@ -36,6 +36,7 @@ function create(opts) {
   const settingsOf = typeof o.settings === 'function' ? o.settings : () => ({});
   const insertOffer = typeof o.insertOffer === 'function' ? o.insertOffer : null;
   const canApprove = typeof o.canApprove === 'function' ? o.canApprove : null;
+  const guard = typeof o.guard === 'function' ? o.guard : null;
 
   const fail = (status, message, code) => { const e = new Error(message); e.status = status; if (code) e.code = code; return e; };
 
@@ -73,6 +74,20 @@ function create(opts) {
       created_at TEXT NOT NULL
     )`);
     db.exec('CREATE INDEX IF NOT EXISTS ix_cps_plan ON contract_plan_schedule(plan_id, seq)');
+
+    // الطلبات المتولدة من الخطة (2659) — كل طلب بيحمل إصدار الخطة اللي ولّده
+    db.exec(`CREATE TABLE IF NOT EXISTS contract_plan_orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL,
+      version INTEGER NOT NULL DEFAULT 1,
+      offer TEXT NOT NULL,
+      qty REAL NOT NULL, qty_unit TEXT NOT NULL,
+      price REAL NOT NULL, cur TEXT NOT NULL DEFAULT 'EGP',
+      state TEXT NOT NULL DEFAULT 'متولد',
+      at TEXT NOT NULL, by TEXT, delivered_at TEXT
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS ix_cpo_plan ON contract_plan_orders(plan_id, state)');
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_cpo_offer ON contract_plan_orders(offer)');
 
     // الأعمدة اللي اتضافت بعد أول نسخة من الجدول: CREATE TABLE IF NOT EXISTS مبيكملش
     // جدول موجود، فأي عمود جديد على نسخة قديمة بيتضاف بـALTER (نفس درس UJ-PLAN-20).
@@ -263,10 +278,80 @@ function create(opts) {
     return view(rowOf(party, r.id));
   }
 
+  // ---------- 2659: توليد الطلبات بالسعر المتفق عليه ----------
+  // الطلب بيتولد من الخطة: نفس الطرف والمسار والبضاعة ونوع العربية، والسعر **من الخطة**.
+  // أي سعر أو خصم جاي مع طلب التوليد مرفوض — السعر المتفق هو اللي بيمشي.
+  const ORDER_STATES = { NEW: 'متولد', DONE: 'منفذ' };
+
+  function ordersOf(planId) {
+    return db.prepare('SELECT * FROM contract_plan_orders WHERE plan_id=? ORDER BY id').all(Number(planId) || 0)
+      .map((r) => ({ id: r.id, version: r.version, offer: r.offer, qty: r2(r.qty), qty_unit: r.qty_unit, price: r2(r.price), cur: r.cur, state: r.state, at: r.at, delivered_at: r.delivered_at }));
+  }
+
+  // الملتزم بيه = كل طلب اتولد ولسه مااتنفذش + المنفذ
+  function committedOf(planId) {
+    const rows = db.prepare("SELECT qty FROM contract_plan_orders WHERE plan_id=? AND state IN ('متولد','منفذ')").all(Number(planId) || 0);
+    return r2(rows.reduce((s, r) => s + Number(r.qty || 0), 0));
+  }
+
+  function generate(party, id, input, by) {
+    const r = rowOrThrow(party, id);
+    if (r.status !== STATUS.ACTIVE) throw fail(409, 'الخطة «' + r.status + '» — التوليد على الخطة الشغالة بس');
+    if (Number(r.paused)) throw fail(409, 'الخطة موقوفة مؤقتًا' + (txt(r.pause_reason) ? ' (' + r.pause_reason + ')' : '') + ' — مفيش توليد لحد الاستئناف');
+    const b = input || {};
+    if (b.price != null || b.unit_price != null) throw fail(400, 'السعر من الخطة المتفق عليها — الطلب مايجيبش سعر');
+    const unit = r.qty_unit || UNITS[0];
+    const each = r2(Number(b.qty) > 0 ? Number(b.qty) : 1);
+    const count = Math.max(1, Math.trunc(Number(b.count) || 1));
+    const total = r2(each * count);
+    const committed = committedOf(r.id);
+    const remaining = r2(Number(r.total_qty) - committed);
+    if (remaining <= 0) throw fail(409, 'الكمية المتفق عليها خلصت — مفيش طلبات جديدة على الخطة دي');
+    if (total > remaining + 0.001) throw fail(409, 'الكمية المطلوبة ' + total + ' أكبر من المتبقي ' + remaining + ' — عدّل الطلب أو اعمل إصدار بكمية أكبر');
+    const price = r2(Number(r.agreed_price));
+    const at = now();
+    const orders = [];
+    for (let i = 0; i < count; i++) {
+      const row = {
+        date: isoDay(b.date || at),
+        client: String(party),
+        from_place: r.from_place, to_place: r.to_place,
+        cargo: r.cargo || null, truck_type: r.truck_type,
+        tons: unit === 'طن' ? each : null,
+        trucks_needed: 1,
+        status: 'جديد', source: 'تطبيق',
+        notes: 'من خطة نقل متعاقد عليها #' + r.id + ' إصدار ' + (Number(r.version) || 1),
+      };
+      if (unit === 'طن') { row.unit = 'طن'; row.qty_plan = each; row.unit_price = price; row.price = r2(each * price); }
+      else { row.unit = 'نقلة'; row.qty_plan = 1; row.unit_price = price; row.price = price; }
+      // بوابة الائتمان زي أي مسار إنشاء طلب — بتتحقن في الاختبار، ومفيش تخطي
+      if (typeof guard === 'function') guard(String(party), { username: by || null }, row, { value: r2(row.price || 0), where: 'contractplans.generate' });
+      else if (!insertOffer) require('./createguard').guard(String(party), { username: by || null }, row, { value: r2(row.price || 0), where: 'contractplans.generate' });
+      let code;
+      if (insertOffer) code = insertOffer(row, by);
+      else { const D = require('./db'); code = D.insert('offers', row, by); }
+      db.prepare('INSERT INTO contract_plan_orders (plan_id,version,offer,qty,qty_unit,price,cur,state,at,by) VALUES (?,?,?,?,?,?,?,?,?,?)')
+        .run(r.id, Number(r.version) || 1, String(code), each, unit, price, r.cur || 'EGP', ORDER_STATES.NEW, at, by || null);
+      orders.push({ offer: String(code), qty: each, qty_unit: unit, price });
+    }
+    audit(by || null, 'contract_plan_generate', 'contract_plans', String(r.id), { orders: orders.length, qty: total, unit, price });
+    return { ok: true, plan: r.id, version: Number(r.version) || 1, orders, committed: committedOf(r.id), remaining: r2(Number(r.total_qty) - committedOf(r.id)) };
+  }
+
+  // الخطط اللي يحق للـcron يولّد منها النهاردة (شغالة · مش موقوفة · جوه الجدول الزمني · لسه فيها متبقي)
+  function due(today) {
+    const d = isoDay(today || now());
+    return db.prepare("SELECT id, party_code, total_qty FROM contract_plans WHERE status=? AND paused=0 AND (start_date IS NULL OR start_date<=?) AND (end_date IS NULL OR end_date>=?)")
+      .all(STATUS.ACTIVE, d, d)
+      .filter((r) => committedOf(r.id) + 0.001 < Number(r.total_qty))
+      .map((r) => ({ id: r.id, party_code: r.party_code, total_qty: r2(r.total_qty), committed: committedOf(r.id), remaining: r2(Number(r.total_qty) - committedOf(r.id)) }));
+  }
+
   return {
     ensure, lists, methods,
     create: createPlan, view, list, rowOf, scheduleOf,
     approve, start, staffOnly, rowOrThrow,
+    generate, ordersOf, committedOf, due,
     STATUS, UNITS, DEFAULT_METHODS,
   };
 }
