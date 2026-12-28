@@ -27,7 +27,10 @@ function settle(opCode, opts) {
   const adminPct = v(rates.admin_fee_pct), agentPct = v(rates.agent_commission_pct), insPct = v(rates.insurance_pct);
   const admin = r2(P * adminPct);
   const agent = r2(P * agentPct);
-  const insuranceReserved = r2(P * insPct);
+  // التأمين المحجوز: نسبة × P لو الإعداد مفعّل، وإلا **قسط النقلة المسجّل** (ins_price) — مش صفر
+  // (٢٨ ديسمبر: settle كان بيضيّع القسط المسجّل على النقلة ⇒ الفاتورة أقل من حقها)
+  const _opIns = r2(o.insurance != null ? o.insurance : op.ins_price);
+  const insuranceReserved = insPct > 0 ? r2(P * insPct) : (_opIns > 0 ? _opIns : 0);
   // العربية: سعرها المسجّل بالظبط؛ من غير سعر مورد ⇒ نسبة احتياطية من الإعدادات
   const truck = cost > 0 ? cost : r2(P * v(rates.truck_pct));
   const truckSource = cost > 0 ? 'supplier_price' : 'truck_pct';
@@ -43,7 +46,7 @@ function settle(opCode, opts) {
     const explicit = !!(bf && (bf.override || bf.source === 'override' || bf.set_by));
     if (wantsPaperBol(op) || o.paperBol === true || explicit) bolFee = r2(bf && bf.fee != null ? bf.fee : v(rates.paper_bol_fee));
   } catch (e) { if (wantsPaperBol(op) || o.paperBol === true) bolFee = r2(v(rates.paper_bol_fee)); }
-  const subtotal = r2(P + admin + bolFee);
+  const subtotal = r2(P + admin + bolFee);   // القسط المحجوز بيتضاف على الفاتورة (بند مستقل) — تحت
   // وعاء الضريبة: «الإجمالي» (سعر العميل + الإداري + البوليصة) أو «عمولة» (نصيب ديزل)
   const vatMode = String(o.vatBaseMode || rates.vat_base_mode && rates.vat_base_mode.value || 'total');
   const vatRate = v(rates.vat_rate);
@@ -64,7 +67,7 @@ function settle(opCode, opts) {
   }
   return {
     ok: true, operation: op.code || String(opCode || ''), price: P, truck, truck_source: truckSource, agent, insurance_reserved: insuranceReserved,
-    diesel, admin, paper_bol_fee: bolFee, subtotal, vat_mode: vatMode, vat_rate: vatRate, vat_applies: vatApplies, vat_base: vatBase, vat, total,
+    diesel, admin, paper_bol_fee: bolFee, subtotal: r2(subtotal + insuranceReserved), vat_mode: vatMode, vat_rate: vatRate, vat_applies: vatApplies, vat_base: vatBase, vat, total,
     diesel_share: dieselShare, rates, sources: Object.fromEntries(Object.entries(rates).filter(([k]) => k !== '__contract_source').map(([k, x]) => [k, x && x.source])),
     contract_source: rates.__contract_source || null, warnings,
     check: r2(r2(truck) + r2(agent) + r2(diesel) + r2(insuranceReserved)) === r2(P) && r2(subtotal + vat) === r2(total)
