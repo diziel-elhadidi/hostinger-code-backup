@@ -19396,5 +19396,13 @@ window.I18N_EN={
   "كل بيانات الشركة":"All company data",
   "كل بيانات الشركة اللي صلاحيتك تسمح بيها في ملف واحد":"Every company table your permissions allow, in one file",
   "بيان الملف":"File manifest",
-  "مفيش جداول مسموحة لك في التصدير":"You have no tables allowed for export"
+  "مفيش جداول مسموحة لك في التصدير":"You have no tables allowed for export",
+  "شروط الدفع":"Payment terms",
+  "الشروط متاحة على السيرفر، ولو النص فاضي كلّم التشغيل.":"The terms are served from the server; if the text is empty, contact operations.",
+  "قرأت شروط الدفع (إصدار {v1}) وموافق عليها.":"I have read the payment terms (version {v1}) and accept them.",
+  "لازم توافق على شروط الدفع الأول":"You need to accept the payment terms first",
+  "اتسجلت موافقتك على شروط الدفع":"Your acceptance of the payment terms is recorded",
+  "لازم توافق على شروط الدفع قبل ما تبعت طلب.":"You need to accept the payment terms before sending a request.",
+  "اقرأ ووافق":"Read and accept",
+  "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه":"The payment terms text changed — read the current version and accept it"
 };

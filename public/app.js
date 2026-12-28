@@ -11875,8 +11875,17 @@ function portalHome() {
   };
   const chip = (k, l, n) => h('button', { class: 'chip' + (PORTAL.filter === k ? ' on' : ''), 'data-k': k, onclick: (e) => { PORTAL.filter = k; for (const b of e.currentTarget.parentNode.children) b.classList.toggle('on', b.getAttribute('data-k') === k); draw(); } }, l, h('small', {}, n));   // تغيير الفلتر يعيد رسم القائمة فقط، والخريطة وتحديثها يفضلوا شغالين
   const cl = hm.kind === 'client'; const anyLive = hm.perms.map && hm.shipments.some(x => x.live); const mapEl = h('div', { class: 'map small', dir: 'ltr' }), mapNote = h('div', { class: 'muted dz-mapnote' });
-  portalShell('home', h('h1', { class: 'dz-h1' }, cl ? 'شحناتي' : 'رحلاتي'), (cl ? null : ownerAcceptBanner(hm.shipments)),
+  // شروط الدفع: البانر بيظهر بس لو مفيش قبول مسجل على الإصدار الحالي (القرار من السيرفر)
+  const termsBox = h('div', { class: 'dz-terms' });
+  Promise.resolve(api('pay-terms')).then((t) => {
+    if (!t || t.accepted) return;
+    termsBox.replaceChildren(h('div', { class: 'asst-chk warn' },
+      h('span', {}, tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
+      h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق'))));
+  }).catch(() => {});
+    portalShell('home', h('h1', { class: 'dz-h1' }, cl ? 'شحناتي' : 'رحلاتي'), (cl ? null : ownerAcceptBanner(hm.shipments)),
     h('div', { class: 'muted dz-hello' }, `أهلاً ⁨${S.meta.user.name}⁩، ` + (s.active ? `عندك ${tripsWord(s.active)} على الطريق الآن.` : 'لا توجد رحلات جارية الآن.')),
+    termsBox,
     ntfNudge(),
     s.offers_gone ? h('a', { class: 'asst-chk warn q-go', href: '#/requests' }, h('span', {}, 'المورد الذي اخترت عرضه اعتذر عن التنفيذ.'), h('span', { class: 'muted' }, 'اضغط هنا واختار عرض تاني.')) : null,
     hm.terms ? h('div', { class: 'panel', style: 'margin:8px 0' },   // WP-01: شروط الوكيل على طلبه
@@ -11907,6 +11916,21 @@ function reqStatus7(x) {   // سبع حالات واضحة للعميل
   if (st === 'اختار من العروض' || st === 'تم إرسال عرض السعر') return 'عروض جاهزة';
   if (st === 'بنجمع لك عروض') return 'مستني عروض';
   return 'جديد';
+}
+// TERMS-ACCEPT-RECORD-V1 (بند فلوس ٦): شروط الدفع بتتعرض من السيرفر، والموافقة بتتسجل
+// بإصدارها على السيرفر — الشاشة مابتخزّنش موافقة محليًا ولا بتفترضها.
+function payTermsSheet(t) {
+  const body = h('div', {},
+    h('div', { style: 'max-height:40vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px;padding:10px;line-height:1.9;white-space:pre-wrap' }, t && t.text ? t.text : tr('الشروط متاحة على السيرفر، ولو النص فاضي كلّم التشغيل.')),
+    h('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin-top:10px' },
+      h('input', { type: 'checkbox', id: 'dz-terms-ok' }),
+      h('span', {}, trf('قرأت شروط الدفع (إصدار {v1}) وموافق عليها.', { v1: (t && t.required_version) || '' }))));
+  modal('شروط الدفع', body, [h('button', { class: 'btn gold', onclick: async () => {
+    const cb = document.getElementById('dz-terms-ok');
+    if (!cb || !cb.checked) { toast(tr('لازم توافق على شروط الدفع الأول')); return; }
+    try { await api('pay-terms/accept', { method: 'POST', body: { accepted: true, version: (t && t.required_version) || '' } }); closeModal(); toast(tr('اتسجلت موافقتك على شروط الدفع')); route(); }
+    catch (e) { toast(tr(e.message), true); }
+  } }, tr('موافق'))], 560);
 }
 function portalHomeClient() {
   const hm = PORTAL.home, s = hm.summary, a = hm.account, R = (hm.requests || []).slice();
