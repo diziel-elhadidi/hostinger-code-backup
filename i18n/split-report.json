@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:52:26.035Z",
+ "generated_at": "2026-12-28T16:55:23.929Z",
  "files": 81,
- "distinct_arabic_strings": 13661,
- "complete": 12048,
- "split": 1613,
+ "distinct_arabic_strings": 13662,
+ "complete": 12063,
+ "split": 1599,
  "by_kind": {
   "lead_punct": 380,
-  "trail_space": 1169,
+  "trail_space": 1155,
   "trail_punct": 64
  },
  "entries": [
@@ -372,21 +372,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 936,
-   "kind": "trail_space",
-   "text": "تغيّر اسم المستخدم إلى "
-  },
-  {
-   "file": "public/app.js",
    "line": 949,
    "kind": "trail_space",
    "text": "اتفعل: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 949,
-   "kind": "trail_space",
-   "text": "اتقفل: "
   },
   {
    "file": "public/app.js",
@@ -444,12 +432,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 1232,
-   "kind": "trail_space",
-   "text": "الخريطة غير متاحة: "
-  },
-  {
-   "file": "public/app.js",
    "line": 1276,
    "kind": "lead_punct",
    "text": " — مفتاح settings.legal_enforce مش موجود (سلوك مقصود لحد ما النصوص المعتمدة تيجي)"
@@ -489,12 +471,6 @@
    "line": 1413,
    "kind": "lead_punct",
    "text": ". الموافقة بتتسجل بالنسخة والتاريخ."
-  },
-  {
-   "file": "public/app.js",
-   "line": 1461,
-   "kind": "trail_space",
-   "text": "مشاركة شغالة · "
   },
   {
    "file": "public/app.js",
@@ -573,12 +549,6 @@
    "line": 1557,
    "kind": "trail_space",
    "text": " · تم التخطي "
-  },
-  {
-   "file": "public/app.js",
-   "line": 1700,
-   "kind": "trail_space",
-   "text": "اعتمده "
   },
   {
    "file": "public/app.js",
@@ -696,21 +666,9 @@
   },
   {
    "file": "public/app.js",
-   "line": 1882,
-   "kind": "trail_space",
-   "text": "تعديل الطلب "
-  },
-  {
-   "file": "public/app.js",
    "line": 1906,
    "kind": "lead_punct",
    "text": "(تعديله بيروح طلب للتشغيل)"
-  },
-  {
-   "file": "public/app.js",
-   "line": 1987,
-   "kind": "trail_space",
-   "text": "طلب تعديل على "
   },
   {
    "file": "public/app.js",
@@ -870,12 +828,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 2677,
-   "kind": "trail_space",
-   "text": " · ناقصة البيانات: "
-  },
-  {
-   "file": "public/app.js",
    "line": 2682,
    "kind": "trail_punct",
    "text": "من الحد حتى +5%"
@@ -924,12 +876,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 2712,
-   "kind": "trail_space",
-   "text": "تصدير شهر "
-  },
-  {
-   "file": "public/app.js",
    "line": 2789,
    "kind": "trail_space",
    "text": "${al.no_email.length} موظف من غير إيميل ولا تطبيق توثيق: "
@@ -974,19 +920,7 @@
    "file": "public/app.js",
    "line": 2842,
    "kind": "trail_space",
-   "text": "معاينة الاسترجاع: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2842,
-   "kind": "trail_space",
    "text": "نسخة الأمان قبل الاسترجاع: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2847,
-   "kind": "trail_space",
-   "text": "القرار المرجعي (إجباري): "
   },
   {
    "file": "public/app.js",
@@ -1040,19 +974,7 @@
    "file": "public/app.js",
    "line": 2870,
    "kind": "trail_space",
-   "text": "نسخ: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2870,
-   "kind": "trail_space",
    "text": "⏸ غير مفعّل. "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2872,
-   "kind": "trail_space",
-   "text": "فشلت: "
   },
   {
    "file": "public/app.js",
@@ -1155,18 +1077,6 @@
    "line": 2940,
    "kind": "trail_space",
    "text": " · تحتاج مراجعة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2940,
-   "kind": "trail_space",
-   "text": " · تحتاج مراجعة وعلى شاحنات تعمل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2955,
-   "kind": "trail_space",
-   "text": "المسار الثابت للقاعدة القديمة (قراءة فقط): "
   },
   {
    "file": "public/app.js",
@@ -2541,6 +2451,12 @@
    "line": 6105,
    "kind": "trail_punct",
    "text": "${p.name} (${p.n + (p.docs ? p.docs.n : 0)}) · ${p.n_due ? 'مخطط بتواريخ ' + p.pct + '%' : 'تقديري — مفيش تواريخ ' + p.pct + '%'} · منجز بإثبات ${p.n ? Math.round(100 * (p.proof_done || 0) / p.n) : 0}%"
+  },
+  {
+   "file": "public/app.js",
+   "line": 6114,
+   "kind": "trail_space",
+   "text": "القرار المرجعي (إجباري): "
   },
   {
    "file": "public/app.js",

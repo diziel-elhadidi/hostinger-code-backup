@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93611,
+   "ui": 93626,
    "enum": 1
   },
   "counts": {
-   "total": 19213,
+   "total": 19228,
    "error": 2084,
-   "ui": 16845,
+   "ui": 16860,
    "enum": 148
   }
  },
@@ -96256,6 +96256,81 @@
   "ui.93610": {
    "ar": "✔ تم إنشاء النسخة: {v}",
    "en": "✔ Backup created: {v}",
+   "src": "ui"
+  },
+  "ui.93611": {
+   "ar": "تغيّر اسم المستخدم إلى {v}",
+   "en": "Username changed to {v}",
+   "src": "ui"
+  },
+  "ui.93612": {
+   "ar": "اتقفل: {v}",
+   "en": "Locked: {v}",
+   "src": "ui"
+  },
+  "ui.93613": {
+   "ar": "الخريطة غير متاحة: {v}",
+   "en": "Map unavailable: {v}",
+   "src": "ui"
+  },
+  "ui.93614": {
+   "ar": "مشاركة شغالة · {v}",
+   "en": "Active share · {v}",
+   "src": "ui"
+  },
+  "ui.93615": {
+   "ar": "اعتمده {v}",
+   "en": "Approved by {v}",
+   "src": "ui"
+  },
+  "ui.93616": {
+   "ar": "تعديل الطلب {v}",
+   "en": "Edit request {v}",
+   "src": "ui"
+  },
+  "ui.93617": {
+   "ar": "طلب تعديل على {v}",
+   "en": "Change request on {v}",
+   "src": "ui"
+  },
+  "ui.93618": {
+   "ar": " · ناقصة البيانات: {v}",
+   "en": " · missing data: {v}",
+   "src": "ui"
+  },
+  "ui.93619": {
+   "ar": "تصدير شهر {v}",
+   "en": "Export month {v}",
+   "src": "ui"
+  },
+  "ui.93620": {
+   "ar": "معاينة الاسترجاع: {v}",
+   "en": "Restore preview: {v}",
+   "src": "ui"
+  },
+  "ui.93621": {
+   "ar": "القرار المرجعي (إجباري): {v}",
+   "en": "Reference decision (required): {v}",
+   "src": "ui"
+  },
+  "ui.93622": {
+   "ar": "نسخ: {v}",
+   "en": "Copy: {v}",
+   "src": "ui"
+  },
+  "ui.93623": {
+   "ar": "فشلت: {v}",
+   "en": "Failed: {v}",
+   "src": "ui"
+  },
+  "ui.93624": {
+   "ar": " · تحتاج مراجعة وعلى شاحنات تعمل {v}",
+   "en": " · need review and are on active trucks {v}",
+   "src": "ui"
+  },
+  "ui.93625": {
+   "ar": "المسار الثابت للقاعدة القديمة (قراءة فقط): {v}",
+   "en": "Legacy database fixed path (read only): {v}",
    "src": "ui"
   }
  }

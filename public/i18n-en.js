@@ -19025,5 +19025,20 @@ window.I18N_EN={
   "سُجّلت التعبئة {code} واحتُسبت مصروفاً على الشاحنة":"Fill {code} recorded and charged as a truck expense",
   "مصروف {v}":"Expense {v}",
   "تعذر قراءة الحالة: {err}":"Could not read the status: {err}",
-  "✔ تم إنشاء النسخة: {v}":"✔ Backup created: {v}"
+  "✔ تم إنشاء النسخة: {v}":"✔ Backup created: {v}",
+  "تغيّر اسم المستخدم إلى {v}":"Username changed to {v}",
+  "اتقفل: {v}":"Locked: {v}",
+  "الخريطة غير متاحة: {v}":"Map unavailable: {v}",
+  "مشاركة شغالة · {v}":"Active share · {v}",
+  "اعتمده {v}":"Approved by {v}",
+  "تعديل الطلب {v}":"Edit request {v}",
+  "طلب تعديل على {v}":"Change request on {v}",
+  " · ناقصة البيانات: {v}":" · missing data: {v}",
+  "تصدير شهر {v}":"Export month {v}",
+  "معاينة الاسترجاع: {v}":"Restore preview: {v}",
+  "القرار المرجعي (إجباري): {v}":"Reference decision (required): {v}",
+  "نسخ: {v}":"Copy: {v}",
+  "فشلت: {v}":"Failed: {v}",
+  " · تحتاج مراجعة وعلى شاحنات تعمل {v}":" · need review and are on active trucks {v}",
+  "المسار الثابت للقاعدة القديمة (قراءة فقط): {v}":"Legacy database fixed path (read only): {v}"
 };
