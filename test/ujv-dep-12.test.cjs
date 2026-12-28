@@ -1,0 +1,20 @@
+'use strict';
+// UJ-DEP-12 — سعر العميل = سعر الوكيل × (١ + العمولة)، ومقرّب لأعلى جنيه
+const { named } = require('./ujv-harness.cjs');
+const N = named('UJ-DEP-12');
+const D = N.bootDb();
+const Q = N.req('quotes');
+const f = { currency: 'EGP', s_currency: 'EGP', tons: 20, trucks_needed: 1, quote_commission: 0.1 };
+const q1 = { price: 1000, basis: 'للنقلة', status: 'تم الرد' };
+N.ok(Q.clientPrice(q1, f) === 1100, '١٠٠٠ × ١٫١ = ١١٠٠', Q.clientPrice(q1, f));
+const q2 = { price: 950, basis: 'للنقلة', status: 'تم الرد' };
+N.ok(Q.clientPrice(q2, f) === 1045, '٩٥٠ × ١٫١ = ١٠٤٥', Q.clientPrice(q2, f));
+const q3 = { price: 1000, basis: 'للنقلة', status: 'تم الرد', client_price: 1300 };
+N.ok(Q.clientPrice(q3, f) === 1100, 'السعر المحسوب مش بياخد client_price قبل القبول', Q.clientPrice(q3, f));
+const q4 = { price: 1000, basis: 'للنقلة', status: 'مقبول', client_price: 1300 };
+N.ok(Q.clientPrice(q4, f) === 1300, 'بعد القبول السعر المثبت على العرض هو المصدر', Q.clientPrice(q4, f));
+const f2 = Object.assign({}, f, { currency: 'USD', s_currency: 'EGP' });
+N.ok(Q.clientPrice(q1, f2) === null, 'عملة مختلفة → مفيش سعر عميل مخترع', Q.clientPrice(q1, f2));
+const q5 = { price: 1000, basis: 'للطن', status: 'تم الرد' };
+N.ok(Q.clientPrice(q5, f) === 22000, 'سعر الطن × ٢٠ طن × ١٫١ = ٢٢٠٠٠', Q.clientPrice(q5, f));
+N.done();

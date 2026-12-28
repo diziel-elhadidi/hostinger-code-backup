@@ -1,0 +1,21 @@
+'use strict';
+// UJ-SCORE-04 — المستندات الاختيارية اللي بتزود النسبة (docscore.compute)
+const { named } = require('./ujv-harness.cjs');
+const N = named('UJ-SCORE-04');
+const D = N.bootDb();
+const S = N.req('docscore');
+const reqs = S.cfg().requirements.trucks;
+const reqW = reqs.filter((r) => r.req).reduce((a, r) => a + (+r.w || 0), 0);
+const optW = reqs.filter((r) => !r.req).reduce((a, r) => a + (+r.w || 0), 0);
+N.ok(reqW === 80, 'وزن الإجباري للعربية ٨٠', reqW);
+N.ok(optW === 20, 'وزن الاختياري ٢٠ (جهاز التتبع + رخصة المقطورة)', optW);
+const fut = new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10);
+N.ins(D, 'trucks', { code: 'S4-A', head_plate: 'أ أ أ ١', insurance_exp: fut, head_exp: fut });
+N.ins(D, 'trucks', { code: 'S4-B', head_plate: 'ب ب ب ٢', insurance_exp: fut, head_exp: fut, gps_no: 'G-1' });
+const a = S.compute('trucks', 'S4-A'), b = S.compute('trucks', 'S4-B');
+N.ok(!!a && !!b, 'الاتنين بيتحسبوا', [!!a, !!b]);
+N.ok(b.optional_done === 1 && b.optional_total === 2, 'جهاز التتبع اتسجل: ١ من ٢ اختياري', [b.optional_done, b.optional_total]);
+N.ok(b.score === a.score + 10, 'المستند الاختياري زوّد النسبة ١٠٪', [a.score, b.score]);
+N.ok(a.score < 100 && b.score < 100, 'الإجباري لوحده ما بيوصلش ١٠٠', [a.score, b.score]);
+N.ok(b.optional_max === 20, 'أقصى وزن للاختياري ٢٠', b.optional_max);
+N.done();
