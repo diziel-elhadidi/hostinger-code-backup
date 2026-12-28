@@ -2980,7 +2980,11 @@ async function route(ctx) {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Content-Disposition': `attachment; filename="diziel-data-${encodeURIComponent(x.p.code)}-${D.now().slice(0, 10)}.json"`, 'Cache-Control': 'private, no-store' });
       res.end(body); return true;
     }
-    if (p[1] === 'home') { const h = home(u); if (!h) throw noParty(); return send(res, 200, h), true; }
+    if (p[1] === 'home') { const h = home(u); if (!h) throw noParty();
+      // 2651 CLIENT-NOTIF-ONLY-FOR-GAPS: النواقص والمستنيات بتتبعت **إشعار في الجرس** عند فتح الرئيسية.
+      // مفيش كارت ولا تاب ليها — الحساب حي والمنع من التكرار جوه sweep.
+      try { if (h.kind === 'client' && h.party && h.party.code) require('./notifbell').sweep(h.party.code); } catch (e) {}
+      return send(res, 200, h), true; }
     if (p[1] === 'links' && (p[3] !== 'file')) {
       const gx = context(u); if (!gx) throw noParty(); const gc = gx.c, gp = gx.p, gk = gx.kind;
       if (gk !== 'supplier' && gk !== 'owner') throw forbid('طلبات الربط لأصحاب الشاحنات فقط');

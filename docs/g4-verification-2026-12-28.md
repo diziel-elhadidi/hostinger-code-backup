@@ -294,3 +294,14 @@ cd - && for f in test/g4-*.test.js; do node "$f" | tail -1; done
 - **`health.js`**: بند جديد `parties_test_tagged_with_activity` — عدد العملاء المتوسمين test وعليهم طلبات (`offers.client`) أو فواتير (`invoices.party_code`). `> ٠` ⇒ `warn` (الحالة الكلية degraded والسبب ظاهر). مربوط في `collect()` وفي `health-collect.js` (عملية القياس المنفصلة).
 - **التستات:** `test/test-stamp-actor-log-only.test.js` جديد **٨ ✓ / ٠** (فاعل حقيقي ⇒ ٠ · فاعل تيست ⇒ ٠ + لوج · زارع صريح ⇒ ١ · العدّاد ٠/١ · البند داخل في `collect`). و`test-stamp-actor-1227.test.js` اتحدّث بالحكم الجديد مع **خريطة كاملة** لكل فحص قديم لبديله (٧/٧).
 - **حكم اتاخد ومحتاج تأكيد:** الصف اللي بيتعمل **جوه `D.withTest()`** (سياق عرض تجريبي) بقى **مش متوسم** كمان — لأن withTest سياق عرض مش زارع. لو عايزه يتوسم، الكلمة واحدة وأرجّعه.
+
+## 2651 CLIENT-NOTIF-ONLY-FOR-GAPS — النواقص إشعار في الجرس بس
+**الحكم: إصلاح — ١٣ ✓ / ٠ على الفرع · على الأصل `21fcb1c5`: `Cannot find module '../notifbell'`** (الميزة مش موجودة أصلًا). التست: `test/client-notif-only-for-gaps-2651.test.js`.
+
+- `notifbell.gaps(partyCode)` بتحسب النواقص **حيًّا** من نفس مصادر البوابة: مستندات ناقصة/مستنية اعتماد (`reqquote.clientDocs`) + طلبات واقفة على «ناقص بيانات». مفيش جدول جديد ومفيش رقم مخزّن.
+- `notifbell.sweep(partyCode)` بتبعت إشعار لكل نقص لسه مابلّغش عنه — المنع من التكرار بالوسم + `ref_code` + «لسه غير مقروء». كل إشعار ليه `ref_code` ورابط صفحته (`/client/#/…`).
+- **مفيش كارت ولا تاب:** التست بيفشل لو رد الرئيسية فيه أي مفتاح `gap|نواقص|pending_card` أو تاب باسم النواقص.
+- البعت بيحصل عند فتح الرئيسية (`GET /api/portal/home`) للعميل بس، جوه `try` — مفيش أثر على وكيل/مالك.
+
+## MODULES-PARSE-GUARD — حارس جديد (بعد باج حقيقي اتدفع)
+`terms.js` في الدفعة `9eed28fd` كان فيه قوس ناقص في `TEST_MARK` — الملف **مش بيتـload**، واتدفع. اتصلّح في نفس دفعة `2651`. الحارس `test/modules-parse-guard.test.js` (**٣ ✓ / ٠**) بيـparse كل ملفات الجذر (٦١٦) + `src`/`lib`/`monitor` من غير `require`، فأي ملف مش بيتـparse يبقى أحمر قبل أي push.
