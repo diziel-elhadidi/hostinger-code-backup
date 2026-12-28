@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93343,
+   "ui": 93367,
    "enum": 1
   },
   "counts": {
-   "total": 18945,
+   "total": 18969,
    "error": 2084,
-   "ui": 16577,
+   "ui": 16601,
    "enum": 148
   }
  },
@@ -94916,6 +94916,126 @@
   "ui.93342": {
    "ar": "لينك مشاركة التتبع",
    "en": "Tracking share link",
+   "src": "ui"
+  },
+  "ui.93343": {
+   "ar": "رفع إيصال تحويل",
+   "en": "Upload transfer receipt",
+   "src": "ui"
+  },
+  "ui.93344": {
+   "ar": "مبلغ التحويل",
+   "en": "Transfer amount",
+   "src": "ui"
+  },
+  "ui.93345": {
+   "ar": "رقم مرجع التحويل",
+   "en": "Transfer reference number",
+   "src": "ui"
+  },
+  "ui.93346": {
+   "ar": "رقم المرجع (من البنك)",
+   "en": "Reference number (from the bank)",
+   "src": "ui"
+  },
+  "ui.93347": {
+   "ar": "تاريخ التحويل",
+   "en": "Transfer date",
+   "src": "ui"
+  },
+  "ui.93348": {
+   "ar": "صورة الإيصال (أو PDF)",
+   "en": "Receipt image (or PDF)",
+   "src": "ui"
+  },
+  "ui.93349": {
+   "ar": "اكتب مبلغ التحويل.",
+   "en": "Enter the transfer amount.",
+   "src": "ui"
+  },
+  "ui.93350": {
+   "ar": "اكتب رقم مرجع التحويل من البنك.",
+   "en": "Enter the transfer reference number from the bank.",
+   "src": "ui"
+  },
+  "ui.93351": {
+   "ar": "اختار صورة أو PDF الإيصال.",
+   "en": "Choose the receipt image or PDF.",
+   "src": "ui"
+  },
+  "ui.93352": {
+   "ar": "أقصى حجم ٩ ميجا.",
+   "en": "Maximum size is 9 MB.",
+   "src": "ui"
+  },
+  "ui.93353": {
+   "ar": "مش قادر أقرا الملف.",
+   "en": "Could not read the file.",
+   "src": "ui"
+  },
+  "ui.93354": {
+   "ar": "اترفع الإيصال — المالية هتراجعه",
+   "en": "Receipt uploaded — finance will review it",
+   "src": "ui"
+  },
+  "ui.93355": {
+   "ar": "إيصالات التحويل",
+   "en": "Transfer receipts",
+   "src": "ui"
+  },
+  "ui.93356": {
+   "ar": "مفيش إيصالات تحويل مرفوعة بعد.",
+   "en": "No transfer receipts uploaded yet.",
+   "src": "ui"
+  },
+  "ui.93357": {
+   "ar": "سبب الرفض: ",
+   "en": "Rejection reason: ",
+   "src": "ui"
+  },
+  "ui.93358": {
+   "ar": "مستني مراجعة المالية",
+   "en": "Awaiting finance review",
+   "src": "ui"
+  },
+  "ui.93359": {
+   "ar": "إيصال التحويل بيتبعت للمالية كمراجعة. رصيدك ما بيتغيّرش منه لحد ما المالية تعتمده.",
+   "en": "A transfer receipt goes to finance for review. Your balance does not change until finance approves it.",
+   "src": "ui"
+  },
+  "ui.93360": {
+   "ar": "الإيصال ده مطالبة بتتراجع من المالية. مش بيخصم من رصيدك ولا بيتسجل دفعة لحد ما تتعتمد.",
+   "en": "This receipt is a claim reviewed by finance. It does not deduct from your balance and is not recorded as a payment until approved.",
+   "src": "ui"
+  },
+  "ui.93361": {
+   "ar": "محاولات كتير على رفع الإيصالات. استنى دقيقة وجرّب تاني.",
+   "en": "Too many receipt uploads. Wait a minute and try again.",
+   "src": "ui"
+  },
+  "ui.93362": {
+   "ar": "اكتب مبلغ التحويل",
+   "en": "Enter the transfer amount",
+   "src": "ui"
+  },
+  "ui.93363": {
+   "ar": "رقم مرجع التحويل إجباري (من البنك)",
+   "en": "Transfer reference number is required (from the bank)",
+   "src": "ui"
+  },
+  "ui.93364": {
+   "ar": "تاريخ التحويل غير صحيح",
+   "en": "Transfer date is invalid",
+   "src": "ui"
+  },
+  "ui.93365": {
+   "ar": "ارفع صورة إيصال التحويل",
+   "en": "Upload the transfer receipt image",
+   "src": "ui"
+  },
+  "ui.93366": {
+   "ar": "تعذر تسجيل المطالبة — جرّب تاني",
+   "en": "Could not record the claim — try again",
    "src": "ui"
   }
  }

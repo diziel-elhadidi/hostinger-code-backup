@@ -11889,6 +11889,65 @@ async function portalDuesPanel(methodLabel) {
   }
   return box;
 }
+// UI-144: رفع إيصال تحويل من بوابة العميل — مطالبة المالية (مش دفعة، ومفيش أي أثر على الرصيد).
+function transferReceiptForm(onDone) {
+  const amt = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': 'مبلغ التحويل' });
+  const ref = h('input', { type: 'text', maxlength: '60', dir: 'ltr', autocomplete: 'off', 'aria-label': 'رقم مرجع التحويل' });
+  const when = h('input', { type: 'date', value: new Date().toISOString().slice(0, 10), 'aria-label': 'تاريخ التحويل' });
+  const note = h('input', { type: 'text', maxlength: '200', 'aria-label': 'ملاحظة' });
+  const file = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,.webp,.pdf,.heic' });
+  const err = h('div', { class: 'err' });
+  const go = h('button', { type: 'button', class: 'btn gold' }, 'ارفع الإيصال');
+  go.onclick = () => {
+    err.textContent = '';
+    const f = file.files && file.files[0];
+    if (!(Number(String(amt.value).replace(/[,\s]/g, '')) > 0)) { err.textContent = 'اكتب مبلغ التحويل.'; return; }
+    if (String(ref.value || '').trim().length < 2) { err.textContent = 'اكتب رقم مرجع التحويل من البنك.'; return; }
+    if (!f) { err.textContent = 'اختار صورة أو PDF الإيصال.'; return; }
+    if (f.size > 9 * 1048576) { err.textContent = 'أقصى حجم ٩ ميجا.'; return; }
+    go.disabled = true;
+    const rd = new FileReader();
+    rd.onload = async () => {
+      try {
+        await api('portal/transfer-receipts', { method: 'POST', body: { amount: String(amt.value).replace(/[,\s]/g, ''), reference: String(ref.value).trim(), received_at: String(when.value || ''), note: String(note.value || '').trim(), name: f.name, data: String(rd.result) } });
+        closeModal(); toast('اترفع الإيصال — المالية هتراجعه');
+        if (typeof onDone === 'function') onDone();
+      } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); go.disabled = false; }
+    };
+    rd.onerror = () => { err.textContent = 'مش قادر أقرا الملف.'; go.disabled = false; };
+    rd.readAsDataURL(f);
+  };
+  modal('رفع إيصال تحويل', h('div', {},
+    h('p', { class: 'muted' }, 'الإيصال ده مطالبة بتتراجع من المالية. مش بيخصم من رصيدك ولا بيتسجل دفعة لحد ما تتعتمد.'),
+    h('div', { class: 'grid' },
+      h('div', { class: 'field' }, h('label', {}, 'مبلغ التحويل'), amt),
+      h('div', { class: 'field' }, h('label', {}, 'رقم المرجع (من البنك)'), ref),
+      h('div', { class: 'field' }, h('label', {}, 'تاريخ التحويل'), when),
+      h('div', { class: 'field' }, h('label', {}, 'ملاحظة (اختياري)'), note),
+      h('div', { class: 'field full' }, h('label', {}, 'صورة الإيصال (أو PDF)'), file)),
+    err, h('div', { style: 'margin-top:10px' }, go)), [], 560);
+}
+async function transferReceiptBox() {
+  const box = h('div', { class: 'panel' }, h('div', { class: 'muted' }, 'جاري التحميل…'));
+  const draw = async () => {
+    let d = null;
+    try { d = await api('portal/transfer-receipts'); } catch (e) { box.textContent = ''; box.append(h('div', { class: 'err' }, tr(e.message))); return; }
+    const rows = (d && d.receipts) || [];
+    const BG = { pending: '#FFE699', approved: '#C6EFCE', rejected: '#F8CBAD', void: '#D9D9D9', draft: '#D9D9D9' };
+    const LBL = { pending: 'مستني مراجعة المالية', approved: 'معتمد', rejected: 'مرفوض', void: 'ملغي', draft: 'مسودة' };
+    box.textContent = '';
+    box.append(
+      h('div', { class: 'ship-h' }, h('h4', { style: 'margin:0' }, 'إيصالات التحويل'), h('span', { class: 'sp' }), h('button', { type: 'button', class: 'btn gold sm', onclick: () => transferReceiptForm(draw) }, 'رفع إيصال تحويل')),
+      h('div', { class: 'muted' }, 'إيصال التحويل بيتبعت للمالية كمراجعة. رصيدك ما بيتغيّرش منه لحد ما المالية تعتمده.'),
+      rows.length ? h('div', { class: 'p-list', style: 'margin-top:8px' }, rows.map((r) => h('div', { class: 'ship', style: 'cursor:default' },
+        h('div', { class: 'ship-h' }, h('b', {}, pMoney(r.amount, r.currency)), h('span', { class: 'badge', style: 'background:' + (BG[r.status] || '#eee') }, LBL[r.status] || r.status || '—')),
+        h('div', { class: 'muted' }, [r.receipt_no, r.reference ? 'مرجع ' + r.reference : '', fmtDate(r.received_at)].filter(Boolean).join(' • ')),
+        r.status === 'rejected' && r.reject_reason ? h('div', { class: 'err' }, 'سبب الرفض: ' + r.reject_reason) : null)))
+        : h('div', { class: 'muted', style: 'margin-top:8px' }, 'مفيش إيصالات تحويل مرفوعة بعد.'));
+  };
+  await draw();
+  return box;
+}
 async function portalPay(which) {   // 2026-12-06 (قرار #36): قسم الدفع = الدفع + كشف الحساب + إدارة المدفوعات (التقسيط)
   const hm = PORTAL.home || {}; const tab = which || PORTAL.payTab || 'pay'; PORTAL.payTab = tab;
   const sub = (k, l) => h('button', { type: 'button', class: 'chip' + (tab === k ? ' on' : ''), 'data-k': k, onclick: () => { PORTAL.payTab = k; portalPay(k); } }, l);
@@ -11912,7 +11971,7 @@ async function portalPay(which) {   // 2026-12-06 (قرار #36): قسم الد�
     const err = h('div', { class: 'err' });
     const save = async () => { if (!sel.value) { err.textContent = 'اختار طريقة الدفع الأول'; return; } try { await api('portal/pay-method', { method: 'POST', body: { method: sel.value } }); if (PORTAL.home) PORTAL.home.pay_method = sel.value; toast('تم حفظ طريقة الدفع'); portalPay('pay'); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
     const duesBox = await portalDuesPanel(d.current);
-    body = [portalCreditBox(), duesBox, h('div', { class: 'panel' }, (d.saved && !d.current) ? h('div', { class: 'asst-chk warn' }, h('span', {}, `طريقة الدفع المحفوظة (${d.saved}) مش متاحة لحسابك دلوقتي.`), h('span', { class: 'muted' }, 'اختر طريقة من المتاح لك.')) : null, h('div', { class: 'field' }, h('label', {}, 'طريقة الدفع المحفوظة على حسابك'), sel), err,
+    body = [portalCreditBox(), duesBox, await transferReceiptBox(), h('div', { class: 'panel' }, (d.saved && !d.current) ? h('div', { class: 'asst-chk warn' }, h('span', {}, `طريقة الدفع المحفوظة (${d.saved}) مش متاحة لحسابك دلوقتي.`), h('span', { class: 'muted' }, 'اختر طريقة من المتاح لك.')) : null, h('div', { class: 'field' }, h('label', {}, 'طريقة الدفع المحفوظة على حسابك'), sel), err,
         d.current ? h('div', { class: 'asst-chk ok' }, h('span', {}, 'طريقتك الحالية: ' + d.current)) : h('div', { class: 'muted' }, 'لم تختر طريقة دفع بعد.')),
       h('div', { class: 'dz-acts' }, h('button', { class: 'btn gold', onclick: save }, 'حفظ طريقة الدفع'))];
   }
