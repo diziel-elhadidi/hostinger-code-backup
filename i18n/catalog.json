@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93374,
+   "ui": 93435,
    "enum": 1
   },
   "counts": {
-   "total": 18976,
+   "total": 19037,
    "error": 2084,
-   "ui": 16608,
+   "ui": 16669,
    "enum": 148
   }
  },
@@ -95071,6 +95071,311 @@
   "ui.93373": {
    "ar": "الرقم {n}",
    "en": "Digit {n}",
+   "src": "ui"
+  },
+  "ui.93374": {
+   "ar": "رقم الشيك",
+   "en": "Cheque number",
+   "src": "ui"
+  },
+  "ui.93375": {
+   "ar": "اكتب رقم الشيك (أرقام من ٣ لـ ٢٠ خانة).",
+   "en": "Enter the cheque number (3 to 20 digits).",
+   "src": "ui"
+  },
+  "ui.93376": {
+   "ar": "رقم المرجع (اختياري)",
+   "en": "Reference number (optional)",
+   "src": "ui"
+  },
+  "ui.93377": {
+   "ar": "طريقة الدفع غير معروفة — تحويل بنكي أو إنستاباي أو شيك",
+   "en": "Unknown payment method — bank transfer, InstaPay, or cheque",
+   "src": "ui"
+  },
+  "ui.93378": {
+   "ar": "رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة",
+   "en": "Cheque number is required — 3 to 20 digits",
+   "src": "ui"
+  },
+  "ui.93379": {
+   "ar": "رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم",
+   "en": "A cheque number only goes with a cheque — change the payment method or clear it",
+   "src": "ui"
+  },
+  "ui.93380": {
+   "ar": "اكتب كود النقلة (op)",
+   "en": "Enter the trip code (op)",
+   "src": "ui"
+  },
+  "ui.93381": {
+   "ar": "تحذيرات الطقس",
+   "en": "Weather alerts",
+   "src": "ui"
+  },
+  "ui.93382": {
+   "ar": "رياح شديدة أو أمطار أو حرارة/برودة تعدّي العتبات على نقلة لك",
+   "en": "High wind, rain, or temperature past the thresholds on one of your trips",
+   "src": "ui"
+  },
+  "ui.93383": {
+   "ar": "تنبيه طقس — {w}",
+   "en": "Weather alert — {w}",
+   "src": "ui"
+  },
+  "ui.93384": {
+   "ar": " كم/س",
+   "en": " km/h",
+   "src": "ui"
+  },
+  "ui.93385": {
+   "ar": " مم/س",
+   "en": " mm/h",
+   "src": "ui"
+  },
+  "ui.93386": {
+   "ar": "اعتراضك المسجّل: {v}",
+   "en": "Your recorded objection: {v}",
+   "src": "ui"
+  },
+  "ui.93387": {
+   "ar": "تأكيد والدفع {amt}",
+   "en": "Confirm and pay {amt}",
+   "src": "ui"
+  },
+  "ui.93388": {
+   "ar": "القسط {amt}",
+   "en": "Installment {amt}",
+   "src": "ui"
+  },
+  "ui.93389": {
+   "ar": "أول قسط {d}",
+   "en": "First installment {d}",
+   "src": "ui"
+  },
+  "ui.93390": {
+   "ar": "طريقتك الحالية: {v}",
+   "en": "Your current method: {v}",
+   "src": "ui"
+  },
+  "ui.93391": {
+   "ar": "ينتهي {d}",
+   "en": "Ends {d}",
+   "src": "ui"
+  },
+  "ui.93392": {
+   "ar": "المكان: {v}",
+   "en": "Place: {v}",
+   "src": "ui"
+  },
+  "ui.93393": {
+   "ar": "نسبة توثيق العربية {p}٪",
+   "en": "Truck documentation {p}%",
+   "src": "ui"
+  },
+  "ui.93394": {
+   "ar": "طلب رقم {code}",
+   "en": "Request {code}",
+   "src": "ui"
+  },
+  "ui.93395": {
+   "ar": "تأكيد الموافقة على البوليصة {no} (إصدار {v})؟",
+   "en": "Confirm approval of waybill {no} (version {v})?",
+   "src": "ui"
+  },
+  "ui.93396": {
+   "ar": "الأدوار المطلوبة: {v}",
+   "en": "Required roles: {v}",
+   "src": "ui"
+  },
+  "ui.93397": {
+   "ar": "نقلات {t} • اتسلمت {d} • شغالة {a}",
+   "en": "Trips {t} • delivered {d} • active {a}",
+   "src": "ui"
+  },
+  "ui.93398": {
+   "ar": " • محسوب {i} • باقي {b}",
+   "en": " • invoiced {i} • balance {b}",
+   "src": "ui"
+  },
+  "ui.93399": {
+   "ar": "مقطورة {t}",
+   "en": "Trailer {t}",
+   "src": "ui"
+  },
+  "ui.93400": {
+   "ar": "مقدم {p}٪ والباقي عند التسليم",
+   "en": "{p}% advance, rest on delivery",
+   "src": "ui"
+  },
+  "ui.93401": {
+   "ar": "آجل {n} يوم",
+   "en": "Credit {n} days",
+   "src": "ui"
+  },
+  "ui.93402": {
+   "ar": "سبب إلغاء الإيصال {code} (إلزامي — الإيصال مابيتحذفش):",
+   "en": "Reason for voiding receipt {code} (required — the receipt is never deleted):",
+   "src": "ui"
+  },
+  "ui.93403": {
+   "ar": " · {n} إيصال",
+   "en": " · {n} receipts",
+   "src": "ui"
+  },
+  "ui.93404": {
+   "ar": " · ملغى {v}",
+   "en": " · voided {v}",
+   "src": "ui"
+  },
+  "ui.93405": {
+   "ar": "سبب إلغاء الإشعار {code} (مطلوب):",
+   "en": "Reason for voiding note {code} (required):",
+   "src": "ui"
+  },
+  "ui.93406": {
+   "ar": "اعتماد الإيصال {no} — {who} — {amt}؟",
+   "en": "Approve receipt {no} — {who} — {amt}?",
+   "src": "ui"
+  },
+  "ui.93407": {
+   "ar": "مستني اعتماد: {n}",
+   "en": "Awaiting approval: {n}",
+   "src": "ui"
+  },
+  "ui.93408": {
+   "ar": "فيه {n} صف تجريبي مخفي —",
+   "en": "There are {n} hidden test rows —",
+   "src": "ui"
+  },
+  "ui.93409": {
+   "ar": "حالة الصيانة — {code}",
+   "en": "Maintenance status — {code}",
+   "src": "ui"
+  },
+  "ui.93410": {
+   "ar": "العداد الحالي: {odo}",
+   "en": "Current odometer: {odo}",
+   "src": "ui"
+  },
+  "ui.93411": {
+   "ar": "{n} كم",
+   "en": "{n} km",
+   "src": "ui"
+  },
+  "ui.93412": {
+   "ar": " · مستحق: {v}",
+   "en": " · due: {v}",
+   "src": "ui"
+  },
+  "ui.93413": {
+   "ar": "كل {km} · آخر {last} · {d}",
+   "en": "Every {km} · last {last} · {d}",
+   "src": "ui"
+  },
+  "ui.93414": {
+   "ar": "الجاية {km}",
+   "en": "Next {km}",
+   "src": "ui"
+  },
+  "ui.93415": {
+   "ar": "تسجيل صيانة — {code}",
+   "en": "Log maintenance — {code}",
+   "src": "ui"
+  },
+  "ui.93416": {
+   "ar": "العداد: {odo}",
+   "en": "Odometer: {odo}",
+   "src": "ui"
+  },
+  "ui.93417": {
+   "ar": "أمر {code} — {truck} · {st}",
+   "en": "Order {code} — {truck} · {st}",
+   "src": "ui"
+  },
+  "ui.93418": {
+   "ar": "النوع: {k} · الورشة: {v} · العداد: {o}",
+   "en": "Type: {k} · Workshop: {v} · Odometer: {o}",
+   "src": "ui"
+  },
+  "ui.93419": {
+   "ar": "المتصفح رفض اختيار المجلد: {err}. إذا اخترت مجلد النظام (مثل Desktop أو Documents) فاختر مجلداً فرعياً بداخله.",
+   "en": "The browser refused the folder: {err}. If you picked a system folder (Desktop or Documents), pick a subfolder inside it.",
+   "src": "ui"
+  },
+  "ui.93420": {
+   "ar": "تعذر إنشاء المجلد: {err}",
+   "en": "Could not create the folder: {err}",
+   "src": "ui"
+  },
+  "ui.93421": {
+   "ar": "كلمة السر ضعيفة: {why}",
+   "en": "Weak password: {why}",
+   "src": "ui"
+  },
+  "ui.93422": {
+   "ar": "الهاش مطابق للسيرفر {sha}",
+   "en": "Hash matches the server {sha}",
+   "src": "ui"
+  },
+  "ui.93423": {
+   "ar": "المرحلة {no}",
+   "en": "Phase {no}",
+   "src": "ui"
+  },
+  "ui.93424": {
+   "ar": "البنود: {n} · متوسط الأولوية: {avg} · آخر تعديل: {at}",
+   "en": "Items: {n} · average priority: {avg} · last edited: {at}",
+   "src": "ui"
+  },
+  "ui.93425": {
+   "ar": "روابط: {l} • تسجيلات: {s}",
+   "en": "Links: {l} • signups: {s}",
+   "src": "ui"
+  },
+  "ui.93426": {
+   "ar": " • {d}",
+   "en": " • {d}",
+   "src": "ui"
+  },
+  "ui.93427": {
+   "ar": "فشل: {st}",
+   "en": "Failed: {st}",
+   "src": "ui"
+  },
+  "ui.93428": {
+   "ar": "فشل حفظ الرقم: {st}",
+   "en": "Could not save the number: {st}",
+   "src": "ui"
+  },
+  "ui.93429": {
+   "ar": "حد الإرسال النهاردة: {sent} من {cap} ({pct}%) — فاضل {left}",
+   "en": "Today's send limit: {sent} of {cap} ({pct}%) — {left} left",
+   "src": "ui"
+  },
+  "ui.93430": {
+   "ar": "تفويض مدير للعربية {code}",
+   "en": "Delegate a manager for truck {code}",
+   "src": "ui"
+  },
+  "ui.93431": {
+   "ar": "المالكون: {v}",
+   "en": "Owners: {v}",
+   "src": "ui"
+  },
+  "ui.93432": {
+   "ar": "السائقون: {v}",
+   "en": "Drivers: {v}",
+   "src": "ui"
+  },
+  "ui.93433": {
+   "ar": "من 5 • {n} تقييم",
+   "en": "out of 5 • {n} ratings",
+   "src": "ui"
+  },
+  "ui.93434": {
+   "ar": "عندك {n} رحلات مستنية تقييمك",
+   "en": "You have {n} trips waiting for your rating",
    "src": "ui"
   }
  }

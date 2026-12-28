@@ -14,7 +14,9 @@ const EVENTS = [
   { key: 'offers', label: 'عروض الأسعار والتفاوض', note: 'عرض جديد، تأكيد المورد، اعتذار المورد، انتهاء ميعاد التأكيد' },
   { key: 'trip', label: 'تحديثات الرحلات والعطلات', note: 'تغيير حالة الرحلة والعطلات التي تحتاج موافقتك' },
   { key: 'billing', label: 'الفواتير والمستحقات', note: 'فاتورة إيجار جديدة أو مستند تحصيل' },
-  { key: 'account', label: 'أمان الحساب', note: 'تنبيهات الدخول وكلمة السر' }
+  { key: 'account', label: 'أمان الحساب', note: 'تنبيهات الدخول وكلمة السر' },
+  // UJ-NOTIF-11.5 (٢٨ ديسمبر ٢٠٢٦ — أمر main): نوع مستقل — تفضيلاته لوحده، ما يتقفلش مع الرحلات
+  { key: 'weather', label: 'تحذيرات الطقس', note: 'رياح شديدة أو أمطار أو حرارة/برودة تعدّي العتبات على نقلة لك' }
 ];
 function prefTable() { D.db.prepare('CREATE TABLE IF NOT EXISTS notif_prefs (user_id INTEGER NOT NULL, type TEXT NOT NULL, on_ INTEGER NOT NULL DEFAULT 1, updated_at TEXT, PRIMARY KEY(user_id,type))').run(); }
 function prefsOf(uid) { try { prefTable(); const m = {}; for (const r of D.db.prepare('SELECT type,on_ FROM notif_prefs WHERE user_id=?').all(uid)) m[r.type] = !!r.on_; return m; } catch (e) { return {}; } }
