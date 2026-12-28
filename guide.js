@@ -4,6 +4,22 @@ const D = require('./db');
 const K = require('./compute');
 function tourIdFor(role, id) { try { const T = require('./tour'); return T.has(role, id) ? role + '.' + id : null; } catch (e) { return null; } }
 
+// GUIDE-VIDEO (بند 14 «الدليل تفاعلي مع فيديوهات»): فيديو الشرح بيتحدد من الإعدادات guide_videos،
+// مفتاحه media_id بتاع الخطوة (أو 'tour:<id>#<رقم>' لخطوة جولة). مفيش رابط مزروع في الكود:
+// مصدر الفيديوهات قرار محمد (يوتيوب ولا ملف مرفوع)، فالكود بيقبل الاتنين ومابيفترضش واحد.
+const VID_URL_RE = /^(https?:\/\/|\/)/i;
+function videoFor(key) {
+  if (!key) return null;
+  let map = {}; try { map = D.getSettings().guide_videos || {}; } catch (e) { map = {}; }
+  const v = map[key]; if (!v) return null;
+  const raw = typeof v === 'string' ? v : v.url;
+  if (!raw || typeof raw !== 'string') return null;
+  const url = raw.trim().slice(0, 500);
+  if (!VID_URL_RE.test(url) || /^javascript:/i.test(url)) return null;   // رابط مقبول بس، لا سكيمات تنفيذية
+  const embed = /^https?:\/\/(www\.)?(youtube\.com\/(watch|embed|shorts)|youtu\.be\/|vimeo\.com\/|player\.vimeo\.com\/)/i.test(url);
+  return { url, kind: embed ? 'embed' : 'file', poster: (v && v.poster) || null, seconds: (v && Number(v.seconds)) || null, title: (v && v.title) || null };
+}
+
 const STEPS = {
   client: [
     ['c1', 'سجّل وأكّد الموبايل', 'تأكد من رقم موبايلك وبيانات التواصل في ملفك حتى تصلك إشعارات الشحنة.', '/client/#/home', 'phone_verified'],
@@ -169,7 +185,7 @@ function getGuide(u, reqRole) {
     // PH-01-F02: طلب المستندات يتأجّل لحد أول رحلة للعميل، فلا يظهر كخطوة مطلوبة قبلها
     const deferred = !done && r.completion_event === 'has_docs' && !!u.party && !ops.some(o => [o.client, o.supplier, o._o1, o._o2].includes(u.party));
     const st = done ? 'done' : deferred ? 'deferred' : (states.get(r.id) === 'skipped' ? 'skipped' : 'not_started');
-    return { id: r.id, ord: r.ord, title: r.title, body: deferred ? 'سنطلب المستندات منك وقت أول رحلة. غير مطلوبة الآن.' : r.body, media_id: r.media_id, action_url: r.action_url, tour_id: tourIdFor(role, r.id), done, status: st, deferred };
+    return { id: r.id, ord: r.ord, title: r.title, body: deferred ? 'سنطلب المستندات منك وقت أول رحلة. غير مطلوبة الآن.' : r.body, media_id: r.media_id, video: videoFor(r.media_id || ('guide-' + r.id)), action_url: r.action_url, tour_id: tourIdFor(role, r.id), done, status: st, deferred };
   });
   const doneCount = steps.filter(s => s.done).length;
   const total = steps.length;
@@ -201,7 +217,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad }) {
   }
   if (method === 'POST' && p[1] === 'event') {
     const b = await readBody(req);
-    const ALLOWED = ['opened', 'step_viewed', 'step_completed', 'skipped', 'dismissed', 'reopened'];
+    const ALLOWED = ['opened', 'step_viewed', 'step_completed', 'skipped', 'dismissed', 'reopened', 'video_played', 'video_completed'];
     const ev = ALLOWED.includes(b.event) ? b.event : null;
     if (!ev) throw bad('حدث الدليل غير صحيح');
     const c = K.computeAll();
@@ -214,7 +230,27 @@ async function route({ req, res, url, p, method, u, send, readBody, bad }) {
     if (ev === 'reopened') { delete prefs.guide_skipped_role; delete prefs.guide_dismissed; D.db.prepare('UPDATE users SET prefs=? WHERE id=?').run(JSON.stringify(prefs), u.id); }
     return send(res, 200, { ok: true }), true;
   }
+  // GUIDE-VIDEO: تحديد/مسح فيديو الشرح لخطوة — مدير النظام بس، والكتابة على الإعدادات بتتسجل في التدقيق.
+  if (method === 'POST' && p[1] === 'video') {
+    if (!u || !['admin', 'executive'].includes(String(u.role || ''))) return send(res, 403, { error: 'تحديد فيديو الشرح من صلاحية مدير النظام' }), true;
+    const b = await readBody(req);
+    const key = String(b.media_id || (b.step_id ? 'guide-' + String(b.step_id).slice(0, 40) : '')).slice(0, 80);
+    const known = b.step_id ? D.db.prepare('SELECT media_id FROM guide_steps WHERE id=?').get(String(b.step_id).slice(0, 40)) : null;
+    if (!key) throw bad('حدد الخطوة أو مفتاح الفيديو');
+    if (b.step_id && !known) throw bad('خطوة غير موجودة');
+    const mapKey = (known && known.media_id) || key;
+    let map = {}; try { map = Object.assign({}, D.getSettings().guide_videos || {}); } catch (e) { map = {}; }
+    const url = b.url == null ? '' : String(b.url).trim();
+    if (!url) delete map[mapKey];
+    else {
+      if (!VID_URL_RE.test(url) || /^javascript:/i.test(url)) throw bad('رابط الفيديو لازم يبدأ بـ https:// أو /');
+      if (url.length > 500) throw bad('رابط الفيديو طويل');
+      map[mapKey] = { url, poster: b.poster ? String(b.poster).trim().slice(0, 500) : null, seconds: Number(b.seconds) || null, title: b.title ? String(b.title).trim().slice(0, 120) : null };
+    }
+    D.setSetting('guide_videos', map, u);
+    return send(res, 200, { ok: true, media_id: mapKey, video: videoFor(mapKey) }), true;
+  }
   return false;
 }
 
-module.exports = { route, getGuide, seedSteps, STEPS };
+module.exports = { route, getGuide, seedSteps, STEPS, videoFor };
