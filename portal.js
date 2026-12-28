@@ -1898,6 +1898,9 @@ async function route(ctx) {
         // 2653: لو الناقص مستندات، العميل بيوصله إشعار في الجرس بنوعه ورابط صفحة المستندات
         { try { const _dq = require('./reqquote').clientDocs(party.code); if (_dq && _dq.ok === false && _dq.missing && _dq.missing.length) require('./notifbell').docMissing(party.code, _dq.missing); } catch (e) {} }
         require('./reqquote').assertClientDocs(x, bad);
+        // TERMS-ACCEPT-RECORD-V1 / بند فلوس ٥: بوابة شروط الدفع على إرسال الطلب — الوضع من الإعدادات
+        // (off · warn · enforce). في enforce مفيش طلب قبل قبول مسجل على الإصدار الحالي.
+        { const _pt = require('./payterms').gate(u); if (!_pt.ok) throw bad('لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.'); }
       } const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
       const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
       // ---- تصاريح الدخول (2026-12-14 — قرار محمد): العميل يطلع تصريح دخول لسواق وعربية على نقلة بعينها ----

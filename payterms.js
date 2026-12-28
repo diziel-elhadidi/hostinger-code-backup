@@ -56,6 +56,27 @@ function accepted(u) {
   return out;
 }
 
+// ---------- البوابة (بند ٥: إطلاق pay_terms_accept_mode) ----------
+// off: مفيش فحص · warn: بيسجل ومابيمنعش · enforce: بيمنع الطلب لحد ما القبول المسجل يبقى على الإصدار الحالي.
+// الافتراضي warn: الإطلاق قرار محمد — الكود بيمشي على الوضع اللي في الإعدادات بس.
+const MODES = ['off', 'warn', 'enforce'];
+function mode() {
+  let v = '';
+  try { v = String((D.getSettings() || {}).pay_terms_accept_mode || '').trim().toLowerCase(); } catch (e) { v = ''; }
+  return MODES.includes(v) ? v : 'warn';
+}
+function gate(u) {
+  const md = mode();
+  if (md === 'off') return { ok: true, mode: md, skipped: true };
+  const st = accepted(u);
+  if (st.accepted) return { ok: true, mode: md, accepted_at: st.accepted_at };
+  if (md === 'warn') {
+    try { D.audit((u && u.username) || 'system', 'pay_terms_warn', 'pay_terms', st.required_version, { party: (u && u.party) || null }); } catch (e) {}
+    return { ok: true, mode: md, warning: 'PAY_TERMS_NOT_ACCEPTED', required_version: st.required_version };
+  }
+  return { ok: false, mode: md, code: 'PAY_TERMS_NOT_ACCEPTED', required_version: st.required_version };
+}
+
 async function route({ req, res, p, method, u, send, readBody, bad, ctx }) {
   if (p[0] !== 'pay-terms') return false;
   if (method === 'GET' && !p[1]) {
@@ -73,4 +94,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, ctx }) {
   return false;
 }
 
-module.exports = { route, currentVersion, termsText, record, accepted, DEFAULT_VERSION };
+module.exports = { route, currentVersion, termsText, record, accepted, gate, mode, MODES, DEFAULT_VERSION };
