@@ -1115,7 +1115,27 @@ let _txDepth = 0; const _pendingQ = [];
 function flushPending() { while (_pendingQ.length) { const q = _pendingQ.shift(); try { pendingApproval(q.e, q.code, q.patch, q.user, q.st, q.fields); } catch (e) { } } }
 // 2026-12-15 (درس مدفوع): أي سكربت يكتب صفوفًا بـSQL مباشر يجب أن ينادي D.bump() بعد الكتابة — الإصدار صار في القاعدة (settings.data_version) فالنداء يلغي كاش كل الـworkers الحية، لا الذي ناداه فقط.
 // 2026-12-17 (بند ٥): mode=immediate لمنع سباق الفحص-والكتابة في مسارات الفلوس
-function tx(fn, mode) { db.exec(mode === 'immediate' ? 'BEGIN IMMEDIATE' : 'BEGIN'); _txDepth++; try { const r = fn(); db.exec('COMMIT'); return r; } catch (err) { db.exec('ROLLBACK'); bump(); try { flushPending(); } catch (e) { } throw err; } finally { _txDepth--; } }
+// ٢٨ ديسمبر ٢٠٢٦ (main ٥:٢٥م — عيب «الصف بيتكتب والعداد بيزيد» في سياق الطلب): التداخل بقى SAVEPOINT.
+// قبل كده: أي نداء جوه معاملة خارجية كان بيعمل BEGIN تاني ⇒ SQLite بيرمي
+// «cannot start a transaction within a transaction» ⇒ الكاتش بينفّذ ROLLBACK **على المعاملة الخارجية**
+// ⇒ شغل الطلب كله بيضيع (والإيصال بيرجع null). مقيس: /tmp/tx-probe.js.
+// دلوقتي: بره أي معاملة = BEGIN/COMMIT زي الأول · جوه معاملة = SAVEPOINT/RELEASE/ROLLBACK TO.
+function tx(fn, mode) {
+  if (_txDepth > 0) {
+    const sp = 'dzsp_' + _txDepth;
+    db.exec('SAVEPOINT ' + sp); _txDepth++;
+    try { const r = fn(); db.exec('RELEASE ' + sp); return r; }
+    catch (err) {
+      try { db.exec('ROLLBACK TO ' + sp); } catch (e) { }
+      try { db.exec('RELEASE ' + sp); } catch (e) { }
+      throw err;                       // الفشل الداخلي بيرجع للداخل بس؛ الخارجي بيكمّل
+    } finally { _txDepth--; }
+  }
+  db.exec(mode === 'immediate' ? 'BEGIN IMMEDIATE' : 'BEGIN'); _txDepth++;
+  try { const r = fn(); db.exec('COMMIT'); return r; }
+  catch (err) { try { db.exec('ROLLBACK'); } catch (e) { } bump(); try { flushPending(); } catch (e) { } throw err; }
+  finally { _txDepth--; }
+}
 
 function backup(force) {
   try {
