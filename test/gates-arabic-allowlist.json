@@ -1,0 +1,427 @@
+{
+ "note": "GATES: مقارنات نص عربي قديمة مسموحة مؤقتًا — كل سطر له تاريخ انتهاء. أي مقارنة جديدة تفشل التست.",
+ "expires": "2027-03-31",
+ "files": {
+  "portal.js": {
+   "count": 117,
+   "snippets": [
+    {
+     "snippet": "!== 'تم الاتفاق'",
+     "allowed": 2
+    },
+    {
+     "snippet": "!== 'تم التسليم'",
+     "allowed": 1
+    },
+    {
+     "snippet": "!== 'حذف'",
+     "allowed": 1
+    },
+    {
+     "snippet": "!== 'ساري'",
+     "allowed": 1
+    },
+    {
+     "snippet": "!== 'لا'",
+     "allowed": 1
+    },
+    {
+     "snippet": "!== 'متسعّر'",
+     "allowed": 1
+    },
+    {
+     "snippet": "!== 'نشط'",
+     "allowed": 2
+    },
+    {
+     "snippet": "= 'آجل'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'إيصال تحويل من العميل'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'التحميل والتعتيق'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'التوكيل'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'بانتظار الرد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'بدون سقف محدد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'تعديل العميل للطلب قبل الموافقة'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'تعذّر تحميل الرصيد — الرقم مش معروض لحد ما القراءة ترجع.'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'تم الاتفاق'",
+     "allowed": 6
+    },
+    {
+     "snippet": "= 'تم التسليم'",
+     "allowed": 2
+    },
+    {
+     "snippet": "= 'جاري التنفيذ'",
+     "allowed": 2
+    },
+    {
+     "snippet": "= 'حجز الآن'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'حجز ميعاد'",
+     "allowed": 2
+    },
+    {
+     "snippet": "= 'حذف'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'حق صاحب العربية مقفول بصفر'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'ساري'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'شيك'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'عام'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'فترة الإلغاء الذاتي انتهت. أرسل لنا على واتساب وسنلغيه لك.'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'فرد'",
+     "allowed": 3
+    },
+    {
+     "snippet": "= 'لا'",
+     "allowed": 2
+    },
+    {
+     "snippet": "= 'مالك فرد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'متسعّر'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'مطلوب'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'مقبول'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'مقفلة مالياً'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'منتهي'",
+     "allowed": 2
+    },
+    {
+     "snippet": "= 'منتهية'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'مورد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'ناقص بيانات'",
+     "allowed": 2
+    },
+    {
+     "snippet": "= 'نشط'",
+     "allowed": 2
+    },
+    {
+     "snippet": "= 'نعم'",
+     "allowed": 5
+    },
+    {
+     "snippet": "= 'هذا الطلب وصل إلى مرحلة الاتفاق، فلا يُلغى من التطبيق. سجلنا طلبك وأرسلناه للتشغيل، وسيتواصل معك بالمستحق قبل الإلغاء.'",
+     "allowed": 1
+    },
+    {
+     "snippet": "='بانتظار الرد'",
+     "allowed": 2
+    },
+    {
+     "snippet": "='توكيل مرفوع'",
+     "allowed": 1
+    },
+    {
+     "snippet": "='جديد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "='خدمة'",
+     "allowed": 1
+    },
+    {
+     "snippet": "='شريك'",
+     "allowed": 1
+    },
+    {
+     "snippet": "='صورة'",
+     "allowed": 2
+    },
+    {
+     "snippet": "='مدفوعة'",
+     "allowed": 1
+    },
+    {
+     "snippet": "='مرفقات الطلب'",
+     "allowed": 2
+    },
+    {
+     "snippet": "='معتمد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "='مفتوح'",
+     "allowed": 1
+    },
+    {
+     "snippet": "='مقبول'",
+     "allowed": 2
+    },
+    {
+     "snippet": "='مورد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "='نشط'",
+     "allowed": 3
+    },
+    {
+     "snippet": "='نعم'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'التوكيل'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'بانتظار الرد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'تم الاتفاق'",
+     "allowed": 4
+    },
+    {
+     "snippet": "=== 'تم التسليم'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'جاري التنفيذ'",
+     "allowed": 2
+    },
+    {
+     "snippet": "=== 'حجز ميعاد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'شيك'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'عام'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'فرد'",
+     "allowed": 3
+    },
+    {
+     "snippet": "=== 'لا'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'مالك فرد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'مطلوب'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'مقبول'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'مقفلة مالياً'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'منتهي'",
+     "allowed": 2
+    },
+    {
+     "snippet": "=== 'منتهية'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'مورد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'ناقص بيانات'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'نعم'",
+     "allowed": 5
+    },
+    {
+     "snippet": "includes('أخرى'",
+     "allowed": 1
+    },
+    {
+     "snippet": "includes('فرد'",
+     "allowed": 2
+    },
+    {
+     "snippet": "includes('مفتوحة'",
+     "allowed": 1
+    },
+    {
+     "snippet": "indexOf('[اختبار'",
+     "allowed": 1
+    },
+    {
+     "snippet": "indexOf('حاويات'",
+     "allowed": 1
+    },
+    {
+     "snippet": "startsWith('عميل'",
+     "allowed": 1
+    }
+   ]
+  },
+  "paygate.js": {
+   "count": 6,
+   "snippets": [
+    {
+     "snippet": "= 'النقلة '",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'حساب النقلة وقع — بوابة التحرك مقفولة لحد ما الحساب يرجع (مش بنفتح على العميان).'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'مش قادر أقرا النقلة '",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'مفيش تحرك للتحميل قبل ديبوزيت الحجز: العربون ('",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'مفيش تحرك لنقلة من غير سعر: سعر العميل على النقلة '",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'مفيش تحميل قبل الدفع: مستحق مرحلة الوصول ('",
+     "allowed": 1
+    }
+   ]
+  },
+  "delivergate.js": {
+   "count": 5,
+   "snippets": [
+    {
+     "snippet": "= 'البضاعة ماتتسلمش والحساب مفتوح: المطلوب على العميل '",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'النقلة '",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'سعر العميل مش محسوب على النقلة — مفيش مبلغ نقفله.'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'مش قادر أحدد المتحصّل من العميل على النقلة — بوابة التسليم مقفولة.'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'مش قادر أقرا النقلة '",
+     "allowed": 1
+    }
+   ]
+  },
+  "licgate.js": {
+   "count": 4,
+   "snippets": [
+    {
+     "snippet": "= 'العميل '",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'معتمد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "='معتمد'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'معتمد'",
+     "allowed": 1
+    }
+   ]
+  },
+  "stages.js": {
+   "count": 5,
+   "snippets": [
+    {
+     "snippet": "!== 'موافق'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'موافق'",
+     "allowed": 1
+    },
+    {
+     "snippet": "= 'نعم'",
+     "allowed": 1
+    },
+    {
+     "snippet": "='نزاع مالي'",
+     "allowed": 1
+    },
+    {
+     "snippet": "=== 'نعم'",
+     "allowed": 1
+    }
+   ]
+  }
+ }
+}
