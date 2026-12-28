@@ -16,12 +16,14 @@ ok('توزيع العقد بيرجع نتيجة', !!(c && c.ok), c && c.message)
 if (c && c.ok) {
   ok('الإداري ٣٪ سطر منفصل = 300', Math.abs(+c.admin - 300) < 0.01, c.admin);
   ok('الفاتورة = سعر العميل + الإداري (فوقه)', Math.abs(+c.invoice - (P + 300)) < 0.01, c.invoice);
-  ok('ميزانية الناقل مخصوم منها العمولة (مستحقات الناقل أقل من التكلفة)', +c.cost_budget < COST, { cost_budget: c.cost_budget, cost: COST });
+  // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد): العربية بتاخد سعرها بالظبط — مفيش خصم عمولة من ميزانية الناقل.
+// في العقد: الميزانية = رقم العقد + الإداري − الوكيل = ١٠٬١٠٠ (العمولة مش بتتخصم من الناقل).
+ok('ميزانية الناقل في العقد = رقم العقد + الإداري − الوكيل (مفيش خصم عمولة)', +c.cost_budget === 10100, { cost_budget: c.cost_budget, cost: COST });
 }
 const s = PL.splitPrice(P, 'single', COST);
 if (s && s.ok) {
   ok('نقلة فردية: الإداري فوق السعر كمان', Math.abs(+s.admin - 300) < 0.01, s.admin);
-  ok('نقلة فردية: ميزانية الناقل مخصوم منها العمولة', +s.cost_budget < COST, { cost_budget: s.cost_budget, cost: COST });
+  ok('نقلة فردية: ميزانية الناقل = سعر المورد بالظبط (مفيش خصم عمولة)', +s.cost_budget === COST, { cost_budget: s.cost_budget, cost: COST });
 }
 console.log('g3a-CONTRACT-ADMIN-3PCT: ' + pass + ' pass, ' + fail + ' fail');
 process.exit(fail ? 1 : 0);

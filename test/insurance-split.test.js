@@ -21,27 +21,33 @@ const PL = require('../pricelayer');
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 const TOTAL = 13775;   // ١٢٥٠٠ ريت + ١٢٧٥ قسط
 
-test('النسب: ٣ إداري (فوق السعر) + ٢٠ عمولة + ٢ وكيل (قرار ٢٥ ديسمبر ٢٠٢٦، ٢:١٧)', () => {
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): قاعدة ٢٥ ديسمبر (٢٠٪ عمولة كأساس) **اتلغت** — العمولة = الباقي
+// بعد العربية والوكيل والتأمين. اللي بيفضل نسبة: الإداري ٣٪ فوق السعر، والوكيل ٢٪ من السعر.
+test('النسب: ٣ إداري (فوق السعر) + ٢ وكيل · العمولة بقت باقي مش نسبة (٢٨ ديسمبر)', () => {
   const r = PL.ratesFor('single');
   assert.strictEqual(r.admin_pct, 0.03);
-  assert.strictEqual(r.comm_pct, 0.20);
   assert.strictEqual(r.agent_pct, 0.02);
-  assert.strictEqual(r2(r.admin_pct + r.comm_pct), 0.23);
+  assert.strictEqual(r.comm_pct, 0.18, 'النسبة القديمة (٢٠٪) اتلغت؛ ١٨٪ للعرض بس ومش أساس توزيع');
 });
 
-test('التوزيع على ١٣٧٧٥: عربية ١١٠٢٠ · وكيل ٢٧٥٫٥ · ديزل ٢٨٩٢٫٧٥ · العميل ١٤١٨٨٫٢٥', () => {
+// ٢٨ ديسمبر ٢٠٢٦: على نفس المثال — إداري ٤١٣٫٢٥ (٣٪ فوق السعر) · وكيل ٢٧٥٫٥٠ (٢٪) ·
+// عربية ١١٠٢٠ (٨٠٪ احتياطي — مفيش سعر مورد) · **ديزل = الباقي ٢٤٧٩٫٥٠** (مش ٢٠٪ = ٢٧٥٥) · العميل بيدفع ١٤١٨٨٫٢٥.
+test('التوزيع على ١٣٧٧٥: عربية ١١٠٢٠ · وكيل ٢٧٥٫٥ · ديزل ٢٤٧٩٫٥ (الباقي) · العميل ١٤١٨٨٫٢٥', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
   assert.strictEqual(s.ok, true);
-  assert.strictEqual(s.admin, 413.25);      // ٣٪ فوق السعر
-  assert.strictEqual(s.comm, 2755);         // ٢٠٪
-  assert.strictEqual(r2(s.admin + s.comm), 3168.25);   // ٢٣٪
-  assert.strictEqual(s.agent, 275.5);       // ٢٪
-  assert.strictEqual(s.cost_budget, 11020); // السعر − العمولة
+  assert.strictEqual(s.admin, 413.25);
+  assert.strictEqual(s.agent, 275.5);
+  assert.strictEqual(s.cost_budget, 11020);
+  assert.strictEqual(r2(s.dizel_take), 2479.50, 'ديزل = ١٣٧٧٥ − ١١٠٢٠ − ٢٧٥٫٥٠');
+  assert.strictEqual(r2(s.comm), 2479.50, 'العمولة = نفس الباقي (مش ٢٠٪)');
+  assert.strictEqual(r2(s.price + s.admin), 14188.25, 'العميل بيدفع السعر + الإداري');
 });
 
-test('مجموع التوزيع = الإجمالي + الإداري (اللي العميل بيدفعه)', () => {
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): الإداري **فوق** التوزيع — مجموع الأنصبة = السعر، والعميل بيدفع السعر + الإداري.
+test('مجموع التوزيع = السعر · والعميل بيدفع السعر + الإداري', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
-  assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), r2(TOTAL + s.admin));
+  assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), r2(TOTAL));
+  assert.strictEqual(r2(s.invoice), r2(TOTAL + s.admin));
 });
 
 test('الضريبة خارج التوزيع: ١٤٪ على ١٣٧٧٥ = ١٩٢٨٫٥ والسعر ١٣٧٧٥ ما بيتغيرش بالضريبة', () => {
@@ -49,13 +55,15 @@ test('الضريبة خارج التوزيع: ١٤٪ على ١٣٧٧٥ = ١٩٢�
   assert.strictEqual(vat, 1928.5);
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
   assert.strictEqual(s.price, TOTAL, 'سعر العميل مايتغيرش بالضريبة');
-  assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), r2(TOTAL + s.admin), 'التوزيع مايتغيرش بالضريبة');
+  assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), r2(TOTAL), 'التوزيع مايتغيرش بالضريبة (والأنصبة = السعر)');
 });
 
 // ٢٥ ديسمبر ٢٠٢٦ (٢:١٧): نصيب ديزل بقى ٤١٣٫٢٥ إداري + ٢٧٥٥ عمولة − ٢٧٥٫٥ وكيل = ٢٨٩٢٫٧٥.
-test('نصيب ديزل على ١٣٧٧٥ = ٢٨٩٢٫٧٥ (إداري + عمولة − وكيل)', () => {
+// ٢٨ ديسمبر ٢٠٢٦: نصيب ديزل = الباقي ٢٤٧٩٫٥٠ · والنصيب المحسوب للحد الأدنى = الباقي + الإداري = ٢٨٩٢٫٧٥ (٢١٪).
+test('نصيب ديزل على ١٣٧٧٥ = ٢٤٧٩٫٥٠ · والحد الأدنى بيقيس (الباقي + الإداري) = ٢٨٩٢٫٧٥', () => {
   const s = PL.splitPrice(TOTAL, 'single', null, 0);
-  assert.strictEqual(r2(s.dizel_take), 2892.75);
+  assert.strictEqual(r2(s.dizel_take), 2479.50);
+  assert.strictEqual(r2(s.dizel_take + s.admin), 2892.75);
 });
 
 // النموذج المعتمد (٣ فوق السعر + ٢٠ − ٢) بيدي ديزل ٢١٪ من الوعاء — موجب دايمًا.
@@ -66,8 +74,11 @@ test('نصيب ديزل موجب دايمًا ومجموع الأطراف = ال
     assert.ok(s && s.ok === true, c.n + ': التوزيع اترفض');
     assert.ok(s.dizel_take > 0, c.n + ': نصيب ديزل لازم يبقى موجب — ' + s.dizel_take);
     assert.ok(s.cost_budget > 0 && s.agent > 0, c.n + ': نصيب العربية والوكيل لازم يبقوا موجبين');
-    assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), r2(s.invoice - c.ins), c.n + ': مجموع الأطراف مش مساوي الفاتورة − التأمين');
-    assert.strictEqual(r2(s.invoice), r2(TOTAL + s.admin), c.n + ': الفاتورة = السعر + الإداري');
+    // ٢٨ ديسمبر ٢٠٢٦: القسط بيتحجز كسطر مستقل **فوق** الفاتورة، وتوزيع السعر نفسه مايتغيرش ⇒ الأنصبة = السعر
+    // والعميل بيدفع السعر + الإداري + القسط.
+    assert.strictEqual(r2(s.cost_budget + s.dizel_take + s.agent), r2(TOTAL), c.n + ': مجموع الأطراف لازم يساوي السعر');
+    assert.strictEqual(r2(s.invoice), r2(TOTAL + s.admin + c.ins), c.n + ': الفاتورة = السعر + الإداري + القسط');
+    assert.strictEqual(r2(s.invoice), r2(TOTAL + s.admin + c.ins), c.n + ': الفاتورة = السعر + الإداري + القسط');
   }
   const over = PL.splitPrice(1000, 'single', null, 2000);
   assert.ok(over && over.ok === false && over.code === 'INSURANCE_OVER_PRICE', 'تأمين أكبر من السعر يترفض قبل التوزيع، مش يطلع نسب سالبة');
@@ -78,14 +89,27 @@ test('invoices: الوعاء = الريت + القسط', () => {
   assert.ok(src.includes('PL.premiumOf(o)') && src.includes('const _ins = 0;'), 'الوعاء مش متوصّل بالقسط صح');
 });
 
-test('compute: العميل بيدفع الريت + القسط + الضريبة', () => {
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): قسط التأمين **برّه** وعاء الضريبة والتوزيع — «التأمين بند محجوز لوحده».
+test('compute: العميل بيدفع الريت + الإداري + الضريبة (التأمين برّه)', () => {
   const src = fs.readFileSync(path.join(ROOT, 'compute.js'), 'utf8');
   const line = src.split('\n').find((l) => l.includes('o.cinv ='));
-  assert.ok(line && line.includes('ins_price') && line.includes('c_vat_amt'));
+  assert.ok(line && line.includes('c_vat_amt') && !line.includes('ins_price'), 'وعاء العميل لسه بيضم القسط: ' + String(line || '').slice(0, 160));
 });
 
-test("أساس الضريبة = الريت + القسط (قرار ٢١ ديسمبر)", () => {
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): أساس الضريبة = سعر العميل + الإداري (+ البوليصة) — بدون أي قسط تأمين.
+test("أساس الضريبة = الريت + الإداري بدون قسط التأمين (٢٨ ديسمبر)", () => {
   const src = fs.readFileSync(path.join(ROOT, "compute.js"), "utf8");
   const line = src.split("\n").find((l) => l.includes("const _vbAmt"));
-  assert.ok(line && line.includes("ins_price"), "أساس الضريبة مش شامل القسط");
+  assert.ok(line && !line.includes("ins_price"), "أساس الضريبة لسه بيضم القسط: " + String(line || '').slice(0, 160));
+});
+
+// ٢٨ ديسمبر ٢٠٢٦ (main ٤:٤٧م): الفرق قبل/بعد على نفس المثال ١٣٬٧٧٥ — فحص سلوكي واحد بيقفل الفرق.
+test('الفرق قبل/بعد على ١٣٧٧٥: العمولة ٢٧٥٥ ← ٢٤٧٩٫٥ · القفل كان السعر + الإداري ← السعر', () => {
+  const s = PL.splitPrice(TOTAL, 'single', null, 0);
+  const before = { comm: 2755, sum_equals: TOTAL + s.admin };   // قاعدة ٢٥ ديسمبر
+  const after = { comm: s.comm, sum: r2(s.cost_budget + s.dizel_take + s.agent) };
+  assert.strictEqual(r2(after.comm), 2479.50, 'العمولة بعد القرار = الباقي');
+  assert.strictEqual(after.sum, TOTAL, 'القفل بعد القرار = السعر نفسه');
+  assert.notStrictEqual(r2(after.comm), before.comm, 'الفرق متسجل: العمولة اتغيرت');
+  assert.strictEqual(r2(s.dizel_take + s.admin), 2892.75, 'النصيب المحسوب للحد الأدنى = ٢١٪ من الوعاء');
 });
