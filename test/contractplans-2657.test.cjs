@@ -37,6 +37,7 @@ function boot() {
 
 const base = {
   name: 'نقل رمل — ٥٠ نقلة',
+  entity_kind: 'مصنع', entity_name: 'مصنع النيل',
   from_place: 'الصالحية الجديدة',
   to_place: 'العاشر من رمضان',
   cargo: 'رمل',
