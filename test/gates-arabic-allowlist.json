@@ -3,19 +3,19 @@
   "expires": "2027-03-31",
   "files": {
     "portal.js": {
-      "count": 22,
+      "count": 0,
       "snippets": [
         {
           "snippet": "!== 'حذف'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "!== 'متسعّر'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "=== 'التوكيل'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "=== 'بانتظار الرد'",
@@ -71,23 +71,23 @@
         },
         {
           "snippet": "AND COALESCE(internal,'لا'",
-          "allowed": 2
+          "allowed": 0
         },
         {
           "snippet": "AND kind='صورة'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "AND ref_code=? AND kind='صورة'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "AND ref_code=? AND kind='مرفقات الطلب'",
-          "allowed": 2
+          "allowed": 0
         },
         {
           "snippet": "AND status NOT IN ('ملغاة'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "AND supplier_class='خدمة'",
@@ -95,11 +95,11 @@
         },
         {
           "snippet": "AND truck=? AND status IN ('بانتظار الاعتماد'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "includes('أخرى'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "includes('فرد'",
@@ -107,15 +107,15 @@
         },
         {
           "snippet": "includes('مفتوحة'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "indexOf('[اختبار'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "indexOf('حاويات'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT 1 FROM driver_invites WHERE party=? AND driver=? AND status='بانتظار الرد'",
@@ -123,7 +123,7 @@
         },
         {
           "snippet": "SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT code,name,name_ar,status,area,track FROM agents WHERE status='نشط'",
@@ -139,15 +139,15 @@
         },
         {
           "snippet": "SELECT code,title,status,priority,due,details,kind,created_at FROM tasks WHERE party=? AND audience='شريك'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT COUNT(*) c FROM incidents WHERE party=? AND status='مفتوح'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT count(*) c FROM supplier_quotes WHERE offer=? AND price IS NOT NULL AND price > 0 AND status NOT IN ('ملغى'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status='مقبول'",
@@ -159,11 +159,11 @@
         },
         {
           "snippet": "SELECT DISTINCT party_code pc, COALESCE(currency,'جنيه'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT id, due_at FROM account_delete_requests WHERE user_id=? AND executed_at IS NULL AND status IN ('جديد'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT id, project, username, member_name, role, perms, COALESCE(active,'نعم'",
@@ -183,7 +183,7 @@
         },
         {
           "snippet": "startsWith('عميل'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "UPDATE project_members SET role=?, perms=?, member_name=?, active='نعم'",
