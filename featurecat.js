@@ -15,12 +15,15 @@ const ROLES = [
   { key: 'client', label: 'العميل', label_en: 'Client', blurb: 'تطلب نقل، تختار العرض، وتتابع لحد التسليم والفاتورة.', blurb_en: 'Request transport, choose the offer, and follow it through to delivery and invoice.' },
   { key: 'supplier', label: 'المالك / المورد', label_en: 'Owner / supplier', blurb: 'تسجّل عربياتك ومستنداتها، تستلم الطلبات، وتقدّم أسعارك.', blurb_en: 'Register your trucks and their documents, receive requests, and quote your prices.' },
   { key: 'driver', label: 'السائق', label_en: 'Driver', blurb: 'تستلم الرحلة، تأكّد العهدة، وترفع مستندات التحميل والتسليم.', blurb_en: 'Take the trip, confirm the cargo, and upload loading and delivery documents.' },
-  { key: 'agent', label: 'الوكيل', label_en: 'Agent', blurb: 'تستقطب وتربط السائقين والملاك، وتتابع رحلاتهم وعمولتك.', blurb_en: 'Recruit and link drivers and owners, and follow their trips and your commission.' },
+  { key: 'agent', label: 'الوكيل', label_en: 'Agent', blurb: 'كل مميزات المالك والعميل معاك، وكمان أدواتك كوسيط: استقطاب وربط ومتابعة وعمولة.', blurb_en: 'Every owner and client feature is yours too, plus your broker tools: recruiting, linking, follow-up and commission.' },
   { key: 'staff', label: 'التشغيل', label_en: 'Operations', blurb: 'تراجع الطلبات، تسعّر، تسند، وتتابع التنفيذ على الخريطة.', blurb_en: 'Review requests, price, assign, and follow execution on the map.' },
   { key: 'owner', label: 'الإدارة والمالك', label_en: 'Management and owner', blurb: 'مستخدمون وصلاحيات، تدقيق، تقارير، ونسخ احتياطي.', blurb_en: 'Users and permissions, audit, reports, and backups.' },
 ];
 
-const F = (role, slug, title, title_en, body, body_en, bullets, href) => ({ role, slug, title, title_en, body, body_en, bullets, href });
+const F = (role, slug, title, title_en, body, body_en, bullets, href, own) => ({ role, slug, title, title_en, body, body_en, bullets, href, own: own === true });
+// ٢٨ ديسمبر (قاعدة محمد عبر main): «الوكيل عنده كل مميزات المالك + كل مميزات العميل، ويقدر يستخدم ديزل في أعماله الخاصة.»
+// فالوكيل = اتحاد (المالك ∪ العميل) + مميزاته الخاصة كوسيط — والاتحاد بيتحسب تحت، مش قايمة منفصلة تنقص مع الوقت.
+const AGENT_UNION = ['supplier', 'client'];
 
 const FEATURES = [
   // ---------- العميل ----------
@@ -93,15 +96,15 @@ const FEATURES = [
   F('agent', 'recruit', 'استقطاب وربط السائقين والملاك', 'Recruiting and linking drivers and owners',
     'تشارك رابط التسجيل الخاص بك، وتربط المسجلين بالكود أو الموبايل بحسابك.',
     'You share your own registration link and link registrants to your account by code or mobile.',
-    [['رابط تسجيل باسمك', 'A registration link under your name'], ['دعوة ربط بالكود أو الموبايل', 'A link invitation by code or mobile'], ['متابعة حالة كل مسجّل', 'Follow each registrant status']], '/agent/#/home'),
+    [['رابط تسجيل باسمك', 'A registration link under your name'], ['دعوة ربط بالكود أو الموبايل', 'A link invitation by code or mobile'], ['متابعة حالة كل مسجّل', 'Follow each registrant status']], '/agent/#/home', true),
   F('agent', 'approval-followup', 'متابعة الاعتماد', 'Following approval',
     'تتابع اعتماد مستندات وحسابات المسجلين عن طريقك قبل ما يشتغلوا.',
     'You follow the document and account approval of the people registered through you before they start working.',
-    [['حالة المستندات لكل مسجّل', 'Document status per registrant'], ['الاعتماد أو الرفض بسبب', 'Approval, or rejection with a reason'], ['تنبيه بالناقص', 'An alert for what is missing']], '/agent/#/home'),
+    [['حالة المستندات لكل مسجّل', 'Document status per registrant'], ['الاعتماد أو الرفض بسبب', 'Approval, or rejection with a reason'], ['تنبيه بالناقص', 'An alert for what is missing']], '/agent/#/home', true),
   F('agent', 'commission', 'العمولة', 'Commission',
     'عمولاتك المستحقة والمدفوعات من لوحة الوكيل، مربوطة بالرحلات اللي اتنفذت.',
     'Your due commissions and payments from the agent panel, tied to the trips that were executed.',
-    [['عمولة كل رحلة', 'Commission per trip'], ['المستحق والمدفوع', 'Due and paid'], ['كشف حساب بالحركة', 'A statement of movements']], '/agent/#/home'),
+    [['عمولة كل رحلة', 'Commission per trip'], ['المستحق والمدفوع', 'Due and paid'], ['كشف حساب بالحركة', 'A statement of movements']], '/agent/#/home', true),
 
   // ---------- التشغيل ----------
   F('staff', 'request-review', 'مراجعة الطلبات', 'Reviewing requests',
@@ -145,19 +148,36 @@ const FEATURES = [
 ];
 
 const byKey = (role) => ROLES.find((r) => r.key === role) || null;
+// مميزات دور: الوكيل = (المالك ∪ العميل) + الخاصة به. كل ميزة معاها via (مين أصلها)
+// وown:true للميزة الخاصة بالوكيل — فالفرق بين الاتحاد والخاص ظاهر للشاشة والتيست.
+function featsOf(role) {
+  if (role === 'agent') {
+    const out = []; const seen = new Set();
+    for (const src of AGENT_UNION) {
+      for (const f of FEATURES.filter((x) => x.role === src)) {
+        if (seen.has(f.slug)) continue; seen.add(f.slug);
+        const { role: _x, ...rest } = f; out.push(Object.assign(rest, { via: src, own: false }));
+      }
+    }
+    for (const f of FEATURES.filter((x) => x.role === 'agent')) {
+      if (seen.has(f.slug)) continue; seen.add(f.slug);
+      const { role: _x, ...rest } = f; out.push(Object.assign(rest, { via: 'agent', own: true }));
+    }
+    return out;
+  }
+  return FEATURES.filter((f) => f.role === role).map(({ role: _x, ...f }) => Object.assign(f, { via: role }));
+}
 function list(role) {
   const r = byKey(role); if (!r) return null;
-  return { role: r, features: FEATURES.filter((f) => f.role === role).map(({ role: _x, ...f }) => f) };
+  return { role: r, features: featsOf(role) };
 }
 function get(role, slug) {
   const r = byKey(role); if (!r) return null;
-  const f = FEATURES.find((x) => x.role === role && x.slug === slug); if (!f) return null;
-  const sibs = FEATURES.filter((x) => x.role === role);
-  const i = sibs.indexOf(f);
-  const { role: _x, ...rest } = f;
-  return { role: r, feature: rest, prev: i > 0 ? { slug: sibs[i - 1].slug, title: sibs[i - 1].title } : null, next: i < sibs.length - 1 ? { slug: sibs[i + 1].slug, title: sibs[i + 1].title } : null };
+  const sibs = featsOf(role);
+  const i = sibs.findIndex((x) => x.slug === slug); if (i < 0) return null;
+  return { role: r, feature: sibs[i], prev: i > 0 ? { slug: sibs[i - 1].slug, title: sibs[i - 1].title } : null, next: i < sibs.length - 1 ? { slug: sibs[i + 1].slug, title: sibs[i + 1].title } : null };
 }
-function roles() { return ROLES.map((r) => ({ key: r.key, label: r.label, blurb: r.blurb, count: FEATURES.filter((f) => f.role === r.key).length })); }
+function roles() { return ROLES.map((r) => ({ key: r.key, label: r.label, blurb: r.blurb, count: featsOf(r.key).length, own_count: r.key === 'agent' ? FEATURES.filter((f) => f.role === 'agent').length : null })); }
 
 async function route({ req, res, url, p, method, u, send, bad }) {
   if (p[0] !== 'featurecat') return false;
@@ -174,4 +194,4 @@ async function route({ req, res, url, p, method, u, send, bad }) {
   return false;
 }
 
-module.exports = { route, ROLES, FEATURES, roles, list, get };
+module.exports = { route, ROLES, FEATURES, AGENT_UNION, featsOf, roles, list, get };

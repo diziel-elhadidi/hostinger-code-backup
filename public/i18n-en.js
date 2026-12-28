@@ -19388,5 +19388,9 @@ window.I18N_EN={
   "صفحة لكل ميزة داخل صفحة كل مستخدم: اختار الدور، وبعدها الميزة.":"One page per feature inside every user type: pick the role, then the feature.",
   "ميزة":"features",
   "افتح الشاشة":"Open the screen",
-  "كل مميزات {v1}":"All {v1} features"
+  "كل مميزات {v1}":"All {v1} features",
+  "خاصة بالوكيل":"Agent-only",
+  "من المالك/المورد":"From owner/supplier",
+  "من العميل":"From client",
+  "كل مميزات المالك والعميل معاك، وكمان أدواتك كوسيط: استقطاب وربط ومتابعة وعمولة.":"Every owner and client feature is yours too, plus your broker tools: recruiting, linking, follow-up and commission."
 };

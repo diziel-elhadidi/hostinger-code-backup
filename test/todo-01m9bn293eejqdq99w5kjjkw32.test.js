@@ -32,8 +32,12 @@ const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + 
   ok(roles.length >= 5, '١) الأدوار موجودة (٥ على الأقل)', roles.length);
   ok(roles.every((r) => r.key && r.label && r.blurb), '١) كل دور له مفتاح واسم ووصف', 'fields');
   ok(roles.every((r) => Number(r.count) > 0), '١) وكل دور ليه ميزات فعلية', JSON.stringify(roles.map((r) => [r.key, r.count])));
+  // ٢٨ ديسمبر (قاعدة محمد عبر main): الوكيل = (المالك ∪ العميل) + الخاصة به — فمجموع الأدوار
+  // مش عدد المميزات الكلي: مميزات المالك والعميل بتتحسب مرتين (لأصحابها وللوكيل).
+  const ownTotal = F.FEATURES.length;
+  const union = F.FEATURES.filter((f) => f.role === 'supplier' || f.role === 'client').length;
   const sum = roles.reduce((a, r) => a + Number(r.count), 0);
-  ok(sum === F.FEATURES.length, '١) مجموع مميزات الأدوار = عدد المميزات الكلي', sum + ' vs ' + F.FEATURES.length);
+  ok(sum === ownTotal + union, '١) مجموع الأدوار = الكتالوج + اتحاد (المالك ∪ العميل) للوكيل', sum + ' vs ' + (ownTotal + union));
 
   // ٢) صفحة كل دور: مميزاته بس، وكل ميزة كاملة الحقول
   for (const r of roles) {
@@ -54,6 +58,22 @@ const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + 
   ok(cli.includes('request-trip'), '٣) العميل عنده «طلب نقل»', cli.join(','));
   ok(!cli.includes('truck-docs'), '٣) ومش عنده «تسجيل الشاحنة» (دي للمالك)', 'client');
   ok(!sup.includes('request-trip'), '٣) والمالك مش عنده «طلب نقل» (دي للعميل)', 'supplier');
+
+  // ٣-ب) قاعدة محمد: الوكيل = (المالك ∪ العميل) + الخاصة به — والفحص على الـAPI مش على الكود
+  const agt = (await H.call('GET', '/api/featurecat/agent', { cookie: ck })).json;
+  const agtSlugs = (agt.features || []).map((f) => f.slug);
+  ok(agtSlugs.length === cli.length + sup.length + F.FEATURES.filter((f) => f.role === 'agent').length, '٣-ب) عدد مميزات الوكيل = عميل + مالك + الخاصة به', agtSlugs.length + ' vs ' + (cli.length + sup.length + 3));
+  ok(cli.every((s2) => agtSlugs.includes(s2)), '٣-ب) كل ميزة للعميل موجودة للوكيل', cli.filter((s2) => !agtSlugs.includes(s2)).join(','));
+  ok(sup.every((s2) => agtSlugs.includes(s2)), '٣-ب) وكل ميزة للمالك موجودة للوكيل', sup.filter((s2) => !agtSlugs.includes(s2)).join(','));
+  const viaOf = (sl) => ((agt.features || []).find((f) => f.slug === sl) || {}).via;
+  ok(cli.every((s2) => viaOf(s2) === 'client') && sup.every((s2) => viaOf(s2) === 'supplier'), '٣-ب) وكل ميزة معلّمة بأصلها (عميل/مالك)', JSON.stringify(agt.features.map((f) => [f.slug, f.via]).slice(0, 3)));
+  const agtOwn = (agt.features || []).filter((f) => f.own);
+  ok(agtOwn.length === F.FEATURES.filter((f) => f.role === 'agent').length, '٣-ب) والميزات الخاصة بالوكيل معلّمة own:true', agtOwn.length);
+  ok(agtOwn.every((f) => f.via === 'agent'), '٣-ب) وأصلها «الوكيل» مش عميل ولا مالك', JSON.stringify(agtOwn.map((f) => f.via)));
+  const inherited = await H.call('GET', '/api/featurecat/agent/truck-docs', { cookie: ck });
+  ok(inherited.status === 200 && inherited.json.feature.via === 'supplier', '٣-ب) صفحة ميزة موروثة للوكيل بتفتح ومعاها أصلها', inherited.status + ' ' + JSON.stringify(inherited.json && inherited.json.feature && inherited.json.feature.via));
+  const ownPage = await H.call('GET', '/api/featurecat/agent/commission', { cookie: ck });
+  ok(ownPage.status === 200 && ownPage.json.feature.own === true, '٣-ب) وصفحة ميزة خاصة بالوكيل معلّمة own', ownPage.status);
 
   // ٤) صفحة ميزة واحدة + السابق/التالي
   const r1 = await H.call('GET', '/api/featurecat/client/request-trip', { cookie: ck });
@@ -90,6 +110,7 @@ const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + 
   ok(APP.indexOf("api('featurecat/' + encodeURIComponent(role))") > -1, '٧) بنيوي: وصفحة الدور كمان', 'app.js');
   ok(APP.indexOf("'#/featurepages/' + encodeURIComponent(role) + '/' + encodeURIComponent(f.slug)") > -1, '٧) بنيوي: وكل ميزة ليها رابطها #/featurepages/<role>/<slug>', 'app.js');
   ok(APP.indexOf("k === 'featurepages') await pageFeaturePages(") > -1, '٧) بنيوي: الراوتر بيوصل للصفحة', 'app.js');
+  ok(APP.indexOf('function fcatVia(') > -1 && APP.indexOf("'خاصة بالوكيل'") > -1, '٧) بنيوي: شارة أصل الميزة (خاصة بالوكيل / من المالك / من العميل) على الصفحة', 'app.js');
   ok(APP.indexOf("NAV.push(['featurepages'") > -1 && APP.indexOf("['التسويق', ['features', 'featurepages']]") > -1, '٧) بنيوي: الشاشة في القايمة تحت التسويق', 'nav');
 
   console.log((fails ? 'FAILED ' : 'OK ') + (checks - fails) + '/' + checks);
