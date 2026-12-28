@@ -123,6 +123,8 @@
 
 - **CUSTODY-PAYER** (قرار محمد ٢٨ ديسمبر — رسالة 282502810): قيمة العهدة تظهر للعميل **بس** لما يكون هو اللي دافعها؛ غير كده المرحلة متظهرش خالص. الدافع مش عمود جديد: العهدة سجلات في جدول `custody` بـ`side`، و`compute.js:282` بيجمع `c_custody` من كل سجل `side <> 'المورد فقط'` ⇒ `c_custody > 0` = العميل دافع. الحجب على السيرفر في `portal.js` (`custodyView`) — الرقم مش بيتبعت أصلاً لو العميل مش دافع، والـpayload بقى فيه `custody_payer`. المورد والمالك زي ما كانوا (شرط `perms.accounts`). تست `test/12-custody-payer-client.test.js`: **11/11 على الفرع · 0/11 على `21fcb1c5`** (الكميت `cca35dd`). لسه فاضل في التطبيق: شاشة العميل تقرا `custody_payer` وتخفي المرحلة لما تكون `null`.
 
+- **DRV-WEIGHT-PENDING** (قرار محمد ٢٨ ديسمبر — قرار «ب»): الوزن اللي يكتبه السواق يتسجل على `weigh_tickets` بأربعة أعمدة مستقلة (`drv_weight` كيلوجرام · `drv_weight_at` · `drv_weight_by` · `drv_weight_state` = `pending|confirmed|rejected`)، ومش في `payload_json`. **الوزن المعتمد = مجموع `weigh_parts`**، فقبل تأكيد التشغيل مفيش صف جزء أصلاً ⇒ `totals()` و`weight_diff` مايتغيّروش. التأكيد (`weigh.decideDriverWeight`، أدوار التشغيل بس) بيحوّل وزن السواق لصف جزء `mode='driver_confirmed'` فالأرقام تتغيّر من نفس مسار تذكرة الميزان. الراوترات: `POST /api/driver/ops/:code/weigh/weight` (السواق) · `POST /api/stage-events/driver-weight` (التشغيل — `driver-stage-events.js`). تست `test/14-drv-weight-pending.test.js`: **29/29 على الفرع · 11/18 على `21fcb1c5`** (الدالتين مش موجودين هناك أصلاً، والفشل هو اللي بيهم).
+
 ## إعادة القياس
 
 ```bash
