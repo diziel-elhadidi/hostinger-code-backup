@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:55:23.929Z",
+ "generated_at": "2026-12-28T16:57:05.433Z",
  "files": 81,
- "distinct_arabic_strings": 13662,
- "complete": 12063,
- "split": 1599,
+ "distinct_arabic_strings": 13661,
+ "complete": 12086,
+ "split": 1575,
  "by_kind": {
   "lead_punct": 380,
-  "trail_space": 1155,
+  "trail_space": 1131,
   "trail_punct": 64
  },
  "entries": [
@@ -1368,18 +1368,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 3985,
-   "kind": "trail_space",
-   "text": "تعذّر تحميل الفلاتر: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 3990,
-   "kind": "trail_space",
-   "text": "فُتح الفلتر: "
-  },
-  {
-   "file": "public/app.js",
    "line": 3991,
    "kind": "lead_punct",
    "text": " — من "
@@ -1494,12 +1482,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 4269,
-   "kind": "trail_space",
-   "text": "تحويل إلى عميل — "
-  },
-  {
-   "file": "public/app.js",
    "line": 4270,
    "kind": "lead_punct",
    "text": "+ عرض سعر"
@@ -1602,12 +1584,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 4526,
-   "kind": "trail_space",
-   "text": "تسجيل تواصل — "
-  },
-  {
-   "file": "public/app.js",
    "line": 4553,
    "kind": "lead_punct",
    "text": "+ طلب جديد"
@@ -1674,12 +1650,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 4627,
-   "kind": "trail_space",
-   "text": "تواصل بخصوص الطلب "
-  },
-  {
-   "file": "public/app.js",
    "line": 4653,
    "kind": "trail_space",
    "text": "تنبيه: "
@@ -1695,12 +1665,6 @@
    "line": 4696,
    "kind": "trail_space",
    "text": "تفصيل الرقم — "
-  },
-  {
-   "file": "public/app.js",
-   "line": 4709,
-   "kind": "trail_space",
-   "text": "مشاكل الرحلات — "
   },
   {
    "file": "public/app.js",
@@ -1809,12 +1773,6 @@
    "line": 4981,
    "kind": "trail_space",
    "text": " · مفتوحة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 4981,
-   "kind": "trail_space",
-   "text": " · فوق الهدف: "
   },
   {
    "file": "public/app.js",
@@ -2088,12 +2046,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 5626,
-   "kind": "trail_space",
-   "text": "تم رفع "
-  },
-  {
-   "file": "public/app.js",
    "line": 5642,
    "kind": "trail_space",
    "text": "مسجّل حضور من "
@@ -2166,12 +2118,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 5714,
-   "kind": "trail_space",
-   "text": "بند: "
-  },
-  {
-   "file": "public/app.js",
    "line": 5718,
    "kind": "trail_space",
    "text": "النوع "
@@ -2193,18 +2139,6 @@
    "line": 5737,
    "kind": "trail_space",
    "text": "إثباتات "
-  },
-  {
-   "file": "public/app.js",
-   "line": 5767,
-   "kind": "trail_space",
-   "text": "توليد المفتاح في المتصفح فشل: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 5770,
-   "kind": "trail_space",
-   "text": "تصدير المفتاح فشل: "
   },
   {
    "file": "public/app.js",
@@ -2241,12 +2175,6 @@
    "line": 5788,
    "kind": "lead_punct",
    "text": "). احفظ نسختين منه على الأقل في مكانين تثق بهما — بدونهما لا يمكن استرجاع أي نسخة ليلية أُنشئت بهذا المفتاح."
-  },
-  {
-   "file": "public/app.js",
-   "line": 5792,
-   "kind": "trail_space",
-   "text": "التنزيل فشل: "
   },
   {
    "file": "public/app.js",
@@ -2289,12 +2217,6 @@
    "line": 5956,
    "kind": "lead_punct",
    "text": " (اختياري)"
-  },
-  {
-   "file": "public/app.js",
-   "line": 5956,
-   "kind": "trail_space",
-   "text": " • آخر دخول "
   },
   {
    "file": "public/app.js",
@@ -2430,18 +2352,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 6089,
-   "kind": "trail_space",
-   "text": "قراءة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6093,
-   "kind": "trail_space",
-   "text": " · العدد "
-  },
-  {
-   "file": "public/app.js",
    "line": 6097,
    "kind": "trail_space",
    "text": " بند · "
@@ -2454,12 +2364,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 6114,
-   "kind": "trail_space",
-   "text": "القرار المرجعي (إجباري): "
-  },
-  {
-   "file": "public/app.js",
    "line": 6120,
    "kind": "trail_space",
    "text": "فك/ضبط تجميد: "
@@ -2469,12 +2373,6 @@
    "line": 6120,
    "kind": "trail_space",
    "text": "تجميد الخطة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6142,
-   "kind": "trail_space",
-   "text": "تسمية مرحلة في: "
   },
   {
    "file": "public/app.js",
@@ -2694,12 +2592,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 6453,
-   "kind": "trail_space",
-   "text": "رصيد الإجازات السنوية "
-  },
-  {
-   "file": "public/app.js",
    "line": 6454,
    "kind": "lead_punct",
    "text": "+ تسجيل إجازة للموظف"
@@ -2767,12 +2659,6 @@
   {
    "file": "public/app.js",
    "line": 6487,
-   "kind": "trail_space",
-   "text": "تم تسجيل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6487,
    "kind": "lead_punct",
    "text": "+ إضافة"
   },
@@ -2823,12 +2709,6 @@
    "line": 6533,
    "kind": "trail_space",
    "text": "بدأ التسجيل أو وقف في خطوة ومكملش خلال المدة دي. الصفوف دي لسه ظاهرة في القوايم الأساسية لحد ما نربط الإخفاء. الإجمالي: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6547,
-   "kind": "trail_space",
-   "text": "صورة وجه مرجعية للسائق "
   },
   {
    "file": "public/app.js",
@@ -2892,12 +2772,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 6746,
-   "kind": "trail_space",
-   "text": "معامل: "
-  },
-  {
-   "file": "public/app.js",
    "line": 6786,
    "kind": "trail_space",
    "text": "المفتاح الحالي: "
@@ -2922,12 +2796,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 6807,
-   "kind": "trail_space",
-   "text": "التدوير فشل: "
-  },
-  {
-   "file": "public/app.js",
    "line": 6891,
    "kind": "trail_space",
    "text": "تم: "
@@ -2943,12 +2811,6 @@
    "line": 6897,
    "kind": "trail_space",
    "text": " · صفوف هتتمسح: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 6897,
-   "kind": "trail_space",
-   "text": " · صفوف مرجعية بتفضل: "
   },
   {
    "file": "public/app.js",
@@ -2997,12 +2859,6 @@
    "line": 7024,
    "kind": "lead_punct",
    "text": " (باقي ${st.missing} للمرة الجاية)"
-  },
-  {
-   "file": "public/app.js",
-   "line": 7059,
-   "kind": "trail_space",
-   "text": "فشل تحميل الحملات: "
   },
   {
    "file": "public/app.js",
