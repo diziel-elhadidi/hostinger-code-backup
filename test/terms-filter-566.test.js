@@ -42,7 +42,7 @@ const src = fs.readFileSync(path.join(__dirname, '..', 'bol.js'), 'utf8');
 ok('bol.js prints the stored text without the cap filter', /_wtPrinted/.test(src) && !/stripBrokerCap/.test(src.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')));
 const dsrc = fs.readFileSync(path.join(__dirname, '..', 'docsen.js'), 'utf8');
 ok('docsen.js prints the stored English text without the filter', !/stripBrokerCap/.test(dsrc.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')));
-ok('liability box still printed without the cap', /class="cap"/.test(src) && /وسيط نقل بري/.test(src) && !/عمولة الوساطة/.test(src.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')));   // 2026-12-22 — قرار محمد 222136154: الصفة بقت «وسيط نقل بري» بدل «وكيل بالعمولة»   // 2026-12-22: الصندوق في bol.js اسمه class="cap" — الحارس على الماركب الحقيقي + نص الوسيط وحد التعويض
+ok('liability box still printed without the cap', /class="cap"/.test(src) && /وسيط في الشحن مرخص له/.test(src) && !/عمولة الوساطة/.test(src.split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')));   // 2026-12-22 — قرار محمد 222136154: الصفة بقت «وسيط نقل بري» بدل «وكيل بالعمولة»   // 2026-12-22: الصندوق في bol.js اسمه class="cap" — الحارس على الماركب الحقيقي + نص الوسيط وحد التعويض
 
 console.log('\n566 terms filter: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

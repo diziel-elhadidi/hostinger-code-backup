@@ -55,7 +55,7 @@ if (wtIdx >= 0) scanText('meta.js', wtIdx + 1, wtLine, 'waybill_terms');
 // بيتفحص بصيغ السقف، مش سطور البوليصة بس.
 for (const f of ['public/i18n-en.js', 'i18n/catalog.json']) {
   R(f).split('\n').forEach((l, i) => {
-    if (l.includes('ديزل وسيط شحن بين الشاحن')) scanText(f, i + 1, l, 'نص البوليصة في الترجمة');
+    if (l.includes('ديزل وسيط في الشحن مرخص له')) scanText(f, i + 1, l, 'نص البوليصة في الترجمة');
     else { scanLine(f, i + 1, l, AR_CAP, 'صيغة سقف في الترجمة (أي مدخل)'); scanLine(f, i + 1, l, EN_CAP_STRICT, 'صيغة سقف في الترجمة (أي مدخل)'); }
   });
 }
@@ -85,7 +85,7 @@ if (!GATE) {
   ok('meta.js waybill_terms: ٦ نقاط مرقّمة', (wtLine.match(/[٠-٩]+\./g) || []).length === 6);
   ok('meta.js waybill_terms: النقطة ٣ بترجع للقانون', wtLine.includes('وتتحدد مسؤوليتها وفقًا للقانون'));
   const cat = JSON.parse(R('i18n/catalog.json')).entries;
-  const wtKeys = Object.keys(cat).filter((k) => String(cat[k].ar || '').includes('ديزل وسيط شحن بين الشاحن'));
+  const wtKeys = Object.keys(cat).filter((k) => String(cat[k].ar || '').includes('ديزل وسيط في الشحن مرخص له'));
   ok('catalog: نسخ نص البوليصة ' + wtKeys.join(','), wtKeys.length >= 1);
   ok('catalog ui.1597: ٦ نقاط', ((cat['ui.1597'] || {}).ar || '').match(/[٠-٩]+\./g || []).length === 6);
   ok('terms.html: النقطة ٣ بترجع للقانون', terms.join('\n').includes('وفقًا للقانون'));

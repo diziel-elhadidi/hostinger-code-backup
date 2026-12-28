@@ -22,8 +22,8 @@ const ROOT = path.join(__dirname, '..');
 const rd = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 // النص المعتمد — ممنوع يتغير من غير أمر جديد
-const AR = 'ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط نقل، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms.';
-const EN = "Diziel (Spider Network Transport) is a freight broker and contracts in its own name for the customer's account. Diziel is not a carrier and does not own the carrying vehicle. Carriage is performed by the operator named on the waybill, who is responsible for the goods from collection to delivery. Full terms at diziel.com/terms.";
+const AR = 'ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط في الشحن مرخص له من جهاز تنظيم النقل البري، وتتعاقد باسمها لحساب العميل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms.';
+const EN = "Diziel (Spider Network Transport) is a licensed freight broker licensed by the Land Transport Regulatory Authority and contracts in its own name for the customer's account. Diziel is not a carrier and does not own the carrying vehicle. Carriage is performed by the operator named on the waybill, who is responsible for the goods from collection to delivery. Full terms at diziel.com/terms.";
 const esc = (t) => Array.from(t).map((c) => (c.codePointAt(0) > 126 ? '\\u' + c.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : c)).join('');
 
 // ---------- ١) مصدر الـlayout (الـbundle) ----------
