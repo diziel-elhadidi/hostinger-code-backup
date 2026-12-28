@@ -35,6 +35,7 @@ assert.strictEqual(r.o.vat_base_amt, 63345.00, 'مفتوح: الوعاء = ٦١�
 assert.strictEqual(Number(r.inv.total), 73713.30, 'مفتوح: الإجمالي ٧٣٧١٣٫٣٠ (٦٤٨٤٥ + ٨٨٦٨٫٣٠) — الفعلي ' + r.inv.total);
 assert.strictEqual(Math.abs(Number(r.o.cinv) - Number(r.inv.total)) < 0.01, true, 'مفتوح: cinv = الفاتورة');
 assert.strictEqual(r.lines.some((l) => /تأمين/.test(String(l.description))), false, 'مفتوح: التأمين مدفون مش سطر مستقل');
-assert.strictEqual(r.lines[0].line_total, 63000, 'مفتوح: قيمة النقل = ٦١٥٠٠ + ١٥٠٠ (مدفون) = ٦٣٠٠٠ — الفعلي ' + r.lines[0].line_total);
+assert.strictEqual(r.lines[0].line_total, 64845, 'مفتوح: سطر النقل = ٦١٥٠٠ + ١٥٠٠ (مدفون) + إداري ١٨٤٥ = ٦٤٨٤٥ — الفعلي ' + r.lines[0].line_total);
+assert.strictEqual(r.lines.some((l) => /رسوم إدارية/.test(String(l.description))), false, 'مفيش سطر «رسوم إدارية» على المستند — الإداري متلمّ جوّه سطر النقل');
 console.log('UJ-INSURANCE-SWITCH PASS ' + JSON.stringify({ off: { total: Number(run('OFF2', false).inv.total) }, on: { total: Number(run('ON2', true).inv.total) } }));
 H.done();

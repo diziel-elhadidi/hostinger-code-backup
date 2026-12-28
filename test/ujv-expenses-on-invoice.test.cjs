@@ -31,8 +31,9 @@ assert.strictEqual(String(expLine[0].description).indexOf('في انتظار ت�
 assert.strictEqual(Number(a.inv.subtotal), 65345.00, 'قبل الضريبة زاد ٢٠٠٠ = ٦٥٣٤٥ — الفعلي ' + a.inv.subtotal);
 assert.strictEqual(Number(a.inv.vat_amount), 9148.30, 'الضريبة ١٤٪ على ٦٥٣٤٥ = ٩١٤٨٫٣٠ (المصروف جوّه الوعاء) — الفعلي ' + a.inv.vat_amount);
 assert.strictEqual(Number(a.inv.total), 74493.30, 'الإجمالي زاد بمقدار المصروف + ضريبته — الفعلي ' + a.inv.total);
-const adminA = a.lines.filter((l) => /رسوم إدارية/.test(String(l.description)));
-assert.strictEqual(Number(adminA[0].line_total), 1845.00, 'الإداري ماتغيّرش بالمصروف = ١٨٤٥ — الفعلي ' + adminA[0].line_total);
+assert.strictEqual(a.lines.some((l) => /رسوم إدارية/.test(String(l.description))), false, 'مفيش سطر «رسوم إدارية» على المستند (٢٨٢٥٠٣٥٦٦) — الإداري جوّه سطر النقل');
+const _lsum = Math.round(a.lines.reduce((s2, l) => s2 + Number(l.line_total), 0) * 100) / 100;
+assert.strictEqual(_lsum, Number(a.inv.subtotal), 'مجموع سطور المستند = قبل الضريبة بالقرش — ' + _lsum + ' مقابل ' + a.inv.subtotal);
 assert.strictEqual(Number(a.o.cp_admin), 1845.00, 'الإداري في الحساب ماتغيّرش — الفعلي ' + a.o.cp_admin);
 assert.strictEqual(Number(a.o.cinv), Number(a.inv.total), 'cinv = الفاتورة بعد المصروف — ' + a.o.cinv + ' / ' + a.inv.total);
 // ٣) مصروف على الشركة: مفيش سطر ومفيش تغيير في الفاتورة

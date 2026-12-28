@@ -11,6 +11,13 @@
 //   ٤) الحساب على النقلة بيستخدم نسبتها هي (API + الدالة)، ومش نسبة النقلة التانية.
 //   ٥) نسبة الوكيل الافتراضية ٢٪ من الإعداد.
 //
+// ---------------------------------------------------------------------------
+// ٢٨ ديسمبر ٢٠٢٦ (أمر main — SPLIT-SINGLE-SOURCE · فرع instinct/split-single-source-1228 · 44fcfbb):
+//   /api/trip-split مابياخدش ?base= من الكويري خلاص — المدخلات من النقلة المحسوبة (tripsplit.splitOf)،
+//   رقم واحد لكل نقلة. عشان كده النقلتين هنا بقى ليهم سعر (١٠٬٠٠٠) والفحصين بتوع الـAPI بيقيسوا
+//   من النقلة نفسها. مصدر القرار: أمر main ٢٨ ديسمبر ٢٠٢٦، ومحمد: «رقم واحد، دالة واحدة».
+// ---------------------------------------------------------------------------
+//
 //   node test/trip-rates-per-trip.test.js
 // ============================================================================
 const path = require('node:path');
@@ -22,8 +29,10 @@ const PL = require(path.join(ROOT, 'pricelayer'));
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 
 (async () => {
-  H.ins('operations', { code: 'OP-R1', status: 'جاري التنفيذ' });
-  H.ins('operations', { code: 'OP-R2', status: 'جاري التنفيذ' });
+  // SPLIT-SINGLE-SOURCE (٢٨ ديسمبر ٢٠٢٦): /api/trip-split بقى بياخد المدخلات من النقلة المحسوبة،
+  // مش من ?base= في الكويري. النقلتين ليهم سعر (١٠٬٠٠٠) عشان الـAPI يحسب من النقلة زي compute.
+  H.ins('operations', { code: 'OP-R1', status: 'جاري التنفيذ', c_rate: 10000, s_rate: 8000, calc: 'للنقلة' });
+  H.ins('operations', { code: 'OP-R2', status: 'جاري التنفيذ', c_rate: 10000, s_rate: 8000, calc: 'للنقلة' });
   const own = H.user('own1', 'admin');
   try { H.ins('owner_accounts', { username: 'own1' }); } catch (e) { }
   const ck = H.sess(own);
@@ -32,7 +41,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   // ---------- ٥) الافتراضي من الإعداد ----------
   const base = TS.resolve('OP-R2');
   ok(base.source === 'settings' && base.pct.agent_commission_pct === 0.02, 'الافتراضي: نسبة الوكيل ٢٪ من الإعداد', base.pct);
-  ok(base.pct.admin_fee_pct === 0.03 && base.pct.diesel_margin_pct === 0.20, 'الافتراضي: إداري ٣٪ وعمولة ديزل ٢٠٪', base.pct);
+  ok(base.pct.admin_fee_pct === 0.03 && base.pct.diesel_margin_pct === 0.07, 'الافتراضي: إداري ٣٪ وعمولة ديزل ٧٪ (قرار 282224113)', base.pct);
 
   // ---------- ٢) التعديل بعد الإنشاء: سبب إجباري ----------
   let noReason = null;
@@ -46,13 +55,13 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   ok(r1.source === 'trip' && r1.pct.agent_commission_pct === 0.05 && r1.pct.diesel_margin_pct === 0.08 && r1.pct.admin_fee_pct === 0.03,
     'النقلة بتقرا نسبها هي والباقي من الإعداد', r1.pct);
   const c1 = TS.calc(10000, r1.pct, 0);
-  ok(c1 && r2(c1.agent_commission) === 500 && r2(c1.diesel_margin) === 800 && r2(c1.admin_fee) === 300 && r2(c1.truck_take) === 9200,
-    'الحساب على النقلة بنسبها: وكيل ٥٠٠ · عمولة ٨٠٠ · إداري ٣٠٠ (فوق السعر) · عربية ٩٢٠٠', c1 && { agent: c1.agent_commission, comm: c1.diesel_margin, admin: c1.admin_fee, truck: c1.truck_take });
+  ok(c1 && r2(c1.agent_commission) === 500 && r2(c1.diesel_margin) === 800 && r2(c1.admin_fee) === 300 && r2(c1.truck_take) === 9500,
+    'الحساب على النقلة بنسبها: وكيل ٥٠٠ · عمولة ٨٠٠ · إداري ٣٠٠ (فوق السعر) · عربية ٩٬٥٠٠ (١٠٬٣٠٠ − ٨٠٠)', c1 && { agent: c1.agent_commission, comm: c1.diesel_margin, admin: c1.admin_fee, truck: c1.truck_take });
 
   // ---------- ٤) النقلة التانية بنسب الإعداد ----------
   const r2v = TS.resolve('OP-R2');
   const c2 = TS.calc(10000, r2v.pct, 0);
-  ok(c2 && r2(c2.agent_commission) === 200 && r2(c2.diesel_margin) === 2000, 'النقلة التانية لسه على الافتراضي (وكيل ٢٠٠ · عمولة ٢٬٠٠٠)', c2 && { agent: c2.agent_commission, comm: c2.diesel_margin });
+  ok(c2 && r2(c2.agent_commission) === 200 && r2(c2.diesel_margin) === 700, 'النقلة التانية لسه على الافتراضي (وكيل ٢٠٠ · عمولة ٧٠٠)', c2 && { agent: c2.agent_commission, comm: c2.diesel_margin });
 
   // ---------- ٢) التدقيق: مين وامتى وقبل/بعد ----------
   TS.setOverride('OP-R1', { agent_commission_pct: 6, reason: 'تعديل بعد الإنشاء' }, su);
@@ -86,6 +95,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   TS.saveCfg({ diesel_margin_pct: 0.05, agent_commission_pct: 0.02 });
 
   // ---------- ٤) الـAPI بيرجّع ويحسب بنسبة النقلة ----------
+  // SPLIT-SINGLE-SOURCE: الأرقام من النقلة نفسها (نفس مسار compute)، و?base= مابيتحسبش خلاص.
   const g1 = await H.call('GET', '/api/trip-split/OP-R1?base=10000', { cookie: ck });
   ok(g1.status === 200 && g1.json && g1.json.source === 'trip' && r2(g1.json.calc.agent_commission) === 600, 'API: النقلة بترجّع حسابها بنسبتها (٦٠٠)', g1.json && g1.json.calc && g1.json.calc.agent_commission);
   const g2 = await H.call('GET', '/api/trip-split/OP-R2?base=10000', { cookie: ck });
