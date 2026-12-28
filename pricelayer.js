@@ -611,12 +611,15 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   {
     const _minPct = numSettingPct('min_diziel_pct', 0.08);
     const _minAmt = +(_minPct * P).toFixed(2);
-    if (dizel_take != null && dizel_take < _minAmt - 0.005) {
+    // ٢٨ ديسمبر ٢٠٢٦ (تصحيح القياس المستقل، main ٣:٣٠م): نصيب ديزل في المقارنة = **الباقي + الإداري**.
+    //   الإداري بيقبضه ديزل، فالمقارنة على الباقي لوحده كانت بتحذر غلط (١٠٠٠٠/٩٢٠٠ ⇒ ٦٪+٣٪=٩٪ ⇒ مفيش تحذير).
+    const _dizelShare = dizel_take == null ? null : +(dizel_take + (+admin || 0)).toFixed(2);
+    if (_dizelShare != null && _dizelShare < _minAmt - 0.005) {
       warnMinDiesel = {
         code: 'DIESEL_BELOW_MIN', operation: (_o.operation || null), price: P, min_pct: _minPct, min_amount: _minAmt,
-        dizel_take: dizel_take, shortfall: +(_minAmt - dizel_take).toFixed(2), by: (_o.by || _o.user || null),
-        message: 'نصيب ديزل ' + dizel_take + ' أقل من الحد الأدنى ' + _minPct * 100 + '% من ' + P + ' = ' + _minAmt + ' — الطلب بيكمل، والتحذير للمراجعة قبل الاتفاق',
-        message_en: 'Diesel share ' + dizel_take + ' is below the ' + _minPct * 100 + '% minimum (' + _minAmt + ') — continues with a warning'
+        dizel_take: _dizelShare, dizel_remainder: dizel_take, admin: +(+admin || 0).toFixed(2), shortfall: +(_minAmt - _dizelShare).toFixed(2), by: (_o.by || _o.user || null),
+        message: 'نصيب ديزل ' + _dizelShare + ' (الباقي ' + dizel_take + ' + الإداري ' + (+admin || 0) + ') أقل من الحد الأدنى ' + _minPct * 100 + '% من ' + P + ' = ' + _minAmt + ' — الطلب بيكمل، والتحذير للمراجعة قبل الاتفاق',
+        message_en: 'Diesel share ' + _dizelShare + ' (remainder ' + dizel_take + ' + admin ' + (+admin || 0) + ') is below the ' + _minPct * 100 + '% minimum (' + _minAmt + ') — continues with a warning'
       };
       try { require('./db').audit((_o.by || _o.user || 'system'), 'diesel_below_min', 'operations', String(_o.operation || ''), warnMinDiesel); } catch (e) {}
     }
