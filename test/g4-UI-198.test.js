@@ -16,7 +16,8 @@ if (cta) {
   ok(!/احسب السعر/.test(html), 'UI-198 · زرار الـCTA مش «احسب السعر» والأسعار مقفولة');
   ok(/عرض سعر/.test(html), 'UI-198 · الـCTA بيطلب عرض سعر بدل السعر الفوري');
 }
-// الوصف: لازم ما يوعدش بسعر استرشادي والأسعار مقفولة
-const descs = S.split('\n').filter((l) => /(description: '|const desc = `)[^`']*سعر استرشادي/.test(l));
-ok(descs.length === 0, 'UI-198 · مفيش وصف/JSON-LD بيوعد بسعر استرشادي والأسعار مقفولة', descs.map((l) => l.trim().slice(0, 90)));
+// الوصف والنصوص: أي وعد بسعر لازم يكون متحوّط بـpricesOn (مش وعد ثابت والأسعار مقفولة)
+const promiseLines = S.split('\n').map((l, i2) => [i2 + 1, l]).filter(([, l]) => /سعر استرشادي/.test(l) && /(description:|desc:|sx-lead|<h1)/.test(l) && !/if \(main\)|priceStr\(/.test(l));
+const unguarded = promiseLines.filter(([, l]) => !/pricesOn\(/.test(l)).map(([n, l]) => n + ': ' + l.trim().slice(0, 70));
+ok(unguarded.length === 0, 'UI-198 · كل نص بيوعد بسعر متحوّط بـpricesOn', unguarded);
 done('UI-198');

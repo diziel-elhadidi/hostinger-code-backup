@@ -2401,6 +2401,18 @@ async function route(ctx) {
         if (r2.need_pod) throw bad('ارفع إثبات التسليم الأول');
         return send(res, 200, r2), true;
       }
+      // TRACK-LINK-NO-REVOKE (٢٨ ديسمبر): العميل بيوقف مشاركة تتبع رحلته — رقم التتبع العام بيتقفل فعلاً
+      //   واللينك اللي اتبعت لأي حد بيرد ٤٠٤ من بعدها. قبل كده مفيش مسار إيقاف خالص.
+      //   POST /api/portal/shipments/<code>/track/stop
+      if (p[1] === 'shipments' && p[2] && p[3] === 'track' && p[4] === 'stop' && method === 'POST') {
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const PT = require('./pubtrack'); const no = PT.trackNoOf(o.code);
+        if (!no) throw bad('مفيش لينك تتبع متولّد على الرحلة دي');
+        const rv = PT.revoke(no, u.username || u.name || 'portal');
+        if (!rv.ok) throw bad(rv.error || 'تعذّر إيقاف اللينك');
+        try { require('./notify'); } catch (e) { }
+        return send(res, 200, { ok: true, track_no: no, stopped: true }), true;
+      }
       // العطلة بالساعات استرشادية: العميل يوافق على مبلغها أو يرفضه بسبب قبل ما تدخل حسابه وحساب المورد
       //   POST /api/portal/shipments/<code>/detention   { ok: true }  أو  { ok: false, note }
       if (p[1] === 'shipments' && p[2] && p[3] === 'detention' && kind === 'client') {
