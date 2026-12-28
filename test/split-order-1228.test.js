@@ -100,6 +100,29 @@ ok(r2(ci.client_account) === r2(r2(c.client_account) + 1500) && r2(co.client_acc
 const _saleSetting = (() => { try { return (D.getSettings() || {}).insurance_sale_enabled; } catch (e) { return undefined; } })();
 ok(!_saleSetting, '(٨) الإعداد اللي بيخلي ديزل تحسب التأمين إيرادها مقفول افتراضيًا', _saleSetting);
 
+// ---------------------------------------------------------------------------
+// ٩) التأمين مدخل مكتوب لكل نقلة (محمد 285328076): مفيش نسبة ولا معادلة بتحسبه، والشركة بتحدد الحالة
+// ---------------------------------------------------------------------------
+const PL = require(path.join(ROOT, 'pricelayer'));
+ok(PL.premiumOf({ ins_price: 1500 }) === 1500 && PL.premiumOf({}) === 0, '(٩) القسط بيتقرا من النقلة زي ما هو — مفيش حساب', { written: PL.premiumOf({ ins_price: 1500 }), none: PL.premiumOf({}) });
+// نفس النقلة بقسط مكتوب ١٥٠٠ ⇒ ١٥٠٠ بالظبط (لا ١٤٩٩ ولا محسوب)
+const withPremium = PL.splitPrice(61500, 'single', 49500, 1500, null, { operation: 'ORD-EXACT', insuranceToInsurer: true });
+ok(withPremium.insurance === 1500, '(٩) قسط مكتوب ١٬٥٠٠ ⇒ ١٬٥٠٠ بالظبط', withPremium.insurance);
+ok(r2(withPremium.invoice) === r2(61500 + withPremium.admin + 1500), '(٩) العميل بيدفع القسط المكتوب بالقرش', { invoice: withPremium.invoice, admin: withPremium.admin });
+// نقلة من غير قسط ⇒ صفر ومفيش تحذير
+const noPremium = PL.splitPrice(61500, 'single', 49500, 0, null, { operation: 'ORD-NOPREM', insuranceToInsurer: true });
+ok(noPremium.insurance === 0 && noPremium.insurance_bearer === null, '(٩) من غير قسط ⇒ صفر', { ins: noPremium.insurance, bearer: noPremium.insurance_bearer });
+ok(noPremium.warn == null, '(٩) من غير قسط مفيش تحذير', noPremium.warn);
+// تغيير اسم الشركة ⇒ الحالة بتتقلب والفرق = القسط بالظبط
+D.db.prepare("UPDATE operations SET ins_company=NULL WHERE code='ORD-INS'").run();
+D.bump();
+const noCompany = TS.linesFor('ORD-INS').calc;
+D.db.prepare("UPDATE operations SET ins_company='شركة تأمين المثال' WHERE code='ORD-INS'").run();
+D.bump();
+const withCompany = TS.linesFor('ORD-INS').calc;
+ok(noCompany.insurance_bearer === 'dizel' && withCompany.insurance_bearer === 'insurer', '(٩) اسم الشركة بيقلب الحالة', { without: noCompany.insurance_bearer, with: withCompany.insurance_bearer });
+ok(r2(r2(noCompany.diesel_net) - r2(withCompany.diesel_net)) === r2(withCompany.insurance), '(٩) فرق نصيب ديزل = القسط بالظبط', { dizel_without_company: noCompany.diesel_net, dizel_with_company: withCompany.diesel_net, premium: withCompany.insurance });
+
 console.log('\n' + pass + ' ✓ · ' + fail + ' ✗');
 fs.rmSync(DIR, { recursive: true, force: true });
 process.exit(fail ? 1 : 0);
