@@ -714,6 +714,23 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
     fgAddEmailBtn.style.display = (stage === 'fg-req' && fgNoEmail) ? '' : 'none';
     if (stage === 'addmail') setTimeout(() => emIn.focus(), 30); else if (stage === 'fg-code') setTimeout(() => cells2.focus(), 30); else if (stage && !stage.startsWith('fg-')) setTimeout(() => cells.focus(), 30);
   };
+// UI-144: دخول بكود على الإيميل — نفس مسار السيرفر الموجود auth/otp (مفيش مسار جديد ومفيش تخمين).
+//   الرسائل عامة من السيرفر (مش بيقول إن البريد مسجّل أو لأ)، والكود صالح ٥ دقايق.
+async function loginByEmailCode() {
+  const email = await askText('اكتب بريدك الإلكتروني المسجّل عندنا — هيوصلك كود من ٦ أرقام.', '', { ok: 'ابعت الكود' });
+  if (email === null) return;
+  const em = String(email || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast('اكتب بريدًا صحيحًا', true); return; }
+  try { await api('auth/otp/send', { method: 'POST', body: { email: em } }); }
+  catch (e) { toast(tr(e.message), true); return; }
+  const code = await askCode('اكتب الكود اللي وصلك على الإيميل (صالح ٥ دقايق)', 'دخول', async () => { await api('auth/otp/send', { method: 'POST', body: { email: em } }); });
+  if (code === null) return;
+  try {
+    await api('auth/otp/verify', { method: 'POST', body: { email: em, code: String(code || '').trim() } });
+    toast('تم الدخول');
+    await boot();
+  } catch (e) { toast(tr(e.message), true); }
+}
   const go = async () => { err.textContent = '';
     try {
       if (stage === 'fg-req') { const jr = await api('pwreset/request', { method: 'POST', body: { key: fgUser.value } }); if (jr && jr.no_email) { fgNoEmail = true; fgMsg.textContent = ''; err.textContent = tr(jr.support || 'هذا الحساب ليس له إيميل — تواصل مع الدعم'); draw(); return; } fgKey = fgUser.value.trim(); stage = 'fg-code'; otpSay(otpMsg, 'لو الحساب موجود، وصله كود من 6 أرقام على إيميله. الكود صالح لمدة 10 دقايق.'); resendLeft = 60; tick2(); cells2.clear(); draw(); return; }
@@ -740,6 +757,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
   mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('img', { class: 'dz-login-logo', src: '/img/dz-mark.png?v=20261206f', alt: 'Diziel', width: 92, height: 71 }), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
     credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, fgEmailPane, backRow, err, h('button', { class: 'btn purple', onclick: go }, 'متابعة'), fgLink, fgAddEmailBtn,
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
+    h('div', { style: 'text-align:center;margin-top:10px' }, h('button', { type: 'button', class: 'btn ghost sm', onclick: () => loginByEmailCode() }, 'الدخول بكود على الإيميل')),   // UI-144: دخول بكود
     SITE ? h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12px' }, 'الموظف يدخل من نفس الصفحة بنفس رقمه.') : null,
     h('div', { class: 'or' }, 'ليس لديك حساب بعد؟'),
     h('a', { class: 'btn ghost', href: '/quote.html' }, SITE ? 'اطلب رحلة — من غير حساب' : 'طلب سعر سريع'),
