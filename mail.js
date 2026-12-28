@@ -52,9 +52,31 @@ function validate(b, old) {
 const b64 = (s) => Buffer.from(String(s), 'utf8').toString('base64');
 const hdr = (s) => /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${b64(s)}?=`;
 const wrap = (s) => s.replace(/.{1,76}/g, '$&\r\n');
-function message(c, to, subject, text, html) {
+// ٢٨ ديسمبر ٢٠٢٦ (LEGAL-TPL-PDF): دعم مرفقات MIME multipart — الـPDF بيتبعت مرفق فعلي، مش لينك.
+function encName(name) { const n = String(name || 'file.pdf'); const ascii = n.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_'); return { ascii, rfc: "UTF-8''" + encodeURIComponent(n) }; }
+function message(c, to, subject, text, html, atts) {
   const bd = 'b' + crypto.randomBytes(12).toString('hex'); const dom = c.user.split('@')[1];
   const id = crypto.randomBytes(10).toString('hex') + '@' + dom;
+  const files = (Array.isArray(atts) ? atts : []).filter((a) => a && a.content);
+  const head = [`From: ${c.from_name ? hdr(c.from_name) + ' ' : ''}<${c.user}>`, `To: <${to}>`, `Subject: ${hdr(subject)}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${id}>`, 'MIME-Version: 1.0'];
+  if (files.length) {
+    const altBd = 'a' + crypto.randomBytes(12).toString('hex');
+    const parts = [
+      `--${bd}`, `Content-Type: multipart/alternative; boundary="${altBd}"`, '',
+      `--${altBd}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(text)),
+      `--${altBd}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(html)), `--${altBd}--`,
+    ];
+    for (const f of files) {
+      const nm = encName(f.filename);
+      const buf = Buffer.isBuffer(f.content) ? f.content : Buffer.from(String(f.content), 'utf8');
+      parts.push(`--${bd}`, `Content-Type: ${f.contentType || 'application/octet-stream'}; name="${nm.ascii}"`,
+        `Content-Disposition: attachment; filename="${nm.ascii}"; filename*=${nm.rfc}`,
+        'Content-Transfer-Encoding: base64', '', wrap(buf.toString('base64')));
+    }
+    parts.push(`--${bd}--`, '');
+    const rawMixed = head.concat([`Content-Type: multipart/mixed; boundary="${bd}"`, '', ...parts]).join('\r\n');
+    return { id, raw: rawMixed };
+  }
   const raw = [`From: ${c.from_name ? hdr(c.from_name) + ' ' : ''}<${c.user}>`, `To: <${to}>`, `Subject: ${hdr(subject)}`, `Date: ${new Date().toUTCString()}`, `Message-ID: <${id}>`, 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${bd}"`, '',
     `--${bd}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(text)),
     `--${bd}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', wrap(b64(html)), `--${bd}--`, ''].join('\r\n');
@@ -115,7 +137,7 @@ async function send(mails, cfg) {
     for (const m of list) {
       let stage = 'mail';
       try { await s.cmd(`MAIL FROM:<${c.user}>`, 250); stage = 'rcpt'; await s.cmd(`RCPT TO:<${m.to}>`, 25); await s.cmd('DATA', 354); stage = 'data';
-        const msg = message(c, m.to, m.subject, m.text, m.html);
+        const msg = message(c, m.to, m.subject, m.text, m.html, m.attachments);
         s.write(msg.raw.replace(/\r\n\./g, '\r\n..') + '\r\n.\r\n'); const resp = await s.cmd(null, 250); sent++; ids.push(msg.id); last = String(resp).split('\n').pop().trim();
       } catch (e) { err = err || e.message;
         //         رفض دائم للعنوان نفسه (5xx عند RCPT) = العنوان لا يستلم → يُوضع في الحظر تلقائيًا ٣٠ يومًا

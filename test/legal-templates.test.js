@@ -142,6 +142,49 @@ const get = async (code) => (await call('GET', ['legal-templates', code])).body;
   const rsv2 = await call('POST', ['legal-templates', 'AGR-C-v4', 'resolve'], { action: 'accept' });
   ok('٨) حل الانحراف بيشيل التحذير', rsv2.body && rsv2.body.ok === true && T.drift().every((x) => x.code !== 'AGR-C-v4'));
 
+  // ---------- ٩) PDF من السيرفر + الإرسال بموافقة ----------
+  // (المحوّل ممكن يكون موجود أو لأ — التيست بيقبل الحالتين وبيتأكد إن الفشل واضح مش صامت)
+  let pdf = null, pdfErr = null;
+  try { const r = await call('POST', ['legal-templates', 'AGR-C-v4', 'pdf'], {}); pdf = r.body; } catch (e) { pdfErr = e; }
+  if (pdf && pdf.ok) {
+    ok('٩) توليد PDF رجع ملف ونسخة وبصمة', !!pdf.file && Number(pdf.version) === T.currentVersion('AGR-C-v4') && /^[0-9a-f]{16}$/.test(pdf.sha), JSON.stringify(pdf));
+    ok('٩) PDF متسجل في السجل بالإصدار والبصمة', (await get('AGR-C-v4')).prints.some((x) => x.version === pdf.version && x.hash === pdf.sha && x.kind === 'pdf'));
+    // توليد تاني لنفس الإصدار ونفس المتغيرات = نفس الملف، مش ملف جديد ومش صف جديد
+    const pdf2 = (await call('POST', ['legal-templates', 'AGR-C-v4', 'pdf'], {})).body;
+    const pdfRows = (await get('AGR-C-v4')).prints.filter((x) => x.kind === 'pdf' && x.version === pdf.version);
+    ok('٩) نفس الإصدار ونفس المتغيرات بيرجع نفس الملف (reused)', pdf2 && pdf2.reused === true && pdf2.file === pdf.file && pdfRows.length === 1, JSON.stringify({ reused: pdf2 && pdf2.reused, same: pdf2 && pdf2.file === pdf.file, rows: pdfRows.length }));
+    const dl = await call('GET', ['legal-templates', 'AGR-C-v4', 'pdf', pdf.file]);
+    ok('٩) الملف بيتنزّل كـPDF', dl.statusCode === 200 && /application\/pdf/.test(dl.headers['Content-Type'] || ''), dl.statusCode + ' ' + (dl.headers['Content-Type'] || ''));
+  } else {
+    ok('٩) لو المحوّل مش موجود: 503 برسالة واضحة (مش فشل صامت)', !!pdfErr && pdfErr.status === 503 && /WKHTMLTOPDF|محرّك PDF/.test(String(pdfErr.message)), pdfErr && (pdfErr.status + ' ' + pdfErr.message));
+    ok('٩) ولا بيتسجل أي PDF وهمي', !(await get('AGR-C-v4')).prints.some((x) => x.kind === 'pdf'));
+  }
+  // الإرسال: مفيش موافقة = مرفوض
+  let sendNoApproval = 0;
+  try { await call('POST', ['legal-templates', 'AGR-C-v4', 'send'], { to: 'client@dz-client.com', version: T.currentVersion('AGR-C-v4') }); } catch (e) { sendNoApproval = e.status || 0; }
+  ok('٩) إرسال من غير موافقة = 400', sendNoApproval === 400, String(sendNoApproval));
+  let sendBadVer = 0;
+  try { await call('POST', ['legal-templates', 'AGR-C-v4', 'send'], { to: 'client@dz-client.com', version: 999, approved: true }); } catch (e) { sendBadVer = e.status || 0; }
+  ok('٩) إرسال بإصدار غير الحالي = 409', sendBadVer === 409, String(sendBadVer));
+  // إصدار جديد من غير PDF = ممنوع الإرسال
+  const cv = await get('AGR-C-v4');
+  await call('PUT', ['legal-templates', 'AGR-C-v4'], { body: String(cv.doc.body) + '\n\nسطر إصدار جديد\n', note: 'pdf test' });
+  await call('POST', ['legal-templates', 'AGR-C-v4', 'resolve'], { action: 'accept' });
+  let sendNoPdf = 0;
+  try { await call('POST', ['legal-templates', 'AGR-C-v4', 'send'], { to: 'client@dz-client.com', version: T.currentVersion('AGR-C-v4'), approved: true }); } catch (e) { sendNoPdf = e.status || 0; }
+  ok('٩) إرسال من غير PDF متولّد للإصدار = 409', sendNoPdf === 409, String(sendNoPdf));
+
+  // ---------- ١٠) تنظيف ملفات الإصدارات القديمة ----------
+  { const fsx = require('fs'), pathx = require('path');
+    const dir = pathx.join(D.DATA_DIR, 'pdf');
+    const old = pathx.join(dir, 'AGR-P-v1-v1-deadbeefdeadbeef.pdf');
+    fsx.mkdirSync(dir, { recursive: true }); fsx.writeFileSync(old, '%PDF-1.4 test');
+    D.db.prepare("INSERT INTO legal_tpl_prints(code,version,printed_by,printed_at,kind,ref,hash,vars) VALUES('AGR-P-v1',0,'t','2026-01-01T00:00:00.000Z','pdf','AGR-P-v1-v1-deadbeefdeadbeef.pdf','deadbeefdeadbeef','{}')").run();
+    const pr = T.purgePdfs(30);
+    ok('١٠) ملف إصدار قديم بيتشال بعد المدة', !fsx.existsSync(old), JSON.stringify(pr));
+    ok('١٠) الصف بيفضل في السجل بعد التنظيف', !!D.db.prepare("SELECT 1 FROM legal_tpl_prints WHERE ref='AGR-P-v1-v1-deadbeefdeadbeef.pdf'").get());
+    ok('١٠) مدة الاحتفاظ معلنة', pr.keep_days === 30 || pr.keep_days === 90, JSON.stringify(pr)); }
+
   console.log('\nlegal-templates: ' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.log('FAIL crash :: ' + (e && e.stack || e)); console.log('\nlegal-templates: ' + pass + ' passed, ' + (fail + 1) + ' failed'); process.exit(1); });

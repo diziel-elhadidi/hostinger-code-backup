@@ -20088,8 +20088,9 @@ async function pageLegalTemplates(main) {
     const verRows = (d.versions || []).map((v) => h('tr', { style: 'cursor:default' },
       h('td', { dir: 'ltr' }, 'v' + v.version), h('td', { dir: 'ltr' }, v.changed_by || ''), h('td', { dir: 'ltr' }, String(v.changed_at || '').slice(0, 16).replace('T', ' ')),
       h('td', { dir: 'ltr' }, '+' + (v.added || 0) + ' / -' + (v.removed || 0)), h('td', {}, v.note || '')));
+    const KIND_LABEL = { pdf: 'PDF', mail: 'إيميل', print: 'طباعة', bol: 'بوليصة' };
     const prRows = (d.prints || []).map((x) => h('tr', { style: 'cursor:default' },
-      h('td', { dir: 'ltr' }, 'v' + x.version), h('td', { dir: 'ltr' }, x.printed_by || ''), h('td', { dir: 'ltr' }, String(x.printed_at || '').slice(0, 16).replace('T', ' ')),
+      h('td', { dir: 'ltr' }, 'v' + x.version), h('td', {}, KIND_LABEL[x.kind] || x.kind || ''), h('td', { dir: 'ltr' }, x.printed_by || ''), h('td', { dir: 'ltr' }, String(x.printed_at || '').slice(0, 16).replace('T', ' ')),
       h('td', {}, x.ref || '—'), h('td', { dir: 'ltr' }, x.hash || '')));
     const varsCard = h('div', { class: 'card', style: 'padding:10px;margin-bottom:10px' },
       h('div', { class: 'muted', style: 'margin-bottom:6px' }, 'المتغيرات اللي بتتقرا من الإعدادات دلوقتي:'),
@@ -20097,6 +20098,29 @@ async function pageLegalTemplates(main) {
       (d.missing && d.missing.length) ? h('div', { class: 'err', style: 'margin-top:6px' }, 'متغيرات مش معروفة في القالب: ' + d.missing.join(' · ')) : null,
       (d.empty && d.empty.length) ? h('div', { class: 'err', style: 'margin-top:6px' }, 'متغيرات فاضية (هتطلع فراغ في المستند): ' + d.empty.map((k) => (d.var_labels || {})[k] || k).join(' · ')) : null);
     const btnSave = d.can_write ? h('button', { class: 'btn', onclick: save }, 'حفظ كإصدار جديد') : null;
+    // PDF من السيرفر (نفس القالب/الإصدار) + إرسال منفصل بموافقة صريحة لكل مستند.
+    const makePdf = async () => {
+      err.textContent = '';
+      try { const r = await api('legal-templates/' + encodeURIComponent(code) + '/pdf', { method: 'POST', body: {} }); toast('اتولد PDF لإصدار v' + r.version + ' (' + Math.round(r.bytes / 1024) + ' ك.ب)'); window.open('/api/legal-templates/' + encodeURIComponent(code) + '/pdf/' + encodeURIComponent(r.file), '_blank'); openDoc(code); }
+      catch (e) { err.textContent = tr(e.message); }
+    };
+    const sendDlg = () => {
+      const to = h('input', { placeholder: 'إيميل المستلم', dir: 'ltr', style: 'width:100%' });
+      const ok = h('input', { type: 'checkbox' });
+      const sendErr = h('div', { class: 'err' });
+      modal('ابعت «' + doc.title + '» — إصدار v' + doc.version, h('div', {},
+        h('p', { class: 'muted' }, 'الإرسال بيتطلب موافقة صريحة لكل مستند، وبيتبعت الـPDF المتولّد للإصدار الحالي بس. مفيش إرسال تلقائي.'),
+        h('div', { class: 'field' }, h('label', {}, 'المستلم'), to),
+        h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:8px' }, ok, 'أوافق على إرسال المستند ده بالإصدار v' + doc.version + ' للمستلم ده'),
+        sendErr), [
+        h('button', { class: 'btn', onclick: async () => {
+          sendErr.textContent = '';
+          if (!ok.checked) { sendErr.textContent = 'الموافقة مطلوبة'; return; }
+          try { const r = await api('legal-templates/' + encodeURIComponent(code) + '/send', { method: 'POST', body: { to: to.value.trim(), version: doc.version, approved: true } }); closeModal(); toast('اتبعت لإصدار v' + r.version + ' → ' + r.to); openDoc(code); }
+          catch (e) { sendErr.textContent = tr(e.message); }
+        } }, 'ابعت'),
+        h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'إلغاء')], 560);
+    };
     const drifted = (d.drift && d.drift.length) ? d.drift[0] : null;
     const resolve = async (action) => { err.textContent = ''; try { await api('legal-templates/' + encodeURIComponent(code) + '/resolve', { method: 'POST', body: { action: action } }); toast(action === 'import' ? 'اتستورد نص الملف كإصدار جديد' : 'اتثبت القالب كمرجع'); openDoc(code); } catch (e) { err.textContent = tr(e.message); } };
     const driftCard = drifted ? h('div', { class: 'card', style: 'padding:10px;margin-bottom:10px;border:1px solid #d9534f' },
@@ -20108,11 +20132,13 @@ async function pageLegalTemplates(main) {
     const editCard = h('div', { class: 'card', style: 'padding:10px;margin-bottom:10px' }, body, h('div', { style: 'margin-top:6px' }, note),
       h('div', { class: 'bar', style: 'margin-top:8px' }, btnSave,
         h('button', { class: 'btn ghost', onclick: () => window.open('/api/legal-templates/' + encodeURIComponent(code) + '/preview', '_blank') }, 'معاينة الصفحة'),
-        h('button', { class: 'btn ghost', onclick: () => window.open('/api/legal-templates/' + encodeURIComponent(code) + '/print', '_blank') }, 'طباعة / PDF (بتسجل الإصدار)'),
+        h('button', { class: 'btn ghost', onclick: () => window.open('/api/legal-templates/' + encodeURIComponent(code) + '/print', '_blank') }, 'طباعة (بتسجل الإصدار)'),
+        d.can_write ? h('button', { class: 'btn ghost', onclick: makePdf }, 'أنشئ PDF') : null,
+        d.can_write ? h('button', { class: 'btn ghost', onclick: sendDlg }, 'ابعت') : null,
         btnPub), err);
     const verTable = h('table', {}, h('thead', {}, h('tr', {}, ['الإصدار', 'مين', 'إمتى', 'التغيير', 'ملاحظة'].map((x) => h('th', {}, x)))), h('tbody', {}, verRows));
     const verCard = h('div', { class: 'card', style: 'padding:10px;margin-bottom:10px' }, h('b', {}, 'الإصدارات'), h('div', { class: 'tbl', style: 'margin-top:6px' }, verTable));
-    const prTable = h('table', {}, h('thead', {}, h('tr', {}, ['الإصدار', 'مين', 'إمتى', 'مرجع', 'بصمة'].map((x) => h('th', {}, x)))), h('tbody', {}, prRows));
+    const prTable = h('table', {}, h('thead', {}, h('tr', {}, ['الإصدار', 'النوع', 'مين', 'إمتى', 'مرجع', 'بصمة'].map((x) => h('th', {}, x)))), h('tbody', {}, prRows));
     const prCard = h('div', { class: 'card', style: 'padding:10px' }, h('b', {}, 'المطبوعات المسجلة'),
       prRows.length ? h('div', { class: 'tbl', style: 'margin-top:6px' }, prTable) : h('p', { class: 'muted' }, 'مفيش طباعة مسجلة لسه.'));
     const bar = h('div', { class: 'bar' }, h('button', { class: 'btn ghost sm', onclick: () => draw() }, '← رجوع للقايمة'), h('b', {}, doc.title),

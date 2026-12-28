@@ -59,7 +59,16 @@ function ensure() {
   D.db.exec(`CREATE TABLE IF NOT EXISTS legal_tpl_ref (code TEXT PRIMARY KEY, file_sha TEXT NOT NULL, at TEXT)`);
   D.db.exec(`CREATE TABLE IF NOT EXISTS legal_tpl_prints (
     id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, version INTEGER NOT NULL,
-    printed_by TEXT, printed_at TEXT, ref TEXT, hash TEXT, vars TEXT)`);
+    printed_by TEXT, printed_at TEXT, kind TEXT, ref TEXT, hash TEXT, vars TEXT)`);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main): النوع عمود مستقل بدل ما يتلزق في ref — أنضف للتقارير.
+  try {
+    const cols = new Set(D.db.prepare('PRAGMA table_info(legal_tpl_prints)').all().map((c) => c.name));
+    if (!cols.has('kind')) D.db.exec('ALTER TABLE legal_tpl_prints ADD COLUMN kind TEXT');
+    D.db.prepare("UPDATE legal_tpl_prints SET kind='pdf', ref=substr(ref,5) WHERE (kind IS NULL OR kind='') AND ref LIKE 'pdf:%'").run();
+    D.db.prepare("UPDATE legal_tpl_prints SET kind='mail' WHERE (kind IS NULL OR kind='') AND ref LIKE 'mail:%'").run();
+    D.db.prepare("UPDATE legal_tpl_prints SET ref=replace(ref,'mail:','') WHERE kind='mail' AND ref LIKE 'mail:%'").run();
+    D.db.prepare("UPDATE legal_tpl_prints SET kind='print' WHERE kind IS NULL OR kind=''").run();
+  } catch (e) { console.error('legal_tpl_prints.kind:', e && e.message); }
   ready = true;
 }
 ensure();
@@ -205,13 +214,13 @@ function publish(code, u) {
   return { ok: true, version: cur.version };
 }
 
-function recordPrint(code, u, ref, extraVars) {
+function recordPrint(code, u, ref, extraVars, kind) {
   ensureSeeded();
   const cur = rowOf(code); if (!cur) throw new HttpErrLike(404, 'القالب غير موجود');
   const r = render(cur.body, extraVars, cur.version);
   const t = nowISO();
-  D.db.prepare('INSERT INTO legal_tpl_prints(code,version,printed_by,printed_at,ref,hash,vars) VALUES(?,?,?,?,?,?,?)')
-    .run(cur.code, cur.version, u && u.username || 'system', t, clip(ref, 120) || null, hashOf(r.text), JSON.stringify({ party_a: (extraVars || {}).party_a || null, party_b: (extraVars || {}).party_b || null }));
+  D.db.prepare('INSERT INTO legal_tpl_prints(code,version,printed_by,printed_at,kind,ref,hash,vars) VALUES(?,?,?,?,?,?,?,?)')
+    .run(cur.code, cur.version, u && u.username || 'system', t, String(kind || 'bol'), clip(ref, 120) || null, hashOf(r.text), JSON.stringify({ party_a: (extraVars || {}).party_a || null, party_b: (extraVars || {}).party_b || null }));
   alog({ action: 'legal_tpl_print', entity: 'legal_tpl', entity_id: cur.code, after: { version: cur.version, ref: clip(ref, 120) || null } });
   return { code: cur.code, version: cur.version, hash: hashOf(r.text), at: t, text: r.text, missing: r.missing, empty: r.empty };
 }
@@ -235,6 +244,93 @@ function publicPage(pathname) {
   }
   return null;
 }
+
+// ---------- PDF من السيرفر (LEGAL-TPL-PDF · قرار محمد ٢٨ ديسمبر ٢٠٢٦) ----------
+// الـPDF تمثيل لنفس القالب: نفس النص، نفس المتغيرات، نفس الإصدار — مفيش مسار تاني للمستند.
+// المحوّل من متغير البيئة WKHTMLTOPDF (افتراضي: wkhtmltopdf على الـPATH). لو مش موجود، رسالة واضحة مش فشل صامت.
+const pdfDir = () => path.join(D.DATA_DIR, 'pdf');
+const onPath = (bin) => { try { const dirs = String(process.env.PATH || '').split(':'); for (const d of dirs) { const f = path.join(d, bin); if (f && fs.existsSync(f)) return f; } } catch (e) {} return null; };
+const firstOnPath = (list) => { for (const b of list) { const f = onPath(b); if (f) return f; } return null; };
+// ترتيب المحوّل: PDF_ENGINE/WKHTMLTOPDF/CHROME_BIN من البيئة، وإلا كشف تلقائي (Chrome الأول لأنه بيتعامل مع العربي
+// من غير X، وبعده wkhtmltopdf — ولو مفيش X بنلفّه بـxvfb-run).
+function pdfTool() {
+  const eng = String(process.env.PDF_ENGINE || '').trim().toLowerCase();
+  const wk = String(process.env.WKHTMLTOPDF || '').trim();
+  const ch = String(process.env.CHROME_BIN || '').trim();
+  if (eng === 'chrome' || (ch && eng !== 'wkhtmltopdf')) return { kind: 'chrome', bin: ch || firstOnPath(['google-chrome', 'chromium', 'chromium-browser', 'chrome']) };
+  if (eng === 'wkhtmltopdf' || wk) { const bin = wk || firstOnPath(['wkhtmltopdf']); const xv = onPath('xvfb-run'); return { kind: 'wk', bin: bin, wrap: xv || null }; }
+  const chrome = firstOnPath(['google-chrome', 'chromium', 'chromium-browser', 'chrome']);
+  if (chrome) return { kind: 'chrome', bin: chrome };
+  const wkb = firstOnPath(['wkhtmltopdf']);
+  if (wkb) return { kind: 'wk', bin: wkb, wrap: onPath('xvfb-run') };
+  return null;
+}
+const pdfEngine = () => { const t = pdfTool(); return t ? t.bin : (String(process.env.WKHTMLTOPDF || process.env.CHROME_BIN || '').trim() || 'none'); };
+function pdfMissing() {
+  const x = new HttpErrLike(503, 'محرّك PDF مش متاح على السيرفر. ثبّت Chrome أو wkhtmltopdf على السيرفر، أو حدّد المسار في متغير البيئة WKHTMLTOPDF أو CHROME_BIN (أو PDF_ENGINE=chrome|wkhtmltopdf). الكود جاهز ومستني المحوّل بس.');
+  x.code = 'PDF_ENGINE_MISSING'; return x;
+}
+function runPdf(html) {
+  const tool = pdfTool();
+  if (!tool || !tool.bin) return Promise.reject(pdfMissing());
+  return new Promise((resolve, reject) => {
+    const tmp = path.join(require('os').tmpdir(), 'legalpdf-' + process.pid + '-' + Date.now());
+    const htmlFile = tmp + '.html', pdfFile = tmp + '.pdf';
+    let args, cp;
+    try {
+      if (tool.kind === 'chrome') {
+        fs.writeFileSync(htmlFile, html, 'utf8');
+        args = ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--no-pdf-header-footer', '--print-to-pdf=' + pdfFile, 'file://' + htmlFile];
+      } else {
+        args = ['--quiet', '--encoding', 'utf-8', '--page-size', 'A4', '--margin-top', '14mm', '--margin-bottom', '16mm', '--margin-left', '12mm', '--margin-right', '12mm', '-', '-'];
+        if (tool.wrap) args = ['-a', tool.bin].concat(args);
+      }
+      cp = require('child_process').spawn(tool.wrap && tool.kind === 'wk' ? tool.wrap : tool.bin, args, { stdio: ['pipe', 'pipe', 'pipe'] });
+    } catch (e) { try { fs.unlinkSync(htmlFile); } catch (e2) {} return reject(pdfMissing()); }
+    const out = [], err = []; let done = false;
+    const cleanup = () => { try { fs.unlinkSync(htmlFile); } catch (e) {} try { fs.unlinkSync(pdfFile); } catch (e) {} };
+    const fail = (e) => { if (done) return; done = true; cleanup(); reject(e); };
+    cp.on('error', (e) => { const x = pdfMissing(); x.detail = e && e.message; fail(x); });
+    cp.stdout.on('data', (d) => out.push(d));
+    cp.stderr.on('data', (d) => err.push(d));
+    cp.on('close', (code) => {
+      if (done) return; done = true;
+      try {
+        let buf = null;
+        if (tool.kind === 'chrome') { if (fs.existsSync(pdfFile)) buf = fs.readFileSync(pdfFile); }
+        else if (out.length) buf = Buffer.concat(out);
+        cleanup();
+        if (buf && buf.length && buf.slice(0, 5).toString() === '%PDF-') return resolve(buf);
+        const msg = String(Buffer.concat(err)).replace(/\s+/g, ' ').trim().slice(0, 240);
+        const x = new HttpErrLike(500, 'تحويل PDF فشل (' + code + '): ' + (msg || 'مفيش ملف ناتج'));
+        x.code = 'PDF_CONVERT_FAILED'; reject(x);
+      } catch (e) { cleanup(); reject(e); }
+    });
+    try { if (tool.kind !== 'chrome') { cp.stdin.on('error', () => {}); cp.stdin.end(html, 'utf8'); } else { cp.stdin.end(); } } catch (e) { fail(pdfMissing()); }
+  });
+}
+// تنظيف الملفات القديمة: ملف الـPDF لإصدار مش حالي بيتشال بعد PDF_KEEP_DAYS يوم (افتراضي ٩٠).
+// الصف بيفضل في السجل (التاريخ مابيتشالش) — بيتشال الملف الثقيل بس.
+const PDF_KEEP_DAYS = () => { const n = Number(process.env.PDF_KEEP_DAYS || 0); return n > 0 ? n : 90; };
+function purgePdfs(days) {
+  const keepMs = (Number(days) > 0 ? Number(days) : PDF_KEEP_DAYS()) * 864e5;
+  const now = Date.now(); let removed = 0;
+  try {
+    const rows = D.db.prepare("SELECT * FROM legal_tpl_prints WHERE kind='pdf'").all();
+    const cur = {};
+    for (const r of rows) {
+      const c = String(r.code).toUpperCase();
+      if (cur[c] == null) { const t = rowOf(c); cur[c] = t ? Number(t.version) : 0; }
+      if (Number(r.version) === cur[c]) continue;                 // الإصدار الحالي مايتشالش
+      const at = Date.parse(r.printed_at || '') || 0;
+      if (now - at < keepMs) continue;
+      const fp = path.join(pdfDir(), String(r.ref || ''));
+      if (fs.existsSync(fp)) { try { fs.unlinkSync(fp); removed++; } catch (e) {} }
+    }
+  } catch (e) { console.error('purgePdfs:', e && e.message); }
+  return { removed: removed, keep_days: Math.round(keepMs / 864e5) };
+}
+const pdfSha = (buf) => require('crypto').createHash('sha256').update(buf).digest('hex').slice(0, 16);
 
 // ---------- ماركداون بسيط للمعاينة/الطباعة (عرض بس، مفيش نص بيتغير) ----------
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
@@ -307,7 +403,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, {
       doc: { code: row.code, title: row.title, kind: row.kind, kind_label: KINDS[row.kind] || row.kind, format: row.format, version: row.version, published_version: row.published_version, status: row.status, public_path: row.public_path, body: row.body, updated_by: row.updated_by, updated_at: row.updated_at },
       vars: r.vars, var_labels: VAR_LABEL, missing: r.missing, empty: r.empty,
-      versions: vers, prints: printsOf(row.code, 10).map((x) => ({ version: x.version, printed_by: x.printed_by, printed_at: x.printed_at, ref: x.ref, hash: x.hash })),
+      versions: vers, prints: printsOf(row.code, 10).map((x) => ({ version: x.version, kind: x.kind, printed_by: x.printed_by, printed_at: x.printed_at, ref: x.ref, hash: x.hash })),
       can_write: canWrite,
     }), true;
   }
@@ -347,10 +443,22 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
 
   if (method === 'GET' && p[2] === 'print') {
     const extra = {}; if (req && req.url) { try { const q = new URL(req.url, 'http://x').searchParams; ['party_a', 'party_b', 'ref'].forEach((k) => { if (q.get(k)) extra[k] = q.get(k); }); } catch (e) {} }
-    const rec = recordPrint(row.code, u, extra.ref, extra);
+    const rec = recordPrint(row.code, u, extra.ref, extra, 'print');
     const row2 = Object.assign({}, row, { version: rec.version });
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
     return res.end(docHtml(row2, rec.text, { by: u.username, at: rec.at })), true;
+  }
+
+  if (method === 'GET' && p[2] === 'pdf') {
+    // تنزيل الـPDF المتولّد: بس لملف مسجّل في السجل لنفس القالب (مفيش قراءة أي ملف من الديسك بالاسم).
+    const nm = String(p[3] || '').replace(/[^A-Za-z0-9._-]/g, '');
+    const rec = D.db.prepare("SELECT * FROM legal_tpl_prints WHERE UPPER(code)=? AND kind='pdf' AND ref=? ORDER BY id DESC LIMIT 1").get(String(row.code).toUpperCase(), nm);
+    if (!rec) throw nf('الملف غير مسجّل');
+    const fp = path.join(pdfDir(), nm);
+    if (!fs.existsSync(fp)) throw nf('الملف مش موجود على السيرفر');
+    const buf = fs.readFileSync(fp);
+    res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="' + nm + '"', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+    return res.end(buf), true;
   }
 
   if (method === 'GET' && p[2] === 'versions') {
@@ -365,6 +473,60 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     return send(res, 200, r), true;
   }
 
+  if (method === 'POST' && p[2] === 'pdf') {
+    if (!canWrite) throw forbid('توليد PDF للإدارة والقانوني');
+    if (drifted.length) throw new HttpErrLike(409, 'القالب مختلف عن ملف المستودع (' + def.file + ') — توليد PDF مقفول لحد ما تحلّ الانحراف.');
+    const b = (await readBody(req)) || {};
+    const r = render(row.body, { party_a: b.party_a, party_b: b.party_b, ref: b.ref }, row.version);
+    const buf = await runPdf(docHtml(row, r.text, { by: u.username }));
+    const dir = pdfDir(); fs.mkdirSync(dir, { recursive: true });
+    // الهوية = الإصدار + المتغيرات + النص المولّد (مش بايتات الـPDF، لأن المحوّل بيحط وقت إنشاء جوه الملف
+    // فالبايتات بتختلف كل مرة). نفس الهوية = نفس الملف، مش ملف جديد.
+    const sha = hashOf(String(r.text) + '|' + JSON.stringify({ party_a: b.party_a || null, party_b: b.party_b || null, ref: b.ref || null }));
+    const name = row.code + '-v' + row.version + '-' + sha + '.pdf';
+    const fp = path.join(dir, name);
+    const prev = D.db.prepare("SELECT * FROM legal_tpl_prints WHERE UPPER(code)=? AND version=? AND kind='pdf' AND hash=? ORDER BY id DESC LIMIT 1").get(String(row.code).toUpperCase(), Number(row.version), sha);
+    if (prev) {
+      if (!fs.existsSync(fp)) fs.writeFileSync(fp, buf, { mode: 0o600 });
+      try { purgePdfs(); } catch (e) {}
+      return send(res, 200, { ok: true, reused: true, code: row.code, version: row.version, file: name, bytes: buf.length, sha: sha, pdf_sha: pdfSha(buf), at: prev.printed_at }), true;
+    }
+    fs.writeFileSync(fp, buf, { mode: 0o600 });
+    const at = nowISO();
+    D.db.prepare('INSERT INTO legal_tpl_prints(code,version,printed_by,printed_at,kind,ref,hash,vars) VALUES(?,?,?,?,?,?,?,?)')
+      .run(row.code, row.version, u.username || 'system', at, 'pdf', name, sha, JSON.stringify({ bytes: buf.length, pdf_sha: pdfSha(buf), party_a: b.party_a || null, party_b: b.party_b || null, ref: b.ref || null }));
+    alog({ action: 'legal_tpl_pdf', entity: 'legal_tpl', entity_id: row.code, after: { version: row.version, file: name, bytes: buf.length } });
+    try { purgePdfs(); } catch (e) {}
+    return send(res, 200, { ok: true, reused: false, code: row.code, version: row.version, file: name, bytes: buf.length, sha: sha, pdf_sha: pdfSha(buf), at: at }), true;
+  }
+
+  if (method === 'POST' && p[2] === 'send') {
+    if (!canWrite) throw forbid('إرسال المستند للإدارة والقانوني');
+    if (drifted.length) throw new HttpErrLike(409, 'القالب مختلف عن ملف المستودع (' + def.file + ') — الإرسال مقفول لحد ما تحلّ الانحراف.');
+    const b = (await readBody(req)) || {};
+    // قاعدة محمد: مفيش إرسال تلقائي — كل مستند بموافقة صريحة، والموافقة لازم تكون للإصدار الحالي بعينه.
+    if (b.approved !== true) throw bad('الإرسال محتاج موافقة صريحة على المستند ده (approved=true) — مفيش إرسال تلقائي.');
+    const to = String(b.to == null ? '' : b.to).trim().toLowerCase();
+    const ML = require('./mail');
+    if (!ML.deliverable(to)) throw bad('عنوان المستلم مش صالح للإرسال: ' + to);
+    if (Number(b.version) !== Number(row.version)) throw new HttpErrLike(409, 'الإصدار المطلوب مش الإصدار الحالي (المطلوب v' + b.version + ' · الحالي v' + row.version + ') — اعمل PDF جديد وابعت من الإصدار الحالي.');
+    const lastPdf = D.db.prepare("SELECT * FROM legal_tpl_prints WHERE UPPER(code)=? AND version=? AND kind='pdf' ORDER BY id DESC LIMIT 1").get(String(row.code).toUpperCase(), Number(row.version));
+    if (!lastPdf) throw new HttpErrLike(409, 'مفيش PDF متولّد للإصدار الحالي — اضغط «أنشئ PDF» الأول.');
+    const fp = path.join(pdfDir(), String(lastPdf.ref));
+    if (!fs.existsSync(fp)) throw new HttpErrLike(409, 'ملف الـPDF مش موجود على السيرفر — أعد التوليد.');
+    if (!ML.config()) throw new HttpErrLike(503, 'الإيميل مش مضبوط على السيرفر — اضبط SMTP الأول.');
+    const buf = fs.readFileSync(fp);
+    const fname = row.code + '-v' + row.version + '.pdf';
+    const body = ML.render(row.title, ['إصدار v' + row.version, 'المستند مرفق مع الرسالة.'], null, null, { lang: 'ar' });
+    const out = await ML.send([{ to: to, subject: row.title + ' — v' + row.version, text: body.text, html: body.html, attachments: [{ filename: fname, content: buf, contentType: 'application/pdf' }] }], ML.config());
+    if (!out || !out.sent) throw new HttpErrLike(502, 'الإيميل مابعتش: ' + ((out && out.err) || 'العنوان محظور أو مش قابل للإرسال'));
+    const at = nowISO();
+    D.db.prepare('INSERT INTO legal_tpl_prints(code,version,printed_by,printed_at,kind,ref,hash,vars) VALUES(?,?,?,?,?,?,?,?)')
+      .run(row.code, row.version, u.username || 'system', at, 'mail', to, lastPdf.hash, JSON.stringify({ file: lastPdf.ref }));
+    alog({ action: 'legal_tpl_send', entity: 'legal_tpl', entity_id: row.code, after: { version: row.version, to: to, file: lastPdf.ref } });
+    return send(res, 200, { ok: true, to: to, version: row.version, file: lastPdf.ref, message_id: (out.ids && out.ids[0]) || null }), true;
+  }
+
   if (method === 'POST' && p[2] === 'publish') {
     if (!canWrite) throw forbid('نشر القالب للإدارة والقانوني');
     if (drifted.length) throw new HttpErrLike(409, 'القالب مختلف عن ملف المستودع (' + def.file + ') — النشر مقفول لحد ما تحلّ الانحراف.');
@@ -374,4 +536,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   throw nf();
 }
 
-module.exports = { route, ensure, seed, render, settingsVars, publicPage, saveVersion, publish, recordPrint, toTemplate, currentVersion, bodyAt, drift, setRef, refSha, fileSha, rowOf, DOCS, KINDS, VAR_LABEL };
+module.exports = { route, ensure, seed, render, settingsVars, publicPage, saveVersion, publish, recordPrint, toTemplate, currentVersion, bodyAt, drift, setRef, refSha, fileSha, purgePdfs, pdfTool, rowOf, DOCS, KINDS, VAR_LABEL };
