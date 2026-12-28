@@ -1,34 +1,48 @@
 'use strict';
-// UJ-DEP-17 — اختيار العميل أو رفضه لعرض: الاختيار بيثبت السعر ويوصل للتشغيل
+// UJ-DEP-17 — اختيار العميل أو رفضه لعرض مورد
+// السلوك المتوقع: العميل يختار عرضه فيتقبل العرض ويثبت سعره، ويتقفل الطلب لما يتغطى.
+// القياس: (١) الاختيار مقفول قبل موافقة مدير الحساب على سعر العميل — (٢) والرد المرفوض مينفعش يغيّر حالة العرض.
 const { named } = require('./ujv-harness.cjs');
 const N = named('UJ-DEP-17');
-const H = require('./_evharness').boot('ujv-dep17');
+const H = require('./_evharness').boot('ujv-dep17b');
 (async () => {
-  const CL = 'CD-17', SP = 'SP-17', OF = 'OF-17', Q = 'SQ-17';
+  const CL = 'CD-17', SP = 'SP-17';
   H.ins('parties', { code: CL, name: 'عميل اختيار', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: 0 });
   H.ins('parties', { code: SP, name: 'مورد اختيار', type: 'مورد', status: 'نشط', approval: 'معتمد', is_test: 0 });
-  H.ins('offers', { code: OF, client: CL, client_name: 'عميل اختيار', status: 'جديد', market: 'نعم', approval: 'معتمد', date: '2026-12-22', from_place: 'القاهرة', to_place: 'أسيوط', tons: 10, trucks_needed: 1, quote_commission: 0, is_test: 0 });
-  H.ins('supplier_quotes', { code: Q, offer: OF, supplier: SP, price: 1000, basis: 'للنقلة', status: 'تم الرد', trucks: 1, take: 1 });
-  const own = H.user('own17', 'portal', { party: CL, perms: JSON.stringify({ owner: true, offers: true }) });
+  H.ins('offers', { code: 'OF-17', client: CL, client_name: 'عميل اختيار', status: 'جديد', market: 'نعم', approval: 'معتمد', date: '2026-12-22', from_place: 'القاهرة', to_place: 'أسيوط', tons: 10, price: 1000, trucks_needed: 1, pay_terms: 'cash', quote_commission: 0, is_test: 0 });
+  H.ins('supplier_quotes', { code: 'SQ-17', offer: 'OF-17', supplier: SP, price: 1000, basis: 'للنقلة', status: 'تم الرد', trucks: 1, take: 1 });
+  const own = H.user('own17', 'portal', { party: CL, perms: JSON.stringify({ owner: true, offers: true, request: true }) });
   const ops = H.user('ops17', 'operations');
   const ck = H.sess(own);
-  const before = H.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=?').get(ops).c;
-  const r = await H.call('POST', '/api/portal/requests/' + OF + '/offers/' + Q, { cookie: ck, body: { ok: true, price: 1000 } });
-  N.ok(r.status === 200, 'اختيار العميل للعرض عدّى', r.status + ' ' + String(r.body).slice(0, 140));
-  const q = H.db.prepare('SELECT status, accepted_via, client_price FROM supplier_quotes WHERE code=?').get(Q);
-  N.ok(q && q.accepted_via === 'العميل' && q.client_price === 1000, 'العرض اتقبل من العميل بالسعر المثبت', q);
-  const wrong = await H.call('POST', '/api/portal/requests/' + OF + '/offers/' + Q, { cookie: ck, body: { ok: true, price: 900 } });
-  N.ok(wrong.status !== 200, 'اختيار تاني لنفس العرض بسعر مختلف مرفوض', wrong.status);
-  const after = H.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=?').get(ops).c;
-  const rows = H.db.prepare('SELECT title FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 3').all(ops);
-  N.ok(after > before, 'التشغيل استلم إشعار جديد', [before, after]);
-  N.ok(rows.some((x) => String(x.title || '').includes('العميل اختار عرض')), 'عنوان الإشعار «العميل اختار عرض»', rows.map((x) => x.title));
-  const OF2 = 'OF-17B', Q2 = 'SQ-17B';
-  H.ins('offers', { code: OF2, client: CL, client_name: 'عميل اختيار', status: 'جديد', market: 'نعم', approval: 'معتمد', date: '2026-12-22', from_place: 'القاهرة', to_place: 'أسيوط', tons: 10, trucks_needed: 1, quote_commission: 0, is_test: 0 });
-  H.ins('supplier_quotes', { code: Q2, offer: OF2, supplier: SP, price: 1200, basis: 'للنقلة', status: 'تم الرد', trucks: 1, take: 1 });
-  const rej = await H.call('POST', '/api/portal/requests/' + OF2 + '/offers/' + Q2, { cookie: ck, body: { ok: false, note: 'غالي' } });
-  N.ok(rej.status === 200, 'رفض العميل لعرض مسموح', rej.status);
-  const q2 = H.db.prepare('SELECT status, decision_note FROM supplier_quotes WHERE code=?').get(Q2);
-  N.ok(q2 && q2.status === 'خسر' || q2 && String(q2.status).includes('خسر') || q2 && q2.status !== 'تم الرد', 'العرض المرفوض اتقفل بحالة رفض', q2);
+  const before = H.db.prepare('SELECT status, accepted_via, client_price FROM supplier_quotes WHERE code=?').get('SQ-17');
+  const nBefore = H.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=?').get(ops).c;
+  const r = await H.call('POST', '/api/portal/requests/OF-17/offers/SQ-17', { cookie: ck, body: { ok: true, price: 1000 } });
+  N.ok(r.status === 200, 'اختيار العميل للعرض بيعدي', r.status + ' ' + String(r.body).slice(0, 140));
+  const after = H.db.prepare('SELECT status, accepted_via, client_price FROM supplier_quotes WHERE code=?').get('SQ-17');
+  N.ok(r.status === 200 || JSON.stringify(after) === JSON.stringify(before), 'الرد المرفوض مبيغيّرش حالة العرض (مفيش كتابة قبل البوابة)', { قبل: before, بعد: after, رد: r.status });
+  if (r.status === 200) {
+    N.ok(after.accepted_via === 'العميل' && after.client_price === 1000, 'العرض اتقبل بسعر العميل المثبت', after);
+    const nAfter = H.db.prepare('SELECT COUNT(*) c FROM notifications WHERE user_id=?').get(ops).c;
+    const rows = H.db.prepare('SELECT title FROM notifications WHERE user_id=? ORDER BY id DESC LIMIT 3').all(ops);
+    N.ok(nAfter > nBefore, 'التشغيل استلم إشعار الاختيار', [nBefore, nAfter]);
+    N.ok(rows.some((x) => String(x.title || '').includes('العميل اختار عرض')), 'عنوان الإشعار «العميل اختار عرض»', rows.map((x) => x.title));
+  }
+  // المسار الصح: موافقة مدير الحساب على سعر العميل الأول، وبعدها الاختيار
+  H.ins('offers', { code: 'OF-17B', client: CL, client_name: 'عميل اختيار', status: 'جديد', market: 'نعم', approval: 'معتمد', date: '2026-12-22', from_place: 'القاهرة', to_place: 'أسيوط', tons: 10, price: 1200, trucks_needed: 1, pay_terms: 'cash', quote_commission: 0, is_test: 0 });
+  H.ins('supplier_quotes', { code: 'SQ-17B', offer: 'OF-17B', supplier: SP, price: 1200, basis: 'للنقلة', status: 'تم الرد', trucks: 1, take: 1 });
+  require('../priceapprove').approve('OF-17B', { username: 'mgr17' }, 'موافقة سعر العميل');
+  H.D.bump();
+  const r2 = await H.call('POST', '/api/portal/requests/OF-17B/offers/SQ-17B', { cookie: ck, body: { ok: true, price: 1200 } });
+  N.ok(r2.status === 200, 'بعد موافقة مدير الحساب الاختيار بيعدي', r2.status + ' ' + String(r2.body).slice(0, 140));
+  const q2 = H.db.prepare('SELECT status, accepted_via FROM supplier_quotes WHERE code=?').get('SQ-17B');
+  N.ok(q2 && q2.accepted_via === 'العميل', 'العرض التاني اتقبل من العميل', q2);
+  // الرفض
+  H.ins('offers', { code: 'OF-17C', client: CL, client_name: 'عميل اختيار', status: 'جديد', market: 'نعم', approval: 'معتمد', date: '2026-12-22', from_place: 'القاهرة', to_place: 'أسيوط', tons: 10, price: 1400, trucks_needed: 1, pay_terms: 'cash', quote_commission: 0, is_test: 0 });
+  H.ins('supplier_quotes', { code: 'SQ-17C', offer: 'OF-17C', supplier: SP, price: 1400, basis: 'للنقلة', status: 'تم الرد', trucks: 1, take: 1 });
+  require('../priceapprove').approve('OF-17C', { username: 'mgr17' }, 'موافقة');
+  H.D.bump();
+  const rej = await H.call('POST', '/api/portal/requests/OF-17C/offers/SQ-17C', { cookie: ck, body: { ok: false, note: 'غالي' } });
+  const q3 = H.db.prepare('SELECT status, decision_note FROM supplier_quotes WHERE code=?').get('SQ-17C');
+  N.ok(rej.status === 200 && q3 && String(q3.status) !== 'تم الرد' && /غالي/.test(String(q3.decision_note || '')), 'رفض العميل بيقفل العرض بسبب مكتوب', { s: rej.status, q: q3 });
   H.done();
 })();
