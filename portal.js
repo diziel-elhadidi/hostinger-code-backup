@@ -1479,6 +1479,16 @@ async function route(ctx) {
       if (pa.finance_read !== true && pa.accountant !== true && !xa.perms.owner) throw forbid('سجل التدقيق للمفوَّض والمحاسب والمراجع');
       return send(res, 200, { party: xa.p.code, actions: OT.auditList({ party: xa.p.code, limit: url.searchParams.get('limit'), action: url.searchParams.get('action'), actor: url.searchParams.get('actor') }), roles: OT.rolesView(), labels: OT.LABELS }), true;
     }
+    // UJ-ORG-9 (٢٨ ديسمبر ٢٠٢٦): أدوار العميل — مراجعة وتأكيد على الشاشة.
+    //   GET  /portal/org/roles            قايمة الأدوار والصلاحيات + حالة الإقرار
+    //   POST /portal/org/roles/confirm    تأكيد بنسخة القايمة (بيتسجل مرة لكل نسخة)
+    if (p[1] === 'org' && p[2] === 'roles' && !p[4]) {
+      const xr = context(u); if (!xr) throw noParty();
+      if (!/^عميل/.test(String(xr.p.type || ''))) throw forbid('شاشة أدوار العميل لحساب عميل بس');
+      const CO = require('./clientorg');
+      if (method === 'GET' && !p[3]) return send(res, 200, CO.view(xr.p.code)), true;
+      if (method === 'POST' && p[3] === 'confirm') { const bco = (await readBody(req, 1e5)) || {}; return send(res, 200, CO.confirm(xr.p.code, u, bco.version, bco.note)), true; }
+    }
     // D44-request-read: العميل يفتح طلبه هو فقط — وأي كود ليس له 403 + audit
     if (method === 'GET' && p[1] === 'requests' && p[2] && !p[3]) {
       const xq = context(u); if (!xq) throw noParty();

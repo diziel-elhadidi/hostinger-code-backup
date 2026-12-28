@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92849,
+   "ui": 92862,
    "enum": 1
   },
   "counts": {
-   "total": 18450,
+   "total": 18460,
    "error": 2082,
-   "ui": 16084,
+   "ui": 16094,
    "enum": 148
   }
  },
@@ -92441,6 +92441,56 @@
   "ui.92848": {
    "ar": "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.",
    "en": "The document proving the vehicle is yours — the sale contract or the source document.",
+   "src": "ui"
+  },
+  "ui.92850": {
+   "ar": "أدوار فريقك",
+   "en": "Your team roles",
+   "src": "ui"
+  },
+  "ui.92852": {
+   "ar": "أكدت مراجعة الأدوار",
+   "en": "I reviewed the roles",
+   "src": "ui"
+  },
+  "ui.92853": {
+   "ar": "تم تأكيد أدوار الفريق",
+   "en": "Team roles confirmed",
+   "src": "ui"
+  },
+  "ui.92854": {
+   "ar": "مالك الحساب",
+   "en": "Account owner",
+   "src": "ui"
+  },
+  "ui.92855": {
+   "ar": "مشاهدة فقط",
+   "en": "View only",
+   "src": "ui"
+  },
+  "ui.92856": {
+   "ar": "الموافقة على الشحنة",
+   "en": "Approve the shipment",
+   "src": "ui"
+  },
+  "ui.92857": {
+   "ar": "إدارة الفريق",
+   "en": "Manage the team",
+   "src": "ui"
+  },
+  "ui.92858": {
+   "ar": "عضو",
+   "en": "Member",
+   "src": "ui"
+  },
+  "ui.92859": {
+   "ar": "مسؤول",
+   "en": "Admin",
+   "src": "ui"
+  },
+  "ui.92861": {
+   "ar": "راجع الأدوار والصلاحيات اللي كل دور بياخدها. التأكيد بيتسجل باسمك وبتاريخه.",
+   "en": "Review the roles and what each role may do. Your confirmation is recorded with your name and the date.",
    "src": "ui"
   }
  }

@@ -16403,6 +16403,21 @@ function portalRoles() {
       ...cards,
       h('div', { class: 'panel' }, h('h4', {}, 'مصفوفة الصلاحيات'), h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, head), h('tbody', {}, rows))),
         h('small', { class: 'muted', style: 'display:block;margin-top:8px' }, 'الصلاحيات دي بتتحدد من نوع الدور. لو محتاج صلاحية زيادة على حسابك كلّم الشركة.')));
+    // UJ-ORG-9 (٢٨ ديسمبر ٢٠٢٦): أدوار فريق العميل — مراجعة وتأكيد على نفس الشاشة.
+    //   القايمة والصلاحيات من صلاحيات المشروع الموجودة، والتأكيد بيتسجل بنسخته على السيرفر.
+    api('portal/org/roles').then((o) => {
+      if (!o || !o.roles || !o.roles.length) return;
+      const line = (r) => h('div', { class: 'dz-sec-row', style: 'border-bottom:1px solid var(--line);padding:6px 0' },
+        h('div', {}, h('b', {}, tr(r.role_label || r.role)), h('small', { class: 'muted', style: 'display:block' }, (r.members || []).join('، '))),
+        h('div', { class: 'muted', style: 'font-size:12px' }, (r.permissions || []).map((p) => tr(p.label || p.key)).join(' · ') || '—'));
+      const ack = o.ack;
+      const btn = h('button', { class: 'btn sm gold', onclick: async () => { try { await api('portal/org/roles/confirm', { method: 'POST', body: { version: o.version } }); toast('تم تأكيد أدوار الفريق'); box.replaceChildren(); portalRoles(); } catch (e) { toast(tr(e.message), true); } } }, 'أكدت مراجعة الأدوار');
+      box.append(h('div', { class: 'panel' },
+        h('h4', {}, 'أدوار فريقك'),
+        h('div', { class: 'muted', style: 'margin-bottom:8px' }, 'راجع الأدوار والصلاحيات اللي كل دور بياخدها. التأكيد بيتسجل باسمك وبتاريخه.'),
+        ...o.roles.map(line),
+        h('div', { style: 'margin-top:10px' }, ack && o.ack_current ? h('small', { class: 'muted' }, 'تم التأكيد' + (ack.by_user ? ' بواسطة ' + ack.by_user : '') + (ack.at ? ' · ' + String(ack.at).slice(0, 16).replace('T', ' ') : '')) : btn)));
+    }).catch(() => {});
   }).catch((e) => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));
   return portalShell('roles', box);
 }

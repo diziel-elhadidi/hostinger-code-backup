@@ -17319,7 +17319,6 @@ window.I18N_EN={
   "qr: النص أطول من 78 بايت":"qr: text is longer than 78 bytes",
   "qr: مساحة غير كافية (bitIdx=":"qr: not enough space (bitIdx=",
   "مفيش شرط ديبوزيت على النقلة دي":"No deposit condition on this trip",
-  "المواد الخطرة مش متاحة على المنصة حاليًا":"Hazardous materials are not available on the platform at the moment",
   "تعذر فتح تقرير الضريبة (٤٠٤). جرّب تحديث الصفحة، ولو استمرت المشكلة كلّم الدعم.":"Could not open the tax report (404). Refresh the page; if the problem persists, contact support.",
   "إقرار الحد الائتماني":"Credit limit acknowledgement",
   "الحد الائتماني الحالي: ":"Current credit limit: ",
@@ -18265,5 +18264,15 @@ window.I18N_EN={
   "أولًا — هذا البلاغ ليس بديلًا عنهما.":"first — this report is not a substitute for them.",
   "شهادة ميلاد العربية (مستند الملكية)":"Vehicle registration (proof of ownership)",
   "تحديد كلمة مرور جديدة — ديزل | New password — Diziel":"New password — Diziel",
-  "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.":"The document proving the vehicle is yours — the sale contract or the source document."
+  "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.":"The document proving the vehicle is yours — the sale contract or the source document.",
+  "أدوار فريقك":"Your team roles",
+  "أكدت مراجعة الأدوار":"I reviewed the roles",
+  "تم تأكيد أدوار الفريق":"Team roles confirmed",
+  "مالك الحساب":"Account owner",
+  "مشاهدة فقط":"View only",
+  "الموافقة على الشحنة":"Approve the shipment",
+  "إدارة الفريق":"Manage the team",
+  "عضو":"Member",
+  "مسؤول":"Admin",
+  "راجع الأدوار والصلاحيات اللي كل دور بياخدها. التأكيد بيتسجل باسمك وبتاريخه.":"Review the roles and what each role may do. Your confirmation is recorded with your name and the date."
 };
