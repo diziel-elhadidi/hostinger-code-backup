@@ -131,7 +131,8 @@ function evaluate(clientCode, value, opts) {
   // الإيصال المرتبط بنقلة بيقلّل مستحق النقلة نفسها (مش رصيد دائن)، فمفيش ازدواج.
   // 2026-12-23 (قرار محمد 231598169): الرصيد الدائن **ممنوع على الأفراد نهائيًا**.
   // الفحص على نوع الطرف (type/tax_class) مش على نص حر: «فرد» ⇒ مفيش رصيد دائن مهما كان الإعداد.
-  const indiv = String(p.type || '').includes('فرد') || String(p.tax_class || '').trim() === 'فرد';
+  // GATES-KEYED-ON-FREE-TEXT: نوع الطرف من دالة واحدة (gates.isIndividualParty) مش بنص حر.
+  const indiv = require('./gates').isIndividualParty(p);
   const credit = r2(Math.max(0, (prepaidOn() && !indiv) ? prepaidOf(clientCode) : 0));
   const over = limit > 0 ? after > limit : (order - credit) > 0.009;
   if (indiv && prepaidOn() && prepaidOf(clientCode) > 0 && limit <= 0) {

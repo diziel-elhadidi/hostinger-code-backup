@@ -33,6 +33,9 @@ const EXPIRED = ['منتهي', 'منتهية', 'منتهى', 'expired'];
 const GENERAL = ['عام', 'general'];
 const TON_UNIT = ['طن', 'بالوزن (طن)', 'ton', 'tons'];
 const PENDING_POA = ['مستني توكيل', 'بانتظار توكيل', 'مستنى توكيل'];
+const YES = ['نعم', 'yes', 'true', '1'];
+const ACTIVE = ['نشط', 'نشطة', 'فعال', 'مفعل', 'مفعّل', 'active'];
+const VALID_LICENCE = ['ساري', 'سارية', 'valid'];
 
 
 // ---------- GATES: دالة التحويل الواحدة (بند 179 وما بعده) ----------
@@ -77,5 +80,8 @@ module.exports = {
   isGeneral: (v) => oneOf(v, GENERAL),
   isTonUnit: (v) => oneOf(v, TON_UNIT),
   isPendingPoa: (v) => oneOf(v, PENDING_POA),
-  LISTS: { CANCELED, INACTIVE, APPROVED, EXPIRED, GENERAL, TON_UNIT, PENDING_POA }
+  isYes: (v) => oneOf(v, YES),
+  isActive: (v) => oneOf(v, ACTIVE),
+  isValidLicence: (v) => oneOf(v, VALID_LICENCE),
+  LISTS: { CANCELED, INACTIVE, APPROVED, EXPIRED, GENERAL, TON_UNIT, PENDING_POA, YES, ACTIVE, VALID_LICENCE }
 };
