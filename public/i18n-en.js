@@ -19415,5 +19415,6 @@ window.I18N_EN={
   "اسم البنك إجباري للشيك":"Bank name is required for a cheque",
   "تاريخ الشيك غير صحيح":"Cheque date is not valid",
   "تعذر تسجيل الشيك":"Could not record the cheque",
-  "شيك جديد من":"New cheque from"
+  "شيك جديد من":"New cheque from",
+  "لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.":"You need to accept the payment terms before sending the request — open Payment terms and accept the current version."
 };
