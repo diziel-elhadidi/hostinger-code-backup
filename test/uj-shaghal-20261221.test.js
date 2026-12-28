@@ -87,6 +87,21 @@ const limRow = D.db.prepare('SELECT * FROM fuel_limits WHERE truck=?').get('TK-1
 ok('UJ-EXP-05-3', 'حد التعبئة الشهري + حد التعبئة الواحدة + عدد التعبئات في اليوم', !!limRow && Number(limRow.amount_limit) === 1000 && Number(limRow.per_fill_limit) === 500 && Number(limRow.fills_per_day) === 2, JSON.stringify(limRow || null));
 ok('UJ-FL-04', 'نفس حدود التعبئة محفوظة ومقروءة من نفس الجدول (fuel_limits)', !!limRow && limRow.period === 'شهري');
 
+// UJ-CLIENT-09 (٢٨ ديسمبر): قاعدة «مفيش تعبئة من غير رصيد محفظة» (fuel.js:170) اتضافت بعد
+// ما التيست اتكتب، فكان بيسجّل تعبئة على محفظة صفر ويسقط. الشحن والاعتماد بقوا **قبل**
+// التعبئات — والقاعدة نفسها ما اتلمستش.
+// UJ-EXP-05-1 — شحن المحفظة (بعد تأكيد بنكي، والرصيد ما بيتحركش قبل اعتماد الإدارة)
+let topup = null, topupErr = null;
+try { topup = FUEL.addTopup(ctx, u, party, kind, c, { amount: 20000, method: 'تحويل بنكي', bank_confirmed: true, ref: 'TRX-1' }); } catch (e) { topupErr = e.message; }
+const balAfterReq = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
+ok('UJ-EXP-05-1', 'شحن المحفظة بيتسجل «بانتظار اعتماد الإدارة» والرصيد ما بيتحركش قبل الاعتماد', !!topup && topup.pending === true && Number(balAfterReq.balance) === 0, topupErr || '');
+let noBank = null; try { FUEL.addTopup(ctx, u, party, kind, c, { amount: 100 }); } catch (e) { noBank = e.message; }
+ok('UJ-EXP-05-1', 'شحن من غير تأكيد البيانات البنكية مرفوض', !!noBank && /تأكيد/.test(noBank), noBank || '');
+const dec = FA.decideTopup(u, topup.code, true, {});
+const balAfterOk = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
+ok('UJ-EXP-05-1', 'اعتماد الإدارة بيحط المبلغ في رصيد المحفظة', Number(balAfterOk.balance) === 20000, JSON.stringify({ bal: balAfterOk.balance, dec }));
+
+
 // UJ-EXP-04 / UJ-FL-01 — تسجيل تعبئة (بصورة إيصال)
 const png1x1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AAAwAB/wD/AL0AAAAASUVORK5CYII=';
 let fill1 = null, fillErr = null;
@@ -121,17 +136,9 @@ const offNet = FUEL.addFill(ctx, u, party, kind, c, { truck: 'TK-1', date: addDa
 const offRow = D.db.prepare('SELECT * FROM fuel_fills WHERE code=?').get(offNet.code);
 ok('UJ-EXP-05-5', 'تعبئة بره شبكة بترو اب بتتسجل بعلامة (off_network)', !!offRow && Number(offRow.off_network) === 1);
 
-// UJ-EXP-05-1 — شحن المحفظة (بعد تأكيد بنكي، والرصيد ما بيتحركش قبل اعتماد الإدارة)
-let topup = null, topupErr = null;
-try { topup = FUEL.addTopup(ctx, u, party, kind, c, { amount: 5000, method: 'تحويل بنكي', bank_confirmed: true, ref: 'TRX-1' }); } catch (e) { topupErr = e.message; }
-const balAfterReq = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
-ok('UJ-EXP-05-1', 'شحن المحفظة بيتسجل «بانتظار اعتماد الإدارة» والرصيد ما بيتحركش قبل الاعتماد', !!topup && topup.pending === true && Number(balAfterReq.balance) === 0, topupErr || '');
-let noBank = null; try { FUEL.addTopup(ctx, u, party, kind, c, { amount: 100 }); } catch (e) { noBank = e.message; }
-ok('UJ-EXP-05-1', 'شحن من غير تأكيد البيانات البنكية مرفوض', !!noBank && /تأكيد/.test(noBank), noBank || '');
-const dec = FA.decideTopup(u, topup.code, true, {});
-const balAfterOk = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
-ok('UJ-EXP-05-1', 'اعتماد الإدارة بيحط المبلغ في رصيد المحفظة', Number(balAfterOk.balance) === 5000, JSON.stringify({ bal: balAfterOk.balance, dec }));
-
+// تنبيه «رصيد المحفظة قليل» بيتولّد من الرصيد نفسه: بعد التعبئات بننزّل الرصيد لصفر
+// عشان التنبيه يطلع من شرطه الحقيقي — مش بنلغي شرط ولا بنعدّل حد.
+D.db.prepare("UPDATE fuel_wallets SET balance=0 WHERE code='WALLET'").run();
 // UJ-EXP-05-4 / UJ-FL-05 — التنبيهات الستة
 const alerts = FUEL.refreshAlerts(c, party, kind, true);
 const types = new Set(alerts.map((a) => a.type));
