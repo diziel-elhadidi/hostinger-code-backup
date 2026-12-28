@@ -89,6 +89,20 @@ function create(opts) {
     db.exec('CREATE INDEX IF NOT EXISTS ix_cpo_plan ON contract_plan_orders(plan_id, state)');
     db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_cpo_offer ON contract_plan_orders(offer)');
 
+    // السداد الفعلي (2661) — كل قسط بيتطابق مع سطر جدول السداد اللي اتخصم منه
+    db.exec(`CREATE TABLE IF NOT EXISTS contract_plan_payments (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL,
+      schedule_id INTEGER,
+      at TEXT NOT NULL, paid_on TEXT NOT NULL,
+      amount REAL NOT NULL, method TEXT, ref TEXT, note TEXT,
+      method_mismatch INTEGER NOT NULL DEFAULT 0,
+      late INTEGER NOT NULL DEFAULT 0,
+      unmatched INTEGER NOT NULL DEFAULT 0,
+      by TEXT
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS ix_cpp_plan ON contract_plan_payments(plan_id)');
+
     // الأعمدة اللي اتضافت بعد أول نسخة من الجدول: CREATE TABLE IF NOT EXISTS مبيكملش
     // جدول موجود، فأي عمود جديد على نسخة قديمة بيتضاف بـALTER (نفس درس UJ-PLAN-20).
     const want = [
@@ -155,8 +169,13 @@ function create(opts) {
   }
 
   function scheduleOf(planId) {
+    const today = isoDay(now());
     return db.prepare('SELECT * FROM contract_plan_schedule WHERE plan_id=? ORDER BY seq').all(planId)
-      .map((r) => ({ id: r.id, seq: r.seq, due_date: r.due_date, amount: r2(r.amount), method: r.method, note: r.note, paid: r2(r.paid) }));
+      .map((r) => {
+        const paid = r2(r.paid);
+        const state = paid >= r2(r.amount) - 0.001 ? 'مدفوع' : paid > 0 ? 'جزئي' : (r.due_date < today ? 'متأخر' : 'مستحق');
+        return { id: r.id, seq: r.seq, due_date: r.due_date, amount: r2(r.amount), method: r.method, note: r.note, paid, state };
+      });
   }
 
   function rowOf(party, id) {
@@ -392,12 +411,81 @@ function create(opts) {
     return { ok: true, meter: meter(party, r.id) };
   }
 
+  // ---------- 2661: مطابقة السداد الفعلي بجدول السداد ----------
+  // السداد بيتوزّع على جدول السداد بالترتيب (الأقدم الأول). كل تخصيص بيتسجل بسطر
+  // مربوط بسطر الجدول، ومعه علمين: تأخير (السداد بعد الموعد) واختلاف طريقة (طريقة
+  // السداد غير المتفق عليها). الزيادة عن إجمالي الجدول بتتسجل غير مطابقة (unmatched).
+  function paymentsOf(planId) {
+    return db.prepare('SELECT * FROM contract_plan_payments WHERE plan_id=? ORDER BY id').all(Number(planId) || 0)
+      .map((r) => ({ id: r.id, schedule_id: r.schedule_id, paid_on: r.paid_on, amount: r2(r.amount), method: r.method, ref: r.ref, note: r.note, method_mismatch: !!r.method_mismatch, late: !!r.late, unmatched: !!r.unmatched }));
+  }
+
+  function pay(party, id, input, by) {
+    const r = rowOrThrow(party, id);
+    if (r.status === STATUS.CANCELLED) throw fail(409, 'الخطة ملغاة — مفيش سداد عليها');
+    const b = input || {};
+    const amount = r2(Number(b.amount));
+    if (!(amount > 0)) throw fail(400, 'مبلغ السداد لازم يكون أكبر من صفر');
+    const method = txt(b.method);
+    if (!method) throw fail(400, 'طريقة السداد مطلوبة');
+    if (!methods().includes(method)) throw fail(400, 'طريقة السداد «' + method + '» مش من القايمة (' + methods().join(' · ') + ')');
+    const paidOn = isoDay(b.paid_on || b.date || now());
+    if (!isDay(paidOn)) throw fail(400, 'تاريخ السداد مش سليم (YYYY-MM-DD)');
+    const at = now();
+    let left = amount;
+    const allocations = [];
+    for (const s of scheduleOf(r.id)) {
+      if (left <= 0) break;
+      const out = r2(s.amount - s.paid);
+      if (out <= 0) continue;
+      const take = r2(Math.min(out, left));
+      db.prepare('UPDATE contract_plan_schedule SET paid=? WHERE id=?').run(r2(s.paid + take), s.id);
+      const late = s.due_date < paidOn ? 1 : 0;
+      const mismatch = s.method && s.method !== method ? 1 : 0;
+      db.prepare('INSERT INTO contract_plan_payments (plan_id,schedule_id,at,paid_on,amount,method,ref,note,method_mismatch,late,unmatched,by) VALUES (?,?,?,?,?,?,?,?,?,?,0,?)')
+        .run(r.id, s.id, at, paidOn, take, method, txt(b.ref) || null, txt(b.note) || null, mismatch, late, by || null);
+      allocations.push({ seq: s.seq, due_date: s.due_date, amount: take, expected_method: s.method || null, late: !!late, method_mismatch: !!mismatch });
+      left = r2(left - take);
+    }
+    if (left > 0) {
+      db.prepare('INSERT INTO contract_plan_payments (plan_id,schedule_id,at,paid_on,amount,method,ref,note,method_mismatch,late,unmatched,by) VALUES (?,NULL,?,?,?,?,?,?,0,0,1,?)')
+        .run(r.id, at, paidOn, left, method, txt(b.ref) || null, txt(b.note) || null, by || null);
+    }
+    const sch = scheduleOf(r.id);
+    const paidTotal = r2(sch.reduce((s, x) => s + x.paid, 0));
+    const total = r2(Number(r.total_qty) * Number(r.agreed_price));
+    audit(by || null, 'contract_plan_pay', 'contract_plans', String(r.id), { amount, method, paid_on: paidOn, unmatched: left > 0 ? r2(left) : 0 });
+    return {
+      ok: true, plan: r.id, paid: r2(amount - left), unmatched: left > 0 ? r2(left) : 0, over: left > 0,
+      allocations, schedule: sch, paid_total: paidTotal, outstanding: r2(total - paidTotal), total_value: total,
+      late: allocations.some((a) => a.late), method_mismatch: allocations.some((a) => a.method_mismatch),
+    };
+  }
+
+  // مطابقة مجردة: إيه اللي متسدد وإيه اللي لسه وإيه اللي اتأخر
+  function reconcile(party, id) {
+    const r = rowOrThrow(party, id);
+    const sch = scheduleOf(r.id);
+    const total = r2(Number(r.total_qty) * Number(r.agreed_price));
+    const paidTotal = r2(sch.reduce((s, x) => s + x.paid, 0));
+    const unmatched = r2(paymentsOf(r.id).filter((p) => p.unmatched).reduce((s, p) => s + p.amount, 0));
+    return {
+      plan: r.id, total_value: total, paid_total: paidTotal, outstanding: r2(total - paidTotal),
+      unmatched, over: unmatched > 0,
+      late: sch.filter((s) => s.state === 'متأخر').map((s) => s.seq),
+      paid: sch.filter((s) => s.state === 'مدفوع').map((s) => s.seq),
+      partial: sch.filter((s) => s.state === 'جزئي').map((s) => s.seq),
+      schedule: sch,
+    };
+  }
+
   return {
     ensure, lists, methods,
     create: createPlan, view, list, rowOf, scheduleOf,
     approve, start, staffOnly, rowOrThrow,
     generate, ordersOf, committedOf, due,
     meter, movedOf, markDelivered,
+    pay, paymentsOf, reconcile,
     STATUS, UNITS, DEFAULT_METHODS,
   };
 }
