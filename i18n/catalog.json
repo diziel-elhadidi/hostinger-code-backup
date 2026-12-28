@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2121,
-   "ui": 92862,
+   "err": 2225,
+   "ui": 92929,
    "enum": 1
   },
   "counts": {
-   "total": 18460,
-   "error": 2082,
-   "ui": 16094,
+   "total": 18629,
+   "error": 2185,
+   "ui": 16160,
    "enum": 148
   }
  },
@@ -92492,6 +92492,851 @@
    "ar": "راجع الأدوار والصلاحيات اللي كل دور بياخدها. التأكيد بيتسجل باسمك وبتاريخه.",
    "en": "Review the roles and what each role may do. Your confirmation is recorded with your name and the date.",
    "src": "ui"
+  },
+  "ui.92863": {
+   "ar": "أرسل التأهيل على واتساب",
+   "en": "Send the qualification on WhatsApp",
+   "src": "ui"
+  },
+  "ui.92864": {
+   "ar": "بيفتح واتساب برسالة جاهزة فيها بياناتك. مفيش بيانات بتتحفظ على الموقع.",
+   "en": "It opens WhatsApp with a ready message containing your details. Nothing is stored on the site.",
+   "src": "ui"
+  },
+  "ui.92865": {
+   "ar": "أدخل رقم الموبايل",
+   "en": "Enter your mobile number",
+   "src": "ui"
+  },
+  "ui.92866": {
+   "ar": "جدول السداد — ديزل",
+   "en": "Payment schedule — Diziel",
+   "src": "ui"
+  },
+  "ui.92867": {
+   "ar": "النسب اللي بتحكم دفعات النقلات وبوابة العربون. المجموع لازم ١٠٠٪.",
+   "en": "The percentages that control trip payments and the deposit gate. They must add up to 100%.",
+   "src": "ui"
+  },
+  "ui.92868": {
+   "ar": "عربون الحجز ٪",
+   "en": "Booking deposit %",
+   "src": "ui"
+  },
+  "ui.92869": {
+   "ar": "عند التحميل ٪",
+   "en": "On loading %",
+   "src": "ui"
+  },
+  "ui.92870": {
+   "ar": "قبل التفريغ ٪",
+   "en": "Before unloading %",
+   "src": "ui"
+  },
+  "ui.92871": {
+   "ar": "كلمة مرور حسابك (تأكيد)",
+   "en": "Your account password (confirmation)",
+   "src": "ui"
+  },
+  "ui.92872": {
+   "ar": "حجم الملف أكبر من",
+   "en": "File size is larger than",
+   "src": "ui"
+  },
+  "ui.92873": {
+   "ar": "الملف أكبر من",
+   "en": "The file is larger than",
+   "src": "ui"
+  },
+  "ui.92874": {
+   "ar": "قايمة البوالص ما رجعتش — مش هنعرف لو النقلة ليها بوليصة:",
+   "en": "The waybill list did not load — we cannot tell whether the trip has a waybill:",
+   "src": "ui"
+  },
+  "ui.92875": {
+   "ar": "اكتب الحمولة بالطن — لازم رقم أكبر من صفر",
+   "en": "Enter the load in tons — it must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.92876": {
+   "ar": "أقصى حجم",
+   "en": "Maximum size",
+   "src": "ui"
+  },
+  "ui.92877": {
+   "ar": "معاينة صورتك الشخصية",
+   "en": "Your profile photo preview",
+   "src": "ui"
+  },
+  "ui.92878": {
+   "ar": "نشر ${who} نسخة v${x.version}؟ النسخة المنشورة الحالية بتفضل محفوظة، والجديدة بتحل محلها، وكل المستخدمين في الجمهور ده هيتطلب منهم القبول من جديد.",
+   "en": "Publish ${who}'s version v${x.version}? The current published version stays saved, the new one replaces it, and every user in this audience will be asked to accept again.",
+   "src": "ui"
+  },
+  "ui.92879": {
+   "ar": "تشغيل جوب الحذف الآن؟ هيفحص ${rows.length} طلب وينفّذ ${ready} جاهز منهم — التعمية نهائية مالهاش رجوع.",
+   "en": "Run the deletion job now? It will check ${rows.length} requests and execute ${ready} of them — anonymisation is final and cannot be undone.",
+   "src": "ui"
+  },
+  "ui.92880": {
+   "ar": "تقديم أمر ${r.code} للاعتماد بتكلفة ${fmtNum(t)} ج.م (قطع غيار ${fmtNum(costOf(pP))} + مصنعية ${fmtNum(costOf(pL))} + أخرى ${fmtNum(costOf(pO))})؟",
+   "en": "Submit order ${r.code} for approval at a cost of ${fmtNum(t)} EGP (parts ${fmtNum(costOf(pP))} + labour ${fmtNum(costOf(pL))} + other ${fmtNum(costOf(pO))})?",
+   "src": "ui"
+  },
+  "ui.92881": {
+   "ar": "اعتماد تكلفة أمر ${r.code} بإجمالي ${fmtNum(r.total_cost || 0)} ج.م؟ المبلغ هيدخل حساب العربية.",
+   "en": "Approve the cost of order ${r.code} totalling ${fmtNum(r.total_cost || 0)} EGP? The amount will be charged to the vehicle account.",
+   "src": "ui"
+  },
+  "ui.92882": {
+   "ar": "PDF، صور، Word، Excel، نص (حتى",
+   "en": "PDF, images, Word, Excel, text (up to",
+   "src": "ui"
+  },
+  "ui.92883": {
+   "ar": "ميجا)",
+   "en": "MB)",
+   "src": "ui"
+  },
+  "ui.92884": {
+   "ar": "ميجا). يمكنك إضافة أكثر من إثبات.",
+   "en": "MB). You can add more than one proof.",
+   "src": "ui"
+  },
+  "ui.92885": {
+   "ar": "قرار محمد ٢٦ ديسمبر: الاتنين شغالين — إلكتروني (الافتراضي، بتأكيد العميل) ونقدي لما الدفع نقدي. تقدر تغيّر الاختيار من تحت وتحفظ.",
+   "en": "Mohamed's decision, 26 December: both are live — electronic (the default, with client confirmation) and cash when the payment is cash. You can change the choice below and save.",
+   "src": "ui"
+  },
+  "ui.92886": {
+   "ar": "حذف الإشعار ده؟",
+   "en": "Delete this notification?",
+   "src": "ui"
+  },
+  "ui.92887": {
+   "ar": "PDF أو صور أو Word أو Excel، حتى",
+   "en": "PDF, images, Word or Excel, up to",
+   "src": "ui"
+  },
+  "ui.92888": {
+   "ar": "ميجا للملف.",
+   "en": "MB per file.",
+   "src": "ui"
+  },
+  "ui.92889": {
+   "ar": "تحذف خط ${f.from || '؟'} ← ${f.to || '؟'} بكل أنواع العربيات وأسعارها (${types})؟ الحذف بيتطبق لما تحفظ.",
+   "en": "Delete the route ${f.from || '?'} ← ${f.to || '?'} with all its vehicle types and prices (${types})? The deletion applies when you save.",
+   "src": "ui"
+  },
+  "ui.92890": {
+   "ar": "عرض المزيد (",
+   "en": "Show more (",
+   "src": "ui"
+  },
+  "ui.92891": {
+   "ar": "فاضل)",
+   "en": "remaining)",
+   "src": "ui"
+  },
+  "ui.92892": {
+   "ar": "تفك ربط ${entity === 'hq' ? 'المقر' : 'الفرع'} «${code}» عن المكان «${p.name || p.code}»؟",
+   "en": "Unlink the ${entity === 'hq' ? 'head office' : 'branch'} «${code}» from the place «${p.name || p.code}»?",
+   "src": "ui"
+  },
+  "ui.92893": {
+   "ar": "تشيل ${t.name || t.username || 'الموظف'} (${t.role || 'بدون دور'}) من فريق المشروع؟ مش هيشوف نقلات ولا فلوس المشروع تاني.",
+   "en": "Remove ${t.name || t.username || 'the employee'} (${t.role || 'no role'}) from the project team? They will no longer see the project's trips or money.",
+   "src": "ui"
+  },
+  "ui.92894": {
+   "ar": "تحذف «${p.name || 'المكان'}» من أماكني؟ بيتشال من القايمة المحفوظة — الطلبات القديمة مش بتتأثر.",
+   "en": "Delete «${p.name || 'the place'}» from your places? It is removed from the saved list — existing requests are not affected.",
+   "src": "ui"
+  },
+  "ui.92895": {
+   "ar": "نجمع لك عروضًا من الموردين (${wait} لم يردوا بعد). بمجرد وصول عرض سيظهر هنا.",
+   "en": "We are collecting offers from suppliers (${wait} have not replied yet). As soon as an offer arrives it will appear here.",
+   "src": "ui"
+  },
+  "ui.92896": {
+   "ar": "صوّر المستند من الكاميرا أو ارفعه من الملفات (صورة أو PDF، حتى",
+   "en": "Photograph the document with the camera or upload it from your files (image or PDF, up to",
+   "src": "ui"
+  },
+  "ui.92897": {
+   "ar": "ميجا).",
+   "en": "MB).",
+   "src": "ui"
+  },
+  "ui.92898": {
+   "ar": "كلمة المرور * (٨ حروف على الأقل)",
+   "en": "Password * (at least 8 characters)",
+   "src": "ui"
+  },
+  "ui.92899": {
+   "ar": "طوارئ - السائق ${(d.driver && d.driver.name) || ''}${t ? ' - رحلة ' + t.code : ''}:",
+   "en": "Emergency - driver ${(d.driver && d.driver.name) || ''}${t ? ' - trip ' + t.code : ''}:",
+   "src": "ui"
+  },
+  "ui.92900": {
+   "ar": "تم التأكيد",
+   "en": "Confirmed",
+   "src": "ui"
+  },
+  "ui.92901": {
+   "ar": "مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. نقبل صورًا و PDF حتى",
+   "en": "Your own documents: contracts, licences, waybills, transfer receipts. We accept images and PDFs up to",
+   "src": "ui"
+  },
+  "ui.92902": {
+   "ar": "ميجا، وهذه المستندات تخص حسابك أنت فقط.",
+   "en": "MB, and these documents belong to your account only.",
+   "src": "ui"
+  },
+  "ui.92903": {
+   "ar": "نهائي؟ — مدين",
+   "en": "Final? — debit",
+   "src": "ui"
+  },
+  "ui.92904": {
+   "ar": ". الترحيل نهائي — التصحيح بقيد عكسي مش حذف.",
+   "en": ". Posting is final — corrections are made by a reversing entry, not by deletion.",
+   "src": "ui"
+  },
+  "ui.92905": {
+   "ar": "جاري تحميل خطة المشروع…",
+   "en": "Loading the project plan…",
+   "src": "ui"
+  },
+  "ui.92906": {
+   "ar": "لقطة إثبات",
+   "en": "Proof snapshot",
+   "src": "ui"
+  },
+  "ui.92907": {
+   "ar": "افتح الإثبات:",
+   "en": "Open the proof:",
+   "src": "ui"
+  },
+  "ui.92908": {
+   "ar": "لقطة شاشة",
+   "en": "Screenshot",
+   "src": "ui"
+  },
+  "ui.92909": {
+   "ar": "ديزل مش بتطلب تحويل لأي حساب غير المكتوب هنا — وللتأكيد كلّمنا على واتساب",
+   "en": "Diziel never asks you to transfer to any account other than the one written here — to confirm, message us on WhatsApp",
+   "src": "ui"
+  },
+  "ui.92910": {
+   "ar": "تأكيد بيانات الحساب البنكي",
+   "en": "Confirm bank account details",
+   "src": "ui"
+  },
+  "ui.92911": {
+   "ar": "أكدت بيانات الحساب البنكي على واتساب ديزل قبل التسجيل",
+   "en": "I confirmed the bank account details on Diziel's WhatsApp before registering",
+   "src": "ui"
+  },
+  "ui.92912": {
+   "ar": "اعتماد شحن ${x.code} بمبلغ ${egp(x.amount)}${x.method ? ' (' + x.method + ')' : ''}؟ المبلغ هيدخل محفظة وقود العربية.",
+   "en": "Approve top-up ${x.code} for ${egp(x.amount)}${x.method ? ' (' + x.method + ')' : ''}? The amount will be added to the vehicle's fuel wallet.",
+   "src": "ui"
+  },
+  "ui.92913": {
+   "ar": "سبب رفض شحن ${x.code} (هيظهر للي سجّله وفي سجل التدقيق):",
+   "en": "Reason for rejecting top-up ${x.code} (it will be shown to the person who submitted it and in the audit log):",
+   "src": "ui"
+  },
+  "ui.92914": {
+   "ar": "مثال: 1500",
+   "en": "Example: 1500",
+   "src": "ui"
+  },
+  "ui.92915": {
+   "ar": "سنوي",
+   "en": "Yearly",
+   "src": "ui"
+  },
+  "ui.92916": {
+   "ar": "مثال: 1",
+   "en": "Example: 1",
+   "src": "ui"
+  },
+  "ui.92917": {
+   "ar": "كود الباقة",
+   "en": "Plan code",
+   "src": "ui"
+  },
+  "ui.92918": {
+   "ar": "الدورة",
+   "en": "Cycle",
+   "src": "ui"
+  },
+  "ui.92919": {
+   "ar": "التقارير المشمولة",
+   "en": "Included reports",
+   "src": "ui"
+  },
+  "ui.92920": {
+   "ar": "السعر مطلوب ورقم موجب",
+   "en": "Price is required and must be a positive number",
+   "src": "ui"
+  },
+  "ui.92921": {
+   "ar": "${list.length} من ${rows.length} حركة (آخر ${lim})",
+   "en": "${list.length} of ${rows.length} entries (last ${lim})",
+   "src": "ui"
+  },
+  "ui.92922": {
+   "ar": "اكتب رقم في خانة",
+   "en": "Enter a number in the",
+   "src": "ui"
+  },
+  "ui.92923": {
+   "ar": "النسبة في",
+   "en": "The percentage in",
+   "src": "ui"
+  },
+  "ui.92924": {
+   "ar": "المجموع لازم ١٠٠٪ — دلوقتي",
+   "en": "The total must be 100% — currently",
+   "src": "ui"
+  },
+  "ui.92925": {
+   "ar": "الخزنة للمالك فقط.",
+   "en": "The safe is for the owner only.",
+   "src": "ui"
+  },
+  "ui.92926": {
+   "ar": "مراجعة ديزل",
+   "en": "Diziel review",
+   "src": "ui"
+  },
+  "ui.92927": {
+   "ar": "السعر والعرض",
+   "en": "Price and offer",
+   "src": "ui"
+  },
+  "ui.92928": {
+   "ar": "القفل",
+   "en": "Lock",
+   "src": "ui"
+  },
+  "err.2122": {
+   "ar": "${d.name || code} اتوقف وفيه ${openTrips} رحلة مفتوحة — السبب: ${why}",
+   "en": "${d.name || code} was suspended with ${openTrips} open trips — reason: ${why}",
+   "src": "error"
+  },
+  "err.2123": {
+   "ar": "نوع التعويض مطلوب",
+   "en": "Compensation type is required",
+   "src": "error"
+  },
+  "err.2124": {
+   "ar": "اختار مسؤول اعتماد واحد على الأقل",
+   "en": "Choose at least one approval officer",
+   "src": "error"
+  },
+  "err.2125": {
+   "ar": "دور غير معروف:",
+   "en": "Unknown role:",
+   "src": "error"
+  },
+  "err.2126": {
+   "ar": "السقف لازم يكون رقم",
+   "en": "The cap must be a number",
+   "src": "error"
+  },
+  "err.2127": {
+   "ar": "السقف لازم يكون أكبر من صفر — لو النوع ممنوع يتشال من القايمة",
+   "en": "The cap must be greater than zero — if the type is not allowed, remove it from the list",
+   "src": "error"
+  },
+  "err.2128": {
+   "ar": "نص السياسة مطلوب",
+   "en": "Policy text is required",
+   "src": "error"
+  },
+  "err.2129": {
+   "ar": "مفيش مسودة تنشر — اكتب نص السياسة الأول",
+   "en": "There is no draft to publish — write the policy text first",
+   "src": "error"
+  },
+  "err.2130": {
+   "ar": "اسم الموظف مطلوب",
+   "en": "Employee name is required",
+   "src": "error"
+  },
+  "err.2131": {
+   "ar": "الطرف المعلن مطلوب (كود المالك/المورد/الشريك)",
+   "en": "The declared party is required (owner/supplier/partner code)",
+   "src": "error"
+  },
+  "err.2132": {
+   "ar": "نوع العلاقة غير معروف — المتاح:",
+   "en": "Unknown relationship type — available:",
+   "src": "error"
+  },
+  "err.2133": {
+   "ar": "اكتب وصف العلاقة — الإفصاح من غير وصف مش إفصاح",
+   "en": "Write a description of the relationship — a disclosure without a description is not a disclosure",
+   "src": "error"
+  },
+  "err.2134": {
+   "ar": "اكتب سبب رفع الإفصاح",
+   "en": "Write the reason for raising the disclosure",
+   "src": "error"
+  },
+  "err.2135": {
+   "ar": "طلب بلا طرف — مفيش بوابة تقيّمه",
+   "en": "A request with no party — no gate can assess it",
+   "src": "error"
+  },
+  "err.2136": {
+   "ar": "طلب بلا سعر — بوابة الحد اتخطت",
+   "en": "A request with no price — the limit gate was bypassed",
+   "src": "error"
+  },
+  "err.2137": {
+   "ar": "قراءة العرض فشلت فمش قادرين نحسب حد الائتمان:",
+   "en": "Reading the offer failed, so we cannot compute the credit limit:",
+   "src": "error"
+  },
+  "err.2138": {
+   "ar": "القايمة للقراءة فقط — التعديل من شاشة العميل",
+   "en": "The list is read-only — changes are made from the client screen",
+   "src": "error"
+  },
+  "err.2139": {
+   "ar": "قراءة فقط. الافتراضي صفر لكل عميل، والرفع من شاشة العميل (صلاحية أدمن) وبيتسجل في التدقيق.",
+   "en": "Read only. The default is zero for every client, and raising it is done from the client screen (admin permission) and recorded in the audit log.",
+   "src": "error"
+  },
+  "err.2140": {
+   "ar": "مفيش عجز معتمد على النقلة دي، أو مفيش فاتورة صادرة تتخصم منها",
+   "en": "There is no approved shortfall on this trip, or no issued invoice to deduct from",
+   "src": "error"
+  },
+  "err.2141": {
+   "ar": "قراءة بنود اللوحة فشلت:",
+   "en": "Reading the dashboard items failed:",
+   "src": "error"
+  },
+  "err.2142": {
+   "ar": "عطلة —",
+   "en": "Idle —",
+   "src": "error"
+  },
+  "err.2143": {
+   "ar": "رصيد المحفظة مش كفاية: المتاح",
+   "en": "Wallet balance is not enough: available",
+   "src": "error"
+  },
+  "err.2144": {
+   "ar": "ج.م والمطلوب",
+   "en": "EGP and required",
+   "src": "error"
+  },
+  "err.2145": {
+   "ar": "ج.م. اشحن المحفظة الأول.",
+   "en": "EGP. Top up the wallet first.",
+   "src": "error"
+  },
+  "err.2146": {
+   "ar": "لا يُسجَّل شحن قبل تأكيد بيانات الحساب البنكي بالهاتف. علّم على التأكيد أولًا — والتواصل بواتساب من صفحة التواصل.",
+   "en": "No top-up is recorded before the bank account details are confirmed by phone. Tick the confirmation first — contact us via WhatsApp from the contact page.",
+   "src": "error"
+  },
+  "err.2147": {
+   "ar": "منح استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.",
+   "en": "Granting a gate exception is done by Mohamed in person, by name only — not by role.",
+   "src": "error"
+  },
+  "err.2148": {
+   "ar": "سحب استثناء البوابة بإيد محمد بالاسم وحده — مش بالدور.",
+   "en": "Withdrawing a gate exception is done by Mohamed in person, by name only — not by role.",
+   "src": "error"
+  },
+  "err.2149": {
+   "ar": "معلّق بلا منشئ مسجّل — مينفعش يتعتمد قبل ما يبقى منشئه معروف (الأربع عيون).",
+   "en": "Pending with no recorded creator — it cannot be approved before its creator is known (four eyes).",
+   "src": "error"
+  },
+  "err.2150": {
+   "ar": "تاريخ الاجتماع مطلوب (YYYY-MM-DD)",
+   "en": "Meeting date is required (YYYY-MM-DD)",
+   "src": "error"
+  },
+  "err.2151": {
+   "ar": "عنوان الاجتماع مطلوب",
+   "en": "Meeting title is required",
+   "src": "error"
+  },
+  "err.2152": {
+   "ar": "الاجتماع معتمد ومتقفل — مفيش قرارات جديدة عليه",
+   "en": "The meeting is approved and closed — no new decisions can be added",
+   "src": "error"
+  },
+  "err.2153": {
+   "ar": "نص القرار مطلوب",
+   "en": "Decision text is required",
+   "src": "error"
+  },
+  "err.2154": {
+   "ar": "مفيش محضر — الاجتماع مابيتعتمدش من غير محضر",
+   "en": "No minutes — the meeting cannot be approved without minutes",
+   "src": "error"
+  },
+  "err.2155": {
+   "ar": "مايتديش منحة لنفسك",
+   "en": "You cannot grant yourself a grant",
+   "src": "error"
+  },
+  "err.2156": {
+   "ar": "فيه منحة سارية للمستخدم",
+   "en": "The user already has an active grant",
+   "src": "error"
+  },
+  "err.2157": {
+   "ar": "اكتب سبب إلغاء المنحة",
+   "en": "Write the reason for cancelling the grant",
+   "src": "error"
+  },
+  "err.2158": {
+   "ar": "اسم المستثمر المحتمل مطلوب",
+   "en": "Prospect name is required",
+   "src": "error"
+  },
+  "err.2159": {
+   "ar": "بيانات التواصل مطلوبة — مستثمر من غير تواصل مش سجل",
+   "en": "Contact details are required — an investor without contact details is not a record",
+   "src": "error"
+  },
+  "err.2160": {
+   "ar": "مرحلة غير معروفة — المتاح:",
+   "en": "Unknown stage — available:",
+   "src": "error"
+  },
+  "err.2161": {
+   "ar": "الانتقال من «",
+   "en": "Moving from «",
+   "src": "error"
+  },
+  "err.2162": {
+   "ar": "» لـ«",
+   "en": "» to «",
+   "src": "error"
+  },
+  "err.2163": {
+   "ar": "» محتاج سبب مكتوب",
+   "en": "» requires a written reason",
+   "src": "error"
+  },
+  "err.2164": {
+   "ar": "[journal] فحص عمود is_test وقع لـ",
+   "en": "[journal] checking the is_test column failed for",
+   "src": "error"
+  },
+  "err.2165": {
+   "ar": "— اتطبّق الفلتر الافتراضي",
+   "en": "— the default filter was applied",
+   "src": "error"
+  },
+  "err.2166": {
+   "ar": "مخزن المستندات مش مقروء — بوابة المستندات بتعدّي المعتمدين",
+   "en": "The document store is unreadable — the documents gate lets approved parties through",
+   "src": "error"
+  },
+  "err.2167": {
+   "ar": ": عدّى على اعتماد قديم (",
+   "en": ": passed on an old approval (",
+   "src": "error"
+  },
+  "err.2168": {
+   "ar": ") والمخزن مش مقروء. راجع مستودع المستندات.",
+   "en": ") and the store is unreadable. Check the document repository.",
+   "src": "error"
+  },
+  "err.2169": {
+   "ar": "مخزن المستندات مش مقروء — الاعتماد القديم عدّى مع تنبيه",
+   "en": "The document store is unreadable — the old approval passed with a warning",
+   "src": "error"
+  },
+  "err.2170": {
+   "ar": "«فرد» = شخص طبيعي (بطاقة الرقم القومي بس). «شركة» = سجل تجاري وبطاقة ضريبية. بيحدد المستندات المطلوبة قبل أي طلب نقل (reqquote).",
+   "en": "«Individual» = a natural person (national ID only). «Company» = commercial register and tax card. This sets the required documents before any transport request (reqquote).",
+   "src": "error"
+  },
+  "err.2171": {
+   "ar": "من غير شروط دفع — حدد كاش أو آجل قبل قبوله.",
+   "en": "No payment terms — set cash or credit before accepting.",
+   "src": "error"
+  },
+  "err.2172": {
+   "ar": "اختار نوع العميل: فرد أو شركة",
+   "en": "Choose the client type: individual or company",
+   "src": "error"
+  },
+  "err.2173": {
+   "ar": "اكتب إيميل صحيح، مثال: name@gmail.com — أو سيبه فاضي.",
+   "en": "Enter a valid email, for example: name@gmail.com — or leave it empty.",
+   "src": "error"
+  },
+  "err.2174": {
+   "ar": "اكتب حصص الشركاء — مفيش قايمة فاضية",
+   "en": "Enter the partners' shares — the list cannot be empty",
+   "src": "error"
+  },
+  "err.2175": {
+   "ar": "كل صف لازم يكون له كود شريك",
+   "en": "Every row must have a partner code",
+   "src": "error"
+  },
+  "err.2176": {
+   "ar": "متكرر — حصة واحدة لكل شريك",
+   "en": "Duplicate — one share per partner",
+   "src": "error"
+  },
+  "err.2177": {
+   "ar": "نسبة الشريك",
+   "en": "Partner share",
+   "src": "error"
+  },
+  "err.2178": {
+   "ar": "مش رقم",
+   "en": "Not a number",
+   "src": "error"
+  },
+  "err.2179": {
+   "ar": "لازم تكون بين ٠ و١٠٠",
+   "en": "Must be between 0 and 100",
+   "src": "error"
+  },
+  "err.2180": {
+   "ar": "٪ — لازم ١٠٠٪ بالظبط",
+   "en": "% — must be exactly 100%",
+   "src": "error"
+  },
+  "err.2181": {
+   "ar": "expireConfirms failed — التحويلات المعلّقة لسه محتاجة فحص",
+   "en": "expireConfirms failed — pending transfers still need checking",
+   "src": "error"
+  },
+  "err.2182": {
+   "ar": "العميل بعت شروط دفع/مقدم/أجل — اترفضت واتسجلت، والقيمة بتتحدد من التسعير",
+   "en": "The client sent payment terms/deposit/credit — they were rejected and logged, and the value is set by pricing",
+   "src": "error"
+  },
+  "err.2183": {
+   "ar": "شرائح الحجم مؤجلة بقرار محمد ٢٦ ديسمبر (268427289) — صفر لحد التشغيل، وتتفعّل بعد أول شهر شغل حقيقي بأرقام من التشغيل",
+   "en": "Volume tiers are deferred by Mohamed's decision of 26 December (268427289) — zero until launch, activated after the first month of real operation with numbers from operations",
+   "src": "error"
+  },
+  "err.2184": {
+   "ar": "مفيش حصص شركاء مسجّلة — التوزيع محتاج حصص",
+   "en": "No partner shares recorded — distribution needs shares",
+   "src": "error"
+  },
+  "err.2185": {
+   "ar": "٪ — التوزيع محتاج ١٠٠٪",
+   "en": "% — distribution needs 100%",
+   "src": "error"
+  },
+  "err.2186": {
+   "ar": "المبلغ الموزّع لازم يكون أكبر من صفر",
+   "en": "The distributed amount must be greater than zero",
+   "src": "error"
+  },
+  "err.2187": {
+   "ar": "حرف على الأقل",
+   "en": "characters at least",
+   "src": "error"
+  },
+  "err.2188": {
+   "ar": "المورد اعتذر عن عرضك",
+   "en": "The supplier declined your offer",
+   "src": "error"
+  },
+  "err.2189": {
+   "ar": "تواصل معنا | ${brandT()}",
+   "en": "Contact us | ${brandT()}",
+   "src": "error"
+  },
+  "err.2190": {
+   "ar": "الوحدة «",
+   "en": "The unit «",
+   "src": "error"
+  },
+  "err.2191": {
+   "ar": "» مالهاش أساس سعر — العرض يتسعّر بوحدة طن أو بالتة أو عربية.",
+   "en": "» has no price basis — price the offer by ton, pallet or vehicle.",
+   "src": "error"
+  },
+  "err.2192": {
+   "ar": "حدد وحدة الحساب (طن / بالتة / عربية) قبل تسعير العرض.",
+   "en": "Set the calculation unit (ton / pallet / vehicle) before pricing the offer.",
+   "src": "error"
+  },
+  "err.2193": {
+   "ar": "النقلة عليها دفعة مسجلة. للتعديل اكتب سبب (٥ أحرف على الأقل) في price_override.",
+   "en": "The trip has a recorded payment. To change it, write a reason (at least 5 characters) in price_override.",
+   "src": "error"
+  },
+  "err.2194": {
+   "ar": "تعديل السعر محتاج سبب مكتوب (٥ أحرف على الأقل) في price_override.",
+   "en": "Changing the price needs a written reason (at least 5 characters) in price_override.",
+   "src": "error"
+  },
+  "err.2195": {
+   "ar": "الحد الائتماني: العميل",
+   "en": "Credit limit: the client",
+   "src": "error"
+  },
+  "err.2196": {
+   "ar": "بوابة البوليصة مالهاش وضع «مقفولة» — البوليصة ماتطلعش من غير تأمين الناقل. اختار warn أو block.",
+   "en": "The waybill gate has no «closed» mode — the waybill cannot be issued without carrier insurance. Choose warn or block.",
+   "src": "error"
+  },
+  "err.2197": {
+   "ar": "dwell_fee_invoice يقبل on أو off بس — ومفيش أي حاجة اتغيرت.",
+   "en": "dwell_fee_invoice accepts only on or off — and nothing was changed.",
+   "src": "error"
+  },
+  "err.2198": {
+   "ar": "جدول السداد:",
+   "en": "Payment schedule:",
+   "src": "error"
+  },
+  "err.2199": {
+   "ar": "لازم يكون رقم من ٠ لـ ١٠٠ — مفيش أي حاجة اتغيرت.",
+   "en": "Must be a number from 0 to 100 — nothing was changed.",
+   "src": "error"
+  },
+  "err.2200": {
+   "ar": "نسبة الرسوم الإدارية ليها مسار واحد بس: /api/settings/admin-fee (المالك ومدير الحسابات). مفيش أي حاجة اتغيرت.",
+   "en": "The admin fee percentage has one path only: /api/settings/admin-fee (owner and accounts manager). Nothing was changed.",
+   "src": "error"
+  },
+  "err.2201": {
+   "ar": "سياسة كلمة المرور:",
+   "en": "Password policy:",
+   "src": "error"
+  },
+  "err.2202": {
+   "ar": "رقم من ٦ لـ١٢٨",
+   "en": "A number from 6 to 128",
+   "src": "error"
+  },
+  "err.2203": {
+   "ar": "وحدات السعر: اكتب وحدة واحدة على الأقل",
+   "en": "Price units: enter at least one unit",
+   "src": "error"
+  },
+  "err.2204": {
+   "ar": "وحدات السعر: اسم الوحدة أطول من ٤٠ حرف",
+   "en": "Price units: the unit name is longer than 40 characters",
+   "src": "error"
+  },
+  "err.2205": {
+   "ar": "الرقم الضريبي لازم ٩ أرقام (أو فاضي للمسح).",
+   "en": "The tax number must be 9 digits (or empty to clear).",
+   "src": "error"
+  },
+  "err.2206": {
+   "ar": "النسب اللي بتحكم جدول سداد النقلات وبوابة العربون",
+   "en": "The percentages that control the trip payment schedule and the deposit gate",
+   "src": "error"
+  },
+  "err.2207": {
+   "ar": "مفيش فاعل محدد — التفعيل بيتطلب حساب مالك أو مدير مالي.",
+   "en": "No actor identified — activation requires an owner or finance manager account.",
+   "src": "error"
+  },
+  "err.2208": {
+   "ar": "تفعيل ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «",
+   "en": "VAT activation is for the owner or finance manager only — the role «",
+   "src": "error"
+  },
+  "err.2209": {
+   "ar": "بدون دور",
+   "en": "no role",
+   "src": "error"
+  },
+  "err.2210": {
+   "ar": "» مش مسموح. الأدوار المسموحة:",
+   "en": "» is not allowed. Allowed roles:",
+   "src": "error"
+  },
+  "err.2211": {
+   "ar": "لازم تأكيد مكتوب بنص مطابق: «",
+   "en": "A written confirmation with matching text is required: «",
+   "src": "error"
+  },
+  "err.2212": {
+   "ar": "» — مفيش تفعيل بالضغط على مفتاح.",
+   "en": "» — no activation by pressing a switch.",
+   "src": "error"
+  },
+  "err.2213": {
+   "ar": "مفيش رقم تسجيل ضريبي مؤكد في النظام (company_tax_id + tax_no_confirmed) — ممنوع تفعيل ضريبة من غير تسجيل مسجل.",
+   "en": "There is no confirmed tax registration in the system (company_tax_id + tax_no_confirmed) — VAT cannot be activated without a recorded registration.",
+   "src": "error"
+  },
+  "err.2214": {
+   "ar": "الرقم الضريبي اللي في الطلب (",
+   "en": "The tax number in the request (",
+   "src": "error"
+  },
+  "err.2215": {
+   "ar": ") مختلف عن المسجل في النظام (",
+   "en": ") differs from the one recorded in the system (",
+   "src": "error"
+  },
+  "err.2216": {
+   "ar": ") — التفعيل بيربط بالمسجل.",
+   "en": ") — activation links to the recorded one.",
+   "src": "error"
+  },
+  "err.2217": {
+   "ar": "تاريخ التسجيل الضريبي مطلوب بصيغة YYYY-MM-DD.",
+   "en": "Tax registration date is required in YYYY-MM-DD format.",
+   "src": "error"
+  },
+  "err.2218": {
+   "ar": "تاريخ التسجيل في المستقبل (",
+   "en": "The registration date is in the future (",
+   "src": "error"
+  },
+  "err.2219": {
+   "ar": ") — التسجيل بيتم قبل التفعيل مش بعده.",
+   "en": ") — registration happens before activation, not after.",
+   "src": "error"
+  },
+  "err.2220": {
+   "ar": "إطفاء ضريبة القيمة المضافة للمالك أو المدير المالي بس — الدور «",
+   "en": "VAT deactivation is for the owner or finance manager only — the role «",
+   "src": "error"
+  },
+  "err.2221": {
+   "ar": "» مش مسموح.",
+   "en": "» is not allowed.",
+   "src": "error"
+  },
+  "err.2222": {
+   "ar": "سبب الإطفاء مطلوب (٥ حروف على الأقل) — بيتسجل في التدقيق.",
+   "en": "A reason for deactivation is required (at least 5 characters) — it is recorded in the audit log.",
+   "src": "error"
+  },
+  "err.2223": {
+   "ar": "vat_registered مكتوب من برّه بوابة التفعيل — النظام بيتعامل معاه كأنه مقفول",
+   "en": "vat_registered was written outside the activation gate — the system treats it as closed",
+   "src": "error"
+  },
+  "err.2224": {
+   "ar": "الفواتير الصادرة قبل الإلغاء مابتتغيّرش — الإلغاء بيسري على اللي جاي",
+   "en": "Issued invoices are not changed by cancellation — the cancellation applies to what comes next",
+   "src": "error"
   }
  }
 }
