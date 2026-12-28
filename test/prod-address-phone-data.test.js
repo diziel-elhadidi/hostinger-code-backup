@@ -17,7 +17,9 @@ const ok = (c, l, x) => { checks++; if (!c) { fails++; console.log('✗ ' + l + 
 
 const ROOT = path.join(__dirname, '..');
 const rd = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
-const OLD = 'جامعة الدول';
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد — العنوان «مصر»): العنوان القديم بقى بأربع صور.
+// قبل كده كان النص العربي بس، فالصفحات الإنجليزية كانت بتعدّي وهي شايلة العنوان.
+const OLD = ['جامعة الدول', 'المهندسين', 'Gameat', 'Mohandessin'];
 const NEW = 'مصر';
 
 {
@@ -28,10 +30,10 @@ const NEW = 'مصر';
     if (!fs.existsSync(p)) continue;
     for (const f of walk(p)) {
       let t = ''; try { t = fs.readFileSync(f, 'utf8'); } catch (e) { continue; }
-      if (t.indexOf(OLD) >= 0) hits.push(path.relative(ROOT, f));
+      if (OLD.some((x) => t.indexOf(x) >= 0)) hits.push(path.relative(ROOT, f) + ' [' + OLD.filter((x) => t.indexOf(x) >= 0).join('+') + ']');
     }
   }
-  ok(hits.length === 0, 'مفيش «' + OLD + '» في public/ ولا templates/', hits.join(', '));
+  ok(hits.length === 0, 'مفيش العنوان القديم (جامعة الدول · المهندسين · Gameat · Mohandessin) في public/ ولا templates/', hits.join(', '));
 }
 
 const TPL = [
@@ -48,7 +50,7 @@ for (const t of TPL) {
   const src = rd(t);
   const empty = fill(src, '');
   ok(empty.indexOf('__ADDR') === -1, t + ': فاضي — مفيش placeholder');
-  ok(empty.indexOf(OLD) === -1, t + ': فاضي — مفيش العنوان القديم');
+  ok(!OLD.some((x) => empty.indexOf(x) >= 0), t + ': فاضي — مفيش العنوان القديم (عربي أو إنجليزي)');
   ok(!/[.،]\s+·/.test(empty), t + ': فاضي — مفيش «·» معلّق بعد نقطة', (empty.match(/[.،]\s+·[^<]{0,30}/) || [''])[0]);
   ok(!/\.\s{2,}/.test(empty), t + ': فاضي — مفيش مسافتين ورا نقطة', (empty.match(/\.\s{2,}/) || [''])[0]);
   // مفيش عنصر (p/footer/dd/li) نصه بيبدأ أو بينتهي بفاصل «·»

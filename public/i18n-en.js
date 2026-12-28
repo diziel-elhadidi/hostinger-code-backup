@@ -17894,7 +17894,7 @@ window.I18N_EN={
   "التصفير مقفول على السيرفر ده: لازم DIZIEL_ALLOW_WIPE=1 مع أمر مكتوب. مفيش أي حاجة اتغيرت.":"Resetting is locked on this server: DIZIEL_ALLOW_WIPE=1 with a written order is required. Nothing was changed.",
   "توكن التأكيد غلط — مفيش أي حاجة اتغيرت.":"The confirmation token is wrong — nothing was changed.",
   "فشل التصفير":"Reset failed",
-  "Diziel — Spider Network Transport (شركة الشبكة العنكبوتية للنقل البري). 66 Gameat El Dewal El Arabeya St., Mohandessin, Giza, Egypt.":"Diziel — Spider Network Transport (Spider Network Transport Company for Land Transport). 66 Gameat El Dewal El Arabeya St., Mohandessin, Giza, Egypt.",
+  "Diziel — Spider Network Transport (شركة الشبكة العنكبوتية للنقل البري). Egypt.":"Diziel — Spider Network Transport (Spider Network Transport Company for Land Transport). Egypt.",
   "Diziel — Spider Network Transport (شركة الشبكة العنكبوتية للنقل البري) — Privacy Policy · Version 1.0 · 7 December 2026":"Diziel — Spider Network Transport (Spider Network Transport Company for Land Transport) — Privacy Policy · Version 1.0 · 7 December 2026",
   "ديزل وسيط نقل: النقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن.":"Diziel is a transport broker: the transport itself is carried out by the operating party named on the waybill.",
   "ديزل — بوابات التحقق":"Diziel — Verification Gates",
