@@ -45,20 +45,45 @@ const needsEmptyDb = (f) => {
 }
 
 // 2026-12-22 (أمر main): قفل تشغيل. القالب ملف واحد مشترك — رانين كاملين في نفس الوقت بيدمّروا بعض.
-const LOCK_PATH = '/home/u203575446/domains/test.diziel.app/.run-all.lock'; // مسار ثابت: DRILL_ROOT بيتعرّف بعد البلوك ده
-const LOCK_STALE_MIN = 60;
+// RUN-ALL-NESTED-LOCK (بند ١٠): مسار القفل من البيئة (زي النسخة الرسمية)، والمهلة الكلية،
+//   وحاجز التصدير/التداخل، وسطر ملخص إجباري — من غير ما نعتمد على العدّاد الجديد.
+const LOCK_PATH = process.env.RUN_ALL_LOCK_PATH || '/home/u203575446/domains/test.diziel.app/.run-all.lock';
+const LOCK_STALE_MIN = Number(process.env.RUN_ALL_LOCK_IDLE_MIN || 60);
+function summaryLine(st) { const x = st || {}; return 'RUN_SUMMARY files_ran=' + (x.finished == null ? 0 : x.finished) + '/' + (x.total == null ? files.length : x.total) + ' failed_files=' + (x.bad || 0) + ' skipped_files=' + (x.skipped || 0) + ' crashed_files=' + (x.crashed || 0) + ' exit=' + (x.code == null ? 0 : x.code); }
+function lockIsRunner(pid) { if (!pid) return false; try { const c = fs.readFileSync('/proc/' + pid + '/cmdline', 'utf8').replace(/\0/g, ' ').trim(); return /run-all/.test(c); } catch (e) { return false; } }
+// الحكم على القفل: سكون (آخر نبض) مش عمر العملية، وصاحب الـpid لازم يكون رانر فعلًا.
+function lockVerdict(cur, nowMs) {
+  if (!cur || !cur.pid) return { stale: true, why: 'empty', idle_min: null };
+  const now = nowMs || Date.now(), last = Number(cur.heartbeat_ms || cur.started_ms || 0), idleMin = last ? (now - last) / 60000 : Infinity;
+  if (!lockPidAlive(cur.pid)) return { stale: true, why: 'dead_pid', idle_min: idleMin };
+  if (!lockIsRunner(cur.pid)) return { stale: true, why: 'not_runner', idle_min: idleMin };
+  if (idleMin >= LOCK_STALE_MIN) return { stale: true, why: 'idle', idle_min: idleMin };
+  return { stale: false, why: 'active', idle_min: idleMin };
+}
+function heartbeat() { try { const cur = JSON.parse(fs.readFileSync(LOCK_PATH, 'utf8')); if (cur && cur.pid === process.pid) { cur.heartbeat_ms = Date.now(); fs.writeFileSync(LOCK_PATH, JSON.stringify(cur)); } } catch (e) {} }
+// قطع المهلة: رسالة صريحة + سطر الملخص + خروج ١ — دالة مسماة عشان تتقاس بسلوكها مش بنصها.
+function onDeadline() {
+  console.error('RUN_DEADLINE_EXCEEDED after ' + Math.round((Number(process.env.RUN_ALL_DEADLINE_MS || 0) || 10800000) / 1000) + 's');
+  // ملحوظة: finished/bad/skipped/crashed معرّفة بـlet بعد الدالة دي — أي إشارة لها هنا بتقع في TDZ،
+  // فبنمرر أصفار صريحة. السطر نفسه هو اللي مهم: files_ran=…/الإجمالي وexit=1.
+  try { console.log(summaryLine({ finished: 0, total: files.length, code: 1 })); } catch (e) { try { console.error('summaryLine failed: ' + (e && e.message)); } catch (e2) {} }
+  process.exit(1);
+}
+if (process.env.RUN_ALL_EXPORT_ONLY === '1') { module.exports = { summaryLine, lockVerdict, lockIsRunner, LOCK_STALE_MIN, heartbeat, LOCK_PATH, onDeadline, RUN_DEADLINE_MS: Number(process.env.RUN_ALL_DEADLINE_MS || 0) || 10800000 }; return; }
+if (process.env.RUN_ALL_INSIDE === '1') { console.error('NESTED_RUN_REFUSED — الرانر مايتشغّلش جوه رانر (RUN_ALL_INSIDE=1)'); process.exit(1); }
+const RUN_DEADLINE_MS = Number(process.env.RUN_ALL_DEADLINE_MS || 0) || 10800000;
+const DEADLINE_AT = Date.now() + RUN_DEADLINE_MS;
 function lockPidAlive(pid) { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return !!(e && e.code === 'EPERM'); } }
 function takeLock() {
   let cur = null; try { cur = JSON.parse(fs.readFileSync(LOCK_PATH, 'utf8')); } catch (e) {}
   if (cur && cur.pid) {
-    const ageMin = (Date.now() - (cur.started_ms || 0)) / 60000;
-    const alive = lockPidAlive(cur.pid);
-    if (alive && ageMin < LOCK_STALE_MIN) {
+    const v = lockVerdict(cur);
+    if (!v.stale) {
       console.error('ANOTHER_RUN_ACTIVE ' + cur.pid + ' ' + (cur.sha || 'unknown'));
-      console.error('FAIL: ران تاني شغال على نفس القالب (PID ' + cur.pid + '، بدأ من ' + Math.round(ageMin) + ' دقيقة، sha ' + (cur.sha || 'unknown') + ') — مش بنقيس فوقه.');
+      console.error('FAIL: ران تاني شغال على نفس القالب (PID ' + cur.pid + '، سكون ' + Math.round(v.idle_min || 0) + ' دقيقة، sha ' + (cur.sha || 'unknown') + ') — مش بنقيس فوقه.');
       process.exit(1);
     }
-    console.log('LOCK_STEAL old_pid=' + cur.pid + ' alive=' + alive + ' age_min=' + Math.round(ageMin) + ' sha=' + (cur.sha || 'unknown'));
+    console.log('LOCK_STEAL old_pid=' + cur.pid + ' why=' + v.why + ' idle_min=' + Math.round(v.idle_min || 0) + ' sha=' + (cur.sha || 'unknown'));
   }
   let sha = 'unknown'; try { sha = require('node:child_process').execSync('git rev-parse HEAD', { cwd: path.resolve(dir, '..') }).toString().trim().slice(0, 12); } catch (e) {}
   fs.writeFileSync(LOCK_PATH, JSON.stringify({ pid: process.pid, sha, started_ms: Date.now(), started_at: new Date().toISOString(), files: files.length }));
@@ -67,6 +92,9 @@ function takeLock() {
 function releaseLock() { try { const cur = JSON.parse(fs.readFileSync(LOCK_PATH, 'utf8')); if (cur && cur.pid === process.pid) fs.unlinkSync(LOCK_PATH); } catch (e) {} }
 takeLock();
 process.on('exit', releaseLock);
+// المهلة الكلية: أي ران أطول من RUN_ALL_DEADLINE_MS بيتقطع برسالة صريحة وكود فشل — مش يقعد ساكت.
+const _deadlineTimer = setTimeout(() => { onDeadline(); }, Math.max(1000, RUN_DEADLINE_MS));
+if (_deadlineTimer.unref) _deadlineTimer.unref();
 sweepDrills('start');
 const DRILL_ROOT = '/home/u203575446/domains/test.diziel.app';
 
