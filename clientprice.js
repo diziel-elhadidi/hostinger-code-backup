@@ -195,6 +195,10 @@ function buildPrice(input, ctx) {
   //   (commission_negotiation_step_pct، مؤقتًا صفر لحد ما محمد يبعت الرقم) — والمالك مايشوفهاش.
   const _step = i.negotiated ? +(require('./pricelayer').negotiationStepPct() || 0) : 0;
   const rate = +(rate0 + _step).toFixed(6);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): العربية بتاخد سعرها بالظبط ⇒ مقام الـgross-up بيشيل **الوكيل كمان** مع الهامش،
+  // وإلا الوكيل بيتخصم من نصيب العربية (كان (١ − ١٨٪) بس ⇒ العربية بتطلع أقل من سعرها بـ٢٤١ جنيه).
+  const _agentRate = (() => { try { return +(require('./pricelayer').ratesFor('single').agent_pct) || 0; } catch (e) { return 0; } })();
+  const _denom = Math.max(0.01, 1 - rate - _agentRate);
   let commission, commRate = rate, adminIncluded = false;
   if (agreedTotal != null) {
     commission = +(commBasis * rate).toFixed(2);
@@ -204,7 +208,7 @@ function buildPrice(input, ctx) {
     const costBase = +(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2);
     const adminOnCost = +(costBase * +adminPctR.value).toFixed(2);
     commission = 0;
-    const clientTotal = +((costBase + adminOnCost) / (1 - rate)).toFixed(2);
+    const clientTotal = +((costBase + adminOnCost) / _denom).toFixed(2);
     commission = +(clientTotal * rate).toFixed(2);
     adminIncluded = true;
     warnings.push('سعر مبني بالـgross-up: الإداري ' + adminOnCost + ' جوّه سعر العميل — مش سطر زيادة على الفاتورة');
@@ -212,7 +216,7 @@ function buildPrice(input, ctx) {
   // السعر اللي العميل بيدفعه قبل الإداري: المتفق عليه بالحرف، أو المبني بالـgross-up
   const beforeAdmin = agreedTotal != null
     ? +agreedTotal.toFixed(2)
-    : +((+(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2)) * (1 + +adminPctR.value) / (1 - rate)).toFixed(2);
+    : +((+(supplier + extrasSum + (insMode === 'line' ? insurance : 0)).toFixed(2)) * (1 + +adminPctR.value) / _denom).toFixed(2);
   const admin = adminIncluded ? 0 : +(beforeAdmin * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):

@@ -140,6 +140,8 @@ function pickable(q) {
 
 // إصدار إيصال استلام لتحصيل معتمد — مش بينشئ حركة فلوس ولا قيد
 function create(input, u) {
+  // ٢٨ ديسمبر ٢٠٢٦: بوابة تصنيف الطرف على إيصال الديبوزيت
+  try { require('./invoices').assertMoneyAllowed(input && (input.client || input.party)); } catch (e) { if (e && e.code) throw e; }
   ensure();
   const b = input || {};
   const lc = String(b.ledger_code || b.ledger || '').trim();
