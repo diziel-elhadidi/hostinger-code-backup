@@ -75,6 +75,21 @@
    "text": "إنشاء الشحنات لمفاتيح العملاء بس في v1",
    "reason": "API version note",
    "batch": 3
+  },
+  {
+   "text": "القرار لازم accept أو reject",
+   "reason": "API value (accept/reject)",
+   "batch": 3
+  },
+  {
+   "text": "القرار لازم قبول أو رفض",
+   "reason": "API value (accept/reject)",
+   "batch": 3
+  },
+  {
+   "text": "المرحلة من ١٢",
+   "reason": "fragment (stage x of 12 assembled in the view)",
+   "batch": 3
   }
  ]
 }

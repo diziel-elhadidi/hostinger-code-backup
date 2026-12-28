@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 93761,
+   "ui": 93879,
    "enum": 1
   },
   "counts": {
-   "total": 19454,
+   "total": 19571,
    "error": 2185,
-   "ui": 16985,
+   "ui": 17102,
    "enum": 148
   }
  },
@@ -97461,6 +97461,591 @@
   "ui.93760": {
    "ar": "الفجوة (متوقع − مستحق)",
    "en": "The gap (expected − due)",
+   "src": "ui"
+  },
+  "ui.93762": {
+   "ar": "الفرق بين رقم العقد",
+   "en": "The difference between the contract number",
+   "src": "ui"
+  },
+  "ui.93763": {
+   "ar": "الفواتير اللي عليها ضريبة مؤكدة (${d.totals.invoices})",
+   "en": "Invoices with confirmed tax (${d.totals.invoices})",
+   "src": "ui"
+  },
+  "ui.93764": {
+   "ar": "الفواتير والمستحقات",
+   "en": "Invoices and amounts due",
+   "src": "ui"
+  },
+  "ui.93765": {
+   "ar": "القاهرة — مدينة نصر",
+   "en": "Cairo — Nasr City",
+   "src": "ui"
+  },
+  "ui.93766": {
+   "ar": "القاهرة ← الإسكندرية",
+   "en": "Cairo ← Alexandria",
+   "src": "ui"
+  },
+  "ui.93767": {
+   "ar": "القراءة شغالة على الصفحات… الاقتراح هيظهر لوحده.",
+   "en": "The reading is running over the pages… the suggestion will appear on its own.",
+   "src": "ui"
+  },
+  "ui.93768": {
+   "ar": "القرار المرجعي ده",
+   "en": "This reference decision",
+   "src": "ui"
+  },
+  "ui.93769": {
+   "ar": "القرار لسه عند محمد: المناقصات بتيجي منين. القايمة قابلة للزيادة من الإعدادات.",
+   "en": "The decision is still with Mohamed: where tenders come from. The list can be extended from the settings.",
+   "src": "ui"
+  },
+  "ui.93770": {
+   "ar": "القرارات المتخذة: ${deptName}",
+   "en": "Decisions taken: ${deptName}",
+   "src": "ui"
+  },
+  "ui.93771": {
+   "ar": "القسم يُحدد تلقائيًا من نص القرار — لا حاجة لاختياره.",
+   "en": "The section is determined automatically from the decision text — no need to choose it.",
+   "src": "ui"
+  },
+  "ui.93772": {
+   "ar": "القوايم لازم تكون كائن: اسم القايمة ← سطر لكل قيمة. مفيش أي حاجة اتغيرت.",
+   "en": "Lists must be an object: list name ← one line per value. Nothing was changed.",
+   "src": "ui"
+  },
+  "ui.93773": {
+   "ar": "القيد غير متوازن — مدين",
+   "en": "The entry is unbalanced — debit",
+   "src": "ui"
+  },
+  "ui.93774": {
+   "ar": "القيد غير متوازن: مدين",
+   "en": "The entry is unbalanced: debit",
+   "src": "ui"
+  },
+  "ui.93775": {
+   "ar": "القيد يجب أن يكون فيه سطر واحد على الأقل",
+   "en": "The entry must have at least one line",
+   "src": "ui"
+  },
+  "ui.93776": {
+   "ar": "القيمة التقديرية",
+   "en": "The estimated value",
+   "src": "ui"
+  },
+  "ui.93777": {
+   "ar": "القيمة المعلنة لازم تكون رقم أكبر من صفر",
+   "en": "The declared value must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.93778": {
+   "ar": "الكابشن / النص",
+   "en": "The caption / text",
+   "src": "ui"
+  },
+  "ui.93779": {
+   "ar": "الكشف غير موجود",
+   "en": "The statement does not exist",
+   "src": "ui"
+  },
+  "ui.93780": {
+   "ar": "الكشف مفيهوش سطور",
+   "en": "The statement has no lines",
+   "src": "ui"
+  },
+  "ui.93781": {
+   "ar": "الكل (${base.length})",
+   "en": "All (${base.length})",
+   "src": "ui"
+  },
+  "ui.93782": {
+   "ar": "الكل (${d.rows.filter(r => !dp || r.role === dp).length})",
+   "en": "All (${d.rows.filter(r => !dp || r.role === dp).length})",
+   "src": "ui"
+  },
+  "ui.93783": {
+   "ar": "الكمية (${tr(unit)})",
+   "en": "Quantity (${tr(unit)})",
+   "src": "ui"
+  },
+  "ui.93784": {
+   "ar": "الكمية المتفق عليها قبل التحميل: مطلوبة مع طريقة الحساب (${full.calc})",
+   "en": "The agreed quantity before loading: required together with the calculation method (${full.calc})",
+   "src": "ui"
+  },
+  "ui.93785": {
+   "ar": "الكود انتهت صلاحيته. اكتب \"كود جديد\" عشان يوصلك كود تاني.",
+   "en": "The code expired. Type \"new code\" so another code reaches you.",
+   "src": "ui"
+  },
+  "ui.93786": {
+   "ar": "الكود بيتبعت على حسابك في التطبيق. مدة صلاحية الكود بتتحدد من الإعدادات.",
+   "en": "The code is sent to your account in the app. The code's validity is set from the settings.",
+   "src": "ui"
+  },
+  "ui.93787": {
+   "ar": "الكود غلط أو منتهي.",
+   "en": "The code is wrong or expired.",
+   "src": "ui"
+  },
+  "ui.93788": {
+   "ar": "الكود غير صحيح أو مستخدم قبل كده.",
+   "en": "The code is invalid or was used before.",
+   "src": "ui"
+  },
+  "ui.93789": {
+   "ar": "الكود غير صحيح أو منتهي. اطلب كودًا جديدًا.",
+   "en": "The code is invalid or expired. Request a new code.",
+   "src": "ui"
+  },
+  "ui.93790": {
+   "ar": "الكود غير صحيح. تأكد منه وجرّب مرة أخرى.",
+   "en": "The code is invalid. Check it and try again.",
+   "src": "ui"
+  },
+  "ui.93791": {
+   "ar": "الكود مربوط بالرقم ده بس، ويتستخدم مرة واحدة. ابعته على واتساب بإيدك.",
+   "en": "The code is tied to this number only and is used once. Send it on WhatsApp yourself.",
+   "src": "ui"
+  },
+  "ui.93792": {
+   "ar": "الكود مش صادر أو اتستخدم/اتلغى",
+   "en": "The code was not issued, or was used/cancelled",
+   "src": "ui"
+  },
+  "ui.93793": {
+   "ar": "اللي اتنبّه عليه",
+   "en": "Who was alerted",
+   "src": "ui"
+  },
+  "ui.93794": {
+   "ar": "اللي بنحتاجه منك عشان نسعّر",
+   "en": "What we need from you so we can price",
+   "src": "ui"
+  },
+  "ui.93795": {
+   "ar": "اللي بنسأل عليه قبل السعر",
+   "en": "What we ask before the price",
+   "src": "ui"
+  },
+  "ui.93796": {
+   "ar": "اللي بنلتزم بيه",
+   "en": "What we commit to",
+   "src": "ui"
+  },
+  "ui.93797": {
+   "ar": "اللينك لازم يبدأ بـhttps",
+   "en": "The link must start with https",
+   "src": "ui"
+  },
+  "ui.93798": {
+   "ar": "المؤكد (${okd.length})",
+   "en": "Confirmed (${okd.length})",
+   "src": "ui"
+  },
+  "ui.93799": {
+   "ar": "المالك رفض الرحلة",
+   "en": "The owner rejected the trip",
+   "src": "ui"
+  },
+  "ui.93800": {
+   "ar": "المالك رفض رحلة",
+   "en": "The owner rejected a trip",
+   "src": "ui"
+  },
+  "ui.93801": {
+   "ar": "المالك سحب طلب إدارة المركبة ${plate}. لا شيء مطلوب منك.",
+   "en": "The owner withdrew the vehicle management request ${plate}. Nothing is required from you.",
+   "src": "ui"
+  },
+  "ui.93802": {
+   "ar": "المالك طلب تحديث",
+   "en": "The owner requested an update",
+   "src": "ui"
+  },
+  "ui.93803": {
+   "ar": "المالك طلب تغيير الوكيل على الشاحنة ${t.head_plate || truck}. ادخل ورد بسبب.",
+   "en": "The owner requested changing the agent on vehicle ${t.head_plate || truck}. Sign in and reply with a reason.",
+   "src": "ui"
+  },
+  "ui.93804": {
+   "ar": "المالك لا يُزال من إدارة مركبته",
+   "en": "The owner is not removed from managing their vehicle",
+   "src": "ui"
+  },
+  "ui.93805": {
+   "ar": "المالك وافق على طلبه بنفسه (self)",
+   "en": "The owner approved their own request (self)",
+   "src": "ui"
+  },
+  "ui.93806": {
+   "ar": "المالك/الوكيل",
+   "en": "The owner / agent",
+   "src": "ui"
+  },
+  "ui.93807": {
+   "ar": "المالك/الوكيل غير موجود",
+   "en": "The owner / agent does not exist",
+   "src": "ui"
+  },
+  "ui.93808": {
+   "ar": "المبلغ أكبر من رصيد الضرائب المخصومة من العملاء (${w.totals.balance})",
+   "en": "The amount is greater than the tax withheld from clients (${w.totals.balance})",
+   "src": "ui"
+  },
+  "ui.93809": {
+   "ar": "المبلغ أكبر من ضريبة الخصم المستحقة للمصلحة (${w.totals.balance})",
+   "en": "The amount is greater than the withholding tax due to the authority (${w.totals.balance})",
+   "src": "ui"
+  },
+  "ui.93810": {
+   "ar": "المبلغ الذي دُفع فعلًا",
+   "en": "The amount actually paid",
+   "src": "ui"
+  },
+  "ui.93811": {
+   "ar": "المبلغ المسترد غير صحيح",
+   "en": "The refunded amount is invalid",
+   "src": "ui"
+  },
+  "ui.93812": {
+   "ar": "المبلغ ده ${per} مش إجمالي — الإجمالي بيتحسب تحت.",
+   "en": "This amount is ${per} not the total — the total is calculated below.",
+   "src": "ui"
+  },
+  "ui.93813": {
+   "ar": "المتصفح ده مش بيدعم الصوت — الكلام مكتوب تحت.",
+   "en": "This browser does not support audio — the text is written below.",
+   "src": "ui"
+  },
+  "ui.93814": {
+   "ar": "المتصفح غير قادر على عرض هذه الصورة.",
+   "en": "The browser cannot display this image.",
+   "src": "ui"
+  },
+  "ui.93815": {
+   "ar": "المتصفح مش بيدعم التسجيل الصوتي",
+   "en": "The browser does not support audio recording",
+   "src": "ui"
+  },
+  "ui.93816": {
+   "ar": "المتصفح مش بيدعم تحديد الموقع",
+   "en": "The browser does not support location detection",
+   "src": "ui"
+  },
+  "ui.93817": {
+   "ar": "المتوسط والتوزيع",
+   "en": "The average and the distribution",
+   "src": "ui"
+  },
+  "ui.93818": {
+   "ar": "المتوقع مقابل المستحق (قراءة بس)",
+   "en": "Expected versus due (read only)",
+   "src": "ui"
+  },
+  "ui.93819": {
+   "ar": "المجموعة فيها ${n} ملف. انقلهم أو احذفهم الأول",
+   "en": "The group has ${n} files. Move or delete them first",
+   "src": "ui"
+  },
+  "ui.93820": {
+   "ar": "المحادثة اتعلمت غير مقروءة",
+   "en": "The conversation was marked unread",
+   "src": "ui"
+  },
+  "ui.93821": {
+   "ar": "المحادثة والقرارات",
+   "en": "Conversation and decisions",
+   "src": "ui"
+  },
+  "ui.93822": {
+   "ar": "المحاور: الرقم ${n} مكرر",
+   "en": "Axles: number ${n} is duplicated",
+   "src": "ui"
+  },
+  "ui.93823": {
+   "ar": "المحتسب بعد السماح: ${dn(r.det_days)} يوم",
+   "en": "Counted after the allowance: ${dn(r.det_days)} days",
+   "src": "ui"
+  },
+  "ui.93824": {
+   "ar": "المحتسب على العميل: ${dn(r.det_days)} يوم",
+   "en": "Counted against the client: ${dn(r.det_days)} days",
+   "src": "ui"
+  },
+  "ui.93825": {
+   "ar": "المحتسب للمورد: ${dn(r.det_days_s)} يوم",
+   "en": "Counted for the supplier: ${dn(r.det_days_s)} days",
+   "src": "ui"
+  },
+  "ui.93826": {
+   "ar": "المحتوى المنشور أو الملغي: الربط مايتغيرش بعد النشر",
+   "en": "Published or cancelled content: the link cannot change after publishing",
+   "src": "ui"
+  },
+  "ui.93827": {
+   "ar": "المحتوى والتسويق",
+   "en": "Content and marketing",
+   "src": "ui"
+  },
+  "ui.93828": {
+   "ar": "المحور: ${axleRow.label}",
+   "en": "Axle: ${axleRow.label}",
+   "src": "ui"
+  },
+  "ui.93829": {
+   "ar": "المدة أكتر من ${MANUAL_MAX_H} ساعة — راجع التاريخ والوقت",
+   "en": "The duration is more than ${MANUAL_MAX_H} hours — check the date and time",
+   "src": "ui"
+  },
+  "ui.93830": {
+   "ar": "المدفوعات غير مفعّلة على حسابك — تواصل مع الشخص المفوَّض في مؤسستك.",
+   "en": "Payments are not enabled on your account — contact the authorised person in your organisation.",
+   "src": "ui"
+  },
+  "ui.93831": {
+   "ar": "المدير المالي",
+   "en": "The finance manager",
+   "src": "ui"
+  },
+  "ui.93832": {
+   "ar": "المدينة أو العنوان",
+   "en": "The city or address",
+   "src": "ui"
+  },
+  "ui.93833": {
+   "ar": "المراجع بيشوف الأرقام المجمعة لكل عربية. تفاصيل نقلة بعينها من شاشة النقلة.",
+   "en": "The reviewer sees aggregated figures per vehicle. A specific trip's details come from the trip screen.",
+   "src": "ui"
+  },
+  "ui.93834": {
+   "ar": "المراجعة لازم تتكتب: الدليل اتراجع إزاي",
+   "en": "The review must be written: how the evidence was reviewed",
+   "src": "ui"
+  },
+  "ui.93835": {
+   "ar": "المراجعة للمسؤول أو التنفيذي بس",
+   "en": "Review is for the manager or the executive only",
+   "src": "ui"
+  },
+  "ui.93836": {
+   "ar": "المراجعة والاعتماد للإدارة التنفيذية فقط",
+   "en": "Review and approval are for executive management only",
+   "src": "ui"
+  },
+  "ui.93837": {
+   "ar": "المرجع (رقم النقلة/العرض)",
+   "en": "The reference (trip/offer number)",
+   "src": "ui"
+  },
+  "ui.93838": {
+   "ar": "المرجع: سجل القرارات (sys_decisions) · الشاشة بتقراه ومبتعدّلش فيه",
+   "en": "Reference: the decisions log (sys_decisions) · the screen reads it and does not change it",
+   "src": "ui"
+  },
+  "ui.93839": {
+   "ar": "المرفق كبير — الحد ١٢ ميجابايت",
+   "en": "The attachment is too large — the limit is 12 MB",
+   "src": "ui"
+  },
+  "ui.93840": {
+   "ar": "المرفق ماوصلش",
+   "en": "The attachment did not arrive",
+   "src": "ui"
+  },
+  "ui.93841": {
+   "ar": "المرفق مش على العربية دي",
+   "en": "The attachment is not on this vehicle",
+   "src": "ui"
+  },
+  "ui.93842": {
+   "ar": "المرفوع ${have.length} مستند",
+   "en": "Uploaded ${have.length} documents",
+   "src": "ui"
+  },
+  "ui.93843": {
+   "ar": "المركبة ${code} غير موجودة في سجل الشاحنات",
+   "en": "Vehicle ${code} does not exist in the vehicles register",
+   "src": "ui"
+  },
+  "ui.93844": {
+   "ar": "المركبة لم تعتمدها الإدارة بعد.",
+   "en": "The vehicle is not approved by management yet.",
+   "src": "ui"
+  },
+  "ui.93845": {
+   "ar": "المركز المالي وقائمة الدخل والضرايب",
+   "en": "The financial position, income statement and taxes",
+   "src": "ui"
+  },
+  "ui.93846": {
+   "ar": "المسؤول: ${r.owner} (${r.owner_kind})",
+   "en": "The owner: ${r.owner} (${r.owner_kind})",
+   "src": "ui"
+  },
+  "ui.93847": {
+   "ar": "المسار الإلكتروني مقفول في الإعدادات: إقرار العميل الحالي ورقي موقّع.",
+   "en": "The electronic path is closed in the settings: the current client acknowledgement is paper and signed.",
+   "src": "ui"
+  },
+  "ui.93848": {
+   "ar": "المسار الورقي مقفول في الإعدادات: إقرار العميل الحالي إلكتروني من التطبيق.",
+   "en": "The paper path is closed in the settings: the current client acknowledgement is electronic from the app.",
+   "src": "ui"
+  },
+  "ui.93849": {
+   "ar": "المساعد الآلي · ديزل",
+   "en": "The assistant · Diziel",
+   "src": "ui"
+  },
+  "ui.93850": {
+   "ar": "المسافة ${pcMoney(q.km)} كم${q.km_auto && !q.km_exact ? ' تقريباً' : ''}",
+   "en": "Distance ${pcMoney(q.km)} km${q.km_auto && !q.km_exact ? ' approximately' : ''}",
+   "src": "ui"
+  },
+  "ui.93851": {
+   "ar": "المسافة المقطوعة",
+   "en": "The distance travelled",
+   "src": "ui"
+  },
+  "ui.93852": {
+   "ar": "المسافة بينهم",
+   "en": "The distance between them",
+   "src": "ui"
+  },
+  "ui.93853": {
+   "ar": "المسافة ونوع العربية",
+   "en": "The distance and the vehicle type",
+   "src": "ui"
+  },
+  "ui.93854": {
+   "ar": "المسترد أكبر من المطالبة",
+   "en": "The refund is greater than the claim",
+   "src": "ui"
+  },
+  "ui.93855": {
+   "ar": "المستند أكبر من ٨ ميجا",
+   "en": "The document is larger than 8 MB",
+   "src": "ui"
+  },
+  "ui.93856": {
+   "ar": "المستند فيه ${pr.pages.length} صفحة — لا صفحة ${pg}.",
+   "en": "The document has ${pr.pages.length} pages — no page ${pg}.",
+   "src": "ui"
+  },
+  "ui.93857": {
+   "ar": "المستندات المطلوبة للشحنة",
+   "en": "The documents required for the shipment",
+   "src": "ui"
+  },
+  "ui.93858": {
+   "ar": "المستندات بتتحفظ فين؟",
+   "en": "Where are the documents stored?",
+   "src": "ui"
+  },
+  "ui.93859": {
+   "ar": "المستندات والحساب",
+   "en": "Documents and the account",
+   "src": "ui"
+  },
+  "ui.93860": {
+   "ar": "المسودة اتنسخت",
+   "en": "The draft was copied",
+   "src": "ui"
+  },
+  "ui.93861": {
+   "ar": "المسودة تُمسح، لا تُؤرشف",
+   "en": "The draft is deleted, not archived",
+   "src": "ui"
+  },
+  "ui.93862": {
+   "ar": "المصروف لازم رقم موجب",
+   "en": "The expense must be a positive number",
+   "src": "ui"
+  },
+  "ui.93863": {
+   "ar": "المصروفات في الفترة",
+   "en": "Expenses in the period",
+   "src": "ui"
+  },
+  "ui.93864": {
+   "ar": "المعاينة أكبر من ${Math.round(MAX_IMG_BYTES / 1024)} كيلو.",
+   "en": "The preview is larger than ${Math.round(MAX_IMG_BYTES / 1024)} KB.",
+   "src": "ui"
+  },
+  "ui.93865": {
+   "ar": "المعاينة أكبر من ${MAX_IMG_SIDE} بكسل.",
+   "en": "The preview is larger than ${MAX_IMG_SIDE} pixels.",
+   "src": "ui"
+  },
+  "ui.93866": {
+   "ar": "المفتاح بانتظار اعتماد المالك",
+   "en": "The key is awaiting the owner's approval",
+   "src": "ui"
+  },
+  "ui.93867": {
+   "ar": "المفتاح ليس بانتظار الاعتماد.",
+   "en": "The key is not awaiting approval.",
+   "src": "ui"
+  },
+  "ui.93868": {
+   "ar": "المفتاح ملغي",
+   "en": "The key is cancelled",
+   "src": "ui"
+  },
+  "ui.93869": {
+   "ar": "المفتاح منتهي الصلاحية",
+   "en": "The key has expired",
+   "src": "ui"
+  },
+  "ui.93870": {
+   "ar": "المفتاحين هنا مش في الإعدادات — الإرسال مقفول افتراضيًا، والسقف لازم رقم.",
+   "en": "The two keys here are not in the settings — sending is closed by default, and the cap must be a number.",
+   "src": "ui"
+  },
+  "ui.93871": {
+   "ar": "المقارنة على لحظة دخول الطلب — offers.date هو تاريخ النقلة ومش داخل أي حساب",
+   "en": "The comparison is at the moment the request was entered — offers.date is the trip date and is not part of any calculation",
+   "src": "ui"
+  },
+  "ui.93872": {
+   "ar": "المقر والفرع يجب أن يكون لهما إحداثيات ليظهرا على الخريطة",
+   "en": "The head office and the branch must have coordinates to appear on the map",
+   "src": "ui"
+  },
+  "ui.93873": {
+   "ar": "المقر: وكلاء ديزل وشغل موثّق",
+   "en": "The head office: Diziel agents and documented work",
+   "src": "ui"
+  },
+  "ui.93874": {
+   "ar": "المقطورة في جدول trailers ومربوطة بالشاحنة",
+   "en": "The trailer is in the trailers table and is linked to the vehicle",
+   "src": "ui"
+  },
+  "ui.93875": {
+   "ar": "المقطورة مربوطة بالقاطرة ${other.code} (${other.head_plate}) وهي في رحلة جارية",
+   "en": "The trailer is linked to tractor ${other.code} (${other.head_plate}) which is on a trip in progress",
+   "src": "ui"
+  },
+  "ui.93876": {
+   "ar": "المقفل ماليًا",
+   "en": "Financially closed",
+   "src": "ui"
+  },
+  "ui.93877": {
+   "ar": "المكافآت والإحالات",
+   "en": "Rewards and referrals",
+   "src": "ui"
+  },
+  "ui.93878": {
+   "ar": "المكان ${code} غير مسجل في الأماكن",
+   "en": "The place ${code} is not registered in places",
    "src": "ui"
   }
  }
