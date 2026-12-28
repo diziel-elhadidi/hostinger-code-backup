@@ -88,7 +88,11 @@ function payload(token) {
   try {
     const drv = o.driver ? D.db.prepare('SELECT name FROM drivers WHERE code=?').get(o.driver) : null;
     const first = drv && drv.name ? String(drv.name).trim().split(/\s+/)[0] : '';
-    out.driver = first ? { name: first, truck_plate: o.truck ? String(o.truck) : null } : null;
+    // TRACK-TIMELINE-API-PLATE (قرار محمد ٢٨٢٠١٦٣٤١): اللوحة تبان للسواق عادي، ولحد تاني لأ —
+    // فاللينك العام مايطلّعهاش قبل «تم الاتفاق». نفس قاعدة trackdata.js بالظبط.
+    const TD = require('./trackdata');
+    const _agreed = (() => { try { if (TD.isAgreed(o)) return true; const f = o.offer ? D.db.prepare('SELECT status FROM offers WHERE code=?').get(o.offer) : null; return TD.isAgreed(f); } catch (e) { return false; } })();
+    out.driver = first ? { name: first, truck_plate: (_agreed && o.truck) ? String(o.truck) : null } : null;
   } catch (e) { out.driver = null; }
   try {
     out.path = D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? AND lat IS NOT NULL AND lng IS NOT NULL ORDER BY ts ASC, id ASC LIMIT 300').all(o.code)
