@@ -56,8 +56,8 @@ const header = (slug) => `<body class="brand lx">
 ${NAV.map(([h, t]) => `      <a href="${h}"${h === '/' + slug ? ' class="on" aria-current="page"' : ''}>${t}</a>`).join('\n')}
     </nav>
     <span class="sp"></span>
-    <a class="btn line dz-login-btn" href="https://dashboard.diziel.app/#login">تسجيل الدخول</a>
-    <a class="btn gold dz-signup-btn" href="https://dashboard.diziel.app/#signup">اطلب رحلة</a>
+    <a class="btn line dz-login-btn" href="https://dashboard.diziel.app/index.html#login">تسجيل الدخول</a>
+    <a class="btn gold dz-signup-btn" href="https://dashboard.diziel.app/index.html#signup">اطلب رحلة</a>
   </header></div>`;
 
 const footer = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in">
@@ -77,7 +77,7 @@ const footer = () => `  <footer class="dz-foot lx-foot"><div class="lx-foot-in">
 `;
 
 const cta = (extra) => `  <div class="sp-cta">
-    <a class="btn purple" href="https://dashboard.diziel.app/#signup">اطلب رحلة</a>
+    <a class="btn purple" href="https://dashboard.diziel.app/index.html#signup">اطلب رحلة</a>
     <a class="btn line" href="/calculator">احسب السعر</a>${extra ? '\n    ' + extra : ''}
   </div>`;
 
