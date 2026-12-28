@@ -16,12 +16,13 @@ const APPS = [
   ['partner', 'تطبيق التشغيل (السواق والشريك)', 'تطبيق واحد للسواق والشريك: استلم النقلات، سجّل التحميل والتسليم، وارفع الإثبات، وتابع عربياتك ومستحقاتك.'],
   ['staff', 'تطبيق الموظفين', 'شاشات التشغيل والمراجعة والموافقات لفريق ديزل.'],
 ];   // 2026-12-15 (قرار محمد): مفيش تطبيق سواق منفصل — السواق جوه تطبيق الشريك/التشغيل
-// 2026-12-18 (تحقق حي بأمر): تطبيق العميل وتطبيق الموظفين منشورين على Google Play،
-// وتطبيق الشريك لسه (صفحة المتجر بترد 404). الزرار بيتبع الحقيقة دي مش افتراض قديم.
+// 2026-12-28 (تحقق حي بأمر — الصفحات التلاتة رجّعت 200 و«Diziel Co.» مطوّرها):
+// التلات تطبيقات منشورة للعامة على Google Play: العميل، الموظفين، ومؤدي الخدمة.
+// الزرار بيتبع الحقيقة دي مش افتراض قديم — ولو اتشال تطبيق من المتجر، السطر ده بيتغيّر معاه.
 const PLAY = {
   client: { on: true, url: 'https://play.google.com/store/apps/details?id=app.diziel.client' },
   staff: { on: true, url: 'https://play.google.com/store/apps/details?id=app.diziel.staff' },
-  partner: { on: false, url: '' },
+  partner: { on: true, url: 'https://play.google.com/store/apps/details?id=app.diziel.partner' },
 };
 // نسخة منشورة على موقع الشركة، متحقق منها بأمر: 200 + content-type: application/vnd.android.package-archive
 // بتتعرض بس لما مفيش سجل بناء على السيرفر — عشان مفيش زرار بيودّي لصفحة HTML.
@@ -148,7 +149,7 @@ const TXT = {
     h1: 'تحميل تطبيقات ديزل', lead: 'آخر نسخة من كل تطبيق، مباشرة بصيغة APK. التحميل مفتوح بدون تسجيل دخول.',
     latest: 'آخر نسخة', build: 'بناء', built: 'تاريخ البناء', size: 'الحجم', dl: 'تحميل APK', sha: 'بصمة الملف (SHA-256)',
     prev: 'النسخ السابقة', none: 'قريب', noneSub: 'التطبيق ده لسه مش منشور — مش هتلاقي زرار تحميل وهمي هنا.',
-    gone: 'هذه النسخة غير متاحة حاليًا', goneSub: 'الملف غير مطابق للسجل على السيرفر، فلا نعرض زرًا يوصّل إلى صفحة غير موجودة.',
+    gone: 'النسخة المرفوعة على الموقع مش متاحة حاليًا', goneSub: 'الملف مش مطابق للسجل على السيرفر، فمش بنعرض ملف بيودّي لصفحة مش موجودة. النسخة الرسمية على Google Play.',
     playOff: 'ليس على Google Play بعد — والتحميل من هنا مباشر.', playOn: 'متاح على Google Play', fallbackDl: 'تحميل النسخة المنشورة (APK)', fallbackNoteNoStore: 'التطبيق ده لسه مش على جوجل بلاي — النسخة المتاحة على الموقع هي 0.3.0 وهنحدّثها أول ما يتنشر.', fallbackNote: 'النسخة المرفوعة على الموقع هي 0.3.0 — أحدث نسخة بتيجي من جوجل بلاي أول ما تتنشر.', qrCap: 'صوّر الكود من تليفونك — ينزّل على طول',
     site: 'الموقع', toggle: 'English',
     footer: 'ملفات APK لأجهزة أندرويد فقط. وإن لم يفتح التطبيق فتأكد من السماح بالتثبيت من مصادر خارج المتجر.',
@@ -157,7 +158,7 @@ const TXT = {
     h1: 'Download Diziel apps', lead: 'The latest build of each app, straight as an APK. No sign-in needed.',
     latest: 'Latest version', build: 'build', built: 'Built', size: 'Size', dl: 'Download APK', sha: 'File fingerprint (SHA-256)',
     prev: 'Previous versions', none: 'Coming soon', noneSub: 'This app is not published yet — no fake download button here.',
-    gone: 'This build is not available right now', goneSub: 'The file does not match the server record, so we do not show a button that leads nowhere.',
+    gone: 'The build uploaded to the website is not available right now', goneSub: 'The file does not match the server record, so we do not show a file that leads nowhere. The official build is on Google Play.',
     playOff: 'Not on Google Play yet — direct download only.', playOn: 'Available on Google Play', fallbackDl: 'Download the published build (APK)', fallbackNoteNoStore: 'This app is not on Google Play yet — the build on the website is 0.3.0 and will be updated once it is published.', fallbackNote: 'The build on the website is 0.3.0 — newer builds come from Google Play once published.', qrCap: 'Scan with your phone to install',
     site: 'Website', toggle: 'العربية',
     footer: 'APK is for Android devices only. If the app will not open, make sure you allowed installing from sources other than the store.',

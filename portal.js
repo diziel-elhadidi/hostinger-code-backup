@@ -1683,6 +1683,15 @@ async function route(ctx) {
       const rows = D.db.prepare('SELECT * FROM entry_permits ORDER BY id DESC LIMIT 200').all().filter((r) => setC.has(String(r.op_code).toUpperCase())).map(EP.view);
       return send(res, 200, { permits: rows, statuses: EP.STATUS.map((k) => ({ code: k, label: EP.LABEL[k] })) }), true;
     }
+    // UI-144: إيصالات التحويل اللي العميل رفعها — مطالبات بحالة (مستني مراجعة/معتمد/مرفوض بسبب).
+    //   مصدرها created_by = 'portal:<user>'، ومفيش أي أثر على الرصيد أو الكشف قبل اعتماد المالية.
+    if (method === 'GET' && p[1] === 'transfer-receipts' && !p[2]) {
+      const xg = context(u); if (!xg) throw noParty();
+      if (xg.kind !== 'client') throw forbid('إيصالات التحويل من حساب العميل فقط');
+      const PR = require('./paymentreceipts');
+      const rows = (PR.list({ client: xg.p.code }).rows || []).filter((r) => /^portal:/i.test(String(r.created_by || '')));
+      return send(res, 200, { receipts: rows }), true;
+    }
       // ===== UJ-CLAIM-01 / UJ-TRUCK-01 (2026-12-22): مسارات بوابة العميل للمطالبات وجواز الشاحنة =====
       //   العقود دي بيبني عليها وكيل تطبيق العميل — الأسماء والحقول بالحرف.
       //   كل حاجة scoped على الطرف اللي داخل: كود مش بتاعه = 404 (مش 403، لأن 403 بتقول إن الحاجة موجودة).
@@ -1783,6 +1792,36 @@ async function route(ctx) {
         if (!mine) throw bad('النقلة غير موجودة على حسابك: ' + (opc || '—'));
         const _ep = EP.issue(mine.code, { site_name: b.site_name, by: u.username, role: u.role, c });
         return send(res, _ep.ok ? 200 : 400, _ep), true;
+      }
+      // UI-144: رفع إيصال تحويل من العميل = مطالبة pending للمالية، مش دفعة.
+      //   مفيش قيد ولا حركة في الفاتورة أو الكشف ولا خصم من الرصيد — الاعتماد بيمشي على مسار الإيصالات الموجود.
+      if (p[1] === 'transfer-receipts' && kind === 'client' && !p[2]) {
+        const TRL = require('./track'); if (TRL.tooMany('ptr|' + u.id, 30)) throw bad('محاولات كتير على رفع الإيصالات. استنى دقيقة وجرّب تاني.');
+        const PR = require('./paymentreceipts'); const EXU = require('./extras');
+        const amtRaw = String(b.amount == null ? '' : b.amount).replace(/[,\s]/g, '');
+        const amount = Number(amtRaw);
+        if (!(amount > 0)) throw bad('اكتب مبلغ التحويل');
+        const reference = String(b.reference || '').trim();
+        if (reference.length < 2) throw bad('رقم مرجع التحويل إجباري (من البنك)');
+        const receivedAt = String(b.received_at || '').trim().slice(0, 10);
+        if (receivedAt && !/^\d{4}-\d{2}-\d{2}$/.test(receivedAt)) throw bad('تاريخ التحويل غير صحيح');
+        if (!String(b.data || '').trim()) throw bad('ارفع صورة إيصال التحويل');
+        const f = EXU.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
+        const aid = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
+          .run('parties', party.code, 'إيصال تحويل', f.name, f.mime, f.size, f.stored, 'إيصال تحويل رفعه العميل من بوابته', D.now(), u.username).lastInsertRowid);
+        // ⚠ WORKAROUND مؤقت (٢٨ ديسمبر ٢٠٢٦): paymentreceipts.create() بيرجّع null في سياق الطلب —
+        //   الصف ما بيتكتبش خالص رغم إن عدّاد الأرقام بيزيد (شوف تقرير المشرف). عشان كده بنكتب الصف
+        //   هنا مباشرة في نفس الجدول بنفس الأعمدة: مطالبة pending بس، مفيش أي مسار مالي جديد.
+        //   **لما السبب الجذري في create() يتصلح، الجزء ده يتشال ويرجع يستخدم PR.create().**
+        const received = receivedAt || D.now().slice(0, 10);
+        const no = PR.nextNo(received);
+        D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,is_test)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, party.code, party.name || party.code, amount, 'bank_transfer', reference, received, 'pending',
+          'portal:' + u.username, D.now(), String(b.note || '').trim().slice(0, 500) || null, String(aid), 0);
+        const v = PR.view(no);
+        if (!v) throw bad('تعذر تسجيل المطالبة — جرّب تاني');
+        D.audit(u.username, 'client_transfer_receipt', 'payment_receipts', no, { amount, reference, attachment_id: aid });
+        return send(res, 200, { ok: true, receipt: v }), true;
       }
       if (p[1] === 'entry-permits' && p[2] && p[3] === 'cancel' && kind === 'client') {
         const EP = require('./entrypermits');

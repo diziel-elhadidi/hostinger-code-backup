@@ -95,6 +95,44 @@ const byCodeRaw = (code) => { ensure(); return D.db.prepare('SELECT * FROM invit
 // UJ-VR-02: byCode بترفض الكود المنتهي (بترجّع null) — وbyCodeRaw بتقرا الصف لأي رسالة أو تدقيق.
 const byCode = (code) => { const r = byCodeRaw(code); return isExpired(r) ? null : r; };
 
+
+// FEAT-CONTACT-INVITES (بند الشيت): دعوة جهة اتصال من داخل التطبيق — كود واحد لرقم واحد، بنفس الحد اليومي.
+//   • بياخد الرقم (والاسم اختياري) ويرجّع كود دعوة + اللينك.
+//   • لو فيه كود شغال لنفس الرقم (مش منتهي ومش مسجّل) بيرجّعه بدل ما يعمل واحد جديد.
+//   • التسجيل بيمشي في نفس مسار الكود العادي (byCode → markSignup) — مفيش مسار تسجيل تاني.
+const phoneOf = (v) => String(v == null ? '' : v).replace(/[^\d+]/g, '').trim();
+
+function contactInvite(input, u) {
+  ensure();
+  const b = input || {};
+  const phone = phoneOf(b.phone);
+  if (!/^\+?\d{8,15}$/.test(phone)) throw Object.assign(new Error('رقم جهة الاتصال غير صالح'), { http: 400 });
+  const kind = KINDS_AR[b.kind] ? String(b.kind) : 'client';
+  const by = String((u && (u.username || u.name)) || 'system');
+  const dup = D.db.prepare("SELECT * FROM invite_links WHERE recipient=? AND signup_at IS NULL ORDER BY created_at DESC LIMIT 1").get(phone);
+  if (dup && !isExpired(dup)) return { ok: true, reused: true, code: dup.code, url: '/join?c=' + dup.code, phone, kind: dup.kind, expires_at: dup.expires_at || null };
+  const c = cap(), madeToday = createdAllToday();
+  if (madeToday >= c) throw Object.assign(new Error('وصلت لحد الدعوات النهاردة (' + c + '). جرّب بكرة.'), { http: 400 });
+  const id = Number(D.db.prepare('INSERT INTO invite_campaigns(name,kind,count,created_by,created_at) VALUES(?,?,?,?,?)').run('دعوة جهة اتصال', kind, 1, by, D.now()).lastInsertRowid);
+  const exp = expiryOf(DEFAULT_DAYS);
+  const ins = D.db.prepare('INSERT OR IGNORE INTO invite_links(code,campaign_id,kind,created_at,expires_at,recipient) VALUES(?,?,?,?,?,?)');
+  let code = null, tries = 0;
+  while (!code && tries < 40) { tries++; const t = newCode(); if (ins.run(t, id, kind, D.now(), exp, phone).changes) code = t; }
+  if (!code) throw Object.assign(new Error('تعذر توليد كود دعوة — جرّب تاني'), { http: 500 });
+  return { ok: true, reused: false, code, url: '/join?c=' + code, phone, kind, name: String(b.name || '').trim().slice(0, 80), expires_at: exp, campaign_id: id, invited_by: by };
+}
+
+// قايمة دعوات جهات الاتصال: المستخدم يشوف دعواته، والمالك يشوف الكل
+function listContact(u) {
+  ensure();
+  const owner = (() => { try { return require('./itperms').isOwner(u); } catch (e) { return false; } })();
+  const sql = "SELECT l.*, c.created_by AS invited_by FROM invite_links l LEFT JOIN invite_campaigns c ON c.id=l.campaign_id WHERE l.recipient IS NOT NULL AND l.recipient<>''";
+  const rows = owner
+    ? D.db.prepare(sql + ' ORDER BY l.created_at DESC LIMIT 200').all()
+    : D.db.prepare(sql + ' AND c.created_by=? ORDER BY l.created_at DESC LIMIT 200').all(String((u && (u.username || u.name)) || ''));
+  return rows.map((r) => ({ code: r.code, phone: r.recipient || '', kind: r.kind, url: '/join?c=' + r.code, created_at: r.created_at || null, signup_at: r.signup_at || null, invited_by: r.invited_by || '', expired: isExpired(r) }));
+}
+
 function markSignup(code, { sid, uid, phone }) {
   ensure();
   D.db.prepare('UPDATE invite_links SET signup_id=?, user_id=?, phone=?, signup_at=? WHERE code=? AND signup_at IS NULL').run(sid || 0, uid || 0, phone || null, D.now(), String(code || '').trim().toLowerCase());
@@ -113,4 +151,4 @@ function markSent(code, by, on) {
   return todayOf(L.campaign_id);
 }
 
-module.exports = { ensure, create, campaign, list, byCode, byCodeRaw, isExpired, expiryOf, markSignup, markSent, setRecipient, byNumber, cap, setCap, todayOf, KINDS_AR, PENDING, DEFAULT_CAP, DEFAULT_DAYS };
+module.exports = { ensure, create, campaign, list, contactInvite, listContact, phoneOf, byCode, byCodeRaw, isExpired, expiryOf, markSignup, markSent, setRecipient, byNumber, cap, setCap, todayOf, KINDS_AR, PENDING, DEFAULT_CAP, DEFAULT_DAYS };

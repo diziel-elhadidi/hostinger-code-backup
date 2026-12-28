@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93297,
+   "ui": 93374,
    "enum": 1
   },
   "counts": {
-   "total": 18899,
+   "total": 18976,
    "error": 2084,
-   "ui": 16531,
+   "ui": 16608,
    "enum": 148
   }
  },
@@ -10180,7 +10180,7 @@
   },
   "ui.1597": {
    "ar": "المسؤولية عن البضاعة\n\n١. ديزل وسيط شحن بين الشاحن والجهة المشغّلة وهي الناقل، وليست ناقلًا. النقل تنفّذه الجهة المشغّلة المذكورة في هذه البوليصة.\n٢. الجهة المشغّلة مسؤولة عن البضاعة من وقت استلامها من الشاحن حتى تسليمها للمرسل إليه بنفس الحالة والعدد أو الوزن المثبت في هذه البوليصة.\n٣. مسؤولية ديزل مقصورة على التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.\n٤. أي عجز أو تلف أو ضياع يُثبت كتابةً على هذه البوليصة وقت الاستلام مع الكمية والسبب والصور، ويُخطر به ديزل كتابةً خلال ٧ أيام من التسليم، وتُوجّه المطالبة إلى الجهة المشغّلة وتأمينها. ولا يُعتد بأي مطالبة لم تُثبت وقت الاستلام أو لم تُخطر في الميعاد.\n٥. التأمين على البضاعة اختيار الشاحن، وإن وُجد يُكتب رقم وثيقته على البوليصة. ديزل تتعاون في استكمال مستندات المطالبة، وليست طرفًا فيها ولا مسؤولة عن قرار شركة التأمين.\n٦. لا شيء في هذه البوليصة يعفي من المسؤولية المترتبة على الغش أو الخطأ الجسيم.",
-   "en": "Liability for the cargo 1. Diziel is a freight broker between the shipper and the operating carrier, and is not a carrier. Carriage is performed by the operating carrier named in this bill of lading. 2. The operating carrier is responsible for the cargo from receipt from the shipper until delivery to the consignee in the same condition and count or weight stated in this bill of lading, within the value declared in the bill of lading. 3. Diziel's liability is limited to verifying the carrier's, driver's and vehicle's documents, following up the trip, and documenting the cargo's condition in photos at loading and delivery; it assists the customer in claiming against the carrier or the insurer, and suspends the carrier's dues for the trip until the claim is settled. Diziel is answerable for its own fault only, such as failure to verify or providing incorrect data, and liability shall be determined in accordance with the law. 4. Any shortage, damage or loss must be recorded in writing on this bill of lading at the time of receipt with the quantity, cause and photos, and notified to Diziel in writing within 7 days of delivery; the claim is directed to the operating carrier and its insurer. No claim not recorded at receipt or not notified within that period will be accepted. 5. Cargo insurance is the shipper's choice; where taken, the policy number is written on this bill of lading. Diziel assists in completing claim documents but is not a party to the claim and is not responsible for the insurer's decision. 6. Nothing in this bill of lading exempts from liability arising from fraud or gross negligence.",
+   "en": "Liability for the cargo 1. Diziel is a freight broker between the shipper and the operating carrier, and is not a carrier. Carriage is performed by the operating carrier named in this bill of lading. 2. The operating carrier is responsible for the cargo from receipt from the shipper until delivery to the consignee in the same condition and count or weight stated in this bill of lading, within the value declared in the bill of lading. 3. Diziel's responsibility is confined to verifying the carrier's, driver's and vehicle's documents, following up the trip, and documenting the cargo's condition in photos at loading and delivery; it assists the customer in claiming against the carrier or the insurer, and suspends the carrier's dues for the trip until the claim is settled. Diziel is answerable for its own fault only, such as failure to verify or providing incorrect data, and liability shall be determined in accordance with the law. 4. Any shortage, damage or loss must be recorded in writing on this bill of lading at the time of receipt with the quantity, cause and photos, and notified to Diziel in writing within 7 days of delivery; the claim is directed to the operating carrier and its insurer. No claim not recorded at receipt or not notified within that period will be accepted. 5. Cargo insurance is the shipper's choice; where taken, the policy number is written on this bill of lading. Diziel assists in completing claim documents but is not a party to the claim and is not responsible for the insurer's decision. 6. Nothing in this bill of lading exempts from liability arising from fraud or gross negligence.",
    "src": "ui"
   },
   "ui.1598": {
@@ -32284,7 +32284,7 @@
   },
   "ui.6023": {
    "ar": "terms.liability_cap",
-   "en": "Diziel's liability is limited to verifying the carrier's, driver's and vehicle's documents, following the trip, documenting the cargo condition with photographs at loading and delivery, cooperating with the customer in the claim with the carrier or the insurer, and suspending the carrier's dues for the trip until the claim is settled. Diziel is answerable only for its own fault, and its liability is determined in accordance with the law.",
+   "en": "Diziel's responsibility is confined to verifying the carrier's, driver's and vehicle's documents, following the trip, documenting the cargo condition with photographs at loading and delivery, cooperating with the customer in the claim with the carrier or the insurer, and suspending the carrier's dues for the trip until the claim is settled. Diziel is answerable only for its own fault, and its liability is determined in accordance with the law.",
    "src": "ui"
   },
   "ui.6024": {
@@ -62916,7 +62916,7 @@
   },
   "ui.10486": {
    "ar": "مسؤولية ديزل مقصورة على التحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. وتُسأل ديزل عن خطئها هي فقط، كالتقصير في التحقق أو تقديم بيانات غير صحيحة، وتتحدد مسؤوليتها وفقًا للقانون.",
-   "en": "Diziel's liability is limited to verifying the carrier's, driver's and vehicle's documents, following the trip, documenting the cargo condition with photographs at loading and delivery, cooperating with the customer in the claim with the carrier or the insurer, and suspending the carrier's dues for the trip until the claim is settled. Diziel is answerable only for its own fault, such as failure to verify or providing incorrect data, and its liability is determined in accordance with the law.",
+   "en": "Diziel's responsibility is confined to verifying the carrier's, driver's and vehicle's documents, following the trip, documenting the cargo condition with photographs at loading and delivery, cooperating with the customer in the claim with the carrier or the insurer, and suspending the carrier's dues for the trip until the claim is settled. Diziel is answerable only for its own fault, such as failure to verify or providing incorrect data, and its liability is determined in accordance with the law.",
    "src": "ui"
   },
   "ui.10487": {
@@ -94686,6 +94686,391 @@
   "ui.93296": {
    "ar": "· الإعدادات",
    "en": "· settings",
+   "src": "ui"
+  },
+  "ui.93297": {
+   "ar": "تصاريح الدخول",
+   "en": "Entry permits",
+   "src": "ui"
+  },
+  "ui.93298": {
+   "ar": "جهة التحميل",
+   "en": "Loading site",
+   "src": "ui"
+  },
+  "ui.93299": {
+   "ar": "اطلع تصريح",
+   "en": "Issue permit",
+   "src": "ui"
+  },
+  "ui.93300": {
+   "ar": "— اختار النقلة —",
+   "en": "— Choose the trip —",
+   "src": "ui"
+  },
+  "ui.93301": {
+   "ar": "اختار النقلة الأول.",
+   "en": "Choose the trip first.",
+   "src": "ui"
+  },
+  "ui.93302": {
+   "ar": "التصريح اتطلع",
+   "en": "Permit issued",
+   "src": "ui"
+  },
+  "ui.93303": {
+   "ar": "إلغاء التصريح",
+   "en": "Cancel permit",
+   "src": "ui"
+  },
+  "ui.93304": {
+   "ar": "لو التصريح اتلغى، جهة التحميل مش هتقبله.",
+   "en": "If the permit is cancelled, the loading site will not accept it.",
+   "src": "ui"
+  },
+  "ui.93305": {
+   "ar": "سبب الإلغاء (اختياري)",
+   "en": "Cancellation reason (optional)",
+   "src": "ui"
+  },
+  "ui.93306": {
+   "ar": "التصريح اتلغى",
+   "en": "Permit cancelled",
+   "src": "ui"
+  },
+  "ui.93307": {
+   "ar": "تصاريحي",
+   "en": "My permits",
+   "src": "ui"
+  },
+  "ui.93308": {
+   "ar": "تصريح جديد",
+   "en": "New permit",
+   "src": "ui"
+  },
+  "ui.93309": {
+   "ar": "مفيش تصاريح على حسابك بعد. اختار نقلة واطلع أول تصريح.",
+   "en": "No permits on your account yet. Pick a trip and issue your first permit.",
+   "src": "ui"
+  },
+  "ui.93310": {
+   "ar": "تكرار الطلب",
+   "en": "Repeat order",
+   "src": "ui"
+  },
+  "ui.93311": {
+   "ar": "مش قادر أقرا الطلب ده",
+   "en": "Could not read this request",
+   "src": "ui"
+  },
+  "ui.93312": {
+   "ar": "مقدرناش نعمل الدعوة — جرّب تاني",
+   "en": "Could not create the invite — try again",
+   "src": "ui"
+  },
+  "ui.93313": {
+   "ar": "دعوة جهة اتصال",
+   "en": "Invite a contact",
+   "src": "ui"
+  },
+  "ui.93314": {
+   "ar": "انضم لديزل من اللينك ده:",
+   "en": "Join Diziel with this link:",
+   "src": "ui"
+  },
+  "ui.93315": {
+   "ar": "اختار من جهات الاتصال",
+   "en": "Pick from contacts",
+   "src": "ui"
+  },
+  "ui.93316": {
+   "ar": "أو اكتب الرقم",
+   "en": "Or type the number",
+   "src": "ui"
+  },
+  "ui.93317": {
+   "ar": "الاسم (اختياري)",
+   "en": "Name (optional)",
+   "src": "ui"
+  },
+  "ui.93318": {
+   "ar": "اعمل دعوة",
+   "en": "Create invite",
+   "src": "ui"
+  },
+  "ui.93319": {
+   "ar": "انسخ اللينك",
+   "en": "Copy link",
+   "src": "ui"
+  },
+  "ui.93320": {
+   "ar": "شارك",
+   "en": "Share",
+   "src": "ui"
+  },
+  "ui.93321": {
+   "ar": "الدعوة جاهزة",
+   "en": "Invite ready",
+   "src": "ui"
+  },
+  "ui.93322": {
+   "ar": "رقم غير صالح",
+   "en": "Invalid number",
+   "src": "ui"
+  },
+  "ui.93323": {
+   "ar": "ترتيب العروض",
+   "en": "Sort offers",
+   "src": "ui"
+  },
+  "ui.93324": {
+   "ar": "الأرخص أولاً",
+   "en": "Cheapest first",
+   "src": "ui"
+  },
+  "ui.93325": {
+   "ar": "الأغلى أولاً",
+   "en": "Most expensive first",
+   "src": "ui"
+  },
+  "ui.93326": {
+   "ar": "أقرب تاريخ متاح",
+   "en": "Earliest available date",
+   "src": "ui"
+  },
+  "ui.93327": {
+   "ar": "أعلى التزام",
+   "en": "Best on-time record",
+   "src": "ui"
+  },
+  "ui.93328": {
+   "ar": "بدون ترتيب",
+   "en": "No sorting",
+   "src": "ui"
+  },
+  "ui.93329": {
+   "ar": "نوع النقطة",
+   "en": "Stop type",
+   "src": "ui"
+  },
+  "ui.93330": {
+   "ar": "مكان النقطة",
+   "en": "Stop place",
+   "src": "ui"
+  },
+  "ui.93331": {
+   "ar": "اسم المكان (مخزن، مصنع، عميل…)",
+   "en": "Place name (warehouse, factory, customer…)",
+   "src": "ui"
+  },
+  "ui.93332": {
+   "ar": "مفيش نقاط إضافية. لو الرحلة فيها أكتر من تحميل وتسليم، ضيفها هنا.",
+   "en": "No extra stops. If the trip has more than one loading and one delivery point, add them here.",
+   "src": "ui"
+  },
+  "ui.93333": {
+   "ar": "شيل النقطة",
+   "en": "Remove stop",
+   "src": "ui"
+  },
+  "ui.93334": {
+   "ar": "نقاط متعددة (اختياري)",
+   "en": "Multiple stops (optional)",
+   "src": "ui"
+  },
+  "ui.93335": {
+   "ar": "ضيف نقطة",
+   "en": "Add stop",
+   "src": "ui"
+  },
+  "ui.93336": {
+   "ar": "أقصى عدد نقاط في الرحلة ",
+   "en": "Maximum stops per trip is ",
+   "src": "ui"
+  },
+  "ui.93337": {
+   "ar": "اكتب مكان النقطة الأول.",
+   "en": "Type the stop place first.",
+   "src": "ui"
+  },
+  "ui.93338": {
+   "ar": "النقطة مش موجودة.",
+   "en": "That stop does not exist.",
+   "src": "ui"
+  },
+  "ui.93339": {
+   "ar": "النقطة رقم ",
+   "en": "Stop number ",
+   "src": "ui"
+  },
+  "ui.93340": {
+   "ar": "من غير مكان.",
+   "en": "has no place.",
+   "src": "ui"
+  },
+  "ui.93341": {
+   "ar": "مش قادر أضيف نقطة دلوقتي.",
+   "en": "Cannot add a stop right now.",
+   "src": "ui"
+  },
+  "ui.93342": {
+   "ar": "لينك مشاركة التتبع",
+   "en": "Tracking share link",
+   "src": "ui"
+  },
+  "ui.93343": {
+   "ar": "رفع إيصال تحويل",
+   "en": "Upload transfer receipt",
+   "src": "ui"
+  },
+  "ui.93344": {
+   "ar": "مبلغ التحويل",
+   "en": "Transfer amount",
+   "src": "ui"
+  },
+  "ui.93345": {
+   "ar": "رقم مرجع التحويل",
+   "en": "Transfer reference number",
+   "src": "ui"
+  },
+  "ui.93346": {
+   "ar": "رقم المرجع (من البنك)",
+   "en": "Reference number (from the bank)",
+   "src": "ui"
+  },
+  "ui.93347": {
+   "ar": "تاريخ التحويل",
+   "en": "Transfer date",
+   "src": "ui"
+  },
+  "ui.93348": {
+   "ar": "صورة الإيصال (أو PDF)",
+   "en": "Receipt image (or PDF)",
+   "src": "ui"
+  },
+  "ui.93349": {
+   "ar": "اكتب مبلغ التحويل.",
+   "en": "Enter the transfer amount.",
+   "src": "ui"
+  },
+  "ui.93350": {
+   "ar": "اكتب رقم مرجع التحويل من البنك.",
+   "en": "Enter the transfer reference number from the bank.",
+   "src": "ui"
+  },
+  "ui.93351": {
+   "ar": "اختار صورة أو PDF الإيصال.",
+   "en": "Choose the receipt image or PDF.",
+   "src": "ui"
+  },
+  "ui.93352": {
+   "ar": "أقصى حجم ٩ ميجا.",
+   "en": "Maximum size is 9 MB.",
+   "src": "ui"
+  },
+  "ui.93353": {
+   "ar": "مش قادر أقرا الملف.",
+   "en": "Could not read the file.",
+   "src": "ui"
+  },
+  "ui.93354": {
+   "ar": "اترفع الإيصال — المالية هتراجعه",
+   "en": "Receipt uploaded — finance will review it",
+   "src": "ui"
+  },
+  "ui.93355": {
+   "ar": "إيصالات التحويل",
+   "en": "Transfer receipts",
+   "src": "ui"
+  },
+  "ui.93356": {
+   "ar": "مفيش إيصالات تحويل مرفوعة بعد.",
+   "en": "No transfer receipts uploaded yet.",
+   "src": "ui"
+  },
+  "ui.93357": {
+   "ar": "سبب الرفض: ",
+   "en": "Rejection reason: ",
+   "src": "ui"
+  },
+  "ui.93358": {
+   "ar": "مستني مراجعة المالية",
+   "en": "Awaiting finance review",
+   "src": "ui"
+  },
+  "ui.93359": {
+   "ar": "إيصال التحويل بيتبعت للمالية كمراجعة. رصيدك ما بيتغيّرش منه لحد ما المالية تعتمده.",
+   "en": "A transfer receipt goes to finance for review. Your balance does not change until finance approves it.",
+   "src": "ui"
+  },
+  "ui.93360": {
+   "ar": "الإيصال ده مطالبة بتتراجع من المالية. مش بيخصم من رصيدك ولا بيتسجل دفعة لحد ما تتعتمد.",
+   "en": "This receipt is a claim reviewed by finance. It does not deduct from your balance and is not recorded as a payment until approved.",
+   "src": "ui"
+  },
+  "ui.93361": {
+   "ar": "محاولات كتير على رفع الإيصالات. استنى دقيقة وجرّب تاني.",
+   "en": "Too many receipt uploads. Wait a minute and try again.",
+   "src": "ui"
+  },
+  "ui.93362": {
+   "ar": "اكتب مبلغ التحويل",
+   "en": "Enter the transfer amount",
+   "src": "ui"
+  },
+  "ui.93363": {
+   "ar": "رقم مرجع التحويل إجباري (من البنك)",
+   "en": "Transfer reference number is required (from the bank)",
+   "src": "ui"
+  },
+  "ui.93364": {
+   "ar": "تاريخ التحويل غير صحيح",
+   "en": "Transfer date is invalid",
+   "src": "ui"
+  },
+  "ui.93365": {
+   "ar": "ارفع صورة إيصال التحويل",
+   "en": "Upload the transfer receipt image",
+   "src": "ui"
+  },
+  "ui.93366": {
+   "ar": "تعذر تسجيل المطالبة — جرّب تاني",
+   "en": "Could not record the claim — try again",
+   "src": "ui"
+  },
+  "ui.93367": {
+   "ar": "اكتب بريدًا صحيحًا",
+   "en": "Enter a valid email",
+   "src": "ui"
+  },
+  "ui.93368": {
+   "ar": "تم الدخول",
+   "en": "Signed in",
+   "src": "ui"
+  },
+  "ui.93369": {
+   "ar": "الدخول بكود على الإيميل",
+   "en": "Sign in with an email code",
+   "src": "ui"
+  },
+  "ui.93370": {
+   "ar": "جوجل بلاي",
+   "en": "Google Play",
+   "src": "ui"
+  },
+  "ui.93371": {
+   "ar": "التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. ولو مش عايز تمر على المتجر، نزّل ملف أندرويد أو استخدم نسخة الويب.",
+   "en": "All three apps are on Google Play: client, service provider, and staff. If you would rather skip the store, download the Android file or use the web version.",
+   "src": "ui"
+  },
+  "ui.93372": {
+   "ar": "الرمز صالح — باقي {n} ثانية",
+   "en": "Code valid — {n}s left",
+   "src": "ui"
+  },
+  "ui.93373": {
+   "ar": "الرقم {n}",
+   "en": "Digit {n}",
    "src": "ui"
   }
  }
