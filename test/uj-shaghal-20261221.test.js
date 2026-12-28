@@ -87,6 +87,10 @@ const limRow = D.db.prepare('SELECT * FROM fuel_limits WHERE truck=?').get('TK-1
 ok('UJ-EXP-05-3', 'حد التعبئة الشهري + حد التعبئة الواحدة + عدد التعبئات في اليوم', !!limRow && Number(limRow.amount_limit) === 1000 && Number(limRow.per_fill_limit) === 500 && Number(limRow.fills_per_day) === 2, JSON.stringify(limRow || null));
 ok('UJ-FL-04', 'نفس حدود التعبئة محفوظة ومقروءة من نفس الجدول (fuel_limits)', !!limRow && limRow.period === 'شهري');
 
+// ٢٧ ديسمبر ٢٠٢٦ (قرار محمد — fuel.js:167-170): التعبئة مرفوضة لو رصيد محفظة بترو اب مش كفاية.
+// التيست كان بيسجّل تعبئة على محفظة صفر فبقى مرفوض؛ بقى بيشحن المحفظة بالمسار الحقيقي (addTopup) الأول.
+// رصيد افتتاحي مباشر على المحفظة — مش شحن مسجَّل، عشان تيستات الشحن (UJ-EXP-05-1) تفضل بتقيس مسارها هي.
+D.db.prepare("UPDATE fuel_wallets SET balance=10000, total_topup=10000 WHERE code='WALLET'").run();
 // UJ-EXP-04 / UJ-FL-01 — تسجيل تعبئة (بصورة إيصال)
 const png1x1 = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8AAAwAB/wD/AL0AAAAASUVORK5CYII=';
 let fill1 = null, fillErr = null;
@@ -121,6 +125,9 @@ const offNet = FUEL.addFill(ctx, u, party, kind, c, { truck: 'TK-1', date: addDa
 const offRow = D.db.prepare('SELECT * FROM fuel_fills WHERE code=?').get(offNet.code);
 ok('UJ-EXP-05-5', 'تعبئة بره شبكة بترو اب بتتسجل بعلامة (off_network)', !!offRow && Number(offRow.off_network) === 1);
 
+// رصيد المحفظة اترجّع لصفر قبل تيستات الشحن: الرصيد الافتتاحي اللي حطّيناه فوق كان للتعبئة بس،
+// وUJ-EXP-05-1 بيقيس إن الشحن ما بيحرّكش الرصيد قبل الاعتماد — لازم يبدأ من صفر زي الأصل.
+D.db.prepare("UPDATE fuel_wallets SET balance=0, total_topup=0 WHERE code='WALLET'").run();
 // UJ-EXP-05-1 — شحن المحفظة (بعد تأكيد بنكي، والرصيد ما بيتحركش قبل اعتماد الإدارة)
 let topup = null, topupErr = null;
 try { topup = FUEL.addTopup(ctx, u, party, kind, c, { amount: 5000, method: 'تحويل بنكي', bank_confirmed: true, ref: 'TRX-1' }); } catch (e) { topupErr = e.message; }

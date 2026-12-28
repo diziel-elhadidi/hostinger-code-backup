@@ -10,6 +10,15 @@ const SG = require('../stages');
 const G = require('../stageguard');
 const H = harness();
 const s = seed(D);
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد — tripagree.js: «النقلة مابتبدأش قبل ما العميل يأكد اتفاق الأرقام في التطبيق»):
+// التيست ده بيقيس ترتيب المراحل وإثباتها مش الاتفاق، فبيأكد الاتفاق بالمسار الحقيقي (card → confirm) قبل المرحلة ٧.
+const TA = require('../tripagree');
+const CA = require('../clientapprove');
+// ٢٨ ديسمبر ٢٠٢٦ (clientapprove.js / assignmentgates.js): بوابة «موافقة العميل على العربية» بتمنع المرحلة ٨.
+// التيست عن ترتيب المراحل مش عن الموافقة، فبيسجل موافقة العميل بالمسار الحقيقي (staffOnBehalf) ولو مش بانتظار، بيثبتها مباشرة.
+const approveTruck = (c) => { try { CA.staffOnBehalf(c, { username: 'admin', role: 'admin' }, 'اختبار ترتيب المراحل'); return true; } catch (e) { try { D.update('operations', c, { client_ok: CA.APPROVED, client_ok_at: nowISO(), client_ok_by: 'client1', client_ok_note: 'اختبار ترتيب المراحل', owner_ok: 'موافق', owner_ok_at: nowISO(), owner_ok_by: 'owner1' }, 'test'); return true; } catch (e2) { console.log('  (approve ' + c + ': ' + e2.message + ')'); return false; } } };
+const agreeTrip = (c) => { try { TA.confirm({ code: c, user: { username: 'client1' }, hash: TA.card(c).hash, device: 'test' }); return true; } catch (e) { console.log('  (agree ' + c + ': ' + e.message + ')'); return false; } };
+agreeTrip(s.op);
 
 function stubMod(rel, exp) { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports: exp }; }
 const send = (res, status, body) => { res.status = status; res.body = body; return true; };
@@ -51,6 +60,8 @@ const skip13 = await stageRoute(['op-stages'], 'POST', ops, { code: s.op, stage:
 H.ok('TRIP-12: المكتب ما يقدرش يسجّل وصول التسليم قبل تحرك للتسليم', !skip13.ok && /تحرك للتسليم/.test(skip13.error) && !SG.has(s.op, 12), JSON.stringify(skip13));
 
 // ---- ٣) المسار الحقيقي: ٧ → ٨ → ١٠ → ١٢ (من غير ١١) ----
+// الموافقة بتتسجل بعد الإسناد: الإسناد بيرجّع client_ok لـ«بانتظار» فمينفعش تتسجل قبل كده.
+approveTruck(s.op);
 setStatus(s.op, 'جاري التنفيذ');
 H.ok('TRIP-07: وصول التحميل اتسجل من مسار السواق', (await stageRoute(['driver', 'stage'], 'POST', drv, { stage: 7, event_at: nowISO() })).ok && SG.has(s.op, 7));
 H.ok('TRIP-08: تم التحميل اتسجل (سعر العميل والتوقيع موجودين)', (await stageRoute(['driver', 'stage'], 'POST', drv, { stage: 8, event_at: nowISO() })).ok && SG.has(s.op, 8));
@@ -82,6 +93,8 @@ H.ok('TRIP-08: بوابة التحميل بترفض نقلة من غير سعر 
 // ---- ٦) العهدة بوابة للتحرك للتسليم ----
 D.update('operations', noPrice, { has_custody: 'نعم' }, 'test');
 D.update('operations', noPrice, { c_rate: 100 }, 'test');
+agreeTrip(noPrice);
+approveTruck(noPrice);
 const ok8 = await stageRoute(['driver', 'stage'], 'POST', drv, { stage: 8, event_at: nowISO() });
 H.ok('TRIP-08: التحميل اتسجل بعد ما السعر والعهدة ظبطوا', ok8.ok && SG.has(noPrice, 8), JSON.stringify(ok8));
 D.update('operations', noPrice, { status: 'تم التحميل' }, 'test');

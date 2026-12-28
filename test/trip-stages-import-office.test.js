@@ -12,6 +12,15 @@ const { D } = boot('trip-stages-import-office');
 const SG = require('../stages');
 const H = harness();
 const s = seed(D);
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد — tripagree.js): بوابة اتفاق العميل بتمنع بداية النقلة. التيست ده عن مراحل المكتب
+// والاستيراد مش عن الاتفاق، فبيأكد الاتفاق بالمسار الحقيقي قبل المرحلة ٧.
+const TA = require('../tripagree');
+const CA = require('../clientapprove');
+// ٢٨ ديسمبر ٢٠٢٦ (clientapprove.js / assignmentgates.js): بوابة «موافقة العميل على العربية» بتمنع المرحلة ٨.
+// التيست عن ترتيب المراحل مش عن الموافقة، فبيسجل موافقة العميل بالمسار الحقيقي (staffOnBehalf) ولو مش بانتظار، بيثبتها مباشرة.
+const approveTruck = (c) => { try { CA.staffOnBehalf(c, { username: 'admin', role: 'admin' }, 'اختبار ترتيب المراحل'); return true; } catch (e) { try { D.update('operations', c, { client_ok: CA.APPROVED, client_ok_at: nowISO(), client_ok_by: 'client1', client_ok_note: 'اختبار ترتيب المراحل', owner_ok: 'موافق', owner_ok_at: nowISO(), owner_ok_by: 'owner1' }, 'test'); return true; } catch (e2) { console.log('  (approve ' + c + ': ' + e2.message + ')'); return false; } } };
+const agreeTrip = (c) => { try { TA.confirm({ code: c, user: { username: 'client1' }, hash: TA.card(c).hash, device: 'test' }); return true; } catch (e) { console.log('  (agree ' + c + ': ' + e.message + ')'); return false; } };
+agreeTrip(s.op);
 const send = (res, status, body) => { res.status = status; res.body = body; return true; };
 const bad = (m) => { const e = new Error(m); e.status = 400; return e; };
 const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
@@ -34,12 +43,17 @@ const setStatus = (op, st) => D.update('operations', op, { status: st }, 'test')
 // الدفع زي ما بيقفل بوابة التسليم. البوابتين متغطيين سلوكيًا في uj-dep-26-move-wiring-behavior.
 D.setSetting('load_pay_gate_mode', 'off');
 D.setSetting('move_pay_gate_mode', 'off');
+// ٢٦ ديسمبر ٢٠٢٦ (BOL-AND-INSURE-GATES-DENY، كوميت 90259329): بوابة إقرار التضامن/البوليصة على المرحلة ٨
+// بقت شغالة افتراضيًا. التيست عن مراحل المكتب والاستيراد مش عن المستندات، فبيقفلها زي بوابة الدفع (نفس اللي في trip-stages-order).
+D.setSetting('bol_driver_joint_sig_gate', 'off');
 function stubMod(rel, exp) { const p = require.resolve(rel); require.cache[p] = { id: p, filename: p, loaded: true, exports: exp }; }
 stubMod('../ownerlock', { lock: () => {} });
 stubMod('../commissionhold', { open: () => {} });
 const rawStage = (op, st) => SG.rec(op, st, { user: 'drv1', role: 'driver', event_at: nowISO() });
 
 // ---- ١) المكتب يسجّل ١٠ من بوابة العهدة والنقلة تتحرك ----
+// الموافقة بتتسجل بعد الإسناد: الإسناد بيرجّع client_ok لـ«بانتظار» فمينفعش تتسجل قبل كده.
+approveTruck(s.op);
 setStatus(s.op, 'جاري التنفيذ');
 H.ok('قبل الفحص: وصول التحميل (٧) اتسجل من مسار السواق', (await stageRoute(['driver', 'stage'], 'POST', drv, { stage: 7, event_at: nowISO() })).ok && SG.has(s.op, 7));
 H.ok('قبل الفحص: تم التحميل (٨) اتسجل', (await stageRoute(['driver', 'stage'], 'POST', drv, { stage: 8, event_at: nowISO() })).ok && SG.has(s.op, 8));
