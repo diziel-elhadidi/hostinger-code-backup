@@ -64,6 +64,7 @@ const put = (cookie, body) => H.call('PUT', '/api/settings/admin-fee', { cookie,
   // ---- ٨) القيمة بتتطبق على فاتورة جديدة، وتجاوز النقلة بيغلبها ----
   const op = 'OP-2026-900002';
   try { D.db.prepare("INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_rate,tons,c_cur,s_cur,calc,qty_plan,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,0)").run(op, 'تم التسليم', '2026-12-26', 10000, 8000, 30, 'جنيه', 'جنيه', 'بالنقلة (مبلغ مقطوع)', 1); } catch (e) { console.log('WARN op: ' + e.message); }
+  D.bump();   // الإدخال مباشر في القاعدة — لازم نبلّغ الكومبيوت (كان سبب تذبذب الفحص)
   const linesOf = () => { try { const o = require('../compute').computeAll().maps.ops.get(op); return o ? INV.linesFor(o) : null; } catch (e) { return null; } };
   const L = linesOf();
   // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٥:٣٦): الإداري جوّه سطر النقل — مفيش سطر «رسوم إدارية» على فاتورة العميل
