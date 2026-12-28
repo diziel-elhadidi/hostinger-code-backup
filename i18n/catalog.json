@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 95537,
+   "ui": 95658,
    "enum": 1
   },
   "counts": {
-   "total": 21215,
+   "total": 21335,
    "error": 2185,
-   "ui": 18746,
+   "ui": 18866,
    "enum": 148
   }
  },
@@ -106266,6 +106266,606 @@
   "ui.95536": {
    "ar": "مفيش نقلات منفذة في الفترة دي.",
    "en": "No trips were executed in this period.",
+   "src": "ui"
+  },
+  "ui.95538": {
+   "ar": "مقارنة بالشهر الماضي",
+   "en": "Compared with last month",
+   "src": "ui"
+  },
+  "ui.95539": {
+   "ar": "مقاس «${spec.title}» لازم يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).",
+   "en": "The size «${spec.title}» must be exactly ${spec.w}×${spec.h} (got ${dim.w}×${dim.h}).",
+   "src": "ui"
+  },
+  "ui.95540": {
+   "ar": "مقبول ${s.accepted_trucks} من ${s.needed} شاحنة",
+   "en": "${s.accepted_trucks} of ${s.needed} vehicles accepted",
+   "src": "ui"
+  },
+  "ui.95541": {
+   "ar": "مقبولين بالشروط",
+   "en": "Accepted with conditions",
+   "src": "ui"
+  },
+  "ui.95542": {
+   "ar": "مقدّم الاقتراح",
+   "en": "The proposal submitter",
+   "src": "ui"
+  },
+  "ui.95543": {
+   "ar": "مقدم من العميل على النقلة",
+   "en": "Submitted by the client on the trip",
+   "src": "ui"
+  },
+  "ui.95544": {
+   "ar": "مقر فريق ديزل",
+   "en": "The Diziel team's decision",
+   "src": "ui"
+  },
+  "ui.95545": {
+   "ar": "مقفول — ممنوع الترحيل فيه",
+   "en": "Locked — posting into it is not allowed",
+   "src": "ui"
+  },
+  "ui.95546": {
+   "ar": "مقفول — ممنوع قيد جديد فيه",
+   "en": "Locked — no new entry into it is allowed",
+   "src": "ui"
+  },
+  "ui.95547": {
+   "ar": "مقفول — ممنوع قيد عكسي فيه",
+   "en": "Locked — no reversing entry into it is allowed",
+   "src": "ui"
+  },
+  "ui.95548": {
+   "ar": "مقفول لحد بعد الدخل. بيتفعّل بقرارك، وبميزانية شهرية، ومن غير بيانات حقيقية بدون إذن.",
+   "en": "Locked until after revenue. It is enabled by your decision, with a monthly budget, and with no real data without permission.",
+   "src": "ui"
+  },
+  "ui.95549": {
+   "ar": "مقفولة افتراضيًا. لما تتفعّل: مفيش اعتماد لعربية أو مقطورة وصورها الخمس زوايا ناقصة — الصور تتسجل من شاشة «صور العربية»، والأدمن بس يتجاوز بسبب مكتوب.",
+   "en": "Off by default. When it is on: no vehicle or trailer is approved with its five-corner photos missing — the photos are recorded from the «vehicle photos» screen, and only the admin overrides with a written reason.",
+   "src": "ui"
+  },
+  "ui.95550": {
+   "ar": "مكان التحميل ومكان التفريغ",
+   "en": "The loading place and the unloading place",
+   "src": "ui"
+  },
+  "ui.95551": {
+   "ar": "مكان التحميل ومكان التنزيل مطلوبان في أي نقلة جديدة — بدونهما لا تُحسب المسافة ولا السعر. النقلات القديمة غير متأثرة.",
+   "en": "The loading place and the unloading place are required on any new trip — without them neither the distance nor the price is calculated. Old trips are unaffected.",
+   "src": "ui"
+  },
+  "ui.95552": {
+   "ar": "مكان التسليم",
+   "en": "The delivery place",
+   "src": "ui"
+  },
+  "ui.95553": {
+   "ar": "مكان العهدة ووقتها مسجلين",
+   "en": "The custody's place and time are recorded",
+   "src": "ui"
+  },
+  "ui.95554": {
+   "ar": "ملء العربية الراجعة بحمولة في نفس الاتجاه",
+   "en": "Filling the returning vehicle with a load in the same direction",
+   "src": "ui"
+  },
+  "ui.95555": {
+   "ar": "ملاحظة التأكيد (اسم الجهة/المرجع)",
+   "en": "The confirmation note (the party's name/the reference)",
+   "src": "ui"
+  },
+  "ui.95556": {
+   "ar": "ملاحظة للمحامي",
+   "en": "A note for the lawyer",
+   "src": "ui"
+  },
+  "ui.95557": {
+   "ar": "ملاحظة من السواق",
+   "en": "A note from the driver",
+   "src": "ui"
+  },
+  "ui.95558": {
+   "ar": "ملحق مسؤولية المزود عن البضاعة",
+   "en": "An addendum on the provider's liability for the cargo",
+   "src": "ui"
+  },
+  "ui.95559": {
+   "ar": "ملخص المهام اليومي وتصعيد المهام المتأخرة بيتفعّلوا من صفحة الأتمتة.",
+   "en": "The daily task summary and the escalation of late tasks are turned on from the automation page.",
+   "src": "ui"
+  },
+  "ui.95560": {
+   "ar": "ملغاة — ماياخدش عليها مصروف",
+   "en": "Cancelled — no expense is taken on it",
+   "src": "ui"
+  },
+  "ui.95561": {
+   "ar": "ملف أو لينك أو رقم عملية أو ملاحظة، مربوط بكود القرار",
+   "en": "A file or a link or a transaction number or a note, linked to the decision code",
+   "src": "ui"
+  },
+  "ui.95562": {
+   "ar": "ملف القاعدة القديمة غير موجود على هذا المسار. وعلى وكيل الاستضافة وضع المسار الصحيح في old-leads-source.txt أو نسخ القاعدة القديمة (نسخة) إلى المسار.",
+   "en": "The old base file does not exist at this path. On the hosting agent, put the right path in old-leads-source.txt or copy the old base (a copy) to the path.",
+   "src": "ui"
+  },
+  "ui.95563": {
+   "ar": "ملف. انقلهم أو امسحهم الأول",
+   "en": "file. Move them or delete them first",
+   "src": "ui"
+  },
+  "ui.95564": {
+   "ar": "ملفات الصفحة على هوستنجر (${a.root || ''}) والنظام ما بيقراهاش. وكيل الاستضافة بيرفع هنا: (أ) قائمة هاشات دايمًا، و(ب) ZIP بعد كل نشر للصفحة. الـZIP بيتشفر بكلمة سر النسخة الليلية ويتحفظ آخر ${a.keep_zip || 5} نسخ.",
+   "en": "The page files on Hostinger (${a.root || ''}) and the system does not read them. The hosting agent uploads here: (a) a hashes list always, and (b) a ZIP after every page deploy. The ZIP is encrypted with the nightly backup password and the last ${a.keep_zip || 5} copies are kept.",
+   "src": "ui"
+  },
+  "ui.95565": {
+   "ar": "ملفات${r.files ? ' (' + r.files + ')' : ''}",
+   "en": "files${r.files ? ' (' + r.files + ')' : ''}",
+   "src": "ui"
+  },
+  "ui.95566": {
+   "ar": "ملهاش تكوين محاور — بتتحسب على الحد الافتراضي من الإعدادات، وده تحذير مسجّل مش رفض.",
+   "en": "It has no axle configuration — it is calculated on the default limit from settings, and that is a recorded warning, not a refusal.",
+   "src": "ui"
+  },
+  "ui.95567": {
+   "ar": "ممنوع — مخالفة قانون المرور + منع من الكباري",
+   "en": "Not allowed — a traffic-law violation + a bridge ban",
+   "src": "ui"
+  },
+  "ui.95568": {
+   "ar": "ممنوع النقل من «${r.status}» لـ«${to}» من الـAPI. المسموح: ${allowed.length ? allowed.join('، ') : 'لا يوجد'}.",
+   "en": "Moving from «${r.status}» to «${to}» is not allowed from the API. Allowed: ${allowed.length ? allowed.join(', ') : 'none'}.",
+   "src": "ui"
+  },
+  "ui.95569": {
+   "ar": "من ${d.response.answered} رد",
+   "en": "From ${d.response.answered} replies",
+   "src": "ui"
+  },
+  "ui.95570": {
+   "ar": "من ${mny(r.s_min)} إلى ${mny(r.s_max)}",
+   "en": "From ${mny(r.s_min)} to ${mny(r.s_max)}",
+   "src": "ui"
+  },
+  "ui.95571": {
+   "ar": "من ${pcMoney(sl.from)} إلى ${pcMoney(sl.to)} كم",
+   "en": "From ${pcMoney(sl.from)} to ${pcMoney(sl.to)} km",
+   "src": "ui"
+  },
+  "ui.95572": {
+   "ar": "من ${r.from} إلى ${r.to}. ${r.note}",
+   "en": "From ${r.from} to ${r.to}. ${r.note}",
+   "src": "ui"
+  },
+  "ui.95573": {
+   "ar": "من التسعير للإرسال",
+   "en": "From pricing to sending",
+   "src": "ui"
+  },
+  "ui.95574": {
+   "ar": "من الرخصة — الأساس في حساب الحمولة المسموحة (2026-12-15).",
+   "en": "From the licence — the basis for calculating the allowed load (2026-12-15).",
+   "src": "ui"
+  },
+  "ui.95575": {
+   "ar": "من الشرق (البحر الأحمر) ناحية قنا",
+   "en": "From the east (the Red Sea) towards Qena",
+   "src": "ui"
+  },
+  "ui.95576": {
+   "ar": "من الشمال الغربي (الساحل) ناحية المنيا",
+   "en": "From the north-west (the coast) towards Minya",
+   "src": "ui"
+  },
+  "ui.95577": {
+   "ar": "من الغرب (الواحات) ناحية سوهاج",
+   "en": "From the west (the oases) towards Sohag",
+   "src": "ui"
+  },
+  "ui.95578": {
+   "ar": "من تاريخ الفاتورة لأول دفعة",
+   "en": "From the invoice date to the first payment",
+   "src": "ui"
+  },
+  "ui.95579": {
+   "ar": "من سفاري: زر المشاركة ← إضافة إلى الشاشة الرئيسية.",
+   "en": "On Safari: the share button ← add to home screen.",
+   "src": "ui"
+  },
+  "ui.95580": {
+   "ar": "من طلب عروض الورش",
+   "en": "From the workshops' quote request",
+   "src": "ui"
+  },
+  "ui.95581": {
+   "ar": "من غير حساب، والحساب بيفيدك في متابعة الرحلات والفواتير.",
+   "en": "Without an account, and the account helps you follow the trips and the invoices.",
+   "src": "ui"
+  },
+  "ui.95582": {
+   "ar": "من غير متابعة",
+   "en": "With no follow-up",
+   "src": "ui"
+  },
+  "ui.95583": {
+   "ar": "من غير مسؤول",
+   "en": "With no contact person",
+   "src": "ui"
+  },
+  "ui.95584": {
+   "ar": "من قائمة تكوينات المحاور المعتمدة — الحد القانوني يُحسب من الوزن المطبوع للتكوين، ولا رقم يُكتب يدويًا.",
+   "en": "From the list of approved axle configurations — the legal limit is calculated from the weight printed for the configuration, and no number is typed by hand.",
+   "src": "ui"
+  },
+  "ui.95585": {
+   "ar": "مناقصة اتحولت لعقد وطلبات",
+   "en": "A tender converted into a contract and requests",
+   "src": "ui"
+  },
+  "ui.95586": {
+   "ar": "مناقصة اتقدمت",
+   "en": "A tender submitted",
+   "src": "ui"
+  },
+  "ui.95587": {
+   "ar": "مناقصة بتتسجل برقمها ومواعيدها، تتسعّر ببنود وتراجع، تتقدّم، ونتيجتها بتتحول لعقد مفتوح وطلبات أو لخسارة بسبب مسجل.",
+   "en": "A tender is recorded with its number and dates, priced with items and reviewed, submitted, and its result turns into an open contract and requests, or into a loss with a recorded reason.",
+   "src": "ui"
+  },
+  "ui.95588": {
+   "ar": "مناقصة جاهزة للتقديم",
+   "en": "A tender ready to submit",
+   "src": "ui"
+  },
+  "ui.95589": {
+   "ar": "مناقصة خاسرة",
+   "en": "A lost tender",
+   "src": "ui"
+  },
+  "ui.95590": {
+   "ar": "مناقصة فايزة",
+   "en": "A won tender",
+   "src": "ui"
+  },
+  "ui.95591": {
+   "ar": "مناقصة محتاجة مراجعة تسعير",
+   "en": "A tender needing a pricing review",
+   "src": "ui"
+  },
+  "ui.95592": {
+   "ar": "منتهي ${r.expired}",
+   "en": "Expired ${r.expired}",
+   "src": "ui"
+  },
+  "ui.95593": {
+   "ar": "منتهي أو قرب ينتهي",
+   "en": "Expired or near expiry",
+   "src": "ui"
+  },
+  "ui.95594": {
+   "ar": "منح «${sc.label}» للأدمن ${a.name} لمدة ${d.days} يوم؟",
+   "en": "Grant «${sc.label}» to the admin ${a.name} for ${d.days} days?",
+   "src": "ui"
+  },
+  "ui.95595": {
+   "ar": "منسحب — مفيش حركة حصص عليه.",
+   "en": "Withdrawn — no share movement on them.",
+   "src": "ui"
+  },
+  "ui.95596": {
+   "ar": "منشورات اتنشرت",
+   "en": "Posts published",
+   "src": "ui"
+  },
+  "ui.95597": {
+   "ar": "منصات ${x.name || x.username} (${x.username})",
+   "en": "The platforms of ${x.name || x.username} (${x.username})",
+   "src": "ui"
+  },
+  "ui.95598": {
+   "ar": "مهام IT متأخرة",
+   "en": "Late IT tasks",
+   "src": "ui"
+  },
+  "ui.95599": {
+   "ar": "مهام IT مفتوحة",
+   "en": "Open IT tasks",
+   "src": "ui"
+  },
+  "ui.95600": {
+   "ar": "مهام وموافقات مربوطة بالشغل",
+   "en": "Tasks and approvals tied to the work",
+   "src": "ui"
+  },
+  "ui.95601": {
+   "ar": "مهلة الإلغاء (${cancelMinutes()} دقيقة بعد القبول) انتهت. العرض بقى ملزم، كلّم الشركة.",
+   "en": "The cancellation period (${cancelMinutes()} minutes after acceptance) has ended. The offer is now binding, contact the company.",
+   "src": "ui"
+  },
+  "ui.95602": {
+   "ar": "مهلة التجديد بتتحدد من الإعدادات (insure_renew_lead_days).",
+   "en": "The renewal period is set from settings (insure_renew_lead_days).",
+   "src": "ui"
+  },
+  "ui.95603": {
+   "ar": "مهلة الرد بالساعات (من ١ إلى ٧٢٠)",
+   "en": "The reply period in hours (from 1 to 720)",
+   "src": "ui"
+  },
+  "ui.95604": {
+   "ar": "مهلة الرد بالساعات مطلوبة (من ١ إلى ٧٢٠)",
+   "en": "The reply period in hours is required (from 1 to 720)",
+   "src": "ui"
+  },
+  "ui.95605": {
+   "ar": "موافقات مستنية منك",
+   "en": "Approvals waiting for you",
+   "src": "ui"
+  },
+  "ui.95606": {
+   "ar": "موافقة العميل على الصرف يجب أن تكون مسجلة في النظام بمن وافق ومتى — العميل يوافق على التسوية من بوابته. الموافقة الشفهية أو موافقة حجز العربية لا تكفي.",
+   "en": "The client's approval of the payment must be recorded in the system with who approved and when — the client approves the settlement from their portal. A verbal approval or the vehicle booking approval is not enough.",
+   "src": "ui"
+  },
+  "ui.95607": {
+   "ar": "موافقة المالك مسجّلة على الطلب ده بالفعل.",
+   "en": "The owner's approval is already recorded on this request.",
+   "src": "ui"
+  },
+  "ui.95608": {
+   "ar": "مواقيت الصلاة في تطبيق السواق",
+   "en": "Prayer times in the driver app",
+   "src": "ui"
+  },
+  "ui.95609": {
+   "ar": "مورد الشاحنة (${sp.code}) غير معتمد من الإدارة بعد",
+   "en": "The vehicle's supplier (${sp.code}) is not approved by management yet",
+   "src": "ui"
+  },
+  "ui.95610": {
+   "ar": "مورد انسحب بعد القبول",
+   "en": "A supplier withdrew after acceptance",
+   "src": "ui"
+  },
+  "ui.95611": {
+   "ar": "مورد رفض طلب العرض",
+   "en": "A supplier rejected the quote request",
+   "src": "ui"
+  },
+  "ui.95612": {
+   "ar": "مورد عام (أسطول)",
+   "en": "A general supplier (fleet)",
+   "src": "ui"
+  },
+  "ui.95613": {
+   "ar": "موردين: ${r.suppliers}",
+   "en": "Suppliers: ${r.suppliers}",
+   "src": "ui"
+  },
+  "ui.95614": {
+   "ar": "موضوع التذكرة",
+   "en": "The ticket subject",
+   "src": "ui"
+  },
+  "ui.95615": {
+   "ar": "موضوع المناقصة *",
+   "en": "The tender subject *",
+   "src": "ui"
+  },
+  "ui.95616": {
+   "ar": "موظف مؤسسة${a.by ? ' (أضافه ' + a.by + ')' : ''}",
+   "en": "An institution employee${a.by ? ' (added by ' + a.by + ')' : ''}",
+   "src": "ui"
+  },
+  "ui.95617": {
+   "ar": "موظفو العملاء والموردين (${d.team.length})",
+   "en": "The clients' and suppliers' employees (${d.team.length})",
+   "src": "ui"
+  },
+  "ui.95618": {
+   "ar": "موظفين نشطين: ${sec.staff_active} • مطلوب تغيير كلمة المرور: ${sec.must_change_password} • سوبر أدمن: ${sec.supers}",
+   "en": "Active employees: ${sec.staff_active} • must change password: ${sec.must_change_password} • super admins: ${sec.supers}",
+   "src": "ui"
+  },
+  "ui.95619": {
+   "ar": "موعد النشر مطلوب بصيغة YYYY-MM-DD أو YYYY-MM-DDTHH:MM",
+   "en": "The publish time is required as YYYY-MM-DD or YYYY-MM-DDTHH:MM",
+   "src": "ui"
+  },
+  "ui.95620": {
+   "ar": "موعد خطة نقل",
+   "en": "A transport plan appointment",
+   "src": "ui"
+  },
+  "ui.95621": {
+   "ar": "موعد فتح المظاريف",
+   "en": "The envelope opening time",
+   "src": "ui"
+  },
+  "ui.95622": {
+   "ar": "موقع التنبيه واقف",
+   "en": "The alert site is down",
+   "src": "ui"
+  },
+  "ui.95623": {
+   "ar": "موقع الشاحنة",
+   "en": "The vehicle's location",
+   "src": "ui"
+  },
+  "ui.95624": {
+   "ar": "مولّد التصميمات",
+   "en": "The design generator",
+   "src": "ui"
+  },
+  "ui.95625": {
+   "ar": "ميزانية شهرية (ج)",
+   "en": "A monthly budget (EGP)",
+   "src": "ui"
+  },
+  "ui.95626": {
+   "ar": "ميزة غير معروفة",
+   "en": "An unknown feature",
+   "src": "ui"
+  },
+  "ui.95627": {
+   "ar": "ميعاد التحميل اللي يناسبك",
+   "en": "The loading time that suits you",
+   "src": "ui"
+  },
+  "ui.95628": {
+   "ar": "مين اعتمد الصورة المرجعية وامتى — بيتملي من شاشة اعتماد الصور.",
+   "en": "Who approved the reference photo and when — filled from the photo approval screen.",
+   "src": "ui"
+  },
+  "ui.95629": {
+   "ar": "مين بيسوق الشاحنة؟",
+   "en": "Who drives the vehicle?",
+   "src": "ui"
+  },
+  "ui.95630": {
+   "ar": "مينفعش اعتماد الشاحنة: ناقصة",
+   "en": "The vehicle cannot be approved: it is missing",
+   "src": "ui"
+  },
+  "ui.95631": {
+   "ar": "ناقصة على كام نقلة",
+   "en": "Missing on how many trips",
+   "src": "ui"
+  },
+  "ui.95632": {
+   "ar": "نتائج البحث (${r.results.length})",
+   "en": "Search results (${r.results.length})",
+   "src": "ui"
+  },
+  "ui.95633": {
+   "ar": "نزاعات وحوادث ومطالبات",
+   "en": "Disputes, incidents and claims",
+   "src": "ui"
+  },
+  "ui.95634": {
+   "ar": "نسبة الاستجابة",
+   "en": "The response rate",
+   "src": "ui"
+  },
+  "ui.95635": {
+   "ar": "نسبة التأسيس وقت دخول الشريك. الحصة الحالية = الافتتاحية + حركة الحصص.",
+   "en": "The founding share at the time the partner joined. The current share = the opening share + the share movements.",
+   "src": "ui"
+  },
+  "ui.95636": {
+   "ar": "نسبة التوثيق — ديزل",
+   "en": "The documentation ratio — Diziel",
+   "src": "ui"
+  },
+  "ui.95637": {
+   "ar": "نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.",
+   "en": "The documentation ratio of the vehicle assigned to you — what is missing is sorted out with the company before loading.",
+   "src": "ui"
+  },
+  "ui.95638": {
+   "ar": "نسبة الحركة لازم تكون أكبر من صفر وأقل من أو تساوي ١٠٠٪.",
+   "en": "The movement percentage must be greater than zero and less than or equal to 100%.",
+   "src": "ui"
+  },
+  "ui.95639": {
+   "ar": "نسبة الحصة لازم تكون بين ٠ و١٠٠٪.",
+   "en": "The share percentage must be between 0 and 100%.",
+   "src": "ui"
+  },
+  "ui.95640": {
+   "ar": "نسبة الرد = من رد بسعر أو اعتذر ÷ الطلبات التي تجاوزت موعدها أو تم البت فيها. \"أغلى من الأقل\" متوسط فرق سعره عن أقل عرض في الطلب نفسه.",
+   "en": "The response rate = those who replied with a price or declined ÷ the requests whose time passed or that were decided. \"Dearer than the lowest\" is the average of their price difference from the lowest quote on the same request.",
+   "src": "ui"
+  },
+  "ui.95641": {
+   "ar": "نسبة الزيادة العامة",
+   "en": "The general increase percentage",
+   "src": "ui"
+  },
+  "ui.95642": {
+   "ar": "نسبة المشروع = متوسط توثيق عربياته وسواقينه.",
+   "en": "The project ratio = the average documentation of its vehicles and drivers.",
+   "src": "ui"
+  },
+  "ui.95643": {
+   "ar": "نسبة المكافأة لازم تكون بين ٠ و١٠٠",
+   "en": "The reward percentage must be between 0 and 100",
+   "src": "ui"
+  },
+  "ui.95644": {
+   "ar": "نسخ احتياطي مشفر",
+   "en": "An encrypted backup",
+   "src": "ui"
+  },
+  "ui.95645": {
+   "ar": "نسخ جوجل درايف مش متظبط",
+   "en": "The Google Drive copy is not set up",
+   "src": "ui"
+  },
+  "ui.95646": {
+   "ar": "نسخ محفوظة: ${d.files.length} من ${d.keep} • الأقدم بيتمسح تلقائيًا",
+   "en": "Saved copies: ${d.files.length} of ${d.keep} • the oldest is deleted automatically",
+   "src": "ui"
+  },
+  "ui.95647": {
+   "ar": "نسخة احتياطية",
+   "en": "A backup",
+   "src": "ui"
+  },
+  "ui.95648": {
+   "ar": "نسخة المالك المشفرة مستحقة",
+   "en": "The owner's encrypted copy is due",
+   "src": "ui"
+  },
+  "ui.95649": {
+   "ar": "نسخة المقاس أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.",
+   "en": "The size copy is larger than ${Math.round(VARIANT_MAX_BYTES / MB)} MB.",
+   "src": "ui"
+  },
+  "ui.95650": {
+   "ar": "نسخة مطابقة موجودة بالفعل: ${dup.name} (${BX.cairoT(dup.at)} بتوقيت القاهرة)",
+   "en": "A matching copy already exists: ${dup.name} (${BX.cairoT(dup.at)} Cairo time)",
+   "src": "ui"
+  },
+  "ui.95651": {
+   "ar": "نسخة مطابقة موجودة بالفعل: ${dup.name} (${cairoT(dup.at)} بتوقيت القاهرة)",
+   "en": "A matching copy already exists: ${dup.name} (${cairoT(dup.at)} Cairo time)",
+   "src": "ui"
+  },
+  "ui.95652": {
+   "ar": "نسخة مطابقة موجودة بالفعل: ${dupz.name} (${BX.cairoT(dupz.at)} بتوقيت القاهرة)",
+   "en": "A matching copy already exists: ${dupz.name} (${BX.cairoT(dupz.at)} Cairo time)",
+   "src": "ui"
+  },
+  "ui.95653": {
+   "ar": "نص الرسالة (تقدر تعدّله قبل الإرسال)",
+   "en": "The message text (you can edit it before sending)",
+   "src": "ui"
+  },
+  "ui.95654": {
+   "ar": "نص الطلب (اختياري)",
+   "en": "The request text (optional)",
+   "src": "ui"
+  },
+  "ui.95655": {
+   "ar": "نصيب السواق ${+(dpct * 100).toFixed(1)}% من الناولون",
+   "en": "The driver's share ${+(dpct * 100).toFixed(1)}% of the freight",
+   "src": "ui"
+  },
+  "ui.95656": {
+   "ar": "نطاق العمل / المسارات",
+   "en": "The scope of work / the routes",
+   "src": "ui"
+  },
+  "ui.95657": {
+   "ar": "نظام اجتماعات الشركاء وقراراتها",
+   "en": "The partners' meetings and decisions system",
    "src": "ui"
   }
  }
