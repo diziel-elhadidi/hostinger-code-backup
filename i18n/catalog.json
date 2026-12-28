@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93834,
+   "ui": 93975,
    "enum": 1
   },
   "counts": {
-   "total": 19436,
+   "total": 19576,
    "error": 2084,
-   "ui": 17068,
+   "ui": 17208,
    "enum": 148
   }
  },
@@ -97371,6 +97371,706 @@
   "ui.93833": {
    "ar": "رابط الفيديو طويل",
    "en": "The video link is too long",
+   "src": "ui"
+  },
+  "ui.93835": {
+   "ar": "الإدارة والمالك",
+   "en": "Management and owner",
+   "src": "ui"
+  },
+  "ui.93836": {
+   "ar": "دور غير معروف",
+   "en": "Unknown role",
+   "src": "ui"
+  },
+  "ui.93837": {
+   "ar": "صفحة ميزة غير موجودة",
+   "en": "Feature page not found",
+   "src": "ui"
+  },
+  "ui.93838": {
+   "ar": "العميل أكّد استلام النقلة",
+   "en": "The client acknowledged receiving the trip",
+   "src": "ui"
+  },
+  "ui.93839": {
+   "ar": "كلمة سر صفحة الهبوط متخزنة (مستقلة عن النسخة الليلية) — حطها ${a.pw_set_by ? trf('بواسطة {who}', { who: a.pw_set_by }) : ''} ${tm(a.pw_set_at)}.",
+   "en": "The landing page password is stored (separate from the nightly build) — set by {who} {at}.",
+   "src": "ui"
+  },
+  "ui.93840": {
+   "ar": "تطلب نقل، تختار العرض، وتتابع لحد التسليم والفاتورة.",
+   "en": "Request transport, choose the offer, and follow it through to delivery and invoice.",
+   "src": "ui"
+  },
+  "ui.93841": {
+   "ar": "تسجّل عربياتك ومستنداتها، تستلم الطلبات، وتقدّم أسعارك.",
+   "en": "Register your trucks and their documents, receive requests, and quote your prices.",
+   "src": "ui"
+  },
+  "ui.93842": {
+   "ar": "تستلم الرحلة، تأكّد العهدة، وترفع مستندات التحميل والتسليم.",
+   "en": "Take the trip, confirm the cargo, and upload loading and delivery documents.",
+   "src": "ui"
+  },
+  "ui.93843": {
+   "ar": "تستقطب وتربط السائقين والملاك، وتتابع رحلاتهم وعمولتك.",
+   "en": "Recruit and link drivers and owners, and follow their trips and your commission.",
+   "src": "ui"
+  },
+  "ui.93844": {
+   "ar": "تراجع الطلبات، تسعّر، تسند، وتتابع التنفيذ على الخريطة.",
+   "en": "Review requests, price, assign, and follow execution on the map.",
+   "src": "ui"
+  },
+  "ui.93845": {
+   "ar": "مستخدمون وصلاحيات، تدقيق، تقارير، ونسخ احتياطي.",
+   "en": "Users and permissions, audit, reports, and backups.",
+   "src": "ui"
+  },
+  "ui.93846": {
+   "ar": "تدخل مكان التحميل والتسليم ونوع البضاعة والحمولة، والطلب بيروح للشركة تراجعه قبل ما يتوزّع على الموردين.",
+   "en": "Enter the pickup and delivery places, the cargo type and the load; the request goes to the company for review before it is distributed to suppliers.",
+   "src": "ui"
+  },
+  "ui.93847": {
+   "ar": "المسار ونوع البضاعة والحمولة في فورم واحد",
+   "en": "Route, cargo type and load in one form",
+   "src": "ui"
+  },
+  "ui.93848": {
+   "ar": "عدد الشاحنات لو البضاعة أكبر من شاحنة",
+   "en": "Truck count when the cargo needs more than one",
+   "src": "ui"
+  },
+  "ui.93849": {
+   "ar": "ملاحظات: ميعاد التحميل وأي اشتراطات",
+   "en": "Notes: loading time and any requirements",
+   "src": "ui"
+  },
+  "ui.93850": {
+   "ar": "مقارنة العروض واختيار الأنسب",
+   "en": "Comparing offers and choosing the best one",
+   "src": "ui"
+  },
+  "ui.93851": {
+   "ar": "أول ما الموردين يبعتوا أسعارهم تلاقيها تحت طلبك، وتقدر تقبل أو ترفض بسبب — مش ملزم بأول عرض.",
+   "en": "As soon as suppliers send their prices you find them under your request, and you can accept or reject with a reason — you are not bound to the first offer.",
+   "src": "ui"
+  },
+  "ui.93852": {
+   "ar": "سعر الشاحنة الواحدة ومن إمتى متاحة",
+   "en": "Price per truck and from when it is available",
+   "src": "ui"
+  },
+  "ui.93853": {
+   "ar": "نسبة التزام المورد بالميعاد وتاريخه معاك",
+   "en": "The supplier on-time record and history with you",
+   "src": "ui"
+  },
+  "ui.93854": {
+   "ar": "قبول أو رفض بسبب مكتوب",
+   "en": "Accept, or reject with a written reason",
+   "src": "ui"
+  },
+  "ui.93855": {
+   "ar": "موافقة على الشاحنة والسائق",
+   "en": "Approving the truck and driver",
+   "src": "ui"
+  },
+  "ui.93856": {
+   "ar": "قبل ما الرحلة تتحرك بتراجع بيانات الشاحنة والسائق وتوافق أو ترفض — وبدون موافقتك مفيش تحرك.",
+   "en": "Before the trip moves you review the truck and driver details and approve or reject — without your approval nothing moves.",
+   "src": "ui"
+  },
+  "ui.93857": {
+   "ar": "بيانات الشاحنة ونوعها والسائق",
+   "en": "Truck details, type and driver",
+   "src": "ui"
+  },
+  "ui.93858": {
+   "ar": "قرارك متسجل باسمك ووقته",
+   "en": "Your decision recorded with your name and time",
+   "src": "ui"
+  },
+  "ui.93859": {
+   "ar": "رفض بسبب يرجّع الترشيح للتشغيل",
+   "en": "A rejection with a reason sends the nomination back to operations",
+   "src": "ui"
+  },
+  "ui.93860": {
+   "ar": "متابعة الرحلة على الخريطة",
+   "en": "Following the trip on the map",
+   "src": "ui"
+  },
+  "ui.93861": {
+   "ar": "تشوف مراحل التنفيذ وموقع الشاحنة لحظة بلحظة لما تكون بترسل موقعها، مع سرعتها وآخر تحديث.",
+   "en": "You see the execution stages and the truck position live while it is sharing its location, with its speed and last update.",
+   "src": "ui"
+  },
+  "ui.93862": {
+   "ar": "المراحل: جاري التنفيذ ← تم التحميل ← في الطريق ← تم التسليم",
+   "en": "Stages: in progress, loaded, on the road, delivered",
+   "src": "ui"
+  },
+  "ui.93863": {
+   "ar": "الموقع والسرعة وآخر تحديث",
+   "en": "Position, speed and last update",
+   "src": "ui"
+  },
+  "ui.93864": {
+   "ar": "مفيش موقع = مفيش خريطة (مش بنعرض وهم)",
+   "en": "No location means no map — nothing is shown as a guess",
+   "src": "ui"
+  },
+  "ui.93865": {
+   "ar": "البوليصة وإقرار الاستلام",
+   "en": "Waybill and receipt acknowledgement",
+   "src": "ui"
+  },
+  "ui.93866": {
+   "ar": "تراجع بوليصة الشحن وإثبات التسليم، وتؤكد استلامك للشحنة بإقرار منفصل عن إثبات السواق.",
+   "en": "You review the waybill and the proof of delivery, and acknowledge receipt with a separate confirmation from the driver proof.",
+   "src": "ui"
+  },
+  "ui.93867": {
+   "ar": "موافقة أو تحفّظ على البوليصة",
+   "en": "Approve the waybill or note an objection",
+   "src": "ui"
+  },
+  "ui.93868": {
+   "ar": "إقرار استلام بملاحظة اختيارية",
+   "en": "Receipt acknowledgement with an optional note",
+   "src": "ui"
+  },
+  "ui.93869": {
+   "ar": "الإقرار بيتسجل باسمك ووقته",
+   "en": "The acknowledgement is recorded with your name and time",
+   "src": "ui"
+  },
+  "ui.93870": {
+   "ar": "الفاتورة وكشف الحساب",
+   "en": "Invoice and account statement",
+   "src": "ui"
+  },
+  "ui.93871": {
+   "ar": "الفواتير والدفعات وكشف الحساب في مكان واحد، وكل رقم جاي من حسابات النقلة نفسها.",
+   "en": "Invoices, payments and the account statement in one place, with every number coming from the trip accounts themselves.",
+   "src": "ui"
+  },
+  "ui.93872": {
+   "ar": "فاتورة لكل نقلة",
+   "en": "An invoice per trip",
+   "src": "ui"
+  },
+  "ui.93873": {
+   "ar": "المتبقي عليك وحالة السداد",
+   "en": "What is left on you and the payment status",
+   "src": "ui"
+  },
+  "ui.93874": {
+   "ar": "كشف حساب بالحركة",
+   "en": "A statement of movements",
+   "src": "ui"
+  },
+  "ui.93875": {
+   "ar": "تسجيل الشاحنة ومستنداتها",
+   "en": "Registering the truck and its documents",
+   "src": "ui"
+  },
+  "ui.93876": {
+   "ar": "تضيف بيانات الشاحنة والمقطورة وتراخيصها، والمستندات المطلوبة حسب نوع المركبة لازم تكون مرفوعة قبل الاعتماد.",
+   "en": "You add the truck and trailer details and their licences, and the documents required for the vehicle type must be uploaded before approval.",
+   "src": "ui"
+  },
+  "ui.93877": {
+   "ar": "لوحة الشاحنة ونوعها وحمولتها",
+   "en": "Plate, type and capacity",
+   "src": "ui"
+  },
+  "ui.93878": {
+   "ar": "مستندات حسب نوع المركبة",
+   "en": "Documents by vehicle type",
+   "src": "ui"
+  },
+  "ui.93879": {
+   "ar": "تنبيه قبل انتهاء الترخيص والتأمين",
+   "en": "An alert before the licence or insurance expires",
+   "src": "ui"
+  },
+  "ui.93880": {
+   "ar": "استلام طلبات الأسعار",
+   "en": "Receiving quote requests",
+   "src": "ui"
+  },
+  "ui.93881": {
+   "ar": "الطلبات المطابقة لنوع شاحنتك وتقييمك توصلك، وتقدّم سعرك وتتابع حالة القبول.",
+   "en": "Requests matching your truck type and rating reach you; you submit your price and follow the acceptance status.",
+   "src": "ui"
+  },
+  "ui.93882": {
+   "ar": "الطلبات المطابقة لنوع شاحنتك",
+   "en": "Requests matching your truck type",
+   "src": "ui"
+  },
+  "ui.93883": {
+   "ar": "تقديم عرض بسعرك",
+   "en": "Submit your own price",
+   "src": "ui"
+  },
+  "ui.93884": {
+   "ar": "متابعة القبول أو الاعتذار",
+   "en": "Follow acceptance or an apology",
+   "src": "ui"
+  },
+  "ui.93885": {
+   "ar": "استلام الإسناد",
+   "en": "Receiving the assignment",
+   "src": "ui"
+  },
+  "ui.93886": {
+   "ar": "لما يتم اختيارك تشوف تفاصيل الرحلة المسندة لشاحنتك وتجهّز السائق والمستندات.",
+   "en": "When you are chosen you see the trip details assigned to your truck and prepare the driver and documents.",
+   "src": "ui"
+  },
+  "ui.93887": {
+   "ar": "تفاصيل الرحلة المسندة",
+   "en": "The assigned trip details",
+   "src": "ui"
+  },
+  "ui.93888": {
+   "ar": "ربط السائق بالكود أو الموبايل",
+   "en": "Link the driver by code or mobile",
+   "src": "ui"
+  },
+  "ui.93889": {
+   "ar": "تأكيدات العهدة والأوزان",
+   "en": "Cargo and weight confirmations",
+   "src": "ui"
+  },
+  "ui.93890": {
+   "ar": "التسوية والمستحقات",
+   "en": "Settlement and dues",
+   "src": "ui"
+  },
+  "ui.93891": {
+   "ar": "مستحقاتك واعتماد التسوية في كشف الحساب، وكل حركة مربوطة برحلتها.",
+   "en": "Your dues and the settlement approval in the account statement, with every movement tied to its trip.",
+   "src": "ui"
+  },
+  "ui.93892": {
+   "ar": "المتبقي والمستحق",
+   "en": "What remains and what is due",
+   "src": "ui"
+  },
+  "ui.93893": {
+   "ar": "استلام الرحلة",
+   "en": "Taking the trip",
+   "src": "ui"
+  },
+  "ui.93894": {
+   "ar": "تشوف الرحلة الحالية أو دعوات الربط من الملاك والوكلاء، وتقبل وتبدأ التنفيذ.",
+   "en": "You see the current trip or link invitations from owners and agents, accept, and start execution.",
+   "src": "ui"
+  },
+  "ui.93895": {
+   "ar": "تفاصيل الرحلة قبل القبول",
+   "en": "Trip details before accepting",
+   "src": "ui"
+  },
+  "ui.93896": {
+   "ar": "دعوات الربط بالكود أو الموبايل",
+   "en": "Link invitations by code or mobile",
+   "src": "ui"
+  },
+  "ui.93897": {
+   "ar": "حالة الرحلة في كل مرحلة",
+   "en": "The trip status at every stage",
+   "src": "ui"
+  },
+  "ui.93898": {
+   "ar": "تأكيد العهدة",
+   "en": "Confirming the cargo",
+   "src": "ui"
+  },
+  "ui.93899": {
+   "ar": "تأكّد استلام العهدة قبل التحرك، وتسجّل وزن التحميل بعد التحميل — العهدة مسؤولية موثّقة.",
+   "en": "You confirm receiving the cargo before moving, and record the loading weight after loading — the cargo is a documented responsibility.",
+   "src": "ui"
+  },
+  "ui.93900": {
+   "ar": "تأكيد العهدة قبل التحرك",
+   "en": "Confirm the cargo before moving",
+   "src": "ui"
+  },
+  "ui.93901": {
+   "ar": "وزن التحميل بعد التحميل",
+   "en": "Loading weight after loading",
+   "src": "ui"
+  },
+  "ui.93902": {
+   "ar": "وزن التفريغ عند التسليم",
+   "en": "Unloading weight at delivery",
+   "src": "ui"
+  },
+  "ui.93903": {
+   "ar": "رفع مستندات التحميل والتسليم",
+   "en": "Uploading loading and delivery documents",
+   "src": "ui"
+  },
+  "ui.93904": {
+   "ar": "ترفع صورة مستند الاستلام وإثبات التسليم الموقّع من الشاشة نفسها.",
+   "en": "You upload the receipt document photo and the signed proof of delivery from the same screen.",
+   "src": "ui"
+  },
+  "ui.93905": {
+   "ar": "صورة مستند الاستلام",
+   "en": "A photo of the receipt document",
+   "src": "ui"
+  },
+  "ui.93906": {
+   "ar": "إثبات تسليم موقّع",
+   "en": "A signed proof of delivery",
+   "src": "ui"
+  },
+  "ui.93907": {
+   "ar": "مستندات مربوطة بالرحلة",
+   "en": "Documents tied to the trip",
+   "src": "ui"
+  },
+  "ui.93908": {
+   "ar": "مشاركة الموقع أثناء السير",
+   "en": "Sharing location while driving",
+   "src": "ui"
+  },
+  "ui.93909": {
+   "ar": "تشارك موقعك المباشر من التحميل لحد التفريغ، والعميل والتشغيل بيشوفوا التقدم.",
+   "en": "You share your live location from loading to unloading, and the client and operations see the progress.",
+   "src": "ui"
+  },
+  "ui.93910": {
+   "ar": "موقع مباشر أثناء السير",
+   "en": "Live location while driving",
+   "src": "ui"
+  },
+  "ui.93911": {
+   "ar": "السرعة وآخر تحديث",
+   "en": "Speed and last update",
+   "src": "ui"
+  },
+  "ui.93912": {
+   "ar": "يتوقف لما الرحلة تخلص",
+   "en": "Stops when the trip ends",
+   "src": "ui"
+  },
+  "ui.93913": {
+   "ar": "ترفع إيصالات مصروفات الطريق في مستندات الرحلة، فمتتحسبش عليك.",
+   "en": "You upload road expense receipts into the trip documents so they are not charged to you.",
+   "src": "ui"
+  },
+  "ui.93914": {
+   "ar": "رفع إيصال لكل مصروف",
+   "en": "Upload a receipt per expense",
+   "src": "ui"
+  },
+  "ui.93915": {
+   "ar": "مربوط بالرحلة",
+   "en": "Tied to the trip",
+   "src": "ui"
+  },
+  "ui.93916": {
+   "ar": "مراجعة التشغيل قبل الاعتماد",
+   "en": "Operations review before approval",
+   "src": "ui"
+  },
+  "ui.93917": {
+   "ar": "استقطاب وربط السائقين والملاك",
+   "en": "Recruiting and linking drivers and owners",
+   "src": "ui"
+  },
+  "ui.93918": {
+   "ar": "تشارك رابط التسجيل الخاص بك، وتربط المسجلين بالكود أو الموبايل بحسابك.",
+   "en": "You share your own registration link and link registrants to your account by code or mobile.",
+   "src": "ui"
+  },
+  "ui.93919": {
+   "ar": "رابط تسجيل باسمك",
+   "en": "A registration link under your name",
+   "src": "ui"
+  },
+  "ui.93920": {
+   "ar": "دعوة ربط بالكود أو الموبايل",
+   "en": "A link invitation by code or mobile",
+   "src": "ui"
+  },
+  "ui.93921": {
+   "ar": "متابعة حالة كل مسجّل",
+   "en": "Follow each registrant status",
+   "src": "ui"
+  },
+  "ui.93922": {
+   "ar": "متابعة الاعتماد",
+   "en": "Following approval",
+   "src": "ui"
+  },
+  "ui.93923": {
+   "ar": "تتابع اعتماد مستندات وحسابات المسجلين عن طريقك قبل ما يشتغلوا.",
+   "en": "You follow the document and account approval of the people registered through you before they start working.",
+   "src": "ui"
+  },
+  "ui.93924": {
+   "ar": "حالة المستندات لكل مسجّل",
+   "en": "Document status per registrant",
+   "src": "ui"
+  },
+  "ui.93925": {
+   "ar": "الاعتماد أو الرفض بسبب",
+   "en": "Approval, or rejection with a reason",
+   "src": "ui"
+  },
+  "ui.93926": {
+   "ar": "تنبيه بالناقص",
+   "en": "An alert for what is missing",
+   "src": "ui"
+  },
+  "ui.93927": {
+   "ar": "عمولاتك المستحقة والمدفوعات من لوحة الوكيل، مربوطة بالرحلات اللي اتنفذت.",
+   "en": "Your due commissions and payments from the agent panel, tied to the trips that were executed.",
+   "src": "ui"
+  },
+  "ui.93928": {
+   "ar": "عمولة كل رحلة",
+   "en": "Commission per trip",
+   "src": "ui"
+  },
+  "ui.93929": {
+   "ar": "المستحق والمدفوع",
+   "en": "Due and paid",
+   "src": "ui"
+  },
+  "ui.93930": {
+   "ar": "مراجعة الطلبات",
+   "en": "Reviewing requests",
+   "src": "ui"
+  },
+  "ui.93931": {
+   "ar": "تفتح الطلبات الجديدة وتتأكد من المسار والكمية والعهدة والبوليصة قبل التسعير.",
+   "en": "You open new requests and verify the route, quantity, cargo and waybill before pricing.",
+   "src": "ui"
+  },
+  "ui.93932": {
+   "ar": "الطلب كما كتبه العميل",
+   "en": "The request as the client wrote it",
+   "src": "ui"
+  },
+  "ui.93933": {
+   "ar": "نواقص الطلب",
+   "en": "What the request is missing",
+   "src": "ui"
+  },
+  "ui.93934": {
+   "ar": "قرار: للتسعير أو للتوضيح",
+   "en": "A decision: to pricing or back for clarification",
+   "src": "ui"
+  },
+  "ui.93935": {
+   "ar": "التسعير وإرسال العروض",
+   "en": "Pricing and sending offers",
+   "src": "ui"
+  },
+  "ui.93936": {
+   "ar": "تسعّر الطلب وتبعت العرض للعميل، وتختار من عروض الموردين اللي جت.",
+   "en": "You price the request and send the offer to the client, and choose among the supplier offers received.",
+   "src": "ui"
+  },
+  "ui.93937": {
+   "ar": "تسعير من شرائح الأسعار",
+   "en": "Pricing from the rate tiers",
+   "src": "ui"
+  },
+  "ui.93938": {
+   "ar": "إرسال العرض للعميل",
+   "en": "Send the offer to the client",
+   "src": "ui"
+  },
+  "ui.93939": {
+   "ar": "مقارنة عروض الموردين",
+   "en": "Compare supplier offers",
+   "src": "ui"
+  },
+  "ui.93940": {
+   "ar": "الإسناد لمالك أو وكيل",
+   "en": "Assigning to an owner or agent",
+   "src": "ui"
+  },
+  "ui.93941": {
+   "ar": "تفتح أمر الشغل وتسند الشاحنة والسائق، ورابط التتبع بيتولد تلقائيًا.",
+   "en": "You open the work order and assign the truck and driver, and the tracking link is generated automatically.",
+   "src": "ui"
+  },
+  "ui.93942": {
+   "ar": "إسناد الشاحنة والسائق",
+   "en": "Assign the truck and driver",
+   "src": "ui"
+  },
+  "ui.93943": {
+   "ar": "متابعة المراحل والخريطة",
+   "en": "Following stages and the map",
+   "src": "ui"
+  },
+  "ui.93944": {
+   "ar": "تراقب التحميل والطريق والتسليم وتأكيدات العهدة على الخريطة في نفس الشاشة.",
+   "en": "You watch loading, the road and delivery, and the cargo confirmations on the map in the same screen.",
+   "src": "ui"
+  },
+  "ui.93945": {
+   "ar": "كل الرحلات الجارية",
+   "en": "Every running trip",
+   "src": "ui"
+  },
+  "ui.93946": {
+   "ar": "تأكيدات العهدة",
+   "en": "Cargo confirmations",
+   "src": "ui"
+  },
+  "ui.93947": {
+   "ar": "تنبيه لو الرحلة واقفة",
+   "en": "An alert when a trip stalls",
+   "src": "ui"
+  },
+  "ui.93948": {
+   "ar": "العجز والنزاعات",
+   "en": "Shortages and disputes",
+   "src": "ui"
+  },
+  "ui.93949": {
+   "ar": "تراجع فروق الأوزان وحوادث التشغيل وتقرر: اعتماد أو تحفّظ أو نزاع.",
+   "en": "You review weight differences and operations incidents and decide: approve, note, or dispute.",
+   "src": "ui"
+  },
+  "ui.93950": {
+   "ar": "فرق الوزن بين التحميل والتسليم",
+   "en": "The weight difference between loading and delivery",
+   "src": "ui"
+  },
+  "ui.93951": {
+   "ar": "حادث مربوط بالرحلة",
+   "en": "An incident tied to the trip",
+   "src": "ui"
+  },
+  "ui.93952": {
+   "ar": "قرار مسجّل باسمك",
+   "en": "A decision recorded under your name",
+   "src": "ui"
+  },
+  "ui.93953": {
+   "ar": "المستخدمون والصلاحيات",
+   "en": "Users and permissions",
+   "src": "ui"
+  },
+  "ui.93954": {
+   "ar": "تضيف الموظفين وتحدد صلاحيات كل واحد بقسم، وكل واحد يشوف اللي يخصه بس.",
+   "en": "You add staff and set each one's permissions by section, and each sees only what concerns them.",
+   "src": "ui"
+  },
+  "ui.93955": {
+   "ar": "دور وصلاحيات لكل مستخدم",
+   "en": "A role and permissions per user",
+   "src": "ui"
+  },
+  "ui.93956": {
+   "ar": "أقسام مسموحة وممنوعة",
+   "en": "Sections allowed and denied",
+   "src": "ui"
+  },
+  "ui.93957": {
+   "ar": "سجل من فتح إيه",
+   "en": "A log of who opened what",
+   "src": "ui"
+  },
+  "ui.93958": {
+   "ar": "كل حركة حساسة بتتسجل: مين عملها وامتى وعلى أنهي سجل — من غير مسح.",
+   "en": "Every sensitive action is recorded: who did it, when, and on which record — with no deletion.",
+   "src": "ui"
+  },
+  "ui.93959": {
+   "ar": "من وامتى وأنهي سجل",
+   "en": "Who, when, and which record",
+   "src": "ui"
+  },
+  "ui.93960": {
+   "ar": "تغيير الإعدادات والحذف",
+   "en": "Settings changes and deletions",
+   "src": "ui"
+  },
+  "ui.93961": {
+   "ar": "بحث وفلترة",
+   "en": "Search and filter",
+   "src": "ui"
+  },
+  "ui.93962": {
+   "ar": "تقارير التشغيل والتحصيل والمؤشرات من نفس البيانات، والأرقام من الحسابات مش محسوبة في الواجهة.",
+   "en": "Operations, collection and KPI reports from the same data, with numbers from the accounts and nothing computed in the UI.",
+   "src": "ui"
+  },
+  "ui.93963": {
+   "ar": "تقارير جاهزة ومفلترة",
+   "en": "Ready, filterable reports",
+   "src": "ui"
+  },
+  "ui.93964": {
+   "ar": "تصدير من أي شاشة فيها جدول",
+   "en": "Export from any screen with a table",
+   "src": "ui"
+  },
+  "ui.93965": {
+   "ar": "نفس الرقم في كل شاشة",
+   "en": "The same number on every screen",
+   "src": "ui"
+  },
+  "ui.93966": {
+   "ar": "نسخة منزّلة على جهازك وتنبيه لو عدّى أسبوع من غير نسخة.",
+   "en": "A copy downloaded to your device and an alert if a week passes without one.",
+   "src": "ui"
+  },
+  "ui.93967": {
+   "ar": "نسخة كاملة بضغطة",
+   "en": "A full copy in one click",
+   "src": "ui"
+  },
+  "ui.93968": {
+   "ar": "تنبيه التقادم",
+   "en": "A staleness alert",
+   "src": "ui"
+  },
+  "ui.93969": {
+   "ar": "استعادة من نسخة",
+   "en": "Restore from a copy",
+   "src": "ui"
+  },
+  "ui.93970": {
+   "ar": "صفحات المميزات",
+   "en": "Feature pages",
+   "src": "ui"
+  },
+  "ui.93971": {
+   "ar": "صفحة لكل ميزة داخل صفحة كل مستخدم: اختار الدور، وبعدها الميزة.",
+   "en": "One page per feature inside every user type: pick the role, then the feature.",
+   "src": "ui"
+  },
+  "ui.93972": {
+   "ar": "ميزة",
+   "en": "features",
+   "src": "ui"
+  },
+  "ui.93973": {
+   "ar": "افتح الشاشة",
+   "en": "Open the screen",
+   "src": "ui"
+  },
+  "ui.93974": {
+   "ar": "كل مميزات {v1}",
+   "en": "All {v1} features",
    "src": "ui"
   }
  }
