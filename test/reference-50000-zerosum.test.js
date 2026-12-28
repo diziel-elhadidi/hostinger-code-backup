@@ -1,6 +1,7 @@
 'use strict';
 // ============================================================================
 // REFERENCE-50000-ZEROSUM — المثال المرجعي اللي محمد أكد عليه «تم».
+//   تصحيح main ٩:٣١م: «ممنوع أي سطر فرق محسوب أو plug — لو المجموع مش بيقفل يبقى النموذج غلط».
 //   مصدر القرار: محمد ٢٨ ديسمبر (عبر main، ٩:٢٧م): نقلة أجرها ٥٠٬٠٠٠ (مفيش سعر مورد مسجل):
 //   العميل ٥١٬٥٠٠ + ضريبة ١٤٪ ٧٬٢١٠ = ٥٨٬٧١٠ · العربية ٤٠٬٠٠٠ · تأمين ٦٬٥٠٠ · وكيل ١٬٠٠٠ ·
 //   عمولة ديزل صافي ٢٬٥٠٠ + إداري ١٬٥٠٠ = ديزل إجمالي ٤٬٠٠٠ · ضريبة ٧٬٢١٠ — المجموع ٥٨٬٧١٠.
@@ -32,9 +33,21 @@ H.ok(Number(SP.agent) === 1000, 'الوكيل = ١٬٠٠٠', SP.agent);
 H.ok(Number(SP.dizel_take) === 4000, 'ديزل الإجمالي = ٤٬٠٠٠', SP.dizel_take);
 H.ok(Number(SP.dizel_take) - Number(c.admin) === 2500, 'عمولة ديزل الصافي = ٢٬٥٠٠ (٤٬٠٠٠ − إداري ١٬٥٠٠)', Number(SP.dizel_take) - Number(c.admin));
 
-// ٣) القفل: الستة = ٥٨٬٧١٠
-const sum = Number(SP.cost_budget) + Number(SP.insurance_reserved) + Number(SP.agent) + Number(SP.dizel_take) + Number(c.vat);
-H.ok(sum === 58710, 'المجموع = ٥٨٬٧١٠ (٤٠٬٠٠٠ + ٦٬٥٠٠ + ١٬٠٠٠ + ٤٬٠٠٠ + ٧٬٢١٠)', { sum: sum, parts: { truck: SP.cost_budget, ins: SP.insurance_reserved, agent: SP.agent, dizel: SP.dizel_take, vat: c.vat } });
+// ٢-ب) التأمين بيتخصم **مرة واحدة** — تصحيح main ٩:٣١م: «العربية تستلم ٤٠٬٠٠٠ مش ٣٣٬٥٠٠».
+//   العربية قبل التأمين = ٥٠٬٠٠٠ × ٠٫٩٣ = ٤٦٬٥٠٠، وناقص التأمين ٦٬٥٠٠ = ٤٠٬٠٠٠ = ٥٠٬٠٠٠ × ٠٫٨٠.
+H.ok(Number(SP.owner_net) === 40000, 'صافي العربية = ٤٠٬٠٠٠ (مش ٣٣٬٥٠٠ — التأمين مايتخصمش مرتين)', SP.owner_net);
+H.ok(Number(SP.cost_budget) === Number(SP.owner_net), 'اللي بيتحسب للعربية = صافيها (٤٠٬٠٠٠) — مفيش خصم تاني بعد التأمين', { budget: SP.cost_budget, net: SP.owner_net });
+H.ok(50000 * 0.93 - Number(SP.insurance_reserved) === 40000, '٤٦٬٥٠٠ − ٦٬٥٠٠ = ٤٠٬٠٠٠ (خصم واحد)', 50000 * 0.93 - Number(SP.insurance_reserved));
+
+// ٣) القفل على **الستة** زي ما main كتبهم ٩:٣١م — من غير أي «فرق محسوب»:
+//   ٤٠٬٠٠٠ عربية + ٦٬٥٠٠ تأمين + ١٬٠٠٠ وكيل + ٢٬٥٠٠ عمولة ديزل + ١٬٥٠٠ إداري + ٧٬٢١٠ ضريبة.
+const commNet = Number(SP.dizel_take) - Number(c.admin);   // ٤٬٠٠٠ − ١٬٥٠٠ = ٢٬٥٠٠
+const six = [Number(SP.cost_budget), Number(SP.insurance_reserved), Number(SP.agent), commNet, Number(c.admin), Number(c.vat)];
+const sum = six.reduce((a, x) => a + x, 0);
+H.ok(six[0] === 40000 && six[1] === 6500 && six[2] === 1000 && six[3] === 2500 && six[4] === 1500 && six[5] === 7210,
+  'الستة زي ما main كتبهم: ٤٠٬٠٠٠ · ٦٬٥٠٠ · ١٬٠٠٠ · ٢٬٥٠٠ · ١٬٥٠٠ · ٧٬٢١٠', six);
+H.ok(sum === 58710, 'المجموع = ٥٨٬٧١٠ (قفل تام، من غير plug)', { sum: sum, six: six });
+H.ok(Number(SP.base) === sum - Number(c.vat), 'الإجمالي قبل الضريبة = ٥١٬٥٠٠ = مجموع الخمسة', { base: SP.base, preVat: sum - Number(c.vat) });
 
 const f = H.T.fail.length;
 console.log('\n' + (f ? 'FAILED — ' : 'OK — ') + '✓' + H.T.pass + ' ✗' + f);
