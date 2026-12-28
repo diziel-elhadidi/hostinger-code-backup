@@ -49,7 +49,7 @@ const CL = D.insert('parties', { name: 'عميل استقطاب', type: 'عمي�
 const TR = D.insert('trucks', { head_plate: 'س ت ق 5001', type: 'تريلا', tons: 30, status: 'متاحة', approval: 'معتمد', is_test: 0 }, 'test');
 const DR = D.insert('drivers', { name: 'سواق استقطاب', phone: '01000000204', status: 'نشط', approval: 'معتمد', license_no: 'L-7', license_exp: '2030-01-01', national_id: '29001011237777', is_test: 0 }, 'test');
 const mkOp = (date, status) => {
-  const code = D.insert('operations', { client: CL, truck: TR, driver: DR, start_date: date, delivery_date: status === 'تم التسليم' ? date : null, status, approval: 'معتمد' }, 'test');
+  const code = D.insert('operations', { truck: TR, driver: DR, start_date: date, delivery_date: status === 'تم التسليم' ? date : null, status, approval: 'معتمد' }, 'test');
   D.db.prepare('INSERT INTO op_agent(operation,agent,party,pct,status,created_at) VALUES(?,?,?,?,?,?)').run(code, AG, P1, 5, 'active', D.now());
   return code;
 };

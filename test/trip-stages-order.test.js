@@ -72,7 +72,7 @@ const withPod = await stageRoute(['driver', 'stage'], 'POST', drv, { stage: 13, 
 H.ok('TRIP-13: تم التسليم بيتسجل بعد وجود الإثبات', withPod.ok && SG.has(s.op, 13), JSON.stringify(withPod.body && withPod.body.status));
 
 // ---- ٥) إثبات التحميل: مفيش تحميل من غير سعر عميل ----
-const noPrice = code(D.insert('operations', { offer: s.offer, client: s.client, supplier: s.supplier, truck: s.truck, driver: s.driver, status: 'جاري التنفيذ', start_date: '2026-12-20', has_custody: 'لا' }, 'test'));
+const noPrice = code(D.insert('operations', { offer: s.offer, truck: s.truck, driver: s.driver, status: 'جاري التنفيذ', start_date: '2026-12-20', has_custody: 'لا' }, 'test'));
 SG.rec(noPrice, 3, { user: 'system', role: 'system', approx: 1 });
 SG.rec(noPrice, 4, { user: 'system', role: 'system', approx: 1 });
 SG.rec(noPrice, 7, { user: 'drv1', role: 'driver', event_at: nowISO() });

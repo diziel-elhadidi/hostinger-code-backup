@@ -53,20 +53,20 @@ H.ok('TRIP-10: الصف اتسجل باسم المكتب وبسببه المكت
 H.ok('TRIP-10: تسجيل ١٠ تاني مرفوض (المرحلة مسجلة بالفعل)', !(await stageRoute(['op-stages'], 'POST', ops, { code: s.op, stage: 10, reason: 'محاولة تكرار' })).ok);
 
 // ---- ٢) بوابة العهدة: ١٠ من غير ٩ ممنوعة ----
-const t2 = code(D.insert('operations', { offer: s.offer, client: s.client, supplier: s.supplier, truck: s.truck, driver: s.driver, status: 'تم التحميل', start_date: '2026-12-20', has_custody: 'نعم' }, 'test'));
+const t2 = code(D.insert('operations', { offer: s.offer, truck: s.truck, driver: s.driver, status: 'تم التحميل', start_date: '2026-12-20', has_custody: 'نعم' }, 'test'));
 rawStage(t2, 8);
 const gate10 = await stageRoute(['op-stages'], 'POST', ops, { code: t2, stage: 10, reason: 'محاولة تحرك من غير عهدة' });
 H.ok('TRIP-10: المكتب ما يقدرش يسجّل ١٠ والعهدة (٩) لسه مسجلة', !gate10.ok && /عهدة/.test(String(gate10.error)) && !SG.has(t2, 10), JSON.stringify(gate10).slice(0, 200));
 
 // ---- ٣) الاستيراد: يكتب من تاريخ الكشف، ويفضل فاضي من غيره ----
-const withDate = code(D.insert('operations', { client: s.client, supplier: s.supplier, truck: s.truck, driver: s.driver, status: 'تم التسليم', start_date: '2026-12-05', delivery_date: '2026-12-10' }, 'test'));
+const withDate = code(D.insert('operations', { truck: s.truck, driver: s.driver, status: 'تم التسليم', start_date: '2026-12-05', delivery_date: '2026-12-10' }, 'test'));
 const n1 = SG.importDates(withDate, { start_date: '2026-12-05', delivery_date: '2026-12-10' }, 'ops1');
 const imp = D.db.prepare('SELECT stage, event_at, approx, reason FROM op_stage_events WHERE op=? AND COALESCE(void,0)=0').all(withDate);
 H.ok('الاستيراد: صف واحد اتكتب للمرحلة ١٣ من تاريخ التسليم', n1 === 1 && imp.length === 1 && +imp[0].stage === 13, JSON.stringify(imp));
 H.ok('الاستيراد: التاريخ هو تاريخ الكشف بالحرف (مفيش ساعة مخترعة)', String(imp[0].event_at) === '2026-12-10', String(imp[0].event_at));
 H.ok('الاستيراد: الصف معلّم تقريبي وسببه مكتوب', +imp[0].approx === 1 && /الكشف/.test(String(imp[0].reason)), JSON.stringify({ approx: imp[0].approx, reason: imp[0].reason }));
 H.ok('الاستيراد: تشغيل تاني مش بيكرر الصف', SG.importDates(withDate, { delivery_date: '2026-12-10' }, 'ops1') === 0 && D.db.prepare('SELECT COUNT(*) c FROM op_stage_events WHERE op=?').get(withDate).c === 1);
-const noDate = code(D.insert('operations', { client: s.client, supplier: s.supplier, truck: s.truck, driver: s.driver, status: 'تم التسليم', start_date: '2026-12-05' }, 'test'));
+const noDate = code(D.insert('operations', { truck: s.truck, driver: s.driver, status: 'تم التسليم', start_date: '2026-12-05' }, 'test'));
 const n2 = SG.importDates(noDate, { start_date: '2026-12-05' }, 'ops1');
 H.ok('الاستيراد: من غير تاريخ تسليم في الكشف بيفضل فاضي — مش مخمّن', n2 === 0 && D.db.prepare('SELECT COUNT(*) c FROM op_stage_events WHERE op=?').get(noDate).c === 0, JSON.stringify(D.db.prepare('SELECT stage,event_at FROM op_stage_events WHERE op=?').all(noDate)));
 

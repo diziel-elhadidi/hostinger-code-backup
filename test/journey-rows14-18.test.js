@@ -24,7 +24,7 @@ function mkParty(type, name, phone) {
   made.parties.push(code); return code;
 }
 function mkTruck(supplier) {
-  const c = D.insert('trucks', { plate: 'QAJ-S' + Math.floor(Math.random() * 9000 + 1000), type: 'قلاب', status: 'متاحة' }, 'qa-c');
+  const c = D.insert('trucks', { type: 'قلاب', status: 'متاحة' }, 'qa-c');
   const code = typeof c === 'string' ? c : c.code;
   const cols = D.db.prepare('PRAGMA table_info(trucks)').all().map((x) => x.name);
   if (cols.includes('supplier')) D.db.prepare('UPDATE trucks SET is_test=1, supplier=? WHERE code=?').run(supplier, code);
@@ -32,7 +32,7 @@ function mkTruck(supplier) {
   made.trucks.push(code); return { code, hasSupplier: cols.includes('supplier') };
 }
 function mkOp(client, truck) {
-  const c = D.insert('operations', { client, truck, from_place: 'القاهرة', to_place: 'قنا', cargo: 'طوب', status: 'جاري' }, 'qa-c');
+  const c = D.insert('operations', { truck, cargo: 'طوب', status: 'جاري' }, 'qa-c');
   const code = typeof c === 'string' ? c : c.code;
   D.db.prepare('UPDATE operations SET is_test=1 WHERE code=?').run(code);
   made.ops.push(code); return code;

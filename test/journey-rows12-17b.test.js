@@ -23,13 +23,13 @@ function mkParty(type, name, phone) {
   made.parties.push(code); return code;
 }
 function mkTruck(ownerCode) {
-  const c = D.insert('trucks', { plate: 'QAJ-O' + Math.floor(Math.random() * 9000 + 1000), type: 'قلاب', status: 'متاحة', owner1: ownerCode }, 'qa-b');
+  const c = D.insert('trucks', { type: 'قلاب', status: 'متاحة', owner1: ownerCode }, 'qa-b');
   const code = typeof c === 'string' ? c : c.code;
   D.db.prepare('UPDATE trucks SET is_test=1, owner1=? WHERE code=?').run(ownerCode, code);
   made.trucks.push(code); return code;
 }
 function mkOp(client, truck, supplier) {
-  const c = D.insert('operations', { client, truck, supplier: supplier || null, from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'رمل', status: 'جاري' }, 'qa-b');
+  const c = D.insert('operations', { truck, cargo: 'رمل', status: 'جاري' }, 'qa-b');
   const code = typeof c === 'string' ? c : c.code;
   D.db.prepare('UPDATE operations SET is_test=1 WHERE code=?').run(code);
   made.ops.push(code); return code;
