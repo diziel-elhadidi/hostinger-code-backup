@@ -613,7 +613,12 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       _insReservedOut = _insReserved;
     }
     // ديزل = الباقي بعد العربية والتأمين المحجوز (عمولة الوكيل بتتخصم من ديزل نفسه، مش من العربية)
-    if (_costKnown != null) dizel_take = +(P - cost_budget - _insReserved).toFixed(2);
+    // ٢٨ ديسمبر ٢٠٢٦ ٩:١٢م (محمد عبر main — الفرع (أ)): التأمين ١٣٪ × P بيتخصم من **حساب العربية**
+    // دايمًا (سعر المورد − التأمين)، وديزل = (P + الإداري) − سعر المورد − الوكيل — **قبل** التأمين.
+    if (_costKnown != null) {
+      cost_budget = +(_costKnown - _insReserved).toFixed(2);
+      dizel_take = +((P + admin) - _costKnown - agent).toFixed(2);
+    }
     _insReservedOut = _insReserved;
     // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين = الباقي نفسه.
     // الـ١٨٪ مابقتش أساس على مسار التسوية (تفضل في الإعدادات للـpricing_margin في الـgross-up بس).
