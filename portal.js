@@ -646,6 +646,43 @@ function custodyView(kind, perms, o) {
   if (kind === 'client') { const payer = cuAmt > 0 ? 'client' : null; return { payer, amount: payer === 'client' ? cuAmt : null }; }
   return { payer: null, amount: (perms && perms.accounts && cuAmt > 0) ? cuAmt : null };
 }
+// 2687 CLIENT-STAGES-SCREEN-READ (قرار محمد ٢٨ ديسمبر): شاشة مراحل العميل للقراءة —
+// عهدة بقيمتها (**تظهر له بس لو هو دافعها** — CUSTODY-PAYER) · استلام بضاعة (تأمين + وزن/كمية/حالة) ·
+// تسليم · تقرير تسليم الشحنة. القراءة من نفس مصادر التشغيل: `custody` · `weigh_tickets` · `podreport`.
+// مفيش أي رقم فلوس هنا غير قيمة العهدة اللي هو دافعها: **مفيش تأمين بفلوس، ولا سعر عربية، ولا تليفون سواق**.
+function clientStageRead(c, o, perms) {
+  const out = {};
+  // ١) العهدة — القيمة للدافع بس
+  const cv = custodyView('client', perms, o);
+  const hasCu = require('./statuskeys').isYes(o.has_custody) || +o.c_custody > 0;
+  out.custody = { has: !!hasCu, payer: cv.payer };
+  if (cv.payer === 'client' && cv.amount != null) { out.custody.amount = cv.amount; out.custody.currency = o.c_cur || null; }
+  // ٢) استلام البضاعة: الوزن والكمية وحالة الاستلام + نوع التأمين (النوع بس — مفيش مبلغ)
+  let wt = null;
+  try { wt = D.db.prepare('SELECT load_weight, unload_weight, weight_diff, scale_ticket_no, load_at, unload_at, state FROM weigh_tickets WHERE operation=? ORDER BY id DESC LIMIT 1').get(o.code) || null; } catch (e) { wt = null; }
+  const of_ = (c && c.maps && c.maps.off.get(o.offer)) || {};
+  out.receipt = {
+    at: (wt && wt.load_at) || null,
+    weight_kg: wt && wt.load_weight != null ? +wt.load_weight : (o.qty_plan != null ? +o.qty_plan : null),
+    ticket_no: (wt && wt.scale_ticket_no) || null,
+    state: (wt && wt.state) || null,
+    insurance_type: of_.ins_type || null,
+  };
+  // ٣) التسليم
+  out.delivery = {
+    at: (wt && wt.unload_at) || null,
+    weight_kg: wt && wt.unload_weight != null ? +wt.unload_weight : null,
+    diff_kg: wt && wt.weight_diff != null ? +wt.weight_diff : null,
+  };
+  // ٤) تقرير تسليم الشحنة — موجود ولا لسه، وبالكود اللي بيفتحه
+  out.report = { available: false };
+  try {
+    const P = require('./podreport');
+    const row = P.existingFor(o.code);
+    if (row) out.report = { available: true, code: row.code, issued_at: row.issued_at || null, status: row.status || null, url: '/client/#/report/' + String(row.code) };
+  } catch (e) { out.report = { available: false }; }
+  return out;
+}
 function shipment(c, o, kind, perms) {
   const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
   const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, project: of_.project || null, from_place: o.from_place || '', from_place_name: placeNameOf(o.from_place), to_place: o.to_place || '', to_place_name: placeNameOf(o.to_place), from_name: placeNameOf(o.from_place), to_name: placeNameOf(o.to_place), cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, status: st, stage: clientIdx(stageNoOf(o)), stage_no: stageNoOf(o), stage_name: CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || null, stage_i18n: require('./i18n').statePair(CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || ''), status_i18n: require('./i18n').statePair(st), from_place_i18n: placeI18n(o.from_place), to_place_i18n: placeI18n(o.to_place), cancelled: o.status === STG.OP_CANCELED, delivery_date: o.delivery_date || null, on_time: o.on_time || null };
@@ -686,6 +723,7 @@ function shipment(c, o, kind, perms) {
   const cuAmt = +(((kind === 'supplier' ? o.s_custody : o.c_custody)) || 0);   // العهدة الفعلية على الرحلة: العلم لوحده كان بيقول «لا» وفي نفس الوقت فيه عهدة مخصومة من الحساب
   const _cv = custodyView(kind, perms, o);   // CUSTODY-PAYER: الدافع والقيمة من مصدر واحد
   Object.assign(s, { has_custody: (require('./statuskeys').isYes(o.has_custody) || cuAmt > 0) ? 'نعم' : 'لا', custody_amount: _cv.amount, custody_payer: _cv.payer, custody_currency: kind === 'supplier' ? o.s_cur : o.c_cur, custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return require('./custodyflow').summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (require('./statuskeys').isYes(o.need_waybill) ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null });
+  if (kind === 'client') { try { s.stages_read = clientStageRead(c, o, perms); } catch (e) { } }   // 2687: شاشة المراحل للقراءة
   if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok !== STG.CLIENT_APPROVED }); }
   return s;
 }

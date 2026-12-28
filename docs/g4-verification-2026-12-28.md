@@ -305,3 +305,14 @@ cd - && for f in test/g4-*.test.js; do node "$f" | tail -1; done
 
 ## MODULES-PARSE-GUARD — حارس جديد (بعد باج حقيقي اتدفع)
 `terms.js` في الدفعة `9eed28fd` كان فيه قوس ناقص في `TEST_MARK` — الملف **مش بيتـload**، واتدفع. اتصلّح في نفس دفعة `2651`. الحارس `test/modules-parse-guard.test.js` (**٣ ✓ / ٠**) بيـparse كل ملفات الجذر (٦١٦) + `src`/`lib`/`monitor` من غير `require`، فأي ملف مش بيتـparse يبقى أحمر قبل أي push.
+
+## 2687 CLIENT-STAGES-SCREEN-READ — شاشة مراحل العميل (قراءة)
+**الحكم: إصلاح — ١٩ ✓ / ٠ على الفرع · ٦ ✓ / ١٣ ✗ على الأصل `21fcb1c5`** (مفيش `stages_read`، والعميل ممنوع من تقرير التسليم). التست: `test/client-stages-screen-2687.test.js`.
+
+- `clientStageRead()` في `portal.js` بتبني أربع مراحل من نفس مصادر التشغيل: `custody` · `weigh_tickets` · `podreport`:
+  - **عهدة:** `{has, payer}` + `amount` و`currency` **بس لو `payer === 'client'`** (CUSTODY-PAYER). مش دافع ⇒ **المفتاح نفسه مش موجود** (مش `null`).
+  - **استلام بضاعة:** وقت الاستلام · الوزن من تذكرة الميزان · رقم التذكرة · الحالة · **نوع** التأمين.
+  - **تسليم:** وقت التسليم · الوزن · الفرق.
+  - **تقرير تسليم الشحنة:** متاح ولا لسه + الكود + رابط `/client/#/report/<code>`.
+- **قيود الفلوس محفوظة:** مفيش `ins_price`/`ins_cost`/`insurance_amount` ولا `supplier_price`/`s_rate`/`c_rate` ولا `driver_phone` في الرد (التست بيفشل لو ظهر أي واحد).
+- **تقرير التسليم للعميل:** `podreport.route` كان بيرفض أي حساب مش من التشغيل — بقى يسمح للعميل **بقراءة تقرير نقلته هو بس**، والملكية بتتحقق من `operations.offer → offers.client` (مش من باراميتر). عميل تاني ⇒ مرفوض. تستات `224-pod-report` ٤٥/٠ · `452-pod-gate` ٧/٠ · `settle-gate-pod-and-ownerlock` ALL PASS · `stages-sequence` ٥/٠.
