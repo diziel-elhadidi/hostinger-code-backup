@@ -93,6 +93,20 @@ ok(rowC && rowC.cancel_fee_by === 'acc9', '(٩) cancel_fee_by اتكتب باس�
 const rC = R.ruleOf('OP-CXL');
 ok(rC.moved === false && rC.mode === 'full' && rC.refund === 20000, '(٩) إلغاء قبل التحرك ⇒ استرداد كامل ٢٠٬٠٠٠', { moved: rC.moved, mode: rC.mode, refund: rC.refund });
 
+// (١٠) المدفوع = ديبوزيت + دفعات الفاتورة (تصحيح العمودين: deposit_receipts.operation وinvoices.op_code)
+H.ins('offers', { code: 'OF-OP-MIX', client: 'CL-RF', status: 'منفذ', date: '2026-12-20', is_test: 0 });
+H.ins('operations', { code: 'OP-MIX', offer: 'OF-OP-MIX', status: 'جاري التنفيذ', cancel_fee: 1000, is_test: 0 });
+H.ins('deposit_receipts', { code: 'DR-MIX', ledger_code: 'L-MIX', party: 'CL-RF', received_at: '2026-12-21', amount: 8000, currency: 'جنيه', operation: 'OP-MIX', status: 'مسدد', is_test: 0 });
+H.ins('invoices', { op_code: 'OP-MIX', invoice_no: 'INV-MIX', party_code: 'CL-RF', issue_date: '2026-12-20', created_at: '2026-12-20T09:00:00Z', subtotal: 20000, vat_amount: 0, total: 20000, status: 'صادرة', currency: 'جنيه', is_test: 0 });
+H.ins('invoice_payments', { invoice_no: 'INV-MIX', at: '2026-12-22', amount: 4000, currency: 'جنيه', method: 'نقدي', is_test: 0 });
+const paidMix = R.paidOf('OP-MIX');
+ok(paidMix === 12000, '(١٠) المدفوع = ٨٬٠٠٠ ديبوزيت + ٤٬٠٠٠ دفعة فاتورة = ١٢٬٠٠٠', paidMix);
+const rMix = R.ruleOf('OP-MIX');
+ok(rMix.moved === true && rMix.refund === 11000, '(١٠) اتحركت (الحالة) + غرامة ١٬٠٠٠ ⇒ استرداد ١١٬٠٠٠', { moved: rMix.moved, mode: rMix.mode, refund: rMix.refund });
+// دفعة ملغاة مابتتحسبش
+D.db.prepare("UPDATE invoice_payments SET voided_at='2026-12-23' WHERE invoice_no='INV-MIX'").run();
+ok(R.paidOf('OP-MIX') === 8000, '(١٠) دفعة ملغاة مابتتحسبش (٨٬٠٠٠)', R.paidOf('OP-MIX'));
+
 console.log('\n' + (fails ? '✗ فشل ' + fails : 'REFUND-UJ-DEP-30: كل الفحوص نجحت'));
-H.done(null, { pass: 20 - fails });
+H.done(null, { pass: 23 - fails });
 process.exit(fails ? 1 : 0);
