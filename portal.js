@@ -256,6 +256,9 @@ const _pkCache = new Map();
 const partyKindOf = (code) => { const k = String(code || ''); if (!k) return null; if (_pkCache.has(k)) return _pkCache.get(k);
   let v = null; try { const r = D.getRow('parties', k); v = r ? kindOf(r) : null; } catch (e) { v = null; }
   if (_pkCache.size > 500) _pkCache.clear(); _pkCache.set(k, v); return v; };
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): «صاحب الحساب» = غير عضو. عضو الفريق مايورثش owner من صف users.perms قديم،
+// ومش بيتعامل كمالك في حذف الحساب ولا في جلسات الحساب — مفاتيحه دوره + تفويضه.
+const isAccountHolder = (x) => !!(x && x.perms && x.perms.owner === true && x.perms.member !== true);
 const permsOf = (u, role) => { const p = rawPerms(u); let r = role || null; if (!r) { try { r = require('./partyroles').roleOfUser(u); } catch (e) { r = null; } } return require('./partyroles').permsFor(r, p); };   // ٢٢ ديسمبر ٢٠٢٦: مفيش «client» بالافتراضي — دور مش معروف = صفر صلاحية   // WP-01: الصلاحيات بقت على الدور مش نوع الطرف
 // WP-06 (2026-12-20): نطاق المشاريع لموظف المؤسسة في البوابة.
 // صاحب الحساب والمفوَّض بيشوفوا كل مشاريع طرفهم. الموظف (member) اللي المفوَّض أسنده لمشاريع
@@ -1415,7 +1418,7 @@ async function route(ctx) {
     }
     if (method === 'POST' && p[1] === 'account' && p[2] === 'delete') {   // 2026-12-15 (قرار main): مسار واحد للحذف — طلب في نفس الطابور، والحساب يبقى شغال حتى التنفيذ
       const x = context(u); if (!x) throw noParty();
-      if (!x.perms.owner) throw forbid('حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.');
+      if (!isAccountHolder(x)) throw forbid('حذف الحساب لصاحب الحساب بس. كلّم الشخص المفوَّض في مؤسستك.');
       const b = await readBody(req);
       if (String(b.confirm || '').trim() !== 'حذف') throw bad('للتأكيد اكتب كلمة «حذف» في الخانة.');
       const AD = require('./accountdel'); AD.ensure();
