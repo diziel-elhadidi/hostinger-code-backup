@@ -4,7 +4,7 @@
 const N = require('./_named')('UJ-MT-02');
 const H = require('./_evharness').boot('mt02named');
 (async () => {
-  const truck = N.codeOf(H.D.insert('trucks', { head_plate: 'MT-2', type: 'تريلا', status: 'متاحة' }, 'test'));
+  const truck = N.codeOf(H.D.insert('trucks', { head_plate: 'MT-2', type: 'تريلا', status: 'متاحة', is_test: 0 }, 'test'));
   const ck = H.sess(H.user('boss', 'admin'));
   const day = new Date().toISOString().slice(0, 10);
   const p = await H.call('POST', '/api/expenses', { cookie: ck, body: { date: day, category: 'صيانة', amount: 1200, truck, details: 'تغيير زيت وفلاتر' } });

@@ -20,7 +20,7 @@ const T = require('../tenders');
   const ck = H.sess(salesId);
   const base = { from_place: 'القاهرة', to_place: 'طنطا', truck_type: 'تريلا', cargo: 'حديد', trucks_needed: 1, tons: 20,
     calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'uninsured', pay_terms: 'كاش', deliver_by: '2027-12-30', weigh_tol: 0.003, date: '2026-12-20' };
-  const code = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'PA-C1', price: 4000, status: 'جديد' }), 'pa_sales'));
+  const code = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'PA-C1', price: 4000, status: 'جديد', is_test: 0 }), 'pa_sales'));
   H.D.bump();
 
   // ٣) الحفظ العادي مفتوح
@@ -40,8 +40,8 @@ const T = require('../tenders');
   N.ok(r2.status === 200, 'بعد الاعتماد ⇒ «تم الاتفاق» مقبول', r2.status + ' ' + r2.body.slice(0, 150));
 
   // ٤) المناقصات
-  H.ins('tenders', { code: 'TN-PA-1', title: 'مناقصة اختبار', issuer_party: 'PA-C1', status: 'فايزة' });
-  H.ins('tender_items', { tender: 'TN-PA-1', seq: 1, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, trips: 1, unit_price: 1000, awarded: 1, awarded_price: 1000 });
+  H.ins('tenders', { is_test: 0, code: 'TN-PA-1', title: 'مناقصة اختبار', issuer_party: 'PA-C1', status: 'فايزة' });
+  H.ins('tender_items', { is_test: 0, tender: 'TN-PA-1', seq: 1, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, trips: 1, unit_price: 1000, awarded: 1, awarded_price: 1000 });
   H.D.bump();
   const trow = H.db.prepare('SELECT * FROM tenders WHERE code=?').get('TN-PA-1');
   const out = T.convert(trow, {}, sales, (m) => { const e = new Error(m); e.status = 400; return e; });
