@@ -308,23 +308,33 @@ const FIELDS = [
 //   ٢) «بطاقة الرقم القومي» مكانتش في القايمة خالص.
 // أي نوع مش واثقين منه بيرجع null — والمستخدم يختار من القايمة، مفيش تخمين.
 function detectType(t) {
-  // التطبيع جوه الدالة: أي منادي (مسار رفع مستقبلي) ممكن يبعت نص خام مش مطبَّع،
-  // والقايمة مطبَّعة — من غير كده «رخصة» بـ«ة» عمرها ما تطابق.
+  // التطبيع جوه الدالة: أي منادي ممكن يبعت نص خام مش مطبَّع، والقايمة مطبَّعة.
   const s0 = fold(String(t == null ? '' : t)).toLowerCase();
-  // «ال» التعريف بتكسر الأنماط المكوّنة من كلمتين («السجل التجاري» مش فيه «سجل تجاري»)، فبنطابق
-  // على النص زي ما هو وعلى نسخة من غير «ال» في أول الكلمات.
-  const s1 = s0.replace(/(^|[^\p{L}])ال/gu, '$1');
-  const hit = (arr) => arr.some((k) => { const kk = String(k).toLowerCase(); return s0.includes(kk) || s1.includes(kk); });
-  if (hit(['بطاقه الرقم القومي', 'الرقم القومي', 'national id', 'nationalid', 'id card'])) return { key: 'national_id', title: 'بطاقة الرقم القومي' };
-  if (hit(['سجل تجاري', 'commercial register'])) return { key: 'commercial_register', title: 'سجل تجاري' };
-  if (hit(['بطاقه ضريبيه', 'الرقم الضريبي', 'tax card'])) return { key: 'tax_card', title: 'بطاقة ضريبية' };
-  if (hit(['رخصه قياده', 'رخصه سواق', 'driving license', 'driving licence'])) return { key: 'driving_license', title: 'رخصة سواق' };
-  if (hit(['رخصه عربيه', 'رخصه سياره', 'رخصه المركبه', 'vehicle license', 'vehicle licence'])) return { key: 'vehicle_license', title: 'رخصة عربية' };
-  if (hit(['بوليصه', 'waybill', 'bill of lading'])) return { key: 'waybill', title: 'بوليصة' };
-  if (hit(['فاتوره', 'invoice'])) return { key: 'invoice', title: 'فاتورة' };
-  if (hit(['عقد', 'اتفاقيه', 'contract', 'agreement'])) return { key: 'contract', title: 'عقد' };
-  if (hit(['تامين', 'insurance'])) return { key: 'insurance', title: 'وثيقة تأمين' };
-  return null;
+  // «ال» التعريف بتكسر الأنماط المكوّنة من كلمتين («السجل التجاري» مش فيه «سجل تجاري»).
+  const strip = (x) => x.replace(/(^|[^\p{L}])ال/gu, '$1');
+  const s1 = strip(s0);
+  // المطابقة في الاتجاهين: النص من غير «ال» والكلمة المفتاحية من غير «ال» كمان
+  // («بطاقة رقم قومي» لازم تطابق نمط «الرقم القومي»).
+  const hit = (arr) => arr.some((k) => {
+    const kk = String(k).toLowerCase(), k1 = strip(kk);
+    return s0.includes(kk) || s1.includes(kk) || s0.includes(k1) || s1.includes(k1);
+  });
+  const RULES = [
+    { key: 'national_id', title: 'بطاقة الرقم القومي', any: ['بطاقه الرقم القومي', 'الرقم القومي', 'national id', 'nationalid', 'id card'] },
+    { key: 'commercial_register', title: 'سجل تجاري', any: ['سجل تجاري', 'commercial register'] },
+    { key: 'tax_card', title: 'بطاقة ضريبية', any: ['بطاقه ضريبيه', 'الرقم الضريبي', 'tax card'] },
+    { key: 'driving_license', title: 'رخصة سواق', any: ['رخصه قياده', 'رخصه سواق', 'driving license', 'driving licence'] },
+    { key: 'vehicle_license', title: 'رخصة عربية', any: ['رخصه عربيه', 'رخصه سياره', 'رخصه المركبه', 'vehicle license', 'vehicle licence'] },
+    { key: 'waybill', title: 'بوليصة', any: ['بوليصه', 'waybill', 'bill of lading'] },
+    { key: 'invoice', title: 'فاتورة', any: ['فاتوره', 'invoice'] },
+    { key: 'contract', title: 'عقد', any: ['عقد', 'اتفاقيه', 'contract', 'agreement'] },
+    { key: 'insurance', title: 'وثيقة تأمين', any: ['تامين', 'insurance'] },
+  ];
+  const found = RULES.filter((r) => hit(r.any));
+  // PARTY-DOCS-TYPE: نوع واحد بس = اقتراح. صفر = مش عارف. **أكتر من نوع = خليط ⇒ null**
+  // (نص فيه «رخصة عربية وتأمين» مش حاجة نخمنها — المستخدم يختار).
+  if (found.length !== 1) return null;
+  return { key: found[0].key, title: found[0].title };
 }
 
 // ---------- المدخل الرئيسي ----------
