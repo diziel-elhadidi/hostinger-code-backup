@@ -219,9 +219,54 @@ function create(opts) {
     return view(rowOf(pcode, id));
   }
 
+  // ---------- 2658: الاعتماد (مسودة ← معتمدة ← شغالة) ----------
+  function rowOrThrow(party, id) {
+    const r = rowOf(party, id);
+    if (!r) throw fail(404, 'الخطة غير موجودة');
+    return r;
+  }
+
+  // مين يقدر يعتمد: الاعتماد قرار ديزل، مش العميل. الافتراضي: فاعل من الستاف بس،
+  // واللي عايز قاعدة تانية بيحقنها بـopts.canApprove.
+  function staffOnly(actor, r) {
+    if (typeof canApprove === 'function') return !!canApprove(actor, r);
+    return String(actor || '') === 'staff';
+  }
+
+  function approve(party, id, actor, by) {
+    const r = rowOrThrow(party, id);
+    if (!staffOnly(actor, r)) throw fail(403, 'اعتماد خطة النقل قرار ديزل — مش من حساب العميل');
+    if (r.status !== STATUS.DRAFT) throw fail(409, 'الخطة «' + r.status + '» — الاعتماد بيتم على المسودة بس');
+    if (!txt(r.contractor)) throw fail(400, 'مفيش مقاول على الخطة — الاعتماد محتاج مقاول');
+    const sch = scheduleOf(r.id);
+    if (!sch.length) throw fail(400, 'جدول السداد فاضي — الخطة ما تتعتمدش من غير مواعيد وطرق سداد');
+    const total = r2(Number(r.total_qty) * Number(r.agreed_price));
+    const sum = r2(sch.reduce((s, x) => s + x.amount, 0));
+    if (Math.abs(sum - total) > TOL) throw fail(400, 'مجموع جدول السداد ' + sum + ' مش مطابق لقيمة الخطة ' + total);
+    if (!txt(r.start_date) || !txt(r.end_date)) throw fail(400, 'الجدول الزمني ناقص — بداية ونهاية الخطة مطلوبين للاعتماد');
+    const at = now();
+    db.prepare('UPDATE contract_plans SET status=?, approved_by=?, approved_at=?, updated_at=? WHERE id=? AND party_code=? AND status=?')
+      .run(STATUS.APPROVED, by || null, at, at, r.id, String(party), STATUS.DRAFT);
+    audit(by || null, 'contract_plan_approve', 'contract_plans', String(r.id), { from: STATUS.DRAFT, to: STATUS.APPROVED });
+    return view(rowOf(party, r.id));
+  }
+
+  function start(party, id, by) {
+    const r = rowOrThrow(party, id);
+    if (r.status !== STATUS.APPROVED) throw fail(409, 'الخطة «' + r.status + '» — التشغيل بيتم على المعتمدة بس');
+    const today = isoDay(now());
+    if (txt(r.end_date) && r.end_date < today) throw fail(400, 'نهاية الخطة عدّت (' + r.end_date + ') — ماينفعش تبدأ');
+    const at = now();
+    db.prepare('UPDATE contract_plans SET status=?, started_at=?, updated_at=? WHERE id=? AND party_code=? AND status=?')
+      .run(STATUS.ACTIVE, at, at, r.id, String(party), STATUS.APPROVED);
+    audit(by || null, 'contract_plan_start', 'contract_plans', String(r.id), { from: STATUS.APPROVED, to: STATUS.ACTIVE });
+    return view(rowOf(party, r.id));
+  }
+
   return {
     ensure, lists, methods,
     create: createPlan, view, list, rowOf, scheduleOf,
+    approve, start, staffOnly, rowOrThrow,
     STATUS, UNITS, DEFAULT_METHODS,
   };
 }
