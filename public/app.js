@@ -19468,7 +19468,7 @@ async function portalParts() {
         h('div', { class: 'panel', style: 'flex:1;min-width:140px;margin:0' }, h('div', { class: 'muted' }, 'تحت حد الطلب'), h('b', { style: 'font-size:20px' }, num(low.length))),
         h('div', { class: 'panel', style: 'flex:1;min-width:140px;margin:0' }, h('div', { class: 'muted' }, 'عربيات مربوطة'), h('b', { style: 'font-size:20px' }, num((wh.trucks || []).length)))),
       h('div', { class: 'field' }, h('label', {}, 'المخزن'), sel),
-      wh.owner && wh.owner !== 'DIZIEL' ? h('p', { class: 'muted' }, 'المالك: ' + wh.owner) : null,
+      wh.owner && wh.owner !== 'DIZIEL' ? h('p', { class: 'muted' }, trf('المالك: {v}', { v: wh.owner })) : null,
       body);
   };
 

@@ -16,6 +16,8 @@
     for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
     return el;
   };
+  // ٢٨ ديسمبر ٢٠٢٦ (أمر main): النص الظاهر يتلفّ بترجمة — نفس قالب القاموس، والقيم زي ما هي.
+  const trf = (tpl, vars) => { const map = (window.I18N_EN || {}); let out = map[tpl] || tpl; if (vars) out = String(out).replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k]))); return out; };
   const n2 = (v) => (v == null || v === '' ? '—' : (Math.round(Number(v) * 100) / 100).toLocaleString('ar-EG'));
   const arDate = (iso) => { if (!iso) return '—'; const d = new Date(iso); if (isNaN(d)) return String(iso); return d.toLocaleString('ar-EG', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
 
@@ -180,7 +182,7 @@
     const net = h('b', { id: 'n-' + side }, '—');
     const calc = () => { const a = Number(g.value), b2 = Number(tr.value); net.textContent = (g.value !== '' && tr.value !== '' && a > b2) ? n2(a - b2) + ' طن' : (netOnly.value !== '' ? n2(Number(netOnly.value)) + ' طن (متسجل)' : '—'); };
     g.addEventListener('input', calc); tr.addEventListener('input', calc); netOnly.addEventListener('input', calc);
-    const send = h('button', { class: 'btn sm', id: 'b-' + side }, 'أضف ' + title);
+    const send = h('button', { class: 'btn sm', id: 'b-' + side }, trf('أضف {v}', { v: title }));
     return h('div', { class: 'sideform' }, h('div', { class: 'sidetitle' }, title), g, tr, netOnly, h('div', { class: 'wline' }, 'الصافي: ', net), file, send);
   }
 
