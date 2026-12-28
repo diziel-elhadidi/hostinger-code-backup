@@ -1189,7 +1189,8 @@ CREATE TABLE IF NOT EXISTS fx_rates (
   set_by TEXT NOT NULL,
   set_at TEXT NOT NULL DEFAULT (datetime('now')),
   note TEXT,
-  is_test INTEGER NOT NULL DEFAULT 1,
+  -- الافتراضي 0 — الفلتر شغال على برود بقرار محمد 268521746، فأي DEFAULT 1 بيخفي بيانات حقيقية
+  is_test INTEGER NOT NULL DEFAULT 0,
   UNIQUE(currency, rate_date),
   CHECK (UPPER(currency) <> 'EGP' AND currency <> 'جنيه')
 );
@@ -1379,7 +1380,8 @@ CREATE TABLE IF NOT EXISTS invoices (
   total REAL NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'صادرة',
   notes TEXT,
-  is_test INTEGER DEFAULT 1,
+  -- الافتراضي 0 — الفلتر شغال على برود بقرار محمد 268521746، فأي DEFAULT 1 بيخفي بيانات حقيقية
+  is_test INTEGER DEFAULT 0,
   eta_status TEXT DEFAULT 'not_sent',
   eta_uuid TEXT,
   service_code TEXT,
