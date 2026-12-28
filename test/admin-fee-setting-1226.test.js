@@ -43,6 +43,7 @@ ok(!adminLine, 'مفيش سطر «رسوم إدارية» على الفاتور�
   const _cp = Number(_o && _o.client_price), _adm = Number(_o && _o.cp_admin);
   ok(near(Number(lines.subtotal), Math.round((_cp + _adm) * 100) / 100), 'الإجمالي قبل الضريبة = سعر العميل + الإداري (ملموم جوّه السطر)', { sub: lines.subtotal, calc: _cp + _adm });
   ok(near(_adm, Math.round(_cp * 0.05 * 100) / 100), 'الإداري = ٥٪ من قيمة النقل (من الإعداد)', { cp: _cp, adm: _adm });
+  ok(_adm > 0 && near(Number(lines.subtotal) - _adm, _cp), 'الإجمالي مع الإداري = الإجمالي بدونه + الإداري (٥٪ متحصّل، مش متشال)', { sub: lines.subtotal, adm: _adm, without: Number(lines.subtotal) - _adm });
 }
 
 // ---- ٤) تجاوز النقلة بيغلب الإعداد ----
