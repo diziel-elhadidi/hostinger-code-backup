@@ -47,7 +47,9 @@ const Q = require('../quotes');
   const _iPull = SRC.indexOf('SELECT * FROM operations WHERE offer=? AND supplier_snap=?');
   ok('البوابة موجودة جوه doAccept وقبل السحب', _iGate > -1 && _iPull > -1 && _iGate < _iPull, { gate: _iGate, pull: _iPull });
 
-  console.log('== سعر مش مؤكَّد: القبول يعدّي، السحب يتقفل ==');
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٤:٠٣م): **UJ-DEP-17 هي القاعدة اللي تكسب** — القبول نفسه يترفض لو سعر
+  // العميل مش معتمد. وبوابـة ٢٦٧٥ تفضل شغالة كبوابة مستقلة على **ترحيل أسعار المورد** لو القبول عدّى.
+  console.log('== سعر مش معتمد: القبول يترفض (UJ-DEP-17) والسحب مقفول ==');
   const before = D.db.prepare('SELECT s_rate, c_rate FROM operations WHERE code=?').get('OP-NOCONF');
   ok('قبل: النقلة مالهاش أسعار', !before.s_rate && !before.c_rate, JSON.stringify(before));
   // بننده الدالة الداخلية من خلال مسار القبول: نستخدم set/one الحقيقيين عبر quotes.pull? — ننده doAccept مباشرة من الموديول
@@ -56,16 +58,19 @@ const Q = require('../quotes');
   D.bump();
   let out = null, err = null;
   try { out = Q._doAccept(q, D.getRow('offers', 'OF-NOCONF'), [], 'العميل', 'العميل', null); } catch (e) { err = e; }
-  ok('القبول نفسه عدّى (مش بنمنع العميل)', !err && !!out, err && err.message);
+  ok('القبول اترفض بكود بوابة السعر (UJ-DEP-17)', !!err && (Number(err.status) === 400 || /سعر العميل/.test(String(err.message))), err && (err.status + ' ' + err.message));
   const after = D.db.prepare('SELECT s_rate, c_rate FROM operations WHERE code=?').get('OP-NOCONF');
   ok('السحب **ما اتمّش**: مفيش أسعار على النقلة', !after.s_rate && !after.c_rate, JSON.stringify(after));
-  const aud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='quote_accept_pull_blocked' AND code='OF-NOCONF'").get().c;
-  ok('ومسجّل في التدقيق بسبب المنع', Number(aud) >= 1, aud);
+  // القبول اترفض قبل أي كتابة، فمفيش صف ترحيل — الشرط: صفر ترحيل وصفر كتابة أسعار
+  const pullAud = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='quote_accept_pull' AND code='OP-NOCONF'").get().c;
+  ok('ومفيش أي ترحيل اتسجل على النقلة', Number(pullAud) === 0, pullAud);
 
-  console.log('== سعر مؤكَّد: السحب يشتغل زي الأول ==');
+  console.log('== سعر معتمد + مؤكَّد: القبول يعدّي والسحب يشتغل ==');
   const q2 = { code: 'Q-2', offer: 'OF-CONF', supplier: 'PT-S1', price: 5000, trucks: 1, status: 'replied' };
   D.db.prepare("INSERT INTO supplier_quotes(code,offer,supplier,price,status,trucks,requested_at) VALUES(?,?,?,?,?,?,?)").run('Q-2', 'OF-CONF', 'PT-S1', 5000, 'replied', 1, t);
   D.bump();
+  // موافقة مدير الحساب على سعر العرض (بوابة UJ-DEP-17) قبل القبول
+  try { require('../priceapprove').approve('OF-CONF', { username: 'mgr', name: 'مدير الحساب' }, 'موافقة اختبار'); } catch (e) { console.log('  (approve: ' + e.message + ')'); }
   let out2 = null, err2 = null;
   try { out2 = Q._doAccept(q2, D.getRow('offers', 'OF-CONF'), [], 'العميل', 'العميل', null); } catch (e) { err2 = e; }
   ok('القبول عدّى', !err2 && !!out2, err2 && err2.message);
