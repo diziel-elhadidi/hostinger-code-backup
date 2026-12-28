@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93323,
+   "ui": 93329,
    "enum": 1
   },
   "counts": {
-   "total": 18925,
+   "total": 18931,
    "error": 2084,
-   "ui": 16557,
+   "ui": 16563,
    "enum": 148
   }
  },
@@ -94816,6 +94816,36 @@
   "ui.93322": {
    "ar": "رقم غير صالح",
    "en": "Invalid number",
+   "src": "ui"
+  },
+  "ui.93323": {
+   "ar": "ترتيب العروض",
+   "en": "Sort offers",
+   "src": "ui"
+  },
+  "ui.93324": {
+   "ar": "الأرخص أولاً",
+   "en": "Cheapest first",
+   "src": "ui"
+  },
+  "ui.93325": {
+   "ar": "الأغلى أولاً",
+   "en": "Most expensive first",
+   "src": "ui"
+  },
+  "ui.93326": {
+   "ar": "أقرب تاريخ متاح",
+   "en": "Earliest available date",
+   "src": "ui"
+  },
+  "ui.93327": {
+   "ar": "أعلى التزام",
+   "en": "Best on-time record",
+   "src": "ui"
+  },
+  "ui.93328": {
+   "ar": "بدون ترتيب",
+   "en": "No sorting",
    "src": "ui"
   }
  }

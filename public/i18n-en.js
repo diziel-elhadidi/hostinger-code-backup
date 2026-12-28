@@ -18737,5 +18737,11 @@ window.I18N_EN={
   "انسخ اللينك":"Copy link",
   "شارك":"Share",
   "الدعوة جاهزة":"Invite ready",
-  "رقم غير صالح":"Invalid number"
+  "رقم غير صالح":"Invalid number",
+  "ترتيب العروض":"Sort offers",
+  "الأرخص أولاً":"Cheapest first",
+  "الأغلى أولاً":"Most expensive first",
+  "أقرب تاريخ متاح":"Earliest available date",
+  "أعلى التزام":"Best on-time record",
+  "بدون ترتيب":"No sorting"
 };
