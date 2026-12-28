@@ -353,7 +353,8 @@ function warningsOf(operation) {
     const s = splitOf(o, r);
     if (!s || !s.ok) return out;
     if (s.warn_min_diesel) out.push(Object.assign({}, s.warn_min_diesel, { code: 'DIESEL_BELOW_MIN' }));
-    if (s.warn_below_supplier) out.push(Object.assign({}, s.warn_below_supplier, { code: 'BELOW_SUPPLIER' }));
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٣:٢٨م): BELOW_SUPPLIER **مش** تحذير للشاشة — المقارنة (٨٠٪ × P مقابل سعر المورد)
+    // قاعدة ملغية، والعربية بتاخد سعرها المسجّل. بيفضل صف معلومات في اللوج (split_below_supplier) بس.
   } catch (e) { try { require('./procsafe').note('split_warnings', e, { where: 'tripsplit.warningsOf' }); } catch (x) {} }
   return out;
 }
