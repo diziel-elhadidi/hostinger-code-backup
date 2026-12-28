@@ -18,7 +18,7 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
   // قراءة الصف بعد الإنشاء مش متاحة في هارنس الدريل (اتصال قاعدة مختلف عن اتصال السيرفر — نفس الملاحظة في
   // PORTAL-REQUEST-ROUTE). فبنقيس القاعدة نفسها في الكود + السلوكين فوق: القيمة مابتتمسحش ومابتتحولش لشرط تأمين.
   const SRCP = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'portal.js'), 'utf8');
-  N.ok(!/else delete b\.cargo_value/.test(SRCP), 'مفيش مسح لقيمة الشحنة على الطلب غير المؤمن', 'لسه فيه delete b.cargo_value');
+  N.ok(!/else\s+delete b\.cargo_value\s*;/.test(SRCP), 'مفيش مسح لقيمة الشحنة على الطلب غير المؤمن', 'لسه فيه delete b.cargo_value');
   N.ok(/اكتب القيمة المعلنة للبضاعة — إجبارية على كل طلب/.test(SRCP), 'التحقق من القيمة بره شرط التأمين', 'التحقق لسه جوه فرع insured');
   const noValue = await post({ cargo_value: null, from_place: 'الجيزة' });
   N.ok(noValue.status === 400 && /قيمة/.test(noValue.body), 'طلب من غير قيمة شحنة: يترفض برسالة عن القيمة', noValue.status + ' ' + noValue.body.slice(0, 200));
