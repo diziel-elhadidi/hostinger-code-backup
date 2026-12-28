@@ -32,6 +32,7 @@ ok(near(PL.ratesFor('contract').admin_pct, 0), 'حالة «عقد» افتراض
 const op = 'OP-2026-900001';
 try {
   db.prepare("INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_rate,tons,c_cur,s_cur,calc,qty_plan,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,0)").run(op, 'تم التسليم', '2026-12-26', 10000, 8000, 30, 'جنيه', 'جنيه', 'بالنقلة (مبلغ مقطوع)', 1);
+  db.bump();   // الإدخال مباشر في القاعدة — لازم نبلّغ الكومبيوت
 } catch (e) { console.log('WARN op: ' + e.message); }
 let lines = null;
 try { const o = require('../compute').computeAll().maps.ops.get(op); lines = o ? INV.linesFor(o) : null; } catch (e) { lines = null; }
