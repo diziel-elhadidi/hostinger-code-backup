@@ -124,6 +124,38 @@ let glCount = 0;
 try { glCount = D.db.prepare("SELECT COUNT(*) n FROM gl_entries").get().n; } catch (e) { glCount = 0; }
 ok(glCount === 0, '(١١) مفيش أي قيد في الدفتر بسبب الغرامة', glCount);
 
+// (١٢) التحصيل: الإيصال بيقفل البند اللي هو مكتوب عليه بس — جزئي ⇒ «محصّلة جزئيًا» (قرار main ٦:١٥م)
+const PR = require('../paymentreceipts');
+const acct = { username: 'acc-pen', role: 'accountant' };
+// الإيصال مربوط صراحة بالبند
+const rc1 = PR.create({ client_id: 'CL-RF', amount: 2000, method: 'cash', penalty_ref: 'PENALTY-OP-PEN2' }, acct);
+ok(rc1 && rc1.penalty_ref === 'PENALTY-OP-PEN2', '(١٢) الإيصال اتعمل مربوط بالبند بالـref', rc1 && rc1.penalty_ref);
+PR.approve(rc1.receipt_no, {}, acct);
+let pn = D.db.prepare("SELECT status,collected_amount FROM client_penalties WHERE ref='PENALTY-OP-PEN2'").get();
+ok(pn && pn.status === 'محصّلة جزئيًا' && Math.abs(+pn.collected_amount - 2000) < 0.01, '(١٢) تحصيل ٢٬٠٠٠ من ٦٬٠٠٠ ⇒ «محصّلة جزئيًا»', pn);
+// الكشف: الباقي ٤٬٠٠٠ مش الأصل
+const st2 = require('../compute').statement('CL-RF');
+const pl2 = (st2.lines || []).find((l) => l.type === 'غرامة غير محصّلة' && String(l.operation) === 'OP-PEN2');
+ok(pl2 && Math.abs(+pl2.invoice - 4000) < 0.01, '(١٢) الكشف بيعرض الباقي ٤٬٠٠٠', pl2 && pl2.invoice);
+// إيصال تاني بيكمّل
+const rc2 = PR.create({ client_id: 'CL-RF', amount: 4000, method: 'cash', penalty_ref: 'PENALTY-OP-PEN2' }, acct);
+PR.approve(rc2.receipt_no, {}, acct);
+pn = D.db.prepare("SELECT status,collected_amount FROM client_penalties WHERE ref='PENALTY-OP-PEN2'").get();
+ok(pn && pn.status === 'محصّلة' && Math.abs(+pn.collected_amount - 6000) < 0.01, '(١٢) التحصيل الكامل ⇒ «محصّلة» ٦٬٠٠٠', pn);
+const st3 = require('../compute').statement('CL-RF');
+ok(!(st3.lines || []).some((l) => l.type === 'غرامة غير محصّلة' && String(l.operation) === 'OP-PEN2'), '(١٢) البند المقفول مابيفضلش في الكشف', null);
+// إيصال بدون penalty_ref مابيقفلش أي بند
+const rc3 = PR.create({ client_id: 'CL-RF', amount: 100, method: 'cash' }, acct);
+PR.approve(rc3.receipt_no, {}, acct);
+ok(D.db.prepare("SELECT COUNT(*) n FROM client_penalties WHERE status<>'محصّلة'").get().n === 0, '(١٢) إيصال بدون ربط مابيقفلش بند', null);
+// نفس الإيصال مابيتحسبش مرتين
+const again = R.collectPenalty('PENALTY-OP-PEN2', rc2.receipt_no, 4000, acct);
+ok(again && again.already === true, '(١٢) نفس الإيصال مابيتحسبش مرتين', again && again.already);
+// تحصيل أكبر من الباقي مرفوض
+H.ins('client_penalties', { party_code: 'CL-RF', operation: 'OP-PEN3', amount: 500, currency: 'جنيه', reason: 'غرامة', status: 'غير محصّلة', ref: 'PENALTY-OP-PEN3', at: '2026-12-28', is_test: 0 });
+let eOver = null; try { R.collectPenalty('PENALTY-OP-PEN3', 'PR-X', 600, acct); } catch (e) { eOver = e.code; }
+ok(eOver === 'PENALTY_OVER', '(١٢) تحصيل أكبر من الباقي مرفوض', eOver);
+
 console.log('\n' + (fails ? '✗ فشل ' + fails : 'REFUND-UJ-DEP-30: كل الفحوص نجحت'));
-H.done(null, { pass: 27 - fails });
+H.done(null, { pass: 35 - fails });
 process.exit(fails ? 1 : 0);

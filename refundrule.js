@@ -30,6 +30,7 @@ const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
 // ٢٨ ديسمبر ٢٠٢٦: تصحيح عمودين — `deposit_receipts` عموده **operation** مش op_code،
 // و`invoice_payments` مالوش op_code خالص (مربوط بالفاتورة). قبل التصحيح الاستعلام كان بيرمي،
 // والخطأ متبلَّع ⇒ paid = ٠ دايمًا ⇒ أي استرداد بيطلع صفر. (قِيس: المدفوع ٢٠٬٠٠٠ كان بيرجع ٠.)
+const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 function paidOf(opCode) {
   const c = String(opCode || '');
   if (!c) return 0;
@@ -149,4 +150,36 @@ function applyRefund(opCode, u, opts) {
   try { D.audit(who, 'refund_applied', 'operations', row.code, { refund: r.refund, fee_kept: r.fee_kept, penalty_uncollected: r.penalty_uncollected, state, moved_why: r.moved_why }); } catch (e) { }
   return Object.assign({}, r, { applied: true, ref, refund_state: state, party_balance: balance, cash, penalty_ref });
 }
-module.exports = { ruleOf, paidOf, movedOf, applyRefund, ensurePenalties };
+// ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٥م): البند بيتقفل «محصّلة» لما إيصال دفع يتحصّل — بربط **صريح** بالـref.
+// التحصيل الجزئي ⇒ «محصّلة جزئيًا» بالباقي · مفيش إيصال يقفل بندين بنفس المبلغ (كل إيصال مربوط ببند واحد
+// وكل بند بياخد إيصالاته بالمجموع) · القيد بيتعمل في مسار الإيصال نفسه، مش هنا.
+function ensurePenaltyCols() {
+  ensurePenalties();
+  const have = new Set(D.db.prepare('PRAGMA table_info(client_penalties)').all().map((c) => c.name));
+  for (const [n, ddl] of [['collected_amount', 'REAL DEFAULT 0'], ['collected_at', 'TEXT'], ['collected_by', 'TEXT']])
+    if (!have.has(n)) D.db.exec('ALTER TABLE client_penalties ADD COLUMN ' + n + ' ' + ddl);
+  D.db.exec('CREATE TABLE IF NOT EXISTS penalty_collections(id INTEGER PRIMARY KEY AUTOINCREMENT, penalty_ref TEXT, receipt_ref TEXT UNIQUE, amount REAL, at TEXT, by TEXT)');
+}
+function collectPenalty(penaltyRef, receiptRef, amount, u) {
+  const ref = String(penaltyRef || '').trim();
+  const rc = String(receiptRef || '').trim();
+  const amt = r2(amount);
+  if (!ref) { const e = new Error('ربط الغرامة بالإيصال لازم يكون بالـref — مفيش تقفيل بالاسم'); e.code = 'PENALTY_NO_REF'; throw e; }
+  if (!rc) { const e = new Error('رقم الإيصال مطلوب'); e.code = 'PENALTY_NO_RECEIPT'; throw e; }
+  if (!(amt > 0)) { const e = new Error('مبلغ التحصيل لازم يكون أكبر من صفر'); e.code = 'PENALTY_BAD_AMOUNT'; throw e; }
+  ensurePenaltyCols();
+  const row = D.db.prepare('SELECT * FROM client_penalties WHERE ref=?').get(ref);
+  if (!row) { const e = new Error('بند الغرامة غير موجود: ' + ref); e.code = 'PENALTY_NOT_FOUND'; throw e; }
+  if (D.db.prepare('SELECT 1 FROM penalty_collections WHERE receipt_ref=?').get(rc)) {
+    return { ok: true, already: true, ref, receipt: rc, status: row.status };   // نفس الإيصال مابيتحسبش مرتين
+  }
+  const total = r2(N(row.amount));
+  const got = r2(N(row.collected_amount) + amt);
+  if (got > total + 0.005) { const e = new Error('التحصيل (' + amt + ') أكبر من الباقي على البند (' + r2(total - N(row.collected_amount)) + ')'); e.code = 'PENALTY_OVER'; throw e; }
+  const status = got >= total - 0.005 ? 'محصّلة' : 'محصّلة جزئيًا';
+  D.db.prepare('INSERT INTO penalty_collections(penalty_ref,receipt_ref,amount,at,by) VALUES(?,?,?,?,?)').run(ref, rc, amt, D.now(), String((u && (u.username || u.name)) || 'system'));
+  D.db.prepare('UPDATE client_penalties SET collected_amount=?, status=?, collected_at=?, collected_by=? WHERE ref=?').run(got, status, D.now(), String((u && (u.username || u.name)) || 'system'), ref);
+  try { D.audit(String((u && u.username) || 'system'), 'penalty_collected', 'client_penalties', ref, { receipt: rc, amount: amt, collected: got, total, status }); } catch (e) { }
+  return { ok: true, ref, receipt: rc, collected: got, remaining: r2(total - got), status };
+}
+module.exports = { ruleOf, paidOf, movedOf, applyRefund, ensurePenalties, ensurePenaltyCols, collectPenalty };

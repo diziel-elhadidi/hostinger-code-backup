@@ -828,12 +828,12 @@ function statement(code, curArg, period) {
   let penaltyLines = [];
   if (isCl) {
     try {
-      require('./refundrule').ensurePenalties();
-      penaltyLines = D.db.prepare("SELECT party_code, operation, amount, currency, reason, at FROM client_penalties WHERE UPPER(party_code)=UPPER(?) AND status='غير محصّلة'").all(String(code))
+      require('./refundrule').ensurePenaltyCols();   // لازم الأعمدة (collected_amount) موجودة قبل القراءة
+      penaltyLines = D.db.prepare("SELECT party_code, operation, amount, COALESCE(collected_amount,0) AS collected, currency, reason, at FROM client_penalties WHERE UPPER(party_code)=UPPER(?) AND status IN ('غير محصّلة','محصّلة جزئيًا')").all(String(code))
         // ٢٨ ديسمبر ٢٠٢٦: الجنيه مكتوب في الجداول «جنيه» وفي الكشف «EGP» — بنوحّد قبل المقارنة
         .filter((x) => { const n = (v) => { const s = String(v || '').trim(); return (s === 'جنيه' || s.toUpperCase() === 'EGP') ? 'EGP' : s.toUpperCase(); }; return n(x.currency) === n(cur); })
         .map((x) => ({ kind: 'charge', code: 'PEN-' + String(x.operation || ''), date: x.at || c.today, type: 'غرامة غير محصّلة', operation: x.operation || null,
-          invoice: round2(N(x.amount)), payment: null, notes: String(x.reason || ''), penalty: true }));
+          invoice: round2(N(x.amount) - N(x.collected)), payment: null, notes: String(x.reason || '') + (N(x.collected) > 0 ? ' • محصّل ' + round2(N(x.collected)) : ''), penalty: true }));
     } catch (e) { penaltyLines = []; }
   }
   const rows = [...trips, ...insLines, ...wol, ...moves, ...feeLines, ...penaltyLines].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.kind === 'trip' ? 0 : 1) - (b.kind === 'trip' ? 0 : 1) || a._id - b._id);
