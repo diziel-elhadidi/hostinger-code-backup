@@ -103,6 +103,17 @@ function create(opts) {
     )`);
     db.exec('CREATE INDEX IF NOT EXISTS ix_cpp_plan ON contract_plan_payments(plan_id)');
 
+    // إصدارات الخطة (2662) — لقطة كاملة لكل إصدار قبل أي تعديل، مالهاش تعديل ولا حذف
+    db.exec(`CREATE TABLE IF NOT EXISTS contract_plan_versions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL,
+      version INTEGER NOT NULL,
+      snapshot TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      at TEXT NOT NULL, by TEXT
+    )`);
+    db.exec('CREATE UNIQUE INDEX IF NOT EXISTS ux_cpv_plan ON contract_plan_versions(plan_id, version)');
+
     // الأعمدة اللي اتضافت بعد أول نسخة من الجدول: CREATE TABLE IF NOT EXISTS مبيكملش
     // جدول موجود، فأي عمود جديد على نسخة قديمة بيتضاف بـALTER (نفس درس UJ-PLAN-20).
     const want = [
@@ -143,7 +154,9 @@ function create(opts) {
     return c;
   }
 
-  function normSchedule(planId, list, totalValue, at) {
+  // تحقق مجرد من جدول السداد — بيرجع الصفوف المرتبة ومبيلامسش القاعدة،
+  // عشان أي رفض يبقى قبل أي كتابة (كانت المشكلة: تعديل مرفوض بيسيب لقطة إصدار).
+  function validateSchedule(list, totalValue) {
     const arr = Array.isArray(list) ? list : [];
     if (!arr.length) return [];
     const ms = methods();
@@ -161,11 +174,19 @@ function create(opts) {
     if (Math.abs(sum - totalValue) > TOL) {
       throw fail(400, 'مجموع جدول السداد ' + sum + ' مش مطابق لقيمة الخطة ' + totalValue + ' — لازم يتساووا');
     }
+    return rows;
+  }
+
+  function insertSchedule(planId, rows, at) {
     rows.forEach((r, i) => {
       db.prepare('INSERT INTO contract_plan_schedule (plan_id,seq,due_date,amount,method,note,paid,created_at) VALUES (?,?,?,?,?,?,0,?)')
         .run(planId, i + 1, r.due_date, r.amount, r.method, r.note, at);
     });
     return rows.length;
+  }
+
+  function normSchedule(planId, list, totalValue, at) {
+    return insertSchedule(planId, validateSchedule(list, totalValue), at);
   }
 
   function scheduleOf(planId) {
@@ -479,6 +500,93 @@ function create(opts) {
     };
   }
 
+  // ---------- 2662: تعديل الخطة بإصدار جديد مع حفظ القديم ----------
+  // أي تعديل على خطة معتمدة/شغالة بيعمل إصدار جديد: الإصدار الحالي بيتحفظ بلقطة كاملة
+  // (كل حقول الخطة + جدول السداد) قبل التغيير، والخطة ترجع مسودة تستنى اعتماد تاني.
+  // الطلبات المتولدة قبل التعديل بتفضل مربوطة بإصدارها القديم — عمرها ما بتتبدل بأثر رجعي.
+  const EDITABLE = ['name', 'cargo', 'truck_type', 'contractor', 'from_place', 'to_place', 'total_qty', 'qty_unit', 'agreed_price', 'price_unit', 'cur', 'start_date', 'end_date', 'notes'];
+
+  function snapshotOf(r) {
+    return JSON.stringify({
+      plan: {
+        id: r.id, party_code: r.party_code, name: r.name, contractor: r.contractor,
+        from_place: r.from_place, to_place: r.to_place, cargo: r.cargo, truck_type: r.truck_type,
+        total_qty: r2(r.total_qty), qty_unit: r.qty_unit, agreed_price: r2(r.agreed_price), price_unit: r.price_unit, cur: r.cur,
+        start_date: r.start_date, end_date: r.end_date, status: r.status, version: Number(r.version) || 1, notes: r.notes,
+      },
+      schedule: scheduleOf(r.id),
+      orders: ordersOf(r.id),
+    });
+  }
+
+  function versionsOf(party, id) {
+    const r = rowOrThrow(party, id);
+    return db.prepare('SELECT * FROM contract_plan_versions WHERE plan_id=? ORDER BY version').all(r.id)
+      .map((v) => ({ version: v.version, reason: v.reason, at: v.at, by: v.by, snapshot: JSON.parse(v.snapshot) }));
+  }
+
+  function revise(party, id, changes, reason, by) {
+    const r = rowOrThrow(party, id);
+    if (r.status === STATUS.CANCELLED || r.status === STATUS.CLOSED) throw fail(409, 'الخطة «' + r.status + '» — ماينفعش تتعدل');
+    const why = txt(reason);
+    if (why.length < 5) throw fail(400, 'سبب التعديل مطلوب (٥ حروف على الأقل) — الإصدار القديم بيتحفظ بسبب التغيير');
+    const b = changes || {};
+    const next = {};
+    for (const k of EDITABLE) if (Object.prototype.hasOwnProperty.call(b, k)) next[k] = b[k];
+    if (!Object.keys(next).length && !Array.isArray(b.schedule)) throw fail(400, 'مفيش أي تغيير في التعديل');
+
+    // الحقول الرقمية والتحقق منها على القيمة النهائية
+    if (next.total_qty != null) { const q = Number(next.total_qty); if (!(q > 0)) throw fail(400, 'الكمية الجديدة لازم تكون أكبر من صفر'); next.total_qty = r2(q); }
+    if (next.agreed_price != null) { const pr = Number(next.agreed_price); if (!(pr > 0)) throw fail(400, 'السعر الجديد لازم يكون أكبر من صفر'); next.agreed_price = r2(pr); }
+    const finalQty = next.total_qty != null ? next.total_qty : r2(r.total_qty);
+    const finalPrice = next.agreed_price != null ? next.agreed_price : r2(r.agreed_price);
+    const committed = committedOf(r.id);
+    if (finalQty + 0.001 < committed) throw fail(400, 'الكمية الجديدة ' + finalQty + ' أقل من اللي اتولّد له طلبات (' + committed + ') — قلّل الطلبات الأول');
+    if (next.qty_unit != null && !UNITS.includes(String(next.qty_unit))) throw fail(400, 'وحدة الكمية الجديدة مش معروفة');
+    if (next.price_unit != null && !UNITS.includes(String(next.price_unit))) throw fail(400, 'وحدة السعر الجديدة مش معروفة');
+    if (next.contractor !== undefined) { const c = contractorOf(next.contractor); if (c && c === String(party)) throw fail(400, 'العميل نفسه ماينفعش يكون المقاول'); next.contractor = c; }
+    const fStart = next.start_date !== undefined ? isoDay(next.start_date) : r.start_date;
+    const fEnd = next.end_date !== undefined ? isoDay(next.end_date) : r.end_date;
+    if (next.start_date !== undefined && fStart && !isDay(fStart)) throw fail(400, 'تاريخ البداية الجديد مش سليم');
+    if (next.end_date !== undefined && fEnd && !isDay(fEnd)) throw fail(400, 'تاريخ النهاية الجديد مش سليم');
+    if (fStart && fEnd && fEnd < fStart) throw fail(400, 'نهاية الخطة قبل بدايتها');
+    if (next.from_place !== undefined && !txt(next.from_place)) throw fail(400, 'مكان التحميل مطلوب');
+    if (next.to_place !== undefined && !txt(next.to_place)) throw fail(400, 'مكان التفريغ مطلوب');
+
+    const at = now();
+    const curVersion = Number(r.version) || 1;
+    const newValue = r2(finalQty * finalPrice);
+
+    // الجدول الجديد بيتحقق **قبل** أي كتابة: تعديل مرفوض مايسيبش لقطة ولا إصدار
+    const newSchedule = Array.isArray(b.schedule) ? validateSchedule(b.schedule, newValue) : null;
+    if (!newSchedule) {
+      const sum = r2(scheduleOf(r.id).reduce((s, x) => s + x.amount, 0));
+      if (Math.abs(sum - newValue) > TOL) {
+        throw fail(400, 'قيمة الخطة بعد التعديل ' + newValue + ' وجدول السداد الحالي ' + sum + ' — لازم تبعت جدول سداد جديد مطابق');
+      }
+    }
+
+    // لقطة الإصدار الحالي قبل أي تغيير
+    db.prepare('INSERT INTO contract_plan_versions (plan_id,version,snapshot,reason,at,by) VALUES (?,?,?,?,?,?)')
+      .run(r.id, curVersion, snapshotOf(r), why, at, by || null);
+
+    const sets = [], args = [];
+    for (const k of Object.keys(next)) { sets.push(k + '=?'); args.push(next[k] === '' ? null : next[k]); }
+    if (next.start_date !== undefined) { const i = sets.indexOf('start_date=?'); args[i] = fStart || null; }
+    if (next.end_date !== undefined) { const i = sets.indexOf('end_date=?'); args[i] = fEnd || null; }
+    sets.push('version=?', 'status=?', 'approved_by=NULL', 'approved_at=NULL', 'started_at=NULL', 'paused=0', 'pause_reason=NULL', 'paused_at=NULL', 'updated_at=?');
+    args.push(curVersion + 1, STATUS.DRAFT, at);
+    args.push(r.id, String(party));
+    db.prepare('UPDATE contract_plans SET ' + sets.join(', ') + ' WHERE id=? AND party_code=?').run(...args);
+
+    if (newSchedule) {
+      db.prepare('DELETE FROM contract_plan_schedule WHERE plan_id=?').run(r.id);
+      insertSchedule(r.id, newSchedule, at);
+    }
+    audit(by || null, 'contract_plan_revise', 'contract_plans', String(r.id), { from_version: curVersion, to_version: curVersion + 1, reason: why, changes: Object.keys(next) });
+    return view(rowOf(party, r.id));
+  }
+
   return {
     ensure, lists, methods,
     create: createPlan, view, list, rowOf, scheduleOf,
@@ -486,6 +594,7 @@ function create(opts) {
     generate, ordersOf, committedOf, due,
     meter, movedOf, markDelivered,
     pay, paymentsOf, reconcile,
+    revise, versionsOf, snapshotOf,
     STATUS, UNITS, DEFAULT_METHODS,
   };
 }
