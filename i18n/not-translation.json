@@ -100,6 +100,16 @@
    "text": "محمد أحمد علي",
    "reason": "proper name (placeholder person)",
    "batch": 21
+  },
+  {
+   "text": "نقل بضائع من ${a} إلى ${z}: المسافة حوالي ${n0(d.km)} كم${main ?",
+   "reason": "multi-line template fragment (truncated in extraction)",
+   "batch": 24
+  },
+  {
+   "text": "نقل بضائع من ${a} إلى ${z}${main ?",
+   "reason": "multi-line template fragment (truncated in extraction)",
+   "batch": 24
   }
  ]
 }

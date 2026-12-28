@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 95658,
+   "ui": 95777,
    "enum": 1
   },
   "counts": {
-   "total": 21335,
+   "total": 21453,
    "error": 2185,
-   "ui": 18866,
+   "ui": 18984,
    "enum": 148
   }
  },
@@ -106866,6 +106866,596 @@
   "ui.95657": {
    "ar": "نظام اجتماعات الشركاء وقراراتها",
    "en": "The partners' meetings and decisions system",
+   "src": "ui"
+  },
+  "ui.95659": {
+   "ar": "نظام اجتماعات الشركاء وقراراتها، وسياسة تعارض المصالح والإفصاح، ونماذج اتفاقية الشريك وإنهاء الشراكة. الاعتماد للإدارة، والرفع في مستودع المستندات برقم مستند.",
+   "en": "The partners' meetings and decisions system, the conflict of interest and disclosure policy, and the partner agreement and partnership termination templates. Approval is for management, and uploading is into the documents store with a document number.",
+   "src": "ui"
+  },
+  "ui.95660": {
+   "ar": "نفّذ أول نقلة",
+   "en": "Carry out a first trip",
+   "src": "ui"
+  },
+  "ui.95661": {
+   "ar": "نفّذ المرحلة",
+   "en": "Carry out the stage",
+   "src": "ui"
+  },
+  "ui.95662": {
+   "ar": "نفذ معانا ${o.trips} رحلة",
+   "en": "Carried out ${o.trips} trips with us",
+   "src": "ui"
+  },
+  "ui.95663": {
+   "ar": "نفّذوا أول نقلة",
+   "en": "Carry out a first trip",
+   "src": "ui"
+  },
+  "ui.95664": {
+   "ar": "نفس الجدول للعملاء والموردين والملاك — النوع في parties.type",
+   "en": "The same table for clients, suppliers and owners — the type is in parties.type",
+   "src": "ui"
+  },
+  "ui.95665": {
+   "ar": "نقاط إضافية في النص لو فيه أكتر من تحميل أو تفريغ",
+   "en": "Extra points in the text if there is more than one loading or unloading",
+   "src": "ui"
+  },
+  "ui.95666": {
+   "ar": "نقطة التحميل ونقطة التفريغ",
+   "en": "The loading point and the unloading point",
+   "src": "ui"
+  },
+  "ui.95667": {
+   "ar": "نقل البضائع حسب نوع الحمولة: حديد، أسمنت، معدات، حاصلات | ${brandT()}",
+   "en": "Moving goods by cargo type: steel, cement, equipment, crops | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95668": {
+   "ar": "نقل الحاويات من وإلى المنافذ",
+   "en": "Moving containers to and from the ports",
+   "src": "ui"
+  },
+  "ui.95669": {
+   "ar": "نقل المركبات",
+   "en": "Moving vehicles",
+   "src": "ui"
+  },
+  "ui.95670": {
+   "ar": "نقل بري للبضائع بين كل محافظات مصر مع ${brandT()}: سعر استرشادي من الحاسبة، شاحنات متراجعة، وتتبع مباشر لحد التسليم.",
+   "en": "Road freight for goods between all Egypt's governorates with ${brandT()}: an indicative price from the calculator, reviewed vehicles, and live tracking until delivery.",
+   "src": "ui"
+  },
+  "ui.95671": {
+   "ar": "نقل بري للبضائع من مصر للسعودية وليبيا والسودان مع ${brandT()}: المنافذ والطرق والمستندات وشوف السعر واحجز أونلاين.",
+   "en": "Road freight for goods from Egypt to Saudi Arabia, Libya and Sudan with ${brandT()}: the crossings, the routes, the documents, and see the price and book online.",
+   "src": "ui"
+  },
+  "ui.95672": {
+   "ar": "نقل بضائع لكل محافظات مصر — ${brandT()}",
+   "en": "Moving goods to all Egypt's governorates — ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95673": {
+   "ar": "نقل بضائع من وإلى ${a} — المسافات والأسعار | ${brandT()}",
+   "en": "Moving goods to and from ${a} — distances and prices | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95674": {
+   "ar": "نقل بضائع من وإلى ${a}: المسافة والسعر الاسترشادي من القاهرة والإسكندرية والعين السخنة وبورسعيد ودمياط والعاشر من رمضان، وتتبع مباشر للشاحنة.",
+   "en": "Moving goods to and from ${a}: the distance and the indicative price from Cairo, Alexandria, Ain Sokhna, Port Said, Damietta and 10th of Ramadan, and live vehicle tracking.",
+   "src": "ui"
+  },
+  "ui.95675": {
+   "ar": "نقل ثقيل · السواق حسن م. · ١٢ طن",
+   "en": "Heavy transport · driver Hassan M. · 12 tons",
+   "src": "ui"
+  },
+  "ui.95676": {
+   "ar": "نقل ثقيل · السواق رجب س. · ٢٤ طن",
+   "en": "Heavy transport · driver Ragab S. · 24 tons",
+   "src": "ui"
+  },
+  "ui.95677": {
+   "ar": "نقل ثقيل ٤٠ طن",
+   "en": "Heavy transport, 40 tons",
+   "src": "ui"
+  },
+  "ui.95678": {
+   "ar": "نقل حمولات 40 و50 و60 طن — الأسعار | ${brandT()}",
+   "en": "Moving 40, 50 and 60 ton loads — the prices | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.95679": {
+   "ar": "نقل شحنة بالشاحنة القاهرة ← أسيوط",
+   "en": "Moving a shipment by vehicle, Cairo ← Assiut",
+   "src": "ui"
+  },
+  "ui.95680": {
+   "ar": "نقل مسافات قصيرة",
+   "en": "Short-distance moves",
+   "src": "ui"
+  },
+  "ui.95681": {
+   "ar": "نقلات (٦ شهور)",
+   "en": "Trips (6 months)",
+   "src": "ui"
+  },
+  "ui.95682": {
+   "ar": "نقلات اليوم والمهام المفتوحة — من teamroles.runReport(\"reports\")",
+   "en": "Today's trips and the open tasks — from teamroles.runReport(\"reports\")",
+   "src": "ui"
+  },
+  "ui.95683": {
+   "ar": "نقلات في الشهر",
+   "en": "Trips in the month",
+   "src": "ui"
+  },
+  "ui.95684": {
+   "ar": "نقلات قديمة اتنقلت للأرشيف — البوليصة بتفتح للاطلاع بس، ومش بتتحسب ضمن النقلات الحالية.",
+   "en": "Old trips moved to the archive — the bill of lading opens for viewing only, and it is not counted among the current trips.",
+   "src": "ui"
+  },
+  "ui.95685": {
+   "ar": "نقلات مسلّمة",
+   "en": "Delivered trips",
+   "src": "ui"
+  },
+  "ui.95686": {
+   "ar": "نقلاتهم المتسلّمة",
+   "en": "Their delivered trips",
+   "src": "ui"
+  },
+  "ui.95687": {
+   "ar": "نقلة اتعملت قبل تفعيل بوابة العربون — مستثناة من البوابة وبتتحرك زي ما هي.",
+   "en": "A trip made before the deposit gate was enabled — exempt from the gate and it moves as it is.",
+   "src": "ui"
+  },
+  "ui.95688": {
+   "ar": "نقلة بانتظار اعتمادك",
+   "en": "A trip awaiting your approval",
+   "src": "ui"
+  },
+  "ui.95689": {
+   "ar": "نقلة جديدة بانتظار اعتمادك",
+   "en": "A new trip awaiting your approval",
+   "src": "ui"
+  },
+  "ui.95690": {
+   "ar": "نموذج التأهيل",
+   "en": "The qualification form",
+   "src": "ui"
+  },
+  "ui.95691": {
+   "ar": "نهاية الشريحة ${i + 1}",
+   "en": "The end of band ${i + 1}",
+   "src": "ui"
+  },
+  "ui.95692": {
+   "ar": "نهاية شريحة الوزن ${i + 1}",
+   "en": "The end of weight band ${i + 1}",
+   "src": "ui"
+  },
+  "ui.95693": {
+   "ar": "نوع البضاعة وحالتها (جاف / مبرد / مجمد)",
+   "en": "The cargo type and its state (dry / chilled / frozen)",
+   "src": "ui"
+  },
+  "ui.95694": {
+   "ar": "نوع الحافز غير معروف",
+   "en": "The incentive type is unknown",
+   "src": "ui"
+  },
+  "ui.95695": {
+   "ar": "نوع الشاحنة والمقطورة بيتكتبوا في العرض والبوليصة",
+   "en": "The vehicle and trailer type are written in the offer and the bill of lading",
+   "src": "ui"
+  },
+  "ui.95696": {
+   "ar": "نوع الشرط غير معروف",
+   "en": "The condition type is unknown",
+   "src": "ui"
+  },
+  "ui.95697": {
+   "ar": "نوع الطرف إجباري — اختار النوع قبل الحفظ",
+   "en": "The party type is mandatory — choose the type before saving",
+   "src": "ui"
+  },
+  "ui.95698": {
+   "ar": "نوع المرفق غير معروف",
+   "en": "The attachment type is unknown",
+   "src": "ui"
+  },
+  "ui.95699": {
+   "ar": "نوع الملف (${ext || 'بدون امتداد'}) غير مسموح. المسموح: PDF، صور، Word، Excel، PowerPoint، فيديو، صوت، نص، ZIP.",
+   "en": "The file type (${ext || 'no extension'}) is not allowed. Allowed: PDF, images, Word, Excel, PowerPoint, video, audio, text, ZIP.",
+   "src": "ui"
+  },
+  "ui.95700": {
+   "ar": "نوع النتيجة غير معروف (win / lose / cancel / withdraw)",
+   "en": "The result type is unknown (win / lose / cancel / withdraw)",
+   "src": "ui"
+  },
+  "ui.95701": {
+   "ar": "نوع مستند غير معروف",
+   "en": "An unknown document type",
+   "src": "ui"
+  },
+  "ui.95702": {
+   "ar": "نولون العميل (${full.c_rate}) ده سعر النقلة/الطلب مش سعر الوحدة، والكمية ${K.round2(qty)}. اكتب سعر الوحدة (الإجمالي ÷ ${K.round2(qty)})، أو حدّد طريقة حساب بالوزن لو الحساب بالطن.",
+   "en": "The client freight (${full.c_rate}) is the trip/request price and not the unit price, and the quantity is ${K.round2(qty)}. Write the unit price (the total ÷ ${K.round2(qty)}), or set a calculation method by weight if the calculation is by the ton.",
+   "src": "ui"
+  },
+  "ui.95703": {
+   "ar": "نولون العميل ${per}",
+   "en": "The client freight ${per}",
+   "src": "ui"
+  },
+  "ui.95704": {
+   "ar": "نولون المورد (${full.s_rate}) هذا سعر النقلة/العرض وليس سعر الوحدة، والكمية ${K.round2(qty)}. اكتب سعر الوحدة.",
+   "en": "The supplier freight (${full.s_rate}) is the trip/offer price and not the unit price, and the quantity is ${K.round2(qty)}. Write the unit price.",
+   "src": "ui"
+  },
+  "ui.95705": {
+   "ar": "نولون المورد ${per} — للوحدة",
+   "en": "The supplier freight ${per} — per unit",
+   "src": "ui"
+  },
+  "ui.95706": {
+   "ar": "هتولّد ١٠ أكواد جديدة وتلغي القديمة. متأكد؟",
+   "en": "It will generate 10 new codes and cancel the old ones. Are you sure?",
+   "src": "ui"
+  },
+  "ui.95707": {
+   "ar": "هذا اسم المستخدم الحالي",
+   "en": "This is the current username",
+   "src": "ui"
+  },
+  "ui.95708": {
+   "ar": "هذا الـIP غير مسموح له بهذا المفتاح",
+   "en": "This IP is not allowed for this key",
+   "src": "ui"
+  },
+  "ui.95709": {
+   "ar": "هذا الإيميل غير مسموح له بالدخول بحساب مدير النظام. راجع سياسة أول دخول مع مدير النظام.",
+   "en": "This email is not allowed to sign in to the system admin account. Review the first sign-in policy with the system admin.",
+   "src": "ui"
+  },
+  "ui.95710": {
+   "ar": "هذا التاريخ ينتهي خلال",
+   "en": "This date ends within",
+   "src": "ui"
+  },
+  "ui.95711": {
+   "ar": "هذا التوزيع يجعل نصيب ديزل",
+   "en": "This distribution makes Diziel's share",
+   "src": "ui"
+  },
+  "ui.95712": {
+   "ar": "هذا التوكن يظهر مرة واحدة فقط. احفظه في الخزنة.",
+   "en": "This token shows once only. Save it in the vault.",
+   "src": "ui"
+  },
+  "ui.95713": {
+   "ar": "هذا الجهاز مستخدم بحساب آخر حاليًا. سجّل الخروج من الحساب الآخر أو تواصل مع مدير النظام.",
+   "en": "This device is currently used by another account. Sign out of the other account or contact the system admin.",
+   "src": "ui"
+  },
+  "ui.95714": {
+   "ar": "هذا الحساب عليه إيميل بالفعل — استخدم «نسيت كلمة المرور».",
+   "en": "This account already has an email — use «forgot password».",
+   "src": "ui"
+  },
+  "ui.95715": {
+   "ar": "هذا الحساب للاستخدام الآلي — الدخول التفاعلي مقفول. استخدم مفتاح الخدمة.",
+   "en": "This account is for automated use — interactive sign-in is closed. Use the service key.",
+   "src": "ui"
+  },
+  "ui.95716": {
+   "ar": "هذا الحساب ليس على هذا التطبيق. افتح التطبيق الصحيح.",
+   "en": "This account is not on this app. Open the right app.",
+   "src": "ui"
+  },
+  "ui.95717": {
+   "ar": "هذا الدور غير مسموح له بالانتقال من (${from}) إلى (${to})",
+   "en": "This role is not allowed to move from (${from}) to (${to})",
+   "src": "ui"
+  },
+  "ui.95718": {
+   "ar": "هذا الرابط انتهى أو الشحنة اكتملت.",
+   "en": "This link expired or the shipment is complete.",
+   "src": "ui"
+  },
+  "ui.95719": {
+   "ar": "هذا الرقم لم يعد واضحًا في النظام (متطابق مع أكثر من مورد أو تغيّر). تواصل مع فريق التشغيل لضبطه.",
+   "en": "This number is no longer clear in the system (it matches more than one supplier or it changed). Contact the operations team to set it.",
+   "src": "ui"
+  },
+  "ui.95720": {
+   "ar": "هذا الرقم مسجل على أكثر من حساب. ادخل باسم المستخدم بدلًا من الرقم.",
+   "en": "This number is registered on more than one account. Sign in with the username instead of the number.",
+   "src": "ui"
+  },
+  "ui.95721": {
+   "ar": "هذا السر يظهر مرة واحدة فقط — يُستخدم للتحقق من توقيع X-Diziel-Signature.",
+   "en": "This secret shows once only — it is used to verify the X-Diziel-Signature signature.",
+   "src": "ui"
+  },
+  "ui.95722": {
+   "ar": "هذا الطلب محصّل بالكامل — لا مبلغ مستحق عليه",
+   "en": "This request is fully collected — no amount is due on it",
+   "src": "ui"
+  },
+  "ui.95723": {
+   "ar": "هذا الطلب مقفل بالفعل",
+   "en": "This request is already locked",
+   "src": "ui"
+  },
+  "ui.95724": {
+   "ar": "هذا الفلتر ليس لك",
+   "en": "This filter is not for you",
+   "src": "ui"
+  },
+  "ui.95725": {
+   "ar": "هذا القسم لم يُبنَ كشاشة بعد. وما أُنجز في EX-000060: القسم في الشريط، وصلاحيته في جدول الصلاحيات (للمالك فقط حتى تُفوّض).",
+   "en": "This section is not built as a screen yet. What was done in EX-000060: the section in the bar, and its permission in the permissions table (owner only until it is delegated).",
+   "src": "ui"
+  },
+  "ui.95726": {
+   "ar": "هذا الكود للتحقق من صحة البوليصة ومن حالة الشحنة، ولا يُظهر أي بيانات مالية.",
+   "en": "This code verifies the bill of lading and the shipment's status, and it shows no financial data.",
+   "src": "ui"
+  },
+  "ui.95727": {
+   "ar": "هذا اللينك غير مقروء، الصق لينك المكان من خرائط جوجل",
+   "en": "This link is unreadable, paste the place link from Google Maps",
+   "src": "ui"
+  },
+  "ui.95728": {
+   "ar": "هذا المالك مربوط بالعربية",
+   "en": "This owner is linked to the vehicle",
+   "src": "ui"
+  },
+  "ui.95729": {
+   "ar": "هذا المسار للقراءة فقط",
+   "en": "This path is read-only",
+   "src": "ui"
+  },
+  "ui.95730": {
+   "ar": "هذا المستند مرفوع من قبل على النقلة نفسها — استخدمنا المرفق نفسه.",
+   "en": "This document was already uploaded on the trip itself — we used the same attachment.",
+   "src": "ui"
+  },
+  "ui.95731": {
+   "ar": "هذا المفتاح يظهر مرة واحدة فقط — احفظه في مكان آمن.",
+   "en": "This key shows once only — save it in a safe place.",
+   "src": "ui"
+  },
+  "ui.95732": {
+   "ar": "هذا المكان مسجل بالفعل (${same.code}) بنفس الاسم والنقطة. عدّله بدلًا من إضافته مرة أخرى.",
+   "en": "This place is already registered (${same.code}) with the same name and point. Edit it instead of adding it again.",
+   "src": "ui"
+  },
+  "ui.95733": {
+   "ar": "هذا الملف يحتاج قراءة صور، وهي غير مفعَّلة بعد",
+   "en": "This file needs image reading, and that is not enabled yet",
+   "src": "ui"
+  },
+  "ui.95734": {
+   "ar": "هذا الموظف مسجل انصراف بالفعل.",
+   "en": "This employee is already checked out.",
+   "src": "ui"
+  },
+  "ui.95735": {
+   "ar": "هذا النوع من الملفات ممنوع في المساحة الخاصة",
+   "en": "This type of file is not allowed in the private space",
+   "src": "ui"
+  },
+  "ui.95736": {
+   "ar": "هذا الوقت متداخل مع تسجيل حضور آخر للموظف يوم ${clash.day}",
+   "en": "This time overlaps with another attendance record for the employee on ${clash.day}",
+   "src": "ui"
+  },
+  "ui.95737": {
+   "ar": "هذا الوكيل مربوط بالعربية",
+   "en": "This agent is linked to the vehicle",
+   "src": "ui"
+  },
+  "ui.95738": {
+   "ar": "هذا مالك المركبة — مدير تلقائيًا",
+   "en": "This is the vehicle's owner — an admin automatically",
+   "src": "ui"
+  },
+  "ui.95739": {
+   "ar": "هذا هو الجهاز الحالي: لا يمكن إلغاء تسجيله وأنت عليه",
+   "en": "This is the current device: it cannot be unregistered while you are on it",
+   "src": "ui"
+  },
+  "ui.95740": {
+   "ar": "هذا هو الجهاز الحالي. استخدم تسجيل الخروج",
+   "en": "This is the current device. Use sign out",
+   "src": "ui"
+  },
+  "ui.95741": {
+   "ar": "هذا هو الوكيل الحالي بالفعل.",
+   "en": "This is already the current agent.",
+   "src": "ui"
+  },
+  "ui.95742": {
+   "ar": "هذه الأرقام تتحدث مع كل تحديث للرحلات، ولا تشمل العمليات الملغية.",
+   "en": "These figures update with every trip refresh, and they do not include cancelled operations.",
+   "src": "ui"
+  },
+  "ui.95743": {
+   "ar": "هذه الأرقام مرجع مبدئي ومنشورة — وتحتاج تأكيدًا من الجهاز قبل التشغيل.",
+   "en": "These figures are an initial reference and are published — and they need confirmation from the authority before operating.",
+   "src": "ui"
+  },
+  "ui.95744": {
+   "ar": "هذه البصمة غير مسجّلة.",
+   "en": "This fingerprint is not registered.",
+   "src": "ui"
+  },
+  "ui.95745": {
+   "ar": "هذه التواريخ آخر تاريخ معروف، وليست حالة اليوم",
+   "en": "These dates are the last known date, and not today's state",
+   "src": "ui"
+  },
+  "ui.95746": {
+   "ar": "هذه الخزنة بعملة (${curOf(tr.currency)}) والحركة بعملة (${mc}). اختر خزنة بنفس العملة.",
+   "en": "This cash box is in (${curOf(tr.currency)}) and the movement is in (${mc}). Choose a cash box in the same currency.",
+   "src": "ui"
+  },
+  "ui.95747": {
+   "ar": "هذه الخزنة متوقفة. اختر خزنة فعّالة.",
+   "en": "This cash box is stopped. Choose an active cash box.",
+   "src": "ui"
+  },
+  "ui.95748": {
+   "ar": "هذه الدعوة أنت من أرسلها. والطرف الآخر هو من يرد.",
+   "en": "You sent this invitation. The other party is the one who replies.",
+   "src": "ui"
+  },
+  "ui.95749": {
+   "ar": "هذه الرحلة أُقفلت، ولا أحداث جديدة عليها",
+   "en": "This trip was closed, and no new events apply to it",
+   "src": "ui"
+  },
+  "ui.95750": {
+   "ar": "هذه الصفحة تعرض حركة الشاحنة والمراحل فقط — بدون أي بيانات شخصية.",
+   "en": "This page shows the vehicle's movement and the stages only — with no personal data.",
+   "src": "ui"
+  },
+  "ui.95751": {
+   "ar": "هذه الصورة أُرسلت من قبل في المحادثة نفسها — لا نسخة أخرى.",
+   "en": "This photo was sent before in the same conversation — no other copy.",
+   "src": "ui"
+  },
+  "ui.95752": {
+   "ar": "هذه الصورة مرفوعة من قبل على ملفك — استخدمنا المرفق نفسه بدل إنشاء نسخة أخرى.",
+   "en": "This photo was already uploaded on your file — we used the same attachment instead of making another copy.",
+   "src": "ui"
+  },
+  "ui.95753": {
+   "ar": "هذه العربية ليس لها وكيل مفعّل يمكن تغييره. وإن لم يكن لها وكيل فعيِّن واحدًا مباشرة.",
+   "en": "This vehicle has no active agent that can be changed. And if it has no agent, appoint one directly.",
+   "src": "ui"
+  },
+  "ui.95754": {
+   "ar": "هذه العربية ليس لها وكيل مفعّل.",
+   "en": "This vehicle has no active agent.",
+   "src": "ui"
+  },
+  "ui.95755": {
+   "ar": "هذه العربية مسجلة على مالك آخر، ولا يمكن تغيير المالك من هنا.",
+   "en": "This vehicle is registered to another owner, and the owner cannot be changed from here.",
+   "src": "ui"
+  },
+  "ui.95756": {
+   "ar": "هذه القناة غير مفعّلة بعد — تحتاج مزودًا من المالك",
+   "en": "This channel is not enabled yet — it needs a provider from the owner",
+   "src": "ui"
+  },
+  "ui.95757": {
+   "ar": "هذه المرة الوحيدة التي ستظهر فيها. انسخها وخزّنها في مكان آمن.",
+   "en": "This is the only time it will show. Copy it and store it in a safe place.",
+   "src": "ui"
+  },
+  "ui.95758": {
+   "ar": "هذه النقلة إيجار بفاتورة شهرية: تُسجل الكمية في (فواتير الإيجار) على النقلة، وليس في خانة الوزن.",
+   "en": "This trip is a rental with a monthly invoice: the quantity is recorded in (rental invoices) on the trip, not in the weight field.",
+   "src": "ui"
+  },
+  "ui.95759": {
+   "ar": "هذه النقلة إيجار بفاتورة شهرية: مستحق المورد يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للنقلة.",
+   "en": "This trip is a rental with a monthly invoice: the supplier's due enters their balance with each rental invoice approval, and there is no single settlement for the trip.",
+   "src": "ui"
+  },
+  "ui.95760": {
+   "ar": "هناك ${_act} رحلة جارية. تعديل الشروط يجب أن يكون مسجلًا بسبب مكتوب (terms_reason، ٥ أحرف على الأقل) — لا تعديل صامت والشروط تتغير على رحلات شغالة.",
+   "en": "There are ${_act} running trips. Changing the terms must be recorded with a written reason (terms_reason, at least 5 characters) — no silent change and the terms change on running trips.",
+   "src": "ui"
+  },
+  "ui.95761": {
+   "ar": "هناك تحويل على هذا الطلب في انتظار التأكيد بالفعل. انتظر رد الحسابات.",
+   "en": "There is already a transfer on this request awaiting confirmation. Wait for the accounts' reply.",
+   "src": "ui"
+  },
+  "ui.95762": {
+   "ar": "هيتعمل طلب (أمر شغل) بحالة «تم الاتفاق» لكل خط من خطوط العرض (${q.lines.length})، بنفس العميل والسعر والعملة وشروط العطلة، والعرض هيبقى «محوَّل للعمليات» ومش هيتعدّل بعد كده. العملية نفسها بتتفتح من الطلب. هل تريد المتابعة؟",
+   "en": "A request (work order) will be created in «agreed» status for each line of the offer's lines (${q.lines.length}), with the same client, price, currency and holiday terms, and the offer will be «converted to operations» and will not be changed after that. The operation itself opens from the request. Do you want to continue?",
+   "src": "ui"
+  },
+  "ui.95763": {
+   "ar": "هيتعمل عقد عميل لكل سطر فيه سعر (${q.lines.length})، بنفس السعر والعملة والشروط وصلاحية العرض، والعقد يدخل «بانتظار العميل» عشان يوقّعه. مش هيتحسب سعر جديد. هل تريد المتابعة؟",
+   "en": "A client contract will be created for each line that has a price (${q.lines.length}), with the same price, currency, terms and offer validity, and the contract enters «awaiting the client» for them to sign. No new price will be calculated. Do you want to continue?",
+   "src": "ui"
+  },
+  "ui.95764": {
+   "ar": "هيتم استبدال بيانات ${sel.length} جدول بنسخة ${f.name}. بعد نسخة أمان تلقائية. للتأكيد اكتب: استرجاع",
+   "en": "The data of ${sel.length} tables will be replaced with the copy ${f.name}. After an automatic safety copy. To confirm, type: restore",
+   "src": "ui"
+  },
+  "ui.95765": {
+   "ar": "و${late.length - 5} كمان",
+   "en": "and ${late.length - 5} more",
+   "src": "ui"
+  },
+  "ui.95766": {
+   "ar": "واتساب العميل",
+   "en": "The client's WhatsApp",
+   "src": "ui"
+  },
+  "ui.95767": {
+   "ar": "واتساب للملاك والوكلاء — تحقق الرقم · سقف في الساعة · سجل كامل · مفيش رسالة من غير ما حد يشوف نصها",
+   "en": "WhatsApp for owners and agents — number verification · an hourly cap · a full log · no message without someone seeing its text",
+   "src": "ui"
+  },
+  "ui.95768": {
+   "ar": "واصل التسليم",
+   "en": "Arriving for delivery",
+   "src": "ui"
+  },
+  "ui.95769": {
+   "ar": "وافق أو تفاوض",
+   "en": "Approve or negotiate",
+   "src": "ui"
+  },
+  "ui.95770": {
+   "ar": "وافق على الجهاز",
+   "en": "Approve the device",
+   "src": "ui"
+  },
+  "ui.95771": {
+   "ar": "وافق على السيارة",
+   "en": "Approve the vehicle",
+   "src": "ui"
+  },
+  "ui.95772": {
+   "ar": "وتنفيذها؟ الوجهة هتتغير والفرق هيتحسب على الرحلة.",
+   "en": "and carrying it out? The destination will change and the difference is counted on the trip.",
+   "src": "ui"
+  },
+  "ui.95773": {
+   "ar": "وثيقة مرفوعة (ترخيص/تأمين)",
+   "en": "An uploaded document (licence/insurance)",
+   "src": "ui"
+  },
+  "ui.95774": {
+   "ar": "وحدة الطباعة طن بدل نقلة",
+   "en": "The printing unit is tons instead of trips",
+   "src": "ui"
+  },
+  "ui.95775": {
+   "ar": "وردي · نسخة المستلم",
+   "en": "Pink · the recipient's copy",
+   "src": "ui"
+  },
+  "ui.95776": {
+   "ar": "وزن التحميل أو التفريغ غير مسجَّل",
+   "en": "The loading or unloading weight is not recorded",
    "src": "ui"
   }
  }
