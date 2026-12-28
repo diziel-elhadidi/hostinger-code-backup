@@ -865,10 +865,21 @@ function insert(e, obj, user) {
   const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
-  if (TEST_ENTITIES.includes(e)) {   // TEST-STAMP-ACTOR-1227: الوسم مش من هوية البيئة بس
+  if (TEST_ENTITIES.includes(e)) {
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main، بعد تشخيص client-docs-gate):
+    // **الوسم بيتحط من زارع البيانات التجريبية بس** — أو من بيئة تيست حقيقية.
+    // TEST-STAMP-ACTOR-1227 كان بيوسم أي صف اتعمله فاعل حسابه is_test=1 أو من جوه شاشة عرض تجريبي،
+    // والنتيجة إن عميل حقيقي ممكن يتوسم test ويختفي عن كل قراءة (الفلتر شغال في كل البيئات).
+    // بقى **تسجيل بس** — من غير وسم.
     cols.push('is_test');
-    let _tst = obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0);
-    if (!_tst && (showTest() || actorIsTest(user))) _tst = 1;
+    const _tst = obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0);
+    if (!_tst) {
+      try {
+        const _byActor = actorIsTest(user);
+        const _inShow = showTest();
+        if (_byActor || _inShow) console.warn('[test-stamp-log-only] ' + e + ' اتعمل من ' + (_byActor ? 'حساب تيست' : 'سياق عرض تجريبي') + ' — **مش متوسم** is_test (قرار محمد ٢٨ ديسمبر)');
+      } catch (e2) { }
+    }
     vals.push(_tst);
   }
   db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
