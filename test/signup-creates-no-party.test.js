@@ -7,7 +7,8 @@ const H = require('./_evharness').boot('signupparty');
 (async () => {
   const OB = require('../onboard');
   const PHONE = '01012345678';
-  const r = await H.call('POST', '/api/signup', { body: { kind: 'client', name: 'عميل جديد للاختبار', phone: PHONE, password: 'StrongPass!23456', email: 'qa-signup-party@example.com' } });
+  // client_class إجباري من 123b343d (قرار محمد 257772147) — التيست القديم كان بيبعته فبقى ٤٠٠
+  const r = await H.call('POST', '/api/signup', { body: { kind: 'client', client_class: 'شركة', name: 'عميل جديد للاختبار', phone: PHONE, password: 'StrongPass!23456', email: 'qa-signup-party@example.com' } });
   H.ok('SIGNUP-CREATES-NO-PARTY · التسجيل نجح', r.status === 200 || r.status === 201, 'status ' + r.status + ' ' + String(r.body).slice(0, 120));
 
   const u = H.db.prepare('SELECT * FROM users WHERE phone=? OR username=?').get(PHONE, PHONE);
