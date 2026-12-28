@@ -301,13 +301,25 @@ const FIELDS = [
 ];
 
 // ---------- نوع المستند (بيفيد في اقتراح الحقول المناسبة) ----------
+// PARTY-DOCS-TYPE (قرار محمد ٢٨ ديسمبر ٢٠٢٦ عبر main): الأنواع اللي الشريط محتاجها من رفع المالك والسواق.
+// ملاحظتين على التنفيذ القديم:
+//   ١) المدخل بيجي مطبَّع بـfold() (ة→ه · أ→ا · ى→ي)، فأي كلمة مكتوبة بـ«ة» في القايمة عمرها ما طابقت
+//      — «رخصة سيارة» كانت ميتة من الأساس. كل الأنماط هنا مطبَّعة.
+//   ٢) «بطاقة الرقم القومي» مكانتش في القايمة خالص.
+// أي نوع مش واثقين منه بيرجع null — والمستخدم يختار من القايمة، مفيش تخمين.
 function detectType(t) {
-  const s0 = t.toLowerCase();
-  const hit = (arr) => arr.some((k) => s0.includes(String(k).toLowerCase()));
+  // التطبيع جوه الدالة: أي منادي (مسار رفع مستقبلي) ممكن يبعت نص خام مش مطبَّع،
+  // والقايمة مطبَّعة — من غير كده «رخصة» بـ«ة» عمرها ما تطابق.
+  const s0 = fold(String(t == null ? '' : t)).toLowerCase();
+  // «ال» التعريف بتكسر الأنماط المكوّنة من كلمتين («السجل التجاري» مش فيه «سجل تجاري»)، فبنطابق
+  // على النص زي ما هو وعلى نسخة من غير «ال» في أول الكلمات.
+  const s1 = s0.replace(/(^|[^\p{L}])ال/gu, '$1');
+  const hit = (arr) => arr.some((k) => { const kk = String(k).toLowerCase(); return s0.includes(kk) || s1.includes(kk); });
+  if (hit(['بطاقه الرقم القومي', 'الرقم القومي', 'national id', 'nationalid', 'id card'])) return { key: 'national_id', title: 'بطاقة الرقم القومي' };
   if (hit(['سجل تجاري', 'commercial register'])) return { key: 'commercial_register', title: 'سجل تجاري' };
   if (hit(['بطاقه ضريبيه', 'الرقم الضريبي', 'tax card'])) return { key: 'tax_card', title: 'بطاقة ضريبية' };
-  if (hit(['رخصه قياده', 'driving license'])) return { key: 'driving_license', title: 'رخصة قيادة' };
-  if (hit(['رخصه عربيه', 'رخصة سيارة', 'vehicle license'])) return { key: 'vehicle_license', title: 'رخصة سيارة' };
+  if (hit(['رخصه قياده', 'رخصه سواق', 'driving license', 'driving licence'])) return { key: 'driving_license', title: 'رخصة سواق' };
+  if (hit(['رخصه عربيه', 'رخصه سياره', 'رخصه المركبه', 'vehicle license', 'vehicle licence'])) return { key: 'vehicle_license', title: 'رخصة عربية' };
   if (hit(['بوليصه', 'waybill', 'bill of lading'])) return { key: 'waybill', title: 'بوليصة' };
   if (hit(['فاتوره', 'invoice'])) return { key: 'invoice', title: 'فاتورة' };
   if (hit(['عقد', 'اتفاقيه', 'contract', 'agreement'])) return { key: 'contract', title: 'عقد' };
