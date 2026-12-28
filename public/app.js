@@ -468,7 +468,7 @@ function dzLoc() { return dzLang() === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn'; }   /
 function dzToday(when) { const d = when ? new Date(when) : new Date(); try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); } catch (e) { return new Date(d.getTime() + 2 * 3600e3).toISOString().slice(0, 10); } }
 try { if (typeof window !== 'undefined') window.dzToday = dzToday; } catch (e) {}   // دالة مش const: بتتنادى قبل تعريفها في أماكن كتير
 try { if (typeof window !== 'undefined') window.dzLoc = dzLoc; } catch (e) {}
-const dzDigits = (v) => (dzLang() === 'en' ? String(v == null ? '' : v) : String(v == null ? '' : v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]));
+const dzDigits = (v) => String(v == null ? '' : v);   // قرار محمد 285264637 (٢٨ ديسمبر ٢٠٢٦): الأرقام لاتينية في العربي والإنجليزي — الكلام وأسماء الشهور تفضل عربي
 // 2026-12-17 (قرار ٦٧): التنبيه الصوتي — بيتقفل من شاشة الإعدادات، وتفضيله محفوظ على الجهاز (dz_snd) مش إعداد سيرفر
 function soundToggle() {
   const on = localStorage.getItem('dz_snd') !== 'off';
