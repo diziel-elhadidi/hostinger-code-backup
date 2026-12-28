@@ -61,7 +61,7 @@ const base = {
   const p = cp.create('C1', base, 'client1');
   cp.approve('C1', p.id, 'staff', 'ops1');
   cp.start('C1', p.id, 'ops1');
-  const g = cp.generate('C1', p.id, { count: 3 }, 'ops1');
+  const g = cp.generate('C1', p.id, { count: 3, date: '2027-02-01' }, 'ops1');
   cp.markDelivered('C1', p.id, g.orders[0].offer, {}, 'ops1');
   const row = cp.list('C1')[0];
   ok(row.committed === 3, 'الصف فيه الملتزم بيه (٣)', String(row.committed));

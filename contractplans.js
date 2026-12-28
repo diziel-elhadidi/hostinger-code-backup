@@ -133,6 +133,17 @@ function create(opts) {
   }
 
   // ---------- قوايم ----------
+  // مفتاح بوابة النافذة الزمنية (plan_window_enforce). شغال افتراضيًا:
+  // النقلة اللي تاريخها بره مدى الخطة بتترفض. لو محمد قال «تحذير بس» ده تغيير إعداد مش كود.
+  function windowEnforce() {
+    const S = settingsOf() || {};
+    const v = S.plan_window_enforce;
+    if (v === undefined || v === null || v === '') return true;
+    if (v === false || v === 0) return false;
+    const s = String(v).trim().toLowerCase();
+    return !(s === '0' || s === 'off' || s === 'false' || s === 'لا' || s === 'مقفول');
+  }
+
   function methods() {
     const S = settingsOf() || {};
     const v = S.payment_methods;
@@ -360,10 +371,25 @@ function create(opts) {
     if (total > remaining + 0.001) throw fail(409, 'الكمية المطلوبة ' + total + ' أكبر من المتبقي ' + remaining + ' — عدّل الطلب أو اعمل إصدار بكمية أكبر');
     const price = r2(Number(r.agreed_price));
     const at = now();
+
+    // النقلة لازم تكون جوه الإطار الزمني المتفق عليه في الخطة — النقل بيتزامن مع الخطة.
+    // التمديد قرار موثّق: إصدار جديد بمدى أوسع (2662)، مش تجاوز صامت.
+    const tripDay = isoDay(b.date || at);
+    if (!isDay(tripDay)) throw fail(400, 'تاريخ النقلة مش سليم');
+    const startDay = isoDay(r.start_date), endDay = isoDay(r.end_date);
+    const outside = (startDay && tripDay < startDay) || (endDay && tripDay > endDay);
+    const warnings = [];
+    if (outside) {
+      const msg = 'تاريخ النقلة ' + tripDay + ' بره مدى الخطة (' + (startDay || 'مفتوح') + ' ← ' + (endDay || 'مفتوح') + ')';
+      if (windowEnforce()) throw fail(409, msg + ' — مدّد الخطة بإصدار جديد بمدى أوسع الأول');
+      warnings.push(msg);
+      audit(by || null, 'contract_plan_window_warn', 'contract_plans', String(r.id), { date: tripDay, start_date: startDay || null, end_date: endDay || null });
+    }
+
     const orders = [];
     for (let i = 0; i < count; i++) {
       const row = {
-        date: isoDay(b.date || at),
+        date: tripDay,
         client: String(party),
         from_place: r.from_place, to_place: r.to_place,
         cargo: r.cargo || null, truck_type: r.truck_type,
@@ -385,7 +411,7 @@ function create(opts) {
       orders.push({ offer: String(code), qty: each, qty_unit: unit, price });
     }
     audit(by || null, 'contract_plan_generate', 'contract_plans', String(r.id), { orders: orders.length, qty: total, unit, price });
-    return { ok: true, plan: r.id, version: Number(r.version) || 1, orders, committed: committedOf(r.id), remaining: r2(Number(r.total_qty) - committedOf(r.id)) };
+    return { ok: true, plan: r.id, version: Number(r.version) || 1, orders, committed: committedOf(r.id), remaining: r2(Number(r.total_qty) - committedOf(r.id)), date: tripDay, window_warnings: warnings };
   }
 
   // الخطط اللي يحق للـcron يولّد منها النهاردة (شغالة · مش موقوفة · جوه الجدول الزمني · لسه فيها متبقي)
