@@ -43,7 +43,7 @@ const O2 = D.insert('parties', { name: 'مالك ساكت', type: 'مالك فر
 D.insert('trucks', { head_plate: 'س ح ف 7002', type: 'تريلا', tons: 30, status: 'متاحة', approval: 'معتمد', owner1: O2, is_test: 0 }, 'test');
 const CL = D.insert('parties', { name: 'عميل حوافز', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000703', is_test: 0 }, 'test');
 const DR = D.insert('drivers', { name: 'سواق حوافز', phone: '01000000704', status: 'نشط', approval: 'معتمد', license_no: 'L', license_exp: '2030-01-01', national_id: '29001011234567', is_test: 0 }, 'test');
-const mkOp = (truck, date, status) => D.insert('operations', { client: CL, truck, driver: DR, start_date: date, delivery_date: status === 'تم التسليم' ? date : null, status, approval: 'معتمد' }, 'test');
+const mkOp = (truck, date, status) => D.insert('operations', { truck, driver: DR, start_date: date, delivery_date: status === 'تم التسليم' ? date : null, status, approval: 'معتمد' }, 'test');
 for (let i = 1; i <= 12; i++) mkOp(TR1, M + '-' + String(i).padStart(2, '0'), i <= 10 ? 'تم التسليم' : 'جاري التنفيذ'); // ١٠ مسلّمة بس
 mkOp(TR1, '2026-11-20', 'تم التسليم'); // شهر تاني — مش بيتحسب
 

@@ -34,6 +34,15 @@ const ST = {
   CLIENT_PENDING: from(F.client_decision, 'بانتظار موافقة العميل', 'CLIENT_PENDING'),
   CLIENT_APPROVED: from(F.client_decision, 'موافق', 'CLIENT_APPROVED'),
   CLIENT_REJECTED: from(F.client_decision, 'مرفوض', 'CLIENT_REJECTED'),
+  // اتفاق الطلب (٢٨ ديسمبر — بوابة ٢٦٥٢ وما بعدها): من meta.FIXED.offer_status
+  OFFER_AGREED: from(F.offer_status, 'تم الاتفاق', 'OFFER_AGREED'),
+  // نوع الطرف والتصنيف الضريبي — من meta.FIXED.party_types / tax_classes
+  PARTY_SUPPLIER: from(F.party_types, 'مورد', 'PARTY_SUPPLIER'),
+  PARTY_OWNER_INDIV: from(F.party_types, 'مالك فرد', 'PARTY_OWNER_INDIV'),
+  TAX_INDIVIDUAL: from(F.tax_classes, 'فرد', 'TAX_INDIVIDUAL'),
+  PARTY_ACTIVE: from(F.party_status, 'نشط', 'PARTY_ACTIVE'),
+  OFFER_NEW: from(F.offer_status, 'جديد', 'OFFER_NEW'),
+  SUPPLIER_SERVICE: from(F.supplier_classes, 'خدمة', 'SUPPLIER_SERVICE'),
   // حالات النقلة — كلها من meta.FIXED.op_status
   OP_IN_PROGRESS: from(F.op_status, 'جاري التنفيذ', 'OP_IN_PROGRESS'),
   OP_LOADED: from(F.op_status, 'تم التحميل', 'OP_LOADED'),

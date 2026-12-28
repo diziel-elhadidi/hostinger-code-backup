@@ -310,6 +310,12 @@ function migrate() {
   // وبوابة أمر-٢٦٧ تقرا «نوع العميل مش مسجّل» على طول. الفحص إيديمبوتنت ورخيص.
   {
     const pc = db.prepare('PRAGMA table_info(parties)').all().map(r => r.name);
+    // CLIENT-ADDON-ON-ACTIVE-ORDER (بند 2665، ٢٨ ديسمبر): الطلب الإضافي بيتربط بالطلب الأصلي
+    { try { const fc = db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name);
+      if (!fc.includes('parent_offer')) db.exec('ALTER TABLE offers ADD COLUMN parent_offer TEXT'); } catch (e) { } }
+    // BOL-FEE-PER-ORDER-OVERRIDE (٢٨ ديسمبر): تجاوز رسم البوليصة الورقية لكل نقلة فوق الإعداد العام
+    { try { const oc = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
+      if (!oc.includes('paper_bol_fee_override')) db.exec('ALTER TABLE operations ADD COLUMN paper_bol_fee_override REAL'); } catch (e) { } }
     if (!pc.includes('client_class')) { try { db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) { console.error('client_class upgrade: ' + e.message); } }
     if (!flag('client_class_done')) setFlag('client_class_done');
   }
@@ -845,6 +851,17 @@ function insert(e, obj, user) {
   // رقم تتبع مقروء لكل طلب (قرار محمد 2026-12-13): YYMM-0001
   if (e === 'offers' && !obj.track_no) { const _pre = (String(obj.date || now()).slice(0, 7).replace('-', '').slice(2) || '2612'); const _mx = db.prepare("SELECT COALESCE(MAX(CAST(substr(track_no,6) AS INTEGER)),0) m FROM offers WHERE track_no LIKE ?").get(_pre + '-%').m; obj = Object.assign({}, obj, { track_no: _pre + '-' + String(_mx + 1).padStart(4, '0') }); }   // 2026-12-15: رقم التتبع إجباري — الـcatch الذي كان يأكل الخطأ أُزيل
   if (e === 'users' && obj && String(obj.party || '').trim()) { const _pc = String(obj.party).trim(); let _ok = false; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = false; }   /* 2026-12-22: فشل التحقق = كود الطرف مرفوض، مش مقبول */ if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» غير موجود في جدول الأطراف — أنشئ الطرف أولًا قبل ربط الحساب.'), { status: 400 }); }
+  // DINSERT-SILENT-DROP (٢٨ ديسمبر): قبل كده أي عمود مش معرّف في meta.js كان بيتسقط **بهدوء**
+  // والص﻿ف بيتكتب ناقص من غير أي خطأ (حصل مع offers.parent_offer). دلوقتي بيرمي باسم العمود.
+  // المفاتيح اللي بتبدأ بـ_ أو __ (حقول محسوبة/مساعدات داخلية) مش أعمدة ومش بتتحسب.
+  { let _cols = []; try { _cols = db.prepare('PRAGMA table_info("' + e + '")').all().map((c) => c.name); } catch (x) { _cols = []; }
+    const _known = new Set([..._cols, ...SYS, ...stored(e).map((f) => f.k)]);
+    const _unknown = Object.keys(obj || {}).filter((k) => !_known.has(k) && String(k).charAt(0) !== '_');
+    if (_unknown.length) {
+      const _err = new Error('DINSERT-UNKNOWN-COLUMN: العمود «' + _unknown.join('، ') + '» مش معرّف على ' + e + ' في meta.js — الصف مش هيتكتب ناقص بهدوء.');
+      _err.code = 'DINSERT_UNKNOWN_COLUMN'; _err.entity = e; _err.columns = _unknown;
+      throw _err;
+    } }
   const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];

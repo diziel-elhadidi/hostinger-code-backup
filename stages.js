@@ -109,14 +109,18 @@ function recordEnd(opCode, o) { o = o || {}; try {
   rec(code, NUM.END, { user: o.user || 'system', role: o.role || 'system', event_at: o.event_at || undefined, reason: o.reason || 'إقفال حساب الرحلة' });
   return true; } catch (e) { return false; } }
 // UJ-DISP-11-12: نزاع مالي مفتوح على النقلة بيمنع القفل المالي — الشروط في مسار القفل (server.js)
+const DISPUTE_TYPE = 'نزاع مالي';            // نوع الحادثة (قيمة مخزّنة، مقارنة واحدة في مكان واحد)
+const DISPUTE_RESOLVED = 'تم الحل';
+const DISPUTE_CLOSED = 'مغلق بدون حل';
 function openFinancialDispute(opCode) { try {
   const code = String(opCode || ''); if (!code) return null;
-  return D.db.prepare("SELECT code,type,status,title FROM incidents WHERE operation=? AND type='نزاع مالي' AND COALESCE(status,'') NOT IN ('تم الحل','مغلق بدون حل') ORDER BY id LIMIT 1").get(code) || null;
+  // GATES-KEYED-ON-FREE-TEXT: النوع والحالات بتتبعت كقيم مش نص جوّه SQL
+  return D.db.prepare('SELECT code,type,status,title FROM incidents WHERE operation=? AND type=? AND COALESCE(status,\'\') NOT IN (?,?) ORDER BY id LIMIT 1').get(code, DISPUTE_TYPE, DISPUTE_RESOLVED, DISPUTE_CLOSED) || null;
 } catch (e) { return null; } }
 // على النقلة عهدة؟ (علم أو مبلغ مخصوم أو سجل عهدة ساري)
 function custodyRequired(o) { try {
   if (!o) return false;
-  if (String(o.has_custody || '') === 'نعم') return true;
+  if (require('./statuskeys').isYes(o.has_custody)) return true;   // GATES: نعم/لا بدالة واحدة
   if (+o.c_custody > 0 || +o.s_custody > 0) return true;   // لو الحقول المحسوبة موجودة على الصف
   return !!D.db.prepare("SELECT 1 FROM custody WHERE 1=1" + D.noTest('custody') + " AND operation=? AND COALESCE(void,'')<>'نعم' AND COALESCE(review,'')<>'مرفوض' LIMIT 1").get(String(o.code || '')); } catch (e) { return false; } }
 const driverOf = (u) => { if (!u) return null; if (u.role === 'driver') return u.party; if (u.role !== 'portal') return null; const r = D.db.prepare('SELECT code FROM drivers WHERE user_id=?').get(u.id); return r ? String(r.code) : null; };
@@ -210,8 +214,10 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const dc = driverOf(u); if (!dc) throw forbid('هذه الصفحة لحسابات السائقين فقط');
     const b = await readBody(req, 4000); const st = +b.stage; if (!DRIVER_STAGES.includes(st)) throw bad('مرحلة غير صالحة');
     const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;
-    const o = D.db.prepare("SELECT code,status,client_ok,delivery_date,has_custody FROM operations WHERE driver=?" + D.noTest('operations') + " AND status IN ('جاري التنفيذ','تم التحميل','في الطريق') ORDER BY start_date DESC, rowid DESC LIMIT 1").get(dc); if (!o) throw bad('لا توجد رحلة جارية');
-    if (o.client_ok && o.client_ok !== 'موافق') throw bad('الرحلة في انتظار موافقة العميل على الشاحنة.');
+    // GATES-KEYED-ON-FREE-TEXT: المراحل المفتوحة من statuses.OPEN_OP_STATUSES كقيم مش نص في SQL
+    const _OPEN = require('./statuses').OPEN_OP_STATUSES;
+    const o = D.db.prepare('SELECT code,status,client_ok,delivery_date,has_custody FROM operations WHERE driver=?' + D.noTest('operations') + ' AND status IN (?,?,?) ORDER BY start_date DESC, rowid DESC LIMIT 1').get(dc, _OPEN[0], _OPEN[1], _OPEN[2]); if (!o) throw bad('لا توجد رحلة جارية');
+    if (o.client_ok && !require('./statuskeys').isApproved(o.client_ok)) throw bad('الرحلة في انتظار موافقة العميل على الشاحنة.');
     const need = { 7: 'جاري التنفيذ', 8: 'جاري التنفيذ', 10: 'تم التحميل', 12: 'في الطريق', 13: 'في الطريق' }[st];
     if (need && o.status !== need) throw bad('الرحلة تحدّثت من مكان آخر. حدّث الصفحة.');
     if (!has(o.code, NUM.ACCEPT)) rec(o.code, NUM.ACCEPT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
@@ -226,6 +232,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     // 045(1): بوابة ترتيب المراحل لوضع المكتب (كانت متشالة من الدمج)
     { const _g = require('./stageguard').check(o.code, st, { mode: 'office' }); if (!_g.ok) throw bad(_g.why); }
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل
+    if (st === 8 || st === NUM.MOVE_UNLOAD) { const _ag = require('./tripagree').startGate(o.code); if (!_ag.ok) { const _e = bad(_ag.reason); _e.extra = { agree_gate: _ag, code: o.code }; throw _e; } }   // TRIP-AGREE-GATE
     if (st === NUM.MOVE_LOAD) { moveGate(o.code, null, u, b); try { require('./paygate').guardMove(o.code, u, b); } catch (e) { if (e && e.code === 'MOVE_PAY_GATE') throw bad(e.message); throw e; } }   // UJ-DEP-26: مفيش تحرك قبل الديبوزيت (بتمنع وبس — صفر خصم)
     if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.code === 'PAY_GATE') throw bad(e.message); throw e; } }   // UJ-DEP-26-MOVE-WIRING (٢٥ ديسمبر): بوابة الدفع قبل «تم التحميل» في مسار السواق — كانت مدفونة جوه تعليق بعد دمج، فالمسار كان بيعدّي من غيرها
     if (st === 13) require('./delivergate').guard(o.code, u, b);   // DELIVER-GATE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): البضاعة ماتتسلمش والحساب مفتوح — اتحاد مع cc7c26e
@@ -290,6 +297,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const at = b.event_at ? goodTime(b.event_at, true) : new Date().toISOString(); if (!at) throw bad('وقت الحدث غير صالح.');
     if (st !== NUM.ASSIGN && st > 2 && !has(o.code, PREV[st])) throw bad(`لازم «${NAMES[PREV[st]]}» تتسجل الأول.`); if (has(o.code, st)) throw bad('هذه المرحلة مسجلة بالفعل.');
     if (st === 8) { const _j = require('./bol').jointSigOk(o.code); if (!_j.ok) throw bad(_j.why); const _p = clientPriceOk(o.code); if (!_p.ok) throw bad(_p.why); }   // بند 494: حاجز سعر العميل — بوابة الدفع على المسار ده متوصلة قبل السطر ده (if st===8) if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.code === 'PAY_GATE') throw bad(e.message); throw e; } }   // UJ-LOAD-GATE-WIRE: رجع في الدمج (٢٥ ديسمبر)
+    if (st === 8) { const _ag = require('./tripagree').startGate(o.code); if (!_ag.ok) { const _e = bad(_ag.reason); _e.extra = { agree_gate: _ag, code: o.code }; throw _e; } }   // TRIP-AGREE-GATE (مسار المكتب)
     if (st === 13) require('./delivergate').guard(o.code, u, b);   // DELIVER-GATE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): البضاعة ماتتسلمش والحساب مفتوح — اتحاد مع cc7c26e
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
     if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }

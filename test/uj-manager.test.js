@@ -85,7 +85,7 @@ mkTask(EMP_B, 'زيارة', 'جارية', daysAhead(2));
 const CL = D.insert('parties', { name: 'عميل م', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000501', is_test: 0 }, 'test');
 const TR = D.insert('trucks', { head_plate: 'م ج ر 4001', type: 'تريلا', tons: 30, status: 'متاحة', approval: 'معتمد', is_test: 0 }, 'test');
 const DR = D.insert('drivers', { name: 'سواق م', phone: '01000000502', status: 'نشط', approval: 'معتمد', license_no: 'L-5', license_exp: '2030-01-01', national_id: '29001011235555', is_test: 0 }, 'test');
-const OP = D.insert('operations', { client: CL, truck: TR, driver: DR, start_date: today, status: 'جاري التنفيذ', approval: 'معتمد' }, 'test');
+const OP = D.insert('operations', { truck: TR, driver: DR, start_date: today, status: 'جاري التنفيذ', approval: 'معتمد' }, 'test');
 try { D.db.prepare('UPDATE operations SET ops_emp=? WHERE code=?').run(EMP_OPS, OP); } catch (e) {}
 // متابعة على مكتب السيلز أ
 try { D.db.exec("CREATE TABLE IF NOT EXISTS followups (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, party TEXT, owner TEXT, next_step TEXT, due_date TEXT, status TEXT NOT NULL DEFAULT 'مفتوح', created_at TEXT, updated_at TEXT)"); } catch (e) {}

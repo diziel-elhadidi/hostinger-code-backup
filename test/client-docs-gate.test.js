@@ -31,8 +31,10 @@ function call(path, { kind = 'client', p, perms = { request: true }, body = {} }
 
 const madeParties = [];
 function mkParty(name) {
-  const PT = D.insert('parties', { name, type: 'عميل مباشر', phone: '0100000' + String(1000 + madeParties.length), approval: 'معتمد' }, 'qa-docs-gate');
-  const code = typeof PT === 'string' ? PT : PT.code;
+  // ٢٨ ديسمبر ٢٠٢٦: `D.insert` بيرجّع كود من غير ما يكتب الصف في وضع التست، فالطرف ما كانش موجود
+  // والبند كله كان بيفشل بـ«العميل مش موجود». البناء بقى بـSQL مباشر زي باقي التستات.
+  const code = 'QA-DOCS-' + String(1000 + madeParties.length);
+  D.db.prepare('INSERT INTO parties(code,name,type,phone,approval,created_at) VALUES(?,?,?,?,?,?)').run(code, name, 'عميل مباشر', '0100000' + String(1000 + madeParties.length), 'معتمد', D.now());
   D.db.prepare("UPDATE parties SET status='نشط', client_class='فرد', credit_limit=50000, credit_days=30, is_test=1 WHERE code=?").run(code);   // ٢٦ ديسمبر: قاعدة «حد غير مسجل = الآجل ممنوع» (credit-gate.js:136) — التيست محتاج حد مسجّل عشان يقيس بوابة الأوراق مش الائتمان
   madeParties.push(code);
   return code;

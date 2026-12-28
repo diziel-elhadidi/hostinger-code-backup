@@ -37,7 +37,7 @@ function norm(raw) {
   if (MODES.includes(s)) return s;
   if (['true', 'on', 'yes', '1', 'منع'].indexOf(s) >= 0) return 'block';
   if (['false', 'no', '0', 'إيقاف'].indexOf(s) >= 0) return 'off';
-  if (s === 'تحذير') return 'warn';
+  { const _w = require('./gates').modeWord(v); if (_w) return _w; }   // GATES-KEYED-ON-FREE-TEXT: كلمات الوضع من دالة واحدة
   return '';
 }
 function mode(name) {

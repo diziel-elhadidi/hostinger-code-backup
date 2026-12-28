@@ -267,7 +267,7 @@ const projectScopeOf = (u) => {
   const p = rawPerms(u);
   if (p.member !== true) return null;
   try {
-    const rows = D.db.prepare("SELECT project FROM project_members WHERE username=? AND COALESCE(active,'نعم')<>'لا'").all(String(u.username || ''));
+    const rows = D.db.prepare('SELECT project FROM project_members WHERE username=? AND COALESCE(active,?)<>?').all(String(u.username || ''), STG.YES, 'لا');
     if (!rows.length) return null;
     const s = new Set(rows.map((r) => String(r.project || '')).filter(Boolean));
     return s.size ? s : null;
@@ -279,7 +279,7 @@ const inProj = (scope, code) => !scope || (!!code && scope.has(String(code)));
 // صف في project_members بـperms فاضية = كل اللي دوره يسمح بيه. مش عضو = مفيش تقييد.
 const memberPermsOf = (u, code) => {
   try {
-    const row = D.db.prepare("SELECT perms FROM project_members WHERE username=? AND project=? AND COALESCE(active,'نعم')<>'لا'").get(String(u.username || ''), String(code || ''));
+    const row = D.db.prepare('SELECT perms FROM project_members WHERE username=? AND project=? AND COALESCE(active,?)<>?').get(String(u.username || ''), String(code || ''), STG.YES, 'لا');
     if (!row) return null;
     const list = String(row.perms || '').split(',').map((x) => x.trim()).filter(Boolean);
     return list.length ? new Set(list) : null;
@@ -467,11 +467,11 @@ function saveClientPlace(code, p) {
 // WP-06 (2026-12-20): فريق المشروع — صفوف project_members على مشروع واحد (المفوَّض بيديرها)
 const projectTeam = (code, party) => {
   try {
-    let rows = D.db.prepare("SELECT id, project, username, member_name, role, perms, COALESCE(active,'نعم') AS active, created_at FROM project_members WHERE project=? ORDER BY id").all(String(code || ''));
+    let rows = D.db.prepare('SELECT id, project, username, member_name, role, perms, COALESCE(active,?) AS active, created_at FROM project_members WHERE project=? ORDER BY id').all(STG.YES, String(code || ''));
     if (party) { const ok = new Set(D.db.prepare('SELECT username FROM users WHERE party=?').all(String(party)).map((r) => r.username)); rows = rows.filter((r) => ok.has(r.username)); }   // العميل يشوف فريق مؤسسته بس
     return rows.map((r) => ({
       id: r.id, username: r.username, name: r.member_name || '', role: r.role || '',
-      perms: String(r.perms || '').split(',').map((s) => s.trim()).filter(Boolean), active: r.active !== 'لا', created_at: r.created_at || null }));
+      perms: String(r.perms || '').split(',').map((s) => s.trim()).filter(Boolean), active: !require('./statuskeys').isYes(r.active), created_at: r.created_at || null }));
   } catch (e) { return []; }
 };
 // حسابات فريق المؤسسة اللي ينفع تتسند على مشروع (الموظفين بس — صاحب الحساب شايف كل مشاريعه)
@@ -493,7 +493,7 @@ const bolOwned = (x, bolNo) => {   // بوليصة العميل نفسه بس �
 const bolTruckScope = (x) => {
   const pcode = String(x.p.code || '').trim(); const trucks = new Set(); const ops = new Set();
   if (x.kind === 'owner') { try { for (const t of require('./linking').ownerTruckSet(pcode)) trucks.add(String(t)); } catch (e) {} }
-  try { for (const r of D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status='نشط'").all(pcode)) if (r && r.truck) trucks.add(String(r.truck)); } catch (e) {}
+  try { for (const r of D.db.prepare('SELECT truck FROM truck_agent_links WHERE agent_party=? AND status=?').all(pcode, STG.PARTY_ACTIVE)) if (r && r.truck) trucks.add(String(r.truck)); } catch (e) {}
   try { for (const r of D.db.prepare('SELECT code FROM trucks WHERE supplier=?').all(pcode)) if (r && r.code) trucks.add(String(r.code)); } catch (e) {}
   try { for (const r of D.db.prepare('SELECT code,truck FROM operations').all()) if (trucks.has(String(r.truck || ''))) ops.add(String(r.code)); } catch (e) {}
   return ops;
@@ -524,14 +524,14 @@ const maskName = (v) => String(v || '').trim().split(/\s+/).map(w => (w.match(/[
 const contactOpen = (o) => !!o && OA.stateOf(o) === 'accepted';   // التواصل يفتح مع بداية الرحلة — نفس شرط opsaccept (موافقة المالك + قبول السواق)
 const waHref = (phone, text) => { const d = String(phone || '').replace(/[^0-9]/g, ''); return d ? 'https://wa.me/' + d + (text ? '?text=' + encodeURIComponent(text) : '') : null; };
 const loginBlockReason = (userRow) => {   // 2026-12-10: وقف الطرف/السائق = وقف الدخول (whitelist: «نشط» بس)
-  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party)); if (p && p.status !== 'نشط') return 'الحساب موقوف. وقف الحساب معناه وقف الدخول — كلّم الشركة.'; } } catch (e) {}
-  try { const d = D.db.prepare('SELECT status FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(userRow.id); if (d && d.status !== 'نشط') return 'حساب السائق موقوف — كلّم الشركة.'; } catch (e) {}
+  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party)); if (p && require('./statuskeys').isActive(p.status)) return 'الحساب موقوف. وقف الحساب معناه وقف الدخول — كلّم الشركة.'; } } catch (e) {}
+  try { const d = D.db.prepare('SELECT status FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(userRow.id); if (d && require('./statuskeys').isActive(d.status)) return 'حساب السائق موقوف — كلّم الشركة.'; } catch (e) {}
   return userRow.role === ROLE && rawPerms(userRow).pending === true ? 'الحساب ما زال ينتظر موافقة الشركة. سيُفعّل بمجرد المراجعة.' : null;
 };
 const teamPending = () => D.db.prepare('SELECT * FROM users WHERE role=? AND active=0 ORDER BY id').all(ROLE).filter(r => rawPerms(r).pending === true).map(r => { const pa = D.getRow('parties', r.party || ''); return { id: r.id, username: r.username, name: r.name, party: r.party, party_name: pa ? pa.name : '', by: rawPerms(r).by || '', at: r.created_at }; });
-const extStatus = (s) => s === 'مقفلة مالياً' ? 'تم التسليم' : s;    // الإقفال المالي شأن داخلي
+const extStatus = (s) => require('./statuskeys').keyOf(s) === 'closed' ? 'تم التسليم' : s;    // الإقفال المالي شأن داخلي
 const canMap = (kind, perms) => perms.map && kind !== 'broker';
-const kindOf = (p) => p.type.startsWith('عميل') ? 'client' : p.type === 'مورد' ? 'supplier' : p.type === 'مالك فرد' ? 'owner' : 'broker';
+const kindOf = (p) => p.type.startsWith('عميل') ? 'client' : p.type === STG.PARTY_SUPPLIER ? 'supplier' : p.type === STG.PARTY_OWNER_INDIV ? 'owner' : 'broker';
 // ---- ربط السائق بالشاحنة (p54h38): صاحب الشاحنة أو مدير الأسطول بيراجع طلب السائق ويوافق/يرفض ----
 const LK_MINE = (c, party, kind) => (t) => !!t && (kind === 'supplier' ? t.supplier === party.code : require('./linking').ownsTruck(t.code, party.code));
 const lkDriverUsers = (code) => D.db.prepare("SELECT id FROM users WHERE active=1 AND role='driver' AND party=?").all(String(code || '')).map(r => r.id);
@@ -597,7 +597,7 @@ function docsNeed(o, c) {
   const names = []; const add = (v) => { if (Array.isArray(v)) for (const x of v) { const n = String(x || '').trim(); if (n && !names.includes(n)) names.push(n); } };
   if (t) { add(map['*']); if (ttype && map[ttype]) add(map[ttype]); }   // وثائق المركبة بتتطلب بس لما تكون فيه عربية مسندة
   const pr = String(of_.permit_req || '').trim(); const permitWant = !!pr && !NO_PERMIT.includes(pr);
-  const wayWant = String(o.need_waybill || '').trim() === 'نعم';
+  const wayWant = require('./statuskeys').isYes(o.need_waybill);
   const doneSt = ['تم التسليم', 'مقفلة مالياً'].includes(String(o.status || ''));
   if (wayWant) add(['بوليصة شحن']); if (permitWant) add(['تصريح']); if (doneSt) add(['إثبات التسليم (POD)']);
   const dt = (v) => String(v || '').trim().slice(0, 10);
@@ -636,25 +636,43 @@ function labelEn(l) {
   m = t.match(/^عطلات \(بعملة مكان العطلة، (.+)\)$/); if (m) return 'Dwell (at stop currency, ' + m[1] + ')';
   return '';
 }
+// CUSTODY-PAYER (قرار محمد ٢٨ ديسمبر — رسالة 282502810): قيمة العهدة تظهر للعميل **بس** لما يكون هو اللي دافعها.
+//   الدافع مش عمود جديد — العهدة سجلات في جدول custody بـ side («العميل فقط» / «المورد فقط» / «العميل والمورد»)،
+//   و compute.js:282 بيجمع c_custody من كل السجلات اللي side <> 'المورد فقط' ⇒ c_custody > 0 = العميل دافع.
+//   الحجب هنا على السيرفر: لو العميل مش دافع، الرقم مش بيتبعت أصلاً (مش بيتخفي في الواجهة).
+//   المورد والمالك زي ما كانوا بالحرف (شرط perms.accounts) — القرار خاص بشاشة العميل.
+function custodyView(kind, perms, o) {
+  const cuAmt = +(((kind === 'supplier' ? o.s_custody : o.c_custody)) || 0);
+  if (kind === 'client') { const payer = cuAmt > 0 ? 'client' : null; return { payer, amount: payer === 'client' ? cuAmt : null }; }
+  return { payer: null, amount: (perms && perms.accounts && cuAmt > 0) ? cuAmt : null };
+}
 function shipment(c, o, kind, perms) {
   const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
-  const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, project: of_.project || null, from_place: o.from_place || '', from_place_name: placeNameOf(o.from_place), to_place: o.to_place || '', to_place_name: placeNameOf(o.to_place), from_name: placeNameOf(o.from_place), to_name: placeNameOf(o.to_place), cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, plate: o.plate, status: st, stage: clientIdx(stageNoOf(o)), stage_no: stageNoOf(o), stage_name: CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || null, stage_i18n: require('./i18n').statePair(CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || ''), status_i18n: require('./i18n').statePair(st), from_place_i18n: placeI18n(o.from_place), to_place_i18n: placeI18n(o.to_place), cancelled: o.status === STG.OP_CANCELED, delivery_date: o.delivery_date || null, on_time: o.on_time || null };
+  const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, project: of_.project || null, from_place: o.from_place || '', from_place_name: placeNameOf(o.from_place), to_place: o.to_place || '', to_place_name: placeNameOf(o.to_place), from_name: placeNameOf(o.from_place), to_name: placeNameOf(o.to_place), cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, status: st, stage: clientIdx(stageNoOf(o)), stage_no: stageNoOf(o), stage_name: CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || null, stage_i18n: require('./i18n').statePair(CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || ''), status_i18n: require('./i18n').statePair(st), from_place_i18n: placeI18n(o.from_place), to_place_i18n: placeI18n(o.to_place), cancelled: o.status === STG.OP_CANCELED, delivery_date: o.delivery_date || null, on_time: o.on_time || null };
   Object.assign(s, { pickup_from: of_.pickup_from || null, pickup_to: of_.pickup_to || null, client_ref: of_.client_ref || null, deliver_by: of_.deliver_by || null, notify_name: of_.notify_name || null, notify_phone: of_.notify_phone || null, receiver_name: of_.receiver_name || null, receiver_phone: of_.receiver_phone || null, receiver_note: of_.receiver_note || null, weight_kg: of_.weight_kg == null ? null : +of_.weight_kg, pieces: of_.pieces == null ? null : +of_.pieces, pallets: of_.pallets == null ? null : +of_.pallets, parcels: parseJson(of_.parcels), return_leg: parseJson(of_.return_leg) });   // 2026-12-14: المستلم والطرود والراجعة على النقلة
   Object.assign(s, cargoInfo({ cargo: o.cargo || of_.cargo || '', cargo_codes: of_.cargo_codes || o.cargo_codes || '', cargo_type_other: of_.cargo_type_other || '' }));   // نوع البضاعة للعميل/المورد
   // كود + اسم مستخدم للعميل قبل بدء الرحلة، والرقم بيتكشف بعد البدء بس
   s.driver_name = (d && d.name ? String(d.name).trim().split(/\s+/)[0] : '') || o.driver_name || ''; s.driver_code = (d && d.driver_code) || o.driver || ''; s.driver_username = (d && d.display_handle) || '';
-  if (kind === 'client') {   // UJ-CLIENT-10 (2026-12-22): الرقم كان بيتحسب في _ok وبعدين يتسجّل null دايمًا — يعني العميل ماكانش بيشوفه خالص
+  if (kind === 'client') {
     const _st = OA.stateOf(o);
     const _done = ['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(o.status || ''));
-    const _ok = !!(perms.driver_phone && _st === 'accepted' && !_done && d && d.phone);
-    s.driver_phone_available = !!_ok;
-    s.driver_phone = _ok ? String(d.phone) : null;   // بيتشال تلقائيًا لما النقلة تخلص أو تتلغي
+    // TRACK-CLIENT-HIDDEN-FIELDS (قرار محمد ٢٨ ديسمبر — رسالة 282149726): رقم السواق **مش** بيوصل للعميل
+    //   خالص، حتى لو الحساب عنده صلاحية driver_phone. التواصل بيتم من محادثة النقلة (مكتوبة/صوتية).
+    //   الرقم لسه بيظهر للسواق نفسه وللعمليات.
+    s.driver_phone_available = false;
+    delete s.driver_phone;   // TRACK-CLIENT-HIDDEN-FIELDS: الحقل نفسه مايتصدّرش للعميل (مش بس قيمته null)
     s.driver_contact_open = (_st === 'accepted' && !_done);
     s.driver_started = (_st === 'accepted');
     s.accept_state = _st;
   }
   if (kind !== 'client') { const _st = OA.stateOf(o); s.accept = { state: _st, label: OA.label(_st), can_act: _st === 'pending_owner' }; }   // المالك يرى ما ينتظر موافقته
   if (kind === 'supplier' || kind === 'owner') s.truck = o.truck;
+  // RADAR-PLATE-HIDDEN-UNTIL-AGREED (قرار محمد 282016341): لوحة العربية تظهر للعميل **بعد «تم الاتفاق» بس**.
+  // قبل كده الحقل مش موجود خالص (مش null) — والعميل بيشوف الحالة والمرحلة من غير هوية العربية.
+  if (kind === 'client') {
+    const _agreed = (() => { try { const of2 = o.offer ? c.maps.off.get(String(o.offer)) : null; return String((of2 && of2.status) || '') === STG.OFFER_AGREED; } catch (e) { return false; } })();
+    if (_agreed) { const t2 = o.truck ? c.maps.trk.get(String(o.truck)) : null; s.plate = (t2 && t2.head_plate) || null; }
+  }
   if (canMap(kind, perms) && ACTIVE.includes(o.status)) { const lv = TR.live(o.code, true); if (lv) s.live = lv; }   // موقع الشاحنة والرحلة جارية فقط
   if (perms.accounts && kind === 'client') Object.assign(s, { currency: o.c_cur, price: o.client_price ?? null, invoiced: o.cinv, paid: o.camt, remaining: o.crem, pay_status: o.cst }, o._kx ? { commission: { currency: o.k_cur, invoiced: o.kinv, paid: o.kamt, remaining: o.krem } } : {});
   if (perms.accounts && kind === 'supplier') Object.assign(s, { currency: o.s_cur, price: o.supplier_price ?? null, invoiced: o.sinv, paid: o.samt, remaining: o.srem, pay_status: o.sst, settle_status: o.settle_status });
@@ -666,8 +684,9 @@ function shipment(c, o, kind, perms) {
   try { s.entry_permit = require('./entrypermits').ofOp(o.code); } catch (e) { s.entry_permit = null; }   // تصريح الدخول على النقلة
   let cc = []; try { cc = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {}
   const cuAmt = +(((kind === 'supplier' ? o.s_custody : o.c_custody)) || 0);   // العهدة الفعلية على الرحلة: العلم لوحده كان بيقول «لا» وفي نفس الوقت فيه عهدة مخصومة من الحساب
-  Object.assign(s, { has_custody: (o.has_custody === 'نعم' || cuAmt > 0) ? 'نعم' : 'لا', custody_amount: perms.accounts && cuAmt > 0 ? cuAmt : null, custody_currency: kind === 'supplier' ? o.s_cur : o.c_cur, custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return require('./custodyflow').summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (o.need_waybill === 'نعم' ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null });
-  if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && o.status === 'جاري التنفيذ' && o.client_ok !== STG.CLIENT_APPROVED }); }
+  const _cv = custodyView(kind, perms, o);   // CUSTODY-PAYER: الدافع والقيمة من مصدر واحد
+  Object.assign(s, { has_custody: (require('./statuskeys').isYes(o.has_custody) || cuAmt > 0) ? 'نعم' : 'لا', custody_amount: _cv.amount, custody_payer: _cv.payer, custody_currency: kind === 'supplier' ? o.s_cur : o.c_cur, custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return require('./custodyflow').summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (require('./statuskeys').isYes(o.need_waybill) ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null });
+  if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok !== STG.CLIENT_APPROVED }); }
   return s;
 }
 // مراحل الرحلة بأوقاتها، من سجل التدقيق
@@ -696,8 +715,10 @@ function timeline(code) {
 const CANCEL_MIN = 10;
 function cancelInfo(f, c) {
   const no = { can_cancel: false, cancel_left: null };
-  if (!f || ['مرفوض', 'ملغي', 'تم الاتفاق'].includes(f.status)) return no;
-  if (c && c.R && Array.isArray(c.R.operations) && c.R.operations.some(o => o.offer === f.code && o.status !== STG.OP_CANCELED)) return no;
+  // GATES-195/188: مفيش مقارنة نص — مفتاح الحالة + المسند الواحد «فيه رحلة غير ملغاة».
+  const _G = require('./gates');
+  if (!f || ['cancelled', 'rejected', 'closed', 'approved'].indexOf(require('./statuskeys').resolveStatusKey(f.status).key) >= 0) return no;
+  if (c && c.R && Array.isArray(c.R.operations) && _G.hasNonCancelledTrip(c.R.operations.filter(o => o.offer === f.code))) return no;
   const t0 = Date.parse(f.created_at || ''); if (!(t0 > 0)) return no;
   const left = t0 + CANCEL_MIN * 60000 - Date.now(); if (!(left > 0)) return no;
   const s = Math.ceil(left / 1000); return { can_cancel: true, cancel_left: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
@@ -707,10 +728,16 @@ function cancelInfo(f, c) {
 const LATE_CANCEL_MSG = 'فترة الإلغاء الذاتي انتهت. أرسل لنا على واتساب وسنلغيه لك.';
 const AGREEMENT_CANCEL_MSG = 'هذا الطلب وصل إلى مرحلة الاتفاق، فلا يُلغى من التطبيق. سجلنا طلبك وأرسلناه للتشغيل، وسيتواصل معك بالمستحق قبل الإلغاء.';
 function cancelRule(o) {
-  const x = o || {}; const st = String(x.status || '');
-  if (['مرفوض', 'ملغي'].includes(st)) return { ok: false, code: 400, reason: 'closed', error: 'هذا الطلب مقفل بالفعل' };
-  if (st === 'تم الاتفاق' || (+x.accepted_quotes || 0) > 0) return { ok: false, code: 409, reason: 'agreement', cancel_requested: true, error: AGREEMENT_CANCEL_MSG };
-  if (x.has_open_trip) return { ok: false, code: 409, reason: 'trip_open', error: LATE_CANCEL_MSG };
+  const x = o || {};
+  // GATES-195: القرار كله في gates.clientCanCancel (مفتاح حالة + مسندات الرحلات)، ومفيش مقارنة نص هنا.
+  const _G = require('./gates');
+  const _trips = Array.isArray(x.trips) ? x.trips : (x.has_open_trip ? [{ status: 'في الطريق' }] : []);
+  const _d = _G.clientCanCancel({ status: x.status, accepted_quotes: x.accepted_quotes, agreed: x.agreed === true }, _trips);
+  if (!_d.ok) {
+    const _reason = _d.code === 'AGREEMENT_REVIEW' ? 'agreement' : _d.code === 'TRIP_STARTED' ? 'trip_open' : _d.code === 'TRIP_DELIVERED' ? 'delivered' : _d.code === 'ALREADY_CLOSED' ? 'closed' : 'unknown';
+    const _err = _d.code === 'TRIP_STARTED' || _d.code === 'TRIP_DELIVERED' ? LATE_CANCEL_MSG : _d.message_ar;
+    return { ok: false, code: _d.code === 'ALREADY_CLOSED' ? 400 : 409, reason: _reason, cancel_requested: _d.cancel_requested === true, error: _err, gate: _d.code };
+  }
   const t0 = Date.parse(x.created_at || ''); const left = t0 > 0 ? t0 + CANCEL_MIN * 60000 - (+x.now || Date.now()) : 0;
   if (!(left > 0)) return { ok: false, code: 409, reason: 'window', error: LATE_CANCEL_MSG };
   return { ok: true, left_ms: left, minutes_left: Math.round(left / 60000) };
@@ -730,6 +757,10 @@ function reqChildren(f, perms, c) {
   return list.sort((a, b) => String(a.start_date || '').localeCompare(String(b.start_date || '')) || (a.id - b.id)).map((o) => {
     const canc = o.status === STG.OP_CANCELED; const st = canc ? 'ملغاة' : extStatus(o.status); const sno = canc ? null : stageNoOf(o); const si = canc ? null : clientIdx(sno);
     const row = { code: o.code, status: st, status_code: canc ? 'CANCELLED' : statusCode(st), stage: si, stage_no: sno, stage_name: canc ? 'ملغاة' : (si != null && si >= 0 ? CLIENT_STAGE_LIST[si] : null), stage_i18n: require('./i18n').statePair(canc ? 'ملغاة' : (si != null && si >= 0 ? CLIENT_STAGE_LIST[si] : '')), cancelled: canc, date: o.start_date || null, delivery_date: o.delivery_date || null, plate: o.plate || '', quantity: o._qc != null ? o._qc : null, unit: (K.calcUnit ? K.calcUnit(o) : '') || 'طن' };
+    // CLIENT-TRIP-ODOMETER (بند العميل): العدّاد = المسافة المقطوعة فعلاً من نقاط التتبع —
+    // **مش مسافة التسعير**. مسافة التسعير مجمّدة على قيمتها وقت الاتفاق، والاسم هنا بيقول كده.
+    row.traveled_km = (() => { try { const _m = require('./track').odometerOf(o.code); return _m && _m.done_km != null ? _m.done_km : null; } catch (e) { return null; } })();
+    row.traveled_label = 'مسافة مقطوعة فعلاً (العدّاد) — مش مسافة التسعير';
     const inv = invBy.get(o.code) || null;
     if (inv) row.invoice = Object.assign({ no: inv.invoice_no || null, date: inv.issue_date || null, status: inv.status || '' }, seeMoney ? { total: inv.total == null ? null : inv.total } : {});
     if (seeMoney) { const _pr = canc ? null : ((o.client_price != null && o.client_price !== 0) ? o.client_price : ((o.cinv != null && o.cinv !== 0) ? o.cinv : null)); row.price = _pr; }   // النقلة الملغاة ليس لها سعر مستحق // سعر النقلة للعميل — null إن لم يُسجل بعد (وليس صفرًا مضللًا)
@@ -785,7 +816,7 @@ function isPriced(f) {
   if (Number(f.price || 0) > 0) return true;
   if (Number(f.counter_price || 0) > 0) return true;
   if (['accepted', 'counter'].includes(String(f.pricing_state || '').trim().toLowerCase())) return true;
-  if (String(f.status || '').trim() === 'تم الاتفاق') return true;
+  if (String(f.status || '').trim() === STG.OFFER_AGREED) return true;
   try {
     const q = D.db.prepare("SELECT count(*) c FROM supplier_quotes WHERE offer=? AND price IS NOT NULL AND price > 0 AND status NOT IN ('ملغى','اعتذر','غير مختار')").get(f.code);
     if (q && q.c > 0) return true;
@@ -794,7 +825,7 @@ function isPriced(f) {
 }
 function requestView(f, perms, c, owner) {
   const st = f.status === STG.OFFER_DRAFT ? STG.OFFER_DRAFT : f.approval === AP.PENDING ? 'بانتظار موافقة الشركة' : f.approval === AP.NO ? 'مرفوض' : (REQ_STATE[f.status] || f.status);   // 2026-12-06: المسودة حالتها مسودة وليست بانتظار الموافقة
-  const r = Object.assign({ code: f.code, status: f.status, date: f.date, from_place: f.from_place || '', from_place_name: placeNameOf(f.from_place), to_place: f.to_place || '', to_place_name: placeNameOf(f.to_place), from_name: placeNameOf(f.from_place), to_name: placeNameOf(f.to_place), from_place_i18n: placeI18n(f.from_place), to_place_i18n: placeI18n(f.to_place), cargo: f.cargo || '', trip_type: f.trip_type || '', truck_type: f.truck_type || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, pickup_mode: f.pickup_mode || 'حجز الآن', pickup_at: f.pickup_at || null, max_load: f.max_load ?? null, project: f.project || null, calc: f.calc || null, country: f.country || null, customs_port: f.customs_port || null, from_lat: f.from_lat ?? null, from_lng: f.from_lng ?? null, to_lat: f.to_lat ?? null, to_lng: f.to_lng ?? null, from_desc: f.from_desc || null, to_desc: f.to_desc || null, distance_km: f.distance_km ?? null, distance_kind: f.distance_kind || null, truck_desc: f.truck_desc || null, cargo_codes: f.cargo_codes || null, trip_days: f.trip_days ?? null, det_on: f.det_on || null, det_rate: f.det_rate == null ? null : +f.det_rate, det_free_load: f.det_free_load == null ? null : +f.det_free_load, det_free_unload: f.det_free_unload == null ? null : +f.det_free_unload, det_bearer: f.det_bearer || null, special_terms: f.special_terms || null, installment_count: f.installment_count == null ? null : +f.installment_count, pricing_state: f.pricing_state || null, counter_price: f.counter_price ?? null, price_hint: f.price_hint ?? null, safety_tools: f.safety_tools, cargo_safety: f.cargo_safety || null || null, permit: f.permit_req ? { req: f.permit_req, type: f.permit_type || null, no: f.permit_no || null, exp: f.permit_exp || null, cargo_auth: f.permit_cargo_auth || null } : null, state: st, state_i18n: require('./i18n').statePair(st), note: f.approval === AP.NO ? (f.approval_note || '') : (['مرفوض', 'ملغي'].includes(f.status) ? f.reason || '' : ''), trips: f.ops_count || 0, currency: K.curOf(f.currency), approval: f.approval || null, approved_at: f.approval_at || null,
+  const r = Object.assign({ code: f.code, parent_offer: f.parent_offer || null, is_addon: !!f.parent_offer, status: f.status, date: f.date, from_place: f.from_place || '', from_place_name: placeNameOf(f.from_place), to_place: f.to_place || '', to_place_name: placeNameOf(f.to_place), from_name: placeNameOf(f.from_place), to_name: placeNameOf(f.to_place), from_place_i18n: placeI18n(f.from_place), to_place_i18n: placeI18n(f.to_place), cargo: f.cargo || '', trip_type: f.trip_type || '', truck_type: f.truck_type || '', tons: f.tons ?? null, trucks_needed: f.trucks_needed ?? null, pickup_mode: f.pickup_mode || 'حجز الآن', pickup_at: f.pickup_at || null, max_load: f.max_load ?? null, project: f.project || null, calc: f.calc || null, country: f.country || null, customs_port: f.customs_port || null, from_lat: f.from_lat ?? null, from_lng: f.from_lng ?? null, to_lat: f.to_lat ?? null, to_lng: f.to_lng ?? null, from_desc: f.from_desc || null, to_desc: f.to_desc || null, distance_km: f.distance_km ?? null, distance_kind: f.distance_kind || null, truck_desc: f.truck_desc || null, cargo_codes: f.cargo_codes || null, trip_days: f.trip_days ?? null, det_on: f.det_on || null, det_rate: f.det_rate == null ? null : +f.det_rate, det_free_load: f.det_free_load == null ? null : +f.det_free_load, det_free_unload: f.det_free_unload == null ? null : +f.det_free_unload, det_bearer: f.det_bearer || null, special_terms: f.special_terms || null, installment_count: f.installment_count == null ? null : +f.installment_count, pricing_state: f.pricing_state || null, counter_price: f.counter_price ?? null, price_hint: f.price_hint ?? null, safety_tools: f.safety_tools, cargo_safety: f.cargo_safety || null || null, permit: f.permit_req ? { req: f.permit_req, type: f.permit_type || null, no: f.permit_no || null, exp: f.permit_exp || null, cargo_auth: f.permit_cargo_auth || null } : null, state: st, state_i18n: require('./i18n').statePair(st), note: f.approval === AP.NO ? (f.approval_note || '') : (['مرفوض', 'ملغي'].includes(f.status) ? f.reason || '' : ''), trips: f.ops_count || 0, currency: K.curOf(f.currency), approval: f.approval || null, approved_at: f.approval_at || null,
     receiver_name: f.receiver_name || null, receiver_phone: f.receiver_phone || null, receiver_note: f.receiver_note || null,
     pickup_from: f.pickup_from || null, pickup_to: f.pickup_to || null, client_ref: f.client_ref || null, deliver_by: f.deliver_by || null, notify_name: f.notify_name || null, notify_phone: f.notify_phone || null,
     weight_kg: f.weight_kg == null ? null : +f.weight_kg, pieces: f.pieces == null ? null : +f.pieces, pallets: f.pallets == null ? null : +f.pallets,
@@ -810,7 +841,7 @@ function requestView(f, perms, c, owner) {
   if (f.calc_terms) r.calc = { terms: f.calc_terms, label: f.calc_terms, unit: K.calcUnit(f), unit_price: 'price' in r && K.calcBasis(f) ? f.unit_price ?? null : null };   // طريقة الحساب: البند للكل، وسعر الوحدة لمن يرى السعر   // بند العطلات: الشرط للكل، وسعر اليوم لمن يرى السعر
   // الطلب منشور للموردين: العميل يشوف العروض بسعر العميل ويختار
   // state-agreed (2026-12-10): override السوق يعمل على الطلبات التي ما زالت تُسعّر — وطلب «تم الاتفاق» تبقى حالته الحقيقية كما هي
-  if (c && perms.offers && ![STG.OFFER_REJECTED, STG.OFFER_CANCELED].includes(f.status)) { const m = require('./quotes').forClient(c, f, D.now()); if (m) { r.market = m; if (m.chosen > 0 && f.status !== 'تم الاتفاق') r.state = m.left > 0 ? 'اتفق جزئيًا — ناقص ' + m.left + ' شاحنة' : 'محجوز'; else if (m.left > 0 && f.status !== 'تم الاتفاق' && f.approval !== AP.PENDING && f.approval !== AP.NO) r.state = m.offers.some(o => o.can_choose) ? 'اختار من العروض' : 'بنجمع لك عروض'; } }   // عرض حُجز = الحالة «محجوز» وليس «مستني عروض»
+  if (c && perms.offers && ![STG.OFFER_REJECTED, STG.OFFER_CANCELED].includes(f.status)) { const m = require('./quotes').forClient(c, f, D.now()); if (m) { r.market = m; if (m.chosen > 0 && require('./statuskeys').isApproved(f.status)) r.state = m.left > 0 ? 'اتفق جزئيًا — ناقص ' + m.left + ' شاحنة' : 'محجوز'; else if (m.left > 0 && require('./statuskeys').isApproved(f.status) && f.approval !== AP.PENDING && f.approval !== AP.NO) r.state = m.offers.some(o => o.can_choose) ? 'اختار من العروض' : 'بنجمع لك عروض'; } }   // عرض حُجز = الحالة «محجوز» وليس «مستني عروض»
   { const _ops = (c.R.operations || []).filter((o) => String(o.offer || '').toUpperCase() === String(f.code || '').toUpperCase()); r.trips = _ops.filter((o) => o.status !== STG.OP_CANCELED).length; r.trips_total = _ops.length; }   // 2026-12-14 (أمر المالك): trips = النقلات الحية بس، والملغاة بتظهر في children بحالة «ملغاة»
   r.children = reqChildren(f, perms, c);   // أبناء الطلب: كل نقلة بسطورها (كود/حالة/مرحلة/كمية/سعر/فاتورة)
   Object.assign(r, cancelInfo(f, c));   // بند ٥: هل الطلب ما زال في فترة السماح؟
@@ -821,7 +852,7 @@ function agentTermsOf(partyCode) {
   try {
     const code = String(partyCode || '');
     if (!code) return null;
-    const a = D.db.prepare("SELECT code,name,status,reg_fee,trip_pct FROM agents WHERE own_party=? OR code=? ORDER BY (status='نشط') DESC, id LIMIT 1").get(code, code);
+    const a = D.db.prepare('SELECT code,name,status,reg_fee,trip_pct FROM agents WHERE own_party=? OR code=? ORDER BY (status=?) DESC, id LIMIT 1').get(code, code, STG.PARTY_ACTIVE);
     if (!a) return null;
     return { kind: 'agent', role: 'agent', agent: a.code, name: a.name || a.code, trip_pct: +a.trip_pct || 0, reg_fee: +a.reg_fee || 0, pay_basis: 'per_trip', credit: false, trusted_required: false, note: 'الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.' };
   } catch (e) { return null; }
@@ -836,11 +867,11 @@ function home(u) {
   const x = context(u); if (!x) return null; const { c, p, kind, perms } = x; const S = c.S; const _scope = projectScopeOf(u); const ops = scopeOps(c, u, mineOps(c, p.code, kind)); const month = c.today.slice(0, 7); const mineTruck = require('./linking').ownerTruckSet(p.code);
   const _RV = (() => { try { return require('./partyroles').view(u); } catch (e) { return { active_party: p.code, roles: [] }; } })();
   const out = { party: { code: p.code, name: p.name, name_en: (p.name_en || p.name || ''), type: p.type }, kind, party_role: x.role, role_label: (() => { try { return require('./partyroles').ROLE_LABELS[x.role] || null; } catch (e) { return null; } })(), active_party: _RV.active_party, roles: _RV.roles, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
-    summary: { total: ops.length, need_ok: kind === 'client' && perms.approve_truck ? ops.filter(o => o.status === 'جاري التنفيذ' && o.client_ok && o.client_ok !== STG.CLIENT_APPROVED).length : 0, active: ops.filter(o => ACTIVE.includes(o.status)).length, delivered_month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length, weight_alerts: ops.filter(o => o.weight_diff != null && o.weight_diff > 0).length },
+    summary: { total: ops.length, need_ok: kind === 'client' && perms.approve_truck ? ops.filter(o => require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok && o.client_ok !== STG.CLIENT_APPROVED).length : 0, active: ops.filter(o => ACTIVE.includes(o.status)).length, delivered_month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length, weight_alerts: ops.filter(o => o.weight_diff != null && o.weight_diff > 0).length },
     shipments: ops.slice(0, 150).map(o => { const s = shipment(c, o, kind, perms); if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } } return s; }) };   // 2026-12-08: خط سير كل عربية على خريطة العميل
   // 2026-12-15 (قرار محمد): إعدادات البيانة تبان في البوابة — التطبيق يعرضها من غير ما يكتبها بإيده
   out.dwell = { free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)) };
-  if (kind === 'owner') { try { out.agents = D.db.prepare("SELECT code,name,name_ar,status,area,track FROM agents WHERE status='نشط' ORDER BY code").all().map((a) => ({ code: a.code, name: a.name_ar || a.name || a.code, status: a.status, area: a.area || '', track: a.track || '' })); } catch (e) { out.agents = []; } }
+  if (kind === 'owner') { try { out.agents = D.db.prepare('SELECT code,name,name_ar,status,area,track FROM agents WHERE status=? ORDER BY code').all(STG.PARTY_ACTIVE).all().map((a) => ({ code: a.code, name: a.name_ar || a.name || a.code, status: a.status, area: a.area || '', track: a.track || '' })); } catch (e) { out.agents = []; } }
   if (perms.accounts) out.account = { currency: K.BASE, fx: (p._fx || []).map(x => ({ cur: x.cur, invoiced: x.invoiced, paid: x.paid, balance: x.balance, overdue: x.overdue, pending: x.pending ?? null })), invoiced: p.invoiced, paid: p.paid, balance: p.balance, overdue: p.overdue, pending: p.pending ?? null, direction: kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), credit_days: p.credit_days ?? null };
   if (kind === 'owner' && perms.accounts) {
     try {
@@ -875,7 +906,7 @@ function home(u) {
   if (kind === 'supplier' || kind === 'owner') { try { out.fuel = FUEL.home(c, p, kind, perms); } catch (e) { console.error('fuel home:', e && e.message); } }
   if (kind === 'supplier' || kind === 'owner') {
     const invRows = D.db.prepare('SELECT di.*, d.name AS driver_name, d.phone AS driver_phone FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.party=? ORDER BY di.id DESC LIMIT 50').all(p.code);
-    const linked = new Set([...(c.maps.supDrivers.get(p.code) || []), ...invRows.filter(i => i.status === 'مقبول').map(i => i.driver)]);
+    const linked = new Set([...(c.maps.supDrivers.get(p.code) || []), ...invRows.filter(i => i.status === require('./terms').T.QUOTE_ACCEPTED).map(i => i.driver)]);
     out.drivers = c.R.drivers.filter(d => linked.has(d.code)).map(d => {
       const lk = D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status='active'").get(d.code) || null;
       const tk = lk ? c.maps.trk.get(lk.truck) : null;
@@ -905,7 +936,7 @@ function home(u) {
       };
     } catch (e) { out.renewals = { trucks: [], counts: { trucks: 0, expiring: 0 }, note: '' }; }
   }
-  if (kind === 'supplier' && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === 'بانتظار الرد' && q.open).length; }
+  if (kind === 'supplier' && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === require('./terms').T.PENDING_REPLY && q.open).length; }
   // CLIENT-TRUCK-TYPES-SERVER-GUARD (أمر main 2026-12-22): التنقية في المصدر — الويب والتطبيق بياخدو القايمة من هنا
   const _CTT = require('./clienttrucktypes');
   const _clientTT = _CTT.clientTruckTypes((S.lists && S.lists.truck_types) || []);
@@ -918,7 +949,7 @@ function home(u) {
   if (x.role === 'agent') {   // WP-01: الوكيل يشوف طلباته هو (اللي عملها بشخصية العميل) وشروطه
     out.terms = agentTermsOf(p.code);
     out.requests = c.R.offers.filter(f => f.client === p.code && inProj(_scope, f.project) && hasMemberPerm(u, f.project, 'requests') && (!K.TEST_FLAG(f) || (D.isTestEnv() && K.TEST_FLAG(p)))).sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id).slice(0, 60).map(f => requestView(f, perms, c, p.code));
-    out.summary.requests_active = (out.requests || []).filter(r => !['مرفوض', 'ملغي'].includes(r.state)).length;
+    out.summary.requests_active = (out.requests || []).filter(r => !r.is_addon && !['مرفوض', 'ملغي'].includes(r.state)).length;   // بند ٢٦٦٥: الإضافة مش طلب جديد
   }
   out.reports = D.db.prepare('SELECT code, date, type, status, operation, op_stage, details, resolution FROM incidents WHERE party=? ORDER BY id DESC LIMIT 20').all(p.code).map(r => ({ code: r.code, date: r.date, type: r.type, status: r.status, shipment: r.operation || null, stage: r.op_stage || null, details: r.details || '', resolution: ['تم الحل', 'مغلق بدون حل'].includes(r.status) ? r.resolution || '' : '' }));
   { const _codes = out.reports.map((r) => r.code).filter(Boolean); const _ph = {};   // complaint-photos: بلاغات الطرف فقط (أقصاها ٢٠) — لا تحميل لصور عملاء آخرين
@@ -958,7 +989,7 @@ function oneShipment(u, code) {
   //   قبل كده كان بيشوف «تم التسليم» وبس، والراوت (settle-ok) موجود من غير واجهة بتناديه.
   if (x.kind === 'client') {
     const _dec = String(o.settle_client_ok || '');
-    const _need = String(o.status || '') === 'تم التسليم' && !o._settled && _dec !== STG.CLIENT_APPROVED && !!x.perms.accounts;
+    const _need = require('./statuskeys').keyOf(o.status) === 'delivered' && !o._settled && _dec !== STG.CLIENT_APPROVED && !!x.perms.accounts;
     const _agreed = (o.client_price != null ? +o.client_price : (o.price != null ? +o.price : null));
     const _final = (o.cinv != null ? +o.cinv : null);
     const _delta = (_agreed != null && _final != null) ? K.round2(_final - _agreed) : null;
@@ -1064,7 +1095,7 @@ function geoAlert(code, plate, why, ll) {
   try { console.warn('[geo-guard] ' + code + ' | ' + (plate || '') + ' | ' + why + ' | ' + (+ll[0]).toFixed(5) + ',' + (+ll[1]).toFixed(5)); } catch (e) {}
   try { if (typeof D.audit === 'function') D.audit('system', 'geo_pos_alert', 'operations', code, { why: why, lat: +ll[0], lng: +ll[1], plate: plate || null }); } catch (e) {}
   try { const NT = require('./notify');
-        if (out.status === 'ناقص بيانات') {   // مهمة لمسؤول التشغيل يكمّل البيانات قبل ما الرحلة تتسند لسواق
+        if (out.status === require('./terms').T.OP_INCOMPLETE) {   // مهمة لمسؤول التشغيل يكمّل البيانات قبل ما الرحلة تتسند لسواق
           try { const asg = NT.opsEmployee(); if (asg) D.insert('tasks', { title: ('ناقص بيانات — ' + code + ' ' + (out.from_place || '') + ' ← ' + (out.to_place || '')).slice(0, 200), assignee: asg, status: 'جديدة', priority: 'عالية', kind: 'مخرج', scope: 'شغل', related: code, party: party.code, link_state: 'مرتبط تلقائي', details: ('الطلب ناقص: ' + out.missing_data + '. المطلوب: تكميل البيانات قبل ما الرحلة تتسند لسواق.').slice(0, 600), requested_by: u.username, needs_approval: 'لا' }, u.username); } catch (e) { console.error('missing task', e.message); }
         } _notifyTyped(NT.staff(['operations', 'admin', 'executive']), { title: 'تنبيه موقع عربية', body: (plate || code) + ': ' + why, url: '/staff/#/operations/' + code, tag: 'geo-' + code }, 'trip'); } catch (e) {}
 }
@@ -1080,7 +1111,9 @@ function orderView(u, code) {
   const ops = mineOps(c, p.code, kind).filter(o => o.offer === code);
   const trucks = ops.map(o => {
     const s = shipment(c, o, kind, perms);
-    const t = { code: o.code, plate: o.plate || null, truck: o.truck || null, driver_name: o.driver_name || '', status: o.status, stage: s.stage, cancelled: !!s.cancelled, client_ok: s.client_ok || null, can_decide: !!s.can_decide, live: s.live || null, path: (function () { try { return require('./track').pathOf(o.code); } catch (e) { return []; } })() };
+    const t = { code: o.code, truck: o.truck || null, driver_name: o.driver_name || '', status: o.status, stage: s.stage, cancelled: !!s.cancelled, client_ok: s.client_ok || null, can_decide: !!s.can_decide, live: s.live || null, path: (function () { try { return require('./track').pathOf(o.code); } catch (e) { return []; } })() };
+    // RADAR-PLATE-HIDDEN-UNTIL-AGREED (قرار محمد 282016341): خريطة الطلب للعميل كمان — اللوحة بعد «تم الاتفاق» بس.
+    if (String((f && f.status) || '') === STG.OFFER_AGREED) t.plate = o.plate || null;
     if (t.live) {
       let trail = [];
       try { trail = D.db.prepare('SELECT lat,lng FROM track_points WHERE operation=? AND ts>=? ORDER BY ts, id').all(o.code, Date.now() - 10 * 60000).map(r => [r.lat, r.lng]); } catch (e) { trail = []; }
@@ -1185,6 +1218,12 @@ function loadGuard(truckType, cargoTon, b, u, bad) {
 
 // إسناد/تغيير العربية والسواق على نقلة — نفس المنطق لبوابة المالك وللوكيل المدير (قرار محمد 2026-12-15)
 function assignOp(xa, u, o, ba) {
+  // 2653: بعد الإسناد، العميل بيوصله إشعار إن عربية مستنية موافقته (يفتح صفحة النقلة)
+  const _assignOut = _assignOp(xa, u, o, ba);
+  try { if (o && o.client) require('./notifbell').truckApprovalNeeded({ code: o.code, client: o.client }); } catch (e) {}
+  return _assignOut;
+}
+function _assignOp(xa, u, o, ba) {
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const forbid = (m) => Object.assign(new Error(m), { status: 403 });
   const nf = (m) => Object.assign(new Error(m), { status: 404 });
@@ -1223,6 +1262,7 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] === 'portal' && await require('./dwell').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: العطلة — تأكيد العميل وقراءة الحالة
   if (p[0] === 'portal' && await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
+  if (p[0] === 'portal' && await require('./tripagree').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // ٢٠٢٨-١٢-٢٨: بطاقة اتفاق النقلة — العميل يشوف سطور الفاتورة ويأكد بالبصمة
 
   // 2026-12-24 (docs-1219): قراءة وتوقيع إقرار الحد الائتماني
   if (p[0] === 'portal' && p[1] === 'credit-ack' && !p[2]) {
@@ -1278,7 +1318,8 @@ async function route(ctx) {
       const code = String(p[2]).trim().toUpperCase();
       const o = mineOps(xc.c, xc.p.code, xc.kind).find(r => r.code === code);
       if (!o) throw nf('الرحلة مش على حسابك');
-      if (['ملغاة'].includes(String(o.status || ''))) throw bad('الرحلة ملغاة — مفيش إقرار عليها');
+      // GATES-198: البوابة دالة نقية — ممنوع إقرار على ملغية/باطلة، والحالة غير المعروفة ممنوعة.
+      { const _AK = require('./gates').canAcknowledgeCustody(o); if (!_AK.ok) { const _e = bad(_AK.message_ar); _e.code = _AK.code; throw _e; } }
       const bc = (await readBody(req, 4000)) || {};
       try {
         const ack = require('./custodyflow').recordClientAck(code, { mode: 'electronic', signer_kind: bc.signer_kind === 'delegate' ? 'delegate' : 'client', signer_name: bc.signer_name || xc.p.name || u.name, signer_role: bc.signer_role || null, note: bc.note || null, by_user: u.username, ip: require('./netip').clientIp(req) });
@@ -1596,7 +1637,9 @@ async function route(ctx) {
     if (method === 'POST' || (method === 'PUT' && ((p[1] === 'team' && p[2]) || (p[1] === 'requests' && p[2] && !p[3])))) {
       const x = context(u); if (!x) throw noParty(); const { c, p: party, kind } = x;
       // CLIENT-DOCS-GATE: أوراق العميل إجبارية قبل أي طلب نقل من الشاشة (ويب) — نفس بوابة reqquote
-      if (method === 'POST' && kind === 'client' && ((p[1] === 'requests' && !p[3]) || (p[1] === 'contracts' && (!p[2] || p[3] === 'order')))) {
+      if (method === 'POST' && kind === 'client' && ((p[1] === 'requests' && !p[2] && !p[3]) || (p[1] === 'contracts' && (!p[2] || p[3] === 'order')))) {   // PORTAL-DRAFT-ROUTE-ALWAYS-400 (٢٨ ديسمبر): المسودة (p[2]='draft') مش طلب — البوابة على الإرسال بس
+        // 2653: لو الناقص مستندات، العميل بيوصله إشعار في الجرس بنوعه ورابط صفحة المستندات
+        { try { const _dq = require('./reqquote').clientDocs(party.code); if (_dq && _dq.ok === false && _dq.missing && _dq.missing.length) require('./notifbell').docMissing(party.code, _dq.missing); } catch (e) {} }
         require('./reqquote').assertClientDocs(x, bad);
       } const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
       const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
@@ -1619,8 +1662,8 @@ async function route(ctx) {
       }
       if (p[1] === 'requests' && !p[3] && b && typeof b === 'object') {   // d43-values — UJ-BID-01: الفاليديتور لمسار الطلب نفسه بس، مش لمسارات فرعية زي requests/<code>/offers/<id>: قيم موحّدة + رفض المفاتيح الغريبة على مسار الطلبات
         const _up = String(b.unload_papers == null ? '' : b.unload_papers).trim();
-        if (_up === 'نعم') b.unload_papers = PD.VALUES[0];
-        else if (_up === 'لا') b.unload_papers = PD.VALUES[1];
+        if (require('./statuskeys').isYes(_up)) b.unload_papers = PD.VALUES[0];
+        else if (require('./statuskeys').isYes(_up)) b.unload_papers = PD.VALUES[1];
         else if (_up) { const _c = PD.canon(_up); if (!_c) throw bad('البوليصة: القيم المقبولة ' + PD.VALUES.join(' · ') + ' — و«نعم» تتحول لورقية من العميل، و«لا» لتسليم واتساب.'); b.unload_papers = _c; }
         const _cl = String(b.calc == null ? '' : b.calc).trim();
         if (_cl && !M.CALCS.includes(_cl)) throw bad('وحدة الحساب (calc): القيم المقبولة ' + M.CALCS.join(' · '));   // d43-values
@@ -1745,7 +1788,7 @@ async function route(ctx) {
         const role = ROLES_OK.includes(b.role) ? b.role : ROLES_OK[0];
         const perms = (Array.isArray(b.perms) ? b.perms : String(b.perms || '').split(',')).map((s) => String(s).trim()).filter((k) => PERMS_OK.includes(k));
         const ex = D.db.prepare('SELECT id FROM project_members WHERE project=? AND username=?').get(row.code, un);
-        if (ex) D.db.prepare("UPDATE project_members SET role=?, perms=?, member_name=?, active='نعم', updated_at=? WHERE id=?").run(role, perms.join(','), t.name || un, D.now(), ex.id);
+        if (ex) D.db.prepare('UPDATE project_members SET role=?, perms=?, member_name=?, active=?, updated_at=? WHERE id=?').run(role, perms.join(','), t.name || un, STG.YES, D.now(), ex.id);
         else D.db.prepare('INSERT INTO project_members(project,username,member_name,role,perms,active,created_at,created_by,added_by) VALUES(?,?,?,?,?,?,?,?,?)')
           .run(row.code, un, t.name || un, role, perms.join(','), 'نعم', D.now(), u.username, u.username);
         D.audit(u.username, 'project_member_set', 'projects', row.code, { username: un, role, perms }); D.bump();
@@ -2051,11 +2094,11 @@ async function route(ctx) {
           b.cargo_safety = String(b.cargo_safety || '').trim().slice(0, 300) || null;
         }
         {   // 2026-12-06 (قرار محمد — تليجرام 67137085): ميعاد التحميل + أقصى حمولة لكل شاحنة + وحدة الحساب
-          const mode = (b.pickup_mode === 'scheduled' || b.pickup_mode === 'حجز ميعاد') ? 'scheduled' : 'now';
+          const mode = (b.pickup_mode === 'scheduled' || b.pickup_mode === require('./terms').T.PICKUP_SCHEDULED) ? 'scheduled' : 'now';
           if (mode === 'scheduled') {
             const d = String(b.pickup_date || '').trim(), t = String(b.pickup_time || '').trim();
             if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !/^\d{2}:\d{2}$/.test(t)) throw bad('اختار تاريخ ووقت التحميل — إجباريين في «ميعاد محدد».');
-            b.pickup_at = d + 'T' + t + ':00'; b.pickup_mode = 'حجز ميعاد';
+            b.pickup_at = d + 'T' + t + ':00'; b.pickup_mode = require('./terms').T.PICKUP_SCHEDULED;
             { const cairoToday = require('./dzday').today(); if (d < cairoToday) throw bad('ميعاد التحميل في الماضي — اختر تاريخ اليوم أو ما بعده.'); }   // 2026-12-08 (عيب D-I): ميعاد في الماضي كان بيتقبل ويتحفظ
           } else { b.pickup_mode = 'حجز الآن'; b.pickup_at = D.now(); }
           // 2026-12-14 (قرار محمد): نافذة تحميل بالساعة + مرجع العميل + آخر ميعاد تسليم + مُخطر إضافي
@@ -2088,7 +2131,7 @@ async function route(ctx) {
         if (!draftRow && waiting('offers', r => r.client === party.code && r.status !== STG.OFFER_DRAFT && !K.TEST_FLAG(r)) >= 20) throw bad('لديك طلبات كثيرة ما زالت قيد المراجعة. انتظر الرد عليها أولًا.');
         {   // p54h30 (PH-19-F22): منع طلب متطابق ما زال تحت المراجعة من العميل نفسه
           const nz = (v) => String(v == null ? '' : v).trim().toLowerCase(), same = ['from_place', 'to_place', 'cargo', 'tons', 'trucks_needed'];
-          const dup = D.db.prepare("SELECT * FROM offers WHERE 1=1" + D.noTest('offers') + " AND client=? AND status='جديد'").all(party.code).find((r) => same.every((k) => nz(r[k]) === nz(b[k])));
+          const dup = D.db.prepare("SELECT * FROM offers WHERE 1=1" + D.noTest('offers') + " AND client=? AND status=?").all(party.code, STG.OFFER_NEW).find((r) => same.every((k) => nz(r[k]) === nz(b[k])));
           if (dup) throw require('./msgs').err('ORDER_ALREADY_SUBMITTED', { code: dup.code }, bad);
         }
         { const pmList = payMethodsFor(u); if (b.pay_method && !pmList.includes(String(b.pay_method)) && !payMethodOk(String(b.pay_method))) { b._pay_method_raw = String(b.pay_method); delete b.pay_method; } else if (!b.pay_method) { try { const up0 = u.prefs ? JSON.parse(u.prefs) : {}; if (up0 && pmList.includes(up0.pay_method)) b.pay_method = up0.pay_method; } catch (e) {} } }   // 2026-12-06: طريقة الدفع من الحساب/الطلب
@@ -2096,7 +2139,7 @@ async function route(ctx) {
         if (b.det_on != null) { const _d = String(b.det_on).trim(); const _no = ['', 'لا', 'لا توجد', '0', 'false', 'off'], _yes = ['نعم', '1', 'true', 'on']; if (_no.includes(_d)) delete b.det_on; else if (_yes.includes(_d)) b.det_on = 'التحميل والتعتيق'; else if (!['التحميل والتعتيق', 'التحميل فقط', 'التعتيق فقط'].includes(_d)) throw bad('العطلة تتحسب في: التحميل والتعتيق / التحميل فقط / التعتيق فقط.'); else b.det_on = _d; }
         if (b.det_bearer != null) { const _bb = ({ client: 'العميل', company: 'الشركة', 'العميل': 'العميل', 'الشركة': 'الشركة' })[String(b.det_bearer).trim()]; if (!_bb) delete b.det_bearer; else b.det_bearer = _bb; }
         for (const _k of ['det_rate', 'det_free_load', 'det_free_unload']) { if (b[_k] == null || b[_k] === '') continue; const _n = Number(b[_k]); if (!Number.isFinite(_n) || _n < 0) delete b[_k]; else b[_k] = _n; }
-        if (b.permit_req === 'مطلوب' && !(String(b.permit_type || '').trim() && String(b.permit_no || '').trim() && String(b.permit_exp || '').trim())) throw bad('التصريح مطلوب: اكتب نوع التصريح ورقمه وتاريخ صلاحيته.');
+        if (b.permit_req === require('./terms').T.REQUESTED && !(String(b.permit_type || '').trim() && String(b.permit_no || '').trim() && String(b.permit_exp || '').trim())) throw bad('التصريح مطلوب: اكتب نوع التصريح ورقمه وتاريخ صلاحيته.');
         if (b.trip_days != null && String(b.trip_days).trim() !== '') { const td = +b.trip_days; if (!(td > 0) || td > 365) throw bad('مدة الرحلة (أيام): رقم بين 1 و365.'); b.trip_days = td; } else delete b.trip_days;
         // 2026-12-06 (تليجرام 67707384): رد العميل على السعر الاسترشادي
         if (b.pricing_state && !['accepted', 'counter', 'needs_quotes'].includes(String(b.pricing_state))) delete b.pricing_state;
@@ -2144,7 +2187,7 @@ async function route(ctx) {
             // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٦م (قرار محمد عبر main): العميل مايكتبش pay_terms — النظام بيحسبها.
             // فرد ⇒ عربون ١٠٪ (advance) · مؤسسة ⇒ شروط المشروع/الإعدادات، والافتراضي فوري.
             const _def = _st.defaults || {};
-            const _isIndiv = String(party.type || '').includes('فرد') || String(party.tax_class || '').trim() === 'فرد';
+            const _isIndiv = require('./gates').isIndividualParty(party);
             const _defPT = PT_MAP[String(_def.pay_terms || '')] || (String(b.project || '').trim() ? 'advance' : (_isIndiv ? 'advance' : 'advance'));   // ٢٥ ديسمبر ١٠:٥٨م: الافتراضي كاش بدفعات ١٠/٥٠/٤٠ = عربون ١٠٪
             if (b.pay_terms != null && String(b.pay_terms) !== '') { try { D.audit(u.username, 'client_payfields_rejected', 'offers', '', { fields: ['pay_terms'], where: 'portal.request_create', got: String(b.pay_terms).slice(0, 40) }); } catch (e) {} }
             // ٢٥ ديسمبر ١١:١٢م: ممنوع نكتب على b.pay_terms هنا — ده كان بيمسح قيمة الطالب قبل قرار الطبقة في سطر ~٢١٧٣.
@@ -2176,14 +2219,14 @@ async function route(ctx) {
         { try { const _hc = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name)); if (!_hc.has('hazardous')) D.db.exec('ALTER TABLE offers ADD COLUMN hazardous TEXT'); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.col' }); } catch (_) {} }
           // HAZARDOUS-CLIENT-ONLY: التطبيق بيرفض المواد الخطرة، والسيرفر كان بيقبلها من الـAPI.
           if (b.hazardous !== undefined) { require('./hazmat').assertAllowed(b.hazardous, bad); b.hazardous = (b.hazardous === true || b.hazardous === 'true' || b.hazardous === 1 || b.hazardous === '1') ? 'نعم' : 'لا';
-            try { D.audit(u.username, b.hazardous === 'نعم' ? 'request_hazardous_declared' : 'request_hazardous_no', 'offers', null, { ip: clientIp(req, 60), cargo: b.cargo || null, cargo_codes: b.cargo_codes || null }); } catch (e) {} } }
+            try { D.audit(u.username, require('./statuskeys').isYes(b.hazardous) ? 'request_hazardous_declared' : 'request_hazardous_no', 'offers', null, { ip: clientIp(req, 60), cargo: b.cargo || null, cargo_codes: b.cargo_codes || null }); } catch (e) {} } }
         // UJ-HAZ-02 (قرار محمد 2026-12-22): تفويض الحمولة (permit_cargo_auth) بيتحط من موظف بعد ما يشوف
         // التصريح الكتابي — مش من العميل. فمش مقبول في جسم طلب البوابة (لا إنشاء ولا تعديل).
         const { out, after } = ctx.prepare('offers', Object.assign(pick([...PORTAL_FIELDS_CREATE]), { client: party.code, status: 'جديد', project: (() => { const pj = String(b.project || '').trim(); if (!pj) return null; return D.db.prepare("SELECT code FROM projects WHERE code=? AND UPPER(COALESCE(client,''))=UPPER(?)").get(pj, party.code) ? pj : null; })(), open_contract: (() => { const oc = String(b.open_contract || '').trim().toUpperCase(); if (!oc) return null; let ok = null; try { ok = D.db.prepare("SELECT code FROM open_contracts WHERE UPPER(code)=? AND UPPER(client)=? AND status='active'").get(oc, party.code); } catch (e) { ok = null; } if (!ok) throw bad('العقد المفتوح «' + oc + '» مش موجود أو مش ساري على حسابك'); return oc; })() }), { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: [...PORTAL_FIELDS_CREATE, 'client', 'status', 'project', 'open_contract'] });
         // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٧م: pay_terms مش من العميل ومش من قايمة السماح — النظام بيحسبها ويحطها على الصف.
         { const _st0 = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
           const _d0 = _st0.defaults || {};
-          const _ind = String(party.type || '').includes('فرد') || String(party.tax_class || '').trim() === 'فرد';
+          const _ind = require('./gates').isIndividualParty(party);
           const _PTM = { 'فوري': 'immediate', 'بعد التفريغ': 'on_delivery', 'آجل بعدد أيام': 'credit', immediate: 'immediate', advance: 'advance', on_delivery: 'on_delivery', credit: 'credit' };
           // ٢٥ ديسمبر ١٠:٥٨م (قرار محمد): إعدادات الشركة ← شروط المشروع ← الافتراضي كاش بدفعات ١٠/٥٠/٤٠ (عربون ١٠٪)
           const _sp = _PTM[String(_d0.pay_terms || '')] || (String((_d0.project_terms && _d0.project_terms.pay_terms) || '') ? _PTM[String(_d0.project_terms.pay_terms)] : null) || 'advance';
@@ -2316,11 +2359,13 @@ async function route(ctx) {
         // وأي حاجة تلمس المسار/الوزن/البضاعة/السعر بتبقى «طلب تعديل» مكتوب للتشغيل (reqchange.js).
         const SAFE_AFTER_PRICE = ['pickup_at', 'pickup_mode', 'notes', 'receiver_name', 'receiver_phone', 'receiver_note'];
         const _safeOnly = Object.keys(b).filter((k) => b[k] != null && b[k] !== '').every((k) => SAFE_AFTER_PRICE.includes(k));
-        if (c.R.operations.some(o => o.offer === cur.code && o.status !== STG.OP_CANCELED)) throw bad('فُتحت رحلة على هذا الطلب — التعديل يتم من التشغيل.');
-
-        if (!['مسودة', 'جديد', 'ناقص بيانات'].includes(curSt) && !_safeOnly) throw bad('هذا الطلب خرج من مرحلة التعديل (' + curSt + '). كلّم التشغيل لو محتاج تغيير.');
-        if (String(cur.approval || '') === STG.APPROVED && !_safeOnly) throw bad('الطلب اعتمد بالفعل — التعديل يتم من التشغيل.');
-        if (isPriced(cur) && !_safeOnly) throw bad('الطلب سُعِّر بالفعل — التعديل يتم من التشغيل.');
+        // GATES-194/183/184/185/197: بوابة تعديل واحدة — gates.clientCanEditOrder.
+        // ١٩٤ و١٨٣ على الأشدّ (أمر main ٢٨ ديسمبر): أي رحلة مفتاحها مش cancelled تقفل التعديل، والمسلّمة كمان.
+        // ١٩٧: أول ما الرحلة تبدأ، التعديل يتقفل على الكل — حتى الحقول الآمنة.
+        const _GT = c.R.operations.filter(o => o.offer === cur.code);
+        const _ED = require('./gates').clientCanEditOrder({ code: cur.code, status: curSt, approval: cur.approval, priced: isPriced(cur) }, _GT);
+        if (_ED.code === 'TRIP_STARTED' || _ED.code === 'ORDER_LOCKED_BY_TRIP') throw bad(_ED.message_ar);
+        if (!_safeOnly && !_ED.ok) throw bad(_ED.message_ar);
         // ٢٥ ديسمبر ٢٠٢٦ ١٠:٥٤م (قرار محمد): حقول الفلوس مش من مدخل العميل — ترفض وتتسجل، والقيمة من إعدادات الشركة/شروط المشروع.
         { const _rej = [];
           for (const _k of ['pay_terms', 'advance_pct', 'unit_price', 'custody_amount', 'settle_amount'])
@@ -2396,6 +2441,16 @@ async function route(ctx) {
         if (!ok) return send(res, 409, { error: 'الكود غلط أو منتهي.', ok: false }), true;
         return send(res, 200, { ok: true }), true;
       }
+      // UJ-CLOSE-09 (٢٨ ديسمبر): العميل يقفل نقلته من البوابة — بنفس دالة الإقفال الموجودة (pflow.close)،
+      //   مفيش منطق إقفال جديد. الضوابط: نقلته هو بس (mineOps)، إثبات التسليم شرط، وأول طرف يقفل بيثبت.
+      if (p[1] === 'shipments' && p[2] && p[3] === 'close' && kind === 'client' && method === 'POST') {
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const PF = require('./pflow');
+        const r = PF.close(o, 'client', u.username, b && b.pod_doc_id, b && b.note);
+        if (r && r.locked) throw Object.assign(new Error('النقلة مقفولة من ' + r.closed_by + ' في ' + r.closed_at), { status: 409 });
+        if (r && r.need_pod) throw bad('ارفع إثبات التسليم الأول');
+        return send(res, 200, r), true;
+      }
       // 2026-12-13: دورة النقلة من ناحية الشريك — قبول/رفض، إثبات تسليم، إقفال
       if (p[1] === 'shipments' && p[2] && ['accept', 'pod', 'close'].includes(String(p[3])) && method === 'POST') {
         if (kind !== 'supplier' && kind !== 'owner') throw forbid('دورة هذه النقلة للشريك أو المالك فقط');
@@ -2417,6 +2472,30 @@ async function route(ctx) {
         if (r2.locked) throw Object.assign(new Error('النقلة مقفولة من ' + r2.closed_by + ' في ' + r2.closed_at), { status: 409 });
         if (r2.need_pod) throw bad('ارفع إثبات التسليم الأول');
         return send(res, 200, r2), true;
+      }
+      // UI-013 (٢٨ ديسمبر): تطبيق العميل بينادي POST portal/shipments/:code/share و share-stop ومفيش كان
+      //   لهم handler — زرار «مشاركة التتبع» ماكانش بيعمل حاجة. بقى بيفتح/يقفل جلسة مشاركة حية على النقلة
+      //   بتاعته، بنفس share_sessions اللي share.js بيستخدمها (تنفيذ واحد مش نسخة تانية).
+      if (p[1] === 'shipments' && p[2] && (p[3] === 'share' || p[3] === 'share-stop') && method === 'POST') {
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const SH = require('./share');
+        const _sip = (ctx && ctx.ip) || '-';
+        const out = p[3] === 'share'
+          ? SH.startSession(u, Object.assign({}, b || {}, { op: o.code }), _sip, bad, forbid, nf)
+          : SH.stopSession(u, Object.assign({}, b || {}, { reason: (b && b.reason) || 'إيقاف من التطبيق' }), _sip, bad, forbid, nf);
+        return send(res, 200, out), true;
+      }
+      // TRACK-LINK-NO-REVOKE (٢٨ ديسمبر): العميل بيوقف مشاركة تتبع رحلته — رقم التتبع العام بيتقفل فعلاً
+      //   واللينك اللي اتبعت لأي حد بيرد ٤٠٤ من بعدها. قبل كده مفيش مسار إيقاف خالص.
+      //   POST /api/portal/shipments/<code>/track/stop
+      if (p[1] === 'shipments' && p[2] && p[3] === 'track' && p[4] === 'stop' && method === 'POST') {
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const PT = require('./pubtrack'); const no = PT.trackNoOf(o.code);
+        if (!no) throw bad('مفيش لينك تتبع متولّد على الرحلة دي');
+        const rv = PT.revoke(no, u.username || u.name || 'portal');
+        if (!rv.ok) throw bad(rv.error || 'تعذّر إيقاف اللينك');
+        try { require('./notify'); } catch (e) { }
+        return send(res, 200, { ok: true, track_no: no, stopped: true }), true;
       }
       // العطلة بالساعات استرشادية: العميل يوافق على مبلغها أو يرفضه بسبب قبل ما تدخل حسابه وحساب المورد
       //   POST /api/portal/shipments/<code>/detention   { ok: true }  أو  { ok: false, note }
@@ -2466,7 +2545,9 @@ async function route(ctx) {
         if (!(x.perms.accounts || x.perms.owner || x.perms.approve_truck)) throw forbid('حسابك لا يملك صلاحية الموافقة على التسوية. تواصل مع الشخص المفوَّض في مؤسستك.');
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         if (o._settled) throw bad('التسوية معتمدة بالفعل — لا شيء يتطلب موافقتك');
-        if (o.status !== 'تم التسليم') throw bad('الموافقة على التسوية تُفتح بعد تسليم الشحنة');
+        // GATES-187: البوابة بقت دالة نقية واحدة (gates.canApproveSettlement) — مفيش مقارنة نص هنا.
+        const _AP = require('./gates').canApproveSettlement(o);
+        if (!_AP.ok) { const _e = bad(_AP.message_ar); _e.code = _AP.code; throw _e; }
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب عدم الموافقة');
         // UJ-CLOSE-05-2 (قرار محمد 2026-12-22): مفيش إقفال حساب رحلة قبل شرطين مع بعض:
         //   ١) إثبات تسليم مرفوع (POD على النقلة أو بوليصة موقّعة).
@@ -2506,12 +2587,62 @@ async function route(ctx) {
       }
 
       // ---- العميل يلغي طلبه: مجاني قبل ما تتفتح رحلة على الطلب. بعدها الإدارة بتحدد المستحق. ----
+      // ---- CLIENT-CALCULATOR (بند 2652): مسافة ووقت ومدى تقديري — مفيش تكلفة ولا هامش ولا معادلة للعميل ----
+      if (p[1] === 'calc' && !p[2] && method === 'POST' && REQ_ACCT(x)) {
+        const CE = require('./calcest');
+        const est = CE.estimate(b || {});
+        // زرار «حوّلها لطلب»: نفس مسار إنشاء الطلب الموجود — مفيش مسار تاني
+        return send(res, est.ok ? 200 : 400, Object.assign({}, est, { to_order: { method: 'POST', path: '/api/portal/requests' } })), true;
+      }
+      // ---- CLIENT-BULK-ORDER-EXCEL (بند 2639): طلب مجمع من ملف — معاينة الأول، وكل صف غلط بيترفض لوحده ----
+      if (p[1] === 'requests' && p[2] === 'bulk' && (p[3] === 'preview' || p[3] === 'commit') && !p[4] && method === 'POST' && REQ_ACCT(x)) {
+        if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.');
+        const BO = require('./bulkorder');
+        if (p[3] === 'preview') {
+          const rv = BO.review(b);
+          if (!rv.rows.length) throw bad('الملف فاضي أو مفيهوش صفوف — تأكد من الأعمدة: من · إلى · التاريخ · الوزن');
+          const rej = rv.rows.filter((r) => !r.ok).map((r) => ({ row: r.row, errors: r.errors }));
+          return send(res, 200, { ok: true, preview: true, total: rv.rows.length, valid: rv.ok, rejected: rv.rejected,
+            rows: rv.rows.map((r) => ({ row: r.row, ok: r.ok, errors: r.errors, data: r.ok ? r.data : null })),
+            rejected_csv: rej.length ? BO.rejectedCsv(rej) : '' }), true;
+        }
+        const out = BO.commit(b, { client: party.code, user: u.username });
+        try { D.audit(u.username, 'client_bulk_order', 'offers', String((out.created[0] || {}).code || ''), { created: out.created.length, failed: out.failed }); } catch (e) {}
+        return send(res, 200, { ok: true, created: out.created, rejected: out.rejected, created_count: out.ok, rejected_count: out.failed,
+          rejected_csv: out.rejected.length ? require('./bulkorder').rejectedCsv(out.rejected) : '' }), true;
+      }
+      // ---- CLIENT-ADDON-ON-ACTIVE-ORDER (بند 2665): العميل اللي عنده طلب شغال يطلب أي حاجة إضافية ----
+      // الطلب الإضافي بيتربط بالطلب الأصلي (`parent_offer`) ومش بيتحسب طلب جديد في عدّاد الطلبات المفتوحة.
+      // شروط: الطلب الأصلي للعميل نفسه، ومش ملغي ولا مقفول. مفيش أي سعر هنا — التشغيل بيسعّره زي أي طلب.
+      if (p[1] === 'requests' && p[2] && p[3] === 'addon' && !p[4] && REQ_ACCT(x)) {
+        if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.');
+        const parent = D.getRow('offers', String(p[2]));
+        if (!parent || String(parent.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
+        const _SK = require('./statuskeys');
+        const _pk = _SK.keyOf(parent.status);
+        if (['cancelled', 'rejected', 'closed'].indexOf(_pk) >= 0) throw bad('الطلب الأصلي مقفول أو ملغي — مينفعش يتضاف عليه. اعمل طلب جديد.');
+        const _liveOps = c.R.operations.filter(o => o.offer === parent.code);
+        const _anyLive = _liveOps.some(o => _SK.keyOf(o.status) !== 'cancelled');
+        if (!_anyLive && !['submitted', 'under_review', 'priced', 'approved', 'assigned', 'in_progress'].includes(_pk)) throw bad('الطلب الأصلي مش شغال — مينفعش يتضاف عليه. اعمل طلب جديد.');
+        const why = String(b.reason || b.note || '').trim().slice(0, 500);
+        if (why.length < 3) throw bad('اكتب المطلوب الإضافي.');
+        const _add = { client: parent.client, from_place: parent.from_place || '', to_place: parent.to_place || '',
+          cargo: String(b.cargo || '').slice(0, 200), notes: why, status: 'جديد', date: D.now().slice(0, 10),
+          created_at: D.now(), created_by: u.username, parent_offer: parent.code, project: parent.project || null };
+        let code2 = null;
+        D.tx(() => { code2 = D.insert('offers', _add, u.username);
+          // parent_offer مش من حقول meta، وD.insert بيفلتر على الحقول المعروفة — فبيتكتب بتحديث صريح في نفس المعاملة
+          if (code2) D.db.prepare('UPDATE offers SET parent_offer=? WHERE code=?').run(parent.code, String(code2));
+          D.audit(u.username, 'client_addon_request', 'offers', String(code2 || ''), { parent: parent.code, note: why }); });
+        try { const NT2 = require('./notify'); _notifyTyped(NT2.staff(['operations', 'sales', 'admin']), { title: 'طلب إضافي على طلب شغال', body: party.name + ' طلب إضافة على ' + parent.code + ': ' + why, tag: 'addon-' + String(code2 || '') }, 'offers'); } catch (e) {}
+        return send(res, 200, { ok: true, code: code2, parent_offer: parent.code }), true;
+      }
       if (p[1] === 'requests' && p[2] && p[3] === 'cancel' && REQ_ACCT(x)) {
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.');
         const f = c.R.offers.find(r => r.code === p[2] && r.client === party.code); if (!f) throw nf('الطلب غير موجود');
         const fLive = D.getRow('offers', f.code);   // الحالة من قاعدة البيانات وليس من الكاش
-        const _accQ = D.db.prepare("SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status='مقبول'").get(f.code).c;
-        const _rule = cancelRule({ status: String(fLive ? fLive.status : f.status), accepted_quotes: _accQ, has_open_trip: c.R.operations.some(o => o.offer === f.code && o.status !== STG.OP_CANCELED), created_at: f.created_at });
+        const _accQ = D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status=?').get(f.code, require('./terms').T.QUOTE_ACCEPTED).c;
+        const _rule = cancelRule({ status: String(fLive ? fLive.status : f.status), accepted_quotes: _accQ, trips: c.R.operations.filter(o => o.offer === f.code), created_at: f.created_at });
         if (!_rule.ok) {
           if (_rule.reason === 'closed') throw bad(_rule.error);
           if (_rule.reason === 'agreement') {
@@ -2524,7 +2655,7 @@ async function route(ctx) {
         }
         const _leftMs = _rule.left_ms;
         const reason = String(b.reason || '').trim().slice(0, 300) || 'العميل ألغى خلال فترة السماح';
-        const QT = require('./quotes'); const accepted = D.db.prepare("SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status='مقبول'").get(f.code).c;
+        const QT = require('./quotes'); const accepted = D.db.prepare('SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status=?').get(f.code, require('./terms').T.QUOTE_ACCEPTED).c;
         D.tx(() => { D.update('offers', f.code, { status: 'ملغي', reason: 'العميل ألغى خلال فترة السماح: ' + reason }, u.username); QT.onOfferClosed(f.code, u.username); D.audit(u.username, 'client_cancel', 'offers', f.code, { reason, within_grace: true, minutes_left: Math.round(_leftMs / 60000) }); D.bump(); });
         const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS, 'operations', 'sales']), { title: 'العميل لغى طلبه (خلال فترة السماح)', body: `${party.name}: ${f.from_place || ''} ← ${f.to_place || ''} • ${reason}${accepted ? ' • فيه مورد اتقبل عرضه، بلّغه.' : ''}`, url: '/staff/#/offers', tag: 'cancel-' + f.code }, 'offers');
         return send(res, 200, { ok: true, status: 'ملغي' }), true;
@@ -2580,7 +2711,7 @@ async function route(ctx) {
         if (TR.tooMany('pay|' + u.id, 10)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
         const amount = Number(String(b.amount ?? '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '')); if (!(amount > 0 && amount < 1e9)) throw bad('اكتب المبلغ الذي حوّلته');
         const METHODS = ['تحويل بنكي', 'إنستاباي', 'محفظة إلكترونية', 'نقدي', 'شيك']; const method = METHODS.includes(b.method) ? b.method : null; if (!method) throw bad('اختار طريقة الدفع');
-        if (method === 'شيك' && party.tax_class === 'فرد') throw bad('الدفع بالشيك غير متاح للعميل الفرد');
+        if (method === require('./terms').T.PAY_CHEQUE && String(party.tax_class || '').trim() === STG.TAX_INDIVIDUAL) throw bad('الدفع بالشيك غير متاح للعميل الفرد');
         let ref = null; if (b.ref) { const k = String(b.ref); const ok = c.R.offers.some(f => f.code === k && f.client === party.code) || mineOps(c, party.code, kind).some(o => o.code === k); if (!ok) throw nf('الطلب أو الرحلة غير موجودة'); ref = k; }
         { const _bal = Number(party.balance); const _why = String(b.reason || b.over_reason || '').trim();   // 2026-12-08 (بند ٣ مالي): لا تحصيل أكبر من المتبقي بدون سبب مكتوب
           if (Number.isFinite(_bal) && _bal > 0 && amount > _bal + 0.005) {
@@ -2619,7 +2750,15 @@ async function route(ctx) {
       }
       if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, require('./quotes').portalReply(ctx, x, p[2], b)), true;   // المورد يرد على طلب عرض سعر
       // UJ-OWNER-04 (٢١ ديسمبر ٢٠٢٦): نفس الحاجز على المالك — عضو فريق المالك من غير صلاحية الأسطول ما يضيفش عربية.
-      if (['trucks', 'drivers'].includes(p[1]) && (kind === 'supplier' || kind === 'owner') && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.');
+      // FLEET-PERM-SCOPE (٢٨ ديسمبر ٢٠٢٦ — أمر main، قرار محمد «الصلاحيات مقفولة افتراضيًا»):
+      // `perms.fleet` يحرس **إضافة عربيات وسواقين** بس. مصروفات العربية وسقف المصروف
+      // بيحرسهم **الملكية** (`ownsTruck`) — حارس بيمنع مالك من مصروف عربيته شلل مش أمان.
+      const _fleetAddOnly = ['trucks', 'drivers'].includes(p[1]) && !(p[1] === 'trucks' && p[2] && ['expenses', 'expense-cap'].includes(String(p[3] || '')));
+      if (_fleetAddOnly && (kind === 'supplier' || kind === 'owner') && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.');
+      // OWNER-ONLY-403 (٢٨ ديسمبر ٢٠٢٦ — أمر main): وحدة الوقود ومصروفات العربية للمالك/المورد.
+      // حساب عميل على أي مسار منهم بيرد **٤٠٣ صريح** — مش ٢٠٠ فاضي ولا سقوط على ٤٠٤،
+      // لأن الشاشة بتقرا الرد الفاضي «مفيش بيانات» وده أخطر من الفتح.
+      if (kind === 'client' && p[1] && (p[1] === 'fuel' || (p[1] === 'trucks' && p[2] && ['expenses', 'expense-cap'].includes(String(p[3] || ''))))) throw forbid('وحدة الوقود ومصروفات العربيات لحسابات الملاك والموردين.');
       if (p[1] === 'fuel' && p[2] && (kind === 'supplier' || kind === 'owner')) {   // وحدة الوقود (2026-12-09)
         const FX = { bad, forbid, nf, prepare: ctx.prepare, perms: x.perms };
         if (p[2] === 'fills') return send(res, 200, FUEL.addFill(FX, u, party, kind, c, b)), true;
@@ -2632,7 +2771,7 @@ async function route(ctx) {
         if (kind !== 'owner') throw forbid('سقف المصروف يحدده صاحب العربية نفسه. والمورد لا يحدد السقف.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineC = require('./linking').ownsTruck(tk.code, party.code);
-        if (!mineC) throw nf('العربية غير موجودة');
+        if (!mineC) throw forbid('العربية دي مش على حسابك — مصروفها وسقفها لصاحبها.');   // ٢٨ ديسمبر: الملكية تحرس المصروف، والرفض ٤٠٣ صريح
         const rawC = b.cap !== undefined ? b.cap : (b.amount !== undefined ? b.amount : '');
         const numC = Number(String(rawC).replace(/[\u0660-\u0669]/g, (d) => '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)).replace(/,/g, ''));
         if (!Number.isFinite(numC) || numC < 0 || numC > 1e9) throw bad('اكتب سقفًا شهريًا صحيحًا للعربية (اكتب 0 إن لم ترد سقفًا)');
@@ -2645,7 +2784,7 @@ async function route(ctx) {
         if ((kind === 'supplier' || (kind === 'owner' && x.perms.member === true)) && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
-        if (!mineT) throw nf('العربية غير موجودة');
+        if (!mineT) throw forbid('العربية دي مش على حسابك — مصروفها لصاحبها.');   // ٢٨ ديسمبر: الملكية تحرس المصروف، والرفض ٤٠٣ صريح
         if (TR.tooMany('ptrkexp|' + u.id, 30)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
         const actor2 = { role: 'data', username: u.username, name: u.name };
         const inp = { date: String(b.date || K.todayISO()).slice(0, 10), category: String(b.category || '').trim(), amount: b.amount, details: String(b.details || '').trim(), truck: tk.code };
@@ -2712,7 +2851,7 @@ async function route(ctx) {
         const EX3 = require('./extras'); const f3 = EX3.storeUpload(bd.name, bd.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
         const id3 = D.tx(() => { const r3 = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('trucks', tk.code, dk, f3.name, f3.mime, f3.size, f3.stored, 'رفع من البوابة', D.now(), u.username);
           D.audit(u.username, 'truck_docs_upload', 'trucks', tk.code, { kind: dk, name: f3.name, id: Number(r3.lastInsertRowid) }); return Number(r3.lastInsertRowid); });
-        if (dk === 'التوكيل' && String(tk.poa_state || '') === STG.POA_WAIT) { D.db.prepare("UPDATE trucks SET poa_state='توكيل مرفوع', approval_note=NULL, updated_at=? WHERE code=?").run(D.now(), tk.code); D.audit(u.username, 'truck_poa_uploaded', 'trucks', tk.code, {}); }
+        if (dk === 'التوكيل' && String(tk.poa_state || '') === STG.POA_WAIT) { D.db.prepare('UPDATE trucks SET poa_state=?, approval_note=NULL, updated_at=? WHERE code=?').run(STG.POA_RAISED, D.now(), tk.code); D.audit(u.username, 'truck_poa_uploaded', 'trucks', tk.code, {}); }
         D.bump(); return send(res, 200, { ok: true, id: id3 }), true;
       }
       // UJ-OWNER-04 (٢١ ديسمبر ٢٠٢٦): المالك بيضيف عربيته من حسابه — كان المسار للمورد بس، فالمالك ما كانش يقدر
@@ -2758,9 +2897,9 @@ async function route(ctx) {
         const d = c.R.drivers.find(dr => dr.code.toUpperCase() === q.toUpperCase() || (ph && OB.phoneNorm(dr.phone) === ph));
         if (!d) throw nf('السائق غير مسجّل. السائق يسجّل نفسه أولاً ثم أرسل له دعوة ربط.');
         if (!AP.isApproved(d) || d.status === STG.INACTIVE) throw bad('حساب السائق غير نشط أو بانتظار اعتماد الإدارة');
-        if (D.db.prepare("SELECT 1 FROM driver_invites WHERE party=? AND driver=? AND status='بانتظار الرد'").get(party.code, d.code)) throw bad('توجد دعوة ربط مفتوحة لهذا السائق بالفعل');
+        if (D.db.prepare('SELECT 1 FROM driver_invites WHERE party=? AND driver=? AND status=?').get(party.code, d.code, require('./terms').T.PENDING_REPLY)) throw bad('توجد دعوة ربط مفتوحة لهذا السائق بالفعل');
         const note = String(b.note || '').trim().slice(0, 200) || null;
-        const id = Number(D.db.prepare("INSERT INTO driver_invites(party,driver,status,note,created_at,created_by) VALUES(?,?,'بانتظار الرد',?,?,?)").run(party.code, d.code, note, D.now(), u.username).lastInsertRowid);
+        const id = Number(D.db.prepare('INSERT INTO driver_invites(party,driver,status,note,created_at,created_by) VALUES(?,?,?,?,?,?)').run(party.code, d.code, require('./terms').T.PENDING_REPLY, note, D.now(), u.username).lastInsertRowid);
         D.audit(u.username, 'driver_invite', 'drivers', d.code, { party: party.code, id });
         const du = D.db.prepare("SELECT id FROM users WHERE role='driver' AND active=1 AND party=?").all(d.code).map(r => r.id);
         _notifyTyped(du, { title: 'دعوة ربط جديدة', body: `${party.name} بعت لك دعوة للربط مع أسطوله.`, url: '/driver/', tag: 'dinv-' + id }, 'drivers');
@@ -3071,6 +3210,17 @@ async function route(ctx) {
     if (p[1] === 'trucks' && p[2] === 'nearby' && !p[3] && method === 'GET') {
       const xr = context(u); if (!xr) throw noParty();
       if (xr.kind !== 'client') throw forbid('الرادار لحساب العميل فقط');
+      // RADAR-INSIDE-REQUEST (قرار محمد ٢٨ ديسمبر ٢٠٢٦ — رسالة 282580503: «إما يفتح طلب فقط»):
+      // الرادار بيشتغل **جوه إنشاء الطلب** بس. من غير طلب مفتوح/مسودة على حساب العميل ده ⇒ ٤٠٣.
+      // ده استثناء محدود على قرار ١٩ ديسمبر، مش إلغاء له: بره الطلب الرادار مقفول زي ما هو.
+      const _openReq = (() => {
+        try {
+          const CLOSED = [STG.OFFER_AGREED, 'مرفوض', 'ملغي', 'ملغى', 'منتهي', 'مقفول'];
+          const r = D.db.prepare("SELECT code FROM offers WHERE client=? AND ifnull(status,'') NOT IN (" + CLOSED.map(() => '?').join(',') + ") ORDER BY id DESC LIMIT 1").get(String(xr.p.code), ...CLOSED);
+          return r ? String(r.code) : null;
+        } catch (e) { return null; }
+      })();
+      if (!_openReq) { const e = forbid('الرادار بيفتح جوه طلب جديد بس — ابدأ طلب الأول وحدد المسار.'); e.code = 'RADAR_NEEDS_REQUEST'; throw e; }
       const q = new URL(req.url, 'https://x').searchParams;
       const rawLat = q.get('lat'), rawLng = q.get('lng');
       const lat = Number(rawLat), lng = Number(rawLng);
@@ -3104,10 +3254,16 @@ async function route(ctx) {
         if (!at || (now - at) > FRESH) continue;
         const cap = Number(t.rated_capacity_ton) || Number(t.tons) || 0;
         if (tons > 0 && cap > 0 && cap < tons) continue;
-        out.push({ code: t.code, plate: t.plate || '', type: t.type || '', tons: cap || null, last_seen: new Date(at).toISOString(), minutes_ago: Math.round((now - at) / 60000), distance_km: hav(lat, lng, Number(loc.lat), Number(loc.lng)), rating: null });
+        // RADAR-DOTS-ONLY: نقط للسياق مش للإغراء — مفيش لوحة ولا كود عربية ولا نوع ولا حمولة ولا اسم مالك ولا سعر.
+        // المؤهل (الحمولة) بيتفلتر فوق بالسيرفر، لكن مايتقالش للعميل.
+        out.push({ id: 't' + (out.length + 1), lat: Number(loc.lat), lng: Number(loc.lng), minutes_ago: Math.round((now - at) / 60000), distance_km: hav(lat, lng, Number(loc.lat), Number(loc.lng)) });
       }
       out.sort((a, b) => a.distance_km - b.distance_km);
-      return send(res, 200, { count: out.length, fresh_minutes: 10, trucks: out.slice(0, 20), note: 'الأجرة بتتحسب لما تحدد الوجهة — الرادار بيعرض القريب المتاح بس.' }), true;
+      // العدد الدقيق مايتبعتش (قرار محمد): بنقول فيه نقط ولا لأ، ومش بنعدّها للعميل.
+      // RADAR-CLIENT-SCREEN (٢٨ ديسمبر ٢٠٢٦): الشاشة محتاجة «متاحة الآن» و«أقرب شاحنة» ومصدر المسافة،
+      // من غير أي هوية للعربية (لوحة/كود/سعر/تليفون) — والمسافة مسافة **خط مستقيم**، والفوتر لازم يقول كده.
+      const _nearest = out.length ? { distance_km: out[0].distance_km, minutes_ago: out[0].minutes_ago } : null;
+      return send(res, 200, { has_points: out.length > 0, request: _openReq, fresh_minutes: 10, available_now: out.length, nearest: _nearest, distance_source: 'خط مستقيم بين موقعك وموقع العربية — مش مسافة طريق', plate_visible: false, points: out.slice(0, 20), note: 'نقط عربيات قريبة — للسياق بس. الأجرة بتتحسب لما تحدد الوجهة.' }), true;
     }
     if (p[1] === 'bols' && !p[2]) {   // 2026-12-06: بوالص الشحن — العميل على طلباته، والمالك والوكيل على عربياتهم (2026-12-15)
       const x = context(u); if (!x) throw nf(); if (!['client', 'owner', 'supplier'].includes(x.kind)) throw nf();
@@ -3236,7 +3392,7 @@ async function route(ctx) {
     if (p[1] === 'service-providers' && !p[2] && method === 'GET') {   // بند ٦٤٩ (٢٠٢٦-١٢-١٨): دليل مزودي الخدمة المعتمدين — ظاهر لأصحاب العربيات/الموردين بس
       const xsp = context(u); if (!xsp) throw noParty(); if (!['supplier', 'owner'].includes(xsp.kind)) throw forbid('دليل مزودي الخدمة لأصحاب العربيات والموردين فقط');
       let rows = [];
-      try { rows = D.db.prepare("SELECT code,name,phone,phone2,contact,address,provider_specialty FROM parties WHERE type='مورد' AND supplier_class='خدمة' AND approval='معتمد' ORDER BY provider_specialty, name").all(); } catch (e) { rows = []; }
+      try { rows = D.db.prepare("SELECT code,name,phone,phone2,contact,address,provider_specialty FROM parties WHERE type=? AND supplier_class=? AND approval=? ORDER BY provider_specialty, name").all(STG.PARTY_SUPPLIER, STG.SUPPLIER_SERVICE, STG.APPROVED); } catch (e) { rows = []; }
       return send(res, 200, { providers: rows.map(r => ({ code: r.code, name: r.name, specialty: r.provider_specialty || '', phone: r.phone || '', phone2: r.phone2 || '', contact: r.contact || '', address: r.address || '' })) }), true;
     }
     if (p[1] === 'partner-tasks' && !p[2] && method === 'GET') {   // بند ٦٤٣ (٢٠٢٦-١٢-١٨): مهام الشريك — تذكيرات تلقائية + مهام يسندها الستاف (كلاهما باختيار محمد)
@@ -3248,18 +3404,18 @@ async function route(ctx) {
       const reminders = [];
       const addRem = (key, level, title, detail, link) => reminders.push({ key, level, title, detail: detail || '', link: link || null });
       for (const t of myTrucks) {
-        if (['منتهي', 'ينتهي قريباً'].includes(t.license_status)) addRem('lic:' + t.code, t.license_status === 'منتهي' ? 'bad' : 'warn', 'ترخيص الشاحنة ' + t.license_status + ': ' + (t.head_plate || t.code), (t.days_left < 0 ? 'منتهي من ' + (-t.days_left) + ' يوم' : 'باقي ' + t.days_left + ' يوم') + ' (' + (t.nearest_exp || '') + ')', '#/trucks/' + t.code);
+        if (['منتهي', 'ينتهي قريباً'].includes(t.license_status)) addRem('lic:' + t.code, require('./statuskeys').isExpired(t.license_status) ? 'bad' : 'warn', 'ترخيص الشاحنة ' + t.license_status + ': ' + (t.head_plate || t.code), (t.days_left < 0 ? 'منتهي من ' + (-t.days_left) + ' يوم' : 'باقي ' + t.days_left + ' يوم') + ' (' + (t.nearest_exp || '') + ')', '#/trucks/' + t.code);
         if (Number(t.missing || 0) > 0) addRem('miss:' + t.code, 'warn', 'بيانات ناقصة على الشاحنة ' + (t.head_plate || t.code), String(t.docs_missing || ''), '#/trucks/' + t.code);
       }
-      for (const d of myDrivers) if (['منتهية', 'تنتهي قريباً'].includes(d.license_status)) addRem('dlic:' + d.code, d.license_status === 'منتهية' ? 'bad' : 'warn', 'رخصة قيادة ' + d.license_status + ': ' + (d.name || d.code), 'تاريخ الانتهاء ' + (d.license_exp || ''), '#/drivers/' + d.code);
-      if (kt === 'supplier' && String(pt.supplier_class || '') === 'عام') {   // نفس حساب compute.js's alerts() لرخصة النقل البري (بند ٢) — بدون الاعتماد على mutation جانبي ممكن ما يكونش اتعمل في هذا الطلب
+      for (const d of myDrivers) if (['منتهية', 'تنتهي قريباً'].includes(d.license_status)) addRem('dlic:' + d.code, require('./statuskeys').isExpired(d.license_status) ? 'bad' : 'warn', 'رخصة قيادة ' + d.license_status + ': ' + (d.name || d.code), 'تاريخ الانتهاء ' + (d.license_exp || ''), '#/drivers/' + d.code);
+      if (kt === 'supplier' && require('./statuskeys').isGeneral(pt.supplier_class)) {   // نفس حساب compute.js's alerts() لرخصة النقل البري (بند ٢) — بدون الاعتماد على mutation جانبي ممكن ما يكونش اتعمل في هذا الطلب
         const _ex = pt.transport_license_exp ? String(pt.transport_license_exp).slice(0, 10) : null;
         const _dl = _ex && /^\d{4}-\d{2}-\d{2}$/.test(_ex) ? Math.round((Date.parse(_ex) - Date.parse(ct.today)) / 86400000) : null;
         const _st = _dl === null ? 'غير مسجل' : _dl < 0 ? 'منتهي' : _dl <= (ct.S.alert_days || 30) ? 'ينتهي قريباً' : 'ساري';
-        if (_st !== 'ساري') addRem('cl:' + pt.code, _st === 'منتهي' ? 'bad' : 'warn', 'رخصة النقل البري ' + _st, _dl === null ? 'تاريخ الانتهاء غير مسجل' : (_dl < 0 ? 'منتهية من ' + (-_dl) + ' يوم' : 'باقي ' + _dl + ' يوم') + (_ex ? ' (' + _ex + ')' : ''), '#/party/' + pt.code);
+        if (require('./statuskeys').isValidLicence(_st)) addRem('cl:' + pt.code, require('./statuskeys').isExpired(_st) ? 'bad' : 'warn', 'رخصة النقل البري ' + _st, _dl === null ? 'تاريخ الانتهاء غير مسجل' : (_dl < 0 ? 'منتهية من ' + (-_dl) + ' يوم' : 'باقي ' + _dl + ' يوم') + (_ex ? ' (' + _ex + ')' : ''), '#/party/' + pt.code);
       }
       try {
-        const pend = D.db.prepare("SELECT di.*, d.name AS driver_name FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.party=? AND di.status='بانتظار الرد' ORDER BY di.id DESC").all(pt.code);
+        const pend = D.db.prepare('SELECT di.*, d.name AS driver_name FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.party=? AND di.status=? ORDER BY di.id DESC').all(pt.code, require('./terms').T.PENDING_REPLY);
         for (const r of pend) addRem('inv:' + r.id, 'info', 'دعوة ربط سائق مستنية الرد: ' + (r.driver_name || r.driver), 'ابعت الدعوة تاني للسائق لو مكّنش رد', '#/drivers');
       } catch (e) {}
       let tasks = [];
@@ -3325,7 +3481,7 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
+module.exports = { custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {

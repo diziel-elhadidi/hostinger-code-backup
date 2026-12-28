@@ -43,7 +43,7 @@ const before = snap();
 SG.rec(s.op, 10, { user: 'drv', role: 'driver', event_at: '2026-12-20T05:40:00.000Z' });     // مرحلة تانية
 D.insert('expenses', { date: '2026-12-20', category: 'بوابات', amount: 50, operation: s.op, status: 'بانتظار الاعتماد' }, 'acct');   // مصروف
 D.update('operations', s.op, { notes: 'ملاحظة تشغيل' }, 'ops1');                              // تعديل على النقلة
-D.insert('custody', { date: '2026-12-20', operation: s.op, side: 'العميل', amount: 100, state: 'سارية' }, 'acct');   // سجل عهدة
+D.insert('custody', { date: '2026-12-20', operation: s.op, side: 'العميل', amount: 100}, 'acct');   // سجل عهدة
 const after = snap();
 
 for (const st of [1, 5, 7]) {

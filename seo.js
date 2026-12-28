@@ -112,7 +112,7 @@ const ALWAYS = { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tu
 const open247 = () => /24/.test(hours());
 function orgLd(base) {
   const S = D.getSettings(); const o = { '@context': 'https://schema.org', '@type': 'Organization', '@id': base + '/#org', name: brandT(), alternateName: [legal(), 'Spider Network'].filter(Boolean), url: base + '/', logo: base + '/icons/site-512.png',
-    description: 'وسيط شحن بري للبضائع في مصر: سعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة لحد التسليم.', areaServed: { '@type': 'Country', name: 'مصر' }, knowsLanguage: ['ar', 'en'] };
+    description: 'وسيط شحن بري للبضائع في مصر: ' + (pricesOn() ? 'سعر استرشادي من الحاسبة، و' : '') + 'تتبع مباشر للشاحنة لحد التسليم.',   /* UI-198: مفيش وعد بسعر والأسعار مقفولة */ areaServed: { '@type': 'Country', name: 'مصر' }, knowsLanguage: ['ar', 'en'] };
   const tel = intlPhone(S.company_phone || S.emergency_whatsapp); if (tel) { o.telephone = tel; o.contactPoint = { '@type': 'ContactPoint', telephone: tel, contactType: 'customer service', areaServed: 'EG', availableLanguage: ['ar'] }; if (open247()) o.contactPoint.hoursAvailable = ALWAYS; }
   const ad = addr(); if (ad) { o['@type'] = ['Organization', 'LocalBusiness']; o.address = ad; }
   if (open247()) o.openingHoursSpecification = ALWAYS;
@@ -247,7 +247,7 @@ ${`<div class="sx-cta"><div><b>عايز تعرف سعر شحنتك؟</b><span>ا
   return { html: html + faqBlock, ld: [orgLd(base), site, service, faqLd(faq)] };
 }
 function homeHtml(base, raw) {
-  const s = homeSsr(base); const desc = `${brand()}: وسيط شحن بري للبضائع بين كل محافظات مصر بسعر استرشادي من الحاسبة، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;   // بند 455: «وسيط شحن بري» ظاهرة في وصف صفحة الهبوط (meta description + og:description)
+  const s = homeSsr(base); const desc = `${brand()}: وسيط شحن بري للبضائع بين كل محافظات مصر ${pricesOn() ? ' بسعر استرشادي من الحاسبة' : ''}، وتتبع مباشر للشاحنة على الخريطة لحد التسليم. تريلات ستارة وجوانب وفرش وقلاب ومبردة وحاويات.`;   // بند 455: «وسيط شحن بري» ظاهرة في وصف صفحة الهبوط (meta description + og:description)
   const head = `<link rel="canonical" href="${esc(base)}/">\n<meta property="og:type" content="website"><meta property="og:locale" content="ar_EG"><meta property="og:site_name" content="${esc(brandT())}"><meta property="og:title" content="${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(base)}/"><meta property="og:image" content="${esc(base)}/icons/site-512.png">\n` + s.ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n');
   const _homeOut = raw.replace(/<link rel="canonical"[^>]*>\s*/g, '').replace(/<title>[^<]*<\/title>/, `<title>${esc(brandT())} | نقل بري ونقل ثقيل للبضائع في مصر بسعر واضح وتتبع مباشر</title>`)   // UJ-SEO-10: index.html بقى فيه canonical ثابت — بنشيله قبل ما نحط بتاع baseOf عشان مايبقاش اتنين
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">`)
@@ -482,7 +482,7 @@ function heavyPage(base) {
   const c = cfg(); const on = pricesOn(c);
   const faq = [['يعني إيه نقل ثقيل؟', `نقل الحمولات الكبيرة على التريلات والشاحنات الكبيرة، عادةً من 10 طن وأكتر لحد الحمولات الخاصة فوق 60 طن، زي الحديد والأسمنت والمعدات والمواد الخام.`],
     ['إزاي أختار الشاحنة المناسبة؟', 'حسب نوع الحمولة ووزنها: الحديد على فرش، الأسمنت المعبأ على ستارة أو جوانب، المواد السائبة على قلاب، والمعدات العالية على لوبد.']].concat(commonFaq(c).slice(0, on ? 2 : 0));
-  const body = `<h1>النقل الثقيل في مصر</h1><p class="sx-lead">${esc(brandT())} وسيط شحن بري للنقل الثقيل: بيوصّل أصحاب البضائع بشاحنات وتريلات بعد مراجعة مستنداتها، على خطوط محافظات مصر، بسعر استرشادي معلن وتتبع مباشر لحد التسليم.</p>
+  const body = `<h1>النقل الثقيل في مصر</h1><p class="sx-lead">${esc(brandT())} وسيط شحن بري للنقل الثقيل: بيوصّل أصحاب البضائع بشاحنات وتريلات بعد مراجعة مستنداتها، على خطوط محافظات مصر، ${pricesOn() ? 'بسعر استرشادي معلن و' : ''}تتبع مباشر لحد التسليم.</p>
 <h2>فئات الحمولة</h2><div class="sx-tw"><table><thead><tr><th scope="col">الفئة</th><th scope="col">الحمولة</th></tr></thead><tbody>${LOAD_CLASSES.map(([x, y]) => `<tr><td>${x}</td><td>${y}</td></tr>`).join('')}</tbody></table></div>
 <h2>بننقل إيه</h2><ul class="sx-grid">${CARGO.map(g => `<li><a href="/cargo/${g.s}">${esc(g.n)}</a></li>`).join('')}</ul>
 <h2>شاحنات النقل الثقيل</h2><p>${TRUCKS.slice(0, 9).map(t => `<a href="/trucks/${t.s}">${esc(t.n)}</a>`).join(' • ')}</p>
@@ -494,12 +494,12 @@ ${cta()}${faqHtml(faq)}`;
 function roadPage(base) {
   const c = cfg(); const on = pricesOn(c); const pairs = [['القاهرة', 'الإسكندرية'], ['العاشر من رمضان', 'القاهرة'], ['العين السخنة', 'القاهرة'], ['الإسكندرية', 'القاهرة'], ['القاهرة', 'أسوان'], ['العاشر من رمضان', 'الإسكندرية'], ['دمياط', 'القاهرة'], ['بورسعيد', 'العاشر من رمضان']];
   const faq = [['بتنقلوا بين أي محافظات؟', 'بين كل محافظات مصر: من الموانئ والمناطق الصناعية للقاهرة والدلتا والصعيد والبحر الأحمر وسيناء والوادي الجديد.'], ['أتابع شحنتي إزاي؟', 'الشاحنة بتظهر على الخريطة من موبايل السائق، والموقع بيتحدّث كل 20 ثانية لحد التسليم.']];
-  const body = `<h1>النقل البري للبضائع في مصر</h1><p class="sx-lead">نقل بضائع بالتريلا والشاحنات بين كل محافظات مصر مع ${esc(brandT())}: سعر استرشادي من الحاسبة في ثواني، شاحنة وسائق متراجعين، وتتبع مباشر لحد التسليم.</p>
+  const body = `<h1>النقل البري للبضائع في مصر</h1><p class="sx-lead">نقل بضائع بالتريلا والشاحنات بين كل محافظات مصر مع ${esc(brandT())}: ${pricesOn() ? 'سعر استرشادي من الحاسبة في ثواني، ' : ''}شاحنة وسائق متراجعين، وتتبع مباشر لحد التسليم.</p>
 <h2>خطوط مطلوبة</h2><div class="sx-tw"><table><thead><tr><th scope="col">الخط</th><th scope="col">المسافة التقريبية</th>${on ? `<th scope="col">تريلا ${c.base_tons} طن</th>` : ''}</tr></thead><tbody>${pairs.map(([a, z]) => { const d = pd(c, a, z); const x = on ? q(c, a, z, c.base_tons) : null; return d ? `<tr><td><a href="${routeUrl(a, z)}">${esc(a)} ← ${esc(z)}</a></td><td>${n0(d.km)} كم</td>${on ? `<td>${priceStr(x)}</td>` : ''}</tr>` : ''; }).join('')}</tbody></table></div>
 <p><a href="/routes">كل خطوط النقل</a> • <a href="/cities">المحافظات والمدن</a></p>
 <h2>حسب نوع الحمولة</h2><ul class="sx-grid">${CARGO.map(g => `<li><a href="/cargo/${g.s}">${esc(g.n)}</a></li>`).join('')}</ul>
 ${cta()}${faqHtml(faq)}`;
-  return page(base, { title: `النقل البري للبضائع بين محافظات مصر — خطوط وأسعار | ${brandT()}`, desc: `نقل بري للبضائع بين كل محافظات مصر مع ${brandT()}: سعر استرشادي من الحاسبة، شاحنات متراجعة، وتتبع مباشر لحد التسليم.`, canon: '/road-freight-egypt', body, ld: [faqLd(faq)], crumbs: [['النقل البري للبضائع', '/road-freight-egypt']] });
+  return page(base, { title: `النقل البري للبضائع بين محافظات مصر — خطوط وأسعار | ${brandT()}`, desc: `نقل بري للبضائع بين كل محافظات مصر مع ${brandT()}: ${pricesOn() ? 'سعر استرشادي من الحاسبة، ' : ''}شاحنات متراجعة، وتتبع مباشر لحد التسليم.`, canon: '/road-freight-egypt', body, ld: [faqLd(faq)], crumbs: [['النقل البري للبضائع', '/road-freight-egypt']] });
 }
 function heavyLoadsPage(base) {
   const c = cfg(); const on = pricesOn(c); const tons = [c.base_tons, 40, 50, 60, 80, 100].filter((t, i, a) => t >= c.base_tons && a.indexOf(t) === i); const pairs = [['القاهرة', 'الإسكندرية'], ['العين السخنة', 'أسيوط']];

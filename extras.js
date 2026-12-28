@@ -184,6 +184,27 @@ async function route(ctx) {
   }
 
   // ---- المرفقات ----
+  // ---- مستندات الأطراف: المالك والسواق (قرار محمد ٢٨ ديسمبر ٢٠٢٦ عبر main) ----
+  // الـentity والملكية من الحساب نفسه (partydocs.target)، والنوع اقتراح مش اعتماد،
+  // والاعتماد من التشغيل بس — والرفض بيفضل ظاهر لصاحبه بسببه.
+  if (p[0] === 'party-docs') {
+    const PD = require('./partydocs');
+    try {
+      if (method === 'GET') {
+        let truck = null, qs = null;
+        try { const sp = new URL(String(req.url || ''), 'http://x').searchParams; truck = sp.get('truck'); qs = sp.get('review'); } catch (e) { truck = null; qs = null; }
+        if (p[1] === 'queue') return send(res, 200, PD.queue({ u, review: qs })), true;   // طابور التشغيل
+        return send(res, 200, PD.mine({ u, truck })), true;
+      }
+      const b = (await readBody(req, 12e6)) || {};
+      if (p[1] === 'kind') return send(res, 200, PD.setKind({ u, id: p[2] || b.id, kind: b.kind })), true;
+      if (p[1] === 'decide') return send(res, 200, PD.decide({ u, id: p[2] || b.id, ok: b.ok === true, reason: b.reason })), true;
+      return send(res, 200, await PD.upload({ u, body: b })), true;
+    } catch (e) {
+      if (e && e.status) { const body = { error: e.message }; if (e.code) body.code = e.code; return send(res, e.status, body), true; }
+      throw e;
+    }
+  }
   if (p[0] === 'attachments') {
     const access = (entity, code) => {
       if (!M.ATTACH_ENTITIES.includes(entity)) throw bad('نوع السجل لا يقبل مرفقات'); const def = M.entities[entity]; if (!def.read.includes(u.role)) throw forbid();

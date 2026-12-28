@@ -64,9 +64,8 @@ function seed(D) {
     date: '2026-12-20', tons: 30, qty_plan: 30, cargo: 'حديد',
   }, 'test'));
   const op = code(D.insert('operations', {
-    offer: offer, client: client, supplier: supplier, truck: truck, driver: driver,
-    status: 'جاري التنفيذ', start_date: '2026-12-20', c_rate: 100, s_rate: 80, c_cur: 'جنيه', s_cur: 'جنيه', has_custody: 'لا',
-  }, 'test'));
+    offer: offer, truck: truck, driver: driver,
+    status: 'جاري التنفيذ', start_date: '2026-12-20', c_rate: 100, s_rate: 80, c_cur: 'جنيه', s_cur: 'جنيه', has_custody: 'لا'}, 'test'));
   return { client, supplier, truck, driver, offer, op };
 }
 
@@ -76,8 +75,7 @@ function seedCustody(D, s, o) {
   D.db.prepare('UPDATE operations SET has_custody=? WHERE code=?').run('نعم', s.op);
   const cu = code(D.insert('custody', {
     date: '2026-12-20', operation: s.op, side: opt.side || 'العميل والمورد', amount: opt.amount || 5000,
-    method: 'نقدي', received_by: 'سواق تجربة', notes: opt.notes || null, state: 'سارية',
-  }, 'test'));
+    method: 'نقدي', received_by: 'سواق تجربة', notes: opt.notes || null}, 'test'));
   D.db.prepare("INSERT INTO driver_stage_events(client_event_id,trip_code,stage,kind,action,captured_at,received_at,actor) VALUES(?,?,?,?,?,?,?,?)")
     .run('ev-' + cu, s.op, 'arrive_load', 'stage', 'tap', '2026-12-20T06:15:00.000Z', D.now(), 'driver1');
   D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,lat,lng) VALUES(?,?,?,?,?,?,?,?)')
