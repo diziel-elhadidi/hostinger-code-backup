@@ -22,8 +22,10 @@ const PL = require(path.join(ROOT, 'pricelayer'));
 const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
 
 (async () => {
-  H.ins('operations', { code: 'OP-R1', status: 'جاري التنفيذ' });
-  H.ins('operations', { code: 'OP-R2', status: 'جاري التنفيذ' });
+  // SPLIT-SINGLE-SOURCE (٢٨ ديسمبر ٢٠٢٦): /api/trip-split بقى بياخد المدخلات من النقلة المحسوبة،
+  // مش من ?base= في الكويري. النقلتين ليهم سعر (١٠٬٠٠٠) عشان الـAPI يحسب من النقلة زي compute.
+  H.ins('operations', { code: 'OP-R1', status: 'جاري التنفيذ', c_rate: 10000, s_rate: 8000, calc: 'للنقلة' });
+  H.ins('operations', { code: 'OP-R2', status: 'جاري التنفيذ', c_rate: 10000, s_rate: 8000, calc: 'للنقلة' });
   const own = H.user('own1', 'admin');
   try { H.ins('owner_accounts', { username: 'own1' }); } catch (e) { }
   const ck = H.sess(own);
@@ -86,6 +88,7 @@ const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
   TS.saveCfg({ diesel_margin_pct: 0.05, agent_commission_pct: 0.02 });
 
   // ---------- ٤) الـAPI بيرجّع ويحسب بنسبة النقلة ----------
+  // SPLIT-SINGLE-SOURCE: الأرقام من النقلة نفسها (نفس مسار compute)، و?base= مابيتحسبش خلاص.
   const g1 = await H.call('GET', '/api/trip-split/OP-R1?base=10000', { cookie: ck });
   ok(g1.status === 200 && g1.json && g1.json.source === 'trip' && r2(g1.json.calc.agent_commission) === 600, 'API: النقلة بترجّع حسابها بنسبتها (٦٠٠)', g1.json && g1.json.calc && g1.json.calc.agent_commission);
   const g2 = await H.call('GET', '/api/trip-split/OP-R2?base=10000', { cookie: ck });
