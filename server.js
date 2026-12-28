@@ -4297,6 +4297,24 @@ const SETTINGS_NOT_SAVED = [];
     D.audit(u.username, 'bol_fee_override', 'operations', o.code, { before: before, after: after, reason: why || null });
     return send(res, 200, { ok: true, paper_bol_fee_override: after, fallback_to_settings: after == null });
   }
+  // OUT-BOL-01 (٢٨ ديسمبر ٢٠٢٦): أرقام مستندات النقلة — رقم بوليصة العميل + اسم ورقم بوليصة المقاول.
+  // أرقام مستندات مش فلوس: المسار بيقبل التلاتة دول بس (whitelist) ومفيش فيه أي مبلغ.
+  if (p[0] === 'operations' && p[1] && p[2] === 'doc-refs' && (method === 'POST' || method === 'PATCH')) {
+    const c = K.computeAll(); const o = c.maps.ops.get(p[1]);
+    if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة');
+    const b = await readBody(req) || {};
+    const clean = (v, n) => { const t = String(v == null ? '' : v).trim(); return t ? t.slice(0, n) : null; };
+    const before = { client_bol_no: o.client_bol_no || null, contractor_name: o.contractor_name || null, contractor_bol_no: o.contractor_bol_no || null };
+    const after = Object.assign({}, before);
+    if ('client_bol_no' in b) after.client_bol_no = clean(b.client_bol_no, 60);
+    if ('contractor_name' in b) after.contractor_name = clean(b.contractor_name, 120);
+    if ('contractor_bol_no' in b) after.contractor_bol_no = clean(b.contractor_bol_no, 60);
+    const changed = Object.keys(after).filter((k) => String(before[k] || '') !== String(after[k] || ''));
+    if (!changed.length) throw bad('مفيش أي حقل مستندات اتغيّر');
+    D.update('operations', o.code, after, u.username);
+    D.audit(u.username, 'operation_doc_refs', 'operations', o.code, { before: before, after: after, changed: changed });
+    return send(res, 200, { ok: true, doc_refs: after, changed: changed });
+  }
   if (p[0] === 'operations' && p[1] && p[2] === 'detention' && method === 'POST') {
     const c = K.computeAll(); const o = c.maps.ops.get(p[1]); if (!o || !SC.see('operations', o, u, c) || !M.entities.operations.read.includes(u.role)) throw nf('العملية غير موجودة'); const b = await readBody(req); const who = u.name || u.username; const boss = SC.canApprove(u, 'operations', o);
     if (!AP.isApproved(o)) throw bad(`النقلة ${o.code} ما زالت تنتظر موافقة الإدارة`); if (o.status === 'ملغاة') throw bad(`النقلة ${o.code} ملغاة`); if (o.status === 'مقفلة مالياً') throw bad(`النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.`);

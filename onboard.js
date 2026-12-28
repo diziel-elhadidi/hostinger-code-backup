@@ -63,11 +63,12 @@ const docsOf = (sid) => D.db.prepare('SELECT * FROM signup_docs WHERE signup_id=
 const reqsOf = (sid) => D.db.prepare('SELECT id,from_place,to_place,cargo,tons,trucks_needed,notes,created_at,offer,status,deliver_by FROM signup_requests WHERE signup_id=? ORDER BY id DESC').all(sid);
 // 2026-12-07 (قرار محمد): حالة الطلب المعلّق باسم واضح لحد ما الورق يتراجع
 const PEND = 'بانتظار مراجعة المستندات';
-try { D.db.exec('ALTER TABLE signup_requests ADD COLUMN status TEXT'); } catch (e) {
-    console.error('[swallow-fixed] onboard.js:51 — الكتابة فشلت:', e && e.message);
-}
-try { D.db.exec('ALTER TABLE signup_requests ADD COLUMN deliver_by TEXT'); } catch (e) {
-    console.error('[swallow-fixed] onboard.js:52 — الكتابة فشلت:', e && e.message);
+// SIGNUP-PARTY-SWALLOWED-WRITE (٢٨ ديسمبر ٢٠٢٦): كان ALTER أعمى جوّا catch صامت — بيطبع
+// «duplicate column name: status» في كل إقلاع، وأي فشل حقيقي كان بيتبلع. القاعدة دلوقتي:
+// العمود يتضاف بس لو مش موجود (زي سطر ٤٤)، ولو الإضافة نفسها فشلت ⇒ الخطأ بيطلع مش بيتبلع.
+for (const _c of ['status', 'deliver_by']) {
+  const _has = D.db.prepare('PRAGMA table_info(signup_requests)').all().some((x) => x.name === _c);
+  if (!_has) { try { D.db.exec('ALTER TABLE signup_requests ADD COLUMN ' + _c + ' TEXT'); } catch (e) { console.error('onboard: إضافة عمود ' + _c + ' على signup_requests فشلت — ' + (e && e.message)); throw e; } }
 }   // UJ-CLIENT-05: آخر ميعاد تسليم بيتحفظ من طلب ما قبل التفعيل
 const MAX_TRIAL = 2;   // 2026-12-07 (قرار محمد): أقصى طلبين معلقين والحساب تحت المراجعة
 const docView = (d) => ({ optional: !!d.optional, id: d.id, title: d.optional ? d.title + ' (اختياري)' : d.title, status: d.status, note: d.note || '', name: d.name || '', size: d.size || null, uploaded_at: d.uploaded_at || null, has_file: !!d.stored });
@@ -180,6 +181,9 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
         { key: 'فرد', ar: 'فرد', en: 'Individual' },
         { key: 'خدمة', ar: 'خدمة', en: 'Service provider' },
       ],
+      // APP-CLIENT-SIGNUP-CLIENT-CLASS (٢٨ ديسمبر ٢٠٢٦): نوع العميل إجباري في التسجيل، والتطبيق بياخد
+      // القوايم كلها من الرد ده — فالقايمة لازم تكون هنا كمان، بنفس شكل supplier_classes.
+      client_classes: (M.FIXED.client_classes || []).map((c) => ({ key: c, ar: c, en: c === 'شركة' ? 'Company' : c === 'فرد' ? 'Individual' : c })),
       provider_specialties: PROVIDER_SPECIALTIES,
       tracks: AG.TRACKS,
     }), true;

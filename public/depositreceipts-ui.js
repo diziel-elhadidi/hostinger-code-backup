@@ -110,6 +110,29 @@
     return String(e.message || '');
   }
 
+  // RECEIPT-LANG-RULES: الإيصال بيطبع بلغة العميل بس — عربي للعميل العربي، والاتنين لو طلب إنجليزي.
+  // نص وشكل بس: مفيش أي حساب أو تجميع مبالغ هنا — المبلغ بيتطبع زي ما جه.
+  var RECEIPT_LANG = {
+    ar: { deposit: 'إيصال ديبوزيت', party: 'العميل', amount: 'المبلغ', method: 'طريقة الدفع', date: 'التاريخ', status: 'الحالة', reason: 'سبب الإلغاء', void: 'ملغى' },
+    en: { deposit: 'Deposit receipt', party: 'Client', amount: 'Amount', method: 'Method', date: 'Date', status: 'Status', reason: 'Void reason', void: 'Void' }
+  };
+  function normLang(v) { var s = String(v == null ? '' : v).trim().toLowerCase(); if (!s) return null; if (s.indexOf('en') === 0) return 'en'; if (s.indexOf('ar') === 0) return 'ar'; return null; }
+  function langOrder(lang) { return normLang(lang) === 'en' ? ['ar', 'en'] : ['ar']; }
+  function receiptLines(row, lang) {
+    var n = normalize(row || {}), out = [];
+    langOrder(lang).forEach(function (L) {
+      var T = RECEIPT_LANG[L];
+      out.push(T.deposit + (n.code ? ' — ' + n.code : ''));
+      if (n.party) out.push(T.party + ': ' + n.party);
+      if (n.amount !== '' && n.amount != null) out.push(T.amount + ': ' + String(n.amount) + (n.currency ? ' ' + n.currency : ''));
+      if (n.method) out.push(T.method + ': ' + n.method);
+      if (n.received_at) out.push(T.date + ': ' + n.received_at);
+      out.push(T.status + ': ' + (n.voided ? T.void : (n.status || '')));
+      if (n.voided && n.void_reason) out.push(T.reason + ': ' + n.void_reason);
+    });
+    return out;
+  }
+
   return { canRead: canRead, canWrite: canWrite, isVoided: isVoided, normalize: normalize, totals: totals,
-    pickable: pickable, amountError: amountError, issueBody: issueBody, voidBody: voidBody, voidReasonOk: voidReasonOk, errText: errText };
+    pickable: pickable, amountError: amountError, receiptLines: receiptLines, langOrder: langOrder, issueBody: issueBody, voidBody: voidBody, voidReasonOk: voidReasonOk, errText: errText };
 });

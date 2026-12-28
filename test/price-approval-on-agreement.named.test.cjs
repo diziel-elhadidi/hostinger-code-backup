@@ -12,7 +12,7 @@ const H = require('./_evharness').boot('priceappr');
 const PA = require('../priceapprove');
 const T = require('../tenders');
 (async () => {
-  H.ins('parties', { code: 'PA-C1', name: 'عميل اعتماد السعر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 });
+  H.ins('parties', { code: 'PA-C1', name: 'عميل اعتماد السعر', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 100000, is_test: 0 });   // حد ائتماني حقيقي: الفحص ده عن اعتماد السعر مش عن بوابة الائتمان (صفر ائتمان = مقفول بقرار محمد)
   const accId = H.user('pa_acc', 'acc_mgr');
   const salesId = H.user('pa_sales', 'sales');
   const acc = { id: accId, username: 'pa_acc', name: 'pa_acc', role: 'acc_mgr' };
@@ -20,7 +20,7 @@ const T = require('../tenders');
   const ck = H.sess(salesId);
   const base = { from_place: 'القاهرة', to_place: 'طنطا', truck_type: 'تريلا', cargo: 'حديد', trucks_needed: 1, tons: 20,
     calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'uninsured', pay_terms: 'كاش', deliver_by: '2027-12-30', weigh_tol: 0.003, date: '2026-12-20' };
-  const code = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'PA-C1', price: 4000, status: 'جديد' }), 'pa_sales'));
+  const code = N.codeOf(H.D.insert('offers', Object.assign({}, base, { client: 'PA-C1', price: 4000, status: 'جديد', is_test: 0 }), 'pa_sales'));
   H.D.bump();
 
   // ٣) الحفظ العادي مفتوح
@@ -40,12 +40,20 @@ const T = require('../tenders');
   N.ok(r2.status === 200, 'بعد الاعتماد ⇒ «تم الاتفاق» مقبول', r2.status + ' ' + r2.body.slice(0, 150));
 
   // ٤) المناقصات
-  H.ins('tenders', { code: 'TN-PA-1', title: 'مناقصة اختبار', issuer_party: 'PA-C1', status: 'فايزة' });
-  H.ins('tender_items', { tender: 'TN-PA-1', seq: 1, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, trips: 1, unit_price: 1000, awarded: 1, awarded_price: 1000 });
+  H.ins('tenders', { is_test: 0, code: 'TN-PA-1', title: 'مناقصة اختبار', issuer_party: 'PA-C1', status: 'فايزة' });
+  H.ins('tender_items', { is_test: 0, tender: 'TN-PA-1', seq: 1, from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, trips: 1, unit_price: 1000, awarded: 1, awarded_price: 1000 });
   H.D.bump();
   const trow = H.db.prepare('SELECT * FROM tenders WHERE code=?').get('TN-PA-1');
   const out = T.convert(trow, {}, sales, (m) => { const e = new Error(m); e.status = 400; return e; });
   const made = (out && out.offers) || [];
+  // ٢٨ ديسمبر ٢٠٢٦: العروض المتولّدة من التحويل بتتعمل عبر الكود ⇒ بتتوسم is_test=1 في هارنس .drill،
+  // وقراءة المنتج بتفلترها (404). الفيكستشر بيحوّل صفوفه لصفوف إنتاجية قبل القياس.
+  {
+    const path = require('node:path'), { DatabaseSync } = require('node:sqlite');
+    const raw = new DatabaseSync(path.join(process.env.DATA_DIR, 'app.db'));
+    for (const cc of made) raw.prepare('UPDATE offers SET is_test=0 WHERE code=?').run(cc);
+    raw.close();
+  }
   const sts = made.map((c) => (H.db.prepare('SELECT status FROM offers WHERE code=?').get(c) || {}).status);
   N.ok(made.length > 0 && sts.every((s) => s === 'جديد'), 'التحويل من مناقصة بيعمل عروض «جديد» — مش اتفاق ملزم', JSON.stringify({ made, sts }));
   const r4 = made.length ? await H.call('PUT', '/api/offers/' + made[0], { cookie: ck, body: { status: 'تم الاتفاق' } }) : { status: 0, body: 'مفيش عرض اتولد' };
