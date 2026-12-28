@@ -186,9 +186,13 @@ function buildPrice(input, ctx) {
   const vatPctR = resolveComponent('vat_rate', c, i.vat_rate, (() => { try { return +((D.getSettings() || {}).vat_rate ?? 0.14); } catch (e) { return 0.14; } })());
 
   const extrasSum = +(roadR.value + detR.value + exR.value + clientBorne).toFixed(2);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٤:٤٢): السعر المكتوب بإيد هو اللي العميل بيدفعه **بالحرف** — العمولة جوّاه
+  // ومش بتتزوّد عليه، ومفيش إضافات بتتزوّد عليه كمان. سعر كتبه إنسان = اتفاق.
   const beforeAdmin = agreed != null
     ? +(agreed + commission).toFixed(2)
-    : +(+(handPrice != null ? handPrice : supplier) + extrasSum + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
+    : handPrice != null
+      ? +handPrice.toFixed(2)
+      : +(supplier + extrasSum + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
   const admin = +(beforeAdmin * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):

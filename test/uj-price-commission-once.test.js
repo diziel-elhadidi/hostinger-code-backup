@@ -70,12 +70,12 @@ ok(!!(b && b._comm_base_warn), '٣ج) تنبيه _comm_base_warn ظاهر على
 ok(b && b._comm_base_alt === 100, '٣د) المبلغ لو كان الأساس سعر الوكيل: ١٠٠٠ × ١٠٪ = ١٠٠', b && b._comm_base_alt);
 ok(b && b._comm_base_diff === 10, '٣هـ) الفرق اللي بيتحمّله العميل زيادة = ١٠', b && b._comm_base_diff);
 
-// ---- ٤) نقلة عادية (نولون مكتوب بالإيد، مفيش عرض مورد): التنبيه ميظهرش ----
+// ---- ٤) نقلة عادية (نولون مكتوب بالإيد، مفيش عرض مورد): التنبيه ميظهرش، والسعر المكتوب ما بيتغيّرش ----
 ins('operations', { code: 'OP-C2', client: 'CL-C1', supplier: 'SP-C1', status: 'جاري التنفيذ', calc: M.CALC_LUMP, qty_plan: 1, c_rate: 15000, s_rate: 12000, c_cur: 'جنيه', s_cur: 'جنيه', start_date: '2026-12-22', commission_pct: 0.10 });
 D.bump();
 const d = opOf('OP-C2');
 ok(d && d.commission_amt === 1500, '٤أ) العمولة على نقلة عادية = ١٥٠٠٠ × ١٠٪ = ١٥٠٠', d && d.commission_amt);
-ok(d && d.client_price === 16500, '٤ب) client_price = ١٦٥٠٠', d && d.client_price);
+ok(d && d.client_price === 15000, '٤ب) client_price = ١٥٬٠٠٠ بالحرف (السعر المكتوب بإيد ما بيتغيّرش — قرار main ٤:٤٢)', d && d.client_price);
 ok(!(d && d._comm_base_warn), '٤ج) مفيش تنبيه — التنبيه للحالة اللي أساسها فيه هامش بس', d && d._comm_base_warn);
 
 // ---- ٥) نقلة بدون عرض وبدون سعر مكتوب: المكوّنات بتبني سعر العميل ----

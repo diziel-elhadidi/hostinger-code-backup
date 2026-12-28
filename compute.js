@@ -488,7 +488,7 @@ function computeAll(opts) {
         // COMMISSION-SETTINGS (٢٨ ديسمبر ٢٠٢٦): أساس العمولة (إعداد المالك أو تجاوز النقلة) بيدخل حساب النصيب.
         // سعر المورد بيتدخل كتكلفة بس لما الأساس يكون «سعر المورد» — غير كده مفيش تغيير في أي رقم.
         const _basis = _rv.basis || 'client';
-        const _sp = require('./pricelayer').splitPrice(round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)), 'single', _basis === 'supplier' ? (N(o.supplier_price) || null) : null, 0, _ovp, { cargoValue: N(o.declared_value), commissionBase: _basis });
+        const _sp = require('./pricelayer').splitPrice(round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)), 'single', _basis === 'supplier' ? (N(o.supplier_price) || null) : null, 0, _ovp, { cargoValue: N(o.declared_value), commissionBase: _basis, commissionAmount: _cpOk ? _cp.commission : null });
         if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent;
           // 2026-12-25 (قرار محمد 250146681): عمولة الوكيل بقت من نصيب ديزل، فخرجت من أساس فاتورة المورد.
           // قبل كده كانت نصيب العربية + الوكيل. الفرق ضريبة مدخلات ~٤٤ جنيه على النقلة ١٣٬٧٧٥.

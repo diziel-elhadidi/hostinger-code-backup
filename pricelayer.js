@@ -529,7 +529,10 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // ٢٢ ديسمبر ٢٠٢٦ (أمر main): رجوع تغيير القسمة — العمولة رجعت على سعر العميل (base) زي برود.
   // الرسوم المارّة (passThrough) سايبينها: قرار تاني مش قسمة.
   const commPct = +(commBase * r.comm_pct).toFixed(2);
-  const comm = commPct;
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main): رقم العمولة اللي جوّه سعر العميل بييجي من الدالة الواحدة لما يكون معروف
+  // (سعر عرض مقبول / سعر مكتوب بإيد / مكوّنات). التقسيم بيمشي على نفس الرقم — مفيش رقمين للعمولة.
+  const _commGiven = +(_o.commissionAmount) > 0 ? +(+_o.commissionAmount).toFixed(2) : null;
+  const comm = _commGiven != null ? _commGiven : commPct;
   const commInPrice = true, agentInPrice = r.agent_from === 'price';   // stacking اتشال: العمولة دايمًا جوه السعر
   let cost_budget, dizel_take;
   if (r.key === 'contract') {
