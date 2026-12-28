@@ -434,12 +434,15 @@ CREATE TABLE IF NOT EXISTS client_credits (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   party_code TEXT NOT NULL,
   amount REAL NOT NULL,
-  cur TEXT NOT NULL DEFAULT 'EGP',
+  -- ٢٨ ديسمبر ٢٠٢٦ (UJ-MONEY-02): تعريف واحد للجدول. المخطط ده كان أشد من تعريف invoices.js
+  -- (cur NOT NULL · created_at NOT NULL)، فأي كتابة بالمخطط الجديد (currency/remaining/at) كانت هتفشل على قاعدة جديدة.
+  -- الأعمدة القديمة بتفضل موجودة بقيم افتراضية، ومش إجبارية.
+  cur TEXT DEFAULT 'EGP',
   bol_id INTEGER,
   bol_no TEXT,
   ref TEXT,
   source TEXT,
-  created_at TEXT NOT NULL,
+  created_at TEXT,
   "at" TEXT,
   "created_by" TEXT,
   "currency" TEXT NOT NULL DEFAULT 'جنيه',
