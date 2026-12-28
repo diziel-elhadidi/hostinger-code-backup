@@ -86,6 +86,19 @@ console.log('— ٥) إلغاء المصروف ⇒ السطر بيتلغي —')
   eq(rows('EX-CO')[0].void, 0, 'السطر شغال تاني');
 }
 
+console.log('— ٥ب) التعبئة اتشالت ⇒ السطر بيتلغي —');
+{
+  ins('expenses', { code: 'EX-CO2', date: '2026-12-29', category: 'وقود', amount: 1200, truck: 'TR1', status: 'معتمد' });
+  ins('fuel_fills', { code: 'FF-0002', date: '2026-12-29', truck: 'TR1', operation: 'OP-10', liters: 48, price: 25, total: 1200, expense_code: 'EX-CO2' });
+  D.bump();
+  eq(CX.sync('EX-CO2').action, 'created', 'سطر جديد للتعبئة التانية');
+  eq(rows('EX-CO2').length, 1, 'سطر واحد');
+  D.db.prepare('DELETE FROM fuel_fills WHERE code=?').run('FF-0002'); D.bump();
+  const r = CX.sync('EX-CO2');
+  eq(r.action, 'voided', 'بعد ما التعبئة اتشالت: السطر اتلغي');
+  eq(rows('EX-CO2')[0].void, 1, 'مفيش خصم لسولار مش موجود');
+}
+
 console.log('— ٦) كشف التكرار (قراءة بس) —');
 {
   // صف قديم اتدخل بإيد بنفس العربية والتاريخ والمبلغ — من غير expense_id
