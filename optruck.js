@@ -91,7 +91,13 @@ function cancelOp(code, u, input) {
   const reason = String((input && input.reason) || '').trim().slice(0, 300);
   if (reason.length < 5) throw new Error('سبب الإلغاء مطلوب (٥ حروف على الأقل)');
   const fee = feeFor(op);
-  x.db.prepare("UPDATE operations SET status=?, cancel_reason=?, cancel_fee=?, cancel_fee_basis=?, cancel_fee_state=?, cancel_fee_by=? WHERE code=?").run(CANCELLED, reason, fee.amount, fee.basis, fee.amount > 0 ? 'مستحقة' : 'لا رسوم', String((u && (u.username || u.name)) || 'system'), code);
+  // ٢٨ ديسمبر ٢٠٢٦ (UJ-DEP-30): بنسجل مين حدد الرسوم — العمود بيتضاف في db.js بعد إنشاء الجداول،
+  // وبنسأل عنه قبل الكتابة عشان أي قاعدة/فيكستشر قديم من غير العمود مايقعش.
+  const _hasCFB = (() => { try { return x.db.prepare('PRAGMA table_info(operations)').all().some((c) => c.name === 'cancel_fee_by'); } catch (e) { return false; } })();
+  const _args = [CANCELLED, reason, fee.amount, fee.basis, fee.amount > 0 ? 'مستحقة' : 'لا رسوم'];
+  if (_hasCFB) _args.push(String((u && (u.username || u.name)) || 'system'));
+  _args.push(code);
+  x.db.prepare('UPDATE operations SET status=?, cancel_reason=?, cancel_fee=?, cancel_fee_basis=?, cancel_fee_state=?' + (_hasCFB ? ', cancel_fee_by=?' : '') + ' WHERE code=?').run(..._args);
   try { require('./db').audit((u && u.username) || 'system', 'op_cancel', 'operations', code, { reason, fee: fee.amount, basis: fee.basis, truck: op.truck || null }); } catch (e) { }
   return { ok: true, code, status: CANCELLED, fee: fee.amount, basis: fee.basis };
 }
