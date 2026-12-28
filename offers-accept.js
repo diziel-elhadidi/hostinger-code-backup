@@ -124,8 +124,12 @@ async function route(ctx) {
     }
     if (cg && cg.blocked) {
       deny('offers_accept_credit_blocked', 'credit_blocked', { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, terms: cg.terms, mode: cg.mode });
-      const e402 = new Error(String(cg.msg || '') + ' — الحد ' + String(cg.limit) + ' والطلب بيوصّل الالتزام لـ' + String(cg.after) + '. ارفع حد العميل أو خلّي الدفع كاش/عند التسليم.');
-      e402.status = 402; e402.code = 'CREDIT_OVER_LIMIT'; e402.extra = { limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, terms: cg.terms };
+      // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٩:٣٤م): الكود بيتاخد من البوابة زي ما هو، ولاحقة «الحد X والطلب Y»
+      // بتظهر لما السبب حد ائتمان فعلاً (CREDIT_OVER_LIMIT) — أي سبب تاني (موافقة آجل ناقصة/منتهية/فوق
+      // المبلغ) بيطلع برسالته الخاصة من غير لاحقة الحد. مفيش تغيير في أي منطق تاني هنا.
+      const _limitReason = (cg.code === 'CREDIT_OVER_LIMIT');
+      const e402 = new Error(String(cg.msg || '') + (_limitReason ? ' — الحد ' + String(cg.limit) + ' والطلب بيوصّل الالتزام لـ' + String(cg.after) + '. ارفع حد العميل أو خلّي الدفع كاش/عند التسليم.' : ''));
+      e402.status = 402; e402.code = cg.code || 'CREDIT_OVER_LIMIT'; e402.extra = { code: cg.code || null, limit: cg.limit, open: cg.open, order: cg.order, after: cg.after, terms: cg.terms };
       throw e402;
     }
     if (cg && cg.ok === false && cg.code !== 'CREDIT_OVER_WARN') {

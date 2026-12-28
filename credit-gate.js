@@ -42,7 +42,7 @@ function approvalGate(o, md) {
   const amount = orderValue(o);
   const blocked = md === 'block';
   if (!a.rec) {
-    return { ok: !blocked, blocked, over: false, code: blocked ? 'CREDIT_NO_APPROVAL' : 'CREDIT_NO_APPROVAL_WARN', approval: null, amount: amount,
+    return { ok: false, blocked, over: false, code: blocked ? 'CREDIT_NO_APPROVAL' : 'CREDIT_NO_APPROVAL_WARN', approval: null, amount: amount,
       msg: 'مفيش موافقة تأخير على الطلب ' + String((o && o.code) || '') + ' — الآجل مش حد من ديزل: الأطراف اللي مستحقاتها بتتأخر لازم توافق. يبقى كاش.' };
   }
   const chk = CA.allowsTrip(a.rec, o.date, amount);
@@ -53,7 +53,7 @@ function approvalGate(o, md) {
       : chk.why === 'OVER_AMOUNT'
         ? 'مبلغ النقلة ' + String(chk.amount) + ' أكبر من مبلغ الآجل المعتمد ' + String(chk.cap) + ' على الطلب ' + String(o.code) + ' — محتاجة موافقة بمبلغ أكبر. يبقى كاش.'
         : 'موافقة الآجل على الطلب ' + String(o.code) + ' مش مكفية (' + String(chk.why) + ') — يبقى كاش.';
-    return { ok: !blocked, blocked, over: false, code: blocked ? code : code + '_WARN', approval: { id: a.rec.id, due: chk.due || null }, amount: amount, msg: msg };
+    return { ok: false, blocked, over: false, code: blocked ? code : code + '_WARN', approval: { id: a.rec.id, due: chk.due || null }, amount: amount, msg: msg };
   }
   return { ok: true, blocked: false, over: false, code: 'OK', amount: amount,
     approval: { id: a.rec.id, due: chk.due || null, client_days: a.rec.client_days, credit_amount: a.rec.credit_amount },
@@ -74,13 +74,24 @@ function check(offerCode) {
   try { o = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(offerCode || '')); }
   catch (e) { return { ok: false, blocked: false, over: false, code: 'CREDIT_GATE_UNAVAILABLE', message: 'قراءة العرض فشلت فمش قادرين نحسب حد الائتمان: ' + String((e && e.message) || e).slice(0, 160) }; }
   if (!o) return { ok: false, blocked: false, over: false, code: 'OFFER_NOT_FOUND', message: 'العرض ' + String(offerCode || '') + ' غير موجود' };
-  const ev = evaluate(o.client, orderValue(o), { payTerms: o.pay_terms });
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٩:٣٤م، سياسة محمد: «كاش الأول، والآجل بموافقة أو حد»):
+  // عرض مكتوبش فيه شروط سداد = **كاش** — مايتحسبش آجل ولا بيتقفل بحد ائتمان.
+  const _tc = termsClass(o.pay_terms);
+  const ev = evaluate(o.client, orderValue(o), { payTerms: _tc === 'credit' ? o.pay_terms : 'كاش' });
   if (!ev) return { ok: false, blocked: false, over: false, code: 'CREDIT_UNKNOWN_CLIENT', client: o.client, message: 'العميل ' + String(o.client || '') + ' مش موجود في الحسابات — مش قادرين نحسب حده' };
   const md = mode();
-  // عرض بشروط آجل ⇒ القرار من موافقة التأخير على الطلب، مش من حد العميل.
-  if (termsClass(o.pay_terms) === 'credit') {
+  // عرض بشروط آجل ⇒ **موافقة تأخير أو حد**: الموافقة بتفتح اللي الحد قافله، والحد بيفضل بوابة زي ما كان.
+  //   مصدر القرار: main ٩:٣٤م «الآجل بموافقة أو حد» — والقرار ده **متنازع** مع نص محمد `289691877`
+  //   («ديزل مابتديش آجل خالص… مفيش غطاء ⇒ كاش») وطالب توضيح من main. لحد ما يتحدد، الشكل المطبّق
+  //   **ما بيرجعش حاجة للورا**: كل عرض بيعدّي النهارده بحد ائتمان لسه بيعدّي، والموافقة بتزوّد قدرة الفتح بس.
+  if (_tc === 'credit') {
     const ap = approvalGate(o, md);
-    return Object.assign({}, ev, ap, { mode: md, over: false, limit_over: ev.over === true, terms: 'credit' });
+    const over = ev.over === true, limitBlocked = over && md === 'block';
+    if (ap.ok) return Object.assign({}, ev, ap, { mode: md, over: false, limit_over: over, terms: 'credit' });
+    if (!limitBlocked) return Object.assign({}, ev, { mode: md, over, blocked: false, ok: true, terms: 'credit',
+      code: over ? 'CREDIT_OVER_WARN' : 'OK', approval_reason: ap.code, approval_msg: ap.msg });
+    return Object.assign({}, ev, { mode: md, over, blocked: true, ok: false, terms: 'credit',
+      code: 'CREDIT_OVER_LIMIT', approval_reason: ap.code, approval_msg: ap.msg });
   }
   const over = !!ev.over, blocked = over && md === 'block';
   return Object.assign({}, ev, { ok: !blocked, blocked, over, mode: md,
