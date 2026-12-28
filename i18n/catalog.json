@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 94211,
+   "ui": 94330,
    "enum": 1
   },
   "counts": {
-   "total": 19900,
+   "total": 20018,
    "error": 2185,
-   "ui": 17431,
+   "ui": 17549,
    "enum": 148
   }
  },
@@ -99691,6 +99691,596 @@
   "ui.94210": {
    "ar": "المورد الحالي: ${truck.supplier_name || truck.supplier}. التغيير يتم فقط بعد موافقة الإدارة.",
    "en": "Current supplier: ${truck.supplier_name || truck.supplier}. The change happens only after management approval.",
+   "src": "ui"
+  },
+  "ui.94212": {
+   "ar": "المُوزّع بيشغّل ${d.roles.length} دور على نبض التطبيق (مفيش cron على الاستضافة). آخر تحديث: ${fmt(d.now)}",
+   "en": "The dispatcher runs ${d.roles.length} roles on the app heartbeat (no cron on the host). Last update: ${fmt(d.now)}",
+   "src": "ui"
+  },
+  "ui.94213": {
+   "ar": "الموظف المسند لمشروع بيشوف نقلات وفلوس المشروع ده بس. من غير تحديد صلاحيات = كل اللي دوره يسمح بيه.",
+   "en": "An employee assigned to a project sees only that project's trips and money. With no permissions set = everything their role allows.",
+   "src": "ui"
+  },
+  "ui.94214": {
+   "ar": "الميعاد المتفق عليه مع العميل — عليه بيتحسب مؤشر «تمت في الميعاد». إلزامي على أي عرض جديد، والعروض القديمة بتفضل زي ما هي.",
+   "en": "The appointment agreed with the client — the «done on time» indicator is calculated from it. Mandatory on any new offer, and old offers stay as they are.",
+   "src": "ui"
+  },
+  "ui.94215": {
+   "ar": "النسبة = المحصّل في الفترة ÷ المفوتر في الفترة. الفواتير الملغاة والمسودات مش بتتحسب، والدفعات الملغاة مش بتتحسب.",
+   "en": "The ratio = collected in the period ÷ invoiced in the period. Voided invoices and drafts are not counted, and voided payments are not counted.",
+   "src": "ui"
+  },
+  "ui.94216": {
+   "ar": "النشر يدوي: بتنشر على القناة بنفسك وبعدين بتسجّل الرابط هنا. الأرقام بتتدخل يدوي.",
+   "en": "Publishing is manual: you post to the channel yourself and then record the link here. The figures are entered by hand.",
+   "src": "ui"
+  },
+  "ui.94217": {
+   "ar": "النظام بيبعت POST لرابطك عند الأحداث المختارة، والتوقيع في هيدر X-Diziel-Signature بصيغة t=…,v1=HMAC-SHA256(secret, t + \".\" + body). فشل الإرسال بيتعاد 5 مرات.",
+   "en": "The system sends a POST to your URL on the selected events, and the signature is in the X-Diziel-Signature header as t=…,v1=HMAC-SHA256(secret, t + \".\" + body). A failed send is retried 5 times.",
+   "src": "ui"
+  },
+  "ui.94218": {
+   "ar": "النظام بينبّه في وقته — التجديد أو الإغلاق بإخطار قرار بشري، مفيش أي إجراء تلقائي على العقد",
+   "en": "The system alerts in time — renewal or closing is a human decision, with no automatic action on the contract",
+   "src": "ui"
+  },
+  "ui.94219": {
+   "ar": "النقلات تُقارن بالميزان افتراضيًا. علّمها هنا إن لم تكن محتاجة، والسبب إجباري ويُسجل في سجل التدقيق.",
+   "en": "Trips are compared with the weighbridge by default. Mark it here if it is not needed, and the reason is mandatory and recorded in the audit log.",
+   "src": "ui"
+  },
+  "ui.94220": {
+   "ar": "النقلة «مقفولة» لما تخلص ماليًا. الإثبات = إثبات تسليم مرفوع أو بوليصة سارية. التقرير للقراءة بس — مفيش أي تعديل على النقلة.",
+   "en": "A trip is «closed» when it is financially finished. The evidence = an uploaded proof of delivery or a valid bill of lading. The report is read-only — no change to the trip at all.",
+   "src": "ui"
+  },
+  "ui.94221": {
+   "ar": "النقلة ${code}: ${name} أقر بدفع العهدة (${mode === 'paper' ? 'ورقي' : 'إلكتروني'}). ${g.ok ? 'بوابة التحرك من التحميل مفتوحة.' : 'البوابة لسه مقفولة على: ' + g.blocked.join('، ')}",
+   "en": "Trip ${code}: ${name} acknowledged paying the custody (${mode === 'paper' ? 'paper' : 'electronic'}). ${g.ok ? 'The gate for moving from loading is open.' : 'The gate is still closed on: ' + g.blocked.join(', ')}",
+   "src": "ui"
+  },
+  "ui.94222": {
+   "ar": "النقلة ${code}${from ? ' من ' + from : ''}${to ? ' إلى ' + to : ''}${day ? ' — ' + day : ''}. افتح التطبيق للتفاصيل.",
+   "en": "Trip ${code}${from ? ' from ' + from : ''}${to ? ' to ' + to : ''}${day ? ' — ' + day : ''}. Open the app for the details.",
+   "src": "ui"
+  },
+  "ui.94223": {
+   "ar": "النقلة ${existing.code} في انتظار اعتماد ${_who} — لا يمكن بدء التنفيذ قبل اكتمال الاعتماد.",
+   "en": "Trip ${existing.code} is awaiting ${_who}'s approval — execution cannot start before the approval is complete.",
+   "src": "ui"
+  },
+  "ui.94224": {
+   "ar": "النقلة ${existing.code} في انتظار اعتماد ${who} — لا يمكن بدء التنفيذ قبل اكتمال الاعتماد.",
+   "en": "Trip ${existing.code} is awaiting ${who}'s approval — execution cannot start before the approval is complete.",
+   "src": "ui"
+  },
+  "ui.94225": {
+   "ar": "النقلة ${o.code} اتقفلت بعد ٢٤ ساعة من غير تأكيد العميل. الفرق ${d.diff} طن جوّه السماح (${d.allowed} طن).",
+   "en": "Trip ${o.code} was closed after 24 hours with no client confirmation. The difference ${d.diff} tons is within the allowance (${d.allowed} tons).",
+   "src": "ui"
+  },
+  "ui.94226": {
+   "ar": "النقلة ${o.code} ليست إيجارًا بفاتورة كل شهر. فواتير الإيجار للإيجار اليومي أو الشهري الذي فوترته (فاتورة كل شهر).",
+   "en": "Trip ${o.code} is not a rental with a monthly invoice. Rental invoices are for daily or monthly rental that you invoiced (one invoice per month).",
+   "src": "ui"
+  },
+  "ui.94227": {
+   "ar": "النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. الإدارة تلغي اعتماد التسوية أولاً.",
+   "en": "Trip ${o.code} is approved for payment and the supplier account on it is closed. Management cancels the settlement approval first.",
+   "src": "ui"
+  },
+  "ui.94228": {
+   "ar": "النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. مدير النظام يلغي اعتماد التسوية أولاً.",
+   "en": "Trip ${o.code} is approved for payment and the supplier account on it is closed. The system admin cancels the settlement approval first.",
+   "src": "ui"
+  },
+  "ui.94229": {
+   "ar": "النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن، الفرق ${d.diff} طن (السماح ${d.allowed} طن).${unitsNote(d)}",
+   "en": "Trip ${o.code}: loaded ${d.load} tons, unloaded ${d.unload} tons, the difference ${d.diff} tons (allowance ${d.allowed} tons).${unitsNote(d)}",
+   "src": "ui"
+  },
+  "ui.94230": {
+   "ar": "النقلة ${o.code}: التحميل ${d.load} طن، التفريغ ${d.unload} طن.${unitsNote(d)} أكّد الكميتين على شاشة الرحلتك.",
+   "en": "Trip ${o.code}: loaded ${d.load} tons, unloaded ${d.unload} tons.${unitsNote(d)} Confirm both quantities on your trips screen.",
+   "src": "ui"
+  },
+  "ui.94231": {
+   "ar": "النقلة ${o.code}: الفرق ${d.diff} طن بره السماح (${d.allowed} طن) والعميل ما ردش بعد ${Math.round(hours)} ساعة. القرار للتشغيل.",
+   "en": "Trip ${o.code}: the difference ${d.diff} tons is outside the allowance (${d.allowed} tons) and the client has not replied after ${Math.round(hours)} hours. The decision is for operations.",
+   "src": "ui"
+  },
+  "ui.94232": {
+   "ar": "النقلة ${o.code}: عملة حساب العميل (${o.c_cur}) غير عملة حساب المورد (${o.s_cur}). العهدة تتسجل على طرف واحد (العميل فقط أو المورد فقط) بعملة حسابه.",
+   "en": "Trip ${o.code}: the client account currency (${o.c_cur}) is not the supplier account currency (${o.s_cur}). The custody is recorded on one side (client only or supplier only) in its own currency.",
+   "src": "ui"
+  },
+  "ui.94233": {
+   "ar": "النقلة ${o9.code} حسابها مع هذا الطرف بعملة (${mine.join(' / ')}). سجّل الحركة بنفس العملة.",
+   "en": "Trip ${o9.code} is settled with this party in the currency (${mine.join(' / ')}). Record the movement in the same currency.",
+   "src": "ui"
+  },
+  "ui.94234": {
+   "ar": "الوزن / العدد لازم يكون أكبر من صفر ولا يزيد عن ${TONS_MAX} طن (سيبه فاضي بس لو النولون مبلغ مقطوع)",
+   "en": "The weight / count must be more than zero and not exceed ${TONS_MAX} tons (leave it empty only if the freight is a lump sum)",
+   "src": "ui"
+  },
+  "ui.94235": {
+   "ar": "الوزن / الكمية الفعلية مطلوبان على الرحلة التي تم تسليمها — سجّلهما قبل التسليم أو القفل المالي.",
+   "en": "The actual weight / quantity is required on a delivered trip — record them before delivery or the financial close.",
+   "src": "ui"
+  },
+  "ui.94236": {
+   "ar": "الوزن ${r2(tons)} طن أكبر من الحد المسموح ${maxTons} طن${why}. قلّل الحمولة أو غيّر العربية.",
+   "en": "The weight ${r2(tons)} tons is more than the allowed limit ${maxTons} tons${why}. Reduce the load or change the vehicle.",
+   "src": "ui"
+  },
+  "ui.94237": {
+   "ar": "الوزن المكتوب (${typed} طن) مختلف عن العدد × ${uw} = ${calc} طن — بيتخزن زي ما هو، والستاف بيشوف تنبيه بالفرق",
+   "en": "The typed weight (${typed} tons) differs from the count × ${uw} = ${calc} tons — it is stored as it is, and staff see an alert with the difference",
+   "src": "ui"
+  },
+  "ui.94238": {
+   "ar": "بدأ التحميل ١:٤٥ م",
+   "en": "Loading started 1:45 PM",
+   "src": "ui"
+  },
+  "ui.94239": {
+   "ar": "بروتوتايب فقط — الطلب لا يُرسل للسيرفر.",
+   "en": "Prototype only — the request is not sent to the server.",
+   "src": "ui"
+  },
+  "ui.94240": {
+   "ar": "بروتوتايب فقط — لا دفع حقيقي يتم.",
+   "en": "Prototype only — no real payment is made.",
+   "src": "ui"
+  },
+  "ui.94241": {
+   "ar": "بريد الإرسال واقع",
+   "en": "The sending mailbox is down",
+   "src": "ui"
+  },
+  "ui.94242": {
+   "ar": "بضائع جافة محتاجة تحميل من الجنب",
+   "en": "Dry goods needing side loading",
+   "src": "ui"
+  },
+  "ui.94243": {
+   "ar": "بضائع مبردة أو مجمدة",
+   "en": "Chilled or frozen goods",
+   "src": "ui"
+  },
+  "ui.94244": {
+   "ar": "بضائع معبأة أو سايب، محتاجة عربية ستارة أو جوانب أو فرش حسب طريقة التحميل.",
+   "en": "Packed or loose goods, needing a curtain-side, side panels or bedding depending on the loading method.",
+   "src": "ui"
+  },
+  "ui.94245": {
+   "ar": "بضائع معبأة محتاجة حماية",
+   "en": "Packed goods needing protection",
+   "src": "ui"
+  },
+  "ui.94246": {
+   "ar": "بطاقة الخدمة",
+   "en": "Service card",
+   "src": "ui"
+  },
+  "ui.94247": {
+   "ar": "بطاقة ضريبية",
+   "en": "Tax card",
+   "src": "ui"
+  },
+  "ui.94248": {
+   "ar": "بعتنا كود من 6 أرقام على إيميلك ${OTPm.mask(em)}. اكتبه هنا (صالح 5 دقايق).",
+   "en": "We sent a 6-digit code to your email ${OTPm.mask(em)}. Type it here (valid 5 minutes).",
+   "src": "ui"
+  },
+  "ui.94249": {
+   "ar": "بعتنالك كود على الإيميل. أكّده عشان يبقى قناة استرجاع معتمدة.",
+   "en": "We sent you a code by email. Confirm it so it becomes an approved recovery channel.",
+   "src": "ui"
+  },
+  "ui.94250": {
+   "ar": "بعد ١٥ يوم من التحميل",
+   "en": "15 days after loading",
+   "src": "ui"
+  },
+  "ui.94251": {
+   "ar": "بعد ٣ أيام من التحميل",
+   "en": "3 days after loading",
+   "src": "ui"
+  },
+  "ui.94252": {
+   "ar": "بعد ٨ أيام من التحميل",
+   "en": "8 days after loading",
+   "src": "ui"
+  },
+  "ui.94253": {
+   "ar": "بعد إثبات التسليم بتوصلك فاتورة وتسوية مكتوبة على نفس الرحلة.",
+   "en": "After the proof of delivery you get an invoice and a written settlement on the same trip.",
+   "src": "ui"
+  },
+  "ui.94254": {
+   "ar": "بعد إثبات التسليم، بفاتورة وتسوية مكتوبة على نفس الرحلة.",
+   "en": "After the proof of delivery, with an invoice and a written settlement on the same trip.",
+   "src": "ui"
+  },
+  "ui.94255": {
+   "ar": "بعد المدة المتفق عليها",
+   "en": "After the agreed period",
+   "src": "ui"
+  },
+  "ui.94256": {
+   "ar": "بعد خصم ${fmtNum(e.ded, 2)} (خصم مكتب وعجز)",
+   "en": "After deducting ${fmtNum(e.ded, 2)} (office deduction and shortfall)",
+   "src": "ui"
+  },
+  "ui.94257": {
+   "ar": "بعد ما تختار",
+   "en": "After you choose",
+   "src": "ui"
+  },
+  "ui.94258": {
+   "ar": "بعدها ارجع إلى هذه الصفحة خلال ١٥ دقيقة.",
+   "en": "Then come back to this page within 15 minutes.",
+   "src": "ui"
+  },
+  "ui.94259": {
+   "ar": "بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.",
+   "en": "Shortfall report ${code} on trip ${row && row.operation || ''}. Review it and take your decision.",
+   "src": "ui"
+  },
+  "ui.94260": {
+   "ar": "بلاغات مفتوحة",
+   "en": "Open reports",
+   "src": "ui"
+  },
+  "ui.94261": {
+   "ar": "بلاغك ${t.code}: ${ST[to]}",
+   "en": "Your report ${t.code}: ${ST[to]}",
+   "src": "ui"
+  },
+  "ui.94262": {
+   "ar": "بنبعت الطلب…",
+   "en": "Sending the request…",
+   "src": "ui"
+  },
+  "ui.94263": {
+   "ar": "بنجيب موقعك…",
+   "en": "Getting your location…",
+   "src": "ui"
+  },
+  "ui.94264": {
+   "ar": "بنحمّل نقلات المشروع…",
+   "en": "Loading the project's trips…",
+   "src": "ui"
+  },
+  "ui.94265": {
+   "ar": "بند ٢: بمجرد تجاوز التاريخ لا يُسند هذا الناقل لأي نقلة (لا مهلة سماح). وإشعارات ٣٠/١٥/٧/يوم قبل التاريخ.",
+   "en": "Item 2: once the date passes this carrier is not assigned to any trip (no grace period). And notifications 30/15/7/1 day before the date.",
+   "src": "ui"
+  },
+  "ui.94266": {
+   "ar": "بند 460: محتاج تحقق الإدارة",
+   "en": "Item 460: needs management verification",
+   "src": "ui"
+  },
+  "ui.94267": {
+   "ar": "بند 465 — سر OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل",
+   "en": "Item 465 — the OAuth secret for sending the e-invoice (ETA), sandbox mode until it arrives",
+   "src": "ui"
+  },
+  "ui.94268": {
+   "ar": "بند 465 — عميل OAuth لإرسال الفاتورة الإلكترونية (ETA)، وضع sandbox لحد ما توصل",
+   "en": "Item 465 — the OAuth client for sending the e-invoice (ETA), sandbox mode until it arrives",
+   "src": "ui"
+  },
+  "ui.94269": {
+   "ar": "بند ٦٤٣ (٢٠٢٦-١٢-١٨): «شريك» = المهمة تظهر في بوابة صاحب العربية/المورد المرتبط بعمود party. «داخلي» (الافتراضي) يبقيها بين الستاف بس. اختَر «شريك» فقط لمهمة مالها علاقة بطرف واحد وتفاصيلها آمن تتشاف برّه الشركة.",
+   "en": "Item 643 (2026-12-18): «partner» = the task appears in the portal of the vehicle owner/supplier linked to the party column. «Internal» (the default) keeps it among staff only. Choose «partner» only for a task that concerns a single party and whose details are safe to be seen outside the company.",
+   "src": "ui"
+  },
+  "ui.94270": {
+   "ar": "بند ٦٤٩: نوع الخدمة اللي بيقدّمها مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين). إجباري لما تصنيف المورد «خدمة».",
+   "en": "Item 649: the type of service the provider offers (spare parts/diesel/oils/cards/tyres/insurance). Mandatory when the supplier classification is «service».",
+   "src": "ui"
+  },
+  "ui.94271": {
+   "ar": "بند الإزالة (${d.removal.code} · ${d.removal.decided_on}): ${d.removal.title} — ${d.removal.removed_after}",
+   "en": "Removal item (${d.removal.code} · ${d.removal.decided_on}): ${d.removal.title} — ${d.removal.removed_after}",
+   "src": "ui"
+  },
+  "ui.94272": {
+   "ar": "بند مصروف طريق أو حمولة أو تفريغ يتسجل على النقلة عشان يظهر في كشفها.",
+   "en": "A road, loading or unloading expense item recorded on the trip so it appears in its statement.",
+   "src": "ui"
+  },
+  "ui.94273": {
+   "ar": "بند من غير كود نقلة",
+   "en": "An item with no trip code",
+   "src": "ui"
+  },
+  "ui.94274": {
+   "ar": "بند واقف مستني تصرف",
+   "en": "An item waiting for action",
+   "src": "ui"
+  },
+  "ui.94275": {
+   "ar": "بنراجع العربية والسواق والمستندات قبل الإسناد، وكل ورقة بتتحفظ على ملف الرحلة.",
+   "en": "We review the vehicle, the driver and the documents before assignment, and every paper is kept on the trip file.",
+   "src": "ui"
+  },
+  "ui.94276": {
+   "ar": "بنفس طريقة العميل (× ${fmtNum(P.qty_plan)} ${P.unit})",
+   "en": "The same way as the client (× ${fmtNum(P.qty_plan)} ${P.unit})",
+   "src": "ui"
+  },
+  "ui.94277": {
+   "ar": "بنقرا الصفحات… الاستمارة هتتحدّث لوحدها",
+   "en": "Reading the pages… the form will update by itself",
+   "src": "ui"
+  },
+  "ui.94278": {
+   "ar": "بننقل بضائع جافة ومبردة ومجمدة بين محافظات مصر. نوع البضاعة هو اللي بيحدد نوع العربية، والتغليف، والمستندات، والتصريح المطلوب — فبنبدأ منه قبل أي سعر.",
+   "en": "We move dry, chilled and frozen goods between Egypt's governorates. The cargo type is what decides the vehicle type, the packaging, the documents and the permit required — so we start from it before any price.",
+   "src": "ui"
+  },
+  "ui.94279": {
+   "ar": "بنود المرحلة المفتوحة",
+   "en": "Open stage items",
+   "src": "ui"
+  },
+  "ui.94280": {
+   "ar": "بنود مقفولة ليها دليل مرفوع",
+   "en": "Closed items with uploaded evidence",
+   "src": "ui"
+  },
+  "ui.94281": {
+   "ar": "بوابة الإسناد",
+   "en": "The assignment gate",
+   "src": "ui"
+  },
+  "ui.94282": {
+   "ar": "بوابة العربون مقفولة حاليًا (الوضع off) — مفيش منع.",
+   "en": "The deposit gate is currently off (mode off) — nothing is blocked.",
+   "src": "ui"
+  },
+  "ui.94283": {
+   "ar": "بوابة سقف الائتمان حسب طريقة الدفع + فاتورة مرقّمة",
+   "en": "The credit-limit gate by payment method + a numbered invoice",
+   "src": "ui"
+  },
+  "ui.94284": {
+   "ar": "بوابة وكيل بعمولة وأسعاره",
+   "en": "An agent portal with their commission and prices",
+   "src": "ui"
+  },
+  "ui.94285": {
+   "ar": "بوالص من الأرشيف",
+   "en": "Bills of lading from the archive",
+   "src": "ui"
+  },
+  "ui.94286": {
+   "ar": "بوليصة شحن رقمية بتوقيع وQR",
+   "en": "A digital bill of lading with a signature and QR",
+   "src": "ui"
+  },
+  "ui.94287": {
+   "ar": "بوليصة صادرة",
+   "en": "An issued bill of lading",
+   "src": "ui"
+  },
+  "ui.94288": {
+   "ar": "بوليصة عميل صادرة",
+   "en": "An issued client bill of lading",
+   "src": "ui"
+  },
+  "ui.94289": {
+   "ar": "بيات: ${dn(r.det_nights)}",
+   "en": "Nights: ${dn(r.det_nights)}",
+   "src": "ui"
+  },
+  "ui.94290": {
+   "ar": "بيانات التواصل",
+   "en": "Contact details",
+   "src": "ui"
+  },
+  "ui.94291": {
+   "ar": "بيانات السائق بتراجع قبل الإسناد",
+   "en": "The driver's details are reviewed before assignment",
+   "src": "ui"
+  },
+  "ui.94292": {
+   "ar": "بيانات السيارة والسائق",
+   "en": "Vehicle and driver details",
+   "src": "ui"
+  },
+  "ui.94293": {
+   "ar": "بيانات الشحنة",
+   "en": "Shipment details",
+   "src": "ui"
+  },
+  "ui.94294": {
+   "ar": "بيانات العربية والسواق بتتراجع قبل الإسناد، مش بعد التحميل.",
+   "en": "The vehicle and driver details are reviewed before assignment, not after loading.",
+   "src": "ui"
+  },
+  "ui.94295": {
+   "ar": "بيانات العرض موجودة بالفعل. امسحها أولًا إن أردت إعادة زرعها.",
+   "en": "The offer data already exists. Clear it first if you want to seed it again.",
+   "src": "ui"
+  },
+  "ui.94296": {
+   "ar": "بيانات تجريبية مستبعدة (${TESTROWS.length})",
+   "en": "Test rows excluded (${TESTROWS.length})",
+   "src": "ui"
+  },
+  "ui.94297": {
+   "ar": "بيانات غير معتمدة",
+   "en": "Unapproved data",
+   "src": "ui"
+  },
+  "ui.94298": {
+   "ar": "بيانات متكررة",
+   "en": "Duplicate data",
+   "src": "ui"
+  },
+  "ui.94299": {
+   "ar": "بيانات متكررة اتسجلت قبل منع التكرار (${d.duplicates.length})",
+   "en": "Duplicates recorded before duplicates were blocked (${d.duplicates.length})",
+   "src": "ui"
+  },
+  "ui.94300": {
+   "ar": "بياناتي بتتعامل إزاي؟",
+   "en": "How is my data handled?",
+   "src": "ui"
+  },
+  "ui.94301": {
+   "ar": "بيتبعت بإيميل الشركة، والرد بيوصل لإيميلك. استخدمت ${t.used_today} من ${t.limit} النهارده.",
+   "en": "It is sent from the company email, and the reply reaches your email. You used ${t.used_today} of ${t.limit} today.",
+   "src": "ui"
+  },
+  "ui.94302": {
+   "ar": "بيتسجل من طلب العميل، والقيمة النافذة بتتحدد بعد موافقة الستاف.",
+   "en": "It is recorded from the client's request, and the effective value is set after staff approval.",
+   "src": "ui"
+  },
+  "ui.94303": {
+   "ar": "بيتعبى تلقائياً من مرحلة «الوصول للتحميل»، ويتعدل لو المكان اتسجل غلط.",
+   "en": "It fills automatically from the «arrived for loading» stage, and can be edited if the place was recorded wrongly.",
+   "src": "ui"
+  },
+  "ui.94304": {
+   "ar": "بيرد على ${pctTxt(s.response_rate)} من الطلبات",
+   "en": "Replies to ${pctTxt(s.response_rate)} of requests",
+   "src": "ui"
+  },
+  "ui.94305": {
+   "ar": "بيسأل السيرفر عن حالة المساعد…",
+   "en": "Asking the server for the assistant's status…",
+   "src": "ui"
+  },
+  "ui.94306": {
+   "ar": "بيسأل السيرفر…",
+   "en": "Asking the server…",
+   "src": "ui"
+  },
+  "ui.94307": {
+   "ar": "بيظهر لما تختار حجز مسبق",
+   "en": "Appears when you choose a prior booking",
+   "src": "ui"
+  },
+  "ui.94308": {
+   "ar": "بيعمل معاينة…",
+   "en": "Preparing a preview…",
+   "src": "ui"
+  },
+  "ui.94309": {
+   "ar": "بيوقف التشغيل",
+   "en": "Stops operations",
+   "src": "ui"
+  },
+  "ui.94310": {
+   "ar": "تأخير أو مشكلة في شحنة",
+   "en": "A delay or a problem with a shipment",
+   "src": "ui"
+  },
+  "ui.94311": {
+   "ar": "تأكيد إضافة ضريبة ${pctLabel(d.rate)} على ${x.ref}؟ الضريبة ${m0(x.would)} ${curOf(d.currency)} على إجمالي ${m0(x.base)} ${curOf(d.currency)}.",
+   "en": "Confirm adding ${pctLabel(d.rate)} tax to ${x.ref}? The tax is ${m0(x.would)} ${curOf(d.currency)} on a total of ${m0(x.base)} ${curOf(d.currency)}.",
+   "src": "ui"
+  },
+  "ui.94312": {
+   "ar": "تأكيد إضافة ضريبة القيمة المضافة ${pctLabel(rate)} على فاتورة الرحلة ${r.code}؟ الضريبة ${fmtNum(would)} ${curOf(r.c_cur)} على إجمالي ${fmtNum(base)} ${curOf(r.c_cur)}، وهتدخل كشف حساب العميل وحساب الضريبة.",
+   "en": "Confirm adding VAT ${pctLabel(rate)} to trip invoice ${r.code}? The tax is ${fmtNum(would)} ${curOf(r.c_cur)} on a total of ${fmtNum(base)} ${curOf(r.c_cur)}, and it enters the client statement and the tax account.",
+   "src": "ui"
+  },
+  "ui.94313": {
+   "ar": "تأكيد إضافة ضريبة القيمة المضافة على فاتورة الإيجار ${b.code}؟ هتتحسب على إجمالي الفاتورة (${moneyC(b.c_total, b.c_cur || row.c_cur)}) وتدخل كشف العميل وحساب الضريبة.",
+   "en": "Confirm adding VAT to rental invoice ${b.code}? It will be calculated on the invoice total (${moneyC(b.c_total, b.c_cur || row.c_cur)}) and enters the client statement and the tax account.",
+   "src": "ui"
+  },
+  "ui.94314": {
+   "ar": "تأكيد الاستيراد (${rep.created} سجل)",
+   "en": "Confirm the import (${rep.created} records)",
+   "src": "ui"
+  },
+  "ui.94315": {
+   "ar": "تأكيد التجديد",
+   "en": "Renewal confirmation",
+   "src": "ui"
+  },
+  "ui.94316": {
+   "ar": "تأكيد العميل ناقص — التقرير يتصدر باستثناء مكتوب: ابعت exception_reason (١٠ أحرف على الأقل) أو سجّل تأكيد العميل الأول",
+   "en": "Client confirmation is missing — the report is issued with a written exception: send exception_reason (at least 10 characters) or record the client confirmation first",
+   "src": "ui"
+  },
+  "ui.94317": {
+   "ar": "تأكيد ضريبة ${pctLabel(rate)} على الإضافات اللي على الرحلة ${r.code} نفسها (بياتات / عطلات / رسوم)؟ فواتير الإيجار ضريبتها بتتأكد على كل فاتورة لوحدها.",
+   "en": "Confirm ${pctLabel(rate)} tax on the extras on trip ${r.code} itself (nights / holidays / fees)? Rental invoices have their tax confirmed on each invoice separately.",
+   "src": "ui"
+  },
+  "ui.94318": {
+   "ar": "تأكيد كمية رحلتك",
+   "en": "Confirm your trip quantity",
+   "src": "ui"
+  },
+  "ui.94319": {
+   "ar": "تأمين البضاعة",
+   "en": "Cargo insurance",
+   "src": "ui"
+  },
+  "ui.94320": {
+   "ar": "تأمين البضاعة: اكتب شركة التأمين (ins_company) قبل مبلغ التأمين — المبلغ لا يدخل الفاتورة بدونها",
+   "en": "Cargo insurance: type the insurance company (ins_company) before the insurance amount — the amount does not enter the invoice without it",
+   "src": "ui"
+  },
+  "ui.94321": {
+   "ar": "تأمين المركبة",
+   "en": "Vehicle insurance",
+   "src": "ui"
+  },
+  "ui.94322": {
+   "ar": "تابع التسليم",
+   "en": "Follow the delivery",
+   "src": "ui"
+  },
+  "ui.94323": {
+   "ar": "تابع التنفيذ",
+   "en": "Follow the execution",
+   "src": "ui"
+  },
+  "ui.94324": {
+   "ar": "تابع المراحل",
+   "en": "Follow the stages",
+   "src": "ui"
+  },
+  "ui.94325": {
+   "ar": "تابع الموافقة",
+   "en": "Follow the approval",
+   "src": "ui"
+  },
+  "ui.94326": {
+   "ar": "تاريخ الإعلان",
+   "en": "Announcement date",
+   "src": "ui"
+  },
+  "ui.94327": {
+   "ar": "تاريخ الاستحقاق غير صحيح",
+   "en": "The due date is not correct",
+   "src": "ui"
+  },
+  "ui.94328": {
+   "ar": "تاريخ الانتهاء (اختياري)",
+   "en": "Expiry date (optional)",
+   "src": "ui"
+  },
+  "ui.94329": {
+   "ar": "تاريخ التسليم (${dd}) قبل تاريخ بداية التشغيل (${sd}). صحّح تاريخ التسليم.",
+   "en": "The delivery date (${dd}) is before the start-of-operation date (${sd}). Correct the delivery date.",
    "src": "ui"
   }
  }

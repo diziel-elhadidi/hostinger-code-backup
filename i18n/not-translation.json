@@ -75,6 +75,16 @@
    "text": "assignee و project حقول ref — بيتوسّعوا لكائن في طبقة القايمة، والاسم النصي بيتحسب هنا",
    "reason": "dev comment (code identifiers)",
    "batch": 10
+  },
+  {
+   "text": "stops يجب أن تكون مصفوفة نقاط. أرسلها كـJSON array مثل [{\"type\":\"load\",\"place\":\"المخزن\"}].",
+   "reason": "API/code text (JSON stops array)",
+   "batch": 12
+  },
+  {
+   "text": "trips, money, tasks, requests, bols — مفصولة بفاصلة. فاضية = كل اللي دوره يسمح بيه.",
+   "reason": "code (query fields list)",
+   "batch": 12
   }
  ]
 }
