@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93581,
+   "ui": 93591,
    "enum": 1
   },
   "counts": {
-   "total": 19183,
+   "total": 19193,
    "error": 2084,
-   "ui": 16815,
+   "ui": 16825,
    "enum": 148
   }
  },
@@ -96106,6 +96106,56 @@
   "ui.93580": {
    "ar": "غير متاح — {why}",
    "en": "Not available — {why}",
+   "src": "ui"
+  },
+  "ui.93581": {
+   "ar": "خصم العطلة — {code}",
+   "en": "Leave deduction — {code}",
+   "src": "ui"
+  },
+  "ui.93582": {
+   "ar": "المصدر: {src} · آخر مزامنة ناجحة {at} · {n} صف",
+   "en": "Source: {src} · last successful sync {at} · {n} rows",
+   "src": "ui"
+  },
+  "ui.93583": {
+   "ar": "متأخر {gap} — التنبيه وصل بعد أن سجّل الجهاز",
+   "en": "Late {gap} — the alert arrived after the device logged it",
+   "src": "ui"
+  },
+  "ui.93584": {
+   "ar": "بواسطة {who} · بعد {gap}",
+   "en": "By {who} · after {gap}",
+   "src": "ui"
+  },
+  "ui.93585": {
+   "ar": "السائق {v}",
+   "en": "Driver {v}",
+   "src": "ui"
+  },
+  "ui.93586": {
+   "ar": "افتح الحادث {code}",
+   "en": "Open incident {code}",
+   "src": "ui"
+  },
+  "ui.93587": {
+   "ar": "افتح النقلة {code}",
+   "en": "Open trip {code}",
+   "src": "ui"
+  },
+  "ui.93588": {
+   "ar": "🚨 استغاثة {code}",
+   "en": "🚨 SOS {code}",
+   "src": "ui"
+  },
+  "ui.93589": {
+   "ar": "بواسطة {who}",
+   "en": "By {who}",
+   "src": "ui"
+  },
+  "ui.93590": {
+   "ar": "المصدر: {v}",
+   "en": "Source: {v}",
    "src": "ui"
   }
  }

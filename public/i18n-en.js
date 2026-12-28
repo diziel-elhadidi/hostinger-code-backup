@@ -18995,5 +18995,15 @@ window.I18N_EN={
   "تعديل مكان — {code}":"Edit place — {code}",
   "مستندات {v}":"Documents {v}",
   "{local} محلي · {remote} ريموت · {eq}":"{local} local · {remote} remote · {eq}",
-  "غير متاح — {why}":"Not available — {why}"
+  "غير متاح — {why}":"Not available — {why}",
+  "خصم العطلة — {code}":"Leave deduction — {code}",
+  "المصدر: {src} · آخر مزامنة ناجحة {at} · {n} صف":"Source: {src} · last successful sync {at} · {n} rows",
+  "متأخر {gap} — التنبيه وصل بعد أن سجّل الجهاز":"Late {gap} — the alert arrived after the device logged it",
+  "بواسطة {who} · بعد {gap}":"By {who} · after {gap}",
+  "السائق {v}":"Driver {v}",
+  "افتح الحادث {code}":"Open incident {code}",
+  "افتح النقلة {code}":"Open trip {code}",
+  "🚨 استغاثة {code}":"🚨 SOS {code}",
+  "بواسطة {who}":"By {who}",
+  "المصدر: {v}":"Source: {v}"
 };
