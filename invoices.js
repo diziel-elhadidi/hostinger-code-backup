@@ -371,7 +371,7 @@ function linesFor(o) {
   const qty = o._qc != null ? o._qc : (o.qty_plan != null ? +o.qty_plan : null);
   const unit = (/طن/.test(String(o.c_calc || o.calc || ''))) ? 'طن' : 'نقلة';   // EX-100: الوحدة من طريقة الحساب الفعلية (c_calc فاضي على نقلات الوزن)
   const out = [];
-  const push = (desc, q, u, up, tot) => { if (tot == null) return; if (Math.abs(r2(tot)) < 0.005) return; out.push({ description: desc, qty: q, unit: u, unit_price: up, line_total: r2(tot) }); };
+  const push = (desc, q, u, up, tot, descEn) => { if (tot == null) return; if (Math.abs(r2(tot)) < 0.005) return; out.push({ description: desc, description_en: descEn || null, qty: q, unit: u, unit_price: up, line_total: r2(tot) }); };
   const base = N(o.c_rate) * (qty != null && qty > 0 ? qty : 1);
   // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): سطور الفاتورة من مكوّنات الدالة الواحدة نفسها
   //   (سعر المورد · طريق · عطلات · إضافات · المكوّنات اللي على العميل · عمولة ديزل) — مفيش سطر مبني على نولون قديم.
@@ -380,7 +380,7 @@ function linesFor(o) {
       if (['insurance', 'admin', 'vat'].includes(c.key)) continue;      // التأمين مدفون · الإداري والضريبة سطورهم تحت
       if (!(Number(c.value) > 0)) continue;
       if (c.bearer && c.bearer !== 'client') continue;                    // اللي على المالك أو ديزل مش على فاتورة العميل
-      push(c.label || c.key, null, null, null, Number(c.value));
+      push(c.label || c.key, null, null, null, Number(c.value), c.label_en || null);
     }
   } else {
     push('نولون النقل', qty, unit, N(o.c_rate), base);

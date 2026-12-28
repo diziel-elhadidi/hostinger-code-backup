@@ -34,6 +34,12 @@ const LABELS = {
   loading_detention: 'عطلة تحميل', unloading_detention: 'عطلة تفريغ',
   commission: 'عمولة ديزل', insurance: 'التأمين', admin: 'المصاريف الإدارية', vat: 'الضرائب',
 };
+const LABELS_EN = {
+  supplier_price: "Supplier price", road: "Road expenses", detention: "Detention", extras: "Other extras",
+  loading_fee: "Loading fee", unloading_fee: "Unloading fee",
+  loading_detention: "Loading detention", unloading_detention: "Unloading detention",
+  commission: "Diesel commission", insurance: "Insurance", admin: "Admin fees", vat: "VAT",
+};
 const VAT_MODES = ['exclusive', 'inclusive'];
 const OWNER_SHARES = ['supplier_price', 'price_minus_commission'];
 const INSURANCE_MODES = ['buried', 'line'];
@@ -136,14 +142,15 @@ function buildPrice(input, ctx) {
   //     المتحمّل بييجي من: input.bearers[مكوّن] أو ctx.bearers[مكوّن] أو الإعدادات (price_component_bearers) أو 'client'.
   const bearersIn = Object.assign({}, settingsBearers(), (c.bearers || {}), (i.bearers || {}));
   // القيم بتتخزن من الشاشة بالعربي (زي باقي قوايم النظام): العميل / المالك / ديزل — وبنقبل الكود الإنجليزي كمان
-  const BEARER_AR = { 'العميل': 'client', 'المالك': 'owner', 'ديزل': 'dizel' };
+  const BEARER_AR = { "العميل": "client", "الشركة": "dizel", "المورد": "owner", "المالك": "owner", "ديزل": "dizel", "client": "client", "owner": "owner", "dizel": "dizel" };
   const normBearer = (v) => { const t = String(v == null ? '' : v).trim(); return BEARER_AR[t] || (BEARERS.includes(t) ? t : null); };
-  const bearerOf = (k) => normBearer(bearersIn[k]) || 'client';
+  const bearerOf = (k) => normBearer(bearersIn[k]);
   const bearerRows = BEARER_COMPONENTS.map((k) => {
     const r = resolveComponent(k, c, i[k], 0);
     const bearer = bearerOf(k);
     if (r.source === 'default' && !(r.value > 0)) warnings.push(LABELS[k] + ': مفيش خانة على النقلة ولا قيمة متسجلة — دخلت صفر صريح');
-    return { key: k, label: LABELS[k], value: +r.value.toFixed(2), source: r.source, bearer };
+    if (!bearer && r.value > 0) warnings.push(LABELS[k] + ": المتحمّل مش متسجل — البند مش داخل سعر العميل لحد ما يتحدد");
+    return { key: k, label: LABELS[k], label_en: LABELS_EN[k], value: +r.value.toFixed(2), source: r.source, bearer };
   });
   const sumBy = (who) => +bearerRows.filter((r) => r.bearer === who).reduce((s, r) => s + r.value, 0).toFixed(2);
   const clientBorne = sumBy('client'), ownerBorne = sumBy('owner'), dizelBorne = sumBy('dizel');
@@ -198,6 +205,7 @@ function buildPrice(input, ctx) {
     { key: 'vat', label: LABELS.vat, value: vat, source: vatPctR.source, pct: +vatPctR.value },
   ];
 
+  for (const _c of components) { try { _c.label_en = LABELS_EN[_c.key]; } catch (e) {} }
   return {
     ok: supplier > 0,
     components,
