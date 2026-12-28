@@ -131,6 +131,41 @@ function applyLimits(cfg, out, bad) {
   return out;
 }
 
+// ============================================================================
+// سعر العميل من المكوّنات — قرار محمد ٢٨ ديسمبر ٢٠٢٦ (رسالة 282180975):
+//   «سعر العميل = سعر المورد + عمولتنا + كل الإضافات» و«c_rate يخرج من بناء السعر»
+// يعني: العميل مابقاش سعره مبني على نولون مكتوب بإيد (qty × c_rate). بيتبني من:
+//   سعر المورد (كمية المورد × نولون المورد) + عمولتنا + إضافات العميل (بياتات · عطلات · طريق · فرق تحويلة)
+// وc_rate بقى **ناتج**: الإجمالي ÷ كمية العميل — بيتكتب للعرض والفواتير، مايتقراش كأساس.
+// الضريبة مالمستهاش: بتتاخد من الإعدادات على مستوى النقلة/الفاتورة زي ما هي (c_vat_amt).
+//
+// الحدود اللي مابنعديهاش:
+//   • نقلة مقفولة مالياً (closed) أو معتمدة: أرقامها المثبتة ما تتغيّرش — البناء بالمكوّنات للنقلات المفتوحة بس.
+//   • مفيش جانب مورد (hasS=false): مفيش مكوّنات، فبترجع للطريقة القديمة.
+//   • الإعداد client_price_components مقفول: الطريقة القديمة بالحرف.
+// ============================================================================
+const mul = (a, b) => (+a || 0) * (+b || 0);
+function clientPrice(inp) {
+  const x = inp || {};
+  const qty = +x.qty > 0 ? +x.qty : 1;
+  const qtyS = +x.qtyS > 0 ? +x.qtyS : qty;
+  const extras = ['c_overnight', 'c_det', 'c_road', 'c_div'].reduce((a, k) => a + (+x[k] || 0), 0);
+  const manualPrice = x.hasC ? r2(mul(qty, x.c_rate) + extras + (+x.commission_amt || 0)) : null;
+  const out = { source: 'manual', client_price: manualPrice, commission_amt: x.commission_amt == null ? null : r2(+x.commission_amt), c_rate_eff: x.hasC ? (+x.c_rate || 0) : null, supplier_net: null };
+  if (!x.hasC) { out.source = 'none'; return out; }
+  if (x.closed) { out.source = 'closed'; return out; }                    // أرقام مقفولة: ما تتلمسش
+  if (x.components === false || !x.hasS) return out;                      // الإعداد مقفول أو مفيش مورد
+  const supplierNet = mul(qtyS, x.s_rate);
+  const pct = +x.commission_pct || 0;
+  const comm = pct !== 0 ? mul(supplierNet, pct) : (+x.commission || 0);   // العمولة على سعر المورد، مش على نولون فيه عمولة
+  out.supplier_net = r2(supplierNet);
+  out.commission_amt = r2(comm);
+  out.client_price = r2(supplierNet + comm + extras);
+  out.c_rate_eff = qty > 0 ? r2(out.client_price / qty) : out.client_price;
+  out.source = 'components';
+  return out;
+}
+
 // التركيب على موديول التسعير: بنلفّ الدوال المصدّرة (get · clean · quote) من غير ما نلمس
 // جوه أي دالة أصلية. أي حاجة بتستدعي PR.get/PR.clean/PR.quote بتاخد النسخة الملفوفة.
 function install(P, opts) {
@@ -151,4 +186,4 @@ function install(P, opts) {
   return P;
 }
 
-module.exports = { DEFAULTS, LIMITS, OLD_MIN_KM, effective, applyClean, applyLimits, install };
+module.exports = { DEFAULTS, LIMITS, OLD_MIN_KM, effective, applyClean, applyLimits, clientPrice, install };
