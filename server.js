@@ -2728,6 +2728,9 @@ async function apiInner(req, res, url) {
   // WP-09 (UJ-LOAD-37): التحويلة — طلب/تسعير/اعتماد قبل ما الوجهة تتغير
   if (await require('./tripdiversion').route(ctx)) return;
   if (await require('./tripdiversion').routeOp(ctx)) return;
+  // ASSETS-WIRE (٢٨ ديسمبر ٢٠٢٦ — أمر main): تسجيل وحدة الأصول والإهلاك بسطر واحد.
+  // الوحدة بتسجّل نفسها بـ addRoute، والصلاحية جواها (مالك + ستاف مالي، أي حد تاني ٤٠٣).
+  if (await require('./assets').route(ctx)) return;
   if (await require('./stages').route(ctx)) return;   // p87: مراحل الرحلة (١٤)
   if (await require('./paygate').route({ res, p, method, u, send, forbid, nf })) return;   // بند 495: حالة بوابة الدفع وفحصها للمالية والإدارة
   if (await require('./warngate').route({ res, p, method, u, send, forbid, nf })) return;   // 313: شاشة البوابات الموحدة — GET /api/gates (مالية وإدارة)
