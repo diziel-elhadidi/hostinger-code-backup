@@ -18743,5 +18743,18 @@ window.I18N_EN={
   "الأغلى أولاً":"Most expensive first",
   "أقرب تاريخ متاح":"Earliest available date",
   "أعلى التزام":"Best on-time record",
-  "بدون ترتيب":"No sorting"
+  "بدون ترتيب":"No sorting",
+  "نوع النقطة":"Stop type",
+  "مكان النقطة":"Stop place",
+  "اسم المكان (مخزن، مصنع، عميل…)":"Place name (warehouse, factory, customer…)",
+  "مفيش نقاط إضافية. لو الرحلة فيها أكتر من تحميل وتسليم، ضيفها هنا.":"No extra stops. If the trip has more than one loading and one delivery point, add them here.",
+  "شيل النقطة":"Remove stop",
+  "نقاط متعددة (اختياري)":"Multiple stops (optional)",
+  "ضيف نقطة":"Add stop",
+  "أقصى عدد نقاط في الرحلة ":"Maximum stops per trip is ",
+  "اكتب مكان النقطة الأول.":"Type the stop place first.",
+  "النقطة مش موجودة.":"That stop does not exist.",
+  "النقطة رقم ":"Stop number ",
+  "من غير مكان.":"has no place.",
+  "مش قادر أضيف نقطة دلوقتي.":"Cannot add a stop right now."
 };

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93329,
+   "ui": 93342,
    "enum": 1
   },
   "counts": {
-   "total": 18931,
+   "total": 18944,
    "error": 2084,
-   "ui": 16563,
+   "ui": 16576,
    "enum": 148
   }
  },
@@ -94846,6 +94846,71 @@
   "ui.93328": {
    "ar": "بدون ترتيب",
    "en": "No sorting",
+   "src": "ui"
+  },
+  "ui.93329": {
+   "ar": "نوع النقطة",
+   "en": "Stop type",
+   "src": "ui"
+  },
+  "ui.93330": {
+   "ar": "مكان النقطة",
+   "en": "Stop place",
+   "src": "ui"
+  },
+  "ui.93331": {
+   "ar": "اسم المكان (مخزن، مصنع، عميل…)",
+   "en": "Place name (warehouse, factory, customer…)",
+   "src": "ui"
+  },
+  "ui.93332": {
+   "ar": "مفيش نقاط إضافية. لو الرحلة فيها أكتر من تحميل وتسليم، ضيفها هنا.",
+   "en": "No extra stops. If the trip has more than one loading and one delivery point, add them here.",
+   "src": "ui"
+  },
+  "ui.93333": {
+   "ar": "شيل النقطة",
+   "en": "Remove stop",
+   "src": "ui"
+  },
+  "ui.93334": {
+   "ar": "نقاط متعددة (اختياري)",
+   "en": "Multiple stops (optional)",
+   "src": "ui"
+  },
+  "ui.93335": {
+   "ar": "ضيف نقطة",
+   "en": "Add stop",
+   "src": "ui"
+  },
+  "ui.93336": {
+   "ar": "أقصى عدد نقاط في الرحلة ",
+   "en": "Maximum stops per trip is ",
+   "src": "ui"
+  },
+  "ui.93337": {
+   "ar": "اكتب مكان النقطة الأول.",
+   "en": "Type the stop place first.",
+   "src": "ui"
+  },
+  "ui.93338": {
+   "ar": "النقطة مش موجودة.",
+   "en": "That stop does not exist.",
+   "src": "ui"
+  },
+  "ui.93339": {
+   "ar": "النقطة رقم ",
+   "en": "Stop number ",
+   "src": "ui"
+  },
+  "ui.93340": {
+   "ar": "من غير مكان.",
+   "en": "has no place.",
+   "src": "ui"
+  },
+  "ui.93341": {
+   "ar": "مش قادر أضيف نقطة دلوقتي.",
+   "en": "Cannot add a stop right now.",
    "src": "ui"
   }
  }

@@ -12926,7 +12926,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const projSel = projOpts.length ? h('select', {}, h('option', { value: '' }, '— بدون مشروع —'), projects.map(p => h('option', { value: p.code }, p.name))) : null;
   const safetyBox = h('div', { class: 'grid' }, fld('cargo_safety', 'متطلبات أمان البضاعة (اختياري — اكتبها بنفسك)', h('input', { placeholder: 'مثال: تغطية بلاستيك، تثبيت بالسلاسل، تحميل بونش' }), true, 'إن لم تكن متأكدًا فاتركها فارغة، وستكملها العمليات.'));   // 2026-12-06 (telegram 67526312): free text
   const cargoSlot = h('div', {});
-  const pts = { from: null, to: null }; const painters = {}; const addrs = {};   // 2026-12-07: مراجع خانات اسم المكان للتعبئة المسبقة
+  const pts = { from: null, to: null }; const painters = {}; const addrs = {};
+  // UI-144: نقاط متعددة — بتترجع من المسودة لو موجودة، والمنطق كله في order-stops.js
+  let extraStops = (PORTAL.reqDraft && Array.isArray(PORTAL.reqDraft.stops)) ? PORTAL.reqDraft.stops.slice() : [];   // 2026-12-07: مراجع خانات اسم المكان للتعبئة المسبقة
   let draftCode = (PORTAL.reqDraft && PORTAL.reqDraft.code) || null, draftStatus = (PORTAL.reqDraft && PORTAL.reqDraft.status) || null;   // 2026-12-06 (تليجرام 67459358): رقم الطلب وحالته
   const badge = draftCode ? h('div', { class: 'dz-req-badge' }, `طلب رقم ${draftCode} • ${draftStatus || 'مسودة'}`) : null;
   const waOrdBtn = () => {   // wa-order: واصلة واتساب من جوه التطبيق — ملخص الطلب ورقمه والناقص
@@ -13465,7 +13467,36 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const stepPay = h('div', {});
   const stepReview = h('div', {});
   stepType.append(secAppt, intlBox, typeWrap);              // نوع الطلب (محلي/دولي · نوع الشاحنة) + الميعاد والتاريخ
-  stepPlace.append(secPlace);                                // من / إلى + النقط على الخريطة + المسافة
+  stepPlace.append(secPlace);
+  {   // UI-144: نقاط متعددة (تحميل/تسليم إضافية) — اختياري، وبالسيرفر نفس الحدود (١٢ نقطة)
+    const OS = (typeof window !== 'undefined') ? window.dzOrderStops : null;
+    const stType = h('select', { 'aria-label': 'نوع النقطة' }, Object.keys((OS && OS.TYPES) || { load: 'تحميل', unload: 'تسليم' }).map((k) => h('option', { value: k }, (OS && OS.TYPES ? OS.TYPES[k] : k))));
+    const stPlace = h('input', { type: 'text', maxlength: '160', 'aria-label': 'مكان النقطة', placeholder: 'اسم المكان (مخزن، مصنع، عميل…)' });
+    const stErr = h('div', { class: 'err' });
+    const listBox = h('div', {});
+    const drawList = () => {
+      listBox.textContent = '';
+      if (!extraStops.length) { listBox.append(h('small', { class: 'muted' }, 'مفيش نقاط إضافية. لو الرحلة فيها أكتر من تحميل وتسليم، ضيفها هنا.')); return; }
+      listBox.append(h('div', { class: 'p-list' }, extraStops.map((st, i) => h('div', { class: 'ship', style: 'cursor:default' },
+        h('div', { class: 'ship-h' }, h('b', {}, String((OS && OS.TYPES && OS.TYPES[st.type]) || st.type || '')), h('span', { class: 'muted' }, ' ' + String(st.place || ''))),
+        h('div', { style: 'margin-top:6px' }, h('button', { type: 'button', class: 'btn ghost sm', onclick: () => {
+          const r = OS.remove(extraStops, i); if (!r.ok) { stErr.textContent = r.error; return; }
+          extraStops = r.list; stErr.textContent = ''; drawList();
+        } }, 'شيل النقطة'))))));
+    };
+    const addBtn = h('button', { type: 'button', class: 'btn ghost' }, 'ضيف نقطة');
+    addBtn.onclick = () => {
+      if (!OS) { stErr.textContent = 'مش قادر أضيف نقطة دلوقتي.'; return; }
+      const r = OS.add(extraStops, { type: stType.value, place: stPlace.value });
+      if (!r.ok) { stErr.textContent = r.error; return; }
+      extraStops = r.list; stPlace.value = ''; stErr.textContent = ''; drawList();
+    };
+    drawList();
+    stepPlace.append(h('details', { class: 'ops-extra', style: 'margin-top:10px' },
+      h('summary', { class: 'dz-sec-h', style: 'cursor:pointer' }, 'نقاط متعددة (اختياري)'),
+      h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'نوع النقطة'), stType), h('div', { class: 'field' }, h('label', {}, 'المكان'), stPlace)),
+      addBtn, stErr, listBox));
+  }                                // من / إلى + النقط على الخريطة + المسافة
   [...secTruck.children].forEach((n) => stepPlace.append(n));   // نوع ووصف الشاحنة والسفتي
   stepGoods.append(secGoods, insWrap);                       // البضاعة والوزن + التأمين وقيمة الشحنة
   {   // أول عنصرين في paneB = الدفع (طريقة السداد + شروطه) — الباقي (عطلة · تصاريح · بوليصة · ملاحظات · مستلم) خطوة التحميل
@@ -13658,7 +13689,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (pts.to && pts.to.desc) b.to_desc = pts.to.desc;
     if (pts.from && pts.from.name && !b.from_desc && String(pts.from.name).trim() !== String(b.from_place || '').trim()) b.from_desc = String(pts.from.name).trim(); if (pts.to && pts.to.name && !b.to_desc && String(pts.to.name).trim() !== String(b.to_place || '').trim()) b.to_desc = String(pts.to.name).trim();
     { if (road) { b.distance_km = road.km; b.distance_kind = road.kind; } else { const dk = distKm(); if (dk != null) { b.distance_km = dk; b.distance_kind = 'straight'; } } }
-    if (dlv.value) b.deliver_by = String(dlv.value).trim(); if (draftCode) b.code = draftCode;   // بنكمّل المسودة نفسها
+    if (dlv.value) b.deliver_by = String(dlv.value).trim(); if (draftCode) b.code = draftCode;
+    if (extraStops.length) { const _sp = (typeof window !== 'undefined' && window.dzOrderStops) ? window.dzOrderStops.toPayload(extraStops) : null; if (_sp) b.stops = _sp; }   // UI-144: النقاط المتعددة بتروح للسيرفر زي ما هي   // بنكمّل المسودة نفسها
     {   // 2026-12-07 (محمد): النوع اللي العميل كتبه في «أخرى» بيتحفظ زي أي نوع
       const cv = String((w.cargo && w.cargo.value) || '').trim();
       if (cv && cargoSel.has('__other')) { try { await api('portal/cargo-types', { method: 'POST', body: { name: cv } }); } catch (e) {} }
