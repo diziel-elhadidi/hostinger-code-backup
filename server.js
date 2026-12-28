@@ -5652,6 +5652,37 @@ function warmStart() {
 // البوت بيعملها دلوقتي في كل بيئة (module scope، فبتشتغل في التيستات كمان).
 try { const _cgN = require('./closeguard').install(D.db); console.log('[closeguard] triggers installed: ' + _cgN); } catch (e) { console.error('[closeguard] install failed: ' + ((e && e.message) || e)); }
 
+// COLD-START-23S (٢٨ ديسمبر ٢٠٢٦): التسخين بقى **قبل فتح البورت** مش بعده.
+// القياس: أول طلب بعد إقلاع بارد كان بيدفع ٢٣٫٦ ثانية (تحميل الموديولات + computeAll على قاعدة فاضية)
+// — التكلفة دي بتتنقل للإقلاع بدل ما أول عميل يدفعها.
+// القاعدة: التسخين **مايمنعش الإقلاع**. أي فشل بيتسجل وبيتكمّل عادي، ومفيش أي منطق أو مبلغ بيتغيّر.
+let _warmDone = null;
+function warmNow() {
+  if (_warmDone && _warmDone.ok) return _warmDone;
+  const res = { ok: true, modules: 0, total: 0, computeAllMs: 0, queryMs: 0, totalMs: 0, error: null };
+  const t0 = Date.now();
+  try {
+    if (process.env.DZ_WARM_FORCE_FAIL === '1') throw new Error('forced warm failure (DZ_WARM_FORCE_FAIL)');
+    const mods = ['compute', 'kpi', 'statements', 'axleload', 'invoices', 'offers', 'operations', 'tasks',
+      'documents', 'health', 'guide', 'capacity', 'csdesk', 'sop', 'collect', 'deficit', 'appapi', 'agent', 'notify',
+      'activity', 'followups', 'moneydocs', 'parties', 'trucks', 'drivers', 'leads', 'ledger', 'expenses', 'employees', 'demo'];
+    res.total = mods.length;
+    for (const m of mods) { try { require('./' + m); res.modules++; } catch (e) { } }
+    const tC = Date.now(); try { K.computeAll(); } catch (e) { } res.computeAllMs = Date.now() - tC;
+    const tQ = Date.now(); try { D.db.prepare('SELECT 1 AS x').get(); } catch (e) { } res.queryMs = Date.now() - tQ;
+  } catch (e) { res.ok = false; res.error = (e && e.message) || String(e); }
+  res.totalMs = Date.now() - t0;
+  _warmDone = res;
+  global.__dzWarm = Object.assign({ beforeListen: true, at: Date.now() }, res);
+  try { console.log('[warmup-before-listen] modules ' + res.modules + '/' + res.total + ' · computeAll ' + res.computeAllMs + 'ms · total ' + res.totalMs + 'ms' + (res.ok ? '' : ' · FAILED: ' + res.error)); } catch (e) { }
+  return res;
+}
+
+// على Hostinger المدخل هو hostinger-test.js — يعني require.main مش server.js، وبلوك الإقلاع تحت عمره ما بيشتغل.
+// فالتسخين بيتنفّذ هنا مع تحميل الموديول (زي startBackground)، وده قبل أي listen في أي مسار إقلاع.
+// لو فشل: سطر في اللوج وبس — الإقلاع بيكمّل و__dzWarm.ok=false.
+try { warmNow(); } catch (e) { try { console.error('[warmup-before-listen] failed: ' + ((e && e.message) || e)); } catch (e2) { } }
+
 if (require.main === module) {
   require('./procsafe').install({ dir: D.DATA_DIR });   // 2026-12-18: أي انقطاع يتسجل في api-errors.log قبل الخروج
   const pw = D.ensureAdmin(); require('./hr').backfill();   // لكل مستخدم موظف
@@ -5662,6 +5693,8 @@ if (require.main === module) {
   // listen والـcallback مش بيتنفّذ على برود، فالحارس كان بيبقى كود ميت. دلوقتي بيشتغل مع تحميل السيرفر نفسه.
   try { require('./schemafix').ensure(D.db); } catch (e) { console.error('[schemafix] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
   try { require('./schemaguard').checkAtBoot(D.db); } catch (e) { console.error('[schemaguard] ' + (e && e.message)); if (process.env.SCHEMA_GUARD_STRICT === '1') throw e; }
+  // COLD-START-23S: التسخين قبل فتح البورت — لو فشل بنكمل عادي (بنطبع الخطأ بس).
+  try { warmNow(); } catch (e) { try { console.error('[warmup-before-listen] failed: ' + ((e && e.message) || e)); } catch (e2) { } }
   server.listen(PORT, () => console.log(`Server on :${PORT}  data=${D.DATA_DIR}`));
   // UJ-PERF-01 (2026-12-22): تسخين موديولات اللوحة عند الإقلاع.
   // ليه: أول /api/home بارد كان بيدفع ~9-12 ثانية، وأغلبها تحميل كسول لـ341 موديول جوه الطلب.
@@ -5746,7 +5779,7 @@ try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_
 }
 warmStart();   // تسخين الموديولات وcomputeAll — لكل مدخل، مش require.main بس
 if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
-module.exports = { server, wrongApp, visibleRow, creditGate, prepare };   // prepare مصدَّرة للاختبار: نفس مسار التحقق اللي كل حفظ بيمشي عليه   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
+module.exports = { server, wrongApp, visibleRow, creditGate, prepare, warmNow };   // prepare مصدَّرة للاختبار: نفس مسار التحقق اللي كل حفظ بيمشي عليه   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
 
 // 2026-12-06 (تليجرام 67459358): تنضيف مسودات طلبات النقل الأقدم من 7 أيام — مرة بعد التشغيل وكل 24 ساعة
 // bol-auto: مرة بأثر رجعي + مسحة كل ١٠ دقايق
