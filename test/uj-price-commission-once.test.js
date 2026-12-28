@@ -51,7 +51,9 @@ ok(rt.c_rate === 1100 && rt.s_rate === 1000, '١ج) نولون العميل ١١
 const a = opOf('OP-C1');
 ok(a && a.client_price === 1100, '١د) client_price النهائي = ١١٠٠ (العمولة جوّاه مرة واحدة)', a && a.client_price);
 ok(a && a.client_price_source === 'agreed_offer', '١ح) المصدر مسجّل agreed_offer (سعر العرض المقبول مقدّس)', a && a.client_price_source);
-ok(a && a.commission_amt === 77, '١هـ) commission_amt = ٧٧ = ٧٪ من السعر المتفق ١٬١٠٠ (جوّاه مش فوقه)', a && a.commission_amt);
+// ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين = الباقي، مش نسبة.
+// ١١٠٠ − ١٠٠٠ − ٢٢ (وكيل ٢٪) = ٧٨. الـ٧٪ القديمة اتلغت.
+ok(a && a.commission_amt === 78, '١هـ) commission_amt = ٧٨ = الباقي (١١٠٠ − ١٠٠٠ − ٢٢) جوّاه مش فوقه', a && a.commission_amt);
 ok(a && a.margin === 100, '١و) الهامش = ١٠٠ = الـ١٠٪ بالظبط، مش ٢١٠', a && a.margin);
 ok(a && a.client_price !== 1210, '١ز) مفيش ١٢١٠ (ده اللي هيحصل لو العمولة اتضافت تاني)');
 
@@ -64,17 +66,18 @@ ok(qRow && qRow.commission_pct === 0.10, '٢) العمولة محفوظة على
 // ---- ٣) الحالة الخطر: حد كتب نسبة عمولة على النقلة اللي نولونها جاي من عرض مورد ----
 D.db.prepare("UPDATE operations SET commission_pct=0.10 WHERE code='OP-C1'").run(); D.bump();
 const b = opOf('OP-C1');
-ok(b && b.commission_amt === 110, '٣أ) العمولة المكتوبة بتتحسب على النولون: ١١٠٠ × ١٠٪ = ١١٠', b && b.commission_amt);
+ok(b && b.commission_amt === 78, '٣أ) العمولة = الباقي ٧٨ مهما كانت النسبة المكتوبة (قاعدة ٢٨ ديسمبر)', b && b.commission_amt);
 ok(b && b.client_price === 1100, '٣ب) client_price لسه ١٬١٠٠ — السعر المتفق ما بيتغيّرش بالعمولة', b && b.client_price);
 ok(!!(b && b._comm_base_warn), '٣ج) تنبيه _comm_base_warn ظاهر على النقلة', b && b._comm_base_warn);
 ok(b && b._comm_base_alt === 100, '٣د) المبلغ لو كان الأساس سعر الوكيل: ١٠٠٠ × ١٠٪ = ١٠٠', b && b._comm_base_alt);
-ok(b && b._comm_base_diff === 10, '٣هـ) الفرق اللي بيتحمّله العميل زيادة = ١٠', b && b._comm_base_diff);
+ok(b && b._comm_base_diff === -22, '٣هـ) الفرق = −٢٢ (٧٨ مقابل ١٠٠) — قاعدة ٢٨ ديسمبر', b && b._comm_base_diff);
 
 // ---- ٤) نقلة عادية (نولون مكتوب بالإيد، مفيش عرض مورد): التنبيه ميظهرش، والسعر المكتوب ما بيتغيّرش ----
 ins('operations', { code: 'OP-C2', client: 'CL-C1', supplier: 'SP-C1', status: 'جاري التنفيذ', calc: M.CALC_LUMP, qty_plan: 1, c_rate: 15000, s_rate: 12000, c_cur: 'جنيه', s_cur: 'جنيه', start_date: '2026-12-22', commission_pct: 0.10 });
 D.bump();
 const d = opOf('OP-C2');
-ok(d && d.commission_amt === 1500, '٤أ) العمولة على نقلة عادية = ١٥٠٠٠ × ١٠٪ = ١٥٠٠', d && d.commission_amt);
+// قاعدة ٢٨ ديسمبر: العمولة = الباقي بعد العربية والوكيل ⇒ ٢٧٠٠ (مش ١٠٪ = ١٥٠٠)
+ok(d && d.commission_amt === 2700, '٤أ) العمولة على نقلة عادية = الباقي ٢٧٠٠ (قاعدة ٢٨ ديسمبر)', d && d.commission_amt);
 ok(d && d.client_price === 15000, '٤ب) client_price = ١٥٬٠٠٠ بالحرف (السعر المكتوب بإيد ما بيتغيّرش — قرار main ٤:٤٢)', d && d.client_price);
 ok(!(d && d._comm_base_warn), '٤ج) مفيش تنبيه — التنبيه للحالة اللي أساسها فيه هامش بس', d && d._comm_base_warn);
 
@@ -83,7 +86,9 @@ ok(!(d && d._comm_base_warn), '٤ج) مفيش تنبيه — التنبيه لل
 const CP = require('../clientprice');
 const comp = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, extras: 1000 }, { operation: 'OP-C5', client: 'CL-C1' });
 ok(comp.source === 'components', '٥أ) مفيش سعر متفق عليه ولا مكتوب ⇒ المصدر components', comp.source);
-ok(comp.commission === 3837.58 && comp.client_price === 54822.58, '٥ب) gross-up: سعر العميل (٤٨٬٠٠٠ + ١٬٥٠٠ + إداري ٣٪) ÷ ٠٫٩٣ = ٥٤٬٨٢٢٫٥٨ وعمولة ٣٬٨٣٧٫٥٨', { c: comp.commission, p: comp.client_price });
+// ٢٨ ديسمبر (b0e32801): مقام الـgross-up بيشيل الوكيل كمان (١ − الهامش − الوكيل) عشان العربية تاخد سعرها بالظبط
+// ⇒ السعر ٦٣٬٧٣١٫٢٥ والهامش ١١٬٤٧١٫٦٣. التسعير ماتغيّرش تاني بعد كده.
+ok(comp.commission === 11471.63 && comp.client_price === 63731.25, '٥ب) gross-up: السعر ٦٣٬٧٣١٫٢٥ وهامش التسعير ١١٬٤٧١٫٦٣', { c: comp.commission, p: comp.client_price });
 ok(comp.agreed_price === null && comp.hand_price === null, '٥ج) مفيش سعر متفق ولا مكتوب في النتيجة', { a: comp.agreed_price, h: comp.hand_price });
 
 console.log(fails ? `\n${fails} فشل` : '\nكله نجح');

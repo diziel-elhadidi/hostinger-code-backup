@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93284,
+   "ui": 93297,
    "enum": 1
   },
   "counts": {
-   "total": 18886,
+   "total": 18899,
    "error": 2084,
-   "ui": 16518,
+   "ui": 16531,
    "enum": 148
   }
  },
@@ -94621,6 +94621,71 @@
   "ui.93283": {
    "ar": "مجموع الجدول:",
    "en": "Schedule total:",
+   "src": "ui"
+  },
+  "ui.93284": {
+   "ar": "سعر العميل لسه ماوافقش عليه مدير الحساب",
+   "en": "The client price has not been approved by the account manager yet",
+   "src": "ui"
+  },
+  "ui.93285": {
+   "ar": "العميل اختار عرض — محتاج اعتماد السعر",
+   "en": "The client picked a quote — price approval needed",
+   "src": "ui"
+  },
+  "ui.93286": {
+   "ar": "نطاق غير معروف: ",
+   "en": "Unknown scope: ",
+   "src": "ui"
+  },
+  "ui.93287": {
+   "ar": "مفتاح نسبة غير معروف: ",
+   "en": "Unknown rate key: ",
+   "src": "ui"
+  },
+  "ui.93288": {
+   "ar": "— المفاتيح: ",
+   "en": "— keys: ",
+   "src": "ui"
+  },
+  "ui.93289": {
+   "ar": "مقفول: ديزل = الباقي بعد العربية والوكيل والتأمين — مفيش نسبة بتحكم فيه. للعرض فقط.",
+   "en": "is locked: diesel takes the remainder after the truck, agent and insurance — no percentage controls it. Display only.",
+   "src": "ui"
+  },
+  "ui.93290": {
+   "ar": "ماينفعش على نطاق ",
+   "en": "cannot be used on scope ",
+   "src": "ui"
+  },
+  "ui.93291": {
+   "ar": "اتدفع عليها — النسب مقفولة (freezeRates). التعديل مرفوض.",
+   "en": "has a payment recorded — rates are frozen (freezeRates). The change is refused.",
+   "src": "ui"
+  },
+  "ui.93292": {
+   "ar": "اتدفع عليها — النسب مقفولة.",
+   "en": "has a payment recorded — rates are frozen.",
+   "src": "ui"
+  },
+  "ui.93293": {
+   "ar": "مش موجودة — اتجربت: النقلة ",
+   "en": "is missing — tried: trip ",
+   "src": "ui"
+  },
+  "ui.93294": {
+   "ar": "· العقد ",
+   "en": "· contract ",
+   "src": "ui"
+  },
+  "ui.93295": {
+   "ar": "· العميل ",
+   "en": "· client ",
+   "src": "ui"
+  },
+  "ui.93296": {
+   "ar": "· الإعدادات",
+   "en": "· settings",
    "src": "ui"
   }
  }
