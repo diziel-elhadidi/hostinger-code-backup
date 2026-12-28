@@ -43,6 +43,9 @@ function noParty() {
 try {
   const _c = D.db.prepare("SELECT name FROM pragma_table_info('operations')").all().map(r => r.name);
   for (const [c, ty] of [['settle_client_ok', 'TEXT'], ['settle_client_at', 'TEXT'], ['settle_client_by', 'TEXT'], ['settle_client_note', 'TEXT']]) if (!_c.includes(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + ty);
+  // CLIENT-RECEIVED (٢٨ ديسمبر ٢٠٢٦ — قرار محمد عبر main): إقرار استلام العميل ≠ POD.
+  // تسجيل + إشعار بس: **مفيش تغيير حالة نقلة ومفيش أثر مالي** (القفل والفلوس على POD والتشغيل).
+  for (const [c, ty] of [['client_received_at', 'TEXT'], ['client_received_by', 'TEXT'], ['client_received_note', 'TEXT']]) if (!_c.includes(c)) D.db.exec('ALTER TABLE operations ADD COLUMN ' + c + ' ' + ty);
 } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:17' }); }
 const STAGES = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم'];
 // 2026-12-14 (قرار محمد): المراحل ١٥ في السجل — العميل بيشوف ١٠ منها بس، والحالة الخمسة زي ما هي (الفلوس ماشية عليها)
@@ -2792,6 +2795,19 @@ async function route(ctx) {
       // TRACK-LINK-NO-REVOKE (٢٨ ديسمبر): العميل بيوقف مشاركة تتبع رحلته — رقم التتبع العام بيتقفل فعلاً
       //   واللينك اللي اتبعت لأي حد بيرد ٤٠٤ من بعدها. قبل كده مفيش مسار إيقاف خالص.
       //   POST /api/portal/shipments/<code>/track/stop
+      // CLIENT-RECEIVED (٢٨ ديسمبر ٢٠٢٦ — قرار محمد عبر main): العميل يأكد الاستلام من التطبيق.
+      // **إقرار منفصل عن POD**: بيسجل مين أكّد وامتى وملاحظة، ويبعت إشعار للتشغيل.
+      // مفيش تغيير حالة، ومفيش أي أثر مالي — النقلة بتتقفل من التشغيل والفلوس على الـPOD.
+      if (p[1] === 'shipments' && p[2] && p[3] === 'received' && kind === 'client' && method === 'POST') {
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
+        const at = D.now(); const by = String(u.name || u.username || '').trim().slice(0, 60) || 'العميل';
+        const note = String((b && b.note) || '').trim().slice(0, 300) || null;
+        D.db.prepare('UPDATE operations SET client_received_at=COALESCE(client_received_at,?), client_received_by=COALESCE(client_received_by,?), client_received_note=COALESCE(?,client_received_note) WHERE code=?').run(at, by, note, o.code);
+        try { D.audit(u.username, 'client_received', 'operations', o.code, { note: note || null, at }); } catch (e) {}
+        try { const NT5 = require('./notify'); _notifyTyped(NT5.staff(M.MANAGERS.concat(['operations'])), { title: 'العميل أكّد استلام النقلة ' + o.code, body: `${party.name}: ${o.from_place || ''} ← ${o.to_place || ''}${note ? ' — ' + note : ''}`, url: '/staff/#/operations/' + o.code, tag: 'recv-' + o.code }, 'trip'); } catch (e) {}
+        const row = D.db.prepare('SELECT client_received_at, client_received_by, client_received_note FROM operations WHERE code=?').get(o.code);
+        return send(res, 200, { ok: true, code: o.code, client_received_at: row.client_received_at, client_received_by: row.client_received_by, client_received_note: row.client_received_note }), true;
+      }
       if (p[1] === 'shipments' && p[2] && p[3] === 'track' && p[4] === 'stop' && method === 'POST') {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         const PT = require('./pubtrack'); const no = PT.trackNoOf(o.code);
