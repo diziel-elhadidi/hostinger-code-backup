@@ -115,7 +115,11 @@ function checkAtBoot(db, dir) {
   try { db.prepare("INSERT INTO settings(k,v) VALUES('schema_guard_missing',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify({ at: new Date().toISOString(), missing })); } catch (e) {
     console.error('[swallow-fixed] schemaguard.js:115 — الكتابة فشلت:', e && e.message);
 }
-  if (process.env.SCHEMA_GUARD_STRICT === '1') throw new Error('schemaguard: السكيما ناقصة (' + missing.length + ')');
+  // ٢٨ ديسمبر ٢٠٢٦ (أمر محمد عبر main): صارم **افتراضيًا** — أي جدول/عمود ناقص = خطأ صريح،
+  // مش تحذير. الخروج الوحيد إعداد صريح SCHEMA_GUARD_STRICT=0 (للطوارئ فقط، وبيتسجل).
+  const _strictOff = String(process.env.SCHEMA_GUARD_STRICT || '').trim() === '0';
+  if (_strictOff) { console.error('[schemaguard] SCHEMA_GUARD_STRICT=0 — الوضع الصارم متوقف بإعداد صريح، والسكيما ناقصة (' + missing.length + ')'); return missing; }
+  throw new Error('schemaguard: السكيما ناقصة (' + missing.length + ') — الوضع الصارم افتراضي (SCHEMA_GUARD_STRICT=0 للطوارئ فقط)');
   return missing;
 }
 
