@@ -24,6 +24,9 @@ const DEFAULT_ADMIN_ON_TOP_PCT = 0.03;   // مصاريف إدارية — فوق
 const DEFAULT_COMM_PCT = 0.07;           // عمولة ديزل الافتراضية — ٧٪ (قرار ٢٨ ديسمبر 2026)
 // خطوة زيادة نسبة العمولة لما العميل يتفاوض مع المالك — إعداد (قرار محمد 282514467). مؤقتًا صفر لحد ما يبعت الرقم.
 const DEFAULT_COMM_NEGOTIATION_STEP_PCT = 0;
+// أجرة السواق: ١٥٪ من النولون (محمد ٢٤ ديسمبر ٢٠٢٦ — «أجرة السواق ١٥٪ من النولون»). ديزل مش طرف فيها:
+// المالك بيكتبها/بيدفعها، فمابتغيّرش سعر العميل ولا نصيب المالك — رقم تكلفة مسجّل بس.
+const DEFAULT_DRIVER_PCT = 0.15;
 // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من **مبلغ المالك** كسطر منفصل.
 // الافتراضي صفر = مفيش خصم ومفيش سطر. الأساس إعداد تاني: 'trip' (سعر النقلة) أو 'cargo' (قيمة البضاعة).
 const DEFAULT_INSURANCE_PCT = 0;
@@ -36,4 +39,4 @@ function fmt(pct) {
   return { pct: +pct || 0, value: val, ar: num.replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]) + '٪', en: num + '%' };
 }
 
-module.exports = { DEFAULT_COMM_NEGOTIATION_STEP_PCT, DEFAULT_AGENT_PCT, DEFAULT_ADMIN_ON_TOP_PCT, DEFAULT_COMM_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, fmt };
+module.exports = { DEFAULT_DRIVER_PCT, DEFAULT_COMM_NEGOTIATION_STEP_PCT, DEFAULT_AGENT_PCT, DEFAULT_ADMIN_ON_TOP_PCT, DEFAULT_COMM_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, fmt };

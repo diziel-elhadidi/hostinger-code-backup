@@ -404,6 +404,10 @@ function computeAll(opts) {
       else if (_cp.source === 'agreed_offer') { o.commission_base_kind = 'agreed_offer'; o.commission_base_amt = round2(_cp.agreed_price || 0); }
       // التنبيه (UJ-PRICE-COMM-1) بيتحسب تاني بعد ما العمولة النهائية اتحددت — فرق الأساس لازم يطابق الرقم اللي في الدفتر
       if (o._comm_base_warn) { o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission_pct))); o._comm_base_diff = round2(N(o.commission_amt) - N(o._comm_base_alt)); } }   // 2026-12-17 (قرار محمد): الإكرامية ليست من مستحق المورد — لا s_tip هنا · WP-09: + فرق التحويلة للمورد (s_div)
+    // أجرة السواق (قرار محمد ٢٤ ديسمبر ٢٠٢٦: «أجرة السواق ١٥٪ من النولون»): رقم تكلفة مسجّل على النقلة.
+    //   ديزل مش طرف في فلوس السواق — المالك بيدفعها من نصيبه، فمابتغيّرش سعر العميل ولا نصيب المالك ولا التقسيم.
+    o.driver_pct_eff = require('./pricelayer').driverPct();
+    o.driver_wage = hasC ? round2(mul(nolonC, o.driver_pct_eff)) : null;
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
     o._vat = hasC && o.c_vat === 'نعم';     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
