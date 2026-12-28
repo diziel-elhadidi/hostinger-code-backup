@@ -87,6 +87,19 @@ const OWNER2 = { username: 'owner2', role: 'portal', name: 'مالك تاني', 
   // FLEET-PERM-SCOPE (أمر main ٢٨ ديسمبر): `perms.fleet` يحرس **إضافة عربيات وسواقين** بس.
   // مصروفات العربية وسقف المصروف بيحرسهم **الملكية** — المالك على عربيته بيسجل من غير دور إضافي.
   const OWNER_NOFLEET = { username: 'owner3', role: 'portal', name: 'مالك من غير صلاحية', party: 'OW-1', id: 34, perms: {} };
+  // الوقود في تطبيق المالك: مش موجود بس — بيشتغل (قيد تعبئة على عربيته) وبيبان في الكشف
+  // المحفظة: بنشحنها من الجدول مباشرة عشان نقيس التعبئة نفسها (الشحن له بوابة تأكيد بنكي،
+  // واللي بنقيسه هنا إن الراوت مابيرفضش المالك)
+  const tu = await call(PO, ['portal', 'fuel', 'topups'], 'POST', OWNER, { amount: 5000, date: D.now().slice(0, 10) });
+  ok('POST fuel/topups للمالك: مرفوض بسبب مسمّى (تأكيد بنكي) مش صلاحية', tu.status === 200 || (tu.status === 400 && /تأكيد|بنكي/.test(String(tu.error || ''))), { status: tu.status, error: tu.error });
+  try { require('../fuel').ensureTables(); D.db.prepare('UPDATE fuel_wallets SET balance=5000').run(); } catch (e) { console.log('   [setup] wallet: ' + e.message); }
+  r = await call(PO, ['portal', 'fuel', 'fills'], 'POST', OWNER, { truck: 'TR-1', liters: 40, price: 15, date: D.now().slice(0, 10) });
+  ok('POST fuel/fills على عربيته: مالك ⇒ ٢٠٠ (الوقود شغال في تطبيق المالك)', r.status === 200, { status: r.status, error: r.error });
+  r = await call(PO, ['portal', 'fuel', 'fills'], 'POST', OWNER, { truck: 'TR-2', liters: 40, price: 15 });
+  ok('POST fuel/fills على عربية مالك تاني: مرفوض', r.status === 404 || r.status === 403, { status: r.status, error: r.error });
+  r = await call(PO, ['portal', 'fuel', 'statement'], 'GET', OWNER);
+  ok('الكشف بعد القيد فيه بيانات عربيته', r.status === 200 && JSON.stringify(r.payload || {}).includes('TR-1'), { status: r.status, has: JSON.stringify(r.payload || {}).slice(0, 160) });
+
   r = await call(PO, ['portal', 'trucks', 'TR-1', 'expense-cap'], 'POST', OWNER_NOFLEET, { cap: 0 });
   ok('سقف المصروف على عربيته من غير perms.fleet ⇒ ٢٠٠', r.status === 200, { status: r.status, error: r.error });
   r = await call(PO, ['portal', 'trucks', 'TR-2', 'expense-cap'], 'POST', OWNER_NOFLEET, { cap: 0 });
