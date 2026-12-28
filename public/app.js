@@ -12669,7 +12669,8 @@ async function pickPoint(title, cur, done) {   // 2026-12-07 (محمد): بحث 
   sbtn.onclick = doSearch;
   qs.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); doSearch(); } };
 }
-const REQ_STEPS = ['بيانات الطلب'];   // 2026-12-07 (محمد — 74566906): شاشة واحدة بأربع أقسام — الشاشة التانية اتفضّت
+// UI-127-STEPS (٢٨ ديسمبر ٢٠٢٦ — قرار محمد 282219607: «اقسم الطلب لمراحل أو أقسام أفضل»): ٦ خطوات.
+const REQ_STEPS = ['نوع الطلب وتاريخه', 'من / إلى', 'الحمولة والبضاعة', 'التحميل والتفريغ', 'السداد', 'مراجعة وإرسال'];
 const ARN = (x) => String(x).replace(/[0-9]/g, (d) => '0123456789'[+d]);   // 2026-12-06 (تليجرام 67489521): البضاعة اتنقلت للخطوة 1 فبقوا 3 خطوات   // 2026-12-06 (تليجرام 67387378): ترتيب المراحل المعتمد
 // UI-127 (٢٨ ديسمبر ٢٠٢٦ — قرار محمد عبر Main): حقول التشغيل والحسابات مش بتتعرض في فورم طلب العميل.
 // مكانها فورم التشغيل (quoteHere) بنفس المفاتيح، عشان مفيش حقل يضيع. حقول التسعير والدفع (calc/unit/unit_price/qty_plan/pay_terms)
@@ -13116,10 +13117,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'dz-sec-h' }, 'الدفع'),
     // UI-128 (قرار محمد ٢٥ ديسمبر): «ما دُفع فعلاً عند التفريغ» مابقاش يُسأل وقت إنشاء الطلب — بيتسجل في خطوة التفريغ
     //   على قسط «قبل التفريغ» في خطة سداد النقلة (payplan.js: paid_amount). مفيش ميزة اتشالت، الحقل بس اتنقل مكانه.
-    h('div', { class: 'grid g2' },
-      h('div', { class: 'field' }, h('label', {}, 'إجمالي عند التحميل'), payLoadEl),
-      h('div', { class: 'field' }, h('label', {}, 'الباقي عند التفريغ'), payRestEl)),
-    payExpEl,
+    // UI-127-STEPS: الأرقام المحسوبة (إجمالي عند التحميل / الباقي عند التفريغ / المصروفات) اتشالت من الخطوة.
+    // الحساب نفسه زي ما هو في paintPay — العناصر موجودة في الـDOM بس مش معروضة. خطوة السداد = الشروط بس.
     h('div', { style: 'font-size:12px;line-height:1.6;margin:2px 0 8px;color:#5b6b7b;background:rgba(11,34,64,.05);border-radius:8px;padding:7px 9px' }, 'قاعدة النقل المحلي: التصفية قبل تفريغ الشحنة، وبعد تسليم ما يفيد أن البضاعة سليمة.'),
     fld('pay_notes', 'ملاحظات الدفع', payNotesIn, true),
     null);   // 2026-12-07 (محمد — 74545392): الآجل/القسط وميعاد الصرف اتنقلوا للستاف بس
@@ -13363,7 +13362,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!tx) return;
       s.textContent = ''; const qm = h('span', { class: 'dz-q', title: tx, role: 'img', 'aria-label': tx }, '؟'); s.append(qm);
     }); };
-    compact(paneA); compact(paneB);
+    [stepType, stepPlace, stepGoods, stepOps, stepPay].forEach(compact);
   }
   {   // 2026-12-07 (محمد — 74545392): الحقول الاختيارية جوه «تفاصيل إضافية» مطوية
     const fold = (labels, host) => {
@@ -13374,8 +13373,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       btn.onclick = () => { const on = btn.dataset.on !== '1'; btn.dataset.on = on ? '1' : '0'; btn.setAttribute('aria-expanded', on ? 'true' : 'false'); els.forEach((e) => { e.style.display = on ? '' : 'none'; }); btn.textContent = on ? 'إخفاء التفاصيل الإضافية' : 'تفاصيل إضافية'; };
       els[0].parentNode.insertBefore(btn, els[0]);
     };
-    fold(['سفتي', 'العدد', 'طول المقطورة'], paneA);
-    fold(['مدة الرحلة', 'نوع التصريح', 'رقم التصريح', 'صلاحية التصريح', 'المشروع', 'ملاحظات (تفاصيل التحميل'], paneB);
+    fold(['سفتي', 'العدد', 'طول المقطورة'], stepPlace);
+    fold(['مدة الرحلة', 'نوع التصريح', 'رقم التصريح', 'صلاحية التصريح', 'المشروع', 'ملاحظات (تفاصيل التحميل'], stepOps);
   }
   // UI-127 (٢٨ ديسمبر ٢٠٢٦): أسطر المصروف (نوع + مبلغ) اتنقلت لفورم التشغيل — مش في فورم العميل.
   // expRows فضل فاضي عشان حساب الإجمالي (expSum) وسعر الطلب يفضلوا شغالين زي ما هم.
@@ -13389,11 +13388,32 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const secMoney = h('details', { class: 'ops-extra' },
     h('summary', { class: 'dz-sec-h', style: 'cursor:pointer' }, 'تشغيل/حسابات (اختياري)'),
     h('div', { class: 'dz-sec-h' }, 'التأمين على البضاعة'), insWrap);
-  const accMoney = dzAcc('4', 'المصروف والتأمين', true, secMoney);
-  const accPay = dzAcc('5', 'الدفع والسداد والعطلة والتصاريح', true, paneB);
-  accs.push(accMoney, accPay); paneA.append(accMoney, accPay);
-  paneA.insertBefore(strip, paneA.firstChild);
-  const panes = [paneA];   // الشاشة التانية اتفضّت (paneB بقى قسم 4) — متتشالش
+  // UI-127-STEPS (٢٨ ديسمبر ٢٠٢٦ — قرار محمد 282219607): الطلب ٦ خطوات.
+  // مفيش حقل جديد ومفيش حقل ضايع: نفس العناصر بتتنقل بين حاويات الخطوات، والإرسال بيقرا من نفس العناصر زي الأول.
+  const stepType = h('div', {});
+  const stepPlace = h('div', {});
+  const stepGoods = h('div', {});
+  const stepOps = h('div', {});
+  const stepPay = h('div', {});
+  const stepReview = h('div', {});
+  stepType.append(secAppt, intlBox, typeWrap);              // نوع الطلب (محلي/دولي · نوع الشاحنة) + الميعاد والتاريخ
+  stepPlace.append(secPlace);                                // من / إلى + النقط على الخريطة + المسافة
+  [...secTruck.children].forEach((n) => stepPlace.append(n));   // نوع ووصف الشاحنة والسفتي
+  stepGoods.append(secGoods, insWrap);                       // البضاعة والوزن + التأمين وقيمة الشحنة
+  {   // أول عنصرين في paneB = الدفع (طريقة السداد + شروطه) — الباقي (عطلة · تصاريح · بوليصة · ملاحظات · مستلم) خطوة التحميل
+    const kids = [...paneB.children];
+    kids.slice(0, 2).forEach((n) => stepPay.append(n));
+    kids.slice(2).forEach((n) => stepOps.append(n));
+  }
+  stepType.insertBefore(strip, stepType.firstChild);
+  // UI-127-STEPS: المستمعين كانوا على paneA/paneB — بعد ما الحقول اتنقلت للخطوات، لازم يفضلوا شغالين على الحاويات الجديدة
+  // (حساب الأبعاد والتأمين وإظهار تفويض الحمولة). نفس الدوال بالحرف، مفيش منطق جديد.
+  [stepType, stepPlace, stepGoods, stepOps, stepPay].forEach((host) => {
+    host.addEventListener('change', syncDims); host.addEventListener('input', syncDims);
+    host.addEventListener('change', syncIns); host.addEventListener('input', syncIns);
+  });
+  stepOps.addEventListener('change', (e) => { const needAuth = !!(w.permit_req && w.permit_req.value === 'مطلوب'); authFld.style.display = needAuth ? '' : 'none'; });
+  const panes = [stepType, stepPlace, stepGoods, stepOps, stepPay, stepReview];
   // UJ-ORDER-19-FORM-HARNESS: panes فيها شاشة واحدة، فـpanes[step-1] بترجّع undefined لأي خطوة فوق ١ —
   // العنصر بيتشال بالـfilter والشاشة تختفي ويفضل div.err. activePane بترجّع الشاشة الوحيدة دايمًا.
   const activePane = (step) => panes[Math.min(Math.max(1, Number(step) || 1), panes.length) - 1] || panes[0];
@@ -13471,8 +13491,39 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     }
     return miss;
   };
+  // UI-127-STEPS: كل خطوة بتتحاسب على حقولها بس — «التالي» ميمشيش لو حقل مطلوب في الخطوة ناقص.
+  // الرجوع مفتوح دايمًا، والإرسال النهائي لسه بيفحص الكل (validate(1) وvalidate(2) زي ما كان).
+  const STEP_WORDS = {
+    1: ['الميعاد', 'تاريخ التحميل', 'وقت التحميل', 'آخر ميعاد تسليم', 'محلي/دولي', 'نوع الشاحنة'],
+    2: ['وصف الشاحنة', 'طول الشاحنة', 'مكان التحميل', 'مكان التفريغ', 'نقطة التحميل', 'نقطة التسليم', 'سفتي', 'العدد'],
+    3: ['البضاعة', 'الحمولة', 'الوزن', 'الأبعاد', 'التأمين', 'القيمة المعلنة', 'أمان البضاعة'],
+    4: ['التصريح', 'البوليصة', 'تفويض', 'المستلم'],
+    5: ['الدفع', 'السداد', 'المقدم', 'الآجل'],
+    6: []
+  };
+  const stepMissing = (n) => { const all = validate(1); const words = STEP_WORDS[n] || []; return all.filter((lbl) => words.some((wd) => String(lbl).indexOf(wd) >= 0)); };
+  // مراجعة قبل الإرسال: نفس القيم اللي اتكتبت — قراءة بس، مفيش حقل جديد ومفيش تعديل على العناصر.
+  const reviewNodes = () => {
+    const rows = []; const add = (k, v) => { const t = String(v == null ? '' : v).trim(); if (t) rows.push([k, t]); };
+    add('نوع الطلب', (w.truck_type && w.truck_type.value) || '');
+    add('الميعاد', mode.value === 'حجز مسبق' ? ((pdate.value || '') + ' ' + (ptime.value || '')).trim() : 'حجز الآن');
+    add('آخر ميعاد تسليم', dlv.value);
+    add('من', w.from_place && w.from_place.value); add('إلى', w.to_place && w.to_place.value);
+    add('وصف الشاحنة', w.truck_desc && w.truck_desc.value);
+    add('البضاعة', w.cargo && w.cargo.value); add('الوزن (طن)', tons.value);
+    add('التأمين', w.ins_type && w.ins_type.value); add('قيمة الشحنة', w.ins_type && w.ins_type.value === 'مؤمن' ? cvIn.value : '');
+    add('التصريح', w.permit_req && w.permit_req.value); add('أوراق التفريغ', unloadPapersSel && unloadPapersSel.value);
+    add('المستلم', [rcvName.value, rcvPhone.value].filter(Boolean).join(' — '));
+    add('ملاحظات', w.notes && w.notes.value);
+    add('طريقة الدفع', w.pay_method && w.pay_method.value); add('ميعاد الدفع', w.pay_terms && w.pay_terms.value);
+    return [
+      h('div', { class: 'dz-sec-h' }, 'مراجعة الطلب'),
+      h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:8px' }, 'دي كل اللي هيتسجل في الطلب. تقدر ترجع لأي خطوة تعدّل قبل الإرسال.'),
+      ...rows.map(([k, v]) => h('div', { class: 'det-line' }, h('span', {}, k + ': '), h('b', {}, v)))
+    ];
+  };
   const next = async () => {
-    const miss = validate(step);
+    const miss = stepMissing(step);
     if (miss.length) { if (step === 1) openAccs(); err.textContent = missMsg(miss); return; }   // PH-REQMSG
     if (step === 1 && !draftCode) {
       try { const d = await api('portal/requests/draft', { method: 'POST', body: {} }); draftCode = d.code; draftStatus = d.status || 'مسودة'; PORTAL.home = null; portalRoute(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); return; }
@@ -13573,6 +13624,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const t = modalEl.querySelector('h3'); if (t) t.textContent = REQ_STEPS.length < 2 ? 'طلب نقل جديد' : `طلب نقل جديد — ${REQ_STEPS[step - 1]} (${ARN(step)} من ${ARN(REQ_STEPS.length)})`;
     err.textContent = '';
     if (badge) badge.textContent = `طلب رقم ${draftCode} • ${draftStatus || 'مسودة'}`;
+    if (step === 6) stepReview.replaceChildren(...reviewNodes());
     maxStep = Math.max(maxStep, step); box.replaceChildren(...[buildStepper(), ...(badge ? [badge] : []), waOrdBtn(), activePane(step), err].filter(Boolean));
     const acts = modalEl.querySelector('.actions'); if (!acts) return;
     if (!hintTried) { hintTried = true; loadHint(); }
