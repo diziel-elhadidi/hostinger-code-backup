@@ -2650,6 +2650,10 @@ async function route(ctx) {
       if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, require('./quotes').portalReply(ctx, x, p[2], b)), true;   // المورد يرد على طلب عرض سعر
       // UJ-OWNER-04 (٢١ ديسمبر ٢٠٢٦): نفس الحاجز على المالك — عضو فريق المالك من غير صلاحية الأسطول ما يضيفش عربية.
       if (['trucks', 'drivers'].includes(p[1]) && (kind === 'supplier' || kind === 'owner') && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.');
+      // OWNER-ONLY-403 (٢٨ ديسمبر ٢٠٢٦ — أمر main): وحدة الوقود ومصروفات العربية للمالك/المورد.
+      // حساب عميل على أي مسار منهم بيرد **٤٠٣ صريح** — مش ٢٠٠ فاضي ولا سقوط على ٤٠٤،
+      // لأن الشاشة بتقرا الرد الفاضي «مفيش بيانات» وده أخطر من الفتح.
+      if (kind === 'client' && p[1] && (p[1] === 'fuel' || (p[1] === 'trucks' && p[2] && ['expenses', 'expense-cap'].includes(String(p[3] || ''))))) throw forbid('وحدة الوقود ومصروفات العربيات لحسابات الملاك والموردين.');
       if (p[1] === 'fuel' && p[2] && (kind === 'supplier' || kind === 'owner')) {   // وحدة الوقود (2026-12-09)
         const FX = { bad, forbid, nf, prepare: ctx.prepare, perms: x.perms };
         if (p[2] === 'fills') return send(res, 200, FUEL.addFill(FX, u, party, kind, c, b)), true;
