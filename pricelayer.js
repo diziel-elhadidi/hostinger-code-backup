@@ -87,16 +87,9 @@ function settingsCommissionPct() {
   return null;
 }
 
-// خطوة زيادة العمولة عند تفاوض العميل مع المالك (إعداد). الافتراضي صفر = النسبة تفضل زي ما هي.
-function negotiationStepPct() {
-  try {
-    const raw = (D.getSettings() || {}).commission_negotiation_step_pct;
-    if (raw == null || raw === '') return RD.DEFAULT_COMM_NEGOTIATION_STEP_PCT;
-    const n = +raw;
-    if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
-  } catch (e) { /* الافتراضي */ }
-  return RD.DEFAULT_COMM_NEGOTIATION_STEP_PCT;
-}
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282547953 «مافيش زيادة»): مفيش أي زيادة في النسبة عند التفاوض.
+// ثابت في الكود (صفر) ومش إعداد ظاهر — إعداد بقيمة صفر بيبقى فخ للي بعده.
+function negotiationStepPct() { return 0; }
 
 function ratesFor(caseKey) {
   const l = layerCfg(), cs = casesCfg();

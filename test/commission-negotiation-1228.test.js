@@ -58,12 +58,13 @@ ok(r2(c2.client_price) === 55000, '٣) السعر الجديد للعميل ٥٥
 ok(r2(c2.commission_amt) === 3850, '٣) العمولة نزلت مع السعر: ٧٪ × ٥٥٬٠٠٠ = ٣٬٨٥٠ (مش ٤٬٢٠٠)', c2.commission_amt);
 ok(r2(c2.commission_pct_eff) === 0.07, '٣) النسبة لسه ٧٪ — الخطوة إعداد بقيمة صفر لحد ما محمد يبعت الرقم', c2.commission_pct_eff);
 ok(r2(c2.truck_take) === 48000, '٣) المالك لسه بياخد سعر المورد ٤٨٬٠٠٠ — مفيش أي أثر عليه', c2.truck_take);
-// الخطوة لما تبقى ١٪: النسبة تزيد لـ٨٪ والعمولة تبقى ٤٬٤٠٠ على نفس السعر
-D.setSetting('commission_negotiation_step_pct', 0.01);
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282547953 «مافيش زيادة»): مفيش خطوة — ولو حد كتب الإعداد القديم في القاعدة
+// ما بيأثرش على أي رقم، والنسبة تفضل ٧٪.
+D.setSetting('commission_negotiation_step_pct', 0.05);
 const c3 = CP.buildPrice({ supplier_price: 48000, hand_price: 55000, negotiated: true }, { operation: 'NEG-OP-2', client: 'CL-A' });
-ok(r2(c3.commission) === 4400 && r2(c3.commission_pct) === 0.08, '٣) بخطوة ١٪ على سعر ٥٥٬٠٠٠: النسبة ٨٪ والعمولة ٤٬٤٠٠', { c: c3.commission, r: c3.commission_pct });
+ok(r2(c3.commission) === 3850 && r2(c3.commission_pct) === 0.07, '٣) مفيش زيادة: النسبة ٧٪ والعمولة ٣٬٨٥٠ حتى لو الإعداد القديم مكتوب', { c: c3.commission, r: c3.commission_pct });
 ok(r2(c3.client_price) === 55000, '٣) والسعر المتفق ما اتغيّرش (٥٥٬٠٠٠)', c3.client_price);
-D.setSetting('commission_negotiation_step_pct', 0);
+try { D.db.prepare("DELETE FROM settings WHERE k='commission_negotiation_step_pct'").run(); } catch (e) { }
 
 // ٥) قرار محمد 282544898: «لو فاصل النسبة تفضل ثابتة افتراضيا» — الخطوة صفر افتراضي، والنسبة ٧٪،
 //    والعمولة بتتحرك مع السعر. الفحص ده مقفول على الرقم اللي محمد قاله: ٣٬٨٥٠ على ٥٥٬٠٠٠.
