@@ -1221,6 +1221,32 @@ function assignOp(xa, u, o, ba) {
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  // EXPENSES-CONFIRM (٢٨ ديسمبر ٢٠٢٦ — أمر main): تأكيد مصروف الطلب اللي على العميل.
+  // الدالة هي المرجع: IV.confirmExpense(id, by) — مابترميش استثناء، بترجّع {ok,code}.
+  // الراوت بيترجم بس (NOT_FOUND ⇒ ٤٠٤ · CONFIRM_FAILED ⇒ ٤٠٠) ومابيلمسش أي مبلغ:
+  // المبلغ داخل الفاتورة من الأول، والتأكيد بيشيل علامة «في انتظار تأكيد المبلغ» ويغيّر البصمة.
+  if (p[0] === 'portal' && p[1] === 'expenses' && p[2] && p[3] === 'confirm' && method === 'POST') {
+    if (!u) throw forbid('محتاج تسجيل دخول');
+    const id = Number(String(p[2]).replace(/[^0-9]/g, ''));
+    if (!(id > 0)) throw bad('رقم المصروف غير صحيح');
+    const row = (() => { try { return D.db.prepare('SELECT id, offer_code FROM request_expenses WHERE id=?').get(id); } catch (e) { return null; } })();
+    if (!row) throw nf('المصروف مش موجود');   // ٤٠٤ قبل أي فحص ملكية — مفيش كشف وجود لعميل بيجرّب أرقام
+    const staff = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(String((u && u.role) || ''));
+    let mine = false;
+    if (row && row.offer_code) {
+      try { const xc = context(u); const partyCode = String((xc && xc.p && xc.p.code) || u.party || ''); const of = D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(row.offer_code)); mine = !!of && !!partyCode && String(of.client || '') === partyCode; } catch (e) { mine = false; }
+    }
+    if (!staff && !mine) throw forbid('تأكيد المصروف لصاحب الطلب أو التشغيل والمالية بس.');
+    const IV = require('./invoices');
+    if (typeof IV.confirmExpense !== 'function') throw bad('تأكيد المصروفات مش متاح على النسخة دي.');
+    const out = IV.confirmExpense(id, (u && u.username) || null);
+    if (!out || out.ok !== true) {
+      if (out && out.code === 'NOT_FOUND') throw nf(out.message || 'المصروف مش موجود');
+      throw bad((out && out.message) || 'تعذّر تأكيد المصروف');
+    }
+    try { D.audit(u.username, 'request_expense_confirm', 'request_expenses', String(id), { invoices: out.invoices || [] }); } catch (e) { }
+    return send(res, 200, { ok: true, id: out.id, invoices: out.invoices || [] }), true;
+  }
   if (p[0] === 'portal' && await require('./dwell').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: العطلة — تأكيد العميل وقراءة الحالة
   if (p[0] === 'portal' && await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
 
