@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 94451,
+   "ui": 94572,
    "enum": 1
   },
   "counts": {
-   "total": 20138,
+   "total": 20258,
    "error": 2185,
-   "ui": 17669,
+   "ui": 17789,
    "enum": 148
   }
  },
@@ -100881,6 +100881,606 @@
   "ui.94450": {
    "ar": "تقرير للقراءة فقط. لم تُعدَّل أي بيانات.",
    "en": "A read-only report. No data was changed.",
+   "src": "ui"
+  },
+  "ui.94452": {
+   "ar": "تقييم رضا عميل",
+   "en": "Client satisfaction rating",
+   "src": "ui"
+  },
+  "ui.94453": {
+   "ar": "تقييم سالب — محتاج مراجعة",
+   "en": "A negative rating — needs review",
+   "src": "ui"
+  },
+  "ui.94454": {
+   "ar": "تقييمات ١–٢ (محتاجة متابعة)",
+   "en": "Ratings 1–2 (need follow-up)",
+   "src": "ui"
+  },
+  "ui.94455": {
+   "ar": "تكلفة الاكتساب",
+   "en": "Acquisition cost",
+   "src": "ui"
+  },
+  "ui.94456": {
+   "ar": "تكلفة الشريحة ${i + 1}: نهايتها لازم تكون أكبر من ${pv} كم",
+   "en": "The cost of band ${i + 1}: its end must be greater than ${pv} km",
+   "src": "ui"
+  },
+  "ui.94457": {
+   "ar": "تكلفة العميل",
+   "en": "Client cost",
+   "src": "ui"
+  },
+  "ui.94458": {
+   "ar": "تكلفة العميل = المصروف ÷ العملاء الجدد. القناة اللي فيها مصروف ومفيش عملاء جداد تظهر «—» مش صفر.",
+   "en": "Client cost = spend ÷ new clients. A channel with spend and no new clients shows «—», not zero.",
+   "src": "ui"
+  },
+  "ui.94459": {
+   "ar": "تكلفة الكيلومترات",
+   "en": "Kilometre cost",
+   "src": "ui"
+  },
+  "ui.94460": {
+   "ar": "تكلفة المورد للشاحنة (${d.summary.chosen != null ? 'العرض المقبول' : 'أقل عرض'}): ${moneyC(cost, d.offer.s_currency)}",
+   "en": "The supplier's cost for the vehicle (${d.summary.chosen != null ? 'the accepted quote' : 'the lowest quote'}): ${moneyC(cost, d.offer.s_currency)}",
+   "src": "ui"
+  },
+  "ui.94461": {
+   "ar": "تكلفة الوزن (${r2(tons)} طن × ${c.per_ton})",
+   "en": "The weight cost (${r2(tons)} tons × ${c.per_ton})",
+   "src": "ui"
+  },
+  "ui.94462": {
+   "ar": "تكلفة تأمين البضاعة",
+   "en": "Cargo insurance cost",
+   "src": "ui"
+  },
+  "ui.94463": {
+   "ar": "تكلفة ثابتة للرحلة",
+   "en": "A fixed cost per trip",
+   "src": "ui"
+  },
+  "ui.94464": {
+   "ar": "تكلفة ثابتة للرحلة (تحميل/تنزيل/إشراف)",
+   "en": "A fixed cost per trip (loading/unloading/supervision)",
+   "src": "ui"
+  },
+  "ui.94465": {
+   "ar": "تكلفتنا المتوقعة للنقلة",
+   "en": "Our expected cost for the trip",
+   "src": "ui"
+  },
+  "ui.94466": {
+   "ar": "تكلفتنا/نقلة",
+   "en": "Our cost/trip",
+   "src": "ui"
+  },
+  "ui.94467": {
+   "ar": "تلات حالات للبضاعة",
+   "en": "Three states for the cargo",
+   "src": "ui"
+  },
+  "ui.94468": {
+   "ar": "تلات نطاقات للرحلة",
+   "en": "Three ranges for the trip",
+   "src": "ui"
+  },
+  "ui.94469": {
+   "ar": "تلغي طلب العرض ده؟",
+   "en": "Cancel this quote request?",
+   "src": "ui"
+  },
+  "ui.94470": {
+   "ar": "تم — الأصل محفوظ",
+   "en": "Done — the original is kept",
+   "src": "ui"
+  },
+  "ui.94471": {
+   "ar": "تم إبلاغ العميل (${q.client_notified_by})",
+   "en": "The client was notified (${q.client_notified_by})",
+   "src": "ui"
+  },
+  "ui.94472": {
+   "ar": "تم إرسال الطلب (${r.days} يوم)",
+   "en": "The request was sent (${r.days} days)",
+   "src": "ui"
+  },
+  "ui.94473": {
+   "ar": "تم إصدار العرض ${r.no}",
+   "en": "Offer ${r.no} was issued",
+   "src": "ui"
+  },
+  "ui.94474": {
+   "ar": "تم إلغاء اشتراكك. لن تصلك رسائل تسويقية أخرى.",
+   "en": "Your subscription was cancelled. You will not receive other marketing messages.",
+   "src": "ui"
+  },
+  "ui.94475": {
+   "ar": "تم اختيار العرض. المورد عنده ${r.minutes} دقيقة يعترض، وهنبلّغك لو اعتذر.",
+   "en": "The quote was chosen. The supplier has ${r.minutes} minutes to object, and we will tell you if they decline.",
+   "src": "ui"
+  },
+  "ui.94476": {
+   "ar": "تم استيراد ${r2.created} سجل",
+   "en": "${r2.created} records were imported",
+   "src": "ui"
+  },
+  "ui.94477": {
+   "ar": "تم البت في هذا العرض",
+   "en": "This quote has been decided",
+   "src": "ui"
+  },
+  "ui.94478": {
+   "ar": "تم التحقق من ملكية الصفحة",
+   "en": "Page ownership was verified",
+   "src": "ui"
+  },
+  "ui.94479": {
+   "ar": "تم التحميل ١١:٢٠ ص",
+   "en": "Loaded 11:20 AM",
+   "src": "ui"
+  },
+  "ui.94480": {
+   "ar": "تم التحميل ١١:٢٠ ص، التسليم متوقع ٤:٠٠ م.",
+   "en": "Loaded 11:20 AM, delivery expected 4:00 PM.",
+   "src": "ui"
+  },
+  "ui.94481": {
+   "ar": "تم الحجب — رسايله اتخفت",
+   "en": "Blocked — their messages are hidden",
+   "src": "ui"
+  },
+  "ui.94482": {
+   "ar": "تم الرد على هذه النسبة من قبل. وإن عدّلتها الإدارة ستظهر لك من جديد.",
+   "en": "This percentage was answered before. If management changes it, it will appear to you again.",
+   "src": "ui"
+  },
+  "ui.94483": {
+   "ar": "تم القبول — بنفتح نموذج النقلة",
+   "en": "Accepted — opening the trip form",
+   "src": "ui"
+  },
+  "ui.94484": {
+   "ar": "تم تحويله بالفعل إلى ${ex.client}",
+   "en": "Already converted to ${ex.client}",
+   "src": "ui"
+  },
+  "ui.94485": {
+   "ar": "تم تسجيل التسوية ${r.code}",
+   "en": "Settlement ${r.code} was recorded",
+   "src": "ui"
+  },
+  "ui.94486": {
+   "ar": "تم تسجيل الخصم الضريبي ${x.code}",
+   "en": "Tax deduction ${x.code} was recorded",
+   "src": "ui"
+  },
+  "ui.94487": {
+   "ar": "تم تسجيل سداد الضريبة ${r.code}",
+   "en": "Tax payment ${r.code} was recorded",
+   "src": "ui"
+  },
+  "ui.94488": {
+   "ar": "تم تسجيل عرض السعر ${r.code}",
+   "en": "Quote ${r.code} was recorded",
+   "src": "ui"
+  },
+  "ui.94489": {
+   "ar": "تم تسجيل عرض السعر ${r.code} — بانتظار موافقة الإدارة",
+   "en": "Quote ${r.code} was recorded — awaiting management approval",
+   "src": "ui"
+  },
+  "ui.94490": {
+   "ar": "تم تسجيل فاتورة الإيجار ${r.code} — بانتظار اعتماد الحسابات",
+   "en": "Rental invoice ${r.code} was recorded — awaiting accounts approval",
+   "src": "ui"
+  },
+  "ui.94491": {
+   "ar": "تم تسجيل فاتورة الإيجار ${r.code} ودخلت الحساب",
+   "en": "Rental invoice ${r.code} was recorded and entered the account",
+   "src": "ui"
+  },
+  "ui.94492": {
+   "ar": "تم تسليم البوليصة للعميل",
+   "en": "The bill of lading was delivered to the client",
+   "src": "ui"
+  },
+  "ui.94493": {
+   "ar": "تم تفعيل البصمة على هذا الجهاز ✓",
+   "en": "Fingerprint is enabled on this device ✓",
+   "src": "ui"
+  },
+  "ui.94494": {
+   "ar": "تم تفعيل حساب ${s.name}${r.ref ? ' — ' + r.ref : ''}. حسابه اتحوّل للتطبيق لوحده.",
+   "en": "${s.name}'s account was activated${r.ref ? ' — ' + r.ref : ''}. Their account moved to the app on its own.",
+   "src": "ui"
+  },
+  "ui.94495": {
+   "ar": "تم تنفيذ ${x.trips} رحلة",
+   "en": "${x.trips} trips were executed",
+   "src": "ui"
+  },
+  "ui.94496": {
+   "ar": "تم حفظ تاريخ الانتهاء",
+   "en": "The expiry date was saved",
+   "src": "ui"
+  },
+  "ui.94497": {
+   "ar": "تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}",
+   "en": "The signup request was rejected${s.reason ? ': ' + s.reason : ''}",
+   "src": "ui"
+  },
+  "ui.94498": {
+   "ar": "تم سحب إذن فتح الرخصة",
+   "en": "The licence access permission was withdrawn",
+   "src": "ui"
+  },
+  "ui.94499": {
+   "ar": "تمت الموافقة على فتح رخصة",
+   "en": "Access to open a licence was approved",
+   "src": "ui"
+  },
+  "ui.94500": {
+   "ar": "تمت مراجعة البلاغ بالفعل",
+   "en": "The report was already reviewed",
+   "src": "ui"
+  },
+  "ui.94501": {
+   "ar": "تنبيه تأخير لكل نقلة",
+   "en": "A delay alert for every trip",
+   "src": "ui"
+  },
+  "ui.94502": {
+   "ar": "تنبيه رخص وملفات السواق قبل الانتهاء",
+   "en": "An alert for drivers' licences and files before expiry",
+   "src": "ui"
+  },
+  "ui.94503": {
+   "ar": "تنبيه ساعات قيادة: ${lvl} ساعة",
+   "en": "Driving-hours alert: ${lvl} hours",
+   "src": "ui"
+  },
+  "ui.94504": {
+   "ar": "تنبيه عجز وزن في الرحلة",
+   "en": "A weight-shortfall alert on the trip",
+   "src": "ui"
+  },
+  "ui.94505": {
+   "ar": "تنبيه على شحنتك",
+   "en": "An alert on your shipment",
+   "src": "ui"
+  },
+  "ui.94506": {
+   "ar": "تنبيه: إنشاء المهام واقع",
+   "en": "Alert: task creation is down",
+   "src": "ui"
+  },
+  "ui.94507": {
+   "ar": "تنبيه: الباك أب متوقف",
+   "en": "Alert: the backup is stopped",
+   "src": "ui"
+  },
+  "ui.94508": {
+   "ar": "تنبيه: تأكيد نسخ درايف قديم",
+   "en": "Alert: the Drive copy confirmation is old",
+   "src": "ui"
+  },
+  "ui.94509": {
+   "ar": "تنبيهات الدخول وكلمة السر",
+   "en": "Sign-in and password alerts",
+   "src": "ui"
+  },
+  "ui.94510": {
+   "ar": "تنبيهات للمراجعة (${rp.flag_count})",
+   "en": "Alerts for review (${rp.flag_count})",
+   "src": "ui"
+  },
+  "ui.94511": {
+   "ar": "تنزيل الأصل بالبايت زي ما اترفع",
+   "en": "Download the original byte for byte as it was uploaded",
+   "src": "ui"
+  },
+  "ui.94512": {
+   "ar": "تنزيل على جهازك",
+   "en": "Download to your device",
+   "src": "ui"
+  },
+  "ui.94513": {
+   "ar": "تنزيل نسخة احتياطية",
+   "en": "Download a backup",
+   "src": "ui"
+  },
+  "ui.94514": {
+   "ar": "تنفيذ المرحلة",
+   "en": "Executing the stage",
+   "src": "ui"
+  },
+  "ui.94515": {
+   "ar": "توقيت تصعيد الطوارئ: ثواني من ٠ لـ 7200",
+   "en": "Emergency escalation timing: seconds from 0 to 7200",
+   "src": "ui"
+  },
+  "ui.94516": {
+   "ar": "توقيع العقد — ديزل",
+   "en": "Contract signing — Diziel",
+   "src": "ui"
+  },
+  "ui.94517": {
+   "ar": "توليد المفتاح أصبح في متصفحك (بند 432): اضغط «توليد مفتاح النسخة» وسيُولَّد عندك ولن يرى السيرفر المفتاح الخاص إطلاقًا.",
+   "en": "Key generation now happens in your browser (item 432): press «generate the copy key» and it is generated on your side, and the server never sees the private key at all.",
+   "src": "ui"
+  },
+  "ui.94518": {
+   "ar": "ثانية بلا رد. الحادث اتصعّد لحرج.",
+   "en": "seconds with no reply. The incident was escalated to critical.",
+   "src": "ui"
+  },
+  "ui.94519": {
+   "ar": "ثانية. محتاج تدخل فوري.",
+   "en": "seconds. It needs immediate action.",
+   "src": "ui"
+  },
+  "ui.94520": {
+   "ar": "ثبّت التطبيق على آيفون",
+   "en": "Install the app on iPhone",
+   "src": "ui"
+  },
+  "ui.94521": {
+   "ar": "ج عن كل طن زايد",
+   "en": "EGP per extra ton",
+   "src": "ui"
+  },
+  "ui.94522": {
+   "ar": "ج.م · إجمالي المورد",
+   "en": "EGP · supplier total",
+   "src": "ui"
+  },
+  "ui.94523": {
+   "ar": "ج.م · الهامش",
+   "en": "EGP · margin",
+   "src": "ui"
+  },
+  "ui.94524": {
+   "ar": "ج.م شهريًا، المستخدم",
+   "en": "EGP monthly, per user",
+   "src": "ui"
+  },
+  "ui.94525": {
+   "ar": "ج.م والمبلغ الذي حُوّل",
+   "en": "EGP and the amount transferred",
+   "src": "ui"
+  },
+  "ui.94526": {
+   "ar": "ج.م، المتبقي",
+   "en": "EGP, remaining",
+   "src": "ui"
+  },
+  "ui.94527": {
+   "ar": "جارٍ تحميل العرض…",
+   "en": "Loading the offer…",
+   "src": "ui"
+  },
+  "ui.94528": {
+   "ar": "جاري (${by('wip').length})",
+   "en": "In progress (${by('wip').length})",
+   "src": "ui"
+  },
+  "ui.94529": {
+   "ar": "جاري التحميل...",
+   "en": "Loading...",
+   "src": "ui"
+  },
+  "ui.94530": {
+   "ar": "جاري التسجيل…",
+   "en": "Recording…",
+   "src": "ui"
+  },
+  "ui.94531": {
+   "ar": "جامبو · ١٢ طن · اترفعت ١١:٠٥ ص",
+   "en": "Jumbo · 12 tons · uploaded 11:05 AM",
+   "src": "ui"
+  },
+  "ui.94532": {
+   "ar": "جامبو · السواق سيد أ. · ٦ طن",
+   "en": "Jumbo · driver Sayed A. · 6 tons",
+   "src": "ui"
+  },
+  "ui.94533": {
+   "ar": "جامبو · السواق محمود ع. · ١٨ طن",
+   "en": "Jumbo · driver Mahmoud A. · 18 tons",
+   "src": "ui"
+  },
+  "ui.94534": {
+   "ar": "جاي (${by('next').length}) — مرتب بالأولوية",
+   "en": "Next (${by('next').length}) — ordered by priority",
+   "src": "ui"
+  },
+  "ui.94535": {
+   "ar": "جدول الانتقالات الموحّد",
+   "en": "The unified transitions table",
+   "src": "ui"
+  },
+  "ui.94536": {
+   "ar": "جدول التعطيل والإلغاء",
+   "en": "The disable and cancel table",
+   "src": "ui"
+  },
+  "ui.94537": {
+   "ar": "جدول الحركات",
+   "en": "The movements table",
+   "src": "ui"
+  },
+  "ui.94538": {
+   "ar": "جدول الطلبات",
+   "en": "The requests table",
+   "src": "ui"
+  },
+  "ui.94539": {
+   "ar": "جدول غير معروف",
+   "en": "Unknown table",
+   "src": "ui"
+  },
+  "ui.94540": {
+   "ar": "جديدة ومحدش كلمها من ${l.days_idle} يوم",
+   "en": "New and nobody has contacted them for ${l.days_idle} days",
+   "src": "ui"
+  },
+  "ui.94541": {
+   "ar": "جروبات النقلة",
+   "en": "Trip groups",
+   "src": "ui"
+  },
+  "ui.94542": {
+   "ar": "جلسات مفتوحة وأجهزة معلّقة — أعداد ومعرّفات بس — من teamroles.runReport(\"infosec\")",
+   "en": "Open sessions and pending devices — counts and IDs only — from teamroles.runReport(\"infosec\")",
+   "src": "ui"
+  },
+  "ui.94543": {
+   "ar": "جهاز بيحاول يدخل بحسابك",
+   "en": "A device is trying to sign in to your account",
+   "src": "ui"
+  },
+  "ui.94544": {
+   "ar": "جوجل / أوراكل / مكتب محاماة…",
+   "en": "Google / Oracle / a law firm…",
+   "src": "ui"
+  },
+  "ui.94545": {
+   "ar": "حارس: حساب موظف مايتربطش بطرف",
+   "en": "Guard: an employee account must not be linked to a party",
+   "src": "ui"
+  },
+  "ui.94546": {
+   "ar": "حاسبة سعر معلنة قبل أي مكالمة",
+   "en": "A published price calculator before any call",
+   "src": "ui"
+  },
+  "ui.94547": {
+   "ar": "حالة الاعتماد",
+   "en": "Approval status",
+   "src": "ui"
+  },
+  "ui.94548": {
+   "ar": "حالة التأمين",
+   "en": "Insurance status",
+   "src": "ui"
+  },
+  "ui.94549": {
+   "ar": "حالة التوثيق والأمان: ${d.ok} من ${d.total} مؤكد",
+   "en": "Documentation and security status: ${d.ok} of ${d.total} confirmed",
+   "src": "ui"
+  },
+  "ui.94550": {
+   "ar": "حالة صندوق العربية ونظافته",
+   "en": "The vehicle body's condition and cleanliness",
+   "src": "ui"
+  },
+  "ui.94551": {
+   "ar": "حان الآن وقت أذان",
+   "en": "It is now the time for the adhan",
+   "src": "ui"
+  },
+  "ui.94552": {
+   "ar": "حجم المعاينة أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.",
+   "en": "The preview size is larger than ${Math.round(VARIANT_MAX_BYTES / MB)} MB.",
+   "src": "ui"
+  },
+  "ui.94553": {
+   "ar": "حجم الملف أكبر من الحد المسموح (${mbTxt(limitFor(ext))} ميجا ${isVideo(ext) ? 'للفيديو' : 'للملفات'}). قلّل الحجم أو اضغط الفيديو وجرّب تاني.",
+   "en": "The file is larger than the allowed limit (${mbTxt(limitFor(ext))} MB ${isVideo(ext) ? 'for video' : 'for files'}). Reduce the size or compress the video and try again.",
+   "src": "ui"
+  },
+  "ui.94554": {
+   "ar": "حد أدنى لكل خط · موافقة على البيع تحت المرجع · سعر خاص لكل عميل · تقرير الانحراف",
+   "en": "A minimum per line · approval to sell below the reference · a special price per client · the deviation report",
+   "src": "ui"
+  },
+  "ui.94555": {
+   "ar": "حد افتراضي من الإعدادات",
+   "en": "A default limit from settings",
+   "src": "ui"
+  },
+  "ui.94556": {
+   "ar": "حدد العربية — الحادث مش مربوط بعربية ولا بنقلة",
+   "en": "Select the vehicle — the incident is linked to no vehicle and no trip",
+   "src": "ui"
+  },
+  "ui.94557": {
+   "ar": "حدد المالك/الوكيل أو العربية",
+   "en": "Select the owner/agent or the vehicle",
+   "src": "ui"
+  },
+  "ui.94558": {
+   "ar": "حدد تاريخ استحقاق التنفيذ.",
+   "en": "Set the execution due date.",
+   "src": "ui"
+  },
+  "ui.94559": {
+   "ar": "حدد موقعك (lat/lng) صح",
+   "en": "Set your location (lat/lng) correctly",
+   "src": "ui"
+  },
+  "ui.94560": {
+   "ar": "حذف ${a.kind} ${money2(a.amount)}؟",
+   "en": "Delete ${a.kind} ${money2(a.amount)}?",
+   "src": "ui"
+  },
+  "ui.94561": {
+   "ar": "حذف ${row.code}؟ لا يمكن التراجع.",
+   "en": "Delete ${row.code}? This cannot be undone.",
+   "src": "ui"
+  },
+  "ui.94562": {
+   "ar": "حذف الاعتمادية: ${planNo(r.id)} بيعتمد على ${planNo(x)}؟",
+   "en": "Delete the dependency: ${planNo(r.id)} depends on ${planNo(x)}?",
+   "src": "ui"
+  },
+  "ui.94563": {
+   "ar": "حذف المرفق \"${a.name}\"؟",
+   "en": "Delete the attachment \"${a.name}\"?",
+   "src": "ui"
+  },
+  "ui.94564": {
+   "ar": "حركات اتسجّلت من غير خزنة أو من غير مرجع/أمارة. ما اتعدّلتش. كمّلها من شاشة كل حركة (الحسابات، المصروفات، العهد، سداد الضرايب).",
+   "en": "Movements recorded with no cash box or with no reference/marker. They were not changed. Complete them from each movement's screen (accounts, expenses, custody, tax payments).",
+   "src": "ui"
+  },
+  "ui.94565": {
+   "ar": "حركة النقل لازم تحدد الشريك المنقول منه.",
+   "en": "A transfer movement must specify the party transferred from.",
+   "src": "ui"
+  },
+  "ui.94566": {
+   "ar": "حركة صرف قطعة",
+   "en": "A part issue movement",
+   "src": "ui"
+  },
+  "ui.94567": {
+   "ar": "حساب ${s.kind_name}",
+   "en": "${s.kind_name} account",
+   "src": "ui"
+  },
+  "ui.94568": {
+   "ar": "حساب آلي من قائمة الدخل",
+   "en": "Calculated automatically from the income statement",
+   "src": "ui"
+  },
+  "ui.94569": {
+   "ar": "حساب الدخول في users.employee (كود الموظف)",
+   "en": "The sign-in account is in users.employee (the employee code)",
+   "src": "ui"
+  },
+  "ui.94570": {
+   "ar": "حساب الدخول: ٣ إلى ٣٠ حرف إنجليزي أو أرقام أو . _ - ويبدأ بحرف.",
+   "en": "Sign-in account: 3 to 30 English letters, numbers, or . _ - and starting with a letter.",
+   "src": "ui"
+  },
+  "ui.94571": {
+   "ar": "حساب السواق مش نشط",
+   "en": "The driver's account is not active",
    "src": "ui"
   }
  }
