@@ -169,5 +169,51 @@ console.log('— ٦) التركيب على موديول التسعير الحق�
   }
 }
 
+console.log('— ٧) البطاقة على شكل الـAPI الحقيقي: { config: {...} } —');
+{
+  // عيب اتكشف على التيست (٢٨ ديسمبر): البطاقة كانت بتقرا cfg[f.key] والرد الحقيقي { config: {...} }،
+  // والتيست كان بيستخدم رد مسطّح فعدّى الغلط. هنا الرد بنفس شكل server.js:2093 بالحرف.
+  const card = require('../public/pricing-limits-card.js');
+  let P2 = null;
+  const orig2 = require('node:module')._load;
+  try {
+    const fakeDb2 = {
+      getSettings: () => ({ lists: { truck_types: ['تريلا'] }, pricing: {} }),
+      getRow: () => null, bump: () => {}, audit: () => {},
+      db: new Proxy({}, { get: () => () => ({ get: () => null, all: () => [], run: () => ({}) }) }),
+    };
+    require('node:module')._load = function (request) { if (request === './db') return fakeDb2; return orig2.apply(this, arguments); };
+    P2 = require('../pricing');
+  } finally { require('node:module')._load = orig2; }
+  if (!P2) { ok(false, 'محرك التسعير الحقيقي اتحمّل للاختبار', 'مش متاح'); }
+  else {
+    const cfg0 = P2.get();
+    const resp = { config: cfg0, places: P2.placeNames(cfg0), round_steps: P2.ROUND_STEPS, can_edit: true };
+    ok(card.cfgOf(resp) === resp.config, 'cfgOf بيقرا الإعداد من جوه config');
+    eq(card.cfgOf(resp).min_km, 100, 'البطاقة بتشوف أقل مسافة ١٠٠ من config');
+    eq(card.cfgOf(resp).price_cap_amount, 55000, 'البطاقة بتشوف السقف ٥٥٬٠٠٠ من config');
+    eq(card.cfgOf(resp).price_cap_from_km, 1100, 'البطاقة بتشوف بداية السقف ١٬١٠٠ كم من config');
+    eq(card.cfgOf(resp).min_trip_price, 8000, 'البطاقة بتشوف أقل سعر للنقلة ٨٬٠٠٠ من config');
+    eq(card.cfgOf({ min_km: 130 }).min_km, 130, 'رد مسطّح لسه بيتقرا (توافق للخلف)');
+    ok(typeof card.cfgOf(null) === 'object', 'رد فاضي مابيكسرش البطاقة');
+    const body = card.payloadOf(resp, { min_km: 120, price_cap_from_km: 900, price_cap_amount: 48000, min_trip_price: 9000 });
+    ok(body.config === undefined, 'جسم الحفظ مسطّح — مش { config: ... }');
+    eq(body.tiers.length, cfg0.tiers.length, 'جسم الحفظ شايل شرائح المسافة');
+    eq(body.base_tons, cfg0.base_tons, 'جسم الحفظ شايل الوزن الأساسي');
+    eq(resp.config.min_km, 100, 'payloadOf مابيعدّلش الرد الأصلي');
+    const savedCfg = P2.clean(body, bad);
+    eq(savedCfg.min_km, 120, 'السيرفر (PR.clean) استقبل أقل مسافة ١٢٠ من جسم البطاقة');
+    eq(savedCfg.price_cap_amount, 48000, 'السيرفر استقبل السقف ٤٨٬٠٠٠');
+    eq(savedCfg.price_cap_from_km, 900, 'السيرفر استقبل بداية السقف ٩٠٠ كم');
+    eq(savedCfg.min_trip_price, 9000, 'السيرفر استقبل أقل سعر للنقلة ٩٬٠٠٠');
+    eq(JSON.stringify(savedCfg.tiers), JSON.stringify(cfg0.tiers), 'الشرائح مالمستهاش');
+    eq(savedCfg.base_tons, cfg0.base_tons, 'الوزن الأساسي مالمستهوش');
+    eq(JSON.stringify(savedCfg.weight_tiers), JSON.stringify(cfg0.weight_tiers), 'شرائح الوزن مالمستهاش');
+    let mOld = '';
+    try { P2.clean({ config: cfg0, places: [], round_steps: P2.ROUND_STEPS, can_edit: true }, bad); } catch (e) { mOld = e.message; }
+    ok(!!mOld, 'الشكل القديم (بعت الرد كله) بيترفض من السيرفر — العيب مايتكررش', mOld || 'عدّى');
+  }
+}
+
 console.log(fails ? ('\nFAILED ' + fails) : '\nALL OK');
 process.exit(fails ? 1 : 0);
