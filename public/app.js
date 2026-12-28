@@ -11235,7 +11235,7 @@ function stageEventsPanel(row) {
       }
       function moveGateBox(row, mv, reload) {
         const MG = window.dzMoveGate || null;
-        const st = MG ? MG.state(mv, (S.meta && S.meta.user) || {}) : { blocked: !mv.can_move, ordered: mv.conditions || [], deposit_line: null, show_override: false, warn_notice: null, off_notice: mv.deposit_mode === 'off' ? 'بوابة الديبوزيت متوقفة — مفيش شرط ديبوزيت على النقلة دي، فمش هيمنع التحرك' : null, blockers: mv.blockers || [], can_move: !!mv.can_move, can_attempt: !!mv.can_move, warned: false, warned_note: null, override_line: null, override_waived: [] };
+        const st = MG ? MG.state(mv, (S.meta && S.meta.user) || {}) : { blocked: !mv.can_move, ordered: mv.conditions || [], deposit_line: null, show_override: false, warn_notice: null, off_notice: mv.deposit_mode === 'off' ? 'بوابة الديبوزيت متوقفة — مش هتمنع التحرك، لكن شرط الديبوزيت على النقلة لسه قايم' : null, blockers: mv.blockers || [], can_move: !!mv.can_move, can_attempt: !!mv.can_move, warned: false, warned_note: null, override_line: null, override_waived: [] };
         const msg = h('div', { class: 'err', style: 'display:none;margin-top:8px' });
         const showErr = (t) => { msg.textContent = String(t || ''); msg.style.display = 'block'; };
         const post = async (body) => { await api('op-stages', { method: 'POST', body }); toast('اتسجّل التحرك للتحميل'); reload(); };
