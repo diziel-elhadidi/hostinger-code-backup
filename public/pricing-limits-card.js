@@ -3,7 +3,8 @@
    بطاقة إعدادات التسعير المرن على شاشة التسعير (مؤقتة لحد جلسة التسعير):
      أقل مسافة محاسبة · بداية تطبيق السقف · سقف السعر · أقل سعر للنقلة
    بتقرا القيم من GET /api/pricing وبتكتب بـ PUT /api/pricing (نفس مسار الشاشة).
-   الملف مستقل: مفيش اعتماد على دوال الصفحة، عشان يشتغل في أي نسخة من الشاشة.
+   بتستخدم نفس كلاسات الشاشة (card · row · f · mut · input · button) عشان تبان جزء منها،
+   ومفيش أي ستايل جوه الملف غير المسافات الصغيرة.
    ========================================================================== */
 (function () {
   'use strict';
@@ -30,20 +31,21 @@
   function build() {
     var box = document.createElement('div');
     box.className = 'card';
-    box.setAttribute('dir', 'rtl');
-    box.style.cssText = 'margin:16px;padding:16px;border:1px solid #d0d7de;border-radius:8px';
-    var html = '<h3 style="margin:0 0 4px">إعدادات التسعير المرن</h3>' +
-      '<div class="mut" style="margin-bottom:10px">مؤقتة لحد جلسة التسعير. بتتحفظ في إعدادات التسعير وتتطبق على أي حساب جديد.</div>';
+    box.id = 'pl-card';
+    var html = '<h3>إعدادات التسعير المرن</h3>' +
+      '<div class="mut" style="margin:-4px 0 12px">مؤقتة لحد جلسة التسعير. بتتحفظ في إعدادات التسعير وبتتطبق على أي حساب جديد.</div>' +
+      '<div class="row">';
     FIELDS.forEach(function (f) {
-      html += '<div class="f" style="margin:6px 0"><label for="pl-' + f[0] + '">' + f[1] + '</label> ' +
-        '<input id="pl-' + f[0] + '" inputmode="decimal" style="width:140px"></div>';
+      html += '<div class="f"><label for="pl-' + f[0] + '">' + f[1] + '</label>' +
+        '<input id="pl-' + f[0] + '" inputmode="decimal"></div>';
     });
-    html += '<div style="margin-top:10px"><button id="pl-save" type="button">حفظ</button> <span id="pl-msg" class="mut"></span></div>';
+    html += '<div class="f" style="flex:0 0 auto"><label>&nbsp;</label>' +
+      '<button id="pl-save" type="button">حفظ</button></div></div>' +
+      '<div class="mut" id="pl-msg" style="margin-top:10px"></div>';
     box.innerHTML = html;
-    document.body.appendChild(box);
 
     var msg = box.querySelector('#pl-msg');
-    function show(t, ok) { msg.textContent = t; msg.style.color = ok ? '#1a7f37' : '#cf222e'; }
+    function show(t, ok) { msg.textContent = t; msg.className = ok ? 'grn' : 'err'; }
 
     call('/api/pricing').then(function (cfg) {
       FIELDS.forEach(function (f) {
@@ -65,8 +67,32 @@
       }).then(function () { show('اتحفظ ✓', true); })
         .catch(function (e) { show(e.message, false); });
     };
+    return box;
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
-  else build();
+  // البطاقة بتتحط جوه تبويب «الإعدادات» بتاع الشاشة، وبتترجع تتحط لو الشاشة أعادت الرسم
+  function place() {
+    var main = document.getElementById('main');
+    if (!main) return;
+    var tab = document.querySelector('.tab.on');
+    var onCfg = !!(tab && tab.dataset && tab.dataset.t === 'cfg');
+    var box = document.getElementById('pl-card');
+    if (onCfg) {
+      if (!box) box = build();
+      if (box.parentNode !== main) main.appendChild(box);
+    } else if (box && box.parentNode) {
+      box.parentNode.removeChild(box);
+    }
+  }
+
+  function start() {
+    place();
+    var tabs = document.getElementById('tabs'), main = document.getElementById('main');
+    var obs = new MutationObserver(function () { place(); });
+    if (tabs) obs.observe(tabs, { attributes: true, subtree: true, attributeFilter: ['class'] });
+    if (main) obs.observe(main, { childList: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
 })();
