@@ -22,9 +22,16 @@ t.ok(billedHours === 18, 'عطلة السواق بتحسب ١٨ ساعة بلو�
 
 const base = K.computeAll().maps.ops.get(s.op);
 // نقلة قديمة: نظامها c_det، وعطلة قديمة ٧٠٠ جوه client_price
-const opOld = Object.assign({}, base, { dwell_system: 'c_det', c_det: 700, c_det_rate: 700, client_price: Number(base.client_price || 0) + 700 });
+// فيكستشر: النقلة القديمة قبل مصدر السعر الواحد — مفيش cp_components (السطر القديم مكانه)
+const _bOld = Object.assign({}, base); delete _bOld.cp_components;
+const opOld = Object.assign({}, _bOld, { dwell_system: 'c_det', c_det: 700, c_det_rate: 700, client_price: Number(base.client_price || 0) + 700 });
 // نقلة جديدة: نظامها dwell_fee، وبنحط c_det=700 برضه عشان نثبت إنه بيتشال
-const opNew = Object.assign({}, base, { dwell_system: 'dwell_fee', c_det: 700, c_det_rate: 700, client_price: Number(base.client_price || 0) + 700 });
+// فيكستشر: النقلة الجديدة + مبلغ عطلة معتمد (قرار محمد ٢٥ ديسمبر)
+// فيكستشر: الأعمدة دي بتتضاف في الترحيل على قاعدة موجودة؛ القاعدة الطازجة في التيست مابتمرهاش — بنضيفها هنا (تيست بس)
+for (const _c of ['dwell_system', 'dwell_fee_review', 'dwell_fee_approved_egp']) { try { D.db.exec('ALTER TABLE operations ADD COLUMN ' + _c + ' TEXT'); } catch (e) {} }
+D.db.prepare("UPDATE operations SET dwell_system='dwell_fee', dwell_fee_review=?, dwell_fee_approved_egp=? WHERE code=?").run(DW.FEE_OK, 700, s.op);
+const _bNew = Object.assign({}, K.computeAll().maps.ops.get(s.op)); delete _bNew.cp_components;
+const opNew = Object.assign({}, _bNew, { dwell_system: 'dwell_fee', c_det: 700, c_det_rate: 700, client_price: Number(base.client_price || 0) + 700 });
 const oldLine = (r) => (r.lines || []).filter((l) => String(l.description) === 'عطلة');
 const newLine = (r) => (r.lines || []).filter((l) => l.unit === 'يوم' && /عطلة/.test(String(l.description)));
 
