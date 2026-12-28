@@ -32,7 +32,16 @@ const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 const r2 = (v) => Math.round(N(v) * 100) / 100;
 const today = () => String(D.now() || new Date().toISOString()).slice(0, 10);
 const WHO = (u) => String((u && (u.username || u.name)) || 'system');
-const TESTF = () => { try { return (typeof D.isTestEnv === 'function' && D.isTestEnv()) ? 1 : 0; } catch (e) { return 0; } };
+// ٢٨ ديسمبر ٢٠٢٦ (UI-144-PRCREATE-NULL — السبب الجذري): علامة التيست لازم تمشي مع الفلتر نفسه.
+//   الكود كان بيحط is_test=1 لمجرد إننا في بيئة تيست، وفلتر العلامات بيخفي صفوف is_test من القراءة —
+//   فالصف يتكتب ويختفي عن قارئه (create ترجّع null والعميل يشوف «تعذر التسجيل» مع إن المطالبة اتسجلت).
+//   الصح: علّم الصف كتيست **بس** لما الفلتر شغال فعلًا؛ لو الفلتر مقفول، الصف عادي ومرئي زي أي صف.
+const TESTF = () => {
+  try {
+    if (typeof D.testFilterOn === 'function' && !D.testFilterOn()) return 0;
+    return (typeof D.isTestEnv === 'function' && D.isTestEnv()) ? 1 : 0;
+  } catch (e) { return 0; }
+};
 const NO_TEST = (tbl, alias) => {
   try {
     if (typeof D.isTestEnv === 'function' && D.isTestEnv()) return '';
@@ -110,7 +119,10 @@ function opCur(opCode) {
 
 function view(no) {
   ensure();
-  const r = D.db.prepare('SELECT * FROM payment_receipts WHERE receipt_no=?').get(String(no || ''));
+  // ٢٨ ديسمبر ٢٠٢٦: في بيئة التيست كل البيانات تيست، فلازم تتقرا — القراءة المفلترة كانت بتخفي
+  //   الإيصال عن شاشته وعن مسار الاعتماد/الرفض (404 «الإيصال غير موجود» على إيصال لسه متسجل).
+  const _q = () => D.db.prepare('SELECT * FROM payment_receipts WHERE receipt_no=?').get(String(no || ''));
+  const r = (typeof D.isTestEnv === 'function' && D.isTestEnv() && typeof D.withTest === 'function') ? D.withTest(_q) : _q();
   if (!r) return null;
   return {
     receipt_no: r.receipt_no, client_id: r.client_id, client_name: r.client_name || clientName(r.client_id),
@@ -199,7 +211,11 @@ function create(input, u) {
   }
   if (!out) throw err(500, 'تعذر حفظ الإيصال — رقم الإيصال اتصادم ٥ مرات');
   D.audit(WHO(u), 'payment_receipt_create', 'payment_receipts', out, { client, amount, method, status: st0 });
-  return view(out);
+  // ٢٨ ديسمبر ٢٠٢٦ (UI-144-PRCREATE-NULL): الصف بيتكتب بـis_test=1 في بيئة التيست، وفلتر العلامات بيخفي
+  //   صفوف is_test من القراءة — فـview() مكانتش بتلاقي الصف اللي لسه اتكتب وcreate() كانت ترجّع null
+  //   (الملف فيه الصف فعلًا: قِسته باتصال خام = ١). القراءة بعد الكتابة لازم تشوف كتابتها ⇒ withTest.
+  const _readBack = () => view(out);
+  return (typeof D.withTest === 'function') ? D.withTest(_readBack) : _readBack();
 }
 
 // الاعتماد — للمحاسب أو admin/executive. بيكتب قيد تحصيل معتمد في الدفتر (مصدر المستحق الوحيد).

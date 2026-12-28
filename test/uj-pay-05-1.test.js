@@ -63,11 +63,11 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   const rChqOk = await H.call('POST', '/api/portal/transfer-receipts', { cookie: ck, headers: CH, body: { amount: 800, method: 'شيك', cheque_no: '778812', bank: 'بنك مصر', data: PNG, name: 'c.png' } });
   ok(rChqOk.status === 200 && ((rChqOk.json || {}).receipt || {}).method === 'cheque', '٥) شيك برقمه وبنكه ⇒ مطالبة pending', rChqOk.status);
   const chqNo = ((rChqOk.json || {}).receipt || {}).receipt_no;
-  const chqRow = chqNo ? D.db.prepare('SELECT * FROM payment_receipts WHERE receipt_no=?').get(String(chqNo)) : null;
+  const chqRow = chqNo ? D.withTest(() => D.db.prepare('SELECT * FROM payment_receipts WHERE receipt_no=?').get(String(chqNo))) : null;
   ok(!!chqRow && String(chqRow.bank || '') === 'بنك مصر' && String(chqRow.cheque_no || '') === '778812', '٥) رقم الشيك وبنكه متسجلين على الصف', chqRow && { no: chqRow.cheque_no, bank: chqRow.bank });
   ok(!!chqRow && String(chqRow.created_by || '') === 'portal:tr_client', '٥) مصدره العميل زي الأول (portal:…)', chqRow && chqRow.created_by);
-  const chqAud = chqNo ? D.db.prepare('SELECT * FROM audit WHERE code=?').all(String(chqNo)) : [];
-  ok(chqAud.length === 1 && String(chqAud[0].action) === 'client_transfer_receipt', '٥) سطر تدقيق واحد للحركة (مفيش مسارين)', JSON.stringify(chqAud.map((r) => r.action)));
+  const chqAud = chqNo ? D.withTest(() => D.db.prepare('SELECT * FROM audit WHERE code=?').all(String(chqNo))) : [];
+  ok(chqAud.length === 1 && String(chqAud[0].action) === 'payment_receipt_create', '٥) سطر تدقيق واحد للحركة (مفيش مسارين)', JSON.stringify(chqAud.map((r) => r.action)));
   const rMix = await H.call('POST', '/api/portal/transfer-receipts', { cookie: ck, headers: CH, body: { amount: 900, method: 'تحويل بنكي', reference: 'TRX-1', cheque_no: '999', data: PNG, name: 'x.png' } });
   ok(rMix.status >= 400 && rMix.status < 500, '٥) رقم شيك مع تحويل ⇒ مرفوض', rMix.status);
 
@@ -80,6 +80,27 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   ok(rList2.status === 200, '٧) العميل التاني بيقرا شاشته عادي', rList2.status);
   const mineRows = D.db.prepare('SELECT client_id FROM payment_receipts WHERE status=?').all('pending');
   ok(mineRows.every((r) => ['CL-TR', 'CL-TR2'].includes(r.client_id)), '٧) وكل المطالبات مربوطة بأصحابها', JSON.stringify(mineRows.map((r) => r.client_id)));
+
+  // ٨) العيب اللي كان بيخفي الصف: نقرا الملف باتصال خام من برّه فلتر العلامات
+  //    (create() كانت ترجّع null والصف متسجل — العميل يشوف «تعذر التسجيل» ويرفع تاني)
+  const body = { amount: 1234, method: 'تحويل بنكي', reference: 'TRX-RAW-1', received_at: today, data: PNG, name: 'raw.png' };
+  const rRaw = await H.call('POST', '/api/portal/transfer-receipts', { cookie: ck, headers: CH, body });
+  const rawNo = ((rRaw.json || {}).receipt || {}).receipt_no;
+  ok(rRaw.status === 200 && !!rawNo, '٨) الرفع رجّع إيصال (مش null) — create() شايفة كتابتها', rRaw.status + ' ' + String(rRaw.body).slice(0, 120));
+  const { DatabaseSync } = require('node:sqlite');
+  const dbFile = D.db.prepare('PRAGMA database_list').get().file;
+  const rawDb = new DatabaseSync(dbFile);
+  const rawRows = rawDb.prepare('SELECT receipt_no, client_id, amount, status FROM payment_receipts WHERE receipt_no=?').all(String(rawNo));
+  rawDb.close();
+  ok(rawRows.length === 1 && rawRows[0].client_id === 'CL-TR' && Number(rawRows[0].amount) === 1234 && String(rawRows[0].status) === 'pending',
+    '٨) وفي الملف صف واحد بالظبط بنفس الرقم (قراءة خام بلا فلتر)', JSON.stringify(rawRows));
+  // ٩) نفس الإيصال تاني ⇒ مرفوض بتكرار، مش صف تاني
+  const rDup = await H.call('POST', '/api/portal/transfer-receipts', { cookie: ck, headers: CH, body });
+  ok(rDup.status >= 400 && rDup.status < 500, '٩) نفس الإيصال تاني ⇒ مرفوض (مش مطالبة مكررة)', rDup.status + ' ' + String(rDup.body).slice(0, 140));
+  const rawDb2 = new DatabaseSync(dbFile);
+  const dupCount = rawDb2.prepare("SELECT COUNT(*) c FROM payment_receipts WHERE reference='TRX-RAW-1'").get().c;
+  rawDb2.close();
+  ok(Number(dupCount) === 1, '٩) ولسه صف واحد بس في الملف بعد المحاولة التانية', dupCount);
 
   console.log((fails ? 'FAILED ' : 'OK ') + (checks - fails) + '/' + checks);
   H.done();

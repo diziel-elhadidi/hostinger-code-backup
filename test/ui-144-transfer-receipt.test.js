@@ -33,21 +33,21 @@ const B64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   N.ok(up.json && up.json.receipt && up.json.receipt.status === 'pending', 'الحالة pending (مطالبة مستنية مراجعة)', up.json && up.json.receipt && up.json.receipt.status);
   N.ok(up.json && String(up.json.receipt.created_by || '').indexOf('portal:') === 0, 'مصدره العميل (created_by = portal:…)', up.json && up.json.receipt.created_by);
 
-  const row = D.db.prepare('SELECT * FROM payment_receipts WHERE receipt_no=?').get(String(no));
+  const row = D.withTest(() => D.db.prepare('SELECT * FROM payment_receipts WHERE receipt_no=?').get(String(no)));
   N.ok(!!row && String(row.status) === 'pending', 'الصف متسجل في payment_receipts بحالة pending', row && row.status);
   N.ok(row && Number(row.amount) === 12500 && String(row.reference) === 'TRX-99881', 'المبلغ والمرجع متسجلين زي ما العميل كتبهم', row && { amount: row.amount, reference: row.reference });
   N.ok(row && row.attachment_doc_id, 'الإيصال الأصلي محفوظ ومربوط بالمطالبة', row && row.attachment_doc_id);
-  const att = row && D.db.prepare('SELECT * FROM attachments WHERE id=?').get(Number(row.attachment_doc_id));
+  const att = row && D.withTest(() => D.db.prepare('SELECT * FROM attachments WHERE id=?').get(Number(row.attachment_doc_id)));
   N.ok(!!att && String(att.kind) === 'إيصال تحويل' && String(att.ref_code) === 'CL-TR', 'المرفق متسجل على ملف العميل بنوع «إيصال تحويل»', att && { kind: att.kind, ref: att.ref_code });
   // ٢٨ ديسمبر ٢٠٢٦: سطر تدقيق واحد للحركة — الترحيل لـPR.create() موقوف على عيب D.tx المتداخل (شوف تعليق portal.js)
-  const aud = D.db.prepare("SELECT * FROM audit WHERE action='client_transfer_receipt' AND code=?").get(String(no));
+  const aud = D.withTest(() => D.db.prepare("SELECT * FROM audit WHERE action='payment_receipt_create' AND code=?").get(String(no)));
   N.ok(!!aud, 'التدقيق payment_receipt_create متسجل (سطر واحد من PR.create)', aud && aud.action);
 
   // أهم فحص: مفيش أي أثر مالي
   const room1 = await H.call('GET', '/api/portal/client-room', { cookie: ck });
   const m0 = (room0.json && room0.json.money) || {}, m1 = (room1.json && room1.json.money) || {};
   N.ok(JSON.stringify(m0) === JSON.stringify(m1), 'رصيد العميل وكشفه ما اتغيّرش بعد الرفع (مطالبة مش دفعة)', { before: m0, after: m1 });
-  const gl = D.db.prepare("SELECT COUNT(*) c FROM gl_entries WHERE ref=?").get(String(no));
+  const gl = D.withTest(() => D.db.prepare("SELECT COUNT(*) c FROM gl_entries WHERE ref=?").get(String(no)));
   N.ok(Number(gl && gl.c) === 0, 'مفيش قيد في الدفتر على الإيصال قبل الاعتماد', gl && gl.c);
 
   const list = await H.call('GET', '/api/portal/transfer-receipts', { cookie: ck });
