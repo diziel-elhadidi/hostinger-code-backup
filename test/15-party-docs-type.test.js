@@ -11,7 +11,7 @@ const EX = require(path.join(__dirname, '..', 'docextract.js'));
 let pass = 0, fail = 0;
 const ok = (c, l, x) => { if (!c) { fail++; console.log('x ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { pass++; console.log('ok ' + l); } };
 const D = typeof EX.detectType === 'function' ? EX.detectType : () => null;
-const k = (s) => { const r = D(s); return r ? r.key : null; };
+const k = (s) => { try { const r = D(s); return r ? r.key : null; } catch (e) { return 'THROW'; } };
 
 // ١) بطاقة الرقم القومي — النوع الجديد اللي محمد طلبه
 ok(k('جمهورية مصر العربية — بطاقة تحقيق الشخصية — الرقم القومي ٢٩٠٠١٠١٢٣٤٥٦٧٨') === 'national_id', 'بطاقة الرقم القومي بتتعرف من النص العربي', k('الرقم القومي'));
@@ -39,6 +39,14 @@ ok(k('صورة فاتورة كهرباء') === 'invoice', 'نص واضح بيت�
 ok(k('') === null, 'نص فاضي ⇒ null');
 ok(k('abc 123 xyz') === null, 'نص ملوش علاقة ⇒ null (المستخدم يختار)');
 ok(k('ورقة مكتوب فيها كلام كتير من غير أي كلمة نوع') === null, 'نص عشوائي ⇒ null');
+
+// ٦) حالات الحدود اللي main طلبها
+ok(k('رخصة عربية وتأمين إجباري') === null, 'نص فيه نوعين (رخصة + تأمين) ⇒ null مش تخمين', k('رخصة عربية وتأمين إجباري'));
+ok(k('عقد وبوليصة شحن') === null, 'عقد + بوليصة ⇒ null');
+ok(k('بطاقة رقم قومي ٢٩٠٠١٠١٢٣٤٥٦٧٨') === 'national_id', '«بطاقة رقم قومي» من غير «ال»');
+ok(k('DRIVING LICENSE CATEGORY C') === 'driving_license', 'إنجليزي بحروف كابيتال');
+ok(k('VEHICLE LICENCE') === 'vehicle_license', 'VEHICLE LICENCE كابيتال');
+ok(k('') === null && k(null) === null && k(undefined) === null, 'نص فاضي/null/undefined ⇒ null');
 
 console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed / ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
