@@ -182,11 +182,13 @@ function checkMove(opCode, comp) {
   // TRIP-MOVES-WITH-NO-PRICE (بند 104): فحص السعر قبل إعفاء الفئة — نقلة بلا سعر مالهاش عربون نحاسبه،
   // فالإعفاء هنا معناه تتحرك بلا سعر خالص. «مش عارف = مقفول» بتتقدم على الإعفاء.
   if (!(num(o.client_price) > 0)) return { ok: false, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
-  // قرار محمد ١٩ ديسمبر (٢٠٢٦/١٢/٠٧٠): «العميل الفرد لازم يدفع عربون قبل ما العربية تتحرك ·
-  // الشركة أو المصنع الكبير الموثوق ممكن يمشي بدون عربون». فالإعفاء: شركة ومصنع بس.
-  // مقاول ومكتب مش في قراره — بيدفعوا. والفاضي بيدفع كمان.
-  const EXEMPT_CLASSES = ['شركة', 'مصنع'];
-  if (cls && EXEMPT_CLASSES.indexOf(cls) >= 0) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls };
+  // قرار محمد ٢٨ ديسمبر (282241170): «الإعفاء = فئة شركة + بيانات كاملة» · «١٠٠٪ بس تعفي — مفيش استثناء».
+  // ده بيضيّق قرار ١٩ ديسمبر (شركة ومصنع) — «مصنع» طلع من الإعفاء (وهو أصلاً مش في فئات الضريبة).
+  // النسبة من docscore.partyScore: السجل التجاري · البطاقة الضريبية · العنوان · تليفون موثّق · عقد موقّع.
+  // fail-closed: أي فشل في حساب النسبة = مش معفي (والفاضي مش معفي).
+  let _ds = null;
+  try { _ds = require('./docscore').partyScoreOf(o.client); } catch (e) { _ds = null; }
+  if (cls === 'شركة' && _ds && _ds.pct === 100) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls, doc_pct: 100, doc_missing: [] };
   const base = num(o.client_price);
   if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
   const paid = paidFor(comp, opCode);
@@ -195,6 +197,7 @@ function checkMove(opCode, comp) {
   return {
     ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], deposit_pct: PS.pcts()[0], client_class: cls,
     required: req, collected: paid.collected, missing, base,
+    doc_pct: _ds ? _ds.pct : null, doc_missing: _ds ? _ds.missing : [],
   };
 }
 // حارس مرحلة «تحرك للتحميل» (٥): بيرمي 400 في وضع block، وبيسجل في warn.

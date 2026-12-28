@@ -282,6 +282,76 @@ function view(role, c) {
   return c;   // full
 }
 
+// ---------- نسبة توثيق الحساب (قرار محمد 282241170 — ٢٨ ديسمبر ٢٠٢٦) ----------
+// «كل الحسابات تاخد نسبة توثيق» · الإعفاء من العربون = فئة «شركة» + بيانات كاملة، و١٠٠٪ بس تعفي.
+// القايمة من قراره بالحرف: الشركة/المقاول/المكتب = السجل التجاري · البطاقة الضريبية · العنوان · تليفون موثّق · عقد موقّع.
+// الفرد = الرقم القومي · تليفون موثّق. النسبة بتتحسب من المخزَّن، مفيش إدخال يدوي ومفيش اعتماد بشري في الطريق.
+const _filled = (v) => !!String(v == null ? '' : v).trim();
+function _phoneVerified(party) {
+  if (!_filled(party.phone)) return false;                       // الرقم نفسه لازم يكون مكتوب على الحساب
+  try {
+    const rows = D().db.prepare("SELECT id, phone_verified FROM users WHERE party=? AND COALESCE(active,1)=1").all(String(party.code));
+    for (const u of rows) {
+      const v = String(u.phone_verified == null ? '' : u.phone_verified).trim().toLowerCase();
+      if (v === '1' || v === 'true' || v === 'yes' || v === 'نعم') return true;
+      try { const pv = D().db.prepare('SELECT status FROM phone_verify WHERE user_id=?').get(u.id); if (pv && String(pv.status) === 'used') return true; } catch (e) {}
+    }
+  } catch (e) {}
+  return false;
+}
+function _signedContract(code) {
+  try {
+    const r = D().db.prepare("SELECT id FROM client_contracts WHERE party_code=? AND signed_at IS NOT NULL AND TRIM(COALESCE(signed_at,''))<>'' LIMIT 1").get(String(code || ''));
+    return !!r;
+  } catch (e) { return false; }
+}
+const PARTY_FIELDS = {
+  company: [
+    { k: 'commercial_reg', ar: 'السجل التجاري', en: 'Commercial register' },
+    { k: 'tax_card', ar: 'البطاقة الضريبية', en: 'Tax card' },
+    { k: 'address', ar: 'العنوان', en: 'Address' },
+    { k: 'phone_verified', ar: 'تليفون موثّق', en: 'Verified phone' },
+    { k: 'signed_contract', ar: 'عقد موقّع', en: 'Signed contract' }
+  ],
+  individual: [
+    { k: 'national_id', ar: 'الرقم القومي', en: 'National ID' },
+    { k: 'phone_verified', ar: 'تليفون موثّق', en: 'Verified phone' }
+  ]
+};
+function _partyHas(party, k) {
+  switch (k) {
+    case 'commercial_reg': return _filled(party.commercial_reg);
+    case 'tax_card': return _filled(party.tax_no);
+    case 'address': return _filled(party.address);
+    case 'phone_verified': return _phoneVerified(party);
+    case 'signed_contract': return _signedContract(party.code);
+    case 'national_id': return /^\d{14}$/.test(String(party.national_id || '').trim());
+    default: return false;
+  }
+}
+// المجموعة من الفئة: فرد = الفردي · شركة/مقاول/مكتب = مجموعة الشركة · أي فئة تانية أو فاضية = مجموعة الشركة (والإعفاء مستحيل لأنها مش «شركة»)
+function partyGroup(party) { return String((party && party.client_class) || '').trim() === 'فرد' ? 'individual' : 'company'; }
+function partyScore(party) {
+  const p = party || {};
+  const group = partyGroup(p);
+  const need = PARTY_FIELDS[group];
+  const items = need.map((f) => ({ k: f.k, ar: f.ar, en: f.en, ok: _partyHas(p, f.k) }));
+  const done = items.filter((i) => i.ok).length, total = items.length || 1;
+  // floor: ٤ من ٥ = ٨٠٪ ومستحيل تقرّب لـ١٠٠ — «١٠٠٪ بس تعفي» مايصحّش يتكسر بالتقريب
+  const pct = Math.floor((done / total) * 100);
+  const missing = items.filter((i) => !i.ok);
+  const cls = String(p.client_class || '').trim();
+  return {
+    code: String(p.code || ''), group, class: cls, pct, done, total,
+    missing: missing.map((i) => i.ar), missing_codes: missing.map((i) => i.k), items,
+    exempt: cls === 'شركة' && pct === 100,          // الإعفاء: فئة شركة + ١٠٠٪ — مفيش استثناء
+    exempt_reason: cls !== 'شركة' ? (cls ? 'الفئة «' + cls + '» مش معفية' : 'مفيش فئة مكتوبة') : (pct === 100 ? '' : 'ناقص ' + (missing.map((i) => i.ar).join('، ') || 'بيانات'))
+  };
+}
+function partyScoreOf(code) {
+  try { const r = D().getRow('parties', String(code || '')); return r ? partyScore(r) : null; } catch (e) { return null; }
+}
+
 // ---------- العميل يشوف نسبة العربية المسندة له (UJ-SCORE-05-1) ----------
 function clientView(partyCode) {
   const d = D(); let ops = [];
@@ -291,7 +361,12 @@ function clientView(partyCode) {
   // الناقص بيتبعت بالكود كمان (missing_codes) — التطبيق بيترجمه من قاموسه، والنص العربي فاضل زي ما هو للتوافق.
   const out = trucks.map((t) => { const c = compute('trucks', t); if (!c) return null; return { truck: t, name: c.name, score: c.score, missing: c.missing, missing_codes: c.missing_codes, ready: c.gate ? c.gate.ok : c.score >= (Number(cfg().gates.trucks.min) || 0) }; }).filter(Boolean);
   // الملاحظة: نص عربي للتوافق + كود ومعاملات للتطبيق (الواجهة الإنجليزية مش بتعرض نص عربي جاهز).
-  return { at: new Date().toISOString(), trucks: out, trips: ops.length, note: 'نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.', note_code: 'client_truck_score', note_params: { trucks: out.length, trips: ops.length } };
+  const _own = partyScoreOf(partyCode);
+  return {
+    at: new Date().toISOString(), trucks: out, trips: ops.length,
+    account: _own ? { code: _own.code, pct: _own.pct, exempt: _own.exempt } : null,   // نسبة توثيق الحساب نفسه (قرار 282241170)
+    note: 'نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.', note_code: 'client_truck_score', note_params: { trucks: out.length, trips: ops.length }
+  };
 }
 
 // ---------- الاعتماد قبل الاحتساب (UJ-SCORE-08) ----------
@@ -381,6 +456,17 @@ async function route(ctx) {
     const code = u.role === 'portal' ? String(u.party || '') : String(url.searchParams.get('party') || '');
     return send(res, 200, clientView(code)), true;
   }
+  // نسبة توثيق الحساب (قرار محمد 282241170): العميل يشوف نسبته، والإدارة بتشوف الناقص بالاسم
+  if (p[1] === 'party' && p[2] && method === 'GET') {
+    const sc = partyScoreOf(p[2]);
+    if (!sc) throw nf('الحساب غير موجود');
+    if (u.role === 'portal') {
+      if (String(u.party || '') !== String(p[2])) throw forbid('نسبة حسابك بس');
+      return send(res, 200, { code: sc.code, pct: sc.pct, exempt: sc.exempt }), true;
+    }
+    if (!STAFF.includes(u.role) || !canSee(u.role)) throw forbid('نسبة التوثيق للإدارة والتشغيل');
+    return send(res, 200, sc), true;   // الأدمن: النسبة + الناقص بالاسم + بنود كل حقل
+  }
   if (!STAFF.includes(u.role)) throw forbid('نسبة التوثيق للإدارة والتشغيل');
   if (!canSee(u.role)) throw forbid('دورك مش من ضمن اللي بيشوفوا النسبة');
   if (p[1] === 'summary' && method === 'GET') {
@@ -407,4 +493,4 @@ async function route(ctx) {
   throw nf();
 }
 
-module.exports = { badge, badgeList, BADGES, sweep, compute, gate, gateStrict, assertGate, projectScore, report, clientView, approve, reject, route, cfg, view, levelOf, canSee, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };
+module.exports = { partyScore, partyScoreOf, partyGroup, PARTY_FIELDS, badge, badgeList, BADGES, sweep, compute, gate, gateStrict, assertGate, projectScore, report, clientView, approve, reject, route, cfg, view, levelOf, canSee, DEFAULTS, _use: (o) => { ENV = Object.assign({}, ENV, o || {}); } };
