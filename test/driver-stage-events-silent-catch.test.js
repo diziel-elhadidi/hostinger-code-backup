@@ -10,8 +10,13 @@
 const H = require('./_evharness').boot('dsestage');
 const DSE = require('../driver-stage-events');
 
-let fail = 0;
-const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } else console.log('✓ ' + l); };
+// 2026-12-28 (أمر main: «أي تيست بيطلع صفر فحص يتسجل ويصلح»): العدّاد كان محلي،
+//   فالسطر الأخير كان بيطبع «نجح 0 · فشل 0» وهو شغّال ٧ فحوص — سطر بيقول للقارئ والبوابة
+//   إن الملف مش بيغطي حاجة. (الفشل نفسه كان بيتلقط من مسح الـ✗ في الهارنس، فمكانش أخضر كدب.)
+//   بقى الفحص بيروح على H.ok كمان، فالسطر بيعكس العدد الحقيقي.
+let pass = 0, fail = 0;
+const _ok0 = H.ok.bind(H);
+const ok = (c, l, x) => { if (c) pass++; else fail++; _ok0(c, 'DRIVER-STAGE-EVENTS-SILENT-CATCH: ' + l, x); };
 
 H.ins('operations', { code: 'OP-DSE-1', status: 'جاري التنفيذ' });
 
@@ -32,4 +37,10 @@ const broken = { prepare() { throw new Error('db down'); } };
 const r2 = DSE.markStageAutoError(broken, 'OP-DSE-2', 'load_end', new Error('boom'));
 ok(r2 && r2.flagged === false && r2.ok === false, '٧) فشل القاعدة مابيكسرش الدالة', JSON.stringify(r2).slice(0, 80));
 
-H.done();
+// ٨–٩) المسار نفسه في driver.js: سطر التدقيق بعد حدث المرحلة كان catch فاضي،
+//     فلو التدقيق وقع الحدث يتسجل ومحدش يعرف. الفحص هنا على المصدر (السلوك محتاج جلسة سواق + HTTP).
+const _src = require('fs').readFileSync(require('path').join(__dirname, '..', 'driver.js'), 'utf8');
+ok(!/D\.audit\(u\.username, 'stage_event'[^\n]*\} catch \(e\) \{\} \}/.test(_src), '٨) stage_event: مفيش catch فاضي على سطر التدقيق');
+ok(/auditfail'\)\.write\(\{ action: 'stage_event'/.test(_src) && /auditfail'\)\.write\(\{ action: 'stage_event_blocked'/.test(_src), '٩) stage_event وstage_event_blocked بيروحوا auditfail');
+
+H.done(undefined, { pass: pass, fail: fail });
