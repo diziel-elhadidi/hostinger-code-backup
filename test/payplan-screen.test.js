@@ -87,6 +87,9 @@ async function run(role, apiMap, code0) {
   const ctx = {
     S: { meta: { user: { role }, data: {} }, data: {} },
     h: el, tr: (x) => x, toast: (m) => toasts.push(String(m)),
+    // ٢٨ ديسمبر ٢٠٢٦ (PAYPLAN-INIT-ALWAYS-FAILS / UI-009): الشاشة بقت بتستخدم trf (قالب بمتغيّرات)
+    // زي باقي الشاشات، والساندبوكس مكانش فيه غير tr — فكان بيقع بـReferenceError مش موجود في التطبيق.
+    trf: (tpl, vars) => String(tpl).replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] != null ? String(vars[k]) : m)),
     fmtNum: (n) => String(Math.round(Number(n) * 100) / 100), moneyC: (v) => String(v),
     dzDmy: (v) => (v ? String(v).slice(0, 10) : '—'), dzBadge: (t) => el('span', {}, t), dzStat: (l, v) => el('div', {}, l + ': ' + v),
     DZ_TONE: { grey: '#eee', green: '#cfc', red: '#fcc', yellow: '#ffc', blue: '#ccf', orange: '#fc9' },

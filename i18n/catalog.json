@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2124,
-   "ui": 94029,
+   "ui": 94031,
    "enum": 1
   },
   "counts": {
-   "total": 19633,
+   "total": 19634,
    "error": 2087,
-   "ui": 17262,
+   "ui": 17263,
    "enum": 148
   }
  },
@@ -98356,6 +98356,11 @@
   "ui.94028": {
    "ar": "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه",
    "en": "The payment terms text changed - read the current version and accept it",
+   "src": "ui"
+  },
+  "ui.94030": {
+   "ar": "إلغاء النقلة {code}؟ — {who} بيلغي، {h} ساعة قبل التحميل. هيتسجل باسمك.",
+   "en": "Cancel trip {code}? {who} is cancelling, {h} hours before loading. It will be recorded under your name.",
    "src": "ui"
   }
  }
