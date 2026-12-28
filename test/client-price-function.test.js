@@ -221,9 +221,11 @@ try { D.bump(); } catch (e) { /* لا */ }
 const C5 = require(path.join(ROOT, 'compute')).computeAll(); const fo = C5.maps.ops.get(OLDFARE);
 ok(!!fo, '(١٤) نقلة من غير سعر مورد اتحسبت');
 if (fo) {
-  const oldFormula = r2(30 * 2000 + 1000 + 0 + 500 + r2(30 * 2000 * 0.20));
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٤:٤٢): السعر المكتوب بإيد = اللي العميل بيدفعه بالحرف (٦٠٬٠٠٠)، والعمولة جوّاه
+  const written = r2(30 * 2000);
   ok(fo.client_price_source === 'hand_price', '(١٤) المصدر مسجّل hand_price (سعر مكتوب بإيد — مفيش مكوّنات)', fo.client_price_source);
-  ok(r2(fo.client_price) === oldFormula, '(١٤) سعر العميل = المعادلة القديمة بالحرف (نولون العميل + بياتات + طريق + عمولة)', { got: fo.client_price, old: oldFormula });
+  ok(r2(fo.client_price) === written, '(١٤) سعر العميل = السعر المكتوب بإيد بالحرف (٦٠٬٠٠٠) — مفيش زيادة عمولة ولا إضافات', { got: fo.client_price, written });
+  ok(r2(fo.commission_amt) === r2(written * 0.20), '(١٤) العمولة ٢٠٪ من السعر المكتوب = ١٢٬٠٠٠ جوّه السعر', fo.commission_amt);
 }
 
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
