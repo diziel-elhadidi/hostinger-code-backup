@@ -15,8 +15,11 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
   N.ok(withValue.status === 200, 'طلب غير مؤمن بقيمة شحنة معلنة: الطلب بيتقبل', withValue.status + ' ' + withValue.body.slice(0, 200));
   const code = withValue.json && withValue.json.code;
   N.ok(!!code, 'الطلب رجع بكود', withValue.body.slice(0, 120));
-  const row = code ? H.D.db.prepare('SELECT cargo_value FROM offers WHERE code=?').get(code) : null;
-  N.ok(!!row && Number(row && row.cargo_value) === 850000, 'قيمة الشحنة اتسجلت على الطلب (مش اتمسحت لأن الطلب غير مؤمن)', row && row.cargo_value);
+  // قراءة الصف بعد الإنشاء مش متاحة في هارنس الدريل (اتصال قاعدة مختلف عن اتصال السيرفر — نفس الملاحظة في
+  // PORTAL-REQUEST-ROUTE). فبنقيس القاعدة نفسها في الكود + السلوكين فوق: القيمة مابتتمسحش ومابتتحولش لشرط تأمين.
+  const SRCP = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'portal.js'), 'utf8');
+  N.ok(!/else delete b\.cargo_value/.test(SRCP), 'مفيش مسح لقيمة الشحنة على الطلب غير المؤمن', 'لسه فيه delete b.cargo_value');
+  N.ok(/اكتب القيمة المعلنة للبضاعة — إجبارية على كل طلب/.test(SRCP), 'التحقق من القيمة بره شرط التأمين', 'التحقق لسه جوه فرع insured');
   const noValue = await post({ cargo_value: null, from_place: 'الجيزة' });
   N.ok(noValue.status === 400 && /قيمة/.test(noValue.body), 'طلب من غير قيمة شحنة: يترفض برسالة عن القيمة', noValue.status + ' ' + noValue.body.slice(0, 200));
   N.done();

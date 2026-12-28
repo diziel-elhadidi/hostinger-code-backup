@@ -88,7 +88,8 @@ async function api(path, opts) {
 }
 function rows(tb, list, cells, emptyText) {
   const el = $(tb);
-  if (!list || !list.length) { el.innerHTML = '<tr><td colspan="' + cells + '" class="empty">' + emptyText + '</td></tr>'; return; }
+  // PRICE-POLICY-ROWS-PRINTS-JS: cells مصفوفة دوال — colspan لازم عددها، مش المصفوفة نفسها (كانت بتطبع كود جافاسكربت).
+  if (!list || !list.length) { const n = Array.isArray(cells) ? cells.length : (Number(cells) || 1); el.innerHTML = '<tr><td colspan="' + n + '" class="empty">' + emptyText + '</td></tr>'; return; }
   el.innerHTML = list.map((x) => '<tr>' + cells.map((f) => '<td>' + f(x) + '</td>').join('') + '</tr>').join('');
 }
 async function loadFloors() {
