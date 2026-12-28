@@ -337,20 +337,8 @@ function computeAll(opts) {
     if (periodic) { o.qty_status = ''; o._qty_ok = o._qty_wait = o._qty_need = false; }   // الكمية في الإيجار الدوري تأتي من الفواتير، لا من خانة الوزن
     const nolonC = mul(qty, o.c_rate);
     o.commission_amt = !hasC ? null : N(o.commission_pct) !== 0 && !kx ? mul(nolonC, o.commission_pct) : N(o.commission);
-    // 2026-12-22 (UJ-PRICE-COMM-1): العمولة المكتوبة على النقلة أساسها نولون العميل. ولو النولون ده جاي من عرض
-    // مورد قبله العميل، فجوّه سعره هامش ديزل أصلًا (clientPrice = سعر الوكيل × (1+العمولة)) — يعني أساس العمولة فيه عمولة.
-    // تنبيه ظاهر على النقلة (مش رفض: أساس عمولة الشريك التجاري قرار محمد لسه معلّق)، ومعه المبلغ لو كان الأساس سعر الوكيل.
-    o._comm_base_warn = null; o._comm_base_alt = null; o._comm_base_diff = null;
-    if (hasC && (N(o.commission_pct) !== 0 || N(o.commission) !== 0)) {
-      try {
-        const _cq = D.db.prepare("SELECT 1 FROM supplier_quotes WHERE offer=? AND COALESCE(accepted_via,'')='العميل' AND client_price IS NOT NULL AND COALESCE(status,'')<>'ملغى' LIMIT 1").get(String(o.offer || ''));
-        if (_cq) {
-          o._comm_base_warn = 'العمولة محسوبة على نولون جاي من عرض مورد قبله العميل — سعره فيه هامش ديزل، فأساس العمولة فيه عمولة';
-          o._comm_base_alt = round2(mul(mul(qtyS, o.s_rate), N(o.commission_pct)));   // نفس العمولة لو أساسها سعر الوكيل
-          o._comm_base_diff = round2(N(o.commission_amt) - o._comm_base_alt);
-        }
-      } catch (e) { o._comm_base_warn = null; }
-    }
+    // ٢٨ ديسمبر ٢٠٢٦: تحذير _comm_base_warn اتشال — العمولة بقت على سعر المورد في كل مسار
+    // (قرار محمد 282075734)، فالحالة اللي كان بيحذر منها مابقتش موجودة.
     // العطلات: الأيام المسجلة تدخل الحساب بعد اعتماد مدير التشغيل فقط. عطلة العميل = الأيام المحتسبة × سعر يوم العميل، وللمورد بسعر يومه
     // بعد الاعتماد المبلغ يُقرأ من المتخزّن على النقلة (لا من الإعدادات الحية)، فتغيير الأسعار لا يغيّر عطلات معتمدة
     // بعد اعتماد التشغيل المبلغ بيتقرا من المتخزّن على النقلة. وما يدخلش الحساب غير بعد موافقة العميل
@@ -397,7 +385,7 @@ function computeAll(opts) {
     o.admin_fee_amt = (() => { if (!hasC) return 0;
       let pct = 0; try { const _rv = require('./tripsplit').resolve(o.code); if (_rv && _rv.source === 'trip' && _rv.pct && _rv.pct.admin_fee_pct != null && isFinite(+_rv.pct.admin_fee_pct)) pct = +_rv.pct.admin_fee_pct; } catch (e) {}
       if (!(pct > 0)) { try { pct = +require('./pricelayer').adminPct() || 0; } catch (e) { pct = 0; } }
-      return pct > 0 ? round2((N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)) * pct) : 0; })();
+      return pct > 0 ? round2((N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)) * pct) : 0; })();   // قرار محمد المسجّل ٢٥ ديسمبر ٩:٥٠م: الإداري ٣٪ على السعر + التأمين/الخدمة
     const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0) + N(o.admin_fee_amt));
     o.vat_base_amt = o._vat ? round2(_vbAmt) : null;
     o.c_vat_amt = o._vat ? (o._vat_base_missing ? null : mul(_vbAmt, vr)) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
@@ -466,7 +454,8 @@ function computeAll(opts) {
       return { km: km, tons: tons, engine: q.price, factor: cal, surcharge: sur, price: price, history: hist, provisional: !!(pc.sinai_surcharge && pc.sinai_surcharge.provisional && sur) };
     } catch (e) { console.error('compute price suggestion ' + String(o && o.code) + ': ' + (e && e.message)); return null; } })();
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
-    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (+o.ins_price > 0 ? +o.ins_price : 0)) : 0;   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار main): cinv لازم يساوي فاتورة العميل — الإداري بيدخل فيه (كان ناقص ٣٪ من رقم الشاشة)
+    o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (+o.ins_price > 0 ? +o.ins_price : 0) + N(o.admin_fee_amt)) : 0;   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
     // 2026-12-21: نسبة النقلة الخاصة (op_split) بتدخل حساب النصيب — مش العرض بس.
     try { const _rv = require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
       if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;

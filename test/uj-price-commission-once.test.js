@@ -65,9 +65,8 @@ D.db.prepare("UPDATE operations SET commission_pct=0.10 WHERE code='OP-C1'").run
 const b = opOf('OP-C1');
 ok(b && b.commission_amt === 110, '٣أ) العمولة المكتوبة بتتحسب على النولون: ١١٠٠ × ١٠٪ = ١١٠', b && b.commission_amt);
 ok(b && b.client_price === 1210, '٣ب) client_price بقى ١٢١٠ — ده التكرار اللي الحارس بيمنعه بصمت', b && b.client_price);
-ok(!!(b && b._comm_base_warn), '٣ج) تنبيه _comm_base_warn ظاهر على النقلة', b && b._comm_base_warn);
-ok(b && b._comm_base_alt === 100, '٣د) المبلغ لو كان الأساس سعر الوكيل: ١٠٠٠ × ١٠٪ = ١٠٠', b && b._comm_base_alt);
-ok(b && b._comm_base_diff === 10, '٣هـ) الفرق اللي بيتحمّله العميل زيادة = ١٠', b && b._comm_base_diff);
+ok(!(b && b._comm_base_warn), '٣ج) التحذير اتشال (٢٨ ديسمبر: العمولة بقت على سعر المورد في كل مسار)', b && b._comm_base_warn);
+ok(!(b && b._comm_base_alt) && !(b && b._comm_base_diff), '٣د) مفيش مبلغ بديل ولا فرق — الحقول اتشالت مع التحذير');
 
 // ---- ٤) نقلة عادية (نولون مكتوب بالإيد، مفيش عرض مورد): التنبيه ميظهرش ----
 ins('operations', { code: 'OP-C2', client: 'CL-C1', supplier: 'SP-C1', status: 'جاري التنفيذ', calc: M.CALC_LUMP, qty_plan: 1, c_rate: 15000, s_rate: 12000, c_cur: 'جنيه', s_cur: 'جنيه', start_date: '2026-12-22', commission_pct: 0.10 });
