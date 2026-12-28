@@ -5187,3 +5187,15 @@ CREATE TABLE IF NOT EXISTS owner_delegations (
 );
 CREATE INDEX IF NOT EXISTS od_party_user ON owner_delegations(party, delegate_username, state);
 CREATE INDEX IF NOT EXISTS od_user ON owner_delegations(delegate_username, state);
+
+-- ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): مصدر واحد لتجاوزات النسب — نقلة / عقد / عميل، فوق الإعدادات.
+CREATE TABLE IF NOT EXISTS rate_overrides (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  scope TEXT NOT NULL CHECK (scope IN ('trip','contract','client')),
+  ref_code TEXT NOT NULL,
+  key TEXT NOT NULL,
+  value REAL,
+  reason TEXT, set_by TEXT, set_at TEXT,
+  UNIQUE (scope, ref_code, key)
+);
+CREATE INDEX IF NOT EXISTS rate_overrides_ref ON rate_overrides(scope, ref_code);
