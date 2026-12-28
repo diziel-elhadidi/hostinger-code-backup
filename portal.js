@@ -2565,6 +2565,13 @@ async function route(ctx) {
       }
 
       // ---- العميل يلغي طلبه: مجاني قبل ما تتفتح رحلة على الطلب. بعدها الإدارة بتحدد المستحق. ----
+      // ---- CLIENT-CALCULATOR (بند 2652): مسافة ووقت ومدى تقديري — مفيش تكلفة ولا هامش ولا معادلة للعميل ----
+      if (p[1] === 'calc' && !p[2] && method === 'POST' && REQ_ACCT(x)) {
+        const CE = require('./calcest');
+        const est = CE.estimate(b || {});
+        // زرار «حوّلها لطلب»: نفس مسار إنشاء الطلب الموجود — مفيش مسار تاني
+        return send(res, est.ok ? 200 : 400, Object.assign({}, est, { to_order: { method: 'POST', path: '/api/portal/requests' } })), true;
+      }
       // ---- CLIENT-BULK-ORDER-EXCEL (بند 2639): طلب مجمع من ملف — معاينة الأول، وكل صف غلط بيترفض لوحده ----
       if (p[1] === 'requests' && p[2] === 'bulk' && (p[3] === 'preview' || p[3] === 'commit') && !p[4] && method === 'POST' && REQ_ACCT(x)) {
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.');
@@ -2605,7 +2612,7 @@ async function route(ctx) {
           // parent_offer مش من حقول meta، وD.insert بيفلتر على الحقول المعروفة — فبيتكتب بتحديث صريح في نفس المعاملة
           if (code2) D.db.prepare('UPDATE offers SET parent_offer=? WHERE code=?').run(parent.code, String(code2));
           D.audit(u.username, 'client_addon_request', 'offers', String(code2 || ''), { parent: parent.code, note: why }); });
-        try { const NT2 = require('./notify'); _notifyTyped(NT2.staff(['operations', 'sales', 'admin']), { title: 'طلب إضافي على طلب شغال', body: party.name + ' طلب إضافة على ' + parent.code + ': ' + why, tag: 'addon-' + String(code2 || '') }); } catch (e) {}
+        try { const NT2 = require('./notify'); _notifyTyped(NT2.staff(['operations', 'sales', 'admin']), { title: 'طلب إضافي على طلب شغال', body: party.name + ' طلب إضافة على ' + parent.code + ': ' + why, tag: 'addon-' + String(code2 || '') }, 'offers'); } catch (e) {}
         return send(res, 200, { ok: true, code: code2, parent_offer: parent.code }), true;
       }
       if (p[1] === 'requests' && p[2] && p[3] === 'cancel' && REQ_ACCT(x)) {

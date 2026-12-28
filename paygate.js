@@ -53,7 +53,7 @@ function paidFor(comp, opCode) {
   const cur = K.curOf(o.c_cur);
   let rows = [];
   try {
-    // GATES-179: كان الشرط كله نص عربي جوه SQL (`type='تحصيل من عميل' … review='معتمد'`).
+    // GATES-179: كان الشرط كله نص عربي جوه SQL (النوع + الحالة المالية + الاعتماد).
     // الاستعلام بقى يرجّع الحالة الخام، والقرار في JS بمفتاح حالة واحد (resolveStatusKey).
     rows = D.db.prepare(
       'SELECT operation, offer, net, currency, type, review, void FROM ledger' +
