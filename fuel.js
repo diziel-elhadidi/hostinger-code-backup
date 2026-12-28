@@ -197,7 +197,9 @@ function addFill(ctx, u, party, kind, c, b) {
   const det = ('وقود — ' + liters + ' لتر × ' + pr + ' ج' + (station ? ' @ ' + station : '') + (offNet ? ' (بره الشبكة)' : '')).slice(0, 200);
   // مصروف العربية: إن كانت العربية ما زالت قيد المراجعة فلا يُسجل مصروف الوقود (قاعدة الاعتماد)، وتُسجل التعبئة مع تنبيه واضح بدل أن تُفقد
   let prep = null; let deferNote = null;
-  try { prep = ctx.prepare('expenses', { date, category: 'وقود', amount: total, details: capNote ? (det + ' • ' + capNote) : det, truck: t.code, method: 'محفظة إلكترونية' }, actor, null, { source: 'تطبيق' }); }
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282245115): السولار بند على العربية/المالك — المصروف بيتسجل مربوطًا بالنقلة
+  // (operation) عشان يظهر في كشف المالك تحت النقلة نفسها، ومايوصلش العميل في أي مسار.
+  try { prep = ctx.prepare('expenses', { date, category: 'وقود', amount: total, details: capNote ? (det + ' • ' + capNote) : det, truck: t.code, operation: operation || null, method: 'محفظة إلكترونية' }, actor, null, { source: 'تطبيق' }); }
   catch (e) { prep = null; deferNote = String((e && e.message) || 'المصروف غير مسجَّل'); }
   const res = D.tx(() => {
     const exCode = prep ? D.insert('expenses', prep.out, u.username) : null; if (prep && prep.after) prep.after(exCode);

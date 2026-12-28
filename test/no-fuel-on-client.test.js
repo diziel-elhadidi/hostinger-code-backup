@@ -74,5 +74,25 @@ console.log('— ٣) السولار بيفضل تكلفة داخلية —');
   ok(!/سولار/.test(JSON.stringify(pub)), 'حتى مع التكلفة مفتوحة: مفيش سولار في اللي العميل بيشوفه');
 }
 
+console.log('— ٤) السولار بند على العربية/المالك —');
+{
+  const src = fs.readFileSync(require('node:path').join(__dirname, '..', 'fuel.js'), 'utf8');
+  ok(/operation: operation \|\| null/.test(src), 'تعبئة الوقود بتسجل المصروف مربوطًا بالنقلة (operation)');
+
+  ins('trucks', { code: 'TR1', type: 'تريلا فرش (سطحة)' });
+  ins('expenses', { code: 'EXP-F1', date: '2026-12-28', category: 'وقود', amount: 2500, truck: 'TR1', operation: 'OP1', status: 'معتمد' });
+  D.bump();
+  const row = D.db.prepare("SELECT category, amount, operation, truck FROM expenses WHERE code='EXP-F1'").get();
+  ok(!!row, 'مصروف السولار اتسجل');
+  ok(row && /وقود/.test(String(row.category || '')), 'تصنيفه «وقود»', row && row.category);
+  ok(row && row.truck === 'TR1', 'على العربية مش على العميل', row && row.truck);
+  ok(row && row.operation === 'OP1', 'مربوط بالنقلة', row && row.operation);
+  const pdsrc = fs.readFileSync(require('node:path').join(__dirname, '..', 'partnerdesk.js'), 'utf8');
+  ok(/expensesByTruck/.test(pdsrc) && /FROM expenses WHERE truck IN/.test(pdsrc), 'كشف العربية/المالك بيجمّع مصروفات العربية من جدول المصروفات');
+
+  const L2 = INV.linesFor(o);
+  ok(!((L2 && L2.lines) || []).some((l) => FUEL.test(String(l.description || ''))), 'وجود مصروف سولار على العربية ما بيضيفش سطر على فاتورة العميل');
+}
+
 console.log(fails ? ('\nFAILED ' + fails) : '\nALL OK');
 process.exit(fails ? 1 : 0);
