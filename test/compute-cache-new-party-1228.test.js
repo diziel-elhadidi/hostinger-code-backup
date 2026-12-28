@@ -38,13 +38,19 @@ H.ok(st && Array.isArray(st.lines) && st.lines.length >= 1, 'وفيه سطور (
 
 // ٥) مسار المنتج الحقيقي: D.insert بينادي bump لوحده
 K.computeAll();
-D.insert('parties', { code: 'CL-PROD', type: 'عميل مباشر', name: 'عميل المنتج', status: 'نشط', approval: 'معتمد', credit_limit: 0 }, 'test');
+D.insert('parties', { code: 'CL-PROD', type: 'عميل مباشر', name: 'عميل المنتج', status: 'نشط', approval: 'معتمد', credit_limit: 0, is_test: 0 }, 'test');
 H.ok(K.computeAll().maps.par.has('CL-PROD') === true, 'D.insert (مسار المنتج) بيبطل الكاش لوحده — العميل ظاهر فورًا', K.computeAll().maps.par.size);
 
 // ٦) و D.update بيبطل برضه
 D.update('parties', 'CL-PROD', { name: 'اسم متغيّر' }, 'test');
 const nm = (K.computeAll().maps.par.get('CL-PROD') || {}).name;
 H.ok(nm === 'اسم متغيّر', 'D.update بيبطل الكاش — الاسم الجديد ظاهر', nm);
+
+// ٧) الفلتر شغال: صف is_test=1 مش بيظهر للقراءة العادية (زي برود بالحرف)
+D.insert('parties', { code: 'CL-TESTONLY', type: 'عميل مباشر', name: 'عميل تيست', status: 'نشط', approval: 'معتمد', is_test: 1 }, 'test');
+D.bump();
+H.ok(K.computeAll().maps.par.has('CL-TESTONLY') === false, 'الفلتر شغال: صف is_test=1 مش بيوصل للقراءة العادية', K.computeAll().maps.par.size);
+H.ok(K.computeAll().maps.par.has('CL-PROD') === true, 'والصف الحقيقي (is_test=0) ظاهر', 'CL-PROD');
 
 const f = H.T.fail.length;
 console.log('\n' + (f ? 'FAILED — ' : 'OK — ') + '✓' + H.T.pass + ' ✗' + f);
