@@ -11511,8 +11511,60 @@ async function portalRoute() {
     if (k === 'tenders' && hm.kind === 'client') return await portalTenders();   // UI-DESIGN-TENDER-CLIENT: مناقصات العميل (قراءة بس)
     if (k === 'terms' && parts[1] && hm.kind === 'client') return await portalTerms(decodeURIComponent(parts[1]));   // UI-DESIGN-CLIENT-TERMS: شروط العرض عند العميل
     if (k === 'pre-publish' && parts[1]) return await pagePrePublish(decodeURIComponent(parts[1]));   // UI-DESIGN-PRE-PUBLISH: شاشة قبل النشر
+    if (k === 'find-trucks' && hm.kind === 'client') return await pageFindTrucks();   // طلب بحث عن عربيات (الخيار أ)
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
   } catch (e) { if (e.data && e.data.must_change) { S.meta.user.must_change = true; return forcePw(); } if (e.message !== 'سجّل الدخول') portalShell(k, h('p', { class: 'err' }, e.message)); }
+}
+
+// ---------- «طلب بحث عن عربيات» للعميل (٢٨ ديسمبر ٢٠٢٦ — الخيار أ) ----------
+// العميل بيكتب هو بيدور على إيه، والطلب بيتحوّل للتشغيل بإشعار، والتشغيل بيرد بعرض.
+// مفيش قايمة عربيات ولا أرقام موردين في الشاشة ولا في الرد — ده قرار محمد (١٩ ديسمبر + ٢٨ ديسمبر).
+async function pageFindTrucks() {
+  const box = h('div', {});
+  const f = {};
+  const inp = (k, label, attrs) => { const el = h('input', Object.assign({ class: 'inp', oninput: (e) => { f[k] = e.target.value; } }, attrs || {})); return h('div', { class: 'field' }, h('label', {}, tr(label)), el); };
+  const from = inp('from_place', 'من (مكان التحميل)');
+  const to = inp('to_place', 'إلى (مكان التسليم)');
+  const type = inp('truck_type', 'نوع العربية (اختياري)');
+  const tons = inp('tons', 'الكمية بالطن (اختياري)', { type: 'number', min: '0', step: '0.5' });
+  const trips = inp('trips', 'عدد النقلات (اختياري)', { type: 'number', min: '0', step: '1' });
+  const need = inp('need_at', 'محتاجها امتى (اختياري)', { type: 'date' });
+  const note = inp('note', 'ملاحظات (اختياري)');
+  const err = h('div', { class: 'err' });
+  const btn = h('button', { class: 'btn', onclick: async () => {
+    err.textContent = ''; btn.disabled = true;
+    try {
+      const body = { from_place: f.from_place || '', to_place: f.to_place || '' };
+      if (f.truck_type) body.truck_type = f.truck_type;
+      if (f.tons) body.tons = f.tons;
+      if (f.trips) body.trips = f.trips;
+      if (f.need_at) body.need_at = f.need_at;
+      if (f.note) body.note = f.note;
+      await api('portal/search-requests', { method: 'POST', body });
+      toast(tr('وصل طلبك للتشغيل'));
+      await draw();
+    } catch (e) { err.textContent = tr(e.message); }
+    btn.disabled = false;
+  } }, tr('ابعت الطلب للتشغيل'));
+  const draw = async () => {
+    let d = null;
+    try { d = await api('portal/search-requests'); } catch (e) { box.replaceChildren(h('h1', { class: 'dz-h1' }, tr('دوّر على عربيات')), h('p', { class: 'err' }, tr(e.message))); return; }
+    const items = (d && d.items) || [];
+    const rows = items.map((r) => h('div', { class: 'panel', style: 'margin-bottom:8px' },
+      h('div', { class: 'dz-sec-row' },
+        h('div', {}, h('b', {}, String(r.from_place || '') + ' ← ' + String(r.to_place || '')),
+          h('small', { class: 'muted', style: 'display:block' }, (r.truck_type ? String(r.truck_type) : tr('أي نوع')) + (r.tons ? ' · ' + r.tons + ' ' + tr('طن') : '') + (r.trips ? ' · ' + r.trips + ' ' + tr('نقلة') : ''))),
+        h('div', { style: 'display:flex;gap:6px;align-items:center' },
+          h('span', { class: 'badge' }, String(r.status || '')),
+          r.offer_code ? h('span', { class: 'badge', style: 'background:#1a7f37;color:#fff' }, trf('عرض: {v1}', { v1: r.offer_code })) : null))));
+    box.replaceChildren(h('h1', { class: 'dz-h1' }, tr('دوّر على عربيات')),
+      h('p', { class: 'muted' }, tr('اكتب إنت بيدور على إيه، والتشغيل يدوّرلك ويرد بعرض. مش هتشوف قايمة عربيات.')),
+      h('div', { class: 'panel' }, from, to, type, tons, trips, need, note, err, h('div', { class: 'dz-acts' }, btn)),
+      h('h2', { class: 'dz-h1' }, tr('طلبات البحث بتاعتك')),
+      ...(rows.length ? rows : [h('div', { class: 'panel muted' }, tr('مفيش طلبات بحث لسه.'))]));
+  };
+  portalShell('find-trucks', box);
+  await draw();
 }
 
 // ---------- UI-DESIGN-PRE-PUBLISH (٢٨ ديسمبر ٢٠٢٦): شاشة «قبل النشر» ----------
@@ -16834,6 +16886,7 @@ function portalNav() {
     items.push(['room', 'غرفتي', 'doc']);   // شاشة العميل: نقلاته وبوليصة كل نقلة ومدفوعاته ومستنداته
     items.push(['deficit', 'العجز والشكاوي', 'list']);
     if (hm.tenders && hm.tenders.available) items.push(['tenders', 'المناقصات', 'list', hm.tenders.open_count]);   // UI-DESIGN-TENDER-CLIENT: تاب المناقصات في بوابة العميل
+    if (hm.perms.request) items.push(['find-trucks', 'دوّر على عربيات', 'wheel']);   // طلب بحث عن عربيات — مفيش قايمة عربيات للعميل (قرار ١٩/٢٨ ديسمبر)
     items.push(['permits', 'تصاريح الدخول', 'doc']);   // UI-144: تصاريح الدخول من بوابة الويب
     items.push(['referral', 'الإحالة', 'list']);   // UI-290
     if (hm.perms.request) items.push(['request', 'طلب نقل جديد', 'req']);

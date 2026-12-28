@@ -2912,6 +2912,12 @@ async function route(ctx) {
         try { const NT2 = require('./notify'); _notifyTyped(NT2.staff(['operations', 'sales', 'admin']), { title: 'طلب إضافي على طلب شغال', body: party.name + ' طلب إضافة على ' + parent.code + ': ' + why, tag: 'addon-' + String(code2 || '') }, 'offers'); } catch (e) {}
         return send(res, 200, { ok: true, code: code2, parent_offer: parent.code }), true;
       }
+      if (p[1] === 'search-requests' && !p[2] && REQ_ACCT(x)) {   // طلب بحث عن عربيات: بيتحوّل للتشغيل بإشعار — مفيش قايمة عربيات للعميل
+        const _sx = context(u); if (!_sx) throw noParty();
+        if (_sx.kind !== 'client' && _sx.kind !== 'agent') throw forbid('طلب البحث من حساب العميل أو الوكيل فقط');
+        const _sr = require('./clientsearch').create(_sx.p.code, b || {}, u);
+        return send(res, 200, { ok: true, request: _sr }), true;
+      }
       if (p[1] === 'requests' && p[2] && p[3] === 'cancel' && REQ_ACCT(x)) {
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.');
         const f = c.R.offers.find(r => r.code === p[2] && r.client === party.code); if (!f) throw nf('الطلب غير موجود');
@@ -3386,6 +3392,12 @@ async function route(ctx) {
       return send(res, 200, require('./reqsteps').state(_xs.p.code)), true;
     }
     // 2663 CLIENT-TENDERS-TAB: مناقصات العميل (قراءة) — تحت «طلب جديد»
+    // «طلب بحث عن عربيات» (الخيار أ — ٢٨ ديسمبر ٢٠٢٦): العميل بيطلب بحث، مفيش عربيات ولا أسعار موردين.
+    if (p[1] === 'search-requests' && !p[2] && method === 'GET') {
+      const _xs = context(u); if (!_xs) throw noParty();
+      if (_xs.kind !== 'client' && _xs.kind !== 'agent') throw forbid('طلب البحث من حساب العميل أو الوكيل فقط');
+      return send(res, 200, require('./clientsearch').listFor(_xs.p.code)), true;
+    }
     if (p[1] === 'tenders' && !p[2] && method === 'GET') {
       const _xt = context(u); if (!_xt) throw noParty();
       if (_xt.kind !== 'client' && _xt.kind !== 'agent' && _xt.kind !== 'owner') throw forbid('المناقصات من حساب العميل أو الوكيل أو المالك فقط');

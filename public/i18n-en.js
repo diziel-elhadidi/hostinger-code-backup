@@ -19208,5 +19208,19 @@ window.I18N_EN={
   "موردون جاهزون للنشر: {v1}":"Suppliers ready to publish: {v1}",
   "محجوبون: {v1}":"Blocked: {v1}",
   "مش منشور قبل كده":"Not published before",
-  "→ الطلبات والعروض":"→ Requests and offers"
+  "→ الطلبات والعروض":"→ Requests and offers",
+  "دوّر على عربيات":"Find trucks",
+  "نوع العربية (اختياري)":"Truck type (optional)",
+  "الكمية بالطن (اختياري)":"Quantity in tons (optional)",
+  "عدد النقلات (اختياري)":"Trips (optional)",
+  "محتاجها امتى (اختياري)":"Needed on (optional)",
+  "ابعت الطلب للتشغيل":"Send the request to operations",
+  "وصل طلبك للتشغيل":"Your request reached operations",
+  "عرض: {v1}":"Offer: {v1}",
+  "اكتب إنت بيدور على إيه، والتشغيل يدوّرلك ويرد بعرض. مش هتشوف قايمة عربيات.":"Write what you are looking for; operations will search and reply with an offer. You will not see a truck list.",
+  "طلبات البحث بتاعتك":"Your search requests",
+  "مفيش طلبات بحث لسه.":"No search requests yet.",
+  "العميل بيدور على عربيات — ":"The client is looking for trucks — ",
+  "وصلك عرض على طلب البحث ":"You received an offer on search request ",
+  "جاهز للمراجعة.":"is ready to review."
 };
