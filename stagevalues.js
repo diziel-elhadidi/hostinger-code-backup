@@ -198,7 +198,42 @@ function create(o) {
     };
   }
 
-  return { ensure, declare, setStage, get, strip, stagesOf, STAGES: STAGES.slice(), STRIP: STRIP.slice() };
+  function relationOf(code) {
+    ensure();
+    try {
+      return db.prepare('SELECT o.code, o.status, o.truck, f.client, t.agent FROM operations o LEFT JOIN offers f ON f.code=o.offer LEFT JOIN trucks t ON t.code=o.truck WHERE o.code=?').get(String(code || ''));
+    } catch (e) { return null; }
+  }
+  function canSee(party, code) {
+    const p = txt(party);
+    if (!p) return false;
+    const r = relationOf(code);
+    if (!r) return false;
+    return p === String(r.client || '') || p === String(r.agent || '');
+  }
+  function serve(p, method, c) {
+    if (!p || p[1] !== 'trip') return false;
+    const { party, b, send, forbid } = c || {};
+    const code = String(p[2] || ''), act = String(p[3] || '');
+    if (!code) return false;
+    if (!canSee(party, code)) throw forbid('النقلة دي مش بتاعتك');
+    if (method === 'GET' && act === 'stages') return send(c.res, 200, strip(code)), true;
+    if (method === 'POST' && act === 'stage-value') return send(c.res, 200, setStage(code, (b && b.stage) || '', b || {}, party)), true;
+    return false;
+  }
+  function serveStaff(p, method, c) {
+    if (!p || p[0] !== 'trips') return false;
+    const { isStaff, b, send } = c || {};
+    if (!isStaff) throw Object.assign(new Error('قيم المراحل للستاف'), { status: 403 });
+    const code = String(p[1] || ''), act = String(p[2] || '');
+    if (!code) return false;
+    if (method === 'GET' && act === 'stages') return send(c.res, 200, strip(code)), true;
+    if (method === 'POST' && act === 'values') return send(c.res, 200, declare(code, b || {}, (c.u && c.u.username) || 'staff')), true;
+    if (method === 'POST' && act === 'stage-value') return send(c.res, 200, setStage(code, (b && b.stage) || '', b || {}, (c.u && c.u.username) || 'staff')), true;
+    return false;
+  }
+
+  return { ensure, declare, setStage, get, strip, stagesOf, serve, serveStaff, canSee, relationOf, STAGES: STAGES.slice(), STRIP: STRIP.slice() };
 }
 
 module.exports = { create, STAGES, STRIP, STATE_STAGES };
