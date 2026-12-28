@@ -300,7 +300,19 @@ async function route(ctx) {
   }
   if (p[0] === 'pod-reports' && p[1]) {
     if (!u) throw forbid('محتاج تسجيل دخول');
-    if (!STAFF.includes(u.role)) throw forbid('تقرير إثبات التسليم للتشغيل والحسابات');
+    // 2687 CLIENT-STAGES-SCREEN-READ: العميل يقرا تقرير تسليم **نقلته هو** بس (قراءة، مش إصدار).
+    // الملكية بتتحقق من عمود `operations.client` — مش من باراميتر في الطلب.
+    if (!STAFF.includes(u.role)) {
+      const _row = byCode(decodeURIComponent(p[1]));
+      let _own = false;
+      // العميل بيجي من الطلب (`operations` مالهاش عمود client) — الملكية من البيانات مش من الطلب
+      try {
+        const _op = _row && _row.operation ? D.db.prepare('SELECT offer FROM operations WHERE code=?').get(String(_row.operation)) : null;
+        const _of = _op && _op.offer ? D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(_op.offer)) : null;
+        _own = !!(_of && String(_of.client || '') === String(u.party || ''));
+      } catch (e) { _own = false; }
+      if (!_own) throw forbid('تقرير إثبات التسليم للتشغيل والحسابات');
+    }
     const row = byCode(decodeURIComponent(p[1]));
     if (!row) throw nf('تقرير إثبات التسليم غير موجود');
     if (p[2] === 'print' && method === 'GET') {
