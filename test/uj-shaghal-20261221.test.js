@@ -140,6 +140,11 @@ const balAfterOk = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
 ok('UJ-EXP-05-1', 'اعتماد الإدارة بيحط المبلغ في رصيد المحفظة', Number(balAfterOk.balance) === 5000, JSON.stringify({ bal: balAfterOk.balance, dec }));
 
 // UJ-EXP-05-4 / UJ-FL-05 — التنبيهات الستة
+// ٢٨ ديسمبر ٢٠٢٦: قاعدة تنبيه «رصيد المحفظة قليل» من `fuel.js:109` = التنبيه بيطلع لما
+// `الرصيد < استهلاك ٧ أيام` (dayRate = مجموع استهلاك ٧ أيام ÷ ٧، fuel.js:76) — مفيش alert_min في المسار ده.
+// الفيكستشر بيحط رصيد أقل من استهلاك ٧ أيام عشان الشرط يتحقق (كان ٥٠٠٠ والاستهلاك ٤٧٢٥ فالتنبيه ماكانش بيطلع).
+D.db.prepare("UPDATE fuel_wallets SET balance=3000 WHERE code='WALLET'").run();
+D.bump();
 const alerts = FUEL.refreshAlerts(c, party, kind, true);
 const types = new Set(alerts.map((a) => a.type));
 const SIX = ['تجاوز الحد الشهري', 'تعبئتين في يوم', 'تعبئة أكبر من التانك', 'تعبئة غير مرتبطة برحلة', 'رصيد المحفظة قليل', 'رصيد العربية قليل'];
