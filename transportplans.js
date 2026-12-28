@@ -80,6 +80,7 @@ function create(opts) {
       notes TEXT,
       status TEXT NOT NULL,
       est_price REAL, est_per_ton REAL, est_km REAL, est_cur TEXT, est_at TEXT, est_note TEXT,
+      cargo_value REAL, cargo_value_cur TEXT,
       indicative_min INTEGER, indicative_max INTEGER,
       share_token TEXT UNIQUE,
       locked INTEGER NOT NULL DEFAULT 0,
@@ -97,6 +98,7 @@ function create(opts) {
         ['pallets', 'INTEGER'], ['trucks_count', 'INTEGER DEFAULT 1'], ['frequency', "TEXT NOT NULL DEFAULT 'مرة واحدة'"],
         ['next_date', 'TEXT'], ['end_date', 'TEXT'], ['permit_req', 'TEXT'], ['permit_exp', 'TEXT'], ['notes', 'TEXT'],
         ['est_price', 'REAL'], ['est_per_ton', 'REAL'], ['est_km', 'REAL'], ['est_cur', 'TEXT'], ['est_at', 'TEXT'], ['est_note', 'TEXT'],
+        ['cargo_value', 'REAL'], ['cargo_value_cur', 'TEXT'],
         ['indicative_min', 'INTEGER'], ['indicative_max', 'INTEGER'],
         ['share_token', 'TEXT'], ['locked', 'INTEGER NOT NULL DEFAULT 0'], ['parent_id', 'INTEGER'], ['template_id', 'INTEGER'], ['created_by', 'TEXT'],
       ];
@@ -120,6 +122,16 @@ function create(opts) {
       text TEXT NOT NULL, at TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0, ref TEXT
     )`);
     db.exec('CREATE INDEX IF NOT EXISTS ix_tpa_plan ON transport_plan_alerts(plan_id)');
+    // بند 2685 (قرار محمد 282376684): مراحل الخطة وقيمة كل مرحلة — الخطة هي المرجع المبدئي
+    db.exec(`CREATE TABLE IF NOT EXISTS transport_plan_stages (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      plan_id INTEGER NOT NULL,
+      stage_code TEXT NOT NULL,
+      value_amount REAL, value_cur TEXT, value_kind TEXT,
+      source TEXT, at TEXT NOT NULL, by TEXT,
+      UNIQUE(plan_id, stage_code)
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS ix_tps_plan ON transport_plan_stages(plan_id)');
     db.exec(`CREATE TABLE IF NOT EXISTS transport_plan_templates (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       cargo_type TEXT NOT NULL, name TEXT NOT NULL, fields TEXT NOT NULL,
@@ -188,7 +200,44 @@ function create(opts) {
   }
 
   // ---------- الحفظ والقراءة ----------
-  const COLS = 'id,party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,indicative_min,indicative_max,share_token,locked,parent_id,template_id,created_by,created_at,updated_at';
+  // المراحل التلاتة (قرار محمد 282376684): القيمة النوعية cash = فلوس بتتحرك · declared = تعريفية (مش في كشف الحساب)
+  const STAGE_DEFS = [
+    { code: 'goods_received', ar: 'استلام البضاعة', kind: 'declared' },
+    { code: 'custody', ar: 'استلام العهدة', kind: 'cash' },
+    { code: 'goods_delivered', ar: 'تسليم البضاعة', kind: 'cash' }
+  ];
+  const STAGE_BY_CODE = {}; for (const d of STAGE_DEFS) STAGE_BY_CODE[d.code] = d;
+  function stagesOf(planId) {
+    let rows = [];
+    try { rows = db.prepare('SELECT * FROM transport_plan_stages WHERE plan_id=? ORDER BY id').all(Math.trunc(+planId)); } catch (e) { rows = []; }
+    const by = {}; for (const r of rows) by[r.stage_code] = r;
+    // كل المراحل التلاتة بترجع دايمًا — اللي ملهاش قيمة بتظهر null (يعني «إن وجد» مش موجود)
+    return STAGE_DEFS.map((d) => {
+      const r = by[d.code] || {};
+      return {
+        stage_code: d.code, stage_ar: d.ar, value_kind: r.value_kind || d.kind,
+        value_amount: r.value_amount == null ? null : +r.value_amount, value_cur: r.value_cur || (r.value_amount == null ? null : 'EGP'),
+        source: r.source || null, at: r.at || null, by: r.by || null
+      };
+    });
+  }
+  function setStages(planId, arr, by, source) {
+    if (!Array.isArray(arr)) return;
+    const at = now();
+    for (const it of arr) {
+      const code = String((it && it.stage_code) || '').trim();
+      const def = STAGE_BY_CODE[code];
+      if (!def) continue;                                   // مرحلة مش معروفة — بتتجاهل
+      const raw = it && it.value_amount;
+      const amt = (raw == null || raw === '') ? null : Number(raw);
+      if (amt != null && !Number.isFinite(amt)) continue;
+      db.prepare(`INSERT INTO transport_plan_stages(plan_id,stage_code,value_amount,value_cur,value_kind,source,at,by)
+        VALUES(?,?,?,?,?,?,?,?)
+        ON CONFLICT(plan_id,stage_code) DO UPDATE SET value_amount=excluded.value_amount, value_cur=excluded.value_cur, value_kind=excluded.value_kind, source=excluded.source, at=excluded.at, by=excluded.by`)
+        .run(Math.trunc(+planId), code, amt, amt == null ? null : (it.value_cur || 'EGP'), def.kind, String((it && it.source) || source || 'plan'), at, by || null);
+    }
+  }
+  const COLS = 'id,party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,cargo_value,cargo_value_cur,indicative_min,indicative_max,share_token,locked,parent_id,template_id,created_by,created_at,updated_at';
 
   function rowOf(party, id) {
     return db.prepare(`SELECT ${COLS} FROM transport_plans WHERE id=? AND party_code=?`).get(Math.trunc(+id), String(party)) || null;
@@ -215,6 +264,8 @@ function create(opts) {
       notes: r.notes || '', status: r.status, locked: !!r.locked,
       est_price: r.est_price == null ? null : +r.est_price, est_per_ton: r.est_per_ton == null ? null : +r.est_per_ton,
       est_km: r.est_km == null ? null : +r.est_km, est_cur: r.est_cur || 'EGP', est_at: r.est_at || null, est_note: r.est_note || null,
+      cargo_value: r.cargo_value == null ? null : +r.cargo_value, cargo_value_cur: r.cargo_value_cur || (r.cargo_value == null ? null : 'EGP'),
+      stages: stagesOf(r.id), stage_defs: STAGE_DEFS,
       indicative_min: r.indicative_min == null ? null : +r.indicative_min, indicative_max: r.indicative_max == null ? null : +r.indicative_max,
       share_token: r.share_token || null, parent_id: r.parent_id || null, template_id: r.template_id || null,
       created_by: r.created_by || null, created_at: r.created_at, updated_at: r.updated_at,
@@ -318,7 +369,13 @@ function create(opts) {
         est.indicative_min == null ? null : Math.round(est.indicative_min), est.indicative_max == null ? null : Math.round(est.indicative_max),
         (input && input.parent_id) || null, (input && input.template_id) || null, by || null, at, at);
     const id = Number(info.lastInsertRowid);
-    audit(by || null, 'plan_create', 'transport_plans', String(id), { party: code, from: c.from_place, to: c.to_place, price: est.price });
+    // بند 2685: قيمة البضاعة + قيم المراحل (الخطة مرجع مبدئي)
+    try {
+      const cv = (input && input.cargo_value != null && input.cargo_value !== '') ? Number(input.cargo_value) : null;
+      if (cv != null && Number.isFinite(cv)) db.prepare('UPDATE transport_plans SET cargo_value=?, cargo_value_cur=? WHERE id=?').run(cv, (input && input.cargo_value_cur) || 'EGP', id);
+      setStages(id, input && input.stages, by, 'plan');
+    } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:createPlan-stages' }); } catch (x) {} }
+    audit(by || null, 'plan_create', 'transport_plans', String(id), { party: code, from: c.from_place, to: c.to_place, price: est.price, cargo_value: (input && input.cargo_value) || null });
     // مخاطر الخطة من أول لحظة (UJ-PLAN-18): حمولة فوق الحد + تصريح ناقص
     try { checkRisks(code, id, by); } catch (e) { /* التنبيه مش بيمنع الحفظ */ }
     return view(rowOf(code, id), true);
@@ -340,6 +397,12 @@ function create(opts) {
         est.price > 0 ? STATUS.PRICED : STATUS.DRAFT, est.price == null ? null : est.price, est.per_ton == null ? null : est.per_ton,
         est.km == null ? null : est.km, est.cur || 'EGP', est.price ? at : null, est.note || null,
         est.indicative_min == null ? null : Math.round(est.indicative_min), est.indicative_max == null ? null : Math.round(est.indicative_max), at, r.id, String(party));
+    // بند 2685: القيم بتتحدّث مع الخطة — التقدير (est_price) ما بيتغيّرش بتعديل القيم
+    try {
+      const cv = (input && input.cargo_value !== undefined) ? ((input.cargo_value == null || input.cargo_value === '') ? null : Number(input.cargo_value)) : undefined;
+      if (cv !== undefined && (cv === null || Number.isFinite(cv))) db.prepare('UPDATE transport_plans SET cargo_value=?, cargo_value_cur=? WHERE id=?').run(cv, (input && input.cargo_value_cur) || (cv == null ? null : 'EGP'), r.id);
+      setStages(r.id, input && input.stages, by, 'plan');
+    } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:updatePlan-stages' }); } catch (x) {} }
     audit(by || null, 'plan_update', 'transport_plans', String(r.id), { price: est.price });
     try { checkRisks(party, r.id, by); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'transportplans.js:314' }); } catch (x) {} }
     return view(rowOf(party, r.id), true);
@@ -447,6 +510,7 @@ function create(opts) {
     const r = db.prepare(`SELECT ${COLS} FROM transport_plans WHERE share_token=?`).get(t);
     if (!r) return null;
     const v = view(r);
+    // بند 2685: صفحة المشاركة عامة — قيم المراحل (وخصوصًا قيمة العهدة) بيانات داخلية، مش بتطلع هنا خالص
     return { name: v.name, from_place: v.from_place, to_place: v.to_place, cargo_type: v.cargo_type, cargo: v.cargo, truck_type: v.truck_type, tons: v.tons, frequency: v.frequency, next_date: v.next_date, est_price: v.est_price, est_cur: v.est_cur, est_km: v.est_km, status: v.status, notes: v.notes };
   }
 
@@ -736,7 +800,7 @@ function create(opts) {
     order: orderPlan, share: sharePlan, unshare: unsharePlan, byToken, toContract,
     estimate, priceCheck, scanPrices, reminders, generateDue, nextDateOf,
     templates, seedTemplates, applyTemplate, suggest, analyze, checkRisks, marketFor,
-    alertsOf, usesOf, raise, permitsOf, serve,
+    alertsOf, usesOf, raise, permitsOf, serve, stagesOf, setStages, STAGE_DEFS,
     FREQ, STATUS, DEFAULT_BANNED, PERMIT_REQS, REMIND_DAYS, PRICE_ALERT_PCT, MAX_PLANS,
   };
 }

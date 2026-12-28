@@ -15,8 +15,16 @@ const OFFICE_STAGES = [2, 4, 5, 6, 7, 9, 10, 11, 12, 15];   // الذي يسجّ
 const STATUS_OF = { 8: 'تم التحميل', 10: 'في الطريق', 13: 'تم التسليم' };   // المرحلة ← الحالة
 const STATUS_STAGE = { 'جاري التنفيذ': 3, 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13, 'مقفلة مالياً': 15 };   // الحالة ← أقل مرحلة مقابلة (الـfallback) — WP-09 (TRIP-15): «مقفلة مالياً» تظهر «انتهاء» (١٥) لا «تم التسليم» (١٣)
 const OFFLINE_MS = 3600e3;
-D.db.exec(`CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0);
+// بند 2685 (قرار محمد 282376684 · ٢٨ ديسمبر ٢٠٢٦): لكل مرحلة قيمتها — القيمة النوعية والرقم بيتسجلوا مع الحدث
+D.db.exec(`CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0, value_amount REAL, value_cur TEXT, value_kind TEXT, value_source TEXT);
 CREATE INDEX IF NOT EXISTS op_stage_events_op ON op_stage_events(op, stage);`);
+// UJ-STAGE-VALUES: أعمدة القيمة بتتضاف لجدول موجود (CREATE TABLE IF NOT EXISTS مش بيضيف أعمدة)
+(function valueCols() {
+  let have = []; try { have = D.db.prepare("SELECT name FROM pragma_table_info('op_stage_events')").all().map(r => r.name); } catch (e) { return; }
+  for (const c of [['value_amount', 'REAL'], ['value_cur', 'TEXT'], ['value_kind', 'TEXT'], ['value_source', 'TEXT']]) {
+    if (have.indexOf(c[0]) < 0) { try { D.db.exec('ALTER TABLE op_stage_events ADD COLUMN ' + c[0] + ' ' + c[1]); } catch (e) {} }
+  }
+})();
 // ترحيل واحد: الإسناد خد رقم ٤ فالباقي اتزح +١ (مرة واحدة، معلّمة في settings)
 (function shift() { try {
   if (D.db.prepare("SELECT v FROM settings WHERE k='stages_shift_v2'").get()) return;
@@ -43,8 +51,45 @@ function clientPriceOk(opCode) {
 }
 function rec(op, stage, o) { o = o || {}; const t = D.now(); const at = o.event_at || t;
   if (stage === 8) _lockOnLoad(op, o);
-  D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx,lat,lng) VALUES(?,?,?,?,?,?,?,?,?,?)').run(op, stage, at, t, o.user || null, o.role || null, o.reason || null, o.approx ? 1 : 0, o.lat ?? null, o.lng ?? null);
-  D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined }); }
+  const sv = stageValue(op, stage, o);
+  D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx,lat,lng,value_amount,value_cur,value_kind,value_source) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(op, stage, at, t, o.user || null, o.role || null, o.reason || null, o.approx ? 1 : 0, o.lat ?? null, o.lng ?? null,
+      sv ? sv.amount : null, sv ? sv.cur : null, sv ? sv.kind : null, sv ? sv.source : null);
+  D.audit(o.user || 'system', 'stage_event', 'operations', op, { stage, name: NAMES[stage], event_at: at, reason: o.reason || undefined, value: sv || undefined }); }
+// بند 2685: قيمة كل مرحلة — «استلام البضاعة» تعريفية (declared) · «استلام العهدة» و«تسليم البضاعة» فلوس بتتحرك (cash)
+const VALUE_KIND = { 8: 'declared', 9: 'cash', 13: 'cash' };
+const VALUE_CODE = { 8: 'goods_received', 9: 'custody', 13: 'goods_delivered' };
+const r2v = (n) => Math.round((Number(n) || 0) * 100) / 100;
+function stageValue(op, stage, o) {
+  o = o || {};
+  const kind = VALUE_KIND[stage] || null;
+  if (o.value_amount != null && o.value_amount !== '' && Number.isFinite(+o.value_amount)) return { amount: r2v(o.value_amount), cur: o.value_cur || 'EGP', kind, source: 'manual' };
+  const code = VALUE_CODE[stage];
+  if (!code) return null;
+  // ١) قيمة الخطة لو النقلة جاية من خطة نقل — الخطة المرجع المبدئي (قرار main ٢٨ ديسمبر)
+  try {
+    const orow = D.db.prepare('SELECT offer FROM operations WHERE code=?').get(String(op)) || {};
+    const off = orow.offer ? D.db.prepare('SELECT plan_id FROM offers WHERE code=?').get(String(orow.offer)) : null;
+    if (off && off.plan_id) {
+      const st = D.db.prepare('SELECT value_amount, value_cur FROM transport_plan_stages WHERE plan_id=? AND stage_code=?').get(off.plan_id, code);
+      if (st && st.value_amount != null) return { amount: r2v(st.value_amount), cur: st.value_cur || 'EGP', kind, source: 'plan#' + off.plan_id };
+    }
+  } catch (e) { /* الجدول لسه مش موجود — بنكمل على القيمة الفعلية */ }
+  // ٢) القيمة الفعلية من البيانات نفسها
+  try {
+    if (stage === 8) {
+      const orow = D.db.prepare('SELECT declared_value, c_cur FROM operations WHERE code=?').get(String(op)) || {};
+      const v = Number(orow.declared_value);
+      if (Number.isFinite(v) && v > 0) return { amount: r2v(v), cur: orow.c_cur || 'EGP', kind: 'declared', source: 'auto:declared' };
+    }
+    if (stage === 9) {
+      const c = D.db.prepare('SELECT SUM(amount) s FROM custody WHERE operation=? AND COALESCE(void,0)=0').get(String(op)) || {};
+      const v = Number(c.s);
+      if (Number.isFinite(v) && v > 0) return { amount: r2v(v), cur: 'EGP', kind: 'cash', source: 'auto:custody' };
+    }
+  } catch (e) {}
+  return null;   // ١٣: المحصَّل بيتقرا حي وقت العرض — مش بيتجمّد وقت الحدث
+}
 // 2026-12-20 (main): قفل حق صاحب العربية يتكتب مع حدث التحميل نفسه — إما الاتنين أو مفيش.
 // من غيره guardPayout بيرفض كل دفعة مورد على النقلة (server.js:921).
 function _lockOnLoad(op, o) { if (!op) return;
@@ -70,7 +115,7 @@ function backfill() { let n = 0; const ops = D.db.prepare('SELECT code, offer, d
     if (String(o.driver || '').trim() && String(o.truck || '').trim() && !t[4]) t[4] = o.assigned_at || t[3] || D.now();
     for (const k of Object.keys(t)) { D.db.prepare('INSERT INTO op_stage_events(op,stage,event_at,recorded_at,by_user,by_role,reason,approx) VALUES(?,?,?,?,?,?,?,1)').run(o.code, +k, t[k], D.now(), 'system', 'system', 'تعبئة من سجل التدقيق (تقريبي)'); n++; } }
   return n; }
-const view = (op) => D.db.prepare('SELECT stage,event_at,recorded_at,by_user,by_role,reason,approx FROM op_stage_events WHERE op=? AND void=0 ORDER BY stage, id').all(op).map(r => Object.assign(r, { name: NAMES[r.stage] }));
+const view = (op) => D.db.prepare('SELECT stage,event_at,recorded_at,by_user,by_role,reason,approx,value_amount,value_cur,value_kind,value_source FROM op_stage_events WHERE op=? AND void=0 ORDER BY stage, id').all(op).map(r => Object.assign(r, { name: NAMES[r.stage] }));
 // المرحلة الحالية: الأبعد بين الأحداث والحالة — لا نقلة تظهر واقفة على «طلب» خطأً
 function stageNoOf(o) { let ev = 0; try { const r = D.db.prepare('SELECT MAX(stage) m FROM op_stage_events WHERE op=? AND COALESCE(void,0)=0').get(o.code); ev = r && r.m ? +r.m : 0; } catch (e) {}
   return Math.max(ev, STATUS_STAGE[o.status] || NUM.CREATE); }   // 2026-12-20: مفيش تحويل «مقفلة مالياً» لـ«تم التسليم» — المقفلة = الانتهاء (١٥)
