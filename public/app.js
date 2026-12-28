@@ -6262,7 +6262,7 @@ async function pageDevPlan(main, base) {   // الخطط: خطة تطوير ال
   const pTally = (rs) => { const o = { n: rs.length, done: 0, wip: 0, next: 0, def: 0, cancel: 0, noProof: 0, sum: 0, sumN: 0 };
     for (const r of rs) { const b = P_ST(r.status); o[b] += 1; if (b === 'done' && !(r.proofs > 0)) o.noProof += 1; if (r.pct_eff != null) { o.sum += (+r.pct_eff || 0); o.sumN += 1; } }
     o.live = o.n - o.cancel; o.pctDone = o.live ? Math.round(100 * o.done / o.live) : 0; o.pctAvg = o.sumN ? Math.round(o.sum / o.sumN) : 0; return o; };
-  const pPhName = (p, no) => no === 0 ? 'بدون مرحلة' : (((p.phases || []).find(x => x.no === no) || {}).name || ('المرحلة ' + no));
+  const pPhName = (p, no) => no === 0 ? 'بدون مرحلة' : (((p.phases || []).find(x => x.no === no) || {}).name || trf('المرحلة {no}', { no }));
   const pBar = (p) => h('div', { style: 'display:flex;align-items:center;gap:5px' }, h('div', { style: 'width:44px;height:6px;border-radius:3px;background:#d8e6ea;overflow:hidden;flex:none' }, h('div', { style: 'width:' + p + '%;height:100%;background:#2a9d8f' })), h('b', { style: 'font-size:.95em' }, p + '%'));
   const pRow = (label, t, bold, pad) => h('tr', bold ? { style: 'background:#f2f6f8' } : {},
     h('td', { style: (pad ? 'padding-inline-start:20px;' : '') + 'white-space:normal;min-width:180px' }, bold ? h('b', {}, label) : label),
