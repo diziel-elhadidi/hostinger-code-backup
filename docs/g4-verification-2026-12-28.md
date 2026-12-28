@@ -251,3 +251,12 @@ cd - && for f in test/g4-*.test.js; do node "$f" | tail -1; done
 - **2639:** الملف المرفوض بينزل بنفس أسباب الرفض سطر بسطر؛ الصف الغلط ما بيرميش الملف كله؛ معاينة قبل الحفظ.
 - **تنبيه اتكشف من الحارس:** إشعار «طلب إضافي» في ٢٦٦٥ كان بينده `_notifyTyped` **من غير نوع** — الحارس (`notif-type-portal-sharp`) مسكه، والنوع اتحدد `offers` والفحص بقى ٢٦ نداء / ٢٥ نوع مصنّف.
 - **تعديل تستات قديمة (خريطة كاملة):** `gates-free-text.test.js` كان بيفشل ٣ على الفرع (٢٨/٠ على الأصل): (١) كومنت في `paygate.js` كان بيقتبس النص الحر بالحرف ⇒ الكومنت اتعاد صياغته بلا معنى ضايع؛ (٢) فحص `ST.APPROVED` في paygate ⇒ بديله `SK.resolveStatusKey(r.review).key === 'approved'` (قرار الاعتماد بقى بمفتاح حالة)؛ (٣) عدّاد `STG.OP_CANCELED` في `portal.js` ٧⇒٦ لأن اتنين منهم اتحوّلوا لدوال `gates.js` (`hasNonCancelledTrip` · `orderHasBlockingTrip`). التست بقى ٢٨/٠.
+
+## CLIENT-TRIP-ODOMETER — عدّاد الرحلة في رد العميل
+**الفرع:** `instinct/verify-g4` · التست: `test/client-trip-odometer.test.js` — **١٥ ✓ / ٠** على الفرع · على الأصل `21fcb1c5`: `TR.odometerOf is not a function` (الدالة مش موجودة، والحقل مش موجود).
+
+- الدوال (`odometerOf` · `agreedKmOf`) كانت خلصت على `instinct/client-items-1228-plan5` ومش موجودة على الأصل ولا على فرعي — **اتنقلت بالحرف** من الفرع ده (نفس الكود، صفر تغيير) عشان الحقل يبقى رقم حقيقي مش `null`.
+- الحقل في سطر النقلة (`reqChildren` في `portal.js`): `traveled_km` + `traveled_label` = «مسافة مقطوعة فعلاً (العدّاد) — مش مسافة التسعير».
+- **العدّاد ≠ مسافة التسعير:** مسافة التسعير (`offers.distance_km` / `operations.distance_km`) ما اتغيّرتش في التست بعد وجود نقاط تتبع — مجمّدة على قيمتها.
+- **مفيش فلوس مع العدّاد:** التست بيفشل لو ظهر أي مفتاح `price|total|margin|commission|cost|ins_|supplier|profit|amount|invoice` على سطر النقلة لعميل مش من حقه يشوفها.
+- نقلة بلا نقاط تتبع ⇒ `done_km: 0` و`pct: 0` — مش `null` ولا رقم مخترع.
