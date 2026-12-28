@@ -32,7 +32,10 @@ ok(/existsSync\(require\('path'\)\.join\(__dirname, 'contractplans\.js'\)\) && r
 ok(/if \([^\n]*contractplans'\)\.serve\(p, method, [^\n]*\) return true;/.test(SRC), 'الرد بيرجع true لما الخطة تمسك الطلب (زي transportplans)');
 
 // ---- ٣) الموديول مش موجود حاليًا: البوابة لازم تفضل شغالة ----
-ok(!fs.existsSync(path.join(__dirname, '..', 'contractplans.js')), 'contractplans.js لسه مش في الشجرة — والتركيب مايكسرهاش');
+// ٢٨ ديسمبر ٢٠٢٦: الموديول نزل مع وكيله — الفحص بقى «يتحمّل لو موجود، والتركيب محمي في الحالتين»
+// بدل ما يشترط غيابه (كان بيفشل بعد نزوله، وهو مش عيب في التركيب).
+let _cpLoads = true; try { if (fs.existsSync(path.join(__dirname, '..', 'contractplans.js'))) require('../contractplans'); } catch (e) { _cpLoads = false; }
+ok(_cpLoads, 'contractplans.js يتحمّل لما يكون في الشجرة — والتركيب محمي في الحالتين');
 const body = SRC.slice(iCP - 200, iCP + 200);
 ok(/existsSync/.test(body), 'الحماية موجودة حوالين النداء نفسه');
 
