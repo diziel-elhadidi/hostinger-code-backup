@@ -50,7 +50,10 @@ function ensureTrackNo(opCode) {
 }
 function byTrackNo(no) {
   const t = String(no || '').trim().toUpperCase();
-  if (!/^DZ[A-Z0-9]{10}$/.test(t)) return null;
+  // UJ-TRACK-PUB (٢٨ ديسمبر، قياس برود): ١٨١ عرض عندهم رقم قديم بصيغة 2612-#### و٩ عمليات DZ.
+  // القبول كان على DZ بس، فلينك الـ١٨١ عرض بيرد ٤٠٤ رغم إن الرقم متخزن. بنقبل الصيغتين
+  // من غير أي تحويل أو كتابة على برود — الرقم القديم يفضل زي ما هو.
+  if (!/^DZ[A-Z0-9]{10}$/.test(t) && !/^\d{4}-\d{4}$/.test(t)) return null;
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   try { return D.db.prepare('SELECT o.* FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE UPPER(f.track_no)=? OR UPPER(o.track_no)=?').get(t, t) || null; } catch (e) { return { err: String(e.message) }; }
 }
