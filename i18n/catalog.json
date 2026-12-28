@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 92849,
+   "ui": 92859,
    "enum": 1
   },
   "counts": {
-   "total": 18450,
+   "total": 18457,
    "error": 2082,
-   "ui": 16084,
+   "ui": 16091,
    "enum": 148
   }
  },
@@ -92441,6 +92441,41 @@
   "ui.92848": {
    "ar": "الورقة اللي بتثبت إن العربية ملكك — عقد البيع أو مستند المصدر.",
    "en": "The document proving the vehicle is yours — the sale contract or the source document.",
+   "src": "ui"
+  },
+  "ui.92849": {
+   "ar": "بياتات تحميل",
+   "en": "Loading overnight",
+   "src": "ui"
+  },
+  "ui.92850": {
+   "ar": "بياتات تفريغ",
+   "en": "Unloading overnight",
+   "src": "ui"
+  },
+  "ui.92853": {
+   "ar": "متحمّل بياتات التحميل",
+   "en": "Loading overnight borne by",
+   "src": "ui"
+  },
+  "ui.92854": {
+   "ar": "متحمّل بياتات التفريغ",
+   "en": "Unloading overnight borne by",
+   "src": "ui"
+  },
+  "ui.92855": {
+   "ar": "متحمّل مصاريف التحميل",
+   "en": "Loading fee borne by",
+   "src": "ui"
+  },
+  "ui.92856": {
+   "ar": "متحمّل مصاريف التفريغ",
+   "en": "Unloading fee borne by",
+   "src": "ui"
+  },
+  "ui.92857": {
+   "ar": "الفاضي = ماتحددش: البند مايدخلش سعر العميل لحد ما يتحدد.",
+   "en": "Empty = not decided: the item stays out of the client price until it is set.",
    "src": "ui"
   }
  }
