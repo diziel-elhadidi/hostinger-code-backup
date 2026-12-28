@@ -107,6 +107,23 @@ ok(rMix.moved === true && rMix.refund === 11000, '(١٠) اتحركت (الحا�
 D.db.prepare("UPDATE invoice_payments SET voided_at='2026-12-23' WHERE invoice_no='INV-MIX'").run();
 ok(R.paidOf('OP-MIX') === 8000, '(١٠) دفعة ملغاة مابتتحسبش (٨٬٠٠٠)', R.paidOf('OP-MIX'));
 
+// (١١) «غرامة غير محصّلة» بند مستحق على كشف العميل بنوعه الخاص — صفر قيد في الدفتر (قرار main ٦:١٤م)
+H.ins('offers', { code: 'OF-OP-PEN2', client: 'CL-RF', status: 'منفذ', date: '2026-12-20', is_test: 0 });
+H.ins('operations', { code: 'OP-PEN2', offer: 'OF-OP-PEN2', status: 'في الطريق', cancel_fee: 9000, is_test: 0 });
+H.ins('deposit_receipts', { code: 'DR-PEN2', ledger_code: 'L-PEN2', party: 'CL-RF', received_at: '2026-12-21', amount: 3000, currency: 'جنيه', operation: 'OP-PEN2', status: 'مسدد', is_test: 0 });
+const apP = R.applyRefund('OP-PEN2', { username: 'acc3' }, { approved: true, party_balance: 0 });
+ok(apP.applied === false && apP.penalty_uncollected === 6000, '(١١) استرداد صفر وغرامة غير محصّلة ٦٬٠٠٠', { applied: apP.applied, pen: apP.penalty_uncollected });
+const pen = D.db.prepare("SELECT party_code,amount,status FROM client_penalties WHERE ref='PENALTY-OP-PEN2'").get();
+ok(pen && Math.abs(+pen.amount - 6000) < 0.01 && pen.status === 'غير محصّلة', '(١١) بند الغرامة اتسجل ٦٬٠٠٠ «غير محصّلة»', pen);
+// الكشف: السطر ظاهر والرصيد زايد بالمبلغ — ومفيش قيد في الدفتر
+const C = require('../compute');
+const st = C.statement('CL-RF');
+const penLine = (st.lines || []).find((l) => l.type === 'غرامة غير محصّلة' && String(l.operation) === 'OP-PEN2');
+ok(!!penLine && Math.abs(+penLine.invoice - 6000) < 0.01, '(١١) الكشف فيه سطر «غرامة غير محصّلة» ٦٬٠٠٠', penLine && { inv: penLine.invoice, type: penLine.type });
+let glCount = 0;
+try { glCount = D.db.prepare("SELECT COUNT(*) n FROM gl_entries").get().n; } catch (e) { glCount = 0; }
+ok(glCount === 0, '(١١) مفيش أي قيد في الدفتر بسبب الغرامة', glCount);
+
 console.log('\n' + (fails ? '✗ فشل ' + fails : 'REFUND-UJ-DEP-30: كل الفحوص نجحت'));
-H.done(null, { pass: 23 - fails });
+H.done(null, { pass: 27 - fails });
 process.exit(fails ? 1 : 0);

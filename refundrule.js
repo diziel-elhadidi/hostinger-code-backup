@@ -6,6 +6,26 @@
 //   - cancel_fee >= المدفوع                            ⇒ مفيش استرداد
 //   الدالة **قراءة/حساب بس** — مش موصولة بأي مسار صرف لحد ما محمد يعتمد السياسة.
 const D = require('./db');
+
+// ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٤م): الغرامة اللي مش بتتحصّل تبقى **بند مستحق على كشف العميل بنوعه الخاص**
+// («غرامة غير محصّلة») — **صفر قيد في الدفتر** لحد ما الكاش يدخل، و**صفر فاتورة بغرامة**.
+// لما تتحصّل، إيصال دفع عادي هو اللي بيعمل القيد. الجدول ده سجل البند بس.
+function ensurePenalties() {
+  D.db.exec(`CREATE TABLE IF NOT EXISTS client_penalties(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    party_code TEXT NOT NULL,
+    operation TEXT,
+    amount REAL NOT NULL DEFAULT 0,
+    currency TEXT NOT NULL DEFAULT 'جنيه',
+    reason TEXT,
+    status TEXT NOT NULL DEFAULT 'غير محصّلة',
+    ref TEXT UNIQUE,
+    at TEXT,
+    created_by TEXT,
+    is_test INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE INDEX IF NOT EXISTS client_penalties_party ON client_penalties(party_code, status);`);
+}
 const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
 // ٢٨ ديسمبر ٢٠٢٦: تصحيح عمودين — `deposit_receipts` عموده **operation** مش op_code،
 // و`invoice_payments` مالوش op_code خالص (مربوط بالفاتورة). قبل التصحيح الاستعلام كان بيرمي،
@@ -96,7 +116,20 @@ function applyRefund(opCode, u, opts) {
   const party = String(_of.client || row.client || '').trim();
   if (!party) { const e = new Error('النقلة مش مربوطة بعميل (عرض مفقود)'); e.code = 'REFUND_NO_PARTY'; throw e; }
   const r = ruleOf(row);
-  if (!(r.refund > 0)) return Object.assign({}, r, { applied: false, reason: r.penalty_uncollected > 0 ? 'غرامة غير محصّلة' : 'مفيش مبلغ يسترد' });
+  // بند «غرامة غير محصّلة» على كشف العميل — بيتكتب هنا حتى لو الاسترداد صفر (قرار main ٦:١٤م)
+  let penalty_ref = null;
+  if (r.penalty_uncollected > 0) {
+    ensurePenalties();
+    penalty_ref = 'PENALTY-' + row.code;
+    const _of2 = (() => { try { return D.getRow('offers', String(row.offer || '')) || {}; } catch (e) { return {}; } })();
+    const _party = String(_of2.client || row.client || '').trim();
+    if (_party && !D.db.prepare('SELECT 1 FROM client_penalties WHERE ref=?').get(penalty_ref)) {
+      D.db.prepare('INSERT INTO client_penalties(party_code,operation,amount,currency,reason,status,ref,at,created_by,is_test) VALUES(?,?,?,?,?,?,?,?,?,?)')
+        .run(_party, row.code, r.penalty_uncollected, String(row.c_cur || 'جنيه'), 'غرامة إلغاء غير محصّلة — النقلة ' + row.code, 'غير محصّلة', penalty_ref, D.now(), who, 0);
+      try { D.audit(who, 'penalty_uncollected', 'operations', row.code, { amount: r.penalty_uncollected, ref: penalty_ref }); } catch (e) { }
+    }
+  }
+  if (!(r.refund > 0)) return Object.assign({}, r, { applied: false, penalty_ref, reason: r.penalty_uncollected > 0 ? 'غرامة غير محصّلة' : 'مفيش مبلغ يسترد' });
   // رصيد العميل من نفس مصدر النظام (compute) — لو مالوش مستحقات ⇒ نقدي، لو عليه ⇒ رصيد
   let balance = (o.party_balance != null) ? r2(o.party_balance) : null;   // override للاختبار/النداء من مسار عنده الرصيد
   if (balance == null) try { const C = require('./compute'); const A = C.computeAll(); const p = (A && A.R && A.R.parties || []).find((x) => String(x.code).toUpperCase() === String(party || '').toUpperCase()); if (p) balance = r2(p.balance); } catch (e) { balance = null; }
@@ -114,6 +147,6 @@ function applyRefund(opCode, u, opts) {
     const er = new Error('تعذر تسجيل الاسترداد: ' + (e && e.message)); er.code = 'REFUND_WRITE_FAILED'; throw er;
   }
   try { D.audit(who, 'refund_applied', 'operations', row.code, { refund: r.refund, fee_kept: r.fee_kept, penalty_uncollected: r.penalty_uncollected, state, moved_why: r.moved_why }); } catch (e) { }
-  return Object.assign({}, r, { applied: true, ref, refund_state: state, party_balance: balance, cash });
+  return Object.assign({}, r, { applied: true, ref, refund_state: state, party_balance: balance, cash, penalty_ref });
 }
-module.exports = { ruleOf, paidOf, movedOf, applyRefund };
+module.exports = { ruleOf, paidOf, movedOf, applyRefund, ensurePenalties };
