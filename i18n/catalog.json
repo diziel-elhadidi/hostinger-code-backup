@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 94693,
+   "ui": 94814,
    "enum": 1
   },
   "counts": {
-   "total": 20378,
+   "total": 20498,
    "error": 2185,
-   "ui": 17909,
+   "ui": 18029,
    "enum": 148
   }
  },
@@ -102081,6 +102081,606 @@
   "ui.94692": {
    "ar": "رد بسعر ${s.replied}",
    "en": "A reply with a price ${s.replied}",
+   "src": "ui"
+  },
+  "ui.94694": {
+   "ar": "رسائل الوكلاء",
+   "en": "Agent messages",
+   "src": "ui"
+  },
+  "ui.94695": {
+   "ar": "رسائل الوكلاء — ديزل",
+   "en": "Agent messages — Diziel",
+   "src": "ui"
+  },
+  "ui.94696": {
+   "ar": "رسالة من ديزل",
+   "en": "A message from Diziel",
+   "src": "ui"
+  },
+  "ui.94697": {
+   "ar": "رسم الأوزان فوق الحد (${over} طن × ${policy.over_limit_egp})",
+   "en": "Over-limit weight charge (${over} tons × ${policy.over_limit_egp})",
+   "src": "ui"
+  },
+  "ui.94698": {
+   "ar": "رسوم الإلغاء المتوقعة",
+   "en": "The expected cancellation fees",
+   "src": "ui"
+  },
+  "ui.94699": {
+   "ar": "رصيد الإجازات السنوية ${b.left} يوم بس، والطلب ${days} يوم",
+   "en": "The annual leave balance is only ${b.left} days, and the request is ${days} days",
+   "src": "ui"
+  },
+  "ui.94700": {
+   "ar": "رصيد الموظف ${b.left} يوم بس",
+   "en": "The employee's balance is only ${b.left} days",
+   "src": "ui"
+  },
+  "ui.94701": {
+   "ar": "رصيد دائن للعميل عند الدفع الزيادة",
+   "en": "A credit balance for the client when they overpay",
+   "src": "ui"
+  },
+  "ui.94702": {
+   "ar": "رصيد محسوب من الحركات · صرف مربوط بالعربية والنقلة · حد إعادة الطلب من بيانات الصنف",
+   "en": "The balance is calculated from the movements · an issue is tied to the vehicle and the trip · the reorder level comes from the item's data",
+   "src": "ui"
+  },
+  "ui.94703": {
+   "ar": "رفض الرحلة الخارجية",
+   "en": "Rejecting the international trip",
+   "src": "ui"
+  },
+  "ui.94704": {
+   "ar": "رفضت السيارة دي${s.client_ok_note ? ' (' + s.client_ok_note + ')' : ''}. هنرشح لك سيارة تانية، ولو غيّرت رأيك تقدر توافق.",
+   "en": "You rejected this vehicle${s.client_ok_note ? ' (' + s.client_ok_note + ')' : ''}. We will propose another vehicle for you, and if you change your mind you can approve.",
+   "src": "ui"
+  },
+  "ui.94705": {
+   "ar": "رفع ${s.docs_uploaded} من ${s.docs_total} مستند",
+   "en": "Uploaded ${s.docs_uploaded} of ${s.docs_total} documents",
+   "src": "ui"
+  },
+  "ui.94706": {
+   "ar": "رفع في المستندات",
+   "en": "Upload in the documents",
+   "src": "ui"
+  },
+  "ui.94707": {
+   "ar": "رقم الاقتراح مطلوب",
+   "en": "The proposal number is required",
+   "src": "ui"
+  },
+  "ui.94708": {
+   "ar": "رقم التتبع غير صالح أو متوقف",
+   "en": "The tracking number is invalid or stopped",
+   "src": "ui"
+  },
+  "ui.94709": {
+   "ar": "رقم الحاوية (container_no) يجب أن يكون 4 إلى 20 حرفًا/رقمًا إنجليزيًا مثل MSKU1234567. اكتبه وأرسل مرة أخرى.",
+   "en": "The container number (container_no) must be 4 to 20 English letters/numbers, like MSKU1234567. Type it and send again.",
+   "src": "ui"
+  },
+  "ui.94710": {
+   "ar": "رقم الحاوية ونوعها ووزنها",
+   "en": "The container number, its type and its weight",
+   "src": "ui"
+  },
+  "ui.94711": {
+   "ar": "رقم الحساب / IBAN",
+   "en": "Account number / IBAN",
+   "src": "ui"
+  },
+  "ui.94712": {
+   "ar": "رقم الحساب غير صحيح",
+   "en": "The account number is not correct",
+   "src": "ui"
+  },
+  "ui.94713": {
+   "ar": "رقم الحساب مطلوب",
+   "en": "The account number is required",
+   "src": "ui"
+  },
+  "ui.94714": {
+   "ar": "رقم العقد مطلوب",
+   "en": "The contract number is required",
+   "src": "ui"
+  },
+  "ui.94715": {
+   "ar": "رقم المحفظة أو عنوان إنستاباي",
+   "en": "The wallet number or the InstaPay address",
+   "src": "ui"
+  },
+  "ui.94716": {
+   "ar": "رقم المستند في مستودع المستندات — البوابة بتقراه وقت بدء النقلة.",
+   "en": "The document number in the documents store — the gate reads it when the trip starts.",
+   "src": "ui"
+  },
+  "ui.94717": {
+   "ar": "رقم المستند في مستودع المستندات — شرط لما السحب يبقى «مصروف».",
+   "en": "The document number in the documents store — a condition when the withdrawal is «issued».",
+   "src": "ui"
+  },
+  "ui.94718": {
+   "ar": "رقم المناقصة عند الجهة",
+   "en": "The tender number at the authority",
+   "src": "ui"
+  },
+  "ui.94719": {
+   "ar": "رقم النقلة مطلوب",
+   "en": "The trip number is required",
+   "src": "ui"
+  },
+  "ui.94720": {
+   "ar": "رقم الوثيقة الجديدة",
+   "en": "The new document number",
+   "src": "ui"
+  },
+  "ui.94721": {
+   "ar": "رقم طلب التسجيل",
+   "en": "The signup request number",
+   "src": "ui"
+  },
+  "ui.94722": {
+   "ar": "رقم قضية، رقم بلاغ، إيميل، لينك…",
+   "en": "A case number, a report number, an email, a link…",
+   "src": "ui"
+  },
+  "ui.94723": {
+   "ar": "رقم مرحلة الرحلة اللي العميل بلّغ عليها — بيتسجل من بلاغ العميل.",
+   "en": "The number of the trip stage the client reported on — recorded from the client's report.",
+   "src": "ui"
+  },
+  "ui.94724": {
+   "ar": "رقم وثيقة تأمين الناقل مسجَّل على الشاحنة",
+   "en": "The carrier's insurance policy number recorded on the vehicle",
+   "src": "ui"
+  },
+  "ui.94725": {
+   "ar": "رقم/مرجع الاتفاقية المرفوعة في مستندات الشركة — شرط لأي شريك نشط.",
+   "en": "The agreement number/reference uploaded in the company documents — a condition for any active partner.",
+   "src": "ui"
+  },
+  "ui.94726": {
+   "ar": "رمل وزلط ومواد بناء",
+   "en": "Sand, gravel and building materials",
+   "src": "ui"
+  },
+  "ui.94727": {
+   "ar": "زي الفرش بس ٧٥٠ ج لكل بلوك ٦ ساعات — ٦ ساعات مجانية بس (قرار محمد ٢١ ديسمبر)",
+   "en": "The same as the bedding but 750 EGP per 6-hour block — only 6 hours free (Mohamed's decision, 21 December)",
+   "src": "ui"
+  },
+  "ui.94728": {
+   "ar": "زيادة الوزن (${r2(extra)} طن فوق الأساسي)",
+   "en": "The weight increase (${r2(extra)} tons above the base)",
+   "src": "ui"
+  },
+  "ui.94729": {
+   "ar": "زيادة الوقود ${+((ff - 1) * 100).toFixed(2)}%",
+   "en": "The fuel increase ${+((ff - 1) * 100).toFixed(2)}%",
+   "src": "ui"
+  },
+  "ui.94730": {
+   "ar": "زيادة شريحة الوزن ${i + 1}",
+   "en": "The weight band increase ${i + 1}",
+   "src": "ui"
+  },
+  "ui.94731": {
+   "ar": "زيادة عن المتبقي",
+   "en": "An increase over the remaining",
+   "src": "ui"
+  },
+  "ui.94732": {
+   "ar": "زيادة فوق الحد المسموح (${over} طن)",
+   "en": "An increase over the allowed limit (${over} tons)",
+   "src": "ui"
+  },
+  "ui.94733": {
+   "ar": "سؤال ${i + 1} من ${steps.length}",
+   "en": "Question ${i + 1} of ${steps.length}",
+   "src": "ui"
+  },
+  "ui.94734": {
+   "ar": "سؤالك بالصوت",
+   "en": "Your question by voice",
+   "src": "ui"
+  },
+  "ui.94735": {
+   "ar": "سائق تابع لمورد أو مالك عربية. بياناته ومستندات الشاحنة بتراجع قبل الإسناد.",
+   "en": "A driver belonging to a supplier or a vehicle owner. Their details and the vehicle's documents are reviewed before assignment.",
+   "src": "ui"
+  },
+  "ui.94736": {
+   "ar": "سائق سحب طلب الربط",
+   "en": "The driver withdrew the linking request",
+   "src": "ui"
+  },
+  "ui.94737": {
+   "ar": "ساعة آخر ميعاد",
+   "en": "hours, the last appointment",
+   "src": "ui"
+  },
+  "ui.94738": {
+   "ar": "ساعة عن مهلة",
+   "en": "hours past the deadline",
+   "src": "ui"
+  },
+  "ui.94739": {
+   "ar": "سبب الإبلاغ:\\n",
+   "en": "The reason for the report:\\n",
+   "src": "ui"
+  },
+  "ui.94740": {
+   "ar": "سبب الإلغاء (إجباري)",
+   "en": "The cancellation reason (mandatory)",
+   "src": "ui"
+  },
+  "ui.94741": {
+   "ar": "سبب الاستثناء لازم يتكتب بالحرف (١٠ أحرف على الأقل)",
+   "en": "The exception reason must be written out (at least 10 characters)",
+   "src": "ui"
+  },
+  "ui.94742": {
+   "ar": "سبب التحويل لازم يتكتب بالحرف (١٠ أحرف على الأقل)",
+   "en": "The transfer reason must be written out (at least 10 characters)",
+   "src": "ui"
+  },
+  "ui.94743": {
+   "ar": "سبب التعديل مطلوب (٥ حروف على الأقل)",
+   "en": "The change reason is required (at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.94744": {
+   "ar": "سبب الخسارة *",
+   "en": "The loss reason *",
+   "src": "ui"
+  },
+  "ui.94745": {
+   "ar": "سبب الخسارة غير واضح",
+   "en": "The loss reason is not clear",
+   "src": "ui"
+  },
+  "ui.94746": {
+   "ar": "سبب الخسارة مطلوب — عشان نتعلم من اللي جاي",
+   "en": "The loss reason is required — so we learn from what comes next",
+   "src": "ui"
+  },
+  "ui.94747": {
+   "ar": "سبب الرفض (لو هترفض)",
+   "en": "The rejection reason (if you will reject)",
+   "src": "ui"
+  },
+  "ui.94748": {
+   "ar": "سبب الرفض مطلوب (سيصل للعميل)",
+   "en": "The rejection reason is required (it reaches the client)",
+   "src": "ui"
+  },
+  "ui.94749": {
+   "ar": "سبب القبول تحت التكلفة (إجباري، ٥ حروف على الأقل)",
+   "en": "The reason for accepting below cost (mandatory, at least 5 characters)",
+   "src": "ui"
+  },
+  "ui.94750": {
+   "ar": "سجل أسعار الخط (${hs.same.length + hs.other.length})",
+   "en": "The route price log (${hs.same.length + hs.other.length})",
+   "src": "ui"
+  },
+  "ui.94751": {
+   "ar": "سجل أعطال عربياتك. ديزل ما بتشوفوش.",
+   "en": "A breakdown log for your vehicles. Diziel does not see it.",
+   "src": "ui"
+  },
+  "ui.94752": {
+   "ar": "سجل الأعطال — ديزل",
+   "en": "The breakdown log — Diziel",
+   "src": "ui"
+  },
+  "ui.94753": {
+   "ar": "سجل البنود — ديزل",
+   "en": "The items log — Diziel",
+   "src": "ui"
+  },
+  "ui.94754": {
+   "ar": "سجل التجديدات",
+   "en": "The renewals log",
+   "src": "ui"
+  },
+  "ui.94755": {
+   "ar": "سجّل التفويض",
+   "en": "Record the authorisation",
+   "src": "ui"
+  },
+  "ui.94756": {
+   "ar": "سجل التواصل والأفعال",
+   "en": "The communication and actions log",
+   "src": "ui"
+  },
+  "ui.94757": {
+   "ar": "سجل التوقيع: الاسم · الوقت · IP · بصمة النسخة · إصدار العقد. البصمة هي SHA-256 لنسخة العقد لحظة التوقيع.",
+   "en": "The signature record: name · time · IP · copy fingerprint · contract version. The fingerprint is the SHA-256 of the contract copy at the moment of signing.",
+   "src": "ui"
+  },
+  "ui.94758": {
+   "ar": "سجّل الشاحنة والمقطورة والمستندات",
+   "en": "Record the vehicle, the trailer and the documents",
+   "src": "ui"
+  },
+  "ui.94759": {
+   "ar": "سجّل العطلة بالساعات أو بالأيام، وليس الاثنين معًا",
+   "en": "Record the holiday in hours or in days, not both",
+   "src": "ui"
+  },
+  "ui.94760": {
+   "ar": "سجل القبول (آخر 500)",
+   "en": "The acceptance log (last 500)",
+   "src": "ui"
+  },
+  "ui.94761": {
+   "ar": "سجل القرارات — ديزل",
+   "en": "The decisions log — Diziel",
+   "src": "ui"
+  },
+  "ui.94762": {
+   "ar": "سجل القرارات فاضي",
+   "en": "The decisions log is empty",
+   "src": "ui"
+  },
+  "ui.94763": {
+   "ar": "سجل المناقصة",
+   "en": "The tender log",
+   "src": "ui"
+  },
+  "ui.94764": {
+   "ar": "سجل تدقيق لكل حركة",
+   "en": "An audit log for every movement",
+   "src": "ui"
+  },
+  "ui.94765": {
+   "ar": "سجّل دخول الأول، وبعدها فعّل البصمة من إعدادات حسابك.",
+   "en": "Sign in first, then enable the fingerprint from your account settings.",
+   "src": "ui"
+  },
+  "ui.94766": {
+   "ar": "سجّل سعر العميل (النولون) على النقلة ${o.code} قبل اعتماد الفاتورة",
+   "en": "Record the client price (freight) on trip ${o.code} before approving the invoice",
+   "src": "ui"
+  },
+  "ui.94767": {
+   "ar": "سجّل سعر المورد (النولون) على النقلة ${o.code} قبل اعتماد الفاتورة",
+   "en": "Record the supplier price (freight) on trip ${o.code} before approving the invoice",
+   "src": "ui"
+  },
+  "ui.94768": {
+   "ar": "سجل عهدة ساري على النقلة",
+   "en": "A valid custody is recorded on the trip",
+   "src": "ui"
+  },
+  "ui.94769": {
+   "ar": "سجّل مرجع الموافقة (رقم المحضر أو مستند التوقيعات) — موافقة من غير مستند مش موافقة.",
+   "en": "Record the approval reference (the minutes number or the signatures document) — an approval with no document is not an approval.",
+   "src": "ui"
+  },
+  "ui.94770": {
+   "ar": "سجل واحد بالكود (مثلاً OP-0012 أو TR-001) بكل حقوله المسموح لك بيها.",
+   "en": "One record by code (for example OP-0012 or TR-001) with all the fields you are allowed to see.",
+   "src": "ui"
+  },
+  "ui.94771": {
+   "ar": "سجّل وطلّع الرقم",
+   "en": "Record it and issue the number",
+   "src": "ui"
+  },
+  "ui.94772": {
+   "ar": "سحب منحة «${sc.label}» من ${a.name}؟",
+   "en": "Withdraw the grant «${sc.label}» from ${a.name}?",
+   "src": "ui"
+  },
+  "ui.94773": {
+   "ar": "سداد الضريبة للمصلحة (${d.payments.length})",
+   "en": "The tax payment to the authority (${d.payments.length})",
+   "src": "ui"
+  },
+  "ui.94774": {
+   "ar": "سداد مستحقات موردين",
+   "en": "Paying supplier dues",
+   "src": "ui"
+  },
+  "ui.94775": {
+   "ar": "سطر «قيد المراجعة»",
+   "en": "The «under review» line",
+   "src": "ui"
+  },
+  "ui.94776": {
+   "ar": "سطر القسط غير موجود",
+   "en": "The instalment line does not exist",
+   "src": "ui"
+  },
+  "ui.94777": {
+   "ar": "سعر استرشادي لنقلة ${c.base_tons} طن",
+   "en": "An indicative price for a ${c.base_tons}-ton trip",
+   "src": "ui"
+  },
+  "ui.94778": {
+   "ar": "سعر الباطن للعميل المسجّل بس — غير المسجّل بياخد سعر المباشر",
+   "en": "The back-office price is for registered clients only — unregistered ones get the direct price",
+   "src": "ui"
+  },
+  "ui.94779": {
+   "ar": "سعر الشاحنة (${curOf(f.currency)})",
+   "en": "The vehicle price (${curOf(f.currency)})",
+   "src": "ui"
+  },
+  "ui.94780": {
+   "ar": "سعر الشريحة ${i + 1}",
+   "en": "The price of band ${i + 1}",
+   "src": "ui"
+  },
+  "ui.94781": {
+   "ar": "سعر الطن أو الوحدة بيتضرب في الكمية المتفق عليها",
+   "en": "The price per ton or per unit is multiplied by the agreed quantity",
+   "src": "ui"
+  },
+  "ui.94782": {
+   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال ${d.cancel_minutes} دقيقة بس، والرحلة الجديدة بتاخد الأسعار من العرض المقبول.",
+   "en": "The client price = the supplier price for the vehicle + Diziel's commission (the offer per ton × the request's load). After acceptance the supplier can withdraw within ${d.cancel_minutes} minutes only, and the new trip takes its prices from the accepted offer.",
+   "src": "ui"
+  },
+  "ui.94783": {
+   "ar": "سعر الكيلومتر",
+   "en": "The price per kilometre",
+   "src": "ui"
+  },
+  "ui.94784": {
+   "ar": "سعر المتر المكعب",
+   "en": "The price per cubic metre",
+   "src": "ui"
+  },
+  "ui.94785": {
+   "ar": "سعر خاص لكل عميل",
+   "en": "A special price per client",
+   "src": "ui"
+  },
+  "ui.94786": {
+   "ar": "سعر مسند: التشغيل كتب السعر المسند للمورد والنقلة تبدأ فورًا (الافتراضي). بانتظار موافقة المورد على السعر: النقلة واقفة لحد ما المورد يوافق على السعر.",
+   "en": "A priced assignment: operations wrote the assigned price to the supplier and the trip starts immediately (the default). Awaiting the supplier's approval of the price: the trip is on hold until the supplier approves the price.",
+   "src": "ui"
+  },
+  "ui.94787": {
+   "ar": "سعّر واطلب عروض",
+   "en": "Price it and request quotes",
+   "src": "ui"
+  },
+  "ui.94788": {
+   "ar": "سعرنا للنقلة (للعميل)",
+   "en": "Our price for the trip (for the client)",
+   "src": "ui"
+  },
+  "ui.94789": {
+   "ar": "سقف الإجازة العارضة ${_cap} أيام في السنة، اتأخد ${_used} والمطلوب ${days}.",
+   "en": "The casual leave cap is ${_cap} days a year, ${_used} are used and the request is ${days}.",
+   "src": "ui"
+  },
+  "ui.94790": {
+   "ar": "سقف النثريات اليومي ${c.cap} ج. اتسجل النهارده ${spent} ج، وده المبلغ هيوصل ${total} ج — فوق السقف محتاج موافقة مسبقة من مدير الحسابات، وأي حال لازم المحاسب يعتمده.",
+   "en": "The daily petty-cash cap is ${c.cap} EGP. ${spent} EGP was recorded today, and this amount will take it to ${total} EGP — above the cap needs prior approval from the accounts manager, and in any case the accountant must approve it.",
+   "src": "ui"
+  },
+  "ui.94791": {
+   "ar": "سليمة: ${names.size} جدول، فحص السلامة تمام",
+   "en": "Healthy: ${names.size} tables, the integrity check passed",
+   "src": "ui"
+  },
+  "ui.94792": {
+   "ar": "سماح فوق الحد القانوني — بغرامة",
+   "en": "An allowance above the legal limit — with a fine",
+   "src": "ui"
+  },
+  "ui.94793": {
+   "ar": "سماح مجاني حتى ٥٪ فوق الحد — دون غرامة",
+   "en": "A free allowance up to 5% over the limit — with no fine",
+   "src": "ui"
+  },
+  "ui.94794": {
+   "ar": "سنة الصنع: لازم تكون بين 1970 و ${maxYr}",
+   "en": "The year of manufacture: it must be between 1970 and ${maxYr}",
+   "src": "ui"
+  },
+  "ui.94795": {
+   "ar": "سند العهدة غير موجود",
+   "en": "The custody note does not exist",
+   "src": "ui"
+  },
+  "ui.94796": {
+   "ar": "سنراجع البلاغ ونرد عليك خلال ٢٤ ساعة على الرقم الذي كتبته.",
+   "en": "We will review the report and reply to you within 24 hours on the number you wrote.",
+   "src": "ui"
+  },
+  "ui.94797": {
+   "ar": "سواق تابع للناقل",
+   "en": "A driver belonging to the carrier",
+   "src": "ui"
+  },
+  "ui.94798": {
+   "ar": "سوق شحنات داخلي",
+   "en": "An internal shipment marketplace",
+   "src": "ui"
+  },
+  "ui.94799": {
+   "ar": "سولار رجوع فاضي",
+   "en": "Diesel for the empty return",
+   "src": "ui"
+  },
+  "ui.94800": {
+   "ar": "سياسة السعر — ديزل",
+   "en": "The pricing policy — Diziel",
+   "src": "ui"
+  },
+  "ui.94801": {
+   "ar": "سياسة تعارض المصالح والإفصاح",
+   "en": "The conflict of interest and disclosure policy",
+   "src": "ui"
+  },
+  "ui.94802": {
+   "ar": "سيبها فاضية: النوع بيتاخد من سجل الشاحنة. التعديل اليدوي محتاج سبب.",
+   "en": "Leave it empty: the type is taken from the vehicle record. A manual change needs a reason.",
+   "src": "ui"
+  },
+  "ui.94803": {
+   "ar": "سيتم استيراد ${rep.created} صف صالح.",
+   "en": "${rep.created} valid rows will be imported.",
+   "src": "ui"
+  },
+  "ui.94804": {
+   "ar": "شاحنات متاحة ${s.trucks_free} من ${s.trucks}",
+   "en": "Available vehicles ${s.trucks_free} of ${s.trucks}",
+   "src": "ui"
+  },
+  "ui.94805": {
+   "ar": "شاحنات: ${x.trucks}",
+   "en": "Vehicles: ${x.trucks}",
+   "src": "ui"
+  },
+  "ui.94806": {
+   "ar": "شاحنة نقل ثقيل محمّلة بالمواسير",
+   "en": "A heavy-transport vehicle loaded with pipes",
+   "src": "ui"
+  },
+  "ui.94807": {
+   "ar": "شاشة المحادثة والقرارات على تيست — الشريط بالـ١٢ قسم، والظهور من can()",
+   "en": "The conversation and decisions screen is on test — the bar with the 12 sections, shown from can()",
+   "src": "ui"
+  },
+  "ui.94808": {
+   "ar": "شاشة المدير — ديزل",
+   "en": "The manager screen — Diziel",
+   "src": "ui"
+  },
+  "ui.94809": {
+   "ar": "شامل ٤ رحلات عاملة والعملية التي تحت المراجعة.",
+   "en": "Includes 4 working trips and the trip under review.",
+   "src": "ui"
+  },
+  "ui.94810": {
+   "ar": "شامل الضريبة — رقم واحد لكل الطرق والمحافظات",
+   "en": "Tax included — one number for all routes and governorates",
+   "src": "ui"
+  },
+  "ui.94811": {
+   "ar": "شحن ونقل بري للبضائع من مصر ${c.to} مع ${brandT()}: ${c.gates.join(' و')}، مدن التسليم، المستندات المطلوبة، وشوف السعر واحجز أونلاين.",
+   "en": "Road freight and transport for goods from Egypt ${c.to} with ${brandT()}: ${c.gates.join(' and ')}, the delivery cities, the required documents, and see the price and book online.",
+   "src": "ui"
+  },
+  "ui.94812": {
+   "ar": "شخصية مولّدة بالذكاء الاصطناعي - صورة تعبيرية. الصور والأسماء مولّدة، ومش لأشخاص حقيقيين.",
+   "en": "An AI-generated persona - a representative image. The images and names are generated, and are not for real people.",
+   "src": "ui"
+  },
+  "ui.94813": {
+   "ar": "شروط استحقاق المورد",
+   "en": "The supplier's eligibility terms",
    "src": "ui"
   }
  }
