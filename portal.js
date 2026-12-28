@@ -1807,7 +1807,10 @@ async function route(ctx) {
       const xg = context(u); if (!xg) throw noParty();
       if (xg.kind !== 'client') throw forbid('إيصالات التحويل من حساب العميل فقط');
       const PR = require('./paymentreceipts');
-      const rows = (PR.list({ client: xg.p.code }).rows || []).filter((r) => /^portal:/i.test(String(r.created_by || '')));
+      // ٢٨ ديسمبر ٢٠٢٦: العميل لازم يشوف مطالباته هو — في بيئة التيست الصف بيتسجل بعلامة تيست،
+      //   والقراءة المفلترة كانت بترجّع له قايمة فاضية بعد ما رفع الإيصال. القراءة هنا بتشمل صفوف التيست.
+      const _mineList = () => (PR.list({ client: xg.p.code }).rows || []);
+      const rows = (D.withTest ? D.withTest(_mineList) : _mineList()).filter((r) => /^portal:/i.test(String(r.created_by || '')));
       return send(res, 200, { receipts: rows }), true;
     }
       // ===== UJ-CLAIM-01 / UJ-TRUCK-01 (2026-12-22): مسارات بوابة العميل للمطالبات وجواز الشاحنة =====
@@ -1942,22 +1945,19 @@ async function route(ctx) {
         // CHEQUE-BANK (٢٨ ديسمبر ٢٠٢٦ — قرار main): الشيك بيتسجل ببنكه — الخانة إجبارية على الفورم وبيتحقق منها هنا كمان.
         const bank = String(b.bank == null ? '' : b.bank).trim();
         if (method === 'cheque' && bank.length < 2) throw bad('اسم البنك إجباري للشيك');
-        // ⚠ WORKAROUND مؤقت (٢٨ ديسمبر ٢٠٢٦): paymentreceipts.create() بترجّع null في مسار الطلب —
-        //   الصف بيختفي فورًا بعد الـINSERT (COUNT(*) = ٠) رغم إن nextNo() بترجّع رقم.
-        //   اتأكد إن ده مش تداخل معاملات: D.tx اتصلحت بـSAVEPOINT (b515f9bc + الإصلاح) والتيستات
-        //   بتاعة النداء المتداخل خضراء، والمسار شغّال بـPR.create في test/uj-pay-05-1 و cheque-no-required
-        //   لكن بيفشل في test/ui-144-transfer-receipt. السبب لسه مش مثبت ⇒ مفيش شيل قبل الإثبات.
-        //   الكتابة هنا مباشرة بنفس أعمدة create(): مطالبة pending بس، مفيش أي مسار مالي جديد.
+        // PR-CREATE-ONLY (٢٨ ديسمبر ٢٠٢٦ — قرار main): الـworkaround اللي كان بيكتب الصف مباشرة بـis_test=0
+        //   ثابت اتشال. مصدر السطر الوحيد = paymentreceipts.create() ⇒ نفس الترقيم والأعمدة وسطر التدقيق،
+        //   والصف بيتسجل بعلامة التيست الصح بدل ما يتكتب كصف «حقيقي» جوه بيئة تيست.
         const received = receivedAt || D.now().slice(0, 10);
-        const no = PR.nextNo(received);
-        D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,is_test,cheque_no,bank,cheque_date)
-          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, party.code, party.name || party.code, amount, method, reference, received, 'pending',
-          'portal:' + u.username, D.now(), String(b.note || '').trim().slice(0, 500) || null, String(aid), 0,
-          method === 'cheque' ? chequeNo : null, method === 'cheque' ? bank : null, method === 'cheque' ? received : null);
-        const v = PR.view(no);
-        if (!v) throw bad('تعذر تسجيل المطالبة — جرّب تاني');
-        D.audit(u.username, 'client_transfer_receipt', 'payment_receipts', no, { amount, method, reference, cheque_no: method === 'cheque' ? chequeNo : null, attachment_id: aid });
-        return send(res, 200, { ok: true, receipt: v }), true;
+        // منع رفع نفس الإيصال مرتين: نفس العميل + نفس الطريقة + نفس المرجع + نفس المبلغ ولسه pending
+        const dup = D.withTest ? D.withTest(() => D.db.prepare("SELECT receipt_no FROM payment_receipts WHERE client_id=? AND method=? AND ifnull(reference,'')=? AND amount=? AND status='pending'").get(party.code, method, reference, amount)) : null;
+        if (dup) throw bad('الإيصال ده مسجل عندنا بالفعل برقم ' + dup.receipt_no + ' — مستني مراجعة المالية، مش محتاج ترفعه تاني');
+        const rec = PR.create({ client_id: party.code, amount, method, reference, received_at: received, status: 'pending',
+          note: String(b.note || '').trim().slice(0, 500), attachment_doc_id: aid,
+          cheque_no: method === 'cheque' ? chequeNo : null, bank: method === 'cheque' ? bank : null }, { username: 'portal:' + u.username });
+        const no = rec && rec.receipt_no;
+        if (!no) throw bad('تعذر تسجيل المطالبة — جرّب تاني');
+        return send(res, 200, { ok: true, receipt: rec }), true;
       }
       if (p[1] === 'entry-permits' && p[2] && p[3] === 'cancel' && kind === 'client') {
         const EP = require('./entrypermits');
