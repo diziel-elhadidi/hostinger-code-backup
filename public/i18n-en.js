@@ -18731,5 +18731,16 @@ window.I18N_EN={
   "action لازم تكون open/cancel/extend/cover.":"action must be open, cancel, extend or cover.",
   "صورة الميزان — {}":"Scale photo — {}",
   "أضف وزن":"Add weight",
-  "مرفوع: {} صورة":"Uploaded: {} photo(s)"
+  "مرفوع: {} صورة":"Uploaded: {} photo(s)",
+  "صورة الميزان — {v}":"Scale photo — {v}",
+  "أضف {v}":"Add {v}",
+  "مرفوع: {n} صورة — الإيصال مُسجّل.":"Uploaded: {n} photo(s) — the receipt is recorded.",
+  "صور التحميل: {n} — إثبات التحميل متسجل.":"Loading photos: {n} — loading proof is recorded.",
+  "وقت الوصول لنقطة التحميل: {v}":"Arrival time at the loading point: {v}",
+  "تقبل الرحلة {code}؟":"Do you accept trip {code}?",
+  "مصروف طريق — الرحلة {code}":"Road expense — trip {code}",
+  "المالك: {v}":"Owner: {v}",
+  "توقف السواق {who}؟ هيتسجل باسمك.":"Stop driver {who}? It will be recorded in your name.",
+  "اتشغل {name}":"{name} started",
+  "اتوقف {name}":"{name} stopped"
 };
