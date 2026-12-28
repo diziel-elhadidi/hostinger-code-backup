@@ -797,6 +797,23 @@ function shipment(c, o, kind, perms) {
     if (_agreed) { const t2 = o.truck ? c.maps.trk.get(String(o.truck)) : null; s.plate = (t2 && t2.head_plate) || null; }
   }
   if (canMap(kind, perms) && ACTIVE.includes(o.status)) { const lv = TR.live(o.code, true); if (lv) s.live = lv; }   // موقع الشاحنة والرحلة جارية فقط
+  // CLIENT-SHIPMENT-EXTRAS (٢٨ ديسمبر ٢٠٢٦ — طلب main لتطبيق العميل): القيم كلها من السيرفر، والتطبيق بيعرضها زي ما هي.
+  // ١) سرعة فورية بالكم/س جنب الموقع وعمر التحديث. العمود track_points.speed مخزّن **بالمتر/ثانية** (زي ما الجهاز بيبعت)،
+  //    فالتحويل هنا في السيرفر مرة واحدة — مفيش حساب سرعة في التطبيق.
+  if (s.live && s.live.speed != null && Number.isFinite(+s.live.speed)) s.live.speed_kmh = Math.round(+s.live.speed * 3.6);
+  // ٢) المستحق لحد دلوقتي من العطلة — من dwell.compute (نفس محرك الفاتورة)، مش حساب في التطبيق.
+  if (kind === 'client') { try { const _dw = require('./dwell').compute(o); s.dwell_accrued_egp = _dw && _dw.fee_egp != null ? Number(_dw.fee_egp) : 0; s.dwell_state = (_dw && _dw.state) || null; s.dwell_hours = _dw ? _dw.hours : null; } catch (e) { s.dwell_accrued_egp = null; } }
+  // ٣) تحذير قبل انتهاء رخصة/تأمين العربية — نفس مصدر شاشة ربط السواق (DOC_STATE/DOC_DAYS) وبنفس الحقول.
+  if (kind === 'client' && o.truck) {
+    try {
+      const _t = c.maps.trk.get(String(o.truck)) || {}; const _al = Number((c.S || {}).alert_days) || 30;
+      s.truck = { code: o.truck, plate: s.plate || null, type: _t.type || '', tons: _t.tons ?? null,
+        license_exp: _t.head_exp || null, insurance_exp: _t.insurance_exp || null,
+        license_status: DOC_STATE(_t.head_exp, _al, c.today), insurance_status: DOC_STATE(_t.insurance_exp, _al, c.today),
+        days_left: DOC_DAYS(_t.head_exp, c.today), insurance_days_left: DOC_DAYS(_t.insurance_exp, c.today),
+        nearest_exp: _t.nearest_exp || null };
+    } catch (e) { s.truck = null; }
+  }
   if (perms.accounts && kind === 'client') Object.assign(s, { currency: o.c_cur, price: o.client_price ?? null, invoiced: o.cinv, paid: o.camt, remaining: o.crem, pay_status: o.cst }, o._kx ? { commission: { currency: o.k_cur, invoiced: o.kinv, paid: o.kamt, remaining: o.krem } } : {});
   if (perms.accounts && kind === 'supplier') Object.assign(s, { currency: o.s_cur, price: o.supplier_price ?? null, invoiced: o.sinv, paid: o.samt, remaining: o.srem, pay_status: o.sst, settle_status: o.settle_status });
   if (kind === 'client' || kind === 'supplier' || kind === 'owner') { const dv = K.detView(o, kind === 'client' ? 'client' : 'supplier', !!perms.accounts && kind !== 'owner'); if (dv) s.det = dv; }
