@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 95054,
+   "ui": 95175,
    "enum": 1
   },
   "counts": {
-   "total": 20736,
+   "total": 20856,
    "error": 2185,
-   "ui": 18267,
+   "ui": 18387,
    "enum": 148
   }
  },
@@ -103871,6 +103871,606 @@
   "ui.95053": {
    "ar": "قبل ما تتحرك",
    "en": "Before it moves",
+   "src": "ui"
+  },
+  "ui.95055": {
+   "ar": "قبل ما نكمّل",
+   "en": "Before we continue",
+   "src": "ui"
+  },
+  "ui.95056": {
+   "ar": "قبلت سعر العميل",
+   "en": "I accepted the client's price",
+   "src": "ui"
+  },
+  "ui.95057": {
+   "ar": "قبول السواق إجباري قبل أي مرحلة",
+   "en": "The driver's acceptance is mandatory before any stage",
+   "src": "ui"
+  },
+  "ui.95058": {
+   "ar": "قبول وفتح النقلة",
+   "en": "Accept and open the trip",
+   "src": "ui"
+  },
+  "ui.95059": {
+   "ar": "قدّم عرض سعر",
+   "en": "Submit a quote",
+   "src": "ui"
+  },
+  "ui.95060": {
+   "ar": "قراءة الطلب فشلت",
+   "en": "Reading the request failed",
+   "src": "ui"
+  },
+  "ui.95061": {
+   "ar": "قرارات الأقسام في dept_decisions، وتوثيق القرار في dec_proofs",
+   "en": "Department decisions are in dept_decisions, and the decision documentation in dec_proofs",
+   "src": "ui"
+  },
+  "ui.95062": {
+   "ar": "قرارات مطلوبة من المالك",
+   "en": "Decisions needed from the owner",
+   "src": "ui"
+  },
+  "ui.95063": {
+   "ar": "قطع الغيار والمخزون",
+   "en": "Spare parts and inventory",
+   "src": "ui"
+  },
+  "ui.95064": {
+   "ar": "قطع الغيار والمخزون — ديزل",
+   "en": "Spare parts and inventory — Diziel",
+   "src": "ui"
+  },
+  "ui.95065": {
+   "ar": "قطع غيار وصلت حد إعادة الطلب",
+   "en": "Spare parts that reached their reorder level",
+   "src": "ui"
+  },
+  "ui.95066": {
+   "ar": "قفل تلقائي: بدون تأكيد العميل",
+   "en": "An automatic close: with no client confirmation",
+   "src": "ui"
+  },
+  "ui.95067": {
+   "ar": "قوالب الإيميل",
+   "en": "The email templates",
+   "src": "ui"
+  },
+  "ui.95068": {
+   "ar": "قولنا نوع المعدة أو الحمل ووزنه ومكان التحميل، وهنرجّعلك عرض مكتوب.",
+   "en": "Tell us the equipment or load type, its weight and the loading place, and we will send you a written offer.",
+   "src": "ui"
+  },
+  "ui.95069": {
+   "ar": "قيد بانتظار الاعتماد",
+   "en": "An entry awaiting approval",
+   "src": "ui"
+  },
+  "ui.95070": {
+   "ar": "قيد ملغى${row.void_reason ? ': ' + row.void_reason : ''}. لا يدخل في أي رصيد.",
+   "en": "A voided entry${row.void_reason ? ': ' + row.void_reason : ''}. It does not enter any balance.",
+   "src": "ui"
+  },
+  "ui.95071": {
+   "ar": "قيمة الترسية",
+   "en": "The award value",
+   "src": "ui"
+  },
+  "ui.95072": {
+   "ar": "قيمة الترسية *",
+   "en": "The award value *",
+   "src": "ui"
+  },
+  "ui.95073": {
+   "ar": "قيمة الترسية مطلوبة عند الفوز",
+   "en": "The award value is required on winning",
+   "src": "ui"
+  },
+  "ui.95074": {
+   "ar": "قيمة الحافز لازم رقم موجب",
+   "en": "The incentive value must be a positive number",
+   "src": "ui"
+  },
+  "ui.95075": {
+   "ar": "قيمة النقل (الإجمالي المحسوب على النقلة)",
+   "en": "The transport value (the total calculated on the trip)",
+   "src": "ui"
+  },
+  "ui.95076": {
+   "ar": "قيمة تقديرية مفتوحة",
+   "en": "An open estimated value",
+   "src": "ui"
+  },
+  "ui.95077": {
+   "ar": "قيمة مكافأة الإحالة (ج)",
+   "en": "The referral reward value (EGP)",
+   "src": "ui"
+  },
+  "ui.95078": {
+   "ar": "كارت — اضغط «حمّل الباقي»",
+   "en": "Card — press «pay the rest»",
+   "src": "ui"
+  },
+  "ui.95079": {
+   "ar": "كاش / تحويل بنكي / إنستاباي / محفظة إيزي كاش / شيك — من قايمة الإعدادات.",
+   "en": "Cash / bank transfer / InstaPay / EasyCash wallet / cheque — from the settings list.",
+   "src": "ui"
+  },
+  "ui.95080": {
+   "ar": "كاش عند التسليم",
+   "en": "Cash on delivery",
+   "src": "ui"
+  },
+  "ui.95081": {
+   "ar": "كبار العملاء — ديزل",
+   "en": "Key accounts — Diziel",
+   "src": "ui"
+  },
+  "ui.95082": {
+   "ar": "كبار العملاء = الأطراف اللي تصنيفها موجود في قايمة تصنيفات كبار العملاء. الأرقام من النقلات المسجّلة بس.",
+   "en": "Key accounts = the parties whose classification is in the key account classifications list. The figures come from recorded trips only.",
+   "src": "ui"
+  },
+  "ui.95083": {
+   "ar": "كروت الوكلاء",
+   "en": "Agent cards",
+   "src": "ui"
+  },
+  "ui.95084": {
+   "ar": "كسبنا ${r.won} وخسرنا ${r.lost}",
+   "en": "We won ${r.won} and lost ${r.lost}",
+   "src": "ui"
+  },
+  "ui.95085": {
+   "ar": "كشف حساب ${PORTAL.home.party.name} بتاريخ ${fmtDate(todayISO())}",
+   "en": "The statement of ${PORTAL.home.party.name} as of ${fmtDate(todayISO())}",
+   "src": "ui"
+  },
+  "ui.95086": {
+   "ar": "كشف حساب بتاريخ ${fmtDate(todayISO())}",
+   "en": "A statement as of ${fmtDate(todayISO())}",
+   "src": "ui"
+  },
+  "ui.95087": {
+   "ar": "كشف حساب وأعمار مديونيات لكل عميل",
+   "en": "A statement and ageing of dues for every client",
+   "src": "ui"
+  },
+  "ui.95088": {
+   "ar": "كل أحداث النظام في مكان واحد (تدقيق، نسخ احتياطي، بريد). الاحتفاظ ${d.retention_days || 180} يوم والأقدم بيتحذف تلقائيًا.",
+   "en": "All the system's events in one place (audit, backup, email). Retention ${d.retention_days || 180} days and the oldest is deleted automatically.",
+   "src": "ui"
+  },
+  "ui.95089": {
+   "ar": "كل الأرقام من الإعدادات: deviation_warn_pct (عتبة تنبيه الانحراف). فاضي = التقرير يعرض الكل بدون عتبة.",
+   "en": "All the figures come from settings: deviation_warn_pct (the deviation alert threshold). Empty = the report shows everything with no threshold.",
+   "src": "ui"
+  },
+  "ui.95090": {
+   "ar": "كل الأسعار (الأحدث أولاً) — ${fmtNum(d.total)}",
+   "en": "All the prices (newest first) — ${fmtNum(d.total)}",
+   "src": "ui"
+  },
+  "ui.95091": {
+   "ar": "كل التصنيفات",
+   "en": "All the classifications",
+   "src": "ui"
+  },
+  "ui.95092": {
+   "ar": "كل الحالات (${list.length})",
+   "en": "All the statuses (${list.length})",
+   "src": "ui"
+  },
+  "ui.95093": {
+   "ar": "كل السواقين على شحنات",
+   "en": "All drivers on shipments",
+   "src": "ui"
+  },
+  "ui.95094": {
+   "ar": "كل الشغالين (${prow.length})",
+   "en": "All the working ones (${prow.length})",
+   "src": "ui"
+  },
+  "ui.95095": {
+   "ar": "كل العربيات ليها تكوين محاور مسجل — مفيش عربية ماشية على الاشتقاق.",
+   "en": "Every vehicle has an axle configuration recorded — no vehicle runs on a derivation.",
+   "src": "ui"
+  },
+  "ui.95096": {
+   "ar": "كل المستندات المرفوعة على أي سجل في النظام، بصلاحياتك نفسها. قراءة وتنزيل فقط — مفيش حذف من هنا.",
+   "en": "Every document uploaded on any record in the system, with your own permissions. Read and download only — no deleting from here.",
+   "src": "ui"
+  },
+  "ui.95097": {
+   "ar": "كل الموظفين النشطين عليهم تحقق بخطوتين",
+   "en": "All active employees have two-step verification",
+   "src": "ui"
+  },
+  "ui.95098": {
+   "ar": "كل توقيع بيتحفظ منه ملف كامل بره الموقع ببصمة SHA-256. أي تغيير في الملف بيتكشف من البصمة.",
+   "en": "Every signature is saved as a complete file outside the site with a SHA-256 fingerprint. Any change to the file is detected from the fingerprint.",
+   "src": "ui"
+  },
+  "ui.95099": {
+   "ar": "كل خطوة في سطر: اسم الخطوة | مفتاح تلقائي (اختياري)\\nمثال:\\nبوليصة عميل صادرة | bol\\nاتصال بالعميل |",
+   "en": "Each step on one line: the step name | an automatic key (optional)\\nexample:\\nClient bill of lading issued | bol\\nContacting the client |",
+   "src": "ui"
+  },
+  "ui.95100": {
+   "ar": "كل خلية = مسار + نوع عربية + عملة. مفيش خلية بدون سعر مسجّل.",
+   "en": "Each cell = a route + a vehicle type + a currency. No cell is without a recorded price.",
+   "src": "ui"
+  },
+  "ui.95101": {
+   "ar": "كل رسالة أو إجراء بيتسجل برقم ثابت ACT-xxx ويرجع في نفس النداء، ويظهر في الجدول تحت وفي الداشبورد.",
+   "en": "Every message or action is recorded with a fixed number ACT-xxx and returned in the same call, and shows in the table below and on the dashboard.",
+   "src": "ui"
+  },
+  "ui.95102": {
+   "ar": "كل رسالة: لمين · امتى · الحالة · السبب. الرقم مقنّع دايمًا.",
+   "en": "Every message: to whom · when · the status · the reason. The number is always masked.",
+   "src": "ui"
+  },
+  "ui.95103": {
+   "ar": "كل طلب يُنفذ بعد ٣٠ يوماً من تاريخه، وبشرط موافقتين من موظفين مختلفين + نسخة احتياطية ناجحة قبل أي حذف. إذا فشلت النسخة يتأجل الطلب إلى الغد.",
+   "en": "Every request is carried out 30 days after its date, and on condition of two approvals from different employees + a successful backup before any deletion. If the backup fails the request is postponed to the next day.",
+   "src": "ui"
+  },
+  "ui.95104": {
+   "ar": "كل قاعدة تُقرأ من قاعدة البيانات الحقيقية. وهذه الصفوف ليست أخطاء برمجية — بل أمور تحتاج توثيقًا أو ربطًا.",
+   "en": "Every rule is read from the real database. These rows are not programming errors — they are things needing documentation or linking.",
+   "src": "ui"
+  },
+  "ui.95105": {
+   "ar": "كل ما يخص حسابك فقط: المستحق عليك، وعجز بضاعة رحلاتك، وشكاويك واقتراحاتك.",
+   "en": "Everything for your account only: what you owe, the cargo shortfall on your trips, and your complaints and suggestions.",
+   "src": "ui"
+  },
+  "ui.95106": {
+   "ar": "كل ما ينتظر ردًا أو إجراءً — دون أن تتذكر",
+   "en": "Everything awaiting a reply or an action — without you having to remember",
+   "src": "ui"
+  },
+  "ui.95107": {
+   "ar": "كل مرة حد يطلب مستندًا محكومًا أو يفتحه أو يُمنع منه بتتسجل هنا: مين، إمتى، من أنهي طلب، وبأي دور. السجل للقراءة فقط: مفيش تعديل ولا حذف (مقفول بقاعدة على مستوى قاعدة البيانات).",
+   "en": "Every time someone requests a governed document, opens it or is refused it, it is recorded here: who, when, from which request, and in which role. The log is read-only: no changing and no deleting (locked by a rule at the database level).",
+   "src": "ui"
+  },
+  "ui.95108": {
+   "ar": "كل مستقطب جاب مين ونشاطه",
+   "en": "Who every referrer brought and their activity",
+   "src": "ui"
+  },
+  "ui.95109": {
+   "ar": "كل مستند بيتحسب بعد الاعتماد بس",
+   "en": "Every document counts only after approval",
+   "src": "ui"
+  },
+  "ui.95110": {
+   "ar": "كل مستند بيتسجل على ملف الرحلة: البوليصة الإلكترونية، وبيانات السائق والشاحنة، والتصاريح لما تكون مطلوبة. المستلم بيوقّع على الاستلام، والتوقيع بيتحفظ مع صور التسليم.",
+   "en": "Every document is recorded on the trip file: the electronic bill of lading, the driver and vehicle details, and the permits when required. The recipient signs on receipt, and the signature is kept with the delivery photos.",
+   "src": "ui"
+  },
+  "ui.95111": {
+   "ar": "كل مستند بيدخل ملف الرحلة: البوليصة، وصور التحميل، وتوقيع المستلم.",
+   "en": "Every document enters the trip file: the bill of lading, the loading photos, and the recipient's signature.",
+   "src": "ui"
+  },
+  "ui.95112": {
+   "ar": "كل مفتاح مرتبط بشركة واحدة، ويرى بياناتها فقط (العزل على مستوى الاستعلام). المفتاح يُخزَّن مهشماً — يظهر مرة واحدة وقت الإنشاء. كل طلب يُسجّل في سجل التدقيق.",
+   "en": "Every key is tied to one company and sees its data only (isolation at the query level). The key is stored hashed — it shows once at creation time. Every request is recorded in the audit log.",
+   "src": "ui"
+  },
+  "ui.95113": {
+   "ar": "كل موظف بأرقامه: بنوده في كل مرحلة، واللي بلا دليل بالرقم، وآخر حركة عملها، والمرحلة اللي واقف فيها والمستني منه. الدوس على الكارت يفلتر اللوحة على بنوده.",
+   "en": "Every employee with their figures: their items at each stage, those with no evidence by number, the last action they did, the stage they are stuck at and what is expected of them. Pressing the card filters the board on their items.",
+   "src": "ui"
+  },
+  "ui.95114": {
+   "ar": "كل موظف بيبعت بإيميل الشركة والرد بيوصل لإيميله الشخصي. النظام مابيقراش صناديق الموظفين. كل رسالة بتتسجّل هنا.",
+   "en": "Every employee sends from the company email and the reply reaches their personal email. The system does not read employees' inboxes. Every message is recorded here.",
+   "src": "ui"
+  },
+  "ui.95115": {
+   "ar": "كل نقلة بسبع مراحل موثّقة",
+   "en": "Every trip in seven documented stages",
+   "src": "ui"
+  },
+  "ui.95116": {
+   "ar": "كل وحدة ولها خمس زوايا إجبارية. سجّل كل زاوية من هنا؛ الصورة بتترفع في مستندات الوحدة وبتتربط بزاويتها.",
+   "en": "Every unit has five mandatory corners. Record each corner from here; the photo is uploaded in the unit's documents and linked to its corner.",
+   "src": "ui"
+  },
+  "ui.95117": {
+   "ar": "كل وكيل بيقرأ بيانات التشغيل ويطلّع اقتراح مكتوب بسببه. صفر إرسال تلقائي لأي حد، وصفر قرار مالي تلقائي: كل اعتماد بضغطة إنسان، وكل وكيل له مفتاح إيقاف.",
+   "en": "Every agent reads the operations data and produces a written suggestion with its reason. Zero automatic sending to anyone, and zero automatic financial decision: every approval is a human press, and every agent has a stop key.",
+   "src": "ui"
+  },
+  "ui.95118": {
+   "ar": "كلم حد على واتساب",
+   "en": "Message someone on WhatsApp",
+   "src": "ui"
+  },
+  "ui.95119": {
+   "ar": "كلمة السر هذه تشفر النسخة (AES-256). لا توجد طريقة لفتح النسخة بدونها.",
+   "en": "This password encrypts the copy (AES-256). There is no way to open the copy without it.",
+   "src": "ui"
+  },
+  "ui.95120": {
+   "ar": "كلمة المرور اتغيّرت. ارجع لشاشة الدخول وسجّل بالجديدة.",
+   "en": "The password was changed. Go back to the sign-in screen and sign in with the new one.",
+   "src": "ui"
+  },
+  "ui.95121": {
+   "ar": "كلمة المرور الجديدة 8 أحرف على الأقل",
+   "en": "The new password is at least 8 characters",
+   "src": "ui"
+  },
+  "ui.95122": {
+   "ar": "كلمة المرور تغيّرت من شاشة المستخدمين",
+   "en": "The password was changed from the users screen",
+   "src": "ui"
+  },
+  "ui.95123": {
+   "ar": "كلمة بحث في كل الحقول (اختياري)",
+   "en": "A search word across all fields (optional)",
+   "src": "ui"
+  },
+  "ui.95124": {
+   "ar": "كلمة سر النسخة لازم",
+   "en": "The copy's password is required",
+   "src": "ui"
+  },
+  "ui.95125": {
+   "ar": "كلمة سر صفحة الهبوط متخزنة (مستقلة عن النسخة الليلية) — حطها ${a.pw_set_by ? 'بواسطة ' + a.pw_set_by : ''} ${tm(a.pw_set_at)}.",
+   "en": "The landing page password is stored (separate from the nightly backup) — set ${a.pw_set_by ? 'by ' + a.pw_set_by : ''} ${tm(a.pw_set_at)}.",
+   "src": "ui"
+  },
+  "ui.95126": {
+   "ar": "كلمة سر مؤقتة",
+   "en": "A temporary password",
+   "src": "ui"
+  },
+  "ui.95127": {
+   "ar": "كلمة مرور مؤقتة جديدة للحساب ${m.username}؟ القديمة هتتلغي.",
+   "en": "A new temporary password for the account ${m.username}? The old one will be cancelled.",
+   "src": "ui"
+  },
+  "ui.95128": {
+   "ar": "كلمنا على واتساب",
+   "en": "Message us on WhatsApp",
+   "src": "ui"
+  },
+  "ui.95129": {
+   "ar": "كلّمنا من رقم الشركة على واتساب أو من حسابك، وفريق التشغيل بيتابع الحالة معاك.",
+   "en": "Message us from the company number on WhatsApp or from your account, and the operations team follows the status with you.",
+   "src": "ui"
+  },
+  "ui.95130": {
+   "ar": "كلها قابلة للتعديل من الجدول تحت.",
+   "en": "All of them can be changed from the table below.",
+   "src": "ui"
+  },
+  "ui.95131": {
+   "ar": "كم من التحميل",
+   "en": "How much of the loading",
+   "src": "ui"
+  },
+  "ui.95132": {
+   "ar": "كمّل مشاركة الموقع",
+   "en": "Complete the location sharing",
+   "src": "ui"
+  },
+  "ui.95133": {
+   "ar": "كمية النقلة ${o.code} (${o.tons} ${unit}) اتعتمدت ودخلت الحساب.",
+   "en": "The quantity of trip ${o.code} (${o.tons} ${unit}) was approved and entered the account.",
+   "src": "ui"
+  },
+  "ui.95134": {
+   "ar": "كمية النقلة ${o.code}: ${note}",
+   "en": "The quantity of trip ${o.code}: ${note}",
+   "src": "ui"
+  },
+  "ui.95135": {
+   "ar": "كوتا الحساب: أول قياس لا يزال جاريًا",
+   "en": "The account quota: the first measurement is still running",
+   "src": "ui"
+  },
+  "ui.95136": {
+   "ar": "كود البند مطلوب",
+   "en": "The item code is required",
+   "src": "ui"
+  },
+  "ui.95137": {
+   "ar": "كود البوليصة",
+   "en": "The bill of lading code",
+   "src": "ui"
+  },
+  "ui.95138": {
+   "ar": "كود التأكيد غير صحيح.",
+   "en": "The confirmation code is not correct.",
+   "src": "ui"
+  },
+  "ui.95139": {
+   "ar": "كود الحملة بيتحط في رابط التسجيل (campaign) فتتحسب التسجيلات لكل حملة.",
+   "en": "The campaign code goes in the signup link (campaign) so the signups are counted per campaign.",
+   "src": "ui"
+  },
+  "ui.95140": {
+   "ar": "كود السجل (مثال TR-0001)",
+   "en": "The record code (example TR-0001)",
+   "src": "ui"
+  },
+  "ui.95141": {
+   "ar": "كود الطرف مطلوب",
+   "en": "The party code is required",
+   "src": "ui"
+  },
+  "ui.95142": {
+   "ar": "كود العربية الجديدة",
+   "en": "The new vehicle code",
+   "src": "ui"
+  },
+  "ui.95143": {
+   "ar": "كود العميل (اختياري)",
+   "en": "The client code (optional)",
+   "src": "ui"
+  },
+  "ui.95144": {
+   "ar": "كود المُحال مطلوب",
+   "en": "The referrer code is required",
+   "src": "ui"
+  },
+  "ui.95145": {
+   "ar": "كود المشروع (مثال PJ-1)",
+   "en": "The project code (example PJ-1)",
+   "src": "ui"
+  },
+  "ui.95146": {
+   "ar": "كود المهمة مطلوب",
+   "en": "The task code is required",
+   "src": "ui"
+  },
+  "ui.95147": {
+   "ar": "كود الوكيل مطلوب",
+   "en": "The agent code is required",
+   "src": "ui"
+  },
+  "ui.95148": {
+   "ar": "كود توقيع العقد",
+   "en": "The contract signing code",
+   "src": "ui"
+  },
+  "ui.95149": {
+   "ar": "كيف نعمل معك — ديزل",
+   "en": "How we work with you — Diziel",
+   "src": "ui"
+  },
+  "ui.95150": {
+   "ar": "كيف نعمل معك: أربع خطوات من الطلب للتسليم",
+   "en": "How we work with you: four steps from the request to the delivery",
+   "src": "ui"
+  },
+  "ui.95151": {
+   "ar": "لأ. ديزل وسيط شحن: بتوصّل الشحنة بشاحنة مرخّصة من مورد أو مالك عربية، وبتعلن السعر قبل التحرك، وبتثبت التسليم.",
+   "en": "No. Diziel is a freight broker: it delivers the shipment with a licensed vehicle from a supplier or a vehicle owner, announces the price before moving, and proves the delivery.",
+   "src": "ui"
+  },
+  "ui.95152": {
+   "ar": "لأقرب ${x} جنيه",
+   "en": "To the nearest ${x} EGP",
+   "src": "ui"
+  },
+  "ui.95153": {
+   "ar": "لا أسعار صالحة",
+   "en": "No valid prices",
+   "src": "ui"
+  },
+  "ui.95154": {
+   "ar": "لا أماكن مسجلة بعد",
+   "en": "No places registered yet",
+   "src": "ui"
+  },
+  "ui.95155": {
+   "ar": "لا أوزان في الطلب",
+   "en": "No weights on the request",
+   "src": "ui"
+  },
+  "ui.95156": {
+   "ar": "لا إثبات بعد",
+   "en": "No evidence yet",
+   "src": "ui"
+  },
+  "ui.95157": {
+   "ar": "لا إسناد سائق لأي نقلة إلا إن وُجد الثلاثة متحققين: رخصة قيادة بتاريخ ساري · رقم قومي ١٤ رقمًا سليمًا · صورة وش معتمدة.",
+   "en": "No driver is assigned to any trip unless all three are verified: a driving licence with a valid date · a valid 14-digit national ID · an approved face photo.",
+   "src": "ui"
+  },
+  "ui.95158": {
+   "ar": "لا إغلاق بدون إثبات",
+   "en": "No closing without evidence",
+   "src": "ui"
+  },
+  "ui.95159": {
+   "ar": "لا اتصال بالإنترنت",
+   "en": "No internet connection",
+   "src": "ui"
+  },
+  "ui.95160": {
+   "ar": "لا بلاغات بعد.",
+   "en": "No reports yet.",
+   "src": "ui"
+  },
+  "ui.95161": {
+   "ar": "لا بنود مطلوبة منك. الشاشة الكاملة للمالك، وبنودك تظهر في «مهامي».",
+   "en": "No items are required from you. The full screen is for the owner, and your items appear in «my tasks».",
+   "src": "ui"
+  },
+  "ui.95162": {
+   "ar": "لا تشمل أي مبلغ أو رسم أو غرامة أو ضريبة غير مذكورة صريحًا، وأي التزام أو تكلفة على الشركة لا يُفترض إلا بنص صريح في العقد أو ملحق موقّع.",
+   "en": "It does not include any amount, fee, fine or tax not explicitly mentioned, and any obligation or cost on the company is not assumed except by explicit text in the contract or a signed addendum.",
+   "src": "ui"
+  },
+  "ui.95163": {
+   "ar": "لا توجد بوليصة صادرة وسارية على النقلة — التسوية ممنوعة قبل إصدار البوليصة. أصدرها من شاشة العمليات (زر «إصدار البوليصة») أو من شاشة «بوالص الشحن المكتملة»، والإصدار لمدير النظام أو المدير التنفيذي.",
+   "en": "There is no issued and valid bill of lading on the trip — settlement is not allowed before the bill is issued. Issue it from the operations screen (the «issue the bill of lading» button) or from the «completed bills of lading» screen, and issuing is for the system admin or the CEO.",
+   "src": "ui"
+  },
+  "ui.95164": {
+   "ar": "لا توجد بيانات تخصك في هذه القاعدة الآن، فلم تُرسل رسالة",
+   "en": "There is no data for you in this base right now, so no message was sent",
+   "src": "ui"
+  },
+  "ui.95165": {
+   "ar": "لا توجد بيانات هاتف مسجَّلة لهذا العميل — تواصل مع التشغيل",
+   "en": "No phone data is recorded for this client — contact operations",
+   "src": "ui"
+  },
+  "ui.95166": {
+   "ar": "لا توجد حسابات غير حساب المالك حاليًا. بمجرد إضافة حساب سيظهر هنا.",
+   "en": "There are no accounts other than the owner's account right now. As soon as an account is added it will appear here.",
+   "src": "ui"
+  },
+  "ui.95167": {
+   "ar": "لا توجد رحلة جارية لأستخرج منها بيانات العميل",
+   "en": "There is no running trip to take the client data from",
+   "src": "ui"
+  },
+  "ui.95168": {
+   "ar": "لا توجد سطور فيها مبالغ",
+   "en": "There are no lines with amounts",
+   "src": "ui"
+  },
+  "ui.95169": {
+   "ar": "لا توجد شاحنات فارغة",
+   "en": "No empty vehicles",
+   "src": "ui"
+  },
+  "ui.95170": {
+   "ar": "لا توجد شاحنات متوقفة أكثر من يوم",
+   "en": "No vehicles stopped for more than a day",
+   "src": "ui"
+  },
+  "ui.95171": {
+   "ar": "لا توجد شاحنات مشغولة",
+   "en": "No busy vehicles",
+   "src": "ui"
+  },
+  "ui.95172": {
+   "ar": "لا توجد شحنات سُلِّمت في آخر ٧ أيام",
+   "en": "No shipments were delivered in the last 7 days",
+   "src": "ui"
+  },
+  "ui.95173": {
+   "ar": "لا توجد شحنات متأخرة اليوم",
+   "en": "No late shipments today",
+   "src": "ui"
+  },
+  "ui.95174": {
+   "ar": "لا توجد شحنة جارية على حسابك الآن",
+   "en": "There is no running shipment on your account right now",
    "src": "ui"
   }
  }
