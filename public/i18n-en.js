@@ -19095,4 +19095,14 @@ window.I18N_EN={
   "ملاحظة السائق: {v}":"Driver note: {v}",
   "مراجعة السائق {v}":"Driver review {v}",
   "صدرت البوليصة {no} — بتجاوز مسجل":"Waybill {no} issued — with a recorded override"
+,
+  "مش مفوترة — اطلع الفاتورة الأول، وبعدها اعتمد العجز":"Not invoiced — issue the invoice first, then approve the shortage",
+  "الاسترداد المطلوب (":"Requested refund (",
+  ") أكبر من المدفوع على النقلة (":") is larger than the amount paid on the trip (",
+  "الاسترداد اتعمل بالفعل على النقلة ":"Refund already applied on trip ",
+  "— مفيش استرداد مرتين":"— no double refund",
+  "تعذر تنفيذ الاسترداد":"Could not apply the refund",
+  "اكتب رقم الشيك — إجباري للسداد بالشيك":"Enter the cheque number — required for cheque payment",
+  "التحرك ممنوع قبل الإقرار المزدوج على العهدة — الناقص: ":"Move is blocked until both custody acknowledgements are in — missing: ",
+  ". لازم العميل يقر بالدفع والسواق يقر بالاستلام الأول.":". The client must acknowledge payment and the driver must acknowledge receipt first."
 };

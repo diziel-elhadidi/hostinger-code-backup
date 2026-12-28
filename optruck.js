@@ -14,6 +14,7 @@
 // ============================================================================
 let _x = null;
 function setDb(x) { _x = x; return module.exports; }
+const x_db = () => { const d = DB(); return d.db || d; };
 function DB() {
   if (_x) return _x;
   const d = require('./db');
@@ -91,7 +92,13 @@ function cancelOp(code, u, input) {
   const reason = String((input && input.reason) || '').trim().slice(0, 300);
   if (reason.length < 5) throw new Error('سبب الإلغاء مطلوب (٥ حروف على الأقل)');
   const fee = feeFor(op);
-  x.db.prepare("UPDATE operations SET status=?, cancel_reason=?, cancel_fee=?, cancel_fee_basis=?, cancel_fee_state=? WHERE code=?").run(CANCELLED, reason, fee.amount, fee.basis, fee.amount > 0 ? 'مستحقة' : 'لا رسوم', code);
+  // ٢٨ ديسمبر ٢٠٢٦ (UJ-DEP-30): بنسجل مين حدد الرسوم — العمود بيتضاف في db.js بعد إنشاء الجداول،
+  // وبنسأل عنه قبل الكتابة عشان أي قاعدة/فيكستشر قديم من غير العمود مايقعش.
+  const _hasCFB = (() => { try { return x.db.prepare('PRAGMA table_info(operations)').all().some((c) => c.name === 'cancel_fee_by'); } catch (e) { return false; } })();
+  const _args = [CANCELLED, reason, fee.amount, fee.basis, fee.amount > 0 ? 'مستحقة' : 'لا رسوم'];
+  if (_hasCFB) _args.push(String((u && (u.username || u.name)) || 'system'));
+  _args.push(code);
+  x.db.prepare('UPDATE operations SET status=?, cancel_reason=?, cancel_fee=?, cancel_fee_basis=?, cancel_fee_state=?' + (_hasCFB ? ', cancel_fee_by=?' : '') + ' WHERE code=?').run(..._args);
   try { require('./db').audit((u && u.username) || 'system', 'op_cancel', 'operations', code, { reason, fee: fee.amount, basis: fee.basis, truck: op.truck || null }); } catch (e) { }
   return { ok: true, code, status: CANCELLED, fee: fee.amount, basis: fee.basis };
 }
@@ -128,6 +135,35 @@ async function route(ctx) {
   if (method === 'POST' && p[1] === 'settings') { if (!canWrite(u)) throw forbid('إعدادات رسوم الإلغاء للإدارة والأوبريشن'); const b = await readBody(req); send(res, 200, guard(() => saveSettings(b, u))); return true; }
   if (method === 'GET' && p[1] && !p[2]) { const i = info(p[1]); if (!i) throw nf('النقلة غير موجودة'); send(res, 200, i); return true; }
   if (method === 'POST' && p[2] === 'truck') { if (!canWrite(u)) throw forbid('تغيير العربية للأوبريشن والإدارة'); const b = await readBody(req); send(res, 200, guard(() => changeTruck(p[1], b.truck, u, b))); return true; }
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٨م — UJ-DEP-30): اعتماد الاسترداد عند الإلغاء.
+  // بوابات: تصريح مالي (finpermit — payments) + كلمة مرور الحساب (step-up) + فصل مهام (اللي ألغى/حدد الرسوم
+  // مايعتمدش) + الاسترداد مايتكررش على نفس النقلة. المعتمد: المحاسب أو الإدارة.
+  if (method === 'POST' && p[2] === 'refund') {
+    const b = await readBody(req);
+    try { require('./finpermit').check(u, 'payments'); } catch (e) { throw forbid(String((e && e.message) || 'FIN_DENIED')); }
+    const role = String((u && u.role) || '');
+    if (!['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'].includes(role)) throw forbid('اعتماد الاسترداد للمحاسب أو الإدارة فقط');
+    const pw = String(b.account_password || '');
+    const rw = (() => { try { return x_db().prepare('SELECT hash,salt FROM users WHERE id=?').get(u.id); } catch (e) { return null; } })();
+    if (!rw || !rw.hash || !require('./db').checkPw(pw, rw.salt, rw.hash)) {
+      const e = bad(pw ? 'كلمة المرور غير صحيحة. هذا الإجراء حساس ويحتاج كلمة مرور حسابك.' : 'هذا الإجراء حساس: اكتب كلمة مرور حسابك للتأكيد.');
+      e.extra = { need_stepup: true }; throw e;
+    }
+    const RR = require('./refundrule');
+    const row = opRow(p[1]);
+    if (!row) throw nf('النقلة غير موجودة');
+    const pre = RR.ruleOf(row);
+    if (b.amount != null && String(b.amount) !== '') {
+      const asked = Math.round((+b.amount || 0) * 100) / 100;
+      if (asked > pre.paid + 0.005) throw bad('الاسترداد المطلوب (' + asked + ') أكبر من المدفوع على النقلة (' + pre.paid + ')');
+    }
+    const done = (() => { try { return x_db().prepare("SELECT 1 AS x FROM client_credits WHERE ref=?").get('REFUND-' + row.code); } catch (e) { return null; } })();
+    if (done) throw bad('الاسترداد اتعمل بالفعل على النقلة ' + row.code + ' — مفيش استرداد مرتين');
+    let out;
+    try { out = RR.applyRefund(row.code, u, { approved: true }); }
+    catch (e) { if (e && e.code === 'REFUND_FOUR_EYES') throw forbid(e.message); throw bad((e && e.message) || 'تعذر تنفيذ الاسترداد'); }
+    send(res, 200, out); return true;
+  }
   if (method === 'POST' && p[2] === 'cancel') { if (!canWrite(u)) throw forbid('إلغاء النقلة للأوبريشن والإدارة'); const b = await readBody(req); send(res, 200, guard(() => cancelOp(p[1], u, b))); return true; }
   return false;
 }

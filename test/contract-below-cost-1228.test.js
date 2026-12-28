@@ -43,7 +43,8 @@ const auditRows = (code) => {
 // ---------------------------------------------------------------------------
 const low = PL.splitPrice(10000, 'contract', 12000, 0, null, { operation: 'OP-CLOW' });
 ok(low && low.ok === true, '(١) العقد اللي سعره أقل من التكلفة بيعدّي — مش مرفوض', low && { ok: low.ok, code: low.code });
-ok(low && low.price === 10000 && low.base === 10000, '(١) سعر العميل زي ما هو (١٠٬٠٠٠) — مفيش تعديل', low && { price: low.price, base: low.base });
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٤:٢٩م + ٥:١٦م): الإداري ٣٪ **فوق** السعر ⇒ base = السعر + الإداري.
+ok(low && low.price === 10000 && r2(low.base) === r2(10000 + low.admin), '(١) سعر العميل زي ما هو (١٠٬٠٠٠) وbase = السعر + الإداري', low && { price: low.price, base: low.base, admin: low.admin });
 ok(low && low.warn && low.warn.code === 'PRICE_BELOW_COST', '(١) النتيجة فيها تحذير PRICE_BELOW_COST', low && low.warn && low.warn.code);
 ok(low && low.warn && low.warn.shortfall > 0, '(١) التحذير فيه الفرق (موجب)', low && low.warn && low.warn.shortfall);
 ok(low && low.warn && low.warn.operation === 'OP-CLOW', '(١) التحذير مربوط برقم النقلة', low && low.warn && low.warn.operation);
@@ -83,9 +84,11 @@ ok(noCost && noCost.ok === true && noCost.warn == null, '(٤) من غير سعر
 const withIns = PL.splitPrice(10000, 'single', 12000, 500, null, { operation: 'OP-INS', insuranceToInsurer: true });
 // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285209105): القسط pass-through — بيتحصّل من العميل مدفونًا في سطر النقل
 // (مش سطر مستقل) وبيطلع لشركة التأمين، ومابيدخلش في نصيب حد. فالإجمالي = سعر العميل + الإداري + القسط.
-ok(withIns && withIns.insurance === 500 && r2(withIns.invoice) === r2(10000 + withIns.admin + 500), '(٥) الإجمالي = سعر العميل + الإداري + القسط (مدفون، مش سطر مستقل)', withIns && { ins: withIns.insurance, invoice: withIns.invoice, admin: withIns.admin });
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م «القسط على ديزل»): القسط مدفون في السعر ⇒ الفاتورة = السعر + الإداري (مش + القسط)
+ok(withIns && withIns.insurance === 500 && r2(withIns.invoice) === r2(10000 + withIns.admin), '(٥) الإجمالي = سعر العميل + الإداري (القسط جوّه السعر)', withIns && { ins: withIns.insurance, invoice: withIns.invoice, admin: withIns.admin });
 const noInsSame = PL.splitPrice(10000, 'single', 12000, 0, null, { operation: 'OP-INS0' });
-ok(withIns && r2(withIns.dizel_take) === r2(noInsSame.dizel_take), '(٥) القسط مش في نصيب ديزل — نفس الرقم بالقرش مع التأمين ومن غيره', { with_ins: withIns && withIns.dizel_take, without: r2(noInsSame.dizel_take) });
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م «القسط على ديزل»): القسط **بيتخصم من ديزل** ⇒ نصيبها بيقل بمقدار القسط بالظبط
+ok(withIns && r2(noInsSame.dizel_take - withIns.dizel_take) === 500, '(٥) نصيب ديزل بيقل بمقدار القسط (٥٠٠) بالظبط', { with_ins: withIns && withIns.dizel_take, without: r2(noInsSame.dizel_take) });
 const lines = TS.linesFor('OP-INS', 10000, 500);
 ok(lines && Array.isArray(lines.lines) && lines.lines.filter((l) => l.k === 'insurance').length === 1, '(٥) سطر التأمين في العرض واحد بس (قسط العميل) — مفيش سطر إضافي', lines && lines.lines.map((l) => l.k));
 // التحذير بيوصل للشاشة من مسار النقلة (سعر مورد حقيقي) — المسار الصريح بالسعر من غير مورد مابيحسبش تحذير سعر

@@ -37,8 +37,12 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   const now = D.now();
   ins('parties', { code: 'SP-CW', name: 'مورد مهلة', type: 'مورد', status: 'نشط', approval: 'معتمد', phone: '01000000055', is_test: 0 });
   ins('parties', { code: 'CL-CW', name: 'عميل مهلة', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', is_test: 0 });
-  ins('offers', { code: 'OF-CW', date: '2026-12-20', client: 'CL-CW', from_place: 'القاهرة', to_place: 'أسيوط', status: 'جديد', tons: 20, trucks_needed: 1, approval: 'معتمد', currency: 'جنيه', s_currency: 'جنيه', is_test: 0 });
+  // ٢٨ ديسمبر ٢٠٢٦ — تصحيح تهيئة (بأمر Main): بوابة السعر مقصودة (قرار محمد ٢٨ ديسمبر ٤:٠٦م:
+  // سعر معتمد ⇒ قبول ٢٠٠ · غير معتمد ⇒ ٤٠٠). الفيكستشر كان بيحاول يقبل عرض من غير سعر معتمد،
+  // فالسقوط كان في الفيكستشر مش في الكود. الحل: سعر على الطلب + اعتماد قبل القبول.
+  ins('offers', { code: 'OF-CW', date: '2026-12-20', client: 'CL-CW', from_place: 'القاهرة', to_place: 'أسيوط', status: 'جديد', tons: 20, trucks_needed: 1, approval: 'معتمد', currency: 'جنيه', s_currency: 'جنيه', price: 1000, is_test: 0 });
   ins('supplier_quotes', { code: 'Q-CW', offer: 'OF-CW', supplier: 'SP-CW', status: 'تم الرد', price: 1000, trucks: 1, requested_at: now, requested_by: 'ops', replied_at: now, deadline: new Date(Date.now() + 3600e3).toISOString() });
+  try { require('../priceapprove').approve('OF-CW', { username: 'cw_ops' }, 'اعتماد سعر التهيئة'); } catch (e) { console.log('priceapprove: ' + e.message); }
   D.setSetting('quote_cancel_minutes', 15);
   const h = D.hashPw('pw-cw');
   const U = Number(ins('users', { username: 'cw_ops', name: 'تشغيل مهلة', role: 'admin', salt: h.salt, hash: h.hash, active: 1, must_change: 0, email: 'cw@diziel-staff.com', email_verified: 1, phone_verified: 1 }).lastInsertRowid);
