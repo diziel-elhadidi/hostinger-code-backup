@@ -13,6 +13,14 @@
 //
 //   القنوات ووسائل الدفع **بيانات** مش كود: صف جديد = قناة جديدة أو بنك جديد، صفر تغيير هنا.
 // ============================================================================
+// بنود الشيت اللي الملف ده بيخدمها (كل بند ليه تيست بالاسم في test/):
+//   ٢٥٠٦ CLIENT-WALLET           — محفظة العميل وربطها بالطرف والعملة            ⇒ accountFor/partyAccount · wallet_accounts
+//   ٢٥٠٧ CLIENT-WALLET-CORE      — الرصيد = مجموع حركات · قيد مزدوج · مفيش سالب   ⇒ post/balance/v_wallet_balance/trg_wm_no_negative
+//   ٢٥٠٨ CLIENT-WALLET-TOPUP     — طلب شحن + قنوات (بيانات) + اعتماد/رفض          ⇒ createOrder/decideOrder/channels/seedChannels
+//   ٢٥٠٩ CLIENT-WALLET-PAY-TRIP  — دفع لحد المتبقي على الفاتورة والزيادة تفضل      ⇒ payInvoice/recordInvoicePayments/invoiceRemaining
+//   ٢٥١٠ CLIENT-WALLET-REFUND    — استرداد على نفس وسيلة آخر شحن                  ⇒ refund/lastTopupMethod
+//   ٢٥١١ CLIENT-WALLET-ACCOUNTING — كشف الطرف + القيود                             ⇒ statement/glPost
+//   ٢٥١٧–٢٥٢٤ WALLET-MOTHER وأبناءها                                              ⇒ الشجرة والقنوات ومحفظة العربية والحدود
 const MINOR = 100;                       // القروش — كل المبالغ في القاعدة أعداد صحيحة بالقروش
 
 let _D = null, _GL = null, _GL_SET = false;

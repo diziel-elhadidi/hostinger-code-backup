@@ -8,6 +8,10 @@
 //   الاعتماد (شحن/سحب) للمالية بس — صاحب المحفظة مايعتمدش لنفسه.
 //   ٢٨/١٢ (أمر المحفظة · المرحلة ٢ — واجهة العميل): شحن · خصم على النقلة · استرداد · بوابة ٤٠٩.
 // ============================================================================
+// البنود المقابلة للمسارات (تفصيل في wallet.js):
+//   ٢٥٠٦ CLIENT-WALLET: GET /wallet · ٢٥٠٨ CLIENT-WALLET-TOPUP: POST /wallet/topup + /orders
+//   ٢٥٠٩ CLIENT-WALLET-PAY-TRIP: POST /wallet/pay-trip · ٢٥١٠ CLIENT-WALLET-REFUND: POST /wallet/refund
+//   ٢٥١١ CLIENT-WALLET-ACCOUNTING: GET /wallet/statement · عكس الحركة: /wallet/movements/:no/reverse + /wallet/reversals
 const W = require('./wallet');
 
 // قرار محمد ٢٨/١٢ (رسالة 281881107): صلاحيات اعتماد المحفظة زي ما هي —
