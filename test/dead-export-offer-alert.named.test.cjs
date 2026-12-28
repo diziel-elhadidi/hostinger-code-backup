@@ -5,7 +5,7 @@ const calls = [];
 N.stub('ops/offeralert', { notifyNewOffer: async (o) => { calls.push(o && o.code); return { ok: true }; }, text: () => '' });
 const H = require('./_evharness').boot('offeralert-named');
 (async () => {
-  const cl = H.D.insert('parties', { name: 'عميل', type: 'عميل مباشر', status: 'نشط', c_class: 'A', credit_limit: 1000000 }, 'test');
+  const cl = H.D.insert('parties', { name: 'عميل', type: 'عميل مباشر', status: 'نشط', client_class: 'فرد', credit_limit: 1000000, is_test: 0 }, 'test');
   const ck = H.sess(H.user('boss', 'admin'));
   const r = await H.call('POST', '/api/offers', { cookie: ck, body: {
     client: N.codeOf(cl), from_place: 'القاهرة', to_place: 'طنطا', cargo: 'حديد', tons: 20, price: 3000, calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'uninsured', status: 'جديد',

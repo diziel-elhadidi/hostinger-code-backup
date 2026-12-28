@@ -18,7 +18,7 @@ const H = require('./_evharness').boot('cgportal');
   const ckLate = 'c' + H.sess(uidLate), ckZero = 'c' + H.sess(uidZero);
   H.D.bump && H.D.bump();
 
-  const FULL = { from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا', cargo: 'حديد', deliver_by: '2027-12-30', from_lat: 30.04, from_lng: 31.23, to_lat: 31.2, to_lng: 29.9, calc: 'بالوزن (طن)', ins_type: 'uninsured', pay_terms: 'فوري', need_waybill: 'لا', unit: 'طن', unload_papers: 'تسليم واتساب', weight_kg: 20000 };
+  const FULL = { from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا', cargo: 'حديد', deliver_by: '2027-12-30', from_lat: 30.04, from_lng: 31.23, to_lat: 31.2, to_lng: 29.9, calc: 'بالوزن (طن)', ins_type: 'uninsured', pay_terms: 'فوري', need_waybill: 'لا', unit: 'طن', unload_papers: 'تسليم واتساب', weight_kg: 20000, cargo_value: 200000 };   // ٢٨ ديسمبر: القيمة المعلنة للبضاعة إجبارية (الحقل المقبول اسمه cargo_value)
 
   // (١) حفظ طلب جديد — عميل متأخر، وضع block
   H.D.setSetting('collect', { service_stop_mode: 'block' });

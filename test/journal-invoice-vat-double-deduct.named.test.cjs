@@ -4,7 +4,7 @@ const N = require('./_named')('JOURNAL-INVOICE-VAT-DOUBLE-DEDUCT');
 const D = N.boot();
 const cl = N.codeOf(D.insert('parties', { name: 'عميل', type: 'عميل مباشر', status: 'نشط' }, 'boss'));
 const offer = N.codeOf(D.insert('offers', { client: cl, from_place: 'القاهرة', to_place: 'طنطا', status: 'تم الاتفاق', approval: 'معتمد', price: 1000, date: '2026-12-20' }, 'boss'));
-const op = N.codeOf(D.insert('operations', { offer, client: cl, status: 'تم التسليم', approval: 'معتمد', start_date: '2026-12-20', tons: 1, c_rate: 1000, calc: 'بالنقلة (مبلغ مقطوع)', qty: 1, c_vat: 'نعم', c_vat_amt: 140 }, 'boss'));
+const op = N.codeOf(D.insert('operations', { offer, status: 'تم التسليم', approval: 'معتمد', start_date: '2026-12-20', tons: 1, c_rate: 1000, calc: 'بالنقلة (مبلغ مقطوع)', qty_plan: 1, c_vat: 'نعم' }, 'boss'));
 // بيئة التيست بتعلّم الصفوف تجريبية والدفتر بيستثنيها — نشيل العلامة
 for (const t of ['parties', 'offers', 'operations']) D.db.prepare(`UPDATE ${t} SET is_test=0`).run();
 const cols = D.db.prepare('PRAGMA table_info(invoices)').all().map((c) => c.name);
