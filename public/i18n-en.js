@@ -18718,5 +18718,7 @@ window.I18N_EN={
   "الاسترداد اتعمل بالفعل على النقلة ":"Refund already applied on trip ",
   "— مفيش استرداد مرتين":"— no double refund",
   "تعذر تنفيذ الاسترداد":"Could not apply the refund",
-  "اكتب رقم الشيك — إجباري للسداد بالشيك":"Enter the cheque number — required for cheque payment"
+  "اكتب رقم الشيك — إجباري للسداد بالشيك":"Enter the cheque number — required for cheque payment",
+  "التحرك ممنوع قبل الإقرار المزدوج على العهدة — الناقص: ":"Move is blocked until both custody acknowledgements are in — missing: ",
+  ". لازم العميل يقر بالدفع والسواق يقر بالاستلام الأول.":". The client must acknowledge payment and the driver must acknowledge receipt first."
 };
