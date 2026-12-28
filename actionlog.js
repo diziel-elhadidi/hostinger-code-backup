@@ -297,7 +297,8 @@ function timeline(qs) {
   return { rows, counts, limit, filters: { item, surface, action, user, source: src, from, to } };
 }
 
-function arNum(n) { return String(n); }   // قرار محمد 285264637: أرقام لاتينية في المخرجات
+// قرار محمد 285264637: أرقام لاتينية في المخرجات
+function arNum(n) { return String(n); }
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const SURFACES = ['dashboard', 'bol', 'quotes', 'finance', 'hr', 'admin', 'track', 'documents', 'agents', 'archive', 'auth', 'export', 'api', 'system'];

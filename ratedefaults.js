@@ -29,7 +29,8 @@ const DEFAULT_INSURANCE_BASE = 'trip';
 function fmt(pct) {
   const val = Math.round((+pct || 0) * 10000) / 100;
   const num = String(val);
-  return { pct: +pct || 0, value: val, ar: num + '٪', en: num + '%' };   // قرار محمد 285264637: أرقام لاتينية والوحدة عربية
+  // قرار محمد 285264637: أرقام لاتينية والوحدة عربية
+  return { pct: +pct || 0, value: val, ar: num + '٪', en: num + '%' };
 }
 
 module.exports = { DEFAULT_AGENT_PCT, DEFAULT_ADMIN_ON_TOP_PCT, DEFAULT_COMM_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, fmt };
