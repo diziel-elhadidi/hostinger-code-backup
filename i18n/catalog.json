@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93591,
+   "ui": 93601,
    "enum": 1
   },
   "counts": {
-   "total": 19193,
+   "total": 19203,
    "error": 2084,
-   "ui": 16825,
+   "ui": 16835,
    "enum": 148
   }
  },
@@ -96156,6 +96156,56 @@
   "ui.93590": {
    "ar": "المصدر: {v}",
    "en": "Source: {v}",
+   "src": "ui"
+  },
+  "ui.93591": {
+   "ar": "منتهٍ من {n} يوم",
+   "en": "Expired {n} days ago",
+   "src": "ui"
+  },
+  "ui.93592": {
+   "ar": "فاضل {n} يوم",
+   "en": "{n} days left",
+   "src": "ui"
+  },
+  "ui.93593": {
+   "ar": "فاضل {n} يوم على الانتهاء — يفضل التجديد",
+   "en": "{n} days to expiry — renewal advised",
+   "src": "ui"
+  },
+  "ui.93594": {
+   "ar": "ساري • فاضل {n} يوم",
+   "en": "Valid • {n} days left",
+   "src": "ui"
+  },
+  "ui.93595": {
+   "ar": "زاوية {v}",
+   "en": "Angle {v}",
+   "src": "ui"
+  },
+  "ui.93596": {
+   "ar": "اترفعت صورة {v}",
+   "en": "Photo {v} uploaded",
+   "src": "ui"
+  },
+  "ui.93597": {
+   "ar": "أقرب انتهاء: {d}",
+   "en": "Nearest expiry: {d}",
+   "src": "ui"
+  },
+  "ui.93598": {
+   "ar": "خطوة {i} من {n} — {name}",
+   "en": "Step {i} of {n} — {name}",
+   "src": "ui"
+  },
+  "ui.93599": {
+   "ar": "لسه مااخترتش: {v}",
+   "en": "Not selected yet: {v}",
+   "src": "ui"
+  },
+  "ui.93600": {
+   "ar": "بيرفع المستند {i}/{n}…",
+   "en": "Uploading document {i}/{n}…",
    "src": "ui"
   }
  }

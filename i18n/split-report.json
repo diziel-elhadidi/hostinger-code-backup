@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:49:25.960Z",
+ "generated_at": "2026-12-28T16:50:21.324Z",
  "files": 81,
- "distinct_arabic_strings": 13661,
- "complete": 12033,
- "split": 1628,
+ "distinct_arabic_strings": 13664,
+ "complete": 12042,
+ "split": 1622,
  "by_kind": {
   "lead_punct": 380,
-  "trail_space": 1184,
+  "trail_space": 1178,
   "trail_punct": 64
  },
  "entries": [
@@ -5634,45 +5634,21 @@
   },
   {
    "file": "public/app.js",
-   "line": 14022,
-   "kind": "trail_space",
-   "text": "منتهٍ من "
-  },
-  {
-   "file": "public/app.js",
-   "line": 14022,
-   "kind": "trail_space",
-   "text": "فاضل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 14028,
-   "kind": "trail_space",
-   "text": "ساري • فاضل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 14074,
-   "kind": "trail_space",
-   "text": "زاوية "
-  },
-  {
-   "file": "public/app.js",
-   "line": 14076,
-   "kind": "trail_space",
-   "text": "اترفعت صورة "
-  },
-  {
-   "file": "public/app.js",
    "line": 14080,
    "kind": "lead_punct",
    "text": " — إجبارية قبل الاعتماد"
   },
   {
    "file": "public/app.js",
-   "line": 14117,
+   "line": 14116,
    "kind": "trail_space",
-   "text": "أقرب انتهاء: "
+   "text": "منتهٍ من "
+  },
+  {
+   "file": "public/app.js",
+   "line": 14116,
+   "kind": "trail_space",
+   "text": "فاضل "
   },
   {
    "file": "public/app.js",
@@ -5685,24 +5661,6 @@
    "line": 14194,
    "kind": "trail_space",
    "text": "صوّر المستند من الكاميرا أو ارفعه من الملفات (صورة أو PDF، حتى "
-  },
-  {
-   "file": "public/app.js",
-   "line": 14229,
-   "kind": "trail_space",
-   "text": "خطوة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 14260,
-   "kind": "trail_space",
-   "text": "لسه مااخترتش: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 14269,
-   "kind": "trail_space",
-   "text": "بيرفع المستند "
   },
   {
    "file": "public/app.js",
@@ -9729,6 +9687,12 @@
    "line": 330,
    "kind": "trail_space",
    "text": " • طلبات: "
+  },
+  {
+   "file": "public/tour.js",
+   "line": 135,
+   "kind": "trail_space",
+   "text": "خطوة "
   },
   {
    "file": "public/track-client.js",

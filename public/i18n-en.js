@@ -19005,5 +19005,15 @@ window.I18N_EN={
   "افتح النقلة {code}":"Open trip {code}",
   "🚨 استغاثة {code}":"🚨 SOS {code}",
   "بواسطة {who}":"By {who}",
-  "المصدر: {v}":"Source: {v}"
+  "المصدر: {v}":"Source: {v}",
+  "منتهٍ من {n} يوم":"Expired {n} days ago",
+  "فاضل {n} يوم":"{n} days left",
+  "فاضل {n} يوم على الانتهاء — يفضل التجديد":"{n} days to expiry — renewal advised",
+  "ساري • فاضل {n} يوم":"Valid • {n} days left",
+  "زاوية {v}":"Angle {v}",
+  "اترفعت صورة {v}":"Photo {v} uploaded",
+  "أقرب انتهاء: {d}":"Nearest expiry: {d}",
+  "خطوة {i} من {n} — {name}":"Step {i} of {n} — {name}",
+  "لسه مااخترتش: {v}":"Not selected yet: {v}",
+  "بيرفع المستند {i}/{n}…":"Uploading document {i}/{n}…"
 };
