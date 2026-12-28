@@ -468,7 +468,7 @@ function create(opts) {
     // بوابة طاقة التشغيل — مقفولة افتراضيًا (plan_capacity_gate) لحد ما الدفعات تخلص.
     // لما تتفتح: التعدي رفض ٤٠٩، إلا لو capacity_action=تحذير بيمر ويسجل.
     const capacityWarnings = [];
-    if (flagOn('plan_capacity_gate')) {
+    if (flagDefaultOn('plan_capacity_gate')) {   // قرار محمد: الطاقة شغالة (نقلة/يوم · رفض)
       const cap = capacityOf(r, tripDay);
       if (cap.limit != null) {
         const need = unit === 'طن' ? r2(each * count) : count;
@@ -988,9 +988,9 @@ function create(opts) {
   }
   function openContract(planId, input, by) {
     const r = planById(planId);
-    if (flagDefaultOn('plan_contracts_gate') && r.status !== STATUS.ACTIVE) throw fail(409, 'الخطة «' + r.status + '» — التعاقد على الخطة الشغالة بس');
     const b = input || {};
     const p = partyOf(b.party_code);
+    if (flagDefaultOn('plan_contracts_gate') && r.status !== STATUS.ACTIVE) throw fail(409, 'الخطة «' + r.status + '» — التعاقد على الخطة الشغالة بس');
     const snap = contractSnapshot(r, { party_code: p.code, kind: b.kind, scope_qty: b.scope_qty, scope_unit: b.scope_unit, price: b.price, price_unit: b.price_unit, cur: b.cur });
     const at = now();
     const info = db.prepare(`INSERT INTO contract_plan_contracts (plan_id,party_code,kind,scope_qty,scope_unit,price,price_unit,cur,status,snapshot,hash,at,by)
@@ -1050,6 +1050,10 @@ function create(opts) {
     //   pause/resume مقيدين بالطرف بتاع الحساب (code) — خطة حد تاني بتخرج 404 من rowOrThrow.
     if (id && method === 'POST' && act === 'pause') return send(c.res, 200, pause(code, id, (b && b.reason) || '', u.username)), true;
     if (id && method === 'POST' && act === 'resume') return send(c.res, 200, resume(code, id, u.username)), true;
+    // العميل يشوف التقديمات والتعاقدات على خطته هو بس (rowOrThrow بيقيدها بطرفه)
+    if (id && method === 'GET' && act === 'bids') { rowOrThrow(code, id); return send(c.res, 200, { bids: bidsOf(id) }), true; }
+    if (id && method === 'GET' && act === 'contracts') { rowOrThrow(code, id); return send(c.res, 200, { contracts: contractsOf(id) }), true; }
+    if (id && method === 'GET' && act === 'capacity') { rowOrThrow(code, id); return send(c.res, 200, capacityOf(id, (b && b.day) || null)), true; }
     return false;
   }
 
@@ -1076,6 +1080,16 @@ function create(opts) {
     if (id && method === 'GET' && act === 'payments') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, reconcile(r.party_code, id)), true; }
     if (id && method === 'POST' && (act === 'pay' || act === 'payments')) { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, pay(r.party_code, id, b || {}, by)), true; }
     if (id && method === 'POST' && act === 'resume') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, resume(r.party_code, id, by)), true; }
+    // تعريف محمد الموسّع: تقديمات الوكلاء والموردين + تعاقدات على الخطة
+    if (id && method === 'GET' && act === 'bids') return send(c.res, 200, { bids: bidsOf(id) }), true;
+    if (id && method === 'POST' && act === 'bids' && p[3] && (p[4] === 'accept' || p[4] === 'reject')) {
+      return send(c.res, 200, decideBid(id, +p[3], p[4], (b && b.note) || '', by)), true;
+    }
+    if (id && method === 'GET' && act === 'contracts') return send(c.res, 200, { contracts: contractsOf(id) }), true;
+    if (id && method === 'POST' && act === 'contracts' && !p[3]) return send(c.res, 200, openContract(id, b || {}, by)), true;
+    if (id && method === 'POST' && act === 'contracts' && p[3] && p[4] === 'send') return send(c.res, 200, sendContract(id, +p[3], by)), true;
+    if (id && method === 'POST' && act === 'capacity') { const pr = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!pr) throw nf('الخطة غير موجودة'); return send(c.res, 200, setCapacity(pr.party_code, id, b || {}, by)), true; }
+    if (id && method === 'GET' && act === 'capacity') return send(c.res, 200, capacityOf(id, (b && b.day) || null)), true;
     return false;
   }
 

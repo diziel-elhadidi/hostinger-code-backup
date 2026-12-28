@@ -53,7 +53,7 @@ function active(cp, extra) {
 
 // ١) البوابة مقفولة افتراضيًا — التعدي بيمر عادي
 {
-  const { cp, offers } = boot();
+  const { cp, offers } = boot({ plan_capacity_gate: 'off' });
   const p = active(cp, { capacity_qty: 2, capacity_unit: 'نقلة', capacity_per: 'يوم' });
   cp.generate('C1', p.id, { count: 3, date: '2027-02-01' }, 'ops1');
   ok(offers.length === 3, 'البوابة مقفولة: ٣ نقلات عدّوا السقف (٢) عادي', String(offers.length));
