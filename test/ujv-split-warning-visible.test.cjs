@@ -46,5 +46,6 @@ async function callGet(code) {
   const cnt = D.db.prepare("SELECT COUNT(*) c FROM audit WHERE action='split_warning_seen'").get().c;
   assert.ok(cnt >= 1, 'صفوف «شاف تحذير» متسجلة — الفعلي ' + cnt);
   console.log('UJ-SPLIT-WARNING-VISIBLE PASS ' + JSON.stringify({ ref: { warnings: [], diesel: 10770 }, high: { warnings: r.payload.warnings.map((w) => w.code), diesel: 4270, status: r.st }, seen_by: String(aud.user), audit_rows: cnt }));
-  H.done();
+  H.done(null, { pass: 13 });
+
 })().catch((e) => { console.error(e.message); process.exit(1); });
