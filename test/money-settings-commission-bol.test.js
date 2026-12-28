@@ -47,9 +47,10 @@ ok(PL.ratesFor('contract').comm_pct === 0, '(١) «عقد» افتراضه ٠٪ 
 
 // قيم مرفوضة أو مجهولة مابتغيّرش الحساب (والسيرفر بيرفضها بـ400 قبل الكتابة)
 D.setSetting('commission_base', 'anything-else');
-ok(PL.commissionBaseCfg() === 'client', '(١) أساس مجهول بيرجع للافتراضي «سعر العميل» — مفيش تخمين', PL.commissionBaseCfg());
+ok(PL.commissionBaseCfg() === 'supplier', '(١) أساس مجهول بيرجع للافتراضي «سعر المورد» (قرار ٢٨ ديسمبر) — مفيش تخمين', PL.commissionBaseCfg());
 D.setSetting('commission_pct', 0.9);
 ok(PL.settingsCommissionPct() === null, '(١) نسبة أكبر من ٥٠٪ بتترفض — مفيش رقم غريب بيدخل الحساب', PL.settingsCommissionPct());
+ok(M.DEFAULT_SETTINGS.commission_base === 'supplier', '(١) الافتراضي في meta = «سعر المورد» (قرار محمد ٢٨ ديسمبر عبر main)', M.DEFAULT_SETTINGS.commission_base);
 
 // ---------------------------------------------------------------------------
 // ٢) الأساس نفسه: التلات خيارات بأرقامها (١٠٠٬٠٠٠ عميل · ٨٠٬٠٠٠ مورد · ٢٠٪)
@@ -142,6 +143,47 @@ ok(Number(M.DEFAULT_SETTINGS.paper_bol_fee) === 250, '(٦) الـ٢٥٠ موجو
 D.setSetting('paper_bol_fee', 0);
 const invZero = IN.linesFor(Object.assign({}, invBase, { code: 'OPSET-B' }));
 ok(!(invZero.lines || []).some((l) => l.description === 'رسم بوليصة ورقية'), '(٦) قيمة صفر = مفيش بند بوليصة في الفاتورة');
+
+// ---------------------------------------------------------------------------
+// ٦ب) معادلة بناء سعر العميل (قرار محمد ٢٨ ديسمبر عبر main):
+//   سعر العميل = سعر المورد + مصاريف الطريق + العطلات + مصاريف التحميل + عمولة ديزل
+//                + التأمين + المصاريف الإدارية + الضرائب
+//   والعمولة محسوبة على **سعر المورد**، والبوليصة/إيزي كاش مارّة بلا عمولة.
+// المرجع: ٣٠ طن × عميل ٢٠٠٠ = ٦٠٬٠٠٠ · مورد ١٦٠٠ = ٤٨٬٠٠٠ · بياتات ١٬٠٠٠ · طريق ٥٠٠ ·
+//          عمولة ٢٠٪ على المورد = ٩٬٦٠٠ · تأمين ١٬٥٠٠ · إداري ٣٪ على نولون العميل = ١٬٨٠٠ · ضريبة ١٤٪.
+// ---------------------------------------------------------------------------
+D.setSetting('commission_base', 'supplier');
+D.setSetting('commission_pct', 0.20);
+const EQOP = 'EQ-1';
+try { D.db.prepare('INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_rate,tons,c_cur,s_cur,calc,qty_plan,c_overnight,c_road,commission_pct,ins_price,c_vat,c_class,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)').run(EQOP, 'تم التسليم', '2026-12-28', 2000, 1600, 30, 'جنيه', 'جنيه', 'بالطن', 30, 1000, 500, 0.20, 1500, 'نعم', 'مقاول'); } catch (e) { console.log('  (إدخال نقلة المعادلة: ' + e.message + ')'); }
+const C = require(path.join(ROOT, 'compute')).computeAll(); const eo = C.maps.ops.get(EQOP);
+ok(!!eo, '(٦ب) النقلة المرجعية اتحسبت');
+if (eo) {
+  const sup = r2(eo.supplier_price), road = r2(eo.c_road), over = r2(eo.c_overnight), det = r2(eo.c_det);
+  const comm = r2(eo.commission_amt), ins = r2(eo.ins_price), cprice = r2(eo.client_price), vat = r2(eo.c_vat_amt);
+  const admin = r2(IN.adminRateFor(EQOP) * 60000);
+  ok(sup === 48000, '(٦ب) سعر المورد = ٤٨٬٠٠٠', sup);
+  ok(r2(eo.commission_base_amt) === 48000 && String(eo.commission_base_kind) === 'supplier', '(٦ب) وعاء العمولة = سعر المورد ٤٨٬٠٠٠', { base: eo.commission_base_amt, kind: eo.commission_base_kind });
+  ok(comm === 9600, '(٦ب) عمولة ديزل = ٢٠٪ × ٤٨٬٠٠٠ = ٩٬٦٠٠ (مش ١٢٬٠٠٠ على نولون العميل)', comm);
+  ok(road === 500 && over === 1000 && det === 0, '(٦ب) مصاريف الطريق ٥٠٠ · البياتات ١٬٠٠٠ · العطلات ٠', { road, over, det });
+  ok(ins === 1500, '(٦ب) التأمين ١٬٥٠٠ داخل بناء السعر', ins);
+  ok(admin === 1800, '(٦ب) المصاريف الإدارية ٣٪ على نولون العميل = ١٬٨٠٠', admin);
+  ok(vat === 10164, '(٦ب) الضريبة ١٤٪ على (سعر العميل + التأمين) = ١٠٬١٦٤', vat);
+  const L = IN.linesFor(eo);
+  ok(r2(L.subtotal) === r2(cprice + admin), '(٦ب) الفاتورة قبل الضريبة = سعر العميل + الإداري', { subtotal: L.subtotal, calc: r2(cprice + admin) });
+  // «فرق النولون» = نولون العميل − سعر المورد: المكوّن الوحيد اللي لسه مش سطر باسمه في بناء السعر
+  const fareGap = r2(60000 - sup);
+  const sum = r2(sup + fareGap + over + road + det + comm);
+  ok(sum === cprice, '(٦ب) المعادلة بتقفل: مورد + فرق النولون + بياتات + طريق + عطلات + عمولة = سعر العميل', { sum, cprice });
+  // الفرق الحقيقي دلوقتي: التأمين مش سطر على الفاتورة (قرار ٢١ ديسمبر: «القسط مدفون في الريت»)،
+  // فهو بيدخل وعاء الضريبة بس ومش بيتحصّل كسطر مستقل. يعني من الثمانية، التأمين لسه مش مكوّن صريح في الإجمالي.
+  const paid = r2(L.subtotal + vat);
+  const eightWithIns = r2(sup + fareGap + over + road + det + comm + ins + admin + vat);
+  ok(paid === r2(eightWithIns - ins), '(٦ب) الإجمالي المدفوع = الثمانية **ناقص التأمين** — التأمين مش سطر على الفاتورة (قسط مدفون في الريت، قرار ٢١ ديسمبر) — فرق ١٬٥٠٠', { paid, eightWithIns });
+  // مصاريف التحميل: مفيش خانة ليها على النقلة لحد الآن — لازم تتسجل كصفر صريح مش تتخفي
+  let loadFeeCols = []; try { loadFeeCols = D.db.prepare('PRAGMA table_info(operations)').all().map((c) => String(c.name)).filter((n) => /(^|_)(load|loading|unload)_(fee|charge|cost)|(^|_)(fee|charge|cost)_(load|loading|unload)/.test(n)); } catch (e) { loadFeeCols = ['<تعذر الفحص>']; }
+  ok(loadFeeCols.length === 0, '(٦ب) «مصاريف التحميل» مالهاش خانة على النقلة — المكوّن ده لسه مش مبني (مسجّل كناقص، مش متخفي)', loadFeeCols);
+}
 
 // ---------------------------------------------------------------------------
 // ٧) الصلاحية: الإعدادين للمالك فقط — الحارس في هاندلر PUT /api/settings
