@@ -30,5 +30,10 @@ ok(pk.length === 0, 'TRACK-CLIENT-HIDDEN-FIELDS · رد التتبع مفيهو�
 ok(!JSON.stringify(payload).includes('01001234567'), 'TRACK-CLIENT-HIDDEN-FIELDS · تليفون السواق مش في رد التتبع');
 // قاعدة main (٢٨ ديسمبر): تليفون السواق ممنوع يطلع في أي رد للعميل — مش «بعد القبول» ولا بصلاحية
 const P = src('portal.js');
-ok(!/s\.driver_phone = _ok \? String\(d\.phone\)/.test(P), 'TRACK-CLIENT-HIDDEN-FIELDS · تليفون السواق مش بيطلع في رد العميل خالص', { at: 'portal.js:646-648 (مشروط بصلاحية driver_phone + النقلة مقبولة)' });
+ok(!/s\.driver_phone = _ok \? String\(d\.phone\)/.test(P), 'TRACK-CLIENT-HIDDEN-FIELDS · مفيش تعيين لرقم السواق في رد العميل', { at: 'portal.js:646-651' });
+ok(/s\.driver_phone = null;/.test(P) && /s\.driver_phone_available = false;/.test(P), 'TRACK-CLIENT-HIDDEN-FIELDS · الرقم مقفول صريح في رد العميل (حتى بصلاحية driver_phone)');
+// مسح أرقام موبايل مصرية في أي رد عميل بنقدر نبنيه
+const eg = /(\+?20|0)1[0125][0-9]{8}/;
+ok(!eg.test(JSON.stringify(radar || {})), 'TRACK-CLIENT-HIDDEN-FIELDS · رد الرادار مفيهوش رقم موبايل مصري');
+ok(!eg.test(JSON.stringify(payload || {})), 'TRACK-CLIENT-HIDDEN-FIELDS · رد التتبع مفيهوش رقم موبايل مصري');
 done('TRACK-CLIENT-HIDDEN-FIELDS');
