@@ -3,7 +3,7 @@
   "expires": "2027-03-31",
   "files": {
     "portal.js": {
-      "count": 41,
+      "count": 32,
       "snippets": [
         {
           "snippet": "!== 'حذف'",
@@ -67,7 +67,7 @@
         },
         {
           "snippet": "AND client=? AND status='جديد'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "AND COALESCE(internal,'لا'",
@@ -127,7 +127,7 @@
         },
         {
           "snippet": "SELECT code,name,name_ar,status,area,track FROM agents WHERE status='نشط'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT code,name,phone,phone2,contact,address,provider_specialty FROM parties WHERE type='مورد'",
@@ -135,7 +135,7 @@
         },
         {
           "snippet": "SELECT code,name,status,reg_fee,trip_pct FROM agents WHERE own_party=? OR code=? ORDER BY (status='نشط'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT code,title,status,priority,due,details,kind,created_at FROM tasks WHERE party=? AND audience='شريك'",
@@ -167,19 +167,19 @@
         },
         {
           "snippet": "SELECT id, project, username, member_name, role, perms, COALESCE(active,'نعم'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT perms FROM project_members WHERE username=? AND project=? AND COALESCE(active,'نعم'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT project FROM project_members WHERE username=? AND COALESCE(active,'نعم'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT truck FROM truck_agent_links WHERE agent_party=? AND status='نشط'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "startsWith('عميل'",
@@ -187,11 +187,11 @@
         },
         {
           "snippet": "UPDATE project_members SET role=?, perms=?, member_name=?, active='نعم'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "UPDATE trucks SET poa_state='توكيل مرفوع'",
-          "allowed": 1
+          "allowed": 0
         }
       ]
     },

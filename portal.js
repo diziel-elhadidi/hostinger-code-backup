@@ -264,7 +264,7 @@ const projectScopeOf = (u) => {
   const p = rawPerms(u);
   if (p.member !== true) return null;
   try {
-    const rows = D.db.prepare("SELECT project FROM project_members WHERE username=? AND COALESCE(active,'نعم')<>'لا'").all(String(u.username || ''));
+    const rows = D.db.prepare('SELECT project FROM project_members WHERE username=? AND COALESCE(active,?)<>?').all(String(u.username || ''), STG.YES, 'لا');
     if (!rows.length) return null;
     const s = new Set(rows.map((r) => String(r.project || '')).filter(Boolean));
     return s.size ? s : null;
@@ -276,7 +276,7 @@ const inProj = (scope, code) => !scope || (!!code && scope.has(String(code)));
 // صف في project_members بـperms فاضية = كل اللي دوره يسمح بيه. مش عضو = مفيش تقييد.
 const memberPermsOf = (u, code) => {
   try {
-    const row = D.db.prepare("SELECT perms FROM project_members WHERE username=? AND project=? AND COALESCE(active,'نعم')<>'لا'").get(String(u.username || ''), String(code || ''));
+    const row = D.db.prepare('SELECT perms FROM project_members WHERE username=? AND project=? AND COALESCE(active,?)<>?').get(String(u.username || ''), String(code || ''), STG.YES, 'لا');
     if (!row) return null;
     const list = String(row.perms || '').split(',').map((x) => x.trim()).filter(Boolean);
     return list.length ? new Set(list) : null;
@@ -464,7 +464,7 @@ function saveClientPlace(code, p) {
 // WP-06 (2026-12-20): فريق المشروع — صفوف project_members على مشروع واحد (المفوَّض بيديرها)
 const projectTeam = (code, party) => {
   try {
-    let rows = D.db.prepare("SELECT id, project, username, member_name, role, perms, COALESCE(active,'نعم') AS active, created_at FROM project_members WHERE project=? ORDER BY id").all(String(code || ''));
+    let rows = D.db.prepare('SELECT id, project, username, member_name, role, perms, COALESCE(active,?) AS active, created_at FROM project_members WHERE project=? ORDER BY id').all(STG.YES, String(code || ''));
     if (party) { const ok = new Set(D.db.prepare('SELECT username FROM users WHERE party=?').all(String(party)).map((r) => r.username)); rows = rows.filter((r) => ok.has(r.username)); }   // العميل يشوف فريق مؤسسته بس
     return rows.map((r) => ({
       id: r.id, username: r.username, name: r.member_name || '', role: r.role || '',
@@ -490,7 +490,7 @@ const bolOwned = (x, bolNo) => {   // بوليصة العميل نفسه بس �
 const bolTruckScope = (x) => {
   const pcode = String(x.p.code || '').trim(); const trucks = new Set(); const ops = new Set();
   if (x.kind === 'owner') { try { for (const t of require('./linking').ownerTruckSet(pcode)) trucks.add(String(t)); } catch (e) {} }
-  try { for (const r of D.db.prepare("SELECT truck FROM truck_agent_links WHERE agent_party=? AND status='نشط'").all(pcode)) if (r && r.truck) trucks.add(String(r.truck)); } catch (e) {}
+  try { for (const r of D.db.prepare('SELECT truck FROM truck_agent_links WHERE agent_party=? AND status=?').all(pcode, STG.PARTY_ACTIVE)) if (r && r.truck) trucks.add(String(r.truck)); } catch (e) {}
   try { for (const r of D.db.prepare('SELECT code FROM trucks WHERE supplier=?').all(pcode)) if (r && r.code) trucks.add(String(r.code)); } catch (e) {}
   try { for (const r of D.db.prepare('SELECT code,truck FROM operations').all()) if (trucks.has(String(r.truck || ''))) ops.add(String(r.code)); } catch (e) {}
   return ops;
@@ -845,7 +845,7 @@ function agentTermsOf(partyCode) {
   try {
     const code = String(partyCode || '');
     if (!code) return null;
-    const a = D.db.prepare("SELECT code,name,status,reg_fee,trip_pct FROM agents WHERE own_party=? OR code=? ORDER BY (status='نشط') DESC, id LIMIT 1").get(code, code);
+    const a = D.db.prepare('SELECT code,name,status,reg_fee,trip_pct FROM agents WHERE own_party=? OR code=? ORDER BY (status=?) DESC, id LIMIT 1').get(code, code, STG.PARTY_ACTIVE);
     if (!a) return null;
     return { kind: 'agent', role: 'agent', agent: a.code, name: a.name || a.code, trip_pct: +a.trip_pct || 0, reg_fee: +a.reg_fee || 0, pay_basis: 'per_trip', credit: false, trusted_required: false, note: 'الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.' };
   } catch (e) { return null; }
@@ -860,7 +860,7 @@ function home(u) {
     shipments: ops.slice(0, 150).map(o => { const s = shipment(c, o, kind, perms); if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } } return s; }) };   // 2026-12-08: خط سير كل عربية على خريطة العميل
   // 2026-12-15 (قرار محمد): إعدادات البيانة تبان في البوابة — التطبيق يعرضها من غير ما يكتبها بإيده
   out.dwell = { free_load_hours: (S.free_load_hours == null ? 6 : Number(S.free_load_hours)), free_unload_hours: (S.free_unload_hours == null ? 6 : Number(S.free_unload_hours)), dwell_hour_fee_egp: (S.dwell_hour_fee_egp == null ? 500 : Number(S.dwell_hour_fee_egp)), dwell_fee_scope: (S.dwell_fee_scope || 'per_truck'), dwell_block_hours: (S.dwell_block_hours == null ? 6 : Number(S.dwell_block_hours)), dwell_block_fee_egp: (S.dwell_block_fee_egp == null ? 500 : Number(S.dwell_block_fee_egp)) };
-  if (kind === 'owner') { try { out.agents = D.db.prepare("SELECT code,name,name_ar,status,area,track FROM agents WHERE status='نشط' ORDER BY code").all().map((a) => ({ code: a.code, name: a.name_ar || a.name || a.code, status: a.status, area: a.area || '', track: a.track || '' })); } catch (e) { out.agents = []; } }
+  if (kind === 'owner') { try { out.agents = D.db.prepare('SELECT code,name,name_ar,status,area,track FROM agents WHERE status=? ORDER BY code').all(STG.PARTY_ACTIVE).all().map((a) => ({ code: a.code, name: a.name_ar || a.name || a.code, status: a.status, area: a.area || '', track: a.track || '' })); } catch (e) { out.agents = []; } }
   if (perms.accounts) out.account = { currency: K.BASE, fx: (p._fx || []).map(x => ({ cur: x.cur, invoiced: x.invoiced, paid: x.paid, balance: x.balance, overdue: x.overdue, pending: x.pending ?? null })), invoiced: p.invoiced, paid: p.paid, balance: p.balance, overdue: p.overdue, pending: p.pending ?? null, direction: kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), credit_days: p.credit_days ?? null };
   if (kind === 'owner' && perms.accounts) {
     try {
@@ -1774,7 +1774,7 @@ async function route(ctx) {
         const role = ROLES_OK.includes(b.role) ? b.role : ROLES_OK[0];
         const perms = (Array.isArray(b.perms) ? b.perms : String(b.perms || '').split(',')).map((s) => String(s).trim()).filter((k) => PERMS_OK.includes(k));
         const ex = D.db.prepare('SELECT id FROM project_members WHERE project=? AND username=?').get(row.code, un);
-        if (ex) D.db.prepare("UPDATE project_members SET role=?, perms=?, member_name=?, active='نعم', updated_at=? WHERE id=?").run(role, perms.join(','), t.name || un, D.now(), ex.id);
+        if (ex) D.db.prepare('UPDATE project_members SET role=?, perms=?, member_name=?, active=?, updated_at=? WHERE id=?').run(role, perms.join(','), t.name || un, STG.YES, D.now(), ex.id);
         else D.db.prepare('INSERT INTO project_members(project,username,member_name,role,perms,active,created_at,created_by,added_by) VALUES(?,?,?,?,?,?,?,?,?)')
           .run(row.code, un, t.name || un, role, perms.join(','), 'نعم', D.now(), u.username, u.username);
         D.audit(u.username, 'project_member_set', 'projects', row.code, { username: un, role, perms }); D.bump();
@@ -2113,7 +2113,7 @@ async function route(ctx) {
         if (!draftRow && waiting('offers', r => r.client === party.code && r.status !== STG.OFFER_DRAFT && !K.TEST_FLAG(r)) >= 20) throw bad('لديك طلبات كثيرة ما زالت قيد المراجعة. انتظر الرد عليها أولًا.');
         {   // p54h30 (PH-19-F22): منع طلب متطابق ما زال تحت المراجعة من العميل نفسه
           const nz = (v) => String(v == null ? '' : v).trim().toLowerCase(), same = ['from_place', 'to_place', 'cargo', 'tons', 'trucks_needed'];
-          const dup = D.db.prepare("SELECT * FROM offers WHERE 1=1" + D.noTest('offers') + " AND client=? AND status='جديد'").all(party.code).find((r) => same.every((k) => nz(r[k]) === nz(b[k])));
+          const dup = D.db.prepare("SELECT * FROM offers WHERE 1=1" + D.noTest('offers') + " AND client=? AND status=?").all(party.code, STG.OFFER_NEW).find((r) => same.every((k) => nz(r[k]) === nz(b[k])));
           if (dup) throw require('./msgs').err('ORDER_ALREADY_SUBMITTED', { code: dup.code }, bad);
         }
         { const pmList = payMethodsFor(u); if (b.pay_method && !pmList.includes(String(b.pay_method)) && !payMethodOk(String(b.pay_method))) { b._pay_method_raw = String(b.pay_method); delete b.pay_method; } else if (!b.pay_method) { try { const up0 = u.prefs ? JSON.parse(u.prefs) : {}; if (up0 && pmList.includes(up0.pay_method)) b.pay_method = up0.pay_method; } catch (e) {} } }   // 2026-12-06: طريقة الدفع من الحساب/الطلب
@@ -2829,7 +2829,7 @@ async function route(ctx) {
         const EX3 = require('./extras'); const f3 = EX3.storeUpload(bd.name, bd.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.pdf']);
         const id3 = D.tx(() => { const r3 = D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('trucks', tk.code, dk, f3.name, f3.mime, f3.size, f3.stored, 'رفع من البوابة', D.now(), u.username);
           D.audit(u.username, 'truck_docs_upload', 'trucks', tk.code, { kind: dk, name: f3.name, id: Number(r3.lastInsertRowid) }); return Number(r3.lastInsertRowid); });
-        if (dk === 'التوكيل' && String(tk.poa_state || '') === STG.POA_WAIT) { D.db.prepare("UPDATE trucks SET poa_state='توكيل مرفوع', approval_note=NULL, updated_at=? WHERE code=?").run(D.now(), tk.code); D.audit(u.username, 'truck_poa_uploaded', 'trucks', tk.code, {}); }
+        if (dk === 'التوكيل' && String(tk.poa_state || '') === STG.POA_WAIT) { D.db.prepare('UPDATE trucks SET poa_state=?, approval_note=NULL, updated_at=? WHERE code=?').run(STG.POA_RAISED, D.now(), tk.code); D.audit(u.username, 'truck_poa_uploaded', 'trucks', tk.code, {}); }
         D.bump(); return send(res, 200, { ok: true, id: id3 }), true;
       }
       // UJ-OWNER-04 (٢١ ديسمبر ٢٠٢٦): المالك بيضيف عربيته من حسابه — كان المسار للمورد بس، فالمالك ما كانش يقدر
