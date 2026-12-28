@@ -31,15 +31,29 @@ function _opTrackRow(code) {
   // كان بيرجّع رقم مش متخزن أصلًا: الرقم بيتغير كل نداء واللينك اللي بيتبعت للعميل بيرد ٤٠٤.
   try { return D.db.prepare('SELECT o.code, o.track_no AS op_track, f.track_no AS offer_track FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(code)); } catch (e) { return null; }
 }
+// UJ-TRACK-PUB (٢٨ ديسمبر): الرقم اللي بيتسلّم للعميل لازم يكون هو اللي اللينك العام بيقبله.
+// قبل كده ensureTrackNo كان بيرجّع offers.track_no المقروء (YYMM-0001) على إنه رقم التتبع العام،
+// والـAPI بيرفضه بالـregex (DZ + ١٠) ⇒ العميل بيدخل رقمه فياخد ٤٠٤.
+// القاعدة دلوقتي: الرقم العام هو الـDZ بس، وبيتخزن على النقلة (operations.track_no) — ورقم
+// العرض المقروء ما بيتكتبش عليه ومحدش بياخده كلينك عام.
+const isPublicNo = (no) => /^DZ[A-Z0-9]{10}$/.test(String(no || '').trim().toUpperCase());
 function ensureTrackNo(opCode) {
   const code = String(opCode || ''); if (!code) return null;
   const row = _opTrackRow(code);
-  if (row) { const ex = row.offer_track || row.op_track; if (ex) return ex; }
+  if (row) {
+    if (isPublicNo(row.op_track)) return String(row.op_track).trim().toUpperCase();
+    if (isPublicNo(row.offer_track)) return String(row.offer_track).trim().toUpperCase();
+  }
   for (let i = 0; i < 8; i++) {
     const no = newTrackNo();
     let ch = 0;
-    try { ch = Number(D.db.prepare('UPDATE offers SET track_no=? WHERE code=(SELECT offer FROM operations WHERE code=?)').run(no, code).changes) || 0; }
-    catch (e) { if (/UNIQUE/i.test(String(e.message))) continue; ch = 0; }
+    // لو العرض عنده رقم مقروء، الرقم العام بيتكتب على النقلة؛ ولو مفيش أي رقم، بيتكتب على العرض
+    const onOp = !!(row && row.offer_track);
+    try {
+      ch = onOp
+        ? Number(D.db.prepare('UPDATE operations SET track_no=? WHERE code=?').run(no, code).changes) || 0
+        : Number(D.db.prepare('UPDATE offers SET track_no=? WHERE code=(SELECT offer FROM operations WHERE code=?)').run(no, code).changes) || 0;
+    } catch (e) { if (/UNIQUE/i.test(String(e.message))) continue; ch = 0; }
     if (!ch) {
       try { ch = Number(D.db.prepare('UPDATE operations SET track_no=? WHERE code=?').run(no, code).changes) || 0; }
       catch (e) { if (/UNIQUE/i.test(String(e.message))) continue; ch = 0; }
@@ -65,12 +79,10 @@ function revoke(no, by) {
   try { D.audit(by || 'system', 'track_revoke', 'operations', t); } catch (e) { }
   return { ok: true, track_no: t };
 }
-// رقم التتبع المتولّد على نقلة (على العرض لو موجود، وإلا على النقلة) — من غير ما نولّد رقم جديد
+// رقم التتبع العام لنقلة — الرقم اللي بيتعرض للعميل هو نفسه اللي اللينك بيفتحه
 function trackNoOf(code) {
-  try {
-    const r = D.db.prepare('SELECT o.track_no AS op_track, f.track_no AS offer_track FROM operations o LEFT JOIN offers f ON f.code=o.offer WHERE o.code=?').get(String(code || ''));
-    return r ? String(r.offer_track || r.op_track || '') : '';
-  } catch (e) { return ''; }
+  const no = ensureTrackNo(code);
+  return no || '';
 }
 function byTrackNo(no) {
   const t = String(no || '').trim().toUpperCase();
@@ -171,4 +183,4 @@ async function pageRoute({ req, res, p, method, ip }) {
   return true;
 }
 
-module.exports = { apiRoute, pageRoute, payload, page, ensureTrackNo, byTrackNo, newTrackNo, PER_MIN, STAGE, revoke, isRevoked, trackNoOf };
+module.exports = { apiRoute, pageRoute, payload, page, ensureTrackNo, byTrackNo, newTrackNo, PER_MIN, STAGE, revoke, isRevoked, trackNoOf, isPublicNo };
