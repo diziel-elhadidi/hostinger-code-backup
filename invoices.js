@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS invoices (
   total REAL NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'صادرة',
   notes TEXT,
-  is_test INTEGER DEFAULT 1,
+  is_test INTEGER DEFAULT 0,   -- ٢٨ ديسمبر ٢٠٢٦ (أمر مين): زي schema.sql — الإدراج اللي مابيسّمش العمود مايتحسبش تجربة
   eta_status TEXT DEFAULT 'not_sent',
   eta_uuid TEXT,
   service_code TEXT,
@@ -401,9 +401,13 @@ function invoiceFingerprint(invoiceNo) {
 }
 // تأكيد مبلغ مصروف: العلامة تتشال من سطر الفاتورة القائمة، والبصمة تتغيّر.
 function confirmExpense(id, by) {
-  const row = db.prepare('SELECT * FROM request_expenses WHERE id=?').get(id);
-  if (!row) return { ok: false, code: 'NOT_FOUND' };
-  db.prepare('UPDATE request_expenses SET confirmed=1, confirmed_at=?, confirmed_by=? WHERE id=?').run(new Date().toISOString(), by || null, id);
+  const row = (() => { try { return db.prepare('SELECT * FROM request_expenses WHERE id=?').get(id); } catch (e) { return null; } })();
+  if (!row) return { ok: false, code: 'NOT_FOUND', message: 'مصروف رقم ' + id + ' مش موجود' };
+  try {
+    db.prepare('UPDATE request_expenses SET confirmed=1, confirmed_at=?, confirmed_by=? WHERE id=?').run(new Date().toISOString(), by || null, id);
+  } catch (e) {
+    return { ok: false, code: 'CONFIRM_FAILED', message: 'تعذّر تأكيد المصروف: ' + String((e && e.message) || e) };
+  }
   const touched = [];
   try {
     const invs = db.prepare('SELECT i.invoice_no FROM invoices i JOIN operations op ON op.code=i.op_code WHERE op.offer=?').all(row.offer_code);
