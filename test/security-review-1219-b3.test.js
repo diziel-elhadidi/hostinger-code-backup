@@ -52,7 +52,7 @@ function call(method, url, opt) {
   try { D.setSetting('vat_rate', 0.14); } catch (e) {}
   try { D.setSetting('admin_fee_pct', 0.05); } catch (e) {}
   try { D.setSetting('vat_base_by_service', { trip_lump: 'total' }); } catch (e) {}
-  ins('parties', { code: 'CD-001', type: 'عميل مباشر', name: 'العميل', status: 'نشط', created_at: now });
+  ins('parties', { code: 'CD-001', type: 'عميل مباشر', client_class: 'شركة', name: 'العميل', status: 'نشط', created_at: now });   // 2677: التصنيف إجباري قبل أي عملية فلوس
   ins('offers', { code: 'OF-1', date: '2026-12-01', client: 'CD-001', from_place: 'القاهرة', to_place: 'الإسكندرية', status: 'جديد', price: 10000, tons: 30, pay_terms: 'on_delivery', created_at: now });
   // approval معتمد: من ٢٢ ديسمبر إصدار الفاتورة بيرفض سعر غير معتمد (INVOICE_PRICE_NOT_APPROVED)
   // — الفاتورة الصادرة حدث محاسبي وبتتقيد في الدفتر، فسعر غير معتمد كان هيبقى مستحق بدون موافقة.

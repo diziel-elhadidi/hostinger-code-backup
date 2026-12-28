@@ -11,7 +11,7 @@ const D = H.D, ins = H.ins, now = D.now();
 const IN = require(path.join(__dirname, '..', 'invoices'));
 const J = require(path.join(__dirname, '..', 'journal'));
 
-ins('parties', { code: 'CL-IL', type: 'عميل مباشر', name: 'عميل الفاتورة', status: 'نشط', approval: 'معتمد', credit_limit: 100000, created_at: now });
+ins('parties', { code: 'CL-IL', type: 'عميل مباشر', client_class: 'شركة', name: 'عميل الفاتورة', status: 'نشط', approval: 'معتمد', credit_limit: 100000, created_at: now });   // 2677: تصنيف الطرف إجباري — من غيره الفلوس ممنوعة قبل ما توصل لمسار الفاتورة
 ins('offers', { code: 'OF-IL', date: '2026-12-01', client: 'CL-IL', from_place: 'القاهرة', to_place: 'أسيوط', status: 'جديد', price: 0, tons: 20, pay_terms: 'on_delivery', approval: 'معتمد', created_at: now });
 // بوابة اعتماد السعر مقصودة — الفاتورة بعد الاعتماد بس
 // (كانت النقلة متسجلة «بانتظار الموافقة» وبوابة INVOICE_PRICE_NOT_APPROVED بتمنع الفاتورة —
