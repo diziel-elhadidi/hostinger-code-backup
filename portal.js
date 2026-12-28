@@ -17,6 +17,15 @@ try { require('./transportplans').ensure(); } catch (e) { require('./procsafe').
 // خطة النقل — ٧ بنود (2657 · 2658 · 2659 · 2660 · 2661 · 2662 · 2664): جدول الخطة وإصداراتها
 // guarded زي transportplans: الموديول بينزل مع وكيله، ومفيش require لموديول مش موجود يكسر البوابة
 if (require('fs').existsSync(require('path').join(__dirname, 'contractplans.js'))) { try { require('./contractplans').ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:contractplans' }); } }
+// TRIP-STAGES-WITH-VALUES (٢٨ ديسمبر ٢٠٢٦ — قرار main): قيم المراحل والنولون التقديري وقيمة البضاعة.
+//   instance واحد عند الإقلاع وensure مرة واحدة — create() بتعمل DDL جوّاها، فمش تنادي عليها في كل طلب.
+const SV_STAGES = (() => {
+  try {
+    if (!require('fs').existsSync(require('path').join(__dirname, 'stagevalues.js'))) return null;
+    return require('./stagevalues').create({ db: require('./db').db, now: require('./db').now, audit: require('./db').audit });
+  } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:stagevalues' }); return null; }
+})();
+if (SV_STAGES) { try { SV_STAGES.ensure(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:stagevalues.ensure' }); } }
 
 // UJ-NOTIF-TYPE (2026-12-22): كل إشعار من بوابة الأطراف بياخد نوعه من المركز،
 //   ولو مستلمه فاضي بيتسجل notify_skipped_no_recipients بدل ما يضيع في سلة واحدة.
@@ -994,6 +1003,8 @@ function requestView(f, perms, c, owner) {
   { const _pm = String(f.pay_method || '').trim(), _pt = String(f.pay_terms || '').trim(), _apRaw = (f.advance_pct == null || f.advance_pct === '') ? null : Number(f.advance_pct);
     const _ptLabel = ({ immediate: 'فوري', advance: 'مقدم', on_delivery: 'بعد التفريغ', credit: 'آجل بعدد أيام' })[_pt] || _pt || null;
     if (_pm || _pt || _apRaw != null) r.pay = { method: _pm || null, terms: _pt || null, terms_label: _ptLabel, terms_i18n: pairI18n(PAY_TERMS_EN, _ptLabel), advance_pct: Number.isFinite(_apRaw) ? _apRaw : null, installment_count: f.installment_count == null ? null : +f.installment_count }; }   // PH-PAYLINE: طريقة السداد في تفاصيل الطلب
+  // EX-110 (بند فلوس ٩): السعر الاسترشادي اللي حدده التشغيل — العميل بيشوفه ومش بيعدّله.
+  if (f.indicative_price != null) r.indicative = { price: Number(f.indicative_price), note: f.indicative_note || null, at: f.indicative_at || null };
   if (f.det_terms) r.det = { terms: f.det_terms, rate: 'price' in r ? f.det_rate ?? null : null };
   if (f.calc_terms) r.calc = { terms: f.calc_terms, label: f.calc_terms, unit: K.calcUnit(f), unit_price: 'price' in r && K.calcBasis(f) ? f.unit_price ?? null : null };   // طريقة الحساب: البند للكل، وسعر الوحدة لمن يرى السعر   // بند العطلات: الشرط للكل، وسعر اليوم لمن يرى السعر
   // الطلب منشور للموردين: العميل يشوف العروض بسعر العميل ويختار
@@ -1562,7 +1573,9 @@ async function route(ctx) {
       const _pb = (method === 'POST' || method === 'PUT' || method === 'DELETE') ? (_hasBody ? await readBody(req, 13e6) : null) : (typeof b !== 'undefined' ? b : null);
       if (require('./transportplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true;
       // خطة النقل: نفس التوقيع ونفس الـcontext — وبنفس الحماية (وجود الملف) عشان مايكسرش البوابة لو لسه ماوصلش
-      if (require('fs').existsSync(require('path').join(__dirname, 'contractplans.js')) && require('./contractplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true; }
+      if (require('fs').existsSync(require('path').join(__dirname, 'contractplans.js')) && require('./contractplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true;
+      // TRIP-STAGES-WITH-VALUES: قراءة مراحل النقلة وتسجيل قيمة المرحلة من العميل/الوكيل صاحب النقلة
+      if (SV_STAGES && SV_STAGES.serve(p, method, { party: (context(u) || {}).p.code, b: _pb, res, send, forbid })) return true; }
     // بند ٤١٤: طلبات تعديل العميل بعد التسعير/التعاقد (reqchange.js) — العميل ينشئ ويقرأ طلباته هو بس
     if (p[1] === 'request-changes' && !p[2]) {
       const RC = require('./reqchange'); const xr = context(u); if (!xr) throw noParty();
@@ -1825,7 +1838,10 @@ async function route(ctx) {
       const xg = context(u); if (!xg) throw noParty();
       if (xg.kind !== 'client') throw forbid('إيصالات التحويل من حساب العميل فقط');
       const PR = require('./paymentreceipts');
-      const rows = (PR.list({ client: xg.p.code }).rows || []).filter((r) => /^portal:/i.test(String(r.created_by || '')));
+      // ٢٨ ديسمبر ٢٠٢٦: العميل لازم يشوف مطالباته هو — في بيئة التيست الصف بيتسجل بعلامة تيست،
+      //   والقراءة المفلترة كانت بترجّع له قايمة فاضية بعد ما رفع الإيصال. القراءة هنا بتشمل صفوف التيست.
+      const _mineList = () => (PR.list({ client: xg.p.code }).rows || []);
+      const rows = (D.withTest ? D.withTest(_mineList) : _mineList()).filter((r) => /^portal:/i.test(String(r.created_by || '')));
       return send(res, 200, { receipts: rows }), true;
     }
       // ===== UJ-CLAIM-01 / UJ-TRUCK-01 (2026-12-22): مسارات بوابة العميل للمطالبات وجواز الشاحنة =====
@@ -1918,6 +1934,9 @@ async function route(ctx) {
         // 2653: لو الناقص مستندات، العميل بيوصله إشعار في الجرس بنوعه ورابط صفحة المستندات
         { try { const _dq = require('./reqquote').clientDocs(party.code); if (_dq && _dq.ok === false && _dq.missing && _dq.missing.length) require('./notifbell').docMissing(party.code, _dq.missing); } catch (e) {} }
         require('./reqquote').assertClientDocs(x, bad);
+        // TERMS-ACCEPT-RECORD-V1 / بند فلوس ٥: بوابة شروط الدفع على إرسال الطلب — الوضع من الإعدادات
+        // (off · warn · enforce). في enforce مفيش طلب قبل قبول مسجل على الإصدار الحالي.
+        { const _pt = require('./payterms').gate(u); if (!_pt.ok) throw bad('لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.'); }
       } const b = await readBody(req, ['payments', 'reports'].includes(p[1]) ? 12e6 : (p[1] === 'requests' ? 13e6 : undefined)); const isAgent = OT.accountRole(x) === 'agent';   // UJ-AGENT-12: الوكيل بيتحدد من طرفه (سجل agents) مش من role الحساب — كان بياخد مسار عميل
       const pick = (keys) => Object.fromEntries(keys.filter(k => b[k] != null && b[k] !== '').map(k => [k, b[k]]));
       // ---- تصاريح الدخول (2026-12-14 — قرار محمد): العميل يطلع تصريح دخول لسواق وعربية على نقلة بعينها ----
@@ -1933,7 +1952,7 @@ async function route(ctx) {
       //   مفيش قيد ولا حركة في الفاتورة أو الكشف ولا خصم من الرصيد — الاعتماد بيمشي على مسار الإيصالات الموجود.
       if (p[1] === 'transfer-receipts' && kind === 'client' && !p[2]) {
         const TRL = require('./track'); if (TRL.tooMany('ptr|' + u.id, 30)) throw bad('محاولات كتير على رفع الإيصالات. استنى دقيقة وجرّب تاني.');
-        const PR = require('./paymentreceipts'); const EXU = require('./extras');
+        const PR = require('./paymentreceipts'); PR.ensure(); const EXU = require('./extras');   // ensure: أعمدة الشيك (cheque_no/bank/cheque_date) موجودة قبل الكتابة
         const amtRaw = String(b.amount == null ? '' : b.amount).replace(/[,\s]/g, '');
         const amount = Number(amtRaw);
         if (!(amount > 0)) throw bad('اكتب مبلغ التحويل');
@@ -1954,19 +1973,22 @@ async function route(ctx) {
         const f = EXU.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
         const aid = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
           .run('parties', party.code, 'إيصال تحويل', f.name, f.mime, f.size, f.stored, 'إيصال تحويل رفعه العميل من بوابته', D.now(), u.username).lastInsertRowid);
-        // ⚠ WORKAROUND مؤقت (٢٨ ديسمبر ٢٠٢٦): paymentreceipts.create() بيرجّع null في سياق الطلب —
-        //   الصف ما بيتكتبش خالص رغم إن عدّاد الأرقام بيزيد (شوف تقرير المشرف). عشان كده بنكتب الصف
-        //   هنا مباشرة في نفس الجدول بنفس الأعمدة: مطالبة pending بس، مفيش أي مسار مالي جديد.
-        //   **لما السبب الجذري في create() يتصلح، الجزء ده يتشال ويرجع يستخدم PR.create().**
+        // CHEQUE-BANK (٢٨ ديسمبر ٢٠٢٦ — قرار main): الشيك بيتسجل ببنكه — الخانة إجبارية على الفورم وبيتحقق منها هنا كمان.
+        const bank = String(b.bank == null ? '' : b.bank).trim();
+        if (method === 'cheque' && bank.length < 2) throw bad('اسم البنك إجباري للشيك');
+        // PR-CREATE-ONLY (٢٨ ديسمبر ٢٠٢٦ — قرار main): الـworkaround اللي كان بيكتب الصف مباشرة بـis_test=0
+        //   ثابت اتشال. مصدر السطر الوحيد = paymentreceipts.create() ⇒ نفس الترقيم والأعمدة وسطر التدقيق،
+        //   والصف بيتسجل بعلامة التيست الصح بدل ما يتكتب كصف «حقيقي» جوه بيئة تيست.
         const received = receivedAt || D.now().slice(0, 10);
-        const no = PR.nextNo(received);
-        D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,is_test)
-          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, party.code, party.name || party.code, amount, method, reference, received, 'pending',
-          'portal:' + u.username, D.now(), String(b.note || '').trim().slice(0, 500) || null, String(aid), 0);
-        const v = PR.view(no);
-        if (!v) throw bad('تعذر تسجيل المطالبة — جرّب تاني');
-        D.audit(u.username, 'client_transfer_receipt', 'payment_receipts', no, { amount, method, reference, cheque_no: method === 'cheque' ? chequeNo : null, attachment_id: aid });
-        return send(res, 200, { ok: true, receipt: v }), true;
+        // منع رفع نفس الإيصال مرتين: نفس العميل + نفس الطريقة + نفس المرجع + نفس المبلغ ولسه pending
+        const dup = D.withTest ? D.withTest(() => D.db.prepare("SELECT receipt_no FROM payment_receipts WHERE client_id=? AND method=? AND ifnull(reference,'')=? AND amount=? AND status='pending'").get(party.code, method, reference, amount)) : null;
+        if (dup) throw bad('الإيصال ده مسجل عندنا بالفعل ومستني مراجعة المالية — مش محتاج ترفعه تاني');
+        const rec = PR.create({ client_id: party.code, amount, method, reference, received_at: received, status: 'pending',
+          note: String(b.note || '').trim().slice(0, 500), attachment_doc_id: aid,
+          cheque_no: method === 'cheque' ? chequeNo : null, bank: method === 'cheque' ? bank : null }, { username: 'portal:' + u.username });
+        const no = rec && rec.receipt_no;
+        if (!no) throw bad('تعذر تسجيل المطالبة — جرّب تاني');
+        return send(res, 200, { ok: true, receipt: rec }), true;
       }
       if (p[1] === 'entry-permits' && p[2] && p[3] === 'cancel' && kind === 'client') {
         const EP = require('./entrypermits');
@@ -2678,6 +2700,8 @@ async function route(ctx) {
       }
       // ---- تعديل الطلب قبل الموافقة (2026-12-09): العميل كان مالوش غير الإلغاء وإعادة الطلب ----
       if (method === 'PUT' && p[1] === 'requests' && p[2] && !p[3] && REQ_ACCT(x)) {
+        // بند فلوس ٩: العميل مابيكتبش السعر الاسترشادي — بيتشال من جسم الطلب مهما اتبعت
+        { for (const _k of ['indicative_price', 'indicative_note', 'indicative_by', 'indicative_at']) { if (b && typeof b === 'object' && _k in b) delete b[_k]; } }
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.');
         const cur = D.getRow('offers', String(p[2])); if (!cur || String(cur.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
         // 2026-12-15: طلب بدون حالة مسجلة = قابل للتعديل — ورسالة «خرج من مرحلة التعديل ()» غير مفهومة
@@ -2818,6 +2842,26 @@ async function route(ctx) {
       // CLIENT-RECEIVED (٢٨ ديسمبر ٢٠٢٦ — قرار محمد عبر main): العميل يأكد الاستلام من التطبيق.
       // **إقرار منفصل عن POD**: بيسجل مين أكّد وامتى وملاحظة، ويبعت إشعار للتشغيل.
       // مفيش تغيير حالة، ومفيش أي أثر مالي — النقلة بتتقفل من التشغيل والفلوس على الـPOD.
+      // CLIENT-CHEQUE-PAYMENTS (بند فلوس ٤ — «سداد بالشيكات للشركات والأفراد»): العميل بيسجل شيك
+      // برقمه وبنكه وتاريخ استحقاقه. الإيصال بيتعمل pending على مسار إيصالات الدفع الموجود،
+      // ومفيش أي أثر مالي لحد ما المحاسب يعتمده (الاعتماد هو اللي بيكتب قيد التحصيل).
+      if (p[1] === 'cheques' && !p[2] && method === 'POST') {
+        const xq = context(u); if (!xq) throw noParty();
+        const PRq = require('./paymentreceipts');
+        const bb = b || {};
+        let opc = String(bb.operation || '').trim();
+        if (opc && !mineOps(c, party.code, kind).some(r => r.code === opc)) opc = '';
+        let v;
+        try {
+          v = PRq.create({
+            client_id: xq.p.code, amount: bb.amount, method: 'cheque', reference: bb.cheque_no,
+            cheque_no: bb.cheque_no, bank: bb.bank, cheque_date: bb.cheque_date,
+            received_at: bb.received_at, note: bb.note, operation: opc || undefined, status: 'pending',
+          }, u);
+        } catch (e) { throw bad(e && e.message ? e.message : 'تعذر تسجيل الشيك'); }
+        try { const NT6 = require('./notify'); _notifyTyped(NT6.staff(M.MANAGERS.concat(['accountant'])), { title: 'شيك جديد من ' + (party.name || xq.p.code), body: `إيصال ${v.receipt_no} — ${v.amount} — بنك ${v.bank || ''} — استحقاق ${v.cheque_date || ''}`, url: '/staff/#/paymentreceipts', tag: 'cheque-' + v.receipt_no }, 'money'); } catch (e) {}
+        return send(res, 200, v), true;
+      }
       if (p[1] === 'shipments' && p[2] && p[3] === 'received' && kind === 'client' && method === 'POST') {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         const at = D.now(); const by = String(u.name || u.username || '').trim().slice(0, 60) || 'العميل';
@@ -3074,8 +3118,10 @@ async function route(ctx) {
         // ٢٨ ديسمبر ٢٠٢٦ (بند CLIENT-CHEQUE-PAYMENTS صف ٢٦٤٠ «سداد بالشيكات للشركات والأفراد» — عبر main ٥:٣٦م):
         // المنع عن العميل الفرد اتشال. وقرار main ٦:٠١م: **رقم الشيك حقل إجباري** — كود الطلب مش كفاية للمحاسبة.
         // دورة حياة الشيك (تحصيل/إرجاع) مش في البند — مش متعملة هنا.
-        const chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).trim().slice(0, 40);
-        if (method === require('./terms').T.PAY_CHEQUE && chequeNo.length < 2) throw bad('اكتب رقم الشيك — إجباري للسداد بالشيك');
+        // CHEQUE-NO-STRICT (٢٨ ديسمبر ٢٠٢٦ — قرار main): نفس قاعدة transfer-receipts بالحرف —
+        // أرقام ٣ لـ ٢٠ خانة بس (بعد تحويل الأرقام العربية). كان length<2 فبيمرّر «١٢» وحروف.
+        const chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).replace(/[\u0660-\u0669]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+        if (method === require('./terms').T.PAY_CHEQUE && !/^[0-9]{3,20}$/.test(chequeNo)) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة');
         let ref = null; if (b.ref) { const k = String(b.ref); const ok = c.R.offers.some(f => f.code === k && f.client === party.code) || mineOps(c, party.code, kind).some(o => o.code === k); if (!ok) throw nf('الطلب أو الرحلة غير موجودة'); ref = k; }
         { const _bal = Number(party.balance); const _why = String(b.reason || b.over_reason || '').trim();   // 2026-12-08 (بند ٣ مالي): لا تحصيل أكبر من المتبقي بدون سبب مكتوب
           if (Number.isFinite(_bal) && _bal > 0 && amount > _bal + 0.005) {
@@ -3782,6 +3828,15 @@ async function route(ctx) {
         });
       } catch (e) { decisions = []; }
       return send(res, 200, { limit: Number(pc2.credit_limit || 0), days: Number(pc2.credit_days || 0), balance: Number(pc2.balance || 0), open_wo_value: Number(pc2.open_wo_value || 0), status: pc2.credit_status || '', decisions }), true;
+    }
+    // CLIENT-CHEQUE-PAYMENTS (بند فلوس ٤ — «سداد بالشيكات للشركات والأفراد»):
+    // العميل بيسجل شيك برقمه وبنكه وتاريخ استحقاقه. الإيصال بيتعمل pending ومفيش أي أثر مالي
+    // لحد ما المحاسب يعتمده من مسار إيصالات الدفع نفسه (الاعتماد هو اللي بيكتب قيد التحصيل).
+    if (p[1] === 'cheques' && !p[2] && method === 'GET') {
+      const xq = context(u); if (!xq) throw noParty();
+      const PRq = require('./paymentreceipts');
+      const l = PRq.list({ client: xq.p.code, method: 'cheque' });
+      return send(res, 200, { rows: l.rows, pending_count: l.pending_count }), true;
     }
     if (p[1] === 'service-providers' && !p[2] && method === 'GET') {   // بند ٦٤٩ (٢٠٢٦-١٢-١٨): دليل مزودي الخدمة المعتمدين — ظاهر لأصحاب العربيات/الموردين بس
       const xsp = context(u); if (!xsp) throw noParty(); if (!['supplier', 'owner'].includes(xsp.kind)) throw forbid('دليل مزودي الخدمة لأصحاب العربيات والموردين فقط');

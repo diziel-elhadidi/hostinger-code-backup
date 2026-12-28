@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2121,
-   "ui": 94010,
+   "err": 2124,
+   "ui": 94029,
    "enum": 1
   },
   "counts": {
-   "total": 19612,
-   "error": 2084,
-   "ui": 17244,
+   "total": 19633,
+   "error": 2087,
+   "ui": 17262,
    "enum": 148
   }
  },
@@ -98159,98 +98159,203 @@
    "src": "ui"
   },
   "ui.93991": {
-   "ar": "ميزة",
-   "en": "features",
+   "ar": "سداد بشيك",
+   "en": "Pay by cheque",
    "src": "ui"
   },
   "ui.93992": {
-   "ar": "افتح الشاشة",
-   "en": "Open the screen",
+   "ar": "مفيش شيكات مسجلة.",
+   "en": "No cheques recorded yet.",
    "src": "ui"
   },
   "ui.93993": {
-   "ar": "كل مميزات {v1}",
-   "en": "All {v1} features",
+   "ar": "الشيك بيتسجل «بانتظار الاعتماد»، والرصيد مايتغيرش غير بعد اعتماد المحاسب.",
+   "en": "The cheque is recorded as awaiting approval; the balance only changes after the accountant approves it.",
    "src": "ui"
   },
   "ui.93994": {
-   "ar": "خاصة بالوكيل",
-   "en": "Agent-only",
+   "ar": "تاريخ الشيك",
+   "en": "Cheque date",
    "src": "ui"
   },
   "ui.93995": {
-   "ar": "من المالك/المورد",
-   "en": "From owner/supplier",
+   "ar": "سجّل الشيك",
+   "en": "Record the cheque",
    "src": "ui"
   },
   "ui.93996": {
-   "ar": "من العميل",
-   "en": "From client",
+   "ar": "اتسجل الشيك — بانتظار اعتماد المحاسب",
+   "en": "Cheque recorded — awaiting the accountant approval",
    "src": "ui"
   },
   "ui.93997": {
-   "ar": "كل مميزات المالك والعميل معاك، وكمان أدواتك كوسيط: استقطاب وربط ومتابعة وعمولة.",
-   "en": "Every owner and client feature is yours too, plus your broker tools: recruiting, linking, follow-up and commission.",
+   "ar": "رقم الشيك إجباري (٣ حروف على الأقل)",
+   "en": "Cheque number is required (at least 3 characters)",
    "src": "ui"
   },
   "ui.93998": {
-   "ar": "كل بيانات الشركة",
-   "en": "All company data",
+   "ar": "اسم البنك إجباري للشيك",
+   "en": "Bank name is required for a cheque",
    "src": "ui"
   },
   "ui.93999": {
-   "ar": "كل بيانات الشركة اللي صلاحيتك تسمح بيها في ملف واحد",
-   "en": "Every company table your permissions allow, in one file",
+   "ar": "تاريخ الشيك غير صحيح",
+   "en": "Cheque date is not valid",
    "src": "ui"
   },
   "ui.94000": {
-   "ar": "بيان الملف",
-   "en": "File manifest",
+   "ar": "تعذر تسجيل الشيك",
+   "en": "Could not record the cheque",
    "src": "ui"
   },
   "ui.94001": {
-   "ar": "مفيش جداول مسموحة لك في التصدير",
-   "en": "You have no tables allowed for export",
+   "ar": "شيك جديد من",
+   "en": "New cheque from",
    "src": "ui"
   },
   "ui.94002": {
-   "ar": "شروط الدفع",
-   "en": "Payment terms",
+   "ar": "لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.",
+   "en": "You need to accept the payment terms before sending the request — open Payment terms and accept the current version.",
    "src": "ui"
   },
   "ui.94003": {
-   "ar": "الشروط متاحة على السيرفر، ولو النص فاضي كلّم التشغيل.",
-   "en": "The terms are served from the server; if the text is empty, contact operations.",
+   "ar": "مبلغ بالجنيه",
+   "en": "Amount in EGP",
    "src": "ui"
   },
   "ui.94004": {
-   "ar": "قرأت شروط الدفع (إصدار {v1}) وموافق عليها.",
-   "en": "I have read the payment terms (version {v1}) and accept them.",
+   "ar": "ملاحظة تظهر للعميل",
+   "en": "A note shown to the client",
    "src": "ui"
   },
   "ui.94005": {
+   "ar": "يظهر للعميل على طلبه ومش بيقدر يعدّله. كل تعديل بيتسجل في التدقيق بالقديم والجديد.",
+   "en": "Shown to the client on their request; they cannot edit it. Every change is audited with the old and new value.",
+   "src": "ui"
+  },
+  "ui.94006": {
+   "ar": "اتحفظ السعر الاسترشادي",
+   "en": "Indicative price saved",
+   "src": "ui"
+  },
+  "ui.94007": {
+   "ar": "اتمسح السعر الاسترشادي",
+   "en": "Indicative price cleared",
+   "src": "ui"
+  },
+  "ui.94008": {
+   "ar": "السعر الاسترشادي بيتعدّل من التشغيل والإدارة فقط",
+   "en": "The indicative price is edited by operations and management only",
+   "src": "ui"
+  },
+  "ui.94009": {
+   "ar": "السعر الاسترشادي لازم يكون رقم أكبر من صفر",
+   "en": "The indicative price must be a number greater than zero",
+   "src": "ui"
+  },
+  "ui.94010": {
+   "ar": "السعر الاسترشادي كبير بشكل غير معقول",
+   "en": "The indicative price is unreasonably large",
+   "src": "ui"
+  },
+  "ui.94011": {
+   "ar": "مالكش صلاحية قراءة السعر الاسترشادي",
+   "en": "You are not allowed to read the indicative price",
+   "src": "ui"
+  },
+  "ui.94012": {
+   "ar": "تعذر حفظ السعر الاسترشادي",
+   "en": "Could not save the indicative price",
+   "src": "ui"
+  },
+  "ui.94013": {
+   "ar": "سعر استرشادي على طلبك",
+   "en": "An indicative price on your request",
+   "src": "ui"
+  },
+  "ui.94014": {
+   "ar": "السعر الاسترشادي:",
+   "en": "Indicative price:",
+   "src": "ui"
+  },
+  "err.2121": {
+   "ar": "الإيصال ده مسجل عندنا بالفعل ومستني مراجعة المالية — مش محتاج ترفعه تاني",
+   "en": "This receipt is already on file and waiting for finance review - you do not need to upload it again",
+   "src": "error"
+  },
+  "err.2122": {
+   "ar": "مفيش أي حقل مستندات اتغيّر",
+   "en": "No document field changed",
+   "src": "error"
+  },
+  "err.2123": {
+   "ar": "ملف معرفة صفحة الطلب غير متاح",
+   "en": "The request page knowledge file is not available",
+   "src": "error"
+  },
+  "ui.94016": {
    "ar": "لازم توافق على شروط الدفع الأول",
    "en": "You need to accept the payment terms first",
    "src": "ui"
   },
-  "ui.94006": {
+  "ui.94017": {
    "ar": "اتسجلت موافقتك على شروط الدفع",
    "en": "Your acceptance of the payment terms is recorded",
    "src": "ui"
   },
-  "ui.94007": {
+  "ui.94018": {
+   "ar": "كل بيانات الشركة اللي صلاحيتك تسمح بيها في ملف واحد",
+   "en": "All the company data your permission allows, in one file",
+   "src": "ui"
+  },
+  "ui.94019": {
+   "ar": "كل بيانات الشركة",
+   "en": "All company data",
+   "src": "ui"
+  },
+  "ui.94020": {
    "ar": "لازم توافق على شروط الدفع قبل ما تبعت طلب.",
    "en": "You need to accept the payment terms before sending a request.",
    "src": "ui"
   },
-  "ui.94008": {
+  "ui.94021": {
    "ar": "اقرأ ووافق",
    "en": "Read and accept",
    "src": "ui"
   },
-  "ui.94009": {
+  "ui.94022": {
+   "ar": "الشروط متاحة على السيرفر، ولو النص فاضي كلّم التشغيل.",
+   "en": "The terms are available on the server; if the text is empty, contact operations.",
+   "src": "ui"
+  },
+  "ui.94023": {
+   "ar": "قرأت شروط الدفع (إصدار {v1}) وموافق عليها.",
+   "en": "I have read the payment terms (version {v1}) and accept them.",
+   "src": "ui"
+  },
+  "ui.94024": {
+   "ar": "ميزة",
+   "en": "Feature",
+   "src": "ui"
+  },
+  "ui.94025": {
+   "ar": "كل مميزات {v1}",
+   "en": "All {v1} features",
+   "src": "ui"
+  },
+  "ui.94026": {
+   "ar": "افتح الشاشة",
+   "en": "Open the screen",
+   "src": "ui"
+  },
+  "ui.94027": {
+   "ar": "بيان الملف",
+   "en": "File statement",
+   "src": "ui"
+  },
+  "ui.94028": {
    "ar": "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه",
-   "en": "The payment terms text changed — read the current version and accept it",
+   "en": "The payment terms text changed - read the current version and accept it",
    "src": "ui"
   }
  }

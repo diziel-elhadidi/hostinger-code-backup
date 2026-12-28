@@ -33,7 +33,16 @@ const N = (v) => (v == null || v === '' || isNaN(+v)) ? 0 : +v;
 const r2 = (v) => Math.round(N(v) * 100) / 100;
 const today = () => String(D.now() || new Date().toISOString()).slice(0, 10);
 const WHO = (u) => String((u && (u.username || u.name)) || 'system');
-const TESTF = () => { try { return (typeof D.isTestEnv === 'function' && D.isTestEnv()) ? 1 : 0; } catch (e) { return 0; } };
+// ٢٨ ديسمبر ٢٠٢٦ (UI-144-PRCREATE-NULL — السبب الجذري): علامة التيست لازم تمشي مع الفلتر نفسه.
+//   الكود كان بيحط is_test=1 لمجرد إننا في بيئة تيست، وفلتر العلامات بيخفي صفوف is_test من القراءة —
+//   فالصف يتكتب ويختفي عن قارئه (create ترجّع null والعميل يشوف «تعذر التسجيل» مع إن المطالبة اتسجلت).
+//   الصح: علّم الصف كتيست **بس** لما الفلتر شغال فعلًا؛ لو الفلتر مقفول، الصف عادي ومرئي زي أي صف.
+const TESTF = () => {
+  try {
+    if (typeof D.testFilterOn === 'function' && !D.testFilterOn()) return 0;
+    return (typeof D.isTestEnv === 'function' && D.isTestEnv()) ? 1 : 0;
+  } catch (e) { return 0; }
+};
 const NO_TEST = (tbl, alias) => {
   try {
     if (typeof D.isTestEnv === 'function' && D.isTestEnv()) return '';
@@ -76,6 +85,8 @@ function ensure() {
   CREATE INDEX IF NOT EXISTS payment_receipts_status ON payment_receipts(status);
   CREATE TABLE IF NOT EXISTS payment_receipt_counters(year TEXT PRIMARY KEY, seq INTEGER NOT NULL DEFAULT 0);`);
   try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN operation TEXT'); } catch (e) { /* موجود */ }
+  // CLIENT-CHEQUE-PAYMENTS (بند فلوس ٤): تفاصيل الشيك جزء من الإيصال نفسه — رقم الشيك والبنك وتاريخ الاستحقاق.
+  for (const c of ['cheque_no', 'bank', 'cheque_date']) { try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN ' + c + ' TEXT'); } catch (e) { /* موجود */ } }
   // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٥م): ربط صريح ببند غرامة — الإيصال بيقفل البند اللي هو مكتوب عليه بس
   try { D.db.exec('ALTER TABLE payment_receipts ADD COLUMN penalty_ref TEXT'); } catch (e) { /* موجود */ }
   _ok = true;
@@ -111,7 +122,10 @@ function opCur(opCode) {
 
 function view(no) {
   ensure();
-  const r = D.db.prepare('SELECT * FROM payment_receipts WHERE receipt_no=?').get(String(no || ''));
+  // ٢٨ ديسمبر ٢٠٢٦: في بيئة التيست كل البيانات تيست، فلازم تتقرا — القراءة المفلترة كانت بتخفي
+  //   الإيصال عن شاشته وعن مسار الاعتماد/الرفض (404 «الإيصال غير موجود» على إيصال لسه متسجل).
+  const _q = () => D.db.prepare('SELECT * FROM payment_receipts WHERE receipt_no=?').get(String(no || ''));
+  const r = (typeof D.isTestEnv === 'function' && D.isTestEnv() && typeof D.withTest === 'function') ? D.withTest(_q) : _q();
   if (!r) return null;
   return {
     receipt_no: r.receipt_no, client_id: r.client_id, client_name: r.client_name || clientName(r.client_id),
@@ -120,6 +134,7 @@ function view(no) {
     approved_by: r.approved_by || null, approved_at: r.approved_at || null,
     reject_reason: r.reject_reason || null, void_reason: r.void_reason || null, void_by: r.void_by || null, void_at: r.void_at || null,
     note: r.note || null, attachment_doc_id: r.attachment_doc_id || null, ledger_code: r.ledger_code || null, operation: r.operation || null,
+    cheque_no: r.cheque_no || null, bank: r.bank || null, cheque_date: r.cheque_date || null,
     is_test: N(r.is_test) ? 1 : 0, penalty_ref: r.penalty_ref || null,
   };
 }
@@ -170,16 +185,28 @@ function create(input, u) {
   }
   const receivedAt = String(b.received_at || today()).slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedAt)) throw err(400, 'تاريخ الاستلام غير صحيح');
+  // شيك: رقم الشيك والبنك إجباريين، وتاريخ الاستحقاق (ممكن يكون مؤجل) افتراضيًا تاريخ الاستلام.
+  const cheque = { no: null, bank: null, date: null };
+  if (method === 'cheque') {
+    cheque.no = String(b.cheque_no || reference || '').trim().slice(0, 40);
+    cheque.bank = String(b.bank || '').trim().slice(0, 80);
+    if (cheque.no.length < 3) throw err(400, 'رقم الشيك إجباري (٣ حروف على الأقل)');
+    if (cheque.bank.length < 2) throw err(400, 'اسم البنك إجباري للشيك');
+    const cd = String(b.cheque_date || receivedAt).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(cd)) throw err(400, 'تاريخ الشيك غير صحيح');
+    cheque.date = cd;
+  }
   const st0 = String(b.status || 'pending').trim();
   if (st0 !== 'pending' && st0 !== 'draft') throw err(400, 'الإيصال بيتعمل pending أو draft بس — الاعتماد مش من شاشة الإنشاء');
   let out = null;
   for (let attempt = 0; attempt < 5 && !out; attempt++) {
     const no = nextNo(receivedAt);
     try {
-      D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,operation,is_test,penalty_ref)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, client, clientName(client), amount, method, reference || null, receivedAt, st0,
+      D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,operation,is_test,cheque_no,bank,cheque_date,penalty_ref)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(no, client, clientName(client), amount, method, reference || null, receivedAt, st0,
         WHO(u), D.now(), String(b.note == null ? '' : b.note).trim().slice(0, 500) || null, (attachId || null),
-        String(b.operation == null ? '' : b.operation).trim() || null, TESTF(), String(b.penalty_ref == null ? '' : b.penalty_ref).trim() || null);
+        String(b.operation == null ? '' : b.operation).trim() || null, TESTF(),
+        cheque.no || null, cheque.bank || null, cheque.date || null, String(b.penalty_ref == null ? '' : b.penalty_ref).trim() || null);
       out = no;
     } catch (e) {
       if (!/UNIQUE|constraint/i.test(String(e && e.message))) throw e;   // تصادم رقم = نعيد المحاولة
@@ -187,7 +214,11 @@ function create(input, u) {
   }
   if (!out) throw err(500, 'تعذر حفظ الإيصال — رقم الإيصال اتصادم ٥ مرات');
   D.audit(WHO(u), 'payment_receipt_create', 'payment_receipts', out, { client, amount, method, status: st0 });
-  return view(out);
+  // ٢٨ ديسمبر ٢٠٢٦ (UI-144-PRCREATE-NULL): الصف بيتكتب بـis_test=1 في بيئة التيست، وفلتر العلامات بيخفي
+  //   صفوف is_test من القراءة — فـview() مكانتش بتلاقي الصف اللي لسه اتكتب وcreate() كانت ترجّع null
+  //   (الملف فيه الصف فعلًا: قِسته باتصال خام = ١). القراءة بعد الكتابة لازم تشوف كتابتها ⇒ withTest.
+  const _readBack = () => view(out);
+  return (typeof D.withTest === 'function') ? D.withTest(_readBack) : _readBack();
 }
 
 // الاعتماد — للمحاسب أو admin/executive. بيكتب قيد تحصيل معتمد في الدفتر (مصدر المستحق الوحيد).
