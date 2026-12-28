@@ -18839,5 +18839,10 @@ window.I18N_EN={
   "كلمة السر ضعيفة: {why}":"Weak password: {why}",
   "الهاش مطابق للسيرفر {sha}":"Hash matches the server {sha}",
   "المرحلة {no}":"Phase {no}",
-  "البنود: {n} · متوسط الأولوية: {avg} · آخر تعديل: {at}":"Items: {n} · average priority: {avg} · last edited: {at}"
+  "البنود: {n} · متوسط الأولوية: {avg} · آخر تعديل: {at}":"Items: {n} · average priority: {avg} · last edited: {at}",
+  "روابط: {l} • تسجيلات: {s}":"Links: {l} • signups: {s}",
+  " • {d}":" • {d}",
+  "فشل: {st}":"Failed: {st}",
+  "فشل حفظ الرقم: {st}":"Could not save the number: {st}",
+  "حد الإرسال النهاردة: {sent} من {cap} ({pct}%) — فاضل {left}":"Today's send limit: {sent} of {cap} ({pct}%) — {left} left"
 };
