@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:35:19.131Z",
+ "generated_at": "2026-12-28T16:35:53.340Z",
  "files": 81,
- "distinct_arabic_strings": 13689,
- "complete": 11918,
- "split": 1771,
+ "distinct_arabic_strings": 13684,
+ "complete": 11927,
+ "split": 1757,
  "by_kind": {
   "lead_punct": 390,
-  "trail_space": 1318,
+  "trail_space": 1304,
   "trail_punct": 63
  },
  "entries": [
@@ -801,96 +801,6 @@
    "line": 2071,
    "kind": "lead_punct",
    "text": " — كل "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2171,
-   "kind": "trail_space",
-   "text": " · قطع الغيار: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2171,
-   "kind": "trail_space",
-   "text": " · المصنعية: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2171,
-   "kind": "trail_space",
-   "text": " · أخرى: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2172,
-   "kind": "trail_space",
-   "text": " · الإجمالي: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2172,
-   "kind": "trail_space",
-   "text": " ج.م · اتفتح: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2172,
-   "kind": "trail_space",
-   "text": " · اتعتمد: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2172,
-   "kind": "trail_space",
-   "text": " · سبب الإلغاء: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2173,
-   "kind": "trail_space",
-   "text": "الوصف: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2211,
-   "kind": "trail_space",
-   "text": " · اتفتح "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2213,
-   "kind": "trail_space",
-   "text": "التكلفة "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2221,
-   "kind": "trail_space",
-   "text": "الأوامر: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2221,
-   "kind": "trail_space",
-   "text": " · مفتوح: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2221,
-   "kind": "trail_space",
-   "text": " · مقفول: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2221,
-   "kind": "trail_space",
-   "text": " · إجمالي التكلفة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 2221,
-   "kind": "trail_space",
-   "text": " ج.م · متوسط زمن الاعتماد: "
   },
   {
    "file": "public/app.js",
@@ -5151,6 +5061,12 @@
    "line": 9686,
    "kind": "trail_space",
    "text": "بينتهي: "
+  },
+  {
+   "file": "public/app.js",
+   "line": 9686,
+   "kind": "trail_space",
+   "text": " · اتفتح "
   },
   {
    "file": "public/app.js",

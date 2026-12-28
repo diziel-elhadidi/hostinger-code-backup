@@ -18869,5 +18869,14 @@ window.I18N_EN={
   "اتفتح {n} عقد: {list}":"Opened {n} contracts: {list}",
   "رقم التسجيل الضريبي: {v}":"Tax registration number: {v}",
   "سجل تجاري: {v}":"Commercial register: {v}",
-  "مكان التحميل: {v}":"Loading place: {v}"
+  "مكان التحميل: {v}":"Loading place: {v}",
+  " · قطع الغيار: {p} · المصنعية: {l} · أخرى: {o}":" · Parts: {p} · labour: {l} · other: {o}",
+  " · الإجمالي: {t} ج.م · اتفتح: {d}":" · Total: {t} EGP · opened: {d}",
+  " · اتعتمد: {d}":" · approved: {d}",
+  " · سبب الإلغاء: {v}":" · cancellation reason: {v}",
+  "الوصف: {v}":"Description: {v}",
+  "{k} · اتفتح {d}":"{k} · opened {d}",
+  "التكلفة {t} ج.م":"Cost {t} EGP",
+  "الأوامر: {o} · مفتوح: {op} · مقفول: {cl} · إجمالي التكلفة: {c} ج.م · متوسط زمن الاعتماد: {h}":"Orders: {o} · open: {op} · closed: {cl} · total cost: {c} EGP · average approval time: {h}",
+  "{n} ساعة":"{n} hours"
 };
