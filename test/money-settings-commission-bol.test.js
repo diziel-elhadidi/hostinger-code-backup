@@ -165,8 +165,10 @@ if (eo) {
   const sup = r2(eo.supplier_price), road = r2(eo.c_road), over = r2(eo.c_overnight), det = r2(eo.c_det);
   const comm = r2(eo.commission_amt), ins = r2(eo.ins_price), cprice = r2(eo.client_price), vat = r2(eo.c_vat_amt);
   const L0 = IN.linesFor(eo);
+  // ٢٨ ديسمبر (قرار main ٥:٣٦): مفيش سطر «رسوم إدارية» — الإداري بيتلمّ جوّه سطر النقل
   const adminLine = (L0.lines || []).find((l) => /رسوم إدارية/.test(String(l.description)));
-  const admin = adminLine ? r2(adminLine.line_total) : 0;   // الإداري من سطر الفاتورة نفسه (بعد الربط بيجي من الدالة)
+  const admin = r2(eo.cp_admin || 0);
+  ok(!adminLine, '(٦ب) مفيش سطر «رسوم إدارية» على الفاتورة', adminLine);
   ok(sup === 48000, '(٦ب) سعر المورد = ٤٨٬٠٠٠', sup);
   ok(r2(eo.commission_base_amt) === 60000 && String(eo.commission_base_kind) === 'hand_price', '(٦ب) وعاء العمولة = السعر المكتوب بإيد ٦٠٬٠٠٠ (مسار hand_price)', { base: eo.commission_base_amt, kind: eo.commission_base_kind });
   ok(comm === 12000, '(٦ب) عمولة ديزل = ٢٠٪ × ٦٠٬٠٠٠ = ١٢٬٠٠٠ (السعر المكتوب بإيد)', comm);
@@ -175,7 +177,7 @@ if (eo) {
   ok(admin === 1845, '(٦ب) المصاريف الإدارية ٣٪ على (النولون ٦٠٬٠٠٠ + إضافات ١٬٥٠٠) = ١٬٨٤٥', admin);
   ok(vat === 8820, '(٦ب) الضريبة ١٤٪ على (سعر العميل ٦١٬٥٠٠ + تأمين ١٬٥٠٠) = ٨٬٨٢٠', vat);
   const L = L0;
-  ok(r2(L.subtotal) === r2(cprice + admin), '(٦ب) الفاتورة قبل الضريبة = سعر العميل + الإداري', { subtotal: L.subtotal, calc: r2(cprice + admin) });
+  ok(r2(L.subtotal) === r2(cprice + admin), '(٦ب) الفاتورة قبل الضريبة = سعر العميل + الإداري (ملموم في سطر النقل)', { subtotal: L.subtotal, calc: r2(cprice + admin) });
   ok(r2(admin) === 1845, '(٦ب) الإداري ٣٪ على سعر العميل الجديد (٦١٬٥٠٠) = ١٬٨٤٥', admin);
   // «فرق النولون» = نولون العميل − سعر المورد: المكوّن الوحيد اللي لسه مش سطر باسمه في بناء السعر
   // بعد الربط: سعر العميل = مورد + بياتات + طريق + عطلات + عمولة (فرق النولون خرج من الحساب — قرار 282180975)

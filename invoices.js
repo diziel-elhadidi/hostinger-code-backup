@@ -422,9 +422,21 @@ function linesFor(o) {
   }
   // سطر العطلة الوحيد (لو المفتاح مفتوح) — بعد أي إعادة بناء للسطور عشان مايتشالش
   { const _dl = dwellInvoiceLine(o); if (_dl) { lines = lines.concat([_dl]); subtotal = r2(subtotal + _dl.line_total); } }
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main 282503566 + أمر main ٥:٣٦): الإداري جزء من هامش ديزل ومش بند على العميل.
+  //   العميل بيشوف سطر نقل واحد + الإضافات اللي بيتحملها + الضريبة. الإداري بيتلمّ جوّه سطر النقل (نفس الإجمالي)،
+  //   ومفيش سطر «رسوم إدارية» ولا بيتعرض هامش ديزل على أي مستند للعميل.
   if (adminAmt > 0) {
-    // UI-098: النسبة على سطر الفاتورة من pct.js (كسر في التخزين · نسبة في العرض)
-    lines = lines.concat([{ description: 'رسوم إدارية ' + require('./pct').pctText(afp, 1, 'ar-latin'), qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
+    let folded = false;
+    lines = lines.map((l) => {
+      if (folded) return l;
+      if (/^(قيمة النقل|نولون)/.test(String(l.description || ''))) { folded = true; return Object.assign({}, l, { line_total: r2(N(l.line_total) + adminAmt) }); }
+      return l;
+    });
+    if (!folded) {
+      // مفيش سطر نولون صريح: بنضم الإداري لأول سطر نقل/إضافات، وإلا بنعمل سطر النقل الواحد
+      if (lines.length) lines = lines.map((l, idx) => idx === 0 ? Object.assign({}, l, { line_total: r2(N(l.line_total) + adminAmt) }) : l);
+      else lines = [{ description: 'قيمة النقل', qty: null, unit: null, unit_price: null, line_total: r2(sub0 + adminAmt) }];
+    }
     subtotal = r2(subtotal + adminAmt);
   }
   // رسم البوليصة الورقية بند مارّ على العميل — بيتضاف بعد أي إعادة بناء للسطور (سطر «قيمة النقل»)
