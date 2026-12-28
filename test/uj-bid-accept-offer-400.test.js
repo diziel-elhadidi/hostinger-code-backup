@@ -63,6 +63,9 @@ const J = (r) => { try { return JSON.parse(r.body); } catch (e) { return null; }
   // 2026-12-25 (قرار محمد ٦:٤٥ م): العميل يختار عرض مورد ⇒ «تم الاتفاق» محتاج اعتماد سعر
   // على عرض المورد (الاختيار أ) — بنسجّله هنا عشان الفحص يقيس اللي بيمسكه (فاليديتور الحقول).
   require('../priceapprove').approveQuote('SQ-BID1', { username: 'qa-bid-acc', role: 'acc_mgr' }, 'اعتماد اختبار');
+  // ٢٨ ديسمبر ٢٠٢٦: بوابة `priceapprove.requireApproved` بتحقق من سعر **العرض** (offer_price_approvals) —
+  // اعتماد عرض المورد لوحده مش كفاية لما الطلب مالوش سعر مخزّن. بنسجّل اعتماد سعر العرض بالمسار الحقيقي.
+  try { D.db.prepare("UPDATE offers SET price=1000 WHERE code='OF-BID1'").run(); D.bump(); require('../priceapprove').approve('OF-BID1', { username: 'qa-bid-acc', role: 'acc_mgr' }, 'اعتماد سعر العرض — اختبار'); } catch (e) { console.log('  (approve offer price: ' + e.message + ')'); }
 
   // قبول العرض من العميل: المسار الفرعي لازم يوصل لـclientDecide مش للفاليديتور
   // السعر اللي الواجهة بتشوفه: من رد السيرفر نفسه (نفس اللي بيوصل للتطبيق)

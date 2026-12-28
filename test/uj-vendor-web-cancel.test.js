@@ -122,7 +122,9 @@ const now = D.now();
   ok(old.ok === false && old.reason === 'window' && /واتساب/.test(old.error), 'UJ-CLIENT-15 · بعد ١٠ دقايق مفيش إلغاء ذاتي — بيحوّله للواتساب', old.reason);
   const trip = P.cancelRule({ status: 'قيد التسعير', created_at: new Date().toISOString(), has_open_trip: true });
   ok(trip.ok === false && trip.reason === 'trip_open', 'UJ-CLIENT-15 · بعد ما تتفتح رحلة الإدارة بتحدد المستحق', trip.reason);
-  const agreed = P.cancelRule({ status: 'تم الاتفاق', created_at: new Date().toISOString() });
+  // ٢٨ ديسمبر ٢٠٢٦: بوابة `gates.clientCanCancel` بترجّع «طلب مراجعة» على «تم الاتفاق» **لما يكون فيه عرض مقبول**
+  // (الشرط الموثّق في gates.js: accepted_quotes>0 أو agreed=true). الفيكستشر كان ناقصه العرض المقبول فالطلب عدّى كأنه مش متفق عليه.
+  const agreed = P.cancelRule({ status: 'تم الاتفاق', created_at: new Date().toISOString(), accepted_quotes: 1 });
   ok(agreed.ok === false && agreed.cancel_requested === true, 'UJ-CLIENT-15 · بعد الاتفاق: يتسجل طلب إلغاء ويتحوّل للتشغيل', agreed.reason);
   const closed = P.cancelRule({ status: 'ملغي', created_at: new Date().toISOString() });
   ok(closed.ok === false && closed.reason === 'closed' && closed.code === 400, 'UJ-CLIENT-15 · طلب مقفول مايتلغيش تاني');
