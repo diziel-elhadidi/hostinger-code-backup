@@ -310,6 +310,9 @@ function migrate() {
   // وبوابة أمر-٢٦٧ تقرا «نوع العميل مش مسجّل» على طول. الفحص إيديمبوتنت ورخيص.
   {
     const pc = db.prepare('PRAGMA table_info(parties)').all().map(r => r.name);
+    // BOL-FEE-PER-ORDER-OVERRIDE (٢٨ ديسمبر): تجاوز رسم البوليصة الورقية لكل نقلة فوق الإعداد العام
+    { try { const oc = db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
+      if (!oc.includes('paper_bol_fee_override')) db.exec('ALTER TABLE operations ADD COLUMN paper_bol_fee_override REAL'); } catch (e) { } }
     if (!pc.includes('client_class')) { try { db.exec('ALTER TABLE parties ADD COLUMN client_class TEXT'); } catch (e) { console.error('client_class upgrade: ' + e.message); } }
     if (!flag('client_class_done')) setFlag('client_class_done');
   }

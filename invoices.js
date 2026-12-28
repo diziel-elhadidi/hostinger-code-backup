@@ -394,8 +394,11 @@ function linesFor(o) {
   //   القسط مدفون في الريت، وبيتخصم جوّاه قبل التوزيع (pricelayer.splitPrice).
   // قرار محمد ٢٢ ديسمبر: رسم البوليصة الورقية ٢٥٠ جنيه بند مارّ على العميل — بيظهر بس لما البوليصة
   // الورقية مطلوبة فعلًا (need_waybill = نعم وحالتها مش «غير مطلوبة»). ومش عليه عمولة.
+  // BOL-FEE-PER-ORDER-OVERRIDE: تجاوز الرسم لكل نقلة فوق الإعداد العام.
+  //   القيمة صفر أو فاضية = الإعداد العام (مش مجانًا). التجاوز داخلي ومش بيظهر في أي رد للعميل.
+  const _pbOv = (o && o.paper_bol_fee_override != null && o.paper_bol_fee_override !== '' && +o.paper_bol_fee_override > 0) ? +o.paper_bol_fee_override : null;
   const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
-    ? N((require('./db').getSettings() || {}).paper_bol_fee != null ? (require('./db').getSettings() || {}).paper_bol_fee : 250) : 0;
+    ? (_pbOv != null ? _pbOv : N((require('./db').getSettings() || {}).paper_bol_fee != null ? (require('./db').getSettings() || {}).paper_bol_fee : 250)) : 0;
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
   const sub0 = r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det)));
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
