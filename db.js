@@ -872,7 +872,9 @@ function insert(e, obj, user) {
     // والنتيجة إن عميل حقيقي ممكن يتوسم test ويختفي عن كل قراءة (الفلتر شغال في كل البيئات).
     // بقى **تسجيل بس** — من غير وسم.
     cols.push('is_test');
-    const _tst = obj.is_test != null ? (obj.is_test ? 1 : 0) : (isTestEnv() ? 1 : 0);
+    // IS-TEST-TRUTHINESS (٢٨ ديسمبر): العلامة بتوصل نص «0.0» من صف مقروء، و`!!'0.0'` = true
+    // ⇒ كان أي D.insert جاي بالعلامة من صف حقيقي بيتحول ١ (الجذر بتاع كل الفواتير/القيود المتعلّمة غلط).
+    const _tst = obj.is_test != null ? (isTestVal(obj.is_test) ? 1 : 0) : (isTestEnv() ? 1 : 0);
     if (!_tst) {
       try {
         const _byActor = actorIsTest(user);
@@ -974,6 +976,57 @@ function diffAudit(e, code, before, patch, user) {   // 2026-12-13 (محمد): �
     .run(now(), user || '-', 'field_diff', e, code || '', JSON.stringify({ fields: out, task_ref: st.task_ref || null, reason: st.reason || null, approved_by: st.approved_by || null }), st.ip || null, st.executor || 'human', st.task_ref || null);
   try { emitAlerts(e, code, out, st, user); } catch (err) { }
 }
+// =======================================================================================
+// 2675 GATE-INSIDE-DB-UPDATE (٢٨ ديسمبر ٢٠٢٦، قرار main): بوابة سعر العميل **جوه db.update**.
+// المشكلة: البوابة كانت عند حدود العملية (offers-accept.js / doAccept) — أي كود بيكتب أسعار على
+// `operations` أو `supplier_quotes` قبل تحديث `offers` كان بياخد شكل تاني ويفلت.
+// الحل: تقييم واحد لكل كتابة مالية على الجدولين، من نفس دالة البوابة (`pricegate.acceptBlocked`).
+// **مفتاح `price_gate_in_db_update`**: 'off' | 'monitor' (الافتراضي) | 'enforce'.
+//   monitor = بيسجّل «كانت هتتقفل» في التدقيق + عدّاد، **ومايمنعش**. enforce = يمنع.
+// =======================================================================================
+const PRICE_GATE_FIELDS = ['c_rate', 'client_price', 's_rate', 's_lump', 'c_lump', 'unit_price'];
+const _pgStats = { evaluated: 0, would_block: 0, blocked: 0, by_entity: {}, by_caller: {} };
+function _pgMode() {
+  try { const s = getSettings() || {}; const v = String(s.price_gate_in_db_update || 'monitor'); return ['off', 'monitor', 'enforce'].indexOf(v) >= 0 ? v : 'monitor'; } catch (e) { return 'monitor'; }
+}
+function _pgCaller() {
+  // أول إطار **بره db.js** — ده المسار الحقيقي اللي بيكتب (مش دالة الكتابة نفسها)
+  try {
+    const lines = String((new Error()).stack || '').split('\n').slice(1);
+    for (const ln of lines) {
+      const m = ln.match(/([A-Za-z0-9_.\-/]+\.js):(\d+)/);
+      if (!m) continue;
+      if (/[\/\\]db\.js$/.test(m[1]) || m[1] === 'db.js') continue;
+      return m[1].replace(/^.*[\/\\]/, '') + ':' + m[2];
+    }
+  } catch (e) { }
+  return 'unknown';
+}
+function _priceGateOnWrite(e, code, patch) {
+  if (e !== 'operations' && e !== 'supplier_quotes') return;
+  if (!patch) return;
+  const fields = Object.keys(patch).filter((k) => PRICE_GATE_FIELDS.indexOf(k) >= 0);
+  if (!fields.length) return;
+  const mode = _pgMode(); if (mode === 'off') return;
+  _pgStats.evaluated++;
+  let offerCode = null;
+  try { const r = db.prepare('SELECT offer FROM "' + e + '" WHERE code=?').get(code); offerCode = (r && r.offer) || null; } catch (err) { offerCode = null; }
+  if (!offerCode) return;
+  let gate = { ok: true, why: 'NO_OFFER' };
+  try { const f = db.prepare('SELECT code, price, price_confirmed_at FROM offers WHERE code=?').get(offerCode); gate = require('./pricegate').acceptBlocked(f, getSettings() || {}); } catch (err) { gate = { ok: false, why: 'GATE_ERROR' }; }
+  if (gate.ok) return;
+  _pgStats.would_block++;
+  _pgStats.by_entity[e] = (_pgStats.by_entity[e] || 0) + 1;
+  const caller = _pgCaller(); _pgStats.by_caller[caller] = (_pgStats.by_caller[caller] || 0) + 1;
+  try { audit('system', 'price_gate_would_block', e, String(code), { offer: offerCode, fields, why: gate.why, mode, caller }); } catch (err) { }
+  if (mode === 'enforce') {
+    _pgStats.blocked++;
+    const err = new Error('بوابة سعر العميل: سعر الطلب ' + offerCode + ' مش مؤكد كتابةً — مفيش كتابة مالية على ' + e + ' قبل التأكيد.');
+    err.code = 'PRICE_GATE'; err.status = 400; err.fields = fields; err.offer = offerCode;
+    throw err;
+  }
+}
+function priceGateStats() { return { mode: _pgMode(), evaluated: _pgStats.evaluated, would_block: _pgStats.would_block, blocked: _pgStats.blocked, by_entity: Object.assign({}, _pgStats.by_entity), by_caller: Object.assign({}, _pgStats.by_caller) }; }
 function update(e, code, patch, user) {
   let _prevStatus = null, _prevApproval = null;
   if (e === 'offers' && patch && 'approval' in patch) { try { _prevApproval = (db.prepare('SELECT approval FROM offers WHERE code=?').get(code) || {}).approval || null; } catch (err) { _prevApproval = null; } }
@@ -993,6 +1046,7 @@ function update(e, code, patch, user) {
   }
   if (e === 'tasks' && patch.status === 'منفذ') patch = Object.assign({}, patch, { status: 'مكتملة' });   // «منفذ» مرادف لـ«مكتملة»
   patch = Object.assign({}, patch); for (const _k of ['code', 'created_at', 'created_by', 'updated_at', 'updated_by']) delete patch[_k];
+  try { _priceGateOnWrite(e, code, patch); } catch (_pgErr) { if (_pgErr && _pgErr.code === 'PRICE_GATE') throw _pgErr; }   // 2675: بوابة سعر العميل جوه الكتابة
   patch = _normTestIn(patch);   // DATA-ISTEST-TYPE: نفس التطبيع على التعديل
   patch = _normPlateIn(e, patch);   // PLATE-NORMALIZE-AT-WRITE
   if (e === 'users' && String(patch.party || '').trim()) { const _pc = String(patch.party).trim(); let _ok = true; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = true; } if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» غير موجود في جدول الأطراف — أنشئ الطرف أولًا قبل ربط الحساب.'), { status: 400 }); }   // db-syscols: أعمدة النظام لا تُكتب من التعديل
@@ -1424,6 +1478,7 @@ module.exports.todayISO = function todayISO() {
   catch (e) { return new Date().toISOString().slice(0, 10); }
 };
 
+module.exports.priceGateStats = priceGateStats;   // 2675: عدّاد المراقبة (كام كتابة كانت هتتقفل وأنهي مسار)
 require('./demomode')(module.exports);
 // 2026-12-20 (main): جداول مسار الفلوس تُنشأ بالهجرة مع الإقلاع — مش CREATE يدوي وقت الحاجة.
 // قفل حق صاحب العربية (owner_payables) وحجز العمولة (commission_holds): لو فشلوا، الإقلاع يفشل.

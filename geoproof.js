@@ -53,7 +53,7 @@ function record(o) {
       D.now(), o.request_id || null, o.user_id != null ? o.user_id : null, o.username || null, o.role || null,
       o.entity || null, o.entity_id != null ? String(o.entity_id) : null, o.action || null,
       g.lat, g.lng, g.acc, g.ts || null, skew, o.ip || null, String(o.ua || '').slice(0, 200) || null,
-      o.is_test ? 1 : 0);
+      require('./db').isTestVal(o.is_test) ? 1 : 0);   // IS-TEST-TRUTHINESS: is_test نص
     return { ok: true, skew };
   } catch (e) { return { ok: false, err: String((e && e.message) || e) }; }
 }

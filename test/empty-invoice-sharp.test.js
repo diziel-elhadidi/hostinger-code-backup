@@ -27,9 +27,23 @@ ok(!!e && e.code === 'INVOICE_PRICE_NOT_APPROVED', 'الكود INVOICE_PRICE_NOT
 const n = H.db.prepare("SELECT COUNT(*) n FROM invoices WHERE op_code='OP-S-PEND'").get().n;
 ok(Number(n) === 0, 'مفيش صف فاتورة اتكتب على سعر غير معتمد', n);
 
-let e2 = null;
-try { IN.createFromOp({ opCode: 'OP-S-OK', dueDays: null, user: 'admin', notes: 'probe' }); } catch (err) { e2 = err; }
+let e2 = null; let r2 = null;
+try { r2 = IN.createFromOp({ opCode: 'OP-S-OK', dueDays: null, user: 'admin', notes: 'probe' }); } catch (err) { e2 = err; }
 ok(!e2, 'النقلة المعتمدة بتصدر عادي (الحارس مش بيمنع الكل)', e2 && e2.message);
+
+// ============================================================================
+// الشق الأول من نص البند بالحرف: «مفيش فاتورة بلا بنود»
+// (الشق التاني «مفيش فاتورة على سعر غير معتمد» اتقاس فوق)
+// ============================================================================
+console.log('== فاتورة بلا بنود ==');
+// (١) مسار الإصدار: نقلة معتمدة بس من غير مبلغ عميل محسوب ⇒ مفيش فاتورة أصلًا
+ins('operations', { code: 'OP-S-EMPTY', offer: 'OF-S1', status: 'تحت التشغيل', start_date: '2026-12-02', truck: 'TR-S1', tons: 20, c_rate: 0, calc: 'بالنقلة (مبلغ مقطوع)', created_at: now, approval: 'معتمد', is_test: 0 });
+try { D.bump(); } catch (e) {}
+let e3 = null;
+try { IN.createFromOp({ opCode: 'OP-S-EMPTY', dueDays: null, user: 'admin', notes: 'probe' }); } catch (err) { e3 = err; }
+ok(!!e3 && e3.status === 400, 'نقلة من غير مبلغ عميل = ٤٠٠ (مفيش فاتورة بلا بنود)', e3 && (e3.status + ' ' + e3.message));
+ok(!!e3 && /مبلغ عميل محسوب/.test(String(e3.message || '')), 'الرسالة بتقول إن مفيش مبلغ/بنود محسوبة', e3 && e3.message);
+ok(Number(D.db.prepare("SELECT COUNT(*) n FROM invoices WHERE op_code='OP-S-EMPTY'").get().n) === 0, 'مفيش صف فاتورة بلا بنود اتكتب');
 
 console.log('\nEMPTY-INVOICE: ' + (fails ? 'FAILED ' + fails : 'ALL PASS'));
 process.exit(fails ? 1 : 0);
