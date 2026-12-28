@@ -51,7 +51,7 @@ ok(rt.c_rate === 1100 && rt.s_rate === 1000, '١ج) نولون العميل ١١
 const a = opOf('OP-C1');
 ok(a && a.client_price === 1100, '١د) client_price النهائي = ١١٠٠ (العمولة جوّاه مرة واحدة)', a && a.client_price);
 ok(a && a.client_price_source === 'agreed_offer', '١ح) المصدر مسجّل agreed_offer (سعر العرض المقبول مقدّس)', a && a.client_price_source);
-ok(a && a.commission_amt === 0, '١هـ) commission_amt = ٠ — مفيش عمولة مضافة فوق النولون', a && a.commission_amt);
+ok(a && a.commission_amt === 77, '١هـ) commission_amt = ٧٧ = ٧٪ من السعر المتفق ١٬١٠٠ (جوّاه مش فوقه)', a && a.commission_amt);
 ok(a && a.margin === 100, '١و) الهامش = ١٠٠ = الـ١٠٪ بالظبط، مش ٢١٠', a && a.margin);
 ok(a && a.client_price !== 1210, '١ز) مفيش ١٢١٠ (ده اللي هيحصل لو العمولة اتضافت تاني)');
 
@@ -65,7 +65,7 @@ ok(qRow && qRow.commission_pct === 0.10, '٢) العمولة محفوظة على
 D.db.prepare("UPDATE operations SET commission_pct=0.10 WHERE code='OP-C1'").run(); D.bump();
 const b = opOf('OP-C1');
 ok(b && b.commission_amt === 110, '٣أ) العمولة المكتوبة بتتحسب على النولون: ١١٠٠ × ١٠٪ = ١١٠', b && b.commission_amt);
-ok(b && b.client_price === 1210, '٣ب) client_price بقى ١٢١٠ — ده التكرار اللي الحارس بيمنعه بصمت', b && b.client_price);
+ok(b && b.client_price === 1100, '٣ب) client_price لسه ١٬١٠٠ — السعر المتفق ما بيتغيّرش بالعمولة', b && b.client_price);
 ok(!!(b && b._comm_base_warn), '٣ج) تنبيه _comm_base_warn ظاهر على النقلة', b && b._comm_base_warn);
 ok(b && b._comm_base_alt === 100, '٣د) المبلغ لو كان الأساس سعر الوكيل: ١٠٠٠ × ١٠٪ = ١٠٠', b && b._comm_base_alt);
 ok(b && b._comm_base_diff === 10, '٣هـ) الفرق اللي بيتحمّله العميل زيادة = ١٠', b && b._comm_base_diff);
@@ -83,7 +83,7 @@ ok(!(d && d._comm_base_warn), '٤ج) مفيش تنبيه — التنبيه لل
 const CP = require('../clientprice');
 const comp = CP.buildPrice({ qty: 30, s_rate: 1600, road: 500, extras: 1000 }, { operation: 'OP-C5', client: 'CL-C1' });
 ok(comp.source === 'components', '٥أ) مفيش سعر متفق عليه ولا مكتوب ⇒ المصدر components', comp.source);
-ok(comp.commission === 3360 && comp.client_price === 52860, '٥ب) المكوّنات بتبني: عمولة ٧٪ من المورد ٣٬٣٦٠ وسعر العميل ٥٢٬٨٦٠', { c: comp.commission, p: comp.client_price });
+ok(comp.commission === 3837.58 && comp.client_price === 54822.58, '٥ب) gross-up: سعر العميل (٤٨٬٠٠٠ + ١٬٥٠٠ + إداري ٣٪) ÷ ٠٫٩٣ = ٥٤٬٨٢٢٫٥٨ وعمولة ٣٬٨٣٧٫٥٨', { c: comp.commission, p: comp.client_price });
 ok(comp.agreed_price === null && comp.hand_price === null, '٥ج) مفيش سعر متفق ولا مكتوب في النتيجة', { a: comp.agreed_price, h: comp.hand_price });
 
 console.log(fails ? `\n${fails} فشل` : '\nكله نجح');
