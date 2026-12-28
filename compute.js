@@ -395,7 +395,13 @@ function computeAll(opts) {
     const _cpOk = !!(_cp && _cp.ok);
     o.client_price_source = _cpOk ? (_cp.source === 'agreed_offer' ? 'agreed_offer' : (_cp.source === 'hand_price' ? 'hand_price' : 'clientprice')) : 'c_rate_fallback';
     o.client_price_origin = _cpOk ? _cp.source : 'c_rate_fallback';
-    o.client_price = hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + N(o.c_div) + (kx ? 0 : o.commission_amt))) : null;   // WP-09: + فرق التحويلة للعميل (c_div)
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ١٢:٥٦ · بند ٦): التحويلة محتاجة **موافقة العميل على السعر الجديد**.
+    //   فرق التحويلة (c_div) مايدخلش سعر العميل غير لما يكون معتمد (c_div_approved = نعم).
+    //   قبل الموافقة بيتحسب ويظهر كاقتراح بس، ومابيتحاسبش على العميل.
+    const _divOk = String(o.c_div_approved || '').trim() === 'نعم';
+    o.c_div_pending = (!_divOk && N(o.c_div) !== 0) ? round2(N(o.c_div)) : 0;
+    const _cDiv = _divOk ? N(o.c_div) : 0;
+    o.client_price = hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + _cDiv + (kx ? 0 : o.commission_amt))) : null;   // WP-09: + فرق التحويلة للعميل (c_div) — بموافقة العميل بس
     if (_cpOk) { o.cp_components = _cp.components; o.cp_warnings = _cp.warnings; o.cp_admin = _cp.admin; o.cp_admin_pct = _cp.components.find((c) => c.key === 'admin').pct;
       // ٢٨ ديسمبر ٢٠٢٦ (قرار main): رقم العمولة في الدفتر = العمولة اللي جوّه سعر العميل بالظبط — مفيش صفر مضلِّل
       o.commission_amt = _cp.commission; o.commission_pct_eff = _cp.commission_pct;

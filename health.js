@@ -95,6 +95,21 @@ function quotaCheck(home, dataDir) {
     return Object.assign({ status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB) }, base);
   } catch (e) { return { status: 'warn', error: 'quota: ' + ((e && e.message) || e), quota_gb: QUOTA_GB }; }
 }
+// ٢٨ ديسمبر ٢٠٢٦ (أمر main): HEALTH-FALSE-DOWN — الخطوة كانت بتنادي C.testBypassCheck وهي مش موجودة،
+// فبتطلع «down: is not a function» دايمًا. دلوقتي فحص حقيقي: بيقرا متغيرات الـbypass اللي الكود بيستخدمها فعلًا.
+// فشل مغلق: بره بيئة التيست، أي متغير مفتوح = warn بسبب صريح. جوّه التيست = ok (متوقع).
+const BYPASS_ENV = ['DIZIEL_TEST_FAST_LOGIN', 'DIZIEL_TEST_STEPUP', 'DIZIEL_BREAKGLASS', 'DIZIEL_ALLOW_WIPE', 'DIZIEL_EMERGENCY_CODE', 'FORCE_TEST_FILTER', 'OWNER_ASSIGN_ONLY'];
+function testBypassCheck() {
+  const isTest = String(process.env.DIZIEL_TEST || '') === '1' || String(process.env.NODE_ENV || '') === 'test';
+  const on = BYPASS_ENV.filter((k) => {
+    const v = process.env[k];
+    if (v == null || String(v).trim() === '') return false;
+    return !/^(0|false|off|no)$/i.test(String(v).trim());
+  });
+  if (!on.length) return { status: 'ok', note: 'مفيش مفتاح تجاوز مفتوح', env: [] };
+  if (isTest) return { status: 'ok', note: 'مفاتيح تجاوز مفتوحة على بيئة تيست — متوقع', env: on };
+  return { status: 'warn', note: 'مفتاح تجاوز مفتوح على بيئة مش تيست: ' + on.join(' · '), env: on, count: on.length };
+}
 function memCheck() {
   const mu = process.memoryUsage();
   let total = null, avail = null;
@@ -273,4 +288,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck, quotaCheck, testBypassCheck } };
