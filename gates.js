@@ -105,7 +105,9 @@ const CANCEL_MSG = {
   AGREEMENT_REVIEW: { ar: 'هذا الطلب وصل إلى مرحلة الاتفاق، فلا يُلغى من التطبيق. سجلنا طلبك وأرسلناه للتشغيل.', en: 'This order has reached the agreement stage, so it can’t be cancelled from the app. We recorded your request and sent it to operations.' },
   UNKNOWN_STATUS: { ar: 'حالة الطلب غير معروفة — الطلب موقوف للمراجعة. تواصل مع خدمة العملاء.', en: 'The order status is unknown — the request is on hold for review. Please contact customer service.' },
 };
-const CANCELABLE_KEYS = ['submitted', 'under_review', 'priced', 'approved'];
+// ٢٨ ديسمبر ٢٠٢٦ — الطلب قبل الإسناد بيتلغي من العميل في كل مراحل التسعير:
+// قيد التسعير / مرسل للعميل / تفاوض (قرار محمد: العميل مايتقفلش عليه طلب لسه بيتسعّر).
+const CANCELABLE_KEYS = ['submitted', 'under_review', 'pricing', 'sent_to_client', 'negotiating', 'priced', 'approved'];
 function clientCanCancel(order, trips) {
   const o = order || {};
   const k = SK.resolveStatusKey(o.status);
@@ -117,8 +119,10 @@ function clientCanCancel(order, trips) {
   if ((Array.isArray(trips) ? trips : []).some((t) => SK.resolveStatusKey(t && t.status).key === 'delivered')) return out(false, 'TRIP_DELIVERED');
   if (CANCELABLE_KEYS.indexOf(k.key) < 0) return out(false, 'UNKNOWN_STATUS');
   // «تم الاتفاق» بلا رحلة: طلب مراجعة للتشغيل، مش إلغاء مباشر (سلوك البوابة الحالي)
-  if (k.key === 'approved' && (+o.accepted_quotes || 0) > 0) return out(false, 'AGREEMENT_REVIEW', { cancel_requested: true });
-  if (k.key === 'approved' && o.agreed === true) return out(false, 'AGREEMENT_REVIEW', { cancel_requested: true });
+  // ٢٨ ديسمبر ٢٠٢٦ — «تم الاتفاق»/«معتمد» بنفسها اتفاق: أي طلب في الحالة دي بيتسجل كطلب إلغاء
+  // ويتحوّل للتشغيل، مش إلغاء ذاتي. قبل كده كان لازم accepted_quotes>0 أو agreed===true،
+  // فطلب حالته «تم الاتفاق» من غير عروض مقبولة كان بيتلغي ذاتيًا في فترة السماح.
+  if (k.key === 'approved') return out(false, 'AGREEMENT_REVIEW', { cancel_requested: true });
   return out(true, 'OK');
 }
 
