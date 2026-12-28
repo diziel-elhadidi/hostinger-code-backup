@@ -169,7 +169,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
         const need = [...new Set(needRaw.map((k) => _UP.canonKind(k, null) || String(k)))];
         const have = new Set(D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(r.code).map(x => _UP.canonKind(x.kind, null) || String(x.kind))); const miss = _UP.missingDocs(need, [...have]);
         if (miss.length) throw bad('ارفع مستندات الشاحنة المطلوبة قبل الاعتماد: ' + miss.join('، ') + (r.type ? ` (نوع المركبة: ${r.type})` : ''));
-        if (String(r.poa_state || '') === 'مستني توكيل') throw bad('المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.');
+        if (require('./vocab').isPoaWaiting(r.poa_state)) throw bad('المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.');
         photoBlock(r, b, u, bad, 'trucks');   // UJ-OWNER-13-4: صور العربية الإجبارية قبل الاعتماد (بمفتاح settings.truck_photos_required)
         // DEV-260: لا يمكن اعتماد مركبة ترخيصها أو تأمينها غير مسجل أو منتهي — الترخيص الفارغ = غير مرخص
         const _liss = require('./licgate').truckIssues(r.code);

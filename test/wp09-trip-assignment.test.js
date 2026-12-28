@@ -77,6 +77,13 @@ console.log('DOCSCORE', require('./_doctruck').seedDocumentedTruck(D, 'TK-1') + 
   ins('driver_links', { driver: 'DR-1', truck: 'TK-1', party: 'SP-1', status: 'active', requested_at: D.now(), decided_at: D.now(), decided_by: 'admin' });
   // حارس مرجع المهمة على الكتابة: الاختبار بيكتب زي الواجهة، فبنسيبه مقفول بالكود نفسه (settings.task_ref_guard)
   try { D.setSetting('task_ref_guard', 'off'); } catch (e) { ins('settings', { k: 'task_ref_guard', v: 'off' }); }
+  // ٢٦ ديسمبر ٢٠٢٦ (BOL-AND-INSURE-GATES-DENY، كوميت 90259329 — قرار محمد ١٥ ديسمبر): المرحلة ٨ «تم التحميل»
+  // بقت مرفوضة من غير بوليصة + توقيع السواق على إقرار التضامن. التيست ده عن إسناد النقلة وقفلها المالي
+  // مش عن مستندات البوليصة، فبيقفل بوابة التضامن زي تيستات المراحل. البوابة متغطية في تيستات البوليصة.
+  try { D.setSetting('bol_driver_joint_sig_gate', 'off'); } catch (e) { ins('settings', { k: 'bol_driver_joint_sig_gate', v: 'off' }); }
+  // ٢٨ ديسمبر ٢٠٢٦ (tripagree.js — قرار محمد): النقلة مابتبدأش قبل تأكيد العميل لاتفاق الأرقام.
+  // التيست بيثبت إسناد النقلة والقفل المالي، فبيأكد الاتفاق بالمسار الحقيقي (card → confirm) بعد الإسناد.
+
   // بوابة الإسناد (assigngate): رخصة سارية + رقم قومي حقيقي + صورة معتمدة + سجل تجاري وتأمين معتمدين قبل أول نقلة
   D.db.prepare("UPDATE drivers SET license_exp='2029-12-31', national_id='29001011234567', face_ref_doc='face-dr1', face_ref_approved='نعم' WHERE code='DR-1'").run();
   for (const k of ['بطاقة / سجل تجاري', 'تأمين']) {
@@ -173,6 +180,11 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
 
   // ===== ٣) المراحل من تطبيق السواق: ٧ ← ٨ ← ٩ (عهدة) ← ١٠ =====
   const stage = (n, extra) => call('drv1', 'POST', 'driver/stage', Object.assign({ stage: n }, extra || {}));
+  // ٢٨ ديسمبر ٢٠٢٦ (tripagree.js — قرار محمد): «النقلة مابتبدأش قبل ما العميل يأكد اتفاق الأرقام في التطبيق».
+  // التيست بيثبت الإسناد والقفل المالي، فبيأكد الاتفاق بالمسار الحقيقي (card → confirm) قبل المرحلة ٧،
+  // وبيسجل موافقة العميل على العربية وموافقة المالك (assignmentgates.js) — كلهم بوابات بداية مش موضوع التيست.
+  try { const TA = require('../tripagree'); TA.confirm({ code: opCode, user: { username: 'client1' }, hash: TA.card(opCode).hash, device: 'wp09-test' }); } catch (e) { console.log('  (agree: ' + e.message + ')'); }
+  try { const CA = require('../clientapprove'); CA.staffOnBehalf(opCode, { username: 'admin', role: 'admin' }, 'اختبار WP-09'); } catch (e) { try { D.update('operations', opCode, { client_ok: require('../clientapprove').APPROVED, client_ok_at: D.now(), client_ok_by: 'client1', owner_ok: 'موافق', owner_ok_at: D.now(), owner_ok_by: 'owner1' }, 'test'); } catch (e2) { console.log('  (approve: ' + e2.message + ')'); } }
   const s7 = await stage(7); ok('السواق سجل «وصلت للتحميل» (٧)', s7.status === 200, s7.status + ' ' + JSON.stringify(s7.body).slice(0, 160));
   // OWNER-GATE-FIXTURE (٢٨ ديسمبر): ترتيب البوابات (assignmentgates) = عميل ← مالك ← تسوية.
   // التيست سجّل موافقة العميل، وموافقة المالك كانت بمسار قديم مش بيسجل البوابة، فالسلسلة

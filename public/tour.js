@@ -121,6 +121,23 @@
     card.style.cssText = 'position:fixed;left:' + cx + 'px;top:' + cy + 'px;width:' + cw + 'px;z-index:' + (Z + 2) + ';direction:rtl;background:#fff;color:#0B2240;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.35);padding:14px 14px 10px;font-family:inherit;';
   }
 
+  // GUIDE-VIDEO (بند 14): فيديو الشرح جوه كارت الجولة، لو الخطوة ليها فيديو محدد في الإعدادات.
+  function vidBox(step) {
+    var v = step && step.video; if (!v || !v.url) return null;
+    var box = mk('div', 'dzt-vid'); box.style.cssText = 'margin:0 0 10px';
+    if (v.kind === 'embed') {
+      var ifr = mk('iframe'); ifr.src = v.url; ifr.setAttribute('allowfullscreen', 'true'); ifr.setAttribute('referrerpolicy', 'no-referrer');
+      ifr.style.cssText = 'width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000'; box.appendChild(ifr);
+    } else {
+      var vid = mk('video'); vid.src = v.url; vid.controls = true; vid.preload = 'none'; vid.setAttribute('playsinline', 'playsinline');
+      if (v.poster) vid.poster = v.poster;
+      vid.style.cssText = 'width:100%;border-radius:10px;background:#000';
+      vid.addEventListener('play', function () { track('video_played', step.id); });
+      box.appendChild(vid);
+    }
+    return box;
+  }
+
   function card() {
     var step = S.steps[S.i] || {}, n = S.steps.length, pct = Math.round(((S.i) / n) * 100);
     var c = mk('div', 'dzt-card');
@@ -141,7 +158,8 @@
     var sk = mk('button', 'dzt-btn dzt-skip'); sk.type = 'button'; sk.textContent = 'تخطي';
     sk.onclick = function () { track('tour_skipped', step.id); close(false); toastIt('تقدر تفتح الجولة تاني من «دليل الخطوات».'); };
     ft.appendChild(sk);
-    c.appendChild(hd); c.appendChild(p); c.appendChild(bar); c.appendChild(ft);
+    var vb = vidBox(step);
+    c.appendChild(hd); c.appendChild(p); if (vb) c.appendChild(vb); c.appendChild(bar); c.appendChild(ft);
     return c;
   }
 

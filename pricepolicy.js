@@ -68,7 +68,26 @@ function bestRow(table, q, extraWhere, params) {
 }
 
 // ---------- بند ٤: الحد الأدنى ----------
-function minFor(q) { const r = bestRow('price_floors', q); return r ? { min_price: +r.min_price, unit: r.unit || null, row: r } : null; }
+// MIN-PRICE-PCT (قرار محمد ٢٨ ديسمبر ٧:٤٧م): «الحد الأدنى للسعر نسبة مش رقم ثابت —
+// ٨٥٪ من أقل سعر مسجّل للوجهة، وإعداد قابل للتغيير». الرقم من كلامه، ومفيش رقم مدفون في الكود:
+// النسبة من settings.min_price_pct (الافتراضي ٨٥ من قراره)، والأساس = أقل سعر متفق عليه مسجّل
+// لنفس الوجهة (وأقل سعر مسجّل للعميل الخاص لو موجود). صف price_floors الصريح بيسبق النسبة.
+function minPct() { try { const v = +((D.getSettings() || {}).min_price_pct); return (Number.isFinite(v) && v > 0 && v <= 100) ? v : 85; } catch (e) { return 85; } }
+function lowestRecordedFor(q) {
+  const to = norm(q && q.to_place); if (!to) return null;
+  try {
+    const r = D.db.prepare("SELECT MIN(price) AS mn FROM offers WHERE price > 0 AND lower(trim(to_place))=? AND status='تم الاتفاق'").get(String(q.to_place).trim().toLowerCase());
+    return (r && Number.isFinite(+r.mn) && +r.mn > 0) ? +r.mn : null;
+  } catch (e) { return null; }
+}
+function minFor(q) {
+  const r = bestRow('price_floors', q);
+  if (r) return { min_price: +r.min_price, unit: r.unit || null, row: r, source: 'floor_row' };
+  const low = lowestRecordedFor(q);
+  if (low == null) return null;
+  const pct = minPct();
+  return { min_price: r2(low * pct / 100), unit: q && q.unit ? q.unit : null, source: 'pct_of_lowest', pct: pct, lowest: low };
+}
 
 // ---------- بند ٨: السعر الخاص للعميل ----------
 function specialFor(client, q) {
@@ -296,5 +315,5 @@ async function route(ctx) {
 }
 
 ensure();
-module.exports = { ensure, cfg, minFor, specialFor, approvedFor, approvalsOf, approve, revoke, gate, deviationReport,
+module.exports = { ensure, cfg, minFor, minPct, lowestRecordedFor, specialFor, approvedFor, approvalsOf, approve, revoke, gate, deviationReport,
   upsertFloor, upsertClientPrice, listFloors, listClientPrices, canWrite, canRead, route };

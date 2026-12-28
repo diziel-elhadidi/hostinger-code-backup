@@ -572,7 +572,10 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
     // أقصى تكلفة = رقم العقد − الوكيل، والوكيل دايمًا من الفرق.
     const c = +cost > 0 ? +cost : null;
     cost_budget = +(base - agent).toFixed(2);
-    dizel_take = c == null ? null : +(base - c - agent).toFixed(2);
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م «القسط على ديزل»): القسط بيتخصم من نصيب ديزل في كل الحالات،
+    // والعقد مش استثناء — العميل بيدفع القسط مدفونًا، وديزل هي اللي بتستحمله.
+    dizel_take = c == null ? null : +(base - c - agent - (+ins || 0)).toFixed(2);
+    _insReservedOut = +ins > 0 ? +(+ins).toFixed(2) : null;
   } else {
     // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد — قاعدة ٨٠/٢/١٨): النسب من **سعر العميل**، والإداري ٣٪ **فوقهم**.
     //   نصيب العربية ٨٠٪ · الوكيل ٢٪ · ديزل ١٨٪ · الإداري ٣٪ فوقهم ⇒ (عربية + وكيل + ديزل) = سعر العميل،
@@ -638,10 +641,11 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   //   (أ) في شركة تأمين (operations.ins_company) → القسط برّه نصيب ديزل ومستحق لشركة التأمين.
   //   (ب) مفيش شركة تأمين (تأمين ديزل نفسه) → القسط يفضل في نصيب ديزل.
   //   في الحالتين العميل بيدفع القسط مدفونًا في سطر النقل.
-  const _insToInsurer = _o.insuranceToInsurer === true;
-  const _insWithDizel = ins > 0 && !_insToInsurer ? ins : 0;
-  // حالة (ب): القسط بيفضل مع ديزل ⇒ نصيبه بيزيد بمقدار القسط (والعميل بيدفعه في الحالتين).
-  if (_insWithDizel > 0 && dizel_take != null) dizel_take = +(dizel_take + _insWithDizel).toFixed(2);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م عبر main: «من ديزل» — القسط على ديزل): **قرار واحد لكل الحالات**.
+  //   القسط بيتخصم من نصيب ديزل دايمًا (سواء بيتحصل لشركة تأمين أو تأمين ديزل نفسه)، والعميل بيدفعه
+  //   مدفونًا في سطر النقل ⇒ الفاتورة = السعر + الإداري + القسط، والتوزيع = السعر − القسط.
+  //   ده بيلغي التفريع بتاع ٢٨ ديسمبر ٢٠٢٦ 285239975 (حالة أ/ب) اللي كان بيرجّع القسط لديزل لما مفيش شركة.
+  const _insToInsurer = _o.insuranceToInsurer === true;   // للعلم فقط: القسط مستحق لمين
   const _costFor = +cost > 0 ? +cost : 0;
   const _shortfall = +((_costFor + agent + admin) - base).toFixed(2);
   let warn = null;
@@ -660,7 +664,10 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // (مش سطر مستقل)، وبيطلع لشركة التأمين (مستحق عليها في الدفتر)، وصفر في نصيب ديزل وصفر في الربح.
   // فالإجمالي اللي العميل بيدفعه قبل الضريبة = (سعر العميل + الإداري) + القسط، والتقسيم بين الأطراف
   // بيفضل على (سعر العميل + الإداري) لوحده — القسط مش من حق حد.
-  const invoice = +(base + ins).toFixed(2);
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد ٥:١٦م «القسط على ديزل»): القسط **جوّه** سعر العميل، مش فوقه.
+  //   العميل بيدفع السعر + الإداري بس؛ القسط بيتحجز من نصيب ديزل ومستحق لشركة التأمين.
+  //   (قبل كده كانت الفاتورة = السعر + الإداري + القسط ⇒ القسط كان بيتحسب مرتين: مرة في السعر ومرة فوقه.)
+  const invoice = +base.toFixed(2);
   // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من مبلغ المالك كسطر منفصل.
   // الأساس إعداد: 'trip' = سعر النقلة (الوعاء بعد قسط التأمين)، 'cargo' = قيمة البضاعة المعلنة.
   // افتراضي صفر → مفيش خصم ومفيش سطر، والحساب زي ما هو بالحرف.
@@ -676,7 +683,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, agent_from: r.agent_from,
     admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, comm_base_kind: _baseKind, comm_base_fallback: commBaseFallback, pass_through: passThrough, admin_on_top: true,
     admin, comm, agent, dizel_take, cost_budget, warn, warn_below_supplier: warnBelowSupplier, warn_min_diesel: warnMinDiesel, insurance_reserved: _insReservedOut,
-    insurance_bearer: ins > 0 ? (_insToInsurer ? 'insurer' : 'dizel') : null,
+    insurance_bearer: ins > 0 ? 'dizel' : null,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net };
 }
 // قسط التأمين اللي بيتخصم من سعر النقلة قبل التوزيع (قرار محمد ١٩ ديسمبر، تنفيذ ٢١ ديسمبر):
