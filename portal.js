@@ -243,7 +243,8 @@ const PORTAL_FIELDS_EDIT = new Set([
 ]);
 // ٢٥ ديسمبر ١١:١٢م: pay_terms في PORTAL_ALLOW بس (مش في CREATE/EDIT) — عشان يوصل لقرار الطبقة قبل الحفظ،
 // ومايتكتبش على الصف من المدخل مباشرة (مش في قوايم الـpick).
-const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous']);
+// pay_terms_accept: PAY-TERMS-ACCEPT-AT-ORDER (قرار محمد ٢٨ ديسمبر ٢٠٢٦) — موافقة العميل على شروط الدفع لحظة الطلب. مسموح في الجسم بس، ومش حقل على الصف.
+const PORTAL_ALLOW = new Set([...PORTAL_FIELDS_CREATE, ...PORTAL_FIELDS_EDIT, 'code', 'draft', 'photos', 'note', 'expenses', 'installment_request', 'installment_request_at', 'pickup_date', 'pickup_time', 'advance_pct_x', 'load_confirm', 'cargo_type', 'project', 'open_contract', 'container_no', 'container_type', 'container_weight', 'stops', 'hazardous', 'pay_terms_accept']);
 const PAY_KIND = 'إيصال تحويل من العميل';
 const PERM_LABELS = { owner: 'شخص مفوَّض: يضيف موظفي مؤسسته ويحدد صلاحياتهم', accounts: 'رؤية الحسابات والأسعار', driver_phone: 'رؤية تليفون السائق أثناء الرحلة', map: 'رؤية موقع الشاحنة على الخريطة أثناء الرحلة', request: 'طلب نقل جديد', approve_truck: 'الموافقة على السيارة المرشّحة أو رفضها', fleet: 'إضافة شاحنات وسائقين', quote: 'الرد على طلبات عروض الأسعار', offers: 'اختيار عرض السعر على الطلب (قبول أو رفض)', trusted: 'عميل موثوق: يقدر يطلب آجل أو قسط', fuel_wallet: 'محفظة الوقود: تسجيل الشحن ورؤية رصيد المحفظة', approve_shipment: 'يوافق على الشحنة (بدء الرحلة)', accountant: 'محاسب: يسجل قيود ومصروفات ودفعات صيانة ويشوف الحسابات', finance_read: 'مراجع: يقرا كل الماليات من غير أي كتابة' };   // 2026-12-07 (74474946)   // UJ-ORG-16/18/19/20 (٢٠ ديسمبر ٢٠٢٦): مفاتيح فريق الوكيل والمالك
 // أي صلاحية تخص أي نوع طرف (العميل يطلب ويوافق على السيارة، المورد يضيف شاحنات وسائقين)
@@ -1214,6 +1215,15 @@ function assignOp(xa, u, o, ba) {
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  // PAY-TERMS-ACCEPT-AT-ORDER (قرار محمد ٢٨ ديسمبر ٢٠٢٦، 282561682): العميل بيشوف سطر شروط الدفع قبل ما يطلب.
+  // النص من الإعدادات وتسميات payterms.js — مفيش نص قانوني مكتوب في الكود.
+  if (p[0] === 'portal' && p[1] === 'pay-terms' && method === 'GET') {
+    const PTA = require('./paytermsaccept');
+    const _S = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
+    const _d = _S.defaults || {};
+    const _row = { pay_terms: _d.pay_terms || 'advance', advance_pct: Math.trunc(Number(_d.advance_pct) || 0) };
+    return send(res, 200, { pay_terms: _row.pay_terms, pay_terms_text: PTA.acceptText(_row), pay_terms_version: PTA.VERSION, terms_url: PTA.TERMS_URL, mode: PTA.mode() }), true;
+  }
   if (p[0] === 'portal' && await require('./dwell').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: العطلة — تأكيد العميل وقراءة الحالة
   if (p[0] === 'portal' && await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
 
@@ -2190,6 +2200,12 @@ async function route(ctx) {
           const _projCredit = Math.trunc(Number((_d0.project_terms && _d0.project_terms.credit_days) || 0));
           if (_sp === 'credit' || (_proj && _projCredit > 0)) { out.pay_method = 'credit'; out.credit_days = _projCredit > 0 ? _projCredit : (Math.trunc(Number(_d0.credit_days) || 0)); }
           else { out.pay_method = 'cash'; out.credit_days = 0; } }
+        // PAY-TERMS-ACCEPT-AT-ORDER (قرار محمد ٢٨ ديسمبر ٢٠٢٦، 282561682): «نطلب موافقة العميل على شروط الدفع
+        // لحظة الطلب». العميل بس — الوكيل/الموظف بيطلب لحساب العميل. الرد بيرجّع النص المطلوب موافقته.
+        if (String(party.type || '').includes('عميل') && !isAgent) {
+          const _pg = require('./paytermsaccept').guard(b, out);
+          if (_pg) return send(res, 403, _pg);
+        }
         { try { const _wc = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name)); if (!_wc.has('weigh_tol_at_create')) D.db.exec('ALTER TABLE offers ADD COLUMN weigh_tol_at_create TEXT'); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); }
           try { D.db.prepare('UPDATE offers SET weigh_tol_at_create=? WHERE code=?').run(D.now(), out.code); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); } }
         // UJ-HAZ-01: prepare بياخد أعمدة offers المعروفة وقت التحميل، فالعمود الجديد بيتكتب مباشرة بعد الإنشاء
@@ -2231,7 +2247,9 @@ async function route(ctx) {
         }
         require('./createguard').guard((out && out.client) || party.code, u, b || {}, { value: Number(out.price) || Number(out.client_price) || 0, where: 'portal.request_submit', payTerms: out.pay_terms || null });   // ٢٦ ديسمبر (بند ١): شرط الدفع المحسوب على السيرفر مش كلام العميل   // CREATE-GUARD-PATHS: مسار الحفظ والمسار التعديل — الاتنين فوق البوابة
         const code = draftRow ? D.tx(() => { D.update('offers', draftRow.code, Object.assign({}, out, { status: out.status || 'جديد' }), u.username); D.audit(u.username, 'request_submitted', 'offers', draftRow.code, { from_draft: true }); return draftRow.code; }) : D.tx(() => D.insert('offers', out, u.username)); const NT = require('./notify');
-        OT.stampRequester(code, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب (عميل/وكيل/مالك) على العرض نفسه
+        OT.stampRequester(code, x, party.code, u);
+        // PAY-TERMS-ACCEPT-AT-ORDER: الموافقة بتتسجّل على الطلب نفسه بالنص والإصدار وقت الموافقة
+        if (String(party.type || '').includes('عميل') && !isAgent) { try { require('./paytermsaccept').record(u.id, code, party.code, out, 'portal.request_create', clientIp(req, 60)); } catch (e) {} }   // UJ-ORDER-20: مصدر الطلب (عميل/وكيل/مالك) على العرض نفسه
         // ٢٥ ديسمبر ٢٠٢٦: prep.after كان بيتنادى في server.js:3909 وبيتنسى هنا — تحويل نوع البضاعة كان بيحصل والتحويل مش بيتسجل.
         if (after) after(code);
         const _agentTerms = isAgent ? agentTermsOf(party.code) : null;   // WP-01: شروط الوكيل بتتحفظ على الطلب نفسه

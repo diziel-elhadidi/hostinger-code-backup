@@ -480,9 +480,34 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
   // ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م (قرار محمد «منع مش تحذير»): ok:false ⇒ ٤٠٩ بالكود. وضع off بس هو اللي بيوقف المنع.
   if (ev.ok === false) {
     let _m = 'block'; try { _m = require('./credit-gate').mode(); } catch (e) {}
-    if (_m !== 'off') { const _e = new Error(ev.msg || 'الحد الائتماني'); _e.status = 409; _e.code = ev.code || 'CREDIT_LIMIT'; throw _e; }
+    // قرار محمد ٢٨ ديسمبر ٢٠٢٦ (282564908 · القاعدة ٥): حد صفر/غير مسجل ⇒ عربون مش رفض (التحويل في db.insert)
+    if (_m !== 'off' && !(Number(ev.limit) > 0)) {
+      try { D.audit((u && u.username) || 'system', 'credit_zero_auto_deposit', 'parties', String(client), { code: ev.code || null, limit: ev.limit, where: 'creditGate' }); } catch (e) {}
+      return;
+    }
+    if (_m !== 'off') { const _e = new Error(ev.msg || 'الحد الائتماني'); _e.status = 409; _e.code = ev.code || 'CREDIT_LIMIT'; try { D.audit((u && u.username) || 'system', 'credit_approval_needed', 'parties', String(client), { limit: ev.limit, after: ev.after, approver: 'محمد (حساب مدير النظام)' }); } catch (e) {} throw _e; }
   }
   if (ev.info === true) { try { D.audit(u && u.username || 'system', 'credit_info', 'parties', client, { open: ev.open, after: ev.after, limit: ev.limit, days: ev.credit_days || null, at: D.now() }); } catch (e) {} return; }
+  // CREDIT-LIMIT-NOT-ON-PORTAL-PATH (قرار محمد ٢٨ ديسمبر ٢٠٢٦، 282564908 · القاعدتين ٣ و٤): فوق الحد ⇒ وقف
+  // وطلب موافقة محمد بالاسم — على كل المسارات اللي بتعدّي من هنا (إنشاء وتعديل عرض/نقلة)، مش مسار العروض بس.
+  if (ev.over === true) {
+    let _m2 = 'block'; try { _m2 = require('./credit-gate').mode(); } catch (e) {}
+    if (_m2 !== 'off') {
+      const _bb = b || {};
+      const _ovRaw = _bb.credit_override;
+      const _why = String((_ovRaw === true ? (_bb.credit_override_reason || '') : (_ovRaw || '')) || '').trim();
+      const _minWhy = _ovRaw === true ? 3 : 5;
+      let _boss2 = false; try { _boss2 = require('./creditpolicy').canSetLimit(u); } catch (e) {}
+      if (!(_boss2 && _why.length >= _minWhy)) {
+        try { D.audit((u && u.username) || 'system', 'credit_approval_needed', 'parties', String(client), { limit: ev.limit, after: ev.after, order: ev.order, approver: 'محمد (حساب مدير النظام)', where: 'creditGate' }); } catch (e) {}
+        const _e2 = new Error('الحد الائتماني: العميل ' + String(client) + ' — ' + String(ev.msg || '') + ' التجاوز موقوف ومحتاج موافقة محمد (حساب مدير النظام).');
+        _e2.status = 409; _e2.code = 'CREDIT_LIMIT';
+        throw _e2;
+      }
+      try { D.audit((u && u.username) || 'system', 'credit_override', 'parties', String(client), { limit: ev.limit, after: ev.after, reason: _why.slice(0, 300), where: 'creditGate' }); } catch (e) {}
+      return;
+    }
+  }
   if (ev.warn !== true) return;         // صفر ائتمان أو مش أول التزام ⇒ مفيش أي حاجة
   try { D.audit(u && u.username || 'system', 'credit_warn', 'parties', client, { open: ev.open, order: ev.order, after: ev.after, limit: ev.limit, first: true, at: D.now() }); } catch (e) {}
   return;
@@ -601,7 +626,8 @@ function prepare(e, input, u, existing, opts = {}) {
         const oldV = existing[k] == null ? null : Number(existing[k]);
         const newV = input[k] === '' || input[k] == null ? null : Number(String(input[k]).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,\s]/g, ''));
         if (String(oldV) === String(newV)) continue;
-        if (u.role !== 'admin') throw forbid(k === 'credit_limit' ? 'حد الائتمان يُحدده مدير النظام فقط' : 'أيام السماح للسداد يُحددها مدير النظام فقط');
+        // CREDIT-LIMIT-NOT-ON-PORTAL-PATH (قرار محمد ٢٨ ديسمبر ٢٠٢٦، 282564908): «أنا بس اللي أفتحه» — مفيش دور تاني يزوّد حد
+        if (!require('./creditpolicy').canSetLimit(u)) throw forbid(require('./creditpolicy').denySetLimitMessage(k));
         D.audit(u.username, 'credit_change', 'parties', existing.code, { field: k, from: oldV, to: newV, at: D.now() });
       }
     }
@@ -1206,13 +1232,21 @@ function prepare(e, input, u, existing, opts = {}) {
       console.warn('[' + _cbAct + '] ' + full.client + ' [' + _cgMode + '] ' + _cbTxt);
       creditWarn = { mode: _cgMode, kind: _cbAct, why: _cbTxt, limit: _cb.limit, open: _cb.open, after: _cb.after };
     }
-    if (_cb.blocked && _cgMode === 'block') {
+    // CREDIT-LIMIT-NOT-ON-PORTAL-PATH (قرار محمد ٢٨ ديسمبر ٢٠٢٦، 282564908 · القاعدة ٥):
+    // حد صفر أو غير مسجل ⇒ الطلب يتحول عربون (db.insert → creditpolicy.applyZeroLimitDeposit)، مش يترفض.
+    if (_cb.blocked && _cgMode === 'block' && !(Number(_cb.limit) > 0)) {
+      try { D.audit((u && u.username) || 'system', 'credit_zero_auto_deposit', 'offers', full.client, { limit: _cb.limit == null ? null : _cb.limit, why: String(_cbTxt || '').slice(0, 200), where: 'prepare.offers' }); } catch (e) {}
+    } else if (_cb.blocked && _cgMode === 'block') {
       // الاستثناء: المدير بسبب مكتوب — يقبل (credit_override) نصًا أو (credit_override:true + credit_override_reason)
       const _ovRaw = input ? input.credit_override : '';
       const _why = String((_ovRaw === true ? (input.credit_override_reason || '') : (_ovRaw || '')) || '').trim();
       const _minWhy = _ovRaw === true ? 3 : 5;
-      const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
-      if (!(_boss && _why.length >= _minWhy)) throw bad('الحد الائتماني: العميل ' + full.client + ' — ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٣ حروف على الأقل) في (credit_override) وبيتسجل في التدقيق.' : ''));
+      // قرار محمد ٢٨ ديسمبر ٢٠٢٦ (282564908 · القاعدة ٤): التجاوز موقوف ويطلب موافقته بالاسم — محمد بس
+      const _boss = (() => { try { return require('./creditpolicy').canSetLimit(u); } catch (er) { return false; } })();
+      if (!(_boss && _why.length >= _minWhy)) {
+        try { D.audit((u && u.username) || 'system', 'credit_approval_needed', 'offers', full.client, { limit: _cb.limit, why: String(_cb.why || '').slice(0, 300), approver: 'محمد (حساب مدير النظام)' }); } catch (e) {}
+        throw bad('الحد الائتماني: العميل ' + full.client + ' — ' + _cb.why + '. التجاوز موقوف ومحتاج موافقة محمد (حساب مدير النظام).' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٣ حروف على الأقل) في (credit_override) وبيتسجل في التدقيق.' : ''));
+      }
       const prevC = after; after = (code) => { if (prevC) prevC(code); D.audit(u.username, 'credit_override', 'offers', code, { client: full.client, why: _cb.why, reason: _why.slice(0, 300) }); };
     }
   }
@@ -2071,7 +2105,7 @@ async function apiInner(req, res, url) {
       }
     }
     if (!u.google_sub) D.db.prepare('UPDATE users SET google_sub=? WHERE id=?').run(g.sub, u.id);
-    D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'google_staff', otp_verified: !!u.totp_enabled });   // 2026-12-24: صف الدخول لازم يوثّق حالة التحقق الثاني — كان ناقص
+    D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'google_staff', otp_verified: !!u.totp_enabled }); try { require('./termsnotice').flagStale(u); } catch (e) {}   // 2026-12-24: صف الدخول لازم يوثّق حالة التحقق الثاني — كان ناقص
     const sck = newSession(u.id, EXT_ROLES_CK.includes(u.role) ? 'csid' : 'sid', DV.validDid(didOld) ? SESSION_DAYS_KNOWN : SESSION_DAYS); DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip); const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`); return { cookies: cks };
   };
   if (await OB.publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, ip, newSession: (uid) => newSession(uid, ckNameFor(uid)), staffGoogle })) return;   // إنشاء حساب / دخول بجوجل
@@ -2243,7 +2277,7 @@ async function apiInner(req, res, url) {
     }
     if (otpVerified && b.remember && !trustCk) trustCk = OTPm.trustIssue(u, SECURE);
     if (EX.FEATURES.twofa && !u.totp_enabled) require('./otp').graceOf(u.id);   // بداية مهلة الـ7 أيام للموظف
-    fails.delete(ip + '|' + un); fails.delete(ip); D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'password', otp_verified: !!otpVerified });   // 2026-12-15: نجاح = تصفير عدّاد الـIP أيضًا (كان يُصفَّر للمستخدم فقط)
+    fails.delete(ip + '|' + un); fails.delete(ip); D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id); D.audit(u.username, 'login', 'users', u.username, { via: 'password', otp_verified: !!otpVerified }); try { require('./termsnotice').flagStale(u); } catch (e) {}   // 2026-12-15: نجاح = تصفير عدّاد الـIP أيضًا (كان يُصفَّر للمستخدم فقط)
     // adminwatch (2026-12-11): مراقبة حساب الطوارئ — إن لم يوجد الملف أو رمى استثناء، يكمل الدخول ويُسجل الخطأ مرة واحدة في اللوج
     try {
       const _aw = require('./adminwatch').precheck(u);
@@ -2300,7 +2334,7 @@ async function apiInner(req, res, url) {
     DV.tag(sck.slice(sck.indexOf('=') + 1, sck.indexOf(';')), did, req.headers['user-agent'], ip);
     const cks = [sck]; if (!DV.validDid(didOld)) cks.push(`did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}`);
     D.db.prepare('UPDATE users SET last_login=? WHERE id=?').run(D.now(), u.id);
-    D.audit(u.username, 'login', 'users', u.username, { via: 'email_otp', otp_verified: true });   // 2026-12-24: الدخول بكود الإيميل = تحقق ثانٍ تم
+    D.audit(u.username, 'login', 'users', u.username, { via: 'email_otp', otp_verified: true }); try { require('./termsnotice').flagStale(u); } catch (e) {}   // 2026-12-24: الدخول بكود الإيميل = تحقق ثانٍ تم
     const _rt = (() => { try { return require('./authtok').mintRefresh(u.id, did); } catch (e) { return null; } })();
     return send(res, 200, { ok: true, user: { id: u.id, username: u.username, name: require('./notifytext').cleanName(u.name || u.username), role: u.role }, refresh_token: _rt, token_type: 'Bearer', expires_in: 1800 }, { 'Set-Cookie': cks }), true;
   }
@@ -4700,6 +4734,9 @@ const SETTINGS_NOT_SAVED = [];
     if (e === 'operations' && String(b.status || '') === 'مقفلة مالياً' && !FIN_CLOSE_ROLES.includes(String(u.role || ''))) throw forbid('القفل المالي للحسابات أو الإدارة فقط');
     if (e === 'operations') docGateOp(b, ex);   // DOCSCORE-ENFORCE: إسناد عربية/سواق تحت الحد = مرفوض
     delete b.client_type; const { out, after } = prepare(e, b, u, ex);
+    // CREDIT-LIMIT-NOT-ON-PORTAL-PATH (قرار محمد ٢٨ ديسمبر ٢٠٢٦، 282564908 · القاعدة ٣): التعديل كان بيعدّي
+    // من غير فحص الحد (prepare بيفحص offers بس، وcreditGate كان على الإنشاء). النقلة/الطلب بيتفحصوا هنا كمان.
+    if (e === 'offers' || e === 'operations') creditGate(u, Object.assign({}, ex || {}, out), b, bad);   // الصف المدمج (تعديل جزئي مالوش عميل في الجسم)
     const patch = {}; for (const k of Object.keys(out)) if (String(ex[k] ?? '') !== String(out[k] ?? '')) patch[k] = out[k];
     // DEAD-GUARDS-NEVER-WIRED (2026-12-25): قفل حق صاحب العربية بيتسأل عند أي تعديل على النقلة.
     // warngate('ownerlock') افتراضي off ⇒ السلوك النهاردة بالحرف لحد ما المفتاح يتفتح.

@@ -73,6 +73,13 @@ function guard(partyCode, u, input, opts) {
     throw httpErr(409, 'تعذر حساب حد الائتمان للعميل ' + code + ' — الطلب متوقف. راجع بيانات العميل (الحد/الرصيد).', 'CREDIT_GATE_UNREADABLE');
   }
   if (!ev.over) return { ok: true, over: false, limit: ev.limit, after: ev.after, mode };
+  // CREDIT-LIMIT-NOT-ON-PORTAL-PATH (قرار محمد ٢٨ ديسمبر ٢٠٢٦، 282564908 · القاعدة ٥):
+  // حد صفر (أو غير مسجل) ⇒ الطلب بيتحوّل عربون مش بيترفض. التحويل نفسه على db.insert('offers')
+  // (creditpolicy.applyZeroLimitDeposit) عشان كل المسارات تعدّي من نفس النقطة. هنا بس بنعدّي ونسجّل.
+  if (String(ev.code || '') === 'CREDIT_LIMIT_ZERO' || String(ev.code || '') === 'CREDIT_LIMIT_UNSET') {
+    audit(who, 'credit_zero_auto_deposit', code, { where, value, limit: ev.limit, mode, pay_terms: payTerms, code: ev.code });
+    return { ok: true, mustDeposit: true, zero_limit: true, limit: ev.limit, after: ev.after, mode, code: ev.code };
+  }
   if (mode === 'off') return { ok: true, over: true, skipped: 'off', limit: ev.limit, after: ev.after };
   if (mode === 'warn') {
     audit(who, 'credit_warn', code, { where, value, mode, pay_terms: payTerms, limit: ev.limit, after: ev.after, why: String(ev.msg || '').slice(0, 300) });
@@ -83,14 +90,17 @@ function guard(partyCode, u, input, opts) {
   const reason = String((ov === true ? (input.credit_override_reason || '') : (ov || '')) || '').trim();
   const minLen = ov === true ? 3 : 5;
   let boss = false;
-  try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
+  // قرار محمد ٢٨ ديسمبر ٢٠٢٦ (282564908 · القاعدة ٤): «التجاوز يتوقف ويطلب موافقة محمد بالاسم».
+  // قبل كده كان أي moneyBoss (مدير أو محاسب له قيادة) يقدر يعدّي بسبب مكتوب — اتقفل على حساب محمد (admin) بس.
+  try { boss = require('./creditpolicy').canSetLimit(u); } catch (e) { boss = false; }
   if (boss && reason.length >= minLen) {
     audit(who, 'credit_override', code, { where, value, limit: ev.limit, after: ev.after, reason: reason.slice(0, 300) });
     return { ok: true, over: true, override: true, limit: ev.limit, after: ev.after, mode };
   }
   audit(who, 'credit_block', code, { where, value, mode, pay_terms: payTerms, limit: ev.limit, after: ev.after, why: String(ev.msg || '').slice(0, 300) });
+  audit(who, 'credit_approval_needed', code, { where, value, limit: ev.limit, after: ev.after, approver: 'محمد (حساب مدير النظام)' });
   // ٢٥ ديسمبر ١١:٣٠م (مراجعة كلود): منع الائتمان = ٤٠٩ مش ٤٠٠ — العميل مش غلطان في الطلب، البوابة قافلة.
-  throw httpErr(409, 'الحد الائتماني: العميل ' + code + ' — ' + String(ev.msg || '') + (boss ? ' لو ده استثناء إداري، اكتب سببًا في (credit_override).' : ''), 'CREDIT_LIMIT');
+  throw httpErr(409, 'الحد الائتماني: العميل ' + code + ' — ' + String(ev.msg || '') + ' — التجاوز موقوف ومحتاج موافقة محمد (حساب مدير النظام)' + (boss ? ' أو سببًا مكتوبًا في (credit_override).' : '.'), 'CREDIT_LIMIT');
 }
 
 module.exports = { guard, httpErr };

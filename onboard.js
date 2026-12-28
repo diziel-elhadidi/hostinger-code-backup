@@ -184,7 +184,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
       tracks: AG.TRACKS,
     }), true;
   }
-  if (p[0] === 'terms' && method === 'GET') return send(res, 200, { version: TERMS_VERSION, at: TERMS_VERSION, url: TERMS_URL }), true;
+  if (p[0] === 'terms' && method === 'GET' && p[1] !== 'status') return send(res, 200, { version: TERMS_VERSION, at: TERMS_VERSION, url: TERMS_URL }), true;   // terms/status ليه مساره تحت (إشعار العميل القديم)
   if (p[0] === 'signup' && method === 'POST') {
     const busy = () => new HttpErr(429, 'محاولات كثيرة. حاول بعد ساعة أو تواصل معنا على الواتساب.'); if (limited('sa|' + ip, 40, 3600000)) throw busy();
     const b = await readBody(req); if (b.website) return send(res, 200, { ok: true }), true;
@@ -389,6 +389,12 @@ function convert(s, b, admin, bad) {
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  // OLD-CLIENT-TERMS-FIRST-LOGIN (قرار محمد ٢٨ ديسمبر ٢٠٢٦، 282561682): إشعار العميل القديم بحالة الشروط.
+  // التطبيق بيناديها عند أول دخول ويعرض الإشعار — والبوابة في server.js هي اللي بتوقف إنشاء الطلب.
+  if (p[0] === 'terms' && p[1] === 'status' && method === 'GET') {
+    if (!u) throw forbid('سجّل الدخول أولًا.');
+    return send(res, 200, require('./termsnotice').status(u)), true;
+  }
   // 2026-12-24 (أمر-٣٠٥): توقيع الشروط عند أول دخول — بيمسح terms_need ويسجّل الموافقة في terms_accept
   if (p[0] === 'terms' && p[1] === 'accept' && method === 'POST') {
     const _b = (await readBody(req, 2000)) || {};

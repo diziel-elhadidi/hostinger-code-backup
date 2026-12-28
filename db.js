@@ -838,6 +838,11 @@ function insert(e, obj, user) {
   // رقم تتبع مقروء لكل طلب (قرار محمد 2026-12-13): YYMM-0001
   if (e === 'offers' && !obj.track_no) { const _pre = (String(obj.date || now()).slice(0, 7).replace('-', '').slice(2) || '2612'); const _mx = db.prepare("SELECT COALESCE(MAX(CAST(substr(track_no,6) AS INTEGER)),0) m FROM offers WHERE track_no LIKE ?").get(_pre + '-%').m; obj = Object.assign({}, obj, { track_no: _pre + '-' + String(_mx + 1).padStart(4, '0') }); }   // 2026-12-15: رقم التتبع إجباري — الـcatch الذي كان يأكل الخطأ أُزيل
   if (e === 'users' && obj && String(obj.party || '').trim()) { const _pc = String(obj.party).trim(); let _ok = false; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = false; }   /* 2026-12-22: فشل التحقق = كود الطرف مرفوض، مش مقبول */ if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» غير موجود في جدول الأطراف — أنشئ الطرف أولًا قبل ربط الحساب.'), { status: 400 }); }
+  // CREDIT-LIMIT-NOT-ON-PORTAL-PATH (قرار محمد ٢٨ ديسمبر ٢٠٢٦، 282564908): الحد الافتراضي صفر لكل عميل جديد،
+  // والطلب المحسوب آجل لعميل حده صفر بيتحول عربون — على نقطة واحدة كل مسارات الإنشاء بتعدي منها.
+  let _creditDeposit = null;
+  if (e === 'parties') { try { const CP = require('./creditpolicy'); if (CP.isClientType(obj && obj.type) && (obj.credit_limit == null || String(obj.credit_limit).trim() === '')) obj = Object.assign({}, obj, { credit_limit: CP.defaultLimit() }); } catch (err) { console.error('creditpolicy.partyDefault:', err && err.message); } }
+  if (e === 'offers') { try { const _cp = require('./creditpolicy').applyZeroLimitDeposit(obj); if (_cp && _cp.applied) _creditDeposit = _cp; } catch (err) { console.error('creditpolicy.zeroDeposit:', err && err.message); } }
   const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
@@ -851,6 +856,7 @@ function insert(e, obj, user) {
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { require('./persons').linkAfterInsert(e, code, obj); } catch (err) { } }
   // TG-05 (2026-12-22): النداء كان تايه — notifyNewOffer كانت مكتوبة ومصدّرة ومحدش بيناديها، فالطلب الجديد مكانش بيوصل غرفة التحكم على تليجرام
+  if (e === 'offers' && _creditDeposit) { try { audit(user || 'system', 'credit_zero_auto_deposit', 'offers', code, { client: _creditDeposit.client, limit: _creditDeposit.limit, unset: _creditDeposit.unset, advance_pct: _creditDeposit.advance_pct, note: 'حد صفر ⇒ عربون مش رفض' }); } catch (err) {} }
   if (e === 'offers' && String(obj.status || 'جديد') === 'جديد') { try { require('./notify').offerTask('new', code, Object.assign({}, obj, { code }), { username: user }); } catch (err) { console.error('offerTask:', err && err.message); } } try { Promise.resolve(require('./ops/offeralert').notifyNewOffer({ D: module.exports, code, row: Object.assign({}, obj, { code }) })).catch((err) => console.error('offerAlert:', err && err.message)); } catch (err) { console.error('offerAlert:', err && err.message); }
   // قرار محمد 2026-12-13: العميل يوصله إشعار مع كل تغيير في حالة طلبه — أولها «وصل»
   // TG-05: الطلب الجديد يوصل غرفة التحكم على تليجرام مش إشعار جرس بس
