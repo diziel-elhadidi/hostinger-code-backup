@@ -160,6 +160,39 @@ function buildFromSchema(target) {
   } catch (e) { try { if (db) db.close(); } catch (x) {} return { ok: false, reason: String((e && e.message) || e) }; }
 }
 
+// ٢٨ ديسمبر ٢٠٢٦ (أمر main): القالب بيتبنى من مخطط **قاعدة التيست** الحيّة (جداول وأعمدة بس، صفر صفوف)
+// بدل ملف مخطط مجمّد — أي عمود/جدول جديد يدخل الكود يدخل القالب معاه تلقائيًا. مفيش أي قراءة أو كتابة على برود.
+const TEST_DB = String(process.env.DZ_DRILL_SOURCE || "/home/u203575446/domains/test.diziel.app/ops-data/app.db");
+
+function testSchemaTag() {
+  let db = null;
+  try {
+    const { DatabaseSync } = require("node:sqlite");
+    db = new DatabaseSync(TEST_DB, { readOnly: true });
+    const t = db.prepare("SELECT count(*) c FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").get().c;
+    let cols = 0;
+    for (const r of db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all()) {
+      try { cols += db.prepare("SELECT count(*) c FROM pragma_table_info(?)").get(r.name).c; } catch (e) {}
+    }
+    return "testdb:t" + t + "c" + cols;
+  } catch (e) { return "testdb:err"; } finally { try { if (db) db.close(); } catch (e) {} }
+}
+
+function buildFromTestSchema(target) {
+  let db = null, src = null;
+  try {
+    const { DatabaseSync } = require("node:sqlite");
+    src = new DatabaseSync(TEST_DB, { readOnly: true });
+    db = new DatabaseSync(target);
+    const rows = src.prepare("SELECT type, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY CASE type WHEN 'table' THEN 1 WHEN 'index' THEN 2 WHEN 'view' THEN 3 ELSE 4 END").all();
+    let applied = 0, failed = [];
+    for (const r of rows) { try { db.exec(r.sql); applied++; } catch (e) { failed.push(String(e && e.message).slice(0, 80)); } }
+    const tables = db.prepare("SELECT count(*) c FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").get().c;
+    return { ok: tables > 100, tables, applied, failed: failed.slice(0, 5), reason: tables > 100 ? null : "TABLES_LOW " + tables };
+  } catch (e) { return { ok: false, reason: String((e && e.message) || e) }; }
+  finally { try { if (db) db.close(); } catch (e) {} try { if (src) src.close(); } catch (e) {} }
+}
+
 function ensureTemplate(opts) {
   const o = opts || {};
   // ٢٦ ديسمبر ٢٠٢٦: إعادة الاستخدام مشروطة كمان إن القالب اتبنى بنفس قايمة الترحيلات الحالية —
@@ -168,13 +201,17 @@ function ensureTemplate(opts) {
     if (!o.force && fs.existsSync(TEMPLATE)) {
       const age = Date.now() - fs.statSync(TEMPLATE).mtimeMs;
       let tag = null; try { tag = fs.readFileSync(TEMPLATE + '.migrations', 'utf8').trim(); } catch (e) {}
-      if (age < MAX_TEMPLATE_AGE_MS && tag === MIGRATIONS_TAG) return { template: TEMPLATE, reused: true, empty: true, tables: tableCount(TEMPLATE) };
+      const wantTag = MIGRATIONS_TAG + "|" + testSchemaTag();
+      if (age < MAX_TEMPLATE_AGE_MS && tag === wantTag) return { template: TEMPLATE, reused: true, empty: true, tables: tableCount(TEMPLATE) };
     }
   } catch (e) {}
+  const wantTag2 = MIGRATIONS_TAG + "|" + testSchemaTag();
+  try { if (fs.existsSync(TEMPLATE)) fs.copyFileSync(TEMPLATE, TEMPLATE + ".bak"); } catch (e) {}
   try { fs.rmSync(TEMPLATE, { force: true }); } catch (e) {}
-  const r = buildFromSchema(TEMPLATE);
+  let r = buildFromTestSchema(TEMPLATE);
+  if (!r.ok || !fs.existsSync(TEMPLATE)) r = buildFromSchema(TEMPLATE);
   if (!r.ok || !fs.existsSync(TEMPLATE)) return { template: null, reason: r.reason || 'فشل بناء القالب' };
-  try { fs.writeFileSync(TEMPLATE + '.migrations', MIGRATIONS_TAG); } catch (e) {}
+  try { fs.writeFileSync(TEMPLATE + ".migrations", (MIGRATIONS_TAG + "|" + testSchemaTag())); } catch (e) {}
   return { template: TEMPLATE, source: 'prod-schema-1226.sql + ' + MIGRATIONS.join(','), empty: true, rows: r.rows, tables: tableCount(TEMPLATE) };
 }
 
@@ -189,4 +226,4 @@ function seedDrill(dd, template) {
 
 function dropTemplate() { try { fs.rmSync(TEMPLATE, { force: true }); } catch (e) {} }
 
-module.exports = { ensureTemplate, buildFromSchema, seedDrill, dropTemplate, latestBackup, tableCount, scrub, TEMPLATE, SCHEMA_FILE, DRILL_ROOT, MIGRATIONS, MIGRATIONS_TAG };
+module.exports = { ensureTemplate, buildFromSchema, buildFromTestSchema, seedDrill, dropTemplate, latestBackup, tableCount, scrub, TEMPLATE, SCHEMA_FILE, DRILL_ROOT, MIGRATIONS, MIGRATIONS_TAG };
