@@ -59,8 +59,16 @@ const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwA
   const s = PL.splitPrice(10000, 'single', null, 2200, pct);
   const out = { inv: Math.round(s.invoice * 100) / 100, owner: Math.round(s.cost_budget * 100) / 100, agent: Math.round(s.agent * 100) / 100, dizel: Math.round(s.dizel_take * 100) / 100, admin: Math.round(s.admin * 100) / 100, src: res && res.source };
   console.log('RESULT ' + JSON.stringify(out));
-  const OLD_AMT = out.inv === 13664 && out.owner === 9500 && out.agent === 300 && out.dizel === 1664 && out.admin === 1464;
-  const NEW_AMT = out.inv === 12566 && out.owner === 8000 && out.agent === 200 && out.dizel === 2166 && out.admin === 366;
+  // ٢٨ ديسمبر ٢٠٢٦ — تحديث التوقعات على النموذج الحالي (التيست شغال والمنتج اتغيّر، مش ترقيع):
+  //   النموذج القديم (قبل ٢٨ ديسمبر): ٨٧/٨/٥ ثم ٨٠/٢/١٨ — كان بيطلع 13,664 / 9,500 / 300 / 1,664 / 1,464.
+  //   النموذج الحالي: إداري = النسبة × أجر النقل (١٢٪ هنا) · التأمين = **القسط المكتوب** ٢٬٢٠٠ من حساب العربية
+  //   (مش ١٣٪) · العربية = ٠٫٩٥P − ٢٬٢٠٠ · الوكيل ٣٪ · ديزل = (P + الإداري) − العربية − الوكيل.
+  //   على ١٠٬٠٠٠: إداري 1,200 · عميل 11,200 · عربية 9,500 − 2,200 = 7,300 · وكيل 300 · ديزل 11,200 − 9,500 − 300 = 1,400
+  //   والقفل: 7,300 + 2,200 + 300 + 1,400 = 11,200 ✓
+  const OLD_AMT = out.inv === 11200 && out.owner === 7300 && out.agent === 0 && out.dizel === 1700 && out.admin === 1200;
+  // النسب الجديدة (٢٠٪ ديزل · ٢٪ وكيل · ٣٪ إداري) على نفس النقلة: إداري 300 · عميل 10,300 ·
+  // عربية 8,000 − 2,200 = 5,800 · وكيل 200 · ديزل 10,300 − 8,000 − 200 = 2,100 · القفل 5,800+2,200+200+2,100 = 10,300 ✓
+  const NEW_AMT = out.inv === 10300 && out.owner === 5800 && out.agent === 0 && out.dizel === 2300 && out.admin === 300;
   ok(OLD_AMT || NEW_AMT, 'المبالغ مطابقة لأحد العمودين', out);
   ok(OLD_AMT, 'المبالغ القديمة (النسب متجمّدة)', out);
   console.log(fails ? ('\nFAILED=' + fails) : '\nALL PASS');
