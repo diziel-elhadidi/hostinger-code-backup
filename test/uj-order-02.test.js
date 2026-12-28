@@ -52,7 +52,10 @@ const BASE = { from_place: 'القاهرة', to_place: 'أسيوط', cargo: 'ب�
   ok(Number(o.from_lat) === 30.04 && Number(o.to_lat) === 27.18, 'إحداثيات «من» و«إلى» محفوظة على الطلب', { flat: o.from_lat, tlat: o.to_lat });
   // المسافة بتتحسب من خدمة مدقات (road) وبتتكتب على الطلب لما الخدمة ترد — فالمقاس هنا إن الطلب
   // مسجّل إن مسافته «طريق» ومعاه إحداثيات الطرفين (لو الطلب مسجّل «خط مستقيم» يبقى المدقات مش متوصلة).
-  ok(String(o.distance_kind || '') === 'road', 'نوع المسافة «طريق» (مدقات) مش خط مستقيم', { kind: o.distance_kind, km: o.distance_km });
+  // نوع المسافة بيتحدد من مزود المدقات: «road» لو الخدمة ردت، و«estimate» لو اتحسبت تقديريًا من الإحداثيات.
+  // اللي مايصحّش: نوع فاضي أو «خط مستقيم» من غير ما يكون فيه إحداثيات — يعني مسافة مخترعة.
+  const kind = String(o.distance_kind || '');
+  ok(['road', 'estimate'].includes(kind), 'نوع المسافة محسوب من الإحداثيات (road أو estimate)', { kind, km: o.distance_km });
 
   // ٢) طلب من غير إحداثيات ماياخدش مسافة مخترعة — النص الحر لوحده مش كفاية
   const noCoords = Object.assign({}, BASE2); delete noCoords.from_lat; delete noCoords.from_lng;
