@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93782,
+   "ui": 93794,
    "enum": 1
   },
   "counts": {
-   "total": 19384,
+   "total": 19396,
    "error": 2084,
-   "ui": 17016,
+   "ui": 17028,
    "enum": 148
   }
  },
@@ -97111,6 +97111,66 @@
   "ui.93781": {
    "ar": "لحد {v1}",
    "en": "until {v1}",
+   "src": "ui"
+  },
+  "ui.93782": {
+   "ar": "قبل النشر",
+   "en": "Before publishing",
+   "src": "ui"
+  },
+  "ui.93783": {
+   "ar": "اتنشر على الموردين",
+   "en": "Published to suppliers",
+   "src": "ui"
+  },
+  "ui.93784": {
+   "ar": "منشور بالفعل",
+   "en": "Already published",
+   "src": "ui"
+  },
+  "ui.93785": {
+   "ar": "الطلب {v1}",
+   "en": "Request {v1}",
+   "src": "ui"
+  },
+  "ui.93786": {
+   "ar": "سعر العميل معتمد",
+   "en": "Client price approved",
+   "src": "ui"
+  },
+  "ui.93787": {
+   "ar": "محتاج اعتماد من مدير الحساب",
+   "en": "Needs the account manager to approve it",
+   "src": "ui"
+  },
+  "ui.93788": {
+   "ar": "مكان التحميل والتسليم متسجلين",
+   "en": "Loading and delivery places are set",
+   "src": "ui"
+  },
+  "ui.93789": {
+   "ar": "اكتب المكانين في الطلب",
+   "en": "Set both places on the request",
+   "src": "ui"
+  },
+  "ui.93790": {
+   "ar": "موردون جاهزون للنشر: {v1}",
+   "en": "Suppliers ready to publish: {v1}",
+   "src": "ui"
+  },
+  "ui.93791": {
+   "ar": "محجوبون: {v1}",
+   "en": "Blocked: {v1}",
+   "src": "ui"
+  },
+  "ui.93792": {
+   "ar": "مش منشور قبل كده",
+   "en": "Not published before",
+   "src": "ui"
+  },
+  "ui.93793": {
+   "ar": "→ الطلبات والعروض",
+   "en": "→ Requests and offers",
    "src": "ui"
   }
  }
