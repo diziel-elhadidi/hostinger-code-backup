@@ -201,6 +201,16 @@ async function login(who, pw) { const r = await call(who, 'POST', 'login', { use
   ok('TRIP-09: إقرار استلام العهدة سجل المرحلة ٩', cust.status === 200 && !!D.db.prepare('SELECT 1 FROM op_stage_events WHERE op=? AND stage=9').get(opCode), cust.status + ' ' + JSON.stringify(cust.body).slice(0, 160));
   const s10 = await stage(10); ok('بعد العهدة «تحرك للتسليم» (١٠) اشتغل', s10.status === 200, s10.status + ' ' + JSON.stringify(s10.body).slice(0, 160));
 
+  // ===== UJ-LOAD-29: إثبات بديل بكود ٤ أرقام =====
+  try {
+    const _POD = require('../podpolicy');
+    let _code = null;
+    try { const r = _POD.issueCode({ username: 'drv1', role: 'driver' }, opCode); _code = r && (r.code || r.pod_code) || null; } catch (e) { console.log('  (pod.issueCode: ' + e.message + ')'); }
+    ok('UJ-LOAD-29: كود إثبات ٤ أرقام بيتصدر للسواق', !!_code && /^\d{4}$/.test(String(_code)), _code || 'no code');
+    const _row = D.db.prepare('SELECT op_code, expires_at FROM pod_codes WHERE op_code=?').get(opCode);
+    ok('UJ-LOAD-29: الكود محفوظ على النقلة بصلاحية', !!_row, JSON.stringify(_row || null));
+  } catch (e) { ok('UJ-LOAD-29: كود إثبات ٤ أرقام بيتصدر للسواق', false, e.message); }
+
   // ===== ٤) UJ-DISP-05/-1: بلاغ العميل على مرحلة محددة =====
   const repBad = await call('client1', 'POST', 'portal/reports', { type: 'تأخير', details: 'الشحنة اتأخرت في التحميل', shipment: opCode, stage: 11 });
   ok('UJ-DISP-05-1: بلاغ على مرحلة لسه ما اتسجلتش مرفوض', repBad.status === 400 && /المرحلة/.test(String(repBad.body && repBad.body.error)), repBad.status + ' ' + JSON.stringify(repBad.body).slice(0, 160));
