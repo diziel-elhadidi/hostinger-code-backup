@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2121,
-   "ui": 94010,
+   "err": 2124,
+   "ui": 94029,
    "enum": 1
   },
   "counts": {
-   "total": 19612,
-   "error": 2084,
-   "ui": 17244,
+   "total": 19633,
+   "error": 2087,
+   "ui": 17262,
    "enum": 148
   }
  },
@@ -98159,101 +98159,6 @@
    "src": "ui"
   },
   "ui.93991": {
-   "ar": "ميزة",
-   "en": "features",
-   "src": "ui"
-  },
-  "ui.93992": {
-   "ar": "افتح الشاشة",
-   "en": "Open the screen",
-   "src": "ui"
-  },
-  "ui.93993": {
-   "ar": "كل مميزات {v1}",
-   "en": "All {v1} features",
-   "src": "ui"
-  },
-  "ui.93994": {
-   "ar": "خاصة بالوكيل",
-   "en": "Agent-only",
-   "src": "ui"
-  },
-  "ui.93995": {
-   "ar": "من المالك/المورد",
-   "en": "From owner/supplier",
-   "src": "ui"
-  },
-  "ui.93996": {
-   "ar": "من العميل",
-   "en": "From client",
-   "src": "ui"
-  },
-  "ui.93997": {
-   "ar": "كل مميزات المالك والعميل معاك، وكمان أدواتك كوسيط: استقطاب وربط ومتابعة وعمولة.",
-   "en": "Every owner and client feature is yours too, plus your broker tools: recruiting, linking, follow-up and commission.",
-   "src": "ui"
-  },
-  "ui.93998": {
-   "ar": "كل بيانات الشركة",
-   "en": "All company data",
-   "src": "ui"
-  },
-  "ui.93999": {
-   "ar": "كل بيانات الشركة اللي صلاحيتك تسمح بيها في ملف واحد",
-   "en": "Every company table your permissions allow, in one file",
-   "src": "ui"
-  },
-  "ui.94000": {
-   "ar": "بيان الملف",
-   "en": "File manifest",
-   "src": "ui"
-  },
-  "ui.94001": {
-   "ar": "مفيش جداول مسموحة لك في التصدير",
-   "en": "You have no tables allowed for export",
-   "src": "ui"
-  },
-  "ui.94002": {
-   "ar": "شروط الدفع",
-   "en": "Payment terms",
-   "src": "ui"
-  },
-  "ui.94003": {
-   "ar": "الشروط متاحة على السيرفر، ولو النص فاضي كلّم التشغيل.",
-   "en": "The terms are served from the server; if the text is empty, contact operations.",
-   "src": "ui"
-  },
-  "ui.94004": {
-   "ar": "قرأت شروط الدفع (إصدار {v1}) وموافق عليها.",
-   "en": "I have read the payment terms (version {v1}) and accept them.",
-   "src": "ui"
-  },
-  "ui.94005": {
-   "ar": "لازم توافق على شروط الدفع الأول",
-   "en": "You need to accept the payment terms first",
-   "src": "ui"
-  },
-  "ui.94006": {
-   "ar": "اتسجلت موافقتك على شروط الدفع",
-   "en": "Your acceptance of the payment terms is recorded",
-   "src": "ui"
-  },
-  "ui.94007": {
-   "ar": "لازم توافق على شروط الدفع قبل ما تبعت طلب.",
-   "en": "You need to accept the payment terms before sending a request.",
-   "src": "ui"
-  },
-  "ui.94008": {
-   "ar": "اقرأ ووافق",
-   "en": "Read and accept",
-   "src": "ui"
-  },
-  "ui.94009": {
-   "ar": "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه",
-   "en": "The payment terms text changed — read the current version and accept it",
-   "src": "ui"
-  },
-  "ui.93991": {
    "ar": "سداد بشيك",
    "en": "Pay by cheque",
    "src": "ui"
@@ -98377,6 +98282,81 @@
    "ar": "الإيصال ده مسجل عندنا بالفعل ومستني مراجعة المالية — مش محتاج ترفعه تاني",
    "en": "This receipt is already on file and waiting for finance review - you do not need to upload it again",
    "src": "error"
+  },
+  "err.2122": {
+   "ar": "مفيش أي حقل مستندات اتغيّر",
+   "en": "No document field changed",
+   "src": "error"
+  },
+  "err.2123": {
+   "ar": "ملف معرفة صفحة الطلب غير متاح",
+   "en": "The request page knowledge file is not available",
+   "src": "error"
+  },
+  "ui.94016": {
+   "ar": "لازم توافق على شروط الدفع الأول",
+   "en": "You need to accept the payment terms first",
+   "src": "ui"
+  },
+  "ui.94017": {
+   "ar": "اتسجلت موافقتك على شروط الدفع",
+   "en": "Your acceptance of the payment terms is recorded",
+   "src": "ui"
+  },
+  "ui.94018": {
+   "ar": "كل بيانات الشركة اللي صلاحيتك تسمح بيها في ملف واحد",
+   "en": "All the company data your permission allows, in one file",
+   "src": "ui"
+  },
+  "ui.94019": {
+   "ar": "كل بيانات الشركة",
+   "en": "All company data",
+   "src": "ui"
+  },
+  "ui.94020": {
+   "ar": "لازم توافق على شروط الدفع قبل ما تبعت طلب.",
+   "en": "You need to accept the payment terms before sending a request.",
+   "src": "ui"
+  },
+  "ui.94021": {
+   "ar": "اقرأ ووافق",
+   "en": "Read and accept",
+   "src": "ui"
+  },
+  "ui.94022": {
+   "ar": "الشروط متاحة على السيرفر، ولو النص فاضي كلّم التشغيل.",
+   "en": "The terms are available on the server; if the text is empty, contact operations.",
+   "src": "ui"
+  },
+  "ui.94023": {
+   "ar": "قرأت شروط الدفع (إصدار {v1}) وموافق عليها.",
+   "en": "I have read the payment terms (version {v1}) and accept them.",
+   "src": "ui"
+  },
+  "ui.94024": {
+   "ar": "ميزة",
+   "en": "Feature",
+   "src": "ui"
+  },
+  "ui.94025": {
+   "ar": "كل مميزات {v1}",
+   "en": "All {v1} features",
+   "src": "ui"
+  },
+  "ui.94026": {
+   "ar": "افتح الشاشة",
+   "en": "Open the screen",
+   "src": "ui"
+  },
+  "ui.94027": {
+   "ar": "بيان الملف",
+   "en": "File statement",
+   "src": "ui"
+  },
+  "ui.94028": {
+   "ar": "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه",
+   "en": "The payment terms text changed - read the current version and accept it",
+   "src": "ui"
   }
  }
 }
