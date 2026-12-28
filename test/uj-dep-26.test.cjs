@@ -35,7 +35,9 @@ const s2 = H.seed(D);
 const comp2 = { maps: { ops: new Map([[s2.op, { code: s2.op, offer: s2.offer, client_price: 5000, c_cur: 'جنيه', status: 'جاري التنفيذ' }]]) } };
 let threw = null;
 try { PG.guardMove(s2.op, { username: 'ops1', role: 'operations' }, {}, comp2); } catch (e) { threw = e; }
-t.ok('وضع block: تسجيل التحرك بيرمي 400', !!threw && threw.status === 400 && threw.code === 'MOVE_PAY_GATE', threw && threw.message);
+// ٢٨ ديسمبر ٢٠٢٦: بوابة التحرك بترمي **٤٠٩** (paygate.js:278 `e.status = 409; e.code = 'MOVE_PAY_GATE'`)
+// — التيست كان متوقع ٤٠٠. الاتنين رفض، والفرق كود الحالة بس؛ التوقع اتصحح على الكود الفعلي.
+t.ok('وضع block: تسجيل التحرك بيرمي ٤٠٩ MOVE_PAY_GATE', !!threw && threw.status === 409 && threw.code === 'MOVE_PAY_GATE', threw && threw.message);
 t.ok('الرسالة فيها المطلوب والمتحصل والناقص', /ديبوزيت الحجز/.test(threw.message) && /ناقص/.test(threw.message));
 let noGrant = null;
 try { PG.guardMove(s2.op, { username: 'admin1', role: 'admin' }, { move_override: 'تحصيل نقدي في المكتب' }, comp2); } catch (e) { noGrant = e; }

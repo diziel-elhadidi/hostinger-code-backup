@@ -84,10 +84,12 @@ SET = { load_pay_gate_mode: 'off', move_pay_gate_mode: 'block' }; AUDITS.length 
   ok(PG.check('OP-1', COMP).why === 'OFF', '٥) بوابة التحميل off مابتطلبش حاجة'); }
 
 // ٦) تحصيل معتمد بيقلل الناقص
-{ LEDGER = [{ operation: 'OP-1', offer: 'OF-1', net: 60, currency: 'جنيه' }];
+// ٢٨ ديسمبر ٢٠٢٦: الفيكستشر كان ناقص `type` و`review` — والبوابة بتقرا التحصيل المعتمد بس
+// (type = «تحصيل من عميل» + review = «معتمد»، زي ما paymentreceipts بيكتبهم). قبل كده كانت بترجّع ٠.
+{ LEDGER = [{ operation: 'OP-1', offer: 'OF-1', net: 60, currency: 'جنيه', type: 'تحصيل من عميل', review: 'معتمد', void: 'لا' }];
   const c = PG.checkMove('OP-1', COMP);
   ok(c.collected === 60 && c.missing === 40 && c.ok === false, '٦) تحصيل ٦٠ → ناقص ٤٠', JSON.stringify({ c: c.collected, m: c.missing }));
-  LEDGER = [{ operation: 'OP-1', offer: 'OF-1', net: 100, currency: 'جنيه' }];
+  LEDGER = [{ operation: 'OP-1', offer: 'OF-1', net: 100, currency: 'جنيه', type: 'تحصيل من عميل', review: 'معتمد', void: 'لا' }];
   ok(PG.checkMove('OP-1', COMP).ok === true, '٦) تحصيل ١٠٠ → البوابة مفتوحة'); }
 
 // ٧) النقلة الملغاة والسعر الصفر: مفيش منع
