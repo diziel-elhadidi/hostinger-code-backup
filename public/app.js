@@ -13729,6 +13729,16 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   render();
 };
 // عروض الموردين على طلب العميل: السعر شامل عمولة ديزل، من غير اسم المورد. العميل يقبل أو يرفض.
+// UI-144: ترتيب العروض الواردة — اختيار العميل بيتحفظ على جهازه، والترتيب نفسه في offers-sort.js (مفيش حساب هنا)
+let OFFERS_SORT = 'price_asc';
+try { const _os = (typeof localStorage !== 'undefined') ? localStorage.getItem('dz-offers-sort') : null; if (_os) OFFERS_SORT = _os; } catch (e) {}
+function offersSorted(list) { return (typeof window !== 'undefined' && window.dzSortOffers) ? window.dzSortOffers(list, OFFERS_SORT) : (list || []); }
+function offersSortBar() {
+  const lbl = { price_asc: 'الأرخص أولاً', price_desc: 'الأغلى أولاً', available: 'أقرب تاريخ متاح', ontime: 'أعلى التزام', none: 'بدون ترتيب' };
+  const sel = h('select', { 'aria-label': 'ترتيب العروض' }, Object.keys(lbl).map((k) => h('option', { value: k, selected: k === OFFERS_SORT }, lbl[k])));
+  sel.onchange = () => { OFFERS_SORT = sel.value; try { localStorage.setItem('dz-offers-sort', sel.value); } catch (e) {} portalRoute(); };
+  return h('div', { class: 'field', style: 'max-width:260px;margin:0 0 10px' }, h('label', {}, 'ترتيب العروض'), sel);
+}
 function clientOffers(x) {
   const m = x.market; const url = (o) => `portal/requests/${encodeURIComponent(x.code)}/offers/${encodeURIComponent(o.id)}`;
   const accept = async (o) => { const expWarn = o.expired ? '⚠ العرض ده فات ميعاده (آخر ميعاد للرد عدّى) — السعر مش ملزم للمورد وممكن يعتذر. ' : ''; if (!await askConfirm(expWarn + `تأكيد اختيار العرض: ${pMoney(o.price, x.currency)} للشاحنة${o.count > 1 ? ` × ${o.count} شاحنة = ${pMoney(o.total, x.currency)}` : ''}؟ السعر لا يشمل ضريبة القيمة المضافة إن وُجدت.`, o.expired ? 'اقبل مع التحذير' : 'اقبل العرض')) return; try { const r = await api(url(o), { method: 'POST', body: { ok: true, price: o.price } }); toast(r.minutes ? `تم اختيار العرض. المورد عنده ${r.minutes} دقيقة يعترض، وهنبلّغك لو اعتذر.` : 'تم اختيار العرض'); } catch (e) { fail(e); } portalRoute(); };
@@ -13742,7 +13752,7 @@ function clientOffers(x) {
   };
   return h('div', { class: 'c-offers' }, m.withdrawn.length ? h('div', { class: 'asst-chk warn' }, h('span', {}, 'المورد الذي اخترت عرضه اعتذر عن التنفيذ. اختر عرضًا آخر من المتاح، أو تواصل معنا.')) : null,
     h('div', { class: 'c-offers-h' }, h('b', {}, 'عروض الأسعار'), h('span', { class: 'muted' }, m.needed > 1 ? (m.chosen >= m.needed ? `اخترت كل الشاحنات (${m.chosen} من ${m.needed})` : `اخترت ${m.chosen} من ${m.needed} — ما زلت تحتاج اختيار الباقي`) : m.chosen ? 'اخترت شاحنة' : m.offers.length ? 'اختار العرض المناسب' : '')),
-    m.offers.length ? m.offers.map((o, i) => h('div', { class: 'c-offer' + (o.accepted ? ' on' : '') }, h('div', { class: 'c-offer-p' }, h('b', {}, pMoney(o.price, x.currency)), h('small', { class: 'muted' }, 'للشاحنة')),
+    m.offers.length ? offersSorted(m.offers).map((o, i) => h('div', { class: 'c-offer' + (o.accepted ? ' on' : '') }, h('div', { class: 'c-offer-p' }, h('b', {}, pMoney(o.price, x.currency)), h('small', { class: 'muted' }, 'للشاحنة')),
       h('div', { class: 'c-offer-b' }, h('b', { class: 'c-agent' }, o.agent || ''), h('span', {}, [o.trucks > 1 ? `متاح ${o.trucks} شاحنة` : 'شاحنة واحدة', o.available_date ? 'من ' + fmtDate(o.available_date) : ''].filter(Boolean).join(' • ')), h('small', { class: 'muted' }, [o.trips ? `نفذ معانا ${o.trips} رحلة` : 'وكيل جديد معنا', o.on_time != null ? `التزام بالميعاد ${Math.round(o.on_time * 100)}%` : ''].filter(Boolean).join(' • ')),
         o.valid_until ? h('small', { class: 'c-valid' }, 'صلاحية العرض حتى ' + fmtDate(o.valid_until)) : o.deadline ? h('small', { class: 'muted' }, 'آخر ميعاد للرد ' + fmtCairo(o.deadline)) : h('small', { class: 'muted' }, 'الصلاحية غير محددة'),   // مفيش ميعاد ولا صلاحية: نوضّح إنها مفتوحة بدل سطر فاضي
         o.counter ? h('small', { class: 'q-warn' }, `اقترحت ${pMoney(o.counter, x.currency)} — مستني رد الوكيل`) : null,
@@ -13759,6 +13769,7 @@ function portalOffersIn() {
   portalShell('offers',
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'العروض الواردة'), h('span', { class: 'sp' }), open ? h('span', { class: 'badge', style: 'background:#F4B183' }, `${open} محتاج قرارك`) : null),
     h('div', { class: 'muted dz-hello' }, 'عروض الموردين على طلباتك، بسعر الشاحنة شاملاً عمولة Diziel (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.'),
+    offersSortBar(),   // UI-144: ترتيب العروض الواردة
     h('div', { class: 'p-list', style: 'padding-bottom:calc(96px + env(safe-area-inset-bottom))' }, R.length ? R.map(x => {
       const st = reqStatus7(x);
       return h('div', { class: 'ship', style: 'cursor:default' },
