@@ -409,3 +409,24 @@ cd - && for f in test/g4-*.test.js; do node "$f" | tail -1; done
 ## 2653 CLIENT-BELL-NOTIFS — مفتوح
 
 التيست `test/client-bell-notifs-2653.test.js` = **20 ✓ / 1 ✗**، وحمرا على `tip` كمان (مش من دفعة ٢٨ ديسمبر). قرار main: **البند يفضل مفتوح** لحد ما الفحص الأحمر يتشال، والشيت مايقفلوش.
+
+## دفعة PORTAL + TRACK + RADAR (٧ بنود) — قياس ٢٨ ديسمبر ٤:١٢ م
+
+كل بند ليه تست باسمه، والقياس على شجرتين: برود `dc1d7cf6` و`release` (الطرف وقت القياس `fa50911b`).
+**الحكم:** السبعة أخضر على الاتنين — مفيش إصلاح مطلوب، والبندين الجديدين (PORTAL-*) دليلهم كان موجود قبل الدفعة.
+
+| # | الكود | الحكم | برود `dc1d7cf6` | `release` | التيست |
+|---|-------|-------|-----|-----|--------|
+| 1 | PORTAL-DRAFT-ROUTE-ALWAYS-400 | مثبت | 5/0 | 5/0 | `test/g4-PORTAL-DRAFT-ROUTE-ALWAYS-400.test.js` |
+| 2 | PORTAL-PRICE-FIELDS-WRITABLE | مثبت | 23/0 | 18/0 | `test/portal-price-fields-writable.test.js` |
+| 3 | RADAR-CLIENT-SCREEN | مثبت | 14/0 | 14/0 | `test/g4-RADAR-CLIENT-SCREEN.test.js` |
+| 4 | RADAR-FOOTER-FOLLOWS-SOURCE | مثبت | 6/0 | 6/0 | `test/g4-RADAR-FOOTER-FOLLOWS-SOURCE.test.js` |
+| 5 | RADAR-PLATE-HIDDEN-UNTIL-AGREED | مثبت | 7/0 | 7/0 | `test/g4-RADAR-PLATE-HIDDEN-UNTIL-AGREED.test.js` |
+| 6 | TRACK-CLIENT-HIDDEN-FIELDS | إصلاح | 9/0 | 9/0 | `test/g4-TRACK-CLIENT-HIDDEN-FIELDS.test.js` |
+| 7 | TRACK-PUBLIC-LINK-DECISION | مثبت (قرار محمد 285597417) | 9/0 | 9/0 | `test/g4-TRACK-PUBLIC-LINK-DECISION.test.js` |
+
+**ملاحظات القياس:**
+- `PORTAL-PRICE-FIELDS-WRITABLE`: ٢٣ على برود و١٨ على `release` — نفس الفحوص بصيغة عدّ مختلفة (برود بيطبع `ok`، والطرف بيطبع `✓` بعد توحيد عدّاد الماركرز). مش تراجع ولا فرق تغطية.
+- `TRACK-CLIENT-HIDDEN-FIELDS`: كان مسجل في الجدول الأول (صف ٢١) كإصلاح `7/2 ← 9/0`؛ الرقم على برود بقى `9/0` لأن `dc1d7cf6` نفسه بعد الإصلاح.
+- **الدليل سلوكي مش قراءة كود:** الفحوص بتقيس ردود الـAPI (`٢٠٠` + كود المسودة، `available_now`، `distance_source`، `minutes_ago`، وغياب حقول الفلوس وتليفون السواق من رد العميل).
+- **تاريخ كتابة التيستات مش قابل للتأريخ من git:** الشجرة كلها دخلت في كوميت استيراد واحد `d2a81c16` (٢٨ ديسمبر ٢:٢٥ م، «Instinct client agent») فيه ١٩٣٤ ملف تست، فتاريخ الإنشاء المسجّل هو تاريخ الاستيراد مش تاريخ الكتابة.
