@@ -9,7 +9,9 @@ const DR = require('../driver');
 const s = H.seed(D);
 D.db.prepare("UPDATE operations SET approval='معتمد' WHERE code=?").run(s.op);
 const other = D.insert('drivers', { name: 'سواق تاني', phone: '01000000099', status: 'نشط' }, 'test');
-D.insert('operations', { client: s.client, supplier: s.supplier, truck: s.truck, driver: other, status: 'جاري التنفيذ', start_date: '2026-12-21', c_rate: 90, s_rate: 70, c_cur: 'جنيه', s_cur: 'جنيه', approval: 'معتمد' }, 'test');
+// DINSERT-SILENT-DROP: الجدول في الدريل مش فيه client/supplier — الحارس بيرفض الأعمدة الغريبة،
+// والمطلوب من الصف هنا السواق التاني بس. فبنبني الصف بالأعمدة المعرّفة.
+D.insert('operations', { truck: s.truck, driver: other, status: 'جاري التنفيذ', start_date: '2026-12-21', c_rate: 90, s_rate: 70, c_cur: 'جنيه', s_cur: 'جنيه', approval: 'معتمد' }, 'test');
 const pw = D.hashPw('pw-drv6');
 const uid = D.db.prepare('INSERT INTO users(username,name,role,active,salt,hash) VALUES(?,?,?,1,?,?)').run('drv6.a', 'سواق تجربة', 'driver', pw.salt, pw.hash).lastInsertRowid;
 D.db.prepare('UPDATE drivers SET user_id=? WHERE code=?').run(uid, s.driver);
