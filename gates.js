@@ -187,4 +187,29 @@ function canAcknowledgeCustody(op) {
   return out(true, 'OK');
 }
 
-module.exports = { canApproveSettlement, canCloseSettlement, canAcknowledgeCustody, hasNonCancelledTrip, hasOpenTrip, hasStartedTrip, clientCanCancel, orderHasBlockingTrip, clientCanEditOrder, isApprovedOrLater, MSG, CANCEL_MSG, EDIT_MSG, ACK_MSG };
+
+// ---------- GATES-KEYED-ON-FREE-TEXT: المواضع التلاتة اللي كانت فاضلة ----------
+// credit-gate.js:134 — «فرد» كانت بتتقارن بالحرف على نوع الطرف وتصنيفه الضريبي.
+function isIndividualParty(party) {
+  const p = party || {};
+  const t = SK.norm(p.type);
+  const c = SK.norm(p.tax_class);
+  const one = SK.norm('فرد');
+  return (t.length > 0 && t.indexOf(one) >= 0) || c === one;
+}
+// licgate.js:237 — اعتماد المستند كان بيتقارن بنص «معتمد».
+function isApprovedDoc(row) {
+  const k = SK.resolveStatusKey(row && (row.review != null ? row.review : row.status));
+  return k.key === 'approved';
+}
+// warngate.js:40 — كلمات وضع البوابة (منع/إيقاف/تحذير) كانت بتتقارن بالحرف.
+function modeWord(word) {
+  const n = SK.norm(word);
+  if (!n) return '';
+  if (['منع', 'true', 'on', 'yes', '1'].some((x) => SK.norm(x) === n)) return 'block';
+  if (['إيقاف', 'ايقاف', 'false', 'no', 'off', '0'].some((x) => SK.norm(x) === n)) return 'off';
+  if (['تحذير', 'warn'].some((x) => SK.norm(x) === n)) return 'warn';
+  return '';
+}
+
+module.exports = { canApproveSettlement, canCloseSettlement, canAcknowledgeCustody, isIndividualParty, isApprovedDoc, modeWord, hasNonCancelledTrip, hasOpenTrip, hasStartedTrip, clientCanCancel, orderHasBlockingTrip, clientCanEditOrder, isApprovedOrLater, MSG, CANCEL_MSG, EDIT_MSG, ACK_MSG };

@@ -234,7 +234,7 @@ function licenceScreenApproved(code) {
   try { const r = D.db.prepare('SELECT status FROM truck_licences WHERE UPPER(truck)=UPPER(?) ORDER BY version DESC, id DESC LIMIT 1').get(String(code || '').trim()); return !!(r && String(r.status) === 'approved'); } catch (e) { return false; }
 }
 function insuranceLinkedApproved(code) {
-  try { const r = D.db.prepare('SELECT insurance_doc_id FROM trucks WHERE code=?').get(String(code || '').trim()); const id = Number((r && r.insurance_doc_id) || 0); if (!(id > 0)) return false; const a = D.db.prepare("SELECT review FROM attachments WHERE id=? AND entity='trucks'").get(id); return !!(a && String(a.review || '') === 'معتمد'); } catch (e) { return false; }
+  try { const r = D.db.prepare('SELECT insurance_doc_id FROM trucks WHERE code=?').get(String(code || '').trim()); const id = Number((r && r.insurance_doc_id) || 0); if (!(id > 0)) return false; const a = D.db.prepare("SELECT review FROM attachments WHERE id=? AND entity='trucks'").get(id); return !!(a && require('./gates').isApprovedDoc(a)); } catch (e) { return false; }   // GATES-KEYED-ON-FREE-TEXT: اعتماد المستند بمفتاح حالة
 }
 // رخصة العربية: مرفق معتمد، أو رخصة معتمدة من شاشة الرخصة (truck_licences)، أو مستند معتمد في ملف العربية
 function truckLicenceState(code) {
