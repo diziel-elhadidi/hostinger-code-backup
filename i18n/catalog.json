@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93649,
+   "ui": 93680,
    "enum": 1
   },
   "counts": {
-   "total": 19251,
+   "total": 19282,
    "error": 2084,
-   "ui": 16883,
+   "ui": 16914,
    "enum": 148
   }
  },
@@ -96446,6 +96446,161 @@
   "ui.93648": {
    "ar": "فشل تحميل الحملات: {v}",
    "en": "Could not load campaigns: {v}",
+   "src": "ui"
+  },
+  "ui.93649": {
+   "ar": "افتراضي النوع: {v}",
+   "en": "Type default: {v}",
+   "src": "ui"
+  },
+  "ui.93650": {
+   "ar": "طلب تحويل ← {v}",
+   "en": "Transfer request ← {v}",
+   "src": "ui"
+  },
+  "ui.93651": {
+   "ar": "تحويل مسؤولية مصروف {v}",
+   "en": "Transfer expense responsibility {v}",
+   "src": "ui"
+  },
+  "ui.93652": {
+   "ar": "كشف مصاريف العربية {v}",
+   "en": "Truck expense statement {v}",
+   "src": "ui"
+  },
+  "ui.93653": {
+   "ar": "لينك مشاركة — {v}",
+   "en": "Share link — {v}",
+   "src": "ui"
+  },
+  "ui.93654": {
+   "ar": "تصنيف {v}",
+   "en": "Category {v}",
+   "src": "ui"
+  },
+  "ui.93655": {
+   "ar": " · إثبات: {v}",
+   "en": " · proof: {v}",
+   "src": "ui"
+  },
+  "ui.93656": {
+   "ar": "سطر {v}",
+   "en": "Row {v}",
+   "src": "ui"
+  },
+  "ui.93657": {
+   "ar": "صدرت البوليصة {v}",
+   "en": "Waybill issued {v}",
+   "src": "ui"
+  },
+  "ui.93658": {
+   "ar": "رابط التتبع للسائق — {v}",
+   "en": "Driver tracking link — {v}",
+   "src": "ui"
+  },
+  "ui.93659": {
+   "ar": "حساب دخول جديد — {v}",
+   "en": "New login account — {v}",
+   "src": "ui"
+  },
+  "ui.93660": {
+   "ar": "أهلاً {v}",
+   "en": "Welcome {v}",
+   "src": "ui"
+  },
+  "ui.93661": {
+   "ar": "استثناء من شروط التحرك — {v}",
+   "en": "Movement condition exception — {v}",
+   "src": "ui"
+  },
+  "ui.93662": {
+   "ar": "التحرك للتحميل مش متاح — {v}",
+   "en": "Movement to loading unavailable — {v}",
+   "src": "ui"
+  },
+  "ui.93663": {
+   "ar": "كود {v}",
+   "en": "Code {v}",
+   "src": "ui"
+  },
+  "ui.93664": {
+   "ar": "صادر إلكترونياً من نظام ديزل — رقم العقد {v}",
+   "en": "Issued electronically by Diziel — contract no. {v}",
+   "src": "ui"
+  },
+  "ui.93665": {
+   "ar": "اتعمل طلب {v}",
+   "en": "Request created {v}",
+   "src": "ui"
+  },
+  "ui.93666": {
+   "ar": "نوع النقل: {v}",
+   "en": "Transport type: {v}",
+   "src": "ui"
+  },
+  "ui.93667": {
+   "ar": " · بروز: {v}",
+   "en": " · prominence: {v}",
+   "src": "ui"
+  },
+  "ui.93668": {
+   "ar": "فاوض على السعر — {v}",
+   "en": "Negotiate the price — {v}",
+   "src": "ui"
+  },
+  "ui.93669": {
+   "ar": "رفع مستند للعربية {v}",
+   "en": "Upload truck document {v}",
+   "src": "ui"
+  },
+  "ui.93670": {
+   "ar": "ربط مقطورة بالعربية {v}",
+   "en": "Attach trailer to truck {v}",
+   "src": "ui"
+  },
+  "ui.93671": {
+   "ar": "فك المقطورة عن {v}",
+   "en": "Detach trailer from {v}",
+   "src": "ui"
+  },
+  "ui.93672": {
+   "ar": "التوكيل: {v}",
+   "en": "Power of attorney: {v}",
+   "src": "ui"
+  },
+  "ui.93673": {
+   "ar": "ملف العربية {v}",
+   "en": "Truck profile {v}",
+   "src": "ui"
+  },
+  "ui.93674": {
+   "ar": "اتعمل سجل السائق {v}",
+   "en": "Driver record created {v}",
+   "src": "ui"
+  },
+  "ui.93675": {
+   "ar": "ملف السواق {v}",
+   "en": "Driver profile {v}",
+   "src": "ui"
+  },
+  "ui.93676": {
+   "ar": "السواق: {v}",
+   "en": "Driver: {v}",
+   "src": "ui"
+  },
+  "ui.93677": {
+   "ar": "ملاحظة السائق: {v}",
+   "en": "Driver note: {v}",
+   "src": "ui"
+  },
+  "ui.93678": {
+   "ar": "مراجعة السائق {v}",
+   "en": "Driver review {v}",
+   "src": "ui"
+  },
+  "ui.93679": {
+   "ar": "صدرت البوليصة {no} — بتجاوز مسجل",
+   "en": "Waybill {no} issued — with a recorded override",
    "src": "ui"
   }
  }
