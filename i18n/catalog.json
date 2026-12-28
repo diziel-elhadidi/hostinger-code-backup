@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 94572,
+   "ui": 94693,
    "enum": 1
   },
   "counts": {
-   "total": 20258,
+   "total": 20378,
    "error": 2185,
-   "ui": 17789,
+   "ui": 17909,
    "enum": 148
   }
  },
@@ -101481,6 +101481,606 @@
   "ui.94571": {
    "ar": "حساب السواق مش نشط",
    "en": "The driver's account is not active",
+   "src": "ui"
+  },
+  "ui.94573": {
+   "ar": "حساب الشريك يتعمل من شاشة المستخدمين بدور «شريك الشركة»، ومن هنا بتحددله كل شاشة: بدون / مشاهدة / إدارة. الأرقام الحساسة بنود منفصلة، والإدارة المالية بمنح لوحدها. كل حفظ بيجدد المنحة ${d.days} يوم من تاريخه، وبعدها الدخول يتقفل تلقائيًا لحد التجديد. زر الإيقاف يقفل الحساب وجلساته فورًا.",
+   "en": "The partner account is created from the users screen with the «company partner» role, and from here you set every screen for them: none / view / manage. Sensitive figures are separate items, and finance management is granted on its own. Every save renews the grant for ${d.days} days from its date, and after that sign-in locks automatically until renewal. The stop button closes the account and its sessions immediately.",
+   "src": "ui"
+  },
+  "ui.94574": {
+   "ar": "حساب المالك لا يُقفل، ولا مهلة تُحدَّد له",
+   "en": "The owner account is not closed, and no period is set for it",
+   "src": "ui"
+  },
+  "ui.94575": {
+   "ar": "حساب المالك يُفعَّل من حسابه هو لا من هذه الشاشة",
+   "en": "The owner account is activated from their own account, not from this screen",
+   "src": "ui"
+  },
+  "ui.94576": {
+   "ar": "حساب تكلفة النقلة الحقيقية لمالك العربية",
+   "en": "Calculating the trip's real cost for the vehicle owner",
+   "src": "ui"
+  },
+  "ui.94577": {
+   "ar": "حساب جوجل هذا ليس المربوط بحسابك.",
+   "en": "This Google account is not the one linked to your account.",
+   "src": "ui"
+  },
+  "ui.94578": {
+   "ar": "حساب خاص بيك. ديزل ما بتشوفوش ومش داخل في دفاترها.",
+   "en": "An account of your own. Diziel does not see it and it is not part of its books.",
+   "src": "ui"
+  },
+  "ui.94579": {
+   "ar": "حساب موظف لا يمكن ربطه بطرف — حسابات العملاء والموردين والملاك والسائقين تُنشأ من مساراتها بدورها الخاص.",
+   "en": "An employee account cannot be linked to a party — client, supplier, owner and driver accounts are created from their own paths with their own role.",
+   "src": "ui"
+  },
+  "ui.94580": {
+   "ar": "حساب وكلمة سر",
+   "en": "Account and password",
+   "src": "ui"
+  },
+  "ui.94581": {
+   "ar": "حسابات البوابة والسواقين",
+   "en": "Portal and driver accounts",
+   "src": "ui"
+  },
+  "ui.94582": {
+   "ar": "حسابات السوشيال (روابط https)",
+   "en": "Social accounts (https links)",
+   "src": "ui"
+  },
+  "ui.94583": {
+   "ar": "حسابك عليه تطبيق توثيق: ادخل بالموبايل/اسم المستخدم وكلمة المرور وكود التطبيق.",
+   "en": "Your account has an authenticator app: sign in with the mobile/username, the password and the app code.",
+   "src": "ui"
+  },
+  "ui.94584": {
+   "ar": "حسابك عليه تطبيق توثيق: ادخل من شاشة الدخول العادية بكلمة المرور وكود التطبيق.",
+   "en": "Your account has an authenticator app: sign in from the normal sign-in screen with the password and the app code.",
+   "src": "ui"
+  },
+  "ui.94585": {
+   "ar": "حسابك غير مربوط بموظف.",
+   "en": "Your account is not linked to an employee.",
+   "src": "ui"
+  },
+  "ui.94586": {
+   "ar": "حسابك غير مربوط بموظف. تواصل مع مدير النظام لربطه من صفحة المستخدمين.",
+   "en": "Your account is not linked to an employee. Contact the system admin to link it from the users page.",
+   "src": "ui"
+  },
+  "ui.94587": {
+   "ar": "حسابك مش مربوط بسجل شريك — الإدارة تربطه من شاشة الشركاء (حقل «حساب الدخول»).",
+   "en": "Your account is not linked to a partner record — management links it from the partners screen (the «sign-in account» field).",
+   "src": "ui"
+  },
+  "ui.94588": {
+   "ar": "حسابك مش مربوط بموظف — كلّم الـHR",
+   "en": "Your account is not linked to an employee — contact HR",
+   "src": "ui"
+  },
+  "ui.94589": {
+   "ar": "حسابك يحتاج إيميل مسجلًا للدخول. اطلب من الشركة إضافة إيميلك على الحساب، وبعدها سيصلك كود دخول على الإيميل.",
+   "en": "Your account needs a registered email to sign in. Ask the company to add your email to the account, and then a sign-in code will reach you by email.",
+   "src": "ui"
+  },
+  "ui.94590": {
+   "ar": "حصته الحالية",
+   "en": "Their current share",
+   "src": "ui"
+  },
+  "ui.94591": {
+   "ar": "حفظ الإعدادات",
+   "en": "Save settings",
+   "src": "ui"
+  },
+  "ui.94592": {
+   "ar": "حفظ المفتاحين",
+   "en": "Save both keys",
+   "src": "ui"
+  },
+  "ui.94593": {
+   "ar": "حفظ المناقصة",
+   "en": "Save the tender",
+   "src": "ui"
+  },
+  "ui.94594": {
+   "ar": "حفظ تاريخ الانتهاء",
+   "en": "Save the expiry date",
+   "src": "ui"
+  },
+  "ui.94595": {
+   "ar": "حفظ صلاحيات الشريك ${pt.name}؟ الحفظ يجدد المنحة ${d.days} يوم",
+   "en": "Save the partner permissions for ${pt.name}? Saving renews the grant for ${d.days} days",
+   "src": "ui"
+  },
+  "ui.94596": {
+   "ar": "حفظ كلمة المرور",
+   "en": "Save the password",
+   "src": "ui"
+  },
+  "ui.94597": {
+   "ar": "حُفظت الحقول التي وافقت عليها",
+   "en": "The fields you approved were saved",
+   "src": "ui"
+  },
+  "ui.94598": {
+   "ar": "حق صاحب العربية مقفول من التحميل بمبلغ",
+   "en": "The vehicle owner's right is locked from loading at an amount",
+   "src": "ui"
+  },
+  "ui.94599": {
+   "ar": "حمّل تطبيقات ديزل للعميل والسواق والشريك والموظفين — آخر نسخة APK مباشرة بدون تسجيل دخول.",
+   "en": "Download the Diziel apps for the client, the driver, the partner and employees — the latest APK directly, with no sign-in.",
+   "src": "ui"
+  },
+  "ui.94600": {
+   "ar": "حمولة مقدرة (طن)",
+   "en": "Estimated load (tons)",
+   "src": "ui"
+  },
+  "ui.94601": {
+   "ar": "حوافز الملاك",
+   "en": "Owner incentives",
+   "src": "ui"
+  },
+  "ui.94602": {
+   "ar": "حوّل هذا العرض إلى طلب نقل بسعر",
+   "en": "Turn this offer into a transport request at a price",
+   "src": "ui"
+  },
+  "ui.94603": {
+   "ar": "حوّل هذا الكلام المسجَّل إلى نص عربي كما هو حرفيًا، دون أي تعليق أو ترجمة. وإن لم يكن هناك كلام مفهوم فاكتب: فارغ",
+   "en": "Turn this recorded speech into Arabic text exactly as it is, with no comment or translation. If there is no understandable speech, write: empty",
+   "src": "ui"
+  },
+  "ui.94604": {
+   "ar": "خادم الترحيل غير مهيأ على السيرفر.",
+   "en": "The migration server is not set up on the host.",
+   "src": "ui"
+  },
+  "ui.94605": {
+   "ar": "خريطة الأسطول والأجهزة",
+   "en": "The fleet and devices map",
+   "src": "ui"
+  },
+  "ui.94606": {
+   "ar": "خصم العميل (${ca}) أكبر من إجمالي النقلة للعميل (${o.client_price})",
+   "en": "The client discount (${ca}) is larger than the trip total for the client (${o.client_price})",
+   "src": "ui"
+  },
+  "ui.94607": {
+   "ar": "خصم تحت القاع محتاج سبب مكتوب (10 أحرف على الأقل) يتسجل في التدقيق.",
+   "en": "A discount below the floor needs a written reason (at least 10 characters) recorded in the audit.",
+   "src": "ui"
+  },
+  "ui.94608": {
+   "ar": "خصم عطلة — عربية ${plate}: ${m.fee_before_discount} − ${m.discount_egp} = ${m.fee_after_discount} ج${m.discount_reason ? ' (السبب: ' + m.discount_reason + ')' : ''}",
+   "en": "Holiday discount — vehicle ${plate}: ${m.fee_before_discount} − ${m.discount_egp} = ${m.fee_after_discount} EGP${m.discount_reason ? ' (reason: ' + m.discount_reason + ')' : ''}",
+   "src": "ui"
+  },
+  "ui.94609": {
+   "ar": "خط العرض ${req.to_lat} • خط الطول ${req.to_lng}",
+   "en": "Latitude ${req.to_lat} • longitude ${req.to_lng}",
+   "src": "ui"
+  },
+  "ui.94610": {
+   "ar": "خط جديد مش مسعّر",
+   "en": "A new line with no price",
+   "src": "ui"
+  },
+  "ui.94611": {
+   "ar": "خط زمني لنقلاتك",
+   "en": "A timeline of your trips",
+   "src": "ui"
+  },
+  "ui.94612": {
+   "ar": "خط لا قائمة له بنفس الوحدة.",
+   "en": "A line with no price list in the same unit.",
+   "src": "ui"
+  },
+  "ui.94613": {
+   "ar": "خطأ في الإرسال",
+   "en": "A sending error",
+   "src": "ui"
+  },
+  "ui.94614": {
+   "ar": "خطة ${d.months} شهر من ${fmtDate(d.today)} — كل شهر: إيرادات متوقعة · التزامات · الصافي · الرصيد التراكمي. الإيرادات من مستحقات العملاء على تواريخ استحقاقها (زي شاشة أعمار المديونيات) + البنود اليدوية، والالتزامات من مستحقات الموردين + المصروفات الثابتة والمتكررة. العملة: ${d.currency}.",
+   "en": "A plan for ${d.months} months from ${fmtDate(d.today)} — each month: expected revenue · obligations · net · running balance. Revenue comes from client dues on their due dates (like the ageing screen) + the manual items, and obligations from supplier dues + the fixed and recurring expenses. Currency: ${d.currency}.",
+   "src": "ui"
+  },
+  "ui.94615": {
+   "ar": "خطة التطوير القديمة — اتحولت بنود خطة بأقسامها (قرار المستخدم 2026-12-19)",
+   "en": "The old development plan — plan items with their sections were converted (user decision 2026-12-19)",
+   "src": "ui"
+  },
+  "ui.94616": {
+   "ar": "خطة نقل — ديزل",
+   "en": "A transport plan — Diziel",
+   "src": "ui"
+  },
+  "ui.94617": {
+   "ar": "خطتك = مسارك المحفوظ. بتتسعّر فورًا، وبتتحول لطلب بضغطة، وتقدر تشاركها أو تحوّلها لعقد سعر ثابت. الخطة اللي بتُستخدم بتتقفل وبتفضل سجل.",
+   "en": "Your plan = your saved route. It is priced instantly, turns into a request with one press, and you can share it or turn it into a fixed-price contract. A plan that is used is locked and stays as a record.",
+   "src": "ui"
+  },
+  "ui.94618": {
+   "ar": "خطوة ${cur.ord} من ${g.total} · ${g.pct}% مكتمل${nextStep ? ' · القادمة: ' + nextStep.title : (g.done_count >= g.total ? ' · خلّصت كل الخطوات' : '')}",
+   "en": "Step ${cur.ord} of ${g.total} · ${g.pct}% complete${nextStep ? ' · next: ' + nextStep.title : (g.done_count >= g.total ? ' · you finished all the steps' : '')}",
+   "src": "ui"
+  },
+  "ui.94619": {
+   "ar": "خطوط النقل — ديزل",
+   "en": "Transport lines — Diziel",
+   "src": "ui"
+  },
+  "ui.94620": {
+   "ar": "خطوط النقل الثقيل بين محافظات مصر — المسافات والأسعار | ${brandT()}",
+   "en": "Heavy transport lines between Egypt's governorates — distances and prices | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.94621": {
+   "ar": "خطوط النقل: من نقطة التحميل لنقطة التسليم",
+   "en": "Transport lines: from the loading point to the delivery point",
+   "src": "ui"
+  },
+  "ui.94622": {
+   "ar": "خطوطك المتكررة",
+   "en": "Your recurring lines",
+   "src": "ui"
+  },
+  "ui.94623": {
+   "ar": "خلص (${by('done').length})، ومنهم بدون إثبات ${noProof.length}",
+   "en": "Done (${by('done').length}), of which without evidence ${noProof.length}",
+   "src": "ui"
+  },
+  "ui.94624": {
+   "ar": "خلصت (30 يوم)",
+   "en": "Finished (30 days)",
+   "src": "ui"
+  },
+  "ui.94625": {
+   "ar": "دخول المالك/الإدارة بجوجل مش بيكفي لوحده: فعّل التحقق بخطوتين جوه النظام الأول (ملفي → التحقق بخطوتين)، وبعدها ادخل بجوجل أو بالباسورد وكود التطبيق.",
+   "en": "Owner/management sign-in with Google is not enough on its own: enable two-step verification inside the system first (my file → two-step verification), then sign in with Google or with the password and the app code.",
+   "src": "ui"
+  },
+  "ui.94626": {
+   "ar": "دخول فاشل (24 ساعة)",
+   "en": "Failed sign-ins (24 hours)",
+   "src": "ui"
+  },
+  "ui.94627": {
+   "ar": "دخول من جهاز جديد إلى حسابك",
+   "en": "A sign-in from a new device to your account",
+   "src": "ui"
+  },
+  "ui.94628": {
+   "ar": "درجة الحرارة والمستندات المرفقة",
+   "en": "The temperature and the attached documents",
+   "src": "ui"
+  },
+  "ui.94629": {
+   "ar": "دعوة ربط من وكيل",
+   "en": "A link invitation from an agent",
+   "src": "ui"
+  },
+  "ui.94630": {
+   "ar": "دفتر يومية وميزان مراجعة",
+   "en": "A journal and a trial balance",
+   "src": "ui"
+  },
+  "ui.94631": {
+   "ar": "دفع إلكتروني مربوط بالبوليصة",
+   "en": "Electronic payment tied to the bill of lading",
+   "src": "ui"
+  },
+  "ui.94632": {
+   "ar": "دفعات الصيانة التي سجّلتها على شاحناتك. وديزل لا تراها.",
+   "en": "The maintenance payments you recorded on your vehicles. Diziel does not see them.",
+   "src": "ui"
+  },
+  "ui.94633": {
+   "ar": "دفعة ${isIn ? 'تحصيل' : 'سداد'} جديدة على القيد ${code}. افتح كشف حسابك للتفاصيل.",
+   "en": "A new ${isIn ? 'collection' : 'payment'} on entry ${code}. Open your statement for the details.",
+   "src": "ui"
+  },
+  "ui.94634": {
+   "ar": "دقيقة — اتصل بالسواق.",
+   "en": "minutes — call the driver.",
+   "src": "ui"
+  },
+  "ui.94635": {
+   "ar": "دقيقة من الإصدار.",
+   "en": "minutes from issue.",
+   "src": "ui"
+  },
+  "ui.94636": {
+   "ar": "دقيقة. متديهوش لحد.",
+   "en": "minutes. Do not give it to anyone.",
+   "src": "ui"
+  },
+  "ui.94637": {
+   "ar": "دليل المراجعة",
+   "en": "The review evidence",
+   "src": "ui"
+  },
+  "ui.94638": {
+   "ar": "دليل خطواتك — ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "en": "Your step guide — ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "src": "ui"
+  },
+  "ui.94639": {
+   "ar": "دليل خطواتك · ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "en": "Your step guide · ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "src": "ui"
+  },
+  "ui.94640": {
+   "ar": "دليل ديزل — كل زرار في مكانه",
+   "en": "The Diziel guide — every button in its place",
+   "src": "ui"
+  },
+  "ui.94641": {
+   "ar": "ده صاحب الحساب مش عضو فريق",
+   "en": "This is the account owner, not a team member",
+   "src": "ui"
+  },
+  "ui.94642": {
+   "ar": "دور المبيعات مقفول — يتفتح من الإعدادات الأول (sales_enabled).",
+   "en": "The sales role is closed — it is opened from settings first (sales_enabled).",
+   "src": "ui"
+  },
+  "ui.94643": {
+   "ar": "دوّر بالاسم أو الدور أو الشغلانة",
+   "en": "Search by name, role or job",
+   "src": "ui"
+  },
+  "ui.94644": {
+   "ar": "دوّر بالكود أو الاسم",
+   "en": "Search by code or name",
+   "src": "ui"
+  },
+  "ui.94645": {
+   "ar": "دوّر على زرار أو شاشة… (مثال: عهدة، فاتورة، تتبع)",
+   "en": "Search for a button or a screen… (example: custody, invoice, tracking)",
+   "src": "ui"
+  },
+  "ui.94646": {
+   "ar": "دور غير أدمن — المنحة تُسجَّل ولا تُفعَّل",
+   "en": "A non-admin role — the grant is recorded but not activated",
+   "src": "ui"
+  },
+  "ui.94647": {
+   "ar": "دي المرة الوحيدة اللي الأكواد بتظهر فيها. اطبعها واحفظها بره النظام.",
+   "en": "This is the only time the codes appear. Print them and keep them outside the system.",
+   "src": "ui"
+  },
+  "ui.94648": {
+   "ar": "ديزل — استقطاب الوكلاء",
+   "en": "Diziel — agent recruitment",
+   "src": "ui"
+  },
+  "ui.94649": {
+   "ar": "ديزل — التحقق من إثبات التسليم",
+   "en": "Diziel — proof of delivery verification",
+   "src": "ui"
+  },
+  "ui.94650": {
+   "ar": "ديزل — التحقق من بوليصة الشحن",
+   "en": "Diziel — bill of lading verification",
+   "src": "ui"
+  },
+  "ui.94651": {
+   "ar": "ديزل — بروتوتايب تطبيق العميل",
+   "en": "Diziel — client app prototype",
+   "src": "ui"
+  },
+  "ui.94652": {
+   "ar": "ديزل — خطة نقل",
+   "en": "Diziel — transport plan",
+   "src": "ui"
+  },
+  "ui.94653": {
+   "ar": "ديزل بتتفق مع شركة التأمين. على العميل: القسط بيتحصّل كما هو. من الأرباح: بيخصم من هامش الرحلة. النسبة بتقترح القسط (قيمة البضاعة × النسبة).",
+   "en": "Diziel agrees with the insurance company. For the client: the premium is collected as it is. From profits: it is deducted from the trip's margin. The percentage suggests the premium (cargo value × the percentage).",
+   "src": "ui"
+  },
+  "ui.94654": {
+   "ar": "ديزل شركة نقل؟",
+   "en": "Is Diziel a transport company?",
+   "src": "ui"
+  },
+  "ui.94655": {
+   "ar": "ذيل الرسائل التسويقية (لازم فيه {unsub})",
+   "en": "The footer of marketing messages (must contain {unsub})",
+   "src": "ui"
+  },
+  "ui.94656": {
+   "ar": "رابط التتبع غير صالح أو متوقف",
+   "en": "The tracking link is invalid or stopped",
+   "src": "ui"
+  },
+  "ui.94657": {
+   "ar": "رابط التتبع يُقفل عند انتهاء الشحنة.",
+   "en": "The tracking link is closed when the shipment ends.",
+   "src": "ui"
+  },
+  "ui.94658": {
+   "ar": "رابط الشاشة لازم يبدأ بـ http أو https",
+   "en": "The screen link must start with http or https",
+   "src": "ui"
+  },
+  "ui.94659": {
+   "ar": "رابط المنشور (https)",
+   "en": "The post link (https)",
+   "src": "ui"
+  },
+  "ui.94660": {
+   "ar": "رابط الموردين",
+   "en": "The suppliers link",
+   "src": "ui"
+  },
+  "ui.94661": {
+   "ar": "راجع أداء الأدوار",
+   "en": "Review the roles' performance",
+   "src": "ui"
+  },
+  "ui.94662": {
+   "ar": "راجع التسوية",
+   "en": "Review the settlement",
+   "src": "ui"
+  },
+  "ui.94663": {
+   "ar": "راجع التقارير",
+   "en": "Review the reports",
+   "src": "ui"
+  },
+  "ui.94664": {
+   "ar": "راجع سجل التغييرات",
+   "en": "Review the change log",
+   "src": "ui"
+  },
+  "ui.94665": {
+   "ar": "راجع كشف الحساب",
+   "en": "Review the statement",
+   "src": "ui"
+  },
+  "ui.94666": {
+   "ar": "ربط I-Score: نوع المستند لازم national أو commercial",
+   "en": "I-Score link: the document type must be national or commercial",
+   "src": "ui"
+  },
+  "ui.94667": {
+   "ar": "ربط تليجرام يتم من بوت الموردين بكود تحقق على الرقم — وليس من الفورم أو الـAPI.",
+   "en": "Telegram linking happens from the suppliers bot with a verification code on the number — not from the form or the API.",
+   "src": "ui"
+  },
+  "ui.94668": {
+   "ar": "رجع للافتراضي",
+   "en": "Back to default",
+   "src": "ui"
+  },
+  "ui.94669": {
+   "ar": "رجوع ${row.code} من الأرشيف للقايمة؟",
+   "en": "Return ${row.code} from the archive to the list?",
+   "src": "ui"
+  },
+  "ui.94670": {
+   "ar": "رحلات بيشغّلها مالك أو وكيل خارج ديزل بعد إقرار. الحسابات بينه وبين جهته ومش بتدخل دفاتر ديزل. السعر بيظهر هنا لمراقبة السوق بس.",
+   "en": "Trips run by an owner or an agent outside Diziel after acknowledgement. The accounts are between them and their party and do not enter Diziel's books. The price shows here to watch the market only.",
+   "src": "ui"
+  },
+  "ui.94671": {
+   "ar": "رحلات حاليه (٤)",
+   "en": "Current trips (4)",
+   "src": "ui"
+  },
+  "ui.94672": {
+   "ar": "رحلات خارجية",
+   "en": "International trips",
+   "src": "ui"
+  },
+  "ui.94673": {
+   "ar": "رحلات متأخرة",
+   "en": "Late trips",
+   "src": "ui"
+  },
+  "ui.94674": {
+   "ar": "رحلات مستنية موافقتك (${pend.length})",
+   "en": "Trips awaiting your approval (${pend.length})",
+   "src": "ui"
+  },
+  "ui.94675": {
+   "ar": "رحلات مقفولة",
+   "en": "Closed trips",
+   "src": "ui"
+  },
+  "ui.94676": {
+   "ar": "رحلات: ${r.trips}",
+   "en": "Trips: ${r.trips}",
+   "src": "ui"
+  },
+  "ui.94677": {
+   "ar": "رحلات/يوم (آخر ٣٠ يوم)",
+   "en": "Trips/day (last 30 days)",
+   "src": "ui"
+  },
+  "ui.94678": {
+   "ar": "رحلاتهم المتسلّمة (${x.trips})",
+   "en": "Their delivered trips (${x.trips})",
+   "src": "ui"
+  },
+  "ui.94679": {
+   "ar": "رحلة ${s.code} • بدأت ${fmtDate(s.start_date)}",
+   "en": "Trip ${s.code} • started ${fmtDate(s.start_date)}",
+   "src": "ui"
+  },
+  "ui.94680": {
+   "ar": "رحلة القاهرة — الإسكندرية في الطريق",
+   "en": "The Cairo — Alexandria trip is on the way",
+   "src": "ui"
+  },
+  "ui.94681": {
+   "ar": "رحلة جديدة ليك${require('./notifytext').tripLabel(o).has_route ? ': ' + require('./notifytext').tripLabel(o).ar : ''}",
+   "en": "A new trip for you${require('./notifytext').tripLabel(o).has_route ? ': ' + require('./notifytext').tripLabel(o).ar : ''}",
+   "src": "ui"
+  },
+  "ui.94682": {
+   "ar": "رحلة خارجية بتستنى موافقتك",
+   "en": "An international trip awaiting your approval",
+   "src": "ui"
+  },
+  "ui.94683": {
+   "ar": "رحلة عودة لو الشحنة ليها رجعة",
+   "en": "A return trip if the shipment has a return",
+   "src": "ui"
+  },
+  "ui.94684": {
+   "ar": "رخصة ${name || 'السواق'} غير مسجّلة — الترخيص الفارغ = غير مرخص",
+   "en": "The licence of ${name || 'the driver'} is not recorded — an empty licence = unlicensed",
+   "src": "ui"
+  },
+  "ui.94685": {
+   "ar": "رخصة ${name || 'السواق'} منتهية من ${-dl} يوم (${isoDate(d.license_exp)})",
+   "en": "The licence of ${name || 'the driver'} expired ${-dl} days ago (${isoDate(d.license_exp)})",
+   "src": "ui"
+  },
+  "ui.94686": {
+   "ar": "رخصة ${require('./notifytext').cleanName(d.name || '') || 'السائق'} منتهية (${dayOf(d.license_exp)})",
+   "en": "The licence of ${require('./notifytext').cleanName(d.name || '') || 'The driver'} is expired (${dayOf(d.license_exp)})",
+   "src": "ui"
+  },
+  "ui.94687": {
+   "ar": "رخصة سارية مسجلة",
+   "en": "A valid licence is recorded",
+   "src": "ui"
+  },
+  "ui.94688": {
+   "ar": "رخصة قيادة سارية",
+   "en": "A valid driving licence",
+   "src": "ui"
+  },
+  "ui.94689": {
+   "ar": "رخصة منتهية/غير مسجَّلة",
+   "en": "An expired/not recorded licence",
+   "src": "ui"
+  },
+  "ui.94690": {
+   "ar": "رخصة نقل بري لناقل تنتهي بعد ${dl} يوم",
+   "en": "A road transport licence for a carrier expires in ${dl} days",
+   "src": "ui"
+  },
+  "ui.94691": {
+   "ar": "رد المورد ${q.supplier_name} — ${q.code}",
+   "en": "The supplier's reply ${q.supplier_name} — ${q.code}",
+   "src": "ui"
+  },
+  "ui.94692": {
+   "ar": "رد بسعر ${s.replied}",
+   "en": "A reply with a price ${s.replied}",
    "src": "ui"
   }
  }
