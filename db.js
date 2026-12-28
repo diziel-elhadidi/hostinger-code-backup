@@ -750,15 +750,7 @@ function hasTestCol(t) { const k = String(t); try { return !!tableHasIsTest(k); 
 // 2026-12-21 (قرار main): توحيد الفلتر — noTest بقى بيتبع نفس مفتاح testFilterOn() بدل ما يفلتر لوحده.
 // المفتاح مقفول افتراضيًا = صفوف الاختبار ظاهرة زي باقي الشاشات، وكل نداءات noTest بتتفق مع بعض.
 function noTest(table, alias) { if (isTestEnv() || !testFilterOn()) return ''; const a = alias || table; return hasTestCol(table) ? ` AND CAST(COALESCE(${a}.is_test,0) AS REAL)=0 ` : ''; }
-// ٢٨ ديسمبر ٢٠٢٦ (عيوب «الصف بيتكتب ومش ظاهر»): في بيئة التيست كل البيانات تيست، فلازم تتقرا.
-//   الفلتر بيخفي صفوف is_test، والكتابة في بيئة تيست بتوسم is_test=1 ⇒ كل صف بيكتبه التيست كان
-//   بيختفي عن قراءة التطبيق نفسه (compute) — عميل جديد مابيوصلش لخريطة الأطراف، ومشروع مابيوصلش للبوابة.
-//   في بيئة التيست القراءة بتتوسّع (withTest)؛ على برود السلوك زي ما هو بالحرف.
-function allRows(e) {
-  const q = () => db.prepare(`SELECT * FROM "${e}" ORDER BY id`).all();
-  try { if (isTestEnv() && typeof withTest === 'function') return withTest(q); } catch (e2) { }
-  return q();
-}
+function allRows(e) { return db.prepare(`SELECT * FROM "${e}" ORDER BY id`).all(); }
 function getRow(e, code) { return db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code); }
 
 function pad(n, w = 3) { return String(n).padStart(w, '0'); }
