@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 93050,
+   "ui": 93161,
    "enum": 1
   },
   "counts": {
-   "total": 18749,
+   "total": 18859,
    "error": 2185,
-   "ui": 16280,
+   "ui": 16390,
    "enum": 148
   }
  },
@@ -93936,6 +93936,556 @@
   "ui.93049": {
    "ar": "${who}: انتهت المهلة أمس (${g.end}) — النقلات مقفولة الآن",
    "en": "${who}: the deadline ended yesterday (${g.end}) — trips are locked now",
+   "src": "ui"
+  },
+  "ui.93051": {
+   "ar": "${who}: باقي ${g.days_left} يوم في مهلة السواق الجديد (لحد ${g.end})",
+   "en": "${who}: ${g.days_left} days left in the new driver grace period (until ${g.end})",
+   "src": "ui"
+  },
+  "ui.93052": {
+   "ar": "${x.lines} خط",
+   "en": "${x.lines} lines",
+   "src": "ui"
+  },
+  "ui.93053": {
+   "ar": "${x.trips} رحلة معانا",
+   "en": "${x.trips} trips with us",
+   "src": "ui"
+  },
+  "ui.93054": {
+   "ar": "${x.username} (${x.role_name}${x.active ? '' : ' — معطّل'})",
+   "en": "${x.username} (${x.role_name}${x.active ? '' : ' — disabled'})",
+   "src": "ui"
+  },
+  "ui.93055": {
+   "ar": "1:1 — بوست سوشيال",
+   "en": "1:1 — social post",
+   "src": "ui"
+  },
+  "ui.93056": {
+   "ar": "11 رقم ويبدأ بـ 01 — هو اسم المستخدم الذي ستدخل به",
+   "en": "11 digits starting with 01 — this is the username you will sign in with",
+   "src": "ui"
+  },
+  "ui.93057": {
+   "ar": "١٢٤٠٠ جنيه مستحقين على ٤ رحلات وعملية.",
+   "en": "12,400 EGP due on 4 trips and one operation.",
+   "src": "ui"
+  },
+  "ui.93058": {
+   "ar": "16:9 — هيرو صفحة الهبوط",
+   "en": "16:9 — landing page hero",
+   "src": "ui"
+  },
+  "ui.93059": {
+   "ar": "21 شغالين بتقارير",
+   "en": "21 staff with reports",
+   "src": "ui"
+  },
+  "ui.93060": {
+   "ar": "٤ طرق متاحة لحسابك",
+   "en": "4 methods available on your account",
+   "src": "ui"
+  },
+  "ui.93061": {
+   "ar": "4:3 — كارت الخدمة",
+   "en": "4:3 — service card",
+   "src": "ui"
+  },
+  "ui.93062": {
+   "ar": "512×512 — بخلفية شفافة",
+   "en": "512×512 — transparent background",
+   "src": "ui"
+  },
+  "ui.93063": {
+   "ar": "٦ ساعات مجانية بس، وبعدها ٥٠٠ ج لكل بلوك ٦ ساعات (قرار محمد ٢١ ديسمبر)",
+   "en": "6 free hours only, then 500 EGP per 6-hour block (Mohamed's decision, 21 December)",
+   "src": "ui"
+  },
+  "ui.93064": {
+   "ar": "AG-001 (اختياري)",
+   "en": "AG-001 (optional)",
+   "src": "ui"
+  },
+  "ui.93065": {
+   "ar": "APK الشريك (برود)",
+   "en": "Partner APK (production)",
+   "src": "ui"
+  },
+  "ui.93066": {
+   "ar": "APK العميل (برود)",
+   "en": "Client APK (production)",
+   "src": "ui"
+  },
+  "ui.93067": {
+   "ar": "APK الموظفين (برود)",
+   "en": "Staff APK (production)",
+   "src": "ui"
+  },
+  "ui.93068": {
+   "ar": "assignee (كود الموظف المنفذ) مطلوب لكي تُفتح المهمة",
+   "en": "assignee (the executing employee code) is required before the task can be opened",
+   "src": "ui"
+  },
+  "ui.93069": {
+   "ar": "Google Drive (مجهز، مقفول)",
+   "en": "Google Drive (configured, disabled)",
+   "src": "ui"
+  },
+  "ui.93070": {
+   "ar": "Language / اللغة",
+   "en": "Language / اللغة",
+   "src": "ui"
+  },
+  "ui.93071": {
+   "ar": "Node ${sy.node} • شغال من ${sy.uptime_hours} ساعة",
+   "en": "Node ${sy.node} • running for ${sy.uptime_hours} hours",
+   "src": "ui"
+  },
+  "ui.93072": {
+   "ar": "OP-2026-000 أو اتركه فاضي",
+   "en": "OP-2026-000 or leave it empty",
+   "src": "ui"
+  },
+  "ui.93073": {
+   "ar": "SFTP / تخزين Hostinger منفصل (مجهز، مقفول لحد ما يتجمع الدخول بالخزنة)",
+   "en": "SFTP / separate Hostinger storage (configured, disabled until vault sign-in is complete)",
+   "src": "ui"
+  },
+  "ui.93074": {
+   "ar": "UJ-NEW-17 — مفتاح واجهة I-Score (يُكتب من شاشة المفاتيح بعد التعاقد)",
+   "en": "UJ-NEW-17 — I-Score interface key (entered from the keys screen after contracting)",
+   "src": "ui"
+  },
+  "ui.93075": {
+   "ar": "UJ-ORDER-04: يتحمل رسوم التخليص والتخزين في المنفذ. فاضي = حسب الاتفاق.",
+   "en": "UJ-ORDER-04: bears the clearance and port storage fees. Empty = per agreement.",
+   "src": "ui"
+  },
+  "ui.93076": {
+   "ar": "آخر 24 ساعة: اتبعت ${d.email.sent_24h} • فشل ${d.email.failed_24h}",
+   "en": "Last 24 hours: sent ${d.email.sent_24h} • failed ${d.email.failed_24h}",
+   "src": "ui"
+  },
+  "ui.93077": {
+   "ar": "آخر 7 أيام — العدد ${L.length}",
+   "en": "Last 7 days — count ${L.length}",
+   "src": "ui"
+  },
+  "ui.93078": {
+   "ar": "آخر التحديثات",
+   "en": "Latest updates",
+   "src": "ui"
+  },
+  "ui.93079": {
+   "ar": "آخر القرارات",
+   "en": "Latest decisions",
+   "src": "ui"
+  },
+  "ui.93080": {
+   "ar": "آخر تحديث 2026-12-03 22:36",
+   "en": "Last updated 2026-12-03 22:36",
+   "src": "ui"
+  },
+  "ui.93081": {
+   "ar": "آخر تحديث ٩:٤٠ ص",
+   "en": "Last updated 9:40 AM",
+   "src": "ui"
+  },
+  "ui.93082": {
+   "ar": "آخر تحديث: ${fmtDate(cur.updated_at)}",
+   "en": "Last updated: ${fmtDate(cur.updated_at)}",
+   "src": "ui"
+  },
+  "ui.93083": {
+   "ar": "آخر تعديل: ${r.updated_by || '—'} · ${fmtT(r.updated_at)}",
+   "en": "Last edited: ${r.updated_by || '—'} · ${fmtT(r.updated_at)}",
+   "src": "ui"
+  },
+  "ui.93084": {
+   "ar": "آخر تنبيهات الأمان",
+   "en": "Latest security alerts",
+   "src": "ui"
+  },
+  "ui.93085": {
+   "ar": "آخر تواصل (منذ ${p.days_idle} يوم)",
+   "en": "Last contact (${p.days_idle} days ago)",
+   "src": "ui"
+  },
+  "ui.93086": {
+   "ar": "آخر حركة مسجّلة على الوكيل",
+   "en": "Last action recorded on the agent",
+   "src": "ui"
+  },
+  "ui.93087": {
+   "ar": "آخر خطوة اتعملت",
+   "en": "Last step performed",
+   "src": "ui"
+  },
+  "ui.93088": {
+   "ar": "آخر سعر على الخط ${fmtNum(s.last_route.total)}",
+   "en": "Last price on the route ${fmtNum(s.last_route.total)}",
+   "src": "ui"
+  },
+  "ui.93089": {
+   "ar": "آخر ميعاد تقديم",
+   "en": "Submission deadline",
+   "src": "ui"
+  },
+  "ui.93090": {
+   "ar": "آخر ميعاد تقديم *",
+   "en": "Submission deadline *",
+   "src": "ui"
+  },
+  "ui.93091": {
+   "ar": "آخر ميعاد للرد: ${fmtDT(x.deadline)} (${leftTxt(x.deadline)})",
+   "en": "Reply deadline: ${fmtDT(x.deadline)} (${leftTxt(x.deadline)})",
+   "src": "ui"
+  },
+  "ui.93092": {
+   "ar": "آخر نسخة على درايف من ${bk.hours_since ?? '؟'} ساعة",
+   "en": "Latest copy on Drive from ${bk.hours_since ?? '?'} hours ago",
+   "src": "ui"
+  },
+  "ui.93093": {
+   "ar": "أتابع الشحنة إزاي؟",
+   "en": "How do I track the shipment?",
+   "src": "ui"
+  },
+  "ui.93094": {
+   "ar": "أثناء الرحلة",
+   "en": "During the trip",
+   "src": "ui"
+  },
+  "ui.93095": {
+   "ar": "أجهزة مستنية موافقة",
+   "en": "Devices awaiting approval",
+   "src": "ui"
+  },
+  "ui.93096": {
+   "ar": "أحمال متوسطة",
+   "en": "Medium loads",
+   "src": "ui"
+  },
+  "ui.93097": {
+   "ar": "أخذ أحدهم الطلب قبلك",
+   "en": "Someone else took the request before you",
+   "src": "ui"
+  },
+  "ui.93098": {
+   "ar": "أدخل الكود الموجود في تطبيق المصادقة. الكود يفتح الجلسة ١٥ دقيقة.",
+   "en": "Enter the code from your authenticator app. The code opens the session for 15 minutes.",
+   "src": "ui"
+  },
+  "ui.93099": {
+   "ar": "أدوار فريق العميل المطلوبة على المشروع، مفصولة بفاصلة (من قايمة أدوار المشروع).",
+   "en": "The client team roles required on the project, comma separated (from the project roles list).",
+   "src": "ui"
+  },
+  "ui.93100": {
+   "ar": "أربع خطوات بسيطة وطلبك يتحرك على الطريق",
+   "en": "Four simple steps and your request is on the road",
+   "src": "ui"
+  },
+  "ui.93101": {
+   "ar": "أربع خطوات وشحنتك على الطريق",
+   "en": "Four steps and your shipment is on the road",
+   "src": "ui"
+  },
+  "ui.93102": {
+   "ar": "أرسل العرض للعميل",
+   "en": "Send the offer to the client",
+   "src": "ui"
+  },
+  "ui.93103": {
+   "ar": "أرسله لنا من نفس رقم الواتساب الذي سجّلته وسنوثّقه.",
+   "en": "Send it to us from the same WhatsApp number you registered and we will document it.",
+   "src": "ui"
+  },
+  "ui.93104": {
+   "ar": "أرشفة ${row.code}؟ هيختفي من القايمة ويفضل في زرار (الأرشيف).",
+   "en": "Archive ${row.code}? It will disappear from the list and stay under the archive button.",
+   "src": "ui"
+  },
+  "ui.93105": {
+   "ar": "أرشيف العقد الموقّع",
+   "en": "Signed contract archive",
+   "src": "ui"
+  },
+  "ui.93106": {
+   "ar": "أرصدة متأخرة",
+   "en": "Overdue balances",
+   "src": "ui"
+  },
+  "ui.93107": {
+   "ar": "أرضية الوزن (حد أدنى)",
+   "en": "Weight floor (minimum)",
+   "src": "ui"
+  },
+  "ui.93108": {
+   "ar": "أرقام الشركة (الإيراد وصافي الربح) محتاجة منحة «الأرباح والهوامش» من المالك.",
+   "en": "Company figures (revenue and net profit) need the «Profits and margins» grant from the owner.",
+   "src": "ui"
+  },
+  "ui.93109": {
+   "ar": "أرقام الشركة لشهر",
+   "en": "Company figures for the month of",
+   "src": "ui"
+  },
+  "ui.93110": {
+   "ar": "أسئلة شائعة — ديزل",
+   "en": "FAQ — Diziel",
+   "src": "ui"
+  },
+  "ui.93111": {
+   "ar": "أسئلة شائعة عن نقل البضائع والأسعار والتتبع | ${brandT()}",
+   "en": "FAQ about cargo transport, prices and tracking | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.93112": {
+   "ar": "أسعار النقل — ديزل",
+   "en": "Transport prices — Diziel",
+   "src": "ui"
+  },
+  "ui.93113": {
+   "ar": "أسعار النقل الثقيل في مصر ${new Date().getFullYear()} — ${brandT()}",
+   "en": "Heavy transport prices in Egypt ${new Date().getFullYear()} — ${brandT()}",
+   "src": "ui"
+  },
+  "ui.93114": {
+   "ar": "أسماء وحالة وسجل فقط — لا تظهر أي قيمة سر هنا",
+   "en": "Names, status and log only — no secret value is shown here",
+   "src": "ui"
+  },
+  "ui.93115": {
+   "ar": "أسند لمالك أو وكيل",
+   "en": "Assign to an owner or agent",
+   "src": "ui"
+  },
+  "ui.93116": {
+   "ar": "أسيوط ← القاهرة",
+   "en": "Assiut ← Cairo",
+   "src": "ui"
+  },
+  "ui.93117": {
+   "ar": "أصبح وكيل ${b} — اكسب من تسجيل السائقين ومن كل نقلة | ${brandT()}",
+   "en": "Become a ${b} agent — earn from driver registrations and from every trip | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.93118": {
+   "ar": "أصفر · نسخة الجهة المشغّلة والسائق",
+   "en": "Yellow · the operating party and driver copy",
+   "src": "ui"
+  },
+  "ui.93119": {
+   "ar": "أضعاف سعر الشاحنة في العرض",
+   "en": "Multiples of the vehicle price in the offer",
+   "src": "ui"
+  },
+  "ui.93120": {
+   "ar": "أضف المستخدمين",
+   "en": "Add users",
+   "src": "ui"
+  },
+  "ui.93121": {
+   "ar": "أضف مستخدمين",
+   "en": "Add users",
+   "src": "ui"
+  },
+  "ui.93122": {
+   "ar": "أعدّه ${q.created_name}",
+   "en": "Prepared by ${q.created_name}",
+   "src": "ui"
+  },
+  "ui.93123": {
+   "ar": "أعلى ٣ مخاطر",
+   "en": "Top 3 risks",
+   "src": "ui"
+  },
+  "ui.93124": {
+   "ar": "أعلى بـ١٢٠ كم",
+   "en": "Higher by 120 km",
+   "src": "ui"
+  },
+  "ui.93125": {
+   "ar": "أعمدة المراحل",
+   "en": "Stage columns",
+   "src": "ui"
+  },
+  "ui.93126": {
+   "ar": "أقدم البلاغات المفتوحة",
+   "en": "Oldest open reports",
+   "src": "ui"
+  },
+  "ui.93127": {
+   "ar": "أقدم تأخر (يوم)",
+   "en": "Oldest delay (days)",
+   "src": "ui"
+  },
+  "ui.93128": {
+   "ar": "أقسام النظام",
+   "en": "System sections",
+   "src": "ui"
+  },
+  "ui.93129": {
+   "ar": "أقصى رسائل في الساعة",
+   "en": "Maximum messages per hour",
+   "src": "ui"
+  },
+  "ui.93130": {
+   "ar": "أقصى مدة 6 ساعات",
+   "en": "Maximum duration 6 hours",
+   "src": "ui"
+  },
+  "ui.93131": {
+   "ar": "أقصى مدة للتفويض",
+   "en": "Maximum delegation duration",
+   "src": "ui"
+  },
+  "ui.93132": {
+   "ar": "أقل سعر للنقلة",
+   "en": "Minimum trip price",
+   "src": "ui"
+  },
+  "ui.93133": {
+   "ar": "أكتر من نقطة تحميل أو تفريغ في نفس الرحلة",
+   "en": "More than one loading or unloading point on the same trip",
+   "src": "ui"
+  },
+  "ui.93134": {
+   "ar": "أكدت الأرقام (الجهاز)",
+   "en": "You confirmed the numbers (device)",
+   "src": "ui"
+  },
+  "ui.93135": {
+   "ar": "أكدت بنفسك إن الكود موجود في الصفحة؟",
+   "en": "Did you confirm yourself that the code is on the page?",
+   "src": "ui"
+  },
+  "ui.93136": {
+   "ar": "أمر الشغل ${f.code} يخص العميل ${f.client}",
+   "en": "Work order ${f.code} belongs to client ${f.client}",
+   "src": "ui"
+  },
+  "ui.93137": {
+   "ar": "أنا مسؤول عنه",
+   "en": "I am responsible for it",
+   "src": "ui"
+  },
+  "ui.93138": {
+   "ar": "أنت رفضت هذه الرحلة. تواصل مع غرفة التشغيل قبل أي حركة.",
+   "en": "You rejected this trip. Contact the operations room before any movement.",
+   "src": "ui"
+  },
+  "ui.93139": {
+   "ar": "أنت غير مسجل دخول. سجّل الدخول أولًا.",
+   "en": "You are not signed in. Sign in first.",
+   "src": "ui"
+  },
+  "ui.93140": {
+   "ar": "أنت وافقت على هذا الطلب بالفعل — يجب أن تكون الموافقة الثانية من موظف آخر.",
+   "en": "You already approved this request — the second approval must come from another employee.",
+   "src": "ui"
+  },
+  "ui.93141": {
+   "ar": "أُنشئ من شاشة المستخدمين",
+   "en": "Created from the users screen",
+   "src": "ui"
+  },
+  "ui.93142": {
+   "ar": "أنواع الإشعارات",
+   "en": "Notification types",
+   "src": "ui"
+  },
+  "ui.93143": {
+   "ar": "أنواع الإشعارات — ديزل",
+   "en": "Notification types — Diziel",
+   "src": "ui"
+  },
+  "ui.93144": {
+   "ar": "أنواع البضائع في النظام",
+   "en": "Cargo types in the system",
+   "src": "ui"
+  },
+  "ui.93145": {
+   "ar": "أنواع البضاعة (${(d.cargo || []).length})",
+   "en": "Cargo types (${(d.cargo || []).length})",
+   "src": "ui"
+  },
+  "ui.93146": {
+   "ar": "أنواع التريلات والشاحنات لنقل البضائع في مصر — دليل ${brandT()}",
+   "en": "Trailer and truck types for cargo transport in Egypt — ${brandT()} guide",
+   "src": "ui"
+  },
+  "ui.93147": {
+   "ar": "أنواع الحركات",
+   "en": "Transaction types",
+   "src": "ui"
+  },
+  "ui.93148": {
+   "ar": "أنواع الحمولات — ديزل",
+   "en": "Load types — Diziel",
+   "src": "ui"
+  },
+  "ui.93149": {
+   "ar": "أنواع الحمولات اللي بننقلها، وإيه اللي بنسأل عليه قبل السعر",
+   "en": "The loads we carry, and what we ask before pricing",
+   "src": "ui"
+  },
+  "ui.93150": {
+   "ar": "أنواع الشاحنات والمقطورات — ديزل",
+   "en": "Truck and trailer types — Diziel",
+   "src": "ui"
+  },
+  "ui.93151": {
+   "ar": "أنواع الشاحنات: كل نوع وبيتناسب مع إيه",
+   "en": "Truck types: what each type suits",
+   "src": "ui"
+  },
+  "ui.93152": {
+   "ar": "أنواع العربيات، خطوطك المعتادة، أي تفاصيل تفيدنا",
+   "en": "Vehicle types, your usual routes, any details that help us",
+   "src": "ui"
+  },
+  "ui.93153": {
+   "ar": "أنواع العربية للأحمال التقيلة",
+   "en": "Vehicle types for heavy loads",
+   "src": "ui"
+  },
+  "ui.93154": {
+   "ar": "أنواع المقطورات (${(d.trailers || []).length})",
+   "en": "Trailer types (${(d.trailers || []).length})",
+   "src": "ui"
+  },
+  "ui.93155": {
+   "ar": "أنواع بضاعة وقواعد سلامة",
+   "en": "Cargo types and safety rules",
+   "src": "ui"
+  },
+  "ui.93156": {
+   "ar": "أهداف وعمولات وإحالات لشبكة الوكلاء",
+   "en": "Targets, commissions and referrals for the agent network",
+   "src": "ui"
+  },
+  "ui.93157": {
+   "ar": "أهلاً ${a.name}",
+   "en": "Welcome ${a.name}",
+   "src": "ui"
+  },
+  "ui.93158": {
+   "ar": "أهلاً ⁨${S.meta.user.name}⁩، ابعت طلبك وتابع حالته من هنا.",
+   "en": "Welcome ⁨${S.meta.user.name}⁩, send your request and follow its status from here.",
+   "src": "ui"
+  },
+  "ui.93159": {
+   "ar": "أهلاً يا محمد",
+   "en": "Welcome, Mohamed",
+   "src": "ui"
+  },
+  "ui.93160": {
+   "ar": "أو اعمل ملف /.well-known/diziel-verify.txt جواه الكود",
+   "en": "Or create the file /.well-known/diziel-verify.txt containing the code",
    "src": "ui"
   }
  }

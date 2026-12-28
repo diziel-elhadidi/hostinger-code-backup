@@ -1,0 +1,55 @@
+{
+ "note": "نصوص مش ترجمة: قيم كود/enum/أشكال API — متترجمش ومحفوظة في خط الأساس لحد ما تتشال بكود.",
+ "entries": [
+  {
+   "text": "action لازم تكون in أو out",
+   "reason": "code/API validation text (enum values in/out)",
+   "batch": 2
+  },
+  {
+   "text": "background:${v === 'سليم' ? '#C6EFCE' : '#F8CBAD'}",
+   "reason": "CSS value template",
+   "batch": 2
+  },
+  {
+   "text": "from بعد to — راجع الفترة",
+   "reason": "code fragment (from/to parameters)",
+   "batch": 2
+  },
+  {
+   "text": "from وto مطلوبين بصيغة YYYY-MM-DD",
+   "reason": "code fragment (from/to parameters)",
+   "batch": 2
+  },
+  {
+   "text": "JSON: [{desc,len,wid,hgt,qty,weight,price}] — بتيجي من التطبيق.",
+   "reason": "API payload shape",
+   "batch": 2
+  },
+  {
+   "text": "JSON: [{seq,type:load|unload,place,date,notes}] — بحد أقصى 12 نقطة (2026-12-15)",
+   "reason": "API payload shape",
+   "batch": 2
+  },
+  {
+   "text": "s:بانتظار الاعتماد",
+   "reason": "stored status value prefix",
+   "batch": 2
+  },
+  {
+   "text": "s:قيد التنفيذ",
+   "reason": "stored status value prefix",
+   "batch": 2
+  },
+  {
+   "text": "seq (ما عدا TASK/ASN/DEC)",
+   "reason": "code fragment (seq numbers)",
+   "batch": 2
+  },
+  {
+   "text": "stops يجب أن تكون مصفوفة نقاط مرتّبة. أرسلها كـJSON array من الكائنات.",
+   "reason": "API payload shape",
+   "batch": 2
+  }
+ ]
+}
