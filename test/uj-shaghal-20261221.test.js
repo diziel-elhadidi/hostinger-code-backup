@@ -73,6 +73,16 @@ const c = K.computeAll();
 //                         UJ-FL-01 · FL-02 · FL-04 · FL-05 · FL-06
 // ============================================================================
 FUEL.ensureTables();
+// ٢٨ ديسمبر ٢٠٢٦ — تصحيح تهيئة (بأمر Main، بند UJ-DEP-12): بوابة محفظة بترو اب حقيقية — التعبئة
+// بتتخصم من رصيد مسبق الدفع، فمحفظة برصيد ٠ لازم ترفض. التهيئة القديمة كانت بتسجّل تعبئة ٢٧٠٠ على
+// محفظة فاضية فتسقط على «رصيد المحفظة مش كفاية». الحل: رصيد ابتدائي معروف مرة واحدة هنا،
+// وتيستات الشحن/التنبيهات بعد كده بتقارن بأساس متقاس مش برقم مطلق. منطق الفلوس مالوش أي تعديل.
+const SEED_BAL = 5000;
+{
+  const W0 = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
+  if (W0) D.db.prepare('UPDATE fuel_wallets SET balance=?, total_topup=?, total_spend=0, balance_at=?, updated_at=? WHERE id=?')
+    .run(SEED_BAL, SEED_BAL, new Date().toISOString(), new Date().toISOString(), W0.id);
+}
 const wallet0 = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
 ok('UJ-EXP-05', 'محفظة بترو اب كيان مستقل في النظام (fuel_wallets)', !!wallet0 && wallet0.code === 'WALLET', JSON.stringify(wallet0 && wallet0.code));
 
@@ -122,15 +132,16 @@ const offRow = D.db.prepare('SELECT * FROM fuel_fills WHERE code=?').get(offNet.
 ok('UJ-EXP-05-5', 'تعبئة بره شبكة بترو اب بتتسجل بعلامة (off_network)', !!offRow && Number(offRow.off_network) === 1);
 
 // UJ-EXP-05-1 — شحن المحفظة (بعد تأكيد بنكي، والرصيد ما بيتحركش قبل اعتماد الإدارة)
+const balBeforeTopup = Number((D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get() || {}).balance || 0);
 let topup = null, topupErr = null;
 try { topup = FUEL.addTopup(ctx, u, party, kind, c, { amount: 5000, method: 'تحويل بنكي', bank_confirmed: true, ref: 'TRX-1' }); } catch (e) { topupErr = e.message; }
 const balAfterReq = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
-ok('UJ-EXP-05-1', 'شحن المحفظة بيتسجل «بانتظار اعتماد الإدارة» والرصيد ما بيتحركش قبل الاعتماد', !!topup && topup.pending === true && Number(balAfterReq.balance) === 0, topupErr || '');
+ok('UJ-EXP-05-1', 'شحن المحفظة بيتسجل «بانتظار اعتماد الإدارة» والرصيد ما بيتحركش قبل الاعتماد', !!topup && topup.pending === true && Number(balAfterReq.balance) === balBeforeTopup, topupErr || '');
 let noBank = null; try { FUEL.addTopup(ctx, u, party, kind, c, { amount: 100 }); } catch (e) { noBank = e.message; }
 ok('UJ-EXP-05-1', 'شحن من غير تأكيد البيانات البنكية مرفوض', !!noBank && /تأكيد/.test(noBank), noBank || '');
 const dec = FA.decideTopup(u, topup.code, true, {});
 const balAfterOk = D.db.prepare('SELECT * FROM fuel_wallets LIMIT 1').get();
-ok('UJ-EXP-05-1', 'اعتماد الإدارة بيحط المبلغ في رصيد المحفظة', Number(balAfterOk.balance) === 5000, JSON.stringify({ bal: balAfterOk.balance, dec }));
+ok('UJ-EXP-05-1', 'اعتماد الإدارة بيحط المبلغ في رصيد المحفظة', Number(balAfterOk.balance) === balBeforeTopup + 5000, JSON.stringify({ bal: balAfterOk.balance, dec }));
 
 // UJ-EXP-05-4 / UJ-FL-05 — التنبيهات الستة
 const alerts = FUEL.refreshAlerts(c, party, kind, true);
