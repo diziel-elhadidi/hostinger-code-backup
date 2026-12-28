@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93305,
+   "ui": 93307,
    "enum": 1
   },
   "counts": {
-   "total": 18906,
+   "total": 18908,
    "error": 2084,
-   "ui": 16538,
+   "ui": 16540,
    "enum": 148
   }
  },
@@ -94721,6 +94721,16 @@
   "ui.93304": {
    "ar": "اكتب رقم الشيك — إجباري للسداد بالشيك",
    "en": "Enter the cheque number — required for cheque payment",
+   "src": "ui"
+  },
+  "ui.93305": {
+   "ar": "التحرك ممنوع قبل الإقرار المزدوج على العهدة — الناقص: ",
+   "en": "Move is blocked until both custody acknowledgements are in — missing: ",
+   "src": "ui"
+  },
+  "ui.93306": {
+   "ar": ". لازم العميل يقر بالدفع والسواق يقر بالاستلام الأول.",
+   "en": ". The client must acknowledge payment and the driver must acknowledge receipt first.",
    "src": "ui"
   }
  }
