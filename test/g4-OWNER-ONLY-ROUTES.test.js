@@ -117,6 +117,15 @@ const OWNER2 = { username: 'owner2', role: 'portal', name: 'مالك تاني', 
   const trucks = [...new Set(entries.map((e) => String(e.truck || '')))];
   ok('GET portal/car-entries: مالك ⇒ ٢٠٠', r.status === 200, { status: r.status, error: r.error });
   ok('وبيشوف عربيته بس (مش عربية مالك تاني)', trucks.length === 0 || (trucks.includes('TR-1') && !trucks.includes('TR-2')), trucks);
+  // قيد جديد من المالك على عربيته (كتابة) — بنود المصروف من categories اللي السيرفر بيرجعها
+  const sum = await call(AP, ['portal', 'car-account'], 'GET', OWNER);
+  const catsExp = (sum.payload && sum.payload.categories && Array.isArray(sum.payload.categories.expense)) ? sum.payload.categories.expense : [];
+  if (catsExp.length) {
+    const addR = await call(AP, ['portal', 'car-entries'], 'POST', OWNER, { truck: 'TR-1', kind: 'expense', category: catsExp[0], amount: 50, date: D.now().slice(0, 10), note: 'من تطبيق المالك' });
+    ok('POST car-entries على عربيته: مالك ⇒ ٢٠٠ (قيد جديد)', addR.status === 200, { status: addR.status, error: addR.error });
+    const addOther = await call(AP, ['portal', 'car-entries'], 'POST', OWNER, { truck: 'TR-2', kind: 'expense', category: catsExp[0], amount: 50, date: D.now().slice(0, 10) });
+    ok('POST car-entries على عربية مالك تاني ⇒ مرفوض', addOther.status === 403 || addOther.status === 404, { status: addOther.status, error: addOther.error });
+  }
   r = await call(AP, ['portal', 'car-entries'], 'GET', OWNER2);
   const e2 = (r.payload && Array.isArray(r.payload.entries)) ? r.payload.entries : [];
   const t2 = [...new Set(e2.map((e) => String(e.truck || '')))];
