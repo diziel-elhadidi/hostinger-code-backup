@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93482,
+   "ui": 93490,
    "enum": 1
   },
   "counts": {
-   "total": 19084,
+   "total": 19092,
    "error": 2084,
-   "ui": 16716,
+   "ui": 16724,
    "enum": 148
   }
  },
@@ -95611,6 +95611,46 @@
   "ui.93481": {
    "ar": "أعتمد توزيع أرباح {m} بالحصص الحالية؟ السطور المعتمدة أو المصروفة ما بتتعدلش.",
    "en": "Approve the {m} profit distribution with the current shares? Approved or paid lines are not edited.",
+   "src": "ui"
+  },
+  "ui.93482": {
+   "ar": "هيتحفظ بالإعدادات اللي على الشاشة دلوقتي: {sc} · تحصيل {p}%",
+   "en": "Will save with the settings on screen now: {sc} · collection {p}%",
+   "src": "ui"
+  },
+  "ui.93483": {
+   "ar": "صافي: {v}",
+   "en": "Net: {v}",
+   "src": "ui"
+  },
+  "ui.93484": {
+   "ar": "رصيد: {v}",
+   "en": "Balance: {v}",
+   "src": "ui"
+  },
+  "ui.93485": {
+   "ar": "الصافي: {net} · أقل رصيد: {min}",
+   "en": "Net: {net} · lowest balance: {min}",
+   "src": "ui"
+  },
+  "ui.93486": {
+   "ar": "تفاصيل {label}",
+   "en": "Details {label}",
+   "src": "ui"
+  },
+  "ui.93487": {
+   "ar": "إيرادات متوقعة: {v}",
+   "en": "Expected revenue: {v}",
+   "src": "ui"
+  },
+  "ui.93488": {
+   "ar": "التزامات: {v}",
+   "en": "Obligations: {v}",
+   "src": "ui"
+  },
+  "ui.93489": {
+   "ar": "الصافي: {net} · الرصيد بعد الشهر: {bal}",
+   "en": "Net: {net} · balance after the month: {bal}",
    "src": "ui"
   }
  }

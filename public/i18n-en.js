@@ -18896,5 +18896,13 @@ window.I18N_EN={
   "نقلات الشهر: {t} — إيراد {rev} — هامش {m}":"Month trips: {t} — revenue {rev} — margin {m}",
   "افتتاحي {a}٪ · حركة {b}٪":"Opening {a}% · movement {b}%",
   "اتفاقية {no}":"Agreement {no}",
-  "أعتمد توزيع أرباح {m} بالحصص الحالية؟ السطور المعتمدة أو المصروفة ما بتتعدلش.":"Approve the {m} profit distribution with the current shares? Approved or paid lines are not edited."
+  "أعتمد توزيع أرباح {m} بالحصص الحالية؟ السطور المعتمدة أو المصروفة ما بتتعدلش.":"Approve the {m} profit distribution with the current shares? Approved or paid lines are not edited.",
+  "هيتحفظ بالإعدادات اللي على الشاشة دلوقتي: {sc} · تحصيل {p}%":"Will save with the settings on screen now: {sc} · collection {p}%",
+  "صافي: {v}":"Net: {v}",
+  "رصيد: {v}":"Balance: {v}",
+  "الصافي: {net} · أقل رصيد: {min}":"Net: {net} · lowest balance: {min}",
+  "تفاصيل {label}":"Details {label}",
+  "إيرادات متوقعة: {v}":"Expected revenue: {v}",
+  "التزامات: {v}":"Obligations: {v}",
+  "الصافي: {net} · الرصيد بعد الشهر: {bal}":"Net: {net} · balance after the month: {bal}"
 };

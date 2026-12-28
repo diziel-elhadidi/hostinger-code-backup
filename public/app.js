@@ -10049,12 +10049,12 @@ function cpSaveScnModal(d, reload) {
     catch (e) { er.textContent = tr(e.message); }
   };
   modal('حفظ السيناريو الحالي', h('div', { class: 'form' },
-    h('p', { class: 'muted' }, 'هيتحفظ بالإعدادات اللي على الشاشة دلوقتي: ' + (d.scenario === 'optimistic' ? 'متفائل' : 'واقعي') + ' · تحصيل ' + d.collect_pct + '%'),
+    h('p', { class: 'muted' }, trf('هيتحفظ بالإعدادات اللي على الشاشة دلوقتي: {sc} · تحصيل {p}%', { sc: (d.scenario === 'optimistic' ? 'متفائل' : 'واقعي'), p: d.collect_pct })),
     h('label', {}, 'اسم السيناريو'), nm, er), [h('button', { class: 'btn', onclick: go }, 'حفظ')], 480);
 }
 async function cpCompare(id, money, n) {
   let r; try { r = await api('cashproj/compare?a=' + encodeURIComponent(id)); } catch (e) { return toast(tr(e.message), true); }
-  const cols = ['الشهر', 'صافي: ' + r.a.name, 'صافي: ' + r.b.name, 'رصيد: ' + r.a.name, 'رصيد: ' + r.b.name];
+  const cols = ['الشهر', trf('صافي: {v}', { v: r.a.name }), trf('صافي: {v}', { v: r.b.name }), trf('رصيد: {v}', { v: r.a.name }), trf('رصيد: {v}', { v: r.b.name })];
   const rows = (r.series || []).map((x) => h('tr', { style: 'cursor:default' },
     h('td', { dir: 'ltr' }, x.month),
     h('td', { class: 'num' }, x.a_net == null ? '—' : n(x.a_net)), h('td', { class: 'num' }, x.b_net == null ? '—' : n(x.b_net)),
@@ -10066,7 +10066,7 @@ async function cpCompare(id, money, n) {
       h('tr', { style: 'cursor:default' }, h('td', {}, 'التزامات'), h('td', { class: 'num' }, n(r.a.totals.obligations)), h('td', { class: 'num' }, n(r.b.totals.obligations))),
       h('tr', { style: 'cursor:default' }, h('td', {}, 'صافي'), h('td', { class: 'num' }, n(r.a.totals.net)), h('td', { class: 'num' }, n(r.b.totals.net))),
       h('tr', { style: 'cursor:default' }, h('td', {}, 'أقل رصيد'), h('td', { class: 'num' }, r.a.totals.min_balance == null ? '—' : n(r.a.totals.min_balance)), h('td', { class: 'num' }, r.b.totals.min_balance == null ? '—' : n(r.b.totals.min_balance))),
-      h('tr', { style: 'cursor:default' }, h('td', {}, h('b', {}, 'الفرق (أ − ب)')), h('td', { class: 'num', colspan: 2 }, h('b', {}, 'الصافي: ' + n(r.diff.net) + ' · أقل رصيد: ' + n(r.diff.min_balance)))))),
+      h('tr', { style: 'cursor:default' }, h('td', {}, h('b', {}, 'الفرق (أ − ب)')), h('td', { class: 'num', colspan: 2 }, h('b', {}, trf('الصافي: {net} · أقل رصيد: {min}', { net: n(r.diff.net), min: n(r.diff.min_balance) })))))),
     h('div', { class: 'tbl', style: 'margin-top:10px' }, h('table', {}, h('thead', {}, h('tr', {}, cols.map((c) => h('th', {}, c)))), h('tbody', {}, rows)))), [], 760);
 }
 function cpScnPanel(d, scn, money, n, reload) {
@@ -10118,13 +10118,13 @@ async function pageCashProj(main) {
   const savePct = h('button', { class: 'btn ghost sm', onclick: async () => { try { await api('cashproj/settings', { method: 'POST', body: { collect_pct: pct.value, scenario: d.scenario } }); toast('نسبة التحصيل اتظبطت'); reload(); } catch (e) { toast(tr(e.message), true); } } }, 'حفظ النسبة');
 
   const cols = [['month', 'الشهر'], ['revenue', 'إيرادات متوقعة'], ['obligations', 'التزامات'], ['fixed', 'منها مصروفات ثابتة'], ['net', 'الصافي'], ['balance', 'الرصيد التراكمي']];
-  const detail = (r) => modal('تفاصيل ' + r.label, h('div', {},
+  const detail = (r) => modal(trf('تفاصيل {label}', { label: r.label }), h('div', {},
     h('p', { class: 'muted' }, 'كل رقم هنا مجموع بنوده. المصروفات الثابتة (إيجار/مرتبات/اشتراكات/تأمينات) مكتوبة لوحدها.'),
-    h('h4', {}, 'إيرادات متوقعة: ' + money(r.revenue)),
+    h('h4', {}, trf('إيرادات متوقعة: {v}', { v: money(r.revenue) })),
     h('table', { class: 'mini' }, h('tbody', {}, (r.income_lines || []).length ? r.income_lines.map((l) => h('tr', { style: 'cursor:default' }, h('td', {}, l.label), h('td', { class: 'num' }, n(l.amount)))) : [h('tr', {}, h('td', { class: 'muted' }, 'لا يوجد إيراد متوقع في هذا الشهر'))])),
-    h('h4', { style: 'margin-top:12px' }, 'التزامات: ' + money(r.obligations)),
+    h('h4', { style: 'margin-top:12px' }, trf('التزامات: {v}', { v: money(r.obligations) })),
     h('table', { class: 'mini' }, h('tbody', {}, (r.obligation_lines || []).length ? r.obligation_lines.map((l) => h('tr', { style: 'cursor:default' }, h('td', {}, l.label), h('td', { class: 'num' }, n(l.amount)))) : [h('tr', {}, h('td', { class: 'muted' }, 'لا توجد التزامات في هذا الشهر'))])),
-    h('p', { style: 'margin-top:10px' }, h('b', {}, 'الصافي: ' + money(r.net) + ' · الرصيد بعد الشهر: ' + money(r.balance)))), [], 640);
+    h('p', { style: 'margin-top:10px' }, h('b', {}, trf('الصافي: {net} · الرصيد بعد الشهر: {bal}', { net: money(r.net), bal: money(r.balance) })))), [], 640);
 
   const rows = (d.rows || []).map((r) => h('tr', { style: 'cursor:pointer', title: 'اضغط للتفاصيل', onclick: () => detail(r) },
     h('td', { dir: 'ltr' }, r.month), h('td', { class: 'num' }, n(r.revenue)), h('td', { class: 'num' }, n(r.obligations)),
