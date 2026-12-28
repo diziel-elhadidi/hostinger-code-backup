@@ -67,5 +67,13 @@ const B64 = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   const ck2 = H.sess(H.user('tr_client2', 'portal', { party: 'CL-TR2', perms: JSON.stringify({ owner: true }) }));
   const other = await H.call('GET', '/api/portal/transfer-receipts', { cookie: ck2 });
   N.ok(other.status === 200 && ((other.json && other.json.receipts) || []).length === 0, 'عميل تاني مايشوفش إيصالات غيره', other.body.slice(0, 120));
+  // ---- الربط في شاشة «الدفع» ----
+  const fs = require('node:fs'), path = require('node:path');
+  const A = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  N.ok(/function transferReceiptBox\(\)/.test(A) && /await transferReceiptBox\(\)/.test(A), 'صندوق إيصالات التحويل مركّب في شاشة «الدفع»');
+  N.ok(/api\('portal\/transfer-receipts', \{ method: 'POST', body: \{ amount:/.test(A), 'الفورم بيبعت POST portal/transfer-receipts بنفس الحقول');
+  N.ok(/api\('portal\/transfer-receipts'\)/.test(A), 'الصندوق بيقرا GET portal/transfer-receipts');
+  N.ok(/r\.status === 'rejected' && r\.reject_reason/.test(A), 'سبب الرفض بيظهر للعميل');
+  N.ok(/readAsDataURL/.test(A) && /f\.size > 9 \* 1048576/.test(A), 'الصورة بتتحوّل dataURL وبحد أقصى ٩ ميجا');
   N.done();
 })();

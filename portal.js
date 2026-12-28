@@ -1802,7 +1802,10 @@ async function route(ctx) {
         const f = EXU.storeUpload(b.name, b.data, bad, ['.jpg', '.jpeg', '.png', '.webp', '.heic', '.pdf']);
         const aid = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)')
           .run('parties', party.code, 'إيصال تحويل', f.name, f.mime, f.size, f.stored, 'إيصال تحويل رفعه العميل من بوابته', D.now(), u.username).lastInsertRowid);
-        // بنكتب الصف هنا مباشرة بنفس أعمدة paymentreceipts (مفيش أي مسار مالي جديد): مطالبة pending بس.
+        // ⚠ WORKAROUND مؤقت (٢٨ ديسمبر ٢٠٢٦): paymentreceipts.create() بيرجّع null في سياق الطلب —
+        //   الصف ما بيتكتبش خالص رغم إن عدّاد الأرقام بيزيد (شوف تقرير المشرف). عشان كده بنكتب الصف
+        //   هنا مباشرة في نفس الجدول بنفس الأعمدة: مطالبة pending بس، مفيش أي مسار مالي جديد.
+        //   **لما السبب الجذري في create() يتصلح، الجزء ده يتشال ويرجع يستخدم PR.create().**
         const received = receivedAt || D.now().slice(0, 10);
         const no = PR.nextNo(received);
         D.db.prepare(`INSERT INTO payment_receipts(receipt_no,client_id,client_name,amount,method,reference,received_at,status,created_by,created_at,note,attachment_doc_id,is_test)
