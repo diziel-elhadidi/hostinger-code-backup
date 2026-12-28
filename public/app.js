@@ -74,7 +74,7 @@ function dzTestHidden(n) {
   if (!b) { b = document.createElement("div"); b.id = "dz-test-hidden"; b.dir = "rtl";
     b.style.cssText = "position:fixed;bottom:0;left:0;right:0;z-index:40;background:#123a4d;color:#fff;font:600 13px/1.8 system-ui,sans-serif;text-align:center;padding:6px 10px";
     document.body.appendChild(b); }
-  b.textContent = "فيه " + n + " صف تجريبي مخفي — ";
+  b.textContent = trf('فيه {n} صف تجريبي مخفي —', { n });
   const btn = document.createElement("button"); btn.textContent = "إظهار";
   btn.style.cssText = "margin-inline-start:6px;padding:2px 10px;border-radius:6px;border:0;cursor:pointer;background:#e0a100;color:#1a1a1a;font-weight:700";
   btn.onclick = async () => { try { localStorage.setItem("dz_show_demo_on","1"); } catch (e) {} try { await api("demo-pref", { method: "POST", body: { on: true } }); } catch (e) {} window.__dzShowTest = 1; location.reload(); };
@@ -2054,14 +2054,14 @@ async function pageTruckMaint(main) {
     let d = null;
     try { d = await api('truck-maint/' + encodeURIComponent(code)); } catch (e) { detailBox.append(h('div', { class: 'err' }, tr(e.message))); return; }
     const items = (d && d.items) || [];
-    detailBox.append(h('h4', { style: 'margin:0 0 6px' }, 'حالة الصيانة — ' + code),
-      h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px' }, 'العداد الحالي: ' + (d && d.odo_km != null ? fmtNum(d.odo_km) + ' كم' : 'مفيش قراءة عدّاد مسجّلة') + (d && d.due && d.due.length ? ' · مستحق: ' + d.due.join(' · ') : '')),
+    detailBox.append(h('h4', { style: 'margin:0 0 6px' }, trf('حالة الصيانة — {code}', { code })),
+      h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:6px' }, trf('العداد الحالي: {odo}', { odo: (d && d.odo_km != null ? trf('{n} كم', { n: fmtNum(d.odo_km) }) : 'مفيش قراءة عدّاد مسجّلة') }) + (d && d.due && d.due.length ? trf(' · مستحق: {v}', { v: d.due.join(' · ') }) : '')),
       table(['نوع الصيانة', 'الحالة', 'الباقي (كم)'],
         items.map(r => h('tr', { style: r.due ? 'background:rgba(176,0,32,.10)' : '' },
           h('td', { style: 'min-width:120px' }, r.kind, h('small', { class: 'muted', style: 'display:block;font-size:11px', dir: 'ltr' },
-            'كل ' + fmtNum(r.interval_km) + ' · آخر ' + (r.last_km == null ? '—' : fmtNum(r.last_km)) + ' · ' + dzDmy(r.last_date))),
+            trf('كل {km} · آخر {last} · {d}', { km: fmtNum(r.interval_km), last: (r.last_km == null ? '—' : fmtNum(r.last_km)), d: dzDmy(r.last_date) }))),
           h('td', {}, r.due ? h('b', { style: 'color:#b00020' }, 'مستحقة') : r.never ? h('span', { class: 'muted' }, 'ما اتعملتش قبل كده') : 'لسه',
-            h('small', { class: 'muted', style: 'display:block;font-size:11px', dir: 'ltr' }, 'الجاية ' + (r.next_km == null ? '—' : fmtNum(r.next_km)))),
+            h('small', { class: 'muted', style: 'display:block;font-size:11px', dir: 'ltr' }, trf('الجاية {km}', { km: (r.next_km == null ? '—' : fmtNum(r.next_km)) }))),
           h('td', { dir: 'ltr' }, r.remaining_km == null ? '—' : fmtNum(r.remaining_km)))),
         'مفيش أنواع صيانة متعرّفة على الشاشة.'));
     if (!canWrite) { formBox.append(h('p', { class: 'muted', style: 'font-size:12px' }, 'تسجيل الصيانة للتشغيل والإدارة والحسابات.')); return; }
@@ -2081,7 +2081,7 @@ async function pageTruckMaint(main) {
         await draw();
       } catch (e) { toast(tr(e.message), true); }
     };
-    formBox.append(h('h4', { style: 'margin:0 0 6px' }, 'تسجيل صيانة — ' + code),
+    formBox.append(h('h4', { style: 'margin:0 0 6px' }, trf('تسجيل صيانة — {code}', { code })),
       h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center' }, kindSel, iKm, iDate, iCost, iNote,
         h('button', { class: 'btn sm', onclick: send }, 'تسجيل الصيانة')),
       h('small', { class: 'muted', style: 'display:block;margin-top:6px' }, 'العداد لازم يكون أكبر من أو يساوي آخر صيانة مسجلة لنفس النوع — السيرفر بيرفض غير كده.'));
@@ -2099,7 +2099,7 @@ async function pageTruckMaint(main) {
     dueBox.append(h('h4', { style: 'margin:0 0 6px' }, 'المستحق الآن'),
       table(['العربية', 'الأنواع المستحقة'],
         due.map(s => h('tr', { style: 'cursor:pointer', onclick: () => { truckSel.value = s.truck; showDetail(); } },
-          h('td', {}, h('b', { dir: 'ltr' }, s.truck), h('small', { class: 'muted', style: 'display:block;font-size:11px' }, 'العداد: ' + (s.odo_km == null ? '—' : fmtNum(s.odo_km) + ' كم'))),
+          h('td', {}, h('b', { dir: 'ltr' }, s.truck), h('small', { class: 'muted', style: 'display:block;font-size:11px' }, trf('العداد: {odo}', { odo: (s.odo_km == null ? '—' : trf('{n} كم', { n: fmtNum(s.odo_km) })) }))),
           h('td', {}, (s.due || []).join(' · ')))),
         'مفيش عربية عليها صيانة مستحقة دلوقتي.'));
     pickBox.append(h('h4', { style: 'margin:0 0 6px' }, 'اختار عربية'),
@@ -2165,9 +2165,9 @@ async function pageMaintOrders(main) {
     const r = (d && d.order) || d || {};
     const ev = (d && d.events) || r.events || [];
     const status = String(r.status || '');
-    detailBox.append(h('h4', { style: 'margin:0 0 6px' }, 'أمر ' + (r.code || code) + ' — ' + (r.truck || '') + ' · ' + status),
+    detailBox.append(h('h4', { style: 'margin:0 0 6px' }, trf('أمر {code} — {truck} · {st}', { code: (r.code || code), truck: (r.truck || ''), st: status })),
       h('div', { class: 'muted', style: 'font-size:12px;line-height:1.8' },
-        'النوع: ' + (r.kind || '—') + ' · الورشة: ' + (r.vendor_name || '—') + ' · العداد: ' + (r.odometer_km == null ? '—' : fmtNum(r.odometer_km) + ' كم') +
+        trf('النوع: {k} · الورشة: {v} · العداد: {o}', { k: (r.kind || '—'), v: (r.vendor_name || '—'), o: (r.odometer_km == null ? '—' : trf('{n} كم', { n: fmtNum(r.odometer_km) })) }) +
         ' · قطع الغيار: ' + fmtNum(r.parts_cost || 0) + ' · المصنعية: ' + fmtNum(r.labor_cost || 0) + ' · أخرى: ' + fmtNum(r.other_cost || 0) +
         ' · الإجمالي: ' + fmtNum(r.total_cost || 0) + ' ج.م · اتفتح: ' + dzDmy(r.opened_at) + (r.approved_at ? ' · اتعتمد: ' + dzDmy(r.approved_at) : '') + (r.cancel_reason ? ' · سبب الإلغاء: ' + r.cancel_reason : '')),
       r.description ? h('div', { style: 'font-size:12px;margin-top:4px' }, 'الوصف: ' + r.description) : null);
