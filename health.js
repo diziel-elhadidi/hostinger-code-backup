@@ -183,6 +183,26 @@ function orphansCheck(D) {
   }
 }
 
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main، بعد تشخيص client-docs-gate): الوسم is_test ميتحطش على صف
+// اتعمله فاعل حقيقي — بس ممكن يكون فيه صفوف قديمة متوسمة وعليها شغل حقيقي. العدّاد ده بيطلّعها
+// للوجه: عميل متوسم test وله طلبات أو فواتير. > ٠ ⇒ warn (الحالة الكلية تبقى degraded والسبب ظاهر).
+function partiesTestTaggedCheck(D) {
+  try {
+    const run = (fn) => (typeof D.withTest === 'function' ? D.withTest(fn) : fn());
+    const has = (t) => !!D.db.prepare("SELECT count(*) n FROM sqlite_master WHERE type='table' AND name=?").get(t).n;
+    if (!has('parties')) return { status: 'ok', parties_test_tagged_with_activity: 0 };
+    const offers = has('offers') ? " OR EXISTS (SELECT 1 FROM offers o WHERE o.client=p.code)" : '';
+    const invoices = has('invoices') ? " OR EXISTS (SELECT 1 FROM invoices i WHERE i.party_code=p.code)" : '';
+    const n = run(() => D.db.prepare(
+      'SELECT COUNT(*) AS n FROM parties p WHERE CAST(ifnull(p.is_test,0) AS INTEGER)=1' +
+      ' AND (1=0' + offers + invoices + ')'
+    ).get().n);
+    const c = Number(n) || 0;
+    return { status: c > 0 ? 'warn' : 'ok', parties_test_tagged_with_activity: c,
+      note: c > 0 ? ('عملاء متوسمين test وعليهم نشاط حقيقي: ' + c + ' — الوسم بيخفيهم عن كل قراءة (فلتر is_test)') : '' };
+  } catch (e) { return { status: 'warn', err: true, error: 'parties_test_tagged: ' + ((e && e.message) || e) }; }
+}
+
 // ٢٣ ديسمبر ٢٠٢٦ (قرار محمد عبر main): التنبيهات ميتة ومحدش عارف — البانر بيقولها من /api/health.
 // الإعداد في env على السيرفر (مش في جدول settings: التوكن في القاعدة بيتسرّب في أي نسخة احتياطية).
 // البند بيرجع warn لما البوت مش مضبوط، فالحالة الكلية تبقى degraded وسببها ظاهر في reasons.
@@ -208,6 +228,7 @@ function collect(ctx) {
   run('backup', () => backupCheck(ctx.D));
   run('procs', () => procsCheck(ctx.appDir));
   run('orphans', () => orphansCheck(ctx.D));
+  run('parties_test_tagged', () => partiesTestTaggedCheck(ctx.D));
   run('alerts', () => alertsCheck());
   return { at: Date.now(), checks };
 }
@@ -270,4 +291,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck, partiesTestTaggedCheck } };
