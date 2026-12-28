@@ -3,7 +3,7 @@
   "expires": "2027-03-31",
   "files": {
     "portal.js": {
-      "count": 32,
+      "count": 22,
       "snippets": [
         {
           "snippet": "!== 'حذف'",
@@ -19,7 +19,7 @@
         },
         {
           "snippet": "=== 'بانتظار الرد'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "=== 'تم الاتفاق'",
@@ -27,11 +27,11 @@
         },
         {
           "snippet": "=== 'حجز ميعاد'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "=== 'شيك'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "=== 'فرد'",
@@ -43,11 +43,11 @@
         },
         {
           "snippet": "=== 'مطلوب'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "=== 'مقبول'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "=== 'مورد'",
@@ -55,7 +55,7 @@
         },
         {
           "snippet": "=== 'ناقص بيانات'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "=== 'نعم'",
@@ -119,7 +119,7 @@
         },
         {
           "snippet": "SELECT 1 FROM driver_invites WHERE party=? AND driver=? AND status='بانتظار الرد'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT COALESCE(SUM(amount),0) s FROM bol_payments WHERE bol_id=? AND status='مدفوعة'",
@@ -151,11 +151,11 @@
         },
         {
           "snippet": "SELECT COUNT(*) c FROM supplier_quotes WHERE offer=? AND status='مقبول'",
-          "allowed": 2
+          "allowed": 0
         },
         {
           "snippet": "SELECT di.*, d.name AS driver_name FROM driver_invites di LEFT JOIN drivers d ON d.code=di.driver WHERE di.party=? AND di.status='بانتظار الرد'",
-          "allowed": 1
+          "allowed": 0
         },
         {
           "snippet": "SELECT DISTINCT party_code pc, COALESCE(currency,'جنيه'",
