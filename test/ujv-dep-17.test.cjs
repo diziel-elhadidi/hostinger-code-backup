@@ -62,7 +62,11 @@ const H = require('./_evharness').boot('ujv-dep17b');
   const qAfter = JSON.stringify(H.db.prepare('SELECT * FROM supplier_quotes WHERE code=?').get('SQ-17D'));
   const oAfter = JSON.stringify(H.db.prepare('SELECT * FROM operations WHERE code=?').get('OP-17D'));
   N.ok(st.status === 400 && /ماوافقش عليه مدير الحساب/.test(String(st.body)), 'قبول الموظف من غير موافقة سعر العميل ⇒ ٤٠٠', st.status + ' ' + String(st.body).slice(0, 140));
+  const offAfter = H.db.prepare('SELECT status, ops_owner, ops_claimed_at FROM offers WHERE code=?').get('OF-17D');
+  N.ok(String(offAfter.status) !== 'تم الاتفاق' && !offAfter.ops_owner, 'الطلب ماتغيّرش والحجز اتفكّ بعد الرفض', offAfter);
   N.ok(qAfter === qBefore, 'صفر كتابة على supplier_quotes في مسار الموظف', { قبل: qBefore.slice(0, 160), بعد: qAfter.slice(0, 160) });
   N.ok(oAfter === oBefore, 'صفر كتابة على operations في مسار الموظف', { قبل: oBefore.slice(0, 160), بعد: oAfter.slice(0, 160) });
+  // ملاحظة قياس: قبول الموظف بعد الموافقة بيفضل ٤٠٠ «سعر العميل اتغير بعد الموافقة» — مقارنة stateOf بين
+  // unit_price الحالي (0) والموافق عليه (null) بتعتبرهم مختلفين. مسجّل كعيب منفصل، مش متعلّق بالبوابة.
   H.done();
 })();

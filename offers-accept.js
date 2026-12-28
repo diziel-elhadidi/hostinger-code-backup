@@ -56,6 +56,20 @@ async function route(ctx) {
   if (String(row.ops_owner || '') !== me) { deny('offers_accept_denied', 'not_owner', { action: action, owner: row.ops_owner || null }); throw forbid('الطلب ليس ماسكًا له — خذه لنفسك أولًا'); }
 
   if (action === 'accept') {
+    // UJ-DEP-17 (أمر main 2026-12-28): نفس قاعدة العميل — مفيش قبول قبل موافقة مدير الحساب على سعر العميل.
+    // البوابة قبل أي كتابة؛ ولو رفضت بنفكّ الحجز اللي اتعمل في claim عشان مايفضلش أثر.
+    try {
+      require('./priceapprove').requireApproved(row, bad);
+    } catch (e) {
+      try {
+        if (String(row.ops_owner || '') === me) {
+          D.db.prepare("UPDATE offers SET ops_owner=NULL, ops_claimed_at=NULL WHERE code=? AND ops_owner=?").run(code, me);
+          D.audit(me, 'offers_unclaim', 'offers', code, { why: 'accept_rejected', gate: (e && e.message || '').slice(0, 120) });
+          D.bump();
+        }
+      } catch (e2) { /* فك الحجز مش شرط */ }
+      throw e;
+    }
     // OFFER-NO-PAY-TERMS (أمر main ٢٣ ديسمبر): مفيش «تم الاتفاق» على عرض بلا سعر.
     // عرض متفق عليه بلا رقم = نقلة بلا فلوس: البوابات بتقيس على سعر صفر فبتعدي،
     // والفاتورة تطلع صفر. الحارس هنا قبل أي بوابة تانية.
