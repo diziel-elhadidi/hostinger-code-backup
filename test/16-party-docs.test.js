@@ -136,6 +136,15 @@ const body = (extra) => Object.assign({ name: 'lic.png', data: PNG }, extra || {
   ok(/p\[0\] === 'party-docs'/.test(SRC), 'الراوتر /api/party-docs متوصّل في extras.js');
   ok(!/b\.entity/.test(SRC.slice(SRC.indexOf("p[0] === 'party-docs'"), SRC.indexOf("p[0] === 'party-docs'") + 1400)), 'الراوتر مابياخدش entity من جسم الطلب');
 
+  // ===== ١٠) شاشة اللوحة (ستاتيك) =====
+  const WEB = fs.readFileSync(path.join(__dirname, '..', 'public', 'driverdocs.js'), 'utf8');
+  ok(/window\.partyDocsPanel = function/.test(WEB), 'بانل مستندات الأطراف موجود في اللوحة');
+  ok(/api\('party-docs\/queue'\)/.test(WEB), 'البانل بيقرا من طابور السيرفر');
+  ok(/party-docs\/' \+ d\.id \+ '\/decide'/.test(WEB), 'الاعتماد/الرفض بيروحوا لمسار القرار');
+  ok(/سبب الرفض إجباري/.test(WEB), 'الرفض في اللوحة بيطلب سبب إجباري');
+  ok(/منتهي الصلاحية — مينفعش يتعتمد/.test(WEB), 'المنتهي بيبان إنه مايتعمدش');
+  ok(/main\.insertBefore\(window\.partyDocsPanel\(\)/.test(WEB), 'البانل متوصّل في صفحة المستندات');
+
   console.log('\n' + (fail ? 'FAIL' : 'PASS') + ' — ' + pass + ' passed / ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })();
