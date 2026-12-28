@@ -229,6 +229,13 @@ function checkMove(opCode, comp) {
   if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
   const paid = paidFor(comp, opCode);
   const req = requiredMove(comp, opCode);
+  // MERGE-SAFE-FINITE (٢٨ ديسمبر ٢٠٢٦): أي رقم مش منتهي (NaN/undefined) من حساب العربون أو المتحصل
+  // = «مش عارف» ⇒ مقفول برسالة الحساب (COMPUTE_FAILED)، **مش** رسالة «ناقص ديبوزيت» ولا قفل دايم.
+  // السبب: تغيير في `paysched.pcts()` أو `requiredMove` مع دمج فروع كان بيخلّي required=NaN،
+  // وكل مقارنة مع NaN بتبقى false ⇒ النقلة تتقفل للأبد برسالة عربون غلط.
+  if (!Number.isFinite(Number(req)) || !Number.isFinite(Number(paid.collected))) {
+    return { ok: false, why: 'COMPUTE_FAILED', mode: m, error: 'required/collected غير منتهي', required: req, collected: paid.collected, cur: K.curOf(o.c_cur), client_class: cls };
+  }
   const missing = r2(Math.max(0, req - paid.collected));
   return {
     ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], deposit_pct: PS.pcts()[0], client_class: cls,

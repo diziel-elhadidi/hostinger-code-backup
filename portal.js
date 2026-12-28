@@ -683,6 +683,40 @@ function clientStageRead(c, o, perms) {
   } catch (e) { out.report = { available: false }; }
   return out;
 }
+// 2654: كارت النقلة الجارية — أرقام بتتكلم لوحدها، من غير أي تفاصيل فلوس.
+function clientTripCard(c, o) {
+  const out = {};
+  // ١) الوزن الإجمالي: من تذكرة الميزان، وإلا الوزن المخطط، وإلا وزن الطلب
+  let wt = null;
+  try { wt = D.db.prepare('SELECT load_weight, unload_weight, weight_diff, state FROM weigh_tickets WHERE operation=? ORDER BY id DESC LIMIT 1').get(o.code) || null; } catch (e) { wt = null; }
+  const of_ = (c && c.maps && c.maps.off.get(o.offer)) || {};
+  const planned = (o.tons != null ? +o.tons : (of_.load_gross_ton != null ? +of_.load_gross_ton : null));
+  const loadedKg = wt && wt.load_weight != null ? +wt.load_weight : null;
+  out.weight = {
+    total_kg: loadedKg != null ? loadedKg : (planned != null ? Math.round(planned * 1000) : null),
+    loaded_kg: loadedKg,
+    unloaded_kg: wt && wt.unload_weight != null ? +wt.unload_weight : null,
+    diff_kg: wt && wt.weight_diff != null ? +wt.weight_diff : null,
+    source: loadedKg != null ? 'weigh_ticket' : (planned != null ? 'plan' : null),
+  };
+  // ٢) المسافة: المقطوع من الإجمالي (العدّاد — مقطوعة فعلًا، مش مسافة التسعير)
+  let odo = null;
+  try { odo = require('./track').odometerOf(o.code); } catch (e) { odo = null; }
+  out.distance = {
+    done_km: odo && odo.done_km != null ? odo.done_km : null,
+    total_km: odo && odo.total_km != null ? odo.total_km : null,
+    remaining_km: odo && odo.remaining_km != null ? odo.remaining_km : null,
+    pct: odo && odo.pct != null ? odo.pct : null,
+    label: 'المسافة المقطوعة فعلاً (العدّاد)',
+  };
+  // ٣) خطة المراحل والمرحلة الحالية
+  const canc = String(o.status || '') === STG.OP_CANCELED;
+  const sno = canc ? null : stageNoOf(o);
+  const si = canc ? -1 : clientIdx(sno);
+  out.plan = CLIENT_STAGE_LIST.map((name, i) => ({ no: i + 1, name: name, done: !canc && si >= 0 && i < si, current: !canc && i === si }));
+  out.current_stage = canc ? { no: null, name: 'ملغاة' } : { no: sno != null ? sno : null, name: (si >= 0 ? CLIENT_STAGE_LIST[si] : null) };
+  return out;
+}
 function shipment(c, o, kind, perms) {
   const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
   const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, project: of_.project || null, from_place: o.from_place || '', from_place_name: placeNameOf(o.from_place), to_place: o.to_place || '', to_place_name: placeNameOf(o.to_place), from_name: placeNameOf(o.from_place), to_name: placeNameOf(o.to_place), cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, status: st, stage: clientIdx(stageNoOf(o)), stage_no: stageNoOf(o), stage_name: CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || null, stage_i18n: require('./i18n').statePair(CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || ''), status_i18n: require('./i18n').statePair(st), from_place_i18n: placeI18n(o.from_place), to_place_i18n: placeI18n(o.to_place), cancelled: o.status === STG.OP_CANCELED, delivery_date: o.delivery_date || null, on_time: o.on_time || null };
@@ -724,6 +758,11 @@ function shipment(c, o, kind, perms) {
   const _cv = custodyView(kind, perms, o);   // CUSTODY-PAYER: الدافع والقيمة من مصدر واحد
   Object.assign(s, { has_custody: (require('./statuskeys').isYes(o.has_custody) || cuAmt > 0) ? 'نعم' : 'لا', custody_amount: _cv.amount, custody_payer: _cv.payer, custody_currency: kind === 'supplier' ? o.s_cur : o.c_cur, custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return require('./custodyflow').summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (require('./statuskeys').isYes(o.need_waybill) ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null });
   if (kind === 'client') { try { s.stages_read = clientStageRead(c, o, perms); } catch (e) { } }   // 2687: شاشة المراحل للقراءة
+  // 2654 CLIENT-TRIP-CARD-METRICS (قرار محمد ٢٨ ديسمبر): كارت النقلة الجارية للعميل —
+  // الوزن الإجمالي · المسافة المقطوعة من الإجمالي · خطة المراحل والمرحلة الحالية.
+  // المسافة من العدّاد (مقطوعة فعلًا) مقابل المسافة المتفق عليها — **مش مسافة التسعير**.
+  if (kind === 'client') { try { s.card = clientTripCard(c, o); } catch (e) { } }
+
   if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok !== STG.CLIENT_APPROVED }); }
   return s;
 }
@@ -901,10 +940,53 @@ function context(u) { const c = K.computeAll(); let _ap = u.party; let _role = n
   try { const _OD = require('./ownerdelegation'); for (const _k of _OD.accountKeys(u)) _perms[_k] = true; } catch (e) {}
   return { c, p, kind: kindOf(p), role: _role || kindOf(p), perms: _perms }; }
 
-function home(u) {
+// 2684 CLIENT-HOME-TRACKING-SCOPE (قرار محمد ٢٨ ديسمبر): التتبع في الشاشة الرئيسية للعميل —
+// نطاق تلاتة (عربية / طلب / الكل) + **٥ حالات** للتتبع. القراءة من `track.live` (نفس مصدر الخريطة)
+// وحالة النقلة من نفس مصدر باقي الشاشات. مفيش لوحة عربية قبل «تم الاتفاق»، ومفيش تليفون سواق.
+const TRACK_STATES = {
+  live: 'إشارة حية',
+  stale: 'إشارة قديمة',
+  no_signal: 'مفيش إشارة',
+  not_started: 'لسه ما بدأتش',
+  finished: 'خلصت',
+};
+const TRACK_SCOPES = ['truck', 'request', 'all'];
+function clientHomeTracking(c, partyCode, opts) {
+  const x = opts || {};
+  const scope = TRACK_SCOPES.includes(String(x.scope)) ? String(x.scope) : 'all';
+  const want = String(x.code || '').trim().toUpperCase();
+  const ops = mineOps(c, partyCode, 'client');
+  const counts = { live: 0, stale: 0, no_signal: 0, not_started: 0, finished: 0 };
+  const items = [];
+  for (const o of ops) {
+    const of_ = (c && c.maps && c.maps.off.get(o.offer)) || {};
+    const agreed = String(of_.status || '') === STG.OFFER_AGREED;
+    const plate = agreed && o.truck ? ((c.maps.trk.get(String(o.truck)) || {}).head_plate || null) : null;   // RADAR-PLATE-HIDDEN-UNTIL-AGREED
+    const isActive = ACTIVE.includes(String(o.status || ''));
+    let st = 'finished';
+    if (isActive) {
+      let lv = null; try { lv = TR.live(o.code, true); } catch (e) { lv = null; }
+      if (!lv) st = (o.driver || o.truck || o.accept_state) ? 'no_signal' : 'not_started';
+      else st = (lv.state === 'live') ? 'live' : 'stale';
+    }
+    // النطاق: عربية = عربية محددة · طلب = طلب محدد · الكل = كل النقلات
+    if (scope === 'truck' && want && String(o.truck || '').toUpperCase() !== want) continue;
+    if (scope === 'request' && want && String(o.offer || '').toUpperCase() !== want) continue;
+    counts[st] = (counts[st] || 0) + 1;
+    const it = { code: o.code, offer: o.offer || null, state: st, state_label: TRACK_STATES[st], truck_plate: plate };
+    if (st === 'live' || st === 'stale') { try { const lv = TR.live(o.code, true); if (lv) { it.lat = lv.lat; it.lng = lv.lng; it.at = lv.at; it.age_min = lv.age_min; } } catch (e) { } }
+    items.push(it);
+  }
+  const order = ['live', 'stale', 'no_signal', 'not_started', 'finished'];
+  const state = order.find((k) => counts[k] > 0) || 'not_started';
+  return { scope, scopes: TRACK_SCOPES, states: order.map((k) => ({ key: k, label: TRACK_STATES[k] })), state, state_label: TRACK_STATES[state], counts, items: items.slice(0, 100) };
+}
+function home(u, q) {
   const x = context(u); if (!x) return null; const { c, p, kind, perms } = x; const S = c.S; const _scope = projectScopeOf(u); const ops = scopeOps(c, u, mineOps(c, p.code, kind)); const month = c.today.slice(0, 7); const mineTruck = require('./linking').ownerTruckSet(p.code);
   const _RV = (() => { try { return require('./partyroles').view(u); } catch (e) { return { active_party: p.code, roles: [] }; } })();
   const out = { party: { code: p.code, name: p.name, name_en: (p.name_en || p.name || ''), type: p.type }, kind, party_role: x.role, role_label: (() => { try { return require('./partyroles').ROLE_LABELS[x.role] || null; } catch (e) { return null; } })(), active_party: _RV.active_party, roles: _RV.roles, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
+    tenders: (kind === 'client' ? (() => { try { return require('./clienttenders').tab(p.code); } catch (e) { return { available: true, open_count: 0, late_count: 0 }; } })() : undefined),
+    tracking: (kind === 'client' ? (() => { try { return clientHomeTracking(c, p.code, { scope: q && q.get ? q.get('track_scope') : null, code: q && q.get ? q.get('track_code') : null }); } catch (e) { return null; } })() : undefined),
     summary: { total: ops.length, need_ok: kind === 'client' && perms.approve_truck ? ops.filter(o => require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok && o.client_ok !== STG.CLIENT_APPROVED).length : 0, active: ops.filter(o => ACTIVE.includes(o.status)).length, delivered_month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length, weight_alerts: ops.filter(o => o.weight_diff != null && o.weight_diff > 0).length },
     shipments: ops.slice(0, 150).map(o => { const s = shipment(c, o, kind, perms); if (s.live) { try { s.path = TR.pathOf(o.code); } catch (e) { s.path = []; } } return s; }) };   // 2026-12-08: خط سير كل عربية على خريطة العميل
   // 2026-12-15 (قرار محمد): إعدادات البيانة تبان في البوابة — التطبيق يعرضها من غير ما يكتبها بإيده
@@ -2086,6 +2168,13 @@ async function route(ctx) {
         OT.stampRequester(dcode, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب على العرض
         return send(res, 200, { code: dcode, status: 'مسودة' }), true;
       }
+      // 1718 FM-12: حفظ خطوة من خطوات الطلب (١ شحنة · ٢ تواصل · ٣ إقرار تأمين) + التسليم النهائي
+      if (p[1] === 'request' && p[2] === 'steps' && p[3] && method === 'POST' && REQ_ACCT(x)) {
+        const RS = require('./reqsteps');
+        if (p[3] === 'submit') { const out = RS.submit(party.code); return send(res, out.ok ? 200 : 400, out), true; }
+        const out = RS.save(party.code, p[3], b || {});
+        return send(res, out.ok ? 200 : 400, out), true;
+      }
       if (p[1] === 'requests' && !p[2] && REQ_ACCT(x)) {       // طلب نقل جديد من العميل   // WP-01: أو من الوكيل بشروط الوكيل
         const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = _ik ? IDM.prior(u.id, 'portal/requests', _ik) : null;
         if (_pr) return send(res, 200, IDM.replay(_pr)), true;   // 2026-12-15: نفس Idempotency-Key = الطلب نفسه، وليس طلبًا جديدًا (عيب «فشل الاتصال» والطلب وصل)
@@ -2331,6 +2420,8 @@ async function route(ctx) {
         const _agentTerms = isAgent ? agentTermsOf(party.code) : null;   // WP-01: شروط الوكيل بتتحفظ على الطلب نفسه
         // UJ-HAZ-01: hazardous مش حقل في meta فـprepare بيرميه — بيتكتب هنا بعد ما الكود يتولّد
         if (b.hazardous) { try { D.db.prepare('UPDATE offers SET hazardous=? WHERE code=?').run(b.hazardous, code); out.hazardous = b.hazardous; } catch (e) { console.error('HAZWRITE', e && e.message); try { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:hazardous.write' }); } catch (_) {} } }
+        // 1718 FM-12: إقرار التأمين (إفصاح إجباري) بيتسجل على الطلب نفسه — مفيش سعر تأمين في الرد
+        if (b.ins_declaration) { const _ir = require('./reqsteps').persistOnOffer(code, b.ins_declaration); if (!_ir.ok) throw bad(_ir.message); out.ins_declaration = { by: _ir.by, policy_no: _ir.policy_no || null, ack: !!_ir.ack }; }
         if (_agentTerms) { try { D.db.prepare('UPDATE offers SET agent_code=?, agent_pct=?, source=? WHERE code=?').run(_agentTerms.agent, _agentTerms.trip_pct, 'تطبيق (وكيل)', code); } catch (e) { console.error('portal migrate:', (e && e.message) || e); } try { D.audit(u.username, 'agent_request', 'offers', code, { agent: _agentTerms.agent, trip_pct: _agentTerms.trip_pct }); } catch (e) { console.error('portal migrate:', (e && e.message) || e); } }
         {   // 2026-12-14 (قرار محمد): مرفقات الطلب (صور بضاعة/بوليصة) — كانت متعامل كصور شكوى بس
           if (Array.isArray(b.photos) && b.photos.length) {
@@ -2625,6 +2716,20 @@ async function route(ctx) {
       }
 
       // ---- العميل يلغي طلبه: مجاني قبل ما تتفتح رحلة على الطلب. بعدها الإدارة بتحدد المستحق. ----
+      // ---- CLIENT-DATA-IMPORT (بند 2638): استيراد مرجعية بس — مفيش أوامر ولا نقلات ولا نقاط سابقة ----
+      if (p[1] === 'import' && p[2] === 'preview' && method === 'POST' && REQ_ACCT(x)) {
+        const b2 = b || {};
+        const rv = require('./clientimport').review(b2.kind, b2.rows || b2.csv || '');
+        return send(res, rv.ok ? 200 : 400, rv), true;
+      }
+      if (p[1] === 'import' && p[2] === 'commit' && method === 'POST' && REQ_ACCT(x)) {
+        const b3 = b || {};
+        const out = require('./clientimport').commit(party.code, b3.kind, b3.rows || b3.csv || '');
+        if (!out.ok) return send(res, 400, out), true;
+        // الملف المرفوض بيتنزّل بنفس الأسباب
+        const csv = require('./clientimport').rejectedCsv(out);
+        return send(res, 200, Object.assign({}, out, { rejected_csv: csv || null })), true;
+      }
       // ---- CLIENT-CALCULATOR (بند 2652): مسافة ووقت ومدى تقديري — مفيش تكلفة ولا هامش ولا معادلة للعميل ----
       if (p[1] === 'calc' && !p[2] && method === 'POST' && REQ_ACCT(x)) {
         const CE = require('./calcest');
@@ -3036,7 +3141,7 @@ async function route(ctx) {
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Content-Disposition': `attachment; filename="diziel-data-${encodeURIComponent(x.p.code)}-${D.now().slice(0, 10)}.json"`, 'Cache-Control': 'private, no-store' });
       res.end(body); return true;
     }
-    if (p[1] === 'home') { const h = home(u); if (!h) throw noParty();
+    if (p[1] === 'home') { const _q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return null; } })(); const h = home(u, _q); if (!h) throw noParty();
       // 2651 CLIENT-NOTIF-ONLY-FOR-GAPS: النواقص والمستنيات بتتبعت **إشعار في الجرس** عند فتح الرئيسية.
       // مفيش كارت ولا تاب ليها — الحساب حي والمنع من التكرار جوه sweep.
       try { if (h.kind === 'client' && h.party && h.party.code) require('./notifbell').sweep(h.party.code); } catch (e) {}
@@ -3139,6 +3244,26 @@ async function route(ctx) {
       D.audit(u.username, 'contact_wa_open', 'operations', o.code, {});
       res.writeHead(302, { Location: href, 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end();
     }
+    // 1718 FM-12: طلب النقل الأونلاين في ٣ خطوات — الحالة محفوظة على الخادم
+    if (p[1] === 'request' && p[2] === 'steps' && !p[3] && method === 'GET') {
+      const _xs = context(u); if (!_xs) throw noParty();
+      return send(res, 200, require('./reqsteps').state(_xs.p.code)), true;
+    }
+    // 2663 CLIENT-TENDERS-TAB: مناقصات العميل (قراءة) — تحت «طلب جديد»
+    if (p[1] === 'tenders' && !p[2] && method === 'GET') {
+      const _xt = context(u); if (!_xt) throw noParty();
+      if (_xt.kind !== 'client' && _xt.kind !== 'agent' && _xt.kind !== 'owner') throw forbid('المناقصات من حساب العميل أو الوكيل أو المالك فقط');
+      return send(res, 200, require('./clienttenders').listFor(_xt.p.code, { accounts: !!(_xt.perms && _xt.perms.accounts) })), true;
+    }
+    if (p[1] === 'tenders' && p[2] && method === 'GET') {
+      const _xt2 = context(u); if (!_xt2) throw noParty();
+      if (_xt2.kind !== 'client' && _xt2.kind !== 'agent' && _xt2.kind !== 'owner') throw forbid('المناقصات من حساب العميل أو الوكيل أو المالك فقط');
+      const _c = require('./clienttenders').cardFor(_xt2.p.code, p[2]);
+      if (!_c) throw nf('المناقصة غير موجودة');   // مناقصة مش بتاعته = نفس رد غير الموجود
+      return send(res, 200, _c), true;
+    }
+    // 2638 CLIENT-DATA-IMPORT: أنواع الاستيراد المتاحة (مرجعية بس)
+    if (p[1] === 'import' && !p[2] && method === 'GET') { const _xi = context(u); if (!_xi) throw noParty(); if (!REQ_ACCT(_xi)) throw forbid('الاستيراد من حساب العميل أو الوكيل أو المالك فقط'); return send(res, 200, { kinds: require('./clientimport').kinds() }), true; }
     if (p[1] === 'shipment' && p[2]) { const s = oneShipment(u, p[2]); if (!s) throw nf('الرحلة غير موجودة'); return send(res, 200, s), true; }
     if (p[1] === 'order' && p[2]) { const o = orderView(u, p[2]); if (!o) throw nf('الطلب غير موجود'); return send(res, 200, o), true; }
     if (p[1] === 'team') { const x = context(u); if (!x) throw nf(); if (!x.perms.owner && !x.perms.team_manage) throw forbid('إدارة موظفي المؤسسة لصاحب الحساب أو مدير الفريق اللي عيّنه');
