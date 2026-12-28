@@ -82,13 +82,30 @@ function resolve(refs) {
   }
   return out;
 }
+// ٢٨ ديسمبر ٢٠٢٦ (قرار main ٤:١٠م): نطاق العقد بيتحل من **خطة النقل**:
+//   operations.offer → contract_plan_orders.offer → plan_id. نقلة مش من خطة ⇒ مفيش نطاق عقد خالص
+//   (مفيش تخمين من open_contracts أو client_contracts). المصدر بيتسجل في contract_source.
+function planOfOffer(offerCode) {
+  if (!offerCode) return null;
+  try {
+    const r = D.db.prepare('SELECT plan_id, version FROM contract_plan_orders WHERE offer=? ORDER BY version DESC LIMIT 1').get(String(offerCode));
+    if (r && r.plan_id != null) return { plan_id: String(r.plan_id), version: r.version, via: 'contract_plan_orders' };
+  } catch (e) { }
+  return null;
+}
 function resolveFor(opCode, opts) {
   const o = opts || {};
-  let contract = o.contract || null, client = o.client || null;
+  let contract = o.contract || null, client = o.client || null, contractSource = o.contract ? 'explicit' : null;
   if (opCode && (!contract || !client)) {
-    try { const r = D.getRow('operations', opCode) || {}; contract = contract || r.contract_code || r.open_contract || null; client = client || r.client || null; } catch (e) { }
+    try {
+      const r = D.getRow('operations', opCode) || {};
+      client = client || r.client || null;
+      if (!client && r.offer) { try { const of = D.getRow('offers', r.offer) || {}; client = of.client || null; } catch (e) { } }   // operations مالوش عمود عميل — العميل من العرض
+      if (!contract) { const p = planOfOffer(r.offer); if (p) { contract = p.plan_id; contractSource = p.via + ':' + p.plan_id + '@v' + (p.version == null ? '-' : p.version); } }
+    } catch (e) { }
   }
   const out = resolve({ trip: opCode || null, contract, client });
+  out.__contract_source = { value: contractSource, source: contractSource ? 'contract_plan' : 'none' };
   for (const k of Object.keys(out)) if (out[k].source === 'settings' && out[k].value == null && !out[k].readonly) {
     throw err('RATE_KEY_MISSING', 'النسبة ' + k + ' مش موجودة — اتجربت: النقلة ' + (opCode || '—') + ' · العقد ' + (contract || '—') + ' · العميل ' + (client || '—') + ' · الإعدادات');
   }
