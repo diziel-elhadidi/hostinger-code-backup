@@ -316,3 +316,12 @@ cd - && for f in test/g4-*.test.js; do node "$f" | tail -1; done
   - **تقرير تسليم الشحنة:** متاح ولا لسه + الكود + رابط `/client/#/report/<code>`.
 - **قيود الفلوس محفوظة:** مفيش `ins_price`/`ins_cost`/`insurance_amount` ولا `supplier_price`/`s_rate`/`c_rate` ولا `driver_phone` في الرد (التست بيفشل لو ظهر أي واحد).
 - **تقرير التسليم للعميل:** `podreport.route` كان بيرفض أي حساب مش من التشغيل — بقى يسمح للعميل **بقراءة تقرير نقلته هو بس**، والملكية بتتحقق من `operations.offer → offers.client` (مش من باراميتر). عميل تاني ⇒ مرفوض. تستات `224-pod-report` ٤٥/٠ · `452-pod-gate` ٧/٠ · `settle-gate-pod-and-ownerlock` ALL PASS · `stages-sequence` ٥/٠.
+
+## 2654 CLIENT-TRIP-CARD-METRICS — كارت النقلة الجارية للعميل
+**الحكم: إصلاح — ١٥ ✓ / ٠ على الفرع · على الأصل `21fcb1c5`: مفيش `card` في رد النقلة خالص** (١ ✓ / ١٤ ✗). التست: `test/client-trip-card-2654.test.js`.
+
+- `clientTripCard()` في `portal.js` → `s.card` للعميل:
+  - **الوزن الإجمالي:** من تذكرة الميزان، وإلا الوزن المخطط، وإلا وزن الطلب — والمصدر مكتوب (`weigh_ticket` / `plan`).
+  - **المسافة:** `done_km · total_km · remaining_km · pct` من العدّاد (`track.odometerOf`) — **المقطوعة فعلًا**، والاسم في الرد بيقول كده. مسافة التسعير (`offers.distance_km` / `operations.distance_km`) ما اتغيّرتش في التست.
+  - **خطة المراحل:** كل مراحل العميل بـ`done` / `current`، ومرحلة حالية واحدة بس، والملغاة مالهاش مرحلة حالية.
+- **مفيش فلوس على الكارت:** التست بيفشل لو ظهر `price|ins_|insurance|commission|margin|driver_phone|supplier`.

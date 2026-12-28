@@ -680,6 +680,40 @@ function clientStageRead(c, o, perms) {
   } catch (e) { out.report = { available: false }; }
   return out;
 }
+// 2654: كارت النقلة الجارية — أرقام بتتكلم لوحدها، من غير أي تفاصيل فلوس.
+function clientTripCard(c, o) {
+  const out = {};
+  // ١) الوزن الإجمالي: من تذكرة الميزان، وإلا الوزن المخطط، وإلا وزن الطلب
+  let wt = null;
+  try { wt = D.db.prepare('SELECT load_weight, unload_weight, weight_diff, state FROM weigh_tickets WHERE operation=? ORDER BY id DESC LIMIT 1').get(o.code) || null; } catch (e) { wt = null; }
+  const of_ = (c && c.maps && c.maps.off.get(o.offer)) || {};
+  const planned = (o.tons != null ? +o.tons : (of_.load_gross_ton != null ? +of_.load_gross_ton : null));
+  const loadedKg = wt && wt.load_weight != null ? +wt.load_weight : null;
+  out.weight = {
+    total_kg: loadedKg != null ? loadedKg : (planned != null ? Math.round(planned * 1000) : null),
+    loaded_kg: loadedKg,
+    unloaded_kg: wt && wt.unload_weight != null ? +wt.unload_weight : null,
+    diff_kg: wt && wt.weight_diff != null ? +wt.weight_diff : null,
+    source: loadedKg != null ? 'weigh_ticket' : (planned != null ? 'plan' : null),
+  };
+  // ٢) المسافة: المقطوع من الإجمالي (العدّاد — مقطوعة فعلًا، مش مسافة التسعير)
+  let odo = null;
+  try { odo = require('./track').odometerOf(o.code); } catch (e) { odo = null; }
+  out.distance = {
+    done_km: odo && odo.done_km != null ? odo.done_km : null,
+    total_km: odo && odo.total_km != null ? odo.total_km : null,
+    remaining_km: odo && odo.remaining_km != null ? odo.remaining_km : null,
+    pct: odo && odo.pct != null ? odo.pct : null,
+    label: 'المسافة المقطوعة فعلاً (العدّاد)',
+  };
+  // ٣) خطة المراحل والمرحلة الحالية
+  const canc = String(o.status || '') === STG.OP_CANCELED;
+  const sno = canc ? null : stageNoOf(o);
+  const si = canc ? -1 : clientIdx(sno);
+  out.plan = CLIENT_STAGE_LIST.map((name, i) => ({ no: i + 1, name: name, done: !canc && si >= 0 && i < si, current: !canc && i === si }));
+  out.current_stage = canc ? { no: null, name: 'ملغاة' } : { no: sno != null ? sno : null, name: (si >= 0 ? CLIENT_STAGE_LIST[si] : null) };
+  return out;
+}
 function shipment(c, o, kind, perms) {
   const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
   const s = { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, project: of_.project || null, from_place: o.from_place || '', from_place_name: placeNameOf(o.from_place), to_place: o.to_place || '', to_place_name: placeNameOf(o.to_place), from_name: placeNameOf(o.from_place), to_name: placeNameOf(o.to_place), cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, status: st, stage: clientIdx(stageNoOf(o)), stage_no: stageNoOf(o), stage_name: CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || null, stage_i18n: require('./i18n').statePair(CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || ''), status_i18n: require('./i18n').statePair(st), from_place_i18n: placeI18n(o.from_place), to_place_i18n: placeI18n(o.to_place), cancelled: o.status === STG.OP_CANCELED, delivery_date: o.delivery_date || null, on_time: o.on_time || null };
@@ -721,6 +755,11 @@ function shipment(c, o, kind, perms) {
   const _cv = custodyView(kind, perms, o);   // CUSTODY-PAYER: الدافع والقيمة من مصدر واحد
   Object.assign(s, { has_custody: (require('./statuskeys').isYes(o.has_custody) || cuAmt > 0) ? 'نعم' : 'لا', custody_amount: _cv.amount, custody_payer: _cv.payer, custody_currency: kind === 'supplier' ? o.s_cur : o.c_cur, custody_hint: o.custody_hint ?? null, custody_confirms: Array.isArray(cc) ? cc : [], custody_state: (() => { try { return require('./custodyflow').summary(o.code); } catch (e) { return null; } })(), need_waybill: o.need_waybill || 'لا', waybill_status: o.waybill_status || (require('./statuskeys').isYes(o.need_waybill) ? 'مطلوبة' : 'غير مطلوبة'), load_weight: o.load_weight ?? null, unload_weight: o.unload_weight ?? null, weight_diff: o.weight_diff ?? null });
   if (kind === 'client') { try { s.stages_read = clientStageRead(c, o, perms); } catch (e) { } }   // 2687: شاشة المراحل للقراءة
+  // 2654 CLIENT-TRIP-CARD-METRICS (قرار محمد ٢٨ ديسمبر): كارت النقلة الجارية للعميل —
+  // الوزن الإجمالي · المسافة المقطوعة من الإجمالي · خطة المراحل والمرحلة الحالية.
+  // المسافة من العدّاد (مقطوعة فعلًا) مقابل المسافة المتفق عليها — **مش مسافة التسعير**.
+  if (kind === 'client') { try { s.card = clientTripCard(c, o); } catch (e) { } }
+
   if (kind === 'client' && o.client_ok) { const t = c.maps.trk.get(o.truck); Object.assign(s, { client_ok: o.client_ok, client_ok_note: o.client_ok_note || '', truck_type: t ? t.type || '' : '', trailer: o.trailer || '', can_decide: perms.approve_truck && require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok !== STG.CLIENT_APPROVED }); }
   return s;
 }
