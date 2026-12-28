@@ -1,0 +1,207 @@
+'use strict';
+// ============================================================================
+// test/money-settings-commission-bol.test.js
+//
+// قرار محمد 281954815 (٢٨ ديسمبر ٢٠٢٦):
+//   «نسيبها افتراضي رقم ونعدله من الإعدادات، وممكن نعدل أي نقلة وأي طلب براحتنا،
+//    وكمان مصاريف البوالص زيها من الإعدادات وعلى كل طلب.»
+//
+// البنود اللي التيست بيثبتها (أكواد الشيت):
+//   MONEY-RULE-94C58207-NO-ORDER · MONEY-RULES-1222 — أساس العمولة بقى إعداد (مش قاعدة مكتوبة في الكود)
+//   PAPER-BOL-FEE-SETTING — رسم البوليصة إعداد واحد افتراضي، والـ250 مابقاش ثابت في مكانين
+//   COMMISSION-PER-ORDER-OVERRIDE — نسبة العمولة وأساسها يتعدلوا لنقلة واحدة بسبب ومين وامتى
+//   BOL-FEE-PER-ORDER-OVERRIDE — رسم البوليصة يتعدل لطلب واحد بسبب ومين وامتى
+//
+//   node test/money-settings-commission-bol.test.js
+// ============================================================================
+const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
+const ROOT = path.join(__dirname, '..');
+const DIR = path.join(os.homedir(), '.dz-test-moneyset-' + process.pid);
+fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test';
+try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => { }, assertNotProdWrite: () => { }, drillActive: () => false, testAllowOn: () => false, isDrillDir: () => true, envOfPath: () => 'test', envOfCode: () => 'test', stampOf: () => 'test', check: () => ({ ok: true, problems: [] }), copyCheck: () => ({ ok: true }) } }; } catch (e) { }
+try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
+
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { pass++; console.log('✓ ' + l); } };
+const r2 = (x) => Math.round((+x + Number.EPSILON) * 100) / 100;
+
+const D = require(path.join(ROOT, 'db'));
+const PL = require(path.join(ROOT, 'pricelayer'));
+const TS = require(path.join(ROOT, 'tripsplit'));
+const BF = require(path.join(ROOT, 'bolfee'));
+const IN = require(path.join(ROOT, 'invoices'));
+const M = require(path.join(ROOT, 'meta'));
+
+// ---------------------------------------------------------------------------
+// ١) الإعداد بيتحفظ ويتقرا — النسبة والأساس من settings، والمالك هو اللي يكتبهم
+// ---------------------------------------------------------------------------
+D.setSetting('commission_pct', 0.15);
+D.setSetting('commission_base', 'supplier');
+ok(PL.settingsCommissionPct() === 0.15, '(١) نسبة العمولة المحفوظة بتتقرا من الإعدادات', PL.settingsCommissionPct());
+ok(PL.commissionBaseCfg() === 'supplier', '(١) أساس العمولة المحفوظ بيتقرا من الإعدادات', PL.commissionBaseCfg());
+ok(PL.ratesFor('single').comm_pct === 0.15, '(١) الحساب بياخد نسبة الإعداد مش النسبة المدفونة', PL.ratesFor('single').comm_pct);
+ok(PL.ratesFor('contract').comm_pct === 0, '(١) «عقد» افتراضه ٠٪ مابيتأثرش بالإعداد العام', PL.ratesFor('contract').comm_pct);
+
+// قيم مرفوضة أو مجهولة مابتغيّرش الحساب (والسيرفر بيرفضها بـ400 قبل الكتابة)
+D.setSetting('commission_base', 'anything-else');
+ok(PL.commissionBaseCfg() === 'supplier', '(١) أساس مجهول بيرجع للافتراضي «سعر المورد» (قرار ٢٨ ديسمبر) — مفيش تخمين', PL.commissionBaseCfg());
+D.setSetting('commission_pct', 0.9);
+ok(PL.settingsCommissionPct() === null, '(١) نسبة أكبر من ٥٠٪ بتترفض — مفيش رقم غريب بيدخل الحساب', PL.settingsCommissionPct());
+ok(M.DEFAULT_SETTINGS.commission_base === 'supplier', '(١) الافتراضي في meta = «سعر المورد» (قرار محمد ٢٨ ديسمبر عبر main)', M.DEFAULT_SETTINGS.commission_base);
+
+// ---------------------------------------------------------------------------
+// ٢) الأساس نفسه: التلات خيارات بأرقامها (١٠٠٬٠٠٠ عميل · ٨٠٬٠٠٠ مورد · ٢٠٪)
+// ---------------------------------------------------------------------------
+D.setSetting('commission_pct', 0.20);
+D.setSetting('commission_base', 'client');
+const sClient = PL.splitPrice(100000, 'single', 80000, 0);
+ok(r2(sClient.comm) === 20000, '(٢) أساس «سعر العميل»: ٢٠٪ × ١٠٠٬٠٠٠ = ٢٠٬٠٠٠', r2(sClient.comm));
+ok(sClient.comm_base_kind === 'client' && r2(sClient.comm_base) === 100000, '(٢) الأساس المسجّل ١٠٠٬٠٠٠ ونوعه client', { kind: sClient.comm_base_kind, base: r2(sClient.comm_base) });
+
+const sSupplier = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBase: 'supplier' });
+ok(r2(sSupplier.comm) === 16000, '(٢) أساس «سعر المورد»: ٢٠٪ × ٨٠٬٠٠٠ = ١٦٬٠٠٠', r2(sSupplier.comm));
+ok(sSupplier.comm_base_kind === 'supplier' && r2(sSupplier.comm_base) === 80000, '(٢) الأساس المسجّل ٨٠٬٠٠٠ ونوعه supplier', { kind: sSupplier.comm_base_kind, base: r2(sSupplier.comm_base) });
+
+const sIns = PL.splitPrice(100000, 'single', 80000, 5000, null, { commissionBase: 'client_minus_insurance' });
+ok(r2(sIns.comm) === 19000, '(٢) أساس «سعر العميل − التأمين»: ٢٠٪ × ٩٥٬٠٠٠ = ١٩٬٠٠٠', r2(sIns.comm));
+
+const sNoCost = PL.splitPrice(100000, 'single', null, 0, null, { commissionBase: 'supplier' });
+ok(r2(sNoCost.comm) === 20000 && sNoCost.comm_base_fallback === 'client', '(٢) «سعر المورد» من غير سعر مورد بيرجع لأساس العميل ومعلّم الرجوع', { comm: r2(sNoCost.comm), fallback: sNoCost.comm_base_fallback });
+
+D.setSetting('commission_base', 'client');
+
+// ---------------------------------------------------------------------------
+// ٣) تعديل على نقلة واحدة: بيتسجل بمين وامتى، ومايأثرش على نقلة تانية
+// ---------------------------------------------------------------------------
+const mkOp = (code) => { try { D.db.prepare('INSERT INTO operations(code,status) VALUES(?,?)').run(code, 'جاري التنفيذ'); } catch (e) { console.log('  (إدخال النقلة ' + code + ': ' + e.message + ')'); } };
+mkOp('OPSET-A'); mkOp('OPSET-B');
+
+const rA = TS.setOverride('OPSET-A', { diesel_margin_pct: 10, commission_base: 'supplier', reason: 'اتفاق خاص مع العميل' }, { username: 'owner' });
+ok(rA.ok === true && rA.commission_base === 'supplier', '(٣) تعديل النقلة A اتحفظ بأساس «سعر المورد»', { pct: rA.pct && rA.pct.diesel_margin_pct, basis: rA.commission_base });
+
+const resA = TS.resolve('OPSET-A'), resB = TS.resolve('OPSET-B');
+ok(Math.abs(resA.pct.diesel_margin_pct - 0.10) < 1e-9, '(٣) النقلة A بقت ١٠٪', resA.pct.diesel_margin_pct);
+ok(resA.basis === 'supplier' && resA.basis_source === 'trip', '(٣) أساس النقلة A «سعر المورد» ومصدره النقلة', { basis: resA.basis, src: resA.basis_source });
+ok(Math.abs(resB.pct.diesel_margin_pct - 0.20) < 1e-9, '(٣) النقلة B لسه ٢٠٪ — التعديل مامسّهاش', resB.pct.diesel_margin_pct);
+ok(resB.basis === 'client' && resB.basis_source === 'settings', '(٣) أساس النقلة B من الإعدادات', { basis: resB.basis, src: resB.basis_source });
+ok(resA.override && resA.override.set_by === 'owner' && !!resA.override.set_at, '(٣) التعديل متسجل باسم اللي عدّله ووقته', resA.override);
+
+let audA = null; try { audA = D.db.prepare("SELECT user, action, code, detail FROM audit WHERE action='op_split_set' AND code='OPSET-A' ORDER BY id DESC LIMIT 1").get(); } catch (e) { audA = null; }
+ok(!!audA && audA.user === 'owner', '(٣) التعديل في سجل التدقيق باسم owner', audA && { user: audA.user, action: audA.action });
+
+// ---------------------------------------------------------------------------
+// ٤) الحساب المالي بيستخدم المعدّل — النقلة A والنقلة B بأرقام مختلفة
+// ---------------------------------------------------------------------------
+const cA = TS.calc(100000, TS.resolve('OPSET-A').pct, 0, TS.resolve('OPSET-A').basis);
+const cB = TS.calc(100000, TS.resolve('OPSET-B').pct, 0, TS.resolve('OPSET-B').basis);
+ok(r2(cA.diesel_margin) === 10000, '(٤) النقلة A: عمولة ١٠٪ = ١٠٬٠٠٠ (سعر المورد مش مسجّل على شاشة التقسيم فالأساس رجع للعميل)', r2(cA.diesel_margin));
+ok(r2(cB.diesel_margin) === 20000, '(٤) النقلة B: عمولة ٢٠٪ = ٢٠٬٠٠٠', r2(cB.diesel_margin));
+ok(r2(cA.truck_take) === 90000 && r2(cB.truck_take) === 80000, '(٤) نصيب العربية اتغير مع المعدّل: ٩٠٬٠٠٠ مقابل ٨٠٬٠٠٠', { a: r2(cA.truck_take), b: r2(cB.truck_take) });
+
+// ---------------------------------------------------------------------------
+// ٥) رسم البوليصة: افتراضي من الإعدادات + تعديل على طلب واحد + بند الفاتورة
+// ---------------------------------------------------------------------------
+ok(BF.defaultFee() === 250, '(٥) الافتراضي ٢٥٠ من meta (مصدر واحد) لما مفيش إعداد متسجل', BF.defaultFee());
+D.setSetting('paper_bol_fee', 400);
+ok(BF.defaultFee() === 400, '(٥) القيمة الافتراضية بتتغير من الإعدادات', BF.defaultFee());
+ok(BF.feeFor('OPSET-B').fee === 400 && BF.feeFor('OPSET-B').source === 'settings', '(٥) نقلة من غير تعديل بتاخد قيمة الإعدادات', BF.feeFor('OPSET-B'));
+
+BF.setOverride('OPSET-A', 700, 'العميل طلب بوليصة ورقية إضافية', { username: 'owner' });
+const fA = BF.feeFor('OPSET-A'), fB = BF.feeFor('OPSET-B');
+ok(fA.fee === 700 && fA.source === 'trip', '(٥) تعديل رسم البوليصة على النقلة A = ٧٠٠', { fee: fA.fee, src: fA.source });
+ok(!!fA.override && fA.override.set_by === 'owner' && !!fA.override.set_at, '(٥) التعديل متسجل بمين عدّله وامتى', fA.override);
+ok(fB.fee === 400, '(٥) النقلة B لسه على ٤٠٠ — التعديل مامسّهاش', fB.fee);
+let audB = null; try { audB = D.db.prepare("SELECT user, action FROM audit WHERE action='op_bol_fee_set' AND code='OPSET-A' ORDER BY id DESC LIMIT 1").get(); } catch (e) { audB = null; }
+ok(!!audB && audB.user === 'owner', '(٥) تعديل البوليصة في سجل التدقيق', audB);
+
+const invBase = { c_cur: 'جنيه', c_rate: 10000, client_price: 10000, qty_plan: 1, c_calc: 'بالنقلة', supplier_price: 8000, need_waybill: 'نعم', paper_waybill_status: 'مطلوبة' };
+const invA = IN.linesFor(Object.assign({}, invBase, { code: 'OPSET-A' }));
+const invB = IN.linesFor(Object.assign({}, invBase, { code: 'OPSET-B' }));
+const lineA = (invA.lines || []).find((l) => l.description === 'رسم بوليصة ورقية');
+const lineB = (invB.lines || []).find((l) => l.description === 'رسم بوليصة ورقية');
+ok(!!lineA && lineA.line_total === 700, '(٥) بند الفاتورة للنقلة A = ٧٠٠ (المعدّل)', lineA && lineA.line_total);
+ok(!!lineB && lineB.line_total === 400, '(٥) بند الفاتورة للنقلة B = ٤٠٠ (الافتراضي)', lineB && lineB.line_total);
+ok(r2(invA.subtotal - invB.subtotal) === 300, '(٥) إجمالي الفاتورة اتغير بالفرق بالظبط (٣٠٠)', r2(invA.subtotal - invB.subtotal));
+ok(/require\('\.\/bolfee'\)/.test(fs.readFileSync(path.join(ROOT, 'invoices.js'), 'utf8')), '(٥) الفاتورة بتقرا الرسم من bolfee — مصدر واحد');
+ok(/N\(_iv\.subtotal\)/.test(fs.readFileSync(path.join(ROOT, 'journal.js'), 'utf8')), '(٥) الدفتر بياخد إجمالي الفاتورة — يعني الرسم المعدّل بيدخل القيد من الفاتورة');
+
+// التعديل بيتشال والرسم بيرجع للافتراضي
+BF.clearOverride('OPSET-A', { username: 'owner' });
+ok(BF.feeFor('OPSET-A').fee === 400 && BF.feeFor('OPSET-A').source === 'settings', '(٥) شيل التعديل بيرجّع قيمة الإعدادات', BF.feeFor('OPSET-A'));
+
+// ---------------------------------------------------------------------------
+// ٦) القيمة الثابتة القديمة (٢٥٠) مابقتش ثابتة: مفيش رقم في invoices ولا في bolfee
+// ---------------------------------------------------------------------------
+const invSrc = fs.readFileSync(path.join(ROOT, 'invoices.js'), 'utf8');
+const bolSrc = fs.readFileSync(path.join(ROOT, 'bolfee.js'), 'utf8');
+ok(!/paper_bol_fee/.test(invSrc), '(٦) invoices.js مابقاش فيه قراءة مباشرة لـpaper_bol_fee', (invSrc.match(/paper_bol_fee/g) || []).length);
+ok(!/250/.test(bolSrc), '(٦) bolfee.js فيه صفر رقم ٢٥٠ مكتوب', (bolSrc.match(/250/g) || []).length);
+ok(Number(M.DEFAULT_SETTINGS.paper_bol_fee) === 250, '(٦) الـ٢٥٠ موجود في مكان واحد بس: meta.DEFAULT_SETTINGS', M.DEFAULT_SETTINGS.paper_bol_fee);
+D.setSetting('paper_bol_fee', 0);
+const invZero = IN.linesFor(Object.assign({}, invBase, { code: 'OPSET-B' }));
+ok(!(invZero.lines || []).some((l) => l.description === 'رسم بوليصة ورقية'), '(٦) قيمة صفر = مفيش بند بوليصة في الفاتورة');
+
+// ---------------------------------------------------------------------------
+// ٦ب) معادلة بناء سعر العميل (قرار محمد ٢٨ ديسمبر عبر main):
+//   سعر العميل = سعر المورد + مصاريف الطريق + العطلات + مصاريف التحميل + عمولة ديزل
+//                + التأمين + المصاريف الإدارية + الضرائب
+//   والعمولة محسوبة على **سعر المورد**، والبوليصة/إيزي كاش مارّة بلا عمولة.
+// المرجع: ٣٠ طن × عميل ٢٠٠٠ = ٦٠٬٠٠٠ · مورد ١٦٠٠ = ٤٨٬٠٠٠ · بياتات ١٬٠٠٠ · طريق ٥٠٠ ·
+//          عمولة ٢٠٪ على المورد = ٩٬٦٠٠ · تأمين ١٬٥٠٠ · إداري ٣٪ على نولون العميل = ١٬٨٠٠ · ضريبة ١٤٪.
+// ---------------------------------------------------------------------------
+D.setSetting('commission_base', 'supplier');
+D.setSetting('commission_pct', 0.20);
+const EQOP = 'EQ-1';
+try { D.db.prepare('INSERT OR REPLACE INTO operations(code,status,start_date,c_rate,s_rate,tons,c_cur,s_cur,calc,qty_plan,c_overnight,c_road,commission_pct,ins_price,c_vat,c_class,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0)').run(EQOP, 'تم التسليم', '2026-12-28', 2000, 1600, 30, 'جنيه', 'جنيه', 'بالطن', 30, 1000, 500, 0.20, 1500, 'نعم', 'مقاول'); } catch (e) { console.log('  (إدخال نقلة المعادلة: ' + e.message + ')'); }
+const C = require(path.join(ROOT, 'compute')).computeAll(); const eo = C.maps.ops.get(EQOP);
+ok(!!eo, '(٦ب) النقلة المرجعية اتحسبت');
+if (eo) {
+  const sup = r2(eo.supplier_price), road = r2(eo.c_road), over = r2(eo.c_overnight), det = r2(eo.c_det);
+  const comm = r2(eo.commission_amt), ins = r2(eo.ins_price), cprice = r2(eo.client_price), vat = r2(eo.c_vat_amt);
+  const L0 = IN.linesFor(eo);
+  const adminLine = (L0.lines || []).find((l) => /رسوم إدارية/.test(String(l.description)));
+  const admin = adminLine ? r2(adminLine.line_total) : 0;   // الإداري من سطر الفاتورة نفسه (بعد الربط بيجي من الدالة)
+  ok(sup === 48000, '(٦ب) سعر المورد = ٤٨٬٠٠٠', sup);
+  ok(r2(eo.commission_base_amt) === 48000 && String(eo.commission_base_kind) === 'supplier', '(٦ب) وعاء العمولة = سعر المورد ٤٨٬٠٠٠', { base: eo.commission_base_amt, kind: eo.commission_base_kind });
+  ok(comm === 9600, '(٦ب) عمولة ديزل = ٢٠٪ × ٤٨٬٠٠٠ = ٩٬٦٠٠ (مش ١٢٬٠٠٠ على نولون العميل)', comm);
+  ok(road === 500 && over === 1000 && det === 0, '(٦ب) مصاريف الطريق ٥٠٠ · البياتات ١٬٠٠٠ · العطلات ٠', { road, over, det });
+  ok(ins === 1500, '(٦ب) التأمين ١٬٥٠٠ داخل بناء السعر', ins);
+  ok(admin === 1773, '(٦ب) المصاريف الإدارية ٣٪ على سعر العميل ٥٩٬١٠٠ = ١٬٧٧٣', admin);
+  ok(vat === 8484, '(٦ب) الضريبة ١٤٪ على (سعر العميل ٥٩٬١٠٠ + تأمين ١٬٥٠٠) = ٨٬٤٨٤', vat);
+  const L = L0;
+  ok(r2(L.subtotal) === r2(cprice + admin), '(٦ب) الفاتورة قبل الضريبة = سعر العميل + الإداري', { subtotal: L.subtotal, calc: r2(cprice + admin) });
+  ok(r2(admin) === 1773, '(٦ب) الإداري ٣٪ على سعر العميل الجديد (٥٩٬١٠٠) = ١٬٧٧٣', admin);
+  // «فرق النولون» = نولون العميل − سعر المورد: المكوّن الوحيد اللي لسه مش سطر باسمه في بناء السعر
+  // بعد الربط: سعر العميل = مورد + بياتات + طريق + عطلات + عمولة (فرق النولون خرج من الحساب — قرار 282180975)
+  const sum = r2(sup + over + road + det + comm);
+  ok(sum === cprice, '(٦ب) المعادلة بتقفل: مورد + إضافات + طريق + عطلات + عمولة = سعر العميل', { sum, cprice });
+  // الفرق الحقيقي دلوقتي: التأمين مش سطر على الفاتورة (قرار ٢١ ديسمبر: «القسط مدفون في الريت»)،
+  // فهو بيدخل وعاء الضريبة بس ومش بيتحصّل كسطر مستقل. يعني من الثمانية، التأمين لسه مش مكوّن صريح في الإجمالي.
+  const paid = r2(L.subtotal + vat);
+  const eightWithIns = r2(sup + over + road + det + comm + ins + admin + vat);
+  ok(paid === r2(eightWithIns - ins), '(٦ب) الإجمالي المدفوع = الثمانية **ناقص التأمين** — التأمين مش سطر على الفاتورة (قسط مدفون في الريت) — فرق ١٬٥٠٠', { paid, eightWithIns });
+  // مصاريف التحميل: مفيش خانة ليها على النقلة لحد الآن — لازم تتسجل كصفر صريح مش تتخفي
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282143390): الأربع خانات اتضافت على النقلة، وكل واحدة ليها «على مين»
+  let bearCols = []; try { bearCols = D.db.prepare('PRAGMA table_info(operations)').all().map((c) => String(c.name)).filter((n) => ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention', 'component_bearers'].includes(n)); } catch (e) { bearCols = []; }
+  ok(bearCols.length === 5, '(٦ب) الأربع خانات + المتحمّل موجودين على النقلة', bearCols);
+}
+
+// ---------------------------------------------------------------------------
+// ٧) الصلاحية: الإعدادين للمالك فقط — الحارس في هاندلر PUT /api/settings
+// ---------------------------------------------------------------------------
+const srvSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+const own = (srvSrc.match(/const OWNER_ONLY = \[([^\]]*)\];/) || [])[1] || '';
+ok(/'commission_pct'/.test(own) && /'commission_base'/.test(own), '(٧) النسبة والأساس في قائمة المالك فقط', own.slice(0, 120));
+const moneyLine = (srvSrc.match(/const _money = \[([^\]]*)\]\.filter/) || [])[1] || '';
+ok(/'commission_pct'/.test(moneyLine) && /'commission_base'/.test(moneyLine), '(٧) الاتنين في فحص المال المسبق (قبل أي كتابة)', moneyLine.slice(0, 120));
+const pctBlock = srvSrc.slice(srvSrc.indexOf("if ('commission_pct' in b)"), srvSrc.indexOf("if ('commission_pct' in b)") + 400);
+const baseBlock = srvSrc.slice(srvSrc.indexOf("if ('commission_base' in b)"), srvSrc.indexOf("if ('commission_base' in b)") + 400);
+ok(/isOwner\(u\)/.test(pctBlock) && /forbid\(/.test(pctBlock), '(٧) تغيير النسبة محروس بـisOwner + forbid', pctBlock.slice(0, 80));
+ok(/isOwner\(u\)/.test(baseBlock) && /forbid\(/.test(baseBlock), '(٧) تغيير الأساس محروس بـisOwner + forbid', baseBlock.slice(0, 80));
+
+console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
+fs.rmSync(DIR, { recursive: true, force: true });
+process.exit(fail ? 1 : 0);

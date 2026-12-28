@@ -62,6 +62,31 @@ function settingsAdminPct() {
   } catch (e) { /* الافتراضي */ }
   return DEFAULT_ADMIN_ON_TOP_PCT;
 }
+// COMMISSION-SETTINGS (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦):
+//   «نسيبها افتراضي رقم ونعدله من الإعدادات» — العمولة بقت إعدادين في شاشة الإعدادات المالية (المالك فقط):
+//   settings.commission_pct (النسبة الافتراضية) و settings.commission_base (الأساس).
+//   الأساس: 'supplier' (سعر المورد — قرار محمد ٢٨ ديسمبر عبر main: العمولة سطر جوه بناء سعر العميل ومحسوبة على سعر المورد)
+//   · 'client' (سعر العميل — السلوك القديم) · 'client_minus_insurance' (سعر العميل − التأمين).
+//   الافتراضي بقى 'supplier' بأمر محمد، ولسه بيتغيّر من شاشة الإعدادات أو على نقلة واحدة.
+const COMMISSION_BASES = ['client', 'client_minus_insurance', 'supplier'];
+function commissionBaseCfg() {
+  try {
+    const v = String((D.getSettings() || {}).commission_base || '').trim();
+    if (COMMISSION_BASES.includes(v)) return v;
+  } catch (e) { /* الافتراضي */ }
+  return 'supplier';   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): الافتراضي سعر المورد
+}
+// نسبة العمولة الافتراضية من إعداد المالك — null = مش متسجلة (نرجع لسلسلة الحالة/الافتراضي زي ما كانت)
+function settingsCommissionPct() {
+  try {
+    const raw = (D.getSettings() || {}).commission_pct;
+    if (raw == null || raw === '') return null;
+    const n = +raw;
+    if (Number.isFinite(n) && n >= 0 && n < 0.5) return n;
+  } catch (e) { /* الافتراضي */ }
+  return null;
+}
+
 function ratesFor(caseKey) {
   const l = layerCfg(), cs = casesCfg();
   const key = DEFAULT_CASES[caseKey] ? caseKey : (cs[defaultCaseKey()] ? defaultCaseKey() : 'single');
@@ -73,7 +98,10 @@ function ratesFor(caseKey) {
   // (settings.admin_fee_pct) + تجاوز لكل نقلة (op_split). sales_layer.cases[..].admin_pct و sales_layer.admin_pct
   // مابيدخلوش في الحساب خالص — كانوا بيسبقوا الإعداد، فالإعداد اللي المالك بيغيّره كان بلا أثر.
   const admin_v = base.admin_pct;
-  const comm_v = pct(c.comm_pct, base.comm_pct);
+  // COMMISSION-SETTINGS: إعداد المالك (settings.commission_pct) فوق نسبة الحالة — لكن الحالات اللي افتراضها
+  // مش النسبة العامة (زي «عقد» = ٠٪) مابتتأثرش بالإعداد العام. لو الإعداد مش متسجل، السلوك القديم بالحرف.
+  const _sComm = settingsCommissionPct();
+  const comm_v = (_sComm != null && _def.comm_pct === DEFAULT_COMM_PCT) ? _sComm : pct(c.comm_pct, base.comm_pct);
   const agent_v = pct(c.agent_pct, base.agent_pct);
   const from = l.agent_from === 'price' ? 'price' : 'dizel_share';   // ٢٥ ديسمبر ٢٠٢٦: الافتراضي بقى من نصيب ديزل (قرار محمد)
   return {
@@ -483,7 +511,14 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // من غير سعر مورد (cost) بنرجع للقاعدة القديمة: السعر − التأمين − الرسوم المارّة.
   const _o = opts || {};
   const passThrough = +_o.passThrough > 0 ? +(+_o.passThrough).toFixed(2) : 0;
-  const commBase = +cost > 0 ? +(+cost).toFixed(2) : +(base - passThrough).toFixed(2);
+  // COMMISSION-SETTINGS: أساس العمولة إعداد (settings.commission_base) أو تجاوز على النقلة (_o.commissionBase).
+  //   supplier: سعر المورد. من غير سعر مورد بنرجع لأساس العميل ومعلّمين الرجوع في comm_base_fallback.
+  //   client_minus_insurance: سعر العميل − قسط التأمين. client: سعر العميل (السلوك الحالي).
+  const _baseKind = (typeof _o.commissionBase === 'string' && COMMISSION_BASES.includes(_o.commissionBase)) ? _o.commissionBase : commissionBaseCfg();
+  let commBase, commBaseFallback = null;
+  if (_baseKind === 'supplier') { if (+cost > 0) commBase = +(+cost).toFixed(2); else { commBase = +(base - passThrough).toFixed(2); commBaseFallback = 'client'; } }
+  else if (_baseKind === 'client_minus_insurance') commBase = +Math.max(0, base - ins).toFixed(2);
+  else commBase = +base.toFixed(2);
   // الإداري ٣٪ على السعر + بند الخدمة (قرار محمد ٩:٥٠م): ٣٪ × (P + التأمين/الخدمة).
   const admin = +(((P + ins) * r.admin_pct)).toFixed(2), agent = +(base * r.agent_pct).toFixed(2);
   // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): الإداري بيتضاف **فوق** سعر العميل في الفاتورة — مش بيتخصم منه.
@@ -493,7 +528,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
   // (النسب والجداول ماتغيّرتش — ده إعادة توزيع الباقي بس.)
   // ٢٢ ديسمبر ٢٠٢٦ (أمر main): رجوع تغيير القسمة — العمولة رجعت على سعر العميل (base) زي برود.
   // الرسوم المارّة (passThrough) سايبينها: قرار تاني مش قسمة.
-  const commPct = +(base * r.comm_pct).toFixed(2);
+  const commPct = +(commBase * r.comm_pct).toFixed(2);
   const comm = commPct;
   const commInPrice = true, agentInPrice = r.agent_from === 'price';   // stacking اتشال: العمولة دايمًا جوه السعر
   let cost_budget, dizel_take;
@@ -528,7 +563,7 @@ function splitPrice(price, caseKey, cost, insurance, ratesOverride, opts) {
       message: 'تأمين المالك ' + owner_insurance + ' أكبر من نصيب العربية ' + cost_budget + ' — راجع النسبة أو الأساس قبل أي حساب' };
   }
   return { ok: true, case: r.key, label: r.label, price: P, insurance: ins, base, invoice, agent_from: r.agent_from,
-    admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, pass_through: passThrough, admin_on_top: true,
+    admin_pct: r.admin_pct, comm_pct: r.comm_pct, agent_pct: r.agent_pct, comm_base: commBase, comm_base_kind: _baseKind, comm_base_fallback: commBaseFallback, pass_through: passThrough, admin_on_top: true,
     admin, comm, agent, dizel_take, cost_budget,
     insurance_pct: oi.pct, insurance_base: oi.base, owner_insurance, owner_net };
 }
@@ -601,4 +636,4 @@ function supplierCost(q) {
   return null;
 }
 
-module.exports = { normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };
+module.exports = { COMMISSION_BASES, commissionBaseCfg, settingsCommissionPct, normalizePrice, unitBasis, DEFAULT_UNIT_BASIS, FUEL_REF, FINAL_LISTS, UNIT_BASIS, INTL_LISTS, DEFAULT_ADMIN_PCT, DEFAULT_AGENT_PCT, DEFAULT_INSURANCE_PCT, DEFAULT_INSURANCE_BASE, ownerInsuranceCfg, DEFAULT_CASES, CASE_KEYS, ratesFor, splitPrice, adminPct, agentCommission, netSplit, minPriceForCost, assertNetAllowed, supplierCost, clientTypeOf, INTL_MARGIN_USD, INTL_MARGIN_CAP_SAR, INTL_DRY_DISCOUNT, layer, fuelFactor, rnd, norm, usdPer, resolve, applyFinal, applyCost, applyIntl, quotePrice, assertPriceAllowed, premiumOf, insuranceGuard, settingsAdminPct };

@@ -24,20 +24,26 @@ const PL = require(path.join(ROOT, 'pricelayer'));
 const r = PL.ratesFor('single');
 const CLIENT = 100000, SUPPLIER = 80000, FEE = 250;
 
-const oldWay = PL.splitPrice(CLIENT, 'single', null, 0);
+const oldWay = PL.splitPrice(CLIENT, 'single', null, 0, null, { commissionBase: 'client' });
 ok(oldWay.comm === +(CLIENT * r.comm_pct).toFixed(2), '(أ) من غير سعر مورد: العمولة = السعر × النسبة', oldWay.comm);
 ok(oldWay.comm === 20000, '(أ) ٢٠٪ من ١٠٠٬٠٠٠ = ٢٠٬٠٠٠', oldWay.comm);
 
-const newWay = PL.splitPrice(CLIENT, 'single', SUPPLIER, 0, null, { passThrough: FEE });
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): الافتراضي بقى أساس «سعر المورد». الفحوص القديمة تحت بتقيس
+// قاعدة «سعر العميل» صراحةً، والفحص الجديد بيقيس أساس سعر المورد.
+const newWay = PL.splitPrice(CLIENT, 'single', SUPPLIER, 0, null, { passThrough: FEE, commissionBase: 'client' });
 ok(newWay.comm === +(CLIENT * r.comm_pct).toFixed(2), '(ب) مع سعر مورد: العمولة لسه = السعر × النسبة (نموذج برود)', newWay.comm);
 ok(newWay.comm === oldWay.comm, '(ب) سعر المورد مابيغيّرش العمولة — رجوع 94c5820', { old: oldWay.comm, new: newWay.comm });
 ok(newWay.comm !== +(SUPPLIER * r.comm_pct).toFixed(2), '(ب) العمولة مش ٤٬٠٠٠ (٥٪ من المورد) — القسمة القديمة اتلغت', newWay.comm);
-ok(newWay.comm_base === SUPPLIER, '(ب) comm_base متسجل للعرض بس (مش قاعدة الحساب)', newWay.comm_base);
+// ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 281954815): الأساس بقى إعداد، فـcomm_base بقى يعبّر عن الوعاء اللي العمولة
+// اتحسبت عليه فعلاً — الافتراضي سعر العميل (صفر تغيير في العمولة نفسها). سعر المورد بيتسجل لما الأساس يبقى «سعر المورد».
+ok(newWay.comm_base === CLIENT, '(ب) comm_base = الوعاء اللي العمولة اتحسبت عليه فعلاً (سعر العميل)', newWay.comm_base);
+const supBasis = PL.splitPrice(CLIENT, 'single', SUPPLIER, 0, null, { commissionBase: 'supplier' });
+ok(supBasis.comm_base === SUPPLIER && supBasis.comm === +(SUPPLIER * r.comm_pct).toFixed(2), '(ب) أساس «سعر المورد»: comm_base = ٨٠٬٠٠٠ والعمولة ٢٠٪ منه', { base: supBasis.comm_base, comm: supBasis.comm });
 
 ok(newWay.pass_through === FEE, '(ج) الرسم المار متسجل', newWay.pass_through);
 ok(newWay.admin === +(CLIENT * r.admin_pct).toFixed(2), '(ج) الإداري على السعر الكامل', newWay.admin);
 ok(newWay.agent === +(CLIENT * r.agent_pct).toFixed(2), '(ج) الوكيل على السعر الكامل', newWay.agent);
-const noCost = PL.splitPrice(CLIENT, 'single', null, 0, null, { passThrough: FEE });
+const noCost = PL.splitPrice(CLIENT, 'single', null, 0, null, { passThrough: FEE, commissionBase: 'client' });
 ok(noCost.comm === +(CLIENT * r.comm_pct).toFixed(2), '(ج) من غير سعر مورد: الرسم المار مابيغيّرش العمولة', noCost.comm);
 ok(+(FEE * r.comm_pct).toFixed(2) === 50, '(ج) الرسم 250 لو كان داخل القاعدة كان هيزوّد عمولة 50', +(FEE * r.comm_pct).toFixed(2));
 

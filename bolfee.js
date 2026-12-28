@@ -1,0 +1,84 @@
+'use strict';
+// ============================================================================
+// bolfee.js — رسم البوليصة الورقية (paper BOL fee): إعداد واحد افتراضي + تعديل على النقلة/الطلب
+//
+// قرار محمد 281954815 (٢٨ ديسمبر ٢٠٢٦): «مصاريف البوالص زيها من الإعدادات وعلى كل طلب».
+//   • القيمة الافتراضية إعداد واحد في شاشة الإعدادات المالية (settings.paper_bol_fee، المالك فقط).
+//   • لكل نقلة/طلب قيمة معدّلة اختيارية، ومعاها سبب ومين عدّلها وامتى — وبتتسجل في سجل التدقيق.
+//   • الرسم بند مارّ على العميل في الفاتورة، ومن غير عمولة عليه (pricelayer.splitPrice → passThrough).
+//
+// مفيش رقم مكتوب هنا: الافتراضي من meta.DEFAULT_SETTINGS.paper_bol_fee، والمتسجل من الإعدادات.
+// ============================================================================
+const D = require('./db');
+
+let ready = false;
+function ensure() {
+  if (ready) return;
+  D.db.exec(`CREATE TABLE IF NOT EXISTS op_bol_fee(
+    id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT UNIQUE NOT NULL,
+    fee REAL, reason TEXT, set_by TEXT, set_at TEXT)`);
+  ready = true;
+}
+
+// الافتراضي: الإعداد المتسجل، وإلا افتراضي النظام من meta — مصدر واحد للرقم
+function defaultFee() {
+  let v = null;
+  try { const s = (D.getSettings() || {}).paper_bol_fee; if (s != null && s !== '') v = Number(s); } catch (e) { v = null; }
+  if (Number.isFinite(v) && v >= 0) return v;
+  try { const def = Number((require('./meta').DEFAULT_SETTINGS || {}).paper_bol_fee); if (Number.isFinite(def) && def >= 0) return def; } catch (e) { /* تحت */ }
+  return 0;
+}
+
+function overrideOf(operation) {
+  ensure();
+  try { return D.db.prepare('SELECT * FROM op_bol_fee WHERE operation=?').get(String(operation || '')) || null; } catch (e) { return null; }
+}
+
+// القيمة الفعلية للنقلة: التعديل لو موجود، وإلا الإعداد. ومعاها مصدرها ومين عدّلها وامتى.
+function feeFor(operation) {
+  const base = defaultFee();
+  const ov = overrideOf(operation);
+  const out = { operation: String(operation || '') || null, fee: base, source: 'settings', override: null };
+  if (ov && ov.fee != null && Number.isFinite(+ov.fee) && +ov.fee >= 0) {
+    out.fee = +ov.fee; out.source = 'trip';
+    out.override = { reason: ov.reason || null, set_by: ov.set_by || null, set_at: ov.set_at || null };
+  }
+  return out;
+}
+
+function setOverride(operation, fee, reason, u) {
+  ensure();
+  const bad = (m) => Object.assign(new Error(m), { status: 400 });
+  const op = String(operation || '').trim();
+  if (!op) throw bad('رقم النقلة مطلوب');
+  let exists = null;
+  try { exists = D.db.prepare('SELECT code FROM operations WHERE code=?' + D.noTest('operations')).get(op); } catch (e) { exists = null; }
+  if (!exists) throw Object.assign(new Error('النقلة غير موجودة'), { status: 404 });
+  const n = Number(String(fee == null ? '' : fee).replace(/[,\s]/g, '').trim());
+  if (!Number.isFinite(n) || n < 0) throw bad('رسم البوليصة لازم يكون رقم صفر أو أكتر');
+  if (n > 100000) throw bad('رسم البوليصة أكبر من الحد المعقول (١٠٠٬٠٠٠) — راجع الرقم');
+  const why = String(reason || '').trim().slice(0, 300);
+  if (why.length < 5) throw bad('سبب التعديل مطلوب (٥ حروف على الأقل)');
+  const by = (u && (u.username || u.name)) || 'system';
+  const at = D.now();
+  const before = feeFor(op);
+  D.db.prepare(`INSERT INTO op_bol_fee(operation,fee,reason,set_by,set_at) VALUES(?,?,?,?,?)
+    ON CONFLICT(operation) DO UPDATE SET fee=excluded.fee, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at`)
+    .run(op, n, why, by, at);
+  try { D.audit(by, 'op_bol_fee_set', 'operations', op, { before: { fee: before.fee, source: before.source }, after: { fee: n }, reason: why }); } catch (e) { console.error('bolfee audit:', e && e.message); }
+  try { D.bump(); } catch (e) { /* لا */ }
+  return { ok: true, operation: op, fee: n, reason: why, set_by: by, set_at: at };
+}
+
+function clearOverride(operation, u) {
+  ensure();
+  const op = String(operation || '').trim();
+  const ex = overrideOf(op);
+  if (!ex) return { ok: true, operation: op, cleared: false };
+  D.db.prepare('DELETE FROM op_bol_fee WHERE operation=?').run(op);
+  try { D.audit((u && u.username) || 'system', 'op_bol_fee_clear', 'operations', op, { was: { fee: ex.fee }, reason: ex.reason }); } catch (e) { console.error('bolfee audit:', e && e.message); }
+  try { D.bump(); } catch (e) { /* لا */ }
+  return { ok: true, operation: op, cleared: true };
+}
+
+module.exports = { ensure, defaultFee, feeFor, overrideOf, setOverride, clearOverride };

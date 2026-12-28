@@ -41,6 +41,9 @@ function ensure() {
     id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT UNIQUE NOT NULL,
     admin_fee_pct REAL, diesel_margin_pct REAL, agent_commission_pct REAL,
     reason TEXT, set_by TEXT, set_at TEXT)`);
+  // COMMISSION-PER-ORDER-OVERRIDE (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦): أساس العمولة يتعدل على النقلة كمان،
+  // فوق أساس الإعدادات. العمود بيتضاف للجداول اللي اتعملت قبل كده (ALTER آمن ومش بيمسح أي صف).
+  try { const cols = new Set(D.db.prepare('PRAGMA table_info(op_split)').all().map((c) => c.name)); if (!cols.has('commission_base')) D.db.exec('ALTER TABLE op_split ADD COLUMN commission_base TEXT'); } catch (e) { console.error('tripsplit ensure commission_base:', e && e.message); }
   ready = true;
 }
 
@@ -67,7 +70,11 @@ function saveCfg(pct) {
       const e = new Error('نسبة الرسوم الإدارية مابتتعدلش من شاشة تقسيم النقلة — المسار الوحيد /api/settings/admin-fee (المالك ومدير الحسابات). مفيش أي حاجة اتغيرت.');
       e.status = 400; e.code = 'ADMIN_FEE_SINGLE_PATH'; throw e;
     } }
-  single.comm_pct = r2(pct.diesel_margin_pct);
+  // COMMISSION-SETTINGS (قرار محمد 281954815 · ٢٨ ديسمبر ٢٠٢٦): نسبة العمولة بقت إعداد المالك في شاشة الإعدادات
+  // (settings.commission_pct). ممنوع تتكتب في cases.single.comm_pct وهي متسجلة في الإعداد — كده الإعداد مايبقاش له أثر.
+  // لو الإعداد مش متسجل، بنكتب في الحالة زي القديم بالحرف.
+  if (PL.settingsCommissionPct && PL.settingsCommissionPct() != null) delete single.comm_pct;
+  else single.comm_pct = r2(pct.diesel_margin_pct);
   single.agent_pct = r2(pct.agent_commission_pct);
   cases.single = single;
   layer.cases = cases;
@@ -140,18 +147,22 @@ function resolve(operation) {
   const out = { source: ov ? 'trip' : 'settings', operation: String(operation || '') || null, override: null, pct: {} };
   for (const k of KEYS) out.pct[k] = ov && ov[k] != null ? +ov[k] : base[k];
   out.pct_text = Object.fromEntries(KEYS.map((k) => [k, pct100(out.pct[k])]));
-  if (ov) out.override = { reason: ov.reason || null, set_by: ov.set_by || null, set_at: ov.set_at || null };
+  // أساس العمولة: تجاوز النقلة (لو متسجل وقيمة معروفة) > إعداد المالك في شاشة الإعدادات
+  const _ovBase = ov && ov.commission_base != null ? String(ov.commission_base) : '';
+  out.basis = PL.COMMISSION_BASES.includes(_ovBase) ? _ovBase : PL.commissionBaseCfg();
+  out.basis_source = PL.COMMISSION_BASES.includes(_ovBase) ? 'trip' : 'settings';
+  if (ov) out.override = { reason: ov.reason || null, set_by: ov.set_by || null, set_at: ov.set_at || null, commission_base: ov.commission_base || null };
   return out;
 }
 
 // الحساب كله من pricelayer — الملف ده مش بيحسب فلوس لوحده
 // price = سعر العميل النهائي (قبل الضريبة) · insurance = قسط التأمين اللي بيتخصم قبل التوزيع
-function calc(price, pct, insurance) {
+function calc(price, pct, insurance, basis) {
   const P = +price;
   if (!(P > 0)) return null;
   const p = pct || cfg();
   const ins = +(insurance) > 0 ? +insurance : 0;
-  const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.diesel_margin_pct, agent_pct: p.agent_commission_pct });
+  const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.diesel_margin_pct, agent_pct: p.agent_commission_pct }, { commissionBase: basis });
   if (!s || !s.ok) return null;
   return {
     price: r2(s.price),
@@ -170,6 +181,7 @@ function calc(price, pct, insurance) {
     agent_commission: r2(s.agent),
     diesel_net: r2(s.dizel_take),
     pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_commission_pct: pct100(s.agent_pct) },
+    commission_base: s.comm_base_kind || null, commission_base_amount: s.comm_base != null ? r2(s.comm_base) : null, commission_base_fallback: s.comm_base_fallback || null,
     rule: 'العميل بيدفع السعر + المصاريف الإدارية · التأمين بيتخصم قبل التوزيع · العربية بتاخد السعر − التأمين − العمولة · الوكيل بيتخصم من نصيب ديزل · صافي ديزل = الإداري + العمولة − الوكيل',
     rule_en: 'Customer pays the price + admin fee · insurance deducted before the split · truck takes price − insurance − commission · agent is deducted from Diesel share · Diesel net = admin + commission − agent',
     // الحساب مقفول لما سطور النقلة تساوي اللي العميل بيدفعه ناقص قسط التأمين (القسط مش جزء من التوزيع)
@@ -180,8 +192,8 @@ function calc(price, pct, insurance) {
 // سطور العرض بالترتيب، بعربي وإنجليزي — كلها خصم من سعر العميل النهائي
 function linesFor(operation, price, insurance) {
   const r = resolve(operation);
-  const c = calc(price, r.pct, insurance);
-  if (!c) return { operation: String(operation || '') || null, source: r.source, pct: r.pct_text, override: r.override, lines: [], calc: null };
+  const c = calc(price, r.pct, insurance, r.basis);
+  if (!c) return { operation: String(operation || '') || null, source: r.source, pct: r.pct_text, override: r.override, basis: r.basis, basis_source: r.basis_source, lines: [], calc: null };
   const rows = [
     { k: 'client_account', label: LABELS.client_account, pct: null, amount: c.client_account, sign: 0, total: true },
   ];
@@ -202,7 +214,7 @@ function linesFor(operation, price, insurance) {
   // 2026-12-21 (قرار محمد): القسط مدفون في الريت — لازم يبان للمستخدم بالأرقام قبل ما يكتب الريت.
   const warn = c.insurance > 0 ? ('قسط تأمين ' + c.insurance + ' هيتخصم من الريت — الوعاء بعد الخصم ' + c.base) : '';
   const warn_en = c.insurance > 0 ? ('Insurance ' + c.insurance + ' is deducted from the rate — base after deduction ' + c.base) : '';
-  return { operation: String(operation || '') || null, source: r.source, pct: r.pct_text, override: r.override, lines: rows, calc: c, warn, warn_en };
+  return { operation: String(operation || '') || null, source: r.source, pct: r.pct_text, override: r.override, basis: r.basis, basis_source: r.basis_source, lines: rows, calc: c, warn, warn_en };
 }
 
 // تعديل النسب على النقلة الواحدة — سبب إجباري + سجل مين وامتى
@@ -223,17 +235,26 @@ function setOverride(operation, body, u) {
     return n > 1 ? n / 100 : n;
   };
   const vals = Object.fromEntries(KEYS.map((k) => [k, pick(k)]));
-  if (KEYS.every((k) => vals[k] == null)) throw bad('اكتب نسبة واحدة على الأقل');
+  // COMMISSION-PER-ORDER-OVERRIDE: أساس العمولة على النقلة الواحدة (فوق أساس الإعدادات)
+  let basisVal = null;
+  if (body && body.commission_base != null && String(body.commission_base).trim() !== '') {
+    const bb = String(body.commission_base).trim();
+    if (!PL.COMMISSION_BASES.includes(bb)) throw bad('أساس العمولة لازم يكون واحد من: ' + PL.COMMISSION_BASES.join(' · '));
+    basisVal = bb;
+  }
+  if (KEYS.every((k) => vals[k] == null) && basisVal == null) throw bad('اكتب نسبة واحدة على الأقل');
   const by = (u && (u.username || u.name)) || 'system';
   const at = D.now();
   const merged = Object.fromEntries(KEYS.map((k) => [k, vals[k] == null ? cur[k] : vals[k]]));
-  D.db.prepare(`INSERT INTO op_split(operation,admin_fee_pct,diesel_margin_pct,agent_commission_pct,reason,set_by,set_at)
-    VALUES(?,?,?,?,?,?,?)
-    ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at`)
-    .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, reason, by, at);
-  try { D.audit(by, 'op_split_set', 'operations', op, { before: cur, after: merged, reason }); } catch (e) { console.error('tripsplit audit:', e && e.message); }
+  const prevBasis = (overrideOf(op) || {}).commission_base || null;
+  const nextBasis = basisVal == null ? prevBasis : basisVal;
+  D.db.prepare(`INSERT INTO op_split(operation,admin_fee_pct,diesel_margin_pct,agent_commission_pct,commission_base,reason,set_by,set_at)
+    VALUES(?,?,?,?,?,?,?,?)
+    ON CONFLICT(operation) DO UPDATE SET admin_fee_pct=excluded.admin_fee_pct, diesel_margin_pct=excluded.diesel_margin_pct, agent_commission_pct=excluded.agent_commission_pct, commission_base=excluded.commission_base, reason=excluded.reason, set_by=excluded.set_by, set_at=excluded.set_at`)
+    .run(op, merged.admin_fee_pct, merged.diesel_margin_pct, merged.agent_commission_pct, nextBasis, reason, by, at);
+  try { D.audit(by, 'op_split_set', 'operations', op, { before: Object.assign({}, cur, { commission_base: prevBasis }), after: Object.assign({}, merged, { commission_base: nextBasis }), reason }); } catch (e) { console.error('tripsplit audit:', e && e.message); }
   D.bump();
-  return { ok: true, operation: op, pct: merged, reason, set_by: by, set_at: at };
+  return { ok: true, operation: op, pct: merged, commission_base: nextBasis, reason, set_by: by, set_at: at };
 }
 
 function clearOverride(operation, u) {
@@ -241,7 +262,7 @@ function clearOverride(operation, u) {
   const op = String(operation || '').trim();
   const ex = overrideOf(op); if (!ex) return { ok: true, operation: op, cleared: false };
   D.db.prepare('DELETE FROM op_split WHERE operation=?').run(op);
-  try { D.audit((u && u.username) || 'system', 'op_split_clear', 'operations', op, { was: { admin_fee_pct: ex.admin_fee_pct, diesel_margin_pct: ex.diesel_margin_pct, agent_commission_pct: ex.agent_commission_pct }, reason: ex.reason }); } catch (e) { console.error('tripsplit audit:', e && e.message); }
+  try { D.audit((u && u.username) || 'system', 'op_split_clear', 'operations', op, { was: { admin_fee_pct: ex.admin_fee_pct, diesel_margin_pct: ex.diesel_margin_pct, agent_commission_pct: ex.agent_commission_pct, commission_base: ex.commission_base || null }, reason: ex.reason }); } catch (e) { console.error('tripsplit audit:', e && e.message); }
   D.bump();
   return { ok: true, operation: op, cleared: true };
 }
@@ -254,6 +275,8 @@ async function route(ctx) {
   if (method === 'GET') {
     if (p[1] === 'settings') return send(res, 200, { settings: cfg(), defaults: DEFAULTS, labels: LABELS, source: 'pricelayer' }), true;
     if (!p[1]) throw nf();
+    // BOL-FEE-PER-ORDER-OVERRIDE (٢٨ ديسمبر ٢٠٢٦): رسم البوليصة الفعلي على النقلة + مصدره ومين عدّله وامتى
+    if (p[2] === 'bol-fee') return send(res, 200, require('./bolfee').feeFor(p[1])), true;
     const base = url.searchParams.get('base');
     const r = resolve(p[1]);
     return send(res, 200, base ? linesFor(p[1], +base) : Object.assign({ operation: p[1] }, r, { labels: LABELS })), true;
@@ -276,6 +299,9 @@ async function route(ctx) {
     return send(res, 200, { ok: true, settings: cfg(), source: 'pricelayer' }), true;
   }
   if (!p[1]) throw nf();
+  // BOL-FEE-PER-ORDER-OVERRIDE: تعديل رسم البوليصة على نقلة واحدة بسبب مكتوب — بيتسجل في التدقيق
+  if (p[2] === 'bol-fee') return send(res, 200, require('./bolfee').setOverride(p[1], b.fee, b.reason, u)), true;
+  if (p[2] === 'bol-fee-clear') return send(res, 200, require('./bolfee').clearOverride(p[1], u)), true;
   if (p[2] === 'clear') return send(res, 200, clearOverride(p[1], u)), true;
   return send(res, 200, setOverride(p[1], b, u)), true;
 }

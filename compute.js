@@ -336,7 +336,16 @@ function computeAll(opts) {
     const periodic = isPeriodic(o); o._periodic = periodic; o._rent_all = periodic ? (rentBy.get(o.code) || []) : []; o._bills = o._rent_all.filter(b => b._on); o.rent_billed = null; o.rent_status = ''; o.rent_until = null; o._rent_due = false; o._rent_wait = 0;
     if (periodic) { o.qty_status = ''; o._qty_ok = o._qty_wait = o._qty_need = false; }   // الكمية في الإيجار الدوري تأتي من الفواتير، لا من خانة الوزن
     const nolonC = mul(qty, o.c_rate);
-    o.commission_amt = !hasC ? null : N(o.commission_pct) !== 0 && !kx ? mul(nolonC, o.commission_pct) : N(o.commission);
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main — بناء السعر): «سعر العميل = سعر المورد + مصاريف الطريق + العطلات +
+    //   مصاريف التحميل + عمولة ديزل + التأمين + المصاريف الإدارية + الضرائب»، والعمولة سطر جوه سعر العميل
+    //   ومحسوبة على **سعر المورد** (مش على الفرق بين السعرين). الأساس إعداد (settings.commission_base)
+    //   أو تجاوز على النقلة (op_split.commission_base)؛ من غير سعر مورد بنرجع لنولون العميل.
+    const _rvEarly = (() => { try { return require('./tripsplit').resolve(o.code); } catch (e) { return null; } })();
+    const _commBasis = (_rvEarly && _rvEarly.basis) || 'client';
+    const _commBaseAmt = (_commBasis === 'supplier' && hasS) ? mul(qtyS, o.s_rate)
+      : (_commBasis === 'client_minus_insurance' && N(o.ins_price) > 0 ? Math.max(0, nolonC - N(o.ins_price)) : nolonC);
+    o.commission_base_kind = _commBasis; o.commission_base_amt = round2(_commBaseAmt);
+    o.commission_amt = !hasC ? null : N(o.commission_pct) !== 0 && !kx ? mul(_commBaseAmt, o.commission_pct) : N(o.commission);
     // 2026-12-22 (UJ-PRICE-COMM-1): العمولة المكتوبة على النقلة أساسها نولون العميل. ولو النولون ده جاي من عرض
     // مورد قبله العميل، فجوّه سعره هامش ديزل أصلًا (clientPrice = سعر الوكيل × (1+العمولة)) — يعني أساس العمولة فيه عمولة.
     // تنبيه ظاهر على النقلة (مش رفض: أساس عمولة الشريك التجاري قرار محمد لسه معلّق)، ومعه المبلغ لو كان الأساس سعر الوكيل.
@@ -377,12 +386,14 @@ function computeAll(opts) {
       o.s_det = hasS ? (o._det_on ? round2(sum(dgS.filter(g => g.cur === sc0), g => g.amt)) : 0) : null; o._det_sx = o._det_on ? dgS.filter(g => g.cur !== sc0) : [];   // العطلة بعملة المكان: الذي بعملة غير عملة النقلة بند مستقل بعملتها
       o.c_det = hasC ? (o._det_on ? round2(sum(dgC.filter(g => g.cur === cc0), g => g.amt)) : 0) : null; o._det_cx = o._det_on ? dgC.filter(g => g.cur !== cc0) : []; o._det_gc = dgC; }   // بالساعات: المبلغين من المتثبّت وقت الاعتماد
     else { o.c_det = hasC ? (o._det_on ? mul(dd.total, o.c_det_rate) : 0) : null; o.s_det = hasS ? (o._det_on ? mul(ds.total, o.s_det_rate) : 0) : null; }
-    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282143390): بياتات ومصاريف التحميل/التفريغ أربع بنود مستقلة،
-    // كل واحد بمبلغ ومتحمّل. البند بيدخل سعر العميل بس لما المتحمّل «العميل»؛ الفاضي بيظهر تحذير.
-    // النقلة القديمة اللي فيها c_overnight بس بتتقرا زي ما هي بالحرف (مفيش كسر ولا حساب مرتين).
-    o.ops_fees = require('./opsfees').split(o); o._fees_warn = o.ops_fees.warnings;
-    o.client_price = hasC ? round2(nolonC + o.ops_fees.client_extra + N(o.c_det) + N(o.c_road) + N(o.c_div) + (kx ? 0 : o.commission_amt)) : null;   // WP-09: + فرق التحويلة للعميل (c_div)
-    o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div)) : null;   // 2026-12-17 (قرار محمد): الإكرامية ليست من مستحق المورد — لا s_tip هنا · WP-09: + فرق التحويلة للمورد (s_div)
+    o.supplier_price = hasS ? round2(mul(qtyS, o.s_rate) + N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div)) : null;
+    // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): «سعر المورد وعمولتنا وكل الإضافات».
+    //   سعر العميل بقى من الدالة الواحدة clientprice — و`c_rate` fallback للقراءة فقط لنقلة قديمة من غير مكوّنات.
+    const _cp = (() => { try { return require('./clientprice').fromOperation(Object.assign({}, o, { supplier_price: o.supplier_price }), {}); } catch (e) { return null; } })();
+    const _cpOk = !!(_cp && _cp.ok);
+    o.client_price_source = _cpOk ? 'clientprice' : 'c_rate_fallback';
+    o.client_price = hasC ? (_cpOk ? round2(_cp.client_price) : round2(nolonC + N(o.c_overnight) + N(o.c_det) + N(o.c_road) + N(o.c_div) + (kx ? 0 : o.commission_amt))) : null;   // WP-09: + فرق التحويلة للعميل (c_div)
+    if (_cpOk) { o.cp_components = _cp.components; o.cp_warnings = _cp.warnings; o.cp_admin = _cp.admin; o.cp_admin_pct = _cp.components.find((c) => c.key === 'admin').pct; }   // 2026-12-17 (قرار محمد): الإكرامية ليست من مستحق المورد — لا s_tip هنا · WP-09: + فرق التحويلة للمورد (s_div)
     // تصنيف العميل ونسبة الضريبة بيتثبتوا على النقلة وقت إنشائها: تغيير تصنيف العميل أو نسبة الضريبة بعدين لا يغيّر حساب النقلات القديمة
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
     o._vat = hasC && o.c_vat === 'نعم';     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
@@ -402,7 +413,7 @@ function computeAll(opts) {
         b.c_inv = b.c_total == null ? null : round2(b.c_total + b.c_vat);
         b.s_total = b.s_rate == null ? null : mul(b.qty, b.s_rate);
         if (b._on) { cN = round2(cN + N(b._c_net)); cC = round2(cC + b._c_comm); cV = round2(cV + N(b.c_vat)); sT = round2(sT + N(b.s_total)); q = round3(q + N(b.qty)); } }
-      const xC = round2(N(o.ops_fees && o.ops_fees.client_extra) + N(o.c_det) + N(o.c_road) + N(o.c_div) + (pct !== 0 || kx ? 0 : N(o.commission))), xS = round2(N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div));   // WP-09: فرق التحويلة داخل الإضافات في الإيجار الدوري · الإكرامية ليست من مستحق المورد
+      const xC = round2(N(o.c_overnight) + N(o.c_det) + N(o.c_road) + N(o.c_div) + (pct !== 0 || kx ? 0 : N(o.commission))), xS = round2(N(o.s_overnight) + N(o.s_det) + N(o.s_road) + N(o.s_div));   // WP-09: فرق التحويلة داخل الإضافات في الإيجار الدوري · الإكرامية ليست من مستحق المورد
       if (o._vat && _vbm === 'commission' && !(cC > 0)) o._vat_base_missing = true;   // عمولة صفر = لا وعاء → النقلة تُحظر بسبب مسمّى
       o.commission_amt = !hasC ? null : pct !== 0 ? cC : N(o.commission); o.client_price = hasC ? round2(cN + cC + xC) : null; o.supplier_price = hasS ? round2(sT + xS) : null; o.c_vat_amt = hasC ? (o._vat_base_missing ? null : round2(cV + (o._vat && _vbm !== 'commission' ? mul(xC, vr) : 0))) : null;
       o.qty = q; o._qc = q; o._qs = q; o.rent_billed = q; o._xc = hasC ? xC : 0; o._xcv = o._vat && _vbm !== 'commission' ? mul(xC, vr) : 0; o._xs = hasS ? xS : 0; o.calc_terms = calcTerms(o, true);
@@ -462,9 +473,12 @@ function computeAll(opts) {
     const lg = ledByOp.get(o.code) || []; const paid = (types, f) => round2(sum(lg.filter(x => types.includes(x.type) && f(x)), x => x.total));
     o.cinv = o._due && hasC ? round2(o.client_price + o.c_vat_amt - o._cded + (+o.ins_price > 0 ? +o.ins_price : 0)) : 0;   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيدفع الريت + قسط التأمين مدفونًا (سطر واحد) + الضريبة لو معلّمة   // تأمين البضاعة بيدخل الفاتورة بعد اعتماد المحاسب القانوني (مرة واحدة) 
     // 2026-12-21: نسبة النقلة الخاصة (op_split) بتدخل حساب النصيب — مش العرض بس.
-    try { const _rv = require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
+    try { const _rv = _rvEarly || require('./tripsplit').resolve(o.code); o.rates_source = _rv.source; o.rates_pct = _rv.pct_text;
       if (hasC) { const _ovp = _rv.source === 'trip' ? { admin_pct: _rv.pct.admin_fee_pct, comm_pct: _rv.pct.diesel_margin_pct, agent_pct: _rv.pct.agent_commission_pct } : null;
-        const _sp = require('./pricelayer').splitPrice(round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)), 'single', null, 0, _ovp, { cargoValue: N(o.declared_value) });
+        // COMMISSION-SETTINGS (٢٨ ديسمبر ٢٠٢٦): أساس العمولة (إعداد المالك أو تجاوز النقلة) بيدخل حساب النصيب.
+        // سعر المورد بيتدخل كتكلفة بس لما الأساس يكون «سعر المورد» — غير كده مفيش تغيير في أي رقم.
+        const _basis = _rv.basis || 'client';
+        const _sp = require('./pricelayer').splitPrice(round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)), 'single', _basis === 'supplier' ? (N(o.supplier_price) || null) : null, 0, _ovp, { cargoValue: N(o.declared_value), commissionBase: _basis });
         if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent;
           // 2026-12-25 (قرار محمد 250146681): عمولة الوكيل بقت من نصيب ديزل، فخرجت من أساس فاتورة المورد.
           // قبل كده كانت نصيب العربية + الوكيل. الفرق ضريبة مدخلات ~٤٤ جنيه على النقلة ١٣٬٧٧٥.
