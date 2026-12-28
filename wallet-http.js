@@ -10,6 +10,8 @@
 // ============================================================================
 const W = require('./wallet');
 
+// قرار محمد ٢٨/١٢ (رسالة 281881107): صلاحيات اعتماد المحفظة زي ما هي —
+//   أدمن · تنفيذي · محاسب · مدير حسابات · المالك (is_owner)، وصاحب المحفظة ممنوع يعتمد لنفسه.
 const FIN = ['admin', 'executive', 'accountant', 'acc_mgr'];
 const NON_STAFF = ['portal', 'driver', 'agent', 'applicant'];
 const isFin = (u) => !!u && (FIN.includes(String(u.role || '')) || u.is_owner === 1 || u.is_owner === true);
@@ -156,7 +158,8 @@ function route(ctx) {
         const r = W.createOrder({
           kind: 'refund', party_type: t.party_type, party_code: t.party_code, channel: b.channel || 'main',
           amount_minor: amountOf(b), currency: b.currency || 'EGP',
-          method_code: b.method_code || null, method_ref: b.method_ref || null,
+          // قرار ٢٨/١٢: الوسيلة بتتحدد من آخر شحن — مش من الطلب
+          method_code: null, method_ref: b.method_ref || null,
           purpose: b.purpose || 'استرداد رصيد', ordered_by: u.party || u.username,
         });
         return send(res, 200, { order_no: r.order_no, status: r.status, balance: W.r2(r.balance_minor / W.MINOR), pending: true });
@@ -197,8 +200,13 @@ function route(ctx) {
           memo: b.memo || null,
         });
         const acct = W.partyAccount(t.party_type || partyTypeOf(u), t.party_code, 'main', null, b.currency || 'EGP');
+        // قرار ٢٨/١٢: السقف = المتبقي على الفاتورة — الرد بيقول اتخصم كام وفضل كام على الفاتورة وكام في المحفظة
         return send(res, 200, {
-          movement_no: mv.movement_no, amount: W.r2(mv.amount_minor / W.MINOR), duplicate: !!mv.duplicate,
+          movement_no: mv.movement_no, amount: W.r2((mv.amount_minor || 0) / W.MINOR), duplicate: !!mv.duplicate,
+          requested: W.r2((mv.requested_minor || mv.amount_minor || 0) / W.MINOR),
+          applied: W.r2((mv.applied_minor != null ? mv.applied_minor : mv.amount_minor || 0) / W.MINOR),
+          capped: !!mv.capped, skipped: !!mv.skipped,
+          invoice_remaining: mv.invoice_remaining_minor != null ? W.r2(mv.invoice_remaining_minor / W.MINOR) : null,
           balance: W.r2(W.balance(acct.id) / W.MINOR), invoice_ref: b.invoice_ref || null, bol_no: b.bol_no || null,
         });
       });

@@ -593,7 +593,7 @@ function decideOrder(o) {
     amount_minor: ord.amount_minor, currency: ord.currency, occurred_at: stamp(),
     debit: ord.kind === 'topup' ? companyAccount(payMethod(ord.method_code).gl_code, ord.currency) : acct,
     credit: ord.kind === 'topup' ? acct
-      : ord.kind === 'refund' ? companyAccount((ord.method_code ? payMethod(ord.method_code) : defaultMethod(ord.currency)).gl_code, ord.currency)
+      : ord.kind === 'refund' ? companyAccount(lastTopupMethod(acct.party_type, acct.party_code, acct.channel, ord.currency).gl_code, ord.currency)   // قرار ٢٨/١٢: نفس وسيلة آخر شحن
       : companyAccount(o.counter_gl || AP_VENDOR_GL(), ord.currency),
     method_code: ord.method_code, method_ref: ord.method_ref,
     source_type: ord.kind === 'payment' ? 'service_invoice' : 'wallet_order', source_id: ord.order_no,
@@ -605,26 +605,89 @@ function decideOrder(o) {
   return { order_no: ord.order_no, status: 'posted', movement_id: mv.id, balance_minor: balance(ord.account_id) };
 }
 
+// ---------------------------------------------------------------------------
+// سقف الفاتورة — قرار محمد ٢٨/١٢ (رسالة 281867629):
+//   «الدفع من المحفظة على الفاتورة: السقف = المتبقي على الفاتورة. لو الطلب أكبر،
+//    بيتخصم المتبقي بس والباقي يفضل في المحفظة. مفيش رفض ومفيش ٤٠٩ في الحالة دي —
+//    الـ٤٠٩ تفضل بس لما الرصيد نفسه مايكفيش.»
+//   يعني: المبلغ اللي بيتخصم = الأقل من (المطلوب · المتبقي على الفاتورة)،
+//   وبعدها لو الرصيد أقل من المبلغ اللي هيتخصم ⇒ ٤٠٩.
+//   المتبقي = إجمالي الفاتورة − المدفوع عليها (invoice_payments اللي مش ملغاة).
+//   مرجع نقلة/بوليصة ⇒ مجموع المتبقي على فواتير نفس النقلة.
+// ---------------------------------------------------------------------------
+const CUR_MAP = { 'جنيه': 'EGP', 'ج.م': 'EGP', 'EGP': 'EGP', 'دولار': 'USD', 'USD': 'USD', 'يورو': 'EUR', 'EUR': 'EUR' };
+function normCur(c) { const k = String(c == null ? '' : c).trim(); return CUR_MAP[k] || (k || 'EGP'); }
+function invoicePaid(d, invoiceNo) {
+  try { const r = d.prepare("SELECT COALESCE(SUM(amount),0) AS s FROM invoice_payments WHERE invoice_no=? AND COALESCE(voided_at,'')=''").get(String(invoiceNo)); return Number(r && r.s) || 0; } catch (e) { return 0; }
+}
+// بيرجّع { found, remaining_minor, currency, invoices, ref } — found:false يعني المرجع مش فاتورة ولا نقلة معروفة
+function invoiceRemaining(o) {
+  ensure();
+  const d = db();
+  const ref = String((o && (o.invoice_ref || o.bol_no || o.source_id)) || '').trim();
+  if (!ref) return { found: false, ref: null, remaining_minor: 0 };
+  let inv = null;
+  try { inv = d.prepare('SELECT invoice_no,total,currency,op_code FROM invoices WHERE invoice_no=?').get(ref); } catch (e) { inv = null; }
+  if (inv) {
+    const rem = (Number(inv.total) || 0) - invoicePaid(d, inv.invoice_no);
+    return { found: true, ref, invoices: 1, currency: normCur(inv.currency), remaining_minor: Math.round(rem * MINOR) };
+  }
+  // مرجع بوليصة/نقلة: الفواتير اللي على نفس النقلة
+  let op = ref;
+  try { const b = d.prepare('SELECT op_code FROM bols WHERE bol_no=?').get(ref); if (b && b.op_code) op = String(b.op_code); } catch (e) {}
+  let rows = [];
+  try { rows = d.prepare('SELECT invoice_no,total,currency FROM invoices WHERE op_code=?').all(op); } catch (e) { rows = []; }
+  if (!rows.length) return { found: false, ref, remaining_minor: 0 };
+  let rem = 0, cur = null;
+  for (const r of rows) { rem += (Number(r.total) || 0) - invoicePaid(d, r.invoice_no); cur = cur || normCur(r.currency); }
+  return { found: true, ref, invoices: rows.length, currency: cur || 'EGP', remaining_minor: Math.round(rem * MINOR) };
+}
+
+// وسيلة الاسترداد — قرار محمد ٢٨/١٢ (رسالة 281881107): «يرجع على نفس وسيلة آخر شحن».
+//   آخر حركة topup على نفس الحساب بتحدد الوسيلة؛ ولو مفيش شحن سابق ⇒ أول وسيلة مفعّلة.
+function lastTopupMethod(party_type, party_code, channel, currency) {
+  ensure();
+  const d = db();
+  const acct = accountFor({ party_type, party_code, channel: channel || 'main', currency: currency || 'EGP' });
+  let mv = null;
+  try { mv = d.prepare("SELECT method_code FROM wallet_movements WHERE credit_account_id=? AND kind='topup' AND status='posted' AND COALESCE(method_code,'')<>'' ORDER BY id DESC LIMIT 1").get(acct.id); } catch (e) { mv = null; }
+  if (mv && mv.method_code) { try { return payMethod(mv.method_code); } catch (e) { /* الوسيلة اتشالت — نكمل للافتراضي */ } }
+  return defaultMethod(currency || 'EGP');
+}
+
 // سداد فاتورة من محفظة العميل (بند ٢٥٠٩) — الخصم على النقلة أو العربون
 // مدين محفظة العميل (التزام يقل) · دائن مديونية العميل (أصل يقل). الإيراد ما بيتلمسش.
 function payInvoice(o) {
   ensure();
-  const cur = o.currency || 'EGP';
-  // ٢٨/١٢: الخصم على النقلة بيتسجل مرة واحدة — نفس المصدر (نقلة/فاتورة) مايتخصمش مرتين.
+  const requested = Math.round(Number(o.amount_minor));
+  // الخصم على النقلة بيتسجل مرة واحدة — نفس المصدر (نقلة/فاتورة) مايتخصمش مرتين.
   const _key = String(o.bol_no || o.source_id || o.invoice_ref || '');
   if (_key) {
     const _ex = db().prepare("SELECT * FROM wallet_movements WHERE source_type='trip_invoice' AND source_id=? AND status='posted' LIMIT 1").get(_key);
-    if (_ex) return { id: _ex.id, movement_no: _ex.movement_no, duplicate: true, amount_minor: _ex.amount_minor, currency: _ex.currency };
+    if (_ex) return { id: _ex.id, movement_no: _ex.movement_no, duplicate: true, amount_minor: _ex.amount_minor, applied_minor: _ex.amount_minor, currency: _ex.currency };
   }
+  const rem = invoiceRemaining(o);
+  if (!rem.found) throw fail('INVOICE_NOT_FOUND', 'الفاتورة أو النقلة مش موجودة: ' + (_key || '—'));
+  const cur = o.currency || rem.currency || 'EGP';
+  if (rem.currency && normCur(rem.currency) !== normCur(cur)) throw fail('CURRENCY_MISMATCH', 'عملة الفاتورة (' + rem.currency + ') مختلفة عن عملة المحفظة (' + cur + ')');
+  const cap = Math.max(0, Number(rem.remaining_minor) || 0);
+  // السقف: الأقل من المطلوب والمتبقي — الزيادة تفضل في المحفظة، مفيش رفض
+  const applied = Math.min(requested, cap);
+  if (!(applied > 0)) {
+    return { id: null, movement_no: null, skipped: true, amount_minor: 0, applied_minor: 0, requested_minor: requested, invoice_remaining_minor: cap, currency: cur };
+  }
+  // ٤٠٩ هنا بس: الرصيد نفسه أقل من المبلغ اللي هيتخصم
+  gate({ party_type: 'client', party_code: o.party_code, channel: 'main', amount_minor: applied, currency: cur });
   const ar = companyAccount(o.ar_gl || AR_CLIENT_GL(), cur);
-  return post({
-    kind: 'spend', amount_minor: o.amount_minor, currency: cur, occurred_at: o.occurred_at,
+  const mv = post({
+    kind: 'spend', amount_minor: applied, currency: cur, occurred_at: o.occurred_at,
     debit: partyAccount('client', o.party_code, 'main', null, cur), credit: ar,
-    source_type: 'trip_invoice', source_id: o.bol_no || o.source_id || null,
+    source_type: 'trip_invoice', source_id: _key || null,
     invoice_ref: o.invoice_ref || null,
     ordered_by: o.ordered_by || o.party_code, approved_by: o.approved_by || null, approved_at: o.approved_at || null,
     created_by: o.created_by || 'system', memo: o.memo || ('سداد فاتورة ' + (o.invoice_ref || o.bol_no || '')),
   });
+  return Object.assign(mv, { applied_minor: applied, requested_minor: requested, invoice_remaining_minor: cap - applied, capped: applied < requested });
 }
 
 // بوابة الرصيد (٢٨/١٢): بتتندى قبل أي دفع من المحفظة. رصيد ناقص ⇒ رفض ٤٠٩ بالمتاح والمطلوب.
@@ -647,7 +710,8 @@ function gate(o) {
 // استرداد: من محفظة الطرف على وسيلة الدفع اللي دخلت منها (بند ٢٥١٠)
 function refund(o) {
   const cur = o.currency || 'EGP';
-  const m = o.method_code ? payMethod(o.method_code) : defaultMethod(cur);
+  // قرار محمد ٢٨/١٢: الاسترداد يرجع على نفس وسيلة آخر شحن (مش وسيلة يختارها الطلب)
+  const m = lastTopupMethod(o.party_type, o.party_code, o.channel || 'main', cur);
   return post({
     kind: 'refund', amount_minor: o.amount_minor, currency: cur, occurred_at: o.occurred_at,
     debit: partyAccount(o.party_type, o.party_code, o.channel || 'main', null, cur),
@@ -961,7 +1025,7 @@ module.exports = {
   use, ensure, DDL, CHANNELS, REQUIRED_GL, glMissing, glExists,
   accountFor, companyAccount, partyAccount, balance, subtreeBalance, partyBalances,
   post, topup, spend, transfer, refund, payInvoice, gate, statement, payMethod, defaultMethod, methods, channels,
-  createOrder, decideOrder, truckLimits, invariants, verify, health, fuelReport,
+  createOrder, decideOrder, truckLimits, invariants, verify, health, fuelReport, invoiceRemaining, lastTopupMethod,
   postFuelDeposit, migrateLegacyFuel, prepaidExempt, prepaidExemptIds,
   GL_ROLES, glMap, setGlMap, resolveGl, fuelAccount, fuelBalance, fuelStats, postFuelTopup, postFuelFill, defaultMethod,
   MINOR, r2,

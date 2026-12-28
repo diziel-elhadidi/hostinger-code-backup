@@ -22,7 +22,19 @@ INSERT INTO gl_accounts(code,name,type,sort,created_at) VALUES
  ('2110','أرصدة أطراف مقدمة — المحفظة الأم','liability',2110,'t'),('2111','أرصدة مقدمة — وقود','liability',2111,'t'),
  ('2112','أرصدة مقدمة — رسوم طريق','liability',2112,'t'),('2113','أرصدة مقدمة — خدمات ديزل','liability',2113,'t'),
  ('3000','إيرادات النقل','income',3000,'t'),('4000','تكلفة النقل','expense',4000,'t');
-INSERT INTO parties(code,name,type) VALUES('CLI1','عميل أ','عميل'),('CLI2','عميل ب','عميل'),('OWN1','مالك تجريبي','مالك فرد');
+CREATE TABLE invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT UNIQUE NOT NULL, op_code TEXT, party_code TEXT,
+  issue_date TEXT, currency TEXT DEFAULT 'جنيه', total REAL NOT NULL DEFAULT 0, status TEXT DEFAULT 'صادرة');
+CREATE TABLE invoice_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT NOT NULL, at TEXT NOT NULL, amount REAL NOT NULL,
+  currency TEXT DEFAULT 'جنيه', method TEXT, reference TEXT, note TEXT, received_by TEXT, voided_at TEXT, voided_by TEXT, void_reason TEXT);
+CREATE TABLE bols (id INTEGER PRIMARY KEY AUTOINCREMENT, bol_no TEXT UNIQUE, op_code TEXT, status TEXT DEFAULT 'valid');
+INSERT INTO parties(code,name,type) VALUES('CLI1','عميل أ','عميل'),('CLI2','عميل ب','عميل'),('CLI3','عميل ج','عميل'),('CLI4','عميل د','عميل'),('OWN1','مالك تجريبي','مالك فرد');
+INSERT INTO invoices(invoice_no,party_code,issue_date,currency,total) VALUES
+ ('INV-9001','CLI1','2026-12-28','جنيه',400),
+ ('INV-9002','CLI1','2026-12-28','جنيه',1000),
+ ('INV-CAP','CLI4','2026-12-28','جنيه',300),
+ ('INV-ZERO','CLI4','2026-12-28','جنيه',100),
+ ('INV-CAP2','CLI3','2026-12-28','جنيه',300);
+INSERT INTO invoice_payments(invoice_no,at,amount,currency,method) VALUES('INV-ZERO','2026-12-28T02:00:00',100,'جنيه','CASH');
 `);
 let T = '2026-12-28T03:00:00';
 const stub = { db, now: () => T,
@@ -118,6 +130,33 @@ const glBalanced = () => {
   ok(r.status === 403, 'CLI1 مايفتحش كشف محفظة CLI2 (403)');
   r = await call('wallet/pay-trip', 'POST', CLIENT1, { invoice_ref: 'INV-9002', amount: 100 });
   ok(r.status === 409, 'CLI1 مايصرفش من رصيد غيره — رصيده صفر ⇒ ٤٠٩');
+
+  // ===== ٩) سقف الفاتورة (قرار محمد ٢٨/١٢): المتبقي بس بيتخصم والباقي يفضل في المحفظة =====
+  const CLIENT3 = { id: 5, role: 'portal', party: 'CLI3', username: 'cli3' };
+  const CLIENT4 = { id: 6, role: 'portal', party: 'CLI4', username: 'cli4' };
+  W.topup({ party_type: 'client', party_code: 'CLI4', amount_minor: 100000, method_code: 'BANK-NBE', created_by: 'acc', source_id: 'FT-C4' });
+  W.topup({ party_type: 'client', party_code: 'CLI3', amount_minor: 10000, method_code: 'BANK-NBE', created_by: 'acc', source_id: 'FT-C3' });
+  const acc4 = W.partyAccount('client', 'CLI4', 'main', null, 'EGP');
+  const acc3 = W.partyAccount('client', 'CLI3', 'main', null, 'EGP');
+  // أ) فاتورة متبقي عليها ٣٠٠ · الطلب ٥٠٠ · الرصيد ١٠٠٠ ⇒ خصم ٣٠٠ والرصيد ٧٠٠
+  r = await call('wallet/pay-trip', 'POST', CLIENT4, { invoice_ref: 'INV-CAP', amount: 500 });
+  ok(r.status === 200 && r.body.applied === 300 && r.body.balance === 700 && r.body.invoice_remaining === 0 && r.body.capped === true,
+    'فاتورة متبقيها ٣٠٠ والطلب ٥٠٠ والرصيد ١٠٠٠ ⇒ خصم ٣٠٠ والرصيد ٧٠٠ (الباقي ٢٠٠ فضل في المحفظة)');
+  ok(money(W.balance(acc4)) === 700 && W.invoiceRemaining({ invoice_ref: 'INV-CAP' }).remaining_minor === 30000,
+    'المحفظة ٧٠٠ · والمتبقي المسجّل على الفاتورة نفسه (٣٠٠) — المحفظة مابتكتبش دفعة على الفاتورة (سؤال مفتوح)');
+  // ب) فاتورة متبقي عليها ٠ ⇒ مفيش خصم ومفيش خطأ
+  const beforeZero = money(W.balance(acc4));
+  const mvCount0 = db.prepare("SELECT COUNT(*) AS c FROM wallet_movements WHERE source_id='INV-ZERO'").get().c;
+  r = await call('wallet/pay-trip', 'POST', CLIENT4, { invoice_ref: 'INV-ZERO', amount: 500 });
+  const mvCount1 = db.prepare("SELECT COUNT(*) AS c FROM wallet_movements WHERE source_id='INV-ZERO'").get().c;
+  ok(r.status === 200 && r.body.skipped === true && r.body.applied === 0 && money(W.balance(acc4)) === beforeZero && mvCount0 === mvCount1,
+    'فاتورة متبقيها ٠ ⇒ مفيش خصم ومفيش خطأ (الرصيد فضل ' + beforeZero + ' · صفر حركة)');
+  // ج) الرصيد ١٠٠ والطلب ٥٠٠ على فاتورة متبقيها ٣٠٠ ⇒ ٤٠٩
+  r = await call('wallet/pay-trip', 'POST', CLIENT3, { invoice_ref: 'INV-CAP2', amount: 500 });
+  ok(r.status === 409 && r.body.code === 'INSUFFICIENT_FUNDS' && r.body.available_minor === 10000 && r.body.required_minor === 30000,
+    'الرصيد ١٠٠ والطلب ٥٠٠ على فاتورة متبقيها ٣٠٠ ⇒ ٤٠٩ (المطلوب ٣٠٠ = سقف الفاتورة، المتاح ١٠٠)');
+  ok(money(W.balance(acc3)) === 100 && db.prepare("SELECT COUNT(*) AS c FROM wallet_movements WHERE source_id='INV-CAP2'").get().c === 0,
+    'بعد الـ٤٠٩: الرصيد ١٠٠ زي ما هو ومفيش حركة على الفاتورة');
 
   // ===== ٧) القيد المزدوج متوازن =====
   const entries = db.prepare('SELECT id, total FROM gl_entries').all();

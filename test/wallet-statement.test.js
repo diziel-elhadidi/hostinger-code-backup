@@ -11,6 +11,9 @@ CREATE TABLE gl_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, no TEXT UNIQUE, e
   currency TEXT, total REAL NOT NULL DEFAULT 0, created_by TEXT, created_at TEXT, posted_by TEXT, posted_at TEXT, approved_by TEXT, approved_at TEXT, is_test INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE gl_lines (id INTEGER PRIMARY KEY AUTOINCREMENT, entry_id INTEGER NOT NULL, seq INTEGER NOT NULL DEFAULT 0,
   account_code TEXT NOT NULL, party_code TEXT, op_code TEXT, debit REAL NOT NULL DEFAULT 0, credit REAL NOT NULL DEFAULT 0, note TEXT);
+CREATE TABLE invoices (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT UNIQUE NOT NULL, op_code TEXT, party_code TEXT, issue_date TEXT, currency TEXT DEFAULT 'جنيه', total REAL NOT NULL DEFAULT 0, status TEXT DEFAULT 'صادرة');
+CREATE TABLE invoice_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, invoice_no TEXT NOT NULL, at TEXT NOT NULL, amount REAL NOT NULL, currency TEXT DEFAULT 'جنيه', method TEXT, voided_at TEXT);
+INSERT INTO invoices(invoice_no,party_code,issue_date,currency,total) VALUES('INV-90','CLI9','2026-12-27','جنيه',400),('INV-91','CLI9','2026-12-27','جنيه',1000000);
 INSERT INTO gl_accounts(code,name,type,sort,created_at) VALUES
  ('1010','النقدية — كاش','asset',1010,'t'),('1020','النقدية — تحويل بنكي','asset',1020,'t'),
  ('1030','النقدية — إنستاباي','asset',1030,'t'),('1040','النقدية — شيك','asset',1040,'t'),
@@ -47,8 +50,11 @@ W.spend({ party_type: 'client', party_code: 'CLI9', credit: ar, amount_minor: 12
 W.refund({ party_type: 'client', party_code: 'CLI9', amount_minor: 50000, method_code: 'BANK-NBE', created_by: 'fin', approved_by: 'fin', occurred_at: '2026-12-22T12:00:00', source_id: 'RF-1' });
 
 ok(money(W.balance(cli)) === 1300, 'الرصيد النهائي ١٣٠٠ = ٣٠٠٠ − ١٢٠٠ − ٥٠٠');
-const bankLine = db.prepare("SELECT * FROM gl_lines WHERE account_code='1020' ORDER BY id DESC LIMIT 1").get();
-ok(bankLine && bankLine.credit === 500, 'الاسترداد دائن البنك ١١١٠ بـ٥٠٠');
+// قرار محمد ٢٨/١٢: الاسترداد يرجع على نفس وسيلة آخر شحن (الشحن هنا كاش) — مش على وسيلة يختارها الطلب
+const cashLine = db.prepare("SELECT * FROM gl_lines WHERE account_code='1010' ORDER BY id DESC LIMIT 1").get();
+const bankAfterRefund = db.prepare("SELECT COALESCE(SUM(credit),0) AS c FROM gl_lines WHERE account_code='1020'").get().c;
+ok(cashLine && cashLine.credit === 500, 'الاسترداد (طلبه على البنك) رجع على الكاش ١٠١٠ بـ٥٠٠ — نفس وسيلة آخر شحن');
+ok(Number(bankAfterRefund) === 0, 'مفيش أي دائن على البنك ١٠٢٠ من الاسترداد');
 
 // ---- الكشف ----
 const st = W.statement(cli, { from: '2026-12-01', to: '2026-12-31' });
@@ -81,8 +87,8 @@ const o = W.createOrder({ kind: 'refund', party_type: 'client', party_code: 'CLI
 ok(o.status === 'pending' && money(W.balance(cli)) === balBefore, 'طلب استرداد معلّق ما بيحرّكش رصيد');
 const d = W.decideOrder({ order_no: o.order_no, approve: true, by: 'fin' });
 ok(d.status === 'posted' && money(W.balance(cli)) === balBefore - 300, 'اعتماد الاسترداد ⇒ الرصيد نقص ٣٠٠');
-const lastBank = db.prepare("SELECT * FROM gl_lines WHERE account_code='1020' ORDER BY id DESC LIMIT 1").get();
-ok(lastBank && lastBank.credit === 300, 'الاسترداد المعتمد دائن البنك ٣٠٠ (مش حساب الموردين)');
+const lastCash = db.prepare("SELECT * FROM gl_lines WHERE account_code='1010' ORDER BY id DESC LIMIT 1").get();
+ok(lastCash && lastCash.credit === 300, 'الاسترداد المعتمد دائن الكاش ٣٠٠ (نفس وسيلة آخر شحن — مش حساب الموردين)');
 
 // ---- الاتزان ----
 ok(W.invariants().sum_minor === 0, 'اتزان القيد المزدوج = صفر');
