@@ -215,5 +215,70 @@ console.log('— ٧) البطاقة على شكل الـAPI الحقيقي: { co
   }
 }
 
+console.log('— ٨) سعر العميل من المكوّنات (قرار محمد 282180975) —');
+{
+  // سعر العميل = سعر المورد + عمولتنا + كل الإضافات · وc_rate بقى ناتج مش أساس
+  const base = { hasC: true, hasS: true, qty: 30, qtyS: 30, s_rate: 1000, c_rate: 1500, commission_pct: 0.07, c_overnight: 500, c_det: 0, c_road: 0, c_div: 0 };
+  const cp = (x) => L.clientPrice(Object.assign({}, base, x || {}));
+
+  // ١) فرع components
+  const c1 = cp();
+  eq(c1.source, 'components', 'الفرع: components');
+  eq(c1.supplier_net, 30000, 'صافي سعر المورد = ٣٠ × ١٠٠٠ = ٣٠٬٠٠٠');
+  eq(c1.commission_amt, 2100, 'العمولة ٧٪ على سعر المورد = ٢٬١٠٠ (مش على نولون العميل)');
+  eq(c1.client_price, 32600, 'سعر العميل = ٣٠٬٠٠٠ + ٢٬١٠٠ + ٥٠٠ = ٣٢٬٦٠٠');
+  eq(c1.c_rate_eff, 1086.67, 'النولون الناتج = ٣٢٬٦٠٠ ÷ ٣٠ = ١٬٠٨٦٫٦٧');
+
+  // ٢) الإعداد مقفول ⇒ الطريقة القديمة بالحرف (qty × c_rate + إضافات + عمولة)
+  const off = cp({ components: false, commission_amt: 2000 });
+  eq(off.source, 'manual', 'الإعداد مقفول ⇒ manual');
+  eq(off.client_price, 47500, 'الطريقة القديمة: ٣٠ × ١٥٠٠ + ٥٠٠ + ٢٬٠٠٠ = ٤٧٬٥٠٠');
+  for (const t of [{ c_rate: 1200, commission_amt: 0, c_overnight: 0 }, { c_rate: 980.5, commission_amt: 700, c_overnight: 900, c_det: 400 }, { c_rate: 3000, commission_amt: 1500, c_road: 250 }]) {
+    const x = Object.assign({}, base, t, { components: false });
+    eq(L.clientPrice(x).client_price, Math.round((30 * x.c_rate + (+x.c_overnight || 0) + (+x.c_det || 0) + (+x.c_road || 0) + (+x.c_div || 0) + x.commission_amt) * 100) / 100, 'مقفول: نفس معادلة الكود القديمة بالحرف (' + x.c_rate + ')');
+  }
+
+  // ٣) مفيش جانب مورد ⇒ الطريقة القديمة (مفيش مكوّنات تُبنى)
+  const noS = cp({ hasS: false, commission_amt: 0 });
+  eq(noS.source, 'manual', 'مفيش مورد ⇒ manual');
+  eq(noS.client_price, 45500, 'مفيش مورد: السعر بالطريقة القديمة');
+
+  // ٤) مفيش جانب عميل ⇒ لا سعر
+  const noC = cp({ hasC: false });
+  eq(noC.source, 'none', 'مفيش عميل ⇒ none');
+  eq(noC.client_price, null, 'مفيش عميل: مفيش سعر');
+
+  // ٥) نقلة مقفولة مالياً: أرقامها المثبتة ما تتغيّرش مهما اتغيرت المكوّنات
+  const closedA = cp({ closed: true, s_rate: 1000, commission_pct: 0.07 });
+  const closedB = cp({ closed: true, s_rate: 4000, commission_pct: 0.5, qtyS: 60 });
+  eq(closedA.source, 'closed', 'الفرع: closed');
+  eq(closedA.client_price, 45500, 'المقفولة: السعر المثبت ٤٥٬٥٠٠');
+  eq(closedB.client_price, closedA.client_price, 'المقفولة: تغيير سعر المورد والعمولة بعدها ما بيغيّرش السعر');
+  eq(closedB.c_rate_eff, 1500, 'المقفولة: النولون المثبت زي ما هو');
+
+  // ٦) c_rate خرج من البناء: تغييره لوحده ما بيغيّرش السعر في وضع المكوّنات
+  eq(cp({ c_rate: 1200 }).client_price, c1.client_price, 'تغيير c_rate لوحده ما بيغيّرش سعر المكوّنات');
+  eq(cp({ c_rate: 9000 }).c_rate_eff, c1.c_rate_eff, 'تغيير c_rate ما بيغيّرش النولون الناتج');
+
+  // ٧) عمولة مبلغ مكتوب (مش نسبة)
+  const fixed = cp({ commission_pct: 0, commission: 2000 });
+  eq(fixed.commission_amt, 2000, 'عمولة مبلغ مكتوب = ٢٬٠٠٠');
+  eq(fixed.client_price, 32500, 'بمبلغ مكتوب: ٣٠٬٠٠٠ + ٢٬٠٠٠ + ٥٠٠ = ٣٢٬٥٠٠');
+
+  // ٨) كمية المورد مقطوعة (qtyS مختلفة عن كمية العميل)
+  const lump = cp({ qtyS: 1, s_rate: 30000, commission_pct: 0.07, c_overnight: 0 });
+  eq(lump.supplier_net, 30000, 'كمية المورد ١ × ٣٠٬٠٠٠ = ٣٠٬٠٠٠');
+  eq(lump.client_price, 32100, 'المورد مقطوع: ٣٠٬٠٠٠ + ٢٬١٠٠ = ٣٢٬١٠٠');
+  eq(lump.c_rate_eff, 1070, 'النولون الناتج ٣٢٬١٠٠ ÷ ٣٠ = ١٬٠٧٠');
+
+  // ٩) كل الإضافات داخلة
+  const allx = cp({ c_overnight: 500, c_det: 1200, c_road: 300, c_div: 100 });
+  eq(allx.client_price, 34200, 'الإضافات الأربعة داخلة: ٣٠٬٠٠٠ + ٢٬١٠٠ + ٢٬١٠٠ = ٣٤٬٢٠٠');
+
+  // ١٠) التقريب منزلتين
+  const frac = cp({ qty: 3, qtyS: 3, s_rate: 1000, commission_pct: 0.07, c_overnight: 0.005 });
+  eq(frac.client_price, 3210.01, 'التقريب منزلتين (٣٢١٠٫٠٠٥ ⇒ ٣٢١٠٫٠١)');
+}
+
 console.log(fails ? ('\nFAILED ' + fails) : '\nALL OK');
 process.exit(fails ? 1 : 0);
