@@ -15,7 +15,12 @@ const TYPES = {
   close: { kind: 'close_approval', label: 'موافقة على الإقفال', url: (code) => '/client/#/shipment/' + String(code || '') },
   docs: { kind: 'doc_missing', label: 'مستند ناقص', url: () => '/client/#/documents' },
   quote: { kind: 'quote_expiring', label: 'عرض سعر بيخلص', url: (code) => '/client/#/request/' + String(code || '') },
-  // 2651 CLIENT-NOTIF-ONLY-FOR-GAPS: النواقص والمستنيات إشعار في الجرس بس — مفيش كارت ولا تاب
+};
+// 2651 CLIENT-NOTIF-ONLY-FOR-GAPS: نوع داخلي للنواقص (بيانات ناقصة) — **مش** من أنواع
+// 2653 الخمسة، ومالوش كارت ولا تاب: بيتبعت من gaps() وبيظهر في الجرس بس.
+// مفصول عن TYPES عن قصد: 2653 بيثبت إن أنواع العميل المعتمدة خمسة، و2651 محتاج نوع تاني
+// من غير ما يكسر العقد ده (التيست كان بيقع على الطول = ٦).
+const GAP_TYPES = {
   data: { kind: 'data_missing', label: 'بيانات ناقصة', url: (code) => '/client/#/request/' + String(code || '') },
 };
 
@@ -25,7 +30,7 @@ function recipients(partyCode) {
 
 // يبعت نوع واحد لعميل واحد. بيرجّع عدد اللي اتبعتلهم.
 function emit(type, partyCode, o) {
-  const t = TYPES[type]; if (!t) return 0;
+  const t = TYPES[type] || GAP_TYPES[type]; if (!t) return 0;
   const ids = recipients(partyCode); if (!ids.length) return 0;
   const x = o || {};
   const ref = String(x.code || '');
@@ -128,4 +133,4 @@ function items(userId, limit) {
   } catch (e) { return []; }
 }
 
-module.exports = { TYPES, emit, bolIssued, truckApprovalNeeded, closeApprovalNeeded, docMissing, quoteExpiring, counter, items, gaps, sweep };
+module.exports = { TYPES, GAP_TYPES, emit, bolIssued, truckApprovalNeeded, closeApprovalNeeded, docMissing, quoteExpiring, counter, items, gaps, sweep };
