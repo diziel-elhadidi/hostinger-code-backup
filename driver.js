@@ -235,7 +235,11 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         // بتسمّي الطرف الناقص، وصف تدقيق باسم custody_ack_block_move (مش warn).
         if (!require('./custodyack').bothOk(_caRow)) {
           const _miss = require('./custodyack').missingSide(_caRow);
-          try { D.audit(u && u.username, 'custody_ack_block_move', 'operations', cur.code, { missing: _miss, policy: 'block', to: 'في الطريق' }); } catch (e) {}
+          // CUSTODYACK-SWALLOWED-AUDIT (٢٨ ديسمبر ٢٠٢٦، main ١٠:١٥م): كان `catch (e) {}` — يعني منع تحرك
+          // بسبب العهدة يقدر يعدّي **من غير أي أثر**. دلوقتي فشل كتابة التدقيق بيتسجل في auditfail
+          // (نفس مسار custodyack.js:100) والمنع بيفضل منع. مفيش رقم بيتغيّر — تسجيل بس.
+          try { D.audit(u && u.username, 'custody_ack_block_move', 'operations', cur.code, { missing: _miss, policy: 'block', to: 'في الطريق' }); }
+          catch (e) { try { require('./auditfail').write({ action: 'custody_ack_block_move', entity: 'operations', entity_id: cur.code, username: u && u.username, detail: { missing: _miss, policy: 'block' } }, e); } catch (x) {} }
           const _e = bad('التحرك ممنوع قبل الإقرار المزدوج على العهدة — الناقص: ' + _miss + '. لازم العميل يقر بالدفع والسواق يقر بالاستلام الأول.');
           _e.extra = { custody_ack: { missing: _miss, both_ok: false }, code: cur.code, stage: 'قبل التحرك' };
           throw _e;
