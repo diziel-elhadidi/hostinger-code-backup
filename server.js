@@ -3568,6 +3568,18 @@ const SETTINGS_NOT_SAVED = [];
     try { D.audit(u.username, 'settings_admin_fee_pct', 'settings', 'admin_fee_pct', { before: before == null ? null : +before, after: v, role: String(u.role || ''), role_full: _roleFull }); } catch (e) {}
     return send(res, 200, { ok: true, admin_fee_pct: v, before: before == null ? null : +before });
   }
+  // PAY_SCHED-SETTINGS-SCREEN (صف ٢٤٤٠): قراءة جدول السداد الحالي لشاشة الإعدادات.
+  //   قبل كده مفيش أي مسار بيرجّع النسب، والشاشة مش موجودة أصلًا — فالحفظ كان بلا مستخدم.
+  if (p[0] === 'settings' && p[1] === 'pay-sched' && method === 'GET') {
+    if (!u) throw forbid('سجّل الدخول');
+    if (!(require('./itperms').isOwner(u) || ['admin', 'executive'].includes(u.role))) throw forbid('جدول السداد للمالك والإدارة فقط');
+    // قراءة مباشرة من الإعدادات (مش paysched.pcts) — pcts عندها كاش ٣٠ ثانية، فالشاشة كانت
+    // هتقرا القيمة القديمة بعد الحفظ على طول. نفس الافتراضي من meta.
+    const _s = D.getSettings() || {}, _d0 = (() => { try { return require('./meta').DEFAULT_SETTINGS || {}; } catch (e) { return {}; } })();
+    const _n = (v) => { const x = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(x) ? x : NaN; };
+    const pick = (k, fb) => { const x = _n(_s[k] == null || _s[k] === '' ? _d0[k] : _s[k]); return Number.isFinite(x) ? x : fb; };
+    return send(res, 200, { deposit: pick('pay_sched_deposit', 10), after_load: pick('pay_sched_after_load', 50), before_unload: pick('pay_sched_before_unload', 40), note: 'النسب اللي بتحكم جدول سداد النقلات وبوابة العربون' });
+  }
   if (p[0] === 'settings' && method === 'PUT') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid(); if (u.role === 'admin') ITG('settings'); const b = await readBody(req);
     // 2026-12-25 (قرار main): account_password حقل تأكيد هوية (stepup) في الـbody — مش إعداد.
@@ -3836,17 +3848,33 @@ const SETTINGS_NOT_SAVED = [];
     if ('quote_commission_pct' in b) throw bad('عمولة ديزل بقت نسبتين: عمولة ديزل من سعر العربية والمصاريف الإدارية على العميل');
     if ('dzl_comm_pct' in b) { const v = numIn(b.dzl_comm_pct); if (!(v >= 0 && v < 0.5)) throw bad('عمولة ديزل من سعر العربية: اكتب نسبة من 0 لأقل من 0.5 (مثال 0.07 يعني 7%)'); D.setSetting('dzl_comm_pct', v); }
     if ('det_hourly' in b) { const v = b.det_hourly; const err = M.detHourlyError(v); if (err) throw bad('العطلة بالساعات: ' + err); D.setSetting('det_hourly', { free_hours: v.free_hours, band1_end: v.band1_end, band2_end: v.band2_end, night: v.night, rate: Object.fromEntries(M.DET_KINDS.map(k => [k, v.rate[k]])), cap: Object.fromEntries(M.DET_KINDS.map(k => [k, v.cap[k]])) }); D.audit(u.username, 'settings_det_hourly', 'settings', 'det_hourly', v); }
+    let _paySchedSaved = null;
     if ('pay_sched' in b) {   // قرار محمد 2026-12-21: جدول السداد للمالك وحده — ١٠٪ حجز · ٥٠٪ تحميل · ٤٠٪ تفريغ
       if (!require('./itperms').isOwner(u)) { try { D.audit(u.username, 'pay_sched_denied', 'settings', 'pay_sched', { role: u.role }); } catch (e) {} throw forbid('جدول السداد للمالك فقط'); }
-      const v = b.pay_sched || {}; const g = (k, d) => { const x = numIn(v[k]); return Number.isFinite(x) && x >= 0 ? x : d; };
-      const dep = g('deposit', 10), lo = g('after_load', 50), un = g('before_unload', 40);
+      const v = b.pay_sched || {};
+      // SETTINGS-NAN-SILENT-DEFAULT: أي قيمة مش رقم كانت بترجع الافتراضي في السكوت — {deposit:'عشرة'}
+      //   بيتحفظ ١٠ ويرد ٢٠٠ «تم». دلوقتي: الغياب وحده بياخد الافتراضي، وأي قيمة مكتوبة لازم تكون رقم.
+      const g = (k, d) => { const raw = v[k]; if (raw == null || String(raw).trim() === '') return d; const x = numIn(raw); if (!Number.isFinite(x) || x < 0) throw bad('جدول السداد: ' + k + ' لازم يكون رقم من ٠ لـ ١٠٠ — مفيش أي حاجة اتغيرت.'); return x; };
+      // SETTINGS-DEFAULTS-DUPLICATED-3842: الافتراضي من مكانه الوحيد meta.DEFAULT_SETTINGS (زي paysched.js:9)،
+      //   مش ١٠/٥٠/٤٠ مكتوبة هنا تاني — قبل كده تغيير الافتراضي من مكانه الصح ماكانش بيوصل للراوت.
+      const _D0 = (() => { try { return require('./meta').DEFAULT_SETTINGS || {}; } catch (e) { return {}; } })();
+      const _dflt = (k, fb) => { const x = numIn(_D0[k]); return Number.isFinite(x) ? x : fb; };
+      const dep = g('deposit', _dflt('pay_sched_deposit', 10)), lo = g('after_load', _dflt('pay_sched_after_load', 50)), un = g('before_unload', _dflt('pay_sched_before_unload', 40));
       if (Math.abs(dep + lo + un - 100) > 1e-9) throw bad('مجموع جدول السداد لازم ١٠٠٪ (حجز + تحميل + تفريغ)');
       const cur = D.getSettings();
-      try { D.db.prepare('CREATE TABLE IF NOT EXISTS pay_sched_history (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, by_user TEXT, deposit REAL, after_load REAL, before_unload REAL, note TEXT)').run(); } catch (e) {}
-      try { D.db.prepare('INSERT INTO pay_sched_history(at,by_user,deposit,after_load,before_unload,note) VALUES(?,?,?,?,?,?)').run(D.now(), u.username, cur.pay_sched_deposit == null ? null : +cur.pay_sched_deposit, cur.pay_sched_after_load == null ? null : +cur.pay_sched_after_load, cur.pay_sched_before_unload == null ? null : +cur.pay_sched_before_unload, 'قبل التغيير'); } catch (e) {}
-      D.setSetting('pay_sched_deposit', dep); D.setSetting('pay_sched_after_load', lo); D.setSetting('pay_sched_before_unload', un);
-      D.audit(u.username, 'pay_sched_set', 'settings', 'pay_sched', { deposit: dep, after_load: lo, before_unload: un });
-      return send(res, 200, { ok: true, pay_sched: { deposit: dep, after_load: lo, before_unload: un } });
+      // SETTINGS-NO-TRANSACTION-3844: التاريخ + المفاتيح التلاتة + التدقيق في معاملة واحدة —
+      //   فشل في النص كان بيسيب عربون جديد وتحميل قديم (حالة جزئية) وصف تاريخ لمعاملة فشلت.
+      // SETTINGS-CREATE-TABLE-IN-ROUTE-3849: الجدول بقى في schemafix، مش هنا.
+      // PAY_SCHED_HISTORY-STORES-OLD-VALUES: بنسجّل القديم والجديد مع بعض.
+      D.tx(() => {
+        D.db.prepare('INSERT INTO pay_sched_history(at,by_user,deposit,after_load,before_unload,new_deposit,new_after_load,new_before_unload,note) VALUES(?,?,?,?,?,?,?,?,?)').run(D.now(), u.username, cur.pay_sched_deposit == null ? null : +cur.pay_sched_deposit, cur.pay_sched_after_load == null ? null : +cur.pay_sched_after_load, cur.pay_sched_before_unload == null ? null : +cur.pay_sched_before_unload, dep, lo, un, 'قبل التغيير');
+        D.setSetting('pay_sched_deposit', dep); D.setSetting('pay_sched_after_load', lo); D.setSetting('pay_sched_before_unload', un);
+        D.audit(u.username, 'pay_sched_set', 'settings', 'pay_sched', { deposit: dep, after_load: lo, before_unload: un });
+      });
+      // SETTINGS-EARLY-RETURN-3849: كان هنا `return send(...)` — أي PUT فيه pay_sched كان بيرجع 200
+      //   ويسقط كل مفتاح إعداد بعد البلوك ده (تأمين المالك، عمولة الوكيل، معاملات العربيات، حد اعتماد القيود…)
+      //   من غير أي رسالة. بنكمل لباقي المفاتيح والرد بيطلع من آخر الهاندلر مرة واحدة.
+      _paySchedSaved = { deposit: dep, after_load: lo, before_unload: un };
     }
     if ('admin_fee_pct' in b) {   // 2026-12-27 (قرار محمد عبر Main): مسار واحد بس لنسبة الرسوم الإدارية
       try { D.audit(u.username, 'settings_admin_fee_denied_old_path', 'settings', 'admin_fee_pct', { role: String(u.role || ''), path: '/api/settings' }); } catch (e) {}

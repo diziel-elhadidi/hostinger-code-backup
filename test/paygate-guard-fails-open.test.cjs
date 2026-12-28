@@ -44,7 +44,7 @@ try { ret = PG.guard('OP-1', { username: 'ops1', role: 'operations' }, {}, undef
 ok(!(ret && ret.ok === true), 'PAYGATE-GUARD-FAILS-OPEN: الحساب وقع ⇒ بوابة التحميل مش بترجع ok:true', ret);
 ok(!!thrown, 'PAYGATE-GUARD-FAILS-OPEN: الحساب وقع ⇒ بوابة التحميل بترفض بخطأ مش بتعدّي', ret);
 ok(thrown && thrown.code === 'PAY_GATE', 'PAYGATE-GUARD-FAILS-OPEN: كود الرفض PAY_GATE', thrown && thrown.code);
-ok(thrown && thrown.status === 400, 'PAYGATE-GUARD-FAILS-OPEN: الرفض 400 (خطأ صريح مش انهيار)', thrown && thrown.status);
+ok(thrown && thrown.status === 409, 'PAYGATE-GUARD-FAILS-OPEN: الرفض 409 (تعارض مع حالة النقلة — مش 400 طلب غلط)', thrown && thrown.status);
 ok(thrown && /حساب/.test(String(thrown.message || '')), 'PAYGATE-GUARD-FAILS-OPEN: الرسالة بتقول إن الحساب وقع', thrown && String(thrown.message).slice(0, 90));
 
 // ٢) الاستثناء الوحيد: مسؤول مالي + سبب مكتوب ⇒ تعدية مسجلة باسمه، مش صمت

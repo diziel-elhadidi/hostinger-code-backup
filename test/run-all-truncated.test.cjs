@@ -13,8 +13,15 @@ H.ok(/RUN_DEADLINE_EXCEEDED/.test(SRC), 'فيه مهلة للران كله بق�
 H.ok(/RUN_ALL_DEADLINE_MS/.test(SRC), 'المهلة قابلة للتعديل من البيئة', 'مفيش');
 H.ok(/timeout:\s*180000/.test(SRC), 'لكل ملف تيست مهلة (١٨٠ ثانية)', 'مفيش');
 H.ok(/function summaryLine/.test(SRC), 'فيه سطر ملخص إجباري', 'مفيش');
-H.ok(/printTotal\(finished < files\.length \? 'exit' : null, code\)/.test(SRC), 'الملخص بيتطبع في كل خروج بمعرفة كود الخروج', 'مفيش');
-H.ok(/process\.exit\(1\);\s*\n\s*\}\s*\n\s*const wantEmpty/.test(SRC), 'قطع المهلة بيخرج بكود فشل (١) مش نجاح', 'مفيش');
+// RUN-ALL-NESTED-LOCK: الفحصين دول كانوا بيقيسوا **نص الكود** (توقيع printTotal وترتيب process.exit).
+//   الكود اتغير بقصد (دالة onDeadline مسماة + مهلة من البيئة)، فبنقيس السلوك نفسه: نادى onDeadline
+//   في عملية منفصلة واقرا سطر الملخص وكود الخروج.
+const { spawnSync } = require('node:child_process');
+const dl = spawnSync(process.execPath, ['-e', 'process.env.RUN_ALL_EXPORT_ONLY="1";const m=require(' + JSON.stringify(path.join(__dirname, 'run-all.js')) + ');m.onDeadline();'],
+  { env: Object.assign({}, process.env, { RUN_ALL_EXPORT_ONLY: '1', RUN_ALL_DEADLINE_MS: '1000' }), encoding: 'utf8', timeout: 20000 });
+const dlOut = String(dl.stdout || '') + String(dl.stderr || '');
+H.ok(/RUN_SUMMARY\s+files_ran=\d+\/\d+/.test(dlOut), 'الملخص بيتطبع في كل خروج بمعرفة كود الخروج', dlOut.slice(-160));
+H.ok(dl.status === 1 && /RUN_DEADLINE_EXCEEDED/.test(dlOut), 'قطع المهلة بيخرج بكود فشل (١) مش نجاح', 'status=' + dl.status + ' ' + dlOut.slice(-120));
 
 process.env.RUN_ALL_EXPORT_ONLY = '1';
 let RA = null;
