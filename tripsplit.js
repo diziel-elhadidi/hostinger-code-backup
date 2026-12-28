@@ -183,12 +183,15 @@ function splitOf(o, rvIn) {
   if (!(N(op.client_price) > 0)) return { ok: false, code: 'NO_CLIENT_PRICE', message: 'النقلة ' + op.code + ' مالهاش سعر عميل محسوب — التوزيع مابيتحسبش بمدخلات ناقصة' };
   const r = rvIn || resolve(op.code);
   const basis = r.basis || 'client';
-  const price = r2(N(op.client_price) + (N(op.ins_price) > 0 ? N(op.ins_price) : 0));
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): التأمين مابيدخلش أي وعاء — السعر هو سعر العميل المتفق زي ما هو،
+  // والقسط بيتعدى لوحده كمعامل (مدفون في السعر، مش مضاف عليه).
+  const price = r2(N(op.client_price));
+  const insPrice = N(op.ins_price) > 0 ? r2(N(op.ins_price)) : 0;
   const cost = basis === 'supplier' ? (N(op.supplier_price) || null) : null;
   if (basis === 'supplier' && !(cost > 0)) return { ok: false, code: 'NO_SUPPLIER_PRICE', message: 'أساس العمولة «سعر المورد» والنقلة ' + op.code + ' مالهاش سعر مورد — التوزيع مابيتحسبش بمدخلات ناقصة' };
   const ovp = r.source === 'trip' ? { admin_pct: r.pct.admin_fee_pct, comm_pct: r.pct.diesel_margin_pct, agent_pct: r.pct.agent_commission_pct } : null;
   const commGiven = (Array.isArray(op.cp_components) && op.cp_components.length && op.commission_amt != null) ? N(op.commission_amt) : null;
-  return PL.splitPrice(price, 'single', cost, 0, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven });
+  return PL.splitPrice(price, 'single', cost, insPrice, ovp, { cargoValue: N(op.declared_value), commissionBase: basis, commissionAmount: commGiven, operation: op.code });
 }
 
 // تحويل نتيجة pricelayer لشكل العرض — مكان واحد بس، مفيش نسخة تانية منه
@@ -210,23 +213,27 @@ function calcFromSplit(s, pctObj) {
     insurance_base: s.insurance_base || 'trip',
     agent_commission: r2(s.agent),
     diesel_net: r2(s.dizel_take),
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد «حذر وسجل»): تحذير السعر تحت التكلفة بيرجع مع النتيجة للشاشة — مش منع
+    warn: s.warn || null,
     pct: { admin_fee_pct: pct100(s.admin_pct), diesel_margin_pct: pct100(s.comm_pct), agent_commission_pct: pct100(s.agent_pct) },
     commission_base: s.comm_base_kind || null, commission_base_amount: s.comm_base != null ? r2(s.comm_base) : null, commission_base_fallback: s.comm_base_fallback || null,
     rule: 'العميل بيدفع السعر + المصاريف الإدارية · التأمين بيتخصم قبل التوزيع · العربية بتاخد السعر − التأمين − العمولة · الوكيل بيتخصم من نصيب ديزل · صافي ديزل = الإداري + العمولة − الوكيل',
     rule_en: 'Customer pays the price + admin fee · insurance deducted before the split · truck takes price − insurance − commission · agent is deducted from Diesel share · Diesel net = admin + commission − agent',
     // الحساب مقفول لما سطور النقلة تساوي اللي العميل بيدفعه ناقص قسط التأمين (القسط مش جزء من التوزيع)
-    check: r2(r2(s.cost_budget) + r2(s.dizel_take) + r2(s.agent)) === r2(r2(s.invoice) - r2(s.insurance)),
+    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 285165102): الإداري بقى جوّه اللي قبل الضريبة، فالقفل = مجموع الأنصبة
+    // (العربية + الوكيل + ديزل) يساوي اللي قبل الضريبة نفسه — مفيش طرح تأمين (التأمين مابيدخلش أي وعاء).
+    check: r2(r2(s.cost_budget) + r2(s.dizel_take) + r2(s.agent)) === r2(s.invoice),
   };
 }
 
 // الحساب كله من pricelayer — الملف ده مش بيحسب فلوس لوحده
 // price = سعر العميل النهائي (قبل الضريبة) · insurance = قسط التأمين اللي بيتخصم قبل التوزيع
-function calc(price, pct, insurance, basis) {
+function calc(price, pct, insurance, basis, operation) {
   const P = +price;
   if (!(P > 0)) return null;
   const p = pct || cfg();
   const ins = +(insurance) > 0 ? +insurance : 0;
-  const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.diesel_margin_pct, agent_pct: p.agent_commission_pct }, { commissionBase: basis });
+  const s = PL.splitPrice(P, 'single', null, ins, { admin_pct: p.admin_fee_pct, comm_pct: p.diesel_margin_pct, agent_pct: p.agent_commission_pct }, { commissionBase: basis, operation: operation || null });
   if (!s || !s.ok) return null;
   return calcFromSplit(s, p);
 }
@@ -239,7 +246,7 @@ function linesFor(operation, price, insurance) {
   const r = resolve(operation);
   let c = null, why = null;
   if (price != null && +price > 0) {
-    c = calc(+price, r.pct, insurance, r.basis);
+    c = calc(+price, r.pct, insurance, r.basis, operation);
     if (!c) why = 'السعر المدخل غير صالح';
   } else {
     const o = computedOp(operation);
