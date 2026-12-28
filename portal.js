@@ -2649,7 +2649,11 @@ async function route(ctx) {
       }
       if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, require('./quotes').portalReply(ctx, x, p[2], b)), true;   // المورد يرد على طلب عرض سعر
       // UJ-OWNER-04 (٢١ ديسمبر ٢٠٢٦): نفس الحاجز على المالك — عضو فريق المالك من غير صلاحية الأسطول ما يضيفش عربية.
-      if (['trucks', 'drivers'].includes(p[1]) && (kind === 'supplier' || kind === 'owner') && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.');
+      // FLEET-PERM-SCOPE (٢٨ ديسمبر ٢٠٢٦ — أمر main، قرار محمد «الصلاحيات مقفولة افتراضيًا»):
+      // `perms.fleet` يحرس **إضافة عربيات وسواقين** بس. مصروفات العربية وسقف المصروف
+      // بيحرسهم **الملكية** (`ownsTruck`) — حارس بيمنع مالك من مصروف عربيته شلل مش أمان.
+      const _fleetAddOnly = ['trucks', 'drivers'].includes(p[1]) && !(p[1] === 'trucks' && p[2] && ['expenses', 'expense-cap'].includes(String(p[3] || '')));
+      if (_fleetAddOnly && (kind === 'supplier' || kind === 'owner') && !x.perms.fleet) throw forbid('حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.');
       // OWNER-ONLY-403 (٢٨ ديسمبر ٢٠٢٦ — أمر main): وحدة الوقود ومصروفات العربية للمالك/المورد.
       // حساب عميل على أي مسار منهم بيرد **٤٠٣ صريح** — مش ٢٠٠ فاضي ولا سقوط على ٤٠٤،
       // لأن الشاشة بتقرا الرد الفاضي «مفيش بيانات» وده أخطر من الفتح.
@@ -2666,7 +2670,7 @@ async function route(ctx) {
         if (kind !== 'owner') throw forbid('سقف المصروف يحدده صاحب العربية نفسه. والمورد لا يحدد السقف.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineC = require('./linking').ownsTruck(tk.code, party.code);
-        if (!mineC) throw nf('العربية غير موجودة');
+        if (!mineC) throw forbid('العربية دي مش على حسابك — مصروفها وسقفها لصاحبها.');   // ٢٨ ديسمبر: الملكية تحرس المصروف، والرفض ٤٠٣ صريح
         const rawC = b.cap !== undefined ? b.cap : (b.amount !== undefined ? b.amount : '');
         const numC = Number(String(rawC).replace(/[\u0660-\u0669]/g, (d) => '\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'.indexOf(d)).replace(/,/g, ''));
         if (!Number.isFinite(numC) || numC < 0 || numC > 1e9) throw bad('اكتب سقفًا شهريًا صحيحًا للعربية (اكتب 0 إن لم ترد سقفًا)');
@@ -2679,7 +2683,7 @@ async function route(ctx) {
         if (kind === 'supplier' && !x.perms.fleet) throw forbid('تسجيل مصروفات العربيات محتاج صلاحية الأسطول.');
         const tk = c.maps.trk.get(String(p[2]).toUpperCase()); if (!tk) throw nf('العربية غير موجودة');
         const mineT = kind === 'supplier' ? tk.supplier === party.code : require('./linking').ownsTruck(tk.code, party.code);
-        if (!mineT) throw nf('العربية غير موجودة');
+        if (!mineT) throw forbid('العربية دي مش على حسابك — مصروفها لصاحبها.');   // ٢٨ ديسمبر: الملكية تحرس المصروف، والرفض ٤٠٣ صريح
         if (TR.tooMany('ptrkexp|' + u.id, 30)) throw bad('محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.');
         const actor2 = { role: 'data', username: u.username, name: u.name };
         const inp = { date: String(b.date || K.todayISO()).slice(0, 10), category: String(b.category || '').trim(), amount: b.amount, details: String(b.details || '').trim(), truck: tk.code };

@@ -84,13 +84,19 @@ const OWNER2 = { username: 'owner2', role: 'portal', name: 'مالك تاني', 
   console.log('== OWNER-ONLY-ROUTES: المالك — ٢٠٠ وببياناته هو بس ==');
   r = await call(PO, ['portal', 'fuel', 'statement'], 'GET', OWNER);
   ok('GET portal/fuel/statement: مالك ⇒ ٢٠٠', r.status === 200 && r.payload && Array.isArray(r.payload.rows), { status: r.status, error: r.error });
-  // ملاحظة مقيسة (٢٨ ديسمبر): الراوتين دول ورا حارس صلاحية الأسطول (`x.perms.fleet`) في portal.js،
-  // فحساب مالك من غير دور/صلاحية مسجّلة بياخد ٤٠٣ **صريح بالسبب** (مش ٢٠٠ فاضي). اللي بنقيسه هنا:
-  // الرد صريح ومسمّى، ومش ٢٠٠ ببيانات مالك تاني.
-  r = await call(PO, ['portal', 'trucks', 'TR-1', 'expense-cap'], 'POST', OWNER, { cap: 0 });
-  ok('POST expense-cap: مالك إما ٢٠٠ أو ٤٠٣ بسبب مسمّى (مش ٢٠٠ فاضي)', (r.status === 200) || (r.status === 403 && /صلاحية/.test(String(r.error || ''))), { status: r.status, error: r.error });
-  r = await call(PO, ['portal', 'trucks', 'TR-2', 'expense-cap'], 'POST', OWNER, { cap: 0 });
-  ok('POST expense-cap على عربية مالك تاني: عمرها ما ترد ٢٠٠', r.status !== 200, { status: r.status, error: r.error });
+  // FLEET-PERM-SCOPE (أمر main ٢٨ ديسمبر): `perms.fleet` يحرس **إضافة عربيات وسواقين** بس.
+  // مصروفات العربية وسقف المصروف بيحرسهم **الملكية** — المالك على عربيته بيسجل من غير دور إضافي.
+  const OWNER_NOFLEET = { username: 'owner3', role: 'portal', name: 'مالك من غير صلاحية', party: 'OW-1', id: 34, perms: {} };
+  r = await call(PO, ['portal', 'trucks', 'TR-1', 'expense-cap'], 'POST', OWNER_NOFLEET, { cap: 0 });
+  ok('سقف المصروف على عربيته من غير perms.fleet ⇒ ٢٠٠', r.status === 200, { status: r.status, error: r.error });
+  r = await call(PO, ['portal', 'trucks', 'TR-2', 'expense-cap'], 'POST', OWNER_NOFLEET, { cap: 0 });
+  ok('سقف المصروف على عربية مالك تاني ⇒ ٤٠٣ صريح', r.status === 403 && /مش على حسابك/.test(String(r.error || '')), { status: r.status, error: r.error });
+  r = await call(PO, ['portal', 'trucks', 'TR-1', 'expenses'], 'POST', OWNER_NOFLEET, { amount: 100, category: 'صيانة' });
+  ok('مصروف على عربيته من غير perms.fleet ⇒ مش ٤٠٣ (البوابة مش صلاحية أسطول)', r.status !== 403, { status: r.status, error: r.error });
+  r = await call(PO, ['portal', 'trucks', 'TR-2', 'expenses'], 'POST', OWNER_NOFLEET, { amount: 100, category: 'صيانة' });
+  ok('مصروف على عربية مالك تاني ⇒ ٤٠٣ صريح', r.status === 403 && /مش على حسابك/.test(String(r.error || '')), { status: r.status, error: r.error });
+  r = await call(PO, ['portal', 'trucks'], 'POST', OWNER_NOFLEET, { head_plate: '٣٣٣' });
+  ok('إضافة عربية من غير perms.fleet ⇒ ٤٠٣ زي ما هي', r.status === 403 && /صلاحية/.test(String(r.error || '')), { status: r.status, error: r.error });
   r = await call(AP, ['portal', 'car-account'], 'GET', OWNER);
   ok('GET portal/car-account: مالك ⇒ ٢٠٠', r.status === 200 && !!r.payload, { status: r.status, error: r.error });
   r = await call(AP, ['portal', 'car-entries'], 'GET', OWNER);
@@ -106,6 +112,7 @@ const OWNER2 = { username: 'owner2', role: 'portal', name: 'مالك تاني', 
   console.log('== OWNER-ONLY-ROUTES: الربط في الكود ==');
   const src = fs.readFileSync(path.join(__dirname, '..', 'portal.js'), 'utf8');
   ok('الحارس الصريح ٤٠٣ موجود في portal.js', /OWNER-ONLY-403/.test(src) && /throw forbid\('وحدة الوقود ومصروفات العربيات/.test(src));
+  ok('صلاحية الأسطول محصورة على الإضافة (مش المصروف/السقف)', /FLEET-PERM-SCOPE/.test(src) && /_fleetAddOnly/.test(src));
   ok('وحدة الوقود للقراءة فيها منع العميل', /xf\.kind !== 'supplier' && xf\.kind !== 'owner'/.test(src));
 
   console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
