@@ -19222,5 +19222,8 @@ window.I18N_EN={
   "مفيش طلبات بحث لسه.":"No search requests yet.",
   "العميل بيدور على عربيات — ":"The client is looking for trucks — ",
   "وصلك عرض على طلب البحث ":"You received an offer on search request ",
-  "جاهز للمراجعة.":"is ready to review."
+  "جاهز للمراجعة.":"is ready to review.",
+  "اكتب نوع البضاعة (مثال: حديد · أسمنت · مواد غذائية)":"Write the cargo type (e.g. steel · cement · foodstuffs)",
+  "الأنواع دي بتتحفظ على حسابك وتلاقيها جاهزة وقت الطلب.":"These types are saved on your account and are ready when you order.",
+  "مفيش أنواع محفوظة لسه.":"No saved types yet."
 };

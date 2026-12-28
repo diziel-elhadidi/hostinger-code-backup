@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93808,
+   "ui": 93811,
    "enum": 1
   },
   "counts": {
-   "total": 19410,
+   "total": 19413,
    "error": 2084,
-   "ui": 17042,
+   "ui": 17045,
    "enum": 148
   }
  },
@@ -97241,6 +97241,21 @@
   "ui.93807": {
    "ar": "جاهز للمراجعة.",
    "en": "is ready to review.",
+   "src": "ui"
+  },
+  "ui.93808": {
+   "ar": "اكتب نوع البضاعة (مثال: حديد · أسمنت · مواد غذائية)",
+   "en": "Write the cargo type (e.g. steel · cement · foodstuffs)",
+   "src": "ui"
+  },
+  "ui.93809": {
+   "ar": "الأنواع دي بتتحفظ على حسابك وتلاقيها جاهزة وقت الطلب.",
+   "en": "These types are saved on your account and are ready when you order.",
+   "src": "ui"
+  },
+  "ui.93810": {
+   "ar": "مفيش أنواع محفوظة لسه.",
+   "en": "No saved types yet.",
    "src": "ui"
   }
  }
