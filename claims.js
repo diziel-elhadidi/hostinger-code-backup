@@ -90,7 +90,9 @@ function postClaim(code, u, b, bad, nf) {
     notes: ('مطالبة نزاع ' + inc.code + ' — ' + (inc.title || '')).slice(0, 400),
   }, u.username);
   D.db.prepare('UPDATE incidents SET claim_ledger=? WHERE id=?').run(lg, inc.id);
-  try { D.audit(u.username, 'incident_claim_post', 'incidents', inc.code, { ledger: lg, amount: amt, type, currency: cur }); } catch (e) {}
+  // SILENT-CATCH-MONEY: مطالبة نزاع بتتقيد في الدفتر — سطر تدقيقها مايتبلعش.
+  try { D.audit(u.username, 'incident_claim_post', 'incidents', inc.code, { ledger: lg, amount: amt, type, currency: cur }); }
+  catch (e) { try { require('./auditfail').write({ action: 'incident_claim_post', entity: 'incidents', entity_id: inc.code, username: u.username, detail: { ledger: lg, amount: amt } }, e); } catch (x) {} }
   return { ok: true, ledger: lg, amount: amt, type, currency: cur };
 }
 
