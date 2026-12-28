@@ -3,10 +3,12 @@
 const H = require('./_evharness').boot('ujv-cinv-invoice-parity');
 const D = H.D;
 const assert = require('assert');
+// النقلة المرجعية فيها تأمين ١٥٠٠ ⇒ مفتاح القسط لازم يكون مفتوح (الافتراضي مقفول — قرار محمد ٢٨ ديسمبر)
+H.D.setSetting('insurance_premium', 'on'); if (H.D.bump) H.D.bump();
 function trip(sfx, op) {
   H.ins('parties', { code: 'CL-' + sfx, name: 'عميل ' + sfx, type: 'عميل مباشر', client_class: 'شركة', status: 'نشط', approval: 'معتمد', phone: '+2010000' + sfx });
-  H.ins('offers', { code: 'OF-' + sfx, client: 'CL-' + sfx, client_name: 'عميل ' + sfx, status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-20', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, price: 60381, trucks_needed: 1, pay_terms: 'كاش', currency: 'EGP' });
-  H.ins('operations', Object.assign({ code: 'OP-' + sfx, offer: 'OF-' + sfx, client: 'CL-' + sfx, supplier: 'SP-1', status: 'تم التسليم', approval: 'معتمد', c_rate: 60381, qty: 1, s_rate: 49500, calc: 'مقطوع', c_vat: 'نعم' }, op));
+  H.ins('offers', { code: 'OF-' + sfx, client: 'CL-' + sfx, client_name: 'عميل ' + sfx, status: 'تم الاتفاق', approval: 'معتمد', date: '2026-12-20', from_place: 'القاهرة', to_place: 'أسيوط', tons: 20, price: 61500, trucks_needed: 1, pay_terms: 'كاش', currency: 'EGP' });
+  H.ins('operations', Object.assign({ code: 'OP-' + sfx, offer: 'OF-' + sfx, client: 'CL-' + sfx, supplier: 'SP-1', status: 'تم التسليم', approval: 'معتمد', c_rate: 61500, qty: 1, s_rate: 49500, calc: 'مقطوع', c_vat: 'نعم' }, op));
   if (D.bump) D.bump();
   const c = require('../compute').computeAll();
   const row = (c.R.operations || []).find((x) => x.code === 'OP-' + sfx) || {};
@@ -22,10 +24,10 @@ let r = trip('01', { ins_price: 1500, ins_cost: 1200 });
 assert.ok(r.admin > 0, 'فيه سطر إداري');
 assert.strictEqual(Math.abs(r.cinv - Number(r.inv.total)) < 0.01, true, 'المرجعية: cinv ' + r.cinv + ' = الفاتورة ' + r.inv.total);
 // قرار محمد ٢٨ ديسمبر: الإجمالي المرجعي ٧٢٬٦٦٠٫٦٧ · الوعاء الضريبي = سعر العميل + التأمين + الإداري
-assert.strictEqual(Number(r.inv.total), 72660.67, 'الإجمالي المرجعي ٧٢٦٦٠٫٦٧ — الفعلي ' + r.inv.total);
-assert.strictEqual(Number(r.inv.subtotal), 63737.43, 'الوعاء الضريبي = ٦٠٣٨١ + ١٥٠٠ + إداري ١٨٥٦٫٤٣ = ٦٣٧٣٧٫٤٣ — الفعلي ' + r.inv.subtotal);
-assert.strictEqual(Number(r.inv.vat_amount), 8923.24, 'الضريبة ٨٩٢٣٫٢٤ (١٤٪ على الوعاء بالإداري) — الفعلي ' + r.inv.vat_amount);
-assert.strictEqual(r.admin, 1856.43, 'الإداري ١٨٥٦٫٤٣ — الفعلي ' + r.admin);
+assert.strictEqual(Number(r.inv.total), 73713.30, 'الإجمالي المرجعي ٧٣٧١٣٫٣٠ (٦١٥٠٠ + ١٥٠٠ + إداري ١٨٤٥ + ضريبة ٨٨٦٨٫٣٠) — الفعلي ' + r.inv.total);
+assert.strictEqual(Number(r.inv.subtotal), 64845.00, 'قبل الضريبة = ٦١٥٠٠ + ١٥٠٠ + إداري ١٨٤٥ = ٦٤٨٤٥٫٠٠ — الفعلي ' + r.inv.subtotal);
+assert.strictEqual(Number(r.inv.vat_amount), 8868.30, 'الضريبة ٨٨٦٨٫٣٠ (١٤٪ على ٦١٥٠٠ + إداري، بدون تأمين) — الفعلي ' + r.inv.vat_amount);
+assert.strictEqual(r.admin, 1845.00, 'الإداري ١٨٤٥٫٠٠ (٣٪ × ٦١٥٠٠) — الفعلي ' + r.admin);
 assert.strictEqual(Math.abs(r.sumLines - Number(r.inv.subtotal)) < 0.01, true, 'المرجعية: مجموع السطور = الإجمالي قبل الضريبة');
 out.reference = { cinv: r.cinv, subtotal: Number(r.inv.subtotal), vat: Number(r.inv.vat_amount), total: Number(r.inv.total), admin: r.admin };
 // ٢) إعفاء تأمين: من غير قسط

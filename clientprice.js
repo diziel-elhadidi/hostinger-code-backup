@@ -161,7 +161,8 @@ function buildPrice(input, ctx) {
 
   // (٦) التأمين — مبلغ على النقلة، ووضعه (سطر صريح/مدفون) معامل
   const insR = resolveComponent('insurance', c, i.insurance, 0);
-  const insurance = +insR.value;
+  // قرار محمد ٢٨ ديسمبر: المفتاح مقفول ⇒ مفيش قسط في سعر العميل ولا في وعاء الإداري ولا الضريبة
+  const insurance = (() => { try { return require('./pricelayer').insuranceOn() ? +insR.value : 0; } catch (e) { return +insR.value; } })();
 
   // (٧) المصاريف الإدارية — نسبة على سعر العميل قبل الإداري
   const adminPctR = resolveComponent('admin_pct', c, i.admin_pct, require('./pricelayer').settingsAdminPct());
@@ -176,9 +177,8 @@ function buildPrice(input, ctx) {
   const beforeAdmin = (agreedClient != null)
     ? +(agreedClient + roadR.value + detR.value + exR.value + clientBorne + (insMode === 'line' ? insurance : 0)).toFixed(2)
     : +(supplier + roadR.value + detR.value + exR.value + clientBorne + commission + (insMode === 'line' ? insurance : 0)).toFixed(2);
-  // قرار محمد ٢٥ ديسمبر (أمر-٢٧٦): وعاء الإداري = سعر العميل + قسط التأمين — حتى لو القسط مدفون مش سطر.
-  // الضريبة وقاعدة العميل (client_price) ما اتغيروش: الضريبة لسه على (سعر العميل + التأمين) بدون الإداري.
-  const adminBase = +(beforeAdmin + insurance).toFixed(2);
+  // قرار محمد ٢٨ ديسمبر (285165102): الإداري = ٣٪ × سعر العميل **لوحده** — التأمين برّه وعاء الإداري خلاص.
+  const adminBase = +beforeAdmin.toFixed(2);
   const admin = +(adminBase * +adminPctR.value).toFixed(2);
   const invoiceBeforeVat = +(beforeAdmin + admin).toFixed(2);
   // حساب الضريبة زي ما هو في الكود (قرار مؤقت — محمد لسه بيرد):
