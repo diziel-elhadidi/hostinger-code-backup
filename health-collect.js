@@ -21,6 +21,7 @@ const steps = [
   ['backup', () => C.backupCheck(fakeD)],
   ['procs', () => C.procsCheck(__dirname)],
   ['orphans', () => C.orphansCheck(fakeD)],
+  ['parties_test_tagged', () => C.partiesTestTaggedCheck(fakeD)],
   ['test_bypass_env', () => C.testBypassCheck()],
 ];
 for (const [k, fn] of steps) {
