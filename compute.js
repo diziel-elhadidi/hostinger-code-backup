@@ -496,8 +496,11 @@ function computeAll(opts) {
         // COMMISSION-SETTINGS (٢٨ ديسمبر ٢٠٢٦): أساس العمولة (إعداد المالك أو تجاوز النقلة) بيدخل حساب النصيب.
         // سعر المورد بيتدخل كتكلفة بس لما الأساس يكون «سعر المورد» — غير كده مفيش تغيير في أي رقم.
         const _basis = _rv.basis || 'client';
-        const _sp = require('./pricelayer').splitPrice(round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0)), 'single', _basis === 'supplier' ? (N(o.supplier_price) || null) : null, 0, _ovp, { cargoValue: N(o.declared_value), commissionBase: _basis, commissionAmount: _cpOk ? _cp.commission : null });
+        // SPLIT-SINGLE-SOURCE (٢٨ ديسمبر ٢٠٢٦): التوزيع بيتحسب في مكان واحد — tripsplit.splitOf —
+        // نفس الدالة اللي /api/trip-split بينده عليها، فمفيش رقمين لنفس النقلة حسب المسار.
+        const _sp = require('./tripsplit').splitOf(o, _rv);
         if (_sp && _sp.ok) { o.truck_take = _sp.cost_budget; o.dizel_take = _sp.dizel_take; o.agent_take = _sp.agent;
+          o.split_admin = round2(_sp.admin); o.split_client_account = round2(_sp.invoice); o.split_base = round2(_sp.base);
           // 2026-12-25 (قرار محمد 250146681): عمولة الوكيل بقت من نصيب ديزل، فخرجت من أساس فاتورة المورد.
           // قبل كده كانت نصيب العربية + الوكيل. الفرق ضريبة مدخلات ~٤٤ جنيه على النقلة ١٣٬٧٧٥.
           o.s_inv_base = round2(_sp.cost_budget);
