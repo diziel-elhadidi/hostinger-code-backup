@@ -21,6 +21,8 @@ const PENDING = 'مستني اعتماد';
 const APPROVED = 'معتمد';
 const REJECTED = 'مرفوض';
 const OTHER = 'غير معروف';
+const EXPIRED = 'منتهية';
+const MAX_BYTES = 8 * 1024 * 1024;   // سقف واضح للمستند — واللي فوقه بيترفض برسالة
 const KINDS = ['رخصة عربية', 'رخصة سواق', 'بطاقة الرقم القومي', 'عقد', 'بوليصة', 'فاتورة', OTHER];
 const TYPE_EXT = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic', '.pdf': 'application/pdf' };
 const REVIEW_ROLES = ['operations', 'ops_mgr', 'admin', 'executive'];
@@ -58,8 +60,14 @@ async function suggest(file) {
     if (!st || !st.ok) return null;
     const r = await OCR.read(file, {});
     if (!r || !r.ok) return null;
-    const t = require('./docextract').detectType(r.text || '');
-    return t ? { key: t.key, title: t.title } : null;
+    const text = String(r.text || '');
+    const EX = require('./docextract');
+    const t = EX.detectType(text);
+    // تاريخ الانتهاء كاقتراح كمان (المستخدم يأكده) — عشان «منتهية» تبان من غير إدخال يدوي
+    let expiry = null;
+    try { const ex = EX.extract(text) || {}; const f = (ex.fields || []).find((x) => x.key === 'expiry_date'); if (f && f.value) expiry = String(f.value).slice(0, 10); } catch (e) { expiry = null; }
+    if (!t && !expiry) return null;
+    return { key: t ? t.key : null, title: t ? t.title : null, expiry };
   } catch (e) { return null; }
 }
 
@@ -81,7 +89,7 @@ async function upload({ u, body, suggestFn }) {
   if (!name || !TYPE_EXT[ext]) throw err(400, 'نوع الملف غير مسموح. المسموح: JPG / PNG / WEBP / HEIC / PDF', 'FILE_TYPE_NOT_ALLOWED');
   const buf = Buffer.from(String(b.data || '').replace(/^data:[^,]*,/, ''), 'base64');
   if (!buf.length) throw err(400, 'الملف فارغ.', 'FILE_EMPTY');
-  if (buf.length > 8 * 1024 * 1024) throw err(400, 'الحد الأقصى للملف ٨ ميجابايت.', 'FILE_TOO_BIG');
+  if (buf.length > MAX_BYTES) throw err(400, 'الحد الأقصى للمستند ٨ ميجابايت — الملف ده ' + (buf.length / 1048576).toFixed(1) + ' ميجا. صوّر المستند من جديد أو صغّر الصورة.', 'FILE_TOO_BIG');
   const chosen = String(b.kind || '').trim();
   if (chosen && KINDS.indexOf(chosen) < 0) throw err(400, 'نوع مستند غير معروف: «' + chosen + '». اختار من القايمة.', 'KIND_NOT_ALLOWED');
   const stored = crypto.randomBytes(16).toString('hex') + ext;
@@ -92,11 +100,14 @@ async function upload({ u, body, suggestFn }) {
   const sha = crypto.createHash('sha256').update(buf).digest('hex');
   const sug = await (suggestFn || suggest)(full);
   const kind = chosen || (sug && sug.title) || OTHER;
-  const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,sha256,review) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .run(t.entity, t.code, kind, name, TYPE_EXT[ext], buf.length, stored, 'رفع من ' + (String(u.role) === 'driver' ? 'تطبيق السواق' : 'تطبيق الشريك'), D.now(), String(u.username || ''), String(u.role) === 'driver' ? 'driver_app' : 'owner_app', sha, PENDING).lastInsertRowid);
+  // تاريخ الانتهاء: من المستخدم أو من قراءة المستند (اقتراح) — بصيغة YYYY-MM-DD أو null
+  const _exp = String(b.expiry || (sug && sug.expiry) || '').trim().slice(0, 10);
+  const expiry = /^\d{4}-\d{2}-\d{2}$/.test(_exp) ? _exp : null;
+  const id = Number(D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by,source,sha256,review,expiry) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .run(t.entity, t.code, kind, name, TYPE_EXT[ext], buf.length, stored, 'رفع من ' + (String(u.role) === 'driver' ? 'تطبيق السواق' : 'تطبيق الشريك'), D.now(), String(u.username || ''), String(u.role) === 'driver' ? 'driver_app' : 'owner_app', sha, PENDING, expiry).lastInsertRowid);
   try { D.audit(String(u.username || ''), 'party_doc_upload', 'attachments', String(id), { entity: t.entity, ref: t.code, suggested: sug ? sug.title : null, suggested_key: sug ? sug.key : null, chosen: chosen || null, kind, auto: false, sha256: sha }); } catch (e) {}
   try { D.bump(); } catch (e) {}
-  return { ok: true, id, entity: t.entity, ref_code: t.code, label: t.label, kind, review: PENDING, suggested_kind: sug ? sug.title : null, suggested_key: sug ? sug.key : null, kinds: KINDS, sha256: sha, needs_kind_confirm: !chosen, message: chosen ? 'المستند اترفع ومستني اعتماد التشغيل.' : (sug ? 'النوع المقترح: ' + sug.title + ' — أكّده أو غيّره.' : 'مش عارفين نوع المستند — اختار النوع من القايمة.') };
+  return { ok: true, id, entity: t.entity, ref_code: t.code, label: t.label, kind, review: PENDING, suggested_kind: sug ? sug.title : null, suggested_key: sug ? sug.key : null, suggested_expiry: (sug && sug.expiry) || null, expiry, kinds: KINDS, max_mb: 8, sha256: sha, needs_kind_confirm: !chosen, message: chosen ? 'المستند اترفع ومستني اعتماد التشغيل.' : (sug ? 'النوع المقترح: ' + sug.title + ' — أكّده أو غيّره.' : 'مش عارفين نوع المستند — اختار النوع من القايمة.') };
 }
 
 // تأكيد/تغيير النوع (المستخدم) — بيتسجل جنب المقترح في التدقيق
@@ -120,6 +131,8 @@ function decide({ u, id, ok, reason }) {
   if (!a) throw err(404, 'المستند غير موجود.', 'NOT_FOUND');
   if (['drivers', 'trucks'].indexOf(String(a.entity)) < 0) throw err(400, 'المستند ده مش من مستندات الأطراف.', 'NOT_PARTY_DOC');
   if (ok === true) {
+    const today = D.now().slice(0, 10);
+    if (a.expiry && String(a.expiry).slice(0, 10) < today) throw err(409, 'المستند منتهي (انتهى في ' + String(a.expiry).slice(0, 10) + ') — ارفع نسخة سارية قبل الاعتماد.', 'EXPIRED');
     D.db.prepare('UPDATE attachments SET review=?, review_by=?, review_at=?, review_note=? WHERE id=?').run(APPROVED, String(u.username || ''), D.now(), null, a.id);
   } else {
     const why = String(reason || '').trim();
@@ -131,12 +144,39 @@ function decide({ u, id, ok, reason }) {
   return { ok: true, id: a.id, review: ok === true ? APPROVED : REJECTED, reason: ok === true ? null : String(reason || '').trim().slice(0, 300) };
 }
 
+// طابور التشغيل: كل مستندات الأطراف المستنية اعتماد (أو الكل لو فلتر)
+function queue({ u, review }) {
+  const role = String((u && u.role) || '');
+  if (REVIEW_ROLES.indexOf(role) < 0) throw err(403, 'طابور المستندات للتشغيل بس.', 'ROLE_NOT_ALLOWED');
+  const want = String(review || PENDING);
+  const rows = D.db.prepare("SELECT id, entity, ref_code, kind, name, review, review_note, created_at, expiry, created_by FROM attachments WHERE entity IN ('drivers','trucks') AND COALESCE(NULLIF(review,''),?) = ? ORDER BY id DESC LIMIT 200").all(PENDING, want);
+  const today = D.now().slice(0, 10);
+  return {
+    ok: true, review: want, count: rows.length,
+    docs: rows.map((r) => ({
+      id: r.id, entity: r.entity, ref_code: r.ref_code, kind: r.kind, name: r.name,
+      review: String(r.review || PENDING), expired: !!(r.expiry && String(r.expiry).slice(0, 10) < today),
+      expiry: r.expiry || null, reason: r.review_note || null, at: r.created_at, by: r.created_by,
+    })),
+  };
+}
+
 // قايمة مستندات صاحب الحساب — المرفوض بيظهر بسببه (مش بيختفي)
 function mine({ u, truck }) {
   const t = target(u, truck);
   if (t.needs_choice) return { ok: false, needs_choice: true, choices: t.choices };
-  const rows = D.db.prepare('SELECT id, kind, name, review, review_note, created_at FROM attachments WHERE entity=? AND ref_code=? ORDER BY id DESC LIMIT 50').all(t.entity, t.code);
-  return { ok: true, entity: t.entity, ref_code: t.code, label: t.label, kinds: KINDS, docs: rows.map((r) => ({ id: r.id, kind: r.kind, name: r.name, review: r.review || PENDING, reason: r.review_note || null, at: r.created_at })) };
+  const rows = D.db.prepare('SELECT id, kind, name, review, review_note, created_at, expiry FROM attachments WHERE entity=? AND ref_code=? ORDER BY id DESC LIMIT 50').all(t.entity, t.code);
+  const today = D.now().slice(0, 10);
+  return {
+    ok: true, entity: t.entity, ref_code: t.code, label: t.label, kinds: KINDS,
+    docs: rows.map((r) => {
+      const review = String(r.review || PENDING);
+      const expired = !!(r.expiry && String(r.expiry).slice(0, 10) < today);
+      // منتهي الصلاحية بيبان «منتهية» حتى لو معتمد — الإنذار مش هيفيد لو المعتمد بيفضل معتمد
+      const state = expired ? EXPIRED : review;
+      return { id: r.id, kind: r.kind, name: r.name, review, state, expired, expiry: r.expiry || null, reason: r.review_note || null, at: r.created_at };
+    }),
+  };
 }
 
-module.exports = { PENDING, APPROVED, REJECTED, OTHER, KINDS, REVIEW_ROLES, target, suggest, upload, setKind, decide, mine };
+module.exports = { queue, PENDING, APPROVED, REJECTED, EXPIRED, OTHER, MAX_BYTES, KINDS, REVIEW_ROLES, target, suggest, upload, setKind, decide, mine };
