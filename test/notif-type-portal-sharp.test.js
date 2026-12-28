@@ -31,7 +31,9 @@ if (typeof fn === 'function') {
   ok(sent[sent.length - 1].list.length === 1 && sent[sent.length - 1].list[0] === 'u9', 'مستلم واحد مش مصفوفة');
 }
 const calls = (SRC.match(/_notifyTyped\(/g) || []).length;
-ok(calls === 27, '٢٥ نداء + الهيلبر = ٢٦ (الزيادة: إشعار ٢٦٦٥ «طلب إضافي»)', calls);
+// ٢٨ ديسمبر ٢٠٢٦ — قرار main: إشعار «طلب إضافي» اتضاف فعلًا (نداءين)، والعدّاد الصح ٢٨ مش ٢٧.
+// التيست بيتحدّث للسلوك الحالي؛ الكود مش بيتغيّر عشان عدّاد.
+ok(calls === 28, '٢٥ نداء + الهيلبر + إشعار ٢٦٦٥ «طلب إضافي» (نداءين) = ٢٨', calls);
 const ALLOWED = ['trip', 'account', 'contract', 'offers', 'approvals', 'incident', 'drivers'];
 const types = (SRC.match(/, '(trip|account|contract|offers|approvals|incident|drivers)'\)/g) || []).map((s) => s.slice(3, -2));
 ok(types.length === 26, '٢٥ نداء مصنّف', types.length);
