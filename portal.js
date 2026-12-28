@@ -994,6 +994,8 @@ function requestView(f, perms, c, owner) {
   { const _pm = String(f.pay_method || '').trim(), _pt = String(f.pay_terms || '').trim(), _apRaw = (f.advance_pct == null || f.advance_pct === '') ? null : Number(f.advance_pct);
     const _ptLabel = ({ immediate: 'فوري', advance: 'مقدم', on_delivery: 'بعد التفريغ', credit: 'آجل بعدد أيام' })[_pt] || _pt || null;
     if (_pm || _pt || _apRaw != null) r.pay = { method: _pm || null, terms: _pt || null, terms_label: _ptLabel, terms_i18n: pairI18n(PAY_TERMS_EN, _ptLabel), advance_pct: Number.isFinite(_apRaw) ? _apRaw : null, installment_count: f.installment_count == null ? null : +f.installment_count }; }   // PH-PAYLINE: طريقة السداد في تفاصيل الطلب
+  // EX-110 (بند فلوس ٩): السعر الاسترشادي اللي حدده التشغيل — العميل بيشوفه ومش بيعدّله.
+  if (f.indicative_price != null) r.indicative = { price: Number(f.indicative_price), note: f.indicative_note || null, at: f.indicative_at || null };
   if (f.det_terms) r.det = { terms: f.det_terms, rate: 'price' in r ? f.det_rate ?? null : null };
   if (f.calc_terms) r.calc = { terms: f.calc_terms, label: f.calc_terms, unit: K.calcUnit(f), unit_price: 'price' in r && K.calcBasis(f) ? f.unit_price ?? null : null };   // طريقة الحساب: البند للكل، وسعر الوحدة لمن يرى السعر   // بند العطلات: الشرط للكل، وسعر اليوم لمن يرى السعر
   // الطلب منشور للموردين: العميل يشوف العروض بسعر العميل ويختار
@@ -2661,6 +2663,8 @@ async function route(ctx) {
       }
       // ---- تعديل الطلب قبل الموافقة (2026-12-09): العميل كان مالوش غير الإلغاء وإعادة الطلب ----
       if (method === 'PUT' && p[1] === 'requests' && p[2] && !p[3] && REQ_ACCT(x)) {
+        // بند فلوس ٩: العميل مابيكتبش السعر الاسترشادي — بيتشال من جسم الطلب مهما اتبعت
+        { for (const _k of ['indicative_price', 'indicative_note', 'indicative_by', 'indicative_at']) { if (b && typeof b === 'object' && _k in b) delete b[_k]; } }
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية على الطلبات. تواصل مع الشخص المفوَّض في مؤسستك.');
         const cur = D.getRow('offers', String(p[2])); if (!cur || String(cur.client || '').toUpperCase() !== String(party.code).toUpperCase()) throw nf('الطلب غير موجود');
         // 2026-12-15: طلب بدون حالة مسجلة = قابل للتعديل — ورسالة «خرج من مرحلة التعديل ()» غير مفهومة
