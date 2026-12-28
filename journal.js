@@ -178,7 +178,8 @@ function build(opts) {
       // 2026-12-25 (VAT-NO-HIDDEN-ANYWHERE): لما فيه فاتورة، الفاتورة هي المرجع: الإيراد = صافي الفاتورة قبل الضريبة بالحرف.
       // قبل كده كان بيطرح الضريبة من الصافي تاني، فالقيد يطلع مش متوازن بفرق = الضريبة (ضريبة مدفونة).
       const net = _iv ? round2(N(_iv.subtotal)) : round2(o.client_price - ded);
-      add(o.start_date, o.code, KIND.cinv, `فاتورة العميل عن النقلة ${o.code}`, [[cl(o.client), total, 0], [g(ACC.wo), 0, net], [g(ACC.vat), 0, late ? 0 : v]], { ...CC, operation: o.code, route: route(o), ded: ded || null });
+      // INVOICE-NOT-IN-LEDGER: القيد بيحمل رقم الفاتورة نفسه (doc) — عشان الدفتر يتتبّع للفاتورة، زي قيود التحصيل.
+      add(o.start_date, o.code, KIND.cinv, `فاتورة العميل عن النقلة ${o.code}`, [[cl(o.client), total, 0], [g(ACC.wo), 0, net], [g(ACC.vat), 0, late ? 0 : v]], { ...CC, operation: o.code, route: route(o), ded: ded || null, doc: _iv ? _iv.invoice_no : null });
       if (earned(o)) add(recogDate(o), o.code, KIND.recog, `اعتراف بإيراد النقلة ${o.code} — تسليم بإثبات (${o._pod})`, [[g(ACC.wo), net, 0], [g(ACC.rev), 0, net]], { ...CC, operation: o.code, route: route(o), ded: ded || null }); }
     if (hasS) { const ded = round2(N(o.s_short)); const total = round2(o.supplier_price - ded);
       if (o._settled) add(o.settled_at || o.start_date, o.code, KIND.sinv, `فاتورة المورد عن النقلة ${o.code}`, [[g(ACC.cost), total, 0], [sp(o.supplier), 0, total]], { ...SC_, operation: o.code, route: route(o), ded: ded || null });

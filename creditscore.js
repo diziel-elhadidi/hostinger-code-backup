@@ -30,7 +30,9 @@ function facts(code) {
   const overdue = N(p.overdue);
   const lateBand = overdue <= 0 ? 'none' : row && row.b90 > 0 ? '90+' : row && (row.b30 > 0 || row.b60 > 0) ? '30+' : '<30';
   const months = p.reg_date ? Math.max(0, Math.floor((new Date(today) - new Date(p.reg_date)) / (30.44 * 864e5))) : 0;
-  return { p, today, trips, overdue, lateBand, months, monthly: Math.round(collected / MONTHS), identity: !!String(p.national_id || p.commercial_reg || '').trim(), taxNo: !!String(p.tax_no || '').trim() };
+  // CREDIT-STATUS-EVERYWHERE: التصنيف الائتماني لازم يقرا حالة الائتمان المحسوبة (credit_status)
+  // — نفس المصدر اللي بوابة الائتمان واللوحة بيقروا منه، مش حساب تاني.
+  return { p, today, trips, overdue, lateBand, months, monthly: Math.round(collected / MONTHS), identity: !!String(p.national_id || p.commercial_reg || '').trim(), taxNo: !!String(p.tax_no || '').trim(), credit_status: String(p.credit_status || ''), credit_limit: N(p.credit_limit), usage: p.usage == null ? null : +p.usage };
 }
 
 function score(f, answers) {
@@ -42,6 +44,8 @@ function score(f, answers) {
   add('مدة التعامل', f.months >= 24 ? 10 : f.months >= 12 ? 7 : f.months >= 6 ? 4 : 0, 10, f.months + ' شهر');
   add('النقلات المنفذة', f.trips >= 50 ? 15 : f.trips >= 20 ? 11 : f.trips >= 5 ? 7 : f.trips >= 1 ? 3 : 0, 15, f.trips + ' نقلة');
   add('انتظام السداد', f.lateBand === 'none' ? 25 : f.lateBand === '<30' ? 12 : 0, 25, f.lateBand === 'none' ? 'لا توجد متأخرات' : 'متأخرات ' + f.overdue.toLocaleString('en-US') + ' (' + f.lateBand + ' يوم)');
+  // CREDIT-STATUS-EVERYWHERE: تجاوز حد الائتمان بيخصم من التقييم — نفس وزن الخصم في تقييم الدفع (٢٥).
+  if (f.credit_status) add('حالة الائتمان', f.credit_status === 'تجاوز الحد' ? 0 : f.credit_status === 'تحذير' ? 10 : f.credit_status === 'آمن' ? 15 : 8, 15, f.credit_status + (f.credit_limit ? ' (حد ' + f.credit_limit.toLocaleString('en-US') + ')' : ''));
   const missing = [];
   for (const q of QUESTIONS) {
     const o = q.opts.find((x) => x[0] === (answers || {})[q.k]);
