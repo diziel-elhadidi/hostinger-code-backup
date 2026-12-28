@@ -19,6 +19,7 @@ const probes = [
   ['رقم التصريح', /permit_no/],
   ['صلاحية التصريح', /permit_exp/],
   ['أسطر مصروف', /EXP_KINDS|addExpRow/],
+  ['مدة الرحلة', /trip_days/],   // ٢٨ ديسمبر ٢٠٢٦ (قرار الأب): العميل مش اللي يعرف النقلة بتاخد كام يوم
 ];
 for (const [lbl, re] of probes) ok(!re.test(f), 'UI-127 · الفورم مفيهوش ' + lbl);
 
@@ -27,6 +28,9 @@ const SHIPPER = ['from_place', 'to_place', 'pickup_date', 'pickup_time', 'delive
 for (const k of SHIPPER) ok(f.indexOf(k) >= 0, 'UI-127 · فورم العميل لسه فيه ' + k);
 ok(/b\.from_place/.test(f) && /b\.to_place/.test(f) && /b\.deliver_by/.test(f), 'UI-127 · الطلب الخارج من الفورم فيه من/إلى/آخر ميعاد تسليم');
 ok(/b\.receiver_name/.test(f) && /b\.receiver_phone/.test(f), 'UI-127 · الطلب الخارج من الفورم فيه اسم وتليفون المستلم');
+
+// ٢-ب) الأربعة اللي قرار الأب إنها تفضل في فورم العميل (قاعدة محمد: العميل بيصدر التصريح وبيطلب أوراق التفريغ وبيختار السداد)
+for (const k of ['permit_req', 'unload_papers', 'pay_method', 'pay_notes']) ok(f.indexOf(k) >= 0, 'UI-127 · ' + k + ' لسه في فورم العميل زي ما أمر الأب');
 
 // ٣) حقول التسعير والدفع ما اتلمستش (قرار الأب: نقلها بيغيّر سلوك السيرفر)
 for (const k of ['unit_price', 'pay_terms', 'calc', 'unit']) ok(f.indexOf(k) >= 0, 'UI-127 · حقل التسعير/الدفع ' + k + ' لسه في فورم العميل زي ما هو');
