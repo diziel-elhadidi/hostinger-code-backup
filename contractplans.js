@@ -139,8 +139,17 @@ function create(opts) {
     return Array.isArray(v) && v.length ? v.map(String) : DEFAULT_METHODS.slice();
   }
 
+  // قايمة المقاولين: الأطراف اللي نوعها/تصنيفها الضريبي «مقاول» (زي compute.js: عميل باطن = مقاول).
+  // بترجع الكود والاسم بس — مفيش تليفون ولا فلوس ولا أي بيانات تجارية تانية.
+  function contractors() {
+    try {
+      const rows = db.prepare("SELECT code, name_ar, name_en, type, tax_class FROM parties WHERE active=1 AND (tax_class='مقاول' OR type='عميل باطن') ORDER BY name_ar LIMIT 200").all();
+      return rows.map((r) => ({ code: r.code, name: r.name_ar || r.name_en || r.code }));
+    } catch (e) { return []; }
+  }
+
   function lists() {
-    return { units: UNITS.slice(), methods: methods(), status: [STATUS.DRAFT, STATUS.APPROVED, STATUS.ACTIVE, STATUS.CLOSED, STATUS.CANCELLED] };
+    return { units: UNITS.slice(), methods: methods(), contractors: contractors(), status: [STATUS.DRAFT, STATUS.APPROVED, STATUS.ACTIVE, STATUS.CLOSED, STATUS.CANCELLED] };
   }
 
   // ---------- التحقق ----------
@@ -229,7 +238,8 @@ function create(opts) {
       const v = view(r);
       return { id: v.id, name: v.name, from_place: v.from_place, to_place: v.to_place, truck_type: v.truck_type, contractor: v.contractor,
         total_qty: v.total_qty, qty_unit: v.qty_unit, agreed_price: v.agreed_price, cur: v.cur, total_value: v.total_value,
-        start_date: v.start_date, end_date: v.end_date, status: v.status, version: v.version, paused: v.paused, paid_total: v.paid_total };
+        start_date: v.start_date, end_date: v.end_date, status: v.status, version: v.version, paused: v.paused, paid_total: v.paid_total,
+        moved: movedOf(v.id), committed: committedOf(v.id) };
     });
   }
 
@@ -658,6 +668,8 @@ function create(opts) {
     if (id && method === 'POST' && act === 'generate') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, generate(r.party_code, id, b || {}, by)), true; }
     if (id && method === 'POST' && act === 'revise') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, revise(r.party_code, id, b || {}, (b && b.reason) || '', by)), true; }
     if (id && method === 'POST' && act === 'pause') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, pause(r.party_code, id, (b && b.reason) || '', by)), true; }
+    if (id && method === 'GET' && act === 'payments') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, reconcile(r.party_code, id)), true; }
+    if (id && method === 'POST' && (act === 'pay' || act === 'payments')) { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, pay(r.party_code, id, b || {}, by)), true; }
     if (id && method === 'POST' && act === 'resume') { const r = db.prepare('SELECT party_code FROM contract_plans WHERE id=?').get(id); if (!r) throw nf('الخطة غير موجودة'); return send(c.res, 200, resume(r.party_code, id, by)), true; }
     return false;
   }
