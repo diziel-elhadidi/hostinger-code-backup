@@ -403,7 +403,9 @@ function computeAll(opts) {
     o.vat_base_mode = _vbm;
     o._vat_base_missing = !!(o._vat && _vbm !== 'value' && !(N(o.commission_amt) > 0));
     // قرار محمد ٢١ ديسمبر: أساس الضريبة = الريت + قسط التأمين (القسط جزء من إجمالي العميل قبل الضريبة)
-    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0));
+    // قرار محمد ٢٨ ديسمبر: الإداري **جوّه** الوعاء الضريبي — الوعاء = سعر العميل + التأمين + الإداري
+    const _adminVat = (() => { try { return N(require('./adminfee').feeOf(o)); } catch (e) { return 0; } })();
+    const _vbAmt = _vbm === 'commission' ? N(o.commission_amt) : round2(N(o.client_price) + (+o.ins_price > 0 ? +o.ins_price : 0) + _adminVat);
     o.vat_base_amt = o._vat ? round2(_vbAmt) : null;
     o.c_vat_amt = o._vat ? (o._vat_base_missing ? null : mul(_vbAmt, vr)) : (hasC ? 0 : null); o.k_vat_amt = kx && o._vat ? mul(o.commission_amt, vr) : 0;
     if (periodic) {   // كل فاتورة بسعرها (المثبّت وقت الاعتماد، وقبله سعر النقلة الحالي). إجماليات النقلة = مجموع الفواتير المعتمدة + الإضافات

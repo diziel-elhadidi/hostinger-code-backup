@@ -662,9 +662,8 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   const vatRate = (o.c_vat_rate != null && o.c_vat_rate !== '' ? N(o.c_vat_rate) : N(setting('vat_rate') || 0.14));
   // CINV-INVOICE-PARITY (٢٨ ديسمبر): الوعاء الضريبي = سعر العميل + التأمين **بدون الإداري** — نفس قاعدة clientprice
   // المكتوبة («الأساس = سعر العميل قبل الإداري + التأمين») ونفس اللي cinv بيحسبه. الفاتورة لازم تساوي المستحق.
-  const _adminLine = (lines || []).find((l) => /رسوم إدارية/.test(String(l.description || '')));
-  const _adminInSub = _adminLine ? r2(N(_adminLine.line_total)) : 0;
-  const _vatBaseAmt = r2(Math.max(0, r2(subtotal - _adminInSub)));
+  // قرار محمد ٢٨ ديسمبر: الإداري **جوّه** الوعاء الضريبي — الوعاء = سعر العميل + التأمين + الإداري = الإجمالي قبل الضريبة
+  const _vatBaseAmt = r2(subtotal);
   const _vt = vatOf(o, vb, _vatBaseAmt);
   const vatAmount = _vt.amount;
   const total = r2(subtotal + vatAmount);

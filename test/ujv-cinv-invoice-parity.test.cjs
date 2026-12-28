@@ -21,6 +21,11 @@ const out = {};
 let r = trip('01', { ins_price: 1500, ins_cost: 1200 });
 assert.ok(r.admin > 0, 'فيه سطر إداري');
 assert.strictEqual(Math.abs(r.cinv - Number(r.inv.total)) < 0.01, true, 'المرجعية: cinv ' + r.cinv + ' = الفاتورة ' + r.inv.total);
+// قرار محمد ٢٨ ديسمبر: الإجمالي المرجعي ٧٢٬٦٦٠٫٦٧ · الوعاء الضريبي = سعر العميل + التأمين + الإداري
+assert.strictEqual(Number(r.inv.total), 72660.67, 'الإجمالي المرجعي ٧٢٦٦٠٫٦٧ — الفعلي ' + r.inv.total);
+assert.strictEqual(Number(r.inv.subtotal), 63737.43, 'الوعاء الضريبي = ٦٠٣٨١ + ١٥٠٠ + إداري ١٨٥٦٫٤٣ = ٦٣٧٣٧٫٤٣ — الفعلي ' + r.inv.subtotal);
+assert.strictEqual(Number(r.inv.vat_amount), 8923.24, 'الضريبة ٨٩٢٣٫٢٤ (١٤٪ على الوعاء بالإداري) — الفعلي ' + r.inv.vat_amount);
+assert.strictEqual(r.admin, 1856.43, 'الإداري ١٨٥٦٫٤٣ — الفعلي ' + r.admin);
 assert.strictEqual(Math.abs(r.sumLines - Number(r.inv.subtotal)) < 0.01, true, 'المرجعية: مجموع السطور = الإجمالي قبل الضريبة');
 out.reference = { cinv: r.cinv, subtotal: Number(r.inv.subtotal), vat: Number(r.inv.vat_amount), total: Number(r.inv.total), admin: r.admin };
 // ٢) إعفاء تأمين: من غير قسط
