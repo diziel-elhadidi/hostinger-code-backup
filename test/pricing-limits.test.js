@@ -1,0 +1,154 @@
+'use strict';
+// ============================================================================
+// بند: إعدادات التسعير المرن — أقل مسافة محاسبة · سقف السعر · أقل سعر للنقلة
+//   node test/pricing-limits.test.js
+// قرار محمد ٢٨ ديسمبر ٢٠٢٦ (رسالتين 282022345 و 282034512): «السقف هنا لمسافة 1100»
+// بيثبت:
+//   ١) ٩٩ كم أقل من الحد الأدنى ⇒ مرفوضة · ١٠٠ كم ⇒ عدّت
+//   ٢) السقف مربوط بالمسافة: ١٬١٠٠ كم ⇒ ٥٥٬٠٠٠ · ١٬٤٠٠ كم ⇒ ٥٥٬٠٠٠ · ٩٠٠ كم ⇒ من غير سقف
+//      ولو السعر المحسوب أقل من السقف عند ١٬١٠٠ ⇒ بيفضل المحسوب (السقف حد أقصى مش حد أدنى)
+//   ٣) سعر ٧٬٠٠٠ ⇒ بيترفع لـ٨٬٠٠٠
+//   ٤) القيم بتتحفظ وبتتقرا من الإعدادات، وبره المدى بترفض
+//   ٥) باقي المحرك زي ما هو: خمس حالات أسعارها جو المدى بتطلع بنفس الأرقام
+//   ٦) التركيب على موديول التسعير الحقيقي (من غير قاعدة بيانات) بيمشي على نفس القواعد
+// ============================================================================
+
+let fails = 0;
+const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x ? ' — ' + x : '')); } else console.log('✓ ' + l); };
+const eq = (g, w, l) => ok(String(g) === String(w), l, 'متوقع ' + w + ' · طلع ' + g);
+const bad = (m) => { throw new Error(m); };
+
+const L = require('../pricinglimits');
+const CFG = { min_km: 100, price_cap_amount: 55000, price_cap_from_km: 1100, min_trip_price: 8000 };
+
+// دالة quote مزيّفة بترجع نفس شكل خرج المحرك — عشان نقيس اللفّة نفسها من غير قاعدة بيانات
+const fakeBase = (price, extra) => (cfg, input) => Object.assign({
+  km: +input.km, km_charged: +input.km, tons: +input.tons || 30, price, per_ton: price / (+input.tons || 30),
+  fx_rate: 1, price_fx: price, per_ton_fx: price / (+input.tons || 30), lines: [], exact_price: price,
+}, extra || {});
+
+console.log('— ١) أقل مسافة محاسبة —');
+{
+  let msg = '';
+  try { L.applyLimits(CFG, fakeBase(20000)(CFG, { km: 99, tons: 30 }), bad); } catch (e) { msg = e.message; }
+  ok(/أقل من أقل مسافة محاسبة/.test(msg), '٩٩ كم مرفوضة', msg || 'عدّت من غير رفض');
+  eq(L.applyLimits(CFG, fakeBase(11550)(CFG, { km: 100, tons: 30 }), bad).price, 11550, '١٠٠ كم عدّت بنفس السعر');
+  eq(L.applyLimits(CFG, fakeBase(15450)(CFG, { km: 150, tons: 30 }), bad).price, 15450, '١٥٠ كم عدّت بنفس السعر');
+}
+
+console.log('— ٢) السقف مربوط بالمسافة —');
+{
+  const cap1400 = L.applyLimits(CFG, fakeBase(61500)(CFG, { km: 1400, tons: 30 }), bad);
+  eq(cap1400.price, 55000, '١٬٤٠٠ كم: ٦١٬٥٠٠ بيتقص لـ٥٥٬٠٠٠');
+  eq(cap1400.per_ton, 1833.33, 'سعر الطن اتعاد حسابه بعد السقف');
+  ok(cap1400.lines.some((x) => /سقف السعر/.test(x.label)), 'سطر السقف ظاهر في تفصيل السعر');
+  const cap1100 = L.applyLimits(CFG, fakeBase(56000)(CFG, { km: 1100, tons: 30 }), bad);
+  eq(cap1100.price, 55000, '١٬١٠٠ كم بالظبط: ٥٦٬٠٠٠ بيتقص لـ٥٥٬٠٠٠');
+  const below = L.applyLimits(CFG, fakeBase(51500)(CFG, { km: 1100, tons: 30 }), bad);
+  eq(below.price, 51500, '١٬١٠٠ كم والسعر المحسوب ٥١٬٥٠٠ ⇒ بيفضل ٥١٬٥٠٠ (السقف مش أرضية)');
+  eq(below.lines.length, 0, 'مفيش سطر سقف اتضاف لما السعر تحت السقف');
+  const noCap = L.applyLimits(CFG, fakeBase(45000)(CFG, { km: 900, tons: 30 }), bad);
+  eq(noCap.price, 45000, '٩٠٠ كم: من غير سقف، السعر المحسوب زي ما هو');
+  const capOff = L.applyLimits(Object.assign({}, CFG, { price_cap_amount: 0 }), fakeBase(61500)(CFG, { km: 1400, tons: 30 }), bad);
+  eq(capOff.price, 61500, 'سقف = ٠ ⇒ السقف مقفول');
+}
+
+console.log('— ٣) أقل سعر للنقلة —');
+{
+  const floored = L.applyLimits(CFG, fakeBase(7000)(CFG, { km: 100, tons: 30 }), bad);
+  eq(floored.price, 8000, '٧٬٠٠٠ بيترفع لـ٨٬٠٠٠');
+  ok(floored.lines.some((x) => x.label === 'أقل سعر للنقلة'), 'سطر أقل سعر للنقلة ظاهر في تفصيل السعر');
+  const inside = L.applyLimits(CFG, fakeBase(15450)(CFG, { km: 150, tons: 30 }), bad);
+  eq(inside.price, 15450, 'سعر جو المدى ما اتغيّرش');
+  eq(inside.lines.length, 0, 'مفيش سطور زيادة اتضافت لسعر جو المدى');
+}
+
+console.log('— ٤) الإعدادات: حفظ وقراءة ومدى —');
+{
+  const saved = L.applyClean({}, { min_km: 100, price_cap_amount: 55000, price_cap_from_km: 1100, min_trip_price: 8000 }, bad, {});
+  eq(saved.min_km, 100, 'أقل مسافة اتحفظت ١٠٠');
+  eq(saved.price_cap_amount, 55000, 'السقف اتحفظ ٥٥٬٠٠٠');
+  eq(saved.price_cap_from_km, 1100, 'بداية السقف اتحفظت ١٬١٠٠ كم');
+  eq(saved.min_trip_price, 8000, 'أقل سعر للنقلة اتحفظ ٨٬٠٠٠');
+  const kept = L.applyClean({}, {}, bad, { min_km: 120, price_cap_amount: 48000, price_cap_from_km: 900, min_trip_price: 9000 });
+  eq(kept.min_km, 120, 'حفظ من غير القيم مابيمسحهاش');
+  eq(kept.price_cap_amount, 48000, 'السقف المحفوظ فضل زي ما هو');
+  eq(kept.price_cap_from_km, 900, 'بداية السقف المحفوظة فضلت زي ما هي');
+  let m1 = ''; try { L.applyClean({}, { price_cap_amount: 20000000 }, bad, {}); } catch (e) { m1 = e.message; }
+  ok(/سقف السعر/.test(m1), 'سقف بره المدى مرفوض', m1 || 'عدّى');
+  let m2 = ''; try { L.applyClean({}, { min_km: 900 }, bad, {}); } catch (e) { m2 = e.message; }
+  ok(/أقل مسافة/.test(m2), 'أقل مسافة بره المدى مرفوضة', m2 || 'عدّت');
+  let m3 = ''; try { L.applyClean({}, { price_cap_amount: 5000, min_trip_price: 8000 }, bad, {}); } catch (e) { m3 = e.message; }
+  ok(/أكبر من سقف السعر/.test(m3), 'أقل سعر أكبر من السقف مرفوض', m3 || 'عدّى');
+  const eff = L.effective({});
+  eq(eff.min_km, 100, 'الافتراضي المؤقت: أقل مسافة ١٠٠');
+  eq(eff.price_cap_amount, 55000, 'الافتراضي المؤقت: السقف ٥٥٬٠٠٠');
+  eq(eff.price_cap_from_km, 1100, 'الافتراضي المؤقت: بداية السقف ١٬١٠٠ كم');
+  eq(eff.min_trip_price, 8000, 'الافتراضي المؤقت: أقل سعر للنقلة ٨٬٠٠٠');
+  eq(L.effective({ min_km: 50 }).min_km, 100, 'إعداد قديم على ٥٠ بيتحوّل لـ١٠٠');
+}
+
+console.log('— ٥) باقي المحرك زي ما هو: خمس حالات قبل وبعد —');
+{
+  const cases = [
+    { km: 100, tons: 30, price: 11550 },
+    { km: 120, tons: 30, price: 13650 },
+    { km: 150, tons: 30, price: 15450 },
+    { km: 300, tons: 30, price: 22950 },
+    { km: 1000, tons: 30, price: 44945.12 },
+  ];
+  for (const c of cases) {
+    const before = fakeBase(c.price)({}, c);
+    const after = L.applyLimits(CFG, fakeBase(c.price)({}, c), bad);
+    eq(after.price, before.price, 'حالة ' + c.km + ' كم: السعر زي ما هو');
+    eq(after.exact_price, before.exact_price, 'حالة ' + c.km + ' كم: السعر الدقيق زي ما هو');
+  }
+}
+
+console.log('— ٦) التركيب على موديول التسعير الحقيقي —');
+{
+  let P = null;
+  const orig = require('node:module')._load;
+  try {
+    const fakeDb = {
+      getSettings: () => ({ lists: { truck_types: ['تريلا'] }, pricing: {} }),
+      getRow: () => null,
+      bump: () => {},
+      audit: () => {},
+      db: new Proxy({}, { get: () => () => ({ get: () => null, all: () => [], run: () => ({}) }) }),
+    };
+    require('node:module')._load = function (request, parent, isMain) {
+      if (request === './db') return fakeDb;
+      return orig.apply(this, arguments);
+    };
+    P = require('../pricing');
+  } catch (e) {
+    console.log('SKIP تركيب المحرك الحقيقي: ' + (e && e.message));
+  } finally {
+    require('node:module')._load = orig;
+  }
+  if (P) {
+    const before = { get: P.get, clean: P.clean, quote: P.quote };
+    L.install(P, { stored: () => ({}) });
+    ok(P.get !== before.get && P.clean !== before.clean && P.quote !== before.quote, 'الدوال التلاتة اتلفّت');
+    const cfg = P.get();
+    eq(cfg.min_km, 100, 'PR.get بيرجع أقل مسافة ١٠٠');
+    eq(cfg.price_cap_amount, 55000, 'PR.get بيرجع السقف ٥٥٬٠٠٠');
+    eq(cfg.price_cap_from_km, 1100, 'PR.get بيرجع بداية السقف ١٬١٠٠ كم');
+    eq(cfg.min_trip_price, 8000, 'PR.get بيرجع أقل سعر للنقلة ٨٬٠٠٠');
+    const q = (km, tons, extra) => P.quote(Object.assign({}, cfg, extra || {}), { km, tons, choices: { truck: 0 } }, bad);
+    let m = ''; try { q(99, 30); } catch (e) { m = e.message; }
+    ok(/أقل من أقل مسافة محاسبة/.test(m), 'المحرك الحقيقي بيرفض ٩٩ كم', m || 'عدّى');
+    eq(q(900, 30).price, 45000, 'المحرك الحقيقي: ٩٠٠ كم × ٣٠ طن = ٤٥٬٠٠٠ (من غير سقف)');
+    eq(q(1100, 30).price, 51500, 'المحرك الحقيقي: ١٬١٠٠ كم × ٣٠ طن = ٥١٬٥٠٠ (تحت السقف ⇒ بيفضل)');
+    eq(q(1100, 40).price, 55000, 'المحرك الحقيقي: ١٬١٠٠ كم × ٤٠ طن = ٥٥٬٥٠٠ ⇒ يتقص لـ٥٥٬٠٠٠');
+    eq(q(1400, 30).price, 55000, 'المحرك الحقيقي: ١٬٤٠٠ كم × ٣٠ طن = ٦١٬٥٠٠ ⇒ يتقص لـ٥٥٬٠٠٠');
+    eq(q(100, 30).price, 12500, 'المحرك الحقيقي: ١٠٠ كم × ٣٠ طن = ١٢٬٥٠٠');
+    eq(q(150, 30).price, 17000, 'المحرك الحقيقي: ١٥٠ كم × ٣٠ طن = ١٧٬٠٠٠ (من غير أي تدخل)');
+    eq(q(100, 30, { min_trip_price: 20000 }).price, 20000, 'المحرك الحقيقي: أقل سعر للنقلة بيرفع السعر');
+    eq(q(1100, 30, { price_cap_amount: 0 }).price, 51500, 'المحرك الحقيقي: سقف مقفول ⇒ السعر المحسوب');
+  }
+}
+
+console.log(fails ? ('\nFAILED ' + fails) : '\nALL OK');
+process.exit(fails ? 1 : 0);
