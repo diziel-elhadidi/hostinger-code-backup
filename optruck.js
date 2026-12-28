@@ -91,7 +91,7 @@ function cancelOp(code, u, input) {
   const reason = String((input && input.reason) || '').trim().slice(0, 300);
   if (reason.length < 5) throw new Error('سبب الإلغاء مطلوب (٥ حروف على الأقل)');
   const fee = feeFor(op);
-  x.db.prepare("UPDATE operations SET status=?, cancel_reason=?, cancel_fee=?, cancel_fee_basis=?, cancel_fee_state=? WHERE code=?").run(CANCELLED, reason, fee.amount, fee.basis, fee.amount > 0 ? 'مستحقة' : 'لا رسوم', code);
+  x.db.prepare("UPDATE operations SET status=?, cancel_reason=?, cancel_fee=?, cancel_fee_basis=?, cancel_fee_state=?, cancel_fee_by=? WHERE code=?").run(CANCELLED, reason, fee.amount, fee.basis, fee.amount > 0 ? 'مستحقة' : 'لا رسوم', String((u && (u.username || u.name)) || 'system'), code);
   try { require('./db').audit((u && u.username) || 'system', 'op_cancel', 'operations', code, { reason, fee: fee.amount, basis: fee.basis, truck: op.truck || null }); } catch (e) { }
   return { ok: true, code, status: CANCELLED, fee: fee.amount, basis: fee.basis };
 }
