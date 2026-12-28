@@ -23,7 +23,15 @@ const SIGNERS = ['client', 'delegate', 'either'];              // العميل �
 const CUST_STAGES = ['قبل التحرك', 'بعد التحميل'];
 // قبول كل صيغ «نعم» (ويب عربي + تطبيقات 1/true/yes)
 const YES = (v) => { const x = String(v == null ? '' : v).trim().toLowerCase(); return x === 'نعم' || x === '1' || x === 'true' || x === 'yes' || x === 'y'; };              // نفس مراحل تأكيد السواق المعتمدة (driver.js)
-const MODE_AR = { electronic: 'إلكتروني من التطبيق', paper: 'ورقي موقّع', both: 'إلكتروني أو ورقي' };
+const MODE_AR = { electronic: 'إلكتروني من التطبيق (الأساس)', paper: 'ورقي — بطلب العميل بس', both: 'إلكتروني من التطبيق (الأساس) + ورقي لو العميل طلبه' };
+// قرار محمد ٢٠٢٨-١٢-٢٨ (عبر main): «إلكتروني في التطبيق هو الأساس، والورقي متاح بس لما العميل يطلبه».
+// يعني: إعداد المسار مابقاش بيقفل الإلكتروني، ومابقاش بيخلي الورقي بديل دائم — الورقي مشروط
+// بطلب مسجّل من العميل (جدول custody_paper_requests). الرفض على السيرفر مش على الشاشة.
+const DECISION = {
+  no: 7, at: '2026-12-28', by: 'محمد',
+  text: 'إلكتروني في التطبيق هو الأساس، والورقي متاح بس لما العميل يطلبه.',
+  source: 'قرار محمد ٢٨ ديسمبر ٢٠٢٦ (عبر main)',
+};
 const SIGNER_AR = { client: 'العميل نفسه', delegate: 'المفوَّض بالنيابة', either: 'العميل أو المفوَّض' };
 
 // الافتراضيات: بتتقرأ من الإعدادات كل مرة (مفيش كاش) — تعديلها من شاشة الإعدادات بدون كود.
@@ -31,7 +39,8 @@ const DEFAULTS = {
   custody_client_ack_mode: 'electronic',
   custody_client_ack_signer: 'either',
   custody_client_ack_gate: true,
-  custody_client_ack_decided: false,   // false = القرار (٧) لسه معلّق → المسار الافتراضي «مؤقت»
+  // ٢٠٢٨-١٢-٢٨: القرار (٧) اتقرر — إلكتروني في التطبيق هو الأساس، والورقي بطلب العميل بس.
+  custody_client_ack_decided: true,
 };
 
 // 2026-12-23: قيمة إعداد غلط كانت بترجع الافتراضي **بصمت** — يعني مسار الإقرار يتغيّر
@@ -72,8 +81,11 @@ function cfg() {
   return {
     mode, signer, gate: gateOn, decided, invalid: bad,
     mode_ar: MODE_AR[mode], signer_ar: SIGNER_AR[signer],
+    // ٢٠٢٨-١٢-٢٨: الإلكتروني مابقاش بيتقفل بإعداد، والورقي مابقاش بديل — بطلب العميل بس.
+    electronic_always: true, paper_on_request: true,
     // علامة «مؤقت»: القرار لسه معلّق، أو الإعداد مش متحفوظ من شاشة الإعدادات
     temporary: !decided,
+    decision: DECISION,
     pending_decision: decided ? null : {
       no: 7,
       question: 'إقرار العميل على العهدة: إلكتروني من التطبيق ولا ورقي موقّع؟ ومين يقر — العميل نفسه ولا مفوَّض عنه؟',
@@ -102,6 +114,21 @@ function ensure() {
     created_at TEXT NOT NULL
   )`);
   D.db.exec('CREATE UNIQUE INDEX IF NOT EXISTS custody_acks_one ON custody_acks(operation, party) WHERE void=0');
+  // ٢٠٢٨-١٢-٢٨ (قرار محمد): الورقي مابقاش بديل دائم — بيتسجل الإقرار الورقي بس لو العميل طلب ورقي
+  // الأول. الطلب نفسه بيتسجل هنا (مين طلبه، إمتى، ومنين) — والبوابة بتقراه، مش الشاشة.
+  D.db.exec(`CREATE TABLE IF NOT EXISTS custody_paper_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    operation TEXT NOT NULL,
+    requested_by TEXT,
+    requested_user TEXT,
+    source TEXT,
+    note TEXT,
+    at TEXT NOT NULL,
+    ip TEXT,
+    void INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+  )`);
+  D.db.exec('CREATE INDEX IF NOT EXISTS custody_paper_requests_op ON custody_paper_requests(operation, id)');
   // أعمدة سجل العهدة (مكان/وقت + تفويض) — إضافة فقط، والقاعدة الجديدة بتاخدها من meta
   try {
     const have = new Set(D.db.prepare('PRAGMA table_info("custody")').all().map((r) => r.name));
@@ -207,6 +234,29 @@ function acksOf(op) {
   try { return D.db.prepare('SELECT * FROM custody_acks WHERE operation=? AND void=0 ORDER BY party').all(code); } catch (e) { throw new Error('custodyflow: قراءة إقرارات العهدة فشلت — مش هرجّع فاضي تبان «مفيش إقرارات»: ' + ((e && e.message) || e)); }
 }
 
+// ---- طلب الورقي: العميل يطلبه (من التطبيق) أو الستاف يسجّله بعد ما العميل يطلبه ----
+function paperRequest(op) {
+  const code = String(op || '').trim().toUpperCase();
+  if (!code) return null;
+  try { ensure(); return D.db.prepare('SELECT * FROM custody_paper_requests WHERE operation=? AND COALESCE(void,0)=0 ORDER BY id DESC LIMIT 1').get(code) || null; } catch (e) { return null; }
+}
+function requestPaper(op, o) {
+  o = o || {};
+  ensure();
+  const code = String(op || '').trim().toUpperCase();
+  if (!code) throw err('اكتب كود النقلة.');
+  if (!custodyRows(code).length) throw err('مفيش سجل عهدة ساري على النقلة دي — الطلب الورقي مالوش معنى من غير عهدة.');
+  const by = String(o.requested_by || '').trim();
+  if (!by) throw err('اكتب اسم العميل اللي طلب الإقرار الورقي.');
+  const prev = paperRequest(code);
+  if (prev) return prev;   // الطلب واحد لكل نقلة — مفيش تكرار
+  const row = { operation: code, requested_by: by.slice(0, 120), requested_user: String(o.user || '') || null, source: String(o.source || 'client-app'), note: String(o.note || '').trim().slice(0, 300) || null, at: o.at || D.now(), ip: o.ip || null, created_at: D.now() };
+  const id = Number(D.db.prepare('INSERT INTO custody_paper_requests(operation,requested_by,requested_user,source,note,at,ip,created_at) VALUES(?,?,?,?,?,?,?,?)')
+    .run(row.operation, row.requested_by, row.requested_user, row.source, row.note, row.at, row.ip, row.created_at).lastInsertRowid);
+  try { D.audit(row.requested_user || 'system', 'custody_paper_request', 'operations', code, { requested_by: row.requested_by, source: row.source }); } catch (e) { /* التدقيق هنا مش شرط لتسجيل الطلب — مش إقرار */ }
+  return Object.assign({ id }, row);
+}
+
 function writeAck(op, party, d) {
   ensure();
   const code = String(op || '').trim().toUpperCase();
@@ -247,8 +297,11 @@ function recordClientAck(op, o) {
   const code = String(op || '').trim().toUpperCase();
   const c = cfg();
   const mode = o.mode === 'paper' ? 'paper' : 'electronic';
-  if (mode === 'electronic' && !['electronic', 'both'].includes(c.mode)) throw err('المسار الإلكتروني مقفول في الإعدادات: إقرار العميل الحالي ورقي موقّع.');
-  if (mode === 'paper' && !['paper', 'both'].includes(c.mode)) throw err('المسار الورقي مقفول في الإعدادات: إقرار العميل الحالي إلكتروني من التطبيق.');
+  // قرار محمد ٢٠٢٨-١٢-٢٨: إلكتروني في التطبيق هو الأساس — إعداد المسار مابقاش بيقفل الإلكتروني
+  // (قبل كده mode='paper' كان بيرفض الإقرار الإلكتروني ⇒ الورقي كان شرط).
+  // والورقي مابقاش بديل دائم: لازم طلب من العميل مسجّل الأول (paperRequest).
+  const preq = mode === 'paper' ? paperRequest(code) : null;
+  if (mode === 'paper' && !preq) throw err('الإقرار الإلكتروني من التطبيق هو الأساس — الورقي بس لما العميل يطلبه. مفيش طلب ورقي مسجّل على النقلة دي.');
   const kind = o.signer_kind === 'delegate' ? 'delegate' : 'client';
   if (kind === 'client' && !['client', 'either'].includes(c.signer)) throw err('الإعدادات بتقول الإقرار من المفوَّض بالنيابة بس.');
   if (kind === 'delegate' && !['delegate', 'either'].includes(c.signer)) throw err('الإعدادات بتقول الإقرار من العميل نفسه بس.');
@@ -339,6 +392,9 @@ function gate(op) {
   // ومايبطّلش إقرار صحيح اتسجل قبل كده برقم مستنده — وإلا تغيير الإعداد بيقفل نقلات عليها عهدة
   // وهي متوقفة على التحميل، والإقرار موجود ومتسجل.
   const modeOk = !!cAck && ['electronic', 'paper'].includes(String(cAck.mode || ''));
+  // ٢٠٢٨-١٢-٢٨: الورقي مايقفلش البوابة إلا لو العميل طلبه فعلاً (طلب مسجّل) — ومعاه مستنده.
+  const cPaperReq = cAck && cAck.mode === 'paper' ? paperRequest(code) : null;
+  const paperReqOk = !cAck || cAck.mode !== 'paper' || !!cPaperReq;
   const paperOk = !cAck || cAck.mode !== 'paper' || !!(String(cAck.doc_no || '').trim() || cAck.attachment_id);
   const signerOk = !!cAck && (c.signer === 'either' ? ['client', 'delegate'].includes(cAck.signer_kind) : cAck.signer_kind === c.signer);
 
@@ -347,16 +403,17 @@ function gate(op) {
     { key: 'place_time', no: 2, ok: !!(place && at), label: 'مكان العهدة ووقتها مسجلين', reason: place && at ? null : 'مكان العهدة أو وقتها مش مسجلين — بيتاخدوا من مرحلة «الوصول للتحميل» أو يتكتبوا على سجل العهدة' },
     { key: 'driver_ack', no: 3, ok: !!dAck, label: 'إقرار السواق باستلام العهدة', reason: dAck ? null : 'السواق ما أقرش باستلام العهدة' },
     { key: 'delegation', no: 4, ok: delegationOk, label: 'تفويض بالنيابة (لو اللي أقر مفوَّض)', reason: delegationOk ? null : 'الإقرار من مفوَّض من غير تفويض مكتوب (اسم / صفة / وقت)' },
-    { key: 'client_ack', no: 5, ok: !!(cAck && modeOk && paperOk && signerOk), label: 'إقرار العميل بدفع العهدة', reason: clientAckReason(cAck, c, modeOk, paperOk, signerOk) },
+    { key: 'client_ack', no: 5, ok: !!(cAck && modeOk && paperOk && paperReqOk && signerOk), label: 'إقرار العميل بدفع العهدة', reason: clientAckReason(cAck, c, modeOk, paperOk, paperReqOk, signerOk) },
   ];
   if (!c.gate) conditions[4] = Object.assign(conditions[4], { ok: true, disabled: true, reason: null, label: conditions[4].label + ' — الشرط متوقف من الإعدادات' });
   const blocked = conditions.filter((x) => !x.ok).map((x) => x.label + (x.reason ? ' (' + x.reason + ')' : ''));
   return { ok: conditions.every((x) => x.ok), required: true, conditions, blocked, code: conditions.every((x) => x.ok) ? 'ok' : conditions.find((x) => !x.ok).key, mode: c.mode, signer: c.signer, gate_on: c.gate, temporary: c.temporary };
 }
 
-function clientAckReason(a, c, modeOk, paperOk, signerOk) {
+function clientAckReason(a, c, modeOk, paperOk, paperReqOk, signerOk) {
   if (!a) return 'العميل ما أقرش بدفع العهدة لسه';
-  if (!modeOk) return 'الإقرار مسجّل بمسار (' + (MODE_AR[a.mode] || a.mode || '-') + ') مش مطابق للمسار المضبوط (' + c.mode_ar + ')';
+  if (!modeOk) return 'الإقرار مسجّل بمسار (' + (MODE_AR[a.mode] || a.mode || '-') + ') مش معروف';
+  if (!paperReqOk) return 'الإقرار الورقي من غير طلب مسجّل من العميل — الورقي بس لما العميل يطلبه';
   if (!paperOk) return 'الإقرار الورقي من غير رقم مستند أو صورة مرفقة';
   if (!signerOk) return 'اللي أقر (' + (SIGNER_AR[a.signer_kind] || a.signer_kind || '-') + ') مش مطابق للإعداد (' + c.signer_ar + ')';
   return null;
@@ -385,10 +442,11 @@ function summary(op) {
       delegation: head.delegate_name ? { name: head.delegate_name, role: head.delegate_role || '', at: head.delegate_at || '', doc: head.delegate_doc || '' } : null,
     } : null,
     driver_ack: fmt(d), client_ack: fmt(cl),
+    paper_request: (() => { const q = paperRequest(code); return q ? { at: q.at, requested_by: q.requested_by, source: q.source } : null; })(),
     gate: { ok: g.ok, required: g.required, blocked: g.blocked, conditions: g.conditions },
     can: {
-      client_ack_electronic: !!(c.mode !== 'paper'),
-      client_ack_paper: !!(c.mode !== 'electronic'),
+      client_ack_electronic: true,                 // ٢٠٢٨-١٢-٢٨: الأساس — مابقاش بيتقفل بإعداد
+      client_ack_paper: !!paperRequest(code),     // الورقي بس بعد طلب مسجّل من العميل
       signer_client: !!(c.signer !== 'delegate'), signer_delegate: !!(c.signer !== 'client'),
     },
   };
@@ -405,6 +463,18 @@ async function route(ctx) {
     const canSee = isStaff(u) || (M_canView(u));
     if (!canSee) throw forbid('غير مسموح');
     return send(res, 200, summary(decodeURIComponent(p[1]))), true;
+  }
+  if (p[0] === 'custody' && p[1] && p[2] === 'paper-request' && method === 'POST') {
+    // ٢٠٢٨-١٢-٢٨: الورقي بطلب العميل — العميل صاحب النقلة يطلبه من التطبيق، أو الستاف
+    // يسجّل الطلب بعد ما العميل يطلبه (ويسمّي مين طلبه). الورقي نفسه بيتسجل من مسار الستاف تحت.
+    if (!u) throw forbid('محتاج تسجيل دخول');
+    const code = decodeURIComponent(p[1]);
+    const b = (await readBody(req, 4000)) || {};
+    const staff = isStaff(u);
+    if (!staff && !clientOwnsTrip(u, code)) throw forbid('طلب الإقرار الورقي من حق العميل صاحب النقلة أو الستاف');
+    if (staff && !String(b.requested_by || '').trim()) throw bad('اكتب اسم العميل اللي طلب الإقرار الورقي — الطلب مالوش معنى من غير صاحبه');
+    const q = requestPaper(code, { requested_by: b.requested_by || (u && u.name) || (u && u.username), user: u.username, source: staff ? 'staff' : 'client-app', note: b.note, ip: clientIp(req) });
+    return send(res, 200, { ok: true, paper_request: q, custody_state: summary(code) }), true;
   }
   if (p[0] === 'custody' && p[1] && p[2] === 'client-ack' && method === 'POST') {
     if (!isStaff(u)) throw forbid('تسجيل الإقرار الورقي للأوبريشن والحسابات والإدارة');
@@ -427,11 +497,15 @@ async function route(ctx) {
 }
 
 function M_canView(u) { try { const M = require('./meta'); const e = M.entities && M.entities.operations; return !!(e && e.read && e.read.includes(u.role)); } catch (e) { return false; } }
+// العميل صاحب النقلة؟ (نفس منطق بوابة العميل: العميل المحسوب على النقلة = party الحساب)
+function clientOwnsTrip(u, code) {
+  try { const K = require('./compute'); const c = K.computeAll(); const x = c.maps.ops.get(String(code || '').trim().toUpperCase()); return !!x && String(x.client || '') === String((u && u.party) || ''); } catch (e) { return false; }
+}
 function clientIp(req) { try { return require('./netip').clientIp(req); } catch (e) { return null; } }
 
 module.exports = {
-  DEFAULTS, MODES, SIGNERS, MODE_AR, SIGNER_AR, CUST_STAGES,
-  ensure, cfg, arrival, custodyRows, sync, ensureRecord, ackOf, acksOf,
+  DEFAULTS, MODES, SIGNERS, MODE_AR, SIGNER_AR, CUST_STAGES, DECISION,
+  ensure, cfg, arrival, custodyRows, sync, ensureRecord, ackOf, acksOf, paperRequest, requestPaper,
   recordDriverAck, recordClientAck, recordDelegation, voidAck,
   gate, summary, route,
 };
