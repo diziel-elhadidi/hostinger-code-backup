@@ -186,7 +186,12 @@ function checkMove(opCode, comp) {
   // الشركة أو المصنع الكبير الموثوق ممكن يمشي بدون عربون». فالإعفاء: شركة ومصنع بس.
   // مقاول ومكتب مش في قراره — بيدفعوا. والفاضي بيدفع كمان.
   const EXEMPT_CLASSES = ['شركة', 'مصنع'];
-  if (cls && EXEMPT_CLASSES.indexOf(cls) >= 0) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls };
+  // قرار محمد ٢٨ ديسمبر: مفيش حد يعدّي من غير قبول شروط الدفع متسجل — حتى الشركة والمصنع.
+  // الإعفاء بقى مشروط بالقبول، والوكيل بيعدّي بقبوله مش بإعفاء أعمى. (الفرد مابيتعفاش أبدًا.)
+  const _rt = o.requester_terms || null;
+  const termsOk = !!(_rt && String(_rt.pay_terms || '').trim());
+  if (cls && EXEMPT_CLASSES.indexOf(cls) >= 0 && termsOk) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls, terms_ok: true };
+  if (cls === 'وكيل' && termsOk) return { ok: true, why: 'AGENT_TERMS_OK', mode: m, client_class: cls, terms_ok: true };
   const base = num(o.client_price);
   if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
   const paid = paidFor(comp, opCode);
