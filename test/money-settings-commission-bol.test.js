@@ -161,25 +161,28 @@ ok(!!eo, '(٦ب) النقلة المرجعية اتحسبت');
 if (eo) {
   const sup = r2(eo.supplier_price), road = r2(eo.c_road), over = r2(eo.c_overnight), det = r2(eo.c_det);
   const comm = r2(eo.commission_amt), ins = r2(eo.ins_price), cprice = r2(eo.client_price), vat = r2(eo.c_vat_amt);
-  const admin = r2(IN.adminRateFor(EQOP) * 60000);
+  const L0 = IN.linesFor(eo);
+  const adminLine = (L0.lines || []).find((l) => /رسوم إدارية/.test(String(l.description)));
+  const admin = adminLine ? r2(adminLine.line_total) : 0;   // الإداري من سطر الفاتورة نفسه (بعد الربط بيجي من الدالة)
   ok(sup === 48000, '(٦ب) سعر المورد = ٤٨٬٠٠٠', sup);
   ok(r2(eo.commission_base_amt) === 48000 && String(eo.commission_base_kind) === 'supplier', '(٦ب) وعاء العمولة = سعر المورد ٤٨٬٠٠٠', { base: eo.commission_base_amt, kind: eo.commission_base_kind });
   ok(comm === 9600, '(٦ب) عمولة ديزل = ٢٠٪ × ٤٨٬٠٠٠ = ٩٬٦٠٠ (مش ١٢٬٠٠٠ على نولون العميل)', comm);
   ok(road === 500 && over === 1000 && det === 0, '(٦ب) مصاريف الطريق ٥٠٠ · البياتات ١٬٠٠٠ · العطلات ٠', { road, over, det });
   ok(ins === 1500, '(٦ب) التأمين ١٬٥٠٠ داخل بناء السعر', ins);
-  ok(admin === 1800, '(٦ب) المصاريف الإدارية ٣٪ على نولون العميل = ١٬٨٠٠', admin);
-  ok(vat === 10164, '(٦ب) الضريبة ١٤٪ على (سعر العميل + التأمين) = ١٠٬١٦٤', vat);
-  const L = IN.linesFor(eo);
+  ok(admin === 1773, '(٦ب) المصاريف الإدارية ٣٪ على سعر العميل ٥٩٬١٠٠ = ١٬٧٧٣', admin);
+  ok(vat === 8484, '(٦ب) الضريبة ١٤٪ على (سعر العميل ٥٩٬١٠٠ + تأمين ١٬٥٠٠) = ٨٬٤٨٤', vat);
+  const L = L0;
   ok(r2(L.subtotal) === r2(cprice + admin), '(٦ب) الفاتورة قبل الضريبة = سعر العميل + الإداري', { subtotal: L.subtotal, calc: r2(cprice + admin) });
+  ok(r2(admin) === 1773, '(٦ب) الإداري ٣٪ على سعر العميل الجديد (٥٩٬١٠٠) = ١٬٧٧٣', admin);
   // «فرق النولون» = نولون العميل − سعر المورد: المكوّن الوحيد اللي لسه مش سطر باسمه في بناء السعر
-  const fareGap = r2(60000 - sup);
-  const sum = r2(sup + fareGap + over + road + det + comm);
-  ok(sum === cprice, '(٦ب) المعادلة بتقفل: مورد + فرق النولون + بياتات + طريق + عطلات + عمولة = سعر العميل', { sum, cprice });
+  // بعد الربط: سعر العميل = مورد + بياتات + طريق + عطلات + عمولة (فرق النولون خرج من الحساب — قرار 282180975)
+  const sum = r2(sup + over + road + det + comm);
+  ok(sum === cprice, '(٦ب) المعادلة بتقفل: مورد + إضافات + طريق + عطلات + عمولة = سعر العميل', { sum, cprice });
   // الفرق الحقيقي دلوقتي: التأمين مش سطر على الفاتورة (قرار ٢١ ديسمبر: «القسط مدفون في الريت»)،
   // فهو بيدخل وعاء الضريبة بس ومش بيتحصّل كسطر مستقل. يعني من الثمانية، التأمين لسه مش مكوّن صريح في الإجمالي.
   const paid = r2(L.subtotal + vat);
-  const eightWithIns = r2(sup + fareGap + over + road + det + comm + ins + admin + vat);
-  ok(paid === r2(eightWithIns - ins), '(٦ب) الإجمالي المدفوع = الثمانية **ناقص التأمين** — التأمين مش سطر على الفاتورة (قسط مدفون في الريت، قرار ٢١ ديسمبر) — فرق ١٬٥٠٠', { paid, eightWithIns });
+  const eightWithIns = r2(sup + over + road + det + comm + ins + admin + vat);
+  ok(paid === r2(eightWithIns - ins), '(٦ب) الإجمالي المدفوع = الثمانية **ناقص التأمين** — التأمين مش سطر على الفاتورة (قسط مدفون في الريت) — فرق ١٬٥٠٠', { paid, eightWithIns });
   // مصاريف التحميل: مفيش خانة ليها على النقلة لحد الآن — لازم تتسجل كصفر صريح مش تتخفي
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282143390): الأربع خانات اتضافت على النقلة، وكل واحدة ليها «على مين»
   let bearCols = []; try { bearCols = D.db.prepare('PRAGMA table_info(operations)').all().map((c) => String(c.name)).filter((n) => ['loading_fee', 'unloading_fee', 'loading_detention', 'unloading_detention', 'component_bearers'].includes(n)); } catch (e) { bearCols = []; }
