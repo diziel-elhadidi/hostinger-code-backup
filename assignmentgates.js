@@ -74,7 +74,7 @@ function pass(o, gate, by) {
   const rec = read(o);
   if (!rec[gate]) rec[gate] = { at: D.now(), by: String(by || '') };
   const seq = SEQ.filter((g) => !!rec[g]);
-  D.update('operations', o.code, { gates_passed: JSON.stringify(rec), gates_seq: seq.join('>') });
+  D.update('operations', o.code, { gates_passed: JSON.stringify(rec), gates_seq: seq.join('>') }, by);
   return rec;
 }
 
