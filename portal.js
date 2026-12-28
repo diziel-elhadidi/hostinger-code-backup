@@ -1573,7 +1573,8 @@ async function route(ctx) {
             const d = D.db.prepare('SELECT name, phone FROM drivers WHERE code=?').get(String(op.driver));
             if (!d) return null;
             const ph = String(d.phone || '').replace(/\D/g, '');
-            return { name: d.name || '', phone_masked: ph ? ('*'.repeat(Math.max(0, ph.length - 3)) + ph.slice(-3)) : null };
+            // PHONE-MASK-REVEALS-3-DIGITS: قناع كامل — مفيش أي جزء من الرقم (آخر ٣ أرقام كانت بتكشف جزء من رقم السواق).
+            return { name: d.name || '', phone_masked: ph ? '*'.repeat(8) : null };
           } catch (e) { return null; }
         })();
         return send(res, 200, {
@@ -2104,7 +2105,10 @@ async function route(ctx) {
         {   // request_ins_required: التأمين إجباري قبل التسعير (قرار محمد 9:40). مؤمن = القيمة المعلنة إجبارية
           const it = String(b.ins_type || ''); if (it !== 'insured' && it !== 'uninsured') throw bad('حدد التأمين (ins_type): insured (مؤمن) أو uninsured (غير مؤمن).');
           b.ins_type = it; const cvv = Number(String(b.cargo_value == null ? '' : b.cargo_value).replace(/[,\s]/g, ''));
-          if (it === 'insured') { if (!(cvv > 0)) throw bad('اكتب القيمة المعلنة للبضاعة للتأمين.'); b.cargo_value = Math.round(cvv * 100) / 100; } else delete b.cargo_value;
+          // APP-CARGO-VALUE-FIELD: القيمة المعلنة للبضاعة حقل إجباري مستقل — مش جوه شرط التأمين،
+          // ومابتتمسحش من الطلب غير المؤمن (كانت `else delete b.cargo_value`).
+          if (!(cvv > 0)) throw bad('اكتب القيمة المعلنة للبضاعة — إجبارية على كل طلب.');
+          b.cargo_value = Math.round(cvv * 100) / 100;
         }
         // بند 413 (2026-12-17 — قرار محمد): شروط الآجل والتقسيط مش من جسم طلب العميل — القيمة من سجل العميل على السيرفر بس
         delete b.credit_kind; delete b.installment_count; delete b.credit_days;
