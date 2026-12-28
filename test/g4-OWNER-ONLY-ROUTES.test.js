@@ -125,6 +125,16 @@ const OWNER2 = { username: 'owner2', role: 'portal', name: 'مالك تاني', 
     ok('POST car-entries على عربيته: مالك ⇒ ٢٠٠ (قيد جديد)', addR.status === 200, { status: addR.status, error: addR.error });
     const addOther = await call(AP, ['portal', 'car-entries'], 'POST', OWNER, { truck: 'TR-2', kind: 'expense', category: catsExp[0], amount: 50, date: D.now().slice(0, 10) });
     ok('POST car-entries على عربية مالك تاني ⇒ مرفوض', addOther.status === 403 || addOther.status === 404, { status: addOther.status, error: addOther.error });
+    // إلغاء القيد بسبب (الزرار اللي في الشاشة)
+    const newId = addR.payload && addR.payload.id;
+    const voidMine = await call(AP, ['portal', 'car-entries', String(newId), 'void'], 'POST', OWNER, { reason: 'قيد مكرر بالغلط' });
+    ok('POST car-entries/<id>/void على قيده: مالك ⇒ ٢٠٠', voidMine.status === 200, { status: voidMine.status, error: voidMine.error });
+    const afterVoid = await call(AP, ['portal', 'car-entries'], 'GET', OWNER);
+    const stillThere = ((afterVoid.payload && afterVoid.payload.entries) || []).some((x) => String(x.id) === String(newId));
+    ok('القيد الملغي بيختفي من الكشف', !stillThere, { id: newId });
+    const otherEntry = ((r.payload && r.payload.entries) || []).find((x) => String(x.truck) === 'TR-1') || {};
+    const voidOther = await call(AP, ['portal', 'car-entries', String(otherEntry.id || 1), 'void'], 'POST', OWNER2, { reason: 'محاولة على قيد مش بتاعي' });
+    ok('إلغاء قيد مالك تاني ⇒ مرفوض', voidOther.status === 403 || voidOther.status === 404, { status: voidOther.status, error: voidOther.error });
   }
   r = await call(AP, ['portal', 'car-entries'], 'GET', OWNER2);
   const e2 = (r.payload && Array.isArray(r.payload.entries)) ? r.payload.entries : [];
