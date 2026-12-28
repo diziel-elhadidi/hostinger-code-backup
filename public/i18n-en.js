@@ -18756,5 +18756,6 @@ window.I18N_EN={
   "النقطة مش موجودة.":"That stop does not exist.",
   "النقطة رقم ":"Stop number ",
   "من غير مكان.":"has no place.",
-  "مش قادر أضيف نقطة دلوقتي.":"Cannot add a stop right now."
+  "مش قادر أضيف نقطة دلوقتي.":"Cannot add a stop right now.",
+  "لينك مشاركة التتبع":"Tracking share link"
 };
