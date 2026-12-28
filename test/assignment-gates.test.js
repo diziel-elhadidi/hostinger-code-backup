@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'gates-'));
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'dz-test-gates-'));
 process.env.DATA_DIR = DIR;
 process.env.NODE_ENV = 'test';
 fs.writeFileSync(path.join(DIR, '.drill'), '');
