@@ -94800,12 +94800,12 @@
   },
   "ui.93320": {
    "ar": "مرفوع: {n} صورة — الإيصال مُسجّل.",
-   "en": "Uploaded: {n} photo(s) — the receipt is recorded.",
+   "en": "Uploaded: {n} photos — the receipt is recorded.",
    "src": "ui"
   },
   "ui.93321": {
    "ar": "صور التحميل: {n} — إثبات التحميل متسجل.",
-   "en": "Loading photos: {n} — loading proof is recorded.",
+   "en": "Load photos: {n} — loading proof is recorded.",
    "src": "ui"
   },
   "ui.93322": {
@@ -94815,7 +94815,7 @@
   },
   "ui.93323": {
    "ar": "تقبل الرحلة {code}؟",
-   "en": "Do you accept trip {code}?",
+   "en": "Accept trip {code}?",
    "src": "ui"
   },
   "ui.93324": {
@@ -94830,17 +94830,17 @@
   },
   "ui.93326": {
    "ar": "توقف السواق {who}؟ هيتسجل باسمك.",
-   "en": "Stop driver {who}? It will be recorded in your name.",
+   "en": "Pause driver {who}? It will be recorded under your name.",
    "src": "ui"
   },
   "ui.93327": {
    "ar": "اتشغل {name}",
-   "en": "{name} started",
+   "en": "{name} is active",
    "src": "ui"
   },
   "ui.93328": {
    "ar": "اتوقف {name}",
-   "en": "{name} stopped",
+   "en": "{name} is paused",
    "src": "ui"
   }
  }
