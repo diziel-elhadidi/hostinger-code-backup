@@ -38,6 +38,17 @@ const get = (port, p, cookie) => new Promise((resolve) => {
     ok(a2.status === 302 || a2.status === 301, '٢) /app/staff بدون سلاش ⇒ تحويل كمان', a2.status);
     const b = await get(port, '/app/staff/index.html');
     ok(b.status === 302, '٣) /app/staff/index.html لغير المسجّل ⇒ تحويل لصفحة الدخول', b.status);
+
+    // DRIVER-ENTRY (قرار main ٢٩ ديسمبر): /driver مدخل تحميل — ٣٠١ لـ/download، و/t/<token> ما اتغيّرش
+    const d1 = await get(port, '/driver');
+    ok(d1.status === 301 && String(d1.headers.location) === '/download', '٤) /driver ⇒ ٣٠١ إلى /download', d1.status + ' ' + (d1.headers && d1.headers.location));
+    const d2 = await get(port, '/driver/?agent=AB12');
+    ok(d2.status === 301 && String(d2.headers.location) === '/download', '٥) /driver/?agent=… ⇒ ٣٠١ إلى /download', d2.status + ' ' + (d2.headers && d2.headers.location));
+    const dl = await get(port, '/download');
+    ok(dl.status === 200 && /<html/i.test(dl.body), '٦) /download بتفتح (٢٠٠ صفحة)', dl.status);
+    const tok = 'a'.repeat(32);
+    const t = await get(port, '/t/' + tok);
+    ok(t.status === 200 && t.body.length > 100, '٧) /t/<token> لسه بيفتح (مدخل السواق الحقيقي)', t.status + ' ' + t.body.length);
   } finally { server.close(); }
   console.log((fail ? 'FAILED ' : 'OK ') + (pass - fail) + '/' + pass);
   process.exit(fail ? 1 : 0);

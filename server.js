@@ -5484,7 +5484,9 @@ async function handle(req, res) {
     // UJ-DRIVER-08 (2026-12-22): /driver/ كان بيحوّل على /download — يعني اللينك اللي مع السواقين بيوديهم
     // على صفحة تحميل، والشاشة الشغالة (فيها قبول الرحلة وكل أزرار المراحل) موجودة على «/» ومحدش بيوصلها.
     // بقى يوجّه للويب الشغال. البوابة زي ما هي: السواق اللي مش قابض الرحلة لسه بياخد ٤٠٠ على أول مرحلة.
-    if ((req.method === 'GET' || req.method === 'HEAD') && /^\/driver(\/|$)/.test(_pu0)) { res.writeHead(302, { Location: '/', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
+    // ٢٩ ديسمبر ٢٠٢٦ (قرار main): /driver كان بيحوّل على «/» (الصفحة التسويقية) — بقى ٣٠١ على /download
+    //   زي /owner. تطبيق السواق Flutter، ومدخل النقلة الحقيقي /t/<token> ما بيتغيّرش.
+    if ((req.method === 'GET' || req.method === 'HEAD') && /^\/driver(\/|$)/.test(_pu0)) { res.writeHead(301, { Location: '/download', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end(); }
     // 2026-12-15 (main): /supplier/ كان يذهب إلى /app/partner/ الذي 404 — صار يذهب إلى صفحة التحميل مثل /driver/
     // OWNER-LINK-GOES-TO-DOWNLOAD (٢٥ ديسمبر ٢٠٢٦): /supplier/ كان بيحوّل على صفحة تحميل APK —
     // وكل إشعارات المالك في السيرفر بتشاور على /supplier/#/… فكان كل لينك بيوصله مكسور.
