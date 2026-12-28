@@ -453,10 +453,10 @@ function partyMoneyBlock(partyCode) {
 function assertMoneyAllowed(partyCode) {
   const b = partyMoneyBlock(partyCode);
   if (!b) return;
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد، عبر main ٣:٥٦م): بوابة تصنيف الطرف **للتسجيل الجديد بس**.
+  // عميل موجود تصنيفه مش معروف مايتقفلش فلوسه — بنسجل تحذير ونكمّل. الفحص الحقيقي على الإنشاء في partyclass.checkCreate.
   const code = b.code || 'PARTY_CLASS_UNKNOWN';
-  const er = new Error(b.message || 'الطرف ' + partyCode + ' تصنيفه غير معروف — ممنوع أي حركة فلوس عليه (' + code + ')');
-  er.status = 400; er.code = code; er.party = partyCode;
-  throw er;
+  try { require('./db').audit('system', 'party_class_warn', 'parties', String(partyCode || ''), { code, note: b.message || null }); } catch (e) { }
 }
 function linesFor(o) {
   const cur = o.c_cur || 'جنيه';
