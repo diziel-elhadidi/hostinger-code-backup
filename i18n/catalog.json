@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2225,
-   "ui": 92929,
+   "ui": 93050,
    "enum": 1
   },
   "counts": {
-   "total": 18629,
+   "total": 18749,
    "error": 2185,
-   "ui": 16160,
+   "ui": 16280,
    "enum": 148
   }
  },
@@ -93337,6 +93337,606 @@
    "ar": "الفواتير الصادرة قبل الإلغاء مابتتغيّرش — الإلغاء بيسري على اللي جاي",
    "en": "Issued invoices are not changed by cancellation — the cancellation applies to what comes next",
    "src": "error"
+  },
+  "ui.92930": {
+   "ar": "[تجربة] تنبيه الباك أب",
+   "en": "[test] Backup alert",
+   "src": "ui"
+  },
+  "ui.92931": {
+   "ar": "\\n… و${preview.errors.length - 20} غيرهم",
+   "en": "\\n… and ${preview.errors.length - 20} more",
+   "src": "ui"
+  },
+  "ui.92932": {
+   "ar": "• ZIP محفوظة: ${a.zips_kept || 0}",
+   "en": "• ZIPs kept: ${a.zips_kept || 0}",
+   "src": "ui"
+  },
+  "ui.92933": {
+   "ar": "• الدقة ${lv.acc} متر",
+   "en": "• Accuracy ${lv.acc} m",
+   "src": "ui"
+  },
+  "ui.92934": {
+   "ar": "• السرعة ${lv.speed} كم/س",
+   "en": "• Speed ${lv.speed} km/h",
+   "src": "ui"
+  },
+  "ui.92935": {
+   "ar": "• المرفقات: ${st.files}",
+   "en": "• Attachments: ${st.files}",
+   "src": "ui"
+  },
+  "ui.92936": {
+   "ar": "• حوّله ${q.converted_by} ${fmtDate(q.converted_at)}",
+   "en": "• Converted by ${q.converted_by} ${fmtDate(q.converted_at)}",
+   "src": "ui"
+  },
+  "ui.92937": {
+   "ar": "• سبب الرفض: ${q.reason}",
+   "en": "• Rejection reason: ${q.reason}",
+   "src": "ui"
+  },
+  "ui.92938": {
+   "ar": "• سعر العميل ${fmtNum(q.client_price)}",
+   "en": "• Client price ${fmtNum(q.client_price)}",
+   "src": "ui"
+  },
+  "ui.92939": {
+   "ar": "• سعرنا الحالي للعميل: ${moneyC(d.offer.price, d.offer.currency)}",
+   "en": "• Our current price to the client: ${moneyC(d.offer.price, d.offer.currency)}",
+   "src": "ui"
+  },
+  "ui.92940": {
+   "ar": "• صدر ${fmtDate(q.issued_at)}",
+   "en": "• Issued ${fmtDate(q.issued_at)}",
+   "src": "ui"
+  },
+  "ui.92941": {
+   "ar": "• فرق ${fmtNum(s.spread_pct)}%",
+   "en": "• Difference ${fmtNum(s.spread_pct)}%",
+   "src": "ui"
+  },
+  "ui.92942": {
+   "ar": "• ملفات ${bd.files.length} • بيتجهز عليها شغل: ${bd.wip_count || 0}",
+   "en": "• Files ${bd.files.length} • Work in progress: ${bd.wip_count || 0}",
+   "src": "ui"
+  },
+  "ui.92943": {
+   "ar": "• من ${st.fresh_hours} ساعة",
+   "en": "• From ${st.fresh_hours} hours",
+   "src": "ui"
+  },
+  "ui.92944": {
+   "ar": "© ${year} ${brand()}. كل الحقوق محفوظة.",
+   "en": "© ${year} ${brand()}. All rights reserved.",
+   "src": "ui"
+  },
+  "ui.92945": {
+   "ar": "© 2026 ديزل. كل الحقوق محفوظة.",
+   "en": "© 2026 Diziel. All rights reserved.",
+   "src": "ui"
+  },
+  "ui.92946": {
+   "ar": "← رجوع للداشبورد",
+   "en": "← Back to the dashboard",
+   "src": "ui"
+  },
+  "ui.92947": {
+   "ar": "→ المحادثة والقرارات",
+   "en": "→ Conversation and decisions",
+   "src": "ui"
+  },
+  "ui.92948": {
+   "ar": "→ رجوع لسجل البنود",
+   "en": "→ Back to the items log",
+   "src": "ui"
+  },
+  "ui.92949": {
+   "ar": "→ رجوع للنظام",
+   "en": "→ Back to the system",
+   "src": "ui"
+  },
+  "ui.92950": {
+   "ar": "<span>وضع العرض — <b>هذه بيانات تجريبية</b> وليست حقيقية</span>",
+   "en": "<span>Demo mode — <b>this is sample data</b>, not real</span>",
+   "src": "ui"
+  },
+  "ui.92951": {
+   "ar": "⏳ بجهّز الصوت…",
+   "en": "⏳ Preparing the audio…",
+   "src": "ui"
+  },
+  "ui.92952": {
+   "ar": "⏸ وقّف الصوت",
+   "en": "⏸ Stop the audio",
+   "src": "ui"
+  },
+  "ui.92953": {
+   "ar": "⚠ ${fmtNum(bad.length, 0)} فرصة بياناتها محتاجة تصحيح",
+   "en": "⚠ ${fmtNum(bad.length, 0)} opportunities need data correction",
+   "src": "ui"
+  },
+  "ui.92954": {
+   "ar": "⬆️ استغاثة بلا رد",
+   "en": "⬆️ SOS with no response",
+   "src": "ui"
+  },
+  "ui.92955": {
+   "ar": "📩 طلب عرض سعر من الإيميل",
+   "en": "📩 Quote request from email",
+   "src": "ui"
+  },
+  "ui.92956": {
+   "ar": "📩 طلب عرض سعر من الموقع",
+   "en": "📩 Quote request from the website",
+   "src": "ui"
+  },
+  "ui.92957": {
+   "ar": "🔐 البصمة مفعّلة",
+   "en": "🔐 Biometrics are enabled",
+   "src": "ui"
+  },
+  "ui.92958": {
+   "ar": "🚨 حرجة: استغاثة بلا رد",
+   "en": "🚨 Critical: SOS with no response",
+   "src": "ui"
+  },
+  "ui.92959": {
+   "ar": "🚩 بلاغ عام جديد",
+   "en": "🚩 New public report",
+   "src": "ui"
+  },
+  "ui.92960": {
+   "ar": "${a.name} بعت لك دعوة ربط مع وكالته.",
+   "en": "${a.name} sent you a link invitation with their agency.",
+   "src": "ui"
+  },
+  "ui.92961": {
+   "ar": "${ans.from} ← ${ans.to} • ${pcMoney(q.tons)} طن",
+   "en": "${ans.from} ← ${ans.to} • ${pcMoney(q.tons)} tons",
+   "src": "ui"
+  },
+  "ui.92962": {
+   "ar": "${assigned} من ${need || assigned}",
+   "en": "${assigned} of ${need || assigned}",
+   "src": "ui"
+  },
+  "ui.92963": {
+   "ar": "${b.device || 'جهاز'} · ${fmt(b.blocked_at)}",
+   "en": "${b.device || 'device'} · ${fmt(b.blocked_at)}",
+   "src": "ui"
+  },
+  "ui.92964": {
+   "ar": "${code}: اتعتمدت من ${actor.name || actor.username}. فاضل اعتمادك.",
+   "en": "${code}: approved by ${actor.name || actor.username}. Your approval is still pending.",
+   "src": "ui"
+  },
+  "ui.92965": {
+   "ar": "${d.name} سحب طلبه على الشاحنة ${r.truck}.",
+   "en": "${d.name} withdrew their request on vehicle ${r.truck}.",
+   "src": "ui"
+  },
+  "ui.92966": {
+   "ar": "${d.name} طلب فك الربط بالشاحنة ${lk.truck}: ${reason}",
+   "en": "${d.name} requested unlinking from vehicle ${lk.truck}: ${reason}",
+   "src": "ui"
+  },
+  "ui.92967": {
+   "ar": "${d.offer.from_place || '؟'} ← ${d.offer.to_place || '؟'}",
+   "en": "${d.offer.from_place || '?'} ← ${d.offer.to_place || '?'}",
+   "src": "ui"
+  },
+  "ui.92968": {
+   "ar": "${d.rows.length} عطل مسجل • ${open} مفتوح",
+   "en": "${d.rows.length} reported faults • ${open} open",
+   "src": "ui"
+  },
+  "ui.92969": {
+   "ar": "${d.trips.length} رحلة جارية • ${n} مباشر الآن",
+   "en": "${d.trips.length} trips in progress • ${n} live now",
+   "src": "ui"
+  },
+  "ui.92970": {
+   "ar": "${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)",
+   "en": "${def.fields.find(f => f.k === pk).l}: invalid phone number (example: 01XXXXXXXXX)",
+   "src": "ui"
+  },
+  "ui.92971": {
+   "ar": "${f.from_place || '؟'} ← ${f.to_place || '؟'}",
+   "en": "${f.from_place || '?'} ← ${f.to_place || '?'}",
+   "src": "ui"
+  },
+  "ui.92972": {
+   "ar": "${f.l}: ${r.name} وظيفته (${r.role}) ولا تناسب هذا الحقل",
+   "en": "${f.l}: ${r.name} has the role (${r.role}) which does not fit this field",
+   "src": "ui"
+  },
+  "ui.92973": {
+   "ar": "${f.l}: القيمة (${v}) ليست من القائمة",
+   "en": "${f.l}: the value (${v}) is not in the list",
+   "src": "ui"
+  },
+  "ui.92974": {
+   "ar": "${f.l}: الكود ${code} غير موجود",
+   "en": "${f.l}: code ${code} does not exist",
+   "src": "ui"
+  },
+  "ui.92975": {
+   "ar": "${f.l}: الكود ${code} مؤرشف — غير صالح للربط. أرجعه من الأرشيف أولًا.",
+   "en": "${f.l}: code ${code} is archived — it cannot be linked. Restore it from the archive first.",
+   "src": "ui"
+  },
+  "ui.92976": {
+   "ar": "${f.l}: الكود ${code} نوعه (${r.type}) ولا يناسب هذا الحقل",
+   "en": "${f.l}: code ${code} has type (${r.type}) which does not fit this field",
+   "src": "ui"
+  },
+  "ui.92977": {
+   "ar": "${f.l}: النسبة بين 0 و 100%",
+   "en": "${f.l}: the percentage must be between 0 and 100%",
+   "src": "ui"
+  },
+  "ui.92978": {
+   "ar": "${f.l}: تاريخ غير صحيح",
+   "en": "${f.l}: invalid date",
+   "src": "ui"
+  },
+  "ui.92979": {
+   "ar": "${f.l}: لا يقبل سالب",
+   "en": "${f.l}: negative values are not accepted",
+   "src": "ui"
+  },
+  "ui.92980": {
+   "ar": "${f.l}: لا يمكن تغييره بعد الإنشاء",
+   "en": "${f.l}: it cannot be changed after creation",
+   "src": "ui"
+  },
+  "ui.92981": {
+   "ar": "${f.l}: لازم ${f.len} رقم",
+   "en": "${f.l}: must be ${f.len} digits",
+   "src": "ui"
+  },
+  "ui.92982": {
+   "ar": "${f.l}: لازم يكون رقم",
+   "en": "${f.l}: must be a number",
+   "src": "ui"
+  },
+  "ui.92983": {
+   "ar": "${f.l}: مطلوب",
+   "en": "${f.l}: required",
+   "src": "ui"
+  },
+  "ui.92984": {
+   "ar": "${f.l}: من 1 إلى 5",
+   "en": "${f.l}: from 1 to 5",
+   "src": "ui"
+  },
+  "ui.92985": {
+   "ar": "${f.name} · ${Math.max(1, Math.round(f.size / 1024))} ك.ب",
+   "en": "${f.name} · ${Math.max(1, Math.round(f.size / 1024))} KB",
+   "src": "ui"
+  },
+  "ui.92986": {
+   "ar": "${f.name}: «${o.label}» غير متاح الآن — اختر نوعًا آخر",
+   "en": "${f.name}: «${o.label}» is not available now — choose another type",
+   "src": "ui"
+  },
+  "ui.92987": {
+   "ar": "${f.name}: اختيار غير صحيح",
+   "en": "${f.name}: invalid selection",
+   "src": "ui"
+  },
+  "ui.92988": {
+   "ar": "${f.ops_count} رحلة",
+   "en": "${f.ops_count} trips",
+   "src": "ui"
+  },
+  "ui.92989": {
+   "ar": "${f.trucks_needed} شاحنة",
+   "en": "${f.trucks_needed} vehicles",
+   "src": "ui"
+  },
+  "ui.92990": {
+   "ar": "${fmtNum(a.reg_fee)} ج لكل تسجيل يشتغل + ${a.trip_pct}% من الرحلات",
+   "en": "${fmtNum(a.reg_fee)} EGP per activated registration + ${a.trip_pct}% of trips",
+   "src": "ui"
+  },
+  "ui.92991": {
+   "ar": "${fmtNum(f.tons)} طن",
+   "en": "${fmtNum(f.tons)} tons",
+   "src": "ui"
+  },
+  "ui.92992": {
+   "ar": "${fmtNum(s.load_weight)} طن",
+   "en": "${fmtNum(s.load_weight)} tons",
+   "src": "ui"
+  },
+  "ui.92993": {
+   "ar": "${fmtNum(s.unload_weight)} طن",
+   "en": "${fmtNum(s.unload_weight)} tons",
+   "src": "ui"
+  },
+  "ui.92994": {
+   "ar": "${fmtNum(s.weight_diff)} طن",
+   "en": "${fmtNum(s.weight_diff)} tons",
+   "src": "ui"
+  },
+  "ui.92995": {
+   "ar": "${fmtNum(t.cnt)} ${tr('رحلة سُلّمت على هذا الخط')}",
+   "en": "${fmtNum(t.cnt)} ${tr('trips delivered on this route')}",
+   "src": "ui"
+  },
+  "ui.92996": {
+   "ar": "${g.n} بالنقل الثقيل في مصر | ${brandT()}",
+   "en": "${g.n} in heavy transport in Egypt | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.92997": {
+   "ar": "${l}: أدخل رقماً من ${min} إلى ${max}",
+   "en": "${l}: enter a number from ${min} to ${max}",
+   "src": "ui"
+  },
+  "ui.92998": {
+   "ar": "${l}: أطول من ${max} حرف",
+   "en": "${l}: longer than ${max} characters",
+   "src": "ui"
+  },
+  "ui.92999": {
+   "ar": "${l}: اكتب رقم (الخانة لا تُترك فارغة)",
+   "en": "${l}: enter a number (the field cannot be left empty)",
+   "src": "ui"
+  },
+  "ui.93000": {
+   "ar": "${l}: اكتب رقم أكبر من صفر",
+   "en": "${l}: enter a number greater than zero",
+   "src": "ui"
+  },
+  "ui.93001": {
+   "ar": "${l}: اكتب رقم بالمتر أكبر من صفر ولا يزيد عن ${mx}",
+   "en": "${l}: enter a number in metres greater than zero and not more than ${mx}",
+   "src": "ui"
+  },
+  "ui.93002": {
+   "ar": "${l}: اكتب رقم بين ${min} و ${max}",
+   "en": "${l}: enter a number between ${min} and ${max}",
+   "src": "ui"
+  },
+  "ui.93003": {
+   "ar": "${l}: اكتب عدد الأيام (صفر إلى 60، ويُقبل نصف يوم)",
+   "en": "${l}: enter the number of days (zero to 60, half days accepted)",
+   "src": "ui"
+  },
+  "ui.93004": {
+   "ar": "${l}: اكتب عدد الساعات (صفر إلى 720، ويُقبل ربع ساعة)",
+   "en": "${l}: enter the number of hours (zero to 720, quarter hours accepted)",
+   "src": "ui"
+  },
+  "ui.93005": {
+   "ar": "${l}: الوقت غير صحيح",
+   "en": "${l}: invalid time",
+   "src": "ui"
+  },
+  "ui.93006": {
+   "ar": "${l}: مينفعش وقت في المستقبل",
+   "en": "${l}: a time in the future is not allowed",
+   "src": "ui"
+  },
+  "ui.93007": {
+   "ar": "${label} ${plate || t.code} غير مسجّل — الترخيص الفارغ = غير مرخص",
+   "en": "${label} ${plate || t.code} is not registered — an empty licence means unlicensed",
+   "src": "ui"
+  },
+  "ui.93008": {
+   "ar": "${label} ${plate || t.code} منتهٍ من ${-dl} يوم (${isoDate(t[field])})",
+   "en": "${label} ${plate || t.code} expired ${-dl} days ago (${isoDate(t[field])})",
+   "src": "ui"
+  },
+  "ui.93009": {
+   "ar": "${label} باقي ${dl} يوم (${isoDate(exp)})",
+   "en": "${label} ${dl} days remaining (${isoDate(exp)})",
+   "src": "ui"
+  },
+  "ui.93010": {
+   "ar": "${label} منتهٍ من ${-dl} يوم (${isoDate(exp)}) — النقلات مقفولة",
+   "en": "${label} expired ${-dl} days ago (${isoDate(exp)}) — trips are locked",
+   "src": "ui"
+  },
+  "ui.93011": {
+   "ar": "${list.length} نتيجة",
+   "en": "${list.length} results",
+   "src": "ui"
+  },
+  "ui.93012": {
+   "ar": "${Math.max(1, Math.round(f.size / 1024))} ك.ب",
+   "en": "${Math.max(1, Math.round(f.size / 1024))} KB",
+   "src": "ui"
+  },
+  "ui.93013": {
+   "ar": "${o.from_place || '؟'} ← ${o.to_place || '؟'}",
+   "en": "${o.from_place || '?'} ← ${o.to_place || '?'}",
+   "src": "ui"
+  },
+  "ui.93014": {
+   "ar": "${okN} معتمد",
+   "en": "${okN} approved",
+   "src": "ui"
+  },
+  "ui.93015": {
+   "ar": "${open} محتاج قرارك",
+   "en": "${open} need your decision",
+   "src": "ui"
+  },
+  "ui.93016": {
+   "ar": "${out ? 'التوريد للمصلحة' : 'التسويات'} (${w.payments.length})",
+   "en": "${out ? 'Supply to the authority' : 'Settlements'} (${w.payments.length})",
+   "src": "ui"
+  },
+  "ui.93017": {
+   "ar": "${out ? 'قيود الخصم من الموردين' : 'قيود خصم العملاء'} (${w.totals.n})",
+   "en": "${out ? 'Supplier deduction entries' : 'Client deduction entries'} (${w.totals.n})",
+   "src": "ui"
+  },
+  "ui.93018": {
+   "ar": "${p.name || code} مفيهوش أي مستندات مسجلة (تصاريح دخول/تفويض/سلامة)",
+   "en": "${p.name || code} has no registered documents (entry permits / authorisation / safety)",
+   "src": "ui"
+  },
+  "ui.93019": {
+   "ar": "${pcMoney(l.value)} ج",
+   "en": "${pcMoney(l.value)} EGP",
+   "src": "ui"
+  },
+  "ui.93020": {
+   "ar": "${pcMoney(q.price)} جنيه",
+   "en": "${pcMoney(q.price)} EGP",
+   "src": "ui"
+  },
+  "ui.93021": {
+   "ar": "${pcMoney(sl.amount)} ج",
+   "en": "${pcMoney(sl.amount)} EGP",
+   "src": "ui"
+  },
+  "ui.93022": {
+   "ar": "${pcMoney(sl.km)} كم",
+   "en": "${pcMoney(sl.km)} km",
+   "src": "ui"
+  },
+  "ui.93023": {
+   "ar": "${pcMoney(sl.km)} كم × ${sl.rate}",
+   "en": "${pcMoney(sl.km)} km × ${sl.rate}",
+   "src": "ui"
+  },
+  "ui.93024": {
+   "ar": "${ph.no ? 'م' + ph.no + ': ' : ''}${ph.name} (${ph.n}) · ${ph.pct}%",
+   "en": "${ph.no ? 'M' + ph.no + ': ' : ''}${ph.name} (${ph.n}) · ${ph.pct}%",
+   "src": "ui"
+  },
+  "ui.93025": {
+   "ar": "${planNo(r.id)} بقى بيعتمد على ${planNo(a.id)}",
+   "en": "${planNo(r.id)} now depends on ${planNo(a.id)}",
+   "src": "ui"
+  },
+  "ui.93026": {
+   "ar": "${r.code} (${r.type}): ${ok ? 'اتعتمد واترحّل.' : 'اترفض. ' + note}",
+   "en": "${r.code} (${r.type}): ${ok ? 'approved and posted.' : 'rejected. ' + note}",
+   "src": "ui"
+  },
+  "ui.93027": {
+   "ar": "${r.tables.length} جدول • فيهم ${diff.length} مختلف العدد عن الحالي",
+   "en": "${r.tables.length} tables • ${diff.length} of them differ in row count from the current",
+   "src": "ui"
+  },
+  "ui.93028": {
+   "ar": "${r.title.slice(0, 40)} — ${r.owner || 'بدون مسؤول'} (${r.due_on})",
+   "en": "${r.title.slice(0, 40)} — ${r.owner || 'no owner'} (${r.due_on})",
+   "src": "ui"
+  },
+  "ui.93029": {
+   "ar": "${row.from_place || '؟'} ← ${row.to_place || '؟'}",
+   "en": "${row.from_place || '?'} ← ${row.to_place || '?'}",
+   "src": "ui"
+  },
+  "ui.93030": {
+   "ar": "${rows.length} بوليصة",
+   "en": "${rows.length} waybills",
+   "src": "ui"
+  },
+  "ui.93031": {
+   "ar": "${rp.trips} رحلة بالجنيه. التقرير ما بيعدّلش أي بيانات.",
+   "en": "${rp.trips} trips in EGP. The report does not change any data.",
+   "src": "ui"
+  },
+  "ui.93032": {
+   "ar": "${rule.what} (${full[k]}) مسجّل بالفعل في ${labelOf(pe, r)}.${hint}",
+   "en": "${rule.what} (${full[k]}) is already recorded in ${labelOf(pe, r)}.${hint}",
+   "src": "ui"
+  },
+  "ui.93033": {
+   "ar": "${rule.what} (${full[k]}) مكتوب مرتين في نفس السجل",
+   "en": "${rule.what} (${full[k]}) is written twice in the same record",
+   "src": "ui"
+  },
+  "ui.93034": {
+   "ar": "${s.docs_waiting} مستند مستني مراجعتك",
+   "en": "${s.docs_waiting} documents awaiting your review",
+   "src": "ui"
+  },
+  "ui.93035": {
+   "ar": "${s.kind_name} • ${s.phone || 'بدون موبايل'} • ${fmtDate(s.created_at)}",
+   "en": "${s.kind_name} • ${s.phone || 'no mobile'} • ${fmtDate(s.created_at)}",
+   "src": "ui"
+  },
+  "ui.93036": {
+   "ar": "${sc}: ليس موردًا معتمدًا ونشطًا",
+   "en": "${sc}: not an approved and active supplier",
+   "src": "ui"
+  },
+  "ui.93037": {
+   "ar": "${slice.length} من ${totalN} سجل",
+   "en": "${slice.length} of ${totalN} records",
+   "src": "ui"
+  },
+  "ui.93038": {
+   "ar": "${t.n} لنقل البضائع — الاستخدامات والسعر | ${brandT()}",
+   "en": "${t.n} for cargo transport — uses and price | ${brandT()}",
+   "src": "ui"
+  },
+  "ui.93039": {
+   "ar": "${t.n}: ${t.d} مناسبة لـ ${t.use}",
+   "en": "${t.n}: ${t.d} suitable for ${t.use}",
+   "src": "ui"
+  },
+  "ui.93040": {
+   "ar": "${t} — مهمة ${code}. افتح المهام وشوف التفاصيل والموعد.",
+   "en": "${t} — task ${code}. Open the tasks screen to see the details and the due date.",
+   "src": "ui"
+  },
+  "ui.93041": {
+   "ar": "${tm(a.hashlist.at)} • ${a.hashlist.files} ملف • ${a.hashlist.note || ''}",
+   "en": "${tm(a.hashlist.at)} • ${a.hashlist.files} files • ${a.hashlist.note || ''}",
+   "src": "ui"
+  },
+  "ui.93042": {
+   "ar": "${tr('اتبعت')} ${l.sent}",
+   "en": "${tr('Sent')} ${l.sent}",
+   "src": "ui"
+  },
+  "ui.93043": {
+   "ar": "${tr('السويس')} ← ${tr('المنيا')}",
+   "en": "${tr('Suez')} ← ${tr('Minya')}",
+   "src": "ui"
+  },
+  "ui.93044": {
+   "ar": "${tr('الكمية الفعلية بعد التحميل')} (${tr(u)})",
+   "en": "${tr('Actual quantity after loading')} (${tr(u)})",
+   "src": "ui"
+  },
+  "ui.93045": {
+   "ar": "${tr('الكمية')} (${tr(u)})",
+   "en": "${tr('Quantity')} (${tr(u)})",
+   "src": "ui"
+  },
+  "ui.93046": {
+   "ar": "${tr(tripsWord(mine.length))} ${tr('من وإلى هذه المدينة')}",
+   "en": "${tr(tripsWord(mine.length))} ${tr('to and from this city')}",
+   "src": "ui"
+  },
+  "ui.93047": {
+   "ar": "${u.name || u.username} طلب يفتح (${a.kind}) على النقلة ${op.code}.",
+   "en": "${u.name || u.username} requested to open (${a.kind}) on trip ${op.code}.",
+   "src": "ui"
+  },
+  "ui.93048": {
+   "ar": "${what}: تمت الموافقة.",
+   "en": "${what}: approved.",
+   "src": "ui"
+  },
+  "ui.93049": {
+   "ar": "${who}: انتهت المهلة أمس (${g.end}) — النقلات مقفولة الآن",
+   "en": "${who}: the deadline ended yesterday (${g.end}) — trips are locked now",
+   "src": "ui"
   }
  }
 }
