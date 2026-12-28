@@ -49,15 +49,16 @@ ok(near(a.invoice, inv1), 'فاتورة العميل = السعر + الإدار
 ok(near(a.comm - a.agent, r2(P * (r.comm_pct - r.agent_pct))), 'نصيب ديزل = العمولة − الوكيل = ' + r2(P * (r.comm_pct - r.agent_pct)) + ' (١٨٪ في المثال المعتمد)', a && r2(a.comm - a.agent));
 ok(near(a.cost_budget + a.comm, P), 'العربية + العمولة = سعر العميل (٨٠٪ + ٢٠٪)', a && [a.cost_budget, a.comm]);
 
-// نفس النقلة بتأمين — بيتخصم قبل التوزيع
+// نفس النقلة بتأمين — التوزيع على السعر كامل، والتأمين من نصيب العربية بس (قرار محمد ٢٥ ديسمبر)
+// التيست ده كان بيحسب المتوقع بالمعادلة القديمة (base = P − INS) — يعني كان بيحرس الترتيب الغلط بنفسه.
 const INS = 2000;
-const base2 = r2(P);   // قرار محمد 9:50م: الأساس = سعر النقلة — التأمين مش بيتخصم من الأساس
-const comm2 = r2(base2 * r.comm_pct), admin2 = r2((P + INS) * r.admin_pct), agent2 = r2(base2 * r.agent_pct);   // الإداري 3% على (السعر + بند الخدمة)
-const cost2 = r2(base2 - comm2), dizel2 = r2(admin2 + comm2 - agent2), inv2 = r2(base2 + INS + admin2);   // الفاتورة = السعر + الخدمة + الإداري
+const base2 = r2(P);
+const comm2 = r2(base2 * r.comm_pct), admin2 = r2(base2 * r.admin_pct), agent2 = r2(base2 * r.agent_pct);
+const cost2 = r2(base2 - comm2 - INS), dizel2 = r2(admin2 + comm2 - agent2), inv2 = r2(base2 + admin2);
 
 const b = PL.splitPrice(P, 'single', null, INS);
 ok(b && b.ok === true, 'splitPrice(10000, تأمين ' + INS + ') بترجع ok');
-ok(near(b.base, base2), 'الأساس = سعر النقلة = ' + base2, b && b.base);
+ok(near(b.base, base2), 'الوعاء = السعر كامل ' + base2, b && b.base);
 ok(near(b.cost_budget, cost2), 'العربية بتاخد ' + cost2, b && b.cost_budget);
 ok(near(b.dizel_take, dizel2), 'صافي ديزل ' + dizel2, b && b.dizel_take);
 ok(near(b.agent, agent2), 'عمولة الوكيل ' + agent2, b && b.agent);
@@ -88,7 +89,9 @@ ok(t2 && near(t2.truck_take, cost2) && near(t2.diesel_net, dizel2) && near(t2.ag
   'tripsplit.calc(' + P + ', تأمين ' + INS + '): عربية ' + cost2 + ' · ديزل ' + dizel2 + ' · وكيل ' + agent2 + ' · العميل ' + inv2, t2 && [t2.truck_take, t2.diesel_net, t2.agent_commission, t2.client_account]);
 ok(t2 && t2.check === true, 'السطور بتجمع مع التأمين كمان');
 const lf = TS.linesFor('T-TEST', P, INS);
-ok(lf && lf.lines.length >= 6 && lf.lines.some(x => x.k === 'insurance' && near(x.amount, INS)), 'linesFor بيرجّع سطر التأمين بقيمته');
+// قرار محمد ٢٥ ديسمبر: كشف العربية مايطلّعش سطر تأمين للمالك — الصافي بس (القسط لسه في التحذير النصي)
+ok(lf && lf.lines.length >= 5 && !lf.lines.some(x => x.k === 'insurance'), 'linesFor مابيطلّعش سطر تأمين في كشف العربية', lf && lf.lines.map(x => x.k));
+ok(lf && lf.lines.some(x => x.k === 'truck_take' && near(x.amount, cost2)) && /تأمين/.test(String(lf.warn || '')), 'والعربية بتظهر بالصافي، والقسط مذكور في التحذير للحسابات', lf && lf.lines.map(x => x.k));
 
-console.log(fails ? '\nFAILED trip-split-87-8-5 — ' + fails + '/' + checks : '\nOK trip-split-87-8-5 — ' + checks + '/' + checks + ' فحص: التوزيع محسوب من النسب السارية في ratedefaults (' + ADMIN + '/' + COMM + '/' + AGENT + ') والتأمين قبل التوزيع، والمصدر الواحد pricelayer');
+console.log(fails ? '\nFAILED trip-split-87-8-5 — ' + fails + '/' + checks : '\nOK trip-split-87-8-5 — ' + checks + '/' + checks + ' فحص: التوزيع محسوب من النسب السارية في ratedefaults (' + ADMIN + '/' + COMM + '/' + AGENT + ') والتأمين من نصيب العربية بس، والمصدر الواحد pricelayer');
 process.exit(fails ? 1 : 0);

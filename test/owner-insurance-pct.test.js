@@ -1,7 +1,7 @@
 'use strict';
 // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد): نسبة تأمين بتتخصم من مبلغ المالك كسطر منفصل.
 // الإعداد: pricing.sales_layer.insurance_pct (افتراضي صفر) + insurance_base ('trip' | 'cargo'، افتراضي trip).
-// صفر = مفيش خصم ومفيش سطر. الأساس 'trip' = سعر النقلة بعد قسط التأمين · 'cargo' = قيمة البضاعة المعلنة.
+// صفر = مفيش خصم ومفيش سطر. الأساس 'trip' = سعر النقلة كامل (التأمين من نصيب العربية بس) · 'cargo' = قيمة البضاعة المعلنة.
 //   node test/owner-insurance-pct.test.js
 require('./_harness').prepare('ownerins');
 const fs = require('node:fs'), path = require('node:path');
@@ -58,11 +58,12 @@ ok(near(s2.owner_net, r2(COST0 - 500)), 'cargo: صافي المالك ' + r2(COS
 const s2b = PL.splitPrice(10000, 'single', null, 0, null, {});
 ok(near(s2b.owner_insurance, 0), 'cargo: من غير قيمة بضاعة مسجلة → صفر (مفيش خصم من الهوا)', s2b && s2b.owner_insurance);
 
-// ٥) مع قسط تأمين على العميل: الأساس 'trip' = الوعاء بعد القسط
+// ٥) مع قسط تأمين على العميل: الأساس 'trip' = سعر النقلة كامل
 TS.saveInsurance({ pct: 0.01, base: 'trip' });
 const s3 = PL.splitPrice(10000, 'single', null, 2000);
-// الأساس = سعر النقلة (قرار 9:50م) — التأمين مش بيتخصم منه
-const BASE3 = 10000, COST3 = r2(BASE3 - r2(BASE3 * RD.DEFAULT_COMM_PCT)), INS3 = r2(BASE3 * 0.01), NET3 = r2(COST3 - INS3);
+// INSURANCE-BEFORE-SPLIT (قرار محمد ٢٥ ديسمبر): الأساس بقى السعر كامل ١٠٬٠٠٠ مش ٨٬٠٠٠،
+// والتأمين بيتخصم من نصيب العربية بس — الأرقام القديمة كانت بتفترض الترتيب الغلط.
+const BASE3 = 10000, COST3 = r2(BASE3 - r2(BASE3 * RD.DEFAULT_COMM_PCT) - 2000), INS3 = r2(BASE3 * 0.01), NET3 = r2(COST3 - INS3);
 ok(near(s3.base, BASE3) && near(s3.owner_insurance, INS3) && near(s3.owner_net, NET3), 'تأمين عميل ٢٠٠٠: الأساس ' + BASE3 + ' → تأمين مالك ' + INS3 + ' وصافي ' + NET3, s3 && [s3.base, s3.owner_insurance, s3.owner_net]);
 
 // ٦) حماية: نسبة تأمين أكبر من نصيب العربية بتترفض، مش بتطلع سالب
@@ -74,9 +75,8 @@ ok(s4 && s4.ok === false && s4.code === 'OWNER_INSURANCE_OVER_SHARE', 'تأمي�
 TS.saveInsurance({ pct: 0.015, base: 'trip' });
 const pv = (D.getSettings().pricing || {}).sales_layer || {};
 ok(near(pv.insurance_pct, 0.015) && pv.insurance_base === 'trip', 'الإعداد متسجل في pricing.sales_layer.insurance_pct/base', [pv.insurance_pct, pv.insurance_base]);
-// اتشال ٢٥ ديسمبر — بند owner-insurance-pct اتلغى بقرار ٩:٥٠م (التأمين مش بيتخصم من حد)، والشاشة مش موجودة.
-// الفحص القديم كان بيدوّر على نص جوه public/app.js (شكل كود مش سلوك)، وده دين مش حماية.
-// الإعداد نفسه لسه متحقق فوق: الحفظ في pricing.sales_layer والقراءة منه.
+const appSrc = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8');
+ok(appSrc.includes("'تأمين على المالك %'") && appSrc.includes("insurance_base: insBase.value"), 'شاشة الإعدادات فيها الحقلين وبتبعتهما مع الحفظ');
 const srvSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 ok(srvSrc.includes("'insurance_pct' in b") && srvSrc.includes("D.audit(u.username, 'insurance_pct'"), 'السيرفر بيحفظ الإعداد ويكتبه في التدقيق');
 ok(srvSrc.includes("insurance_pct: require('./pricelayer').ownerInsuranceCfg().pct"), 'الإعداد بيتعرض في meta للإعدادات');
