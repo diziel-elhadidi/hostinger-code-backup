@@ -340,6 +340,24 @@ function clearOverride(operation, u) {
 }
 
 const WRITE = ['admin', 'executive', 'fin_mgr', 'acc_mgr'];
+// ٢٨ ديسمبر ٢٠٢٦ (أمر main، مواصفة محمد ٣:٠٧–٣:١٠م): «تحذير واضح للأدمن والمالية قبل الاتفاق».
+//   التحذير كان بيتحسب ويتسجل في اللوج وخلاص — محدش بيشوفه. دلوقتي بيرجع في **نفس رد الـAPI**
+//   اللي شاشة اعتماد السعر/الاتفاق بتقراه، جنب التقسيم: warnings[].code = DIESEL_BELOW_MIN | BELOW_SUPPLIER.
+//   مفيش منع: التحذير معلومة، والطلب بيكمل.
+function warningsOf(operation) {
+  const out = [];
+  try {
+    const r = resolve(operation);
+    const o = computedOp(operation);
+    if (!o) return out;
+    const s = splitOf(o, r);
+    if (!s || !s.ok) return out;
+    if (s.warn_min_diesel) out.push(Object.assign({}, s.warn_min_diesel, { code: 'DIESEL_BELOW_MIN' }));
+    if (s.warn_below_supplier) out.push(Object.assign({}, s.warn_below_supplier, { code: 'BELOW_SUPPLIER' }));
+  } catch (e) { try { require('./procsafe').note('split_warnings', e, { where: 'tripsplit.warningsOf' }); } catch (x) {} }
+  return out;
+}
+
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, forbid, nf } = ctx;
   if (!p || p[0] !== 'trip-split') return false;
@@ -352,7 +370,10 @@ async function route(ctx) {
     // SPLIT-SINGLE-SOURCE (٢٨ ديسمبر ٢٠٢٦): المدخلات من النقلة المحسوبة نفسها — مفيش «base» من الكويري.
     // سعر في الكويري = رقم توزيع تاني لنفس النقلة، وده اللي اتمنع.
     const r = resolve(p[1]);
-    return send(res, 200, Object.assign({}, r, linesFor(p[1]), { labels: LABELS })), true;
+    // التحذيرات في نفس الرد + تسجيل مين شافها (اللي كمّل رغمها بيتسجل في diesel_below_min وقت الحساب)
+    const _w = warningsOf(p[1]);
+    if (_w.length) { try { D.audit(u.username, 'split_warning_seen', 'operations', String(p[1]), { codes: _w.map((x) => x.code) }); } catch (e) {} }
+    return send(res, 200, Object.assign({}, r, linesFor(p[1]), { labels: LABELS, warnings: _w })), true;
   }
   if (method !== 'POST') throw nf();
   if (!WRITE.includes(String(u.role || ''))) throw forbid('نسب النقلة للإدارة والمالية');
@@ -379,4 +400,4 @@ async function route(ctx) {
   return send(res, 200, setOverride(p[1], b, u)), true;
 }
 
-module.exports = { freezeRates, hasFirstPayment, DEFAULTS, KEYS, LABELS, ensure, cfg, saveCfg, insuranceCfg, saveInsurance, resolve, calc, calcFromSplit, splitOf, computedOp, linesFor, setOverride, clearOverride, overrideOf, route };
+module.exports = { warningsOf, freezeRates, hasFirstPayment, DEFAULTS, KEYS, LABELS, ensure, cfg, saveCfg, insuranceCfg, saveInsurance, resolve, calc, calcFromSplit, splitOf, computedOp, linesFor, setOverride, clearOverride, overrideOf, route };
