@@ -18853,5 +18853,13 @@ window.I18N_EN={
   "بلا حالة {n}":"No status {n}",
   "أعمدة متجاهلة: {v}":"Ignored columns: {v}",
   "السطر الأول عناوين الأعمدة بنفس أسماء الحقول (أو المفتاح). الأعمدة المسموحة: {v}":"The first row is column headers matching field names (or keys). Allowed columns: {v}",
-  "الحد القانوني: {t} طن":"Legal limit: {t} tons"
+  "الحد القانوني: {t} طن":"Legal limit: {t} tons",
+  "تعذر تفعيل الإشعارات: {err}":"Could not enable notifications: {err}",
+  "متابعة {d}":"Follow up {d}",
+  "المكلّف: {v}":"Assignee: {v}",
+  "أنشأها: {who}":"Created by: {who}",
+  "الاستحقاق: {d}":"Due: {d}",
+  " • {st}":" • {st}",
+  "اعتمدها: {who}":"Approved by: {who}",
+  "سبب الرفض: {v}":"Rejection reason: {v}"
 };
