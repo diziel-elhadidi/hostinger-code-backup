@@ -868,7 +868,15 @@ function insert(e, obj, user) {
       _err.code = 'DINSERT_UNKNOWN_COLUMN'; _err.entity = e; _err.columns = _unknown;
       throw _err;
     } }
-  const fs_ = stored(e).filter(f => !SYS.includes(f.k)); const code = nextCode(e, obj);
+  const fs_ = stored(e).filter(f => !SYS.includes(f.k));
+  // INSERT-HONOUR-CODE (٢٨ ديسمبر ٢٠٢٦ — قرار main): الكود المبعوت بيتحترم.
+  //   قبل كده SYS فيها 'code' فالكود بيتولّد دايمًا واللي اتبعت بيتلغى بصمت — نفس عائلة
+  //   DINSERT-SILENT-DROP: استيراد أو سكربت بيمرّر كود صريح كان بيتكتب بكود تاني من غير ما حد يعرف.
+  //   القاعدة: مبعوت + مش مستعمل ⇒ يتكتب زي ما هو · مش مبعوت أو مستعمل ⇒ يتولّد (الافتراضي ما اتغيّرش).
+  const _wantCode = String((obj && obj.code) || '').trim();
+  let _keepCode = false;
+  if (_wantCode) { try { _keepCode = !db.prepare('SELECT 1 AS x FROM "' + String(e) + '" WHERE code=?').get(_wantCode); } catch (err) { _keepCode = false; } }
+  const code = _keepCode ? _wantCode : nextCode(e, obj);
   const cols = ['code', ...fs_.map(f => f.k), 'created_at', 'updated_at', 'created_by', 'updated_by'];
   const vals = [code, ...fs_.map(f => obj[f.k] ?? null), now(), now(), user, user];
   if (TEST_ENTITIES.includes(e)) {
