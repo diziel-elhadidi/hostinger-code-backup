@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:13:44.796Z",
+ "generated_at": "2026-12-28T16:15:30.985Z",
  "files": 81,
- "distinct_arabic_strings": 13690,
- "complete": 11871,
- "split": 1819,
+ "distinct_arabic_strings": 13691,
+ "complete": 11876,
+ "split": 1815,
  "by_kind": {
-  "lead_punct": 393,
-  "trail_space": 1364,
+  "lead_punct": 392,
+  "trail_space": 1361,
   "trail_punct": 62
  },
  "entries": [
@@ -2538,18 +2538,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 5038,
-   "kind": "trail_space",
-   "text": "سبب إلغاء الإيصال "
-  },
-  {
-   "file": "public/app.js",
-   "line": 5038,
-   "kind": "lead_punct",
-   "text": " (إلزامي — الإيصال مابيتحذفش):"
-  },
-  {
-   "file": "public/app.js",
    "line": 5060,
    "kind": "trail_space",
    "text": "كود الإيصال: "
@@ -2610,24 +2598,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 5072,
-   "kind": "trail_space",
-   "text": " · ملغى "
-  },
-  {
-   "file": "public/app.js",
-   "line": 5149,
-   "kind": "trail_space",
-   "text": "سبب إلغاء الإشعار "
-  },
-  {
-   "file": "public/app.js",
-   "line": 5149,
-   "kind": "lead_punct",
-   "text": " (مطلوب):"
-  },
-  {
-   "file": "public/app.js",
    "line": 5172,
    "kind": "trail_space",
    "text": " قبل الضريبة "
@@ -2646,15 +2616,15 @@
   },
   {
    "file": "public/app.js",
-   "line": 5211,
-   "kind": "trail_punct",
-   "text": "نسبة الضريبة %"
+   "line": 5175,
+   "kind": "trail_space",
+   "text": " · ملغى "
   },
   {
    "file": "public/app.js",
-   "line": 5256,
-   "kind": "trail_space",
-   "text": "اعتماد الإيصال "
+   "line": 5211,
+   "kind": "trail_punct",
+   "text": "نسبة الضريبة %"
   },
   {
    "file": "public/app.js",
@@ -2664,9 +2634,15 @@
   },
   {
    "file": "public/app.js",
-   "line": 5277,
+   "line": 5274,
+   "kind": "lead_punct",
+   "text": " (مطلوب):"
+  },
+  {
+   "file": "public/app.js",
+   "line": 5275,
    "kind": "trail_space",
-   "text": "مستني اعتماد: "
+   "text": "سبب إلغاء الإيصال "
   },
   {
    "file": "public/app.js",

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93402,
+   "ui": 93408,
    "enum": 1
   },
   "counts": {
-   "total": 19004,
+   "total": 19010,
    "error": 2084,
-   "ui": 16636,
+   "ui": 16642,
    "enum": 148
   }
  },
@@ -95211,6 +95211,36 @@
   "ui.93401": {
    "ar": "آجل {n} يوم",
    "en": "Credit {n} days",
+   "src": "ui"
+  },
+  "ui.93402": {
+   "ar": "سبب إلغاء الإيصال {code} (إلزامي — الإيصال مابيتحذفش):",
+   "en": "Reason for voiding receipt {code} (required — the receipt is never deleted):",
+   "src": "ui"
+  },
+  "ui.93403": {
+   "ar": " · {n} إيصال",
+   "en": " · {n} receipts",
+   "src": "ui"
+  },
+  "ui.93404": {
+   "ar": " · ملغى {v}",
+   "en": " · voided {v}",
+   "src": "ui"
+  },
+  "ui.93405": {
+   "ar": "سبب إلغاء الإشعار {code} (مطلوب):",
+   "en": "Reason for voiding note {code} (required):",
+   "src": "ui"
+  },
+  "ui.93406": {
+   "ar": "اعتماد الإيصال {no} — {who} — {amt}؟",
+   "en": "Approve receipt {no} — {who} — {amt}?",
+   "src": "ui"
+  },
+  "ui.93407": {
+   "ar": "مستني اعتماد: {n}",
+   "en": "Awaiting approval: {n}",
    "src": "ui"
   }
  }
