@@ -3,7 +3,10 @@
 module.exports = function planapi(code) {
   const N = require('./_named')(code);
   const H = require('./_evharness').boot('plan-' + code.replace(/[^0-9a-z]/gi, ''));
-  H.ins('parties', { code: 'CD-P1', name: 'عميل خطط', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد' });
+  // ٢٨ ديسمبر ٢٠٢٦: بوابة الائتمان بترفض تحويل الخطة لطلب لو العميل مالوش حد ائتماني مسجّل
+  // («مفيش حد ائتماني متسجل للعميل … البيع بالأجل ممنوع»). التيستات دي عن قفل/مسح الخطة مش عن الائتمان،
+  // فالفيكستشر بيسجّل حد للعميل (نفس اللي بيحصل في الواقع قبل أول طلب).
+  H.ins('parties', { code: 'CD-P1', name: 'عميل خطط', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد', credit_limit: 5000000 });
   const ck = 'c' + H.sess(H.user('named_plan', 'portal', { party: 'CD-P1', perms: JSON.stringify({ owner: true, request: true }) }));
   H.D.bump && H.D.bump();
   const PLAN = { from_place: 'العاشر من رمضان', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا ستارة', cargo_type: 'جاف' };
