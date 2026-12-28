@@ -15,7 +15,7 @@ const crypto = require('node:crypto');
 const RT = require('./reftariff');   // UJ-REF-TARIFF: تعريفة مرادكو المعتمدة (١١ وجهة · فرش ٣٠ طن من الصالحية الجديدة)
 
 const FREQ = ['مرة واحدة', 'كل أسبوع', 'كل أسبوعين', 'كل شهر'];
-const STATUS = { DRAFT: 'مسودة', PRICED: 'متسعّرة', APPROVED: 'معتمدة', ACTIVE: 'شغالة', USED: 'مستخدمة', LOCKED: 'مقفلة', CANCELLED: 'ملغاة' };
+const STATUS = { DRAFT: 'مسودة', PRICED: 'متسعّرة', APPROVED: 'معتمدة', ACTIVE: 'شغالة', USED: 'مستخدمة', LOCKED: 'مقفلة', SUPERSEDED: 'مستبدلة', CANCELLED: 'ملغاة' };
 const ALERT_KINDS = ['سعر', 'موعد', 'تصريح', 'حمولة', 'مادة'];
 const PERMIT_REQS = ['مطلوب تصريح نقل', 'مطلوب تصريح ميناء', 'مطلوب تصريح مصنع'];
 const REMIND_DAYS = 3;        // تنبيه قبل موعد الخطة المتكررة بكام يوم
@@ -87,6 +87,7 @@ function create(opts) {
       contractor_party TEXT, contractor_locked INTEGER NOT NULL DEFAULT 0,
       approved_at TEXT, approved_by TEXT, approved_price REAL, activated_at TEXT,
       paused INTEGER NOT NULL DEFAULT 0, paused_at TEXT, paused_by TEXT, pause_reason TEXT, resumed_at TEXT,
+      version INTEGER NOT NULL DEFAULT 1, root_id INTEGER, superseded_by INTEGER,
       parent_id INTEGER,
       template_id INTEGER,
       created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
@@ -109,6 +110,8 @@ function create(opts) {
         ['approved_at', 'TEXT'], ['approved_by', 'TEXT'], ['approved_price', 'REAL'], ['activated_at', 'TEXT'],
         // CLIENT-TRANSPORT-PLAN-PAUSE-RESUME: إيقاف مؤقت واستئناف
         ['paused', 'INTEGER NOT NULL DEFAULT 0'], ['paused_at', 'TEXT'], ['paused_by', 'TEXT'], ['pause_reason', 'TEXT'], ['resumed_at', 'TEXT'],
+        // CLIENT-TRANSPORT-PLAN-VERSIONING: سلسلة الإصدارات
+        ['version', 'INTEGER NOT NULL DEFAULT 1'], ['root_id', 'INTEGER'], ['superseded_by', 'INTEGER'],
       ];
       const have = new Set(db.prepare("SELECT name FROM pragma_table_info('transport_plans')").all().map((r) => r.name));
       const added = [];
@@ -215,7 +218,7 @@ function create(opts) {
   }
 
   // ---------- الحفظ والقراءة ----------
-  const COLS = 'id,party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,indicative_min,indicative_max,share_token,locked,qty_total,qty_trips,contractor_party,contractor_locked,approved_at,approved_by,approved_price,activated_at,paused,paused_at,paused_by,pause_reason,resumed_at,parent_id,template_id,created_by,created_at,updated_at';
+  const COLS = 'id,party_code,name,from_place,to_place,cargo_type,cargo,truck_type,tons,pallets,trucks_count,frequency,next_date,end_date,permit_req,permit_exp,notes,status,est_price,est_per_ton,est_km,est_cur,est_at,est_note,indicative_min,indicative_max,share_token,locked,qty_total,qty_trips,contractor_party,contractor_locked,approved_at,approved_by,approved_price,activated_at,paused,paused_at,paused_by,pause_reason,resumed_at,version,root_id,superseded_by,parent_id,template_id,created_by,created_at,updated_at';
 
   function rowOf(party, id) {
     return db.prepare(`SELECT ${COLS} FROM transport_plans WHERE id=? AND party_code=?`).get(Math.trunc(+id), String(party)) || null;
@@ -337,6 +340,7 @@ function create(opts) {
       approved_price: r.approved_price == null ? null : +r.approved_price, activated_at: r.activated_at || null,
       paused: !!r.paused, paused_at: r.paused_at || null, paused_by: r.paused_by || null,
       pause_reason: r.pause_reason || null, resumed_at: r.resumed_at || null,
+      version: r.version == null ? 1 : +r.version, root_id: r.root_id || null, superseded_by: r.superseded_by || null,
       can_approve: isStanding(r) && [STATUS.PRICED, STATUS.DRAFT].includes(r.status) && Number(r.est_price) > 0,
       meter: meterOf(r), timeline: timelineOf(r.id), schedule: scheduleOf(r.id),
       created_by: r.created_by || null, created_at: r.created_at, updated_at: r.updated_at,
@@ -500,11 +504,36 @@ function create(opts) {
     return view(rowOf(party, r.id), true);
   }
 
+  // ---------- CLIENT-TRANSPORT-PLAN-VERSIONING: إصدار جديد مع حفظ القديم ----------
+  function versionsOf(party, id) {
+    const r = rowOf(party, id);
+    if (!r) { const e = new Error('الخطة غير موجودة'); e.status = 404; throw e; }
+    const root = r.root_id || r.id;
+    try { return db.prepare(`SELECT ${COLS} FROM transport_plans WHERE party_code=? AND (id=? OR root_id=?) ORDER BY version,id`).all(String(party), root, root).map((x) => view(x)); } catch (e) { return [view(r)]; }
+  }
+
+  function newVersion(party, r, input, by) {
+    const merged = Object.assign({}, r, input || {});
+    delete merged.contractor_party;   // المقاول بيتنسخ بعد الإنشاء من الإصدار الأب
+    const child = createPlan(party, merged, by);
+    const at = now();
+    db.prepare('UPDATE transport_plans SET version=?, root_id=?, contractor_party=?, contractor_locked=? WHERE id=?')
+      .run((r.version || 1) + 1, r.root_id || r.id, r.contractor_party || null, r.contractor_locked ? 1 : 0, child.id);
+    db.prepare('UPDATE transport_plans SET locked=1, status=?, superseded_by=?, updated_at=? WHERE id=? AND party_code=?')
+      .run(STATUS.SUPERSEDED, child.id, at, r.id, String(party));
+    audit(by || null, 'plan_new_version', 'transport_plans', String(r.id), { new: child.id, version: (r.version || 1) + 1 });
+    const v = view(rowOf(party, child.id), true);
+    v.superseded_id = r.id;
+    return v;
+  }
+
   function updatePlan(party, id, input, by) {
     const r = rowOf(party, id);
     if (!r) { const e = new Error('الخطة غير موجودة'); e.status = 404; throw e; }
     if (r.locked) { const e = new Error('الخطة اتقفلت بعد الاستخدام — اتعملها نسخة وعدّل فيها'); e.status = 409; throw e; }
     if (r.status === STATUS.CANCELLED) { const e = new Error('الخطة ملغاة'); e.status = 409; throw e; }
+    // CLIENT-TRANSPORT-PLAN-VERSIONING: تعديل خطة معتمدة/شغالة = إصدار جديد، والقديم يتقفل «مستبدلة»
+    if (isStanding(r) && [STATUS.APPROVED, STATUS.ACTIVE].includes(r.status)) return newVersion(party, r, input, by);
     const c = clean(input || {}, r);
     assertNotBanned(c);
     const at = now();
@@ -908,6 +937,7 @@ function create(opts) {
     if (id && method === 'POST' && act === 'copy') return send(c.res, 200, copyPlan(code, id, u.username, b || {})), true;
     if (id && method === 'POST' && act === 'order') return send(c.res, 200, orderPlan(code, id, b || {}, u.username)), true;
     if (id && method === 'POST' && act === 'approve') return send(c.res, 200, approvePlan(code, id, u.username)), true;
+    if (id && method === 'GET' && act === 'versions') return send(c.res, 200, { versions: versionsOf(code, id) }), true;
     if (id && method === 'POST' && act === 'pause') return send(c.res, 200, pausePlan(code, id, b || {}, u.username)), true;
     if (id && method === 'POST' && act === 'resume') return send(c.res, 200, resumePlan(code, id, u.username)), true;
     if (id && method === 'POST' && act === 'timeline') return send(c.res, 200, addTimeline(code, id, b || {}, u.username)), true;
@@ -929,7 +959,7 @@ function create(opts) {
     estimate, priceCheck, scanPrices, reminders, generateDue, nextDateOf,
     templates, seedTemplates, applyTemplate, suggest, analyze, checkRisks, marketFor,
     alertsOf, usesOf, raise, permitsOf, serve,
-    timelineOf, scheduleOf, addTimeline, setSchedule, setContractor, meterOf, approvePlan, isStanding, pausePlan, resumePlan,
+    timelineOf, scheduleOf, addTimeline, setSchedule, setContractor, meterOf, approvePlan, isStanding, pausePlan, resumePlan, versionsOf, newVersion,
     FREQ, STATUS, DEFAULT_BANNED, PERMIT_REQS, REMIND_DAYS, PRICE_ALERT_PCT, MAX_PLANS,
   };
 }
