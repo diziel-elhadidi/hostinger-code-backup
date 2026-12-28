@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2121,
-   "ui": 93425,
+   "ui": 93430,
    "enum": 1
   },
   "counts": {
-   "total": 19027,
+   "total": 19032,
    "error": 2084,
-   "ui": 16659,
+   "ui": 16664,
    "enum": 148
   }
  },
@@ -95326,6 +95326,31 @@
   "ui.93424": {
    "ar": "البنود: {n} · متوسط الأولوية: {avg} · آخر تعديل: {at}",
    "en": "Items: {n} · average priority: {avg} · last edited: {at}",
+   "src": "ui"
+  },
+  "ui.93425": {
+   "ar": "روابط: {l} • تسجيلات: {s}",
+   "en": "Links: {l} • signups: {s}",
+   "src": "ui"
+  },
+  "ui.93426": {
+   "ar": " • {d}",
+   "en": " • {d}",
+   "src": "ui"
+  },
+  "ui.93427": {
+   "ar": "فشل: {st}",
+   "en": "Failed: {st}",
+   "src": "ui"
+  },
+  "ui.93428": {
+   "ar": "فشل حفظ الرقم: {st}",
+   "en": "Could not save the number: {st}",
+   "src": "ui"
+  },
+  "ui.93429": {
+   "ar": "حد الإرسال النهاردة: {sent} من {cap} ({pct}%) — فاضل {left}",
+   "en": "Today's send limit: {sent} of {cap} ({pct}%) — {left} left",
    "src": "ui"
   }
  }

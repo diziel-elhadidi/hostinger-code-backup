@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-28T16:18:38.618Z",
+ "generated_at": "2026-12-28T16:19:39.283Z",
  "files": 81,
- "distinct_arabic_strings": 13691,
- "complete": 11892,
- "split": 1799,
+ "distinct_arabic_strings": 13690,
+ "complete": 11896,
+ "split": 1794,
  "by_kind": {
-  "lead_punct": 391,
-  "trail_space": 1345,
+  "lead_punct": 390,
+  "trail_space": 1341,
   "trail_punct": 63
  },
  "entries": [
@@ -3672,18 +3672,6 @@
   },
   {
    "file": "public/app.js",
-   "line": 7067,
-   "kind": "trail_space",
-   "text": "روابط: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7067,
-   "kind": "trail_space",
-   "text": " • تسجيلات: "
-  },
-  {
-   "file": "public/app.js",
    "line": 7068,
    "kind": "trail_space",
    "text": "اليوم: أُرسلت "
@@ -3699,30 +3687,6 @@
    "line": 7077,
    "kind": "trail_space",
    "text": "فشل تحميل التقرير: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7093,
-   "kind": "trail_space",
-   "text": "فشل: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7104,
-   "kind": "trail_space",
-   "text": "فشل حفظ الرقم: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7114,
-   "kind": "trail_space",
-   "text": "حد الإرسال النهاردة: "
-  },
-  {
-   "file": "public/app.js",
-   "line": 7114,
-   "kind": "lead_punct",
-   "text": "%) — فاضل "
   },
   {
    "file": "public/app.js",
@@ -8829,6 +8793,12 @@
    "line": 139,
    "kind": "trail_space",
    "text": "آخرها "
+  },
+  {
+   "file": "public/control.js",
+   "line": 162,
+   "kind": "trail_space",
+   "text": "فشل: "
   },
   {
    "file": "public/control.js",

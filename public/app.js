@@ -7064,7 +7064,7 @@ async function pageInvites(main) {
     listBox.replaceChildren(...cs.map((c) => {
       const card = h('div', { class: 'card', style: 'margin-bottom:10px' },
         h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, h('b', {}, c.name), h('span', { class: 'pill' }, c.kind_ar)),
-        h('div', { class: 'muted', style: 'margin-top:4px' }, 'روابط: ' + fmtNum(c.links, 0) + ' • تسجيلات: ' + fmtNum(c.signups, 0) + (c.created_at ? ' • ' + String(c.created_at).slice(0, 10) : '')),
+        h('div', { class: 'muted', style: 'margin-top:4px' }, trf('روابط: {l} • تسجيلات: {s}', { l: fmtNum(c.links, 0), s: fmtNum(c.signups, 0) }) + (c.created_at ? trf(' • {d}', { d: String(c.created_at).slice(0, 10) }) : '')),
         c.today ? h('div', { style: 'margin-top:4px;font-size:.85em;font-weight:' + (c.today.pct >= 80 ? '800' : '600') + ';color:' + (c.today.full ? '#b42318' : c.today.pct >= 80 ? '#b45309' : '#475569') }, 'اليوم: أُرسلت ' + fmtNum(c.today.sent, 0) + ' من ' + fmtNum(c.today.cap, 0) + ' — فاضل ' + fmtNum(c.today.left, 0)) : null);
       const det = h('details', { style: 'margin-top:6px' });
       det.append(h('summary', { style: 'cursor:pointer;font-weight:700' }, 'الروابط والتقرير'));
@@ -7090,7 +7090,7 @@ async function pageInvites(main) {
             try {
               const r = await fetch('/api/invite-links/' + l.code + '/sent', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ sent: !l.sent_today }) });
               const j = await r.json().catch(() => ({}));
-              if (!r.ok) { rowErr.textContent = errMsgOf(j) || ('فشل: ' + r.status); return; }
+              if (!r.ok) { rowErr.textContent = errMsgOf(j) || trf('فشل: {st}', { st: r.status }); return; }
               det.open = false; body.replaceChildren(); det.open = true;
             } catch (e) { rowErr.textContent = 'فشل الاتصال بالسيرفر'; }
           });
@@ -7101,7 +7101,7 @@ async function pageInvites(main) {
             try {
               const r = await fetch('/api/invite-links/' + l.code + '/recipient', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ number: rcp.value.trim() }) });
               const j = await r.json().catch(() => ({}));
-              if (!r.ok) rowErr.textContent = errMsgOf(j) || ('فشل حفظ الرقم: ' + r.status);
+              if (!r.ok) rowErr.textContent = errMsgOf(j) || trf('فشل حفظ الرقم: {st}', { st: r.status });
             } catch (e) { rowErr.textContent = 'فشل الاتصال بالسيرفر'; }
           });
           row.append(rcp, sb, rowErr);
@@ -7111,7 +7111,7 @@ async function pageInvites(main) {
         const td = full.today || {};
         body.replaceChildren(
           h('div', { style: 'margin-top:8px;padding:10px;border-radius:12px;border:1px solid ' + (td.full ? '#fca5a5' : td.pct >= 80 ? '#fcd34d' : '#e2e8f0') + ';background:' + (td.full ? '#fef2f2' : td.pct >= 80 ? '#fffbeb' : '#f8fafc') + ';font-size:.9em;line-height:1.6' },
-            h('div', { style: 'font-weight:800;color:var(--id-heading)' }, 'حد الإرسال النهاردة: ' + fmtNum(td.sent, 0) + ' من ' + fmtNum(td.cap, 0) + ' (' + fmtNum(td.pct, 0) + '%) — فاضل ' + fmtNum(td.left, 0)),
+            h('div', { style: 'font-weight:800;color:var(--id-heading)' }, trf('حد الإرسال النهاردة: {sent} من {cap} ({pct}%) — فاضل {left}', { sent: fmtNum(td.sent, 0), cap: fmtNum(td.cap, 0), pct: fmtNum(td.pct, 0), left: fmtNum(td.left, 0) })),
             h('div', { class: 'muted' }, 'لينكات اتولدت النهاردة: ' + fmtNum(td.created, 0) + ' من ' + fmtNum(td.cap, 0)),
             td.pct >= 80 && !td.full ? h('div', { style: 'color:#b45309;font-weight:700;margin-top:4px' }, 'قربت من الحد — ابعت على دفعات صغيرة.') : null,
             td.full ? h('div', { style: 'color:var(--id-bad-text);font-weight:800;margin-top:4px' }, 'وصلت الحد اليوم. لا روابط جديدة حتى الغد.') : null,
@@ -7130,7 +7130,7 @@ async function pageInvites(main) {
     try {
       const r = await fetch('/api/invite-campaigns', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ name: name.value.trim(), kind: kind.value, count: +count.value }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) { msg.textContent = errMsgOf(j) || ('فشل: ' + r.status); return; }
+      if (!r.ok) { msg.textContent = errMsgOf(j) || trf('فشل: {st}', { st: r.status }); return; }
       msg.textContent = 'أُنشئت الحملة ✓';
       name.value = ''; await draw();
     } catch (e) { msg.textContent = 'فشل الاتصال بالسيرفر'; }
@@ -7155,7 +7155,7 @@ async function pageOpenItems(main) {
   const post = async (body) => {
     const r = await fetch('/api/open-items/decision', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(errMsgOf(j) || ('فشل: ' + r.status));
+    if (!r.ok) throw new Error(errMsgOf(j) || trf('فشل: {st}', { st: r.status }));
     return j;
   };
   const DEPTS = ['محمد', 'عمليات', 'مبيعات', 'محاسبة', 'تسويق', 'IT', 'قانوني', 'جهة خارجية'];
