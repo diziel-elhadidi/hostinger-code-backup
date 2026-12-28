@@ -388,8 +388,12 @@ function linesFor(o) {
   // العيب اللي اتصلّح هنا (٢٥ ديسمبر): كنت بستخدم `opCode` جوه linesFor() وهو مش معرّف فيها (البارامتر اسمه o)،
   // فإصدار أي فاتورة كان بيرمي ReferenceError: opCode is not defined — مسار فواتير كامل واقع.
   // النقلة بتوصل هنا كـ`o` والكود بتاعها `o.code`.
+  // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — نفس قاعدة pricelayer:488): وعاء الإداري = الريت + قسط التأمين،
+  // والقسط مدفون في إجمالي النقل (قرار ٢١ ديسمبر: مفيش سطر تأمين منفصل للعميل).
+  // قبل كده كان الوعاء = الريت بس، فالفاتورة كانت تطبع إداري أقل من pricelayer وتفوّت القسط خالص من الإجمالي.
+  const _prem = (() => { try { return require('./pricelayer').premiumOf(o) || 0; } catch (e) { return 0; } })();
   const afp = adminRateFor(o && o.code);
-  const adminAmt = afp > 0 ? r2(base * afp) : 0;
+  const adminAmt = afp > 0 ? r2(r2(base + _prem) * afp) : 0;
   // قرار محمد ٢١ ديسمبر (نهائي): العميل بيشوف سعر رحلة واحد — مفيش سطر تأمين منفصل.
   //   القسط مدفون في الريت، وبيتخصم جوّاه قبل التوزيع (pricelayer.splitPrice).
   // قرار محمد ٢٢ ديسمبر: رسم البوليصة الورقية ٢٥٠ جنيه بند مارّ على العميل — بيظهر بس لما البوليصة
@@ -397,7 +401,8 @@ function linesFor(o) {
   const _pbFee = (String(o.need_waybill || '') === 'نعم' && String(o.paper_waybill_status || '') && String(o.paper_waybill_status || '') !== 'غير مطلوبة')
     ? N((require('./db').getSettings() || {}).paper_bol_fee != null ? (require('./db').getSettings() || {}).paper_bol_fee : 250) : 0;
   // client_price في compute بيضم c_det جوّاه — بنشيله من وعاء الفاتورة عشان العطلة القديمة ماتتحاسبش
-  const sub0 = r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det)));
+  // القسط مدفون في إجمالي النقل (قرار ٢١ ديسمبر) — بيتضاف للوعاء قبل الضريبة، ومش سطر منفصل.
+  const sub0 = r2(r2((o.client_price != null ? N(o.client_price) : out.reduce((s, l) => s + l.line_total, 0)) - (_useOldDet ? 0 : N(o.c_det))) + _prem);
   const sum0 = r2(out.reduce((s, l) => s + l.line_total, 0));
   let lines = out;
   let subtotal = sub0;
@@ -602,7 +607,7 @@ function createFromOp({ opCode, dueDays, user, notes }) {
   let _split = null;
   try {
     const PL = require('./pricelayer');
-    const _price = (o.client_price != null ? N(o.client_price) : subtotal) + PL.premiumOf(o);   // الوعاء قبل الضريبة = الريت + قسط التأمين
+    const _price = (o.client_price != null ? r2(N(o.client_price) + PL.premiumOf(o)) : subtotal);   // الوعاء قبل الضريبة = الريت + قسط التأمين (مش مضاف تاني لو الإجمالي أصلاً بيضمه)
     const _ins = 0;   // قرار محمد ٢١ ديسمبر (نهائي): الوعاء = الريت + القسط، بلا خصم — القسط مدفون في الإجمالي
     // 2026-12-21: نسبة النقلة الخاصة (op_split) لازم تدخل الحساب — كانت بتتجاهل في الفاتورة.
     // MONEY-CATCH-1222: كان catch صامت بيرجّع null → التوزيع بيتحسب بنسب الإعدادات بدل نسب النقلة.
