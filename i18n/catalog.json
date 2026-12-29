@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2125,
-   "ui": 94032,
+   "err": 2142,
+   "ui": 94061,
    "enum": 1
   },
   "counts": {
-   "total": 19655,
-   "error": 2105,
-   "ui": 17265,
+   "total": 19684,
+   "error": 2088,
+   "ui": 17294,
    "enum": 148
   }
  },
@@ -98449,6 +98449,151 @@
   "err.2141": {
    "ar": "لا يوجد حد ائتماني",
    "en": "No credit limit"
+  },
+  "ui.94032": {
+   "ar": "تعذّر تحميل بيانات الحساب",
+   "en": "Couldn't load your account data",
+   "src": "ui"
+  },
+  "ui.94033": {
+   "ar": "إيزي كاش — دفع أونلاين",
+   "en": "EasyCash — pay online",
+   "src": "ui"
+  },
+  "ui.94034": {
+   "ar": "تحويل بنكي — ارفع صورة الإيصال",
+   "en": "Bank transfer — upload the receipt photo",
+   "src": "ui"
+  },
+  "ui.94035": {
+   "ar": "المتبقي على البوليصة {v}",
+   "en": "Remaining on the policy {v}",
+   "src": "ui"
+  },
+  "ui.94036": {
+   "ar": "الدفع الأونلاين مش مفعّل حالياً — استخدم التحويل البنكي.",
+   "en": "Online payment isn't available right now — use a bank transfer.",
+   "src": "ui"
+  },
+  "ui.94037": {
+   "ar": "تحويل بنكي: حوّل على حساب الشركة وارفع صورة الإيصال. الدفعة بتتسجل «بانتظار تأكيد» لحد ما المحاسبة تراجعها.",
+   "en": "Bank transfer: transfer to the company account and upload the receipt photo. The payment is recorded as pending confirmation until accounting reviews it.",
+   "src": "ui"
+  },
+  "ui.94038": {
+   "ar": "كل نوع بيفتح فورم مختلف — العميل بيشحن، والمورد عنده شاحنات.",
+   "en": "Each type opens a different form — clients ship cargo, suppliers own trucks.",
+   "src": "ui"
+  },
+  "ui.94039": {
+   "ar": "موظف في ديزل؟ حسابك بيتعمل من إدارة الشركة — كلّمنا على واتساب.",
+   "en": "Work at Diziel? Your account is created by the company's admin — message us on WhatsApp.",
+   "src": "ui"
+  },
+  "ui.94040": {
+   "ar": "صفتك: شركة أم فرد؟",
+   "en": "Are you a company or an individual?",
+   "src": "ui"
+  },
+  "ui.94041": {
+   "ar": "سجلنا طلب ربط حسابك، والتشغيل بيراجعه ويربطه بحسابك في النظام. مش محتاج تبعت تاني — أول ما يتم الربط، شاشاتك هتفتح على طول.",
+   "en": "We've logged your link request. Operations will review it and link it to your account — no need to resend. Your screens will open as soon as it's linked.",
+   "src": "ui"
+  },
+  "ui.94042": {
+   "ar": "بانتظار الربط",
+   "en": "Pending linking",
+   "src": "ui"
+  },
+  "ui.94043": {
+   "ar": "الكود اللي كتبته",
+   "en": "The code you entered",
+   "src": "ui"
+  },
+  "ui.94044": {
+   "ar": "وقت الطلب",
+   "en": "Requested at",
+   "src": "ui"
+  },
+  "ui.94045": {
+   "ar": "استفسار عن ربط حسابي (",
+   "en": "Question about linking my account (",
+   "src": "ui"
+  },
+  "ui.94046": {
+   "ar": "CD-001 (لو معاك)",
+   "en": "CD-001 (if you have it)",
+   "src": "ui"
+  },
+  "ui.94047": {
+   "ar": "اسم الشركة اللي بتتعامل بيها مع ديزل، أو أي تفصيل يساعدنا نلاقي حسابك",
+   "en": "The company name you deal with at Diziel, or any detail that helps us find your account",
+   "src": "ui"
+  },
+  "ui.94048": {
+   "ar": "ابعت طلب الربط",
+   "en": "Send link request",
+   "src": "ui"
+  },
+  "ui.94049": {
+   "ar": "حسابك اتسجل وداخل تمام، بس لسه مش متوصل بحساب الشركة اللي بتتعامل بيها مع ديزل — فمفيش طلبات ولا فواتير تظهر هنا. ابعت الطلب ده والتشغيل هيربطه في أقرب وقت.",
+   "en": "Your account is registered and signed in, but it isn't connected yet to the company account you deal with at Diziel — so no requests or invoices show here. Send this request and operations will link it soon.",
+   "src": "ui"
+  },
+  "ui.94050": {
+   "ar": "كود حسابك في ديزل (اختياري)",
+   "en": "Your Diziel account code (optional)",
+   "src": "ui"
+  },
+  "ui.94051": {
+   "ar": "الكود بيبدأ بـ CD- أو SP- — لو مش معاك سيبه فاضي.",
+   "en": "The code starts with CD- or SP- — leave it empty if you don't have it.",
+   "src": "ui"
+  },
+  "ui.94052": {
+   "ar": "رقم الموبايل المسجّل عندنا",
+   "en": "The mobile number registered with us",
+   "src": "ui"
+  },
+  "ui.94053": {
+   "ar": "ملاحظة للتشغيل",
+   "en": "Note for operations",
+   "src": "ui"
+  },
+  "ui.94054": {
+   "ar": "مستعجل؟",
+   "en": "Urgent?",
+   "src": "ui"
+  },
+  "ui.94055": {
+   "ar": "كلّم الشركة على واتساب",
+   "en": "Message the company on WhatsApp",
+   "src": "ui"
+  },
+  "ui.94056": {
+   "ar": "استخدم POST لإرسال طلب الربط.",
+   "en": "Use POST to send a link request.",
+   "src": "ui"
+  },
+  "ui.94057": {
+   "ar": "حسابك مربوط بالفعل — مفيش حاجة تتربط.",
+   "en": "Your account is already linked — nothing to link.",
+   "src": "ui"
+  },
+  "ui.94058": {
+   "ar": "اكتب كود الشركة أو رقم موبايلك المتعامل بيه مع ديزل، أو ملاحظة قصيرة — عشان نلاقي حسابك.",
+   "en": "Enter the company code, the mobile number you use with Diziel, or a short note — so we can find your account.",
+   "src": "ui"
+  },
+  "ui.94059": {
+   "ar": "طلب ربط حساب طرف",
+   "en": "Party link request",
+   "src": "ui"
+  },
+  "ui.94060": {
+   "ar": "عايز يتربط بطرف",
+   "en": "asked to be linked to a party",
+   "src": "ui"
   }
  }
 }

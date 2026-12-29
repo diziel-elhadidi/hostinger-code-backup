@@ -3170,7 +3170,7 @@ async function boot() {
   if (m.applicant) { assistRemove(); return applicantApp(); }
   if (m.driver) { assistInit(); return driverApp(); }   // p54h48: المساعد في تطبيق السائق
   if (m.agent) { assistInit(); return agentApp(); }   // p54h49: المساعد في تطبيق الوكلاء كمان
-  if (m.portal) { assistInit(); ntfStart(); if (after) history.replaceState(null, '', '#/shipment/' + encodeURIComponent(after)); else if (!/^#\/(home|shipment|order|account|trucks|drivers|requests|request|quotes|me|offers|contract-plans)(\/|$)/.test(location.hash)) history.replaceState(null, '', '#/home'); return portalRoute(); }
+  if (m.portal) { if (!m.user.party) { assistRemove(); return portalLinkScreen(); } assistInit(); ntfStart(); if (after) history.replaceState(null, '', '#/shipment/' + encodeURIComponent(after)); else if (!/^#\/(home|shipment|order|account|trucks|drivers|requests|request|quotes|me|offers|contract-plans)(\/|$)/.test(location.hash)) history.replaceState(null, '', '#/home'); return portalRoute(); }
   assistInit(); ntfStart();
   // ٢١ ديسمبر ٢٠٢٦: كان بيعمل route() مرتين — تغيير الهاش بيفتح hashchange وكمان كان بينادي route() بنفسه،
   // فالصفحة كانت بتطلب /api/home و/api/pills مرتين في أول تحميل. دلوقتي: هاش بيتغيّر = راوت واحد من الـhashchange، وهاش ثابت = نداء صريح.
@@ -14932,6 +14932,9 @@ async function lkReview(id) {
 const APPS = { client: { t: 'تطبيق العملاء', name: 'اسم الشركة / العميل' }, supplier: { t: 'تطبيق الموردين', name: 'اسم المورد / المؤسسة' }, driver: { t: 'تطبيق السائقين', name: 'الاسم الرباعي' }, staff: { t: 'ديزل للأعمال', name: 'الاسم' }, agent: { t: 'تطبيق الوكلاء', name: 'الاسم الرباعي' } };
 const APP = APPS[location.pathname.split('/')[1]] ? location.pathname.split('/')[1] : '';
 const KIND_NAMES = { client: 'عميل', supplier: 'مورد (صاحب شاحنات)', driver: 'سائق', staff: 'موظف في الشركة', agent: 'وكيل ديزل' };
+// CLIENT-SIGNUP-DUPLICATE-KIND-CHOICE (٢٩ ديسمبر ٢٠٢٦): «نوع الحساب» و«نوع العميل» كانوا اختيارين متشابهين في نفس الفورم.
+// على الموقع: كل نوع بوصفه، ومن غير «موظف في الشركة» — حساب الموظف بيتعمل من إدارة الشركة (codes.js: الموظفين مالهمش تسجيل ذاتي).
+const SITE_KINDS = { client: 'عميل — عندي بضاعة أشحنها', supplier: 'مورد — عندي شاحنات', driver: 'سائق — بأشتغل على شاحنة', agent: 'وكيل ديزل — بجيب سائقين وملاك' };
 const AG_TRACKS = ['استقطاب سائقين وملاك فقط', 'استقطاب ومتابعة تشغيل', 'إدارة أسطول (سيارات الغير)'];
 // كود وكيل ديزل من رابط الوكيل (?agent=AG-001): بيتحفظ لحد ما السائق أو المورد يسجّل، فيتحسب للوكيل
 const AGENT_REF = { get: () => { try { return localStorage.getItem('agent-ref') || ''; } catch { return ''; } }, set: (v) => { try { v ? localStorage.setItem('agent-ref', v) : localStorage.removeItem('agent-ref'); } catch {} } };
@@ -15044,7 +15047,7 @@ function pwLabelFor(kind, pub) {
 
 // ---------- إنشاء حساب جديد ----------
 function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
-  assistRemove(); let kind = APP || (KIND_NAMES[preset] ? preset : 'client');
+  assistRemove(); let kind = APP || (KIND_NAMES[preset] ? preset : 'client'); if (!APP && !SITE_KINDS[kind]) kind = 'client';   // CLIENT-SIGNUP-DUPLICATE-KIND-CHOICE: على الموقع الأنواع من SITE_KINDS بس
   try { if (preset) sessionStorage.setItem('dz-signup-role', kind); } catch {}
   const v = { agent: AGENT_REF.get(), contact: '', ref_code: REF_URL, client_class: 'شركة', accept_terms: false };   // CLIENT-CLASS-DEFAULT: القيمة في الحالة من الأول — الشكل لوحده مايكفيش
   const err = h('div', { class: 'err' });   // رجّعت السطر ده — كان اتشال في تعديل سابق فالفورم كان بيرمي ReferenceError const err = h('div', { class: 'err' });
@@ -15059,10 +15062,11 @@ await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); 
   const draw = () => {
     const biz = kind === 'client' || kind === 'supplier';
     mount(entryWrap(h('div', { class: 'login wide' }, SITE ? null : prefsBar('compact login-prefs'), h('img', { class: 'app-ic', src: SITE ? '/icons/site-192.png?v=20261206f' : `/icons/${kind}-192.png?v=20261206f`, alt: '' }), h('h1', {}, 'إنشاء حساب جديد'), h('p', {}, 'سجّل بياناتك، وبعدها ارفع مستنداتك. الإدارة هتراجعها وتفعّل حسابك.'),
-      APP ? null : fld('نوع الحساب', h('select', { onchange: (e) => { kind = e.target.value; draw(); } }, Object.entries(KIND_NAMES).map(([k, l]) => h('option', { value: k, selected: k === kind }, l)))),
+      APP ? null : fld('نوع الحساب', h('select', { onchange: (e) => { kind = e.target.value; draw(); } }, Object.entries(SITE_KINDS).map(([k, l]) => h('option', { value: k, selected: k === kind }, l))), 'كل نوع بيفتح فورم مختلف — العميل بيشحن، والمورد عنده شاحنات.'),
+      (SITE && !APP && kind === 'staff') ? h('p', { class: 'muted', style: 'margin:2px 0 8px;font-size:.85em' }, 'موظف في ديزل؟ حسابك بيتعمل من إدارة الشركة — كلّمنا على واتساب.') : null,
       fld(APPS[kind].name + ' *', inp('name', { autocomplete: 'name' })), fld('رقم الموبايل *', inp('phone', { type: 'tel', inputmode: 'tel', dir: 'ltr', placeholder: 'أدخل رقم الموبايل', autocomplete: 'tel' }), 'هذا اسم المستخدم الذي ستدخل به'),
       fld(pwLabelFor(kind, S.pub), inp('password', { type: 'password', autocomplete: 'new-password' })), fld('أعد كتابة كلمة المرور *', inp('password2', { type: 'password', autocomplete: 'new-password' })),   // SIGNUP-NO-EMAIL (قرار محمد ٢٩ ديسمبر ٢٠٢٦): مفيش حقل إيميل في التسجيل خالص
-      kind === 'client' ? fld('نوع العميل', h('select', { onchange: (e) => { v.client_class = e.target.value; } }, h('option', { value: 'شركة', selected: v.client_class === 'شركة' }, 'شركة'), h('option', { value: 'فرد', selected: v.client_class === 'فرد' }, 'فرد (شخص)')), 'الفرد تكفيه بطاقة الرقم القومي، والسجل التجاري والبطاقة الضريبية اختياريان') : null,
+      kind === 'client' ? fld('صفتك: شركة أم فرد؟', h('select', { onchange: (e) => { v.client_class = e.target.value; } }, h('option', { value: 'شركة', selected: v.client_class === 'شركة' }, 'شركة'), h('option', { value: 'فرد', selected: v.client_class === 'فرد' }, 'فرد (شخص)')), 'الفرد تكفيه بطاقة الرقم القومي، والسجل التجاري والبطاقة الضريبية اختياريان') : null,
       biz ? fld('الشخص المسؤول', inp('contact')) : null, fld(kind === 'agent' ? 'المحافظة والمنطقة التي ستعمل فيها *' : 'العنوان / المنطقة', inp('address')), kind === 'supplier' ? fld('عدد الشاحنات عندك', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })) : null,
       kind === 'agent' ? [fld('مجال الوكالة', h('select', { onchange: (e) => { v.contact = e.target.value; } }, AG_TRACKS.map(x => h('option', { value: x, selected: x === v.contact }, x)))), fld('عدد السائقين والملّاك الذين يمكنك تسجيلهم', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })), fld('خبرتك في النقل (اختياري)', inp('note'))] : null,
       kind === 'driver' || kind === 'supplier' ? fld('كود الوكيل (اختياري)', inp('agent', { dir: 'ltr', placeholder: 'AG-001' }), 'إن كان وكيل ديزل هو من عرّفك بنا فاكتب كوده') : null,
@@ -16452,7 +16456,7 @@ function siteTop(pub = S.pub || {}) {
   const menuBtn = h('button', { type: 'button', class: 'btn ghost sm dz-mbtn', 'aria-label': 'القائمة', 'aria-expanded': 'false', onclick: (e) => { const on = nav.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', on ? 'true' : 'false'); } }, '☰');
   return h('div', { class: 'lx-head' }, annBar(pub), h('header', { class: 'dz-top' }, menuBtn, brandLogo('/', () => siteNavTo('/')), nav, mobQuick, h('span', { class: 'sp' }),
     ...(S.account ? [h('button', { class: 'btn gold lx-acct', onclick: openAccount }, icon(IC.user, 18), h('span', {}, 'حسابي'))]
-      : [h('button', { class: 'btn line dz-login-btn', onclick: () => showLogin() }, 'تسجيل الدخول'), h('button', { class: 'btn gold dz-signup-btn', onclick: () => showSignup('client') }, 'اطلب رحلة')])));
+      : [h('button', { class: 'btn line dz-login-btn', onclick: () => showLogin() }, 'تسجيل الدخول'), h('button', { class: 'btn gold dz-signup-btn', onclick: () => showSignup('client') }, 'افتح حساب')])));   // CLIENT-SITE-NO-SIGNUP-ENTRY (٢٩ ديسمبر ٢٠٢٦): زرار «افتح حساب» صريح في الهيدر بدل «اطلب رحلة» اللي مبينش إنه تسجيل
 }
 function siteFoot(pub) {
   pub = pub || {}; const L = (href, t) => h('a', { href, onclick: (e) => { if (SITE && SPA_PATHS.has(href)) { e.preventDefault(); siteNavTo(href); } } }, t); const year = new Date().getFullYear();
@@ -17301,6 +17305,52 @@ async function portalEntryPermits() {
   };
   await draw();
 }
+// PORTAL-ACCOUNT-NOT-LINKED-DEADEND (٢٩ ديسمبر ٢٠٢٦): حساب طرف مسجّل وداخل من غير ما يتربط بطرف في النظام.
+//   قبل كده: شاشة فاضية + «حسابك مش مربوط بطرف في النظام (كود SU-001)» مكررة مرتين، ومفيش أي طريق للربط.
+//   دلوقتي: شاشة واحدة بتشرح الوضع، وفيها طلب ربط بيتسجل عند التشغيل، وبعد الإرسال بتقول له إيه اللي حاصل.
+async function portalLinkScreen() {
+  const u = (S.meta && S.meta.user) || {};
+  let st = null; try { st = await api('portal/link-request'); } catch (e) { st = null; }
+  const body = h('main', { class: 'p-main' });
+  const panel = (kid, ...x) => h('div', { class: 'panel' }, h('h3', { style: 'margin:0 0 6px' }, kid), ...x);
+  const draw = () => {
+    const req = st && st.request;
+    if (req) {
+      body.replaceChildren(panel('طلب الربط وصل — مستني التشغيل',
+        h('p', { class: 'muted', style: 'margin-top:0' }, 'سجلنا طلب ربط حسابك، والتشغيل بيراجعه ويربطه بحسابك في النظام. مش محتاج تبعت تاني — أول ما يتم الربط، شاشاتك هتفتح على طول.'),
+        h('div', { class: 'info' },
+          h('div', {}, h('span', {}, 'الحالة'), h('b', {}, req.status || 'بانتظار الربط')),
+          req.party_code ? h('div', {}, h('span', {}, 'الكود اللي كتبته'), h('b', { dir: 'ltr' }, req.party_code)) : null,
+          req.created_at ? h('div', {}, h('span', {}, 'وقت الطلب'), h('b', {}, fmtDate(req.created_at))) : null),
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:12px' },
+          h('button', { class: 'btn ghost sm', onclick: async () => { try { st = await api('portal/link-request'); } catch (e) { } draw(); } }, 'حدّث الحالة'),
+          coWa() ? waButton(coWa(), 'كلّمنا على واتساب', 'استفسار عن ربط حسابي (' + (u.username || '') + '): ') : null)));
+      return;
+    }
+    const code = h('input', { dir: 'ltr', placeholder: 'CD-001 (لو معاك)', autocomplete: 'off' });
+    const phone = h('input', { type: 'tel', dir: 'ltr', placeholder: '01xxxxxxxxx', value: u.phone || '' });
+    const note = h('textarea', { rows: 2, placeholder: 'اسم الشركة اللي بتتعامل بيها مع ديزل، أو أي تفصيل يساعدنا نلاقي حسابك' });
+    const err = h('div', { class: 'err' });
+    const btn = h('button', { class: 'btn', onclick: async () => {
+      err.textContent = ''; btn.disabled = true;
+      try { const r = await api('portal/link-request', { method: 'POST', body: { party_code: code.value.trim(), phone: phone.value.trim(), note: note.value.trim() } }); st = r; draw(); }
+      catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+      finally { btn.disabled = false; }
+    } }, 'ابعت طلب الربط');
+    body.replaceChildren(panel('حسابك لسه مش مربوط بحسابك في ديزل',
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'حسابك اتسجل وداخل تمام، بس لسه مش متوصل بحساب الشركة اللي بتتعامل بيها مع ديزل — فمفيش طلبات ولا فواتير تظهر هنا. ابعت الطلب ده والتشغيل هيربطه في أقرب وقت.'),
+      h('div', { class: 'field' }, h('label', {}, 'كود حسابك في ديزل (اختياري)'), code, h('small', { class: 'muted' }, 'الكود بيبدأ بـ CD- أو SP- — لو مش معاك سيبه فاضي.')),
+      h('div', { class: 'field' }, h('label', {}, 'رقم الموبايل المسجّل عندنا'), phone),
+      h('div', { class: 'field' }, h('label', {}, 'ملاحظة للتشغيل'), note),
+      err, btn,
+      h('p', { class: 'muted', style: 'margin:10px 0 0' }, 'مستعجل؟ ', coWa() ? waButton(coWa(), 'كلّمنا على واتساب', 'استفسار عن ربط حسابي (' + (u.username || '') + '): ') : h('b', {}, 'كلّم الشركة على واتساب'), '.')));
+  };
+  mount(h('div', { class: 'portal' },
+    h('header', { class: 'dz-top' }, brandLogo('#/', () => window.scrollTo({ top: 0, behavior: 'smooth' })), h('div', { class: 'dz-sub' }, u.name || 'حسابك', h('small', {}, 'ديزل')), h('span', { class: 'sp' }), prefsBar(), h('button', { class: 'btn ghost sm', onclick: logout }, 'خروج')),
+    body));
+  draw();
+}
+
 function portalShell(cur, ...body) {
   const m = S.meta, hm = PORTAL.home, { items, acctItem } = portalNav(), wa = coWa(); const name = hm ? hm.party.name : m.user.name;
   const on = (k) => cur === k || (k === 'home' && cur === 'shipment' && !(hm && hm.kind === 'client')) || (k === 'trips' && cur === 'shipment') || (k === 'bols' && cur === 'bol');   // في تطبيق العميل تفاصيل الشحنة تبع «الرحلات»
