@@ -709,7 +709,18 @@ function publicOptions(cfg) {
     axles: (cfg.axles && cfg.axles.on ? (cfg.axles.options || []).filter(o => +o.max_tons > 0).map(o => +o.n) : []),
     tariff: null };
 }
-function publicQuote(cfg, q) { if (q.on_request) return q; const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exact, km_auto: q.km_auto, tons: q.tons, tons_charged: q.tons_charged, trucks: q.trucks || 1, truck_capacity: q.truck_capacity || null, price: q.price, per_ton: q.per_ton, note: q.note }; if (q.low !== undefined) { o.low = q.low; o.high = q.high; } if (q.demurrage_terms) o.demurrage_terms = q.demurrage_terms; if (q.limit_unknown) { o.limit_unknown = true; o.limit_unknown_reason = q.limit_unknown_reason; } if (q.demurrage && q.demurrage.on && q.demurrage.amount != null) o.demurrage = { label: q.demurrage.label, hours: q.demurrage.hours, free_hours: q.demurrage.free_hours, amount: q.demurrage.amount, currency: q.demurrage.currency, provisional: !!q.demurrage.provisional }; return o; }   // 2026-12-05 (قرار محمد 64443656/64524741): العامة تشوف سعر واحد بس، من غير شرائح ولا تفاصيل
+function publicQuote(cfg, q) {
+  if (q.on_request) return q;
+  // UI-021 (٢٩ ديسمبر ٢٠٢٦): الحاسبة العامة بتعرض **نطاق** (من/إلى) مش رقم واحد.
+  // النطاق = السعر المحسوب ± نسبة معلنة (public_range_pct من الإعدادات، افتراضي ٨٪) — السعر الداخلي ما بيتغيرش.
+  try {
+    const pct = (() => { const v = Number(cfg && cfg.public_range_pct); return Number.isFinite(v) && v > 0 && v < 50 ? v : 8; })();
+    const price = Number(q.price);
+    if (Number.isFinite(price) && price > 0 && q.low === undefined) {
+      q = Object.assign({}, q, { low: roundMoney(price * (1 - pct / 100)), high: roundMoney(price * (1 + pct / 100)), range_pct: pct });
+    }
+  } catch (e) { /* النطاق مايوقفش التسعير */ }
+  const o = { from: q.from, to: q.to, km: q.km, km_charged: q.km_charged, km_exact: q.km_exact, km_auto: q.km_auto, tons: q.tons, tons_charged: q.tons_charged, trucks: q.trucks || 1, truck_capacity: q.truck_capacity || null, price: q.price, per_ton: q.per_ton, note: q.note }; if (q.low !== undefined) { o.low = q.low; o.high = q.high; o.price_min = q.low; o.price_max = q.high; if (q.range_pct) o.range_pct = q.range_pct; } if (q.demurrage_terms) o.demurrage_terms = q.demurrage_terms; if (q.limit_unknown) { o.limit_unknown = true; o.limit_unknown_reason = q.limit_unknown_reason; } if (q.demurrage && q.demurrage.on && q.demurrage.amount != null) o.demurrage = { label: q.demurrage.label, hours: q.demurrage.hours, free_hours: q.demurrage.free_hours, amount: q.demurrage.amount, currency: q.demurrage.currency, provisional: !!q.demurrage.provisional }; return o; }   // 2026-12-05 (قرار محمد 64443656/64524741): العامة تشوف سعر واحد بس، من غير شرائح ولا تفاصيل
 
 
 // 2026-12-10: نفس المصدر (places-extra.js) — مدن جديدة + أسماء بديلة، من غير أي إعادة تسمية للأصل
