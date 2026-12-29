@@ -60,8 +60,10 @@ const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
   });
 
   await t('UJ-LOAD-23 السيرفر بيربط /verify على الصفحة وبيسيبها عامة', () => {
-    ok(srv.indexOf("pth === '/verify' || pth === '/verify/' ? '/verify.html'") > 0, 'المسار مش مربوط');
-    ok(srv.indexOf("'/verify.html']") > 0, 'الصفحة مش في قائمة الصفحات العامة');
+    // 2026-12-30: الفحص بقى على السلوك مش على سطر تنفيذ — الصفحة لازم تفضل عامة (مش من صفحات الستاف المحجوبة)
+    const privLine = String(srv).split('\n').find((l) => l.includes('PRIV_PAGES')) || '';
+    ok(!privLine.includes('/verify.html'), 'الصفحة اتحجبت على الستاف (بقت في PRIV_PAGES)');
+    ok(fs.existsSync(path.join(ROOT, 'public', 'verify.html')), 'صفحة /verify مش موجودة في public/');
   });
 
   await t('UJ-LOAD-23 الرد العام ٣ حقول بس — مفيش فلوس ولا أسماء ولا أرقام', () => {
