@@ -4258,6 +4258,22 @@ const SETTINGS_NOT_SAVED = [];
     return send(res, 200, { ok: true, code: of_.code, installment_request: reqd, installment_decision: dec === 'approve' ? 'موافق' : 'مرفوض', installment_count: dec === 'approve' ? reqd : 0, decided_by: u.name || u.username, decided_at: at });
   }
 
+  // OFFER-IS-TEST-NO-UI (بند الشيت ٢٩ ديسمبر ٢٠٢٦): تعليم الطلب كتيست من الواجهة — إدارة فقط وبسبب مكتوب.
+  // العلامة كانت موجودة في الداتابيز والقراءات، بس مفيش مسار من الشاشة بيعلّمها.
+  if (p[0] === 'offers' && p[1] && p[2] === 'test-flag' && method === 'POST') {
+    if (!['admin', 'executive'].includes(u.role)) throw forbid('تعليم الطلب كتيست للإدارة فقط');
+    // withTest: الطلب المعلَّم تيست بيختفي من القراءات العادية — من غير التخطي ده مفيش طريقة نشيل العلامة
+    const _wt = (fn) => (typeof D.withTest === 'function' ? D.withTest(fn) : fn());
+    const of_ = _wt(() => D.getRow('offers', p[1])); if (!of_ || !SC.seeRow('offers', of_, u)) throw nf('العرض غير موجود');
+    const b = await readBody(req); const on = (b.on === true || String(b.on) === '1' || String(b.on) === 'true');
+    const why = String(b.why || '').trim();
+    if (!why) throw bad('اكتب سبب تعليم الطلب كتيست (بيتسجل في سجل التدقيق)');
+    _wt(() => D.db.prepare('UPDATE offers SET is_test=? WHERE code=?').run(on ? 1 : 0, String(of_.code)));
+    D.audit(u.username, on ? 'offer_test_on' : 'offer_test_off', 'offers', String(of_.code), { why: why.slice(0, 200), was: D.isTestVal(of_.is_test) ? 1 : 0 });
+    D.bump();
+    return send(res, 200, { ok: true, code: of_.code, is_test: on ? 1 : 0 });
+  }
+
   // ---- سجل التفاوض على سعر العرض ----
   if (p[0] === 'offers' && p[1] && p[2] === 'prices') {
     const def = M.entities.offers; if (!def.read.includes(u.role) || !canSeeFin(u)) throw forbid(); const of_ = D.getRow('offers', p[1]); if (!of_ || !SC.seeRow('offers', of_, u)) throw nf('العرض غير موجود');

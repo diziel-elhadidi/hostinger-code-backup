@@ -4342,6 +4342,13 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     if (!creating && key === 'offers' && row.status === 'تم الاتفاق' && !waiting && S.meta.entities.operations?.can.create && (!row.client_appr || row.client_appr === 'معتمد')) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); assignDialog(row.code); } }, 'إسناد سائق وشاحنة'));
     if (!creating && key === 'offers' && me_.sees_prices) acts.push(h('button', { class: 'btn ghost', onclick: () => (row.status === 'تم الاتفاق' ? agreementDoc(row) : sntQuote(row)) }, row.status === 'تم الاتفاق' ? 'طباعة الاتفاقية' : 'طباعة عرض السعر'));
     if (!creating && key === 'offers' && me_.sees_prices && row.price > 0 && !waiting && !['مرفوض', 'ملغي'].includes(row.status)) acts.push(h('button', { class: 'btn ghost', onclick: () => quoteWhatsApp(row) }, 'ابعت العرض واتساب'));
+    // OFFER-IS-TEST-NO-UI: مسار من الشاشة لتعليم الطلب كتيست (إدارة فقط، بسبب مكتوب ومسجّل)
+    if (!creating && key === 'offers' && ['admin', 'executive'].includes(me_.role)) acts.push(h('button', { class: 'btn ghost', onclick: async () => {
+      const on = !isTestVal(row.is_test);
+      const why = await askText(on ? 'سبب تعليم الطلب كتيست (بيتسجل في سجل التدقيق):' : 'سبب شيل علامة التيست عن الطلب:', '', { required: true, ok: on ? 'علّم كتيست' : 'شيل العلامة' });
+      if (why == null) return;
+      try { await api('offers/' + encodeURIComponent(row.code) + '/test-flag', { method: 'POST', body: { on, why: String(why).trim() } }); toast(on ? 'الطلب بقى معلَّم كتيست' : 'اتشالت علامة التيست'); closeModal(); invalidate(); route(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); if (!dzSilent(e)) toast(tr(e.message), true); }
+    } }, isTestVal(row.is_test) ? 'شيل علامة التيست' : 'علّم كتيست'));
     if (!creating && key === 'parties' && S.meta.entities.ledger) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); location.hash = '#/statement/' + row.code; } }, 'كشف الحساب'));
     if (!creating && key === 'operations' && ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(me_.role)) acts.push(h('button', { class: 'btn ghost', onclick: () => dwellDiscountDialog(row) }, 'خصم العطلة'));
     if (!creating && key === 'leads' && row.client) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); location.hash = '#/party/' + row.client; } }, 'كارت العميل'));
