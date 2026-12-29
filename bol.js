@@ -1116,7 +1116,12 @@ function printHtmlRaw(bol, copyKey, opts) {
   //   صفحة ١ = الأطراف · المسار والأوقات · مراحل الرحلة · الشحنة · نقاط الرحلة · العربية والسائق · التأمين
   //   صفحة ٢ = تسليم البضاعة · داخلي · الأجرة · التوقيعات · تأكيد الأطراف + الشروط وبيانات الوسيط
   //   قبل كده كان splitIdx بيتحسب ومش بيتستخدم، فكل الأقسام كانت في صفحة ١ ⇒ تفيض لورقة تالتة فاضية.
-  let splitAt = secs.findIndex((h) => String(h).includes('تسليم البضاعة'));
+  // BOL-PRINT-SECTIONS-FIT (٢٩ ديسمبر ٢٠٢٦، أمر محمد): قسم ٥ «العربية والسائق» وقسم ٦ «التأمين والمسؤولية»
+  // كانوا بيتقصّوا في آخر صفحة ١ (الصندوق ٢٩٠مم وoverflow:hidden). التقسيم بقى قبل «العربية والسائق»
+  // فصفحة ١ = الأطراف · المسار والأوقات · مراحل الرحلة · الشحنة · نقاط الرحلة، وصفحة ٢ = العربية والسائق
+  // والتأمين والتسليم وباقي الأقسام. ولو قسم مالقاش مكانه، بنقسّم على أول قسم بعد الرابعة.
+  let splitAt = secs.findIndex((h) => String(h).includes('العربية والسائق'));
+  if (splitAt < 0) splitAt = secs.findIndex((h) => String(h).includes('تسليم البضاعة'));
   if (splitAt < 0) splitAt = Math.max(0, secs.length - 4);
   const page1Secs = secs.slice(0, splitAt);
   const page2Secs = secs.slice(splitAt);
@@ -1163,7 +1168,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   @font-face{font-family:Cairo;src:url('${opts.fontPath || '/fonts'}/Cairo-700-latin.woff2') format('woff2');font-weight:700;unicode-range:U+0000-00FF,U+2000-206F,U+20A0-20CF}
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:Cairo,sans-serif;color:#1f2a44;font-size:10.4px;background:#e8eaf0}
-  .page{width:210mm;height:290mm;background:#fff;border:2.5px solid;border-radius:3mm;margin:6mm auto;padding:0 0 12mm;position:relative;overflow:hidden}
+  .page{width:210mm;min-height:290mm;background:#fff;border:2.5px solid;border-radius:3mm;margin:6mm auto;padding:0 0 12mm;position:relative;overflow:visible}
   .strip{padding:1.8mm 6mm;font-weight:700;font-size:11.5px;display:flex;justify-content:space-between;align-items:center}
   .strip-note{font-size:10px;font-weight:400}
   .head{display:flex;gap:5mm;padding:2.2mm 6mm;align-items:flex-start}
