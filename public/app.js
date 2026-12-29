@@ -17586,11 +17586,38 @@ async function portalReferral() {
 function portalCalc() {
   const box = h('div', {});
   portalShell('calc', h('h1', { class: 'dz-h1' }, 'حاسبة السعر'), box);
-  box.append(
-    h('div', { class: 'panel' },
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'سعر استرشادي للنقلة قبل ما تطلبها. السعر النهائي بيتأكد في عرض السعر.'),
-      priceCalc({ places: [], base_tons: 30, asks: [] }, { cta: () => h('a', { class: 'btn gold', href: '#/request', style: 'margin-top:10px;display:inline-block' }, 'اطلب نقلة بالسعر ده') })),
-    h('div', { class: 'muted', style: 'font-size:12px;margin-top:10px' }, 'الحساب على مسافة الطريق والوزن وشرائح التسعير المعتمدة — مش عرض ملزم.'));
+  const from = h('input', { placeholder: 'مثال: السويس', autocomplete: 'off', 'aria-label': 'التحميل من' });
+  const to = h('input', { placeholder: 'مثال: أسيوط', autocomplete: 'off', 'aria-label': 'التسليم في' });
+  const tons = h('input', { class: 'numin', inputmode: 'decimal', placeholder: '30', 'aria-label': 'الوزن بالطن' });
+  const out = h('div', { class: 'pc-out', 'aria-live': 'polite' }); const err = h('div', { class: 'err' });
+  const num = (el) => arDigits(el.value).replace(/٫/g, '.').replace(/[,٬\s]/g, '');
+  const run = async () => {
+    err.textContent = ''; out.replaceChildren();
+    const body = { from: from.value.trim(), to: to.value.trim(), tons: num(tons) || undefined };
+    if (!body.from || !body.to) { err.textContent = tr('اكتب مكان التحميل ومكان التسليم'); (body.from ? to : from).focus(); return; }
+    btn.disabled = true;
+    try {
+      const q = await api('portal/calc', { method: 'POST', body });
+      const rows = [['المسافة', q.distance_km == null ? '—' : pcMoney(q.distance_km) + ' كم'], ['المدة التقديرية', q.hours == null ? '—' : pcMoney(q.hours) + ' ساعة']];
+      const head = q.range && q.range.low != null
+        ? h('div', { class: 'pc-price' }, h('span', {}, 'من'), h('b', {}, pcMoney(q.range.low)), h('span', {}, 'إلى'), h('b', {}, pcMoney(q.range.high)), h('span', {}, q.range.currency || 'جنيه'))
+        : h('div', { class: 'pc-price' }, h('b', {}, 'السعر بعد المعاينة'));
+      out.append(h('div', { class: 'pc-res' }, h('small', { class: 'pc-cap' }, 'المدى الاسترشادي للرحلة'), head,
+        h('div', { class: 'pc-meta' }, rows.map(([k, v]) => h('span', {}, k + ': ' + v))),
+        q.note ? h('p', { class: 'muted pc-note' }, q.note) : null,
+        h('a', { class: 'btn gold', href: '#/request', style: 'margin-top:10px;display:inline-block' }, 'اطلب نقلة بالسعر ده')));
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    finally { btn.disabled = false; }
+  };
+  for (const el of [from, to, tons]) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') btn.click(); });
+  const btn = h('button', { class: 'btn gold', onclick: run }, 'احسب السعر');
+  box.append(h('div', { class: 'panel' },
+    h('p', { class: 'muted', style: 'margin-top:0' }, 'مدى استرشادي للنقلة قبل ما تطلبها — المسافة والمدة والمدى من بيانات التشغيل. السعر النهائي بيتأكد في عرض السعر.'),
+    h('div', { class: 'pc-grid' },
+      h('div', { class: 'field' }, h('label', {}, 'التحميل من'), from),
+      h('div', { class: 'field' }, h('label', {}, 'التسليم في'), to),
+      h('div', { class: 'field' }, h('label', {}, 'الوزن بالطن'), tons)),
+    err, btn, out));
 }
 
 // UI-144 (٢٨ ديسمبر ٢٠٢٦): تصاريح الدخول من بوابة الويب.
