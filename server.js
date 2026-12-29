@@ -4966,8 +4966,11 @@ const BUILD_SHA = (() => {
   try { const g = String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); if (g) return g.slice(0, 10); } catch (e) {}
   return rd(path2.join(__dirname, 'hbuilds', '.deployed_commit')) || rd(path2.join(__dirname, 'hbuilds', '.deployed_sha')) || null;
 })();
-const assetV = (() => { let v = null, done = false; return () => {
-  if (done) return v; done = true;
+const assetV = (() => { let v = null, stamp = null; return () => {
+  // ASSETV-MTIME (٢٩ ديسمبر ٢٠٢٦): الرقم كان بيتحسب مرة واحدة لكل عملية، فأي ملف بيتغيّر بدون إعادة تشغيل
+  //   كان بيفضل بنفس الـ?v= — والمتصفح يخدم النسخة القديمة. بقى بيتحسب من جديد لما mtime يتغيّر.
+  let _mt = ''; try { _mt = String(fs.statSync(path.join(__dirname, 'public', 'app.js')).mtimeMs); } catch (e) { }
+  if (v && stamp === _mt) return v; stamp = _mt;
   // 2026-12-14 (قرار محمد عبر main): البصمة تُحسب من محتوى الملفات الفعلي على القرص، وليس من release-files.json —
   // المانيفست يتحدث وقت الريلِيز فقط، فأي تعديل بين الريلِيزات كان يخرج بنفس اسم الملف + كاش immutable = المستخدم لا يرى التعديل أبدًا.
   const _c = require('node:crypto');
