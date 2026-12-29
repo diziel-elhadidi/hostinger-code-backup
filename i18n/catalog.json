@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2142,
-   "ui": 94061,
+   "err": 2143,
+   "ui": 94088,
    "enum": 1
   },
   "counts": {
-   "total": 19684,
-   "error": 2088,
-   "ui": 17294,
+   "total": 19712,
+   "error": 2089,
+   "ui": 17321,
    "enum": 148
   }
  },
@@ -98451,148 +98451,288 @@
    "en": "No credit limit"
   },
   "ui.94032": {
-   "ar": "تعذّر تحميل بيانات الحساب",
-   "en": "Couldn't load your account data",
+   "ar": "لينك الدعوة اتنسخ",
+   "en": "Invite link copied",
    "src": "ui"
   },
   "ui.94033": {
-   "ar": "إيزي كاش — دفع أونلاين",
-   "en": "EasyCash — pay online",
+   "ar": "لينك الدعوة:",
+   "en": "Invite link:",
    "src": "ui"
   },
   "ui.94034": {
-   "ar": "تحويل بنكي — ارفع صورة الإيصال",
-   "en": "Bank transfer — upload the receipt photo",
+   "ar": "اتضاف",
+   "en": "Added",
    "src": "ui"
   },
   "ui.94035": {
-   "ar": "المتبقي على البوليصة {v}",
-   "en": "Remaining on the policy {v}",
+   "ar": "· اتخطى",
+   "en": "· skipped",
    "src": "ui"
   },
   "ui.94036": {
-   "ar": "الدفع الأونلاين مش مفعّل حالياً — استخدم التحويل البنكي.",
-   "en": "Online payment isn't available right now — use a bank transfer.",
+   "ar": "مكرر",
+   "en": "duplicates",
    "src": "ui"
   },
   "ui.94037": {
-   "ar": "تحويل بنكي: حوّل على حساب الشركة وارفع صورة الإيصال. الدفعة بتتسجل «بانتظار تأكيد» لحد ما المحاسبة تراجعها.",
-   "en": "Bank transfer: transfer to the company account and upload the receipt photo. The payment is recorded as pending confirmation until accounting reviews it.",
+   "ar": "صفحة مستندات ديزل على العملاء لم تُحمّل.",
+   "en": "The Diziel-to-client documents screen did not load.",
    "src": "ui"
   },
   "ui.94038": {
-   "ar": "كل نوع بيفتح فورم مختلف — العميل بيشحن، والمورد عنده شاحنات.",
-   "en": "Each type opens a different form — clients ship cargo, suppliers own trucks.",
+   "ar": "جهات اتصالي",
+   "en": "My contacts",
    "src": "ui"
   },
   "ui.94039": {
-   "ar": "موظف في ديزل؟ حسابك بيتعمل من إدارة الشركة — كلّمنا على واتساب.",
-   "en": "Work at Diziel? Your account is created by the company's admin — message us on WhatsApp.",
+   "ar": "دوّر بالاسم أو الرقم",
+   "en": "Search by name or number",
    "src": "ui"
   },
   "ui.94040": {
-   "ar": "صفتك: شركة أم فرد؟",
-   "en": "Are you a company or an individual?",
+   "ar": "الموبايل (٨ أرقام على الأقل)",
+   "en": "Mobile (at least 8 digits)",
    "src": "ui"
   },
   "ui.94041": {
-   "ar": "سجلنا طلب ربط حسابك، والتشغيل بيراجعه ويربطه بحسابك في النظام. مش محتاج تبعت تاني — أول ما يتم الربط، شاشاتك هتفتح على طول.",
-   "en": "We've logged your link request. Operations will review it and link it to your account — no need to resend. Your screens will open as soon as it's linked.",
+   "ar": "الإيميل (اختياري)",
+   "en": "Email (optional)",
    "src": "ui"
   },
   "ui.94042": {
-   "ar": "بانتظار الربط",
-   "en": "Pending linking",
+   "ar": "أضف جهة اتصال",
+   "en": "Add contact",
    "src": "ui"
   },
   "ui.94043": {
-   "ar": "الكود اللي كتبته",
-   "en": "The code you entered",
+   "ar": "المحفوظين:",
+   "en": "Saved:",
    "src": "ui"
   },
   "ui.94044": {
-   "ar": "وقت الطلب",
-   "en": "Requested at",
+   "ar": "دعوة سارية",
+   "en": "Invite active",
    "src": "ui"
   },
   "ui.94045": {
-   "ar": "استفسار عن ربط حسابي (",
-   "en": "Question about linking my account (",
+   "ar": "مفيش نتيجة للبحث.",
+   "en": "No match for this search.",
    "src": "ui"
   },
   "ui.94046": {
-   "ar": "CD-001 (لو معاك)",
-   "en": "CD-001 (if you have it)",
+   "ar": "دفترك فاضي — ضيف أول جهة اتصال فوق.",
+   "en": "Your book is empty — add your first contact above.",
    "src": "ui"
   },
   "ui.94047": {
-   "ar": "اسم الشركة اللي بتتعامل بيها مع ديزل، أو أي تفصيل يساعدنا نلاقي حسابك",
-   "en": "The company name you deal with at Diziel, or any detail that helps us find your account",
+   "ar": "استورد من جهازك",
+   "en": "Import from your device",
    "src": "ui"
   },
   "ui.94048": {
-   "ar": "ابعت طلب الربط",
-   "en": "Send link request",
+   "ar": "جهة اتصال جديدة",
+   "en": "New contact",
    "src": "ui"
   },
   "ui.94049": {
-   "ar": "حسابك اتسجل وداخل تمام، بس لسه مش متوصل بحساب الشركة اللي بتتعامل بيها مع ديزل — فمفيش طلبات ولا فواتير تظهر هنا. ابعت الطلب ده والتشغيل هيربطه في أقرب وقت.",
-   "en": "Your account is registered and signed in, but it isn't connected yet to the company account you deal with at Diziel — so no requests or invoices show here. Send this request and operations will link it soon.",
+   "ar": "نزّل دفترك",
+   "en": "Download your book",
    "src": "ui"
   },
   "ui.94050": {
-   "ar": "كود حسابك في ديزل (اختياري)",
-   "en": "Your Diziel account code (optional)",
+   "ar": "الاستيراد من الجهاز مش متاح في المتصفح ده — ضيف الجهة يدوي، أو استخدم تطبيق العميل.",
+   "en": "Importing from the device is not available in this browser — add the contact manually, or use the client app.",
    "src": "ui"
   },
   "ui.94051": {
-   "ar": "الكود بيبدأ بـ CD- أو SP- — لو مش معاك سيبه فاضي.",
-   "en": "The code starts with CD- or SP- — leave it empty if you don't have it.",
+   "ar": "المستند اترفع على العميل",
+   "en": "The document was uploaded to the client",
    "src": "ui"
   },
   "ui.94052": {
-   "ar": "رقم الموبايل المسجّل عندنا",
-   "en": "The mobile number registered with us",
+   "ar": "حذف المستند من عند العميل؟",
+   "en": "Delete the document from the client?",
    "src": "ui"
   },
   "ui.94053": {
-   "ar": "ملاحظة للتشغيل",
-   "en": "Note for operations",
+   "ar": "اتشال",
+   "en": "Removed",
    "src": "ui"
   },
   "ui.94054": {
-   "ar": "مستعجل؟",
-   "en": "Urgent?",
+   "ar": "ابحث بالاسم أو الكود أو الموبايل",
+   "en": "Search by name, code or mobile",
    "src": "ui"
   },
   "ui.94055": {
-   "ar": "كلّم الشركة على واتساب",
-   "en": "Message the company on WhatsApp",
+   "ar": "اكتب حرفين على الأقل واختار العميل.",
+   "en": "Type at least two characters, then pick the client.",
    "src": "ui"
   },
   "ui.94056": {
-   "ar": "استخدم POST لإرسال طلب الربط.",
-   "en": "Use POST to send a link request.",
+   "ar": "مفيش عميل بالاسم ده.",
+   "en": "No client with this name.",
    "src": "ui"
   },
   "ui.94057": {
-   "ar": "حسابك مربوط بالفعل — مفيش حاجة تتربط.",
-   "en": "Your account is already linked — nothing to link.",
+   "ar": "العميل المختار:",
+   "en": "Selected client:",
    "src": "ui"
   },
   "ui.94058": {
-   "ar": "اكتب كود الشركة أو رقم موبايلك المتعامل بيه مع ديزل، أو ملاحظة قصيرة — عشان نلاقي حسابك.",
-   "en": "Enter the company code, the mobile number you use with Diziel, or a short note — so we can find your account.",
+   "ar": "ملاحظة تظهر للعميل (اختياري)",
+   "en": "A note the client sees (optional)",
    "src": "ui"
   },
   "ui.94059": {
-   "ar": "طلب ربط حساب طرف",
-   "en": "Party link request",
+   "ar": "اختار الملف الأول",
+   "en": "Choose the file first",
    "src": "ui"
   },
   "ui.94060": {
-   "ar": "عايز يتربط بطرف",
-   "en": "asked to be linked to a party",
+   "ar": "حجم الملف أكبر من ٨ ميجا",
+   "en": "The file is larger than 8 MB",
+   "src": "ui"
+  },
+  "ui.94061": {
+   "ar": "ارفع المستند",
+   "en": "Upload the document",
+   "src": "ui"
+  },
+  "ui.94062": {
+   "ar": "رفع مستند جديد على العميل",
+   "en": "Upload a new document to the client",
+   "src": "ui"
+  },
+  "ui.94063": {
+   "ar": "PDF أو صورة، حتى ٨ ميجا. المستند بيظهر عند العميل في «مستنداتي» فورًا بعلامة إنه من ديزل.",
+   "en": "PDF or image, up to 8 MB. The document shows up in the client’s “My documents” right away, marked as coming from Diziel.",
+   "src": "ui"
+  },
+  "ui.94064": {
+   "ar": "مستندات ديزل على:",
+   "en": "Diziel documents for:",
+   "src": "ui"
+  },
+  "ui.94065": {
+   "ar": "مفيش مستندات من ديزل على العميل ده لسه.",
+   "en": "No Diziel documents on this client yet.",
+   "src": "ui"
+  },
+  "ui.94066": {
+   "ar": "مستندات ديزل على العميل",
+   "en": "Diziel documents for the client",
+   "src": "ui"
+  },
+  "ui.94067": {
+   "ar": "ورق الشركة اللي بيتسلّم للعميل: عقد موقّع · فاتورة · إشعار دائن · كشف حساب · بوليصة · تصريح دخول · شهادة تأمين. الرفع للتشغيل والماليات، والعميل بيشوفها في «مستنداتي» بعلامة إنها من ديزل.",
+   "en": "Company papers handed to the client: signed contract · invoice · credit note · statement · waybill · entry permit · insurance certificate. Upload is for operations and finance, and the client sees them in “My documents” marked as coming from Diziel.",
+   "src": "ui"
+  },
+  "ui.94068": {
+   "ar": "ابحث",
+   "en": "Search",
+   "src": "ui"
+  },
+  "ui.94069": {
+   "ar": "رفع مستندات ديزل على العميل للتشغيل والماليات بس — حسابك مالوش الصلاحية دي.",
+   "en": "Uploading Diziel documents to a client is for operations and finance only — your account does not have that permission.",
+   "src": "ui"
+  },
+  "ui.94070": {
+   "ar": "اختار العميل الأول — المستند بيترفع على طرف بالكود.",
+   "en": "Pick the client first — a document is uploaded to a party by code.",
+   "src": "ui"
+  },
+  "ui.94071": {
+   "ar": "الطرف غير موجود — راجع الكود أو ابحث بالاسم.",
+   "en": "This party does not exist — check the code or search by name.",
+   "src": "ui"
+  },
+  "ui.94072": {
+   "ar": "ميجا.",
+   "en": "MB.",
+   "src": "ui"
+  },
+  "ui.94073": {
+   "ar": "نوع المستند غير معروف: «",
+   "en": "Unknown document type: “",
+   "src": "ui"
+  },
+  "ui.94074": {
+   "ar": "المستند غير موجود في مستندات ديزل على العملاء.",
+   "en": "The document is not in Diziel-to-client documents.",
+   "src": "ui"
+  },
+  "ui.94075": {
+   "ar": "الملف غير موجود على الخادم.",
+   "en": "The file is not on the server.",
+   "src": "ui"
+  },
+  "ui.94076": {
+   "ar": "المستند اترفع على العميل وبيظهر في «مستنداتي» عنده.",
+   "en": "The document was uploaded to the client and now shows in their “My documents”.",
+   "src": "ui"
+  },
+  "ui.94077": {
+   "ar": "حسابك مش مربوط بطرف في النظام — كلّم الشركة عشان يظبطوا الحساب.",
+   "en": "Your account is not linked to a party in the system — contact the company to fix the account.",
+   "src": "ui"
+  },
+  "ui.94078": {
+   "ar": "اكتب اسم جهة الاتصال (حرفين على الأقل).",
+   "en": "Write the contact name (at least two characters).",
+   "src": "ui"
+  },
+  "ui.94079": {
+   "ar": "رقم غير صحيح — اكتب ٨ أرقام على الأقل (وممكن يبدأ بـ+).",
+   "en": "Invalid number — write at least 8 digits (it may start with +).",
+   "src": "ui"
+  },
+  "ui.94080": {
+   "ar": "الإيميل مكتوب غلط — راجعه أو سيبه فاضي.",
+   "en": "The email is written wrong — check it or leave it empty.",
+   "src": "ui"
+  },
+  "ui.94081": {
+   "ar": "الدفتر وصل حده (",
+   "en": "The book reached its limit (",
+   "src": "ui"
+  },
+  "ui.94082": {
+   "ar": "جهة اتصال). امسح اللي مش محتاجه الأول.",
+   "en": " contacts). Delete what you do not need first.",
+   "src": "ui"
+  },
+  "ui.94083": {
+   "ar": "الرقم ده محفوظ بالفعل باسم «",
+   "en": "This number is already saved as “",
+   "src": "ui"
+  },
+  "ui.94084": {
+   "ar": "». عدّله بدل ما تضيفه تاني.",
+   "en": "”. Edit it instead of adding it again.",
+   "src": "ui"
+  },
+  "ui.94085": {
+   "ar": "جهة الاتصال غير موجودة في دفترك.",
+   "en": "This contact is not in your book.",
+   "src": "ui"
+  },
+  "ui.94086": {
+   "ar": "مفيش جهات اتصال في الطلب.",
+   "en": "No contacts in the request.",
+   "src": "ui"
+  },
+  "err.2142": {
+   "ar": "الحساب موقوف حالياً فمش هينفع تدخل. لو لسه مسجّل جديد: حسابك مستني تفعيل الشركة — هنتواصل معاك على الرقم اللي سجّلت بيه، ومش محتاج تعمل حاجة. لو حسابك قديم أو مقفول: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.",
+   "en": "Your account is suspended, so you cannot sign in right now. If you just registered: your account is waiting for the company to activate it — we will contact you on the number you registered with, and you do not need to do anything. If your account is older or was closed: contact the company on WhatsApp or at info@diziel.com and give them the mobile number on your account.",
+   "src": "error"
+  },
+  "ui.94087": {
+   "ar": "رقم التصريح الرسمي",
+   "en": "Official permit number",
    "src": "ui"
   }
  }
