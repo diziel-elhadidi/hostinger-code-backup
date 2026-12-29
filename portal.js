@@ -1592,10 +1592,14 @@ async function route(ctx) {
     if (method === 'POST') {
       const bb = await readBody(req, 2000);
       if (bb.accept !== true) throw bad('اكتب موافقتك على الإقرار.');
+      // CLIENT-CREDIT-ACK (٢٩ ديسمبر ٢٠٢٦ — قرار محمد): الائتمان الافتراضي **صفر**، والإقرار لازم يشتغل
+      // على الصفر كوضع عادي (الدفع كاش/قبل التحميل) مش يترفض كأنه «مفيش حد». الحد الموجب هو اللي محتاج أيام.
       const limit = Number(party.credit_limit) || 0, days = Number(party.credit_days) || 0;
-      if (!(limit > 0) || !(days >= 1)) throw bad('مفيش حد ائتماني محدد على حسابك — كلّم الشركة الأول.');
+      if (limit > 0 && !(days >= 1)) throw bad('الحد الائتماني محدد من غير عدد أيام سداد — كلّم الشركة الأول.');
+      // CLIENT-CREDIT-ACK (٢٩ ديسمبر ٢٠٢٦): `ip` مش موجود في نطاق route (كان ReferenceError ⇒ الإقرار عمره ما اتسجل).
+      const _ipAck = String((req && req.socket && req.socket.remoteAddress) || '');
       D.db.prepare('INSERT INTO credit_acks(party,limit_amount,credit_days,version,at,by,ip) VALUES(?,?,?,?,?,?,?)')
-        .run(String(party.code || ''), limit, days, '2026-12-19', D.now(), String(u.username || party.code || ''), String(ip || ''));   // 2026-12-24 (أمر-٣٠٥): ترتيب القيم كان مزحوم — version/at/by/ip
+        .run(String(party.code || ''), limit, days, '2026-12-19', D.now(), String(u.username || party.code || ''), _ipAck);   // 2026-12-24 (أمر-٣٠٥): ترتيب القيم كان مزحوم — version/at/by/ip
       return send(res, 200, { ok: true, limit_egp: limit, days: days }), true;
     }
   }
