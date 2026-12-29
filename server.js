@@ -640,8 +640,11 @@ function prepare(e, input, u, existing, opts = {}) {
     if (_tl.length) throw bad(truckAssignMsg(_tl));
   }
   // 2026-12-09: نقطة التحميل ونقطة التفريغ ما يبقوش نفس المكان (في الطلب والنقلة)
-  if (e === 'offers' && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
-  if (e === 'offers' && !String(full.to_place || '').trim()) throw bad('مكان التفريغ مطلوب — اكتبه قبل الحفظ');
+  // WIZARD-DRAFT-PLACES (٢٩ ديسمبر ٢٠٢٦، أمر main): معالج الطلب بيحفظ خطوة بخطوة، والمسودة لازم تنحفظ قبل ما
+  // الأماكن تتحدد (المكان في خطوة ٢). الشرط بيتطبق على العرض الجاهز مش على المسودة.
+  const _draftOffer = e === 'offers' && String(full.status || '').trim() === 'مسودة';
+  if (e === 'offers' && !_draftOffer && !String(full.from_place || '').trim()) throw bad('مكان التحميل مطلوب — اكتبه قبل الحفظ');
+  if (e === 'offers' && !_draftOffer && !String(full.to_place || '').trim()) throw bad('مكان التفريغ مطلوب — اكتبه قبل الحفظ');
   if ((e === 'offers' || e === 'operations') && String(full.from_place || '').trim() && String(full.from_place || '').trim() === String(full.to_place || '').trim()) throw bad('نقطة التحميل ونقطة التفريغ ما ينفعش يكونوا نفس المكان.');
   if (e === 'trucks' && ('tare_tons' in out || 'payload_tons' in out)) {   // 2026-12-14: مصدر وتاريخ إدخال الوزن/الحمولة
     if ('tare_tons' in out) { const v = out.tare_tons; out.tare_src = (v == null || v === '') ? null : 'admin'; out.tare_at = out.tare_src ? D.now() : null; }
