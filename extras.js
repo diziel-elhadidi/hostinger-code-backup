@@ -205,6 +205,23 @@ async function route(ctx) {
       throw e;
     }
   }
+  // ---- جهات الاتصال (CONTACTS-MANAGEMENT — ٢٩ ديسمبر ٢٠٢٦) ----
+  // دفتر على حساب الطرف نفسه: إضافة/تعديل/حذف/استيراد/تصدير. الملكية من الجلسة (contacts.partyOf).
+  if (p[0] === 'contacts') {
+    const CT = require('./contacts');
+    try {
+      if (method === 'GET' && p[1] === 'export') return send(res, 200, CT.exportAll({ u })), true;
+      if (method === 'GET') return send(res, 200, CT.list({ u })), true;
+      if (method === 'POST' && p[1] === 'import') return send(res, 200, CT.importMany({ u, body: (await readBody(req, 12e6)) || {} })), true;
+      if (method === 'POST') return send(res, 200, CT.add({ u, body: (await readBody(req, 2e6)) || {} })), true;
+      if (method === 'PUT' && p[1]) return send(res, 200, CT.edit({ u, id: p[1], body: (await readBody(req, 2e6)) || {} })), true;
+      if (method === 'DELETE' && p[1]) return send(res, 200, CT.remove({ u, id: p[1] })), true;
+    } catch (e) {
+      if (e && e.status) { const body = { error: e.message }; if (e.code) body.code = e.code; return send(res, e.status, body), true; }
+      throw e;
+    }
+    throw nf();
+  }
   // ---- مستندات ديزل على العميل (شاشة الأوبس — ٢٩ ديسمبر ٢٠٢٦) ----
   // الاتجاه هنا عكس party-docs: التشغيل بيرفع ورق من ديزل على العميل، والملف بيظهر في «مستنداتي» عنده.
   if (p[0] === 'client-docs') {
