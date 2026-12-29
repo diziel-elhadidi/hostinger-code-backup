@@ -467,6 +467,8 @@ function buildSnapshot(trip, extra) {
       container: { no: trip.container_no || null, type: trip.container_type || null, weight: trip.container_weight != null ? trip.container_weight : null },
       stops: (function () { try { const v = trip.stops ? (typeof trip.stops === 'string' ? JSON.parse(trip.stops) : trip.stops) : null; return Array.isArray(v) ? v.slice(0, 12) : []; } catch (e) { return []; } })(),
       intl: { country: trip.country || null, customs_port: trip.customs_port || null, customs_bearer: trip.customs_bearer || null },
+      // BOL-PRINT-FIELDS (٢٩ ديسمبر ٢٠٢٦، أمر محمد): تصاريح النقلة موجودة على العملية ومكانتش بتوصل للمستند
+      permits: { company: trip.company_permit || null, contractor: trip.contractor_permit || null },
     },
     truck: {
       type: (truck && truck.type) || trip.truck || null, plate: (truck && truck.head_plate) || trip.plate || null,
@@ -821,6 +823,7 @@ function docData(s) {
     CG: { type: g(CG, 'type') || g(CG, 'desc'), code: g(CG, 'code'), safety: g(CG, 'safety'),
       container: { no: g(CG.container || {}, 'no') || g(CG, 'container_no'), type: g(CG.container || {}, 'type') || g(CG, 'container_type'), weight: g(CG.container || {}, 'weight') != null ? g(CG.container || {}, 'weight') : g(CG, 'container_weight') },
       stops: (function () { try { const v = Array.isArray(CG.stops) ? CG.stops : (typeof CG.stops === 'string' ? JSON.parse(CG.stops) : null); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
+      permits: { company: g(CG.permits || {}, 'company') || g(CG, 'company_permit'), contractor: g(CG.permits || {}, 'contractor') || g(CG, 'contractor_permit') },
       intl: { country: g(CG.intl || {}, 'country') || g(CG, 'country') || g(CG, 'origin_country'), port: g(CG.intl || {}, 'port') || g(CG.intl || {}, 'customs_port') || g(CG, 'customs_port'), bearer: g(CG.intl || {}, 'bearer') || g(CG.intl || {}, 'customs_bearer') }, condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
     T: T, M: M,
     DL: { status: g(DL, 'status'), received_full: DL.received_full != null ? DL.received_full : (DL.status === 'كاملة' || DL.status === 'اتسلمت كاملة'), count: g(DL, 'count'), weight: g(DL, 'weight') || g(DL, 'received'), shortage: g(DL, 'shortage') || g(DL, 'short'), notes: g(DL, 'notes'), photos: DL.photos || (DL.pod ? [DL.pod] : []) },
@@ -961,6 +964,9 @@ function printHtmlRaw(bol, copyKey, opts) {
     if (_in.country) _cargoPairs.push(['country', 'الدولة', esc(_in.country)]);
     if (_in.port) _cargoPairs.push(['customs_port', 'المنفذ الجمركي', esc(_in.port)]);
     if (_in.bearer) _cargoPairs.push(['customs_bearer', 'مين يتحمل التخليص', esc(_in.bearer)]);
+    const _pm = CG.permits || {};
+    if (_pm.company) _cargoPairs.push(['permit_company', 'تصريح الشركة', esc(_pm.company)]);
+    if (_pm.contractor) _cargoPairs.push(['permit_contractor', 'تصريح المقاول', esc(_pm.contractor)]);
   }
   const _cargoRows = [];
   for (let _i = 0; _i < _cargoPairs.length; _i += 2) {
@@ -976,7 +982,7 @@ function printHtmlRaw(bol, copyKey, opts) {
 
   secs.push(section(N(), 'العربية والسائق', `<table class="t">
     ${row2('النوع', esc(T.type || '—'), 'اللوحة', `${esc(T.plate || '—')} · المقطورة: ${esc(T.trailer || '—')}`)}
-    ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')} · الهاتف: —`)}
+    ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')} · الهاتف: ${esc((T.driver && T.driver.phone) || '—')}`)}
     ${T.license_unit ? row2('رخصة النقل', esc(T.license_unit), '', '') : ''}
     ${T.head_exp ? row2('انتهاء رخصة العربية', esc(String(T.head_exp).slice(0, 10)), '', '') : ''}
     ${row2('تأمين الناقل', esc(INS.carrierLine({ insurance_policy_no: T.ins_policy_no, insurance_company: T.ins_company, insurance_exp: T.ins_exp }).text), '', '')}
