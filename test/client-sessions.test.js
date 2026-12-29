@@ -1,0 +1,30 @@
+'use strict';
+// // CLIENT-SESSIONS — أجهزة العميل: الجلسات بتظهر لصاحبها، والخروج من جهاز بيقفل جلسة واحدة بس
+const N = require('./_named')('CLIENT-SESSIONS');
+const H = require('./_evharness').boot('sessions');
+const PARTY = 'CD-SESSIONS';
+H.ins('parties', { code: PARTY, name: 'شركة الاختبار', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'شركة', credit_limit: 1000000, credit_days: 30 });
+const UID = H.user('u_sessions', 'portal', { party: PARTY, perms: JSON.stringify({ owner: true, request: true, accounts: true, map: true }) });
+const CK = H.sess(UID);
+H.D.bump();
+const api = (m, path, body) => H.call(m, '/api/portal' + path, { cookie: CK, body });
+const j = (r) => r.json || {};
+(async () => {
+  const CK2 = H.sess(UID);
+  const tok2 = CK2.split('=')[1];
+  let r = await api('GET', '/sessions');
+  N.ok(r.status === 200, 'قراءة أجهزة الحساب ⇒ ٢٠٠', r.status + ' ' + String(r.body).slice(0, 160));
+  const arr = Array.isArray(j(r)) ? j(r) : (j(r).sessions || j(r).devices || j(r).items || []);
+  N.ok(arr.length === 2, 'الجهازين ظاهرين لصاحب الحساب', JSON.stringify(arr).slice(0, 220));
+  N.ok(arr.filter((x) => x.current).length === 1, 'وواحد بس معلَّم إنه الجهاز الحالي', JSON.stringify(arr.map((x) => [x.id, x.current])));
+  const hit = arr.find((x) => !x.current) || {};
+  const id = hit.id != null ? hit.id : hit.session_id;
+  N.ok(id != null, 'لجلسة الجهاز التاني رقم نستخدمه في الخروج', JSON.stringify(hit).slice(0, 160));
+  r = await api('POST', '/sessions/' + id + '/revoke', {});
+  N.ok(r.status === 200, 'الخروج من الجهاز ⇒ ٢٠٠', r.status + ' ' + String(r.body).slice(0, 160));
+  const gone = H.db.prepare('SELECT COUNT(*) n FROM sessions WHERE token=?').get(tok2) || {};
+  N.ok(Number(gone.n) === 0, 'الجلسة التانية اتقفلت', JSON.stringify(gone));
+  const mine = H.db.prepare('SELECT COUNT(*) n FROM sessions WHERE token=?').get(CK.split('=')[1]) || {};
+  N.ok(Number(mine.n) === 1, 'وجلسة الجهاز الحالي فضلت مفتوحة', JSON.stringify(mine));
+  N.done();
+})().catch((e) => { N.ok(false, 'الفحص وقع', String((e && e.message) || e).split('\n')[0]); N.done(); });
