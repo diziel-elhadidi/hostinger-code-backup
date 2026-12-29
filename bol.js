@@ -664,6 +664,22 @@ const BOL_COPY_SET = ['client', 'carrier', 'agent', 'staff', 'receiver', 'intern
 // بنود الاتفاق (نص مبدئي مبني على قرارات المالك ٣ ديسمبر — بانتظار مراجعة المحامي)
 // BOL-FIVE-COPIES: كل نسخة بتطبع بتخطيط من التلاتة الموجودة (عميل / مشغّل / مستلم) — مفيش تخطيط جديد.
 const COPY_LAYOUT = { client: 'client', carrier: 'carrier', consignee: 'consignee', agent: 'carrier', owner: 'carrier', driver: 'carrier', receiver: 'consignee', internal: 'carrier', staff: 'carrier' };
+// BOL-PRINT-COPY-500 (٢٩ ديسمبر ٢٠٢٦): روابط الطباعة القديمة بتستخدم رقم النسخة (/print/1 … /print/4)
+// أو اسم الدور (/print/operator). الكود كان بيدوّر على المفتاح بالحرف فبيرمي throw ⇒ 500.
+// الخريطة دي بتترجم أي صيغة لمفتاح نسخة معروف؛ اللي مش معروف بيرجع null (المسار بيرد 400 مش 500).
+const COPY_ALIASES = {
+  '1': 'client', '2': 'carrier', '3': 'consignee', '4': 'agent', '5': 'owner', '6': 'driver', '7': 'receiver', '8': 'internal', '9': 'staff',
+  operator: 'carrier', supplier: 'carrier', carrier_operator: 'carrier', shipper: 'client', customer: 'client',
+  admin: 'internal', office: 'internal', company: 'internal', consignee: 'consignee',
+};
+function bolCopyKey(k) {
+  const s = String(k == null ? '' : k).trim().toLowerCase();
+  if (!s) return null;
+  if (Object.prototype.hasOwnProperty.call(COPIES, s)) return s;
+  if (Object.prototype.hasOwnProperty.call(COPY_ALIASES, s)) return COPY_ALIASES[s];
+  if (/^\d+$/.test(s)) { const hit = Object.keys(COPIES).find((x) => COPIES[x].n === +s); return hit || null; }
+  return null;
+}
 const TERMS = {
   // 2026-12-18 (بند ٥٦٦، قرار محمد): الإصدار المعتمد v3.1 = الكتالوج الحالي + سطر الصفة + صندوق السقف. النص زي ما هو.
   'AGR-C-v3.1': [
@@ -875,8 +891,9 @@ function addDataLabels(html) {
 
 function printHtmlRaw(bol, copyKey, opts) {
   opts = opts || {};
-  const C = COPIES[copyKey]; if (!C) throw new Error('copyKey؟');
-  const LAY = COPY_LAYOUT[copyKey] || copyKey;   // BOL-FIVE-COPIES: التخطيط من النسخة، واللون/الاسم من COPIES
+  const _ck = bolCopyKey(copyKey);
+  const C = _ck ? COPIES[_ck] : null; if (!C) throw new Error('copyKey؟');
+  const LAY = COPY_LAYOUT[_ck] || _ck;   // BOL-FIVE-COPIES: التخطيط من النسخة، واللون/الاسم من COPIES
   let s = typeof bol.snapshot === 'string' ? JSON.parse(bol.snapshot) : bol.snapshot;
   // BOL-RECEIVER-FIELDS-EMPTY (٢٩ ديسمبر ٢٠٢٦): بوالص اتصدرت قبل ما المستلم يبقى إجباري على الإصدار
   // لقطتها فيها parties.receiver فاضي/ناقص — والبيانات موجودة على النقلة. بنكمّل وقت الطباعة
@@ -974,7 +991,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'safety'],   //     consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value'],   // قرار محمد 2026-12-15: المستلم يمضي على التسليم، فقيمة البضاعة يجب أن تكون على الورقة التي مضى عليها
     carrier: ['type', 'count', 'weight', 'pack', 'declared_value', 'safety'],   // قرار محمد 2026-12-15: قيمة البضاعة تظهر للسواق — المخفي أسرار تجارية بس (هامش/نولون/إدارية)
   };
-  const _cw = CARGO_WHITE[copyKey] || CARGO_WHITE[LAY] || CARGO_WHITE.carrier;
+  const _cw = CARGO_WHITE[_ck] || CARGO_WHITE[LAY] || CARGO_WHITE.carrier;
   const _cargoPairs = [
     ['type', 'النوع', esc(CG.type || '—')],
     ['count', 'العدد', esc(CG.count || '—')],
@@ -1050,7 +1067,7 @@ function printHtmlRaw(bol, copyKey, opts) {
 
   // BOL-ADMIN-INTERNAL (٢٩ ديسمبر ٢٠٢٦): الإداري ٣٪ داخلي فقط — بيتطبع على النسخة الداخلية بس،
   // ومابيتطبعش على نسخة العميل ولا الناقل ولا الوكيل ولا الستاف.
-  if (copyKey === 'internal') {
+  if (_ck === 'internal') {
     const _rows = [];
     if (M.admin3 != null) _rows.push('<tr><th>إداري ٣٪</th><td class="num">' + num(M.admin3) + ' ج.م</td></tr>');
     if (M.nawlon != null) _rows.push('<tr><th>نولون (داخلي)</th><td class="num">' + num(M.nawlon) + ' ج.م</td></tr>');
@@ -1560,7 +1577,9 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     return send(res, 200, _out), true;
   }
   if (method === 'GET' && p[1] && p[2] === 'print') {
-    const copy = p[3] || 'client';
+    const copyRaw = p[3] || 'client';
+    const copy = bolCopyKey(copyRaw);   // BOL-PRINT-COPY-500: أرقام النسخ وأسماء الأدوار بتتحول لمفتاح معروف
+    if (!copy) { send(res, 400, { error: 'نسخة غير معروفة', code: 'BAD_COPY', copy: String(copyRaw).slice(0, 40), copies: Object.keys(COPIES) }); return true; }
     const row = getByNo(decodeURIComponent(p[1]));
     if (!row) throw nf('بوليصة غير موجودة');
     if (!bolScopeOk(row)) throw nf('بوليصة غير موجودة');
@@ -1694,4 +1713,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_COPY_SET, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_COPY_SET, bolCopyKey, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};

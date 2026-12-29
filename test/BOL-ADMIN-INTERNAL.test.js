@@ -19,5 +19,5 @@ for (const k of ['client', 'carrier', 'agent', 'staff', 'receiver']) {
   N.ok(!h.includes('إداري'), '٣) نسخة ' + k + ': مفيش سطر «إداري» خالص');
   N.ok(!h.includes('360'), '٤) نسخة ' + k + ': مبلغ الإداري مش ظاهر');
 }
-N.ok(/copyKey === 'internal'/.test(N.read('bol.js')), '٥) الشرط في الكود على النسخة الداخلية بس');
+N.ok(/if \(_ck === 'internal'\)/.test(N.read('bol.js')), '٥) الشرط في الكود على النسخة الداخلية بس');
 N.done();

@@ -62,7 +62,7 @@ try {
   N.ok(B.BOL_COPIES.driver && B.BOL_COPIES.driver.doc === 'BOL-D-v1', '١٧) كود نسخة السواق BOL-D-v1');
 
   // ٥) الكونسول: النسخة من الرابط، والافتراضي نسخة العميل
-  N.ok(/const copy = p\[3\] \|\| 'client';/.test(BOLSVC), '١٨) مسار الطباعة في الكونسول بياخد النسخة من الرابط (افتراضي: العميل)');
-  N.ok(/if \(copyKey === 'internal'\)/.test(BOLSVC), '١٩) النسخة الداخلية ليها معاملة خاصة (سطر الإداري)');
+  N.ok(/const copyRaw = p\[3\] \|\| 'client';/.test(BOLSVC) && /const copy = bolCopyKey\(copyRaw\);/.test(BOLSVC), '١٨) مسار الطباعة في الكونسول بياخد النسخة من الرابط (افتراضي: العميل) وبيطبعها لمفتاح معروف');
+  N.ok(/if \(_ck === 'internal'\)/.test(BOLSVC), '١٩) النسخة الداخلية ليها معاملة خاصة (سطر الإداري)');
 } catch (e) { N.ok(false, 'الفحص وقع', String((e && e.message) || e)); }
 N.done();
