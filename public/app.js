@@ -11623,6 +11623,7 @@ async function portalRoute() {
     if (k === 'places' && (hm.kind === 'client' || hm.kind === 'owner')) return portalPlacesPage();   // placesbook6
     if (k === 'room') return await window.pageClientRoom();
     if (k === 'contacts' && hm.kind === 'client') return await portalContacts();   // CONTACTS-MANAGEMENT: دفتر جهات اتصال العميل
+    if (k === 'wallet' && hm.kind === 'client') return await portalWallet();   // CLIENT-WALLET: المحفظة (رصيد · شحن · دفع نقلة · استرجاع)
     if (k === 'referral') return await portalReferral();   // UI-290: إشعارات الإحالة بتفتح #/referral   // شاشة العميل: نقلاته وبوالصه ومدفوعاته ومستنداته
     if (k === 'permits' && hm.kind === 'client') return await portalEntryPermits();   // UI-144: تصاريح الدخول من بوابة الويب
     if (k === 'deficit') { for (let w = 0; w < 60 && typeof window.pageDeficitPortal !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageDeficitPortal === 'function') return window.pageDeficitPortal(); }
@@ -17211,6 +17212,7 @@ function portalNav() {
   const hm = PORTAL.home;
   if (hm && hm.kind === 'client') {   // تطبيق العميل: أربع أقسام بس (قرار محمد 2026-12-06)
     const items = [['home', 'الطلبات', 'req', hm.summary.offers_open], ['trips', 'الرحلات', 'doc', hm.summary.active], ['bols', 'البوالص', 'bol'], ['projects', 'المشاريع', 'proj'], ['team', 'الموظفين', 'user'], ['pay', 'الدفع', 'acct']];
+    if (hm.wallet && hm.wallet.available) items.push(['wallet', 'المحفظة', 'acct']);   // CLIENT-WALLET: رصيد العميل وشحنه ودفعه واسترجاعه
     const acctItem = hm.perms.accounts ? ['account', 'كشف الحساب', 'acct'] : null;
     if (hm.requests) items.push(['requests', 'طلباتي', 'list', hm.summary.offers_open]);
     const offN = (hm.requests || []).reduce((a, x) => a + (x.market ? x.market.offers.filter(o => o.can_choose).length : 0), 0);
@@ -17310,6 +17312,90 @@ function inviteContactDialog() {
     h('div', { class: 'field' }, h('label', {}, CI.t(L, 'name')), nameIn),
     err, out, h('div', { style: 'margin-top:10px' }, go)), [], 520);
 }
+// CLIENT-WALLET (٢٩ ديسمبر ٢٠٢٦): محفظة العميل — رصيد · شحن · دفع نقلة من الرصيد · استرجاع.
+//   السيرفر: GET wallet (رصيد + حركة + طلبات) · POST wallet/topup · POST wallet/topup/<id>/cancel
+//            POST wallet/pay-trip (فاتورة أو نقلة + مفتاح تكرار) · POST wallet/refund
+//   الفلوس الحقيقية: الشحن مايزيدش الرصيد غير لما الحسابات تأكد وصول الفلوس.
+async function portalWallet() {
+  const box = h('div', {});
+  portalShell('wallet', h('h1', { class: 'dz-h1' }, 'محفظتي'), box);
+  const err = h('div', { class: 'err' });
+  const money = (n) => (n == null ? '—' : Number(n).toLocaleString('ar-EG') + ' ج.م');
+  const head = h('div', { class: 'panel' });
+  const movesBox = h('div', { class: 'panel' });
+  const pendBox = h('div', { class: 'panel' });
+  const draw = async () => {
+    let d;
+    try { d = await api('wallet'); } catch (e) { head.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+    // قنوات الشحن من السيرفر — مصدر واحد (walletrules) ومفيش قايمة مكررة في الواجهة
+    if (Array.isArray(d.methods) && d.methods.length) method.replaceChildren(...d.methods.map((m) => h('option', { value: m }, m)));
+    head.replaceChildren(
+      h('div', { class: 'dz-sec-row' },
+        h('div', {}, h('small', { class: 'muted' }, 'المتاح في المحفظة'), h('div', { style: 'font-size:26px;font-weight:700' }, money(d.available))),
+        h('div', { style: 'text-align:left' }, h('small', { class: 'muted' }, 'الحد الائتماني'), h('div', {}, money(d.credit_limit)))),
+      h('div', { class: 'muted', style: 'margin-top:6px' }, 'ديزل مش بتموّل — الائتمان صفر إلا لشركات موثوقة بحد يحدده الأدمن. اللي في المحفظة فلوسك انت.'),
+      d.pending_topup ? h('div', { class: 'muted', style: 'margin-top:4px' }, 'شحن مستني تأكيد الحسابات: ' + money(d.pending_topup)) : null,
+      d.pending_refund ? h('div', { class: 'muted', style: 'margin-top:4px' }, 'استرجاع مستني الاعتماد: ' + money(d.pending_refund)) : null);
+
+    const mv = d.moves || [];
+    movesBox.replaceChildren(
+      h('b', {}, 'الحركة'),
+      mv.length
+        ? h('div', {}, mv.map((m) => h('div', { style: 'display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eef1f5' },
+          h('div', {}, h('div', {}, m.kind + (m.invoice_no ? ' · ' + m.invoice_no : (m.op_code ? ' · ' + m.op_code : ''))), h('small', { class: 'muted' }, String(m.at || '').slice(0, 16).replace('T', ' '))),
+          h('b', { style: m.direction === 'in' ? 'color:#137a3b' : 'color:#a11' }, (m.direction === 'in' ? '+' : '−') + money(m.amount)))))
+        : h('div', { class: 'muted' }, 'مفيش حركة لسه.'));
+
+    const pend = [];
+    for (const x of (d.topups || [])) if (x.status === 'بانتظار التأكيد') pend.push({ kind: 'شحن', id: x.id, amount: x.amount, note: x.method + (x.ref_no ? ' · ' + x.ref_no : ''), cancel: true });
+    for (const x of (d.refunds || [])) if (x.status === 'بانتظار الاعتماد') pend.push({ kind: 'استرجاع', id: x.id, amount: x.amount, note: x.reason || '' });
+    pendBox.replaceChildren(
+      h('b', {}, 'طلبات معلّقة'),
+      pend.length ? h('div', {}, pend.map((x) => h('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f5' },
+        h('div', {}, h('div', {}, x.kind + ' · ' + money(x.amount)), h('small', { class: 'muted' }, x.note)),
+        x.cancel ? h('button', { type: 'button', class: 'btn ghost sm', onclick: async () => { try { await api('wallet/topup/' + x.id + '/cancel', { method: 'POST', body: {} }); toast('اتلغى'); await draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'إلغاء') : h('small', { class: 'muted' }, 'بانتظار الحسابات'))))
+        : h('div', { class: 'muted' }, 'مفيش طلبات معلّقة.'));
+  };
+
+  // شحن
+  const amount = h('input', { type: 'number', min: '1', step: '0.01', placeholder: 'المبلغ', dir: 'ltr' });
+  const method = h('select', {});   // القنوات بتيجي من السيرفر (walletrules) — مفيش قايمة تانية هنا
+  const refNo = h('input', { type: 'text', maxlength: '60', placeholder: 'رقم العملية / مرجع التحويل', dir: 'ltr' });
+  const note = h('input', { type: 'text', maxlength: '200', placeholder: 'ملاحظة (اختياري)' });
+  const topBtn = h('button', { type: 'button', class: 'btn gold' }, 'اطلب شحن');
+  topBtn.onclick = async () => {
+    err.textContent = ''; topBtn.disabled = true;
+    try {
+      await api('wallet/topup', { method: 'POST', body: { amount: Number(amount.value), method: method.value, ref_no: refNo.value, note: note.value, idem: 'w' + Date.now() + Math.random().toString(36).slice(2, 8) } });
+      amount.value = ''; refNo.value = ''; note.value = '';
+      toast('الطلب اتسجل — الرصيد بيزيد بعد تأكيد الحسابات'); await draw();
+    } catch (e) { err.textContent = tr(e.message); }
+    topBtn.disabled = false;
+  };
+  // استرجاع
+  const rAmount = h('input', { type: 'number', min: '1', step: '0.01', placeholder: 'المبلغ', dir: 'ltr' });
+  const rReason = h('input', { type: 'text', maxlength: '300', placeholder: 'سبب الاسترجاع' });
+  const refBtn = h('button', { type: 'button', class: 'btn ghost' }, 'اطلب استرجاع');
+  refBtn.onclick = async () => {
+    err.textContent = ''; refBtn.disabled = true;
+    try {
+      await api('wallet/refund', { method: 'POST', body: { amount: Number(rAmount.value), reason: rReason.value, idem: 'r' + Date.now() + Math.random().toString(36).slice(2, 8) } });
+      rAmount.value = ''; rReason.value = '';
+      toast('طلب الاسترجاع اتسجل — محتاج اعتماد الحسابات'); await draw();
+    } catch (e) { err.textContent = tr(e.message); }
+    refBtn.disabled = false;
+  };
+
+  box.replaceChildren(
+    head, err,
+    h('div', { class: 'panel' }, h('b', {}, 'شحن المحفظة'), h('div', { class: 'muted', style: 'margin:4px 0 8px' }, 'حوّل الفلوس الأول، وبعدها اكتب رقم العملية — الرصيد مايتحركش غير لما الحسابات تأكد.'),
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, amount, method, refNo), h('div', { style: 'margin-top:8px' }, note), h('div', { style: 'margin-top:8px' }, topBtn)),
+    h('div', { class: 'panel' }, h('b', {}, 'استرجاع من المحفظة'), h('div', { class: 'muted', style: 'margin:4px 0 8px' }, 'الاسترجاع محتاج اعتماد الحسابات، وبيخصم من المتاح بس.'),
+      h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, rAmount, rReason), h('div', { style: 'margin-top:8px' }, refBtn)),
+    pendBox, movesBox);
+  await draw();
+}
+
 // CONTACTS-MANAGEMENT (٢٩ ديسمبر ٢٠٢٦): إدارة جهات الاتصال عند العميل.
 //   السيرفر: GET contacts (قايمة + علامة دعوة سارية) · POST contacts (إضافة) · PUT contacts/<id> (تعديل) ·
 //   DELETE contacts/<id> · POST contacts/import (دفعة من جهاز المستخدم) · GET contacts/export (JSON).
