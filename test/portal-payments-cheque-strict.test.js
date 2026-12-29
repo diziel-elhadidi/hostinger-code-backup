@@ -4,7 +4,7 @@
 //   مسار سداد العميل /api/portal/payments كان بيتحقق من رقم الشيك بـ`length < 2`،
 //   بينما مسار إيصالات التحويل بيتحقق `/^[0-9]{3,20}$/`. الفرق كان ثقب: «١٢» وحروف
 //   كانوا بيعدّوا على مسار فلوس.
-//   الفحص هنا على المسار الحقيقي: أقل من ٣ أرقام ⇒ مرفوض · حروف ⇒ مرفوض ·
+//   الفحص هنا على المسار الحقيقي: أقل من ٣ خانات ⇒ مرفوض · حروف وأرقام وشرطة (٣–٢٠) ⇒ مقبول ·
 //   أرقام عربية ⇒ مقبولة (بتتحول) · رقم شيك حقيقي ⇒ مقبول.
 //   node test/portal-payments-cheque-strict.test.js
 // ============================================================================
@@ -25,8 +25,10 @@ const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
   const two = await post('12');
   ok(two.status >= 400 && two.status < 500, '١) رقم شيك بخانتين (١٢) ⇒ مرفوض', two.status + ' ' + String(two.body).slice(0, 120));
 
+  // ٢٨ ديسمبر ٢٠٢٦ — قرار main النهائي: القاعدة ٣–٢٠ خانة تقبل أرقام وحروف وشرطة.
+  // اللي بيترفض هو الطول (زي «١٢»)، مش الحروف. «AB1234» شيك مرجعي صحيح.
   const letters = await post('AB1234');
-  ok(letters.status >= 400 && letters.status < 500, '٢) رقم شيك فيه حروف ⇒ مرفوض', letters.status + ' ' + String(letters.body).slice(0, 120));
+  ok(letters.status === 200, '٢) رقم شيك فيه حروف (AB1234) ⇒ مقبول', letters.status + ' ' + String(letters.body).slice(0, 120));
 
   const empty = await post('');
   ok(empty.status >= 400 && empty.status < 500, '٣) شيك من غير رقم ⇒ مرفوض', empty.status + ' ' + String(empty.body).slice(0, 120));

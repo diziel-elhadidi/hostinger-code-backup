@@ -171,7 +171,7 @@ function guard(opCode, u, input, comp) {
     return Object.assign({ override: true }, r);
   }
   if (m === 'warn') {
-    try { D.audit(who, 'load_pay_gate_warn', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, role: (u && u.role) || null, pcts: r.pcts }); } catch (e) {}
+    try { D.audit(who, 'load_pay_gate_warn', 'operations', opCode, { required: r.required, collected: r.collected, missing: r.missing, cur: r.cur, role: (u && u.role) || null, pcts: r.pcts }); } catch (e) { try { require('./auditfail').write({ action: 'load_pay_gate_warn', entity: 'operations', entity_id: opCode, username: who, detail: { required: r.required, collected: r.collected, missing: r.missing, role: (u && u.role) || null } }, e); } catch (x) { } }
     return Object.assign({ warn: true }, r);
   }
   // COMPUTE_FAILED معندوش نسب ولا مبالغ — رسالته جاهزة، ومابيمشيش على نص النسب (كان بيرمي TypeError)
@@ -232,8 +232,11 @@ function checkMove(opCode, comp) {
   // التوثيق زي ما هي. الاثنين إعفاء صريح مسجّل، مش استنتاج من نسبة.
   if (cls === ST.CLIENT_COMPANY && _ds && _ds.pct === 100) return { ok: true, why: 'CLIENT_EXEMPT', mode: m, client_class: cls, doc_pct: 100, doc_missing: [] };   // GATES-ARABIC: القيمة من الثابت مش نص
   try { const _ex = require('./depositexempt').activeFor(D.db, o.client); if (_ex) return { ok: true, why: 'MANUAL_EXEMPT', mode: m, client_class: cls, exempt_by: _ex.granted_by || null, exempt_at: _ex.granted_at || null, exempt_reason: _ex.reason || null }; } catch (e) { /* فشل القراءة = مفيش إعفاء (فشل مغلق) */ }
+  // 2026-12-28 (بند PAYGATE-فرع-ميت): هنا كان فرع `if (!(base > 0)) return { ok: true, why: 'NO_PRICE' }`
+  //   — **مش بيتنفّذ أبدًا**، لأن فوقه بسطرين `if (!(num(o.client_price) > 0)) return { ok:false, why:'NO_PRICE' }`
+  //   وclient_price مايتغيّرش بينهم. والأخطر: لو حد وصّله يوم، بيرجّع ok:true لنقلة بلا سعر = بوابة مفتوحة.
+  //   اتشال. الأساس بيتقرا من نفس الرقم اللي اتفحص فوق.
   const base = num(o.client_price);
-  if (!(base > 0)) return { ok: true, why: 'NO_PRICE', mode: m, required: 0, collected: 0, missing: 0, cur: K.curOf(o.c_cur), pct: PS.pcts()[0], client_class: cls };
   const paid = paidFor(comp, opCode);
   const req = requiredMove(comp, opCode);
   // MERGE-SAFE-FINITE (٢٨ ديسمبر ٢٠٢٦): أي رقم مش منتهي (NaN/undefined) من حساب العربون أو المتحصل

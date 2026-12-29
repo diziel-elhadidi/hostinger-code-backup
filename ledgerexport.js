@@ -8,6 +8,18 @@ const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n\r]/.te
 
 function rows(q) {
   const w = [], a = [];
+  // ٢٩ ديسمبر ٢٠٢٦ (عيوب برود — main ١:١٦ص): `?month=` كان **بيتجاهَل** (مفيش قراءة ليه خالص)،
+  //   فالشاشة تطلب شهر وترجع كل الصفوف. وأي قيمة زي `2026-13` كانت بتعدي ٢٠٠ لأن محدش بيتحقق.
+  //   بقى: الشهر بيتقرا، وصيغته لازم YYYY-MM بشهر ٠١–١٢، وإلا ٤٠٠ برسالة.
+  const month = String(q.get('month') || '').trim();
+  if (month) {
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) {
+      const e = new Error('الشهر لازم يكون بصيغة YYYY-MM بشهر من 01 لـ12 — القيمة اللي وصلت: ' + month.slice(0, 20));
+      e.status = 400; e.code = 'LEDGER_MONTH_INVALID'; e.en = 'Month must be YYYY-MM with month 01-12';
+      throw e;
+    }
+    w.push('substr(date,1,7)=?'); a.push(month);
+  }
   const from = String(q.get('from') || '').slice(0, 10), to = String(q.get('to') || '').slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(from)) { w.push('substr(date,1,10)>=?'); a.push(from); }
   if (/^\d{4}-\d{2}-\d{2}$/.test(to)) { w.push('substr(date,1,10)<=?'); a.push(to); }

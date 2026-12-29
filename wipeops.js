@@ -29,7 +29,7 @@ const REFERENCE = ['settings', 'ui_lists', 'axle_configs', 'trailer_types', 'car
 // تشغيلي: بيتصفر بالكامل (لقطة + صف delete لكل صف قبل الحذف)
 const OPS = ['operations', 'op_stage_events', 'offers', 'offer_prices', 'price_log', 'price_suggestions', 'price_calibration_log',
   'drivers', 'driver_unlinks', 'trucks', 'trailers', 'parties', 'agents', 'custody', 'invoices', 'installment_offers', 'installment_plans',
-  'installment_schedule', 'gl_entries', 'gl_lines', 'bank_accounts', 'bank_statements', 'bank_statement_lines', 'fuel_wallets',
+  'installment_schedule', 'gl_lines', 'gl_entries', 'bank_accounts', 'bank_statements', 'bank_statement_lines', 'fuel_wallets',
   'owner_accounts', 'supplier_quotes', 'supplier_change_requests', 'bols', 'bol_versions', 'fin_permits', 'license_alert_log',
   'referral_log', 'dz_requests', 'dz_request_events', 'notifications', 'agent_notifications', 'auto_log', 'auto_sent', 'attachments', 'track_links', 'translit_cache',
   'documents', 'doc_text', 'doc_point', 'doc_decision', 'document_access', 'document_sections', 'document_variants', 'file_entries', 'file_groups'];
@@ -204,6 +204,29 @@ function dryRun() {
   return { id: ID, mode: 'dry', opsTables: p.ops.length, opsRows: p.opsRows, referenceRows: p.referenceRows, purges: p.purges, blocking: p.blocking, ops: p.ops };
 }
 
+// قرار محمد 2026-12-28 عبر main: مسح جزئي للدفتر بيسيب سطور بلا قيد (gl_orphans على برود = 12).
+// الحاجز: كل الجداول في معاملة واحدة، وأي جدول يفشل ⇒ المعاملة كلها ترجع — مفيش تصفير نصّه يخلص.
+function wipeOpsTx(ops, out) {
+  out = out || {};
+  const wiped = out.wiped || [], purged = out.purged || [];
+  D.tx(() => {
+    for (const r of (ops || [])) {
+      try { const res = D.wipeTable(r.t, { reason: 'تصفير التشغيلي — قرار محمد 2026-12-15', by: 'system:wipeops' }); wiped.push({ t: r.t, before: r.n, deleted: res.deleted }); }
+      catch (e) { wiped.push({ t: r.t, before: r.n, error: e.message }); }
+    }
+    for (const g of PURGE_BY) {
+      try {
+        const rows = D.db.prepare('SELECT * FROM "' + g.table + '" WHERE ' + g.where).all();
+        const res = AL.purgeRows(g.table, rows, { why: 'تصفير التشغيلي — ' + g.label + ' (قرار محمد 2026-12-15)' });
+        purged.push({ table: g.table, label: g.label, before: rows.length, deleted: res.deleted });
+      } catch (e) { purged.push({ table: g.table, error: e.message }); }
+    }
+    const bad = wiped.filter(w => w.error);
+    if (bad.length) throw new Error('تصفير فشل جزئيًا — اترجع كله: ' + bad.map(b => b.t + ': ' + b.error).join(' | '));
+  });
+  return { wiped: wiped, purged: purged };
+}
+
 async function run(opts) {
   if (String(process.env.DIZIEL_ALLOW_WIPE || '') !== '1') throw new Error('wipeops refused: explicit order only (DIZIEL_ALLOW_WIPE=1 with --confirm=...)');
   opts = opts || {};
@@ -221,19 +244,7 @@ async function run(opts) {
   D.db.exec('PRAGMA foreign_keys=OFF');
   try {
     for (const tg of TRIGGERS) { try { D.db.exec('DROP TRIGGER IF EXISTS ' + tg[1]); } catch (e) { } }
-    D.tx(() => {
-      for (const r of p.ops) {
-        try { const res = D.wipeTable(r.t, { reason: 'تصفير التشغيلي — قرار محمد 2026-12-15', by: 'system:wipeops' }); wiped.push({ t: r.t, before: r.n, deleted: res.deleted }); }
-        catch (e) { wiped.push({ t: r.t, before: r.n, error: e.message }); }
-      }
-      for (const g of PURGE_BY) {
-        try {
-          const rows = D.db.prepare('SELECT * FROM "' + g.table + '" WHERE ' + g.where).all();
-          const res = AL.purgeRows(g.table, rows, { why: 'تصفير التشغيلي — ' + g.label + ' (قرار محمد 2026-12-15)' });
-          purged.push({ table: g.table, label: g.label, before: rows.length, deleted: res.deleted });
-        } catch (e) { purged.push({ table: g.table, error: e.message }); }
-      }
-    });
+    wipeOpsTx(p.ops, { wiped: wiped, purged: purged });
   } finally {
     for (const tg of TRIGGERS) { try { D.db.exec(tg[2]); } catch (e) { } }
     D.db.exec('PRAGMA foreign_keys=ON');
@@ -261,7 +272,7 @@ async function run(opts) {
 }
 
 module.exports = { ID: ID, CONFIRM: CONFIRM, REFERENCE: REFERENCE, OPS: OPS, PENDING: PENDING, PURGE_BY: PURGE_BY, SEQ_RESET: SEQ_RESET,
-  plan: plan, dryRun: dryRun, run: run, backupNow: backupNow, exportAll: exportAll, smoke: smoke, resetSeq: resetSeq };
+  plan: plan, dryRun: dryRun, run: run, wipeOpsTx: wipeOpsTx, backupNow: backupNow, exportAll: exportAll, smoke: smoke, resetSeq: resetSeq };
 
 if (require.main === module) {
   const a = process.argv.slice(2);

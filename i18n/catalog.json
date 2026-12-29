@@ -4,17 +4,21 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2124,
-   "ui": 94031,
+   "ui": 94032,
    "enum": 1
   },
   "counts": {
-   "total": 19634,
+   "total": 19635,
    "error": 2087,
    "ui": 17263,
    "enum": 148
   }
  },
  "entries": {
+  "ui.94031": {
+   "ar": "كلمة المرور الجديدة ({n} حرف على الأقل)",
+   "en": "New password (at least {n} characters)"
+  },
   "err.0001": {
    "ar": "الطرف المرتبط بالحساب غير موجود",
    "en": "The party linked to this account was not found",
