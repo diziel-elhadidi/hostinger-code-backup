@@ -117,7 +117,27 @@ function createPayGate(deps) {
     } catch (e) { _nErr = String((e && e.message) || e); }
     // UJ-NOTIF-01 (2026-12-22): الفشل مايتبلعش — يتسجل في notify_failures ويرجع في الرد
     if (!_notified) { try { require('./notifyfail').record({ module: 'ownerconfirm', ref: 'mc-' + entity + '-' + entityId, recipients: _ids.length }, _nErr || 'not sent'); } catch (e) {} }
-    return { ok: true, status: 'بانتظار تأكيد ثاني', reason: reason || null, notified: _notified, notify_error: _notified ? null : _nErr };
+    // ========================================================================
+    // UJ-NOTIF-01 «إشعار التأكيد بيسكت» (٢٩ ديسمبر ٢٠٢٦): العميل كان بيفتكر طلبه وصل للمالك
+    // وهو ماوصلش. دلوقتي العميل بياخد إشعار بنفسه — **وبنص صادق**: لو الإشعار للمالك/الحسابات
+    // فشل، بنقول له إنه لسه ما وصلش لحد، مش «مستني التأكيد». الرسالة بتتقري من صاحب الطلب بس.
+    // ========================================================================
+    let _clientNotified = false, _clientIds = [];
+    if (party) {
+      try {
+        const NT2 = require('./notify');
+        _clientIds = db.prepare('SELECT id FROM users WHERE party=? AND active=1').all(String(party)).map((r) => r.id);
+        if (_clientIds.length) {
+          const money2 = (Number(amount) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + (cur || 'EGP');
+          const okBody = 'طلبك بمبلغ ' + money2 + (operation ? ' على النقلة ' + operation : '') + ' اتسجل ومستني تأكيد المالك/الحسابات. مش محتاج تعمل حاجة — هنبلغك أول ما يتأكد.';
+          const failBody = 'طلبك بمبلغ ' + money2 + (operation ? ' على النقلة ' + operation : '') + ' اتسجل، بس لسه **ما وصلش** لحد من فريق التأكيد. النظام بيعيد المحاولة وهنبلغك — لو مستعجل كلّم التشغيل.';
+          NT2.notify(_clientIds, { title: _notified ? 'طلبك مستني تأكيد' : 'طلبك اتسجل — التأكيد لسه ما وصلش', title_en: _notified ? 'Your request is awaiting approval' : 'Your request is recorded — approval not reached yet', body: _notified ? okBody : failBody, url: '/portal/#/pay', tag: 'mcc-' + entity + '-' + entityId, type: 'billing' });
+          _clientNotified = true;
+        }
+      } catch (e) { try { require('./notifyfail').record({ module: 'ownerconfirm-client', ref: 'mcc-' + entity + '-' + entityId }, e); } catch (e2) { } }
+    }
+    try { audit(requester, 'money_confirm_client_notified', entity, String(entityId), { client_notified: _clientNotified, staff_notified: _notified, accounts: _clientIds.length }); } catch (e) { }
+    return { ok: true, status: 'بانتظار تأكيد ثاني', reason: reason || null, notified: _notified, notify_error: _notified ? null : _nErr, client_notified: _clientNotified, client_accounts: _clientIds.length };
   }
 
   // التأكيد التاني نفسه.
