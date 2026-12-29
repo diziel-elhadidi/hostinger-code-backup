@@ -55,7 +55,12 @@
         <label for="agent_area">المنطقة / المركز اللي هتشتغل فيه</label>
         <input id="agent_area" name="agent_area" placeholder="مثال: العاشر من رمضان وبلبيس" required>
         <label for="agent_field">مجال الوكالة</label>
-        <input id="agent_field" name="agent_field" placeholder="مثال: نقل ثقيل ومواد بناء">
+        <select id="agent_field" name="agent_field" required>
+          <option value="">اختار…</option>
+          <option value="استقطاب سائقين وملاك فقط">استقطاب سائقين وملاك فقط</option>
+          <option value="استقطاب ومتابعة تشغيل">استقطاب ومتابعة تشغيل</option>
+          <option value="إدارة أسطول (سيارات الغير)">إدارة أسطول (سيارات الغير)</option>
+        </select>
       </div>
       <div id="sclsbox" class="hide">
         <label for="supplier_class">نوع المورد</label>
@@ -141,7 +146,8 @@
       var gov = $('agent_gov').value.trim(), area = $('agent_area').value.trim();
       if (!gov || !area) { $('msg').innerHTML = '<div class="err">اكتب المحافظة والمنطقة التي ستعمل فيها.</div>'; $('go').disabled = false; return; }
       body.address = gov + ' — ' + area;   // السيرفر بيقرا address للوكيل (onboard.js)
-      body.contact = $('agent_field').value.trim();
+      if (!$('agent_field').value) { $('msg').innerHTML = '<div class="err">اختار مجال الوكالة.</div>'; $('go').disabled = false; return; }
+      body.contact = $('agent_field').value;   // السيرفر بيقبل ٣ قيم ثابتة بس (AG.TRACKS)
     }
     if (kind === 'supplier') { var tc = parseInt($('trucks_count').value, 10); if (tc > 0) body.trucks_count = tc; }
     $('go').disabled = true; $('msg').innerHTML = '<div class="muted">جاري الإرسال…</div>';
