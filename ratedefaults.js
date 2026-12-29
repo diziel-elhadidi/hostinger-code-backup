@@ -41,7 +41,7 @@ const DEFAULT_INSURANCE_BASE = 'trip';
 //   الإداري ٣٪ فوق سعر العميل، والضريبة ١٤٪ على الإجمالي اللي فيه الإداري.
 //   الحساب كله في moneyrule.js — الملف ده فيه الأرقام الافتراضية بس.
 const DEFAULT_CLIENT_MARKUP_PCT = 0.20;        // سعر العميل فوق سعر العربية
-const DEFAULT_INSURANCE_RESERVE_PCT = 0.10;    // تأمينات محجوزة — ١٠٪ من سعر العربية (تصحيح محمد ٢٩ ديسمبر)
+const DEFAULT_INSURANCE_RESERVE_PCT = 0.13;    // تأمينات محجوزة — ١٣٪ من ناولون العربية (قرار محمد ٣٠ ديسمبر: بوليصة ١٠٬٠٠٠ على ناولون ١٠٬٠٠٠ = ١٬٣٠٠)
 const DEFAULT_VAT_RATE = 0.14;                  // ضريبة القيمة المضافة
 const DEFAULT_DIESEL_COMMISSION_PCT = 0.08;     // نسبة ديزل المتوقعة من سعر العربية (الباقي بعد التأمينات والوكيل)
 const DEFAULT_INSURANCE_MODE = 'percent';       // percent = نسبة من سعر العربية · fixed = مبلغ ثابت بالجنيه
