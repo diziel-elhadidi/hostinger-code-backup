@@ -2704,7 +2704,8 @@ async function apiInner(req, res, url) {
   if (u.role === PT.ROLE && !(_agentAcct && p[0] === 'agent') && !['password', 'portal', 'me', 'account', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal', 'terms', 'uploads', 'load-board', 'training', 'client-errors', 'docscore', 'webauthn', 'radar', 'party-docs', 'client-docs', 'contacts', 'invite-links'].includes(p[0])   /* UI-144: البصمة لكل دور (قاعدة محمد) — تسجيل البصمة للعميل بجلسة سارية بس */ && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw permErr(p, u.role);
   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
   if (u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer', 'legal', 'terms', 'uploads', 'docs', 'training'].includes(p[0])) throw permErr(p, u.role);
-  if (u.role === OB.ROLE && !['password', 'me', 'legal', '2fa', 'terms'].includes(p[0])) throw forbid('حسابك ما زال بانتظار مراجعة الشركة. سيُفعّل بمجرد المراجعة.');       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
+  // ONBOARDING-APPLICANT-DOCS (٢٩ ديسمبر): المتقدم لازم يرفع مستنداته — 'signup' بس زيادة، مش حزمة
+  if (u.role === OB.ROLE && !['password', 'me', 'legal', '2fa', 'terms', 'signup'].includes(p[0])) throw forbid('حسابك ما زال بانتظار مراجعة الشركة. سيُفعّل بمجرد المراجعة.');       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
   // وكيل ديزل: صفحته بس
   if (u.role === AG.ROLE && !['password', 'agent', 'legal', 'terms'].includes(p[0]) && !CAR_SELF(p)) throw permErr(p, u.role);
   if (await require('./personsapi').route({ req, res, p, method, u, send, readBody, bad, forbid, nf, url })) return;   // personsapi-hook
@@ -5078,6 +5079,13 @@ function serveStatic(req, res, url) {
     res.writeHead(missing ? 404 : 200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
     return res.end(bolBody);
   }
+  if (req.method === 'GET' && (pth === '/onboarding' || pth === '/onboarding/')) {   // ONBOARDING-APPLICANT-DOCS (٢٩ ديسمبر): صفحة المتقدم — مستنداته وحالتها
+    const fo = path.join(PUB, 'onboarding.html');
+    if (fs.existsSync(fo)) {
+      if (TR.tooMany('onbp|' + clientIp(req), 240)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } }), true;
+      return sendFile(fo, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' });
+    }
+  }
   if (req.method === 'GET' && (pth === '/join' || pth === '/join/')) {   // 2026-12-08: صفحة الدعوة العامة
     const fj = path.join(PUB, 'join.html');
     if (fs.existsSync(fj)) {
@@ -5201,7 +5209,7 @@ function serveStatic(req, res, url) {
   // 2026-12-11 (خط الإغلاق، قرار المالك عبر Main): صفحات الستاف انتقلت إلى private/ ولم تعد موجودة في public/.
   // تُقدَّم من Node بعد التحقق من الجلسة فقط. القايمة المفتوحة (PUBLIC_HTML) طبقة تانية للمسارات النضيفة.
   { const PRIV_PAGES = { '/owner-hub/index.html': 1, '/agent-acq/index.html': 1, '/manager/index.html': 1, '/defects/index.html': 1, '/cand-rules/index.html': 1, '/docscore.html': 1, '/changelog.html': 1, '/docs.html': 1, '/today-mock.html': 1, '/today-mock-en.html': 1, '/dash.html': 1, '/control.html': 1, '/hq.html': 1, '/room.html': 1, '/staff-reports.html': 1, '/pricing-calc.html': 1, '/mock-req.html': 1, '/assistant.html': 1, '/trackpub.html': 1, '/chat.html': 1, '/notiftypes.html': 1 };
-const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how-we-work.html', '/offline.html', '/partners.html', '/quote.html', '/join.html', '/track.html', '/twofa.html', '/bol_notfound.html', '/google9742a9a999cd1d0b.html', '/account-deletion.html', '/account-deletion-en.html', '/report.html', '/share.html', '/plan4.html', '/verify.html', '/faq.html', '/cargo.html', '/heavy-transport-egypt.html', '/international.html', '/trucks.html', '/prices.html', '/routes.html', '/pod-verify.html']);   // UI-325: صفحات الموقع التعريفية كانت بتطلب تسجيل دخول
+const PUB_HTML = new Set(['/recover.html', '/index.html', '/privacy.html', '/how-we-work.html', '/offline.html', '/partners.html', '/quote.html', '/join.html', '/onboarding.html', '/track.html', '/twofa.html', '/bol_notfound.html', '/google9742a9a999cd1d0b.html', '/account-deletion.html', '/account-deletion-en.html', '/report.html', '/share.html', '/plan4.html', '/verify.html', '/faq.html', '/cargo.html', '/heavy-transport-egypt.html', '/international.html', '/trucks.html', '/prices.html', '/routes.html', '/pod-verify.html']);   // UI-325: صفحات الموقع التعريفية كانت بتطلب تسجيل دخول
     const bn = String(f);
     if (PRIV_PAGES[bn]) {
       const pu = getUser(req);

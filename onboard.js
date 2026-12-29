@@ -41,7 +41,7 @@ const DEFAULT_DOCS = {
   staff: DQ.EMPLOYEE.map((t) => [t, 0]),
   agent: ['بطاقة الرقم القومي', 'السجل التجاري', 'البطاقة الضريبية', [DQ.AGENCY_CONTRACT, 0], [DQ.NDA, 0]],
 };
-for (const [tb, c, ty] of [['users', 'terms_need', 'INTEGER'], ['signup_docs', 'optional', 'INTEGER'], ['signups', 'client_class', 'TEXT'], ['signups', 'supplier_class', 'TEXT'], ['signups', 'email', 'TEXT'], ['signups', 'no_account', 'INTEGER'], ['signups', 'provider_specialty', 'TEXT']]) if (!D.db.prepare(`PRAGMA table_info(${tb})`).all().some(x => x.name === c)) D.db.exec(`ALTER TABLE ${tb} ADD COLUMN ${c} ${ty}`);
+for (const [tb, c, ty] of [['users', 'terms_need', 'INTEGER'], ['signup_docs', 'optional', 'INTEGER'], ['signup_docs', 'uploaded_by', 'TEXT'], ['signups', 'client_class', 'TEXT'], ['signups', 'supplier_class', 'TEXT'], ['signups', 'email', 'TEXT'], ['signups', 'no_account', 'INTEGER'], ['signups', 'provider_specialty', 'TEXT']]) if (!D.db.prepare(`PRAGMA table_info(${tb})`).all().some(x => x.name === c)) D.db.exec(`ALTER TABLE ${tb} ADD COLUMN ${c} ${ty}`);
 // بند ٦٤٩ (٢٠٢٦-١٢-١٨): قوائم مزود الخدمة من مصدر واحد (meta.js) بدل تكرارها هنا
 const PROVIDER_SPECIALTIES = M.FIXED.provider_specialties;
 // مزود خدمة: مستنداته أخف من مورد الأسطول العادي — سجل تجاري وبطاقة ضريبية بس (مفيش رخصة عربية/تأمين/صورة سواق لأنه مش ناقل)
@@ -71,7 +71,7 @@ for (const _c of ['status', 'deliver_by']) {
   if (!_has) { try { D.db.exec('ALTER TABLE signup_requests ADD COLUMN ' + _c + ' TEXT'); } catch (e) { console.error('onboard: إضافة عمود ' + _c + ' على signup_requests فشلت — ' + (e && e.message)); throw e; } }
 }   // UJ-CLIENT-05: آخر ميعاد تسليم بيتحفظ من طلب ما قبل التفعيل
 const MAX_TRIAL = 2;   // 2026-12-07 (قرار محمد): أقصى طلبين معلقين والحساب تحت المراجعة
-const docView = (d) => ({ optional: !!d.optional, id: d.id, title: d.optional ? d.title + ' (اختياري)' : d.title, status: d.status, note: d.note || '', name: d.name || '', size: d.size || null, uploaded_at: d.uploaded_at || null, has_file: !!d.stored });
+const docView = (d) => ({ uploaded_by: d.uploaded_by || '', optional: !!d.optional, id: d.id, title: d.optional ? d.title + ' (اختياري)' : d.title, status: d.status, note: d.note || '', name: d.name || '', size: d.size || null, uploaded_at: d.uploaded_at || null, has_file: !!d.stored });
 const signupView = (s) => ({ client_class: s.client_class || '', supplier_class: s.supplier_class || '', provider_specialty: s.provider_specialty || '', email: s.email || '', no_account: s.no_account ? 1 : 0, marketing_ok: !!s.marketing_ok, id: s.id, kind: s.kind, kind_name: KINDS[s.kind], name: s.name, phone: s.phone || '', contact: s.contact || '', address: s.address || '', note: s.note || '', trucks_count: s.trucks_count ?? null, status: s.status, reason: s.reason || '', created_at: s.created_at, decided_by: s.decided_by || '', decided_at: s.decided_at || '', ref: s.ref || '', agent: s.agent || '', agent_name: s.agent ? ((AG.byCode(s.agent) || {}).name || '') : '' });
 
 // حد أقصى للمحاولات لكل عنوان (يمنع إغراق النظام بطلبات وهمية)
@@ -486,7 +486,7 @@ async function route(ctx) {
         if (s.status !== ST.pending) throw bad('لا يمكن الرفع بعد قرار الإدارة'); if (d.status === DOC.ok) throw bad('هذا المستند اعتُمد بالفعل');
         if (limited('up|' + u.id, 40, 3600000)) throw bad('رفعت ملفات كتير. استنى شوية وجرّب تاني.');
         const b = await readBody(req, 12e6); const f = EX.storeUpload(b.name, b.data, bad, DOC_EXT); EX.removeStored(d.stored);
-        D.db.prepare('UPDATE signup_docs SET stored=?, name=?, mime=?, size=?, uploaded_at=?, status=?, note=NULL, decided_by=NULL, decided_at=NULL WHERE id=?').run(f.stored, f.name, f.mime, f.size, D.now(), DOC.up, d.id);
+        D.db.prepare('UPDATE signup_docs SET stored=?, name=?, mime=?, size=?, uploaded_at=?, uploaded_by=?, status=?, note=NULL, decided_by=NULL, decided_at=NULL WHERE id=?').run(f.stored, f.name, f.mime, f.size, D.now(), u.username, DOC.up, d.id);   // ONBOARDING-APPLICANT-DOCS: مين رفعه وامتى
         D.audit(u.username, 'signup_doc_upload', 'signups', String(s.id), { doc: d.title }); return send(res, 200, { ok: true }), true;
       }
     }
