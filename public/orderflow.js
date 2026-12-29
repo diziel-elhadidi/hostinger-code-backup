@@ -2,6 +2,13 @@
 // الهوك في app.js:  else if (k === 'orderflow' && window.DZ_ORDERFLOW) { await window.DZ_ORDERFLOW(main); return; }
 // + NAV.push(['orderflow', 'مسار الطلبات']);
 // الشاشة بتعتمد على طوابير السيرفر (/api/orderflow/queues) — كل دور بياخد طوابيره هو بس.
+// ORDER-FLOW-NAV: البند بيتضاف من هنا مش من app.js — لو الملف ده مش محمّل (الفلاج مقفول)
+// يبقى مفيش بند في القايمة أصلًا، ومفيش شاشة ميتة.
+(function () {
+  const add = () => { try { if (typeof NAV !== 'undefined' && !NAV.some((x) => x[0] === 'orderflow')) NAV.push(['orderflow', 'مسار الطلبات']); } catch (e) {} };
+  if (typeof NAV !== 'undefined') add(); else document.addEventListener('DOMContentLoaded', add);
+})();
+
 window.DZ_ORDERFLOW = async function (main) {
   main.textContent = '';
   const me = (S.meta && S.meta.user) || {};
