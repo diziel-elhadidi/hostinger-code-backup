@@ -26,7 +26,7 @@ const H = require('./_evharness').boot('named-credit-edit');
   H.D.bump();
 
   const r = await H.call('PUT', '/api/offers/' + offer, { cookie: ck, body: { price: 5010, price_reason: 'مراجعة سعر' } });
-  N.ok(r.status === 400 && /الحد الائتماني/.test(r.body), 'رفع سعر طلب موجود فوق الحد بيترفض «الحد الائتماني»', r.status + ' ' + r.body.slice(0, 170));
+  N.ok(r.status === 400 && /(?:الحد|الجدارة) الائتمانية/.test(r.body), 'رفع سعر طلب موجود فوق الحد بيترفض «الحد الائتماني»', r.status + ' ' + r.body.slice(0, 170));
   const row = H.db.prepare('SELECT price FROM offers WHERE code=?').get(offer);
   N.ok(row && Number(row.price) === 4900, 'السعر ما اتغيّرش في القاعدة (لسه ٤٩٠٠)', JSON.stringify(row));
 
@@ -34,7 +34,7 @@ const H = require('./_evharness').boot('named-credit-edit');
   N.ok(r2.status === 200, 'نفس الحفظ تحت الحد (٤٩٥٠) بيعدّي', r2.status + ' ' + r2.body.slice(0, 170));
 
   const r3 = await H.call('PUT', '/api/offers/' + offer0, { cookie: ck, body: { price: 5100, price_reason: 'مراجعة سعر' } });
-  N.ok(r3.status === 400 && /الحد الائتماني/.test(r3.body) && /صفر/.test(r3.body), 'عميل ائتمانه صفر: رفع السعر لـ٥١٠٠ بيترفض بحد ائتماني صفر', r3.status + ' ' + r3.body.slice(0, 170));
+  N.ok(r3.status === 400 && /(?:الحد|الجدارة) الائتمانية/.test(r3.body) && /صفر/.test(r3.body), 'عميل ائتمانه صفر: رفع السعر لـ٥١٠٠ بيترفض بحد ائتماني صفر', r3.status + ' ' + r3.body.slice(0, 170));
 
   N.done();
 })();

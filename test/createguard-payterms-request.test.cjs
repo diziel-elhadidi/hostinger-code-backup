@@ -40,7 +40,7 @@ const thr = (fn) => { try { fn(); return null; } catch (e) { return e; };
 
   // ٥) حد ٥٠٠٠ + ٩٠٠٠ آجل ⇒ ٤٠٩
   const e5 = thr(() => G.guard('GP-CRED', clerk, { pay_terms: 'آجل ٣٠ يوم' }, { value: 9000, where: 'test.payterms' }));
-  N.ok(!!e5 && Number(e5.status) === 409 && /الحد الائتماني/.test(String(e5.message || '')), 'نفس الطلب بشرط آجل ⇒ ٤٠٩ «الحد الائتماني»', e5 && (e5.status + ' ' + e5.message));
+  N.ok(!!e5 && Number(e5.status) === 409 && /(?:الحد|الجدارة) الائتمانية/.test(String(e5.message || '')), 'نفس الطلب بشرط آجل ⇒ ٤٠٩ «الحد الائتماني»', e5 && (e5.status + ' ' + e5.message));
 
   // ٦) التدقيق فيه شرط الدفع
   const a = H.db.prepare("SELECT detail FROM audit WHERE action='credit_block' AND code='GP-CRED' ORDER BY id DESC LIMIT 1").get();

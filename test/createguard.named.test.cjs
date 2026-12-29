@@ -26,12 +26,12 @@ const throwCode = (fn) => { try { fn(); return null; } catch (e) { return e; } }
 
   // ١) فوق الحد ⇒ منع
   const e1 = throwCode(() => G.guard('CG-CRED', clerk, {}, { value: 6000, where: 'test' }));
-  N.ok(!!e1 && e1.status === 409 && /الحد الائتماني/.test(e1.message), 'عميل حده ٥٠٠٠ وطلب ٦٠٠٠ ⇒ ٤٠٩ «الحد الائتماني»', e1 && (e1.status + ' ' + e1.message));
+  N.ok(!!e1 && e1.status === 409 && /(?:الحد|الجدارة) الائتمانية/.test(e1.message), 'عميل حده ٥٠٠٠ وطلب ٦٠٠٠ ⇒ ٤٠٩ «الحد الائتماني»', e1 && (e1.status + ' ' + e1.message));
 
   // ٢) ائتمان صفر ⇒ يعدّي
   const r2 = throwCode(() => G.guard('CG-ZERO', clerk, {}, { value: 9000, where: 'test' }));
   // قرار محمد ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م / ١١:٠٣م (msg 256973555): صفر ائتمان = منع (٤٠٩) مش تعدية.
-  N.ok(!!r2 && /الحد الائتماني|حده صفر|مفيش آجل/.test(String(r2.message || '')), 'عميل ائتمانه صفر وطلب ٩٠٠٠ ⇒ منع (٤٠٩)', r2 && r2.message);
+  N.ok(!!r2 && /(?:الحد|الجدارة) الائتمانية|حده صفر|مفيش آجل/.test(String(r2.message || '')), 'عميل ائتمانه صفر وطلب ٩٠٠٠ ⇒ منع (٤٠٩)', r2 && r2.message);
   N.ok(!!r2 && Number(r2.status) === 409, 'المنع بحالة ٤٠٩ مش خطأ عام', r2 && r2.status);
 
   // ٣) متأخر + إيقاف الخدمة block ⇒ منع
@@ -44,7 +44,7 @@ const throwCode = (fn) => { try { fn(); return null; } catch (e) { return e; } }
   const e4b = throwCode(() => require('../collect').guardOrThrow('CG-ZERO', clerk, {}, () => { throw new Error('قراءة واقعة'); }));
   N.ok(!!e4b && e4b.status === 409, 'فشل قراءة حالة التحصيل ⇒ ٤٠٩ (مش فتح)', e4b && (e4b.status + ' ' + e4b.message));
   // قرار محمد ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م (msg 256973555): صفر ائتمان = منع حتى لو القراءة شغالة — الرفض للعميل مش للقراءة.
-  N.ok(!!e4 && /الحد الائتماني|حده صفر|مفيش آجل/.test(String(e4.message || '')), 'نفس العميل لما القراءة شغالة ⇒ منع (٤٠٩)', e4 && e4.message);
+  N.ok(!!e4 && /(?:الحد|الجدارة) الائتمانية|حده صفر|مفيش آجل/.test(String(e4.message || '')), 'نفس العميل لما القراءة شغالة ⇒ منع (٤٠٩)', e4 && e4.message);
   H.D.setSetting('collect', { service_stop_mode: 'warn' });
 
   // ٥) طلب بلا سعر ⇒ بوابة الحد تتخطى + تدقيق
