@@ -13234,7 +13234,7 @@ const REQ_OPS_KEYS = ['custody_amount', 'settle_amount', 'pay_notes', 'unload_pa
 const REQ_OPS_EXP_KINDS = ['شامل', 'مصروف طريق', 'مصروف حمولة', 'مصروف تفريغ', 'تصاريح', 'غرامات أوزان'];   // 2026-12-07 (محمد — 74601508): «شامل» = الشركة بتتحملها
 function reqOpsMissing(w) {
   const miss = [];
-  if (!w.permit_no && !w.permit_exp) return miss;   // الحقول دي في فورم التشغيل — مش على العميل
+  // REQ-PERMIT-FIELDS: الحقلين بقوا على فورم العميل — التحقق بيتطبق لو موجودين (والتشغيل لسه بيقدر يكتبهم)
   if (w.permit_req && w.permit_req.value === 'مطلوب') {
     if (!w.permit_type || !String(w.permit_type.value || '').trim()) miss.push('نوع التصريح');
     if (!w.permit_no || !String(w.permit_no.value || '').trim()) miss.push('رقم التصريح');
@@ -13887,7 +13887,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'grid' },
       fld('permit_req', 'تصريح الشاحنة مطلوب؟', sel(['مطلوب', 'مش مطلوب'], '— اختار —')), authFld,
       fld('permit_type', 'نوع التصريح', h('input', { placeholder: 'مثال: تصريح نقل دولي / تصريح حمولة زائدة' })),
-      // UI-127: رقم وصلاحية التصريح اتنقلوا لفورم التشغيل (reqOpsPayload / quoteHere)
+      // REQ-PERMIT-FIELDS (٢٩ ديسمبر ٢٠٢٦): رقم التصريح وصلاحيته رجعوا لفورم طلب العميل — التصريح بيتصدر
+      // للعميل نفسه (تصريح دخول)، وكان موجود في فورم التشغيل بس فطلب العميل كان بينزل ناقص.
+      fld('permit_no', 'رقم التصريح', h('input', { placeholder: 'رقم التصريح (لو التصريح مطلوب)' }), false, 'إجباري لما تختار «تصريح مطلوب».'),
+      fld('permit_exp', 'صلاحية التصريح', h('input', { type: 'date' }), false, 'إجباري لما تختار «تصريح مطلوب».'),
       projSel ? fld('project', 'المشروع / المصنع (اختياري)', projSel) : null,
       fld('notes', 'ملاحظات (تفاصيل التحميل، رقم التواصل…)', h('textarea', { rows: 2 }), true)),
     h('div', { class: 'dz-sec-h' }, '17. البوليصة'),
