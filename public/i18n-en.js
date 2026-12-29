@@ -11487,6 +11487,8 @@ window.I18N_EN={
   "حسابك يدخل بجوجل وليس له كلمة مرور":"Your account signs in with Google and has no password",
   "حسابك لا يملك صلاحية إضافة شاحنات أو سائقين. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account has no permission to add trucks or drivers. Contact your organisation's authorised person.",
   "حسابك لا يملك صلاحية الموافقة على السيارات. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account has no permission to approve trucks. Contact your organisation's authorised person.",
+  "كلمة المرور * ({n} حروف على الأقل)":"Password * (at least {n} characters)",
+  "كلمة المرور *":"Password *",
   "حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.":"Your account has no permission to request transport. Contact your organisation's authorised person.",
   "مستحق النقلة يُحسب تلقائيًا من بيانات العملية (النولون والإضافات والخصومات). سجّل هنا الدفعات فقط.":"The trip's due amount is calculated from the trip data (freight, add-ons and deductions). Record payments only here.",
   "الطلب هيتبعت لكل الموردين الذين عندهم شاحنات معتمدة. كل مورد يوافق بسعره، والعميل يشوف العروض في تطبيقه بسعر المورد + عمولة ديزل ويختار. تمام؟":"The request goes to every supplier with approved trucks. Each supplier answers with his price, and the client sees the offers in his app at supplier price + Diziel commission and chooses. OK?",

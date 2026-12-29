@@ -12425,7 +12425,14 @@ function portalOrder(code) {
   const live = all.filter(x => !x.cancelled);
   const need = Math.max(Number(req.trucks_needed) || 0, live.length);
   const missing = Math.max(need - live.length, 0);
-  const hasTruck = (x) => !!(x.plate || x.truck);
+  // ORDER-TRUCK-OBJECT (٢٩ ديسمبر ٢٠٢٦): السيرفر بيبعت الشاحنة كائن {code, plate, type, ...} — كان بيتطبع [object Object].
+  const truckLabelOf = (x) => {
+    const t = (x && x.truck) || null;
+    if (t && typeof t === 'object') return String(t.plate || t.head_plate || t.code || '').trim();
+    if (typeof t === 'string') return t.trim();
+    return String((x && x.plate) || '').trim();
+  };
+  const hasTruck = (x) => !!truckLabelOf(x);
   const assigned = live.filter(hasTruck).length;
   const stOf = (x) => x.cancelled ? 'ملغاة' : !hasTruck(x) ? 'من غير عربية' : x.client_ok === 'موافق' ? 'موافق عليها' : x.client_ok === 'مرفوض' ? 'مرفوضة' : x.can_decide ? 'مستنية موافقتك' : (x.client_ok || 'ماشية');
   const bgOf = (x) => x.cancelled ? '#D9D9D9' : !hasTruck(x) ? '#E7E6E6' : x.client_ok === 'موافق' ? '#C6EFCE' : x.client_ok === 'مرفوض' ? '#F8CBAD' : x.can_decide ? '#FFE699' : '#BDD7EE';
@@ -12443,8 +12450,8 @@ function portalOrder(code) {
       miss.length ? h('div', { class: 'muted' }, 'الناقص: ' + miss.join('، ')) : h('div', { class: 'muted' }, 'كل المستندات المطلوبة موجودة.'));
   };
   const card = (x) => h('div', { class: 'panel', style: 'margin-bottom:10px' },
-    h('div', { class: 'ship-h' }, h('b', {}, hasTruck(x) ? (x.plate || x.truck) : 'شاحنة بدون تعيين'), h('span', { class: 'badge', style: 'background:' + bgOf(x) }, stOf(x)), x.live && x.live.state === 'live' ? h('span', { class: 'badge live' }, 'على الخريطة الآن') : null),
-    h('div', { class: 'muted' }, [x.code, x.driver_name, x.truck_type, x.trailer ? trf('مقطورة {t}', { t: x.trailer }) : ''].filter(Boolean).join(' • ')),
+    h('div', { class: 'ship-h' }, h('b', {}, hasTruck(x) ? truckLabelOf(x) : 'شاحنة بدون تعيين'), h('span', { class: 'badge', style: 'background:' + bgOf(x) }, stOf(x)), x.live && x.live.state === 'live' ? h('span', { class: 'badge live' }, 'على الخريطة الآن') : null),
+    h('div', { class: 'muted' }, [x.code, x.driver_name, (x.truck && x.truck.type) || x.truck_type, x.trailer ? trf('مقطورة {t}', { t: (x.trailer && x.trailer.plate) || x.trailer }) : ''].filter(Boolean).join(' • ')),
     weatherStrip(x.code),
     dsLine(x),
     hasTruck(x) ? (accPending(x) ? null : stepper(x, P_STAGES)) : h('div', { class: 'muted' }, 'لم يرشّح التشغيل شاحنة على هذه العملية بعد. بمجرد ترشيح سائق وشاحنة ستراهما هنا وتعتمدهما قبل التحرك.'),
@@ -14899,7 +14906,20 @@ async function googleButton(el, clientId, kindFn, errEl) {
   el.append(gWrap);
   window.google.accounts.id.renderButton(gReal, { theme: 'outline', size: 'large', text: kindFn ? 'signup_with' : 'signin_with', locale: 'ar', width: gw });
 }
-async function publicInfo() { if (!S.pub) { try { S.pub = await (await fetch('/api/public')).json(); } catch { S.pub = {}; } } return S.pub; }
+async function publicInfo() { if (!S.pub) { try { S.pub = await (await fetch('/api/public')).json(); } catch { S.pub = {}; } if (S.pub && S.pub.pw_min) window.DZ_PW_MIN = +S.pub.pw_min; if (S.pub && S.pub.pw_min_staff) window.DZ_PW_MIN_STAFF = +S.pub.pw_min_staff; } return S.pub; }
+// PW-LABEL (٢٩ ديسمبر ٢٠٢٦): الحد الأدنى لكلمة السر من السيرفر (نفس مصدر السياسة) — مش رقم مكتوب في الشاشة.
+//   الموظف ليه حد أعلى من أي حد تاني. مفيش رقم من السيرفر ⇒ منكتبش رقم غلط، بنقول «كلمة المرور» بس.
+function pwMinFor(kind, pub) {
+  const p = pub || {}; const staff = (kind === 'staff');
+  const n = staff ? (+p.pw_min_staff || (window.DZ_PW_MIN_STAFF && +window.DZ_PW_MIN_STAFF)) : (+p.pw_min || (window.DZ_PW_MIN && +window.DZ_PW_MIN));
+  return n && n > 0 ? n : null;
+}
+function pwLabelFor(kind, pub) {
+  const n = pwMinFor(kind, pub);
+  if (!n) return tr('كلمة المرور *');
+  const tpl = 'كلمة المرور * ({n} حروف على الأقل)';   // القالب في القاموس، والرقم بيتحول لأرقام عربية زي باقي الشاشة
+  return tr(tpl).replace('{n}', dzDigits(n));
+}
 
 // ---------- إنشاء حساب جديد ----------
 function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
@@ -14909,7 +14929,7 @@ function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
   const inp = (k, attrs) => { const i = h('input', Object.assign({ value: v[k] || '', oninput: (e) => { v[k] = e.target.value; } }, attrs || {})); return i; };
   const fld = (l, w, hint) => h('div', { class: 'field' }, h('label', {}, l), w, hint ? h('small', { class: 'muted' }, hint) : null);
   const go = async () => { err.textContent = tr('');
-    const _pwMin = (window.DZ_PW_MIN && +window.DZ_PW_MIN) || 8;   // PW-POLICY من /api/public
+    const _pwMin = pwMinFor(kind, S.pub) || 8;   // PW-POLICY من /api/public (نفس مصدر اللابل)
     if ((v.password || '').length < _pwMin) { err.textContent = tr(('كلمة المرور ' + _pwMin + ' حرف على الأقل')); return; } if (v.password !== v.password2) { err.textContent = tr('كلمتين المرور مش زي بعض'); return; }
     try { const sr = await api('signup', { method: 'POST', body: { kind, name: v.name, phone: v.phone, password: v.password, email: v.email, contact: kind === 'agent' ? (v.contact || AG_TRACKS[0]) : v.contact, address: v.address, trucks_count: v.trucks_count, note: v.note, agent: kind === 'driver' || kind === 'supplier' ? v.agent : undefined, ref_code: v.ref_code || undefined, ref_soft: v.ref_code ? true : undefined, website: v.website, marketing: v.marketing === true, client_class: kind === 'client' ? v.client_class : undefined, utm: window.DZ_UTM || undefined } }); AGENT_REF.set(''); S.tmpPw = null; if (sr && sr.need_email_otp) { const em = sr.email ? ' ' + sr.email : ''; const code = await askCode('بعتنا كود من 6 أرقام على إيميلك' + em + '. اكتبه هنا لنوصلك إلى طلبك.', 'تأكيد', async () => { await api('signup/resend', { method: 'POST', body: { phone: v.phone, email: v.email } }); }); if (code == null) return; await api('login', { method: 'POST', body: { username: v.phone, password: v.password, otp: String(code).replace(/\D/g, ''), remember: 1 } }); } await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
   const draw = () => {
@@ -14917,7 +14937,7 @@ function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
     mount(entryWrap(h('div', { class: 'login wide' }, SITE ? null : prefsBar('compact login-prefs'), h('img', { class: 'app-ic', src: SITE ? '/icons/site-192.png?v=20261206f' : `/icons/${kind}-192.png?v=20261206f`, alt: '' }), h('h1', {}, 'إنشاء حساب جديد'), h('p', {}, 'سجّل بياناتك، وبعدها ارفع مستنداتك. الإدارة هتراجعها وتفعّل حسابك.'),
       APP ? null : fld('نوع الحساب', h('select', { onchange: (e) => { kind = e.target.value; draw(); } }, Object.entries(KIND_NAMES).map(([k, l]) => h('option', { value: k, selected: k === kind }, l)))),
       fld(APPS[kind].name + ' *', inp('name', { autocomplete: 'name' })), fld('رقم الموبايل *', inp('phone', { type: 'tel', inputmode: 'tel', dir: 'ltr', placeholder: 'أدخل رقم الموبايل', autocomplete: 'tel' }), 'هذا اسم المستخدم الذي ستدخل به'),
-      fld('كلمة المرور * (٨ حروف على الأقل)', inp('password', { type: 'password', autocomplete: 'new-password' })), fld('أعد كتابة كلمة المرور *', inp('password2', { type: 'password', autocomplete: 'new-password' }), fld('الإيميل * (كود التأكيد بيتبعت عليه)', inp('email', { type: 'email', dir: 'ltr', autocomplete: 'email', placeholder: 'name@gmail.com' }))),
+      fld(pwLabelFor(kind, S.pub), inp('password', { type: 'password', autocomplete: 'new-password' })), fld('أعد كتابة كلمة المرور *', inp('password2', { type: 'password', autocomplete: 'new-password' }), fld('الإيميل * (كود التأكيد بيتبعت عليه)', inp('email', { type: 'email', dir: 'ltr', autocomplete: 'email', placeholder: 'name@gmail.com' }))),
       kind === 'client' ? fld('نوع العميل', h('select', { onchange: (e) => { v.client_class = e.target.value; } }, h('option', { value: 'شركة', selected: v.client_class !== 'فرد' }, 'شركة'), h('option', { value: 'فرد', selected: v.client_class === 'فرد' }, 'فرد (شخص)')), 'الفرد تكفيه بطاقة الرقم القومي، والسجل التجاري والبطاقة الضريبية اختياريان') : null,
       biz ? fld('الشخص المسؤول', inp('contact')) : null, fld(kind === 'agent' ? 'المحافظة والمنطقة التي ستعمل فيها *' : 'العنوان / المنطقة', inp('address')), kind === 'supplier' ? fld('عدد الشاحنات عندك', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })) : null,
       kind === 'agent' ? [fld('مجال الوكالة', h('select', { onchange: (e) => { v.contact = e.target.value; } }, AG_TRACKS.map(x => h('option', { value: x, selected: x === v.contact }, x)))), fld('عدد السائقين والملّاك الذين يمكنك تسجيلهم', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })), fld('خبرتك في النقل (اختياري)', inp('note'))] : null,
@@ -14931,7 +14951,7 @@ function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
     const googleBox = $('#google-signup');
     if (SITE && googleBox) publicInfo().then(j => { if (document.body.contains(googleBox) && j.google_client_id) { googleBox.append(h('div', { class: 'or', style: 'margin:0 0 8px' }, 'أو إنشاء حساب باستخدام جوجل')); googleButton(googleBox, j.google_client_id, () => kind, err); } });
   };
-  draw();
+  publicInfo().then(draw);   // PW-LABEL: الحد الأدنى من السيرفر قبل أول رسم
 }
 
 // ---------- حساب تحت المراجعة: المتقدّم يرفع مستنداته وينتظر اعتماد الإدارة ----------
