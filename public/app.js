@@ -12124,7 +12124,16 @@ function portalHomeClient() {
   // PENDING-REVIEW-BANNER (٢٩ ديسمبر ٢٠٢٦، قرار محمد): شريط واضح إن الحساب لسه تحت المراجعة.
   const reviewBar = hm.pending_review ? h('div', { class: 'panel', id: 'dz-pending-review', style: 'margin:0 0 12px;border:1px solid #f0c36d;background:#fff8e6;color:#7a5b00;font-weight:700;padding:10px 12px;border-radius:10px' },
     tr(hm.pending_review_msg || 'حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.')) : null;
-  portalShell('home', ...(reviewBar ? [reviewBar] : []),
+  // PAY-TERMS-ACCEPT-AT-ORDER (٢٩ ديسمبر ٢٠٢٦): البانر كان متركّب في الهوم العام بس، وهوم العميل الحالي
+  // (portalHomeClient) مكانش بيرسمه — القرار من السيرفر: بيظهر بس لو مفيش قبول مسجل على الإصدار الحالي.
+  const termsBox = h('div', { class: 'dz-terms' });
+  Promise.resolve(api('pay-terms')).then((t) => {
+    if (!t || t.accepted) return;
+    termsBox.replaceChildren(h('div', { class: 'asst-chk warn' },
+      h('span', {}, tr('لازم توافق على شروط الدفع قبل ما تبعت طلب.')),
+      h('button', { type: 'button', class: 'btn sm', onclick: () => payTermsSheet(t) }, tr('اقرأ ووافق'))));
+  }).catch(() => {});
+  portalShell('home', termsBox, ...(reviewBar ? [reviewBar] : []),
     h('h1', { class: 'dz-h1' }, 'الطلبات والمدفوعات'),
     h('div', { class: 'muted dz-hello' }, `أهلاً ⁨${S.meta.user.name}⁩، ابعت طلبك وتابع حالته من هنا.`),
     h('div', { class: 'dz-hero2' },   // 2026-12-07 (محمد): أول حاجة في الرئيسية — اطلب الآن / احجز موعداً
@@ -14290,6 +14299,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       const cv = String((w.cargo && w.cargo.value) || '').trim();
       if (cv && cargoSel.has('__other')) { try { await api('portal/cargo-types', { method: 'POST', body: { name: cv } }); } catch (e) {} }
     }
+    // PAY-TERMS-ACCEPT-AT-ORDER: مفيش إرسال قبل قبول مسجل على الإصدار الحالي.
+    // السيرفر بيفرضها في وضع enforce؛ هنا بنمنع النداء أصلًا ونفتح شروط الدفع بنفس نص الرفض.
+    { let _pt = null; try { _pt = await api('pay-terms'); } catch (e) {}
+      if (_pt && _pt.accepted === false) { err.textContent = tr('لازم توافق على شروط الدفع قبل إرسال الطلب — افتح «شروط الدفع» ووافق على الإصدار الحالي.'); payTermsSheet(_pt); return; } }
     try { await api('portal/requests', { method: 'POST', body: b }); PORTAL.reqDraft = null; closeModal(); toast('تم إرسال الطلب، وهنرد عليك بعد المراجعة'); PORTAL.home = null; portalRoute(); }
     catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
   };
