@@ -148,7 +148,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
           clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {}
         }
       });
-    }).then(function () { toast('تم تفعيل البصمة على هذا الجهاز ✓'); btn.disabled = false; btn.textContent = '🔐 البصمة مفعّلة'; })
+    }).then(function () { try { localStorage.setItem('dz_pk_on', '1'); } catch (e) { } toast('تم تفعيل البصمة على هذا الجهاز ✓'); btn.disabled = false; btn.textContent = '🔐 البصمة مفعّلة'; })
       .catch(function (e) { report('register', e, ''); toast(friendly(e)); btn.disabled = false; });
   }
 
@@ -159,7 +159,11 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     b.style.cssText = 'margin-top:10px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2b6cb0;background:transparent;color:#7cc4ff;font:15px system-ui;cursor:pointer';
     return b;
   }
+  // PASSKEY-OPTIN (٢٩ ديسمبر ٢٠٢٦، قرار محمد): «دخول بالبصمة» ما يظهرش في شاشة الدخول غير لو صاحب الجهاز
+  //   فعّلها من بياناتي/الأمان. مفيش عرض تلقائي، والإلغاء بيشيلها فورًا.
+  function pkOn() { try { return localStorage.getItem('dz_pk_on') === '1'; } catch (e) { return false; } }
   function placeLogin() {
+    if (!pkOn()) return false;
     var box = document.querySelector('.login');
     if (!box || document.getElementById('pk-login')) return false;
     var b = mkBtn('🔐 دخول بالبصمة');
@@ -175,10 +179,17 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   }
   function placeMenu() {
     if (document.getElementById('pk-reg')) return true;
+    // PASSKEY-IN-ACCOUNT (٢٩ ديسمبر ٢٠٢٦، قرار محمد): المفتاح في «بياناتي/الأمان» بس — يظهر بعد الدخول.
+    if (!/^#\/account/.test(String(location.hash || ''))) return false;
     var anchor = findLogout();
-    var b = mkBtn('🔐 تفعيل البصمة');
+    var b = mkBtn(pkOn() ? '🔐 البصمة مفعّلة — إلغاء' : '🔐 تفعيل البصمة');
     b.id = 'pk-reg';
-    b.onclick = function () { doRegisterClick(b); };
+    b.onclick = function () {
+      if (!pkOn()) { doRegisterClick(b); return; }
+      try { localStorage.removeItem('dz_pk_on'); } catch (e) { }
+      var bl = document.getElementById('pk-login'); if (bl) bl.remove();
+      b.textContent = '🔐 تفعيل البصمة'; toast('اتلغت البصمة على هذا الجهاز');
+    };
     if (anchor && anchor.parentNode) {
       b.style.cssText += ';margin:6px 0;font-size:14px;';
       anchor.parentNode.insertBefore(b, anchor);
