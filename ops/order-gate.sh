@@ -1,32 +1,48 @@
 #!/usr/bin/env bash
-# 2026-12-22 (أمر main · قاعدة 7:06): البوابة مش بتقبل نشر على برود من غير رقم أمر معتمد.
-# الاستخدام: DEPLOY_ORDER=037 bash ops/order-gate.sh   → 0 مسموح · 1 مرفوض
-# ORDER_FILE=... override للتجربة. LOG=... يسجّل سطر الرفض/القبول في سجل النشر.
-# ٢٢ ديسمبر ٢٠٢٦ (أمر محمد 221133068 — عبر main): الافتراضي هو ملف الأوامر الحقيقي اللي قناة الشيت بتكتب فيه،
-# مش النسخة اللي جوه الشجرة (اللي كانت واقفة عند أمر-٠٣٧). البوابة بتقرا الملف الصح أو ترفض.
+# بوابة نشر برود — 2026-12-30 (أمر main): رقم الأمر لوحده مش كفاية.
+#   المطلوب: DEPLOY_ORDER · DEPLOY_SHA · SCOPE_HASH · BACKUP_VERIFIED=1 · BACKUP_VERIFIED_AT · WORK_STARTED_AT
+#   الرفض الموحّد: DEPLOY_REFUSED_NO_MATCHING_APPROVAL (مع سبب مفصّل في سطر السجل)
+#   السجل: ~/private-backups-diziel/deploy-log.jsonl (سطر لكل محاولة، قبول أو رفض)
 set -u
-ORDER="${DEPLOY_ORDER:-}"
+ORDER="${DEPLOY_ORDER:-}"; SHA="${DEPLOY_SHA:-}"; SCOPE="${SCOPE_HASH:-}"
+BVER="${BACKUP_VERIFIED:-0}"; BAT="${BACKUP_VERIFIED_AT:-}"; WST="${WORK_STARTED_AT:-}"
 FILE="${ORDER_FILE:-/home/u203575446/private-backups-diziel/approved-orders.txt}"
-LOG="${LOG:-}"
+SCOPES="${SCOPE_FILE:-/home/u203575446/private-backups-diziel/deploy-scopes.txt}"
+DLOG="${DEPLOY_LOG:-/home/u203575446/private-backups-diziel/deploy-log.jsonl}"
 STAMP="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-logline() { [ -n "$LOG" ] && printf '%s\n' "$1" >> "$LOG"; return 0; }
+DID="dep-$(date -u +%Y%m%dT%H%M%SZ)-$$"
 
-if [ -z "$ORDER" ]; then
-  echo "DEPLOY_REFUSED_NO_ORDER: لازم DEPLOY_ORDER=<رقم أمر معتمد>"
-  logline "DEPLOY_RECORD | $STAMP | REFUSED_NO_ORDER | what=نشر من غير رقم أمر"
-  exit 1
-fi
-case "$ORDER" in
-  ''|*[!0-9]*) echo "DEPLOY_REFUSED_BAD_ORDER: رقم الأمر لازم يكون أرقام فقط (وصل: $ORDER)"
-    logline "DEPLOY_RECORD | $STAMP | REFUSED_BAD_ORDER | order=$ORDER"; exit 1;;
+record() {  # record <verdict> <reason>
+  printf '{"deploy_id":"%s","order_id":"%s","sha":"%s","scope_hash":"%s","deployed_at":"%s","backup_verified":%s,"backup_verified_at":"%s","work_started_at":"%s","verdict":"%s","reason":"%s"}\n' \
+    "$DID" "$ORDER" "$SHA" "$SCOPE" "$STAMP" "$([ "$BVER" = "1" ] && echo true || echo false)" "$BAT" "$WST" "$1" "$2" >> "$DLOG" 2>/dev/null
+  return 0
+}
+refuse() { echo "DEPLOY_REFUSED_NO_MATCHING_APPROVAL: $1"; record REFUSED "$1"; exit 1; }
+
+[ -n "$ORDER" ] || refuse "مفيش DEPLOY_ORDER"
+case "$ORDER" in ''|*[!0-9]*) refuse "رقم الأمر مش أرقام: $ORDER";; esac
+[ -n "$SHA" ] || refuse "مفيش DEPLOY_SHA (البوابة مش بتقبل نشر من غير الـsha اللي هيتنشر)"
+[ -r "$FILE" ] || refuse "ملف الأوامر مش مقروء: $FILE"
+LINE="$(grep -E "^0*${ORDER}\|" "$FILE" | tail -1)"
+[ -n "$LINE" ] || refuse "أمر-$ORDER مش في قائمة الأوامر المعتمدة"
+ORDER_SHA="$(printf '%s' "$LINE" | cut -d'|' -f2)"
+case "$ORDER_SHA" in ''|*[!0-9a-fA-F]*) refuse "سطر الأمر مالوش sha صالح: $ORDER_SHA";; esac
+case "$SHA" in
+  "$ORDER_SHA"|"$ORDER_SHA"*) : ;;
+  *) refuse "الـsha المنشور ($SHA) ≠ الـsha في الأمر ($ORDER_SHA)";;
 esac
-if [ ! -r "$FILE" ]; then
-  echo "DEPLOY_REFUSED_ORDER_FILE: ملف الأوامر المعتمدة مش مقروء: $FILE"
-  logline "DEPLOY_RECORD | $STAMP | REFUSED_ORDER_FILE | order=$ORDER"; exit 1
+[ "$BVER" = "1" ] || refuse "الباك أب مش متحقق"
+[ -n "$BAT" ] || refuse "مفيش وقت تحقق للباك أب"
+[ -n "$WST" ] || refuse "مفيش وقت بداية الشغل الخطر"
+if [[ "$BAT" > "$WST" ]]; then refuse "الباك أب اتتحقق بعد بداية الشغل الخطر ($BAT > $WST)"; fi
+[ -n "$SCOPE" ] || refuse "مفيش SCOPE_HASH (نطاق الدفعة مش محدد)"
+if [ -r "$SCOPES" ]; then
+  WANT="$(grep -E "^0*${ORDER}\|" "$SCOPES" | tail -1 | cut -d'|' -f2)"
+  [ -n "$WANT" ] || refuse "أمر-$ORDER مالوش نطاق مسجل في $SCOPES"
+  [ "$WANT" = "$SCOPE" ] || refuse "نطاق الدفعة مختلف (مسجل $WANT ≠ المطلوب $SCOPE)"
+else
+  refuse "ملف نطاقات الدفعات مش موجود: $SCOPES"
 fi
-if ! grep -qE "^0*${ORDER}\|" "$FILE"; then
-  echo "DEPLOY_REFUSED_ORDER_NOT_APPROVED: أمر-$ORDER مش في قائمة الأوامر المعتمدة"
-  logline "DEPLOY_RECORD | $STAMP | REFUSED_ORDER_NOT_APPROVED | order=$ORDER"; exit 1
-fi
-echo "ORDER_GATE_OK order=$ORDER"
+echo "ORDER_GATE_OK order=$ORDER sha=$SHA scope=$SCOPE deploy_id=$DID"
+record OK "كل الفحوص عدّت"
 exit 0
