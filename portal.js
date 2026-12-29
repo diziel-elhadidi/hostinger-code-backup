@@ -3619,9 +3619,10 @@ if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, requ
       res.end(body); return true;
     }
       if (p[1] === 'invoices' && method === 'GET' && !p[2]) {   // 2026-12-30 (أمر main): فواتير دور-واعية
-        if (!x.perms || !x.perms.accounts) throw forbid('الفواتير محتاجة صلاحية الحسابات على حسابك. كلّم مسؤول الحساب لو محتاجها.');
-        const _iv = invoicesFor(kind, x.p.code, c);
-        if (_iv.unsupported_role) throw forbid('الفواتير مش متاحة لنوع حسابك «' + String(kind || '') + '» لسه.');
+        const _x = context(u); if (!_x) throw noParty();
+        if (!_x.perms || !_x.perms.accounts) throw forbid('الفواتير محتاجة صلاحية الحسابات على حسابك. كلّم مسؤول الحساب لو محتاجها.');
+        const _iv = invoicesFor(_x.kind, _x.p.code, _x.c);
+        if (_iv.unsupported_role) throw forbid('الفواتير مش متاحة لنوع حسابك «' + String(_x.kind || '') + '» لسه.');
         return send(res, 200, _iv), true;
       }
     if (p[1] === 'home') { const _q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return null; } })(); const h = home(u, _q); if (!h) throw noParty();
