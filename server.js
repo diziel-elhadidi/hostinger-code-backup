@@ -1816,6 +1816,8 @@ async function apiInner(req, res, url) {
   // مكتوب في priceapprove.js وعمره ما اتوصل بالديسپاتش — فالمسار مش موجود على السيرفر أصلًا، والواجهة
   // كانت بتنادي حاجة مالهاش راوت. الوصل هنا بيفتح GET (الحالة) وPOST (الاعتماد) بنفس الحارس canApprove.
   if (await require('./priceapprove').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // قبول/رفض طلبات الأوبريشن (PH-OPSQUEUE)
+  if (await require('./offers-accept').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip })) return;   // قبول/رفض طلبات الأوبريشن (PH-OPSQUEUE)
+  if (await require('./orderflow').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // ORDER-FLOW-2026-12-29: طوابير المسار (توزيع مبيعات · وثائق · تسعير · قبول شاحنات) — طابور لكل دور
   if (await require('./fxcenter').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // مركز العملات: ٣ كتل + سعر إقفال (مواصفة معتمدة 2026-12-10)   // عدّاد وقايمة الدفعات المعلّقة
   // كاش النسخة: مفيش — أي تحقق نشر لازم يقرأ النسخة الحقيقية من العملية الشغالة (تقرير لوحة القناة ٢٢ ديسمبر)
   if (p[0] === 'version' && method === 'GET') return send(res, 200, { v: (require('./health').liveSha() || BUILD_SHA) || assetV(), assets: assetV() }, { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', Pragma: 'no-cache', Expires: '0' });   // 2026-12-21 (أمر main): v بقى sha الجيت الحقيقي
@@ -4887,6 +4889,9 @@ const SETTINGS_NOT_SAVED = [];
       if (_og && _og.ok === false && _og.enforce) throw bad('بيانات مالك العربية ناقصة: ' + (_og.violations || []).map((v) => v.ar).join(' · '));
     }
     if (e === 'offers') { const _ct = require('./creditterms').guardPatch(u, patch); if (_ct) throw new HttpErr(_ct.status || 403, _ct.message); }   // بند ٤١٣: الآجل والقسط بصلاحية credit_terms للستاف بس
+    // ORDER-FLOW-2026-12-29 (قرار محمد ٢٩ ديسمبر): مفيش تسعير لطلب وثائق عميله ما عدّتش —
+    // البوابة على نقطة الكتابة نفسها (السعر)، مش على الشاشة. تجاوز الأدمن بسبب مكتوب بيتسجل.
+    if (e === 'offers') require('./orderflow').assertPricing(p[1], patch, u, b);
     if (e === 'tasks') { const _g = TRV.guard(ex, patch, u); if (_g) throw new HttpErr(_g.status, _g.message); }
     if (e === 'tasks') { const _pg = require('./taskproof').block(ex, patch); if (_pg) throw new HttpErr(_pg.status, _pg.message); }   // بوابة الإثبات: بانتظار الاعتماد من غير دليل = مرفوض   // 409: المراجع ليس صاحب المهمة
     if (e === 'ledger' && String(ex.review || '') === 'معتمد' && Object.keys(patch).length) throw bad('القيد معتمد ولا يمكن تعديله. التصحيح بقيد عكسي أو إلغاء بسبب.');   // p57: منع تعديل القيد المعتمد
