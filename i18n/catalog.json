@@ -57594,6 +57594,16 @@
    "en": "Your account has no permission to approve trucks. Contact your organisation's authorised person.",
    "src": "ui"
   },
+  "ui.pwmin_tpl": {
+   "ar": "كلمة المرور * ({n} حروف على الأقل)",
+   "en": "Password * (at least {n} characters)",
+   "src": "ui"
+  },
+  "ui.pwmin_plain": {
+   "ar": "كلمة المرور *",
+   "en": "Password *",
+   "src": "ui"
+  },
   "ui.9360": {
    "ar": "حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.",
    "en": "Your account has no permission to request transport. Contact your organisation's authorised person.",
