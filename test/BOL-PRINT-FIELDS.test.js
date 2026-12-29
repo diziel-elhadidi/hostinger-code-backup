@@ -54,4 +54,21 @@ N.ok(!empty.includes('نقاط الرحلة'), '١٧) من غير وقفات: م
 // ── قراءة آمنة: stops مش JSON صحيح مايكسرش الطباعة ─────────────────────
 const broken = issue('OP-PF-4', { desc: 'رمل', stops: 'نص مش JSON' });
 N.ok(broken.length > 5000 && !broken.includes('نقاط الرحلة'), '١٨) stops تالف مايكسرش الطباعة');
+// ── أمر محمد (٢٩ ديسمبر ٢٠٢٦): كمان التصاريح وهاتف السائق وبيانات الوسيط الضريبية ──
+// التصاريح وهاتف السائق والوسيط كانوا في الداتا ومش بيوصلوا للمستند.
+const full = B.issue({ opCode: 'OP-PF-5', snapshot: {
+  route: { from_place: 'القاهرة', to_place: 'أسيوط' },
+  cargo: { desc: 'حديد', tons: 20, permits: { company: 'PRM-778', contractor: 'PRM-C-99' } },
+  truck: { plate: 'ABC-1', driver: { name: 'سيد', license_no: 'LIC-9', phone: '0100111222' } },
+  parties: { receiver: { name: 'مخزن', phone: '0100' }, broker: { name: 'ديزل', tax_no: 'TAX-555', commercial_reg: 'CR-777' } },
+  money: { client_total: 1000 },
+}, isTest: true }, 'm');
+const h5 = B.printHtml(B.get(full.id), 'client', { gate: false }) || '';
+N.ok(h5.includes('تصريح الشركة') && h5.includes('PRM-778'), '١٩) تصريح الشركة بيتطبع');
+N.ok(h5.includes('تصريح المقاول') && h5.includes('PRM-C-99'), '٢٠) تصريح المقاول بيتطبع');
+N.ok(h5.includes('0100111222'), '٢١) هاتف السائق بيتطبع (كان «—» بالثابت)');
+N.ok(h5.includes('TAX-555'), '٢٢) الرقم الضريبي للوسيط بيتطبع');
+N.ok(h5.includes('CR-777'), '٢٣) السجل التجاري للوسيط بيتطبع');
+N.ok(!empty.includes('تصريح الشركة') && !empty.includes('تصريح المقاول'), '٢٤) من غير تصاريح: مفيش سطور تصاريح');
+
 N.done();
