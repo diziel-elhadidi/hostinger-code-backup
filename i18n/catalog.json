@@ -1165,8 +1165,8 @@
    "src": "error"
   },
   "err.0231": {
-   "ar": "الحد الائتماني محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
-   "en": "The credit limit needs the «accounts and prices» permission. Contact the authorized person at your company.",
+   "ar": "الجدارة الائتمانية محتاج صلاحية «الحسابات والأسعار». كلّم الشخص المفوَّض في مؤسستك.",
+   "en": "The creditworthiness needs the «accounts and prices» permission. Contact the authorized person at your company.",
    "src": "error"
   },
   "err.0232": {
@@ -1605,8 +1605,8 @@
    "src": "error"
   },
   "err.0319": {
-   "ar": "الحد الائتماني:",
-   "en": "Credit limit: ",
+   "ar": "الجدارة الائتمانية:",
+   "en": "Creditworthiness: ",
    "src": "error"
   },
   "err.0320": {
@@ -11105,7 +11105,7 @@
   },
   "ui.1781": {
    "ar": "تجاوز حد الائتمان: {}",
-   "en": "Over credit limit: {}",
+   "en": "Over creditworthiness: {}",
    "src": "ui"
   },
   "ui.1782": {
@@ -12505,17 +12505,17 @@
   },
   "ui.2061": {
    "ar": "حد الائتمان",
-   "en": "Credit limit",
+   "en": "Creditworthiness",
    "src": "ui"
   },
   "ui.2062": {
    "ar": "حد الائتمان (جنيه)",
-   "en": "Credit limit (EGP)",
+   "en": "Creditworthiness (EGP)",
    "src": "ui"
   },
   "ui.2063": {
    "ar": "حد الائتمان ومدة السداد يحددهم المحاسب أو الإدارة.",
-   "en": "The credit limit and payment term are set by the accountant or management.",
+   "en": "The creditworthiness and payment term are set by the accountant or management.",
    "src": "ui"
   },
   "ui.2064": {
@@ -14905,7 +14905,7 @@
   },
   "ui.2541": {
    "ar": "عملاء تجاوزوا الائتمان",
-   "en": "Clients over credit limit",
+   "en": "Clients over creditworthiness",
    "src": "ui"
   },
   "ui.2542": {
@@ -18800,7 +18800,7 @@
   },
   "ui.3322": {
    "ar": "وتجاوز حد الائتمان",
-   "en": "and over the credit limit",
+   "en": "and over the creditworthiness",
    "src": "ui"
   },
   "ui.3323": {
@@ -19025,7 +19025,7 @@
   },
   "ui.3367": {
    "ar": "• حد الائتمان:",
-   "en": "• Credit limit:",
+   "en": "• Creditworthiness:",
    "src": "ui"
   },
   "ui.3368": {
@@ -22655,7 +22655,7 @@
   },
   "ui.4094": {
    "ar": "عليه مبالغ متأخرة عن الاستحقاق وتجاوز حد الائتمان",
-   "en": "Has overdue amounts and exceeded the credit limit",
+   "en": "Has overdue amounts and exceeded the creditworthiness",
    "src": "ui"
   },
   "ui.4095": {
@@ -28420,7 +28420,7 @@
   },
   "ui.5249": {
    "ar": "العملاء الذين عليهم مبالغ متأخرة أو تجاوزوا حد الائتمان",
-   "en": "Clients with overdue balances or over their credit limit",
+   "en": "Clients with overdue balances or over their creditworthiness",
    "src": "ui"
   },
   "ui.5250": {
@@ -33266,12 +33266,12 @@
   },
   "err.0542": {
    "ar": "حالة الدفع غير محددة على الشحنة — أرسل pay_terms (مثال: عند التسليم) أو اتركها على حساب بحد ائتمان متاح.",
-   "en": "The payment status is not set on the shipment — send pay_terms (for example: on delivery) or leave it on an account with an available credit limit.",
+   "en": "The payment status is not set on the shipment — send pay_terms (for example: on delivery) or leave it on an account with an available creditworthiness.",
    "src": "error"
   },
   "err.0543": {
    "ar": "حد ائتمان العميل صفر — لا يوجد ائتمان متاح. ارفع الحد أو أرسل pay_terms للدفع عند التسليم/الكاش.",
-   "en": "The client credit limit is zero — no credit available. Raise the limit or send pay_terms for payment on delivery/cash.",
+   "en": "The client creditworthiness is zero — no credit available. Raise the limit or send pay_terms for payment on delivery/cash.",
    "src": "error"
   },
   "err.0544": {
@@ -35322,7 +35322,7 @@
   },
   "err.0811": {
    "ar": "اعتماد حد الائتمان لمدير النظام أو المدير المالي فقط",
-   "en": "Credit limit approval is for the system admin or the finance manager only",
+   "en": "Creditworthiness approval is for the system admin or the finance manager only",
    "src": "error"
   },
   "err.0812": {
@@ -35711,8 +35711,8 @@
    "src": "error"
   },
   "err.0889": {
-   "ar": "اكتب سبب الموافقة الاستثنائية على الحد الائتماني (3 أحرف على الأقل).",
-   "en": "Enter the reason for the exceptional credit-limit approval (at least 3 characters).",
+   "ar": "اكتب سبب الموافقة الاستثنائية على الجدارة الائتمانية (3 أحرف على الأقل).",
+   "en": "Enter the reason for the exceptional creditworthiness approval (at least 3 characters).",
    "src": "error"
   },
   "err.0890": {
@@ -37801,8 +37801,8 @@
    "src": "error"
   },
   "err.1319": {
-   "ar": "الموافقة الاستثنائية على الحد الائتماني للمدير فقط.",
-   "en": "Exceptional credit-limit approval is for the manager only.",
+   "ar": "الموافقة الاستثنائية على الجدارة الائتمانية للمدير فقط.",
+   "en": "Exceptional creditworthiness approval is for the manager only.",
    "src": "error"
   },
   "err.1320": {
@@ -38237,7 +38237,7 @@
   },
   "err.1406": {
    "ar": "تحديد سقف الائتمان للمحاسب والإدارة بس",
-   "en": "Setting the credit limit is for the accountant and management only",
+   "en": "Setting the creditworthiness is for the accountant and management only",
    "src": "error"
   },
   "err.1407": {
@@ -38437,7 +38437,7 @@
   },
   "err.1446": {
    "ar": "تعذر حساب حد الائتمان للعميل",
-   "en": "The client's credit limit could not be calculated",
+   "en": "The client's creditworthiness could not be calculated",
    "src": "error"
   },
   "err.1447": {
@@ -57995,7 +57995,7 @@
   },
   "ui.9468": {
    "ar": "العملاء اللي عليهم فلوس متأخرة أو عدّوا حد الائتمان",
-   "en": "Clients with overdue balances or over their credit limit",
+   "en": "Clients with overdue balances or over their creditworthiness",
    "src": "ui"
   },
   "ui.9469": {
@@ -60794,13 +60794,13 @@
    "src": "ui"
   },
   "ui.10059": {
-   "ar": "موافقة استثنائية على الحد الائتماني (للمدير)",
-   "en": "Exceptional approval over the credit limit (manager)",
+   "ar": "موافقة استثنائية على الجدارة الائتمانية (للمدير)",
+   "en": "Exceptional approval over the creditworthiness (manager)",
    "src": "ui"
   },
   "ui.10060": {
    "ar": "تُستخدم عندما يتجاوز العميل حده الائتماني. يُسجَّل السبب في سجل التدقيق باسمك وتاريخك.",
-   "en": "Used when the client goes over their credit limit. The reason is recorded in the audit log with your name and date.",
+   "en": "Used when the client goes over their creditworthiness. The reason is recorded in the audit log with your name and date.",
    "src": "ui"
   },
   "ui.10061": {
@@ -76635,7 +76635,7 @@
   },
   "ui.60096": {
    "ar": "تُستخدم عندما يتجاوز العميل حده الائتماني. يُسجّل السبب في سجل التدقيق باسمك وتاريخك.",
-   "en": "Used when the customer exceeds their credit limit. The reason is recorded in the audit log with your name and date.",
+   "en": "Used when the customer exceeds their creditworthiness. The reason is recorded in the audit log with your name and date.",
    "src": "ui"
   },
   "ui.60097": {
@@ -84565,8 +84565,8 @@
    "src": "ui"
   },
   "ui.91294": {
-   "ar": "الحد الائتماني",
-   "en": "Credit limit",
+   "ar": "الجدارة الائتمانية",
+   "en": "Creditworthiness",
    "src": "ui"
   },
   "ui.91295": {
@@ -87787,12 +87787,12 @@
    "src": "ui"
   },
   "ui.91931": {
-   "ar": "إقرار الحد الائتماني",
-   "en": "Credit limit acknowledgement"
+   "ar": "إقرار الجدارة الائتمانية",
+   "en": "Creditworthiness acknowledgement"
   },
   "ui.91932": {
-   "ar": "الحد الائتماني الحالي: ",
-   "en": "Current credit limit: "
+   "ar": "الجدارة الائتمانية الحالي: ",
+   "en": "Current creditworthiness: "
   },
   "ui.91933": {
    "ar": " جنيه",
@@ -87811,8 +87811,8 @@
    "en": "Acknowledgement version: "
   },
   "ui.91937": {
-   "ar": "أقر بأنني اطلعت على الحد الائتماني الممنوح لحسابي ومدة السداد، وأتحمل سداد قيمة أي طلب آجل خلال المدة المتفق عليها من تاريخ التسليم. وأعلم أن تجاوز الحد يوقف الطلبات الآجلة حتى السداد.",
-   "en": "I confirm that I have reviewed the credit limit granted to my account and the payment term, and that I am liable to pay the value of any credit order within the agreed term from the delivery date. I understand that exceeding the limit suspends credit orders until payment."
+   "ar": "أقر بأنني اطلعت على الجدارة الائتمانية الممنوح لحسابي ومدة السداد، وأتحمل سداد قيمة أي طلب آجل خلال المدة المتفق عليها من تاريخ التسليم. وأعلم أن تجاوز الحد يوقف الطلبات الآجلة حتى السداد.",
+   "en": "I confirm that I have reviewed the creditworthiness granted to my account and the payment term, and that I am liable to pay the value of any credit order within the agreed term from the delivery date. I understand that exceeding the limit suspends credit orders until payment."
   },
   "ui.91938": {
    "ar": "أوقّع الإقرار",
@@ -87832,7 +87832,7 @@
   },
   "ui.91942": {
    "ar": "مفيش حد ائتماني محدد على حسابك — كلّم الشركة تحدد الحد الأول، وبعدها تقدر توقّع الإقرار.",
-   "en": "No credit limit is set on your account — ask the company to set the limit first, then you can sign the acknowledgement."
+   "en": "No creditworthiness is set on your account — ask the company to set the limit first, then you can sign the acknowledgement."
   },
   "ui.91943": {
    "ar": "أرقام الشهر ناقصة — الحساب مش كامل",
@@ -87995,7 +87995,7 @@
   },
   "enum.ATTACH_KINDS.CREDIT_LIMIT_ACK": {
    "ar": "إقرار حد ائتماني",
-   "en": "Credit limit acknowledgement",
+   "en": "Creditworthiness acknowledgement",
    "src": "enum",
    "category": "attach_kinds",
    "code": "CREDIT_LIMIT_ACK"
@@ -90165,7 +90165,7 @@
   },
   "ui.92366": {
    "ar": "الضمان بيغطي الالتزام فوق حد الائتمان لحد قيمته. ضمان منتهي الصلاحية = صفر.",
-   "en": "The guarantee covers exposure above the credit limit up to its value. An expired guarantee equals zero.",
+   "en": "The guarantee covers exposure above the creditworthiness up to its value. An expired guarantee equals zero.",
    "src": "ui"
   },
   "ui.92367": {
@@ -90440,7 +90440,7 @@
   },
   "ui.92421": {
    "ar": "مفيش حد ائتماني محدد على حسابك — كلّم الشركة الأول.",
-   "en": "No credit limit is set on your account — contact the company first.",
+   "en": "No creditworthiness is set on your account — contact the company first.",
    "src": "ui"
   },
   "ui.92422": {
@@ -93049,7 +93049,7 @@
   },
   "ui.92966": {
    "ar": "قراءة العرض فشلت فمش قادرين نحسب حد الائتمان:",
-   "en": "Reading the offer failed so we cannot calculate the credit limit:",
+   "en": "Reading the offer failed so we cannot calculate the creditworthiness:",
    "src": "ui"
   },
   "ui.92967": {
@@ -93493,8 +93493,8 @@
    "src": "ui"
   },
   "ui.93055": {
-   "ar": "الحد الائتماني: العميل",
-   "en": "The credit limit: the client",
+   "ar": "الجدارة الائتمانية: العميل",
+   "en": "The creditworthiness: the client",
    "src": "ui"
   },
   "ui.93056": {
