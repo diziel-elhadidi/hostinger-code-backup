@@ -1391,7 +1391,7 @@ function legalGate(pending) {
     h('p', {}, 'قبل ما تكمل، لازم توافق على النصوص القانونية اللي تخص حسابك. الموافقة واحدة على كل النصوص الإجبارية، وبتتسجل بالنسخة والتاريخ.'),
     h('div', { class: 'tbl' }, h('table', {}, h('tbody', {}, list.map(d => h('tr', { style: 'cursor:default' },
       h('td', {}, h('b', {}, d.title || d.kind)), h('td', { dir: 'ltr' }, 'v' + (d.version || '')),
-      h('td', {}, h('a', { class: 'btn ghost sm', href: '/api/legal/' + encodeURIComponent(d.kind), target: '_blank', rel: 'noopener' }, 'اقرأ النص'))))))),
+      h('td', {}, h('a', { class: 'btn ghost sm', href: '/api/legal/' + encodeURIComponent(d.kind) + (d.audience ? '?audience=' + encodeURIComponent(d.audience) : ''), target: '_blank', rel: 'noopener' }, 'اقرأ النص'))))))),
     h('label', { style: 'display:flex;gap:8px;align-items:center;margin-top:10px' }, okBox, 'قرأت هذه النصوص وأوافق عليها'),
     err, h('div', { class: 'bar', style: 'margin-top:10px' }, btn));
   const box = modal('الموافقة على النصوص القانونية', body, [], 620);
