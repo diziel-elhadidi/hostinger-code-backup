@@ -13355,6 +13355,10 @@ function reqOpsPayload(b, w, expRows) {
   return b;
 }
 const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387378 + 67385248): الطلب بقى 4 مراحل: المواقع ← مواصفات الشاحنة ← البضاعة ← الحساب والشروط
+  // TDZ-FIX٤ (٢٩ ديسمبر ٢٠٢٦): step لازم يتعرّف أول حاجة في requestForm — paintBasis/syncIns
+  //   بيتنادوا أثناء الإعداد قبل السطر اللي كان فيه التعريف، وأي قراءة لـstep قبله بترمي
+  //   Cannot access step before initialization والمودال بيقفل من غير رسالة (اتأكد بالكونسول على برود).
+  let step = 1;
   const hm = PORTAL.home || {};
   let projects = PORTAL.projects;
   if (!projects) { try { const d = await api('portal/projects'); projects = d.projects || []; PORTAL.projects = projects; } catch (e) { projects = []; } }
@@ -14054,9 +14058,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const stepOps = h('div', {});
   const stepPay = h('div', {});
   const stepReview = h('div', {});
-  // TDZ-FIX٣ (٢٩ ديسمبر ٢٠٢٦): `let step = 1` كان تحت بلوكات إعداد بتضرب change على w.truck_type فورًا،
-  //   وأي هاندلر بيقرا step في النافذة دي بيرمي «Cannot access 'step' before initialization».
-  let step = 1;
   {   // تحويل الجمل التوضيحية الطويلة لعلامة (؟) مع نفس النص في tooltip
     const compact = (root) => { root.querySelectorAll('small.dz-hint').forEach((s) => {   // 2026-12-07 (محمد): كل سطر توضيحي يبقى علامة (؟) صغيرة
       const tx = String(s.textContent || '').trim();
