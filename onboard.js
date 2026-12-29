@@ -23,9 +23,15 @@ const DQ = require('./docreq');
 const TERMS_VERSION = '2026-12-19';
 const TERMS_URL = '/terms';
 try { D.db.exec('CREATE TABLE IF NOT EXISTS terms_accept (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, signup_id INTEGER, version TEXT, accepted_at TEXT, source TEXT, ip TEXT)'); } catch (e) {}
+// TERMS-ACCEPT-RECORD (٢٩ ديسمبر ٢٠٢٦): الموافقة كانت بتتسجل من غير الدور (kind) — فمش معروف
+// أي شروط (عميل/مورد/سواق) اللي اتقبلت. العمود بيتضاف بالـmigration، والصفوف القديمة تفضل زي ما هي.
+try { if (!D.db.prepare('PRAGMA table_info(terms_accept)').all().some((c) => c.name === 'kind')) D.db.exec('ALTER TABLE terms_accept ADD COLUMN kind TEXT'); } catch (e) {}
 function recordTerms(uid, sid, kind, b, req, ip, source) {
   try {
-    D.db.prepare('INSERT INTO terms_accept(user_id,signup_id,version,accepted_at,source,ip) VALUES(?,?,?,?,?,?)')
+    const _has = D.db.prepare('PRAGMA table_info(terms_accept)').all().some((c) => c.name === 'kind');
+    if (_has) D.db.prepare('INSERT INTO terms_accept(user_id,signup_id,version,accepted_at,source,ip,kind) VALUES(?,?,?,?,?,?,?)')
+      .run(Number(uid) || null, Number(sid) || null, TERMS_VERSION, D.now(), String(source || 'web'), String(ip || ''), String(kind || '').slice(0, 40) || null);
+    else D.db.prepare('INSERT INTO terms_accept(user_id,signup_id,version,accepted_at,source,ip) VALUES(?,?,?,?,?,?)')
       .run(Number(uid) || null, Number(sid) || null, TERMS_VERSION, D.now(), String(source || 'web'), String(ip || ''));
   } catch (e) { try { console.error('[terms] فشل تسجيل الموافقة: ' + (e && e.message)); } catch (e2) {} }
 }
@@ -57,6 +63,14 @@ const PORTAL_PERMS = JSON.stringify({ request: true, offers: true, accounts: tru
 function phoneNorm(v) { let d = String(v || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d]/g, ''); if (d.startsWith('0020')) d = '0' + d.slice(4); else if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2); else if (d.length === 10 && d.startsWith('1')) d = '0' + d; return /^01[0125]\d{8}$/.test(d) ? d : ''; }
 const clip = (v, n) => String(v ?? '').trim().slice(0, n);
 const kindOfUser = (u) => { try { return JSON.parse(u.perms || '{}').kind || ''; } catch { return ''; } };
+// TERMS-ACCEPT-RECORD: الدور اللي بيتسجل مع الموافقة. perms.kind أدق، لكن مستخدمين كتير
+// (خصوصًا حساب العميل بعد التحويل) ماعندهمش perms — فبنرجع لدور الحساب نفسه بدل ما نسجل فراغ.
+const termsKind = (u) => {
+  const k = kindOfUser(u); if (k) return k;
+  const r = String((u && u.role) || '').trim();
+  const map = { client: 'client', supplier: 'supplier', driver: 'driver', applicant: 'applicant', owner: 'owner', agent: 'agent' };
+  return map[r] || r || null;
+};
 const signupOf = (userId) => D.db.prepare('SELECT * FROM signups WHERE user_id=? ORDER BY id DESC LIMIT 1').get(userId);
 const docsOf = (sid) => D.db.prepare('SELECT * FROM signup_docs WHERE signup_id=? ORDER BY id').all(sid);
 // طلبات نقل تجريبية يرسلها العميل قبل تفعيل حسابه: تتحول لطلبات فعلية (بانتظار الموافقة) عند التفعيل، ولا يُنفَّذ منها شيء قبله
@@ -425,10 +439,32 @@ async function route(ctx) {
   if (p[0] === 'terms' && p[1] === 'accept' && method === 'POST') {
     const _b = (await readBody(req, 2000)) || {};
     if (_b.accept !== true) throw bad('اكتب موافقتك على شروط الخدمة.');
-    recordTerms(u.id, (signupOf(u.id) || {}).id, kindOfUser(u), _b, req, String(ctx.ip || ''), String(_b.source || 'first-login'));
+    recordTerms(u.id, (signupOf(u.id) || {}).id, termsKind(u), _b, req, String(ctx.ip || ''), String(_b.source || 'first-login'));
     D.db.prepare('UPDATE users SET terms_need=0 WHERE id=?').run(u.id);
     try { D.audit(u.username, 'terms_accept', 'users', u.username, { version: TERMS_VERSION, source: _b.source || 'first-login' }); } catch (e) { }
     return send(res, 200, { ok: true, version: TERMS_VERSION, terms_url: TERMS_URL }), true;
+  }
+
+  // TERMS-ACCEPT-RECORD (٢٩ ديسمبر ٢٩٢٦): الموافقة كانت بتتكتب في الجدول ومفيش حاجة بتقراها —
+  // فمكانش فيه دليل. المسارين دول بيخلّوا السجل مقروء: للإدارة (الكل) وللطرف نفسه (بتاعه بس).
+  if (p[0] === 'terms' && p[1] === 'mine' && method === 'GET') {
+    const _rows = D.db.prepare('SELECT version, accepted_at, source, ip, ' + (D.db.prepare('PRAGMA table_info(terms_accept)').all().some((c) => c.name === 'kind') ? 'kind' : 'NULL AS kind') + ' FROM terms_accept WHERE user_id=? ORDER BY id DESC LIMIT 50').all(u.id);
+    let _need = Number(u.terms_need) === 1;
+    try { const _r = D.db.prepare('SELECT terms_need FROM users WHERE id=?').get(u.id); if (_r) _need = Number(_r.terms_need) === 1; } catch (e) {}
+    return send(res, 200, { accepts: _rows, current_version: TERMS_VERSION, need: _need }), true;
+  }
+  if (p[0] === 'terms' && p[1] === 'accepts' && method === 'GET') {
+    if (!['admin', 'executive'].includes(u.role)) throw forbid('سجل الموافقة على الشروط للإدارة بس');
+    const _q = (url && url.searchParams) || new URLSearchParams();
+    const _user = String(_q.get('user') || '').trim();
+    const _kind = String(_q.get('kind') || '').trim();
+    const _hasKind = D.db.prepare('PRAGMA table_info(terms_accept)').all().some((c) => c.name === 'kind');
+    let _sql = 'SELECT t.id, t.user_id, t.signup_id, t.version, t.accepted_at, t.source, t.ip, ' + (_hasKind ? 't.kind' : 'NULL AS kind') + ', u.username FROM terms_accept t LEFT JOIN users u ON u.id=t.user_id WHERE 1=1';
+    const _args = [];
+    if (_user) { _sql += ' AND (u.username=? OR t.user_id=?)'; _args.push(_user, Number(_user) || -1); }
+    if (_kind && _hasKind) { _sql += ' AND t.kind=?'; _args.push(_kind); }
+    _sql += ' ORDER BY t.id DESC LIMIT 500';
+    return send(res, 200, { accepts: D.db.prepare(_sql).all(..._args), current_version: TERMS_VERSION }), true;
   }
 
   // ---- المتقدّم نفسه ----
@@ -531,4 +567,4 @@ async function route(ctx) {
 function listRow(s) { const docs = docsOf(s.id); return Object.assign(signupView(s), { docs_total: docs.length, docs_uploaded: docs.filter(d => d.stored).length, docs_approved: docs.filter(d => d.status === DOC.ok).length, docs_waiting: docs.filter(d => d.status === DOC.up).length }); }
 const pendingList = () => D.db.prepare('SELECT * FROM signups WHERE status=? ORDER BY id').all(ST.pending).map(listRow);
 
-module.exports = { TERMS_VERSION, TERMS_URL, DEFAULT_DOCS, route, publicRoute, loginBlockReason, phoneNorm, kindOfUser, signupOf, pendingList, convert, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };
+module.exports = { TERMS_VERSION, TERMS_URL, DEFAULT_DOCS, route, publicRoute, loginBlockReason, phoneNorm, kindOfUser, termsKind, recordTerms, signupOf, pendingList, convert, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };

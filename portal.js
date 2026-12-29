@@ -1616,6 +1616,21 @@ function _assignOp(xa, u, o, ba) {
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  // TERMS-ACCEPT-RECORD (٢٩ ديسمبر ٢٠٢٦، صف ٣٦٠): /api/portal/terms/accept كان بيرد ٤٠٤ —
+  // يعني العميل بيوافق على الشروط في التطبيق ومفيش حاجة بتتسجل. بيتحط هنا في أول المسار
+  // قبل المسارات الفرعية (العطلة/الميزان/الاتفاق) عشان p[1]==='terms' مايتوهش جواها.
+  if (p[0] === 'portal' && p[1] === 'terms' && p[2] === 'accept' && method === 'POST') {
+    if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الأطراف فقط');
+    const _tb = (await readBody(req)) || {};
+    if (_tb.accept !== true) throw bad('اكتب موافقتك على شروط الخدمة.');
+    const _tx = context(u);
+    const _OB = require('./onboard');
+    let _ip = ''; try { _ip = String(clientIp(req) || ''); } catch (e) { _ip = ''; }
+    _OB.recordTerms(u.id, null, (_tx && _tx.p && _tx.p.type) || (_tx && _tx.kind) || u.role, _tb, req, _ip, String(_tb.source || 'portal'));
+    try { D.db.prepare('UPDATE users SET terms_need=0 WHERE id=?').run(u.id); } catch (e) {}
+    try { D.audit(u.username, 'terms_accept', 'users', u.username, { version: _OB.TERMS_VERSION, source: _tb.source || 'portal', via: 'portal' }); } catch (e) {}
+    return send(res, 200, { ok: true, version: _OB.TERMS_VERSION, accepted_at: D.now() }), true;
+  }
   if (p[0] === 'portal' && await require('./dwell').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: العطلة — تأكيد العميل وقراءة الحالة
   if (p[0] === 'portal' && await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
   if (p[0] === 'portal' && await require('./tripagree').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // ٢٠٢٨-١٢-٢٨: بطاقة اتفاق النقلة — العميل يشوف سطور الفاتورة ويأكد بالبصمة
@@ -3482,7 +3497,7 @@ async function route(ctx) {
       }
       throw nf();
     }
-    if (method !== 'GET' && !(p[1] === 'driver' && (p[2] === 'docs' || !p[2]))) throw nf();   // p54h41: وضع السائق بيقبل POST
+    if (method !== 'GET' && !(p[1] === 'driver' && (p[2] === 'docs' || !p[2])) && !(p[1] === 'terms' && p[2] === 'accept')) throw nf();   // p54h41: وضع السائق بيقبل POST · TERMS-ACCEPT-RECORD: وقبول الشروط كمان
     if (p[1] === 'me' && !p[2] && method === 'GET') {   // 2026-12-06 (تليجرام 67758968): بيانات الحساب والأمان لصفحة الحساب في تطبيق العميل
       const mx = context(u); if (!mx) throw noParty();
       const ur = D.db.prepare('SELECT name,username,phone,email,last_login,totp_enabled FROM users WHERE id=?').get(u.id) || {};
@@ -3502,6 +3517,17 @@ async function route(ctx) {
           by_role: _roles.map((r) => ({ party: r.party, party_role: r.party_role, name: r.name, active: r.active, values: PRm.permsFor(r.party_role, _raw) })),
         },
         social: socialOf(mx.p),
+        // TERMS-ACCEPT-RECORD: حالة الموافقة على شروط الخدمة — النسخة الحالية، هل محتاجة موافقة، وآخر موافقة مسجلة
+        terms: (function () {
+          try {
+            const _OB = require('./onboard');
+            const _rows = D.db.prepare('SELECT version, accepted_at, source FROM terms_accept WHERE user_id=? ORDER BY id DESC LIMIT 1').all(u.id);
+            const _last = _rows[0] || null;
+            let _need = false;
+            try { const _ur = D.db.prepare('SELECT terms_need FROM users WHERE id=?').get(u.id); _need = !!( _ur && Number(_ur.terms_need) === 1); } catch (e) {}
+            return { version: _OB.TERMS_VERSION, needed: _need, accepted_at: _last ? _last.accepted_at : null, accepted_version: _last ? _last.version : null, source: _last ? _last.source : null };
+          } catch (e) { return null; }
+        })(),
         security: { last_login: ur.last_login || null, twofa: !!ur.totp_enabled, sessions: sess }
       }), true;
     }
