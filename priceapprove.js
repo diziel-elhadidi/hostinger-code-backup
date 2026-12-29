@@ -4,7 +4,7 @@
 const D = require('./db');
 const K = require('./compute');
 
-const ROLES = ['acc_mgr'];
+const ROLES = ['acc_mgr', 'admin'];   // CLIENT-PRICE-APPROVAL-NO-UI (٢٩ ديسمبر ٢٠٢٦، قرار محمد): مدير النظام مع مدير الحسابات
 // قرار محمد 154299132 (2026-12-16): مدير الحسابات لو موجود، وإلا المالك هو الافتراضي.
 // «المالك» مش تعريف جديد: هو نفس تعريف النظام في server.js:272 وbackupx.isOwner — أدمن معلَّم في owner_accounts (أو DIZIEL_SUPERADMIN)، وفشل مقفول.
 const activeAccMgrs = () => { try { return D.db.prepare("SELECT count(*) n FROM users WHERE lower(trim(role))='acc_mgr' AND active=1").get().n || 0; } catch (e) { return 0; } };

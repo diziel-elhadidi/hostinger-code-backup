@@ -19529,5 +19529,10 @@ window.I18N_EN={
   "رادار العربيات":"Trucks radar",
   "العربيات اللي مش في نقلة حوالين موقعك — المسافة والوصول المتوقع وآخر تحديث لكل عربية.":"Trucks not on a trip around your location — distance, estimated arrival and last update for each one.",
   "بنحدد موقعك…":"Locating you…",
-  "مقدرناش نقرا الرادار":"Couldn't load the radar"
+  "مقدرناش نقرا الرادار":"Couldn't load the radar",
+  "اعتماد سعر العميل قبل البث للملاك":"Approve the client price before releasing to owners",
+  "اعتماد سعر العميل":"Approve the client price",
+  "سعر العميل معتمد بالفعل — ":"The client price is already approved — ",
+  "ملاحظة الاعتماد (اختياري) — السعر: ":"Approval note (optional) — price: ",
+  "اتعتمد سعر العميل":"Client price approved"
 };

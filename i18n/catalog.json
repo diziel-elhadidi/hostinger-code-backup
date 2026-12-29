@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94093,
+   "ui": 94098,
    "enum": 1
   },
   "counts": {
-   "total": 19717,
+   "total": 19722,
    "error": 2089,
-   "ui": 17326,
+   "ui": 17331,
    "enum": 148
   }
  },
@@ -98758,6 +98758,31 @@
   "ui.94092": {
    "ar": "مقدرناش نقرا الرادار",
    "en": "Couldn't load the radar",
+   "src": "ui"
+  },
+  "ui.94093": {
+   "ar": "اعتماد سعر العميل قبل البث للملاك",
+   "en": "Approve the client price before releasing to owners",
+   "src": "ui"
+  },
+  "ui.94094": {
+   "ar": "اعتماد سعر العميل",
+   "en": "Approve the client price",
+   "src": "ui"
+  },
+  "ui.94095": {
+   "ar": "سعر العميل معتمد بالفعل — ",
+   "en": "The client price is already approved — ",
+   "src": "ui"
+  },
+  "ui.94096": {
+   "ar": "ملاحظة الاعتماد (اختياري) — السعر: ",
+   "en": "Approval note (optional) — price: ",
+   "src": "ui"
+  },
+  "ui.94097": {
+   "ar": "اتعتمد سعر العميل",
+   "en": "Client price approved",
    "src": "ui"
   }
  }
