@@ -223,10 +223,12 @@ function applyReply(q, b, c, by, via, bad, opt = {}) {   // opt.agreed: المو
 
 // ---------- القبول والانسحاب ----------
 // قبول عرض (من العميل في تطبيقه أو من الشركة). بيثبّت سعر العميل والعمولة وقت القبول، وبيدّي المورد مهلة قصيرة ينسحب فيها.
-function doAccept(q, f, rows, by, via, note) {
+function doAccept(q, f, rows, by, via, note, opt) {
   // UJ-DEP-17 (أمر main 2026-12-28): البوابة عند حدّ العملية نفسها — أي مسار بينادي doAccept (عميل/موظف/تشغيل)
   // لازم يمر على موافقة سعر العميل الأول، وقبل أي كتابة على العرض أو النقلات. اللي في db.update بيفضل شبكة أمان.
-  require('./priceapprove').requireApproved(f);
+  // CLIENT-OFFER-NEGOTIATION-ACCEPT (قرار محمد ٢٩ ديسمبر ٢٠٢٦): قبول العميل لسعر معروض عليه مايتقفلش بالبوابة —
+  //   بيتعلّم «محتاج إعادة اعتماد» ويتنبّه المبيعات/التشغيل، والبوابة تفضل على تعديل السعر من الداخل.
+  if (!(opt && opt.client_accept === true)) require('./priceapprove').requireApproved(f);
   const now = D.now(); const left = Math.max(1, need(f) - taken(rows)); const take = Math.min(+q.trucks || 1, left); const cp = clientPrice(Object.assign({}, q, { client_price: null }), f); const mins = cancelMinutes();
   set(q.code, { status: ST.accepted, decided_by: by, decided_at: now, decision_note: note || null, accepted_at: now, accepted_via: via, client_price: cp, commission_pct: commOf(f), take, confirm_at: null, confirm_by: null, cancel_until: mins > 0 ? new Date(Date.now() + mins * 60000).toISOString() : null, withdrawn_at: null, withdraw_note: null, client_notified_at: null, client_notified_by: null });
   toSupplier(q.supplier, { title: 'عرضك اتقبل مبدئيًا — أكّد التنفيذ', body: `${routeTxt(f)} • ${take} شاحنة.${mins > 0 ? ` أكّد التنفيذ خلال ${mins} دقيقة من تطبيقك. لو ما أكدتش، العرض ينتهي ميعاد تأكيده ومش ملزم لأي طرف.` : ' أكّد التنفيذ من تطبيقك.'}`, tag: q.code });
@@ -407,22 +409,38 @@ function clientDecide(ctx, x, offerCode, quoteCode, b) {
     D.tx(() => { set(q.code, { status: ST.lost, decided_by: name, decided_at: D.now(), decision_note: 'رفض العميل' + (note ? ': ' + note : '') }); PL.add(PL.CLI, 'رفض العميل', f, { price: clientPrice(q, f), trucks: q.trucks, via: 'تطبيق العميل', by: who(u), ref: q.code }); D.audit(u.username, 'quote_client_reject', 'offers', f.code, { quote: q.code, supplier: q.supplier, note: note || undefined }); }); toSupplier(q.supplier, { title: 'لم يتم اختيار عرضك', body: `${routeTxt(f)}: العميل اختار عرض تاني أو رفض العرض.`, tag: q.code }); return { ok: true }; }
   // UJ-DEP-17 (أمر main 2026-12-28): البوابة قبل أي كتابة — كان requireApproved بيتنفّذ من db.update بعد ما
   // doAccept بيسجل «مقبول» على العرض، فالرد ٤٠٠ بيسيب العرض متقبل ومربوط بالعميل. الشرط هنا الأول، وصفر كتابة لو رفض.
-  // UJ-DEP-17 (قرار محمد ٢٨ ديسمبر، عبر main ٤:٠٦م): القبول يترفض لو سعر العميل مش معتمد —
-  // **والإشعار للتشغيل بيطلع على المحاولة المرفوضة** (عشان يعتمد السعر)، فمفيش إشعار بيضيع.
+  // CLIENT-OFFER-NEGOTIATION-ACCEPT (قرار محمد ٢٩ ديسمبر ٢٠٢٦، عبر main): قبول العميل لسعر **معروض عليه**
+  //   مايتقفلش ولا يترفض عشان بوابة «السعر اتغير بعد الموافقة». القبول يعدي، والجولة تتسجل،
+  //   ولو السعر المقبول مختلف عن المعتمد: الطلب يتعلّم «محتاج إعادة اعتماد» + إشعار للمبيعات/التشغيل.
+  //   بوابة priceapprove تفضل شغالة على تعديل السعر من الداخل (زي ما هي).
+  let _reapprove = null;
   try { require('./priceapprove').requireApproved(f); }
   catch (e) {
-    try { toStaff(READERS.concat(['operations']), f, { title: 'العميل اختار عرض — محتاج اعتماد السعر', body: `${f.client_name || ''} • ${f.code} • ${(e && e.message) || ''}` }); } catch (x) { }
-    throw bad((e && e.message) || 'سعر العميل لسه ماوافقش عليه مدير الحساب');
+    _reapprove = String((e && e.message) || 'السعر المقبول محتاج اعتماد');
+    try { toStaff(READERS.concat(['operations']), f, { title: 'العميل قبل عرض — الطلب محتاج إعادة اعتماد السعر', body: `${f.client_name || ''} • ${f.code} • ${_reapprove}` }); } catch (x) { }
+    try { D.audit(u.username, 'client_accept_price_reapprove', 'offers', f.code, { quote: q.code, supplier: q.supplier, client_price: clientPrice(q, f), reason: _reapprove }); } catch (x) { }
+    try { D.update('offers', f.code, { reapprove_state: 'محتاج إعادة اعتماد' }, u.username); } catch (x) { }
   }
-  { const _h2 = hist(q); _h2.push({ accept: clientPrice(q, f), at: D.now(), by: 'العميل', via: 'portal', after_deadline: expired(q) }); if (_h2.length > 30) _h2.splice(0, _h2.length - 30); try { D.tx(() => set(q.code, { history: JSON.stringify(_h2) })); } catch (e) { } }
+  { const _h2 = hist(q); _h2.push({ accept: clientPrice(q, f), at: D.now(), by: 'العميل', via: 'portal', after_deadline: expired(q), needs_reapprove: !!_reapprove, version: q.rounds || 0 }); if (_h2.length > 30) _h2.splice(0, _h2.length - 30); try { D.tx(() => set(q.code, { history: JSON.stringify(_h2) })); } catch (e) { } }
   const afterDeadline = expired(q);   // قرار محمد 2026-12-07 عبر Main: العرض المنتهي تحذير لا منع — القبول يعدي ويُسجل أنه كان بعد الميعاد
   if (q.status !== ST.replied) throw bad(q.status === ST.accepted ? 'اخترت هذا العرض بالفعل' : 'هذا العرض غير متاح الآن. حدّث الصفحة.');
   if (taken(rows) >= need(f)) throw bad('اخترت عدد الشاحنات المطلوب بالفعل');
   const price = clientPrice(q, f); if (b.price == null || Math.abs(+b.price - price) > 0.005) throw bad('سعر العرض اتغيّر. راجع السعر الجديد واختار تاني.');
-  let r; D.tx(() => { r = doAccept(q, f, rows, name, 'العميل', null); if (r.covered) closeRest(f.code, name); syncOffer(c.maps.off.get(f.code), c, u.username, who(u), 'العميل اختار عرض من تطبيقه'); PL.add(PL.CLI, 'قبول العميل', f, { price: r.client_price, trucks: r.take, via: 'تطبيق العميل', by: who(u), ref: q.code, final: 1 }); D.audit(u.username, 'quote_client_accept', 'offers', f.code, { quote: q.code, supplier: q.supplier, client_price: r.client_price, trucks: r.take, after_deadline: afterDeadline || undefined }); });
-  if (r.covered) { const f3 = D.getRow('offers', f.code); if (f3 && f3.status !== 'تم الاتفاق') { try { require('./priceapprove').ensureInherited(f.code); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'quotes.js:clientDecide-inherit' }); } catch (x) {} } D.update('offers', f.code, { status: 'تم الاتفاق' }, u.username); } }   // بند ٢: الطلب يبقى «تم الاتفاق» فور اكتمال العدد
+  let r; D.tx(() => { r = doAccept(q, f, rows, name, 'العميل', null, { client_accept: true }); if (r.covered) closeRest(f.code, name); syncOffer(c.maps.off.get(f.code), c, u.username, who(u), 'العميل اختار عرض من تطبيقه'); PL.add(PL.CLI, 'قبول العميل', f, { price: r.client_price, trucks: r.take, via: 'تطبيق العميل', by: who(u), ref: q.code, final: 1 }); D.audit(u.username, 'quote_client_accept', 'offers', f.code, { quote: q.code, supplier: q.supplier, client_price: r.client_price, trucks: r.take, after_deadline: afterDeadline || undefined }); });
+  if (r.covered) { const f3 = D.getRow('offers', f.code); if (f3 && f3.status !== 'تم الاتفاق') { try { require('./priceapprove').ensureInherited(f.code); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'quotes.js:clientDecide-inherit' }); } catch (x) {} } D.update('offers', f.code, { status: 'تم الاتفاق' }, u.username, { client_accept_reapprove: true }); } }   // بند ٢: الطلب يبقى «تم الاتفاق» فور اكتمال العدد
   // UJ-DEP-17 (2026-12-22): التشغيل (operations) لازم يوصله إشعار «العميل اختار عرض» — من غير فتح قراءة عروض الموردين (قرار 7 ديسمبر)
   toStaff(READERS.concat(['operations']), f, { title: 'العميل اختار عرض', body: `${f.client_name || ''} • ${f.code} ${routeTxt(f)} • ${(c.maps.par.get(q.supplier) || {}).name || ''}${r.covered ? ' • العدد اكتمل، افتح النقلة.' : ''}`, tag: 'acc-' + f.code });
+  // CLIENT-OFFER-NEGOTIATION-ACCEPT (قرار محمد ٢٩ ديسمبر): بعد القبول بنقارن السعر المقبول بالمعتمد —
+  //   أي اختلاف = «الطلب محتاج إعادة اعتماد» + تنبيه للمبيعات/التشغيل، والعميل مايتوقفش ولا يترفض.
+  try {
+    const _fnow = (typeof D.getRow === 'function' ? D.getRow('offers', f.code) : null) || f;
+    const _st = require('./priceapprove').stateOf(_fnow);
+    if (!_st.approved) {
+      try { D.update('offers', f.code, { reapprove_state: 'محتاج إعادة اعتماد' }, u.username); } catch (e) { }
+      try { D.audit(u.username, 'client_accept_price_reapprove', 'offers', f.code, { quote: q.code, supplier: q.supplier, client_price: clientPrice(q, f), reason: _st.reason || 'no_approval' }); } catch (e) { }
+      try { toStaff(READERS.concat(['operations']), f, { title: 'الطلب محتاج إعادة اعتماد السعر', body: `${f.client_name || ''} • ${f.code} • العميل قبل ${egp(clientPrice(q, f), f)} — السعر المعتمد مختلف`, tag: 'reap-' + f.code }); } catch (e) { }
+    }
+  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'quotes.js:clientDecide-reapprove' }); } catch (x) { } }
   return { ok: true, price: r.client_price, trucks: r.take, covered: r.covered, left: Math.max(0, need(f) - taken(rows)), lapsed: afterDeadline, minutes: cancelMinutes() };
 }
 
