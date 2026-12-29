@@ -2045,7 +2045,8 @@ CREATE TABLE IF NOT EXISTS "operations" (
   "reopened_by" TEXT,
   "s_div" REAL,
   "s_vat" TEXT,
-  "track_no" TEXT
+  "track_no" TEXT,
+  trailer_plate TEXT
 );
 CREATE TABLE IF NOT EXISTS owner_accounts (username TEXT PRIMARY KEY, decision_txt TEXT, set_by TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS owner_pay_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_code TEXT, label TEXT, bank TEXT, account_no TEXT, iban TEXT, active INTEGER DEFAULT 1, approved_by TEXT, approved_at TEXT, created_by TEXT, created_at TEXT, changed_by TEXT, changed_at TEXT);
