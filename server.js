@@ -351,7 +351,7 @@ function metaFor(u) {
     const usr = { username: u.username, name: _nm, name_code: _nc, role: u.role, must_change: !!u.must_change, prefs: prefsOf(u), email: u.email || '', email_verified: !!u.email_verified, twofa_info: EX.FEATURES.twofa ? require('./otp').info(u.id) : null };   // UI-154: الإيميل وحالة التحقق بخطوتين لشاشة بيانات الحساب (الوكيل وغيرهم)
     // META-TRUCK-TYPES (٢٩ ديسمبر ٢٠٢٦): تطبيق العميل بيقرا الأنواع من /api/meta — كانت ناقصة.
     if (u.role === PT.ROLE) { try { const _S = D.getSettings(); const _ctt = require('./clienttrucktypes').clientTruckTypes((_S.lists && _S.lists.truck_types && _S.lists.truck_types.length) ? _S.lists.truck_types : (M.DEFAULT_LISTS.truck_types || [])); base.lists = Object.assign({}, base.lists || {}, { truck_types: _ctt }); } catch (e) { } }
-    if (u.role === PT.ROLE) { const pa = D.getRow('parties', u.party || ''); const kind = pa ? PT.kindOf(pa) : 'client'; return Object.assign(base, { portal: true, app: kind === 'client' ? 'client' : 'supplier', /* crtypes-consume */ lists: Object.assign({}, base.lists || {}, /* META-TRUCK-MERGE */ (kind === 'client' ? { client_report_types: (D.getSettings().lists || {}).client_report_types || M.DEFAULT_LISTS.client_report_types } : { incident_types: (D.getSettings().lists || {}).incident_types || [] })), user: Object.assign(usr, { role_name: 'حساب طرف', party: u.party, kind }) }); }
+    if (u.role === PT.ROLE) { const pa = D.getRow('parties', u.party || ''); const kind = pa ? PT.kindOf(pa) : 'client'; return Object.assign(base, { portal: true, app: kind === 'client' ? 'client' : 'supplier', /* crtypes-consume */ lists: Object.assign({}, base.lists || {}, kind === 'client' ? { client_report_types: (D.getSettings().lists || {}).client_report_types || M.DEFAULT_LISTS.client_report_types } : { incident_types: (D.getSettings().lists || {}).incident_types || [] })   /* ٢٩ ديسمبر ٢٠٢٦: دمج مش استبدال — ده كان بيمسح truck_types اللي فوقه */, user: Object.assign(usr, { role_name: 'حساب طرف', party: u.party, kind }) }); }
     if (u.role === DR.ROLE) return Object.assign(base, { driver: true, app: 'driver', user: Object.assign(usr, { role_name: 'سائق', driver: u.party, phone_verified: !!u.phone_verified, phone_masked: require('./codes').pvState(u).phone, pv_locked: require('./codes').pvLocked(u), pv_grace: require('./codes').pvGraceOf(u) }) });
     if (u.role === AG.ROLE) return Object.assign(base, { agent: true, app: 'agent', user: Object.assign(usr, { role_name: 'وكيل ديزل', agent: u.party }) });
     const kind = OB.kindOfUser(u); return Object.assign(base, { applicant: true, app: kind, user: Object.assign(usr, { role_name: 'حساب تحت المراجعة', kind }) });
@@ -482,7 +482,7 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
   // ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م (قرار محمد «منع مش تحذير»): ok:false ⇒ ٤٠٩ بالكود. وضع off بس هو اللي بيوقف المنع.
   if (ev.ok === false) {
     let _m = 'block'; try { _m = require('./credit-gate').mode(); } catch (e) {}
-    if (_m !== 'off') { const _e = new Error(ev.msg || 'الحد الائتماني'); _e.status = 409; _e.code = ev.code || 'CREDIT_LIMIT'; throw _e; }
+    if (_m !== 'off') { const _e = new Error(ev.msg || 'الجدارة الائتمانية'); _e.status = 409; _e.code = ev.code || 'CREDIT_LIMIT'; throw _e; }
   }
   if (ev.info === true) { try { D.audit(u && u.username || 'system', 'credit_info', 'parties', client, { open: ev.open, after: ev.after, limit: ev.limit, days: ev.credit_days || null, at: D.now() }); } catch (e) {} return; }
   if (ev.warn !== true) return;         // صفر ائتمان أو مش أول التزام ⇒ مفيش أي حاجة
@@ -1217,7 +1217,7 @@ function prepare(e, input, u, existing, opts = {}) {
       const _why = String((_ovRaw === true ? (input.credit_override_reason || '') : (_ovRaw || '')) || '').trim();
       const _minWhy = _ovRaw === true ? 3 : 5;
       const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
-      if (!(_boss && _why.length >= _minWhy)) throw bad('الحد الائتماني: العميل ' + full.client + ' — ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٣ حروف على الأقل) في (credit_override) وبيتسجل في التدقيق.' : ''));
+      if (!(_boss && _why.length >= _minWhy)) throw bad('الجدارة الائتمانية: العميل ' + full.client + ' — ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٣ حروف على الأقل) في (credit_override) وبيتسجل في التدقيق.' : ''));
       const prevC = after; after = (code) => { if (prevC) prevC(code); D.audit(u.username, 'credit_override', 'offers', code, { client: full.client, why: _cb.why, reason: _why.slice(0, 300) }); };
     }
   }
