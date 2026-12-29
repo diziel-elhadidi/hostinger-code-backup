@@ -8772,9 +8772,19 @@ async function pageBol(main, bolNo) {
     } }, 'تسجيل التوقيع');
     modal('تسجيل توقيع على البوليصة', h('div', {}, roleSel, nameIn, note, h('div', { style: 'margin-top:12px' }, ok)));
   } }, 'تسجيل توقيع') : null;
+  // BOL-RECEIVER-LINK: لينك المستلم — المسار العام /r/<token> والراوت POST /api/bol/<bol_no>/receiver-link
+  const recvBtn = ['admin', 'executive', 'operations', 'ops_mgr', 'fleet_mgr', 'accountant', 'acc_mgr', 'sales', 'sales_mgr', 'data'].includes(_role) ? h('button', { class: 'btn sm ghost', onclick: async () => {
+    try {
+      const r = await api('bol/' + encodeURIComponent(bolNo) + '/receiver-link', { method: 'POST', body: { days: 7 } });
+      const full = location.origin + r.url;
+      const inp = h('input', { class: 'dlg-in', dir: 'ltr', readonly: true, value: full });
+      const cp = h('button', { class: 'btn gold', onclick: async () => { try { await navigator.clipboard.writeText(full); toast('اتنسخ اللينك'); } catch (e) { inp.select(); toast('انسخ اللينك من الخانة', true); } } }, 'نسخ');
+      modal('رابط المستلم', h('div', {}, h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:8px' }, 'لينك للمستلم يفتحه من غير تسجيل دخول ويقرأ البوليصة ويسجل الاستلام — صالح ٧ أيام.'), inp, h('div', { style: 'margin-top:10px' }, cp)));
+    } catch (e) { toast(tr(e.message), true); }
+  } }, 'رابط المستلم') : null;
   const printable = (typeof g.printable === 'boolean') ? g.printable : g.reasons.length === 0;
   if (!printable) printBtn.disabled = true;
-  bar.append(signBtn ? signBtn : null, h('span', { class: 'sp' }), printBtn);
+  bar.append(signBtn ? signBtn : null, recvBtn ? recvBtn : null, h('span', { class: 'sp' }), printBtn);
   main.replaceChildren(
     h('div', { class: 'head' }, h('h2', {}, 'بوليصة الشحن '), h('b', { dir: 'ltr' }, bolNo), h('span', { class: 'sp' }), h('span', { class: 'muted' }, `إصدار v${g.version} — ${g.status === 'valid' ? 'سارية' : g.status}`)),
     !printable ? h('div', { class: 'panel', style: 'border-right:4px solid #B45309;background:#FDF4E7;color:#1f2a44;margin-bottom:10px' },
@@ -17326,7 +17336,7 @@ async function portalWallet() {
   const pendBox = h('div', { class: 'panel' });
   const draw = async () => {
     let d;
-    try { d = await api('wallet'); } catch (e) { head.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+    try { d = await api('portal/wallet'); } catch (e) { head.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
     // قنوات الشحن من السيرفر — مصدر واحد (walletrules) ومفيش قايمة مكررة في الواجهة
     if (Array.isArray(d.methods) && d.methods.length) method.replaceChildren(...d.methods.map((m) => h('option', { value: m }, m)));
     head.replaceChildren(
@@ -17353,7 +17363,7 @@ async function portalWallet() {
       h('b', {}, 'طلبات معلّقة'),
       pend.length ? h('div', {}, pend.map((x) => h('div', { style: 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f5' },
         h('div', {}, h('div', {}, x.kind + ' · ' + money(x.amount)), h('small', { class: 'muted' }, x.note)),
-        x.cancel ? h('button', { type: 'button', class: 'btn ghost sm', onclick: async () => { try { await api('wallet/topup/' + x.id + '/cancel', { method: 'POST', body: {} }); toast('اتلغى'); await draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'إلغاء') : h('small', { class: 'muted' }, 'بانتظار الحسابات'))))
+        x.cancel ? h('button', { type: 'button', class: 'btn ghost sm', onclick: async () => { try { await api('portal/wallet/topup/' + x.id + '/cancel', { method: 'POST', body: {} }); toast('اتلغى'); await draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'إلغاء') : h('small', { class: 'muted' }, 'بانتظار الحسابات'))))
         : h('div', { class: 'muted' }, 'مفيش طلبات معلّقة.'));
   };
 
@@ -17366,7 +17376,7 @@ async function portalWallet() {
   topBtn.onclick = async () => {
     err.textContent = ''; topBtn.disabled = true;
     try {
-      await api('wallet/topup', { method: 'POST', body: { amount: Number(amount.value), method: method.value, ref_no: refNo.value, note: note.value, idem: 'w' + Date.now() + Math.random().toString(36).slice(2, 8) } });
+      await api('portal/wallet/topup', { method: 'POST', body: { amount: Number(amount.value), method: method.value, ref_no: refNo.value, note: note.value, idem: 'w' + Date.now() + Math.random().toString(36).slice(2, 8) } });
       amount.value = ''; refNo.value = ''; note.value = '';
       toast('الطلب اتسجل — الرصيد بيزيد بعد تأكيد الحسابات'); await draw();
     } catch (e) { err.textContent = tr(e.message); }
@@ -17379,7 +17389,7 @@ async function portalWallet() {
   refBtn.onclick = async () => {
     err.textContent = ''; refBtn.disabled = true;
     try {
-      await api('wallet/refund', { method: 'POST', body: { amount: Number(rAmount.value), reason: rReason.value, idem: 'r' + Date.now() + Math.random().toString(36).slice(2, 8) } });
+      await api('portal/wallet/refund', { method: 'POST', body: { amount: Number(rAmount.value), reason: rReason.value, idem: 'r' + Date.now() + Math.random().toString(36).slice(2, 8) } });
       rAmount.value = ''; rReason.value = '';
       toast('طلب الاسترجاع اتسجل — محتاج اعتماد الحسابات'); await draw();
     } catch (e) { err.textContent = tr(e.message); }
