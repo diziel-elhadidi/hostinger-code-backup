@@ -46,8 +46,12 @@ function overrideOf(operation) {
 // القيمة الفعلية للنقلة: التعديل لو موجود، وإلا الإعداد. ومعاها مصدرها ومين عدّلها وامتى.
 function feeFor(operation) {
   const base = defaultFee();
-  const ov = overrideOf(operation);
+  let ov = overrideOf(operation);
   const out = { operation: String(operation || '') || null, fee: base, source: 'settings', override: null };
+  // BOL-FEE-PER-ORDER-OVERRIDE (٢٩ ديسمبر ٢٠٢٦): صفر غير معتمد = الإعداد العام، مش بوليصة مجانية.
+  // الصفر المعتمد بس (مسار المجانًا الصريح) بيتقرا كتجاوز حقيقي — والصفوف القديمة بصفر بتترجع للإعداد.
+  const _freeOk = !!(ov && +ov.fee === 0 && /^\[مجانًا معتمد\]/.test(String(ov.reason || '')));
+  if (ov && +ov.fee === 0 && !_freeOk) ov = null;
   if (ov && ov.fee != null && Number.isFinite(+ov.fee) && +ov.fee >= 0) {
     out.fee = +ov.fee; out.source = 'trip';
     out.override = { reason: ov.reason || null, set_by: ov.set_by || null, set_at: ov.set_at || null };
@@ -55,7 +59,7 @@ function feeFor(operation) {
   return out;
 }
 
-function setOverride(operation, fee, reason, u) {
+function setOverride(operation, fee, reason, u, opts) {
   ensure();
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const op = String(operation || '').trim();
@@ -65,9 +69,23 @@ function setOverride(operation, fee, reason, u) {
   if (!exists) throw Object.assign(new Error('النقلة غير موجودة'), { status: 404 });
   const n = Number(String(fee == null ? '' : fee).replace(/[,\s]/g, '').trim());
   if (!Number.isFinite(n) || n < 0) throw bad('رسم البوليصة لازم يكون رقم صفر أو أكتر');
+  const free = !!(opts && opts.free === true);
+  // صفر مش مجانًا: معناها «ارجع للإعداد العام» (زي نص المسار في server.js). المجانًا الحقيقي مسار صريح باعتماد الإدارة.
+  if (n === 0 && !free) {
+    const why0 = String(reason || '').trim().slice(0, 300);
+    if (why0.length < 5) throw bad('سبب الرجوع للإعداد العام مطلوب (٥ حروف على الأقل)');
+    const cl = clearOverride(op, u);
+    try { D.audit((u && (u.username || u.name)) || 'system', 'op_bol_fee_zero_fallback', 'operations', op, { cleared: !!cl.cleared, reason: why0, fallback_fee: defaultFee() }); } catch (e) { }
+    return { ok: true, operation: op, fee: defaultFee(), source: 'settings', cleared: !!cl.cleared, reason: why0, note: 'صفر = رجوع للإعداد العام' };
+  }
+  if (n === 0 && free) {
+    const role = String((u && u.role) || '');
+    if (!['admin', 'executive'].includes(role)) throw Object.assign(new Error('تعديل مجاني (صفر) على رسم البوليصة محتاج اعتماد الإدارة'), { status: 403 });
+  }
   if (n > 100000) throw bad('رسم البوليصة أكبر من الحد المعقول (١٠٠٬٠٠٠) — راجع الرقم');
-  const why = String(reason || '').trim().slice(0, 300);
+  let why = String(reason || '').trim().slice(0, 300);
   if (why.length < 5) throw bad('سبب التعديل مطلوب (٥ حروف على الأقل)');
+  if (n === 0 && free) why = ('[مجانًا معتمد] ' + why).slice(0, 300);
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): رسم البوليصة بيتقفل عند أول دفعة زي باقي النسب.
   try { if (require('./tripsplit').hasFirstPayment(op)) throw Object.assign(new Error('النقلة ' + op + ' اتدفع عليها — رسم البوليصة مقفول (freezeRates). التعديل مرفوض.'), { status: 400, code: 'RATE_FROZEN' }); } catch (e) { if (e && e.code === 'RATE_FROZEN') throw e; }
   const by = (u && (u.username || u.name)) || 'system';

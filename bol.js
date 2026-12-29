@@ -312,7 +312,7 @@ function buildSnapshot(trip, extra) {
     try { require('./procsafe').note('bol_offer_snapshot_failed', e, { where: 'bol.buildSnapshot', trip: (trip && (trip.code || trip.id)) || null }); } catch (x) { }
   }
   const missing = [];
-  if (_offerFail) missing.push('ربط عرض السعر (تعذّرت قراءة العرض — أرقام وشروط ناقصة)');
+  if (_offerFail) missing.push('عرض السعر: فشلت قراءته — تعذّرت قراءة العرض (أرقام وشروط ناقصة) — البوليصة ماتتطبعش بأرقام ناقصة');
   const look = (table, code) => {
     if (!code) return null;
     if (extra[table]) return extra[table];

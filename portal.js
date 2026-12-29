@@ -3573,6 +3573,8 @@ async function route(ctx) {
       res.end(body); return true;
     }
     if (p[1] === 'home') { const _q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return null; } })(); const h = home(u, _q); if (!h) throw noParty();
+      // INSTALMENTS-PER-ENTITY-FLAG: الواجهة تعرف المفتاح من غير طلب زيادة — التبويب مقفول افتراضيًا
+      try { h.installments_per_entity = require('./installments').cfg().perEntity === true; } catch (e) { h.installments_per_entity = false; }
       // 2651 CLIENT-NOTIF-ONLY-FOR-GAPS: النواقص والمستنيات بتتبعت **إشعار في الجرس** عند فتح الرئيسية.
       // مفيش كارت ولا تاب ليها — الحساب حي والمنع من التكرار جوه sweep.
       try { if (h.kind === 'client' && h.party && h.party.code) require('./notifbell').sweep(h.party.code); } catch (e) {}
@@ -3927,6 +3929,11 @@ async function route(ctx) {
       const x = context(u); if (!x) throw nf();
       const has = (t) => !!D.db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t);
       const out = { available: false, source: null, plans: [] };
+      // INSTALMENTS-PER-ENTITY-FLAG (بند ٢٦٤١ — ٢٩ ديسمبر ٢٠٢٦): تبويب «إدارة المدفوعات» مقفول افتراضيًا.
+      // المفتاح settings.installments_per_entity مقفول افتراضيًا، ولحد ما يتفتح الخدمة مش معروضة للعميل.
+      const _perEntity = (() => { try { return require('./installments').cfg().perEntity === true; } catch (e) { return false; } })();
+      out.per_entity = _perEntity;
+      if (!_perEntity) { out.locked = 'per_entity_off'; out.message_ar = 'خدمة التقسيط لكل كيان لسه مقفولة — هتتفتح لما الإدارة تشغّلها من الإعدادات.'; return send(res, 200, out), true; }
       if (has('installment_plans')) {   // موديول التقسيط (provider + schedule)
         out.available = true; out.source = 'installment_plans';
         const rows = D.db.prepare("SELECT code,provider,method,tenor_months,fee_pct,cash_amount,deposit_amount,financed_amount,financed_total,monthly_amount,first_due,due_day,status,operation,invoice_no,created_at FROM installment_plans WHERE UPPER(COALESCE(customer,''))=UPPER(?) ORDER BY id DESC LIMIT 50").all(x.p.code);
