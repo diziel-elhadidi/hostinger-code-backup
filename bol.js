@@ -427,11 +427,14 @@ function buildSnapshot(trip, extra) {
       container: { no: trip.container_no || null, type: trip.container_type || null, weight: trip.container_weight != null ? trip.container_weight : null },
       stops: (function () { try { const v = trip.stops ? (typeof trip.stops === 'string' ? JSON.parse(trip.stops) : trip.stops) : null; return Array.isArray(v) ? v.slice(0, 12) : []; } catch (e) { return []; } })(),
       intl: { country: trip.country || null, customs_port: trip.customs_port || null, customs_bearer: trip.customs_bearer || null },
+      // BOL-PRINT-FIELDS (٢٩ ديسمبر ٢٠٢٦): التصاريح — المصدر كيان offers (permit_req/type/no/exp)، ومفيش صف إلا لما فيه قيمة
+      permit: { req: trip.permit_req || null, type: trip.permit_type || null, no: trip.permit_no || null, exp: trip.permit_exp || null },
     },
     truck: {
       type: (truck && truck.type) || trip.truck || null, plate: (truck && truck.head_plate) || trip.plate || null,
       trailer: (truck && truck.trailer_plate) || trip.trailer || null,
       license_unit: (truck && truck.license_unit) || null, head_exp: (truck && truck.head_exp) || null,
+      traffic_dept: (truck && truck.traffic_dept) || null,   // «وحدة المرور» عمود مستقل عن رقم الرخصة (license_unit)
       // بند 525: تأمين الناقل — رقم الوثيقة وشركتها وتاريخ سريانها على البوليصة
       ins_policy_no: (truck && truck.insurance_policy_no) || null, ins_company: (truck && truck.insurance_company) || null, ins_exp: (truck && truck.insurance_exp) || null,
       driver: { name: (driver && driver.name) || trip.driver_name || null, phone: (driver && driver.phone) || null, license_no: (driver && driver.license_no) || null },
@@ -766,12 +769,12 @@ function docData(s) {
     P: {
       shipper: { name: g(P.shipper, 'name'), tax: g(P.shipper, 'tax') || g(P.shipper, 'tax_no'), contact: g(P.shipper, 'contact'), phone: g(P.shipper, 'phone'), address: g(P.shipper, 'address') },
       receiver: { name: g(P.receiver, 'name'), due: g(P.receiver, 'due') || g(P.receiver, 'delivery_date'), contact: g(P.receiver, 'contact'), phone: g(P.receiver, 'phone'), address: g(P.receiver, 'address') },
-      broker: { name: g(P.broker, 'name'), reg: g(P.broker, 'reg') || g(P.broker, 'commercial_reg'), license: g(P.broker, 'license') || g(P.broker, 'transport_license'), contact: g(P.broker, 'contact'), phone: g(P.broker, 'phone') },
+      broker: { name: g(P.broker, 'name'), reg: g(P.broker, 'reg') || g(P.broker, 'commercial_reg'), license: g(P.broker, 'license') || g(P.broker, 'transport_license'), contact: g(P.broker, 'ops_contact') || g(P.broker, 'contact'), phone: g(P.broker, 'phone'), tax: g(P.broker, 'tax_no') || g(P.broker, 'tax') },
       operator: P.operator || {},
     },
     R: { from: g(R, 'from') || g(R, 'from_place'), to: g(R, 'to') || g(R, 'to_place'), distance_km: g(R, 'distance_km'), distance_source: R.distance_source || null, note: g(R, 'note'), load_times: tm(LOAD), unload_times: tm(UN) },
     CG: { type: g(CG, 'type') || g(CG, 'desc'), code: g(CG, 'code'), safety: g(CG, 'safety'), container: { no: g(CG.container || {}, 'no'), type: g(CG.container || {}, 'type'), weight: g(CG.container || {}, 'weight') }, stops: Array.isArray(CG.stops) ? CG.stops : [],
-      intl: { country: g(CG.intl || {}, 'country'), port: g(CG.intl || {}, 'port') || g(CG.intl || {}, 'customs_port'), bearer: g(CG.intl || {}, 'bearer') || g(CG.intl || {}, 'customs_bearer') }, condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
+      permit: { req: g(CG.permit || {}, 'req'), type: g(CG.permit || {}, 'type'), no: g(CG.permit || {}, 'no'), exp: g(CG.permit || {}, 'exp') }, intl: { country: g(CG.intl || {}, 'country'), port: g(CG.intl || {}, 'port') || g(CG.intl || {}, 'customs_port'), bearer: g(CG.intl || {}, 'bearer') || g(CG.intl || {}, 'customs_bearer') }, condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
     T: T, M: M,
     DL: { status: g(DL, 'status'), received_full: DL.received_full != null ? DL.received_full : (DL.status === 'كاملة' || DL.status === 'اتسلمت كاملة'), count: g(DL, 'count'), weight: g(DL, 'weight') || g(DL, 'received'), shortage: g(DL, 'shortage') || g(DL, 'short'), notes: g(DL, 'notes'), photos: DL.photos || (DL.pod ? [DL.pod] : []) },
   };
@@ -862,7 +865,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   secs.push(section(N(), 'الأطراف', `<table class="t">
     ${row2('الشاحن (العميل)', LAY === 'carrier' ? `<span dir="ltr">${esc((P.shipper && P.shipper.code) || '—')}</span>` : `<b>${esc(P.shipper && P.shipper.name)}</b><br>${P.shipper && P.shipper.address ? 'العنوان: ' + esc(P.shipper.address) + '<br>' : ''}الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
-    ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
+    ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b>${(P.broker && P.broker.tax) ? '<br>الرقم الضريبي: ' + esc(P.broker.tax) : ''}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
   </table>` + `<div class="cap"><span class="cap-h">قبل التوقيع — حدود مسؤولية ديزل</span><b>ديزل وسيط نقل بري وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم.</b> <b>ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span class="cap-en" dir="ltr">Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery.</span><span class="cap-en" dir="ltr">This does not affect the customer's right of recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
 
@@ -886,8 +889,8 @@ function printHtmlRaw(bol, copyKey, opts) {
   // 2026-12-15 (قرار main): قسم الشحنة per-copy بقائمة بيضاء — الحقل غير الموجود في القائمة لا يُطبع حتى لو كان ممتلئًا
   const CARGO_WHITE = {
     client: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'insurance', 'requirements', 'safety'],
-    consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'safety'],   //     consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value'],   // قرار محمد 2026-12-15: المستلم يمضي على التسليم، فقيمة البضاعة يجب أن تكون على الورقة التي مضى عليها
-    carrier: ['type', 'count', 'weight', 'pack', 'declared_value', 'safety'],   // قرار محمد 2026-12-15: قيمة البضاعة تظهر للسواق — المخفي أسرار تجارية بس (هامش/نولون/إدارية)
+    consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'requirements', 'safety'],   //     consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value'],   // قرار محمد 2026-12-15: المستلم يمضي على التسليم، فقيمة البضاعة يجب أن تكون على الورقة التي مضى عليها
+    carrier: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'requirements', 'safety'],   // قرار محمد 2026-12-15: قيمة البضاعة تظهر للسواق — المخفي أسرار تجارية بس (هامش/نولون/إدارية)
   };
   const _cw = CARGO_WHITE[copyKey] || CARGO_WHITE[LAY] || CARGO_WHITE.carrier;
   const _cargoPairs = [
@@ -910,6 +913,13 @@ function printHtmlRaw(bol, copyKey, opts) {
     if (_in.country) _cargoPairs.push(['country', 'الدولة', esc(_in.country)]);
     if (_in.port) _cargoPairs.push(['customs_port', 'المنفذ الجمركي', esc(_in.port)]);
     if (_in.bearer) _cargoPairs.push(['customs_bearer', 'مين يتحمل التخليص', esc(_in.bearer)]);
+    const _pm = CG.permit || {};   // BOL-PRINT-FIELDS: التصريح — يظهر بس لما فيه بيانات تصريح فعلية
+    const _pmParts = [];
+    if (_pm.type) _pmParts.push('نوع: ' + esc(_pm.type));
+    if (_pm.no) _pmParts.push('رقم: ' + esc(_pm.no));
+    if (_pm.exp) _pmParts.push('انتهاء: ' + esc(String(_pm.exp).slice(0, 10)));
+    if (_pmParts.length) _cargoPairs.push(['permit', 'التصريح', _pmParts.join(' · ')]);
+    else if (_pm.req && !/^لا\s*تصاريح/.test(String(_pm.req).trim())) _cargoPairs.push(['permit', 'التصريح', esc(String(_pm.req).trim())]);
   }
   const _cargoRows = [];
   for (let _i = 0; _i < _cargoPairs.length; _i += 2) {
@@ -919,14 +929,17 @@ function printHtmlRaw(bol, copyKey, opts) {
   secs.push(section(N(), 'الشحنة', `<table class="t">${_cargoRows.join('')}</table>`));
   // بند BOL-PRINT-FIELDS: نقاط الرحلة (تحميل/تفريغ) موجودة في الداتا — تتطبع لو فيه أكتر من نقطتين أساسيتين
   if (Array.isArray(CG.stops) && CG.stops.length) {
-    const _stRows = CG.stops.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x && x.type === 'load' ? 'تحميل' : 'تفريغ')}</td><td>${esc((x && x.place) || '—')}</td><td>${esc((x && x.date) || '—')}</td><td>${esc((x && x.notes) || '')}</td></tr>`).join('');
-    secs.push(section(N(), 'نقاط الرحلة', `<table class="t"><tr><th>#</th><th>النوع</th><th>المكان</th><th>التاريخ</th><th>ملاحظات</th></tr>${_stRows}</table>`));
+    // BOL-PRINT-FIELDS: نقاط الرحلة — الشكل الفعلي من order-stops.js: {type, place, desc, lat, lng}؛ التاريخ اختياري
+    const _stHasDate = CG.stops.some((x) => x && x.date);
+    const _stRows = CG.stops.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x && x.type === 'load' ? 'تحميل' : 'تفريغ')}</td><td>${esc((x && x.place) || '—')}</td>${_stHasDate ? `<td>${esc((x && x.date) || '—')}</td>` : ''}<td>${esc((x && (x.desc || x.notes)) || '')}</td></tr>`).join('');
+    secs.push(section(N(), 'نقاط الرحلة', `<table class="t"><tr><th>#</th><th>النوع</th><th>المكان</th>${_stHasDate ? '<th>التاريخ</th>' : ''}<th>ملاحظات</th></tr>${_stRows}</table>`));
   }
 
   secs.push(section(N(), 'العربية والسائق', `<table class="t">
     ${row2('النوع', esc(T.type || '—'), 'اللوحة', `${esc(T.plate || '—')} · المقطورة: ${esc(T.trailer || '—')}`)}
-    ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')} · الهاتف: —`)}
+    ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')}${LAY === 'carrier' ? ' · الهاتف: ' + esc((T.driver && T.driver.phone) || '—') : ''}`)}   // قرار محمد ٢٨ ديسمبر: هاتف السائق مابين أطراف مقدّمي الخدمة بس
     ${T.license_unit ? row2('رخصة النقل', esc(T.license_unit), '', '') : ''}
+    ${T.traffic_dept ? row2('وحدة المرور', esc(T.traffic_dept), '', '') : ''}
     ${T.head_exp ? row2('انتهاء رخصة العربية', esc(String(T.head_exp).slice(0, 10)), '', '') : ''}
     ${row2('تأمين الناقل', esc(INS.carrierLine({ insurance_policy_no: T.ins_policy_no, insurance_company: T.ins_company, insurance_exp: T.ins_exp }).text), '', '')}
   </table>`));

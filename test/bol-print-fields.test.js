@@ -52,6 +52,41 @@ const ok = (n, c, x) => { if (c) { pass++; console.log('PASS ' + n); } else { fa
     ok('٣) بلا بيانات: مفيش عنوان «رقم الحاوية»', !/رقم الحاوية/.test(html2));
     ok('٣) بلا بيانات: مفيش «نقاط الرحلة»', !/نقاط الرحلة/.test(html2));
 
+    // ٤) الوسيط (الرقم الضريبي + المسؤول) · التصريح · هاتف السائق حسب النسخة · وحدة المرور · قوائم الشحنة لكل نسخة
+    const base = JSON.parse(JSON.stringify(snap2));
+    const withAll = JSON.parse(JSON.stringify(base));
+    withAll.parties.broker.tax_no = '762692901';
+    withAll.parties.broker.ops_contact = 'أحمد فتحي';
+    withAll.cargo.permit = { req: 'نعم', type: 'تصريح أمني', no: 'PRM-77', exp: '2027-01-31' };
+    withAll.truck.driver = { name: 'سائق تجريبي', phone: '01012345678', license_no: 'LIC-9' };
+    withAll.truck.traffic_dept = 'مرور الجيزة';
+    withAll.cargo.condition = 'سليمة';
+    withAll.cargo.requirements = 'بدون رطوبة';
+    withAll.cargo.insurance = { company: 'مصر للتأمين', price: 900 };
+    const H = (snap, copy) => BOL.printHtml(Object.assign({}, bolRow, { snapshot: JSON.stringify(snap) }), copy);
+    const hc = H(withAll, 'client'), hcar = H(withAll, 'carrier'), hcon = H(withAll, 'consignee');
+    ok('٤) الرقم الضريبي للوسيط مطبوع', /762692901/.test(hc));
+    ok('٤) المسؤول التشغيلي مطبوع', /أحمد فتحي/.test(hc));
+    ok('٥) التصريح مطبوع (نوع/رقم/انتهاء)', /التصريح/.test(hc) && /PRM-77/.test(hc) && /2027-01-31/.test(hc));
+    ok('٦) هاتف السائق على نسخة الجهة المشغّلة', /01012345678/.test(hcar));
+    ok('٦) هاتف السائق مش على نسخة العميل', !/01012345678/.test(hc));
+    ok('٦) هاتف السائق مش على نسخة المستلم', !/01012345678/.test(hcon));
+    ok('٧) وحدة المرور مطبوعة', /وحدة المرور/.test(hcar) && /مرور الجيزة/.test(hcar));
+    ok('٨) حالة البضاعة على نسخة الجهة المشغّلة', /حالة البضاعة عند الشحن/.test(hcar));
+    ok('٨) الاشتراطات على الجهة المشغّلة والمستلم', /اشتراطات/.test(hcar) && /اشتراطات/.test(hcon));
+    ok('٨) تأمين البضاعة للعميل بس', /مصر للتأمين — 900/.test(hc) && !/مصر للتأمين — 900/.test(hcar));
+    ok('٩) التلات نسخ بتطلع مستند', ['client', 'carrier', 'consignee'].every((c) => H(withAll, c).length > 5000));
+
+    // ١٠) فاضية: مفيش صفوف ولا لافتات (ولا صف «لا تصاريح»)
+    const empty = JSON.parse(JSON.stringify(base));
+    empty.parties.broker.tax_no = null; empty.parties.broker.ops_contact = null;
+    empty.cargo.permit = { req: 'لا تصاريح' };
+    empty.truck.traffic_dept = null;
+    const he = H(empty, 'client');
+    ok('١٠) بلا بيانات: مفيش الرقم الضريبي للوسيط', !/762692901/.test(he));
+    ok('١٠) بلا بيانات: مفيش صف التصريح', !/التصريح/.test(he));
+    ok('١٠) بلا بيانات: مفيش وحدة المرور', !/وحدة المرور/.test(he));
+
     console.log('bol-print-fields: ' + pass + ' pass, ' + fail + ' fail');
     process.exit(fail ? 1 : 0);
   } catch (e) { console.log('SETUP_FAIL ' + (e && e.stack || e)); process.exit(1); }
