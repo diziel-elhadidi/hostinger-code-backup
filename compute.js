@@ -251,7 +251,7 @@ function computeAll(opts) {
     t.data_missing = [Number(t.tare_tons) > 0 ? null : 'وزن', Number(t.payload_tons) > 0 ? null : 'حمولة'].filter(Boolean);
     { const _ax = require('./axleload').resolve(t.axle_config); t.legal_tons = _ax ? _ax.printed_tons : null; t.axle_desc = _ax ? _ax.title : ''; }
     if (!t.trailer) { try { const _tc = D.db.prepare("SELECT trailer FROM trip_combination WHERE tractor=? AND COALESCE(trailer,'')<>'' ORDER BY COALESCE(attached_at,'') DESC, id DESC LIMIT 1").get(t.code); if (_tc && _tc.trailer) { t.trailer = _tc.trailer; t.trailer_source = 'combination'; } } catch (e) { console.error('compute trailer combination ' + String(t && t.code) + ': ' + (e && e.message)); } }
-    const tl = trl.get(t.trailer); t.trailer_plate = tl ? tl.plate : ''; t.trailer_exp = tl ? tl.license_exp || null : null;
+    const tl = trl.get(t.trailer); t.trailer_plate = (tl ? String(tl.plate || '').trim() : '') || String(t.trailer_plate || '').trim();   // TRUCK-TWO-PLATES: لو مفيش سجل مقطورة مربوط، الرقم المكتوب على العربية نفسه هو المصدر t.trailer_exp = tl ? tl.license_exp || null : null;
     const ds = [t.head_exp, t.trailer_exp, t.insurance_exp].filter(x => !blank(x)); t.nearest_exp = ds.length ? ds.sort()[0] : null; t.days_left = t.nearest_exp ? dayDiff(t.nearest_exp, today) : null;
     t.license_status = !t.nearest_exp ? 'غير مسجل' : t.days_left < 0 ? 'منتهي' : t.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري';
     const trailer = /تريلا|جرار/.test(String(t.type || ''));   // 2026-12-15 (قرار محمد): تريلا وجرار لازم مقطورة مربوطة — من غيرها العربية ناقصة
@@ -314,7 +314,10 @@ function computeAll(opts) {
     o.requester_label = o.requester_role === 'agent' ? 'وكيل' : o.requester_role === 'owner' ? 'مالك' : o.requester_role === 'client' ? 'عميل' : '';
     o.requester_terms = of_ ? { pay_terms: of_.pay_terms || null, pay_method: of_.pay_method || null, credit_days: of_.credit_days ?? null, advance_pct: of_.advance_pct ?? null, price_basis: of_.price_basis || null, special_terms: of_.special_terms || null } : null;
     o.plate = t ? t.head_plate : ''; o.supplier = o.supplier_snap || (t ? t.supplier || '' : ''); const osp = par.get(o.supplier); o.supplier_name = osp ? osp.name : (o.supplier ? 'كود غير موجود' : '');
-    const oe = t ? emp.get(t.ops_emp) : null; o.ops_emp = t ? t.ops_emp || '' : ''; o.ops_emp_name = oe ? oe.name : 'غير مسندة';   // PH-07-F15
+    // OPS-EMP-UNASSIGNED (٢٩ ديسمبر ٢٠٢٦): الحقل المسجّل على النقلة هو المصدر — كود العربية كان بيطمسه
+    // (o.ops_emp = t.ops_emp)، فأي موظف أوبريشن مسند على النقلة كان يظهر «غير مسندة».
+    const _oeCode = String((o.ops_emp == null ? '' : o.ops_emp) || (t && t.ops_emp) || '').trim();
+    const oe = _oeCode ? emp.get(_oeCode) : null; o.ops_emp = _oeCode; o.ops_emp_name = oe ? oe.name : 'غير مسندة';   // PH-07-F15
     o.driver_name = d ? d.name : '';
     o._o1 = o.owner1_snap || (t ? t.owner1 : ''); o._o2 = o.owner2_snap || (t ? t.owner2 : '');
     // ---- حساب النقلة بالطريقة المعتمدة ----
@@ -331,7 +334,16 @@ function computeAll(opts) {
     const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate);
     // العملات: حساب العميل، حساب المورد، والعمولة (الفاضي = نفس عملة العميل). العمولة بعملة مختلفة لها حساب منفصل (kinv) ومش بتدخل إجمالي العميل
     const cc = curOf(o.c_cur), sc = curOf(o.s_cur), kc = curOf(o.k_cur || o.c_cur); o.c_cur = cc; o.s_cur = sc; o.k_cur = kc; const kx = hasC && kc !== cc; o._kx = kx; o._fx = cc !== BASE || sc !== BASE || kc !== BASE;
-    o.cargo = o.cargo || (of_ ? of_.cargo || '' : ''); const otl = trl.get(o.trailer_code); o.trailer = otl ? otl.plate : (t ? t.trailer_plate || '' : '');
+    o.cargo = o.cargo || (of_ ? of_.cargo || '' : '');
+    // TRUCK-TWO-PLATES-ALL-DOCS (٢٩ ديسمبر ٢٠٢٦): كل نقلة بتحمل رقمين — لوحة القاطرة (head_plate/plate) ولوحة المقطورة (trailer_plate).
+    //   الأولوية: سجل المقطورة المربوط على النقلة (trailer_code) ← الرقم المكتوب على النقلة نفسها ← مقطورة العربية المربوطة.
+    //   قبل كده الرقم المكتوب على النقلة كان بيتمسح لو مفيش trailer_code، والنقلة كانت تطلع بلا مقطورة.
+    const _trlCode = String(o.trailer_code || (t ? t.trailer || '' : '') || '').trim();
+    const _otl = _trlCode ? trl.get(_trlCode) : null;
+    o.head_plate = String(o.plate || '').trim();
+    const _storedTrl = String(o.trailer_plate == null ? '' : o.trailer_plate).trim();   // الرقم المكتوب على النقلة نفسها (عمود trailer_plate — migration ٢٩ ديسمبر)
+    o.trailer_plate = (_otl ? String(_otl.plate || '').trim() : '') || _storedTrl || (t ? String(t.trailer_plate || '').trim() : '');
+    o.trailer = o.trailer_plate;
     // العمولة: مبلغ مكتوب، أو نسبة من النولون (الوزن × نولون العميل). للمقاول والمكتب فقط، والشركة عمولتها داخل النولون (الخادم بيرفض إدخالها)
     const periodic = isPeriodic(o); o._periodic = periodic; o._rent_all = periodic ? (rentBy.get(o.code) || []) : []; o._bills = o._rent_all.filter(b => b._on); o.rent_billed = null; o.rent_status = ''; o.rent_until = null; o._rent_due = false; o._rent_wait = 0;
     if (periodic) { o.qty_status = ''; o._qty_ok = o._qty_wait = o._qty_need = false; }   // الكمية في الإيجار الدوري تأتي من الفواتير، لا من خانة الوزن
@@ -462,7 +474,10 @@ function computeAll(opts) {
       const nx = rentNext(o, o._rent_all, today); o._rent_next = nx; o._rent_wait = o._rent_all.filter(b => b._wait).length; o.rent_until = o._rent_all.filter(b => !b._void && !b._no).reduce((m, b) => b.to_date && b.to_date > (m || '') ? b.to_date : m, null);
     }
     o._cded = round2(N(o.c_custody) + N(o.c_office) + N(o.c_short)); o._sded = round2(N(o.s_custody) + N(o.s_office) + N(o.s_short));
-    o.weight_diff = !blank(o.load_weight) && !blank(o.unload_weight) && isFinite(N(o.load_weight)) && isFinite(N(o.unload_weight)) ? round2(N(o.load_weight) - N(o.unload_weight)) : null;   // قيمة ليست رقمًا (تاريخ/نص) = غير متسجل، لا عجز
+    o.weight_diff = !blank(o.load_weight) && !blank(o.unload_weight) && isFinite(N(o.load_weight)) && isFinite(N(o.unload_weight)) ? round2(N(o.load_weight) - N(o.unload_weight)) : null;
+    // OPS-WEIGHT-DIFF-SIGN: موجب = نقص في التفريغ (عجز) · سالب = زيادة وزن عند التفريغ.
+    // وفرق أكبر من نص وزن التحميل (وبحد أدنى ٥ طن) = أرقام مش منطقية (١٥ تحميل / ٤٥ تفريغ) — بتوقف الفواتير لحد المراجعة.
+    o.weight_implausible = (o.weight_diff != null && Math.abs(o.weight_diff) > Math.max(5, 0.5 * Math.abs(N(o.load_weight) || 0)));   // قيمة ليست رقمًا (تاريخ/نص) = غير متسجل، لا عجز
     // مطابقة كمية التحميل مع التفريغ (قرار محمد ٩ ديسمبر ٢٠٢٦): الحالة دي بتمنع قفل النقلة وإصدار الفاتورة لحد ما التأكيد والموافقة يتحسموا
     // الوزنين متسجلين والفرق خارج السماح ومحدش طلب تأكيد: برضه معلّقة (وإلا القفل والفاتورة بيعدّوا)
     const wTol = N(o.weigh_tol) > 0 ? N(o.weigh_tol) : N(of_ && of_.weigh_tol) > 0 ? N(of_.weigh_tol) : 0.003;
@@ -562,7 +577,8 @@ function computeAll(opts) {
     o._others = paid(M.PAY_S, x => x.party !== o.supplier);                                    // دفعات لملاك أو بروكر على نفس النقلة
     const busy = ACTIVE.has(o.status) && (activeByTruck.get(o.truck) || 0) > 1;
     const live = ACTIVE.has(o.status);   // تنبيهات التراخيص وتبعية السائق تخص العمليات الجارية فقط، لا العمليات المنتهية
-    o.flag = o.approval === 'بانتظار الموافقة' ? '⏳ بانتظار موافقة الإدارة' : o.approval === 'مرفوض' ? 'مرفوضة من الإدارة' : o.status === 'جاري التنفيذ' && o.client_ok === 'بانتظار موافقة العميل' ? '⏳ بانتظار موافقة العميل على السيارة' : o.status === 'جاري التنفيذ' && o.client_ok === 'مرفوض' ? '⚠ العميل رفض السيارة' : !of_ || of_.status !== 'تم الاتفاق' ? '⚠ العرض ليس في حالة تم الاتفاق' : !t ? 'كود الشاحنة غير موجود' : live && t.license_status === 'منتهي' ? '⚠ ترخيص الشاحنة منتهي' : busy ? '⚠ الشاحنة في عملية أخرى جارية'
+    o.flag = o.approval === 'بانتظار الموافقة' ? '⏳ بانتظار موافقة الإدارة' : o.approval === 'مرفوض' ? 'مرفوضة من الإدارة' : o.status === 'جاري التنفيذ' && o.client_ok === 'بانتظار موافقة العميل' ? '⏳ بانتظار موافقة العميل على السيارة' : o.status === 'جاري التنفيذ' && o.client_ok === 'مرفوض' ? '⚠ العميل رفض السيارة' : o.weight_implausible ? '⚠ أرقام وزن غير منطقية (فرق أكبر من نص وزن التحميل) — راجع التحميل والتفريغ' : (!of_ && !hasC) || (of_ && of_.status !== 'تم الاتفاق' && !hasC) ? '⚠ العرض ليس في حالة تم الاتفاق' :   // OPS-OFFER-STATUS-CONFLICT: لو النقلة عليها سعر عميل متفق (c_rate) فالعرض اتحوّل فعلًا — حالة العرض بعد كده تسمية مسار مبيعات، مش حقيقة النقلة
+       !t ? 'كود الشاحنة غير موجود' : live && t.license_status === 'منتهي' ? '⚠ ترخيص الشاحنة منتهي' : busy ? '⚠ الشاحنة في عملية أخرى جارية'
       : !d ? 'كود السائق غير موجود' : live && d.license_status === 'منتهية' ? '⚠ رخصة السائق منتهية'
       : o.margin != null && o.margin < 0 ? '⚠ خسارة على النقلة (التكلفة أكبر من سعر العميل)' : hasS && !hasC ? '⚠ تكلفة المالك مسجلة بدون سعر عميل' : o.weight_diff != null && o.weight_diff > 0 && !N(o.c_short) && !N(o.s_short) ? '⚠ عجز وزن بين التحميل والتفريغ' : !o.ops_emp ? '⚠ الشاحنة بلا موظف أوبريشن' : o._fin && blank(o.on_time) ? 'حدد: تمت في الميعاد؟' : o._fin && blank(o.c_rate) ? '⚠ منتهية ولم يُسجَّل نولون العميل' : o._qty_wait ? '⏳ الكمية الفعلية بانتظار الاعتماد' : o._fin && o._qty_need ? '⚠ الكمية الفعلية بعد التحميل لم تُعتمد' : o._rent_wait ? '⏳ فاتورة إيجار بانتظار اعتماد الحسابات' : o._rent_due ? '⏳ فاتورة إيجار مستحقة عن فترة انتهت' : o._fin && o._due && !o._spay && !o._pod ? '⚠ ناقص إثبات التسليم' : 'سليم';
   }
