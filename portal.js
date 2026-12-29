@@ -1097,6 +1097,8 @@ function home(u, q) {
   const out = { pending_review: _pendingReview, pending_review_msg: _pendingMsg, needs_approval: _needsApproval,
     party: { code: p.code, name: p.name, name_en: (p.name_en || p.name || ''), type: p.type }, kind, party_role: x.role, role_label: (() => { try { return require('./partyroles').ROLE_LABELS[x.role] || null; } catch (e) { return null; } })(), active_party: _RV.active_party, roles: _RV.roles, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
     tenders: (kind === 'client' ? (() => { try { return require('./clienttenders').tab(p.code); } catch (e) { return { available: true, open_count: 0, late_count: 0 }; } })() : undefined),
+    // CLIENT-WALLET: علامة المحفظة في الرئيسية — رصيد المتاح وطلبات الشحن المعلّقة (قراءة بس)
+    wallet: (kind === 'client' ? (() => { try { return require('./clientwallet').tab(p.code); } catch (e) { return { available: false, balance: null, pending_topup: null, currency: 'جنيه' }; } })() : undefined),
     tracking: (kind === 'client' ? (() => { try { return clientHomeTracking(c, p.code, { scope: q && q.get ? q.get('track_scope') : null, code: q && q.get ? q.get('track_code') : null }); } catch (e) { return null; } })() : undefined),
     summary: { total: ops.length, need_ok: kind === 'client' && perms.approve_truck ? ops.filter(o => require('./statuskeys').keyOf(o.status) === 'in_progress' && o.client_ok && o.client_ok !== STG.CLIENT_APPROVED).length : 0, active: ops.filter(o => ACTIVE.includes(o.status)).length, delivered_month: ops.filter(o => ['تم التسليم', 'مقفلة مالياً'].includes(o.status) && (o.delivery_date || '').startsWith(month)).length, weight_alerts: ops.filter(o => o.weight_diff != null && o.weight_diff > 0).length },
     // DOCS-MISSING (٢٨ ديسمبر ٢٠٢٦ — أمر main): كل شحنة بتيجي ومعاها مستنداتها الناقصة،
@@ -1584,6 +1586,17 @@ function _assignOp(xa, u, o, ba) {
 
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  // CLIENT-WALLET (٢٩ ديسمبر ٢٠٢٦ — بنود CLIENT-WALLET · -CORE · -TOPUP · -PAY-TRIP · -REFUND):
+  //   محفظة العميل فوق نفس رصيد client_credits (مفيش رصيد تاني)، والحسابات بتعتمد الشحن والاسترجاع.
+  if ((p[0] === 'portal' || p[0] === 'fin') && p[1] === 'wallet') {
+    const CW = require('./clientwallet');
+    let _wb = null;
+    if (method === 'POST' || method === 'PUT') {
+      const _hasWB = Number(req.headers['content-length'] || 0) > 0 || String(req.headers['transfer-encoding'] || '').length > 0;
+      _wb = _hasWB ? await readBody(req, 20000) : {};
+    }
+    if (CW.serve(p, method, { u, b: _wb, res, send, bad, nf, forbid, context })) return true;
+  }
   if (p[0] === 'portal' && await require('./dwell').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: العطلة — تأكيد العميل وقراءة الحالة
   if (p[0] === 'portal' && await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
   if (p[0] === 'portal' && await require('./tripagree').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // ٢٠٢٨-١٢-٢٨: بطاقة اتفاق النقلة — العميل يشوف سطور الفاتورة ويأكد بالبصمة
@@ -1601,10 +1614,14 @@ async function route(ctx) {
     if (method === 'POST') {
       const bb = await readBody(req, 2000);
       if (bb.accept !== true) throw bad('اكتب موافقتك على الإقرار.');
+      // CLIENT-CREDIT-ACK (٢٩ ديسمبر ٢٠٢٦ — قرار محمد): الائتمان الافتراضي **صفر**، والإقرار لازم يشتغل
+      // على الصفر كوضع عادي (الدفع كاش/قبل التحميل) مش يترفض كأنه «مفيش حد». الحد الموجب هو اللي محتاج أيام.
       const limit = Number(party.credit_limit) || 0, days = Number(party.credit_days) || 0;
-      if (!(limit > 0) || !(days >= 1)) throw bad('مفيش حد ائتماني محدد على حسابك — كلّم الشركة الأول.');
+      if (limit > 0 && !(days >= 1)) throw bad('الحد الائتماني محدد من غير عدد أيام سداد — كلّم الشركة الأول.');
+      // CLIENT-CREDIT-ACK (٢٩ ديسمبر ٢٠٢٦): `ip` مش موجود في نطاق route (كان ReferenceError ⇒ الإقرار عمره ما اتسجل).
+      const _ipAck = String((req && req.socket && req.socket.remoteAddress) || '');
       D.db.prepare('INSERT INTO credit_acks(party,limit_amount,credit_days,version,at,by,ip) VALUES(?,?,?,?,?,?,?)')
-        .run(String(party.code || ''), limit, days, '2026-12-19', D.now(), String(u.username || party.code || ''), String(ip || ''));   // 2026-12-24 (أمر-٣٠٥): ترتيب القيم كان مزحوم — version/at/by/ip
+        .run(String(party.code || ''), limit, days, '2026-12-19', D.now(), String(u.username || party.code || ''), _ipAck);   // 2026-12-24 (أمر-٣٠٥): ترتيب القيم كان مزحوم — version/at/by/ip
       return send(res, 200, { ok: true, limit_egp: limit, days: days }), true;
     }
   }
@@ -1658,6 +1675,14 @@ async function route(ctx) {
       // TRIP-STAGES-WITH-VALUES: قراءة مراحل النقلة وتسجيل قيمة المرحلة من العميل/الوكيل صاحب النقلة
       // PORTAL-ACCOUNT-NOT-LINKED-DEADEND: حساب بلا طرف كان بيضرب TypeError هنا (500) بدل ما المسار يرفض بـNO_PARTY
       if (SV_STAGES && SV_STAGES.serve(p, method, { party: (context(u) || { p: {} }).p.code, b: _pb, res, send, forbid })) return true; }
+    if (p[1] === 'tenders' && !p[2] && method === 'POST') {   // TENDER-CREATE-MISSING: العميل ينشئ مناقصة بنفسه
+      const _xtc = context(u); if (!_xtc) throw noParty();
+      if (_xtc.kind !== 'client') throw forbid('إنشاء مناقصة من حساب العميل بس.');
+      return send(res, 200, require('./clienttenders').create(_xtc.p.code, u, await readBody(req, 40000))), true;
+    }
+    // CLIENT-THEME-SETTINGS (٢٩ ديسمبر ٢٠٢٦): الثيم واللغة على الحساب مش على الجهاز
+    { const _CP = require('./clientprefs');
+      if (_CP.serve(p, method, { u, b: (method === 'PUT' || method === 'POST') ? await readBody(req, 4000) : null, res, send, bad })) return true; }
     // بند ٤١٤: طلبات تعديل العميل بعد التسعير/التعاقد (reqchange.js) — العميل ينشئ ويقرأ طلباته هو بس
     if (p[1] === 'request-changes' && !p[2]) {
       const RC = require('./reqchange'); const xr = context(u); if (!xr) throw noParty();
