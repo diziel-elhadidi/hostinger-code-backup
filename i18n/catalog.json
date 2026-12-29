@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2125,
-   "ui": 94032,
+   "err": 2143,
+   "ui": 94087,
    "enum": 1
   },
   "counts": {
-   "total": 19655,
-   "error": 2105,
-   "ui": 17265,
+   "total": 19711,
+   "error": 2089,
+   "ui": 17320,
    "enum": 148
   }
  },
@@ -98449,6 +98449,286 @@
   "err.2141": {
    "ar": "لا يوجد حد ائتماني",
    "en": "No credit limit"
+  },
+  "ui.94032": {
+   "ar": "لينك الدعوة اتنسخ",
+   "en": "Invite link copied",
+   "src": "ui"
+  },
+  "ui.94033": {
+   "ar": "لينك الدعوة:",
+   "en": "Invite link:",
+   "src": "ui"
+  },
+  "ui.94034": {
+   "ar": "اتضاف",
+   "en": "Added",
+   "src": "ui"
+  },
+  "ui.94035": {
+   "ar": "· اتخطى",
+   "en": "· skipped",
+   "src": "ui"
+  },
+  "ui.94036": {
+   "ar": "مكرر",
+   "en": "duplicates",
+   "src": "ui"
+  },
+  "ui.94037": {
+   "ar": "صفحة مستندات ديزل على العملاء لم تُحمّل.",
+   "en": "The Diziel-to-client documents screen did not load.",
+   "src": "ui"
+  },
+  "ui.94038": {
+   "ar": "جهات اتصالي",
+   "en": "My contacts",
+   "src": "ui"
+  },
+  "ui.94039": {
+   "ar": "دوّر بالاسم أو الرقم",
+   "en": "Search by name or number",
+   "src": "ui"
+  },
+  "ui.94040": {
+   "ar": "الموبايل (٨ أرقام على الأقل)",
+   "en": "Mobile (at least 8 digits)",
+   "src": "ui"
+  },
+  "ui.94041": {
+   "ar": "الإيميل (اختياري)",
+   "en": "Email (optional)",
+   "src": "ui"
+  },
+  "ui.94042": {
+   "ar": "أضف جهة اتصال",
+   "en": "Add contact",
+   "src": "ui"
+  },
+  "ui.94043": {
+   "ar": "المحفوظين:",
+   "en": "Saved:",
+   "src": "ui"
+  },
+  "ui.94044": {
+   "ar": "دعوة سارية",
+   "en": "Invite active",
+   "src": "ui"
+  },
+  "ui.94045": {
+   "ar": "مفيش نتيجة للبحث.",
+   "en": "No match for this search.",
+   "src": "ui"
+  },
+  "ui.94046": {
+   "ar": "دفترك فاضي — ضيف أول جهة اتصال فوق.",
+   "en": "Your book is empty — add your first contact above.",
+   "src": "ui"
+  },
+  "ui.94047": {
+   "ar": "استورد من جهازك",
+   "en": "Import from your device",
+   "src": "ui"
+  },
+  "ui.94048": {
+   "ar": "جهة اتصال جديدة",
+   "en": "New contact",
+   "src": "ui"
+  },
+  "ui.94049": {
+   "ar": "نزّل دفترك",
+   "en": "Download your book",
+   "src": "ui"
+  },
+  "ui.94050": {
+   "ar": "الاستيراد من الجهاز مش متاح في المتصفح ده — ضيف الجهة يدوي، أو استخدم تطبيق العميل.",
+   "en": "Importing from the device is not available in this browser — add the contact manually, or use the client app.",
+   "src": "ui"
+  },
+  "ui.94051": {
+   "ar": "المستند اترفع على العميل",
+   "en": "The document was uploaded to the client",
+   "src": "ui"
+  },
+  "ui.94052": {
+   "ar": "حذف المستند من عند العميل؟",
+   "en": "Delete the document from the client?",
+   "src": "ui"
+  },
+  "ui.94053": {
+   "ar": "اتشال",
+   "en": "Removed",
+   "src": "ui"
+  },
+  "ui.94054": {
+   "ar": "ابحث بالاسم أو الكود أو الموبايل",
+   "en": "Search by name, code or mobile",
+   "src": "ui"
+  },
+  "ui.94055": {
+   "ar": "اكتب حرفين على الأقل واختار العميل.",
+   "en": "Type at least two characters, then pick the client.",
+   "src": "ui"
+  },
+  "ui.94056": {
+   "ar": "مفيش عميل بالاسم ده.",
+   "en": "No client with this name.",
+   "src": "ui"
+  },
+  "ui.94057": {
+   "ar": "العميل المختار:",
+   "en": "Selected client:",
+   "src": "ui"
+  },
+  "ui.94058": {
+   "ar": "ملاحظة تظهر للعميل (اختياري)",
+   "en": "A note the client sees (optional)",
+   "src": "ui"
+  },
+  "ui.94059": {
+   "ar": "اختار الملف الأول",
+   "en": "Choose the file first",
+   "src": "ui"
+  },
+  "ui.94060": {
+   "ar": "حجم الملف أكبر من ٨ ميجا",
+   "en": "The file is larger than 8 MB",
+   "src": "ui"
+  },
+  "ui.94061": {
+   "ar": "ارفع المستند",
+   "en": "Upload the document",
+   "src": "ui"
+  },
+  "ui.94062": {
+   "ar": "رفع مستند جديد على العميل",
+   "en": "Upload a new document to the client",
+   "src": "ui"
+  },
+  "ui.94063": {
+   "ar": "PDF أو صورة، حتى ٨ ميجا. المستند بيظهر عند العميل في «مستنداتي» فورًا بعلامة إنه من ديزل.",
+   "en": "PDF or image, up to 8 MB. The document shows up in the client’s “My documents” right away, marked as coming from Diziel.",
+   "src": "ui"
+  },
+  "ui.94064": {
+   "ar": "مستندات ديزل على:",
+   "en": "Diziel documents for:",
+   "src": "ui"
+  },
+  "ui.94065": {
+   "ar": "مفيش مستندات من ديزل على العميل ده لسه.",
+   "en": "No Diziel documents on this client yet.",
+   "src": "ui"
+  },
+  "ui.94066": {
+   "ar": "مستندات ديزل على العميل",
+   "en": "Diziel documents for the client",
+   "src": "ui"
+  },
+  "ui.94067": {
+   "ar": "ورق الشركة اللي بيتسلّم للعميل: عقد موقّع · فاتورة · إشعار دائن · كشف حساب · بوليصة · تصريح دخول · شهادة تأمين. الرفع للتشغيل والماليات، والعميل بيشوفها في «مستنداتي» بعلامة إنها من ديزل.",
+   "en": "Company papers handed to the client: signed contract · invoice · credit note · statement · waybill · entry permit · insurance certificate. Upload is for operations and finance, and the client sees them in “My documents” marked as coming from Diziel.",
+   "src": "ui"
+  },
+  "ui.94068": {
+   "ar": "ابحث",
+   "en": "Search",
+   "src": "ui"
+  },
+  "ui.94069": {
+   "ar": "رفع مستندات ديزل على العميل للتشغيل والماليات بس — حسابك مالوش الصلاحية دي.",
+   "en": "Uploading Diziel documents to a client is for operations and finance only — your account does not have that permission.",
+   "src": "ui"
+  },
+  "ui.94070": {
+   "ar": "اختار العميل الأول — المستند بيترفع على طرف بالكود.",
+   "en": "Pick the client first — a document is uploaded to a party by code.",
+   "src": "ui"
+  },
+  "ui.94071": {
+   "ar": "الطرف غير موجود — راجع الكود أو ابحث بالاسم.",
+   "en": "This party does not exist — check the code or search by name.",
+   "src": "ui"
+  },
+  "ui.94072": {
+   "ar": "ميجا.",
+   "en": "MB.",
+   "src": "ui"
+  },
+  "ui.94073": {
+   "ar": "نوع المستند غير معروف: «",
+   "en": "Unknown document type: “",
+   "src": "ui"
+  },
+  "ui.94074": {
+   "ar": "المستند غير موجود في مستندات ديزل على العملاء.",
+   "en": "The document is not in Diziel-to-client documents.",
+   "src": "ui"
+  },
+  "ui.94075": {
+   "ar": "الملف غير موجود على الخادم.",
+   "en": "The file is not on the server.",
+   "src": "ui"
+  },
+  "ui.94076": {
+   "ar": "المستند اترفع على العميل وبيظهر في «مستنداتي» عنده.",
+   "en": "The document was uploaded to the client and now shows in their “My documents”.",
+   "src": "ui"
+  },
+  "ui.94077": {
+   "ar": "حسابك مش مربوط بطرف في النظام — كلّم الشركة عشان يظبطوا الحساب.",
+   "en": "Your account is not linked to a party in the system — contact the company to fix the account.",
+   "src": "ui"
+  },
+  "ui.94078": {
+   "ar": "اكتب اسم جهة الاتصال (حرفين على الأقل).",
+   "en": "Write the contact name (at least two characters).",
+   "src": "ui"
+  },
+  "ui.94079": {
+   "ar": "رقم غير صحيح — اكتب ٨ أرقام على الأقل (وممكن يبدأ بـ+).",
+   "en": "Invalid number — write at least 8 digits (it may start with +).",
+   "src": "ui"
+  },
+  "ui.94080": {
+   "ar": "الإيميل مكتوب غلط — راجعه أو سيبه فاضي.",
+   "en": "The email is written wrong — check it or leave it empty.",
+   "src": "ui"
+  },
+  "ui.94081": {
+   "ar": "الدفتر وصل حده (",
+   "en": "The book reached its limit (",
+   "src": "ui"
+  },
+  "ui.94082": {
+   "ar": "جهة اتصال). امسح اللي مش محتاجه الأول.",
+   "en": " contacts). Delete what you do not need first.",
+   "src": "ui"
+  },
+  "ui.94083": {
+   "ar": "الرقم ده محفوظ بالفعل باسم «",
+   "en": "This number is already saved as “",
+   "src": "ui"
+  },
+  "ui.94084": {
+   "ar": "». عدّله بدل ما تضيفه تاني.",
+   "en": "”. Edit it instead of adding it again.",
+   "src": "ui"
+  },
+  "ui.94085": {
+   "ar": "جهة الاتصال غير موجودة في دفترك.",
+   "en": "This contact is not in your book.",
+   "src": "ui"
+  },
+  "ui.94086": {
+   "ar": "مفيش جهات اتصال في الطلب.",
+   "en": "No contacts in the request.",
+   "src": "ui"
+  },
+  "err.2142": {
+   "ar": "الحساب موقوف حالياً فمش هينفع تدخل. لو لسه مسجّل جديد: حسابك مستني تفعيل الشركة — هنتواصل معاك على الرقم اللي سجّلت بيه، ومش محتاج تعمل حاجة. لو حسابك قديم أو مقفول: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.",
+   "en": "Your account is suspended, so you cannot sign in right now. If you just registered: your account is waiting for the company to activate it — we will contact you on the number you registered with, and you do not need to do anything. If your account is older or was closed: contact the company on WhatsApp or at info@diziel.com and give them the mobile number on your account.",
+   "src": "error"
   }
  }
 }
