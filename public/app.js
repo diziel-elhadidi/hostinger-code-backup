@@ -785,7 +785,7 @@ async function loginByEmailCode() {
     // SIGNUP-LOGIN-SPACING (٢٩ ديسمبر ٢٠٢٦): الزرارين كانوا ملزوقين وبيتقروا كلمة واحدة.
     h('div', { class: 'dz-acts', style: 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0 4px' },
       h('button', { class: 'btn ghost', onclick: () => showSignup(SITE ? 'client' : (APP === 'driver' || APP === 'supplier' ? APP : 'client')) }, SITE ? 'إنشاء حساب' : 'إنشاء حساب جديد')), (SITE || APP === 'driver') ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
-  publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (coWa(j)) box.append(waButton(coWa(j), 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); if (googleBox && j.google_client_id && !googleBox.querySelector('.or')) { googleButton(googleBox, j.google_client_id, null, $('#google-login')?.closest('.login')?.querySelector('.err')); } });
+  publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (coWa(j)) box.append(waButton(coWa(j), 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); /* GOOGLE-ONE-BUTTON (٢٩ ديسمبر ٢٠٢٦): الزرار المخصص (شكل باقي الأزرار + علامة جوجل الرسمية) هو الوحيد — رسم GIS الزيادة اتشال، كانوا زرارين فوق بعض. */ });
 }
 // كلمة تأكيد حذف الحساب تتبع لغة الواجهة: delete في الإنجليزي و«حذف» في العربي
 const delWord = () => (L10N.lang === 'en' ? 'delete' : 'حذف');
@@ -11504,7 +11504,9 @@ async function portalRoute() {
     if (k === 'me') return portalMe();
     if (k === 'requests' && hm.requests) return portalRequests();
     if (k === 'credit-ack' && hm.kind === 'client') return await portalCreditAckPage();   // docs-1219
-    if (k === 'account') { if (hm.perms.accounts) return await portalAccount(); return portalShell('account', h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('div', { class: 'panel muted' }, 'كشف الحساب غير مفعّل على حسابك. تواصل مع الشخص المفوَّض في مؤسستك.')); }
+    // ACCOUNT-NO-BLANK (٢٩ ديسمبر ٢٠٢٦): الشاشة كانت بتطلع بيضا لما perms.accounts=false أو لو النداء رمى.
+    //   بقى: بنحاول نعرض الكشف (الصلاحية تتحكم من السيرفر)، والرفض ٤٠٣ بيشرح، وأي خطأ تاني بيتعرض — مفيش صفحة فاضية.
+    if (k === 'account') { try { return await portalAccount(); } catch (e) { if (e && (e.status === 403 || e.status === 401)) return portalShell('account', h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('div', { class: 'panel muted' }, 'كشف الحساب غير مفعّل على حسابك. تواصل مع الشخص المفوَّض في مؤسستك.')); return portalShell('account', h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('div', { class: 'panel' }, h('div', { class: 'err' }, tr((e && e.message) || 'تعذّر تحميل كشف الحساب')), h('button', { class: 'btn ghost sm', onclick: () => portalRoute() }, 'إعادة المحاولة'))); } }
     if (k === 'contracts' && hm.kind === 'client') return portalContracts();
     if (k === 'contract-plans' && hm.kind === 'client') return await window.pageContractPlans(parts[1] || '', parts[2] || '');   // ٢٦٥٧–٢٦٦٤: خطط النقل المتعاقد عليها (public/contractplans.js)
     if (k === 'plans' && hm.kind === 'client') { for (let w = 0; w < 60 && typeof window.pageTransportPlans !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageTransportPlans === 'function') return window.pageTransportPlans(); }   // UJ-PLAN: شاشة خطط النقل (public/plan.js)
@@ -11996,7 +11998,10 @@ function portalHomeClient() {
     reqMore.replaceChildren(...(rows.length > shown.length ? [h('button', { type: 'button', class: 'btn ghost', onclick: () => { PORTAL.reqShown = (PORTAL.reqShown || REQ_PAGE) + REQ_PAGE; drawReqs(); } }, `عرض المزيد (${rows.length - shown.length} فاضل)`)] : []));
   };
   drawReqs();
-  portalShell('home',
+  // PENDING-REVIEW-BANNER (٢٩ ديسمبر ٢٠٢٦، قرار محمد): شريط واضح إن الحساب لسه تحت المراجعة.
+  const reviewBar = hm.pending_review ? h('div', { class: 'panel', id: 'dz-pending-review', style: 'margin:0 0 12px;border:1px solid #f0c36d;background:#fff8e6;color:#7a5b00;font-weight:700;padding:10px 12px;border-radius:10px' },
+    tr(hm.pending_review_msg || 'حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.')) : null;
+  portalShell('home', ...(reviewBar ? [reviewBar] : []),
     h('h1', { class: 'dz-h1' }, 'الطلبات والمدفوعات'),
     h('div', { class: 'muted dz-hello' }, `أهلاً ⁨${S.meta.user.name}⁩، ابعت طلبك وتابع حالته من هنا.`),
     h('div', { class: 'dz-hero2' },   // 2026-12-07 (محمد): أول حاجة في الرئيسية — اطلب الآن / احجز موعداً
@@ -12698,7 +12703,7 @@ async function portalAccount(cur) {
   portalShell('account', latinizeDigits(h('div', { class: 'printonly' }, h('h3', {}, S.meta.settings.company_name), h('div', {}, `كشف حساب ${PORTAL.home.party.name} بتاريخ ${fmtDate(todayISO())}`)),
     quick,
     curTabs(st, (c) => portalAccount(c)),
-    h('div', { class: 'cards' }, card('المطلوب سداده', pM(t.invoiced)), card('إجمالي الدفعات', pM(t.paid)), card(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), card('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? card('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
+    h('div', { class: 'cards' }, card('المطلوب سداده', pM(t.invoiced)), card('إجمالي الدفعات', pM(t.paid)), card('حالة الائتمان', tr(st.credit_status || (st.account && st.account.credit_status) || 'لا يوجد حد ائتماني')), card(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), card('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? card('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
     stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c)));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
 }
