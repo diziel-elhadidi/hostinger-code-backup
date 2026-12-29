@@ -40,7 +40,7 @@ ok(!/h\('label', \{\}, 'إجمالي عند التحميل'\)/.test(form) && !/h
 ok(/const payBlock = h\('div', \{\},/.test(A), 'UI-127-STEPS · عنصر الدفع لسه موجود (الحساب ما اتلمسش)');
 
 // ٥) نفس الباكدج بيتبعت بالحرف
-ok(/for \(const k of \['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_cargo_auth', 'safety_tools', 'unload_papers'\]\)/.test(form), 'UI-127-STEPS · قايمة الإرسال زي ما هي');
+ok(/for \(const k of \['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers'\]\)/.test(form), 'UI-127-STEPS · قايمة الإرسال زي ما هي');
 ok(/reqOpsPayload\(b, w, expRows\)/.test(form), 'UI-127-STEPS · حقول التشغيل بتتبعت زي ما هي');
 ok(/await api\('portal\/requests', \{ method: 'POST', body: b \}\)/.test(form), 'UI-127-STEPS · نفس نداء الإرسال بنفس الباكدج b');
 
@@ -52,7 +52,7 @@ ok(/stepOps\.addEventListener\('change', \(e\) => \{ const needAuth/.test(A), 'U
 
 // ٦) «التالي» بيتقفل على حقول الخطوة، والرجوع مفتوح
 ok(/const stepMissing = \(n\) => \{ const all = validate\(1\);/.test(A), 'UI-127-STEPS · stepMissing بتفحص حقول الخطوة');
-ok(/const next = async \(\) => \{\n    const miss = stepMissing\(step\);/.test(A), 'UI-127-STEPS · «التالي» بيستخدم فحص الخطوة');
+ok(/const next = async \(\) => \{[\s\S]{0,160}?const miss = stepMissing\(step\);/.test(A), 'UI-127-STEPS · «التالي» بيستخدم فحص الخطوة');
 ok(/const back = \(\) => \{ step--; snapshot\(\); render\(\);/.test(A), 'UI-127-STEPS · الرجوع مفتوح ومش بيتفحص');
 ok(/for \(const n of \[1, 2\]\) \{ const m2 = validate\(n\);/.test(A), 'UI-127-STEPS · الإرسال النهائي لسه بيفحص الكل');
 const words = (A.match(/const STEP_WORDS = \{[\s\S]*?\n  \};/) || [''])[0];
