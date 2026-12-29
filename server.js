@@ -2761,6 +2761,7 @@ async function apiInner(req, res, url) {
   if (await require('./incomplete').route(ctx)) return;   // قايمة «مكملوش»: بدأ ومكملش خلال 48 ساعة (بند محمد 81305235)   // اقتراحات أسماء المستقطبين (بند محمد)   // تقرير المستقطبين (بند محمد 2026-12-08)
   if (await require('./faceapprove').route({ req, res, url, p, method, u, send, readBody, bad, forbid, nf })) return;   // اعتماد صور الوجه (قرار محمد 2026-12-08)
   if (await require('./docacl').route(ctx)) return;   // عارض المستندات المحمي (مرحلة أ): طلبات فتح الرخص
+  if (await require('./me').route(ctx)) return;   // ME-PROFILE: استكمال/تعديل بيانات الحساب (اسم · موبايل · إيميل)
   if (await require('./docs').route(ctx)) return;   // مستندات كل طرف (العميل وصاحب العربية والسواق)
   if (await require('./fleet').route(ctx)) return;   // متابعة العربيات (قرار محمد 2026-12-13)
   // مدراء العربية: المالك + الوكلاء الذين يضيفهم (قرار محمد 2026-12-15)
