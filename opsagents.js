@@ -225,7 +225,7 @@ function collectReason(r) {
   const worst = (+r.b90 > 0) ? 'أكتر من ٩٠ يوم' : (+r.b60 > 0) ? '٦١–٩٠ يوم' : (+r.b30 > 0) ? '٣١–٦٠ يوم' : 'حتى ٣٠ يوم';
   bits.push('أقدم شريحة: ' + worst);
   if (+r.b90 > 0) bits.push(n(r.b90) + ' ج منها فوق ٩٠ يوم');
-  if (r.over) bits.push('تجاوز الحد الائتماني');
+  if (r.over) bits.push('تجاوز الجدارة الائتمانية');
   if (+r.credit_days > 0) bits.push('شروط الدفع ' + (+r.credit_days) + ' يوم');
   return bits.join(' · ');
 }
