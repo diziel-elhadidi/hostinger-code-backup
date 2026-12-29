@@ -2085,7 +2085,12 @@ async function apiInner(req, res, url) {
   if (await require('./pubtrack').apiRoute({ req, res, p, method, send, ip: clientIp(req) })) return;   // تتبع عام: /api/public/track/<رقم التتبع>
   if (await require('./pubtrack').pageRoute({ req, res, p, method, ip: clientIp(req) })) return;        // صفحة التتبع العامة: /t/<رقم التتبع>
   if (p[0] === 'webauthn' && method === 'POST' && /^(?:login-|client-error$)/.test(String(p[1] || ''))) { if (await require('./webauthn').publicRoute({ req, res, p, method, send, readBody, HttpErr, ip, newSession, ckNameFor, SESSION_DAYS, SESSION_DAYS_KNOWN })) return; }   /* 2026-12-12: دخول بالبصمة (passkey) — عام، وكلمة المرور تفضل البديل */
-  if (method !== 'GET' && req.headers['x-requested-with'] !== 'app' && !req.headers['x-api-key'] && !(req.headers['authorization'] && !require('./csrfgate').cookieSession(req))) throw forbid('طلب غير صالح');   // L3: الهيدر للتوكن بس مش للكوكي — 2026-12-15: الهيدر للكوكي فقط — طلبات مفتاح API ليست بكوكي
+  // PWRESET-PUBLIC-POST (٢٩ ديسمبر ٢٠٢٦): مسارات الاسترجاع العامة (كود/توكن من الإيميل، بلا جلسة) كانت بتترفض
+  // «طلب غير صالح» من بوابة CSRF، لأن صفحة /reset.html اللي بيفتحها لينك الإيميل مابتبعتش الهيدر —
+  // يعني لينك الاسترجاع كان ميت لأي حد عنده كوكي جلسة قديمة في نفس المتصفح (ومنهم حساب المالك).
+  // الاسترجاع بيتحقق بتوكن/كود من الإيميل نفسه، فمش محتاج بوابة CSRF.
+  const _pwPublicPost = /^\/api\/pwreset\/(?:request|verify|confirm|email-request)\/?$/.test(String(req.url || '').split('?')[0]);
+  if (!_pwPublicPost && method !== 'GET' && req.headers['x-requested-with'] !== 'app' && !req.headers['x-api-key'] && !(req.headers['authorization'] && !require('./csrfgate').cookieSession(req))) throw forbid('طلب غير صالح');   // L3: الهيدر للتوكن بس مش للكوكي — 2026-12-15: الهيدر للكوكي فقط — طلبات مفتاح API ليست بكوكي
   // بند 453: DEC-051 (الشرط الأصلي) كان بيحصر الدخول بجوجل على إيميل @diziel.app مؤكد ومطابق لحساب موظف واحد.
   // DEC-054 (لاحق لـDEC-051) ألغى شرط النطاق: أي إيميل جوجل مؤكد مسموح بمجرد إنه مسجل صراحة على حساب موظف/مالك واحد
   // بس (قائمة سماح لكل حساب) — بدون اشتراط دومين ولا hd. الشرط التاني تحت (rows.length) هو الحاكم فعليًا؛
