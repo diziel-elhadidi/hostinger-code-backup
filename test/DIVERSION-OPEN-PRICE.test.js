@@ -51,4 +51,8 @@ N.ok(!/فيه طلب تحويلة مفتوح على النقلة دي/.test(requ
 const openBoth = TD.openList('OP-DV-9').map(TD.view);
 N.ok(openBoth.length === 2 && openBoth.some(x => x.id === id1) && openBoth.some(x => x.id === id2), '١٣) التحويلتين المفتوحتين ظاهرين في diversions_open', openBoth.map(x => x.id).join(','));
 N.ok(TD.byId(id2).ok_ops == null || TD.byId(id2).ok_ops === '', '١٤) موافقة العميل/التشغيل على الأولى ما لمستش التانية', String(TD.byId(id2).ok_ops));
+// ١٥) التطبيق بيبعت diversion_id — السيرفر بيقبل id أو diversion_id
+N.ok(/b\.id \|\| b\.diversion_id/.test(PS), '١٥) راوت التأكيد بيقبل id وdiversion_id', 'portal.js');
+N.ok(/أكتر من تحويلة مفتوحة — حدّد التحويلة/.test(PS), '١٦) أكتر من تحويلة مفتوحة ومافيش id → ٤٠٠ بطلب التحديد', 'portal.js');
+N.ok(/if \(_wantId && \(!_open \|\| _open\.op !== o\.code\)\) throw nf/.test(PS), '١٧) التحويلة لازم تكون على نفس الرحلة', 'portal.js');
 N.done();
