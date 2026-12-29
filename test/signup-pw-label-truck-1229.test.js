@@ -54,9 +54,9 @@ server.listen(0, '127.0.0.1', async () => {
   try {
     const pub = await get(port, '/api/public');
     let j = {}; try { j = JSON.parse(pub.b); } catch (e) { }
-    const PWD = require(path.join(ROOT, 'password.js'));
-    ok(pub.s === 200 && j.pw_min === PWD.USER_MIN, '١٤) /api/public بيرجّع pw_min من password.js', pub.s + ' ' + j.pw_min + ' vs ' + PWD.USER_MIN);
-    ok(j.pw_min_staff === PWD.STAFF_MIN, '١٥) وبيرجّع pw_min_staff', j.pw_min_staff);
+    const PWP = require(path.join(ROOT, 'pwpolicy.js'));
+    ok(pub.s === 200 && j.pw_min === PWP.minFor('client'), '١٤) /api/public بيرجّع pw_min من pwpolicy', pub.s + ' ' + j.pw_min + ' vs ' + PWP.minFor('client'));
+    ok(j.pw_min_staff === PWP.minFor('staff'), '١٥) وبيرجّع pw_min_staff من نفس المصدر', j.pw_min_staff);
     ok(j.pw_min_staff > j.pw_min, '١٦) الموظف حدّه أعلى من العميل', j.pw_min + '/' + j.pw_min_staff);
   } catch (e) { fail++; console.log('✗ استثناء: ' + e.message); }
   console.log('\n' + (fail ? 'FAILED ' + fail + '/' + (pass + fail) : 'OK ' + pass + '/' + (pass + fail)));
