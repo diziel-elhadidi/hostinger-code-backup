@@ -35,6 +35,10 @@ try { vm.runInContext(src, ctx, { filename: 'app.js' }); } catch (e) { loadErr =
     try { await vm.runInContext('(async () => { await requestForm(' + JSON.stringify(st) + '); })()', ctx); } catch (e) { stepErrs.push(st + ': ' + e.message); }
   }
   ok(!stepErrs.length, '٥) كل خطوات الطلب (٥) بتفتح من غير TDZ', stepErrs.join(' · '));
+  // «طلبات متعددة» — مسار تاني (contractForm) ظهر فيه TDZ على step على برود
+  let multiErr = null;
+  try { await vm.runInContext('(async () => { await contractForm("open"); })()', ctx); } catch (e) { multiErr = e; }
+  ok(!multiErr, '٥ب) «طلبات متعددة» بتفتح من غير TDZ', multiErr && (multiErr.message + ' | ' + String(multiErr.stack || '').split('\n')[1]));
   const txt = (doc.body.textContent || '');
   ok(txt.indexOf('مكان التحميل') >= 0 || txt.indexOf('البضاعة') >= 0, '٦) خطوات الطلب ظاهرة (مكان التحميل/البضاعة)');
   console.log('\n' + pass + ' ناجح · ' + fail + ' فاشل');

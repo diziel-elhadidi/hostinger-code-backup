@@ -13851,6 +13851,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const stepOps = h('div', {});
   const stepPay = h('div', {});
   const stepReview = h('div', {});
+  // TDZ-FIX٣ (٢٩ ديسمبر ٢٠٢٦): `let step = 1` كان تحت بلوكات إعداد بتضرب change على w.truck_type فورًا،
+  //   وأي هاندلر بيقرا step في النافذة دي بيرمي «Cannot access 'step' before initialization».
+  let step = 1;
   {   // تحويل الجمل التوضيحية الطويلة لعلامة (؟) مع نفس النص في tooltip
     const compact = (root) => { root.querySelectorAll('small.dz-hint').forEach((s) => {   // 2026-12-07 (محمد): كل سطر توضيحي يبقى علامة (؟) صغيرة
       const tx = String(s.textContent || '').trim();
@@ -13950,7 +13953,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     };
     tt.addEventListener('change', syncType); tt.addEventListener('input', syncType); syncType();
   }
-  let step = 1;
   {   // رجوع من مرحلة لمرحلة: استرجاع اللي اتكتب
     const d0 = PORTAL.reqDraft;
     if (d0) {
