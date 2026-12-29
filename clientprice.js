@@ -32,13 +32,13 @@ const LABELS = {
   supplier_price: 'سعر المورد', road: 'مصاريف الطريق', detention: 'العطلات', extras: 'إضافات أخرى (بياتات/تحويلة)',
   loading_fee: 'مصاريف تحميل', unloading_fee: 'مصاريف تفريغ',
   loading_detention: 'عطلة تحميل', unloading_detention: 'عطلة تفريغ',
-  commission: 'عمولة ديزل', insurance: 'التأمين', admin: 'المصاريف الإدارية', vat: 'الضرائب',
+  commission: 'مصاريف إدارية', insurance: 'التأمين', admin: 'المصاريف الإدارية', vat: 'الضرائب',
 };
 const LABELS_EN = {
   supplier_price: "Supplier price", road: "Road expenses", detention: "Detention", extras: "Other extras",
   loading_fee: "Loading fee", unloading_fee: "Unloading fee",
   loading_detention: "Loading detention", unloading_detention: "Unloading detention",
-  commission: "Diesel commission", insurance: "Insurance", admin: "Admin fees", vat: "VAT",
+  commission: "Administrative fees", insurance: "Insurance", admin: "Admin fees", vat: "VAT",
 };
 const VAT_MODES = ['exclusive', 'inclusive'];
 const OWNER_SHARES = ['supplier_price', 'price_minus_commission'];

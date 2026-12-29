@@ -4606,17 +4606,18 @@ async function pageRequests(main) {
 }
 
 // كشف الحساب بنفس تقسيمة الشيت المعتمد: سطر لكل رحلة بتفاصيلها، وسطر لكل دفعة
-function stmtTable(lines, extraLabel, opLink) {
+function stmtTable(lines, extraLabel, opLink, opts) {
+  const _o = opts || {};
   // نفس أعمدة الشيت المعتمد. العمود الاختياري اللي مفيش فيه أي قيمة بيتشال لوحده عشان الجدول يبان كله على الشاشة.
   const n2 = (v) => v ? fmtNum(v, Number.isInteger(+v) ? 0 : 2) : ''; const m0 = (v) => fmtNum(v || 0, Number.isInteger(+(v || 0)) ? 0 : 2); const trips = lines.filter(l => l.kind === 'trip'); const has = (k) => trips.some(l => l[k] != null && l[k] !== '' && l[k] !== 0);
   const mid = [['السائق', 'driver'], ['الصنف', 'cargo'], ['تحميل', 'from_place', 0, 1], ['تعتيق', 'to_place', 0, 1], ['رقم السيارة', 'plate', 0, 1], ['رقم المقطورة', 'trailer'], ['إذن الشركة', 'company_permit'], ['إذن المقاول', 'contractor_permit'], ['الوزن / العدد', 'qty', 1, 1], ['نولون', 'rate', 1, 1],
-    ['بياتات', 'overnight', 1], ['عطلات', 'detention', 1], ['رسوم طريق', 'road', 1], [extraLabel || 'عمولة', 'extra', 1], ['إكرامية', 'tip', 1], ['الإجمالي', 'total', 1, 1], ['الضريبة', 'vat', 1], ['عهدة', 'custody', 1], ['خصم مكتب', 'office', 1], ['عجز', 'short', 1]].filter(([, k, , keep]) => keep || has(k));
+    ['بياتات', 'overnight', 1], ['عطلات', 'detention', 1], ['رسوم طريق', 'road', 1], [extraLabel || '', 'extra', 1], ['إكرامية', 'tip', 1], ['الإجمالي', 'total', 1, 1], ['الضريبة', 'vat', 1], ['عهدة', 'custody', 1], ['خصم مكتب', 'office', 1], ['عجز', 'short', 1]].filter(([, k, , keep]) => (keep || has(k)) && !(_o.hideTotal && k === 'total'));
   const notes = lines.some(l => l.notes); const heads = [['التاريخ'], ['البيان'], ...mid.map(m => [m[0]]), ...(notes ? [['ملاحظات']] : []), ['دفعة', 'sk sk3'], ['القيمة النهائية', 'sk sk2'], ['الرصيد', 'sk sk1']];
   const td = (v, num, cls) => h('td', { class: (num ? 'num' : 'tx') + (cls ? ' ' + cls : '') }, v == null ? '' : v); const note = (l) => notes ? [h('td', { class: 'tx', style: 'max-width:220px' }, l.notes || '')] : [];
   const due = lines.reduce((a, l) => a + (+l.invoice || 0), 0), paid = lines.reduce((a, l) => a + (+l.payment || 0), 0);
   const anyHeld = lines.some(l => l.pending);
-  const row = (l) => l.kind === 'trip' ? h('tr', { class: l.pending ? 'heldrow' : '', style: 'cursor:default' }, td(fmtDate(l.date), 0, 'nw'), td([opLink ? h('a', { href: opLink(l.operation) }, l.operation) : l.operation, l.bill ? h('small', { class: 'stm-bill' }, ' ', 'فاتورة إيجار', ' ', h('b', { dir: 'ltr' }, l.bill), ' ', h('span', {}, `${fmtDate(l.period[0])} ← ${fmtDate(l.period[1])}`)) : null, l.type === 'عمولة' ? h('small', { class: 'stm-bill' }, ' ', 'عمولة') : null, l.pending ? h('span', { class: 'badge held', title: l.settle_status || '' }, l.bill ? 'بانتظار الاعتماد' : 'تحت التسوية') : null], 0, l.bill ? '' : 'nw'),
-      ...mid.map(([, k, num]) => td(k === 'qty' ? (l.qty == null ? '' : fmtNum(l.qty)) : num ? n2(l[k]) : l[k], num)), ...note(l), td('', 1, 'sk sk3'), h('td', { class: 'num sk sk2' }, l.pending ? h('span', { class: 'muted', title: 'غير مستحق بعد، لا يدخل الرصيد' }, '(' + m0(l.hold) + ')') : h('b', {}, m0(l.invoice))), td(m0(l.balance), 1, 'sk sk1'))
+  const row = (l) => l.kind === 'trip' ? h('tr', { class: l.pending ? 'heldrow' : '', style: 'cursor:default' }, td(fmtDate(l.date), 0, 'nw'), td([opLink ? h('a', { href: opLink(l.operation) }, l.operation) : l.operation, l.bill ? h('small', { class: 'stm-bill' }, ' ', 'فاتورة إيجار', ' ', h('b', { dir: 'ltr' }, l.bill), ' ', h('span', {}, `${fmtDate(l.period[0])} ← ${fmtDate(l.period[1])}`)) : null, (l.type && l.type !== 'نقلة') ? h('small', { class: 'stm-bill' }, ' ', tr(l.type)) : null, l.pending ? h('span', { class: 'badge held', title: l.settle_status || '' }, l.bill ? 'بانتظار الاعتماد' : 'تحت التسوية') : null], 0, l.bill ? '' : 'nw'),
+      ...mid.map(([, k, num]) => td(k === 'qty' ? (l.qty == null ? '' : fmtNum(l.qty)) : (k === 'rate' && !Number.isInteger(+l[k])) ? fmtNum(l[k], (String(l[k]).split('.')[1] || '').length > 2 ? 4 : 2) : num ? n2(l[k]) : l[k], num)), ...note(l), td('', 1, 'sk sk3'), h('td', { class: 'num sk sk2' }, l.pending ? h('span', { class: 'muted', title: 'غير مستحق بعد، لا يدخل الرصيد' }, '(' + m0(l.hold) + ')') : h('b', {}, m0(l.invoice))), td(m0(l.balance), 1, 'sk sk1'))
     : h('tr', { class: l.kind === 'pay' ? 'payrow' : '', style: 'cursor:default' }, td(fmtDate(l.date)), h('td', { colspan: 1 + mid.length, class: 'tx' }, [l.type, l.method, l.doc_no, l.operation ? 'على ' + l.operation : l.offer && l.offer !== l.doc_no ? 'على أمر الشغل ' + l.offer : ''].filter(Boolean).join(' • ')), ...note(l),
       td(l.payment ? m0(l.payment) : '', 1, 'sk sk3'), h('td', { class: 'num sk sk2' }, l.invoice ? h('b', {}, m0(l.invoice)) : ''), td(m0(l.balance), 1, 'sk sk1'));
   const foot = (label, v, strong) => h('tr', {}, h('td', { colspan: 2 + mid.length + (notes ? 1 : 0) }, ''), h('td', { colspan: 2, class: 'ftl sk sk2w' }, label), h('td', { class: 'num sk sk1' }, strong ? h('b', {}, m0(v)) : m0(v)));
@@ -12733,7 +12734,7 @@ async function portalShipment(code) {
       (s.weight_diff != null && s.weight_diff > 0) ? row('عجز الوزن', `${fmtNum(s.weight_diff)} طن`) : null)),
     s.det ? h('div', { class: 'panel' }, h('h4', {}, 'العطلات (أيام تعطيل السيارة)'), detParty(s.det, s.currency), s.det.status === 'معتمدة' ? h('div', { class: 'info', style: 'margin-top:8px' }, row('أيام الانتظار في التحميل', fmtNum(s.det.load_days || 0)), row('أيام الانتظار في التعتيق', fmtNum(s.det.unload_days || 0)), row('أيام العطلة المحتسبة', fmtNum(s.det.days || 0)), s.det.amount != null ? row('قيمة العطلة', pMoney(s.det.amount, s.currency)) : null) : h('div', { class: 'muted', style: 'margin-top:6px' }, 'لا توجد عطلات معتمدة على هذه الرحلة.')) : null,
     s.rent ? h('div', { class: 'panel' }, h('h4', {}, 'فواتير الإيجار'), s.rent.bills.length ? h('table', { class: 'mini brk' }, h('thead', {}, h('tr', {}, ['رقم الفاتورة', 'الفترة', 'الكمية', ...(s.rent.bills.some(b => b.amount != null) ? ['المبلغ'] : [])].map(x => h('th', {}, x)))), h('tbody', {}, s.rent.bills.map(b => h('tr', { style: 'cursor:default' }, h('td', { dir: 'ltr' }, b.code), h('td', {}, rentPeriod(b)), h('td', { class: 'num' }, `${fmtNum(b.qty)} ${tr(s.rent.unit)}`), b.amount != null ? h('td', { class: 'num' }, pMoney(b.amount, s.currency)) : null)))) : h('div', { class: 'muted' }, 'لا توجد فواتير إيجار معتمدة على هذه الرحلة بعد.')) : null,
-    s.breakdown ? h('div', { class: 'panel' }, h('h4', {}, 'حساب الرحلة'), h('table', { class: 'mini brk' }, h('tbody', {}, s.breakdown.map(x => h('tr', { class: x.k === 'sum' ? 'sum' : '', style: 'cursor:default' }, h('td', {}, x.l), h('td', { class: 'num' }, x.k === 'num' ? fmtNum(x.v) : pMoney(x.v, s.currency)))))), h('div', { style: 'margin-top:8px' }, h('span', { class: 'badge' }, s.pay_status)), s.commission ? h('div', { class: 'det-line', style: 'margin-top:10px' }, h('b', {}, 'العمولة (حساب بعملتها)'), h('span', {}, 'المستحق: ', h('b', {}, pMoney(s.commission.invoiced, s.commission.currency))), h('span', {}, 'المدفوع: ', h('b', {}, pMoney(s.commission.paid, s.commission.currency))), h('span', {}, 'المتبقي: ', h('b', {}, pMoney(s.commission.remaining, s.commission.currency)))) : null) : 'price' in s ? h('div', { class: 'panel muted' }, 'حساب الرحلة هيظهر هنا بعد تسجيل النولون.') : null,
+    s.breakdown ? h('div', { class: 'panel' }, h('h4', {}, 'حساب الرحلة'), h('table', { class: 'mini brk' }, h('tbody', {}, s.breakdown.map(x => h('tr', { class: x.k === 'sum' ? 'sum' : '', style: 'cursor:default' }, h('td', {}, x.l), h('td', { class: 'num' }, x.k === 'num' ? fmtNum(x.v) : pMoney(x.v, s.currency)))))), h('div', { style: 'margin-top:8px' }, h('span', { class: 'badge' }, s.pay_status)), s.commission ? h('div', { class: 'det-line', style: 'margin-top:10px' }, h('b', {}, 'مصاريف إدارية (حساب بعملتها)'), h('span', {}, 'المستحق: ', h('b', {}, pMoney(s.commission.invoiced, s.commission.currency))), h('span', {}, 'المدفوع: ', h('b', {}, pMoney(s.commission.paid, s.commission.currency))), h('span', {}, 'المتبقي: ', h('b', {}, pMoney(s.commission.remaining, s.commission.currency)))) : null) : 'price' in s ? h('div', { class: 'panel muted' }, 'حساب الرحلة هيظهر هنا بعد تسجيل النولون.') : null,
     portalTripActions(s),
     ratingBox(s.code, 'client'),
     h('div', { class: 'panel' }, h('h4', {}, 'تسلسل الرحلة'), s.timeline.map(t => h('div', { class: 'tl-i' }, h('b', {}, t.status), h('small', { class: 'muted' }, ' — ' + pTime(t.at))))));
@@ -12766,7 +12767,7 @@ async function portalAccount(cur) {
     curTabs(st, (c) => portalAccount(c)),
     h('div', { class: 'cards' }, card('المطلوب سداده', pM(t.invoiced)), card('إجمالي الدفعات', pM(t.paid)), card('حالة الائتمان', tr(st.credit_status || (st.account && st.account.credit_status) || 'لا يوجد حد ائتماني')), card(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), card('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? card('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
-    stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
+    stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c, { hideTotal: true }));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
 }
 // بند العطلات كما يراه العميل أو المورد أو السائق: الشرط، وسعر اليوم لو مسموح له
 const detParty = (d, cur) => !d || !d.terms ? null : h('div', { class: 'det-line' }, h('b', {}, 'العطلات'), h('span', {}, d.terms), d.rate != null && +d.rate > 0 ? h('span', {}, 'سعر اليوم: ', h('b', {}, pMoney(d.rate, cur))) : null);
@@ -14283,7 +14284,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   step = Math.min(Math.max(1, +step || 1), REQ_STEPS.length);
   render();
 };
-// عروض الموردين على طلب العميل: السعر شامل عمولة ديزل، من غير اسم المورد. العميل يقبل أو يرفض.
+// عروض الموردين على طلب العميل: السعر شامل المصاريف الإدارية، من غير اسم المورد. العميل يقبل أو يرفض.
 // UI-144: ترتيب العروض الواردة — اختيار العميل بيتحفظ على جهازه، والترتيب نفسه في offers-sort.js (مفيش حساب هنا)
 let OFFERS_SORT = 'price_asc';
 try { const _os = (typeof localStorage !== 'undefined') ? localStorage.getItem('dz-offers-sort') : null; if (_os) OFFERS_SORT = _os; } catch (e) {}
@@ -14323,7 +14324,7 @@ function portalOffersIn() {
   const wait = R.reduce((a, x) => a + (x.market.waiting || 0), 0);
   portalShell('offers',
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'العروض الواردة'), h('span', { class: 'sp' }), open ? h('span', { class: 'badge', style: 'background:#F4B183' }, `${open} محتاج قرارك`) : null),
-    h('div', { class: 'muted dz-hello' }, 'عروض الموردين على طلباتك، بسعر الشاحنة شاملاً عمولة Diziel (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.'),
+    h('div', { class: 'muted dz-hello' }, 'عروض الموردين على طلباتك، بسعر الشاحنة شاملاً المصاريف الإدارية (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.'),
     offersSortBar(),   // UI-144: ترتيب العروض الواردة
     h('div', { class: 'p-list', style: 'padding-bottom:calc(96px + env(safe-area-inset-bottom))' }, R.length ? R.map(x => {
       const st = reqStatus7(x);
