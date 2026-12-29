@@ -1311,6 +1311,22 @@ function oneShipment(u, code) {
 // CUR-UNIFY (٢٩ ديسمبر ٢٠٢٦، أمر main): نفس الجنيه مكتوب «جنيه» في الفواتير و«EGP» في الدفعات،
 //   فالكشف كان بيطلع صفين. بنوحّد *القراءة* بس — مفيش أي تعديل على البيانات.
 const normCur = (v) => { const s = String(v || '').trim(); const u = s.toUpperCase(); return (s === 'جنيه' || u === 'EGP') ? 'EGP' : (s === 'دولار' || u === 'USD') ? 'USD' : (s === 'ريال' || u === 'SAR') ? 'SAR' : u; };
+// ٢٩ ديسمبر ٢٠٢٦ (قرار محمد): العميل مايشوفش عمود عمولة. النولون الظاهر = سعر الوحدة اللي بيدفعه فعلًا
+// (الإجمالي ÷ الكمية)، والتفكيك (بياتات/عطلات/طريق/عمولة) بيتشال من عرضه — قيمه جوّه الإجمالي، فمفيش أي مبلغ بيتغيّر.
+// ٤ خانات عشرية مش ٢: عشان الكمية × النولون ترجع الإجمالي بالقرش بعد التقريب (خطأ أقصى = الكمية × 0.00005).
+// لو الكمية صفر أو واحد أو مش موجودة: النولون = الإجمالي.
+// سطر العمولة بعملة تانية بياخد وصف «مصاريف إدارية» (مبلغ بيتحصّل من العميل ومينفعش يبقى بلا وصف).
+const cliLine = (l) => {
+  const { code, ref_no, notes, doc_no, ...y } = l;
+  if (y.kind === 'trip' && y.total != null && y.total !== '') {
+    const _q = Number(y.qty);
+    const _tot = Number(y.total) || 0;
+    const _r = (_q > 1 ? Math.round((_tot / _q) * 10000) / 10000 : _tot);
+    Object.assign(y, { rate: _r, overnight: 0, detention: 0, det_days: null, road: 0, extra: 0 });
+  } else { Object.assign(y, { extra: 0 }); }
+  if (y.type === 'عمولة') y.type = 'مصاريف إدارية';
+  return y;
+};
 function statement(u, cur) {
   const x = context(u); if (!x || !x.perms.accounts) return null;
   // WP-06: موظف متقفل على مشاريع ومفيش ولا مشروع منها بصلاحية «money» = مفيش كشف
@@ -1340,10 +1356,10 @@ function statement(u, cur) {
     const paid = Math.round(lines.reduce((a, l) => a + (Number(l.payment) || 0), 0) * 100) / 100;
     return { currency: s.currency, currencies: s.currencies, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), scoped: true,
       totals: { invoiced, paid, balance: Math.round((invoiced - paid) * 100) / 100, overdue: 0, pending: null },
-      insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: s.extra_label, lines: lines.map(l => { const { code, ref_no, notes, doc_no, ...y } = l; return y; }) };
+      insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: '', lines: lines.map(cliLine) };
   }
   return { currency: s.currency, currencies: s.currencies, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), totals: (() => { const _r2 = (v) => Math.round((Number(v) || 0) * 100) / 100; const _inv = _r2(s.lines.reduce((a, l) => a + (Number(l.invoice) || 0), 0)); const _pay = _r2(s.lines.reduce((a, l) => a + (Number(l.payment) || 0), 0)); return { invoiced: _inv, paid: _pay, balance: _r2(_inv - _pay), overdue: s.party.overdue, pending: s.party.pending ?? null }; })(),   /* ٢٩ ديسمبر ٢٠٢٦: الإجمالي من الصفوف اللي على الشاشة — كانت من تجميعة العملة الأساسية فبتطلع صفر لو الفواتير على عملة تانية */
-    insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: s.extra_label, lines: s.lines.map(l => { const { code, ref_no, notes, doc_no, ...y } = l; return y; }) };   // الملاحظات ورقم المستند بيانات داخلية لا تظهر للطرف
+    insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: '', lines: s.lines.map(cliLine) };   // الملاحظات ورقم المستند بيانات داخلية لا تظهر للطرف
 }
 
 // ---------- إدارة حسابات الأطراف (للإدارة) ----------

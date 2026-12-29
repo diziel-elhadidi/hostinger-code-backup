@@ -220,23 +220,32 @@ function etaBuyerFromParty(party, inv) {
 function etaLinesFromInvoiceLines(lines, inv) {
   const base = String(inv.vat_base || '').trim().toLowerCase();
   const rate = N(inv.vat_rate);
-  return (lines || []).map((l, idx) => {
+  const item = (l, amount, taxed) => {
     const hasQty = l.qty != null && N(l.qty) > 0;
-    const quantity = hasQty ? N(l.qty) : 1;
-    const unitPrice = hasQty ? N(l.unit_price) : N(l.line_total);
-    const isCommissionLine = base === 'commission' && /عمولة ديزل/.test(String(l.description || ''));
-    const lineTaxRate = (base === 'total') ? rate : (isCommissionLine ? rate : 0);
     return {
       description: String(l.description || '').slice(0, 500),
       itemType: 'EGS',   // خدمة (نقل بري) — مفيش كتالوج أصناف منفصل في النظام حاليًا
       itemCode: 'DZL-' + String(inv.service_code || 'FRT').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20) || 'DZL-FRT',
       unitType: 'EA',
-      quantity,
-      unitPrice,
-      taxRate: lineTaxRate,
+      quantity: hasQty ? N(l.qty) : 1,
+      unitPrice: hasQty ? N(l.unit_price) : N(amount),
+      taxRate: taxed ? rate : 0,
       taxType: 'T1',
     };
-  });
+  };
+  const out = [];
+  for (const l of (lines || [])) {
+    const _cp = N(l.commission_part);   // جزء العمولة المندمج في سطر النقل
+    if (base === 'commission' && _cp > 0 && Math.abs(_cp - N(l.line_total)) > 0.005) {
+      // بندين بنفس الوصف: جزء العمولة (عليه ضريبة) + الباقي (بلا ضريبة) — المجموع والضريبة زي قبل التعديل بالقرش
+      out.push(item(Object.assign({}, l, { qty: null }), r2(N(l.line_total) - _cp), false));
+      out.push(item(Object.assign({}, l, { qty: null }), _cp, true));
+      continue;
+    }
+    const isCommissionLine = base === 'commission' && (_cp > 0 || /عمولة ديزل/.test(String(l.description || '')));
+    out.push(item(l, N(l.line_total), base === 'total' || isCommissionLine));
+  }
+  return out;
 }
 
 function buildEtaDocument(inv, lines, party, s) {
@@ -466,6 +475,11 @@ function linesFor(o) {
   const out = [];
   const push = (desc, q, u, up, tot, descEn) => { if (tot == null) return; if (Math.abs(r2(tot)) < 0.005) return; out.push({ description: desc, description_en: descEn || null, qty: q, unit: u, unit_price: up, line_total: r2(tot) }); };
   const base = N(o.c_rate) * (qty != null && qty > 0 ? qty : 1);
+  // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد): العمولة مش بتظهر للعميل كسطر على فاتورته — بتتلمّ في سطر النقل، ومبلغها ثابت.
+  //   (بيلغي سطر «عمولة ديزل» اللي كان بيتضاف في آخر الدالة.)
+  const _commFold = (Array.isArray(o.cp_components) && o.cp_components.length)
+    ? r2(o.cp_components.filter(c => c.key === 'commission' && (!c.bearer || c.bearer === 'client') && Number(c.value) > 0 && !(N(o.cp_agreed_client) > 0)).reduce((a, c) => a + Number(c.value), 0))
+    : (o.commission_amt != null && N(o.commission_amt) > 0 ? r2(N(o.commission_amt)) : 0);
   // CLIENT-PRICE-SINGLE-SOURCE (قرار محمد 282180975): سطور الفاتورة من مكوّنات الدالة الواحدة نفسها
   //   (سعر المورد · طريق · عطلات · إضافات · المكوّنات اللي على العميل · عمولة ديزل) — مفيش سطر مبني على نولون قديم.
   if (Array.isArray(o.cp_components) && o.cp_components.length) {
@@ -473,7 +487,7 @@ function linesFor(o) {
     const _agreedMode = _agreed > 0;
     if (_agreedMode) push('قيمة النقل المتفق عليها', qty, unit, N(o.c_rate), _agreed, 'Agreed transport value');
     for (const c of o.cp_components) {
-      if (['insurance', 'admin', 'vat'].includes(c.key)) continue;
+      if (['insurance', 'admin', 'vat', 'commission'].includes(c.key)) continue;
       if (_agreedMode && ['supplier_price', 'commission'].includes(c.key)) continue;
       if (!(Number(c.value) > 0)) continue;
       if (c.bearer && c.bearer !== 'client') continue;      // اللي على المالك/الشركة أو المورد مش على فاتورة العميل
@@ -487,7 +501,12 @@ function linesFor(o) {
   // العطلة القديمة (c_det) بتتحاسب بس لو المفتاح مفتوح **و**النقلة على النظام القديم — غير كده بتتشال من الفاتورة
   const _useOldDet = dwellInvoiceOn() && dwellSystemOf(o) !== 'dwell_fee';
   if (_useOldDet && !(Array.isArray(o.cp_components) && o.cp_components.length)) push('عطلة', null, null, null, N(o.c_det));
-  if (!(Array.isArray(o.cp_components) && o.cp_components.length) && o.commission_amt != null && N(o.commission_amt) > 0) push('عمولة ديزل', null, null, null, N(o.commission_amt));
+  // commission_part علامة على السطر بتخلّي ضريبة ETA تتوزّع على نفس المبلغ بالظبط (شوف etaLinesFromInvoiceLines).
+  if (_commFold > 0) {
+    const _fl0 = out.find(x => /^(نولون النقل|قيمة النقل المتفق عليها|قيمة النقل)/.test(String(x.description || '')));
+    if (_fl0) { _fl0.line_total = r2(_fl0.line_total + _commFold); _fl0.commission_part = _commFold; }
+    else out.push({ description: 'نولون النقل', description_en: 'Transport freight', qty, unit, unit_price: N(o.c_rate), line_total: _commFold, commission_part: _commFold });
+  }
   // EX-108 (قرار محمد 2026-12-12): الرسوم الإدارية سطر صريح على نولون النقل، قبل الضريبة.
   //   النسبة من pricelayer (ratesFor) — المصدر الواحد لكل نسبة فلوس. مش من إعداد تاني.
   // ٢٥ ديسمبر ٢٠٢٦ (قرار محمد — أمر-٢٧٦): نسبة الإداري من **نسبة النقلة** لو ليها نسبة خاصة،
@@ -533,18 +552,9 @@ function linesFor(o) {
     subtotal = r2(subtotal + _amt);
   }
   if (adminAmt > 0) {
-    // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282503566 · ٥:٣٧ص، وأمر main ١٢:٢٢): سطر «رسوم إدارية» اتشال خالص من كل المسارات.
-    //   الإداري بيتلمّ جوّه سطر النقل، والإجمالي ما بيتغيّرش. في التقسيم الداخلي بيفضل بند مستقل.
-    let folded = false;
-    lines = lines.map((l) => {
-      if (folded) return l;
-      if (/^(قيمة النقل|نولون)/.test(String(l.description || ''))) { folded = true; return Object.assign({}, l, { line_total: r2(N(l.line_total) + adminAmt) }); }
-      return l;
-    });
-    if (!folded) {
-      if (lines.length) lines = lines.map((l, idx) => idx === 0 ? Object.assign({}, l, { line_total: r2(N(l.line_total) + adminAmt) }) : l);
-      else lines = [{ description: 'قيمة النقل', qty: null, unit: null, unit_price: null, line_total: adminAmt }];
-    }
+    // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد — بيلغي قرار ٢٨ ديسمبر 282503566): المصاريف الإدارية سطر مستقل باسمها
+    //   على فاتورة العميل. بتتضاف على النقل ومش جزء منه، والإجمالي ما بيتغيّرش.
+    lines = lines.concat([{ description: 'مصاريف إدارية', description_en: 'Administrative fees', qty: null, unit: null, unit_price: null, line_total: adminAmt }]);
     subtotal = r2(subtotal + adminAmt);
   }
   // رسم البوليصة الورقية بند مارّ على العميل — بيتضاف بعد أي إعادة بناء للسطور (سطر «قيمة النقل»)
@@ -558,10 +568,11 @@ function linesFor(o) {
   //   والرسوم المارّة (عطلة · مصاريف على العميل · بوليصة ورقية) بتزيد الإجمالي ومش من حق حد.
   const _fl = lines.find((l) => /^(قيمة النقل|نولون)/.test(String(l.description || '')));
   const _freightGross = _fl ? r2(N(_fl.line_total)) : 0;
+  const _commInFreight = _fl && _fl.commission_part ? r2(N(_fl.commission_part)) : 0;   // العمولة اتلمّت في السطر — مش من أساس التوزيع
   return { currency: cur, subtotal, lines,
-    freight: r2(_freightGross - adminAmt),      // أساس التوزيع: النولون من غير الإداري
+    freight: r2(_freightGross - _commInFreight),   // أساس التوزيع: النولون من غير العمولة (والإداري بقى سطر مستقل)
     admin: r2(adminAmt),
-    pass_through: r2(subtotal - _freightGross) };  // عطلة + مصاريف + بوليصة — مش من حق حد
+    pass_through: r2(subtotal - _freightGross - adminAmt) };  // عطلة + مصاريف + بوليصة — مش من حق حد
 }
 
 // 2026-12-17 (بند ٤ + ٥): إلغاء دفعة باعتماد مزدوج + مفتاح منع التكرار. الإضافة تراكمية — لا مسح ولا تعديل بيانات.
