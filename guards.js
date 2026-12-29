@@ -41,7 +41,7 @@ function loginGuard(u, ctx, deps) {
   }
 
   const blkSignup = OB.loginBlockReason(u);
-  const blk = PG.loginBlockReason(u) || PT.loginBlockReason(u) || blkSignup || (!u.active ? 'الحساب معطّل. تواصل مع الشركة.' : null);   // ٢٢ ديسمبر: منع طلب التسجيل المعلّق/المرفوض بيمشي على الحساب النشط كمان (كان جوه شرط !u.active فماكانش بيشتغل)
+  const blk = PG.loginBlockReason(u) || PT.loginBlockReason(u) || blkSignup || (!u.active ? 'الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.' : null);   // ٢٢ ديسمبر: منع طلب التسجيل المعلّق/المرفوض بيمشي على الحساب النشط كمان (كان جوه شرط !u.active فماكانش بيشتغل)
   if (blkSignup && u) { try { D.audit(String(u.username || '-').slice(0, 60), 'login_blocked_signup', 'users', String(u.id || ''), { role: u.role, msg: String(blkSignup).slice(0, 120) }); } catch (e) { } }   // ٢٢ ديسمبر: لو حد اتقفل نعرف ليه
   if (blk) return { status: 403, action: null, msg: blk };   // زي الأصل: وقف الشريك/الحساب المعطّل ما كانش بيكتب سطر تدقيق
 

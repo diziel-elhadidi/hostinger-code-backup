@@ -47,13 +47,38 @@ const userByPhone = (phone) => { const p = String(phone || '').replace(/[^\d]/g,
 const maskEmail = (e) => OTP.mask(e);
 
 async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, newSession }) {
+  // SIGNUP-EMAIL-VERIFY (٢٩ ديسمبر ٢٠٢٦): /api/signup/email/verify اسم صريح لنفس تحقق كود التسجيل.
+  if (p[0] === 'signup' && p[1] === 'email' && p[2] === 'verify') { p[0] = 'signup'; p[1] = 'verify'; p.length = 2; }
+  // ---------- تسجيل بالإيميل وحده (٢٩ ديسمبر ٢٠٢٦، قرار محمد) ----------
+  //   إدخال الإيميل بس ⇒ حساب ناقص (من غير اسم/موبايل) + كود على الإيميل + جلسة بعد التحقق.
+  //   الاسم والموبايل بيتطلبوا قبل أول طلب نقل، ومش شرط للتسجيل ولا للتصفح.
+  if (p[0] === 'signup' && p[1] === 'email' && !p[2] && method === 'POST') {
+    if (limited('se|' + ip, 20, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد شوية.');
+    const b = await readBody(req);
+    const email = norm(b.email);
+    if (!okMail(email)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com');
+    let u = userByEmail(email);
+    if (u && !u.active) throw new HttpErr(403, 'الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.');
+    if (!u) {
+      const OB = require('./onboard');
+      const uname = 'em' + require('node:crypto').randomBytes(6).toString('hex');
+      const uid = Number(D.db.prepare('INSERT INTO users(username,name,role,salt,hash,perms,phone,email,active,must_change,created_at) VALUES(?,?,?,?,?,?,?,?,1,0,?)').run(uname, '', OB.ROLE, null, null, null, null, email, D.now()).lastInsertRowid);
+      u = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
+      D.audit(uname, 'signup_email_only', 'users', uname, { email });
+    }
+    const rr = await issueAndDeliver(u, 'كود الدخول — ديزل', OTP.bindOf(req).did);
+    if (rr.via === 'failed') throw new HttpErr(503, 'تعذر إرسال الكود. حاول بعد شوية.');
+    if (rr.via === 'cooldown') return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(email), cooldown: true }), true;
+    return send(res, 200, { ok: true, need_email_otp: true, email: maskEmail(email) }, rr.cookie ? { 'Set-Cookie': rr.cookie } : undefined), true;
+  }
+
   // ---------- تأكيد كود التسجيل ----------
   if (p[0] === 'signup' && p[1] === 'verify' && !p[2] && method === 'POST') {
     if (limited('sv|' + ip, 60, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد شوية.');
     const b = await readBody(req);
     const u = userByPhone(b.phone) || userByEmail(b.email);
     if (!u) throw bad('لا يوجد حساب بهذه البيانات. ابدأ التسجيل من الأول.');
-    if (!u.active) throw new HttpErr(403, 'الحساب معطّل. تواصل مع الشركة.');
+    if (!u.active) throw new HttpErr(403, 'الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.');
     if (u.role !== require('./onboard').ROLE) throw bad('هذا الحساب مؤكَّد بالفعل — سجّل الدخول بكود البريد.');
     if (!OTP.verify(u, digits(b.code), OTP.bindOf(req))) { D.audit(u.username, 'signup_otp_fail', 'users', u.username); return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true; }
     D.db.prepare('UPDATE users SET email_verified=1, last_login=? WHERE id=?').run(D.now(), u.id);

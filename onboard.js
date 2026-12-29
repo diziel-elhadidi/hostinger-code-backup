@@ -119,6 +119,8 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
         //   الصلاحيات زي ما هي (نفس permsOf) — الفتح معناه «مفيش انتظار مراجعة»، مش صلاحيات أوسع.
         if (kind === 'client') {
           try {
+            // withTest: القراءة/التحديث لازم يشوفوا الصف اللي اتكتب في سياق تيست (is_test=1) — برود مفيش فرق.
+            D.withTest(() => {
             D.db.prepare('UPDATE signups SET status=? WHERE user_id=? AND status=?').run(ST.ok, uid, ST.pending);
             const _pcode = (D.db.prepare('SELECT party FROM users WHERE id=?').get(uid) || {}).party || _pc;
             // الدور لازم يتحول من «متقدم» لـ«بوابة» — ده اللي بيحوّل الحساب من «بانتظار المراجعة» لعميل شغال.
@@ -126,9 +128,16 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
             try { D.db.prepare('UPDATE users SET role=? WHERE id=? AND role=?').run(require('./portal').ROLE, uid, ROLE); } catch (e) { }
             D.db.prepare("UPDATE parties SET status='نشط', approval='معتمد' WHERE code=? OR phone=?").run(String(_pcode), String(phone || ''));
             D.audit(String(phone || username || uid), 'client_auto_approve', 'parties', String(_pcode), { kind, auto: true, signup_status: ST.ok });
+            });
           } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'onboard.js:auto_approve' }); } catch (e2) { } }
         }
-      } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'onboard.js:signup_party' }); } catch (e2) {} }
+      } catch (e) {
+        // SIGNUP-PARTY-NO-SWALLOW (٢٩ ديسمبر ٢٠٢٦، أمر main): الخطأ مايتبلعش — بيتسجل ويتطلع.
+        try { require('./procsafe').note('signup_party_failed', e, { where: 'onboard.js:signup_party', uid }); } catch (e2) { }
+        try { D.audit(String(phone || username || uid), 'signup_party_failed', 'users', String(uid), { err: String((e && e.message) || e).slice(0, 300) }); } catch (e3) { }
+        console.error('[signup] party create failed:', (e && e.message) || e);
+        throw e;
+      }
     }
     if (marketing) D.db.prepare('UPDATE signups SET marketing_ok=1, marketing_at=? WHERE id=?').run(D.now(), sid);
     D.audit(username, 'signup', 'signups', String(sid), { kind, name, via: google_sub ? 'google' : 'phone', agent: agent || undefined }); return uid;
@@ -254,7 +263,9 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     if (email) D.db.prepare('UPDATE users SET email=? WHERE id=?').run(email, uid);
     if (!email) {   // مفيش إيميل ⇒ مفيش كود تحقق بريد. الحساب بيتعمل «بانتظار الموافقة» زي أي تسجيل، والدخول بعد الاعتماد.
       try { D.audit(phone, 'signup_no_email', 'signups', String(uid), { kind }); } catch (e) {}
-      return send(res, 200, { ok: true, no_email: true, phone }), true;
+      // SIGNUP-INSTANT-SESSION (٢٩ ديسمبر ٢٠٢٦، قرار محمد): مسار «اسم + موبايل + رقم سري» بيدخل على طول.
+      //   كان بيرجّع من غير جلسة، والمستخدم يضطر يعمل دخول تاني بعد التسجيل.
+      return send(res, 200, { ok: true, no_email: true, phone }, newSession ? { 'Set-Cookie': newSession(uid) } : undefined), true;
     }
     const urow = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
     const rr = await require('./emailauth').issueAndDeliver(urow, 'كود تأكيد الحساب — ديزل', require('./otp').bindOf(req).did); const via = rr.via;
@@ -272,7 +283,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     if (!g) throw new HttpErr(401, 'تعذر التحقق من حساب جوجل. حاول مرة أخرى.');
     if (staffGoogle) { const r = await staffGoogle(g, b); if (r) return send(res, 200, { ok: true }, { 'Set-Cookie': r.cookies }), true; }   // موظف/مالك: إيميل الشركة المسجل على حسابه (قرار المالك 50808008 و50808429)
     let u = D.db.prepare('SELECT * FROM users WHERE google_sub=?').get(g.sub);
-    if (u && !u.active) { const s = signupOf(u.id); throw new HttpErr(403, s && s.status === ST.no ? `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}` : 'الحساب معطّل. تواصل مع الشركة.'); }
+    if (u && !u.active) { const s = signupOf(u.id); throw new HttpErr(403, s && s.status === ST.no ? `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}` : 'الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.'); }
     if (!u) {
       const kind = String(b.kind || ''); if (!KINDS[kind]) return send(res, 404, { error: 'لا يوجد حساب مرتبط بحساب جوجل هذا. اضغط "إنشاء حساب" أولاً.', need_signup: true }), true;
       if (limited('su|' + ip, 8, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد ساعة.');
