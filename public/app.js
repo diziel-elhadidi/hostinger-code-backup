@@ -1042,6 +1042,11 @@ function changePw() {
     [h('button', { class: 'btn', onclick: async () => { try { if (n.value.length < PW_MIN()) { e.textContent = trf('كلمة المرور الجديدة ({n} حرف على الأقل)', { n: PW_MIN() }); return; } if (n.value !== n2.value) { e.textContent = tr('تأكيد كلمة المرور لا يطابق الجديدة'); return; } await api('password', { method: 'POST', body: { old: o.value, new: n.value } }); closeModal(); toast('تم تغيير كلمة المرور'); } catch (x) { e.textContent = tr(x.message); } } }, 'حفظ')], 460);
 }
 let modalEl = null;
+// ٢٩ ديسمبر ٢٠٢٦ (كليك الماوس مش بيوصل أزرار في الويزارد وخطط النقل): الطبقات العايمة مش كلها متسجّلة —
+// أي واحدة ما اتشالتش بتفضل position:fixed فوق الشاشة وبتمسك الكليك الحقيقي، و.element.click() البرمجي بيعدّي منها.
+// بنسجّل نوافذ التأكيد المفتوحة، وأي طبقة تانية بتتشال عند التنقل أو فتح نافذة.
+const DIALOGS = new Set();
+function reapOverlays() { try { for (const ov of document.querySelectorAll('.overlay')) { if (ov === modalEl || DIALOGS.has(ov)) continue; ov.remove(); } } catch (e) { try { console.warn('[overlay-reap]', e && (e.message || e)); } catch (_) { } } }
 // 2026-12-17 (طلب main): خصم العطلة من شاشة النقلة — الرسم قبل وبعد، السبب إجباري، وكل تصفير بيتسجل في audit
 async function dwellDiscountDialog(row) {
   let d;
@@ -1086,7 +1091,7 @@ function modal(title, body, actions, width) {
   return modalEl;   // UI-034: النداء كان بيرجّع undefined، فسطر شيل زرار الإغلاق في بوابة النصوص ما كانش بيعمل حاجة
 }
 const openModal = (title, body) => modal(title, body, [], 760);   // نافذة شاشة المستندات وخطة التطوير (كانت غير معرّفة: تصليح فوري)
-function closeOverlay() { if (modalEl) { if (modalEl._esc) document.removeEventListener('keydown', modalEl._esc); const pf = modalEl._prevFocus; modalEl.remove(); modalEl = null; if (pf && typeof pf.focus === 'function') { try { pf.focus(); } catch (e) { } } } }
+function closeOverlay() { if (modalEl) { if (modalEl._esc) document.removeEventListener('keydown', modalEl._esc); const pf = modalEl._prevFocus; modalEl.remove(); modalEl = null; if (pf && typeof pf.focus === 'function') { try { pf.focus(); } catch (e) { } } } reapOverlays(); }
 // closeModal: يقفل النافذة الصغيرة لو فيه، وإلا يقفل صفحة السجل المفتوحة ويرجع للقايمة
 function closeModal() { if (modalEl) return closeOverlay(); if (!recEl) return; const back = recEl._back; recEl = null; history.replaceState(null, '', back); const n = S.routeN; setTimeout(() => { if (S.routeN === n && location.hash === back) route(); }); }
 // صفحة السجل (فتح أو إضافة): بتتفتح صفحة كاملة مكان القايمة بدل نافذة فوقها، وزرار رجوع للقايمة (وزرار الرجوع في الموبايل/المتصفح كمان)
@@ -1098,8 +1103,8 @@ function recPage(title, body, actions, back, backLbl, navExtra) {
   recEl._back = back; main.replaceChildren(recEl); window.scrollTo({ top: 0 }); main.scrollTop = 0;
 }
 // نوافذ التأكيد والسؤال داخل النظام (بدل نوافذ المتصفح): askConfirm ترجع true/false، و askText ترجع النص أو null عند الرجوع
-function dialog(build) { return new Promise((resolve) => { let done = false; const ov = h('div', { class: 'overlay dlg' }); const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
-  const fin = (v) => { if (done) return; done = true; ov.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+function dialog(build) { return new Promise((resolve) => { let done = false; const ov = h('div', { class: 'overlay dlg' }); DIALOGS.add(ov); const onKey = (e) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); fin(null); } };
+  const fin = (v) => { if (done) return; done = true; DIALOGS.delete(ov); ov.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
   ov.addEventListener('mousedown', (e) => { if (e.target === ov) fin(null); }); ov.append(build(fin)); document.body.append(ov); document.addEventListener('keydown', onKey, true); const f = ov.querySelector('textarea,input,button.btn'); if (f) f.focus(); }); }
 // p54h46: شاشة فشلت في التحميل ما تسكتش — رسالة واضحة + زرار «حاول تاني»
 function pageErr(main, e, retry) {
@@ -2780,7 +2785,7 @@ async function pageAssets(main) {
 }
 
 async function route() {
-  closeOverlay(); S.routeN = (S.routeN || 0) + 1; recEl = null;
+  closeOverlay(); reapOverlays(); S.routeN = (S.routeN || 0) + 1; recEl = null;
   if (!S.meta || S.meta.user.must_change || S.meta.applicant || S.meta.driver || S.meta.agent) return; clearInterval(trkTimer); if (S.meta.portal) return portalRoute(); pillsOwner();
   // UI-230: shell() بيعيد بناء القايمة والهيدر مع كل تنقل، فمكان التمرير في القايمة كان بيرجع. بنحفظه ونرجّعه.
   const _navScroll = (() => { try { const el = document.querySelector('.side'); return el ? el.scrollTop : null; } catch (e) { return null; } })();
