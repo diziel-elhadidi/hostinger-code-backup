@@ -46,10 +46,10 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     '.launch svg{width:18px;height:18px;flex:0 0 18px}',
     '.launch .dot{width:7px;height:7px;border-radius:50%;background:#0B0F13;opacity:.55}',
     /* ---------- اللوحة ---------- */
-    '.panel{position:absolute;left:18px;bottom:18px;pointer-events:auto;width:374px;max-width:calc(100vw - 20px);',
+    '.panel{position:absolute;left:18px;bottom:18px;pointer-events:none;visibility:hidden;width:374px;max-width:calc(100vw - 20px);',
     'height:min(620px,82vh);background:#0B0F13;border:1px solid #27303A;border-radius:18px;display:flex;flex-direction:column;',
     'overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6);opacity:0;transform:translateY(10px) scale(.98);transition:opacity .16s,transform .16s}',
-    '.panel.on{opacity:1;transform:none}',
+    '.panel.on{opacity:1;transform:none;pointer-events:auto;visibility:visible}',
     /* ---------- الهيدر ---------- */
     '.head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:#0F1419;border-bottom:1px solid #27303A}',
     '.av{width:38px;height:38px;border-radius:50%;flex:0 0 38px;display:grid;place-items:center;font-size:14px;font-weight:700;',
@@ -113,7 +113,9 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   var host = document.createElement('div');
   host.id = 'dzw-host';
-  host.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none';
+  // PUBLIC-SITE-OVERLAY-BLOCKS-CLICKS (٢٩ ديسمبر): الهوست الكامل الشاشة كان فوق الهيدر (z-index ٢١٤٧٤٨٣٠٠٠)
+  // وكان بيمنع الكليك على أزرار الموقع — z-index تحت الهيدر (١٠٠) واللوحة المقفولة مالهاش pointer-events.
+  host.style.cssText = 'position:fixed;inset:0;z-index:90;pointer-events:none';
   var root = host.attachShadow ? host.attachShadow({ mode: 'open' }) : host;
   (document.body || document.documentElement).appendChild(host);
   var st = document.createElement('style'); st.textContent = CSS; root.appendChild(st);
