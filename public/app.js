@@ -17235,6 +17235,8 @@ async function portalWallet() {
   const draw = async () => {
     let d;
     try { d = await api('wallet'); } catch (e) { head.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+    // قنوات الشحن من السيرفر — مصدر واحد (walletrules) ومفيش قايمة مكررة في الواجهة
+    if (Array.isArray(d.methods) && d.methods.length) method.replaceChildren(...d.methods.map((m) => h('option', { value: m }, m)));
     head.replaceChildren(
       h('div', { class: 'dz-sec-row' },
         h('div', {}, h('small', { class: 'muted' }, 'المتاح في المحفظة'), h('div', { style: 'font-size:26px;font-weight:700' }, money(d.available))),
@@ -17265,7 +17267,7 @@ async function portalWallet() {
 
   // شحن
   const amount = h('input', { type: 'number', min: '1', step: '0.01', placeholder: 'المبلغ', dir: 'ltr' });
-  const method = h('select', {}, ['إنستاباي', 'تحويل بنكي', 'كاش', 'فيزا'].map((m) => h('option', { value: m }, m)));
+  const method = h('select', {});   // القنوات بتيجي من السيرفر (walletrules) — مفيش قايمة تانية هنا
   const refNo = h('input', { type: 'text', maxlength: '60', placeholder: 'رقم العملية / مرجع التحويل', dir: 'ltr' });
   const note = h('input', { type: 'text', maxlength: '200', placeholder: 'ملاحظة (اختياري)' });
   const topBtn = h('button', { type: 'button', class: 'btn gold' }, 'اطلب شحن');
