@@ -14043,6 +14043,21 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (p.length === 3) { mode.value = 'حجز مسبق'; pdate.value = String(ap.date || ''); if (ap.time) ptime.value = ap.time; if (pdate.value) dlv.min = pdate.value; mode.onchange(); }
   }
   const snapshot = () => { PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])), tf: Object.fromEntries(Object.entries(tfIn).map(([k, el]) => [k, el && el.value])) }; };   // UJ-OPS-TF-PRESERVE: حقول نوع الشاحنة كانت برّه المسودة فكانت بتضيع
+  // WIZ-DESC-NOT-TYPE (٢٩ ديسمبر ٢٠٢٦، قرار محمد): «وصف الشاحنة» لازم يوصف العربية أو الحمولة فعليًا —
+  // مينفعش يبقى فاضي ولا نفس نوع الشاحنة (تريلا/ترلة/جامبو…) بعد التطبيع.
+  const DESC_NORM = (v) => String(v || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[إأآا]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\s\-_.،,·]/g, "").trim();
+  const DESC_ALIAS = { "ترله": "تريلا", "تريلا": "تريلا", "تريلاه": "تريلا" };
+  const descIsTypeOnly = () => {
+    const raw = String((w.truck_desc && w.truck_desc.value) || "").trim();
+    if (!raw) return false;
+    const d = DESC_NORM(raw);
+    if (!d) return false;
+    const typeRaw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
+    const typeFull = String((w.truck_type && w.truck_type.value) || "");
+    const cands = [DESC_NORM(typeRaw), DESC_NORM(typeFull.split("\u203a").pop()), DESC_NORM(typeFull)].filter(Boolean);
+    const dd = DESC_ALIAS[d] || d;
+    return cands.some(function (c) { return (DESC_ALIAS[c] || c) === dd; });
+  };
   const validate = (n) => {
     const miss = [];
     if (n === 1) {
@@ -14052,6 +14067,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!w.truck_type.value) miss.push('محلي/دولي ونوع الشاحنة');
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
       if (!w.truck_desc.value.trim()) miss.push('وصف الشاحنة');
+      else if (descIsTypeOnly()) miss.push('وصف الشاحنة (اكتب وصف فعلي للعربية أو الحمولة — مش نفس نوع الشاحنة)');   // WIZ-DESC-NOT-TYPE
       if (!cargoSel.size && !String((w.cargo && w.cargo.value) || '').trim()) miss.push('وصف البضاعة');
       if (cargoSel.has('__other') && !String((w.cargo && w.cargo.value) || '').trim()) miss.push('نوع البضاعة (اكتبه في خانة «أخرى»)');
       if (!w.from_place.value.trim()) miss.push('مكان التحميل'); if (!pts.from) miss.push('نقطة التحميل على الخريطة');
