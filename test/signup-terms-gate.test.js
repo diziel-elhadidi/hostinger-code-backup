@@ -41,7 +41,10 @@ ok(/module\.exports = \{ TERMS_VERSION, TERMS_URL/.test(ONB), 'TERMS_VERSION وT
 // ---- ٤) مسارات التسجيل الأربعة: مين بيبعت الموافقة ومين لأ ----
 ok(/accept_terms: \$\('terms'\)\.checked/.test(JOIN), 'صفحة التسجيل /join بتبعت accept_terms (مش هتتأثر)');
 ok(!/accept_terms/.test(PARTNERS), 'صفحة المورد /partners مش بتبعت accept_terms — السيرفر بيقبلها دلوقتي');
-ok(!/accept_terms:/.test(APP), 'تسجيل التطبيقات (app.js) مش بيبعت accept_terms — السيرفر بيقبلها دلوقتي');
+// ٢٩ ديسمبر ٢٠٢٦ (بند SIGNUP-TERMS-NOT-SENT): التطبيق بقى يبعت الموافقة والسيرفر بيسجلها
+ok(/accept_terms: v\.accept_terms/.test(APP), 'تسجيل التطبيقات (app.js) بيبعت accept_terms');
+ok(/v\.accept_terms !== true/.test(APP), 'والتطبيق بيرفض التسجيل من غير موافقة صريحة على الشروط');
+ok(/if \(_termsOk\) recordTerms\(/.test(ONB), 'والسيرفر بيسجل الموافقة على الحساب الجديد (recordTerms)');
 ok(/accept_terms: \(v\.accept_terms/.test(AGENTJOIN), 'صفحة الوكيل /agent-join بتبعت accept_terms في الجسم (مش هتتأثر)');
 
 // ---- ٥) وظيفيًا على قاعدة دريل: العمود موجود والعلامة بتتقلب ----
