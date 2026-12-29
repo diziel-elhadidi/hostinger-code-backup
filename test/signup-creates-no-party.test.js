@@ -17,14 +17,17 @@ const H = require('./_evharness').boot('signupparty');
 
   const p = u && u.party ? H.db.prepare('SELECT * FROM parties WHERE code=?').get(u.party) : null;
   H.ok('SIGNUP-CREATES-NO-PARTY · الطرف المبدئي موجود', !!p, 'مفيش صف في parties');
-  H.ok('SIGNUP-CREATES-NO-PARTY · الطرف «بانتظار الموافقة» و«غير نشط»', !!p && p.approval === 'بانتظار الموافقة' && p.status === 'غير نشط', p && (p.approval + ' / ' + p.status));
+  // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد: «العميل الجديد بيتفتح على طول») — الطرف بقى معتمد ونشط من لحظة التسجيل.
+  H.ok('SIGNUP-CREATES-NO-PARTY · الطرف «معتمد» و«نشط» من التسجيل', !!p && p.approval === 'معتمد' && p.status === 'نشط', p && (p.approval + ' / ' + p.status));
+  H.ok('SIGNUP-CREATES-NO-PARTY · دور الحساب بقى portal', !!(u && u.role === 'portal'), u && u.role);
 
   // الاعتماد: بيعيد استخدام نفس الطرف
   const s = H.db.prepare('SELECT * FROM signups WHERE user_id=?').get(u.id);
   const admin = { id: 1, username: 'qa-adm', name: 'QA Admin', role: 'admin' };
   let err = null;
   try { OB.convert(s, { type: 'عميل مباشر' }, admin, (m) => { const e = new Error(m); e.isBad = true; throw e; }); } catch (e) { err = e; }
-  H.ok('SIGNUP-CREATES-NO-PARTY · الاعتماد عدّى', !err, err && err.message);
+  // الطلب بقى معتمد من التسجيل، فمسار الاعتماد بيرفضه بحارس الرقم المكرر — والمهم إنه مايعملش طرف تاني.
+  H.ok('SIGNUP-CREATES-NO-PARTY · الاعتماد مش بيعمل طرف تاني', !err || /مسجّل بالفعل/.test(String(err.message)), err && err.message);
 
   const rows = H.db.prepare('SELECT code,approval,status,is_archived FROM parties WHERE phone=?').all(PHONE);
   H.ok('SIGNUP-CREATES-NO-PARTY · مفيش طرف مكرر بعد الاعتماد', rows.length === 1, JSON.stringify(rows).slice(0, 200));
