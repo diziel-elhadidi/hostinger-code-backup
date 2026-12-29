@@ -1293,7 +1293,6 @@ function trackPage(code) {
   </div>
   <div class="card">
     <div class="k">الشاحنة</div>
-    <div class="v">${esc(T.plate || '—')}${T.type ? ' · ' + esc(T.type) : ''}</div>
   </div>
   <div class="card">
     <div class="k" style="margin-bottom:8px">مراحل الشحنة${last ? ' — آخر مرحلة: ' + esc(last.name) : ''}</div>
