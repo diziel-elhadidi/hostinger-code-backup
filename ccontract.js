@@ -70,7 +70,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
       const NT = require('./notify');
       const ids = NT.party(c.party_code, 'request');
       const bodyTxt = `${c.from_place} ← ${c.to_place} • ${price} ${cur} ${BASIS_AR[basis]} — راجع بنود العقد واعتمدها من «عقودي»`;
-      if (ids.length) NT.safe(() => NT.notify(ids, { title: 'عقدك اتسعّر', body: bodyTxt, url: '/client/#/contracts', tag: 'contract-priced-' + c.id , type: 'contract'}));
+      if (ids.length) NT.safe(() => NT.notify(ids, { title: 'عقدك سُعِّر', body: bodyTxt, url: '/client/#/contracts', tag: 'contract-priced-' + c.id , type: 'contract'}));
     } catch (e) {}
     return send(res, 200, { ok: true, contract_no: no, row: rowsOf(null).find((r) => r.id === c.id) }), true;
   }

@@ -79,7 +79,7 @@
       table(['العميل', 'مفوتر', 'محصّل', 'النسبة', 'متبقّي على العميل'], r.clients.map(function (c) {
         return h('tr', {}, h('td', {}, c.client), h('td', { class: 'n' }, money(c.invoiced)), h('td', { class: 'n' }, money(c.collected)), h('td', { class: 'n' }, c.rate == null ? '—' : nf(c.rate, 1) + '%'), h('td', { class: 'n' }, money(c.outstanding)));
       })), r.clients.length ? null : h('div', { class: 'muted' }, 'مفيش فواتير في الفترة دي.')));
-    body.append(h('p', { class: 'muted', style: 'margin-top:8px' }, 'النسبة = المحصّل في الفترة ÷ المفوتر في الفترة. الفواتير الملغاة والمسودات مش بتتحسب، والدفعات الملغاة مش بتتحسب.'));
+    body.append(h('p', { class: 'muted', style: 'margin-top:8px' }, 'النسبة = المحصَّل في الفترة ÷ المفوتر في الفترة. الفواتير الملغاة والمسودات لا تُحسب، والدفعات الملغاة لا تُحسب.'));
   }
 
   async function opsTab(body, main) {

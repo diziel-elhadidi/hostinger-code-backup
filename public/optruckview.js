@@ -78,7 +78,7 @@
     cbtn.onclick = async function () {
       if (!await askConfirm('تلغي النقلة ' + CODE + '؟ الرسوم المتوقعة ' + money(d.cancel_fee) + ' (' + d.cancel_basis + ')', 'الغاء', true)) return;
       cmsg.textContent = ''; cbtn.disabled = true;
-      try { var r = await api('optruck/' + encodeURIComponent(CODE) + '/cancel', { method: 'POST', body: { reason: creason.value } }); toast('اتلغت — رسوم ' + money(r.fee)); window.pageOptruck(main); }
+      try { var r = await api('optruck/' + encodeURIComponent(CODE) + '/cancel', { method: 'POST', body: { reason: creason.value } }); toast('أُلغيت — رسوم' + money(r.fee)); window.pageOptruck(main); }
       catch (e) { cmsg.textContent = e.message; } finally { cbtn.disabled = false; }
     };
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'إلغاء النقلة'),

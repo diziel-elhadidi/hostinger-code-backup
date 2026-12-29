@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 95009,
+   "ui": 95365,
    "enum": 1
   },
   "counts": {
-   "total": 20666,
+   "total": 21022,
    "error": 2089,
    "ui": 17348,
    "enum": 181
@@ -102676,6 +102676,1430 @@
   "ui.95008": {
    "ar": "المدة بالشهور بين ١ و٦٠",
    "en": "Retention in months must be between 1 and 60"
+  },
+  "ui.95009": {
+   "ar": "حدد الطلب",
+   "en": "Select the request"
+  },
+  "ui.95010": {
+   "ar": "10 أدوار",
+   "en": "10 roles"
+  },
+  "ui.95011": {
+   "ar": "آخر دفعة",
+   "en": "Last batch"
+  },
+  "ui.95012": {
+   "ar": "أقل مبلغ",
+   "en": "Lowest amount"
+  },
+  "ui.95013": {
+   "ar": "أول نقلة",
+   "en": "First trip"
+  },
+  "ui.95014": {
+   "ar": "استُخدمت",
+   "en": "Used"
+  },
+  "ui.95015": {
+   "ar": "اطلب نقلًا",
+   "en": "Order transport"
+  },
+  "ui.95016": {
+   "ar": "اعمل عقدًا",
+   "en": "Create a contract"
+  },
+  "ui.95017": {
+   "ar": "الاجتماع",
+   "en": "The meeting"
+  },
+  "ui.95018": {
+   "ar": "الخارجية",
+   "en": "External"
+  },
+  "ui.95019": {
+   "ar": "المستعرض",
+   "en": "Browser"
+  },
+  "ui.95020": {
+   "ar": "المطالبة",
+   "en": "Claim"
+  },
+  "ui.95021": {
+   "ar": "المقارنة",
+   "en": "Comparison"
+  },
+  "ui.95022": {
+   "ar": "النطاقات",
+   "en": "Domains"
+  },
+  "ui.95023": {
+   "ar": "بلاغ عام",
+   "en": "General report"
+  },
+  "ui.95024": {
+   "ar": "تحصيل من",
+   "en": "Collected from"
+  },
+  "ui.95025": {
+   "ar": "تنتهي في",
+   "en": "Ends on"
+  },
+  "ui.95026": {
+   "ar": "تيليجرام",
+   "en": "Telegram"
+  },
+  "ui.95027": {
+   "ar": "زيادة من",
+   "en": "Increase from"
+  },
+  "ui.95028": {
+   "ar": "سعر وعرض",
+   "en": "Price and quote"
+  },
+  "ui.95029": {
+   "ar": "شرط جديد",
+   "en": "New condition"
+  },
+  "ui.95030": {
+   "ar": "شغل الآن",
+   "en": "Work now"
+  },
+  "ui.95031": {
+   "ar": "اعرض النص",
+   "en": "Show the text"
+  },
+  "ui.95032": {
+   "ar": "صرف رصيد",
+   "en": "Withdraw balance"
+  },
+  "ui.95033": {
+   "ar": "طلبك وصل",
+   "en": "Your request arrived"
+  },
+  "ui.95034": {
+   "ar": "طن والحد",
+   "en": "tons and the limit"
+  },
+  "ui.95035": {
+   "ar": "عطل جديد",
+   "en": "New fault"
+  },
+  "ui.95036": {
+   "ar": "فحص مرشح",
+   "en": "Candidate check"
+  },
+  "ui.95037": {
+   "ar": "قرار رقم",
+   "en": "Decision number"
+  },
+  "ui.95038": {
+   "ar": "كل النسب",
+   "en": "All rates"
+  },
+  "ui.95039": {
+   "ar": "لكل عميل",
+   "en": "Per client"
+  },
+  "ui.95040": {
+   "ar": "مدفوع له",
+   "en": "Paid to him"
+  },
+  "ui.95041": {
+   "ar": "مدفوعاتي",
+   "en": "My payments"
+  },
+  "ui.95042": {
+   "ar": "مستخدم #",
+   "en": "User #"
+  },
+  "ui.95043": {
+   "ar": "مقر الفريق",
+   "en": "Team headquarters"
+  },
+  "ui.95044": {
+   "ar": "مكتملة ✓",
+   "en": "Complete ✓"
+  },
+  "ui.95045": {
+   "ar": "موصول بـ",
+   "en": "Connected to"
+  },
+  "ui.95046": {
+   "ar": "مَن أكّد",
+   "en": "Who confirmed"
+  },
+  "ui.95047": {
+   "ar": "مَن راجع",
+   "en": "Who reviewed"
+  },
+  "ui.95048": {
+   "ar": "مَن يستطيع",
+   "en": "Who can"
+  },
+  "ui.95049": {
+   "ar": "نزّل PNG",
+   "en": "Download PNG"
+  },
+  "ui.95050": {
+   "ar": "نقلة/شهر",
+   "en": "Trips/month"
+  },
+  "ui.95051": {
+   "ar": "٤٠٠٠ جنيه",
+   "en": "4,000 EGP"
+  },
+  "ui.95052": {
+   "ar": "٤٥٠٠ جنيه",
+   "en": "4,500 EGP"
+  },
+  "ui.95053": {
+   "ar": "٨٤٠٠ جنيه",
+   "en": "8,400 EGP"
+  },
+  "ui.95054": {
+   "ar": "آخر إجراء",
+   "en": "Last action"
+  },
+  "ui.95055": {
+   "ar": "إضافة الشرط",
+   "en": "Add the condition"
+  },
+  "ui.95056": {
+   "ar": "أيام سكون",
+   "en": "Idle days"
+  },
+  "ui.95057": {
+   "ar": "إرفاق ملف",
+   "en": "Attach a file"
+  },
+  "ui.95058": {
+   "ar": "اتصرف (ج)",
+   "en": "Disbursed (EGP)"
+  },
+  "ui.95059": {
+   "ar": "اكتب أمرك",
+   "en": "Type your command"
+  },
+  "ui.95060": {
+   "ar": "فشل الربط",
+   "en": "Linking failed"
+  },
+  "ui.95061": {
+   "ar": "المستقبِل",
+   "en": "Receiver"
+  },
+  "ui.95062": {
+   "ar": "المصدر رد",
+   "en": "The source replied"
+  },
+  "ui.95063": {
+   "ar": "المفتاحان",
+   "en": "The two keys"
+  },
+  "ui.95064": {
+   "ar": "انسخ يدويًا",
+   "en": "Copy manually"
+  },
+  "ui.95065": {
+   "ar": "بعد تاريخ",
+   "en": "After the date"
+  },
+  "ui.95066": {
+   "ar": "تابع طلبك",
+   "en": "Track your request"
+  },
+  "ui.95067": {
+   "ar": "تذكير دفع",
+   "en": "Payment reminder"
+  },
+  "ui.95068": {
+   "ar": "تسوية عجز",
+   "en": "Shortage settlement"
+  },
+  "ui.95069": {
+   "ar": "تصريح نقل",
+   "en": "Transport permit"
+  },
+  "ui.95070": {
+   "ar": "تغيير سعر",
+   "en": "Price change"
+  },
+  "ui.95071": {
+   "ar": "حتى ٢٠ طن",
+   "en": "Up to 20 tons"
+  },
+  "ui.95072": {
+   "ar": "حتى ٤٠ طن",
+   "en": "Up to 40 tons"
+  },
+  "ui.95073": {
+   "ar": "خذه لنفسي",
+   "en": "Take it myself"
+  },
+  "ui.95074": {
+   "ar": "رسالة حرة",
+   "en": "Free message"
+  },
+  "ui.95075": {
+   "ar": "رفع الصور",
+   "en": "Upload photos"
+  },
+  "ui.95076": {
+   "ar": "رقم العقد",
+   "en": "Contract number"
+  },
+  "ui.95077": {
+   "ar": "زر الدعوة",
+   "en": "Invite button"
+  },
+  "ui.95078": {
+   "ar": "زيادة فوق",
+   "en": "Excess above"
+  },
+  "ui.95079": {
+   "ar": "زيادة حتى",
+   "en": "Excess up to"
+  },
+  "ui.95080": {
+   "ar": "سجل تجاري",
+   "en": "Commercial register"
+  },
+  "ui.95081": {
+   "ar": "سعر مقترح",
+   "en": "Proposed price"
+  },
+  "ui.95082": {
+   "ar": "شغل مفتوح",
+   "en": "Open work"
+  },
+  "ui.95083": {
+   "ar": "صرف أرباح",
+   "en": "Profit distribution"
+  },
+  "ui.95084": {
+   "ar": "طقم فرامل",
+   "en": "Brake kit"
+  },
+  "ui.95085": {
+   "ar": "عطل مفتوح",
+   "en": "Open fault"
+  },
+  "ui.95086": {
+   "ar": "على الطرف",
+   "en": "On the party"
+  },
+  "ui.95087": {
+   "ar": "عميل ساكت",
+   "en": "Silent client"
+  },
+  "ui.95088": {
+   "ar": "غير صحيحة",
+   "en": "Incorrect"
+  },
+  "ui.95089": {
+   "ar": "فتح رحلتي",
+   "en": "Open my trip"
+  },
+  "ui.95090": {
+   "ar": "فريق ديزل",
+   "en": "Dizel team"
+  },
+  "ui.95091": {
+   "ar": "في محادثة",
+   "en": "In a conversation"
+  },
+  "ui.95092": {
+   "ar": "قرار برقم",
+   "en": "Decision by number"
+  },
+  "ui.95093": {
+   "ar": "قسط مستحق",
+   "en": "Instalment due"
+  },
+  "ui.95094": {
+   "ar": "كشف حسابك",
+   "en": "Your statement"
+  },
+  "ui.95095": {
+   "ar": "كل ٦ شهور",
+   "en": "Every 6 months"
+  },
+  "ui.95096": {
+   "ar": "كل الجهات",
+   "en": "All parties"
+  },
+  "ui.95097": {
+   "ar": "كلم الدعم",
+   "en": "Contact support"
+  },
+  "ui.95098": {
+   "ar": "كود الصنف",
+   "en": "Item code"
+  },
+  "ui.95099": {
+   "ar": "لا بوليصة",
+   "en": "No waybill"
+  },
+  "ui.95100": {
+   "ar": "مبلغ ثابت",
+   "en": "Fixed amount"
+  },
+  "ui.95101": {
+   "ar": "مزود خدمة",
+   "en": "Service provider"
+  },
+  "ui.95102": {
+   "ar": "مستحق (ج)",
+   "en": "Due (EGP)"
+  },
+  "ui.95103": {
+   "ar": "في انتظارك",
+   "en": "Awaiting you"
+  },
+  "ui.95104": {
+   "ar": "مقفول حتى",
+   "en": "Locked until"
+  },
+  "ui.95105": {
+   "ar": "نسخ الكود",
+   "en": "Copy the code"
+  },
+  "ui.95106": {
+   "ar": "نص واتساب",
+   "en": "WhatsApp text"
+  },
+  "ui.95107": {
+   "ar": "نقلات/يوم",
+   "en": "Trips/day"
+  },
+  "ui.95108": {
+   "ar": "نوع العمل",
+   "en": "Work type"
+  },
+  "ui.95109": {
+   "ar": "نوع العطل",
+   "en": "Fault type"
+  },
+  "ui.95110": {
+   "ar": "هذه شاشتك",
+   "en": "This is your screen"
+  },
+  "ui.95111": {
+   "ar": "وسط السوق",
+   "en": "Market average"
+  },
+  "ui.95112": {
+   "ar": "🔈 اسمع الرد",
+   "en": "🔈 Listen to the reply"
+  },
+  "ui.95113": {
+   "ar": "أحمال خفيفة",
+   "en": "Light loads"
+  },
+  "ui.95114": {
+   "ar": "أحمال صغيرة",
+   "en": "Small loads"
+  },
+  "ui.95115": {
+   "ar": "أسئلة سريعة",
+   "en": "Quick questions"
+  },
+  "ui.95116": {
+   "ar": "أقدم فاتورة",
+   "en": "Oldest invoice"
+  },
+  "ui.95117": {
+   "ar": "أوقّع العقد",
+   "en": "Sign the contract"
+  },
+  "ui.95118": {
+   "ar": "أيام التأخر",
+   "en": "Days late"
+  },
+  "ui.95119": {
+   "ar": "إرسال مستند",
+   "en": "Send a document"
+  },
+  "ui.95120": {
+   "ar": "إرسال موقعك",
+   "en": "Send your location"
+  },
+  "ui.95121": {
+   "ar": "إسناد لسائق",
+   "en": "Assign to a driver"
+  },
+  "ui.95122": {
+   "ar": "إشعار تجربة",
+   "en": "Trial notification"
+  },
+  "ui.95123": {
+   "ar": "إغلاق البحث",
+   "en": "Close search"
+  },
+  "ui.95124": {
+   "ar": "حُفظ البند",
+   "en": "Item saved"
+  },
+  "ui.95125": {
+   "ar": "تحولت: عقد",
+   "en": "Converted: contract"
+  },
+  "ui.95126": {
+   "ar": "سُجلت صورة",
+   "en": "Photo recorded"
+  },
+  "ui.95127": {
+   "ar": "أُنشئت نسخة",
+   "en": "Copy created"
+  },
+  "ui.95128": {
+   "ar": "اسم الإجراء",
+   "en": "Action name"
+  },
+  "ui.95129": {
+   "ar": "اسم المراجع",
+   "en": "Reviewer name"
+  },
+  "ui.95130": {
+   "ar": "اطلب من هنا",
+   "en": "Order from here"
+  },
+  "ui.95131": {
+   "ar": "اعمل النسخة",
+   "en": "Create the copy"
+  },
+  "ui.95132": {
+   "ar": "افتح المهام",
+   "en": "Open tasks"
+  },
+  "ui.95133": {
+   "ar": "اقترح نصًا",
+   "en": "Suggest a caption"
+  },
+  "ui.95134": {
+   "ar": "أغلق ماليًا",
+   "en": "Close financially"
+  },
+  "ui.95135": {
+   "ar": "اكتب القناة",
+   "en": "Enter the channel"
+  },
+  "ui.95136": {
+   "ar": "الثيم: غامق",
+   "en": "Theme: dark"
+  },
+  "ui.95137": {
+   "ar": "المفوَّض له",
+   "en": "Delegate"
+  },
+  "ui.95138": {
+   "ar": "بصمة النسخة",
+   "en": "Copy fingerprint"
+  },
+  "ui.95139": {
+   "ar": "بعد كم يوم",
+   "en": "After how many days"
+  },
+  "ui.95140": {
+   "ar": "غدًا ٩:٠٠ ص",
+   "en": "Tomorrow 9:00 AM"
+  },
+  "ui.95141": {
+   "ar": "يُحدد متى",
+   "en": "Set when"
+  },
+  "ui.95142": {
+   "ar": "تأخير تسليم",
+   "en": "Late delivery"
+  },
+  "ui.95143": {
+   "ar": "تأكيد تجديد",
+   "en": "Renewal confirmation"
+  },
+  "ui.95144": {
+   "ar": "تأكيد مطلوب",
+   "en": "Confirmation required"
+  },
+  "ui.95145": {
+   "ar": "تأمين سيارة",
+   "en": "Truck insurance"
+  },
+  "ui.95146": {
+   "ar": "تذكرة جديدة",
+   "en": "New ticket"
+  },
+  "ui.95147": {
+   "ar": "تمسح الخطة؟",
+   "en": "Delete the plan?"
+  },
+  "ui.95148": {
+   "ar": "توقيع العقد",
+   "en": "Contract signing"
+  },
+  "ui.95149": {
+   "ar": "جامبو ٢٠ طن",
+   "en": "Jumbo 20 tons"
+  },
+  "ui.95150": {
+   "ar": "حفظ الإجراء",
+   "en": "Save the action"
+  },
+  "ui.95151": {
+   "ar": "حفظ المسودة",
+   "en": "Save the draft"
+  },
+  "ui.95152": {
+   "ar": "حفظ النتيجة",
+   "en": "Save the result"
+  },
+  "ui.95153": {
+   "ar": "خطة النقل #",
+   "en": "Transport plan #"
+  },
+  "ui.95154": {
+   "ar": "راجع عمولتك",
+   "en": "Review your commission"
+  },
+  "ui.95155": {
+   "ar": "رحلات حالية",
+   "en": "Current trips"
+  },
+  "ui.95156": {
+   "ar": "رسالة صوتية",
+   "en": "Voice message"
+  },
+  "ui.95157": {
+   "ar": "سجل التوقيع",
+   "en": "Signature log"
+  },
+  "ui.95158": {
+   "ar": "سجّل السداد",
+   "en": "Record the payment"
+  },
+  "ui.95159": {
+   "ar": "سعرك الحالي",
+   "en": "Your current price"
+  },
+  "ui.95160": {
+   "ar": "سفر / إجازة",
+   "en": "Travel / leave"
+  },
+  "ui.95161": {
+   "ar": "شاحنة جديدة",
+   "en": "New truck"
+  },
+  "ui.95162": {
+   "ar": "شاشة المدير",
+   "en": "Manager screen"
+  },
+  "ui.95163": {
+   "ar": "شروط القبول",
+   "en": "Acceptance conditions"
+  },
+  "ui.95164": {
+   "ar": "شكاوى جديدة",
+   "en": "New complaints"
+  },
+  "ui.95165": {
+   "ar": "صفحة التتبع",
+   "en": "Tracking page"
+  },
+  "ui.95166": {
+   "ar": "طلب عرض سعر",
+   "en": "Request a quote"
+  },
+  "ui.95167": {
+   "ar": "طلبات مجمعة",
+   "en": "Batched requests"
+  },
+  "ui.95168": {
+   "ar": "طن والمسموح",
+   "en": "tons and the permitted"
+  },
+  "ui.95169": {
+   "ar": "عجز البضاعة",
+   "en": "Cargo shortage"
+  },
+  "ui.95170": {
+   "ar": "عجز التحصيل",
+   "en": "Collection shortfall"
+  },
+  "ui.95171": {
+   "ar": "عدد النقلات",
+   "en": "Number of trips"
+  },
+  "ui.95172": {
+   "ar": "تجاوز المهلة",
+   "en": "Past the deadline"
+  },
+  "ui.95173": {
+   "ar": "عربون الحجز",
+   "en": "Booking deposit"
+  },
+  "ui.95174": {
+   "ar": "عقدك سُعِّر",
+   "en": "Your contract was priced"
+  },
+  "ui.95175": {
+   "ar": "عملاء نشطون",
+   "en": "Active clients"
+  },
+  "ui.95176": {
+   "ar": "عند التحميل",
+   "en": "At loading"
+  },
+  "ui.95177": {
+   "ar": "عند التفريغ",
+   "en": "At unloading"
+  },
+  "ui.95178": {
+   "ar": "عهدة مفتوحة",
+   "en": "Open custody"
+  },
+  "ui.95179": {
+   "ar": "غلاف الصفحة",
+   "en": "Page cover"
+  },
+  "ui.95180": {
+   "ar": "فاتت مهلتها",
+   "en": "Past its deadline"
+  },
+  "ui.95181": {
+   "ar": "فاضل ٣٥٠ كم",
+   "en": "350 km remaining"
+  },
+  "ui.95182": {
+   "ar": "فشل الإجراء",
+   "en": "Action failed"
+  },
+  "ui.95183": {
+   "ar": "في خطر توقف",
+   "en": "At risk of stopping"
+  },
+  "ui.95184": {
+   "ar": "قناة الوصول",
+   "en": "Acquisition channel"
+  },
+  "ui.95185": {
+   "ar": "لم يُبنَ بعد",
+   "en": "Not built yet"
+  },
+  "ui.95186": {
+   "ar": "مجموع الحصص",
+   "en": "Total shares"
+  },
+  "ui.95187": {
+   "ar": "محلي / براد",
+   "en": "Local / reefer"
+  },
+  "ui.95188": {
+   "ar": "مساعد ديزل",
+   "en": "Dizel assistant"
+  },
+  "ui.95189": {
+   "ar": "مستحق للدفع",
+   "en": "Payable"
+  },
+  "ui.95190": {
+   "ar": "مستند مطلوب",
+   "en": "Document required"
+  },
+  "ui.95191": {
+   "ar": "مسح الرابط؟",
+   "en": "Delete the link?"
+  },
+  "ui.95192": {
+   "ar": "مقابل تكلفة",
+   "en": "For a fee"
+  },
+  "ui.95193": {
+   "ar": "مقفول (off)",
+   "en": "Off"
+  },
+  "ui.95194": {
+   "ar": "ملخص الفريق",
+   "en": "Team summary"
+  },
+  "ui.95195": {
+   "ar": "من غير وكيل",
+   "en": "Without an agent"
+  },
+  "ui.95196": {
+   "ar": "مهام الـ IT",
+   "en": "IT tasks"
+  },
+  "ui.95197": {
+   "ar": "مهلة الرخصة",
+   "en": "Licence grace period"
+  },
+  "ui.95198": {
+   "ar": "ميعاد الصرف",
+   "en": "Disbursement time"
+  },
+  "ui.95199": {
+   "ar": "ميعاد النشر",
+   "en": "Publishing time"
+  },
+  "ui.95200": {
+   "ar": "نقلات جارية",
+   "en": "Running trips"
+  },
+  "ui.95201": {
+   "ar": "نقلة مكتملة",
+   "en": "Completed trip"
+  },
+  "ui.95202": {
+   "ar": "هامش الخدمة",
+   "en": "Service margin"
+  },
+  "ui.95203": {
+   "ar": "هذه النقلة إيجار بفاتورة شهرية: مستحق المورد يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للنقلة.",
+   "en": "This trip is a rental with a monthly invoice: the supplier's due enters their balance as each rental invoice is approved, and there is no single settlement for the trip."
+  },
+  "ui.95204": {
+   "ar": "وثّق يدويًا",
+   "en": "Verify manually"
+  },
+  "ui.95205": {
+   "ar": "وثيقة تأمين",
+   "en": "Insurance policy"
+  },
+  "ui.95206": {
+   "ar": "أوراق الحوكمة",
+   "en": "Governance papers"
+  },
+  "ui.95207": {
+   "ar": "وصلت وسلّمت",
+   "en": "Arrived and delivered"
+  },
+  "ui.95208": {
+   "ar": "وقت التوقيع",
+   "en": "Signing time"
+  },
+  "ui.95209": {
+   "ar": "⏸ وقّف الصوت",
+   "en": "⏸ Stop the audio"
+  },
+  "ui.95210": {
+   "ar": "آخر القرارات",
+   "en": "Latest decisions"
+  },
+  "ui.95211": {
+   "ar": "أحمال متوسطة",
+   "en": "Medium loads"
+  },
+  "ui.95212": {
+   "ar": "أرصدة متأخرة",
+   "en": "Overdue balances"
+  },
+  "ui.95213": {
+   "ar": "أعلى ٣ مخاطر",
+   "en": "Top 3 risks"
+  },
+  "ui.95214": {
+   "ar": "أقسام النظام",
+   "en": "System sections"
+  },
+  "ui.95215": {
+   "ar": "إجمالي العجز",
+   "en": "Total shortage"
+  },
+  "ui.95216": {
+   "ar": "إرسال واتساب",
+   "en": "Send WhatsApp"
+  },
+  "ui.95217": {
+   "ar": "حُفظت الخطة",
+   "en": "Plan saved"
+  },
+  "ui.95218": {
+   "ar": "اترك هذه الصفحة مفتوحة والشاشة تعمل طوال الرحلة. وإن أغلقتها أو فتحت تطبيقًا آخر، تتوقف المشاركة حتى تعود إليها.",
+   "en": "Keep this page open and the screen on for the whole trip. If you close it or open another app, sharing stops until you return."
+  },
+  "ui.95219": {
+   "ar": "أُلغيت — رسوم",
+   "en": "Cancelled — fees"
+  },
+  "ui.95220": {
+   "ar": "احسبها بنفسك",
+   "en": "Calculate it yourself"
+  },
+  "ui.95221": {
+   "ar": "ادفع المستحق",
+   "en": "Pay what is due"
+  },
+  "ui.95222": {
+   "ar": "اسم من نكلمه",
+   "en": "Contact name"
+  },
+  "ui.95223": {
+   "ar": "اعمل طلب نقل",
+   "en": "Create a transport request"
+  },
+  "ui.95224": {
+   "ar": "افحص البوابة",
+   "en": "Check the gate"
+  },
+  "ui.95225": {
+   "ar": "اكتب رسالتك…",
+   "en": "Type your message…"
+  },
+  "ui.95226": {
+   "ar": "الخطوات الأربع",
+   "en": "The four steps"
+  },
+  "ui.95227": {
+   "ar": "الاسم الكامل",
+   "en": "Full name"
+  },
+  "ui.95228": {
+   "ar": "الاسم كاملًا",
+   "en": "Full name"
+  },
+  "ui.95229": {
+   "ar": "أُنشئت المجموعة",
+   "en": "Group created"
+  },
+  "ui.95230": {
+   "ar": "اعتُمد الجهاز",
+   "en": "Device approved"
+  },
+  "ui.95231": {
+   "ar": "السطر الثاني",
+   "en": "Second line"
+  },
+  "ui.95232": {
+   "ar": "الصفحة أعادت",
+   "en": "The page returned"
+  },
+  "ui.95233": {
+   "ar": "المورد (ج.م)",
+   "en": "Supplier (EGP)"
+  },
+  "ui.95234": {
+   "ar": "النص أطول من",
+   "en": "The text is longer than"
+  },
+  "ui.95235": {
+   "ar": "الوحدة (كود)",
+   "en": "Unit (code)"
+  },
+  "ui.95236": {
+   "ar": "انسخ المسودة",
+   "en": "Copy the draft"
+  },
+  "ui.95237": {
+   "ar": "بطاقة الخدمة",
+   "en": "Service card"
+  },
+  "ui.95238": {
+   "ar": "بطاقة ضريبية",
+   "en": "Tax card"
+  },
+  "ui.95239": {
+   "ar": "بعد ما تختار",
+   "en": "After you choose"
+  },
+  "ui.95240": {
+   "ar": "بوليصة صادرة",
+   "en": "Waybill issued"
+  },
+  "ui.95241": {
+   "ar": "تابع التنفيذ",
+   "en": "Track execution"
+  },
+  "ui.95242": {
+   "ar": "تابع المراحل",
+   "en": "Track the stages"
+  },
+  "ui.95243": {
+   "ar": "تحصيل فاتورة",
+   "en": "Invoice collection"
+  },
+  "ui.95244": {
+   "ar": "تحميل وتشغيل",
+   "en": "Loading and running"
+  },
+  "ui.95245": {
+   "ar": "تحويلات كثيرة",
+   "en": "Many transfers"
+  },
+  "ui.95246": {
+   "ar": "تسجيل الشكوى",
+   "en": "Log the complaint"
+  },
+  "ui.95247": {
+   "ar": "تسوية وإثبات",
+   "en": "Settlement and proof"
+  },
+  "ui.95248": {
+   "ar": "تصنيف المورد",
+   "en": "Supplier classification"
+  },
+  "ui.95249": {
+   "ar": "تكلفتنا/نقلة",
+   "en": "Our cost per trip"
+  },
+  "ui.95250": {
+   "ar": "ج.م · الهامش",
+   "en": "EGP · margin"
+  },
+  "ui.95251": {
+   "ar": "ج.م، المتبقي",
+   "en": "EGP, remaining"
+  },
+  "ui.95252": {
+   "ar": "جدول الحركات",
+   "en": "Movements table"
+  },
+  "ui.95253": {
+   "ar": "حصته الحالية",
+   "en": "Their current share"
+  },
+  "ui.95254": {
+   "ar": "حفظ المناقصة",
+   "en": "Save the tender"
+  },
+  "ui.95255": {
+   "ar": "حوافز الملاك",
+   "en": "Owner incentives"
+  },
+  "ui.95256": {
+   "ar": "راجع التسوية",
+   "en": "Review the settlement"
+  },
+  "ui.95257": {
+   "ar": "رحلات خارجية",
+   "en": "External trips"
+  },
+  "ui.95258": {
+   "ar": "رحلات متأخرة",
+   "en": "Late trips"
+  },
+  "ui.95259": {
+   "ar": "رحلات مقفولة",
+   "en": "Locked trips"
+  },
+  "ui.95260": {
+   "ar": "سؤالك بالصوت",
+   "en": "Your question by voice"
+  },
+  "ui.95261": {
+   "ar": "ساعة عن المهلة",
+   "en": "An hour past the deadline"
+  },
+  "ui.95262": {
+   "ar": "سجّل التفويض",
+   "en": "Record the delegation"
+  },
+  "ui.95263": {
+   "ar": "سجل المناقصة",
+   "en": "Tender log"
+  },
+  "ui.95264": {
+   "ar": "شكاوى أُغلقت",
+   "en": "Complaints closed"
+  },
+  "ui.95265": {
+   "ar": "صلاحية الكود",
+   "en": "Code validity"
+  },
+  "ui.95266": {
+   "ar": "صوت (قريبًا)",
+   "en": "Voice (soon)"
+  },
+  "ui.95267": {
+   "ar": "طلب ربط سائق",
+   "en": "Driver linking request"
+  },
+  "ui.95268": {
+   "ar": "طلب فتح رخصة",
+   "en": "Licence issuance request"
+  },
+  "ui.95269": {
+   "ar": "طلبات العروض",
+   "en": "Quote requests"
+  },
+  "ui.95270": {
+   "ar": "طلبات منتظرة",
+   "en": "Pending requests"
+  },
+  "ui.95271": {
+   "ar": "عرضنا (بنود)",
+   "en": "Our quote (lines)"
+  },
+  "ui.95272": {
+   "ar": "فاتورة صادرة",
+   "en": "Invoice issued"
+  },
+  "ui.95273": {
+   "ar": "فتح في تبويب",
+   "en": "Open in a tab"
+  },
+  "ui.95274": {
+   "ar": "قبل ما تتحرك",
+   "en": "Before you move"
+  },
+  "ui.95275": {
+   "ar": "قبل ما نكمل",
+   "en": "Before we continue"
+  },
+  "ui.95276": {
+   "ar": "قدّم عرض سعر",
+   "en": "Submit a quote"
+  },
+  "ui.95277": {
+   "ar": "قيمة الترسية",
+   "en": "Award value"
+  },
+  "ui.95278": {
+   "ar": "بطاقات الوكلاء",
+   "en": "Agent cards"
+  },
+  "ui.95279": {
+   "ar": "كل التصنيفات",
+   "en": "All classifications"
+  },
+  "ui.95280": {
+   "ar": "لا إثبات بعد",
+   "en": "No proof yet"
+  },
+  "ui.95281": {
+   "ar": "لم ترفعه بعد",
+   "en": "You have not uploaded it yet"
+  },
+  "ui.95282": {
+   "ar": "مثبتين (٤/٤)",
+   "en": "Verified (4/4)"
+  },
+  "ui.95283": {
+   "ar": "مدفوع للوكيل",
+   "en": "Paid to the agent"
+  },
+  "ui.95284": {
+   "ar": "مدير التشغيل",
+   "en": "Operations manager"
+  },
+  "ui.95285": {
+   "ar": "مسموح بغرامة",
+   "en": "Allowed with a fine"
+  },
+  "ui.95286": {
+   "ar": "مصاريف الإنهاء",
+   "en": "Termination fees"
+  },
+  "ui.95287": {
+   "ar": "لا توجد تعليقات",
+   "en": "No comments"
+  },
+  "ui.95288": {
+   "ar": "من غير مسؤول",
+   "en": "Without an owner"
+  },
+  "ui.95289": {
+   "ar": "مناقصة خاسرة",
+   "en": "Lost tender"
+  },
+  "ui.95290": {
+   "ar": "مناقصة فائزة",
+   "en": "Won tender"
+  },
+  "ui.95291": {
+   "ar": "موقع الشاحنة",
+   "en": "Truck location"
+  },
+  "ui.95292": {
+   "ar": "نفّذ المرحلة",
+   "en": "Execute the stage"
+  },
+  "ui.95293": {
+   "ar": "نقل المركبات",
+   "en": "Vehicle transport"
+  },
+  "ui.95294": {
+   "ar": "نقلات مسلّمة",
+   "en": "Delivered trips"
+  },
+  "ui.95295": {
+   "ar": "→ رجوع للنظام",
+   "en": "→ Back to the system"
+  },
+  "ui.95296": {
+   "ar": "آخر التحديثات",
+   "en": "Latest updates"
+  },
+  "ui.95297": {
+   "ar": "أعلى بـ١٢٠ كم",
+   "en": "120 km more"
+  },
+  "ui.95298": {
+   "ar": "أعمدة المراحل",
+   "en": "Stage columns"
+  },
+  "ui.95299": {
+   "ar": "أنا مسؤول عنه",
+   "en": "I am responsible for it"
+  },
+  "ui.95300": {
+   "ar": "أنواع الحركات",
+   "en": "Movement types"
+  },
+  "ui.95301": {
+   "ar": "أهلًا يا محمد",
+   "en": "Welcome, Mohamed"
+  },
+  "ui.95302": {
+   "ar": "أين المركبات؟",
+   "en": "Where are the vehicles?"
+  },
+  "ui.95303": {
+   "ar": "إجمالي الملاك",
+   "en": "Total owners"
+  },
+  "ui.95304": {
+   "ar": "إدارة الخزائن",
+   "en": "Vault management"
+  },
+  "ui.95305": {
+   "ar": "إرسال الطابور",
+   "en": "Send the queue"
+  },
+  "ui.95306": {
+   "ar": "إلغاء التوثيق",
+   "en": "Cancel verification"
+  },
+  "ui.95307": {
+   "ar": "حُدّثت الشكوى",
+   "en": "Complaint updated"
+  },
+  "ui.95308": {
+   "ar": "سُجل التقديم",
+   "en": "Submission recorded"
+  },
+  "ui.95309": {
+   "ar": "سُجل التقييم",
+   "en": "Rating recorded"
+  },
+  "ui.95310": {
+   "ar": "سُجلت الشكوى",
+   "en": "Complaint recorded"
+  },
+  "ui.95311": {
+   "ar": "ارفع ملفًا صوتيًا",
+   "en": "Upload an audio file"
+  },
+  "ui.95312": {
+   "ar": "استلم الإسناد",
+   "en": "Receive the assignment"
+  },
+  "ui.95313": {
+   "ar": "استلم التسوية",
+   "en": "Receive the settlement"
+  },
+  "ui.95314": {
+   "ar": "الأسبوع القادم",
+   "en": "Next week"
+  },
+  "ui.95315": {
+   "ar": "البضاعة مؤمنة",
+   "en": "Cargo insured"
+  },
+  "ui.95316": {
+   "ar": "الخليج (دولي)",
+   "en": "Gulf (international)"
+  },
+  "ui.95317": {
+   "ar": "الرسم الحكومي",
+   "en": "Government fee"
+  },
+  "ui.95318": {
+   "ar": "المالك/الوكيل",
+   "en": "Owner/agent"
+  },
+  "ui.95319": {
+   "ar": "المدير المالي",
+   "en": "Finance manager"
+  },
+  "ui.95320": {
+   "ar": "المرحلة من ١٢",
+   "en": "Stage of 12"
+  },
+  "ui.95321": {
+   "ar": "المسافة بينهم",
+   "en": "Distance between them"
+  },
+  "ui.95322": {
+   "ar": "المقفل ماليًا",
+   "en": "Financially locked"
+  },
+  "ui.95323": {
+   "ar": "النسبة = المحصَّل في الفترة ÷ المفوتر في الفترة. الفواتير الملغاة والمسودات لا تُحسب، والدفعات الملغاة لا تُحسب.",
+   "en": "Rate = collected in the period ÷ invoiced in the period. Cancelled invoices and drafts are not counted, and cancelled payments are not counted."
+  },
+  "ui.95324": {
+   "ar": "انتهاء العقود",
+   "en": "Contract expiry"
+  },
+  "ui.95325": {
+   "ar": "تنتظر موافقة",
+   "en": "Awaiting approval"
+  },
+  "ui.95326": {
+   "ar": "تعملون فين؟",
+   "en": "Where do you operate?"
+  },
+  "ui.95327": {
+   "ar": "جارٍ جلب الأرقام…",
+   "en": "Fetching the numbers…"
+  },
+  "ui.95328": {
+   "ar": "بلاغات مفتوحة",
+   "en": "Open reports"
+  },
+  "ui.95329": {
+   "ar": "بوابة الإسناد",
+   "en": "Assignment gate"
+  },
+  "ui.95330": {
+   "ar": "بيانات مكررة",
+   "en": "Duplicate data"
+  },
+  "ui.95331": {
+   "ar": "جارٍ المعاينة…",
+   "en": "Previewing…"
+  },
+  "ui.95332": {
+   "ar": "يوقف التشغيل",
+   "en": "Stops operations"
+  },
+  "ui.95333": {
+   "ar": "تأكيد التجديد",
+   "en": "Confirm the renewal"
+  },
+  "ui.95334": {
+   "ar": "تأمين البضاعة",
+   "en": "Cargo insurance"
+  },
+  "ui.95335": {
+   "ar": "تأمين المركبة",
+   "en": "Vehicle insurance"
+  },
+  "ui.95336": {
+   "ar": "تاريخ الإعلان",
+   "en": "Announcement date"
+  },
+  "ui.95337": {
+   "ar": "تاريخ التقديم",
+   "en": "Submission date"
+  },
+  "ui.95338": {
+   "ar": "تاريخ النتيجة",
+   "en": "Result date"
+  },
+  "ui.95339": {
+   "ar": "ترخيص المركبة",
+   "en": "Vehicle licence"
+  },
+  "ui.95340": {
+   "ar": "تسجيل التقديم",
+   "en": "Record the submission"
+  },
+  "ui.95341": {
+   "ar": "تسجيل النتيجة",
+   "en": "Record the result"
+  },
+  "ui.95342": {
+   "ar": "تسجيلات جديدة",
+   "en": "New registrations"
+  },
+  "ui.95343": {
+   "ar": "تسعير واعتماد",
+   "en": "Pricing and approval"
+  },
+  "ui.95344": {
+   "ar": "تعريف بالخدمة",
+   "en": "Service description"
+  },
+  "ui.95345": {
+   "ar": "تنفيذ المرحلة",
+   "en": "Stage execution"
+  },
+  "ui.95346": {
+   "ar": "جارٍ التسجيل…",
+   "en": "Recording…"
+  },
+  "ui.95347": {
+   "ar": "حالة الاعتماد",
+   "en": "Approval status"
+  },
+  "ui.95348": {
+   "ar": "حركة صرف قطعة",
+   "en": "Part issue movement"
+  },
+  "ui.95349": {
+   "ar": "حساب وكلمة سر",
+   "en": "Account and password"
+  },
+  "ui.95350": {
+   "ar": "حفظ المفتاحين",
+   "en": "Save the two keys"
+  },
+  "ui.95351": {
+   "ar": "انتهت (30 يوم)",
+   "en": "Ended (30 days)"
+  },
+  "ui.95352": {
+   "ar": "دليل المراجعة",
+   "en": "Review evidence"
+  },
+  "ui.95353": {
+   "ar": "رابط الموردين",
+   "en": "Suppliers link"
+  },
+  "ui.95354": {
+   "ar": "راجع التقارير",
+   "en": "Review the reports"
+  },
+  "ui.95355": {
+   "ar": "رجع للافتراضي",
+   "en": "Reverted to default"
+  },
+  "ui.95356": {
+   "ar": "رسائل الوكلاء",
+   "en": "Agent messages"
+  },
+  "ui.95357": {
+   "ar": "رسالة من ديزل",
+   "en": "A message from Dizel"
+  },
+  "ui.95358": {
+   "ar": "سبب الخسارة *",
+   "en": "Loss reason *"
+  },
+  "ui.95359": {
+   "ar": "سجل التجديدات",
+   "en": "Renewals log"
+  },
+  "ui.95360": {
+   "ar": "سعر الكيلومتر",
+   "en": "Price per kilometre"
+  },
+  "ui.95361": {
+   "ar": "طريقة التقديم",
+   "en": "Submission method"
+  },
+  "ui.95362": {
+   "ar": "عدد التقييمات",
+   "en": "Number of ratings"
+  },
+  "ui.95363": {
+   "ar": "نُسخ الرابط",
+   "en": "Link copied"
+  },
+  "ui.95364": {
+   "ar": "حُفظ الإجراء",
+   "en": "Action saved"
   }
  }
 }

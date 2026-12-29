@@ -846,7 +846,7 @@ NAV.push(['growth', 'مركز النمو']);   // 2026-12-11: شاشة مركز 
 NAV.push(['agentroom', 'غرفة الوكلاء']);
 NAV.push(['opsagents', 'وكلاء التشغيل']);   // بند 584/585: وكلاء التشغيل — اقتراحات مسجلة بسبابها، صفر إرسال وصفر قرار مالي تلقائي   // بند محمد 2026-12-08: كل وكيل بحالته وشغله ووقفه ومكسبه
 NAV.push(['faceapprovals', 'اعتماد صور الوجه']);   // قرار محمد 2026-12-08
-NAV.push(['partnerships', 'سجل الشركاء'], ['partnerfinance', 'حصص وأرباح الشركاء'], ['partnerfund', 'توزيع وسحب الأرباح'], ['partner_shares', 'حركة الحصص'], ['partner_meetings', 'اجتماعات الشركاء'], ['governance', 'ورق الحوكمة']);   // WP-27
+NAV.push(['partnerships', 'سجل الشركاء'], ['partnerfinance', 'حصص وأرباح الشركاء'], ['partnerfund', 'توزيع وسحب الأرباح'], ['partner_shares', 'حركة الحصص'], ['partner_meetings', 'اجتماعات الشركاء'], ['governance', 'أوراق الحوكمة']);   // WP-27
 NAV.push(['twofaadmin', 'إدارة التحقق']); NAV.push(['myroom', 'غرفتي'], ['team', 'مهام الفريق'], ['instinct', 'الوكيل']); NAV.push(['changelog', 'سجل التعديلات'], ['library', 'مكتبة المستندات']);   // 2026-12-08: شاشات المالك الثلاث   // لينك مباشر لشاشة /twofa.html   // build batch 01 (main 03:05)
 NAV.push(['projects', 'المشاريع'], ['keyaccounts', 'كبار العملاء'], ['parts', 'قطع الغيار']);   // 2026-12-21: شاشة إدارة الوقود (#/fueladmin) — كانت مالهاش معالج خالص
 NAV.push(['fueladmin', 'إدارة الوقود']);   // 2026-12-20: المشاريع · كبار العملاء · قطع الغيار
@@ -1173,7 +1173,7 @@ async function pageSosList(main) {
   // UI-233: القايمة بتتحدّث لوحدها كل ٢٠ ثانية — الاستغاثة الجديدة لازم تظهر للي فاتح الشاشة.
   const _sosT = setInterval(() => { if (!document.body.contains(box)) { clearInterval(_sosT); return; } if (document.hidden) return; draw().catch(() => {}); }, 20000);
   const draw = async () => {
-    box.replaceChildren(h('div', { class: 'muted' }, 'يحمّل…'));
+    box.replaceChildren(h('div', { class: 'muted' }, 'جارٍ التحميل…'));
     let d; try { d = await api('sos?status=' + (all ? 'all' : 'open')); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
     const rows = d.rows || [];
     box.replaceChildren(h('div', { class: 'card', style: 'padding:10px' },
@@ -1282,7 +1282,7 @@ async function pageLegalDocs(main) {
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'النصوص القانونية'), h('span', { class: 'sp' })));
   const wrap = h('div', {}); main.append(wrap);
   const draw = async () => {
-    wrap.replaceChildren(h('div', { class: 'muted' }, 'يحمّل…'));
+    wrap.replaceChildren(h('div', { class: 'muted' }, 'جارٍ التحميل…'));
     let d;
     try { d = await api('legal'); } catch (e) { wrap.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
     const kinds = d.kinds || {}, auds = d.audiences || {}, docs = d.docs || [], enf = d.enforce || { on: false, reason: 'unknown' };
@@ -1475,7 +1475,7 @@ async function pageShare(main) {
     }, 60000);
   };
   const draw = async () => {
-    box.replaceChildren(h('div', { class: 'muted' }, 'يحمّل…'));
+    box.replaceChildren(h('div', { class: 'muted' }, 'جارٍ التحميل…'));
     let d; try { d = await api('share/mine'); } catch (e) { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
     const cur = d && d.active;
     const last = d && d.last;
@@ -4572,7 +4572,7 @@ function negotiationBox(row) {
   refresh(); return box;
 }
 function expensesBox(row) {   // 2026-12-07: المصروفات على الطلب عند الستاف — قايمة + إجمالي على العميل وعلى الشركة
-  const box = h('div', { class: 'tl' }), listEl = h('div', { class: 'muted' }, 'يحمّل…');
+  const box = h('div', { class: 'tl' }), listEl = h('div', { class: 'muted' }, 'جارٍ التحميل…');
   const totEl = h('div', { class: 'muted', style: 'margin-top:4px' }, '');
   const paintTot = (d) => { const base = +row.price || 0; totEl.textContent = d && +d.customer ? `إجمالي العرض ${fmtNum(base)} + مصروفات على العميل ${fmtNum(d.customer)} = ${fmtNum(base + (+d.customer || 0))} جنيه` : ''; };
   const LAB = { customer: 'على العميل', company: 'شامل — على الشركة' };
@@ -7683,7 +7683,7 @@ async function pageGovernance(main) {
   const partnersList = (S.meta.entities && S.meta.entities.partners) ? await api('partners').catch(() => []) : [];
   const rowsP = Array.isArray(partnersList) ? partnersList : ((partnersList && partnersList.rows) || []);
   const pSel = h('select', { 'aria-label': 'الشريك' }, rowsP.map((p) => h('option', { value: p.code }, (p.name || p.code) + ' — ' + p.code)));
-  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'ورق الحوكمة'), h('span', { class: 'sp' })),
+  main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'أوراق الحوكمة'), h('span', { class: 'sp' })),
     h('p', { class: 'muted', style: 'margin-top:-4px' }, 'نظام اجتماعات الشركاء وقراراتها، وسياسة تعارض المصالح والإفصاح، ونماذج اتفاقية الشريك وإنهاء الشراكة. الاعتماد للإدارة، والرفع في مستودع المستندات برقم مستند.'),
     h('div', { class: 'tbl' }, h('table', { class: 'mini' }, h('thead', {}, h('tr', {}, ['المستند', 'النسخة', 'الحالة', 'اعتمده', 'إجراءات'].map((x) => h('th', {}, x)))), body)),
     h('div', { class: 'panel' }, h('h4', {}, 'نماذج الشركاء'),
@@ -8601,7 +8601,7 @@ function bolGateChecklist(o, e, rs, ov) {   // توافق مع النداءات 
 }
 // شريط أفعال أعلى شاشة النقلة: الإسناد وحالة البوليصة ظاهرين قبل أي تاب
 function tripAssignDialog(row) {
-  const tks = h('div', { class: 'muted' }, 'يحمّل…'), drs = h('div', { class: 'muted' }, 'يحمّل…'), err = h('div', { class: 'err' });
+  const tks = h('div', { class: 'muted' }, 'جارٍ التحميل…'), drs = h('div', { class: 'muted' }, 'جارٍ التحميل…'), err = h('div', { class: 'err' });
   let tSel = null, dSel = null;
   const fill = async () => {
     let T = [], D2 = [];

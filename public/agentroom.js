@@ -35,7 +35,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
 
   /* ---- كروت الوكلاء: شبكة على الداشبورد، شريط أفقي على الموبايل (CSS) ---- */
   function agentCards(rows, pick, onPick) {
-    return h('div', { class: 'rv-grid rv-railmob', role: 'list', 'aria-label': 'كروت الوكلاء' }, rows.map(function (r) {
+    return h('div', { class: 'rv-grid rv-railmob', role: 'list', 'aria-label': 'بطاقات الوكلاء' }, rows.map(function (r) {
       return h('div', {
         class: 'rv-card' + (r.code === pick ? ' on' : ''), role: 'listitem', tabindex: '0',
         onclick: function () { onPick(r.code); },

@@ -1,0 +1,1117 @@
+{
+ "batch": 10,
+ "note": "دفعة ١٠ — ليبلات شاشات (تشغيل، مناقصات، تأمين، محاسبة، تتبع). فصحى + إنجليزي.",
+ "source": "i18n/visible-strings-baseline.json @ release",
+ "entries": [
+  {
+   "ar_from": "محلي / براد",
+   "ar_to": "محلي / براد",
+   "en": "Local / reefer",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "مساعد ديزيل",
+   "ar_to": "مساعد ديزل",
+   "en": "Dizel assistant",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "مستحق للدفع",
+   "ar_to": "مستحق للدفع",
+   "en": "Payable",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "مستند مطلوب",
+   "ar_to": "مستند مطلوب",
+   "en": "Document required",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "مسح الرابط؟",
+   "ar_to": "مسح الرابط؟",
+   "en": "Delete the link?",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "مقابل تكلفة",
+   "ar_to": "مقابل تكلفة",
+   "en": "For a fee",
+   "screen": "الاشتراكات"
+  },
+  {
+   "ar_from": "مقفول (off)",
+   "ar_to": "مقفول (off)",
+   "en": "Off",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "ملخص الفريق",
+   "ar_to": "ملخص الفريق",
+   "en": "Team summary",
+   "screen": "الموظفين"
+  },
+  {
+   "ar_from": "من غير وكيل",
+   "ar_to": "من غير وكيل",
+   "en": "Without an agent",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "مهام الـ IT",
+   "ar_to": "مهام الـ IT",
+   "en": "IT tasks",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "مهلة الرخصة",
+   "ar_to": "مهلة الرخصة",
+   "en": "Licence grace period",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "ميعاد الصرف",
+   "ar_to": "ميعاد الصرف",
+   "en": "Disbursement time",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "ميعاد النشر",
+   "ar_to": "ميعاد النشر",
+   "en": "Publishing time",
+   "screen": "التسويق"
+  },
+  {
+   "ar_from": "نقلات جارية",
+   "ar_to": "نقلات جارية",
+   "en": "Running trips",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "نقلات منفذة",
+   "ar_to": "نقلات منفذة",
+   "en": "Executed trips",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "نقلة مكتملة",
+   "ar_to": "نقلة مكتملة",
+   "en": "Completed trip",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "هامش الخدمة",
+   "ar_to": "هامش الخدمة",
+   "en": "Service margin",
+   "screen": "الاشتراكات"
+  },
+  {
+   "ar_from": "هذه النقلة إيجار بفاتورة شهرية: مستحق المورد يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للنقلة.",
+   "ar_to": "هذه النقلة إيجار بفاتورة شهرية: مستحق المورد يدخل رصيده مع اعتماد كل فاتورة إيجار، ولا توجد تسوية واحدة للنقلة.",
+   "en": "This trip is a rental with a monthly invoice: the supplier's due enters their balance as each rental invoice is approved, and there is no single settlement for the trip.",
+   "screen": "حساب النقلة"
+  },
+  {
+   "ar_from": "وثّق يدويًا",
+   "ar_to": "وثّق يدويًا",
+   "en": "Verify manually",
+   "screen": "التوثيق"
+  },
+  {
+   "ar_from": "وثيقة تأمين",
+   "ar_to": "وثيقة تأمين",
+   "en": "Insurance policy",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "ورق الحوكمة",
+   "ar_to": "أوراق الحوكمة",
+   "en": "Governance papers",
+   "screen": "الشركاء"
+  },
+  {
+   "ar_from": "وصلت وسلّمت",
+   "ar_to": "وصلت وسلّمت",
+   "en": "Arrived and delivered",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "وقت التوقيع",
+   "ar_to": "وقت التوقيع",
+   "en": "Signing time",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "⏸ وقّف الصوت",
+   "ar_to": "⏸ وقّف الصوت",
+   "en": "⏸ Stop the audio",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "آخر القرارات",
+   "ar_to": "آخر القرارات",
+   "en": "Latest decisions",
+   "screen": "القرارات"
+  },
+  {
+   "ar_from": "أحمال متوسطة",
+   "ar_to": "أحمال متوسطة",
+   "en": "Medium loads",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "أرصدة متأخرة",
+   "ar_to": "أرصدة متأخرة",
+   "en": "Overdue balances",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "أعلى ٣ مخاطر",
+   "ar_to": "أعلى ٣ مخاطر",
+   "en": "Top 3 risks",
+   "screen": "العمليات"
+  },
+  {
+   "ar_from": "أقسام النظام",
+   "ar_to": "أقسام النظام",
+   "en": "System sections",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "إجمالي العجز",
+   "ar_to": "إجمالي العجز",
+   "en": "Total shortage",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "إرسال واتساب",
+   "ar_to": "إرسال واتساب",
+   "en": "Send WhatsApp",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "اتحفظت الخطة",
+   "ar_to": "حُفظت الخطة",
+   "en": "Plan saved",
+   "screen": "الخطط"
+  },
+  {
+   "ar_from": "اترك هذه الصفحة مفتوحة والشاشة تعمل طوال الرحلة. وإن أغلقتها أو فتحت تطبيقًا آخر، تتوقف المشاركة حتى تعود إليها.",
+   "ar_to": "اترك هذه الصفحة مفتوحة والشاشة تعمل طوال الرحلة. وإن أغلقتها أو فتحت تطبيقًا آخر، تتوقف المشاركة حتى تعود إليها.",
+   "en": "Keep this page open and the screen on for the whole trip. If you close it or open another app, sharing stops until you return.",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "اتلغت — رسوم",
+   "ar_to": "أُلغيت — رسوم",
+   "en": "Cancelled — fees",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "اتنسخ الرابط",
+   "ar_to": "نُسخ الرابط",
+   "en": "Link copied",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "احسبها بنفسك",
+   "ar_to": "احسبها بنفسك",
+   "en": "Calculate it yourself",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "ادفع المستحق",
+   "ar_to": "ادفع المستحق",
+   "en": "Pay what is due",
+   "screen": "المدفوعات"
+  },
+  {
+   "ar_from": "اسم من نكلمه",
+   "ar_to": "اسم من نكلمه",
+   "en": "Contact name",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "اعمل طلب نقل",
+   "ar_to": "اعمل طلب نقل",
+   "en": "Create a transport request",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "افحص البوابة",
+   "ar_to": "افحص البوابة",
+   "en": "Check the gate",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "اكتب رسالتك…",
+   "ar_to": "اكتب رسالتك…",
+   "en": "Type your message…",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "الأربع خطوات",
+   "ar_to": "الخطوات الأربع",
+   "en": "The four steps",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "الاسم الكامل",
+   "ar_to": "الاسم الكامل",
+   "en": "Full name",
+   "screen": "التسجيل"
+  },
+  {
+   "ar_from": "الاسم كاملاً",
+   "ar_to": "الاسم كاملًا",
+   "en": "Full name",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "الجروب اتعمل",
+   "ar_to": "أُنشئت المجموعة",
+   "en": "Group created",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "الجهاز اتعمد",
+   "ar_to": "اعتُمد الجهاز",
+   "en": "Device approved",
+   "screen": "الحساب"
+  },
+  {
+   "ar_from": "السطر التاني",
+   "ar_to": "السطر الثاني",
+   "en": "Second line",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "الصفحة رجّعت",
+   "ar_to": "الصفحة أعادت",
+   "en": "The page returned",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "المفتاح ملغي",
+   "ar_to": "المفتاح ملغى",
+   "en": "The key is revoked",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "المورد (ج.م)",
+   "ar_to": "المورد (ج.م)",
+   "en": "Supplier (EGP)",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "النص أطول من",
+   "ar_to": "النص أطول من",
+   "en": "The text is longer than",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "الوحدة (كود)",
+   "ar_to": "الوحدة (كود)",
+   "en": "Unit (code)",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "انسخ الكابشن",
+   "ar_to": "انسخ النص",
+   "en": "Copy the caption",
+   "screen": "التسويق"
+  },
+  {
+   "ar_from": "انسخ المسودة",
+   "ar_to": "انسخ المسودة",
+   "en": "Copy the draft",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "بطاقة الخدمة",
+   "ar_to": "بطاقة الخدمة",
+   "en": "Service card",
+   "screen": "مزودو الخدمة"
+  },
+  {
+   "ar_from": "بطاقة ضريبية",
+   "ar_to": "بطاقة ضريبية",
+   "en": "Tax card",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "بعد ما تختار",
+   "ar_to": "بعد ما تختار",
+   "en": "After you choose",
+   "screen": "الطلب"
+  },
+  {
+   "ar_from": "بنجيب موقعك…",
+   "ar_to": "جارٍ تحديد موقعك…",
+   "en": "Getting your location…",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "بوليصة صادرة",
+   "ar_to": "بوليصة صادرة",
+   "en": "Waybill issued",
+   "screen": "البوليصة"
+  },
+  {
+   "ar_from": "تابع التنفيذ",
+   "ar_to": "تابع التنفيذ",
+   "en": "Track execution",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "تابع المراحل",
+   "ar_to": "تابع المراحل",
+   "en": "Track the stages",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "تحصيل فاتورة",
+   "ar_to": "تحصيل فاتورة",
+   "en": "Invoice collection",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "تحميل وتشغيل",
+   "ar_to": "تحميل وتشغيل",
+   "en": "Loading and running",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "تحويلات كتير",
+   "ar_to": "تحويلات كثيرة",
+   "en": "Many transfers",
+   "screen": "المدفوعات"
+  },
+  {
+   "ar_from": "تسجيل الشكوى",
+   "ar_to": "تسجيل الشكوى",
+   "en": "Log the complaint",
+   "screen": "الشكاوى"
+  },
+  {
+   "ar_from": "تسوية وإثبات",
+   "ar_to": "تسوية وإثبات",
+   "en": "Settlement and proof",
+   "screen": "حساب النقلة"
+  },
+  {
+   "ar_from": "تصنيف المورد",
+   "ar_to": "تصنيف المورد",
+   "en": "Supplier classification",
+   "screen": "الموردون"
+  },
+  {
+   "ar_from": "تكلفتنا/نقلة",
+   "ar_to": "تكلفتنا/نقلة",
+   "en": "Our cost per trip",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "ج.م · الهامش",
+   "ar_to": "ج.م · الهامش",
+   "en": "EGP · margin",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "ج.م، المتبقي",
+   "ar_to": "ج.م، المتبقي",
+   "en": "EGP, remaining",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "جدول الحركات",
+   "ar_to": "جدول الحركات",
+   "en": "Movements table",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "حصته الحالية",
+   "ar_to": "حصته الحالية",
+   "en": "Their current share",
+   "screen": "الشركاء"
+  },
+  {
+   "ar_from": "حفظ المناقصة",
+   "ar_to": "حفظ المناقصة",
+   "en": "Save the tender",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "حوافز الملاك",
+   "ar_to": "حوافز الملاك",
+   "en": "Owner incentives",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "راجع التسوية",
+   "ar_to": "راجع التسوية",
+   "en": "Review the settlement",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "رحلات خارجية",
+   "ar_to": "رحلات خارجية",
+   "en": "External trips",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "رحلات متأخرة",
+   "ar_to": "رحلات متأخرة",
+   "en": "Late trips",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "رحلات مقفولة",
+   "ar_to": "رحلات مقفولة",
+   "en": "Locked trips",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "سؤالك بالصوت",
+   "ar_to": "سؤالك بالصوت",
+   "en": "Your question by voice",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "ساعة عن مهلة",
+   "ar_to": "ساعة عن المهلة",
+   "en": "An hour past the deadline",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "سجّل التفويض",
+   "ar_to": "سجّل التفويض",
+   "en": "Record the delegation",
+   "screen": "التفويض"
+  },
+  {
+   "ar_from": "سجل المناقصة",
+   "ar_to": "سجل المناقصة",
+   "en": "Tender log",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "شكاوى اتقفلت",
+   "ar_to": "شكاوى أُغلقت",
+   "en": "Complaints closed",
+   "screen": "الشكاوى"
+  },
+  {
+   "ar_from": "صلاحية الكود",
+   "ar_to": "صلاحية الكود",
+   "en": "Code validity",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "صوت (قريبًا)",
+   "ar_to": "صوت (قريبًا)",
+   "en": "Voice (soon)",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "طلب ربط سائق",
+   "ar_to": "طلب ربط سائق",
+   "en": "Driver linking request",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "طلب فتح رخصة",
+   "ar_to": "طلب فتح رخصة",
+   "en": "Licence issuance request",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "طلبات العروض",
+   "ar_to": "طلبات العروض",
+   "en": "Quote requests",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "طلبات منتظرة",
+   "ar_to": "طلبات منتظرة",
+   "en": "Pending requests",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "عرضنا (بنود)",
+   "ar_to": "عرضنا (بنود)",
+   "en": "Our quote (lines)",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "فاتورة صادرة",
+   "ar_to": "فاتورة صادرة",
+   "en": "Invoice issued",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "فتح في تبويب",
+   "ar_to": "فتح في تبويب",
+   "en": "Open in a tab",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "قبل ما تتحرك",
+   "ar_to": "قبل ما تتحرك",
+   "en": "Before you move",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "قبل ما نكمّل",
+   "ar_to": "قبل ما نكمل",
+   "en": "Before we continue",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "قدّم عرض سعر",
+   "ar_to": "قدّم عرض سعر",
+   "en": "Submit a quote",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "قيمة الترسية",
+   "ar_to": "قيمة الترسية",
+   "en": "Award value",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "كروت الوكلاء",
+   "ar_to": "بطاقات الوكلاء",
+   "en": "Agent cards",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "كل التصنيفات",
+   "ar_to": "كل التصنيفات",
+   "en": "All classifications",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "لا إثبات بعد",
+   "ar_to": "لا إثبات بعد",
+   "en": "No proof yet",
+   "screen": "التسليم"
+  },
+  {
+   "ar_from": "لم ترفعه بعد",
+   "ar_to": "لم ترفعه بعد",
+   "en": "You have not uploaded it yet",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "مثبتين (٤/٤)",
+   "ar_to": "مثبتين (٤/٤)",
+   "en": "Verified (4/4)",
+   "screen": "التوثيق"
+  },
+  {
+   "ar_from": "مدفوع للوكيل",
+   "ar_to": "مدفوع للوكيل",
+   "en": "Paid to the agent",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "مدير التشغيل",
+   "ar_to": "مدير التشغيل",
+   "en": "Operations manager",
+   "screen": "الصلاحيات"
+  },
+  {
+   "ar_from": "مسموح بغرامة",
+   "ar_to": "مسموح بغرامة",
+   "en": "Allowed with a fine",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "مصاريف إنهاء",
+   "ar_to": "مصاريف الإنهاء",
+   "en": "Termination fees",
+   "screen": "الاشتراكات"
+  },
+  {
+   "ar_from": "مفيش تعليقات",
+   "ar_to": "لا توجد تعليقات",
+   "en": "No comments",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "من غير مسؤول",
+   "ar_to": "من غير مسؤول",
+   "en": "Without an owner",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "مناقصة خاسرة",
+   "ar_to": "مناقصة خاسرة",
+   "en": "Lost tender",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "مناقصة فايزة",
+   "ar_to": "مناقصة فائزة",
+   "en": "Won tender",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "موعد خطة نقل",
+   "ar_to": "موعد خطة النقل",
+   "en": "Transport plan date",
+   "screen": "الخطط"
+  },
+  {
+   "ar_from": "موقع الشاحنة",
+   "ar_to": "موقع الشاحنة",
+   "en": "Truck location",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "نفّذ المرحلة",
+   "ar_to": "نفّذ المرحلة",
+   "en": "Execute the stage",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "نقل المركبات",
+   "ar_to": "نقل المركبات",
+   "en": "Vehicle transport",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "نقلات مسلّمة",
+   "ar_to": "نقلات مسلّمة",
+   "en": "Delivered trips",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "→ رجوع للنظام",
+   "ar_to": "→ رجوع للنظام",
+   "en": "→ Back to the system",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "آخر التحديثات",
+   "ar_to": "آخر التحديثات",
+   "en": "Latest updates",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "أعلى بـ١٢٠ كم",
+   "ar_to": "أعلى بـ١٢٠ كم",
+   "en": "120 km more",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "أعمدة المراحل",
+   "ar_to": "أعمدة المراحل",
+   "en": "Stage columns",
+   "screen": "العمليات"
+  },
+  {
+   "ar_from": "أنا مسؤول عنه",
+   "ar_to": "أنا مسؤول عنه",
+   "en": "I am responsible for it",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "أنواع الحركات",
+   "ar_to": "أنواع الحركات",
+   "en": "Movement types",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "أهلاً يا محمد",
+   "ar_to": "أهلًا يا محمد",
+   "en": "Welcome, Mohamed",
+   "screen": "الرئيسية"
+  },
+  {
+   "ar_from": "أين المركبات؟",
+   "ar_to": "أين المركبات؟",
+   "en": "Where are the vehicles?",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "إجمالي الملاك",
+   "ar_to": "إجمالي الملاك",
+   "en": "Total owners",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "إدارة الخزائن",
+   "ar_to": "إدارة الخزائن",
+   "en": "Vault management",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "إرسال الطابور",
+   "ar_to": "إرسال الطابور",
+   "en": "Send the queue",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "إلغاء التوثيق",
+   "ar_to": "إلغاء التوثيق",
+   "en": "Cancel verification",
+   "screen": "التوثيق"
+  },
+  {
+   "ar_from": "اتحدثت الشكوى",
+   "ar_to": "حُدّثت الشكوى",
+   "en": "Complaint updated",
+   "screen": "الشكاوى"
+  },
+  {
+   "ar_from": "اتحفظ الإجراء",
+   "ar_to": "حُفظ الإجراء",
+   "en": "Action saved",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "اتسجل التقديم",
+   "ar_to": "سُجل التقديم",
+   "en": "Submission recorded",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "اتسجل التقييم",
+   "ar_to": "سُجل التقييم",
+   "en": "Rating recorded",
+   "screen": "التقييمات"
+  },
+  {
+   "ar_from": "اتسجلت الشكوى",
+   "ar_to": "سُجلت الشكوى",
+   "en": "Complaint recorded",
+   "screen": "الشكاوى"
+  },
+  {
+   "ar_from": "ارفع ملف صوتي",
+   "ar_to": "ارفع ملفًا صوتيًا",
+   "en": "Upload an audio file",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "استلم الإسناد",
+   "ar_to": "استلم الإسناد",
+   "en": "Receive the assignment",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "استلم التسوية",
+   "ar_to": "استلم التسوية",
+   "en": "Receive the settlement",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "الأسبوع الجاي",
+   "ar_to": "الأسبوع القادم",
+   "en": "Next week",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "الإلزام مفعّل في الإعدادات لكنه هيبدأ أول ما تضيف خزنة شغّالة (عشان ما نقفلش شغل الحسابات قبل ما الخزائن تتعرّف).",
+   "ar_to": "الإلزام مفعّل في الإعدادات لكنه يبدأ أول ما تضيف خزنة شغّالة (حتى لا نغلق عمل الحسابات قبل تعريف الخزائن).",
+   "en": "Mandatory is on in settings but starts as soon as you add a working vault (so we do not close the accounts work before the vaults are defined).",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "البضاعة مؤمنة",
+   "ar_to": "البضاعة مؤمنة",
+   "en": "Cargo insured",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "الخطوة الجاية",
+   "ar_to": "الخطوة التالية",
+   "en": "Next step",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "الخليج (دولي)",
+   "ar_to": "الخليج (دولي)",
+   "en": "Gulf (international)",
+   "screen": "النقل الدولي"
+  },
+  {
+   "ar_from": "الرسم الحكومي",
+   "ar_to": "الرسم الحكومي",
+   "en": "Government fee",
+   "screen": "الاشتراكات"
+  },
+  {
+   "ar_from": "المالك/الوكيل",
+   "ar_to": "المالك/الوكيل",
+   "en": "Owner/agent",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "المدير المالي",
+   "ar_to": "المدير المالي",
+   "en": "Finance manager",
+   "screen": "الصلاحيات"
+  },
+  {
+   "ar_from": "المرحلة من ١٢",
+   "ar_to": "المرحلة من ١٢",
+   "en": "Stage of 12",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "المسافة بينهم",
+   "ar_to": "المسافة بينهم",
+   "en": "Distance between them",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "المقفل ماليًا",
+   "ar_to": "المقفل ماليًا",
+   "en": "Financially locked",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "النسبة = المحصّل في الفترة ÷ المفوتر في الفترة. الفواتير الملغاة والمسودات مش بتتحسب، والدفعات الملغاة مش بتتحسب.",
+   "ar_to": "النسبة = المحصَّل في الفترة ÷ المفوتر في الفترة. الفواتير الملغاة والمسودات لا تُحسب، والدفعات الملغاة لا تُحسب.",
+   "en": "Rate = collected in the period ÷ invoiced in the period. Cancelled invoices and drafts are not counted, and cancelled payments are not counted.",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "انتهاء العقود",
+   "ar_to": "انتهاء العقود",
+   "en": "Contract expiry",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "بتستنى موافقة",
+   "ar_to": "تنتظر موافقة",
+   "en": "Awaiting approval",
+   "screen": "الاعتمادات"
+  },
+  {
+   "ar_from": "بتشتغلوا فين؟",
+   "ar_to": "تعملون فين؟",
+   "en": "Where do you operate?",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "بجيب الأرقام…",
+   "ar_to": "جارٍ جلب الأرقام…",
+   "en": "Fetching the numbers…",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "بلاغات مفتوحة",
+   "ar_to": "بلاغات مفتوحة",
+   "en": "Open reports",
+   "screen": "البلاغات"
+  },
+  {
+   "ar_from": "بوابة الإسناد",
+   "ar_to": "بوابة الإسناد",
+   "en": "Assignment gate",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "بيانات متكررة",
+   "ar_to": "بيانات مكررة",
+   "en": "Duplicate data",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "بيعمل معاينة…",
+   "ar_to": "جارٍ المعاينة…",
+   "en": "Previewing…",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "بيوقف التشغيل",
+   "ar_to": "يوقف التشغيل",
+   "en": "Stops operations",
+   "screen": "العمليات"
+  },
+  {
+   "ar_from": "تأكيد التجديد",
+   "ar_to": "تأكيد التجديد",
+   "en": "Confirm the renewal",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "تأمين البضاعة",
+   "ar_to": "تأمين البضاعة",
+   "en": "Cargo insurance",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "تأمين المركبة",
+   "ar_to": "تأمين المركبة",
+   "en": "Vehicle insurance",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "تاريخ الإعلان",
+   "ar_to": "تاريخ الإعلان",
+   "en": "Announcement date",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "تاريخ التقديم",
+   "ar_to": "تاريخ التقديم",
+   "en": "Submission date",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "تاريخ النتيجة",
+   "ar_to": "تاريخ النتيجة",
+   "en": "Result date",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "ترخيص المركبة",
+   "ar_to": "ترخيص المركبة",
+   "en": "Vehicle licence",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "تسجيل التقديم",
+   "ar_to": "تسجيل التقديم",
+   "en": "Record the submission",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "تسجيل النتيجة",
+   "ar_to": "تسجيل النتيجة",
+   "en": "Record the result",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "تسجيلات جديدة",
+   "ar_to": "تسجيلات جديدة",
+   "en": "New registrations",
+   "screen": "التسجيل"
+  },
+  {
+   "ar_from": "تسعير واعتماد",
+   "ar_to": "تسعير واعتماد",
+   "en": "Pricing and approval",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "تعريف بالخدمة",
+   "ar_to": "تعريف بالخدمة",
+   "en": "Service description",
+   "screen": "مزودو الخدمة"
+  },
+  {
+   "ar_from": "تنفيذ المرحلة",
+   "ar_to": "تنفيذ المرحلة",
+   "en": "Stage execution",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "جاري التسجيل…",
+   "ar_to": "جارٍ التسجيل…",
+   "en": "Recording…",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "حالة الاعتماد",
+   "ar_to": "حالة الاعتماد",
+   "en": "Approval status",
+   "screen": "الاعتمادات"
+  },
+  {
+   "ar_from": "حركة صرف قطعة",
+   "ar_to": "حركة صرف قطعة",
+   "en": "Part issue movement",
+   "screen": "المخزون"
+  },
+  {
+   "ar_from": "حساب وكلمة سر",
+   "ar_to": "حساب وكلمة سر",
+   "en": "Account and password",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "حفظ المفتاحين",
+   "ar_to": "حفظ المفتاحين",
+   "en": "Save the two keys",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "خلصت (30 يوم)",
+   "ar_to": "انتهت (30 يوم)",
+   "en": "Ended (30 days)",
+   "screen": "الاشتراكات"
+  },
+  {
+   "ar_from": "دليل المراجعة",
+   "ar_to": "دليل المراجعة",
+   "en": "Review evidence",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "رابط الموردين",
+   "ar_to": "رابط الموردين",
+   "en": "Suppliers link",
+   "screen": "الموردون"
+  },
+  {
+   "ar_from": "راجع التقارير",
+   "ar_to": "راجع التقارير",
+   "en": "Review the reports",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "رجع للافتراضي",
+   "ar_to": "رجع للافتراضي",
+   "en": "Reverted to default",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "رسائل الوكلاء",
+   "ar_to": "رسائل الوكلاء",
+   "en": "Agent messages",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "رسالة من ديزل",
+   "ar_to": "رسالة من ديزل",
+   "en": "A message from Dizel",
+   "screen": "الإشعارات"
+  },
+  {
+   "ar_from": "سبب الخسارة *",
+   "ar_to": "سبب الخسارة *",
+   "en": "Loss reason *",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "سجل التجديدات",
+   "ar_to": "سجل التجديدات",
+   "en": "Renewals log",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "سعر الكيلومتر",
+   "ar_to": "سعر الكيلومتر",
+   "en": "Price per kilometre",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "طريقة التقديم",
+   "ar_to": "طريقة التقديم",
+   "en": "Submission method",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "عدد التقييمات",
+   "ar_to": "عدد التقييمات",
+   "en": "Number of ratings",
+   "screen": "التقييمات"
+  }
+ ]
+}

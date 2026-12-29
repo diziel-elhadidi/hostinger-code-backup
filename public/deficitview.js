@@ -79,7 +79,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       save.onclick = async function () {
         msg.textContent = '';
         save.disabled = true;
-        try { var r = await api('deficit/complaints', { method: 'POST', body: { type: type.value, title: title.value, details: details.value, operation: op.value.trim() } }); toast('اتسجلت الشكوى ' + r.code); close(); done && done(); }
+        try { var r = await api('deficit/complaints', { method: 'POST', body: { type: type.value, title: title.value, details: details.value, operation: op.value.trim() } }); toast('سُجلت الشكوى' + r.code); close(); done && done(); }
         catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
       };
       box.append(h('h3', {}, 'شكوى جديدة'), h('label', {}, 'النوع'), type, h('label', {}, 'العنوان'), title, h('label', {}, 'النقلة'), op, h('label', {}, 'التفاصيل'), details, msg,
@@ -134,7 +134,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
           acts.append(h('button', { class: 'btn ' + (pair[0] === 'مغلق بدون حل' ? 'danger' : 'gold') + ' sm' }, pair[1]));
           acts.lastChild.onclick = async function () {
             msg.textContent = '';
-            try { await api('deficit/complaints/' + encodeURIComponent(row.code), { method: 'POST', body: { status: pair[0], resolution: res.value } }); toast('اتحدثت الشكوى ' + row.code); close(); done && done(); }
+            try { await api('deficit/complaints/' + encodeURIComponent(row.code), { method: 'POST', body: { status: pair[0], resolution: res.value } }); toast('حُدّثت الشكوى' + row.code); close(); done && done(); }
             catch (e) { msg.textContent = e.message; }
           };
         });

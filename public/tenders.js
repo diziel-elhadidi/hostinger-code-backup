@@ -244,7 +244,7 @@
         [h('button', { class: 'tn-btn', onclick: async function () {
           try {
             await api('tenders/' + t.code + '/items', { method: 'POST', body: { id: x ? x.id : null, from_place: iFrom.value, to_place: iTo.value, truck_type: iTruck.value, cargo: iCargo.value, tons: iTons.value, trips: iTrips.value, unit_price: iP.value, cost_price: iC.value, note: iN.value } });
-            fm.close(); t = await api('tenders/' + t.code + '/card'); drawItems(); toast('اتحفظ البند');
+            fm.close(); t = await api('tenders/' + t.code + '/card'); drawItems(); toast('حُفظ البند');
           } catch (e) { toast(e.message, true); }
         } }, 'حفظ')]);
     }
@@ -257,7 +257,7 @@
       h('button', { class: 'tn-btn ghost', onclick: function () { resultForm(); } }, 'تسجيل النتيجة'),
       h('button', { class: 'tn-btn', onclick: async function () {
         if (!await askConfirm('تحويل المناقصة لعقد مفتوح + طلب لكل بند فايز/مسعّر؟')) return;
-        try { var r = await api('tenders/' + t.code + '/convert', { method: 'POST', body: {} }); toast('اتحولت: عقد ' + r.contract + (r.offers ? ' + ' + r.offers.length + ' طلب' : '')); refresh(); } catch (e) { toast(e.message, true); }
+        try { var r = await api('tenders/' + t.code + '/convert', { method: 'POST', body: {} }); toast('تحولت: عقد' + r.contract + (r.offers ? ' + ' + r.offers.length + ' طلب' : '')); refresh(); } catch (e) { toast(e.message, true); }
       } }, 'تحويل لعقد وطلبات'));
 
     function reviewForm() {
@@ -272,7 +272,7 @@
         meth = selectOf('tender_submit_methods', t.submission_method);
       modalBox('تقديم ' + t.code, h('div', { class: 'tn-grid' }, field('قدّمها', by), field('تاريخ التقديم', at), field('رقم الإيصال', ref), field('طريقة التقديم', meth)),
         [h('button', { class: 'tn-btn', onclick: async function () {
-          try { await api('tenders/' + t.code + '/submit', { method: 'POST', body: { by: by.value, at: at.value, ref: ref.value, method: meth.value } }); toast('اتسجل التقديم'); refresh(); } catch (e) { toast(e.message, true); }
+          try { await api('tenders/' + t.code + '/submit', { method: 'POST', body: { by: by.value, at: at.value, ref: ref.value, method: meth.value } }); toast('سُجل التقديم'); refresh(); } catch (e) { toast(e.message, true); }
         } }, 'تسجيل التقديم')]);
     }
     function resultForm() {

@@ -39,7 +39,7 @@ function waiting(u) {
   if (approvals != null) lines.push(num(approvals) + ' موافقة مستنية (تسجيلات وطلبات)');
   if (devices != null) lines.push(num(devices) + ' جهاز مستني موافقة على الدخول');
   if (quotes != null) lines.push(num(quotes) + ' عرض سعر مستني رد الموردين');
-  return { title: 'مستني منك', lines: lines.length ? lines : ['لا يوجد شيء في انتظارك الآن'] };
+  return { title: 'في انتظارك', lines: lines.length ? lines : ['لا يوجد شيء في انتظارك الآن'] };
 }
 
 function late(u) {

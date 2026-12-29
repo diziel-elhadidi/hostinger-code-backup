@@ -141,7 +141,7 @@ function fineBaseMode() { return 'over_legal'; }
 const FINE_BASE = 'over_legal';   // الافتراضي — القراءة الفعلية من الإعداد في كل حساب
 const LADDER = [
   { band: 'ok', label: 'داخل الحد', note: 'مسموح' },
-  { band: 'grace', label: 'زيادة لحد ' + PARAMS.grace_pct.value + '%', note: 'مسموح بدون غرامة' },
+  { band: 'grace', label: 'زيادة حتى' + PARAMS.grace_pct.value + '%', note: 'مسموح بدون غرامة' },
   { band: 'fine', label: 'زيادة من ' + PARAMS.grace_pct.value + '% لـ' + PARAMS.allow_pct.value + '%', note: 'مسموح بغرامة ' + PARAMS.fine_egp_per_ton.value + ' جنيه على كل طن' },
   { band: 'block', label: 'زيادة فوق ' + PARAMS.allow_pct.value + '%', note: 'ممنوع — مخالفة قانون المرور + منع من الكباري' },
 ];

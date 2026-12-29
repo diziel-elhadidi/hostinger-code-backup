@@ -191,7 +191,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
           recInp.style.display = recMode ? '' : 'none';
           msg.textContent = recMode ? 'اكتب واحد من أكواد الاسترجاع.' : '';
         })));
-    if (locked) box.appendChild(el('p', { style: 'color:#dc2626' }, el('b', { text: 'مقفول لحد ' + when(st.locked_until) + ' بعد محاولات غلط.' })));
+    if (locked) box.appendChild(el('p', { style: 'color:#dc2626' }, el('b', { text: 'مقفول حتى' + when(st.locked_until) + ' بعد محاولات غلط.' })));
     box.appendChild(msg);
     box.appendChild(el('p', { class: 'muted', style: 'margin-top:10px;font-size:12px', text: 'ضاع التليفون والأكواد؟ إعادة التعيين من السيرفر بس (reset-vault-gate.js).' }));
     main.appendChild(box);

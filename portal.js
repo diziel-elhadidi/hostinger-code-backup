@@ -425,7 +425,7 @@ async function socialVerify(net, url, partyName, phone) {
       if (!socialHostOk(net, nx)) return { status: 'مرفوض', note: 'الرابط يحوِّل إلى نطاق آخر' };
       cur = nx; continue;
     }
-    if (!r.ok) return { status: 'غير متحقق', note: 'الصفحة رجّعت ' + r.status };
+    if (!r.ok) return { status: 'غير متحقق', note: 'الصفحة أعادت' + r.status };
     let txt = ''; try { txt = (await r.text()).slice(0, 400000).toLowerCase(); } catch (e) { txt = ''; }
     const words = String(partyName || '').trim().split(/\s+/).filter((w) => w.length > 2).slice(0, 2);
     const digits = String(phone || '').replace(/\D/g, '').slice(-8);
@@ -434,7 +434,7 @@ async function socialVerify(net, url, partyName, phone) {
     if (hitName || hitPhone) return { status: 'موثّق', note: hitName ? 'لاقينا اسم الشركة في الصفحة' : 'لاقينا رقم التليفون في الصفحة' };
     return { status: 'غير متحقق', note: 'الصفحة موجودة لكن لا نجد فيها اسم الشركة ولا رقم التليفون' };
   }
-  return { status: 'مرفوض', note: 'تحويلات كتير' };
+  return { status: 'مرفوض', note: 'تحويلات كثيرة' };
 }
 const clientPlaces = (code) => { try { return D.db.prepare('SELECT id,label,name,addr,city,notes,lat,lng,uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(pinned,0) DESC, uses DESC, id DESC LIMIT 100').all(String(code)); } catch (e) { return []; } };
 // 2026-12-07 (طلب محمد): الدفع أونلاين للعميل. خلف flag: settings.client_pay_enabled. التنفيذ كله عبر paylink.create (نقطة التكامل الوحيدة مع EasyKash).

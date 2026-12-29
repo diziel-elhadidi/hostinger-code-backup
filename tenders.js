@@ -215,7 +215,7 @@ function result(t, b, u, bad) {
         .run('فايزة', clip(b.at, 10) || today(), val, clip(b.note, 500) || null, now, t.code);
       log(t.code, 'result_win', 'فوز المناقصة بقيمة ترسية ' + val + (b.note ? ' — ' + clip(b.note, 200) : ''), u);
     });
-    alert(['admin', 'executive', 'sales'], t, { title: 'مناقصة فايزة', body: t.code + ' • ' + (t.title || '') + ' • ' + val });
+    alert(['admin', 'executive', 'sales'], t, { title: 'مناقصة فائزة', body: t.code + ' • ' + (t.title || '') + ' • ' + val });
     return { ok: true, status: 'فايزة' };
   }
   if (res === 'lose') {

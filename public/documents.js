@@ -679,7 +679,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
               el('button', { class: 'btn ghost', onclick: async (e) => {
                 stop(e);
                 const link = location.origin + v.url;
-                try { await navigator.clipboard.writeText(link); toast('اتنسخ الرابط'); } catch { toast(link); }
+                try { await navigator.clipboard.writeText(link); toast('نُسخ الرابط'); } catch { toast(link); }
               } }, 'نسخ الرابط')) : null);
           grid.append(btn);
         }
@@ -849,7 +849,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
               if (res.doc && isImg && !isSvg) {
                 const want = (res.preview_hint && res.preview_hint.wanted) || f.size > 400 * 1024;
                 if (want) {
-                  it.st.textContent = 'بيعمل معاينة…';
+                  it.st.textContent = 'جارٍ المعاينة…';
                   try {
                     const alpha = /\.(png|webp|gif)$/i.test(f.name);
                     const c = await compressImage(f, alpha);

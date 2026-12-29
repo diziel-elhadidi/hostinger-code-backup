@@ -176,9 +176,9 @@ function escalate(nowIso, u) {
     try {
       const ids = NT.staff((p && p.escalate_roles) || []);
       if (ids && ids.length) NT.safe(() => NT.notify(ids, {
-        title: 'تصعيد: ' + it.kind + ' ' + it.code + ' عدّى المهلة',
+        title: 'تصعيد: ' + it.kind + ' ' + it.code + 'تجاوز المهلة',
         title_en: 'Escalation: ' + it.kind + ' ' + it.code + ' is past its SLA',
-        body: (it.ref ? it.ref + ' — ' : '') + 'متأخر ' + late + ' ساعة عن مهلة ' + ((p && p.hours) || '؟') + ' ساعة.',
+        body: (it.ref ? it.ref + ' — ' : '') + 'متأخر ' + late + 'ساعة عن المهلة' + ((p && p.hours) || '؟') + ' ساعة.',
         body_en: (it.ref ? it.ref + ' — ' : '') + late + 'h past the ' + ((p && p.hours) || '?') + 'h SLA.',
         url: '/staff/#/sla', type: 'sla', tag: 'sla-' + it.kind + '-' + it.code + '-' + D.now().slice(0, 10),
       }));

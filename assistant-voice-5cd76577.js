@@ -68,7 +68,7 @@
       var file = mk('input', { type: 'file', accept: 'audio/*', id: 'dzv-file', style: 'display:none' });
       var mic = mk('button', { class: 'dzv-btn dzv-mic', id: 'dzv-mic', type: 'button', title: 'اسأل بصوتك', 'aria-label': 'اسأل بصوتك' });
       mic.innerHTML = MIC;
-      var up = mk('button', { class: 'dzv-btn', type: 'button', title: 'ارفع ملف صوتي', 'aria-label': 'ارفع ملف صوتي' });
+      var up = mk('button', { class: 'dzv-btn', type: 'button', title: 'ارفع ملفًا صوتيًا', 'aria-label': 'ارفع ملفًا صوتيًا' });
       up.innerHTML = CLIP;
       var st = mk('div', { class: 'dzv-state', id: 'dzv-state' });
       var bar = mk('div', { class: 'dzv-bar', id: 'dzv-bar' }, [mic, up, st, file]);

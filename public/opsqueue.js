@@ -55,7 +55,7 @@ window.DZ_OPSQUEUE = async function (main) {
               await act(r.code, 'reject', { reason: why });
             }
           }, 'رفض'))
-      : h('button', { class: 'btn ghost sm', onclick: () => act(r.code, 'claim') }, 'خده لنفسي')));
+      : h('button', { class: 'btn ghost sm', onclick: () => act(r.code, 'claim') }, 'خذه لنفسي')));
 
   const tbl = (title, list, isMine, emptyMsg) => h('div', { class: 'card', style: 'margin:0 0 10px' },
     h('h3', { style: 'margin:0 0 8px' }, title + ' (' + list.length + ')'),

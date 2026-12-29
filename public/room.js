@@ -143,7 +143,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     if (btn) { btn.setAttribute('disabled', 'disabled'); btn.textContent = 'بيعتمد…'; }
     post('/api/sessions/' + encodeURIComponent(id) + '/reg-approve', {})
       .then(function () { return reload(['reg']); })
-      .then(function () { renderDecisions(); flash('الجهاز اتعمد', 'ok'); })
+      .then(function () { renderDecisions(); flash('اعتُمد الجهاز', 'ok'); })
       .catch(function (e) { if (btn) { btn.removeAttribute('disabled'); btn.textContent = 'وافق على الجهاز'; } flash('تعذّر الاعتماد: ' + e.message, 'bad'); });
   }
 

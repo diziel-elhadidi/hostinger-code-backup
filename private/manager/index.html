@@ -59,7 +59,7 @@
   <section>
     <h2>فريقي</h2>
     <table>
-      <thead><tr><th>الموظف</th><th>مهام مفتوحة</th><th>متأخرة</th><th>خلصت (30 يوم)</th><th>نقلات جارية</th><th>اتسلّمت</th><th>متابعات</th><th>آخر حركة</th></tr></thead>
+      <thead><tr><th>الموظف</th><th>مهام مفتوحة</th><th>متأخرة</th><th>انتهت (30 يوم)</th><th>نقلات جارية</th><th>اتسلّمت</th><th>متابعات</th><th>آخر حركة</th></tr></thead>
       <tbody id="team"></tbody>
     </table>
     <p class="muted" id="teamNote"></p>
@@ -139,7 +139,7 @@ async function load() {
     const s = await api('manager/screen?from=' + encodeURIComponent(p.from) + '&to=' + encodeURIComponent(p.to));
     $('totals').innerHTML = [
       ['أعضاء الفريق', s.totals.members], ['مهام مفتوحة', s.totals.tasks_open], ['متأخرة', s.totals.tasks_overdue],
-      ['خلصت (30 يوم)', s.totals.tasks_done], ['نقلات جارية', s.totals.ops_active], ['متابعات مفتوحة', s.totals.followups_open],
+      ['انتهت (30 يوم)', s.totals.tasks_done], ['نقلات جارية', s.totals.ops_active], ['متابعات مفتوحة', s.totals.followups_open],
     ].map(([k, v]) => `<div class="card"><span>${k}</span><b class="${k === 'متأخرة' && v > 0 ? 'bad' : ''}">${num(v)}</b></div>`).join('');
     $('team').innerHTML = s.team.map((m) => `<tr>
       <td>${m.name}${m.lead ? ' <small class="muted">(مدير)</small>' : ''}</td>

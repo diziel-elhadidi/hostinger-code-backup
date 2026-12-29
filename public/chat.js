@@ -533,7 +533,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   function previewLocation() {
     if (!navigator.geolocation) { toast('المتصفح لا يدعم تحديد الموقع', true); return; }
-    toast('بنجيب موقعك…');
+    toast('جارٍ تحديد موقعك…');
     navigator.geolocation.getCurrentPosition(function (pos) {
       var lat = pos.coords.latitude, lng = pos.coords.longitude;
       var map = el('div', 'map');
@@ -704,7 +704,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
           if (!ps.length) { toast('اختار طرف واحد على الأقل', true); return; }
           mk.disabled = true;
           api(BASE + '/groups', { method: 'POST', body: { name: nm.value || '', parties: ps } })
-            .then(function (res2) { draw(res2); toast('الجروب اتعمل'); })
+            .then(function (res2) { draw(res2); toast('أُنشئت المجموعة'); })
             .catch(function (e) { toast((e && e.message) || 'تعذّر إنشاء المجموعة', true); })
             .then(function () { mk.disabled = false; });
         };

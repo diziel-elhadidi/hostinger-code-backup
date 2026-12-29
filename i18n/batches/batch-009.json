@@ -1,0 +1,1129 @@
+{
+ "batch": 9,
+ "note": "دفعة ٩ — ليبلات شاشات قصيرة (أزرار، حقول، حالات). فصحى + إنجليزي.",
+ "source": "i18n/visible-strings-baseline.json @ release",
+ "entries": [
+  {
+   "ar_from": "حدد الطلب",
+   "ar_to": "حدد الطلب",
+   "en": "Select the request",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "10 أدوار",
+   "ar_to": "10 أدوار",
+   "en": "10 roles",
+   "screen": "الصلاحيات"
+  },
+  {
+   "ar_from": "آخر دفعة",
+   "ar_to": "آخر دفعة",
+   "en": "Last batch",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "أضف سائق",
+   "ar_to": "إضافة سائق",
+   "en": "Add driver",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "أقل مبلغ",
+   "ar_to": "أقل مبلغ",
+   "en": "Lowest amount",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "أول نقلة",
+   "ar_to": "أول نقلة",
+   "en": "First trip",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "اتستخدمت",
+   "ar_to": "استُخدمت",
+   "en": "Used",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "استُخدمت",
+   "ar_to": "استُخدمت",
+   "en": "Used",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "اطلب نقل",
+   "ar_to": "اطلب نقلًا",
+   "en": "Order transport",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "اعمل عقد",
+   "ar_to": "اعمل عقدًا",
+   "en": "Create a contract",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "الاجتماع",
+   "ar_to": "الاجتماع",
+   "en": "The meeting",
+   "screen": "الاجتماعات"
+  },
+  {
+   "ar_from": "الخارجية",
+   "ar_to": "الخارجية",
+   "en": "External",
+   "screen": "النقل الدولي"
+  },
+  {
+   "ar_from": "المستعرض",
+   "ar_to": "المستعرض",
+   "en": "Browser",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "المطالبة",
+   "ar_to": "المطالبة",
+   "en": "Claim",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "المقارنة",
+   "ar_to": "المقارنة",
+   "en": "Comparison",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "النطاقات",
+   "ar_to": "النطاقات",
+   "en": "Domains",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "بلاغ عام",
+   "ar_to": "بلاغ عام",
+   "en": "General report",
+   "screen": "البلاغات"
+  },
+  {
+   "ar_from": "تحصيل من",
+   "ar_to": "تحصيل من",
+   "en": "Collected from",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "تنتهي في",
+   "ar_to": "تنتهي في",
+   "en": "Ends on",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "تيليجرام",
+   "ar_to": "تيليجرام",
+   "en": "Telegram",
+   "screen": "الإشعارات"
+  },
+  {
+   "ar_from": "زيادة من",
+   "ar_to": "زيادة من",
+   "en": "Increase from",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "سعر وعرض",
+   "ar_to": "سعر وعرض",
+   "en": "Price and quote",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "شرط جديد",
+   "ar_to": "شرط جديد",
+   "en": "New condition",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "شغل الآن",
+   "ar_to": "شغل الآن",
+   "en": "Work now",
+   "screen": "العمليات"
+  },
+  {
+   "ar_from": "شوف النص",
+   "ar_to": "اعرض النص",
+   "en": "Show the text",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "صرف رصيد",
+   "ar_to": "صرف رصيد",
+   "en": "Withdraw balance",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "طلبك وصل",
+   "ar_to": "طلبك وصل",
+   "en": "Your request arrived",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "طن والحد",
+   "ar_to": "طن والحد",
+   "en": "tons and the limit",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "عطل جديد",
+   "ar_to": "عطل جديد",
+   "en": "New fault",
+   "screen": "الصيانة"
+  },
+  {
+   "ar_from": "فحص مرشح",
+   "ar_to": "فحص مرشح",
+   "en": "Candidate check",
+   "screen": "التوثيق"
+  },
+  {
+   "ar_from": "قرار رقم",
+   "ar_to": "قرار رقم",
+   "en": "Decision number",
+   "screen": "القرارات"
+  },
+  {
+   "ar_from": "كل النسب",
+   "ar_to": "كل النسب",
+   "en": "All rates",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "لكل عميل",
+   "ar_to": "لكل عميل",
+   "en": "Per client",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "مدفوع له",
+   "ar_to": "مدفوع له",
+   "en": "Paid to him",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "مدفوعاتي",
+   "ar_to": "مدفوعاتي",
+   "en": "My payments",
+   "screen": "بوابة العميل"
+  },
+  {
+   "ar_from": "مستخدم #",
+   "ar_to": "مستخدم #",
+   "en": "User #",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "مقر فريق",
+   "ar_to": "مقر الفريق",
+   "en": "Team headquarters",
+   "screen": "الموظفين"
+  },
+  {
+   "ar_from": "مكتملة ✓",
+   "ar_to": "مكتملة ✓",
+   "en": "Complete ✓",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "موصول بـ",
+   "ar_to": "موصول بـ",
+   "en": "Connected to",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "مين أكّد",
+   "ar_to": "مَن أكّد",
+   "en": "Who confirmed",
+   "screen": "الاعتمادات"
+  },
+  {
+   "ar_from": "مين راجع",
+   "ar_to": "مَن راجع",
+   "en": "Who reviewed",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "مين يقدر",
+   "ar_to": "مَن يستطيع",
+   "en": "Who can",
+   "screen": "الصلاحيات"
+  },
+  {
+   "ar_from": "نزّل PNG",
+   "ar_to": "نزّل PNG",
+   "en": "Download PNG",
+   "screen": "التسويق"
+  },
+  {
+   "ar_from": "نقلة/شهر",
+   "ar_to": "نقلة/شهر",
+   "en": "Trips/month",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "يُحمَّل…",
+   "ar_to": "جارٍ التحميل…",
+   "en": "Loading…",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "٤٠٠٠ جنيه",
+   "ar_to": "٤٠٠٠ جنيه",
+   "en": "4,000 EGP",
+   "screen": "الاشتراكات"
+  },
+  {
+   "ar_from": "٤٥٠٠ جنيه",
+   "ar_to": "٤٥٠٠ جنيه",
+   "en": "4,500 EGP",
+   "screen": "الاشتراكات"
+  },
+  {
+   "ar_from": "٨٤٠٠ جنيه",
+   "ar_to": "٨٤٠٠ جنيه",
+   "en": "8,400 EGP",
+   "screen": "الاشتراكات"
+  },
+  {
+   "ar_from": "آخر إجراء",
+   "ar_to": "آخر إجراء",
+   "en": "Last action",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "أضف الشرط",
+   "ar_to": "إضافة الشرط",
+   "en": "Add the condition",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "أضف شاحنة",
+   "ar_to": "إضافة شاحنة",
+   "en": "Add truck",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "أيام سكون",
+   "ar_to": "أيام سكون",
+   "en": "Idle days",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "إرفاق ملف",
+   "ar_to": "إرفاق ملف",
+   "en": "Attach a file",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "اتصرف (ج)",
+   "ar_to": "اتصرف (ج)",
+   "en": "Disbursed (EGP)",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "افتح حساب",
+   "ar_to": "افتح حسابًا",
+   "en": "Open an account",
+   "screen": "التسجيل"
+  },
+  {
+   "ar_from": "اكتب أمرك",
+   "ar_to": "اكتب أمرك",
+   "en": "Type your command",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "البارامتر",
+   "ar_to": "المعامل",
+   "en": "Parameter",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "الربط فشل",
+   "ar_to": "فشل الربط",
+   "en": "Linking failed",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "المستقبِل",
+   "ar_to": "المستقبِل",
+   "en": "Receiver",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "المصدر رد",
+   "ar_to": "المصدر رد",
+   "en": "The source replied",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "المفتاحين",
+   "ar_to": "المفتاحان",
+   "en": "The two keys",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "انسخ يدوي",
+   "ar_to": "انسخ يدويًا",
+   "en": "Copy manually",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "بعد تاريخ",
+   "ar_to": "بعد تاريخ",
+   "en": "After the date",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "تابع طلبك",
+   "ar_to": "تابع طلبك",
+   "en": "Track your request",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "تذكير دفع",
+   "ar_to": "تذكير دفع",
+   "en": "Payment reminder",
+   "screen": "المدفوعات"
+  },
+  {
+   "ar_from": "تسوية عجز",
+   "ar_to": "تسوية عجز",
+   "en": "Shortage settlement",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "تصريح نقل",
+   "ar_to": "تصريح نقل",
+   "en": "Transport permit",
+   "screen": "التصاريح"
+  },
+  {
+   "ar_from": "تغيير سعر",
+   "ar_to": "تغيير سعر",
+   "en": "Price change",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "حتى ٢٠ طن",
+   "ar_to": "حتى ٢٠ طن",
+   "en": "Up to 20 tons",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "حتى ٤٠ طن",
+   "ar_to": "حتى ٤٠ طن",
+   "en": "Up to 40 tons",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "خده لنفسي",
+   "ar_to": "خذه لنفسي",
+   "en": "Take it myself",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "رخصة سواق",
+   "ar_to": "رخصة سائق",
+   "en": "Driver licence",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "رسالة حرة",
+   "ar_to": "رسالة حرة",
+   "en": "Free message",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "رفع الصور",
+   "ar_to": "رفع الصور",
+   "en": "Upload photos",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "رقم العقد",
+   "ar_to": "رقم العقد",
+   "en": "Contract number",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "زر الدعوة",
+   "ar_to": "زر الدعوة",
+   "en": "Invite button",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "زيادة فوق",
+   "ar_to": "زيادة فوق",
+   "en": "Excess above",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "زيادة لحد",
+   "ar_to": "زيادة حتى",
+   "en": "Excess up to",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "سجل تجاري",
+   "ar_to": "سجل تجاري",
+   "en": "Commercial register",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "سعر مقترح",
+   "ar_to": "سعر مقترح",
+   "en": "Proposed price",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "شغل مفتوح",
+   "ar_to": "شغل مفتوح",
+   "en": "Open work",
+   "screen": "العمليات"
+  },
+  {
+   "ar_from": "صرف أرباح",
+   "ar_to": "صرف أرباح",
+   "en": "Profit distribution",
+   "screen": "الشركاء"
+  },
+  {
+   "ar_from": "طقم فرامل",
+   "ar_to": "طقم فرامل",
+   "en": "Brake kit",
+   "screen": "المخزون"
+  },
+  {
+   "ar_from": "عطل مفتوح",
+   "ar_to": "عطل مفتوح",
+   "en": "Open fault",
+   "screen": "الصيانة"
+  },
+  {
+   "ar_from": "على الطرف",
+   "ar_to": "على الطرف",
+   "en": "On the party",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "عميل ساكت",
+   "ar_to": "عميل ساكت",
+   "en": "Silent client",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "غير صحيحة",
+   "ar_to": "غير صحيحة",
+   "en": "Incorrect",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "فتح رحلتي",
+   "ar_to": "فتح رحلتي",
+   "en": "Open my trip",
+   "screen": "بوابة العميل"
+  },
+  {
+   "ar_from": "فريق ديزل",
+   "ar_to": "فريق ديزل",
+   "en": "Dizel team",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "في محادثة",
+   "ar_to": "في محادثة",
+   "en": "In a conversation",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "قرار برقم",
+   "ar_to": "قرار برقم",
+   "en": "Decision by number",
+   "screen": "القرارات"
+  },
+  {
+   "ar_from": "قسط مستحق",
+   "ar_to": "قسط مستحق",
+   "en": "Instalment due",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "كشف حسابك",
+   "ar_to": "كشف حسابك",
+   "en": "Your statement",
+   "screen": "بوابة العميل"
+  },
+  {
+   "ar_from": "كل ٦ شهور",
+   "ar_to": "كل ٦ شهور",
+   "en": "Every 6 months",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "كل الجهات",
+   "ar_to": "كل الجهات",
+   "en": "All parties",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "كلم الدعم",
+   "ar_to": "كلم الدعم",
+   "en": "Contact support",
+   "screen": "الدعم"
+  },
+  {
+   "ar_from": "كود الصنف",
+   "ar_to": "كود الصنف",
+   "en": "Item code",
+   "screen": "المخزون"
+  },
+  {
+   "ar_from": "لا بوليصة",
+   "ar_to": "لا بوليصة",
+   "en": "No waybill",
+   "screen": "البوليصة"
+  },
+  {
+   "ar_from": "ما اتوثقش",
+   "ar_to": "لم يُوثَّق",
+   "en": "Not verified",
+   "screen": "التوثيق"
+  },
+  {
+   "ar_from": "مبلغ ثابت",
+   "ar_to": "مبلغ ثابت",
+   "en": "Fixed amount",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "مزود خدمة",
+   "ar_to": "مزود خدمة",
+   "en": "Service provider",
+   "screen": "مزودو الخدمة"
+  },
+  {
+   "ar_from": "مستحق (ج)",
+   "ar_to": "مستحق (ج)",
+   "en": "Due (EGP)",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "مستني منك",
+   "ar_to": "في انتظارك",
+   "en": "Awaiting you",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "مقفول لحد",
+   "ar_to": "مقفول حتى",
+   "en": "Locked until",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "نسخ الكود",
+   "ar_to": "نسخ الكود",
+   "en": "Copy the code",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "نص واتساب",
+   "ar_to": "نص واتساب",
+   "en": "WhatsApp text",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "نقلات/يوم",
+   "ar_to": "نقلات/يوم",
+   "en": "Trips/day",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "نوع الشغل",
+   "ar_to": "نوع العمل",
+   "en": "Work type",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "نوع العطل",
+   "ar_to": "نوع العطل",
+   "en": "Fault type",
+   "screen": "الصيانة"
+  },
+  {
+   "ar_from": "هذه شاشتك",
+   "ar_to": "هذه شاشتك",
+   "en": "This is your screen",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "وسط السوق",
+   "ar_to": "وسط السوق",
+   "en": "Market average",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "🔈 اسمع الرد",
+   "ar_to": "🔈 اسمع الرد",
+   "en": "🔈 Listen to the reply",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "أحمال خفيفة",
+   "ar_to": "أحمال خفيفة",
+   "en": "Light loads",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "أحمال صغيرة",
+   "ar_to": "أحمال صغيرة",
+   "en": "Small loads",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "أسئلة سريعة",
+   "ar_to": "أسئلة سريعة",
+   "en": "Quick questions",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "أقدم فاتورة",
+   "ar_to": "أقدم فاتورة",
+   "en": "Oldest invoice",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "أوقّع العقد",
+   "ar_to": "أوقّع العقد",
+   "en": "Sign the contract",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "أيام التأخر",
+   "ar_to": "أيام التأخر",
+   "en": "Days late",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "إرسال مستند",
+   "ar_to": "إرسال مستند",
+   "en": "Send a document",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "إرسال موقعك",
+   "ar_to": "إرسال موقعك",
+   "en": "Send your location",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "إسناد لسائق",
+   "ar_to": "إسناد لسائق",
+   "en": "Assign to a driver",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "إشعار تجربة",
+   "ar_to": "إشعار تجربة",
+   "en": "Trial notification",
+   "screen": "الإشعارات"
+  },
+  {
+   "ar_from": "إغلاق البحث",
+   "ar_to": "إغلاق البحث",
+   "en": "Close search",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "اتحفظ البند",
+   "ar_to": "حُفظ البند",
+   "en": "Item saved",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "اتحولت: عقد",
+   "ar_to": "تحولت: عقد",
+   "en": "Converted: contract",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "اتسجلت صورة",
+   "ar_to": "سُجلت صورة",
+   "en": "Photo recorded",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "اتعملت نسخة",
+   "ar_to": "أُنشئت نسخة",
+   "en": "Copy created",
+   "screen": "النسخ الاحتياطي"
+  },
+  {
+   "ar_from": "اسم الإجراء",
+   "ar_to": "اسم الإجراء",
+   "en": "Action name",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "اسم المراجع",
+   "ar_to": "اسم المراجع",
+   "en": "Reviewer name",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "اطلب من هنا",
+   "ar_to": "اطلب من هنا",
+   "en": "Order from here",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "اعمل النسخة",
+   "ar_to": "اعمل النسخة",
+   "en": "Create the copy",
+   "screen": "النسخ الاحتياطي"
+  },
+  {
+   "ar_from": "افتح المهام",
+   "ar_to": "افتح المهام",
+   "en": "Open tasks",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "اقترح كابشن",
+   "ar_to": "اقترح نصًا",
+   "en": "Suggest a caption",
+   "screen": "التسويق"
+  },
+  {
+   "ar_from": "اقفل مالياً",
+   "ar_to": "أغلق ماليًا",
+   "en": "Close financially",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "اكتب القناة",
+   "ar_to": "اكتب القناة",
+   "en": "Enter the channel",
+   "screen": "التسويق"
+  },
+  {
+   "ar_from": "الثيم: غامق",
+   "ar_to": "الثيم: غامق",
+   "en": "Theme: dark",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "المفوَّض له",
+   "ar_to": "المفوَّض له",
+   "en": "Delegate",
+   "screen": "التفويض"
+  },
+  {
+   "ar_from": "بصمة النسخة",
+   "ar_to": "بصمة النسخة",
+   "en": "Copy fingerprint",
+   "screen": "النسخ الاحتياطي"
+  },
+  {
+   "ar_from": "بعد كام يوم",
+   "ar_to": "بعد كم يوم",
+   "en": "After how many days",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "بكرة ٩:٠٠ ص",
+   "ar_to": "غدًا ٩:٠٠ ص",
+   "en": "Tomorrow 9:00 AM",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "بيتحدد إمتى",
+   "ar_to": "يُحدد متى",
+   "en": "Set when",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "تأخير تسليم",
+   "ar_to": "تأخير تسليم",
+   "en": "Late delivery",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "تأكيد تجديد",
+   "ar_to": "تأكيد تجديد",
+   "en": "Renewal confirmation",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "تأكيد مطلوب",
+   "ar_to": "تأكيد مطلوب",
+   "en": "Confirmation required",
+   "screen": "الاعتمادات"
+  },
+  {
+   "ar_from": "تأمين عربية",
+   "ar_to": "تأمين سيارة",
+   "en": "Truck insurance",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "تذكرة جديدة",
+   "ar_to": "تذكرة جديدة",
+   "en": "New ticket",
+   "screen": "الدعم"
+  },
+  {
+   "ar_from": "تمسح الخطة؟",
+   "ar_to": "تمسح الخطة؟",
+   "en": "Delete the plan?",
+   "screen": "الخطط"
+  },
+  {
+   "ar_from": "توقيع العقد",
+   "ar_to": "توقيع العقد",
+   "en": "Contract signing",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "جامبو ٢٠ طن",
+   "ar_to": "جامبو ٢٠ طن",
+   "en": "Jumbo 20 tons",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "حفظ الإجراء",
+   "ar_to": "حفظ الإجراء",
+   "en": "Save the action",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "حفظ المسودة",
+   "ar_to": "حفظ المسودة",
+   "en": "Save the draft",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "حفظ النتيجة",
+   "ar_to": "حفظ النتيجة",
+   "en": "Save the result",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "خطة النقل #",
+   "ar_to": "خطة النقل #",
+   "en": "Transport plan #",
+   "screen": "الخطط"
+  },
+  {
+   "ar_from": "راجع عمولتك",
+   "ar_to": "راجع عمولتك",
+   "en": "Review your commission",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "رحلات حاليه",
+   "ar_to": "رحلات حالية",
+   "en": "Current trips",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "رسالة صوتية",
+   "ar_to": "رسالة صوتية",
+   "en": "Voice message",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "سجل التوقيع",
+   "ar_to": "سجل التوقيع",
+   "en": "Signature log",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "سجّل السداد",
+   "ar_to": "سجّل السداد",
+   "en": "Record the payment",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "سعرك الحالي",
+   "ar_to": "سعرك الحالي",
+   "en": "Your current price",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "سفر / إجازة",
+   "ar_to": "سفر / إجازة",
+   "en": "Travel / leave",
+   "screen": "الموظفين"
+  },
+  {
+   "ar_from": "شاحنة جديدة",
+   "ar_to": "شاحنة جديدة",
+   "en": "New truck",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "شاشة المدير",
+   "ar_to": "شاشة المدير",
+   "en": "Manager screen",
+   "screen": "العمليات"
+  },
+  {
+   "ar_from": "شروط القبول",
+   "ar_to": "شروط القبول",
+   "en": "Acceptance conditions",
+   "screen": "الشركاء"
+  },
+  {
+   "ar_from": "شكاوى جديدة",
+   "ar_to": "شكاوى جديدة",
+   "en": "New complaints",
+   "screen": "الشكاوى"
+  },
+  {
+   "ar_from": "صفحة التتبع",
+   "ar_to": "صفحة التتبع",
+   "en": "Tracking page",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "طلب عرض سعر",
+   "ar_to": "طلب عرض سعر",
+   "en": "Request a quote",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "طلبات مجمعة",
+   "ar_to": "طلبات مجمعة",
+   "en": "Batched requests",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "طن والمسموح",
+   "ar_to": "طن والمسموح",
+   "en": "tons and the permitted",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "عجز البضاعة",
+   "ar_to": "عجز البضاعة",
+   "en": "Cargo shortage",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "عجز التحصيل",
+   "ar_to": "عجز التحصيل",
+   "en": "Collection shortfall",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "عدد النقلات",
+   "ar_to": "عدد النقلات",
+   "en": "Number of trips",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "عدّى المهلة",
+   "ar_to": "تجاوز المهلة",
+   "en": "Past the deadline",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "عربون الحجز",
+   "ar_to": "عربون الحجز",
+   "en": "Booking deposit",
+   "screen": "المدفوعات"
+  },
+  {
+   "ar_from": "عقدك اتسعّر",
+   "ar_to": "عقدك سُعِّر",
+   "en": "Your contract was priced",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "عملاء نشطين",
+   "ar_to": "عملاء نشطون",
+   "en": "Active clients",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "عند التحميل",
+   "ar_to": "عند التحميل",
+   "en": "At loading",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "عند التفريغ",
+   "ar_to": "عند التفريغ",
+   "en": "At unloading",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "عهدة مفتوحة",
+   "ar_to": "عهدة مفتوحة",
+   "en": "Open custody",
+   "screen": "العهدة"
+  },
+  {
+   "ar_from": "غلاف الصفحة",
+   "ar_to": "غلاف الصفحة",
+   "en": "Page cover",
+   "screen": "التسويق"
+  },
+  {
+   "ar_from": "فاتت مهلتها",
+   "ar_to": "فاتت مهلتها",
+   "en": "Past its deadline",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "فاضل ٣٥٠ كم",
+   "ar_to": "فاضل ٣٥٠ كم",
+   "en": "350 km remaining",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "فشل الإجراء",
+   "ar_to": "فشل الإجراء",
+   "en": "Action failed",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "في خطر توقف",
+   "ar_to": "في خطر توقف",
+   "en": "At risk of stopping",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "قناة الوصول",
+   "ar_to": "قناة الوصول",
+   "en": "Acquisition channel",
+   "screen": "التسويق"
+  },
+  {
+   "ar_from": "لسه مش مبني",
+   "ar_to": "لم يُبنَ بعد",
+   "en": "Not built yet",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "لينك الدليل",
+   "ar_to": "رابط الدليل",
+   "en": "Evidence link",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "مجموع الحصص",
+   "ar_to": "مجموع الحصص",
+   "en": "Total shares",
+   "screen": "الشركاء"
+  }
+ ]
+}
