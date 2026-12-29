@@ -158,6 +158,9 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
   const id = Number(r.lastInsertRowid);
   db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at,snapshot) VALUES(?,1,?,?,?,?)')
     .run(id, 'إصدار v1', username, now(), JSON.stringify(snapshot));   // DBOL-VERSION-LOG: لقطة v1 تتحفظ
+  // DBOL-SHIPMENT-NUMBER (٢٩ ديسمبر ٢٠٢٦): رقم شحنة موحّد مستقل عن النقلة/العقد/الفاتورة،
+  // بيتولد مرة واحدة ويتكتب على البوليصة. أي فشل هنا مايمنعش إصدار البوليصة (ملحق مش شرط).
+  try { require('./shipmentno').attachBol(opCode, bolNo, now()); } catch (e) {}
   // 2653: العميل بيوصله إشعار «بوليصة جديدة» على الجرس برابط البوليصة
   try { const _op = db.prepare('SELECT client FROM operations WHERE code=?').get(String(opCode || '')); if (_op && _op.client) require('./notifbell').bolIssued({ code: opCode, client: _op.client, bol_no: bolNo }); } catch (e) {}
   try { require('./db').bump(); } catch (e) {}   // D21: bols يُكتب بالـSQL مباشرة — يجب إبطال كاش compute حتى يرى settle_status البوليصة
