@@ -83,6 +83,23 @@ try { db.exec('ALTER TABLE bol_signatures ADD COLUMN signed_by TEXT'); } catch (
 const now = () => new Date().toISOString();
 const pad = (n, w) => String(n).padStart(w, '0');
 
+// DBOL-VERSION-LOG (٢٩ ديسمبر ٢٠٢٦): كل إصدار بيحفظ نسخته الكاملة — الإصدار القديم يفضل مقروء بعد أي تعديل.
+// قبل كده bol_versions كان بيحفظ الوصف والمين والوقت بس، فلقطة الإصدار القديم كانت بتضيع.
+function ensureVersionSnapshots() {
+  try {
+    const cols = db.prepare('PRAGMA table_info(bol_versions)').all().map((x) => x.name);
+    if (!cols.includes('snapshot')) db.exec('ALTER TABLE bol_versions ADD COLUMN snapshot TEXT');
+  } catch (e) { /* قاعدة قديمة/مقفولة — الكود بيكمل بالوصف بس */ }
+}
+ensureVersionSnapshots();
+
+// قراءة سجل الإصدارات كامل: كل إصدار بلقطته ومين عدّل وامتى. الإصدار الأحدث الأول.
+function versions(id) {
+  let rows = [];
+  try { rows = db.prepare('SELECT version,change_note,changed_by,changed_at,snapshot FROM bol_versions WHERE bol_id=? ORDER BY version DESC').all(id); } catch (e) { rows = []; }
+  return rows.map((r) => { let sn = null; try { sn = r.snapshot ? JSON.parse(r.snapshot) : null; } catch (e) { sn = null; } return { version: r.version, change_note: r.change_note, changed_by: r.changed_by, changed_at: r.changed_at, snapshot: sn, readable: sn != null }; });
+}
+
 function nextNo(kind) {
   const year = new Date().getFullYear();
   const key = kind === 'seal' ? 'seal' : 'bol:' + year;
@@ -139,8 +156,11 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
   const _sql = `INSERT INTO bols(bol_no,seal_no,verify_code,op_code,wo_code,version,status,snapshot,lawyer_draft,issued_by,issued_at,is_test${_cols.map((k) => ',' + k).join('')}) VALUES(?,?,?,?,?,1,'valid',?,?,?,?,?${_cols.map(() => ',?').join('')})`;
   const r = db.prepare(_sql).run(bolNo, sealNo, vc, opCode, woCode || null, JSON.stringify(snapshot), (termsReview().approved ? 0 : 1), username, now(), isTest ? 1 : 0, ..._cols.map((k) => _vals[k]));
   const id = Number(r.lastInsertRowid);
-  db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at) VALUES(?,1,?,?,?)')
-    .run(id, 'إصدار v1', username, now());
+  db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at,snapshot) VALUES(?,1,?,?,?,?)')
+    .run(id, 'إصدار v1', username, now(), JSON.stringify(snapshot));   // DBOL-VERSION-LOG: لقطة v1 تتحفظ
+  // DBOL-SHIPMENT-NUMBER (٢٩ ديسمبر ٢٠٢٦): رقم شحنة موحّد مستقل عن النقلة/العقد/الفاتورة،
+  // بيتولد مرة واحدة ويتكتب على البوليصة. أي فشل هنا مايمنعش إصدار البوليصة (ملحق مش شرط).
+  try { require('./shipmentno').attachBol(opCode, bolNo, now()); } catch (e) {}
   // 2653: العميل بيوصله إشعار «بوليصة جديدة» على الجرس برابط البوليصة
   try { const _op = db.prepare('SELECT client FROM operations WHERE code=?').get(String(opCode || '')); if (_op && _op.client) require('./notifbell').bolIssued({ code: opCode, client: _op.client, bol_no: bolNo }); } catch (e) {}
   try { require('./db').bump(); } catch (e) {}   // D21: bols يُكتب بالـSQL مباشرة — يجب إبطال كاش compute حتى يرى settle_status البوليصة
@@ -152,6 +172,7 @@ function get(id) {
   if (!b) return null;
   b.snapshot = JSON.parse(b.snapshot);
   b.versions = db.prepare('SELECT version,change_note,changed_by,changed_at FROM bol_versions WHERE bol_id=? ORDER BY version').all(id);
+  b.version_log = versions(id);   // DBOL-VERSION-LOG: اللقطات الكاملة لكل إصدار
   b.signatures = db.prepare('SELECT version,role,signer_name,method,signed_at,signed_by FROM bol_signatures WHERE bol_id=? ORDER BY version,role').all(id);
   return b;
 }
@@ -169,11 +190,27 @@ function bumpVersion(id, { snapshot, changeNote }, username) {
   D.tx(() => {
     db.prepare("UPDATE bols SET status='superseded' WHERE op_code=? AND status='valid' AND id<>?").run(b.op_code, id);
     db.prepare('UPDATE bols SET version=?, snapshot=?, status=?, issued_at=? WHERE id=?').run(v, JSON.stringify(snapshot), 'valid', now(), id);
-    db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at) VALUES(?,?,?,?,?)')
-      .run(id, v, changeNote || ('تعديل — إصدار v' + v), username, now());
+    db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at,snapshot) VALUES(?,?,?,?,?,?)')
+      .run(id, v, changeNote || ('تعديل — إصدار v' + v), username, now(), JSON.stringify(snapshot));   // DBOL-VERSION-LOG: لقطة كل إصدار
   });
   try { require('./db').bump(); } catch (e) {}
   return get(id);
+}
+
+// BOL-163-V2-PROOF (٢٩ ديسمبر ٢٠٢٦): إعادة بناء البوليصة من بيانات النقلة **الحية** وإصدار v2.
+//   الفرق عن bumpVersion: اللي بيمرر اللقطة بنفسه هو اللي بيختار البيانات. هنا اللقطة بتتبني
+//   من النقلة زي ما هي دلوقتي (نفس buildSnapshot اللي بيستخدمه الإصدار الأول) — عشان إصدار v2
+//   يبقى «بيانات حية كاملة قابلة للطباعة» مش لقطة مكتوبة بالإيد.
+function reviseFromLive(bolNo, user, note) {
+  const b = getByNo(bolNo);
+  if (!b) { const e = new Error('BOL_NOT_FOUND'); e.status = 404; throw e; }
+  if (b.status === 'canceled') throw new Error('BOL_CANCELED');
+  const raw = db.prepare('SELECT * FROM operations WHERE code=?').get(String(b.op_code || ''));   // TEST-FILTER: قراءة نقلة واحدة بالكود
+  if (!raw) { const e = new Error('TRIP_NOT_FOUND'); e.status = 404; throw e; }
+  let trip = raw;
+  try { const cr = require('./compute').computeAll().maps.ops.get(String(b.op_code || '')); if (cr) trip = Object.assign({}, raw, cr); } catch (e) {}
+  const snap = buildSnapshot(trip, {});
+  return bumpVersion(b.id, { snapshot: snap, changeNote: note || 'إعادة بناء من بيانات النقلة الحية' }, user);
 }
 
 function sign(id, { role, signerName, method }, username) {
@@ -605,12 +642,15 @@ const COPIES = {
   receiver:  { n: 7, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },
   internal:  { n: 8, color: '#95A5A6', onColor: '#1f2a44', label: 'رمادي · نسخة ديزل الداخلية', chip: 'نسخة ديزل الداخلية', note: 'للملف الداخلي فقط — لا تُسلَّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-I-v1' },
   carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2.1', doc: 'BOL-S-v1' },
-  consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-C-v1' },
+  consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },   // BOL-RECEIVER-COPY-DUP-CODE: كود المستلم مميز — مش كود نسخة العميل
+  staff:     { n: 9, color: '#16A085', onColor: '#ffffff', label: 'أخضر · نسخة الستاف', chip: 'نسخة الستاف', note: 'لمتابعة التشغيل الداخلي — مش بتتسلّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-T-v1' },
 };
+// BOL-COPIES-AGENT-STAFF: النسخ الرسمية الستة اللي البوليصة بتطلع بيها
+const BOL_COPY_SET = ['client', 'carrier', 'agent', 'staff', 'receiver', 'internal'];
 
 // بنود الاتفاق (نص مبدئي مبني على قرارات المالك ٣ ديسمبر — بانتظار مراجعة المحامي)
 // BOL-FIVE-COPIES: كل نسخة بتطبع بتخطيط من التلاتة الموجودة (عميل / مشغّل / مستلم) — مفيش تخطيط جديد.
-const COPY_LAYOUT = { client: 'client', carrier: 'carrier', consignee: 'consignee', agent: 'carrier', owner: 'carrier', driver: 'carrier', receiver: 'consignee', internal: 'carrier' };
+const COPY_LAYOUT = { client: 'client', carrier: 'carrier', consignee: 'consignee', agent: 'carrier', owner: 'carrier', driver: 'carrier', receiver: 'consignee', internal: 'carrier', staff: 'carrier' };
 const TERMS = {
   // 2026-12-18 (بند ٥٦٦، قرار محمد): الإصدار المعتمد v3.1 = الكتالوج الحالي + سطر الصفة + صندوق السقف. النص زي ما هو.
   'AGR-C-v3.1': [
@@ -978,6 +1018,15 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${(x.rows || []).length ? `<div class="muted small" style="margin:1mm 0 0">${x.rows.map((r) => `${esc(String(r.date || '').slice(0, 10))} · ${esc(r.method || r.type || '')}${r.ref_no ? ' · ' + esc(r.ref_no) : ''} · ${num(r.net)}`).join('<br>')}</div>` : ''}`;
   };
 
+  // BOL-ADMIN-INTERNAL (٢٩ ديسمبر ٢٠٢٦): الإداري ٣٪ داخلي فقط — بيتطبع على النسخة الداخلية بس،
+  // ومابيتطبعش على نسخة العميل ولا الناقل ولا الوكيل ولا الستاف.
+  if (copyKey === 'internal') {
+    const _rows = [];
+    if (M.admin3 != null) _rows.push('<tr><th>إداري ٣٪</th><td class="num">' + num(M.admin3) + ' ج.م</td></tr>');
+    if (M.nawlon != null) _rows.push('<tr><th>نولون (داخلي)</th><td class="num">' + num(M.nawlon) + ' ج.م</td></tr>');
+    if (M.margin != null) _rows.push('<tr><th>هامش</th><td class="num">' + num(M.margin) + ' ج.م</td></tr>');
+    if (_rows.length) secs.push(section(N(), 'داخلي — تكلفة ديزل', '<table class="t money">' + _rows.join('') + '</table>'));
+  }
   if (LAY === 'client') {
     // 2026-12-07: نسخة العميل = السعر المتفق عليه في العرض فقط. لا أي معادلة داخلية (نولون/0.93 أو إدارية 3%) ولا هامش.
     secs.push(section(N(), 'الأجرة', `<table class="t money">
@@ -1043,7 +1092,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       <div class="brand"><div class="brand-t">شركة الشبكة العنكبوتية للنقل البري · معاً نحو نقل أذكى</div><div class="brand-b">بوليصة شحن إلكترونية</div><span class="chip" style="border-color:${C.color};color:${C.color === '#1f2a44' ? '#1f2a44' : '#8a5a00'}">${esc(C.chip)}</span></div>
       <div class="qrbox">${qrInline}<div class="qrc" dir="ltr">${esc(bol.verify_code)}</div><div class="qrs">${valid ? '✓ صالحة، آخر إصدار' : '✕ ملغاة'}</div><div class="qrl">امسح: تتبع الشحنة</div><div class="qru" dir="ltr">/b/${esc(bol.verify_code)}</div></div>
     </div>
-    <table class="t ids"><tr><th>رقم البوليصة</th><td><b dir="ltr">${esc(bol.bol_no)}</b></td><th>كود النقلة</th><td><span dir="ltr">${esc(bol.op_code)}</span></td><th>أمر الشغل</th><td><span dir="ltr">${esc(bol.wo_code)}</span></td><th>الإصدار</th><td><span dir="ltr">${esc(fmtDt(bol.issued_at))}</span></td><th>رقم الختم</th><td><span dir="ltr">${esc(bol.seal_no)}</span></td></tr><tr><th>رقم بوليصة العميل</th><td colspan="9">${s.client_no ? '<b dir="ltr">' + esc(s.client_no) + '</b>' : '<span style="color:#5b6b7c">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>'}</td></tr><tr><th>بوليصة المقاول</th><td colspan="9">${(s.contractor && (s.contractor.name || s.contractor.bol_no)) ? ((s.contractor.name ? '<b>' + esc(s.contractor.name) + '</b>' : '') + (s.contractor.bol_no ? ' — <span dir="ltr">' + esc(s.contractor.bol_no) + '</span>' : '')) : '<span style="color:#5b6b7c">— (يتكتب لو التحميل من مقاول)</span>'}</td></tr></table>
+    <table class="t ids"><tr><th>رقم البوليصة</th><td><b dir="ltr">${esc(bol.bol_no)}</b></td><th>كود النقلة</th><td><span dir="ltr">${esc(bol.op_code)}</span></td><th>أمر الشغل</th><td><span dir="ltr">${esc(bol.wo_code)}</span></td><th>التاريخ</th><td><span dir="ltr">${esc(fmtDt(bol.issued_at))}</span></td><th>رقم الختم</th><td><span dir="ltr">${esc(bol.seal_no)}</span></td><th>الإصدار</th><td><b dir="ltr">v${esc(bolVer(bol))}</b></td><th>رقم الطلب</th><td><span dir="ltr">${esc((M.offer_code) || (s.money && s.money.offer_code) || '—')}</span></td></tr><tr><th>رقم بوليصة العميل</th><td colspan="11">${s.client_no ? '<b dir="ltr">' + esc(s.client_no) + '</b>' : '<span style="color:#5b6b7c">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>'}</td></tr><tr><th>بوليصة المقاول</th><td colspan="11">${(s.contractor && (s.contractor.name || s.contractor.bol_no)) ? ((s.contractor.name ? '<b>' + esc(s.contractor.name) + '</b>' : '') + (s.contractor.bol_no ? ' — <span dir="ltr">' + esc(s.contractor.bol_no) + '</span>' : '')) : '<span style="color:#5b6b7c">— (يتكتب لو التحميل من مقاول)</span>'}</td></tr></table>
     ${secs.join('')}
     ${footer(1)}
   </div>`;
@@ -1150,6 +1199,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     .term{font-size:12.8px;line-height:1.8;margin-bottom:1.5mm}
     .term p{line-height:1.8}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
+    .sec{break-inside:avoid;page-break-inside:avoid;position:static;overflow:visible}   /* BOL-PRINT-OVERLAP: قسم ٥ كان بيتداخل مع بلوك التوقيعات */
     .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
     .page:last-of-type{break-after:auto;page-break-after:auto;min-height:0 !important}   /* 2026-12-21: الصفحة الأخيرة كانت بتطلع صفحة بيضا زيادة (min-height:297mm) */
     .foot{position:absolute;bottom:4mm;left:8mm;right:8mm;margin:0;padding:2mm 0 0;background:#fff;border-top:1px solid #e3e6ee}
@@ -1259,6 +1309,13 @@ function publicLinkAlive(op) {
   const truckOk = !!op.settled;
   return !(clientOk && supOk && truckOk);
 }
+// BOL-VERSION-UNDEFINED (٢٩ ديسمبر ٢٠٢٦): صفحة التتبع كانت بتطبع «إصدار vundefined» لو الصف
+// وصل من غير version (قراءة جزئية/كاش قديم). الإصدار بيبدأ من ١، والفاضي أو غير الرقمي = ١.
+function bolVer(row) {
+  const v = row && row.version;
+  const n = (v == null || v === '') ? NaN : Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 1;
+}
 function trackPage(code) {
   const c = String(code || '').trim().toUpperCase();
   let row = null; try { row = c ? db.prepare('SELECT * FROM bols WHERE verify_code=?').get(c) : null; } catch (e) { row = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
@@ -1301,7 +1358,7 @@ function trackPage(code) {
       <div><div class="k">رقم البوليصة</div><div class="v" dir="ltr">${esc(row.bol_no)}</div></div>
       <span class="badge ${valid ? 'ok' : 'bad'}">${valid ? 'صالحة · آخر إصدار' : 'ملغاة / قديمة'}</span>
     </div>
-    <div class="k" style="margin-top:8px">كود التحقق <b dir="ltr">${esc(row.verify_code)}</b> · إصدار v${esc(row.version)} · ${esc(fmtDt(row.issued_at))}</div>
+    <div class="k" style="margin-top:8px">كود التحقق <b dir="ltr">${esc(row.verify_code)}</b> · إصدار v${esc(bolVer(row))} · ${esc(fmtDt(row.issued_at))}</div>
   </div>
   <div class="card">
     <div class="k">المسار</div>
@@ -1401,6 +1458,12 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     try { require('./public-api').emit('bol.issued', { client: trip.client, supplier: trip.supplier }, { bol_no: row.bol_no, seal_no: row.seal_no, op_code: opCode, version: row.version, issued_at: row.issued_at }); } catch {}   // API v1: إشعار بوليصة جديدة للـwebhooks
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, _manualOk ? 'bol_issue_manual_stalled' : ((gateMode() === 'warn' && reasons.length) ? 'bol_issue_warn' : (reasons.length ? 'bol_issue_override' : 'bol_issue')), 'bols', row.bol_no, JSON.stringify({ op_code: opCode, is_test: isTest, mode: gateMode(), stall_stage: _stallStage || null, stall_reason: _stallReason || null, manual_by: _manualOk ? u.username : null, manual_at: _manualOk ? now() : null, waived: reasons.length ? reasons : null, override_by: reasons.length ? u.username : null, override_reason: reasons.length ? why.slice(0, 300) : null, override_at: reasons.length ? now() : null }), 'ui'); } catch {}
     return send(res, 200, { bol_no: row.bol_no, version: row.version, is_test: isTest, waived: reasons, mode: gateMode(), missing: reasons, warnings: snap.warnings || [] }), true;
+  }
+  if (p[1] === 'control' && p[2] && method === 'GET') {   // DBOL-CONTROL-CENTER: خمس تابات على نفس الشحنة
+    if (!u || !BOL_READ.includes(u.role)) throw forbid('مركز تحكم الشحنة للتشغيل والإدارة بس');
+    const cc = require('./controlcenter'); const out = cc.data(decodeURIComponent(p[2]));
+    if (!out) throw nf('الشحنة غير موجودة');
+    return send(res, 200, out), true;
   }
   if (p[1] === 'gate' && !p[2] && method === 'GET') {   // 2026-12-14 (طلب محمد عبر main): فحص بوابة الإصدار لنقلة — قراءة بس
     if (!u || !BOL_READ.includes(u.role)) throw forbid('فحص بوابة البوليصة للتشغيل والإدارة بس');
@@ -1600,4 +1663,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { publicLinkAlive, jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+module.exports = { publicLinkAlive, jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_COPY_SET, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};

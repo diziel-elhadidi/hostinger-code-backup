@@ -790,6 +790,19 @@ function offerTerms(f, S) {
     cargo_value: num(f.cargo_value),
   });
 }
+// DBOL-LINK-ORDER-TRIP (٢٩ ديسمبر ٢٠٢٦): الاتجاه الناقص — من الطلب/النقلة للبوليصة.
+// قبل كده كان فيه اتجاه واحد بس (من البوليصة للطلب والنقلة)؛ رد تفاصيل الطلب والنقلة
+// ماكانش بيرجّع رقم البوليصة خالص. دلوقتي كل رد فيه رقمها وحالتها ولينكها.
+function bolLinkOf(opCode) {
+  const empty = { bol_no: null, bol_version: null, bol_status: null, bol_link: null };
+  try {
+    const list = require('./bol').listByOp(String(opCode || '')) || [];
+    const b = list[0] || null;
+    if (!b) return empty;
+    return { bol_no: b.bol_no, bol_version: b.version == null ? 1 : b.version, bol_status: b.status || null, bol_link: '/portal/bols/' + b.bol_no };
+  } catch (e) { return empty; }
+}
+
 function shipment(c, o, kind, perms) {
   const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
   const _oe = offerExpiry(of_, c.S);
@@ -812,6 +825,7 @@ function shipment(c, o, kind, perms) {
   }
   if (kind !== 'client') { const _st = OA.stateOf(o); s.accept = { state: _st, label: OA.label(_st), can_act: _st === 'pending_owner' }; }   // المالك يرى ما ينتظر موافقته
   if (kind === 'supplier' || kind === 'owner') s.truck = o.truck;
+  Object.assign(s, bolLinkOf(o.code));   // DBOL-LINK-ORDER-TRIP: النقلة ⇒ البوليصة
   // RADAR-PLATE-HIDDEN-UNTIL-AGREED (قرار محمد 282016341): لوحة العربية تظهر للعميل **بعد «تم الاتفاق» بس**.
   // قبل كده الحقل مش موجود خالص (مش null) — والعميل بيشوف الحالة والمرحلة من غير هوية العربية.
   if (kind === 'client') {
@@ -912,6 +926,44 @@ function cancelRule(o) {
 }
 const REQ_STATE = { 'ناقص بيانات': 'ناقص بيانات', 'جديد': 'جاري التسعير', 'قيد التسعير': 'جاري التسعير', 'مرسل للعميل': 'تم إرسال عرض السعر', 'تفاوض': 'تم إرسال عرض السعر', 'تم الاتفاق': 'تم الاتفاق', 'مرفوض': 'مرفوض', 'ملغي': 'ملغي' };
 // أبناء الطلب (2026-12-14 — أمر المالك): كل نقلة بسطورها — كود، حالة، مرحلة، كمية، سعر، فاتورة
+// ORDER-BOLS-SCREEN (٢٩ ديسمبر ٢٠٢٦): شاشة الطلب بكل بوالصه.
+//   الطلب رقم واحد جوّاه نقلة أو أكتر، وكل نقلة ليها بوليصة واحدة.
+//   الشاشة بتعرض أرقام البوالص وحالة كل واحدة، وحالة الطلب بتتجمّع منهم.
+//   المصدر واحد: bols على كود كل نقلة (مفيش إدخال مكرر ومفيش جدول وسيط).
+const BOL_AGG = { none: 'مفيش بوالص', all_valid: 'كل النقلات ليها بوليصة سارية', partial: 'بعض النقلات ليها بوليصة', canceled: 'كل البوالص ملغية' };
+function orderBols(f, c) {
+  const code = String((f && f.code) || '').toUpperCase();
+  const ops = ((c && c.R && c.R.operations) || []).filter((o) => String(o.offer || '').toUpperCase() === code);
+  const B = require('./bol');
+  const items = [];
+  for (const o of ops) {
+    let rows = [];
+    try { rows = B.listByOp(o.code) || []; } catch (e) { rows = []; }
+    const b = rows[0] || null;
+    items.push({
+      op_code: o.code,
+      trip_status: o.status || null,
+      bol_no: b ? b.bol_no : null,
+      bol_version: b ? (b.version == null ? 1 : b.version) : null,
+      bol_status: b ? (b.status || null) : null,
+      issued_at: b ? (b.issued_at || null) : null,
+      link: b ? '/portal/bols/' + b.bol_no : null,
+    });
+  }
+  const live = items.filter((x) => x.trip_status !== 'ملغاة');
+  const withBol = live.filter((x) => x.bol_no && x.bol_status !== 'canceled');
+  const onlyCanceled = items.length > 0 && items.every((x) => x.bol_status === 'canceled');
+  const state = !items.length ? 'none' : onlyCanceled ? 'canceled' : withBol.length === 0 ? 'none' : withBol.length === live.length ? 'all_valid' : 'partial';
+  return {
+    count: items.length,
+    issued: withBol.length,
+    missing: live.length - withBol.length,
+    state: state,
+    state_ar: BOL_AGG[state] || BOL_AGG.none,
+    items: items,
+  };
+}
+
 function reqChildren(f, perms, c) {
   const code = String((f && f.code) || '').toUpperCase();
   const list = (c.R.operations || []).filter((o) => String(o.offer || '').toUpperCase() === code);
@@ -938,7 +990,8 @@ function reqChildren(f, perms, c) {
     row.received_by = (() => { try { const b = D.db.prepare('SELECT receiver_name FROM bols WHERE op_code=? ORDER BY id DESC LIMIT 1').get(String(o.code)); return (b && b.receiver_name) ? String(b.receiver_name) : null; } catch (e) { return null; } })();
     const inv = invBy.get(o.code) || null;
     if (inv) row.invoice = Object.assign({ no: inv.invoice_no || null, date: inv.issue_date || null, status: inv.status || '' }, seeMoney ? { total: inv.total == null ? null : inv.total } : {});
-    if (seeMoney) { const _pr = canc ? null : ((o.client_price != null && o.client_price !== 0) ? o.client_price : ((o.cinv != null && o.cinv !== 0) ? o.cinv : null)); row.price = _pr; }   // النقلة الملغاة ليس لها سعر مستحق // سعر النقلة للعميل — null إن لم يُسجل بعد (وليس صفرًا مضللًا)
+    if (seeMoney) { const _pr = canc ? null : ((o.client_price != null && o.client_price !== 0) ? o.client_price : ((o.cinv != null && o.cinv !== 0) ? o.cinv : null)); row.price = _pr; }
+    Object.assign(row, bolLinkOf(o.code));   // DBOL-LINK-ORDER-TRIP: ابن الطلب ⇒ بوليصته   // النقلة الملغاة ليس لها سعر مستحق // سعر النقلة للعميل — null إن لم يُسجل بعد (وليس صفرًا مضللًا)
     return row;
   });
 }
@@ -1022,6 +1075,7 @@ function requestView(f, perms, c, owner) {
   if (c && perms.offers && ![STG.OFFER_REJECTED, STG.OFFER_CANCELED].includes(f.status)) { const m = require('./quotes').forClient(c, f, D.now()); if (m) { r.market = m; if (m.chosen > 0 && require('./statuskeys').isApproved(f.status)) r.state = m.left > 0 ? 'اتفق جزئيًا — ناقص ' + m.left + ' شاحنة' : 'محجوز'; else if (m.left > 0 && require('./statuskeys').isApproved(f.status) && f.approval !== AP.PENDING && f.approval !== AP.NO) r.state = m.offers.some(o => o.can_choose) ? 'اختار من العروض' : 'بنجمع لك عروض'; } }   // عرض حُجز = الحالة «محجوز» وليس «مستني عروض»
   { const _ops = (c.R.operations || []).filter((o) => String(o.offer || '').toUpperCase() === String(f.code || '').toUpperCase()); r.trips = _ops.filter((o) => o.status !== STG.OP_CANCELED).length; r.trips_total = _ops.length; }   // 2026-12-14 (أمر المالك): trips = النقلات الحية بس، والملغاة بتظهر في children بحالة «ملغاة»
   r.children = reqChildren(f, perms, c);   // أبناء الطلب: كل نقلة بسطورها (كود/حالة/مرحلة/كمية/سعر/فاتورة)
+  try { r.bols = orderBols(f, c); } catch (e) { r.bols = null; }   // ORDER-BOLS-SCREEN: كل بوالص الطلب وحالتها المجمّعة
   Object.assign(r, cancelInfo(f, c));   // بند ٥: هل الطلب ما زال في فترة السماح؟
   return r;
 }
@@ -3819,14 +3873,20 @@ async function route(ctx) {
       } catch (e) {}
       const sigs = (row.signatures || []).filter(y => y.version === row.version).map(y => ({ role: y.role, name: y.signer_name, at: y.signed_at, method: y.method === 'driver_app' ? 'من التطبيق' : 'كود على الإيميل' }));
       // BOL-PRINT-BY-ROLE (٢٩ ديسمبر ٢٠٢٦، أمر محمد): النسخة المطبوعة تتبع دور اللي بيطبع — مش 'client' للكل.
-      const _copyKey = x.kind === 'client' ? 'client' : x.kind === 'owner' ? 'owner' : 'carrier';
+      // BOL-PORTAL-PRINT-CLIENT-COPY (٢٩ ديسمبر ٢٠٢٦): المالك/الوكيل لازم يقدروا يطبعوا نسخة العميل
+      // بأسعار العميل (مش نسخة الناقل). الطلب صريح بـ?copy=client، والافتراضي زي ما هو حسب الدور.
+      const _reqCopy = String(new URL(req.url, 'http://x').searchParams.get('copy') || '').trim();
+      const _copyKey = (function () {
+        if (_reqCopy === 'client' && ['client', 'owner', 'supplier'].includes(x.kind)) return 'client';
+        return x.kind === 'client' ? 'client' : x.kind === 'owner' ? 'owner' : 'carrier';
+      })();
       const html = BOL.printHtml(Object.assign({}, row, { signatures: sigs }), _copyKey, { gate: false, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true, fontPath: '/fonts' });
       try { require('./actionlog').log({ action: 'read', entity: 'bols', entity_id: row.bol_no, username: u.username, role: u.role, detail: 'فتح البوليصة من «مستنداتي»' }); } catch (e) { }
       // 2026-12-15 (إثبات حي): طباعة العميل كانت بلا أي سجل — بقى ليها bol_printed زي الموظف
       try {
         D.db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
           .run(D.now(), u.username || 'anon', 'bol_printed', 'bols', row.bol_no,
-            JSON.stringify({ op_code: row.op_code, version: row.version, copy: 'client', preview: false, source: 'portal-print', gate: 'open', kind: x.kind }), null);
+            JSON.stringify({ op_code: row.op_code, version: row.version, copy: _copyKey, preview: false, source: 'portal-print', gate: 'open', kind: x.kind }), null);
       } catch (e) { require('./procsafe').alert('audit_write_failed', e, { where: 'portal.js:2209' }); }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(html);
@@ -4021,7 +4081,7 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
+module.exports = { bolLinkOf, orderBols, custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {
