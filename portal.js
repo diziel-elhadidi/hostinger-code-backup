@@ -3770,13 +3770,19 @@ async function route(ctx) {
         }
       } catch (e) {}
       const sigs = (row.signatures || []).filter(y => y.version === row.version).map(y => ({ role: y.role, name: y.signer_name, at: y.signed_at, method: y.method === 'driver_app' ? 'من التطبيق' : 'كود على الإيميل' }));
-      const html = BOL.printHtml(Object.assign({}, row, { signatures: sigs }), 'client', { gate: false, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true, fontPath: '/fonts' });
+      // BOL-LEAK-CLIENT-TOTAL (٢٩ ديسمبر ٢٠٢٦ — تسريب مثبت على برود): الطباعة كانت بتطلع «نسخة العميل (الشاحن)»
+      //   بأجرة العميل لأي دور بيفتح البوليصة من البوابة، لأن النسخة كانت ثابتة 'client'.
+      //   القاعدة: النسخة تتبع دور اللي فاتحها — العميل يشوف نسخته، والمالك/المورد/الوكيل (الجهة المشغّلة)
+      //   يشوفوا نسخة «الجهة المشغّلة والسائق» اللي فيها بنودهم وأرقامهم بس، ومن غير أي حقل من أجرة العميل.
+      const _isClientViewer = (x.kind === 'client' && String(x.role || '') !== 'agent');
+      const _copyKey = _isClientViewer ? 'client' : 'carrier';
+      const html = BOL.printHtml(Object.assign({}, row, { signatures: sigs }), _copyKey, { gate: false, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true, fontPath: '/fonts' });
       try { require('./actionlog').log({ action: 'read', entity: 'bols', entity_id: row.bol_no, username: u.username, role: u.role, detail: 'فتح البوليصة من «مستنداتي»' }); } catch (e) { }
       // 2026-12-15 (إثبات حي): طباعة العميل كانت بلا أي سجل — بقى ليها bol_printed زي الموظف
       try {
         D.db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
           .run(D.now(), u.username || 'anon', 'bol_printed', 'bols', row.bol_no,
-            JSON.stringify({ op_code: row.op_code, version: row.version, copy: 'client', preview: false, source: 'portal-print', gate: 'open', kind: x.kind }), null);
+            JSON.stringify({ op_code: row.op_code, version: row.version, copy: _copyKey, preview: false, source: 'portal-print', gate: 'open', kind: x.kind }), null);
       } catch (e) { require('./procsafe').alert('audit_write_failed', e, { where: 'portal.js:2209' }); }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(html);
