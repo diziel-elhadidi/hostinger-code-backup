@@ -13482,8 +13482,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const tempP = sheetPicker(() => TEMP_STATES, 'حالة البضاعة: جاف / مبرد / مجمد');
   const ttSel = h('div', { class: 'tpk' }, scopeChip || scopeP, tempP);
   if (prefType) scopeP.style.display = 'none';   // UI-134: مفيش سؤال تالت لنوع النقل
-  const syncScope = () => { tempP.style.display = (scopeP.value === 'دولي') ? '' : 'none'; if (!scopeP.value) vehP.value = ''; };
-  scopeP.addEventListener('change', () => { vehP.value = ''; tempP.value = ''; syncScope(); ttSel.dispatchEvent(new Event('change')); });
+  // WIZ-TRUCK-TYPE-KEEP (٢٩ ديسمبر ٢٠٢٦): كان بيمسح نوع الشاحنة لو نوع النقل فاضي — والمعالج بيتفتح من
+  // «طلب نقل جديد» بـPORTAL.reqType فاضي، فأي اختيار لنوع الشاحنة كان بيتمسح في نفس اللحظة (الزر يفضل placeholder
+  // والفحص يقول «محلي/دولي ونوع الشاحنة»). المسح بقى للنوع التلقائي بس لما مفيش نوع نقل أصلاً ومفيش prefType.
+  const syncScope = () => { tempP.style.display = (scopeP.value === 'دولي') ? '' : 'none'; if (!scopeP.value && !prefType) vehP.value = ''; };
+  // WIZ-TRUCK-TYPE-KEEP: اختيار نوع النقل بيتحفظ في PORTAL.reqType عشان ما يضيعش لو الفورم اتبنى تاني
+  scopeP.addEventListener('change', () => { try { if (typeof PORTAL !== 'undefined' && PORTAL) PORTAL.reqType = String(scopeP.value || ''); } catch (e) { } vehP.value = ''; tempP.value = ''; syncScope(); ttSel.dispatchEvent(new Event('change')); });
   vehP.addEventListener('change', () => { tempP.value = ''; syncScope(); ttSel.dispatchEvent(new Event('change')); });
   tempP.addEventListener('change', () => ttSel.dispatchEvent(new Event('change')));
   Object.defineProperty(ttSel, 'value', {
