@@ -755,6 +755,20 @@ async function loginByEmailCode() {
       else if (d.need_email_otp || d.need2fa) { stage = d.need2fa ? 'totp' : 'otp'; window.__dzOtpPending = { msg: e.message, at: Date.now() }; otpSay(otpMsg, d.need2fa ? 'افتح تطبيق الأكواد واكتب الكود الحالي، أو كود احتياطي.' : e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); draw(); try { setTimeout(() => { const f = document.querySelector('.otp-cell, .otp-box input, .otp input'); if (f) f.focus(); }, 60); } catch (x) {} }
       else { err.textContent = dzSilent(e) ? '' : tr(e.message); if (stage === 'otp' || stage === 'totp' || stage === 'addmail-otp') cells.clear(); }
     } };
+  const gHidden = h('div', { style: 'position:absolute;width:1px;height:1px;overflow:hidden;opacity:.01;pointer-events:none' });
+  const googlePane = h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' },
+    h('button', { type: 'button', id: 'google-btn', class: 'btn google', 'aria-label': tr('الدخول بجوجل'), onclick: async () => {
+      err.textContent = ''; const cid = String((S.pub && S.pub.google_client_id) || '');
+      if (!cid) { err.textContent = tr('الدخول بجوجل غير مفعّل دلوقتي — ادخل بالموبايل وكلمة المرور.'); return; }
+      try {
+        window.__dzGoogleKind = () => (SITE ? 'client' : (APP === 'driver' || APP === 'supplier' ? APP : 'client'));   // أول دخول بجوجل = نفس قواعد التسجيل (onboard.js)
+        await googleButton(gHidden, cid, window.__dzGoogleKind, err);
+        const gb = gHidden.querySelector('div[role="button"]') || gHidden.querySelector('iframe');
+        if (gb) gb.click(); else if (window.google && google.accounts && google.accounts.id) google.accounts.id.prompt();
+      } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    } },
+      h('img', { src: 'https://developers.google.com/identity/images/g-logo.png', alt: '', width: 18, height: 18, style: 'width:18px;height:18px;margin-inline-end:8px;vertical-align:middle' }),
+      h('span', { style: 'vertical-align:middle' }, tr('الدخول بجوجل'))), gHidden);
   const resend = async () => { err.textContent = '';
     try { if (stage === 'fg-code') { await api('pwreset/request', { method: 'POST', body: { key: fgKey } }); resendLeft = 60; tick2(); cells2.clear(); return; }
       const body = { username: u.value, password: p.value }; if (stage === 'addmail-otp') body.new_email = emIn.value.trim(); await api('login', { method: 'POST', body }); }
@@ -764,12 +778,14 @@ async function loginByEmailCode() {
   mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('img', { class: 'dz-login-logo', src: '/img/dz-mark.png?v=20261206f', alt: 'Diziel', width: 92, height: 71 }), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
     credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, fgEmailPane, backRow, err, h('button', { class: 'btn purple', onclick: go }, 'متابعة'), fgLink, fgAddEmailBtn,
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
-    h('div', { style: 'text-align:center;margin-top:10px' }, h('button', { type: 'button', class: 'btn ghost sm', onclick: () => loginByEmailCode() }, 'الدخول بكود على الإيميل')),   // UI-144: دخول بكود
+    // GOOGLE-INSTEAD-OF-EMAILCODE (قرار محمد ٢٩ ديسمبر ٢٠٢٦): «الدخول بكود على الإيميل» اتشال من شاشة الدخول،
+    // ومكانه زرار «الدخول بجوجل» بعلامة جوجل الرسمية (صورة جوجل نفسها، مش رسم في الكود). الضغط بيفتح اختيار
+    // حساب جوجل الحقيقي عبر نفس زرار جوجل الرسمي المخفي هنا، والرد بيكمل على /api/google بنفس قواعد التسجيل.
+    googlePane,
     SITE ? h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12px' }, 'الموظف يدخل من نفس الصفحة بنفس رقمه.') : null,
     h('div', { class: 'or' }, 'ليس لديك حساب بعد؟'),
     // SIGNUP-LOGIN-SPACING (٢٩ ديسمبر ٢٠٢٦): الزرارين كانوا ملزوقين وبيتقروا كلمة واحدة.
     h('div', { class: 'dz-acts', style: 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0 4px' },
-      h('a', { class: 'btn ghost', href: '/quote.html' }, SITE ? 'اطلب رحلة — من غير حساب' : 'طلب سعر سريع'),
       h('button', { class: 'btn ghost', onclick: () => showSignup(SITE ? 'client' : (APP === 'driver' || APP === 'supplier' ? APP : 'client')) }, SITE ? 'إنشاء حساب' : 'إنشاء حساب جديد')), (SITE || APP === 'driver') ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
   publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (coWa(j)) box.append(waButton(coWa(j), 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); if (googleBox && j.google_client_id && !googleBox.querySelector('.or')) { googleBox.append(h('div', { class: 'or', style: 'margin:0 0 8px' }, SITE ? 'أو تسجيل الدخول باستخدام جوجل' : 'أو الدخول بجوجل (للموظفين بإيميل مسجل على حسابهم)')); googleButton(googleBox, j.google_client_id, null, $('#google-login')?.closest('.login')?.querySelector('.err')); } });
 }
@@ -13830,7 +13846,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const _stripTick = setInterval(() => { if (!document.body.contains(strip)) { clearInterval(_stripTick); return; } paintStrip(); paintExp(); }, 1200);
   paintStrip();
-  // TDZ-FIX٢ (٢٩ ديسمبر ٢٠٢٦): حاويات الخطوات كانت معرّفة بعد استخدامها (compact/fold).
+  // TDZ-FIX٢ (٢٩ ديسمبر ٢٠٢٦): حاويات الخطوات كانت معرّفة بعد استخدامها (compact/fold) — نفس عطب rcvName.
   const stepType = h('div', {});
   const stepPlace = h('div', {});
   const stepGoods = h('div', {});
@@ -14938,13 +14954,14 @@ function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
     const _pwMin = pwMinFor(kind, S.pub) || 8;   // PW-POLICY من /api/public (نفس مصدر اللابل)
     if (v.accept_terms !== true) { err.textContent = tr('لازم توافق على الشروط والأحكام وسياسة الخصوصية الأول.'); return; }
     if ((v.password || '').length < _pwMin) { err.textContent = tr(('كلمة المرور ' + _pwMin + ' حرف على الأقل')); return; } if (v.password !== v.password2) { err.textContent = tr('كلمتين المرور مش زي بعض'); return; }
-    try { const sr = await api('signup', { method: 'POST', body: { kind, name: v.name, phone: v.phone, password: v.password, email: v.email, accept_terms: v.accept_terms === true, contact: kind === 'agent' ? (v.contact || AG_TRACKS[0]) : v.contact, address: v.address, trucks_count: v.trucks_count, note: v.note, agent: kind === 'driver' || kind === 'supplier' ? v.agent : undefined, ref_code: v.ref_code || undefined, ref_soft: v.ref_code ? true : undefined, website: v.website, marketing: v.marketing === true, client_class: kind === 'client' ? v.client_class : undefined, utm: window.DZ_UTM || undefined } }); AGENT_REF.set(''); S.tmpPw = null; if (sr && sr.need_email_otp) { const em = sr.email ? ' ' + sr.email : ''; const code = await askCode('بعتنا كود من 6 أرقام على إيميلك' + em + '. اكتبه هنا لنوصلك إلى طلبك.', 'تأكيد', async () => { await api('signup/resend', { method: 'POST', body: { phone: v.phone, email: v.email } }); }); if (code == null) return; await api('login', { method: 'POST', body: { username: v.phone, password: v.password, otp: String(code).replace(/\D/g, ''), remember: 1 } }); } await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
+    try { const sr = await api('signup', { method: 'POST', body: { kind, name: v.name, phone: v.phone, password: v.password, accept_terms: v.accept_terms === true, contact: kind === 'agent' ? (v.contact || AG_TRACKS[0]) : v.contact, address: v.address, trucks_count: v.trucks_count, note: v.note, agent: kind === 'driver' || kind === 'supplier' ? v.agent : undefined, ref_code: v.ref_code || undefined, ref_soft: v.ref_code ? true : undefined, website: v.website, marketing: v.marketing === true, client_class: kind === 'client' ? v.client_class : undefined, utm: window.DZ_UTM || undefined } }); AGENT_REF.set(''); S.tmpPw = null; // SIGNUP-NO-EMAIL: مفيش خطوة كود بريد في التسجيل — الحساب بيدخل على طول.
+await boot(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); } };
   const draw = () => {
     const biz = kind === 'client' || kind === 'supplier';
     mount(entryWrap(h('div', { class: 'login wide' }, SITE ? null : prefsBar('compact login-prefs'), h('img', { class: 'app-ic', src: SITE ? '/icons/site-192.png?v=20261206f' : `/icons/${kind}-192.png?v=20261206f`, alt: '' }), h('h1', {}, 'إنشاء حساب جديد'), h('p', {}, 'سجّل بياناتك، وبعدها ارفع مستنداتك. الإدارة هتراجعها وتفعّل حسابك.'),
       APP ? null : fld('نوع الحساب', h('select', { onchange: (e) => { kind = e.target.value; draw(); } }, Object.entries(KIND_NAMES).map(([k, l]) => h('option', { value: k, selected: k === kind }, l)))),
       fld(APPS[kind].name + ' *', inp('name', { autocomplete: 'name' })), fld('رقم الموبايل *', inp('phone', { type: 'tel', inputmode: 'tel', dir: 'ltr', placeholder: 'أدخل رقم الموبايل', autocomplete: 'tel' }), 'هذا اسم المستخدم الذي ستدخل به'),
-      fld(pwLabelFor(kind, S.pub), inp('password', { type: 'password', autocomplete: 'new-password' })), fld('أعد كتابة كلمة المرور *', inp('password2', { type: 'password', autocomplete: 'new-password' }), fld('الإيميل * (كود التأكيد بيتبعت عليه)', inp('email', { type: 'email', dir: 'ltr', autocomplete: 'email', placeholder: 'name@gmail.com' }))),
+      fld(pwLabelFor(kind, S.pub), inp('password', { type: 'password', autocomplete: 'new-password' })), fld('أعد كتابة كلمة المرور *', inp('password2', { type: 'password', autocomplete: 'new-password' })),   // SIGNUP-NO-EMAIL (قرار محمد ٢٩ ديسمبر ٢٠٢٦): مفيش حقل إيميل في التسجيل خالص
       kind === 'client' ? fld('نوع العميل', h('select', { onchange: (e) => { v.client_class = e.target.value; } }, h('option', { value: 'شركة', selected: v.client_class === 'شركة' }, 'شركة'), h('option', { value: 'فرد', selected: v.client_class === 'فرد' }, 'فرد (شخص)')), 'الفرد تكفيه بطاقة الرقم القومي، والسجل التجاري والبطاقة الضريبية اختياريان') : null,
       biz ? fld('الشخص المسؤول', inp('contact')) : null, fld(kind === 'agent' ? 'المحافظة والمنطقة التي ستعمل فيها *' : 'العنوان / المنطقة', inp('address')), kind === 'supplier' ? fld('عدد الشاحنات عندك', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })) : null,
       kind === 'agent' ? [fld('مجال الوكالة', h('select', { onchange: (e) => { v.contact = e.target.value; } }, AG_TRACKS.map(x => h('option', { value: x, selected: x === v.contact }, x)))), fld('عدد السائقين والملّاك الذين يمكنك تسجيلهم', inp('trucks_count', { type: 'number', inputmode: 'numeric', min: 1 })), fld('خبرتك في النقل (اختياري)', inp('note'))] : null,
@@ -16557,8 +16574,7 @@ function proofRow() {
     h('b', { style: 'font-size:.95em' }, 'دليل تقدر تتأكد منه بنفسك'),
     h('div', { class: 'dz-acts', style: 'margin-top:8px;flex-wrap:wrap;gap:8px' },
       link('/calculator', 'احسب السعر', true),
-      link('/track', 'تتبع رحلة برقمها', true),
-      link('/quote.html', 'اطلب رحلة من غير حساب', false)));
+      link('/track', 'تتبع رحلة برقمها', true)));
 }
 function landSections() {
   const C = LAND_MORE;
@@ -16697,8 +16713,7 @@ async function siteHome() {
       h('h1', {}, "ديزل... منصتك لإدارة النقل البري الثقيل من أول نقطة للتحميل لحد التسليم"),
       h('p', {}, "بتربطك بموردين نقل معتمدين وأصحاب عربيات ووكلاء في مكان واحد، ومعاك خطوة بخطوة في متابعة الرحلة والمستندات والحسابات من البداية للنهاية."),
       h('div', { class: 'dz-p1-ctas' },
-        h('a', { class: 'btn purple', href: '/quote.html' }, 'اطلب رحلة — من غير حساب'),
-        h('button', { type: 'button', class: 'btn ghost', onclick: () => showSignup('client') }, 'أو اعمل حساب عميل'),
+        h('button', { type: 'button', class: 'btn purple', onclick: () => showSignup('client') }, 'اطلب رحلة'),   // NO-QUOTE-WITHOUT-ACCOUNT (٢٩ ديسمبر): مفيش طلب رحلة من غير حساب
         h('a', { class: 'btn line', href: '/calculator', onclick: (e) => { e.preventDefault(); siteNavTo('/calculator'); } }, 'احسب السعر'))),
       // 2) كارت التتبع السريع
       h('div', { class: 'dz-qtrack', id: 'quick-track' },
@@ -16854,8 +16869,7 @@ async function siteCalcPage() {
         h('div', { style: 'font-size:15px;color:#CBD5E1' }, `${q.from || from.value} ← ${q.to || to.value} · ${pcMoney(q.km)} كم / ${pcMoney(q.tons_charged || q.tons)} طن`),
         h('div', { class: 'dz-calc-price' }, (q.low !== undefined && q.high !== undefined && +q.low !== +q.high) ? `من ${pcMoney(q.low)} إلى ${pcMoney(q.high)} جنيه` : `${pcMoney(q.price)} جنيه`),   // UI-021: السعر استرشادي من-إلى، مش رقم واحد
         h('p', { style: 'color:#CBD5E1;font-size:13px;margin:0 0 14px' }, 'سعر استرشادي معلن قبل ضريبة القيمة المضافة — نفس تسعيرة تطبيق العميل.'),
-        h('a', { class: 'btn purple', style: 'width:100%', href: '/quote.html' }, 'اطلب الرحلة — من غير حساب'),
-        h('button', { type: 'button', class: 'btn ghost', style: 'width:100%;margin-top:6px', onclick: () => showSignup('client') }, 'أو اعمل حساب عميل')),
+        h('button', { type: 'button', class: 'btn purple', style: 'width:100%', onclick: () => showSignup('client') }, 'اطلب رحلة')),   // NO-QUOTE-WITHOUT-ACCOUNT
       q.slabs || q.lines ? h('div', { class: 'dz-page-card', style: 'margin-top:14px' },
         h('h3', { style: 'margin:0 0 8px' }, 'لماذا السعر كذلك؟ (تفصيل الشرائح)'),
         h('table', { class: 'dz-why-tbl' },
