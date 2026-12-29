@@ -1556,7 +1556,7 @@ async function route(ctx) {
   if (p[0] === 'portal' && await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
   if (p[0] === 'portal' && await require('./tripagree').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // ٢٠٢٨-١٢-٢٨: بطاقة اتفاق النقلة — العميل يشوف سطور الفاتورة ويأكد بالبصمة
 
-  // 2026-12-24 (docs-1219): قراءة وتوقيع إقرار الحد الائتماني
+  // 2026-12-24 (docs-1219): قراءة وتوقيع إقرار الجدارة الائتمانية
   if (p[0] === 'portal' && p[1] === 'credit-ack' && !p[2]) {
     const _xc = context(u); const party = _xc && _xc.p;
     if (!party) throw forbid('الحساب مش مربوط بطرف');

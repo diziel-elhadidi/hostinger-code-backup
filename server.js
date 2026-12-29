@@ -482,7 +482,7 @@ function creditGate(u, out, b, bad, opts) {   // credit-gate (2026-12-10): بو�
   // ٢٥ ديسمبر ٢٠٢٦ ١٠:٤٩م (قرار محمد «منع مش تحذير»): ok:false ⇒ ٤٠٩ بالكود. وضع off بس هو اللي بيوقف المنع.
   if (ev.ok === false) {
     let _m = 'block'; try { _m = require('./credit-gate').mode(); } catch (e) {}
-    if (_m !== 'off') { const _e = new Error(ev.msg || 'الحد الائتماني'); _e.status = 409; _e.code = ev.code || 'CREDIT_LIMIT'; throw _e; }
+    if (_m !== 'off') { const _e = new Error(ev.msg || 'الجدارة الائتمانية'); _e.status = 409; _e.code = ev.code || 'CREDIT_LIMIT'; throw _e; }
   }
   if (ev.info === true) { try { D.audit(u && u.username || 'system', 'credit_info', 'parties', client, { open: ev.open, after: ev.after, limit: ev.limit, days: ev.credit_days || null, at: D.now() }); } catch (e) {} return; }
   if (ev.warn !== true) return;         // صفر ائتمان أو مش أول التزام ⇒ مفيش أي حاجة
@@ -1214,7 +1214,7 @@ function prepare(e, input, u, existing, opts = {}) {
       const _why = String((_ovRaw === true ? (input.credit_override_reason || '') : (_ovRaw || '')) || '').trim();
       const _minWhy = _ovRaw === true ? 3 : 5;
       const _boss = (() => { try { return SC.moneyBoss(u); } catch (er) { return false; } })();
-      if (!(_boss && _why.length >= _minWhy)) throw bad('الحد الائتماني: العميل ' + full.client + ' — ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٣ حروف على الأقل) في (credit_override) وبيتسجل في التدقيق.' : ''));
+      if (!(_boss && _why.length >= _minWhy)) throw bad('الجدارة الائتمانية: العميل ' + full.client + ' — ' + _cb.why + '.' + (_boss ? ' لو ده استثناء إداري، اكتب سببًا (٣ حروف على الأقل) في (credit_override) وبيتسجل في التدقيق.' : ''));
       const prevC = after; after = (code) => { if (prevC) prevC(code); D.audit(u.username, 'credit_override', 'offers', code, { client: full.client, why: _cb.why, reason: _why.slice(0, 300) }); };
     }
   }

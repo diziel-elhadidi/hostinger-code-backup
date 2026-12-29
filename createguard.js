@@ -90,7 +90,7 @@ function guard(partyCode, u, input, opts) {
   }
   audit(who, 'credit_block', code, { where, value, mode, pay_terms: payTerms, limit: ev.limit, after: ev.after, why: String(ev.msg || '').slice(0, 300) });
   // ٢٥ ديسمبر ١١:٣٠م (مراجعة كلود): منع الائتمان = ٤٠٩ مش ٤٠٠ — العميل مش غلطان في الطلب، البوابة قافلة.
-  throw httpErr(409, 'الحد الائتماني: العميل ' + code + ' — ' + String(ev.msg || '') + (boss ? ' لو ده استثناء إداري، اكتب سببًا في (credit_override).' : ''), 'CREDIT_LIMIT');
+  throw httpErr(409, 'الجدارة الائتمانية: العميل ' + code + ' — ' + String(ev.msg || '') + (boss ? ' لو ده استثناء إداري، اكتب سببًا في (credit_override).' : ''), 'CREDIT_LIMIT');
 }
 
 module.exports = { guard, httpErr };
