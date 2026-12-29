@@ -65,11 +65,11 @@ D.setSetting('commission_pct', 0.20);
 D.setSetting('commission_base', 'client');
 const sClient = PL.splitPrice(100000, 'single', 80000, 0);
 // ٢٨ ديسمبر ٢٠٢٦ (قاعدة محمد عبر main ٣:٣٢م): العمولة = P − العربية − الوكيل − التأمين (الباقي) — الأساس مابيغيّرش الرقم
-ok(r2(sClient.comm) === 11000, '(٢) ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مورد ٨٠٬٠٠٠ − تأمين ١٣٪ ١٠٬٤٠٠ − وكيل ٢٪ ١٬٦٠٠ = ١١٬٠٠٠ (نموذج ٩:٢٣م)', r2(sClient.comm));
+ok(r2(sClient.comm) === 13400, '(٢) ديزل = (١٠٠٬٠٠٠ + إداري ٣٬٠٠٠) − مورد ٨٠٬٠٠٠ − تأمينات ١٠٪ ٨٬٠٠٠ − وكيل ٢٪ ١٬٦٠٠ = ١٣٬٤٠٠', r2(sClient.comm));
 ok(sClient.comm_base_kind === 'client' && r2(sClient.comm_base) === 100000, '(٢) الأساس المسجّل ١٠٠٬٠٠٠ ونوعه client', { kind: sClient.comm_base_kind, base: r2(sClient.comm_base) });
 
 const sSupplier = PL.splitPrice(100000, 'single', 80000, 0, null, { commissionBase: 'supplier' });
-ok(r2(sSupplier.comm) === 11000, '(٢) نفس الرقم مهما كان الأساس — ديزل باقي (١١٬٠٠٠)', r2(sSupplier.comm));
+ok(r2(sSupplier.comm) === 13400, '(٢) نفس الرقم مهما كان الأساس — ديزل باقي (١٣٬٤٠٠)', r2(sSupplier.comm));
 ok(sSupplier.comm_base_kind === 'supplier' && r2(sSupplier.comm_base) === 80000, '(٢) الأساس المسجّل ٨٠٬٠٠٠ ونوعه supplier', { kind: sSupplier.comm_base_kind, base: r2(sSupplier.comm_base) });
 
 const sIns = PL.splitPrice(100000, 'single', 80000, 5000, null, { commissionBase: 'client_minus_insurance' });
@@ -203,8 +203,8 @@ if (eo) {
   // الدالة نفسها لما مفيش سعر متفق عليه ولا مكتوب: المكوّنات بتبني السعر (المعادلة الأصلية)
   const _eq = require(path.join(ROOT, 'clientprice')).buildPrice({ qty: 30, s_rate: 1600, road: 500, extras: 1000, insurance: 1500, commission_pct: 0.20 }, { operation: 'EQ-C', client: 'CL-EQ' });
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): مقام الـgross-up بيشيل الوكيل كمان مع الهامش ⇒ (١ − ٢٠٪ − ٢٪) = ٠٫٧٨.
-  ok(_eq.source === 'components' && r2(_eq.client_price) === 65365.38 && r2(_eq.commission) === 13073.08, '(٦ب) من غير سعر: gross-up — سعر العميل ٦٥٬٣٦٥٫٣٨ وعمولة ١٣٬٠٧٣٫٠٨ (٢٠٪)', { src: _eq.source, c: r2(_eq.client_price), comm: r2(_eq.commission) });
-  ok(r2(_eq.admin) === 0 && r2(_eq.vat) === 9151.15, '(٦ب) من غير سعر: الإداري مش محسوب في بناء السعر (٠) والضريبة ٩٬١٥١٫١٥', { admin: r2(_eq.admin), vat: r2(_eq.vat) });
+  ok(_eq.source === 'components' && r2(_eq.client_price) === 57600 && r2(_eq.commission) === 3840, '(٦ب) من غير سعر: سعر العميل ٥٧٬٦٠٠ وعمولة ٣٬٨٤٠ (٨٪ من العربية)', { src: _eq.source, c: r2(_eq.client_price), comm: r2(_eq.commission) });
+  ok(r2(_eq.admin) === 1683 && r2(_eq.vat) === 8299.62, '(٦ب) من غير سعر: الإداري ١٬٦٨٣ والضريبة ٨٬٢٩٩٫٦٢', { admin: r2(_eq.admin), vat: r2(_eq.vat) });
   // الفرق الحقيقي دلوقتي: التأمين مش سطر على الفاتورة (قرار ٢١ ديسمبر: «القسط مدفون في الريت»)،
   // فهو بيدخل وعاء الضريبة بس ومش بيتحصّل كسطر مستقل. يعني من الثمانية، التأمين لسه مش مكوّن صريح في الإجمالي.
   const paid = r2(L.subtotal + vat);

@@ -19705,5 +19705,12 @@ window.I18N_EN={
   "اتوزّع عليك — راجع وثائق العميل وسعّره من طابور التسعير.":"Assigned to you — review the client documents and price it from the pricing queue.",
   "حسابك مش مربوط بموظف مبيعات — اختار الموظف من القايمة.":"Your account is not linked to a sales rep — pick the rep from the list.",
   "مسؤول المبيعات:":"Sales rep:",
-  "مفيش موظف مبيعات محدد للعميل — الطلب في طابور المبيعات":"No sales rep is set for the client — the request is in the sales queue"
+  "مفيش موظف مبيعات محدد للعميل — الطلب في طابور المبيعات":"No sales rep is set for the client — the request is in the sales queue",
+  "سعر العربية المتفق عليه مش مسجّل — القاعدة محتاجة رقم موجب":"The agreed truck price is not recorded — the rule needs a positive number",
+  "سعر العميل وسعر العربية لازم يكونوا موجبين":"The client price and the truck price must both be positive",
+  "وضع التأمينات: percent (نسبة) أو fixed (مبلغ ثابت)":"Insurance mode: percent or fixed amount",
+  "مبلغ التأمينات الثابت: رقم من 0 لـ 1,000,000 جنيه":"Fixed insurance amount: a number from 0 to 1,000,000 EGP",
+  "نسبة ديزل: اكتب نسبة من 0 لـ 0.9 (مثال 0.08 يعني 8%)":"Diziel share: a ratio from 0 to 0.9 (0.08 means 8%)",
+  "الفرق على سعر العربية: اكتب نسبة من 0 لـ 0.9 (مثال 0.20 يعني 20%)":"Markup on the truck price: a ratio from 0 to 0.9 (0.20 means 20%)",
+  "التأمينات المحجوزة: اكتب نسبة من 0 لـ 0.9 (مثال 0.10 يعني 10%)":"Reserved insurance: a ratio from 0 to 0.9 (0.10 means 10%)"
 };

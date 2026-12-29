@@ -524,7 +524,7 @@ const bolPublic = (b, forClient) => {
   if (!b) return b;
   delete b.issued_by; delete b.is_test; delete b.lawyer_draft;
   if (Array.isArray(b.versions)) b.versions = b.versions.map((v) => ({ version: v.version, changed_at: v.changed_at }));
-  try { const m = b.snapshot && b.snapshot.money; if (m) { delete m.margin; delete m.nawlon; delete m.admin3; delete m.supplier_total; delete m.C; if (!forClient) { delete m.client_prevat; delete m.client_total; } } } catch (e) {}
+  try { const m = b.snapshot && b.snapshot.money; if (m) { delete m.margin; delete m.nawlon; delete m.admin3; delete m.supplier_total; delete m.C; delete m.rule; if (!forClient) { delete m.client_prevat; delete m.client_total; delete m.admin_client; } } } catch (e) {}
   return b;
 };
 const bolReadable = (x, bolNo) => {

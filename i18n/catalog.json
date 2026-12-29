@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94248,
+   "ui": 94255,
    "enum": 1
   },
   "counts": {
-   "total": 19900,
+   "total": 19907,
    "error": 2089,
    "ui": 17348,
    "enum": 176
@@ -99597,6 +99597,34 @@
   "ui.94247": {
    "ar": "مفيش موظف مبيعات محدد للعميل — الطلب في طابور المبيعات",
    "en": "No sales rep is set for the client — the request is in the sales queue"
+  },
+  "ui.94248": {
+   "ar": "سعر العربية المتفق عليه مش مسجّل — القاعدة محتاجة رقم موجب",
+   "en": "The agreed truck price is not recorded — the rule needs a positive number"
+  },
+  "ui.94249": {
+   "ar": "سعر العميل وسعر العربية لازم يكونوا موجبين",
+   "en": "The client price and the truck price must both be positive"
+  },
+  "ui.94250": {
+   "ar": "وضع التأمينات: percent (نسبة) أو fixed (مبلغ ثابت)",
+   "en": "Insurance mode: percent or fixed amount"
+  },
+  "ui.94251": {
+   "ar": "مبلغ التأمينات الثابت: رقم من 0 لـ 1,000,000 جنيه",
+   "en": "Fixed insurance amount: a number from 0 to 1,000,000 EGP"
+  },
+  "ui.94252": {
+   "ar": "نسبة ديزل: اكتب نسبة من 0 لـ 0.9 (مثال 0.08 يعني 8%)",
+   "en": "Diziel share: a ratio from 0 to 0.9 (0.08 means 8%)"
+  },
+  "ui.94253": {
+   "ar": "الفرق على سعر العربية: اكتب نسبة من 0 لـ 0.9 (مثال 0.20 يعني 20%)",
+   "en": "Markup on the truck price: a ratio from 0 to 0.9 (0.20 means 20%)"
+  },
+  "ui.94254": {
+   "ar": "التأمينات المحجوزة: اكتب نسبة من 0 لـ 0.9 (مثال 0.10 يعني 10%)",
+   "en": "Reserved insurance: a ratio from 0 to 0.9 (0.10 means 10%)"
   }
  }
 }
