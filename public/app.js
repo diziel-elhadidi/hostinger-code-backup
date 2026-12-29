@@ -753,7 +753,7 @@ async function loginByEmailCode() {
       if (d.need_staff_email) { stage = d.need_email_otp2 ? 'addmail-otp' : 'addmail'; if (stage === 'addmail-otp') { otpSay(otpMsg, e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); } else err.textContent = dzSilent(e) ? '' : tr(e.message); draw(); }
       else if (d.need_device_code) { S.devCode = true; stage = 'otp'; otpSay(otpMsg, e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); draw(); }
       else if (d.need_email_otp || d.need2fa) { stage = d.need2fa ? 'totp' : 'otp'; window.__dzOtpPending = { msg: e.message, at: Date.now() }; otpSay(otpMsg, d.need2fa ? 'افتح تطبيق الأكواد واكتب الكود الحالي، أو كود احتياطي.' : e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); draw(); try { setTimeout(() => { const f = document.querySelector('.otp-cell, .otp-box input, .otp input'); if (f) f.focus(); }, 60); } catch (x) {} }
-      else { err.textContent = dzSilent(e) ? '' : tr(e.message); if (stage === 'otp' || stage === 'totp' || stage === 'addmail-otp') cells.clear(); }
+      else { err.textContent = dzSilent(e) ? '' : (tr(e.message) || tr('مش قادر أوصل للسيرفر — جرّب تاني.')); if (stage === 'otp' || stage === 'totp' || stage === 'addmail-otp') cells.clear(); }   // LOGIN-SIMPLIFY: رسالة واحدة واضحة لو السيرفر ما ردّش
     } };
   const gHidden = h('div', { style: 'position:absolute;width:1px;height:1px;overflow:hidden;opacity:.01;pointer-events:none' });
   const googlePane = h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' },
@@ -776,7 +776,13 @@ async function loginByEmailCode() {
   p.addEventListener('keydown', e => e.key === 'Enter' && go()); emIn.addEventListener('keydown', e => e.key === 'Enter' && go());
   fgUser.addEventListener('keydown', e => e.key === 'Enter' && go()); fgPhone.addEventListener('keydown', e => e.key === 'Enter' && go()); fgMailIn.addEventListener('keydown', e => e.key === 'Enter' && go()); pw1.addEventListener('keydown', e => e.key === 'Enter' && go()); pw2.addEventListener('keydown', e => e.key === 'Enter' && go());
   mount(entryWrap(h('div', { class: 'login' }, SITE ? null : h('img', { class: 'dz-login-logo', src: '/img/dz-mark.png?v=20261206f', alt: 'Diziel', width: 92, height: 71 }), (() => { titleEl = h('h1', {}, SITE ? 'ادخل برقم موبايلك' : APPS[APP].t); return titleEl; })(), (() => { noteEl = h('p', { id: 'co-name' }, noteTxt); return noteEl; })(),
-    credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, fgEmailPane, backRow, err, h('button', { class: 'btn purple', onclick: go }, 'متابعة'), fgLink, fgAddEmailBtn,
+    credPane, mailPane, codePane, fgReqPane, fgCodePane, fgNewPane, fgEmailPane, backRow, err, h('button', { class: 'btn purple', onclick: go }, 'متابعة'),
+    // LOGIN-SIMPLIFY (٢٩ ديسمبر ٢٠٢٦): الخطوة الأساسية = رقم/اسم المستخدم + كلمة المرور + «متابعة».
+    // الخيارات النادرة (نسيت كلمة المرور · إضافة إيميل) اتحطت تحت «خيارات تانية» مقفولة افتراضيًا.
+    // «الدخول بجوجل» سايبينه ظاهر — قرار محمد ٢٩ ديسمبر إنه بديل الإيميل-كود، مش خيار نادر.
+    h('details', { class: 'dz-more', style: 'margin:10px 0 0' },
+      h('summary', { style: 'cursor:pointer;font-size:.9em;color:#64748b' }, tr('خيارات تانية')),
+      h('div', { style: 'margin-top:8px' }, fgLink, fgAddEmailBtn)),
     h('div', { id: 'google-login', style: 'margin:14px 0 0;text-align:center' }),
     // GOOGLE-INSTEAD-OF-EMAILCODE (قرار محمد ٢٩ ديسمبر ٢٠٢٦): «الدخول بكود على الإيميل» اتشال من شاشة الدخول،
     // ومكانه زرار «الدخول بجوجل» بعلامة جوجل الرسمية (صورة جوجل نفسها، مش رسم في الكود). الضغط بيفتح اختيار
