@@ -1,7 +1,5 @@
 /* English catalog — BUILD: scripts/i18n-build.js من i18n/catalog.json. متعدّلوش بإيدكم. */
 window.I18N_EN={
-  "كلمة المرور * ({n} حروف على الأقل)":"Password * (at least {n} characters)",
-  "كلمة المرور *":"Password *",
   "كلمة المرور الجديدة ({n} حرف على الأقل)":"New password (at least {n} characters)",
   "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
   "الرحلة غير موجودة":"Trip not found",
@@ -19451,5 +19449,6 @@ window.I18N_EN={
   "افتح الشاشة":"Open the screen",
   "بيان الملف":"File statement",
   "نص شروط الدفع اتغيّر — اقرأ الإصدار الحالي ووافق عليه":"The payment terms text changed - read the current version and accept it",
-  "إلغاء النقلة {code}؟ — {who} بيلغي، {h} ساعة قبل التحميل. هيتسجل باسمك.":"Cancel trip {code}? {who} is cancelling, {h} hours before loading. It will be recorded under your name."
+  "إلغاء النقلة {code}؟ — {who} بيلغي، {h} ساعة قبل التحميل. هيتسجل باسمك.":"Cancel trip {code}? {who} is cancelling, {h} hours before loading. It will be recorded under your name.",
+  "الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.":"Your account is suspended, so you cannot sign in right now. If you just registered, wait for the company to activate your account. If your account is older or needs activation, contact the company on WhatsApp or at info@diziel.com and give them the mobile number on your account."
 };

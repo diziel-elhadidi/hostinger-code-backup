@@ -292,7 +292,7 @@
 
   function maybeAuto() {
     if (S.closed || isDone()) return;
-    if (location.pathname.indexOf("/client") === 0 || document.querySelector(".dz-top, .dz-ham")) return;   //     if (location.pathname.indexOf("/client") === 0 || document.querySelector(".dz-top, .dz-ham")) return;   // 2026-12-07 (قرار محمد): لا جولة تعريفية تفتح وحدها في تطبيق العميل
+    if (location.pathname.indexOf("/client") === 0 || document.querySelector(".dz-top, .dz-ham")) return;   // 2026-12-07 (قرار محمد): لا جولة تعريفية تفتح وحدها في تطبيق العميل
     if (S.ui || S.busy || S.autoTried) return;
     S.autoTried = true;
     api('/api/tour/next').then(function (r) {

@@ -121,13 +121,15 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
           try {
             // withTest: القراءة/التحديث لازم يشوفوا الصف اللي اتكتب في سياق تيست (is_test=1) — برود مفيش فرق.
             D.withTest(() => {
-            D.db.prepare('UPDATE signups SET status=? WHERE user_id=? AND status=?').run(ST.ok, uid, ST.pending);
             const _pcode = (D.db.prepare('SELECT party FROM users WHERE id=?').get(uid) || {}).party || _pc;
-            // الدور لازم يتحول من «متقدم» لـ«بوابة» — ده اللي بيحوّل الحساب من «بانتظار المراجعة» لعميل شغال.
-            //   نفس دور العميل المعتمد بالظبط؛ الصلاحيات بتيجي من permsOf زي ما هي.
+            // PENDING-BUT-CAN-ORDER (٢٩ ديسمبر ٢٠٢٦، قرار محمد): الحساب بيفضل «بانتظار المراجعة» و«غير نشط»
+            //   زي ما التسجيل عمله — مفيش اعتماد تلقائي. اللي بيتغيّر: الدور «بوابة» عشان يقدر يدخل ويطلب،
+            //   والجلسة مسموحة للطرف اللي «بانتظار المراجعة» (server.js sessWhy).
             try { D.db.prepare('UPDATE users SET role=? WHERE id=? AND role=?').run(require('./portal').ROLE, uid, ROLE); } catch (e) { }
-            D.db.prepare("UPDATE parties SET status='نشط', approval='معتمد' WHERE code=? OR phone=?").run(String(_pcode), String(phone || ''));
-            D.audit(String(phone || username || uid), 'client_auto_approve', 'parties', String(_pcode), { kind, auto: true, signup_status: ST.ok });
+            // PARTY-NOT-DISABLED (مواصفة وكيل النشر): الطرف يفضل «نشط» عشان مفيش «الحساب موقوف»،
+            //   والاعتماد بيفضل «بانتظار الموافقة» — والمراجعة بتغيّره هو، مش حالة الطرف.
+            try { D.db.prepare("UPDATE parties SET status='نشط', approval='بانتظار الموافقة' WHERE code=? OR phone=?").run(String(_pcode), String(phone || '')); } catch (e) { }
+            D.audit(String(phone || username || uid), 'client_pending_can_order', 'parties', String(_pcode), { kind, signup_status: ST.pending });
             });
           } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'onboard.js:auto_approve' }); } catch (e2) { } }
         }
@@ -329,7 +331,9 @@ function loginBlockReason(userRow) {
   // ٢٢ ديسمبر ٢٠٢٦: حساب بوابة اتسجل ولسه بانتظار المراجعة كان بيدخل ويشوف ٤٠٤ في كل شاشة
   // (مالوش طرف لسه، والطرف بيتعمل وقت الموافقة). النطاق `portal` بس — الأدمن والموظف والمتقدم
   // بيدخلوا عادي، والمتقدم محتاج يشوف حالة طلبه.
-  if (s.status === ST.pending && String((userRow && userRow.role) || '') === 'portal') return 'طلبك بانتظار المراجعة. هيتفتح حسابك بعد اعتماد التسجيل، وهنبعتلك إشعار.';
+  // PENDING-BUT-CAN-ORDER (٢٩ ديسمبر ٢٠٢٦، قرار محمد): العميل اللي بانتظار المراجعة **بيدخل ويطلب** —
+  //   مفيش حجب. المراجعة بتغيّر حالة الاعتماد مش حق الدخول. (المرفوض لسه محجوب.)
+  if (s.status === ST.pending && String((userRow && userRow.role) || '') === 'portal') return null;
   return null;
 }
 

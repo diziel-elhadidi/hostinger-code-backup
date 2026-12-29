@@ -53,7 +53,9 @@ const EXPLICIT_GRANT = ['offers', 'fleet'];   // مع accounts: التلاتة �
 function permsFor(role, raw) {
   const p = raw || {}; if (!MATRIX[role]) return denyPerms(p); const r = role; const member = p.member === true; const base = MATRIX[r]; const out = {};
   for (const k of Object.keys(base)) out[k] = member ? (p[k] === true && base[k] === true) : (p[k] === false ? false : base[k]);
-  out.accounts = p.accounts === true && r !== 'driver';   // 2026-12-17 (قرار محمد): الفلوس صريحة — الغياب = ممنوع
+  // OWN-SCOPE-MONEY (٢٩ ديسمبر ٢٠٢٦، أمر main): صاحب حساب العميل بيشوف بياناته هو بالملكية — مش بصلاحية مؤسسة.
+  //   صلاحية «الحسابات والأسعار» بتحكم بيانات غيره/موظفيه المفوَّضين. الموظف (member) والمنع الصريح لسه ممنوعين.
+  out.accounts = r !== 'driver' && (p.accounts === true || (r === 'client' && member !== true && p.accounts !== false));
   // ٢٢ ديسمبر ٢٠٢٦ (قرار محمد): offers وfleet منح صريح لصاحب الحساب كمان، مش افتراضي من المصفوفة.
   // مع accounts دول التلاتة اللي بيقفلوا افتراضيًا على الكل: سعر الطلب · إضافة عربية · الكشف.
   for (const k of EXPLICIT_GRANT) out[k] = p[k] === true && base[k] === true;
