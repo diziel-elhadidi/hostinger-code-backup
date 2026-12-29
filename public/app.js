@@ -785,7 +785,7 @@ async function loginByEmailCode() {
     // SIGNUP-LOGIN-SPACING (٢٩ ديسمبر ٢٠٢٦): الزرارين كانوا ملزوقين وبيتقروا كلمة واحدة.
     h('div', { class: 'dz-acts', style: 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0 4px' },
       h('button', { class: 'btn ghost', onclick: () => showSignup(SITE ? 'client' : (APP === 'driver' || APP === 'supplier' ? APP : 'client')) }, SITE ? 'إنشاء حساب' : 'إنشاء حساب جديد')), (SITE || APP === 'driver') ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
-  publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (coWa(j)) box.append(waButton(coWa(j), 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); if (googleBox && j.google_client_id && !googleBox.querySelector('.or')) { googleButton(googleBox, j.google_client_id, null, $('#google-login')?.closest('.login')?.querySelector('.err')); } });
+  publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (coWa(j)) box.append(waButton(coWa(j), 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); /* GOOGLE-ONE-BUTTON (٢٩ ديسمبر ٢٠٢٦): الزرار المخصص (شكل باقي الأزرار + علامة جوجل الرسمية) هو الوحيد — رسم GIS الزيادة اتشال، كانوا زرارين فوق بعض. */ });
 }
 // كلمة تأكيد حذف الحساب تتبع لغة الواجهة: delete في الإنجليزي و«حذف» في العربي
 const delWord = () => (L10N.lang === 'en' ? 'delete' : 'حذف');
@@ -11996,7 +11996,10 @@ function portalHomeClient() {
     reqMore.replaceChildren(...(rows.length > shown.length ? [h('button', { type: 'button', class: 'btn ghost', onclick: () => { PORTAL.reqShown = (PORTAL.reqShown || REQ_PAGE) + REQ_PAGE; drawReqs(); } }, `عرض المزيد (${rows.length - shown.length} فاضل)`)] : []));
   };
   drawReqs();
-  portalShell('home',
+  // PENDING-REVIEW-BANNER (٢٩ ديسمبر ٢٠٢٦، قرار محمد): شريط واضح إن الحساب لسه تحت المراجعة.
+  const reviewBar = hm.pending_review ? h('div', { class: 'panel', id: 'dz-pending-review', style: 'margin:0 0 12px;border:1px solid #f0c36d;background:#fff8e6;color:#7a5b00;font-weight:700;padding:10px 12px;border-radius:10px' },
+    tr(hm.pending_review_msg || 'حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.')) : null;
+  portalShell('home', ...(reviewBar ? [reviewBar] : []),
     h('h1', { class: 'dz-h1' }, 'الطلبات والمدفوعات'),
     h('div', { class: 'muted dz-hello' }, `أهلاً ⁨${S.meta.user.name}⁩، ابعت طلبك وتابع حالته من هنا.`),
     h('div', { class: 'dz-hero2' },   // 2026-12-07 (محمد): أول حاجة في الرئيسية — اطلب الآن / احجز موعداً
