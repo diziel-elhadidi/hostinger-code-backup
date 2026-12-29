@@ -1413,6 +1413,12 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, _manualOk ? 'bol_issue_manual_stalled' : ((gateMode() === 'warn' && reasons.length) ? 'bol_issue_warn' : (reasons.length ? 'bol_issue_override' : 'bol_issue')), 'bols', row.bol_no, JSON.stringify({ op_code: opCode, is_test: isTest, mode: gateMode(), stall_stage: _stallStage || null, stall_reason: _stallReason || null, manual_by: _manualOk ? u.username : null, manual_at: _manualOk ? now() : null, waived: reasons.length ? reasons : null, override_by: reasons.length ? u.username : null, override_reason: reasons.length ? why.slice(0, 300) : null, override_at: reasons.length ? now() : null }), 'ui'); } catch {}
     return send(res, 200, { bol_no: row.bol_no, version: row.version, is_test: isTest, waived: reasons, mode: gateMode(), missing: reasons, warnings: snap.warnings || [] }), true;
   }
+  if (p[1] === 'control' && p[2] && method === 'GET') {   // DBOL-CONTROL-CENTER: خمس تابات على نفس الشحنة
+    if (!u || !BOL_READ.includes(u.role)) throw forbid('مركز تحكم الشحنة للتشغيل والإدارة بس');
+    const cc = require('./controlcenter'); const out = cc.data(decodeURIComponent(p[2]));
+    if (!out) throw nf('الشحنة غير موجودة');
+    return send(res, 200, out), true;
+  }
   if (p[1] === 'gate' && !p[2] && method === 'GET') {   // 2026-12-14 (طلب محمد عبر main): فحص بوابة الإصدار لنقلة — قراءة بس
     if (!u || !BOL_READ.includes(u.role)) throw forbid('فحص بوابة البوليصة للتشغيل والإدارة بس');
     const opCode = String(new URL(req.url, 'http://x').searchParams.get('op') || '').trim();
