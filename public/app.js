@@ -17356,6 +17356,31 @@ function portalCreditBox() {   // رصيدك الدائن (عرض بس، مش ب
       ...(d.items || []).slice(0, 5).map(it => h('div', { class: 'muted' }, pMoney(it.amount) + ' • ' + (it.source || '') + ' • ' + fmtDate(it.created_at)))); }).catch(() => {});
   return box;
 }
+function portalDocsPane() {   // ٢٩ ديسمبر ٢٠٢٦: طلعت برّه portalMe عشان التيست يفتحها لوحده   // 2026-12-06: المستندات الشخصية — رفع/فتح/حذف على حساب الطرف نفسه
+    const box = h('div', { class: 'panel' }, h('div', { class: 'muted' }, 'جاري التحميل…'));
+    const draw = () => api('portal/docs').then(d => {
+      const inp = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,.webp,.pdf', style: 'display:none' });
+      // CLIENT-DOCS-GATE: العميل بيحدد نوع مستنده — ورقة الهوية لازم تتحفظ بنوعها عشان بوابة الطلب تتفتح
+      // ٢٩ ديسمبر ٢٠٢٦ (عيب مانع): القايمة من رد السيرفر مش مكتوبة بإيد. «بطاقة / سجل تجاري» مكانش نوع معروف
+      //   عند الفاليديشن، فحساب الشركة مكانش يقدر يرفع «السجل التجاري» ولا «البطاقة الضريبية» — وبوابة الطلب تفضل مقفولة.
+      const _kindsAll = Array.isArray(d.types) ? d.types : [];
+      const _kinds = _kindsAll.filter(t => !d.party_kind || !Array.isArray(t.party) || !t.party.length || t.party.includes(d.party_kind));
+      const _kindsUse = _kinds.length ? _kinds : _kindsAll;
+      const _req = new Set(d.required || []);
+      const docKindSelX = h('select', { class: 'inp', style: 'max-width:280px', 'aria-label': 'نوع المستند' },
+        _kindsUse.map(t => h('option', { value: t.ar }, tr(t.ar) + (_req.has(t.ar) ? ' ' + tr('(مطلوب)') : ''))));   // النص بيتترجم، والقيمة بتفضل نص السيرفر بالحرف
+      { const _first = _kindsUse.find(t => _req.has(t.ar)) || _kindsUse[0]; if (_first) docKindSelX.value = _first.ar; }
+      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > upLimit()) { toast('أقصى حجم ' + (upLimit() / 1048576) + ' ميجا', true); inp.value = ''; return; } const rd = new FileReader(); rd.onload = async () => { try { await api('portal/docs', { method: 'POST', body: { name: f.name, data: String(rd.result), kind: docKindSelX.value } }); toast('اترفع المستند'); draw(); } catch (e) { toast(tr(e.message), true); } }; rd.readAsDataURL(f); };
+      const rows = (d.docs || []).map(x => h('div', { class: 'dz-sec-row' }, h('div', { style: 'min-width:0' }, h('b', { title: x.name, style: 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px' }, x.name), h('div', { class: 'muted' }, `${x.group ? x.group + ' • ' : ''}${x.size ? (x.size / 1048576).toFixed(2) + ' ميجا' : ''}${x.at ? ' • ' + fmtCairo(x.at) : ''}`)),
+        h('div', { class: 'bar nowrap' }, h('a', { class: 'btn sm ghost', href: '/api/portal/docs/' + x.id + '/file', target: '_blank', rel: 'noopener' }, 'فتح'),
+          (x.mine && PORTAL.home && PORTAL.home.perms && PORTAL.home.perms.owner) ? h('button', { class: 'btn sm danger', onclick: async () => { if (!await askConfirm('هل تحذف هذا المستند نهائيًا؟')) return; try { await api('portal/docs/' + x.id + '/delete', { method: 'POST', body: {} }); toast('حُذف المستند'); draw(); } catch (e) { toast(tr(e.message), true); } } }, 'حذف') : null)));
+      box.replaceChildren(h('p', { class: 'muted', style: 'margin-top:0' }, 'مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. نقبل صورًا و PDF حتى ' + (upLimit() / 1048576) + ' ميجا، وهذه المستندات تخص حسابك أنت فقط.'),
+        h('div', { class: 'dz-acts' }, docKindSelX, h('button', { class: 'btn gold sm', onclick: () => inp.click() }, 'ارفع مستند'), inp),
+        rows.length ? h('div', {}, rows) : h('div', { class: 'muted', style: 'padding:10px 0' }, 'لا توجد مستندات مرفوعة بعد.'));
+    }).catch(e => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));
+    draw(); return box;
+  }
+
 function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صفحة الحساب في تطبيق العميل — الهيدر فيه اللوجو والاسم والصورة مع بعض
   const m = S.meta, hm = PORTAL.home, wa = coWa();
   const ini = String(m.user.name || m.user.username || '?').trim().charAt(0);
@@ -17365,7 +17390,7 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
     h('button', { type: 'button', class: 'dz-acc-av', title: 'تغيير الصورة', 'aria-label': 'تغيير الصورة', onclick: photoModal }, avatarEl(m.user, 52, ini))));
   const body = h('div', {}), tabs = h('div', { class: 'dz-acc-tabs' });
   const tb = (k, l) => h('button', { type: 'button', class: 'dz-acc-tab', 'data-k': k, onclick: () => setTab(k) }, l);
-  function setTab(k) { PORTAL.accTab = k; for (const b of tabs.children) b.classList.toggle('on', b.getAttribute('data-k') === k); body.replaceChildren(k === 'sec' ? secPane() : k === 'docs' ? docsPane() : k === 'pay' ? payPane() : k === 'places' ? portalPlacesPaneMerged() :  /* placesbook8-settab */ h('div', {}, portalCreditBox(), rtMyBox('clients', hm.party.code), infoPane()));  /* account-extras */ }
+  function setTab(k) { PORTAL.accTab = k; for (const b of tabs.children) b.classList.toggle('on', b.getAttribute('data-k') === k); body.replaceChildren(k === 'sec' ? secPane() : k === 'docs' ? portalDocsPane() : k === 'pay' ? payPane() : k === 'places' ? portalPlacesPaneMerged() :  /* placesbook8-settab */ h('div', {}, portalCreditBox(), rtMyBox('clients', hm.party.code), infoPane()));  /* account-extras */ }
   function infoPane() {
     const box = h('div', { class: 'panel' }, h('div', { class: 'muted' }, 'جاري التحميل…'));
     api('portal/me').then(d => {
@@ -17514,24 +17539,6 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
     hm.perms.owner ? portalTeamBox() : null);
   setTab(PORTAL.accTab || 'info');
 }
-  function docsPane() {   // 2026-12-06: المستندات الشخصية — رفع/فتح/حذف على حساب الطرف نفسه
-    const box = h('div', { class: 'panel' }, h('div', { class: 'muted' }, 'جاري التحميل…'));
-    const draw = () => api('portal/docs').then(d => {
-      const inp = h('input', { type: 'file', accept: '.jpg,.jpeg,.png,.webp,.pdf', style: 'display:none' });
-      // CLIENT-DOCS-GATE: العميل بيحدد نوع مستنده — ورقة الهوية لازم تتحفظ بنوعها عشان بوابة الطلب تتفتح
-      const docKindSelX = h('select', { class: 'inp', style: 'max-width:240px', 'aria-label': 'نوع المستند' },
-        h('option', { value: 'بطاقة / سجل تجاري' }, 'بطاقة الرقم القومي أو السجل التجاري'),
-        h('option', { value: '' }, 'مستند آخر'));
-      inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; if (f.size > upLimit()) { toast('أقصى حجم ' + (upLimit() / 1048576) + ' ميجا', true); inp.value = ''; return; } const rd = new FileReader(); rd.onload = async () => { try { await api('portal/docs', { method: 'POST', body: { name: f.name, data: String(rd.result), kind: docKindSelX.value } }); toast('اترفع المستند'); draw(); } catch (e) { toast(tr(e.message), true); } }; rd.readAsDataURL(f); };
-      const rows = (d.docs || []).map(x => h('div', { class: 'dz-sec-row' }, h('div', { style: 'min-width:0' }, h('b', { title: x.name, style: 'display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px' }, x.name), h('div', { class: 'muted' }, `${x.group ? x.group + ' • ' : ''}${x.size ? (x.size / 1048576).toFixed(2) + ' ميجا' : ''}${x.at ? ' • ' + fmtCairo(x.at) : ''}`)),
-        h('div', { class: 'bar nowrap' }, h('a', { class: 'btn sm ghost', href: '/api/portal/docs/' + x.id + '/file', target: '_blank', rel: 'noopener' }, 'فتح'),
-          (x.mine && PORTAL.home && PORTAL.home.perms && PORTAL.home.perms.owner) ? h('button', { class: 'btn sm danger', onclick: async () => { if (!await askConfirm('هل تحذف هذا المستند نهائيًا؟')) return; try { await api('portal/docs/' + x.id + '/delete', { method: 'POST', body: {} }); toast('حُذف المستند'); draw(); } catch (e) { toast(tr(e.message), true); } } }, 'حذف') : null)));
-      box.replaceChildren(h('p', { class: 'muted', style: 'margin-top:0' }, 'مستنداتك الخاصة: عقود، رخص، بوالص، صور تحويل. نقبل صورًا و PDF حتى ' + (upLimit() / 1048576) + ' ميجا، وهذه المستندات تخص حسابك أنت فقط.'),
-        h('div', { class: 'dz-acts' }, docKindSelX, h('button', { class: 'btn gold sm', onclick: () => inp.click() }, 'ارفع مستند'), inp),
-        rows.length ? h('div', {}, rows) : h('div', { class: 'muted', style: 'padding:10px 0' }, 'لا توجد مستندات مرفوعة بعد.'));
-    }).catch(e => box.replaceChildren(h('div', { class: 'err' }, tr(e.message))));
-    draw(); return box;
-  }
 function portalTeamBox() {
   const box = h('div', { class: 'panel team' }), body = h('div', {}); let labels = {};
   const boxes = (cur, onchange) => Object.keys(labels).map(k => h('label', { class: 'chk' }, h('input', { type: 'checkbox', checked: !!cur[k], 'data-k': k, onchange }), ' ' + labels[k]));
