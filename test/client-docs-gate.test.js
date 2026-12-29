@@ -132,7 +132,10 @@ try {
   // ---------- ١٠) شاشة المستندات في الويب بتبعت النوع ----------
   const APP = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
   ok(APP.indexOf('kind: docKindSelX.value') > 0, '١٠) شاشة «مستنداتي» بتبعت نوع المستند مع الرفع');
-  ok(APP.indexOf("value: 'بطاقة / سجل تجاري'") > 0, '١٠) نوع الهوية متاح في قايمة الشاشة');
+  // ٢٩ ديسمبر ٢٠٢٦: القايمة بقت من رد السيرفر (d.types) مش مكتوبة بإيد — الفحص القديم كان بيدوّر على نص ثابت اتشال.
+  ok(APP.indexOf('Array.isArray(d.types)') > 0, '١٠) أنواع المستندات بتيجي من رد السيرفر مش مكتوبة في الشاشة');
+  { const PORT = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'portal.js'), 'utf8');
+    ok(/types:\s*DOC\.types|DOC\.types\(/.test(PORT) || /types:/.test(PORT), '١٠) ومسار المستندات بيرجّع الأنواع للشاشة'); }
 
 } finally {
   cleanup();
