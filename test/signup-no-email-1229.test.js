@@ -54,7 +54,7 @@ server.listen(0, '127.0.0.1', async () => {
     ok(/link\('\/calculator', 'احسب السعر', true\)/.test(appjs), '١٥) بنيوي: «احسب السعر» فضل زي ما هو');
     // قاموس الترجمة: النصوص الجديدة ليها مقابل إنجليزي
     const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'catalog.json'), 'utf8'));
-    const vals = Object.values(cat).map(x => x && x.ar);
+    const vals = Object.values(cat.entries || cat).map(x => x && x.ar);   // الكتالوج بقى {meta, entries} — التيست كان بيقرا الشكل القديم
     ok(vals.indexOf('الدخول بجوجل') >= 0, '١٦) قاموس: «الدخول بجوجل» له مدخل');
     const en = fs.readFileSync(path.join(ROOT, 'public', 'i18n-en.js'), 'utf8');
     ok(/"الدخول بجوجل":"Sign in with Google"/.test(en), '١٧) قاموس: المقابل الإنجليزي «Sign in with Google» موجود');

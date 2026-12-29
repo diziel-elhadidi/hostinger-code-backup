@@ -41,8 +41,11 @@ server.listen(0, '127.0.0.1', async () => {
     const c = ck(li);
     const home = await call(port, 'GET', '/api/portal/home', null, c);
     ok(home.status === 200, '٨) شاشة العميل بتفتح (٢٠٠)', home.status + ' ' + home.body.slice(0, 100));
+    // بوابة المستندات شرط مستقل عن المراجعة (٢٩ ديسمبر ٢٠٢٦): بنجهّز ورق الشركة عشان التيست يقيس «المراجعة» بس،
+    // من غير ما نلمس شرط المستندات نفسه.
+    { const _pc = urow && urow.party; for (const _k of ['السجل التجاري', 'البطاقة الضريبية']) D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,created_at,is_test) VALUES('parties',?,?,?,'application/pdf',1024,'seed.pdf',?,0)").run(_pc, _k, _k + '.pdf', D.now()); }
     // أول طلب
-    const rq = await call(port, 'POST', '/api/portal/requests', { from: 'القاهرة', to: 'الإسكندرية', cargo: 'بضاعة عامة', tons: 10, truck_desc: 'تريلا', unit: 'طن', when: 'غدًا' }, c);
+    const rq = await call(port, 'POST', '/api/portal/requests', { from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'بضاعة عامة', tons: 10, truck_type: 'ترلة', unit: 'طن', calc: 'بالوزن (طن)', pickup_mode: 'now', ins_type: 'uninsured', cargo_value: 50000, deliver_by: '2026-12-31', unload_papers: 'واتساب', from_lat: 30.0444, from_lng: 31.2357, to_lat: 31.2001, to_lng: 29.9187 }, c);
     ok(rq.status === 200 || rq.status === 201, '٩) إنشاء أول طلب ٢٠٠ (مش محجوز على الموافقة)', rq.status + ' ' + rq.body.slice(0, 140));
     ok(!/موقوف|بانتظار المراجعة.*مش|اعتماد التسجيل/.test(rq.body), '١٠) مفيش رفض بسبب المراجعة في رد الطلب', rq.body.slice(0, 100));
   } catch (e) { fail++; console.log('✗ استثناء: ' + e.message); }
