@@ -1799,7 +1799,11 @@ async function apiInner(req, res, url) {
   if (await require('./legal').publicRoute({ res, p, method, url, send })) return;   // النصوص القانونية المنشورة (عام، من غير جلسة): GET /legal/<kind>?audience= — قراءة بس
   if (await require('./payreview').route({ req, res, p, method, u: getUser(req), send, forbid })) return;
   if (await require('./dash').route({ req, res, p, method, u: getUser(req), send, readBody, url, HttpErr })) return;   // 2026-12-11: داشبورد السجل (قراءة لكل ستاف + تعديل بمراجعة إجبارية في الـDB)
-  if (await require('./offers-accept').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip })) return;   // قبول/رفض طلبات الأوبريشن (PH-OPSQUEUE)
+  if (await require('./offers-accept').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf, ip })) return;
+  // CLIENT-PRICE-APPROVAL-NO-UI (٢٩ ديسمبر ٢٠٢٦): مسار اعتماد سعر العميل (offers/<كود>/price-approve) كان
+  // مكتوب في priceapprove.js وعمره ما اتوصل بالديسپاتش — فالمسار مش موجود على السيرفر أصلًا، والواجهة
+  // كانت بتنادي حاجة مالهاش راوت. الوصل هنا بيفتح GET (الحالة) وPOST (الاعتماد) بنفس الحارس canApprove.
+  if (await require('./priceapprove').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // قبول/رفض طلبات الأوبريشن (PH-OPSQUEUE)
   if (await require('./fxcenter').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // مركز العملات: ٣ كتل + سعر إقفال (مواصفة معتمدة 2026-12-10)   // عدّاد وقايمة الدفعات المعلّقة
   // كاش النسخة: مفيش — أي تحقق نشر لازم يقرأ النسخة الحقيقية من العملية الشغالة (تقرير لوحة القناة ٢٢ ديسمبر)
   if (p[0] === 'version' && method === 'GET') return send(res, 200, { v: (require('./health').liveSha() || BUILD_SHA) || assetV(), assets: assetV() }, { 'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0', Pragma: 'no-cache', Expires: '0' });   // 2026-12-21 (أمر main): v بقى sha الجيت الحقيقي
