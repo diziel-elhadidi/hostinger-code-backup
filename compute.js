@@ -470,7 +470,30 @@ function computeAll(opts) {
     const weighOut = (o.weigh_basis !== 'وحدات' && wOff(o.load_weight, o.unload_weight)) || (o.weigh_basis !== 'وزن' && wOff(o.load_units, o.unload_units));
     o.weigh_state = o.weigh_state || ''; o._weigh_wait = (!!o.weigh_verify_open || (o.weigh_on != null ? !!o.weigh_on : S.weigh_gate === true)) && !(o.weigh_skip && String(o.weigh_skip) !== '0') && (!!o.weigh_verify_open || ['بانتظار تأكيد العميل', 'مرفوضة من العميل', 'بانتظار موافقة التشغيل', 'مرفوضة من التشغيل'].indexOf(o.weigh_state) >= 0 || (o.weigh_state === '' && weighOut));   // البوابة خلف إعداد weigh_gate — مقفولة افتراضياً، لكن طلب التحقق من العميل (weigh_verify_open) بيفتحها للنقلة دي لوحدها (W1 — 2026-12-09)
     o.ins_margin = (!blank(o.ins_price) || !blank(o.ins_cost)) ? round2(N(o.ins_price) - N(o.ins_cost)) : null;   // تأمين البضاعة: بنشتريه من شركة التأمين وبنبيعه للعميل، والفرق ربح الخدمة
-    o.margin = hasC && hasS && cc === sc ? round2(o.client_price - o.supplier_price - N(o.other_costs)) : null;   // عملتان مختلفتان: لا ربحية من غير سعر صرف
+    // MULTI-CURRENCY-PER-DOC (قرار محمد ٢٩ ديسمبر ٢٠٢٦): عملتان مختلفتان بتتحوّل بسعر الصرف المسجَّل
+    // **بتاريخ العملية** (مصدره البنك المركزي، walletrules.js). مفيش سعر ⇒ margin = null مش صفر، والسبب في fx_state.
+    // الرقم بالجنيه دايمًا (report_currency) — والتحويل للتقارير إجباري.
+    o.margin = null; o.margin_egp = null; o.fx_state = null; o.fx_rate_date = null;
+    if (hasC && hasS) {
+      if (cc === sc) {
+        o.margin = round2(o.client_price - o.supplier_price - N(o.other_costs));
+        o.margin_egp = cc === BASE ? o.margin : null;
+        o.fx_state = cc === BASE ? 'جنيه' : 'عملة واحدة';
+      } else {
+        const _fd = String(o.date || o.pickup_date || o.start_date || o.delivery_date || o.created_at || '').slice(0, 10);
+        const _R = require('./walletrules');
+        const _cE = _R.toEGP(o.client_price, cc, _fd, o.is_test === 1 || o.is_test === '1'), _sE = _R.toEGP(o.supplier_price, sc, _fd, o.is_test === 1 || o.is_test === '1');
+        if (_cE != null && _sE != null) {
+          o.margin_egp = round2(_cE - _sE - N(o.other_costs));
+          o.margin = o.margin_egp;               // الربح بالجنيه — التقارير بالجنيه إجباريًا
+          o.fx_rate_date = _fd || null;
+          o.fx_state = 'محوّل للجنيه';
+        } else {
+          o.margin = null; o.margin_egp = null;
+          o.fx_state = 'مفيش سعر صرف';
+        }
+      }
+    }
     o.margin_pct = o.margin === null || o.supplier_price === 0 ? null : o.margin / o.supplier_price;
     o.tip_amt = N(o.s_tip); o.tip_same_cur = cc === sc;   // 2026-12-17: الإكرامية بتتحصّل من العميل وبتتدفع للسواق — مش تكلفة ومش ربح
     o.approval = AS.normalizeOp(o); o._due = AS.dueOfOp(o);   // 1491 (٢٥ ديسمبر): العملية بلا approval = «بانتظار الموافقة» ⇒ _due=false ⇒ صفر مستحقات على العميل/المورد/ضريبة      // ٢٢ ديسمبر ٢٠٢٦ (أمر محمد عبر main): الحقل الفاضي = «معتمد» زي 6b4d42c0 — السجلات الأقدم من نظام الموافقات مستحقاتها بتتحسب. النقلة الجديدة بتاخد «بانتظار الموافقة» من approve.js (stampNew) وقت الإنشاء، وأي صف مكتوب عليه «بانتظار» = صفر مستحقات على العميل · صفر مستحق للمورد · صفر ضريبة (218064477)      // لا مستحقات على عملية معلّقة أو ملغاة
@@ -644,7 +667,11 @@ function computeAll(opts) {
     o.s_hold = o.held ? round2(Math.max(0, o.srem)) : 0;
     o.s_avail = round2(Math.max(0, o.srem - o.s_hold));
     o.krem = o._kx ? round2(o.kinv - o.kamt) : null;
-    o.cash = o.c_cur === o.s_cur ? round2(o.camt - o.samt - o._others - N(o.other_costs)) : null; }
+    // نفس قاعدة العملتين: الكاش بيتحوّل بسعر تاريخ العملية، ومفيش سعر ⇒ null مش صفر
+    if (o.c_cur === o.s_cur) o.cash = round2(o.camt - o.samt - o._others - N(o.other_costs));
+    else { const _fd = String(o.date || o.pickup_date || o.start_date || o.delivery_date || o.created_at || '').slice(0, 10); const _R = require('./walletrules');
+      const _cE = _R.toEGP(o.camt, o.c_cur, _fd, o.is_test === 1 || o.is_test === '1'), _sE = _R.toEGP(o.samt, o.s_cur, _fd, o.is_test === 1 || o.is_test === '1');
+      o.cash = (_cE != null && _sE != null) ? round2(_cE - _sE - o._others - N(o.other_costs)) : null; } }
   // ---- CRM: سجل التواصل والعملاء المحتملون ----
   const leadMap = by(R.leads); const intBy = new Map();
   for (const r of R.interactions) { const k = r.party || r.lead; if (k) (intBy.get(k) || intBy.set(k, []).get(k)).push(r); }
