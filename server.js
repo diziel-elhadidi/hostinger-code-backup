@@ -3694,6 +3694,17 @@ const SETTINGS_NOT_SAVED = [];
         nL += nextL[kL].length;
       }
       if (nL > 3000) throw bad('مجموع القوايم أكبر من الحد المسموح (٣٠٠٠ قيمة) — مفيش أي حاجة اتغيرت.');
+      // عملات متعددة (قرار محمد ٢٩ ديسمبر ٢٠٢٦): العملات تتضاف من الإعدادات مش من الكود.
+      // الجنيه عملة الأساس وما يتشالش من القايمة، وكل عملة لازم تكون كود ISO لاتيني (USD/EUR/SAR/AED…)
+      // عشان سعر الصرف يتربط بيها في مركز العملات. مفيش أي حاجة بتتغير في أرقام موجودة.
+      if (nextL.currencies) {
+        const cs = nextL.currencies.map((xL) => String(xL == null ? '' : xL).trim().toUpperCase()).filter(Boolean);
+        const badCode = cs.filter((cL) => !/^[A-Z]{2,4}$/.test(cL));
+        if (badCode.length) throw bad('كود العملة لازم يكون حروف لاتينية من ٢ لـ٤ (زي USD أو EUR) — اللي مش مقبول: ' + badCode.slice(0, 5).join(', ') + '. مفيش أي حاجة اتغيرت.');
+        const uniq = Array.from(new Set(cs)).slice(0, 20);
+        if (uniq.indexOf('EGP') < 0) uniq.unshift('EGP');
+        nextL.currencies = uniq;
+      }
       const mergedL = Object.assign(curL, nextL);
       if (JSON.stringify(mergedL) !== JSON.stringify(curL)) { D.setSetting('lists', mergedL); try { D.audit(u.username, 'settings_lists', 'settings', Object.keys(nextL).join(','), { keys: Object.keys(nextL), count: nL }); } catch (e) {} }
     }

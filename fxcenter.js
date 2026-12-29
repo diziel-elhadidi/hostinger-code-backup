@@ -19,6 +19,7 @@ const VIEW_DDL = [
 WITH base AS (
   SELECT l.id AS id, l.code AS code, l.date AS date, l.type AS type, l.party AS party, l.net AS net, l.currency AS currency,
          l.void AS void, l.review AS review, l.is_test AS is_test,
+         l.fx_rate AS fx_rate, l.fx_rate_date AS fx_rate_date,
          UPPER(TRIM(COALESCE(l.currency,''))) AS ccy
   FROM ledger l
 ),
@@ -29,10 +30,10 @@ rated AS (
   FROM base b
 )
 SELECT id, code, date, type, party, net, currency, ccy AS currency_code,
-  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN 1 ELSE r_rate END AS rate_used,
-  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN date ELSE r_date END AS rate_date_used,
-  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN 'جنيه' WHEN r_rate IS NOT NULL THEN 'مغطى' ELSE 'غير مغطى' END AS fx_status,
-  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN net WHEN r_rate IS NOT NULL THEN ROUND(net*r_rate,2) ELSE NULL END AS net_egp,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN 1 ELSE COALESCE(fx_rate, r_rate) END AS rate_used,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN date ELSE COALESCE(fx_rate_date, r_date) END AS rate_date_used,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN 'جنيه' WHEN fx_rate IS NOT NULL THEN 'محفوظ' WHEN r_rate IS NOT NULL THEN 'مغطى' ELSE 'غير مغطى' END AS fx_status,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN net WHEN COALESCE(fx_rate, r_rate) IS NOT NULL THEN ROUND(net*COALESCE(fx_rate, r_rate),2) ELSE NULL END AS net_egp,
   void, review, is_test
 FROM rated`,
 `CREATE VIEW IF NOT EXISTS v_fin_by_currency AS
@@ -60,12 +61,20 @@ FROM x GROUP BY currency_code, is_test`,
 
 function viewsExist() {
   try {
-    const rows = D.db.prepare("SELECT name FROM sqlite_master WHERE type='view' AND name IN ('v_ledger_unified','v_fin_by_currency')").all();
-    return rows.length === 2;
+    const rows = D.db.prepare("SELECT name, sql FROM sqlite_master WHERE type='view' AND name IN ('v_ledger_unified','v_fin_by_currency')").all();
+    if (rows.length !== 2) return false;
+    const lu = rows.find((r) => r.name === 'v_ledger_unified');
+    return !!(lu && /fx_rate/.test(String(lu.sql || '')));   // النسخة اللي بتقرا السعر المحفوظ
   } catch (e) { return false; }
 }
 
+function viewSql(name) { try { const r = D.db.prepare("SELECT sql FROM sqlite_master WHERE type='view' AND name=?").get(name); return r ? String(r.sql) : null; } catch (e) { return null; } }
 function ensure() {
+  // عملات متعددة (قرار محمد ٢٩ ديسمبر ٢٠٢٦): العرض القديم كان بيحسب سعر الصرف وقت القراءة بس.
+  // النسخة الجديدة بتفضّل السعر المحفوظ على صف الدفتر. العرض مش بيانات — إعادة إنشائه آمنة،
+  // بس لازم تتعمل مرة على أي قاعدة موجودة (وإلا تفضل النسخة القديمة للأبد).
+  const oldSql = viewSql('v_ledger_unified');
+  if (oldSql && !/fx_rate/.test(oldSql)) { try { D.db.exec('DROP VIEW IF EXISTS v_fin_by_currency'); D.db.exec('DROP VIEW IF EXISTS v_ledger_unified'); } catch (e) { console.error('fxcenter: view drop — ' + ((e && e.message) || e)); } }
   const out = { created: [], already: viewsExist(), failed: [] };
   if (out.already) return out;
   for (const ddl of VIEW_DDL) {
@@ -79,7 +88,7 @@ function q(req) {
   try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return new URLSearchParams(); }
 }
 function iso(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null; }
-function num(v, dflt) { const n = Number(v); return Number.isFinite(n) ? n : dflt; }
+function num(v, dflt) { if (v == null || v === '') return dflt; const n = Number(v); return Number.isFinite(n) ? n : dflt; }   // القيمة الغايبة تاخد الافتراضي (كانت بتتحول ٠ فـsize يبقى ١)
 function r2(n) { return n == null ? null : Math.round(Number(n) * 100) / 100; }
 
 // كل صفوف v_fin_by_currency لعملة/بيئة، مع تحويل total_egp لـnull عندما لا يوجد سعر
@@ -180,7 +189,7 @@ function build(req, isTest) {
 }
 
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
-  if (p[0] !== 'fin' || p[1] !== 'currency') return false;
+  if (p[0] !== 'fin' || (p[1] !== 'currency' && p[1] !== 'fx')) return false;
   if (!u) throw forbid('سجّل الدخول');
   { const SC = require('./scope'), EX = require('./extras'); if (!(SC.top(u) || SC.moneyBoss(u) || EX.isFin(u))) throw forbid('مركز العملات للإدارة والمالية بس'); }
   const sp = q(req);
@@ -204,6 +213,48 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     D.db.prepare('INSERT INTO fx_rates (currency, rate_date, rate_to_egp, set_by, note, is_test) VALUES (?,?,?,?,?,?)').run(cur, rateDate, rate, u.username, note, isTest);
     try { D.audit(u.username, 'fx_rate_set', 'fx_rates', cur + '@' + rateDate, { rate, note, is_test: isTest }); } catch (e) {}
     return send(res, 200, { ok: true, currency: cur, rate_date: rateDate, rate_to_egp: rate, set_by: u.username, is_test: isTest }), true;
+  }
+
+  // عملات متعددة (قرار محمد ٢٩ ديسمبر ٢٠٢٦): العملات من الإعدادات + السعر المحفوظ مع كل مستند
+  if (p[1] === 'fx') {
+    const FX = require('./fxsnap');
+    const seg = p[2] || '';
+    if (method === 'GET' && seg === 'rate') {
+      const cur = String(sp.get('currency') || '').trim().toUpperCase();
+      const d = iso(sp.get('date')) || FX.today();
+      if (!cur) throw bad('العملة مطلوبة');
+      const s = FX.snap(cur, d, isTest);
+      return send(res, 200, { currency: s.currency, date: d, rate: s.rate, rate_date: s.rate_date, status: s.status, base: FX.isBase(cur), note: s.status === 'missing' ? 'مفيش سعر مسجل للعملة ' + cur + ' في تاريخ ' + d + ' أو قبله — سجّله من مركز العملات قبل ما المستند يتحفظ' : null }), true;
+    }
+    if (method === 'GET' && seg === 'currencies') {
+      const L = (D.getSettings() || {}).lists || {};
+      const list = Array.isArray(L.currencies) && L.currencies.length ? L.currencies.slice() : ['EGP'];
+      const rows = list.map((c) => { const s = FX.snap(c, FX.today(), isTest); return { code: FX.norm(c), base: FX.isBase(c), rate_today: s.rate, rate_date: s.rate_date, status: s.status }; });
+      return send(res, 200, { base: FX.BASE, count: rows.length, currencies: rows, missing_rate: rows.filter((r) => r.status === 'missing').map((r) => r.code) }), true;
+    }
+    if (method === 'GET' && seg === 'missing') {
+      const rows = FX.missing({ is_test: isTest, limit: num(sp.get('limit'), 100) });
+      const by = {};
+      for (const r of rows) { by[r.currency] = (by[r.currency] || 0) + 1; }
+      return send(res, 200, { count: rows.length, by_currency: by, rows, note: rows.length ? 'مستندات بعملة أجنبية من غير سعر صرف محفوظ — أرقام التقارير ناقصة لحد ما تتغطى' : null }), true;
+    }
+    if (method === 'POST' && seg === 'restamp') {
+      const SC = require('./scope');
+      if (!SC.top(u)) throw forbid('إعادة ختم سعر الصرف للإدارة بس');
+      let body = {};
+      try { body = await readBody(req); } catch (e) { body = {}; }
+      const limit = Math.max(1, Math.min(500, num(body && body.limit, 200)));
+      const rows = FX.missing({ is_test: isTest, limit });
+      const done = [], still = [];
+      for (const r of rows) {
+        const out = FX.stamp(r.table, r.doc);
+        const k = out && (out.fx || out.c_fx || out.s_fx);
+        if (k && k.rate != null) done.push({ table: r.table, doc: r.doc, currency: k.currency, rate: k.rate, rate_date: k.rate_date }); else still.push(r);
+      }
+      try { D.audit(u.username, 'fx_restamp', 'fx_rates', 'restamp', { done: done.length, still: still.length, is_test: isTest }); } catch (e) {}
+      return send(res, 200, { ok: true, stamped: done.length, still_missing: still.length, done, still }), true;
+    }
+    return false;
   }
 
   if (method !== 'GET') return false;

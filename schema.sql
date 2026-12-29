@@ -3566,6 +3566,7 @@ CREATE VIEW IF NOT EXISTS v_ledger_unified AS
 WITH base AS (
   SELECT l.id AS id, l.code AS code, l.date AS date, l.type AS type, l.party AS party, l.net AS net, l.currency AS currency,
          l.void AS void, l.review AS review, l.is_test AS is_test,
+         l.fx_rate AS fx_rate, l.fx_rate_date AS fx_rate_date,
          UPPER(TRIM(COALESCE(l.currency,''))) AS ccy
   FROM ledger l
 ),
@@ -3576,10 +3577,10 @@ rated AS (
   FROM base b
 )
 SELECT id, code, date, type, party, net, currency, ccy AS currency_code,
-  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN 1 ELSE r_rate END AS rate_used,
-  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN date ELSE r_date END AS rate_date_used,
-  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN 'جنيه' WHEN r_rate IS NOT NULL THEN 'مغطى' ELSE 'غير مغطى' END AS fx_status,
-  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN net WHEN r_rate IS NOT NULL THEN ROUND(net*r_rate,2) ELSE NULL END AS net_egp,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN 1 ELSE COALESCE(fx_rate, r_rate) END AS rate_used,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN date ELSE COALESCE(fx_rate_date, r_date) END AS rate_date_used,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN 'جنيه' WHEN fx_rate IS NOT NULL THEN 'محفوظ' WHEN r_rate IS NOT NULL THEN 'مغطى' ELSE 'غير مغطى' END AS fx_status,
+  CASE WHEN ccy IN ('EGP','LE','L.E','جنيه','جنية','ج.م','ج.م.') THEN net WHEN COALESCE(fx_rate, r_rate) IS NOT NULL THEN ROUND(net*COALESCE(fx_rate, r_rate),2) ELSE NULL END AS net_egp,
   void, review, is_test
 FROM rated;
 

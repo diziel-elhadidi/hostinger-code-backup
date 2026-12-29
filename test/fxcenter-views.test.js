@@ -16,7 +16,7 @@ const same = (g, w, l) => ok(String(g) === String(w), l, `متوقع ${w} · ط�
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fxcenter-'));
 const db = new DatabaseSync(path.join(dir, 'app.db'));
 db.exec(`
-CREATE TABLE ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, date TEXT, type TEXT, party TEXT, net REAL, currency TEXT, void TEXT, review TEXT, is_test INTEGER DEFAULT 0);
+CREATE TABLE ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, date TEXT, type TEXT, party TEXT, net REAL, currency TEXT, void TEXT, review TEXT, is_test INTEGER DEFAULT 0, fx_rate REAL, fx_rate_date TEXT);
 CREATE TABLE fx_rates (id INTEGER PRIMARY KEY AUTOINCREMENT, currency TEXT, rate_date TEXT, rate_to_egp REAL, is_test INTEGER DEFAULT 0, note TEXT);
 `);
 

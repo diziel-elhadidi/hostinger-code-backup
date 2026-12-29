@@ -552,6 +552,9 @@ try { db.prepare("UPDATE leads SET tag='نقل دولي' WHERE source='المو�
   try { const r = db.prepare("SELECT v FROM settings WHERE k='lists'").get(); const L = r && JSON.parse(r.v); if (L && Array.isArray(L.lead_stages)) { L.lead_stages = L.lead_stages.map(x => ST[x] || x); db.prepare("UPDATE settings SET v=? WHERE k='lists'").run(JSON.stringify(L)); } }catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'db.js:333' }); } }
 db.prepare('INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').run('schema_ver', JSON.stringify(SCHEMA_VER));
 try { _dropSetCache(); } catch (e) {}
+// عملات متعددة (قرار محمد ٢٩ ديسمبر ٢٠٢٦): أعمدة سعر الصرف المحفوظ على العرض/النقلة/الفاتورة/الدفتر
+// بتتضاف على أي قاعدة موجودة عند الإقلاع — من غير ما تلمس أي مبلغ أو رقم.
+try { const _fx = require('./fxsnap').ensure(db); if (_fx && _fx.added && _fx.added.length) console.log('fxsnap: columns added ' + _fx.added.join(',')); } catch (e) { console.error('fxsnap.ensure: ' + ((e && e.message) || e)); }
 
 // ---------- settings ----------
 // 2026-12-21 (أداء، بند main): الإعدادات كانت تُقرأ من القاعدة وتُحلَّل لكل نداء — ٢٧ ألف نداء في computeAll واحدة (٥.١ ثانية).
@@ -858,6 +861,9 @@ function insert(e, obj, user) {
     vals.push(_tst);
   }
   db.prepare(`INSERT INTO "${e}" (${cols.map(c => `"${c}"`).join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...vals);
+  // عملات متعددة (قرار محمد ٢٩ ديسمبر ٢٠٢٦): سعر الصرف بيتحفظ على المستند وقت العملية، مش وقت العرض.
+  // الفشل هنا ما بيمنعش الحفظ — بيتسجل في اللوج، والصف يظهر «غير مغطى» في مركز العملات.
+  try { require('./fxsnap').stamp(e, code); } catch (err) { console.error('fxsnap.stamp(' + e + ' ' + code + '): ' + ((err && err.message) || err)); }
   // موافقة محمد (71568714): كل طلب جديد = مهمة لمسؤول العمليات، مربوطة برقم الطلب (كل مسارات الإنشاء بتعدي من هنا)
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { require('./persons').linkAfterInsert(e, code, obj); } catch (err) { } }
   // TG-05 (2026-12-22): النداء كان تايه — notifyNewOffer كانت مكتوبة ومصدّرة ومحدش بيناديها، فالطلب الجديد مكانش بيوصل غرفة التحكم على تليجرام
@@ -1010,8 +1016,14 @@ function update(e, code, patch, user) {
         if (bad.length) { const q = { e: e, code: code, patch: patch, user: user, st: _st0, fields: bad }; let id = null; if (_txDepth > 0) { _pendingQ.push(q); } else { id = pendingApproval(e, code, patch, user, _st0, bad); } const er = new Error('هذا التعديل يحتاج موافقة مستخدم آخر قبل التطبيق (فرق أكبر من ' + pctThr + '% أو ' + amtThr + '). الطلب رقم ' + id + ' مستني موافقة.'); er.status = 409; er.extra = { need_four_eyes: true, approval_id: id, fields: bad }; throw er; }
       }
     } }
+  // عملات متعددة (قرار محمد ٢٩ ديسمبر ٢٠٢٦): لو العملة اتغيّرت على المستند، السعر المحفوظ بيتعمل من أول وجديد؛
+  // ولو السعر محفوظ لعملة المستند نفسها ما بيتلمسش. أعمدة السعر بس — مفيش أي مبلغ بيتغيّر.
+  if (patch && (('currency' in patch) || ('s_currency' in patch) || ('c_cur' in patch) || ('s_cur' in patch))) {
+    try { const _spec = require('./fxsnap').SPEC[e]; if (_spec) { for (const [curCol, pfx] of _spec.pairs) { if (!(curCol in patch)) continue; try { db.prepare(`UPDATE "${e}" SET "${pfx}_rate"=NULL, "${pfx}_rate_date"=NULL WHERE code=?`).run(code); } catch (err) { } } } } catch (err) { console.error('fxsnap.reset: ' + ((err && err.message) || err)); }
+  }
   const sets = keys.map(k => `"${k}"=?`).join(',') + ',updated_at=?,updated_by=?';
   db.prepare(`UPDATE "${e}" SET ${sets} WHERE code=?`).run(...keys.map(k => patch[k] ?? null), now(), user, code);
+  try { require('./fxsnap').stamp(e, code); } catch (err) { console.error('fxsnap.stamp(' + e + ' ' + code + '): ' + ((err && err.message) || err)); }
   // قرار محمد 2026-12-13: «بندور على شاحنة» — إشعار العميل لحظة تحوّل الطلب لاتفاق
   if (e === 'offers' && patch && patch.status === 'تم الاتفاق' && _prevStatus !== 'تم الاتفاق') { try { const NT = require('./notify'); const r = db.prepare('SELECT client, from_place, to_place FROM offers WHERE code=?').get(code); if (r && r.client) NT.safe(() => { const ids = NT.party(r.client); if (ids.length) NT.notify(ids, { title: 'بندور على شاحنة', title_en: 'Looking for a truck', body: `طلبك ${code}${r.from_place ? ' من ' + r.from_place : ''}${r.to_place ? ' إلى ' + r.to_place : ''} اتوافق عليه، وبنشوف الشاحنة المناسبة.`, body_en: `Your request ${code} was approved and we are matching a suitable truck.`, url: '/client/#/requests/' + code, tag: 'req-truck-' + code , type: 'offers'}); }); } catch (err) { console.error('offerTruck:', err && err.message); } }
   // قرار محمد 2026-12-13: «اتوافق» — إشعار العميل لحظة اعتماد الطلب
