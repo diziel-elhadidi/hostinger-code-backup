@@ -1191,7 +1191,8 @@ function home(u, q) {
   if (kind === 'supplier' && perms.quote) { out.quotes = require('./quotes').forSupplier(c, p.code, true); out.summary.quotes_open = out.quotes.filter(q => q.status === require('./terms').T.PENDING_REPLY && q.open).length; }
   // CLIENT-TRUCK-TYPES-SERVER-GUARD (أمر main 2026-12-22): التنقية في المصدر — الويب والتطبيق بياخدو القايمة من هنا
   const _CTT = require('./clienttrucktypes');
-  const _clientTT = _CTT.clientTruckTypes((S.lists && S.lists.truck_types) || []);
+  // CLIENT-TT-FALLBACK (٢٩ ديسمبر ٢٠٢٦): مفيش lists ⇒ القايمة الافتراضية زي فرع المالك/المورد، مش [].
+  const _clientTT = _CTT.clientTruckTypes((S.lists && S.lists.truck_types && S.lists.truck_types.length ? S.lists.truck_types : (M.DEFAULT_LISTS.truck_types || [])));
   if ((kind === 'supplier' || kind === 'owner') && !perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n((S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.tru), truck_types: (S.lists && S.lists.truck_types) || M.DEFAULT_LISTS.truck_types };   // 2026-12-09: الأنواع تصل حتى بدون صلاحية أسطول، لكي توضح الشاشة السبب بدل قائمة فارغة
   if ((kind === 'supplier' || kind === 'owner') && perms.fleet) out.lists = { truck_types_i18n: truckTypesI18n(S.lists.truck_types), truck_types: S.lists.truck_types, brands: S.lists.brands, license_classes: S.lists.license_classes, std_body: S.lists.std_body || M.DEFAULT_LISTS.std_body, trailer_types: S.lists.trailer_types || M.DEFAULT_LISTS.trailer_types };
   if (kind === 'client') out.lists = { truck_types_i18n: truckTypesI18n(_clientTT), truck_types: _clientTT, truck_type_specs: _CTT.clientTruckSpecs(M.truckSpecs(S.lists)), transport_types: (S.lists && S.lists.transport_types) || M.DEFAULT_LISTS.transport_types || [], payment_methods: payMethodsFor(u), calc_units: M.CALCS, dropdowns: uiLists(), project_roles: (S.lists && S.lists.project_roles) || M.FIXED.project_roles, project_member_perms: (S.lists && S.lists.project_member_perms) || M.FIXED.project_member_perms, cargo_types: /* بند 194 (FM-30): قواعد السلامة بتوصل للعميل مع نوع البضاعة نفسه */ cargoListRows(), cargo_types_i18n: cargoListI18n(), cargo_safety: (() => { try { return D.db.prepare('SELECT code,name_ar AS name FROM cargo_safety WHERE active=1 ORDER BY sort, code').all(); } catch (e) { return []; } })() };   // 2026-12-06: أنواع النقل وطرق الدفع — والدفع حسب صلاحية الحساب (قرار محمد)
@@ -3831,7 +3832,7 @@ async function route(ctx) {
           return { at: r.at, by: r.user || '', field: dd.field || '', to: dd.to, label: nm + ' ← ' + to + ' — اعتمده ' + (r.user || '-') + ' في ' + String(r.at || '').slice(0, 10) };
         });
       } catch (e) { decisions = []; }
-      return send(res, 200, { limit: Number(pc2.credit_limit || 0), days: Number(pc2.credit_days || 0), balance: Number(pc2.balance || 0), open_wo_value: Number(pc2.open_wo_value || 0), status: pc2.credit_status || '', decisions }), true;
+      return send(res, 200, { limit: Number(pc2.credit_limit || 0), days: Number(pc2.credit_days || 0), balance: Number(pc2.balance || 0), open_wo_value: Number(pc2.open_wo_value || 0), credit_status: pc2.credit_status || '', status: pc2.credit_status || '', decisions })   // CREDIT-STATUS-KEY: الشاشة بتقرا credit_status), true;
     }
     // CLIENT-CHEQUE-PAYMENTS (بند فلوس ٤ — «سداد بالشيكات للشركات والأفراد»):
     // العميل بيسجل شيك برقمه وبنكه وتاريخ استحقاقه. الإيصال بيتعمل pending ومفيش أي أثر مالي

@@ -11504,7 +11504,9 @@ async function portalRoute() {
     if (k === 'me') return portalMe();
     if (k === 'requests' && hm.requests) return portalRequests();
     if (k === 'credit-ack' && hm.kind === 'client') return await portalCreditAckPage();   // docs-1219
-    if (k === 'account') { if (hm.perms.accounts) return await portalAccount(); return portalShell('account', h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('div', { class: 'panel muted' }, 'كشف الحساب غير مفعّل على حسابك. تواصل مع الشخص المفوَّض في مؤسستك.')); }
+    // ACCOUNT-NO-BLANK (٢٩ ديسمبر ٢٠٢٦): الشاشة كانت بتطلع بيضا لما perms.accounts=false أو لو النداء رمى.
+    //   بقى: بنحاول نعرض الكشف (الصلاحية تتحكم من السيرفر)، والرفض ٤٠٣ بيشرح، وأي خطأ تاني بيتعرض — مفيش صفحة فاضية.
+    if (k === 'account') { try { return await portalAccount(); } catch (e) { if (e && (e.status === 403 || e.status === 401)) return portalShell('account', h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('div', { class: 'panel muted' }, 'كشف الحساب غير مفعّل على حسابك. تواصل مع الشخص المفوَّض في مؤسستك.')); return portalShell('account', h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('div', { class: 'panel' }, h('div', { class: 'err' }, tr((e && e.message) || 'تعذّر تحميل كشف الحساب')), h('button', { class: 'btn ghost sm', onclick: () => portalRoute() }, 'إعادة المحاولة'))); } }
     if (k === 'contracts' && hm.kind === 'client') return portalContracts();
     if (k === 'contract-plans' && hm.kind === 'client') return await window.pageContractPlans(parts[1] || '', parts[2] || '');   // ٢٦٥٧–٢٦٦٤: خطط النقل المتعاقد عليها (public/contractplans.js)
     if (k === 'plans' && hm.kind === 'client') { for (let w = 0; w < 60 && typeof window.pageTransportPlans !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageTransportPlans === 'function') return window.pageTransportPlans(); }   // UJ-PLAN: شاشة خطط النقل (public/plan.js)
@@ -12701,7 +12703,7 @@ async function portalAccount(cur) {
   portalShell('account', latinizeDigits(h('div', { class: 'printonly' }, h('h3', {}, S.meta.settings.company_name), h('div', {}, `كشف حساب ${PORTAL.home.party.name} بتاريخ ${fmtDate(todayISO())}`)),
     quick,
     curTabs(st, (c) => portalAccount(c)),
-    h('div', { class: 'cards' }, card('المطلوب سداده', pM(t.invoiced)), card('إجمالي الدفعات', pM(t.paid)), card(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), card('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? card('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
+    h('div', { class: 'cards' }, card('المطلوب سداده', pM(t.invoiced)), card('إجمالي الدفعات', pM(t.paid)), card('حالة الائتمان', tr(st.credit_status || (st.account && st.account.credit_status) || 'لا يوجد حد ائتماني')), card(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), card('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? card('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
     stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c)));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
 }
