@@ -16258,7 +16258,9 @@ function brandLogo(href, onclick) { const dz = brand() === 'ديزل'; const kid
 // hideSplash() هنا بتتنادى بعد ما التطبيق يخلص تحميله ويشيل الشاشة بانتقال. public/boot-fail.js:2 بيغطي
 // حالة فشل التحميل (سكريبت/ستايل ما اتحملش): بيوقف الأنيميشن ويورّي رسالة خطأ + زرار "إعادة المحاولة"
 // (ومنيو أوفلاين بسيط) بدل ما الشاشة تفضل عالقة لحد الأبد.
-function hideSplash() { const s = document.getElementById('splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 320); }
+let SHELL_DRAWN = false;   // ٢٩ ديسمبر ٢٠٢٦: علامة «شاشة اترسمت فعلًا». الحراسات تحت كانت بتقيس «#app فاضي» —
+// وصفحة البيت في برود بتتحقن فيها محتويات SSR جوه #app، فالحراستين ماكانوش بيشتغلوا خالص والزائر يفضل على السبلاش.
+function hideSplash() { SHELL_DRAWN = true; const s = document.getElementById('splash'); if (!s) return; s.classList.add('out'); setTimeout(() => s.remove(), 320); }
 // 2026-12-09: لو تحميل البيانات الأساسية فشل (سيرفر وقع أو النت قطع) بنعرض رسالة واضحة وزرار إعادة محاولة بدل سبلاش واقف للأبد
 function bootFail(e) {
   try { console.error('[boot]', (e && (e.stack || e.message)) || e); } catch (_) { }
@@ -17774,9 +17776,8 @@ function openAccount() { if (!/^#\//.test(location.hash)) history.replaceState(n
 // شبكة أمان (2026-12-07): لو الشاشة فضلت فاضية بعد التحميل، بنفتح الدخول بدل ما المستخدم يقعد على السبلاش.
 setTimeout(function () {
   try {
-    var a = document.getElementById('app');
-    if (a && !a.childElementCount) {
-      try { console.error('[boot] empty shell after load - fallback to boot()'); } catch (_) { }
+    if (!SHELL_DRAWN) {
+      try { console.error('[boot] shell not drawn after load - fallback to boot()'); } catch (_) { }
       boot().catch(function (e) { try { bootFail(e); } catch (_) { try { showLogin(); } catch (_) { } } });
     }
   } catch (_) { }
@@ -17784,8 +17785,7 @@ setTimeout(function () {
 // 2026-12-09: حراسة أخيرة — لو الشاشة فضلت فاضية 20 ثانية (ملف اتعلّق أو طلب مش راجع) بنعرض رسالة وزرار إعادة محاولة بدل سبلاش صامت
 setTimeout(function () {
   try {
-    var a = document.getElementById('app');
-    if (a && !a.childElementCount) { try { console.error('[boot] still empty after 20s'); } catch (_) { } try { bootFail(new Error('تعذر تحميل بيانات الصفحة')); } catch (_) { } }
+    if (!SHELL_DRAWN) { try { console.error('[boot] still not drawn after 20s'); } catch (_) { } try { bootFail(new Error('تعذر تحميل بيانات الصفحة')); } catch (_) { } }
   } catch (_) { }
 }, 20000);
 
