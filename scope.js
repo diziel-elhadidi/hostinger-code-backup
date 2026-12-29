@@ -80,7 +80,7 @@ const RULES = {
     if (!inProject(u, c, f.project)) return false;   // WP-06: أوامر شغل مشاريعه بس
     if (u.role === 'fin_mgr') return true;   // 2026-12-07: المدير المالي بيشوف الطلبات بأسعارها
     if (u.role === 'operations') return true;                                             // أوامر الشغل وطلبات عروض الموردين (من غير أسعار العميل)
-    if (u.role === 'sales') return mine(f, u) || (f.client ? see('parties', c.maps.par.get(f.client), u, c) : !!f.lead && see('leads', c.maps.lead.get(f.lead), u, c));
+    if (u.role === 'sales') return mine(f, u) || (!!emp(u) && String(f.sales_emp || '') === emp(u)) || (f.client ? see('parties', c.maps.par.get(f.client), u, c) : !!f.lead && see('leads', c.maps.lead.get(f.lead), u, c));   // ORDER-FLOW-2026-12-29: الطلب المسند لموظف السيلز يظهر له حتى لو موظف العميل حد تاني
     return false;
   },
   operations(o, u, c) {

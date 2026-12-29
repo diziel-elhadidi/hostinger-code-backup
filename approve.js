@@ -192,6 +192,9 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     }
     if (e === 'offers' && p[3] === 'approve' && !partial && r.status === 'تم الاتفاق' && !r.exec_code && r.client) patch.exec_code = D.reserveExecCode(String(r.date || '').slice(0, 4) || undefined);
     D.tx(() => { D.update(e, r.code, patch, u.username); D.audit(u.username, partial ? 'approval_partial' : 'approval_' + p[3], e, r.code, p[3] === 'reject' ? { note: patch.approval_note } : null); });
+    // ORDER-FLOW-2026-12-29 (قرار محمد ٢٩ ديسمبر): الطلب المعتمد بيتوزّع على المبيعات فورًا —
+    // موظف السيلز المسجل على العميل لو موجود، وإلا الطلب بيفضل في طابور توزيع المبيعات.
+    if (e === 'offers' && p[3] === 'approve' && !partial) { try { require('./orderflow').autoAssign(r.code, u); } catch (e2) { require('./procsafe').note('swallowed_write', e2, { where: 'approve.js:autoAssign' }); } }
     if (e === 'operations' && String(r.approval_note || '').startsWith('DUAL|')) { try { require('./notify').opDual(r, partial ? 'partial' : p[3] === 'approve' ? 'done' : 'rejected', u, patch.approval_note); } catch (e2) { require('./notifyfail').record({ module: 'approve.opDual', ref: String(r.code || '') }, e2); } }
     if (e === 'operations' && p[3] === 'approve') { try { require('./track').ensureLink(r.code, u.username); } catch {} }
     // من أرسل الطلب من تطبيقه (عميل أو مورد) يصله قرار الشركة
