@@ -825,7 +825,8 @@ const PARTY_VIEWS = { clients: { title: 'العملاء', is: (t) => String(t ||
 const canApproveUI = (key, row) => { const ap = S.meta.user.approves; if (!ap) return false; if (ap.all) return true; const v = ap[key]; if (!v) return false; if (key !== 'parties') return true; const cl = String((row && row.type) || '').startsWith('عميل'); return v === 'clients' ? cl : !cl; };
 const partyNav = (type) => PARTY_VIEWS.clients.is(type) ? 'clients' : 'suppliers';
 // شؤون الموظفين: قسم لوحده في القائمة، منفصل عن المستخدمين (حسابات الدخول والصلاحيات تحت الإدارة)
-NAV.push(['orderflow', 'مسار الطلبات']);
+// ORDER-FLOW: بند «مسار الطلبات» بيتضاف من public/orderflow.js نفسه — مايظهرش على برود
+// غير لما الشاشة تكون محمّلة فعلًا (كان بيظهر وبيدي شاشة ميتة لما الفلاج مقفول).
 NAV.push(['my2fa', 'التحقق بخطوتين'], ['mapplan', 'خطة المشروع'], ['aging', 'أعمار المديونيات'], ['myhr', 'حضوري وإجازاتي'], ['attendance', 'الحضور والانصراف'], ['leaves', 'الإجازات'], ['payroll', 'المرتبات']);
 NAV.push(['devicesmap', 'خريطة الأجهزة'], ['opslog', 'سجل التغييرات']);
 NAV.push(['docs', 'التوثيق']);

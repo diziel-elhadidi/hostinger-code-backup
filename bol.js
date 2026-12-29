@@ -381,10 +381,24 @@ function buildSnapshot(trip, extra) {
   const expC = r2m(expRows.filter((x) => (x.bearer || 'customer') !== 'company').reduce((s, x) => s + (+x.amount || 0), 0));
   const expCo = r2m(expRows.filter((x) => x.bearer === 'company').reduce((s, x) => s + (+x.amount || 0), 0));
   const base = C == null ? null : C + det + ovn;
-  const nawlon = base == null ? null : r2m(base / 0.93);   // داخلي فقط
-  const admin3 = nawlon == null ? null : r2m(nawlon * 0.03); // داخلي فقط
+  // ٢٩ ديسمبر ٢٠٢٦ (قاعدة محمد — moneyrule.js، تلجرام 302502545 · 302517259 · 302537896 · 302538934):
+  //   كل أرقام التقسيم من سعر العربية المتفق عليه C: سعر العميل = C × ١٫٢٠ · من الفرق تأمينات محجوزة
+  //   ١٠٪ ووكيل ٢٪ من سعر العربية والباقي عمولة ديزل · الإداري ٣٪ فوق سعر العميل · الضريبة على الإجمالي اللي فيه الإداري.
+  //   داخلي فقط — ولا رقم من دول بيتطبع على نسخة العميل ولا الناقل ولا الوكيل.
+  const MR = require('./moneyrule');
+  const _mrHasAgent = !!(truck && truck.agent && String(truck.agent).trim());
+  const _mr = C == null ? { ok: false } : MR.build(C, { hasAgent: _mrHasAgent });
+  const nawlon = _mr.ok ? _mr.client_price : null;   // سعر العميل بالقاعدة (داخلي فقط)
+  const admin3 = _mr.ok ? _mr.admin : null;          // الإداري بالقاعدة (داخلي فقط)
   const _ct = require('./compute').clientTotal(trip);   // EX-000033: إجمالي العميل (لا سعر الوحدة)
-  const clientPreVat = _ct == null ? null : r2m(_ct + expC);   // 2026-12-09 (F2b): الأساس من client_price المحسوب (سعر الطن × الكمية + العطلة + الانتظار + الطريق + العمولة) — c_rate سعر الطن لوحده
+  // ٢٩ ديسمبر ٢٠٢٦: الإداري جزء من اللي العميل بيدفعه (قرار محمد: «٣٪ تُضاف على حساب العميل»)،
+  //   والضريبة بتتحسب على الإجمالي اللي فيه الإداري — نفس قاعدة الفاتورة، عشان البوليصة والفاتورة مايختلفوش.
+  //   الرقم المسجّل على النقلة (cp_admin) هو الأول؛ لو النقلة مسعّرة بالدالة الواحدة ناخده من القاعدة.
+  const _adminAmt = (trip.cp_admin != null && +trip.cp_admin > 0) ? r2m(+trip.cp_admin)
+    : ((_mr.ok && String(trip.client_price_source || '') === 'clientprice') ? admin3 : 0);
+  const clientPreVat = _ct == null ? null : r2m(_ct + expC + _adminAmt);   // 2026-12-09 (F2b): الأساس من client_price المحسوب (سعر الطن × الكمية + العطلة + الانتظار + الطريق + العمولة) — c_rate سعر الطن لوحده
+  // فرق القاعدة عن السعر اللي على النقلة — للعرض الداخلي بس (البوليصة مايغيّرش سعر اتقال لعميل؛ بتنبّه)
+  const ruleMismatch = (_mr.ok && _ct != null) ? r2m(_ct - _mr.client_price) : null;
   const vatRate = trip.c_vat_rate != null ? +trip.c_vat_rate : 0.14;
   // 2026-12-22 (قرار محمد عبر main، 222380752): الضريبة مقفولة لحد التسجيل.
   // قاعدة غير قابلة للتفاوض: يا السطر موجود والمبلغ مضاف، يا الاتنين مش موجودين — ممنوع نخفي السطر ونضيف المبلغ.
@@ -531,6 +545,15 @@ function buildSnapshot(trip, extra) {
       client_prevat: clientPreVat, client_total: clientTotal, supplier_total: suppTotal, expenses_customer: expC, expenses_company: expCo,
       // داخلي فقط — لا يُطبع على أي نسخة
       nawlon: nawlon, admin3: admin3, margin: margin,
+      // ٢٩ ديسمبر ٢٠٢٦: الإداري اللي على العميل — بيتطبع في نسخة العميل عشان مجموع السطور يقفل على الإجمالي
+      admin_client: _adminAmt || null, admin_client_pct: (_adminAmt && _mr.ok) ? _mr.pct.admin : null,
+      // ٢٩ ديسمبر ٢٠٢٦ (moneyrule.js): تفصيل القاعدة — داخلي فقط، portal.js bolPublic بيشيله من أي نسخة برّه
+      rule: _mr.ok ? {
+        truck: _mr.truck, diff: _mr.diff, insurance_reserve: _mr.insurance_reserve, agent: _mr.agent,
+        diesel: _mr.diesel, has_agent: _mr.has_agent,
+        pct: _mr.pct, mismatch: ruleMismatch, warnings: _mr.warnings,
+        insurance_mode: _mr.insurance_mode, insurance_fixed: _mr.insurance_fixed,
+      } : null,
     },
     // 2026-12-18 (بند ١٧٠): سطر الإحالة على البوليصة — وكيل ديزل اللي سجّل العميل
     ref_line: (() => { try { return require('./refline').refLine(client && client.agent, client && client.ref_code); } catch (e) { return ''; } })(),
@@ -1048,13 +1071,23 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${(x.rows || []).length ? `<div class="muted small" style="margin:1mm 0 0">${x.rows.map((r) => `${esc(String(r.date || '').slice(0, 10))} · ${esc(r.method || r.type || '')}${r.ref_no ? ' · ' + esc(r.ref_no) : ''} · ${num(r.net)}`).join('<br>')}</div>` : ''}`;
   };
 
-  // BOL-ADMIN-INTERNAL (٢٩ ديسمبر ٢٠٢٦): الإداري ٣٪ داخلي فقط — بيتطبع على النسخة الداخلية بس،
+  // BOL-ADMIN-INTERNAL (٢٩ ديسمبر ٢٠٢٦): الإداري داخلي على النسخة الداخلية بس — بيتطبع على النسخة الداخلية،
   // ومابيتطبعش على نسخة العميل ولا الناقل ولا الوكيل ولا الستاف.
+  // ٢٩ ديسمبر ٢٠٢٦ (قاعدة الفلوس — moneyrule): القسم بقى تفصيل القاعدة كلها (سعر العربية · الفرق · تأمينات · وكيل · ديزل).
   if (copyKey === 'internal') {
     const _rows = [];
-    if (M.admin3 != null) _rows.push('<tr><th>إداري ٣٪</th><td class="num">' + num(M.admin3) + ' ج.م</td></tr>');
-    if (M.nawlon != null) _rows.push('<tr><th>نولون (داخلي)</th><td class="num">' + num(M.nawlon) + ' ج.م</td></tr>');
+    const _pc = (v) => Math.round((+v || 0) * 1000) / 10 + '%';
+    const R = M.rule || null;
+    if (R) {
+      _rows.push('<tr><th>سعر العربية المتفق عليه</th><td class="num">' + num(R.truck) + ' ج.م</td></tr>');
+      _rows.push('<tr><th>الفرق على العميل <span dir="ltr">' + _pc(R.pct.markup) + '</span></th><td class="num">' + num(R.diff) + ' ج.م</td></tr>');
+      _rows.push('<tr><th>تأمينات محجوزة ' + (R.insurance_mode === 'fixed' ? '<span dir="ltr">(مبلغ ثابت)</span>' : '<span dir="ltr">' + _pc(R.pct.ins_reserve) + '</span> من سعر العربية') + '</th><td class="num">' + num(R.insurance_reserve) + ' ج.م</td></tr>');
+      _rows.push('<tr><th>عمولة الوكيل <span dir="ltr">' + _pc(R.pct.agent) + '</span>' + (R.has_agent ? ' من سعر العربية' : ' — مفيش وكيل: النصيب راح لديزل') + '</th><td class="num">' + num(R.agent) + ' ج.م</td></tr>');
+      _rows.push('<tr><th>عمولة ديزل (الباقي)</th><td class="num"><b>' + num(R.diesel) + ' ج.م</b></td></tr>');
+    }
+    if (M.admin3 != null) _rows.push('<tr><th>إداري <span dir="ltr">' + (R ? _pc(R.pct.admin) : '') + '</span></th><td class="num">' + num(M.admin3) + ' ج.م</td></tr>');
     if (M.margin != null) _rows.push('<tr><th>هامش</th><td class="num">' + num(M.margin) + ' ج.م</td></tr>');
+    if (R && R.mismatch != null && Math.abs(+R.mismatch) > 0.01) _rows.push('<tr><th>فرق سعر النقلة عن القاعدة</th><td class="num">' + num(R.mismatch) + ' ج.م</td></tr>');
     if (_rows.length) secs.push(section(N(), 'داخلي — تكلفة ديزل', '<table class="t money">' + _rows.join('') + '</table>'));
   }
   if (LAY === 'client') {
@@ -1065,6 +1098,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${+M.overnight ? `<tr><th>مبيت</th><td class="num">${num(M.overnight)} ج.م</td></tr>` : ''}
       ${+M.permits ? `<tr><th>تصاريح</th><td class="num">${num(M.permits)} ج.م</td></tr>` : ''}
       ${+M.expenses_customer ? `<tr><th>مصروفات على العميل</th><td class="num">${num(M.expenses_customer)} ج.م</td></tr>` : ''}
+      ${+M.admin_client ? `<tr><th>مصاريف إدارية${M.admin_client_pct != null ? ` <span dir="ltr">${Math.round(+M.admin_client_pct * 100)}%</span>` : ''}</th><td class="num">${num(M.admin_client)} ج.م</td></tr>` : ''}
       ${(M.vat_registered && M.vat_recorded != null) ? `<tr><th>ضريبة القيمة المضافة <span dir="ltr">${Math.round((M.vat_rate || 0) * 100)}%</span></th><td class="num">${num(M.vat_recorded)} ج.م</td></tr>` : ''}
       <tr class="total"><th>المطلوب من العميل</th><td class="num"><b>${num(M.client_total)} ج.م</b></td></tr>
     </table>${(M.vat_registered && M.vat_recorded == null) ? '<div class="muted small" style="margin:1mm 0 0">السعر المتفق عليه في العرض — ضريبة القيمة المضافة تُحتسب على الفاتورة الرسمية حسب الاتفاق الضريبي.</div>' : ''}${payBlock('client')}`));
