@@ -10,17 +10,16 @@ try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp]
 const D = require(path.join(ROOT, 'db.js'));
 const L = require(path.join(ROOT, 'legal.js'));
 const { server } = require(path.join(ROOT, 'server.js'));
+server.listen = (p, h, cb) => { setImmediate(cb); return server; };   // IN-PROCESS-CALL: no port
+const _inproc = require('./_inproc')(server);
 let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) { pass++; console.log('✓ ' + n); } else { fail++; console.log('✗ ' + n + (x !== undefined ? ' — ' + x : '')); } };
-const get = (port, p) => new Promise((resolve, reject) => {
-  const req = http.request({ host: '127.0.0.1', port, path: p, method: 'GET', headers: { 'x-requested-with': 'app' } }, (res) => {
-    let b = ''; res.setEncoding('utf8'); res.on('data', (c) => { b += c; }); res.on('end', () => resolve({ status: res.statusCode, body: b }));
-  }); req.on('error', reject); req.end();
-});
+// IN-PROCESS-CALL: request inside the same process, no port, no connect.
+const get = (port, p) => _inproc('GET', p, {});
 const pub = (kind, audience, required = 1) => D.db.prepare("INSERT INTO legal_docs(kind,audience,version,title,title_ar,body,body_ar,status,required,created_by,created_at) VALUES(?,?,?,?,?,?,?,'published',?,?,?)")
   .run(kind, audience, 1, kind + '-' + audience, kind + '-' + audience, 'نص تجريبي طويل بما يكفي للاختبار ده (' + kind + '/' + audience + ')', 'نص تجريبي طويل بما يكفي للاختبار ده (' + kind + '/' + audience + ')', required, 'test', D.now());
 server.listen(0, '127.0.0.1', async () => {
-  const port = server.address().port;
+  const port = 0;   // IN-PROCESS-CALL
   try {
     // بيانات «زي اللي على برود»: إقرار السواق منشور للجمهور client (الغلط اللي العميل شافه)
     pub('external_ack', 'client'); pub('driver_consent', 'client'); pub('driver_consent', 'driver');
