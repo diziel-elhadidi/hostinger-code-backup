@@ -325,6 +325,26 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
   return false;
 }
 // رسالة أوضح عند محاولة دخول حساب مرفوض (بعد التأكد من كلمة المرور)
+// SIGNUP-EMAIL-RULES (٢٩ ديسمبر ٢٠٢٦): الإيميل اختياري للعميل والشريك في التسجيل (تحقق صيغة + مش مكرر)،
+// واللي بيسجل بإيميل بيدخل بكود على الإيميل، واللي من غير إيميل حسابه **يستنى اعتماد الشركة قبل أول طلب**.
+// القاعدة هنا هي المرجع الوحيد للحارس ده (مش مكتوبة في مكان تاني):
+//   عنده إيميل ⇒ مسار الكود بالبريد، مفيش انتظار اعتماد.
+//   من غير إيميل + صف تسجيل لسه «بانتظار المراجعة» ⇒ مفيش أول طلب قبل الاعتماد.
+//   من غير إيميل ومفيش صف تسجيل (حساب عملته الشركة بنفسها) ⇒ مفيش قاعدة (الشركة هي اللي عملته).
+function needsApprovalBeforeOrder(u) {
+  if (!u || !u.id) return false;
+  // القراءة من صف المستخدم في القاعدة مش من الكائن المار: كائن الجلسة ممكن يكون نسخة قديمة
+  // (الكاش) من قبل ما الإيميل يتكتب في التسجيل — والحارس مايغلطش في الاتجاهين.
+  const row = D.db.prepare('SELECT role, email FROM users WHERE id=?').get(u.id) || {};
+  const role = String(row.role || u.role || '');
+  if (role !== ROLE && role !== 'portal') return false;
+  if (String(row.email || '').trim()) return false;
+  let s = null;
+  try { s = signupOf(u.id); } catch (e) { s = null; }
+  if (!s) return false;
+  const st = String(s.status || '');
+  return st === '' || st === ST.pending;
+}
 function loginBlockReason(userRow) {
   const s = signupOf(userRow.id); if (!s) return null;
   if (s.status === ST.no) return `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}. للاستفسار تواصل مع الشركة.`;
@@ -531,4 +551,4 @@ async function route(ctx) {
 function listRow(s) { const docs = docsOf(s.id); return Object.assign(signupView(s), { docs_total: docs.length, docs_uploaded: docs.filter(d => d.stored).length, docs_approved: docs.filter(d => d.status === DOC.ok).length, docs_waiting: docs.filter(d => d.status === DOC.up).length }); }
 const pendingList = () => D.db.prepare('SELECT * FROM signups WHERE status=? ORDER BY id').all(ST.pending).map(listRow);
 
-module.exports = { TERMS_VERSION, TERMS_URL, DEFAULT_DOCS, route, publicRoute, loginBlockReason, phoneNorm, kindOfUser, signupOf, pendingList, convert, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };
+module.exports = { TERMS_VERSION, TERMS_URL, DEFAULT_DOCS, route, publicRoute, loginBlockReason, needsApprovalBeforeOrder, phoneNorm, kindOfUser, signupOf, pendingList, convert, ROLE, KINDS, ST, DOC, _setKeyFetcher: (f) => { fetchKeys = f; jwks = { at: 0, keys: [] }; } };

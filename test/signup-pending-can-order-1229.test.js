@@ -1,10 +1,14 @@
 // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد): الحساب الجديد «بانتظار المراجعة» — بس بيدخل ويطلب أول طلب.
 //   مفيش اعتماد تلقائي، ومفيش «الحساب موقوف».
+// ٢٩ ديسمبر ٢٠٢٦ (٥:٢١م، قرار محمد — SIGNUP-EMAIL-RULES): «اللي من غير إيميل حسابه يستنى اعتماد الأدمن قبل ما يقدر يعمل طلب».
+//   القرار القديم («بانتظار المراجعة يقدر يطلب») فضل شغال لحساب **بإيميل** — فالتسجيل هنا بقى بإيميل،
+//   والحالة «من غير إيميل ⇒ مستني اعتماد» اتغطت في test/signup-email-rules-approval-1229.test.js.
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
 const ROOT = path.join(__dirname, '..');
 const DIR = path.join(os.homedir(), '.dz-test-pending-1229');
 fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
 process.env.DATA_DIR = DIR; process.env.NODE_ENV = 'test'; process.env.BOOTFP_STORE = path.join(DIR, 'bootfp.json');
+process.env.DIZIEL_OTP_ECHO_FILE = path.join(DIR, 'otp.log');
 try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, TEST_ALLOW_ENV: 'DZ_ENVGUARD_TEST_ALLOW', assertBoot: () => { }, assert: () => { } } }; } catch (e) { }
 try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
 const D = require(path.join(ROOT, 'db.js'));
@@ -24,7 +28,7 @@ const PH = '01007775001';
 server.listen(0, '127.0.0.1', async () => {
   const port = server.address().port;
   try {
-    const su = await call(port, 'POST', '/api/signup', { kind: 'client', name: 'عميل مراجعة', phone: PH, password: 'Test1234', client_class: 'شركة', accept_terms: true });
+    const su = await call(port, 'POST', '/api/signup', { kind: 'client', name: 'عميل مراجعة', phone: PH, password: 'Test1234', client_class: 'شركة', accept_terms: true, email: 'pending1229@example.com' });
     ok(su.status === 200, '١) التسجيل ٢٠٠', su.status + ' ' + su.body.slice(0, 120));
     const srow = D.db.prepare('SELECT status FROM signups WHERE phone=?').get(PH);
     ok(!!srow && srow.status === 'بانتظار المراجعة', '٢) حالة التسجيل «بانتظار المراجعة» (مش معتمد)', JSON.stringify(srow));
@@ -41,8 +45,11 @@ server.listen(0, '127.0.0.1', async () => {
     const c = ck(li);
     const home = await call(port, 'GET', '/api/portal/home', null, c);
     ok(home.status === 200, '٨) شاشة العميل بتفتح (٢٠٠)', home.status + ' ' + home.body.slice(0, 100));
+    // بوابة الأوراق حارس مستقل — بنسدّها عشان الفحص يقيس «بانتظار المراجعة بيدخل ويطلب» بس
+    const prow2 = D.db.prepare('SELECT party FROM users WHERE phone=?').get(PH) || {};
+    for (const k of ['السجل التجاري', 'البطاقة الضريبية']) D.db.prepare("INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,created_at,created_by) VALUES('parties',?,?,?,?,?,?,?,?)").run(String(prow2.party || ''), k, k + '.pdf', 'application/pdf', 1024, 'test/x.pdf', String(Date.now()), 'test');
     // أول طلب
-    const rq = await call(port, 'POST', '/api/portal/requests', { from: 'القاهرة', to: 'الإسكندرية', cargo: 'بضاعة عامة', tons: 10, truck_desc: 'تريلا', unit: 'طن', when: 'غدًا' }, c);
+    const rq = await call(port, 'POST', '/api/portal/requests', { from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا', from_lat: 30.04, from_lng: 31.23, to_lat: 31.18, to_lng: 29.92, cargo: 'بضاعة عامة', ins_type: 'uninsured', cargo_value: 400000, deliver_by: '2027-01-10', calc: 'بالوزن (طن)', unit: 'طن', unload_papers: 'توقيع إلكتروني مجاني' }, c);
     ok(rq.status === 200 || rq.status === 201, '٩) إنشاء أول طلب ٢٠٠ (مش محجوز على الموافقة)', rq.status + ' ' + rq.body.slice(0, 140));
     ok(!/موقوف|بانتظار المراجعة.*مش|اعتماد التسجيل/.test(rq.body), '١٠) مفيش رفض بسبب المراجعة في رد الطلب', rq.body.slice(0, 100));
   } catch (e) { fail++; console.log('✗ استثناء: ' + e.message); }

@@ -1081,8 +1081,14 @@ function home(u, q) {
   const _RV = (() => { try { return require('./partyroles').view(u); } catch (e) { return { active_party: p.code, roles: [] }; } })();
   // PENDING-REVIEW-BANNER (٢٩ ديسمبر ٢٠٢٦، قرار محمد): الحساب اللي بانتظار المراجعة يقدر يطلب،
   //   بس لازم يشوف إنه لسه تحت المراجعة. العلم بيتحسب من الطرف نفسه (approval) — مفيش كتابة.
-  const _pendingReview = String(p.approval || '') === 'بانتظار الموافقة';
-  const out = { pending_review: _pendingReview, pending_review_msg: _pendingReview ? 'حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.' : null,
+  // SIGNUP-EMAIL-RULES (٢٩ ديسمبر ٢٠٢٦): «بانتظار المراجعة» مش معناها واحد لكل الحسابات —
+  //   اللي سجّل بإيميل بيكمّل طلبه الأول، واللي من غير إيميل مستني اعتماد الشركة. الشاشة لازم تقول الحقيقة.
+  const _needsApproval = (() => { try { return require('./onboard').needsApprovalBeforeOrder(u); } catch (e) { return false; } })();
+  const _pendingReview = String(p.approval || '') === 'بانتظار الموافقة' || _needsApproval;
+  const _pendingMsg = _needsApproval
+    ? 'حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.'
+    : (_pendingReview ? 'حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.' : null);
+  const out = { pending_review: _pendingReview, pending_review_msg: _pendingMsg, needs_approval: _needsApproval,
     party: { code: p.code, name: p.name, name_en: (p.name_en || p.name || ''), type: p.type }, kind, party_role: x.role, role_label: (() => { try { return require('./partyroles').ROLE_LABELS[x.role] || null; } catch (e) { return null; } })(), active_party: _RV.active_party, roles: _RV.roles, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
     tenders: (kind === 'client' ? (() => { try { return require('./clienttenders').tab(p.code); } catch (e) { return { available: true, open_count: 0, late_count: 0 }; } })() : undefined),
     tracking: (kind === 'client' ? (() => { try { return clientHomeTracking(c, p.code, { scope: q && q.get ? q.get('track_scope') : null, code: q && q.get ? q.get('track_code') : null }); } catch (e) { return null; } })() : undefined),
@@ -1961,6 +1967,9 @@ async function route(ctx) {
       if (method === 'POST' && kind === 'client' && ((p[1] === 'requests' && !p[2] && !p[3]) || (p[1] === 'contracts' && (!p[2] || p[3] === 'order')))) {   // PORTAL-DRAFT-ROUTE-ALWAYS-400 (٢٨ ديسمبر): المسودة (p[2]='draft') مش طلب — البوابة على الإرسال بس
         // 2653: لو الناقص مستندات، العميل بيوصله إشعار في الجرس بنوعه ورابط صفحة المستندات
         { try { const _dq = require('./reqquote').clientDocs(party.code); if (_dq && _dq.ok === false && _dq.missing && _dq.missing.length) require('./notifbell').docMissing(party.code, _dq.missing); } catch (e) {} }
+        // SIGNUP-EMAIL-RULES (٢٩ ديسمبر ٢٠٢٦): اللي سجّل من غير إيميل مايعملش أول طلب قبل ما الشركة تعتمده.
+        // الحارس مركزي في onboard.needsApprovalBeforeOrder (عنده إيميل ⇒ مفيش انتظار · من غير إيميل وصف التسجيل لسه بانتظار ⇒ مفيش طلب).
+        { const _ne = require('./onboard').needsApprovalBeforeOrder(u); if (_ne) throw bad('حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.'); }
         require('./reqquote').assertClientDocs(x, bad);
         // TERMS-ACCEPT-RECORD-V1 / بند فلوس ٥: بوابة شروط الدفع على إرسال الطلب — الوضع من الإعدادات
         // (off · warn · enforce). في enforce مفيش طلب قبل قبول مسجل على الإصدار الحالي.
