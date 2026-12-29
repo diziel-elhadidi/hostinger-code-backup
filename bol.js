@@ -197,6 +197,22 @@ function bumpVersion(id, { snapshot, changeNote }, username) {
   return get(id);
 }
 
+// BOL-163-V2-PROOF (٢٩ ديسمبر ٢٠٢٦): إعادة بناء البوليصة من بيانات النقلة **الحية** وإصدار v2.
+//   الفرق عن bumpVersion: اللي بيمرر اللقطة بنفسه هو اللي بيختار البيانات. هنا اللقطة بتتبني
+//   من النقلة زي ما هي دلوقتي (نفس buildSnapshot اللي بيستخدمه الإصدار الأول) — عشان إصدار v2
+//   يبقى «بيانات حية كاملة قابلة للطباعة» مش لقطة مكتوبة بالإيد.
+function reviseFromLive(bolNo, user, note) {
+  const b = getByNo(bolNo);
+  if (!b) { const e = new Error('BOL_NOT_FOUND'); e.status = 404; throw e; }
+  if (b.status === 'canceled') throw new Error('BOL_CANCELED');
+  const raw = db.prepare('SELECT * FROM operations WHERE code=?').get(String(b.op_code || ''));   // TEST-FILTER: قراءة نقلة واحدة بالكود
+  if (!raw) { const e = new Error('TRIP_NOT_FOUND'); e.status = 404; throw e; }
+  let trip = raw;
+  try { const cr = require('./compute').computeAll().maps.ops.get(String(b.op_code || '')); if (cr) trip = Object.assign({}, raw, cr); } catch (e) {}
+  const snap = buildSnapshot(trip, {});
+  return bumpVersion(b.id, { snapshot: snap, changeNote: note || 'إعادة بناء من بيانات النقلة الحية' }, user);
+}
+
 function sign(id, { role, signerName, method }, username) {
   const b = db.prepare('SELECT * FROM bols WHERE id=?').get(id);   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
   if (!b) return null;
@@ -1595,4 +1611,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
