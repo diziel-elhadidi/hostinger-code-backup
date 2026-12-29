@@ -114,6 +114,10 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
   const _lic = String(_tdv.license_no || '').trim();
   if (!_lic || (/^TEST-/i.test(_lic) && !isTest)) _badRoute.push('licence');
   if (_mn.client_total == null) _badRoute.push('money.client_total');
+  // BOL-RECEIVER-REQ (٢٩ ديسمبر ٢٠٢٦، أمر محمد): المستلم باسمه ورقمه إجباريين قبل إصدار البوليصة
+  { const _rc = (snapshot && snapshot.parties && snapshot.parties.receiver) || {};
+    if (!String(_rc.name || '').trim()) _badRoute.push('parties.receiver.name');
+    if (!String(_rc.phone || '').trim()) _badRoute.push('parties.receiver.phone'); }
   if (_badRoute.length) {
     try {
       db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
@@ -362,6 +366,8 @@ function buildSnapshot(trip, extra) {
         name: trip.receiver_name || null, address: trip.receiver_address || null, contact: trip.receiver_contact || null,
         phone: trip.receiver_phone || null, delivery_date: trip.delivery_date || null,
       },
+      // BOL-AGENT-PARTY (٢٩ ديسمبر ٢٠٢٦، أمر محمد): الوكيل طرف رابع على البوليصة — اسم + مرجع العملية
+      agent: { code: (agent && agent.code) || (truck && truck.agent) || null, name: (agent && (agent.name || agent.name_ar)) || null, ref: trip.offer || null, phone: (agent && agent.phone) || null },
       broker: { name: 'شركة الشبكة العنكبوتية للنقل البري (ديزل)', tax_no: brTax, commercial_reg: brCr, emergency: '', ops_contact: trip.ops_emp_name || null },
       operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name) || (trip.supplier_snap && !supplier ? trip.supplier_snap : null), 'parties.operator.name'), supplier_class: (supplier && supplier.supplier_class) || null, tax_no: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.tax_no) || null), transport_license: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.transport_license) || null) },
     },
@@ -586,13 +592,22 @@ function qrSvg(text, { scale = 4, border = 4 } = {}) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}" viewBox="0 0 ${w} ${w}"><rect width="${w}" height="${w}" fill="#fff"/><g fill="#000">${rects}</g></svg>`;
 }
 
+// BOL-FIVE-COPIES (٢٩ ديسمبر ٢٠٢٦، أمر محمد): ٥ نسخ (عميل · وكيل · مالك · سواق · مستلم) + نسخة ديزل داخلية.
+// التصميم/اللون لكل نسخة، والتخطيط بيتحدد من COPY_LAYOUT (تخطيط العميل أو تخطيط المشغّل أو تخطيط المستلم).
 const COPIES = {
   client:    { n: 1, color: '#1f2a44', onColor: '#ffffff', label: 'الأصل · أبيض · نسخة العميل (الشاحن)', chip: 'نسخة العميل (الشاحن)', note: '', agr: 'AGR-C-v3.1', doc: 'BOL-C-v1' },
+  agent:     { n: 4, color: '#8E44AD', onColor: '#ffffff', label: 'بنفسجي · نسخة الوكيل', chip: 'نسخة الوكيل', note: 'مرجع العملية مطبوع عليها', agr: 'AGR-C-v3.1', doc: 'BOL-A-v1' },
+  owner:     { n: 5, color: '#2E86C1', onColor: '#ffffff', label: 'أزرق · نسخة مالك العربية', chip: 'نسخة مالك العربية', note: 'لمتابعة النقلة على عربيته', agr: 'AGR-S-v2.1', doc: 'BOL-O-v1' },
+  driver:    { n: 6, color: '#E67E22', onColor: '#ffffff', label: 'برتقالي · نسخة السائق', chip: 'نسخة السائق', note: 'تتوقّع من السائق في تطبيقه قبل التحرك', agr: 'AGR-S-v2.1', doc: 'BOL-D-v1' },
+  receiver:  { n: 7, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },
+  internal:  { n: 8, color: '#95A5A6', onColor: '#1f2a44', label: 'رمادي · نسخة ديزل الداخلية', chip: 'نسخة ديزل الداخلية', note: 'للملف الداخلي فقط — لا تُسلَّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-I-v1' },
   carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2.1', doc: 'BOL-S-v1' },
   consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-C-v1' },
 };
 
 // بنود الاتفاق (نص مبدئي مبني على قرارات المالك ٣ ديسمبر — بانتظار مراجعة المحامي)
+// BOL-FIVE-COPIES: كل نسخة بتطبع بتخطيط من التلاتة الموجودة (عميل / مشغّل / مستلم) — مفيش تخطيط جديد.
+const COPY_LAYOUT = { client: 'client', carrier: 'carrier', consignee: 'consignee', agent: 'carrier', owner: 'carrier', driver: 'carrier', receiver: 'consignee', internal: 'carrier' };
 const TERMS = {
   // 2026-12-18 (بند ٥٦٦، قرار محمد): الإصدار المعتمد v3.1 = الكتالوج الحالي + سطر الصفة + صندوق السقف. النص زي ما هو.
   'AGR-C-v3.1': [
@@ -797,6 +812,7 @@ function addDataLabels(html) {
 function printHtmlRaw(bol, copyKey, opts) {
   opts = opts || {};
   const C = COPIES[copyKey]; if (!C) throw new Error('copyKey؟');
+  const LAY = COPY_LAYOUT[copyKey] || copyKey;   // BOL-FIVE-COPIES: التخطيط من النسخة، واللون/الاسم من COPIES
   const s = typeof bol.snapshot === 'string' ? JSON.parse(bol.snapshot) : bol.snapshot;
   const DD = docData(s); const P = DD.P, R = DD.R, CG = DD.CG, T = DD.T, M = DD.M, DL = DD.DL;
   // حالة التسليم: الـsnapshot يأخذ qty_status (مراجعة الكمية) — وإن كان فارغًا نأخذ حالة النقلة نفسها
@@ -844,7 +860,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   // جملة السقف معرّفة مرة واحدة، وبتتطبع في مكانين: صندوق الصفة فوق، وسطر بارز فوق مربعات التوقيع.
   // 2026-12-24 (أمر-٣٠٥): سقف عمولة الوساطة اتشال من البوليصة — نص المسؤولية بقى ٦ نقاط بلا أي سقف بمبلغ أو نسبة (meta.js هو المصدر).
   secs.push(section(N(), 'الأطراف', `<table class="t">
-    ${row2('الشاحن (العميل)', copyKey === 'carrier' ? `<span dir="ltr">${esc((P.shipper && P.shipper.code) || '—')}</span>` : `<b>${esc(P.shipper && P.shipper.name)}</b><br>${P.shipper && P.shipper.address ? 'العنوان: ' + esc(P.shipper.address) + '<br>' : ''}الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
+    ${row2('الشاحن (العميل)', LAY === 'carrier' ? `<span dir="ltr">${esc((P.shipper && P.shipper.code) || '—')}</span>` : `<b>${esc(P.shipper && P.shipper.name)}</b><br>${P.shipper && P.shipper.address ? 'العنوان: ' + esc(P.shipper.address) + '<br>' : ''}الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
     ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b><br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
@@ -873,7 +889,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value', 'safety'],   //     consignee: ['type', 'count', 'weight', 'condition', 'pack', 'declared_value'],   // قرار محمد 2026-12-15: المستلم يمضي على التسليم، فقيمة البضاعة يجب أن تكون على الورقة التي مضى عليها
     carrier: ['type', 'count', 'weight', 'pack', 'declared_value', 'safety'],   // قرار محمد 2026-12-15: قيمة البضاعة تظهر للسواق — المخفي أسرار تجارية بس (هامش/نولون/إدارية)
   };
-  const _cw = CARGO_WHITE[copyKey] || CARGO_WHITE.carrier;
+  const _cw = CARGO_WHITE[copyKey] || CARGO_WHITE[LAY] || CARGO_WHITE.carrier;
   const _cargoPairs = [
     ['type', 'النوع', esc(CG.type || '—')],
     ['count', 'العدد', esc(CG.count || '—')],
@@ -944,7 +960,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${(x.rows || []).length ? `<div class="muted small" style="margin:1mm 0 0">${x.rows.map((r) => `${esc(String(r.date || '').slice(0, 10))} · ${esc(r.method || r.type || '')}${r.ref_no ? ' · ' + esc(r.ref_no) : ''} · ${num(r.net)}`).join('<br>')}</div>` : ''}`;
   };
 
-  if (copyKey === 'client') {
+  if (LAY === 'client') {
     // 2026-12-07: نسخة العميل = السعر المتفق عليه في العرض فقط. لا أي معادلة داخلية (نولون/0.93 أو إدارية 3%) ولا هامش.
     secs.push(section(N(), 'الأجرة', `<table class="t money">
       <tr><th>قيمة النقل${M.offer_code ? ' <span dir="ltr">(' + esc(M.offer_code) + ')</span>' : ''}</th><td class="num"><b>${num(M.transport_value != null ? M.transport_value : M.client_base)} ج.م</b>${(M.transport_rate != null && M.transport_qty != null) ? `<div class="muted small" dir="rtl">(${num(M.transport_rate)} × ${num(M.transport_qty)} طن)</div>` : ''}</td></tr>
@@ -955,7 +971,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${(M.vat_registered && M.vat_recorded != null) ? `<tr><th>ضريبة القيمة المضافة <span dir="ltr">${Math.round((M.vat_rate || 0) * 100)}%</span></th><td class="num">${num(M.vat_recorded)} ج.م</td></tr>` : ''}
       <tr class="total"><th>المطلوب من العميل</th><td class="num"><b>${num(M.client_total)} ج.م</b></td></tr>
     </table>${(M.vat_registered && M.vat_recorded == null) ? '<div class="muted small" style="margin:1mm 0 0">السعر المتفق عليه في العرض — ضريبة القيمة المضافة تُحتسب على الفاتورة الرسمية حسب الاتفاق الضريبي.</div>' : ''}${payBlock('client')}`));
-  } else if (copyKey === 'carrier') {
+  } else if (LAY === 'carrier') {
     secs.push(section(N(), 'الأجرة', `<table class="t money">
       <tr><th>سعر العربية المتفق عليه</th><td class="num">${num(M.C)} ج.م</td></tr>
       ${+M.permits ? `<tr><th>تصاريح</th><td class="num">${num(M.permits)} ج.م</td></tr>` : ''}
@@ -1020,7 +1036,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     <div class="p2head">${esc(bol.bol_no)} · ${esc(C.label)} · تابع لصفحة ١</div>
     ${jointSec}
     <div class="sec sec-flow"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
-      <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${copyKey === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
+      <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${LAY === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
       ${s.terms_version_date ? `<div class="agree">سريان الشروط: <b dir="ltr">${esc(s.terms_version_date)}</b> — بند ١٥ (الشروط والأحكام)</div>` : ''}
       ${s.special_terms ? `<div class="agree">شروط خاصة على هذا الطلب: <b>${esc(s.special_terms)}</b></div>` : ''}
       ${s.det_clause ? `<div class="agree">بند العطلة: أيام سماح ${esc(s.det_clause.free_load != null ? s.det_clause.free_load : '—')} (تحميل) / ${esc(s.det_clause.free_unload != null ? s.det_clause.free_unload : '—')} (تعتيق) — بعدها <b dir="ltr">${esc(s.det_clause.rate)}</b> لكل يوم (كسر اليوم بيُحسب يوم كامل)، يتحملها <b>${esc(s.det_clause.bearer || '—')}</b>${s.det_clause.on ? ' — تُحتسب في: ' + esc(s.det_clause.on) : ''}.</div>` : ''}
