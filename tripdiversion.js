@@ -60,7 +60,9 @@ const list = (code) => D.db.prepare('SELECT * FROM op_diversions WHERE op=? ORDE
 const openOf = (code) => D.db.prepare("SELECT * FROM op_diversions WHERE op=? AND status IN ('" + OPEN.join("','") + "') ORDER BY id DESC LIMIT 1").get(String(code || ''));
 const view = (r) => r ? ({
   id: r.id, op: r.op, old_to: r.old_to || '', new_to: r.new_to || '', km_added: r.km_added == null ? null : +r.km_added,
-  c_amount: r.c_amount == null ? null : +r.c_amount, s_amount: r.s_amount == null ? null : +r.s_amount, c_cur: r.c_cur || M.BASE_CUR, s_cur: r.s_cur || M.BASE_CUR,
+  c_amount: r.c_amount == null ? null : +r.c_amount, s_amount: r.s_amount == null ? null : +r.s_amount, c_cur: r.c_cur || M.BASE_CUR,
+  // DIVERSION-OPEN-PRICE: السعر الجديد للعميل بعد التسعير = نفس c_amount المحسوب على السيرفر (مش حساب جديد)، وnull قبل التسعير
+  price: r.c_amount == null ? null : +r.c_amount, price_cur: r.c_cur || M.BASE_CUR, s_cur: r.s_cur || M.BASE_CUR,
   status: r.status, status_i18n: require('./i18n').statePair(r.status),
   requested_by: r.requested_by || '', requested_role: r.requested_role || '', requested_note: r.requested_note || '', requested_at: r.requested_at,
   priced_by: r.priced_by || '', priced_at: r.priced_at || '', price_note: r.price_note || '',
