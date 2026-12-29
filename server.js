@@ -5163,6 +5163,9 @@ function serveStatic(req, res, url) {
   { const _sp = /^\/(cargo|heavy-transport-egypt|international|trucks|prices|routes|faq)\/$/.exec(pth);   // بند ٥٦٥: صفحات الموقع التعريفية — بالشرطة الأخيرة تتحول لغيرها
     if (_sp) { res.writeHead(301, { Location: '/' + _sp[1] }); return res.end(); } }
   if (/^\/(partner|owner)(\/|$)/.test(pth)) { res.writeHead(301, { Location: '/' }); return res.end(); }   // OWNER-LINK-GOES-TO-DOWNLOAD (٢٥ ديسمبر): /app/partner/ مش موجود في app-private (٤٠٤)، والشاشة الشغالة على /   // 2026-12-09: /partner/ → تطبيق الشريك، /owner/ → بوابة المورد/المالك   // إعادة توجيه: /app/agency/ → /app/partner/
+  // NO-QUOTE-WITHOUT-ACCOUNT (٢٩ ديسمبر ٢٠٢٦، قرار محمد): مفيش طلب رحلة من غير حساب — الصفحة تتحوّل على التسجيل.
+  //   الصفحة نفسها ما اتسمحتش (ممكن حد عنده لينك قديم).
+  if (/^\/quote(\.html)?\/?$/.test(pth)) { res.writeHead(302, { Location: '/index.html#signup' }); return res.end(); }
   const webapp = /^\/app\/(client-web|client|partner|staff|staff-next|driver)(\/|$)/.exec(pth); if (webapp && pth === '/app/' + webapp[1]) { res.writeHead(302, { Location: pth + '/' }); return res.end(); }
   const appVFile = /^\/app\.[a-f0-9]{6,40}\.js$/.test(pth);   // 2026-12-07: اسم ملف فيه رقم النسخة -> كاش طويل على الـCDN
   // 2026-12-17 (بند 496 — الموانع): /privacy و/en/privacy بيوصلوا فعليًا لـpublic/privacy.html وpublic/en/privacy.html
