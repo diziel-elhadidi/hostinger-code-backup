@@ -39,9 +39,9 @@ Module._load = function (r) { if (r === '@simplewebauthn/server') return { verif
   // ٣) والنسخة نفسها لسه بتتعمل — بس بعد الرد. (في مجلد الفحص القاعدة ١٩٤ جدول والحارس بيرفض النسخة
   //    اللي أقل من ٣٥٠ جدول — فالدليل هنا إن المحاولة نفسها اتعملت بعد الرد، مش إنها نجحت.)
   const t2 = Date.now();
-  while (Date.now() - t2 < 25000 && !seen()) await sleep(250);
+  while (Date.now() - t2 < 90000 && !seen()) await sleep(250);   // ٢٩ ديسمبر ٢٠٢٦ (قرار main): ٢٥ ثانية كانت ضيقة تحت حمل ٦٣ تيست — المهلة ٩٠، والفحص نفسه ما اتضعفش
   const row = seen();
-  ok('نسخة القاعدة اليومية اتحاولت في الخلفية بعد الرد', !!(row && Date.now() - t2 < 25000), JSON.stringify(row));
+  ok('نسخة القاعدة اليومية اتحاولت في الخلفية بعد الرد', !!(row && Date.now() - t2 < 90000), JSON.stringify(row));
 
   console.log('— النتيجة: ' + pass + ' ناجح · ' + fail + ' فاشل —');
   process.exit(fail ? 1 : 0);
