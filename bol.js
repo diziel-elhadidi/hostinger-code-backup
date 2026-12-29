@@ -1228,6 +1228,13 @@ function liveExtras(opCode, snapRaw, bolId, sigs) {
 }
 
 // صفحة تتبع الشحنة العامة (التي يفتحها الـQR): مسار + مراحل + صلاحية النسخة. من غير أي بيانات مالية أو بيانات تواصل.
+// BOL-VERSION-UNDEFINED (٢٩ ديسمبر ٢٠٢٦): صفحة التتبع كانت بتطبع «إصدار vundefined» لو الصف
+// وصل من غير version (قراءة جزئية/كاش قديم). الإصدار بيبدأ من ١، والفاضي أو غير الرقمي = ١.
+function bolVer(row) {
+  const v = row && row.version;
+  const n = (v == null || v === '') ? NaN : Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.trunc(n) : 1;
+}
 function trackPage(code) {
   const c = String(code || '').trim().toUpperCase();
   let row = null; try { row = c ? db.prepare('SELECT * FROM bols WHERE verify_code=?').get(c) : null; } catch (e) { row = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
@@ -1266,7 +1273,7 @@ function trackPage(code) {
       <div><div class="k">رقم البوليصة</div><div class="v" dir="ltr">${esc(row.bol_no)}</div></div>
       <span class="badge ${valid ? 'ok' : 'bad'}">${valid ? 'صالحة · آخر إصدار' : 'ملغاة / قديمة'}</span>
     </div>
-    <div class="k" style="margin-top:8px">كود التحقق <b dir="ltr">${esc(row.verify_code)}</b> · إصدار v${esc(row.version)} · ${esc(fmtDt(row.issued_at))}</div>
+    <div class="k" style="margin-top:8px">كود التحقق <b dir="ltr">${esc(row.verify_code)}</b> · إصدار v${esc(bolVer(row))} · ${esc(fmtDt(row.issued_at))}</div>
   </div>
   <div class="card">
     <div class="k">المسار</div>
