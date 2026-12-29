@@ -926,6 +926,44 @@ function cancelRule(o) {
 }
 const REQ_STATE = { 'ناقص بيانات': 'ناقص بيانات', 'جديد': 'جاري التسعير', 'قيد التسعير': 'جاري التسعير', 'مرسل للعميل': 'تم إرسال عرض السعر', 'تفاوض': 'تم إرسال عرض السعر', 'تم الاتفاق': 'تم الاتفاق', 'مرفوض': 'مرفوض', 'ملغي': 'ملغي' };
 // أبناء الطلب (2026-12-14 — أمر المالك): كل نقلة بسطورها — كود، حالة، مرحلة، كمية، سعر، فاتورة
+// ORDER-BOLS-SCREEN (٢٩ ديسمبر ٢٠٢٦): شاشة الطلب بكل بوالصه.
+//   الطلب رقم واحد جوّاه نقلة أو أكتر، وكل نقلة ليها بوليصة واحدة.
+//   الشاشة بتعرض أرقام البوالص وحالة كل واحدة، وحالة الطلب بتتجمّع منهم.
+//   المصدر واحد: bols على كود كل نقلة (مفيش إدخال مكرر ومفيش جدول وسيط).
+const BOL_AGG = { none: 'مفيش بوالص', all_valid: 'كل النقلات ليها بوليصة سارية', partial: 'بعض النقلات ليها بوليصة', canceled: 'كل البوالص ملغية' };
+function orderBols(f, c) {
+  const code = String((f && f.code) || '').toUpperCase();
+  const ops = ((c && c.R && c.R.operations) || []).filter((o) => String(o.offer || '').toUpperCase() === code);
+  const B = require('./bol');
+  const items = [];
+  for (const o of ops) {
+    let rows = [];
+    try { rows = B.listByOp(o.code) || []; } catch (e) { rows = []; }
+    const b = rows[0] || null;
+    items.push({
+      op_code: o.code,
+      trip_status: o.status || null,
+      bol_no: b ? b.bol_no : null,
+      bol_version: b ? (b.version == null ? 1 : b.version) : null,
+      bol_status: b ? (b.status || null) : null,
+      issued_at: b ? (b.issued_at || null) : null,
+      link: b ? '/portal/bols/' + b.bol_no : null,
+    });
+  }
+  const live = items.filter((x) => x.trip_status !== 'ملغاة');
+  const withBol = live.filter((x) => x.bol_no && x.bol_status !== 'canceled');
+  const onlyCanceled = items.length > 0 && items.every((x) => x.bol_status === 'canceled');
+  const state = !items.length ? 'none' : onlyCanceled ? 'canceled' : withBol.length === 0 ? 'none' : withBol.length === live.length ? 'all_valid' : 'partial';
+  return {
+    count: items.length,
+    issued: withBol.length,
+    missing: live.length - withBol.length,
+    state: state,
+    state_ar: BOL_AGG[state] || BOL_AGG.none,
+    items: items,
+  };
+}
+
 function reqChildren(f, perms, c) {
   const code = String((f && f.code) || '').toUpperCase();
   const list = (c.R.operations || []).filter((o) => String(o.offer || '').toUpperCase() === code);
@@ -1037,6 +1075,7 @@ function requestView(f, perms, c, owner) {
   if (c && perms.offers && ![STG.OFFER_REJECTED, STG.OFFER_CANCELED].includes(f.status)) { const m = require('./quotes').forClient(c, f, D.now()); if (m) { r.market = m; if (m.chosen > 0 && require('./statuskeys').isApproved(f.status)) r.state = m.left > 0 ? 'اتفق جزئيًا — ناقص ' + m.left + ' شاحنة' : 'محجوز'; else if (m.left > 0 && require('./statuskeys').isApproved(f.status) && f.approval !== AP.PENDING && f.approval !== AP.NO) r.state = m.offers.some(o => o.can_choose) ? 'اختار من العروض' : 'بنجمع لك عروض'; } }   // عرض حُجز = الحالة «محجوز» وليس «مستني عروض»
   { const _ops = (c.R.operations || []).filter((o) => String(o.offer || '').toUpperCase() === String(f.code || '').toUpperCase()); r.trips = _ops.filter((o) => o.status !== STG.OP_CANCELED).length; r.trips_total = _ops.length; }   // 2026-12-14 (أمر المالك): trips = النقلات الحية بس، والملغاة بتظهر في children بحالة «ملغاة»
   r.children = reqChildren(f, perms, c);   // أبناء الطلب: كل نقلة بسطورها (كود/حالة/مرحلة/كمية/سعر/فاتورة)
+  try { r.bols = orderBols(f, c); } catch (e) { r.bols = null; }   // ORDER-BOLS-SCREEN: كل بوالص الطلب وحالتها المجمّعة
   Object.assign(r, cancelInfo(f, c));   // بند ٥: هل الطلب ما زال في فترة السماح؟
   return r;
 }
@@ -4011,7 +4050,7 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { bolLinkOf, custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
+module.exports = { bolLinkOf, orderBols, custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {
