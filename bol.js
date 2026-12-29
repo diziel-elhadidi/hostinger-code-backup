@@ -1088,6 +1088,13 @@ function printHtmlRaw(bol, copyKey, opts) {
   }
   if (LAY === 'client') {
     // 2026-12-07: نسخة العميل = السعر المتفق عليه في العرض فقط. لا أي معادلة داخلية (نولون/0.93 أو إدارية 3%) ولا هامش.
+    // MONEY-BOL-SUM-GAP (قرار محمد ٢٩ ديسمبر ٢٠٢٦): العميل بيدفع رسوم الإدارة، وسطر «رسوم إدارة» بيظهر على نسخته
+    // بالمبلغ بس — من غير «٣٪» ومن غير أي رقم داخلي تاني. والسطر بيتحسب كفرق بين «المطلوب من العميل»
+    // ومجموع السطور المطبوعة، عشان مجموع الورقة يساوي المطلوب بالظبط مهما كانت تركيبة الإجمالي.
+    const _cNums = (v) => (v == null || v === '' ? 0 : +v);
+    const _cShown = _cNums(M.transport_value != null ? M.transport_value : M.client_base) + _cNums(M.detention) + _cNums(M.overnight) + _cNums(M.permits) + _cNums(M.expenses_customer) + ((M.vat_registered && M.vat_recorded != null) ? _cNums(M.vat_recorded) : 0);
+    const _cResidual = (M.client_total == null) ? 0 : Math.round((_cNums(M.client_total) - _cShown) * 100) / 100;
+    const _adminLine = _cResidual > 0.005 ? `<tr><th>رسوم إدارة</th><td class="num">${num(_cResidual)} ج.م</td></tr>` : '';
     secs.push(section(N(), 'الأجرة', `<table class="t money">
       <tr><th>قيمة النقل${M.offer_code ? ' <span dir="ltr">(' + esc(M.offer_code) + ')</span>' : ''}</th><td class="num"><b>${num(M.transport_value != null ? M.transport_value : M.client_base)} ج.م</b>${(M.transport_rate != null && M.transport_qty != null) ? `<div class="muted small" dir="rtl">(${num(M.transport_rate)} × ${num(M.transport_qty)} طن)</div>` : ''}</td></tr>
       ${+M.detention ? `<tr><th>عطلة / انتظار</th><td class="num">${num(M.detention)} ج.م</td></tr>` : ''}
@@ -1095,6 +1102,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${+M.permits ? `<tr><th>تصاريح</th><td class="num">${num(M.permits)} ج.م</td></tr>` : ''}
       ${+M.expenses_customer ? `<tr><th>مصروفات على العميل</th><td class="num">${num(M.expenses_customer)} ج.م</td></tr>` : ''}
       ${(M.vat_registered && M.vat_recorded != null) ? `<tr><th>ضريبة القيمة المضافة <span dir="ltr">${Math.round((M.vat_rate || 0) * 100)}%</span></th><td class="num">${num(M.vat_recorded)} ج.م</td></tr>` : ''}
+      ${_adminLine}
       <tr class="total"><th>المطلوب من العميل</th><td class="num"><b>${num(M.client_total)} ج.م</b></td></tr>
     </table>${(M.vat_registered && M.vat_recorded == null) ? '<div class="muted small" style="margin:1mm 0 0">السعر المتفق عليه في العرض — ضريبة القيمة المضافة تُحتسب على الفاتورة الرسمية حسب الاتفاق الضريبي.</div>' : ''}${payBlock('client')}`));
   } else if (LAY === 'carrier') {
