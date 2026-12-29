@@ -16,6 +16,11 @@ const ctx = { AGENT_REF: { get: () => null }, REF_URL: '' };
 vm.createContext(ctx); vm.runInContext('var vv = {' + m[1] + '};', ctx);
 ok(ctx.vv.client_class === 'شركة' && ctx.vv.accept_terms === false, '٢) القيمة الفعلية بعد التهيئة = شركة', JSON.stringify(ctx.vv.client_class));
 
+// ١ب) الفورم لازم يعرّف err قبل ما يستخدمه — غيابه كان بيرمي ReferenceError والصفحة ترجع للتسويقي
+const iErrDecl = signupSrc.indexOf("const err = h('div', { class: 'err' })");
+const iErrUse = signupSrc.indexOf('\n      err, h(');
+ok(iErrDecl > 0 && iErrUse > iErrDecl, '٢ب) [بنيوي] showSignup بيعرّف err قبل استخدامه', iErrDecl + ' / ' + iErrUse);
+
 // ٢) توضيح الفرق بين نوع الحساب ونوع العميل (بنيوي)
 ok(/الشكل القانوني|الفرد تكفيه/.test(signupSrc), '٣) [بنيوي] تحت «نوع العميل» شرح بيوضّح الفرق');
 
