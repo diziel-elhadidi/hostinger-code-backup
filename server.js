@@ -5142,7 +5142,11 @@ function serveStatic(req, res, url) {
   // CLIENT-LOGIN-AT-INDEX (٢٩ ديسمبر ٢٠٢٦): /index.html هو اللي بيخدم التطبيق اللي فيه #login و#signup
   //   (شاشة دخول وتسجيل العميل الحقيقية). الـ301 على «/» اللي كان هنا بيكسر المسار ده —
   //   فاتشال. النسخة الواحدة بتتحقق من ناحية الـcanonical (واحد، مثبّت على diziel.com).
-  if (cleanPth === '/' || cleanPth === '/index.html') { let homeBody = null; try { homeBody = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch (e) { homeBody = null; } if (homeBody == null) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Not found'); } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store, must-revalidate' })); return res.end(stampV(SEO.homeHtml('https://diziel.com', homeBody.replace('<!--manifest-->', SITE_MANIFEST_TAG)))); }
+  if (cleanPth === '/' || cleanPth === '/index.html') { let homeBody = null; try { homeBody = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8'); } catch (e) { homeBody = null; } if (homeBody == null) { res.writeHead(404, Object.assign(SEC(false), { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })); return res.end('Not found'); } res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store, must-revalidate' })); /* UI-190 (٢٩ ديسمبر ٢٠٢٦): الودجت العايم في الصفحة الرئيسية كان بيبني https://wa.me/ فاضي لأن data-wa مكانش بيتحط —
+       بقى بياخد رقم الشركة من نفس إعداد contact_whatsapp_url بدل ما يفضل لينك بلا رقم. */
+      { let _wa = ''; try { const S0 = D.getSettings(); const _u = String((S0.contact && S0.contact.whatsapp_url) || S0.contact_whatsapp_url || S0.emergency_whatsapp || ''); const _m = _u.match(/(\d{10,15})/); _wa = _m ? _m[1] : ''; } catch (e) { }
+        homeBody = homeBody.replace(/(<script)([^>]*src="\/landing-widget\.js)/, '$1 data-wa="' + _wa + '"$2'); }
+      return res.end(stampV(SEO.homeHtml('https://diziel.com', homeBody.replace('<!--manifest-->', SITE_MANIFEST_TAG)))); }
   if (SPA_META[cleanPth]) {
     const [tt, ds] = SPA_META[cleanPth];
     const base = 'https://diziel.com';   // CANONICAL-PINNED-MARKETING: الصفحات التسويقية/القانونية على الدومين العام مهما كان Host
