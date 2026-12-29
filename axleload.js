@@ -263,18 +263,34 @@ function gateOp(full, u, bad, opts) {
   let cfg = ofTruck(full.truck), cfgSrc = 'truck';
   const _tk = (() => { try { return D.getRow('trucks', String(full.truck)); } catch (e) { return null; } })();
   if (!cfg) { const _dc = defaultCfg(_tk); if (_dc) { cfg = _dc; cfgSrc = _dc.default_source || 'settings'; } }   // 2026-12-21: مفيش تكوين = إعداد المالك، وإلا اشتقاق من عدد المحاور — تحذير مش رفض
+  // ٣٠ ديسمبر ٢٠٢٦ (قرار محمد): عربية من غير تكوين محاور ومن غير حد افتراضي = مفيش أي حساب للحد.
+  // قبل كده كانت البوابة بترجع null وتعدي بصمت — يعني ٤٥ طن تتحفظ على عربية مجهولة الحد تمامًا.
+  if (!cfg) {
+    const _g0 = require('./warngate').gate('axleload', true, full.code || '', { side: 'op', truck: full.truck, why: 'no_config' });
+    if (opts && opts.warn) return { config: null, band: 'no_config', truck: full.truck, cargo_tons: full.tons == null ? null : +full.tons, would_block: true };
+    if (_g0 && _g0.ok === false) throw bad('العربية ' + full.truck + ' من غير تكوين محاور ومن غير حد افتراضي — مش بنقدر نحسب الحد القانوني. عرّف محاور العربية أو حدّد الحد الافتراضي في الإعدادات.');
+    return null;
+  }
   // الحد الإجمالي من الرخصة (كجم ← طن). payload_tons حمولة لا حد إجمالي — لا يمكن وضعها مكان الحد.
   const _pl = _tk && Number(_tk.gross_kg) > 0 ? Number(_tk.gross_kg) / 1000 : null;
   const _tare = _tk && Number(_tk.empty_kg) > 0 ? Number(_tk.empty_kg) / 1000 : null;
   const w = full.tons != null && full.tons !== '' ? full.tons : full.load_weight;
   const c = check(cfg, w, _pl, _tare); if (!c) return null;
+  // ٣٠ ديسمبر ٢٠٢٦ (قرار محمد): عربية من غير وزن فارغ مسجّل = مش قادرين نثبت إن الحمولة قانونية.
+  if (c.band === 'no_tare') {
+    const _gN = require('./warngate').gate('axleload', true, full.code || '', { side: 'op', truck: full.truck, weight: c.cargo_tons, why: 'no_tare' });
+    if (opts && opts.warn) return Object.assign({}, c, { would_block: true });
+    if (_gN && _gN.ok === false) throw bad('العربية ' + full.truck + ' من غير وزن فارغ مسجّل — مش بنقدر نتأكد إن حمولة ' + c.cargo_tons + ' طن قانونية. سجّل الوزن الفارغ للعربية الأول.');
+    return c;
+  }
   const who = (u && u.username) || 'system';
   if ((cfgSrc === 'settings' || cfgSrc === 'derived') && c.band !== 'ok') { try { D.audit(who, 'axle_default_limit_warn', 'operations', full.code || '', { side: 'op', truck: full.truck, limit: c.limit, weight: c.weight, pct: c.pct, band: c.band, source: cfgSrc, note: cfgSrc === 'derived' ? 'الحد مشتق من عدد المحاور — العربية ملهاش حد مكتوب، تحذير بس' : 'الحد من الإعدادات — العربية ملهاش حد مكتوب، تحذير بس' }); } catch (e) { } }   // 2026-12-21: حد افتراضي = تحذير مسجّل
   if (c.band === 'block') {
     // 2026-12-21: warngate — off = نفس السلوك القديم (يرمي)، warn بيسجل وبيعدي.
     const _g = require('./warngate').gate('axleload', true, full.code || '', { side: 'op', truck: full.truck, limit: c.limit, weight: c.weight, pct: c.pct, limit_source: cfgSrc });
     try { D.audit(who, 'axle_overload_block', 'operations', full.code || '', { truck: full.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
-    if (cfgSrc === 'settings' || cfgSrc === 'derived') return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc });   // 2026-12-21: حد افتراضي = تحذير مش رفض
+    if (opts && opts.warn) return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc, would_block: true });   // وضع warn: الصف بيتسجل في warngate.gate فوق
+    if (_g && _g.ok !== false) return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc, would_block: true });   // وضع off: البوابة مش شغالة
     if (opts && opts.warn) { return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc, would_block: true }); }   // 2026-12-25: الصف بيتسجل في warngate.gate فوق — التسجيل التاني هنا كان بيكتب صفين للحدث الواحد
     throw bad('الحمولة فوق الحد القانوني بأكثر من ' + PARAMS.block_pct.value + '%: الوزن ' + c.weight + ' طن والحد ' + c.limit + ' طن والمسموح ' + c.limit_after_allowance + ' طن (' + c.pct + '%). العربية بتتوقف قبل التحرك — فوق ' + PARAMS.block_pct.value + '% دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية.');
   }
@@ -288,9 +304,21 @@ function gateWeigh(op, weight, me, bad, opts) {
   let cfg = ofTruck(op.truck), cfgSrc = 'truck';
   const _tk = (() => { try { return D.getRow('trucks', String(op.truck)); } catch (e) { return null; } })();
   if (!cfg) { const _dc = defaultCfg(_tk); if (_dc) { cfg = _dc; cfgSrc = _dc.default_source || 'settings'; } }   // 2026-12-21: نفس الترتيب — إعداد المالك ثم الاشتقاق
+  if (!cfg) {
+    const _g0 = require('./warngate').gate('axleweigh', true, op.code || '', { side: 'weigh', truck: op.truck, why: 'no_config' });
+    if (opts && opts.warn) return { config: null, band: 'no_config', truck: op.truck, would_block: true };
+    if (_g0 && _g0.ok === false) throw bad('العربية ' + op.truck + ' من غير تكوين محاور ومن غير حد افتراضي — مش بنقدر نحسب الحد القانوني لوزن الميزان.');
+    return null;
+  }
   const _pl = _tk && Number(_tk.gross_kg) > 0 ? Number(_tk.gross_kg) / 1000 : null;
   const _tare = _tk && Number(_tk.empty_kg) > 0 ? Number(_tk.empty_kg) / 1000 : null;
   const c = check(cfg, weight, _pl, _tare); if (!c) return null;
+  if (c.band === 'no_tare') {
+    const _gN2 = require('./warngate').gate('axleweigh', true, op.code || '', { side: 'weigh', truck: op.truck, weight: c.cargo_tons, why: 'no_tare' });
+    if (opts && opts.warn) return Object.assign({}, c, { would_block: true });
+    if (_gN2 && _gN2.ok === false) throw bad('العربية ' + op.truck + ' من غير وزن فارغ مسجّل — مش بنقدر نتأكد من وزن الميزان (' + c.cargo_tons + ' طن). سجّل الوزن الفارغ الأول.');
+    return c;
+  }
   if ((cfgSrc === 'settings' || cfgSrc === 'derived') && c.band !== 'ok') { try { D.audit(me, 'axle_default_limit_warn', 'operations', op.code || '', { side: 'weigh', truck: op.truck, limit: c.limit, weight: c.weight, pct: c.pct, band: c.band, source: cfgSrc, note: cfgSrc === 'derived' ? 'الحد مشتق من عدد المحاور — تحذير بس' : 'الحد من الإعدادات — تحذير بس' }); } catch (e) { } }   // 2026-12-21: نفس القاعدة على الوزن
   if (c.band === 'block') {
     // 2026-12-21: warngate — off = نفس السلوك القديم (يرمي)، warn بيسجل وبيعدي.
@@ -298,8 +326,8 @@ function gateWeigh(op, weight, me, bad, opts) {
     // وكانت بتسجّل في جدول axleload فتحذيرات الوزن الفعلي تختلط بتحذيرات الحمولة المخططة وتضيّع الفرق.
     const _g2 = require('./warngate').gate('axleweigh', true, op.code || '', { side: 'weigh', truck: op.truck, limit: c.limit, weight: c.weight, pct: c.pct, limit_source: cfgSrc });
     try { D.audit(me, 'axle_overload_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
-    if (cfgSrc === 'settings' || cfgSrc === 'derived') return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc });   // 2026-12-21: حد افتراضي = تحذير مش رفض
-    if (opts && opts.warn) { return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc, would_block: true }); }   // 2026-12-25: التسجيل في warngate.gate — صف واحد لكل حدث
+    if (opts && opts.warn) { return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc, would_block: true }); }   // وضع warn: صف واحد في warngate.gate
+    if (_g2 && _g2.ok !== false) return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc, would_block: true });   // وضع off: البوابة مش شغالة
     throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + ' طن أو غيّر العربية.');
   }
   if (c.band !== 'ok') { try { D.audit(me, 'axle_overload_' + c.band, 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { } }
