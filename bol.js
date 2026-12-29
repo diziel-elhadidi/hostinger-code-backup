@@ -1246,6 +1246,19 @@ function liveExtras(opCode, snapRaw, bolId, sigs) {
 }
 
 // صفحة تتبع الشحنة العامة (التي يفتحها الـQR): مسار + مراحل + صلاحية النسخة. من غير أي بيانات مالية أو بيانات تواصل.
+// PUBLIC-TRACK-EXPIRY (٢٩ ديسمبر ٢٠٢٦، قرار محمد 300294246 · 300310331): اللينك العام بيفضل شغال
+// لحد ما تصفية الحسابات تخلص على كل الأطراف، وبعدها الصفحة بترجّع «اللينك انتهى».
+// الشرط بيتحققش إلا لما التلاتة مع بعض: (١) العميل مدفوع بالكامل (٢) المورد معتمد للصرف ومتبقيه صفر
+// (٣) التسوية معتمدة (settled) — أقرب دليل متاح لحساب العربية/السواق؛ مفيش فلاج مستقل ليهم.
+// أي حالة مش واضحة = اللينك فاضل شغال (مبنقتلش لينك مطبوع على بوليصة بالشك).
+function publicLinkAlive(op) {
+  if (!op) return true;
+  const n = (v) => (v == null || v === '' ? 0 : (Number(v) || 0));
+  const clientOk = n(op.invoiced) > 0 && n(op.balance) <= 0.009;
+  const supOk = String(op.settle_status || '').trim() === 'معتمد للصرف' && n(op.srem) <= 0.009;
+  const truckOk = !!op.settled;
+  return !(clientOk && supOk && truckOk);
+}
 function trackPage(code) {
   const c = String(code || '').trim().toUpperCase();
   let row = null; try { row = c ? db.prepare('SELECT * FROM bols WHERE verify_code=?').get(c) : null; } catch (e) { row = null; }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
@@ -1274,6 +1287,10 @@ function trackPage(code) {
   </style></head><body><div class="wrap"><div class="top"><div class="logo">D</div><div><b>ديزل — تتبع شحنة</b><small>الشبكة العنكبوتية للنقل البري</small></div></div>${body}<div class="foot">هذا الكود للتحقق من صحة البوليصة ومن حالة الشحنة، ولا يعرض أي بيانات مالية.</div></div></body></html>`;
   if (!row) return shell('بوليصة غير موجودة', '<div class="card"><div class="v">البوليصة غير موجودة بهذا الكود</div><div class="k" style="margin-top:6px">اتأكد من الكود المطبوع على البوليصة أو امسح الـ QR تاني.</div></div>');
   let snap = {}; try { snap = JSON.parse(row.snapshot) || {}; } catch (e) { snap = {}; }
+
+  // PUBLIC-TRACK-EXPIRY: بعد تصفية الحسابات على كل الأطراف اللينك بيموت
+  let _op = null; try { _op = row.op_code ? db.prepare('SELECT invoiced, paid, balance, settle_status, srem, settled FROM operations WHERE code=?').get(row.op_code) : null; } catch (e) { _op = null; }
+  if (!publicLinkAlive(_op)) return shell('اللينك انتهى', '<div class="card"><div class="v">اللينك انتهى</div><div class="k" style="margin-top:6px">تصفية حسابات الرحلة خلصت على كل الأطراف، فالتتبع العام بيقف هنا. للاستفسار كلّم الشركة.</div></div>');
   const R = snap.route || {}, T = snap.truck || {}, CG = snap.cargo || {};
   const st = stagesOf(row.op_code); const valid = row.status === 'valid';
   const maxN = st.length ? Math.max.apply(null, st.map((x) => x.n)) : 0;
@@ -1583,4 +1600,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+module.exports = { publicLinkAlive, jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
