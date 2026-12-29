@@ -2846,8 +2846,7 @@ async function apiInner(req, res, url) {
   if (await require('./stages').route(ctx)) return;   // p87: مراحل الرحلة (١٤)
   if (await require('./paygate').route({ res, p, method, u, send, forbid, nf })) return;   // بند 495: حالة بوابة الدفع وفحصها للمالية والإدارة
   if (await require('./warngate').route({ res, p, method, u, send, forbid, nf })) return;   // 313: شاشة البوابات الموحدة — GET /api/gates (مالية وإدارة)
-  if (await require('./consolidate').route({ res, p, method, u, send, forbid, nf, bad, D, readBody, req })) return;   // LOAD-CONSOLIDATION: /api/load-groups (أوبس وإدارة)
-  if (await require('./tendersfeed').route({ res, p, method, u, send, forbid, nf })) return;   // UJ-NEW-10: /api/tenders-feed (أوبس وإدارة)
+  if (await require('./consolidate').route(Object.assign({}, ctx, { D }))) return;   // LOAD-CONSOLIDATION: /api/load-groups (أوبس وإدارة)
   if (await DR.route(ctx)) return;
   if (await OB.route(ctx)) return;
   if (await AG.route(ctx)) return;

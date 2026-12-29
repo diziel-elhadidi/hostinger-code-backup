@@ -168,7 +168,7 @@ function toTrip(id, u, d) {
 }
 
 // راوت الأوبس: GET /api/load-groups · POST /api/load-groups/propose · POST /api/load-groups/:id/approve · POST /api/load-groups/:id/to-trip
-async function route({ res, p, method, u, send, forbid, nf, bad, D: DD, readBody, body }) {
+async function route({ res, p, method, u, send, forbid, nf, bad, D: DD, readBody, req, body }) {
   if (!p || p[0] !== 'load-groups') return false;
   if (!['admin', 'executive', 'operations'].includes(String(u && u.role))) throw forbid('تجميع الحمولات لموظفي التشغيل والإدارة');
   const D = DD || require('./db');
@@ -182,7 +182,7 @@ async function route({ res, p, method, u, send, forbid, nf, bad, D: DD, readBody
   if (method === 'POST' && p[1] && p[2] === 'approve' && !p[3]) return send(res, 200, approve(p[1], u, dep)), true;
   if (method === 'POST' && p[1] && p[2] === 'to-trip' && !p[3]) {
     try { return send(res, 200, toTrip(p[1], u, dep)), true; }
-    catch (e) { if (e && e.status === 409) throw bad(e.message); if (e && e.status === 404) throw nf(e.message); throw e; }
+    catch (e) { if (e && e.status === 409) return send(res, 409, { error: e.message }), true; if (e && e.status === 404) throw nf(e.message); throw e; }   // ٤٠٩ زي اختبار الوحدة بالحرف
   }
   throw nf();
 }
