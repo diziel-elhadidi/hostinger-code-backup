@@ -1,232 +1,165 @@
 'use strict';
-// ============================================================================
-// tendersfeed.js — ربط المناقصات الحكومية تلقائي (بند «ربط مناقصات حكومية تلقائي»)
-//
-// اللي كان موجود بالاسم التاني: شاشة المناقصات نفسها (tenders.js + كيان tenders في meta.js)
-// كاملة — تسجيل، تسعير، تقديم، نتيجة، تحويل لعقد. الناقص كان **دخول** المناقصة: التسجيل يدوي
-// بالكامل، ومفيش لا مصدر ولا مطابقة مسارات ولا تنبيه.
-//
-// اللي بيعمله الموديول:
-//   - يستقبل إعلانات من مصدر (دفعة JSON: ref_no/title/issuer/deadline/scope/url) ويخزّنها في tender_feed.
-//   - يمنع التكرار: بصمة (المصدر + رقم الإعلان)، وكمان مطابقة رقم المناقصة مع اللي مسجل في tenders
-//     — فمستحيل يتعمل سجل تاني لمناقصة مسجلة بإيد حد.
-//   - يطابق المسارات: الإعلان بيتقارن بخطوطنا (من/إلى) اللي في الطلبات، واللي يطابق بيفتح
-//     مناقصة حقيقية في الكيان الموجود (D.insert('tenders')) بحالة «جديدة» — مش نسخة موازية.
-//   - اللي مايطابقش بيفضل في الطابور للمراجعة اليدوية (مفيش إنشاء تلقائي على العمياني).
-//   - السحب من مصدر خارجي مقفول افتراضيًا: مفيش رابط في الإعدادات = مفيش سحب.
-//
-//   GET  /api/tenders-feed?status=        طابور الإعلانات
-//   GET  /api/tenders-feed/summary        عدّاد لكل حالة + آخر المطابقات
-//   POST /api/tenders-feed/ingest         دفعة إعلانات { source, items:[…] }
-//   POST /api/tenders-feed/pull           سحب من المصدر المضبوط (مقفول لو مفيش رابط)
-//   POST /api/tenders-feed/:id/register   تسجيل إعلان اتأجل (بعد استكمال الناقص)
-//   POST /api/tenders-feed/:id/reject     رفض إعلان بسبب
-// ============================================================================
-const crypto = require('node:crypto');
-const D = require('./db');
-const NT = require('./notify');
+// tendersfeed.js — UJ-NEW-10 ربط مناقصات حكومية (بريف ١٦ · ٣٠ ديسمبر ٢٠٢٦)
+// القاعدة الأولى (قرار محمد): لو المصدر اتكسر، النظام يفضل شغال من غيره.
+// أي فشل — شبكة، تغيّر شكل، 404 — بيتسجل ومش بيرمي استثناء، وكل مصدر في try/catch لوحده.
+// المناقصات اليدوية مش بتتأثر. المصدر المعطّل بيتخطى. السطر اللي ملهوش ref بيتخطى (مفيش مطابقة بالعنوان).
 
-const WRITE = ['admin', 'executive', 'sales'];
-const READ = WRITE.concat(['operations', 'reviewer']);
-const MIN_SCORE_DEFAULT = 10;             // مطابقة خط واحد = ١٠
-const STATUS = ['وارد', 'مطابق', 'غير مطابق', 'مسجل', 'ناقص', 'مرفوض'];
+const DEFAULTS = {
+  fail_limit: 3,          // ٣ فشل ورا بعض ⇒ المصدر يتعطّل
+  timeout_ms: 8000,       // مهلة السحب
+  max_attempts: 2,        // محاولات محدودة — لو رفض نتوقف مش نلف عليه
+  interval_h: 6,
+  status_new: 'جديدة'
+};
 
-const err = (m) => { const e = new Error(m); e.status = 400; return e; };
-const nf = (m) => { const e = new Error(m); e.status = 404; return e; };
-const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
-const need = (u, roles, msg) => { if (!u || !roles.includes(u.role)) throw forbid(msg); };
-const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 300);
-const today = () => new Date().toISOString().slice(0, 10);
-function setting(k) { try { const s = D.getSettings() || {}; return s[k]; } catch (e) { return null; } }
+const r2 = (n) => Math.round(Number(n) * 100) / 100;
+const str = (v) => String(v == null ? '' : v).trim();
+const numOrNull = (v) => { const n = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g, '')); return Number.isFinite(n) ? r2(n) : null; };
+const dayOrNull = (v) => { const s = str(v).slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null; };
 
-D.db.exec(`CREATE TABLE IF NOT EXISTS tender_feed (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  source TEXT NOT NULL,
-  ref_no TEXT,
-  title TEXT,
-  issuer TEXT,
-  announced_at TEXT,
-  deadline TEXT,
-  scope_text TEXT,
-  url TEXT,
-  fingerprint TEXT NOT NULL UNIQUE,
-  status TEXT NOT NULL DEFAULT 'وارد',
-  score INTEGER NOT NULL DEFAULT 0,
-  matches TEXT,
-  tender TEXT,
-  note TEXT,
-  ingested_at TEXT,
-  ingested_by TEXT,
-  decided_at TEXT,
-  decided_by TEXT,
-  created_at TEXT
-)`);
-D.db.exec('CREATE INDEX IF NOT EXISTS tender_feed_status ON tender_feed(status)');
+const ensureSql = [
+  "CREATE TABLE IF NOT EXISTS tender_sources (code TEXT PRIMARY KEY, name TEXT, url TEXT, kind TEXT, active INTEGER DEFAULT 1, last_ok_at TEXT, last_err TEXT, fail_streak INTEGER DEFAULT 0, disabled_at TEXT)",
+  "CREATE TABLE IF NOT EXISTS tender_feed_log (id INTEGER PRIMARY KEY AUTOINCREMENT, source TEXT, at TEXT, ok INTEGER, fetched INTEGER, inserted INTEGER, updated INTEGER, skipped INTEGER, error TEXT, note TEXT)"
+];
 
-// ---------- تطبيع النص العربي والمطابقة (منطق نقي — بيختبر لوحده) ----------
-function norm(s) {
-  return String(s == null ? '' : s)
-    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
-    .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-    .replace(/[^\u0621-\u064A0-9a-zA-Z]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim().toLowerCase();
+function dbOf(d) {
+  const db = d && d.db ? d.db : (() => { try { return require('./db').db; } catch (e) { return null; } })();
+  if (!db) throw Object.assign(new Error('قاعدة البيانات مش متاحة'), { status: 500 });
+  return db;
+}
+function ensure(db) { for (const q of ensureSql) db.exec(q); }
+
+// ---- التطبيع: سطر ناقص = null (بيتسجل ويتخطى، مش بيكسر الدفعة) ----
+function normalize(raw, source) {
+  const x = raw || {};
+  const src = source || {};
+  const ref = str(x.ref || x.ref_no || x.tender_ref || x.code || x.id);
+  const title = str(x.title || x.name || x.subject);
+  if (!ref || !title) return null;
+  return {
+    ref,
+    title,
+    buyer: str(x.buyer || x.issuer || x.entity || x.organization) || null,
+    deadline: dayOrNull(x.deadline || x.close_at || x.closing_date),
+    value: numOrNull(x.value != null ? x.value : (x.estimated_value != null ? x.estimated_value : x.budget)),
+    url: str(x.url || x.link) || str(src.url) || null
+  };
 }
 
-// scope: نص كراسة الشروط. lanes: [{from,to}] خطوطنا.
-// بترجّع { score, hits:[{from,to}] } — كل خط مطابق = ١٠.
-function matchScope(scope, lanes) {
-  const t = norm(scope);
-  const hits = [];
-  if (!t) return { score: 0, hits };
-  const seen = new Set();
-  for (const ln of (lanes || [])) {
-    const a = norm(ln && ln.from), b = norm(ln && ln.to);
-    if (!a || !b || a.length < 3 || b.length < 3) continue;
-    if (t.includes(a) && t.includes(b)) {
-      const key = a + '|' + b;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      hits.push({ from: String(ln.from), to: String(ln.to) });
+// ---- المطابقة: source + ref. موجود ⇒ تحديث الموعد والقيمة · جديد ⇒ إنشاء بحالة «جديدة» ----
+function upsert(items, d) {
+  const db = dbOf(d); ensure(db);
+  const now = (d && d.now) || new Date().toISOString();
+  const who = str(d && d.user) || 'tendersfeed';
+  const stNew = (d && d.settings && d.settings.status_new) || DEFAULTS.status_new;
+  let inserted = 0, updated = 0, skipped = 0;
+  for (const it of Array.isArray(items) ? items : []) {
+    if (!it || !it.ref || !it.title) { skipped++; continue; }
+    const key = str(it.source) + '|' + str(it.ref);
+    const row = db.prepare('SELECT code FROM tenders WHERE source_ref=?').get(key);
+    if (row) {
+      db.prepare('UPDATE tenders SET deadline=COALESCE(?,deadline), estimated_value=COALESCE(?,estimated_value), updated_at=?, updated_by=? WHERE source_ref=?')
+        .run(it.deadline || null, it.value == null ? null : it.value, now, who, key);
+      updated++;
+    } else {
+      const code = 'TN-FEED-' + str(it.source).toUpperCase() + '-' + String(it.ref).replace(/[^A-Za-z0-9]/g, '').slice(0, 24);
+      db.prepare('INSERT INTO tenders(code,ref_no,title,issuer,deadline,estimated_value,status,source_ref,notes,created_at,updated_at,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .run(code, str(it.ref), str(it.title), it.buyer || null, it.deadline || null, it.value == null ? null : it.value, stNew, key, it.url ? ('المصدر: ' + it.url) : null, now, now, who, who);
+      inserted++;
     }
   }
-  return { score: hits.length * 10, hits };
+  return { inserted, updated, skipped };
 }
 
-// الخطوط اللي بنشحن عليها فعلاً: آخر ٣٠٠ طلب مسجّل
-function lanes() {
-  try {
-    const rows = D.db.prepare("SELECT from_place, to_place FROM offers WHERE COALESCE(from_place,'')<>'' AND COALESCE(to_place,'')<>''" + D.noTest('offers') + " ORDER BY id DESC LIMIT 300").all();
-    return rows.map((r) => ({ from: r.from_place, to: r.to_place }));
-  } catch (e) { return []; }
-}
-
-function fingerprint(source, ref, item) {
-  const s = String(source || '') + '|' + (String(ref || '').trim() || (String(item && item.title || '') + '|' + String(item && item.issuer || '') + '|' + String(item && item.deadline || '')));
-  return crypto.createHash('sha1').update(s).digest('hex');
-}
-
-function existingTender(refNo, issuer) {
-  const r = clip(refNo, 150);
-  if (!r) return null;
-  try { return D.db.prepare('SELECT code FROM tenders WHERE ref_no=? LIMIT 1').get(r) || null; } catch (e) { return null; }
-}
-
-function notifyTeam(title, titleEn, body, bodyEn, tag) {
-  try {
-    const ids = NT.staff(['admin', 'executive', 'sales']);
-    if (ids && ids.length) NT.safe(() => NT.notify(ids, { title, title_en: titleEn, body, body_en: bodyEn, url: '/staff/#/tenders', type: 'tenders', tag }));
-  } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'tendersfeed.js:notifyTeam' }); } catch (x) { } }
-}
-
-// ---------- استقبال دفعة ----------
-function ingest(b, u) {
-  need(u, WRITE, 'استقبال المناقصات للمبيعات والإدارة');
-  const source = clip(b && b.source, 80);
-  if (!source) throw err('اكتب اسم المصدر');
-  const items = Array.isArray(b && b.items) ? b.items : null;
-  if (!items || !items.length) throw err('مفيش إعلانات في الدفعة');
-  if (items.length > 500) throw err('الدفعة كبيرة: ٥٠٠ إعلان أقصى في المرة');
-  const minScore = Number(setting('tender_feed_min_score')) > 0 ? Number(setting('tender_feed_min_score')) : MIN_SCORE_DEFAULT;
-  const LN = lanes();
-  const out = { source, received: items.length, created: [], matched: [], duplicate: 0, unmatched: 0, incomplete: 0, existing: 0 };
-  for (const it of items) {
-    const ref = clip(it && (it.ref_no || it.ref), 150) || null;
-    const fp = fingerprint(source, ref, it);
-    if (D.db.prepare('SELECT 1 x FROM tender_feed WHERE fingerprint=?').get(fp)) { out.duplicate++; continue; }
-    const title = clip(it && it.title, 260), issuer = clip(it && (it.issuer || it.entity), 200);
-    const deadline = clip(it && it.deadline, 10), scope = clip(it && (it.scope || it.scope_text || it.details), 4000);
-    const url = clip(it && (it.url || it.link), 500) || null;
-    const m = matchScope(scope || title, LN);
-    const base = { source, ref_no: ref, title: title || null, issuer: issuer || null, announced_at: clip(it && it.announced_at, 10) || null, deadline: deadline || null, scope_text: scope || null, url, fingerprint: fp, score: m.score, matches: JSON.stringify(m.hits), ingested_at: D.now(), ingested_by: (u && u.username) || null, created_at: D.now() };
-    let status = 'وارد', tender = null, note = null;
-    const ex = existingTender(ref, issuer);
-    if (ex) { status = 'مسجل'; tender = ex.code; note = 'مسجلة بالفعل في المناقصات — مفيش تكرار'; out.existing++; }
-    else if (!title || !issuer || !deadline) { status = 'ناقص'; note = 'ناقص: ' + [!title && 'الموضوع', !issuer && 'الجهة', !deadline && 'آخر ميعاد'].filter(Boolean).join('، '); out.incomplete++; }
-    else if (m.score >= minScore) {
-      try {
-        tender = D.insert('tenders', {
-          ref_no: ref || undefined, title, issuer, deadline,
-          channel: 'إعلان حكومي', source_ref: url || undefined,
-          scope_desc: scope || undefined, status: 'جديدة',
-          notes: 'وارد آلي من ' + source + (m.hits.length ? ' — مطابقة ' + m.hits.length + ' خط' : ''),
-        }, (u && u.username) || 'system');
-        status = 'مطابق'; out.matched.push(tender);
-      } catch (e) { status = 'غير مطابق'; note = 'فشل إنشاء المناقصة: ' + (e && e.message); }
-    } else { status = 'غير مطابق'; note = 'مفيش خط مطابق — للمراجعة'; out.unmatched++; }
-    D.db.prepare(`INSERT INTO tender_feed(source,ref_no,title,issuer,announced_at,deadline,scope_text,url,fingerprint,status,score,matches,tender,note,ingested_at,ingested_by,created_at)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(base.source, base.ref_no, base.title, base.issuer, base.announced_at, base.deadline, base.scope_text, base.url, base.fingerprint, status, base.score, base.matches, tender, note, base.ingested_at, base.ingested_by, base.created_at);
-    out.created.push({ ref_no: ref, title, status, tender, score: m.score });
+async function fetchJson(url, d) {
+  const cfg = Object.assign({}, DEFAULTS, (d && d.cfg) || {});
+  const F = (d && d.fetch) || (typeof fetch === 'function' ? fetch : null);
+  if (!F) throw new Error('fetch مش متاح');
+  let lastErr = null;
+  for (let i = 0; i < cfg.max_attempts; i++) {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, cfg.timeout_ms) : null;
+    if (timer && timer.unref) timer.unref();
+    try {
+      const res = await F(url, ctrl ? { signal: ctrl.signal } : {});
+      if (!res || !res.ok) throw new Error('HTTP ' + (res && res.status));
+      const body = await res.json();
+      return body;
+    } catch (e) { lastErr = e; }
+    finally { if (timer) clearTimeout(timer); }
   }
-  if (out.matched.length) {
-    notifyTeam('مناقصات مطابقة للمسارات: ' + out.matched.length, out.matched.length + ' matching tenders', out.matched.slice(0, 3).join('، ') + ' — راجعها في شاشة المناقصات.', out.matched.slice(0, 3).join(', '), 'tf-' + Date.now());
+  throw lastErr || new Error('سحب فاشل');
+}
+
+// ---- تشغيل مصدر واحد: مفيش استثناء بيطلع من هنا ----
+async function run(sourceCode, d) {
+  const db = dbOf(d); ensure(db);
+  const now = (d && d.now) || new Date().toISOString();
+  const src = db.prepare('SELECT * FROM tender_sources WHERE code=?').get(str(sourceCode));
+  if (!src) return { ok: false, skipped: true, reason: 'unknown_source' };
+  if (src.disabled_at) return { ok: false, skipped: true, reason: 'disabled' };   // المصدر المعطّل بيتخطى
+  const cfg = Object.assign({}, DEFAULTS, (d && d.cfg) || {});
+  const log = (o) => { try { db.prepare('INSERT INTO tender_feed_log(source,at,ok,fetched,inserted,updated,skipped,error,note) VALUES(?,?,?,?,?,?,?,?,?)').run(str(sourceCode), now, o.ok ? 1 : 0, o.fetched || 0, o.inserted || 0, o.updated || 0, o.skipped || 0, o.error || null, o.note || null); } catch (e) {} };
+  try {
+    const body = await fetchJson(src.url, d);
+    const rows = Array.isArray(body) ? body : (Array.isArray(body && body.items) ? body.items : (Array.isArray(body && body.data) ? body.data : null));
+    if (!rows) throw new Error('شكل الرد مش معروف');
+    const items = []; let skipped = 0;
+    for (const raw of rows) {
+      const n = normalize(raw, src);
+      if (!n) { skipped++; continue; }
+      n.source = str(sourceCode);
+      items.push(n);
+    }
+    const r = upsert(items, d);
+    db.prepare('UPDATE tender_sources SET last_ok_at=?, last_err=NULL, fail_streak=0 WHERE code=?').run(now, str(sourceCode));
+    log({ ok: true, fetched: rows.length, inserted: r.inserted, updated: r.updated, skipped: skipped + r.skipped });
+    return { ok: true, fetched: rows.length, inserted: r.inserted, updated: r.updated, skipped: skipped + r.skipped };
+  } catch (e) {
+    const msg = String((e && e.message) || e).slice(0, 200);
+    const streak = Number(src.fail_streak || 0) + 1;
+    const limit = Number((d && d.cfg && d.cfg.fail_limit) || DEFAULTS.fail_limit);
+    const disable = streak >= limit;
+    db.prepare('UPDATE tender_sources SET last_err=?, fail_streak=?, disabled_at=COALESCE(disabled_at,?) WHERE code=?').run(msg, streak, disable ? now : null, str(sourceCode));
+    log({ ok: false, error: msg, note: disable ? ('اتعطّل بعد ' + streak + ' فشل') : ('فشل ' + streak) });
+    if (disable && d && typeof d.notify === 'function') { try { d.notify({ source: str(sourceCode), streak, error: msg }); } catch (e2) {} }   // إشعار مرة واحدة
+    return { ok: false, error: msg, streak, disabled: disable };
   }
-  try { D.audit((u && u.username) || 'system', 'tender_feed_ingest', 'tenders', source, { received: out.received, matched: out.matched.length, unmatched: out.unmatched }); } catch (e) { }
+}
+
+async function runAll(d) {
+  const db = dbOf(d); ensure(db);
+  const rows = db.prepare('SELECT code FROM tender_sources WHERE active=1 AND disabled_at IS NULL').all();
+  const out = [];
+  for (const r of rows) {   // كل مصدر لوحده — فشل واحد مش بيوقف الباقي
+    try { out.push(Object.assign({ source: r.code }, await run(r.code, d))); }
+    catch (e) { out.push({ source: r.code, ok: false, error: String((e && e.message) || e) }); }
+  }
   return out;
 }
 
-// ---------- سحب من مصدر خارجي (مقفول افتراضيًا) ----------
-async function pull(b, u) {
-  const url = clip((b && b.url) || setting('tender_feed_source_url'), 500);
-  if (!url) throw err('مفيش مصدر مضبوط (tender_feed_source_url) — الاستقبال شغال عبر /ingest بس');
-  if (!/^https:\/\//i.test(url)) throw err('المصدر لازم يكون https');
-  const ctl = new AbortController();
-  const to = setTimeout(() => ctl.abort(), 15000);
-  let items;
-  try {
-    const r = await fetch(url, { signal: ctl.signal, headers: { accept: 'application/json' } });
-    if (!r.ok) throw err('المصدر رد ' + r.status);
-    const j = await r.json();
-    items = Array.isArray(j) ? j : (Array.isArray(j && j.items) ? j.items : null);
-  } catch (e) { throw err('السحب فشل: ' + (e && e.message)); } finally { clearTimeout(to); }
-  if (!items) throw err('رد المصدر مش قايمة إعلانات');
-  return ingest({ source: clip(b && b.source, 80) || 'مصدر خارجي', items }, u);
+function status(d) {
+  const db = dbOf(d); ensure(db);
+  return db.prepare('SELECT code,name,url,kind,active,last_ok_at,last_err,fail_streak,disabled_at FROM tender_sources ORDER BY code').all()
+    .map((r) => ({ code: r.code, name: r.name, url: r.url, kind: r.kind, active: !!r.active, state: r.disabled_at ? 'disabled' : (r.fail_streak ? 'failing' : (r.last_ok_at ? 'ok' : 'new')), last_ok_at: r.last_ok_at, last_err: r.last_err, fail_streak: Number(r.fail_streak || 0), disabled_at: r.disabled_at }));
 }
 
-function rows(q) {
-  const o = q || {};
-  let list = D.db.prepare('SELECT * FROM tender_feed ORDER BY id DESC LIMIT 300').all();
-  if (o.status) list = list.filter((r) => r.status === o.status);
-  return list.map((r) => { let m = []; try { m = JSON.parse(r.matches || '[]'); } catch (e) { } return Object.assign({}, r, { matches: m }); });
-}
-function summary() {
-  const all = D.db.prepare('SELECT status, COUNT(*) c FROM tender_feed GROUP BY status').all();
-  const by = {}; for (const r of all) by[r.status] = r.c;
-  return { total: all.reduce((a, r) => a + r.c, 0), by_status: by, recent_matched: D.db.prepare("SELECT id, ref_no, title, issuer, deadline, tender, score FROM tender_feed WHERE status='مطابق' ORDER BY id DESC LIMIT 10").all(), source_url: clip(setting('tender_feed_source_url'), 500) || null };
-}
-function row(id) { return D.db.prepare('SELECT * FROM tender_feed WHERE id=?').get(Number(id)) || null; }
-
-function register(id, b, u) {
-  need(u, WRITE, 'تسجيل مناقصة للمبيعات والإدارة');
-  const r = row(id); if (!r) throw nf('الإعلان غير موجود');
-  if (r.tender) throw err('الإعلان متسجل خلاص في المناقصة ' + r.tender);
-  const title = clip((b && b.title) || r.title, 260), issuer = clip((b && b.issuer) || r.issuer, 200), deadline = clip((b && b.deadline) || r.deadline, 10);
-  if (!title || !issuer || !deadline) throw err('الموضوع والجهة وآخر ميعاد مطلوبين عشان يتسجل');
-  const code = D.insert('tenders', { ref_no: clip((b && b.ref_no) || r.ref_no, 150) || undefined, title, issuer, deadline, channel: 'إعلان حكومي', source_ref: r.url || undefined, scope_desc: r.scope_text || undefined, status: 'جديدة', notes: 'تسجيل يدوي من طابور ' + r.source }, (u && u.username) || 'system');
-  D.db.prepare("UPDATE tender_feed SET status='مطابق', tender=?, note=?, decided_at=?, decided_by=? WHERE id=?").run(code, 'اتسجلت يدويًا', D.now(), (u && u.username) || null, r.id);
-  try { D.audit((u && u.username) || 'system', 'tender_feed_register', 'tenders', code, { feed: r.id }); } catch (e) { }
-  return Object.assign(row(id), { tender: code });
-}
-function reject(id, b, u) {
-  need(u, WRITE, 'رفض إعلان للمبيعات والإدارة');
-  const r = row(id); if (!r) throw nf('الإعلان غير موجود');
-  const why = clip(b && b.reason, 300); if (!why) throw err('اكتب سبب الرفض');
-  D.db.prepare("UPDATE tender_feed SET status='مرفوض', note=?, decided_at=?, decided_by=? WHERE id=?").run(why, D.now(), (u && u.username) || null, r.id);
-  return row(id);
-}
-
-async function route(ctx) {
-  const { p, method, u, send, readBody } = ctx;
+// راوت للشاشة: GET /api/tenders-feed/status · POST /api/tenders-feed/run (أوبس وأدمن)
+async function route({ res, p, method, u, send, forbid, nf }) {
   if (!p || p[0] !== 'tenders-feed') return false;
-  if (!u) throw forbid('محتاج تسجيل دخول');
-  if (!READ.includes(u.role)) throw forbid('طابور المناقصات للمبيعات والإدارة والتشغيل');
-  if (method === 'GET' && p[1] === 'summary') { send(ctx.res, 200, summary()); return true; }
-  if (method === 'GET' && !p[1]) { const q = ctx.url && ctx.url.searchParams; send(ctx.res, 200, { rows: rows({ status: q && q.get('status') }) }); return true; }
-  if (method === 'POST' && p[1] === 'ingest') { if (!WRITE.includes(u.role)) throw forbid('استقبال المناقصات للمبيعات والإدارة'); send(ctx.res, 200, ingest(await readBody(ctx.req), u)); return true; }
-  if (method === 'POST' && p[1] === 'pull') { if (!WRITE.includes(u.role)) throw forbid('سحب المناقصات للمبيعات والإدارة'); send(ctx.res, 200, await pull(await readBody(ctx.req), u)); return true; }
-  if (method === 'POST' && p[1] && p[2] === 'register') { if (!WRITE.includes(u.role)) throw forbid('تسجيل مناقصة للمبيعات والإدارة'); send(ctx.res, 200, register(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
-  if (method === 'POST' && p[1] && p[2] === 'reject') { if (!WRITE.includes(u.role)) throw forbid('رفض إعلان للمبيعات والإدارة'); send(ctx.res, 200, reject(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
-  return false;
+  const can = ['admin', 'executive', 'operations'].includes(String(u && u.role));
+  if (!can) throw forbid('حالة ربط المناقصات لموظفي التشغيل والإدارة');
+  if (method === 'GET' && p[1] === 'status' && !p[2]) return send(res, 200, { sources: status() }), true;
+  if (method === 'POST' && p[1] === 'run' && !p[2]) { const r = await runAll(); return send(res, 200, { runs: r }), true; }
+  throw nf();
 }
 
-module.exports = { route, ingest, pull, matchScope, norm, lanes, rows, summary, register, reject, fingerprint, STATUS, WRITE, READ };
+let _timer = null;
+function startTimer(d) {
+  if (_timer) return _timer;
+  _timer = setInterval(() => { runAll(d).catch(() => {}); }, DEFAULTS.interval_h * 3600 * 1000);
+  if (_timer.unref) _timer.unref();
+  return _timer;
+}
+
+module.exports = { DEFAULTS, ensure, normalize, upsert, run, runAll, status, route, startTimer, fetchJson };

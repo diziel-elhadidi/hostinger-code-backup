@@ -2846,6 +2846,8 @@ async function apiInner(req, res, url) {
   if (await require('./stages').route(ctx)) return;   // p87: مراحل الرحلة (١٤)
   if (await require('./paygate').route({ res, p, method, u, send, forbid, nf })) return;   // بند 495: حالة بوابة الدفع وفحصها للمالية والإدارة
   if (await require('./warngate').route({ res, p, method, u, send, forbid, nf })) return;   // 313: شاشة البوابات الموحدة — GET /api/gates (مالية وإدارة)
+  if (await require('./consolidate').route({ res, p, method, u, send, forbid, nf, bad, D, readBody, req })) return;   // LOAD-CONSOLIDATION: /api/load-groups (أوبس وإدارة)
+  if (await require('./tendersfeed').route({ res, p, method, u, send, forbid, nf })) return;   // UJ-NEW-10: /api/tenders-feed (أوبس وإدارة)
   if (await DR.route(ctx)) return;
   if (await OB.route(ctx)) return;
   if (await AG.route(ctx)) return;
@@ -5914,6 +5916,8 @@ try { require('./licalert').start(); log('licalert: started'); } catch (e) { log
     try { require(m).start(); log(n + ': started'); } catch (e) { log(n + ' ERR ' + e.message); console.error('bg ' + n, e.message); }
   }
   try { setInterval(() => { require('./payreview').tick().catch(() => {}); }, 15 * 60 * 1000).unref(); log('payreview: timer'); } catch (e) { log('payreview ERR ' + e.message); }
+  /* UJ-NEW-10 (٣٠ ديسمبر ٢٠٢٦): سحب المناقصات كل ٦ ساعات — كل مصدر لوحده، وأي فشل بيتسجل ومش بيوقف النظام. */
+  try { require('./tendersfeed').startTimer(D); log('tendersfeed: timer'); } catch (e) { log('tendersfeed ERR ' + (e && e.message)); }
   /* UJ-SCORE-02 (٢٢ ديسمبر ٢٠٢٦): sweep كان مبني ومش موصول — نوع الإشعار sweep في notiftypes كان بيظهر وعمره ما اتبعت. التكرار محكوم بـdocscore_sweep (إشعار واحد لكل مستند في اليوم). */
   try { const _dsRun = () => { try { const r = require('./docscore').sweep(); if (r && r.notified) log('docscore sweep: ' + r.notified); } catch (e) { log('docscore sweep ERR ' + (e && e.message)); } }; setTimeout(_dsRun, 90 * 1000).unref(); setInterval(_dsRun, 6 * 3600 * 1000).unref(); log('docscore sweep: timer'); } catch (e) { log('docscore sweep ERR ' + e.message); }
   // TG-07 (٢٥ ديسمبر ٢٠٢٦): تنبيه أسبوعي إن النسخة الاحتياطية شغالة — ops/backupweekly كان مبني ومحدش بيناديه.

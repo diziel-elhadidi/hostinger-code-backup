@@ -167,4 +167,24 @@ function toTrip(id, u, d) {
   return { id: Number(id), trip_code: code, converted_at: at, members: db.prepare('SELECT offer,tons,share FROM load_group_members WHERE group_id=?').all(Number(id)) };
 }
 
-module.exports = { DEFAULTS, cfgOf, defaultLimitOf, candidates, shares, propose, approve, toTrip, ensure };
+// راوت الأوبس: GET /api/load-groups · POST /api/load-groups/propose · POST /api/load-groups/:id/approve · POST /api/load-groups/:id/to-trip
+async function route({ res, p, method, u, send, forbid, nf, bad, D: DD, readBody, body }) {
+  if (!p || p[0] !== 'load-groups') return false;
+  if (!['admin', 'executive', 'operations'].includes(String(u && u.role))) throw forbid('تجميع الحمولات لموظفي التشغيل والإدارة');
+  const D = DD || require('./db');
+  const dep = { db: D.db, now: (D.now && D.now()) || new Date().toISOString(), user: (u && u.username) || 'system' };
+  if (method === 'GET' && !p[1]) {
+    const rows = D.db.prepare('SELECT * FROM load_groups ORDER BY id DESC LIMIT 200').all();
+    const groups = rows.map((g) => Object.assign({}, g, { members: D.db.prepare('SELECT offer,tons,share FROM load_group_members WHERE group_id=?').all(g.id) }));
+    return send(res, 200, { groups }), true;
+  }
+  if (method === 'POST' && p[1] === 'propose' && !p[2]) { const b = body || (readBody && req ? await readBody(req) : {}) || {}; return send(res, 200, propose(b, u, dep)), true; }
+  if (method === 'POST' && p[1] && p[2] === 'approve' && !p[3]) return send(res, 200, approve(p[1], u, dep)), true;
+  if (method === 'POST' && p[1] && p[2] === 'to-trip' && !p[3]) {
+    try { return send(res, 200, toTrip(p[1], u, dep)), true; }
+    catch (e) { if (e && e.status === 409) throw bad(e.message); if (e && e.status === 404) throw nf(e.message); throw e; }
+  }
+  throw nf();
+}
+
+module.exports = { DEFAULTS, cfgOf, defaultLimitOf, candidates, shares, propose, approve, toTrip, ensure, route };
