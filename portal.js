@@ -1413,7 +1413,12 @@ function orderView(u, code) {
   const ops = mineOps(c, p.code, kind).filter(o => o.offer === code);
   const trucks = ops.map(o => {
     const s = shipment(c, o, kind, perms);
-    const t = { code: o.code, truck: o.truck || null, driver_name: o.driver_name || '', status: o.status, stage: s.stage, cancelled: !!s.cancelled, client_ok: s.client_ok || null, can_decide: !!s.can_decide, live: s.live || null, path: (function () { try { return require('./track').pathOf(o.code); } catch (e) { return []; } })() };
+    // PORTAL-DRIVER-NAME-NOT-LINKED (٢٩ ديسمبر): اسم السواق مكانش بيوصل لبوابة العميل —
+    //   الاسم بيتقرا من صف السواق المرتبط بالنقلة (o.driver) بدل ما نستنى عمود driver_name اللي مش موجود.
+    //   الرقم يفضل مخفي دايمًا (UJ-CLIENT-10) — بنعرض الاسم وكود السواق بس.
+    const _drvRow = (() => { try { return o.driver ? D.db.prepare('SELECT name, driver_code, display_handle FROM drivers WHERE code=?').get(o.driver) : null; } catch (e) { return null; } })();
+    const _drvName = String((_drvRow && _drvRow.name) || o.driver_name || '').trim();
+    const t = { code: o.code, truck: o.truck || null, driver_name: _drvName, driver_code: (_drvRow && (_drvRow.driver_code || _drvRow.display_handle)) || o.driver || '', status: o.status, stage: s.stage, cancelled: !!s.cancelled, client_ok: s.client_ok || null, can_decide: !!s.can_decide, live: s.live || null, path: (function () { try { return require('./track').pathOf(o.code); } catch (e) { return []; } })() };
     // RADAR-PLATE-HIDDEN-UNTIL-AGREED (قرار محمد 282016341): خريطة الطلب للعميل كمان — اللوحة بعد «تم الاتفاق» بس.
     if (String((f && f.status) || '') === STG.OFFER_AGREED) t.plate = o.plate || null;
     if (t.live) {

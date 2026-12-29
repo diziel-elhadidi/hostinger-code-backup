@@ -49,5 +49,9 @@ N.ok(!/السواق|لوحة|truck_plate/.test(pg), '١٤) صفحة /t/ مابت
   N.ok(x.get().code === 404, '١٧) /api/public/track بيرد ٤٠٤ بعد التسوية', String(x.get().code));
   x = mk('DZ0000000000'); await PT.apiRoute(x.ctx);
   N.ok(x.get().code === 404, '١٨) رقم غلط لسه ٤٠٤');
+  // السطح التاني: لينك السواق العام /api/track/<token> — كان بيرد من غير أي موقع خالص
+  const src2 = fs.readFileSync(path.join(__dirname, '..', 'track.js'), 'utf8');
+  N.ok(/const _pubLive = /.test(src2) && /live: _pubLive, path: _pubPath/.test(src2), '١٩) [بنيوي] رد لينك التتبع العام فيه live و path');
+  N.ok(!/_pubTrip\.plate/.test(src2) && !/driver_name: \(c\.maps\.drv/.test(src2), '٢٠) [بنيوي] مفيش لوحة ولا اسم سواق في رد اللينك العام');
   N.done();
 })();

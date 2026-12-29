@@ -59,19 +59,20 @@ const leaks = (o) => { const s = JSON.stringify(o || {}); return FORBIDDEN.filte
   const l = leaks(r.payload);
   ok('مفيش سعر عربية/مورد ولا تأمين ولا هامش ولا عمولة في الرد', l.length === 0, l.join(', '));
   ok('مفيش رقم سواق في الرد (لا حقل ولا قيمة)', JSON.stringify(r.payload || {}).indexOf('01000000000') < 0 && !/"driver_phone"/.test(JSON.stringify(r.payload || {})));
-  ok('اسم السواق مقنّع (مش كامل)', !JSON.stringify(r.payload || {}).includes('سواق تجريبي'), r.payload && r.payload.trip && r.payload.trip.driver_name);
+  ok('اسم السواق مش موجود في الرد العام (PUBLIC-TRACK-NO-LOCATION)', !JSON.stringify(r.payload || {}).includes('سواق تجريبي') && !Object.prototype.hasOwnProperty.call((r.payload || {}).trip || {}, 'driver_name'), (r.payload || {}).trip);
 
   console.log('== TRACK-PUBLIC-LINK-DECISION: اللوحة بعد «تم الاتفاق» بس ==');
   ok('قبل الاتفاق: مفيش لوحة في اللينك العام', !Object.prototype.hasOwnProperty.call((r.payload || {}).trip || {}, 'plate'), (r.payload || {}).trip);
   D.db.prepare("UPDATE offers SET status='تم الاتفاق' WHERE code='OF-1'").run();
   D.bump();
   r = await callTrack(['track', 'TOK1234567890ABCDEFGH1234567890AB'], 'GET');
-  ok('بعد «تم الاتفاق»: اللوحة بتظهر', String(((r.payload || {}).trip || {}).plate || '').length > 0, (r.payload || {}).trip);
+  ok('بعد «تم الاتفاق»: اللوحة لسه مش بتظهر (PUBLIC-TRACK-NO-LOCATION ألغى الاستثناء)', !Object.prototype.hasOwnProperty.call((r.payload || {}).trip || {}, 'plate'), (r.payload || {}).trip);
 
   console.log('== TRACK-PUBLIC-LINK-DECISION: القرار مكتوب في الكود ==');
   const src = fs.readFileSync(path.join(__dirname, '..', 'track.js'), 'utf8');
   ok('قرار محمد مكتوب فوق الكود بمصدره', /TRACK-PUBLIC-LINK-DECISION \(قرار محمد 285597417/.test(src));
-  ok('اللوحة مشروطة بـ«تم الاتفاق»', /_agreedPub/.test(src) && /if \(_agreedPub\) _pubTrip\.plate/.test(src));
+  ok('اللوحة مالهاش طريق للرد العام خلاص', !/_pubTrip\.plate/.test(src));
+  ok('الرد العام فيه موقع (live) ومسار (path) — PUBLIC-TRACK-NO-LOCATION', ((r.payload || {}).trip || {}).live !== undefined && Array.isArray(((r.payload || {}).trip || {}).path));
 
   console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
   process.exit(fail ? 1 : 0);

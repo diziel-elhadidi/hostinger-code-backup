@@ -130,9 +130,15 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
     const _agreedPub = (() => {
       try { const f = o.offer ? c.maps.off.get(String(o.offer)) : null; return String((f && f.status) || '') === 'تم الاتفاق'; } catch (e) { return false; }
     })();
+    // PUBLIC-TRACK-NO-LOCATION (٢٩ ديسمبر ٢٠٢٦): الصفحة العامة كانت بتقول «مفيش موقع مسجل للشحنة»
+    //   رغم إن النقطة موجودة والبوابة بتوريها — الرد العام مكانش فيه موقع خالص.
+    //   بقى فيه live (آخر نقطة) و path (المسار) وحالة الشحنة، وبنفس الوقت اتشال اسم السواق واللوحة
+    //   نهائيًا (ممنوع أي بيانات سواق أو عربية على الصفحة العامة).
+    const _pubLive = (() => { try { return live(o.code, active); } catch (e) { return null; } })();
+    const _pubPath = (() => { try { return pathOf(o.code); } catch (e) { return []; } })();
     const _pubTrip = { track_no: require('./pubtrack').ensureTrackNo(o.code) || '', code: o.code, from_place: o.from_place || '', to_place: o.to_place || '',
-      driver_name: (c.maps.drv.get(o.driver) || {}).display_handle || String(o.driver_name || '').trim().split(/\s+/).filter(Boolean).map((w) => w[0] + '.').join(' ') };   // اسم السواق مقنّع
-    if (_agreedPub) _pubTrip.plate = o.plate || '';
+      status: o.status || '', stage: (require('./pubtrack').STAGE[String(o.status || '')] || ''), live: _pubLive, path: _pubPath };
+    if (_agreedPub) _pubTrip.agreed = true;   // حالة الاتفاق بس — مش لوحة ولا سواق
     return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', active, ended: !active, every: SEND_EVERY, trip: _pubTrip }), true;
   }
   if (method === 'POST') {
