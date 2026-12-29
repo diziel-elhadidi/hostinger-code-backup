@@ -9,17 +9,18 @@ const bad = (m) => { const e = new Error(m); e.status = 400; throw e; };
 const throws = (fn, re) => { try { fn(); return false; } catch (e) { return re ? re.test(String(e.message)) : true; } };
 
 // ١) القايمة: ٥ أنواع، مفيش تأمين، رخصة التشغيل مش إلزامية دلوقتي
-ok(DQ.TYPES.length === 5, '١) القايمة فيها ٥ أنواع', DQ.TYPES.length);
+ok(DQ.TYPES.length === 4, '١) القايمة فيها ٤ أنواع', DQ.TYPES.length);
 ok(!DQ.TYPES.some(t => /تأمين/.test(t.ar)), '٢) بوليصة التأمين مش من أنواع العميل');
+ok(!DQ.TYPES.some(t => /رخصة التشغيل/.test(t.ar)), '٢ب) رخصة التشغيل اتشالت خالص (قرار محمد)');
 ok(DQ.TYPES.filter(t => t.required).map(t => t.ar).join(' | ') === 'بطاقة الرقم القومي للمسؤول | السجل التجاري | البطاقة الضريبية',
   '٣) الإلزامي: بطاقة (فرد) + سجل وضريبية (شركة)', DQ.TYPES.filter(t => t.required).map(t => t.ar).join(' | '));
-const lic = DQ.TYPES.find(t => t.key === 'operating_licence');
-ok(lic && lic.required === false && lic.pending_required === true, '٤) رخصة التشغيل اختيارية لحد قرار محمد');
+ok(DQ.partyKindOf('شركة') === 'company' && DQ.partyKindOf('فرد') === 'individual', '٤) نوع العميل من client_class («شركة»/«فرد»)');
+ok(DQ.partyKindOf('client') === null && DQ.partyKindOf('') === null, '٤ب) نوع مش معروف ⇒ null');
 ok(DQ.TYPES.find(t => t.key === 'other').label === true, '٥) «مستند آخر» بيطلب اسم');
 
 // ٢) المطلوب حسب نوع الحساب
-ok(DQ.requiredFor('individual').length === 1 && DQ.requiredFor('individual')[0] === 'بطاقة الرقم القومي للمسؤول', '٦) الفرد: بطاقة بس', JSON.stringify(DQ.requiredFor('individual')));
-ok(DQ.requiredFor('company').length === 2, '٧) الشركة: سجل + ضريبية', JSON.stringify(DQ.requiredFor('company')));
+ok(DQ.requiredFor('فرد').length === 1 && DQ.requiredFor('فرد')[0] === 'بطاقة الرقم القومي للمسؤول', '٦) الفرد: بطاقة بس', JSON.stringify(DQ.requiredFor('فرد')));
+ok(DQ.requiredFor('شركة').length === 2, '٧) الشركة: سجل + ضريبية', JSON.stringify(DQ.requiredFor('شركة')));
 ok(DQ.requiredFor(null).length === 0 && DQ.requiredFor('').length === 0, '٨) نوع مش معروف ⇒ مفيش إلزام');
 
 // ٣) التواريخ

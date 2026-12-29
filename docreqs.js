@@ -9,8 +9,6 @@ const TYPES = [
   { key: 'national_id', ar: 'بطاقة الرقم القومي للمسؤول', en: 'Responsible person national ID', party: ['individual'], required: true, expiry: true, label: false },
   { key: 'commercial_register', ar: 'السجل التجاري', en: 'Commercial register', party: ['company'], required: true, expiry: true, label: false },
   { key: 'tax_card', ar: 'البطاقة الضريبية', en: 'Tax card', party: ['company'], required: true, expiry: true, label: false },
-  // رخصة التشغيل: main بيقول متبقاش إلزامية لحد ما محمد يرد — اختيارية دلوقتي، والخاصية موجودة عشان تتحول بكلمة واحدة.
-  { key: 'operating_licence', ar: 'رخصة التشغيل', en: 'Operating licence', party: ['individual', 'company'], required: false, pending_required: true, expiry: true, label: false },
   { key: 'other', ar: 'مستند آخر', en: 'Other document', party: ['individual', 'company'], required: false, expiry: false, label: true },
 ];
 
@@ -18,14 +16,21 @@ const BY_AR = new Map(TYPES.map((t) => [t.ar, t]));
 const BY_KEY = new Map(TYPES.map((t) => [t.key, t]));
 const AR_LIST = TYPES.map((t) => t.ar);
 
-const partyKindOf = (k) => (String(k || '').toLowerCase() === 'company' ? 'company' : 'individual');
+// مصدر الحقيقة لنوع العميل: parties.client_class (بيتكتب من فورم التسجيل: «فرد» / «شركة»).
+const partyKindOf = (k) => {
+  const v = String(k == null ? '' : k).trim().toLowerCase();
+  if (!v) return null;
+  if (v === 'company' || v === 'شركة') return 'company';
+  if (v === 'individual' || v === 'فرد') return 'individual';
+  return null;
+};
 const typeOf = (ar) => BY_AR.get(String(ar || '').trim()) || null;
 const isClientKind = (ar) => BY_AR.has(String(ar || '').trim());
 
 // المطلوب من العميل حسب نوع حسابه. النوع مش معروف (null/'') ⇒ مفيش إلزام ومفيش منع.
 function requiredFor(kind) {
-  if (kind == null || kind === '') return [];
   const k = partyKindOf(kind);
+  if (!k) return [];
   return TYPES.filter((t) => t.required && t.party.includes(k)).map((t) => t.ar);
 }
 
