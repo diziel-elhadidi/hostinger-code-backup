@@ -19741,5 +19741,14 @@ window.I18N_EN={
   "بتنزل لوحدها من سجل المقطورة المربوطة. اكتبها هنا لو الرحلة اشتغلت بمقطورة مش مسجّلة.":"Filled automatically from the linked trailer record. Enter it here if the trip used an unregistered trailer.",
   "عملة غير صالحة في «":"Invalid currency in «",
   "» — اكتب اسم العملة (مثال: جنيه) مش اسم الحقل":"» — enter the currency name (e.g. EGP), not the field name",
-  "اكتب سبب تعليم الطلب كتيست (بيتسجل في سجل التدقيق)":"Enter the reason for marking the order as test (recorded in the audit log)"
+  "اكتب سبب تعليم الطلب كتيست (بيتسجل في سجل التدقيق)":"Enter the reason for marking the order as test (recorded in the audit log)",
+  "النقلة مش مقفولة مالياً":"Trip is not financially closed",
+  "أحدث من المدة المحددة":"Newer than the retention period",
+  "مؤرشفة بالفعل":"Already archived",
+  "عليها نزاع أو عجز مفتوح":"Open incident or shortage",
+  "مفيش تاريخ للنقلة":"Trip has no date",
+  "المدى الاسترشادي للرحلة":"Indicative trip range",
+  "اطلب نقلة بالسعر ده":"Order a trip at this price",
+  "مدى استرشادي للنقلة قبل ما تطلبها — المسافة والمدة والمدى من بيانات التشغيل. السعر النهائي بيتأكد في عرض السعر.":"Indicative range for the trip before you order — distance, duration and range from operating data. The final price is confirmed in the quote.",
+  "المدة بالشهور بين ١ و٦٠":"Retention in months must be between 1 and 60"
 };
