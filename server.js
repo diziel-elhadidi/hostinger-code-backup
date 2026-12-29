@@ -2214,6 +2214,20 @@ async function apiInner(req, res, url) {
     if (p[1] === 'confirm' && method === 'POST') { const b = await readBody(req); const r = await PWR.confirm(b.reset_token || b.link_token, b.password, b.password2); /* توكن الكود أو توكن لينك الإيميل (٣٠ دقيقة، مرة واحدة) */ if (r.error) throw new HttpErr(400, r.error); return send(res, 200, { ok: true }); }
     throw nf();
   }
+  // 2026-12-30 (أمر main): دخول آلي للتصوير على **تيست فقط**. GET /api/test/login-link?u=<user>&next=/app/partner/
+  //   بيثبت جلسة ويعمل 302. على أي بيئة غير تيست المسار بيرجع 404 (الحارس _sgIsTestEnv).
+  //   التطبيق مالوش دعم توكن في الـURL (مفيش token=/autologin في الباندل)، فالجلسة بالكوكي أنضف من أي بارامتر.
+  if (p[0] === 'test' && p[1] === 'login-link' && method === 'GET') {
+    if (!_sgIsTestEnv()) throw nf();
+    const _un = String(url.searchParams.get('u') || '').trim();
+    if (!_un) throw bad('u مطلوب');
+    const _tu = D.db.prepare('SELECT id,username FROM users WHERE lower(username)=lower(?) OR lower(email)=lower(?)').get(_un, _un);
+    if (!_tu) throw nf();
+    const _ck = newSession(_tu.id, 'sid', 1);
+    try { D.audit(_tu.username, 'test_login_link', 'users', String(_tu.id), { ip: clientIp(req), next: String(url.searchParams.get('next') || '') }); } catch (e) {}
+    const _next = String(url.searchParams.get('next') || '/app/partner/');
+    return send(res, 302, { ok: true, next: _next }, { 'Set-Cookie': _ck, Location: _next });
+  }
   if (p[0] === 'login' && method === 'POST') {
     const b = await readBody(req); const raw = String(b.username || '').trim().toLowerCase().slice(0, 120); const un = OB.phoneNorm(raw) || raw;   // رقم الموبايل يُقبل بأي صيغة
     if (throttled(ip, un)) { note429(ip, un, 'login'); throw new HttpErr(429, 'محاولات كثيرة، حاول بعد ساعة'); }
