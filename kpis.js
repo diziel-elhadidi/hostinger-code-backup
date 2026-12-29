@@ -85,7 +85,7 @@ function compute(period) {
     kpis: [
       { key: 'trips_per_day', label: 'نقلات/يوم', value: perDay, unit: 'نقلة', definition: 'عدد النقلات المسلَّمة في الشهر ÷ عدد أيام الشهر اللي عدّت' },
       { key: 'trips_month', label: 'نقلات/شهر', value: monthDone.length, unit: 'نقلة', definition: 'عدد النقلات المسلَّمة (تم التسليم أو مقفلة ماليًا) في الشهر' },
-      { key: 'active_clients', label: 'عملاء نشطين', value: activeClients, unit: 'عميل', definition: 'عدد العملاء اللي عليهم نقلة واحدة على الأقل في الشهر' },
+      { key: 'active_clients', label: 'عملاء نشطون', value: activeClients, unit: 'عميل', definition: 'عدد العملاء اللي عليهم نقلة واحدة على الأقل في الشهر' },
       { key: 'avg_margin', label: 'متوسط هامش النقلة', value: avgMargin, unit: 'جنيه', extra: avgMarginPct == null ? null : avgMarginPct + '%', definition: 'متوسط (سعر العميل − تكلفة المورد) للنقلات اللي ليها سعرين في الشهر' },
       { key: 'on_time_pct', label: 'التسليم في الميعاد', value: onTimePct, unit: '%', definition: 'النقلات المسلَّمة في الميعاد ÷ النقلات اللي اتحدد لها ميعاد' },
       { key: 'dso_days', label: 'متوسط التحصيل', value: dso, unit: 'يوم', definition: 'متوسط الأيام من تاريخ الفاتورة لأول دفعة عليها' },

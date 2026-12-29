@@ -70,7 +70,7 @@ function rl(id, kind, max, winMs) {
 function readRaw(req, limit) {
   return new Promise((ok, no) => {
     let n = 0, over = false; const ch = [];
-    req.on('data', c => { n += c.length; if (over) { if (n > limit + 4e6) req.destroy(); return; } if (n > limit) { over = true; ch.length = 0; no({ code: 413, msg: 'التسجيل أطول من المسموح (الحد ٨ ميجا). سجّل سؤال أقصر.' }); } else ch.push(c); });
+    req.on('data', c => { n += c.length; if (over) { if (n > limit + 4e6) req.destroy(); return; } if (n > limit) { over = true; ch.length = 0; no({ code: 413, msg: 'التسجيل أطول من المسموح (الحد ٨ ميجابايت). سجّل سؤالًا أقصر.' }); } else ch.push(c); });
     req.on('end', () => { if (!over) ok(Buffer.concat(ch)); });
     req.on('error', () => { if (!over) no({ code: 400, msg: 'تعذّرت قراءة التسجيل.' }); });
   });
@@ -292,7 +292,7 @@ async function route(ctx) {
     const t0 = Date.now();
     let st; try { st = await transcribe(buf, req.headers['content-type']); } catch (e) { return send(res, 502, { error: 'خدمة تحويل الكلام غير متاحة الآن. حاول مرة أخرى.' }), true; }
     if (st.err === 'empty') return send(res, 422, { error: 'مسمعتش كلام واضح. جرب تسجل تاني في مكان أهدى.' }), true;
-    if (st.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'stt', status: st.status }); } catch (e) {} return send(res, 502, { error: 'تعذّر تحويل التسجيل إلى نص الآن. جرّب مرة أخرى.' }), true; }
+    if (st.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'stt', status: st.status }); } catch (e) {} return send(res, 502, { error: 'تعذّر تحويل التسجيل إلى نص الآن. حاول مرة أخرى.' }), true; }
     const sttMs = Date.now() - t0;
     let a; try { a = await answerFor(u, ctx, st.text); } catch (e) { return send(res, 502, { error: 'خدمة الرد غير متاحة الآن. حاول مرة أخرى.' }), true; }
     if (a.err) { try { D.audit(u.username, 'assist_voice_err', 'assistant', null, { stage: 'answer', status: a.status, detail: a.detail }); } catch (e) {} return send(res, 502, { error: 'تعذر تجهيز الرد الآن. حاول مرة أخرى.' }), true; }

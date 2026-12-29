@@ -336,14 +336,14 @@ function recordClientAck(op, o) {
   if (kind === 'client' && !['client', 'either'].includes(c.signer)) throw err('الإعدادات بتقول الإقرار من المفوَّض بالنيابة بس.');
   if (kind === 'delegate' && !['delegate', 'either'].includes(c.signer)) throw err('الإعدادات بتقول الإقرار من العميل نفسه بس.');
   const name = String(o.signer_name || '').trim();
-  if (!name) throw err('اكتب اسم اللي بيقر (العميل أو المفوَّض).');
+  if (!name) throw err('اكتب اسم من يقرأ (العميل أو المفوَّض).');
   const role = String(o.signer_role || '').trim() || (kind === 'delegate' ? '' : 'العميل');
   if (kind === 'delegate' && !role) throw err('اكتب صفة المفوَّض (مدير / محاسب / مندوب…).');
   const docNo = String(o.doc_no || '').trim();
   const att = o.attachment_id != null && +o.attachment_id > 0 ? +o.attachment_id : null;
   if (mode === 'paper' && !docNo && !att) throw err('الإقرار الورقي لازم معاه رقم المستند الموقّع أو صورة مرفقة.');
   const rows = custodyRows(code);
-  if (!rows.length) throw err('مفيش سجل عهدة ساري على النقلة دي — سجّل العهدة الأول.');
+  if (!rows.length) throw err('لا يوجد سجل عهدة ساري على النقلة — سجّل العهدة أولًا.');
   const arr = arrival(code);
   const ack = writeAck(code, 'client', {
     custody: (o.custody || rows[0].code), mode, signer_kind: kind, signer_name: name, signer_role: role,
@@ -375,7 +375,7 @@ function recordDelegation(op, o) {
   o = o || {};
   const code = String(op || '').trim().toUpperCase();
   custodyGate(o.by_user, code);
-  const rows = custodyRows(code); if (!rows.length) throw err('مفيش سجل عهدة ساري على النقلة دي — سجّل العهدة الأول.');
+  const rows = custodyRows(code); if (!rows.length) throw err('لا يوجد سجل عهدة ساري على النقلة — سجّل العهدة أولًا.');
   const name = String(o.name || '').trim(), role = String(o.role || '').trim();
   if (!name) throw err('اكتب اسم المفوَّض.');
   if (!role) throw err('اكتب صفة المفوَّض.');
@@ -440,7 +440,7 @@ function gate(op) {
   const conditions = [
     { key: 'custody_record', no: 1, ok: rows.length > 0, label: 'سجل عهدة ساري على النقلة', reason: rows.length ? null : 'مفيش سجل عهدة ساري على النقلة (كل السجلات ملغاة أو مرفوضة)' },
     { key: 'place_time', no: 2, ok: !!(place && at), label: 'مكان العهدة ووقتها مسجلين', reason: place && at ? null : 'مكان العهدة أو وقتها مش مسجلين — بيتاخدوا من مرحلة «الوصول للتحميل» أو يتكتبوا على سجل العهدة' },
-    { key: 'driver_ack', no: 3, ok: !!dAck, label: 'إقرار السواق باستلام العهدة', reason: dAck ? null : 'السواق ما أقرش باستلام العهدة' },
+    { key: 'driver_ack', no: 3, ok: !!dAck, label: 'إقرار السائق باستلام العهدة', reason: dAck ? null : 'السواق ما أقرش باستلام العهدة' },
     { key: 'delegation', no: 4, ok: delegationOk, label: 'تفويض بالنيابة (لو اللي أقر مفوَّض)', reason: delegationOk ? null : 'الإقرار من مفوَّض من غير تفويض مكتوب (اسم / صفة / وقت)' },
     { key: 'client_ack', no: 5, ok: !!(cAck && modeOk && paperOk && paperReqOk && signerOk), label: 'إقرار العميل بدفع العهدة', reason: clientAckReason(cAck, c, modeOk, paperOk, paperReqOk, signerOk) },
   ];

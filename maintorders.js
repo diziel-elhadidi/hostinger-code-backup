@@ -113,7 +113,7 @@ function fromIncident(incidentCode, b, u) {
   if (!truck && inc.operation) { try { const o = D.db.prepare('SELECT truck FROM operations WHERE code=?').get(String(inc.operation)); truck = clip(o && o.truck, 40); } catch (e) {} }
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   if (!truck && inc.plate) { try { const t = D.db.prepare('SELECT code FROM trucks WHERE head_plate=?').get(String(inc.plate)); truck = clip(t && t.code, 40); } catch (e) {} }
-  if (!truck) throw err('حدد العربية — الحادث مش مربوط بعربية ولا بنقلة');
+  if (!truck) throw err('حدد السيارة — الحادث غير مربوط بسيارة ولا بنقلة');
   if (!truckExists(truck)) throw err('العربية ' + truck + ' مش موجودة في الأسطول');
   const open = D.db.prepare("SELECT code FROM maint_orders WHERE incident=? AND status IN ('مفتوح','قيد التنفيذ','بانتظار الاعتماد') ORDER BY id DESC LIMIT 1").get(code);
   if (open) throw err('فيه أمر صيانة مفتوح على الحادث ده (' + open.code + ')');

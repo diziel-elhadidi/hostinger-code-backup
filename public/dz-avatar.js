@@ -228,7 +228,7 @@ window.DZAV_ENGINE = DZAV_ENGINE;
     { id: 'price', label: 'سعر وعرض', hint: 'التقدير وطلب عرض سعر', ag: 'price', entry: 'quote' },
     { id: 'appd', label: 'تطبيق السائق', hint: 'تحميل وتشغيل', ag: 'apps', entry: 'appd' },
     { id: 'appc', label: 'تطبيق العميل', hint: 'تحميل وتشغيل', ag: 'apps', entry: 'appc' },
-    { id: 'acct', label: 'حساب وكلمة سر', hint: 'الدخول وتغيير كلمة السر', ag: 'support', entry: 'password' },
+    { id: 'acct', label: 'حساب وكلمة سر', hint: 'الدخول وتغيير كلمة المرور', ag: 'support', entry: 'password' },
     { id: 'complain', label: 'شكوى', hint: 'تأخير أو مشكلة في شحنة', ag: 'care', entry: 'complain' },
     { id: 'supplier', label: 'موردين', hint: 'انضمام مورد أو صاحب شحنة', ag: 'fleet', entry: 'supplier' },
     { id: 'other', label: 'شيء آخر', hint: 'اكتب سؤالك بنفسك', ag: 'gen', entry: null }
@@ -488,7 +488,7 @@ window.DZAV_ENGINE = DZAV_ENGINE;
     synth.onvoiceschanged = refreshVoice;
     setTimeout(refreshVoice, 600);
   } else {
-    els.note.textContent = 'المتصفح ده مش بيدعم الصوت — الكلام مكتوب تحت.';
+    els.note.textContent = 'هذا المتصفح لا يدعم الصوت — النص مكتوب أدناه.';
   }
 
   var mouth = null;
@@ -755,7 +755,7 @@ window.DZAV_ENGINE = DZAV_ENGINE;
     wa.className = 'dzav-btn pri'; wa.href = WA; wa.target = '_blank'; wa.rel = 'noopener';
     wa.textContent = 'كلم حد على واتساب';
     var back = document.createElement('button');
-    back.type = 'button'; back.className = 'dzav-btn'; back.textContent = 'اختار تاني';
+    back.type = 'button'; back.className = 'dzav-btn'; back.textContent = 'اختر مرة أخرى';
     back.addEventListener('click', function () { renderMenu(); setTalk('listen'); });
     var g = document.createElement('a');
     g.className = 'dzav-btn'; g.href = state.entry.lnk || GUIDE; g.target = '_blank'; g.rel = 'noopener';

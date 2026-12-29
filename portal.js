@@ -419,13 +419,13 @@ async function socialVerify(net, url, partyName, phone) {
   if (!socialHostOk(net, url)) return { status: 'مرفوض', note: 'الرابط ليس على دومين ' + net };
   let cur = String(url);
   for (let hop = 0; hop < 3; hop++) {
-    let r; try { r = await socialFetch(cur, 7000); } catch (e) { return { status: 'غير متحقق', note: 'الصفحة مردّتش في الوقت' }; }
+    let r; try { r = await socialFetch(cur, 7000); } catch (e) { return { status: 'غير متحقق', note: 'الصفحة لم تستجب في الوقت' }; }
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
       const nx = new URL(r.headers.get('location'), cur).toString();
-      if (!socialHostOk(net, nx)) return { status: 'مرفوض', note: 'الرابط يحوّل إلى دومين آخر' };
+      if (!socialHostOk(net, nx)) return { status: 'مرفوض', note: 'الرابط يحوِّل إلى نطاق آخر' };
       cur = nx; continue;
     }
-    if (!r.ok) return { status: 'غير متحقق', note: 'الصفحة رجّعت ' + r.status };
+    if (!r.ok) return { status: 'غير متحقق', note: 'الصفحة أعادت' + r.status };
     let txt = ''; try { txt = (await r.text()).slice(0, 400000).toLowerCase(); } catch (e) { txt = ''; }
     const words = String(partyName || '').trim().split(/\s+/).filter((w) => w.length > 2).slice(0, 2);
     const digits = String(phone || '').replace(/\D/g, '').slice(-8);
@@ -434,7 +434,7 @@ async function socialVerify(net, url, partyName, phone) {
     if (hitName || hitPhone) return { status: 'موثّق', note: hitName ? 'لاقينا اسم الشركة في الصفحة' : 'لاقينا رقم التليفون في الصفحة' };
     return { status: 'غير متحقق', note: 'الصفحة موجودة لكن لا نجد فيها اسم الشركة ولا رقم التليفون' };
   }
-  return { status: 'مرفوض', note: 'تحويلات كتير' };
+  return { status: 'مرفوض', note: 'تحويلات كثيرة' };
 }
 const clientPlaces = (code) => { try { return D.db.prepare('SELECT id,label,name,addr,city,notes,lat,lng,uses,COALESCE(pinned,0) AS pinned,COALESCE(is_default,0) AS is_default FROM client_places WHERE party_code=? ORDER BY COALESCE(pinned,0) DESC, uses DESC, id DESC LIMIT 100').all(String(code)); } catch (e) { return []; } };
 // 2026-12-07 (طلب محمد): الدفع أونلاين للعميل. خلف flag: settings.client_pay_enabled. التنفيذ كله عبر paylink.create (نقطة التكامل الوحيدة مع EasyKash).
@@ -1615,7 +1615,7 @@ function loadGuard(truckType, cargoTon, b, u, bad) {
   const free = Number(S.load_free_pct == null ? 5 : S.load_free_pct);
   const feePer = Number(S.load_over_fee_egp == null ? 35 : S.load_over_fee_egp);
   const maxAllowed = Math.round(allowed * (1 + tol / 100) * 100) / 100;
-  if (over > tol) throw bad('الحمولة ' + load + ' طن للعربية، والمسموح لنوع «' + truckType + '» ' + allowed + ' طن (وزن إجمالي على المحاور ' + gross + ' − وزن فارغ ' + tare + ') — أقصى تجاوز مدفوع ' + tol + '% = ' + maxAllowed + ' طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.');
+  if (over > tol) throw bad('الحمولة ' + load + ' طن للعربية، والمسموح لنوع «' + truckType + '» ' + allowed + ' طن (وزن إجمالي على المحاور ' + gross + ' − وزن فارغ ' + tare + ') — أقصى تجاوز مدفوع ' + tol + '% = ' + maxAllowed + 'طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد السيارات.');
   let fee = 0;
   if (over > 0) {
     const ok = b && (b.load_confirm === true || b.load_confirm === 1 || b.load_confirm === '1');
@@ -3425,7 +3425,7 @@ if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, requ
           try { const _r = D.db.prepare('SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE 1=1' + D.noTest('expenses') + ' AND truck=? AND status IN (?,?) AND substr(date,1,7)=?').get(tk.code, require('./terms').T.OP_AWAIT_APPROVAL, STG.APPROVED, _m); _used = Number(_r && _r.c) || 0; } catch (e) { _used = 0; }
           const _left = Math.round((_cap - _used) * 100) / 100;
           if (!Number.isFinite(_amt) || _amt <= 0) throw bad('اكتب مبلغ المصروف');
-          if (_amt > _left + 0.005) throw bad('المبلغ ' + _amt + ' ج.م أكبر من المتاح على سقف العربية ' + tk.code + ' (السقف ' + _cap + ' ج.م شهريًا، المستخدم ' + _used + ' ج.م، المتبقي ' + _left + ' ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.');
+          if (_amt > _left + 0.005) throw bad('المبلغ ' + _amt + ' ج.م أكبر من المتاح على سقف العربية ' + tk.code + ' (السقف ' + _cap + 'ج.م شهريًا، للمستخدم' + _used + ' ج.م، المتبقي ' + _left + ' ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.');
         } else { _capFlag = 'بدون سقف محدد'; }
         const prep = ctx.prepare('expenses', inp, actor2, null, { source: 'تطبيق' });
         const exCode = D.tx(() => {

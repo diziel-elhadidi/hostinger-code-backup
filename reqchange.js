@@ -98,11 +98,11 @@ function create(b, partyCode, u) {
   const code = clip(b && b.code, 40);
   const reason = clip(b && b.reason, 300);
   if (!code) throw bad('حدد الطلب');
-  if (!reason) throw bad('اكتب سبب التعديل — التشغيل بيمر على السبب قبل الموافقة');
+  if (!reason) throw bad('اكتب سبب التعديل — يمر التشغيل على السبب قبل الموافقة');
   const f = offerOf(code);
   if (!f) throw nf('الطلب غير موجود');
   if (String(f.client || '').toUpperCase() !== String(partyCode || '').toUpperCase()) throw nf('الطلب غير موجود');
-  if (!isLocked(f)) throw bad('الطلب لسه قابل للتعديل مباشرة — عدّله من شاشة الطلب بدل ما تطلب تعديل.');
+  if (!isLocked(f)) throw bad('الطلب ما زال قابلًا للتعديل مباشرة — عدّله من شاشة الطلب بدلًا من طلب تعديل.');
   const src = (b && b.changes) || {};
   const changes = {};
   const unknown = [];
@@ -118,7 +118,7 @@ function create(b, partyCode, u) {
   const before = {};
   for (const k of Object.keys(changes)) before[k] = f[k] == null ? null : f[k];
   const dup = D.db.prepare("SELECT id FROM request_changes WHERE code=? AND status='بانتظار الموافقة' LIMIT 1").get(code);
-  if (dup) throw bad('فيه طلب تعديل مفتوح على الطلب ده — استنى قرار التشغيل.');
+  if (dup) throw bad('يوجد طلب تعديل مفتوح على الطلب — انتظر قرار التشغيل.');
   const i = D.db.prepare('INSERT INTO request_changes(code,party,changes,before_values,reason,status,created_by,created_at) VALUES(?,?,?,?,?,?,?,?)')
     .run(code, partyCode || null, JSON.stringify(changes), JSON.stringify(before), reason, 'بانتظار الموافقة', (u && u.username) || null, D.now());
   try { D.audit((u && u.username) || 'system', 'request_change_open', 'offers', code, { fields: Object.keys(changes).slice(0, 20), reason }); } catch (e) {}
@@ -141,7 +141,7 @@ function decide(id, action, b, u) {
   if (!u || !DECIDE_ROLES.includes(String(u.role))) throw forbid('قرار طلب التعديل للتشغيل والإدارة');
   const note = clip(b && b.note, 300);
   if (action === 'reject') {
-    if (!note) throw bad('اكتب سبب الرفض — العميل لازم يعرف ليه');
+    if (!note) throw bad('اكتب سبب الرفض — يجب أن يعرف العميل السبب');
     D.db.prepare("UPDATE request_changes SET status='مرفوض', decided_by=?, decided_at=?, decision_note=? WHERE id=?").run(u.username, D.now(), note, r.id);
     try { D.audit(u.username, 'request_change_reject', 'offers', r.code, { id: r.id, note }); } catch (e) {}
     D.bump();

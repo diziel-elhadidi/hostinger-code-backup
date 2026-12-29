@@ -1,0 +1,895 @@
+{
+ "batch": 7,
+ "note": "دفعة ٧ — شاشات تشغيل وإدارة + ليبلات قصيرة. فصحى + إنجليزي، صفر قيم منطق.",
+ "source": "i18n/visible-strings-baseline.json @ release",
+ "entries": [
+  {
+   "ar_from": "الرحلة الدولية ليها بنود أكتر من الداخلية: المنفذ الجمركي، والمستندات، والتأمين، ومين بيمسك كل خطوة. كل بند من دول بيتكتب في العرض قبل التحرك.",
+   "ar_to": "الرحلة الدولية لها بنود أكثر من الداخلية: المنفذ الجمركي، والمستندات، والتأمين، ومَن يتولى كل خطوة. كل بند منها يُكتب في العرض قبل التحرك.",
+   "en": "An international trip has more items than a domestic one: the customs port, the documents, the insurance, and who handles each step. Each of these items is written in the quote before movement.",
+   "screen": "النقل الدولي"
+  },
+  {
+   "ar_from": "الشاحنة بتشتغل بسائق تابع لمورد أو مالك عربية. بيانات السائق ومستندات الشاحنة بتراجع قبل ما الرحلة تتسند، عشان اللي يتحرك يبقى معروف ومستنداته سليمة.",
+   "ar_to": "الشاحنة تعمل بسائق تابع لمورد أو مالك سيارة. تُراجع بيانات السائق ومستندات الشاحنة قبل إسناد الرحلة، ليكون من يتحرك معروفًا ومستنداته سليمة.",
+   "en": "A truck runs with a driver belonging to a supplier or a truck owner. The driver's details and the truck's documents are reviewed before the trip is assigned, so that whoever moves is known and properly documented.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "بننقل بضائع جافة ومبردة ومجمدة بين محافظات مصر. نوع البضاعة هو اللي بيحدد نوع العربية، والتغليف، والمستندات، والتصريح المطلوب — فبنبدأ منه قبل أي سعر.",
+   "ar_to": "ننقل بضائع جافة ومبردة ومجمدة بين محافظات مصر. نوع البضاعة هو الذي يحدد نوع السيارة، والتغليف، والمستندات، والتصريح المطلوب — فنبدأ منه قبل أي سعر.",
+   "en": "We carry dry, chilled and frozen goods between Egypt's governorates. The cargo type determines the truck type, the packaging, the documents and the permit required — so we start from it before any price.",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "سعر مسند: التشغيل كتب السعر المسند للمورد والنقلة تبدأ فورًا (الافتراضي). بانتظار موافقة المورد على السعر: النقلة واقفة لحد ما المورد يوافق على السعر.",
+   "ar_to": "سعر مسند: يكتب التشغيل السعر المسند للمورد وتبدأ النقلة فورًا (الافتراضي). بانتظار موافقة المورد على السعر: تتوقف النقلة حتى يوافق المورد على السعر.",
+   "en": "Price assigned: operations writes the price assigned to the supplier and the trip starts immediately (default). Awaiting supplier price approval: the trip is on hold until the supplier approves the price.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "بتقول البضاعة والوزن والخط والميعاد، وبنراجع نوع العربية المناسب للحمولة.",
+   "ar_to": "تقول البضاعة والوزن والخط والميعاد، ونراجع نوع السيارة المناسب للحمولة.",
+   "en": "You state the cargo, weight, route and timing, and we review the truck type that suits the load.",
+   "screen": "الطلب"
+  },
+  {
+   "ar_from": "خطة التطوير القديمة — اتحولت بنود خطة بأقسامها (قرار المستخدم 2026-12-19)",
+   "ar_to": "خطة التطوير القديمة — تحولت إلى بنود خطة بأقسامها (قرار المستخدم 2026-12-19)",
+   "en": "The old development plan — converted into plan items with their sections (user decision 2026-12-19)",
+   "screen": "الخطط"
+  },
+  {
+   "ar_from": "لا صورة رخصة على الشاحنة — ارفعها أولًا، فالاعتماد ليس بديلًا عن المستند.",
+   "ar_to": "لا توجد صورة رخصة على الشاحنة — ارفعها أولًا، فالاعتماد ليس بديلًا عن المستند.",
+   "en": "There is no licence photo on the truck — upload it first; approval is not a substitute for the document.",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "المراجع بيشوف الأرقام المجمعة لكل عربية. تفاصيل نقلة بعينها من شاشة النقلة.",
+   "ar_to": "يرى المراجع الأرقام المجمعة لكل سيارة. وتفاصيل نقلة بعينها من شاشة النقلة.",
+   "en": "The reviewer sees the aggregated figures per truck. Details of a specific trip come from the trip screen.",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "مفيش نقلات مربوطة بالمشروع ده لسه — تربطها من خانة «المشروع» على شاشة النقلة.",
+   "ar_to": "لا توجد نقلات مربوطة بهذا المشروع بعد — تربطها من خانة «المشروع» على شاشة النقلة.",
+   "en": "No trips are linked to this project yet — link them from the «Project» field on the trip screen.",
+   "screen": "الخطط"
+  },
+  {
+   "ar_from": "نسبة التوثيق بتاعت العربية المسندة ليك — الناقص بيتظبط مع الشركة قبل التحميل.",
+   "ar_to": "نسبة التوثيق لسيارتك المسندة إليك — والناقص يُضبط مع الشركة قبل التحميل.",
+   "en": "The verification rate for the truck assigned to you — any shortfall is settled with the company before loading.",
+   "screen": "الشركاء"
+  },
+  {
+   "ar_from": "حسابك عليه تطبيق توثيق: ادخل بالموبايل/اسم المستخدم وكلمة المرور وكود التطبيق.",
+   "ar_to": "حسابك عليه تطبيق توثيق: ادخل بالموبايل أو اسم المستخدم وكلمة المرور وكود التطبيق.",
+   "en": "Your account has an authenticator app: sign in with the mobile or username, the password and the app code.",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "لا يوجد وزن فارغ للشاحنة — وبدونه لا نعرف الحمولة المسموحة. سجّل الوزن الفارغ.",
+   "ar_to": "لا يوجد وزن فارغ للشاحنة — وبدونه لا نعرف الحمولة المسموحة. سجّل الوزن الفارغ.",
+   "en": "The truck has no empty weight — without it we cannot know the permitted load. Record the empty weight.",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "أدوار فريق العميل المطلوبة على المشروع، مفصولة بفاصلة (من قايمة أدوار المشروع).",
+   "ar_to": "أدوار فريق العميل المطلوبة على المشروع، مفصولة بفاصلة (من قائمة أدوار المشروع).",
+   "en": "The client team roles required on the project, comma separated (from the project roles list).",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "لا يوجد بريد مسجَّل على الحساب. أرسل طلبك من البريد أو واتساب المسجَّل في حسابك.",
+   "ar_to": "لا يوجد بريد مسجَّل على الحساب. أرسل طلبك من البريد أو واتساب المسجَّل في حسابك.",
+   "en": "No email is registered on the account. Send your request from the email or WhatsApp registered on your account.",
+   "screen": "الحساب"
+  },
+  {
+   "ar_from": "لو التصريح مسؤوليتك، بنكتب كده. ولو محتاج مننا ترتيب، بنكتبه بند منفصل في العرض.",
+   "ar_to": "لو التصريح مسؤوليتك، نكتب ذلك. ولو محتاج منا ترتيبًا، نكتبه بندًا منفصلًا في العرض.",
+   "en": "If the permit is your responsibility, we say so. If you need us to arrange it, we write it as a separate line in the quote.",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وأي خطأ فيها مسؤولية العميل.",
+   "ar_to": "وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وأي خطأ فيها مسؤولية العميل.",
+   "en": "The cargo description, weight, quantity, destination and receiver details, and any error in them is the client's responsibility.",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "سجّل مرجع الموافقة (رقم المحضر أو مستند التوقيعات) — موافقة من غير مستند مش موافقة.",
+   "ar_to": "سجّل مرجع الموافقة (رقم المحضر أو مستند التوقيعات) — موافقة بلا مستند ليست موافقة.",
+   "en": "Record the approval reference (the minutes number or the signatures document) — an approval without a document is not an approval.",
+   "screen": "الاعتمادات"
+  },
+  {
+   "ar_from": "عملة العمولة مختلفة عن عملة حساب العميل: اكتب العمولة مبلغًا (وليس نسبة من النولون).",
+   "ar_to": "عملة العمولة مختلفة عن عملة حساب العميل: اكتب العمولة مبلغًا (وليس نسبة من النولون).",
+   "en": "The commission currency differs from the client account currency: enter the commission as an amount (not a percentage of the freight).",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "المحادثة محفوظة مع الرحلة كدليل — لا حذف ولا تعديل. والأرقام والروابط تُحجب تلقائيًا.",
+   "ar_to": "المحادثة محفوظة مع الرحلة كدليل — لا حذف ولا تعديل. والأرقام والروابط تُحجب تلقائيًا.",
+   "en": "The conversation is kept with the trip as evidence — no deletion and no editing. Numbers and links are masked automatically.",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "فيه مدة مجانية، وبعدها سعر لليوم أو للبلوك، ومين يتحملها بيتكتب في العرض قبل التنفيذ.",
+   "ar_to": "هناك مدة مجانية، وبعدها سعر لليوم أو للبلوك، ومَن يتحملها يُكتب في العرض قبل التنفيذ.",
+   "en": "There is a free period, then a price per day or per block, and who bears it is written in the quote before execution.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "هذه العربية ليس لها وكيل مفعّل يمكن تغييره. وإن لم يكن لها وكيل فعيِّن واحدًا مباشرة.",
+   "ar_to": "هذه السيارة ليس لها وكيل مفعّل يمكن تغييره. وإن لم يكن لها وكيل فعيّن واحدًا مباشرة.",
+   "en": "This truck has no active agent that can be changed. If it has no agent, assign one directly.",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "العقد اتفتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده محتاج ملحق.",
+   "ar_to": "العقد فُتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده يحتاج ملحقًا.",
+   "en": "The contract opened «awaiting client» — signing is from the contract signing screen, and any change after it needs an addendum.",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "مدير النظام ما يتشالش من أي صلاحية. الحذف ما بيتوسّعش. الإضافة والتعديل محتاجين العرض.",
+   "ar_to": "مدير النظام لا يُشال من أي صلاحية. والحذف لا يتوسّع. والإضافة والتعديل يحتاجان صلاحية العرض.",
+   "en": "The system admin cannot be removed from any permission. Deletion does not cascade. Adding and editing require the view permission.",
+   "screen": "الصلاحيات"
+  },
+  {
+   "ar_from": "متبقّي = مستحق − محصّل من العميل. ده مش مدفوع للمورد — مدفوعات المورد بتظهر في التسوية.",
+   "ar_to": "المتبقي = المستحق − المحصَّل من العميل. وهذا ليس مدفوعًا للمورد — مدفوعات المورد تظهر في التسوية.",
+   "en": "Remaining = due − collected from the client. This is not paid to the supplier — supplier payments appear in the settlement.",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "نقلات قديمة اتنقلت للأرشيف — البوليصة بتفتح للاطلاع بس، ومش بتتحسب ضمن النقلات الحالية.",
+   "ar_to": "نقلات قديمة نُقلت إلى الأرشيف — البوليصة تُفتح للاطلاع فقط، ولا تُحسب ضمن النقلات الحالية.",
+   "en": "Old trips moved to the archive — the waybill opens for viewing only, and is not counted among current trips.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "هذا الجهاز مستخدم بحساب آخر حاليًا. سجّل الخروج من الحساب الآخر أو تواصل مع مدير النظام.",
+   "ar_to": "هذا الجهاز مستخدم بحساب آخر حاليًا. سجّل الخروج من الحساب الآخر أو تواصل مع مدير النظام.",
+   "en": "This device is currently used by another account. Sign out of the other account or contact the system admin.",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "حمّل تطبيقات ديزل للعميل والسواق والشريك والموظفين — آخر نسخة APK مباشرة بدون تسجيل دخول.",
+   "ar_to": "حمّل تطبيقات ديزل للعميل والسائق والشريك والموظفين — آخر نسخة APK مباشرة بدون تسجيل دخول.",
+   "en": "Download the Diziel apps for the client, the driver, the partner and staff — the latest APK directly, without signing in.",
+   "screen": "التطبيقات"
+  },
+  {
+   "ar_from": "لقد اعتذرت عن هذا الطلب بالفعل، فلا يمكنك إرسال سعر عليه. تواصل مع الشركة إن أردت الرجوع.",
+   "ar_to": "لقد اعتذرت عن هذا الطلب بالفعل، فلا يمكنك إرسال سعر عليه. تواصل مع الشركة إن أردت الرجوع.",
+   "en": "You have already declined this request, so you cannot send a price on it. Contact the company if you want to reverse that.",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "الطلب اتفعّل. ادخل الكود الحالي وكلمة جديدة تختارها بنفسك. ما تبعتش أي واحد منهم في رسالة.",
+   "ar_to": "الطلب فُعّل. ادخل الكود الحالي وكلمة جديدة تختارها بنفسك. لا ترسل أيًا منهما في رسالة.",
+   "en": "The request is activated. Enter the current code and a new password you choose yourself. Do not send either of them in a message.",
+   "screen": "الحساب"
+  },
+  {
+   "ar_from": "لما تبقى «نعم» العميل يقدر يطلب آجل أو قسط. القرار للستاف بس، ومش بيظهر للعميل في أي شاشة.",
+   "ar_to": "عندما تكون «نعم» يستطيع العميل طلب آجل أو قسط. والقرار للفريق فقط، ولا يظهر للعميل في أي شاشة.",
+   "en": "When it is «Yes» the client can request credit or an instalment. The decision is for staff only, and it is not shown to the client on any screen.",
+   "screen": "المدفوعات"
+  },
+  {
+   "ar_from": "مفيش دليل مسجل على المهمة — الدليل برقم الشاشة ورقم الزرار هو شرط الانتقال لـ«تم التنفيذ».",
+   "ar_to": "لا يوجد دليل مسجل على المهمة — الدليل برقم الشاشة ورقم الزر شرط للانتقال إلى «تم التنفيذ».",
+   "en": "No evidence is recorded on the task — evidence with the screen number and the button number is required to move to «Executed».",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "الكود بيتولّد للسيرفر وبيتبعت يدوي على واتساب، مربوط بنوع الحساب والرقم، ويتستخدم مرة واحدة.",
+   "ar_to": "الكود يُولَّد على السيرفر ويُرسل يدويًا على واتساب، مربوطًا بنوع الحساب والرقم، ويُستخدم مرة واحدة.",
+   "en": "The code is generated on the server and sent manually on WhatsApp, tied to the account type and the number, and used once.",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "المشروع بيتبع عميل واحد. بيانات المشروع (نقلاته وفلوسه) بتتعزل في بوابة العميل على العميل ده.",
+   "ar_to": "المشروع يتبع عميلًا واحدًا. وبيانات المشروع (نقلاته وفلوسه) تُعزل في بوابة العميل على هذا العميل.",
+   "en": "A project belongs to one client. The project's data (its trips and money) is isolated in the client portal to that client.",
+   "screen": "الخطط"
+  },
+  {
+   "ar_from": "المطالبة مستند مش فلوس: تتسجل «مفتوحة» وتتعتمد بقرار بشري مكتوب، ومفيش أي قيد مالي على النقلة.",
+   "ar_to": "المطالبة مستند لا مال: تُسجل «مفتوحة» وتُعتمد بقرار بشري مكتوب، ولا يوجد أي قيد مالي على النقلة.",
+   "en": "A claim is a document, not money: it is recorded as «open» and approved by a written human decision, and no financial entry is made on the trip.",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "المكافأة بتتسجل على كل رحلة مقفولة للمُحال، ومكافأة واحدة على النقلة. القيمة صفر لحد بعد الدخل.",
+   "ar_to": "المكافأة تُسجل على كل رحلة مغلقة للمُحال، ومكافأة واحدة على النقلة. والقيمة صفر حتى بعد الدخل.",
+   "en": "The reward is recorded on every closed trip of the referred party, and one reward per trip. The value is zero until after income.",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "اختياري: المسافة بالكيلومتر والعربية محمّلة. بتدخل في نسبة الكيلومتر الفاضي وتكلفة الطن-كيلومتر.",
+   "ar_to": "اختياري: المسافة بالكيلومتر والسيارة محمّلة. تدخل في نسبة الكيلومتر الفارغ وتكلفة الطن-كيلومتر.",
+   "en": "Optional: the distance in kilometres with the truck loaded. It feeds the empty-kilometre ratio and the ton-kilometre cost.",
+   "screen": "حساب النقلة"
+  },
+  {
+   "ar_from": "تكلفة العميل = المصروف ÷ العملاء الجدد. القناة اللي فيها مصروف ومفيش عملاء جداد تظهر «—» مش صفر.",
+   "ar_to": "تكلفة العميل = المصروف ÷ العملاء الجدد. والقناة التي فيها مصروف ولا عملاء جدد تظهر «—» لا صفرًا.",
+   "en": "Client cost = spend ÷ new clients. A channel with spend and no new clients shows «—», not zero.",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "كل المستندات المرفوعة على أي سجل في النظام، بصلاحياتك نفسها. قراءة وتنزيل فقط — مفيش حذف من هنا.",
+   "ar_to": "كل المستندات المرفوعة على أي سجل في النظام، بصلاحياتك نفسها. قراءة وتنزيل فقط — لا حذف من هنا.",
+   "en": "All documents uploaded on any record in the system, under your own permissions. Read and download only — no deletion from here.",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "هذه النقلة إيجار بفاتورة شهرية: تُسجل الكمية في (فواتير الإيجار) على النقلة، وليس في خانة الوزن.",
+   "ar_to": "هذه النقلة إيجار بفاتورة شهرية: تُسجل الكمية في (فواتير الإيجار) على النقلة، لا في خانة الوزن.",
+   "en": "This trip is a rental with a monthly invoice: the quantity is recorded in (Rental invoices) on the trip, not in the weight field.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "المالك بيطلب بسبب، والوكيل الحالي بيرد بسبب، وقرارك هو النهائي. العربية بتفضل مع وكيلها لحد ما تعتمد.",
+   "ar_to": "المالك يطلب بسبب، والوكيل الحالي يرد بسبب، وقرارك هو النهائي. والسيارة تبقى مع وكيلها حتى تعتمد.",
+   "en": "The owner requests with a reason, the current agent replies with a reason, and your decision is final. The truck stays with its agent until you approve.",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "يُحظر أي بضاعة محظورة أو خطرة أو قابلة للاشتعال إلا بتصريح كتابي، والعميل مسؤول قانونيًا وماليًا عنها.",
+   "ar_to": "يُحظر أي بضاعة محظورة أو خطرة أو قابلة للاشتعال إلا بتصريح كتابي، والعميل مسؤول قانونيًا وماليًا عنها.",
+   "en": "Any prohibited, hazardous or flammable cargo is banned without a written permit, and the client is legally and financially responsible for it.",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "الحساب الواحد ممكن يكون له أكتر من دور (وكيل، مالك، عميل). الدور النشط هو اللي بيحدد الشاشات والصلاحيات.",
+   "ar_to": "الحساب الواحد قد يكون له أكثر من دور (وكيل، مالك، عميل). والدور النشط هو الذي يحدد الشاشات والصلاحيات.",
+   "en": "One account may have more than one role (agent, owner, client). The active role is what determines the screens and permissions.",
+   "screen": "الصلاحيات"
+  },
+  {
+   "ar_from": "حساب موظف لا يمكن ربطه بطرف — حسابات العملاء والموردين والملاك والسائقين تُنشأ من مساراتها بدورها الخاص.",
+   "ar_to": "حساب موظف لا يمكن ربطه بطرف — حسابات العملاء والموردين والملاك والسائقين تُنشأ من مساراتها بدورها الخاص.",
+   "en": "An employee account cannot be linked to a party — client, supplier, owner and driver accounts are created from their own flows with their own role.",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "عدد النقلات الجارية حالياً المسندة لموظف الأوبريشن ده، مقسّمة حسب حالة النقلة. بيظهر لموظفي الأوبريشن بس.",
+   "ar_to": "عدد النقلات الجارية حاليًا المسندة لموظف الأوبريشن هذا، مقسّمة حسب حالة النقلة. تظهر لموظفي الأوبريشن فقط.",
+   "en": "The number of trips currently running and assigned to this operations employee, split by trip status. Shown to operations staff only.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "آخر ٦ شهور: السولار (لتر وجنيه وكيلومترات ولتر/١٠٠كم) + مصاريف العربية المسجلة، والفرق عن الشهر اللي قبله.",
+   "ar_to": "آخر ٦ شهور: السولار (لتر وجنيه وكيلومترات ولتر/١٠٠كم) + مصاريف السيارة المسجلة، والفرق عن الشهر السابق.",
+   "en": "Last 6 months: diesel (litres, EGP, kilometres and litres/100 km) + recorded truck expenses, and the difference from the previous month.",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "الاختيار ده بيظهر في العرض المكتوب. لو مش متأكد، اختار «غير مؤمنة» وفريق التشغيل هيوضّح الفرق قبل التنفيذ.",
+   "ar_to": "هذا الاختيار يظهر في العرض المكتوب. وإن لم تكن متأكدًا، اختر «غير مؤمنة» وسيوضح فريق التشغيل الفرق قبل التنفيذ.",
+   "en": "This choice appears in the written quote. If you are unsure, choose «uninsured» and the operations team will explain the difference before execution.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "فعّل الإشعارات حتى يصلك تنبيه على الموبايل بمجرد وصول رسالة جديدة في المحادثة — دون أن تترك الصفحة مفتوحة.",
+   "ar_to": "فعّل الإشعارات ليصلك تنبيه على الهاتف بمجرد وصول رسالة جديدة في المحادثة — دون أن تترك الصفحة مفتوحة.",
+   "en": "Turn on notifications so an alert reaches your phone as soon as a new message arrives in the conversation — without keeping the page open.",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "حسابك يحتاج إيميل مسجلًا للدخول. اطلب من الشركة إضافة إيميلك على الحساب، وبعدها سيصلك كود دخول على الإيميل.",
+   "ar_to": "حسابك يحتاج بريدًا مسجلًا للدخول. اطلب من الشركة إضافة بريدك على الحساب، وبعدها يصلك كود دخول على البريد.",
+   "en": "Your account needs a registered email to sign in. Ask the company to add your email to the account; a sign-in code will then reach you by email.",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "الاعتماد الآجل بإيد مدير النظام فقط. مطلوب مع تاريخ الاعتماد الآجل لو القفل المالي قبل تحصيل كامل من العميل.",
+   "ar_to": "الاعتماد الآجل بيد مدير النظام فقط. ومطلوب مع تاريخ الاعتماد الآجل إذا كان القفل المالي قبل تحصيل كامل من العميل.",
+   "en": "Credit approval is only in the system admin's hands. It is required along with the credit approval date if the financial lock comes before full collection from the client.",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "البنود المكتوبة في العرض هي اللي بتمشي. أي إضافة زي العطلة أو الانتظار أو التصاريح بتتفق وتتكتب قبل التنفيذ.",
+   "ar_to": "البنود المكتوبة في العرض هي التي تسري. وأي إضافة مثل العطلة أو الانتظار أو التصاريح تُتفق وتُكتب قبل التنفيذ.",
+   "en": "The items written in the quote are what apply. Any addition such as standby, waiting or permits is agreed and written before execution.",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "− وزن فارغ",
+   "ar_to": "− وزن فارغ",
+   "en": "− empty weight",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "١٢٤٠٠ جنيه",
+   "ar_to": "١٢٤٠٠ جنيه",
+   "en": "12,400 EGP",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "٣) التشغيل",
+   "ar_to": "٣) التشغيل",
+   "en": "3) Operations",
+   "screen": "مسار الطلب"
+  },
+  {
+   "ar_from": "آخر ٣٠ يوم",
+   "ar_to": "آخر ٣٠ يوم",
+   "en": "Last 30 days",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "آخر مراجعة",
+   "ar_to": "آخر مراجعة",
+   "en": "Last review",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "أضف مستخدم",
+   "ar_to": "إضافة مستخدم",
+   "en": "Add user",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "أقل بـ٣ طن",
+   "ar_to": "أقل بـ٣ طن",
+   "en": "3 tons less",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "أقل من ٥٠٪",
+   "ar_to": "أقل من ٥٠٪",
+   "en": "Less than 50%",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "أقل من ٧٠٪",
+   "ar_to": "أقل من ٧٠٪",
+   "en": "Less than 70%",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "أين شحنتي؟",
+   "ar_to": "أين شحنتي؟",
+   "en": "Where is my shipment?",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "إجراء جديد",
+   "ar_to": "إجراء جديد",
+   "en": "New action",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "إرسال صورة",
+   "ar_to": "إرسال صورة",
+   "en": "Send a photo",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "إرفاق صورة",
+   "ar_to": "إرفاق صورة",
+   "en": "Attach a photo",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "إزاي تختار",
+   "ar_to": "كيف تختار",
+   "en": "How to choose",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "إضافة قالب",
+   "ar_to": "إضافة قالب",
+   "en": "Add a template",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "إلغاء الرد",
+   "ar_to": "إلغاء الرد",
+   "en": "Cancel reply",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "ابعت الكود",
+   "ar_to": "أرسل الكود",
+   "en": "Send the code",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "ابعت رسالة",
+   "ar_to": "أرسل رسالة",
+   "en": "Send a message",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "اتأكد امتى",
+   "ar_to": "تاريخ التأكيد",
+   "en": "Confirmed at",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "اتفتح بلاغ",
+   "ar_to": "فُتح بلاغ",
+   "en": "A report was opened",
+   "screen": "البلاغات"
+  },
+  {
+   "ar_from": "اختار تاني",
+   "ar_to": "اختر مرة أخرى",
+   "en": "Choose again",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "اسم أو كود",
+   "ar_to": "اسم أو كود",
+   "en": "Name or code",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "اسم الحملة",
+   "ar_to": "اسم الحملة",
+   "en": "Campaign name",
+   "screen": "التسويق"
+  },
+  {
+   "ar_from": "اسم المجلد",
+   "ar_to": "اسم المجلد",
+   "en": "Folder name",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "اطلب بضغطة",
+   "ar_to": "اطلب بضغطة",
+   "en": "Order in one click",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "اعمل تصميم",
+   "ar_to": "اعمل تصميمًا",
+   "en": "Create a design",
+   "screen": "التسويق"
+  },
+  {
+   "ar_from": "افتح السجل",
+   "ar_to": "افتح السجل",
+   "en": "Open the log",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "افتراضي 20",
+   "ar_to": "افتراضي 20",
+   "en": "Default 20",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "اكتب رسالة",
+   "ar_to": "اكتب رسالة",
+   "en": "Type a message",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "الإجماليات",
+   "ar_to": "الإجماليات",
+   "en": "Totals",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "الاقتراحات",
+   "ar_to": "الاقتراحات",
+   "en": "Suggestions",
+   "screen": "الاقتراحات"
+  },
+  {
+   "ar_from": "السؤال رقم",
+   "ar_to": "السؤال رقم",
+   "en": "Question number",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "الفرق (طن)",
+   "ar_to": "الفرق (طن)",
+   "en": "Difference (tons)",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "بيتناسب مع",
+   "ar_to": "يتناسب مع",
+   "en": "Suits",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "تابع شحنتك",
+   "ar_to": "تابع شحنتك",
+   "en": "Track your shipment",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "ترخيص ساري",
+   "ar_to": "ترخيص ساري",
+   "en": "Valid licence",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "ترسية نقلة",
+   "ar_to": "ترسية نقلة",
+   "en": "Trip award",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "تصريح مصنع",
+   "ar_to": "تصريح مصنع",
+   "en": "Factory permit",
+   "screen": "التصاريح"
+  },
+  {
+   "ar_from": "تصنيف جديد",
+   "ar_to": "تصنيف جديد",
+   "en": "New classification",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "تقييم نقلة",
+   "ar_to": "تقييم نقلة",
+   "en": "Trip rating",
+   "screen": "التقييمات"
+  },
+  {
+   "ar_from": "تم التوثيق",
+   "ar_to": "تم التوثيق",
+   "en": "Verified",
+   "screen": "التوثيق"
+  },
+  {
+   "ar_from": "حالة الرقم",
+   "ar_to": "حالة الرقم",
+   "en": "Number status",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "حدد الحادث",
+   "ar_to": "حدد الحادث",
+   "en": "Select the incident",
+   "screen": "الصيانة"
+  },
+  {
+   "ar_from": "حدد الحالة",
+   "ar_to": "حدد الحالة",
+   "en": "Select the status",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "حدد الخطوة",
+   "ar_to": "حدد الخطوة",
+   "en": "Select the step",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "حدد الشريك",
+   "ar_to": "حدد الشريك",
+   "en": "Select the partner",
+   "screen": "الشركاء"
+  },
+  {
+   "ar_from": "حدد الوحدة",
+   "ar_to": "حدد الوحدة",
+   "en": "Select the unit",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "حذف القالب",
+   "ar_to": "حذف القالب",
+   "en": "Delete the template",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "حساب موقوف",
+   "ar_to": "حساب موقوف",
+   "en": "Account suspended",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "خانة فاضية",
+   "ar_to": "خانة فارغة",
+   "en": "Empty field",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "خط زمني حي",
+   "ar_to": "خط زمني حي",
+   "en": "Live timeline",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "خطأ فاتورة",
+   "ar_to": "خطأ فاتورة",
+   "en": "Invoice error",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "خلصت المدة",
+   "ar_to": "انتهت المدة",
+   "en": "Period ended",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "دقيقة أذان",
+   "ar_to": "دقيقة أذان",
+   "en": "Adhan minute",
+   "screen": "الإشعارات"
+  },
+  {
+   "ar_from": "ده مش طلبك",
+   "ar_to": "هذا ليس طلبك",
+   "en": "This is not your request",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "رفض البلاغ",
+   "ar_to": "رفض البلاغ",
+   "en": "Reject the report",
+   "screen": "البلاغات"
+  },
+  {
+   "ar_from": "سجل البنود",
+   "ar_to": "سجل البنود",
+   "en": "Items log",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "سجّل العطل",
+   "ar_to": "سجّل العطل",
+   "en": "Log the fault",
+   "screen": "الصيانة"
+  },
+  {
+   "ar_from": "سجّل باسمك",
+   "ar_to": "سجّل باسمك",
+   "en": "Record in your name",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "سعر الباقة",
+   "ar_to": "سعر الباقة",
+   "en": "Package price",
+   "screen": "الاشتراكات"
+  },
+  {
+   "ar_from": "سعرنا/نقلة",
+   "ar_to": "سعرنا/نقلة",
+   "en": "Our price per trip",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "سولار محمل",
+   "ar_to": "سولار محمل",
+   "en": "Diesel loaded",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "شارك موقعك",
+   "ar_to": "شارك موقعك",
+   "en": "Share your location",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "شكوى إجراء",
+   "ar_to": "شكوى إجراء",
+   "en": "Complaint about a procedure",
+   "screen": "الشكاوى"
+  },
+  {
+   "ar_from": "صف العملية",
+   "ar_to": "صف العملية",
+   "en": "Operation row",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "طلبك اترفض",
+   "ar_to": "طلبك رُفض",
+   "en": "Your request was rejected",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "عرض بلا رد",
+   "ar_to": "عرض بلا رد",
+   "en": "Quote without a reply",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "عقد اتوقّع",
+   "ar_to": "عقد وُقّع",
+   "en": "Contract signed",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "عقدك اترفض",
+   "ar_to": "عقدك رُفض",
+   "en": "Your contract was rejected",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "على اللوحة",
+   "ar_to": "على اللوحة",
+   "en": "On the board",
+   "screen": "العمليات"
+  },
+  {
+   "ar_from": "عملاء جداد",
+   "ar_to": "عملاء جدد",
+   "en": "New clients",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "غير مسجّلة",
+   "ar_to": "غير مسجّلة",
+   "en": "Not registered",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "غير موجودة",
+   "ar_to": "غير موجودة",
+   "en": "Not found",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "فات ميعاده",
+   "ar_to": "فات ميعاده",
+   "en": "Overdue",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "فتح شحناتي",
+   "ar_to": "فتح شحناتي",
+   "en": "Open my shipments",
+   "screen": "بوابة العميل"
+  },
+  {
+   "ar_from": "فكرة جديدة",
+   "ar_to": "فكرة جديدة",
+   "en": "New idea",
+   "screen": "الاقتراحات"
+  },
+  {
+   "ar_from": "قيمة فايزة",
+   "ar_to": "قيمة فايزة",
+   "en": "Winning value",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "كل الشاشات",
+   "ar_to": "كل الشاشات",
+   "en": "All screens",
+   "screen": "الصلاحيات"
+  },
+  {
+   "ar_from": "كل القنوات",
+   "ar_to": "كل القنوات",
+   "en": "All channels",
+   "screen": "التسويق"
+  },
+  {
+   "ar_from": "كود الحملة",
+   "ar_to": "كود الحملة",
+   "en": "Campaign code",
+   "screen": "التسويق"
+  },
+  {
+   "ar_from": "لا لينكات.",
+   "ar_to": "لا روابط.",
+   "en": "No links.",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "لن يُخزَّن",
+   "ar_to": "لن يُخزَّن",
+   "en": "Will not be stored",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "مالك مسجّل",
+   "ar_to": "مالك مسجّل",
+   "en": "Registered owner",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "محفظة ديزل",
+   "ar_to": "محفظة ديزل",
+   "en": "Diziel wallet",
+   "screen": "المدفوعات"
+  },
+  {
+   "ar_from": "محلي / فرش",
+   "ar_to": "محلي / فرش",
+   "en": "Local / flatbed",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "مفيش شريك نشط من غير اتفاقية: اكتب رقم الاتفاقية المرفوعة في المستندات (أو خلّي الحالة «موقوف» لحد ما تتوقّع).",
+   "ar_to": "لا يوجد شريك نشط بلا اتفاقية: اكتب رقم الاتفاقية المرفوعة في المستندات (أو أبقِ الحالة «موقوف» حتى تُوقَّع).",
+   "en": "No active partner without an agreement: enter the agreement number uploaded in the documents (or keep the status «suspended» until it is signed).",
+   "screen": "الشركاء"
+  },
+  {
+   "ar_from": "مكافآت (ج)",
+   "ar_to": "مكافآت (ج)",
+   "en": "Rewards (EGP)",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "مكافأة رقم",
+   "ar_to": "مكافأة رقم",
+   "en": "Reward number",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "من الأرشيف",
+   "ar_to": "من الأرشيف",
+   "en": "From the archive",
+   "screen": "الأرشيف"
+  },
+  {
+   "ar_from": "مين بيتابع",
+   "ar_to": "مَن يتابع",
+   "en": "Who follows up",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "نسبة الصور",
+   "ar_to": "نسبة الصور",
+   "en": "Photo ratio",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "نسبة الفوز",
+   "ar_to": "نسبة الفوز",
+   "en": "Win rate",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "نسخ اللينك",
+   "ar_to": "نسخ الرابط",
+   "en": "Copy the link",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "نفّذ وابعت",
+   "ar_to": "نفّذ وأرسل",
+   "en": "Execute and send",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "نقلة شغالة",
+   "ar_to": "نقلة شغالة",
+   "en": "Running trip",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "نقلة فردية",
+   "ar_to": "نقلة فردية",
+   "en": "Single trip",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "هامش الربح",
+   "ar_to": "هامش الربح",
+   "en": "Profit margin",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "وصول متوقع",
+   "ar_to": "وصول متوقع",
+   "en": "Expected arrival",
+   "screen": "النقلات"
+  }
+ ]
+}

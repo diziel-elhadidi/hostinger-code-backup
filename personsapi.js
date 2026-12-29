@@ -34,7 +34,7 @@ async function route(ctx) {
     if (!canWrite) throw forbid();
     const b = await readBody(req);
     const r = P.linkAccount({ person_code: p[1], entity_type: b.entity_type, entity_code: b.entity_code, role: b.role });
-    if (!r.linked) throw bad(r.reason || 'الربط فشل');
+    if (!r.linked) throw bad(r.reason || 'فشل الربط');
     return send(res, 200, { ok: true, link: r }), true;
   }
   if (method === 'GET' && p[1]) {

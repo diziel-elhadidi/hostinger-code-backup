@@ -99,9 +99,9 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       var mv = h('input', { type: 'number', step: '0.01', value: s.margin_value, style: 'width:110px' });
       var ff = h('input', { type: 'number', step: '0.01', value: s.finish_fees, style: 'width:120px' });
       wrap.appendChild(h('div', { class: 'lic-card', style: 'display:flex;gap:12px;flex-wrap:wrap;align-items:end' },
-        h('label', {}, 'هامش الخدمة', mt), h('label', {}, 'قيمته', mv), h('label', {}, 'مصاريف إنهاء', ff),
+        h('label', {}, 'هامش الخدمة', mt), h('label', {}, 'قيمته', mv), h('label', {}, 'مصاريف الإنهاء', ff),
         h('button', { class: 'dz-btn', onclick: async function () {
-          try { st = await api('liccalc/settings', { method: 'POST', body: { margin_type: mt.value, margin_value: mv.value, finish_fees: ff.value } }); toast('اتحفظت إعدادات التسعير'); draw(); } catch (e) { toast(e.message); }
+          try { st = await api('liccalc/settings', { method: 'POST', body: { margin_type: mt.value, margin_value: mv.value, finish_fees: ff.value } }); toast('حُفظت إعدادات التسعير'); draw(); } catch (e) { toast(e.message); }
         } }, 'حفظ التسعير')
       ));
 

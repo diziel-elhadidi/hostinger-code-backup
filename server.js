@@ -393,7 +393,7 @@ function coerce(f, v) {
     let n;
     if (typeof v === 'number') n = v;
     else { const raw = normNum(v); const pc = raw.endsWith('%'); const t = pc ? raw.slice(0, -1) : raw; if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) throw bad(`${f.l}: لازم يكون رقم`); n = parseFloat(t); if (pc) { if (f.t !== 'pct') throw bad(`${f.l}: لازم يكون رقم`); n = n / 100; } }
-    if (!Number.isFinite(n)) throw bad(`${f.l}: لازم يكون رقم`);
+    if (!Number.isFinite(n)) throw bad(`${f.l}: يجب أن يكون رقم`);
     if (n < 0) throw bad(`${f.l}: لا يقبل سالب`);
     if (f.t === 'pct' && n > 1) throw bad(`${f.l}: النسبة بين 0 و 100%`);
     if (f.t === 'rating' && (n < 1 || n > 5)) throw bad(`${f.l}: من 1 إلى 5`);
@@ -2165,7 +2165,7 @@ async function apiInner(req, res, url) {
       const G = require('./guards').loginGuard(u, { did: _did, ua: req.headers['user-agent'], ip, req, device_code: String((b && b.device_code) || ''), agent: String(req.headers['x-actor'] || '').toLowerCase() === 'agent' }, { lockdownOn, isLockOwner });
       if (G && G.status) { if (G.action) D.audit(u.username, G.action, 'users', u.username, G.extra); if (G.notify) NT.safe(() => NT.notify([u.id], { title: 'طلب جهاز جديد الدخول إلى حسابك', body: G.msg, url: '/staff/', tag: 'ownerdev-' + String(_did).slice(0, 8) , type: 'offers'})); throw new HttpErr(G.status, G.msg, G.need_device_code ? { need_device_code: true } : undefined); }
       if (G && G.action) D.audit(u.username, G.action, 'users', u.username); } { const LP = require('./loginpolicy'); if (u.role === 'admin' && !LP.ok(em)) { D.audit(u.username, 'google_staff_rejected', 'users', u.username, { why: 'admin_email_not_allowlisted', email: em }); throw new HttpErr(403, 'هذا الإيميل غير مسموح له بالدخول بحساب مدير النظام. راجع سياسة أول دخول مع مدير النظام.'); } } if (u.google_sub && u.google_sub !== g.sub) { D.audit(u.username, 'google_staff_rejected', 'users', u.username, { why: 'sub_mismatch' }); throw new HttpErr(403, 'حساب جوجل هذا ليس المربوط بحسابك.'); }
-    if (!u.active) throw new HttpErr(403, 'الحساب معطل. تواصل مع الشركة.');
+    if (!u.active) throw new HttpErr(403, 'الحساب معطّل. تواصل مع الشركة.');
     const DV = require('./devices'), didOld = parseCookies(req.headers.cookie).did, did = DV.validDid(didOld) ? didOld : DV.newDid(); const didCk = !DV.validDid(didOld) ? `did=${did}; HttpOnly; Path=/; SameSite=Strict; Max-Age=${2 * 365 * 86400}${SECURE ? '; Secure' : ''}` : null; if (didCk) { try { res.setHeader('Set-Cookie', didCk); } catch (e) {} }   // DF-014: هوية الجهاز تُثبت من أول محاولة، نجحت أو فشلت const errCk = (e) => { if (didCk) e.ck = didCk; return e; }; if (DV.isBlocked(u.id, did)) { D.audit(u.username, 'login_blocked_device', 'users', u.username); throw errCk(new HttpErr(403, 'هذا الجهاز محظور من حسابك. تواصل مع الإدارة.')); } { const og = DV.ownerGate(u, did, req.headers['user-agent'], ip, String((b && b.device_code) || ''), String(req.headers['x-actor'] || '').toLowerCase() === 'agent', { platform: req.headers['sec-ch-ua-platform'], mobile: req.headers['sec-ch-ua-mobile'] }); if (og) { D.audit(u.username, og.action, 'users', u.username); if (!og.ok) { if (og.notify) NT.safe(() => NT.notify([u.id], { title: 'طلب جهاز جديد الدخول إلى حسابك', body: og.msg, url: '/staff/', tag: 'ownerdev-' + String(did).slice(0, 8) , type: 'offers'})); throw errCk(new HttpErr(403, og.msg, og.need_device_code ? { need_device_code: true } : undefined)); } } }
     if (D.getSettings().device_single_account === true) { const oa = DV.otherAccount(u.id, did); if (oa) { D.audit(u.username, 'login_device_other_account', 'users', u.username, { other: oa }); throw errCk(new HttpErr(403, 'هذا الجهاز مستخدم بحساب آخر حاليًا. سجّل الخروج من الحساب الآخر أو تواصل مع مدير النظام.')); } }   // p54h20 (51764987)
     if (D.getSettings().twofa_login_required === true && EX.FEATURES.twofa && u.totp_enabled && !FAST_LOGIN() && !require('./otp').trustOk(u, parseCookies(req.headers.cookie).dtd)) throw new HttpErr(403, 'حسابك عليه تطبيق توثيق: ادخل بالموبايل/اسم المستخدم وكلمة المرور وكود التطبيق.');   // 2026-12-21 (قرار محمد عبر main): التحقق الثنائي مقفول في الدخول — المفتاح موجود ويتفعّل وقت ما يحب
@@ -2348,7 +2348,7 @@ async function apiInner(req, res, url) {
       else if (!CH.available(u)) {   // الإيميل غير متاح: الأدمن لا يُقفل (باسورد + تطبيق التوثيق)، وباقي الموظفين يتوقفون بتنبيه، وملاذ الطوارئ متغير بيئة على السيرفر
         if (process.env.DIZIEL_BREAKGLASS === '1') D.audit(u.username, 'login_otp_breakglass', 'users', u.username, { why: CH.why(u) });
         else if (_isOwner) D.audit(u.username, 'login_otp_skipped', 'users', u.username, { why: CH.why(u), owner: true });
-        else if (needsEmailCode) { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u), no_email: true }); throw new HttpErr(403, 'حسابك يحتاج إيميل مسجلًا للدخول. اطلب من الشركة إضافة إيميلك على الحساب، وبعدها سيصلك كود دخول على الإيميل.'); }   // قرار محمد 110220055: لا دخول بدون كود
+        else if (needsEmailCode) { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u), no_email: true }); throw new HttpErr(403, 'حسابك يحتاج بريدًا مسجلًا للدخول. اطلب من الشركة إضافة بريدك على الحساب، وبعدها يصلك كود دخول على البريد.'); }   // قرار محمد 110220055: لا دخول بدون كود
         else { D.audit(u.username, 'login_otp_blocked', 'users', u.username, { why: CH.why(u) }); throw new HttpErr(403, 'الدخول يحتاج كودًا بالبريد وغير متاح لحسابك. كلّم مدير النظام ليضبط البريد أو يفعّل تطبيق التوثيق.'); } }
       else if (!b.otp) { let passAdmin = false;
 
@@ -3652,7 +3652,7 @@ try { if (!b.employee) { const _ec = 'EM-' + ins.lastInsertRowid; if (!D.getRow(
     const code = String(b.code || '').trim(); const act = String(b.action || '').trim(); const note = String(b.note || '').trim(); const ev = String(b.evidence || '').trim();
     if (!code) throw bad('كود البند مطلوب');
     const row = D.db.prepare("SELECT * FROM tasks WHERE code = ? AND auto_key LIKE 'plan:%'").get(code);
-    if (!row) throw bad('البند مش موجود');
+    if (!row) throw bad('البند غير موجود');
     const PF = require('./planflow');
     const cur = String(row.proof_kind || 'none');
     const who = u.name || u.username; const at = D.now();

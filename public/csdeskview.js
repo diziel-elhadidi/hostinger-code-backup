@@ -160,7 +160,7 @@
       var save = h('button', { class: 'btn gold' }, 'تسجيل');
       save.onclick = async function () {
         msg.textContent = ''; save.disabled = true;
-        try { await api('csdesk/satisfaction', { method: 'POST', body: { operation: op.value.trim(), score: score.value, comment: comment.value } }); toast('اتسجل التقييم'); close(); done && done(); }
+        try { await api('csdesk/satisfaction', { method: 'POST', body: { operation: op.value.trim(), score: score.value, comment: comment.value } }); toast('سُجل التقييم'); close(); done && done(); }
         catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
       };
       box.append(h('h3', {}, 'تقييم رضا عميل'), h('label', {}, 'النقلة'), op, h('label', {}, 'التقييم'), score, h('label', {}, 'التعليق'), comment, msg,

@@ -614,7 +614,7 @@ async function doUpload({ req, res, u, send, ip, forcedSection, agent }) {
   try {
     const doc0 = getDoc(id);
     if (isSlowRead(doc0)) {
-      suggested = { status: 'needs_read', count: 0, ocr: null, message: 'الملف PDF من غير طبقة نص — اضغط «اقرأ المستند» لقراءته بالصور.' };
+      suggested = { status: 'needs_read', count: 0, ocr: null, message: 'الملف PDF بلا طبقة نص — اضغط «اقرأ المستند» لقراءته بالصور.' };
     } else {
       const s = await runSuggest(doc0);
       suggested = { status: s.needs_ocr ? 'needs_ocr' : (s.ok ? 'pending' : 'empty'), count: (s.fields || []).length, ocr: s.ocr || null };

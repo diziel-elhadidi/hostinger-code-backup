@@ -39,10 +39,10 @@ function create(D, opts) {
 function verify(D, name, passphrase) {
   const full = path.join(dirOf(D), path.basename(String(name || '')));
   let buf;
-  try { buf = fs.readFileSync(full); } catch (e) { return { ok: false, error: 'الملف مش موجود.' }; }
+  try { buf = fs.readFileSync(full); } catch (e) { return { ok: false, error: 'الملف غير موجود.' }; }
   if (!buf.subarray(0, 5).equals(MAGIC)) return { ok: false, error: 'الملف مش نسخة ديزل (.dzbk).' };
   let raw;
-  try { raw = zlib.gunzipSync(BK.decrypt(buf, String(passphrase || ''))); } catch (e) { return { ok: false, error: 'تعذر فتح النسخة: كلمة السر غلط أو الملف تالف.' }; }
+  try { raw = zlib.gunzipSync(BK.decrypt(buf, String(passphrase || ''))); } catch (e) { return { ok: false, error: 'تعذّر فتح النسخة: كلمة المرور غير صحيحة أو الملف تالف.' }; }
   const head = raw.subarray(0, 16).toString('latin1');
   const sqliteOk = head.startsWith('SQLite format 3');
   return { ok: sqliteOk, bytes: raw.length, sqlite: sqliteOk, error: sqliteOk ? null : 'المحتوى مش قاعدة SQLite.' };

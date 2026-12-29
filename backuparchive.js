@@ -226,7 +226,7 @@ async function route({ req, res, send, method }) {
     const m = latest();
     if (!m) return send(res, 404, { error: 'مفيش أرشيف بعد' });
     const p = path.join(DIR, m.name);
-    if (!fs.existsSync(p)) return send(res, 404, { error: 'الأرشيف مسجّل ومش موجود على القرص' });
+    if (!fs.existsSync(p)) return send(res, 404, { error: 'الأرشيف مسجَّل وغير موجود على القرص' });
     const st = fs.statSync(p);
     res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': 'no-store', 'X-Backup-Sha256': m.sha256, 'X-Backup-Name': m.name, 'Content-Disposition': 'attachment; filename="' + m.name + '"' });
     return fs.createReadStream(p).pipe(res);

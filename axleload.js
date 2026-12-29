@@ -141,7 +141,7 @@ function fineBaseMode() { return 'over_legal'; }
 const FINE_BASE = 'over_legal';   // الافتراضي — القراءة الفعلية من الإعداد في كل حساب
 const LADDER = [
   { band: 'ok', label: 'داخل الحد', note: 'مسموح' },
-  { band: 'grace', label: 'زيادة لحد ' + PARAMS.grace_pct.value + '%', note: 'مسموح بدون غرامة' },
+  { band: 'grace', label: 'زيادة حتى' + PARAMS.grace_pct.value + '%', note: 'مسموح بدون غرامة' },
   { band: 'fine', label: 'زيادة من ' + PARAMS.grace_pct.value + '% لـ' + PARAMS.allow_pct.value + '%', note: 'مسموح بغرامة ' + PARAMS.fine_egp_per_ton.value + ' جنيه على كل طن' },
   { band: 'block', label: 'زيادة فوق ' + PARAMS.allow_pct.value + '%', note: 'ممنوع — مخالفة قانون المرور + منع من الكباري' },
 ];
@@ -300,7 +300,7 @@ function gateWeigh(op, weight, me, bad, opts) {
     try { D.audit(me, 'axle_overload_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
     if (cfgSrc === 'settings' || cfgSrc === 'derived') return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc });   // 2026-12-21: حد افتراضي = تحذير مش رفض
     if (opts && opts.warn) { return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc, would_block: true }); }   // 2026-12-25: التسجيل في warngate.gate — صف واحد لكل حدث
-    throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + ' طن أو غيّر العربية.');
+    throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + 'طن أو غيّر السيارة.');
   }
   if (c.band !== 'ok') { try { D.audit(me, 'axle_overload_' + c.band, 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { } }
   return cfgSrc === 'truck' ? c : Object.assign({}, c, { limit_source: cfgSrc });

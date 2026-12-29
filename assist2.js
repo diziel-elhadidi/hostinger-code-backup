@@ -346,7 +346,7 @@ async function route(ctx) {
   if (method === 'POST') {
     if (sub === 'action' && p[2]) {
       guardLimit(u, 'action');
-      let b = {}; try { b = (await readBody(req)) || {}; } catch (e) { throw bad('البيانات مش مقروءة'); }
+      let b = {}; try { b = (await readBody(req)) || {}; } catch (e) { throw bad('البيانات غير مقروءة'); }
       const confirm = b.confirm === true || b.confirm === '1' || b.confirm === 'true';
       try { const r = actionRun(x, p[2], b, confirm); return send(res, 200, r), true; }
       catch (e) { if (e && e.status) { logEvent(u, 'action', { q: p[2], ok: false, err: e.message }); } throw e; }

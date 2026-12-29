@@ -75,7 +75,7 @@
         try {
           const body = payload();
           const r = p.id ? await api('portal/plans/' + p.id, { method: 'PUT', body }) : await api('portal/plans', { method: 'POST', body });
-          closeModal(); toast('اتحفظت الخطة' + (r.est_price ? ' — السعر التقديري ' + money(r.est_price, r.est_cur) : ''));
+          closeModal(); toast('حُفظت الخطة' + (r.est_price ? ' — السعر التقديري ' + money(r.est_price, r.est_cur) : ''));
           if (after) after();
         } catch (e) { save.disabled = false; err.textContent = tr(e.message); }
       };
@@ -105,7 +105,7 @@
         pl.tons ? num(pl.tons) + ' طن' : '',
         pl.trucks_count > 1 ? pl.trucks_count + ' عربية' : '',
         pl.frequency !== 'مرة واحدة' ? (FREQ_ICON[pl.frequency] || '') + ' ' + pl.frequency + (pl.next_date ? ' — ' + dmy(pl.next_date) : '') : '',
-        pl.uses ? 'اتستخدمت ' + pl.uses + ' مرة' : '',
+        pl.uses ? 'استُخدمت' + pl.uses + ' مرة' : '',
       ].filter(Boolean).join(' • '));
 
       // UJ-REF-TARIFF-UI (مواصفات وكيل التسعير، 2026-12-22): النطاق الاسترشادي وشارة «تعريفة معتمدة» على نفس سطر السعر.
@@ -124,14 +124,14 @@
         if (r && r.offer) toast('اتعمل طلب ' + r.offer);
       } }, 'اطلب بضغطة'));
       if (pl.can_edit) acts.push(h('button', { type: 'button', class: 'btn sm ghost', onclick: () => form(pl, draw) }, 'تعديل'));
-      acts.push(h('button', { type: 'button', class: 'btn sm ghost', onclick: async () => { if (!await askConfirm('تعمل نسخة من الخطة؟', 'انسخ', false)) return; await act('portal/plans/' + pl.id + '/copy', {}, 'اتعملت نسخة'); } }, 'نسخة'));
+      acts.push(h('button', { type: 'button', class: 'btn sm ghost', onclick: async () => { if (!await askConfirm('تعمل نسخة من الخطة؟', 'انسخ', false)) return; await act('portal/plans/' + pl.id + '/copy', {}, 'أُنشئت نسخة'); } }, 'نسخة'));
       if (pl.can_delete) acts.push(h('button', { type: 'button', class: 'btn sm danger', onclick: async () => { if (!await askConfirm('تمسح الخطة؟', 'امسح', true)) return; await act('portal/plans/' + pl.id, {}, 'اتمسحت'); } }, 'حذف'));
       acts.push(h('button', { type: 'button', class: 'btn sm ghost', onclick: async () => {
         const r = await act('portal/plans/' + pl.id + '/share', {}, null);
         if (r && r.url) { try { await navigator.clipboard.writeText(location.origin + r.url); toast('لينك المشاركة اتنسخ — ابعته لزميلك'); } catch (e) { toast('اللينك: ' + location.origin + r.url); } }
       } }, 'مشاركة'));
       if (pl.est_price) acts.push(h('button', { type: 'button', class: 'btn sm ghost', onclick: async () => {
-        if (!await askConfirm('تحوّل الخطة لعقد سعر ثابت بالسعر ' + money(pl.est_price, pl.est_cur) + '؟', 'اعمل عقد', false)) return;
+        if (!await askConfirm('تحوّل الخطة لعقد سعر ثابت بالسعر ' + money(pl.est_price, pl.est_cur) + '؟', 'اعمل عقدًا', false)) return;
         await act('portal/plans/' + pl.id + '/contract', { duration: pl.frequency === 'مرة واحدة' ? 'نقلة واحدة' : pl.frequency }, 'اتعمل عقد سعر ثابت');
       } }, 'عقد سعر ثابت'));
       acts.push(h('button', { type: 'button', class: 'btn sm ghost', onclick: async () => { await act('portal/plans/' + pl.id + '/price-check', {}, null); toast('اتفحص سعر الخط'); } }, 'افحص السعر'));

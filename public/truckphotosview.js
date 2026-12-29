@@ -53,7 +53,7 @@
       var req = d.required || [], angles = d.angles || [];
       var subjects = d.subjects || [{ key: 'trucks', ar: 'العربية' }, { key: 'trailers', ar: 'المقطورة' }];
       head.replaceChildren(
-        h('h2', {}, 'صور العربية والمقطورة — الإجبارية قبل الاعتماد'),
+        h('h2', {}, 'صور السيارة والمقطورة — الإلزامية قبل الاعتماد'),
         h('p', { class: 'muted' }, 'كل وحدة ولها خمس زوايا إجبارية. سجّل كل زاوية من هنا؛ الصورة بتترفع في مستندات الوحدة وبتتربط بزاويتها.'),
         flagLine(!!d.enforce));
       tabs.replaceChildren.apply(tabs, subjects.map(function (s) {
@@ -97,8 +97,8 @@
             var list = await api('attachments?entity=' + entity + '&code=' + encodeURIComponent(t.truck));
             var mine = (list || []).filter(function (x) { return String(x.kind || '') === 'صورة'; }).sort(function (x, y) { return y.id - x.id; })[0];
             await api('truck-photos', { method: 'POST', body: { truck: t.truck, subject: entity, angle: a.key, attachment_id: mine && mine.id } });
-            rowMsg.textContent = ''; toast('اتسجلت صورة ' + a.ar); await openAngles(t, body, req, anglesAll, refreshBoard); await refreshBoard();
-          } catch (e) { rowMsg.textContent = (e && e.message) || 'تعذر الرفع'; } finally { up.disabled = false; }
+            rowMsg.textContent = ''; toast('سُجلت صورة' + a.ar); await openAngles(t, body, req, anglesAll, refreshBoard); await refreshBoard();
+          } catch (e) { rowMsg.textContent = (e && e.message) || 'تعذّر الرفع'; } finally { up.disabled = false; }
         } }, 'سجّل');
         return h('div', { class: 'tp-ang' },
           h('span', { class: 'l' }, a.ar),

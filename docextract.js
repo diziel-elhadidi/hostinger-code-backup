@@ -323,7 +323,7 @@ function detectType(t) {
     { key: 'national_id', title: 'بطاقة الرقم القومي', any: ['بطاقه الرقم القومي', 'الرقم القومي', 'national id', 'nationalid', 'id card'] },
     { key: 'commercial_register', title: 'سجل تجاري', any: ['سجل تجاري', 'commercial register'] },
     { key: 'tax_card', title: 'بطاقة ضريبية', any: ['بطاقه ضريبيه', 'الرقم الضريبي', 'tax card'] },
-    { key: 'driving_license', title: 'رخصة سواق', any: ['رخصه قياده', 'رخصه سواق', 'driving license', 'driving licence'] },
+    { key: 'driving_license', title: 'رخصة سائق', any: ['رخصه قياده', 'رخصه سواق', 'driving license', 'driving licence'] },
     { key: 'vehicle_license', title: 'رخصة عربية', any: ['رخصه عربيه', 'رخصه سياره', 'رخصه المركبه', 'vehicle license', 'vehicle licence'] },
     { key: 'waybill', title: 'بوليصة', any: ['بوليصه', 'waybill', 'bill of lading'] },
     { key: 'invoice', title: 'فاتورة', any: ['فاتوره', 'invoice'] },

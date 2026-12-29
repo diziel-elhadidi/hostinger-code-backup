@@ -31,11 +31,11 @@
     var go = h('button', { class: 'btn', style: 'background:#B8892B;color:#fff;border:0;border-radius:9px;padding:8px 14px;font-weight:700;cursor:pointer' }, 'اعرض');
     var msg = h('div', { class: 'otk-msg' });
     var body = h('div', {});
-    main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'تغيير العربية أو إلغاء النقلة'), h('span', { class: 'sp' })),
+    main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'تغيير السيارة أو إلغاء النقلة'), h('span', { class: 'sp' })),
       h('div', { class: 'panel' }, h('div', { class: 'otk-row' }, code, go), msg), body);
     go.onclick = function () { CODE = code.value.trim(); if (CODE) window.pageOptruck(main); };
     code.onkeydown = function (e) { if (e.key === 'Enter') go.click(); };
-    if (!CODE) { body.append(h('p', { class: 'muted' }, 'اكتب كود النقلة عشان تشوف العربية والرسوم المتوقعة للإلغاء قبل أي تعديل.')); return; }
+    if (!CODE) { body.append(h('p', { class: 'muted' }, 'اكتب كود النقلة لعرض السيارة والرسوم المتوقعة للإلغاء قبل أي تعديل.')); return; }
     try { await draw(body, main); } catch (e) { msg.textContent = e.message; }
   };
 
@@ -45,15 +45,15 @@
     body.replaceChildren();
     body.append(h('div', { class: 'otk-grid' },
       h('div', { class: 'otk-c' }, h('div', { class: 'l' }, 'الحالة'), h('div', { class: 'n', style: 'font-size:16px' }, d.status)),
-      h('div', { class: 'otk-c' }, h('div', { class: 'l' }, 'العربية الحالية'), h('div', { class: 'n', style: 'font-size:16px', dir: 'ltr' }, d.truck || '—')),
+      h('div', { class: 'otk-c' }, h('div', { class: 'l' }, 'السيارة الحالية'), h('div', { class: 'n', style: 'font-size:16px', dir: 'ltr' }, d.truck || '—')),
       h('div', { class: 'otk-c' }, h('div', { class: 'l' }, 'رسوم الإلغاء المتوقعة'), h('div', { class: 'n' }, money(d.cancel_fee)), h('div', { class: 'l', style: 'font-weight:400' }, d.cancel_basis)),
       h('div', { class: 'otk-c ' + (d.settled ? 'bad' : 'ok') }, h('div', { class: 'l' }, 'التسوية المالية'), h('div', { class: 'n', style: 'font-size:16px' }, d.settled ? 'متسوّية — التعديل ممنوع' : 'لسه'))));
-    if (d.settled) { body.append(h('div', { class: 'otk-msg' }, 'النقلة اتسوّت ماليًا — اعكس التسوية الأول من شاشة الحسابات.')); return; }
+    if (d.settled) { body.append(h('div', { class: 'otk-msg' }, 'النقلة سُوّيت ماليًا — اعكس التسوية أولًا من شاشة الحسابات.')); return; }
 
-    var truck = h('input', { class: 'otk-in', type: 'text', dir: 'ltr', placeholder: 'كود العربية الجديدة' });
-    var reason = h('input', { class: 'otk-in', type: 'text', placeholder: 'السبب (مطلوب لو النقلة بدأت)', style: 'min-width:260px' });
+    var truck = h('input', { class: 'otk-in', type: 'text', dir: 'ltr', placeholder: 'كود السيارة الجديدة' });
+    var reason = h('input', { class: 'otk-in', type: 'text', placeholder: 'السبب (مطلوب إذا بدأت النقلة)', style: 'min-width:260px' });
     var clr = h('input', { type: 'checkbox' });
-    var save = h('button', { class: 'btn sm', style: 'background:#B8892B;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-weight:700;cursor:pointer' }, 'تغيير العربية');
+    var save = h('button', { class: 'btn sm', style: 'background:#B8892B;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-weight:700;cursor:pointer' }, 'تغيير السيارة');
     save.onclick = async function () {
       // UI-086 (قرار 2026-12-23): تغيير عربية نقلة شغالة كان بيتنفذ بضغطة من غير تأكيد.
       // الإلغاء كان بيأكد، والتغيير لأ — وده تعديل على نقلة جارية.
@@ -66,11 +66,11 @@
         + ' التغيير بيتسجل في سجل التدقيق.', 'غيّر العربية');
       if (!ok) return;
       save.disabled = true;
-      try { var r = await api('optruck/' + encodeURIComponent(CODE) + '/truck', { method: 'POST', body: { truck: nw, reason: reason.value, clear_driver: clr.checked } }); toast('اتغيرت العربية من ' + (r.from || '—') + ' لـ ' + r.to); window.pageOptruck(main); }
+      try { var r = await api('optruck/' + encodeURIComponent(CODE) + '/truck', { method: 'POST', body: { truck: nw, reason: reason.value, clear_driver: clr.checked } }); toast('تغيرت السيارة من' + (r.from || '—') + ' لـ ' + r.to); window.pageOptruck(main); }
       catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
     };
-    body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'تغيير العربية'),
-      h('div', { class: 'otk-row' }, truck, reason, h('label', { class: 'otk-row' }, clr, 'اشيل السواق'), save), msg));
+    body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'تغيير السيارة'),
+      h('div', { class: 'otk-row' }, truck, reason, h('label', { class: 'otk-row' }, clr, 'إزالة السائق'), save), msg));
 
     var creason = h('input', { class: 'otk-in', type: 'text', placeholder: 'سبب الإلغاء (إجباري)', style: 'min-width:300px' });
     var cbtn = h('button', { class: 'btn sm', style: 'background:#b3261e;color:#fff;border:0;border-radius:9px;padding:6px 14px;font-weight:700;cursor:pointer' }, 'إلغاء النقلة');
@@ -78,11 +78,11 @@
     cbtn.onclick = async function () {
       if (!await askConfirm('تلغي النقلة ' + CODE + '؟ الرسوم المتوقعة ' + money(d.cancel_fee) + ' (' + d.cancel_basis + ')', 'الغاء', true)) return;
       cmsg.textContent = ''; cbtn.disabled = true;
-      try { var r = await api('optruck/' + encodeURIComponent(CODE) + '/cancel', { method: 'POST', body: { reason: creason.value } }); toast('اتلغت — رسوم ' + money(r.fee)); window.pageOptruck(main); }
+      try { var r = await api('optruck/' + encodeURIComponent(CODE) + '/cancel', { method: 'POST', body: { reason: creason.value } }); toast('أُلغيت — رسوم' + money(r.fee)); window.pageOptruck(main); }
       catch (e) { cmsg.textContent = e.message; } finally { cbtn.disabled = false; }
     };
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'إلغاء النقلة'),
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'الرسوم بتتحسب من الإعدادات على حسب مرحلة النقلة: قبل التحرك · بعد التحرك · بعد التحميل · بعد التسليم (أعلى شريحة).'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'تُحسب الرسوم من الإعدادات حسب مرحلة النقلة: قبل التحرك · بعد التحرك · بعد التحميل · بعد التسليم (أعلى شريحة).'),
       h('div', { class: 'otk-row' }, creason, cbtn), cmsg));
   }
 })();

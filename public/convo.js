@@ -181,7 +181,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     const chat = h('div', { class: 'cv-chat' },
       h('div', { class: 'cv-hd' },
         h('div', { class: 'cv-av' }, ic('bot', 20)),
-        h('div', { style: 'flex:1;min-width:0' }, h('b', {}, 'مساعد ديزيل'), h('small', { id: 'cv-state' }, h('span', { class: 'cv-dot' }), 'بيسأل السيرفر…')),
+        h('div', { style: 'flex:1;min-width:0' }, h('b', {}, 'مساعد ديزل'), h('small', { id: 'cv-state' }, h('span', { class: 'cv-dot' }), 'بيسأل السيرفر…')),
         h('button', { class: 'cv-sidebtn', type: 'button', title: 'كيف تعمل المحادثة', onclick: () => { const sd = document.querySelector('.cv-side'); if (sd) sd.classList.toggle('cv-open'); } }, 'كيف تعمل'),
         h('button', { class: 'cv-ico', type: 'button', title: 'خيارات', 'aria-label': 'خيارات', onclick: () => toast('لا خيارات في هذه الشاشة بعد.') }, ic('more', 18)),
         h('button', { class: 'cv-ico', type: 'button', title: 'بحث في المحادثة', 'aria-label': 'بحث في المحادثة', onclick: () => toast('البحث في المحادثة لم يُوصل بعد.') }, ic('search', 18))),
@@ -189,7 +189,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       list,
       h('div', { class: 'cv-cmp' }, ico('image', 'إرفاق صورة', 'رفع الصور'), ico('file', 'إرفاق ملف', 'رفع الملفات'), ico('mic', 'رسالة صوتية', 'الصوت'), h('div', { class: 'cv-box' }, ta, sendB)));
 
-    const decBox = h('div', { class: 'cv-dec' }, h('div', { class: 'muted', style: 'font-size:12px' }, 'يُحمَّل…'));
+    const decBox = h('div', { class: 'cv-dec' }, h('div', { class: 'muted', style: 'font-size:12px' }, 'جارٍ التحميل…'));
     // EX-000063 (قرار محمد): لوحة «إزاي المحادثة بتشتغل» قابلة للطي — مفتوحة افتراضيًا على الكمبيوتر، مقفولة على الموبايل، والحالة محفوظة لكل مستخدم
     const SIDE_KEY = 'dz.convo.side.open';
     const stogTxt = h('span', { class: 'cv-stogtxt' }, 'كيف تعمل المحادثة');

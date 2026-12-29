@@ -192,7 +192,7 @@ function submit(u, body, req) {
     if (toIds && toIds.length) {
       NT.safe(() => NT.notify(toIds, {
         title: 'وصل تقييم على رحلة ' + t.code,
-        body: 'التقييم بيتفتح بعد ما تقيّم أنت كمان أو تنتهي مدة التقييم.',
+        body: 'يُفتح التقييم بعد أن تقيّم أنت أيضًا أو تنتهي مدة التقييم.',
         url: rateeSide === 'client' ? '/client/#/shipment/' + encodeURIComponent(t.code) : '/driver/',
         tag: 'rate-' + t.code
       , type: 'trip'}));

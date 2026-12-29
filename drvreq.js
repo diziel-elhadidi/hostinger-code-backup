@@ -79,7 +79,7 @@ function create({ driver, party, truck, hours, by, bad }) {
   const d = driverOf(driver); if (!d) throw bad('السواق غير موجود');
   if (String(d.status || '') !== 'نشط') throw bad('حساب السواق مش نشط');
   const h = Math.min(Math.max(Number(hours) || DEFAULT_HOURS, 1), 24 * 30);
-  if (!party && !truck) throw bad('حدد المالك/الوكيل أو العربية');
+  if (!party && !truck) throw bad('حدد المالك/الوكيل أو السيارة');
   if (party && !partyOf(party)) throw bad('المالك/الوكيل غير موجود');
   if (truck && !truckOf(truck)) throw bad('العربية غير موجودة');
   const open = D.db.prepare("SELECT COUNT(*) c FROM driver_truck_requests WHERE driver=? AND status='pending'").get(String(driver)).c;
@@ -121,7 +121,7 @@ function decide({ id, action, by, reason, staff, bad, nf }) {
   if (!isTarget && r.truck) {
     try { const t = truckOf(r.truck) || {}; ownsTruck = [t.owner1, t.owner2, t.supplier, t.agent].filter(Boolean).map(String).includes(code); } catch (e) {}
   }
-  if (!isTarget && !ownsTruck && !staff) throw bad('الطلب ده مش عليك');
+  if (!isTarget && !ownsTruck && !staff) throw bad('هذا الطلب ليس مسندًا إليك');
   const at = nowISO();
   D.db.prepare('UPDATE driver_truck_requests SET status=?, decided_at=?, decided_by=?, reason=? WHERE id=?')
     .run(action === 'accept' ? 'accepted' : 'rejected', at, code, clip(reason, 200) || null, r.id);
@@ -213,7 +213,7 @@ async function route(ctx) {
   if (method === 'POST' && !p[1]) {
     const b = (await readBody(ctx.req, 8000)) || {};
     const drv = staff ? String(b.driver || code) : code;
-    if (!drv) throw bad('حدد السواق');
+    if (!drv) throw bad('حدد السائق');
     return send(ctx.res, 200, create({ driver: drv, party: b.party, truck: b.truck, hours: b.hours, by: u.username || code, bad })), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'decide') { const b = (await readBody(ctx.req, 4000)) || {}; return send(ctx.res, 200, decide({ id: p[1], action: b.action, by: code, reason: b.reason, staff, bad, nf })), true; }

@@ -113,7 +113,7 @@
         var arr = String(steps.value || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
           var p = l.split('|'); return { label: (p[0] || '').trim(), key: (p[1] || '').trim() || null };
         });
-        try { await api('sop/defs', { method: 'POST', body: { name: name.value, dept: dept.value, steps: arr } }); toast('اتحفظ الإجراء'); close(); done && done(); }
+        try { await api('sop/defs', { method: 'POST', body: { name: name.value, dept: dept.value, steps: arr } }); toast('حُفظ الإجراء'); close(); done && done(); }
         catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
       };
       box.append(h('h3', {}, 'إجراء جديد'), h('label', {}, 'الاسم'), name, h('label', {}, 'القسم'), dept,

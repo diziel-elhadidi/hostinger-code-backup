@@ -35,7 +35,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
 
   /* ---- كروت الوكلاء: شبكة على الداشبورد، شريط أفقي على الموبايل (CSS) ---- */
   function agentCards(rows, pick, onPick) {
-    return h('div', { class: 'rv-grid rv-railmob', role: 'list', 'aria-label': 'كروت الوكلاء' }, rows.map(function (r) {
+    return h('div', { class: 'rv-grid rv-railmob', role: 'list', 'aria-label': 'بطاقات الوكلاء' }, rows.map(function (r) {
       return h('div', {
         class: 'rv-card' + (r.code === pick ? ' on' : ''), role: 'listitem', tabindex: '0',
         onclick: function () { onPick(r.code); },
@@ -159,7 +159,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       h('div', { class: 'rv-kpi' }, h('b', {}, String(d.totals.stopped)), h('span', {}, 'بند واقف مستني تصرف')),
       h('div', { class: 'rv-kpi' }, h('b', {}, String(d.totals.open_trips)), h('span', {}, 'نقلة شغالة')),
       h('div', { class: 'rv-kpi' }, h('b', {}, String(d.totals.agents)), h('span', {}, 'وكيل (' + d.totals.on + ' نشط)')),
-      d.money ? h('div', { class: 'rv-kpi' }, h('b', {}, money(d.totals.total_due)), h('span', {}, 'إجمالي المستحق ليهم')) : null);
+      d.money ? h('div', { class: 'rv-kpi' }, h('b', {}, money(d.totals.total_due)), h('span', {}, 'إجمالي المستحق لهم')) : null);
 
     var tabsEl = h('div', { class: 'rv-tabs' });
     var view = h('div', { class: 'rv-view' });
@@ -222,7 +222,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
         var one = d.rows.filter(function (r) { return r.code === pick; })[0];
         if (one) view.append(detail(one, function () { pick = ''; draw(); }));
       } else {
-        view.append(h('p', { class: 'muted rv-hint' }, 'اضغط على كارت وكيل تشوف شغله المفتوح واللي واقف عنده.'));
+        view.append(h('p', { class: 'muted rv-hint' }, 'اضغط على بطاقة الوكيل لعرض أعماله المفتوحة وما توقف عنده.'));
       }
       tl.forEach(function (e) { seen[e.id] = 1; });
     }

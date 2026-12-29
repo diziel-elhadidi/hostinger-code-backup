@@ -50,7 +50,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       const _tgt = targetOf(r.user_id);
       const _isAdminTarget = !!(_tgt && _tgt.user && String(_tgt.user.role) === 'admin');
       if (_isAdminTarget && isOwnerU(u)) {
-        if (r.owner_appr) throw bad('موافقة المالك مسجّلة على الطلب ده بالفعل.');
+        if (r.owner_appr) throw bad('موافقة المالك مسجّلة على الطلب بالفعل.');
         D.db.prepare('UPDATE account_delete_requests SET owner_appr=?, owner_appr_at=? WHERE id=?').run(u.username, D.now(), r.id);
         try { require('./actionlog').log({ action: 'account_delete_owner_approve', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'موافقة المالك ' + u.username }); } catch (e) {}
         D.audit(u.username, 'account_delete_owner_approve', 'account_delete_requests', String(r.id), {});

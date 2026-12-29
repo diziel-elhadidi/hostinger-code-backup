@@ -136,7 +136,7 @@ const REASONS = {
   login_wall: 'المنصة طلبت تسجيل دخول للصفحة، اطلب توثيق يدوي من الموظف',
   blocked_by_site: 'المنصة منعت الفحص الآلي، اطلب توثيق يدوي من الموظف',
   code_not_found: 'الكود غير موجود في الصفحة. اكتبه في البيو أو الوصف وجرّب مرة أخرى',
-  redirect_not_https: 'تحويل لرابط غير آمن', bad_redirect: 'تحويل غير صحيح', too_many_redirects: 'تحويلات كتير',
+  redirect_not_https: 'تحويل لرابط غير آمن', bad_redirect: 'تحويل غير صحيح', too_many_redirects: 'تحويلات كثيرة',
   manual_only: 'واتساب بيتوثّق يدويًا من الموظف'
 };
 function reasonText(k) { return REASONS[k] || ('تعذر الفحص (' + k + ')'); }

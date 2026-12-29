@@ -367,7 +367,7 @@ async function route(ctx) {
       const needReason = p[2] === 'reset' || p[2] === 'disable';
 
       if (p[2] === 'grace') {   // تمديد مهلة الحساب: أسبوع لكل حساب، وكل ضغطة بتزوّد ٧ أيام
-        if (t.totp_enabled) throw bad('التحقق مفعّل على هذا الحساب — لا مهلة تتمدّد');
+        if (t.totp_enabled) throw bad('التحقق مفعّل على هذا الحساب — لا مهلة تُمَدَّد');
         if (isOwnerName(t.username)) throw bad('حساب المالك لا يُقفل، ولا مهلة تُحدَّد له');
         const days = Math.max(1, Math.min(30, Math.trunc(Number(b.days) || GRACE_EXTEND)));
         const base = (t.twofa_grace && t.twofa_grace > todayISO()) ? t.twofa_grace : todayISO();

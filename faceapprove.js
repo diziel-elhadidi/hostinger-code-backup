@@ -67,7 +67,7 @@ async function route(ctx) {
     }
     if (act === 'approve') {
       if (u.role !== 'admin') throw forbid('اعتماد صورة الوجه لمدير النظام فقط');
-      if (!String(d.face_ref_doc || '').trim()) throw bad('لا صورة مسجلة لهذا السواق — ارفع الصورة أولًا');
+      if (!String(d.face_ref_doc || '').trim()) throw bad('لا صورة مسجلة لهذا السائق — ارفع الصورة أولًا');
       const by = (u.name || u.username) + ' — ' + today();
       D.db.prepare('UPDATE drivers SET face_ref_approved=?, face_ref_note=NULL WHERE code=?').run(by, code);
       D.audit(u.username, 'face_approve', 'drivers', code, { doc: d.face_ref_doc, by }); D.bump();
@@ -75,7 +75,7 @@ async function route(ctx) {
     }
     if (act === 'reject') {
       if (u.role !== 'admin') throw forbid('رفض صورة الوجه لمدير النظام فقط');
-      if (!String(d.face_ref_doc || '').trim()) throw bad('لا صورة مسجلة لهذا السواق — لا شيء يُرفض');
+      if (!String(d.face_ref_doc || '').trim()) throw bad('لا صورة مسجلة لهذا السائق — لا شيء يُرفض');
       const b = await readBody(req); const reason = String((b && b.reason) || '').trim().slice(0, 300);
       if (!reason) throw bad('اكتب سبب الرفض');
       const note = 'مرفوضة: ' + reason + ' — ' + (u.name || u.username) + ' ' + today();

@@ -26,7 +26,7 @@ const FORBIDDEN = Object.freeze([
   { code: ERR.DRAFT_MARKER, re: /مسودة/, label: 'سطر «مسودة»' },
   { code: ERR.REVIEW_MARKER, re: /قيد المراجعة/, label: 'سطر «قيد المراجعة»' },
   { code: ERR.INTERNAL_TAG, re: /\[(مراجعة قانونية|قرار محمد|افتراض|قرار مطلوب)/, label: 'علامة داخلية بين أقواس' },
-  { code: ERR.EMPTY_SLOT, re: /\[___|…/, label: 'خانة فاضية' },
+  { code: ERR.EMPTY_SLOT, re: /\[___|…/, label: 'خانة فارغة' },
 ]);
 
 /** المواد اللي لازم تكون موجودة في النص المنشور. */

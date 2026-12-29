@@ -124,7 +124,7 @@
             it.status === 'verified'
               ? h('button', { class: 'btn ghost sm', type: 'button', onclick: async function () { try { await api('social/admin/' + it.id + '/unverify', { method: 'POST' }); load(); } catch (e) { say(errMsg(e), true); } } }, 'إلغاء التوثيق')
               : h('button', { class: 'btn gold sm', type: 'button', onclick: async function () { if (typeof askConfirm === 'function' && !await askConfirm('أكدت بنفسك إن الكود موجود في الصفحة؟')) return; try { await api('social/admin/' + it.id + '/verify', { method: 'POST' }); load(); } catch (e) { say(errMsg(e), true); } } }, 'وثّق يدويًا'));
-        }) : h('div', { class: 'muted' }, 'لا لينكات.')));
+        }) : h('div', { class: 'muted' }, 'لا روابط.')));
     }
     load();
     /* تحديث تلقائي للقايمة: أي تغيير من المستخدمين يظهر للموظف من غير ريفريش */

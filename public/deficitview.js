@@ -79,7 +79,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       save.onclick = async function () {
         msg.textContent = '';
         save.disabled = true;
-        try { var r = await api('deficit/complaints', { method: 'POST', body: { type: type.value, title: title.value, details: details.value, operation: op.value.trim() } }); toast('اتسجلت الشكوى ' + r.code); close(); done && done(); }
+        try { var r = await api('deficit/complaints', { method: 'POST', body: { type: type.value, title: title.value, details: details.value, operation: op.value.trim() } }); toast('سُجلت الشكوى' + r.code); close(); done && done(); }
         catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
       };
       box.append(h('h3', {}, 'شكوى جديدة'), h('label', {}, 'النوع'), type, h('label', {}, 'العنوان'), title, h('label', {}, 'النقلة'), op, h('label', {}, 'التفاصيل'), details, msg,
@@ -134,7 +134,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
           acts.append(h('button', { class: 'btn ' + (pair[0] === 'مغلق بدون حل' ? 'danger' : 'gold') + ' sm' }, pair[1]));
           acts.lastChild.onclick = async function () {
             msg.textContent = '';
-            try { await api('deficit/complaints/' + encodeURIComponent(row.code), { method: 'POST', body: { status: pair[0], resolution: res.value } }); toast('اتحدثت الشكوى ' + row.code); close(); done && done(); }
+            try { await api('deficit/complaints/' + encodeURIComponent(row.code), { method: 'POST', body: { status: pair[0], resolution: res.value } }); toast('حُدّثت الشكوى' + row.code); close(); done && done(); }
             catch (e) { msg.textContent = e.message; }
           };
         });
@@ -321,7 +321,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
   /* ------------------------------ نقاط الدخول ------------------------------ */
   async function pageDeficit(main) {
     var host = h('div', { class: 'dfx-wrap', style: 'display:flex;flex-direction:column;gap:12px;max-width:1280px' },
-      h('div', { class: 'head' }, h('h2', {}, 'العجز والشكاوي والاقتراحات'), h('span', { class: 'sp' }),
+      h('div', { class: 'head' }, h('h2', {}, 'العجز والشكاوى والاقتراحات'), h('span', { class: 'sp' }),
         h('span', { class: 'muted', style: 'font-size:12px' }, 'عجز التحصيل + عجز البضاعة + الشكاوي + الاقتراحات')));
     main.replaceChildren(host);
     build(host, { portal: false });
@@ -351,7 +351,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
     var on = (location.hash || '').indexOf('#/deficit') === 0;
     var cur = side.querySelector('a[href="#/deficit"]');
     if (cur) { cur.classList.toggle('on', on); return; }
-    var a = h('a', { href: '#/deficit', title: 'العجز والشكاوي والاقتراحات', class: on ? 'on' : '' }, navIcon(), h('span', { class: 'lb' }, 'العجز والشكاوي'));
+    var a = h('a', { href: '#/deficit', title: 'العجز والشكاوى والاقتراحات', class: on ? 'on' : '' }, navIcon(), h('span', { class: 'lb' }, 'العجز والشكاوي'));
     var sh = side.querySelector('a[href="#/shortages"]') || side.querySelector('a[href="#/incidents"]');
     if (sh && sh.parentNode) { sh.parentNode.insertBefore(a, sh.nextSibling); return; }
     var grp = h('div', { class: 'grp' }, a);

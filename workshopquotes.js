@@ -157,7 +157,7 @@ function select(code, b, u) {
   const R = req(code); if (!R) throw nf('طلب عروض الصيانة غير موجود');
   if (String(R.status) !== OPEN) throw err('الطلب ' + R.code + ' حالته «' + R.status + '» — مقفول');
   const key = clip(b && b.quote, 60);
-  if (!key) throw err('اختار العرض اللي هيتنفّذ');
+  if (!key) throw err('اختر العرض الذي سيُنفَّذ');
   const q = quotesOf(R.code).find((x) => String(x.code) === key) || null;
   if (!q) throw nf('العرض غير موجود في الطلب ده');
   if (String(q.status) !== Q_GOT) throw err('العرض ' + q.code + ' لسه مااتقدّمش أو اتقرر خلاص');

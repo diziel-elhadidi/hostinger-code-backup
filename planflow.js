@@ -37,7 +37,7 @@ function apply(row, o) {
     if (!ev && !note) throw err('bad', 'الدليل مطلوب: لينك أو ملاحظة');
     set = { proof_kind: 'pending_review', proof_url: ev || String(row.proof_url || ''), proof_at: at, review_state: 'بانتظار المراجعة' };
   } else if (act === 'review') {
-    if (!note) throw err('bad', 'المراجعة لازم تتكتب: الدليل اتراجع إزاي');
+    if (!note) throw err('bad', 'يجب كتابة المراجعة: كيف تم فحص الدليل');
     set = { proof_kind: 'pending_approval', review_state: 'اتمراجعت', reviewer_name: who, reviewed_at: at, review_note: note };
   } else if (act === 'approve') {
     set = { proof_kind: 'proof', status: 'مكتملة', approved_by: who, approved_at: at, approval_note: note };

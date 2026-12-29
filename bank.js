@@ -127,7 +127,7 @@ function createStatement(body, u) {
   ensure();
   const accId = +((body && body.account_id) || 0);
   const acc = D.db.prepare('SELECT * FROM bank_accounts WHERE id=?').get(accId);
-  if (!acc) throw err(400, 'اختار الحساب البنكي');
+  if (!acc) throw err(400, 'اختر الحساب البنكي');
   const lines = Array.isArray(body && body.lines) ? body.lines : [];
   if (!lines.length) throw err(400, 'الكشف مفيهوش سطور');
   const info = D.db.prepare('INSERT INTO bank_statements (account_id,period_from,period_to,opening,closing,file_name,status,imported_by,imported_at,is_test) VALUES (?,?,?,?,?,?,?,?,?,?)')

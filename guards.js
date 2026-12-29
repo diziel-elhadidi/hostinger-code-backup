@@ -28,7 +28,7 @@ function loginGuard(u, ctx, deps) {
 
   if (lockdownOn() && !isLockOwner(u)) return { status: 503, action: 'login_blocked_lockdown', msg: 'النظام في وضع الإغلاق الطارئ حالياً. الدخول متوقف مؤقتاً، تواصل مع الإدارة.' };
 
-  if (DV.isBlocked(u.id, did)) return { status: 403, action: 'login_blocked_device', msg: 'الجهاز ده محظور من حسابك. تواصل مع الإدارة.' };
+  if (DV.isBlocked(u.id, did)) return { status: 403, action: 'login_blocked_device', msg: 'هذا الجهاز محظور من حسابك. تواصل مع الإدارة.' };
 
   const og = DV.ownerGate(u, did, ua, ip, String(code || ''), isAgent);   // بند 454: نفس اتفاقية X-Actor
   if (og && !og.ok) {

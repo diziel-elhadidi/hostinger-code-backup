@@ -64,7 +64,7 @@ function save(code, b, u) {
   const x = incidentOf(code); if (!x) throw nf('سجل النزاع ' + code + ' غير موجود');
   const o = b || {};
   const company = clip(o.ins_company, 120);
-  if (!company) throw err('اكتب شركة التأمين');
+  if (!company) throw err('اكتب اسم شركة التأمين');
   const status = clip(o.claim_status, 30) || 'لا مطالبة';
   if (!STATUSES.includes(status)) throw err('حالة مطالبة غير معروفة: ' + status + ' — المتاح: ' + STATUSES.join(' · '));
   const declared = num(o.declared_value);

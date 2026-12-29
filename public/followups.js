@@ -25,12 +25,12 @@
     const body = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 14px' },
       field('title', 'البند *', { ph: 'ما يحتاج متابعة' }),
       field('party', 'الجهة', { ph: 'جوجل / أوراكل / مكتب محاماة…' }),
-      field('owner', 'المسؤول', { ph: 'مين بيتابع' }),
+      field('owner', 'المسؤول', { ph: 'مَن يتابع' }),
       field('status', 'الحالة', { select: ['مفتوح', 'مستني رد', 'متعطل', 'مقفول'], def: 'مفتوح' }),
       field('due_date', 'تاريخ الاستحقاق', { type: 'date' }),
       field('last_action', 'آخر إجراء', { ph: 'آخر خطوة اتعملت' }),
       field('last_action_at', 'وقت آخر إجراء', { type: 'datetime-local', ltr: true }),
-      field('next_step', 'الخطوة الجاية', { ph: 'الذي بعده' }),
+      field('next_step', 'الخطوة التالية', { ph: 'الذي بعده' }),
       h('div', { style: 'grid-column:1/-1' }, field('evidence', 'الإثبات / المرجع', { area: true, ph: 'رقم قضية، رقم بلاغ، إيميل، لينك…' })));
     //     آخر إجراء محفوظ كنص حر، وinput datetime-local يحتاج yyyy-mm-ddThh:mm
     if (r.last_action_at && String(r.last_action_at).length > 16) f.last_action_at.value = String(r.last_action_at).slice(0, 16);
@@ -74,7 +74,7 @@
         sel(FLT.party, [['', 'كل الجهات']].concat(parties.map((s) => [s, s])), (v) => { FLT.party = v; }),
         srch,
         h('span', { class: 'muted', style: 'margin-inline-start:auto' }, rows.length + ' من ' + all.length));
-      const head = ['البند', 'الجهة', 'المسؤول', 'آخر إجراء', 'الخطوة الجاية', 'الاستحقاق', 'الحالة', 'الإثبات', ''];
+      const head = ['البند', 'الجهة', 'المسؤول', 'آخر إجراء', 'الخطوة التالية', 'الاستحقاق', 'الحالة', 'الإثبات', ''];
       const table = h('div', { class: 'tbl' }, h('table', {},
         h('thead', {}, h('tr', {}, head.map((x) => h('th', {}, x)))),
         h('tbody', {}, rows.length ? rows.map((r) => h('tr', { style: r.status === 'مقفول' ? 'opacity:.62' : null },

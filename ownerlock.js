@@ -132,7 +132,7 @@ function guardChange(opCode, changedFields, u) {
   // 2026-12-21: warngate — off بيحافظ على السلوك القديم (يرمي)، warn بيسجل وبيعدي، block بيرمي.
   const _g = require('./warngate').gate('ownerlock', true, opCode, { fields: hit, amount: N(l.amount), currency: l.currency, version: l.version });
   if (_g.ok !== false) return { ok: true, mode: _g.mode, would_block: !!_g.would_block, locked: true, amount: N(l.amount) };
-  throw err('حق صاحب العربية مقفول من التحميل بمبلغ ' + N(l.amount).toLocaleString('en-US') + ' ' + l.currency +
+  throw err('حق صاحب السيارة مقفول من التحميل بمبلغ' + N(l.amount).toLocaleString('en-US') + ' ' + l.currency +
     ' (نسخة ' + l.version + '). التعديل محتاج إعادة فتح بسبب من مدير النظام أو مسؤول الحسابات. الحقول: ' + hit.join('، '),
     400, 'OWNER_LOCKED');
 }
@@ -144,7 +144,7 @@ function reopen(opCode, u, reason) {
   if (!l) throw err('لا يوجد قفل ساري على النقلة ' + code, 400, 'NO_LOCK');
   let boss = false;
   try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
-  if (!boss) throw err('إعادة فتح قفل صاحب العربية لمدير النظام أو مسؤول الحسابات', 403, 'FORBIDDEN');
+  if (!boss) throw err('إعادة فتح قفل صاحب السيارة لمدير النظام أو مسؤول الحسابات', 403, 'FORBIDDEN');
   const why = String(reason || '').trim();
   if (why.length < 5) throw err('اكتب سبب إعادة الفتح (٥ حروف على الأقل)', 400, 'REASON');
   const who = (u && (u.username || u.name)) || 'system';
@@ -202,7 +202,7 @@ function guardPayout(opCode, amount, u, input, alreadyPaid) {
     try { D.audit(who, 'owner_payout_override', 'operations', code, { reason_kind: 'EXCEEDS', locked, requested: amt, already_paid: prev, total, reason: why.slice(0, 300) }); } catch (e) {}
     return { ok: true, override: true, why: 'EXCEEDS', locked, amount: amt, paid: total };
   }
-  throw err('الصرف أكبر من حق صاحب العربية المقفول على ' + code + ': المقفول ' + locked.toLocaleString('en-US') + ' ' + l.currency +
+  throw err('الصرف أكبر من حق صاحب السيارة المقفول على' + code + ': المقفول ' + locked.toLocaleString('en-US') + ' ' + l.currency +
     '، اتصرف قبله ' + prev.toLocaleString('en-US') + '، والمطلوب ' + amt.toLocaleString('en-US') + '. ' +
     (boss ? 'الاستثناء بسبب مكتوب (٥ حروف) في (owner_payout_override).' : 'راجع مسؤول الحسابات.'),
     400, 'OWNER_PAYOUT_EXCEEDS');

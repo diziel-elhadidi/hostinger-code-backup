@@ -66,7 +66,7 @@ window.DZ_ORDERFLOW = async function (main) {
           try { await api('orderflow/assign/' + encodeURIComponent(r.code), { method: 'POST', body: {} }); toast('الطلب بقى عليك'); await reload(); }
           catch (e) { toast(tr(e.message), true); }
         }
-      }, 'خده لنفسي'));
+      }, 'خذه لنفسي'));
     }
     if (q.key === 'docs') {
       acts.append(

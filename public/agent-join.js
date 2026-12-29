@@ -31,7 +31,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     if ((v.password || '').length < _pwMin) { err.textContent = 'كلمة المرور ' + _pwMin + ' حرف على الأقل'; return; }
     if (v.password !== v.password2) { err.textContent = 'كلمتا المرور غير متطابقتين'; return; }
     if (!(v.accept_terms === 'on' || v.accept_terms === 'true' || v.accept_terms === true)) { err.textContent = 'لازم توافق على شروط الخدمة الأول'; return; }   // 2026-12-19 (بند ١)
-    btn.disabled = true; btn.textContent = 'جاري التسجيل…';
+    btn.disabled = true; btn.textContent = 'جارٍ التسجيل…';
     try {
       const r = await fetch('/api/signup', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' },
         body: JSON.stringify({ kind: 'agent', name: v.name, phone: v.phone, password: v.password, address: v.address, contact: v.contact, trucks_count: v.trucks_count, note: v.note, website: v.website, email: v.email, accept_terms: (v.accept_terms === 'on' || v.accept_terms === 'true' || v.accept_terms === true) }) });
