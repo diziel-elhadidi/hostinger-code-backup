@@ -128,7 +128,13 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
             D.audit(String(phone || username || uid), 'client_auto_approve', 'parties', String(_pcode), { kind, auto: true, signup_status: ST.ok });
           } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'onboard.js:auto_approve' }); } catch (e2) { } }
         }
-      } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'onboard.js:signup_party' }); } catch (e2) {} }
+      } catch (e) {
+        // SIGNUP-PARTY-NO-SWALLOW (٢٩ ديسمبر ٢٠٢٦، أمر main): الخطأ مايتبلعش — بيتسجل ويتطلع.
+        try { require('./procsafe').note('signup_party_failed', e, { where: 'onboard.js:signup_party', uid }); } catch (e2) { }
+        try { D.audit(String(phone || username || uid), 'signup_party_failed', 'users', String(uid), { err: String((e && e.message) || e).slice(0, 300) }); } catch (e3) { }
+        console.error('[signup] party create failed:', (e && e.message) || e);
+        throw e;
+      }
     }
     if (marketing) D.db.prepare('UPDATE signups SET marketing_ok=1, marketing_at=? WHERE id=?').run(D.now(), sid);
     D.audit(username, 'signup', 'signups', String(sid), { kind, name, via: google_sub ? 'google' : 'phone', agent: agent || undefined }); return uid;
