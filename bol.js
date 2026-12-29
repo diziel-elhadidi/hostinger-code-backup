@@ -645,7 +645,11 @@ function vatBaseCheck(snap, opCode) {
   const r2 = (x) => Math.round(x * 100) / 100;
   const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : 0.14;
   const vat = (m.vat != null && m.vat !== '') ? r2(+m.vat) : null;
-  const total = (m.client_prevat != null && m.client_prevat !== '') ? +m.client_prevat : null;
+  // VAT-BASE-RECORDED (٢٩ ديسمبر ٢٠٢٦، قرار محمد عبر main): الفحص كان بياخد الوعاء من client_prevat (١٨٬٢٠٠)
+  //   بينما النظام بيحسب الضريبة على الوعاء المسجّل vat_base_amt (١٨٬٧٤٦ = ١٨٬٢٠٠ + ٣٪ إدارية) ⇒ ٢٬٦٢٤٫٤٤.
+  //   البوابة كانت بتقفل بوليصة سليمة. الوعاء المسجّل هو الحاكم لو موجود؛ الحساب نفسه ما اتغيّرش.
+  const _vbAmt = (m.vat_base_amt != null && m.vat_base_amt !== '' && isFinite(+m.vat_base_amt)) ? +m.vat_base_amt : null;
+  const total = _vbAmt != null ? _vbAmt : ((m.client_prevat != null && m.client_prevat !== '') ? +m.client_prevat : null);
   let comm = 0;
   try { const o = require('./compute').computeAll().maps.ops.get(opCode); comm = o ? (+o.commission_amt || 0) : 0; } catch (e) { comm = 0; }
   if (!comm) { try { const r = db.prepare('SELECT commission FROM operations WHERE code=?').get(opCode); comm = r ? (+r.commission || 0) : 0; } catch (e) {} }   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
