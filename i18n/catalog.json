@@ -4,14 +4,14 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 95005,
+   "ui": 95009,
    "enum": 1
   },
   "counts": {
-   "total": 20657,
+   "total": 20666,
    "error": 2089,
    "ui": 17348,
-   "enum": 176
+   "enum": 181
   }
  },
  "entries": {
@@ -102625,6 +102625,57 @@
   "ui.95004": {
    "ar": "وصول متوقع",
    "en": "Expected arrival"
+  },
+  "enum.OPS_ARCHIVE_REASONS.NOT_CLOSED": {
+   "ar": "النقلة مش مقفولة مالياً",
+   "en": "Trip is not financially closed",
+   "src": "enum",
+   "category": "ops_archive_reasons",
+   "code": "NOT_CLOSED"
+  },
+  "enum.OPS_ARCHIVE_REASONS.TOO_NEW": {
+   "ar": "أحدث من المدة المحددة",
+   "en": "Newer than the retention period",
+   "src": "enum",
+   "category": "ops_archive_reasons",
+   "code": "TOO_NEW"
+  },
+  "enum.OPS_ARCHIVE_REASONS.ARCHIVED": {
+   "ar": "مؤرشفة بالفعل",
+   "en": "Already archived",
+   "src": "enum",
+   "category": "ops_archive_reasons",
+   "code": "ARCHIVED"
+  },
+  "enum.OPS_ARCHIVE_REASONS.OPEN_DISPUTE": {
+   "ar": "عليها نزاع أو عجز مفتوح",
+   "en": "Open incident or shortage",
+   "src": "enum",
+   "category": "ops_archive_reasons",
+   "code": "OPEN_DISPUTE"
+  },
+  "enum.OPS_ARCHIVE_REASONS.NO_DATE": {
+   "ar": "مفيش تاريخ للنقلة",
+   "en": "Trip has no date",
+   "src": "enum",
+   "category": "ops_archive_reasons",
+   "code": "NO_DATE"
+  },
+  "ui.95005": {
+   "ar": "المدى الاسترشادي للرحلة",
+   "en": "Indicative trip range"
+  },
+  "ui.95006": {
+   "ar": "اطلب نقلة بالسعر ده",
+   "en": "Order a trip at this price"
+  },
+  "ui.95007": {
+   "ar": "مدى استرشادي للنقلة قبل ما تطلبها — المسافة والمدة والمدى من بيانات التشغيل. السعر النهائي بيتأكد في عرض السعر.",
+   "en": "Indicative range for the trip before you order — distance, duration and range from operating data. The final price is confirmed in the quote."
+  },
+  "ui.95008": {
+   "ar": "المدة بالشهور بين ١ و٦٠",
+   "en": "Retention in months must be between 1 and 60"
   }
  }
 }

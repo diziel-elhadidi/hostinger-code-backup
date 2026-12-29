@@ -11652,6 +11652,7 @@ async function portalRoute() {
     if (k === 'wallet' && hm.kind === 'client') return await portalWallet();   // CLIENT-WALLET: المحفظة (رصيد · شحن · دفع نقلة · استرجاع)
     if (k === 'referral') return await portalReferral();   // UI-290: إشعارات الإحالة بتفتح #/referral   // شاشة العميل: نقلاته وبوالصه ومدفوعاته ومستنداته
     if (k === 'permits' && hm.kind === 'client') return await portalEntryPermits();   // UI-144: تصاريح الدخول من بوابة الويب
+    if (k === 'calc' && hm.kind === 'client') return await portalCalc();   // UI-021-CLIENT-CALC: حاسبة السعر
     if (k === 'deficit') { for (let w = 0; w < 60 && typeof window.pageDeficitPortal !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageDeficitPortal === 'function') return window.pageDeficitPortal(); }
     if (k === 'tenders' && hm.kind === 'client') return await portalTenders();   // UI-DESIGN-TENDER-CLIENT: مناقصات العميل (قراءة بس)
     if (k === 'terms' && parts[1] && hm.kind === 'client') return await portalTerms(decodeURIComponent(parts[1]));   // UI-DESIGN-CLIENT-TERMS: شروط العرض عند العميل
@@ -17289,6 +17290,7 @@ function portalNav() {
     items.push(['cargo-types', 'أنواع بضاعتي', 'list']);   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة على الحساب
     items.push(['verification', 'نسبة توثيقي', 'doc']);   // PARTY-VERIFICATION-PERCENT: نسبة توثيق الحساب وحالة الإعفاء
     items.push(['permits', 'تصاريح الدخول', 'doc']);   // UI-144: تصاريح الدخول من بوابة الويب
+    items.push(['calc', 'حاسبة السعر', 'acct']);   // UI-021-CLIENT-CALC: حاسبة السعر الاسترشادي جوه بوابة العميل
     items.push(['referral', 'الإحالة', 'list']);   // UI-290
     if (hm.perms.request) items.push(['request', 'طلب نقل جديد', 'req']);
     return { items, acctItem };
@@ -17577,6 +17579,47 @@ async function portalReferral() {
       : h('div', { class: 'panel muted' }, 'لسه محدش سجّل بكودك. شارك اللينك وهتلاقي كل واحد هنا.')
   );
 }
+// UI-021-CLIENT-CALC (٢٩ ديسمبر ٢٠٢٦): حاسبة السعر الاسترشادي جوه بوابة العميل.
+//   البند رجع «محتاج بناء» لأن البوابة كان ملهاش حاسبة، والشيت كان بيدوّر على /api/calculator (مسار مش موجود أصلًا).
+//   الحاسبة هنا بتستخدم نفس اللي بيستخدمه الموقع و«طلب نقل»: POST /api/pricing/quote العام (بيرجّع نطاق من/إلى).
+//   ممنوع أي قراءة لإعدادات التسعير من البوابة — GET /api/pricing للموظفين بس، ومفيش أي رقم محسوب في الواجهة.
+function portalCalc() {
+  const box = h('div', {});
+  portalShell('calc', h('h1', { class: 'dz-h1' }, 'حاسبة السعر'), box);
+  const from = h('input', { placeholder: 'مثال: السويس', autocomplete: 'off', 'aria-label': 'التحميل من' });
+  const to = h('input', { placeholder: 'مثال: أسيوط', autocomplete: 'off', 'aria-label': 'التسليم في' });
+  const tons = h('input', { class: 'numin', inputmode: 'decimal', placeholder: '30', 'aria-label': 'الوزن بالطن' });
+  const out = h('div', { class: 'pc-out', 'aria-live': 'polite' }); const err = h('div', { class: 'err' });
+  const num = (el) => arDigits(el.value).replace(/٫/g, '.').replace(/[,٬\s]/g, '');
+  const run = async () => {
+    err.textContent = ''; out.replaceChildren();
+    const body = { from: from.value.trim(), to: to.value.trim(), tons: num(tons) || undefined };
+    if (!body.from || !body.to) { err.textContent = tr('اكتب مكان التحميل ومكان التسليم'); (body.from ? to : from).focus(); return; }
+    btn.disabled = true;
+    try {
+      const q = await api('portal/calc', { method: 'POST', body });
+      const rows = [['المسافة', q.distance_km == null ? '—' : pcMoney(q.distance_km) + ' كم'], ['المدة التقديرية', q.hours == null ? '—' : pcMoney(q.hours) + ' ساعة']];
+      const head = q.range && q.range.low != null
+        ? h('div', { class: 'pc-price' }, h('span', {}, 'من'), h('b', {}, pcMoney(q.range.low)), h('span', {}, 'إلى'), h('b', {}, pcMoney(q.range.high)), h('span', {}, q.range.currency || 'جنيه'))
+        : h('div', { class: 'pc-price' }, h('b', {}, 'السعر بعد المعاينة'));
+      out.append(h('div', { class: 'pc-res' }, h('small', { class: 'pc-cap' }, 'المدى الاسترشادي للرحلة'), head,
+        h('div', { class: 'pc-meta' }, rows.map(([k, v]) => h('span', {}, k + ': ' + v))),
+        q.note ? h('p', { class: 'muted pc-note' }, q.note) : null,
+        h('a', { class: 'btn gold', href: '#/request', style: 'margin-top:10px;display:inline-block' }, 'اطلب نقلة بالسعر ده')));
+    } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
+    finally { btn.disabled = false; }
+  };
+  for (const el of [from, to, tons]) el.addEventListener('keydown', (e) => { if (e.key === 'Enter') btn.click(); });
+  const btn = h('button', { class: 'btn gold', onclick: run }, 'احسب السعر');
+  box.append(h('div', { class: 'panel' },
+    h('p', { class: 'muted', style: 'margin-top:0' }, 'مدى استرشادي للنقلة قبل ما تطلبها — المسافة والمدة والمدى من بيانات التشغيل. السعر النهائي بيتأكد في عرض السعر.'),
+    h('div', { class: 'pc-grid' },
+      h('div', { class: 'field' }, h('label', {}, 'التحميل من'), from),
+      h('div', { class: 'field' }, h('label', {}, 'التسليم في'), to),
+      h('div', { class: 'field' }, h('label', {}, 'الوزن بالطن'), tons)),
+    err, btn, out));
+}
+
 // UI-144 (٢٨ ديسمبر ٢٠٢٦): تصاريح الدخول من بوابة الويب.
 //   العميل يطلع تصريح دخول لجهة التحميل على نقلة من نقلاته، ويشوف تصاريحه، ويلغي الساري منها.
 //   السيرفر: GET portal/entry-permits (تصاريحه هو بس) · POST portal/entry-permits {op_code, site_name} ·

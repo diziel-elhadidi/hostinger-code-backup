@@ -20462,5 +20462,14 @@ window.I18N_EN={
   "نقلة شغالة":"Running trip",
   "نقلة فردية":"Single trip",
   "هامش الربح":"Profit margin",
-  "وصول متوقع":"Expected arrival"
+  "وصول متوقع":"Expected arrival",
+  "النقلة مش مقفولة مالياً":"Trip is not financially closed",
+  "أحدث من المدة المحددة":"Newer than the retention period",
+  "مؤرشفة بالفعل":"Already archived",
+  "عليها نزاع أو عجز مفتوح":"Open incident or shortage",
+  "مفيش تاريخ للنقلة":"Trip has no date",
+  "المدى الاسترشادي للرحلة":"Indicative trip range",
+  "اطلب نقلة بالسعر ده":"Order a trip at this price",
+  "مدى استرشادي للنقلة قبل ما تطلبها — المسافة والمدة والمدى من بيانات التشغيل. السعر النهائي بيتأكد في عرض السعر.":"Indicative range for the trip before you order — distance, duration and range from operating data. The final price is confirmed in the quote.",
+  "المدة بالشهور بين ١ و٦٠":"Retention in months must be between 1 and 60"
 };
