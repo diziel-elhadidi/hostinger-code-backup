@@ -19233,11 +19233,6 @@ window.I18N_EN={
   "مش منشور قبل كده":"Not published before",
   "→ الطلبات والعروض":"→ Requests and offers",
   "دوّر على عربيات":"Find trucks",
-  "رادار العربيات":"Trucks radar",
-  "العربيات اللي مش في نقلة حوالين موقعك — المسافة والوصول المتوقع وآخر تحديث لكل عربية.":"Trucks that are not on a trip around your location — distance, expected arrival and last update for each truck.",
-  "شاشة الرادار مش متحمّلة.":"The radar screen did not load.",
-  "بنحدد موقعك…":"Locating you…",
-  "مقدرناش نقرا الرادار":"Could not read the radar",
   "نوع العربية (اختياري)":"Truck type (optional)",
   "الكمية بالطن (اختياري)":"Quantity in tons (optional)",
   "عدد النقلات (اختياري)":"Trips (optional)",
@@ -19530,5 +19525,9 @@ window.I18N_EN={
   "مفيش جهات اتصال في الطلب.":"No contacts in the request.",
   "الحساب موقوف حالياً فمش هينفع تدخل. لو لسه مسجّل جديد: حسابك مستني تفعيل الشركة — هنتواصل معاك على الرقم اللي سجّلت بيه، ومش محتاج تعمل حاجة. لو حسابك قديم أو مقفول: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.":"Your account is suspended, so you cannot sign in right now. If you just registered: your account is waiting for the company to activate it — we will contact you on the number you registered with, and you do not need to do anything. If your account is older or was closed: contact the company on WhatsApp or at info@diziel.com and give them the mobile number on your account.",
   "رقم التصريح الرسمي":"Official permit number",
-  "سؤال إجباري: الضريبة على إجمالي العميل (الوضع العادي) أو على العمولة بس. من غير اختيار، طباعة البوليصة والفاتورة بتترفض.":"Required on every order: VAT on the client's total (the normal case) or on the commission only. Without a choice, printing the waybill and the invoice is refused."
+  "سؤال إجباري: الضريبة على إجمالي العميل (الوضع العادي) أو على العمولة بس. من غير اختيار، طباعة البوليصة والفاتورة بتترفض.":"Required on every order: VAT on the client's total (the normal case) or on the commission only. Without a choice, printing the waybill and the invoice is refused.",
+  "رادار العربيات":"Trucks radar",
+  "العربيات اللي مش في نقلة حوالين موقعك — المسافة والوصول المتوقع وآخر تحديث لكل عربية.":"Trucks not on a trip around your location — distance, estimated arrival and last update for each one.",
+  "بنحدد موقعك…":"Locating you…",
+  "مقدرناش نقرا الرادار":"Couldn't load the radar"
 };

@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94089,
+   "ui": 94093,
    "enum": 1
   },
   "counts": {
-   "total": 19713,
+   "total": 19717,
    "error": 2089,
-   "ui": 17322,
+   "ui": 17326,
    "enum": 148
   }
  },
@@ -98738,6 +98738,26 @@
   "ui.94088": {
    "ar": "سؤال إجباري: الضريبة على إجمالي العميل (الوضع العادي) أو على العمولة بس. من غير اختيار، طباعة البوليصة والفاتورة بتترفض.",
    "en": "Required on every order: VAT on the client's total (the normal case) or on the commission only. Without a choice, printing the waybill and the invoice is refused.",
+   "src": "ui"
+  },
+  "ui.94089": {
+   "ar": "رادار العربيات",
+   "en": "Trucks radar",
+   "src": "ui"
+  },
+  "ui.94090": {
+   "ar": "العربيات اللي مش في نقلة حوالين موقعك — المسافة والوصول المتوقع وآخر تحديث لكل عربية.",
+   "en": "Trucks not on a trip around your location — distance, estimated arrival and last update for each one.",
+   "src": "ui"
+  },
+  "ui.94091": {
+   "ar": "بنحدد موقعك…",
+   "en": "Locating you…",
+   "src": "ui"
+  },
+  "ui.94092": {
+   "ar": "مقدرناش نقرا الرادار",
+   "en": "Couldn't load the radar",
    "src": "ui"
   }
  }
