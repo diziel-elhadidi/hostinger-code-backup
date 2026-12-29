@@ -140,13 +140,15 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const trips = done.map(o => {
         const custody = r2((c.R.custody || []).filter(x => x.operation === o.code && x.state === 'سارية').reduce((t, x) => t + (+x.amount || 0), 0));
         const tip = r2(+o.s_tip || 0);
-        return { code: o.code, date: o.delivery_date || o.start_date || '', route: (o.from_place || '—') + ' ← ' + (o.to_place || '—'), status: o.status, custody, tip_client: 0, tip_company: 0, tip_total: tip };
+        // 2026-12-30 (أمر main): الأجرة من نفس المصدر المحسوب — compute.js:441 (driver_wage_eff) ومصدرها manual/pct من إعداد driver_pct.
+        const fare = o.driver_wage_eff == null ? null : r2(o.driver_wage_eff);
+        return { code: o.code, date: o.delivery_date || o.start_date || '', route: (o.from_place || '—') + ' ← ' + (o.to_place || '—'), status: o.status, custody, fare, fare_source: o.driver_wage_source || null, tip_client: 0, tip_company: 0, tip_total: tip };
       });
-      const tot = trips.reduce((a, t) => ({ custody: a.custody + t.custody, tip: a.tip + t.tip_total }), { custody: 0, tip: 0 });
+      const tot = trips.reduce((a, t) => ({ custody: a.custody + t.custody, tip: a.tip + t.tip_total, fare: a.fare + (t.fare || 0) }), { custody: 0, tip: 0, fare: 0 });
       const note = trips.length
         ? 'آخر ' + trips.length + ' رحلة مسلّمة على حسابك. العهدة جزء من حساب المركبة لا أجرتك، والإكرامية بند مسجّل على الرحلة.'
         : 'لا توجد رحلات مُسلَّمة على حسابك حتى الآن، فالأرقام صفر. وستظهر أول رحلة تُسلَّم هنا.';
-      return send(res, 200, { trips, totals: { custody: r2(tot.custody), tip_client: 0, tip_company: 0, tip_total: r2(tot.tip) }, note }), true;
+      return send(res, 200, { trips, totals: { custody: r2(tot.custody), fare: r2(tot.fare), tip_client: 0, tip_company: 0, tip_total: r2(tot.tip) }, note }), true;
     }
     if (p[1] === 'home' && method === 'GET') {
       const _plc = (() => { const m = new Map(); try { for (const r of D.db.prepare('SELECT code, name, lat, lng FROM places').all()) m.set(String(r.code), r); } catch (e) {} return m; })();
