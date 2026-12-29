@@ -13233,10 +13233,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // WIZARD-DATE-DOM (٢٩ ديسمبر ٢٠٢٦): الحقول كانت بتتقري من متغيّر مقفول عليه، وبعد أي إعادة رسم الحقل
   // المرئي بيبقى عنصر جديد والمتغيّر القديم فاضي ⇒ «آخر ميعاد تسليم: مطلوب» رغم إن التاريخ مكتوب. القراءة بقت من الـDOM بالاسم.
   const pdate = h('input', { type: 'date', name: 'pickup_date', autocomplete: 'off', min: todayISO() }), ptime = h('input', { type: 'time', name: 'pickup_time' }); const dlv = h('input', { type: 'date', name: 'deliver_by', autocomplete: 'off', min: todayISO() });
-  // ٢٩ ديسمبر ٢٠٢٦ (main): فيه input[name=pickup_date] مخفي 0×0 قبل الويزارد في الصفحة، فأول عنصر بالاسم مش هو اللي على الشاشة.
-  // القراءة والربط بقوا على العنصر الحيّ الظاهر بالاسم — مش على أول تطابق ولا على ترتيب input[type=date].
-  const liveField = (nm) => { try { const all = [...document.querySelectorAll('[name="' + nm + '"]')].filter((e) => e && e.isConnected); const vis = all.filter((e) => e.offsetWidth || e.offsetHeight || (e.getClientRects && e.getClientRects().length)); return vis[vis.length - 1] || all[all.length - 1] || null; } catch (e) { try { console.warn('[liveField]', e && (e.message || e)); } catch (_) { } return null; } };
-  const domVal = (nm, el) => { const q = liveField(nm); if (q && q.value) return q.value; return (el && el.value) || ''; };   // 20261222-0530: آخر ميعاد تسليم (deliver_by)
+  const domVal = (nm, el) => { try { const q = document.querySelector('[name="' + nm + '"]'); if (q && q.value) return q.value; } catch (e) { } return (el && el.value) || ''; };   // 20261222-0530: آخر ميعاد تسليم (deliver_by)
   const isoDate = (v) => { const s0 = String(v || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(s0)) { const dt0 = new Date(s0 + 'T00:00:00Z'); return (dt0.toISOString().slice(0, 10) === s0) ? s0 : ''; } const m = s0.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
   pdate.addEventListener('change', () => { if (pdate.value) dlv.min = pdate.value; });   // UI-131: التسليم مالوش قيمة أصغر من التحميل
   const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'اختار التاريخ — مش قبل النهاردة'), fld('pickup_time', 'وقت التحميل *', ptime)); const deliverBox = h('div', {}, fld('deliver_by', 'آخر ميعاد تسليم *', dlv, false, 'آخر يوم مسموح للتسليم — منفصل عن تاريخ التحميل'));   // 20261222-0530   // 2026-12-07 (محمد): تاريخ وبعده ساعة
@@ -14003,7 +14000,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (n === 1) {
       if (!domVal('deliver_by', dlv)) miss.push('آخر ميعاد تسليم'); if (!modePicked()) miss.push('الميعاد');   // PH-REQMSG
       if (mode.value === 'حجز مسبق') { const _pd = domVal('pickup_date', pdate), _pt = domVal('pickup_time', ptime); if (!_pd) miss.push('تاريخ التحميل'); else if (!isoDate(_pd)) miss.push('تاريخ التحميل'); if (!_pt) miss.push('وقت التحميل'); }
-      if (mode.value === 'حجز مسبق' && domVal('pickup_date', pdate) && domVal('deliver_by', dlv) && isoDate(domVal('pickup_date', pdate)) && isoDate(domVal('deliver_by', dlv)) && isoDate(domVal('deliver_by', dlv)) < isoDate(domVal('pickup_date', pdate))) miss.push('آخر ميعاد تسليم بعد تاريخ التحميل');
+      if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(pdate.value) && isoDate(dlv.value) && isoDate(dlv.value) < isoDate(pdate.value)) miss.push('آخر ميعاد تسليم بعد تاريخ التحميل');
       if (!w.truck_type.value) miss.push('محلي/دولي ونوع الشاحنة');
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
       if (!w.truck_desc.value.trim()) miss.push('وصف الشاحنة');
@@ -14050,8 +14047,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const reviewNodes = () => {
     const rows = []; const add = (k, v) => { const t = String(v == null ? '' : v).trim(); if (t) rows.push([k, t]); };
     add('نوع الطلب', (w.truck_type && w.truck_type.value) || '');
-    add('الميعاد', mode.value === 'حجز مسبق' ? ((domVal('pickup_date', pdate) || '') + ' ' + (domVal('pickup_time', ptime) || '')).trim() : 'حجز الآن');
-    add('آخر ميعاد تسليم', domVal('deliver_by', dlv));
+    add('الميعاد', mode.value === 'حجز مسبق' ? ((pdate.value || '') + ' ' + (ptime.value || '')).trim() : 'حجز الآن');
+    add('آخر ميعاد تسليم', dlv.value);
     add('من', w.from_place && w.from_place.value); add('إلى', w.to_place && w.to_place.value);
     add('وصف الشاحنة', w.truck_desc && w.truck_desc.value);
     add('البضاعة', w.cargo && w.cargo.value); add('الوزن (طن)', tons.value);
@@ -14078,8 +14075,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const send = async () => {
     clearMissMarks();   // UI-133: كل إرسال بيبدأ من غير علامات قديمة
     { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
-    if (mode.value === 'حجز مسبق' && !isoDate(domVal('pickup_date', pdate))) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
-    if (mode.value === 'حجز مسبق' && domVal('pickup_date', pdate) && domVal('deliver_by', dlv) && isoDate(domVal('deliver_by', dlv)) && isoDate(domVal('pickup_date', pdate)) && isoDate(domVal('deliver_by', dlv)) < isoDate(domVal('pickup_date', pdate))) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
+    if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
+    if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
     const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: String(unitSel.value || ''), tons: +tons.value, trucks_needed: trucksFor(+tons.value, capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
@@ -14107,7 +14104,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         if (overSel.value) { b.cargo_overhang = overSel.value; b.cargo = (String(b.cargo || '') + trf(' · بروز: {v}', { v: overSel.value })).slice(0, 300); }
       }
     }
-    if (mode.value === 'حجز مسبق') { b.pickup_date = isoDate(domVal('pickup_date', pdate)); b.pickup_time = domVal('pickup_time', ptime); }
+    if (mode.value === 'حجز مسبق') { b.pickup_date = isoDate(pdate.value); b.pickup_time = ptime.value; }
     if (cargoSel.size) { const cc = [...cargoSel].filter(x => x !== '__other'); if (cc.length) b.cargo_codes = cc; }
     {   // 2026-12-06 (تليجرام 67385248): حسبة عطلة التحميل/التفريغ بتتخزن في بند العطلة (det_on)
       const dl = w.det_load_yn.value === 'نعم', du = w.det_unload_yn.value === 'نعم';
@@ -14134,7 +14131,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (pts.to && pts.to.desc) b.to_desc = pts.to.desc;
     if (pts.from && pts.from.name && !b.from_desc && String(pts.from.name).trim() !== String(b.from_place || '').trim()) b.from_desc = String(pts.from.name).trim(); if (pts.to && pts.to.name && !b.to_desc && String(pts.to.name).trim() !== String(b.to_place || '').trim()) b.to_desc = String(pts.to.name).trim();
     { if (road) { b.distance_km = road.km; b.distance_kind = road.kind; } else { const dk = distKm(); if (dk != null) { b.distance_km = dk; b.distance_kind = 'straight'; } } }
-    const _dv = domVal('deliver_by', dlv); if (_dv) b.deliver_by = String(_dv).trim(); if (draftCode) b.code = draftCode;
+    if (dlv.value) b.deliver_by = String(dlv.value).trim(); if (draftCode) b.code = draftCode;
     if (extraStops.length) { const _sp = (typeof window !== 'undefined' && window.dzOrderStops) ? window.dzOrderStops.toPayload(extraStops) : null; if (_sp) b.stops = _sp; }   // UI-144: النقاط المتعددة بتروح للسيرفر زي ما هي   // بنكمّل المسودة نفسها
     {   // 2026-12-07 (محمد): النوع اللي العميل كتبه في «أخرى» بيتحفظ زي أي نوع
       const cv = String((w.cargo && w.cargo.value) || '').trim();
@@ -14153,7 +14150,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const buildStepper = () => REQ_STEPS.length < 2 ? null : h('div', { class: 'dz-stepper', role: 'tablist' }, REQ_STEPS.map((lbl, i) => { const n = i + 1; return h('button', { type: 'button', class: 'dz-stp' + (n === step ? ' on' : '') + (n < step ? ' done' : ''), onclick: () => jump(n) }, h('i', {}, n < step ? '✓' : String(n)), h('span', {}, lbl)); }));
   const buildReview = () => {
     const cargoTxt = [...cargoSel].filter(x => x !== '__other').map(cd => { const o = cargoOpts.find(c => c.code === cd); return o ? o.name : cd; }).concat((w.cargo && w.cargo.value || '').trim() ? [(w.cargo.value || '').trim()] : []).join('، ') || '—';
-    const modeTxt = mode.value === 'حجز مسبق' ? 'حجز مسبق: ' + domVal('pickup_date', pdate) + ' ' + domVal('pickup_time', ptime) : (mode.value || '—');
+    const modeTxt = mode.value === 'حجز مسبق' ? 'حجز مسبق: ' + pdate.value + ' ' + ptime.value : (mode.value || '—');
     const psTxt = priceState === 'accepted' ? 'موافق على السعر الاسترشادي' : priceState === 'counter' ? 'سعر مقترح: ' + counterIn.value : priceState === 'needs_quotes' ? 'طلب تسعير من الوكلاء' : '—';
     const insTxt = w.ins_type.value === 'مؤمن' ? 'مؤمن — القيمة المعلنة ' + (cvIn.value || '—') + ' ج.م' : (w.ins_type.value || '—');
     const sec = (n, title, rows) => h('div', { class: 'dz-rv-sec' }, h('div', { class: 'dz-rv-h' }, h('b', {}, n + '. ' + title), h('button', { type: 'button', class: 'btn ghost sm', onclick: () => goStep(n) }, 'تعديل')),
