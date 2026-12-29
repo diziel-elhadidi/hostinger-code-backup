@@ -13987,7 +13987,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (d0) {
       for (const code of (d0.cargo || [])) cargoSel.add(code); if (cargoBox && cargoBox.__paint) cargoBox.__paint();
       mode.value = d0.mode === 'ميعاد محدد' ? 'حجز مسبق' : (d0.mode === 'فورًا' ? 'حجز الآن' : (d0.mode || '')); mode.onchange(); pdate.value = d0.pdate || ''; ptime.value = d0.ptime || ''; tons.value = d0.tons || ''; trucks.value = d0.trucks || '1';
-      mode.onchange(); autoLoad(); maxLoad.value = d0.maxLoad || '';
+      // WIZ-AUTOLOAD-UNDEF (٢٩ ديسمبر ٢٠٢٦): autoLoad() مالهاش تعريف في أي ملف منشور ⇒ استرجاع أي مسودة كان
+      // بيرمي ReferenceError ويقفل المعالج في وش العميل. النداء بقى محروس.
+      mode.onchange(); try { if (typeof autoLoad === 'function') autoLoad(); } catch (e) { } maxLoad.value = d0.maxLoad || '';
       for (const k of Object.keys(d0.w || {})) if (w[k] && d0.w[k] !== '') { w[k].value = d0.w[k]; if (w[k].value !== d0.w[k] && w[k].tagName === 'SELECT') { w[k].append(h('option', { value: d0.w[k] }, d0.w[k])); w[k].value = d0.w[k]; } }
       tfDraft = (d0 && d0.tf) || null;   // UJ-OPS-TF-PRESERVE: القيم بترجع للمفاتيح اللي لسه موجودة في النوع بس
       if (w.truck_type) w.truck_type.dispatchEvent(new Event('change'));
