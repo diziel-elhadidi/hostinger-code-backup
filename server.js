@@ -5069,6 +5069,26 @@ function serveStatic(req, res, url) {
     res.writeHead(_d ? 200 : 404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
     return res.end(_d ? PTp.page(_tk) : '<h1>رابط غير صالح</h1>');
   }
+  if (req.method === 'GET' && /^\/r\/[A-Za-z0-9_-]{20,64}\/?$/.test(pth)) {   // BOL-RECEIVER-LINK (٢٩ ديسمبر ٢٠٢٦، قرار محمد): نسخة المستلم بلينك عام — من غير تسجيل دخول، وبينتهي مع قفل الصرف
+    if (TR.tooMany('bolr|' + clientIp(req), 60)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } });
+    const _out = require('./bolrecv').page(pth.split('/')[2], req);
+    res.writeHead(_out.status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+    return res.end(_out.html);
+  }
+  if (req.method === 'POST' && /^\/r\/[A-Za-z0-9_-]{20,64}\/?$/.test(pth)) {   // BOL-RECEIVER-LINK: المستلم بيسجل الاستلام من اللينك العام
+    if (TR.tooMany('bolrp|' + clientIp(req), 30)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } }), true;
+    const _chunks = []; let _size = 0;   // serveStatic متزامنة — بنقرا الجسم بالأحداث وبنرد لما يخلص
+    req.on('data', (c) => { _size += c.length; if (_size > 2000000) { try { req.destroy(); } catch (e) {} } else _chunks.push(c); });
+    req.on('end', () => {
+      let _b = {}; try { _b = JSON.parse(Buffer.concat(_chunks).toString('utf8') || '{}') || {}; } catch (e) { _b = {}; }
+      let _rec;
+      try { _rec = require('./bolrecv').record(pth.split('/')[2], _b, req); }
+      catch (e) { _rec = { ok: false, code: 'RECORD_FAILED', status: 500, message: 'تعذّر تسجيل الاستلام' }; }
+      try { res.writeHead(_rec.status || 200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(_rec)); } catch (e) {}
+    });
+    req.on('error', () => { try { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end('{"ok":false}'); } catch (e) {} });
+    return true;
+  }
   if (req.method === 'GET' && /^\/b\/[A-Za-z0-9-]{4,20}\/?$/.test(pth) && EXT_BOL && EXT_BOL.trackPage) {   // صفحة تتبع البوليصة من الـQR: عامة، أقل بيانات (مسار + مراحل + صلاحية النسخة)، ومحدودة بعدد المحاولات
     if (TR.tooMany('bolt|' + clientIp(req), 60)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } }), true;
     const html = EXT_BOL.trackPage(pth.split('/')[2]);
