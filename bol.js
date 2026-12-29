@@ -1082,7 +1082,14 @@ function printHtmlRaw(bol, copyKey, opts) {
 
   // 2026-12-07: تقسيم الصفحتين لضبط الطباعة على A4 × 2 بالظبط:
   // صفحة 1 = الأطراف/المسار/المراحل/الشحنة/العربية. صفحة 2 = التسليم/الأجرة/التأكيدات/التوقيعات + الشروط.
-  const splitIdx = Math.max(0, secs.length - 4);
+  // BOL-PRINT-PAGES (٢٩ ديسمبر ٢٠٢٦، أمر محمد): البوليصة ورقتين بالظبط، والتقسيم صريح:
+  //   صفحة ١ = الأطراف · المسار والأوقات · مراحل الرحلة · الشحنة · نقاط الرحلة · العربية والسائق · التأمين
+  //   صفحة ٢ = تسليم البضاعة · داخلي · الأجرة · التوقيعات · تأكيد الأطراف + الشروط وبيانات الوسيط
+  //   قبل كده كان splitIdx بيتحسب ومش بيتستخدم، فكل الأقسام كانت في صفحة ١ ⇒ تفيض لورقة تالتة فاضية.
+  let splitAt = secs.findIndex((h) => String(h).includes('تسليم البضاعة'));
+  if (splitAt < 0) splitAt = Math.max(0, secs.length - 4);
+  const page1Secs = secs.slice(0, splitAt);
+  const page2Secs = secs.slice(splitAt);
   // مسودة على الوجه: إن كانت البوابة مقفولة، فأي نسخة تُرى أو تُطبع يجب أن تقول إنها غير صالحة للشحن
   const DRAFT = (opts.gate && reasons.length) ? '<span class="draft">مسودة — غير صالحة للشحن</span>' : '';
   const TOC_TERMS = '<span class="strip-note">الشروط وبنود الاتفاق (' + esc(C.agr) + ') — صفحة ٢</span>';
@@ -1093,7 +1100,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       <div class="qrbox">${qrInline}<div class="qrc" dir="ltr">${esc(bol.verify_code)}</div><div class="qrs">${valid ? '✓ صالحة، آخر إصدار' : '✕ ملغاة'}</div><div class="qrl">امسح: تتبع الشحنة</div><div class="qru" dir="ltr">/b/${esc(bol.verify_code)}</div></div>
     </div>
     <table class="t ids"><tr><th>رقم البوليصة</th><td><b dir="ltr">${esc(bol.bol_no)}</b></td><th>كود النقلة</th><td><span dir="ltr">${esc(bol.op_code)}</span></td><th>أمر الشغل</th><td><span dir="ltr">${esc(bol.wo_code)}</span></td><th>التاريخ</th><td><span dir="ltr">${esc(fmtDt(bol.issued_at))}</span></td><th>رقم الختم</th><td><span dir="ltr">${esc(bol.seal_no)}</span></td><th>الإصدار</th><td><b dir="ltr">v${esc(bolVer(bol))}</b></td><th>رقم الطلب</th><td><span dir="ltr">${esc((M.offer_code) || (s.money && s.money.offer_code) || '—')}</span></td></tr><tr><th>رقم بوليصة العميل</th><td colspan="11">${s.client_no ? '<b dir="ltr">' + esc(s.client_no) + '</b>' : '<span style="color:#5b6b7c">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>'}</td></tr><tr><th>بوليصة المقاول</th><td colspan="11">${(s.contractor && (s.contractor.name || s.contractor.bol_no)) ? ((s.contractor.name ? '<b>' + esc(s.contractor.name) + '</b>' : '') + (s.contractor.bol_no ? ' — <span dir="ltr">' + esc(s.contractor.bol_no) + '</span>' : '')) : '<span style="color:#5b6b7c">— (يتكتب لو التحميل من مقاول)</span>'}</td></tr></table>
-    ${secs.join('')}
+    ${page1Secs.join('')}
     ${footer(1)}
   </div>`;
 
@@ -1101,6 +1108,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   // ورقم الصفحة يُكتب في الفوتر بالحساب، لا بدعم المتصفح.
   const page2 = `<div class="page" style="border-color:${C.color}">
     <div class="p2head">${esc(bol.bol_no)} · ${esc(C.label)} · تابع لصفحة ١</div>
+    ${page2Secs.join('')}
     ${jointSec}
     <div class="sec sec-flow"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${LAY === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
