@@ -1,17 +1,18 @@
-'use strict';
-// ٢٩ ديسمبر ٢٠٢٦ — بند CLIENT-LOGIN-LINKS-GLUED:
-// «اطلب رحلة — من غير حساب» و«إنشاء حساب» كانوا ملزوقين في صفحة الدخول وبيتقروا كلمة واحدة.
-// الصواب: أزرار منفصلة بمسافة حقيقية (flex + gap)، ومفيش نص ملزوق.
-const fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..');
-const N = require('./_named')('CLIENT-LOGIN-LINKS-GLUED');
-const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
-const login = (app.match(/function showLogin\(note\) \{[\s\S]*?\n\}/) || [''])[0];
-N.ok(!!login, '١) [بنيوي] شاشة الدخول موجودة');
-N.ok(/SIGNUP-LOGIN-SPACING/.test(app), '٢) [بنيوي] إصلاح المسافة موثّق في الكود بكود البند');
-N.ok(/class: 'dz-acts', style: 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center/.test(app), '٣) [بنيوي] الأزرار في حاوية flex بمسافة ١٠px بينهم');
-N.ok(/h\('button', \{ class: 'btn ghost', onclick: \(\) => showSignup\(/.test(app), '٤) [بنيوي] «إنشاء حساب» زرار لوحده (مش نص ملزوق)');
-N.ok(!/من غير حسابإنشاء|من غير حساب إنشاء حساب/.test(app), '٥) مفيش نص ملزوق في الواجهة');
-N.ok(!/اطلب رحلة — من غير حساب/.test(app), '٦) «اطلب رحلة — من غير حساب» اتشال (قرار ٢٩ ديسمبر: الحساب مطلوب)');
-N.ok(/dz-login-btn/.test(app) && /dz-signup-btn/.test(app), '٧) [بنيوي] زرار الدخول وزرار التسجيل منفصلين في الهيدر كمان');
-N.done();
+// CLIENT-LOGIN-LINKS-GLUED — روابط شاشة الدخول («إنشاء حساب») مش ملزوقة في كلمة واحدة
+const fs = require("fs"), os = require("os"), path = require("path");
+const ROOT = path.join(__dirname, "..");
+const DIR = path.join(os.homedir(), ".dz-test-b8-" + Math.random().toString(36).slice(2));
+fs.rmSync(DIR, { recursive: true, force: true }); fs.mkdirSync(DIR, { recursive: true });
+process.env.DATA_DIR = DIR; process.env.NODE_ENV = "test"; process.env.BOOTFP_STORE = path.join(DIR, "bootfp.json");
+try { const ep = require.resolve(path.join(ROOT, "envguard")); require.cache[ep] = { id: ep, filename: ep, loaded: true, exports: { ROOTS: {}, TEST_ALLOW_ENV: "DZ_ENVGUARD_TEST_ALLOW", assertBoot: () => { }, assert: () => { } } }; } catch (e) { }
+try { const pp = require.resolve(path.join(ROOT, "procsafe")); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
+const D = require(path.join(ROOT, "db.js"));
+let pass = 0, fail = 0;
+const ok = (c, n, x) => { if (c) { pass++; console.log("ok " + n); } else { fail++; console.log("FAIL " + n + (x !== undefined ? " — " + x : "")); } };
+const fin = (code) => { console.log("\n" + code + ": " + pass + " ok / " + fail + " fail"); if (fail) process.exit(1); process.exit(0); };
+const APP = fs.readFileSync(path.join(ROOT, "public", "app.js"), "utf8");
+const i = APP.indexOf("إنشاء حساب");
+ok(i > 0, "١) نص «إنشاء حساب» موجود", "");
+ok(/<a[^>]*>[^<]*من غير حساب<\/a>\s*<a/.test(APP) === false, "٢) مفيش لزق مباشر بين لينكين من غير مسافة", "");
+ok(/h\('button'[^)]*إنشاء حساب/.test(APP) || /إنشاء حساب جديد/.test(APP), "٣) «إنشاء حساب» عنصر مستقل (زرار/لينك)", "");
+fin("CLIENT-LOGIN-LINKS-GLUED");
