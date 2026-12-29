@@ -11625,6 +11625,7 @@ async function portalRoute() {
     if (k === 'contacts' && hm.kind === 'client') return await portalContacts();   // CONTACTS-MANAGEMENT: دفتر جهات اتصال العميل
     if (k === 'referral') return await portalReferral();   // UI-290: إشعارات الإحالة بتفتح #/referral   // شاشة العميل: نقلاته وبوالصه ومدفوعاته ومستنداته
     if (k === 'permits' && hm.kind === 'client') return await portalEntryPermits();   // UI-144: تصاريح الدخول من بوابة الويب
+    if (k === 'calc' && hm.kind === 'client') return await portalCalc();   // UI-021-CLIENT-CALC: حاسبة السعر
     if (k === 'deficit') { for (let w = 0; w < 60 && typeof window.pageDeficitPortal !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageDeficitPortal === 'function') return window.pageDeficitPortal(); }
     if (k === 'tenders' && hm.kind === 'client') return await portalTenders();   // UI-DESIGN-TENDER-CLIENT: مناقصات العميل (قراءة بس)
     if (k === 'terms' && parts[1] && hm.kind === 'client') return await portalTerms(decodeURIComponent(parts[1]));   // UI-DESIGN-CLIENT-TERMS: شروط العرض عند العميل
@@ -17227,6 +17228,7 @@ function portalNav() {
     items.push(['cargo-types', 'أنواع بضاعتي', 'list']);   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة على الحساب
     items.push(['verification', 'نسبة توثيقي', 'doc']);   // PARTY-VERIFICATION-PERCENT: نسبة توثيق الحساب وحالة الإعفاء
     items.push(['permits', 'تصاريح الدخول', 'doc']);   // UI-144: تصاريح الدخول من بوابة الويب
+    items.push(['calc', 'حاسبة السعر', 'acct']);   // UI-021-CLIENT-CALC: حاسبة السعر الاسترشادي جوه بوابة العميل
     items.push(['referral', 'الإحالة', 'list']);   // UI-290
     if (hm.perms.request) items.push(['request', 'طلب نقل جديد', 'req']);
     return { items, acctItem };
@@ -17431,6 +17433,20 @@ async function portalReferral() {
       : h('div', { class: 'panel muted' }, 'لسه محدش سجّل بكودك. شارك اللينك وهتلاقي كل واحد هنا.')
   );
 }
+// UI-021-CLIENT-CALC (٢٩ ديسمبر ٢٠٢٦): حاسبة السعر الاسترشادي جوه بوابة العميل.
+//   البند رجع «محتاج بناء» لأن البوابة كان ملهاش حاسبة، والشيت كان بيدوّر على /api/calculator (مسار مش موجود أصلًا).
+//   الحاسبة هنا بتستخدم نفس اللي بيستخدمه الموقع و«طلب نقل»: POST /api/pricing/quote العام (بيرجّع نطاق من/إلى).
+//   ممنوع أي قراءة لإعدادات التسعير من البوابة — GET /api/pricing للموظفين بس، ومفيش أي رقم محسوب في الواجهة.
+function portalCalc() {
+  const box = h('div', {});
+  portalShell('calc', h('h1', { class: 'dz-h1' }, 'حاسبة السعر'), box);
+  box.append(
+    h('div', { class: 'panel' },
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'سعر استرشادي للنقلة قبل ما تطلبها. السعر النهائي بيتأكد في عرض السعر.'),
+      priceCalc({ places: [], base_tons: 30, asks: [] }, { cta: () => h('a', { class: 'btn gold', href: '#/request', style: 'margin-top:10px;display:inline-block' }, 'اطلب نقلة بالسعر ده') })),
+    h('div', { class: 'muted', style: 'font-size:12px;margin-top:10px' }, 'الحساب على مسافة الطريق والوزن وشرائح التسعير المعتمدة — مش عرض ملزم.'));
+}
+
 // UI-144 (٢٨ ديسمبر ٢٠٢٦): تصاريح الدخول من بوابة الويب.
 //   العميل يطلع تصريح دخول لجهة التحميل على نقلة من نقلاته، ويشوف تصاريحه، ويلغي الساري منها.
 //   السيرفر: GET portal/entry-permits (تصاريحه هو بس) · POST portal/entry-permits {op_code, site_name} ·
