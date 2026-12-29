@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94098,
+   "ui": 94114,
    "enum": 1
   },
   "counts": {
-   "total": 19722,
+   "total": 19738,
    "error": 2089,
-   "ui": 17331,
+   "ui": 17347,
    "enum": 148
   }
  },
@@ -98783,6 +98783,86 @@
   "ui.94097": {
    "ar": "اتعتمد سعر العميل",
    "en": "Client price approved",
+   "src": "ui"
+  },
+  "ui.94098": {
+   "ar": "اتقبل سعر العميل — محتاج اعتماد سعر بعد التغيير",
+   "en": "Client price accepted — the new price needs approval",
+   "src": "ui"
+  },
+  "ui.94099": {
+   "ar": "اتبعت عرض سعر تاني",
+   "en": "A new price offer was sent",
+   "src": "ui"
+  },
+  "ui.94100": {
+   "ar": "العميل اقترح سعر",
+   "en": "Client suggested a price",
+   "src": "ui"
+  },
+  "ui.94101": {
+   "ar": "قبول سعر العميل المقترح (",
+   "en": "Accept the client's suggested price (",
+   "src": "ui"
+  },
+  "ui.94102": {
+   "ar": ") — ملاحظة (اختياري):",
+   "en": ") — note (optional):",
+   "src": "ui"
+  },
+  "ui.94103": {
+   "ar": "اقبل السعر المقترح",
+   "en": "Accept the suggested price",
+   "src": "ui"
+  },
+  "ui.94104": {
+   "ar": "سعر العرض الجديد (بدل اقتراح العميل):",
+   "en": "New offer price (instead of the client's suggestion):",
+   "src": "ui"
+  },
+  "ui.94105": {
+   "ar": "اعرض سعر تاني",
+   "en": "Offer another price",
+   "src": "ui"
+  },
+  "ui.94106": {
+   "ar": "سجل التفاوض —",
+   "en": "Negotiation log —",
+   "src": "ui"
+  },
+  "ui.94107": {
+   "ar": "السعر الحالي:",
+   "en": "Current price:",
+   "src": "ui"
+  },
+  "ui.94108": {
+   "ar": "· جولات:",
+   "en": "· rounds:",
+   "src": "ui"
+  },
+  "ui.94109": {
+   "ar": "· اقتراح العميل:",
+   "en": "· client suggestion:",
+   "src": "ui"
+  },
+  "ui.94110": {
+   "ar": "مفيش جولات مسجلة لسه.",
+   "en": "No rounds recorded yet.",
+   "src": "ui"
+  },
+  "ui.94111": {
+   "ar": "مفيش سعر مقترح على الطلب ده.",
+   "en": "This order has no suggested price.",
+   "src": "ui"
+  },
+  "ui.94112": {
+   "ar": "اكتب سعر العرض الجديد (رقم أكبر من صفر).",
+   "en": "Enter the new offer price (a number above zero).",
+   "src": "ui"
+  },
+  "ui.94113": {
+   "ar": "حدد الرد: accept أو reoffer.",
+   "en": "Choose the reply: accept or reoffer.",
    "src": "ui"
   }
  }
