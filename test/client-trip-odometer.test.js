@@ -70,11 +70,15 @@ const PRICING_KM = 100;   // مسافة التسعير المجمّدة — ال
   ok('مسافة التسعير ما اتغيّرتش (مجمّدة)', D.db.prepare('SELECT distance_km FROM offers WHERE code=?').get('OF-ODO').distance_km === PRICING_KM && D.db.prepare('SELECT distance_km FROM operations WHERE code=?').get('OP-ODO').distance_km === PRICING_KM, 'offer/op distance_km');
   ok('الاتنين مش متلخبطين: العدّاد ≠ مسافة التسعير', !!row && row.traveled_km !== PRICING_KM, JSON.stringify({ traveled: row && row.traveled_km, pricing: PRICING_KM }));
 
-  console.log('== مفيش فلوس مع العدّاد ==');
-  const keys = Object.keys(row || {});
-  const money = keys.filter((k) => /price|total|margin|commission|cost|ins_|supplier|profit|amount|invoice/i.test(k));
-  ok('سطر النقلة للعميل بلا حساب مالي فيه فلوس', money.length === 0, JSON.stringify(money));
-  ok('السعر مش ظاهر للعميل اللي مش من حقه', !('price' in (row || {})) && !('invoice' in (row || {})), JSON.stringify(keys));
+  // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد: العميل يشوف فلوسه own-scope، عبر main):
+  //   كان التأكيد القديم «سطر النقلة للعميل بلا أي حقل فلوس» — ده كان بيثبت القاعدة القديمة اللي
+  //   منعت العميل من فلوسه. القاعدة الجديدة: صاحب الحساب بيشوف سعر طلبه (نفس قاعدة portal.js:1001
+  //   «price-own» من ١٠ ديسمبر)، والمنع باقي وبيتحقق على غير المصرّح له.
+  ok('صاحب الحساب بيشوف سعر طلبه', !!row && row.price === 5000, JSON.stringify({ price: row && row.price }));
+  const rM = await call(['portal', 'requests', 'OF-ODO'], 'GET', Object.assign({}, CLIENT, { username: 'odom2', id: 78, perms: JSON.stringify({ member: true, accounts: false }) }));
+  const rowM = ((rM.payload && rM.payload.children) || []).find((k) => k.code === 'OP-ODO');
+  const moneyM = Object.keys(rowM || {}).filter((k) => /price|total|margin|commission|cost|ins_|supplier|profit|amount|invoice/i.test(k));
+  ok('غير المصرّح له (موظف بلا accounts) مايشوفش أي حقل فلوس في سطر النقلة', moneyM.length === 0, JSON.stringify(moneyM));
 
   console.log('== مفيش نقاط ⇒ صفر مش رقم مخترع ==');
   D.db.prepare('INSERT INTO operations(code,offer,status,start_date,c_rate,calc,c_cur,distance_km,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
