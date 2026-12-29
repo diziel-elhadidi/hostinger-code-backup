@@ -782,12 +782,10 @@ async function loginByEmailCode() {
     // ومكانه زرار «الدخول بجوجل» بعلامة جوجل الرسمية (صورة جوجل نفسها، مش رسم في الكود). الضغط بيفتح اختيار
     // حساب جوجل الحقيقي عبر نفس زرار جوجل الرسمي المخفي هنا، والرد بيكمل على /api/google بنفس قواعد التسجيل.
     googlePane,
-    SITE ? h('p', { class: 'muted', style: 'margin:10px 0 0;font-size:12px' }, 'الموظف يدخل من نفس الصفحة بنفس رقمه.') : null,
-    h('div', { class: 'or' }, 'ليس لديك حساب بعد؟'),
     // SIGNUP-LOGIN-SPACING (٢٩ ديسمبر ٢٠٢٦): الزرارين كانوا ملزوقين وبيتقروا كلمة واحدة.
     h('div', { class: 'dz-acts', style: 'display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0 4px' },
       h('button', { class: 'btn ghost', onclick: () => showSignup(SITE ? 'client' : (APP === 'driver' || APP === 'supplier' ? APP : 'client')) }, SITE ? 'إنشاء حساب' : 'إنشاء حساب جديد')), (SITE || APP === 'driver') ? null : installButton(), h('div', { id: 'sos', class: 'sos' }))), true);
-  publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (coWa(j)) box.append(waButton(coWa(j), 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); if (googleBox && j.google_client_id && !googleBox.querySelector('.or')) { googleBox.append(h('div', { class: 'or', style: 'margin:0 0 8px' }, SITE ? 'أو تسجيل الدخول باستخدام جوجل' : 'أو الدخول بجوجل (للموظفين بإيميل مسجل على حسابهم)')); googleButton(googleBox, j.google_client_id, null, $('#google-login')?.closest('.login')?.querySelector('.err')); } });
+  publicInfo().then(j => { const box = $('#sos'); if (box) { box.replaceChildren(); if (!SITE && typeof note !== 'string' && j.brand_name && $('#co-name')) $('#co-name').textContent = tr(j.brand_name); if (coWa(j)) box.append(waButton(coWa(j), 'للطوارئ: تواصل معنا على واتساب', 'طوارئ - نظام العمليات: ')); } const googleBox = $('#google-login'); if (googleBox && j.google_client_id && !googleBox.querySelector('.or')) { googleButton(googleBox, j.google_client_id, null, $('#google-login')?.closest('.login')?.querySelector('.err')); } });
 }
 // كلمة تأكيد حذف الحساب تتبع لغة الواجهة: delete في الإنجليزي و«حذف» في العربي
 const delWord = () => (L10N.lang === 'en' ? 'delete' : 'حذف');
