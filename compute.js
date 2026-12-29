@@ -560,7 +560,7 @@ function computeAll(opts) {
   const rounds = new Map(D.db.prepare('SELECT offer, COUNT(*) c FROM offer_prices GROUP BY offer').all().map(r => [r.offer, r.c]));
   const leadOf = by(R.leads);
   for (const f of R.offers) { f.pay_schedule = PS.schedule(f); f.price_rounds = rounds.get(f.code) || 0; f.currency = curOf(f.currency); f.s_currency = curOf(f.s_currency); f.comm_currency = curOf(f.comm_currency || f.currency); f._fx = f.currency !== BASE || f.s_currency !== BASE || f.comm_currency !== BASE;
-    const cl = par.get(f.client); const ld = !f.client && f.lead ? leadOf.get(f.lead) : null; const se = cl ? emp.get(cl.sales_emp) : ld ? emp.get(ld.sales_emp) : null; const oc = (opsByOffer.get(f.code) || []).length; const ocLive = (opsByOffer.get(f.code) || []).filter(o => o.status !== 'ملغاة').length;   // بدون الملغاة   // عرض لفرصة (عميل محتمل) لم يتحول بعد إلى عميل
+    const cl = par.get(f.client); const ld = !f.client && f.lead ? leadOf.get(f.lead) : null; const se = emp.get(String(f.sales_emp || (cl ? cl.sales_emp : (ld ? ld.sales_emp : '')) || '')) || null; /* ORDER-FLOW-2026-12-29: مسؤول المبيعات المسند على الطلب نفسه قبل موظف العميل */ const oc = (opsByOffer.get(f.code) || []).length; const ocLive = (opsByOffer.get(f.code) || []).filter(o => o.status !== 'ملغاة').length;   // بدون الملغاة   // عرض لفرصة (عميل محتمل) لم يتحول بعد إلى عميل
     // UJ-ORDER-20 (٢٠ ديسمبر ٢٠٢٦): مصدر الطلب — عميل / وكيل / مالك — ظاهر على الطلب وعلى نقلته
     f.requester_role = String(f.requester_role || '') || (f.client ? 'client' : '');
     f.requester_label = f.requester_role === 'agent' ? 'وكيل' : f.requester_role === 'owner' ? 'مالك' : f.requester_role === 'client' ? 'عميل' : '';
