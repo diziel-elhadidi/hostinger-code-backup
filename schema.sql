@@ -1743,7 +1743,8 @@ CREATE TABLE IF NOT EXISTS "offers" (
   "installment_request_at" TEXT,
   "plan_id" INTEGER,
   "price_confirmed_at" TEXT,
-  "price_confirmed_by" TEXT
+  "price_confirmed_by" TEXT,
+  pay_terms_requested TEXT
 );
 CREATE TABLE IF NOT EXISTS op_agent (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT UNIQUE, agent TEXT, party TEXT, pct REAL, status TEXT, reason TEXT, created_at TEXT, decided_at TEXT, set_by TEXT);
 CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0);

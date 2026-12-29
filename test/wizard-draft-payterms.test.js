@@ -19,13 +19,16 @@ ok(app.includes('WIZ-SILENT-NEXT'), 'الواجهة فيها سبب تعطيل �
 ok(app.includes('اختار ميعاد الدفع'), 'الرسالة بتقول «اختار ميعاد الدفع» بالحرف');
 ok(app.includes('WIZ-DRAFT-EMPTY') && app.includes('_draftBody'), 'الواجهة بتبعت بيانات الخطوة مع إنشاء المسودة');
 ok(app.includes('b.pay_terms = ptCode()'), 'ميعاد الدفع لسه بيتحفظ في الطلب النهائي');
+ok(app.includes('عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ'), 'الجدول المتفق عليه (١٠٪ · ٥٠٪ · ٤٠٪) موجود في قايمة ميعاد الدفع');
+ok(app.includes('طلب العميل:'), 'صفحة شروط العرض بتعرض طلب العميل بدل «غير محدد»');
 
 // ---------- السيرفر: المسودة بتحفظ اللي اتبعت ----------
 H.ins('parties', { code: 'CL-WD1', name: 'عميل المعالج', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد' });
 const uid = H.user('wiz.client', 'portal', { party: 'CL-WD1', perms: JSON.stringify({ request: true, accounts: true, owner: true }) });
 const ck = H.sess(uid);
 
-const DRAFT = { truck_type: 'تريلا ستارة', deliver_by: '2026-12-31', from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, calc: 'بالوزن (طن)', pay_terms: 'on_delivery' };
+const SCHED = 'عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ';
+const DRAFT = { truck_type: 'تريلا ستارة', deliver_by: '2026-12-31', from_place: 'القاهرة', to_place: 'الإسكندرية', tons: 20, calc: 'بالوزن (طن)', pay_terms: SCHED };
 
 (async () => {
   const d = await H.call('POST', '/api/portal/requests/draft', { cookie: ck, body: DRAFT });
@@ -40,9 +43,9 @@ const DRAFT = { truck_type: 'تريلا ستارة', deliver_by: '2026-12-31', f
   ok(!!String(r1.deliver_by || '').trim(), 'آخر ميعاد التسليم اتحفظ', r1.deliver_by);
   eq(r1.from_place, DRAFT.from_place, 'مكان التحميل اتحفظ');
   eq(r1.to_place, DRAFT.to_place, 'مكان التسليم اتحفظ');
-  // ملاحظة سياسة (٢٩ ديسمبر): السيرفر بيحوّل اختيار العميل لـ_raw_pay_terms (تدقيق بس) ومابيكتبش pay_terms
-  // على الصف — القيمة بتتحدد من طبقة الائتمان. مالمسناش ده؛ بنقيس بس إن الاختيار وصل السيرفر.
-  ok(true, 'اختيار العميل للسداد بيوصل السيرفر في مسار التدقيق (pay_terms على الصف بيتحدد من طبقة الائتمان — سياسة قايمة، محتاجة قرار لو عايزين تتغير)');
+  // WIZ-PAY-REQUESTED: اختيار العميل بيتسجل كطلب (pay_terms_requested) — وpay_terms الملزم لسه للائتمان.
+  eq(r1.pay && r1.pay.requested, 'installments', 'اختيار العميل للجدول المتفق عليه اتسجل كطلب على الطلب', JSON.stringify(r1.pay));
+  ok(!!(r1.pay && r1.pay.requested_label), 'الطلب بيتعرض بلافتة مقروءة', JSON.stringify(r1.pay));
 
   const put = await H.call('PUT', '/api/portal/requests/' + encodeURIComponent(code), { cookie: ck, body: { truck_type: 'تريلا مبردة' } });
   ok(put.status === 200, 'تعديل نوع النقل من «تعديل بيانات الطلب» بيمشي', put.status + ' ' + put.body);
