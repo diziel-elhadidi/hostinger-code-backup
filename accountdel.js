@@ -84,6 +84,8 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
       D.db.prepare("UPDATE account_delete_requests SET status='ملغي' WHERE id=?").run(r.id);
       require('./actionlog').log({ action: 'account_delete_cancel', entity: 'account_delete_requests', entity_id: String(r.id), before: { status: r.status, source: r.source }, after: { status: 'ملغي' }, detail: 'إلغاء طلب حذف بواسطة ' + u.username, username: u.username, role: u.role, surface: 'dashboard', ip: ip || '-', request_id: 'accdel-' + r.id });
       D.audit(u.username, 'account_delete_cancel', 'account_delete_requests', String(r.id), { source: r.source });
+      // UJ-TR-04: الإشعار المبدئي بيتقفل مع الطلب — مفيش إشعار شغال على طلب ملغي
+      try { require('./closurenotice').cancelFor(r.user_id, r.id, u.username); } catch (e) { require('./procsafe').note('swallowed_write:closure-cancel', e, { where: 'accountdel.js:cancel' }); }
       try { const NT = require('./notify'); const ids = NT.staff([...require('./meta').MANAGERS]); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'إلغاء طلب حذف حساب', body: 'الطلب #' + r.id + ' (' + (r.username || '') + ') اتلغى بواسطة ' + u.username + '.', url: '/staff/#/acctdel', tag: 'accdel-cancel-' + r.id , type: 'account'})); } catch (e) {}
       return send(res, 200, { ok: true, id: r.id, status: 'ملغي' }), true;
     }
@@ -132,7 +134,11 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, HttpErr
     } catch (e) {}
     D.audit(u.username, 'account_delete_request', 'users', u.username, { request: id, source: 'self', target: t.kind + ':' + t.code, due_at: due });
     notifyManagers('طلب حذف حساب', `${u.name || u.username} (${u.username} · ${t.kind}:${t.code}) طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}) بموافقتين.`, '/staff/#/acctdel');
-    return send(res, 200, { ok: true, id, due_at: due, target: t.kind + ':' + t.code }), true;
+    // UJ-TR-04: إشعار الإغلاق للعميل نفسه — قبل كده كان المدراء بس اللي بيتبلّغوا
+    let _notice = null;
+    try { _notice = require('./closurenotice').send(u.id, { kind: 'مبدئي', username: u.username, party_code: u.party || null, request_id: id, due_at: due, dues: (blocks || []).map(x => x.why + ' (' + x.n + ')'), by: u.username }); }
+    catch (e) { require('./procsafe').note('swallowed_write:closure-initial', e, { where: 'accountdel.js:self-request' }); }
+    return send(res, 200, { ok: true, id, due_at: due, target: t.kind + ':' + t.code, closure_notice: _notice ? { id: _notice.id, kind: _notice.kind } : null }), true;
   }
   if (p[0] !== 'account-deletion-request') return false;
   ensure();
@@ -324,6 +330,9 @@ function executeOne(r, by, opts) {
   try { D.audit(by || 'job', 'account_delete_executed', t.kind, t.code, { request: r.id, backup: path.basename(backup), deleted: res.deleted, users: res.users }); } catch (e) {}
   alogRow({ action: 'delete', entity: 'account_delete_requests', entity_id: String(r.id), detail: 'تنفيذ حذف حساب ' + t.kind + ' ' + t.code, before: Object.assign({}, r), after: { status: 'منفذ', executed_at: at, backup_path: backup } });
   notifyManagers('تم تنفيذ حذف حساب', 'الحساب ' + t.code + ' اتحذف/اتعمّى. النسخة الاحتياطية: ' + path.basename(backup) + '. طلب رقم ' + r.id + '.', '/staff/#/users');
+  // UJ-TR-04: إشعار الإغلاق النهائي للعميل (بيتسجل حتى لو الحساب اتعمّى — الصف مربوط بالـuser_id)
+  try { require('./closurenotice').send(r.user_id, { kind: 'نهائي', username: r.username || null, party_code: (t && t.code) || null, request_id: r.id, due_at: at, by: by || 'job' }); }
+  catch (e) { require('./procsafe').note('swallowed_write:closure-final', e, { where: 'accountdel.js:executeOne' }); }
   out.ok = true; out.kind = t.kind; out.code = t.code; out.backup = backup; out.deleted = res.deleted; out.users = res.users;
   return out;
 }

@@ -1660,6 +1660,9 @@ async function route(ctx) {
       if (_xtc.kind !== 'client') throw forbid('إنشاء مناقصة من حساب العميل بس.');
       return send(res, 200, require('./clienttenders').create(_xtc.p.code, u, await readBody(req, 40000))), true;
     }
+    // UJ-TR-04: إشعارات إغلاق الحساب — العميل يقرا إشعاراته هو بس
+    { const _CN = require('./closurenotice');
+      if (_CN.serve(p, method, { u, res, send, bad })) return true; }
     // CLIENT-THEME-SETTINGS (٢٩ ديسمبر ٢٠٢٦): الثيم واللغة على الحساب مش على الجهاز
     { const _CP = require('./clientprefs');
       if (_CP.serve(p, method, { u, b: (method === 'PUT' || method === 'POST') ? await readBody(req, 4000) : null, res, send, bad })) return true; }
@@ -1859,8 +1862,12 @@ async function route(ctx) {
         });
       } catch (e) {}
       D.audit(u.username, 'portal_account_delete_request', 'users', u.username, { request: id, party: x.p.code, due_at: due, source: 'app' });
+      // UJ-TR-04: إشعار الإغلاق للعميل نفسه (قبل كده المدراء بس اللي كانوا بيتبلّغوا)
+      let _cn = null;
+      try { _cn = require('./closurenotice').send(u.id, { kind: 'مبدئي', username: u.username, party_code: x.p.code, request_id: id, due_at: due, by: u.username }); }
+      catch (e) { require('./procsafe').note('swallowed_write:closure-initial-portal', e, { where: 'portal.js:account/delete' }); }
       try { const NT = require('./notify'); _notifyTyped(NT.staff([...M.MANAGERS]), { title: 'طلب حذف حساب', body: `${require('./notifytext').cleanName(x.p.name) || 'حساب'} طلب حذف حسابه من التطبيق. التنفيذ بعد ٣٠ يوم (${String(due).slice(0, 10)}).`, url: '/staff/#/acctdel', tag: 'accdel-' + id }, 'account'); } catch (e) {}
-      return send(res, 200, { ok: true, id, due_at: due }), true;
+      return send(res, 200, { ok: true, id, due_at: due, closure_notice: _cn ? { id: _cn.id, kind: _cn.kind, title: _cn.title } : null }), true;
     }
     // ---- complaint-photos-route: صورة من صور الشكوى — بتتقرا من صاحب البلاغ بس (GET، بره بلوك الكتابة) ----
     if ((method === 'GET' || method === 'HEAD') && p[1] === 'reports' && p[2] && p[3] === 'photo' && p[4]) {
