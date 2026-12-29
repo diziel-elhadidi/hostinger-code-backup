@@ -111,7 +111,7 @@ function shares(group, freight_total) {
 // ---- الحفظ والاعتماد (قاعدة البيانات بتتمرر عشان المنطق يفضل قابل للاختبار) ----
 const ensureSql = [
   "CREATE TABLE IF NOT EXISTS load_groups (id INTEGER PRIMARY KEY AUTOINCREMENT, line_from TEXT, line_to TEXT, group_date TEXT, tons REAL, freight_total REAL, truck TEXT, status TEXT, proposed_by TEXT, proposed_at TEXT, approved_by TEXT, approved_at TEXT, converted_at TEXT, trip_code TEXT, note TEXT)",
-  "CREATE TABLE IF NOT EXISTS load_group_members (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, offer TEXT, tons REAL, share REAL)"
+  "CREATE TABLE IF NOT EXISTS load_group_members (id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER, offer TEXT, tons REAL, share REAL, notified_at TEXT)"
 ];
 function dbOf(d) {
   const db = d && d.db ? d.db : (() => { try { return require('./db').db; } catch (e) { return null; } })();
@@ -141,6 +141,26 @@ function propose(group, u, d) {
   return { id, status: st, offer_codes: codes, freight_total: r2(g.freight_total || 0) };
 }
 
+// إبلاغ العميل: شرط في البند — العميل لازم يعرف إن حمولته اتجمّعت مع غيره، ووقت الإبلاغ بيتسجل لكل عضو
+function notifyClients(group, d) {
+  const g = group || {};
+  const clients = Array.isArray(g.clients) ? g.clients.map(String).filter(Boolean) : [];
+  const warnings = [];
+  let notified = 0;
+  if (!clients.length) return { notified: 0, clients: [], warnings: ['مفيش عملاء على المجموعة'] };
+  if (d && typeof d.notify === 'function') {
+    for (const c of clients) {
+      try { d.notify({ kind: 'load_consolidation', client: c, offers: g.offer_codes || [], freight_total: g.freight_total, date: g.date }); notified++; }
+      catch (e) { warnings.push('فشل إبلاغ ' + c + ': ' + String((e && e.message) || e).slice(0, 80)); }
+    }
+  } else warnings.push('قناة الإبلاغ مش متاحة');
+  if (notified > 0 && d && d.db && g.id) {
+    try { d.db.prepare('UPDATE load_group_members SET notified_at=? WHERE group_id=?').run((d && d.now) || new Date().toISOString(), Number(g.id)); }
+    catch (e) { warnings.push('تعذّر تسجيل وقت الإبلاغ'); }
+  }
+  return { notified, clients, warnings };
+}
+
 function approve(id, u, d) {
   const db = dbOf(d); ensure(db);
   const at = (d && d.now) || new Date().toISOString();
@@ -149,7 +169,11 @@ function approve(id, u, d) {
   const row = db.prepare('SELECT * FROM load_groups WHERE id=?').get(Number(id));
   if (!row) throw Object.assign(new Error('المجموعة مش موجودة'), { status: 404 });
   db.prepare('UPDATE load_groups SET status=?, approved_by=?, approved_at=? WHERE id=?').run(st, who, at, Number(id));
-  return { id: Number(id), status: st, approved_by: who, approved_at: at };
+  // إبلاغ كل عميل في المجموعة (شرط البند) — الاعتماد بيمشي حتى لو الإبلاغ فشل، بس بيرجّع تحذيرات
+  const members = db.prepare('SELECT offer FROM load_group_members WHERE group_id=?').all(Number(id)).map((m) => String(m.offer));
+  const clients = Array.isArray(row && row.clients) ? row.clients : ((d && d.clients) || []);
+  const ntf = notifyClients({ id: Number(id), clients, offer_codes: members, freight_total: row && row.freight_total, date: row && row.group_date }, d);
+  return { id: Number(id), status: st, approved_by: who, approved_at: at, notified: ntf.notified, warnings: ntf.warnings };
 }
 
 // التحويل لنقلة واحدة: بعد الاعتماد البشري بس
@@ -161,6 +185,10 @@ function toTrip(id, u, d) {
   if (String(row.status || '') !== okSt || !row.approved_by) {
     throw Object.assign(new Error('مفيش تحويل لنقلة من غير اعتماد بشري مسجل (الحالة: ' + (row.status || '—') + ')'), { status: 409 });
   }
+  // شرط البند: مفيش تحويل قبل ما كل الأعضاء يبقوا متبلّغين
+  let pending = 0;
+  try { pending = Number((db.prepare('SELECT count(*) c FROM load_group_members WHERE group_id=? AND notified_at IS NULL').get(Number(id)) || {}).c || 0); } catch (e) { pending = 0; }
+  if (pending > 0) throw Object.assign(new Error('فيه ' + pending + ' عضو لسه ما اتبلّغش — مفيش تحويل قبل الإبلاغ'), { status: 409 });
   const at = (d && d.now) || new Date().toISOString();
   const code = String((d && d.trip_code) || ('OP-CONS-' + Number(id)));
   db.prepare('UPDATE load_groups SET converted_at=?, trip_code=? WHERE id=?').run(at, code, Number(id));
@@ -187,4 +215,4 @@ async function route({ res, p, method, u, send, forbid, nf, bad, D: DD, readBody
   throw nf();
 }
 
-module.exports = { DEFAULTS, cfgOf, defaultLimitOf, candidates, shares, propose, approve, toTrip, ensure, route };
+module.exports = { DEFAULTS, cfgOf, defaultLimitOf, candidates, shares, propose, approve, toTrip, notifyClients, ensure, route };

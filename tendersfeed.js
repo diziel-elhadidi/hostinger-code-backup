@@ -155,11 +155,21 @@ async function route({ res, p, method, u, send, forbid, nf }) {
 }
 
 let _timer = null;
+// ٣٠ ديسمبر ٢٠٢٦ (قرار محمد): وقّف السحب من أي بوابة حكومية — البند اتأطّر من جديد.
+// التايمر مش بيشتغل غير لما settings.tendersfeed_enabled = true صريح. الباقي مؤجل لتغيير النطاق.
+function enabled(d) {
+  try {
+    const S = (d && d.settings) || (require('./db').getSettings ? require('./db').getSettings() : {}) || {};
+    const v = S.tendersfeed_enabled;
+    return v === true || v === 1 || String(v).toLowerCase() === 'true' || String(v) === '1';
+  } catch (e) { return false; }
+}
 function startTimer(d) {
+  if (!enabled(d)) return null;   // مقفول افتراضيًا
   if (_timer) return _timer;
   _timer = setInterval(() => { runAll(d).catch(() => {}); }, DEFAULTS.interval_h * 3600 * 1000);
   if (_timer.unref) _timer.unref();
   return _timer;
 }
 
-module.exports = { DEFAULTS, ensure, normalize, upsert, run, runAll, status, route, startTimer, fetchJson };
+module.exports = { DEFAULTS, enabled, ensure, normalize, upsert, run, runAll, status, route, startTimer, fetchJson };

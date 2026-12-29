@@ -93,5 +93,14 @@ const TRUCK = { code: 'TR-BIG', payload_tons: 30 };
   eq(O.weightLimitOf(null), 0, '٢٦) عربية مش موجودة = صفر (مش تخمين)');
 }
 
+// ٩) قرار محمد ٣٠ ديسمبر: المعامل = ١ والتسعير استرشادي
+{
+  eq(O.DEFAULTS.price_multiplier, 1, '٣٠) المعامل الافتراضي ١ في الافتراضيات');
+  eq(O.multiplier({}), 1, '٣١) من غير إعدادات: المعامل ١');
+  eq(O.multiplier({ oversize: { multiplier: 1.15 } }), 1.15, '٣٢) معامل صريح من الإعدادات بيتطبق');
+  const c = O.classify({ width_m: 3.2 }, 20, TRUCK);
+  ok(c.indicative === true && c.price_multiplier === 1, '٣٣) التسعير استرشادي والمعامل ١ على نقلة ضخمة', { ind: c.indicative, m: c.price_multiplier });
+  eq(O.indicative(), true, '٣٤) البند استرشادي دايمًا');
+}
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail ? 1 : 0);

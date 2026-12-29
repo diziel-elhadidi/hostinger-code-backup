@@ -116,4 +116,12 @@ async function main() {
 
 
 }
-main().then(() => { console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗'); process.exit(fail ? 1 : 0); }).catch((e) => { console.log('✗ انفجر: ' + (e && e.stack || e)); process.exit(1); });
+main().then(() => { // ٧) قرار محمد ٣٠ ديسمبر: السحب مقفول افتراضيًا لحد ما البند يتأطّر من جديد
+{
+  const db = fakeDb(); mkSrc(db, 'S1', 'https://src');
+  const t = T.startTimer({ db, settings: {} });
+  ok(t === null, '٢٦) التايمر مش بيشتغل من غير tendersfeed_enabled', t && typeof t);
+  eq(T.enabled({ settings: {} }), false, '٢٧) البوابة مقفولة افتراضيًا');
+  eq(T.enabled({ settings: { tendersfeed_enabled: true } }), true, '٢٨) بتتفتح بمفتاح صريح بس');
+}
+console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗'); process.exit(fail ? 1 : 0); }).catch((e) => { console.log('✗ انفجر: ' + (e && e.stack || e)); process.exit(1); });

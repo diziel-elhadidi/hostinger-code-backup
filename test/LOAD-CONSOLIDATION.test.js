@@ -20,12 +20,13 @@ function fakeDb() {
       return {
         run(...a) {
           if (/^INSERT INTO load_groups/i.test(s)) { seq += 1; t.load_groups.push({ id: seq, line_from: a[0], line_to: a[1], group_date: a[2], tons: a[3], freight_total: a[4], truck: a[5], status: a[6], proposed_by: a[7], proposed_at: a[8], note: a[9], approved_by: null, approved_at: null, converted_at: null, trip_code: null }); return { lastInsertRowid: seq }; }
-          if (/^INSERT INTO load_group_members/i.test(s)) { t.load_group_members.push({ group_id: a[0], offer: a[1], tons: a[2], share: a[3] }); return { lastInsertRowid: t.load_group_members.length }; }
+          if (/^INSERT INTO load_group_members/i.test(s)) { t.load_group_members.push({ group_id: a[0], offer: a[1], tons: a[2], share: a[3], notified_at: null }); return { lastInsertRowid: t.load_group_members.length }; }
+          if (/^UPDATE load_group_members SET notified_at/i.test(s)) { t.load_group_members.filter((x) => x.group_id === Number(a[1])).forEach((x) => { x.notified_at = a[0]; }); return { changes: 1 }; }
           if (/^UPDATE load_groups SET status=/i.test(s)) { const r = t.load_groups.find((x) => x.id === Number(a[3])); if (r) { r.status = a[0]; r.approved_by = a[1]; r.approved_at = a[2]; } return { changes: 1 }; }
           if (/^UPDATE load_groups SET converted_at=/i.test(s)) { const r = t.load_groups.find((x) => x.id === Number(a[2])); if (r) { r.converted_at = a[0]; r.trip_code = a[1]; } return { changes: 1 }; }
           return { changes: 0 };
         },
-        get(...a) { return t.load_groups.find((x) => x.id === Number(a[0])) || undefined; },
+        get(...a) { if (/SELECT count\(\*\) c FROM load_group_members/i.test(s)) return { c: t.load_group_members.filter((x) => x.group_id === Number(a[0]) && !x.notified_at).length }; return t.load_groups.find((x) => x.id === Number(a[0])) || undefined; },
         all(...a) { return t.load_group_members.filter((x) => x.group_id === Number(a[0])); }
       };
     }
@@ -99,7 +100,7 @@ const TRUCKS = [{ code: 'TR-1', payload_tons: 18 }, { code: 'TR-2', payload_tons
   let threw = null;
   try { C.toTrip(p.id, { username: 'ops1' }, { db }); } catch (e) { threw = e; }
   ok(!!threw && threw.status === 409, '١٨) مفيش تحويل لنقلة قبل الاعتماد (٤٠٩)', threw && threw.message);
-  const a = C.approve(p.id, { username: 'mgr1' }, { db, now: '2026-12-30T11:00:00Z' });
+  const a = C.approve(p.id, { username: 'mgr1' }, { db, now: '2026-12-30T11:00:00Z', clients: ['CD-1'], notify: () => {} });
   eq(a.status, 'معتمد', '١٩) الاعتماد بيخليها «معتمد»');
   eq(a.approved_by, 'mgr1', '٢٠) مين اعتمد مسجل بالاسم');
   const t = C.toTrip(p.id, { username: 'ops1' }, { db, trip_code: 'OP-CONS-1' });
@@ -118,5 +119,44 @@ const TRUCKS = [{ code: 'TR-1', payload_tons: 18 }, { code: 'TR-2', payload_tons
   eq(C.defaultLimitOf(null), 0, '٢٧) عربية مش موجودة = صفر (مش تخمين)');
 }
 
+
+// ٨) إبلاغ العميل شرط: approve بيبلّغ ويسجل notified_at، وto-trip مرفوض قبل الإبلاغ
+{
+  const db = fakeDb();
+  const g = C.candidates({ date: D, offers: OFFERS, trucks: TRUCKS })[0];
+  const memberTons = {}; for (const o of OFFERS) memberTons[o.code] = o.tons;
+  const p = C.propose(Object.assign({}, g, { member_tons: memberTons }), { username: 'ops1' }, { db });
+  const seen = [];
+  const a = C.approve(p.id, { username: 'mgr1' }, { db, clients: ['CD-1', 'CD-2'], notify: (n) => seen.push(n) });
+  eq(a.notified, 2, '٢٨) الاعتماد بيبلّغ كل عميل في المجموعة');
+  ok(seen.length === 2 && seen[0].kind === 'load_consolidation' && seen[0].client === 'CD-1', '٢٩) رسالة الإبلاغ بالنوع والعميل', seen[0]);
+  ok(db._t.load_group_members.filter((m) => m.group_id === p.id && m.notified_at).length === p.offer_codes.length, '٣٠) وقت الإبلاغ اتسجل لكل عضو');
+  const tt = C.toTrip(p.id, { username: 'ops1' }, { db, trip_code: 'OP-CONS-9' });
+  eq(tt.trip_code, 'OP-CONS-9', '٣١) بعد الإبلاغ الكامل التحويل بيمشي');
+  const db2 = fakeDb();
+  const g2 = C.candidates({ date: D, offers: OFFERS, trucks: TRUCKS })[0];
+  const p2 = C.propose(Object.assign({}, g2, { member_tons: memberTons }), { username: 'ops1' }, { db: db2 });
+  C.approve(p2.id, { username: 'mgr1' }, { db: db2 });   // اعتماد من غير إبلاغ (مفيش clients ولا notify)
+  let threw = null;
+  try { C.toTrip(p2.id, { username: 'ops1' }, { db: db2 }); } catch (e) { threw = e; }
+  ok(!!threw && threw.status === 409, '٣٢) عضو مش متبلّغ = التحويل مرفوض (٤٠٩)', threw && threw.message);
+  ok(Array.isArray(C.approve(p2.id, { username: 'mgr1' }, { db: db2 }).warnings), '٣٣) الاعتماد بيرجع warnings لما الإبلاغ يفشل');
+  eq(C.notifyClients({ clients: [] }, { notify: () => { throw new Error('ماكانش المفروض'); } }).notified, 0, '٣٤) مجموعة من غير عملاء = مفيش إبلاغ');
+}
+
+// ٨) إبلاغ العميل عند التجميع (شرط البند)
+{
+  const db = fakeDb();
+  const g = C.candidates({ date: D, offers: OFFERS, trucks: TRUCKS })[0];
+  const memberTons = {}; for (const o of OFFERS) memberTons[o.code] = o.tons;
+  const p = C.propose(Object.assign({}, g, { member_tons: memberTons }), { username: 'ops1' }, { db });
+  const seen = [];
+  const a = C.approve(p.id, { username: 'mgr1' }, { db, clients: ['CD-1', 'CD-2'], notify: (n) => seen.push(n) });
+  eq(a.notified, 2, '٢٨) الاعتماد بيبلّغ كل عميل في المجموعة');
+  ok(seen.length === 2 && seen[0].kind === 'load_consolidation' && seen[0].client === 'CD-1', '٢٩) رسالة الإبلاغ للعميل بالنوع والعميل', seen[0]);
+  ok(Array.isArray(seen[0].offers) && seen[0].offers.length === p.offer_codes.length, '٣٠) الإبلاغ شايل طلبات العميل في المجموعة');
+  const n0 = C.notifyClients({ clients: [] }, { notify: () => { throw new Error('ماكانش المفروض'); } });
+  eq(n0.notified, 0, '٣١) مجموعة من غير عملاء = مفيش إبلاغ');
+}
 console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
 process.exit(fail ? 1 : 0);

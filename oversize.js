@@ -8,7 +8,8 @@ const DEFAULTS = {
   width_m: 2.5,      // عرض أكبر من كده = ضخم
   height_m: 4.0,     // ارتفاع أكبر من كده = ضخم
   length_m: 18.0,    // طول أكبر من كده = ضخم
-  price_pct: 0,      // معامل السعر — صفر يعني السعر مايتغيّرش
+  price_pct: 0,        // نسبة الزيادة — صفر يعني السعر مايتغيّرش
+  price_multiplier: 1, // ٣٠ ديسمبر ٢٠٢٦ (قرار محمد): المعامل = ١ والتسعير استرشادي
   review_first: 10   // أول ١٠ نقلات ضخمة مراجعة أوبس يدوية
 };
 const PERMIT_STATES = ['مطلوب', 'مقدم', 'صادر', 'مرفوض'];
@@ -59,7 +60,7 @@ function classify(dims, tons, truck, opts) {
   const t = num(tons, null);
   const weight_over = t != null && limit > 0 && t > limit;
   if (weight_over) reasons.push('وزن');
-  return { oversize: reasons.length > 0, reasons, needs_permit: reasons.length > 0, weight_limit: limit || null, tons: t };
+  return { oversize: reasons.length > 0, reasons, needs_permit: reasons.length > 0, weight_limit: limit || null, tons: t, price_multiplier: multiplier({ oversize: c }), indicative: true, advisory: true };
 }
 
 // ---- التصريح ----
@@ -91,9 +92,14 @@ function setPermit(operation, status, u, d) {
 
 // ---- السعر ----
 function multiplier(settings) {
+  const raw = settings && settings.oversize && (typeof settings.oversize === 'object' ? settings.oversize.multiplier : null);
+  const direct = Number(raw);
+  if (Number.isFinite(direct) && direct > 0) return direct;   // معامل صريح من الإعدادات
   const c = cfgOf(settings || {});
   return 1 + c.price_pct / 100;
 }
+// التسعير استرشادي دايمًا في البند ده — مش ملزم للعميل
+function indicative() { return true; }
 
 // ---- الحارس على الشاشة: تحذير قوي، مش منع ----
 function guardLoad(o, d) {
@@ -110,4 +116,4 @@ function guardLoad(o, d) {
   };
 }
 
-module.exports = { DEFAULTS, PERMIT_STATES, cfgOf, weightLimitOf, classify, permitOf, setPermit, multiplier, guardLoad, ensure };
+module.exports = { DEFAULTS, PERMIT_STATES, cfgOf, weightLimitOf, classify, permitOf, setPermit, multiplier, indicative, guardLoad, ensure };
