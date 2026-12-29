@@ -4349,6 +4349,35 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     // CLIENT-PRICE-APPROVAL-NO-UI (٢٩ ديسمبر ٢٠٢٦، قرار محمد): زرار اعتماد سعر العميل —
     // المسار كان موجود على السيرفر (offers/<كود>/price-approve) ومفيش زرار في الواجهة، فكانت الطلبات تقف على 400.
     // الاعتماد بيتكتب صف في offer_price_approvals (by · at · note) — مفيش تغيير في قواعد القراءة.
+    // NEG-COUNTER-FLOW (٢٩ ديسمبر ٢٠٢٦): سعر العميل المقترح (counter_price/pricing_state) كان بيتخزن
+    // على الطلب ومحدش بيقراه — لا تنبيه للمبيعات ولا زرار رد. هنا: شارة بالاقتراح + قبول/عرض تاني + سجل التفاوض.
+    if (!creating && key === 'offers' && String(row.pricing_state || '') === 'counter' && Number(row.counter_price) > 0) {
+      acts.push(h('div', { class: 'badge', style: 'background:#FFE699;color:#7a5b00' }, 'العميل اقترح سعر ' + money(row.counter_price)));
+      if (['sales', 'admin', 'executive'].includes(String(me_.role || ''))) {
+        acts.push(h('button', { class: 'btn gold', onclick: async () => {
+          const note = await askText('قبول سعر العميل المقترح (' + money(row.counter_price) + ') — ملاحظة (اختياري):', '', {});
+          if (note === null) return;
+          try { await api('offers/' + encodeURIComponent(row.code) + '/counter-answer', { method: 'POST', body: { action: 'accept', note } }); toast('اتقبل سعر العميل — محتاج اعتماد سعر بعد التغيير'); closeModal(); invalidate(); route(); } catch (e) { fail(e); }
+        } }, 'اقبل السعر المقترح'));
+        acts.push(h('button', { class: 'btn ghost', onclick: async () => {
+          const np = await askText('سعر العرض الجديد (بدل اقتراح العميل):', '', {});
+          if (np === null) return;
+          const v = Number(String(np).replace(/[^0-9.]/g, ''));
+          if (!(v > 0)) { toast('اكتب رقم أكبر من صفر'); return; }
+          try { await api('offers/' + encodeURIComponent(row.code) + '/counter-answer', { method: 'POST', body: { action: 'reoffer', price: v } }); toast('اتبعت عرض سعر تاني'); closeModal(); invalidate(); route(); } catch (e) { fail(e); }
+        } }, 'اعرض سعر تاني'));
+      }
+    }
+    if (!creating && key === 'offers' && me_.sees_prices) acts.push(h('button', { class: 'btn ghost', onclick: async () => {
+      let d = null; try { d = await api('offers/' + encodeURIComponent(row.code) + '/price-history'); } catch (e) { fail(e); return; }
+      const hs = (d && d.history) || [];
+      const body = h('div', { class: 'modal dlg-box wide', role: 'dialog', 'aria-modal': 'true' },
+        h('h3', { class: 'dlg-msg' }, 'سجل التفاوض — ' + row.code),
+        h('div', { class: 'k' }, 'السعر الحالي: ' + money(d && d.price) + ' · جولات: ' + ((d && d.price_rounds) || 0) + ((d && d.counter_price) ? ' · اقتراح العميل: ' + money(d.counter_price) : '')),
+        hs.length ? h('div', { style: 'max-height:50vh;overflow:auto;margin-top:8px' }, hs.map((x) => h('div', { style: 'padding:6px 0;border-bottom:1px solid #24333d' }, h('b', {}, money(x.price)), h('span', { class: 'k' }, ' · ' + (x.kind || '') + ' · ' + (x.side || '') + ' · ' + String(x.at || '').slice(0, 16) + (x.by ? ' · ' + x.by : '') + (x.via ? ' · ' + x.via : ''))))) : h('div', { class: 'k', style: 'margin-top:8px' }, 'مفيش جولات مسجلة لسه.'),
+        h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => closeModal() }, 'إغلاق')));
+      await dialog(() => body);
+    } }, 'سجل التفاوض'));
     if (!creating && key === 'offers' && canApprovePrice(me_)) acts.push(h('button', { class: 'btn gold', title: 'اعتماد سعر العميل قبل البث للملاك', onclick: async () => {
       let st = null; try { st = await api('offers/' + encodeURIComponent(row.code) + '/price-approve'); } catch (e) { fail(e); return; }
       const s = (st && st.state) || {};

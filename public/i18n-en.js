@@ -19534,5 +19534,21 @@ window.I18N_EN={
   "اعتماد سعر العميل":"Approve the client price",
   "سعر العميل معتمد بالفعل — ":"The client price is already approved — ",
   "ملاحظة الاعتماد (اختياري) — السعر: ":"Approval note (optional) — price: ",
-  "اتعتمد سعر العميل":"Client price approved"
+  "اتعتمد سعر العميل":"Client price approved",
+  "اتقبل سعر العميل — محتاج اعتماد سعر بعد التغيير":"Client price accepted — the new price needs approval",
+  "اتبعت عرض سعر تاني":"A new price offer was sent",
+  "العميل اقترح سعر":"Client suggested a price",
+  "قبول سعر العميل المقترح (":"Accept the client's suggested price (",
+  ") — ملاحظة (اختياري):":") — note (optional):",
+  "اقبل السعر المقترح":"Accept the suggested price",
+  "سعر العرض الجديد (بدل اقتراح العميل):":"New offer price (instead of the client's suggestion):",
+  "اعرض سعر تاني":"Offer another price",
+  "سجل التفاوض —":"Negotiation log —",
+  "السعر الحالي:":"Current price:",
+  "· جولات:":"· rounds:",
+  "· اقتراح العميل:":"· client suggestion:",
+  "مفيش جولات مسجلة لسه.":"No rounds recorded yet.",
+  "مفيش سعر مقترح على الطلب ده.":"This order has no suggested price.",
+  "اكتب سعر العرض الجديد (رقم أكبر من صفر).":"Enter the new offer price (a number above zero).",
+  "حدد الرد: accept أو reoffer.":"Choose the reply: accept or reoffer."
 };
