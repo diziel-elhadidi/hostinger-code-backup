@@ -33,7 +33,7 @@ async function route(ctx) {
     const b = await readBody(req);
     const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id);
     if (!row || !row.email) throw bad('مفيش إيميل على الحساب. ابدأ بتسجيل الإيميل.');
-    if (!OTP.verify(row, String(b.code || '').replace(/[^0-9]/g, ''), OTP.bindOf(req).did)) return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true;
+    if (!OTP.verify(row, String(b.code || '').replace(/[^0-9]/g, ''), OTP.bindOf(req)))   // EMAIL-VERIFY-BIND (٢٩ ديسمبر): كان بيبعت .did (نص) بدل كائن الربط → التحقق يفشل دايمًا return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true;
     D.db.prepare('UPDATE users SET email_verified=1 WHERE id=?').run(u.id);
     try { D.audit(u.username, 'email_verified', 'users', u.username, {}); } catch (e) { }
     return send(res, 200, { ok: true, email_verified: true }), true;
