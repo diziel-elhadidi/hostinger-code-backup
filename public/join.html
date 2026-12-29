@@ -38,18 +38,36 @@
       <input id="email" name="email" type="email" required placeholder="name@gmail.com" dir="ltr">
       <div id="pwbox">
         <label for="password">كلمة المرور</label>
-        <input id="password" name="password" type="password" minlength="8" placeholder="8 أحرف على الأقل">
+        <input id="password" name="password" type="password" minlength="6" placeholder="6 أحرف على الأقل">
+        <p class="muted" style="margin:6px 0 0;font-size:12.5px">بعد التسجيل بيوصلك <b>كود من ٦ أرقام على إيميلك</b> لتأكيد الحساب، وبعدها بتدخل بكلمة المرور دي.</p>
+      </div>
+      <div id="cclsbox" class="hide">
+        <label for="client_class">نوع العميل</label>
+        <select id="client_class" name="client_class">
+          <option value="">اختار…</option>
+          <option value="فرد">فرد</option>
+          <option value="شركة">شركة</option>
+        </select>
+      </div>
+      <div id="agentbox" class="hide">
+        <label for="agent_gov">المحافظة</label>
+        <input id="agent_gov" name="agent_gov" placeholder="مثال: الشرقية" required>
+        <label for="agent_area">المنطقة / المركز اللي هتشتغل فيه</label>
+        <input id="agent_area" name="agent_area" placeholder="مثال: العاشر من رمضان وبلبيس" required>
+        <label for="agent_field">مجال الوكالة</label>
+        <input id="agent_field" name="agent_field" placeholder="مثال: نقل ثقيل ومواد بناء">
       </div>
       <div id="sclsbox" class="hide">
         <label for="supplier_class">نوع المورد</label>
         <select id="supplier_class" name="supplier_class"><option value="عام">عام</option><option value="فرد">فرد</option></select>
         <p class="muted" style="margin:6px 0 0;font-size:12.5px">حساب المورد بيتعمل بعد موافقة الإدارة، والدخول بعده <b>بكود بيوصلك على إيميلك</b> — مفيش كلمة مرور.</p>
       </div>
-      <label for="trucks_count">عدد العربيات (اختياري)</label>
-      <input id="trucks_count" name="trucks_count" inputmode="numeric" placeholder="0">
+      <div id="trucksbox" class="hide">
+        <label for="trucks_count">عدد العربيات (اختياري)</label>
+        <input id="trucks_count" name="trucks_count" inputmode="numeric" placeholder="0">
+      </div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
         <input type="checkbox" id="marketing" style="width:auto;margin-top:3px"> موافق على التواصل معايا من ديزل
-        <label style="display:block;margin-top:8px"><input type="checkbox" id="terms" style="width:auto;margin-top:3px"> أوافق على شروط الخدمة</label>
       </label>
       <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
         <input type="checkbox" id="terms" required style="width:auto;margin-top:3px">
@@ -58,11 +76,6 @@
       <button id="go" type="submit">إنشاء الحساب</button>
     </form>
     <div id="msg"></div>
-        <p class="muted" style="margin:6px 0 0;font-size:12.5px">حساب المورد بيتعمل بعد موافقة الإدارة، والدخول بعده <b>بكود بيوصلك على إيميلك</b> — مفيش كلمة مرور.</p>
-      <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400">
-        <input type="checkbox" id="terms" required style="width:auto;margin-top:3px">
-        <span>أوافق على <a href="/terms" target="_blank" rel="noopener">الشروط والأحكام</a> و<a href="/privacy" target="_blank" rel="noopener">سياسة الخصوصية</a>.</span>
-      </label>
     <div id="otp" class="hide" style="margin-top:16px;border-top:1px solid #e3e2dc;padding-top:16px">
       <p style="margin:0 0 10px">بعتنالك كود من ٦ أرقام على إيميلك. اكتبه هنا عشان تكمّل.</p>
       <input id="otpcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" dir="ltr" style="text-align:center;letter-spacing:8px;font-size:20px">
@@ -105,7 +118,11 @@
       kl.appendChild(document.createTextNode(' '));
       var km = document.createElement('span'); km.className = 'muted'; txt(km, '(محدد من اللينك ومش بيتغير)'); kl.appendChild(km);
       sub.appendChild(kl);
-      if (kind === 'supplier') { show($('pwbox'), false); show($('sclsbox'), true); }
+      // ٢٩ ديسمبر ٢٠٢٦: كل تحقق في السيرفر لازم يقابله حقل ظاهر — وكل حقل ظاهر بيتحقق منه.
+      // العميل: نوع العميل (فرد/شركة) · الوكيل: محافظة + منطقة + مجال · عدد العربيات للمورد بس.
+      if (kind === 'supplier') { show($('pwbox'), false); show($('sclsbox'), true); show($('trucksbox'), true); }
+      if (kind === 'client') { show($('cclsbox'), true); }
+      if (kind === 'agent') { show($('agentbox'), true); }
     })
     .catch(function () { $('top').textContent = 'مش قادر أفتح الصفحة. جرّب تاني.'; });
 
@@ -116,14 +133,24 @@
     if (Object.keys(utm).length) body.utm = utm;   // UJ-ADS-4: كود الحملة يوصل للتسجيل من رابط الإعلان
     if (kind !== 'supplier') body.password = $('password').value;
     else body.supplier_class = $('supplier_class').value;
-    var tc = parseInt($('trucks_count').value, 10); if (tc > 0) body.trucks_count = tc;
+    if (kind === 'client') {
+      body.client_class = $('client_class').value;
+      if (!body.client_class) { $('msg').innerHTML = '<div class="err">اختار نوع العميل: فرد أو شركة.</div>'; $('go').disabled = false; return; }
+    }
+    if (kind === 'agent') {
+      var gov = $('agent_gov').value.trim(), area = $('agent_area').value.trim();
+      if (!gov || !area) { $('msg').innerHTML = '<div class="err">اكتب المحافظة والمنطقة التي ستعمل فيها.</div>'; $('go').disabled = false; return; }
+      body.address = gov + ' — ' + area;   // السيرفر بيقرا address للوكيل (onboard.js)
+      body.contact = $('agent_field').value.trim();
+    }
+    if (kind === 'supplier') { var tc = parseInt($('trucks_count').value, 10); if (tc > 0) body.trucks_count = tc; }
     $('go').disabled = true; $('msg').innerHTML = '<div class="muted">جاري الإرسال…</div>';
     fetch('/api/signup', { method: 'POST', headers: { 'X-Requested-With': 'app', 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         $('go').disabled = false;
         if (!x.ok) { $('msg').innerHTML = '<div class="err">' + esc(x.j.error || 'حصلت مشكلة.') + '</div>'; return; }
-        if (x.j.pending) { show($('f'), false); $('msg').innerHTML = '<div class="ok">تم استلام طلبك ✓<br>طلبك بانتظار مراجعة الإدارة. لما يتوافق عليه هيتعمل لك حساب، وهتدخل <b>بكود بيوصلك على إيميلك</b> — مفيش كلمة مرور.</div>'; return; }
+        if (x.j.pending) { show($('f'), false); $('msg').innerHTML = '<div class="ok">تم استلام طلبك ✓<br>طلبك بانتظار مراجعة الإدارة. لما يتوافق عليه هيتعمل لك حساب، وهنبلّغك على إيميلك إزاي تدخل.</div>'; return; }
         if (x.j.need_email_otp || x.j.email) {
           // UI-023: خطوة كود حقيقية — من غيرها المسجّل كان بيقف هنا
           show($('f'), false);
