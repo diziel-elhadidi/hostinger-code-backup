@@ -141,7 +141,30 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
         .run(now(), username || 'system', 'bol_issue_blocked', 'bols', opCode,
           JSON.stringify({ reasons: _badRoute, mode: gateMode(), is_test: !!isTest, skipped: !!isTest, source: 'issue' }), null);
     } catch (e) {}
-    if (!isTest) { const _e = new Error('BOL_ROUTE_MISSING'); _e.status = 400; throw _e; }
+    if (!isTest) {
+      // BOL-ROUTE-MISSING-REASONS (٢٩ ديسمبر ٢٠٢٦): الرد كان بيقول BOL_ROUTE_MISSING لأي سبب،
+      // والسبب الحقيقي في الأوديت بس. بقى بيرجّع مصفوفة أسباب بالعربي + كود كل سبب،
+      // وبيفرّق بين مسار ناقص ومستلم ناقص ورخصة تجريبية.
+      const _REASON_AR = {
+        'route.from_place': 'مسار النقلة ناقص: مكان التحميل (من) غير محدد',
+        'route.to_place': 'مسار النقلة ناقص: مكان التسليم (إلى) غير محدد',
+        'truck.plate': 'لوحة العربية غير مسجلة على النقلة',
+        'driver': 'السائق غير مسجل على العربية',
+        'licence': 'رخصة السائق ناقصة أو تجريبية (TEST-) — سجّل رخصة سارية',
+        'money.client_total': 'إجمالي الفاتورة للعميل غير محدد',
+        'parties.receiver.name': 'اسم المستلم مطلوب قبل إصدار البوليصة',
+        'parties.receiver.phone': 'رقم موبايل المستلم مطلوب قبل إصدار البوليصة',
+      };
+      const _reasons = _badRoute.map((k) => ({ code: k, ar: _REASON_AR[k] || ('بيانات ناقصة: ' + k) }));
+      const _e = new Error('BOL_ROUTE_MISSING'); _e.status = 400;
+      _e.extra = {
+        code: 'BOL_ROUTE_MISSING',
+        error_ar: 'مش قادر أصدر البوليصة: ' + _reasons.map((r) => r.ar).join(' · '),
+        reasons: _reasons,
+        reason_codes: _badRoute,
+      };
+      throw _e;
+    }
   }
   try { const _S = D.getSettings() || {}; snapshot = Object.assign({}, snapshot, { terms_version: _S.terms_version || '', terms_version_date: _S.terms_version_date || '' }); } catch (e) {}   // 2026-12-11: إصدار الشروط يتسجل مع البوليصة
   // 2026-12-14 (عيب تصميم اتكشف من طباعة محمد): الفحص كان بيستثني البوالص التجريبية دايمًا،
