@@ -73,7 +73,12 @@ ok(iQuoteCall > -1 && iQuoteInsert > iQuoteCall, 'طلب العرض: الحار�
 const readHits = P.split('\n').filter((l) => l.includes(CALL) && /method === 'GET'|export|csv|xlsx|listOf|view\(/.test(l));
 ok(readHits.length === 0, 'مفيش نداء للحارس على مسار قراءة أو تصدير', readHits);
 const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-ok(!srv.includes('clienttrucktypes'), 'server.js (التشغيل الداخلي) متلمسش — الحارس على بوابة العميل بس');
+// ٢٩ ديسمبر ٢٠٢٦: /api/meta للعميل بقى بيرجّع الأنواع المفلترة (META-TRUCK-TYPES) — النداء مسموح
+// جوه فرع بوابة العميل بس. التشغيل الداخلي (الستاف) لسه من غير حارس.
+const srvLines = srv.split('\n');
+const srvHits = srvLines.map((l, i) => [i, l]).filter(([, l]) => l.includes('clienttrucktypes'));
+ok(srvHits.every(([i]) => srvLines.slice(Math.max(0, i - 2), i + 1).join(' ').includes('PT.ROLE')),
+  'server.js: نداء الحارس جوه فرع بوابة العميل بس (مش على التشغيل الداخلي)', srvHits.map(([i]) => i + 1));
 
 
 // ---------- ٧) تنقية المصدر: القايمة اللي السيرفر بيبعتها للعميل ----------

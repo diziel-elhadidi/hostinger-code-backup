@@ -35,7 +35,8 @@ for (const w of HIDDEN) { const e = attempt('تريلا ' + w); ok(!!e && e.stat
 for (const a of ALLOWED) ok(attempt(a) === null, 'CLIENT-TRUCK-TYPES-APP-CACHE · «' + a + '» بتعدّي');
 
 // ٤) المصدر اللي العميل بياخده فعلاً منقّي (مش الواجهة بس)
-ok(/const _clientTT = _CTT\.clientTruckTypes\(\(S\.lists && S\.lists\.truck_types\) \|\| \[\]\)/.test(P), 'CLIENT-TRUCK-TYPES-APP-CACHE · البوابة بتنقّي القايمة عند المصدر');
+// ٢٩ ديسمبر ٢٠٢٦: التنقية بقت بتغطي البديل الافتراضي كمان لو قايمة الإعدادات فاضية
+ok(/const _clientTT = _CTT\.clientTruckTypes\(/.test(P) && /const _clientTT = _CTT\.clientTruckTypes\([^\n]*DEFAULT_LISTS\.truck_types/.test(P), 'CLIENT-TRUCK-TYPES-APP-CACHE · البوابة بتنقّي القايمة عند المصدر (والإعدادات الفاضية بتاخد الافتراضي المنقّى)');
 ok(/if \(kind === 'client'\) out\.lists = \{ truck_types_i18n: truckTypesI18n\(_clientTT\), truck_types: _clientTT/.test(P), 'CLIENT-TRUCK-TYPES-APP-CACHE · رد العميل بياخد القايمة المنقّاة');
 ok(/truck_type_specs: _CTT\.clientTruckSpecs\(/.test(P), 'CLIENT-TRUCK-TYPES-APP-CACHE · جدول المواصفات منقّي كمان');
 ok(/assertClientTruckType\(b\.truck_type, bad\)/.test(P) && /assertClientTruckType\(patch\.truck_type, bad\)/.test(P), 'CLIENT-TRUCK-TYPES-APP-CACHE · الحراسة على الإنشاء والتعديل الاتنين');
