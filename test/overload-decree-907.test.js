@@ -17,25 +17,34 @@ const A = require('../axleload');
 // ---------- ١) المكان الواحد ----------
 const base = A.DECREE_907;
 H.ok('١) رقم القرار مسجل في المكان الواحد', base.number === '٩٠٧/٢٠٢٦', base.number);
-H.ok('١) القرار مقفول افتراضيًا (مفيش رقم بيتطبق قبل قرار محمد)', base.enabled === false);
-H.ok('١) الشريحة الافتراضية = السلوك الحالي بالحرف (٣٥ ج/طن، مفتوحة)', base.brackets.length === 1 && base.brackets[0].egp_per_ton === 35 && base.brackets[0].to_pct === null, JSON.stringify(base.brackets));
-H.ok('١) منع الكوبري مفيش له رقم قبل القرار (null)', base.bridge_ban_pct === null, JSON.stringify(base.bridge_ban_pct));
-H.ok('١) جدول الشرائح مصدره واحد: decree() بيرجّعه من غير أرقام تانية', (() => { const c = A.decree(); return c.enabled === false && c.brackets.length === 1 && c.bridge_ban_pct === null; })(), JSON.stringify(A.decree()));
+H.ok('١) القرار مفعّل بقرار محمد (٥:٥٣م ٢٩ ديسمبر)', base.enabled === true);
+H.ok('١) معلّم استرشادي (قرار محمد: موافق ولكن استرشادي)', base.advisory === true);
+H.ok('١) الشرائح المعتمدة: ٠–١٠٪=٣٥ · ١٠–٢٥٪=٥٠ · فوق ٢٥٪=١٠٠', JSON.stringify(base.brackets) === JSON.stringify([{ from_pct: 0, to_pct: 10, egp_per_ton: 35 }, { from_pct: 10, to_pct: 25, egp_per_ton: 50 }, { from_pct: 25, to_pct: null, egp_per_ton: 100 }]), JSON.stringify(base.brackets));
+H.ok('١) منع الكوبري عند ٢٥٪', base.bridge_ban_pct === 25, JSON.stringify(base.bridge_ban_pct));
+H.ok('١) جدول الشرائح مصدره واحد: decree() بيرجّعه من غير أرقام تانية', (() => { const c = A.decree(); return c.enabled === true && c.brackets.length === 3 && c.bridge_ban_pct === 25; })(), JSON.stringify(A.decree()));
 
 // ---------- ٢) مقفول ⇒ نفس الحساب القديم ----------
 // ٤٠ طن حد، ٤٢ طن إجمالي = زيادة ٢ طن = ٥٪ بالظبط ⇒ لسه في السماح المجاني، فبناخد ٤٥ طن (١٢.٥٪ زيادة)
-const a1 = A.assess(45000, 40000);
-H.ok('٢) زيادة ١٢.٥٪ = شريحة الغرامة', a1 && a1.band === 'fine', JSON.stringify(a1 && a1.band));
-H.ok('٢) الغرامة = ٥ طن × ٣٥ = ١٧٥ (زي الأول بالحرف)', a1 && a1.fee_egp === 175, JSON.stringify(a1 && a1.fee_egp));
-H.ok('٢) الغرامة القديمة = الجديدة من الشرائح على شريحة واحدة', a1.fee_egp === Math.round(a1.over_tons * 35 * 100) / 100, a1.over_tons + ' × 35');
-const a2 = A.assess(55000, 40000);
-H.ok('٢) فوق ٣٠٪ لسه منع (مش بيتغير قبل القرار)', a2 && a2.band === 'block', JSON.stringify(a2 && a2.band));
-H.ok('٢) مفيش منع كوبري مطبّق قبل القرار', a2 && a2.bridge_banned === false, JSON.stringify(a2 && a2.bridge_banned));
+// شريحة ١ (٠–١٠٪): ٤٠ طن حد · ٤٣ طن = ٧.٥٪ ⇒ ٣ طن × ٣٥ = ١٠٥
+const a1 = A.assess(43000, 40000);
+H.ok('٢) شريحة ١ (٧.٥٪) = ٣ طن × ٣٥ = ١٠٥', a1.band === 'fine' && a1.fee_egp === 105, JSON.stringify({ band: a1.band, fee: a1.fee_egp }));
+H.ok('٢) النتيجة معلّمة استرشادية', a1.decree_advisory === true, JSON.stringify(a1.decree_advisory));
+// شريحة ٢ (١٠–٢٥٪): ٤٧ طن = ١٧.٥٪ ⇒ ٤ طن × ٣٥ + ٣ طن × ٥٠ = ١٤٠ + ١٥٠ = ٢٩٠
+const a1b = A.assess(47000, 40000);
+H.ok('٢) شريحة ٢ (١٧.٥٪) = ٤×٣٥ + ٣×٥٠ = ٢٩٠', a1b.band === 'fine' && a1b.fee_egp === 290, JSON.stringify({ pct: a1b.over_pct, fee: a1b.fee_egp }));
+// شريحة ٣ (فوق ٢٥٪): ٥٠ طن = ٢٥٪ بالظبط ⇒ ٤×٣٥ + ٦×٥٠ = ١٤٠ + ٣٠٠ = ٤٤٠ (و٢٥٪ مش «فوق» فمفيش منع كوبري)
+const a2 = A.assess(50000, 40000);
+H.ok('٢) شريحة ٢ لحد ٢٥٪ بالظبط = ٤٤٠', a2.band === 'fine' && a2.fee_egp === 440, JSON.stringify({ pct: a2.over_pct, fee: a2.fee_egp }));
+H.ok('٢) ٢٥٪ بالظبط مش «فوق» ⇒ مفيش منع كوبري', a2.bridge_banned === false, JSON.stringify(a2.bridge_banned));
+// فوق ٣٠٪ لسه منع تحرك
+const a2b = A.assess(53000, 40000);
+H.ok('٢) فوق ٣٠٪ منع تحرك', a2b && a2b.band === 'block', JSON.stringify(a2b && a2b.band));
 
 // ---------- ٣) التفعيل: شرائح + منع كوبري ----------
-D.setSetting('decree_907', JSON.stringify({ enabled: true, brackets: [{ from_pct: 0, to_pct: 10, egp_per_ton: 50 }, { from_pct: 10, to_pct: null, egp_per_ton: 100 }], bridge_ban_pct: 25, applied_by: 'اختبار' }));
+// تعديل من الإعدادات بنفس الشكل (المكان الواحد) — بيتقرا من غير نشر
+D.setSetting('decree_907', JSON.stringify({ enabled: true, advisory: true, brackets: [{ from_pct: 0, to_pct: 10, egp_per_ton: 50 }, { from_pct: 10, to_pct: null, egp_per_ton: 100 }], bridge_ban_pct: 25, applied_by: 'اختبار' }));
 const c3 = A.decree();
-H.ok('٣) الشرائح اتقرت من المكان الواحد بعد التفعيل', c3.enabled === true && c3.brackets.length === 2, JSON.stringify(c3.brackets));
+H.ok('٣) الشرائح اتقرت من المكان الواحد (تعديل إعدادات)', c3.enabled === true && c3.brackets.length === 2, JSON.stringify(c3.brackets));
 // ٤٠ طن حد · ٥٠ طن إجمالي = زيادة ١٠ طن = ٢٥٪ ⇒ كل الزيادة في الشريحة الأولى (٠–١٠٪ = ٤ طن × ٥٠) والباقي (٦ طن × ١٠٠)
 const a3 = A.assess(50000, 40000);
 H.ok('٣) الزيادة ٢٥٪ = شريحة غرامة', a3.band === 'fine', a3.band);
@@ -53,7 +62,7 @@ H.ok('٤) مدخلات ناقصة = null مش صفر', A.tonEquivalent(0, 20) ==
 // ---------- ٥) رجوع القرار لقفله بيرجّع السلوك القديم ----------
 D.setSetting('decree_907', JSON.stringify({ enabled: false }));
 const a5 = A.assess(50000, 40000);
-H.ok('٥) قفل القرار بيرجّع الغرامة القديمة (١٠ طن × ٣٥ = ٣٥٠)', a5.fee_egp === 350, a5.fee_egp);
+H.ok('٥) قفل القرار بيرجّع الشريحة الواحدة (١٠ طن × ٣٥ = ٣٥٠)', a5.fee_egp === 350, a5.fee_egp);
 H.ok('٥) ومفيش منع كوبري', a5.bridge_banned === false);
 
 H.done();

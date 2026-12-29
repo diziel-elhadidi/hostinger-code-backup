@@ -34,11 +34,15 @@ const PARAMS = {
 // ============================================================================
 const DECREE_907 = {
   number: '٩٠٧/٢٠٢٦',
-  enabled: false,
-  applied_by: null,
-  brackets: [ { from_pct: 0, to_pct: null, egp_per_ton: 35 } ],   // شرائح الغرامة: من نسبة ← لنسبة (null = مفتوح) × جنيه للطن
-  bridge_ban_pct: null,     // منع المرور على الكوبري فوق النسبة دي (المقترح في البند ٢٥٪ — مستني قرار محمد)
-  ton_equivalent: true,     // نولون مكافئ للطن عند تغيير الحمولة (مش بيغيّر أي حساب — بيظهر رقم للمقارنة)
+  // قرار محمد ٢٩ ديسمبر ٢٠٢٦ ٥:٥٣م (عبر main): «موافق ولكن استرشادي» — الأرقام معتمدة وتُطبَّق،
+  // ومعلّمة استرشادية: النظام بيحسب ويوري، ومش بيحمّل مبلغ ملزم ولا بيغيّر سعر طلب لوحده.
+  enabled: true,
+  advisory: true,
+  applied_by: 'محمد ٢٩ ديسمبر ٢٠٢٦ ٥:٥٣م — موافق ولكن استرشادي',
+  // الشرائح المعتمدة: ٠–١٠٪ = ٣٥ ج/طن · ١٠–٢٥٪ = ٥٠ ج/طن · فوق ٢٥٪ = ١٠٠ ج/طن
+  brackets: [ { from_pct: 0, to_pct: 10, egp_per_ton: 35 }, { from_pct: 10, to_pct: 25, egp_per_ton: 50 }, { from_pct: 25, to_pct: null, egp_per_ton: 100 } ],
+  bridge_ban_pct: 25,       // منع المرور على الكوبري فوق ٢٥٪ — منفصل عن سقف التحرك (٣٠٪): بينهم غرامة بس مش منع
+  ton_equivalent: true,     // نولون مكافئ للطن: استرشادي — بيظهر للمقارنة ويدخل التسعير كمرجع، مش بيحسب سعر أوتوماتيك
 };
 const DECREE_SETTING_KEY = 'decree_907';
 // نفس الشكل ممكن يتعدل من الإعدادات من غير نشر — والقراءة من المكان الواحد ده برضه
@@ -56,10 +60,11 @@ function decree() {
   const enabled = (o.enabled != null ? !!o.enabled : DECREE_907.enabled) === true;
   const banRaw = (o.bridge_ban_pct != null && o.bridge_ban_pct !== '') ? Number(o.bridge_ban_pct) : DECREE_907.bridge_ban_pct;
   // مقفول ⇒ الشريحة الواحدة الحالية بالحرف ومفيش منع كوبري: مفيش رقم بيتغيّر قبل قرار محمد
-  if (!enabled) return { number: String(o.number || DECREE_907.number), enabled: false, applied_by: null, brackets: DECREE_907.brackets.slice(), bridge_ban_pct: null, ton_equivalent: true };
+  if (!enabled) return { number: String(o.number || DECREE_907.number), enabled: false, advisory: true, applied_by: null, brackets: [{ from_pct: 0, to_pct: null, egp_per_ton: Number(PARAMS.fine_egp_per_ton.value) || 35 }], bridge_ban_pct: null, ton_equivalent: true };
   return {
     number: String(o.number || DECREE_907.number),
     enabled: true,
+    advisory: (o.advisory != null ? !!o.advisory : DECREE_907.advisory) !== false,
     applied_by: o.applied_by || DECREE_907.applied_by || null,
     brackets: brackets.length ? brackets : DECREE_907.brackets.slice(),
     bridge_ban_pct: (isFinite(banRaw) && banRaw > 0) ? banRaw : null,
@@ -223,7 +228,7 @@ function assess(weightKg, limitKg) {
   const fee_egp = band === 'fine' ? feeFromBrackets(fine_tons, lim / 1000, _d907) : 0;
   // منع الكوبري: نسبة منفصلة عن سقف التحرك — مفيش رقم قبل قرار محمد (null = مش مطبّق)
   const bridge_banned = (_d907.bridge_ban_pct != null) && over_pct > _d907.bridge_ban_pct;
-  return { band, weight_kg: w, limit_kg: lim, grace_limit_kg, block_limit_kg, over_kg, over_pct, over_tons, grace_tons, fine_tons, fee_egp, fee_per_ton: feePerTon, fine_base: mode, grace_pct: gracePct, allow_pct: allowPct, bridge_banned, bridge_ban_pct: _d907.bridge_ban_pct, decree: _d907.number, brackets_applied: _d907.brackets.length > 1 || (_d907.brackets[0] && _d907.brackets[0].to_pct != null) };
+  return { band, weight_kg: w, limit_kg: lim, grace_limit_kg, block_limit_kg, over_kg, over_pct, over_tons, grace_tons, fine_tons, fee_egp, fee_per_ton: feePerTon, fine_base: mode, grace_pct: gracePct, allow_pct: allowPct, bridge_banned, bridge_ban_pct: _d907.bridge_ban_pct, decree: _d907.number, decree_advisory: _d907.advisory === true, brackets_applied: _d907.brackets.length > 1 || (_d907.brackets[0] && _d907.brackets[0].to_pct != null) };
 }
 
 function check(cfg, weight, limitOverride, tareTonsOverride) {
