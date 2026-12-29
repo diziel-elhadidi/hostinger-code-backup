@@ -3004,6 +3004,12 @@ async function route(ctx) {
       }
       // UJ-CLOSE-09 (٢٨ ديسمبر): العميل يقفل نقلته من البوابة — بنفس دالة الإقفال الموجودة (pflow.close)،
       //   مفيش منطق إقفال جديد. الضوابط: نقلته هو بس (mineOps)، إثبات التسليم شرط، وأول طرف يقفل بيثبت.
+      if (p[1] === 'invoices' && method === 'GET' && !p[2]) {   // 2026-12-30 (أمر main): فواتير دور-واعية
+        if (!x.perms || !x.perms.accounts) throw forbid('الفواتير محتاجة صلاحية الحسابات على حسابك. كلّم مسؤول الحساب لو محتاجها.');
+        const _iv = invoicesFor(kind, x.p.code, c);
+        if (_iv.unsupported_role) throw forbid('الفواتير مش متاحة لنوع حسابك «' + String(kind || '') + '» لسه.');
+        return send(res, 200, _iv), true;
+      }
       if (p[1] === 'shipments' && p[2] && p[3] === 'close' && kind === 'client' && method === 'POST') {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         const PF = require('./pflow');
@@ -3367,12 +3373,6 @@ async function route(ctx) {
         } catch (e) { try { D.audit(u.username, 'client_transfer_from_portal_failed', 'parties', party.code, { amount, method, attachment: id, err: String((e && e.message) || e).slice(0, 200) }); } catch (_) {} }
         const NT = require('./notify'); NT.safe(() => _notifyTyped(NT.staff([...M.MANAGERS, ...M.MONEY]), { title: 'عميل رفع إيصال تحويل', body: `${party.name} • ${text}. راجع الإيصال وسجّل الدفعة.`, url: '/staff/#/parties/' + party.code, tag: 'pay-' + id }, 'account'));
         return send(res, 200, { ok: true, id }), true;
-      }
-            if (p[1] === 'invoices' && method === 'GET' && !p[2]) {   // 2026-12-30 (أمر main): فواتير دور-واعية
-        if (!x.perms || !x.perms.accounts) throw forbid('الفواتير محتاجة صلاحية الحسابات على حسابك. كلّم مسؤول الحساب لو محتاجها.');
-        const _iv = invoicesFor(kind, x.p.code, c);
-        if (_iv.unsupported_role) throw forbid('الفواتير مش متاحة لنوع حسابك «' + String(kind || '') + '» لسه.');
-        return send(res, 200, _iv), true;
       }
 if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, require('./quotes').portalReply(ctx, x, p[2], b)), true;   // المورد يرد على طلب عرض سعر
       // UJ-OWNER-04 (٢١ ديسمبر ٢٠٢٦): نفس الحاجز على المالك — عضو فريق المالك من غير صلاحية الأسطول ما يضيفش عربية.
