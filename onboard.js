@@ -247,6 +247,15 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     const tc = Math.trunc(+b.trucks_count);
     if (noPw) {   // طلب انضمام مورد: سجل بانتظار المراجعة من غير حساب، والحساب يُعمل وقت الموافقة
       const sid = Number(D.db.prepare('INSERT INTO signups(user_id,kind,name,phone,contact,address,note,trucks_count,status,created_at,ip,agent,client_class,supplier_class,provider_specialty,email,no_account) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(0, kind, name, phone, contact, clip(b.address, 200), clip(b.note, 500), Number.isFinite(tc) && tc > 0 && tc < 10000 ? tc : null, ST.pending, D.now(), ip || null, agent || null, null, scls, scls === 'خدمة' ? pspec : null, email, 1).lastInsertRowid);
+      // SIGNUP-DOCS-SEED (٢٩ ديسمبر ٢٠٢٦): طلب الانضمام من غير حساب (المورد/المالك من الموقع) كان
+      // بيتخلق بـ٠ خانة مستندات، فوكيل المسار كان بيعمل خانات بأسماء من عنده والحارس (candrules)
+      // بيرفض الاعتماد لأن الاسم مش مطابق لشرط إجباري. بنزرع هنا نفس خانات المسار العادي.
+      try {
+        const _ins = D.db.prepare('INSERT INTO signup_docs(signup_id,title,status,requested_by,requested_at,optional) VALUES(?,?,?,?,?,?)');
+        if (kind === 'supplier' && scls === 'خدمة') { for (const t of SERVICE_PROVIDER_DOCS) _ins.run(sid, t, DOC.need, 'النظام', D.now(), 0); }
+        else if (kind === 'client' && String(b.client_class || '') === 'فرد') { for (const [t, op] of INDIV_DOCS) _ins.run(sid, t, DOC.need, 'النظام', D.now(), op); }
+        else if (DEFAULT_DOCS[kind]) { for (const ent of DEFAULT_DOCS[kind]) { const [t, op] = Array.isArray(ent) ? ent : [ent, 0]; _ins.run(sid, t, DOC.need, 'النظام', D.now(), op ? 1 : 0); } }
+      } catch (e) { try { require('./procsafe').note('swallowed_write:signup_docs_seed', e, { where: 'onboard.js:noPw' }); } catch (x) {} }
       const utm = {}; if (b.source) utm.source = clip(b.source, 60); if (b.lang) utm.lang = clip(b.lang, 8); const _u = (b.utm && typeof b.utm === 'object') ? b.utm : {}; if (_u.campaign) utm.campaign = clip(_u.campaign, 60);
       D.db.prepare('UPDATE signups SET src_channel=?, referrer=?, utm=?, marketing_ok=?, marketing_at=? WHERE id=?').run('الموقع', clip(req.headers.referer, 200) || null, Object.keys(utm).length ? JSON.stringify(utm) : null, b.marketing === true ? 1 : 0, b.marketing === true ? D.now() : null, sid);
       try { const _c = require('./campaignattr'); const _v = _c.codeOf(utm.campaign || b.campaign); if (_v && _c.exists(_v)) D.db.prepare('UPDATE signups SET campaign=? WHERE id=?').run(_v, sid); } catch (e) { require('./procsafe').note('swallowed_write:campaign_tag', e, { where: 'onboard.js:signup' }); }   // UJ-ADS-4: نفس المصدر — كود حملة موجود بس
