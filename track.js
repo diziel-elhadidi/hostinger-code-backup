@@ -133,6 +133,13 @@ async function publicRoute({ req, res, p, method, send, readBody, ip }) {
     const _pubTrip = { track_no: require('./pubtrack').ensureTrackNo(o.code) || '', code: o.code, from_place: o.from_place || '', to_place: o.to_place || '',
       driver_name: (c.maps.drv.get(o.driver) || {}).display_handle || String(o.driver_name || '').trim().split(/\s+/).filter(Boolean).map((w) => w[0] + '.').join(' ') };   // اسم السواق مقنّع
     if (_agreedPub) _pubTrip.plate = o.plate || '';
+    // ETA-DELAY-PREDICTION: الرابط العام بياخد أربع حقول بس — مفيش سعر ولا تأمين ولا تليفون سواق ولا هامش.
+    try {
+      const _n = String(o.to_place || '').trim();
+      const _dd = _n ? (() => { try { const r = D.db.prepare('SELECT lat,lng FROM places WHERE name=? LIMIT 1').get(_n); return r && isFinite(Number(r.lat)) && isFinite(Number(r.lng)) ? { lat: Number(r.lat), lng: Number(r.lng) } : null; } catch (e) { return null; } })() : null;
+      const _e = require('./eta').etaOf({ last: lastPoint(o.code), dest: _dd, points: pathOf(o.code), promised_at: o.delivery_date, now: Date.now() }, c.S);
+      _pubTrip.eta = { at: _e.at, minutes: _e.minutes, remaining_km: _e.remaining_km, confidence: _e.confidence };
+    } catch (e) {}
     return send(res, 200, { company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', active, ended: !active, every: SEND_EVERY, trip: _pubTrip }), true;
   }
   if (method === 'POST') {
@@ -153,14 +160,16 @@ function summary(o, c, u) {
   const _dest = (() => { const n = String(o.to_place || '').trim(); if (!n) return null;
     try { const r = D.db.prepare('SELECT lat,lng FROM places WHERE name=? LIMIT 1').get(n); return r && isFinite(Number(r.lat)) && isFinite(Number(r.lng)) ? { lat: Number(r.lat), lng: Number(r.lng) } : null; } catch (e) { return null; } })();
   const _lp = lastPoint(o.code);
+  // ETA-DELAY-PREDICTION (٣٠ ديسمبر ٢٠٢٦): الحساب اتنقل لـeta.js — الأسماء القديمة زي ما هي والجديد جنبها.
+  const _eta = require('./eta').etaOf({ last: _lp, dest: _dest, points: pathOf(o.code), promised_at: o.delivery_date, now: Date.now() }, c.S);
   const _km = (_lp && _dest && isFinite(Number(_lp.lat)) && isFinite(Number(_lp.lng)))
     ? (() => { const R = 6371, r = (x) => x * Math.PI / 180, dLat = r(_dest.lat - Number(_lp.lat)), dLng = r(_dest.lng - Number(_lp.lng));
       const a = Math.sin(dLat / 2) ** 2 + Math.cos(r(Number(_lp.lat))) * Math.cos(r(_dest.lat)) * Math.sin(dLng / 2) ** 2;
       return Math.round(2 * R * Math.asin(Math.sqrt(a)) * 10) / 10; })() : null;
-  const _etaMin = _km != null ? Math.max(1, Math.round((_km / 50) * 60)) : null;
-  const _etaAt = _etaMin != null ? new Date(Date.now() + _etaMin * 60000).toISOString() : null;
-  const _dueAt = o.delivery_date ? (() => { const t = Date.parse(String(o.delivery_date).slice(0, 10) + 'T23:59:00'); return isFinite(t) ? new Date(t).toISOString() : null; })() : null;
-  return { code: o.code, remaining_km: _km, eta_minutes: _etaMin, eta_at: _etaAt, due_at: _dueAt, client_name: o.client_name || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', truck: o.truck, driver_name: (d && d.display_handle) || o.driver_name || '', driver_code: (d && d.driver_code) || o.driver || '', driver_phone: seePhone && d ? (d.phone || '') : '',
+  const _etaMin = _eta.minutes;   // null لو النقطة قديمة/غايبة — مفيش رقم مخترع
+  const _etaAt = _eta.at;
+  const _dueAt = _eta.promised_at;
+  return { code: o.code, remaining_km: _km, eta_minutes: _etaMin, eta_at: _etaAt, due_at: _dueAt, eta: _eta, client_name: o.client_name || '', from_place: o.from_place || '', to_place: o.to_place || '', plate: o.plate || '', truck: o.truck, driver_name: (d && d.display_handle) || o.driver_name || '', driver_code: (d && d.driver_code) || o.driver || '', driver_phone: seePhone && d ? (d.phone || '') : '',
     status: o.status, active, has_link: !!L, has_app: !!D.db.prepare("SELECT 1 FROM users WHERE role='driver' AND party=? AND active=1").get(o.driver || ''), started: !!(L && L.first_at), live: live(o.code, active) };
 }
 async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
