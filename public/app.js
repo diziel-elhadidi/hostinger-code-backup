@@ -13835,11 +13835,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'grid' },
       fld('permit_req', 'تصريح الشاحنة مطلوب؟', sel(['مطلوب', 'مش مطلوب'], '— اختار —')), authFld,
       fld('permit_type', 'نوع التصريح', h('input', { placeholder: 'مثال: تصريح نقل دولي / تصريح حمولة زائدة' })),
-      // UI-127-B (٢٩ ديسمبر ٢٠٢٦): رقم التصريح وصلاحيته رجعوا لفورم الطلب جوه قسم ١٦ — مطويين تحت
-      // «تفاصيل إضافية» زي باقي حقول التشغيل (fold على stepOps). المفاتيح كانت أصلًا في REQ_OPS_KEYS
-      // وفي reqOpsPayload وreqOpsMissing، فالسيرفر والإرسال ما اتغيروش.
-      fld('permit_no', 'رقم التصريح', h('input', { placeholder: 'رقم التصريح الرسمي' })),
-      fld('permit_exp', 'صلاحية التصريح', h('input', { type: 'date' })),
+      // UI-127: رقم وصلاحية التصريح اتنقلوا لفورم التشغيل (reqOpsPayload / quoteHere)
       projSel ? fld('project', 'المشروع / المصنع (اختياري)', projSel) : null,
       fld('notes', 'ملاحظات (تفاصيل التحميل، رقم التواصل…)', h('textarea', { rows: 2 }), true)),
     h('div', { class: 'dz-sec-h' }, '17. البوليصة'),
