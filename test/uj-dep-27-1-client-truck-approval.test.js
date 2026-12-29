@@ -31,7 +31,7 @@ const { ok, done, caller, people } = H;
     D.db.prepare('INSERT INTO operations(code,offer,truck,driver,status,client_ok,approval,created_at) VALUES(?,?,?,?,?,?,?,?)').run(code, 'OF-' + code, truck, driver, 'جاري التنفيذ', clientOk || null, 'معتمد', t);
   };
   mkOp('OP-D27', 'CD-014', 'T-27', 'D-27', null);
-  mkOp('OP-D27B', 'CD-015', 'T-28', 'D-28', null);
+  mkOp('OP-D27B', 'CD-015', 'T-28', 'D-28', CA.PENDING);   // الحالة متحطة وقت الإنشاء: caller() بيبني snapshot واحد للcompute
 
   console.log('== ١) لحظة الإسناد: الحالة «بانتظار» + طلب موافقة ==');
   // نفس اللي server.js بيعمله عند الحفظ: عربية + سواق + client_ok فاضي ⇒ «بانتظار موافقة العميل»
@@ -60,7 +60,6 @@ const { ok, done, caller, people } = H;
   ok('الموافقة التانية ⇒ ٤٠٠', (await call(['portal', 'shipments', 'OP-D27', 'truck'], 'POST', U.a, { ok: true })).status === 400);
 
   console.log('== ٤) الرفض لازم سببه ==');
-  D.db.prepare("UPDATE operations SET client_ok=? WHERE code=?").run(CA.PENDING, 'OP-D27B');
   const noReason = await call(['portal', 'shipments', 'OP-D27B', 'truck'], 'POST', U.b, { ok: false });
   ok('رفض بلا سبب ⇒ ٤٠٠', noReason.status === 400, JSON.stringify(noReason.error));
   const rej = await call(['portal', 'shipments', 'OP-D27B', 'truck'], 'POST', U.b, { ok: false, note: 'العربية قديمة' });
