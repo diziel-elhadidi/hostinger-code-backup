@@ -14063,7 +14063,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       ...rows.map(([k, v]) => h('div', { class: 'det-line' }, h('span', {}, k + ': '), h('b', {}, v)))
     ];
   };
+  // WIZARD-DATE-SYNC (٢٩ ديسمبر ٢٠٢٦): الفحص كان بيشوف الحقل فاضي والتاريخ مكتوب على الشاشة — بنزامن قيم التاريخ من الـDOM قبل أي فحص.
+  const syncDates = () => { try { const qd = document.querySelector('[name="deliver_by"]'); if (qd && qd.value) dlv.value = qd.value; const qp = document.querySelector('[name="pickup_date"]'); if (qp && qp.value) pdate.value = qp.value; const qt = document.querySelector('[name="pickup_time"]'); if (qt && qt.value) ptime.value = qt.value; } catch (e) { } };
   const next = async () => {
+    syncDates();
     const miss = stepMissing(step);
     if (miss.length) { if (step === 1) openAccs(); err.textContent = missMsg(miss); return; }   // PH-REQMSG
     if (step === 1 && !draftCode) {
