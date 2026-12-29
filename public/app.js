@@ -3159,12 +3159,15 @@ async function loadPills(force) {
 window.addEventListener('hashchange', route);
 window.addEventListener('hashchange', () => { if (S.meta && S.meta.driver) { try { driverApp(); } catch (e) {} } });   // drv-pod-ui
 async function boot() {
-  try { S.meta = await api('meta'); try { twofaWarn(); } catch (e) { } } catch (e0) { if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { location.replace('/' + e0.data.app + '/'); return; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
+  try { S.meta = await api('meta'); try { twofaWarn(); } catch (e) { } } catch (e0) { if (e0 && e0.data && e0.data.wrong_app && e0.data.app && e0.data.app !== APP) { if (APP === 'client') { S.meta = null; showEntry(); return; } location.replace('/' + e0.data.app + '/'); return; } throw e0; }   // مش بنمسح الجلسة: بنحوّل للتطبيق الصح
   invalidate(); const m = S.meta; const after = S.after; S.after = null;
   const up = (m.user && m.user.prefs) || {}; if (up.theme && !PREF.theme && up.theme !== THEME.pref) setTheme(up.theme, false);   /* dz-flash: تفضيل الجهاز يكسب عشان الثيم يتحط قبل أول فريم؛ تفضيل السيرفر للجهاز الجديد بس */ else if (!up.theme && PREF.theme) api('prefs', { method: 'PUT', body: { theme: THEME.pref } }).catch(() => {});
   if (up.lang && up.lang !== L10N.lang) { savePref('lang', up.lang); location.reload(); return; } if (!up.lang && PREF.lang) api('prefs', { method: 'PUT', body: { lang: L10N.lang } }).catch(() => {});
   // كل حساب يفتح في مكانه: الموظف في /staff والسائق في /driver، والعميل والمورد يفضلوا في الموقع أو في تطبيقهم
-  const to = SITE ? (!m.applicant && (m.app === 'staff' || m.app === 'driver' || m.app === 'agent') ? m.app : '') : (m.app && m.app !== APP ? m.app : '');
+  // BOOT-KEEP-CLIENT-PORTAL (٢٩ ديسمبر ٢٠٢٦): جلسة مش عميل فاتحة بوابة العميل تفضل في البوابة على شاشة الدخول
+  //   وممنوع تتقذف على /app/staff/ — ده اللي كان بيخلي /client/ تفتح تطبيق الستاف بدل بوابة العميل.
+  if (APP === 'client' && m.app && m.app !== 'client') { showEntry(); return; }
+  const to = SITE ? (!m.applicant && (m.app === 'staff' || m.app === 'driver' || m.app === 'agent') ? m.app : '') : (m.app && m.app !== APP && APP !== 'client' ? m.app : '');
   if (to) { location.replace('/' + to + '/' + (to === 'staff' && after ? '#/tracking/' + encodeURIComponent(after) : '')); return; }
   if (m.user.must_change) { S.after = after; return forcePw(); } S.tmpPw = null;
   if (m.user.twofa_info && m.user.twofa_info.enforced) return forced2fa();
