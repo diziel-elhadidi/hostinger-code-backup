@@ -9,20 +9,16 @@ try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp]
 const D = require(path.join(ROOT, 'db.js'));
 const PWP = require(path.join(ROOT, 'pwpolicy.js'));
 const { server } = require(path.join(ROOT, 'server.js'));
+server.listen = (p, h, cb) => { setImmediate(cb); return server; };   // IN-PROCESS-CALL: no port
+const _inproc = require('./_inproc')(server);
 
 let pass = 0, fail = 0;
 const ok = (c, n, x) => { if (c) { pass++; console.log('✓ ' + n); } else { fail++; console.log('✗ ' + n + (x !== undefined ? ' — ' + x : '')); } };
-const call = (port, method, p, body) => new Promise((resolve, reject) => {
-  const data = body == null ? null : JSON.stringify(body);
-  const headers = { 'Content-Type': 'application/json', 'x-requested-with': 'app' };
-  const req = http.request({ host: '127.0.0.1', port, path: p, method, headers }, (res) => {
-    let b = ''; res.setEncoding('utf8'); res.on('data', (c) => { b += c; }); res.on('end', () => { let j = null; try { j = JSON.parse(b); } catch (e) { } resolve({ status: res.statusCode, body: b, json: j }); });
-  });
-  req.on('error', reject); if (data) req.write(data); req.end();
-});
+// IN-PROCESS-CALL: request inside the same process, no port, no connect.
+const call = (port, method, p, body) => _inproc(method, p, { body });
 
 server.listen(0, '127.0.0.1', async () => {
-  const port = server.address().port;
+  const port = 0;   // IN-PROCESS-CALL
   try {
     // السياسة اللي محمد قررها: ٦ لغير الموظفين · ١٢ للموظفين
     D.setSetting('password_policy', JSON.stringify({ partner: 6, staff: 12 }));

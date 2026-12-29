@@ -43,16 +43,13 @@ try { const ep = require.resolve(path.join(ROOT, 'envguard')); require.cache[ep]
 try { const pp = require.resolve(path.join(ROOT, 'procsafe')); require.cache[pp] = { id: pp, filename: pp, loaded: true, exports: { alert: () => { }, note: () => { }, warn: () => { } } }; } catch (e) { }
 const D = require(path.join(ROOT, 'db.js'));
 const { server } = require(path.join(ROOT, 'server.js'));
-const post = (port, p, body) => new Promise((resolve, reject) => {
-  const data = JSON.stringify(body || {});
-  const req = http.request({ host: '127.0.0.1', port, path: p, method: 'POST', headers: { 'Content-Type': 'application/json', 'x-requested-with': 'app' } }, (res) => {
-    let b = ''; res.setEncoding('utf8'); res.on('data', (c) => { b += c; }); res.on('end', () => resolve({ status: res.statusCode, body: b }));
-  });
-  req.on('error', reject); req.write(data); req.end();
-});
+server.listen = (p, h, cb) => { setImmediate(cb); return server; };   // IN-PROCESS-CALL: no port
+const _inproc = require('./_inproc')(server);
+// IN-PROCESS-CALL: request inside the same process, no port, no connect.
+const post = (port, p, body) => _inproc('POST', p, { body });
 
 server.listen(0, '127.0.0.1', async () => {
-  const port = server.address().port;
+  const port = 0;   // IN-PROCESS-CALL
   try {
     // حساب حقيقي بكلمة سر صحيحة، وبعدها نوقفه — عشان نوصل لفحص «موقوف» مش «بيانات غلط»
     const sg = await post(port, '/api/signup', { kind: 'client', name: 'حساب موقوف', phone: '01112223344', password: 'Test12345!', client_class: 'فرد', accept_terms: true });
