@@ -432,10 +432,13 @@ function computeAll(opts) {
     const tc = o.c_class || classOf(cl); o.c_class = tc; const vr = blank(o.c_vat_rate) ? N(S.vat_rate) : N(o.c_vat_rate); o.c_vat_rate = hasC || !blank(o.c_vat_rate) ? vr : null;
     o._vat = hasC && o.c_vat === 'نعم';     // الأسعار قبل الضريبة لكل العملاء: الضريبة تدخل الحساب بعد ما الحسابات تأكدها على الفاتورة فقط، وبتتحسب على إجمالي الفاتورة
     // 2026-12-14 (قرار محمد عبر main): وعاء الضريبة اختيار على النقلة — value (افتراضي = سلوك النهاردة) أو commission
-    const _vbmRaw = String(o.vat_base_mode || '').trim();
-    const _vbm = (_vbmRaw === 'commission' || _vbmRaw === 'العمولة فقط') ? 'commission' : 'value';   // 2026-12-14 (قرار محمد عبر main): وعاءان بس — value و commission. أي قيمة تانية (ومنها القيمة القديمة الملغاة) بتترجم لـ value.
-    o.vat_base_mode = _vbm;
-    o._vat_base_missing = !!(o._vat && _vbm !== 'value' && !(N(o.commission_amt) > 0));
+    let _vbmRaw = String(o.vat_base_mode || '').trim();
+    // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد 300111282): قاعدة الضريبة **سؤال إجباري على كل طلب** — «إجمالي» أو «عمولة».
+    //   مفيش افتراضي تلقائي: طلب من غير اختيار يفضل null مع vat_base_unset=true، وبوابات الطباعة (بوليصة/فاتورة) بترفض.
+    //   الحساب نفسه بيفضل على الإجمالي زي قبل كده عشان الأرقام ماتتحركش قبل القرار.
+    const _vbm = (_vbmRaw === 'commission' || _vbmRaw === 'العمولة فقط' || _vbmRaw === 'عمولة') ? 'commission' : (_vbmRaw ? 'value' : null);   // 2026-12-14 (قرار محمد عبر main): وعاءان بس — value و commission. أي قيمة تانية (ومنها القيمة القديمة الملغاة) بتترجم لـ value.
+    o.vat_base_mode = _vbm; o.vat_base_unset = !_vbm;
+    o._vat_base_missing = !!(o._vat && _vbm === 'commission' && !(N(o.commission_amt) > 0));
     // قرار محمد ٢١ ديسمبر: أساس الضريبة = الريت + قسط التأمين (القسط جزء من إجمالي العميل قبل الضريبة)
     // قرار محمد ٢٨ ديسمبر: الإداري **جوّه** الوعاء الضريبي — الوعاء = سعر العميل + التأمين + الإداري
     const _adminVat = (() => { try { return N(require('./adminfee').feeOf(o)); } catch (e) { return 0; } })();
