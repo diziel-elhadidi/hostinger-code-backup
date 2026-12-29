@@ -548,8 +548,9 @@ function fmt(f, v) {
 }
 // العملات: الجنيه عملة الأساس. المبلغ اللي بعملة تانية بتتكتب عملته جنبه، والمجاميع تفضل بالجنيه فقط
 const BASE_CUR = 'جنيه'; const CUR_FIELD_KEYS = ['c_cur', 's_cur', 'k_cur', 'currency', 's_currency', 'comm_currency', 'cur'];
-// OPS-CUR-RAW-FIELD: بيانات قديمة اتكتب فيها اسم الحقل ('s_cur') بدل العملة — بتتعرض «16400 s_cur» بدل «16400 جنيه».
-// العرض بيعامل أي قيمة = اسم حقل عملة كأنها العملة الأساسية، والكتابة الجديدة بترفض القيمة دي على السيرفر.
+// OPS-CUR-RAW-FIELD: «16400 s_cur» بدل «16400 جنيه» — عيب عرض في الكود (تمبلت بيتمرر اسم العمود بدل قيمة العملة).
+// فحص وكيل النشر ٢٩ ديسمبر: صفر صف على برود فيه اسم حقل متخزن كعملة — مفيش تلويث داتا.
+// الحاجز هنا: أي قيمة = اسم حقل عملة بتتعرض كعملة الأساس، والكتابة الجديدة بترفض القيمة دي على السيرفر.
 const _isCurKey = (v) => CUR_FIELD_KEYS.includes(String(v == null ? '' : v).trim());
 const curOf = (v) => (v && !_isCurKey(v) ? v : BASE_CUR); const curSfx = (c) => (c && !_isCurKey(c) && c !== BASE_CUR ? ' ' + c : ''); const moneyC = (v, cur, d) => fmtNum(v, d) + '\u00A0' + curOf(cur);   // PH-MONEYNBSP
 
