@@ -390,9 +390,11 @@ const PAY_TERMS_CODE = {
   'مقدم': 'advance', 'advance': 'advance',
   'بعد التفريغ': 'on_delivery', 'عند التسليم': 'on_delivery', 'دفع عند التسليم': 'on_delivery', 'on_delivery': 'on_delivery',
   'آجل': 'credit', 'credit': 'credit',
-  'آجل بعدد أيام': 'credit30', 'credit30': 'credit30'
+  'آجل بعدد أيام': 'credit30', 'credit30': 'credit30',
+  // WIZ-PAY-REQUESTED (٢٩ ديسمبر ٢٠٢٦): الجدول المسجل للعميل الفرد — اختيار العميل يتسجل كطلب، والائتمان بيحكم.
+  'عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ': 'installments', 'installments': 'installments'
 };
-const PAY_TERMS_EN = { 'فوري': 'Immediate', 'مقدم': 'Advance', 'بعد التفريغ': 'On delivery', 'آجل بعدد أيام': 'Credit with days', 'آجل': 'Credit', 'قسط': 'Instalments' };
+const PAY_TERMS_EN = { 'فوري': 'Immediate', 'مقدم': 'Advance', 'بعد التفريغ': 'On delivery', 'آجل بعدد أيام': 'Credit with days', 'آجل': 'Credit', 'قسط': 'Instalments', 'عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ': 'Deposit 10% · 50% after loading · 40% before unloading' };
 const pairI18n = (map, v) => ({ ar: String(v || ''), en: map[String(v || '').trim()] || '' });
 
 
@@ -783,6 +785,8 @@ function offerTerms(f, S) {
     code: f.code,
     pay_terms: pt || null,
     pay_terms_i18n: { ar: pt, en: PAY_TERMS_EN[pt] || '' },
+    pay_terms_requested: String(f.pay_terms_requested || '').trim() || null,
+    pay_terms_requested_i18n: (() => { const v = String(f.pay_terms_requested || '').trim(); const lbl = ({ immediate: 'فوري', advance: 'مقدم', on_delivery: 'بعد التفريغ', credit: 'آجل بعدد أيام', credit30: 'آجل بعدد أيام', installments: 'عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ' })[v] || v; return { ar: lbl, en: PAY_TERMS_EN[lbl] || '' }; })(),
     credit_days: num(f.credit_days),
     advance_pct: num(f.advance_pct),
     special_terms: String(f.special_terms || ''),
@@ -1012,7 +1016,9 @@ function requestView(f, perms, c, owner) {
   if (perms.accounts && require('./pricevis').visibleToClient(f)) r.price = f.price ?? null;
   { const _pm = String(f.pay_method || '').trim(), _pt = String(f.pay_terms || '').trim(), _apRaw = (f.advance_pct == null || f.advance_pct === '') ? null : Number(f.advance_pct);
     const _ptLabel = ({ immediate: 'فوري', advance: 'مقدم', on_delivery: 'بعد التفريغ', credit: 'آجل بعدد أيام' })[_pt] || _pt || null;
-    if (_pm || _pt || _apRaw != null) r.pay = { method: _pm || null, terms: _pt || null, terms_label: _ptLabel, terms_i18n: pairI18n(PAY_TERMS_EN, _ptLabel), advance_pct: Number.isFinite(_apRaw) ? _apRaw : null, installment_count: f.installment_count == null ? null : +f.installment_count }; }   // PH-PAYLINE: طريقة السداد في تفاصيل الطلب
+    if (_pm || _pt || _apRaw != null) r.pay = { method: _pm || null, terms: _pt || null, terms_label: _ptLabel, terms_i18n: pairI18n(PAY_TERMS_EN, _ptLabel), advance_pct: Number.isFinite(_apRaw) ? _apRaw : null, installment_count: f.installment_count == null ? null : +f.installment_count };
+    const _ptr = String(f.pay_terms_requested || '').trim();   // WIZ-PAY-REQUESTED: اللي العميل طلبه — عرض بس، مش قيمة ملزمة
+    if (_ptr) { r.pay = r.pay || {}; const _lbl = ({ immediate: 'فوري', advance: 'مقدم', on_delivery: 'بعد التفريغ', credit: 'آجل بعدد أيام', credit30: 'آجل بعدد أيام', installments: 'عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ' })[_ptr] || _ptr; r.pay.requested = _ptr; r.pay.requested_label = _lbl; } }   // PH-PAYLINE: طريقة السداد في تفاصيل الطلب
   // EX-110 (بند فلوس ٩): السعر الاسترشادي اللي حدده التشغيل — العميل بيشوفه ومش بيعدّله.
   if (f.indicative_price != null) r.indicative = { price: Number(f.indicative_price), note: f.indicative_note || null, at: f.indicative_at || null };
   if (f.det_terms) r.det = { terms: f.det_terms, rate: 'price' in r ? f.det_rate ?? null : null };
@@ -2446,7 +2452,7 @@ async function route(ctx) {
         //   فأي مسودة بتتفتح من «تعديل بيانات الطلب» تلاقي نوع النقل فاضي والفحص يطلبه ومفيش كنترول. بقى بنحفظ
         //   بيانات الخطوة اللي العميل واقف عليها (نوع النقل · الميعاد · الأطراف · الوزن · طريقة الحساب · السداد).
         const _drIn = (() => { const o = {}; const K2 = ['truck_type', 'deliver_by', 'from_place', 'to_place', 'tons', 'calc', 'pickup_mode', 'pickup_at', 'pay_terms', 'pay_method', 'cargo', 'special_terms'];
-          for (const k of K2) { const v = (b && b[k]); if (v == null) continue; const t = String(v).trim(); if (t) o[k] = t; } return o; })();
+          for (const k of K2) { const v = (b && (k === 'pay_terms' ? (b._raw_pay_terms != null && String(b._raw_pay_terms) !== '' ? b._raw_pay_terms : b.pay_terms) : b[k])); if (v == null) continue; const t = String(v).trim(); if (t) o[k] = t; } return o; })();
         const dr = ctx.prepare('offers', Object.assign({ client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق' }, _drIn), { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: ['client', 'status', 'from_place', 'to_place', 'source'] });
         const dcode = D.tx(() => D.insert('offers', dr.out, u.username));
         // الحقول اللي prepare مابيسمحش بيها على المسودة (نوع الشجرة · السداد · الميعاد) بتتحفظ هنا بعد تحقق صريح.
@@ -2455,7 +2461,7 @@ async function route(ctx) {
           const put = (col, v) => { sets.push(col + '=?'); vals.push(v); };
           if (_drIn.truck_type) { require('./clienttrucktypes').assertClientTruckType(_drIn.truck_type, bad); put('truck_type', _drIn.truck_type); }
           if (_drIn.deliver_by) { const _db2 = String(_drIn.deliver_by).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(_db2)) put('deliver_by', _db2); }
-          if (_drIn.pay_terms) { const _pt2 = String(_drIn.pay_terms).trim(); put('pay_terms', (PAY_TERMS_CODE[_pt2] || _pt2)); }
+          if (_drIn.pay_terms) { const _pt2 = String(_drIn.pay_terms).trim(); put('pay_terms_requested', (PAY_TERMS_CODE[_pt2] || _pt2)); }
           if (_drIn.pay_method) put('pay_method', String(_drIn.pay_method).trim().slice(0, 60));
           if (_drIn.pickup_mode) put('pickup_mode', String(_drIn.pickup_mode).trim().slice(0, 20));
           if (_drIn.pickup_at) put('pickup_at', String(_drIn.pickup_at).trim().slice(0, 40));
@@ -2672,6 +2678,9 @@ async function route(ctx) {
           const _projCredit = Math.trunc(Number((_d0.project_terms && _d0.project_terms.credit_days) || 0));
           if (_sp === 'credit' || (_proj && _projCredit > 0)) { out.pay_method = 'credit'; out.credit_days = _projCredit > 0 ? _projCredit : (Math.trunc(Number(_d0.credit_days) || 0)); }
           else { out.pay_method = 'cash'; out.credit_days = 0; } }
+        // WIZ-PAY-REQUESTED: اختيار العميل لجدول السداد يتسجل كطلب على الصف (pay_terms نفسه بيفضل للائتمان).
+        try { const _rawPT2 = (b._raw_pay_terms != null && String(b._raw_pay_terms) !== '') ? String(b._raw_pay_terms).trim() : ((b.pay_terms != null && String(b.pay_terms) !== '') ? String(b.pay_terms).trim() : '');
+          if (_rawPT2) D.db.prepare('UPDATE offers SET pay_terms_requested=? WHERE code=?').run(PAY_TERMS_CODE[_rawPT2] || _rawPT2, out.code); } catch (e) { try { require('./procsafe').note('pay_terms_requested_write', e); } catch (e2) {} }
         { try { const _wc = new Set(D.db.prepare('PRAGMA table_info(offers)').all().map((c) => c.name)); if (!_wc.has('weigh_tol_at_create')) D.db.exec('ALTER TABLE offers ADD COLUMN weigh_tol_at_create TEXT'); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); }
           try { D.db.prepare('UPDATE offers SET weigh_tol_at_create=? WHERE code=?').run(D.now(), out.code); } catch (e) { require('./procsafe').note('portal_ddl_swallow_guard', e); } }
         // UJ-HAZ-01: prepare بياخد أعمدة offers المعروفة وقت التحميل، فالعمود الجديد بيتكتب مباشرة بعد الإنشاء

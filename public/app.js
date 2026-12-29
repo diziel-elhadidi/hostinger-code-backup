@@ -11754,7 +11754,9 @@ async function portalTerms(code) {
   try { d = await api('portal/requests/' + encodeURIComponent(code) + '/terms'); }
   catch (e) { return portalShell('terms', back, h('h1', { class: 'dz-h1' }, tr('شروط العرض')), h('p', { class: 'err' }, tr(e.message))); }
   const row = (k, v) => h('div', { class: 'dz-sec-row', style: 'padding:6px 0;border-bottom:1px solid var(--line,#eee)' }, h('span', { class: 'muted' }, k), h('b', {}, v));
-  const pt = (d.pay_terms_i18n && (L10N.lang === 'en' ? d.pay_terms_i18n.en : d.pay_terms_i18n.ar)) || tr('غير محدد');
+  // WIZ-PAY-REQUESTED: لو الائتمان لسه ماحددش شروط السداد، بنعرض اللي العميل طلبه — مش «غير محدد».
+  const _reqPt = d.pay_terms_requested_i18n ? (L10N.lang === 'en' ? d.pay_terms_requested_i18n.en : d.pay_terms_requested_i18n.ar) : '';
+  const pt = (d.pay_terms_i18n && (L10N.lang === 'en' ? d.pay_terms_i18n.en : d.pay_terms_i18n.ar)) || (_reqPt ? trf('طلب العميل: {v}', { v: _reqPt }) : '') || tr('غير محدد');
   const valid = d.offer_expires_at ? String(d.offer_expires_at).slice(0, 10) : '—';
   const box = h('div', {},
     h('h1', { class: 'dz-h1' }, tr('شروط العرض')),
@@ -13625,7 +13627,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // 2026-12-07: مستمع التصريح اتنقل لـpaneB (authFld هناك)
   const cvIn = h('input', { inputmode: 'decimal', placeholder: 'مثال: 250000', dir: 'ltr' });
   const cvFld = fld('cargo_value', 'القيمة المعلنة للبضاعة (ج.م) *', cvIn);   // WIZ-CARGO-VALUE-ALWAYS: الحقل ظاهر دايمًا
-  const PT_CODE = { 'مقدم + الباقي عند التسليم': 'advance', 'كامل عند التسليم': 'on_delivery', 'آجل بعدد أيام': 'credit' };
+  // WIZ-PAY-REQUESTED (٢٩ ديسمبر ٢٠٢٦): الجدول المسجل للعميل الفرد (قرار محمد) — اختياره بيتسجل كطلب، والائتمان بيحكم.
+  const PT_LABEL_SCHED = 'عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ';
+  const PT_CODE = { 'مقدم + الباقي عند التسليم': 'advance', 'كامل عند التسليم': 'on_delivery', 'آجل بعدد أيام': 'credit', [PT_LABEL_SCHED]: 'installments' };
   const advIn = h('input', { inputmode: 'numeric', placeholder: 'مثال: 30', dir: 'ltr' }), credIn = h('input', { inputmode: 'numeric', placeholder: 'مثال: 30', dir: 'ltr' });
   const advFld = fld('advance_pct', 'نسبة المقدم (٪) *', advIn, false, 'من 1 لـ99. الباقي عند التسليم.'), credFld = fld('credit_days', 'عدد أيام الآجل *', credIn); advFld.style.display = 'none'; credFld.style.display = 'none';
   const ptCode = () => PT_CODE[w.pay_terms && w.pay_terms.value] || '';
@@ -13886,7 +13890,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'dz-sec-h' }, '13. الدفع — 14. السداد'),
     h('div', { class: 'grid' },
       fld('pay_method', 'طريقة الدفع', h('div', {}, pmWarn, sel(pmOpts, '— اختار —'))),
-      fld('pay_terms', 'ميعاد الدفع *', sel(['مقدم + الباقي عند التسليم', 'كامل عند التسليم', 'آجل بعدد أيام'], '— اختار —'), false, 'لازم تحدده قبل ما الطلب يروح للتسعير.'), advFld, credFld,
+      fld('pay_terms', 'ميعاد الدفع *', sel(['مقدم + الباقي عند التسليم', 'كامل عند التسليم', 'آجل بعدد أيام', PT_LABEL_SCHED], '— اختار —'), false, 'لازم تحدده قبل ما الطلب يروح للتسعير. الجدول المسجل للعميل الفرد: عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ — والائتمان يقدر يغيّره.'), advFld, credFld,
       payBlock),
     h('div', { class: 'dz-sec-h' }, '15. العطلة'),
     h('div', { class: 'grid' },
