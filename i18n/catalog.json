@@ -8,8 +8,8 @@
    "enum": 1
   },
   "counts": {
-   "total": 19637,
-   "error": 2087,
+   "total": 19647,
+   "error": 2097,
    "ui": 17265,
    "enum": 148
   }
@@ -98376,6 +98376,46 @@
    "ar": "إلغاء النقلة {code}؟ — {who} بيلغي، {h} ساعة قبل التحميل. هيتسجل باسمك.",
    "en": "Cancel trip {code}? {who} is cancelling, {h} hours before loading. It will be recorded under your name.",
    "src": "ui"
+  },
+  "err.2124": {
+   "ar": "تاريخ الإصدار غير صحيح — استخدم التاريخ بالشكل سنة-شهر-يوم.",
+   "en": "Invalid issue date, use the year-month-day format."
+  },
+  "err.2125": {
+   "ar": "تاريخ الانتهاء غير صحيح — استخدم التاريخ بالشكل سنة-شهر-يوم.",
+   "en": "Invalid expiry date, use the year-month-day format."
+  },
+  "err.2126": {
+   "ar": "تاريخ الإصدار مش ممكن يكون في المستقبل.",
+   "en": "The issue date cannot be in the future."
+  },
+  "err.2127": {
+   "ar": "تاريخ الانتهاء لازم يكون بعد تاريخ الإصدار.",
+   "en": "The expiry date must come after the issue date."
+  },
+  "err.2128": {
+   "ar": "اكتب اسم المستند الأول.",
+   "en": "Enter the document name first."
+  },
+  "err.2129": {
+   "ar": "الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.",
+   "en": "The account is currently suspended, so you cannot sign in. If you just signed up, wait for the activation message from the company. If your account is older or needs activation, contact the company on WhatsApp or email info@diziel.com with your registered mobile number."
+  },
+  "err.2130": {
+   "ar": "مفيش إيميل على الحساب. ابدأ بتسجيل الإيميل.",
+   "en": "There is no email on this account. Start by adding an email."
+  },
+  "err.2131": {
+   "ar": "اكتب الاسم كاملاً (٣ حروف على الأقل).",
+   "en": "Enter the full name (at least 3 letters)."
+  },
+  "err.2132": {
+   "ar": "هذا الرقم له حساب بالفعل. سجّل الدخول بالرقم ده أو استخدم رقماً آخر.",
+   "en": "This number already has an account. Sign in with it or use another number."
+  },
+  "err.2133": {
+   "ar": "مفيش حاجة تتعدّل.",
+   "en": "Nothing to update."
   }
  }
 }
