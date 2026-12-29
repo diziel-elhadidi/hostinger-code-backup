@@ -7,7 +7,12 @@ const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf
 const sheet = app.slice(app.indexOf('function appsSheet()'), app.indexOf('function appsBtn('));
 console.log('UI-201 — مفيش وعود نشر مش حقيقية');
 t(!/جاية قريب/.test(sheet), 'مفيش «جاية قريب» في نافذة التطبيقات');
-t(/مش منشورين على جوجل بلاي/.test(sheet), 'بتقول بصراحة إنهم مش منشورين على المتاجر');
+// ⚠ تحديث ٢٩ ديسمبر ٢٠٢٦: التلات تطبيقات بقت منشورة فعلًا على Google Play (اتأكد من صفحات المتجر:
+//   app.diziel.client · app.diziel.partner · app.diziel.staff). القديم كان بيمنع ادعاء النشر — الادعاء بقى حقيقي.
+//   الممنوع اللي فضل: «جاية قريب» أو ادعاء نشر من غير لينكات متجر حقيقية في الكود.
+t(/متاحة على Google Play/.test(sheet), 'بتقول الحقيقة: التطبيقات متاحة على Google Play');
+const _ps = (app.match(/const PLAY_STORE = \{[\s\S]*?\};/) || [''])[0];
+t(['app.diziel.client', 'app.diziel.partner', 'app.diziel.staff'].every((id) => _ps.indexOf(id) >= 0), 'اللينكات بتاعة المتجر للتلاتة موجودة في الكود');
 t(/نسخة الويب/.test(sheet) && /من غير أي تثبيت/.test(sheet), 'بتدّي بديل واضح من غير تثبيت');
 t(/تأكيد التثبيت من المتصفح/.test(sheet), 'شرح التثبيت بقى طبيعي مش مخيف');
 t(!/اسمح بتثبيت التطبيقات/.test(sheet), 'مفيش لغة «اسمح بتثبيت التطبيقات» المخيفة');
