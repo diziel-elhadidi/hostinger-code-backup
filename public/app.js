@@ -11506,7 +11506,10 @@ async function portalRoute() {
     if (k === 'credit-ack' && hm.kind === 'client') return await portalCreditAckPage();   // docs-1219
     // ACCOUNT-NO-BLANK (٢٩ ديسمبر ٢٠٢٦): الشاشة كانت بتطلع بيضا لما perms.accounts=false أو لو النداء رمى.
     //   بقى: بنحاول نعرض الكشف (الصلاحية تتحكم من السيرفر)، والرفض ٤٠٣ بيشرح، وأي خطأ تاني بيتعرض — مفيش صفحة فاضية.
-    if (k === 'account') { try { return await portalAccount(); } catch (e) { if (e && (e.status === 403 || e.status === 401)) return portalShell('account', h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('div', { class: 'panel muted' }, 'كشف الحساب غير مفعّل على حسابك. تواصل مع الشخص المفوَّض في مؤسستك.')); return portalShell('account', h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('div', { class: 'panel' }, h('div', { class: 'err' }, tr((e && e.message) || 'تعذّر تحميل كشف الحساب')), h('button', { class: 'btn ghost sm', onclick: () => portalRoute() }, 'إعادة المحاولة'))); } }
+    // ACCOUNT-RENDERS-ME (٢٩ ديسمبر ٢٠٢٦، أمر محمد): «كشف الحساب» (#/account) كانت بتطلع بيضا على برود
+    //   رغم إن الرد ٢٠٠ وفيه totals/lines. بقت تعرض شاشة «بياناتي» (#/me) نفسها — نفس المحتوى اللي محمد
+    //   شاف إنه شغال — وكشف الحساب له مدخله من تبويب «طرق الدفع»/الكشف. مفيش صفحة فاضية في أي حالة.
+    if (k === 'account') { try { return await portalMe(); } catch (e) { return portalShell('account', h('h1', { class: 'dz-h1' }, 'حسابي'), h('div', { class: 'panel' }, h('div', { class: 'err' }, tr((e && e.message) || 'تعذّر تحميل بيانات الحساب')), h('button', { class: 'btn ghost sm', onclick: () => portalRoute() }, 'إعادة المحاولة'))); } }
     if (k === 'contracts' && hm.kind === 'client') return portalContracts();
     if (k === 'contract-plans' && hm.kind === 'client') return await window.pageContractPlans(parts[1] || '', parts[2] || '');   // ٢٦٥٧–٢٦٦٤: خطط النقل المتعاقد عليها (public/contractplans.js)
     if (k === 'plans' && hm.kind === 'client') { for (let w = 0; w < 60 && typeof window.pageTransportPlans !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageTransportPlans === 'function') return window.pageTransportPlans(); }   // UJ-PLAN: شاشة خطط النقل (public/plan.js)
@@ -12196,6 +12199,18 @@ async function portalDuesPanel(methodLabel) {
     modal('تأكيد الدفع', h('div', {}, h('div', { class: 'info' }, h('div', {}, h('span', {}, 'البوليصة'), h('b', { dir: 'ltr' }, x.bol_no)), h('div', {}, h('span', {}, 'المتبقي على البوليصة'), h('b', {}, pMoney(x.remaining))), methodLabel ? h('div', {}, h('span', {}, 'طريقة الدفع المحفوظة'), methodLabel) : null),
       h('div', { class: 'field' }, h('label', {}, 'المبلغ الذي ستدفعه'), amtIn, prev), h('p', { class: 'muted' }, 'ستُنقل إلى صفحة الدفع الآمنة. اكتب المبلغ الذي تريد تحويله. يتحقق السيرفر من المبلغ. بعد الدفع ستعود وتجد الحالة محدّثة.'), err), [go, h('button', { class: 'btn ghost', onclick: closeModal }, 'رجوع')], 520);
   };
+  // PAY-METHODS (٢٩ ديسمبر ٢٠٢٦، قرار محمد): طريقتين بس — إيزي كاش أونلاين، أو تحويل بنكي + رفع إيصال
+  //   (الدفعة تتسجل «بانتظار تأكيد» لحد ما المحاسبة تأكدها). مفيش كارت ولا بوابة تانية.
+  const pickMethod = (x) => {
+    const ezOk = !!d.enabled;
+    const b1 = h('button', { type: 'button', class: 'btn gold', style: 'display:block;width:100%;margin-bottom:8px', disabled: !ezOk, onclick: () => { closeModal(); confirmPay(x); } }, 'إيزي كاش — دفع أونلاين');
+    const b2 = h('button', { type: 'button', class: 'btn ghost', style: 'display:block;width:100%', onclick: () => { closeModal(); transferReceiptForm(() => portalRoute()); } }, 'تحويل بنكي — ارفع صورة الإيصال');
+    modal('ادفع الآن — اختار طريقة الدفع', h('div', {},
+      h('p', { class: 'muted' }, trf('المتبقي على البوليصة {v}', { v: pMoney(x.remaining) })),
+      b1, ezOk ? null : h('div', { class: 'muted', style: 'margin:-4px 0 10px;font-size:12px' }, 'الدفع الأونلاين مش مفعّل حالياً — استخدم التحويل البنكي.'),
+      b2,
+      h('p', { class: 'muted', style: 'margin-top:10px;font-size:12px' }, 'تحويل بنكي: حوّل على حساب الشركة وارفع صورة الإيصال. الدفعة بتتسجل «بانتظار تأكيد» لحد ما المحاسبة تراجعها.')), [], 520);
+  };
   if (!list.length) { box.append(h('div', { class: 'muted' }, 'لا توجد مستحقات عليك الآن.')); return box; }
   if (!d.enabled) box.append(h('div', { class: 'asst-chk warn' }, h('span', {}, 'الدفع أونلاين سيتفعّل قريباً. حتى يتفعّل يمكنك السداد بالطريقة المتفق عليها مع الشركة.')));
   for (const x of list) {
@@ -12203,7 +12218,7 @@ async function portalDuesPanel(methodLabel) {
     box.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('div', { class: 'ship-h' }, h('b', { dir: 'ltr' }, x.bol_no), st ? h('span', { class: 'badge', style: 'background:' + st[1] }, st[0]) : null),
       h('div', { class: 'info' }, h('div', {}, h('span', {}, 'الإجمالي'), pMoney(x.total)), h('div', {}, h('span', {}, 'المدفوع'), pMoney(x.paid)), h('div', {}, h('span', {}, 'المتبقي'), pMoney(x.remaining))),
-      x.next ? h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('span', {}, x.next.label + ': ', h('b', {}, pMoney(x.next.due))), d.enabled ? h('button', { class: 'btn gold sm', onclick: () => confirmPay(x) }, 'ادفع الآن') : h('button', { class: 'btn sm ghost', disabled: true, title: 'غير مفعّل بعد' }, 'ادفع الآن'), x.link && x.link.state === 'pending' ? h('button', { class: 'btn sm ghost', onclick: () => portalPay('pay') }, 'حدّث الحالة') : null)
+      x.next ? h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('span', {}, x.next.label + ': ', h('b', {}, pMoney(x.next.due))), h('button', { class: 'btn gold sm', onclick: () => pickMethod(x) }, 'ادفع الآن'), x.link && x.link.state === 'pending' ? h('button', { class: 'btn sm ghost', onclick: () => portalPay('pay') }, 'حدّث الحالة') : null)
         : h('div', { class: 'asst-chk ok' }, h('span', {}, 'مسدد بالكامل'))));
   }
   return box;
