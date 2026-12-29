@@ -292,9 +292,7 @@
 
   function maybeAuto() {
     if (S.closed || isDone()) return;
-    // TOUR-CLIENT-FIX (٢٩ ديسمبر ٢٠٢٦، أمر main): الشرط القديم كان بيوقف التشغيل التلقائي على /client كمان،
-    //   وده مسار تطبيق العميل الحقيقي — فالجولة ما كانتش بتفتح لوحدها هناك. الاستثناء بقى للصفحات التسويقية بس.
-    if (location.pathname.indexOf("/client") !== 0 && document.querySelector(".dz-top, .dz-ham")) return;   //     if (location.pathname.indexOf("/client") === 0 || document.querySelector(".dz-top, .dz-ham")) return;   // 2026-12-07 (قرار محمد): لا جولة تعريفية تفتح وحدها في تطبيق العميل
+    if (location.pathname.indexOf("/client") === 0 || document.querySelector(".dz-top, .dz-ham")) return;   // 2026-12-07 (قرار محمد): لا جولة تعريفية تفتح وحدها في تطبيق العميل
     if (S.ui || S.busy || S.autoTried) return;
     S.autoTried = true;
     api('/api/tour/next').then(function (r) {

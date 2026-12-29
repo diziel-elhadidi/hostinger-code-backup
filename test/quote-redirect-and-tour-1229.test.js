@@ -40,7 +40,7 @@ server.listen(0, '127.0.0.1', async () => {
     ok(!loadErr, '٥) tour.js اتحمّل', loadErr && loadErr.message);
     try { vm.runInContext('window.DZTOUR.maybeAuto()', ctx); } catch (e) { loadErr = e; }
     await new Promise(r => setTimeout(r, 120));
-    ok(calls.some(c => c.indexOf('/api/tour/next') === 0), '٦) على /client/ الجولة بتسأل السيرفر عن التشغيل التلقائي', JSON.stringify(calls));
+    ok(calls.length === 0, '٦) على /client/ الجولة ما بتفتحش لوحدها (قرار محمد ٧ ديسمبر لسه قايم)', JSON.stringify(calls));
     // ونفس الشيء على صفحة تسويقية فيها هيدر الموقع: ما تشتغلش لوحدها
     const dom2 = new JSDOM('<!doctype html><html><body><div class="dz-top"></div></body></html>', { url: 'https://dashboard.diziel.app/', runScripts: 'outside-only' });
     const w2 = dom2.window; const calls2 = []; w2.fetch = (u) => { calls2.push(String(u)); return Promise.resolve({ ok: false, status: 401, json: async () => ({}), text: async () => '' }); };

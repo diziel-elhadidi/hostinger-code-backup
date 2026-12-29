@@ -24,7 +24,11 @@ const partyKindOf = (k) => {
   if (v === 'individual' || v === 'فرد') return 'individual';
   return null;
 };
-const typeOf = (ar) => BY_AR.get(String(ar || '').trim()) || null;
+// DOCNAME-ALIAS (٢٩ ديسمبر ٢٠٢٦): الاسم اللي onboard.js بيزرعه للفرد هو «بطاقة الرقم القومي»،
+//   والاسم الرسمي هنا «بطاقة الرقم القومي للمسؤول». المطابقة الحرفية كانت بتخلي الفرد يرفع
+//   اللي مطلوب منه والنظام يقول ناقص. بنقبل الاسمين — من غير أي تغيير على صفوف مرفوعة موجودة.
+const ALIASES = { 'بطاقة الرقم القومي': 'national_id', 'بطاقة الرقم القومي للمسؤول': 'national_id', 'الرقم القومي': 'national_id' };
+const typeOf = (ar) => { const k = String(ar || '').trim(); const a = ALIASES[k]; return a ? (TYPES.find(t => t.key === a) || null) : (BY_AR.get(k) || null); };
 const isClientKind = (ar) => BY_AR.has(String(ar || '').trim());
 
 // المطلوب من العميل حسب نوع حسابه. النوع مش معروف (null/'') ⇒ مفيش إلزام ومفيش منع.
