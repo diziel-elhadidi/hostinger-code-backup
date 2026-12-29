@@ -25,7 +25,8 @@ function migrateReceiverCols() {
 }
 
 function migrateOfferCols() {
-  for (const c of ['cargo_pack TEXT', 'ins_premium REAL', 'liability_cap REAL']) { try { db.exec('ALTER TABLE offers ADD COLUMN ' + c); } catch (e) {} }
+  // BOL-RECEIVER-FIELDS-EMPTY (٢٩ ديسمبر ٢٠٢٦): عنوان المستلم مكنش ليه حقل على العرض أصلًا
+  for (const c of ['cargo_pack TEXT', 'ins_premium REAL', 'liability_cap REAL', 'receiver_address TEXT']) { try { db.exec('ALTER TABLE offers ADD COLUMN ' + c); } catch (e) {} }
 }
 
 // 2026-12-15: معدل تأمين لكل نوع بضاعة (إضافة فقط)
@@ -323,10 +324,11 @@ function buildSnapshot(trip, extra) {
   // 2026-12-07: جدول operations مفيهوش client / from_place / to_place / cargo — دي على العرض المرتبط (offers).
   // من غير الدمج ده البوليصة بتطلع فاضية (اسم الشاحن والمسار والصنف) وكل شروط الطباعة بتفضل مفتوحة.
   let _distFromOffer = false;   // المسافة قادمة من عرض السعر لا من النقلة — لتُطبع بتسميتها
+  let _OF = null;               // BOL-RECEIVER-FIELDS-EMPTY: صف العرض نفسه — المستلم والوكيل بياناتهم الحقيقية عليه
   let _offerFail = null;        // بند BOL-QUOTE-SILENT: فشل قراءة العرض بيتعلّم على المستند مش بيتسكت
   try {
     const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
-    if (OF) { const own = {}; for (const k of Object.keys(trip)) if (trip[k] != null && trip[k] !== '') own[k] = trip[k]; trip = Object.assign({}, OF, own);
+    if (OF) { _OF = OF; const own = {}; for (const k of Object.keys(trip)) if (trip[k] != null && trip[k] !== '') own[k] = trip[k]; trip = Object.assign({}, OF, own);
       if (own.distance_km == null && trip.distance_km != null && String(trip.distance_km).trim() !== '') _distFromOffer = true; }
   } catch (e) {
     // بند BOL-QUOTE-SILENT (2026-12-25): كان catch فاضي — لو قراءة عرض السعر فشلت البوليصة كانت تتطبع
@@ -349,6 +351,12 @@ function buildSnapshot(trip, extra) {
   const driver = look('drivers', trip.driver);
   const truck = look('trucks', trip.truck);
   const agent = truck && truck.agent ? (() => { try { return db.prepare('SELECT * FROM agents WHERE code=?').get(String(truck.agent)); } catch (e) { return null; } })() : null;
+  // BOL-AGENT-MISSING (٢٩ ديسمبر ٢٠٢٦): الوكيل كان بيتقرا من truck.agent بس. لو العربية من غير وكيل
+  // يبقى الطرف فاضي، مع إن كود الوكيل متسجل على العرض (offers.agent_code — بيكتبه portal.js).
+  // الترتيب: truck.agent ← offers.agent_code ← parties.agent (الوكيل المسجّل على طرف العميل).
+  const _agentCode = (truck && truck.agent) || (_OF && _OF.agent_code) || (client && client.agent) || null;
+  const _agentRow = _agentCode ? (() => { try { return db.prepare('SELECT * FROM agents WHERE code=?').get(String(_agentCode)) || look('parties', _agentCode); } catch (e) { return null; } })() : null;
+  const agentP = _agentRow;
   const setv = (k) => { try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); if (!r || r.v == null) return null; let v = r.v; try { v = JSON.parse(r.v); } catch (e) {} return v == null ? null : (String(v).trim() || null); } catch (e) { return null; } };
   const brTax = setv('company_tax_id'), brCr = setv('company_cr');
   const req = (v, label) => { if (v == null || v === '') missing.push(label); return v == null || v === '' ? null : v; };
@@ -436,12 +444,18 @@ function buildSnapshot(trip, extra) {
     det_clause: (trip.det_rate != null && +trip.det_rate > 0) ? { on: trip.det_on || null, free_load: trip.det_free_load != null ? +trip.det_free_load : null, free_unload: trip.det_free_unload != null ? +trip.det_free_unload : null, rate: +trip.det_rate, bearer: trip.det_bearer || null } : null,
     parties: {
       shipper: { code: trip.client || null, name: req(trip.client_name || (client && client.name), 'parties.shipper.name'), tax_no: (client && client.tax_no) || null, phone: (client && client.phone) || null, contact: (client && client.contact) || null, address: (client && client.address) || null },
+      // BOL-RECEIVER-FIELDS-EMPTY: أعمدة operations.receiver_* موجودة بس مفيش كود بيكتب فيها —
+      // البيانات الحقيقية على العرض (offers.receiver_name/phone/note + receiver_address).
+      // الأولوية لقيمة النقلة لو موجودة، وبعدها العرض، والملاحظة بتروح خانة «المسؤول».
       receiver: {
-        name: trip.receiver_name || null, address: trip.receiver_address || null, contact: trip.receiver_contact || null,
-        phone: trip.receiver_phone || null, delivery_date: trip.delivery_date || null,
+        name: trip.receiver_name || (_OF && _OF.receiver_name) || null,
+        address: trip.receiver_address || (_OF && (_OF.receiver_address || _OF.to_desc)) || null,
+        contact: trip.receiver_contact || (_OF && (_OF.receiver_note || _OF.receiver_contact)) || null,
+        phone: trip.receiver_phone || (_OF && _OF.receiver_phone) || null,
+        delivery_date: trip.delivery_date || (_OF && _OF.deliver_by) || null,
       },
       // BOL-AGENT-PARTY (٢٩ ديسمبر ٢٠٢٦، أمر محمد): الوكيل طرف رابع على البوليصة — اسم + مرجع العملية
-      agent: { code: (agent && agent.code) || (truck && truck.agent) || null, name: (agent && (agent.name || agent.name_ar)) || null, ref: trip.offer || null, phone: (agent && agent.phone) || null },
+      agent: { code: (agentP && agentP.code) || _agentCode || null, name: (agentP && (agentP.name || agentP.name_ar)) || null, ref: (agentP && (agentP.code || agentP.name)) || null, phone: (agentP && (agentP.phone || agentP.phone2)) || null },
       broker: { name: 'شركة الشبكة العنكبوتية للنقل البري (ديزل)', tax_no: brTax, commercial_reg: brCr, emergency: '', ops_contact: trip.ops_emp_name || null },
       operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name) || (trip.supplier_snap && !supplier ? trip.supplier_snap : null), 'parties.operator.name'), supplier_class: (supplier && supplier.supplier_class) || null, tax_no: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.tax_no) || null), transport_license: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.transport_license) || null) },
     },
@@ -503,6 +517,8 @@ function buildSnapshot(trip, extra) {
       intl: { country: trip.country || null, customs_port: trip.customs_port || null, customs_bearer: trip.customs_bearer || null },
       // BOL-PRINT-FIELDS (٢٩ ديسمبر ٢٠٢٦): التصاريح — المصدر كيان offers (permit_req/type/no/exp)، ومفيش صف إلا لما فيه قيمة
       permit: { req: trip.permit_req || null, type: trip.permit_type || null, no: trip.permit_no || null, exp: trip.permit_exp || null },
+      // BOL-PRINT-FIELDS (٢٩ ديسمبر ٢٠٢٦، أمر محمد): تصاريح النقلة (شركة/مقاول) موجودة على العملية ومكانتش بتوصل للمستند
+      permits: { company: trip.company_permit || null, contractor: trip.contractor_permit || null },
     },
     truck: {
       type: (truck && truck.type) || trip.truck || null, plate: (truck && truck.head_plate) || trip.plate || null,
@@ -862,6 +878,8 @@ function docData(s) {
       shipper: { name: g(P.shipper, 'name'), tax: g(P.shipper, 'tax') || g(P.shipper, 'tax_no'), contact: g(P.shipper, 'contact'), phone: g(P.shipper, 'phone'), address: g(P.shipper, 'address') },
       receiver: { name: g(P.receiver, 'name'), due: g(P.receiver, 'due') || g(P.receiver, 'delivery_date'), contact: g(P.receiver, 'contact'), phone: g(P.receiver, 'phone'), address: g(P.receiver, 'address') },
       broker: { name: g(P.broker, 'name'), reg: g(P.broker, 'reg') || g(P.broker, 'commercial_reg'), license: g(P.broker, 'license') || g(P.broker, 'transport_license'), contact: g(P.broker, 'ops_contact') || g(P.broker, 'contact'), phone: g(P.broker, 'phone'), tax: g(P.broker, 'tax_no') || g(P.broker, 'tax') },
+      // BOL-AGENT-MISSING: الوكيل طرف على البوليصة (السجل من parties أو agents) — كان بيطلع فاضي
+      agent: { name: g(P.agent, 'name'), code: g(P.agent, 'code'), ref: g(P.agent, 'ref'), phone: g(P.agent, 'phone') },
       operator: P.operator || {},
     },
     R: { from: g(R, 'from') || g(R, 'from_place'), to: g(R, 'to') || g(R, 'to_place'), distance_km: g(R, 'distance_km'), distance_source: R.distance_source || null, note: g(R, 'note'), load_times: tm(LOAD), unload_times: tm(UN) },
@@ -872,6 +890,7 @@ function docData(s) {
       container: { no: g(CG.container || {}, 'no') || g(CG, 'container_no'), type: g(CG.container || {}, 'type') || g(CG, 'container_type'), weight: g(CG.container || {}, 'weight') != null ? g(CG.container || {}, 'weight') : g(CG, 'container_weight') },
       stops: (function () { try { const v = Array.isArray(CG.stops) ? CG.stops : (typeof CG.stops === 'string' ? JSON.parse(CG.stops) : null); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
       permit: { req: g(CG.permit || {}, 'req'), type: g(CG.permit || {}, 'type'), no: g(CG.permit || {}, 'no'), exp: g(CG.permit || {}, 'exp') },
+      permits: { company: g(CG.permits || {}, 'company') || g(CG, 'company_permit'), contractor: g(CG.permits || {}, 'contractor') || g(CG, 'contractor_permit') },
       intl: { country: g(CG.intl || {}, 'country') || g(CG, 'country') || g(CG, 'origin_country'), port: g(CG.intl || {}, 'port') || g(CG.intl || {}, 'customs_port') || g(CG, 'customs_port'), bearer: g(CG.intl || {}, 'bearer') || g(CG.intl || {}, 'customs_bearer') }, condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
     T: T, M: M,
     DL: { status: g(DL, 'status'), received_full: DL.received_full != null ? DL.received_full : (DL.status === 'كاملة' || DL.status === 'اتسلمت كاملة'), count: g(DL, 'count'), weight: g(DL, 'weight') || g(DL, 'received'), shortage: g(DL, 'shortage') || g(DL, 'short'), notes: g(DL, 'notes'), photos: DL.photos || (DL.pod ? [DL.pod] : []) },
@@ -914,7 +933,27 @@ function printHtmlRaw(bol, copyKey, opts) {
   opts = opts || {};
   const C = COPIES[copyKey]; if (!C) throw new Error('copyKey؟');
   const LAY = COPY_LAYOUT[copyKey] || copyKey;   // BOL-FIVE-COPIES: التخطيط من النسخة، واللون/الاسم من COPIES
-  const s = typeof bol.snapshot === 'string' ? JSON.parse(bol.snapshot) : bol.snapshot;
+  let s = typeof bol.snapshot === 'string' ? JSON.parse(bol.snapshot) : bol.snapshot;
+  // BOL-RECEIVER-FIELDS-EMPTY (٢٩ ديسمبر ٢٠٢٦): بوالص اتصدرت قبل ما المستلم يبقى إجباري على الإصدار
+  // لقطتها فيها parties.receiver فاضي/ناقص — والبيانات موجودة على النقلة. بنكمّل وقت الطباعة
+  // (نسخة المستلم واللينك العام بيرندروا من نفس الدالة) من غير ما نلمس صف البوليصة نفسه.
+  try {
+    const _rcv = (s && s.parties && s.parties.receiver) || null;
+    if (!_rcv || !String(_rcv.name || '').trim() || !String(_rcv.phone || '').trim()) {
+      const _op = db.prepare('SELECT receiver_name,receiver_phone,receiver_contact,receiver_address,delivery_date FROM operations WHERE code=?').get(String(bol.op_code || ''));
+      if (_op && (_op.receiver_name || _op.receiver_phone)) {
+        s = Object.assign({}, s, { parties: Object.assign({}, (s && s.parties) || {}) });
+        s.parties.receiver = Object.assign({}, _rcv || {}, {
+          name: (_rcv && _rcv.name) || _op.receiver_name || null,
+          phone: (_rcv && _rcv.phone) || _op.receiver_phone || null,
+          contact: (_rcv && _rcv.contact) || _op.receiver_contact || null,
+          address: (_rcv && _rcv.address) || _op.receiver_address || null,
+          delivery_date: (_rcv && _rcv.delivery_date) || _op.delivery_date || null,
+        });
+      }
+    }
+  } catch (e) {}
+
   const DD = docData(s); const P = DD.P, R = DD.R, CG = DD.CG, T = DD.T, M = DD.M, DL = DD.DL;
   // حالة التسليم: الـsnapshot يأخذ qty_status (مراجعة الكمية) — وإن كان فارغًا نأخذ حالة النقلة نفسها
   if (opts.live && opts.live.delivery) { if (!DL.status) DL.status = opts.live.delivery.status; if (DL.weight == null && opts.live.delivery.weight != null) DL.weight = opts.live.delivery.weight; }
@@ -963,8 +1002,9 @@ function printHtmlRaw(bol, copyKey, opts) {
   secs.push(section(N(), 'الأطراف', `<table class="t">
     ${row2('الشاحن (العميل)', LAY === 'carrier' ? `<span dir="ltr">${esc((P.shipper && P.shipper.code) || '—')}</span>` : `<b>${esc(P.shipper && P.shipper.name)}</b><br>${P.shipper && P.shipper.address ? 'العنوان: ' + esc(P.shipper.address) + '<br>' : ''}الرقم الضريبي: ${esc(P.shipper && P.shipper.tax || '—')}<br>المسؤول: ${esc(P.shipper && P.shipper.contact || '—')} · الهاتف: ${esc(P.shipper && P.shipper.phone || '—')}`,
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
-    ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b>${(P.broker && P.broker.tax) ? '<br>الرقم الضريبي: ' + esc(P.broker.tax) : ''}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
+    ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b>${(P.broker && P.broker.reg) ? '<br>السجل التجاري: ' + esc(P.broker.reg) : ''}${(P.broker && P.broker.tax) ? '<br>الرقم الضريبي: ' + esc(P.broker.tax) : ''}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
+    ${(P.agent && (P.agent.name || P.agent.code)) ? row2('الوكيل', `<b>${esc(P.agent.name || P.agent.code)}</b>${P.agent.ref ? '<br>مرجع الوكيل: ' + esc(P.agent.ref) : ''}${P.agent.phone ? '<br>الهاتف: ' + esc(P.agent.phone) : ''}`, '', '') : ''}
   </table>` + `<div class="cap"><span class="cap-h">قبل التوقيع — حدود مسؤولية ديزل</span><b>ديزل وسيط نقل بري وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم.</b> <b>ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span class="cap-en" dir="ltr">Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery.</span><span class="cap-en" dir="ltr">This does not affect the customer's right of recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
 
   const tm = (t) => t || {};
@@ -1018,6 +1058,9 @@ function printHtmlRaw(bol, copyKey, opts) {
     if (_pm.exp) _pmParts.push('انتهاء: ' + esc(String(_pm.exp).slice(0, 10)));
     if (_pmParts.length) _cargoPairs.push(['permit', 'التصريح', _pmParts.join(' · ')]);
     else if (_pm.req && !/^لا\s*تصاريح/.test(String(_pm.req).trim())) _cargoPairs.push(['permit', 'التصريح', esc(String(_pm.req).trim())]);
+    const _pms = CG.permits || {};   // BOL-PRINT-FIELDS (٢٩ ديسمبر): تصريح الشركة وتصريح المقاول
+    if (_pms.company) _cargoPairs.push(['permit_company', 'تصريح الشركة', esc(_pms.company)]);
+    if (_pms.contractor) _cargoPairs.push(['permit_contractor', 'تصريح المقاول', esc(_pms.contractor)]);
   }
   const _cargoRows = [];
   for (let _i = 0; _i < _cargoPairs.length; _i += 2) {

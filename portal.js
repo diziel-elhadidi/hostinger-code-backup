@@ -3902,8 +3902,9 @@ async function route(ctx) {
       // بأسعار العميل (مش نسخة الناقل). الطلب صريح بـ?copy=client، والافتراضي زي ما هو حسب الدور.
       const _reqCopy = String(new URL(req.url, 'http://x').searchParams.get('copy') || '').trim();
       const _copyKey = (function () {
-        if (_reqCopy === 'client' && ['client', 'owner', 'supplier'].includes(x.kind)) return 'client';
-        return x.kind === 'client' ? 'client' : x.kind === 'owner' ? 'owner' : 'carrier';
+        if (_reqCopy === 'client' && ['client', 'owner', 'supplier', 'agent'].includes(x.kind)) return 'client';
+        // AGENT-PRINT-OWN-COPY (٢٩ ديسمبر ٢٠٢٦): الوكيل بيطبع نسخته BOL-A-v1 من بوابته، مش نسخة المشغّل
+        return x.kind === 'client' ? 'client' : x.kind === 'owner' ? 'owner' : x.kind === 'agent' ? 'agent' : 'carrier';
       })();
       const html = BOL.printHtml(Object.assign({}, row, { signatures: sigs }), _copyKey, { gate: false, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true, fontPath: '/fonts' });
       try { require('./actionlog').log({ action: 'read', entity: 'bols', entity_id: row.bol_no, username: u.username, role: u.role, detail: 'فتح البوليصة من «مستنداتي»' }); } catch (e) { }
