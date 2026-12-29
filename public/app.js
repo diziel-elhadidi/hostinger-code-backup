@@ -11536,6 +11536,7 @@ async function portalRoute() {
     if (k === 'collections' && hm.kind === 'client') return portalCollectionsPage();   // collections
     if (k === 'places' && (hm.kind === 'client' || hm.kind === 'owner')) return portalPlacesPage();   // placesbook6
     if (k === 'room') return await window.pageClientRoom();
+    if (k === 'contacts' && hm.kind === 'client') return await portalContacts();   // CONTACTS-MANAGEMENT: دفتر جهات اتصال العميل
     if (k === 'referral') return await portalReferral();   // UI-290: إشعارات الإحالة بتفتح #/referral   // شاشة العميل: نقلاته وبوالصه ومدفوعاته ومستنداته
     if (k === 'permits' && hm.kind === 'client') return await portalEntryPermits();   // UI-144: تصاريح الدخول من بوابة الويب
     if (k === 'deficit') { for (let w = 0; w < 60 && typeof window.pageDeficitPortal !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageDeficitPortal === 'function') return window.pageDeficitPortal(); }
@@ -17151,6 +17152,101 @@ function inviteContactDialog() {
     h('div', { class: 'field' }, h('label', {}, CI.t(L, 'name')), nameIn),
     err, out, h('div', { style: 'margin-top:10px' }, go)), [], 520);
 }
+// CONTACTS-MANAGEMENT (٢٩ ديسمبر ٢٠٢٦): إدارة جهات الاتصال عند العميل.
+//   السيرفر: GET contacts (قايمة + علامة دعوة سارية) · POST contacts (إضافة) · PUT contacts/<id> (تعديل) ·
+//   DELETE contacts/<id> · POST contacts/import (دفعة من جهاز المستخدم) · GET contacts/export (JSON).
+//   الدعوة من جهة الاتصال بتستخدم نفس مسار /api/invite-links الموجود (مفيش مسار دعوات تاني).
+async function portalContacts() {
+  const box = h('div', {});
+  portalShell('contacts', h('h1', { class: 'dz-h1' }, 'جهات اتصالي'), box);
+  const err = h('div', { class: 'err' });
+  const filter = h('input', { type: 'search', placeholder: 'دوّر بالاسم أو الرقم' });
+  const name = h('input', { type: 'text', maxlength: '80', placeholder: 'الاسم' });
+  const phone = h('input', { type: 'tel', maxlength: '20', placeholder: 'الموبايل (٨ أرقام على الأقل)', dir: 'ltr' });
+  const email = h('input', { type: 'email', maxlength: '120', placeholder: 'الإيميل (اختياري)', dir: 'ltr' });
+  const note = h('input', { type: 'text', maxlength: '200', placeholder: 'ملاحظة (اختياري)' });
+  const addBtn = h('button', { type: 'button', class: 'btn gold' }, 'أضف جهة اتصال');
+  const listBox = h('div', { class: 'muted' }, 'جاري التحميل…');
+  let rows = [];
+
+  const inviteFrom = async (c) => {
+    err.textContent = '';
+    try {
+      const inv = await api('invite-links', { method: 'POST', body: { phone: c.phone, name: c.name, kind: 'client' } });
+      const link = String((inv && (inv.url || ('/join?c=' + inv.code))) || '');
+      const full = /^https?:/i.test(link) ? link : (location.origin + link);
+      try { await navigator.clipboard.writeText(full); toast('لينك الدعوة اتنسخ'); } catch (e) { toast('لينك الدعوة: ' + full); }
+      await draw();
+    } catch (e) { err.textContent = tr(e.message); }
+  };
+  const editOne = (c) => {
+    const n2 = h('input', { class: 'dlg-in', value: c.name }), p2 = h('input', { class: 'dlg-in', value: c.phone, dir: 'ltr' }), e2 = h('input', { class: 'dlg-in', value: c.email || '', dir: 'ltr' }), er2 = h('div', { class: 'err' });
+    modal('تعديل جهة الاتصال', h('div', {}, h('label', { class: 'muted' }, 'الاسم'), n2, h('label', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الموبايل'), p2, h('label', { class: 'muted', style: 'display:block;margin-top:6px' }, 'الإيميل'), e2, er2),
+      [h('button', { class: 'btn', onclick: async () => {
+        er2.textContent = '';
+        try { await api('contacts/' + c.id, { method: 'PUT', body: { name: n2.value, phone: p2.value, email: e2.value } }); closeModal(); toast('اتحفظ'); await draw(); }
+        catch (e) { er2.textContent = tr(e.message); }
+      } }, 'حفظ')], 440);
+  };
+  const delOne = async (c) => {
+    if (!await askConfirm('تمسح «' + c.name + '» من دفترك؟')) return;
+    err.textContent = '';
+    try { await api('contacts/' + c.id, { method: 'DELETE' }); toast('اتمسحت'); await draw(); }
+    catch (e) { err.textContent = tr(e.message); }
+  };
+  const draw = async () => {
+    let d;
+    try { d = await api('contacts'); } catch (e) { listBox.replaceChildren(h('div', { class: 'err' }, tr(e.message))); return; }
+    rows = (d && d.contacts) || [];
+    const term = String(filter.value || '').trim().toLowerCase();
+    const shown = term ? rows.filter((c) => (c.name + ' ' + c.phone + ' ' + (c.email || '')).toLowerCase().indexOf(term) >= 0) : rows;
+    listBox.replaceChildren(
+      h('div', { class: 'muted', style: 'margin-bottom:6px' }, 'المحفوظين: ' + rows.length + ' من ' + (d && d.max ? d.max : '—')),
+      shown.length
+        ? h('div', { class: 'p-list' }, shown.map((c) => h('div', { class: 'ship', style: 'cursor:default' },
+          h('div', { class: 'ship-h' }, h('b', {}, c.name), c.invite ? h('span', { class: 'badge' }, 'دعوة سارية') : null),
+          h('div', { class: 'muted', dir: 'auto' }, [c.phone, c.email, c.note].filter(Boolean).join(' • ')),
+          h('div', { style: 'display:flex;gap:6px;margin-top:6px;flex-wrap:wrap' },
+            h('button', { type: 'button', class: 'btn ghost sm', onclick: () => inviteFrom(c) }, 'اعمل دعوة'),
+            h('button', { type: 'button', class: 'btn ghost sm', onclick: () => editOne(c) }, 'تعديل'),
+            h('button', { type: 'button', class: 'btn danger sm', onclick: () => delOne(c) }, 'حذف')))))
+        : h('div', { class: 'panel muted' }, rows.length ? 'مفيش نتيجة للبحث.' : 'دفترك فاضي — ضيف أول جهة اتصال فوق.'));
+  };
+  addBtn.onclick = async () => {
+    err.textContent = '';
+    addBtn.disabled = true;
+    try {
+      await api('contacts', { method: 'POST', body: { name: name.value, phone: phone.value, email: email.value, note: note.value } });
+      name.value = ''; phone.value = ''; email.value = ''; note.value = '';
+      toast('اتضافت');
+      await draw();
+    } catch (e) { err.textContent = tr(e.message); }
+    addBtn.disabled = false;
+  };
+  const impBtn = h('button', { type: 'button', class: 'btn ghost' }, 'استورد من جهازك');
+  impBtn.onclick = async () => {
+    err.textContent = '';
+    const nav = navigator;
+    if (!(nav && nav.contacts && typeof nav.contacts.select === 'function')) { err.textContent = 'الاستيراد من الجهاز مش متاح في المتصفح ده — ضيف الجهة يدوي، أو استخدم تطبيق العميل.'; return; }
+    try {
+      const picked = await nav.contacts.select(['tel', 'name', 'email'], { multiple: true });
+      const payload = (picked || []).map((c) => ({ name: (Array.isArray(c.name) ? c.name[0] : c.name) || '', phone: (Array.isArray(c.tel) ? c.tel[0] : c.tel) || '', email: (Array.isArray(c.email) ? c.email[0] : c.email) || '' }));
+      if (!payload.length) return;
+      const r = await api('contacts/import', { method: 'POST', body: { contacts: payload } });
+      toast('اتضاف ' + r.added + ' · اتخطى ' + r.skipped + ' مكرر');
+      await draw();
+    } catch (e) { err.textContent = tr(e.message); }
+  };
+  filter.oninput = () => draw();
+  box.append(
+    h('div', { class: 'panel' },
+      h('h4', { style: 'margin:0 0 6px' }, 'جهة اتصال جديدة'),
+      h('div', { style: 'display:grid;gap:6px;max-width:420px' }, name, phone, email, note),
+      err,
+      h('div', { style: 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap' }, addBtn, impBtn, h('a', { class: 'btn ghost', href: '/api/contacts/export', target: '_blank', rel: 'noopener' }, 'نزّل دفترك'))),
+    h('div', { class: 'panel' }, filter, listBox));
+  await draw();
+}
 async function portalReferral() {
   const box = h('div', { class: 'panel' }, h('div', { class: 'muted' }, 'جاري التحميل…'));
   portalShell('referral', h('h1', { class: 'dz-h1' }, 'الإحالة'), box);
@@ -17166,7 +17262,7 @@ async function portalReferral() {
   box.append(
     h('div', { class: 'muted' }, 'كودك'),
     h('b', { dir: 'ltr', style: 'font-size:18px' }, String(d.code || '—')),
-    h('div', { style: 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap' }, linkIn, copy, h('button', { type: 'button', class: 'btn ghost', onclick: () => inviteContactDialog() }, window.dzContactInvites ? window.dzContactInvites.t((typeof L10N !== 'undefined' && L10N.lang) ? L10N.lang : 'ar', 'title') : '')),
+    h('div', { style: 'display:flex;gap:8px;margin-top:10px;flex-wrap:wrap' }, linkIn, copy, h('button', { type: 'button', class: 'btn ghost', onclick: () => { location.hash = '#/contacts'; } }, 'جهات اتصالي'), h('button', { type: 'button', class: 'btn ghost', onclick: () => inviteContactDialog() }, window.dzContactInvites ? window.dzContactInvites.t((typeof L10N !== 'undefined' && L10N.lang) ? L10N.lang : 'ar', 'title') : '')),
     h('div', { style: 'display:flex;gap:8px;margin-top:12px;flex-wrap:wrap' }, stat('أحضرت', d.brought), stat('حسابات نشطة', d.active), stat('رحلات مقفولة', d.closed_trips)),
     h('div', { style: 'display:flex;gap:8px;margin-top:8px;flex-wrap:wrap' }, stat('مكافأة مستحقة', d.rewards && d.rewards.eligible), stat('مدفوعة', d.rewards && d.rewards.paid)),
     d.rule ? h('p', { class: 'muted', style: 'margin-top:10px' }, String(d.rule)) : null,
