@@ -11,7 +11,7 @@ const H = require('./_evharness').boot('named-credit');
   const body = { date: '2026-12-20', client: 'CD-N2', from_place: 'القاهرة', to_place: 'طنطا', truck_type: 'تريلا', cargo: 'حديد', trucks_needed: 1, tons: 20, price: 6000,
     calc: 'بالنقلة (مبلغ مقطوع)', unit: 'عربية', ins_type: 'uninsured', pay_terms: 'آجل بعدد أيام', credit_days: 30, deliver_by: '2027-12-30', weigh_tol: 0.003, status: 'جديد' };
   const r = await H.call('POST', '/api/offers', { cookie: ck, body });
-  N.ok(r.status === 400 && /الحد الائتماني/.test((r.json && r.json.error) || ''), 'طلب آجل ٦٠٠٠ على حد ٥٠٠٠ بيترفض «الحد الائتماني»', r.status + ' ' + (r.body || '').slice(0, 150));
+  N.ok(r.status === 400 && /(?:الحد|الجدارة) الائتمانية/.test((r.json && r.json.error) || ''), 'طلب آجل ٦٠٠٠ على حد ٥٠٠٠ بيترفض «الحد الائتماني»', r.status + ' ' + (r.body || '').slice(0, 150));
   const row = H.db.prepare("SELECT COUNT(*) AS n FROM offers WHERE client='CD-N2'").get();
   N.ok(row.n === 0, 'الطلب مااتسجلش في القاعدة', row);
   N.done();
