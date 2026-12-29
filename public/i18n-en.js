@@ -19644,5 +19644,8 @@ window.I18N_EN={
   "اكتب كود الشركة أو رقم موبايلك المتعامل بيه مع ديزل، أو ملاحظة قصيرة — عشان نلاقي حسابك.":"Enter the company code or the mobile number you deal with Diziel under, or a short note — so we can find your account.",
   "طلب ربط حساب طرف":"Party account-link request",
   "عايز يتربط بطرف":"wants to be linked to a party",
-  "تعذّر تسجيل الاستلام":"Couldn't record the receipt"
+  "تعذّر تسجيل الاستلام":"Couldn't record the receipt",
+  "رابط المستلم":"Receiver link",
+  "لينك للمستلم يفتحه من غير تسجيل دخول ويقرأ البوليصة ويسجل الاستلام — صالح ٧ أيام.":"A receiver link opens without sign-in: it shows the BOL and records the receipt. Valid for 7 days.",
+  "انسخ اللينك من الخانة":"Copy the link from the field"
 };
