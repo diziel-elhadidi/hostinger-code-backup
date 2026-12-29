@@ -19,7 +19,7 @@ try { D.db.prepare('INSERT INTO operations(code,c_vat) VALUES(?,?)').run('OP-VAT
 if (ins) { const r3 = B.vatBaseCheck({ money: { vat: 0, vat_rate: 0.14, client_prevat: 18200 } }, 'OP-VAT-YES'); ok('٣) البوليصة مختارة «ضريبة» والضريبة صفر ⇒ البوابة لسه بتقفل', r3.ok === false, JSON.stringify(r3)); }
 else ok('٣) [متخطّى] تعذّر إنشاء نقلة فحص', true);
 // ٤) الوعاء المسجّل vat_base_amt هو الحاكم (١٤٪ × ١٨٬٧٤٦ = ٢٬٦٢٤٫٤٤) حتى لو client_prevat ١٨٬٢٠٠
-if (ins) { const r4 = B.vatBaseCheck({ money: { vat: 2624.44, vat_rate: 0.14, client_prevat: 18200, vat_base_amt: 18746 } }, 'OP-VAT-YES'); ok('٤) الوعاء المسجّل 18746 ⇒ ضريبة 2624.44 مقبولة', r4.ok === true, JSON.stringify(r4)); }
+if (ins) { const r4 = B.vatBaseCheck({ money: { vat: 2624.44, vat_rate: 0.14, client_prevat: 18200, vat_base_amt: 18746, vat_base_mode: "value" } }, 'OP-VAT-YES'); ok('٤) الوعاء المسجّل 18746 ⇒ ضريبة 2624.44 مقبولة', r4.ok === true, JSON.stringify(r4)); }
 else ok('٤) [متخطّى] تعذّر إنشاء نقلة فحص', true);
 console.log('\n' + pass + ' ناجح · ' + fail + ' فاشل');
 process.exit(fail ? 1 : 0);
