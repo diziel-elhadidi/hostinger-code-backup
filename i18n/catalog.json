@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94115,
+   "ui": 94208,
    "enum": 1
   },
   "counts": {
-   "total": 19739,
+   "total": 19832,
    "error": 2089,
    "ui": 17348,
    "enum": 148
@@ -98869,6 +98869,378 @@
    "ar": "حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.",
    "en": "Your account is waiting for the company's approval before your first order, because you signed up without an email. We'll call the number you registered once it's approved — you don't need to do anything.",
    "src": "ui"
+  },
+  "ui.94115": {
+   "ar": "بعد التسجيل بيوصلك",
+   "en": "After you sign up you'll get"
+  },
+  "ui.94116": {
+   "ar": "كود من ٦ أرقام على إيميلك",
+   "en": "a 6-digit code on your email"
+  },
+  "ui.94117": {
+   "ar": "لتأكيد الحساب، وبعدها بتدخل بكلمة المرور دي.",
+   "en": "to confirm the account, then you sign in with this password."
+  },
+  "ui.94118": {
+   "ar": "اختار…",
+   "en": "Choose…"
+  },
+  "ui.94119": {
+   "ar": "المحافظة",
+   "en": "Governorate"
+  },
+  "ui.94120": {
+   "ar": "المنطقة / المركز اللي هتشتغل فيه",
+   "en": "Area / district you'll work in"
+  },
+  "ui.94121": {
+   "ar": "6 أحرف على الأقل",
+   "en": "6 characters minimum"
+  },
+  "ui.94122": {
+   "ar": "مثال: الشرقية",
+   "en": "Example: Sharqia"
+  },
+  "ui.94123": {
+   "ar": "مثال: العاشر من رمضان وبلبيس",
+   "en": "Example: 10th of Ramadan and Bilbeis"
+  },
+  "ui.94124": {
+   "ar": "الطلب اتسجل — الرصيد بيزيد بعد تأكيد الحسابات",
+   "en": "Request recorded — the balance increases after Accounts confirms"
+  },
+  "ui.94125": {
+   "ar": "طلب الاسترجاع اتسجل — محتاج اعتماد الحسابات",
+   "en": "Refund request recorded — needs Accounts approval"
+  },
+  "ui.94126": {
+   "ar": "تعذّر تحميل بيانات الحساب",
+   "en": "Couldn't load the account data"
+  },
+  "ui.94127": {
+   "ar": "إيزي كاش — دفع أونلاين",
+   "en": "EasyKash — pay online"
+  },
+  "ui.94128": {
+   "ar": "تحويل بنكي — ارفع صورة الإيصال",
+   "en": "Bank transfer — upload the receipt image"
+  },
+  "ui.94129": {
+   "ar": "المتبقي على البوليصة {v}",
+   "en": "Remaining on the waybill {v}"
+  },
+  "ui.94130": {
+   "ar": "الدفع الأونلاين مش مفعّل حالياً — استخدم التحويل البنكي.",
+   "en": "Online payment isn't enabled right now — use a bank transfer."
+  },
+  "ui.94131": {
+   "ar": "تحويل بنكي: حوّل على حساب الشركة وارفع صورة الإيصال. الدفعة بتتسجل «بانتظار تأكيد» لحد ما المحاسبة تراجعها.",
+   "en": "Bank transfer: send to the company account and upload the receipt image. The payment is recorded as pending confirmation until Accounts reviews it."
+  },
+  "ui.94132": {
+   "ar": "مصاريف إدارية (حساب بعملتها)",
+   "en": "Admin fee (account in its own currency)"
+  },
+  "ui.94133": {
+   "ar": "عروض الموردين على طلباتك، بسعر الشاحنة شاملاً المصاريف الإدارية (بدون ضريبة القيمة المضافة إن وُجدت). اختر العرض المناسب أو ارفضه.",
+   "en": "Supplier offers on your requests, at the truck price including the admin fee (excluding VAT where applicable). Accept the offer that suits you or reject it."
+  },
+  "ui.94134": {
+   "ar": "كل نوع بيفتح فورم مختلف — العميل بيشحن، والمورد عنده شاحنات.",
+   "en": "Each type opens a different form — a client ships, a supplier has trucks."
+  },
+  "ui.94135": {
+   "ar": "موظف في ديزل؟ حسابك بيتعمل من إدارة الشركة — كلّمنا على واتساب.",
+   "en": "Work at Diziel? Your account is created by company admin — message us on WhatsApp."
+  },
+  "ui.94136": {
+   "ar": "صفتك: شركة أم فرد؟",
+   "en": "Your capacity: company or individual?"
+  },
+  "ui.94137": {
+   "ar": "محفظتي",
+   "en": "My wallet"
+  },
+  "ui.94138": {
+   "ar": "المتاح في المحفظة",
+   "en": "Available in the wallet"
+  },
+  "ui.94139": {
+   "ar": "الحد الائتماني",
+   "en": "Credit limit"
+  },
+  "ui.94140": {
+   "ar": "ديزل مش بتموّل — الائتمان صفر إلا لشركات موثوقة بحد يحدده الأدمن. اللي في المحفظة فلوسك انت.",
+   "en": "Diziel doesn't lend — credit is zero except for trusted companies with a limit set by the admin. What's in the wallet is your own money."
+  },
+  "ui.94141": {
+   "ar": "شحن مستني تأكيد الحسابات:",
+   "en": "Top-ups awaiting Accounts confirmation:"
+  },
+  "ui.94142": {
+   "ar": "استرجاع مستني الاعتماد:",
+   "en": "Refunds awaiting approval:"
+  },
+  "ui.94143": {
+   "ar": "مفيش حركة لسه.",
+   "en": "No transactions yet."
+  },
+  "ui.94144": {
+   "ar": "بانتظار الحسابات",
+   "en": "Awaiting Accounts"
+  },
+  "ui.94145": {
+   "ar": "مفيش طلبات معلّقة.",
+   "en": "No pending requests."
+  },
+  "ui.94146": {
+   "ar": "رقم العملية / مرجع التحويل",
+   "en": "Transaction number / transfer reference"
+  },
+  "ui.94147": {
+   "ar": "اطلب شحن",
+   "en": "Request top-up"
+  },
+  "ui.94148": {
+   "ar": "سبب الاسترجاع",
+   "en": "Reason for the refund"
+  },
+  "ui.94149": {
+   "ar": "اطلب استرجاع",
+   "en": "Request refund"
+  },
+  "ui.94150": {
+   "ar": "حوّل الفلوس الأول، وبعدها اكتب رقم العملية — الرصيد مايتحركش غير لما الحسابات تأكد.",
+   "en": "Send the money first, then enter the transaction number — the balance doesn't move until Accounts confirms."
+  },
+  "ui.94151": {
+   "ar": "استرجاع من المحفظة",
+   "en": "Refund from the wallet"
+  },
+  "ui.94152": {
+   "ar": "الاسترجاع محتاج اعتماد الحسابات، وبيخصم من المتاح بس.",
+   "en": "A refund needs Accounts approval and is deducted from the available balance only."
+  },
+  "ui.94153": {
+   "ar": "سجلنا طلب ربط حسابك، والتشغيل بيراجعه ويربطه بحسابك في النظام. مش محتاج تبعت تاني — أول ما يتم الربط، شاشاتك هتفتح على طول.",
+   "en": "We recorded your account-link request; Operations will review and link it to your account. You don't need to resend — once it's linked, your screens open right away."
+  },
+  "ui.94154": {
+   "ar": "بانتظار الربط",
+   "en": "Awaiting link"
+  },
+  "ui.94155": {
+   "ar": "الكود اللي كتبته",
+   "en": "The code you entered"
+  },
+  "ui.94156": {
+   "ar": "وقت الطلب",
+   "en": "Request time"
+  },
+  "ui.94157": {
+   "ar": "استفسار عن ربط حسابي (",
+   "en": "Enquiry about linking my account ("
+  },
+  "ui.94158": {
+   "ar": "CD-001 (لو معاك)",
+   "en": "CD-001 (if you have it)"
+  },
+  "ui.94159": {
+   "ar": "اسم الشركة اللي بتتعامل بيها مع ديزل، أو أي تفصيل يساعدنا نلاقي حسابك",
+   "en": "The company name you deal with Diziel under, or any detail that helps us find your account"
+  },
+  "ui.94160": {
+   "ar": "ابعت طلب الربط",
+   "en": "Send the link request"
+  },
+  "ui.94161": {
+   "ar": "حسابك اتسجل وداخل تمام، بس لسه مش متوصل بحساب الشركة اللي بتتعامل بيها مع ديزل — فمفيش طلبات ولا فواتير تظهر هنا. ابعت الطلب ده والتشغيل هيربطه في أقرب وقت.",
+   "en": "Your account is registered and you're signed in, but it isn't linked to the company account you deal with Diziel under — so no requests or invoices appear here. Send this request and Operations will link it as soon as possible."
+  },
+  "ui.94162": {
+   "ar": "كود حسابك في ديزل (اختياري)",
+   "en": "Your Diziel account code (optional)"
+  },
+  "ui.94163": {
+   "ar": "الكود بيبدأ بـ CD- أو SP- — لو مش معاك سيبه فاضي.",
+   "en": "The code starts with CD- or SP- — leave it empty if you don't have it."
+  },
+  "ui.94164": {
+   "ar": "رقم الموبايل المسجّل عندنا",
+   "en": "The mobile number registered with us"
+  },
+  "ui.94165": {
+   "ar": "ملاحظة للتشغيل",
+   "en": "Note for Operations"
+  },
+  "ui.94166": {
+   "ar": "مستعجل؟",
+   "en": "Urgent?"
+  },
+  "ui.94167": {
+   "ar": "كلّم الشركة على واتساب",
+   "en": "Message the company on WhatsApp"
+  },
+  "ui.94168": {
+   "ar": "بنفسجي · نسخة الوكيل",
+   "en": "Purple · agent copy"
+  },
+  "ui.94169": {
+   "ar": "مرجع العملية مطبوع عليها",
+   "en": "The transaction reference is printed on it"
+  },
+  "ui.94170": {
+   "ar": "أزرق · نسخة مالك العربية",
+   "en": "Blue · truck owner copy"
+  },
+  "ui.94171": {
+   "ar": "لمتابعة النقلة على عربيته",
+   "en": "to follow the trip on his truck"
+  },
+  "ui.94172": {
+   "ar": "برتقالي · نسخة السائق",
+   "en": "Orange · driver copy"
+  },
+  "ui.94173": {
+   "ar": "تتوقّع من السائق في تطبيقه قبل التحرك",
+   "en": "expected from the driver in his app before departure"
+  },
+  "ui.94174": {
+   "ar": "رمادي · نسخة ديزل الداخلية",
+   "en": "Grey · Diziel internal copy"
+  },
+  "ui.94175": {
+   "ar": "للملف الداخلي فقط — لا تُسلَّم لطرف خارجي",
+   "en": "For the internal file only — do not hand to an outside party"
+  },
+  "ui.94176": {
+   "ar": "أخضر · نسخة الستاف",
+   "en": "Green · staff copy"
+  },
+  "ui.94177": {
+   "ar": "لمتابعة التشغيل الداخلي — مش بتتسلّم لطرف خارجي",
+   "en": "for internal operations follow-up — not handed to an outside party"
+  },
+  "ui.94178": {
+   "ar": "تعذّر الاتصال — حاول تاني.",
+   "en": "Connection failed — try again."
+  },
+  "ui.94179": {
+   "ar": "اكتب خط سير واحد على الأقل (من وإلى).",
+   "en": "Enter at least one route (from and to)."
+  },
+  "ui.94180": {
+   "ar": "خط السير رقم",
+   "en": "Route number"
+  },
+  "ui.94181": {
+   "ar": "ناقص — لازم من وإلى.",
+   "en": "Incomplete — from and to are required."
+  },
+  "ui.94182": {
+   "ar": "مناقصة جديدة من عميل",
+   "en": "New tender from a client"
+  },
+  "ui.94183": {
+   "ar": "أنشأ مناقصة",
+   "en": "Created a tender"
+  },
+  "ui.94184": {
+   "ar": "طلب شحن محفظة",
+   "en": "Wallet top-up request"
+  },
+  "ui.94185": {
+   "ar": "). راجعه واعتمده بعد وصول الفلوس.",
+   "en": ")). Review and approve it after the money arrives."
+  },
+  "ui.94186": {
+   "ar": "طلب استرجاع من محفظة",
+   "en": "Wallet refund request"
+  },
+  "ui.94187": {
+   "ar": "طلب استرجاع",
+   "en": "Refund request"
+  },
+  "ui.94188": {
+   "ar": "من محفظته.",
+   "en": "from his wallet."
+  },
+  "ui.94189": {
+   "ar": "استخدم GET لقراءة المحفظة.",
+   "en": "Use GET to read the wallet."
+  },
+  "ui.94190": {
+   "ar": "استخدم POST لطلب الشحن.",
+   "en": "Use POST to request a top-up."
+  },
+  "ui.94191": {
+   "ar": "استخدم POST لإلغاء الطلب.",
+   "en": "Use POST to cancel the request."
+  },
+  "ui.94192": {
+   "ar": "استخدم POST للدفع من المحفظة.",
+   "en": "Use POST to pay from the wallet."
+  },
+  "ui.94193": {
+   "ar": "استخدم POST لطلب الاسترجاع.",
+   "en": "Use POST to request a refund."
+  },
+  "ui.94194": {
+   "ar": "الرحلة والتتبع",
+   "en": "Trip and tracking"
+  },
+  "ui.94195": {
+   "ar": "الاعتمادات",
+   "en": "Approvals"
+  },
+  "ui.94196": {
+   "ar": "الشحنة متأخرة عن تاريخ التسليم",
+   "en": "The shipment is past its delivery date"
+  },
+  "ui.94197": {
+   "ar": "آخر موقع للعربية قديم (",
+   "en": "The truck's last position is stale ("
+  },
+  "ui.94198": {
+   "ar": "المسافة للوجهة زادت",
+   "en": "The distance to the destination increased"
+  },
+  "ui.94199": {
+   "ar": "دليل نزاع",
+   "en": "Dispute evidence"
+  },
+  "ui.94200": {
+   "ar": "نولون النقل",
+   "en": "Freight charge"
+  },
+  "ui.94201": {
+   "ar": "الحد الائتماني محدد من غير عدد أيام سداد — كلّم الشركة الأول.",
+   "en": "A credit limit is set without a payment term in days — talk to the company first."
+  },
+  "ui.94202": {
+   "ar": "استخدم POST لإرسال طلب الربط.",
+   "en": "Use POST to send the link request."
+  },
+  "ui.94203": {
+   "ar": "حسابك مربوط بالفعل — مفيش حاجة تتربط.",
+   "en": "Your account is already linked — nothing to link."
+  },
+  "ui.94204": {
+   "ar": "اكتب كود الشركة أو رقم موبايلك المتعامل بيه مع ديزل، أو ملاحظة قصيرة — عشان نلاقي حسابك.",
+   "en": "Enter the company code or the mobile number you deal with Diziel under, or a short note — so we can find your account."
+  },
+  "ui.94205": {
+   "ar": "طلب ربط حساب طرف",
+   "en": "Party account-link request"
+  },
+  "ui.94206": {
+   "ar": "عايز يتربط بطرف",
+   "en": "wants to be linked to a party"
+  },
+  "ui.94207": {
+   "ar": "تعذّر تسجيل الاستلام",
+   "en": "Couldn't record the receipt"
   }
  }
 }
