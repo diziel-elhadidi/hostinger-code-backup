@@ -22,5 +22,13 @@ const co = (A.match(/function coWa\(src\) \{[^\n]*\}/) || [''])[0];
 t(!!co && /contact_whatsapp_url/.test(co), 'الواجهة بتقرا contact_whatsapp_url من الإعدادات');
 t(A.indexOf('201000192313') < 0, 'الرقم مش مكتوب في الواجهة (بييجي من الإعدادات)');
 
+// ٤) الودجت العايم في الصفحة الرئيسية: كان بيبني https://wa.me/ فاضي لأن data-wa مكانش بيتحط
+const W = fs.readFileSync(path.join(__dirname, '..', 'public', 'landing-widget.js'), 'utf8');
+t(/var WA = \(SELF && SELF\.dataset && SELF\.dataset\.wa\) \|\| ''/.test(W), 'الودجت بيقرا data-wa من تاج السكريبت');
+t(/href="https:\/\/wa\.me\/' \+ WA/.test(W), 'الودجت بيبني لينك واتساب من WA');
+t(/homeBody\.replace\(\/\(<script\)\(\[\^>\]\*src="\\\/landing-widget/.test(S), 'السيرفر بيحط data-wa جوه تاج landing-widget');
+t(/data-wa="'\s*\+\s*_wa/.test(S), 'قيمة data-wa بتيجي من إعدادات الشركة');
+t(/contact_whatsapp_url \|\| S0\.emergency_whatsapp/.test(S), 'نفس مصدر الرقم في السيرفر = نفس الإعداد');
+
 console.log('\n' + ok + ' ✓ / ' + bad + ' ✗');
 process.exit(bad ? 1 : 0);
