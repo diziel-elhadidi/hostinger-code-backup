@@ -5008,8 +5008,9 @@ const assetV = (() => { let v = null, stamp = null; return () => {
   const _c = require('node:crypto');
   const _h = (rel) => { try { return _c.createHash('sha1').update(fs.readFileSync(path.join(__dirname, rel))).digest('hex'); } catch (e) { return null; } };
   try {   // p54h44: رقم النسخة = بصمة كل الملفات المشحونة، ونفسها من المحتوى الحقيقي
-    const m = JSON.parse(fs.readFileSync(path.join(__dirname, 'release-files.json'), 'utf8')); const h = m.hashes || {}; const files = Object.keys(h).sort();
-    if (files.length) { v = _c.createHash('sha1').update(files.map((f) => f + ':' + (_h(f) || h[f] || '')).join('|')).digest('hex').slice(0, 10); return v; }
+    // SCHEMA-FINGERPRINT (٢٩ ديسمبر ٢٠٢٦): الحساب انتقل لـassetv.js عشان التيست يقدر يغطيه، ونفس السلوك بالحرف.
+    const _av = require('./assetv').compute(__dirname);
+    if (_av) { v = _av; return v; }
   } catch {}
   try { v = _c.createHash('sha1').update(['app.js', 'style.css'].map((n) => _h(path.join('public', n)) || '').concat([_h(path.join('templates', 'sw.js')) || '']).join('|')).digest('hex').slice(0, 10); return v; } catch { return null; }
 }; })();
