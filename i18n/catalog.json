@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94214,
+   "ui": 94248,
    "enum": 1
   },
   "counts": {
-   "total": 19866,
+   "total": 19900,
    "error": 2089,
    "ui": 17348,
    "enum": 176
@@ -99461,6 +99461,142 @@
    "src": "enum",
    "category": "pay_term_verdicts",
    "code": "BLOCKED"
+  },
+  "ui.94214": {
+   "ar": "مسار الطلبات",
+   "en": "Order flow"
+  },
+  "ui.94215": {
+   "ar": "الطلب بيمشي: مراجعة ← توزيع مبيعات ← مراجعة وثائق ← تسعير. كل دور بيشوف طابوره هو بس.",
+   "en": "The request moves: review → sales assignment → document review → pricing. Each role sees only its own queue."
+  },
+  "ui.94216": {
+   "ar": "مفيش طابور متاح لحسابك.",
+   "en": "No queue is available for your account."
+  },
+  "ui.94217": {
+   "ar": "راجعها: ",
+   "en": "Reviewed by: "
+  },
+  "ui.94218": {
+   "ar": "الطلب بقى عليك",
+   "en": "The request is now yours"
+  },
+  "ui.94219": {
+   "ar": "خده لنفسي",
+   "en": "Claim it"
+  },
+  "ui.94220": {
+   "ar": "اعتماد الوثائق",
+   "en": "Approve documents"
+  },
+  "ui.94221": {
+   "ar": "سبب رفض الوثائق (العميل بيشوفه):",
+   "en": "Reason for rejecting the documents (the client sees it):"
+  },
+  "ui.94222": {
+   "ar": "سبب التسعير",
+   "en": "Pricing reason"
+  },
+  "ui.94223": {
+   "ar": "اكتب سعر أكبر من صفر",
+   "en": "Enter a price greater than zero"
+  },
+  "ui.94224": {
+   "ar": "اكتب سبب التسعير (٥ حروف على الأقل)",
+   "en": "Enter a pricing reason (at least 5 characters)"
+  },
+  "ui.94225": {
+   "ar": "تم تسعير الطلب",
+   "en": "The request has been priced"
+  },
+  "ui.94226": {
+   "ar": "سعّر",
+   "en": "Price it"
+  },
+  "ui.94227": {
+   "ar": "افتح المراجعة",
+   "en": "Open review"
+  },
+  "ui.94228": {
+   "ar": "الشاحنة اتقبلت",
+   "en": "Truck accepted"
+  },
+  "ui.94229": {
+   "ar": "سبب رفض الشاحنة:",
+   "en": "Reason for rejecting the truck:"
+  },
+  "ui.94230": {
+   "ar": "الشاحنة اترفضت",
+   "en": "Truck rejected"
+  },
+  "ui.94231": {
+   "ar": "الوثائق اتاعتمدت — الطلب راح طابور التسعير",
+   "en": "Documents approved — the request moved to the pricing queue"
+  },
+  "ui.94232": {
+   "ar": "الوثائق اترفضت",
+   "en": "Documents rejected"
+  },
+  "ui.94233": {
+   "ar": "راجعها",
+   "en": "Reviewed by"
+  },
+  "ui.94234": {
+   "ar": "الطابور فاضي.",
+   "en": "The queue is empty."
+  },
+  "ui.94235": {
+   "ar": "الوثائق",
+   "en": "Documents"
+  },
+  "ui.94236": {
+   "ar": "مسؤول المبيعات",
+   "en": "Sales owner"
+  },
+  "ui.94237": {
+   "ar": "طابوري — ",
+   "en": "My queue — "
+  },
+  "ui.94238": {
+   "ar": "مفيش شغل في طابورك دلوقتي.",
+   "en": "Nothing in your queue right now."
+  },
+  "ui.94239": {
+   "ar": "توزيع المبيعات",
+   "en": "Sales assignment"
+  },
+  "ui.94240": {
+   "ar": "مراجعة الوثائق",
+   "en": "Document review"
+  },
+  "ui.94241": {
+   "ar": "قبول الشاحنات",
+   "en": "Truck acceptance"
+  },
+  "ui.94242": {
+   "ar": "ORDER-FLOW-2026-12-29: بيتحدد من طابور توزيع المبيعات — كود موظف السيلز.",
+   "en": "ORDER-FLOW-2026-12-29: set from the sales distribution queue — the sales rep code."
+  },
+  "ui.94243": {
+   "ar": "طلب جديد على مكتبك",
+   "en": "A new request on your desk"
+  },
+  "ui.94244": {
+   "ar": "اتوزّع عليك — راجع وثائق العميل وسعّره من طابور التسعير.",
+   "en": "Assigned to you — review the client documents and price it from the pricing queue."
+  },
+  "ui.94245": {
+   "ar": "حسابك مش مربوط بموظف مبيعات — اختار الموظف من القايمة.",
+   "en": "Your account is not linked to a sales rep — pick the rep from the list."
+  },
+  "ui.94246": {
+   "ar": "مسؤول المبيعات:",
+   "en": "Sales rep:"
+  },
+  "ui.94247": {
+   "ar": "مفيش موظف مبيعات محدد للعميل — الطلب في طابور المبيعات",
+   "en": "No sales rep is set for the client — the request is in the sales queue"
   }
  }
 }
