@@ -8,9 +8,9 @@
    "enum": 1
   },
   "counts": {
-   "total": 19635,
+   "total": 19637,
    "error": 2087,
-   "ui": 17263,
+   "ui": 17265,
    "enum": 148
   }
  },
@@ -57596,6 +57596,16 @@
   "ui.9359": {
    "ar": "حسابك لا يملك صلاحية الموافقة على السيارات. تواصل مع الشخص المفوَّض في مؤسستك.",
    "en": "Your account has no permission to approve trucks. Contact your organisation's authorised person.",
+   "src": "ui"
+  },
+  "ui.pwmin_tpl": {
+   "ar": "كلمة المرور * ({n} حروف على الأقل)",
+   "en": "Password * (at least {n} characters)",
+   "src": "ui"
+  },
+  "ui.pwmin_plain": {
+   "ar": "كلمة المرور *",
+   "en": "Password *",
    "src": "ui"
   },
   "ui.9360": {
