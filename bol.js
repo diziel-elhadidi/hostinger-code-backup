@@ -1292,9 +1292,8 @@ function trackPage(code) {
     <div class="k" style="margin-top:6px">${esc(CG.desc || '')}${CG.tons ? ' · ' + esc(CG.tons) + ' طن' : ''}</div>
   </div>
   <div class="card">
-    <div class="k">الشاحنة والسائق</div>
+    <div class="k">الشاحنة</div>
     <div class="v">${esc(T.plate || '—')}${T.type ? ' · ' + esc(T.type) : ''}</div>
-    <div class="k">${esc((T.driver && T.driver.name) || '—')}</div>
   </div>
   <div class="card">
     <div class="k" style="margin-bottom:8px">مراحل الشحنة${last ? ' — آخر مرحلة: ' + esc(last.name) : ''}</div>
