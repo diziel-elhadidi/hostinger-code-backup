@@ -25,6 +25,70 @@ const PARAMS = {
   susp_bogie_tons: { value: 6, source: SOURCE_URL, read_at: SOURCE_READ_AT, note: 'معلَّق جوز: زيادة مسموحة ٦ أطنان' },
 };
 
+// ============================================================================
+// OVERLOAD-DECREE-907 — قرار ٩٠٧/٢٠٢٦ (بند الشيت ٢٩ ديسمبر ٢٠٢٦)
+//   الهيكل جاهز، وكل أرقام القرار في المكان الواحد ده — مفيش رقم مكتوب في أي مكان تاني.
+//   الحالة: مستني قرار محمد. enabled=false ⇒ السلوك الحالي بالحرف (شريحة واحدة ٣٥ ج/طن، منع فوق ٣٠٪).
+//   لما محمد يوافق: enabled=true + الأرقام في brackets/bridge_ban_pct (أو نفس الشكل في settings.decree_907).
+//   الشريحة الواحدة الحالية بتطلّع نفس الرقم القديم بالحرف: (نسبة الزيادة ÷ ١٠٠ × حد الأطنان) × ٣٥ = الأطنان الزايدة × ٣٥.
+// ============================================================================
+const DECREE_907 = {
+  number: '٩٠٧/٢٠٢٦',
+  enabled: false,
+  applied_by: null,
+  brackets: [ { from_pct: 0, to_pct: null, egp_per_ton: 35 } ],   // شرائح الغرامة: من نسبة ← لنسبة (null = مفتوح) × جنيه للطن
+  bridge_ban_pct: null,     // منع المرور على الكوبري فوق النسبة دي (المقترح في البند ٢٥٪ — مستني قرار محمد)
+  ton_equivalent: true,     // نولون مكافئ للطن عند تغيير الحمولة (مش بيغيّر أي حساب — بيظهر رقم للمقارنة)
+};
+const DECREE_SETTING_KEY = 'decree_907';
+// نفس الشكل ممكن يتعدل من الإعدادات من غير نشر — والقراءة من المكان الواحد ده برضه
+function decree() {
+  let st = {}; try { st = D.getSettings() || {}; } catch (e) { st = {}; }
+  let ov = st[DECREE_SETTING_KEY];
+  if (typeof ov === 'string') { try { ov = JSON.parse(ov); } catch (e) { ov = null; } }
+  const o = (ov && typeof ov === 'object') ? ov : {};
+  const br = Array.isArray(o.brackets) && o.brackets.length ? o.brackets : DECREE_907.brackets;
+  const brackets = br.map((b) => ({
+    from_pct: Number(b && b.from_pct) || 0,
+    to_pct: (b && b.to_pct != null && b.to_pct !== '') ? Number(b.to_pct) : null,
+    egp_per_ton: Number(b && b.egp_per_ton) || 0,
+  })).filter((b) => b.egp_per_ton >= 0).sort((a, b) => a.from_pct - b.from_pct);
+  const enabled = (o.enabled != null ? !!o.enabled : DECREE_907.enabled) === true;
+  const banRaw = (o.bridge_ban_pct != null && o.bridge_ban_pct !== '') ? Number(o.bridge_ban_pct) : DECREE_907.bridge_ban_pct;
+  // مقفول ⇒ الشريحة الواحدة الحالية بالحرف ومفيش منع كوبري: مفيش رقم بيتغيّر قبل قرار محمد
+  if (!enabled) return { number: String(o.number || DECREE_907.number), enabled: false, applied_by: null, brackets: DECREE_907.brackets.slice(), bridge_ban_pct: null, ton_equivalent: true };
+  return {
+    number: String(o.number || DECREE_907.number),
+    enabled: true,
+    applied_by: o.applied_by || DECREE_907.applied_by || null,
+    brackets: brackets.length ? brackets : DECREE_907.brackets.slice(),
+    bridge_ban_pct: (isFinite(banRaw) && banRaw > 0) ? banRaw : null,
+    ton_equivalent: (o.ton_equivalent != null ? !!o.ton_equivalent : DECREE_907.ton_equivalent) !== false,
+  };
+}
+// غرامة الشرائح: الأطنان الزايدة بتتقسم على الشرائح بنسبة الزيادة، وكل شريحة بسعرها
+function feeFromBrackets(overTons, limitTons, cfgOverride) {
+  const r2 = (n) => Math.round(Number(n || 0) * 100) / 100;
+  const ov = Math.max(0, Number(overTons) || 0), lim = Number(limitTons) || 0;
+  if (!(ov > 0) || !(lim > 0)) return 0;
+  const c = cfgOverride || decree();
+  const pct = (ov / lim) * 100;
+  let fee = 0;
+  for (const b of c.brackets) {
+    const lo = Math.max(0, Number(b.from_pct) || 0);
+    const hi = b.to_pct == null ? Infinity : Number(b.to_pct);
+    const top = Math.min(hi, pct);
+    if (top > lo) fee += ((top - lo) / 100) * lim * (Number(b.egp_per_ton) || 0);
+  }
+  return r2(fee);
+}
+// نولون مكافئ للطن: نفس النولون على حمولة مختلفة — للمقارنة العادلة لما الحمولة تتغير
+function tonEquivalent(freightTotal, tons) {
+  const f = Number(freightTotal), t = Number(tons);
+  if (!(f > 0) || !(t > 0)) return null;
+  return Math.round((f / t) * 100) / 100;
+}
+
 // 2026-12-21 (قرار محمد): الحدود القانونية تتعدل من الإعدادات — والقيمة في الكود تبقى الافتراضي بس.
 // المفاتيح: axle_allow_pct · axle_grace_pct · axle_fine_egp_per_ton · axle_block_pct · axle_susp_single_tons · axle_susp_bogie_tons
 const PARAM_KEYS = { allow_pct: 'axle_allow_pct', grace_pct: 'axle_grace_pct', fine_egp_per_ton: 'axle_fine_egp_per_ton', block_pct: 'axle_block_pct', susp_single_tons: 'axle_susp_single_tons', susp_bogie_tons: 'axle_susp_bogie_tons' };
@@ -154,8 +218,12 @@ function assess(weightKg, limitKg) {
   // الأساس over_legal (قرار محمد): الغرامة على كل الزيادة من أول طن فوق الحد — والإعفاء حالة كاملة لا شريحة تُخصم.
   const mode = 'over_legal';
   const fine_tons = band === 'fine' ? over_tons : 0;
-  const fee_egp = band === 'fine' ? Math.round(fine_tons * feePerTon * 100) / 100 : 0;
-  return { band, weight_kg: w, limit_kg: lim, grace_limit_kg, block_limit_kg, over_kg, over_pct, over_tons, grace_tons, fine_tons, fee_egp, fee_per_ton: feePerTon, fine_base: mode, grace_pct: gracePct, allow_pct: allowPct };
+  // OVERLOAD-DECREE-907: الغرامة من جدول الشرائح (المكان الواحد) — بشرائح القرار لما يتفعّل، وبالشريحة الواحدة الحالية قبل كده
+  const _d907 = decree();
+  const fee_egp = band === 'fine' ? feeFromBrackets(fine_tons, lim / 1000, _d907) : 0;
+  // منع الكوبري: نسبة منفصلة عن سقف التحرك — مفيش رقم قبل قرار محمد (null = مش مطبّق)
+  const bridge_banned = (_d907.bridge_ban_pct != null) && over_pct > _d907.bridge_ban_pct;
+  return { band, weight_kg: w, limit_kg: lim, grace_limit_kg, block_limit_kg, over_kg, over_pct, over_tons, grace_tons, fine_tons, fee_egp, fee_per_ton: feePerTon, fine_base: mode, grace_pct: gracePct, allow_pct: allowPct, bridge_banned, bridge_ban_pct: _d907.bridge_ban_pct, decree: _d907.number, brackets_applied: _d907.brackets.length > 1 || (_d907.brackets[0] && _d907.brackets[0].to_pct != null) };
 }
 
 function check(cfg, weight, limitOverride, tareTonsOverride) {
@@ -296,4 +364,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { PARAMS, FINE_BASE, FINE_BASE_KEY, FINE_BASE_MODES, fineBaseMode, assess, check, coverage, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, applySettings, defaultCfg, defaultLimitTons, derivedLimitTons, DERIVED_RULES, PARAM_KEYS, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
+module.exports = { PARAMS, FINE_BASE, FINE_BASE_KEY, FINE_BASE_MODES, fineBaseMode, DECREE_907, DECREE_SETTING_KEY, decree, feeFromBrackets, tonEquivalent, assess, check, coverage, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, applySettings, defaultCfg, defaultLimitTons, derivedLimitTons, DERIVED_RULES, PARAM_KEYS, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
