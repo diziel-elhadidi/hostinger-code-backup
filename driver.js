@@ -307,6 +307,40 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       D.db.prepare('INSERT INTO attachments(entity,ref_code,kind,name,mime,size,stored,note,created_at,created_by) VALUES(?,?,?,?,?,?,?,?,?,?)').run('operations', o.code, K.POD_KIND, f.name, f.mime, f.size, f.stored, 'من تطبيق السائق', D.now(), u.username);
       D.audit(u.username, 'attach', 'operations', o.code, { name: f.name, kind: K.POD_KIND, size: f.size }); D.bump(); const _out = { ok: true, pod: o._pod + 1 }; IDM.save(u.id, 'driver/pod', _ik, _out); return send(res, 200, _out), true;
     }
+    // BOL-DRIVER (٢٩ ديسمبر ٢٠٢٦، أمر محمد): السواق يقرا بوليصة نقلته ويوقّعها من حسابه.
+    if (p[1] === 'bol' && method === 'GET' && p[2] !== 'print') {
+      const _q = new URL(req.url, 'http://x'); const code = String(_q.searchParams.get('code') || (cur && cur.code) || '').trim();
+      const o = ops.find((x2) => x2.code === code); if (!o) throw nf('الرحلة غير موجودة');
+      const BOL = require('./bol');
+      const rows = (BOL.listByOp ? BOL.listByOp(code) : []) || [];
+      const b = rows.find((r) => r && r.status === 'valid') || rows[0] || null;
+      if (!b) throw nf('مفيش بوليصة صادرة على الرحلة دي لسه');
+      const sn = typeof b.snapshot === 'string' ? JSON.parse(b.snapshot) : (b.snapshot || {});
+      const full = BOL.get ? (BOL.get(b.id) || b) : b;
+      const sigs = (full.signatures || []).filter((z) => z && z.role === 'driver').map((z) => ({ name: z.signer_name, at: z.signed_at, method: z.method }));
+      return send(res, 200, { bol_no: b.bol_no, version: b.version, status: b.status, issued_at: b.issued_at, verify_code: b.verify_code || '',
+        from_place: (sn.route || {}).from_place || '', to_place: (sn.route || {}).to_place || '', cargo: (sn.cargo || {}).desc || '', tons: (sn.cargo || {}).tons != null ? (sn.cargo || {}).tons : null,
+        plate: (sn.truck || {}).plate || '', receiver: (sn.parties && sn.parties.receiver) || null, agent: (sn.parties && sn.parties.agent) || null,
+        print_url: '/api/driver/bol/print?code=' + encodeURIComponent(code), signed: sigs, can_sign: sigs.length === 0 }), true;
+    }
+    if (p[1] === 'bol' && p[2] === 'print' && method === 'GET') {   // BOL-DRIVER: نسخة السائق للقراءة/الطباعة
+      const _q = new URL(req.url, 'http://x'); const code = String(_q.searchParams.get('code') || (cur && cur.code) || '').trim();
+      const o = ops.find((x2) => x2.code === code); if (!o) throw nf('الرحلة غير موجودة');
+      const BOL = require('./bol'); const rows = (BOL.listByOp ? BOL.listByOp(code) : []) || [];
+      const b = rows.find((r) => r && r.status === 'valid') || rows[0] || null; if (!b) throw nf('مفيش بوليصة صادرة على الرحلة دي لسه');
+      const full = BOL.get ? (BOL.get(b.id) || b) : b;
+      const html = BOL.printHtml(Object.assign({}, full, { signatures: full.signatures || [] }), 'driver', { gate: false });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end(html), true;
+    }
+    if (p[1] === 'bol' && p[2] === 'sign' && method === 'POST') {   // BOL-DRIVER: توقيع السواق على البوليصة
+      const bd = await readBody(req, 4000); const code = String((bd && bd.code) || (cur && cur.code) || '').trim();
+      const o = ops.find((x2) => x2.code === code); if (!o) throw nf('الرحلة غير موجودة');
+      const BOL = require('./bol'); const rows = (BOL.listByOp ? BOL.listByOp(code) : []) || [];
+      const b = rows.find((r) => r && r.status === 'valid') || rows[0] || null; if (!b) throw nf('مفيش بوليصة صادرة على الرحلة دي لسه');
+      const nm = String((bd && bd.name) || d.name || '').trim(); if (!nm) throw bad('اكتب اسم الموقّع');
+      const out = BOL.sign(b.id, { role: 'driver', signerName: nm, method: 'تطبيق السواق' }, u.username);
+      return send(res, 200, { ok: true, bol_no: out && out.bol_no, signed_by: nm, at: D.now() }), true;
+    }
     if (p[1] === 'note' && method === 'POST') {   // 2026-12-15 (طلب محمد): ملاحظة من السواق على النقلة — تروح لغرفة التشغيل
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/note', _ik);
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;

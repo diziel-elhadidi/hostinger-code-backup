@@ -514,20 +514,22 @@ const bolTruckScope = (x) => {
   return ops;
 };
 // 2026-12-15 (قرار main): التنضيف عند المصدر — أي مسار جديد يرجّع الصف ما يسرّبش حقول داخلية
-const bolPublic = (b) => {
+// BOL-NO-CLIENT-MONEY-OP (٢٩ ديسمبر ٢٠٢٦، أمر محمد): سعر العميل (client_prevat / client_total) مينفعش يوصل
+// للجهة المشغّلة ولا لأي طرف تاني — كان بيتسرّب في JSON البوليصة. العميل نفسه لسه بيشوفه (forClient).
+const bolPublic = (b, forClient) => {
   if (!b) return b;
   delete b.issued_by; delete b.is_test; delete b.lawyer_draft;
   if (Array.isArray(b.versions)) b.versions = b.versions.map((v) => ({ version: v.version, changed_at: v.changed_at }));
-  try { const m = b.snapshot && b.snapshot.money; if (m) { delete m.margin; delete m.nawlon; delete m.admin3; delete m.supplier_total; delete m.C; } } catch (e) {}
+  try { const m = b.snapshot && b.snapshot.money; if (m) { delete m.margin; delete m.nawlon; delete m.admin3; delete m.supplier_total; delete m.C; if (!forClient) { delete m.client_prevat; delete m.client_total; } } } catch (e) {}
   return b;
 };
 const bolReadable = (x, bolNo) => {
-  if (x.kind === 'client') return bolPublic(bolOwned(x, bolNo));
+  if (x.kind === 'client') return bolPublic(bolOwned(x, bolNo), true);
   const code = String(bolNo || '').trim().toUpperCase();
   const row = D.db.prepare('SELECT bol_no,op_code FROM bols b WHERE 1=1 AND UPPER(b.bol_no)=?').get(code);   // 2026-12-15: نفس القاعدة — فحص النطاق بعد القراءة
   if (!row) { const e = new Error('البوليصة غير موجودة'); e.status = 404; throw e; }
   if (!bolTruckScope(x).has(String(row.op_code))) { const e = new Error('هذه البوليصة ليست على عربياتك'); e.status = 403; throw e; }
-  return bolPublic(require('./bol').getByNo(code));
+  return bolPublic(require('./bol').getByNo(code), false);   // BOL-NO-CLIENT-MONEY-OP: مش عميل = مفيش سعر عميل
 };
 
 // 2026-12-06 (قرار محمد — تليجرام 67132705): طرق الدفع تظهر لكل عميل حسب صلاحياته. المسموح بيتحدد في perms.pay_methods، ومن غير تحديد = كل طرق الشركة.
@@ -3757,7 +3759,9 @@ async function route(ctx) {
         }
       } catch (e) {}
       const sigs = (row.signatures || []).filter(y => y.version === row.version).map(y => ({ role: y.role, name: y.signer_name, at: y.signed_at, method: y.method === 'driver_app' ? 'من التطبيق' : 'كود على الإيميل' }));
-      const html = BOL.printHtml(Object.assign({}, row, { signatures: sigs }), 'client', { gate: false, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true, fontPath: '/fonts' });
+      // BOL-PRINT-BY-ROLE (٢٩ ديسمبر ٢٠٢٦، أمر محمد): النسخة المطبوعة تتبع دور اللي بيطبع — مش 'client' للكل.
+      const _copyKey = x.kind === 'client' ? 'client' : x.kind === 'owner' ? 'owner' : 'carrier';
+      const html = BOL.printHtml(Object.assign({}, row, { signatures: sigs }), _copyKey, { gate: false, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true, fontPath: '/fonts' });
       try { require('./actionlog').log({ action: 'read', entity: 'bols', entity_id: row.bol_no, username: u.username, role: u.role, detail: 'فتح البوليصة من «مستنداتي»' }); } catch (e) { }
       // 2026-12-15 (إثبات حي): طباعة العميل كانت بلا أي سجل — بقى ليها bol_printed زي الموظف
       try {
