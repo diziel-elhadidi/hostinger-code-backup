@@ -1743,7 +1743,8 @@ CREATE TABLE IF NOT EXISTS "offers" (
   "installment_request_at" TEXT,
   "plan_id" INTEGER,
   "price_confirmed_at" TEXT,
-  "price_confirmed_by" TEXT
+  "price_confirmed_by" TEXT,
+  pay_terms_requested TEXT
 );
 CREATE TABLE IF NOT EXISTS op_agent (id INTEGER PRIMARY KEY AUTOINCREMENT, operation TEXT UNIQUE, agent TEXT, party TEXT, pct REAL, status TEXT, reason TEXT, created_at TEXT, decided_at TEXT, set_by TEXT);
 CREATE TABLE IF NOT EXISTS op_stage_events(id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT NOT NULL, stage INTEGER NOT NULL, event_at TEXT NOT NULL, recorded_at TEXT NOT NULL, by_user TEXT, by_role TEXT, reason TEXT, approx INTEGER DEFAULT 0, lat REAL, lng REAL, void INTEGER DEFAULT 0);
@@ -2045,7 +2046,8 @@ CREATE TABLE IF NOT EXISTS "operations" (
   "reopened_by" TEXT,
   "s_div" REAL,
   "s_vat" TEXT,
-  "track_no" TEXT
+  "track_no" TEXT,
+  trailer_plate TEXT
 );
 CREATE TABLE IF NOT EXISTS owner_accounts (username TEXT PRIMARY KEY, decision_txt TEXT, set_by TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS owner_pay_accounts(id INTEGER PRIMARY KEY AUTOINCREMENT, owner_code TEXT, label TEXT, bank TEXT, account_no TEXT, iban TEXT, active INTEGER DEFAULT 1, approved_by TEXT, approved_at TEXT, created_by TEXT, created_at TEXT, changed_by TEXT, changed_at TEXT);
