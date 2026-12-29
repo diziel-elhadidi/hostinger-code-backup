@@ -1332,7 +1332,7 @@ function statement(u, cur) {
       totals: { invoiced, paid, balance: Math.round((invoiced - paid) * 100) / 100, overdue: 0, pending: null },
       insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: s.extra_label, lines: lines.map(l => { const { code, ref_no, notes, doc_no, ...y } = l; return y; }) };
   }
-  return { currency: s.currency, currencies: s.currencies, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), totals: { invoiced: s.party.invoiced, paid: s.party.paid, balance: s.party.balance, overdue: s.party.overdue, pending: s.party.pending ?? null },
+  return { currency: s.currency, currencies: s.currencies, direction: x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة', direction_i18n: pairI18n(DIRECTION_EN, x.kind === 'client' ? 'المستحق عليك للشركة' : 'المستحق لك على الشركة'), totals: (() => { const _r2 = (v) => Math.round((Number(v) || 0) * 100) / 100; const _inv = _r2(s.lines.reduce((a, l) => a + (Number(l.invoice) || 0), 0)); const _pay = _r2(s.lines.reduce((a, l) => a + (Number(l.payment) || 0), 0)); return { invoiced: _inv, paid: _pay, balance: _r2(_inv - _pay), overdue: s.party.overdue, pending: s.party.pending ?? null }; })(),   /* ٢٩ ديسمبر ٢٠٢٦: الإجمالي من الصفوف اللي على الشاشة — كانت من تجميعة العملة الأساسية فبتطلع صفر لو الفواتير على عملة تانية */
     insurance: s.insurance ? { total: s.insurance.total, approved: s.insurance.approved } : null, extra_label: s.extra_label, lines: s.lines.map(l => { const { code, ref_no, notes, doc_no, ...y } = l; return y; }) };   // الملاحظات ورقم المستند بيانات داخلية لا تظهر للطرف
 }
 
@@ -1556,7 +1556,7 @@ async function route(ctx) {
   if (p[0] === 'portal' && await require('./weigh').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // 2026-12-15: الميزان
   if (p[0] === 'portal' && await require('./tripagree').route({ req, res, p, method, u, send, readBody, bad, forbid, nf })) return true;   // ٢٠٢٨-١٢-٢٨: بطاقة اتفاق النقلة — العميل يشوف سطور الفاتورة ويأكد بالبصمة
 
-  // 2026-12-24 (docs-1219): قراءة وتوقيع إقرار الحد الائتماني
+  // 2026-12-24 (docs-1219): قراءة وتوقيع إقرار الجدارة الائتمانية
   if (p[0] === 'portal' && p[1] === 'credit-ack' && !p[2]) {
     const _xc = context(u); const party = _xc && _xc.p;
     if (!party) throw forbid('الحساب مش مربوط بطرف');

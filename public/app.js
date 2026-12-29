@@ -4263,7 +4263,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
           const why = await askText('شروط القفل المالي ناقصة: ' + miss.join(' + ') + '\nاكتب سبب التجاوز (5 أحرف على الأقل، بيتسجل في سجل التدقيق):', '', { required: true, ok: 'قفل بتجاوز' });
           if (why == null) return; if (why.trim().length < 5) throw new Error('سبب التجاوز لازم 5 أحرف على الأقل'); body.fin_close_override = why.trim(); } }
 
-      if (key === 'offers' && creditOv && creditOv.checked) { const why = (creditOvWhy && creditOvWhy.value || '').trim(); if (why.length < 3) throw new Error('اكتب سبب الموافقة الاستثنائية على الحد الائتماني (3 أحرف على الأقل)'); body.credit_override = true; body.credit_override_reason = why; }   // credit-override-ui
+      if (key === 'offers' && creditOv && creditOv.checked) { const why = (creditOvWhy && creditOvWhy.value || '').trim(); if (why.length < 3) throw new Error('اكتب سبب الموافقة الاستثنائية على الجدارة الائتمانية (3 أحرف على الأقل)'); body.credit_override = true; body.credit_override_reason = why; }   // credit-override-ui
       if (creating && key === 'tasks') {   // 2026-12-19 (قاعدة المالك): مفيش مهمة من غير قسم ومكلّف — خطوة تانية إلزامية
         if (!String(body.dept || '').trim()) { err.textContent = 'مفيش مهمة من غير قسم'; toast('مفيش مهمة من غير قسم — اختار القسم', true); return; }
         if (!String(body.assignee || '').trim()) { err.textContent = 'مفيش مهمة من غير المكلّف اللي هيقوم بيها'; toast('مفيش مهمة من غير المكلّف اللي هيقوم بيها', true); return; }
@@ -4285,7 +4285,7 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     const opTabs = !creating && key === 'operations' ? tripTabs(ent, row, formFields, widgets, comp) : null;
     let creditOv = null, creditOvWhy = null;   // credit-override-ui
     const creditOvBox = (key === 'offers' && creating && me_.manager) ? h('div', { class: 'panel', style: 'margin-top:10px' },
-      h('label', { style: 'display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600' }, (creditOv = h('input', { type: 'checkbox' })), 'موافقة استثنائية على الحد الائتماني (للمدير)'),
+      h('label', { style: 'display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:600' }, (creditOv = h('input', { type: 'checkbox' })), 'موافقة استثنائية على الجدارة الائتمانية (للمدير)'),
       h('small', { class: 'muted', style: 'display:block;margin:4px 0 6px' }, 'تُستخدم عندما يتجاوز العميل حده الائتماني. يُسجّل السبب في سجل التدقيق باسمك وتاريخك.'),
       (creditOvWhy = h('input', { type: 'text', placeholder: 'سبب الموافقة (مطلوب)' }))) : null;
     const acts = [];
@@ -11759,18 +11759,18 @@ async function portalTenders() {
   await draw();
 }
 
-// ---------- شاشة إقرار الحد الائتماني (docs-1219 — بند المستندات ١٩ ديسمبر ٢٠٢٦) ----------
+// ---------- شاشة إقرار الجدارة الائتمانية (docs-1219 — بند المستندات ١٩ ديسمبر ٢٠٢٦) ----------
 async function portalCreditAckPage() {
   let m;
   try { m = await api('portal/credit-ack'); }
-  catch (e) { return portalShell('credit-ack', h('h1', { class: 'dz-h1' }, 'إقرار الحد الائتماني'), h('p', { class: 'err' }, tr(e.message))); }
+  catch (e) { return portalShell('credit-ack', h('h1', { class: 'dz-h1' }, 'إقرار الجدارة الائتمانية'), h('p', { class: 'err' }, tr(e.message))); }
   const err = h('div', { class: 'err' });
   const info = h('div', { class: 'panel' },
-    h('div', {}, 'الحد الائتماني الحالي: ' + Number(m.limit_egp || 0) + ' جنيه'),
+    h('div', {}, 'الجدارة الائتمانية الحالي: ' + Number(m.limit_egp || 0) + ' جنيه'),
     h('div', {}, 'مدة السداد: ' + Number(m.days || 0) + ' يوم'),
     h('div', {}, 'إصدار الإقرار: ' + '2026-12-19'));
   const text = h('div', { class: 'panel', style: 'white-space:pre-wrap;line-height:1.9' },
-    'أقر بأنني اطلعت على الحد الائتماني الممنوح لحسابي ومدة السداد، وأتحمل سداد قيمة أي طلب آجل خلال المدة المتفق عليها من تاريخ التسليم. وأعلم أن تجاوز الحد يوقف الطلبات الآجلة حتى السداد.');
+    'أقر بأنني اطلعت على الجدارة الائتمانية الممنوح لحسابي ومدة السداد، وأتحمل سداد قيمة أي طلب آجل خلال المدة المتفق عليها من تاريخ التسليم. وأعلم أن تجاوز الحد يوقف الطلبات الآجلة حتى السداد.');
   const btn = h('button', { class: 'dz-btn', onclick: async () => {
     btn.disabled = true; err.textContent = '';
     try { await api('portal/credit-ack', { method: 'POST', body: { accept: true } }); await portalCreditAckPage(); }
@@ -11778,7 +11778,7 @@ async function portalCreditAckPage() {
   } }, 'أوقّع الإقرار');
   const signed = m.ack ? h('div', { class: 'panel' }, 'الإقرار ساري — موقّع في ' + String(m.ack.signed_at || '').slice(0, 10) + ' على حد ' + Number(m.ack.limit_egp || 0) + ' جنيه و' + Number(m.ack.days || 0) + ' يوم') : null;
   const need = (!(Number(m.limit_egp) > 0)) ? h('p', { class: 'err' }, 'مفيش حد ائتماني محدد على حسابك — كلّم الشركة تحدد الحد الأول، وبعدها تقدر توقّع الإقرار.') : null;
-  return portalShell('credit-ack', h('h1', { class: 'dz-h1' }, 'إقرار الحد الائتماني'), info, text, need, signed, (need ? null : btn), err);
+  return portalShell('credit-ack', h('h1', { class: 'dz-h1' }, 'إقرار الجدارة الائتمانية'), info, text, need, signed, (need ? null : btn), err);
 }
 // ---------- بوابة المالك: الوكلاء (دعوة وربط، تعيين عربيات، طلب تغيير وكيل، نسبة الوكيل على الرحلات) ----------
 // نفس مسارات تطبيق الموبايل للمالك (appapi.js): portal/agent-links, portal/truck-agents,
@@ -17386,7 +17386,7 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
       const socActs = socBox.querySelector('.dz-acts'); if (socActs) socActs.append(socVerify);
       socBox.append(socStat); loadChecks();
       const money2 = (v) => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });   // credit
-      const creditLimitBox = h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الحد الائتماني'), h('div', { class: 'muted' }, 'جاري التحميل…'));
+      const creditLimitBox = h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الجدارة الائتمانية'), h('div', { class: 'muted' }, 'جاري التحميل…'));
       // CLIENT-CHEQUE-PAYMENTS (بند فلوس ٤): العميل بيسجل شيك، والإيصال يفضل «بانتظار الاعتماد»
       // لحد ما المحاسب يعتمده — الشاشة مابتحسبش أي رصيد، بترفع الطلب وبتعرض حالته.
       const chequeBox = h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, tr('سداد بشيك')), h('div', { class: 'muted' }, tr('جاري التحميل…')));
@@ -17418,15 +17418,15 @@ function portalMe() {   // 2026-12-06 (تليجرام 67758968 + 67762222): صف
         const row = (k, v, cls) => h('div', { class: 'dz-sec-row' }, h('div', {}, k), h('div', { class: cls || '' }, v));
         const over = cr.status === 'تجاوز الحد';
         creditLimitBox.replaceChildren(
-          h('h4', {}, 'الحد الائتماني'),
+          h('h4', {}, 'الجدارة الائتمانية'),
           h('small', { class: 'muted', style: 'display:block;margin-bottom:6px' }, 'الحد بيتقارن بالرصيد المستحق. قيمة أوامر الشغل اللي لسه ما اتنفذتش معروضة للتوضيح — الرصيد المستحق أصلاً شاملها.'),
-          row('الحد الائتماني', cr.limit > 0 ? money2(cr.limit) : 'غير محدد'),
+          row('الجدارة الائتمانية', cr.limit > 0 ? money2(cr.limit) : 'غير محدد'),
           row('الرصيد المستحق', money2(cr.balance), over ? 'err' : ''),
           row('قيمة أوامر شغل لم تُنفَّذ بعد', money2(cr.open_wo_value), 'muted'),
           cr.days ? row('أيام السماح للسداد', cr.days + ' يوم') : null,
           cr.status ? row('الحالة', cr.status, over ? 'err' : 'muted') : null,
           (cr.decisions && cr.decisions.length) ? h('div', { style: 'margin-top:8px' }, h('small', { class: 'muted', style: 'display:block;margin-bottom:4px' }, 'آخر قرارات الحد:'), ...cr.decisions.map((d) => h('div', { class: 'muted', style: 'font-size:12.5px' }, '• ' + d.label))) : null);
-      }).catch(() => creditLimitBox.replaceChildren(h('h4', {}, 'الحد الائتماني'), h('div', { class: 'muted' }, 'غير متاح الآن.')));
+      }).catch(() => creditLimitBox.replaceChildren(h('h4', {}, 'الجدارة الائتمانية'), h('div', { class: 'muted' }, 'غير متاح الآن.')));
       box.replaceChildren(
         h('div', { class: 'info' }, h('div', {}, h('span', {}, 'اسم المستخدم'), h('b', { dir: 'ltr' }, p.username || m.user.username)), h('div', {}, h('span', {}, 'نوع الحساب'), KIND_LBL[d.party.kind] || 'حساب'), h('div', {}, h('span', {}, 'كود الحساب'), d.party.code)),
         h('div', { class: 'grid' }, fld('name', 'الاسم *', 'text'), fld('phone', 'الموبايل', 'tel'), fld('email', 'الإيميل', 'email', 'نرسل عليه أكواد الدخول والإشعارات'), fld('address', 'العنوان'), fld('contact', 'مسؤول التواصل', 'text', 'الاسم الذي نتواصل به في مؤسستك')),
