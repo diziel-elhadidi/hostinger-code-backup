@@ -205,6 +205,49 @@ async function route(ctx) {
       throw e;
     }
   }
+  // ---- جهات الاتصال (CONTACTS-MANAGEMENT — ٢٩ ديسمبر ٢٠٢٦) ----
+  // دفتر على حساب الطرف نفسه: إضافة/تعديل/حذف/استيراد/تصدير. الملكية من الجلسة (contacts.partyOf).
+  if (p[0] === 'contacts') {
+    const CT = require('./contacts');
+    try {
+      if (method === 'GET' && p[1] === 'export') return send(res, 200, CT.exportAll({ u })), true;
+      if (method === 'GET') return send(res, 200, CT.list({ u })), true;
+      if (method === 'POST' && p[1] === 'import') return send(res, 200, CT.importMany({ u, body: (await readBody(req, 12e6)) || {} })), true;
+      if (method === 'POST') return send(res, 200, CT.add({ u, body: (await readBody(req, 2e6)) || {} })), true;
+      if (method === 'PUT' && p[1]) return send(res, 200, CT.edit({ u, id: p[1], body: (await readBody(req, 2e6)) || {} })), true;
+      if (method === 'DELETE' && p[1]) return send(res, 200, CT.remove({ u, id: p[1] })), true;
+    } catch (e) {
+      if (e && e.status) { const body = { error: e.message }; if (e.code) body.code = e.code; return send(res, e.status, body), true; }
+      throw e;
+    }
+    throw nf();
+  }
+  // ---- مستندات ديزل على العميل (شاشة الأوبس — ٢٩ ديسمبر ٢٠٢٦) ----
+  // الاتجاه هنا عكس party-docs: التشغيل بيرفع ورق من ديزل على العميل، والملف بيظهر في «مستنداتي» عنده.
+  if (p[0] === 'client-docs') {
+    const CD = require('./clientdocs');
+    try {
+      if (method === 'GET' && p[1] === 'parties') {
+        let q = ''; try { q = new URL(String(req.url || ''), 'http://x').searchParams.get('q') || ''; } catch (e) { q = ''; }
+        return send(res, 200, CD.searchParties({ u, q })), true;
+      }
+      if (method === 'GET' && ((p[1] === 'file' && p[2]) || (p[1] && p[2] === 'file'))) {
+        const f = CD.file({ u, id: p[1] === 'file' ? p[2] : p[1] });
+        require('./extras').sendStored(res, new URL(String(url || req.url || ''), 'http://x'), f.stored, f.name, nf);
+        return true;
+      }
+      if (method === 'GET') {
+        let party = ''; try { party = new URL(String(req.url || ''), 'http://x').searchParams.get('party') || ''; } catch (e) { party = ''; }
+        return send(res, 200, CD.list({ u, party })), true;
+      }
+      if (method === 'DELETE' && p[1]) return send(res, 200, CD.remove({ u, id: p[1] })), true;
+      if (method === 'POST') return send(res, 200, CD.upload({ u, body: (await readBody(req, 12e6)) || {} })), true;
+    } catch (e) {
+      if (e && e.status) { const body = { error: e.message }; if (e.code) body.code = e.code; return send(res, e.status, body), true; }
+      throw e;
+    }
+    throw nf();
+  }
   if (p[0] === 'attachments') {
     const access = (entity, code) => {
       if (!M.ATTACH_ENTITIES.includes(entity)) throw bad('نوع السجل لا يقبل مرفقات'); const def = M.entities[entity]; if (!def.read.includes(u.role)) throw forbid();

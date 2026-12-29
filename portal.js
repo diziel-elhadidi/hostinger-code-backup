@@ -564,8 +564,12 @@ function firstRequestLegalGate(u) {
   };
 }
 
+// CLIENT-SUSPENDED-MSG-WRONG-AUDIENCE (٢٩ ديسمبر ٢٠٢٦): نص الوقف كان موجّه لصاحب حساب قديم بس
+// («كلّم الشركة») — العميل الجديد اللي لسه مسجّل ماكانش يعرف إن حسابه مستني تفعيل ولا يعمل إيه.
+// النص بقى بيخاطب الجمهورين: الجديد يعرف إنه مستني تفعيل ومش محتاج حاجة، والقديم يلاقي قناة تواصل.
+const SUSPENDED_CLIENT_MSG = 'الحساب موقوف حالياً فمش هينفع تدخل. لو لسه مسجّل جديد: حسابك مستني تفعيل الشركة — هنتواصل معاك على الرقم اللي سجّلت بيه، ومش محتاج تعمل حاجة. لو حسابك قديم أو مقفول: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.';
 const loginBlockReason = (userRow) => {   // 2026-12-10: وقف الطرف/السائق = وقف الدخول
-  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party)); if (p && require('./statuskeys').isInactive(p.status)) return 'الحساب موقوف. وقف الحساب معناه وقف الدخول — كلّم الشركة.'; } } catch (e) {}
+  try { if (userRow.party) { const p = D.db.prepare('SELECT status, is_test FROM parties WHERE code=?').get(String(userRow.party)); if (p && require('./statuskeys').isInactive(p.status)) return SUSPENDED_CLIENT_MSG; } } catch (e) {}
   try { const d = D.db.prepare('SELECT status FROM drivers WHERE 1=1' + D.noTest('drivers') + ' AND user_id=?').get(userRow.id); if (d && require('./statuskeys').isInactive(d.status)) return 'حساب السائق موقوف — كلّم الشركة.'; } catch (e) {}
   return userRow.role === ROLE && rawPerms(userRow).pending === true ? 'الحساب ما زال ينتظر موافقة الشركة. سيُفعّل بمجرد المراجعة.' : null;
 };
@@ -3992,7 +3996,7 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
+module.exports = { custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {
