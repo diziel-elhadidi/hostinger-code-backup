@@ -8,7 +8,7 @@
 //   ١) وقف الحسابات الأول — إلغاء الجلسات والتوكنات (sessionkill / auth_tokens / sessions)
 //      قبل مسح أي مستخدم. حساب بيفضل شغال بعد المسح = ثغرة.
 //   ٢) مسح الصفوف التشغيلية ومستندات العمل (الأبناء قبل الآباء).
-//   ٣) مسح حسابات البوابة والسواقين.
+//   ٣) مسح حسابات البوابة والسائقين.
 //   ٤) إرجاع عدّادات الأكواد من ١ — للجداول الممسوحة بس، ومش للمهام ولا بنود النظام.
 //
 // الأمان:
@@ -107,7 +107,7 @@ function run(opts) {
       if (r.table === 'sessions' || r.table === 'auth_tokens') { out.deleted[r.table] = r.rows; continue; }
       try { db.prepare('DELETE FROM "' + r.table + '"').run(); out.deleted[r.table] = r.rows; } catch (e) { out.deleted[r.table] = 'ERR ' + String((e && e.message) || e).slice(0, 80); }
     }
-    // ٣) حسابات البوابة والسواقين
+    // ٣) حسابات البوابة والسائقين
     if (ids.length) {
       const marks = ids.map(() => '?').join(',');
       db.prepare('DELETE FROM users WHERE id IN (' + marks + ')').run(...ids);

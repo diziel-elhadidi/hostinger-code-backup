@@ -549,7 +549,7 @@ function autoLock(nowMs) {
           D.audit('النظام (مهلة العميل)', 'weigh_client_timeout', 'operations', o.code, { after_hours: Math.round(hours), load: d.load, unload: d.unload, diff: d.diff, allowed: d.allowed, tol: d.tol });
         });
         done.push(o.code);
-        NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'العميل ما ردش — الفرق محتاج قرار التشغيل', body: `النقلة ${o.code}: الفرق ${d.diff} طن بره السماح (${d.allowed} طن) والعميل ما ردش بعد ${Math.round(hours)} ساعة. القرار للتشغيل.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code + '-noresp' , type: 'trip'}));
+        NT.safe(() => NT.notify(NT.staffExact(['operations', 'accountant', 'admin']), { title: 'العميل لم يرد — الفرق يحتاج قرار التشغيل', body: `النقلة ${o.code}: الفرق ${d.diff} طن بره السماح (${d.allowed} طن) والعميل ما ردش بعد ${Math.round(hours)} ساعة. القرار للتشغيل.`, url: '/weigh/?code=' + o.code, tag: 'weigh-' + o.code + '-noresp' , type: 'trip'}));
       } catch (e) { console.error('weigh client timeout ' + o.code, e && e.message); }
       continue;
     }

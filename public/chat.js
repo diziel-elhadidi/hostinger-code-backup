@@ -222,7 +222,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       if (audio.currentTime) dur.textContent = fmtDur(audio.currentTime);
     }
     btn.addEventListener('click', function () {
-      if (audio.paused) { audio.play().then(function () { setPlay(true); }).catch(function () { toast('تعذر تشغيل التسجيل', true); }); }
+      if (audio.paused) { audio.play().then(function () { setPlay(true); }).catch(function () { toast('تعذّر تشغيل التسجيل', true); }); }
       else { audio.pause(); setPlay(false); }
     });
     audio.addEventListener('timeupdate', paint);
@@ -449,7 +449,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         clearReply();
         markRead();
       })
-      .catch(function (e) { toast(e.message || 'الرسالة ماوصلتش', true); })
+      .catch(function (e) { toast(e.message || 'الرسالة لم تصل', true); })
       .then(function () { state.sending = false; $('send').disabled = false; });
   }
 
@@ -510,7 +510,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   }
 
   function previewImage(file) {
-    if (!/^image\//.test(file.type || '')) { toast('الملف لازم يكون صورة (JPG أو PNG)', true); return; }
+    if (!/^image\//.test(file.type || '')) { toast('الملف يجب أن يكون صورة (JPG أو PNG)', true); return; }
     if (file.size > 8 * 1024 * 1024) { toast('الصورة أكبر من 8 ميجا — صوّرها تاني بجودة أقل', true); return; }
     var fr = new FileReader();
     fr.onload = function () {
@@ -532,7 +532,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   }
 
   function previewLocation() {
-    if (!navigator.geolocation) { toast('المتصفح مش بيدعم تحديد الموقع', true); return; }
+    if (!navigator.geolocation) { toast('المتصفح لا يدعم تحديد الموقع', true); return; }
     toast('بنجيب موقعك…');
     navigator.geolocation.getCurrentPosition(function (pos) {
       var lat = pos.coords.latitude, lng = pos.coords.longitude;
@@ -557,7 +557,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     if (p.kind === 'img') {
       api(BASE + '/img', { method: 'POST', body: { name: p.name, data: p.data } })
         .then(function (r) {
-          if (r.duplicate) { toast(r.message || 'الصورة مبعوتة قبل كده'); done(); reload(); return; }
+          if (r.duplicate) { toast(r.message || 'الصورة أُرسلت من قبل'); done(); reload(); return; }
           state.atBottom = true;
           appendMsgs([{ id: r.id, role: state.me.role, who: state.me.label, body: '', at: r.at, kind: 'img', status: 'sent', file: r.img, reply: null }], { force: true });
           markRead(); toast(r.compressed ? 'اتحفظت الصورة (فيه نسخة مضغوطة للعرض)' : 'اتحفظت الصورة'); done();
@@ -573,12 +573,12 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         appendMsgs([{ id: r.id, role: state.me.role, who: state.me.label, body: r.body, at: r.at, kind: r.kind, dur: r.dur, lat: r.lat, lng: r.lng, status: 'sent', file: r.file, reply: state.reply ? { id: state.reply.id, who: state.reply.who, snippet: snippetOf(state.reply) } : null }], { force: true });
         clearReply(); markRead(); done();
       })
-      .catch(function (e) { toast(e.message || 'المرفق ماوصلش', true); go.disabled = false; });
+      .catch(function (e) { toast(e.message || 'المرفق لم يصل', true); go.disabled = false; });
   }
 
   // ===== تسجيل صوتي =====
   function startRec() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast('المتصفح مش بيدعم التسجيل الصوتي', true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast('المتصفح لا يدعم التسجيل الصوتي', true); return; }
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
       var mime = '';
       ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].forEach(function (m) { if (!mime && window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) mime = m; });
@@ -590,7 +590,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         clearInterval(state.rec.timer); $('rec').hidden = true;
         var type = mr.mimeType || mime || 'audio/webm';
         var blob = new Blob(chunks, { type: type });
-        if (!blob.size) { toast('التسجيل فاضي — جرب تاني', true); return; }
+        if (!blob.size) { toast('التسجيل فارغ — جرب تاني', true); return; }
         var dur = Math.round((Date.now() - state.rec.start) / 1000);
         var url = URL.createObjectURL(blob);
         var audio = document.createElement('audio'); audio.controls = true; audio.src = url; audio.style.width = '100%';
@@ -614,7 +614,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     });
   }
   function stopRec() { if (state.rec && state.rec.mr && state.rec.mr.state !== 'inactive') state.rec.mr.stop(); }
-  function cancelRec() { try { if (state.rec && state.rec.mr) { state.rec.mr.onstop = function () {}; state.rec.mr.stop(); } } catch (e) {} clearInterval(state.rec && state.rec.timer); $('rec').hidden = true; state.rec = null; toast('اتلغى التسجيل'); }
+  function cancelRec() { try { if (state.rec && state.rec.mr) { state.rec.mr.onstop = function () {}; state.rec.mr.stop(); } } catch (e) {} clearInterval(state.rec && state.rec.timer); $('rec').hidden = true; state.rec = null; toast('أُلغي التسجيل'); }
 
   // ===== البحث في المحادثة =====
   function applySearch(q) {
@@ -664,7 +664,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var ov = el('div', 'gov');
     var box = el('div', 'gbox');
     var hd = el('div', 'ghd');
-    hd.appendChild(el('span', '', 'جروبات النقلة'));
+    hd.appendChild(el('span', '', 'مجموعات النقلة'));
     var x = el('button', 'gx', '✕'); x.type = 'button'; x.onclick = function () { ov.remove(); };
     hd.appendChild(x); box.appendChild(hd);
     var list = el('div', 'glist');
@@ -745,7 +745,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
                 .then(function (r) { return r.json(); });
             });
           })
-          .then(function (res) { if (!res || !res.ok) throw new Error((res && res.error) || 'تعذر الحفظ'); hide(); toast('الإشعارات اتفعّلت على الجهاز ده'); })
+          .then(function (res) { if (!res || !res.ok) throw new Error((res && res.error) || 'تعذر الحفظ'); hide(); toast('تم تفعيل الإشعارات على هذا الجهاز'); })
           .catch(function (e) { btn.disabled = false; show('تعذر تفعيل الإشعارات: ' + ((e && e.message) || '')); });
       });
     });

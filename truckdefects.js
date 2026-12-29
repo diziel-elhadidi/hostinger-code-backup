@@ -62,7 +62,7 @@ function add({ side, code, body, bad, nf }) {
   let attachment_id = null;
   if (body.attachment_id) {
     const a = D.db.prepare("SELECT id FROM attachments WHERE id=? AND entity='trucks' AND ref_code=?").get(+body.attachment_id, truck);
-    if (!a) throw bad('المرفق مش على العربية دي');
+    if (!a) throw bad('المرفق ليس على هذه السيارة');
     attachment_id = a.id;
   }
   const id = Number(D.db.prepare('INSERT INTO truck_defects(truck,kind,date,workshop,cost,status,note,attachment_id,by_kind,by_code,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')

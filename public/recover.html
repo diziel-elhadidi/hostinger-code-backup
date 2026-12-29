@@ -87,7 +87,7 @@
       if (r.body && r.body.ok) {
         show(m, 'ok', 'اتسجل طلب الاسترجاع رقم ' + r.body.request + '.\nهيتفعّل في: ' + fmtWhen(r.body.activate_at) + ' (بتوقيتك)' + '\nافتح الخطوة ٢ وقتها — محتاج كود تاني وكلمة سر جديدة.');
         $('step2').classList.remove('hidden'); $('req').value = r.body.request;
-      } else { show(m, 'err', (r.body && (r.body.error || r.body.error_ar)) || 'الكود غير صحيح أو مستخدم قبل كده.'); }
+      } else { show(m, 'err', (r.body && (r.body.error || r.body.error_ar)) || 'الكود غير صحيح أو مستخدم من قبل.'); }
     }).catch(function () { $('btn1').disabled = false; show($('m1'), 'err', 'مفيش اتصال بالسيرفر. جرّب تاني.'); });
   });
   $('btn2').addEventListener('click', function () {

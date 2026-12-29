@@ -419,10 +419,10 @@ async function socialVerify(net, url, partyName, phone) {
   if (!socialHostOk(net, url)) return { status: 'مرفوض', note: 'الرابط ليس على دومين ' + net };
   let cur = String(url);
   for (let hop = 0; hop < 3; hop++) {
-    let r; try { r = await socialFetch(cur, 7000); } catch (e) { return { status: 'غير متحقق', note: 'الصفحة مردّتش في الوقت' }; }
+    let r; try { r = await socialFetch(cur, 7000); } catch (e) { return { status: 'غير متحقق', note: 'الصفحة لم تستجب في الوقت' }; }
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) {
       const nx = new URL(r.headers.get('location'), cur).toString();
-      if (!socialHostOk(net, nx)) return { status: 'مرفوض', note: 'الرابط يحوّل إلى دومين آخر' };
+      if (!socialHostOk(net, nx)) return { status: 'مرفوض', note: 'الرابط يحوِّل إلى نطاق آخر' };
       cur = nx; continue;
     }
     if (!r.ok) return { status: 'غير متحقق', note: 'الصفحة رجّعت ' + r.status };
@@ -888,7 +888,7 @@ function timeline(code) {
     seen.add(nm); out.push({ status: nm, at: r.at, key: r.action === 'create' ? 'created' : 'status_changed', params: { status: st } });
   }
   try {
-    const EV_AR = { driver_accept: 'السواق قبل الرحلة', driver_reject: 'السواق رفض الرحلة', owner_accept: 'المالك وافق على الرحلة', owner_reject: 'المالك رفض الرحلة', accept: 'قبول', reject: 'رفض', pod: 'إثبات تسليم', close: 'إقفال', client_report: 'بلاغ على مرحلة', diversion_request: 'طلب تحويلة', diversion_approve: 'تحويلة معتمدة', diversion_reject: 'تحويلة مرفوضة' };   // WP-09: أحداث التحويلة والبلاغ على المرحلة بأسماء عربية
+    const EV_AR = { driver_accept: 'السائق قبل الرحلة', driver_reject: 'السائق رفض الرحلة', owner_accept: 'المالك وافق على الرحلة', owner_reject: 'المالك رفض الرحلة', accept: 'قبول', reject: 'رفض', pod: 'إثبات تسليم', close: 'إقفال', client_report: 'بلاغ على مرحلة', diversion_request: 'طلب تحويلة', diversion_approve: 'تحويلة معتمدة', diversion_reject: 'تحويلة مرفوضة' };   // WP-09: أحداث التحويلة والبلاغ على المرحلة بأسماء عربية
     for (const r of require('./pflow').listFor({ op: code, limit: 50 })) {
       const lbl = EV_AR[r.kind] || r.kind;
       out.push({ status: lbl, at: r.at, key: 'event', params: { kind: r.kind, role: r.by_role || null } });
@@ -1591,7 +1591,7 @@ function loadGuard(truckType, cargoTon, b, u, bad) {
   const free = Number(S.load_free_pct == null ? 5 : S.load_free_pct);
   const feePer = Number(S.load_over_fee_egp == null ? 35 : S.load_over_fee_egp);
   const maxAllowed = Math.round(allowed * (1 + tol / 100) * 100) / 100;
-  if (over > tol) throw bad('الحمولة ' + load + ' طن للعربية، والمسموح لنوع «' + truckType + '» ' + allowed + ' طن (وزن إجمالي على المحاور ' + gross + ' − وزن فارغ ' + tare + ') — أقصى تجاوز مدفوع ' + tol + '% = ' + maxAllowed + ' طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.');
+  if (over > tol) throw bad('الحمولة ' + load + ' طن للعربية، والمسموح لنوع «' + truckType + '» ' + allowed + ' طن (وزن إجمالي على المحاور ' + gross + ' − وزن فارغ ' + tare + ') — أقصى تجاوز مدفوع ' + tol + '% = ' + maxAllowed + ' طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد السيارات.');
   let fee = 0;
   if (over > 0) {
     const ok = b && (b.load_confirm === true || b.load_confirm === 1 || b.load_confirm === '1');
@@ -1602,7 +1602,7 @@ function loadGuard(truckType, cargoTon, b, u, bad) {
   return { gross, tare, allowed, over: 0, fee: 0, by: null, at: null };
 }
 
-// إسناد/تغيير العربية والسواق على نقلة — نفس المنطق لبوابة المالك وللوكيل المدير (قرار محمد 2026-12-15)
+// إسناد/تغيير السيارة والسواق على نقلة — نفس المنطق لبوابة المالك وللوكيل المدير (قرار محمد 2026-12-15)
 function assignOp(xa, u, o, ba) {
   // 2653: بعد الإسناد، العميل بيوصله إشعار إن عربية مستنية موافقته (يفتح صفحة النقلة)
   const _assignOut = _assignOp(xa, u, o, ba);
@@ -1776,7 +1776,7 @@ async function route(ctx) {
       try { const rr = OA.decideOwner(u, xo.p.code, String(p[2]).trim(), bo.ok === true, bo.note); OT.log({ party: xo.p.code, u, action: bo.ok === true ? 'ship_approve' : 'ship_reject', ref_type: 'operations', ref_code: String(p[2]).trim(), detail: { note: bo.note || null } }); return send(res, 200, rr), true; }
       catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
-    // ---- إسناد/تغيير العربية والسواق من المالك أو المورد (قرار محمد 2026-12-15: لازم مالك العربية يسند عربيته) ----
+    // ---- إسناد/تغيير السيارة والسواق من المالك أو المورد (قرار محمد 2026-12-15: لازم مالك العربية يسند عربيته) ----
     if (p[1] === 'ops' && p[2] && p[3] === 'assign') {
       if (method !== 'POST') throw nf('طريقة غير مدعومة');
       const xa = context(u); if (!xa) throw noParty();
@@ -2068,14 +2068,14 @@ async function route(ctx) {
         const mineT = !!t && (owned || assignedToMe || String(t.supplier || '') === String(_partyR.code) || String(t.owner1 || '') === String(_partyR.code) || String(t.owner2 || '') === String(_partyR.code));
         if (!mineT) throw nf('الشاحنة غير موجودة');   // ٤٠٤ مش ٤٠٣
         if (p[3] === 'photo' && p[4]) {
-          const att = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='trucks' AND ref_code=? AND kind IN ('photo','صورة','صور العربية')").get(+p[4], t.code);
+          const att = D.db.prepare("SELECT * FROM attachments WHERE id=? AND entity='trucks' AND ref_code=? AND kind IN ('photo','صورة','صور السيارة')").get(+p[4], t.code);
           if (!att) throw nf('الصورة غير موجودة');
           return require('./extras').sendStored(res, url, att.stored, att.name, nf), true;
         }
         if (p[3]) throw nf();
         const today = K.todayISO();
         const doc = (exp) => { const d = String(exp || '').slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return { expires_at: null, ok: null }; return { expires_at: d, ok: d >= today }; };
-        const photos = (() => { try { return D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND ref_code=? AND kind IN ('photo','صورة','صور العربية') ORDER BY id").all(t.code).map((a) => '/api/portal/truck/' + encodeURIComponent(t.code) + '/photo/' + a.id); } catch (e) { return []; } })();
+        const photos = (() => { try { return D.db.prepare("SELECT id FROM attachments WHERE entity='trucks' AND ref_code=? AND kind IN ('photo','صورة','صور السيارة') ORDER BY id").all(t.code).map((a) => '/api/portal/truck/' + encodeURIComponent(t.code) + '/photo/' + a.id); } catch (e) { return []; } })();
         const drv = (() => {
           try {
             const op = D.db.prepare('SELECT driver FROM operations WHERE truck=? AND COALESCE(driver,\'\')<>\'\' AND status NOT IN (?,?,?) ORDER BY id DESC LIMIT 1').get(t.code, STG.OP_CANCELED, STG.OP_DELIVERED, STG.OP_FIN_CLOSED);
@@ -3401,7 +3401,7 @@ async function route(ctx) {
           try { const _r = D.db.prepare('SELECT COALESCE(SUM(amount),0) AS c FROM expenses WHERE 1=1' + D.noTest('expenses') + ' AND truck=? AND status IN (?,?) AND substr(date,1,7)=?').get(tk.code, require('./terms').T.OP_AWAIT_APPROVAL, STG.APPROVED, _m); _used = Number(_r && _r.c) || 0; } catch (e) { _used = 0; }
           const _left = Math.round((_cap - _used) * 100) / 100;
           if (!Number.isFinite(_amt) || _amt <= 0) throw bad('اكتب مبلغ المصروف');
-          if (_amt > _left + 0.005) throw bad('المبلغ ' + _amt + ' ج.م أكبر من المتاح على سقف العربية ' + tk.code + ' (السقف ' + _cap + ' ج.م شهريًا، المستخدم ' + _used + ' ج.م، المتبقي ' + _left + ' ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.');
+          if (_amt > _left + 0.005) throw bad('المبلغ ' + _amt + ' ج.م أكبر من المتاح على سقف العربية ' + tk.code + ' (السقف ' + _cap + ' ج.م شهريًا، للمستخدم ' + _used + ' ج.م، المتبقي ' + _left + ' ج.م). كلّم صاحب العربية لو محتاج سقف أعلى.');
         } else { _capFlag = 'بدون سقف محدد'; }
         const prep = ctx.prepare('expenses', inp, actor2, null, { source: 'تطبيق' });
         const exCode = D.tx(() => {

@@ -1,7 +1,7 @@
 'use strict';
 // 2026-12-15 (قرار محمد عبر main): تصفير التشغيلي فقط — المرجعي يبقى.
 // قرارات 2026-12-15 01:42: الليدز وعروض الأسعار وتسجيلات الموقع تفضل · المستندات تتصدّر ثم تتمسح ·
-// الترقيم التشغيلي يبدأ من 1 (ما عدا TASK/ASN/DEC) · حسابات البوابة والسواقين تتمسح مع أطرافها.
+// الترقيم التشغيلي يبدأ من 1 (ما عدا TASK/ASN/DEC) · حسابات البوابة والسائقين تتمسح مع أطرافها.
 // المسار: نسخة احتياطية إجبارية → تصدير إجباري → تصفير جوه معاملة (لقطة + صف delete لكل صف) → تصفير الترقيم
 // → فحص تشغيل → تقرير JSON + صف action_log واحد. لا تصفير إن كان هناك جدول غير مصنّف فيه صفوف.
 const fs = require('fs'), path = require('path'), https = require('https');
@@ -35,7 +35,7 @@ const OPS = ['operations', 'op_stage_events', 'offers', 'offer_prices', 'price_l
   'documents', 'doc_text', 'doc_point', 'doc_decision', 'document_access', 'document_sections', 'document_variants', 'file_entries', 'file_groups'];
 
 // مسح بشرط (لا الجدول كله): قرار محمد — حسابات البوابة والسائقين تُمحى مع أطرافها وسائقيها
-const PURGE_BY = [{ table: 'users', where: "role IN ('portal','driver')", label: 'حسابات البوابة والسواقين' }];
+const PURGE_BY = [{ table: 'users', where: "role IN ('portal','driver')", label: 'حسابات البوابة والسائقين' }];
 
 const PENDING = [];
 

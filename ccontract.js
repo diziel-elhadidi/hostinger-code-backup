@@ -87,7 +87,7 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, u }
     try {
       const NT = require('./notify');
       const ids = NT.party(c.party_code, 'request');
-      if (ids.length) NT.safe(() => NT.notify(ids, { title: 'عقدك اترفض', body: `${c.from_place} ← ${c.to_place}: ${note}`, url: '/client/#/contracts', tag: 'contract-rej-' + c.id , type: 'contract'}));
+      if (ids.length) NT.safe(() => NT.notify(ids, { title: 'عقدك رُفض', body: `${c.from_place} ← ${c.to_place}: ${note}`, url: '/client/#/contracts', tag: 'contract-rej-' + c.id , type: 'contract'}));
     } catch (e) {}
     return send(res, 200, { ok: true }), true;
   }

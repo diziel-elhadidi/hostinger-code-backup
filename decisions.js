@@ -38,7 +38,7 @@ function save(b, by, bad) {
   if (!KINDS[dept].includes(kind)) throw bad('نوع القرار غير صحيح'); if (!status || status.length > 40) throw bad('اكتب حالة القرار (حتى ٤٠ حرفًا)'); if (!title) throw bad('اكتب نص القرار'); if (on && !/^\d{4}-\d\d-\d\d$/.test(on)) throw bad('تاريخ القرار غير صحيح');
   if (due && !okDate(due)) throw bad('تاريخ الاستحقاق غير صحيح');
   if (!b.id) {   // إجباري على القرارات الجديدة بس — القديمة بتفضل شغالة زي ما هي
-    if (!owner) throw bad('اكتب مسؤول تنفيذ القرار — القرار من غير مسؤول مش بيتنفذ.');
+    if (!owner) throw bad('اكتب مسؤول تنفيذ القرار — لا يُنفَّذ قرار دون مسؤول.');
     if (!due) throw bad('حدد تاريخ استحقاق التنفيذ.');
   }
   if (b.id) { const r = D.db.prepare('SELECT * FROM dept_decisions WHERE id=? AND dept=?').get(+b.id, dept); if (!r) return null; D.db.prepare('UPDATE dept_decisions SET subject=?,kind=?,title=?,details=?,status=?,decided_on=?,pct=?,pct_set=?,owner=?,due_on=?,by=?,updated_at=? WHERE id=?').run(subject, kind, title, details, status, on, pct, pctSet, owner || r.owner || null, due || r.due_on || null, by, now(), r.id); return { id: r.id, dept, subject, kind, status, from: r.status }; }

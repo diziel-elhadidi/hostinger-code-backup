@@ -178,7 +178,7 @@ function tierList(v, max) {
 
 // ---------- تنقية وحفظ الإعدادات ----------
 function clean(b, bad) {
-  const num = (v, l, min, max) => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? +v : NaN); if (!Number.isFinite(n) || n < min || n > max) throw bad(`${l}: اكتب رقم بين ${min} و ${max}`); return n; };
+  const num = (v, l, min, max) => { const n = typeof v === 'number' ? v : (typeof v === 'string' && v.trim() !== '' ? +v : NaN); if (!Number.isFinite(n) || n < min || n > max) throw bad(`${l}: اكتب رقمًا بين ${min} و ${max}`); return n; };
   const txt = (v, l, max) => { const s = String(v ?? '').trim(); if (!s) throw bad(`${l}: مطلوب`); if (s.length > max) throw bad(`${l}: أطول من ${max} حرف`); return s; };
   if (!b || typeof b !== 'object') throw bad('بيانات التسعير غير صحيحة');
   const out = { enabled: !!b.enabled, public_on: !!b.public_on, show_tariff: !!b.show_tariff };
@@ -581,7 +581,7 @@ function quote(cfg, input, bad) {
   // 2026-12-10 (Main): الحمولة المرخصة للعربية نفسها (لو النقلة متعينة على عربية) هي المرجع الأول للتنبيه — أدق من أي جدول
   let _licTons = 0, _licCode = '';
   if (input.truck) { try { const _tr = D.getRow('trucks', String(input.truck)); const _capT = require('./truckcap').ratedOf(_tr); if (_capT > 0) { _licTons = _capT; _licCode = String(_tr.code || input.truck); } } catch (e) {} }   // 2026-12-09: حمولة أكبر من العربية = أكتر من عربية
-  if (special && special.mode === 'ask') return { from, to, km: kmIn, km_charged: km, km_exact: exact, km_auto: auto, tons, on_request: true, label: special.label, picked, note: 'السعر بيتحدد بعد معاينة الحمولة والطريق. ابعتلنا التفاصيل على واتساب وهنرد عليك بسرعة.' };
+  if (special && special.mode === 'ask') return { from, to, km: kmIn, km_charged: km, km_exact: exact, km_auto: auto, tons, on_request: true, label: special.label, picked, note: 'يُحدد السعر بعد معاينة الحمولة والطريق. أرسل لنا التفاصيل على واتساب وسنرد عليك سريعًا.' };
   let prev = 0, perTon = 0, price, base; const slabs = []; let _rough = null;   // بند 543: تفاصيل زيادة الطريق الوعر (لو فيه)
   if (special && special.mode === 'm3') { const m3 = r2(tons / special.density); if (m3 > special.cap) throw bad(`الحمولة (${m3} متر مكعب تقريباً) أكبر من سعة ${special.label} (${special.cap} متر = حوالي ${r2(special.cap * special.density)} طن). اختار عربية أكبر أو قسّمها على أكتر من نقلة.`);
     const perM3 = r2(special.first + special.per_km * Math.max(0, km - 1)); base = r2(perM3 * m3); price = base;

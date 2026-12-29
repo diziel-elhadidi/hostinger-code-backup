@@ -94,7 +94,7 @@ async function lkGen(chatId, phone, party) {
     ON CONFLICT(chat_id) DO UPDATE SET phone=excluded.phone, party_code=excluded.party_code, hash=excluded.hash, expires=excluded.expires, attempts=0, gens=excluded.gens, window_start=excluded.window_start, created_at=excluded.created_at`)
     .run(String(chatId), phone, party.code, lkHash(chatId, phone, code), exp, gens, win, now);
   D.audit('telegram', 'tg_link_code_gen', 'parties', party.code, { phone, chat: String(chatId), expires: new Date(exp).toISOString() });
-  const delivered = await notifyOps(`كود ربط بوت الموردين\nالمورد: ${party.name} (${party.code})\nالرقم: ${phone}\nالكود: ${code}\nصالح ${LINK.TTL_MIN} دقيقة، ومحاولات محدودة.\nابعت الكود للرقم ده (مكالمة أو واتساب) وقول للمورد يكتبه في البوت.`);
+  const delivered = await notifyOps(`كود ربط بوت الموردين\nالمورد: ${party.name} (${party.code})\nالرقم: ${phone}\nالكود: ${code}\nصالح ${LINK.TTL_MIN} دقيقة، ومحاولات محدودة.\nأرسل الكود للرقم ده (مكالمة أو واتساب) وقول للمورد يكتبه في البوت.`);
   D.audit('telegram', delivered ? 'tg_link_code_ops' : 'tg_link_code_nodeliver', 'parties', party.code, { phone, chat: String(chatId) });
   if (!delivered) { lkDel(chatId); return { ok: false, reason: 'nodeliver' }; }
   return { ok: true, expires: exp };

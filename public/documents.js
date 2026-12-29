@@ -444,7 +444,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
           try {
             await api('documents/' + r.id + '/review', { method: 'POST', body: { decision, note: note || '' } });
             r.review = decision; r.review_by = (S.meta.user.name || S.meta.user.username || '');
-            toast(decision === 'معتمد' ? 'اتعتمد المستند' : decision === 'مرفوض' ? 'اترفض المستند' : 'رجع بانتظار المراجعة');
+            toast(decision === 'معتمد' ? 'اعتُمد المستند' : decision === 'مرفوض' ? 'اترفض المستند' : 'رجع بانتظار المراجعة');
             load();
           } catch (err) { toast(err.message || String(err), true); }
         };

@@ -158,7 +158,7 @@ function decide(u, id, action, note, partyOk, partyRef) {
   const act = String(action || '').trim();
   if (act !== 'approve' && act !== 'reject') throw err('القرار لازم يكون approve أو reject');
   const noteTxt = String(note == null ? '' : note).trim().slice(0, 500);
-  if (act === 'reject' && !noteTxt) throw err('الرفض محتاج سبب مكتوب');
+  if (act === 'reject' && !noteTxt) throw err('الرفض يحتاج سببًا مكتوبًا');
   const toOther = String(row.to_bearer) !== DEF_OTHER;
   if (act === 'approve' && toOther && !partyOk) throw err('تحويل المسؤولية على «' + row.to_bearer + '» محتاج إقرار الطرف ده موثّق — سجّل الموافقة الأول (واتساب/إيميل/محضر مع مرجعه)');
   const ex = expenseOf(row.expense);

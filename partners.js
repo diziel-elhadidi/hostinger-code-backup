@@ -217,11 +217,11 @@ function checkRow(e, out, full, existing, bad) {
     const st = String(full.status || '');
     const kind = String(full.kind || '');
     if (full.share_pct != null && full.share_pct !== '' && (num(full.share_pct) < 0 || num(full.share_pct) > 1)) throw bad('نسبة الحصة لازم تكون بين ٠ و١٠٠٪.');
-    if (st === 'نشط' && blank(full.agreement_no)) throw bad('مفيش شريك نشط من غير اتفاقية: اكتب رقم الاتفاقية المرفوعة في المستندات (أو خلّي الحالة «موقوف» لحد ما تتوقّع).');
+    if (st === 'نشط' && blank(full.agreement_no)) throw bad('لا يوجد شريك نشط بلا اتفاقية: اكتب رقم الاتفاقية المرفوعة في المستندات (أو أبقِ الحالة «موقوف» حتى تُوقَّع).');
     if (!existing && kind === 'شريك حصص' && st === 'نشط' && num(full.share_pct) <= 0) throw bad('شريك الحصص لازم تكون له حصة افتتاحية أكبر من صفر — أو سجّل حركة حصص بعد إنشائه.');
     if (!blank(full.username)) {
       const un = String(full.username).trim().toLowerCase();
-      if (!/^[A-Za-z][A-Za-z0-9._-]{2,29}$/.test(un)) throw bad('حساب الدخول: ٣ إلى ٣٠ حرف إنجليزي أو أرقام أو . _ - ويبدأ بحرف.');
+      if (!/^[A-Za-z][A-Za-z0-9._-]{2,29}$/.test(un)) throw bad('اسم الدخول: ٣ إلى ٣٠ حرفًا إنجليزيًا أو أرقامًا أو . _ - ويبدأ بحرف.');
       const u2 = D.db.prepare('SELECT id, role FROM users WHERE LOWER(username)=?').get(un);
       if (!u2) throw bad('حساب الدخول «' + un + '» مش موجود. اعمل حساب بدور «شريك الشركة» الأول من شاشة المستخدمين.');
       if (String(u2.role) !== 'partner_owner') throw bad('حساب «' + un + '» دوره «' + u2.role + '» مش «شريك الشركة» — حساب الشريك لازم يكون بدور شريك الشركة.');
@@ -232,7 +232,7 @@ function checkRow(e, out, full, existing, bad) {
       if (blank(full.exit_date)) throw bad('الانسحاب لازم له تاريخ انسحاب.');
       const sh = existing ? shareMap().get(String(existing.code)) : null;
       const nowPct = sh ? sh.now : num(full.share_pct);
-      if (nowPct > 0) throw bad('الشريك لسه له حصة ' + pctTxt(nowPct) + ' — سجّل حركة تخفيض/استرداد تنقلها لصفر قبل ما تسجّل الانسحاب.');
+      if (nowPct > 0) throw bad('لا يزال للشريك حصة ' + pctTxt(nowPct) + ' — سجّل حركة تخفيض/استرداد تنقلها لصفر قبل ما تسجّل الانسحاب.');
     }
   }
   if (e === 'partner_shares') {
@@ -247,7 +247,7 @@ function checkRow(e, out, full, existing, bad) {
       if (['نقل', 'إصدار'].includes(kind0) && outside) {
         const c = num(full.consent_pct);
         if (!(c >= 0.75)) throw bad('نقل حصة لطرف خارجي أو إصدار حصة جديدة لازم موافقة ٧٥٪ من الحصص — سجّل نسبة الموافقة في «موافقة الشركاء %» (الحالي ' + pctTxt(c) + ').');
-        if (blank(full.consent_ref)) throw bad('سجّل مرجع الموافقة (رقم المحضر أو مستند التوقيعات) — موافقة من غير مستند مش موافقة.');
+        if (blank(full.consent_ref)) throw bad('سجّل مرجع الموافقة (رقم المحضر أو مستند التوقيعات) — موافقة بلا مستند ليست موافقة.');
       }
     }
     if (!(pct > 0) || pct > 1) throw bad('نسبة الحركة لازم تكون أكبر من صفر وأقل من أو تساوي ١٠٠٪.');
@@ -257,9 +257,9 @@ function checkRow(e, out, full, existing, bad) {
     if (String(target.status) === 'منسحب') throw bad('الشريك ' + target.code + ' منسحب — مفيش حركة حصص عليه.');
     if (kind === 'نقل') {
       if (blank(full.from_partner)) throw bad('حركة النقل لازم تحدد الشريك المنقول منه.');
-      if (String(full.from_partner) === String(full.partner)) throw bad('الشريك المنقول منه والمنقول له واحد.');
+      if (String(full.from_partner) === String(full.partner)) throw bad('الشريك المحوَّل منه والمحوَّل إليه واحد.');
       const from = D.getRow('partners', String(full.from_partner));
-      if (!from) throw bad('الشريك المنقول منه غير موجود.');
+      if (!from) throw bad('الشريك المحوَّل منه غير موجود.');
       const sm = shareMap();
       const fromNow = sm.has(String(from.code)) ? sm.get(String(from.code)).now : 0;
       if (fromNow - pct < -0.0001) throw bad('الشريك ' + from.code + ' حصته الحالية ' + pctTxt(fromNow) + ' — مش ممكن ينقل ' + pctTxt(pct) + '.');
@@ -278,7 +278,7 @@ function checkRow(e, out, full, existing, bad) {
   if (e === 'partner_withdrawals') {
     const st = String(full.status || '');
     if (!existing && ['معتمد', 'مصروف'].includes(st)) throw bad('السحب بيتسجل «مسودة» أو «بانتظار الاعتماد»، والاعتماد والصرف ليهم خطواتهم.');
-    if (existing && String(existing.status) === 'مصروف') throw bad('السحب اتصرف — مينفعش يتعدل. الإلغاء بعكس مستند.');
+    if (existing && String(existing.status) === 'مصروف') throw bad('تم صرف السحب — لا يمكن تعديله. الإلغاء بعكس مستند.');
     if (existing && String(existing.status) === 'معتمد' && st === 'معتمد' && num(full.amount) !== num(existing.amount)) throw bad('مبلغ السحب المعتمد ما يتعدلش — الغِ السحب واطلب مبلغ جديد.');
   }
   if (e === 'partner_meetings') {
@@ -294,7 +294,7 @@ function checkRow(e, out, full, existing, bad) {
     const st = String(full.status || '');
     if (st === 'معتمد') {
       if (blank(full.decisions)) throw bad('الاجتماع ما يتعتمدش من غير قرارات مكتوبة.');
-      if (qOk !== 'نعم') throw bad('الاجتماع ما يتعتمدش والنصاب مش مكتمل.');
+      if (qOk !== 'نعم') throw bad('لا يُعتمد الاجتماع ما لم يكتمل النصاب.');
     }
   }
 }

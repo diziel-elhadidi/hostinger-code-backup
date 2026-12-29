@@ -701,11 +701,11 @@ const COPIES = {
   agent:     { n: 4, color: '#8E44AD', onColor: '#ffffff', label: 'بنفسجي · نسخة الوكيل', chip: 'نسخة الوكيل', note: 'مرجع العملية مطبوع عليها', agr: 'AGR-C-v3.1', doc: 'BOL-A-v1' },
   owner:     { n: 5, color: '#2E86C1', onColor: '#ffffff', label: 'أزرق · نسخة مالك العربية', chip: 'نسخة مالك العربية', note: 'لمتابعة النقلة على عربيته', agr: 'AGR-S-v2.1', doc: 'BOL-O-v1' },
   driver:    { n: 6, color: '#E67E22', onColor: '#ffffff', label: 'برتقالي · نسخة السائق', chip: 'نسخة السائق', note: 'تتوقّع من السائق في تطبيقه قبل التحرك', agr: 'AGR-S-v2.1', doc: 'BOL-D-v1' },
-  receiver:  { n: 7, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },
+  receiver:  { n: 7, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'تُفضَّل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },
   internal:  { n: 8, color: '#95A5A6', onColor: '#1f2a44', label: 'رمادي · نسخة ديزل الداخلية', chip: 'نسخة ديزل الداخلية', note: 'للملف الداخلي فقط — لا تُسلَّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-I-v1' },
   diesel:    { n: 8, color: '#95A5A6', onColor: '#1f2a44', label: 'رمادي · نسخة ديزل الداخلية', chip: 'نسخة ديزل الداخلية', note: 'للملف الداخلي فقط — لا تُسلَّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-I-v1' },
-  carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2.1', doc: 'BOL-S-v1' },
-  consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },   // BOL-RECEIVER-COPY-DUP-CODE: كود المستلم مميز — مش كود نسخة العميل
+  carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'ترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2.1', doc: 'BOL-S-v1' },
+  consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'تُفضَّل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },   // BOL-RECEIVER-COPY-DUP-CODE: كود المستلم مميز — مش كود نسخة العميل
   staff:     { n: 9, color: '#16A085', onColor: '#ffffff', label: 'أخضر · نسخة الستاف', chip: 'نسخة الستاف', note: 'لمتابعة التشغيل الداخلي — مش بتتسلّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-T-v1' },
 };
 // BOL-COPIES-AGENT-STAFF: النسخ الرسمية الستة اللي البوليصة بتطلع بيها
@@ -1642,7 +1642,7 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     if (signerName.length < 2) throw new HttpErr(400, 'اسم الموقّع مطلوب');
     let upd;
     try { upd = sign(row.id, { role, signerName, method }, u.username); }
-    catch (e) { if (e.message === 'BAD_ROLE') throw new HttpErr(400, 'الدور غلط — المسموح: شاحن، سائق، مستلم، مندوب'); throw e; }
+    catch (e) { if (e.message === 'BAD_ROLE') throw new HttpErr(400, 'الدور غير صحيح — المسموح: شاحن، سائق، مستلم، مندوب'); throw e; }
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, 'bol_signed', 'bols', row.bol_no, JSON.stringify({ role, signerName, method }), null); } catch (e) {}
     try { require('./db').bump(); } catch (e) {}
     send(res, 200, { bol_no: row.bol_no, role, signerName, status: row.status, version: row.version, signatures: (upd.signatures || []).filter(x => x.version === row.version).map(x => ({ role: x.role, name: x.signer_name, at: x.signed_at, method: x.method, by: x.signed_by || null })) });

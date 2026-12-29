@@ -296,7 +296,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       // 2026-12-19 (مراجعة أمنية — بند ٧): مفتاح API كان بيوصّل النقلة لـ«تم التسليم» بلا أي إثبات تسليم.
       //   نفس بوابة الـPOD المطبقة داخليًا (payproof): تسليم بلا مستند = مرفوض من الـAPI كذلك.
       if (to === 'تم التسليم') { let _pod = false; try { _pod = !!require('./payproof').hasPod(r.code); } catch (e) { _pod = false; }
-        if (!_pod) throw bad('تسجيل «تم التسليم» من الـAPI يحتاج إثبات تسليم (POD) مرفوع على الشحنة أولًا. ارفع المستند وبعدها حدّث الحالة.'); }
+        if (!_pod) throw bad('تسجيل «تم التسليم» من الـAPI يحتاج إثبات تسليم (POD) مرفوعًا على الشحنة أولًا. ارفع المستند ثم حدّث الحالة.'); }
       D.update('operations', r.code, { status: to, notes: note ? [r.notes, note].filter(Boolean).join(' | ') : r.notes }, 'api:' + k.name);
       try { const _sg = { 'تم التحميل': 8, 'في الطريق': 10, 'تم التسليم': 13 }[to]; const _S = require('./stages'); if (_sg && !_S.has(r.code, _sg)) _S.rec(r.code, _sg, { user: 'api:' + k.name, role: 'api', reason: 'تحديث حالة من الـAPI: ' + to }); } catch (e) {}
       emit('shipment.status_changed', { client: r.client, supplier: r.supplier }, { code: r.code, from: r.status, to, note: note || null });

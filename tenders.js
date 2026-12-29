@@ -110,7 +110,7 @@ function card(code, nf) {
 
 // ---------- بنود التسعير (UJ-TN-4) ----------
 function saveItem(t, b, u, bad) {
-  if (String(t.status) === 'فايزة' && t.contract) throw bad('المناقصة اتحولت لعقد — بنود التسعير مقفولة. عدّل على الطلبات نفسها.');
+  if (String(t.status) === 'فايزة' && t.contract) throw bad('تحولت المناقصة إلى عقد — بنود التسعير مغلقة. عدّل على الطلبات نفسها.');
   const seq = num(b.seq) || (items(t.code).length + 1);
   const rec = {
     tender: t.code, seq, from_place: clip(b.from_place, 160) || null, to_place: clip(b.to_place, 160) || null,
@@ -123,7 +123,7 @@ function saveItem(t, b, u, bad) {
   let id = num(b.id);
   if (id) {
     const ex = D.db.prepare('SELECT id FROM tender_items WHERE id=? AND tender=?').get(id, t.code);
-    if (!ex) throw bad('البند مش تابع للمناقصة دي');
+    if (!ex) throw bad('البند غير تابع لهذه المناقصة');
     const keys = Object.keys(rec);
     D.db.prepare('UPDATE tender_items SET ' + keys.map((k) => k + '=?').join(',') + ' WHERE id=?').run(...keys.map((k) => rec[k]), id);
   } else {
@@ -139,7 +139,7 @@ function saveItem(t, b, u, bad) {
 function delItem(t, b, u, bad) {
   const id = num(b.id); if (!id) throw bad('مفيش بند محدد');
   const ex = D.db.prepare('SELECT * FROM tender_items WHERE id=? AND tender=?').get(id, t.code);
-  if (!ex) throw bad('البند مش تابع للمناقصة دي');
+  if (!ex) throw bad('البند غير تابع لهذه المناقصة');
   if (String(t.status) === 'فايزة' && t.contract) throw bad('المناقصة اتحولت لعقد — البنود مقفولة');
   D.db.prepare('DELETE FROM tender_items WHERE id=?').run(id);
   const totals = recalc(t.code);
@@ -163,7 +163,7 @@ function review(t, b, u, bad) {
     if (!it.length) throw bad('مفيش بنود تسعير');
     const t2 = row(t.code);
     if (action === 'approve') {
-      if (!(Number(t2.price_total) > 0)) throw bad('إجمالي العرض صفر — سعّر البنود الأول');
+      if (!(Number(t2.price_total) > 0)) throw bad('إجمالي العرض صفر — سعّر البنود أولًا');
       if (Number(t2.cost_total) > 0 && Number(t2.price_total) < Number(t2.cost_total) && !clip(b.note, 300)) throw bad('العرض أقل من التكلفة المتوقعة — اكتب سبب الاعتماد في الملاحظة');
       D.db.prepare('UPDATE tenders SET review_state=?, status=?, reviewed_by=?, reviewed_at=?, review_note=?, updated_at=? WHERE code=?')
         .run('تمت المراجعة', 'جاهزة للتقديم', who(u), D.now(), clip(b.note, 300) || null, D.now(), t.code);
@@ -248,7 +248,7 @@ function convert(t, b, u, bad) {
   if (t.contract) { const oc = D.db.prepare('SELECT * FROM open_contracts WHERE code=?').get(t.contract); return { ok: true, already: true, contract: t.contract, contract_row: oc || null }; }
   if (!t.issuer_party) throw bad('اربط الجهة بعميل مسجّل الأول (حقل «الجهة كعميل مسجّل») — العقد والطلبات بتتفتح على العميل');
   const cl = D.db.prepare('SELECT code,name,type FROM parties WHERE 1=1' + D.noTest('parties') + ' AND code=?').get(t.issuer_party);
-  if (!cl) throw bad('العميل المسجّل مش موجود في الأطراف');
+  if (!cl) throw bad('العميل المسجَّل غير موجود في الأطراف');
   let list = items(t.code).filter((x) => +x.awarded === 1);
   if (!list.length) list = items(t.code).filter((x) => Number(x.unit_price) > 0);   // لو محدش اتحدد فايز: كل المسعّر
   if (!list.length) throw bad('مفيش بنود مسعّرة للتحويل — سعّر بنود المناقصة الأول');

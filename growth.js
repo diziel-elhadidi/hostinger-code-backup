@@ -98,7 +98,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
     const ISSUE = ['admin', 'executive'];   // قرار main 2026-12-21: إصدار الأكواد للإدارة بس — التشغيل مش بيصدر أكواد تسجيل
     if (!ISSUE.includes(String(u.role))) throw forbid('أكواد التسجيل للتشغيل والإدارة');
     const company = (D.getSettings() || {}).company_name;
-    if (method === 'GET' && !p[2]) return ok({ codes: CD.list({ status: url.searchParams.get('status') || undefined }).map((c) => Object.assign(c, { whatsapp: CD.whatsappText(CD.row(c.id), company) })), kinds: CD.KINDS, kind_names: CD.KIND_NAMES, ttl_min: CD.ttlMin(), required: CD.requiredKinds(), note: 'الكود بيتولّد للسيرفر وبيتبعت يدوي على واتساب، مربوط بنوع الحساب والرقم، ويتستخدم مرة واحدة.' });
+    if (method === 'GET' && !p[2]) return ok({ codes: CD.list({ status: url.searchParams.get('status') || undefined }).map((c) => Object.assign(c, { whatsapp: CD.whatsappText(CD.row(c.id), company) })), kinds: CD.KINDS, kind_names: CD.KIND_NAMES, ttl_min: CD.ttlMin(), required: CD.requiredKinds(), note: 'الكود يُولَّد على السيرفر ويُرسل يدويًا على واتساب، مربوطًا بنوع الحساب والرقم، ويُستخدم مرة واحدة.' });
     if (method === 'POST' && !p[2]) {
       const b = await readBody(req) || {};
       const r = CD.issue({ kind: String(b.kind || ''), phone: String(b.phone || '').replace(/\D/g, ''), agent: b.agent ? String(b.agent).toUpperCase() : null, by: u.username, note: clip(b.note, 200) || null, bad });
@@ -106,8 +106,8 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       return ok({ code: CD.view(r), whatsapp: CD.whatsappText(r, company) });
     }
     const id = +p[2];
-    if (method === 'POST' && p[3] === 'revoke') { if (!CD.revoke(id, u.username)) throw bad('الكود مش صادر أو اتستخدم/اتلغى'); return ok({ ok: true }); }
-    if (method === 'POST' && p[3] === 'renew') { if (!CD.renew(id, u.username)) throw bad('الكود مش صادر أو اتستخدم/اتلغى'); const r = CD.row(id); return ok({ code: CD.view(r), whatsapp: CD.whatsappText(r, company) }); }
+    if (method === 'POST' && p[3] === 'revoke') { if (!CD.revoke(id, u.username)) throw bad('الكود غير صادر أو مستخدم/ملغى'); return ok({ ok: true }); }
+    if (method === 'POST' && p[3] === 'renew') { if (!CD.renew(id, u.username)) throw bad('الكود غير صادر أو مستخدم/ملغى'); const r = CD.row(id); return ok({ code: CD.view(r), whatsapp: CD.whatsappText(r, company) }); }
     throw nf();
   }
   if (!mayEdit(u) && !mayRewards(u)) throw forbid('مركز النمو للإدارة والمبيعات والحسابات');

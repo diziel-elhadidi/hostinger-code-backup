@@ -129,7 +129,7 @@ function publish(b, u) {
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const f = offerRow(b && b.offer);
   if (!f) { const e = new Error('الطلب غير موجود'); e.status = 404; throw e; }
-  if (['مرفوض', 'ملغي'].includes(String(f.status || ''))) throw bad('الطلب مقفول — مفيش نشر عليه');
+  if (['مرفوض', 'ملغي'].includes(String(f.status || ''))) throw bad('الطلب مغلق — لا نشر عليه');
   const { hours, deadline } = deadlineFrom(b && b.hours, bad);
   const note = String((b && b.note) || '').trim().slice(0, 300);
   const want = [...new Set((Array.isArray(b && b.agents) ? b.agents : []).map((x) => String(x || '').trim()).filter(Boolean))];
@@ -185,7 +185,7 @@ function reply(code, b, u) {
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const r = D.db.prepare('SELECT * FROM agent_quote_requests WHERE code=?').get(String(code));
   if (!r) { const e = new Error('طلب عرض الوكيل غير موجود'); e.status = 404; throw e; }
-  if (!['pending', 'late', 'blocked'].includes(String(r.status))) throw bad('الطلب اتقفل — الرد مش متاح');
+  if (!['pending', 'late', 'blocked'].includes(String(r.status))) throw bad('أُغلق الطلب — الرد غير متاح');
   const note = String((b && b.note) || '').trim().slice(0, 300);
   const via = VIA.includes(String(b && b.via)) ? String(b.via) : 'مكالمة';
   if (b && b.decline === true) {
@@ -194,7 +194,7 @@ function reply(code, b, u) {
     return { ok: true, status: 'declined', code: r.code };
   }
   const price = Number(b && b.price);
-  if (!(price > 0)) throw bad('السعر لازم يكون أكبر من صفر');
+  if (!(price > 0)) throw bad('السعر يجب أن يكون أكبر من صفر');
   const basis = BASIS.includes(String(b && b.basis)) ? String(b.basis) : BASIS[0];
   const trucks = b && b.trucks != null && b.trucks !== '' ? Math.max(1, Math.round(Number(b.trucks))) : null;
   D.tx(() => {

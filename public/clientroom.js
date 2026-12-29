@@ -131,7 +131,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
     if (!list || !list.length) return null;
     return h('div', {},
       h('h2', { class: 'rv-h2' }, 'بوالص من الأرشيف'),
-      h('p', { class: 'muted rv-hint' }, 'نقلات قديمة اتنقلت للأرشيف — البوليصة بتفتح للاطلاع بس، ومش بتتحسب ضمن النقلات الحالية.'),
+      h('p', { class: 'muted rv-hint' }, 'نقلات قديمة نُقلت إلى الأرشيف — البوليصة تُفتح للاطلاع فقط، ولا تُحسب ضمن النقلات الحالية.'),
       h('div', { class: 'rv-grid' }, list.map(function (b) {
         return h('div', { class: 'rv-card' },
           h('div', { class: 'rv-card-top' }, h('b', { class: 'mono', dir: 'ltr' }, b.no), badge('أرشيف', 'neutral')),
@@ -180,7 +180,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
             h('h3', { style: 'margin:0 0 6px' }, 'كود الإحالة بتاعك'),
             h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
               h('b', { class: 'mono', dir: 'ltr', style: 'font-size:22px;letter-spacing:2px' }, r.code),
-              copyBtn('نسخ الكود', r.code), copyBtn('نسخ اللينك', r.share_link),
+              copyBtn('نسخ الكود', r.code), copyBtn('نسخ الرابط', r.share_link),
               h('a', { class: 'btn ghost sm', href: wa, target: '_blank', rel: 'noopener' }, 'إرسال واتساب')),
             h('p', { class: 'muted', style: 'margin:6px 0;word-break:break-all' }, h('span', { dir: 'ltr' }, r.share_link)),
             h('div', { class: 'rv-kpis' }, chip('جبتهم', r.brought), chip('نشطين', r.active), chip('رحلات مقفولة', r.closed_trips), chip('مستحق (ج)', r.rewards.eligible), chip('اتصرف (ج)', r.rewards.paid)),

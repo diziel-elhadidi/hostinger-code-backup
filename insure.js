@@ -219,7 +219,7 @@ async function route(ctx) {
     if (method !== 'POST') throw nf();
     if (!canWrite) throw forbid('بيع التأمين للعمليات والإدارة');
     if (!st.available) return send(res, 409, EXT.notAvailable('INSURANCE_SALE')), true;
-    return send(res, 501, { code: 'FEATURE_NOT_BUILT', error: 'التعاقد متسجل والمفتاح مفتوح، لكن مسار إصدار الوثيقة لسه بيتبني.', error_en: 'The contract is recorded and the switch is on, but the policy issuance path is still being built.' }), true;
+    return send(res, 501, { code: 'FEATURE_NOT_BUILT', error: 'التعاقد مسجَّل والمفتاح مفتوح، لكن مسار إصدار الوثيقة قيد البناء.', error_en: 'The contract is recorded and the switch is on, but the policy issuance path is still being built.' }), true;
   }
   if (method === 'GET') {
     if (!canRead) throw forbid('تجديدات التأمين للعمليات والإدارة والمالية');

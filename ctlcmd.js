@@ -88,7 +88,7 @@ function preview(u, text) {
     const f = quoteFields(text);
     const lines = ['العميل: ' + (f.client || '—'), 'من: ' + (f.from || '—') + '  → إلى: ' + (f.to || '—')];
     if (f.tons) lines.push('الوزن: ' + f.tons + ' طن');
-    return { text, intent: 'quote', kind: 'action', title: 'عرض سعر', lines, fields: f, action: { id: 'quote.create', label: 'نفّذ وابعت', ready: false, reason: 'الربط بمسار العروض لا يزال — يحتاج رقم الطلب والسعر من /api/pricing' } };
+    return { text, intent: 'quote', kind: 'action', title: 'عرض سعر', lines, fields: f, action: { id: 'quote.create', label: 'نفّذ وأرسل', ready: false, reason: 'الربط بمسار العروض لا يزال — يحتاج رقم الطلب والسعر من /api/pricing' } };
   }
   if (p.intent === 'backup') {
     return { text, intent: 'backup', kind: 'action', title: 'نسخة احتياطية', lines: ['نسخة مشفرة للمالك — بتتسجل في التدقيق'], action: { id: 'backup.now', label: 'اعمل النسخة', ready: false, reason: 'محتاج كلمة مرور الحساب من شاشة التخزين' } };

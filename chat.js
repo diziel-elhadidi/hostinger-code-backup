@@ -239,8 +239,8 @@ function saveVoice(b, bad) {
   let mime = String((b && b.mime) || '').toLowerCase().split(';')[0].trim();
   if (!VOICE_MAGIC[mime]) mime = 'audio/webm';
   const buf = Buffer.from(String((b && b.data) || '').replace(/^data:[^,]*,/, ''), 'base64');
-  if (!buf.length) throw bad('التسجيل فاضي');
-  if (buf.length > VOICE_MAX) throw bad('التسجيل أطول من ١٢ ميجا — سجّل مقطع أقصر');
+  if (!buf.length) throw bad('التسجيل فارغ');
+  if (buf.length > VOICE_MAX) throw bad('التسجيل أطول من ١٢ ميجابايت — سجّل مقطعًا أقصر');
   if (!VOICE_MAGIC[mime](buf)) throw bad('محتوى التسجيل لا يطابق نوعه');
   const stored = require('node:crypto').randomBytes(16).toString('hex') + VOICE_EXT[mime];
   fs.mkdirSync(EX.FILES_DIR, { recursive: true });
@@ -639,7 +639,7 @@ async function route(ctx) {
       return send(res, 200, Object.assign({ ok: true }, r)), true;
     }
     if (method === 'POST' && !p[4]) {
-      if (!open) throw bad('اتقفلت المجموعة — انتهت النقلة، فلا رسائل جديدة');
+      if (!open) throw bad('أُغلقت المجموعة — انتهت النقلة، فلا رسائل جديدة');
       let b = {}; try { b = (await readBody(req, 4000)) || {}; } catch (e) { throw bad('الطلب غير صالح'); }
       const sc = scrub(b.body);
       if (!sc.body) throw bad('الرسالة فاضية');
@@ -776,7 +776,7 @@ async function route(ctx) {
       if (g.kind === 'agent' && who.role === 'driver') throw forbid('السائق ليس طرفًا في قناة العميل والوكيل');
       const mr = grpMemberRole(g.id, u.id);
       if (!mr && who.role !== 'ops' && who.role !== 'staff' && who.role !== 'sales') throw forbid('ليس لديك صلاحية على هذه المجموعة');
-      if (!grpOpen(g)) throw bad('اتقفلت المجموعة — انتهت النقلة، فلا رسائل جديدة');
+      if (!grpOpen(g)) throw bad('أُغلقت المجموعة — انتهت النقلة، فلا رسائل جديدة');
       role = mr || who.role; gid = g.id;
     }
     const rp = replyCheck(b.reply_to, gid ? 'group_id=?' : 'op=? AND group_id=0', [gid || String(o.code)]);

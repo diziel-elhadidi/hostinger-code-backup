@@ -64,7 +64,7 @@ function createQuoteConfirmLink(deps) {
 
   function summaryOf(token) {
     const link = rowOf(token);
-    if (!link || link.revoked) return { status: 404, body: { error: 'الرابط مش موجود أو اتلغى' } };
+    if (!link || link.revoked) return { status: 404, body: { error: 'الرابط غير موجود أو أُلغي' } };
     const q = getQuote(link.quote);
     if (!q) return { status: 404, body: { error: 'العرض مش موجود' } };
     const st = gate.stateOf(link.quote);
@@ -86,7 +86,7 @@ function createQuoteConfirmLink(deps) {
 
   async function confirmWith(token, input, meta) {
     const link = rowOf(token);
-    if (!link || link.revoked) return { status: 404, body: { error: 'الرابط مش موجود أو اتلغى' } };
+    if (!link || link.revoked) return { status: 404, body: { error: 'الرابط غير موجود أو أُلغي' } };
     if (link.used_at) return { status: 409, body: { error: 'التأكيد اتسجل قبل كده في ' + link.used_at } };
     const q = getQuote(link.quote);
     if (!q) return { status: 404, body: { error: 'العرض مش موجود' } };
@@ -94,10 +94,10 @@ function createQuoteConfirmLink(deps) {
     const phone = digits(input && input.phone);
     if (phone.length < 8) return { status: 400, body: { error: 'اكتب رقم موبايل صحيح' } };
     if (!(input && (input.accept === true || input.accept === 'true' || input.accept === 1))) {
-      return { status: 400, body: { error: 'لازم توافق على العرض عشان يتسجل التأكيد' } };
+      return { status: 400, body: { error: 'يجب أن توافق على العرض ليُسجل التأكيد' } };
     }
     if (typeof q.total !== 'number' || !Number.isFinite(q.total)) {
-      return { status: 409, body: { error: 'العرض مالوش إجمالي محدد — كلّم المبيعات' } };
+      return { status: 409, body: { error: 'العرض ليس له إجمالي محدد — كلّم المبيعات' } };
     }
 
     const actor = { type: 'customer', id: null, phone: phone };

@@ -1,7 +1,7 @@
 'use strict';
 // ============================================================================
-// optruck.js — تغيير العربية أو إلغاء النقلة (UJ-TRUCK-16)
-//   تغيير العربية: بتتأكد إنها موجودة ومش خارج الخدمة ومش على نقلة تانية في نفس اليوم، ولو النقلة بدأت
+// optruck.js — تغيير السيارة أو إلغاء النقلة (UJ-TRUCK-16)
+//   تغيير السيارة: بتتأكد إنها موجودة ومش خارج الخدمة ومش على نقلة تانية في نفس اليوم، ولو النقلة بدأت
 //                  لازم سبب مكتوب. كل تغيير بيتسجل في audit بالعربية القديمة والجديدة.
 //   الإلغاء: سبب إجباري، ورسوم الإلغاء بتتحسب من الإعدادات cancel على حسب مرحلة النقلة
 //            (قبل التحرك / بعد التحرك / بعد التحميل) — مفيش رقم في الكود.
@@ -74,7 +74,7 @@ function changeTruck(code, truckCode, u, input) {
   }
   const started = String(op.status || '') !== 'جاري التنفيذ';
   const reason = String((input && input.reason) || '').trim().slice(0, 300);
-  if (started && reason.length < 5) throw new Error('النقلة بدأت — تغيير العربية محتاج سبب مكتوب (٥ حروف على الأقل)');
+  if (started && reason.length < 5) throw new Error('النقلة بدأت — تغيير السيارة محتاج سبب مكتوب (٥ حروف على الأقل)');
   const old = String(op.truck || '');
   const patch = { truck: t, assigned_at: new Date().toISOString(), assigned_by: (u && (u.name || u.username)) || '' };
   if (input && input.clear_driver) { patch.driver = null; patch.driver_name = null; }
@@ -134,7 +134,7 @@ async function route(ctx) {
   if (method === 'GET' && p[1] === 'settings') { send(res, 200, { settings: cfg() }); return true; }
   if (method === 'POST' && p[1] === 'settings') { if (!canWrite(u)) throw forbid('إعدادات رسوم الإلغاء للإدارة والأوبريشن'); const b = await readBody(req); send(res, 200, guard(() => saveSettings(b, u))); return true; }
   if (method === 'GET' && p[1] && !p[2]) { const i = info(p[1]); if (!i) throw nf('النقلة غير موجودة'); send(res, 200, i); return true; }
-  if (method === 'POST' && p[2] === 'truck') { if (!canWrite(u)) throw forbid('تغيير العربية للأوبريشن والإدارة'); const b = await readBody(req); send(res, 200, guard(() => changeTruck(p[1], b.truck, u, b))); return true; }
+  if (method === 'POST' && p[2] === 'truck') { if (!canWrite(u)) throw forbid('تغيير السيارة للأوبريشن والإدارة'); const b = await readBody(req); send(res, 200, guard(() => changeTruck(p[1], b.truck, u, b))); return true; }
   // ٢٨ ديسمبر ٢٠٢٦ (قرار main ٦:١٨م — UJ-DEP-30): اعتماد الاسترداد عند الإلغاء.
   // بوابات: تصريح مالي (finpermit — payments) + كلمة مرور الحساب (step-up) + فصل مهام (اللي ألغى/حدد الرسوم
   // مايعتمدش) + الاسترداد مايتكررش على نفس النقلة. المعتمد: المحاسب أو الإدارة.

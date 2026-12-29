@@ -318,7 +318,7 @@ async function carRoutes(ctx) {
       // قرار محمد (٢٠ ديسمبر): المراجع بيشوف أرقام مجمعة ونقلة بعينها — مش كشف بكل سطر
       if (OT.isReviewerOnly(u)) {
         const sum = CA.summary({ side: s.side, code: s.code, truck, from, to, group });
-        return send(res, 200, { aggregated: true, role: 'reviewer', trucks: (sum.trucks || []).map((x) => ({ truck: x.truck, plate: x.plate, group: x.group, group_label: x.group_label, income: x.income.total, expenses: x.expenses.total, profit: x.profit, defects_unpriced: x.expenses.defects_unpriced })), total: sum.total, groups: sum.groups, note: 'المراجع بيشوف الأرقام المجمعة لكل عربية. تفاصيل نقلة بعينها من شاشة النقلة.' }), true;
+        return send(res, 200, { aggregated: true, role: 'reviewer', trucks: (sum.trucks || []).map((x) => ({ truck: x.truck, plate: x.plate, group: x.group, group_label: x.group_label, income: x.income.total, expenses: x.expenses.total, profit: x.profit, defects_unpriced: x.expenses.defects_unpriced })), total: sum.total, groups: sum.groups, note: 'يرى المراجع الأرقام المجمعة لكل سيارة. وتفاصيل نقلة بعينها من شاشة النقلة.' }), true;
       }
       return send(res, 200, { entries: CA.list({ side: s.side, code: s.code, truck, from, to, group }) || [] }), true;
     }
@@ -370,7 +370,7 @@ async function repairRoutes(ctx) {
     let breakdown_id = null;
     if (b.breakdown_id) {
       const d = D.db.prepare('SELECT id FROM truck_defects WHERE id=? AND truck=? AND void=0').get(+b.breakdown_id, t);
-      if (!d) throw bad('العطل مش على العربية دي');
+      if (!d) throw bad('العطل ليس على هذه السيارة');
       breakdown_id = d.id;
     }
     const id = Number(D.db.prepare('INSERT INTO repair_payments(truck,date,workshop,description,amount,status,by_kind,by_code,created_at,breakdown_id) VALUES(?,?,?,?,?,?,?,?,?,?)').run(t, date, workshop, description || null, r2v(amount), status, s.side, s.code, D.now(), breakdown_id).lastInsertRowid);
@@ -433,7 +433,7 @@ async function route(ctx) {
   if (p[0] === 'owner-inc') return require('./ownerinc').route(ctx);   // UJ-AQO-3: حوافز الملاك
   if (p[0] === 'acq-cost') return require('./acqcost').route(ctx);     // UJ-AQC-6: تكلفة اكتساب العميل
   if (p[0] === 'owner-refresh') return require('./ownerrefresh').route(ctx);   // UJ-OWNER-13-5: تحديث بيانات المالك كل ٦ شهور أو عند تغيير الحالة
-  if (p[0] === 'truck-photos') return require('./truckphotos').route(ctx);     // UJ-AQO-7: صور العربية بالزوايا والناقص   // UJ-AQH-8/8.1/8.2/8.3: شروط قبول المرشح
+  if (p[0] === 'truck-photos') return require('./truckphotos').route(ctx);     // UJ-AQO-7: صور السيارة بالزوايا والناقص   // UJ-AQH-8/8.1/8.2/8.3: شروط قبول المرشح
   if (p[0] === 'agent-changes' || (p[0] === 'staff' && p[1] === 'agent-changes')) return adminChangeRoutes(ctx);
   return false;
 }

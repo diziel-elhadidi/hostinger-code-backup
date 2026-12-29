@@ -113,7 +113,7 @@ function fromIncident(incidentCode, b, u) {
   if (!truck && inc.operation) { try { const o = D.db.prepare('SELECT truck FROM operations WHERE code=?').get(String(inc.operation)); truck = clip(o && o.truck, 40); } catch (e) {} }
   // TEST-FILTER: صف واحد بالكود — مفيش قايمة ولا عدّاد
   if (!truck && inc.plate) { try { const t = D.db.prepare('SELECT code FROM trucks WHERE head_plate=?').get(String(inc.plate)); truck = clip(t && t.code, 40); } catch (e) {} }
-  if (!truck) throw err('حدد العربية — الحادث مش مربوط بعربية ولا بنقلة');
+  if (!truck) throw err('حدد السيارة — الحادث غير مربوط بسيارة ولا بنقلة');
   if (!truckExists(truck)) throw err('العربية ' + truck + ' مش موجودة في الأسطول');
   const open = D.db.prepare("SELECT code FROM maint_orders WHERE incident=? AND status IN ('مفتوح','قيد التنفيذ','بانتظار الاعتماد') ORDER BY id DESC LIMIT 1").get(code);
   if (open) throw err('فيه أمر صيانة مفتوح على الحادث ده (' + open.code + ')');
@@ -145,7 +145,7 @@ function move(code, action, b, u) {
     log(r.code, 'start', from, 'قيد التنفيذ', clip(b && b.note, 200), u); return get(r.code);
   }
   if (action === 'submit') {
-    if (from !== 'قيد التنفيذ' && from !== 'مفتوح') throw err('الأمر مش في حالة تسمح بالتقديم للاعتماد');
+    if (from !== 'قيد التنفيذ' && from !== 'مفتوح') throw err('حالة الأمر لا تسمح بالتقديم للاعتماد');
     const parts = (b && b.parts_cost != null && b.parts_cost !== '') ? num(b.parts_cost) : Number(r.parts_cost) || 0;
     const labor = (b && b.labor_cost != null && b.labor_cost !== '') ? num(b.labor_cost) : Number(r.labor_cost) || 0;
     const other = (b && b.other_cost != null && b.other_cost !== '') ? num(b.other_cost) : Number(r.other_cost) || 0;
@@ -157,7 +157,7 @@ function move(code, action, b, u) {
     log(r.code, 'submit', from, 'بانتظار الاعتماد', 'الإجمالي ' + total, u); return get(r.code);
   }
   if (action === 'approve') {
-    if (from !== 'بانتظار الاعتماد') throw err('الأمر مااتقدمش للاعتماد — قدّمه الأول بتكلفته');
+    if (from !== 'بانتظار الاعتماد') throw err('لم يُقدَّم الأمر للاعتماد — قدّمه أولًا مع تكلفته');
     if (!u || !MONEY_ROLES.includes(u.role)) throw forbid('اعتماد تكلفة الصيانة للحسابات والإدارة');
     if (String(r.opened_by || '') === String(u.username || '')) throw forbid('اللي فتح أمر الصيانة مايعتمدش تكلفته بنفسه');
     const at = D.now();

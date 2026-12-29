@@ -28,7 +28,7 @@ function fill(htm, address, phone) {
   const s0 = String(htm == null ? '' : htm).replace(/__AGENT_COMM_PCT__/g, agentPctText());
   const ph = String(phone == null ? '' : phone).trim();
   // PROD-PERSONAL-PHONE (2026-12-22): رقم الشركة من الإعدادات؛ company_phone فاضي للأبد
-  // فبلوك التليفون بيتشال بالكامل (مش بيسيب خانة فاضية ولا فاصل معلّق).
+  // فبلوك التليفون بيتشال بالكامل (مش بيسيب خانة فارغة ولا فاصل معلّق).
   const s = ph
     ? s0.replace(/__PHONE_BLOCK_OPEN__/g, '').replace(/__PHONE_BLOCK_CLOSE__/g, '').replace(/__PHONE__/g, ph)
     : s0.replace(/__PHONE_BLOCK_OPEN__[\s\S]*?__PHONE_BLOCK_CLOSE__/g, '').replace(/__PHONE__/g, '');

@@ -1,0 +1,415 @@
+{
+ "batch": 5,
+ "note": "دفعة ٥ — نصوص فيها متغيّرات ${…}؛ المتغيّر في مكانه بالحرف في العربي والإنجليزي (اتأكد آليًا).",
+ "source": "i18n/visible-strings-baseline.json @ release",
+ "entries": [
+  {
+   "ar_from": "\"خامل\" = لا تواصل منذ أكثر من ${x.c.S.idle_days} يوم.",
+   "ar_to": "«خامل» = لا تواصل منذ أكثر من ${x.c.S.idle_days} يوم.",
+   "en": "«Idle» = no contact for more than ${x.c.S.idle_days} days.",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "\"قريبة\" = خلال ${x.c.S.alert_days} يوم (تتغير من الإعدادات).",
+   "ar_to": "«قريبة» = خلال ${x.c.S.alert_days} يوم (تتغير من الإعدادات).",
+   "en": "«Near» = within ${x.c.S.alert_days} days (changed from settings).",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "© ${year} ${brand()}. كل الحقوق محفوظة.",
+   "ar_to": "© ${year} ${brand()}. كل الحقوق محفوظة.",
+   "en": "© ${year} ${brand()}. All rights reserved.",
+   "screen": "التذييل"
+  },
+  {
+   "ar_from": "× ${mult} (هامش + ضريبة)",
+   "ar_to": "× ${mult} (هامش + ضريبة)",
+   "en": "× ${mult} (margin + tax)",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "⚠ ${fmtNum(bad.length, 0)} فرصة بياناتها محتاجة تصحيح",
+   "ar_to": "⚠ ${fmtNum(bad.length, 0)} فرصة بياناتها محتاجة تصحيح",
+   "en": "⚠ ${fmtNum(bad.length, 0)} opportunities with data needing correction",
+   "screen": "الفرص"
+  },
+  {
+   "ar_from": "${(ow.trucks || 0)} عربية · ${(ow.drivers || 0)} سواق · ${(ow.requests || 0)} طلب مفتوح",
+   "ar_to": "${(ow.trucks || 0)} سيارة · ${(ow.drivers || 0)} سائق · ${(ow.requests || 0)} طلب مفتوح",
+   "en": "${(ow.trucks || 0)} trucks · ${(ow.drivers || 0)} drivers · ${(ow.requests || 0)} open requests",
+   "screen": "الملاك"
+  },
+  {
+   "ar_from": "${a.name} بعت لك دعوة ربط مع وكالته.",
+   "ar_to": "${a.name} بعت لك دعوة ربط مع وكالته.",
+   "en": "${a.name} sent you an invitation to link with their agency.",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "${ans.from} ← ${ans.to} • ${pcMoney(q.tons)} طن",
+   "ar_to": "${ans.from} ← ${ans.to} • ${pcMoney(q.tons)} طن",
+   "en": "${ans.from} ← ${ans.to} • ${pcMoney(q.tons)} tons",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "${assigned} من ${need || assigned}",
+   "ar_to": "${assigned} من ${need || assigned}",
+   "en": "${assigned} of ${need || assigned}",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "${code}: اتعتمدت من ${actor.name || actor.username}. فاضل اعتمادك.",
+   "ar_to": "${code}: اعتُمدت من ${actor.name || actor.username}. فاضل اعتمادك.",
+   "en": "${code}: approved by ${actor.name || actor.username}. Your approval is still pending.",
+   "screen": "الاعتمادات"
+  },
+  {
+   "ar_from": "${d.name} سحب طلبه على الشاحنة ${r.truck}.",
+   "ar_to": "${d.name} سحب طلبه على الشاحنة ${r.truck}.",
+   "en": "${d.name} withdrew their request on truck ${r.truck}.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "${d.name} طلب فك الربط بالشاحنة ${lk.truck} وفيه رحلة جارية. القرار مستني موافقتك.",
+   "ar_to": "${d.name} طلب فك الربط بالشاحنة ${lk.truck} وفيه رحلة جارية. القرار مستني موافقتك.",
+   "en": "${d.name} requested unlinking from truck ${lk.truck} while a trip is running. The decision awaits your approval.",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "${d.name} طلب فك الربط بالشاحنة ${lk.truck}: ${reason}",
+   "ar_to": "${d.name} طلب فك الربط بالشاحنة ${lk.truck}: ${reason}",
+   "en": "${d.name} requested unlinking from truck ${lk.truck}: ${reason}",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "${d.rows.length} عطل مسجل • ${open} مفتوح",
+   "ar_to": "${d.rows.length} عطل مسجل • ${open} مفتوح",
+   "en": "${d.rows.length} faults logged • ${open} open",
+   "screen": "الصيانة"
+  },
+  {
+   "ar_from": "${d.trips.length} رحلة جارية • ${n} مباشر الآن",
+   "ar_to": "${d.trips.length} رحلة جارية • ${n} مباشر الآن",
+   "en": "${d.trips.length} trips running • ${n} live now",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "${def.fields.find(f => f.k === k).l}: اكتب عدد الأيام (صفر إلى 30، ويُقبل نصف يوم)",
+   "ar_to": "${def.fields.find(f => f.k === k).l}: اكتب عدد الأيام (صفر إلى 30، ويُقبل نصف يوم)",
+   "en": "${def.fields.find(f => f.k === k).l}: Enter the number of days (0 to 30, half days accepted)",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)",
+   "ar_to": "${def.fields.find(f => f.k === pk).l}: رقم التليفون غير صحيح (مثال: 01XXXXXXXXX)",
+   "en": "${def.fields.find(f => f.k === pk).l}: The phone number is incorrect (example: 01XXXXXXXXX)",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${def.fields.find(f => f.k === pk).l}: لازم تحتوي على حروف وأرقام (مثال: ن ق ل 4521)",
+   "ar_to": "${def.fields.find(f => f.k === pk).l}: يجب أن تحتوي على حروف وأرقام (مثال: ن ق ل 4521)",
+   "en": "${def.fields.find(f => f.k === pk).l}: Must contain letters and digits (example: ن ق ل 4521)",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: ${r.name} وظيفته (${r.role}) ولا تناسب هذا الحقل",
+   "ar_to": "${f.l}: ${r.name} وظيفته (${r.role}) ولا تناسب هذا الحقل",
+   "en": "${f.l}: ${r.name} has the role (${r.role}) which does not fit this field",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: القيمة (${v}) ليست من القائمة",
+   "ar_to": "${f.l}: القيمة (${v}) ليست من القائمة",
+   "en": "${f.l}: The value (${v}) is not in the list",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: الكود ${code} غير موجود",
+   "ar_to": "${f.l}: الكود ${code} غير موجود",
+   "en": "${f.l}: Code ${code} does not exist",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: الكود ${code} مؤرشف — غير صالح للربط. أرجعه من الأرشيف أولًا.",
+   "ar_to": "${f.l}: الكود ${code} مؤرشف — غير صالح للربط. أرجعه من الأرشيف أولًا.",
+   "en": "${f.l}: Code ${code} is archived — not valid for linking. Restore it from the archive first.",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: الكود ${code} نوعه (${r.type}) ولا يناسب هذا الحقل",
+   "ar_to": "${f.l}: الكود ${code} نوعه (${r.type}) ولا يناسب هذا الحقل",
+   "en": "${f.l}: Code ${code} is of type (${r.type}) and does not fit this field",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: تاريخ غير صحيح",
+   "ar_to": "${f.l}: تاريخ غير صحيح",
+   "en": "${f.l}: Invalid date",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: لا يقبل سالب",
+   "ar_to": "${f.l}: لا يقبل سالب",
+   "en": "${f.l}: Negative values are not accepted",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: لا يمكن تغييره بعد الإنشاء",
+   "ar_to": "${f.l}: لا يمكن تغييره بعد الإنشاء",
+   "en": "${f.l}: Cannot be changed after creation",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: لازم ${f.len} رقم",
+   "ar_to": "${f.l}: يجب أن يكون ${f.len} رقم",
+   "en": "${f.l}: Must be ${f.len} digits",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: لازم يكون رقم",
+   "ar_to": "${f.l}: يجب أن يكون رقم",
+   "en": "${f.l}: Must be a number",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: مطلوب",
+   "ar_to": "${f.l}: مطلوب",
+   "en": "${f.l}: Required",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.l}: من 1 إلى 5",
+   "ar_to": "${f.l}: من 1 إلى 5",
+   "en": "${f.l}: From 1 to 5",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${f.name} · ${Math.max(1, Math.round(f.size / 1024))} ك.ب",
+   "ar_to": "${f.name} · ${Math.max(1, Math.round(f.size / 1024))} ك.ب",
+   "en": "${f.name} · ${Math.max(1, Math.round(f.size / 1024))} KB",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "${f.name}: «${o.label}» غير متاح الآن — اختر نوعًا آخر",
+   "ar_to": "${f.name}: «${o.label}» غير متاح الآن — اختر نوعًا آخر",
+   "en": "${f.name}: «${o.label}» is not available now — choose another type",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "${f.name}: اختيار غير صحيح",
+   "ar_to": "${f.name}: اختيار غير صحيح",
+   "en": "${f.name}: Invalid selection",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "${f.ops_count} رحلة",
+   "ar_to": "${f.ops_count} رحلة",
+   "en": "${f.ops_count} trips",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "${f.trucks_needed} شاحنة",
+   "ar_to": "${f.trucks_needed} شاحنة",
+   "en": "${f.trucks_needed} trucks",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "${fmtNum(a.reg_fee)} ج لكل تسجيل يشتغل + ${a.trip_pct}% من الرحلات",
+   "ar_to": "${fmtNum(a.reg_fee)} ج لكل تسجيل يشتغل + ${a.trip_pct}% من الرحلات",
+   "en": "${fmtNum(a.reg_fee)} EGP per active registration + ${a.trip_pct}% of trips",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "${g.done_count} من ${g.total} مكتملة (${g.pct}%) — التقدم بيتحسب بالأفعال الحقيقية",
+   "ar_to": "${g.done_count} من ${g.total} مكتملة (${g.pct}%) — التقدم يُحسب بالأفعال الحقيقية",
+   "en": "${g.done_count} of ${g.total} complete (${g.pct}%) — progress is calculated from real actions",
+   "screen": "الخطط"
+  },
+  {
+   "ar_from": "${l}: أدخل رقماً من ${min} إلى ${max}",
+   "ar_to": "${l}: أدخل رقمًا من ${min} إلى ${max}",
+   "en": "${l}: Enter a number from ${min} to ${max}",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${l}: أطول من ${max} حرف",
+   "ar_to": "${l}: أطول من ${max} حرف",
+   "en": "${l}: Longer than ${max} characters",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${l}: اكتب رقم (الخانة لا تُترك فارغة)",
+   "ar_to": "${l}: اكتب رقم (الخانة لا تُترك فارغة)",
+   "en": "${l}: Enter a number (the field cannot be left empty)",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${l}: اكتب رقم أكبر من صفر",
+   "ar_to": "${l}: اكتب رقم أكبر من صفر",
+   "en": "${l}: Enter a number greater than zero",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${l}: اكتب رقم بالمتر أكبر من صفر ولا يزيد عن ${mx}",
+   "ar_to": "${l}: اكتب رقمًا بالمتر أكبر من صفر ولا يزيد عن ${mx}",
+   "en": "${l}: Enter a number in metres greater than zero and not more than ${mx}",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${l}: اكتب رقم بين ${min} و ${max}",
+   "ar_to": "${l}: اكتب رقمًا بين ${min} و ${max}",
+   "en": "${l}: Enter a number between ${min} and ${max}",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${l}: اكتب عدد الأيام (صفر إلى 60، ويُقبل نصف يوم)",
+   "ar_to": "${l}: اكتب عدد الأيام (صفر إلى 60، ويُقبل نصف يوم)",
+   "en": "${l}: Enter the number of days (0 to 60, half days accepted)",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${l}: اكتب عدد الساعات (صفر إلى 720، ويُقبل ربع ساعة)",
+   "ar_to": "${l}: اكتب عدد الساعات (صفر إلى 720، ويُقبل ربع ساعة)",
+   "en": "${l}: Enter the number of hours (0 to 720, quarter hours accepted)",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${l}: الوقت غير صحيح",
+   "ar_to": "${l}: الوقت غير صحيح",
+   "en": "${l}: Invalid time",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${l}: مينفعش وقت في المستقبل",
+   "ar_to": "${l}: لا يمكن وقت في المستقبل",
+   "en": "${l}: A future time is not allowed",
+   "screen": "التحقق من الحقول"
+  },
+  {
+   "ar_from": "${label} ${plate || t.code} غير مسجّل — الترخيص الفارغ = غير مرخص",
+   "ar_to": "${label} ${plate || t.code} غير مسجّل — الترخيص الفارغ يعني غير مرخص",
+   "en": "${label} ${plate || t.code} is not registered — an empty licence means unlicensed",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "${list.length} نتيجة",
+   "ar_to": "${list.length} نتيجة",
+   "en": "${list.length} results",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "${Math.max(1, Math.round(f.size / 1024))} ك.ب",
+   "ar_to": "${Math.max(1, Math.round(f.size / 1024))} ك.ب",
+   "en": "${Math.max(1, Math.round(f.size / 1024))} KB",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "${okN} معتمد",
+   "ar_to": "${okN} معتمد",
+   "en": "${okN} approved",
+   "screen": "الاعتمادات"
+  },
+  {
+   "ar_from": "${open} محتاج قرارك",
+   "ar_to": "${open} محتاج قرارك",
+   "en": "${open} need your decision",
+   "screen": "القرارات"
+  },
+  {
+   "ar_from": "${p.name || code} مفيهوش أي مستندات مسجلة (تصاريح دخول/تفويض/سلامة)",
+   "ar_to": "${p.name || code} ليس فيه أي مستندات مسجلة (تصاريح دخول/تفويض/سلامة)",
+   "en": "${p.name || code} has no documents on file (entry permits/delegation/safety)",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "${pcMoney(l.value)} ج",
+   "ar_to": "${pcMoney(l.value)} ج",
+   "en": "${pcMoney(l.value)} EGP",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "${pcMoney(q.price)} جنيه",
+   "ar_to": "${pcMoney(q.price)} جنيه",
+   "en": "${pcMoney(q.price)} EGP",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "${pcMoney(sl.amount)} ج",
+   "ar_to": "${pcMoney(sl.amount)} ج",
+   "en": "${pcMoney(sl.amount)} EGP",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "${pcMoney(sl.km)} كم",
+   "ar_to": "${pcMoney(sl.km)} كم",
+   "en": "${pcMoney(sl.km)} km",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "${pcMoney(sl.km)} كم × ${sl.rate}",
+   "ar_to": "${pcMoney(sl.km)} كم × ${sl.rate}",
+   "en": "${pcMoney(sl.km)} km × ${sl.rate}",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "${planNo(r.id)} بقى بيعتمد على ${planNo(a.id)}",
+   "ar_to": "${planNo(r.id)} أصبح يعتمد على ${planNo(a.id)}",
+   "en": "${planNo(r.id)} now depends on ${planNo(a.id)}",
+   "screen": "الخطط"
+  },
+  {
+   "ar_from": "${r.tables.length} جدول • فيهم ${diff.length} مختلف العدد عن الحالي",
+   "ar_to": "${r.tables.length} جدول • فيهم ${diff.length} مختلف العدد عن الحالي",
+   "en": "${r.tables.length} tables • of which ${diff.length} differ in count from the current one",
+   "screen": "النسخ الاحتياطي"
+  },
+  {
+   "ar_from": "${rows.length} بوليصة",
+   "ar_to": "${rows.length} بوليصة",
+   "en": "${rows.length} waybills",
+   "screen": "البوليصة"
+  },
+  {
+   "ar_from": "${rp.trips} رحلة بالجنيه. التقرير ما بيعدّلش أي بيانات.",
+   "ar_to": "${rp.trips} رحلة بالجنيه. التقرير لا يعدّل أي بيانات.",
+   "en": "${rp.trips} trips in EGP. The report does not change any data.",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "${rule.what} (${full[k]}) مكتوب مرتين في نفس السجل",
+   "ar_to": "${rule.what} (${full[k]}) مكتوب مرتين في نفس السجل",
+   "en": "${rule.what} (${full[k]}) is written twice in the same record",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "${s.docs_waiting} مستند مستني مراجعتك",
+   "ar_to": "${s.docs_waiting} مستند في انتظار مراجعتك",
+   "en": "${s.docs_waiting} documents awaiting your review",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "${slice.length} من ${totalN} سجل",
+   "ar_to": "${slice.length} من ${totalN} سجل",
+   "en": "${slice.length} of ${totalN} records",
+   "screen": "التدقيق"
+  },
+  {
+   "ar_from": "${t} — مهمة ${code}. افتح المهام وشوف التفاصيل والموعد.",
+   "ar_to": "${t} — مهمة ${code}. افتح المهام واطلع على التفاصيل والموعد.",
+   "en": "${t} — task ${code}. Open Tasks to see the details and the due date.",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "${what}: تمت الموافقة.",
+   "ar_to": "${what}: تمت الموافقة.",
+   "en": "${what}: approved.",
+   "screen": "الاعتمادات"
+  },
+  {
+   "ar_from": "${x.lines} خط",
+   "ar_to": "${x.lines} خط",
+   "en": "${x.lines} lines",
+   "screen": "التقارير"
+  }
+ ]
+}

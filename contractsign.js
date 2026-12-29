@@ -150,7 +150,7 @@ function sign(contractId, body, u, meta) {
   // UJ-CT-07: أرشفة النسخة الموقّعة فورًا (ملف + بصمة). فشل الأرشفة مبيوقفش التوقيع — بس بيتقال.
   let archive = null, archiveWhy = null;
   try { archive = require('./contractarchive').archiveSignature(pend.id, u); } catch (e) { archiveWhy = (e && e.message) || 'تعذر أرشفة النسخة الموقّعة'; }
-  try { const NT = require('./notify'); const staff = NT.staff(['sales', 'admin']); if (staff.length) NT.notify(staff, { title: 'عقد اتوقّع', body: (row.contract_no || ('#' + row.id)) + ' — وقّعه ' + name + (archive && archive.file ? '. النسخة المؤرشفة: ' + archive.sha256.slice(0, 12) : ''), url: '/contract-sign.html?c=' + row.id, tag: 'ctsigned-' + row.id, kind: 'contract_sign', type: 'contract', ref_type: 'contract', ref_code: String(row.contract_no || row.id) }); } catch (e) { try { console.error('contractsign:', e && e.message); } catch (x) { } }
+  try { const NT = require('./notify'); const staff = NT.staff(['sales', 'admin']); if (staff.length) NT.notify(staff, { title: 'عقد وُقّع', body: (row.contract_no || ('#' + row.id)) + ' — وقّعه ' + name + (archive && archive.file ? '. النسخة المؤرشفة: ' + archive.sha256.slice(0, 12) : ''), url: '/contract-sign.html?c=' + row.id, tag: 'ctsigned-' + row.id, kind: 'contract_sign', type: 'contract', ref_type: 'contract', ref_code: String(row.contract_no || row.id) }); } catch (e) { try { console.error('contractsign:', e && e.message); } catch (x) { } }
   return { ok: true, contract_id: row.id, contract_no: row.contract_no || null, signature_id: Number(pend.id), signed_at: now, name, hash: pend.snapshot_hash, archive, archive_warning: archiveWhy };
 }
 

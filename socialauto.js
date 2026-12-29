@@ -85,7 +85,7 @@ function act(id, action, b, u) {
     return view(get(r.id));
   }
   if (action === 'cancel') {
-    if (from === ST.published) throw err('البوست منشور — الإلغاء مش بينفع بعد النشر');
+    if (from === ST.published) throw err('المنشور منشور — لا يمكن الإلغاء بعد النشر');
     const why = clip(b && b.reason, 300);
     if (!why) throw err('اكتب سبب الإلغاء');
     D.db.prepare('UPDATE social_posts SET status=?, last_error=? WHERE id=?').run(ST.cancelled, 'ملغي: ' + why, r.id);

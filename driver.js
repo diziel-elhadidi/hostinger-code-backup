@@ -183,7 +183,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (!_mine) throw forbid('هذه الرحلة ليست على حسابك');
       if (method === 'GET' && p[1] === 'stage-times') { const o2 = DSE.handleStageTimes(D.db, _code); return send(res, o2.status, Object.assign({ stage_events_active: DSE.isActive(D.db, _code) }, o2.json)), true; }
       if (method !== 'POST') throw nf();
-      if (['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(_raw.status || ''))) throw bad('هذه الرحلة أُقفلت، ولا أحداث جديدة عليها');
+      if (['تم التسليم', 'مقفلة مالياً', 'ملغاة'].includes(String(_raw.status || ''))) throw bad('هذه الرحلة أُغلقت، ولا أحداث جديدة عليها');
       if (method === 'POST') { const _blk = OA.startBlock(_raw); if (_blk) throw bad(_blk); }
       if (!DSE.isActive(D.db, _code)) { const e = bad('هذه الرحلة ما زالت على مسار الأزرار القديم (driver/status)'); e.status = 409; e.extra = { code: 'STAGE_EVENTS_NOT_ACTIVE' }; throw e; }
       if (TR.tooMany('drvse|' + u.id, 120)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
@@ -341,7 +341,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const out = BOL.sign(b.id, { role: 'driver', signerName: nm, method: 'تطبيق السواق' }, u.username);
       return send(res, 200, { ok: true, bol_no: out && out.bol_no, signed_by: nm, at: D.now() }), true;
     }
-    if (p[1] === 'note' && method === 'POST') {   // 2026-12-15 (طلب محمد): ملاحظة من السواق على النقلة — تروح لغرفة التشغيل
+    if (p[1] === 'note' && method === 'POST') {   // 2026-12-15 (طلب محمد): ملاحظة من السائق على النقلة — تروح لغرفة التشغيل
       const IDM = require('./idem'); const _ik = IDM.keyOf(req); const _pr = IDM.prior(u.id, 'driver/note', _ik);
       if (_pr) return send(res, 200, IDM.replay(_pr)), true;
       const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur;
@@ -352,7 +352,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const id = Number(D.db.prepare('INSERT INTO driver_notes(operation,driver,note,at,by) VALUES(?,?,?,?,?)').run(o.code, d.code, note, D.now(), u.username).lastInsertRowid);
       D.audit(u.username, 'driver_note', 'operations', o.code, { id, note: note.slice(0, 200) });
       const NT = require('./notify');
-      NT.safe(() => { const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin'])); NT.notify([...ids], { title: 'ملاحظة من السواق', title_en: 'Note from the driver', body: `النقلة ${o.code}: ${note.slice(0, 120)}`, body_en: `Trip ${o.code}: ${note.slice(0, 120)}`, url: '/staff/#/operations/' + o.code, tag: 'dnote-' + id , type: 'trip'}); });
+      NT.safe(() => { const ids = new Set(NT.staffExact(['ops_mgr', 'operations', 'admin'])); NT.notify([...ids], { title: 'ملاحظة من السائق', title_en: 'Note from the driver', body: `النقلة ${o.code}: ${note.slice(0, 120)}`, body_en: `Trip ${o.code}: ${note.slice(0, 120)}`, url: '/staff/#/operations/' + o.code, tag: 'dnote-' + id , type: 'trip'}); });
       const _out = { ok: true, id }; IDM.save(u.id, 'driver/note', _ik, _out);
       return send(res, 200, _out), true;
     }
@@ -586,7 +586,7 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
   }
   if (p[0] === 'driver-accounts') {
     if (!canManage(u)) throw forbid('حسابات السائقين للإدارة وموظفي الأوبريشن');
-    if (p[1] === 'docs') {   // مستندات السواقين للموظفين: قايمة، ومراجعة (اعتماد/رفض) بسجل تدقيق
+    if (p[1] === 'docs') {   // مستندات السائقين للموظفين: قايمة، ومراجعة (اعتماد/رفض) بسجل تدقيق
       const SC = require('./scope');
       if (method === 'GET' && !p[2]) {
         const c = K.computeAll(); const ad = alertDays(); const one = url.searchParams.get('driver');

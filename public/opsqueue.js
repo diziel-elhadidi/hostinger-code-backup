@@ -42,7 +42,7 @@ window.DZ_OPSQUEUE = async function (main) {
             if (r._c && r._c.below && String(r._why || '').trim().length < 5) { toast('اكتب سبب القبول تحت التكلفة (٥ حروف على الأقل)', true); return; }
             try { await api('offers/' + encodeURIComponent(r.code) + '/accept', { method: 'POST', body: (r._c && r._c.below) ? { action: 'accept', reason: String(r._why).trim() } : { action: 'accept' } }); }
             catch (e) { toast(tr(e.message), true); return; }
-            toast('تم القبول — بنفتح نموذج النقلة');
+            toast('تم القبول — نفتح نموذج النقلة');
             await draw();
             if (typeof window.assignDialog === 'function') { try { await window.assignDialog(r.code); } catch (e) { toast(tr(e.message), true); } }
             else { location.hash = '#/offers/' + encodeURIComponent(r.code); }

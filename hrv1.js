@@ -198,7 +198,7 @@ function patchEmp(u, code, body, bad, forbid) {
       if (linked) { D.db.prepare('UPDATE users SET employee=NULL WHERE id=?').run(linked.id); done.push('users.employee=NULL'); }
     } else {
       const other = D.db.prepare('SELECT id, username, employee FROM users WHERE username=?').get(acc);
-      if (!other) throw bad('الحساب مش موجود: ' + acc);
+      if (!other) throw bad('الحساب غير موجود: ' + acc);
       const otherEmp = String(other.employee || '').trim();
       if (otherEmp && otherEmp !== String(code)) { const e = new Error('الحساب مرتبط بموظف تاني (' + otherEmp + ')'); e.status = 409; throw e; }
       if (linked && linked.id !== other.id) D.db.prepare('UPDATE users SET employee=NULL WHERE id=?').run(linked.id);   // فك الربط القديم لنفس الموظف

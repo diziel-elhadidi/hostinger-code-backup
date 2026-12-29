@@ -39,7 +39,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         el('input', { name: 'website', class: 'hp', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' }), err, el('button', { class: 'sx-btn', type: 'submit' }, 'ابعت طلب الحجز'));
       form.addEventListener('submit', async (e) => { e.preventDefault(); err.textContent = ''; const f = new FormData(form); const body = Object.fromEntries(f.entries()); body.i = r.i;
         if (!String(body.name || '').trim()) { err.textContent = 'اكتب الاسم'; return; } if (String(body.phone || '').replace(/\D/g, '').length < 8) { err.textContent = 'اكتب رقم موبايل صحيح'; return; }
-        const btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'بنبعت الطلب…';
+        const btn = form.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'جارٍ إرسال الطلب…';
         try { const res = await fetch('/api/intl-request', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' }, body: JSON.stringify(body) }); const j = await res.json().catch(() => ({}));
           if (!res.ok) throw new Error(dzErrOf(j) || 'حصلت مشكلة، جرّب تاني');
           card.replaceChildren(el('div', { class: 'ib-done' }, el('b', {}, 'وصلنا طلبك ✓'), el('p', {}, `رقم الطلب ${j.code}. فريقنا هيكلمك قريب على ${body.phone} لتأكيد الحجز والمستندات.`)));

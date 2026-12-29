@@ -162,7 +162,7 @@ function clean(b, bad) {
   });
   const terms = (Array.isArray(b.terms) ? b.terms : []).map(t => cleanTxt(t, 400)).filter(Boolean).slice(0, 20);
   //   تفاصيل الشحنة والعطلة (اختيارية): نفس ما كان في نموذج الطلب القديم
-  const I = b.info && typeof b.info === 'object' ? b.info : {}; const numIn = (v, l, min, max) => { if (v === '' || v == null) return null; const n = +v; if (!Number.isFinite(n) || n < min || n > max) throw bad(`${l}: أدخل رقماً من ${min} إلى ${max}`); return n; };
+  const I = b.info && typeof b.info === 'object' ? b.info : {}; const numIn = (v, l, min, max) => { if (v === '' || v == null) return null; const n = +v; if (!Number.isFinite(n) || n < min || n > max) throw bad(`${l}: أدخل رقمًا من ${min} إلى ${max}`); return n; };
   const chans = M.FIXED.contact_types || []; const channel = cleanTxt(I.channel, 40) || null; if (channel && !chans.includes(channel)) throw bad('وسيلة الإرسال غير موجودة في القائمة');
   const info = { cargo: cleanTxt(I.cargo, 80) || null, tons: cleanTxt(I.tons, 20) || null, basis: BASES.includes(I.basis) ? I.basis : BASES[0],
     det_load: numIn(I.det_load, 'أيام السماح في التحميل', 0, 30), det_unload: numIn(I.det_unload, 'أيام السماح في التعتيق', 0, 30), det_rate: numIn(I.det_rate, 'سعر يوم العطلة', 0, 1e7), channel, notes: cleanTxt(I.notes, 1000) || null,
@@ -433,12 +433,12 @@ function toContracts(ctx, u, r, b) {
   const { res, send, bad, forbid } = ctx;
   if (!canMakeContract(u)) throw forbid('تحويل العرض لعقد للمبيعات والإدارة');
   if (r.archived_at) throw bad('العرض مؤرشف. استرجعه الأول.');
-  if (r.status !== ST.won) throw bad('تحويل العرض لعقد للعرض المقبول بس');
+  if (r.status !== ST.won) throw bad('تحويل العرض لعقد للعرض المقبول فقط');
   const had = contractsOf(r);
   if (had.length) throw bad('العرض اتحوّل لعقد قبل كده: ' + had.map((x) => x.contract_no || ('#' + x.id)).join('، '));
   const q = parse(r);
   const client = q.client || null;
-  if (!client) throw bad('العرض على عميل محتمل — حوّله لعميل الأول، وبعدين اعمله عقد.');
+  if (!client) throw bad('العرض على عميل محتمل — حوّله لعميل أولًا، ثم اعمله عقد.');
   const party = D.getRow('parties', client);
   if (!party) throw bad('العميل ' + client + ' مش موجود في الأطراف');
   const lines = (q.lines || []).filter((l) => +l.price > 0);
@@ -469,7 +469,7 @@ function toContracts(ctx, u, r, b) {
   });
   D.audit(u.username, 'quote_to_contract', 'sales_quotes', r.code, { no: q.no, contracts: made.map((x) => x.contract_no) });
   D.bump();
-  return send(res, 200, { ok: true, contracts: made, note: 'العقد اتفتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده محتاج ملحق.' }), true;
+  return send(res, 200, { ok: true, contracts: made, note: 'العقد فُتح «بانتظار العميل» — التوقيع من شاشة توقيع العقد، وأي تعديل بعده يحتاج ملحقًا.' }), true;
 }
 function convert(ctx, u, r, b) {
   const { res, send, bad, forbid } = ctx;

@@ -118,7 +118,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, ip }
       const buf = xlsx([HEAD].concat(cur.length ? cur : SAMPLE)); const fname = p[1] === 'current.xlsx' ? 'intl-prices-current.xlsx' : 'intl-prices-template.xlsx';
       res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': `attachment; filename="${fname}"; filename*=UTF-8''${encodeURIComponent(p[1] === 'current.xlsx' ? 'أسعار-النقل-الدولي.xlsx' : 'نموذج-أسعار-النقل-الدولي.xlsx')}`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
       res.end(buf); return true; }
-    if (method === 'POST' && p[1] === 'parse') { const b = await readBody(req, 8e6); try { return send(res, 200, parse(b)), true; } catch (e) { throw bad(e.message || 'تعذر قراءة الملف'); } }
+    if (method === 'POST' && p[1] === 'parse') { const b = await readBody(req, 8e6); try { return send(res, 200, parse(b)), true; } catch (e) { throw bad(e.message || 'تعذّر قراءة الملف'); } }
     if (method === 'PUT' && !p[1]) { const b = await readBody(req, 4e6); const { rows, errors } = toPrices([ORDER].concat((b.rows || []).map(r => ORDER.map(k => r[k])))); if (!rows.length) throw bad(errors[0] || 'لا أسعار صالحة');
       D.setSetting('intl_prices', { rows, updated_at: D.now(), updated_by: u.name || u.username }); return send(res, 200, { ok: true, count: rows.length, errors }), true; }
     return false;

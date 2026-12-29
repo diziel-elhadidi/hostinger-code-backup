@@ -103,7 +103,7 @@ function cancelReferral(id, user, reason) {
   ensure();
   if (!isMoneyBoss(user)) throw err('FORBIDDEN', 'إلغاء الإحالة صلاحية مالية.', 403);
   const why = String(reason || '').trim();
-  if (why.length < 10) throw err('BAD_REASON', 'اكتب سبب الإلغاء (١٠ حروف على الأقل)');
+  if (why.length < 10) throw err('BAD_REASON', 'اكتب سبب الإلغاء (١٠ أحرف على الأقل)');
   const row = D.db.prepare('SELECT * FROM agent_referrals WHERE id=?').get(Number(id));
   if (!row) throw err('NOT_FOUND', 'الإحالة غير موجودة', 404);
   const at = (D.now && D.now()) || new Date().toISOString();

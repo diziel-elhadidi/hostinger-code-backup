@@ -56,7 +56,7 @@ function grant(code, body, u) {
   const isMgr = String(p.manager || '') && (String(p.manager) === String((u && u.username) || '') || String(p.manager) === String((u && u.name) || ''));
   if (!(u && GRANT_ROLES.includes(u.role)) && !isMgr) throw forbid('التفويض بالنيابة لمدير المشروع أو الإدارة');
   const username = String((body && body.username) || '').trim();
-  if (!username) throw err('اكتب اسم المستخدم اللي هيتفوّض');
+  if (!username) throw err('اكتب اسم المستخدم الذي سيُفوَّض');
   if (String(username) === String((u && u.username) || '')) throw err('مايتفوّضش لنفسك');
   const target = userOf(username); if (!target) throw err('المستخدم ' + username + ' غير موجود');
   const scopes = Array.isArray(body && body.scopes) ? [...new Set(body.scopes.map(String))] : [];
@@ -74,7 +74,7 @@ function grant(code, body, u) {
   if (to < from) throw err('تاريخ النهاية قبل البداية');
   if (to > addDays(from, maxDays)) throw err('أقصى مدة للتفويض ' + maxDays + ' يوم (من الإعدادات)');
   const dup = D.db.prepare('SELECT * FROM project_delegates WHERE project=? AND username=? AND COALESCE(revoked_at,\'\')=\'\'').get(p.code, username);
-  if (dup && activeOn(dup, from)) throw err('فيه تفويض ساري لنفس المستخدم على المشروع ده');
+  if (dup && activeOn(dup, from)) throw err('يوجد تفويض سارٍ لنفس المستخدم على هذا المشروع');
   const r = D.db.prepare('INSERT INTO project_delegates(project,username,delegate_name,scopes,from_date,to_date,granted_by,granted_at,note) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(p.code, username, target.name || username, scopes.join(','), from, to, (u && u.username) || null, D.now(), (body && body.note ? String(body.note).slice(0, 300) : null));
   try { D.audit((u && u.username) || 'system', 'project_delegate_grant', 'projects', p.code, { username, scopes, from, to }); } catch (e) { }

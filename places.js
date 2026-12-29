@@ -78,7 +78,7 @@ function placeWarnings(code, today) {
   if (exp.length) out.push({ kind: 'place_doc_expired', place: code, text: `مستند منتهي في ${p.name || code}: ${exp.map(d => d.kind + (d.number ? ' ' + d.number : '')).join('، ')}` });
   const soon = docs.filter(d => d.state === 'ينتهي قريباً');
   if (soon.length) out.push({ kind: 'place_doc_soon', place: code, text: `مستند قرب ينتهي في ${p.name || code}: ${soon.map(d => d.kind + ' (' + d.days + ' يوم)').join('، ')}` });
-  if (!docs.length) out.push({ kind: 'place_doc_none', place: code, text: `${p.name || code} مفيهوش أي مستندات مسجلة (تصاريح دخول/تفويض/سلامة)` });
+  if (!docs.length) out.push({ kind: 'place_doc_none', place: code, text: `${p.name || code} ليس فيه أي مستندات مسجلة (تصاريح دخول/تفويض/سلامة)` });
   return out;
 }
 

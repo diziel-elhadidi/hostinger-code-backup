@@ -367,7 +367,7 @@ async function route(ctx) {
     if (p[2] === 'start') { if (!(mine || mgr)) throw forbid('بدء المهمة للمكلّف بها'); if (t.status !== 'جديدة') throw bad('المهمة ليست جديدة'); D.audit(u.username, 'task_start', 'tasks', t.code, {}); NT.taskFlow(t.code, t, 'started', u); return set({ status: 'قيد التنفيذ' }); }
     // 2026-12-19 (DEF-07): مفيش مسار كان بيرجّع بند مقفول — أي إقفال بالغلط كان نهائي
     if (p[2] === 'reopen') { if (!(mine || mgr || owner)) throw forbid('إرجاع البند للمكلّف أو المدير أو المالك');
-      if (String(t.status || '') !== 'مكتملة') throw bad('البند مش مقفول — مش محتاج إرجاع');
+      if (String(t.status || '') !== 'مكتملة') throw bad('البند غير مقفول — لا يحتاج إرجاعًا');
       const reason = String(b.reason || '').trim().slice(0, 300); if (!reason) throw bad('اكتب سبب الإرجاع (مطلوب للتدقيق)');
       D.tx(() => D.update('tasks', t.code, { status: 'قيد التنفيذ' }, u.username));
       D.audit(u.username, 'task_reopen', 'tasks', t.code, { reason, from: 'مكتملة', to: 'قيد التنفيذ' });

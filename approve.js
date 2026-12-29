@@ -129,8 +129,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     const t = D.db.prepare('SELECT * FROM users WHERE id=? AND role=?').get(id, require('./portal').ROLE);
     if (!t) throw nf('الحساب غير موجود');
     let perms = {}; try { perms = JSON.parse(t.perms || '{}') || {}; } catch (e) { perms = {}; }
-    if (perms.member !== true) throw bad('ده صاحب الحساب مش عضو فريق');
-    if (perms.pending !== true) throw bad('الحساب مش في انتظار التفعيل');
+    if (perms.member !== true) throw bad('هذا صاحب الحساب وليس عضو فريق');
+    if (perms.pending !== true) throw bad('الحساب ليس في انتظار التفعيل');
     const yes = p[3] === 'approve';
     perms.pending = false; perms.rejected = !yes; perms.decided_by = u.username; perms.decided_at = D.now();
     D.tx(() => {
@@ -170,7 +170,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
         const have = new Set(D.db.prepare("SELECT DISTINCT kind FROM attachments WHERE entity='trucks' AND ref_code=?").all(r.code).map(x => _UP.canonKind(x.kind, null) || String(x.kind))); const miss = _UP.missingDocs(need, [...have]);
         if (miss.length) throw bad('ارفع مستندات الشاحنة المطلوبة قبل الاعتماد: ' + miss.join('، ') + (r.type ? ` (نوع المركبة: ${r.type})` : ''));
         if (require('./vocab').isPoaWaiting(r.poa_state)) throw bad('المركبة في انتظار توكيل: الاسم في الرخصة غير مطابق لاسم المالك المسجل، ولا يوجد توكيل مرفوع. ارفع التوكيل أولًا.');
-        photoBlock(r, b, u, bad, 'trucks');   // UJ-OWNER-13-4: صور العربية الإجبارية قبل الاعتماد (بمفتاح settings.truck_photos_required)
+        photoBlock(r, b, u, bad, 'trucks');   // UJ-OWNER-13-4: صور السيارة الإجبارية قبل الاعتماد (بمفتاح settings.truck_photos_required)
         // DEV-260: لا يمكن اعتماد مركبة ترخيصها أو تأمينها غير مسجل أو منتهي — الترخيص الفارغ = غير مرخص
         const _liss = require('./licgate').truckIssues(r.code);
         if (_liss.length) throw bad('مينفعش اعتماد الشاحنة: ' + _liss.map((x) => x.msg).join(' · '));

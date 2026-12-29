@@ -28,13 +28,13 @@ const by=(x)=>document.getElementById(x), say=(s)=>by('result').textContent=s;
 async function call(p,method='GET',body){const r=await fetch('${BASE}/'+p,{method,cache:'no-store',headers:method==='POST'?{'Content-Type':'application/json'}:{},body:method==='POST'?JSON.stringify(body||{}):undefined});return await r.json();}
 async function status(){const s=await call('status');by('start').hidden=s.state!=='none'||!s.open;by('check').hidden=s.state!=='pending';by('finish').hidden=s.state!=='ready';by('reference').textContent=s.state==='pending'?s.reference:'';
 if(s.state==='pending')by('instruction').textContent='ابعث رقم الطلب فقط في محادثتك الموثوقة. لما نقول لك اتفعّل، اضغط تحقق من تفعيل الطلب.';
-if(s.state==='ready')by('instruction').textContent='الطلب اتفعّل. ادخل الكود الحالي وكلمة جديدة تختارها بنفسك. ما تبعتش أي واحد منهم في رسالة.';
-if(s.state==='closed')by('instruction').textContent='الطلب انتهى. لو لسه محتاج استرجاع، اتواصل من نفس محادثتك.';
+if(s.state==='ready')by('instruction').textContent='الطلب فُعّل. ادخل الكود الحالي وكلمة جديدة تختارها بنفسك. لا ترسل أيًا منهما في رسالة.';
+if(s.state==='closed')by('instruction').textContent='انتهى الطلب. إذا كنت ما زلت تحتاج الاسترجاع، تواصل من نفس محادثتك.';
 }
 by('start').onclick=async()=>{by('start').disabled=true;try{const x=await call('request','POST');if(!x.ok)say('الطلب غير متاح دلوقتي.');await status();}catch{say('حصل خطأ. جرّب تاني.');}finally{by('start').disabled=false;}};
 by('check').onclick=()=>status().catch(()=>say('مش قادرين نراجع الطلب دلوقتي.'));
 by('finish').onsubmit=async(e)=>{e.preventDefault();by('save').disabled=true;try{const digits=(s)=>s.replace(/[٠-٩۰-۹]/g,c=>String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(c)%10));const x=await call('complete','POST',{code:digits(by('factor').value),password:by('next').value,confirmation:by('again').value});by('factor').value='';
-if(x.ok){by('finish').reset();by('finish').hidden=true;by('instruction').textContent='كلمة المرور اتغيّرت. ارجع لشاشة الدخول وسجّل بالجديدة.';say('');}
+if(x.ok){by('finish').reset();by('finish').hidden=true;by('instruction').textContent='تغيّرت كلمة المرور. ارجع لشاشة الدخول وسجّل بالجديدة.';say('');}
 else say(x.message||((x.code==='PASSWORD_CONFIRMATION')?'تأكيد كلمة المرور مش مطابق.':'الاسترجاع ما اتأكدش. راجع وقت الكود وحالة الطلب.'));}catch{say('لم يتأكد حفظ كلمة المرور. جرّب تسجيل الدخول لو كنت أرسلتها بالفعل.');}finally{by('save').disabled=false;}};
 status().catch(()=>say('مش قادرين نراجع الطلب دلوقتي.'));
 </script></html>`;
@@ -65,7 +65,7 @@ status().catch(()=>say('مش قادرين نراجع الطلب دلوقتي.'))
       }
       return reply(res,404,{error:'Not found'});
     } catch (_) {
-      return reply(res,503,{ok:false,error:'الاسترجاع غير متاح دلوقتي.'});
+      return reply(res,503,{ok:false,error:'الاسترجاع غير متاح الآن.'});
     }
   };
 }

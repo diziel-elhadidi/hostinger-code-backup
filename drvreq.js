@@ -77,9 +77,9 @@ function view(r, now) {
 // UJ-DRV-7: إنشاء طلب — مدة صلاحية بالافتراضي ٧٢ ساعة وقابلة للتحديد
 function create({ driver, party, truck, hours, by, bad }) {
   const d = driverOf(driver); if (!d) throw bad('السواق غير موجود');
-  if (String(d.status || '') !== 'نشط') throw bad('حساب السواق مش نشط');
+  if (String(d.status || '') !== 'نشط') throw bad('حساب السائق غير نشط');
   const h = Math.min(Math.max(Number(hours) || DEFAULT_HOURS, 1), 24 * 30);
-  if (!party && !truck) throw bad('حدد المالك/الوكيل أو العربية');
+  if (!party && !truck) throw bad('حدد المالك/الوكيل أو السيارة');
   if (party && !partyOf(party)) throw bad('المالك/الوكيل غير موجود');
   if (truck && !truckOf(truck)) throw bad('العربية غير موجودة');
   const open = D.db.prepare("SELECT COUNT(*) c FROM driver_truck_requests WHERE driver=? AND status='pending'").get(String(driver)).c;
@@ -121,7 +121,7 @@ function decide({ id, action, by, reason, staff, bad, nf }) {
   if (!isTarget && r.truck) {
     try { const t = truckOf(r.truck) || {}; ownsTruck = [t.owner1, t.owner2, t.supplier, t.agent].filter(Boolean).map(String).includes(code); } catch (e) {}
   }
-  if (!isTarget && !ownsTruck && !staff) throw bad('الطلب ده مش عليك');
+  if (!isTarget && !ownsTruck && !staff) throw bad('هذا الطلب ليس مسندًا إليك');
   const at = nowISO();
   D.db.prepare('UPDATE driver_truck_requests SET status=?, decided_at=?, decided_by=?, reason=? WHERE id=?')
     .run(action === 'accept' ? 'accepted' : 'rejected', at, code, clip(reason, 200) || null, r.id);
@@ -136,7 +136,7 @@ function cancel({ id, by, reason, staff, bad, nf }) {
   const st = stateOf(r);
   if (st === 'accepted') throw bad('الطلب اتقبل — استخدم «فك الربط»');
   if (st !== 'pending') throw bad('الطلب مش قابل للإلغاء (' + stateLabel(st) + ')');
-  if (String(by) !== String(r.driver) && !staff) throw bad('ده مش طلبك');
+  if (String(by) !== String(r.driver) && !staff) throw bad('هذا ليس طلبك');
   D.db.prepare("UPDATE driver_truck_requests SET status='cancelled', decided_at=?, decided_by=?, reason=? WHERE id=?")
     .run(nowISO(), String(by || ''), clip(reason, 200) || 'إلغاء من السواق', r.id);
   try { D.audit(by, 'driver_req_cancel', 'driver_truck_requests', String(r.id), null); } catch (e) {}
@@ -147,7 +147,7 @@ function cancel({ id, by, reason, staff, bad, nf }) {
 function unlink({ id, by, reason, staff, bad, nf }) {
   const r = D.db.prepare('SELECT * FROM driver_truck_requests WHERE id=?').get(+id);
   if (!r) throw nf('الطلب غير موجود');
-  if (stateOf(r) !== 'accepted') throw bad('مفيش ربط يتفك — الطلب مش مقبول');
+  if (stateOf(r) !== 'accepted') throw bad('لا يوجد ربط يُفك — الطلب غير مقبول');
   const code = String(by || '');
   let ownsTruck = false;
   if (r.truck) { try { const t = truckOf(r.truck) || {}; ownsTruck = [t.owner1, t.owner2, t.supplier, t.agent].filter(Boolean).map(String).includes(code); } catch (e) {} }
@@ -213,14 +213,14 @@ async function route(ctx) {
   if (method === 'POST' && !p[1]) {
     const b = (await readBody(ctx.req, 8000)) || {};
     const drv = staff ? String(b.driver || code) : code;
-    if (!drv) throw bad('حدد السواق');
+    if (!drv) throw bad('حدد السائق');
     return send(ctx.res, 200, create({ driver: drv, party: b.party, truck: b.truck, hours: b.hours, by: u.username || code, bad })), true;
   }
   if (method === 'POST' && p[1] && p[2] === 'decide') { const b = (await readBody(ctx.req, 4000)) || {}; return send(ctx.res, 200, decide({ id: p[1], action: b.action, by: code, reason: b.reason, staff, bad, nf })), true; }
   if (method === 'POST' && p[1] && p[2] === 'cancel') { const b = (await readBody(ctx.req, 4000)) || {}; return send(ctx.res, 200, cancel({ id: p[1], by: code, reason: b.reason, staff, bad, nf })), true; }
   if (method === 'POST' && p[1] && p[2] === 'unlink') { const b = (await readBody(ctx.req, 4000)) || {}; return send(ctx.res, 200, unlink({ id: p[1], by: code, reason: b.reason, staff, bad, nf })), true; }
   if (method === 'POST' && p[1] === 'sweep') { if (!staff) throw forbid('للستاف'); return send(ctx.res, 200, sweep()), true; }
-  throw nf('مسار طلبات السواقين غير معروف');
+  throw nf('مسار طلبات السائقين غير معروف');
 }
 
 module.exports = { STATES, DEFAULT_HOURS, stateOf, view, create, inbox, decide, cancel, unlink, sweep, summary, route };

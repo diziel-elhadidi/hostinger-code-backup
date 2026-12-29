@@ -1,0 +1,1706 @@
+{
+ "batch": 6,
+ "rev": 2,
+ "note": "نسخة مصحّحة — ٢٨٣ زوج، كل نص مربوط بترجمته الصح.",
+ "source": "i18n/visible-strings-baseline.json @ release",
+ "entries": [
+  {
+   "ar_from": "بنراجع العربية والسواق والمستندات قبل الإسناد، وكل ورقة بتتحفظ على ملف الرحلة.",
+   "ar_to": "نراجع السيارة والسائق والمستندات قبل الإسناد، وكل ورقة تُحفظ في ملف الرحلة.",
+   "en": "We review the truck, the driver and the documents before assignment, and every paper is saved to the trip file.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "ديزل بتتفق مع شركة التأمين. على العميل: القسط بيتحصّل كما هو. من الأرباح: بيخصم من هامش الرحلة. النسبة بتقترح القسط (قيمة البضاعة × النسبة).",
+   "ar_to": "ديزل تتفق مع شركة التأمين. على العميل: يُحصَّل القسط كما هو. من الأرباح: يُخصم من هامش الرحلة. النسبة تقترح القسط (قيمة البضاعة × النسبة).",
+   "en": "Diziel agrees with the insurance company. On the client: the premium is collected as it is. From profit: it is deducted from the trip margin. The rate suggests the premium (cargo value × rate).",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "لو الحمولة أكبر من حد العربية، بنقسّمها على أكتر من عربية وبتتكتب في العرض بالعدد.",
+   "ar_to": "إذا كانت الحمولة أكبر من حد السيارة، نقسّمها على أكثر من سيارة ويُكتب عددها في العرض.",
+   "en": "If the load exceeds the truck's limit, we split it across more than one truck and state the count in the quote.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "رصيد محسوب من الحركات · صرف مربوط بالعربية والنقلة · حد إعادة الطلب من بيانات الصنف",
+   "ar_to": "رصيد محسوب من الحركات · صرف مربوط بالسيارة والنقلة · حد إعادة الطلب من بيانات الصنف",
+   "en": "Balance calculated from movements · spending tied to the truck and the trip · reorder point from the item data",
+   "screen": "المخزون"
+  },
+  {
+   "ar_from": "الرسائل تصل إلى السائق والعميل والأوبريشن — لهذه الأطراف فقط. والصور والمستندات تُحفظ كدليل.",
+   "ar_to": "الرسائل تصل إلى السائق والعميل والأوبريشن — لهذه الأطراف فقط. والصور والمستندات تُحفظ كدليل.",
+   "en": "Messages reach the driver, the client and operations — these parties only. Photos and documents are kept as evidence.",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "العميل الجديد بيتعتمد بعد الموافقة على عرض السعر وقبل التشغيل، بعد ما بياناته الكاملة تتسجل.",
+   "ar_to": "يُعتمد العميل الجديد بعد الموافقة على عرض السعر وقبل التشغيل، بعد تسجيل بياناته الكاملة.",
+   "en": "A new client is approved after the quote is accepted and before operations start, once their full details are recorded.",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "الحاسبة بتديك تقدير للسعر على الخط والحمولة قبل ما تبعت الطلب، والعرض النهائي بييجي بعد المراجعة.",
+   "ar_to": "الحاسبة تعطيك تقديرًا للسعر على الخط والحمولة قبل إرسال الطلب، والعرض النهائي يأتي بعد المراجعة.",
+   "en": "The calculator gives you a price estimate for the route and the load before you send the request, and the final quote comes after review.",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "العميل رفض السيارة — لا يمكن تأكيد تسليم الرحلة. غيّر السيارة أو السائق وأرسلها لموافقته مرة أخرى.",
+   "ar_to": "العميل رفض السيارة — لا يمكن تأكيد تسليم الرحلة. غيّر السيارة أو السائق وأرسلها لموافقته مرة أخرى.",
+   "en": "The client rejected the truck — delivery of the trip cannot be confirmed. Change the truck or the driver and send it for their approval again.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "السعر والشروط والمستندات المطلوبة بتتعلن قبل التحرك. أي بند مش متفق عليه بيتكتب في العرض قبل التنفيذ.",
+   "ar_to": "السعر والشروط والمستندات المطلوبة تُعلن قبل التحرك. وأي بند غير متفق عليه يُكتب في العرض قبل التنفيذ.",
+   "en": "The price, the terms and the required documents are announced before movement. Any item not agreed is written into the quote before execution.",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "الطلب بيسقط لوحده بعد مدة صلاحيته، والسواق يقدر يلغي طلبه. فك الربط بينهي الربط الفعلي بين السواق والعربية.",
+   "ar_to": "يسقط الطلب تلقائيًا بعد انتهاء مدة صلاحيته، ويستطيع السائق إلغاء طلبه. وفك الربط ينهي الارتباط الفعلي بين السائق والسيارة.",
+   "en": "The request lapses on its own after its validity ends, and the driver can cancel their request. Unlinking ends the actual link between the driver and the truck.",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "تسجيل «تم التسليم» من الـAPI يحتاج إثبات تسليم (POD) مرفوع على الشحنة أولًا. ارفع المستند وبعدها حدّث الحالة.",
+   "ar_to": "تسجيل «تم التسليم» من الـAPI يحتاج إثبات تسليم (POD) مرفوعًا على الشحنة أولًا. ارفع المستند ثم حدّث الحالة.",
+   "en": "Recording «delivered» from the API requires a proof of delivery (POD) uploaded on the shipment first. Upload the document, then update the status.",
+   "screen": "التسليم"
+  },
+  {
+   "ar_from": "لأ. ديزل وسيط شحن: بتوصّل الشحنة بشاحنة مرخّصة من مورد أو مالك عربية، وبتعلن السعر قبل التحرك، وبتثبت التسليم.",
+   "ar_to": "لا. ديزل وسيط شحن: يوصّل الشحنة بشاحنة مرخّصة من مورد أو مالك سيارة، ويعلن السعر قبل التحرك، ويثبت التسليم.",
+   "en": "No. Diziel is a freight broker: it connects the shipment to a licensed truck from a supplier or truck owner, announces the price before movement, and documents delivery.",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "المرجع (رقم النقلة/العرض)",
+   "ar_to": "المرجع (رقم النقلة/العرض)",
+   "en": "Reference (trip/quote number)",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "مقدم من العميل على النقلة",
+   "ar_to": "مقدم من العميل على النقلة",
+   "en": "Submitted by the client on the trip",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "تغيير العربية أو إلغاء النقلة",
+   "ar_to": "تغيير السيارة أو إلغاء النقلة",
+   "en": "Change the truck or cancel the trip",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "لو المستلم طلب مكان تاني بعد ما الشحنة اتحركت، ابعت الطلب. الشركة هتسعّره وتوافق قبل ما الوجهة تتغير، والفرق بيظهر في حساب الرحلة.",
+   "ar_to": "إذا طلب المستلم مكانًا آخر بعد تحرك الشحنة، أرسل الطلب. ستسعّره الشركة وتوافق قبل تغيير الوجهة، ويظهر الفرق في حساب الرحلة.",
+   "en": "If the receiver asks for another place after the shipment has moved, send the request. The company will price it and approve before the destination changes, and the difference appears in the trip account.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "إنت بتطلب، وإحنا بنراجع الشحنة وبنكتب السعر وشروطه قبل ما العربية تتحرك. الخطوات دي بتتكرر في كل نقلة، ونموذج التأهيل تحت بياخد دقيقتين.",
+   "ar_to": "أنت تطلب، ونحن نراجع الشحنة ونكتب السعر وشروطه قبل تحرك السيارة. تتكرر هذه الخطوات في كل نقلة، ونموذج التأهيل أدناه يستغرق دقيقتين.",
+   "en": "You request, and we review the shipment and write the price and its terms before the truck moves. These steps repeat on every trip, and the qualification form below takes two minutes.",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "لا سعر مقترح من العميل على هذا العرض.",
+   "ar_to": "لا يوجد سعر مقترح من العميل على هذا العرض.",
+   "en": "The client proposed no price on this quote.",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "مثال: تأخير في التسليم / تعامل السائق",
+   "ar_to": "مثال: تأخير في التسليم / تعامل السائق",
+   "en": "Example: late delivery / driver conduct",
+   "screen": "التقييمات"
+  },
+  {
+   "ar_from": "حساب تكلفة النقلة الحقيقية لمالك العربية",
+   "ar_to": "حساب تكلفة النقلة الحقيقية لمالك السيارة",
+   "en": "Calculating the trip's real cost for the truck owner",
+   "screen": "الشركاء"
+  },
+  {
+   "ar_from": "فُتحت نقلة على هذا العرض. ألغِ النقلة أولًا.",
+   "ar_to": "فُتحت نقلة على هذا العرض. ألغِ النقلة أولًا.",
+   "en": "A trip was opened on this quote. Cancel the trip first.",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "نوع الشاحنة والمقطورة بيتكتبوا في العرض والبوليصة",
+   "ar_to": "نوع الشاحنة والمقطورة يُكتب في العرض والبوليصة",
+   "en": "The truck and trailer type are written in the quote and the waybill",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "بعد إثبات التسليم، بفاتورة وتسوية مكتوبة على نفس الرحلة.",
+   "ar_to": "بعد إثبات التسليم، بفاتورة وتسوية مكتوبة على الرحلة نفسها.",
+   "en": "After proof of delivery, with an invoice and a written settlement on the same trip.",
+   "screen": "التسليم"
+  },
+  {
+   "ar_from": "بيانات العربية والسواق بتتراجع قبل الإسناد، مش بعد التحميل.",
+   "ar_to": "بيانات السيارة والسائق تُراجع قبل الإسناد، لا بعد التحميل.",
+   "en": "The truck and driver details are reviewed before assignment, not after loading.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "محتاجة درجة حرارة محددة، فبتتحدد في الطلب وبتتكتب في العرض.",
+   "ar_to": "تحتاج درجة حرارة محددة، فتُحدَّد في الطلب وتُكتب في العرض.",
+   "en": "It needs a specific temperature, so it is set in the request and written in the quote.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "بعد إثبات التسليم بتوصلك فاتورة وتسوية مكتوبة على نفس الرحلة.",
+   "ar_to": "بعد إثبات التسليم يصلك فاتورة وتسوية مكتوبة على الرحلة نفسها.",
+   "en": "After proof of delivery you receive an invoice and a written settlement on the same trip.",
+   "screen": "التسليم"
+  },
+  {
+   "ar_from": "بتتاخد من النقلة لو مش متسجلة هنا. مطالبة التأمين ما تزيدش عنها.",
+   "ar_to": "تُؤخذ من النقلة إن لم تكن مسجلة هنا. ومطالبة التأمين لا تزيد عليها.",
+   "en": "Taken from the trip if not recorded here. The insurance claim does not exceed it.",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "رقم المستند في مستودع المستندات — البوابة بتقراه وقت بدء النقلة.",
+   "ar_to": "رقم المستند في مستودع المستندات — تقرأه البوابة وقت بدء النقلة.",
+   "en": "The document number in the document store — the gate reads it when the trip starts.",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "رقم مرحلة الرحلة اللي العميل بلّغ عليها — بيتسجل من بلاغ العميل.",
+   "ar_to": "رقم مرحلة الرحلة التي بلّغ عنها العميل — يُسجل من بلاغ العميل.",
+   "en": "The trip stage number the client reported — recorded from the client's report.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "هذا المستند مرفوع من قبل على النقلة نفسها — استخدمنا المرفق نفسه.",
+   "ar_to": "هذا المستند مرفوع من قبل على النقلة نفسها — استخدمنا المرفق نفسه.",
+   "en": "This document was already uploaded on the same trip — we used the same attachment.",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "العرض ما زال ينتظر موافقة الإدارة. بعد الموافقة يتحول إلى أمر شغل.",
+   "ar_to": "العرض ما زال ينتظر موافقة الإدارة. وبعد الموافقة يتحول إلى أمر شغل.",
+   "en": "The quote is still awaiting management approval. Once approved it becomes a work order.",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "كل مستند بيدخل ملف الرحلة: البوليصة، وصور التحميل، وتوقيع المستلم.",
+   "ar_to": "كل مستند يدخل ملف الرحلة: البوليصة، وصور التحميل، وتوقيع المستلم.",
+   "en": "Every document goes into the trip file: the waybill, the loading photos and the receiver's signature.",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "المناقصة اتحولت لعقد — بنود التسعير مقفولة. عدّل على الطلبات نفسها.",
+   "ar_to": "تحولت المناقصة إلى عقد — بنود التسعير مغلقة. عدّل على الطلبات نفسها.",
+   "en": "The tender became a contract — the pricing lines are closed. Amend the requests themselves.",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "على ملف الرحلة: البوليصة الإلكترونية، وصور التحميل، وتوقيع المستلم.",
+   "ar_to": "في ملف الرحلة: البوليصة الإلكترونية، وصور التحميل، وتوقيع المستلم.",
+   "en": "In the trip file: the electronic waybill, the loading photos and the receiver's signature.",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "هناك تحويل على هذا الطلب في انتظار التأكيد بالفعل. انتظر رد الحسابات.",
+   "ar_to": "هناك تحويل على هذا الطلب في انتظار التأكيد بالفعل. انتظر رد الحسابات.",
+   "en": "A transfer on this request is already awaiting confirmation. Wait for the accounts reply.",
+   "screen": "المدفوعات"
+  },
+  {
+   "ar_from": "هذا الكود للتحقق من صحة البوليصة ومن حالة الشحنة، ولا يُظهر أي بيانات مالية.",
+   "ar_to": "هذا الكود للتحقق من صحة البوليصة ومن حالة الشحنة، ولا يُظهر أي بيانات مالية.",
+   "en": "This code verifies the waybill's validity and the shipment status, and shows no financial data.",
+   "screen": "البوليصة"
+  },
+  {
+   "ar_from": "بتختار في الطلب إذا كانت البضاعة مؤمنة أو غير مؤمنة، والاختيار بيظهر في العرض.",
+   "ar_to": "تختار في الطلب إذا كانت البضاعة مؤمنة أو غير مؤمنة، ويظهر الاختيار في العرض.",
+   "en": "You choose in the request whether the cargo is insured or not, and the choice appears in the quote.",
+   "screen": "الطلب"
+  },
+  {
+   "ar_from": "مطلوب على النقلة الجديدة — المكان يحدد المسافة والسعر. والنقلات القديمة لن تتوقف.",
+   "ar_to": "مطلوب على النقلة الجديدة — المكان يحدد المسافة والسعر. والنقلات القديمة لن تتوقف.",
+   "en": "Required on the new trip — the place sets the distance and the price. Older trips will not stop.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "الطلبات التي لا تزال مفتوحة. خذ الطلب لنفسك، ثم اقبله لتفتح النقلة، أو ارفضه بسبب.",
+   "ar_to": "الطلبات التي لا تزال مفتوحة. خذ الطلب لنفسك، ثم اقبله لتفتح النقلة، أو ارفضه بسبب.",
+   "en": "Requests that are still open. Take the request for yourself, then accept it to open the trip, or reject it with a reason.",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "السعر بيتحدد بعد معاينة الحمولة والطريق. ابعتلنا التفاصيل على واتساب وهنرد عليك بسرعة.",
+   "ar_to": "يُحدد السعر بعد معاينة الحمولة والطريق. أرسل لنا التفاصيل على واتساب وسنرد عليك سريعًا.",
+   "en": "The price is set after reviewing the load and the route. Send us the details on WhatsApp and we will reply quickly.",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "العقد الإطاري اللي الطلب تحته — بيتحدد من شاشة العقود المفتوحة أو من طلب العميل (2026-12-15).",
+   "ar_to": "العقد الإطاري الذي يندرج تحته الطلب — يُحدد من شاشة العقود المفتوحة أو من طلب العميل (2026-12-15).",
+   "en": "The framework contract the request falls under — set from the open contracts screen or from the client's request (2026-12-15).",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "الوزن / الكمية الفعلية مطلوبان على الرحلة التي تم تسليمها — سجّلهما قبل التسليم أو القفل المالي.",
+   "ar_to": "الوزن / الكمية الفعلية مطلوبان على الرحلة التي تم تسليمها — سجّلهما قبل التسليم أو القفل المالي.",
+   "en": "Actual weight / quantity are required on a delivered trip — record them before delivery or financial lock.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "على العرض نقلات مفتوحة بعملته. تتغيّر العملة من النقلة نفسها (للحسابات) إن لم يكن عليها دفعات بعد.",
+   "ar_to": "على العرض نقلات مفتوحة بعملته. تتغير العملة من النقلة نفسها (للحسابات) إن لم تكن عليها دفعات بعد.",
+   "en": "The quote has open trips in its currency. The currency changes from the trip itself (for accounts) if no payments have been made on it yet.",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "ولا إثبات تسليم عليها. القفل يحتاج قرارًا مكتوبًا من المالك على هذه النقلة (شاشة استثناءات إثبات التسليم).",
+   "ar_to": "ولا إثبات تسليم عليها. القفل يحتاج قرارًا مكتوبًا من المالك على هذه النقلة (شاشة استثناءات إثبات التسليم).",
+   "en": "and no proof of delivery on it. Locking needs a written decision from the owner on this trip (proof-of-delivery exceptions screen).",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "اختياري — مبيوقفش الإصدار ولا الطباعة. يتكتب لما العميل يكون عنده بوليصة بتاعته، وبيطلع مطبوع على البوليصة.",
+   "ar_to": "اختياري — لا يوقف الإصدار ولا الطباعة. يُكتب عندما يكون للعميل بوليصة خاصة به، ويُطبع على البوليصة.",
+   "en": "Optional — it blocks neither issuance nor printing. It is written when the client has their own waybill, and it is printed on the waybill.",
+   "screen": "البوليصة"
+  },
+  {
+   "ar_from": "اكتب تفاصيل الشحنة، وتسعّرها الشركة وتعود إليك بعرض له مدة صلاحية. والعرض لا يُلزمك — تطلب النقل عندما تقرر.",
+   "ar_to": "اكتب تفاصيل الشحنة، وتسعّرها الشركة وتعود إليك بعرض له مدة صلاحية. والعرض لا يُلزمك — تطلب النقل عندما تقرر.",
+   "en": "Write the shipment details; the company prices it and comes back with a quote that has a validity period. The quote does not bind you — you order the transport when you decide.",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن. بتتنسخ من طلب العميل، وتعديلها بعد بدء النقلة للتشغيل أو الإدارة بسبب مسجل.",
+   "ar_to": "0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن. تُنسخ من طلب العميل، وتعديلها بعد بدء النقلة للتشغيل أو الإدارة بسبب مسجل.",
+   "en": "0.003 = 0.3% = 90 kg per 30 tons. Copied from the client's request; after the trip starts only operations or management can change it, with a recorded reason.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "حدد السواق",
+   "ar_to": "حدد السائق",
+   "en": "Select the driver",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "راجع الطلب",
+   "ar_to": "راجع الطلب",
+   "en": "Review the request",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "سبب الرفض؟",
+   "ar_to": "سبب الرفض؟",
+   "en": "Reason for rejection?",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "عدّل السعر",
+   "ar_to": "عدّل السعر",
+   "en": "Edit the price",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "قبل الشحنة",
+   "ar_to": "قبل الشحنة",
+   "en": "Before the shipment",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "كارت الطلب",
+   "ar_to": "بطاقة الطلب",
+   "en": "Request card",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "كارت العرض",
+   "ar_to": "بطاقة العرض",
+   "en": "Quote card",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "كمية الطلب",
+   "ar_to": "كمية الطلب",
+   "en": "Request quantity",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "كود النقلة",
+   "ar_to": "كود النقلة",
+   "en": "Trip code",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "تابع الرحلة",
+   "ar_to": "تابع الرحلة",
+   "en": "Track the trip",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "دليل المهمة",
+   "ar_to": "دليل المهمة",
+   "en": "Task guide",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "سياسة السعر",
+   "ar_to": "سياسة السعر",
+   "en": "Pricing policy",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "صور العربية",
+   "ar_to": "صور السيارة",
+   "en": "Truck photos",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "عهدة الرحلة",
+   "ar_to": "عهدة الرحلة",
+   "en": "Trip custody",
+   "screen": "العهدة"
+  },
+  {
+   "ar_from": "قسط التأمين",
+   "ar_to": "قسط التأمين",
+   "en": "Insurance premium",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "الطلب والنمو",
+   "ar_to": "الطلب والنمو",
+   "en": "Requests and growth",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "المهمة ناقصة",
+   "ar_to": "المهمة ناقصة",
+   "en": "Task incomplete",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "بنبعت الطلب…",
+   "ar_to": "جارٍ إرسال الطلب…",
+   "en": "Sending the request…",
+   "screen": "الطلب"
+  },
+  {
+   "ar_from": "تابع التسليم",
+   "ar_to": "تابع التسليم",
+   "en": "Track delivery",
+   "screen": "التسليم"
+  },
+  {
+   "ar_from": "تعامل السائق",
+   "ar_to": "تعامل السائق",
+   "en": "Driver conduct",
+   "screen": "التقييمات"
+  },
+  {
+   "ar_from": "تفاصيل العرض",
+   "ar_to": "تفاصيل العرض",
+   "en": "Quote details",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "جدول الطلبات",
+   "ar_to": "جدول الطلبات",
+   "en": "Requests table",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "حالة التأمين",
+   "ar_to": "حالة التأمين",
+   "en": "Insurance status",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "سبب الرفض لـ",
+   "ar_to": "سبب الرفض لـ",
+   "en": "Reason for rejecting",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "كود البوليصة",
+   "ar_to": "كود البوليصة",
+   "en": "Waybill code",
+   "screen": "البوليصة"
+  },
+  {
+   "ar_from": "مراحل الرحلة",
+   "ar_to": "مراحل الرحلة",
+   "en": "Trip stages",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "مكان التسليم",
+   "ar_to": "مكان التسليم",
+   "en": "Delivery location",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "واصل التسليم",
+   "ar_to": "واصل التسليم",
+   "en": "Arrived for delivery",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "العرض المكتوب",
+   "ar_to": "العرض المكتوب",
+   "en": "Written quote",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "النقلة اتسندت",
+   "ar_to": "النقلة أُسندت",
+   "en": "The trip is assigned",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "بيانات الشحنة",
+   "ar_to": "بيانات الشحنة",
+   "en": "Shipment details",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "تابع الموافقة",
+   "ar_to": "تابع الموافقة",
+   "en": "Track the approval",
+   "screen": "الاعتمادات"
+  },
+  {
+   "ar_from": "تجديد التأمين",
+   "ar_to": "تجديد التأمين",
+   "en": "Insurance renewal",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "تغيير العربية",
+   "ar_to": "تغيير السيارة",
+   "en": "Change the truck",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "تفاصيل النقلة",
+   "ar_to": "تفاصيل النقلة",
+   "en": "Trip details",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "جروبات النقلة",
+   "ar_to": "مجموعات النقلة",
+   "en": "Trip groups",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "مدير الحسابات",
+   "ar_to": "مدير الحسابات",
+   "en": "Accounts manager",
+   "screen": "الصلاحيات"
+  },
+  {
+   "ar_from": "مرحلة التسليم",
+   "ar_to": "مرحلة التسليم",
+   "en": "Delivery stage",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "واتساب العميل",
+   "ar_to": "واتساب العميل",
+   "en": "Client WhatsApp",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "التسليم ٣:٤٥ م",
+   "ar_to": "التسليم ٣:٤٥ م",
+   "en": "Delivery 3:45 PM",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "التسليم ٤:٠٠ م",
+   "ar_to": "التسليم ٤:٠٠ م",
+   "en": "Delivery 4:00 PM",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "التسليم ٧:٣٠ م",
+   "ar_to": "التسليم ٧:٣٠ م",
+   "en": "Delivery 7:30 PM",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "الرسوم بتتحسب من الإعدادات على حسب مرحلة النقلة: قبل التحرك · بعد التحرك · بعد التحميل · بعد التسليم (أعلى شريحة).",
+   "ar_to": "تُحسب الرسوم من الإعدادات حسب مرحلة النقلة: قبل التحرك · بعد التحرك · بعد التحميل · بعد التسليم (أعلى شريحة).",
+   "en": "Fees are calculated from settings by trip stage: before movement · after movement · after loading · after delivery (highest band).",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "العربية اتسندت",
+   "ar_to": "السيارة أُسندت",
+   "en": "The truck is assigned",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "العرض صالح لحد",
+   "ar_to": "العرض صالح حتى",
+   "en": "The quote is valid until",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "الوزن والمستند",
+   "ar_to": "الوزن والمستند",
+   "en": "Weight and document",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "برقم النقلة من",
+   "ar_to": "برقم النقلة من",
+   "en": "By trip number from",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "طلبات السواقين",
+   "ar_to": "طلبات السائقين",
+   "en": "Driver requests",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "مراجعة التسعير",
+   "ar_to": "مراجعة التسعير",
+   "en": "Pricing review",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "مستندات الرحلة",
+   "ar_to": "مستندات الرحلة",
+   "en": "Trip documents",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "العربية الحالية",
+   "ar_to": "السيارة الحالية",
+   "en": "Current truck",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "شكر بعد التسليم",
+   "ar_to": "شكر بعد التسليم",
+   "en": "Thanks after delivery",
+   "screen": "التقييمات"
+  },
+  {
+   "ar_from": "عهدة على النقلة",
+   "ar_to": "عهدة على النقلة",
+   "en": "Custody on the trip",
+   "screen": "العهدة"
+  },
+  {
+   "ar_from": "كاش عند التسليم",
+   "ar_to": "كاش عند التسليم",
+   "en": "Cash on delivery",
+   "screen": "المدفوعات"
+  },
+  {
+   "ar_from": "رفع في المستندات",
+   "ar_to": "رفع في المستندات",
+   "en": "Uploaded in the documents",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "رقم النقلة مطلوب",
+   "ar_to": "رقم النقلة مطلوب",
+   "en": "The trip number is required",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "قبول وفتح النقلة",
+   "ar_to": "قبول وفتح النقلة",
+   "en": "Accept and open the trip",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "قراءة الطلب فشلت",
+   "ar_to": "قراءة الطلب فشلت",
+   "en": "Reading the request failed",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "كود المهمة مطلوب",
+   "ar_to": "كود المهمة مطلوب",
+   "en": "The task code is required",
+   "screen": "المهام"
+  },
+  {
+   "ar_from": "متوسط زمن الرحلة",
+   "ar_to": "متوسط زمن الرحلة",
+   "en": "Average trip time",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "مدة صلاحية العرض",
+   "ar_to": "مدة صلاحية العرض",
+   "en": "Quote validity period",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "مستندات السواقين",
+   "ar_to": "مستندات السائقين",
+   "en": "Driver documents",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "مصدر العميل فاضي",
+   "ar_to": "مصدر العميل فاضي",
+   "en": "The client source is empty",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "ملاحظة من السواق",
+   "ar_to": "ملاحظة من السائق",
+   "en": "Note from the driver",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "يتم إثبات التسليم برفع إيصال الاستلام الموقع، وأي عجز أو تلف يُثبت كتابةً على بوليصة النقل وقت الاستلام قبل التوقيع.",
+   "ar_to": "يتم إثبات التسليم برفع إيصال الاستلام الموقع، وأي عجز أو تلف يُثبت كتابةً على بوليصة النقل وقت الاستلام قبل التوقيع.",
+   "en": "Proof of delivery is established by uploading the signed receipt, and any shortage or damage is recorded in writing on the transport waybill at receipt, before signing.",
+   "screen": "التسليم"
+  },
+  {
+   "ar_from": "APK العميل (برود)",
+   "ar_to": "APK العميل (برود)",
+   "en": "Client APK (production)",
+   "screen": "التطبيقات"
+  },
+  {
+   "ar_from": "الإلغاء بإشعار كتابي قبل ١٥ يوم، وبعد التحميل يتحمل العميل التكاليف الفعلية، ويُحاسب المنفذ فعليًا حتى تاريخ الإنهاء.",
+   "ar_to": "الإلغاء بإشعار كتابي قبل ١٥ يوم، وبعد التحميل يتحمل العميل التكاليف الفعلية، ويُحاسب المنفذ فعليًا حتى تاريخ الإنهاء.",
+   "en": "Cancellation by written notice 15 days in advance; after loading the client bears the actual costs, and the executor is paid for the work actually done up to the termination date.",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "التأمين الابتدائي",
+   "ar_to": "التأمين الابتدائي",
+   "en": "Initial insurance",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "السعر بيظهر إمتى؟",
+   "ar_to": "السعر يظهر متى؟",
+   "en": "When does the price appear?",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "المالك رفض الرحلة",
+   "ar_to": "المالك رفض الرحلة",
+   "en": "The owner rejected the trip",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "جارٍ تحميل العرض…",
+   "ar_to": "جارٍ تحميل العرض…",
+   "en": "Loading the quote…",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "فتح صفحة البوليصة",
+   "ar_to": "فتح صفحة البوليصة",
+   "en": "Open the waybill page",
+   "screen": "البوليصة"
+  },
+  {
+   "ar_from": "في هذه الرحلة فقط",
+   "ar_to": "في هذه الرحلة فقط",
+   "en": "On this trip only",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "لا أوزان في الطلب",
+   "ar_to": "لا أوزان في الطلب",
+   "en": "No weights in the request",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "لا ملفات في الطلب",
+   "ar_to": "لا ملفات في الطلب",
+   "en": "No files in the request",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "متبقّي على العميل",
+   "ar_to": "متبقّي على العميل",
+   "en": "Outstanding on the client",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "متوسط هامش النقلة",
+   "ar_to": "متوسط هامش النقلة",
+   "en": "Average trip margin",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "أتابع الشحنة إزاي؟",
+   "ar_to": "أتابع الشحنة كيف؟",
+   "en": "How do I track the shipment?",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "السعر بيتحدد إمتى؟",
+   "ar_to": "السعر يُحدَّد متى؟",
+   "en": "When is the price set?",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "تلغي طلب العرض ده؟",
+   "ar_to": "تلغي طلب العرض هذا؟",
+   "en": "Cancel this quote request?",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "حساب السواق مش نشط",
+   "ar_to": "حساب السائق غير نشط",
+   "en": "The driver's account is not active",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "سياسة السعر — ديزل",
+   "ar_to": "سياسة السعر — ديزل",
+   "en": "Pricing policy — Diziel",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "من التسعير للإرسال",
+   "ar_to": "من التسعير للإرسال",
+   "en": "From pricing to sending",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "مورد رفض طلب العرض",
+   "ar_to": "مورد رفض طلب العرض",
+   "en": "The supplier rejected the quote request",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "نص الطلب (اختياري)",
+   "ar_to": "نص الطلب (اختياري)",
+   "en": "Request text (optional)",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "تظهر في رسالة الرفض",
+   "ar_to": "تظهر في رسالة الرفض",
+   "en": "Shown in the rejection message",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "رفض الرحلة الخارجية",
+   "ar_to": "رفض الرحلة الخارجية",
+   "en": "Rejection of the external trip",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "طن أو غيّر العربية.",
+   "ar_to": "طن أو غيّر السيارة.",
+   "en": "tons, or change the truck.",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "كود العربية الجديدة",
+   "ar_to": "كود السيارة الجديدة",
+   "en": "New truck code",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "مطلوب الموافقة عليه",
+   "ar_to": "مطلوب الموافقة عليه",
+   "en": "Approval required on it",
+   "screen": "الاعتمادات"
+  },
+  {
+   "ar_from": "المسافة ونوع العربية",
+   "ar_to": "المسافة ونوع السيارة",
+   "en": "Distance and truck type",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "تجديد التأمين — ديزل",
+   "ar_to": "تجديد التأمين — ديزل",
+   "en": "Insurance renewal — Diziel",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "تم البت في هذا العرض",
+   "ar_to": "تم البت في هذا العرض",
+   "en": "This quote has been decided",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "سبب الإلغاء (إجباري)",
+   "ar_to": "سبب الإلغاء (إجباري)",
+   "en": "Cancellation reason (mandatory)",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "سبب الرفض (لو هترفض)",
+   "ar_to": "سبب الرفض (لو هترفض)",
+   "en": "Rejection reason (if you reject)",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "كود العميل (اختياري)",
+   "ar_to": "كود العميل (اختياري)",
+   "en": "Client code (optional)",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "وضع العرض للأدمن فقط",
+   "ar_to": "وضع العرض للأدمن فقط",
+   "en": "Quote mode is for the admin only",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "التحويلة بعد التحرك بس. الطلب بيفضل «بانتظار التسعير» لحد ما التشغيل يسعّرها، وبعدها الإدارة تعتمدها قبل ما الوجهة تتغير.",
+   "ar_to": "التحويلة بعد التحرك فقط. الطلب يبقى «بانتظار التسعير» حتى يسعّرها التشغيل، وبعدها تعتمدها الإدارة قبل تغيير الوجهة.",
+   "en": "The change is only after movement. The request stays «awaiting pricing» until operations prices it, then management approves it before the destination changes.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "المستندات بتتحفظ فين؟",
+   "ar_to": "المستندات تُحفظ أين؟",
+   "en": "Where are the documents saved?",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "جدول التعطيل والإلغاء",
+   "ar_to": "جدول التعطيل والإلغاء",
+   "en": "Suspension and cancellation table",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "دقيقة — اتصل بالسواق.",
+   "ar_to": "دقيقة — اتصل بالسائق.",
+   "en": "One minute — call the driver.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "رسوم الإلغاء المتوقعة",
+   "ar_to": "رسوم الإلغاء المتوقعة",
+   "en": "Expected cancellation fees",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "كل السواقين على شحنات",
+   "ar_to": "كل السائقين على شحنات",
+   "en": "All drivers are on shipments",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "محرك التسعير غير متاح",
+   "ar_to": "محرك التسعير غير متاح",
+   "en": "The pricing engine is not available",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "مراجعة التسعير اترفضت",
+   "ar_to": "مراجعة التسعير اترفضت",
+   "en": "The pricing review was rejected",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "مستند جديد على الرحلة",
+   "ar_to": "مستند جديد على الرحلة",
+   "en": "A new document on the trip",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "المستند أكبر من ٨ ميجا",
+   "ar_to": "المستند أكبر من ٨ ميجا",
+   "en": "The document is larger than 8 MB",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "بيانات السيارة والسائق",
+   "ar_to": "بيانات السيارة والسائق",
+   "en": "Truck and driver details",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "طلب العرض نُفّذ بالفعل",
+   "ar_to": "طلب العرض نُفّذ بالفعل",
+   "en": "The quote request was already carried out",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "مفيش أي تعديل في الطلب",
+   "ar_to": "لا يوجد أي تعديل في الطلب",
+   "en": "There is no change in the request",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "انتهى ميعاد تأكيد العرض",
+   "ar_to": "انتهى ميعاد تأكيد العرض",
+   "en": "The quote confirmation deadline has passed",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "تنبيه عجز وزن في الرحلة",
+   "ar_to": "تنبيه عجز وزن في الرحلة",
+   "en": "Weight-shortage alert on the trip",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "لا قاع محسوب لهذا السعر",
+   "ar_to": "لا قاع محسوب لهذا السعر",
+   "en": "No floor is calculated for this price",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "هذا اسم المستخدم الحالي",
+   "ar_to": "هذا اسم المستخدم الحالي",
+   "en": "This is the current username",
+   "screen": "الحساب"
+  },
+  {
+   "ar_from": "الواقعة مسجلة على النقلة",
+   "ar_to": "الواقعة مسجلة على النقلة",
+   "en": "The incident is recorded on the trip",
+   "screen": "البلاغات"
+  },
+  {
+   "ar_from": "تم تسليم البوليصة للعميل",
+   "ar_to": "تم تسليم البوليصة للعميل",
+   "en": "The waybill was delivered to the client",
+   "screen": "البوليصة"
+  },
+  {
+   "ar_from": "حسابات البوابة والسواقين",
+   "ar_to": "حسابات البوابة والسائقين",
+   "en": "Portal and driver accounts",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "سجل عهدة ساري على النقلة",
+   "ar_to": "سجل عهدة ساري على النقلة",
+   "en": "An active custody record on the trip",
+   "screen": "العهدة"
+  },
+  {
+   "ar_from": "السعر بيتغير بعد الاتفاق؟",
+   "ar_to": "السعر يتغير بعد الاتفاق؟",
+   "en": "Does the price change after agreement?",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "السعر مش رقم واحد بيتقال في التليفون. بيتحسب من المسافة والوزن ونوع العربية، وبيوصلك في عرض مكتوب بالسعر وشروطه ومدة صلاحيته.",
+   "ar_to": "السعر ليس رقمًا واحدًا يُقال في الهاتف. يُحسب من المسافة والوزن ونوع السيارة، ويصلك في عرض مكتوب بالسعر وشروطه ومدة صلاحيته.",
+   "en": "The price is not a single figure given over the phone. It is calculated from the distance, the weight and the truck type, and reaches you in a written quote with the price, its terms and its validity.",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "المستندات المطلوبة للشحنة",
+   "ar_to": "المستندات المطلوبة للشحنة",
+   "en": "Documents required for the shipment",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "تمت الموافقة على فتح رخصة",
+   "ar_to": "تمت الموافقة على فتح رخصة",
+   "en": "A licence issuance was approved",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "في تنبيه طوارئ على الشحنة",
+   "ar_to": "يوجد تنبيه طوارئ على الشحنة",
+   "en": "There is an emergency alert on the shipment",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "مفيش حجز عمولة على النقلة",
+   "ar_to": "لا يوجد حجز عمولة على النقلة",
+   "en": "No commission hold on the trip",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "هذا المالك مربوط بالعربية",
+   "ar_to": "هذا المالك مربوط بالسيارة",
+   "en": "This owner is linked to the truck",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "هذا الوكيل مربوط بالعربية",
+   "ar_to": "هذا الوكيل مربوط بالسيارة",
+   "en": "This agent is linked to the truck",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "العرض ما زال على عميل محتمل. حوّله إلى عميل أولًا بزر (تحويل إلى عميل) في كارت العميل المحتمل، وبعدها يتحول العرض إلى أمر شغل.",
+   "ar_to": "العرض ما زال على عميل محتمل. حوّله إلى عميل أولًا بزر (تحويل إلى عميل) في بطاقة العميل المحتمل، وبعدها يتحول العرض إلى أمر شغل.",
+   "en": "The quote is still on a prospective client. Convert them to a client first with the (Convert to client) button on the prospect card; after that the quote becomes a work order.",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "بترجع موقعة بإثبات التسليم",
+   "ar_to": "ترجع موقعة بإثبات التسليم",
+   "en": "Comes back signed with proof of delivery",
+   "screen": "البوليصة"
+  },
+  {
+   "ar_from": "حالة صندوق العربية ونظافته",
+   "ar_to": "حالة صندوق السيارة ونظافته",
+   "en": "Truck box condition and cleanliness",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "صيانة العربية بالكيلومترات",
+   "ar_to": "صيانة السيارة بالكيلومترات",
+   "en": "Truck maintenance by kilometres",
+   "screen": "الصيانة"
+  },
+  {
+   "ar_from": "مختلف عن السعر المتفق عليه",
+   "ar_to": "مختلف عن السعر المتفق عليه",
+   "en": "Different from the agreed price",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "العربية وصلت المخزن ٣:١٠ م.",
+   "ar_to": "السيارة وصلت المخزن ٣:١٠ م.",
+   "en": "The truck reached the warehouse at 3:10 PM.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "بحث باسم السواق أو الموبايل",
+   "ar_to": "بحث باسم السائق أو الموبايل",
+   "en": "Search by driver name or mobile",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "من تاريخ الفاتورة لأول دفعة",
+   "ar_to": "من تاريخ الفاتورة لأول دفعة",
+   "en": "From the invoice date to the first payment",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "تثبيت الحمولة وطريقة التحميل",
+   "ar_to": "تثبيت الحمولة وطريقة التحميل",
+   "en": "Securing the load and the loading method",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "تقرير التزام بمواعيد التسليم",
+   "ar_to": "تقرير التزام بمواعيد التسليم",
+   "en": "Delivery punctuality report",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "جامبو · السواق سيد أ. · ٦ طن",
+   "ar_to": "جامبو · السائق سيد أ. · ٦ طن",
+   "en": "Jumbo · driver Sayed A. · 6 tons",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "حدد المالك/الوكيل أو العربية",
+   "ar_to": "حدد المالك/الوكيل أو السيارة",
+   "en": "Select the owner/agent or the truck",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "دفع إلكتروني مربوط بالبوليصة",
+   "ar_to": "دفع إلكتروني مربوط بالبوليصة",
+   "en": "Electronic payment linked to the waybill",
+   "screen": "المدفوعات"
+  },
+  {
+   "ar_from": "رحلات بيشغّلها مالك أو وكيل خارج ديزل بعد إقرار. الحسابات بينه وبين جهته ومش بتدخل دفاتر ديزل. السعر بيظهر هنا لمراقبة السوق بس.",
+   "ar_to": "رحلات يشغّلها مالك أو وكيل خارج ديزل بعد إقرار. الحسابات بينه وبين جهته ولا تدخل دفاتر ديزل. السعر يظهر هنا لمراقبة السوق فقط.",
+   "en": "Trips run by an owner or agent outside Diziel after acknowledgement. The accounts are between them and their party and do not enter Diziel's books. The price appears here for market monitoring only.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "طنطا — المنصورة واصل التسليم",
+   "ar_to": "طنطا — المنصورة واصل التسليم",
+   "en": "Tanta — Mansoura, arrived for delivery",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "قطع غيار وصلت حد إعادة الطلب",
+   "ar_to": "قطع غيار وصلت حد إعادة الطلب",
+   "en": "Spare parts reached the reorder point",
+   "screen": "المخزون"
+  },
+  {
+   "ar_from": "لو الحمولة فوق الحد المسموح؟",
+   "ar_to": "لو الحمولة فوق الحد المسموح؟",
+   "en": "What if the load exceeds the permitted limit?",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "العجز في الشحنة مسجّل ومتابَع",
+   "ar_to": "العجز في الشحنة مسجّل ومتابَع",
+   "en": "The shortage in the shipment is recorded and followed up",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "ديزل — بروتوتايب تطبيق العميل",
+   "ar_to": "ديزل — بروتوتايب تطبيق العميل",
+   "en": "Diziel — client app prototype",
+   "screen": "التطبيقات"
+  },
+  {
+   "ar_from": "رحلة عودة لو الشحنة ليها رجعة",
+   "ar_to": "رحلة عودة إذا كان للشحنة رجعة",
+   "en": "Return trip if the shipment comes back",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "سبب الرفض مطلوب (سيصل للعميل)",
+   "ar_to": "سبب الرفض مطلوب (سيصل للعميل)",
+   "en": "A rejection reason is required (it reaches the client)",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "فاضل وقت قليل على تأكيد العرض",
+   "ar_to": "باقي وقت قليل على تأكيد العرض",
+   "en": "Little time left to confirm the quote",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "مواقيت الصلاة في تطبيق السواق",
+   "ar_to": "مواقيت الصلاة في تطبيق السائق",
+   "en": "Prayer times in the driver app",
+   "screen": "التطبيقات"
+  },
+  {
+   "ar_from": "بتتفضل مع المستلم وقت الاستلام",
+   "ar_to": "تُفضَّل مع المستلم وقت الاستلام",
+   "en": "Preferred with the receiver at collection",
+   "screen": "التسليم"
+  },
+  {
+   "ar_from": "تتبع الشحنة بلينك من غير تسجيل",
+   "ar_to": "تتبع الشحنة بلينك من غير تسجيل",
+   "en": "Track the shipment by link without signing up",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "تم القبول — بنفتح نموذج النقلة",
+   "ar_to": "تم القبول — نفتح نموذج النقلة",
+   "en": "Accepted — opening the trip form",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "ديزل — التحقق من إثبات التسليم",
+   "ar_to": "ديزل — التحقق من إثبات التسليم",
+   "en": "Diziel — proof of delivery verification",
+   "screen": "التسليم"
+  },
+  {
+   "ar_from": "مفيش ربط يتفك — الطلب مش مقبول",
+   "ar_to": "لا يوجد ربط يُفك — الطلب غير مقبول",
+   "en": "Nothing to unlink — the request is not accepted",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "جامبو · السواق محمود ع. · ١٨ طن",
+   "ar_to": "جامبو · السائق محمود ع. · ١٨ طن",
+   "en": "Jumbo · driver Mahmoud A. · 18 tons",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "حوّل هذا العرض إلى طلب نقل بسعر",
+   "ar_to": "حوّل هذا العرض إلى طلب نقل بسعر",
+   "en": "Convert this quote to a transport request at the price",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "قبول السواق إجباري قبل أي مرحلة",
+   "ar_to": "قبول السائق إلزامي قبل أي مرحلة",
+   "en": "The driver's acceptance is mandatory before any stage",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "مفيش حجز عمولة مفتوح على النقلة",
+   "ar_to": "لا يوجد حجز عمولة مفتوح على النقلة",
+   "en": "No open commission hold on the trip",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "هذه العربية ليس لها وكيل مفعّل.",
+   "ar_to": "هذه السيارة ليس لها وكيل مفعّل.",
+   "en": "This truck has no active agent.",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "الخط هو المسافة بين نقطتين، وممكن يزيد نقاط تحميل أو تفريغ في النص. اللي بيفرق في السعر هو المسافة والوزن ونوع العربية، مش اسم الخط.",
+   "ar_to": "الخط هو المسافة بين نقطتين، وقد تزيد نقاط تحميل أو تفريغ في النص. والذي يفرق في السعر هو المسافة والوزن ونوع السيارة، لا اسم الخط.",
+   "en": "A route is the distance between two points, and there may be extra loading or unloading points along it. What changes the price is the distance, the weight and the truck type, not the route's name.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "بيانات السائق بتراجع قبل الإسناد",
+   "ar_to": "بيانات السائق تُراجع قبل الإسناد",
+   "en": "The driver's details are reviewed before assignment",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "تحوّل الخطة لعقد سعر ثابت بالسعر",
+   "ar_to": "تحوّل الخطة لعقد سعر ثابت بالسعر",
+   "en": "Convert the plan to a fixed-price contract at the price",
+   "screen": "الخطط"
+  },
+  {
+   "ar_from": "نقل ثقيل · السواق حسن م. · ١٢ طن",
+   "ar_to": "نقل ثقيل · السائق حسن م. · ١٢ طن",
+   "en": "Heavy transport · driver Hassan M. · 12 tons",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "نقل ثقيل · السواق رجب س. · ٢٤ طن",
+   "ar_to": "نقل ثقيل · السائق رجب س. · ٢٤ طن",
+   "en": "Heavy transport · driver Ragab S. · 24 tons",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "إجبارية على كل طلب: 0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن. العميل يعدّلها لحد ما النقلة تبدأ، وبعدها التعديل للتشغيل أو الإدارة بسبب مسجل.",
+   "ar_to": "إلزامية على كل طلب: 0.003 = ٠٫٣٪ = ٩٠ كيلو على ٣٠ طن. يعدّلها العميل حتى تبدأ النقلة، وبعدها التعديل للتشغيل أو الإدارة بسبب مسجل.",
+   "en": "Mandatory on every request: 0.003 = 0.3% = 90 kg per 30 tons. The client can change it until the trip starts; after that only operations or management can change it, with a recorded reason.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "تحويل العرض لعقد للعرض المقبول بس",
+   "ar_to": "تحويل العرض لعقد للعرض المقبول فقط",
+   "en": "Converting a quote to a contract is only for an accepted quote",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "سجّل الشاحنة والمقطورة والمستندات",
+   "ar_to": "سجّل الشاحنة والمقطورة والمستندات",
+   "en": "Register the truck, the trailer and the documents",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "أصفر · نسخة الجهة المشغّلة والسائق",
+   "ar_to": "أصفر · نسخة الجهة المشغّلة والسائق",
+   "en": "Yellow · operating party and driver copy",
+   "screen": "البوليصة"
+  },
+  {
+   "ar_from": "العربية غير معتمدة من الإدارة بعد.",
+   "ar_to": "السيارة غير معتمدة من الإدارة بعد.",
+   "en": "The truck is not approved by management yet.",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "رصيد دائن للعميل عند الدفع الزيادة",
+   "ar_to": "رصيد دائن للعميل عند الدفع الزيادة",
+   "en": "Credit balance for the client on overpayment",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "طلب العرض نُفّذ بالفعل — ولا يُلغى",
+   "ar_to": "طلب العرض نُفّذ بالفعل — ولا يُلغى",
+   "en": "The quote request was already carried out — it cannot be cancelled",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "هذا الرابط انتهى أو الشحنة اكتملت.",
+   "ar_to": "هذا الرابط انتهى أو الشحنة اكتملت.",
+   "en": "This link has expired or the shipment is complete.",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "تطبيق السائق بلينك آمن من غير تحميل",
+   "ar_to": "تطبيق السائق بلينك آمن من غير تحميل",
+   "en": "The driver app through a secure link without downloading",
+   "screen": "التطبيقات"
+  },
+  {
+   "ar_from": "اكتب كود التحقق المطبوع على تقرير إثبات التسليم. بنقولك التقرير صادر ولا لأ، ورقم النقلة وتاريخ الإصدار — من غير مبالغ ولا بيانات شخصية.",
+   "ar_to": "اكتب كود التحقق المطبوع على تقرير إثبات التسليم. نخبرك هل التقرير صادر أم لا، ورقم النقلة وتاريخ الإصدار — من غير مبالغ ولا بيانات شخصية.",
+   "en": "Enter the verification code printed on the proof-of-delivery report. We tell you whether the report was issued, plus the trip number and issue date — with no amounts and no personal data.",
+   "screen": "التسليم"
+  },
+  {
+   "ar_from": "تحوّل الخطة لطلب نقل بالسعر التقديري",
+   "ar_to": "تحوّل الخطة لطلب نقل بالسعر التقديري",
+   "en": "Convert the plan to a transport request at the estimated price",
+   "screen": "الخطط"
+  },
+  {
+   "ar_from": "تنبيه رخص وملفات السواق قبل الانتهاء",
+   "ar_to": "تنبيه رخص وملفات السائق قبل الانتهاء",
+   "en": "Alert for driver licences and files before expiry",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "رابط التتبع يُقفل عند انتهاء الشحنة.",
+   "ar_to": "رابط التتبع يُغلق عند انتهاء الشحنة.",
+   "en": "The tracking link closes when the shipment ends.",
+   "screen": "التتبع"
+  },
+  {
+   "ar_from": "كوتا الحساب: أول قياس لا يزال جاريًا",
+   "ar_to": "كوتا الحساب: أول قياس لا يزال جاريًا",
+   "en": "Account quota: the first measurement is still running",
+   "screen": "الاشتراكات"
+  },
+  {
+   "ar_from": "مثال: المستخدم فقد الموبايل والأكواد",
+   "ar_to": "مثال: المستخدم فقد الموبايل والأكواد",
+   "en": "Example: the user lost the phone and the codes",
+   "screen": "الدعم"
+  },
+  {
+   "ar_from": "مراجعة التسعير للإدارة والمدير المالي",
+   "ar_to": "مراجعة التسعير للإدارة والمدير المالي",
+   "en": "Pricing review for management and the finance manager",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "حق صاحب العربية مقفول من التحميل بمبلغ",
+   "ar_to": "حق صاحب السيارة مقفول من التحميل بمبلغ",
+   "en": "The truck owner's right is locked from loading with the amount",
+   "screen": "حساب النقلة"
+  },
+  {
+   "ar_from": "فاتورة المورد (نصيب العربية + الوكيل) بضريبة؟ (نعم) = تُحسب ضريبة مدخلات وتُخصم من المستحق للمصلحة. الفارغ = لم تتأكد بعد ولا تدخل الحساب.",
+   "ar_to": "فاتورة المورد (نصيب السيارة + الوكيل) بضريبة؟ (نعم) = تُحسب ضريبة مدخلات وتُخصم من المستحق للمصلحة. الفراغ = لم تتأكد بعد ولا تدخل الحساب.",
+   "en": "Supplier invoice (truck share + agent) with tax? (Yes) = input tax is calculated and deducted from the amount due to the authority. Empty = not yet confirmed and does not enter the calculation.",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "التأمين على البضاعة: مؤمنة أو غير مؤمنة",
+   "ar_to": "التأمين على البضاعة: مؤمنة أو غير مؤمنة",
+   "en": "Cargo insurance: insured or uninsured",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "العرض مالوش إجمالي محدد — كلّم المبيعات",
+   "ar_to": "العرض ليس له إجمالي محدد — كلّم المبيعات",
+   "en": "The quote has no set total — contact sales",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "بروتوتايب فقط — الطلب لا يُرسل للسيرفر.",
+   "ar_to": "بروتوتايب فقط — الطلب لا يُرسل للسيرفر.",
+   "en": "Prototype only — the request is not sent to the server.",
+   "screen": "التطبيقات"
+  },
+  {
+   "ar_from": "لازم توافق على العرض عشان يتسجل التأكيد",
+   "ar_to": "يجب أن توافق على العرض ليُسجل التأكيد",
+   "en": "You must accept the quote for the confirmation to be recorded",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "قيمة النقل (الإجمالي المحسوب على النقلة)",
+   "ar_to": "قيمة النقل (الإجمالي المحسوب على النقلة)",
+   "en": "Transport value (the total calculated on the trip)",
+   "screen": "حساب النقلة"
+  },
+  {
+   "ar_from": "لا صورة مسجلة لهذا السواق — لا شيء يُرفض",
+   "ar_to": "لا صورة مسجلة لهذا السائق — لا شيء يُرفض",
+   "en": "No photo on file for this driver — nothing to reject",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "هذه الرحلة أُقفلت، ولا أحداث جديدة عليها",
+   "ar_to": "هذه الرحلة أُغلقت، ولا أحداث جديدة عليها",
+   "en": "This trip is closed, and no new events can be added",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "الصرف أكبر من حق صاحب العربية المقفول على",
+   "ar_to": "الصرف أكبر من حق صاحب السيارة المقفول على",
+   "en": "The spending is greater than the truck owner's locked right on",
+   "screen": "حساب النقلة"
+  },
+  {
+   "ar_from": "النقلة ملغاة أو غير معتمدة من الإدارة بعد",
+   "ar_to": "النقلة ملغاة أو غير معتمدة من الإدارة بعد",
+   "en": "The trip is cancelled or not yet approved by management",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "تم التحميل ١١:٢٠ ص، التسليم متوقع ٤:٠٠ م.",
+   "ar_to": "تم التحميل ١١:٢٠ ص، التسليم متوقع ٤:٠٠ م.",
+   "en": "Loaded at 11:20 AM, delivery expected at 4:00 PM.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "خطوط النقل: من نقطة التحميل لنقطة التسليم",
+   "ar_to": "خطوط النقل: من نقطة التحميل لنقطة التسليم",
+   "en": "Routes: from the loading point to the delivery point",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "طلب الوكيل نفسه — العمولة من حساب العربية",
+   "ar_to": "طلب الوكيل نفسه — العمولة من حساب السيارة",
+   "en": "The agent's own request — the commission comes from the truck's account",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "كيف نعمل معك: أربع خطوات من الطلب للتسليم",
+   "ar_to": "كيف نعمل معك: أربع خطوات من الطلب للتسليم",
+   "en": "How we work with you: four steps from request to delivery",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "ملء العربية الراجعة بحمولة في نفس الاتجاه",
+   "ar_to": "ملء السيارة الراجعة بحمولة في نفس الاتجاه",
+   "en": "Filling the returning truck with a load in the same direction",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "موافقة المالك مسجّلة على الطلب ده بالفعل.",
+   "ar_to": "موافقة المالك مسجّلة على الطلب بالفعل.",
+   "en": "The owner's approval is already recorded on the request.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "يوجد طلب تحقق مفتوح على هذه النقلة بالفعل",
+   "ar_to": "يوجد طلب تحقق مفتوح على هذه النقلة بالفعل",
+   "en": "A verification request is already open on this trip",
+   "screen": "التسليم"
+  },
+  {
+   "ar_from": "مراجعة نصوص تطبيق العميل — التقرير النهائي",
+   "ar_to": "مراجعة نصوص تطبيق العميل — التقرير النهائي",
+   "en": "Client app text review — final report",
+   "screen": "التطبيقات"
+  },
+  {
+   "ar_from": "وضعا السعر: سعر مسند وبانتظار موافقة المورد",
+   "ar_to": "وضعا السعر: سعر مسند وبانتظار موافقة المورد",
+   "en": "Price states: price assigned and awaiting supplier approval",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "لا توجد عطلة بانتظار الاعتماد على هذه النقلة",
+   "ar_to": "لا توجد عطلة بانتظار الاعتماد على هذه النقلة",
+   "en": "No leave awaiting approval on this trip",
+   "screen": "الموظفين"
+  },
+  {
+   "ar_from": "لا توجد كمية بانتظار الاعتماد على هذه النقلة",
+   "ar_to": "لا توجد كمية بانتظار الاعتماد على هذه النقلة",
+   "en": "No quantity awaiting approval on this trip",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "هذا الطلب محصّل بالكامل — لا مبلغ مستحق عليه",
+   "ar_to": "هذا الطلب محصّل بالكامل — لا مبلغ مستحق عليه",
+   "en": "This request is fully collected — no amount is due on it",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "تغيير حالة الرحلة والعطلات التي تحتاج موافقتك",
+   "ar_to": "تغيير حالة الرحلة والعطلات التي تحتاج موافقتك",
+   "en": "Changing the trip status and the leaves that need your approval",
+   "screen": "الموظفين"
+  },
+  {
+   "ar_from": "لا توجد رحلة جارية لأستخرج منها بيانات العميل",
+   "ar_to": "لا توجد رحلة جارية لأستخرج منها بيانات العميل",
+   "en": "There is no running trip to take the client's details from",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "لا صورة مسجلة لهذا السواق — ارفع الصورة أولًا",
+   "ar_to": "لا صورة مسجلة لهذا السائق — ارفع الصورة أولًا",
+   "en": "No photo on file for this driver — upload the photo first",
+   "screen": "السائقين"
+  },
+  {
+   "ar_from": "مفيش مستندات — كراسة الشروط والتأمين والعروض.",
+   "ar_to": "لا توجد مستندات — كراسة الشروط والتأمين والعروض.",
+   "en": "No documents — the terms booklet, the insurance and the quotes.",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "حدد العربية — الحادث مش مربوط بعربية ولا بنقلة",
+   "ar_to": "حدد السيارة — الحادث غير مربوط بسيارة ولا بنقلة",
+   "en": "Select the truck — the incident is linked to neither a truck nor a trip",
+   "screen": "الصيانة"
+  },
+  {
+   "ar_from": "صور العربية والمقطورة — الإجبارية قبل الاعتماد",
+   "ar_to": "صور السيارة والمقطورة — الإلزامية قبل الاعتماد",
+   "en": "Truck and trailer photos — mandatory before approval",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "محاولات كثيرة من هذا العميل. حاول مرة أخرى بعد",
+   "ar_to": "محاولات كثيرة من هذا العميل. حاول مرة أخرى بعد",
+   "en": "Too many attempts from this client. Try again after",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "محاولات كثيرة على هذا الحساب. حاول مرة أخرى بعد",
+   "ar_to": "محاولات كثيرة على هذا الحساب. حاول مرة أخرى بعد",
+   "en": "Too many attempts on this account. Try again after",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "بوابة سقف الائتمان حسب طريقة الدفع + فاتورة مرقّمة",
+   "ar_to": "بوابة سقف الائتمان حسب طريقة الدفع + فاتورة مرقّمة",
+   "en": "Credit-limit gate by payment method + a numbered invoice",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "النقل الدولي: الدولة والمنفذ والمستندات في عرض واحد",
+   "ar_to": "النقل الدولي: الدولة والمنفذ والمستندات في عرض واحد",
+   "en": "International transport: the country, the port and the documents in one quote",
+   "screen": "النقل الدولي"
+  },
+  {
+   "ar_from": "هذا الحساب ليس على هذا التطبيق. افتح التطبيق الصحيح.",
+   "ar_to": "هذا الحساب ليس على هذا التطبيق. افتح التطبيق الصحيح.",
+   "en": "This account is not on this app. Open the correct app.",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "مفيش سجل عهدة ساري على النقلة دي — سجّل العهدة الأول.",
+   "ar_to": "لا يوجد سجل عهدة ساري على النقلة — سجّل العهدة أولًا.",
+   "en": "There is no active custody record on the trip — record the custody first.",
+   "screen": "العهدة"
+  },
+  {
+   "ar_from": "فيه طلب تعديل مفتوح على الطلب ده — استنى قرار التشغيل.",
+   "ar_to": "يوجد طلب تعديل مفتوح على الطلب — انتظر قرار التشغيل.",
+   "en": "An amendment request is open on the request — wait for the operations decision.",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "قبل التحرك، في عرض مكتوب فيه السعر وشروطه ومدة صلاحيته.",
+   "ar_to": "قبل التحرك، في عرض مكتوب فيه السعر وشروطه ومدة صلاحيته.",
+   "en": "Before movement, in a written quote with the price, its terms and its validity.",
+   "screen": "صفحة العرض"
+  },
+  {
+   "ar_from": "من الرخصة — الأساس في حساب الحمولة المسموحة (2026-12-15).",
+   "ar_to": "من الرخصة — الأساس في حساب الحمولة المسموحة (2026-12-15).",
+   "en": "From the licence — the basis for calculating the permitted load (2026-12-15).",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "هذا الحساب عليه إيميل بالفعل — استخدم «نسيت كلمة المرور».",
+   "ar_to": "هذا الحساب عليه بريد بالفعل — استخدم «نسيت كلمة المرور».",
+   "en": "This account already has an email — use «Forgot password».",
+   "screen": "الحساب"
+  },
+  {
+   "ar_from": "النقلة ليس لها مالك سيارة مسجل — لا يوجد حساب معتمد للصرف.",
+   "ar_to": "النقلة ليس لها مالك سيارة مسجل — لا يوجد حساب معتمد للصرف.",
+   "en": "The trip has no registered truck owner — there is no approved account to pay from.",
+   "screen": "حساب النقلة"
+  },
+  {
+   "ar_from": "لا توجد بيانات هاتف مسجَّلة لهذا العميل — تواصل مع التشغيل",
+   "ar_to": "لا توجد بيانات هاتف مسجَّلة لهذا العميل — تواصل مع التشغيل",
+   "en": "No phone details on file for this client — contact operations",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "الطلبات كثيرة الآن. جرّب بعد قليل أو تواصل معنا على واتساب.",
+   "ar_to": "الطلبات كثيرة الآن. جرّب بعد قليل أو تواصل معنا على واتساب.",
+   "en": "Requests are heavy right now. Try again shortly or contact us on WhatsApp.",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "العرض على عميل محتمل — حوّله لعميل الأول، وبعدين اعمله عقد.",
+   "ar_to": "العرض على عميل محتمل — حوّله لعميل أولًا، ثم اعمله عقد.",
+   "en": "The quote is on a prospective client — convert them to a client first, then make a contract.",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "العرض أقل من التكلفة المتوقعة — اكتب سبب الاعتماد في الملاحظة",
+   "ar_to": "العرض أقل من التكلفة المتوقعة — اكتب سبب الاعتماد في الملاحظة",
+   "en": "The quote is below the expected cost — write the approval reason in the note",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "بيانات العرض موجودة بالفعل. امسحها أولًا إن أردت إعادة زرعها.",
+   "ar_to": "بيانات العرض موجودة بالفعل. امسحها أولًا إن أردت إعادة زرعها.",
+   "en": "The quote data already exists. Clear it first if you want to seed it again.",
+   "screen": "العروض"
+  },
+  {
+   "ar_from": "رقم المستند في مستودع المستندات — شرط لما السحب يبقى «مصروف».",
+   "ar_to": "رقم المستند في مستودع المستندات — شرط لما السحب يبقى «مصروف».",
+   "en": "The document number in the document store — required when the withdrawal becomes «paid».",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "على الرحلة عهدة: سجّل «عهدة» (٩) الأول وبعدها «تحرك للتسليم».",
+   "ar_to": "على الرحلة عهدة: سجّل «عهدة» (٩) أولًا ثم «تحرك للتسليم».",
+   "en": "The trip has a custody: record «Custody» (9) first, then «Depart for delivery».",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "هذه العربية مسجلة على مالك آخر، ولا يمكن تغيير المالك من هنا.",
+   "ar_to": "هذه السيارة مسجلة على مالك آخر، ولا يمكن تغيير المالك من هنا.",
+   "en": "This truck is registered to another owner, and the owner cannot be changed from here.",
+   "screen": "الأسطول"
+  },
+  {
+   "ar_from": "العرض لا يزال على عميل محتمل. حوّله إلى عميل أولًا، واربط العرض به.",
+   "ar_to": "العرض لا يزال على عميل محتمل. حوّله إلى عميل أولًا، واربط العرض به.",
+   "en": "The quote is still on a prospective client. Convert them to a client first, and link the quote to them.",
+   "screen": "العملاء"
+  },
+  {
+   "ar_from": "طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد العربيات.",
+   "ar_to": "طن، وما فوق ذلك ممنوع على الكباري. قلّل الحمولة أو زد عدد السيارات.",
+   "en": "tons, and more than that is not allowed on bridges. Reduce the load or add more trucks.",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "مطلوب لما وحدة الحساب تكون م3 — الحجم بالمتر المكعب للشحنة الواحدة.",
+   "ar_to": "مطلوب لما وحدة الحساب تكون م3 — الحجم بالمتر المكعب للشحنة الواحدة.",
+   "en": "Required when the calculation unit is m3 — the volume in cubic metres for one shipment.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "هذا الرقم مسجل على أكثر من حساب. ادخل باسم المستخدم بدلًا من الرقم.",
+   "ar_to": "هذا الرقم مسجل على أكثر من حساب. ادخل باسم المستخدم بدلًا من الرقم.",
+   "en": "This number is registered on more than one account. Sign in with the username instead of the number.",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "طلبات السواقين · الحوافز · تكلفة الاكتساب · المراجعات · صور العربيات",
+   "ar_to": "طلبات السائقين · الحوافز · تكلفة الاكتساب · المراجعات · صور السيارات",
+   "en": "Driver requests · incentives · acquisition cost · reviews · truck photos",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "محتاجة عربية مبردة على درجة التجميد، والمستندات بتتراجع قبل التحميل.",
+   "ar_to": "تحتاج سيارة مبردة على درجة التجميد، والمستندات تُراجع قبل التحميل.",
+   "en": "It needs a truck chilled to freezing temperature, and the documents are reviewed before loading.",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "بند مصروف طريق أو حمولة أو تفريغ يتسجل على النقلة عشان يظهر في كشفها.",
+   "ar_to": "بند مصروف طريق أو حمولة أو تفريغ يُسجل على النقلة ليظهر في كشفها.",
+   "en": "A road expense, cargo or unloading line is recorded on the trip so it shows in its statement.",
+   "screen": "حساب النقلة"
+  },
+  {
+   "ar_from": "هذا الحساب للاستخدام الآلي — الدخول التفاعلي مقفول. استخدم مفتاح الخدمة.",
+   "ar_to": "هذا الحساب للاستخدام الآلي — الدخول التفاعلي مغلق. استخدم مفتاح الخدمة.",
+   "en": "This account is for automated use — interactive sign-in is closed. Use the service key.",
+   "screen": "الصلاحيات"
+  }
+ ]
+}

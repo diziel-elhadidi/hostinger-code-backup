@@ -101,7 +101,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       wrap.appendChild(h('div', { class: 'lic-card', style: 'display:flex;gap:12px;flex-wrap:wrap;align-items:end' },
         h('label', {}, 'هامش الخدمة', mt), h('label', {}, 'قيمته', mv), h('label', {}, 'مصاريف إنهاء', ff),
         h('button', { class: 'dz-btn', onclick: async function () {
-          try { st = await api('liccalc/settings', { method: 'POST', body: { margin_type: mt.value, margin_value: mv.value, finish_fees: ff.value } }); toast('اتحفظت إعدادات التسعير'); draw(); } catch (e) { toast(e.message); }
+          try { st = await api('liccalc/settings', { method: 'POST', body: { margin_type: mt.value, margin_value: mv.value, finish_fees: ff.value } }); toast('حُفظت إعدادات التسعير'); draw(); } catch (e) { toast(e.message); }
         } }, 'حفظ التسعير')
       ));
 

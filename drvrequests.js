@@ -1,6 +1,6 @@
 'use strict';
 // ============================================================================
-// drvrequests.js — UJ-DRV-11 (2026-12-20): تقرير طلبات السواقين.
+// drvrequests.js — UJ-DRV-11 (2026-12-20): تقرير طلبات السائقين.
 // المشكلة: طلبات السواق (يركب عربية، دعوة من مورد، فك ربط) متسجلة في جداول
 //   driver_links / driver_invites / driver_unlinks، ومفيش تقرير واحد يجاوب:
 //   كام طلب، كام اتقبل، كام اترفض، كام مستني، وبياخدوا قد إيه لحد القرار، ومين بيرفض كتير.
@@ -104,7 +104,7 @@ async function route(ctx) {
   const { p, method, u, send } = ctx;
   if (!p || p[0] !== 'driver-requests') return false;
   if (!u) throw forbid('محتاج تسجيل دخول');
-  if (!READ.includes(u.role)) throw forbid('تقرير طلبات السواقين للتشغيل والأسطول والإدارة');
+  if (!READ.includes(u.role)) throw forbid('تقرير طلبات السائقين للتشغيل والأسطول والإدارة');
   if (method !== 'GET') return false;
   if (p[1] === 'report') { send(ctx.res, 200, report(Object.fromEntries((ctx.url && ctx.url.searchParams) || []))); return true; }
   if (p[1] === 'driver' && p[2]) { send(ctx.res, 200, driverCard(decodeURIComponent(p[2]))); return true; }

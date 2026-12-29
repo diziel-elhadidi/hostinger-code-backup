@@ -264,8 +264,8 @@
       var note = h('textarea', { rows: 2 });
       modalBox('مراجعة تسعير ' + t.code, h('div', {}, h('p', { class: 'tn-note' }, 'عرضنا ' + nf(t.price_total) + ' — التكلفة ' + nf(t.cost_total) + ' — الهامش ' + nf(t.margin_value)), field('ملاحظة', note, true)),
         [h('button', { class: 'tn-btn ghost', onclick: async function () { try { await api('tenders/' + t.code + '/review', { method: 'POST', body: { action: 'request', note: note.value } }); toast('اتطلبت المراجعة'); refresh(); } catch (e) { toast(e.message, true); } } }, 'طلب مراجعة'),
-          h('button', { class: 'tn-btn ok', onclick: async function () { if (!await askConfirm('اعتماد التسعير؟ الاعتماد بيسجّل القرار على المناقصة.')) return; try { await api('tenders/' + t.code + '/review', { method: 'POST', body: { action: 'approve', note: note.value } }); toast('اتعتمد التسعير'); refresh(); } catch (e) { toast(e.message, true); } } }, 'اعتماد التسعير'),
-          h('button', { class: 'tn-btn warn', onclick: async function () { if (!await askConfirm('رفض التسعير؟ الرفض بيسجّل القرار على المناقصة.')) return; try { await api('tenders/' + t.code + '/review', { method: 'POST', body: { action: 'reject', note: note.value } }); toast('اترفض التسعير'); refresh(); } catch (e) { toast(e.message, true); } } }, 'رفض')]);
+          h('button', { class: 'tn-btn ok', onclick: async function () { if (!await askConfirm('اعتماد التسعير؟ الاعتماد بيسجّل القرار على المناقصة.')) return; try { await api('tenders/' + t.code + '/review', { method: 'POST', body: { action: 'approve', note: note.value } }); toast('اعتُمد التسعير'); refresh(); } catch (e) { toast(e.message, true); } } }, 'اعتماد التسعير'),
+          h('button', { class: 'tn-btn warn', onclick: async function () { if (!await askConfirm('رفض التسعير؟ الرفض بيسجّل القرار على المناقصة.')) return; try { await api('tenders/' + t.code + '/review', { method: 'POST', body: { action: 'reject', note: note.value } }); toast('رُفض التسعير'); refresh(); } catch (e) { toast(e.message, true); } } }, 'رفض')]);
     }
     function submitForm() {
       var by = input('text', t.submitted_by || ''), at = input('date', t.submitted_at || today()), ref = input('text', t.submission_ref || ''),
@@ -312,7 +312,7 @@
           };
           rd.readAsDataURL(f);
         } }, 'رفع')));
-      if (!(t.docs || []).length) { docsBox.appendChild(h('p', { class: 'tn-note' }, 'مفيش مستندات — كراسة الشروط والتأمين والعروض.')); return; }
+      if (!(t.docs || []).length) { docsBox.appendChild(h('p', { class: 'tn-note' }, 'لا توجد مستندات — كراسة الشروط والتأمين والعروض.')); return; }
       docsBox.appendChild(h('table', { class: 'tn' }, h('thead', {}, h('tr', {}, ['النوع', 'الملف', 'رفعه', 'التاريخ', ''].map(function (x) { return h('th', {}, x); }))),
         h('tbody', {}, t.docs.map(function (d) {
           return h('tr', {}, h('td', {}, esc(d.kind)), h('td', {}, esc(d.name)), h('td', {}, esc(d.created_by)), h('td', {}, esc(String(d.created_at || '').slice(0, 16).replace('T', ' '))),

@@ -9,7 +9,7 @@
 
   function uploadDlg(kind, done) {
     const file = h('input', { type: 'file', accept: '.pdf,.jpg,.jpeg,.png,.webp', class: 'dlg-in' }), exp = h('input', { type: 'date', class: 'dlg-in' }), er = h('div', { class: 'err' });
-    modal('رفع: ' + kind + ' (اختياري)', h('div', {}, h('p', { class: 'muted', style: 'margin-top:0' }, 'الرفع اختياري، وتقدر تكمّل شغلك من غيره. PDF أو صورة، حتى 8 ميجا.'), file, h('label', { class: 'muted', style: 'display:block;margin-top:8px' }, 'تاريخ الانتهاء (اختياري)'), exp, er),
+    modal('رفع: ' + kind + ' (اختياري)', h('div', {}, h('p', { class: 'muted', style: 'margin-top:0' }, 'الرفع اختياري، ويمكنك إكمال عملك بدونه. PDF أو صورة، حتى 8 ميجابايت.'), file, h('label', { class: 'muted', style: 'display:block;margin-top:8px' }, 'تاريخ الانتهاء (اختياري)'), exp, er),
       [h('button', { class: 'btn', onclick: async (ev) => {
         const f = file.files[0]; if (!f) { er.textContent = 'اختر ملفاً أولاً'; return; } if (f.size > 8 * 1024 * 1024) { er.textContent = 'حجم الملف أكبر من 8 ميجا'; return; }
         ev.target.disabled = true; er.textContent = '';
@@ -94,7 +94,7 @@
   window.pageDriverDocs = async function (main) {
     main.replaceChildren(h('div', { class: 'muted' }, 'جاري التحميل…'));
     let r; try { r = await api('driver-accounts/docs'); } catch (e) { main.replaceChildren(h('p', { class: 'err' }, e.message)); return; }
-    const q = h('input', { class: 'dlg-in', placeholder: 'بحث باسم السواق أو الموبايل' }), flt = h('select', { class: 'dlg-in' }, [['', 'الكل'], ['missing', 'فيه مستند ناقص'], ['pending', 'مستني مراجعة'], ['expiring', 'منتهي أو قرب ينتهي']].map(([v, t]) => h('option', { value: v }, t)));
+    const q = h('input', { class: 'dlg-in', placeholder: 'بحث باسم السائق أو الموبايل' }), flt = h('select', { class: 'dlg-in' }, [['', 'الكل'], ['missing', 'فيه مستند ناقص'], ['pending', 'مستني مراجعة'], ['expiring', 'منتهي أو قرب ينتهي']].map(([v, t]) => h('option', { value: v }, t)));
     const body = h('div', { class: 'tbl-wrap' });
     const cell = (d, it) => {
       if (!it.doc) return h('td', {}, h('span', { class: 'muted' }, 'لم يتم بعد'));
@@ -116,7 +116,7 @@
       body.replaceChildren(h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, h('th', {}, 'السواق'), ...r.kinds.map(k => h('th', {}, k + ' (اختياري)')))), h('tbody', {}, rows.length ? rows.map(d => h('tr', {}, h('td', {}, h('b', {}, d.name), h('div', { class: 'muted' }, d.phone || d.code)), ...d.items.map(i => cell(d, i)))) : [h('tr', {}, h('td', { colspan: 5, class: 'muted' }, 'لا سائقين مطابقين'))])));
     };
     q.oninput = draw; flt.onchange = draw;
-    main.replaceChildren(h('h2', {}, 'مستندات السواقين'), h('p', { class: 'muted' }, 'هذه المستندات مطلوبة من كل السائقين لكنها اختيارية الآن. الأصفر: قارب على الانتهاء (خلال ' + r.alert_days + ' يوم). الأحمر: منتهي.'), h('div', { class: 'row', style: 'display:flex;gap:8px;margin:8px 0' }, q, flt), body);
+    main.replaceChildren(h('h2', {}, 'مستندات السائقين'), h('p', { class: 'muted' }, 'هذه المستندات مطلوبة من كل السائقين لكنها اختيارية الآن. الأصفر: قارب على الانتهاء (خلال ' + r.alert_days + ' يوم). الأحمر: منتهي.'), h('div', { class: 'row', style: 'display:flex;gap:8px;margin:8px 0' }, q, flt), body);
     draw();
     // PARTY-DOCS: طابور مستندات المالك والسواق فوق جدول السواقين
     try { main.insertBefore(window.partyDocsPanel(), main.children[1] || null); } catch (e) {}

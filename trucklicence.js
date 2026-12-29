@@ -131,7 +131,7 @@ function review(truckCode, action, reason, actor) {
   const st = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : null;
   if (!st) throw new Error('الإجراء لازم يكون approve أو reject');
   const why = clip(reason, 300);
-  if (st === 'rejected' && why.length < 3) throw new Error('الرفض محتاج سبب مكتوب — الوكيل هيشوف السبب بنصه');
+  if (st === 'rejected' && why.length < 3) throw new Error('الرفض يحتاج سببًا مكتوبًا — الوكيل هيشوف السبب بنصه');
   let chk = { diff: null, ratio: null, verdict: 'unknown' };
   if (st === 'approved') {
     chk = gvwCheck(row);

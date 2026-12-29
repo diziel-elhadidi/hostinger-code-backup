@@ -119,7 +119,7 @@ const OPS_REVIEW = [
   { title: 'الطلبات والعروض', body: 'كل طلب جديد من العملاء يصل هنا. ومن هذه الشاشة تدير الرحلة من أول تسعير حتى أمر الشغل.', route: '#/offers', target: { sel: 'main.main .head' } },
   { title: 'الملخص', body: 'الكروت فوق بتقول كام عرض مفتوح وقيمته، وكام مستني رد العميل، وكام محتاج متابعة.', target: { sel: 'main.main .cards.ins-row' } },
   { title: 'أعمدة المراحل', body: 'الأعمدة هي مراحل العرض: جديد ← قيد التسعير ← مرسل للعميل ← تفاوض ← تم الاتفاق. اسحب الكارت من عمود لعمود.', target: { sel: 'main.main .kboard' } },
-  { title: 'كارت الطلب', body: 'الكارت فيه كود الطلب والعميل والمسار والبضاعة وعدد الشاحنات. دوس عليه تفتح تفاصيله وتسعّره.', target: { sel: '.kcol .kcard' } }
+  { title: 'بطاقة الطلب', body: 'الكارت فيه كود الطلب والعميل والمسار والبضاعة وعدد الشاحنات. دوس عليه تفتح تفاصيله وتسعّره.', target: { sel: '.kcol .kcard' } }
 ];
 
 const OPS_QUOTES = [
@@ -131,7 +131,7 @@ const OPS_QUOTES = [
 const OPS_SEND = [
   { title: 'من التسعير للإرسال', body: 'عند تحديد السعر ينتقل الكارت من «قيد التسعير» إلى «مرسل للعميل» ليختار العميل.', route: '#/offers', target: { sel: 'main.main .head' } },
   { title: 'أعمدة العرض', body: 'تابع كل عرض في أنهي عمود: مرسل للعميل، تفاوض، تم الاتفاق، أو مرفوض.', target: { sel: 'main.main .kboard' } },
-  { title: 'كارت العرض', body: 'من الكارت تفتح العرض وترى السعر الذي ذهب إلى العميل وحالة رده.', target: { sel: '.kcol .kcard' } },
+  { title: 'بطاقة العرض', body: 'من الكارت تفتح العرض وترى السعر الذي ذهب إلى العميل وحالة رده.', target: { sel: '.kcol .kcard' } },
   { title: 'مستنية رد العميل', body: 'هذا الكارت يعد العروض التي تنتظر رد العميل — وهي التي تحتاج متابعة منك.', target: { sel: 'main.main .cards.ins-row' } }
 ];
 
@@ -163,7 +163,7 @@ const AC_SETTLE = [
 ];
 
 const AC_APPROVE = [
-  { title: 'التسوية بتتعمل جوه النقلة', body: 'لا شاشة تسوية منفصلة — التسوية جزء من تفاصيل النقلة نفسها. اضغط كود النقلة من الجدول.', route: '#/operations', target: { sel: 'main.main .tbl' } },
+  { title: 'التسوية تتم داخل النقلة', body: 'لا شاشة تسوية منفصلة — التسوية جزء من تفاصيل النقلة نفسها. اضغط كود النقلة من الجدول.', route: '#/operations', target: { sel: 'main.main .tbl' } },
   { title: 'شروط استحقاق المورد', body: 'المورد لا يستحق الصرف إلا بعد ثلاثة أمور: تسليم الرحلة، ورفع إثبات التسليم، واعتماد التسوية من الحسابات. وإن نقص واحد تقول التسوية «غير مستحق بعد».', target: { sel: 'main.main .head' } }
 ];
 
@@ -181,7 +181,7 @@ const AC_CLOSE = [
 // ---------- بوابة الموظفين: الإداري (ad1..ad4) ----------
 const AD_USERS = [
   { title: 'المستخدمين', body: 'من هنا بتضيف مستخدم جديد وتشوف كل مستخدمي النظام ودور كل واحد.', route: '#/users', target: { sel: 'main.main .head' } },
-  { title: 'أضف مستخدم', body: 'اضغط «+ مستخدم» واكتب الاسم والدور وكلمة المرور. والدور هو الذي يحدد كل ما يراه المستخدم.', target: { sel: 'main.main .head button.btn' } },
+  { title: 'إضافة مستخدم', body: 'اضغط «+ مستخدم» واكتب الاسم والدور وكلمة المرور. والدور هو الذي يحدد كل ما يراه المستخدم.', target: { sel: 'main.main .head button.btn' } },
   { title: 'الجدول', body: 'المستخدم والاسم والدور والموظف المرتبط. من هنا بتراجع الحسابات وتعدّل أدوارها.', target: { sel: 'main.main .tbl' } }
 ];
 
@@ -223,7 +223,7 @@ const DRV_LOAD = [
 
 const DRV_ROAD = [
   { title: 'شارك موقعك', body: 'اضغط هنا لكي تتابع الشركة والعميل مكان الشاحنة. واترك الشاشة مفتوحة طوال الطريق.', route: '#/home', target: { sel: 'main.p-main .drv-share' } },
-  { title: 'اتحركت بالحمولة', body: 'لما تتحرك، دوس هنا والمرحلة تبقى «في الطريق».', target: { sel: 'main.p-main .drv-trip .btn.big.gold' } }
+  { title: 'تحركت بالحمولة', body: 'لما تتحرك، دوس هنا والمرحلة تبقى «في الطريق».', target: { sel: 'main.p-main .drv-trip .btn.big.gold' } }
 ];
 
 const DRV_DELIVER = [
@@ -246,7 +246,7 @@ const AG_LINK = [
 ];
 
 const AG_APPROVE = [
-  { title: 'السائقين والملاك بتوعك', body: 'كل من سجل من رابطك يظهر هنا بالكود والاسم والنوع وحالة الاعتماد.', route: '#/home', target: { sel: 'main.p-main .panel:nth-of-type(4)' } }
+  { title: 'السائقون والملاك التابعون لك', body: 'كل من سجل من رابطك يظهر هنا بالكود والاسم والنوع وحالة الاعتماد.', route: '#/home', target: { sel: 'main.p-main .panel:nth-of-type(4)' } }
 ];
 
 const AG_TRIPS = [
@@ -298,16 +298,16 @@ const TEAM_STEPS = [
 const TOURS = {
   company: {
     co3: { title: 'اعمل طلب نقل', steps: ORDER_STEPS },
-    co4: { title: 'اختار عرض السعر', steps: OFFERS_STEPS, manual: true },
+    co4: { title: 'اختر عرض السعر', steps: OFFERS_STEPS, manual: true },
     co5: { title: 'وافق على السيارة', steps: TRUCK_STEPS, manual: true },
     co6: { title: 'تابع شحنتك', steps: TRACK_STEPS, manual: true },
     // co7 «راجع كشف الحساب» متشال مؤقتاً (05/12): بوابة الشركة مفيهاش شاشة كشف حساب
     //     ولا راوت #/account — الراوت يرجع للرئيسية. بند ناقص في خطة العمل، لا جولة.
-    co2: { title: 'أضف مستخدمين', steps: TEAM_STEPS, manual: true }
+    co2: { title: 'إضافة مستخدمين', steps: TEAM_STEPS, manual: true }
   },
   client: {
     c2: { title: 'اعمل طلب نقل', steps: ORDER_STEPS },
-    c3: { title: 'اختار عرض السعر', steps: OFFERS_STEPS, manual: true },
+    c3: { title: 'اختر عرض السعر', steps: OFFERS_STEPS, manual: true },
     c5: { title: 'وافق على السيارة', steps: TRUCK_STEPS, manual: true },
     c6: { title: 'تابع شحنتك', steps: TRACK_STEPS, manual: true },
     c7: { title: 'راجع كشف الحساب', steps: ACCOUNT_STEPS, manual: true },
@@ -343,7 +343,7 @@ const TOURS = {
   },
   // الإداري — ad1..ad4. ad4 (سجل التغييرات) الشاشة مقفولة على حساب الأدمن الحالي، فبتفضل manual.
   admin: {
-    ad1: { title: 'أضف المستخدمين', steps: AD_USERS, },
+    ad1: { title: 'إضافة المستخدمين', steps: AD_USERS, },
     ad2: { title: 'اضبط المركبات والتسعير', steps: AD_PRICING, },
     ad3: { title: 'راجع التنبيهات', steps: AD_ALERTS, },
     ad4: { title: 'راجع سجل التغييرات', steps: AD_AUDIT, manual: true }

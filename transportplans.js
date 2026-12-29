@@ -174,7 +174,7 @@ function create(opts) {
     if (!p) return { price: null, note: 'محرك التسعير غير متاح' };
     let cfg;
     try { cfg = p.get(); } catch (e) { return { price: null, note: 'إعدادات التسعير غير متاحة' }; }
-    if (!cfg || cfg.enabled === false) return { price: null, note: 'التسعير مقفول حاليًا' };
+    if (!cfg || cfg.enabled === false) return { price: null, note: 'التسعير مغلق حاليًا' };
     // UJ-REF-TARIFF: الـ١١ وجهة بتاعة تعريفة مرادكو (فرش ٣٠ طن من الصالحية الجديدة) ليها سعر معتمد ثابت —
     // سعر العرض زي ما هو، ومعه استرشادي −١٥٪/+١٥٪ (قرار محمد 2026-12-22). أي حالة تانية تحت بتفضل على المحرك.
     const _rt = RT.forEstimate(input);
