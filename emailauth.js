@@ -47,6 +47,8 @@ const userByPhone = (phone) => { const p = String(phone || '').replace(/[^\d]/g,
 const maskEmail = (e) => OTP.mask(e);
 
 async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, newSession }) {
+  // SIGNUP-EMAIL-VERIFY (٢٩ ديسمبر ٢٠٢٦): /api/signup/email/verify اسم صريح لنفس تحقق كود التسجيل.
+  if (p[0] === 'signup' && p[1] === 'email' && p[2] === 'verify') { p[0] = 'signup'; p[1] = 'verify'; p.length = 2; }
   // ---------- تسجيل بالإيميل وحده (٢٩ ديسمبر ٢٠٢٦، قرار محمد) ----------
   //   إدخال الإيميل بس ⇒ حساب ناقص (من غير اسم/موبايل) + كود على الإيميل + جلسة بعد التحقق.
   //   الاسم والموبايل بيتطلبوا قبل أول طلب نقل، ومش شرط للتسجيل ولا للتصفح.

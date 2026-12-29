@@ -6,10 +6,37 @@
 const D = require('./db');
 const OB = require('./onboard');
 
+class HttpErrLike extends Error { constructor(status, msg) { super(msg); this.status = status; } }
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
 
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid, nf, ip } = ctx;
+  // ACCOUNT-EMAIL (٢٩ ديسمبر ٢٠٢٦): توثيق/تغيير الإيميل من جوه الحساب — التوثيق اختياري ومش مانع.
+  if (p[0] === 'account' && p[1] === 'email' && (p[2] === 'start' || p[2] === 'verify')) {
+    if (!u) throw forbid('سجّل الدخول الأول');
+    const EA = require('./emailauth'); const OTP = require('./otp');
+    if (p[2] === 'start') {
+      if (method !== 'POST') throw nf();
+      const b = await readBody(req);
+      const email = clip(b.email, 120).toLowerCase();
+      if (!email || !require('./mail').EMAIL_RE.test(email)) throw bad('اكتب إيميل صحيح، مثال: name@gmail.com');
+      const clash = D.db.prepare('SELECT id FROM users WHERE lower(email)=? AND id<>?').get(email, u.id);
+      if (clash) throw bad('هذا الإيميل مستخدم على حساب آخر.');
+      D.db.prepare('UPDATE users SET email=?, email_verified=0 WHERE id=?').run(email, u.id);
+      const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id);
+      const rr = await EA.issueAndDeliver(row, 'كود توثيق الإيميل — ديزل', OTP.bindOf(req).did);
+      if (rr.via === 'failed') throw new HttpErrLike(503, 'تعذر إرسال الكود. حاول بعد شوية.');
+      return send(res, 200, { ok: true, need_email_otp: true, email, cooldown: rr.via === 'cooldown' }), true;
+    }
+    if (method !== 'POST') throw nf();
+    const b = await readBody(req);
+    const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id);
+    if (!row || !row.email) throw bad('مفيش إيميل على الحساب. ابدأ بتسجيل الإيميل.');
+    if (!OTP.verify(row, String(b.code || '').replace(/[^0-9]/g, ''), OTP.bindOf(req).did)) return send(res, 401, { error: 'الكود غلط أو منتهي. اطلب كود جديد.', need_email_otp: true }), true;
+    D.db.prepare('UPDATE users SET email_verified=1 WHERE id=?').run(u.id);
+    try { D.audit(u.username, 'email_verified', 'users', u.username, {}); } catch (e) { }
+    return send(res, 200, { ok: true, email_verified: true }), true;
+  }
   if (!(p[0] === 'me' && p[1] === 'profile')) return false;
   if (!u) throw forbid('سجّل الدخول الأول');
   if (method === 'GET') {
