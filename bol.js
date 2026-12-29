@@ -1508,6 +1508,14 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     send(res, 200, { bol_no: row.bol_no, role, signerName, status: row.status, version: row.version, signatures: (upd.signatures || []).filter(x => x.version === row.version).map(x => ({ role: x.role, name: x.signer_name, at: x.signed_at, method: x.method, by: x.signed_by || null })) });
     return true;
   }
+  if (method === 'POST' && p[1] && p[2] === 'receiver-link') {   // BOL-RECEIVER-LINK: زر «رابط المستلم» للتشغيل والستاف
+    if (!u || !BOL_READ.includes(u.role)) throw forbid('رابط المستلم للتشغيل والإدارة بس');
+    const _row = getByNo(decodeURIComponent(p[1]));
+    if (!_row) throw nf('بوليصة غير موجودة');
+    if (!bolScopeOk(_row)) throw nf('بوليصة غير موجودة');
+    const _out = require('./bolrecv').create(_row.bol_no, u.username, { days: (req && req.body && req.body.days) || undefined });
+    return send(res, 200, _out), true;
+  }
   if (method === 'GET' && p[1] && p[2] === 'print') {
     const copy = p[3] || 'client';
     const row = getByNo(decodeURIComponent(p[1]));
