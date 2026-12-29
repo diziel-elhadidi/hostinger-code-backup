@@ -102,7 +102,7 @@ const Q = [
     run: (x) => ({ columns: ['النوع', 'الكود', 'البيان', 'الحالة', 'تاريخ الانتهاء', 'المتبقي'], rows: [
       ...x.rows('trucks').filter(t => ['منتهي', 'ينتهي قريباً'].includes(t.license_status)).sort((a, b) => a.days_left - b.days_left).map(t => row(['شاحنة', t.code, t.head_plate, t.license_status, dmy(t.nearest_exp), t.days_left < 0 ? `انتهى منذ ${-t.days_left} يوم` : `${t.days_left} يوم`], linkOf('trucks', t.code))),
       ...x.rows('drivers').filter(d => ['منتهية', 'تنتهي قريباً'].includes(d.license_status)).map(d => row(['سائق', d.code, d.name, d.license_status, dmy(d.license_exp), ''], linkOf('drivers', d.code)))],
-      empty: 'لا توجد تراخيص منتهية أو قريبة الانتهاء', note: `"قريبة" = خلال ${x.c.S.alert_days} يوم (تتغير من الإعدادات).` }) },
+      empty: 'لا توجد تراخيص منتهية أو قريبة الانتهاء', note: `«قريبة» = خلال ${x.c.S.alert_days} يوم (تتغير من الإعدادات).` }) },
   { id: 'incomplete', g: 'الشاحنات والسائقين', q: 'شاحنات وسائقين بياناتهم ناقصة', kw: ['ناقصه', 'نواقص', 'بيانات ناقصه', 'غير مكتمل', 'اكتمال'], need: (x) => x.can('trucks'),
     run: (x) => ({ columns: ['النوع', 'الكود', 'البيان', 'عدد النواقص'], rows: [...x.rows('trucks').filter(t => t.missing > 0).map(t => row(['شاحنة', t.code, t.head_plate, t.missing], linkOf('trucks', t.code))), ...x.rows('drivers').filter(d => d.missing > 0).map(d => row(['سائق', d.code, d.name, d.missing], linkOf('drivers', d.code)))], empty: 'كل البيانات مكتملة' }) },
   { id: 'overdue_clients', g: 'الحسابات', q: 'مين عليه فلوس متأخرة؟', kw: ['فلوس متاخره', 'متاخرات', 'متاخر', 'مديون', 'مديونيه', 'عليه فلوس', 'تحصيل', 'مستحقات'], need: (x) => x.fin && x.can('parties'),

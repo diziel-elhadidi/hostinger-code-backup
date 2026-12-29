@@ -80,7 +80,7 @@ function start(opts) {
   const code = norm(o.code);
   if (!code) return { ok: false, error: 'اكتب كود الاسترجاع.' };
   const row = D.db.prepare('SELECT * FROM owner_recovery_codes WHERE code_hash=? AND used_at IS NULL').get(hash(code));
-  if (!row) { audit('owner-recovery', 'owner_recovery_denied', { why: 'bad_code', ip: ip }); return { ok: false, error: 'الكود غير صحيح أو مستخدم قبل كده.' }; }
+  if (!row) { audit('owner-recovery', 'owner_recovery_denied', { why: 'bad_code', ip: ip }); return { ok: false, error: 'الكود غير صحيح أو مستخدم من قبل.' }; }
   const t0 = o.now == null ? Date.now() : o.now;
   const activate = new Date(t0 + DELAY_HOURS * 3600 * 1000).toISOString();
   const id = D.tx(() => {
@@ -89,7 +89,7 @@ function start(opts) {
   });
   audit('owner-recovery', 'owner_recovery_requested', { request: Number(id), ip: ip, activate_at: activate, delay_hours: DELAY_HOURS });
   notifyAll('طلب استرجاع حساب المالك', 'فيه طلب استرجاع لحساب المالك من ' + ip + '. مش هيتفعّل قبل ' + activate + '. لو مش انت، ألغِ الأكواد فورًا من الإعدادات.');
-  return { ok: true, request: Number(id), activate_at: activate, delay_hours: DELAY_HOURS, note: 'الاسترجاع مابيتفعّلش قبل ٢٤ ساعة، ومحتاج كود تاني وقت التفعيل.' };
+  return { ok: true, request: Number(id), activate_at: activate, delay_hours: DELAY_HOURS, note: 'لا يُفعَّل الاسترجاع قبل ٢٤ ساعة، ويحتاج كودًا آخر وقت التفعيل.' };
 }
 
 // التفعيل: بعد ٢٤ ساعة + كود تاني غير مستخدم + كلمة سر جديدة سليمة

@@ -1,0 +1,589 @@
+{
+ "batch": 1,
+ "note": "دفعة ١ — نصوص واجهة ظاهرة ناقصة الزوج الإنجليزي (من i18n/visible-strings-baseline.json، فرع release، مولّد ٢٠٢٦-١٢-٢٨). العربي اتحوّل فصحى والإنجليزي مضاف. مفيش أي قيمة منطق في الدفعة (اتفلترت مقابل logic-values-baseline.json).",
+ "source": "i18n/visible-strings-baseline.json @ release (3992 نص)",
+ "entries": [
+  {
+   "ar_from": "11 رقم ويبدأ بـ 01 — هو اسم المستخدم الذي ستدخل به",
+   "ar_to": "11 رقمًا ويبدأ بـ 01 — هو اسم المستخدم الذي ستسجل الدخول به",
+   "en": "11 digits starting with 01 — this is the username you sign in with",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "أضف المستخدمين",
+   "ar_to": "إضافة المستخدمين",
+   "en": "Add users",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "أضف مستخدمين",
+   "ar_to": "إضافة مستخدمين",
+   "en": "Add users",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "أُنشئ من شاشة المستخدمين",
+   "ar_to": "أُنشئ من شاشة المستخدمين",
+   "en": "Created from the Users screen",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "إجمالي المستحق ليهم",
+   "ar_to": "إجمالي المستحق لهم",
+   "en": "Total due to them",
+   "screen": "الحسابات"
+  },
+  {
+   "ar_from": "إيميل الشركة مش متظبط",
+   "ar_to": "بريد الشركة غير مهيأ",
+   "en": "Company email is not configured",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "اتركها فاضية لو مش مقيّم",
+   "ar_to": "اتركه فارغًا إذا لم يكن مُقيَّمًا",
+   "en": "Leave blank if not rated",
+   "screen": "التقييمات"
+  },
+  {
+   "ar_from": "اتعطل من شاشة المستخدمين",
+   "ar_to": "عُطِّل من شاشة المستخدمين",
+   "en": "Disabled from the Users screen",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "اختار العرض اللي هيتنفّذ",
+   "ar_to": "اختر العرض الذي سيُنفَّذ",
+   "en": "Select the offer to be executed",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "اختار حالة التأمين على البضاعة",
+   "ar_to": "اختر حالة التأمين على البضاعة",
+   "en": "Select the cargo insurance status",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/كاوتش/تأمين)",
+   "ar_to": "اختر تخصص مزود الخدمة (قطع غيار/سولار/زيوت/كروت/إطارات/تأمين)",
+   "en": "Select the service provider specialty (spare parts/fuel/oils/cards/tires/insurance)",
+   "screen": "مزودو الخدمة"
+  },
+  {
+   "ar_from": "اشتراك تأمين على السواق",
+   "ar_to": "اشتراك تأمين على السائقين",
+   "en": "Insurance subscription for drivers",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "اضغط على كارت وكيل تشوف شغله المفتوح واللي واقف عنده.",
+   "ar_to": "اضغط على بطاقة الوكيل لعرض أعماله المفتوحة وما توقف عنده.",
+   "en": "Tap an agent card to see their open work and where it is held up.",
+   "screen": "الوكلاء"
+  },
+  {
+   "ar_from": "اكتب اسم اللي بيقر (العميل أو المفوَّض).",
+   "ar_to": "اكتب اسم من يقرأ (العميل أو المفوَّض).",
+   "en": "Enter the reader's name (client or delegate).",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "اكتب اسم المستخدم اللي هيتفوّض",
+   "ar_to": "اكتب اسم المستخدم الذي سيُفوَّض",
+   "en": "Enter the username to be delegated",
+   "screen": "التفويض"
+  },
+  {
+   "ar_from": "اكتب رقم العقد فوق وشوف الأرشيف.",
+   "ar_to": "اكتب رقم العقد أعلاه لعرض الأرشيف.",
+   "en": "Enter the contract number above to view the archive.",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "اكتب رقم العقد فوق وشوف السجل.",
+   "ar_to": "اكتب رقم العقد أعلاه لعرض السجل.",
+   "en": "Enter the contract number above to view the log.",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "اكتب سبب الرفض — العميل لازم يعرف ليه",
+   "ar_to": "اكتب سبب الرفض — يجب أن يعرف العميل السبب",
+   "en": "Enter the rejection reason — the client must know why",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "اكتب شركة التأمين",
+   "ar_to": "اكتب اسم شركة التأمين",
+   "en": "Enter the insurance company",
+   "screen": "التأمين"
+  },
+  {
+   "ar_from": "اكتب مسؤول تنفيذ القرار — القرار من غير مسؤول مش بيتنفذ.",
+   "ar_to": "اكتب مسؤول تنفيذ القرار — لا يُنفَّذ قرار دون مسؤول.",
+   "en": "Enter the decision owner — a decision without an owner is not executed.",
+   "screen": "القرارات"
+  },
+  {
+   "ar_from": "الأرشيف مسجّل ومش موجود على القرص",
+   "ar_to": "الأرشيف مسجَّل وغير موجود على القرص",
+   "en": "The archive is recorded but not present on disk",
+   "screen": "الأرشيف"
+  },
+  {
+   "ar_from": "الأصناف اللي رصيدها وصل الحد الأدنى، والكمية المقترحة للطلب.",
+   "ar_to": "الأصناف التي بلغ رصيدها الحد الأدنى، والكمية المقترحة للطلب.",
+   "en": "Items whose balance reached the minimum, and the suggested order quantity.",
+   "screen": "المخزون"
+  },
+  {
+   "ar_from": "الأمر مااتقدمش للاعتماد — قدّمه الأول بتكلفته",
+   "ar_to": "لم يُقدَّم الأمر للاعتماد — قدّمه أولًا مع تكلفته",
+   "en": "The order was not submitted for approval — submit it first with its cost",
+   "screen": "أوامر الصيانة"
+  },
+  {
+   "ar_from": "الأمر مش في حالة تسمح بالتقديم للاعتماد",
+   "ar_to": "حالة الأمر لا تسمح بالتقديم للاعتماد",
+   "en": "The order status does not allow submission for approval",
+   "screen": "أوامر الصيانة"
+  },
+  {
+   "ar_from": "الأنواع اللي بتظهر في الطلب",
+   "ar_to": "الأنواع التي تظهر في الطلب",
+   "en": "Types shown in the order",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "الإعدادات بتقول الإقرار من العميل نفسه بس.",
+   "ar_to": "الإعدادات تنص على أن الإقرار من العميل نفسه فقط.",
+   "en": "Settings specify that only the client may acknowledge.",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "الإعدادات بتقول الإقرار من المفوَّض بالنيابة بس.",
+   "ar_to": "الإعدادات تنص على أن الإقرار من المفوَّض بالنيابة فقط.",
+   "en": "Settings specify that only the delegate may acknowledge on the client's behalf.",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "الاجتماع ما يتعتمدش والنصاب مش مكتمل.",
+   "ar_to": "لا يُعتمد الاجتماع ما لم يكتمل النصاب.",
+   "en": "The meeting cannot be approved without a quorum.",
+   "screen": "الاجتماعات"
+  },
+  {
+   "ar_from": "الاسترجاع غير متاح دلوقتي.",
+   "ar_to": "الاسترجاع غير متاح الآن.",
+   "en": "Recovery is not available right now.",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "الاسترجاع مابيتفعّلش قبل ٢٤ ساعة، ومحتاج كود تاني وقت التفعيل.",
+   "ar_to": "لا يُفعَّل الاسترجاع قبل ٢٤ ساعة، ويحتاج كودًا آخر وقت التفعيل.",
+   "en": "Recovery cannot be enabled before 24 hours and needs another code at activation.",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "الافتراضي: مفيش شرط مانع مفعّل",
+   "ar_to": "الافتراضي: لا يوجد شرط مانع مفعَّل",
+   "en": "Default: no blocking condition enabled",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "البند مش تابع للمناقصة دي",
+   "ar_to": "البند غير تابع لهذه المناقصة",
+   "en": "The item does not belong to this tender",
+   "screen": "المناقصات"
+  },
+  {
+   "ar_from": "البند مش مقفول — مش محتاج إرجاع",
+   "ar_to": "البند غير مقفول — لا يحتاج إرجاعًا",
+   "en": "The item is not closed — no reversal is needed",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "البند مش موجود",
+   "ar_to": "البند غير موجود",
+   "en": "Item not found",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "البوست منشور — الإلغاء مش بينفع بعد النشر",
+   "ar_to": "المنشور منشور — لا يمكن الإلغاء بعد النشر",
+   "en": "The post is published — it cannot be cancelled after publishing",
+   "screen": "المحتوى"
+  },
+  {
+   "ar_from": "البيئة دي مقفولة.",
+   "ar_to": "هذه البيئة مغلقة.",
+   "en": "This environment is closed.",
+   "screen": "الإعدادات"
+  },
+  {
+   "ar_from": "البيانات مش مقروءة",
+   "ar_to": "البيانات غير مقروءة",
+   "en": "The data could not be read",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "التأمين على البضاعة جوه التسعير",
+   "ar_to": "التأمين على البضاعة ضمن التسعير",
+   "en": "Cargo insurance is included in pricing",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "التحميل والتفريغ جوه مصر",
+   "ar_to": "التحميل والتفريغ داخل مصر",
+   "en": "Loading and unloading inside Egypt",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "التسجيل هنا لا يحرّك فلوس: بيثبت إن الصرف تم بمستنده ومرجعه.",
+   "ar_to": "التسجيل هنا لا يحرّك أموالًا: يثبت أن الصرف تم بمستنده ومرجعه.",
+   "en": "This entry moves no money: it proves the expense was paid with its document and reference.",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "التسليم بكرة ٩:٠٠ ص",
+   "ar_to": "التسليم غدًا ٩:٠٠ ص",
+   "en": "Delivery tomorrow at 9:00 AM",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "التسوية بتتعمل جوه النقلة",
+   "ar_to": "التسوية تتم داخل النقلة",
+   "en": "Settlement is done within the trip",
+   "screen": "حساب النقلة"
+  },
+  {
+   "ar_from": "التعاقد متسجل والمفتاح مفتوح، لكن مسار إصدار الوثيقة لسه بيتبني.",
+   "ar_to": "التعاقد مسجَّل والمفتاح مفتوح، لكن مسار إصدار الوثيقة قيد البناء.",
+   "en": "The contract is recorded and the key is open, but the document issuance flow is still being built.",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "التقييم بيتفتح بعد ما تقيّم أنت كمان أو تنتهي مدة التقييم.",
+   "ar_to": "يُفتح التقييم بعد أن تقيّم أنت أيضًا أو تنتهي مدة التقييم.",
+   "en": "Rating opens after you rate as well, or when the rating period ends.",
+   "screen": "التقييمات"
+  },
+  {
+   "ar_from": "التنبيه بيتسجل مرة واحدة لكل عقد/تاريخ — مفيش تكرار كل دورة.",
+   "ar_to": "يُسجَّل التنبيه مرة واحدة لكل عقد/تاريخ — لا تكرار كل دورة.",
+   "en": "The alert is recorded once per contract/date — no repetition each cycle.",
+   "screen": "التنبيهات"
+  },
+  {
+   "ar_from": "التوقيع بيتم على نسخة ثابتة من العقد — بعد التوقيع مفيش تعديل",
+   "ar_to": "التوقيع يتم على نسخة ثابتة من العقد — لا تعديل بعد التوقيع",
+   "en": "Signing is done on a fixed copy of the contract — no edits after signing",
+   "screen": "العقود"
+  },
+  {
+   "ar_from": "الجهاز ده محظور من حسابك. تواصل مع الإدارة.",
+   "ar_to": "هذا الجهاز محظور من حسابك. تواصل مع الإدارة.",
+   "en": "This device is blocked from your account. Contact administration.",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "الحد الإجمالي على المحاور بيتحدد حسب تكوين المحاور",
+   "ar_to": "يُحدَّد الحد الإجمالي على المحاور حسب تكوين المحاور",
+   "en": "The total axle limit is set by the axle configuration",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "الحد القانوني للحمولة بيتحسب قبل التحميل",
+   "ar_to": "يُحسب الحد القانوني للحمولة قبل التحميل",
+   "en": "The legal load limit is calculated before loading",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "الحساب مش في انتظار التفعيل",
+   "ar_to": "الحساب ليس في انتظار التفعيل",
+   "en": "The account is not awaiting activation",
+   "screen": "المستخدمون"
+  },
+  {
+   "ar_from": "الحسابات مش ضمن صلاحيات حسابك.",
+   "ar_to": "الحسابات ليست ضمن صلاحيات حسابك.",
+   "en": "Accounts are not within your account's permissions.",
+   "screen": "الصلاحيات"
+  },
+  {
+   "ar_from": "الحمولة الصافية المسموحة بتظهر قبل التحميل",
+   "ar_to": "تظهر الحمولة الصافية المسموحة قبل التحميل",
+   "en": "The permitted net load is shown before loading",
+   "screen": "حدود الحمولة"
+  },
+  {
+   "ar_from": "الخزائن: كل عملة ليها خزنة وقيد لوحده",
+   "ar_to": "الخزائن: لكل عملة خزنة وقيد مستقل",
+   "en": "Vaults: each currency has its own vault and entry",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "الخطوة اللي بعدها",
+   "ar_to": "الخطوة التالية",
+   "en": "Next step",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "الدولة اللي جاية منها الشحنة أو رايحة عليها",
+   "ar_to": "الدولة التي تأتي منها الشحنة أو المتجهة إليها",
+   "en": "The country the shipment comes from or is heading to",
+   "screen": "النقل الدولي"
+  },
+  {
+   "ar_from": "الرابط مش موجود أو اتلغى",
+   "ar_to": "الرابط غير موجود أو أُلغي",
+   "en": "The link does not exist or was cancelled",
+   "screen": "المحتوى"
+  },
+  {
+   "ar_from": "الرابط يحوّل إلى دومين آخر",
+   "ar_to": "الرابط يحوِّل إلى نطاق آخر",
+   "en": "The link redirects to another domain",
+   "screen": "المحتوى"
+  },
+  {
+   "ar_from": "الرحلة بتعدي حدود مصر",
+   "ar_to": "الرحلة تعبر حدود مصر",
+   "en": "The trip crosses Egypt's borders",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "الرحلة على معبر رفح، وليها إجراءاتها",
+   "ar_to": "الرحلة عبر معبر رفح، ولها إجراءاتها",
+   "en": "The trip is via the Rafah crossing and has its own procedures",
+   "screen": "النقلات"
+  },
+  {
+   "ar_from": "الرصيد بيتحسب من حركات التوريد والصرف — مفيش رصيد بيتكتب بإيد.",
+   "ar_to": "يُحسب الرصيد من حركات التوريد والصرف — لا يُكتب رصيد يدويًا.",
+   "en": "The balance is calculated from deposit and withdrawal entries — no balance is entered manually.",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "السحب اتصرف — مينفعش يتعدل. الإلغاء بعكس مستند.",
+   "ar_to": "تم صرف السحب — لا يمكن تعديله. الإلغاء بعكس مستند.",
+   "en": "The withdrawal has been paid — it cannot be edited. Cancel by reversing a document.",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "السطور المعتمدة أو المصروفة مش بتتعدل — التصحيح بقرار جديد.",
+   "ar_to": "لا تُعدَّل السطور المعتمدة أو المصروفة — التصحيح بقرار جديد.",
+   "en": "Approved or paid lines cannot be edited — corrections are made by a new decision.",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "السعر الخاص بيبقى هو المرجع للعميل ده، والانحراف بيتقاس عليه.",
+   "ar_to": "السعر الخاص هو المرجع لهذا العميل، ويُقاس الانحراف عليه.",
+   "en": "The custom price is the reference for this client, and variance is measured against it.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "السعر اللي العميل كتبه وقت الطلب — يتحول لعرض أولي قابل للتعديل",
+   "ar_to": "السعر الذي كتبه العميل وقت الطلب — يتحول إلى عرض أولي قابل للتعديل",
+   "en": "The price the client entered at order time — becomes an editable preliminary offer",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "السعر بيتحسب من إيه",
+   "ar_to": "كيف يُحسب السعر",
+   "en": "How the price is calculated",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "السعر بيتقال قبل ما العربية تتحرك، ومفيش إضافة من غير موافقة مكتوبة.",
+   "ar_to": "يُقال السعر قبل تحرك السيارة، ولا إضافة دون موافقة مكتوبة.",
+   "en": "The price is given before the truck moves, and nothing is added without written approval.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "السعر قبل التحرك، مش بعد التسليم",
+   "ar_to": "السعر قبل التحرك، لا بعد التسليم",
+   "en": "The price comes before movement, not after delivery",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "السعر وشروطه ومدته بتوصلك مكتوب قبل أي تحرك — مفيش رقم شفوي.",
+   "ar_to": "يصلك السعر وشروطه ومدته مكتوبًا قبل أي تحرك — لا أرقام شفهية.",
+   "en": "The price, its terms and its validity reach you in writing before any movement — no verbal figures.",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "الشحنة جوه حاوية، وبيتحدد نوعها ووزنها",
+   "ar_to": "الشحنة داخل حاوية، ويُحدَّد نوعها ووزنها",
+   "en": "The shipment is inside a container; its type and weight are specified",
+   "screen": "النقل الدولي"
+  },
+  {
+   "ar_from": "الشريك المنقول منه غير موجود.",
+   "ar_to": "الشريك المحوَّل منه غير موجود.",
+   "en": "The transferring partner does not exist.",
+   "screen": "الشركاء"
+  },
+  {
+   "ar_from": "الشريك المنقول منه والمنقول له واحد.",
+   "ar_to": "الشريك المحوَّل منه والمحوَّل إليه واحد.",
+   "en": "The transferring and receiving partners are the same.",
+   "screen": "الشركاء"
+  },
+  {
+   "ar_from": "الشريك لسه له حصة",
+   "ar_to": "لا يزال للشريك حصة",
+   "en": "The partner still holds a share",
+   "screen": "الشركاء"
+  },
+  {
+   "ar_from": "الصفحة مش موجودة — ديزل",
+   "ar_to": "الصفحة غير موجودة — ديزل",
+   "en": "Page not found — Diziel",
+   "screen": "صفحة الخطأ"
+  },
+  {
+   "ar_from": "الصورة مبعوتة قبل كده",
+   "ar_to": "الصورة أُرسلت من قبل",
+   "en": "The image was already sent",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "الطلب اتقفل — الرد مش متاح",
+   "ar_to": "أُغلق الطلب — الرد غير متاح",
+   "en": "The request is closed — replying is not available",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "الطلب انتهى. لو لسه محتاج استرجاع، اتواصل من نفس محادثتك.",
+   "ar_to": "انتهى الطلب. إذا كنت ما زلت تحتاج الاسترجاع، تواصل من نفس محادثتك.",
+   "en": "The request has ended. If you still need recovery, contact us from the same conversation.",
+   "screen": "المحادثات"
+  },
+  {
+   "ar_from": "الطلب ده مش عليك",
+   "ar_to": "هذا الطلب ليس مسندًا إليك",
+   "en": "This request is not assigned to you",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "الطلب لسه قابل للتعديل مباشرة — عدّله من شاشة الطلب بدل ما تطلب تعديل.",
+   "ar_to": "الطلب ما زال قابلًا للتعديل مباشرة — عدّله من شاشة الطلب بدلًا من طلب تعديل.",
+   "en": "The request is still directly editable — edit it from the request screen instead of requesting a change.",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "الطلب مقفول — مفيش نشر عليه",
+   "ar_to": "الطلب مغلق — لا نشر عليه",
+   "en": "The request is closed — nothing to publish",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "العجز والشكاوي والاقتراحات",
+   "ar_to": "العجز والشكاوى والاقتراحات",
+   "en": "Shortages, complaints and suggestions",
+   "screen": "التقارير"
+  },
+  {
+   "ar_from": "العطل مش على العربية دي",
+   "ar_to": "العطل ليس على هذه السيارة",
+   "en": "The fault is not on this truck",
+   "screen": "الصيانة"
+  },
+  {
+   "ar_from": "العمولة المستحقة مش ممكن تكون سالبة",
+   "ar_to": "العمولة المستحقة لا يمكن أن تكون سالبة",
+   "en": "The accrued commission cannot be negative",
+   "screen": "المحاسبة"
+  },
+  {
+   "ar_from": "العميل المسجّل مش موجود في الأطراف",
+   "ar_to": "العميل المسجَّل غير موجود في الأطراف",
+   "en": "The registered client is not among the parties",
+   "screen": "الطلبات"
+  },
+  {
+   "ar_from": "العميل لسه ما رفعهوش",
+   "ar_to": "العميل لم يرفعه بعد",
+   "en": "The client has not uploaded it yet",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "الكود غير صحيح أو مستخدم قبل كده.",
+   "ar_to": "الكود غير صحيح أو مستخدم من قبل.",
+   "en": "The code is incorrect or already used.",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "الكود مربوط بالرقم ده بس، ويتستخدم مرة واحدة. ابعته على واتساب بإيدك.",
+   "ar_to": "الكود مرتبط بهذا الرقم فقط، ويُستخدم مرة واحدة. أرسله على واتساب بنفسك.",
+   "en": "The code is tied to this number only and is single-use. Send it yourself on WhatsApp.",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "الكود مش صادر أو اتستخدم/اتلغى",
+   "ar_to": "الكود غير صادر أو مستخدم/ملغى",
+   "en": "The code was not issued, or was used/cancelled",
+   "screen": "تسجيل الدخول"
+  },
+  {
+   "ar_from": "اللي بنحتاجه منك عشان نسعّر",
+   "ar_to": "ما نحتاجه منك للتسعير",
+   "en": "What we need from you to price",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "اللي بنسأل عليه قبل السعر",
+   "ar_to": "ما نسأل عنه قبل التسعير",
+   "en": "What we ask before pricing",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "اللي بنلتزم بيه",
+   "ar_to": "ما نلتزم به",
+   "en": "What we commit to",
+   "screen": "التسعير"
+  },
+  {
+   "ar_from": "المتصفح ده مش بيدعم الصوت — الكلام مكتوب تحت.",
+   "ar_to": "هذا المتصفح لا يدعم الصوت — النص مكتوب أدناه.",
+   "en": "This browser does not support audio — the text is written below.",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "المتصفح مش بيدعم التسجيل الصوتي",
+   "ar_to": "المتصفح لا يدعم التسجيل الصوتي",
+   "en": "The browser does not support voice recording",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "المتصفح مش بيدعم تحديد الموقع",
+   "ar_to": "المتصفح لا يدعم تحديد الموقع",
+   "en": "The browser does not support geolocation",
+   "screen": "المساعد"
+  },
+  {
+   "ar_from": "المراجعة لازم تتكتب: الدليل اتراجع إزاي",
+   "ar_to": "يجب كتابة المراجعة: كيف تم فحص الدليل",
+   "en": "The review must be written: how the evidence was checked",
+   "screen": "مراجعة البنود"
+  },
+  {
+   "ar_from": "المرفق مش على العربية دي",
+   "ar_to": "المرفق ليس على هذه السيارة",
+   "en": "The attachment is not on this truck",
+   "screen": "المستندات"
+  },
+  {
+   "ar_from": "الملف مش موجود.",
+   "ar_to": "الملف غير موجود.",
+   "en": "File not found.",
+   "screen": "عام"
+  },
+  {
+   "ar_from": "الموافقة اتأكدت بالكود. توقيع الاتفاق نفسه بيتم في مساره المخصص.",
+   "ar_to": "تم تأكيد الموافقة بالكود. توقيع الاتفاق نفسه يتم في مساره المخصص.",
+   "en": "Approval was confirmed by the code. Signing the agreement itself happens in its dedicated flow.",
+   "screen": "العقود"
+  }
+ ]
+}

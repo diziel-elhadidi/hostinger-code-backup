@@ -52,7 +52,7 @@ function open(opCode, due, currency, user) {
   const code = String(opCode || '');
   const d = r2(N(due));
   if (!code) throw err('كود النقلة مطلوب', 400, 'NO_OP');
-  if (d < 0) throw err('العمولة المستحقة مش ممكن تكون سالبة', 400, 'BAD_DUE');
+  if (d < 0) throw err('العمولة المستحقة لا يمكن أن تكون سالبة', 400, 'BAD_DUE');
   const cur = row(code);
   if (cur) return { ok: true, duplicate: true, due: N(cur.due), reserved: N(cur.reserved), remaining: r2(N(cur.due) - N(cur.reserved) - N(cur.released)), currency: cur.currency };
   const who = (user && (user.username || user.name)) || 'system';
@@ -67,7 +67,7 @@ function reserve(opCode, amount, user, ref) {
   ensure();
   const code = String(opCode || '');
   const r = row(code);
-  if (!r) throw err('مفيش حجز عمولة مفتوح على النقلة ' + code, 400, 'NO_HOLD');
+  if (!r) throw err('لا يوجد حجز عمولة مفتوح على النقلة' + code, 400, 'NO_HOLD');
   const amt = r2(N(amount));
   if (!(amt > 0)) throw err('مبلغ التحصيل لازم يكون أكبر من صفر', 400, 'BAD_AMOUNT');
   const due = N(r.due), res = N(r.reserved), rel = N(r.released);
@@ -108,7 +108,7 @@ function release(opCode, amount, u, reason) {
   ensure();
   const code = String(opCode || '');
   const r = row(code);
-  if (!r) throw err('مفيش حجز عمولة على النقلة ' + code, 400, 'NO_HOLD');
+  if (!r) throw err('لا يوجد حجز عمولة على النقلة' + code, 400, 'NO_HOLD');
   let boss = false;
   try { boss = require('./scope').moneyBoss(u); } catch (e) { boss = false; }
   if (!boss) throw err('الإفراج عن حجز العمولة لمدير النظام أو مسؤول الحسابات', 403, 'FORBIDDEN');

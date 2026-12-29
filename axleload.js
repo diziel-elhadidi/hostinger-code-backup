@@ -300,7 +300,7 @@ function gateWeigh(op, weight, me, bad, opts) {
     try { D.audit(me, 'axle_overload_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
     if (cfgSrc === 'settings' || cfgSrc === 'derived') return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc });   // 2026-12-21: حد افتراضي = تحذير مش رفض
     if (opts && opts.warn) { return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc, would_block: true }); }   // 2026-12-25: التسجيل في warngate.gate — صف واحد لكل حدث
-    throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + ' طن أو غيّر العربية.');
+    throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + 'طن أو غيّر السيارة.');
   }
   if (c.band !== 'ok') { try { D.audit(me, 'axle_overload_' + c.band, 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { } }
   return cfgSrc === 'truck' ? c : Object.assign({}, c, { limit_source: cfgSrc });

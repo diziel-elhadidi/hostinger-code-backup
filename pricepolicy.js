@@ -247,7 +247,7 @@ function upsertClientPrice(b, u) {
   const to = cleanPlace(b.to_place || b.to);
   if (!to) { const e = new Error('الوجهة مطلوبة'); e.status = 400; throw e; }
   const price = +b.price;
-  if (!(price > 0)) { const e = new Error('السعر لازم يكون أكبر من صفر'); e.status = 400; throw e; }
+  if (!(price > 0)) { const e = new Error('السعر يجب أن يكون أكبر من صفر'); e.status = 400; throw e; }
   const by = (u && u.username) || 'system', at = nowISO();
   const sameLine = D.db.prepare("SELECT * FROM price_client WHERE client=? AND COALESCE(from_place,'')=? AND COALESCE(to_place,'')=? AND COALESCE(truck,'')=? AND COALESCE(currency,'')=? AND active=1 ORDER BY id DESC LIMIT 1")
     .get(client, cleanPlace(b.from_place || b.from) || '', to, cleanPlace(b.truck, 60) || '', cleanPlace(b.currency, 8) || '');

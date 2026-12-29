@@ -321,7 +321,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
   /* ------------------------------ نقاط الدخول ------------------------------ */
   async function pageDeficit(main) {
     var host = h('div', { class: 'dfx-wrap', style: 'display:flex;flex-direction:column;gap:12px;max-width:1280px' },
-      h('div', { class: 'head' }, h('h2', {}, 'العجز والشكاوي والاقتراحات'), h('span', { class: 'sp' }),
+      h('div', { class: 'head' }, h('h2', {}, 'العجز والشكاوى والاقتراحات'), h('span', { class: 'sp' }),
         h('span', { class: 'muted', style: 'font-size:12px' }, 'عجز التحصيل + عجز البضاعة + الشكاوي + الاقتراحات')));
     main.replaceChildren(host);
     build(host, { portal: false });
@@ -351,7 +351,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
     var on = (location.hash || '').indexOf('#/deficit') === 0;
     var cur = side.querySelector('a[href="#/deficit"]');
     if (cur) { cur.classList.toggle('on', on); return; }
-    var a = h('a', { href: '#/deficit', title: 'العجز والشكاوي والاقتراحات', class: on ? 'on' : '' }, navIcon(), h('span', { class: 'lb' }, 'العجز والشكاوي'));
+    var a = h('a', { href: '#/deficit', title: 'العجز والشكاوى والاقتراحات', class: on ? 'on' : '' }, navIcon(), h('span', { class: 'lb' }, 'العجز والشكاوي'));
     var sh = side.querySelector('a[href="#/shortages"]') || side.querySelector('a[href="#/incidents"]');
     if (sh && sh.parentNode) { sh.parentNode.insertBefore(a, sh.nextSibling); return; }
     var grp = h('div', { class: 'grp' }, a);

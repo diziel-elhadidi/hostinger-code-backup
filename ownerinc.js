@@ -112,7 +112,7 @@ function addRule({ kind, threshold, amount, note, by, bad }) {
   const k = String(kind || 'trips');
   if (!KINDS[k]) throw bad('نوع الحافز غير معروف');
   const th = Number(threshold);
-  if (!Number.isFinite(th) || th < 1) throw bad('الحد لازم رقم أكبر من صفر');
+  if (!Number.isFinite(th) || th < 1) throw bad('الحد يجب أن يكون رقمًا أكبر من صفر');
   const am = Number(amount);
   if (!Number.isFinite(am) || am < 0) throw bad('قيمة الحافز لازم رقم موجب');
   const id = Number(D.db.prepare('INSERT INTO owner_incentive_rules(kind,threshold,amount,active,note,created_at,created_by) VALUES(?,?,?,1,?,?,?)')

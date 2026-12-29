@@ -25,7 +25,7 @@
     const body = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 14px' },
       field('title', 'البند *', { ph: 'ما يحتاج متابعة' }),
       field('party', 'الجهة', { ph: 'جوجل / أوراكل / مكتب محاماة…' }),
-      field('owner', 'المسؤول', { ph: 'مين بيتابع' }),
+      field('owner', 'المسؤول', { ph: 'مَن يتابع' }),
       field('status', 'الحالة', { select: ['مفتوح', 'مستني رد', 'متعطل', 'مقفول'], def: 'مفتوح' }),
       field('due_date', 'تاريخ الاستحقاق', { type: 'date' }),
       field('last_action', 'آخر إجراء', { ph: 'آخر خطوة اتعملت' }),

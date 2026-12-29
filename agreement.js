@@ -84,7 +84,7 @@ function verify({ ref, user, code, ip }) {
       .run(r, user.id, String(user.username || ''), at, String(ip || ''), row.channel || 'email', row.id);
     try { D.audit(user.username, 'agreement_approved', 'agreements', r, { channel: row.channel || 'email', signed: false }); } catch (e) {}
   });
-  return { ok: true, ref: r, approved_at: at, signed: false, note: 'الموافقة اتأكدت بالكود. توقيع الاتفاق نفسه بيتم في مساره المخصص.' };
+  return { ok: true, ref: r, approved_at: at, signed: false, note: 'تم تأكيد الموافقة بالكود. توقيع الاتفاق نفسه يتم في مساره المخصص.' };
 }
 
 function status(ref) {

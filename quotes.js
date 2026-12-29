@@ -284,7 +284,7 @@ function remindDue() {
     set(q.code, { client_remind_at: iso });
     // 2653: نفس التنبيه بيدخل جرس العميل بنوع «عرض بيخلص» ورابط صفحة الطلب
     try { const f0 = D.getRow('offers', q.offer); if (f0 && f0.client) require('./notifbell').quoteExpiring({ code: f0.code, client: f0.client, days_left: 0 }); } catch (e) {}
-    try { const f = D.getRow('offers', q.offer); if (f) toClient(f, { title: 'فاضل وقت قليل على تأكيد العرض', body: routeTxt(f) + ': فاضل ' + Math.max(1, Math.round(left)) + ' انتظر: المورد لم يؤكد العرض بعد. وإن لم يؤكده في المهلة ينتهي العرض ولا يكون ملزمًا.', tag: 'offer-' + f.code + '-due' }); } catch (e) {}
+    try { const f = D.getRow('offers', q.offer); if (f) toClient(f, { title: 'باقي وقت قليل على تأكيد العرض', body: routeTxt(f) + ': فاضل ' + Math.max(1, Math.round(left)) + ' انتظر: المورد لم يؤكد العرض بعد. وإن لم يؤكده في المهلة ينتهي العرض ولا يكون ملزمًا.', tag: 'offer-' + f.code + '-due' }); } catch (e) {}
     n++;
   }
   return n;
@@ -397,7 +397,7 @@ function clientCounter(ctx, x, offerCode, quoteCode, b) {
   if (cur != null && v >= cur) throw bad(`اقتراحك لازم يكون أقل من ${egp(cur, f)} للشاحنة.`);
   const note = String(b.note || '').trim().slice(0, 300); const now = D.now(); const spn = (c.maps.par.get(q.supplier) || {}).name || q.supplier;
   D.tx(() => { set(q.code, { client_counter: v, counter_at: now }); D.audit(u.username, 'quote_client_counter', 'offers', f.code, { quote: q.code, supplier: q.supplier, counter: v }); });
-  toSupplier(q.supplier, { title: 'العميل اقترح سعر على عرضك', body: `${routeTxt(f)}: العميل يريد ${egp(v, f)} للشاحنة. افتح التطبيق واختر: اقبل سعر العميل أو أرسل سعرك.${note ? ' ملاحظة: ' + note : ''}`, tag: q.code });
+  toSupplier(q.supplier, { title: 'العميل اقترح سعرًا على عرضك', body: `${routeTxt(f)}: العميل يريد ${egp(v, f)} للشاحنة. افتح التطبيق واختر: اقبل سعر العميل أو أرسل سعرك.${note ? ' ملاحظة: ' + note : ''}`, tag: q.code });
   toStaff(READERS, f, { title: 'العميل فاوض على عرض', body: `${spn} • ${f.code} ${routeTxt(f)} • ${cur != null ? egp(cur, f) + ' ← ' : ''}${egp(v, f)}`, tag: 'cnt-' + f.code });
   return { ok: true, counter: v };
 }
@@ -423,7 +423,7 @@ function clientDecide(ctx, x, offerCode, quoteCode, b) {
   let r; D.tx(() => { r = doAccept(q, f, rows, name, 'العميل', null); if (r.covered) closeRest(f.code, name); syncOffer(c.maps.off.get(f.code), c, u.username, who(u), 'العميل اختار عرض من تطبيقه'); PL.add(PL.CLI, 'قبول العميل', f, { price: r.client_price, trucks: r.take, via: 'تطبيق العميل', by: who(u), ref: q.code, final: 1 }); D.audit(u.username, 'quote_client_accept', 'offers', f.code, { quote: q.code, supplier: q.supplier, client_price: r.client_price, trucks: r.take, after_deadline: afterDeadline || undefined }); });
   if (r.covered) { const f3 = D.getRow('offers', f.code); if (f3 && f3.status !== 'تم الاتفاق') { try { require('./priceapprove').ensureInherited(f.code); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'quotes.js:clientDecide-inherit' }); } catch (x) {} } D.update('offers', f.code, { status: 'تم الاتفاق' }, u.username); } }   // بند ٢: الطلب يبقى «تم الاتفاق» فور اكتمال العدد
   // UJ-DEP-17 (2026-12-22): التشغيل (operations) لازم يوصله إشعار «العميل اختار عرض» — من غير فتح قراءة عروض الموردين (قرار 7 ديسمبر)
-  toStaff(READERS.concat(['operations']), f, { title: 'العميل اختار عرض', body: `${f.client_name || ''} • ${f.code} ${routeTxt(f)} • ${(c.maps.par.get(q.supplier) || {}).name || ''}${r.covered ? ' • العدد اكتمل، افتح النقلة.' : ''}`, tag: 'acc-' + f.code });
+  toStaff(READERS.concat(['operations']), f, { title: 'العميل اختار عرضًا', body: `${f.client_name || ''} • ${f.code} ${routeTxt(f)} • ${(c.maps.par.get(q.supplier) || {}).name || ''}${r.covered ? ' • العدد اكتمل، افتح النقلة.' : ''}`, tag: 'acc-' + f.code });
   return { ok: true, price: r.client_price, trucks: r.take, covered: r.covered, left: Math.max(0, need(f) - taken(rows)), lapsed: afterDeadline, minutes: cancelMinutes() };
 }
 

@@ -75,7 +75,7 @@ function timeline(op){
     let d={}; try{ d=JSON.parse(r.detail||'{}')||{}; }catch(e){}
     if((r.action==='update'||r.action==='op_cancel') && d.status) out.push({at:r.at, what:'الحالة: '+d.status, key:'status_changed', params:{status:d.status}, by:r.user||null, role:null, approx:false, note:null});
     else if(r.action==='create') out.push({at:r.at, what:'إنشاء الرحلة', key:'created', params:{}, by:r.user||null, role:null, approx:false, note:null}); } }catch(e){}
-  try{ const EV={driver_accept:'السواق قبل الرحلة',driver_reject:'السواق رفض الرحلة',owner_accept:'المالك وافق على الرحلة',owner_reject:'المالك رفض الرحلة',accept:'قبول',reject:'رفض',pod:'إثبات تسليم',close:'إقفال'};
+  try{ const EV={driver_accept:'السائق قبل الرحلة',driver_reject:'السائق رفض الرحلة',owner_accept:'المالك وافق على الرحلة',owner_reject:'المالك رفض الرحلة',accept:'قبول',reject:'رفض',pod:'إثبات تسليم',close:'إقفال'};
     for(const r of require('./pflow').listFor({op:op.code, limit:50})) out.push({at:r.at, what:(EV[r.kind]||r.kind), key:'event', params:{kind:r.kind}, by:r.by_user||null, role:r.by_role||null, approx:false, note:r.note||null}); }catch(e){}
   out.sort((a,b)=>(Date.parse(a.at)||0)-(Date.parse(b.at)||0));
   return out.slice(-50);

@@ -729,7 +729,7 @@ function showLogin(note) { siteEvent('login'); siteEntryState('#login');
 // UI-144: دخول بكود على الإيميل — نفس مسار السيرفر الموجود auth/otp (مفيش مسار جديد ومفيش تخمين).
 //   الرسائل عامة من السيرفر (مش بيقول إن البريد مسجّل أو لأ)، والكود صالح ٥ دقايق.
 async function loginByEmailCode() {
-  const email = await askText('اكتب بريدك الإلكتروني المسجّل عندنا — هيوصلك كود من ٦ أرقام.', '', { ok: 'ابعت الكود' });
+  const email = await askText('اكتب بريدك الإلكتروني المسجّل عندنا — هيوصلك كود من ٦ أرقام.', '', { ok: 'أرسل الكود' });
   if (email === null) return;
   const em = String(email || '').trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { toast(tr('اكتب بريدًا صحيحًا'), true); return; }
@@ -836,7 +836,7 @@ NAV.push(['my2fa', 'التحقق بخطوتين'], ['mapplan', 'خطة المش�
 NAV.push(['devicesmap', 'خريطة الأجهزة'], ['opslog', 'سجل التغييرات']);
 NAV.push(['docs', 'التوثيق']);
 NAV.push(['ctrtpl', 'قوالب البنود']);
-NAV.push(['driverdocs', 'مستندات السواقين']);
+NAV.push(['driverdocs', 'مستندات السائقين']);
 NAV.push(['radar', 'رادار العربيات الفاضية']);   // UJ-DEP-22: الشاشة كانت مبنية وراوت شغال بس مش في القايمة
 NAV.push(['features', 'مصفوفة المميزات']);
 NAV.push(['featurepages', 'صفحات المميزات']);   // بند ١٥: صفحة لكل ميزة داخل صفحة كل دور   // 2026-12-07: شاشة مصفوفة المميزات (تسويق + إثباتات)
@@ -1663,7 +1663,7 @@ async function pageLibrary(main) {
   qIn.addEventListener('input', () => { clearTimeout(pageLibrary._t); pageLibrary._t = setTimeout(() => { st.q = qIn.value.trim(); draw(); }, 350); });
   main.append(h('div', { class: 'panel' },
     h('div', { class: 'bar', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, h('b', {}, 'أرشيف المستندات'), cnt, h('span', { class: 'sp' })),
-    h('p', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, 'كل المستندات المرفوعة على أي سجل في النظام، بصلاحياتك نفسها. قراءة وتنزيل فقط — مفيش حذف من هنا.'),
+    h('p', { class: 'muted', style: 'font-size:12px;margin:2px 0 8px' }, 'كل المستندات المرفوعة على أي سجل في النظام، بصلاحياتك نفسها. قراءة وتنزيل فقط — لا حذف من هنا.'),
     h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 10px' }, entSel, qIn, byIn,
       h('span', { style: 'display:inline-flex;gap:6px;align-items:center' }, h('span', { class: 'muted' }, 'من'), fromIn),
       h('span', { style: 'display:inline-flex;gap:6px;align-items:center' }, h('span', { class: 'muted' }, 'إلى'), toIn)),
@@ -2603,7 +2603,7 @@ function claimBox(row) {
     let d = null; try { d = await api('claims/' + encodeURIComponent(row.code)); } catch (e) { d = null; }
     if (!d || !d.claim) {
       st.textContent = 'مفيش مطالبة';
-      body.append(h('p', { class: 'muted', style: 'font-size:12px' }, 'المطالبة مستند مش فلوس: تتسجل «مفتوحة» وتتعتمد بقرار بشري مكتوب، ومفيش أي قيد مالي على النقلة.'),
+      body.append(h('p', { class: 'muted', style: 'font-size:12px' }, 'المطالبة مستند لا مال: تُسجل «مفتوحة» وتُعتمد بقرار بشري مكتوب، ولا يوجد أي قيد مالي على النقلة.'),
         h('button', { class: 'btn sm', onclick: () => post('claims/open', { incident: row.code }, 'اتفتحت مطالبة') }, 'افتح مطالبة'));
       return;
     }
@@ -3717,7 +3717,7 @@ async function pageTasksTabs(main, openCode, appKey) {
   const bAll = tabBtn('الكل', 'كل المهام', 'all');   // 2026-12-19 (طلب المالك): تاب الكل — عدّاده = إجمالي الجدول من السيرفر
   const bRev = tabBtn('مراجعة', 'محتاج مراجعة', 'review');   // 2026-12-19 (قرار المستخدم): منشئ غير معروف
   const b0 = tabBtn('مولّدة', 'مهام مولّدة', 'auto');   // مهام مولّدة آليًا من الرحلات/الموافقات/المستندات/النزاعات
-  const b3 = h('button', { type: 'button', class: 'btn ghost sm', style: 'display:none', title: 'خطة التطوير القديمة — اتحولت بنود خطة بأقسامها (قرار المستخدم 2026-12-19)' }, h('b', {}, 'مهام التطوير'), h('small', { style: 'font-weight:400;font-size:11px;opacity:.85' }, totTxt('dev')));
+  const b3 = h('button', { type: 'button', class: 'btn ghost sm', style: 'display:none', title: 'خطة التطوير القديمة — تحولت إلى بنود خطة بأقسامها (قرار المستخدم 2026-12-19)' }, h('b', {}, 'مهام التطوير'), h('small', { style: 'font-weight:400;font-size:11px;opacity:.85' }, totTxt('dev')));
   const devBox = h('div', { style: 'display:none' });
   let devRows = null, devView = 'board';
   // أعمدة اللوحة زي مهام العمليات، وكل حالة في الداتا بتتضم لأقرب عمود وبتفضل مكتوبة على الكارت زي ما هي
@@ -3879,7 +3879,7 @@ async function pageEntity(main, key, openCode, navKey, rowFilter) {
             h('td', { dir: 'ltr' }, fmtNum(r.client_price || 0)),
             h('td', { dir: 'ltr' }, fmtNum(r.supplier_price || 0)),
             h('td', { dir: 'ltr' }, fmtNum(r.margin || 0)))))))
-        : h('p', { class: 'muted', style: 'font-size:12px' }, 'مفيش نقلات مربوطة بالمشروع ده لسه — تربطها من خانة «المشروع» على شاشة النقلة.'));
+        : h('p', { class: 'muted', style: 'font-size:12px' }, 'لا توجد نقلات مربوطة بهذا المشروع بعد — تربطها من خانة «المشروع» على شاشة النقلة.'));
       attach();
     }).catch((e) => { box.replaceChildren(h('div', { class: 'err' }, tr(e.message))); attach(); });
   }
@@ -6819,7 +6819,7 @@ function pageSettings(main) {
       isAdmin ? h('div', { class: 'field' }, h('label', {}, 'دور المبيعات (sales / sales_mgr)'),
         h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:400' }, salesOn, h('span', {}, s.sales_enabled ? 'مفتوح' : 'مقفول')),
         h('small', { class: 'muted' }, 'مقفول افتراضياً: الدوران لا يظهران في اختيار الأدوار، والفرص الجديدة تذهب إلى الأدمن. عند الفتح تذهب الفرص إلى المبيعات ويصبح الدور قابلاً للاختيار. الفتح للأدمن فقط وكل تغيير يُسجَّل في التدقيق.')) : null,
-      isAdmin ? h('div', { class: 'field' }, h('label', {}, 'إجبارية صور العربية والمقطورة قبل الاعتماد'), h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:400' }, tpOn, h('span', {}, 'مفعّلة')), h('small', { class: 'muted' }, 'مقفولة افتراضيًا. لما تتفعّل: مفيش اعتماد لعربية أو مقطورة وصورها الخمس زوايا ناقصة — الصور تتسجل من شاشة «صور العربية»، والأدمن بس يتجاوز بسبب مكتوب.')) : null,
+      isAdmin ? h('div', { class: 'field' }, h('label', {}, 'إلزامية صور السيارة والمقطورة قبل الاعتماد'), h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:400' }, tpOn, h('span', {}, 'مفعّلة')), h('small', { class: 'muted' }, 'مقفولة افتراضيًا. لما تتفعّل: مفيش اعتماد لعربية أو مقطورة وصورها الخمس زوايا ناقصة — الصور تتسجل من شاشة «صور العربية»، والأدمن بس يتجاوز بسبب مكتوب.')) : null,
       isAdmin ? h('div', { class: 'field' }, h('label', {}, 'بوابة التحقق من السواق قبل بدء النقلة'), h('label', { style: 'display:flex;gap:8px;align-items:center;font-weight:400' }, dgOn, h('span', {}, 'مفعّلة')), dgList, h('small', { class: 'muted' }, 'مقفولة افتراضيًا. سيب خانة الأكواد فاضية عشان تشتغل على كل السواقين، أو اكتب أكواد محددة (مثال DR-004) عشان تجرب على سواق واحد بس.')) : null,
     h('h4', { class: 'set-h' }, 'بيانات المستندات المطبوعة (بوليصة النقل والاتفاقية)'), h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'عنوان الشركة'), dAddr), h('div', { class: 'field' }, h('label', {}, 'تليفون الشركة'), dPhone), h('div', { class: 'field' }, h('label', {}, 'رقم التسجيل الضريبي'), dTax), h('div', { class: 'field' }, h('label', {}, 'رقم السجل التجاري'), dCr), h('div', { class: 'field' }, h('label', {}, 'مواعيد العمل (بتظهر في الموقع وجوجل)'), dHours), h('div', { class: 'field' }, h('label', {}, 'نسبة عمولة ديزل %'), qComm, h('small', { class: 'muted' }, 'النسبة الافتراضية على كل نقلة. بتتخصم من وعاء العمولة والعربية بتشوف الباقي. العميل ما بيشوفهاش.')), h('div', { class: 'field' }, h('label', {}, 'أساس العمولة'), qBase, h('small', { class: 'muted' }, 'سعر العميل = العمولة على السعر كله · سعر العميل − التأمين = القسط بيتخصم قبل العمولة · سعر المورد = العمولة على سعر المورد. وتنفع تغيّرها لنقلة واحدة من شاشة تقسيم النقلة.')), h('div', { class: 'field' }, h('label', {}, 'المصاريف الإدارية على العميل %'), qFee, h('small', { class: 'muted' }, 'بتتضاف على السعر المتفق عليه في فاتورة العميل. سعر العميل قبل الضريبة = سعر العربية × (1 + الإدارية) ÷ (1 − العمولة). تقدر تحط عمولة خاصة لطلب معيّن من خانة العمولة في الطلب.')), h('div', { class: 'field full' }, h('label', {}, 'افتراضي «على مين» للمكوّنات الأربعة'), h('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, [['loading_fee', 'مصاريف التحميل'], ['unloading_fee', 'مصاريف التفريغ'], ['loading_detention', 'عطلة التحميل'], ['unloading_detention', 'عطلة التفريغ']].map(([k, l]) => h('label', { style: 'display:flex;flex-direction:column;gap:2px;font-size:12px' }, h('span', { class: 'muted' }, l), qBear[k]))), h('small', { class: 'muted' }, 'العميل = يتضاف على سعر العميل · المالك = يتخصم من نصيب المالك · ديزل = تتحمله ديزل. الافتراضي هنا بيتطبق على النقلات الجديدة، وكل نقلة تقدر تغيّره من شاشتها.')), h('div', { class: 'field' }, h('label', {}, 'رسم البوليصة الورقية (ج للنسخة)'), qBol, h('small', { class: 'muted' }, 'القيمة الافتراضية على كل طلب بوليصة ورقية — بند مارّ على العميل ومن غير عمولة عليه. ينفع تعدّلها لطلب واحد من شاشة تقسيم النقلة.')), h('div', { class: 'field' }, h('label', {}, 'أقل طول لكلمة المرور — عميل/شريك'), pwP, h('small', { class: 'muted' }, 'الحد الأدنى لحسابات العملاء والشركاء (سواق · مالك · وكيل · مورد). من ٦ لـ١٢٨ حرف.')), h('div', { class: 'field' }, h('label', {}, 'أقل طول لكلمة المرور — ستاف/أدمن'), pwS, h('small', { class: 'muted' }, 'الحد الأدنى لحسابات الموظفين والإدارة. من ٦ لـ١٢٨ حرف.')), h('div', { class: 'field' }, h('label', {}, 'مهلة انسحاب المورد بعد القبول (دقيقة)'), qMin),
       h('div', { class: 'field' }, h('label', {}, 'شروط بوليصة النقل (سطر لكل شرط)'), dWb), h('div', { class: 'field' }, h('label', {}, 'صلاحية عرض السعر (أيام)'), qValid, h('small', { class: 'muted' }, 'بتظهر على غلاف عرض السعر: «صلاحية العرض: 15 يوم». المدة من تاريخ العرض.')), h('div', { class: 'field' }, h('label', {}, 'شروط الاتفاقية / عرض السعر (سطر لكل شرط)'), dAg, h('small', { class: 'muted' }, 'الشروط صياغة مبدئية. راجعها مع محاميك قبل ما تعتمد عليها.'))),
@@ -7505,7 +7505,7 @@ async function pagePartnerFinance(main) {
           route();
         } catch (e) { toast(tr(e.message), true); }
       } }, 'اعتماد التوزيع');
-      const note = h('small', { class: 'muted' }, 'السطور المعتمدة أو المصروفة مش بتتعدل — التصحيح بقرار جديد.');
+      const note = h('small', { class: 'muted' }, 'لا تُعدَّل السطور المعتمدة أو المصروفة — التصحيح بقرار جديد.');
       const _lw = (r.figures && r.figures.ledger_complete === false)
         ? h('div', { class: 'panel', style: 'border:2px solid #b3261e;background:#fdf3f2' },
             h('b', {}, 'أرقام الشهر ناقصة — الحساب مش كامل'),
@@ -7584,7 +7584,7 @@ async function pagePartnerFund(main) {
     modal(trf('صرف سحب — {code}', { code: w.code }), h('div', { class: 'form' },
       h('p', { class: 'muted' }, (w.partner_name || w.partner) + ' · ' + STMO(w.amount) + ' ' + w.cur + ' · ' + (w.status || '')),
       h('label', {}, 'طريقة الصرف'), mth, h('label', {}, 'المرجع'), ref, h('label', {}, 'الإيصال'), rc,
-      h('p', { class: 'muted' }, 'التسجيل هنا لا يحرّك فلوس: بيثبت إن الصرف تم بمستنده ومرجعه.')),
+      h('p', { class: 'muted' }, 'التسجيل هنا لا يحرّك أموالًا: يثبت أن الصرف تم بمستنده ومرجعه.')),
     [h('button', { class: 'btn gold', onclick: async () => {
       try { await api('partners/withdraw/' + encodeURIComponent(w.code) + '/pay', { method: 'POST', body: { method: mth.value, ref_no: ref.value, receipt_doc: rc.value } }); toast('اتسجل الصرف'); closeModal(); route(); } catch (e) { toast(tr(e.message), true); }
     } }, 'تسجيل الصرف'), h('button', { class: 'btn ghost', onclick: () => closeModal() }, 'رجوع')]);
@@ -7808,7 +7808,7 @@ function taskProofsBox(t) {   // 2026-12-19 (قاعدة المستخدم): قس�
       h('span', { class: 'badge', style: 'background:#DDF3E4' }, String(p.screen_no) + '/' + String(p.button_no)), ' ',
       h('b', {}, p.kind || ''), ' ', p.ref ? h('code', { dir: 'ltr' }, p.ref) : null, ' ',
       h('span', { class: 'muted' }, (p.screen_name || 'شاشة غير موجودة في الجرد') + ' · ' + (p.by || '') + ' · ' + String(p.at || '').slice(0, 16)),
-      p.note ? h('div', { class: 'muted', style: 'font-size:.9em' }, p.note) : null))) : h('div', { class: 'muted' }, 'مفيش دليل مسجل على المهمة — الدليل برقم الشاشة ورقم الزرار هو شرط الانتقال لـ«تم التنفيذ».'));
+      p.note ? h('div', { class: 'muted', style: 'font-size:.9em' }, p.note) : null))) : h('div', { class: 'muted' }, 'لا يوجد دليل مسجل على المهمة — الدليل برقم الشاشة ورقم الزر شرط للانتقال إلى «تم التنفيذ».'));
   };
   api('screens').then((x) => { (x.rows || []).forEach((r) => sc.append(h('option', { value: String(r.screen_no) }, r.screen_no + ' — ' + r.screen_name))); }).catch(() => {});
   sc.onchange = () => { const no = sc.value; bt.replaceChildren(h('option', { value: '0' }, 'الشاشة كوحدة (بدون زرار)')); if (!no) return; api('screens/' + no).then((x) => { (x.rows || []).forEach((r) => bt.append(h('option', { value: String(r.button_no) }, r.button_no + ' — ' + (r.label || '(بدون اسم)')))); }).catch(() => {}); };
@@ -9798,7 +9798,7 @@ async function truckExpensesModal(code) {
     h('thead', {}, h('tr', {}, ...head.map((x) => h('th', {}, x)))),
     h('tbody', {}, rows)));
   const body = h('div', {},
-    h('p', { class: 'muted' }, 'آخر ٦ شهور: السولار (لتر وجنيه وكيلومترات ولتر/١٠٠كم) + مصاريف العربية المسجلة، والفرق عن الشهر اللي قبله.'),
+    h('p', { class: 'muted' }, 'آخر ٦ شهور: السولار (لتر وجنيه وكيلومترات ولتر/١٠٠كم) + مصاريف السيارة المسجلة، والفرق عن الشهر السابق.'),
     table,
     h('small', { class: 'muted' }, d.rule || 'الاعتماد للمحاسب — الكشف بيعرض المسجّل والمعتمد، ومابيصرفش.'));
   modal(trf('كشف مصاريف العربية {v}', { v: code }), body, [h('button', { class: 'btn', onclick: () => closeModal() }, 'قفل')], 1000);
@@ -9822,7 +9822,7 @@ async function shareLinkDialog(row) {
       h('div', {}, h('b', {}, 'لينك المشاركة'), h('div', { dir: 'ltr', style: 'word-break:break-all;margin:6px 0' }, link)),
       h('div', { class: 'muted' }, 'بينتهي: ' + fmtDate(String(st.expires_at || '').slice(0, 10)) + ' · اتفتح ' + (st.views || 0) + ' مرة'),
       h('div', { class: 'dz-acts' },
-        h('button', { class: 'btn ghost sm', onclick: () => copyText(link) }, 'نسخ اللينك'),
+        h('button', { class: 'btn ghost sm', onclick: () => copyText(link) }, 'نسخ الرابط'),
         h('button', { class: 'btn danger sm', onclick: async () => { if (!await askConfirm('تلغي لينك المشاركة؟')) return; try { await api('share/manage', { method: 'DELETE', body: { operation: row.code } }); toast('اللينك اتلغى'); draw(); } catch (e) { err.textContent = tr(e.message); } } }, 'إلغاء اللينك')));
   };
   modal(trf('لينك مشاركة — {v}', { v: row.code }), h('div', { class: 'panel' }, box, err), [h('button', { class: 'btn', onclick: () => closeModal() }, 'قفل')], 560);

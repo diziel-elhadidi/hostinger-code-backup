@@ -97,7 +97,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   }
   function doLoginClick(btn) {
     var un = usernameValue();
-    if (!un) { toast('اكتب اسم المستخدم أو رقم الموبايل الأول.'); return; }
+    if (!un) { toast('اكتب اسم المستخدم أو رقم الموبايل أولًا.'); return; }
     localStorage.setItem('pk_user', un);
     if (isStandalone()) {
       report('login-standalone', { name: 'PWAMode', message: 'display-mode standalone' }, un);

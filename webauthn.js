@@ -83,11 +83,11 @@ async function registerBegin(ctx, D) {
 async function registerFinish(ctx, D) {
   const { send, readBody, HttpErr, req, ip } = ctx;
   const u = ctx.user && ctx.user();
-  if (!u) throw new HttpErr(401, 'الجلسة انتهت. سجّل دخول بكلمة المرور وجرّب تاني.');
+  if (!u) throw new HttpErr(401, 'انتهت الجلسة. سجّل الدخول بكلمة المرور وحاول مرة أخرى.');
   ensure(D);
   const b = await readBody(req, 20000);
   const st = takeChallenge(D, 'reg:' + u.id, 'reg');
-  if (!st) throw new HttpErr(400, 'الطلب انتهت صلاحيته. اضغط «فعّل البصمة» تاني.');
+  if (!st) throw new HttpErr(400, 'انتهت صلاحية الطلب. اضغط «فعّل البصمة» مرة أخرى.');
   let v;
   try {
     v = await verifyRegistrationResponse({
@@ -154,7 +154,7 @@ async function loginFinish(ctx, D, newSession, SECURE) {
   // عند البدء، فمستحيل يتطابق هنا. الدخول بالبصمة بيبدأ باسم المستخدم، فالتحدي مربوط بالحساب دايمًا.
   const st = takeChallenge(D, 'log:' + u.id, 'log');
   const stAny = st || null;
-  if (!stAny) throw new HttpErr(400, 'الطلب انتهت صلاحيته. اضغط «دخول بالبصمة» تاني.');
+  if (!stAny) throw new HttpErr(400, 'انتهت صلاحية الطلب. اضغط «دخول بالبصمة» مرة أخرى.');
   let v;
   try {
     v = await verifyAuthenticationResponse({

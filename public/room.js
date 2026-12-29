@@ -189,7 +189,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         btn.disabled = true;
         put('/api/trucks/' + encodeURIComponent(t.code), { ops_emp: sel.value })
           .then(function () { return reload(['trucks']); })
-          .then(function () { renderFleet(); flash('العربية اتسندت', 'ok'); })
+          .then(function () { renderFleet(); flash('السيارة أُسندت', 'ok'); })
           .catch(function (e) { btn.disabled = false; flash('تعذّر الإسناد: ' + e.message, 'bad'); });
       };
       r.appendChild(sel); r.appendChild(btn);
@@ -231,7 +231,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         btn.disabled = true;
         put('/api/operations/' + encodeURIComponent(o.code), body)
           .then(function () { return reload(['ops', 'trucks']); })
-          .then(function () { renderOps(); renderFleet(); flash('النقلة اتسندت', 'ok'); })
+          .then(function () { renderOps(); renderFleet(); flash('النقلة أُسندت', 'ok'); })
           .catch(function (e) { btn.disabled = false; flash('تعذّر الإسناد: ' + e.message, 'bad'); });
       };
       r.appendChild(tsel); r.appendChild(dsel); r.appendChild(btn);

@@ -14,7 +14,7 @@ const EVENTS = [
   { key: 'offers', label: 'عروض الأسعار والتفاوض', note: 'عرض جديد، تأكيد المورد، اعتذار المورد، انتهاء ميعاد التأكيد' },
   { key: 'trip', label: 'تحديثات الرحلات والعطلات', note: 'تغيير حالة الرحلة والعطلات التي تحتاج موافقتك' },
   { key: 'billing', label: 'الفواتير والمستحقات', note: 'فاتورة إيجار جديدة أو مستند تحصيل' },
-  { key: 'account', label: 'أمان الحساب', note: 'تنبيهات الدخول وكلمة السر' },
+  { key: 'account', label: 'أمان الحساب', note: 'تنبيهات الدخول وكلمة المرور' },
   // UJ-NOTIF-11.5 (٢٨ ديسمبر ٢٠٢٦ — أمر main): نوع مستقل — تفضيلاته لوحده، ما يتقفلش مع الرحلات
   { key: 'weather', label: 'تحذيرات الطقس', note: 'رياح شديدة أو أمطار أو حرارة/برودة تعدّي العتبات على نقلة لك' }
 ];
@@ -675,7 +675,7 @@ function taskAssigned(code, row, actor) { return safe(() => {
   if (!row || !row.assignee) return 0;
   const ids = D.db.prepare('SELECT id FROM users WHERE employee=? AND active=1').all(row.assignee).map(r => r.id).filter(id => !actor || id !== actor.id);
   const t = String(row.title || '').slice(0, 80);
-  if (ids.length) return notify(ids, { title: 'اتكلّفت بمهمة جديدة', body: `${t} — مهمة ${code}. افتح المهام وشوف التفاصيل والموعد.`, url: '/staff/#/tasks/' + encodeURIComponent(code), tag: 'task-' + code , type: 'tasks'});
+  if (ids.length) return notify(ids, { title: 'اتكلّفت بمهمة جديدة', body: `${t} — مهمة ${code}. افتح المهام واطلع على التفاصيل والموعد.`, url: '/staff/#/tasks/' + encodeURIComponent(code), tag: 'task-' + code , type: 'tasks'});
   // موافقة محمد (71568714): المكلّف مالوش حساب دخول؟ الإشعار يروح للمدير/المالك بدل ما يضيع
   const emp = D.db.prepare('SELECT name FROM employees WHERE code=?').get(row.assignee);
   const own = D.db.prepare("SELECT id FROM users WHERE active=1 AND COALESCE(review_account,0)=0 AND (role='owner' OR username='elhadidi')").all().map((r) => r.id);   // المالك بس + مدير التشغيل (قرار محمد 10:16)

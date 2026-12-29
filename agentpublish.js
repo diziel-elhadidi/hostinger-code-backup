@@ -194,7 +194,7 @@ function reply(code, b, u) {
     return { ok: true, status: 'declined', code: r.code };
   }
   const price = Number(b && b.price);
-  if (!(price > 0)) throw bad('السعر لازم يكون أكبر من صفر');
+  if (!(price > 0)) throw bad('السعر يجب أن يكون أكبر من صفر');
   const basis = BASIS.includes(String(b && b.basis)) ? String(b.basis) : BASIS[0];
   const trucks = b && b.trucks != null && b.trucks !== '' ? Math.max(1, Math.round(Number(b.trucks))) : null;
   D.tx(() => {

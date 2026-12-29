@@ -65,7 +65,7 @@ status().catch(()=>say('مش قادرين نراجع الطلب دلوقتي.'))
       }
       return reply(res,404,{error:'Not found'});
     } catch (_) {
-      return reply(res,503,{ok:false,error:'الاسترجاع غير متاح دلوقتي.'});
+      return reply(res,503,{ok:false,error:'الاسترجاع غير متاح الآن.'});
     }
   };
 }

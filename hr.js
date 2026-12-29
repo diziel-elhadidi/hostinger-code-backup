@@ -90,7 +90,7 @@ function autoClose() { _tickLog('hr');
 }
 let autoTimer = null; function start() { if (autoTimer) return; autoTimer = setInterval(() => { try { autoClose(); } catch {} }, 60 * 1000); autoTimer.unref && autoTimer.unref(); try { autoClose(); } catch {} }
 // وقت جاي من الشاشة (ISO): لازم يكون صحيح ومش في المستقبل
-const isoIn = (v, l, bad) => { const t = Date.parse(String(v || '')); if (!v || Number.isNaN(t)) throw bad(`${l}: الوقت غير صحيح`); if (t > Date.now() + 60e3) throw bad(`${l}: مينفعش وقت في المستقبل`); return new Date(t).toISOString(); };
+const isoIn = (v, l, bad) => { const t = Date.parse(String(v || '')); if (!v || Number.isNaN(t)) throw bad(`${l}: الوقت غير صحيح`); if (t > Date.now() + 60e3) throw bad(`${l}: لا يمكن وقت في المستقبل`); return new Date(t).toISOString(); };
 const span = (a, b) => dayN(b) - dayN(a) + 1;
 const overlap = (a1, a2, b1, b2) => { const s = a1 > b1 ? a1 : b1, e = a2 < b2 ? a2 : b2; return s <= e ? span(s, e) : 0; };
 const num = (v) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '')) && Number.isFinite(+v) ? +v : NaN;
@@ -233,7 +233,7 @@ async function route(ctx) {
       const r = db.prepare('INSERT INTO hr_attendance(emp,username,day,in_at,in_lat,in_lng,in_acc,site_id,site_name,shift_id,shift_name,late_min,in_dist) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').run(me, u.username, day0, now, g.lat, g.lng, g.acc, pc.site ? pc.site.id : null, pc.site ? pc.site.name : null, pc.shift ? pc.shift.id : null, pc.shift ? pc.shift.name : null, late, pc.dist);
       D.audit(u.username, 'checkin', 'employees', me, g); return send(res, 200, { ok: true, id: Number(r.lastInsertRowid), at: now }), true;
     }
-    if (!open) throw bad('أنت غير مسجل دخول. سجّل الدخول أولًا.');
+    if (!open) throw bad('أنت غير مسجل الدخول. سجّل الدخول أولًا.');
     try { placeCheck(me, g, bad); } catch (e) { D.audit(u.username, 'checkout_out_of_range', 'employees', me, g); throw e; }
     const hrs = (new Date(now) - new Date(open.in_at)) / 36e5;
     if (hrs < MIN_SHIFT_H) throw bad(`لسه مكمّلتش ${MIN_SHIFT_H} ساعات شغل (عدّى ${round2(hrs)} ساعة بس). الانصراف المبكر محتاج اعتماد مدير — كلّم مديرك يسجّل انصرافك من صفحة «الحضور والانصراف».`);

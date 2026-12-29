@@ -252,7 +252,7 @@ async function route(c) {
     const c2 = get(u); const localNow = new Date(Date.now() + c2.tz * 60000);
     const list = times(localNow, c2.tz, c2.lat, c2.lng);
     const nx = list.filter(x => x.at && x.at > Date.now() && PRAY.indexOf(x.name) >= 0)[0] || list[2];
-    const n = NT.notify([u.id], { type: 'adhan', title: 'اختبار مواقيت الصلاة', body: 'الإشعار شغال. الصلاة الجاية: ' + nx.name + ' (' + hhmm(nx.at, c2.tz) + ').', url: appUrl(u), tag: 'adhan-test' });
+    const n = NT.notify([u.id], { type: 'adhan', title: 'اختبار مواقيت الصلاة', body: 'الإشعار يعمل. الصلاة القادمة:' + nx.name + ' (' + hhmm(nx.at, c2.tz) + ').', url: appUrl(u), tag: 'adhan-test' });
     let dev = 0; try { dev = require('./fcm').count(u.id); } catch (e) {}
     let web = 0; try { web = D.db.prepare('SELECT COUNT(*) c FROM push_subs WHERE user_id=?').get(u.id).c; } catch (e) {}
     send(c.res, 200, { ok: true, notified: n, devices: dev, web_push: web });

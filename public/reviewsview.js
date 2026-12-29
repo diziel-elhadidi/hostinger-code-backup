@@ -95,7 +95,7 @@
           var jj = await rr.json();
           box.innerHTML = mdToHtml(jj.text);
           box.style.display = 'block';
-          btn.textContent = 'اقفل التقرير';
+          btn.textContent = 'أغلق التقرير';
         } catch (e) { btn.textContent = 'افتح التقرير'; box.textContent = 'تعذّر تحميل التقرير (' + e.message + ').'; box.style.display = 'block'; }
       };
       card.appendChild(btn);

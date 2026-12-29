@@ -129,7 +129,7 @@ function cancel(code, { by, role, reason, c } = {}) {
   D.db.prepare('UPDATE entry_permits SET status=?,cancelled_at=?,cancelled_by=?,cancelled_role=?,cancel_reason=?,updated_at=?,updated_by=? WHERE id=?')
     .run('cancelled', now, by || '', role || '', clip(reason, 300) || null, now, by || '', r.id);
   D.bump(); D.audit(by || '', 'entry_permit_cancel', 'entry_permits', r.code, { op: r.op_code, reason: clip(reason, 300) });
-  try { const u = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(String(r.driver || '')); if (u && u.user_id) require('./notify').notify([u.user_id], { title: 'تصريح الدخول اتلغى', body: 'التصريح ' + r.code + ' لرحلة ' + r.op_code + ' اتلغى. متعرضهوش عند الدخول.', url: '/driver/#/trip/' + r.op_code, tag: 'epc-' + r.code, kind: 'entry_permit', ref_type: 'operations', ref_code: r.op_code }); } catch (e) {}
+  try { const u = D.db.prepare('SELECT user_id FROM drivers WHERE code=?').get(String(r.driver || '')); if (u && u.user_id) require('./notify').notify([u.user_id], { title: 'تصريح الدخول أُلغي', body: 'التصريح ' + r.code + ' لرحلة ' + r.op_code + 'أُلغي. لا تعرضه عند الدخول.', url: '/driver/#/trip/' + r.op_code, tag: 'epc-' + r.code, kind: 'entry_permit', ref_type: 'operations', ref_code: r.op_code }); } catch (e) {}
   return { ok: true, permit: view(row(r.code)) };
 }
 
