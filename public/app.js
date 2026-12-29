@@ -547,7 +547,11 @@ function fmt(f, v) {
   return String(v);
 }
 // العملات: الجنيه عملة الأساس. المبلغ اللي بعملة تانية بتتكتب عملته جنبه، والمجاميع تفضل بالجنيه فقط
-const BASE_CUR = 'جنيه'; const curOf = (v) => v || BASE_CUR; const curSfx = (c) => c && c !== BASE_CUR ? ' ' + c : ''; const moneyC = (v, cur, d) => fmtNum(v, d) + '\u00A0' + curOf(cur);   // PH-MONEYNBSP
+const BASE_CUR = 'جنيه'; const CUR_FIELD_KEYS = ['c_cur', 's_cur', 'k_cur', 'currency', 's_currency', 'comm_currency', 'cur'];
+// OPS-CUR-RAW-FIELD: بيانات قديمة اتكتب فيها اسم الحقل ('s_cur') بدل العملة — بتتعرض «16400 s_cur» بدل «16400 جنيه».
+// العرض بيعامل أي قيمة = اسم حقل عملة كأنها العملة الأساسية، والكتابة الجديدة بترفض القيمة دي على السيرفر.
+const _isCurKey = (v) => CUR_FIELD_KEYS.includes(String(v == null ? '' : v).trim());
+const curOf = (v) => (v && !_isCurKey(v) ? v : BASE_CUR); const curSfx = (c) => (c && !_isCurKey(c) && c !== BASE_CUR ? ' ' + c : ''); const moneyC = (v, cur, d) => fmtNum(v, d) + '\u00A0' + curOf(cur);   // PH-MONEYNBSP
 
 // UI-199: نطاق من–إلى لو فيه حد أدنى وأقصى، ومن غير رقم خالص لو مفيش سعر (نفس قاعدة pricelabel.js)
 function offerPriceLabel(r) { const n = (v) => { if (v === null || v === undefined || v === '') return null; const x = Number(String(v).replace(/[^\d.-]/g, '')); return Number.isFinite(x) && x > 0 ? x : null; };

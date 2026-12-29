@@ -837,6 +837,10 @@ function prepare(e, input, u, existing, opts = {}) {
       else if (nz(full.price) && (priceIn || !nz(full.unit_price))) { const _S2=(() => { try { return D.getSettings(); } catch (e) { return {}; } })(); const _q2=M.qtyInUnit(full, full.unit, _S2); const _den=(_q2==null||!(_q2>0))?(+full.qty_plan):_q2; const up = K.round2(+full.price / +_den); if (!sameNum(full.unit_price, up)) out.unit_price = full.unit_price = up; }   // اتكتب سعر الشاحنة بس: سعر الوحدة = السعر ÷ الكمية
     }
   }
+  // OPS-CUR-RAW-FIELD (٢٩ ديسمبر ٢٠٢٦): عمود العملة كان بيتقبل اسم الحقل نفسه ('s_cur') بدل العملة،
+  // فالشاشة تطبع «16400 s_cur». الكتابة الجديدة بترفض القيمة دي من أي كيان.
+  { const _CK = ['c_cur', 's_cur', 'k_cur', 'currency', 's_currency', 'comm_currency'];
+    for (const _k of _CK) if (_k in out && _CK.includes(String(out[_k] == null ? '' : out[_k]).trim())) throw bad('عملة غير صالحة في «' + _k + '» — اكتب اسم العملة (مثال: جنيه) مش اسم الحقل'); }
   if (e === 'offers' && !full.currency && u.role !== 'operations') out.currency = full.currency = M.BASE_CUR;   // EX-092b: تحويل مدير التشغيل (المسار الضيق في PUT) لا يكتب currency — مدير التشغيل لا يلمس حقلًا ماليًا ولا حتى القيمة الافتراضية // 2026-12-07: العملة لا تبقى فارغة أبدًا — الافتراضي جنيه
   if (e === 'offers') { if (M.RENT_CALCS.includes(full.calc)) { if (full.calc === M.RENT_CALCS[1] && !full.bill_cycle) out.bill_cycle = full.bill_cycle = M.CYCLE_MONTH; } else if (full.bill_cycle) out.bill_cycle = full.bill_cycle = null; }   // الإيجار الشهري يُفوتر كل شهر ما لم يُحدد غير ذلك. وغير الإيجار: لا فوترة دورية
   if (e === 'offers') {
