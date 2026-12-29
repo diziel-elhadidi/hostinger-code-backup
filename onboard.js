@@ -115,6 +115,19 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
       try {
         const _pc = D.insert('parties', { name, type: kind === 'client' ? 'عميل مباشر' : 'مورد', phone: phone || null, contact: contact || null, address: address || null, reg_date: String(D.now()).slice(0, 10), status: 'غير نشط', approval: 'بانتظار الموافقة', source: 'تطبيق', client_class: kind === 'client' ? (client_class || undefined) : undefined, notes: note || null }, username);
         D.db.prepare('UPDATE users SET party=? WHERE id=?').run(_pc, uid);
+        // CLIENT-AUTO-APPROVE (٢٩ ديسمبر ٢٠٢٦، قرار محمد): العميل الجديد بيتفتح على طول — مفيش «قيد المراجعة».
+        //   الصلاحيات زي ما هي (نفس permsOf) — الفتح معناه «مفيش انتظار مراجعة»، مش صلاحيات أوسع.
+        if (kind === 'client') {
+          try {
+            D.db.prepare('UPDATE signups SET status=? WHERE user_id=? AND status=?').run(ST.ok, uid, ST.pending);
+            const _pcode = (D.db.prepare('SELECT party FROM users WHERE id=?').get(uid) || {}).party || _pc;
+            // الدور لازم يتحول من «متقدم» لـ«بوابة» — ده اللي بيحوّل الحساب من «بانتظار المراجعة» لعميل شغال.
+            //   نفس دور العميل المعتمد بالظبط؛ الصلاحيات بتيجي من permsOf زي ما هي.
+            try { D.db.prepare('UPDATE users SET role=? WHERE id=? AND role=?').run(require('./portal').ROLE, uid, ROLE); } catch (e) { }
+            D.db.prepare("UPDATE parties SET status='نشط', approval='معتمد' WHERE code=? OR phone=?").run(String(_pcode), String(phone || ''));
+            D.audit(String(phone || username || uid), 'client_auto_approve', 'parties', String(_pcode), { kind, auto: true, signup_status: ST.ok });
+          } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'onboard.js:auto_approve' }); } catch (e2) { } }
+        }
       } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'onboard.js:signup_party' }); } catch (e2) {} }
     }
     if (marketing) D.db.prepare('UPDATE signups SET marketing_ok=1, marketing_at=? WHERE id=?').run(D.now(), sid);
