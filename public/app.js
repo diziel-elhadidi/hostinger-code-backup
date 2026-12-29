@@ -11550,7 +11550,8 @@ async function portalRoute() {
     // ACCOUNT-RENDERS-ME (٢٩ ديسمبر ٢٠٢٦، أمر محمد): «كشف الحساب» (#/account) كانت بتطلع بيضا على برود
     //   رغم إن الرد ٢٠٠ وفيه totals/lines. بقت تعرض شاشة «بياناتي» (#/me) نفسها — نفس المحتوى اللي محمد
     //   شاف إنه شغال — وكشف الحساب له مدخله من تبويب «طرق الدفع»/الكشف. مفيش صفحة فاضية في أي حالة.
-    if (k === 'account') { try { return await portalMe(); } catch (e) { return portalShell('account', h('h1', { class: 'dz-h1' }, 'حسابي'), h('div', { class: 'panel' }, h('div', { class: 'err' }, tr((e && e.message) || 'تعذّر تحميل بيانات الحساب')), h('button', { class: 'btn ghost sm', onclick: () => portalRoute() }, 'إعادة المحاولة'))); } }
+    // UI-289: كشف الحساب في مكان واحد — #/account يفتح الشاشة (portalAccount)، والملف الشخصي على #/me
+    if (k === 'account') { try { return await portalAccount(); } catch (e) { return portalShell('account', h('h1', { class: 'dz-h1' }, 'حسابي'), h('div', { class: 'panel' }, h('div', { class: 'err' }, tr((e && e.message) || 'تعذّر تحميل بيانات الحساب')), h('button', { class: 'btn ghost sm', onclick: () => portalRoute() }, 'إعادة المحاولة'))); } }
     if (k === 'contracts' && hm.kind === 'client') return portalContracts();
     if (k === 'contract-plans' && hm.kind === 'client') return await window.pageContractPlans(parts[1] || '', parts[2] || '');   // ٢٦٥٧–٢٦٦٤: خطط النقل المتعاقد عليها (public/contractplans.js)
     if (k === 'plans' && hm.kind === 'client') { for (let w = 0; w < 60 && typeof window.pageTransportPlans !== 'function'; w++) await new Promise((r) => setTimeout(r, 50)); if (typeof window.pageTransportPlans === 'function') return window.pageTransportPlans(); }   // UJ-PLAN: شاشة خطط النقل (public/plan.js)
