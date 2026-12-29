@@ -114,6 +114,9 @@ function migrate() {
   if (hasTbl('trailer_types')) { const ht = new Set(db.prepare('PRAGMA table_info("trailer_types")').all().map(r => r.name)); if (!ht.has('descr')) db.exec('ALTER TABLE "trailer_types" ADD COLUMN "descr" TEXT'); }
   // 2026-12-17 (أمر main): مرفقات الإثبات تتعلم — العمود في الجدول وفي مسار الترحيل مع بعض
   if (hasTbl('attachments')) { const hatt = new Set(db.prepare('PRAGMA table_info("attachments")').all().map(r => r.name)); if (!hatt.has('is_test')) db.exec('ALTER TABLE "attachments" ADD COLUMN "is_test" INTEGER DEFAULT 0'); }
+  // 2026-12-30 (أمر main): مصروف الطريق بعمود رقمي + جدول سداد أجرة السواق — بيانات بشرية، صفر حساب تلقائي.
+  if (hasTbl('operations')) { const ho = new Set(db.prepare('PRAGMA table_info("operations")').all().map(r => r.name)); if (!ho.has('road_expense')) db.exec('ALTER TABLE "operations" ADD COLUMN "road_expense" REAL'); }
+  try { db.exec('CREATE TABLE IF NOT EXISTS driver_payments (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT, operation TEXT, driver TEXT, amount REAL, method TEXT, paid_at TEXT, paid_by TEXT, note TEXT, void INTEGER DEFAULT 0, created_at TEXT, created_by TEXT, is_test INTEGER DEFAULT 0)'); } catch (e) { }
   // p-hq: نوع المكان (مقر رئيسي / فرع / موقع) والمنطقة — أعمدة جديدة على جدول الأماكن (آمن للتكرار)
   if (hasTbl('places')) { const hp = new Set(db.prepare('PRAGMA table_info("places")').all().map(r => r.name));
     for (const c of ['site_type', 'region']) if (!hp.has(c)) db.exec(`ALTER TABLE "places" ADD COLUMN "${c}" TEXT`); }

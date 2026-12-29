@@ -142,13 +142,16 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const tip = r2(+o.s_tip || 0);
         // 2026-12-30 (أمر main): الأجرة من نفس المصدر المحسوب — compute.js:441 (driver_wage_eff) ومصدرها manual/pct من إعداد driver_pct.
         const fare = o.driver_wage_eff == null ? null : r2(o.driver_wage_eff);
-        return { code: o.code, date: o.delivery_date || o.start_date || '', route: (o.from_place || '—') + ' ← ' + (o.to_place || '—'), status: o.status, custody, fare, fare_source: o.driver_wage_source || null, tip_client: 0, tip_company: 0, tip_total: tip };
+        // 2026-12-30 (أمر main): المصروف والمدفوع أرقام بشرية مسجّلة — مفيش «مستحق» محسوب تلقائيًا (سياسة السداد لسه قرار محمد).
+        const expense = o.road_expense == null || o.road_expense === '' ? null : r2(o.road_expense);
+        const paid = (() => { try { const r = D.db.prepare('SELECT COALESCE(SUM(amount),0) s, COUNT(*) n FROM driver_payments WHERE operation=? AND void=0').get(o.code); return { total: r2(r && r.s), count: Number((r && r.n) || 0) }; } catch (e) { return { total: 0, count: 0 }; } })();
+        return { code: o.code, date: o.delivery_date || o.start_date || '', route: (o.from_place || '—') + ' ← ' + (o.to_place || '—'), status: o.status, custody, fare, fare_source: o.driver_wage_source || null, expense, expense_source: 'road_expense', paid: paid.total, payments_count: paid.count, due: null, due_note: 'مستحق الأجرة بيتحدد بسياسة السداد — لسه مش مفعّلة', tip_client: 0, tip_company: 0, tip_total: tip };
       });
-      const tot = trips.reduce((a, t) => ({ custody: a.custody + t.custody, tip: a.tip + t.tip_total, fare: a.fare + (t.fare || 0) }), { custody: 0, tip: 0, fare: 0 });
+      const tot = trips.reduce((a, t) => ({ custody: a.custody + t.custody, tip: a.tip + t.tip_total, fare: a.fare + (t.fare || 0), expense: a.expense + (t.expense || 0), paid: a.paid + (t.paid || 0) }), { custody: 0, tip: 0, fare: 0, expense: 0, paid: 0 });
       const note = trips.length
         ? 'آخر ' + trips.length + ' رحلة مسلّمة على حسابك. العهدة جزء من حساب المركبة لا أجرتك، والإكرامية بند مسجّل على الرحلة.'
         : 'لا توجد رحلات مُسلَّمة على حسابك حتى الآن، فالأرقام صفر. وستظهر أول رحلة تُسلَّم هنا.';
-      return send(res, 200, { trips, totals: { custody: r2(tot.custody), fare: r2(tot.fare), tip_client: 0, tip_company: 0, tip_total: r2(tot.tip) }, note }), true;
+      return send(res, 200, { trips, totals: { custody: r2(tot.custody), fare: r2(tot.fare), expense: r2(tot.expense), paid: r2(tot.paid), due: null, tip_client: 0, tip_company: 0, tip_total: r2(tot.tip) }, note }), true;
     }
     if (p[1] === 'home' && method === 'GET') {
       const _plc = (() => { const m = new Map(); try { for (const r of D.db.prepare('SELECT code, name, lat, lng FROM places').all()) m.set(String(r.code), r); } catch (e) {} return m; })();
