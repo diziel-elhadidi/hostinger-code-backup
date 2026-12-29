@@ -122,6 +122,9 @@ async function route({ req, res, p, method, send, readBody, bad, HttpErr, ip, ne
     try { _mailDown = !require('./mail').config(); } catch (e) { _mailDown = true; }
     //     رد عام في الحالتين: لا تسريب لوجود الإيميل من عدمه
     const _body = { ok: true, need_email_otp: true, email: maskEmail(email), cooldown };
+    // OTP-SILENT-FALSE-SUCCESS (٢٩ ديسمبر ٢٠٢٦): سطر مساعدة ثابت في كل الردود (موجود/غير موجود/نجح/فشل) — مش بيقول
+    // إن الحساب موجود، بس بيمنع العميل إنه يقعد مستني كود مش جاي من غير ما يعرف يعمل إيه.
+    _body.note = 'لو الكود مجالكش في دقيقتين: جرّب تدخل بكلمة المرور، أو اضغط «ابعته تاني»، أو كلّم الدعم.';
     if (_mailDown) { _body.delivery = 'unavailable'; _body.note = 'إيميل النظام مش متظبط — الكود مش بيتبعت لحد ما الإدارة تظبطه'; }
     return send(res, 200, _body, otpCookie ? { 'Set-Cookie': otpCookie } : undefined), true;
   }
