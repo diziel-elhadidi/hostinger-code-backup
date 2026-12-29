@@ -241,7 +241,9 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     if (email) D.db.prepare('UPDATE users SET email=? WHERE id=?').run(email, uid);
     if (!email) {   // مفيش إيميل ⇒ مفيش كود تحقق بريد. الحساب بيتعمل «بانتظار الموافقة» زي أي تسجيل، والدخول بعد الاعتماد.
       try { D.audit(phone, 'signup_no_email', 'signups', String(uid), { kind }); } catch (e) {}
-      return send(res, 200, { ok: true, no_email: true, phone }), true;
+      // SIGNUP-INSTANT-SESSION (٢٩ ديسمبر ٢٠٢٦، قرار محمد): مسار «اسم + موبايل + رقم سري» بيدخل على طول.
+      //   كان بيرجّع من غير جلسة، والمستخدم يضطر يعمل دخول تاني بعد التسجيل.
+      return send(res, 200, { ok: true, no_email: true, phone }, newSession ? { 'Set-Cookie': newSession(uid) } : undefined), true;
     }
     const urow = D.db.prepare('SELECT * FROM users WHERE id=?').get(uid);
     const rr = await require('./emailauth').issueAndDeliver(urow, 'كود تأكيد الحساب — ديزل', require('./otp').bindOf(req).did); const via = rr.via;
