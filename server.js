@@ -74,6 +74,7 @@ try { require('./credit-holds').ensure(); } catch (e) { console.error('credit-ho
 try { require('./ownerrecovery').ensure(); } catch (e) { console.error('ownerrecovery.ensure', e.message); }
 try { require('./legal').warnIfMissing(); } catch (e) { console.error('legal.enforceState', e.message); }   // 2026-12-15: تحذير واضح في اللوج لو مفتاح الإجبار القانوني غايب
 try { require('./combination').ensure(); } catch (e) { console.error('combination.ensure', e.message); }   // 2026-12-15: تشكيلة الرحلة (قاطرة + مقطورة)
+try { require('./opsarchive').ensure(); } catch (e) { console.error('opsarchive.ensure', e.message); }   // 2026-12-29 (UJ-CORE-02)
 try { require('./afterhours').ensure(); } catch (e) { console.error('afterhours.ensure', e.message); }   // 2026-12-29 (AFTER-HOURS-MONITOR-1229)
 try { require('./scaleint').ensure(); } catch (e) { console.error('scaleint.ensure', e.message); }   // 2026-12-29 (SCALE-INTEGRATION-1229)
 try { require('./unloadplan').ensure(); } catch (e) { console.error('unloadplan.ensure', e.message); }   // 2026-12-29 (UNLOAD-PLAN-1229)
@@ -1788,6 +1789,13 @@ async function apiInner(req, res, url) {
   if (await require('./ctrtpl').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // قوالب بنود العقد + قرارات البنود
   if (await require('./ccontract').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./opencontracts').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
+  if (await require('./opsarchive').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-CORE-02: أرشفة النقلات الأقدم من سنة + تصدير Excel
+  if (await require('./afterhours').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // AFTER-HOURS-MONITOR-1229
+  if (await require('./scaleint').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // SCALE-INTEGRATION-1229
+  if (await require('./unloadplan').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UNLOAD-PLAN-1229
+  if (await require('./loadplan').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // LOAD-PLAN-1229
+  if (await require('./carrierspecialty').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // CARRIER-SPECIALTY-1229
+  if (await require('./paytermsmatch').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // MATCH-PAY-TERMS-1229
   if (await require('./ocrequests').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./ocrequests').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // طلب عقد تشغيل من العميل + طابور فريق ديزل (2026-12-15)
   // المستندات التعاقدية: نسخ + مراجعة محامٍ + دفعات + بوابة إصدار (2026-12-15)
@@ -1795,6 +1803,13 @@ async function apiInner(req, res, url) {
   // رخصة العربية: رفع من الوكيل/المالك واعتماد من التشغيل (2026-12-15)
   // 2026-12-15: الصفحات التوثيقية كانت تحت /downloads/ (مسار عام). بقت هنا بجلسة موظفين بس.
   if (method === 'GET' && p[0] === 'static-docs' && p[1]) {
+  if (await require('./opsarchive').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-CORE-02: أرشفة النقلات الأقدم من سنة + تصدير Excel
+  if (await require('./afterhours').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // AFTER-HOURS-MONITOR-1229
+  if (await require('./scaleint').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // SCALE-INTEGRATION-1229
+  if (await require('./unloadplan').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UNLOAD-PLAN-1229
+  if (await require('./loadplan').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // LOAD-PLAN-1229
+  if (await require('./carrierspecialty').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // CARRIER-SPECIALTY-1229
+  if (await require('./paytermsmatch').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // MATCH-PAY-TERMS-1229
     const uu = getUser(req); if (!uu) throw forbid('سجّل الدخول');
     if (uu.role === 'portal' || uu.role === 'driver') throw forbid('هذه الصفحة للموظفين');
     const MAP = { 'uploads-log': 'uploads-log.html', 'apps': 'apps.html' };
