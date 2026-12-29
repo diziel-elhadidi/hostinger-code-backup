@@ -83,6 +83,23 @@ try { db.exec('ALTER TABLE bol_signatures ADD COLUMN signed_by TEXT'); } catch (
 const now = () => new Date().toISOString();
 const pad = (n, w) => String(n).padStart(w, '0');
 
+// DBOL-VERSION-LOG (٢٩ ديسمبر ٢٠٢٦): كل إصدار بيحفظ نسخته الكاملة — الإصدار القديم يفضل مقروء بعد أي تعديل.
+// قبل كده bol_versions كان بيحفظ الوصف والمين والوقت بس، فلقطة الإصدار القديم كانت بتضيع.
+function ensureVersionSnapshots() {
+  try {
+    const cols = db.prepare('PRAGMA table_info(bol_versions)').all().map((x) => x.name);
+    if (!cols.includes('snapshot')) db.exec('ALTER TABLE bol_versions ADD COLUMN snapshot TEXT');
+  } catch (e) { /* قاعدة قديمة/مقفولة — الكود بيكمل بالوصف بس */ }
+}
+ensureVersionSnapshots();
+
+// قراءة سجل الإصدارات كامل: كل إصدار بلقطته ومين عدّل وامتى. الإصدار الأحدث الأول.
+function versions(id) {
+  let rows = [];
+  try { rows = db.prepare('SELECT version,change_note,changed_by,changed_at,snapshot FROM bol_versions WHERE bol_id=? ORDER BY version DESC').all(id); } catch (e) { rows = []; }
+  return rows.map((r) => { let sn = null; try { sn = r.snapshot ? JSON.parse(r.snapshot) : null; } catch (e) { sn = null; } return { version: r.version, change_note: r.change_note, changed_by: r.changed_by, changed_at: r.changed_at, snapshot: sn, readable: sn != null }; });
+}
+
 function nextNo(kind) {
   const year = new Date().getFullYear();
   const key = kind === 'seal' ? 'seal' : 'bol:' + year;
@@ -139,8 +156,8 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
   const _sql = `INSERT INTO bols(bol_no,seal_no,verify_code,op_code,wo_code,version,status,snapshot,lawyer_draft,issued_by,issued_at,is_test${_cols.map((k) => ',' + k).join('')}) VALUES(?,?,?,?,?,1,'valid',?,?,?,?,?${_cols.map(() => ',?').join('')})`;
   const r = db.prepare(_sql).run(bolNo, sealNo, vc, opCode, woCode || null, JSON.stringify(snapshot), (termsReview().approved ? 0 : 1), username, now(), isTest ? 1 : 0, ..._cols.map((k) => _vals[k]));
   const id = Number(r.lastInsertRowid);
-  db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at) VALUES(?,1,?,?,?)')
-    .run(id, 'إصدار v1', username, now());
+  db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at,snapshot) VALUES(?,1,?,?,?,?)')
+    .run(id, 'إصدار v1', username, now(), JSON.stringify(snapshot));   // DBOL-VERSION-LOG: لقطة v1 تتحفظ
   // 2653: العميل بيوصله إشعار «بوليصة جديدة» على الجرس برابط البوليصة
   try { const _op = db.prepare('SELECT client FROM operations WHERE code=?').get(String(opCode || '')); if (_op && _op.client) require('./notifbell').bolIssued({ code: opCode, client: _op.client, bol_no: bolNo }); } catch (e) {}
   try { require('./db').bump(); } catch (e) {}   // D21: bols يُكتب بالـSQL مباشرة — يجب إبطال كاش compute حتى يرى settle_status البوليصة
@@ -152,6 +169,7 @@ function get(id) {
   if (!b) return null;
   b.snapshot = JSON.parse(b.snapshot);
   b.versions = db.prepare('SELECT version,change_note,changed_by,changed_at FROM bol_versions WHERE bol_id=? ORDER BY version').all(id);
+  b.version_log = versions(id);   // DBOL-VERSION-LOG: اللقطات الكاملة لكل إصدار
   b.signatures = db.prepare('SELECT version,role,signer_name,method,signed_at,signed_by FROM bol_signatures WHERE bol_id=? ORDER BY version,role').all(id);
   return b;
 }
@@ -169,8 +187,8 @@ function bumpVersion(id, { snapshot, changeNote }, username) {
   D.tx(() => {
     db.prepare("UPDATE bols SET status='superseded' WHERE op_code=? AND status='valid' AND id<>?").run(b.op_code, id);
     db.prepare('UPDATE bols SET version=?, snapshot=?, status=?, issued_at=? WHERE id=?').run(v, JSON.stringify(snapshot), 'valid', now(), id);
-    db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at) VALUES(?,?,?,?,?)')
-      .run(id, v, changeNote || ('تعديل — إصدار v' + v), username, now());
+    db.prepare('INSERT INTO bol_versions(bol_id,version,change_note,changed_by,changed_at,snapshot) VALUES(?,?,?,?,?,?)')
+      .run(id, v, changeNote || ('تعديل — إصدار v' + v), username, now(), JSON.stringify(snapshot));   // DBOL-VERSION-LOG: لقطة كل إصدار
   });
   try { require('./db').bump(); } catch (e) {}
   return get(id);
@@ -1574,4 +1592,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
