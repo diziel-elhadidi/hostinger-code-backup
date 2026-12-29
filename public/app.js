@@ -13065,6 +13065,8 @@ const TEMP_STATES = ['جاف', 'مبرد', 'مجمد'];
 // CLIENT-TRUCK-TYPES-HIDE (قرار محمد · رسالة 217223490): ٦ أنواع ما تظهرش للعميل في طلب جديد
 // (صهريج · قلاب · سيارات · حاويات · فرداني · رأس). بتفضل في trucks.type لتسجيل العربية عند المالك.
 const CLIENT_HIDDEN_TYPES = /صهريج|قلاب|سيارات|حاويات|فرداني|رأس/;
+// WIZ-DESC-LIST (٢٩ ديسمبر ٢٠٢٦، قرار محمد): «وصف الشاحنة» اختيار واحد إجباري من قايمة ثابتة بأسماء محمد بالحرف — مفيش نص حر.
+const DESC_LIST = ['سطحه', 'براد', 'جوانب', 'كنتر صب', 'لوبد', 'جامبو'];
 const VEHICLES_FOR = (t) => {   // 2026-12-07 (محمد): «وصف الشاحنة» بيظهر بس الأنواع المناسبة لنوع النقل
   const all = TRUCK_TYPES().filter(x => x !== 'أخرى' && !CLIENT_HIDDEN_TYPES.test(String(x)));
   const s = String(t || '');
@@ -13588,8 +13590,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     });
     typeBox.append(h('p', { class: 'muted', style: 'margin:2px 0 6px' }, 'تفاصيل الشاحنة — ' + String((tDescSel && tDescSel.value) || '')), h('div', { class: 'grid' }, rows));
   };
-  const tDescSel = sheetPicker(() => VEHICLES_FOR(ttSel.value).concat(['أخرى']), 'اختار وصف الشاحنة');   // 2026-12-07 (محمد): «وصف الشاحنة» ← «وصف الشاحنة»
-  const tDescOther = h('input', { placeholder: 'اكتب وصف الشاحنة بنفسك', style: 'display:none' });
+  const tDescSel = sheetPicker(() => DESC_LIST, 'اختار وصف الشاحنة');   // WIZ-DESC-LIST   // 2026-12-07 (محمد): «وصف الشاحنة» ← «وصف الشاحنة»
   // 2026-12-07 (محمد): جامبو ← 4 متر ولا 6 متر (قايمة صغيرة جنبها)
   const jumboSel = sel(['4 متر', '6 متر', '8 متر', '12 متر', '13.6 متر', '15 متر'], '— اختياري —');
   const jumboWrap = h('div', { class: 'field' }, h('label', {}, 'طول الشاحنة'), jumboSel);   // 2026-12-07 (محمد — 74545392): طول الشاحنة حقل عام لكل الأنواع مش للجامبو بس
@@ -13599,14 +13600,14 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const capIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'مثال: 30' });
   const tDescVal = () => {
     const cur = String(tDescSel.value || '');
-    const base = cur === 'أخرى' ? String(tDescOther.value || '').trim() : cur.trim();
+    const base = cur.trim();
     if (!base) return '';
     const tExtra = TYPE_FIELDS(cur).map(tfText).filter(Boolean);
     const extra = [...tExtra, jumboSel.value ? 'طول الشاحنة ' + jumboSel.value : ''].filter(Boolean).join(' · ');
     return extra ? base + ' · ' + extra : base;
   };
   w.truck_desc = { get value() { return tDescVal(); } };
-  tDescSel.addEventListener('change', () => { tDescOther.style.display = tDescSel.value === 'أخرى' ? '' : 'none'; if (tDescSel.value !== 'أخرى') tDescOther.value = ''; paintTypeBox(); });
+  tDescSel.addEventListener('change', () => { paintTypeBox(); });
   // 2026-12-07: مستمع التصريح اتنقل لـpaneB (authFld هناك)
   const cvIn = h('input', { inputmode: 'decimal', placeholder: 'مثال: 250000', dir: 'ltr' });
   const cvFld = fld('cargo_value', 'القيمة المعلنة للبضاعة (ج.م) *', cvIn);   // WIZ-CARGO-VALUE-ALWAYS: الحقل ظاهر دايمًا
@@ -13793,7 +13794,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // 2026-12-07 (محمد — 74582539): 14 بند على 6 أقسام بالترتيب ده بالظبط
   const secTruck = h('div', {}, secPlace, intlBox, typeWrap,
     h('div', { class: 'grid' }, fld('truck_desc_ui', '5. نوع الشاحنة *', h('div', {}, vehP)), jumboWrap),
-    h('div', { class: 'grid' }, fld('truck_desc2', '6. وصف الشاحنة *', h('div', {}, tDescSel, tDescOther))), typeBox,
+    h('div', { class: 'grid' }, fld('truck_desc2', '6. وصف الشاحنة *', tDescSel)), typeBox,
     h('div', { class: 'field full' }, h('label', {}, '7. سفتي / مهمات أمان (مجانية)'), safetyIn));
   // TDZ-FIX (٢٩ ديسمبر ٢٠٢٦): التعريفات دي كانت تحت استخدامها بـ١٣٤ سطر — requestForm كانت بترمي
   // «Cannot access 'rcvName' before initialization» والفورم مكانش بيفتح خالص. التعريف قبل الاستخدام.
@@ -14016,8 +14017,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const tt = w.truck_type; const syncIntl = () => { intlBox.style.display = /دولي|دولى|international/i.test(String(tt.value || '')) ? '' : 'none'; };
     tt.addEventListener('change', syncIntl); tt.addEventListener('input', syncIntl); syncIntl();
     const syncType = () => {   // 2026-12-07: لو النوع اتغيّر والوصف مش مناسب يتشال
-      const ok = VEHICLES_FOR(ttSel.value).concat(['أخرى']); const cur = String(tDescSel.value || '');
-      if (cur && !ok.includes(cur)) { tDescSel.value = ''; tDescOther.value = ''; tDescOther.style.display = 'none'; }
+      const ok = DESC_LIST; const cur = String(tDescSel.value || '');
+      if (cur && !ok.includes(cur)) { tDescSel.value = ''; }
       paintTypeBox();
     };
     tt.addEventListener('change', syncType); tt.addEventListener('input', syncType); syncType();
@@ -14043,21 +14044,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     if (p.length === 3) { mode.value = 'حجز مسبق'; pdate.value = String(ap.date || ''); if (ap.time) ptime.value = ap.time; if (pdate.value) dlv.min = pdate.value; mode.onchange(); }
   }
   const snapshot = () => { PORTAL.reqDraft = { code: draftCode, status: draftStatus, cargo: [...cargoSel], mode: mode.value, pdate: pdate.value, ptime: ptime.value, tons: tons.value, trucks: trucks.value, maxLoad: maxLoad.value, pts: { from: pts.from, to: pts.to }, special: String((typeof specialTermsIn !== 'undefined' && specialTermsIn.value) || ''), step, w: Object.fromEntries(Object.entries(w).map(([k, el]) => [k, el.value])), tf: Object.fromEntries(Object.entries(tfIn).map(([k, el]) => [k, el && el.value])) }; };   // UJ-OPS-TF-PRESERVE: حقول نوع الشاحنة كانت برّه المسودة فكانت بتضيع
-  // WIZ-DESC-NOT-TYPE (٢٩ ديسمبر ٢٠٢٦، قرار محمد): «وصف الشاحنة» لازم يوصف العربية أو الحمولة فعليًا —
-  // مينفعش يبقى فاضي ولا نفس نوع الشاحنة (تريلا/ترلة/جامبو…) بعد التطبيع.
-  const DESC_NORM = (v) => String(v || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[إأآا]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\s\-_.،,·]/g, "").trim();
-  const DESC_ALIAS = { "ترله": "تريلا", "تريلا": "تريلا", "تريلاه": "تريلا" };
-  const descIsTypeOnly = () => {
-    const raw = String((w.truck_desc && w.truck_desc.value) || "").trim();
-    if (!raw) return false;
-    const d = DESC_NORM(raw);
-    if (!d) return false;
-    const typeRaw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
-    const typeFull = String((w.truck_type && w.truck_type.value) || "");
-    const cands = [DESC_NORM(typeRaw), DESC_NORM(typeFull.split("\u203a").pop()), DESC_NORM(typeFull)].filter(Boolean);
-    const dd = DESC_ALIAS[d] || d;
-    return cands.some(function (c) { return (DESC_ALIAS[c] || c) === dd; });
-  };
   const validate = (n) => {
     const miss = [];
     if (n === 1) {
@@ -14067,7 +14053,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (!w.truck_type.value) miss.push('محلي/دولي ونوع الشاحنة');
       for (const f of TYPE_FIELDS(tDescSel && tDescSel.value)) if (f.req && !tfVal(f)) miss.push(String(f.l).replace(' *', ''));
       if (!w.truck_desc.value.trim()) miss.push('وصف الشاحنة');
-      else if (descIsTypeOnly()) miss.push('وصف الشاحنة (اكتب وصف فعلي للعربية أو الحمولة — مش نفس نوع الشاحنة)');   // WIZ-DESC-NOT-TYPE
       if (!cargoSel.size && !String((w.cargo && w.cargo.value) || '').trim()) miss.push('وصف البضاعة');
       if (cargoSel.has('__other') && !String((w.cargo && w.cargo.value) || '').trim()) miss.push('نوع البضاعة (اكتبه في خانة «أخرى»)');
       if (!w.from_place.value.trim()) miss.push('مكان التحميل'); if (!pts.from) miss.push('نقطة التحميل على الخريطة');
