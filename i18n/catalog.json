@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94255,
+   "ui": 94261,
    "enum": 1
   },
   "counts": {
-   "total": 19907,
+   "total": 19913,
    "error": 2089,
    "ui": 17348,
    "enum": 176
@@ -99625,6 +99625,30 @@
   "ui.94254": {
    "ar": "التأمينات المحجوزة: اكتب نسبة من 0 لـ 0.9 (مثال 0.10 يعني 10%)",
    "en": "Reserved insurance: a ratio from 0 to 0.9 (0.10 means 10%)"
+  },
+  "ui.94255": {
+   "ar": "مربوط بحساب تاني (",
+   "en": "already linked to another account ("
+  },
+  "ui.94256": {
+   "ar": ") — راجع التشغيل قبل الاعتماد.",
+   "en": ") — check operations before approving."
+  },
+  "ui.94257": {
+   "ar": "مستخدم على حساب تاني (",
+   "en": "is used by another account ("
+  },
+  "ui.94258": {
+   "ar": ") — اطلب من المتقدم إيميل مختلف.",
+   "en": ") — ask the applicant for a different email."
+  },
+  "ui.94259": {
+   "ar": "الاعتماد مش قادر يكتب السجل — القيمة في (",
+   "en": "Approval could not write the record — the value in ("
+  },
+  "ui.94260": {
+   "ar": ") مستخدمة بالفعل. راجع بيانات الطلب أو اربطه بسجل موجود بدل إنشاء جديد.",
+   "en": ") is already in use. Check the request data or link it to an existing record instead of creating a new one."
   }
  }
 }

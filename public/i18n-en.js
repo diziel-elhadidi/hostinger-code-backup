@@ -19712,5 +19712,11 @@ window.I18N_EN={
   "مبلغ التأمينات الثابت: رقم من 0 لـ 1,000,000 جنيه":"Fixed insurance amount: a number from 0 to 1,000,000 EGP",
   "نسبة ديزل: اكتب نسبة من 0 لـ 0.9 (مثال 0.08 يعني 8%)":"Diziel share: a ratio from 0 to 0.9 (0.08 means 8%)",
   "الفرق على سعر العربية: اكتب نسبة من 0 لـ 0.9 (مثال 0.20 يعني 20%)":"Markup on the truck price: a ratio from 0 to 0.9 (0.20 means 20%)",
-  "التأمينات المحجوزة: اكتب نسبة من 0 لـ 0.9 (مثال 0.10 يعني 10%)":"Reserved insurance: a ratio from 0 to 0.9 (0.10 means 10%)"
+  "التأمينات المحجوزة: اكتب نسبة من 0 لـ 0.9 (مثال 0.10 يعني 10%)":"Reserved insurance: a ratio from 0 to 0.9 (0.10 means 10%)",
+  "مربوط بحساب تاني (":"already linked to another account (",
+  ") — راجع التشغيل قبل الاعتماد.":") — check operations before approving.",
+  "مستخدم على حساب تاني (":"is used by another account (",
+  ") — اطلب من المتقدم إيميل مختلف.":") — ask the applicant for a different email.",
+  "الاعتماد مش قادر يكتب السجل — القيمة في (":"Approval could not write the record — the value in (",
+  ") مستخدمة بالفعل. راجع بيانات الطلب أو اربطه بسجل موجود بدل إنشاء جديد.":") is already in use. Check the request data or link it to an existing record instead of creating a new one."
 };
