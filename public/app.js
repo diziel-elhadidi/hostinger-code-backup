@@ -2088,7 +2088,27 @@ async function pageTruckMaint(main) {
     kindSel.textContent = '';
     Object.keys(iv).forEach(k => kindSel.append(h('option', { value: k }, k + ' — كل ' + fmtNum(iv[k]) + ' كم')));
     if (d && d.odo_km != null && !iKm.value) iKm.value = String(d.odo_km);
-    const send = async () => {
+    // WIZ-CALC-CANON (٢٩ ديسمبر ٢٠٢٦): الواجهة كانت بتبعث نص القايمة زي ما هو («شحنه»/«طن») والسيرفر بيرفضه —
+  // بيقبل بس: بالوزن (طن) · بالعدد · إيجار يومي · إيجار شهري · بالنقلة (مبلغ مقطوع).
+  const CALC_CANON = (v) => {
+    const s0 = String(v || "").trim();
+    if (!s0) return "";
+    if (["بالوزن (طن)", "بالعدد", "إيجار يومي", "إيجار شهري", "بالنقلة (مبلغ مقطوع)"].indexOf(s0) > -1) return s0;
+    if (/إيجار يومي|ايجار يومي/.test(s0)) return "إيجار يومي";
+    if (/إيجار شهري|ايجار شهري/.test(s0)) return "إيجار شهري";
+    if (/طن/.test(s0)) return "بالوزن (طن)";
+    if (/شحنه|شحنة|سيارة|ايجار|إيجار|نقلة/.test(s0)) return "بالنقلة (مبلغ مقطوع)";
+    return "بالعدد";
+  };
+  // WIZ-TRUCK-TYPE-BARE (٢٩ ديسمبر ٢٠٢٦): كان بيتبعث «محلي › ترلة» والسيرفر عايز اسم النوع لوحده.
+  const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا", "تريلا": "تريلا", "جرار": "رأس" };
+  const truckTypeBare = () => {
+    const raw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
+    const fallback = String((w.truck_type && w.truck_type.value) || "");
+    const t = (raw.split("\u203a").pop() || "").trim() || (fallback.split("\u203a").pop() || "").trim();
+    return TRUCK_TYPE_ALIAS[t] || t;
+  };
+  const send = async () => {
       const body = { truck: code, kind: String(kindSel.value || ''), at_km: iKm.value, at_date: iDate.value, cost: iCost.value, note: iNote.value };
       if (!body.kind) return toast('اختار نوع الصيانة', true);
       if (!(Number(body.at_km) > 0)) return toast('اكتب عدّاد العربية وقت الصيانة (كم)', true);
@@ -9638,6 +9658,26 @@ function expTransferDialog(r, b2, redraw) {
   const body = h('div', {},
     h('p', { class: 'muted' }, 'المصروف ' + r.code + ' (' + (r.category || '—') + ') حاليًا على «' + cur + '». التحويل بيتسجل باسمك ويمشي لدور مالي يعتمده، ولو التحويل على العميل أو المورد لازم إقرار الطرف ده.'),
     h('label', {}, 'الطرف الجديد'), sel, h('label', { style: 'display:block;margin-top:8px' }, 'السبب'), why, msg);
+  // WIZ-CALC-CANON (٢٩ ديسمبر ٢٠٢٦): الواجهة كانت بتبعث نص القايمة زي ما هو («شحنه»/«طن») والسيرفر بيرفضه —
+  // بيقبل بس: بالوزن (طن) · بالعدد · إيجار يومي · إيجار شهري · بالنقلة (مبلغ مقطوع).
+  const CALC_CANON = (v) => {
+    const s0 = String(v || "").trim();
+    if (!s0) return "";
+    if (["بالوزن (طن)", "بالعدد", "إيجار يومي", "إيجار شهري", "بالنقلة (مبلغ مقطوع)"].indexOf(s0) > -1) return s0;
+    if (/إيجار يومي|ايجار يومي/.test(s0)) return "إيجار يومي";
+    if (/إيجار شهري|ايجار شهري/.test(s0)) return "إيجار شهري";
+    if (/طن/.test(s0)) return "بالوزن (طن)";
+    if (/شحنه|شحنة|سيارة|ايجار|إيجار|نقلة/.test(s0)) return "بالنقلة (مبلغ مقطوع)";
+    return "بالعدد";
+  };
+  // WIZ-TRUCK-TYPE-BARE (٢٩ ديسمبر ٢٠٢٦): كان بيتبعث «محلي › ترلة» والسيرفر عايز اسم النوع لوحده.
+  const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا", "تريلا": "تريلا", "جرار": "رأس" };
+  const truckTypeBare = () => {
+    const raw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
+    const fallback = String((w.truck_type && w.truck_type.value) || "");
+    const t = (raw.split("\u203a").pop() || "").trim() || (fallback.split("\u203a").pop() || "").trim();
+    return TRUCK_TYPE_ALIAS[t] || t;
+  };
   const send = async () => {
     msg.textContent = '';
     if (String(why.value || '').trim().length < 10) { msg.textContent = 'اكتب سبب التحويل (١٠ أحرف على الأقل)'; return; }
@@ -13569,7 +13609,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   tDescSel.addEventListener('change', () => { tDescOther.style.display = tDescSel.value === 'أخرى' ? '' : 'none'; if (tDescSel.value !== 'أخرى') tDescOther.value = ''; paintTypeBox(); });
   // 2026-12-07: مستمع التصريح اتنقل لـpaneB (authFld هناك)
   const cvIn = h('input', { inputmode: 'decimal', placeholder: 'مثال: 250000', dir: 'ltr' });
-  const cvFld = fld('cargo_value', 'القيمة المعلنة للبضاعة (ج.م) *', cvIn); cvFld.style.display = 'none';
+  const cvFld = fld('cargo_value', 'القيمة المعلنة للبضاعة (ج.م) *', cvIn);   // WIZ-CARGO-VALUE-ALWAYS: الحقل ظاهر دايمًا
   const PT_CODE = { 'مقدم + الباقي عند التسليم': 'advance', 'كامل عند التسليم': 'on_delivery', 'آجل بعدد أيام': 'credit' };
   const advIn = h('input', { inputmode: 'numeric', placeholder: 'مثال: 30', dir: 'ltr' }), credIn = h('input', { inputmode: 'numeric', placeholder: 'مثال: 30', dir: 'ltr' });
   const advFld = fld('advance_pct', 'نسبة المقدم (٪) *', advIn, false, 'من 1 لـ99. الباقي عند التسليم.'), credFld = fld('credit_days', 'عدد أيام الآجل *', credIn); advFld.style.display = 'none'; credFld.style.display = 'none';
@@ -13581,7 +13621,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const insOk = () => { if (!payOk()) return false; const v = w.ins_type && w.ins_type.value; if (!v) return false; if (v === 'مؤمن') return Number(String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660)) > 0; return true; };
   // WIZ-NEXT-DISABLED (٢٩ ديسمبر ٢٠٢٦): كان بيعطّل «التالي» في الخطوتين ٣ و٤ بشرط insOk() — وده تأمين+سداد
   // (خطوة ٥) اللي لسه ما اتعرضوش، فالزرار كان بيفضل مقفول ومفيش أي رسالة. التعطيل بقى على خطوة السداد بس.
-  const syncIns = () => { syncPay(); cvFld.style.display = (w.ins_type && w.ins_type.value === 'مؤمن') ? '' : 'none'; const sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (sb) sb.disabled = (step === 5) ? !insOk() : false; };
+  const syncIns = () => { syncPay(); cvFld.style.display = ''; const sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (sb) sb.disabled = (step === 5) ? !insOk() : false; };
 
   // ===== 2026-12-07 (محمد — 74450760 + رد 74474946): بلوك الدفع =====
   // الإجمالي = قيمة الشحنة من الحاسبة. العهدة يدخلها العميل، والباقي عند التفريغ = الإجمالي − العهدة.
@@ -14083,15 +14123,35 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     step++; snapshot(); render(); const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0;
   };
   const back = () => { step--; snapshot(); render(); const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0; };
+  // WIZ-CALC-CANON (٢٩ ديسمبر ٢٠٢٦): الواجهة كانت بتبعث نص القايمة زي ما هو («شحنه»/«طن») والسيرفر بيرفضه —
+  // بيقبل بس: بالوزن (طن) · بالعدد · إيجار يومي · إيجار شهري · بالنقلة (مبلغ مقطوع).
+  const CALC_CANON = (v) => {
+    const s0 = String(v || "").trim();
+    if (!s0) return "";
+    if (["بالوزن (طن)", "بالعدد", "إيجار يومي", "إيجار شهري", "بالنقلة (مبلغ مقطوع)"].indexOf(s0) > -1) return s0;
+    if (/إيجار يومي|ايجار يومي/.test(s0)) return "إيجار يومي";
+    if (/إيجار شهري|ايجار شهري/.test(s0)) return "إيجار شهري";
+    if (/طن/.test(s0)) return "بالوزن (طن)";
+    if (/شحنه|شحنة|سيارة|ايجار|إيجار|نقلة/.test(s0)) return "بالنقلة (مبلغ مقطوع)";
+    return "بالعدد";
+  };
+  // WIZ-TRUCK-TYPE-BARE (٢٩ ديسمبر ٢٠٢٦): كان بيتبعث «محلي › ترلة» والسيرفر عايز اسم النوع لوحده.
+  const TRUCK_TYPE_ALIAS = { "ترلة": "تريلا", "تريلا": "تريلا", "جرار": "رأس" };
+  const truckTypeBare = () => {
+    const raw = String((typeof vehP !== "undefined" && vehP && vehP.value) || "");
+    const fallback = String((w.truck_type && w.truck_type.value) || "");
+    const t = (raw.split("\u203a").pop() || "").trim() || (fallback.split("\u203a").pop() || "").trim();
+    return TRUCK_TYPE_ALIAS[t] || t;
+  };
   const send = async () => {
     clearMissMarks();   // UI-133: كل إرسال بيبدأ من غير علامات قديمة
     { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
     if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
-    const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: w.truck_type.value, from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: String(unitSel.value || ''), tons: +tons.value, trucks_needed: trucksFor(+tons.value, capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
+    const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: CALC_CANON(unitSel.value), tons: +tons.value, trucks_needed: trucksFor(+tons.value, capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };
     {   // 2026-12-07 (محمد): وحدة الحساب والعدد والوزن والبالتات وأساس السعر وسعر الوحدة والشروط الخاصة
       b.unit = unitFromCalc();   // UJ-UNIT-CALC: قيمة من price_units مش نص طريقة الحساب
-      b.calc = String(unitSel.value || '');   // UJ-UNIT-CALC: القيمة المختارة زي ما هي (قايمة CALCS نفسها)
+      b.calc = CALC_CANON(unitSel.value);   // UJ-UNIT-CALC + WIZ-CALC-CANON: القيمة القانونية اللي السيرفر بيقبلها
       {   // 2026-12-07: السيرفر بيطلب «الكمية المتفق عليها» (qty_plan) مع طريقة الحساب بالكمية — بنبعتها من الوزن أو العدد
         const uu = String(unitSel.value || ''); const qp = /طن/.test(uu) ? (+tons.value || 0) : (+piecesIn.value || 0);
         if (qp > 0) b.qty_plan = Math.round(qp * 100) / 100;
@@ -14131,8 +14191,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     { const _cn = payNum(custodyIn), _pn = String(payNotesIn.value || '').trim(); const _ex = []; if (_cn) _ex.push('عهدة مطلوبة: ' + _cn + ' ج.م'); if (_pn) _ex.push(_pn); if (_ex.length) { const _b0 = String(b.notes || '').trim(); b.notes = (_b0 ? _b0 + ' · ' : '') + _ex.join(' · '); } }
     if (CRED_OK && creditKind.value) { b.credit_kind = creditKind.value; b.pay_due_date = String(payDue.value || ''); }   // آجل/قسط للعميل الموثوق بس
 
-    b.ins_type = w.ins_type.value === 'مؤمن' ? 'insured' : 'uninsured'; if (b.ins_type === 'insured') b.cargo_value = String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660);
-    for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) if (w[k] && w[k].value) b[k] = w[k].value;
+    b.ins_type = w.ins_type.value === 'مؤمن' ? 'insured' : 'uninsured';
+    { const _cv = String(cvIn.value || '').replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660); if (_cv) b.cargo_value = _cv; }   // WIZ-CARGO-VALUE-ALWAYS: القيمة المعلنة بتتبعت دايمًا مش بس مع التأمين
+    for (const k of ['cargo', 'cargo_safety', 'notes', 'project', 'country', 'customs_port', 'customs_bearer', 'truck_desc', 'permit_req', 'permit_type', 'permit_no', 'permit_exp', 'permit_cargo_auth', 'safety_tools', 'unload_papers']) if (w[k] && w[k].value) b[k] = w[k].value;
     reqOpsPayload(b, w, expRows);   // UI-127: حقول التشغيل اللي اتنقلت — بترجع تتبعت لو موجودة
     {   // 2026-12-07: تفاصيل النوع — درجة الحرارة وطول المقطورة أعمدة مستقلة، والباقي متجمّع في وصف الشاحنة
       const tl = String(tfVal({ k: 'trailer_len' }) || '').replace(/[^0-9.]/g, ''); if (tl && +tl > 0) b.trailer_len = +tl;
