@@ -53,6 +53,18 @@ try {
   N.ok(!/٣٪|3%/.test(client), '٥) مفيش «٣٪» على نسخة العميل');
   N.ok(!rows.some((r) => /نولون|هامش|إداري/.test(r.label)), '٦) مفيش أي سطر داخلي تاني (نولون/هامش/إداري) في جدول الأجرة', rows);
 
+  // ١ب) الـ٣٪ على الأساس الصح بالحساب الصريح — مش «فرق»
+  const _base = 19680, _want3 = Math.round(_base * 0.03 * 100) / 100;
+  const _adminRow = rows.find((r) => r.label === 'رسوم إدارة');
+  N.ok(_want3 === 590.4, '٤ب) ٣٪ × ١٩٬٦٨٠ = ٥٩٠٫٤٠ (حساب الفحص نفسه)', _want3);
+  N.ok(!!_adminRow && Math.abs(_adminRow.value - _want3) < 0.005, '٤ج) سطر «رسوم إدارة» = ٣٪ × الأساس بالظبط', { line: _adminRow && _adminRow.value, want: _want3 });
+
+  // ١ج) السطر مابيخبّيش غلط في سطر تاني: لو الإجمالي اتزوّد ١٠٠ بالغلط، الفرق لازم يبان
+  const bolBad = mk({ client_base: 19680, transport_value: 19680, nawlon: 19680, admin3: 590.4, vat_registered: true, vat_rate: 0.14, vat_recorded: 2837.86, client_total: 23208.26, supplier_total: 18000 }, 'OP-MS-5');
+  const rowsBad = fareRows(B.printHtml(bolBad, 'client', { gate: false }));
+  const _diff = Math.round((totalOf(rowsBad) - sumOf(rowsBad)) * 100) / 100;
+  N.ok(Math.abs(_diff - 100) < 0.01, '٤د) إجمالي غلط +١٠٠ ⇒ الفرق ١٠٠ ظاهر (السطر مابيمتصّوش)', { sum: sumOf(rowsBad), total: totalOf(rowsBad), diff: _diff });
+
   // ٢) النسخة الداخلية زي ما هي
   const internal = B.printHtml(bol, 'internal', { gate: false });
   N.ok(/إداري ٣٪/.test(internal), '٧) النسخة الداخلية لسه فيها سطر «إداري ٣٪»');

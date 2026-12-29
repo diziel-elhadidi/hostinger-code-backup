@@ -1094,7 +1094,10 @@ function printHtmlRaw(bol, copyKey, opts) {
     const _cNums = (v) => (v == null || v === '' ? 0 : +v);
     const _cShown = _cNums(M.transport_value != null ? M.transport_value : M.client_base) + _cNums(M.detention) + _cNums(M.overnight) + _cNums(M.permits) + _cNums(M.expenses_customer) + ((M.vat_registered && M.vat_recorded != null) ? _cNums(M.vat_recorded) : 0);
     const _cResidual = (M.client_total == null) ? 0 : Math.round((_cNums(M.client_total) - _cShown) * 100) / 100;
-    const _adminLine = _cResidual > 0.005 ? `<tr><th>رسوم إدارة</th><td class="num">${num(_cResidual)} ج.م</td></tr>` : '';
+    // مراجعة ٢٩ ديسمبر: السطر مايكونش «فرق» مطلق — الفرق بيخبّي أي غلط في سطر تاني جوّاه.
+    // القيمة الصريحة هي admin3 (٣٪ × النولون، محسوبة في اللقطة). الفرق بيُستخدم بس لو admin3 مش موجود.
+    const _adminFee = (M.admin3 != null && +M.admin3 > 0) ? (Math.round(+M.admin3 * 100) / 100) : (_cResidual > 0.005 ? _cResidual : 0);
+    const _adminLine = _adminFee > 0 ? `<tr><th>رسوم إدارة</th><td class="num">${num(_adminFee)} ج.م</td></tr>` : '';
     secs.push(section(N(), 'الأجرة', `<table class="t money">
       <tr><th>قيمة النقل${M.offer_code ? ' <span dir="ltr">(' + esc(M.offer_code) + ')</span>' : ''}</th><td class="num"><b>${num(M.transport_value != null ? M.transport_value : M.client_base)} ج.م</b>${(M.transport_rate != null && M.transport_qty != null) ? `<div class="muted small" dir="rtl">(${num(M.transport_rate)} × ${num(M.transport_qty)} طن)</div>` : ''}</td></tr>
       ${+M.detention ? `<tr><th>عطلة / انتظار</th><td class="num">${num(M.detention)} ج.م</td></tr>` : ''}
