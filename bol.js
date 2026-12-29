@@ -1043,7 +1043,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${refLineTxt ? `<div class="refbar" style="border:2px solid ${C.color};border-radius:6px;padding:6px 9px;margin:0 0 9px;font-weight:700;font-size:12.5px">${esc(refLineTxt)}</div>` : ''}
       <div class="terms">${terms.map((t, i) => `<div class="term"><b>${i + 1}. ${esc(t[0])}</b><p>${esc(t[1])}</p></div>`).join('')}</div>
     </div>
-    <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}</table></div>
+    <div class="sec"><div class="sec-h">بيانات الوسيط</div><table class="t">${row2('الاسم', 'شركة الشبكة العنكبوتية للنقل البري', 'العلامة التجارية', 'ديزل Diziel')}${(P.broker && P.broker.reg) ? row2('رقم التسجيل (السجل التجاري)', `<span dir="ltr">${esc(P.broker.reg)}</span>`, '', '') : ''}${(P.broker && P.broker.tax) ? row2('الرقم الضريبي', `<span dir="ltr">${esc(P.broker.tax)}</span>`, '', '') : ''}</table></div>
     ${termsReview().approved ? '' : '<div class="lawyer">نص مبدئي مبني على قرارات المالك (3 ديسمبر)، لازم المحامي يراجعه قبل الاستخدام، والبوليصة ما تتطبعش لعميل قبل مراجعته</div>'}
     ${footer(2)}
   </div>`;
