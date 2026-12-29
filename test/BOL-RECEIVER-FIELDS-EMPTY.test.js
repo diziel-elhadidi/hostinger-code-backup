@@ -59,5 +59,31 @@ try {
   const again = B.get(bol.id);
   const stored2 = typeof again.snapshot === 'string' ? JSON.parse(again.snapshot) : again.snapshot;
   N.ok(!stored2.parties.receiver.name, '٩) الطباعة ماكتبتش على البوليصة (لقطة التخزين لسه فاضية)');
+
+  // ٦) المصدر الحقيقي: البيانات على العرض مش على العملية (أعمدة operations.receiver_* مفيش كود بيكتب فيها)
+  db.prepare("INSERT INTO offers(code,client,from_place,to_place,cargo,tons,receiver_name,receiver_phone,receiver_note,status,is_test) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+    .run('OF-RF9', 'PT-X', 'القاهرة', 'المنيا', 'أسمنت', 20, 'مخازن المنيا', '0100555444', 'أمين المخزن — يارا', 'منفذة', 0);
+  try { db.prepare('ALTER TABLE offers ADD COLUMN receiver_address TEXT').run(); } catch (e) {}
+  try { db.prepare("UPDATE offers SET receiver_address=? WHERE code='OF-RF9'").run('المنيا — المنطقة الصناعية'); } catch (e) {}
+  db.prepare("INSERT INTO operations(code,offer,truck,cargo,tons,status,is_test) VALUES(?,?,?,?,?,?,?)").run('OP-RF9', 'OF-RF9', 'TRK-RF9', 'أسمنت', 20, 'في الطريق', 0);
+  const s9 = B.buildSnapshot(db.prepare('SELECT * FROM operations WHERE code=?').get('OP-RF9'), {});
+  N.ok(s9.parties.receiver.name === 'مخازن المنيا', '١٠) الاسم من العرض لما العملية فاضية', s9.parties.receiver);
+  N.ok(s9.parties.receiver.phone === '0100555444', '١١) الهاتف من العرض');
+  N.ok(s9.parties.receiver.contact === 'أمين المخزن — يارا', '١٢) ملاحظة المستلم على العرض بتروح خانة المسؤول', s9.parties.receiver.contact);
+  N.ok(s9.parties.receiver.address === 'المنيا — المنطقة الصناعية', '١٣) عنوان المستلم من حقل العرض الجديد', s9.parties.receiver.address);
+
+  // ٧) البوابة بقت تعدّي: البوليصة بتتصدر والورقة فيها المستلم
+  let issued = null;
+  try { issued = B.issue({ opCode: 'OP-RF9', snapshot: s9, isTest: true }, 'm'); } catch (e) { issued = null; }
+  N.ok(!!issued, '١٤) الإصدار بيعدي لما المستلم جاي من العرض');
+  if (issued) {
+    const hh = B.printHtml(B.get(issued.id), 'receiver', { gate: false });
+    N.ok(hh.includes('مخازن المنيا') && hh.includes('0100555444') && hh.includes('أمين المخزن — يارا'), '١٥) الورقة فيها بيانات المستلم من العرض');
+  }
+
+  // ٨) أولوية قيمة العملية لو موجودة
+  db.prepare("UPDATE operations SET receiver_name='مخزن العملية', receiver_phone='0100999888' WHERE code='OP-RF9'").run();
+  const s10 = B.buildSnapshot(db.prepare('SELECT * FROM operations WHERE code=?').get('OP-RF9'), {});
+  N.ok(s10.parties.receiver.name === 'مخزن العملية' && s10.parties.receiver.phone === '0100999888', '١٦) قيمة العملية بتغلب قيمة العرض');
 } catch (e) { N.ok(false, 'الفحص وقع', String((e && e.message) || e)); }
 N.done();
