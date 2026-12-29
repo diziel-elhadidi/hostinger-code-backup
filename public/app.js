@@ -12758,12 +12758,12 @@ async function portalAccount(cur) {
     L.push(['car', 'المالية (حساب العربية)']);
     return L.length ? h('div', { class: 'bar', style: 'flex-wrap:wrap;gap:8px;margin:0 0 12px' }, L.map(([k, l]) => h('a', { class: 'btn ghost sm', href: '#/' + k }, l))) : null;
   })() : null;
-  portalShell('account', latinizeDigits(h('div', { class: 'printonly' }, h('h3', {}, S.meta.settings.company_name), h('div', {}, `كشف حساب ${PORTAL.home.party.name} بتاريخ ${fmtDate(todayISO())}`)),
+  portalShell('account', latinizeDigits(h('div', { class: 'printonly' }, h('h3', {}, S.meta.settings.company_name), h('div', {}, `كشف حساب ${PORTAL.home.party.name} بتاريخ ${fmtDate(todayISO())}`))),
     quick,
     curTabs(st, (c) => portalAccount(c)),
     h('div', { class: 'cards' }, card('المطلوب سداده', pM(t.invoiced)), card('إجمالي الدفعات', pM(t.paid)), card('حالة الائتمان', tr(st.credit_status || (st.account && st.account.credit_status) || 'لا يوجد حد ائتماني')), card(st.direction, pM(t.balance), PORTAL.home.kind === 'client' && t.balance > 0), card('متأخر عن موعد السداد', pM(t.overdue), t.overdue > 0), t.pending > 0 ? card('تحت التسوية (غير مستحق بعد)', pM(t.pending)) : null),
     h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'كشف الحساب'), h('span', { class: 'sp' }), h('button', { class: 'btn ghost', onclick: () => window.print() }, 'طباعة / PDF')),
-    stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c)));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
+    stmtTable(st.lines, st.extra_label, (c) => '#/shipment/' + c));   // أرقام المستندات لاتينية (كشف حساب بوابة العميل)
 }
 // بند العطلات كما يراه العميل أو المورد أو السائق: الشرط، وسعر اليوم لو مسموح له
 const detParty = (d, cur) => !d || !d.terms ? null : h('div', { class: 'det-line' }, h('b', {}, 'العطلات'), h('span', {}, d.terms), d.rate != null && +d.rate > 0 ? h('span', {}, 'سعر اليوم: ', h('b', {}, pMoney(d.rate, cur))) : null);
