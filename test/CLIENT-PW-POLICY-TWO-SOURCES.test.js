@@ -23,5 +23,23 @@ const H = require('./_evharness').boot('pwpol');
   const app = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
   N.ok(/function pwMinFor\(/.test(app) && /pw_min_staff/.test(app), '٨) [بنيوي] الشاشة بتقرا الحد من السيرفر مش رقم مكتوب');
   N.ok(!/٨ حروف على الأقل/.test(app), '٩) [بنيوي] مفيش رقم ثابت قديم (٨) في لابل التسجيل');
+  // ٢٩ ديسمبر (إصلاح العيب): مصدر واحد فعلاً — نفس الرقم اللي بيتبعت للشاشة هو اللي بيتفرض،
+  // للعميل وللستاف، وبيتغيّر مع الإعدادات (مش أرقام مكتوبة في password.js).
+  D.setSetting('password_policy', JSON.stringify({ partner: 7, staff: 14 }));
+  const pub2 = await H.call('GET', '/api/public');
+  N.ok(pub2.json && pub2.json.pw_min === 7 && pub2.json.pw_min_staff === 14, '١٠) الإعداد الجديد ٧/١٤ وصل للـAPI', (pub2.json && pub2.json.pw_min) + '/' + (pub2.json && pub2.json.pw_min_staff));
+  const PW = require(path.join(ROOT, 'password'));
+  N.ok(!!PW.weakReason('Kx9Tq2', { staff: false }), '١١) التحقق بيرفض ٦ للعميل لما الإعداد بقى ٧ (نفس الرقم)', PW.weakReason('Kx9Tq2', { staff: false }));
+  N.ok(!!PW.weakReason('Kx9Tq2Wm4Bz1', { staff: true }), '١٢) التحقق بيرفض ١٢ للستاف لما الإعداد بقى ١٤', PW.weakReason('Kx9Tq2Wm4Bz1', { staff: true }));
+  N.ok(!PW.weakReason('Kx9Tq2Wm4Bz1Qa', { staff: true }), '١٣) ١٤ حرف للستاف بتتقبل', PW.weakReason('Kx9Tq2Wm4Bz1Qa', { staff: true }));
+  const pwsrc = fs.readFileSync(path.join(ROOT, 'password.js'), 'utf8');
+  N.ok(!/const STAFF_MIN = \d+/.test(pwsrc) && !/const USER_MIN = \d+/.test(pwsrc), '١٤) [بنيوي] مفيش أرقام سياسة مكتوبة في password.js — بياخدها من pwpolicy');
+  N.ok(/PWP\.minFor\(ctx\.staff/.test(pwsrc), '١٥) [بنيوي] weakReason بيقرا الحد من pwpolicy.minFor');
+  const PWP2 = require(path.join(ROOT, 'pwpolicy'));
+  N.ok(PWP2.minFor('agent') === 14 && PWP2.minFor('owner') === 14, '١٦) الوكيل والمالك على جانب الستاف (١٤)', PWP2.minFor('agent') + '/' + PWP2.minFor('owner'));
+  N.ok(PWP2.minFor('driver') === 7 && PWP2.minFor('client') === 7, '١٧) السواق والعميل على جانب الشريك (٧)', PWP2.minFor('driver') + '/' + PWP2.minFor('client'));
+  const srv2 = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+  N.ok(/pw_min: require\('\.\/pwpolicy'\)\.minFor\(u\.role\)/.test(srv2), '١٨) [بنيوي] pw_min بتاع الستاف من pwpolicy.minFor (مش من password.js)');
+  D.setSetting('password_policy', JSON.stringify({ partner: 6, staff: 12 }));   // نرجّع قرار محمد
   N.done();
 })();

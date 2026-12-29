@@ -8,7 +8,9 @@ const COMMON = new Set([
   'azerty123', '1q2w3e4r', '1qaz2wsx', 'zaq12wsx', 'p@ssw0rd', 'p@ssword', 'test1234', 'user1234', 'asdf1234', 'asdfghjk', 'a1234567', 'aa123456', 'aaaaaaaa'
 ]);
 const SEQ = ['0123456789', 'abcdefghijklmnopqrstuvwxyz', 'qwertyuiopasdfghjklzxcvbnm', '9876543210'];
-const STAFF_MIN = 12, USER_MIN = 6;   // 2026-12-29 (قرار محمد عبر main): ستاف/مالك/وكيل ١٦ · عميل/سواق/شريك ٦ — كان ١٢/٨
+// بند CLIENT-PW-POLICY-TWO-SOURCES (٢٩ ديسمبر): الحد من pwpolicy.cfg() — المصدر الوحيد اللي بيغذي
+// /api/public والتحقق مع بعض. الأرقام الافتراضية ١٢ ستاف / ٦ عميل وبتتغير من الإعدادات.
+const PWP = require('./pwpolicy');
 
 function hasSequence(pw) {
   const p = pw.toLowerCase();
@@ -20,7 +22,7 @@ function classes(pw) { return [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r
 // بيرجّع نص السبب بالعربي لو الكلمة ضعيفة، أو null لو مقبولة.
 // ctx: { staff, username, phone, name } للمقارنة بالبيانات الشخصية.
 function weakReason(pw, ctx = {}) {
-  const p = String(pw ?? ''); const min = ctx.staff ? STAFF_MIN : USER_MIN;
+  const p = String(pw ?? ''); const min = PWP.minFor(ctx.staff ? 'staff' : 'client');
   if (p.length < min) return `كلمة المرور ${min} أحرف على الأقل`;
   const lower = p.toLowerCase();
   if (COMMON.has(lower)) return 'كلمة المرور هذه شائعة ويسهل تخمينها. اختر غيرها';
@@ -37,4 +39,9 @@ function weakReason(pw, ctx = {}) {
 // حسابات موظفي ديزل = كل شيء غير حسابات الأطراف (عميل/مورد، سائق، متقدم، وكيل)
 const isStaffRole = (role) => !['portal', 'driver', 'applicant'].includes(role);   // 2026-12-29 (قرار محمد): الوكيل بيتعامل كموظف — ١٦
 
-module.exports = { weakReason, isStaffRole, STAFF_MIN, USER_MIN };
+// توافق للخلف: اللي لسه بيقرا password.STAFF_MIN/USER_MIN بياخد الرقم الحالي من الإعدادات،
+// مش ثابت قديم — عشان مايبقاش فيه مصدر تاني للأرقام.
+const exportsObj = { weakReason, isStaffRole };
+Object.defineProperty(exportsObj, 'STAFF_MIN', { enumerable: true, get: () => PWP.cfg().staff });
+Object.defineProperty(exportsObj, 'USER_MIN', { enumerable: true, get: () => PWP.cfg().partner });
+module.exports = exportsObj;
