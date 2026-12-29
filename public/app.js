@@ -14927,7 +14927,8 @@ function pwLabelFor(kind, pub) {
 function showSignup(preset) { siteEvent('signup'); siteEntryState('#signup');
   assistRemove(); let kind = APP || (KIND_NAMES[preset] ? preset : 'client');
   try { if (preset) sessionStorage.setItem('dz-signup-role', kind); } catch {}
-  const v = { agent: AGENT_REF.get(), contact: '', ref_code: REF_URL, client_class: 'شركة', accept_terms: false };   // CLIENT-CLASS-DEFAULT: القيمة في الحالة من الأول — الشكل لوحده مايكفيش const err = h('div', { class: 'err' });
+  const v = { agent: AGENT_REF.get(), contact: '', ref_code: REF_URL, client_class: 'شركة', accept_terms: false };   // CLIENT-CLASS-DEFAULT: القيمة في الحالة من الأول — الشكل لوحده مايكفيش
+  const err = h('div', { class: 'err' });   // رجّعت السطر ده — كان اتشال في تعديل سابق فالفورم كان بيرمي ReferenceError const err = h('div', { class: 'err' });
   const inp = (k, attrs) => { const i = h('input', Object.assign({ value: v[k] || '', oninput: (e) => { v[k] = e.target.value; } }, attrs || {})); return i; };
   const fld = (l, w, hint) => h('div', { class: 'field' }, h('label', {}, l), w, hint ? h('small', { class: 'muted' }, hint) : null);
   const go = async () => { err.textContent = tr('');
