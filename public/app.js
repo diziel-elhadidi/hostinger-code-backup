@@ -12342,7 +12342,7 @@ async function transferReceiptBox() {
 async function portalPay(which) {   // 2026-12-06 (قرار #36): قسم الدفع = الدفع + كشف الحساب + إدارة المدفوعات (التقسيط)
   const hm = PORTAL.home || {}; const tab = which || PORTAL.payTab || 'pay'; PORTAL.payTab = tab;
   const sub = (k, l) => h('button', { type: 'button', class: 'chip' + (tab === k ? ' on' : ''), 'data-k': k, onclick: () => { PORTAL.payTab = k; portalPay(k); } }, l);
-  const head = h('div', { class: 'chips dz-pay-tabs', role: 'tablist' }, sub('pay', 'الدفع'), h('a', { class: 'chip', href: '#/account' }, 'كشف الحساب'), sub('admin', 'إدارة المدفوعات'));   // UI-289: كشف الحساب مكانه واحد — ده لينك
+  const head = h('div', { class: 'chips dz-pay-tabs', role: 'tablist' }, sub('pay', 'الدفع'), h('a', { class: 'chip', href: '#/account' }, 'كشف الحساب'), ...(hm.installments_per_entity ? [sub('admin', 'إدارة المدفوعات')] : []));   // UI-289: كشف الحساب مكانه واحد — ده لينك
   let body;
   if (tab === 'admin') {
     let d = { available: false, plans: [] };
