@@ -43,10 +43,37 @@
     const price = h('input', { inputmode: 'decimal', placeholder: 'السعر المتفق عليه' });
     const priceUnit = sel(L.units, (L.units || [])[0]);
     const cur = h('input', { value: 'EGP', maxlength: 6, dir: 'ltr' });
-    const contractor = h('input', { maxlength: 60, placeholder: 'كود المقاول', dir: 'ltr' });
+    // CLIENT-CONTRACTOR-NOT-CREATABLE (٢٩ ديسمبر ٢٠٢٦): العميل كان بيكتب كود مقاول مش موجود عنده،
+    //   ومفيش طريقة يعمل مقاول. بقى: قايمة من السيرفر + «+ مقاول جديد» (اسم وتليفون) بيتعمل ويختار لوحده.
+    const contractor = h('select', { class: 'inp' });
+    const contrName = h('input', { maxlength: 120, placeholder: 'اسم المقاول الجديد' });
+    const contrPhone = h('input', { maxlength: 20, placeholder: 'تليفون المقاول (اختياري)', dir: 'ltr' });
+    const contrBox = h('div', { class: 'grid', style: 'display:none;margin-top:6px' }, fld('الاسم', contrName), fld('التليفون', contrPhone));
+    const contrMsg = h('div', { class: 'muted', style: 'margin-top:4px' });
+    const fillContractors = (list, pick) => {
+      contractor.replaceChildren(h('option', { value: '' }, '— اختار المقاول —'));
+      for (const c of (list || [])) contractor.append(h('option', { value: c.code }, c.name + ' · ' + c.code));
+      if (pick) contractor.value = pick;
+    };
+    const loadContractors = async () => { try { const r = await api(C + '/contractors'); fillContractors((r && r.contractors) || []); } catch (e) { contrMsg.textContent = e.message; } };
+    const addContrBtn = h('button', { type: 'button', class: 'btn sm ghost', onclick: () => { contrBox.style.display = ''; contrName.focus(); } }, '+ مقاول جديد');
+    const saveContrBtn = h('button', { type: 'button', class: 'btn sm gold', style: 'display:none', onclick: async () => {
+      contrMsg.textContent = '';
+      try {
+        const r = await api(C + '/contractors', { method: 'POST', body: { name: contrName.value, phone: contrPhone.value } });
+        await loadContractors(); contractor.value = (r && r.code) || contractor.value;
+        contrBox.style.display = 'none'; contrName.value = ''; contrPhone.value = '';
+        contrMsg.textContent = r && r.existing ? 'المقاول ده موجود على حسابك واتختار.' : 'المقاول اتضاف واتختار — ديزل بتراجعه.';
+      } catch (e) { contrMsg.textContent = e.message; }
+    } }, 'أضف المقاول');
+    addContrBtn.addEventListener('click', () => { saveContrBtn.style.display = ''; });
+    loadContractors();
     const start = h('input', { type: 'date' });
     const end = h('input', { type: 'date' });
     const cargo = h('input', { maxlength: 120, placeholder: 'البضاعة (اختياري)' });
+    // CLIENT-CONTRACTOR-NOT-CREATABLE: السيرفر بيطلب نوع الكيان على الخطة، والفورم ماكانش بيبعته أصلًا
+    const entKind = h('select', { class: 'inp' }, h('option', { value: '' }, '— اختار —'), h('option', { value: 'مصنع' }, 'مصنع'), h('option', { value: 'مزرعة' }, 'مزرعة'), h('option', { value: 'غير ذلك' }, 'غير ذلك'));
+    const entName = h('input', { maxlength: 120, placeholder: 'اسم الكيان (اختياري)' });
     const notes = h('textarea', { rows: 2, maxlength: 400, placeholder: 'ملاحظات (اختياري)' });
 
     const rowsBox = h('tbody', {});
@@ -92,6 +119,7 @@
           truck_type: truck.value, total_qty: qty.value, qty_unit: qtyUnit.value,
           agreed_price: price.value, price_unit: priceUnit.value, cur: cur.value || 'EGP',
           contractor: contractor.value, start_date: start.value || null, end_date: end.value || null,
+          entity_kind: entKind.value || null, entity_name: entName.value || null,
           notes: notes.value,
           schedule: rows.map((r) => ({ due_date: r.due_date, amount: r.amount, method: r.method, note: r.note })),
         };
@@ -108,9 +136,9 @@
         fld('من', from), fld('إلى', to),
         fld('الكمية الإجمالية', qty), fld('الوحدة', qtyUnit),
         fld('السعر المتفق عليه', price), fld('وحدة السعر', priceUnit),
-        fld('المقاول', contractor), fld('العملة', cur),
+        fld('المقاول', h('div', {}, contractor, h('div', { style: 'margin-top:4px' }, addContrBtn, saveContrBtn), contrBox, contrMsg)), fld('العملة', cur),
         fld('البداية', start), fld('النهاية', end),
-        fld('البضاعة', cargo)),
+        fld('البضاعة', cargo), fld('نوع الكيان', entKind), fld('اسم الكيان', entName)),
       fld('ملاحظات', notes),
       h('h4', { style: 'margin-top:12px' }, 'جدول السداد'),
       h('div', { class: 'tbl' }, h('table', {},

@@ -36,6 +36,7 @@ function create(opts) {
   const audit = typeof o.audit === 'function' ? o.audit : () => {};
   const settingsOf = typeof o.settings === 'function' ? o.settings : () => ({});
   const insertOffer = typeof o.insertOffer === 'function' ? o.insertOffer : null;
+  const insertParty = typeof o.insertParty === 'function' ? o.insertParty : null;   // CLIENT-CONTRACTOR-NOT-CREATABLE
   const canApprove = typeof o.canApprove === 'function' ? o.canApprove : null;
   const guard = typeof o.guard === 'function' ? o.guard : null;
 
@@ -196,9 +197,30 @@ function create(opts) {
   // بترجع الكود والاسم بس — مفيش تليفون ولا فلوس ولا أي بيانات تجارية تانية.
   function contractors() {
     try {
-      const rows = db.prepare("SELECT code, name_ar, name_en, type, tax_class FROM parties WHERE active=1 AND (tax_class='مقاول' OR type='عميل باطن') ORDER BY name_ar LIMIT 200").all();
+      // العمود active مش موجود على parties (الحارس DINSERT بيرفضه) — الفلتر كان بيرمي استثناء فالقايمة تفضل فاضية دايمًا
+      const rows = db.prepare("SELECT code, name_ar, name_en, type, tax_class FROM parties WHERE COALESCE(is_archived,0)=0 AND (tax_class='مقاول' OR type='عميل باطن') ORDER BY name_ar LIMIT 200").all();
       return rows.map((r) => ({ code: r.code, name: r.name_ar || r.name_en || r.code }));
     } catch (e) { return []; }
+  }
+
+  // CLIENT-CONTRACTOR-NOT-CREATABLE (٢٩ ديسمبر ٢٠٢٦): العميل كان لازم يكتب «كود مقاول» لطرف مسجل،
+  //   ومفيش طريقة يعمل مقاول من الشاشة — فماكانش يقدر يحفظ خطة أصلًا. بقى يضيف مقاوله بنفسه:
+  //   طرف نوعه «عميل باطن» وتصنيفه «مقاول»، مربوط بالملاحظات بالعميل اللي أضافه، واعتماده «بانتظار الموافقة»
+  //   (ديزل تراجعه من شاشة الأطراف — الإنشاء مش اعتماد).
+  function addContractor(byParty, b, by) {
+    const name = txt(b && b.name).slice(0, 120);
+    if (name.length < 3) throw fail(400, 'اكتب اسم المقاول (٣ أحرف على الأقل)');
+    const phone = txt(b && b.phone).replace(/[^\d]/g, '').slice(0, 15);
+    const mark = 'أضافه العميل ' + String(byParty || '');
+    const dup = (() => { try { return db.prepare("SELECT code, name_ar, name FROM parties WHERE (name_ar=? OR name=?) AND COALESCE(notes,'') LIKE ? ORDER BY id DESC LIMIT 1").get(name, name, '%' + mark + '%'); } catch (e) { return null; } })();
+    if (dup) return { code: dup.code, name: dup.name_ar || dup.name || name, existing: true };
+    if (!insertParty) throw fail(500, 'إنشاء المقاولين مش متاح على النسخة دي');
+    const row = { name, name_ar: name, type: 'عميل باطن', tax_class: 'مقاول', phone: phone || null, status: 'نشط', approval: 'بانتظار الموافقة', source: 'تطبيق', notes: mark };
+    let code2 = null;
+    try { code2 = insertParty(row, by || byParty); } catch (e) { throw fail(400, 'تعذر إنشاء المقاول: ' + ((e && e.message) || '')); }
+    if (!code2) throw fail(500, 'تعذر إنشاء المقاول');
+    try { audit(by || byParty, 'contractor_added_by_client', 'parties', String(code2), { by_party: byParty, name }); } catch (e) { }
+    return { code: code2, name, existing: false };
   }
 
   function lists() {
@@ -1040,6 +1062,9 @@ function create(opts) {
 
     if (method === 'GET' && !seg) return send(c.res, 200, { plans: list(code), lists: lists() }), true;
     if (method === 'GET' && seg === 'lists') return send(c.res, 200, lists()), true;
+    // CLIENT-CONTRACTOR-NOT-CREATABLE: قايمة المقاولين المتاحين + إضافة مقاول جديد من الشاشة
+    if (seg === 'contractors' && method === 'GET') return send(c.res, 200, { contractors: contractors() }), true;
+    if (seg === 'contractors' && method === 'POST') return send(c.res, 200, addContractor(code, b || {}, u.username)), true;
     if (method === 'POST' && !seg) return send(c.res, 200, createPlan(code, b || {}, u.username)), true;
     if (id && method === 'GET' && !act) return send(c.res, 200, view(rowOrThrow(code, id))), true;
     if (id && method === 'GET' && act === 'meter') return send(c.res, 200, meter(code, id)), true;
@@ -1120,6 +1145,7 @@ function real() {
     audit: (by, action, entity, id, detail) => { try { D.audit(by, action, entity, id, detail); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'contractplans.js:audit' }); } catch (x) {} } },
     settings: () => D.getSettings(),
     insertOffer: (row, by) => D.insert('offers', row, by),
+    insertParty: (row, by) => D.insert('parties', row, by),
   });
   return _real;
 }

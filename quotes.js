@@ -372,7 +372,7 @@ function withdraw(q, c, u, note, bad) {
 function forClient(c, f, now) {
   if (f.market !== 'نعم' || !AP.isApproved(f)) return null; const rows = byOffer(f.code); const closed = OFFER_CLOSED.includes(f.status); const left = Math.max(0, need(f) - taken(rows));
   const offers = rows.filter(q => q.price != null && [ST.replied, ST.accepted].includes(q.status)).map(q => { const sp = c.maps.par.get(q.supplier) || {}; const price = clientPrice(q, f); const acc = q.status === ST.accepted; const n = acc ? (+q.take || 1) : Math.min(+q.trucks || 1, Math.max(1, left));
-    return { id: q.code, price, trucks: +q.trucks || 1, count: n, total: price != null ? r2(price * n) : null, available_date: q.available_date || null, agent: 'مورد مسجل', valid_until: q.valid_until || null, deadline: q.deadline || null, reply_by: q.deadline || null, counter: q.client_counter ?? null, counter_at: q.counter_at || null, trips: sp.ops_finished || 0, on_time: sp.commit_pct ?? null, accepted: acc, expired: !acc && expired(q, now), firm: acc && (!q.cancel_until || q.cancel_until <= now), firm_at: acc ? q.cancel_until || null : null, can_choose: !acc && !closed && left > 0 && !expired(q, now) }; })
+    return { id: q.code, price, trucks: +q.trucks || 1, count: n, total: price != null ? r2(price * n) : null, available_date: q.available_date || null, agent: 'مورد مسجل', valid_until: q.valid_until || null, deadline: q.deadline || null, reply_by: q.deadline || null, counter: q.client_counter ?? null, counter_at: q.counter_at || null, rounds: q.rounds || 0, history: hist(q).map((r) => ({ price: r.price ?? null, counter: r.counter ?? null, accept: r.accept ?? null, at: r.at || null, by: r.by || null, via: r.via || null })), trips: sp.ops_finished || 0, on_time: sp.commit_pct ?? null, accepted: acc, expired: !acc && expired(q, now), firm: acc && (!q.cancel_until || q.cancel_until <= now), firm_at: acc ? q.cancel_until || null : null, can_choose: !acc && !closed && left > 0 && !expired(q, now) }; })
     .filter(o => o.price != null).sort((a, b) => (b.accepted - a.accepted) || (a.price - b.price));
   const gone = rows.filter(q => q.status === ST.withdrawn && q.accepted_via === 'العميل').map(q => ({ id: q.code, at: q.withdrawn_at, price: q.client_price ?? null }));
   return { currency: K.curOf(f.currency), offers, needed: need(f), chosen: taken(rows), left, withdrawn: left > 0 ? gone : [], waiting: rows.filter(q => q.status === ST.wait).length };
@@ -392,7 +392,9 @@ function clientCounter(ctx, x, offerCode, quoteCode, b) {
   const cur = clientPrice(q, f); const v = money(b.counter); if (!(v > 0)) throw bad('اكتب السعر الذي تقترحه.');
   if (cur != null && v >= cur) throw bad(`اقتراحك لازم يكون أقل من ${egp(cur, f)} للشاحنة.`);
   const note = String(b.note || '').trim().slice(0, 300); const now = D.now(); const spn = (c.maps.par.get(q.supplier) || {}).name || q.supplier;
-  D.tx(() => { set(q.code, { client_counter: v, counter_at: now }); D.audit(u.username, 'quote_client_counter', 'offers', f.code, { quote: q.code, supplier: q.supplier, counter: v }); });
+  // CLIENT-OFFER-NEGOTIATION (٢٩ ديسمبر ٢٠٢٦): كل اقتراح جولة مسجّلة، عشان العميل والمورد يشوفوا سجل التفاوض
+  const _h1 = hist(q); _h1.push({ counter: v, at: now, by: 'العميل', via: 'portal', note: note || null }); if (_h1.length > 30) _h1.splice(0, _h1.length - 30);
+  D.tx(() => { set(q.code, { client_counter: v, counter_at: now, history: JSON.stringify(_h1) }); D.audit(u.username, 'quote_client_counter', 'offers', f.code, { quote: q.code, supplier: q.supplier, counter: v }); });
   toSupplier(q.supplier, { title: 'العميل اقترح سعر على عرضك', body: `${routeTxt(f)}: العميل يريد ${egp(v, f)} للشاحنة. افتح التطبيق واختر: اقبل سعر العميل أو أرسل سعرك.${note ? ' ملاحظة: ' + note : ''}`, tag: q.code });
   toStaff(READERS, f, { title: 'العميل فاوض على عرض', body: `${spn} • ${f.code} ${routeTxt(f)} • ${cur != null ? egp(cur, f) + ' ← ' : ''}${egp(v, f)}`, tag: 'cnt-' + f.code });
   return { ok: true, counter: v };
@@ -412,6 +414,7 @@ function clientDecide(ctx, x, offerCode, quoteCode, b) {
     try { toStaff(READERS.concat(['operations']), f, { title: 'العميل اختار عرض — محتاج اعتماد السعر', body: `${f.client_name || ''} • ${f.code} • ${(e && e.message) || ''}` }); } catch (x) { }
     throw bad((e && e.message) || 'سعر العميل لسه ماوافقش عليه مدير الحساب');
   }
+  { const _h2 = hist(q); _h2.push({ accept: clientPrice(q, f), at: D.now(), by: 'العميل', via: 'portal', after_deadline: expired(q) }); if (_h2.length > 30) _h2.splice(0, _h2.length - 30); try { D.tx(() => set(q.code, { history: JSON.stringify(_h2) })); } catch (e) { } }
   const afterDeadline = expired(q);   // قرار محمد 2026-12-07 عبر Main: العرض المنتهي تحذير لا منع — القبول يعدي ويُسجل أنه كان بعد الميعاد
   if (q.status !== ST.replied) throw bad(q.status === ST.accepted ? 'اخترت هذا العرض بالفعل' : 'هذا العرض غير متاح الآن. حدّث الصفحة.');
   if (taken(rows) >= need(f)) throw bad('اخترت عدد الشاحنات المطلوب بالفعل');
