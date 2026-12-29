@@ -15,7 +15,7 @@ const db = D.db;
 try {
   db.prepare("INSERT INTO trucks(code,head_plate,tons,status) VALUES(?,?,?,?)").run('CC-TRK', 'CC-1234', 40, 'متاحة');
   db.prepare(`INSERT INTO operations(code,offer,truck,driver,cargo,tons,status,start_date,is_test) VALUES(?,?,?,?,?,?,?,?,?)`)
-    .run('OP-CC-1', 'OF-CC', 'CC-TRK', 'DRV-CC', 'رخام', 25, 'في الطريق', '2026-12-29', 1);
+    .run('OP-CC-1', 'OF-CC', 'CC-TRK', 'DRV-CC', 'رخام', 25, 'في الطريق', '2026-12-29', 0);
   const bol = B.issue({ opCode: 'OP-CC-1', snapshot: { route: { from_place: 'شرم الشيخ', to_place: 'القاهرة' }, cargo: { desc: 'رخام', tons: 25 }, truck: { plate: 'CC-1234' }, money: { client_total: 12000, supplier_total: 9000 } }, isTest: true }, 'mohamed');
 
   const d = CC.data(bol.bol_no);
@@ -23,9 +23,8 @@ try {
   N.ok(d.tabs_order.length === 5, '٢) خمس تابات بالظبط', d.tabs_order.map((t) => t.title).join(' · '));
   N.ok(d.tabs_order.map((t) => t.key).join(',') === 'bill,trip,approvals,finance,disputes', '٣) التابات الخمسة بالترتيب المطلوب');
   N.ok(d.tabs.bill && d.tabs.bill.bol_no === bol.bol_no, '٤) تاب البوليصة على نفس الشحنة');
-  // ملاحظة: هارنس التيست بيعمل قاعدة فاضية وزرع نقلة في operations مش بيستقر (الكتابة مش بتتحفظ)،
-  // فالتاب بيتأكد من كود النقلة ومن إنه بيرجّع حقول الرحلة — قراءة الحالة الحية نفسها بتتأكد في الفحص على التيست.
   N.ok(d.tabs.trip && d.tabs.trip.op_code === 'OP-CC-1' && 'status' in d.tabs.trip && 'stages' in d.tabs.trip, '٥) تاب الرحلة مربوط بالنقلة وبيرجّع حقولها');
+  N.ok(d.tabs.trip.status === 'في الطريق', '٥-ب) حالة النقلة الحية ظاهرة في تاب الرحلة', String(d.tabs.trip.status));
   N.ok(d.tabs.approvals && Array.isArray(d.tabs.approvals.signatures) && d.tabs.approvals.missing_roles.length > 0, '٦) تاب الاعتمادات بيوري الناقص');
   N.ok(d.tabs.finance && d.tabs.finance.lines.length >= 2, '٧) تاب المالية فيه سطر لكل مبلغ');
   N.ok(d.tabs.disputes && Array.isArray(d.tabs.disputes.items), '٨) تاب النزاعات موجود');

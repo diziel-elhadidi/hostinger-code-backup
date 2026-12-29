@@ -48,7 +48,18 @@ try {
   N.ok(!!row && row.bol_no === bol.bol_no, '١٠) صف الشحنة مربوط برقم البوليصة');
   N.ok(!!row && typeof row.alerts === 'number', '١١) كل صف فيه عدد التنبيهات');
 
+  // ── تأخر: تاريخ تسليم عدّى والنقلة لسه مش مسلّمة ────────────────────────
+  // صف النقلة بيتزرع is_test=0 عشان يبان للقراءة المفلترة (فلتر الصفوف التجريبية في النظام).
+  try {
+    db.prepare("INSERT INTO operations(code,offer,truck,cargo,status,start_date,delivery_date,is_test) VALUES(?,?,?,?,?,?,?,?)")
+      .run('OP-P3-LATE', 'OF-P3', 'TRK-P3', 'أسمنت', 'في الطريق', '2026-12-20', '2026-12-25', 0);
+    const lateBol = B.issue({ opCode: 'OP-P3-LATE', snapshot: { route: {}, cargo: { desc: 'أسمنت' }, truck: { plate: 'TRK-P3' }, money: { client_total: 100 } }, isTest: true }, 'mohamed');
+    const late = T.alerts(lateBol.bol_no, { now: '2026-12-29T10:00:00Z' });
+    N.ok(late.alerts.some((a) => a.type === 'delay'), '١٢) تاريخ التسليم عدّى والنقلة مش مسلّمة ⇒ تنبيه تأخر', JSON.stringify(late.alerts));
+    N.ok(late.alerts.find((a) => a.type === 'delay').hours > 0, '١٣) التنبيه فيه عدد ساعات التأخر');
+  } catch (e) { N.ok(false, 'فحص التأخر وقع', String((e && e.message) || e)); }
+
   // ── شحنة مش موجودة ──────────────────────────────────────────────────────
-  N.ok(T.alerts('DZL-2026-999999') === null, '١٢) شحنة مش موجودة ⇒ null');
+  N.ok(T.alerts('DZL-2026-999999') === null, '١٤) شحنة مش موجودة ⇒ null');
 } catch (e) { N.ok(false, 'الفحص وقع', String((e && e.message) || e)); }
 N.done();
