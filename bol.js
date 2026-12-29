@@ -634,6 +634,14 @@ function section(n, title, body) {
 // القاعدة المعتمدة: ١٤٪ على نقل البضائع، والوعاء إما الإجمالي قبل الضريبة (ديزل بائع) أو العمولة (ديزل وكيل) — الاتنين مسموحين.
 function vatBaseCheck(snap, opCode) {
   const m = (snap && snap.money) || {};
+  // VAT-OFF-PRINT (٢٩ ديسمبر ٢٠٢٦، قرار محمد عبر main): بوابة الطباعة كانت بتقفل أي بوليصة شركة مش مسجّلة
+  //   في الضريبة، لأن الضريبة المحسوبة = ٠ مش ١٤٪. الضريبة بقت تُطلب **بس** لما تكون مفعّلة فعلًا
+  //   (سويتش البوليصة أو التفعيل المعتبر من vatgate). مقفولة ⇒ البوليصة تتطبع من غير سطر ضريبة.
+  try {
+    const VG = require('./vatguard');
+    const _op = db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || ''));   // TEST-FILTER: قراءة سجل واحد بالكود
+    if (VG && typeof VG.vatApplies === 'function' && !VG.vatApplies(_op)) return { key: 'vat_base', ok: true, off: true, rate: null, vat: null, on_total: null, on_commission: null, commission: null, why: null };
+  } catch (e) { /* لو vatguard مش متحمّل نكمل بالفحص القديم — مش بنفتح البوابة بالغلط */ }
   const r2 = (x) => Math.round(x * 100) / 100;
   const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : 0.14;
   const vat = (m.vat != null && m.vat !== '') ? r2(+m.vat) : null;
