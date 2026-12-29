@@ -1284,7 +1284,9 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
   // 2026-12-09: قراءة البوليصة للتشغيل والحسابات والإدارة بس — كانت مفتوحة لأي حساب مسجّل (عميل/سواق/متقدم) بأي رقم بوليصة
   const BOL_READ = ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr', 'sales', 'sales_mgr', 'fleet_mgr', 'data'];
   const bolScopeOk = (row) => { try { const SC = require('./scope'); return !row || !row.op_code || SC.seeCode('operations', row.op_code, u); } catch (e) { return false; } };
-  if (method === 'GET' && p[1] && p[1] !== 'list' && (!u || !BOL_READ.includes(u.role))) throw forbid('البوليصة للتشغيل والحسابات والإدارة بس');
+  // BOL-PRINT-CLIENT (٢٩ ديسمبر ٢٠٢٦): مسار الطباعة مسموح للعميل/المورد/السواق — الفرع بتاعه بيتحقق
+  //   من ملكية البوليصة (bolScopeOk) قبل أي إخراج. باقي مسارات البوليصة زي ما هي.
+  if (method === 'GET' && p[1] && p[1] !== 'list' && p[2] !== 'print' && (!u || !BOL_READ.includes(u.role))) throw forbid('البوليصة للتشغيل والحسابات والإدارة بس');
   // UJ-ACC-05: POST /api/bols/<id|bol_no>/payments {side, amount, cur, paid_at, ref, payer, note}
   if (method === 'POST' && p[1] && p[2] === 'payments') {
     if (!u || !PAY_WRITE.includes(u.role)) throw forbid('تسجيل الدفعة من البوليصة للحسابات والإدارة');

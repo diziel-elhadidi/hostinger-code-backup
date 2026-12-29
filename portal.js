@@ -3754,7 +3754,7 @@ async function route(ctx) {
       const x = context(u); if (!x) throw nf(); if (!['client', 'owner', 'supplier'].includes(x.kind)) throw nf();
       const row = bolReadable(x, p[2]);
       const dec = bolDecision(row.bol_no, row.version); const canDecide = row.status === 'valid' && x.kind === 'client';
-      return send(res, 200, { bol_no: row.bol_no, op_code: row.op_code, status: row.status, issued_at: row.issued_at, verify_code: row.verify_code || '', decision: dec ? dec.decision : null, reason: dec ? (dec.reason || '') : '', decided_at: dec ? dec.at : null, can_decide: canDecide, dec_label: bolDecLabel(dec, canDecide) }), true;
+      return send(res, 200, { bol_no: row.bol_no, op_code: row.op_code, status: row.status, version: row.version, issued_at: row.issued_at, verify_code: row.verify_code || '', decision: dec ? dec.decision : null, reason: dec ? (dec.reason || '') : '', decided_at: dec ? dec.at : null, can_decide: canDecide, dec_label: bolDecLabel(dec, canDecide) }), true;
     }
     if (p[1] === 'instalments' && !p[2]) {   // 2026-12-06 (قرار #36): أقساط العميل من الجداول الحقيقية الموجودة فعلًا
       const x = context(u); if (!x) throw nf();
