@@ -124,25 +124,37 @@ function issue({ opCode, woCode, snapshot, isTest, issueMode, stallStage, stallR
   const _tdv = _tk.driver || {};
   const _mn = (snapshot && snapshot.money) || {};
   const _badRoute = [];
-  if (!_rt.from_place) _badRoute.push('route.from_place');
-  if (!_rt.to_place) _badRoute.push('route.to_place');
+  // BOL-ISSUE-ERROR-GENERIC (٢٩ ديسمبر ٢٠٢٦، أمر محمد): كل حقل ناقص بيتسجل بمفتاحه + اسمه العربي + مين يصلحه،
+  // عشان الإصدار يرد بسبب مفهوم بدل 400 عام اسمه BOL_ROUTE_MISSING لكل حالة.
+  const _MISS = (key, label, owner) => _badRoute.push({ key: key, label: label, owner: owner || 'العمليات' });
+  if (!_rt.from_place) _MISS('route.from_place', 'مكان التحميل');
+  if (!_rt.to_place) _MISS('route.to_place', 'مكان التنزيل');
   // 2026-12-15 (مراجعة main): بوليصة بدون لوحة أو سائق أو رخصة سارية ليست مستندًا قانونيًا
-  if (!String(_tk.plate || '').trim()) _badRoute.push('truck.plate');
-  if (!String(_tdv.name || '').trim()) _badRoute.push('driver');
+  if (!String(_tk.plate || '').trim()) _MISS('truck.plate', 'لوحة العربية');
+  if (!String(_tdv.name || '').trim()) _MISS('driver', 'اسم السائق');
   const _lic = String(_tdv.license_no || '').trim();
-  if (!_lic || (/^TEST-/i.test(_lic) && !isTest)) _badRoute.push('licence');
-  if (_mn.client_total == null) _badRoute.push('money.client_total');
+  if (!_lic) _MISS('licence', 'رقم رخصة السائق');
+  else if (/^TEST-/i.test(_lic) && !isTest) _MISS('licence', 'رخصة سائق حقيقية (الرقم الحالي رخصة تجريبية)');
+  if (_mn.client_total == null) _MISS('money.client_total', 'إجمالي سعر العميل');
   // BOL-RECEIVER-REQ (٢٩ ديسمبر ٢٠٢٦، أمر محمد): المستلم باسمه ورقمه إجباريين قبل إصدار البوليصة
   { const _rc = (snapshot && snapshot.parties && snapshot.parties.receiver) || {};
-    if (!String(_rc.name || '').trim()) _badRoute.push('parties.receiver.name');
-    if (!String(_rc.phone || '').trim()) _badRoute.push('parties.receiver.phone'); }
+    if (!String(_rc.name || '').trim()) _MISS('parties.receiver.name', 'اسم المستلم');
+    if (!String(_rc.phone || '').trim()) _MISS('parties.receiver.phone', 'هاتف المستلم'); }
   if (_badRoute.length) {
     try {
       db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
         .run(now(), username || 'system', 'bol_issue_blocked', 'bols', opCode,
-          JSON.stringify({ reasons: _badRoute, mode: gateMode(), is_test: !!isTest, skipped: !!isTest, source: 'issue' }), null);
+          JSON.stringify({ reasons: _badRoute.map((x) => x.key), labels: _badRoute.map((x) => x.label), mode: gateMode(), is_test: !!isTest, skipped: !!isTest, source: 'issue' }), null);
     } catch (e) {}
-    if (!isTest) { const _e = new Error('BOL_ROUTE_MISSING'); _e.status = 400; throw _e; }
+    if (!isTest) {
+      const _e = new Error('BOL_ROUTE_MISSING');
+      _e.status = 400;
+      _e.code = 'BOL_ROUTE_MISSING';
+      _e.missing = _badRoute.slice();                                  // [{key,label,owner}]
+      _e.message_ar = 'البوليصة محتاجة: ' + _badRoute.map((x) => x.label).join('، ');
+      _e.details = _badRoute.map((x) => x.key);
+      throw _e;
+    }
   }
   try { const _S = D.getSettings() || {}; snapshot = Object.assign({}, snapshot, { terms_version: _S.terms_version || '', terms_version_date: _S.terms_version_date || '' }); } catch (e) {}   // 2026-12-11: إصدار الشروط يتسجل مع البوليصة
   // 2026-12-14 (عيب تصميم اتكشف من طباعة محمد): الفحص كان بيستثني البوالص التجريبية دايمًا،
@@ -1494,7 +1506,11 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     if (reasons.length && gateMode() === 'block' && !_manualOk && !(superOk && why.length >= 5)) return send(res, 400, { error: 'PRINT_GATE', warnings: snap.warnings || [], stall_required: true, stall_stages: BOL_STALL_STAGES, reasons, conditions: gateConditions(snap, _gopts), op_code: opCode, truck: trip.truck || null, can_override: superOk, can_fix: true, hint: superOk ? 'السوبر أدمن يستطيع التجاوز بكتابة سبب (٥ أحرف على الأقل) في bol_override' : 'تجاوز الشروط للسوبر أدمن بس' }), true;   // bol-issue-flow: الشاشة بتبني منها قايمة تحقق
     let row;
     try { row = issue({ opCode, woCode: trip.wo_code, snapshot: snap, isTest, issueMode: _manualOk ? 'manual_stalled' : 'auto', stallStage: _stallStage || null, stallReason: _stallReason || null }, u.username); }
-    catch (e) { if (e.message === 'BOL_EXISTS') return send(res, 409, { error: 'BOL_EXISTS', bol_no: e.bol && e.bol.bol_no }), true; throw e; }
+    catch (e) {
+      if (e.message === 'BOL_EXISTS') return send(res, 409, { error: 'BOL_EXISTS', bol_no: e.bol && e.bol.bol_no }), true;
+      if (e && e.code === 'BOL_ROUTE_MISSING') return send(res, 400, { error: 'BOL_ROUTE_MISSING', code: 'BOL_ROUTE_MISSING', message: e.message_ar, missing: e.missing || [], details: e.details || [], op_code: opCode }), true;
+      throw e;
+    }
     try { require('./public-api').emit('bol.issued', { client: trip.client, supplier: trip.supplier }, { bol_no: row.bol_no, seal_no: row.seal_no, op_code: opCode, version: row.version, issued_at: row.issued_at }); } catch {}   // API v1: إشعار بوليصة جديدة للـwebhooks
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), u.username, _manualOk ? 'bol_issue_manual_stalled' : ((gateMode() === 'warn' && reasons.length) ? 'bol_issue_warn' : (reasons.length ? 'bol_issue_override' : 'bol_issue')), 'bols', row.bol_no, JSON.stringify({ op_code: opCode, is_test: isTest, mode: gateMode(), stall_stage: _stallStage || null, stall_reason: _stallReason || null, manual_by: _manualOk ? u.username : null, manual_at: _manualOk ? now() : null, waived: reasons.length ? reasons : null, override_by: reasons.length ? u.username : null, override_reason: reasons.length ? why.slice(0, 300) : null, override_at: reasons.length ? now() : null }), 'ui'); } catch {}
     return send(res, 200, { bol_no: row.bol_no, version: row.version, is_test: isTest, waived: reasons, mode: gateMode(), missing: reasons, warnings: snap.warnings || [] }), true;
@@ -1707,7 +1723,10 @@ function autoIssue(opCode, opts) {
     try { db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)').run(now(), who, reasons.length ? 'bol_issue_auto_warn' : 'bol_issue_auto', 'bols', row.bol_no, JSON.stringify({ op_code: trip.code, is_test: isTest, trigger: opts.trigger || 'op', status: trip.status || null, source: source, mode: mode, missing: reasons.length ? reasons : null }), 'auto'); } catch (e) {}
     try { require('./public-api').emit('bol.issued', { client: trip.client, supplier: trip.supplier }, { bol_no: row.bol_no, seal_no: row.seal_no, op_code: trip.code, version: row.version, issued_at: row.issued_at }); } catch (e) {}
     return { issued: true, bol_no: row.bol_no, version: row.version, source: source, mode: mode, missing: reasons };
-  } catch (e) { return { issued: false, why: 'ERR', message: (e && e.message) || 'ERR' }; }
+  } catch (e) {
+    if (e && e.code === 'BOL_ROUTE_MISSING') return { issued: false, why: 'BOL_ROUTE_MISSING', missing: e.missing || [], details: e.details || [], message: e.message_ar || 'البوليصة محتاجة بيانات ناقصة' };
+    return { issued: false, why: 'ERR', message: (e && e.message) || 'ERR' };
+  }
 }
 
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
