@@ -19550,5 +19550,6 @@ window.I18N_EN={
   "مفيش جولات مسجلة لسه.":"No rounds recorded yet.",
   "مفيش سعر مقترح على الطلب ده.":"This order has no suggested price.",
   "اكتب سعر العرض الجديد (رقم أكبر من صفر).":"Enter the new offer price (a number above zero).",
-  "حدد الرد: accept أو reoffer.":"Choose the reply: accept or reoffer."
+  "حدد الرد: accept أو reoffer.":"Choose the reply: accept or reoffer.",
+  "حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.":"Your account is waiting for the company's approval before your first order, because you signed up without an email. We'll call the number you registered once it's approved — you don't need to do anything."
 };
