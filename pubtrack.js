@@ -9,6 +9,8 @@ const crypto = require('crypto');
 const K = require('./compute');
 
 const PER_MIN = 30;
+// حالات معناها إن الشحنة اتسوّت — اللينك العام بيموت عندها (PUBLIC-TRACK-NO-LOCATION)
+const SETTLED_STATES = ['مقفلة مالياً'];
 const money = new Set(['price', 'client_price', 'supplier_price', 'total', 'amount', 'cost', 'margin', 'paid', 'due', 'vat', 'invoice']);
 const STAGE = { 'جاري التنفيذ': 'بدأت الرحلة', 'تم التحميل': 'اتحمّلت الشحنة', 'في الطريق': 'في الطريق', 'تم التسليم': 'اتسلّمت', 'مقفلة مالياً': 'خلصت', 'ملغاة': 'اتلغت' };
 const hav = (a, b, c, d) => { const R = 6371, t = (x) => x * Math.PI / 180; const dLat = t(c - a), dLng = t(d - b); const h = Math.sin(dLat / 2) ** 2 + Math.cos(t(a)) * Math.cos(t(c)) * Math.sin(dLng / 2) ** 2; return Math.round(2 * R * Math.asin(Math.sqrt(h)) * 10) / 10; };
@@ -101,6 +103,9 @@ function payload(token) {
   const o0 = byTrackNo(token);
   if (!o0) return null;
   const o = o0;   // 2026-12-18: من صف النقلة مباشرة — computeAll بيرمي على نقلات ناقصة البيانات، والتتبع مالوش لازمة بيه
+  // PUBLIC-TRACK-NO-LOCATION (٢٩ ديسمبر ٢٠٢٦): «اللينك يموت بعد التسوية» — النقلة اللي اتسوّت ماليًا
+  // مابترجعش بيانات عامة خالص (404 من الـAPI)، حتى لو التوكن لسه في إيد العميل.
+  if (SETTLED_STATES.includes(String(o.status || ''))) return null;
   // 2026-12-18 (موافقة محمد): النقلات التجريبية (is_test) بتتتبع عادي — العلامة بتشيلها من التقارير والحسابات، مش من التتبع
   const pt = (() => { try { return D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? ORDER BY ts DESC, id DESC LIMIT 1').get(o.code); } catch (e) { return { track_no: null, err: String(e.message) }; } })();
   const last = pt && isFinite(Number(pt.lat)) && isFinite(Number(pt.lng)) ? { lat: Number(pt.lat), lng: Number(pt.lng), at: new Date(Number(pt.ts)).toISOString(), minutes_ago: Math.max(0, Math.round((Date.now() - Number(pt.ts)) / 60000)) } : null;
@@ -126,16 +131,10 @@ function payload(token) {
   const curIdx = SEQ.indexOf(String(o.status || ''));
   out.stages = SEQ.map((st, i) => ({ key: st, label: STAGE[st] || st, done: curIdx >= 0 && i <= curIdx, current: i === curIdx }));
   out.live = last ? { lat: last.lat, lng: last.lng, at: last.at, minutes_ago: last.minutes_ago, state: 'live' } : null;
-  // UI-189: كارت السائق — اسم أول فقط + لوحة العربية، بدون رقم تليفون (بيانات شخصية ما تطلعش برقم تتبع)
-  // RADAR-PLATE-HIDDEN-UNTIL-AGREED (قرار محمد ٢٨٢٠١٦٣٤١ — عبر main ٢٨ ديسمبر): لوحة العربية ما تطلعش
-  //   في رد التتبع العام قبل «تم الاتفاق». قبل كده كانت بتطلع مع أول نقطة موقع مهما كانت حالة العرض.
-  const AGREED_STATES = ['تم الاتفاق', 'مقفول', 'مقفلة مالياً', 'تم التسليم'];
-  const agreed = AGREED_STATES.includes(String(o.offer_status || ''));
-  try {
-    const drv = o.driver ? D.db.prepare('SELECT name FROM drivers WHERE code=?').get(o.driver) : null;
-    const first = drv && drv.name ? String(drv.name).trim().split(/\s+/)[0] : '';
-    out.driver = first ? (agreed ? { name: first, truck_plate: o.truck ? String(o.truck) : null } : { name: first }) : null;
-  } catch (e) { out.driver = null; }
+  // PUBLIC-TRACK-NO-LOCATION (٢٩ ديسمبر ٢٠٢٦): الصفحة العامة بتعرض رقم الشحنة والموقع والحالة بس —
+  // ممنوع أي بيانات سواق أو عربية. كارت السائق ولوحة العربية (UI-189 / RADAR-PLATE) اتشالوا من الرد نهائيًا:
+  // اللينك بيروح لناس بره الشركة، واسم السواق ولوحة العربية مش بيانات الشحنة.
+  // لو رجعنا الكارت يومًا، يبقى بقرار محمد مكتوب — مش بإحياء الكود ده.
   try {
     out.path = D.db.prepare('SELECT lat,lng,ts FROM track_points WHERE operation=? AND lat IS NOT NULL AND lng IS NOT NULL ORDER BY ts ASC, id ASC LIMIT 300').all(o.code)
       .map((r) => ({ lat: Number(r.lat), lng: Number(r.lng), at: new Date(Number(r.ts)).toISOString() }));

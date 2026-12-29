@@ -16,8 +16,11 @@ ok(!!p, 'التتبع بيرد على الرقم');
 const txt = JSON.stringify(p || {});
 ok(!/ABC-123/.test(txt), 'TRACK-TIMELINE-API-PLATE · مفيش لوحة في رد التتبع قبل «تم الاتفاق»', { found: (txt.match(/ABC-123/g) || []).length, at: 'pubtrack.js:91 (out.driver.truck_plate)' });
 ok(!/(truck_plate|plate)/.test(txt), 'TRACK-TIMELINE-API-PLATE · مفيش أي مفتاح لوحة في الرد قبل الاتفاق');
-// بعد «تم الاتفاق» اللوحة تظهر تاني (الحجب مش شامل)
+// ٢٩ ديسمبر ٢٠٢٦ — بند PUBLIC-TRACK-NO-LOCATION ألغى استثناء «تم الاتفاق»: الصفحة العامة
+// بتعرض رقم الشحنة والموقع والحالة بس، ممنوع أي بيانات سواق أو عربية في أي حالة.
+// (القرار الأقدم 282016341 كان بيسمح باللوحة بعد الاتفاق — اتلغى بالأحدث.)
 D.db.prepare("UPDATE offers SET status='تم الاتفاق' WHERE code='OF-7'").run();
 const p2 = PT0.payload('DZABCDEFGHJ2');
-ok(/ABC-123/.test(JSON.stringify(p2 || {})), 'TRACK-TIMELINE-API-PLATE · بعد «تم الاتفاق» اللوحة بترجع تظهر', JSON.stringify((p2 || {}).driver));
+ok(!/ABC-123/.test(JSON.stringify(p2 || {})), 'TRACK-TIMELINE-API-PLATE · بعد «تم الاتفاق» اللوحة لسه محجوبة (PUBLIC-TRACK-NO-LOCATION)', JSON.stringify((p2 || {}).driver));
+ok(!/أحمد/.test(JSON.stringify(p2 || {})), 'TRACK-TIMELINE-API-PLATE · اسم السواق مش بيظهر حتى بعد الاتفاق');
 done('TRACK-TIMELINE-API-PLATE');
