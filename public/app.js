@@ -4345,7 +4345,18 @@ function canSeeDiag() { const u = (S.meta && S.meta.user) || {}; return !!u.is_o
     if (!creating && key === 'offers' && row.status === 'تم الاتفاق' && !waiting && S.meta.entities.operations?.can.create && (!row.client_appr || row.client_appr === 'معتمد')) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); assignDialog(row.code); } }, 'إسناد سائق وشاحنة'));
     if (!creating && key === 'offers' && me_.sees_prices) acts.push(h('button', { class: 'btn ghost', onclick: () => (row.status === 'تم الاتفاق' ? agreementDoc(row) : sntQuote(row)) }, row.status === 'تم الاتفاق' ? 'طباعة الاتفاقية' : 'طباعة عرض السعر'));
     if (!creating && key === 'offers' && me_.sees_prices && row.price > 0 && !waiting && !['مرفوض', 'ملغي'].includes(row.status)) acts.push(h('button', { class: 'btn ghost', onclick: () => quoteWhatsApp(row) }, 'ابعت العرض واتساب'));
-    if (!creating && key === 'parties' && S.meta.entities.ledger) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); location.hash = '#/statement/' + row.code; } }, 'كشف الحساب'));
+
+    // CLIENT-PRICE-APPROVAL-NO-UI (٢٩ ديسمبر ٢٠٢٦، قرار محمد): زرار اعتماد سعر العميل —
+    // المسار كان موجود على السيرفر (offers/<كود>/price-approve) ومفيش زرار في الواجهة، فكانت الطلبات تقف على 400.
+    // الاعتماد بيتكتب صف في offer_price_approvals (by · at · note) — مفيش تغيير في قواعد القراءة.
+    if (!creating && key === 'offers' && canApprovePrice(me_)) acts.push(h('button', { class: 'btn gold', title: 'اعتماد سعر العميل قبل البث للملاك', onclick: async () => {
+      let st = null; try { st = await api('offers/' + encodeURIComponent(row.code) + '/price-approve'); } catch (e) { fail(e); return; }
+      const s = (st && st.state) || {};
+      if (s.approved) { toast('سعر العميل معتمد بالفعل — ' + (s.by || '') + (s.at ? ' · ' + String(s.at).slice(0, 10) : '')); return; }
+      const note = await askText('ملاحظة الاعتماد (اختياري) — السعر: ' + (row.price != null ? row.price : '—'), '', {});
+      if (note === null) return;
+      try { await api('offers/' + encodeURIComponent(row.code) + '/price-approve', { method: 'POST', body: { note } }); toast('اتعتمد سعر العميل'); closeModal(); invalidate(); route(); } catch (e) { fail(e); }
+    } }, 'اعتماد سعر العميل'));    if (!creating && key === 'parties' && S.meta.entities.ledger) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); location.hash = '#/statement/' + row.code; } }, 'كشف الحساب'));
     if (!creating && key === 'operations' && ['admin', 'executive', 'operations', 'ops_mgr', 'accountant', 'acc_mgr'].includes(me_.role)) acts.push(h('button', { class: 'btn ghost', onclick: () => dwellDiscountDialog(row) }, 'خصم العطلة'));
     if (!creating && key === 'leads' && row.client) acts.push(h('button', { class: 'btn gold', onclick: () => { closeModal(); location.hash = '#/party/' + row.client; } }, 'كارت العميل'));
     if (!creating && key === 'trucks' && S.meta.entities.supplier_change_requests?.can.create) acts.push(h('button', { class: 'btn gold', onclick: () => requestSupplierChange(row) }, 'طلب تغيير المورد'));
@@ -7724,6 +7735,7 @@ function approveBtn(label, path, confirmMsg, done) {
     try { try { await api(path, { method: 'POST', body: { note: '' } }); } catch (e) { if (!(e.data && e.data.need_proof)) throw e; if (!await askConfirm(tr(e.message), 'تحققت من الدفع، اعتمد')) return; await api(path, { method: 'POST', body: { note: '', verified: true } }); }
       toast(done); closeModal(); invalidate(); route(); } catch (e) { fail(e); } } }, label);
 }
+const canApprovePrice = (u) => !!u && (['admin', 'acc_mgr'].includes(String(u.role || '')) || !!u.money_boss || !!u.is_owner);
 function actBtn(label, cls, path, opts = {}) {
   return h('button', { class: 'btn ' + cls, onclick: async () => { let note = ''; if (opts.ask) { note = await askText(opts.ask, '', { required: !!opts.required }); if (note === null) return; if (opts.required && !note.trim()) { toast('لازم تكتب السبب', true); return; } } else if (opts.confirm && !await askConfirm(opts.confirm)) return;
     try { await api(path, { method: 'POST', body: { note } }); toast(opts.done || 'تم'); closeModal(); invalidate(); route(); } catch (e) { fail(e); } } }, label);
