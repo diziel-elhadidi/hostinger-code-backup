@@ -846,6 +846,7 @@ function actorIsTest(user) {
   } catch (e) { return false; }
 }
 function insert(e, obj, user) {
+
   // 2026-12-22 (UJ-VR-06/UJ-VR-11): أي كيان شخص بيتحقق رقمه القومي ويتربط بالشخص بعد الإدخال
   if (['drivers', 'parties', 'agents'].indexOf(e) >= 0) { try { obj = require('./persons').enforceEntity(e, obj, { strict: false }); } catch (err) { if (err && err.code === 'NID_DUPLICATE') throw err; } }
   { if (!db.prepare('PRAGMA table_info(offers)').all().some((c) => c.name === 'track_no')) db.exec('ALTER TABLE offers ADD COLUMN track_no TEXT'); }   // 2026-12-15: العمود كان ناقص فكل إصدار رقم تتبع كان بيفشل بصمت
