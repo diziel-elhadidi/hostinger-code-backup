@@ -120,7 +120,7 @@ function visibleDocs(who, u) {
   return list.filter(a => !LIC_KINDS.includes(String(a.kind || '')) || ok.has(a.id) || require('./docacl').canViewDoc(a, u).ok);   // 2026-12-15 (قرار محمد): القايمة تتبع نفس مصفوفة العارض
 }
 
-function partyWho(u) { const PT = require('./portal'); const c = K.computeAll(); const p = c.maps.par.get(u.party); return p ? { kind: PT.kindOf(p), code: p.code } : null; }
+function partyWho(u) { const PT = require('./portal'); const c = K.computeAll(); const p = c.maps.par.get(u.party); return p ? { kind: PT.kindOf(p), code: p.code, client_class: p.client_class || null } : null; }
 function driverWho(u) { const c = K.computeAll(); const d = c.maps.drv.get(u.party); return d ? { kind: 'driver', code: d.code } : null; }
 
 async function route(ctx) {
@@ -210,7 +210,7 @@ async function route(ctx) {
     let cargoPhotos = [];
     try { const cG = K.computeAll(); const codes = [...(cG.R.offers || []).filter(x => String(x.client || '') === who.code).map(x => x.code), ...(cG.R.operations || []).filter(x => String(x.client || '') === who.code).map(x => x.code)];
       if (codes.length) cargoPhotos = D.db.prepare('SELECT id,entity,ref_code,kind,name,size,created_at FROM attachments WHERE kind=? AND ref_code IN (' + codes.map(() => '?').join(',') + ') ORDER BY id DESC LIMIT 100').all(KIND.photo, ...codes); } catch (e) { cargoPhotos = []; }
-    return send(res, 200, { cargo_photos: cargoPhotos, docs: visibleDocs(who, u).map(d => Object.assign({}, d, { mine: mine.has(d.id) })), types: DQ.TYPES.map(t => ({ ar: t.ar, en: t.en, required: !!t.required, pending_required: !!t.pending_required, expiry: !!t.expiry, label: !!t.label, party: t.party })), party_kind: (who && who.party_kind) || null }), true; }
+    return send(res, 200, { cargo_photos: cargoPhotos, docs: visibleDocs(who, u).map(d => Object.assign({}, d, { mine: mine.has(d.id) })), types: DQ.TYPES.map(t => ({ ar: t.ar, en: t.en, required: !!t.required, pending_required: !!t.pending_required, expiry: !!t.expiry, label: !!t.label, party: t.party })), party_kind: (who && DQ.partyKindOf(who.client_class)) || null, required: DQ.requiredFor(who && who.client_class) }), true; }
   if (p[3] === 'file') {
     if (!visibleDocs(who, u).some(a => a.id === +p[2])) throw nf('المستند غير موجود');
     const a = D.db.prepare('SELECT * FROM attachments WHERE id=?').get(+p[2]); if (!a) throw nf('المستند غير موجود');
