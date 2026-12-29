@@ -1,5 +1,7 @@
 /* English catalog — BUILD: scripts/i18n-build.js من i18n/catalog.json. متعدّلوش بإيدكم. */
 window.I18N_EN={
+  "كلمة المرور * ({n} حروف على الأقل)":"Password * (at least {n} characters)",
+  "كلمة المرور *":"Password *",
   "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
   "الرحلة غير موجودة":"Trip not found",
   "الطلب غير موجود":"The request was not found",
