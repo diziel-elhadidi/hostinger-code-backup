@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94114,
+   "ui": 94115,
    "enum": 1
   },
   "counts": {
-   "total": 19738,
+   "total": 19739,
    "error": 2089,
-   "ui": 17347,
+   "ui": 17348,
    "enum": 148
   }
  },
@@ -98863,6 +98863,11 @@
   "ui.94113": {
    "ar": "حدد الرد: accept أو reoffer.",
    "en": "Choose the reply: accept or reoffer.",
+   "src": "ui"
+  },
+  "ui.94114": {
+   "ar": "حسابك مستني اعتماد الشركة قبل أول طلب — لأنك سجّلت من غير إيميل. هنكلّمك على الرقم اللي سجّلت بيه لما يتم الاعتماد، ومش محتاج تعمل حاجة.",
+   "en": "Your account is waiting for the company's approval before your first order, because you signed up without an email. We'll call the number you registered once it's approved — you don't need to do anything.",
    "src": "ui"
   }
  }
