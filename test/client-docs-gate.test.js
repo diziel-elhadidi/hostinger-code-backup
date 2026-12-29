@@ -132,7 +132,17 @@ try {
   // ---------- ١٠) شاشة المستندات في الويب بتبعت النوع ----------
   const APP = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'public', 'app.js'), 'utf8');
   ok(APP.indexOf('kind: docKindSelX.value') > 0, '١٠) شاشة «مستنداتي» بتبعت نوع المستند مع الرفع');
-  ok(APP.indexOf("value: 'بطاقة / سجل تجاري'") > 0, '١٠) نوع الهوية متاح في قايمة الشاشة');
+  // ٢٩ ديسمبر ٢٠٢٦: القايمة بقت من رد السيرفر مش مكتوبة بإيد في الشاشة (الكتابة اليدوية كانت بتقفل حساب الشركة)
+  ok(APP.indexOf('_kindsAll = Array.isArray(d.types)') > 0, '١٠) قايمة أنواع المستندات بتيجي من رد السيرفر');
+  ok(APP.indexOf("h('option', { value: t.ar }") > 0, '١٠) قيمة الخيار هي نص السيرفر بالحرف');
+  // CLIENT-DOCS-GATE-PARTIAL (بند الشيت): فرد = بطاقة · شركة = سجل + بطاقة ضريبية · نوع مش مسجّل مابيفتحش البوابة
+  { const DQ = require('../docreqs');
+    const ind = DQ.requiredFor('فرد') || [], co = DQ.requiredFor('شركة') || [];
+    ok(ind.length === 1 && /بطاقة/.test(ind[0]), '١٢) الفرد مطلوب منه البطاقة بس', JSON.stringify(ind));
+    ok(co.some(x => /سجل/.test(x)) && co.some(x => /بطاقة/.test(x)), '١٢) الشركة مطلوب منها السجل + البطاقة الضريبية', JSON.stringify(co));
+    ok(!(DQ.requiredFor('') || []).length, '١٢) نوع مش مسجّل: مفيش قايمة مطلوبة ⇒ مفيش مستند بيفتح البوابة', JSON.stringify(DQ.requiredFor(''))); }
+  { const DQ = require('../docreqs'); const ar = (DQ.TYPES || []).map(t => String(t.ar || ''));
+    ok(ar.some(x => /بطاقة/.test(x)) && ar.some(x => /سجل/.test(x)), '١٠) نوع الهوية والسجل موجودين في قايمة السيرفر', JSON.stringify(ar)); }
 
 } finally {
   cleanup();
