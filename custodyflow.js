@@ -278,6 +278,7 @@ function writeAck(op, party, d) {
   }
   if (prev && d.replace === true) { // استبدال صريح: القديم يفضل في الجدول ملغي بسبب (مفيش حذف)
     D.db.prepare('UPDATE custody_acks SET void=1, void_reason=?, void_by=?, void_at=? WHERE id=?').run('استبدال بإقرار أحدث', row.by_user || 'system', D.now(), prev.id);
+    try { D.audit(row.by_user || 'system', 'custody_ack_replaced', 'operations', code, { party, old_id: prev.id, old_mode: prev.mode, new_mode: row.mode, reason: 'استبدال بإقرار أحدث' }); } catch (e) { /* التدقيق مش شرط */ }
   }
   const id = Number(D.db.prepare(`INSERT INTO custody_acks(operation,custody,party,mode,signer_kind,signer_name,signer_role,stage,place,lat,lng,at,by_user,ip,note,doc_no,attachment_id,created_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(row.operation, row.custody, row.party, row.mode, row.signer_kind, row.signer_name, row.signer_role, row.stage, row.place, row.lat, row.lng, row.at, row.by_user, row.ip, row.note, row.doc_no, row.attachment_id, row.created_at).lastInsertRowid);
@@ -349,6 +350,7 @@ function recordClientAck(op, o) {
     custody: (o.custody || rows[0].code), mode, signer_kind: kind, signer_name: name, signer_role: role,
     place: o.place || rows[0].custody_place || arr.place, lat: arr.lat, lng: arr.lng,
     at: o.at || D.now(), by_user: o.by_user || null, ip: o.ip || null, note: o.note || null, doc_no: docNo || null, attachment_id: att,
+    replace: o.replace === true,   // CUSTODY-ACK-REPLACE (٢٩ ديسمبر ٢٠٢٦): الاستبدال المتعمد لازم يوصل لـwriteAck — كان بيتبلع هنا فالمسار الإداري الصريح ماكانش موجود
   });
   // CUSTODY-ACK-SCREEN: نفس الإقرار بيتكتب كمان في operations.custody_client_ack — العمود اللي
   // driver.js بيقراه في بوابة التحرك. مصدرين لنفس الحقيقة كان أصل العيب؛ بقوا متزامنين من هنا.
