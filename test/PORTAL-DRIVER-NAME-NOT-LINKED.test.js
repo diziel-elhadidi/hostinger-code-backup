@@ -16,4 +16,5 @@ N.ok(!/driver_name: o\.driver_name \|\| ''/.test(src), '٥) [بنيوي] الش�
 const blk = (src.match(/const t = \{ code: o\.code[\s\S]{0,400}?\};/) || [''])[0];
 N.ok(!/phone/i.test(blk), '٦) مفيش رقم سواق في كائن النقلة اللي بيروح للعميل');
 N.ok(/maskName|display_handle/.test(src), '٧) [بنيوي] البوابة عندها تقنيع أسماء جاهز للاستخدام');
+N.ok(/c\.maps\.drv\.get\(o\.driver\) \|\| \(\(\) => \{ try \{ return o\.driver \? D\.db\.prepare\('SELECT name, driver_code, display_handle FROM drivers WHERE code=\?'\)/.test(src), '٨) [بنيوي] /api/portal/shipment بيرجع لصف السواق بالكود لو الخريطة مش لاقياه');
 N.done();

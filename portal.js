@@ -791,7 +791,12 @@ function offerTerms(f, S) {
   });
 }
 function shipment(c, o, kind, perms) {
-  const of_ = c.maps.off.get(o.offer) || {}; const d = c.maps.drv.get(o.driver); const st = extStatus(o.status);
+  // PORTAL-DRIVER-NAME-NOT-LINKED (٢٩ ديسمبر): /api/portal/shipment كان بيرجّع driver_name فاضي
+  //   والسواق مسند (OP-2026-130060 · QA-DRV-02) لأن الخريطة c.maps.drv مش لاقية الكود.
+  //   بقى فيه رجوع مباشر لصف السواق بالكود — الاسم يوصل للعميل، والرقم يفضل مخفي.
+  const of_ = c.maps.off.get(o.offer) || {};
+  const d = c.maps.drv.get(o.driver) || (() => { try { return o.driver ? D.db.prepare('SELECT name, driver_code, display_handle FROM drivers WHERE code=?').get(o.driver) : null; } catch (e) { return null; } })();
+  const st = extStatus(o.status);
   const _oe = offerExpiry(of_, c.S);
   const s = Object.assign(offerExpiry(of_, c.S), { offer: o.offer || null, trucks_needed: of_.trucks_needed ?? null, code: o.code, start_date: o.start_date, project: of_.project || null, from_place: o.from_place || '', from_place_name: placeNameOf(o.from_place), to_place: o.to_place || '', to_place_name: placeNameOf(o.to_place), from_name: placeNameOf(o.from_place), to_name: placeNameOf(o.to_place), cargo: o.cargo || of_.cargo || '', tons: o.tons ?? of_.tons ?? null, status: st, stage: clientIdx(stageNoOf(o)), stage_no: stageNoOf(o), stage_name: CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || null, stage_i18n: require('./i18n').statePair(CLIENT_STAGE_LIST[clientIdx(stageNoOf(o))] || ''), status_i18n: require('./i18n').statePair(st), from_place_i18n: placeI18n(o.from_place), to_place_i18n: placeI18n(o.to_place), cancelled: o.status === STG.OP_CANCELED, delivery_date: o.delivery_date || null, on_time: o.on_time || null });
   Object.assign(s, { pickup_from: of_.pickup_from || null, pickup_to: of_.pickup_to || null, client_ref: of_.client_ref || null, deliver_by: of_.deliver_by || null, notify_name: of_.notify_name || null, notify_phone: of_.notify_phone || null, receiver_name: of_.receiver_name || null, receiver_phone: of_.receiver_phone || null, receiver_note: of_.receiver_note || null, weight_kg: of_.weight_kg == null ? null : +of_.weight_kg, pieces: of_.pieces == null ? null : +of_.pieces, pallets: of_.pallets == null ? null : +of_.pallets, parcels: parseJson(of_.parcels), return_leg: parseJson(of_.return_leg) });   // 2026-12-14: المستلم والطرود والراجعة على النقلة
