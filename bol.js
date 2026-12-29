@@ -639,12 +639,15 @@ const COPIES = {
   receiver:  { n: 7, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },
   internal:  { n: 8, color: '#95A5A6', onColor: '#1f2a44', label: 'رمادي · نسخة ديزل الداخلية', chip: 'نسخة ديزل الداخلية', note: 'للملف الداخلي فقط — لا تُسلَّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-I-v1' },
   carrier:   { n: 2, color: '#F5B301', onColor: '#1f2a44', label: 'أصفر · نسخة الجهة المشغّلة والسائق', chip: 'نسخة الجهة المشغّلة والسائق', note: 'بترجع موقعة بإثبات التسليم', agr: 'AGR-S-v2.1', doc: 'BOL-S-v1' },
-  consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-C-v1' },
+  consignee: { n: 3, color: '#F2A4C0', onColor: '#1f2a44', label: 'وردي · نسخة المستلم', chip: 'نسخة المستلم', note: 'بتتفضل مع المستلم وقت الاستلام', agr: 'AGR-C-v3.1', doc: 'BOL-R-v1' },   // BOL-RECEIVER-COPY-DUP-CODE: كود المستلم مميز — مش كود نسخة العميل
+  staff:     { n: 9, color: '#16A085', onColor: '#ffffff', label: 'أخضر · نسخة الستاف', chip: 'نسخة الستاف', note: 'لمتابعة التشغيل الداخلي — مش بتتسلّم لطرف خارجي', agr: 'AGR-S-v2.1', doc: 'BOL-T-v1' },
 };
+// BOL-COPIES-AGENT-STAFF: النسخ الرسمية الستة اللي البوليصة بتطلع بيها
+const BOL_COPY_SET = ['client', 'carrier', 'agent', 'staff', 'receiver', 'internal'];
 
 // بنود الاتفاق (نص مبدئي مبني على قرارات المالك ٣ ديسمبر — بانتظار مراجعة المحامي)
 // BOL-FIVE-COPIES: كل نسخة بتطبع بتخطيط من التلاتة الموجودة (عميل / مشغّل / مستلم) — مفيش تخطيط جديد.
-const COPY_LAYOUT = { client: 'client', carrier: 'carrier', consignee: 'consignee', agent: 'carrier', owner: 'carrier', driver: 'carrier', receiver: 'consignee', internal: 'carrier' };
+const COPY_LAYOUT = { client: 'client', carrier: 'carrier', consignee: 'consignee', agent: 'carrier', owner: 'carrier', driver: 'carrier', receiver: 'consignee', internal: 'carrier', staff: 'carrier' };
 const TERMS = {
   // 2026-12-18 (بند ٥٦٦، قرار محمد): الإصدار المعتمد v3.1 = الكتالوج الحالي + سطر الصفة + صندوق السقف. النص زي ما هو.
   'AGR-C-v3.1': [
@@ -997,6 +1000,15 @@ function printHtmlRaw(bol, copyKey, opts) {
       ${(x.rows || []).length ? `<div class="muted small" style="margin:1mm 0 0">${x.rows.map((r) => `${esc(String(r.date || '').slice(0, 10))} · ${esc(r.method || r.type || '')}${r.ref_no ? ' · ' + esc(r.ref_no) : ''} · ${num(r.net)}`).join('<br>')}</div>` : ''}`;
   };
 
+  // BOL-ADMIN-INTERNAL (٢٩ ديسمبر ٢٠٢٦): الإداري ٣٪ داخلي فقط — بيتطبع على النسخة الداخلية بس،
+  // ومابيتطبعش على نسخة العميل ولا الناقل ولا الوكيل ولا الستاف.
+  if (copyKey === 'internal') {
+    const _rows = [];
+    if (M.admin3 != null) _rows.push('<tr><th>إداري ٣٪</th><td class="num">' + num(M.admin3) + ' ج.م</td></tr>');
+    if (M.nawlon != null) _rows.push('<tr><th>نولون (داخلي)</th><td class="num">' + num(M.nawlon) + ' ج.م</td></tr>');
+    if (M.margin != null) _rows.push('<tr><th>هامش</th><td class="num">' + num(M.margin) + ' ج.م</td></tr>');
+    if (_rows.length) secs.push(section(N(), 'داخلي — تكلفة ديزل', '<table class="t money">' + _rows.join('') + '</table>'));
+  }
   if (LAY === 'client') {
     // 2026-12-07: نسخة العميل = السعر المتفق عليه في العرض فقط. لا أي معادلة داخلية (نولون/0.93 أو إدارية 3%) ولا هامش.
     secs.push(section(N(), 'الأجرة', `<table class="t money">
@@ -1062,7 +1074,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       <div class="brand"><div class="brand-t">شركة الشبكة العنكبوتية للنقل البري · معاً نحو نقل أذكى</div><div class="brand-b">بوليصة شحن إلكترونية</div><span class="chip" style="border-color:${C.color};color:${C.color === '#1f2a44' ? '#1f2a44' : '#8a5a00'}">${esc(C.chip)}</span></div>
       <div class="qrbox">${qrInline}<div class="qrc" dir="ltr">${esc(bol.verify_code)}</div><div class="qrs">${valid ? '✓ صالحة، آخر إصدار' : '✕ ملغاة'}</div><div class="qrl">امسح: تتبع الشحنة</div><div class="qru" dir="ltr">/b/${esc(bol.verify_code)}</div></div>
     </div>
-    <table class="t ids"><tr><th>رقم البوليصة</th><td><b dir="ltr">${esc(bol.bol_no)}</b></td><th>كود النقلة</th><td><span dir="ltr">${esc(bol.op_code)}</span></td><th>أمر الشغل</th><td><span dir="ltr">${esc(bol.wo_code)}</span></td><th>الإصدار</th><td><span dir="ltr">${esc(fmtDt(bol.issued_at))}</span></td><th>رقم الختم</th><td><span dir="ltr">${esc(bol.seal_no)}</span></td></tr><tr><th>رقم بوليصة العميل</th><td colspan="9">${s.client_no ? '<b dir="ltr">' + esc(s.client_no) + '</b>' : '<span style="color:#5b6b7c">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>'}</td></tr><tr><th>بوليصة المقاول</th><td colspan="9">${(s.contractor && (s.contractor.name || s.contractor.bol_no)) ? ((s.contractor.name ? '<b>' + esc(s.contractor.name) + '</b>' : '') + (s.contractor.bol_no ? ' — <span dir="ltr">' + esc(s.contractor.bol_no) + '</span>' : '')) : '<span style="color:#5b6b7c">— (يتكتب لو التحميل من مقاول)</span>'}</td></tr></table>
+    <table class="t ids"><tr><th>رقم البوليصة</th><td><b dir="ltr">${esc(bol.bol_no)}</b></td><th>كود النقلة</th><td><span dir="ltr">${esc(bol.op_code)}</span></td><th>أمر الشغل</th><td><span dir="ltr">${esc(bol.wo_code)}</span></td><th>التاريخ</th><td><span dir="ltr">${esc(fmtDt(bol.issued_at))}</span></td><th>رقم الختم</th><td><span dir="ltr">${esc(bol.seal_no)}</span></td><th>الإصدار</th><td><b dir="ltr">v${esc(bolVer(bol))}</b></td><th>رقم الطلب</th><td><span dir="ltr">${esc((M.offer_code) || (s.money && s.money.offer_code) || '—')}</span></td></tr><tr><th>رقم بوليصة العميل</th><td colspan="11">${s.client_no ? '<b dir="ltr">' + esc(s.client_no) + '</b>' : '<span style="color:#5b6b7c">— (اختياري: يتكتب لو العميل عنده بوليصة بتاعته)</span>'}</td></tr><tr><th>بوليصة المقاول</th><td colspan="11">${(s.contractor && (s.contractor.name || s.contractor.bol_no)) ? ((s.contractor.name ? '<b>' + esc(s.contractor.name) + '</b>' : '') + (s.contractor.bol_no ? ' — <span dir="ltr">' + esc(s.contractor.bol_no) + '</span>' : '')) : '<span style="color:#5b6b7c">— (يتكتب لو التحميل من مقاول)</span>'}</td></tr></table>
     ${secs.join('')}
     ${footer(1)}
   </div>`;
@@ -1169,6 +1181,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     .term{font-size:12.8px;line-height:1.8;margin-bottom:1.5mm}
     .term p{line-height:1.8}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
+    .sec{break-inside:avoid;page-break-inside:avoid;position:static;overflow:visible}   /* BOL-PRINT-OVERLAP: قسم ٥ كان بيتداخل مع بلوك التوقيعات */
     .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
     .page:last-of-type{break-after:auto;page-break-after:auto;min-height:0 !important}   /* 2026-12-21: الصفحة الأخيرة كانت بتطلع صفحة بيضا زيادة (min-height:297mm) */
     .foot{position:absolute;bottom:4mm;left:8mm;right:8mm;margin:0;padding:2mm 0 0;background:#fff;border-top:1px solid #e3e6ee}
@@ -1617,4 +1630,4 @@ function autoIssue(opCode, opts) {
 // نفس الواجهة القديمة: كل من ينادي printHtml يأخذ الـHTML بالعناوين
 function printHtml(bol, copyKey, opts) { return addDataLabels(printHtmlRaw(bol, copyKey, opts)); }
 
-module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};
+module.exports = { jointSigOk, autoIssue, gateMode, gateStatus, expireBols, bolValidDays, BOL_STALL_STAGES, termsReview, issue, get, getByNo, listByOp, bumpVersion, versions, reviseFromLive, sign, verify, verifyPublic, verifyPublicSafe, buildSnapshot, printHtml, gateReasons, gateConditions, vatBaseCheck, route, trackPage, liveExtras, stagesOf, piLine, BOL_COPIES: COPIES, BOL_COPY_SET, BOL_TERMS: TERMS , paymentBody, PAY_WRITE};

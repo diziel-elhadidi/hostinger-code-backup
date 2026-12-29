@@ -3848,14 +3848,20 @@ async function route(ctx) {
       } catch (e) {}
       const sigs = (row.signatures || []).filter(y => y.version === row.version).map(y => ({ role: y.role, name: y.signer_name, at: y.signed_at, method: y.method === 'driver_app' ? 'من التطبيق' : 'كود على الإيميل' }));
       // BOL-PRINT-BY-ROLE (٢٩ ديسمبر ٢٠٢٦، أمر محمد): النسخة المطبوعة تتبع دور اللي بيطبع — مش 'client' للكل.
-      const _copyKey = x.kind === 'client' ? 'client' : x.kind === 'owner' ? 'owner' : 'carrier';
+      // BOL-PORTAL-PRINT-CLIENT-COPY (٢٩ ديسمبر ٢٠٢٦): المالك/الوكيل لازم يقدروا يطبعوا نسخة العميل
+      // بأسعار العميل (مش نسخة الناقل). الطلب صريح بـ?copy=client، والافتراضي زي ما هو حسب الدور.
+      const _reqCopy = String(new URL(req.url, 'http://x').searchParams.get('copy') || '').trim();
+      const _copyKey = (function () {
+        if (_reqCopy === 'client' && ['client', 'owner', 'supplier'].includes(x.kind)) return 'client';
+        return x.kind === 'client' ? 'client' : x.kind === 'owner' ? 'owner' : 'carrier';
+      })();
       const html = BOL.printHtml(Object.assign({}, row, { signatures: sigs }), _copyKey, { gate: false, lawyer_draft: !!row.lawyer_draft, broker_reg_ready: !!(st.company_tax_id && st.company_cr), vat_base_ready: st.bol_vat_base_ready === true, fontPath: '/fonts' });
       try { require('./actionlog').log({ action: 'read', entity: 'bols', entity_id: row.bol_no, username: u.username, role: u.role, detail: 'فتح البوليصة من «مستنداتي»' }); } catch (e) { }
       // 2026-12-15 (إثبات حي): طباعة العميل كانت بلا أي سجل — بقى ليها bol_printed زي الموظف
       try {
         D.db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
           .run(D.now(), u.username || 'anon', 'bol_printed', 'bols', row.bol_no,
-            JSON.stringify({ op_code: row.op_code, version: row.version, copy: 'client', preview: false, source: 'portal-print', gate: 'open', kind: x.kind }), null);
+            JSON.stringify({ op_code: row.op_code, version: row.version, copy: _copyKey, preview: false, source: 'portal-print', gate: 'open', kind: x.kind }), null);
       } catch (e) { require('./procsafe').alert('audit_write_failed', e, { where: 'portal.js:2209' }); }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(html);
