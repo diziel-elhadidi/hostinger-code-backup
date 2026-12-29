@@ -3068,7 +3068,7 @@ async function route(ctx) {
         if (['cancelled', 'rejected', 'closed'].indexOf(_pk) >= 0) throw bad('الطلب الأصلي مقفول أو ملغي — مينفعش يتضاف عليه. اعمل طلب جديد.');
         const _liveOps = c.R.operations.filter(o => o.offer === parent.code);
         const _anyLive = _liveOps.some(o => _SK.keyOf(o.status) !== 'cancelled');
-        if (!_anyLive && !['submitted', 'under_review', 'priced', 'approved', 'assigned', 'in_progress'].includes(_pk)) throw bad('الطلب الأصلي مش شغال — مينفعش يتضاف عليه. اعمل طلب جديد.');
+        if (!_anyLive && !['submitted', 'under_review', 'pricing', 'sent_to_client', 'negotiating', 'priced', 'approved', 'assigned', 'in_progress'].includes(_pk)) throw bad('الطلب الأصلي مش شغال — مينفعش يتضاف عليه. اعمل طلب جديد.');   // ٢٩/١٢: pricing/sent_to_client/negotiating مفاتيح statuskeys — كانت ناقصة فطلب «قيد التسعير» كان يترفض كأنه مش شغال
         const why = String(b.reason || b.note || '').trim().slice(0, 500);
         if (why.length < 3) throw bad('اكتب المطلوب الإضافي.');
         const _add = { client: parent.client, from_place: parent.from_place || '', to_place: parent.to_place || '',
@@ -3425,7 +3425,7 @@ async function route(ctx) {
       const _raw = rawPerms(u);
       return send(res, 200, {
         profile: { name: ur.name || mx.p.name || '', username: ur.username || u.username, phone: ur.phone || mx.p.phone || '', email: ur.email || '', email_verified: !!ur.email_verified, address: mx.p.address || '', contact: mx.p.contact || '' },
-        party: { name: mx.p.name, name_en: (mx.p.name_en || mx.p.name || ''), code: mx.p.code, kind: mx.kind, verified: String(mx.p.approval || '') === STG.APPROVED, approval: mx.p.approval || '' },
+        party: { name: mx.p.name, name_en: (mx.p.name_en || mx.p.name || ''), code: mx.p.code, kind: mx.kind, verified: require('./statuskeys').isApproved(mx.p.approval), approval: mx.p.approval || '' },
         roles: _roles,
         active_role: mx.role,
         active_party: mx.p.code,
