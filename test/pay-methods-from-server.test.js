@@ -33,9 +33,10 @@ ok(!/pmOpts = \['/.test(APP), 'مفيش قايمة مصفوفة بديلة');
 const warnLine = (APP.match(/const pmWarn = pmOpts\.length \? null : h\([^\n]*\n/) || [''])[0];
 ok(warnLine.length > 0, 'فيه تحذير لما القايمة تيجي فاضية');
 ok(/class: 'err'/.test(warnLine) && /مش واصلة من السيرفر/.test(warnLine), 'التحذير ظاهر للمستخدم بنص واضح', warnLine.slice(0, 90));
-const iField = APP.indexOf("fld('pay_method'");
-const fieldSrc = APP.slice(iField, iField + 120);
-ok(/pmWarn/.test(fieldSrc), 'التحذير بيتعرض جوّه خانة طريقة الدفع نفسها', fieldSrc);
+// ٢٩ ديسمبر ٢٠٢٦: فيه أكتر من موضع لـfld('pay_method' (منهم صيغة () => txt). بنقيس على خانة الاختيار نفسها.
+const iField = APP.indexOf("fld('pay_method', 'طريقة الدفع'");
+const fieldSrc = APP.slice(iField, iField + 160);
+ok(iField > -1 && /pmWarn/.test(fieldSrc), 'التحذير بيتعرض جوّه خانة طريقة الدفع نفسها', fieldSrc);
 ok(APP.indexOf('const pmWarn') < iField, 'التحذير معرّف قبل مكان رسمه');
 
 // ---- ٣) السيرفر بيبعت القايمة للعميل ----
