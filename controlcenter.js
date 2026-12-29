@@ -67,10 +67,11 @@ function tabFinance(b) {
 // تاب ٥: النزاعات — النزاعات المفتوحة على النقلة وأدلتها
 function tabDisputes(b) {
   const out = { open: 0, items: [] };
+  // المصدر: نزاعات البوليصة (bol_disputes) — بتتفتح من dbol.openDispute بدليل مرفق
   try {
-    const rows = db.prepare("SELECT id, kind, status, note, at FROM claims WHERE op_code=? ORDER BY id DESC").all(String(b.op_code || '')) || [];
-    out.items = rows.map((r) => ({ id: r.id, kind: r.kind || null, status: r.status || null, note: r.note || null, at: r.at || null }));
-    out.open = out.items.filter((x) => !/مقفول|مغلق|closed/i.test(String(x.status || ''))).length;
+    const rows = db.prepare('SELECT id,kind,note,evidence_id,amount,status,opened_by,opened_at FROM bol_disputes WHERE bol_no=? ORDER BY id DESC').all(String(b.bol_no)) || [];
+    out.items = rows.map((r) => ({ id: r.id, kind: r.kind || null, status: r.status || null, note: r.note || null, at: r.opened_at || null, amount: r.amount, evidence_id: r.evidence_id }));
+    out.open = out.items.filter((x) => x.status === 'مفتوح').length;
   } catch (e) { out.items = []; }
   return out;
 }
