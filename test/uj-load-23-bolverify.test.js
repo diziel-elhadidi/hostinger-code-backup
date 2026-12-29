@@ -61,7 +61,19 @@ const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 
   await t('UJ-LOAD-23 السيرفر بيربط /verify على الصفحة وبيسيبها عامة', () => {
     ok(srv.indexOf("pth === '/verify' || pth === '/verify/' ? '/verify.html'") > 0, 'المسار مش مربوط');
-    ok(srv.indexOf("'/verify.html']") > 0, 'الصفحة مش في قائمة الصفحات العامة');
+    // ٢٩ ديسمبر ٢٠٢٦: الفحص كان بيدوّر على «'/verify.html']» كآخر عنصر في القايمة — أي صفحة عامة
+    // جديدة بتتضاف بعدها بتكسره من غير ما يكون فيه عيب. بقى بيفحص العضوية في الـSet نفسه.
+    const _pub = srv.match(/const PUB_HTML = new Set\(\[([\s\S]*?)\]\)/);
+    ok(!!_pub && /'\/verify\.html'/.test(_pub[1]), 'الصفحة مش في قائمة الصفحات العامة');
+  });
+
+  await t('UJ-LOAD-23 المسار العام محدود المحاولات ومابينادي التحقق الداخلي', () => {
+    ok(/TR\.tooMany\('bolv\|'/.test(srv), 'مفيش حد محاولات على المسار العام');
+    const _pub = srv.slice(srv.indexOf("p[0] === 'bol-verify'"), srv.indexOf("p[0] === 'bol-verify'") + 1200);
+    ok(_pub.length > 100, 'مش لاقي بلوك المسار');
+    ok(_pub.indexOf('verifyPublicSafe') > -1, 'المسار مش بيستخدم النسخة الآمنة');
+    ok(!/EXT_BOL\.verify\(/.test(_pub) && !/BOL\.verify\(/.test(_pub), 'المسار العام بينادي التحقق الداخلي (بيانات زيادة)');
+    ok(!/bol_no|issued_at|client|receiver/.test(_pub.split('send(res, 200')[0].split('verifyPublicSafe')[1] || ''), 'فيه حقول زيادة في الرد العام');
   });
 
   await t('UJ-LOAD-23 الرد العام ٣ حقول بس — مفيش فلوس ولا أسماء ولا أرقام', () => {
