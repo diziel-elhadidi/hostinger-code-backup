@@ -2442,8 +2442,27 @@ async function route(ctx) {
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
         { const _lg = firstRequestLegalGate(u); if (_lg) return send(res, 403, _lg), true; }   // OLD-CLIENT-TERMS-FIRST-LOGIN: الشروط قبل أي طلب (حتى المسودة)
         if (waiting('offers', r => r.client === party.code && r.status === STG.OFFER_DRAFT) >= 5) throw bad('عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.');
-        const dr = ctx.prepare('offers', { client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق' }, { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: ['client', 'status', 'from_place', 'to_place', 'source'] });
+        // WIZ-DRAFT-EMPTY (٢٩ ديسمبر ٢٠٢٦): المسودة كانت بتتعمل بصف فاضي (from_place/to_place فاضيين ومفيش نوع نقل)،
+        //   فأي مسودة بتتفتح من «تعديل بيانات الطلب» تلاقي نوع النقل فاضي والفحص يطلبه ومفيش كنترول. بقى بنحفظ
+        //   بيانات الخطوة اللي العميل واقف عليها (نوع النقل · الميعاد · الأطراف · الوزن · طريقة الحساب · السداد).
+        const _drIn = (() => { const o = {}; const K2 = ['truck_type', 'deliver_by', 'from_place', 'to_place', 'tons', 'calc', 'pickup_mode', 'pickup_at', 'pay_terms', 'pay_method', 'cargo', 'special_terms'];
+          for (const k of K2) { const v = (b && b[k]); if (v == null) continue; const t = String(v).trim(); if (t) o[k] = t; } return o; })();
+        const dr = ctx.prepare('offers', Object.assign({ client: party.code, status: 'مسودة', from_place: '', to_place: '', source: 'تطبيق' }, _drIn), { role: u.role, username: u.username, name: u.name }, null, { source: 'تطبيق', selfParty: isAgent ? party.code : null, allowFields: ['client', 'status', 'from_place', 'to_place', 'source'] });
         const dcode = D.tx(() => D.insert('offers', dr.out, u.username));
+        // الحقول اللي prepare مابيسمحش بيها على المسودة (نوع الشجرة · السداد · الميعاد) بتتحفظ هنا بعد تحقق صريح.
+        try {
+          const sets = [], vals = [];
+          const put = (col, v) => { sets.push(col + '=?'); vals.push(v); };
+          if (_drIn.truck_type) { require('./clienttrucktypes').assertClientTruckType(_drIn.truck_type, bad); put('truck_type', _drIn.truck_type); }
+          if (_drIn.deliver_by) { const _db2 = String(_drIn.deliver_by).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(_db2)) put('deliver_by', _db2); }
+          if (_drIn.pay_terms) { const _pt2 = String(_drIn.pay_terms).trim(); put('pay_terms', (PAY_TERMS_CODE[_pt2] || _pt2)); }
+          if (_drIn.pay_method) put('pay_method', String(_drIn.pay_method).trim().slice(0, 60));
+          if (_drIn.pickup_mode) put('pickup_mode', String(_drIn.pickup_mode).trim().slice(0, 20));
+          if (_drIn.pickup_at) put('pickup_at', String(_drIn.pickup_at).trim().slice(0, 40));
+          if (_drIn.calc) put('calc', String(_drIn.calc).trim().slice(0, 40));
+          if (_drIn.tons && Number(_drIn.tons) > 0) put('tons', Number(_drIn.tons));
+          if (sets.length) { vals.push(dcode); D.db.prepare('UPDATE offers SET ' + sets.join(', ') + ' WHERE code=?').run(...vals); D.bump(); }
+        } catch (e) { if (e && e.status === 400) throw e; }
         OT.stampRequester(dcode, x, party.code, u);   // UJ-ORDER-20: مصدر الطلب على العرض
         return send(res, 200, { code: dcode, status: 'مسودة' }), true;
       }
