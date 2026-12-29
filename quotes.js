@@ -159,11 +159,15 @@ const can = (u) => ({ request: REQUESTERS.includes(u.role), sprices: seeS(u), cp
 function count(u) { if (!READERS.includes(u.role)) return 0; const now = D.now(); const mk = new Set(D.db.prepare("SELECT code FROM offers WHERE 1=1" + D.noTest('offers') + " AND market='نعم'").all().map(r => r.code)); const ar = new Set(D.db.prepare("SELECT ref_code c FROM archived WHERE ref_e='offers'").all().map(x => x.c)); const byOf = new Map(); for (const q of D.db.prepare('SELECT offer,status,deadline,client_notified_at FROM supplier_quotes WHERE status IN (?,?,?,?)').all(ST.wait, ST.replied, ST.accepted, ST.withdrawn)) if (!ar.has(q.offer)) (byOf.get(q.offer) || byOf.set(q.offer, []).get(q.offer)).push(q);
   const SCq = require('./scope'); const cq = K.computeAll(); let n = 0; for (const [code, qs] of byOf) { if (!SCq.see('offers', cq.maps.off.get(code), u, cq)) continue; const dec = !mk.has(code) && qs.some(q => q.status === ST.replied) && !qs.some(q => q.status === ST.accepted); if (dec || qs.some(q => isLate(q, now)) || qs.some(q => q.status === ST.withdrawn && !q.client_notified_at)) n++; } return n; }
 
-function offerOrThrow(c, code, bad, nf) { const f = c.maps.off.get(code); if (!f) throw nf('الطلب غير موجود'); if (!AP.isApproved(f)) throw bad(`الطلب ${f.code} ما زال ينتظر موافقة الإدارة`); if (OFFER_CLOSED.includes(f.status)) throw bad(`الطلب ${f.code} ${f.status} ولا يقبل عروض أسعار`); return f; }
+// 2026-12-29 (قرار محمد ٣:١٢ م): عروض الموردين بقت قبل اعتماد الإدارة. الترتيب الجديد:
+//   تسعير ← عروض موردين ← اعتماد الإدارة ← عرض للعميل ← موافقة العميل ← نقلة ← بوليصة ← فاتورة.
+//   البوابة دي بتفتح لمسارات الموردين بس (candidates + طلب/نشر العروض) بـ needApproval=false.
+//   حارس العميل مايتغيّرش: forClient + مسارات بوابة العميل + منع التحرك في app.js ما زالوا على الاعتماد.
+function offerOrThrow(c, code, bad, nf, needApproval = true) { const f = c.maps.off.get(code); if (!f) throw nf('الطلب غير موجود'); if (needApproval && !AP.isApproved(f)) throw bad(`الطلب ${f.code} ما زال ينتظر موافقة الإدارة`); if (OFFER_CLOSED.includes(f.status)) throw bad(`الطلب ${f.code} ${f.status} ولا يقبل عروض أسعار`); return f; }
 const okSupplier = (sp) => !!sp && sp.type === 'مورد' && AP.isApproved(sp) && sp.status !== 'غير نشط';
 
 function candidates(code, u, bad, nf) {
-  const c = K.computeAll(); const f = offerOrThrow(c, code, bad, nf); const now = D.now(); const rows = all(); const mine = new Map(rows.filter(q => q.offer === code && q.status !== ST.void).map(q => [q.supplier, q.status]));
+  const c = K.computeAll(); const f = offerOrThrow(c, code, bad, nf, false); const now = D.now(); const rows = all(); const mine = new Map(rows.filter(q => q.offer === code && q.status !== ST.void).map(q => [q.supplier, q.status]));
   const stats = new Map(supplierStats(rows, c, false, now).map(s => [s.supplier, s])); const from = norm(f.from_place), to = norm(f.to_place);
   const acc = new Set(D.db.prepare("SELECT party FROM users WHERE role='portal' AND active=1 AND party IS NOT NULL").all().map(r => r.party));
   const busy = new Set(c.R.operations.filter(o => ['جاري التنفيذ', 'تم التحميل', 'في الطريق'].includes(o.status)).map(o => o.truck));
@@ -314,7 +318,7 @@ function joinMarket(c, code) {
   const sp = c.maps.par.get(code); if (!okSupplier(sp)) return; if (!LG.carrier(sp).ok) return;   // بند 526: ناقل رخصة نقله منتهية مايتفتحلوش طلبات في السوق المفتوح
   const now = D.now();
   const mine = new Set(D.db.prepare('SELECT offer FROM supplier_quotes WHERE supplier=?').all(code).map(r => r.offer));
-  for (const f of c.R.offers || []) { if (f.market !== 'نعم' || mine.has(f.code) || OFFER_CLOSED.includes(f.status) || !AP.isApproved(f) || !sameCur(f)) continue;
+  for (const f of c.R.offers || []) { if (f.market !== 'نعم' || mine.has(f.code) || OFFER_CLOSED.includes(f.status) || !sameCur(f)) continue;   // 2026-12-29 (قرار محمد): السوق المفتوح بيفتح قبل اعتماد الإدارة — العميل لسه مايشوفش غير بعد الاعتماد
     if (!String(f.from_place || '').trim() || !String(f.to_place || '').trim()) continue; if (need(f) <= taken(byOffer(f.code))) continue;
     const id = Number(D.db.prepare('INSERT INTO supplier_quotes(code,offer,supplier,status,note_out,deadline,requested_by,requested_name,requested_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)').run('SQ-tmp-' + now + '-' + code, f.code, code, ST.wait, null, new Date(Date.now() + 24 * 3600000).toISOString(), 'system', 'نشر مفتوح', now, now).lastInsertRowid);
     D.bump();   // D21: كتابة SQL مباشرة لازم تبطل كاش compute
@@ -475,7 +479,7 @@ async function route(ctx) {
   const b = await readBody(req); const c = K.computeAll();
   if (!p[1] || p[1] === 'publish') {                              // طلب عروض من موردين محددين، أو نشر الطلب لكل الموردين الذين عندهم شاحنات
     if (!REQUESTERS.includes(u.role)) throw forbid('طلب عروض الأسعار للإدارة والتشغيل');
-    const f = offerOrThrow(c, String(b.offer || ''), bad, nf); if (!String(f.from_place || '').trim() || !String(f.to_place || '').trim()) throw bad('اكتب مكان التحميل والتسليم في الطلب قبل ما تطلب عروض');
+    const f = offerOrThrow(c, String(b.offer || ''), bad, nf, false); if (!String(f.from_place || '').trim() || !String(f.to_place || '').trim()) throw bad('اكتب مكان التحميل والتسليم في الطلب قبل ما تطلب عروض');
     const publish = p[1] === 'publish'; if (publish && !sameCur(f)) throw bad('عملة حساب العميل في الطلب غير عملة حساب المورد. النشر لكل الموردين واختيار العميل من تطبيقه للطلبات اللي بعملة واحدة: اطلب عروض من موردين محددين وسعّر العميل من الطلب.'); const deadline = deadlineOf(b, bad) || new Date(Date.now() + 24 * 3600000).toISOString();   //     const publish = p[1] === 'publish'; if (publish && !sameCur(f)) throw bad('عملة حساب العميل في الطلب غير عملة حساب المورد. النشر لكل الموردين واختيار العميل من تطبيقه للطلبات بعملة واحدة: اطلب عروضًا من موردين محددين وسعّر العميل من الطلب.'); const deadline = deadlineOf(b, bad) || new Date(Date.now() + 24 * 3600000).toISOString();   // بند ٣: أي عرض جديد يأخذ ميعاد رد افتراضي ٢٤ ساعة
     const target = targetOf(b, bad); const note = String(b.note || '').trim().slice(0, 300); let codes;
     if (publish) { const ranked = candidates(f.code, u, bad, nf).suppliers.filter(s => (s.trucks_free > 0 || s.trucks > 0) && !s.carrier_blocked); codes = ranked.map(s => s.code).slice(0, MAX_PUBLISH); if (!codes.length) throw bad('لا يوجد موردون معتمدون لديهم شاحنات متاحة للنشر'); }
@@ -546,6 +550,5 @@ function priceGuard(full, of0, S, bad) {
   if (rate > ref * 10 || total > ref * 10) throw bad('رقم أكبر من عشر أضعاف العرض، محتاج مراجعة: ' + shown + '.');
   if (Math.abs(total - ref) > Math.max(ref * 0.01, 100)) throw bad('الإجمالي غير مطابق للعرض: ' + shown + '. إن كان هذا الإجمالي فاكتب سعر الوحدة بدلًا منه.');
 }
-
 // _doAccept: خطاف تست لبند 2675 — نفس الدالة اللي المسارات بتناديها
 module.exports = { cancelMinutes, _doAccept: doAccept, withdraw, READERS, REQUESTERS, ENTER, applyReply, openAsksFor, responseStats, responseHoursOf, supplierStats, priceGuard, caps, candidates, route, lapseDue, remindDue, start, confirmQuote, isConfirmed, forSupplier, portalReply, forClient, clientDecide, clientCounter, acceptedFor, rateFor, clientRateFor, opRates, onOfferClosed, count, seeS, commOf, unitGuard, ST, BASIS, clientPrice };
