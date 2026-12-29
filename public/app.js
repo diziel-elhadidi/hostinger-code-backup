@@ -13233,7 +13233,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // WIZARD-DATE-DOM (٢٩ ديسمبر ٢٠٢٦): الحقول كانت بتتقري من متغيّر مقفول عليه، وبعد أي إعادة رسم الحقل
   // المرئي بيبقى عنصر جديد والمتغيّر القديم فاضي ⇒ «آخر ميعاد تسليم: مطلوب» رغم إن التاريخ مكتوب. القراءة بقت من الـDOM بالاسم.
   const pdate = h('input', { type: 'date', name: 'pickup_date', autocomplete: 'off', min: todayISO() }), ptime = h('input', { type: 'time', name: 'pickup_time' }); const dlv = h('input', { type: 'date', name: 'deliver_by', autocomplete: 'off', min: todayISO() });
-  const domVal = (nm, el) => { try { const q = document.querySelector('[name="' + nm + '"]'); if (q && q.value) return q.value; } catch (e) { } return (el && el.value) || ''; };   // 20261222-0530: آخر ميعاد تسليم (deliver_by)
+  const domVal = (nm, el) => { try { const all = Array.from(document.querySelectorAll('[name="' + nm + '"]')); const vis = all.filter(function (x) { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }); const pool = vis.length ? vis : all; const q = pool.length ? pool[pool.length - 1] : null; if (q && q.value) return q.value; if (el && el.value) return el.value; for (const x of pool) { if (x.value) return x.value; } } catch (e) { } return (el && el.value) || ''; };   // 20261222-0530: آخر ميعاد تسليم (deliver_by)
   const isoDate = (v) => { const s0 = String(v || '').trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(s0)) { const dt0 = new Date(s0 + 'T00:00:00Z'); return (dt0.toISOString().slice(0, 10) === s0) ? s0 : ''; } const m = s0.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (!m) return ''; const d = +m[1], mo = +m[2], y = +m[3]; const dt = new Date(Date.UTC(y, mo - 1, d)); return (dt.getUTCFullYear() === y && dt.getUTCMonth() === mo - 1 && dt.getUTCDate() === d) ? y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0') : ''; };
   pdate.addEventListener('change', () => { if (pdate.value) dlv.min = pdate.value; });   // UI-131: التسليم مالوش قيمة أصغر من التحميل
   const whenBox = h('div', { style: 'display:none' }, fld('pickup_date', 'تاريخ التحميل *', pdate, false, 'اختار التاريخ — مش قبل النهاردة'), fld('pickup_time', 'وقت التحميل *', ptime)); const deliverBox = h('div', {}, fld('deliver_by', 'آخر ميعاد تسليم *', dlv, false, 'آخر يوم مسموح للتسليم — منفصل عن تاريخ التحميل'));   // 20261222-0530   // 2026-12-07 (محمد): تاريخ وبعده ساعة
@@ -14048,7 +14048,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const rows = []; const add = (k, v) => { const t = String(v == null ? '' : v).trim(); if (t) rows.push([k, t]); };
     add('نوع الطلب', (w.truck_type && w.truck_type.value) || '');
     add('الميعاد', mode.value === 'حجز مسبق' ? ((pdate.value || '') + ' ' + (ptime.value || '')).trim() : 'حجز الآن');
-    add('آخر ميعاد تسليم', dlv.value);
+    add('آخر ميعاد تسليم', domVal('deliver_by', dlv));
     add('من', w.from_place && w.from_place.value); add('إلى', w.to_place && w.to_place.value);
     add('وصف الشاحنة', w.truck_desc && w.truck_desc.value);
     add('البضاعة', w.cargo && w.cargo.value); add('الوزن (طن)', tons.value);
