@@ -1095,6 +1095,24 @@ function agentTermsOf(partyCode) {
     return { kind: 'agent', role: 'agent', agent: a.code, name: a.name || a.code, trip_pct: +a.trip_pct || 0, reg_fee: +a.reg_fee || 0, pay_basis: 'per_trip', credit: false, trusted_required: false, note: 'الوكيل بيطلب بشرطه: عمولته على النقلات المنفذة، ومفيش آجل على طلبه.' };
   } catch (e) { return null; }
 }
+// 2026-12-30 (أمر main): GET /api/portal/invoices — قايمة فواتير دور-واعية على نفس مساحة البوابة.
+//   المزود: من حقول الرحلة (sinv/s_payable/samt/srem/sst/s_cur) — مفيش جدول فواتير للموردين.
+//   العميل: من جدول invoices. المالك: لسه محتاج تعريف حقل الفلوس بتاعه (مش تخمين).
+const INV_STATE = { 'مسدد بالكامل': 'paid', 'مسدد جزئياً': 'part_paid', 'لم يُسدد': 'unpaid', 'لم يُسعَّر': 'not_priced', 'غير مستحق': 'not_due', 'تحت التسوية': 'in_settlement', 'دفعة مقدمة (تحت التسوية)': 'advance' };
+function _invMoney(v) { const n = Number(v); return isFinite(n) ? n : 0; }
+function _placeNm(code) { const k = String(code || '').trim(); if (!k) return null; try { const r = D.db.prepare('SELECT name FROM places WHERE code=?').get(k); return { code: k, name: r && r.name ? String(r.name) : k }; } catch (e) { return { code: k, name: k }; } }
+function invoicesFor(kind, code, c, db) {
+  const D2 = db || D.db; const out = []; let cur = 'EGP';
+  if (kind === 'supplier') {
+    const ops = ((c && c.R && c.R.operations) || []).filter(o => String(o.supplier || '') === String(code) && String(o.status || '') !== 'ملغاة' && (_invMoney(o.sinv) > 0 || _invMoney(o.s_payable) > 0));
+    for (const o of ops) { cur = K.curOf(o.s_cur) || cur; const st = String(o.sst || '').trim(); out.push({ code: o.code, op_code: o.code, invoice_no: null, date: o.date || o.created_at || null, due_date: null, from_place: _placeNm(o.from_place), to_place: _placeNm(o.to_place), truck: o.truck || null, driver: o.driver || null, currency: K.curOf(o.s_cur) || cur, value: _invMoney(o.sinv), approved: _invMoney(o.s_payable), paid: _invMoney(o.samt), remaining: _invMoney(o.srem), vat: _invMoney(o.s_vat_amt) || null, notes: o.notes || null, status_code: INV_STATE[st] || (st ? 'other' : 'not_priced'), status: { ar: st || 'لم يُسعَّر', en: null }, settle_status: o.settle_status || null }); }
+  } else if (kind === 'client') {
+    let rows = []; try { rows = D2.prepare('SELECT * FROM invoices WHERE party_code=? ORDER BY issue_date DESC, id DESC LIMIT 200').all(String(code)); } catch (e) { rows = []; }
+    for (const r of rows) { cur = K.curOf(r.currency) || cur; const st = String(r.status || '').trim(); out.push({ code: r.invoice_no, op_code: r.op_code || null, invoice_no: r.invoice_no, date: r.issue_date || null, due_date: r.due_date || null, from_place: null, to_place: null, truck: null, driver: null, currency: K.curOf(r.currency) || cur, value: _invMoney(r.subtotal), approved: _invMoney(r.total), paid: _invMoney(r.total) - _invMoney(r.remaining), remaining: _invMoney(r.remaining), vat: _invMoney(r.vat_amount), notes: r.notes || null, status_code: INV_STATE[st] || 'other', status: { ar: st || '—', en: null }, settle_status: null }); }
+  } else { return { currency: cur, summary: { count: 0, value: 0, approved: 0, paid: 0, remaining: 0, unpaid_count: 0 }, invoices: [], unsupported_role: true }; }
+  const sum = out.reduce((a, r) => { a.value += r.value; a.approved += r.approved; a.paid += r.paid; a.remaining += r.remaining; if (r.remaining > 0) a.unpaid_count++; return a; }, { count: 0, value: 0, approved: 0, paid: 0, remaining: 0, unpaid_count: 0 }); sum.count = out.length;
+  return { currency: cur, summary: sum, invoices: out };
+}
 function context(u) { const c = K.computeAll(); let _ap = u.party; let _role = null; try { const _PR = require('./partyroles'); _ap = _PR.activeParty(u) || u.party; _role = _PR.activeRole(u); } catch (e) {} const p = c.maps.par.get(_ap); if (!p) { const _pc = String(u.party || '').trim(); if (_pc) throw Object.assign(new Error('حسابك مش مربوط بطرف في النظام (كود ' + _pc + ') — كلّم الدعم عشان يظبطوا الحساب.'), { status: 409, extra: { code: 'ACCOUNT_NOT_LINKED', party: _pc } }); return null; } const _perms = permsOf(u, _role);
   // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد): عضو الفريق بياخد كمان اللي المالك فوّضه صراحة (ownerdelegation).
   // owner (صاحب الحساب) ما بيتغيّرش — التفويض بيوسّع العضو في حدود دوره، مش بيخلّيه صاحب حساب.
@@ -3350,7 +3368,13 @@ async function route(ctx) {
         const NT = require('./notify'); NT.safe(() => _notifyTyped(NT.staff([...M.MANAGERS, ...M.MONEY]), { title: 'عميل رفع إيصال تحويل', body: `${party.name} • ${text}. راجع الإيصال وسجّل الدفعة.`, url: '/staff/#/parties/' + party.code, tag: 'pay-' + id }, 'account'));
         return send(res, 200, { ok: true, id }), true;
       }
-      if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, require('./quotes').portalReply(ctx, x, p[2], b)), true;   // المورد يرد على طلب عرض سعر
+            if (p[1] === 'invoices' && method === 'GET' && !p[2]) {   // 2026-12-30 (أمر main): فواتير دور-واعية
+        if (!x.perms || !x.perms.accounts) throw forbid('الفواتير محتاجة صلاحية الحسابات على حسابك. كلّم مسؤول الحساب لو محتاجها.');
+        const _iv = invoicesFor(kind, x.p.code, c);
+        if (_iv.unsupported_role) throw forbid('الفواتير مش متاحة لنوع حسابك «' + String(kind || '') + '» لسه.');
+        return send(res, 200, _iv), true;
+      }
+if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, require('./quotes').portalReply(ctx, x, p[2], b)), true;   // المورد يرد على طلب عرض سعر
       // UJ-OWNER-04 (٢١ ديسمبر ٢٠٢٦): نفس الحاجز على المالك — عضو فريق المالك من غير صلاحية الأسطول ما يضيفش عربية.
       // FLEET-PERM-SCOPE (٢٨ ديسمبر ٢٠٢٦ — أمر main، قرار محمد «الصلاحيات مقفولة افتراضيًا»):
       // `perms.fleet` يحرس **إضافة عربيات وسواقين** بس. مصروفات العربية وسقف المصروف
@@ -4142,7 +4166,7 @@ async function route(ctx) {
   }
   return false;
 }
-module.exports = { bolLinkOf, orderBols, custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
+module.exports = { invoicesFor, INV_STATE, bolLinkOf, orderBols, custodyView, PAY_TERMS_CODE, labelEn, L_EN, route, ROLE, home, oneShipment, statement, permsOf, kindOf, tempPassword, PERM_LABELS, SUSPENDED_CLIENT_MSG, loginBlockReason, teamPending, assignOp, context, isPriced, cancelRule, CANCEL_MIN, LATE_CANCEL_MSG, AGREEMENT_CANCEL_MSG };
 
 // ---- 2026-12-07 (محمد): قوائم صفحة الطلب تؤخذ من شيت «قوائم منسدله» (diziel.xlsx) ومخزنة في قاعدة البيانات وليس في الكود ----
 const UI_LISTS = {
