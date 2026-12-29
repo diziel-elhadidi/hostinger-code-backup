@@ -167,8 +167,10 @@ function clientCanEditOrder(order, trips) {
   if (orderHasBlockingTrip(o, trips).blocked) return out(false, 'ORDER_LOCKED_BY_TRIP');
   const al = isApprovedOrLater(o);
   if (al.approved) return out(false, 'ORDER_APPROVED_LOCKED', { approved_key: al.approval_key });
-  if (k.key === 'priced' || o.priced === true) return out(false, 'PENDING_PRICED');
-  if (['draft', 'submitted', 'under_review'].indexOf(k.key) < 0) return out(false, 'UNKNOWN_STATUS');
+  // ٢٩/١٢: «قيد التسعير / جاري التسعير» مفتاحها pricing — العميل يعدّل لحد ما الشركة تسعّر.
+  // «مرسل للعميل» مفتاحها sent_to_client — العرض اتبعت، فالتعديل مقفول بزاي «مُسعّر».
+  if (k.key === 'priced' || k.key === 'sent_to_client' || o.priced === true) return out(false, 'PENDING_PRICED');
+  if (['draft', 'submitted', 'under_review', 'pricing'].indexOf(k.key) < 0) return out(false, 'UNKNOWN_STATUS');
   return out(true, 'OK');
 }
 

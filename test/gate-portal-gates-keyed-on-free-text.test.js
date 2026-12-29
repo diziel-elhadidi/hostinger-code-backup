@@ -51,7 +51,7 @@ H.ok('طلب اتسعّر: التعديل مقفول لحد طلب التعدي�
 
 // ---------- ٢٨ ديسمبر ٢٠٢٦ (قرار محمد عبر main): «العميل يشوف اللي بعته ويعدّله لحد ما الشركة تسعّره» ----------
 // ٣ حالات كانت مش معرّفة في statuskeys ⇒ البوابة كانت بترجّع UNKNOWN_STATUS (fail-closed) فالعميل ماكانش يقدر يلغي طلبه.
-const maps = { 'قيد التسعير': 'under_review', 'جاري التسعير': 'under_review', 'مرسل للعميل': 'priced' };
+const maps = { 'قيد التسعير': 'pricing', 'جاري التسعير': 'pricing', 'مرسل للعميل': 'sent_to_client' };
 H.ok('الحالات التلاتة بقت معروفة بمفاتيحها', Object.keys(maps).every((st) => SK.resolveStatusKey(st).key === maps[st]), JSON.stringify(Object.keys(maps).map((st) => [st, SK.resolveStatusKey(st).key])));
 H.ok('«قيد التسعير» و«جاري التسعير»: العميل يقدر يلغي طلبه', ['قيد التسعير', 'جاري التسعير'].every((st) => G.clientCanCancel({ status: st }, []).ok === true), JSON.stringify(['قيد التسعير', 'جاري التسعير'].map((st) => G.clientCanCancel({ status: st }, []).code)));
 H.ok('«قيد التسعير» و«جاري التسعير»: العميل يقدر يعدّل', ['قيد التسعير', 'جاري التسعير'].every((st) => G.clientCanEditOrder({ status: st, approval: 'بانتظار' }, []).ok === true), JSON.stringify(['قيد التسعير', 'جاري التسعير'].map((st) => G.clientCanEditOrder({ status: st, approval: 'بانتظار' }, []).code)));
