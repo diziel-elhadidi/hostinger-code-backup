@@ -866,7 +866,27 @@ function printHtmlRaw(bol, copyKey, opts) {
   opts = opts || {};
   const C = COPIES[copyKey]; if (!C) throw new Error('copyKey؟');
   const LAY = COPY_LAYOUT[copyKey] || copyKey;   // BOL-FIVE-COPIES: التخطيط من النسخة، واللون/الاسم من COPIES
-  const s = typeof bol.snapshot === 'string' ? JSON.parse(bol.snapshot) : bol.snapshot;
+  let s = typeof bol.snapshot === 'string' ? JSON.parse(bol.snapshot) : bol.snapshot;
+  // BOL-RECEIVER-FIELDS-EMPTY (٢٩ ديسمبر ٢٠٢٦): بوالص اتصدرت قبل ما المستلم يبقى إجباري على الإصدار
+  // لقطتها فيها parties.receiver فاضي/ناقص — والبيانات موجودة على النقلة. بنكمّل وقت الطباعة
+  // (نسخة المستلم واللينك العام بيرندروا من نفس الدالة) من غير ما نلمس صف البوليصة نفسه.
+  try {
+    const _rcv = (s && s.parties && s.parties.receiver) || null;
+    if (!_rcv || !String(_rcv.name || '').trim() || !String(_rcv.phone || '').trim()) {
+      const _op = db.prepare('SELECT receiver_name,receiver_phone,receiver_contact,receiver_address,delivery_date FROM operations WHERE code=?').get(String(bol.op_code || ''));
+      if (_op && (_op.receiver_name || _op.receiver_phone)) {
+        s = Object.assign({}, s, { parties: Object.assign({}, (s && s.parties) || {}) });
+        s.parties.receiver = Object.assign({}, _rcv || {}, {
+          name: (_rcv && _rcv.name) || _op.receiver_name || null,
+          phone: (_rcv && _rcv.phone) || _op.receiver_phone || null,
+          contact: (_rcv && _rcv.contact) || _op.receiver_contact || null,
+          address: (_rcv && _rcv.address) || _op.receiver_address || null,
+          delivery_date: (_rcv && _rcv.delivery_date) || _op.delivery_date || null,
+        });
+      }
+    }
+  } catch (e) {}
+
   const DD = docData(s); const P = DD.P, R = DD.R, CG = DD.CG, T = DD.T, M = DD.M, DL = DD.DL;
   // حالة التسليم: الـsnapshot يأخذ qty_status (مراجعة الكمية) — وإن كان فارغًا نأخذ حالة النقلة نفسها
   if (opts.live && opts.live.delivery) { if (!DL.status) DL.status = opts.live.delivery.status; if (DL.weight == null && opts.live.delivery.weight != null) DL.weight = opts.live.delivery.weight; }
