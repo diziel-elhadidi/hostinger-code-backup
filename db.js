@@ -1572,3 +1572,11 @@ try { require('./taskplan').bootBackfill(); } catch (e) { console.error('db.js: 
   let _addedTp = 0;
   try { const _th = new Set(db.prepare('PRAGMA table_info("trucks")').all().map((r) => r.name)); if (_th.size && !_th.has('trailer_plate')) { db.exec('ALTER TABLE "trucks" ADD COLUMN "trailer_plate" TEXT'); _addedTp++; } } catch (e) { console.error('db.js: trucks.trailer_plate — ' + (e && e.message)); }
   if (_addedTp && process.env.DZ_SCHEMA_VERBOSE === '1') console.log('db.js: أعمدة trucks.trailer_plate المضافة = ' + _addedTp);
+  // CLIENT-DOC-TYPES (٢٩ ديسمبر ٢٠٢٦): تواريخ المستند ومين رفعه وحالة المراجعة على جدول attachments.
+  //   إضافة أعمدة بس — مفيش صف بيتغيّر ومفيش بيانات بتتشال.
+  try {
+    const _att = new Set(db.prepare('PRAGMA table_info("attachments")').all().map((r) => r.name));
+    for (const col of ['issued_at TEXT', 'expires_at TEXT', 'uploaded_by TEXT', 'review_state TEXT']) {
+      if (_att.size && !_att.has(col.split(' ')[0])) { try { db.exec('ALTER TABLE attachments ADD COLUMN ' + col); } catch (e) { } }
+    }
+  } catch (e) { }
