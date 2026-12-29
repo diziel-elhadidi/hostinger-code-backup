@@ -28,7 +28,8 @@ ok(/الشكل القانوني|الفرد تكفيه/.test(signupSrc), '٣) [ب
 const loginSrc = pick('showLogin');
 const iGap = APP.indexOf('display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:10px 0 4px');
 const seg = iGap >= 0 ? APP.slice(iGap, iGap + 600) : '';
-ok(iGap >= 0 && /اطلب رحلة/.test(seg) && /إنشاء حساب/.test(seg), '٤) [بنيوي] زرار «اطلب رحلة» و«إنشاء حساب» جوه حاوية بمسافة (gap)', iGap >= 0 ? 'حاوية موجودة' : 'مفيش حاوية');
+// ٢٩ ديسمبر ٢٠٢٦ (قرار محمد): لينك «اطلب رحلة — من غير حساب» اتشال من الشاشة، فالحاوية بقى فيها زرار واحد.
+ok(iGap >= 0 && /إنشاء حساب/.test(seg) && !/من غير حساب/.test(seg), '٤) [بنيوي] زرار «إنشاء حساب» جوه حاوية بمسافة (gap) ومفيش «اطلب رحلة من غير حساب»', iGap >= 0 ? 'حاوية موجودة' : 'مفيش حاوية');
 
 // ٤) الشروط: تشيك بوكس إجباري + لينكات (بنيوي + سلوكي)
 ok(/type: 'checkbox'[\s\S]{0,200}accept_terms/.test(signupSrc), '٥) [بنيوي] تشيك بوكس موافقة الشروط موجود');
