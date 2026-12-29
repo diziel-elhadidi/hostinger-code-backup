@@ -8,8 +8,8 @@
    "enum": 1
   },
   "counts": {
-   "total": 19652,
-   "error": 2102,
+   "total": 19655,
+   "error": 2105,
    "ui": 17265,
    "enum": 148
   }
@@ -98437,6 +98437,18 @@
   "err.2138": {
    "ar": "🔐 تفعيل البصمة",
    "en": "🔐 Turn on passkey"
+  },
+  "err.2139": {
+   "ar": "تعذّر تحميل كشف الحساب",
+   "en": "The account statement could not be loaded"
+  },
+  "err.2140": {
+   "ar": "حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.",
+   "en": "Your account is under review, you can place your first request, and approval is coming soon."
+  },
+  "err.2141": {
+   "ar": "لا يوجد حد ائتماني",
+   "en": "No credit limit"
   }
  }
 }
