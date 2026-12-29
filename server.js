@@ -664,6 +664,12 @@ function prepare(e, input, u, existing, opts = {}) {
     const other = comp.R.operations.find(o => o.driver === full.driver && K.ACTIVE.has(o.status) && (!existing || o.code !== existing.code));
     if (other) throw bad(`السائق ماسك رحلة نشطة: ${other.code} (${other.truck}) — اقفلها أو أسند لسائق تاني.`);   // سطرين بس على الموبايل، والتفاصيل في تفاصيل العملية
   }
+  // VAT-BASE-OWNER-GUARD (٢٩ ديسمبر ٢٠٢٦، قرار محمد 300117696): وعاء الضريبة بيتغيّر من المبيعات/المدير المالي/admin بس
+  if (e === 'operations' && 'vat_base_mode' in out) {
+    const _vbmNew = String(out.vat_base_mode == null ? '' : out.vat_base_mode).trim();
+    const _vbmOld = String((existing && existing.vat_base_mode) || '').trim();
+    if (_vbmNew !== _vbmOld && !['admin', 'sales', 'fin_mgr'].includes(u.role)) throw forbid('وعاء الضريبة بيتغيّر من المبيعات أو المدير المالي أو مدير النظام بس');
+  }
   // ---- business rules ----
   // المقطورة: بتتربط بقاطرة واحدة. لو مربوطة بقاطرة تانية فاضية بتتنقل، ولو القاطرة التانية في رحلة جارية ممنوع.
   if (e === 'trucks' && 'trailer' in out && out.trailer && (!existing || existing.trailer !== out.trailer)) {
