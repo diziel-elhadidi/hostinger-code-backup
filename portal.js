@@ -1091,6 +1091,8 @@ function home(u, q) {
   const out = { pending_review: _pendingReview, pending_review_msg: _pendingReview ? 'حسابك تحت المراجعة — تقدر تعمل طلبك الأول، والموافقة بتوصل قريب.' : null,
     party: { code: p.code, name: p.name, name_en: (p.name_en || p.name || ''), type: p.type }, kind, party_role: x.role, role_label: (() => { try { return require('./partyroles').ROLE_LABELS[x.role] || null; } catch (e) { return null; } })(), active_party: _RV.active_party, roles: _RV.roles, perms, company: { name: S.company_name, whatsapp: S.emergency_whatsapp || '' }, settings: { unload_papers_required: S.unload_papers_required !== false, unload_papers_courier_cost: Number(String(S.unload_papers_courier_cost || 0).toString().replace(/[^0-9.]/g, '')) || 0, cancel_whatsapp: S.cancel_whatsapp || '', emergency_whatsapp: S.emergency_whatsapp || S.company_phone || '', eta_factor: Number(String(S.eta_factor || '').replace('%','')) || 2.5, expense_per_km: Number(String(S.expense_per_km || '').replace('%','')) || 0, unit_weight_ton: Number(String(S.unit_weight_ton || '').replace('%','')) || null },   // بند ٥: رقم واتساب الإلغاء من الإعدادات (ولو مش متسجل بنستخدم رقم الشركة)
     tenders: (kind === 'client' ? (() => { try { return require('./clienttenders').tab(p.code); } catch (e) { return { available: true, open_count: 0, late_count: 0 }; } })() : undefined),
+    // ONLINE-PAY-NOT-ENABLED: فلاج الدفع الأونلاين في الرئيسية — الزرار مايظهرش غير لما يتفعّل من الإعدادات
+    pay_online: (kind === 'client' ? { enabled: clientPayEnabled() } : undefined),
     // CLIENT-WALLET: علامة المحفظة في الرئيسية — رصيد المتاح وطلبات الشحن المعلّقة (قراءة بس)
     wallet: (kind === 'client' ? (() => { try { return require('./clientwallet').tab(p.code); } catch (e) { return { available: false, balance: null, pending_topup: null, currency: 'جنيه' }; } })() : undefined),
     tracking: (kind === 'client' ? (() => { try { return clientHomeTracking(c, p.code, { scope: q && q.get ? q.get('track_scope') : null, code: q && q.get ? q.get('track_code') : null }); } catch (e) { return null; } })() : undefined),
@@ -2114,7 +2116,10 @@ async function route(ctx) {
       const waiting = (e, f) => c.R[e].filter(r => f(r) && r.approval === AP.PENDING).length;
       // ---- فريق المؤسسة: المفوَّض يضيف موظفيه ويحدد صلاحياتهم. الحساب الجديد يشتغل بعد موافقة الشركة. ----
       if (p[1] === 'pay' && p[2] === 'start' && !p[3] && kind === 'client') {   // 2026-12-07: ابدأ دفع مرحلة على بوليصة العميل. المبلغ يُحسب على السيرفر ولا يأتي من العميل.
-        if (!clientPayEnabled()) throw bad('الدفع أونلاين غير مفعّل على النظام بعد.');
+        if (!clientPayEnabled()) {   // ONLINE-PAY-NOT-ENABLED: مقفول بالكود (409 + كود) مش برسالة نصية بس
+          const _e = new Error('الدفع أونلاين غير مفعّل حالياً. سدّد بالتحويل البنكي أو انتظر تفعيل الدفع.');
+          _e.status = 409; _e.code = 'ONLINE_PAY_DISABLED'; throw _e;
+        }
         const mine = clientDuesFor(party.code).find(d => d.bol_no === String(b.bol_no || '')); if (!mine) throw bad(PAY_ERR.BOL_NOT_FOUND);
         if (!mine.next) throw bad(PAY_ERR.NOTHING_DUE);
         const rawAmt = (b.amount === undefined || b.amount === null || String(b.amount).trim() === '') ? NaN : Number(String(b.amount).replace(/[,٬\s]/g, ''));   // pay_amount_over: الحد الأقصى = المتبقي على البوليصة، والسيرفر هو الذي يفرضه
