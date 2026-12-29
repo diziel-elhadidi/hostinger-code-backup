@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 95365,
+   "ui": 95371,
    "enum": 1
   },
   "counts": {
-   "total": 21022,
+   "total": 21028,
    "error": 2089,
    "ui": 17348,
    "enum": 181
@@ -104100,6 +104100,30 @@
   "ui.95364": {
    "ar": "حُفظ الإجراء",
    "en": "Action saved"
+  },
+  "ui.95365": {
+   "ar": "اللي بيتصرف فعليًا على الطريق. بيتكتب بالإيد — مفيش حساب تلقائي ومش بيدخل أي رقم مستحق.",
+   "en": "What is actually spent on the road. Entered by hand — no automatic calculation, and it feeds no due amount."
+  },
+  "ui.95366": {
+   "ar": "u مطلوب",
+   "en": "u is required"
+  },
+  "ui.95367": {
+   "ar": "شغلك اتحط تحت مظلة ديزل واتسند",
+   "en": "Your work was placed under the Diziel umbrella and assigned"
+  },
+  "ui.95368": {
+   "ar": "اتسند. ديزل طرف التعاقد وبتصرف للمنفذ في",
+   "en": "assigned. Diziel is the contracting party and pays the executor in"
+  },
+  "ui.95369": {
+   "ar": "اتقبل عرضك",
+   "en": "Your bid was accepted"
+  },
+  "ui.95370": {
+   "ar": "اتسند لك. موعد الصرف بعد",
+   "en": "assigned to you. Payout date after"
   }
  }
 }

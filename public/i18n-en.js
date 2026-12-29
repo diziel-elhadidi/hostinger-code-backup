@@ -20827,5 +20827,11 @@ window.I18N_EN={
   "طريقة التقديم":"Submission method",
   "عدد التقييمات":"Number of ratings",
   "نُسخ الرابط":"Link copied",
-  "حُفظ الإجراء":"Action saved"
+  "حُفظ الإجراء":"Action saved",
+  "اللي بيتصرف فعليًا على الطريق. بيتكتب بالإيد — مفيش حساب تلقائي ومش بيدخل أي رقم مستحق.":"What is actually spent on the road. Entered by hand — no automatic calculation, and it feeds no due amount.",
+  "u مطلوب":"u is required",
+  "شغلك اتحط تحت مظلة ديزل واتسند":"Your work was placed under the Diziel umbrella and assigned",
+  "اتسند. ديزل طرف التعاقد وبتصرف للمنفذ في":"assigned. Diziel is the contracting party and pays the executor in",
+  "اتقبل عرضك":"Your bid was accepted",
+  "اتسند لك. موعد الصرف بعد":"assigned to you. Payout date after"
 };
