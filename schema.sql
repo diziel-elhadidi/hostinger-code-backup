@@ -5220,3 +5220,676 @@ CREATE TABLE IF NOT EXISTS pay_terms_acceptances (
   UNIQUE (user_id, version)
 );
 CREATE INDEX IF NOT EXISTS pay_terms_acc_party ON pay_terms_acceptances(party);
+
+-- 2026-12-29 (MATCH-PAY-TERMS-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS pay_term_matches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer TEXT NOT NULL,
+  carrier TEXT NOT NULL,
+  score INTEGER,
+  verdict TEXT,
+  reasons TEXT,
+  client_term TEXT,
+  carrier_term TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS pay_term_matches_offer ON pay_term_matches(offer);
+-- 2026-12-29 (CARRIER-SPECIALTY-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS carrier_specialty (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  supplier TEXT NOT NULL UNIQUE,
+  kind TEXT,
+  value TEXT,
+  trips INTEGER,
+  share REAL,
+  confidence REAL,
+  detail TEXT,
+  computed_at TEXT
+);
+-- 2026-12-29 (LOAD-PLAN-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS load_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  dock TEXT,
+  slot_start TEXT,
+  slot_end TEXT,
+  tons REAL,
+  status TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS load_plans_day ON load_plans(day, dock);
+-- 2026-12-29 (UNLOAD-PLAN-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS unload_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  receiver TEXT,
+  slot_start TEXT,
+  slot_end TEXT,
+  eta TEXT,
+  tons REAL,
+  late INTEGER DEFAULT 0,
+  status TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS unload_plans_day ON unload_plans(day, receiver);
+-- 2026-12-29 (SCALE-INTEGRATION-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS scale_readings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket TEXT NOT NULL UNIQUE,
+  operation TEXT,
+  side TEXT,
+  gross REAL,
+  tare REAL,
+  net_ton REAL,
+  unit TEXT,
+  stable INTEGER DEFAULT 1,
+  at TEXT,
+  source TEXT,
+  accepted INTEGER DEFAULT 0,
+  reason TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE INDEX IF NOT EXISTS scale_readings_op ON scale_readings(operation, side);
+-- 2026-12-29 (AFTER-HOURS-MONITOR-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS after_hours_alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation TEXT NOT NULL,
+  kind TEXT,
+  severity TEXT,
+  count INTEGER,
+  first_at TEXT,
+  last_at TEXT,
+  off_hours_minutes INTEGER,
+  detail TEXT,
+  day TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS after_hours_alerts_day ON after_hours_alerts(day, severity);
+try { require('./afterhours').ensure(); } catch (e) { console.error('afterhours.ensure', e.message); }   // 2026-12-29 (AFTER-HOURS-MONITOR-1229)
+try { require('./scaleint').ensure(); } catch (e) { console.error('scaleint.ensure', e.message); }   // 2026-12-29 (SCALE-INTEGRATION-1229)
+try { require('./unloadplan').ensure(); } catch (e) { console.error('unloadplan.ensure', e.message); }   // 2026-12-29 (UNLOAD-PLAN-1229)
+try { require('./loadplan').ensure(); } catch (e) { console.error('loadplan.ensure', e.message); }   // 2026-12-29 (LOAD-PLAN-1229)
+try { require('./carrierspecialty').ensure(); } catch (e) { console.error('carrierspecialty.ensure', e.message); }   // 2026-12-29 (CARRIER-SPECIALTY-1229)
+try { require('./paytermsmatch').ensure(); } catch (e) { console.error('paytermsmatch.ensure', e.message); }   // 2026-12-29 (MATCH-PAY-TERMS-1229)
+  if (await require('./afterhours').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // AFTER-HOURS-MONITOR-1229
+  if (await require('./scaleint').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // SCALE-INTEGRATION-1229
+  if (await require('./unloadplan').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UNLOAD-PLAN-1229
+  if (await require('./loadplan').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // LOAD-PLAN-1229
+  if (await require('./carrierspecialty').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // CARRIER-SPECIALTY-1229
+  if (await require('./paytermsmatch').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // MATCH-PAY-TERMS-1229
+'use strict';
+// test/after-hours-monitor-1229.test.js — AFTER-HOURS-MONITOR-1229 (٢٩ ديسمبر ٢٠٢٦)
+// البند: أي حركة أو تغيير حالة بره أوقات التشغيل لازم تطلع تنبيه، والموافقة المكتوبة بتسكّت التنبيه.
+const A = require('../afterhours');
+let pass = 0; const fails = [];
+const ok = (name, cond, extra) => { if (cond) { pass++; } else { fails.push(name + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : '')); } };
+(function window() {
+  const inside = A.inWindow('2026-12-29T10:00:00+02:00');   // الثلاثاء ١٠ الصبح
+  ok('ثلاثاء ١٠ الصبح = جوه أوقات التشغيل', inside.inside === true, inside);
+  const night = A.inWindow('2026-12-29T22:00:00+02:00');
+  ok('ثلاثاء ١٠ بالليل = بره الوقت', night.inside === false && night.time_ok === false, night);
+  const friday = A.inWindow('2026-12-25T10:00:00+02:00');   // الجمعة راحة
+  ok('الجمعة ١٠ الصبح = بره (يوم راحة)', friday.inside === false && friday.day_ok === false, friday);
+  const epoch = A.inWindow(Date.parse('2026-12-29T10:00:00+02:00'));
+  ok('الطابع الزمني بالمللي ثانية بيتقرا زي ISO', epoch.inside === true, epoch);
+  const overnight = A.inWindow('2026-12-29T23:30:00+02:00', { from: '22:00', to: '06:00', days: [2] });
+  ok('نافذة بتعدّي نص الليل: ٢٣:٣٠ جوه', overnight.inside === true, overnight);
+  const bad = A.inWindow('مش وقت');
+  ok('وقت غلط = بره مع سبب (مش بيقع)', bad.inside === false && bad.reason === 'BAD_TS', bad);
+})();
+(function scanGrouping() {
+  const res = A.scan({
+    window: { from: '08:00', to: '20:00', days: [0, 1, 2, 3, 4, 6], tz_offset_minutes: 120 },
+    events: [
+      { operation: 'OP-1', at: '2026-12-29T23:00:00+02:00', kind: 'MOVE' },
+      { operation: 'OP-1', at: '2026-12-29T23:40:00+02:00', kind: 'PING' },
+      { operation: 'OP-1', at: '2026-12-29T10:00:00+02:00', kind: 'MOVE' },   // جوه الوقت — مش تنبيه
+      { operation: 'OP-2', at: '2026-12-29T21:00:00+02:00', kind: 'STATUS' },
+      { operation: 'OP-3', at: '2026-12-29T02:00:00+02:00', kind: 'PING' },
+    ],
+  });
+  ok('التنبيهات متجمّعة على النقلة (٣ نقلات)', res.alerts.length === 3, res.alerts.map((a) => a.operation));
+  const op1 = res.alerts.find((a) => a.operation === 'OP-1');
+  ok('OP-1 فيه حدثين بره الوقت (اللي جوه اتساب)', op1.count === 2, op1);
+  ok('OP-1 حركة عربية = خطر عالي', op1.severity === 'HIGH' && op1.kind === 'MOVE', op1);
+  ok('OP-2 تغيير حالة = متوسط', res.alerts.find((a) => a.operation === 'OP-2').severity === 'MEDIUM', res.alerts);
+  ok('OP-3 إشارة تتبع بس = منخفض', res.alerts.find((a) => a.operation === 'OP-3').severity === 'LOW', res.alerts);
+  ok('الترتيب: العالي الأول', res.alerts[0].severity === 'HIGH', res.alerts.map((a) => a.severity));
+  ok('الإجماليات متطابقة مع القايمة', res.totals.alerts === 3 && res.totals.high === 1 && res.totals.medium === 1 && res.totals.low === 1, res.totals);
+  ok('كل تنبيه ليه نص عربي وإنجليزي', res.alerts.every((a) => a.detail_ar && a.detail_en && a.severity_ar && a.severity_en), res.alerts[0]);
+  ok('أول وآخر وقت مسجّلين', op1.first_at < op1.last_at, { first: op1.first_at, last: op1.last_at });
+})();
+(function approved() {
+  const res = A.scan({
+    events: [{ operation: 'OP-4', at: '2026-12-29T23:00:00+02:00', kind: 'MOVE', approved_by: 'ops1' }],
+  });
+  ok('حركة بموافقة مكتوبة = مش تنبيه', res.alerts.length === 0, res.alerts);
+})();
+(function quiet() {
+  const res = A.scan({ events: [{ operation: 'OP-5', at: '2026-12-29T12:00:00+02:00', kind: 'MOVE' }] });
+  ok('حركة جوه الوقت = مفيش تنبيه', res.alerts.length === 0 && res.scanned === 1, res);
+  const none = A.scan({});
+  ok('مفيش أحداث = نتيجة فاضية مش خطأ', none.alerts.length === 0 && none.totals.alerts === 0, none.totals);
+})();
+if (fails.length) { console.error('✗ ' + fails.length + ' فشل\n' + fails.map((f) => '  ✗ ' + f).join('\n')); }
+console.log('AFTER-HOURS-MONITOR-1229 — ' + pass + ' ناجح، ' + fails.length + ' فاشل');
+process.exit(fails.length ? 1 : 0);
+'use strict';
+// test/carrier-specialty-1229.test.js — CARRIER-SPECIALTY-1229 (٢٩ ديسمبر ٢٠٢٦)
+// البند: تصنيف الناقل بالتخصص من نقلاته الفعلية. التيست بيقيس التصنيف والترشيح على بيانات ثابتة.
+const C = require('../carrierspecialty');
+let pass = 0; const fails = [];
+const ok = (name, cond, extra) => { if (cond) { pass++; } else { fails.push(name + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : '')); } };
+const rows = [
+  // ناقل خط: ٨ من ١٠ على نفس الخط
+  { supplier: 'S-LANE', lane: 'القاهرة→الإسكندرية', cargo: 'جاف', trips: 8 },
+  { supplier: 'S-LANE', lane: 'القاهرة→أسيوط', cargo: 'جاف', trips: 2 },
+  // ناقل بضاعة: ٧ من ١٠ مبرد على خطوط مختلفة
+  { supplier: 'S-CARGO', lane: 'القاهرة→الإسكندرية', cargo: 'مبرد', trips: 4 },
+  { supplier: 'S-CARGO', lane: 'الجيزة→طنطا', cargo: 'مبرد', trips: 3 },
+  { supplier: 'S-CARGO', lane: 'القاهرة→المنصورة', cargo: 'جاف', trips: 3 },
+  // متنوع
+  { supplier: 'S-MIX', lane: 'القاهرة→الإسكندرية', cargo: 'جاف', trips: 5 },
+  { supplier: 'S-MIX', lane: 'القاهرة→أسيوط', cargo: 'مبرد', trips: 5 },
+  // جديد
+  { supplier: 'S-NEW', lane: 'القاهرة→الإسكندرية', cargo: 'جاف', trips: 2 },
+];
+const list = C.classify(rows);
+(function classification() {
+  const by = new Map(list.map((x) => [x.supplier, x]));
+  ok('كل ناقل اتصرّف مرة واحدة', list.length === 4, list.map((x) => x.supplier));
+  ok('ناقل الخط = LANE على القاهرة→الإسكندرية', by.get('S-LANE').kind === 'LANE' && by.get('S-LANE').value === 'القاهرة→الإسكندرية', by.get('S-LANE'));
+  ok('نسبة تخصص الخط ٠٫٨', by.get('S-LANE').lane_share === 0.8, by.get('S-LANE').lane_share);
+  ok('ناقل البضاعة = CARGO على المبرد', by.get('S-CARGO').kind === 'CARGO' && by.get('S-CARGO').value === 'مبرد', by.get('S-CARGO'));
+  ok('المتنوع = MIXED', by.get('S-MIX').kind === 'MIXED', by.get('S-MIX'));
+  ok('أقل من ٣ نقلات = جديد', by.get('S-NEW').kind === 'NEW', by.get('S-NEW'));
+  ok('الجديد ثقته أقل من الواحد', by.get('S-NEW').confidence < 1, by.get('S-NEW').confidence);
+  ok('كل تصنيف معاه اسم عربي وإنجليزي', list.every((x) => x.kind_ar && x.kind_en), list.map((x) => [x.kind_ar, x.kind_en]));
+  ok('الأكثر نقلات الأول', list[0].supplier === 'S-LANE' || list[0].supplier === 'S-CARGO', list.map((x) => [x.supplier, x.trips]));
+  ok('أعلى ٣ خطوط لكل ناقل محفوظة كدليل', by.get('S-CARGO').lanes.length === 3, by.get('S-CARGO').lanes);
+})();
+(function laneRanking() {
+  const ranked = C.rankForLane(list, 'القاهرة→الإسكندرية', '');
+  ok('ترشيح خط بيرجّع المتخصصين عليه بس', ranked.length >= 1 && ranked.every((r) => r.score > 0), ranked);
+  ok('متخصص الخط قبل المتنوع', ranked[0].supplier === 'S-LANE', ranked.map((r) => [r.supplier, r.score]));
+  const cargoRanked = C.rankForLane(list, '', 'مبرد');
+  ok('ترشيح بضاعة بيرجّع ناقل المبرد الأول', cargoRanked[0].supplier === 'S-CARGO', cargoRanked.map((r) => [r.supplier, r.score]));
+  ok('الجديد درجته مخصومة (مش الأول على خطه)', C.rankForLane(list, 'القاهرة→الإسكندرية', '')[0].supplier !== 'S-NEW', null);
+})();
+(function helpers() {
+  ok('تكوين الخط بالمخرطوم', C.laneOf('القاهرة', 'أسيوط') === 'القاهرة→أسيوط', C.laneOf('القاهرة', 'أسيوط'));
+  ok('خط من ناحية واحدة مايكسرش', C.laneOf('القاهرة', '') === 'القاهرة→', C.laneOf('القاهرة', ''));
+  const empty = C.classify([]);
+  ok('مفيش صفوف = مفيش تصنيف (مش خطأ)', Array.isArray(empty) && empty.length === 0, empty);
+  const bad = C.classify([{ supplier: '', lane: 'x', trips: 5 }]);
+  ok('ناقل من غير كود بيتجاهل', bad.length === 0, bad);
+})();
+if (fails.length) { console.error('✗ ' + fails.length + ' فشل\n' + fails.map((f) => '  ✗ ' + f).join('\n')); }
+console.log('CARRIER-SPECIALTY-1229 — ' + pass + ' ناجح، ' + fails.length + ' فاشل');
+process.exit(fails.length ? 1 : 0);
+'use strict';
+// test/load-plan-1229.test.js — LOAD-PLAN-1229 (٢٩ ديسمبر ٢٠٢٦)
+// البند: تخطيط التحميل — كل نقلة تاخد ميعاد في بوابة بسعة معروفة، واللي مش لاقي مكان يتقال سببه.
+const L = require('../loadplan');
+let pass = 0; const fails = [];
+const ok = (name, cond, extra) => { if (cond) { pass++; } else { fails.push(name + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : '')); } };
+(function timeHelpers() {
+  ok('٠٨:٣٠ = ٥١٠ دقيقة', L.minutesOf('08:30') === 510, L.minutesOf('08:30'));
+  ok('الرجوع من الدقايق لصيغة الوقت', L.hhmm(510) === '08:30', L.hhmm(510));
+  ok('وقت غلط بيرجع null (مش صفر)', L.minutesOf('25:00') === null && L.minutesOf('abc') === null, [L.minutesOf('25:00'), L.minutesOf('abc')]);
+})();
+(function capacity() {
+  // بوابة واحدة ٠٨:٠٠–١٠:٠٠، موعد ساعة، ٣٠ طن في الموعد = سعة ٦٠ طن
+  const plan = L.planLoads({
+    date: '2026-12-29',
+    docks: [{ code: 'D1', from: '08:00', to: '10:00', slot_minutes: 60, max_tons: 30, max_trucks: 1 }],
+    trips: [
+      { code: 'OP-1', tons: 20 },
+      { code: 'OP-2', tons: 20 },
+      { code: 'OP-3', tons: 30 },
+    ],
+  });
+  ok('السعة ٦٠ طن والطلب ٧٠: اتنين اتخططول', plan.totals.planned === 2, plan.totals);
+  ok('النقلة اللي مش لاقية مكان سببها مكتوب عربي/إنجليزي', plan.unscheduled.length === 1 && plan.unscheduled[0].reason === 'NO_CAPACITY' && !!plan.unscheduled[0].reason_ar && !!plan.unscheduled[0].reason_en, plan.unscheduled);
+  ok('مفيش تجاوز لسعة الموعد (٢٠+٢٠ في موعدين)', plan.assignments.every((a) => a.tons <= 30), plan.assignments);
+  ok('الاستخدام محسوب (٥٠ من ٦٠)', plan.totals.utilization === 0.83, plan.totals.utilization);
+  ok('المواعيد بالترتيب الزمني', plan.assignments[0].slot_start <= plan.assignments[1].slot_start, plan.assignments);
+})();
+(function priorityAndReadiness() {
+  const plan = L.planLoads({
+    date: '2026-12-29',
+    docks: [{ code: 'D1', from: '08:00', to: '12:00', slot_minutes: 60, max_tons: 30, max_trucks: 1 }],
+    trips: [
+      { code: 'LOW', tons: 5, priority: 0 },
+      { code: 'URGENT', tons: 5, priority: 9 },
+      { code: 'LATE-READY', tons: 5, ready_at: '09:30' },
+    ],
+  });
+  ok('الأهم بياخد أول ميعاد', plan.assignments[0].operation === 'URGENT', plan.assignments.map((a) => [a.operation, a.slot_start]));
+  ok('اللي جاهز ٠٩:٣٠ مش بياخد موعد ٠٨:٠٠', (plan.assignments.find((a) => a.operation === 'LATE-READY') || {}).slot_start === '10:00', plan.assignments);
+})();
+(function noDocks() {
+  const plan = L.planLoads({ date: '2026-12-29', docks: [], trips: [{ code: 'OP-1', tons: 10 }] });
+  ok('مفيش بوابة = كل النقلات مش متخططة', plan.assignments.length === 0 && plan.unscheduled.length === 1, plan);
+  ok('السبب NO_DOCKS ومكتوب بلغتين', plan.unscheduled[0].reason === 'NO_DOCKS' && !!plan.unscheduled[0].reason_ar && !!plan.unscheduled[0].reason_en, plan.unscheduled[0]);
+})();
+(function badTrip() {
+  const plan = L.planLoads({
+    date: '2026-12-29',
+    docks: [{ code: 'D1', from: '08:00', to: '09:00', slot_minutes: 60, max_tons: 30, max_trucks: 1 }],
+    trips: [{ code: 'NO-TONS', tons: 0 }],
+  });
+  ok('نقلة من غير وزن = BAD_TRIP (مش بتتحسب صفر)', plan.unscheduled[0].reason === 'BAD_TRIP', plan.unscheduled);
+})();
+(function readyAfterWindow() {
+  const plan = L.planLoads({
+    date: '2026-12-29',
+    docks: [{ code: 'D1', from: '08:00', to: '09:00', slot_minutes: 60, max_tons: 30, max_trucks: 1 }],
+    trips: [{ code: 'OP-LATE', tons: 10, ready_at: '19:00' }],
+  });
+  ok('جاهزة بعد آخر ميعاد = AFTER_WINDOW', plan.unscheduled[0].reason === 'AFTER_WINDOW', plan.unscheduled);
+})();
+(function dockPinning() {
+  const plan = L.planLoads({
+    date: '2026-12-29',
+    docks: [
+      { code: 'D1', from: '08:00', to: '09:00', slot_minutes: 60, max_tons: 30, max_trucks: 1 },
+      { code: 'D2', from: '08:00', to: '09:00', slot_minutes: 60, max_tons: 30, max_trucks: 1 },
+    ],
+    trips: [{ code: 'PINNED', tons: 10, dock: 'D2' }],
+  });
+  ok('النقلة المثبتة على بوابة تتحط فيها هي', plan.assignments[0].dock === 'D2', plan.assignments);
+})();
+if (fails.length) { console.error('✗ ' + fails.length + ' فشل\n' + fails.map((f) => '  ✗ ' + f).join('\n')); }
+console.log('LOAD-PLAN-1229 — ' + pass + ' ناجح، ' + fails.length + ' فاشل');
+process.exit(fails.length ? 1 : 0);
+'use strict';
+// test/match-pay-terms-1229.test.js — MATCH-PAY-TERMS-1229 (٢٩ ديسمبر ٢٠٢٦)
+// البند: مطابقة شروط الدفع بين طلب العميل والناقل. التيست بيقيس الدوال النقية اللي بتحكم القرار:
+//   تحويل نص الشرط لكود ونِسب · قلب المطابقة (سلفة/صبر/طريقة دفع) · الترتيب · قراءة شروط الناقل من تاريخه.
+// مفيش قاعدة ولا سيرفر في التيست: كل الحالات من بيانات ثابتة.
+const P = require('../paytermsmatch');
+let pass = 0; const fails = [];
+const ok = (name, cond, extra) => { if (cond) { pass++; } else { fails.push(name + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : '')); } };
+// ---------- ١) تحويل شروط العميل ----------
+(function clientTerms() {
+  const cash = P.normalizeClientTerm('نقدي');
+  ok('«نقدي» = CASH ومفيش سلفة', cash.code === 'CASH' && cash.advance === 0, cash);
+  ok('«نقدي» الترجمة موجودة (عربي/إنجليزي)', cash.ar === 'نقدي' && cash.en === 'Cash', { ar: cash.ar, en: cash.en });
+  const dep = P.normalizeClientTerm('عربون');
+  ok('«عربون» = ١٠٪ قبل التحرك · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ', dep.code === 'DEPOSIT' && dep.advance === 10 && dep.load === 50 && dep.unload === 40, dep);
+  const net = P.normalizeClientTerm({ pay_terms: 'آجل 30', credit_days: 30 });
+  ok('«آجل 30» = NET و٣٠ يوم', net.code === 'NET' && net.days === 30, net);
+  const netFromText = P.normalizeClientTerm('آجل 45');
+  ok('الأيام بتتقرا من نص الشرط لو مفيش عمود credit_days', netFromText.days === 45, netFromText);
+  const inst = P.normalizeClientTerm('أقساط');
+  ok('«أقساط» = INSTALLMENTS', inst.code === 'INSTALLMENTS', inst);
+})();
+// ---------- ٢) قلب المطابقة ----------
+(function scoring() {
+  const client = P.normalizeClientTerm('عربون');   // سلفة ١٠٪
+  const good = P.scoreFit(client, { advance_pct: 0, tolerance_days: 0 });
+  ok('ناقل من غير سلفة = مطابق ودرجة ١٠٠', good.verdict === 'OK' && good.score === 100, good);
+  const greedy = P.scoreFit(client, { advance_pct: 25, tolerance_days: 30 });
+  ok('ناقل بيطلب سلفة ٢٥٪ والعميل بيدفع ١٠٪ = مرفوض', greedy.verdict === 'BLOCKED' && greedy.score === 0, greedy);
+  ok('سبب الرفض مكتوب بالعربي والإنجليزي', greedy.reasons[0].code === 'ADVANCE' && !!greedy.reasons[0].ar && !!greedy.reasons[0].en, greedy.reasons[0]);
+  const shortPatience = P.scoreFit(P.normalizeClientTerm({ pay_terms: 'آجل 30' }), { advance_pct: 0, tolerance_days: 10 });
+  ok('صبر الناقل ١٠ يوم والعميل ٣٠ = محتاج موافقة', shortPatience.verdict === 'NEEDS_APPROVAL', shortPatience);
+  ok('الفرق بين الصبر والأجل مذكور بالظبط (٢٠ يوم)', shortPatience.reasons[0].values.gap === 20, shortPatience.reasons[0]);
+  ok('النقص بينقّص الدرجة (أقل من ١٠٠ وأكبر من صفر)', shortPatience.score < 100 && shortPatience.score > 0, shortPatience.score);
+  const exact = P.scoreFit(P.normalizeClientTerm('آجل 15'), { advance_pct: 0, tolerance_days: 15 });
+  ok('صبر الناقل مساوي للأجل = مطابق', exact.verdict === 'OK' && exact.reasons.length === 0, exact);
+  const method = P.scoreFit({ pay_terms: 'نقدي', pay_method: 'شيك' }, { advance_pct: 0, tolerance_days: 0, methods: ['تحويل بنكي'] });
+  ok('طريقة دفع العميل مش مقبولة عند الناقل = مرفوض', method.verdict === 'BLOCKED' && method.reasons.some((r) => r.code === 'METHOD'), method);
+  const onTime = P.scoreFit(client, { advance_pct: 0, tolerance_days: 0, on_time_rate: 1 });
+  ok('نسبة الالتزام بتزوّد الدرجة (بحد أقصى ١٠٠)', onTime.score === 100, onTime.score);
+})();
+// ---------- ٣) الترتيب ----------
+(function ranking() {
+  const ranked = P.rankCarriers('عربون', [
+    { code: 'S3', name: 'ناقل مرفوض', terms: { advance_pct: 50, tolerance_days: 0 } },
+    { code: 'S1', name: 'ناقل مطابق', terms: { advance_pct: 0, tolerance_days: 0 } },
+    { code: 'S2', name: 'ناقل محتاج موافقة', terms: { advance_pct: 0, tolerance_days: 0, credit_days: 0 } },
+  ]);
+  ok('الترتيب بيرجّع كل الناقلين', ranked.length === 3, ranked.map((r) => r.code));
+  ok('المطابق الأول', ranked[0].code === 'S1', ranked.map((r) => [r.code, r.verdict]));
+  ok('المرفوض آخر واحد', ranked[2].code === 'S3' && ranked[2].verdict === 'BLOCKED', ranked.map((r) => [r.code, r.verdict]));
+  ok('كل ناقل معاه حكم عربي وإنجليزي', ranked.every((r) => r.verdict_ar && r.verdict_en), ranked.map((r) => [r.verdict_ar, r.verdict_en]));
+  const needs = P.rankCarriers(P.normalizeClientTerm({ pay_terms: 'آجل 30' }), [
+    { code: 'A', terms: { advance_pct: 0, tolerance_days: 5 } },
+    { code: 'B', terms: { advance_pct: 0, tolerance_days: 0 } },
+  ]);
+  ok('نفس الحكم: الأطول صبرًا الأول', needs[0].code === 'A', needs.map((r) => [r.code, r.tolerance_days]));
+})();
+// ---------- ٤) شروط الناقل من تاريخه ----------
+(function historyTerms() {
+  const fromHistory = P.carrierTermsOf({ code: 'S9', credit_days: 0, deferred_trips: 3, trips: 10 });
+  ok('ناقل اتأجل دفعه قبل كده = صبر ١٥ يوم افتراضي', fromHistory.tolerance_days === 15, fromHistory);
+  ok('نسبة الالتزام محسوبة من تاريخه', Math.abs(fromHistory.on_time_rate - 0.7) < 1e-9, fromHistory.on_time_rate);
+  const fresh = P.carrierTermsOf({ code: 'S8', credit_days: 30, deferred_trips: 0, trips: 0 });
+  ok('ناقل جديد بأجل مسجّل: الصبر من عموده', fresh.tolerance_days === 30, fresh);
+  ok('ناقل من غير أي تاريخ = شروط غير معروفة (بيتقال صراحة)', fresh.known === true, fresh.known);
+  const blank = P.carrierTermsOf({ code: 'S7' });
+  ok('ناقل مفيهوش أي بيانات = known=false والسبب بيتقال', blank.known === false, blank);
+})();
+if (fails.length) { console.error('✗ ' + fails.length + ' فشل\n' + fails.map((f) => '  ✗ ' + f).join('\n')); }
+console.log('MATCH-PAY-TERMS-1229 — ' + pass + ' ناجح، ' + fails.length + ' فاشل');
+process.exit(fails.length ? 1 : 0);
+'use strict';
+// test/scale-integration-1229.test.js — SCALE-INTEGRATION-1229 (٢٩ ديسمبر ٢٠٢٦)
+// البند: قراءة الميزان الإلكتروني تدخل النظام لوحدها، والمرفوضة بتتقال بسببها مش بتترمي في صمت.
+const S = require('../scaleint');
+let pass = 0; const fails = [];
+const ok = (name, cond, extra) => { if (cond) { pass++; } else { fails.push(name + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : '')); } };
+(function units() {
+  ok('كجم معروفة', S.unitCode('كجم') === 'KG' && S.unitCode('kg') === 'KG', S.unitCode('كجم'));
+  ok('طن معروفة', S.unitCode('طن') === 'TON' && S.unitCode('ton') === 'TON', S.unitCode('طن'));
+  ok('وحدة مجهولة = null (مش بتفترض كجم)', S.unitCode('lb') === null, S.unitCode('lb'));
+})();
+(function parseKg() {
+  const r = S.parseReading({ ticket: 'T-100', gross: 30000, tare: 10000, unit: 'kg', side: 'load', operation: 'op-9' });
+  ok('قائم ٣٠٠٠٠ وفارغ ١٠٠٠٠ كجم = ٢٠ طن صافي', r.net_ton === 20 && r.gross_ton === 30 && r.tare_ton === 10, r);
+  ok('القراءة مقبولة ومفيش أسباب', r.ok === true && r.reasons.length === 0, r.reasons);
+  ok('الجانب مكتوب عربي وإنجليزي', r.side === 'LOAD' && r.side_ar === 'تحميل' && r.side_en === 'Load', { side: r.side, ar: r.side_ar, en: r.side_en });
+  ok('كود النقلة بيتوحّد بحروف كبيرة', r.operation === 'OP-9', r.operation);
+})();
+(function parseTon() {
+  const r = S.parseReading({ ticket: 'T-101', gross: 30, tare: 10, unit: 'طن' });
+  ok('قائم ٣٠ وفارغ ١٠ طن = ٢٠ طن صافي', r.net_ton === 20, r.net_ton);
+  const comma = S.parseReading({ ticket: 'T-102', gross: '30,500', tare: '10,000', unit: 'kg' });
+  ok('الأرقام بفواصل بتتقرا صح (٢٠٫٥ طن)', comma.net_ton === 20.5, comma);
+})();
+(function rejects() {
+  const unstable = S.parseReading({ ticket: 'T-1', gross: 30, tare: 10, unit: 'ton', stable: false });
+  ok('قراءة مش مستقرة = مرفوضة بسبب UNSTABLE', unstable.ok === false && unstable.reasons[0].code === 'UNSTABLE', unstable.reasons);
+  const inverted = S.parseReading({ ticket: 'T-2', gross: 10, tare: 30, unit: 'ton' });
+  ok('الفارغ أكبر من القائم = مرفوض', inverted.ok === false && inverted.reasons.some((x) => x.code === 'TARE_OVER_GROSS'), inverted.reasons);
+  const badUnit = S.parseReading({ ticket: 'T-3', gross: 30, tare: 10, unit: 'lb' });
+  ok('وحدة غلط = مرفوضة', badUnit.ok === false && badUnit.reasons.some((x) => x.code === 'BAD_UNIT'), badUnit.reasons);
+  const noTicket = S.parseReading({ gross: 30, tare: 10, unit: 'ton' });
+  ok('من غير رقم تذكرة = مرفوض', noTicket.ok === false && noTicket.reasons.some((x) => x.code === 'NO_TICKET'), noTicket.reasons);
+  ok('السبب مكتوب عربي وإنجليزي', unstable.reasons[0].ar && unstable.reasons[0].en, unstable.reasons[0]);
+})();
+(function decisions() {
+  const reading = S.parseReading({ ticket: 'T-200', gross: 30000, tare: 10000, unit: 'kg' });
+  const dup = S.decide(reading, { existing: ['T-200'] });
+  ok('تذكرة مكرّرة = مرفوضة DUPLICATE', dup.accepted === false && dup.code === 'DUPLICATE', dup);
+  const dev = S.decide(reading, { expected_tons: 21, tolerance_pct: 1 });
+  ok('فرق ٤٫٧٪ عن المتوقع = DEVIATION', dev.accepted === false && dev.code === 'DEVIATION', dev);
+  ok('نسبة الفرق محسوبة', dev.deviation_pct > 4.7 && dev.deviation_pct < 4.8, dev.deviation_pct);
+  const fine = S.decide(reading, { expected_tons: 20.05, tolerance_pct: 1 });
+  ok('فرق ٠٫٢٥٪ جوّه السماح = مقبولة', fine.accepted === true && fine.code === 'OK', fine);
+  const rejected = S.decide({ ticket: 'T-201', gross: 5, tare: 10, unit: 'ton' }, {});
+  ok('القراءة الغلط بتترفض بسببها الأول', rejected.accepted === false && rejected.code === 'TARE_OVER_GROSS', rejected);
+})();
+if (fails.length) { console.error('✗ ' + fails.length + ' فشل\n' + fails.map((f) => '  ✗ ' + f).join('\n')); }
+console.log('SCALE-INTEGRATION-1229 — ' + pass + ' ناجح، ' + fails.length + ' فاشل');
+process.exit(fails.length ? 1 : 0);
+'use strict';
+// test/unload-plan-1229.test.js — UNLOAD-PLAN-1229 (٢٩ ديسمبر ٢٠٢٦)
+// البند: تخطيط التفريغ على وقت الوصول المتوقع، والمتأخر عن مواعيد المستقبِل يتقال صريح.
+const U = require('../unloadplan');
+let pass = 0; const fails = [];
+const ok = (name, cond, extra) => { if (cond) { pass++; } else { fails.push(name + (extra !== undefined ? ' :: ' + JSON.stringify(extra) : '')); } };
+(function eta() {
+  const late = U.etaOf({ load_end_at: '18:00', transit_hours: 8 });
+  ok('تحميل ٦ مساءً + ٨ ساعات طريق = وصول ٢ بعد نص الليل', late && late.minutes === 120 && late.dayOffset === 1, late);
+  const sameDay = U.etaOf({ load_end_at: '08:00', transit_hours: 5 });
+  ok('تحميل ٨ الصبح + ٥ ساعات = ١ الضهر نفس اليوم', sameDay && sameDay.minutes === 780 && sameDay.dayOffset === 0, sameDay);
+  ok('من غير زمن طريق مفيش وصول (مش صفر)', U.etaOf({ load_end_at: '08:00' }) === null, U.etaOf({ load_end_at: '08:00' }));
+  ok('من غير وقت تحميل مفيش وصول', U.etaOf({ transit_hours: 3 }) === null, null);
+})();
+(function dates() {
+  ok('يوم بعد ٢٩ ديسمبر = ٣٠', U.addDays('2026-12-29', 1) === '2026-12-30', U.addDays('2026-12-29', 1));
+  ok('يوم بعد ٣١ ديسمبر = ١ يناير', U.addDays('2026-12-31', 1) === '2027-01-01', U.addDays('2026-12-31', 1));
+})();
+const receivers = [{ code: 'R1', from: '09:00', to: '17:00', slot_minutes: 60, max_tons: 25, max_trucks: 1 }];
+(function onTime() {
+  const plan = U.planUnloads({
+    date: '2026-12-29', receivers,
+    trips: [{ code: 'OP-1', tons: 10, receiver: 'R1', load_end_at: '08:00', transit_hours: 5 }],
+  });
+  ok('الوصول ١٣:٠٠ بياخد موعد ١٣:٠٠', plan.assignments.length === 1 && plan.assignments[0].slot_start === '13:00', plan.assignments);
+  ok('النقلة في الميعاد مش متأخرة', plan.assignments[0].late === false && plan.assignments[0].state_ar === 'في الميعاد', plan.assignments[0]);
+  ok('الوصول المتوقع مكتوب على الخطة', plan.assignments[0].eta === '13:00', plan.assignments[0].eta);
+})();
+(function lateArrival() {
+  const plan = U.planUnloads({
+    date: '2026-12-29', receivers,
+    trips: [{ code: 'OP-2', tons: 10, receiver: 'R1', load_end_at: '12:00', transit_hours: 6 }],
+  });
+  ok('الوصول ١٨:٠٠ بعد آخر ميعاد = اليوم اللي بعده', plan.assignments[0].day === '2026-12-30', plan.assignments[0]);
+  ok('ومتعلّم متأخر', plan.assignments[0].late === true && plan.assignments[0].state_en === 'Late', plan.assignments[0]);
+  ok('عدد المتأخرات محسوب', plan.totals.late === 1, plan.totals);
+})();
+(function capacity() {
+  const plan = U.planUnloads({
+    date: '2026-12-29', receivers,
+    trips: [
+      { code: 'A', tons: 20, receiver: 'R1', load_end_at: '08:00', transit_hours: 1 },
+      { code: 'B', tons: 20, receiver: 'R1', load_end_at: '08:00', transit_hours: 1 },
+      { code: 'C', tons: 20, receiver: 'R1', load_end_at: '08:00', transit_hours: 1 },
+    ],
+  });
+  ok('سعة الموعد ٢٥ طن: نقلتين بس في موعد ٠٩:٠٠', plan.assignments.filter((a) => a.slot_start === '09:00').length === 1, plan.assignments);
+  ok('مفيش تجاوز للسعة في أي موعد', plan.assignments.every((a) => a.tons <= 25), plan.assignments);
+})();
+(function unknowns() {
+  const plan = U.planUnloads({
+    date: '2026-12-29', receivers,
+    trips: [
+      { code: 'NO-TRANSIT', tons: 10, receiver: 'R1', load_end_at: '08:00' },
+      { code: 'NO-RECEIVER', tons: 10, load_end_at: '08:00', transit_hours: 2 },
+    ],
+  });
+  const byOp = new Map(plan.unscheduled.map((x) => [x.operation, x.reason]));
+  ok('من غير زمن طريق = UNKNOWN_ETA', byOp.get('NO-TRANSIT') === 'UNKNOWN_ETA', [...byOp]);
+  ok('من غير مستقبل مسجّل = NO_RECEIVER', byOp.get('NO-RECEIVER') === 'NO_RECEIVER', [...byOp]);
+  ok('كل سبب مكتوب عربي وإنجليزي', plan.unscheduled.every((x) => x.reason_ar && x.reason_en), plan.unscheduled);
+})();
+if (fails.length) { console.error('✗ ' + fails.length + ' فشل\n' + fails.map((f) => '  ✗ ' + f).join('\n')); }
+console.log('UNLOAD-PLAN-1229 — ' + pass + ' ناجح، ' + fails.length + ' فاشل');
+process.exit(fails.length ? 1 : 0);
+'use strict';
+/* ================= UNLOAD-PLAN-1229 — تخطيط التفريغ (٢٩ ديسمبر ٢٠٢٦) =================
+ * البند: التفريغ بيتخطط على وقت الوصول المتوقع (ETA) مش على الاتفاق في التليفون.
+ *  ١) ETA = آخر وقت تحميل + زمن الطريق (ساعات) — والنقلة اللي تعدّي نص الليل بتتخطط لليوم اللي بعده.
+ *  ٢) المستقبِل (receiver) ليه مواعيد استلام وسعة في الموعد — من إعداد التشغيل.
+ *  ٣) النقلة اللي وصولها بعد آخر ميعاد للمستقبل بتتحط أول ميعاد في اليوم اللي بعده ومتعلّمة «متأخرة».
+ *  ٤) اللي مش لاقية مكان بتظهر في «مش متخطط» بسبب مكتوب (عربي وإنجليزي).
+ * ⚠ مفيش أي تعديل على النقلة ولا على أي حساب — الخطة سجل مستقل (unload_plans).
+ */
+const LABELS = {
+  reasons: {
+    NO_CAPACITY: { ar: 'مفيش سعة عند المستقبِل', en: 'No capacity at the receiver' },
+    NO_RECEIVER: { ar: 'المستقبِل مش متسجل بمواعيد', en: 'Receiver has no schedule' },
+    BAD_TRIP: { ar: 'بيانات النقلة ناقصة (وزن أو وصول)', en: 'Trip data is incomplete (tons or ETA)' },
+    UNKNOWN_ETA: { ar: 'مفيش وقت تحميل أو زمن طريق', en: 'No load time or transit hours' },
+  },
+  states: {
+    LATE: { ar: 'متأخرة', en: 'Late' },
+    ON_TIME: { ar: 'في الميعاد', en: 'On time' },
+  },
+};
+const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; };
+const r2 = (n) => Math.round(n * 100) / 100;
+function minutesOf(v) {
+  const m = String(v == null ? '' : v).trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return null;
+  const h = Number(m[1]), mi = Number(m[2]);
+  if (h > 23 || mi > 59) return null;
+  return h * 60 + mi;
+}
+function hhmm(min) {
+  const m = ((Math.round(min) % 1440) + 1440) % 1440;
+  return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+}
+function addDays(day, n) {
+  const d = new Date(String(day || '') + 'T00:00:00Z');
+  if (isNaN(d.getTime())) return String(day || '');
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+function slotsOf(receiver, fallback) {
+  const r = receiver || {};
+  const f = fallback || {};
+  const from = minutesOf(r.from) != null ? minutesOf(r.from) : (minutesOf(f.from) != null ? minutesOf(f.from) : 9 * 60);
+  const to = minutesOf(r.to) != null ? minutesOf(r.to) : (minutesOf(f.to) != null ? minutesOf(f.to) : 17 * 60);
+  const step = Math.max(15, num(r.slot_minutes, num(f.slot_minutes, 60)));
+  const maxTons = Math.max(0, num(r.max_tons, num(f.max_tons, 25)));
+  const maxTrucks = Math.max(1, num(r.max_trucks, num(f.max_trucks, 1)));
+  const out = [];
+  for (let t = from; t + step <= to; t += step) out.push({ start: t, end: t + step, tons: maxTons, trucks: maxTrucks, used_tons: 0, used_trucks: 0 });
+  return out;
+}
+// وقت الوصول المتوقع: آخر تحميل + الطريق. اللي يعدّي ٢٤ ساعة بيتحوّل لليوم اللي بعده.
+function etaOf(trip) {
+  const t = trip || {};
+  const loadEnd = minutesOf(t.load_end_at);
+  const transit = num(t.transit_hours, null);
+  if (loadEnd == null || transit == null) return null;
+  const raw = loadEnd + Math.round(transit * 60);
+  return { minutes: raw % 1440, dayOffset: Math.floor(raw / 1440), raw };
+}
+function planUnloads(input) {
+  const i = input || {};
+  const receivers = Array.isArray(i.receivers) ? i.receivers.filter((r) => r && String(r.code || '').trim()) : [];
+  const trips = Array.isArray(i.trips) ? i.trips : [];
+  const fallback = i.defaults || {};
+  const board = new Map();
+  for (const r of receivers) board.set(String(r.code).trim(), { code: String(r.code).trim(), slots: slotsOf(r, fallback), day2: slotsOf(r, fallback) });
+  const queue = trips.map((t) => {
+    const eta = etaOf(t);
+    return { code: String(t.code || '').trim(), tons: Math.max(0, num(t.tons, 0)), receiver: String(t.receiver || '').trim(), eta };
+  }).filter((t) => t.code);
+  queue.sort((a, b) => ((a.eta ? a.eta.raw : 1e9) - (b.eta ? b.eta.raw : 1e9)) || a.code.localeCompare(b.code));
+  const assignments = [], unscheduled = [];
+  for (const t of queue) {
+    if (!t.tons) { unscheduled.push({ operation: t.code, reason: 'BAD_TRIP', reason_ar: LABELS.reasons.BAD_TRIP.ar, reason_en: LABELS.reasons.BAD_TRIP.en }); continue; }
+    if (!t.eta) { unscheduled.push({ operation: t.code, reason: 'UNKNOWN_ETA', reason_ar: LABELS.reasons.UNKNOWN_ETA.ar, reason_en: LABELS.reasons.UNKNOWN_ETA.en }); continue; }
+    const pools = t.receiver ? [board.get(t.receiver)].filter(Boolean) : [];
+    if (!pools.length) { unscheduled.push({ operation: t.code, reason: 'NO_RECEIVER', reason_ar: LABELS.reasons.NO_RECEIVER.ar, reason_en: LABELS.reasons.NO_RECEIVER.en }); continue; }
+    let placed = null;
+    for (const b of pools) {
+      const useNextDay = t.eta.dayOffset > 0;
+      const slots = useNextDay ? b.day2 : b.slots;
+      for (const s of slots) {
+        if (s.used_trucks >= s.trucks) continue;
+        if (s.used_tons + t.tons > s.tons) continue;
+        if (!useNextDay && s.start < t.eta.minutes) continue;
+        placed = { receiver: b.code, slot: s, dayOffset: useNextDay ? t.eta.dayOffset : 0, late: false };
+        break;
+      }
+      // وصوله بعد آخر ميعاد النهارده → أول ميعاد بكره ومتعلّم متأخر
+      if (!placed) {
+        for (const s of b.day2) {
+          if (s.used_trucks >= s.trucks) continue;
+          if (s.used_tons + t.tons > s.tons) continue;
+          placed = { receiver: b.code, slot: s, dayOffset: 1, late: true };
+          break;
+        }
+      }
+      if (placed) break;
+    }
+    if (!placed) { unscheduled.push({ operation: t.code, reason: 'NO_CAPACITY', reason_ar: LABELS.reasons.NO_CAPACITY.ar, reason_en: LABELS.reasons.NO_CAPACITY.en }); continue; }
+    placed.slot.used_tons = r2(placed.slot.used_tons + t.tons);
+    placed.slot.used_trucks += 1;
+    assignments.push({
+      operation: t.code, receiver: placed.receiver,
+      day: addDays(i.date, placed.dayOffset), slot_start: hhmm(placed.slot.start), slot_end: hhmm(placed.slot.end),
+      eta: hhmm(t.eta.minutes), tons: r2(t.tons), late: placed.late,
+      state_ar: placed.late ? LABELS.states.LATE.ar : LABELS.states.ON_TIME.ar,
+      state_en: placed.late ? LABELS.states.LATE.en : LABELS.states.ON_TIME.en,
+      _sort: placed.dayOffset * 1440 + placed.slot.start,
+    });
+  }
+  assignments.sort((a, b) => (a._sort - b._sort) || a.receiver.localeCompare(b.receiver) || a.operation.localeCompare(b.operation));
+  return {
+    date: i.date || null,
+    assignments: assignments.map(({ _sort, ...rest }) => rest),
+    unscheduled,
+    late: assignments.filter((a) => a.late).map((a) => a.operation),
+    totals: { trips: queue.length, planned: assignments.length, unplanned: unscheduled.length, late: assignments.filter((a) => a.late).length },
+  };
+}
+// ---------- جزء القاعدة ----------
+let D = null;
+const db = () => (D || (D = require('./db')));
+const STAFF_ROLES = ['operations', 'ops_mgr', 'admin', 'executive'];
+const canPlan = (u) => !!u && STAFF_ROLES.indexOf(String(u.role || '')) >= 0;
+let ready = false;
+function ensure() {
+  if (ready) return;
+  db();
+  D.db.exec(`CREATE TABLE IF NOT EXISTS unload_plans (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    day TEXT NOT NULL, operation TEXT NOT NULL, receiver TEXT, slot_start TEXT, slot_end TEXT,
+    eta TEXT, tons REAL, late INTEGER DEFAULT 0, status TEXT, at TEXT, by TEXT)`);
+  try { D.db.exec('CREATE INDEX IF NOT EXISTS unload_plans_day ON unload_plans(day, receiver)'); } catch (e) { console.error('unloadplan index: ' + (e && e.message)); }
+  ready = true;
+}
+// نقلات في الطريق/متحمّلة ولسه ما اترحّلتش: بناخد آخر تحميل وزمن الطريق التقديري من المدة القياسية
+function pendingTrips(day, transitHours) {
+  const th = num(transitHours, 6);
+  const sql = `SELECT op.code, COALESCE(op.tons, o.tons, 0) AS tons,
+      COALESCE(op.load_done_at,'') AS load_done_at, COALESCE(op.start_date,'') AS day,
+      COALESCE(o.client,'') AS receiver
+    FROM operations op LEFT JOIN offers o ON o.code = op.offer
+    WHERE COALESCE(op.status,'') IN ('تم التحميل','في الطريق')
+      AND COALESCE(op.unload_done_at,'') = ''
+      AND (? = '' OR COALESCE(op.start_date,'') = ?)`;
+  try {
+    return D.db.prepare(sql).all(String(day || ''), String(day || '')).map((r) => ({
+      code: r.code, tons: num(r.tons, 0), receiver: r.receiver,
+      load_end_at: String(r.load_done_at || '').slice(11, 16), transit_hours: th,
+    }));
+  } catch (e) { console.error('unloadplan pending: ' + (e && e.message)); return []; }
+}
+function receiversFromSettings() {
+  try { const s = D.getSettings() || {}; if (Array.isArray(s.unload_receivers) && s.unload_receivers.length) return s.unload_receivers; } catch (e) { console.error('unloadplan receivers: ' + (e && e.message)); }
+  return [];
+}
+async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }) {
+  if (p[0] !== 'unloadplan') return false;
+  ensure();
+  if (!u) throw forbid('سجّل الدخول');
+  if (!canPlan(u)) throw forbid('تخطيط التفريغ للتشغيل أو الإدارة');
+  if (p[1] === 'board' && method === 'GET') {
+    const url = new URL('http://x' + String(req.url || ''));
+    const day = url.searchParams.get('date') || '';
+    const rows = pendingTrips(day, url.searchParams.get('transit_hours'));
+    return send(res, 200, { date: day, trips: rows.length, receivers: receiversFromSettings(), rows }), true;
+  }
+  if (p[1] === 'plan' && method === 'POST') {
+    const body = (await readBody(req, 60000)) || {};
+    const day = String(body.date || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw bad('اكتب التاريخ بصيغة YYYY-MM-DD');
+    const trips = Array.isArray(body.trips) && body.trips.length ? body.trips : pendingTrips(day, body.transit_hours);
+    const plan = planUnloads({ date: day, trips, receivers: Array.isArray(body.receivers) && body.receivers.length ? body.receivers : receiversFromSettings(), defaults: body.defaults });
+    if (body.save === true) {
+      const at = new Date().toISOString();
+      D.tx(() => {
+        D.db.prepare('DELETE FROM unload_plans WHERE day=?').run(day);
+        for (const a of plan.assignments) {
+          D.db.prepare('INSERT INTO unload_plans (day, operation, receiver, slot_start, slot_end, eta, tons, late, status, at, by) VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+            .run(a.day, a.operation, a.receiver, a.slot_start, a.slot_end, a.eta, a.tons, a.late ? 1 : 0, a.late ? 'LATE' : 'ON_TIME', at, u.username || '');
+        }
+      });
+      D.audit(u.username, 'unloadplan_save', 'unload_plans', day, { planned: plan.assignments.length, late: plan.totals.late });
+    }
+    return send(res, 200, plan), true;
+  }
+  if (p[1] === 'saved' && method === 'GET' && p[2]) {
+    const rows = D.db.prepare('SELECT * FROM unload_plans WHERE day=? ORDER BY slot_start').all(String(p[2]));
+    return send(res, 200, { date: p[2], count: rows.length, rows }), true;
+  }
+  return false;
+}
+module.exports = { LABELS, minutesOf, hhmm, addDays, etaOf, slotsOf, planUnloads, pendingTrips, ensure, route, canPlan };
