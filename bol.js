@@ -25,7 +25,8 @@ function migrateReceiverCols() {
 }
 
 function migrateOfferCols() {
-  for (const c of ['cargo_pack TEXT', 'ins_premium REAL', 'liability_cap REAL']) { try { db.exec('ALTER TABLE offers ADD COLUMN ' + c); } catch (e) {} }
+  // BOL-RECEIVER-FIELDS-EMPTY (٢٩ ديسمبر ٢٠٢٦): عنوان المستلم مكنش ليه حقل على العرض أصلًا
+  for (const c of ['cargo_pack TEXT', 'ins_premium REAL', 'liability_cap REAL', 'receiver_address TEXT']) { try { db.exec('ALTER TABLE offers ADD COLUMN ' + c); } catch (e) {} }
 }
 
 // 2026-12-15: معدل تأمين لكل نوع بضاعة (إضافة فقط)
@@ -300,10 +301,11 @@ function buildSnapshot(trip, extra) {
   // 2026-12-07: جدول operations مفيهوش client / from_place / to_place / cargo — دي على العرض المرتبط (offers).
   // من غير الدمج ده البوليصة بتطلع فاضية (اسم الشاحن والمسار والصنف) وكل شروط الطباعة بتفضل مفتوحة.
   let _distFromOffer = false;   // المسافة قادمة من عرض السعر لا من النقلة — لتُطبع بتسميتها
+  let _OF = null;               // BOL-RECEIVER-FIELDS-EMPTY: صف العرض نفسه — المستلم والوكيل بياناتهم الحقيقية عليه
   let _offerFail = null;        // بند BOL-QUOTE-SILENT: فشل قراءة العرض بيتعلّم على المستند مش بيتسكت
   try {
     const OF = trip && trip.offer ? (db.prepare('SELECT * FROM offers WHERE code=?').get(trip.offer) || null) : null;   // TEST-FILTER: قراءة سجل واحد بالكود/الـid بعد فحص صلاحية أو ملكية — ليست قائمة ولا عدّاد
-    if (OF) { const own = {}; for (const k of Object.keys(trip)) if (trip[k] != null && trip[k] !== '') own[k] = trip[k]; trip = Object.assign({}, OF, own);
+    if (OF) { _OF = OF; const own = {}; for (const k of Object.keys(trip)) if (trip[k] != null && trip[k] !== '') own[k] = trip[k]; trip = Object.assign({}, OF, own);
       if (own.distance_km == null && trip.distance_km != null && String(trip.distance_km).trim() !== '') _distFromOffer = true; }
   } catch (e) {
     // بند BOL-QUOTE-SILENT (2026-12-25): كان catch فاضي — لو قراءة عرض السعر فشلت البوليصة كانت تتطبع
@@ -326,9 +328,12 @@ function buildSnapshot(trip, extra) {
   const driver = look('drivers', trip.driver);
   const truck = look('trucks', trip.truck);
   const agent = truck && truck.agent ? (() => { try { return db.prepare('SELECT * FROM agents WHERE code=?').get(String(truck.agent)); } catch (e) { return null; } })() : null;
-  // BOL-AGENT-MISSING (٢٩ ديسمبر ٢٠٢٦): بعض العربيات `agent` عليها كود طرف في parties مش صف في agents —
-  // كان الاسم يطلع null فالبوليصة ماتعرفش مين الوكيل. بنجرّب agents الأول وبعدين parties.
-  const agentP = agent || (truck && truck.agent ? look('parties', truck.agent) : null);
+  // BOL-AGENT-MISSING (٢٩ ديسمبر ٢٠٢٦): الوكيل كان بيتقرا من truck.agent بس. لو العربية من غير وكيل
+  // يبقى الطرف فاضي، مع إن كود الوكيل متسجل على العرض (offers.agent_code — بيكتبه portal.js).
+  // الترتيب: truck.agent ← offers.agent_code ← parties.agent (الوكيل المسجّل على طرف العميل).
+  const _agentCode = (truck && truck.agent) || (_OF && _OF.agent_code) || (client && client.agent) || null;
+  const _agentRow = _agentCode ? (() => { try { return db.prepare('SELECT * FROM agents WHERE code=?').get(String(_agentCode)) || look('parties', _agentCode); } catch (e) { return null; } })() : null;
+  const agentP = _agentRow;
   const setv = (k) => { try { const r = db.prepare('SELECT v FROM settings WHERE k=?').get(k); if (!r || r.v == null) return null; let v = r.v; try { v = JSON.parse(r.v); } catch (e) {} return v == null ? null : (String(v).trim() || null); } catch (e) { return null; } };
   const brTax = setv('company_tax_id'), brCr = setv('company_cr');
   const req = (v, label) => { if (v == null || v === '') missing.push(label); return v == null || v === '' ? null : v; };
@@ -402,12 +407,18 @@ function buildSnapshot(trip, extra) {
     det_clause: (trip.det_rate != null && +trip.det_rate > 0) ? { on: trip.det_on || null, free_load: trip.det_free_load != null ? +trip.det_free_load : null, free_unload: trip.det_free_unload != null ? +trip.det_free_unload : null, rate: +trip.det_rate, bearer: trip.det_bearer || null } : null,
     parties: {
       shipper: { code: trip.client || null, name: req(trip.client_name || (client && client.name), 'parties.shipper.name'), tax_no: (client && client.tax_no) || null, phone: (client && client.phone) || null, contact: (client && client.contact) || null, address: (client && client.address) || null },
+      // BOL-RECEIVER-FIELDS-EMPTY: أعمدة operations.receiver_* موجودة بس مفيش كود بيكتب فيها —
+      // البيانات الحقيقية على العرض (offers.receiver_name/phone/note + receiver_address).
+      // الأولوية لقيمة النقلة لو موجودة، وبعدها العرض، والملاحظة بتروح خانة «المسؤول».
       receiver: {
-        name: trip.receiver_name || null, address: trip.receiver_address || null, contact: trip.receiver_contact || null,
-        phone: trip.receiver_phone || null, delivery_date: trip.delivery_date || null,
+        name: trip.receiver_name || (_OF && _OF.receiver_name) || null,
+        address: trip.receiver_address || (_OF && (_OF.receiver_address || _OF.to_desc)) || null,
+        contact: trip.receiver_contact || (_OF && (_OF.receiver_note || _OF.receiver_contact)) || null,
+        phone: trip.receiver_phone || (_OF && _OF.receiver_phone) || null,
+        delivery_date: trip.delivery_date || (_OF && _OF.deliver_by) || null,
       },
       // BOL-AGENT-PARTY (٢٩ ديسمبر ٢٠٢٦، أمر محمد): الوكيل طرف رابع على البوليصة — اسم + مرجع العملية
-      agent: { code: (agent && agent.code) || (agentP && agentP.code) || (truck && truck.agent) || null, name: (agent && (agent.name || agent.name_ar)) || (agentP && (agentP.name || agentP.name_ar)) || null, ref: trip.offer || null, phone: (agent && agent.phone) || (agentP && (agentP.phone || agentP.phone2)) || null },
+      agent: { code: (agentP && agentP.code) || _agentCode || null, name: (agentP && (agentP.name || agentP.name_ar)) || null, ref: (agentP && (agentP.code || agentP.name)) || null, phone: (agentP && (agentP.phone || agentP.phone2)) || null },
       broker: { name: 'شركة الشبكة العنكبوتية للنقل البري (ديزل)', tax_no: brTax, commercial_reg: brCr, emergency: '', ops_contact: trip.ops_emp_name || null },
       operator: { code: trip.supplier || null, name: req(trip.supplier_name || (supplier && supplier.name) || (trip.supplier_snap && !supplier ? trip.supplier_snap : null), 'parties.operator.name'), supplier_class: (supplier && supplier.supplier_class) || null, tax_no: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.tax_no) || null), transport_license: (supplier && supplier.supplier_class === 'فرد') ? null : ((supplier && supplier.transport_license) || null) },
     },
@@ -937,7 +948,7 @@ function printHtmlRaw(bol, copyKey, opts) {
       'المستلم', `<b>${esc(P.receiver && P.receiver.name)}</b><br>${P.receiver && P.receiver.address ? 'العنوان: ' + esc(P.receiver.address) + '<br>' : ''}ميعاد التسليم: ${esc(P.receiver && P.receiver.due || '—')}<br>المسؤول: ${esc(P.receiver && P.receiver.contact || '—')} · الهاتف: ${esc(P.receiver && P.receiver.phone || '—')}`)}
     ${row2('الوسيط', `<b>${esc(P.broker && P.broker.name)}</b>${(P.broker && P.broker.reg) ? '<br>السجل التجاري: ' + esc(P.broker.reg) : ''}${(P.broker && P.broker.tax) ? '<br>الرقم الضريبي: ' + esc(P.broker.tax) : ''}<br>المسؤول: ${esc(P.broker && P.broker.contact || '—')} · الهاتف: ${esc(P.broker && P.broker.phone || '—')}`,
       'الجهة المشغّلة (المسؤولة عن النقل)', `<b>${esc(P.operator && P.operator.name)}</b>${opCls === 'فرد' ? '' : ((P.operator && P.operator.tax_no) ? `<br>الرقم الضريبي: ${esc(P.operator.tax_no)}` : '') + ((P.operator && P.operator.transport_license) ? `<br>رخصة النقل البري: ${esc(P.operator.transport_license)}` : '')}`)}
-    ${(P.agent && (P.agent.name || P.agent.code)) ? row2('الوكيل', `<b>${esc(P.agent.name || P.agent.code)}</b>${P.agent.ref ? '<br>مرجع العملية: ' + esc(P.agent.ref) : ''}${P.agent.phone ? '<br>الهاتف: ' + esc(P.agent.phone) : ''}`, '', '') : ''}
+    ${(P.agent && (P.agent.name || P.agent.code)) ? row2('الوكيل', `<b>${esc(P.agent.name || P.agent.code)}</b>${P.agent.ref ? '<br>مرجع الوكيل: ' + esc(P.agent.ref) : ''}${P.agent.phone ? '<br>الهاتف: ' + esc(P.agent.phone) : ''}`, '', '') : ''}
   </table>` + `<div class="cap"><span class="cap-h">قبل التوقيع — حدود مسؤولية ديزل</span><b>ديزل وسيط نقل بري وليست ناقلًا. تنفّذ النقل الجهة المشغّلة المذكورة في البوليصة، وهي وحدها المسؤولة عن البضاعة من الاستلام حتى التسليم.</b> <b>ولا يُخل ذلك بحق العميل في الرجوع على الناقل، وتتنازل له ديزل عن حقوقها قبله بقدر ما يلزم. ولا يسري أي حد للمسؤولية على ما لا يجيز القانون الاتفاق على استبعاده.</b><br><span class="cap-en" dir="ltr">Diziel is a land freight broker and is not a carrier. Carriage is performed by the operator named on this waybill, which alone is responsible for the goods from collection to delivery.</span><span class="cap-en" dir="ltr">This does not affect the customer's right of recourse against the carrier, and Diziel assigns to the customer its rights against the carrier to the extent necessary. No limitation of liability applies to anything the law does not permit to be excluded.</span></div>`));
 
   const tm = (t) => t || {};

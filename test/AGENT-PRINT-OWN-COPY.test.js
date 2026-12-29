@@ -31,13 +31,13 @@ try {
     route: { from_place: 'القاهرة', to_place: 'أسيوط' },
     cargo: { desc: 'حديد', tons: 20 },
     truck: { plate: 'ABC-9' },
-    parties: { receiver: { name: 'مخزن', phone: '0100' }, agent: { name: 'وكيل أسيوط', ref: 'OF-AGC-1', phone: '0100' } },
+    parties: { receiver: { name: 'مخزن', phone: '0100' }, agent: { name: 'وكيل أسيوط', code: 'AG-7', ref: 'AG-7', phone: '0100' } },
     money: { client_total: 1000 },
   }, isTest: true }, 'm');
   const ag = B.printHtml(B.get(bol.id), 'agent', { gate: false }) || '';
   N.ok(ag.includes('BOL-A-v1'), '٩) نسخة الوكيل بكودها BOL-A-v1');
   N.ok(ag.includes('وكيل أسيوط'), '١٠) اسم الوكيل على نسخته');
-  N.ok(ag.includes('مرجع العملية: OF-AGC-1'), '١١) مرجع العملية على نسخة الوكيل');
+  N.ok(ag.includes('مرجع الوكيل: AG-7'), '١١) مرجع الوكيل على نسخته');
   N.ok(!ag.includes('BOL-S-v1') && !ag.includes('BOL-C-v1'), '١٢) مش حاملة كود نسخة تانية');
 } catch (e) { N.ok(false, 'الفحص وقع', String((e && e.message) || e)); }
 N.done();
