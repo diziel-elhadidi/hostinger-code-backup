@@ -1088,7 +1088,7 @@ function modal(title, body, actions, width) {
 const openModal = (title, body) => modal(title, body, [], 760);   // نافذة شاشة المستندات وخطة التطوير (كانت غير معرّفة: تصليح فوري)
 function closeOverlay() { if (modalEl) { if (modalEl._esc) document.removeEventListener('keydown', modalEl._esc); const pf = modalEl._prevFocus; modalEl.remove(); modalEl = null; if (pf && typeof pf.focus === 'function') { try { pf.focus(); } catch (e) { } } } }
 // closeModal: يقفل النافذة الصغيرة لو فيه، وإلا يقفل صفحة السجل المفتوحة ويرجع للقايمة
-function closeModal() { if (modalEl) return closeOverlay(); if (!recEl) return; const back = recEl._back; recEl = null; history.replaceState(null, '', back); const n = S.routeN; setTimeout(() => { if (S.routeN === n && location.hash === back) route(); }); }
+function closeModal() { { const _lb = document.getElementById('dz-lang-btn'); if (_lb) { try { _lb.style.display = _lb.dataset.dzPrev || ''; delete _lb.dataset.dzPrev; } catch (e) { } } } if (modalEl) return closeOverlay(); if (!recEl) return; const back = recEl._back; recEl = null; history.replaceState(null, '', back); const n = S.routeN; setTimeout(() => { if (S.routeN === n && location.hash === back) route(); }); }
 // صفحة السجل (فتح أو إضافة): بتتفتح صفحة كاملة مكان القايمة بدل نافذة فوقها، وزرار رجوع للقايمة (وزرار الرجوع في الموبايل/المتصفح كمان)
 let recEl = null;
 function recPage(title, body, actions, back, backLbl, navExtra) {
@@ -13579,7 +13579,9 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const syncPay = () => { const c = ptCode(); advFld.style.display = c === 'advance' ? '' : 'none'; credFld.style.display = c === 'credit' ? '' : 'none'; };
   const ptReview = () => { const c = ptCode(); return c === 'advance' ? 'مقدم ' + advIn.value + '٪ والباقي عند التسليم' : c === 'credit' ? 'آجل ' + credIn.value + ' يوم' : (w.pay_terms && w.pay_terms.value) || ''; };
   const insOk = () => { if (!payOk()) return false; const v = w.ins_type && w.ins_type.value; if (!v) return false; if (v === 'مؤمن') return Number(String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660)) > 0; return true; };
-  const syncIns = () => { syncPay(); cvFld.style.display = (w.ins_type && w.ins_type.value === 'مؤمن') ? '' : 'none'; const sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (sb && (step === 3 || step === 4)) sb.disabled = !insOk(); };
+  // WIZ-NEXT-DISABLED (٢٩ ديسمبر ٢٠٢٦): كان بيعطّل «التالي» في الخطوتين ٣ و٤ بشرط insOk() — وده تأمين+سداد
+  // (خطوة ٥) اللي لسه ما اتعرضوش، فالزرار كان بيفضل مقفول ومفيش أي رسالة. التعطيل بقى على خطوة السداد بس.
+  const syncIns = () => { syncPay(); cvFld.style.display = (w.ins_type && w.ins_type.value === 'مؤمن') ? '' : 'none'; const sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (sb) sb.disabled = (step === 5) ? !insOk() : false; };
 
   // ===== 2026-12-07 (محمد — 74450760 + رد 74474946): بلوك الدفع =====
   // الإجمالي = قيمة الشحنة من الحاسبة. العهدة يدخلها العميل، والباقي عند التفريغ = الإجمالي − العهدة.
@@ -14185,6 +14187,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     syncIns();
   };
   modal('طلب نقل جديد', h('div', {}), [], 720);
+  // WIZ-HIDE-LANG (٢٩ ديسمبر ٢٠٢٦، قرار محمد): زر تبديل اللغة (EN) بيتخفي وقت الويزارد ويرجع بعده
+  { const _lb = document.getElementById('dz-lang-btn'); if (_lb) { try { _lb.dataset.dzPrev = _lb.style.display || ''; } catch (e) { } _lb.style.display = 'none'; } }
   {   // 2026-12-07 (طلب محمد): تعبئة مسبقة من بيانات العميل المحفوظة — أماكنه المحفوظة كتحميل وتسليم
     try {
       window.__pf = { started: true }; loadMyPlaces().then((saved) => { window.__pf.n = (saved||[]).length;
