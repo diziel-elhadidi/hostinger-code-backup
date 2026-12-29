@@ -1298,11 +1298,30 @@ function oneShipment(u, code) {
   }
   return Object.assign(s, { timeline: timeline(o.code), stages: CLIENT_STAGE_LIST, stages_i18n: CLIENT_STAGE_LIST.map(x => require('./i18n').statePair(x)) });
 }
+// CUR-UNIFY (٢٩ ديسمبر ٢٠٢٦، أمر main): نفس الجنيه مكتوب «جنيه» في الفواتير و«EGP» في الدفعات،
+//   فالكشف كان بيطلع صفين. بنوحّد *القراءة* بس — مفيش أي تعديل على البيانات.
+const normCur = (v) => { const s = String(v || '').trim(); const u = s.toUpperCase(); return (s === 'جنيه' || u === 'EGP') ? 'EGP' : (s === 'دولار' || u === 'USD') ? 'USD' : (s === 'ريال' || u === 'SAR') ? 'SAR' : u; };
 function statement(u, cur) {
   const x = context(u); if (!x || !x.perms.accounts) return null;
   // WP-06: موظف متقفل على مشاريع ومفيش ولا مشروع منها بصلاحية «money» = مفيش كشف
   { const sc0 = projectScopeOf(u); if (sc0) { const any = [...sc0].some((c) => hasMemberPerm(u, c, 'money')); if (!any) return null; } }
   const s = K.statement(x.p.code, cur);
+  // دمج أي عملة تانية بتوصل لنفس الكود (جنيه/EGP) في كشف واحد — نفس الصفوف مجموعها مرة واحدة.
+  try {
+    if (s && !cur) {
+      const seen = new Set(s.lines.map(l => String(l._id || l.code || '') + '|' + String(l.date || '')));
+      const alias = [];
+      try { for (const k of (x.p._cur ? x.p._cur.keys() : [])) { if (normCur(k) === normCur(s.currency) && String(k) !== String(s.currency)) alias.push(String(k)); } } catch (e) { }
+      for (const a of alias) {
+        const s2 = K.statement(x.p.code, a); if (!s2 || !s2.lines) continue;
+        for (const l of s2.lines) { const key = String(l._id || l.code || '') + '|' + String(l.date || ''); if (seen.has(key)) continue; seen.add(key); s.lines.push(l); }
+      }
+      if (alias.length) { s.lines.sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))); }
+      s.currency = normCur(s.currency);
+      if (Array.isArray(s.currencies)) { const m = new Map(); for (const c2 of s.currencies) { const k = normCur(c2.cur); if (!m.has(k)) m.set(k, Object.assign({}, c2, { cur: k })); } s.currencies = [...m.values()]; }
+      s.lines = s.lines.map(l => (l.currency ? Object.assign({}, l, { currency: normCur(l.currency) }) : l));
+    }
+  } catch (e) { try { require('./procsafe').note('statement_cur_unify', e); } catch (e2) { } }
   const sc = projectScopeOf(u);
   if (sc) {
     const keep = (l) => { if (!l.operation) return false; const o = x.c.maps.ops.get(String(l.operation)); return inProj(sc, projOfOp(x.c, o)); };
