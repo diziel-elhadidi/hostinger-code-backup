@@ -223,9 +223,15 @@ async function agentRoutes(ctx) {
   // 2026-12-30 (أمر main، بند ج): GET /api/agent/tracking — مواقع عربيات الوكيل في الرحلات الجارية.
   //   نفس مصدر الموقع اللي البوابة بتستخدمه (track.live) — مفيش حساب موقع تاني.
   if (p1 === 'tracking' && method === 'GET') {
+    // 2026-12-30 (أمر main): كاش ١٢ ثانية — الشاشة بتتحدث كل ١٥ ثانية، وcomputeAll+fleetView تقيلين (٣.٢ ثانية).
+    //   المفتاح = كود الوكيل، والقيمة نفس الرد بالحرف. أقدم موقع ممكن تشوفه = ١٢ ثانية.
+    const _hit = _trkCache.get(a.code);
+    if (_hit && (Date.now() - _hit.at) < TRK_TTL_MS) return send(res, 200, _hit.data), true;
     const c = K.computeAll(); const fv = fleetView(a);
     const codes = [...new Set([...(fv.own || []), ...(fv.managed || [])].map(x => String((x && x.code) || '')).filter(Boolean))];
-    return send(res, 200, trackingView(c, codes)), true;
+    const _data = trackingView(c, codes); _trkCache.set(a.code, { at: Date.now(), data: _data });
+    if (_trkCache.size > 500) { const _k = _trkCache.keys().next().value; _trkCache.delete(_k); }
+    return send(res, 200, _data), true;
   }
   if (p1 === 'quotes' && method === 'GET') return send(res, 200, { quotes: quotesView(a) }), true;
   //   عربية باسم الوكيل نفسه: تُسجَّل على طرف المورد الخاص به وتنتظر اعتماد الإدارة كأي عربية
@@ -422,6 +428,7 @@ function adminChangeRoutes(ctx) {
 }
 
 // trackingView: نقي وقابل للاختبار — بياخد computeAll + أكواد عربيات الوكيل.
+const _trkCache = new Map(); const TRK_TTL_MS = 12000;   // كاش مسارات التتبع (أمر main ٣٠ ديسمبر)
 const TRACK_STATE_LABEL = { live: { ar: 'مباشر', en: 'Live' }, stale: { ar: 'إشارة قديمة', en: 'Stale' }, no_signal: { ar: 'مفيش إشارة', en: 'No signal' } };
 function trackingView(c, codes) {
   const TR = require('./track'); const ACT = TR.ACTIVE || []; const set = new Set((codes || []).map(String));
