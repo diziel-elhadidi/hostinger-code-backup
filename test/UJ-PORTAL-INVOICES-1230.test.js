@@ -44,11 +44,21 @@ eq(v2.invoices[0].vat, 14, 'vat = vat_amount');
 eq(v2.invoices[0].paid, 0, 'paid = total - remaining');
 eq(v2.invoices[0].notes, 'ملاحظة', 'notes');
 
-// ---- المالك: لسه مش معرّف ----
-const v3 = P.invoicesFor('owner', 'OW-1', c);
-eq(v3.unsupported_role, true, 'المالك بيرجع unsupported_role (مش فواتير غلط)');
-eq(v3.invoices.length, 0, 'المالك: مفيش صفوف مخترعة');
-
+// ---- المالك: نفس مصدر caracct (sinv − _sded) ----
+const M = require('../meta');
+const c2 = { R: { operations: [
+  { code: 'OP-10', _o1: 'OW-1', status: 'مفتوحة', approval: 'معتمد', _due: true, s_cur: M.BASE_CUR, sinv: 2000, _sded: 500, truck: 'TR-9' },
+  { code: 'OP-11', _o1: 'OW-1', status: 'مفتوحة', approval: 'معتمد', _due: true, s_cur: M.BASE_CUR, sinv: 1000, _sded: 0 },
+  { code: 'OP-12', _o1: 'OW-1', status: 'ملغاة', approval: 'معتمد', _due: true, s_cur: M.BASE_CUR, sinv: 900, _sded: 0 },
+  { code: 'OP-13', _o1: 'OW-1', status: 'مفتوحة', approval: 'معتمد', _due: false, s_cur: M.BASE_CUR, sinv: 700, _sded: 0 },
+  { code: 'OP-14', _o1: 'OW-2', status: 'مفتوحة', approval: 'معتمد', _due: true, s_cur: M.BASE_CUR, sinv: 5000, _sded: 0 },
+] } };
+const v3 = P.invoicesFor('owner', 'OW-1', c2);
+eq(v3.invoices.length, 2, 'المالك: رحلتين بس (الملغاة واللي مش _due وتاعت مالك تاني مستثنيين)');
+eq(v3.invoices[0].value, 2000, 'المالك: value = sinv');
+eq(v3.invoices[0].deducted, 500, 'المالك: deducted = _sded');
+eq(v3.invoices[0].remaining, 1500, 'المالك: remaining = sinv − _sded');
+eq(v3.summary.value, 3000, 'المالك: summary.value');
 // ---- الدور اللي مش متعرف ----
 const v4 = P.invoicesFor('driver', 'DR-1', c);
 eq(v4.unsupported_role, true, 'السواق مش مدعوم على المسار ده (بيرجع unsupported_role)');
