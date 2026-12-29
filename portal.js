@@ -48,6 +48,10 @@ function noParty() {
   e.status = 409; e.code = 'NO_PARTY'; return e;
 }
 
+// PORTAL-ACCOUNT-NOT-LINKED-DEADEND (٢٩ ديسمبر ٢٠٢٦): طلبات ربط حساب طرف — حساب مسجّل من غير party بيطلب الربط من الشاشة،
+//   والطلب بيتسجل هنا ويتنبّه التشغيل بدل ما العميل يقعد على شاشة فاضية.
+try { D.db.prepare("CREATE TABLE IF NOT EXISTS party_link_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, party_code TEXT, phone TEXT, note TEXT, status TEXT NOT NULL, created_at TEXT NOT NULL, ip TEXT)").run(); } catch (e) { require('./procsafe').note('swallowed_write', e, { where: 'portal.js:link-request-ddl' }); }
+
 // D24: موافقة العميل على التسوية — حقول مستقلة عن موافقة السيارة (client_ok)
 try {
   const _c = D.db.prepare("SELECT name FROM pragma_table_info('operations')").all().map(r => r.name);
@@ -1590,6 +1594,31 @@ async function route(ctx) {
     } catch (e) { if (e.status === 403) throw forbid(e.message); throw bad(e.message); }
   }
 
+  // PORTAL-ACCOUNT-NOT-LINKED-DEADEND (٢٩ ديسمبر ٢٠٢٦): كان الحساب المسجّل من غير طرف بيشوف شاشة فاضية ورسالة
+  //   «حسابك مش مربوط بطرف» مكررة، ومفيش أي مسار يربطه. بقى: طلب ربط متسجل + تنبيه للتشغيل + حالة بتظهر للعميل.
+  if (p[0] === 'portal' && p[1] === 'link-request' && !p[2]) {
+    if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الأطراف فقط');
+    const _ip = String((req && req.socket && req.socket.remoteAddress) || '');
+    const latest = () => D.db.prepare('SELECT id,party_code,phone,note,status,created_at FROM party_link_requests WHERE user_id=? ORDER BY id DESC LIMIT 1').get(u.id) || null;
+    if (method === 'GET') return send(res, 200, { ok: true, linked: !!u.party, party: u.party || null, request: latest() }), true;
+    if (method !== 'POST') throw bad('استخدم POST لإرسال طلب الربط.');
+    if (u.party) throw bad('حسابك مربوط بالفعل — مفيش حاجة تتربط.');
+    const b = (await readBody(req, 3000)) || {};
+    const pc = String(b.party_code || '').trim().slice(0, 40);
+    const ph = String(b.phone || '').replace(/[^0-9+]/g, '').slice(0, 20);
+    const note = String(b.note || '').trim().slice(0, 400);
+    if (!pc && !ph && !note) throw bad('اكتب كود الشركة أو رقم موبايلك المتعامل بيه مع ديزل، أو ملاحظة قصيرة — عشان نلاقي حسابك.');
+    const open = latest();
+    if (open && open.status === 'بانتظار الربط') {
+      D.db.prepare("UPDATE party_link_requests SET party_code=COALESCE(NULLIF(?,''),party_code), phone=COALESCE(NULLIF(?,''),phone), note=COALESCE(NULLIF(?,''),note) WHERE id=?").run(pc, ph, note, open.id);
+    } else {
+      D.db.prepare('INSERT INTO party_link_requests(user_id,username,party_code,phone,note,status,created_at,ip) VALUES(?,?,?,?,?,?,?,?)').run(u.id, String(u.username || ''), pc || null, ph || null, note || null, 'بانتظار الربط', D.now(), _ip);
+    }
+    try { const NT = require('./notify'); const ids = NT.staff(['admin', 'executive', 'ops']); if (ids.length) NT.safe(() => NT.notify(ids, { title: 'طلب ربط حساب طرف', title_en: 'Party link request', body: 'حساب ' + String(u.username || '') + ' عايز يتربط بطرف' + (pc ? ' (' + pc + ')' : '') + '.', body_en: 'Account ' + String(u.username || '') + ' asked to be linked to a party' + (pc ? ' (' + pc + ')' : '') + '.', url: '/staff/#/users', tag: 'linkreq-' + u.id, type: 'accounts' })); } catch (e) { require('./procsafe').note('swallowed_notify:linkreq', e, { where: 'portal.js:link-request' }); }
+    try { D.audit(String(u.username || ''), 'portal_link_request', 'users', String(u.id), { party_code: pc || undefined, has_phone: !!ph }); } catch (e) { }
+    return send(res, 200, { ok: true, request: latest() }), true;
+  }
+
   if (p[0] === 'portal') {
     if (u.role !== ROLE) throw forbid('هذه الصفحة لحسابات الأطراف فقط');
     // UJ-PLAN-1 (2026-12-22): الجسم ماكانش بيتبعت للموزّع أصلًا (b مش معرّف في route) — فأي POST/PUT للخطط
@@ -1601,7 +1630,8 @@ async function route(ctx) {
       // خطة النقل: نفس التوقيع ونفس الـcontext — وبنفس الحماية (وجود الملف) عشان مايكسرش البوابة لو لسه ماوصلش
       if (require('fs').existsSync(require('path').join(__dirname, 'contractplans.js')) && require('./contractplans').serve(p, method, { u, b: _pb, res, send, bad, nf, forbid, context })) return true;
       // TRIP-STAGES-WITH-VALUES: قراءة مراحل النقلة وتسجيل قيمة المرحلة من العميل/الوكيل صاحب النقلة
-      if (SV_STAGES && SV_STAGES.serve(p, method, { party: (context(u) || {}).p.code, b: _pb, res, send, forbid })) return true; }
+      // PORTAL-ACCOUNT-NOT-LINKED-DEADEND: حساب بلا طرف كان بيضرب TypeError هنا (500) بدل ما المسار يرفض بـNO_PARTY
+      if (SV_STAGES && SV_STAGES.serve(p, method, { party: (context(u) || { p: {} }).p.code, b: _pb, res, send, forbid })) return true; }
     // بند ٤١٤: طلبات تعديل العميل بعد التسعير/التعاقد (reqchange.js) — العميل ينشئ ويقرأ طلباته هو بس
     if (p[1] === 'request-changes' && !p[2]) {
       const RC = require('./reqchange'); const xr = context(u); if (!xr) throw noParty();
