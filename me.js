@@ -26,7 +26,8 @@ async function route(ctx) {
       const row = D.db.prepare('SELECT * FROM users WHERE id=?').get(u.id);
       const rr = await EA.issueAndDeliver(row, 'كود توثيق الإيميل — ديزل', OTP.bindOf(req).did);
       if (rr.via === 'failed') throw new HttpErrLike(503, 'تعذر إرسال الكود. حاول بعد شوية.');
-      return send(res, 200, { ok: true, need_email_otp: true, email, cooldown: rr.via === 'cooldown' }), true;
+      // الكود مربوط بـnonce في كوكي dzo — لازم يرجع للمتصفح وإلا التحقق يفشل دايمًا.
+      return send(res, 200, { ok: true, need_email_otp: true, email, cooldown: rr.via === 'cooldown' }, rr.cookie ? { 'Set-Cookie': rr.cookie } : undefined), true;
     }
     if (method !== 'POST') throw nf();
     const b = await readBody(req);

@@ -119,6 +119,8 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
         //   الصلاحيات زي ما هي (نفس permsOf) — الفتح معناه «مفيش انتظار مراجعة»، مش صلاحيات أوسع.
         if (kind === 'client') {
           try {
+            // withTest: القراءة/التحديث لازم يشوفوا الصف اللي اتكتب في سياق تيست (is_test=1) — برود مفيش فرق.
+            D.withTest(() => {
             D.db.prepare('UPDATE signups SET status=? WHERE user_id=? AND status=?').run(ST.ok, uid, ST.pending);
             const _pcode = (D.db.prepare('SELECT party FROM users WHERE id=?').get(uid) || {}).party || _pc;
             // الدور لازم يتحول من «متقدم» لـ«بوابة» — ده اللي بيحوّل الحساب من «بانتظار المراجعة» لعميل شغال.
@@ -126,6 +128,7 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
             try { D.db.prepare('UPDATE users SET role=? WHERE id=? AND role=?').run(require('./portal').ROLE, uid, ROLE); } catch (e) { }
             D.db.prepare("UPDATE parties SET status='نشط', approval='معتمد' WHERE code=? OR phone=?").run(String(_pcode), String(phone || ''));
             D.audit(String(phone || username || uid), 'client_auto_approve', 'parties', String(_pcode), { kind, auto: true, signup_status: ST.ok });
+            });
           } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'onboard.js:auto_approve' }); } catch (e2) { } }
         }
       } catch (e) {
