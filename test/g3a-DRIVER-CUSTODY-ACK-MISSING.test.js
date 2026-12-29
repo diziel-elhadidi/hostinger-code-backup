@@ -30,8 +30,12 @@ const H = require('./_evharness').boot('g3a-drvcust');
   const gate2 = CF.gate('OP-DM');
   N.ok(!(gate2.blocked || []).some((x) => /إقرار/.test(String(x))), 'بوابة التحرك مابقاش فيها شرط إقرار ناقص', gate2.blocked);
   const DRV = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'driver.js'), 'utf8');
-  // نص البند بيطلب «يرجع يمنع»، بس أمر-١٩٣/١ (محمد، ٢٣ ديسمبر ٢٠٢٦ ٢:٠٠ ص) حوّل القفل لـ warn.
-  // التيست بيثبت الحالة الفعلية + يوثّق التعارض، والحكم النهائي عند main.
-  N.ok(/policy: 'warn'/.test(DRV), 'السلوك الحالي warn زي أمر-١٩٣/١ (التعارض مع نص البند مرفوع لـ main)', 'مفيش warn');
+  // ٢٨ ديسمبر ٢٠٢٦ (محمد، ٧:٤٧م عبر main): «إقرار العميل والسواق قبل التحرك يمنع التحرك (مش تحذير)».
+  // ده قلب أمر-١٩٣/١ (٢٣ ديسمبر) اللي كان بيحوّله warn — القفل رجع **منع** باسم تدقيق custody_ack_block_move.
+  const _blkStart = DRV.indexOf("if (to === 'في الطريق') {");
+  const _blkEnd = DRV.indexOf("require('./paygate').guardMove", _blkStart);
+  const _blk = (_blkStart >= 0 && _blkEnd > _blkStart) ? DRV.slice(_blkStart, _blkEnd) : '';
+  N.ok(/bothOk\(_caRow\)/.test(_blk) && /policy: 'block'/.test(_blk) && /custody_ack_block_move/.test(_blk),
+    'بوابة التحرك منع مش warn — custodyack.bothOk + تدقيق custody_ack_block_move (policy: block) زي قرار محمد ٢٨ ديسمبر ٧:٤٧م', _blk ? 'البلوك مالوش منع' : 'مفيش بلوك');
   N.done();
 })();

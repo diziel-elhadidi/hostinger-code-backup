@@ -28,7 +28,12 @@ const sp = PL.splitPrice(100000, 'single', 80000, 0, null, { passThrough: 250 })
 ok('التوزيع بيرجع', !!(sp && sp.ok), sp && sp.message);
 if (sp && sp.ok) {
   ok('الرسم المار مش داخل وعاء العمولة', Math.abs(+sp.comm_base - 80000) < 0.01 || +sp.comm_base >= 80000, { comm_base: sp.comm_base, pass_through: sp.pass_through });
-  ok('العمولة على سعر العميل من غير الرسم (قرار ٢٥ ديسمبر: ٢٠٪ من سعر العميل)', Math.abs(+sp.comm - (100000 * +sp.comm_pct)) < 0.01, { comm: sp.comm, pct: sp.comm_pct });
+  // ٢٨ ديسمبر ٢٠٢٦ (قرار محمد 282487057): نسبة ديزل ٧٪ — والنموذج: نصيب ديزل = (سعر العميل + الإداري) − المورد − التأمين المحجوز − الوكيل.
+  // القديم كان بيفترض عمولة = ٢٠٪ × السعر، واتغيّر بعد قرار ٧٪ والنموذج الجديد.
+  ok('نسبة العمولة ٧٪ (قرار محمد ٢٨ ديسمبر ٢٠٢٦ · 282487057)', Math.abs(+sp.comm_pct - 0.07) < 1e-9, { pct: sp.comm_pct });
+  ok('نصيب ديزل = (سعر العميل + الإداري) − المورد − التأمين المحجوز − الوكيل، ومفيش رقمين للعمولة',
+    Math.abs(+sp.comm - (+sp.base - +sp.cost_budget - +sp.insurance_reserved - +sp.agent)) < 0.01 && Math.abs(+sp.comm - +sp.dizel_take) < 0.01,
+    { comm: sp.comm, take: sp.dizel_take, base: sp.base, cost: sp.cost_budget, ins: sp.insurance_reserved, agent: sp.agent });
 }
 const EK = fs.readFileSync(path.join(ROOT, 'easykash.js'), 'utf8');
 ok('رسم إيزي كاش بيتسجل على صف الدفع (fee) مش سطر فاتورة', /fee/.test(EK) && /return \{ applied: true, duplicate: false/.test(EK), 'مفيش fee في easykash');
