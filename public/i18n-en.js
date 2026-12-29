@@ -19750,5 +19750,11 @@ window.I18N_EN={
   "المدى الاسترشادي للرحلة":"Indicative trip range",
   "اطلب نقلة بالسعر ده":"Order a trip at this price",
   "مدى استرشادي للنقلة قبل ما تطلبها — المسافة والمدة والمدى من بيانات التشغيل. السعر النهائي بيتأكد في عرض السعر.":"Indicative range for the trip before you order — distance, duration and range from operating data. The final price is confirmed in the quote.",
-  "المدة بالشهور بين ١ و٦٠":"Retention in months must be between 1 and 60"
+  "المدة بالشهور بين ١ و٦٠":"Retention in months must be between 1 and 60",
+  "اللي بيتصرف فعليًا على الطريق. بيتكتب بالإيد — مفيش حساب تلقائي ومش بيدخل أي رقم مستحق.":"What is actually spent on the road. Entered by hand — no automatic calculation, and it feeds no due amount.",
+  "u مطلوب":"u is required",
+  "شغلك اتحط تحت مظلة ديزل واتسند":"Your work was placed under the Diziel umbrella and assigned",
+  "اتسند. ديزل طرف التعاقد وبتصرف للمنفذ في":"assigned. Diziel is the contracting party and pays the executor in",
+  "اتقبل عرضك":"Your bid was accepted",
+  "اتسند لك. موعد الصرف بعد":"assigned to you. Payout date after"
 };
