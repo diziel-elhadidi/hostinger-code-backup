@@ -16,17 +16,17 @@ const _f1 = app.indexOf('\n}\n', _f0);
 const fn = _f0 >= 0 && _f1 > _f0 ? app.slice(_f0, _f1 + 3) : '';
 N.ok(fn.length > 0, '٣) دالة portalCalc موجودة');
 N.ok(/portalShell\('calc', h\('h1'[\s\S]{0,80}حاسبة السعر/.test(fn), '٤) الشاشة بتترسم جوه شل البوابة بعنوان «حاسبة السعر»');
-N.ok(/priceCalc\(\{ places: \[\], base_tons: 30, asks: \[\] \}/.test(fn), '٥) بتستخدم نفس حاسبة الموقع (priceCalc) — نفس الشرائح والحساب');
+N.ok(/api\('portal\/calc'/.test(fn), '٥) بتكلّم مسار حاسبة العميل المخصص POST /api/portal/calc (CLIENT-CALCULATOR) — مش مسار التسعير الداخلي');
 N.ok(!/api\('pricing'\)/.test(fn), '٦) مفيش قراءة لإعدادات التسعير من البوابة (GET /api/pricing للموظفين بس)');
 N.ok(!/api\/calculator/.test(fn) && !/api\/calculator/.test(srv), '٧) مفيش اعتماد على /api/calculator (المسار غير موجود — المسار الصح /api/pricing/quote)');
 N.ok(/#\/request/.test(fn), '٨) بعد النتيجة فيه طريق مباشر «اطلب نقلة» (#/request)');
-N.ok(/السعر النهائي بيتأكد في عرض السعر/.test(fn), '٩) الشاشة بتوضح إن السعر استرشادي والنهائي في عرض السعر');
+N.ok(/السعر النهائي بيتأكد في عرض السعر/.test(fn) && /المدى الاسترشادي/.test(fn), '٩) الشاشة بتوضح إن المدى استرشادي والنهائي في عرض السعر');
 N.ok(!/api\('portal\/[^']*'\)/.test(fn), '١٠) الشاشة مابتحتاجش أي بيانات إضافية من السيرفر غير الـquote');
 
 // النطاق: priceResult بيرسم «من … إلى …» لما السيرفر يرجّع low/high
 const res = (app.match(/function priceResult\(q, o = \{\}\) \{[\s\S]*?\n\}/) || [''])[0];
-N.ok(/q\.low !== undefined && q\.low !== q\.high/.test(res) && /'من'/.test(res) && /'إلى'/.test(res), '١١) نتيجة الحاسبة بتعرض نطاق «من … إلى …» (قرار UI-021)');
-N.ok(/pricing\/quote/.test(app) && /method: 'POST'/.test(app), '١٢) الحاسبة بتكلّم POST /api/pricing/quote العام');
+N.ok(/q\.range\.low != null/.test(fn) && /'من'/.test(fn) && /'إلى'/.test(fn) && /q\.range\.high/.test(fn), '١١) الشاشة بتعرض نطاق «من … إلى …» من range اللي راجع من السيرفر (قرار UI-021)');
+N.ok(/api\('portal\/calc', \{ method: 'POST'/.test(fn), '١٢) الطلب POST لـportal/calc من الشاشة نفسها');
 
 // اللغة: كل النصوص الجديدة عربي
 const strs = (fn.match(/'([^'\n]*)'/g) || []).map((x) => x.slice(1, -1)).filter((x) => x.length >= 4 && /[\u0600-\u06FF]/.test(x));
