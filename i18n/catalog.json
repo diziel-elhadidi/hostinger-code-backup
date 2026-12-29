@@ -8,8 +8,8 @@
    "enum": 1
   },
   "counts": {
-   "total": 19650,
-   "error": 2100,
+   "total": 19652,
+   "error": 2102,
    "ui": 17265,
    "enum": 148
   }
@@ -98429,6 +98429,14 @@
   "err.2136": {
    "ar": "مفيش حاجة تتعدّل.",
    "en": "Nothing to update."
+  },
+  "err.2137": {
+   "ar": "اتلغت البصمة على هذا الجهاز",
+   "en": "The passkey was removed from this device"
+  },
+  "err.2138": {
+   "ar": "🔐 تفعيل البصمة",
+   "en": "🔐 Turn on passkey"
   }
  }
 }
