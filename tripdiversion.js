@@ -95,7 +95,8 @@ function request(o) {
   // TEST-FILTER: قراءة صف مكان واحد بالاسم — ليست قائمة ولا عدّاد
   if (!toId) { try { const p = D.db.prepare('SELECT code FROM places WHERE TRIM(name)=? AND COALESCE(active,1)=1 ORDER BY id LIMIT 1').get(to); if (p) toId = String(p.code); } catch (e) {} }
   if (String(t.to_place || '').trim() && String(t.to_place).trim() === to) throw Object.assign(new Error('الوجهة الجديدة هي نفس الوجهة الحالية.'), { status: 400 });
-  const op = openOf(code); if (op) throw Object.assign(new Error('فيه طلب تحويلة مفتوح على النقلة دي (' + op.status + ') — استنى قراره الأول.'), { status: 409 });
+  // MULTI-DIVERSION (٣٠ ديسمبر ٢٠٢٦ — محمد): «ممكن الرحلة يكون فيها أكتر من تحويلة». الحارس القديم (٤٠٩ لو فيه واحدة مفتوحة)
+  // اتشال — أكتر من تحويلة مفتوحة مسموح، وكل واحدة بتتسعّر وتتوافق وتتنفذ بحالتها. تعارض المسار مسؤولية التشغيل مش الكود.
   const km = o.km_added == null || o.km_added === '' ? null : num(o.km_added); if (km != null && !(km >= 0 && km <= 5000)) throw Object.assign(new Error('الزيادة في المسافة غير صحيحة'), { status: 400 });
   const at = D.now();
   const id = Number(D.db.prepare('INSERT INTO op_diversions(op,old_to,old_to_id,new_to,new_to_id,km_added,c_cur,s_cur,status,requested_by,requested_role,requested_note,requested_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')

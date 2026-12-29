@@ -40,4 +40,15 @@ N.ok(r1.s_amount === 5000, '٨) s_amount زي ما هو (٥٠٠٠)', String(r1.s
 const PS = require('fs').readFileSync(require('path').join(__dirname, '..', 'portal.js'), 'utf8');
 N.ok(/s\.diversion_open = s\.diversions_open/.test(PS), '٩) البوابة بتبعت diversion_open كقايمة', 'portal.js');
 N.ok(/const _wantId = \+\(b\.id \|\| b\.diversion_id \|\| 0\)/.test(PS), '١٠) راوت التأكيد بياخد id التحويلة مش آخر واحدة مفتوحة', 'portal.js');
+
+// ١١) أكتر من تحويلة مفتوحة مسموح: مفيش ٤٠٩ من request()
+let guardErr = null;
+try { TD.request({ op: 'OP-DV-9', to_place: 'أسوان', u: { role: 'operations', username: 'qa' } }); } catch (e) { guardErr = e; }
+N.ok(!guardErr || guardErr.status !== 409, '١١) طلب تحويلة تانية والنقلة فيها واحدة مفتوحة — مفيش ٤٠٩', guardErr ? String(guardErr.status) + ':' + guardErr.message : 'اتقبلت');
+N.ok(!/فيه طلب تحويلة مفتوح على النقلة دي/.test(require('fs').readFileSync(require('path').join(__dirname, '..', 'tripdiversion.js'), 'utf8')), '١٢) حارس الـ٤٠٩ اتشال من الكود', 'tripdiversion.js');
+
+// ١٣) الاتنين بيظهروا في diversions_open، وموافقة على واحدة ما بتقفلش التانية
+const openBoth = TD.openList('OP-DV-9').map(TD.view);
+N.ok(openBoth.length === 2 && openBoth.some(x => x.id === id1) && openBoth.some(x => x.id === id2), '١٣) التحويلتين المفتوحتين ظاهرين في diversions_open', openBoth.map(x => x.id).join(','));
+N.ok(TD.byId(id2).ok_ops == null || TD.byId(id2).ok_ops === '', '١٤) موافقة العميل/التشغيل على الأولى ما لمستش التانية', String(TD.byId(id2).ok_ops));
 N.done();
