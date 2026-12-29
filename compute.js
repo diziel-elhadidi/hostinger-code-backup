@@ -341,7 +341,8 @@ function computeAll(opts) {
     const _trlCode = String(o.trailer_code || (t ? t.trailer || '' : '') || '').trim();
     const _otl = _trlCode ? trl.get(_trlCode) : null;
     o.head_plate = String(o.plate || '').trim();
-    o.trailer_plate = (_otl ? String(_otl.plate || '').trim() : '') || (t ? String(t.trailer_plate || '').trim() : '');
+    const _storedTrl = String(o.trailer_plate == null ? '' : o.trailer_plate).trim();   // الرقم المكتوب على النقلة نفسها (عمود trailer_plate — migration ٢٩ ديسمبر)
+    o.trailer_plate = (_otl ? String(_otl.plate || '').trim() : '') || _storedTrl || (t ? String(t.trailer_plate || '').trim() : '');
     o.trailer = o.trailer_plate;
     // العمولة: مبلغ مكتوب، أو نسبة من النولون (الوزن × نولون العميل). للمقاول والمكتب فقط، والشركة عمولتها داخل النولون (الخادم بيرفض إدخالها)
     const periodic = isPeriodic(o); o._periodic = periodic; o._rent_all = periodic ? (rentBy.get(o.code) || []) : []; o._bills = o._rent_all.filter(b => b._on); o.rent_billed = null; o.rent_status = ''; o.rent_until = null; o._rent_due = false; o._rent_wait = 0;

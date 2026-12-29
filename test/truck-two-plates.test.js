@@ -53,6 +53,17 @@ const ops2 = (K.computeAll().maps.ops || new Map());
 const o3 = ops2.get('OP-TP3') || {}, o4 = ops2.get('OP-TP4') || {};
 H.ok('٢-ج) سجل المقطورة المربوط بيرجّح على رقم العربية المكتوب', String(o3.trailer || '').trim() === 'ق د م 2222', JSON.stringify(o3.trailer));
 H.ok('٢-د) trailer_code بيرجّح على مقطورة العربية', String(o4.trailer || '').trim() === 'ن ه ن 4321', JSON.stringify(o4.trailer));
+
+// ٢-هـ) عمود trailer_plate على النقلة: رقم مقطورة مكتوب من غير سجل بيتحفظ وبيتعرض
+const cols = D.db.prepare('PRAGMA table_info(operations)').all().map((c) => c.name);
+H.ok('٢-هـ) عمود trailer_plate موجود على جدول النقلة (migration ٢٩ ديسمبر)', cols.includes('trailer_plate'), cols.filter((c) => /plate/.test(c)).join(','));
+H.ins('operations', { code: 'OP-TP6', truck: 'TR-TP', supplier: 'SP-TP', status: 'جاري التنفيذ', start_date: '2026-12-22', trailer_plate: 'م ق ط 7777' });
+H.ins('operations', { code: 'OP-TP7', truck: 'TR-TP', supplier: 'SP-TP', status: 'جاري التنفيذ', start_date: '2026-12-22', trailer_code: 'TL-TP2', trailer_plate: 'م ق ط 8888' });
+D.bump();
+const ops3 = (K.computeAll().maps.ops || new Map());
+const o6 = ops3.get('OP-TP6') || {}, o7 = ops3.get('OP-TP7') || {};
+H.ok('٢-هـ) الرقم المكتوب على النقلة بيتحفظ وبيتعرض', String(o6.trailer_plate || '').trim() === 'م ق ط 7777', JSON.stringify(o6.trailer_plate));
+H.ok('٢-هـ) سجل المقطورة بيرجّح على الرقم المكتوب', String(o7.trailer_plate || '').trim() === 'ن ه ن 4321', JSON.stringify(o7.trailer_plate));
 H.ok('٢-د) النقلة صاحبة trailer_code لسه بتوري القاطرة', String(o4.head_plate || '').trim() === 'ط ب ج 1234', JSON.stringify(o4.head_plate));
 
 // ---------- ٣) البوليصة ----------
