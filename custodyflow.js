@@ -75,8 +75,9 @@ function cfg() {
   for (const b of bad) {
     const sig = b.key + '=' + b.value;
     if (_cfgLogged.has(sig)) continue; _cfgLogged.add(sig);
-    try { AL.log({ surface: 'settings', action: 'custody_setting_invalid', entity: 'settings', entity_id: b.key, before: b.value, after: null, detail: 'قيمة إعداد عهدة غير صالحة — اتقرأ الافتراضي (' + b.allowed.join(' / ') + ')', request_id: 'custody_cfg_invalid_' + b.key }); } catch (e) {}
-    try { D.audit('system', 'custody_setting_invalid', 'settings', b.key, { value: b.value, allowed: b.allowed }); } catch (e) {}
+    // 2026-12-28 (بند CUSTODYACK-SWALLOWED-AUDIT): catch فاضي كان بيبلع فشل التدقيق — بقى auditfail.
+    try { AL.log({ surface: 'settings', action: 'custody_setting_invalid', entity: 'settings', entity_id: b.key, before: b.value, after: null, detail: 'قيمة إعداد عهدة غير صالحة — اتقرأ الافتراضي (' + b.allowed.join(' / ') + ')', request_id: 'custody_cfg_invalid_' + b.key }); } catch (e) { try { require('./auditfail').write({ action: 'custody_setting_invalid:log', entity: 'settings', entity_id: b.key, detail: { value: b.value, allowed: b.allowed } }, e); } catch (x) { } }
+    try { D.audit('system', 'custody_setting_invalid', 'settings', b.key, { value: b.value, allowed: b.allowed }); } catch (e) { try { require('./auditfail').write({ action: 'custody_setting_invalid', entity: 'settings', entity_id: b.key, detail: { value: b.value, allowed: b.allowed } }, e); } catch (x) { } }
   }
   return {
     mode, signer, gate: gateOn, decided, invalid: bad,
@@ -220,7 +221,7 @@ function ensureRecord(op, u) {
     custody_place: place,
     custody_place_source: place ? 'النقلة' : null,
   }, by);
-  try { D.audit(by, 'custody_record_auto', 'operations', code, { custody: id, place, amount: 0 }); } catch (e) {}
+  try { D.audit(by, 'custody_record_auto', 'operations', code, { custody: id, place, amount: 0 }); } catch (e) { try { require('./auditfail').write({ action: 'custody_record_auto', entity: 'operations', entity_id: code, username: by, detail: { custody: id, place: place } }, e); } catch (x) { } }
   return id;
 }
 

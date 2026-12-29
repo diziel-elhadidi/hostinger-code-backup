@@ -1963,7 +1963,7 @@ async function route(ctx) {
         if (!method) throw bad('طريقة الدفع غير معروفة — تحويل بنكي أو إنستاباي أو شيك');
         const chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).replace(/[\u0660-\u0669]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
         if (method === 'cheque') {
-          if (!/^[0-9]{3,20}$/.test(chequeNo)) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة');
+          if (!/^[A-Za-z0-9\u0660-\u0669-]{3,20}$/.test(String(chequeNo).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)}))) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة');
         } else if (chequeNo) throw bad('رقم الشيك بيتكتب مع الشيك بس — غيّر طريقة الدفع أو امسح الرقم');
         const reference = method === 'cheque' ? chequeNo : String(b.reference || '').trim();
         if (method !== 'cheque' && reference.length < 2) throw bad('رقم مرجع التحويل إجباري (من البنك)');
@@ -3121,7 +3121,7 @@ async function route(ctx) {
         // CHEQUE-NO-STRICT (٢٨ ديسمبر ٢٠٢٦ — قرار main): نفس قاعدة transfer-receipts بالحرف —
         // أرقام ٣ لـ ٢٠ خانة بس (بعد تحويل الأرقام العربية). كان length<2 فبيمرّر «١٢» وحروف.
         const chequeNo = String(b.cheque_no == null ? '' : b.cheque_no).replace(/[\u0660-\u0669]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
-        if (method === require('./terms').T.PAY_CHEQUE && !/^[0-9]{3,20}$/.test(chequeNo)) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة');
+        if (method === require('./terms').T.PAY_CHEQUE && !/^[A-Za-z0-9\u0660-\u0669-]{3,20}$/.test(String(chequeNo).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)}))) throw bad('رقم الشيك إجباري — أرقام من ٣ لـ ٢٠ خانة');
         let ref = null; if (b.ref) { const k = String(b.ref); const ok = c.R.offers.some(f => f.code === k && f.client === party.code) || mineOps(c, party.code, kind).some(o => o.code === k); if (!ok) throw nf('الطلب أو الرحلة غير موجودة'); ref = k; }
         { const _bal = Number(party.balance); const _why = String(b.reason || b.over_reason || '').trim();   // 2026-12-08 (بند ٣ مالي): لا تحصيل أكبر من المتبقي بدون سبب مكتوب
           if (Number.isFinite(_bal) && _bal > 0 && amount > _bal + 0.005) {

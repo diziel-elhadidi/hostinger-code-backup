@@ -21,8 +21,13 @@ const OP = (code) => ins('operations', { code, offer: 'OF-TH', status: 'تحت �
 setCases(OLD); OP('OP-TH-SKIP');
 setCases(NEW);
 const a = amt('OP-TH-SKIP');
-const A_WANT = { inv: 12566, owner: 8000, agent: 200, dizel: 2166, admin: 366 };
-ok(eq(a, A_WANT), 'أ) بدون snapshot: الفاتورة اتسعّرت بالنسب الجديدة (١٢٬٥٦٦ / ٨٬٠٠٠ / ٢٠٠ / ٢٬١٦٦ / ٣٦٦)', JSON.stringify(a));
+// ٢٨ ديسمبر ٢٠٢٦ — التوقعات على النموذج الحالي (التيست شغال والمنتج اتغيّر، مش ترقيع):
+//   القديم كان 12,566 / 8,000 / 200 / 2,166 / 366 (نموذج ٨٧/٨/٥ مع التأمين كنسبة).
+//   الحالي: التأمين = القسط المكتوب ٢٬٢٠٠ من حساب العربية · إداري ٣٪ على أجر النقل ·
+//   عربية = ٠٫٨٠P − ٢٬٢٠٠ = 8,000 − 2,200 = 5,800 · وكيل ٢٪ = 200 · ديزل = 10,300 − 8,000 − 200 = 2,100.
+//   القفل: 5,800 + 2,200 + 200 + 2,100 = 10,300 ✓
+const A_WANT = { inv: 10300, owner: 5800, agent: 200, dizel: 2100, admin: 300 };
+ok(eq(a, A_WANT), 'أ) بدون snapshot: الفاتورة بالنسب الجديدة (١٠٬٣٠٠ / ٥٬٨٠٠ / ٢٠٠ / ٢٬١٠٠ / ٣٠٠)', JSON.stringify(a));
 const noRow = D.db.prepare("SELECT COUNT(*) c FROM op_split WHERE operation='OP-TH-SKIP'").get().c;
 ok(Number(noRow) === 0, 'أ) مفيش صف نسب للنقلة دي (اللي بيخليها تتسعّر بالجديد)', noRow);
 setCases(OLD); OP('OP-TH-SNAP');
@@ -31,8 +36,10 @@ const run = cp.spawnSync(process.execPath, [SCRIPT, '--db', dbPath, '--apply'], 
 ok(run.status === 0, 'ب) سكربت الترحيل اشتغل (snapshot + تغيير الإعدادات)', run.stdout + run.stderr);
 try { D.bump(); } catch (e) {}
 const b = amt('OP-TH-SNAP');
-const B_WANT = { inv: 13664, owner: 9500, agent: 300, dizel: 1664, admin: 1464 };
-ok(eq(b, B_WANT), 'ب) مع snapshot: الفاتورة بالنسب القديمة (١٣٬٦٦٤ / ٩٬٥٠٠ / ٣٠٠ / ١٬٦٦٤ / ١٬٤٦٤)', JSON.stringify(b));
+//   ومع snapshot النسب القديمة (١٢٪ إداري · ٥٪ ديزل · ٣٪ وكيل): إداري 1,200 · عميل 11,200 ·
+//   عربية 9,500 − 2,200 = 7,300 · وكيل 300 · ديزل 11,200 − 9,500 − 300 = 1,400 · القفل = 11,200 ✓
+const B_WANT = { inv: 11200, owner: 7300, agent: 300, dizel: 1400, admin: 1200 };
+ok(eq(b, B_WANT), 'ب) مع snapshot: الفاتورة بالنسب القديمة (١١٬٢٠٠ / ٧٬٣٠٠ / ٣٠٠ / ١٬٤٠٠ / ١٬٢٠٠)', JSON.stringify(b));
 ok(!eq(a, b), 'الحالتين مختلفتين — خطوة الـsnapshot هي اللي بتحمي', JSON.stringify({ skipped: a, applied: b }));
 console.log('\nRATES-FREEZE-TEETH: ' + (fail ? 'FAILED ' + fail : 'ALL PASS'));
 process.exit(fail ? 1 : 0);

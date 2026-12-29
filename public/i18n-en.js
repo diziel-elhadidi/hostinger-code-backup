@@ -2,6 +2,7 @@
 window.I18N_EN={
   "كلمة المرور * ({n} حروف على الأقل)":"Password * (at least {n} characters)",
   "كلمة المرور *":"Password *",
+  "كلمة المرور الجديدة ({n} حرف على الأقل)":"New password (at least {n} characters)",
   "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
   "الرحلة غير موجودة":"Trip not found",
   "الطلب غير موجود":"The request was not found",
