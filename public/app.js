@@ -12678,7 +12678,7 @@ function closeBox(s) {
   const diffBox = (d.agreed != null || d.final != null) ? h('div', { class: 'info', style: 'margin-top:8px' },
     d.agreed != null ? h('div', {}, h('span', {}, 'المتفق عليه'), mny(d.agreed)) : null,
     d.final != null ? h('div', {}, h('span', {}, 'المستحق النهائي'), mny(d.final)) : null,
-    d.delta != null ? h('div', {}, h('span', {}, 'الفرق'), h('b', { style: 'color:' + (Math.abs(d.delta) < 0.01 ? '#1a1a1a' : (d.delta > 0 ? '#B03A2E' : '#1E8449')) }, (d.delta > 0 ? '+' : '') + mny(d.delta))) : null) : null;
+    null) : null;   // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد 300097997): شيلنا سطر «الفرق» المجمّع — المصاريف الإدارية والضريبة سطور منفصلة في البنود
   const factsBox = closeFacts(c, s, mny);
   const docs = c.docs || {};
   const docsBox = (docs.required || []).length ? h('div', { style: 'margin-top:8px' }, h('b', {}, 'المستندات'),

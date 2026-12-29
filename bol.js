@@ -660,6 +660,8 @@ function vatBaseCheck(snap, opCode) {
     const _op = db.prepare('SELECT * FROM operations WHERE code=?').get(String(opCode || ''));   // TEST-FILTER: قراءة سجل واحد بالكود
     if (VG && typeof VG.vatApplies === 'function' && !VG.vatApplies(_op)) return { key: 'vat_base', ok: true, off: true, rate: null, vat: null, on_total: null, on_commission: null, commission: null, why: null };
   } catch (e) { /* لو vatguard مش متحمّل نكمل بالفحص القديم — مش بنفتح البوابة بالغلط */ }
+  // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد 300111282): قاعدة الضريبة إجبارية على الطلب — البوابة ترفض لو مش محددة.
+  if (!String(m.vat_base_mode || '').trim()) return { key: 'vat_base', ok: false, why: 'وعاء الضريبة مش محدد على الطلب — اختار «إجمالي» أو «عمولة» الأول' };
   const r2 = (x) => Math.round(x * 100) / 100;
   const rate = (m.vat_rate != null && m.vat_rate !== '') ? +m.vat_rate : 0.14;
   const vat = (m.vat != null && m.vat !== '') ? r2(+m.vat) : null;
@@ -680,7 +682,10 @@ function vatBaseCheck(snap, opCode) {
   const okC = onComm != null && Math.abs(vat - onComm) <= 0.01;
   const _m = String(m.vat_base_mode || 'value');
   if (_m === 'commission') { if (onComm != null && Math.abs(vat - onComm) <= 0.01) return Object.assign(out, { ok: true, base: 'commission' }); return Object.assign(out, { ok: false, why: 'وعاء الضريبة على النقلة = العمولة، والضريبة المحسوبة ' + vat + ' ج.م ليست ١٤٪ على العمولة (' + (onComm == null ? 'العمولة غير مسجّلة' : onComm) + ')' }); }
-  if (okT || okC) return Object.assign(out, { ok: true, base: okT ? 'total' : 'commission' });
+  // ٢٩ ديسمبر ٢٠٢٦ (قرار محمد 300091906): البوابة تتحقق من الوعاء **المختار** على النقلة، مش من أي وعاء يطابق.
+  //   اختيار «إجمالي» ⇒ الضريبة لازم = ١٤٪ × الإجمالي؛ اختيار «عمولة» ⇒ ١٤٪ × العمولة. مفيش قبول بالبديل.
+  if (okT) return Object.assign(out, { ok: true, base: 'total' });
+  if (onTotal == null && okC) return Object.assign(out, { ok: true, base: 'commission' });
   return Object.assign(out, { ok: false, why: 'الضريبة المحسوبة ' + vat + ' ج.م ليست ١٤٪ على الإجمالي (' + (onTotal == null ? '—' : onTotal) + ') ولا على العمولة (' + (onComm == null ? '—' : onComm) + ')' });
 }
 
