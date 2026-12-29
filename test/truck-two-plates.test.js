@@ -36,7 +36,24 @@ H.ok('٢) النقلة المحسوبة فيها لوحة القاطرة', Strin
 // لوحة المقطورة بتيجي من سجل المقطورة المربوط بالقاطرة (أو truck.trailer_plate) — المصدر اللي البوليصة بتقراه
 const trk = D.db.prepare('SELECT trailer_plate FROM trucks WHERE code=?').get('TR-TP') || {};
 H.ok('٢) القاطرة محفوظ عليها رقم المقطورة', String(trk.trailer_plate || '').trim() === 'ر س ص 5678', JSON.stringify(trk.trailer_plate));
-if (String(o.trailer || '').trim() !== 'ر س ص 5678') console.log('فجوة معروفة: compute.ops.trailer فاضي لما النقلة مالهاش trailer_code — البوليصة بتقرا من سجل العربية وبتطلع الرقمين صح (فحص ٣).');
+// ٢-ب) النقلة من غير trailer_code: الرقم بيجي من مقطورة العربية المربوطة (كانت الفجوة اللي اتقفلت)
+H.ok('٢-ب) النقلة بلا trailer_code بتاخد مقطورة العربية', String(o.trailer || '').trim() === 'ر س ص 5678', JSON.stringify(o.trailer));
+H.ok('٢-ب) النقلة بتحمل لوحة القاطرة في head_plate', String(o.head_plate || '').trim() === 'ط ب ج 1234', JSON.stringify(o.head_plate));
+H.ok('٢-ب) النقلة بتحمل لوحة المقطورة في trailer_plate', String(o.trailer_plate || '').trim() === 'ر س ص 5678', JSON.stringify(o.trailer_plate));
+
+// ٢-ج) مقطورة العربية مربوطة في سجل المقطورات ورقمها مختلف عن الرقم المكتوب على العربية ⇒ السجل بيرجّح
+H.ins('trucks', { code: 'TR-TP5', head_plate: 'ق ر ق 5555', trailer_plate: 'ق د م 1111', trailer: 'TL-TP5', supplier: 'SP-TP', type: 'قلاب', status: 'متاحة' });
+H.ins('trailers', { code: 'TL-TP5', plate: 'ق د م 2222', truck: 'TR-TP5', status: 'متاحة' });
+H.ins('operations', { code: 'OP-TP3', truck: 'TR-TP5', supplier: 'SP-TP', status: 'جاري التنفيذ', start_date: '2026-12-22' });
+// ٢-د) trailer_code بيرجّح على مقطورة العربية
+H.ins('trailers', { code: 'TL-TP2', plate: 'ن ه ن 4321', status: 'متاحة' });
+H.ins('operations', { code: 'OP-TP4', truck: 'TR-TP', supplier: 'SP-TP', status: 'جاري التنفيذ', start_date: '2026-12-22', trailer_code: 'TL-TP2' });
+D.bump();
+const ops2 = (K.computeAll().maps.ops || new Map());
+const o3 = ops2.get('OP-TP3') || {}, o4 = ops2.get('OP-TP4') || {};
+H.ok('٢-ج) سجل المقطورة المربوط بيرجّح على رقم العربية المكتوب', String(o3.trailer || '').trim() === 'ق د م 2222', JSON.stringify(o3.trailer));
+H.ok('٢-د) trailer_code بيرجّح على مقطورة العربية', String(o4.trailer || '').trim() === 'ن ه ن 4321', JSON.stringify(o4.trailer));
+H.ok('٢-د) النقلة صاحبة trailer_code لسه بتوري القاطرة', String(o4.head_plate || '').trim() === 'ط ب ج 1234', JSON.stringify(o4.head_plate));
 
 // ---------- ٣) البوليصة ----------
 const B = require('../bol');

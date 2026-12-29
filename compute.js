@@ -251,7 +251,7 @@ function computeAll(opts) {
     t.data_missing = [Number(t.tare_tons) > 0 ? null : 'وزن', Number(t.payload_tons) > 0 ? null : 'حمولة'].filter(Boolean);
     { const _ax = require('./axleload').resolve(t.axle_config); t.legal_tons = _ax ? _ax.printed_tons : null; t.axle_desc = _ax ? _ax.title : ''; }
     if (!t.trailer) { try { const _tc = D.db.prepare("SELECT trailer FROM trip_combination WHERE tractor=? AND COALESCE(trailer,'')<>'' ORDER BY COALESCE(attached_at,'') DESC, id DESC LIMIT 1").get(t.code); if (_tc && _tc.trailer) { t.trailer = _tc.trailer; t.trailer_source = 'combination'; } } catch (e) { console.error('compute trailer combination ' + String(t && t.code) + ': ' + (e && e.message)); } }
-    const tl = trl.get(t.trailer); t.trailer_plate = tl ? tl.plate : ''; t.trailer_exp = tl ? tl.license_exp || null : null;
+    const tl = trl.get(t.trailer); t.trailer_plate = (tl ? String(tl.plate || '').trim() : '') || String(t.trailer_plate || '').trim();   // TRUCK-TWO-PLATES: لو مفيش سجل مقطورة مربوط، الرقم المكتوب على العربية نفسه هو المصدر t.trailer_exp = tl ? tl.license_exp || null : null;
     const ds = [t.head_exp, t.trailer_exp, t.insurance_exp].filter(x => !blank(x)); t.nearest_exp = ds.length ? ds.sort()[0] : null; t.days_left = t.nearest_exp ? dayDiff(t.nearest_exp, today) : null;
     t.license_status = !t.nearest_exp ? 'غير مسجل' : t.days_left < 0 ? 'منتهي' : t.days_left <= S.alert_days ? 'ينتهي قريباً' : 'ساري';
     const trailer = /تريلا|جرار/.test(String(t.type || ''));   // 2026-12-15 (قرار محمد): تريلا وجرار لازم مقطورة مربوطة — من غيرها العربية ناقصة
@@ -334,7 +334,15 @@ function computeAll(opts) {
     const hasC = !blank(o.c_rate), hasS = !blank(o.s_rate);
     // العملات: حساب العميل، حساب المورد، والعمولة (الفاضي = نفس عملة العميل). العمولة بعملة مختلفة لها حساب منفصل (kinv) ومش بتدخل إجمالي العميل
     const cc = curOf(o.c_cur), sc = curOf(o.s_cur), kc = curOf(o.k_cur || o.c_cur); o.c_cur = cc; o.s_cur = sc; o.k_cur = kc; const kx = hasC && kc !== cc; o._kx = kx; o._fx = cc !== BASE || sc !== BASE || kc !== BASE;
-    o.cargo = o.cargo || (of_ ? of_.cargo || '' : ''); const otl = trl.get(o.trailer_code); o.trailer = otl ? otl.plate : (t ? t.trailer_plate || '' : '');
+    o.cargo = o.cargo || (of_ ? of_.cargo || '' : '');
+    // TRUCK-TWO-PLATES-ALL-DOCS (٢٩ ديسمبر ٢٠٢٦): كل نقلة بتحمل رقمين — لوحة القاطرة (head_plate/plate) ولوحة المقطورة (trailer_plate).
+    //   الأولوية: سجل المقطورة المربوط على النقلة (trailer_code) ← الرقم المكتوب على النقلة نفسها ← مقطورة العربية المربوطة.
+    //   قبل كده الرقم المكتوب على النقلة كان بيتمسح لو مفيش trailer_code، والنقلة كانت تطلع بلا مقطورة.
+    const _trlCode = String(o.trailer_code || (t ? t.trailer || '' : '') || '').trim();
+    const _otl = _trlCode ? trl.get(_trlCode) : null;
+    o.head_plate = String(o.plate || '').trim();
+    o.trailer_plate = (_otl ? String(_otl.plate || '').trim() : '') || (t ? String(t.trailer_plate || '').trim() : '');
+    o.trailer = o.trailer_plate;
     // العمولة: مبلغ مكتوب، أو نسبة من النولون (الوزن × نولون العميل). للمقاول والمكتب فقط، والشركة عمولتها داخل النولون (الخادم بيرفض إدخالها)
     const periodic = isPeriodic(o); o._periodic = periodic; o._rent_all = periodic ? (rentBy.get(o.code) || []) : []; o._bills = o._rent_all.filter(b => b._on); o.rent_billed = null; o.rent_status = ''; o.rent_until = null; o._rent_due = false; o._rent_wait = 0;
     if (periodic) { o.qty_status = ''; o._qty_ok = o._qty_wait = o._qty_need = false; }   // الكمية في الإيجار الدوري تأتي من الفواتير، لا من خانة الوزن
