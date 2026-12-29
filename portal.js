@@ -3377,7 +3377,7 @@ async function route(ctx) {
       const PRm = require('./partyroles'); const _roles = (() => { try { return PRm.view(u).roles; } catch (e) { return []; } })();
       const _raw = rawPerms(u);
       return send(res, 200, {
-        profile: { name: ur.name || mx.p.name || '', username: ur.username || u.username, phone: ur.phone || mx.p.phone || '', email: ur.email || '', address: mx.p.address || '', contact: mx.p.contact || '' },
+        profile: { name: ur.name || mx.p.name || '', username: ur.username || u.username, phone: ur.phone || mx.p.phone || '', email: ur.email || '', email_verified: !!ur.email_verified, address: mx.p.address || '', contact: mx.p.contact || '' },
         party: { name: mx.p.name, name_en: (mx.p.name_en || mx.p.name || ''), code: mx.p.code, kind: mx.kind, verified: String(mx.p.approval || '') === STG.APPROVED, approval: mx.p.approval || '' },
         roles: _roles,
         active_role: mx.role,
@@ -3401,7 +3401,7 @@ async function route(ctx) {
       const ops = mineOps(x.c, x.p.code, x.kind).map(o => Object.assign({ code: o.code, date: o.date, from: o.from_place, to: o.to_place, status: o.status, cargo: o.cargo, tons: o.tons, trucks: o.trucks_needed }, x.perms.accounts ? { price: o.price ?? null, currency: o.currency || K.BASE } : {}));
       const docs = D.db.prepare("SELECT id,kind,name,size,created_at FROM attachments WHERE entity='parties' AND ref_code=? ORDER BY id").all(x.p.code).map(a => ({ name: a.name, kind: a.kind, kind_i18n: kindI18n(a.kind), size: a.size, at: a.created_at }));
       const out = { exported_at: D.now(), party: { code: x.p.code, name: x.p.name, name_en: (x.p.name_en || x.p.name || ''), type: x.p.type, address: x.p.address || '', contact: x.p.contact || '' },
-        account: { username: ur.username || u.username, name: ur.name || '', phone: ur.phone || '', email: ur.email || '', last_login: ur.last_login || null, joined_at: ur.created_at || null },
+        account: { username: ur.username || u.username, name: ur.name || '', phone: ur.phone || '', email: ur.email || '', email_verified: !!ur.email_verified, last_login: ur.last_login || null, joined_at: ur.created_at || null },
         requests: ops, documents: docs };
       D.audit(u.username, 'portal_export', 'parties', x.p.code, { requests: ops.length, docs: docs.length });
       const body = Buffer.from(JSON.stringify(out, null, 1), 'utf8');
