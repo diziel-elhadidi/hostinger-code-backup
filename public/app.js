@@ -12198,6 +12198,18 @@ async function portalDuesPanel(methodLabel) {
     modal('تأكيد الدفع', h('div', {}, h('div', { class: 'info' }, h('div', {}, h('span', {}, 'البوليصة'), h('b', { dir: 'ltr' }, x.bol_no)), h('div', {}, h('span', {}, 'المتبقي على البوليصة'), h('b', {}, pMoney(x.remaining))), methodLabel ? h('div', {}, h('span', {}, 'طريقة الدفع المحفوظة'), methodLabel) : null),
       h('div', { class: 'field' }, h('label', {}, 'المبلغ الذي ستدفعه'), amtIn, prev), h('p', { class: 'muted' }, 'ستُنقل إلى صفحة الدفع الآمنة. اكتب المبلغ الذي تريد تحويله. يتحقق السيرفر من المبلغ. بعد الدفع ستعود وتجد الحالة محدّثة.'), err), [go, h('button', { class: 'btn ghost', onclick: closeModal }, 'رجوع')], 520);
   };
+  // PAY-METHODS (٢٩ ديسمبر ٢٠٢٦، قرار محمد): طريقتين بس — إيزي كاش أونلاين، أو تحويل بنكي + رفع إيصال
+  //   (الدفعة تتسجل «بانتظار تأكيد» لحد ما المحاسبة تأكدها). مفيش كارت ولا بوابة تانية.
+  const pickMethod = (x) => {
+    const ezOk = !!d.enabled;
+    const b1 = h('button', { type: 'button', class: 'btn gold', style: 'display:block;width:100%;margin-bottom:8px', disabled: !ezOk, onclick: () => { closeModal(); confirmPay(x); } }, 'إيزي كاش — دفع أونلاين');
+    const b2 = h('button', { type: 'button', class: 'btn ghost', style: 'display:block;width:100%', onclick: () => { closeModal(); transferReceiptForm(() => portalRoute()); } }, 'تحويل بنكي — ارفع صورة الإيصال');
+    modal('ادفع الآن — اختار طريقة الدفع', h('div', {},
+      h('p', { class: 'muted' }, trf('المتبقي على البوليصة {v}', { v: pMoney(x.remaining) })),
+      b1, ezOk ? null : h('div', { class: 'muted', style: 'margin:-4px 0 10px;font-size:12px' }, 'الدفع الأونلاين مش مفعّل حالياً — استخدم التحويل البنكي.'),
+      b2,
+      h('p', { class: 'muted', style: 'margin-top:10px;font-size:12px' }, 'تحويل بنكي: حوّل على حساب الشركة وارفع صورة الإيصال. الدفعة بتتسجل «بانتظار تأكيد» لحد ما المحاسبة تراجعها.')), [], 520);
+  };
   if (!list.length) { box.append(h('div', { class: 'muted' }, 'لا توجد مستحقات عليك الآن.')); return box; }
   if (!d.enabled) box.append(h('div', { class: 'asst-chk warn' }, h('span', {}, 'الدفع أونلاين سيتفعّل قريباً. حتى يتفعّل يمكنك السداد بالطريقة المتفق عليها مع الشركة.')));
   for (const x of list) {
@@ -12205,7 +12217,7 @@ async function portalDuesPanel(methodLabel) {
     box.append(h('div', { class: 'panel', style: 'margin:8px 0' },
       h('div', { class: 'ship-h' }, h('b', { dir: 'ltr' }, x.bol_no), st ? h('span', { class: 'badge', style: 'background:' + st[1] }, st[0]) : null),
       h('div', { class: 'info' }, h('div', {}, h('span', {}, 'الإجمالي'), pMoney(x.total)), h('div', {}, h('span', {}, 'المدفوع'), pMoney(x.paid)), h('div', {}, h('span', {}, 'المتبقي'), pMoney(x.remaining))),
-      x.next ? h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('span', {}, x.next.label + ': ', h('b', {}, pMoney(x.next.due))), d.enabled ? h('button', { class: 'btn gold sm', onclick: () => confirmPay(x) }, 'ادفع الآن') : h('button', { class: 'btn sm ghost', disabled: true, title: 'غير مفعّل بعد' }, 'ادفع الآن'), x.link && x.link.state === 'pending' ? h('button', { class: 'btn sm ghost', onclick: () => portalPay('pay') }, 'حدّث الحالة') : null)
+      x.next ? h('div', { class: 'dz-acts', style: 'margin-top:8px' }, h('span', {}, x.next.label + ': ', h('b', {}, pMoney(x.next.due))), h('button', { class: 'btn gold sm', onclick: () => pickMethod(x) }, 'ادفع الآن'), x.link && x.link.state === 'pending' ? h('button', { class: 'btn sm ghost', onclick: () => portalPay('pay') }, 'حدّث الحالة') : null)
         : h('div', { class: 'asst-chk ok' }, h('span', {}, 'مسدد بالكامل'))));
   }
   return box;
