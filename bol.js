@@ -810,8 +810,13 @@ function docData(s) {
       operator: P.operator || {},
     },
     R: { from: g(R, 'from') || g(R, 'from_place'), to: g(R, 'to') || g(R, 'to_place'), distance_km: g(R, 'distance_km'), distance_source: R.distance_source || null, note: g(R, 'note'), load_times: tm(LOAD), unload_times: tm(UN) },
-    CG: { type: g(CG, 'type') || g(CG, 'desc'), code: g(CG, 'code'), safety: g(CG, 'safety'), container: { no: g(CG.container || {}, 'no'), type: g(CG.container || {}, 'type'), weight: g(CG.container || {}, 'weight') }, stops: Array.isArray(CG.stops) ? CG.stops : [],
-      intl: { country: g(CG.intl || {}, 'country'), port: g(CG.intl || {}, 'port') || g(CG.intl || {}, 'customs_port'), bearer: g(CG.intl || {}, 'bearer') || g(CG.intl || {}, 'customs_bearer') }, condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
+    // BOL-PRINT-FIELDS (٢٩ ديسمبر ٢٠٢٦): بعض البوالص القديمة خزّنت الحاويات والجمارك على جذر cargo
+    // (container_no / customs_port / country) مش جوه container و intl — فكانت بتتطبع فاضية.
+    // القراءة بقت تقبل الشكلين، والوقفات بتتقبل نص JSON زي ما بتتقبل مصفوفة.
+    CG: { type: g(CG, 'type') || g(CG, 'desc'), code: g(CG, 'code'), safety: g(CG, 'safety'),
+      container: { no: g(CG.container || {}, 'no') || g(CG, 'container_no'), type: g(CG.container || {}, 'type') || g(CG, 'container_type'), weight: g(CG.container || {}, 'weight') != null ? g(CG.container || {}, 'weight') : g(CG, 'container_weight') },
+      stops: (function () { try { const v = Array.isArray(CG.stops) ? CG.stops : (typeof CG.stops === 'string' ? JSON.parse(CG.stops) : null); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
+      intl: { country: g(CG.intl || {}, 'country') || g(CG, 'country') || g(CG, 'origin_country'), port: g(CG.intl || {}, 'port') || g(CG.intl || {}, 'customs_port') || g(CG, 'customs_port'), bearer: g(CG.intl || {}, 'bearer') || g(CG.intl || {}, 'customs_bearer') }, condition: g(CG, 'condition'), pack: g(CG, 'pack'), count: g(CG, 'count') || g(CG, 'qty'), weight: g(CG, 'weight') || (CG.tons != null ? CG.tons + ' طن' : null), declared_value: g(CG, 'declared_value'), insurance: ins && ins.company ? (ins.company + (ins.price != null ? ' — ' + ins.price : '')) : ins, requirements: g(CG, 'requirements') },
     T: T, M: M,
     DL: { status: g(DL, 'status'), received_full: DL.received_full != null ? DL.received_full : (DL.status === 'كاملة' || DL.status === 'اتسلمت كاملة'), count: g(DL, 'count'), weight: g(DL, 'weight') || g(DL, 'received'), shortage: g(DL, 'shortage') || g(DL, 'short'), notes: g(DL, 'notes'), photos: DL.photos || (DL.pod ? [DL.pod] : []) },
   };
