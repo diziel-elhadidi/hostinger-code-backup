@@ -3004,12 +3004,6 @@ async function route(ctx) {
       }
       // UJ-CLOSE-09 (٢٨ ديسمبر): العميل يقفل نقلته من البوابة — بنفس دالة الإقفال الموجودة (pflow.close)،
       //   مفيش منطق إقفال جديد. الضوابط: نقلته هو بس (mineOps)، إثبات التسليم شرط، وأول طرف يقفل بيثبت.
-      if (p[1] === 'invoices' && method === 'GET' && !p[2]) {   // 2026-12-30 (أمر main): فواتير دور-واعية
-        if (!x.perms || !x.perms.accounts) throw forbid('الفواتير محتاجة صلاحية الحسابات على حسابك. كلّم مسؤول الحساب لو محتاجها.');
-        const _iv = invoicesFor(kind, x.p.code, c);
-        if (_iv.unsupported_role) throw forbid('الفواتير مش متاحة لنوع حسابك «' + String(kind || '') + '» لسه.');
-        return send(res, 200, _iv), true;
-      }
       if (p[1] === 'shipments' && p[2] && p[3] === 'close' && kind === 'client' && method === 'POST') {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         const PF = require('./pflow');
@@ -3624,6 +3618,12 @@ if (p[1] === 'quotes' && p[2] && kind === 'supplier') return send(res, 200, requ
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': body.length, 'Content-Disposition': `attachment; filename="diziel-data-${encodeURIComponent(x.p.code)}-${D.now().slice(0, 10)}.json"`, 'Cache-Control': 'private, no-store' });
       res.end(body); return true;
     }
+      if (p[1] === 'invoices' && method === 'GET' && !p[2]) {   // 2026-12-30 (أمر main): فواتير دور-واعية
+        if (!x.perms || !x.perms.accounts) throw forbid('الفواتير محتاجة صلاحية الحسابات على حسابك. كلّم مسؤول الحساب لو محتاجها.');
+        const _iv = invoicesFor(kind, x.p.code, c);
+        if (_iv.unsupported_role) throw forbid('الفواتير مش متاحة لنوع حسابك «' + String(kind || '') + '» لسه.');
+        return send(res, 200, _iv), true;
+      }
     if (p[1] === 'home') { const _q = (() => { try { return new URL(req.url, 'http://x').searchParams; } catch (e) { return null; } })(); const h = home(u, _q); if (!h) throw noParty();
       // INSTALMENTS-PER-ENTITY-FLAG: الواجهة تعرف المفتاح من غير طلب زيادة — التبويب مقفول افتراضيًا
       try { h.installments_per_entity = require('./installments').cfg().perEntity === true; } catch (e) { h.installments_per_entity = false; }
