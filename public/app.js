@@ -11583,7 +11583,8 @@ async function portalRoute() {
     if (k === 'tenders' && hm.kind === 'client') return await portalTenders();   // UI-DESIGN-TENDER-CLIENT: مناقصات العميل (قراءة بس)
     if (k === 'terms' && parts[1] && hm.kind === 'client') return await portalTerms(decodeURIComponent(parts[1]));   // UI-DESIGN-CLIENT-TERMS: شروط العرض عند العميل
     if (k === 'pre-publish' && parts[1]) return await pagePrePublish(decodeURIComponent(parts[1]));   // UI-DESIGN-PRE-PUBLISH: شاشة قبل النشر
-    if (k === 'find-trucks' && hm.kind === 'client') return await pageFindTrucks();   // طلب بحث عن عربيات (الخيار أ)
+    if (k === 'find-trucks' && hm.kind === 'client') return await pageFindTrucks();
+    if (k === 'radar' && hm.kind === 'client') return await pageClientRadar();   // RADAR-CLIENT-SCREEN: شاشة الرادار للعميل   // طلب بحث عن عربيات (الخيار أ)
     if (k === 'cargo-types' && hm.kind === 'client') return await pageCargoTypes();   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة
     if (k === 'verification' && hm.kind === 'client') return await pageVerification();   // PARTY-VERIFICATION-PERCENT: نسبة توثيق الحساب
     (hm.kind === 'client' ? portalHomeClient : portalHome)();
@@ -11648,6 +11649,37 @@ async function pageCargoTypes() {
 // ---------- «طلب بحث عن عربيات» للعميل (٢٨ ديسمبر ٢٠٢٦ — الخيار أ) ----------
 // العميل بيكتب هو بيدور على إيه، والطلب بيتحوّل للتشغيل بإشعار، والتشغيل بيرد بعرض.
 // مفيش قايمة عربيات ولا أرقام موردين في الشاشة ولا في الرد — ده قرار محمد (١٩ ديسمبر + ٢٨ ديسمبر).
+// ---------- RADAR-CLIENT-SCREEN (قرار محمد ٢٩ ديسمبر ٢٠٢٦): شاشة «خريطة الرادار» للعميل ----------
+// كانت الدالة العامة موجودة في public/radar-client.js ومحدش بيحمّلها ولا ليه راوت — الشاشة كانت مبنية ومش متوصّلة.
+// هنا بقت متحمّلة: راوت #/radar + مدخل في القايمة + قراية من /api/portal/trucks/nearby وترسم بـ RadarClient.
+async function pageClientRadar() {
+  const box = h('div', {}, h('h1', { class: 'dz-h1' }, tr('رادار العربيات')),
+    h('p', { class: 'muted' }, tr('العربيات اللي مش في نقلة حوالين موقعك — المسافة والوصول المتوقع وآخر تحديث لكل عربية.')));
+  portalShell('radar', box);
+  if (typeof window.RadarClient === 'undefined' || !window.RadarClient.render) {
+    box.append(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr('شاشة الرادار مش متحمّلة.'))));
+    return;
+  }
+  const host = h('div', { 'data-radar-host': '1' }, h('div', { class: 'panel muted' }, tr('بنحدد موقعك…')));
+  box.append(host);
+  const pos = await new Promise((res) => {
+    try {
+      if (!navigator.geolocation) return res(null);
+      navigator.geolocation.getCurrentPosition((p) => res(p && p.coords), () => res(null), { timeout: 8000, maximumAge: 120000 });
+    } catch (e) { res(null); }
+  });
+  const q = pos && pos.latitude != null ? ('?lat=' + pos.latitude + '&lng=' + pos.longitude) : '';
+  let d = null;
+  try { d = await api('portal/trucks/nearby' + q); }
+  catch (e) {
+    host.replaceChildren(h('div', { class: 'panel' }, h('p', { class: 'err' }, tr((e && e.message) || 'مقدرناش نقرا الرادار')),
+      h('button', { class: 'btn ghost sm', onclick: () => portalRoute() }, tr('إعادة المحاولة'))));
+    return;
+  }
+  host.innerHTML = window.RadarClient.render(d || {});
+  try { window.RadarClient.mount(host, d || {}); } catch (e) { }
+}
+
 async function pageFindTrucks() {
   const box = h('div', {});
   const f = {};
@@ -17131,7 +17163,8 @@ function portalNav() {
     items.push(['room', 'غرفتي', 'doc']);   // شاشة العميل: نقلاته وبوليصة كل نقلة ومدفوعاته ومستنداته
     items.push(['deficit', 'العجز والشكاوي', 'list']);
     if (hm.tenders && hm.tenders.available) items.push(['tenders', 'المناقصات', 'list', hm.tenders.open_count]);   // UI-DESIGN-TENDER-CLIENT: تاب المناقصات في بوابة العميل
-    if (hm.perms.request) items.push(['find-trucks', 'دوّر على عربيات', 'wheel']);   // طلب بحث عن عربيات — مفيش قايمة عربيات للعميل (قرار ١٩/٢٨ ديسمبر)
+    if (hm.perms.request) items.push(['find-trucks', 'دوّر على عربيات', 'wheel']);
+    if (hm.kind === 'client') items.push(['radar', 'رادار العربيات', 'pin']);   // RADAR-CLIENT-SCREEN: الشاشة بقت متحمّلة ولها راوت ومدخل في القايمة   // طلب بحث عن عربيات — مفيش قايمة عربيات للعميل (قرار ١٩/٢٨ ديسمبر)
     items.push(['cargo-types', 'أنواع بضاعتي', 'list']);   // CLIENT-CARGO-TYPES-SAVED: دفتر أنواع البضاعة على الحساب
     items.push(['verification', 'نسبة توثيقي', 'doc']);   // PARTY-VERIFICATION-PERCENT: نسبة توثيق الحساب وحالة الإعفاء
     items.push(['permits', 'تصاريح الدخول', 'doc']);   // UI-144: تصاريح الدخول من بوابة الويب

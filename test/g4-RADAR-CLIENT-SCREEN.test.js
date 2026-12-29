@@ -89,6 +89,22 @@ const CLIENT = { username: 'client1', role: 'portal', name: 'عميل', party: '
   ok('available_now + nearest + distance_source في رد الرادار', /available_now: out\.length/.test(src) && /nearest: _nearest/.test(src) && /distance_source:/.test(src));
   ok('اللوحة مشروطة بـ«تم الاتفاق»', /_agreed/.test(src) && /تم الاتفاق/.test(src));
 
+  // RADAR-CLIENT-SCREEN (قرار محمد ٢٩ ديسمبر ٢٠٢٦): الشاشة كانت مبنية (radar-client.js) ومش متحمّلة في أي صفحة
+  // ولا ليها راوت ولا مدخل في القايمة — البند مايتقفلش غير لما تبقى متوصّلة وتتشاف بعينها.
+  console.log('== RADAR-CLIENT-SCREEN: الشاشة متحمّلة ومتوصّلة ==');
+  const idx = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+  ok('public/index.html بيحمّل /radar-client.js', /<script src="\/radar-client\.js/.test(idx));
+  const app = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
+  ok('راوت #/radar موجود في بوابة العميل', /k === 'radar' && hm\.kind === 'client'/.test(app));
+  ok('ومدخل «رادار العربيات» في قايمة العميل', /items\.push\(\['radar', 'رادار العربيات'/.test(app));
+  ok('الصفحة بترسم بـ RadarClient.render وبتظبّط الحركة بـ mount', /RadarClient\.render\(/.test(app) && /RadarClient\.mount\(/.test(app));
+  ok('وبتقرا من /api/portal/trucks/nearby', /portal\/trucks\/nearby/.test(app));
+  const en = fs.readFileSync(path.join(__dirname, '..', 'public', 'i18n-en.js'), 'utf8');
+  ok('الشاشة ليها ترجمة إنجليزي (شاشة واحدة بلغة واحدة)', /"رادار العربيات":"Trucks radar"/.test(en));
+  const RC = require(path.join(__dirname, '..', 'public', 'radar-client.js'));
+  const html = RC.render({ available_now: 0, nearest: null, points: [], distance_source: 'خط مستقيم (تقريبي)' });
+  ok('بترسم حالة «مفيش عربيات» من غير بيانات', typeof html === 'string' && html.length > 50 && /rdr/.test(html));
+
   console.log('\nالنتيجة: ' + pass + ' ✓ / ' + fail + ' ✗');
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('FAILED: ' + (e && e.stack || e)); process.exit(1); });
