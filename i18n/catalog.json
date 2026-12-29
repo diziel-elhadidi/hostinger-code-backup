@@ -8,8 +8,8 @@
    "enum": 1
   },
   "counts": {
-   "total": 19638,
-   "error": 2088,
+   "total": 19650,
+   "error": 2100,
    "ui": 17265,
    "enum": 148
   }
@@ -98381,6 +98381,54 @@
    "ar": "الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.",
    "en": "Your account is suspended, so you cannot sign in right now. If you just registered, wait for the company to activate your account. If your account is older or needs activation, contact the company on WhatsApp or at info@diziel.com and give them the mobile number on your account.",
    "src": "error"
+  },
+  "err.2125": {
+   "ar": "أيوه — الطلب من",
+   "en": "Yes, ordering from"
+  },
+  "err.2126": {
+   "ar": ". التسجيل دقيقتين، والحساب هو اللي بيخليك تتابع رحلاتك ومستنداتك وفواتيرك.",
+   "en": ". Signup takes two minutes, and the account is what lets you follow your trips, documents and invoices."
+  },
+  "err.2127": {
+   "ar": "الدخول بجوجل غير مفعّل دلوقتي — ادخل بالموبايل وكلمة المرور.",
+   "en": "Google sign-in is not enabled right now, sign in with your mobile number and password."
+  },
+  "err.2128": {
+   "ar": "تاريخ الإصدار غير صحيح — استخدم التاريخ بالشكل سنة-شهر-يوم.",
+   "en": "Invalid issue date, use the year-month-day format."
+  },
+  "err.2129": {
+   "ar": "تاريخ الانتهاء غير صحيح — استخدم التاريخ بالشكل سنة-شهر-يوم.",
+   "en": "Invalid expiry date, use the year-month-day format."
+  },
+  "err.2130": {
+   "ar": "تاريخ الإصدار مش ممكن يكون في المستقبل.",
+   "en": "The issue date cannot be in the future."
+  },
+  "err.2131": {
+   "ar": "تاريخ الانتهاء لازم يكون بعد تاريخ الإصدار.",
+   "en": "The expiry date must come after the issue date."
+  },
+  "err.2132": {
+   "ar": "اكتب اسم المستند الأول.",
+   "en": "Enter the document name first."
+  },
+  "err.2133": {
+   "ar": "مفيش إيميل على الحساب. ابدأ بتسجيل الإيميل.",
+   "en": "There is no email on this account. Start by adding an email."
+  },
+  "err.2134": {
+   "ar": "اكتب الاسم كاملاً (٣ حروف على الأقل).",
+   "en": "Enter the full name (at least 3 letters)."
+  },
+  "err.2135": {
+   "ar": "هذا الرقم له حساب بالفعل. سجّل الدخول بالرقم ده أو استخدم رقماً آخر.",
+   "en": "This number already has an account. Sign in with it or use another number."
+  },
+  "err.2136": {
+   "ar": "مفيش حاجة تتعدّل.",
+   "en": "Nothing to update."
   }
  }
 }
