@@ -222,7 +222,7 @@
 <section class="page">
   <div class="head">
     <div class="brand"><div class="mark">SNT</div>
-      <div class="nm"><b class="q-co">الشبكة العنكبوتية للنقل البرى</b><span>Spider Network Transportation</span></div></div>
+      <div class="nm"><b class="q-co">ديزل</b><span class="q-legal">شركة الشبكة العنكبوتية للنقل البري</span></div></div>
     <div class="meta">صفحة 2 من 4 • عرض سعر رقم <b id="q-code-2">—</b></div>
   </div>
   <div class="body">
@@ -262,7 +262,7 @@
 <section class="page">
   <div class="head">
     <div class="brand"><div class="mark">SNT</div>
-      <div class="nm"><b class="q-co">الشبكة العنكبوتية للنقل البرى</b><span>Spider Network Transportation</span></div></div>
+      <div class="nm"><b class="q-co">ديزل</b><span class="q-legal">شركة الشبكة العنكبوتية للنقل البري</span></div></div>
     <div class="meta">صفحة 3 من 4 • عرض سعر رقم <b id="q-code-3">—</b></div>
   </div>
   <div class="body">
@@ -302,7 +302,7 @@
 <section class="page">
   <div class="head">
     <div class="brand"><div class="mark">SNT</div>
-      <div class="nm"><b class="q-co">الشبكة العنكبوتية للنقل البرى</b><span>Spider Network Transportation</span></div></div>
+      <div class="nm"><b class="q-co">ديزل</b><span class="q-legal">شركة الشبكة العنكبوتية للنقل البري</span></div></div>
     <div class="meta">صفحة 4 من 4 • عرض سعر رقم <b id="q-code-4">—</b></div>
   </div>
   <div class="body">
@@ -399,8 +399,10 @@ function renderQuote(d){
     if (spTxt) { spEl.innerHTML = '<b>شروط خاصة على الطلب:</b> ' + esc(spTxt); spEl.hidden = false; }
     else { spEl.textContent = ''; spEl.hidden = true; }
   }
-  if (d.company) Array.prototype.forEach.call(document.querySelectorAll('.q-co'), function (el) { el.textContent = d.company; });
-  if (d.company) Array.prototype.forEach.call(document.querySelectorAll('.q-sig-co'), function (el) { el.textContent = 'عن ' + d.company + ' (SNT)'; });
+  // UI-209 (قرار محمد ٢٩ ديسمبر ٢٠٢٦): الترويسة ماركة «ديزل» كبيرة، وتحتها سطر صغير بالكيان القانوني.
+  // (d.company = الاسم القانوني في الإعدادات — مكانه السطر الصغير، مش العنوان الكبير.)
+  if (d.company) Array.prototype.forEach.call(document.querySelectorAll('.q-legal'), function (el) { el.textContent = /^شركة/.test(String(d.company)) ? d.company : ('شركة ' + d.company); });
+  if (d.company) Array.prototype.forEach.call(document.querySelectorAll('.q-sig-co'), function (el) { el.textContent = 'عن ' + (/^شركة/.test(String(d.company)) ? d.company : ('شركة ' + d.company)); });
   if (d.phone) Array.prototype.forEach.call(document.querySelectorAll('.q-phone'), function (el) { el.textContent = d.phone; });
 
   var fl = d.fleet || [];
