@@ -13636,7 +13636,17 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const insOk = () => { if (!payOk()) return false; const v = w.ins_type && w.ins_type.value; if (!v) return false; if (v === 'مؤمن') return Number(String(cvIn.value).replace(/[,\u066c\s]/g, '').replace(/[\u0660-\u0669]/g, d => d.charCodeAt(0) - 0x660)) > 0; return true; };
   // WIZ-NEXT-DISABLED (٢٩ ديسمبر ٢٠٢٦): كان بيعطّل «التالي» في الخطوتين ٣ و٤ بشرط insOk() — وده تأمين+سداد
   // (خطوة ٥) اللي لسه ما اتعرضوش، فالزرار كان بيفضل مقفول ومفيش أي رسالة. التعطيل بقى على خطوة السداد بس.
-  const syncIns = () => { syncPay(); cvFld.style.display = ''; const sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (sb) sb.disabled = (step === 5) ? !insOk() : false; };
+  // WIZ-SILENT-NEXT (٢٩ ديسمبر ٢٠٢٦): الزرار كان بيتعطّل في خطوة السداد من غير أي رسالة — العميل يقف ومش عارف
+  //   يعدّل إيه. بقى يقول بالحرف: اختار ميعاد الدفع، ولا اختار التأمين، ولا اكتب القيمة المعلنة.
+  const insWhy = () => {
+    if (!ptCode()) return 'اختار ميعاد الدفع: مقدم + الباقي عند التسليم، أو كامل عند التسليم، أو آجل بعدد أيام.';
+    if (ptCode() === 'advance' && !(Number.isInteger(toN(advIn.value)) && toN(advIn.value) >= 1 && toN(advIn.value) <= 99)) return 'اكتب نسبة المقدم (من 1 لـ99).';
+    if (ptCode() === 'credit' && !(Number.isInteger(toN(credIn.value)) && toN(credIn.value) >= 1 && toN(credIn.value) <= 365)) return 'اكتب عدد أيام الآجل (من 1 لـ365).';
+    if (!(w.ins_type && w.ins_type.value)) return 'اختار التأمين على البضاعة.';
+    if (w.ins_type.value === 'مؤمن' && !(Number(String(cvIn.value).replace(/[,\u066c\s]/g, '')) > 0)) return 'اكتب القيمة المعلنة للبضاعة.';
+    return '';
+  };
+  const syncIns = () => { syncPay(); cvFld.style.display = ''; const why = (step === 5) ? insWhy() : ''; const sb = modalEl && modalEl.querySelector('.actions button:last-child'); if (sb) sb.disabled = !!why; if (why) err.textContent = why; else if (err.textContent && /اختار ميعاد الدفع|اختار التأمين|القيمة المعلنة|نسبة المقدم|أيام الآجل/.test(err.textContent)) err.textContent = ''; };
 
   // ===== 2026-12-07 (محمد — 74450760 + رد 74474946): بلوك الدفع =====
   // الإجمالي = قيمة الشحنة من الحاسبة. العهدة يدخلها العميل، والباقي عند التفريغ = الإجمالي − العهدة.
@@ -14136,7 +14146,23 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     const miss = stepMissing(step);
     if (miss.length) { if (step === 1) openAccs(); err.textContent = missMsg(miss); return; }   // PH-REQMSG
     if (step === 1 && !draftCode) {
-      try { const d = await api('portal/requests/draft', { method: 'POST', body: {} }); draftCode = d.code; draftStatus = d.status || 'مسودة'; PORTAL.home = null; portalRoute(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); return; }
+      // WIZ-DRAFT-EMPTY (٢٩ ديسمبر ٢٠٢٦): المسودة كانت بتتعمل بـbody فاضي، فالصف على السيرفر مابيبقاش فيه
+      //   نوع النقل ولا الميعاد ولا الأطراف — ولما العميل يفتح «تعديل بيانات الطلب» يلاقي حقول فاضية والفحص
+      //   بيطلب «محلي/دولي ونوع النقل» من غير أي كنترول. المسودة بقت بتاخد بيانات الخطوة اللي العميل واقف عليها.
+      const _draftBody = (() => {
+        const o = {};
+        const put = (k, v) => { const t = String(v == null ? '' : v).trim(); if (t) o[k] = t; };
+        put('truck_type', truckTypeBare());   // نفس الشكل اللي الإرسال النهائي بيبعته (تريلا/جامبو) — مش الشجرة المركبة
+        put('deliver_by', domVal('deliver_by', dlv));
+        put('from_place', w.from_place && w.from_place.value);
+        put('to_place', w.to_place && w.to_place.value);
+        if (mode.value === 'حجز مسبق') { put('pickup_mode', 'scheduled'); put('pickup_at', [domVal('pickup_date', pdate), domVal('pickup_time', ptime)].filter(Boolean).join(' ')); }
+        if (+tons.value > 0) put('tons', tons.value);
+        if (String(unitSel.value || '')) put('calc', CALC_CANON(unitSel.value));
+        if (ptCode()) { o.pay_terms = ptCode(); if (o.pay_terms === 'advance') o.advance_pct = String(toN(advIn.value)); if (o.pay_terms === 'credit') o.pay_days = String(toN(credIn.value)); }
+        return o;
+      })();
+      try { const d = await api('portal/requests/draft', { method: 'POST', body: _draftBody }); draftCode = d.code; draftStatus = d.status || 'مسودة'; PORTAL.home = null; portalRoute(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); return; }
     }
     step++; snapshot(); render(); const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0;
   };
