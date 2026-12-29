@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94208,
+   "ui": 94211,
    "enum": 1
   },
   "counts": {
-   "total": 19832,
+   "total": 19835,
    "error": 2089,
    "ui": 17348,
    "enum": 148
@@ -99241,6 +99241,18 @@
   "ui.94207": {
    "ar": "تعذّر تسجيل الاستلام",
    "en": "Couldn't record the receipt"
+  },
+  "ui.94208": {
+   "ar": "رابط المستلم",
+   "en": "Receiver link"
+  },
+  "ui.94209": {
+   "ar": "لينك للمستلم يفتحه من غير تسجيل دخول ويقرأ البوليصة ويسجل الاستلام — صالح ٧ أيام.",
+   "en": "A receiver link opens without sign-in: it shows the BOL and records the receipt. Valid for 7 days."
+  },
+  "ui.94210": {
+   "ar": "انسخ اللينك من الخانة",
+   "en": "Copy the link from the field"
   }
  }
 }
