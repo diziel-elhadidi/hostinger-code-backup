@@ -929,7 +929,9 @@ function reqChildren(f, perms, c) {
     // received_by: من snapshot البوليصة (bols.receiver_name) — مفيش عمود مستلم على النقلة نفسها، فمفيش عمود جديد.
     row.pod = (() => { try { const r = require('./stages').deliveryProofOk(o.code); return { ok: !!r.ok, via: r.via || null, why: r.why || null }; } catch (e) { return { ok: false, via: null, why: null }; } })();
     row.pod_docs = (() => { try { return D.db.prepare("SELECT id, name, created_at FROM attachments WHERE entity='operations' AND ref_code=? AND kind=?").all(String(o.code), require('./compute').POD_KIND).map((x) => ({ id: x.id, name: x.name || '', at: x.created_at || null })); } catch (e) { return []; } })();
-    row.received_by = (() => { try { const b = D.db.prepare('SELECT receiver_name FROM bols WHERE op_code=? ORDER BY id DESC LIMIT 1').get(String(o.code)); return (b && b.receiver_name) ? String(b.receiver_name) : null; } catch (e) { return null; } })();
+    // CLIENT-APP-POD-PROOF (٢٩ ديسمبر ٢٠٢٦): عمود receiver_name مش موجود على bols — الاسم في snapshot البوليصة
+    //   (parties.receiver.name). القراءة القديمة كانت بترمي وتترجع null دايمًا، فالتطبيق ماكانش بيشوف المستلم.
+    row.received_by = (() => { try { const b = D.db.prepare('SELECT snapshot FROM bols WHERE op_code=? ORDER BY id DESC LIMIT 1').get(String(o.code)); if (!b || !b.snapshot) return null; const sn = typeof b.snapshot === 'string' ? JSON.parse(b.snapshot) : b.snapshot; const rn = sn && sn.parties && sn.parties.receiver && sn.parties.receiver.name; return rn ? String(rn) : null; } catch (e) { return null; } })();
     const inv = invBy.get(o.code) || null;
     if (inv) row.invoice = Object.assign({ no: inv.invoice_no || null, date: inv.issue_date || null, status: inv.status || '' }, seeMoney ? { total: inv.total == null ? null : inv.total } : {});
     if (seeMoney) { const _pr = canc ? null : ((o.client_price != null && o.client_price !== 0) ? o.client_price : ((o.cinv != null && o.cinv !== 0) ? o.cinv : null)); row.price = _pr; }   // النقلة الملغاة ليس لها سعر مستحق // سعر النقلة للعميل — null إن لم يُسجل بعد (وليس صفرًا مضللًا)
@@ -1840,7 +1842,15 @@ async function route(ctx) {
       const xq = context(u); if (!xq) throw noParty();
       if (!REQ_ACCT(xq)) throw forbid('فتح الطلبات من حساب العميل أو الوكيل أو المالك فقط');   // UJ-AGENT-12 / UJ-OWNER-14
       const rq = String(p[2]).trim();
-      const f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
+      let f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
+      // CLIENT-APP-POD-PROOF / CLIENT-STAGES-SCREEN-READ (٢٩ ديسمبر ٢٠٢٦): التطبيق بيفتح النقلة بكودها
+      //   (OP-…) على نفس المسار، وكان بيرجع «الطلب غير موجود». بقى الكود بيتحول لطلبه، والرد هو رد الطلب
+      //   نفسه اللي فيه أبناء الطلب (مراحل · pod_docs · received_by) — نفس الشكل، مفيش مسار جديد.
+      if (!f) {
+        const _op = (xq.c.R.operations || []).find(o => String(o.code || '').toUpperCase() === rq.toUpperCase());
+        const _of = _op ? String(_op.offer || '').toUpperCase() : '';
+        if (_of) f = (xq.c.R.offers || []).find(o => String(o.code || '').toUpperCase() === _of);
+      }
       if (!f) throw nf('الطلب غير موجود');
       if (String(f.client || '').toUpperCase() !== String(xq.p.code).toUpperCase()) {
         try { D.audit(u.username, 'party_request_other_blocked', 'offers', f.code, { ip: clientIp(req, 60), role: u.role }); } catch (e) {}
