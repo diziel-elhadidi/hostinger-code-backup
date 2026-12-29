@@ -2084,6 +2084,7 @@ async function apiInner(req, res, url) {
   }
   if (await require('./pubtrack').apiRoute({ req, res, p, method, send, ip: clientIp(req) })) return;   // تتبع عام: /api/public/track/<رقم التتبع>
   if (await require('./pubtrack').pageRoute({ req, res, p, method, ip: clientIp(req) })) return;        // صفحة التتبع العامة: /t/<رقم التتبع>
+  if (await require('./entrypermits').publicRoute({ req, res, p, method, send, ip: clientIp(req) })) return;   // ENTRY-PERMIT-CLIENT: تحقق عام من تصريح الدخول — /api/public/permit/<الكود>
   if (p[0] === 'webauthn' && method === 'POST' && /^(?:login-|client-error$)/.test(String(p[1] || ''))) { if (await require('./webauthn').publicRoute({ req, res, p, method, send, readBody, HttpErr, ip, newSession, ckNameFor, SESSION_DAYS, SESSION_DAYS_KNOWN })) return; }   /* 2026-12-12: دخول بالبصمة (passkey) — عام، وكلمة المرور تفضل البديل */
   if (method !== 'GET' && req.headers['x-requested-with'] !== 'app' && !req.headers['x-api-key'] && !(req.headers['authorization'] && !require('./csrfgate').cookieSession(req))) throw forbid('طلب غير صالح');   // L3: الهيدر للتوكن بس مش للكوكي — 2026-12-15: الهيدر للكوكي فقط — طلبات مفتاح API ليست بكوكي
   // بند 453: DEC-051 (الشرط الأصلي) كان بيحصر الدخول بجوجل على إيميل @diziel.app مؤكد ومطابق لحساب موظف واحد.
@@ -5062,6 +5063,12 @@ function serveStatic(req, res, url) {
     res.writeHead(200, hdrs); return res.end(body);
   };
   if (SEO.redirect(req, res, url)) return;   // الموقع العام على الدومين الأساسي (diziel.app) بعد ما يتوصّل
+  if (req.method === 'GET' && /^\/permit\/EP-\d{4}-\d{4}\/?$/i.test(pth)) {   // ENTRY-PERMIT-CLIENT (٢٩ ديسمبر): صفحة تحقق عامة بتصريح الدخول لجهة التحميل — من غير حساب، noindex
+    const EPp = require('./entrypermits');
+    if (TR.tooMany('pubpermitp|' + clientIp(req), 60)) return sendErr(res, 429, 'محاولات كثيرة، انتظر دقيقة', 'Too many attempts. Wait a minute.', { headers: { 'Retry-After': '60' } }), true;
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
+    return res.end(EPp.pageHtml());
+  }
   if (req.method === 'GET' && /^\/t\/DZ[A-Z0-9]{10}\/?$/i.test(pth)) {   // 2026-12-18: صفحة التتبع العامة برقم الشحنة — بلا حساب، noindex
     const PTp = require('./pubtrack'); const _tk = pth.split('/')[2];
     if (require('./track').tooMany('pubtrackp|' + String((req.socket && req.socket.remoteAddress) || ''), 30)) { res.writeHead(429, { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' }); return res.end('<h1>محاولات كثيرة</h1>'); }

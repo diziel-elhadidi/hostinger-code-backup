@@ -17477,6 +17477,26 @@ async function portalEntryPermits() {
         await draw();
       } catch (e) { err.textContent = tr(e.message); }
     } }, 'إلغاء التصريح'));
+    // ENTRY-PERMIT-CLIENT (٢٩ ديسمبر ٢٠٢٦ — قرار محمد): التصريح بيبان فيه اسم السواق ورقم اللوحة ورقم النقلة
+    // ومدة الصلاحية وحالة المستندات وقت الإصدار، ولينك تحقق عام يتنسخ لجهة التحميل.
+    const line = (k, v) => h('div', {}, h('span', {}, k), h('b', {}, String(v || '').trim() || '—'));
+    const docLine = (x) => String((x && x.label) || '') + ' — ' + ((x && x.ok) ? 'ساري' : ((x && x.exp) ? 'منتهي' : 'مش مسجّل')) + ((x && x.exp) ? ' (' + fmtDate(x.exp) + ')' : '');
+    const verifyUrl = (code) => location.origin + '/permit/' + encodeURIComponent(String(code || ''));
+    const permitCard = (p) => h('div', { class: 'ship', style: 'cursor:default' },
+      h('div', { class: 'ship-h' }, h('b', { dir: 'ltr' }, String(p.code || '—')), h('span', { class: 'badge' }, tr(stLbl[p.status] || p.status || '—'))),
+      h('div', { class: 'info' },
+        line('رقم النقلة', String(p.op_code || '')),
+        line('السواق', String(p.driver_name || '') || String(p.driver || '')),
+        line('اللوحة', String(p.truck_plate || '') || String(p.truck || '')),
+        p.trailer_plate ? line('المقطورة', String(p.trailer_plate)) : null,
+        line('جهة التحميل', String(p.site_name || '')),
+        line('صالح من', p.valid_from ? fmtDate(String(p.valid_from).slice(0, 10)) : ''),
+        line('صالح لحد', p.valid_until ? fmtDate(String(p.valid_until).slice(0, 10)) : '')),
+      (p.docs && p.docs.length) ? h('div', { class: 'muted', style: 'margin-top:6px' }, 'المستندات وقت الإصدار: ' + p.docs.map(docLine).join(' · ')) : null,
+      p.status === 'active' ? h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center' },
+        h('button', { type: 'button', class: 'btn ghost sm', onclick: async () => { const ok = await dzCopy(verifyUrl(p.code)); toast(ok ? 'لينك التحقق اتنسخ — ابعته لجهة التحميل' : 'مش قادر أنسخ — انسخ اللينك اللي جنبه'); } }, 'لينك التحقق'),
+        h('span', { class: 'muted', dir: 'ltr', style: 'font-size:12px' }, verifyUrl(p.code))) : null,
+      p.status === 'active' ? cancelRow(p) : null);
     box.append(
       h('div', { class: 'panel' },
         h('h4', {}, 'تصريح جديد'),
@@ -17486,10 +17506,7 @@ async function portalEntryPermits() {
       err,
       h('h4', { style: 'margin-top:14px' }, 'تصاريحي', h('b', {}, String(rows.length))),
       rows.length
-        ? h('div', { class: 'p-list' }, rows.map((p) => h('div', { class: 'ship', style: 'cursor:default' },
-          h('div', { class: 'ship-h' }, h('b', { dir: 'ltr' }, String(p.code || '—')), h('span', { class: 'badge' }, tr(stLbl[p.status] || p.status || '—'))),
-          h('div', { class: 'muted' }, [String(p.op_code || ''), String(p.site_name || ''), p.valid_until ? fmtDate(p.valid_until) : ''].filter(Boolean).join(' • ')),
-          p.status === 'active' ? cancelRow(p) : null)))
+        ? h('div', { class: 'p-list' }, rows.map(permitCard))
         : h('div', { class: 'panel muted' }, 'مفيش تصاريح على حسابك بعد. اختار نقلة واطلع أول تصريح.'));
   };
   await draw();
