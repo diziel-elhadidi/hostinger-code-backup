@@ -355,6 +355,7 @@ const MAP = {
 "اسم المستخدم أو كلمة المرور غير صحيحة":"Wrong username or password",
 "الحساب موقوف. كلّم الإدارة.":"The account is suspended. Contact admin.",
 "الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.":"Your account is suspended, so you cannot sign in right now. If you just registered, wait for the company to activate your account. If your account is older or needs activation, contact the company on WhatsApp or at info@diziel.com and give them the mobile number on your account.",
+"الحساب موقوف حالياً فمش هينفع تدخل. لو لسه مسجّل جديد: حسابك مستني تفعيل الشركة — هنتواصل معاك على الرقم اللي سجّلت بيه، ومش محتاج تعمل حاجة. لو حسابك قديم أو مقفول: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.":"Your account is suspended, so you cannot sign in right now. If you just registered: your account is waiting for the company to activate it — we will contact you on the number you registered with, and you do not need to do anything. If your account is older or was closed: contact the company on WhatsApp or at info@diziel.com and give them the mobile number on your account.",
 "يلزم تسجيل الدخول مرة أخرى":"Please sign in again",
 "الجلسة انتهت. سجّل الدخول مرة أخرى.":"The session expired. Please sign in again.",
 "هذه الصلاحية غير متاحة لحسابك":"This permission is not available on your account",

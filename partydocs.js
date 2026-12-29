@@ -180,19 +180,23 @@ function queue({ u, review }) {
 }
 
 // قايمة مستندات صاحب الحساب — المرفوض بيظهر بسببه (مش بيختفي)
+// CLIENT-DOCS-COMPANY (٢٩ ديسمبر ٢٠٢٦): نفس القايمة بتحمل كمان اللي ديزل رفعته على العميل (source='ops')
+// بعلامة from_company، وأنواع مستندات الشركة بتبقى في company_kinds عشان الشاشة تفصل القسمين.
 function mine({ u, truck }) {
   const t = target(u, truck);
   if (t.needs_choice) return { ok: false, needs_choice: true, choices: t.choices };
-  const rows = D.db.prepare('SELECT id, kind, name, review, review_note, created_at, expiry FROM attachments WHERE entity=? AND ref_code=? ORDER BY id DESC LIMIT 50').all(t.entity, t.code);
+  const rows = D.db.prepare('SELECT id, kind, name, review, review_note, created_at, expiry, source, note FROM attachments WHERE entity=? AND ref_code=? ORDER BY id DESC LIMIT 50').all(t.entity, t.code);
   const today = D.now().slice(0, 10);
+  let companyKinds = [];
+  try { companyKinds = require('./clientdocs').KINDS; } catch (e) { companyKinds = []; }
   return {
-    ok: true, entity: t.entity, ref_code: t.code, label: t.label, kinds: KINDS,
+    ok: true, entity: t.entity, ref_code: t.code, label: t.label, kinds: t.entity === 'parties' ? clientKinds() : KINDS, company_kinds: companyKinds,
     docs: rows.map((r) => {
       const review = String(r.review || PENDING);
       const expired = !!(r.expiry && String(r.expiry).slice(0, 10) < today);
       // منتهي الصلاحية بيبان «منتهية» حتى لو معتمد — الإنذار مش هيفيد لو المعتمد بيفضل معتمد
       const state = expired ? EXPIRED : review;
-      return { id: r.id, kind: r.kind, name: r.name, review, state, expired, expiry: r.expiry || null, reason: r.review_note || null, at: r.created_at };
+      return { id: r.id, kind: r.kind, name: r.name, review, state, expired, expiry: r.expiry || null, reason: r.review_note || null, at: r.created_at, from_company: String(r.source || '') === 'ops', note: r.note || '' };
     }),
   };
 }
