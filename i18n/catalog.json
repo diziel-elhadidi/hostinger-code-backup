@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2125,
-   "ui": 94032,
+   "err": 2142,
+   "ui": 94041,
    "enum": 1
   },
   "counts": {
-   "total": 19655,
-   "error": 2105,
-   "ui": 17265,
+   "total": 19664,
+   "error": 2088,
+   "ui": 17274,
    "enum": 148
   }
  },
@@ -98449,6 +98449,51 @@
   "err.2141": {
    "ar": "لا يوجد حد ائتماني",
    "en": "No credit limit"
+  },
+  "ui.94032": {
+   "ar": "تعذّر تحميل بيانات الحساب",
+   "en": "Couldn't load your account data",
+   "src": "ui"
+  },
+  "ui.94033": {
+   "ar": "إيزي كاش — دفع أونلاين",
+   "en": "EasyCash — pay online",
+   "src": "ui"
+  },
+  "ui.94034": {
+   "ar": "تحويل بنكي — ارفع صورة الإيصال",
+   "en": "Bank transfer — upload the receipt photo",
+   "src": "ui"
+  },
+  "ui.94035": {
+   "ar": "المتبقي على البوليصة {v}",
+   "en": "Remaining on the policy {v}",
+   "src": "ui"
+  },
+  "ui.94036": {
+   "ar": "الدفع الأونلاين مش مفعّل حالياً — استخدم التحويل البنكي.",
+   "en": "Online payment isn't available right now — use a bank transfer.",
+   "src": "ui"
+  },
+  "ui.94037": {
+   "ar": "تحويل بنكي: حوّل على حساب الشركة وارفع صورة الإيصال. الدفعة بتتسجل «بانتظار تأكيد» لحد ما المحاسبة تراجعها.",
+   "en": "Bank transfer: transfer to the company account and upload the receipt photo. The payment is recorded as pending confirmation until accounting reviews it.",
+   "src": "ui"
+  },
+  "ui.94038": {
+   "ar": "كل نوع بيفتح فورم مختلف — العميل بيشحن، والمورد عنده شاحنات.",
+   "en": "Each type opens a different form — clients ship cargo, suppliers own trucks.",
+   "src": "ui"
+  },
+  "ui.94039": {
+   "ar": "موظف في ديزل؟ حسابك بيتعمل من إدارة الشركة — كلّمنا على واتساب.",
+   "en": "Work at Diziel? Your account is created by the company's admin — message us on WhatsApp.",
+   "src": "ui"
+  },
+  "ui.94040": {
+   "ar": "صفتك: شركة أم فرد؟",
+   "en": "Are you a company or an individual?",
+   "src": "ui"
   }
  }
 }
