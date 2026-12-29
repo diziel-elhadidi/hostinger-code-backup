@@ -71,6 +71,44 @@ function requireApproved(f, bad) {
 
 async function route(ctx) {
   const { req, res, p, method, u, send, readBody, bad, forbid, nf } = ctx;
+  // NEG-COUNTER-FLOW (٢٩ ديسمبر ٢٠٢٦): سعر العميل المقترح كان بيتخزن على الطلب ومحدش بيقراه —
+  // لا قايمة للمبيعات ولا زرار. هنا مسارين: سجل التفاوض (قراءة من price_log الموجود) ورد المبيعات
+  // على الاقتراح (قبول أو عرض سعر تاني). كل رد بيتسجل سطر في price_log — مفيش جدول جديد.
+  if (p[0] === 'offers' && (p[2] === 'price-history' || p[2] === 'counter-answer')) {
+    const f0 = D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(p[1] || ''));
+    if (!f0) throw nf('الطلب غير موجود');
+    if (!require('./scope').seeCode('offers', f0.code, u)) throw nf('الطلب غير موجود');
+    if (p[2] === 'price-history') {
+      if (method !== 'GET') throw nf();
+      let rows = []; try { rows = D.db.prepare('SELECT id, at, side, kind, price, basis, via, by, final, currency FROM price_log WHERE offer=? ORDER BY id DESC LIMIT 100').all(String(f0.code)); } catch (e) { rows = []; }
+      return send(res, 200, { ok: true, offer: f0.code, price: f0.price != null ? +f0.price : null, counter_price: f0.counter_price != null ? +f0.counter_price : null, pricing_state: f0.pricing_state || null, price_rounds: f0.price_rounds != null ? +f0.price_rounds : null, state: stateOf(f0), history: rows }), true;
+    }
+    if (method !== 'POST') throw nf();
+    if (!['sales', 'admin', 'executive'].includes(String(u.role || ''))) throw forbid('الرد على سعر العميل المقترح للمبيعات أو الإدارة.');
+    const b = (await readBody(req)) || {};
+    const act = String(b.action || '').trim();
+    const cur = +f0.counter_price > 0 ? +f0.counter_price : null;
+    if (act === 'accept') {
+      if (!cur) throw bad('مفيش سعر مقترح على الطلب ده.');
+      D.db.prepare('UPDATE offers SET price=?, price_reason=?, pricing_state=NULL, counter_price=NULL, price_rounds=COALESCE(price_rounds,0)+1, updated_at=?, updated_by=? WHERE code=?')
+        .run(cur, 'قبول سعر العميل المقترح', D.now(), u.username || u.name || 'system', String(f0.code));
+      try { require('./pricelog').add('عميل', 'عرض سعر مقبول', D.getRow('offers', f0.code), { price: cur, via: 'قبول اقتراح العميل', by: u.username || u.name || 'system' }); } catch (e) {}
+      try { D.audit(u.username || 'system', 'offer_counter_accept', 'offers', String(f0.code), { price: cur }); } catch (e) {}
+      D.bump();
+      return send(res, 200, { ok: true, offer: f0.code, action: 'accept', price: cur, state: stateOf(D.getRow('offers', f0.code)) }), true;
+    }
+    if (act === 'reoffer') {
+      const np = Number(b.price);
+      if (!(np > 0)) throw bad('اكتب سعر العرض الجديد (رقم أكبر من صفر).');
+      D.db.prepare('UPDATE offers SET price=?, price_reason=?, pricing_state=NULL, counter_price=NULL, price_rounds=COALESCE(price_rounds,0)+1, updated_at=?, updated_by=? WHERE code=?')
+        .run(np, String(b.note || 'عرض سعر تاني ردًا على اقتراح العميل').slice(0, 300), D.now(), u.username || u.name || 'system', String(f0.code));
+      try { require('./pricelog').add('عميل', 'عرض سعر للعميل', D.getRow('offers', f0.code), { price: np, via: 'عرض سعر تاني', by: u.username || u.name || 'system' }); } catch (e) {}
+      try { D.audit(u.username || 'system', 'offer_counter_reoffer', 'offers', String(f0.code), { price: np }); } catch (e) {}
+      D.bump();
+      return send(res, 200, { ok: true, offer: f0.code, action: 'reoffer', price: np, state: stateOf(D.getRow('offers', f0.code)) }), true;
+    }
+    throw bad('حدد الرد: accept أو reoffer.');
+  }
   if (p[0] !== 'offers' || p[2] !== 'price-approve') return false;
   if (method === 'GET') {
     const f = D.db.prepare('SELECT code, price, unit_price FROM offers WHERE code=?').get(String(p[1] || ''));
