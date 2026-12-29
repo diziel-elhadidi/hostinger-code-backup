@@ -126,6 +126,9 @@ const PERM_NAMES = {
 };
 const ROLE_AR = { portal: 'بوابة', driver: 'سائق', agent: 'وكيل', applicant: 'متقدم', reviewer: 'مراجع', admin: 'مدير النظام', executive: 'تنفيذي' };
 const ROLE_EN = { portal: 'Portal', driver: 'Driver', agent: 'Agent', applicant: 'Applicant', reviewer: 'Reviewer', admin: 'System admin', executive: 'Executive' };
+// 2026-12-30 (أمر main، بند ب): المستندات على مسار البوابة مفتوحة للوكيل والسواق كمان.
+// الحارس اللي تحت بيمنع أي بادئة مش في قايمة الدور، فكان /api/portal/docs بيرجع 403 ليهم قبل ما يوصل docs.js.
+function allowsPortalDocs(role, p) { return String((p && p[0]) || '') === 'portal' && String((p && p[1]) || '') === 'docs' && ['portal', 'driver', 'agent'].includes(String(role || '')); }
 function permErr(p, role) {
   const k2 = String((p && p[0]) || '') + '/' + String((p && p[1]) || '');
   const hit = PERM_NAMES[k2] || PERM_NAMES[String((p && p[0]) || '')] || null;
@@ -2746,10 +2749,10 @@ async function apiInner(req, res, url) {
   // رادار العمليات (`radar/empty-trucks`) بيفضل مقفول على أدوار العمليات من جوه radar.js نفسه.
   if (u.role === PT.ROLE && !(_agentAcct && p[0] === 'agent') && !['password', 'portal', 'me', 'account', 'twoway', 'assist', 'doc-requests', 'doc-view', '2fa', 'deficit', 'prayer', 'legal', 'terms', 'uploads', 'load-board', 'training', 'client-errors', 'docscore', 'webauthn', 'radar', 'party-docs', 'client-docs', 'contacts', 'invite-links'].includes(p[0])   /* UI-144: البصمة لكل دور (قاعدة محمد) — تسجيل البصمة للعميل بجلسة سارية بس */ && !(p[0] === 'driver' && u.role === 'portal' && D.db.prepare('SELECT 1 FROM drivers WHERE user_id=?').get(u.id)) && !carOwner) throw permErr(p, u.role);
   // p54h48: المساعد متاح لتطبيق السائق — حساب السائق لا يصل لغيره
-  if (u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer', 'legal', 'terms', 'uploads', 'docs', 'training'].includes(p[0])) throw permErr(p, u.role);
+  if (u.role === DR.ROLE && !['password', 'driver', 'twoway', 'assist', 'doc-requests', 'doc-view', 'phone-verify', 'prayer', 'legal', 'terms', 'uploads', 'docs', 'training'].includes(p[0]) && !allowsPortalDocs(u.role, p)) throw permErr(p, u.role);
   if (u.role === OB.ROLE && !['password', 'me', 'legal', '2fa', 'terms'].includes(p[0])) throw forbid('حسابك ما زال بانتظار مراجعة الشركة. سيُفعّل بمجرد المراجعة.');       // حساب تحت المراجعة: بياناته ومستنداته والنصوص القانونية فقط
   // وكيل ديزل: صفحته بس
-  if (u.role === AG.ROLE && !['password', 'agent', 'legal', 'terms'].includes(p[0]) && !CAR_SELF(p)) throw permErr(p, u.role);
+  if (u.role === AG.ROLE && !['password', 'agent', 'legal', 'terms'].includes(p[0]) && !CAR_SELF(p) && !allowsPortalDocs(u.role, p)) throw permErr(p, u.role);
   if (await require('./personsapi').route({ req, res, p, method, u, send, readBody, bad, forbid, nf, url })) return;   // personsapi-hook
   if (u.role === PG.ROLE && PG.gate({ p, method, u, url, res, send, readBody, bad, forbid, nf })) return;   // شريك الشركة (قرار 50289457/50300692 + اعتماد 8:04 م): المالك يمنح الشاشات والأرقام الحساسة بند بند، المنحة 90 يوم
   const ctx = { req, res, url, p, method, u, send, readBody, bad, forbid, nf, prepare };
@@ -5950,7 +5953,7 @@ try { setInterval(() => { try { const _q = require('./quotaguard').tick(); if (_
 }
 warmStart();   // تسخين الموديولات وcomputeAll — لكل مدخل، مش require.main بس
 if (process.env.DZ_STAGING_NO_JOBS !== '1') startBackground();
-module.exports = { server, wrongApp, visibleRow, creditGate, prepare, warmNow };   // prepare مصدَّرة للاختبار: نفس مسار التحقق اللي كل حفظ بيمشي عليه   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
+module.exports = { server, wrongApp, visibleRow, creditGate, prepare, warmNow, allowsPortalDocs };   // prepare مصدَّرة للاختبار: نفس مسار التحقق اللي كل حفظ بيمشي عليه   // creditGate مصدَّرة للاختبار: بوابة الائتمان (PAYGATE)   // visibleRow مصدَّرة للاختبار: هي النقطة الوحيدة اللي صفوف الـGET بتعدي عليها   // بند ٤٧٦: wrongApp لازم يوصل لدخول البصمة (webauthn.js) برضه، مش مسار الباسورد بس
 
 // 2026-12-06 (تليجرام 67459358): تنضيف مسودات طلبات النقل الأقدم من 7 أيام — مرة بعد التشغيل وكل 24 ساعة
 // bol-auto: مرة بأثر رجعي + مسحة كل ١٠ دقايق
