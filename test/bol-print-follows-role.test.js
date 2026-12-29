@@ -38,7 +38,7 @@ try {
   }
   const intHtml = B.printHtml(Object.assign({}, bol, { signatures: [] }), 'internal', { gate: false });
   const cliHtml = B.printHtml(Object.assign({}, bol, { signatures: [] }), 'client', { gate: false });
-  N.ok(/إداري ٣٪/.test(intHtml) && !/إداري ٣٪/.test(cliHtml), '٧) سطر «إداري ٣٪» على النسخة الداخلية بس');
+  N.ok(/داخلي — تكلفة ديزل/.test(intHtml) && !/داخلي — تكلفة ديزل/.test(cliHtml), '٧) قسم «داخلي — تكلفة ديزل» على النسخة الداخلية بس');
 
   // ٣) مين بيطبع إيه — البوابة: النسخة من دور الطابع (الكود الحقيقي في portal.js)
   const m = PORTAL.match(/const _copyKey = \(function \(\) \{([\s\S]*?)\}\)\(\);/);
