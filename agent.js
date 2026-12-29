@@ -34,7 +34,9 @@ function agentOfUser(u) {
 // AGENT-CODE-COLLISION (٢٩ ديسمبر ٢٠٢٦): الكود كان بيتولّد من «أكبر رقم + ١» — أي كود غير رقمي أو فجوة
 // كانت بتخلي الكود الجديد يصطدم بـ UNIQUE(agents.code) والاعتماد يرجع «القيمة مكررة». بقى بيدوّر على أول كود فاضي.
 function nextCode() {
-  const taken = new Set(D.db.prepare('SELECT code FROM agents').all().map((r) => String(r.code || '').toUpperCase()));
+  // AGENT-CODE-ISTEST (٢٩ ديسمبر ٢٠٢٦): الترقيم كان بيقرأ agents من الطبقة المفلترة (is_test=0)، فصف فحص مخفي بكود AG-005
+  // كان بيخلي الترقيم يختار AG-005 تاني، والـUNIQUE على code يرفض اعتماد تسجيل الوكيل. القراءة بقت من الجدول الخام شامل صفوف الاختبار.
+  const taken = new Set(D.withTest(() => D.db.prepare('SELECT code FROM agents').all()).map((r) => String(r.code || '').toUpperCase()));
   let n = 1;
   for (const c of taken) { const m = /^AG-(\d+)$/.exec(c); if (m) n = Math.max(n, parseInt(m[1], 10) + 1); }
   let code = 'AG-' + String(n).padStart(3, '0');
