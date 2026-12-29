@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94261,
+   "ui": 94284,
    "enum": 1
   },
   "counts": {
-   "total": 19913,
+   "total": 19936,
    "error": 2089,
    "ui": 17348,
    "enum": 176
@@ -99649,6 +99649,98 @@
   "ui.94260": {
    "ar": ") مستخدمة بالفعل. راجع بيانات الطلب أو اربطه بسجل موجود بدل إنشاء جديد.",
    "en": ") is already in use. Check the request data or link it to an existing record instead of creating a new one."
+  },
+  "ui.94261": {
+   "ar": "مفيش تغيير اتحفظ — عدّل حاجة الأول",
+   "en": "Nothing to save — change something first"
+  },
+  "ui.94262": {
+   "ar": "الطلب بقى معلَّم كتيست",
+   "en": "Order marked as test"
+  },
+  "ui.94263": {
+   "ar": "اتشالت علامة التيست",
+   "en": "Test flag removed"
+  },
+  "ui.94264": {
+   "ar": "سبب تعليم الطلب كتيست (بيتسجل في سجل التدقيق):",
+   "en": "Reason for marking the order as test (recorded in the audit log):"
+  },
+  "ui.94265": {
+   "ar": "سبب شيل علامة التيست عن الطلب:",
+   "en": "Reason for removing the test flag from the order:"
+  },
+  "ui.94266": {
+   "ar": "علّم كتيست",
+   "en": "Mark as test"
+  },
+  "ui.94267": {
+   "ar": "شيل العلامة",
+   "en": "Remove flag"
+  },
+  "ui.94268": {
+   "ar": "شيل علامة التيست",
+   "en": "Remove test flag"
+  },
+  "ui.94269": {
+   "ar": "أقل طول لكلمة المرور — عميل/شريك",
+   "en": "Minimum password length — client/partner"
+  },
+  "ui.94270": {
+   "ar": "الحد الأدنى لحسابات العملاء والشركاء (سواق · مالك · وكيل · مورد). من ٦ لـ١٢٨ حرف.",
+   "en": "Minimum for client and partner accounts (driver · owner · agent · supplier). From 6 to 128 characters."
+  },
+  "ui.94271": {
+   "ar": "أقل طول لكلمة المرور — ستاف/أدمن",
+   "en": "Minimum password length — staff/admin"
+  },
+  "ui.94272": {
+   "ar": "الحد الأدنى لحسابات الموظفين والإدارة. من ٦ لـ١٢٨ حرف.",
+   "en": "Minimum for staff and admin accounts. From 6 to 128 characters."
+  },
+  "ui.94273": {
+   "ar": "لازم تحدده قبل ما الطلب يروح للتسعير. الجدول المسجل للعميل الفرد: عربون ١٠٪ · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ — والائتمان يقدر يغيّره.",
+   "en": "Must be set before the order goes to pricing. The registered schedule for individual clients: 10% deposit · 50% after loading · 40% before unloading — credit can change it."
+  },
+  "ui.94274": {
+   "ar": "رقم التصريح (لو التصريح مطلوب)",
+   "en": "Permit number (if a permit is required)"
+  },
+  "ui.94275": {
+   "ar": "إجباري لما تختار «تصريح مطلوب».",
+   "en": "Required when you choose «Permit required»."
+  },
+  "ui.94276": {
+   "ar": "سبب الرجوع للإعداد العام مطلوب (٥ حروف على الأقل)",
+   "en": "Reason for reverting to the general setting is required (at least 5 characters)"
+  },
+  "ui.94277": {
+   "ar": "صفر = رجوع للإعداد العام",
+   "en": "Zero = revert to the general setting"
+  },
+  "ui.94278": {
+   "ar": "BOL-INS-POLICY-FIELDS-NO-ENTRY: بتظهر على بوليصة النقل في سطر «تأمين الناقل».",
+   "en": "BOL-INS-POLICY-FIELDS-NO-ENTRY: shown on the waybill in the «carrier insurance» line."
+  },
+  "ui.94279": {
+   "ar": "BOL-INS-POLICY-FIELDS-NO-ENTRY: رقم الوثيقة اللي بيطبع على البوليصة — كان في اللقطة ومفيش شاشة بتكتبه.",
+   "en": "BOL-INS-POLICY-FIELDS-NO-ENTRY: the document number printed on the BOL — it was in the snapshot but no screen wrote it."
+  },
+  "ui.94280": {
+   "ar": "بتنزل لوحدها من سجل المقطورة المربوطة. اكتبها هنا لو الرحلة اشتغلت بمقطورة مش مسجّلة.",
+   "en": "Filled automatically from the linked trailer record. Enter it here if the trip used an unregistered trailer."
+  },
+  "ui.94281": {
+   "ar": "عملة غير صالحة في «",
+   "en": "Invalid currency in «"
+  },
+  "ui.94282": {
+   "ar": "» — اكتب اسم العملة (مثال: جنيه) مش اسم الحقل",
+   "en": "» — enter the currency name (e.g. EGP), not the field name"
+  },
+  "ui.94283": {
+   "ar": "اكتب سبب تعليم الطلب كتيست (بيتسجل في سجل التدقيق)",
+   "en": "Enter the reason for marking the order as test (recorded in the audit log)"
   }
  }
 }
