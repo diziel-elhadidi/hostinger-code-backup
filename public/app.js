@@ -13712,6 +13712,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     h('div', { class: 'grid' }, fld('truck_desc_ui', '5. نوع الشاحنة *', h('div', {}, vehP)), jumboWrap),
     h('div', { class: 'grid' }, fld('truck_desc2', '6. وصف الشاحنة *', h('div', {}, tDescSel, tDescOther))), typeBox,
     h('div', { class: 'field full' }, h('label', {}, '7. سفتي / مهمات أمان (مجانية)'), safetyIn));
+  // TDZ-FIX (٢٩ ديسمبر ٢٠٢٦): التعريفات دي كانت تحت استخدامها بـ١٣٤ سطر — requestForm كانت بترمي
+  // «Cannot access 'rcvName' before initialization» والفورم مكانش بيفتح خالص. التعريف قبل الاستخدام.
+  const rcvName = h('input', { type: 'text', maxlength: '120', 'aria-label': 'اسم المستلم' });
+  const rcvPhone = h('input', { type: 'tel', maxlength: '30', dir: 'ltr', 'aria-label': 'تليفون المستلم' });
+  const rcvNote = h('input', { type: 'text', maxlength: '200', 'aria-label': 'ملاحظة للمستلم' });
+  const clientRefIn = h('input', { type: 'text', maxlength: '60', 'aria-label': 'مرجع العميل أو أمر الشراء' });
   const secGoods = h('div', {},
     h('div', { class: 'dz-sec-h' }, '8. البضاعة (النوع + الوصف)'), cargoSlot,
     h('div', { class: 'dz-sec-h' }, 'بيانات المستلم ومرجع العميل (اختياري)'),
@@ -13824,6 +13830,13 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const _stripTick = setInterval(() => { if (!document.body.contains(strip)) { clearInterval(_stripTick); return; } paintStrip(); paintExp(); }, 1200);
   paintStrip();
+  // TDZ-FIX٢ (٢٩ ديسمبر ٢٠٢٦): حاويات الخطوات كانت معرّفة بعد استخدامها (compact/fold).
+  const stepType = h('div', {});
+  const stepPlace = h('div', {});
+  const stepGoods = h('div', {});
+  const stepOps = h('div', {});
+  const stepPay = h('div', {});
+  const stepReview = h('div', {});
   {   // تحويل الجمل التوضيحية الطويلة لعلامة (؟) مع نفس النص في tooltip
     const compact = (root) => { root.querySelectorAll('small.dz-hint').forEach((s) => {   // 2026-12-07 (محمد): كل سطر توضيحي يبقى علامة (؟) صغيرة
       const tx = String(s.textContent || '').trim();
@@ -13849,21 +13862,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // UI-127: حقول التشغيل/الحسابات في قسم مقفول — مفيش حقل اتشال ولا اتغيّر منطق حسابه،
   // الخانات لسه في الـDOM وبتتقري زي الأول، بس مش بتربك العميل وسط حقول الحجز.
   // UI-129: بيانات المستلم ومرجع العميل — اختياري في الإنشاء (الكيان والسيرفر بيقبلوهم أصلًا)
-  const rcvName = h('input', { type: 'text', maxlength: '120', 'aria-label': 'اسم المستلم' });
-  const rcvPhone = h('input', { type: 'tel', maxlength: '30', dir: 'ltr', 'aria-label': 'تليفون المستلم' });
-  const rcvNote = h('input', { type: 'text', maxlength: '200', 'aria-label': 'ملاحظة للمستلم' });
-  const clientRefIn = h('input', { type: 'text', maxlength: '60', 'aria-label': 'مرجع العميل أو أمر الشراء' });
   const secMoney = h('details', { class: 'ops-extra' },
     h('summary', { class: 'dz-sec-h', style: 'cursor:pointer' }, 'تشغيل/حسابات (اختياري)'),
     h('div', { class: 'dz-sec-h' }, 'التأمين على البضاعة'), insWrap);
   // UI-127-STEPS (٢٨ ديسمبر ٢٠٢٦ — قرار محمد 282219607): الطلب ٦ خطوات.
   // مفيش حقل جديد ومفيش حقل ضايع: نفس العناصر بتتنقل بين حاويات الخطوات، والإرسال بيقرا من نفس العناصر زي الأول.
-  const stepType = h('div', {});
-  const stepPlace = h('div', {});
-  const stepGoods = h('div', {});
-  const stepOps = h('div', {});
-  const stepPay = h('div', {});
-  const stepReview = h('div', {});
   stepType.append(secAppt, intlBox, typeWrap);              // نوع الطلب (محلي/دولي · نوع الشاحنة) + الميعاد والتاريخ
   stepPlace.append(secPlace);
   {   // UI-144: نقاط متعددة (تحميل/تسليم إضافية) — اختياري، وبالسيرفر نفس الحدود (١٢ نقطة)
