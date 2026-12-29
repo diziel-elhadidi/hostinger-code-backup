@@ -58,8 +58,9 @@ const tripOf = (code) => { const o = D.db.prepare('SELECT code,status,offer,to_p
   return o; };
 const list = (code) => D.db.prepare('SELECT * FROM op_diversions WHERE op=? ORDER BY id DESC').all(String(code || ''));
 const openOf = (code) => D.db.prepare("SELECT * FROM op_diversions WHERE op=? AND status IN ('" + OPEN.join("','") + "') ORDER BY id DESC LIMIT 1").get(String(code || ''));
+const openList = (code) => D.db.prepare("SELECT * FROM op_diversions WHERE op=? AND status IN ('" + OPEN.join("','") + "') ORDER BY id DESC").all(String(code || ''));
 const view = (r) => r ? ({
-  id: r.id, op: r.op, old_to: r.old_to || '', new_to: r.new_to || '', km_added: r.km_added == null ? null : +r.km_added,
+  id: r.id, op: r.op, old_to: r.old_to || '', new_to: r.new_to || '', from: r.old_to || '', to: r.new_to || '', km_added: r.km_added == null ? null : +r.km_added,
   c_amount: r.c_amount == null ? null : +r.c_amount, s_amount: r.s_amount == null ? null : +r.s_amount, c_cur: r.c_cur || M.BASE_CUR,
   // DIVERSION-OPEN-PRICE: السعر الجديد للعميل بعد التسعير = نفس c_amount المحسوب على السيرفر (مش حساب جديد)، وnull قبل التسعير
   price: r.c_amount == null ? null : +r.c_amount, price_cur: r.c_cur || M.BASE_CUR, s_cur: r.s_cur || M.BASE_CUR,
@@ -248,4 +249,4 @@ async function routeOp({ req, res, p, method, u, send, readBody, bad, forbid, nf
   return false;
 }
 
-module.exports = { ST, OPEN, MOVED, APPROVERS, PRICERS, request, price, decide, cancel, list, openOf, view, route, routeOp, tripOf , confirm, missingConfirms };
+module.exports = { ST, OPEN, MOVED, APPROVERS, PRICERS, request, price, decide, cancel, list, openOf, openList, byId: rowOf, view, route, routeOp, tripOf , confirm, missingConfirms };

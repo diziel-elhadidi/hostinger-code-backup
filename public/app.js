@@ -12714,9 +12714,15 @@ function chatBtn(code, label) { return h('a', { class: 'btn ghost sm', href: '/c
 function portalTripActions(s) {
   const out = [];
   const dv = s.diversions || [];
-  const open = s.diversion_open;
-  if (open) out.push(h('div', { class: 'panel' }, h('h4', {}, 'طلب تحويلة'),
-    h('div', { class: 'asst-chk warn' }, `طلبت تحويل الرحلة إلى «${open.new_to}»${open.km_added ? ' (+' + fmtNum(open.km_added) + ' كم)' : ''}. الطلب ${open.status} — الشركة بتسعّره وتعتمده، وبعدها الوجهة بتتغير.`)));
+  // DIVERSION-OPEN-LIST (٣٠ ديسمبر ٢٠٢٦ — محمد): التحويلات بقت قايمة، كل تحويلة بسعرها وموافقتها لوحدها.
+  const opens = Array.isArray(s.diversion_open) ? s.diversion_open : (s.diversion_open ? [s.diversion_open] : []);
+  if (opens.length) out.push(h('div', { class: 'panel' }, h('h4', {}, opens.length > 1 ? 'طلبات تحويلة' : 'طلب تحويلة'),
+    opens.map(open => h('div', { class: 'asst-chk warn', style: 'margin-bottom:6px' },
+      h('div', {}, `تحويل الرحلة إلى «${open.to || open.new_to}»${open.km_added ? ' (+' + fmtNum(open.km_added) + ' كم)' : ''} — ${open.status}` + (open.price != null ? ' · الفرق المطلوب ' + fmtNum(open.price) + ' ' + (open.price_cur || '') : ' · السعر بيتحدد')).
+      open.price != null ? h('button', { class: 'btn gold', style: 'margin-top:6px', onclick: async () => {
+        try { await api('portal/shipments/' + encodeURIComponent(s.code) + '/diversion/confirm', { method: 'POST', body: { id: open.id } }); toast('تمت الموافقة على التحويلة'); location.reload(); }
+        catch (e) { toast(tr(e.message), true); }
+      } }, 'موافق على السعر') : null))));
   else if (s.can_diversion) {
     const to = h('input', { placeholder: 'الوجهة الجديدة', 'aria-label': 'الوجهة الجديدة' });
     const km = h('input', { type: 'number', min: 0, placeholder: 'زيادة المسافة (كم) — اختياري', 'aria-label': 'زيادة المسافة' });

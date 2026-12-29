@@ -1,30 +1,43 @@
 'use strict';
-// DIVERSION-OPEN-PRICE (٣٠ ديسمبر ٢٠٢٦): تطبيق العميل بقى بيقرا سعر التحويلة الجديد من diversion_open.
-//   المطلوب: نفس الرقم المحسوب على السيرفر (c_amount) من غير أي حساب جديد، وnull قبل التسعير،
-//   ونصيب المالك (s_amount) مايتغيّرش.
+// DIVERSION-OPEN-PRICE (٣٠ ديسمبر ٢٠٢٦ — محمد): التحويلات بقت قايمة على الرحلة، كل تحويلة بسعرها وموافقتها لوحدها.
+//   المطلوب: كل عنصر فيه id · from · to · price · price_cur · status · السعر = c_amount بالظبط (مش حساب جديد)،
+//   null قبل التسعير، والموافقة على تحويلة ما بتغطيش التانية، وs_amount (نصيب المالك) مايتغيّرش.
 const N = require('./_named')('DIVERSION-OPEN-PRICE');
 const D = N.boot();
 const TD = N.req('tripdiversion');
 
 const ins = (row) => Number(D.db.prepare("INSERT INTO op_diversions(op,old_to,new_to,km_added,c_amount,s_amount,c_cur,s_cur,status,requested_by,requested_role,requested_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)")
-  .run(row.op, row.old_to || 'القاهرة', row.new_to || 'أسيوط', row.km_added == null ? null : row.km_added,
+  .run(row.op, row.old_to || 'القاهرة', row.new_to, row.km_added == null ? null : row.km_added,
     row.c_amount == null ? null : row.c_amount, row.s_amount == null ? null : row.s_amount,
     row.c_cur || 'EGP', row.s_cur || 'EGP', row.status, 'qa', 'operations', D.now()).lastInsertRowid);
 
-// ١) قبل التسعير: price = null
-const id1 = ins({ op: 'OP-DV-1', status: 'بانتظار التسعير' });
-const v1 = TD.view(TD.openOf('OP-DV-1'));
-N.ok(v1 && v1.price === null, '١) قبل التسعير diversion_open.price = null (العميل يرجع لرسالة «السعر بيتحدد»)', v1 && v1.price);
+// تحويلتين على نفس الرحلة: واحدة متسعّرة وواحدة لسه
+const id1 = ins({ op: 'OP-DV-9', new_to: 'أسيوط', status: 'بانتظار الاعتماد', c_amount: 9200, s_amount: 5000, km_added: 60 });
+const id2 = ins({ op: 'OP-DV-9', new_to: 'سوهاج', status: 'بانتظار التسعير', km_added: 120 });
 
-// ٢) بعد التسعير: price = c_amount نفسه
-const id2 = ins({ op: 'OP-DV-2', status: 'بانتظار الاعتماد', c_amount: 9200, s_amount: 5000, c_cur: 'EGP' });
-const v2 = TD.view(TD.openOf('OP-DV-2'));
-N.ok(v2 && v2.price === 9200 && v2.price === v2.c_amount, '٢) بعد التسعير price = c_amount (٩٢٠٠) — نفس رقم السيرفر مش حساب جديد', v2 && { price: v2.price, c_amount: v2.c_amount });
-N.ok(v2 && v2.price_cur === 'EGP', '٣) price_cur = عملة العميل من التحويلة', v2 && v2.price_cur);
+// ١) القايمة فيها التحويلتين، وكل عنصر فيه الحقول المطلوبة
+const list = TD.openList('OP-DV-9').map(TD.view);
+N.ok(Array.isArray(list) && list.length === 2, '١) التحويلات قايمة (٢ تحويلات على نفس الرحلة)', String(list.length));
+const keys = ['id', 'from', 'to', 'price', 'price_cur', 'status'];
+N.ok(list.every(x => keys.every(k => k in x)), '٢) كل عنصر فيه id · from · to · price · price_cur · status', keys.filter(k => !(k in (list[0] || {}))).join(','));
 
-// ٤) نصيب المالك ما اتلمسش
-N.ok(v2 && v2.s_amount === 5000, '٤) s_amount (نصيب المالك) زي ما هو — ٥٠٠٠ من غير أي تغيير', v2 && v2.s_amount);
+// ٣) كل تحويلة بسعرها: المتسعّرة ٩٢٠٠ واللي لسه null
+const a = list.find(x => x.id === id1), b = list.find(x => x.id === id2);
+N.ok(a && a.price === 9200 && a.price === a.c_amount, '٣) التحويلة المتسعّرة price = c_amount (٩٢٠٠)', a && a.price);
+N.ok(b && b.price === null, '٤) التحويلة اللي لسه ما اتسعّرتش price = null', b && b.price);
+N.ok(a && a.price_cur === 'EGP' && a.to === 'أسيوط' && a.from === 'القاهرة', '٥) price_cur والعملة والوجهتين (from/to)', a && [a.from, a.to, a.price_cur].join('/'));
 
-// ٥) اللي بيتبعت للعميل فعلًا هو نفس الـview (portal بينادي TD.view)
-N.ok(typeof TD.openOf('OP-DV-2') === 'object' && TD.view(TD.openOf('OP-DV-2')).price === 9200, '٥) مسار البوابة (openOf → view) بيرجّع نفس السعر', 'ok');
+// ٦) الموافقة على واحدة ما بتغطيش التانية
+TD.confirm(id1, 'ops', { u: { role: 'admin', username: 'qa' } });
+const r1 = TD.byId(id1), r2 = TD.byId(id2);
+N.ok(r1 && r1.ok_ops && !r2.ok_ops, '٦) موافقة التشغيل على تحويلة واحدة — التانية لسه من غير موافقة', (r1 && r1.ok_ops ? 'ok' : '') + '|' + (r2 && r2.ok_ops ? 'ok' : ''));
+N.ok(TD.openList('OP-DV-9').length === 2, '٧) الموافقة على واحدة ما بتقفلش التانية (لسه ٢ مفتوحين)', String(TD.openList('OP-DV-9').length));
+
+// ٨) نصيب المالك ما اتلمسش
+N.ok(r1.s_amount === 5000, '٨) s_amount زي ما هو (٥٠٠٠)', String(r1.s_amount));
+
+// ٩) ربط البوابة: diversion_open قايمة + التأكيد بالـid
+const PS = require('fs').readFileSync(require('path').join(__dirname, '..', 'portal.js'), 'utf8');
+N.ok(/s\.diversion_open = s\.diversions_open/.test(PS), '٩) البوابة بتبعت diversion_open كقايمة', 'portal.js');
+N.ok(/const _wantId = \+\(b\.id \|\| b\.diversion_id \|\| 0\)/.test(PS), '١٠) راوت التأكيد بياخد id التحويلة مش آخر واحدة مفتوحة', 'portal.js');
 N.done();

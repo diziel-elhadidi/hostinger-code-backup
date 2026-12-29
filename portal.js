@@ -1335,7 +1335,7 @@ function oneShipment(u, code) {
   try { s.doc_access = require('./shipdoc').forShipment(x.c, o); } catch (e) { s.doc_access = { error: 'docs_unavailable' }; }   // 2026-12-15: رخص السواق والعربية والرقم القومي للعميل — على نقلته وبعد موافقة السواق   // المطلوب والناقص على النقلة
   try { Object.assign(s, require('./pflow').state(o.code)); } catch (e) {}
   // WP-09 (UJ-LOAD-37): التحويلات على النقلة — المفتوحة والتاريخ — وتقدر تطلب واحدة لو الشحنة اتحركت
-  try { const TD = require('./tripdiversion'); const _op = TD.openOf(o.code); s.diversions = TD.list(o.code).slice(0, 10).map(TD.view); s.diversion_open = TD.view(_op); s.can_diversion = TD.MOVED.includes(String(o.status || '')) && !_op && (kind !== 'client' || !!x.perms.request); } catch (e) { s.diversions = []; s.diversion_open = null; s.can_diversion = false; }
+  try { const TD = require('./tripdiversion'); const _op = TD.openOf(o.code); s.diversions = TD.list(o.code).slice(0, 10).map(TD.view); s.diversions_open = TD.openList(o.code).map(TD.view); s.diversion_open = s.diversions_open; s.can_diversion = TD.MOVED.includes(String(o.status || '')) && !_op && (kind !== 'client' || !!x.perms.request); } catch (e) { s.diversions = []; s.diversion_open = null; s.can_diversion = false; }
   // UJ-CLOSE-05 + UJ-CLOSE-05-1 (2026-12-22): العميل بيشوف شاشة موافقة الإقفال — بنود الإقفال والفرق والمستندات.
   //   قبل كده كان بيشوف «تم التسليم» وبس، والراوت (settle-ok) موجود من غير واجهة بتناديه.
   if (x.kind === 'client') {
@@ -3105,7 +3105,11 @@ async function route(ctx) {
       //   POST /api/portal/shipments/<code>/diversion/confirm
       if (p[1] === 'shipments' && p[2] && p[3] === 'diversion' && p[4] === 'confirm' && method === 'POST') {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
-        const TD = require('./tripdiversion'); const _open = TD.openOf(o.code); if (!_open) throw bad('مفيش طلب تحويلة مفتوح على الرحلة دي');
+        const TD = require('./tripdiversion');
+        const _ids = TD.openList(o.code); const _wantId = +(b.id || b.diversion_id || 0);
+        const _open = _wantId ? TD.byId(_wantId) : (_ids.length === 1 ? _ids[0] : null);
+        if (_wantId && (!_open || _open.op !== o.code)) throw nf('طلب التحويلة مش على الرحلة دي');
+        if (!_open) throw bad(_ids.length > 1 ? 'فيه أكتر من تحويلة مفتوحة — حدّد التحويلة بالـid' : 'مفيش طلب تحويلة مفتوح على الرحلة دي');
         const _want = (kind === 'owner' || kind === 'supplier') ? 'owner' : 'client';
         try { return send(res, 200, { ok: true, diversion: TD.confirm(_open.id, _want, { u }) }), true; }
         catch (e) { if (e && e.status === 409) return send(res, 409, { error: e.message }), true; if (e && e.status === 403) throw forbid(e.message); if (e && e.status === 404) throw nf(e.message); throw bad(e.message); }
