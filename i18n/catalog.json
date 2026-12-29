@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2125,
-   "ui": 94032,
+   "err": 2142,
+   "ui": 94060,
    "enum": 1
   },
   "counts": {
-   "total": 19655,
-   "error": 2105,
+   "total": 19683,
+   "error": 2088,
    "ui": 17265,
    "enum": 148
   }
@@ -98449,6 +98449,118 @@
   "err.2141": {
    "ar": "لا يوجد حد ائتماني",
    "en": "No credit limit"
+  },
+  "ui.94032": {
+   "ar": "مسار الطلبات",
+   "en": "Order flow"
+  },
+  "ui.94033": {
+   "ar": "الطلب بيمشي: مراجعة ← توزيع مبيعات ← مراجعة وثائق ← تسعير. كل دور بيشوف طابوره هو بس.",
+   "en": "The request moves: review → sales assignment → document review → pricing. Each role sees only its own queue."
+  },
+  "ui.94034": {
+   "ar": "مفيش طابور متاح لحسابك.",
+   "en": "No queue is available for your account."
+  },
+  "ui.94035": {
+   "ar": "راجعها: ",
+   "en": "Reviewed by: "
+  },
+  "ui.94036": {
+   "ar": "الطلب بقى عليك",
+   "en": "The request is now yours"
+  },
+  "ui.94037": {
+   "ar": "خده لنفسي",
+   "en": "Claim it"
+  },
+  "ui.94038": {
+   "ar": "اعتماد الوثائق",
+   "en": "Approve documents"
+  },
+  "ui.94039": {
+   "ar": "سبب رفض الوثائق (العميل بيشوفه):",
+   "en": "Reason for rejecting the documents (the client sees it):"
+  },
+  "ui.94040": {
+   "ar": "سبب التسعير",
+   "en": "Pricing reason"
+  },
+  "ui.94041": {
+   "ar": "اكتب سعر أكبر من صفر",
+   "en": "Enter a price greater than zero"
+  },
+  "ui.94042": {
+   "ar": "اكتب سبب التسعير (٥ حروف على الأقل)",
+   "en": "Enter a pricing reason (at least 5 characters)"
+  },
+  "ui.94043": {
+   "ar": "تم تسعير الطلب",
+   "en": "The request has been priced"
+  },
+  "ui.94044": {
+   "ar": "سعّر",
+   "en": "Price it"
+  },
+  "ui.94045": {
+   "ar": "افتح المراجعة",
+   "en": "Open review"
+  },
+  "ui.94046": {
+   "ar": "الشاحنة اتقبلت",
+   "en": "Truck accepted"
+  },
+  "ui.94047": {
+   "ar": "سبب رفض الشاحنة:",
+   "en": "Reason for rejecting the truck:"
+  },
+  "ui.94048": {
+   "ar": "الشاحنة اترفضت",
+   "en": "Truck rejected"
+  },
+  "ui.94049": {
+   "ar": "الوثائق اتاعتمدت — الطلب راح طابور التسعير",
+   "en": "Documents approved — the request moved to the pricing queue"
+  },
+  "ui.94050": {
+   "ar": "الوثائق اترفضت",
+   "en": "Documents rejected"
+  },
+  "ui.94051": {
+   "ar": "راجعها",
+   "en": "Reviewed by"
+  },
+  "ui.94052": {
+   "ar": "الطابور فاضي.",
+   "en": "The queue is empty."
+  },
+  "ui.94053": {
+   "ar": "الوثائق",
+   "en": "Documents"
+  },
+  "ui.94054": {
+   "ar": "مسؤول المبيعات",
+   "en": "Sales owner"
+  },
+  "ui.94055": {
+   "ar": "طابوري — ",
+   "en": "My queue — "
+  },
+  "ui.94056": {
+   "ar": "مفيش شغل في طابورك دلوقتي.",
+   "en": "Nothing in your queue right now."
+  },
+  "ui.94057": {
+   "ar": "توزيع المبيعات",
+   "en": "Sales assignment"
+  },
+  "ui.94058": {
+   "ar": "مراجعة الوثائق",
+   "en": "Document review"
+  },
+  "ui.94059": {
+   "ar": "قبول الشاحنات",
+   "en": "Truck acceptance"
   }
  }
 }
