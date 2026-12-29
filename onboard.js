@@ -283,7 +283,7 @@ async function publicRoute({ req, res, p, method, send, readBody, bad, HttpErr, 
     if (!g) throw new HttpErr(401, 'تعذر التحقق من حساب جوجل. حاول مرة أخرى.');
     if (staffGoogle) { const r = await staffGoogle(g, b); if (r) return send(res, 200, { ok: true }, { 'Set-Cookie': r.cookies }), true; }   // موظف/مالك: إيميل الشركة المسجل على حسابه (قرار المالك 50808008 و50808429)
     let u = D.db.prepare('SELECT * FROM users WHERE google_sub=?').get(g.sub);
-    if (u && !u.active) { const s = signupOf(u.id); throw new HttpErr(403, s && s.status === ST.no ? `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}` : 'الحساب معطّل. تواصل مع الشركة.'); }
+    if (u && !u.active) { const s = signupOf(u.id); throw new HttpErr(403, s && s.status === ST.no ? `تم رفض طلب التسجيل${s.reason ? ': ' + s.reason : ''}` : 'الحساب موقوف حالياً، فمش هينفع تدخل. لو لسه مسجّل جديد: استنى رسالة التفعيل من الشركة. لو حسابك قديم أو محتاج تفعيل: كلّم الشركة على واتساب أو الإيميل info@diziel.com وقولهم رقم موبايلك المسجّل.'); }
     if (!u) {
       const kind = String(b.kind || ''); if (!KINDS[kind]) return send(res, 404, { error: 'لا يوجد حساب مرتبط بحساب جوجل هذا. اضغط "إنشاء حساب" أولاً.', need_signup: true }), true;
       if (limited('su|' + ip, 8, 3600000)) throw new HttpErr(429, 'محاولات كثيرة. حاول بعد ساعة.');
