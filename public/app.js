@@ -13217,7 +13217,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   // UI-133 (قرار محمد ٢٥ ديسمبر): علامة حمرا جنب كل حقل ناقص، مش سطر أخطاء واحد تحت الفورم الطويل.
   const clearMissMarks = () => { const root = (typeof modalEl !== 'undefined' && modalEl) ? modalEl : document;
     root.querySelectorAll('.dz-miss-mark').forEach((n) => n.remove());
-    root.querySelectorAll('[data-miss=1]').forEach((n) => { n.style.borderColor = ''; n.style.background = ''; delete n.dataset.miss; }); };
+    root.querySelectorAll('[data-miss="1"]').forEach((n) => { n.style.borderColor = ''; n.style.background = ''; delete n.dataset.miss; }); };
   const markMissing = (a) => { clearMissMarks(); const root = (typeof modalEl !== 'undefined' && modalEl) ? modalEl : document;
     const labels = [...root.querySelectorAll('label')]; let n = 0;
     for (const raw of (a || [])) { const name = String(raw || '').trim(); if (!name) continue;
