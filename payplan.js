@@ -122,11 +122,34 @@ function rebuild(opCode) {
   ensure();
   const code = String(opCode || '');
   let rows = [];
-  try { rows = D.db.prepare('SELECT * FROM dz_trip_payplan WHERE op_code=?').all(code); } catch (e) { rows = []; }
-  const touched = rows.some((r) => String(r.status || '') !== ST.due);
-  if (touched) return { rebuilt: false, why: 'في دفعات مسجلة على الخطة — مش هعيد البناء', plan: rows };
-  if (rows.length) { D.db.prepare('DELETE FROM dz_trip_payplan WHERE op_code=?').run(code); }
-  return { rebuilt: true, plan: planFor(code) };
+  try { rows = D.db.prepare('SELECT * FROM dz_trip_payplan WHERE op_code=? ORDER BY seq').all(code); } catch (e) { rows = []; }
+  let op = null;
+  try { op = D.db.prepare('SELECT * FROM operations WHERE code=?').get(code); } catch (e) { op = null; }
+  if (!op) return { rebuilt: false, why: 'النقلة مش موجودة', plan: rows };
+  const total = tripClientTotal(op, code) || tripTotal(op);
+  if (!(total > 0)) return { rebuilt: false, why: 'مفيش سعر على النقلة — مش هخمّن', plan: rows };
+  // PAYPLAN-REBUILD-BLOCKED-BY-PAID-ROWS (٣٠/١٢/٢٠٢٦): الدفعات المسجلة **بتفضل زي ما هي**،
+  //   والمتبقي بيتوزع على البنود اللي لسه مستحقة بنسبها — بدل ما نرفض الإصلاح للأبد.
+  const touched = rows.filter((r) => String(r.status || '') !== ST.due);
+  const paidSum = r2(touched.reduce((a, r) => a + (Number(r.paid_amount != null ? r.paid_amount : r.amount) || 0), 0));
+  const remaining = r2(total - paidSum);
+  if (remaining < -0.009) return { rebuilt: false, why: 'المسجل أكبر من إجمالي النقلة — مراجعة مالية', plan: rows, paid: paidSum, total: total };
+  const P = pcts();
+  const keys = [['deposit', 1], ['on_arrival', 2], ['before_unload', 3]].filter(([k]) => !touched.some((r) => String(r.key) === k));
+  const pctSum = keys.reduce((a, [k]) => a + (Number(P[k]) || 0), 0) || 100;
+  const ins = D.db.prepare('INSERT INTO dz_trip_payplan(op_code,seq,key,label,pct,amount,due_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
+  const start = String(op.start_date || op.load_date || '').slice(0, 10);
+  const dueAt = (k) => (start ? start + 'T00:00:00' : null);
+  let acc = 0;
+  D.tx(() => {
+    D.db.prepare('DELETE FROM dz_trip_payplan WHERE op_code=? AND status=?').run(code, ST.due);
+    keys.forEach(([k, seq], i) => {
+      const amt = i === keys.length - 1 ? r2(remaining - acc) : r2(remaining * (Number(P[k]) || 0) / pctSum);
+      acc = r2(acc + amt);
+      ins.run(code, seq, k, labelOf(k, P[k]), P[k], amt, dueAt(k), ST.due, now(), now());
+    });
+  });
+  return { rebuilt: true, kept_paid: touched.length, paid: paidSum, total: total, remaining: remaining, plan: D.db.prepare('SELECT * FROM dz_trip_payplan WHERE op_code=? ORDER BY seq').all(code) };
 }
 function mark(id, status, opts) {
   ensure(); opts = opts || {};

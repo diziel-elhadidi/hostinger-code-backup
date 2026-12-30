@@ -89,7 +89,17 @@ module.exports = function createPayments(D) {
       // السكيما الفعلية: snapshot.money.client_total
       const mo = (snap && typeof snap.money === 'object' && snap.money) ? snap.money : snap;
       const t = (mo.client_total != null && mo.client_total !== '') ? Number(mo.client_total) : null;
-      return { cur: String(mo.currency || cur).trim() || cur, due: Number.isFinite(t) ? r2(t) : null, bol_id: b.id, operation: b.operation || null };
+      // PAYMENTS-BASE-EXCLUDES-ADMIN-FEE (٣٠/١٢/٢٠٢٦): الدفعة على البوليصة كانت بتتقارن بـsnapshot.client_total
+      //   (٢١٬٥٠٠) بينما مستحق العميل على النقلة ٢٢٬١٤٥ (فيه الإداري ٣٪) ⇒ دفعة ٦٤٥ تترفض. لو البوليصة مربوطة
+      //   بنقلة، السقف = مستحق النقلة من نفس الدالة الواحدة (dueFor)، وأكبر من الاتنين.
+      let _dueV = Number.isFinite(t) ? r2(t) : null;
+      try {
+        if (b.operation) {
+          const _op = D.db.prepare('SELECT * FROM operations WHERE code=?').get(String(b.operation));
+          if (_op) { const _td = dueFor(null, _op, require('./compute')); if (_td != null && (_dueV == null || _td > _dueV)) _dueV = r2(_td); }
+        }
+      } catch (e) { }
+      return { cur: String(mo.currency || cur).trim() || cur, due: _dueV, bol_id: b.id, operation: b.operation || null };
     }
     if (o.operation) {
       // قرار محمد 2026-12-16: المستحق = النولون (سعر الوحدة × الكمية) + المصاريف المتفق عليها + العطلات.
