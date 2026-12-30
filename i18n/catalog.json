@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 95493,
+   "ui": 95571,
    "enum": 1
   },
   "counts": {
-   "total": 21150,
+   "total": 21228,
    "error": 2106,
-   "ui": 18863,
+   "ui": 18941,
    "enum": 181
   }
  },
@@ -104612,6 +104612,318 @@
   "ui.95492": {
    "ar": "وصلتك عروض أسعار على طلبك.",
    "en": "You have received quotes on your request."
+  },
+  "ui.95493": {
+   "ar": "أسئلة شائعة عن نقل البضائع والأسعار والتتبع | Diziel - ديزل",
+   "en": "FAQ on freight, pricing and tracking | Diziel"
+  },
+  "ui.95494": {
+   "ar": "أسئلة شائعة عن نقل البضائع مع ديزل",
+   "en": "Frequently asked questions about freight with Diziel"
+  },
+  "ui.95495": {
+   "ar": "يُحدَّد السعر لكل شحنة حسب المسافة والوزن ونوع الشاحنة، وبعد مراجعة الشحنة يصلك سعر مكتوب. اطلب عرض سعر ونرد عليك.",
+   "en": "The price is set per shipment by distance, weight and truck type, and after reviewing the shipment you receive a written price. Request a quote and we will reply."
+  },
+  "ui.95496": {
+   "ar": "هل السعر في الموقع نهائي؟",
+   "en": "Is the price on the website final?"
+  },
+  "ui.95497": {
+   "ar": "لا، هذا سعر استرشادي وغير ملزم، وهو قبل ضريبة القيمة المضافة. السعر النهائي يُؤكَّد بعد مراجعة فريق ديزل لتفاصيل الشحنة: نوع البضاعة، ومواعيد التحميل، وظروف الطريق.",
+   "en": "No, it is indicative and non-binding, and excludes VAT. The final price is confirmed after the Diziel team reviews the shipment details: cargo type, loading dates and road conditions."
+  },
+  "ui.95498": {
+   "ar": "كيف يُحسب أقل وزن وأقل مسافة؟",
+   "en": "How are the minimum weight and minimum distance calculated?"
+  },
+  "ui.95499": {
+   "ar": "أقصى حمولة صافية 40 طنًا للنقلة الواحدة، وأقل مسافة تُحسب 50 كم، والسعر النهائي يُراجع على تفاصيل الشحنة.",
+   "en": "The maximum net payload is 40 tonnes per trip, the minimum billable distance is 50 km, and the final price is reviewed against the shipment details."
+  },
+  "ui.95500": {
+   "ar": "بعد أن تبدأ الرحلة يشارك السائق موقعه من تطبيق السائقين أو رابط التتبع، وترى كذلك مراحل الرحلة: بدأت، تحمّلت، في الطريق، سُلِّمت. وإن كان لديك رابط تتبع من ديزل، افتحه وتابع منه.",
+   "en": "After the trip starts, the driver shares his location from the driver app or the tracking link, and you also see the trip stages: started, loaded, en route, delivered. If you have a Diziel tracking link, open it and follow from there."
+  },
+  "ui.95501": {
+   "ar": "ما مواعيد العمل؟",
+   "en": "What are the working hours?"
+  },
+  "ui.95502": {
+   "ar": "ديزل تعمل 24 ساعة طوال أيام الأسبوع. يمكنك طلب نقلة أو عرض سعر، ومتابعة شحنتك على الخريطة في أي وقت، والتواصل متاح على الهاتف والواتساب طوال اليوم.",
+   "en": "Diziel operates 24 hours a day, all week. You can request a trip or a quote and track your shipment on the map at any time, and contact is available by phone and WhatsApp all day."
+  },
+  "ui.95503": {
+   "ar": "هل تنقلون إلى أي محافظات؟",
+   "en": "Do you deliver to any governorate?"
+  },
+  "ui.95504": {
+   "ar": "نقل بري بين كل محافظات مصر، من موانئ الإسكندرية ودمياط وبورسعيد والعين السخنة والمناطق الصناعية حتى الصعيد والبحر الأحمر وسيناء والوادي الجديد.",
+   "en": "Road freight between all governorates of Egypt, from the ports of Alexandria, Damietta, Port Said and Ain Sokhna and the industrial zones, to Upper Egypt, the Red Sea, Sinai and the New Valley."
+  },
+  "ui.95505": {
+   "ar": "ما المستندات المطلوبة لفتح حساب؟",
+   "en": "What documents are required to open an account?"
+  },
+  "ui.95506": {
+   "ar": "للعميل (شركة): السجل التجاري، والبطاقة الضريبية، وبطاقة الرقم القومي للمسؤول. لصاحب الشاحنات (مورد): بطاقة الرقم القومي، والسجل التجاري أو البطاقة الضريبية. للسائق: بطاقة الرقم القومي، ورخصة القيادة. وتُراجع المستندات قبل تفعيل الحساب.",
+   "en": "For a client (company): commercial register, tax card and the responsible person's national ID. For a truck owner (supplier): national ID and commercial register or tax card. For a driver: national ID and driving licence. Documents are reviewed before the account is activated."
+  },
+  "ui.95507": {
+   "ar": "لدي شاحنات، كيف أعمل معكم؟",
+   "en": "I have trucks — how do I work with you?"
+  },
+  "ui.95508": {
+   "ar": "افتح حساب مورد من الموقع، وارفع مستنداتك، وبعد المراجعة أضف شاحناتك وسائقيك (كل واحد يُراجع)، ثم تستلم رحلات وتتابع مستحقاتك من تطبيق الموردين.",
+   "en": "Open a supplier account on the website, upload your documents, and after review add your trucks and drivers (each is reviewed), then receive trips and follow your dues from the supplier app."
+  },
+  "ui.95509": {
+   "ar": "كيف يتم إثبات التسليم؟",
+   "en": "How is proof of delivery done?"
+  },
+  "ui.95510": {
+   "ar": "يرفع السائق صورة إثبات التسليم (إيصال الاستلام الموقّع) من تطبيقه، وتُسجَّل على الرحلة. وأي عجز أو تلف يجب أن يُكتب على بوليصة النقل وقت الاستلام قبل التوقيع.",
+   "en": "The driver uploads a photo of the proof of delivery (the signed receipt) from his app, and it is recorded on the trip. Any shortage or damage must be written on the waybill at receipt before signing."
+  },
+  "ui.95511": {
+   "ar": "ما طرق الدفع المتاحة؟",
+   "en": "What payment methods are available?"
+  },
+  "ui.95512": {
+   "ar": "نقدي، تحويل بنكي، إنستاباي، محفظة إلكترونية، شيك، مقاصة.",
+   "en": "Cash, bank transfer, InstaPay, e-wallet, cheque, clearing."
+  },
+  "ui.95513": {
+   "ar": "٤٠ طنًا صافيًا للنقلة الواحدة. والشحنة الأكبر تُقسم على أكثر من عربية، وتنسيقها يتم مع فريق التشغيل.",
+   "en": "40 net tonnes per trip. Larger shipments are split across more than one truck, coordinated with the operations team."
+  },
+  "ui.95514": {
+   "ar": "الخليج والسعودية والسودان وليبيا، ومنفذ رفح. والخط يُحدَّد حسب نوع البضاعة والمستندات المطلوبة والموعد.",
+   "en": "The Gulf, Saudi Arabia, Sudan and Libya, and the Rafah crossing. The route is set according to the cargo type, the required documents and the timing."
+  },
+  "ui.95515": {
+   "ar": "عندما تزيد الكمية عن عربية واحدة فالمشكلة ليست السعر فقط: المشكلة في الجدول. من يتحمّل أولًا، وأي عربية فين، ومتى تصل. ديزل تدير النقلة كخطة واحدة بأكثر من عربية.",
+   "en": "When the volume exceeds one truck the problem is not only price: it is the schedule. Who loads first, which truck goes where, and when it arrives. Diziel manages the move as one plan with multiple trucks."
+  },
+  "ui.95516": {
+   "ar": "أسعار النقل الثقيل في مصر 2026 — Diziel - ديزل",
+   "en": "Heavy freight prices in Egypt 2026 — Diziel"
+  },
+  "ui.95517": {
+   "ar": "يُحدَّد السعر لكل شحنة حسب المسافة والوزن ونوع الشاحنة. اطلب عرض سعر ويصلك سعر مكتوب بعد مراجعة الشحنة.",
+   "en": "The price is set per shipment by distance, weight and truck type. Request a quote and you receive a written price after reviewing the shipment."
+  },
+  "ui.95518": {
+   "ar": "هل تريد معرفة سعر شحنتك؟",
+   "en": "Do you want to know your shipment price?"
+  },
+  "ui.95519": {
+   "ar": "اطلب عرض سعر ونرد عليك بسعر مكتوب قبل التحرك.",
+   "en": "Request a quote and we will reply with a written price before departure."
+  },
+  "ui.95520": {
+   "ar": "يُحدَّد السعر لكل شحنة حسب المسافة والوزن ونوع الشاحنة، وبعد مراجعة الشحنة يصلك سعر مكتوب. اطلب عرض سعر وسنرد عليك.",
+   "en": "The price is set per shipment by distance, weight and truck type, and after reviewing the shipment you receive a written price. Request a quote and we will reply."
+  },
+  "ui.95521": {
+   "ar": "هل السعر المذكور في الموقع نهائي؟",
+   "en": "Is the price stated on the website final?"
+  },
+  "ui.95522": {
+   "ar": "لا، هذا سعر استرشادي وغير ملزم، وهو قبل ضريبة القيمة المضافة. والسعر النهائي يتأكد بعد مراجعة فريق ديزل لتفاصيل الشحنة: نوع البضاعة، ومواعيد التحميل، وظروف الطريق.",
+   "en": "No, it is indicative and non-binding, and excludes VAT. The final price is confirmed after the Diziel team reviews the shipment details: cargo type, loading dates and road conditions."
+  },
+  "ui.95523": {
+   "ar": "كن وكيل ديزل — اكسب من تسجيل السائقين ومن كل نقلة | Diziel - ديزل",
+   "en": "Become a Diziel agent — earn from driver registrations and every trip | Diziel"
+  },
+  "ui.95524": {
+   "ar": "كن وكيل ديزل",
+   "en": "Become a Diziel agent"
+  },
+  "ui.95525": {
+   "ar": "كن وكيلًا رسميًا لديزل في منطقتك: استقطب سائقين وأصحاب سيارات للتسجيل على المنصة، وتابع تشغيلهم، واكسب عمولة على كل تسجيل وعلى كل نقلة ينفّذونها. والوكيل عندنا ليس مجرد مسوّق، بل شريك نمو وتشغيل محلي.",
+   "en": "Become an official Diziel agent in your area: bring drivers and vehicle owners to register on the platform, follow up their operation, and earn a commission on every registration and every trip they perform. Our agent is not just a marketer but a local growth and operations partner."
+  },
+  "ui.95526": {
+   "ar": "كيف تكسب؟",
+   "en": "How do you earn?"
+  },
+  "ui.95527": {
+   "ar": "مصادر دخل وكيل ديزل",
+   "en": "Diziel agent income sources"
+  },
+  "ui.95528": {
+   "ar": "متى تُحسب",
+   "en": "When it is counted"
+  },
+  "ui.95529": {
+   "ar": "500 جنيه",
+   "en": "EGP 500"
+  },
+  "ui.95530": {
+   "ar": "2% من قيمة النقلة",
+   "en": "2% of the trip value"
+  },
+  "ui.95531": {
+   "ar": "على كل نقلة سُلِّمت للسيارات والسائقين الذين سجّلتهم",
+   "en": "On every trip delivered by the vehicles and drivers you registered"
+  },
+  "ui.95532": {
+   "ar": "إذا كنت تدير سيارات ملاك على التطبيق",
+   "en": "If you manage owners' vehicles on the app"
+  },
+  "ui.95533": {
+   "ar": "عدد السائقين والملاك الذين ستسجّلهم ويعملون",
+   "en": "The number of drivers and owners you will register who actually work"
+  },
+  "ui.95534": {
+   "ar": "5,000 جنيه",
+   "en": "EGP 5,000"
+  },
+  "ui.95535": {
+   "ar": "10,000 جنيه",
+   "en": "EGP 10,000"
+  },
+  "ui.95536": {
+   "ar": "مثال للتوضيح بالنسب الحالية، وليس وعدًا بدخل ثابت. ودخلك الفعلي حسب عدد السائقين العاملين وقيمة نقلاتهم.",
+   "en": "An example for illustration at current rates, not a promise of fixed income. Your actual income depends on the number of working drivers and the value of their trips."
+  },
+  "ui.95537": {
+   "ar": "تعرّف السائقين وأصحاب السيارات في منطقتك على ديزل وتسجّلهم على المنصة.",
+   "en": "Introduce the drivers and vehicle owners in your area to Diziel and register them on the platform."
+  },
+  "ui.95538": {
+   "ar": "متابعة التشغيل يومًا بيوم",
+   "en": "Day-to-day operational follow-up"
+  },
+  "ui.95539": {
+   "ar": "تكون نقطة الاتصال المباشرة معهم: تحل المشكلات، وترفع معدل التنفيذ، وتقلل التسرّب.",
+   "en": "You are their direct point of contact: solving problems, raising the completion rate and reducing churn."
+  },
+  "ui.95540": {
+   "ar": "تدير سيارات بعض الملاك على التطبيق مقابل عمولة خدمة تتفق عليها معهم.",
+   "en": "You manage some owners' vehicles on the app for a service commission you agree with them."
+  },
+  "ui.95541": {
+   "ar": "لماذا تكون وكيل ديزل؟",
+   "en": "Why become a Diziel agent?"
+  },
+  "ui.95542": {
+   "ar": "500 جنيه لكل سائق أو مالك سيارات تسجّله، بمجرد أن يُفعَّل وينفّذ أول نقلة.",
+   "en": "EGP 500 for each driver or vehicle owner you register, as soon as he is activated and completes his first trip."
+  },
+  "ui.95543": {
+   "ar": "2% من قيمة كل نقلة تنفّذها السيارات والسائقون الذين سجّلتهم، طوال عملهم.",
+   "en": "2% of the value of every trip performed by the vehicles and drivers you registered, for as long as they work."
+  },
+  "ui.95544": {
+   "ar": "مكتب صغير أو حتى من هاتفك. لا تحتاج أسطولًا ولا رأس مال كبير.",
+   "en": "A small office, or even just your phone. You need neither a fleet nor large capital."
+  },
+  "ui.95545": {
+   "ar": "حساب وكيل فيه سائقوك ونقلاتهم وعمولتك والمدفوع لك أولًا بأول.",
+   "en": "An agent account with your drivers, their trips, your commission and what has been paid to you as it happens."
+  },
+  "ui.95546": {
+   "ar": "عقد بينك وبين ديزل يحدد طبيعة العلاقة، وحدود المسؤولية، وآلية الدفع، وموعد استحقاق العمولة.",
+   "en": "A contract between you and Diziel setting the nature of the relationship, liability limits, the payment mechanism and when the commission falls due."
+  },
+  "ui.95547": {
+   "ar": "تدريب ونماذج متابعة ومؤشرات أداء، حتى يعمل كل وكيل بنفس الجودة.",
+   "en": "Training, follow-up templates and performance indicators so every agent works to the same quality."
+  },
+  "ui.95548": {
+   "ar": "نبدأ بتجربة في منطقة أو اثنتين، وبعدها التوسع على أساس الأرقام الفعلية.",
+   "en": "We start with a trial in one or two areas, then expand on the basis of actual numbers."
+  },
+  "ui.95549": {
+   "ar": "سجّل بياناتك من النموذج أدناه.",
+   "en": "Register your details in the form below."
+  },
+  "ui.95550": {
+   "ar": "نفعّل حساب الوكيل، وتستلم كودًا ورابطًا خاصًا بك تسجّل به السائقين والملاك.",
+   "en": "We activate the agent account, and you receive your own code and link for registering drivers and owners."
+  },
+  "ui.95551": {
+   "ar": "تابع عملك وعمولتك من حسابك، والعمولة تُصرف لك بانتظام.",
+   "en": "Follow your work and commission from your account, and the commission is paid to you regularly."
+  },
+  "ui.95552": {
+   "ar": "بعد التسجيل ستدخل حسابك فورًا وترفع المستندات. وست راجعها الإدارة وتفعّل حسابك كوكيل.",
+   "en": "After registering you enter your account immediately and upload the documents. Management reviews them and activates your account as an agent."
+  },
+  "ui.95553": {
+   "ar": "(هو اسم المستخدم)",
+   "en": "(it is the username)"
+  },
+  "ui.95554": {
+   "ar": "عدد السائقين والملاك الذين تستطيع تسجيلهم تقريبًا",
+   "en": "The approximate number of drivers and owners you can register"
+  },
+  "ui.95555": {
+   "ar": "(8 أحرف على الأقل)",
+   "en": "(at least 8 characters)"
+  },
+  "ui.95556": {
+   "ar": "لديك حساب؟ ادخل حساب الوكيل",
+   "en": "Have an account? Sign in to the agent account"
+  },
+  "ui.95557": {
+   "ar": "متى تستحق عمولة التسجيل؟",
+   "en": "When does the registration commission fall due?"
+  },
+  "ui.95558": {
+   "ar": "عندما يُفعَّل السائق أو مالك السيارة الذي سجّلته على ديزل وينفّذ أول نقلة ويسلّمها. فالتسجيل وحده بغير عمل لا يُحسب، لأن الهدف سائقون يعملون فعلًا.",
+   "en": "When the driver or vehicle owner you registered on Diziel is activated, completes his first trip and delivers it. Registration alone without work does not count, because the aim is drivers who actually work."
+  },
+  "ui.95559": {
+   "ar": "كيف تُحسب عمولة النقلات؟",
+   "en": "How is the trips commission calculated?"
+  },
+  "ui.95560": {
+   "ar": "2% من قيمة كل نقلة سُلِّمت واعتمدتها الإدارة، لأي سائق أو سيارة سجّلتها. وتظهر لك في حسابك نقلة بنقلة.",
+   "en": "2% of the value of every delivered trip approved by management, for any driver or vehicle you registered. It appears in your account trip by trip."
+  },
+  "ui.95561": {
+   "ar": "كيف يُسجَّل السائقون باسمي؟",
+   "en": "How are drivers registered under my name?"
+  },
+  "ui.95562": {
+   "ar": "بعد التفعيل تستلم رابطًا خاصًا فيه كود الوكيل الخاص بك. وأي سائق أو مالك يسجّل من هذا الرابط (أو يكتب الكود أثناء التسجيل) يُحسب لك تلقائيًا.",
+   "en": "After activation you receive your own link containing your agent code. Any driver or owner who registers through this link (or enters the code during registration) is counted for you automatically."
+  },
+  "ui.95563": {
+   "ar": "هل يجب أن يكون لدي سجل تجاري وبطاقة ضريبية؟",
+   "en": "Must I have a commercial register and tax card?"
+  },
+  "ui.95564": {
+   "ar": "نعم، الوكيل يعمل معنا رسميًا بعقد. وإن لم يكن لديك عقد بعد، سجّل طلبك ونوضّح لك المطلوب. والضرائب على دخلك مسؤوليتك حسب وضعك القانوني.",
+   "en": "Yes, the agent works with us formally under a contract. If you do not have one yet, submit your request and we will explain what is needed. Tax on your income is your responsibility according to your legal status."
+  },
+  "ui.95565": {
+   "ar": "هل أستطيع إدارة سيارات أشخاص آخرين؟",
+   "en": "Can I manage other people's vehicles?"
+  },
+  "ui.95566": {
+   "ar": "نعم. يمكنك إدارة سيارات بعض الملاك على التطبيق وأخذ عمولة إدارة تتفق عليها معهم، وهي غير عمولة ديزل.",
+   "en": "Yes. You can manage some owners' vehicles on the app and take a management commission you agree with them, separate from the Diziel commission."
+  },
+  "ui.95567": {
+   "ar": "هل هناك وكلاء في كل المحافظات؟",
+   "en": "Are there agents in every governorate?"
+  },
+  "ui.95568": {
+   "ar": "نبدأ بعدد محدود من الوكلاء في كل منطقة، وتُراجع الطلبات بعناية. سجّل مبكرًا لتحجز منطقتك.",
+   "en": "We start with a limited number of agents per area, and requests are reviewed carefully. Register early to reserve your area."
+  },
+  "ui.95569": {
+   "ar": "مثال: المنيا — مركز ملوي",
+   "en": "Example: Minya — Mallawi district"
+  },
+  "ui.95570": {
+   "ar": "نقل بضائع لكل محافظات مصر — Diziel - ديزل",
+   "en": "Freight to all governorates of Egypt — Diziel"
   }
  }
 }
