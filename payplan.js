@@ -163,6 +163,21 @@ function warnCount() {
   try { return D.db.prepare('SELECT COUNT(*) c FROM dz_payplan_warn').get().c; } catch (e) { require('./moneyfail').throwMoney('payplan.js:132', e); }   // كان catch → 0: تحذيرات العربون كانت تبان صفر
 }
 // البوابة: النقلة ماتتحركش من غير العربون — الوضع من payplan_gate_mode
+// BR-02 (قرار محمد ٣٠/١٢/٢٠٢٦): العربون ١٠/٥٠/٤٠ للأفراد فقط — الشركات الموثوقة بتعدي بدون عربون.
+// fail-closed: أي خطأ أو بيانات ناقصة = العميل بيتعامل كفرد ويفضل عليه العربون.
+function isTrustedCompany(opCode) {
+  try {
+    const op = D.db.prepare('SELECT offer FROM operations WHERE code=?').get(String(opCode));
+    if (!op || !op.offer) return false;
+    const of = D.db.prepare('SELECT client FROM offers WHERE code=?').get(String(op.offer));
+    if (!of || !of.client) return false;
+    const pt = D.db.prepare('SELECT type, trusted, client_class FROM parties WHERE code=?').get(String(of.client));
+    if (!pt) return false;
+    const isCompany = /شركة|مؤسسة/.test(String(pt.type || '')) || String(pt.client_class || '') === 'شركة';
+    const trusted = pt.trusted === 1 || pt.trusted === true || String(pt.trusted || '') === 'موثوق';
+    return isCompany && trusted;
+  } catch (e) { return false; }
+}
 function canStart(opCode, opts) {
   ensure(); opts = opts || {};
   // أمان النشر: لو الترحيل ماجراش لسه، بيتعمل هنا أول مرة قبل أي حكم — عشان مفيش نقلة شغالة تتقفل قبل الترحيل.
@@ -171,6 +186,7 @@ function canStart(opCode, opts) {
   const code = String(opCode || '');
   if (md === 'off') return { ok: true, mode: 'off' };
   if (isGrandfathered(code)) return { ok: true, mode: md, grandfathered: true };
+  if (isTrustedCompany(code)) return { ok: true, mode: md, why: 'عميل شركة موثوقة — بدون عربون (BR-02)' };
   const rows = planFor(code);
   if (!rows.length) return { ok: true, mode: md, why: 'مفيش خطة — مش بنمنع' };
   const dep = rows.find((x) => x.key === 'deposit');
@@ -225,4 +241,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { route, ensure, planFor, mark, canStart, depositPaid, cancel, tripTotal, pcts, ST, mode, warnCount, warnLog, migrate, isGrandfathered, MODES, KEY, DEF_MODE };
+module.exports = { route, ensure, planFor, mark, canStart, isTrustedCompany, depositPaid, cancel, tripTotal, pcts, ST, mode, warnCount, warnLog, migrate, isGrandfathered, MODES, KEY, DEF_MODE };
