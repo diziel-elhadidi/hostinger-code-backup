@@ -161,7 +161,9 @@ function moveGateSince(write) {
 }
 // نفس تجميع المدخلات اللي GET move-ready بيعمله — دالة واحدة
 function moveReadyOf(code, o) {
-  const op = o || D.db.prepare('SELECT code, truck, driver, client_ok, status, created_at FROM operations WHERE code=?' + D.noTest('operations')).get(String(code || ''));
+  const op = o || // MOVE-GATE-READS-STALE-APPROVALS (٣٠/١٢/٢٠٢٦): الـSELECT كان بيجيب client_ok بس من غير owner_ok/driver_ok/price_mode،
+  //   فـ opsaccept.stateOf كان بيشوفهم undefined ويرجّع «مستنية قبول السواق» حتى بعد ما الاتنين «نعم» في القاعدة.
+  D.db.prepare('SELECT code, truck, driver, client_ok, owner_ok, driver_ok, price_mode, status, created_at FROM operations WHERE code=?' + D.noTest('operations')).get(String(code || ''));
   if (!op) return null;
   let acc = null; try { acc = require('./opsaccept').stateOf(op); } catch (e) { acc = null; }
   // PAY-GATE-FAIL-CLOSED (قرار main ٢٢ ديسمبر ٢٠٢٦): الفحص اللي وقع = مش جاهز، مش جاهز.

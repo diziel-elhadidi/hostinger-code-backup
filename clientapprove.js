@@ -56,7 +56,8 @@ function portalUsers(client) {
   try { return D.db.prepare("SELECT id FROM users WHERE role='portal' AND active=1 AND party=?").all(String(client)).map((r) => r.id); } catch (e) { return []; }
 }
 // هل النقلة محتاجة طلب موافقة دلوقتي؟ (عربية + سواق + الحالة «بانتظار»)
-function needsAsk(o) { return !!(o && o.truck && o.driver && String(o.client_ok || '') === PENDING); }
+// MOVE-GATE-CLIENT-WINDOW-CLOSES: «فاضي» = لسه محتاج موافقة زي «بانتظار» — وإلا النقلة اللي بتتخلق من غير إسناد تفضل نافذتها مقفولة.
+function needsAsk(o) { return !!(o && o.truck && o.driver && (String(o.client_ok || '') === PENDING || String(o.client_ok || '') === '')); }
 
 // بيتنادى بعد حفظ النقلة (server.js: after(code)) — بيولّد سطر الطلب مرة واحدة لكل (نقلة/عربية/سواق)
 function afterAssign(code, u) {
