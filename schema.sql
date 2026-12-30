@@ -5139,3 +5139,18 @@ CREATE TABLE IF NOT EXISTS profit_distributions(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   period TEXT, amount REAL NOT NULL, rows_json TEXT NOT NULL,
   note TEXT, at TEXT, by_user TEXT);
+
+-- 2026-12-29 (MATCH-PAY-TERMS-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS pay_term_matches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  offer TEXT NOT NULL,
+  carrier TEXT NOT NULL,
+  score INTEGER,
+  verdict TEXT,
+  reasons TEXT,
+  client_term TEXT,
+  carrier_term TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS pay_term_matches_offer ON pay_term_matches(offer);

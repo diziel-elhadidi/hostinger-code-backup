@@ -2,6 +2,12 @@
 // 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
 // الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
+  // 2026-12-29 (MATCH-PAY-TERMS-1229): أحكام مطابقة شروط الدفع — الكود إنجليزي ثابت والعربي للعرض
+  pay_term_verdicts: {
+    'مطابق': ['OK', 'Match'],
+    'محتاج موافقة': ['NEEDS_APPROVAL', 'Needs approval'],
+    'مرفوض': ['BLOCKED', 'Blocked'],
+  },
   trip_types: {
     'نقل محلي': ['LOCAL', 'Local haul'],
     'نقل دولي': ['INTL', 'International haul'],
