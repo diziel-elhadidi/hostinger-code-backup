@@ -14,8 +14,8 @@
 const path = require('node:path');
 const H = require('./_evharness').boot('vatbol');
 const D = H.D;
-let fails = 0;
-const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(JSON.stringify(x)).slice(0, 220) : '')); } else console.log('✓ ' + l); };
+let fails = 0, passes = 0;   // TEST-SELF-COUNTER-WRONG: العدّاد المحلي لازم يروح للهارنس، وإلا التقرير بيقول «٠ فحص»
+const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + (x !== undefined ? ' — ' + String(JSON.stringify(x)).slice(0, 220) : '')); } else { passes++; console.log('✓ ' + l); } };
 
 const now = D.now();
 const ROOT = path.join(__dirname, '..');
@@ -121,5 +121,5 @@ const good = VG.checkTotal({ base: 10000, vat: 1400, total: 11400, on: true, whe
 ok(good.ok, '(٣) والسطر والمبلغ مع بعض ⇒ سليم', good.violations);
 
 console.log('\nVAT-PER-BOL-QUESTION: ' + (fails ? 'FAILED: ' + fails : 'ALL PASS'));
-try { H.done(); } catch (e) {}
+try { H.done(null, { pass: passes, fail: fails }); } catch (e) {}
 process.exit(fails ? 1 : 0);
