@@ -29,6 +29,9 @@ function sideOf(u) {
   const role = String(u.role || '');
   if (role === 'agent') return 'agent';
   const own = ownerTrucks(u); if (own.size) return 'owner';
+  // 2026-12-30 (قرار محمد): مالك من غير ربط عربيات في الداتا لسه مالك — طرفه OW-% في parties.
+  // الفجوة إن ٥ من ٢٥ مالك مالهمش صف نشط في truck_owner_links؛ ده بند بيانات منفصل، مش سبب يمنع الشاشة.
+  if (/^OW-/i.test(partyOf(u))) return 'owner';
   const ag = agentTrucks(u); if (ag.size) return 'agent';
   if (role === 'owner') return 'owner';
   return null;
