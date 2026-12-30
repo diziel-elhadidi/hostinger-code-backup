@@ -58,6 +58,9 @@ stub('agent', { activeAgent: () => null });
 
 // لقطات جدول truck_agent_links للوكيل
 try { mem.exec("CREATE TABLE IF NOT EXISTS truck_agent_links (id INTEGER PRIMARY KEY, agent_party TEXT, truck TEXT, status TEXT)"); } catch (e) { }
+mem.exec("CREATE TABLE IF NOT EXISTS agents (id INTEGER PRIMARY KEY, code TEXT, own_party TEXT, user_id INTEGER, status TEXT, name TEXT, trip_pct REAL)");
+mem.exec("CREATE TABLE IF NOT EXISTS parties (code TEXT PRIMARY KEY, name TEXT, type TEXT, phone TEXT, status TEXT)");
+const setAgents = (rows) => { mem.exec('DELETE FROM agents'); for (const r of rows || []) mem.prepare("INSERT INTO agents(code,own_party,user_id,status,name,trip_pct) VALUES(?,?,?,?,?,?)").run(r.code || null, r.own_party || null, r.user_id || null, r.status || 'نشط', r.name || null, r.trip_pct || 0); };
 const setAgentLinks = (rows) => { mem.exec('DELETE FROM truck_agent_links'); for (const r of rows || []) mem.prepare("INSERT INTO truck_agent_links(agent_party,truck,status) VALUES(?,?,'نشط')").run(r.agent_party, r.truck); };
 const setOwners = (m) => { OWNERS = m || {}; };
 const setCompute = (c) => { COMP = c; };
@@ -78,4 +81,4 @@ const call = async (route, c) => { SENT = null; let err = null; try { await rout
 const passed = (r) => !r.err || r.err.status !== 403;
 const done = (name) => { console.log(name + ' pass=' + pass + ' fail=' + fail); process.exit(fail ? 1 : 0); };
 
-module.exports = { mem, AUDIT, stub, setOwners, setAgentLinks, setCompute, ok, ctx, call, passed, done, err403 };
+module.exports = { mem, AUDIT, stub, setOwners, setAgentLinks, setAgents, setCompute, ok, ctx, call, passed, done, err403 };

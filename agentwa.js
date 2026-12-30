@@ -232,7 +232,12 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send: out, readBody, bad, forbid, nf } = ctx;
   if (!p || p[0] !== 'agent-wa') return false;
   const canWrite = !!u && ['admin', 'executive', 'sales', 'sales_mgr', 'ops_mgr', 'operations'].includes(String(u.role));
-  const isAgentAcct = !!u && String(u.role) === 'agent';   // PERMS-17 / UJ-PRICE-11
+  // UJ-PRICE-11 (٣٠ ديسمبر ٢٠٢٦ — إثبات حي على برود): حسابات الوكلاء الحقيقية كلها role='portal' (CD-025, 01000000777)،
+  // والدور 'agent' مش موجود في الواقع — فالحارس كان شغال على دور مش موجود. التعريف هنا هو نفسه تعريف السيرفر
+  // (server.js:2698 _agentAcct): صف في agents بـown_party أو code أو user_id. المالك والعميل مالهمش صف → 403 زي ما هم.
+  const isAgentAcct = !!u && (String(u.role) === 'agent' || (String(u.role) === 'portal' && (() => {
+    try { return !!D.db.prepare('SELECT 1 AS x FROM agents WHERE own_party=? OR code=? OR user_id=? LIMIT 1').get(String(u.party || ''), String(u.party || ''), u.id); } catch (e) { return false; }
+  })()));
   const canRead = !!u && (['admin', 'executive', 'sales', 'sales_mgr', 'ops_mgr', 'operations', 'accountant', 'data'].includes(String(u.role)) || isAgentAcct);
   if (method === 'GET') {
     if (!canRead) throw forbid('رسائل الوكلاء للمبيعات والتشغيل والإدارة');
