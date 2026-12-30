@@ -5418,3 +5418,196 @@ CREATE TABLE IF NOT EXISTS after_hours_alerts (
   by TEXT
 );
 CREATE INDEX IF NOT EXISTS after_hours_alerts_day ON after_hours_alerts(day, severity);
+
+-- 2026-12-30 (LOAD-CONSOLIDATION): خطط تجميع الحمولات — سجل مستقل، مفيش أي تعديل على الطلبات
+CREATE TABLE IF NOT EXISTS load_groups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL,
+  day TEXT,
+  lane TEXT,
+  cargo TEXT,
+  tons REAL,
+  capacity_tons REAL,
+  utilization REAL,
+  status TEXT,
+  at TEXT,
+  by TEXT,
+  UNIQUE(code, day)
+);
+CREATE TABLE IF NOT EXISTS load_group_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  group_code TEXT NOT NULL,
+  day TEXT,
+  shipment TEXT NOT NULL,
+  tons REAL
+);
+CREATE INDEX IF NOT EXISTS load_group_items_day ON load_group_items(day, group_code);
+
+-- 2026-12-30 (HEAVY-HAUL-OVERSIZE): تصاريح النقل الثقيل وفحوص التصنيف — سجل مستقل
+CREATE TABLE IF NOT EXISTS heavy_permits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  number TEXT,
+  authority TEXT,
+  issued_at TEXT,
+  expires_at TEXT,
+  status TEXT,
+  note TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE INDEX IF NOT EXISTS heavy_permits_op ON heavy_permits(operation, kind);
+CREATE TABLE IF NOT EXISTS heavy_checks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation TEXT NOT NULL,
+  class TEXT,
+  flags TEXT,
+  required TEXT,
+  ready INTEGER DEFAULT 0,
+  missing TEXT,
+  at TEXT,
+  by TEXT
+);
+
+-- 2026-12-30 (UJ-NEW-29): حركات البالتات بالكميات — جدول مستقل عن pallets و pallet_moves
+CREATE TABLE IF NOT EXISTS pallet_unit_moves (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party TEXT NOT NULL,
+  unit TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  qty REAL NOT NULL,
+  operation TEXT,
+  at TEXT,
+  note TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_pallet_unit_party ON pallet_unit_moves(party, unit);
+
+-- 2026-12-30 (UJ-NEW-10): مظلة ديزل — طلبات · عروض الوكلاء · الترسيات
+CREATE TABLE IF NOT EXISTS vip_jobs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE,
+  client TEXT,
+  from_place TEXT,
+  to_place TEXT,
+  cargo TEXT,
+  tons REAL,
+  ready_at TEXT,
+  due_at TEXT,
+  client_days REAL,
+  status TEXT,
+  note TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE TABLE IF NOT EXISTS vip_bids (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  job TEXT NOT NULL,
+  bidder TEXT NOT NULL,
+  price REAL,
+  currency TEXT,
+  payout_days REAL,
+  rating REAL,
+  docs_complete INTEGER DEFAULT 1,
+  note TEXT,
+  status TEXT,
+  at TEXT
+);
+CREATE INDEX IF NOT EXISTS vip_bids_job ON vip_bids(job, status);
+CREATE TABLE IF NOT EXISTS vip_awards (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  job TEXT NOT NULL,
+  bidder TEXT NOT NULL,
+  price REAL,
+  total_cost REAL,
+  payout_plan TEXT,
+  at TEXT,
+  by TEXT
+);
+
+-- 2026-12-30 (UJ-NEW-15): الإيصالات الإلكترونية — سجل إثبات للعميل، مفيش أي كتابة على الفلوس
+CREATE TABLE IF NOT EXISTS ereceipts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  number TEXT NOT NULL UNIQUE,
+  party TEXT NOT NULL,
+  amount REAL NOT NULL,
+  currency TEXT,
+  method TEXT,
+  paid_at TEXT,
+  operation TEXT,
+  invoice TEXT,
+  note TEXT,
+  checksum TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'ISSUED',
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE INDEX IF NOT EXISTS ereceipts_party ON ereceipts(party, paid_at);
+
+-- عدّاد الرقم التسلسلي: صف واحد لكل شهر، بيتزوّد جوه معاملة واحدة مع الإدراج.
+-- مفيش صفوف بتتزرع — بيتعمل عند أول إيصال في الشهر (وبيبدأ من أعلى رقم موجود لو القاعدة قديمة).
+CREATE TABLE IF NOT EXISTS receipt_counters (
+  ym TEXT PRIMARY KEY,
+  seq INTEGER NOT NULL,
+  updated_at TEXT
+);
+
+-- 2026-12-30 (GEOFENCE-ENTRY-EXIT-ALERT): مناطق التنبيه وأحداث الدخول/الخروج
+-- قراءة بس من track_points — مفيش جدول تتبع جديد ومفيش أي كتابة على النقلة
+CREATE TABLE IF NOT EXISTS geofence_zones (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE,
+  name_ar TEXT,
+  name_en TEXT,
+  kind TEXT,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  radius_m REAL NOT NULL DEFAULT 150,
+  active INTEGER NOT NULL DEFAULT 1,
+  note TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE TABLE IF NOT EXISTS geofence_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation TEXT NOT NULL,
+  zone TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  at TEXT,
+  ts INTEGER,
+  lat REAL,
+  lng REAL,
+  distance_m REAL,
+  created_at TEXT,
+  alerted INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(operation, zone, kind, ts)
+);
+CREATE INDEX IF NOT EXISTS geofence_events_op ON geofence_events(operation, ts);
+
+-- SHEET-ITEMS-034 (٣٠ ديسمبر ٢٠٢٦): نسخة محلية من بنود شيت «خطة الإقفال النهائية».
+-- الشاشة بتقرا من هنا — **مش من الشيت**. المزامنة بتقرا الشيت وتكتب هنا (اتجاه واحد).
+CREATE TABLE IF NOT EXISTS sheet_items (
+  code TEXT PRIMARY KEY,
+  title TEXT,
+  role TEXT,
+  dept TEXT,
+  status TEXT,               -- الحالة كما هي في الشيت بالحرف
+  state TEXT,                -- open | closed (المشتق اللي الشاشة بتعدّ بيه)
+  build_state TEXT,
+  evidence_state TEXT,
+  evidence TEXT,
+  notes TEXT,
+  sort_row INTEGER,          -- ترتيب الصف في الشيت (للثبات)
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_sheet_items_state ON sheet_items(state);
+CREATE INDEX IF NOT EXISTS ix_sheet_items_role ON sheet_items(role);
+CREATE INDEX IF NOT EXISTS ix_sheet_items_dept ON sheet_items(dept);
+-- آخر مزامنة: المصدر والعدد والوقت — الشاشة بتعرضها فوق عشان تعرف البيانات قديمة ولا لأ.
+CREATE TABLE IF NOT EXISTS sheet_sync_meta (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  sheet_id TEXT, sheet_name TEXT, rows INTEGER, header_row INTEGER,
+  synced_at TEXT, synced_by TEXT, error TEXT
+);

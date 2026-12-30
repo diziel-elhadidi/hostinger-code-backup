@@ -1,0 +1,70 @@
+'use strict';
+/* ============================================================================
+   itemsapi.js — SHEET-ITEMS-034 (٣٠ ديسمبر ٢٠٢٦)
+   GET  /api/items        — بنود الشيت من الجدول المحلي، بفلاتر وعدادات مع الصفحة.
+   POST /api/items/sync   — مزامنة يدوية من الشيت (قراءة بس من الشيت، كتابة على الجدول المحلي).
+   الشاشة بتقرا من هنا — **مش من جوجل**. لو جوجل وقع الشاشة بتفضل شغالة على آخر مزامنة.
+   ============================================================================ */
+const D = require('./db');
+const S = require('./itemssync');
+
+const STAFF = ['admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr', 'operations', 'ops_mgr', 'sales', 'sales_mgr', 'data', 'reviewer', 'fleet_mgr', 'privacy_officer', 'hr_officer', 'it_officer'];
+const OWNER_ROLES = ['admin', 'executive'];
+
+const clampInt = (v, def, min, max) => { const n = parseInt(String(v == null ? '' : v), 10); if (!isFinite(n)) return def; return Math.max(min, Math.min(max, n)); };
+const qs = (s, max) => String(s == null ? '' : s).trim().slice(0, max || 80);
+
+function where(q) {
+  const w = []; const a = [];
+  if (q.role) { w.push('role = ?'); a.push(q.role); }
+  if (q.dept) { w.push('dept = ?'); a.push(q.dept); }
+  if (q.status) { w.push('status = ?'); a.push(q.status); }
+  if (q.state) { w.push('state = ?'); a.push(q.state); }
+  if (q.build_state) { w.push('build_state = ?'); a.push(q.build_state); }
+  if (q.q) { w.push('(code LIKE ? OR title LIKE ? OR dept LIKE ?)'); const t = '%' + q.q + '%'; a.push(t, t, t); }
+  return { sql: w.length ? ' WHERE ' + w.join(' AND ') : '', args: a };
+}
+
+function counts(q) {
+  // العدادات على نفس الفلاتر **بدون** state/limit — عشان المستخدم يشوف توزيع الحالات وهو مفلتر بدور مثلًا
+  const base = Object.assign({}, q); delete base.state;
+  const w = where(base);
+  const rows = D.db.prepare('SELECT state, COUNT(*) c FROM sheet_items' + w.sql + ' GROUP BY state').all(...w.args);
+  const out = { open: 0, closed: 0, total: 0 };
+  for (const r of rows) { const k = r.state === 'closed' ? 'closed' : 'open'; out[k] += r.c; out.total += r.c; }
+  return out;
+}
+
+function list(q) {
+  const w = where(q);
+  const limit = clampInt(q.limit, 50, 1, 500);
+  const offset = clampInt(q.offset, 0, 0, 1000000);
+  const total = D.db.prepare('SELECT COUNT(*) c FROM sheet_items' + w.sql).get(...w.args).c;
+  const items = D.db.prepare('SELECT code,title,role,dept,status,state,build_state,evidence_state,evidence,notes,sort_row,updated_at FROM sheet_items' + w.sql + ' ORDER BY sort_row ASC, code ASC LIMIT ? OFFSET ?').all(...w.args, limit, offset);
+  const m = S.meta();
+  const stale = !m || !m.synced_at ? true : (Date.now() - Date.parse(m.synced_at) > 24 * 3600 * 1000);
+  return { ok: true, items, count: items.length, total, limit, offset, counts: counts(q), sync: m ? { synced_at: m.synced_at, rows: m.rows, by: m.synced_by, error: m.error || null, stale } : { synced_at: null, rows: 0, by: '', error: null, stale: true } };
+}
+
+async function route(ctx) {
+  const { req, res, url, method, u, send, bad, forbid } = ctx;
+  const path = String(url.pathname || '');
+  if (path !== '/api/items' && path !== '/api/items/sync') return false;
+  const role = String((u && u.role) || '');
+  if (!u || !STAFF.includes(role)) throw forbid('شاشة البنود لفريق ديزل بس');
+  if (path === '/api/items' && method === 'GET') {
+    const q = { role: qs(url.searchParams.get('role')), dept: qs(url.searchParams.get('dept')), status: qs(url.searchParams.get('status')), state: qs(url.searchParams.get('state')), build_state: qs(url.searchParams.get('build_state')), q: qs(url.searchParams.get('q'), 60), limit: url.searchParams.get('limit'), offset: url.searchParams.get('offset') };
+    if (q.state && q.state !== 'open' && q.state !== 'closed') throw bad('state لازم يكون open أو closed');
+    return send(res, 200, list(q)), true;
+  }
+  if (path === '/api/items/sync') {
+    if (method !== 'POST') throw bad('المزامنة POST بس');
+    if (!OWNER_ROLES.includes(role)) throw forbid('مزامنة الشيت لمدير النظام أو التنفيذي بس');
+    const r = await S.sync({ by: u.username });
+    try { D.audit(u.username, 'items_sync', 'sheet_items', '', { rows: r.rows, header_row: r.header_row }); } catch (e) { }
+    return send(res, 200, Object.assign({ ok: true }, r)), true;
+  }
+  return false;
+}
+
+module.exports = { route, list, counts };
