@@ -21,6 +21,11 @@ server.listen(0, '127.0.0.1', async () => {
   const port = 0;   // IN-PROCESS-CALL
   try {
     // السياسة اللي محمد قررها: ٦ لغير الموظفين · ١٢ للموظفين
+    // 2026-12-30 (main): القيمة ٦/١٢ كانت مطابقة لثوابت password.js، فالتيست كان بيعدّي حتى لو /api/public رجع للمصدر التاني.
+    // بنجرّب ٧/١٤ الأول عشان نثبت إن الرقم جاي من الإعداد فعلًا، مش من ثابت في الكود.
+    D.setSetting('password_policy', JSON.stringify({ partner: 7, staff: 14 }));
+    const pub0 = await call(port, 'GET', '/api/public');
+    ok(pub0.json.pw_min === 7 && pub0.json.pw_min_staff === 14, '٠) مصدر واحد: /api/public بيتبع الإعداد ٧/١٤ مش ثوابت الكود', pub0.json.pw_min + '/' + pub0.json.pw_min_staff);
     D.setSetting('password_policy', JSON.stringify({ partner: 6, staff: 12 }));
 
     const pub = await call(port, 'GET', '/api/public');
