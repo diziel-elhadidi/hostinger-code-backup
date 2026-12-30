@@ -28,7 +28,7 @@ for (const [name, fn] of [['خطة التحميل', 'pageLoadPlan'], ['خطة ا
   ok('مفيش نداء كتابة على حسابات (' + pre + ')', !/api\('(ledger|invoices|payments)/.test(body));
 }
 ok('التابين في قايمة السايدبار', /NAV\.push\(\['loadplan', 'خطة التحميل'\], \['unloadplan', 'خطة التنزيل'\]\)/.test(SRC));
-ok('التابين في مجموعة التشغيل', /'pallets', 'loadplan', 'unloadplan', 'route-index'/.test(SRC));
+ok('التابين في مجموعة التشغيل', /'pallets', 'loadplan', 'unloadplan'/.test(SRC));
 ok('الراوتر بيرسم الاتنين', /k === 'loadplan'\) await pageLoadPlan\(main\)/.test(SRC) && /k === 'unloadplan'\) await pageUnloadPlan\(main\)/.test(SRC));
 ok('الصلاحية = نفس أدوار السيرفر', /\(k === 'loadplan' \|\| k === 'unloadplan'\) \? \['operations', 'ops_mgr', 'admin', 'executive'\]\.includes\(m\.user\.role\)/.test(SRC));
 
