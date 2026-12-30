@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 95110,
+   "ui": 95493,
    "enum": 1
   },
   "counts": {
-   "total": 20767,
+   "total": 21150,
    "error": 2106,
-   "ui": 18480,
+   "ui": 18863,
    "enum": 181
   }
  },
@@ -103080,6 +103080,1538 @@
   "ui.94933": {
    "ar": "٩. الإلغاء",
    "en": "9. Cancellation"
+  },
+  "ui.95110": {
+   "ar": "الخادم غير متاح حاليًا ولم يُحفظ التغيير. حاول بعد دقيقة، وإن تكرر ذلك أبلغ الإدارة.",
+   "en": "The server is unavailable right now and the change was not saved. Try again in a minute, and if it repeats, report it to management."
+  },
+  "ui.95111": {
+   "ar": "أُلغي: كلمة المرور مطلوبة",
+   "en": "Cancelled: password required"
+  },
+  "ui.95112": {
+   "ar": "تم تفعيل التنبيه الصوتي",
+   "en": "Sound alert enabled"
+  },
+  "ui.95113": {
+   "ar": "اكتب رقم موبايلك المسجّل على الحساب، والإيميل الذي تريد إضافته. الإدارة ستُفعّله، ثم استخدم «نسيت كلمة المرور».",
+   "en": "Enter the mobile number registered on the account and the email you want to add. Management will activate it, then use \"Forgot password\"."
+  },
+  "ui.95114": {
+   "ar": "اكتب الكود الذي وصلك على الإيميل (صالح ٥ دقائق)",
+   "en": "Enter the code sent to your email (valid for 5 minutes)"
+  },
+  "ui.95115": {
+   "ar": "الدخول بجوجل غير مفعّل الآن — ادخل بالموبايل وكلمة المرور.",
+   "en": "Google sign-in is not enabled now — sign in with your mobile and password."
+  },
+  "ui.95116": {
+   "ar": "🔴 تنبيه: مفتاح التقارير المالية يعمل على التيست — بيانات حقيقية مكشوفة الآن. سيُغلق تلقائيًا خلال {v1} دقيقة تقريبًا (اضغط للإيقاف الآن)",
+   "en": "🔴 Alert: the financial reports key is live on test — real data is exposed now. It will close automatically in about {v1} minutes (tap to stop now)"
+  },
+  "ui.95117": {
+   "ar": "آخر ما فتحته",
+   "en": "Recently opened"
+  },
+  "ui.95118": {
+   "ar": "اسم الدخول فقط هو الذي يتغيّر. بياناتك وصلاحياتك وحساب المالك (إن كنت المالك) تنتقل تلقائيًا. ستحتاج الدخول بالاسم الجديد في المرة القادمة.",
+   "en": "Only the login name changes. Your data, permissions and the owner account (if you are the owner) move automatically. You will need to sign in with the new name next time."
+  },
+  "ui.95119": {
+   "ar": "تم حفظ الاسم",
+   "en": "Name saved"
+  },
+  "ui.95120": {
+   "ar": "الإيميل الذي تريد إضافته لحسابك:",
+   "en": "The email you want to add to your account:"
+  },
+  "ui.95121": {
+   "ar": "لا يوجد إيميل على الحساب — أضفه لتستقبل الإشعارات وإعادة تعيين كلمة المرور",
+   "en": "No email on the account — add one to receive notifications and password resets"
+  },
+  "ui.95122": {
+   "ar": "غير مفعّل — ننصحك بتفعيله",
+   "en": "Not enabled — we recommend enabling it"
+  },
+  "ui.95123": {
+   "ar": "اعرض الأجهزة التي فتحت حسابك وأغلق ما ليس جهازك",
+   "en": "See the devices signed in to your account and close the ones that are not yours"
+  },
+  "ui.95124": {
+   "ar": "هذه هي الأجهزة التي فتحت حسابك. أي جهاز ليس جهازك أغلقه من هنا.",
+   "en": "These are the devices signed in to your account. Close any device that is not yours from here."
+  },
+  "ui.95125": {
+   "ar": "يمكنك فتح حسابك على أكثر من جهاز في الوقت نفسه. أي جهاز ليس جهازك أغلقه أو احظره.",
+   "en": "You can be signed in on more than one device at the same time. Close or block any device that is not yours."
+  },
+  "ui.95126": {
+   "ar": "(هذا الجهاز)",
+   "en": " (this device)"
+  },
+  "ui.95127": {
+   "ar": "${d.device}${d.current ? ' (هذا الجهاز)' : ''}",
+   "en": "${d.device}${d.current ? ' (this device)' : ''} "
+  },
+  "ui.95128": {
+   "ar": "أُنشئ بواسطة",
+   "en": "Created by"
+  },
+  "ui.95129": {
+   "ar": "غير متاح{v1}{v2}",
+   "en": "Not available{v1}{v2}"
+  },
+  "ui.95130": {
+   "ar": "— مفتاح settings.legal_enforce غير موجود (سلوك مقصود حتى تصل النصوص المعتمدة)",
+   "en": " — the settings.legal_enforce key is missing (intentional until the approved texts arrive)"
+  },
+  "ui.95131": {
+   "ar": "نشر ${who} إصدار v${x.version}؟ الإصدار المنشور الحالي يبقى محفوظًا، والجديد يحل محله، وكل المستخدمين في هذا الجمهور سيُطلب منهم القبول من جديد.",
+   "en": "Publish ${who} version v${x.version}? The current published version stays saved, the new one replaces it, and every user in this audience will be asked to accept again."
+  },
+  "ui.95132": {
+   "ar": "قبل أن تكمل، يجب أن توافق على النصوص القانونية الخاصة بحسابك. الموافقة واحدة على كل النصوص الإجبارية، وتُسجَّل بالنسخة والتاريخ.",
+   "en": "Before you continue, you must accept the legal texts for your account. One acceptance covers all mandatory texts, and it is recorded with version and date."
+  },
+  "ui.95133": {
+   "ar": "يجب أن تسمح للمتصفح بالوصول إلى موقعك للمشاركة.",
+   "en": "You must allow the browser to access your location to share."
+  },
+  "ui.95134": {
+   "ar": "تعذّر جلب موقعك الآن.",
+   "en": "Could not get your location now."
+  },
+  "ui.95135": {
+   "ar": "من قبل",
+   "en": " before"
+  },
+  "ui.95136": {
+   "ar": "طلب حذف حسابك نهائيًا. نسجّل الطلب، ونخرجك من كل الأجهزة. الحساب يبقى عاملًا حتى يوم التنفيذ (٣٠ يومًا)، ويمكنك إلغاء الطلب قبل ذلك التاريخ بالتواصل معنا.",
+   "en": "Request permanent deletion of your account. We record the request and sign you out of all devices. The account stays active until the execution date (30 days), and you can cancel the request before that date by contacting us."
+  },
+  "ui.95137": {
+   "ar": "ما يُمسح: بياناتك الشخصية، ومستنداتك، وأجهزتك، وجلساتك. وما يبقى: الفواتير وبوالص النقل والسجلات المحاسبية للمدة التي يلزمنا بها القانون.",
+   "en": "Deleted: your personal data, documents, devices and sessions. Retained: invoices, waybills and accounting records for the period required by law."
+  },
+  "ui.95138": {
+   "ar": "لن نتمكن من تنفيذ الحذف الآن: {v1}",
+   "en": "We cannot execute the deletion now: {v1}"
+  },
+  "ui.95139": {
+   "ar": "الذي رفعه",
+   "en": "Uploaded by"
+  },
+  "ui.95140": {
+   "ar": "لا توجد مستندات بهذا الفلتر.",
+   "en": "No documents with this filter."
+  },
+  "ui.95141": {
+   "ar": "كل المستندات المرفوعة على أي سجل في النظام، بصلاحياتك نفسها. قراءة وتنزيل فقط — لا حذف من هنا.",
+   "en": "All documents uploaded to any record in the system, under your own permissions. Read and download only — no deletion from here."
+  },
+  "ui.95142": {
+   "ar": "هذا المفتاح ينتظر اعتماد المالك قبل أن يعمل. والمفتاح نفسه يظهر مرة واحدة فقط — احفظه في مكان آمن.",
+   "en": "This key awaits owner approval before it works. The key itself appears only once — store it in a safe place."
+  },
+  "ui.95143": {
+   "ar": "— يُحمّل… (الصفحة السابقة لا تزال ظاهرة)",
+   "en": "— loading… (the previous page is still shown)"
+  },
+  "ui.95144": {
+   "ar": "الشاحنة {v1} ليس لها تكوين محاور — تُحسب على الحد الافتراضي من الإعدادات، وهذا تحذير مسجّل لا رفض.",
+   "en": "Truck {v1} has no axle configuration — it is calculated on the default limit from settings, and this is a recorded warning, not a rejection. "
+  },
+  "ui.95145": {
+   "ar": "أُنشئ {v1} — {v2}{v3}",
+   "en": "Created {v1} — {v2}{v3}"
+  },
+  "ui.95146": {
+   "ar": "الطلب لم يُسعَّر بعد — يمكنك تعديل أي شيء وحفظه.",
+   "en": "The request is not priced yet — you can edit anything and save."
+  },
+  "ui.95147": {
+   "ar": "الطلب سُعِّر — المواعيد والملاحظات وبيانات المستلم تُعدَّل مباشرة، وأي شيء آخر يصبح طلب تعديل للتشغيل.",
+   "en": "The request is priced — dates, notes and consignee details are edited directly, and anything else becomes a change request for operations."
+  },
+  "ui.95148": {
+   "ar": "لا يوجد أي تعديل",
+   "en": "No changes"
+  },
+  "ui.95149": {
+   "ar": "تم حفظ التعديل",
+   "en": "Change saved"
+  },
+  "ui.95150": {
+   "ar": "غيّر حقلًا واحدًا على الأقل ليُرسل طلب تعديل",
+   "en": "Change at least one field to send a change request"
+  },
+  "ui.95151": {
+   "ar": "طلبات التعديل على هذا الطلب",
+   "en": "Change requests on this request"
+  },
+  "ui.95152": {
+   "ar": "غيّر الحقول المقفولة أعلاه، واكتب السبب، وأرسل — التشغيل يراجع ويوافق أو يرفض بسبب، وكل شيء يُسجَّل.",
+   "en": "Change the locked fields above, write the reason and send — operations reviews and approves or rejects with a reason, and everything is recorded."
+  },
+  "ui.95153": {
+   "ar": "لا توجد طلبات تعديل بانتظار القرار.",
+   "en": "No change requests awaiting a decision."
+  },
+  "ui.95154": {
+   "ar": "كل نوع صيانة له مسافة دورية بالكيلومترات، والعداد هو الذي يحدد متى تستحق العربية الصيانة. العداد = آخر قراءة عدّاد مسجّلة في نقلات العربية.",
+   "en": "Each maintenance type has a periodic distance in kilometres, and the odometer determines when the truck is due. Odometer = the last odometer reading recorded in the truck's trips."
+  },
+  "ui.95155": {
+   "ar": "لا توجد قراءة عدّاد مسجّلة",
+   "en": "No odometer reading recorded"
+  },
+  "ui.95156": {
+   "ar": "لم يُنفَّذ من قبل",
+   "en": "Never performed before"
+  },
+  "ui.95157": {
+   "ar": "لا توجد أنواع صيانة معرّفة على الشاشة.",
+   "en": "No maintenance types are defined on the screen."
+  },
+  "ui.95158": {
+   "ar": "يجب أن يكون العداد أكبر من أو يساوي آخر صيانة مسجّلة للنوع نفسه — الخادم يرفض غير ذلك.",
+   "en": "The odometer must be greater than or equal to the last recorded maintenance of the same type — the server rejects anything else."
+  },
+  "ui.95159": {
+   "ar": "لا توجد صيانة مستحقة",
+   "en": "No maintenance due"
+  },
+  "ui.95160": {
+   "ar": "لا توجد عربية عليها صيانة مستحقة الآن.",
+   "en": "No truck has maintenance due now."
+  },
+  "ui.95161": {
+   "ar": "أمر الصيانة له مسار: يُفتح على عربية ← يُنفَّذ عند الورشة ← تُعتمد تكلفته من الحسابات ← يُقفل. لا قيد مالي تلقائي: المصروف المقترح يسجّله المحاسب بيده.",
+   "en": "A maintenance order has a path: opened on a truck → performed at the workshop → its cost approved by accounts → closed. No automatic financial entry: the accountant records the proposed expense manually."
+  },
+  "ui.95162": {
+   "ar": "أُلغي الأمر",
+   "en": "Order cancelled"
+  },
+  "ui.95163": {
+   "ar": "لا توجد حركات مسجّلة.",
+   "en": "No transactions recorded."
+  },
+  "ui.95164": {
+   "ar": "لا توجد أوامر صيانة بهذا الفلتر.",
+   "en": "No maintenance orders with this filter."
+  },
+  "ui.95165": {
+   "ar": "لا توجد تكاليف مسجّلة.",
+   "en": "No costs recorded."
+  },
+  "ui.95166": {
+   "ar": "هذه الشاشة للحسابات والإدارة والتشغيل والمبيعات فقط.",
+   "en": "This screen is for accounts, management, operations and sales only."
+  },
+  "ui.95167": {
+   "ar": "لا توجد خطة سداد للنقلة {code} — إما أن الكود غير صحيح، أو أن النقلة ليس لها إجمالي متفق عليه بعد.",
+   "en": "No payment plan for trip {code} — either the code is wrong, or the trip has no agreed total yet."
+  },
+  "ui.95168": {
+   "ar": "بوابة العربون مقفولة حاليًا (الوضع off) — لا منع.",
+   "en": "The deposit gate is currently off (mode off) — nothing is blocked."
+  },
+  "ui.95169": {
+   "ar": "العربون محصّل — لا شيء متوقف على المال.",
+   "en": "Deposit collected — nothing is held up by money."
+  },
+  "ui.95170": {
+   "ar": "العربون لم يُدفع بعد.",
+   "en": "The deposit has not been paid yet."
+  },
+  "ui.95171": {
+   "ar": "القاعدة: إلغاء العميل قبل ٢٤ ساعة من التحميل → رد نقدي كامل · أقل من ٢٤ ساعة → رصيد للنقلة التالية لا نقدًا · إلغاء ديزل → رد نقدي في كل الحالات.",
+   "en": "The rule: client cancellation more than 24 hours before loading → full cash refund · less than 24 hours → credit for the next trip, not cash · Diziel cancellation → cash refund in all cases."
+  },
+  "ui.95172": {
+   "ar": "أُلغي التحصيل",
+   "en": "Collection cancelled"
+  },
+  "ui.95173": {
+   "ar": "كل تحصيل أو إلغاء يُسجَّل في سجل النشاط باسم من نفّذه.",
+   "en": "Every collection or cancellation is recorded in the activity log under the name of whoever performed it."
+  },
+  "ui.95174": {
+   "ar": "لا توجد حسابات مسجّلة لمالك السيارة {owner}.",
+   "en": "No accounts recorded for vehicle owner {owner}."
+  },
+  "ui.95175": {
+   "ar": "لا توجد حسابات ملاك مسجّلة بعد.",
+   "en": "No owner accounts recorded yet."
+  },
+  "ui.95176": {
+   "ar": "سُجِّل الحساب — ينتظر موافقة شخص آخر ليُفعَّل",
+   "en": "Account recorded — awaiting approval from another person to activate"
+  },
+  "ui.95177": {
+   "ar": "هذه القائمة للحسابات والإدارة والمبيعات فقط.",
+   "en": "This list is for accounts, management and sales only."
+  },
+  "ui.95178": {
+   "ar": "التذاكر التي عليها مبلغ متبقٍّ وليس لها ميعاد صرف مكتوب: لا ميعاد صرف على الطلب، ولا أيام سماح على الطلب أو على كارت العميل. وبمجرد كتابة ميعاد، تخرج التذكرة من القائمة.",
+   "en": "Tickets with an outstanding amount and no written payment date: no payment date on the order, and no grace days on the order or on the client's card. Once a date is written, the ticket leaves the list."
+  },
+  "ui.95179": {
+   "ar": "لا توجد نتائج للبحث.",
+   "en": "No search results."
+  },
+  "ui.95180": {
+   "ar": "لا توجد تذاكر مستحقة بلا ميعاد — كل شيء له ميعاد صرف مكتوب.",
+   "en": "No due tickets without a date — everything has a written payment date."
+  },
+  "ui.95181": {
+   "ar": "لم تُسلَّم بعد",
+   "en": "Not delivered yet"
+  },
+  "ui.95182": {
+   "ar": "الميعاد يُكتب من شاشة الطلب نفسها — هذه الشاشة للقراءة فقط.",
+   "en": "The date is written from the order screen itself — this screen is read-only."
+  },
+  "ui.95183": {
+   "ar": "لا توجد مطالبة",
+   "en": "No claim"
+  },
+  "ui.95184": {
+   "ar": "المطالبة مستند لا مال: تُسجَّل «مفتوحة» وتُعتمد بقرار بشري مكتوب، ولا يوجد أي قيد مالي على النقلة.",
+   "en": "A claim is a document, not money: it is recorded as \"open\" and approved by a written human decision, and there is no financial entry on the trip."
+  },
+  "ui.95185": {
+   "ar": "لا يوجد رقم وثيقة",
+   "en": "No document number"
+  },
+  "ui.95186": {
+   "ar": "· لم يُخطَر بعد",
+   "en": " · not yet notified"
+  },
+  "ui.95187": {
+   "ar": "كود العربية (إن لم يكن الحادث مرتبطًا بنقلة)",
+   "en": "Truck code (if the accident is not linked to a trip)"
+  },
+  "ui.95188": {
+   "ar": "أمر الصيانة للتشغيل، وقيد المطالبة للحسابات. قيد المطالبة يُنشأ «بانتظار الاعتماد» — ولا يدخل الكشف حتى يعتمده محاسب آخر.",
+   "en": "The maintenance order is for operations, and the claim entry is for accounts. The claim entry is created \"awaiting approval\" — and does not enter the statement until another accountant approves it."
+  },
+  "ui.95189": {
+   "ar": "لا توجد قيمة تتغيّر",
+   "en": "No value changes"
+  },
+  "ui.95190": {
+   "ar": "هذه الحدود هي التي تحكم كل عربية. تكوين المحاور المكتوب على العربية يفوز دائمًا؛ وإن لم يكن للعربية تكوين، تُحسب على الحد الافتراضي أدناه — وإن كانت هذه الخانة فارغة، يُحسب حد مشتق من عدد المحاور بقواعد هيئة الطرق والكباري. كل ذلك تحذير في التدقيق، لا رفض.",
+   "en": "These limits govern every truck. The axle configuration recorded on the truck always wins; if the truck has no configuration, it is calculated on the default limit below — and if that field is empty, a limit derived from the number of axles under the Road and Bridge Authority rules is used. All of this is a warning in the audit, not a rejection."
+  },
+  "ui.95191": {
+   "ar": "عدد المحاور غير مسجّل — لا يوجد حد",
+   "en": "Number of axles not recorded — no limit"
+  },
+  "ui.95192": {
+   "ar": "الحد القانوني في مصر على المحور ليس رقمًا واحدًا: المفرد الأمامي ٧ طن · المفرد الخلفي ١٣ · المزدوج الضيق ٢٠ · الثلاثي الضيق ٣٠ (هيئة الطرق والكباري — garb.gov.eg/PermissibleLoads.aspx، قراءة ٢٠٢٦-١٢-٢١). فالعربية التي ليس لها تكوين محاور يُحسب لها حد من عدد محاورها؛ وإن لم يكن عدد المحاور نفسه مسجلًا، فلا حد ولا تخمين. وإن حدد المالك رقمًا افتراضيًا من الإعدادات، فرقمه هو الذي يُعتمد. كل ذلك تحذير مسجّل في التدقيق — لا رفض.",
+   "en": "The legal axle limit in Egypt is not a single number: front single 7 tonnes · rear single 13 · narrow tandem 20 · narrow tridem 30 (Road and Bridge Authority — garb.gov.eg/PermissibleLoads.aspx, read 2026-12-21). A truck with no axle configuration has a limit derived from its axle count; if the axle count itself is not recorded, there is no limit and no guessing. If the owner sets a default number in settings, that number governs. All of this is a recorded warning in the audit — not a rejection."
+  },
+  "ui.95193": {
+   "ar": "كل العربيات لها تكوين محاور مسجّل — لا توجد عربية ماشية على الاشتقاق.",
+   "en": "All trucks have a recorded axle configuration — no truck is running on the derived limit."
+  },
+  "ui.95194": {
+   "ar": ". الحد القانوني يُحدَّد تلقائيًا من تكوين محاور الشاحنة — لا يوجد رقم حمولة مكتوب باليد.",
+   "en": ". The legal limit is determined automatically from the truck's axle configuration — no payload number is written by hand."
+  },
+  "ui.95195": {
+   "ar": "كل بيانات الشركة التي تسمح بها صلاحيتك في ملف واحد",
+   "en": "All company data your permission allows in one file"
+  },
+  "ui.95196": {
+   "ar": "لا توجد أصول مسجّلة بعد.",
+   "en": "No assets recorded yet."
+  },
+  "ui.95197": {
+   "ar": "هذا الشهر رُحِّل من قبل",
+   "en": "This month was already posted"
+  },
+  "ui.95198": {
+   "ar": "لا توجد بيانات بعد — الشاشة تعمل ولا يوجد أي سجل فيها حتى الآن. وبمجرد تسجيل أول سجل سيظهر هنا فورًا. لا أرقام وهمية ولا بيانات مزروعة.",
+   "en": "No data yet — the screen works and has no records so far. As soon as the first record is added it appears here immediately. No fake numbers and no seeded data."
+  },
+  "ui.95199": {
+   "ar": "إعدادات الإيميل غير مضبوطة: كود الدخول بالإيميل لا يعمل، والموظفون بلا تطبيق توثيق لن يستطيعوا الدخول. اضبطه من الإعدادات ونفّذ اختبارًا.",
+   "en": "Email settings are not configured: the email login code does not work, and employees without an authenticator app will not be able to sign in. Configure it from settings and run a test."
+  },
+  "ui.95200": {
+   "ar": "كلمة سر النسخة لا تُفتح بالمفتاح الحالي — تحتاج إعادة تعيين من قسم «النسخة الليلية التلقائية» أدناه.",
+   "en": "The backup password cannot be unlocked with the current key — it needs a reset from the \"Automatic nightly backup\" section below."
+  },
+  "ui.95201": {
+   "ar": "⚠ تحذير أمان: النسخة تحتوي كل بيانات الشركة (عملاء، قيود، مصروفات، سائقين). وهي مشفّرة بكلمة سر النسخة. لا ترسلها على واتساب أو إيميل، ولا تحفظ كلمة السر بجوارها. وإن ضاعت كلمة السر فلا طريقة لفتح النسخة. وكل نسخة وتنزيل يُسجَّل في سجل التدقيق باسمك.",
+   "en": "⚠ Security warning: the backup contains all company data (clients, entries, expenses, drivers). It is encrypted with the backup password. Do not send it on WhatsApp or email, and do not store the password beside it. If the password is lost there is no way to open the backup. Every backup and download is recorded in the audit log under your name."
+  },
+  "ui.95202": {
+   "ar": "زرّا «إنشاء حساب مالك جديد» و«تعيين كمالك» أُزيلا من النظام نهائيًا بقرار المالك (2026-12-05). لا يوجد أي طريق من الويب لإنشاء أو تعيين حساب مالك، وحتى إن نادى أحد الـAPI مباشرة فإنه يرد 403 ويُسجَّل في سجل التدقيق.",
+   "en": "The \"Create new owner account\" and \"Assign as owner\" buttons were removed from the system permanently by the owner's decision (2026-12-05). There is no web path to create or assign an owner account, and even a direct API call returns 403 and is recorded in the audit log."
+  },
+  "ui.95203": {
+   "ar": "تم حفظ {code}",
+   "en": "Saved {code}"
+  },
+  "ui.95204": {
+   "ar": "هذه الصورة مرفوعة من قبل",
+   "en": "This image was uploaded before"
+  },
+  "ui.95205": {
+   "ar": "مطابق {v1} · سيُحدَّث {v2} · موجود أصلًا {v3} · غير موجود {v4} · لوحة مكررة {v5} · خطأ {v6}{v7}",
+   "en": "Matched {v1} · will be updated {v2} · already exists {v3} · missing {v4} · duplicate plate {v5} · error {v6}{v7}"
+  },
+  "ui.95206": {
+   "ar": "مسح للقراءة فقط: لا كتابة ولا تعديل في القديمة ولا في الجديدة. المسار: {v1}",
+   "en": "Read-only scan: no writing or editing in either the old or the new. Path: {v1}"
+  },
+  "ui.95207": {
+   "ar": "إظهار الجداول التي فيها بيانات فقط (",
+   "en": "Show only tables that have data ("
+  },
+  "ui.95208": {
+   "ar": "شاشة سير العمل غير محمّلة.",
+   "en": "The workflow screen is not loaded."
+  },
+  "ui.95209": {
+   "ar": "شاشة المؤشرات غير محمّلة.",
+   "en": "The indicators screen is not loaded."
+  },
+  "ui.95210": {
+   "ar": "شاشة الطاقة الاستيعابية غير محمّلة.",
+   "en": "The capacity screen is not loaded."
+  },
+  "ui.95211": {
+   "ar": "شاشة الرادار غير محمّلة.",
+   "en": "The radar screen is not loaded."
+  },
+  "ui.95212": {
+   "ar": "شاشة خدمة العملاء غير محمّلة.",
+   "en": "The customer-service screen is not loaded."
+  },
+  "ui.95213": {
+   "ar": "شاشة صور العربية غير محمّلة.",
+   "en": "The truck photos screen is not loaded."
+  },
+  "ui.95214": {
+   "ar": "شاشة الالتزام بالإجراءات غير محمّلة.",
+   "en": "The procedure-compliance screen is not loaded."
+  },
+  "ui.95215": {
+   "ar": "شاشة التحصيل غير محمّلة.",
+   "en": "The collection screen is not loaded."
+  },
+  "ui.95216": {
+   "ar": "شاشة تغيير أو إلغاء النقلة غير محمّلة.",
+   "en": "The trip change/cancel screen is not loaded."
+  },
+  "ui.95217": {
+   "ar": "لا توجد إشعارات غير مقروءة.",
+   "en": "No unread notifications."
+  },
+  "ui.95218": {
+   "ar": "لا توجد إشعارات بعد.",
+   "en": "No notifications yet."
+  },
+  "ui.95219": {
+   "ar": "سبب رفض العميل للعرض (يُسجَّل لنعرف لماذا نخسر):",
+   "en": "The client's reason for rejecting the offer (recorded so we know why we lose):"
+  },
+  "ui.95220": {
+   "ar": "اسحب الكارت من عمود إلى عمود لتغيير حالته. السحب إلى \"تم الاتفاق\" يحوّله إلى أمر شغل، وإلى \"مرفوض\" أو \"ملغي\" يطلب السبب. أعمدة العروض المقفولة تعرض آخر 30 يومًا فقط، والباقي في عرض الجدول.",
+   "en": "Drag the card from column to column to change its status. Dragging to \"Agreed\" turns it into a work order, and to \"Rejected\" or \"Cancelled\" asks for the reason. Closed-offer columns show only the last 30 days, and the rest is in the table view."
+  },
+  "ui.95221": {
+   "ar": "لا يوجد بند يُقفل بغير دليل مرفق. البند المكتوب عليه «مبني» وبلا دليل = مفتوح.",
+   "en": "No item is closed without attached evidence. An item marked \"built\" with no evidence = open."
+  },
+  "ui.95222": {
+   "ar": "الدليل: تيست يعدّي، أو سكرين من متصفح حقيقي، أو سطر لوج. ليس كلامًا.",
+   "en": "Evidence: a passing test, a screenshot from a real browser, or a log line. Not words."
+  },
+  "ui.95223": {
+   "ar": "معايير القبول: ألوان الهوية فقط (كحلي #1B2A31 وأبيض) في الوضعين، ولا زر مخفي بلا سبب، ولا زر ميت، وكل شاشة تُوصل إليها من القائمة، ولا شاشة معلّقة.",
+   "en": "Acceptance criteria: brand colours only (navy #1B2A31 and white) in both modes, no hidden button without a reason, no dead button, every screen reachable from the menu, and no hanging screen."
+  },
+  "ui.95224": {
+   "ar": "لا أحد يغيّر حالة مهمة غير صاحبها بالسحب — لا إقفال تلقائي.",
+   "en": "No one but the owner changes a task's status by dragging — no automatic closing."
+  },
+  "ui.95225": {
+   "ar": "لا إثبات — لا يمكن الاعتماد",
+   "en": "No evidence — cannot be marked done"
+  },
+  "ui.95226": {
+   "ar": "حالات ليس لها عمود في البورد: {v}",
+   "en": "Statuses with no column on the board: {v}"
+  },
+  "ui.95227": {
+   "ar": "رابط الإثبات ليس http/https — مرفوض",
+   "en": "The evidence link is not http/https — rejected"
+  },
+  "ui.95228": {
+   "ar": "لا يحتاج كودًا",
+   "en": "No code needed"
+  },
+  "ui.95229": {
+   "ar": "هذه كل الصفوف",
+   "en": "These are all the rows"
+  },
+  "ui.95230": {
+   "ar": "لا توجد نقلات مرتبطة بهذا المشروع بعد — تربطها من خانة «المشروع» على شاشة النقلة.",
+   "en": "No trips linked to this project yet — link them from the \"Project\" field on the trip screen."
+  },
+  "ui.95231": {
+   "ar": "تصفية هذا العمود",
+   "en": "Filter this column"
+  },
+  "ui.95232": {
+   "ar": "تصفية الصفوف المعروضة في الجدول (لا بحث على الخادم)",
+   "en": "Filter the rows shown in the table (not a server search)"
+  },
+  "ui.95233": {
+   "ar": "عرض الموظفين غير محمّل.",
+   "en": "The employees view is not loaded."
+  },
+  "ui.95234": {
+   "ar": "بحث على الخادم: يبحث في كل البيانات لا في الصفوف المعروضة فقط",
+   "en": "Server search: searches all data, not just the displayed rows"
+  },
+  "ui.95235": {
+   "ar": "هذه السجلات مؤرشفة: لا تظهر في القوائم الأساسية ولا تصلح للربط حتى تعيدها. افتح السجل واضغط «رجوع من الأرشيف».",
+   "en": "These records are archived: they do not appear in the main lists and cannot be linked until you restore them. Open the record and press \"Restore from archive\"."
+  },
+  "ui.95236": {
+   "ar": "يوجد اسم قريب استُخدم من قبل:",
+   "en": "A similar name was used before: "
+  },
+  "ui.95237": {
+   "ar": "لا يمكن القفل المالي قبل:",
+   "en": "Financial lock cannot happen before:"
+  },
+  "ui.95238": {
+   "ar": "اختر ميعاد الدفع: نقدًا / عند التسليم / آجلًا — لا طلب جديد بغير طريقة سداد",
+   "en": "Choose the payment term: cash / on delivery / deferred — no new order without a payment method"
+  },
+  "ui.95239": {
+   "ar": "لا مهمة بغير قسم",
+   "en": "No task without a department"
+  },
+  "ui.95240": {
+   "ar": "لا مهمة بغير قسم — اختر القسم",
+   "en": "No task without a department — choose the department"
+  },
+  "ui.95241": {
+   "ar": "لا مهمة بغير المكلّف الذي سيقوم بها",
+   "en": "No task without the assignee who will do it"
+  },
+  "ui.95242": {
+   "ar": "أنت تتأكد من ماذا بالتحديد؟",
+   "en": "What exactly are you verifying?"
+  },
+  "ui.95243": {
+   "ar": "لا مهمة تُسجَّل بغير تحقق",
+   "en": "No task is recorded without verification"
+  },
+  "ui.95244": {
+   "ar": "مصدره ماذا؟ (ورقة/شخص/لينك/سجل)",
+   "en": "What is the source? (document/person/link/record)"
+  },
+  "ui.95245": {
+   "ar": "لم يُحفظ أي تغيير — عدّل شيئًا أولًا",
+   "en": "No change was saved — change something first"
+  },
+  "ui.95246": {
+   "ar": "أُعيد فتح الرحلة، والمرحلة الآن: تم التسليم",
+   "en": "The trip was reopened, and the stage now is: delivered"
+  },
+  "ui.95247": {
+   "ar": "لا توجد جولات مسجّلة بعد.",
+   "en": "No rounds recorded yet."
+  },
+  "ui.95248": {
+   "ar": "⏳ عهدة سجّلها ${row.reported_by || 'التشغيل'} وتنتظر اعتماد الحسابات. لن تدخل حساب الرحلة قبل الاعتماد.",
+   "en": "⏳ A custody item recorded by ${row.reported_by || 'operations'} awaiting accounts approval. It will not enter the trip account before approval."
+  },
+  "ui.95249": {
+   "ar": "العهدة سجل مستقل مرتبط بالرحلة، ومجموع العُهد السارية هو الذي يُخصم في حسابها. والتاريخ والرحلة والجهة والمبلغ لا تُعدَّل بعد الحفظ: إن وُجد خطأ فألغِ العهدة بسبب وسجّل أخرى جديدة.",
+   "en": "A custody item is a separate record linked to the trip, and the total of active items is what is deducted in its account. Date, trip, party and amount cannot be edited after saving: if there is an error, cancel the item with a reason and record a new one."
+  },
+  "ui.95250": {
+   "ar": "العجز إجراء: يُسجَّل البلاغ هنا، والحسابات أو مدير النظام يقرران المبلغ. ولا خصم يدخل حساب الرحلة قبل الاعتماد.",
+   "en": "A shortage is a procedure: the report is recorded here, and accounts or the system administrator decide the amount. No deduction enters the trip account before approval."
+  },
+  "ui.95251": {
+   "ar": "⚠ هذه البيانات تحتاج تصحيحًا",
+   "en": "⚠ This data needs correction"
+  },
+  "ui.95252": {
+   "ar": "موافقة العميل على الصرف يجب أن تُسجَّل في النظام (من وافق ومتى) قبل اعتماد التسوية — الموافقة الشفهية لا تكفي. والعميل يسجّلها بنفسه من بوابته (زر الموافقة على التسوية) بعد التسليم.",
+   "en": "The client's approval of the disbursement must be recorded in the system (who approved and when) before the settlement is approved — verbal approval is not enough. The client records it himself from his portal (the settlement approval button) after delivery."
+  },
+  "ui.95253": {
+   "ar": "قبل أن تنتقل الفرصة إلى (${to}) سجّل التواصل الذي حدث. التعليقات لا تُحسب تواصلًا. بعد الحفظ ستنتقل الفرصة تلقائيًا.",
+   "en": "Before the opportunity moves to (${to}), record the contact that took place. Comments do not count as contact. After saving, the opportunity moves automatically."
+  },
+  "ui.95254": {
+   "ar": "لا يوجد طرف بهذا الكود أو الاسم",
+   "en": "No party with this code or name"
+  },
+  "ui.95255": {
+   "ar": "${fmtNum(qual.n || 0)} فرصة بياناتها تحتاج تصحيحًا${qual.weak ? ' · ' + fmtNum(qual.weak) + ' بياناتها ضعيفة' : ''} — هذه دفعة تنظيف بيانات، لا قرار مستعجل.",
+   "en": "${fmtNum(qual.n || 0)} opportunities whose data needs correction${qual.weak ? ' · ' + fmtNum(qual.weak) + ' with weak data' : ''} — this is a data cleanup batch, not an urgent decision."
+  },
+  "ui.95256": {
+   "ar": "تم تفعيل الإيميل",
+   "en": "Email enabled"
+  },
+  "ui.95257": {
+   "ar": "النقلات التي انتهت ماليًا وليس عليها إثبات تسليم ولا بوليصة سارية",
+   "en": "Trips closed financially with no proof of delivery and no valid waybill"
+  },
+  "ui.95258": {
+   "ar": "السعر الفعلي الذي بيع به مقابل مرجع القائمة — الفرق والنسبة لكل عميل وكل خط",
+   "en": "The actual selling price against the list reference — the difference and ratio per client and per route"
+  },
+  "ui.95259": {
+   "ar": "كل وكيل: نقلاته وعمولته، والعربيات التي يديرها واستهلاك الوقود عليها في الشهر نفسه",
+   "en": "Each agent: his trips and commission, the trucks he manages and their fuel consumption in the same month"
+  },
+  "ui.95260": {
+   "ar": "لا توجد نقلات مقفولة بلا إثبات.",
+   "en": "No closed trips without evidence."
+  },
+  "ui.95261": {
+   "ar": "النقلة «مقفولة» عندما تنتهي ماليًا. الإثبات = إثبات تسليم مرفوع أو بوليصة سارية. التقرير للقراءة فقط — لا تعديل على النقلة.",
+   "en": "A trip is \"closed\" when it is financially complete. Evidence = an uploaded proof of delivery or a valid waybill. The report is read-only — no change to the trip."
+  },
+  "ui.95262": {
+   "ar": "لا تملك صلاحية هذه الشاشة",
+   "en": "You do not have permission for this screen"
+  },
+  "ui.95263": {
+   "ar": "أُلغي الإيصال",
+   "en": "Receipt cancelled"
+  },
+  "ui.95264": {
+   "ar": "الذي أصدره",
+   "en": "Issued by"
+  },
+  "ui.95265": {
+   "ar": "لماذا أُلغي:",
+   "en": "Why it was cancelled: "
+  },
+  "ui.95266": {
+   "ar": "لا توجد إيصالات غير مرتبطة بحركة.",
+   "en": "No receipts unlinked to a transaction."
+  },
+  "ui.95267": {
+   "ar": "لا توجد إيصالات في هذه الفترة.",
+   "en": "No receipts in this period."
+  },
+  "ui.95268": {
+   "ar": "لا توجد حركات تحصيل معتمدة بغير إيصال",
+   "en": "No approved collection transactions without a receipt"
+  },
+  "ui.95269": {
+   "ar": "حركات تحصيل معتمدة من الدفتر ليس لها إيصال. يُملأ المبلغ بالصافي وقابل للتعديل حتى الصافي — الإيصال مستند لا قيد.",
+   "en": "Collection transactions approved in the ledger have no receipt. The amount is filled with the net and can be edited up to the net — a receipt is a document, not an entry."
+  },
+  "ui.95270": {
+   "ar": "أُلغي الإشعار",
+   "en": "Notice cancelled"
+  },
+  "ui.95271": {
+   "ar": "لا توجد إشعارات في هذه الفترة.",
+   "en": "No notices in this period."
+  },
+  "ui.95272": {
+   "ar": "لا توجد إيصالات بهذا الفلتر.",
+   "en": "No receipts with this filter."
+  },
+  "ui.95273": {
+   "ar": "هذا التقرير للإدارة والحسابات فقط",
+   "en": "This report is for management and accounts only"
+  },
+  "ui.95274": {
+   "ar": "لا توجد ضريبة مؤكدة على العملاء في هذه الفترة.",
+   "en": "No confirmed tax on clients in this period."
+  },
+  "ui.95275": {
+   "ar": "الضريبة المؤكدة على كل عميل من المستندات المعتمدة، و«خصم وتحصيل» عمود منفصل (الضريبة التي خصمها العميل منّا). اضغط أي صف لعرض التفصيل الشهري.",
+   "en": "The confirmed tax for each client from the approved documents, and \"withheld and collected\" is a separate column (the tax the client withheld from us). Click any row to see the monthly detail."
+  },
+  "ui.95276": {
+   "ar": "لا توجد نقلات مستلمة في هذه الفترة.",
+   "en": "No received trips in this period."
+  },
+  "ui.95277": {
+   "ar": "لا يوجد مرفق",
+   "en": "No attachment"
+  },
+  "ui.95278": {
+   "ar": "لا توجد أوراق مسجّلة بعد.",
+   "en": "No papers recorded yet."
+  },
+  "ui.95279": {
+   "ar": "لا توجد نقلات ولا تعبئات في هذه الفترة.",
+   "en": "No trips or refuels in this period."
+  },
+  "ui.95280": {
+   "ar": "لكل وكيل: نقلاته في الفترة، ووقود عربياته من كشف الوقود (لتر وجنيه). التعبئة المرتبطة برحلة تُحسب على وكيل الرحلة، والتعبئة بغير رحلة على وكيل العربية. وما لا يجد وكيلًا يظهر في «بدون وكيل» حتى يطابق الإجمالي كشف الوقود.",
+   "en": "For each agent: his trips in the period and his trucks' fuel from the fuel statement (litres and pounds). A refuel linked to a trip is counted on the trip's agent, and one without a trip on the truck's agent. Anything without an agent appears under \"no agent\" so the total matches the fuel statement."
+  },
+  "ui.95281": {
+   "ar": "يجب أن تسمح للنظام بمعرفة موقعك (اللوكيشن) ليسجّل الحضور والانصراف. فعّله من إعدادات المتصفح وحاول مرة أخرى.",
+   "en": "You must allow the system to know your location so it can record attendance. Enable it from your browser settings and try again."
+  },
+  "ui.95282": {
+   "ar": "المستندات المطلوبة في ملفك الوظيفي. يُحفظ الملف في سجلك وتراجعه الموارد البشرية.",
+   "en": "The documents required in your employment file. The file is saved in your record and reviewed by HR."
+  },
+  "ui.95283": {
+   "ar": "لم تُعيَّن شيفت ولا موقع بعد.",
+   "en": "No shift or location assigned yet."
+  },
+  "ui.95284": {
+   "ar": "المُوزّع يشغّل ${d.roles.length} دور على نبض التطبيق (لا cron على الاستضافة). آخر تحديث: ${fmt(d.now)}",
+   "en": "The dispatcher runs ${d.roles.length} roles on the app heartbeat (no cron on the hosting). Last update: ${fmt(d.now)}"
+  },
+  "ui.95285": {
+   "ar": "آخر تشغيل: ${fmt(r.last_run_at)} · ${r.last_status || 'لم يعمل بعد'} · ${r.last_ms || 0} مللي · التالي: ${fmt(r.next)}",
+   "en": "Last run: ${fmt(r.last_run_at)} · ${r.last_status || 'not run yet'} · ${r.last_ms || 0} ms · next: ${fmt(r.next)}"
+  },
+  "ui.95286": {
+   "ar": "تدوير مفتاح النسخة الليلية؟ النسخ الجديدة ستُشفَّر بمفتاح جديد. والنسخ القديمة ستبقى بحاجة إلى المفتاح القديم الموجود عندك للاسترجاع — لا تمحه.",
+   "en": "Rotate the nightly backup key? New backups will be encrypted with a new key. Old backups will still need your existing old key for recovery — do not delete it."
+  },
+  "ui.95287": {
+   "ar": "(يُنشأ تلقائيًا وقت إنشاء كل نسخة، قبل التشفير — وغير قابل لإعادة الفحص من هنا بعد ذلك، بند 432)",
+   "en": " (created automatically when each backup is made, before encryption — and cannot be re-checked from here afterwards, item 432)"
+  },
+  "ui.95288": {
+   "ar": "مفتاح النسخة الليلية: كود ${a.keypair_kid} • بصمة ${a.keypair_fingerprint} • أُنشئ ${tm(a.keypair_created_at)}. الخادم يرى المفتاح العام فقط — والخاص عندك أنت، محفوظ خارج الخادم.",
+   "en": "Nightly backup key: code ${a.keypair_kid} • fingerprint ${a.keypair_fingerprint} • created ${tm(a.keypair_created_at)}. The server sees only the public key — the private key is yours, stored outside the server."
+  },
+  "ui.95289": {
+   "ar": "النوع TOTP: كود من ٦ أرقام يتغيّر كل 30 ثانية.",
+   "en": "TOTP type: a 6-digit code that changes every 30 seconds."
+  },
+  "ui.95290": {
+   "ar": "لا توجد جلسات مسجّلة.",
+   "en": "No sessions recorded."
+  },
+  "ui.95291": {
+   "ar": "البنود أدناه تخص حسابك أنت فقط. وباقي فحص النظام (النسخ الاحتياطي، والإيميل، وحسابات الفريق) يظهر بعد منحة المالك.",
+   "en": "The items below relate to your account only. The rest of the system check (backups, email, team accounts) appears after the owner grant."
+  },
+  "ui.95292": {
+   "ar": "كلمة سر جديدة (اتركها فارغة إن لم تكن ستغيّرها)",
+   "en": "New password (leave empty if you are not changing it)"
+  },
+  "ui.95293": {
+   "ar": "✔ حُفظت على الخادم فقط (مجلد النسخ المحمي)، لا على جهازك.\\nالملف: ${r.name} • ${r.files} ملف • ${mb(r.bytes)}\\nإن أردت نسخة على جهازك: من «النسخ المحفوظة على الخادم» اضغط تنزيل بجوار هذا الملف.\\n${r.compare}",
+   "en": "✔ Saved on the server only (protected backups folder), not on your device.\\nFile: ${r.name} • ${r.files} files • ${mb(r.bytes)}\\nFor a copy on your device: from \"Backups saved on the server\" press download next to this file.\\n${r.compare}"
+  },
+  "ui.95294": {
+   "ar": "لم تختر مجلدًا بعد",
+   "en": "No folder chosen yet"
+  },
+  "ui.95295": {
+   "ar": "حُفظ وتحقّق منه بالقراءة من «${st.destName}» (${name})",
+   "en": "Saved and verified by reading from \"${st.destName}\" (${name})"
+  },
+  "ui.95296": {
+   "ar": "⚠ نُزّلت نسخة (مكانها مجلد التنزيلات، غير متحقّق منها)",
+   "en": "⚠ A copy was downloaded (in the downloads folder, not verified)"
+  },
+  "ui.95297": {
+   "ar": "${p.name} (${p.n + (p.docs ? p.docs.n : 0)}) · ${p.n_due ? 'مخطط بتواريخ ' + p.pct + '%' : 'تقديري — بلا تواريخ ' + p.pct + '%'} · منجز بإثبات ${p.n ? Math.round(100 * (p.proof_done || 0) / p.n) : 0}%",
+   "en": "${p.name} (${p.n + (p.docs ? p.docs.n : 0)}) · ${p.n_due ? 'planned with dates ' + p.pct + '%' : 'estimated — no dates ' + p.pct + '%'} · done with evidence ${p.n ? Math.round(100 * (p.proof_done || 0) / p.n) : 0}%"
+  },
+  "ui.95298": {
+   "ar": "ماذا",
+   "en": "What"
+  },
+  "ui.95299": {
+   "ar": "ما الذي تغيّر",
+   "en": "What changed"
+  },
+  "ui.95300": {
+   "ar": "لا يوجد اقتراح",
+   "en": "No suggestion"
+  },
+  "ui.95301": {
+   "ar": "سجل التعديلات (من عدّل ماذا، قبل وبعد)",
+   "en": "Change log (who changed what, before and after)"
+  },
+  "ui.95302": {
+   "ar": "لا يوجد أي إثبات مرفق — البند منفّذ بغير دليل",
+   "en": "No evidence attached — the item is done without evidence"
+  },
+  "ui.95303": {
+   "ar": "لا يوجد إثبات مرفق",
+   "en": "No evidence attached"
+  },
+  "ui.95304": {
+   "ar": "(هذا البند بدأ أو انتهى والأساس لم ينتهِ بعد)",
+   "en": " (this item started or finished while its dependency has not finished)"
+  },
+  "ui.95305": {
+   "ar": "لا صلاحية",
+   "en": "No permission"
+  },
+  "ui.95306": {
+   "ar": "«متوسط نسب البنود» = متوسط نسبة كل بند كما هي مسجّلة في النظام، فالبند الجاري يأخذ نسبة جزئية — لذلك يختلف عن «نسبة الإنجاز».",
+   "en": "\"Average of item percentages\" = the average of each item's percentage as recorded in the system, so an in-progress item takes a partial percentage — which is why it differs from \"completion percentage\"."
+  },
+  "ui.95307": {
+   "ar": "لا توجد بنود متأخرة الآن.",
+   "en": "No overdue items right now."
+  },
+  "ui.95308": {
+   "ar": "لا توجد تواريخ مستهدفة — سيبقى التاب فارغًا حتى تُحدَّد.",
+   "en": "No target dates — the tab stays empty until they are set."
+  },
+  "ui.95309": {
+   "ar": "نحن الآن في مرحلة",
+   "en": "We are now at stage "
+  },
+  "ui.95310": {
+   "ar": "ترحيل مرتبات شهر ${ui.month} لكل الموظفين الذين لم يُرحَّلوا بعد (${waiting.length})؟ بعد الترحيل تُقفل الأرقام.",
+   "en": "Post ${ui.month} payroll for all employees not yet posted (${waiting.length})? After posting, the figures are locked."
+  },
+  "ui.95311": {
+   "ar": "الصافي = الراتب + العمولة + المكافآت − الخصومات − السلف − خصم الإجازة بغير راتب. والعمولة التلقائية على الرحلات التي سُلِّمت في الشهر. افتح الموظف لتسجيل خصم أو سلفة أو مكافأة.",
+   "en": "Net = salary + commission + bonuses − deductions − advances − unpaid-leave deduction. The automatic commission is on trips delivered in the month. Open the employee to record a deduction, advance or bonus."
+  },
+  "ui.95312": {
+   "ar": "الترحيل يسجّل مصروفًا معتمدًا (مرتبات وأجور) بتكلفة الشهر = الصافي + السلف، فيظهر في دفتر اليومية وقائمة الدخل والخزينة. لا تسجّل المرتبات كمصروف يدوي حتى لا تُحسب مرتين.",
+   "en": "Posting records an approved expense (salaries and wages) at the month's cost = net + advances, so it appears in the journal, the income statement and the treasury. Do not record payroll as a manual expense, so it is not counted twice."
+  },
+  "ui.95313": {
+   "ar": "العمولة التلقائية تُحسب على الرحلات التي سُلِّمت في الشهر وعليها موظف مبيعات (موظف المبيعات على العميل) أو تشغيل.",
+   "en": "The automatic commission is calculated on trips delivered in the month that have a sales employee (the sales employee on the client) or an operations employee."
+  },
+  "ui.95314": {
+   "ar": "مرتب هذا الشهر رُحِّل يوم",
+   "en": "This month's payroll was posted on "
+  },
+  "ui.95315": {
+   "ar": "بدأ التسجيل أو توقف في خطوة ولم يكمل خلال هذه المدة. هذه الصفوف لا تزال ظاهرة في القوائم الأساسية حتى نربط الإخفاء. الإجمالي:",
+   "en": "Signup started, or stopped at a step and did not finish within this period. These rows still appear in the main lists until we wire up hiding. Total: "
+  },
+  "ui.95316": {
+   "ar": "تعمل على هذا الجهاز.",
+   "en": "Active on this device."
+  },
+  "ui.95317": {
+   "ar": "هذا المفتاح للمالك وحده.",
+   "en": "This key is for the owner only."
+  },
+  "ui.95318": {
+   "ar": "مقفول = الشاشة تقول «غير متاحة الآن» بالسبب، لا تُصدر خطأ.",
+   "en": "Locked = the screen says \"not available now\" with the reason, and does not throw an error."
+  },
+  "ui.95319": {
+   "ar": "الميزات التي تحتاج تعاقدًا خارجيًا",
+   "en": "Features that need an external contract"
+  },
+  "ui.95320": {
+   "ar": "منع — لا تحميل قبل الدفع",
+   "en": "Block — no loading before payment"
+  },
+  "ui.95321": {
+   "ar": "القاعدة: لا تحميل بضاعة قبل أن يتحقق مستحق مرحلة الوصول (العربون + عند الوصول) من التحصيل المعتمد على النقلة. والاستثناء لمسؤول مالي بسبب مكتوب ومسجّل باسمه. الافتراضي منع، ولا خصم أو حركة مال من البوابة.",
+   "en": "The rule: no goods are loaded before the arrival-stage dues (deposit + on arrival) are matched against the approved collection on the trip. The exception is for a finance officer with a written reason recorded under his name. The default is block, and there is no deduction or money movement from the gate."
+  },
+  "ui.95322": {
+   "ar": "إشعار فقط لأطراف النقلة (عميل · مورد · سائق · تشغيل) عندما تتجاوز الحرارة أو الأمطار أو الرياح الحد. لا مكالمة ولا SMS.",
+   "en": "A notice only to the trip's parties (client · supplier · driver · operations) when temperature, rain or wind exceeds the limit. No call and no SMS."
+  },
+  "ui.95323": {
+   "ar": "لا فاتورة، وقيد عند كل سداد.",
+   "en": "No invoice, and an entry on each payment."
+  },
+  "ui.95324": {
+   "ar": "لا توجد أي قيود",
+   "en": "No restrictions"
+  },
+  "ui.95325": {
+   "ar": "لا توجد أي قيود من الخطط — للطوارئ فقط.",
+   "en": "No restrictions from plans — for emergencies only."
+  },
+  "ui.95326": {
+   "ar": "يؤثر على الخطط الجديدة فقط — القيود القديمة التي وُلدت بالفعل لا تُلمس. وكل تغيير يُسجَّل في سجل التدقيق.",
+   "en": "Affects new plans only — existing restrictions already created are untouched. Every change is recorded in the audit log."
+  },
+  "ui.95327": {
+   "ar": "مقفولة افتراضيًا. عند تفعيلها: لا اعتماد لعربية أو مقطورة وصورها الخمس زوايا ناقصة — تُسجَّل الصور من شاشة «صور العربية»، والمدير فقط يتجاوز بسبب مكتوب.",
+   "en": "Off by default. When enabled: no truck or trailer is approved with its five-corner photos missing — photos are recorded from the \"Truck photos\" screen, and only the admin overrides with a written reason."
+  },
+  "ui.95328": {
+   "ar": "مقفولة افتراضيًا. اترك خانة الأكواد فارغة لتعمل على كل السائقين، أو اكتب أكوادًا محددة (مثال DR-004) لتجرب على سائق واحد فقط.",
+   "en": "Off by default. Leave the codes field empty to apply to all drivers, or write specific codes (e.g. DR-004) to try on one driver only."
+  },
+  "ui.95329": {
+   "ar": "مواعيد العمل (تظهر في الموقع وجوجل)",
+   "en": "Working hours (shown on the website and Google)"
+  },
+  "ui.95330": {
+   "ar": "النسبة الافتراضية على كل نقلة. تُخصم من وعاء العمولة والعربية ترى الباقي. والعميل لا يراها.",
+   "en": "The default percentage on every trip. It is deducted from the commission pool and the truck sees the remainder. The client does not see it."
+  },
+  "ui.95331": {
+   "ar": "تظهر على غلاف عرض السعر: «صلاحية العرض: 15 يوم». والمدة من تاريخ العرض.",
+   "en": "Appears on the quote cover: \"Offer validity: 15 days\". The period runs from the offer date."
+  },
+  "ui.95332": {
+   "ar": "أسماء أنواع النقل التي تظهر في شاشة الطلب — سطر لكل نوع، بغير أنواع فرعية. وإن مسحت كل الأنواع، يعود التطبيق إلى الافتراضي داخله.",
+   "en": "The transport type names shown on the order screen — one line per type, without sub-types. If you delete all types, the app falls back to its built-in default."
+  },
+  "ui.95333": {
+   "ar": "كل شريحة: اسم يظهر للمستخدم + الحمولة بالطن التي تُوضع في الطلب عند اختيارها. والترتيب يُضبط تلقائيًا بالطن. وإن مسحت كل الشرائح، يعود التطبيق إلى الشرائح الافتراضية داخله.",
+   "en": "Each band: a name shown to the user + the payload in tonnes placed on the order when chosen. Ordering is set automatically by tonnes. If you delete all bands, the app falls back to its built-in default bands."
+  },
+  "ui.95334": {
+   "ar": "القيمة تُحفظ مع زر الحفظ أعلاه. والقيد الذي يتجاوز مبلغه السقف ينتظر اعتماد مستخدم آخر غير من أنشأه قبل الترحيل. صفر = السقف غير مضبوط، والترحيل يُقفل تمامًا حتى يُحدَّد.",
+   "en": "The value is saved with the save button above. An entry whose amount exceeds the cap awaits approval by a user other than its creator before posting. Zero = the cap is not set, and posting is fully locked until it is set."
+  },
+  "ui.95335": {
+   "ar": "محفوظ — اتركه فارغًا ليبقى كما هو",
+   "en": "Saved — leave it empty to keep it as is"
+  },
+  "ui.95336": {
+   "ar": "لا توجد مفاتيح إشعارات مسجّلة بعد.",
+   "en": "No notification keys recorded yet."
+  },
+  "ui.95337": {
+   "ar": "خلال هذه الفترة تُؤجَّل الإشعارات ولا تُلغى.",
+   "en": "During this period notifications are deferred, not cancelled."
+  },
+  "ui.95338": {
+   "ar": "كل نوع إشعار واختيار أولويته. هذه المفاتيح آتية من إشعارات أُرسلت فعلًا — وما بلا أولوية يظهر هنا كذلك.",
+   "en": "Each notification type and its priority choice. These keys come from notifications actually sent — and those without a priority appear here too."
+  },
+  "ui.95339": {
+   "ar": "التصفير مفتوح على هذا الخادم (DIZIEL_ALLOW_WIPE=1).",
+   "en": "Wiping is enabled on this server (DIZIEL_ALLOW_WIPE=1)."
+  },
+  "ui.95340": {
+   "ar": "التصفير مقفول على هذا الخادم — سيرفض الزر بدون DIZIEL_ALLOW_WIPE=1.",
+   "en": "Wiping is disabled on this server — the button will refuse without DIZIEL_ALLOW_WIPE=1."
+  },
+  "ui.95341": {
+   "ar": "يبدأ التشغيل من الصفر (نقلات وطلبات) مع الاحتفاظ بالبيانات المرجعية. وتُجرى نسخة احتياطية وتصدير قبل أي حذف، وإن فشل أي منهما فلا مسح.",
+   "en": "Operation starts from zero (trips and orders) while reference data is kept. A backup and export are taken before any deletion, and if either fails there is no wipe."
+  },
+  "ui.95342": {
+   "ar": "فُعِّل لمدة ساعة",
+   "en": "Enabled for one hour"
+  },
+  "ui.95343": {
+   "ar": "فُعِّل لمدة",
+   "en": "Enabled for "
+  },
+  "ui.95344": {
+   "ar": "انسخ هذا السكريبت كله والصقه في مشروع جديد على script.google.com.",
+   "en": "Copy this whole script and paste it into a new project on script.google.com."
+  },
+  "ui.95345": {
+   "ar": "بحساب جوجل الخاص بالشركة وأنشئ مشروعًا جديدًا، وامسح ما فيه والصق السكريبت.",
+   "en": " with the company Google account, create a new project, clear it and paste the script."
+  },
+  "ui.95346": {
+   "ar": "تم: كل يوم الساعة 3 صباحًا تُحفظ النسخة في مجلد \"نسخ احتياطية - ديزل\" على درايف، وتبقى آخر 30 نسخة.",
+   "en": "Done: every day at 3 AM the backup is saved to the \"Diziel backups\" folder on Drive, keeping the last 30 copies."
+  },
+  "ui.95347": {
+   "ar": "محفوظ — المنحة حتى",
+   "en": "Saved — grant until "
+  },
+  "ui.95348": {
+   "ar": "لا يوجد سجل شريك مرتبط بحسابك.",
+   "en": "No partner record linked to your account."
+  },
+  "ui.95349": {
+   "ar": "مستحق معتمد لم يُصرف بعد",
+   "en": "Approved due not yet paid"
+  },
+  "ui.95350": {
+   "ar": "لا توجد توزيعات مسجّلة بعد.",
+   "en": "No distributions recorded yet."
+  },
+  "ui.95351": {
+   "ar": "لا توجد اتفاقية",
+   "en": "No agreement"
+  },
+  "ui.95352": {
+   "ar": "لا يوجد شركاء مسجّلون بعد — ابدأ من «سجل الشركاء».",
+   "en": "No partners registered yet — start from \"Partner register\"."
+  },
+  "ui.95353": {
+   "ar": "حُفظ {n} سطر توزيع",
+   "en": "Saved {n} distribution lines"
+  },
+  "ui.95354": {
+   "ar": "السطور المعتمدة أو المصروفة لا تُعدَّل — التصحيح بقرار جديد.",
+   "en": "Approved or paid lines are not edited — correction is by a new decision."
+  },
+  "ui.95355": {
+   "ar": "أرقام الشهر ناقصة — الحساب غير مكتمل",
+   "en": "The month's figures are incomplete — the account is not complete"
+  },
+  "ui.95356": {
+   "ar": "جداول غير موجودة فلم تُحسب:",
+   "en": "Tables that do not exist, so not counted: "
+  },
+  "ui.95357": {
+   "ar": "التنزيل غير متاح",
+   "en": "Download is not available"
+  },
+  "ui.95358": {
+   "ar": "» (التزام على الشركة تجاه الشركاء). والرصيد أدناه مقروء من القيود نفسها: اعتماد التوزيع مدين «",
+   "en": "\" (an obligation of the company towards the partners). The balance below is read from the entries themselves: distribution approval is a debit \""
+  },
+  "ui.95359": {
+   "ar": "لا توجد حركة على الشريك في هذه العملة.",
+   "en": "No movement on the partner in this currency."
+  },
+  "ui.95360": {
+   "ar": "لا يوجد شركاء مسجّلون — ابدأ من «سجل الشركاء».",
+   "en": "No partners registered — start from \"Partner register\"."
+  },
+  "ui.95361": {
+   "ar": "لا توجد سحوبات مسجّلة بعد.",
+   "en": "No withdrawals recorded yet."
+  },
+  "ui.95362": {
+   "ar": "لا يوجد شركاء مسجّلون — النموذج يُملأ من سجل الشركاء.",
+   "en": "No partners registered — the form is filled from the partner register."
+  },
+  "ui.95363": {
+   "ar": "حذف هذا الإشعار؟",
+   "en": "Delete this notice?"
+  },
+  "ui.95364": {
+   "ar": "الـIP الكامل يظهر لحساب المالك فقط، واطلاعك عليه سُجِّل في السجل نفسه.",
+   "en": "The full IP appears only to the owner account, and your viewing it was recorded in the log itself."
+  },
+  "ui.95365": {
+   "ar": "لا يوجد دليل مسجّل على المهمة — الدليل برقم الشاشة ورقم الزر شرط الانتقال إلى «تم التنفيذ».",
+   "en": "No evidence recorded on the task — evidence by screen number and button number is required to move to \"Done\"."
+  },
+  "ui.95366": {
+   "ar": "لا يوجد إجراء متاح لدورك في هذه الحالة",
+   "en": "No action is available for your role in this status"
+  },
+  "ui.95367": {
+   "ar": "هذه الشروط ناقصة. والقفل متاح بتجاوز مكتوب ويُسجَّل في سجل التدقيق.",
+   "en": "These conditions are incomplete. Locking is available with a written override, recorded in the audit log."
+  },
+  "ui.95368": {
+   "ar": "هذه الشروط ناقصة، وكلها يجب أن تتحقق قبل القفل المالي.",
+   "en": "These conditions are incomplete, and all of them must be met before the financial lock."
+  },
+  "ui.95369": {
+   "ar": "المورد لا يستحق الصرف على الرحلة إلا بعد ثلاثة أشياء: تسليم الرحلة، ورفع إثبات التسليم، واعتماد التسوية من الحسابات.",
+   "en": "The supplier is not due payment on the trip until three things: the trip is delivered, proof of delivery is uploaded, and the settlement is approved by accounts."
+  },
+  "ui.95370": {
+   "ar": "اقتراح تسعير (للقراءة فقط) — ليس سعرًا معتمدًا:",
+   "en": "A pricing suggestion (read-only) — not an approved price: "
+  },
+  "ui.95371": {
+   "ar": "السعر الذي تعرضه على ${q.supplier_name} للشاحنة (يصل إليه إشعار، ويقبل أو يرفض أو يقترح سعرًا آخر):",
+   "en": "The price you offer ${q.supplier_name} for the truck (he receives a notice and accepts, rejects or proposes another price):"
+  },
+  "ui.95372": {
+   "ar": "لم يفتح الطلب بعد",
+   "en": "Has not opened the request yet"
+  },
+  "ui.95373": {
+   "ar": "ترى سعر العميل فقط (سعر المورد + عمولة ديزل). أما أسعار الموردين فللإدارة والحسابات والتشغيل.",
+   "en": "You see the client price only (supplier price + Diziel commission). Supplier prices are for management, accounts and operations."
+  },
+  "ui.95374": {
+   "ar": "لا توجد طلبات مؤرشفة.",
+   "en": "No archived requests."
+  },
+  "ui.95375": {
+   "ar": "لا توجد طلبات عليها عروض مفتوحة. افتح أي طلب من (الطلبات والعروض) واضغط \"انشر لكل الموردين\".",
+   "en": "No requests with open offers. Open any request from (Requests and offers) and press \"Publish to all suppliers\"."
+  },
+  "ui.95376": {
+   "ar": "سيُنشأ طلب (أمر شغل) بحالة «تم الاتفاق» لكل خط من خطوط العرض (${q.lines.length})، بنفس العميل والسعر والعملة وشروط العطلة، وسيصبح العرض «محوَّلًا للعمليات» ولن يُعدَّل بعد ذلك. والعملية نفسها تُفتح من الطلب. هل تريد المتابعة؟",
+   "en": "A request (work order) will be created in \"Agreed\" status for each quote line (${q.lines.length}), with the same client, price, currency and demurrage terms, and the offer becomes \"converted to operations\" and is no longer edited. The operation itself is opened from the request. Do you want to continue?"
+  },
+  "ui.95377": {
+   "ar": "أُنشئ {n} طلب: {list}",
+   "en": "Created {n} requests: {list}"
+  },
+  "ui.95378": {
+   "ar": "سيُنشأ عقد عميل لكل سطر فيه سعر (${q.lines.length})، بنفس السعر والعملة والشروط وصلاحية العرض، ويدخل العقد «بانتظار العميل» ليوقّعه. ولن يُحسب سعر جديد. هل تريد المتابعة؟",
+   "en": "A client contract will be created for each priced line (${q.lines.length}), with the same price, currency, terms and offer validity, and the contract enters \"awaiting client\" for signature. No new price is calculated. Do you want to continue?"
+  },
+  "ui.95379": {
+   "ar": "الطلبات التي أُنشئت من العرض:",
+   "en": "Requests created from the offer: "
+  },
+  "ui.95380": {
+   "ar": "قائمة البوالص لم تُرجع — لن نعرف إن كانت النقلة لها بوليصة:",
+   "en": "The waybills list did not return — we will not know whether the trip has a waybill: "
+  },
+  "ui.95381": {
+   "ar": "البوليصة الإلكترونية للنقلة ${o.code} لم تُصدر بعد. نصدرها الآن (3 نسخ + QR تتبع)؟",
+   "en": "The electronic waybill for trip ${o.code} has not been issued yet. Issue it now (3 copies + tracking QR)?"
+  },
+  "ui.95382": {
+   "ar": "تم الحفظ — نعيد فحص الشروط",
+   "en": "Saved — re-checking the conditions"
+  },
+  "ui.95383": {
+   "ar": "تم حفظ الإسناد",
+   "en": "Assignment saved"
+  },
+  "ui.95384": {
+   "ar": "ما يمنع الإصدار",
+   "en": "What blocks issuance"
+  },
+  "ui.95385": {
+   "ar": "إن لم يكن تسجيل تأكيد العميل ممكنًا (نقلة قديمة مثلًا)، يُصدَّر التقرير باستثناء مكتوب يُطبع على التقرير نفسه.",
+   "en": "If recording the client's confirmation is not possible (an old trip, for example), the report is issued with a written exception printed on the report itself."
+  },
+  "ui.95386": {
+   "ar": "اختر النقلة التي تريد طباعة بوليصتها:",
+   "en": "Choose the trip whose waybill you want to print:"
+  },
+  "ui.95387": {
+   "ar": "لا توجد بوليصة بهذا البحث.",
+   "en": "No waybill with this search."
+  },
+  "ui.95388": {
+   "ar": "لا توجد بوالص صادرة بعد — تُصدر البوليصة من شاشة النقلة.",
+   "en": "No waybills issued yet — the waybill is issued from the trip screen."
+  },
+  "ui.95389": {
+   "ar": "العرض ${row.code} بلا سعر للعميل، فلن تصدر فاتورة العميل تلقائيًا عند بدء الرحلة. أتحوّله إلى أمر شغل كذلك؟",
+   "en": "Offer ${row.code} has no client price, so the client invoice will not be issued automatically when the trip starts. Convert it to a work order as well?"
+  },
+  "ui.95390": {
+   "ar": "تحويل العرض ${row.code} إلى أمر شغل؟ سيذهب إلى التشغيل (أوامر الشغل) لإضافة سيارة وسائق.",
+   "en": "Convert offer ${row.code} into a work order? It will go to operations (work orders) to add a vehicle and driver."
+  },
+  "ui.95391": {
+   "ar": "اختر ميعاد الدفع: نقدًا / عند التسليم / آجلًا — لا طلب بغير طريقة سداد",
+   "en": "Choose the payment term: cash / on delivery / deferred — no order without a payment method"
+  },
+  "ui.95392": {
+   "ar": "الشاحنات التي لم تُنفَّذ بعد (${c.left} × ${fmtNum(c.price)})",
+   "en": "Trucks not yet executed (${c.left} × ${fmtNum(c.price)})"
+  },
+  "ui.95393": {
+   "ar": "المتوقع بعد ${p.left + p.open} شاحنة أخرى (إيراد ${fmtNum(p.exp_revenue)} − تكلفة ${fmtNum(p.exp_cost)}${p.exp_src ? ' من ' + p.exp_src : ''})",
+   "en": "Expected after ${p.left + p.open} more trucks (revenue ${fmtNum(p.exp_revenue)} − cost ${fmtNum(p.exp_cost)}${p.exp_src ? ' from ' + p.exp_src : ''})"
+  },
+  "ui.95394": {
+   "ar": "اختر طرفًا من القائمة — لا يوجد تطابق",
+   "en": "Choose a party from the list — no match"
+  },
+  "ui.95395": {
+   "ar": "أُنشئ طلب تغيير الوكيل",
+   "en": "Agent change request created"
+  },
+  "ui.95396": {
+   "ar": "العميل لم يُعتمد بعد: أكمل بياناته وستعتمده الإدارة قبل التشغيل",
+   "en": "The client is not approved yet: complete his data and management will approve it before operation"
+  },
+  "ui.95397": {
+   "ar": "لا توجد أوامر شغل بهذا البحث.",
+   "en": "No work orders with this search."
+  },
+  "ui.95398": {
+   "ar": "لا توجد أوامر شغل بعد. حوّل عرض سعر إلى أمر شغل من كارت العميل أو من صفحة الطلبات والعروض.",
+   "en": "No work orders yet. Convert a quote into a work order from the client card or from the requests and offers page."
+  },
+  "ui.95399": {
+   "ar": "لا توجد بيانات كافية لعرض عوامل التقييم",
+   "en": "Not enough data to show the scoring factors"
+  },
+  "ui.95400": {
+   "ar": "الدرجة أعلاه محسوبة من البيانات المتاحة فقط. وبمجرد أن تتحرك عمليات أو مدفوعات على الطرف، ستظهر العوامل هنا.",
+   "en": "The score above is calculated from the available data only. As soon as operations or payments move on the party, the factors will appear here."
+  },
+  "ui.95401": {
+   "ar": "درجة من 100 لكل عميل ومورد وسائق، محسوبة من حركة النظام نفسها: السداد، والالتزام بالميعاد، وحجم العمل، والقدرة، والمشاكل. اضغط على أي اسم لترى سبب كل عامل.",
+   "en": "A score out of 100 for each client, supplier and driver, calculated from the system's own activity: payment, punctuality, work volume, capacity and problems. Click any name to see the reason for each factor."
+  },
+  "ui.95402": {
+   "ar": "عمل الباطن: العميل هو من يمول ونحن نصلهم ببعض، ولنا العمولة فقط. لا رأس مال تشغيلي.",
+   "en": "A brokerage model: the client funds it, we connect the parties, and we take only the commission. No operating capital."
+  },
+  "ui.95403": {
+   "ar": "تأكيد ضريبة ${pctLabel(rate)} على الإضافات التي على الرحلة ${r.code} نفسها (بياتات / عطلات / رسوم)؟ فواتير الإيجار تُؤكَّد ضريبتها على كل فاتورة على حدة.",
+   "en": "Confirm ${pctLabel(rate)} tax on the extras on trip ${r.code} itself (waiting / demurrage / fees)? Rent invoices have their tax confirmed per invoice."
+  },
+  "ui.95404": {
+   "ar": "الأسعار قبل الضريبة. في الإيجار تُؤكَّد الضريبة على كل فاتورة إيجار من صندوق (فواتير الإيجار)، وهذا الزر للإضافات التي على الرحلة نفسها.",
+   "en": "Prices exclude tax. For rent, tax is confirmed on each rent invoice from the box (Rent invoices), and this button is for extras on the trip itself."
+  },
+  "ui.95405": {
+   "ar": "التسوية تستخدم رصيدنا عند المصلحة (الذي خصمه العملاء من فواتيرنا) مقابل ضريبة مستحقة علينا في الإقرار. قيد غير نقدي، وإن وُجد خطأ يُلغى بسبب ويُسجَّل غيره.",
+   "en": "The settlement uses our balance with the tax authority (what clients withheld from our invoices) against tax due from us in the return. A non-cash entry, and if there is an error it is cancelled with a reason and another is recorded."
+  },
+  "ui.95406": {
+   "ar": "تظهر الرحلات المعتمدة للصرف فقط.",
+   "en": "Only trips approved for payment are shown."
+  },
+  "ui.95407": {
+   "ar": "ضريبة المخرجات المؤكدة مجمّعة بالعميل: الوعاء قبل الضريبة، والضريبة، والنسبة الفعلية، وآخر حركة. نفس أرقام الجدول أدناه، لكن مجموع كل عميل في سطر.",
+   "en": "Confirmed output tax grouped by client: the pre-tax base, the tax, the effective rate and the last movement. The same figures as the table below, but each client's total on one line."
+  },
+  "ui.95408": {
+   "ar": "لا توجد ضريبة مؤكدة على فواتير أي عميل في هذه الفترة.",
+   "en": "No confirmed tax on any client's invoices in this period."
+  },
+  "ui.95409": {
+   "ar": "الفواتير التي عليها ضريبة مؤكدة (${d.totals.invoices})",
+   "en": "Invoices with confirmed tax (${d.totals.invoices})"
+  },
+  "ui.95410": {
+   "ar": "ضريبة الخصم والتحصيل التي نخصمها من مستحقات الموردين عند السداد. تُنزل من رصيد المورد، وتبقى مستحقة علينا حتى نورّدها للمصلحة كل ربع سنة.",
+   "en": "Withholding tax that we deduct from supplier dues at payment. It reduces the supplier's balance and remains due from us until we remit it to the tax authority each quarter."
+  },
+  "ui.95411": {
+   "ar": "ضريبة الخصم التي يخصمها العميل من فاتورتنا ويعطينا بها شهادة. تُنزل من رصيد العميل مثل التحصيل، وتبقى رصيدًا لنا عند المصلحة حتى نسوّيها في الإقرار.",
+   "en": "Withholding tax the client deducts from our invoice and certifies to us. It reduces the client's balance like a collection, and remains our balance with the tax authority until we settle it in the return."
+  },
+  "ui.95412": {
+   "ar": "ما تمت تسويته",
+   "en": "What has been settled"
+  },
+  "ui.95413": {
+   "ar": "لا يوجد توريد مسجّل بعد.",
+   "en": "No remittance recorded yet."
+  },
+  "ui.95414": {
+   "ar": "لا توجد تسوية مسجّلة بعد.",
+   "en": "No settlement recorded yet."
+  },
+  "ui.95415": {
+   "ar": "الفترة المقترحة شهر من آخر فترة مفوترة. والشهر الكامل = 1، وجزء الشهر = الأيام ÷ 30 (يمكنك تعديل الكمية إن وُجدت أيام عطل). وما تسجّله يُعتمد فورًا ويدخل كشف العميل ومستحق المورد.",
+   "en": "The suggested period is one month from the last invoiced period. A full month = 1, and part of a month = days ÷ 30 (you can edit the quantity if there are holidays). What you record is approved immediately and enters the client statement and the supplier's due."
+  },
+  "ui.95416": {
+   "ar": "ما تسجّله يُعتمد فورًا ويدخل فاتورة العميل وحساب المورد. قبل ذلك يكون الحساب تقديريًا بالكمية المتفق عليها.",
+   "en": "What you record is approved immediately and enters the client invoice and the supplier account. Before that the account is estimated on the agreed quantity."
+  },
+  "ui.95417": {
+   "ar": "ستأخذ المقطورة كود مقطورة تلقائيًا وتُربط بهذه القاطرة، بنفس المورد. ويمكنك فصلها لاحقًا من زر (فصل المقطورة).",
+   "en": "The trailer will take an automatic trailer code and be linked to this tractor, with the same supplier. You can detach it later from the (Detach trailer) button."
+  },
+  "ui.95418": {
+   "ar": "اكتب كود المقطورة أو رقم لوحتها في خانة (المقطورة المربوطة) إن كانت مسجّلة من قبل، أو سجّل مقطورة جديدة:",
+   "en": "Enter the trailer code or plate number in the (linked trailer) field if it was registered before, or register a new trailer:"
+  },
+  "ui.95419": {
+   "ar": "هذا المبلغ ${per} وليس الإجمالي — الإجمالي يُحسب أدناه.",
+   "en": "This amount is ${per}, not the total — the total is calculated below."
+  },
+  "ui.95420": {
+   "ar": "لم تكتب نولون العميل ولا نولون المورد: ستُفتح الرحلة بالسعر الموجود في العرض إن وُجد، وإن لم يكن هناك سعر فلن تصدر فاتورة. أتcontinue؟",
+   "en": "You entered neither the client freight nor the supplier freight: the trip opens at the price in the offer if any, and if there is no price no invoice is issued. Continue?"
+  },
+  "ui.95421": {
+   "ar": "لم تكتب نولون العميل: لن تصدر فاتورة العميل حتى تُسعَّر الرحلة (إن لم يكن في العرض سعر). أتcontinue؟",
+   "en": "You did not enter the client freight: the client invoice will not be issued until the trip is priced (if the offer has no price). Continue?"
+  },
+  "ui.95422": {
+   "ar": "لم تكتب نولون المورد: لن تصدر فاتورة المورد حتى تُسعَّر الرحلة (إن لم يكن هناك عرض مقبول من المورد). أتcontinue؟",
+   "en": "You did not enter the supplier freight: the supplier invoice will not be issued until the trip is priced (if there is no accepted supplier offer). Continue?"
+  },
+  "ui.95423": {
+   "ar": "تُفتح الرحلة (قيد التنفيذ) بهذا السعر: فاتورة العميل تدخل كشف حسابه فورًا، وفاتورة المورد تدخل كشفه تحت التسوية حتى اعتماد التسوية بعد التسليم.",
+   "en": "The trip opens (in progress) at this price: the client invoice enters his statement immediately, and the supplier invoice enters his statement under settlement until the settlement is approved after delivery."
+  },
+  "ui.95424": {
+   "ar": "العطلة على الرحلة ${r.code} مسجّلة ${hasH ? 'بالساعات' : 'بالأيام'}. التسجيل ${isH ? 'بالساعات' : 'بالأيام'} سيمسح المسجّل من قبل ويعيدها للاعتماد. أتcontinue؟",
+   "en": "Demurrage on trip ${r.code} is recorded ${hasH ? 'in hours' : 'in days'}. Recording ${isH ? 'in hours' : 'in days'} will erase what was recorded before and return it for approval. Continue?"
+  },
+  "ui.95425": {
+   "ar": "ما تسجّله يُعتمد فورًا ويدخل حساب العميل والمورد. بالأيام: (أيام الانتظار − أيام السماح) × سعر اليوم. وبالساعات: حسب بروفايل المكان ونوع الشاحنة، ويُثبَّت المبلغ وقت الاعتماد وينتظر موافقة العميل. اكتب صفرًا في الخانتين لإلغاء العطلة.",
+   "en": "What you record is approved immediately and enters the client and supplier accounts. By days: (waiting days − grace days) × daily rate. By hours: per the location profile and truck type, and the amount is fixed at approval and awaits the client's approval. Enter zero in both fields to cancel the demurrage."
+  },
+  "ui.95426": {
+   "ar": "يُرسل المبلغ إلى الحسابات. وبعد اعتماده يُخصم من العميل من عربون العمل في كشف حسابه، ويُسجَّل على المورد كعهدة تحت الحساب حتى التسوية.",
+   "en": "The amount is sent to accounts. After approval it is deducted from the client's deposit for the job in his statement, and recorded against the supplier as a custody item pending settlement."
+  },
+  "ui.95427": {
+   "ar": "لا توجد مصاريف مسجّلة على هذه النقلة.",
+   "en": "No expenses recorded on this trip."
+  },
+  "ui.95428": {
+   "ar": "كل مصروف يُسجَّل «بانتظار الاعتماد» — لا صرف تلقائي.",
+   "en": "Every expense is recorded \"awaiting approval\" — no automatic payment."
+  },
+  "ui.95429": {
+   "ar": "\". يُسجَّل التحويل باسمك ويمر إلى دور مالي يعتمده، وإن كان التحويل على العميل أو المورد فيلزم إقرار ذلك الطرف.",
+   "en": "\". The transfer is recorded under your name and goes to a finance role for approval, and if the transfer is against the client or supplier that party's acknowledgement is required."
+  },
+  "ui.95430": {
+   "ar": "آخر ٦ أشهر: السولار (لتر وجنيه وكيلومترات ولتر/١٠٠كم) + مصاريف العربية المسجّلة، والفرق عن الشهر السابق.",
+   "en": "Last 6 months: diesel (litres, pounds, kilometres and litres/100km) + the truck's recorded expenses, and the difference from the previous month."
+  },
+  "ui.95431": {
+   "ar": "تعذّرت قراءة الحالة:",
+   "en": "Could not read the status: "
+  },
+  "ui.95432": {
+   "ar": "لا يوجد رابط سارٍ. الرابط يعرض: من/إلى، والحالة، والتاريخ، ورقم النقلة، ومراحل الرحلة — بغير مستندات ولا أسعار ولا أرقام أشخاص.",
+   "en": "No valid link. The link shows: from/to, status, date, trip number and trip stages — without documents, prices or personal numbers."
+  },
+  "ui.95433": {
+   "ar": "أُنشئ رابط المشاركة",
+   "en": "Share link created"
+  },
+  "ui.95434": {
+   "ar": "أُلغي الرابط",
+   "en": "Link cancelled"
+  },
+  "ui.95435": {
+   "ar": ": لم أقرأ بعد",
+   "en": ": not read yet"
+  },
+  "ui.95436": {
+   "ar": "اسم من يقرأ",
+   "en": "Reader name"
+  },
+  "ui.95437": {
+   "ar": "اكتب اسم من يقرأ",
+   "en": "Enter the reader's name"
+  },
+  "ui.95438": {
+   "ar": "تفويض بالنيابة (إن لم يكن القارئ هو العميل نفسه)",
+   "en": "Delegation (if the reader is not the client himself)"
+  },
+  "ui.95439": {
+   "ar": "بعد إقفال الشهر يُمنع أي تعديل رجعي على قيوده. وأي تصحيح يُسجَّل قيدًا جديدًا بتاريخ اليوم ومكتوبًا عليه الشهر الذي يصحّحه، وكل إقفال وفتح وتصحيح يُسجَّل باسم صاحبه في سجل التدقيق.",
+   "en": "After the month is closed, no retrospective change to its entries is allowed. Any correction is recorded as a new entry dated today and labelled with the month it corrects, and every close, reopen and correction is recorded under its owner's name in the audit log."
+  },
+  "ui.95440": {
+   "ar": "الميزان غير متوازن — الفرق:",
+   "en": "The trial balance is not balanced — the difference: "
+  },
+  "ui.95441": {
+   "ar": "حُفظ ${r.count} سطر، وظهرت الأسعار في الموقع",
+   "en": "Saved ${r.count} lines, and the prices appeared on the website"
+  },
+  "ui.95442": {
+   "ar": "احفظ هذه الأسعار (${preview.rows.length} سطر) مكان القديمة",
+   "en": "Save these prices (${preview.rows.length} lines) in place of the old ones"
+  },
+  "ui.95443": {
+   "ar": "الإيميل غير مهيأ بعد، فستصل الرسائل كإشعار فقط حتى يُضبط أدناه.",
+   "en": "Email is not set up yet, so messages will arrive as a notice only until it is configured below."
+  },
+  "ui.95444": {
+   "ar": "اتركه فارغًا إن لم تكن ستغيّره",
+   "en": "Leave it empty if you are not changing it"
+  },
+  "ui.95445": {
+   "ar": "أنشئ إيميلًا للنظام من hPanel ← Emails (مثل notify@diziel.app) واكتب بياناته هنا. تُحفظ كلمة المرور على الخادم فقط ولا تعود إلى المتصفح.",
+   "en": "Create a system email from hPanel → Emails (e.g. notify@diziel.app) and enter its details here. The password is stored on the server only and does not return to the browser."
+  },
+  "ui.95446": {
+   "ar": "يُرسل من",
+   "en": "Sent from"
+  },
+  "ui.95447": {
+   "ar": "رسائل تُرسل تلقائيًا في موعدها أو بمجرد حدوث شيء، بغير أن يفتح أحد النظام. وإن كان الخادم متوقفًا وقت الموعد، تُرسل الرسالة بمجرد عودته (خلال 6 ساعات).",
+   "en": "Messages sent automatically at their time or as soon as something happens, without anyone opening the system. If the server was down at the time, the message is sent as soon as it returns (within 6 hours)."
+  },
+  "ui.95448": {
+   "ar": "٧ أيام: خطأ إيميل / عنوان متخطى / لا شيء",
+   "en": "7 days: email error / skipped address / nothing"
+  },
+  "ui.95449": {
+   "ar": "خطوط تظهر على الخريطة",
+   "en": "Routes shown on the map"
+  },
+  "ui.95450": {
+   "ar": "اختر «مصروف ثابت» للإيجار والمرتبات والاشتراكات والتأمينات — تظهر في عمود منفصل وفي قسم المصروفات الثابتة.",
+   "en": "Choose \"fixed expense\" for rent, payroll, subscriptions and insurance — they appear in a separate column and in the fixed expenses section."
+  },
+  "ui.95451": {
+   "ar": "سيُحفظ بالإعدادات الموجودة على الشاشة الآن: {sc} · تحصيل {p}%",
+   "en": "Will be saved with the settings currently on the screen: {sc} · collection {p}%"
+  },
+  "ui.95452": {
+   "ar": "لا توجد التزامات ولا إيرادات مسجّلة في هذا الشهر",
+   "en": "No obligations or revenues recorded in this month"
+  },
+  "ui.95453": {
+   "ar": "لا توجد التزامات ولا إيرادات مسجّلة في",
+   "en": "No obligations or revenues recorded in "
+  },
+  "ui.95454": {
+   "ar": "لا يوجد شهر ينزل تحت حد الأمان في الخطة.",
+   "en": "No month falls below the safety threshold in the plan."
+  },
+  "ui.95455": {
+   "ar": "— وما زال مؤجلًا:",
+   "en": " — and still deferred: "
+  },
+  "ui.95456": {
+   "ar": "الربط الآلي غير منشور على هذا الخادم بعد — يُحسب التقييم من الإدخال اليدوي.",
+   "en": "Automatic linking is not deployed on this server yet — the score is calculated from manual input."
+  },
+  "ui.95457": {
+   "ar": "غير متاحة الآن",
+   "en": "Not available now"
+  },
+  "ui.95458": {
+   "ar": "غير متاح",
+   "en": "Not available"
+  },
+  "ui.95459": {
+   "ar": "اسحب الكارت إلى عمود آخر (أو اختر من «نقل إلى…»). يطبّق النظام قواعد الانتقال والصلاحيات نفسها، وإن لم يكن الانتقال مسموحًا ستظهر رسالة بالسبب ويعود الكارت إلى مكانه.",
+   "en": "Drag the card to another column (or choose from \"Move to…\"). The system applies the same transition rules and permissions, and if the move is not allowed a message with the reason appears and the card returns to its place."
+  },
+  "ui.95460": {
+   "ar": "جاهز للعمل = متاح/نشط + ترخيص سارٍ + بيانات مكتملة + معتمد + مربوط + بلا نزاع مفتوح ولا عملية جارية. وأي سبب يظهر في عمود «السبب».",
+   "en": "Ready for work = available/active + valid licence + complete data + approved + linked + no open dispute and no running operation. Any reason appears in the \"Reason\" column."
+  },
+  "ui.95461": {
+   "ar": "السلام عليكم${t.driver_name ? ' يا ' + t.driver_name : ''}، هذا رابط تتبع رحلة ${t.from_place} ← ${t.to_place}.\\nافتحه واضغط \"ابدأ مشاركة الموقع\" واترك الصفحة مفتوحة طوال الرحلة:\\n${url}",
+   "en": "Hello${t.driver_name ? ' ' + t.driver_name : ''}, this is the tracking link for trip ${t.from_place} ← ${t.to_place}.\\nOpen it, press \"Start sharing location\" and leave the page open for the whole trip:\\n${url}"
+  },
+  "ui.95462": {
+   "ar": "• ما زال بكلمة المرور المؤقتة",
+   "en": " • still on the temporary password"
+  },
+  "ui.95463": {
+   "ar": "افتح تطبيق الأكواد (Google Authenticator أو Microsoft Authenticator أو أي تطبيق TOTP) وأضف حسابًا جديدًا بهذا المفتاح:",
+   "en": "Open the codes app (Google Authenticator, Microsoft Authenticator or any TOTP app) and add a new account with this key:"
+  },
+  "ui.95464": {
+   "ar": "— بعد ذلك سيفرض أول دخول التسجيل قبل أي شاشة مالية. فعّله من الآن.",
+   "en": " — after that the first sign-in will force setup before any financial screen. Enable it now."
+  },
+  "ui.95465": {
+   "ar": "لا توجد تحويلات على الرحلة.",
+   "en": "No transfers on the trip."
+  },
+  "ui.95466": {
+   "ar": "التحرك للتسليم غير متاح —",
+   "en": "Moving to delivery is not available — "
+  },
+  "ui.95467": {
+   "ar": "لا توجد عهدة على النقلة — لا شروط إضافية",
+   "en": "No custody item on the trip — no extra conditions"
+  },
+  "ui.95468": {
+   "ar": "بوابة الديبوزيت متوقفة — لا شرط ديبوزيت على هذه النقلة، فلن تمنع التحرك",
+   "en": "The deposit gate is off — no deposit condition on this trip, so it will not block movement"
+  },
+  "ui.95469": {
+   "ar": "الشروط الناقصة التي ستتجاوزها، وتُسجَّل في التدقيق باسمك:",
+   "en": "The missing conditions you are overriding, recorded in the audit under your name:"
+  },
+  "ui.95470": {
+   "ar": "التحرك للتحميل غير متاح — {v}",
+   "en": "Moving to loading is not available — {v}"
+  },
+  "ui.95471": {
+   "ar": "والنقلة أقدم من هذا التاريخ — لذلك تنبيه لا منع)",
+   "en": " and the trip is older than this date — so it is a warning, not a block)"
+  },
+  "ui.95472": {
+   "ar": "لا يوجد ناقص — حسابك مكتمل.",
+   "en": "Nothing missing — your account is complete."
+  },
+  "ui.95473": {
+   "ar": "هذه النسبة على حسابك ككل (لا على عربية معيّنة)، وتُحسب من الخادم.",
+   "en": "This percentage is on your account as a whole (not a specific truck), and is calculated by the server."
+  },
+  "ui.95474": {
+   "ar": "هذه الأنواع تُحفظ على حسابك وتجدها جاهزة وقت الطلب.",
+   "en": "These types are saved on your account and are ready when you order."
+  },
+  "ui.95475": {
+   "ar": "العربيات التي ليست في نقلة حول موقعك — المسافة والوصول المتوقع وآخر تحديث لكل عربية.",
+   "en": "Trucks not on a trip around your location — distance, expected arrival and last update for each truck."
+  },
+  "ui.95476": {
+   "ar": "اكتب أنت ما تبحث عنه، ويبحث التشغيل لك ويرد بعرض. لن ترى قائمة عربيات.",
+   "en": "Write what you are looking for, and operations searches for you and replies with an offer. You will not see a list of trucks."
+  },
+  "ui.95477": {
+   "ar": "لا توجد طلبات بحث بعد.",
+   "en": "No search requests yet."
+  },
+  "ui.95478": {
+   "ar": "غير منشور من قبل",
+   "en": "Not published before"
+  },
+  "ui.95479": {
+   "ar": "لا توجد مناقصات مسجّلة على حسابك.",
+   "en": "No tenders registered on your account."
+  },
+  "ui.95480": {
+   "ar": "لا توجد بنود مسجّلة.",
+   "en": "No items recorded."
+  },
+  "ui.95481": {
+   "ar": "لا يوجد حد ائتماني محدد على حسابك — كلّم الشركة لتحديد الحد أولًا، وبعدها يمكنك توقيع الإقرار.",
+   "en": "No credit limit is set on your account — contact the company to set the limit first, then you can sign the acknowledgement."
+  },
+  "ui.95482": {
+   "ar": "أُلغي التعيين",
+   "en": "Assignment cancelled"
+  },
+  "ui.95483": {
+   "ar": "أتقبل هذا الوكيل؟ ستتمكن من تعيين عربياتك له.",
+   "en": "Accept this agent? You will be able to assign your trucks to him."
+  },
+  "ui.95484": {
+   "ar": "أتوافق على نسبة الوكيل على هذه الرحلة؟",
+   "en": "Do you approve the agent's percentage on this trip?"
+  },
+  "ui.95485": {
+   "ar": "أنت",
+   "en": "You"
+  },
+  "ui.95486": {
+   "ar": "يجب أن تقبل الوكيل أولًا لتعيين عربية له.",
+   "en": "You must accept the agent first to assign a truck to him."
+  },
+  "ui.95487": {
+   "ar": "كل عربياتك المعتمدة معيّنة بالفعل، أو لا توجد عربية معتمدة بعد.",
+   "en": "All your approved trucks are already assigned, or there is no approved truck yet."
+  },
+  "ui.95488": {
+   "ar": "تحتاج وكيلًا آخر مرتبطًا بك لتنقل العربية إليه.",
+   "en": "You need another agent linked to you to move the truck to him."
+  },
+  "ui.95489": {
+   "ar": "لا توجد رحلات بعد. أرسل أول طلب نقل وسنرد عليك بالسعر.",
+   "en": "No trips yet. Send your first transport request and we will reply with the price."
+  },
+  "ui.95490": {
+   "ar": "لا توجد رحلات مسجّلة بعد.",
+   "en": "No trips recorded yet."
+  },
+  "ui.95491": {
+   "ar": "— عمولتك على النقلات المنفّذة — تُخصم من حساب العربية وتستحق لك. لا آجل على طلباتك.",
+   "en": " — your commission on executed trips — deducted from the truck account and due to you. No deferral on your orders."
+  },
+  "ui.95492": {
+   "ar": "وصلتك عروض أسعار على طلبك.",
+   "en": "You have received quotes on your request."
   }
  }
 }
