@@ -2859,6 +2859,9 @@ async function apiInner(req, res, url) {
   if (p[0] === 'links' && p[1] && p[2] === 'decide' && method === 'POST') {   // p54h39: قرار الأدمن في فك ربط أثناء رحلة جارية
     if (!EX.isMgr(u)) throw forbid('قرار فك الربط للإدارة'); const b = await readBody(req);
     const rq = D.db.prepare("SELECT * FROM driver_unlinks WHERE id=?").get(+p[1]); if (!rq) throw nf('الطلب غير موجود');
+    // UJ-ORG-12: فصل مهام — اللي هو السواق على الارتباط ده مايقررش فيه بنفسه (حتى لو حساب إداري).
+    { const _lk0 = D.db.prepare('SELECT driver FROM driver_links WHERE id=?').get(rq.link) || {};
+      if (!require('./drvduty').canApprove(u, 'drivers', { driver: _lk0.driver })) throw forbid('السواق مايعتمدش قرار يخص ارتباطه — القرار لشخص تاني'); }
     if (rq.status !== 'admin_pending') throw bad('الطلب لا ينتظر قرار الأدمن');
     const lk = D.db.prepare('SELECT * FROM driver_links WHERE id=?').get(rq.link); if (!lk) throw nf('الربط غير موجود');
     const NT = require('./notify'); const now = D.now(); const note = String(b.note || '').trim().slice(0, 200);

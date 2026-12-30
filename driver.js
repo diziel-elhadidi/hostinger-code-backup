@@ -159,7 +159,10 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       const month = c.today.slice(0, 7);
       const invites = D.db.prepare('SELECT di.*, p.name AS party_name, a.name AS agent_name FROM driver_invites di LEFT JOIN parties p ON p.code=di.party LEFT JOIN agents a ON a.code=di.agent WHERE di.driver=? ORDER BY di.id DESC LIMIT 20').all(d.code);
       const lk = lkCurrent(d.code);
-      return send(res, 200, { driver: { code: d.code, name: d.name, driver_code: d.driver_code || d.code, username: d.display_handle || '' }, link: lk ? lkCard(c, lk) : null, link_history: D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 10").all(d.code).map(r => lkCard(c, r)), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sos_phone: c.S.sos_phone || '', every: TR.SEND_EVERY,
+      // UJ-ORG-12 (٣٠ ديسمبر ٢٠٢٦): الرئيسية كانت بترجّع ارتباط واحد (lkCurrent فيها LIMIT 1)، فسواق على
+      // عربيتين كان بيفتح التطبيق يلاقي واحدة. links = كل الارتباطات النشطة، وlink الأول للتوافق مع النسخ القديمة.
+      const _act = D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status='active' ORDER BY id").all(d.code).map(r => Object.assign(lkCard(c, r), { busy: lkBusy(c, r) }));
+      return send(res, 200, { driver: { code: d.code, name: d.name, driver_code: d.driver_code || d.code, username: d.display_handle || '' }, link: lk ? lkCard(c, lk) : null, links: _act, link_history: D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 10").all(d.code).map(r => lkCard(c, r)), company: c.S.company_name, whatsapp: c.S.emergency_whatsapp || '', sos_phone: c.S.sos_phone || '', every: TR.SEND_EVERY,
         current: cur ? Object.assign(tripView(c, cur, _plc), { live: TR.live(cur.code, true), accept: OA.view(cur, 'driver', d.code), stage_events_active: (() => { try { const _D = require('./driver-stage-events'); _D.ensureSchema(D.db); return _D.isActive(D.db, cur.code); } catch (e) { return false; } })(),
           stage_clock: (() => { try { return require('./driver-stage-events').stageTimesFor(D.db, cur.code); } catch (e) { return { source: null, times: {}, skew_s: {}, warn: [] }; } })(),
           weigh: (() => { try { const WM = require('./weighmatch'); const d = WM.diffOf(cur); const st = d.out === true ? 'pending_approval' : (d.out === false ? 'ok' : 'no_data');
@@ -363,7 +366,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       return send(res, 200, _out), true;
     }
     if (p[1] === 'custody-confirm' && method === 'POST') {
-      const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur; if (!o) throw nf('الرحلة غير موجودة');
+      const b = await readBody(req);
+      // UJ-ORG-12: لو الشاشة بعتت كود رحلة مش على حساب السواق، الرد «مش موجودة» — قبل كده كان بيرجع
+      // لنقلته هو ويكتب الإقرار عليها (كتابة على صف تاني بالغلط بدل رفض).
+      const _asked = String(b.code || '').trim();
+      if (_asked && !ops.some((x2) => x2.code === _asked)) throw nf('الرحلة غير موجودة');
+      const o = (_asked ? ops.find((x2) => x2.code === _asked) : cur); if (!o) throw nf('الرحلة غير موجودة');
       const VALID = ['قبل التحرك', 'بعد التحميل', 'قبل التفريغ', 'بعد التفريغ'];
       const stage = VALID.includes(b.stage) ? b.stage : null; if (!stage) throw bad('اختار مرحلة تأكيد العهدة');
       let list = []; try { list = o.custody_confirms ? JSON.parse(o.custody_confirms) : []; } catch {} if (!Array.isArray(list)) list = [];
@@ -389,7 +397,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       return send(res, 200, { ok: true, custody_confirms: list, stage9, custody_ack_recorded: !!_ackTx, ack: _ack ? { at: _ack.at, stage: _ack.stage, place: _ack.place } : null, gate: CF.gate(o.code) }), true;
     }
     if (p[1] === 'waybill' && method === 'POST') {
-      const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur; if (!o) throw nf('الرحلة غير موجودة');
+      const b = await readBody(req);
+      // UJ-ORG-12: لو الشاشة بعتت كود رحلة مش على حساب السواق، الرد «مش موجودة» — قبل كده كان بيرجع
+      // لنقلته هو ويكتب الإقرار عليها (كتابة على صف تاني بالغلط بدل رفض).
+      const _asked = String(b.code || '').trim();
+      if (_asked && !ops.some((x2) => x2.code === _asked)) throw nf('الرحلة غير موجودة');
+      const o = (_asked ? ops.find((x2) => x2.code === _asked) : cur); if (!o) throw nf('الرحلة غير موجودة');
       const st = ['مع السائق', 'تم تسليمها للعميل'].includes(b.status) ? b.status : null; if (!st) throw bad('حالة البوليصة غير صحيحة');
       D.tx(() => { D.update('operations', o.code, { waybill_status: st }, u.username); D.audit(u.username, 'driver_waybill', 'operations', o.code, { status: st }); });
       if (st === 'تم تسليمها للعميل') {
@@ -435,7 +448,12 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       return send(res, 200, { ok: true, code }), true;
     }
     if (p[1] === 'weights' && method === 'POST') {
-      const b = await readBody(req); const o = ops.find(x2 => x2.code === String(b.code || '')) || cur; if (!o) throw nf('الرحلة غير موجودة');
+      const b = await readBody(req);
+      // UJ-ORG-12: لو الشاشة بعتت كود رحلة مش على حساب السواق، الرد «مش موجودة» — قبل كده كان بيرجع
+      // لنقلته هو ويكتب الإقرار عليها (كتابة على صف تاني بالغلط بدل رفض).
+      const _asked = String(b.code || '').trim();
+      if (_asked && !ops.some((x2) => x2.code === _asked)) throw nf('الرحلة غير موجودة');
+      const o = (_asked ? ops.find((x2) => x2.code === _asked) : cur); if (!o) throw nf('الرحلة غير موجودة');
       const patch = {};
       // موجة ١: وزن السواق ميتقبلش من غير مستند ميزان على النقلة
       const tk = (() => { try { return D.db.prepare('SELECT * FROM weigh_tickets WHERE operation=?').get(String(o.code).trim().toUpperCase()); } catch (e) { return null; } })();

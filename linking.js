@@ -457,8 +457,8 @@ function canManage(truck, user, scope) { return managerScopes(truck, user).inclu
 // فصل المهام: السواق المفوّض مدير مدفوعات ما يعتمدش مدفوعاته هو نفسه — القرار بيروح للمالك.
 function canApprovePayment(trip, user) {
   if (!trip) return { ok: false, why: 'لا رحلة' };
-  const dc = driverCodeOf(user);
-  const self = !!(dc && String(trip.driver || '') === dc);
+  // UJ-ORG-12 (٣٠ ديسمبر ٢٠٢٦): قاعدة فصل المهام بقت من drvduty — مصدر واحد بدل حساب مكرر هنا.
+  const self = require('./drvduty').isSelfDriver(user, { driver: trip.driver, code: trip.code });
   const notMgr = !canManage(trip.truck, user, 'payments');
   // 2026-12-21: warngate — off = نفس السلوك القديم بالحرف.
   const g = require('./warngate').gate('linking_pay', self || notMgr, String(trip.code || trip.truck || ''), { driver: trip.driver || '', user: (user && user.username) || '', self: self, not_manager: notMgr });
@@ -766,6 +766,9 @@ async function route({ req, res, p, method, send, readBody, bad, forbid, nf, Htt
       if (!_partySide && !_fin && !_tOwner) { try { D.audit(u.username, 'link_net_denied', 'parties', String(owner) + '|' + String(agent), { truck: truck || null, ip: ip || '-' }); } catch (e) {} throw forbid('حركة الحساب بين طرفين لطرفيها أو مالك العربية أو المالية بس'); } }
     return send(res, 200, { ok: true, owner, agent, truck, net: netBetween(owner, agent, truck) }), true;
   }
+  // UJ-ORG-12: /links/<id>/decide (قرار الأدمن في فك ربط أثناء رحلة جارية) متسجل في server.js،
+  // وكان بيقع هنا الأول ويرمي «مسار غير معروف» — الراوت كان ميت. بنسيب الراوتر يكمّل عليه.
+  if (/^\d+$/.test(String(p[1] || '')) && p[2] === 'decide') return false;
   throw bad('مسار غير معروف.');
 }
 
