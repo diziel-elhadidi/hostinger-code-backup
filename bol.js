@@ -1543,6 +1543,24 @@ async function route({ res, p, method, u, send, bad, nf, req, readBody, forbid, 
     send(res, 200, db.prepare('SELECT bol_no,op_code,version,status,is_test,issued_by,issued_at FROM bols WHERE 1=1' + require('./db').noTest('bols') + ' ORDER BY id DESC').all());
     return true;
   }
+  // BOL-JOINT-SIG-NO-OFFICE-ROUTE (٣٠/١٢/٢٠٢٦): رسالة بوابة التضامن بتقول «أو سجّله من شاشة النقلة» —
+  //   ومكانش فيه راوت مكتب لتسجيل توقيع السواق بالنيابة (sign() كان بيتنادى من driver.js بس)، فالبوابة بتقف
+  //   قصاد كل رحلة مش السواق اللي في التطبيق. الراوت ده بيسجّل التوقيع بالنيابة بسبب مكتوب + تدقيق باسم اللي سجّله.
+  if (method === 'POST' && p[1] === 'driver-sign-onbehalf') {
+    if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('تسجيل توقيع السواق بالنيابة للتشغيل والإدارة بس');
+    const _b = await readBody(req);
+    const _op = String((_b && _b.op_code) || '').trim();
+    const _why = String((_b && (_b.reason || _b.note)) || '').trim();
+    const _nm = String((_b && _b.signer_name) || '').trim();
+    if (!_op) throw new HttpErr(400, 'op_code مطلوب');
+    if (_why.length < 5) throw new HttpErr(400, 'سبب التسجيل بالنيابة لازم يكون مكتوب (٥ حروف على الأقل)');
+    if (_nm.length < 2) throw new HttpErr(400, 'اسم الموقّع مطلوب');
+    const _b0 = db.prepare('SELECT id FROM bols WHERE UPPER(op_code)=? ORDER BY version DESC LIMIT 1').get(_op.toUpperCase());
+    if (!_b0) throw new HttpErr(400, 'لا توجد بوليصة للنقلة — أصدر البوليصة الأول');
+    const _out = sign(_b0.id, { role: 'driver', signerName: _nm, method: 'المكتب بالنيابة' }, u.username);
+    try { require('./db').audit(u.username, 'bol_driver_sign_onbehalf', 'bols', _op, { reason: _why, signer: _nm, bol_id: _b0.id }); } catch (e) {}
+    send(res, 200, { ok: true, bol_id: _b0.id, onbehalf: true, signer: _nm }); return true;
+  }
   if (method === 'POST' && p[1] === 'issue') {   // الإصدار من الشاشة — مدير النظام أو المدير التنفيذي بس، وبوابة الطباعة مفعّلة على النقلات الحقيقية
     if (!u || !BOL_ISSUE_ROLES.includes(u.role)) throw forbid('إصدار البوليصة للتشغيل والإدارة بس');   // bol-issue-flow
     const b = await readBody(req);
