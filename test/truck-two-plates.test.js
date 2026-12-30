@@ -80,7 +80,7 @@ try {
 } catch (e) { lines = []; }
 if (!lines.length) {
   // الشجرة ممكن تسمي القايمة غير كده — بنقرا من الكلاينت ستيتيمنت
-  try { const S = require('../statement'); const r = S.build ? S.build({ client: null }) : null; lines = (r && r.lines) || []; } catch (e) { lines = []; }
+  try { const S = require('../statements'); const r = S.build ? S.build({ client: null }) : null; lines = (r && r.lines) || []; } catch (e) { lines = []; }
 }
 if (lines.length) {
   const l = lines[0];

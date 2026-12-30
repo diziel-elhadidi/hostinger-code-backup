@@ -11,7 +11,11 @@ const activeAccMgrs = () => { try { return D.db.prepare("SELECT count(*) n FROM 
 const isOwnerApprover = (u) => { try { return require('./backupx').isOwner(u) === true; } catch (e) { return false; } };
 // acc_mgr بيتطبع لـaccountant في view — فبنفحص الدور المسجّل (role_full) كمان
 // 2026-12-17 (قرار محمد): الشريك بيدخل لوحده بمفتاح approve_price الصريح — منحة من المالك، مش مستوى «إدارة».
-const isPartnerApprover = (u) => { try { const r = require('./roles').view(u); const base = String(r.role || ''); return base === 'partner_owner' && require('./partnergrants').approves(u, 'approve_price'); } catch (e) { return false; } };
+// ٢٠٢٦-١٢-٣٠ (البوابة): السطر ده كان بينادي partnergrants.approves — تصدير مش موجود،
+//   ونموذج المنح (partner_grants.sections) مافيهوش قسم approve_price. يعني النداء كان بيرمي
+//   استثناء وcatch بيرجّع false دايمًا: شرط ميت من يوم ما اتكتب. اتكتب صريح بدل ما يبان شغال.
+//   لو المالك عايز الشريك يعتمد سعر، ده مفتاح جديد في نموذج المنح — وقتها يترجع النداء بنموذج حقيقي.
+const isPartnerApprover = (u) => { try { const r = require('./roles').view(u); return String(r.role || '') === 'partner_owner' && false; } catch (e) { return false; } };
 const canApprove = (u) => { if (!u) return false; if (isPartnerApprover(u)) return true; const r = require('./roles').view(u); const full = String(r.role_full || r.role || ''), base = String(r.role || ''); if (ROLES.includes(full) || ROLES.includes(base)) return true; if (activeAccMgrs() > 0) return false; return isOwnerApprover(u); };
 
 function ensure() {
