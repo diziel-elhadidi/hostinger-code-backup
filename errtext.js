@@ -4,6 +4,23 @@
 // إن لم توجد ترجمة، فلا error_en — والعميل يرجع للعربي (لا نص مكسور).
 const fs = require('fs'); const path = require('path');
 const MAP = {
+"ربط تليجرام يتم من بوت الموردين بكود تحقق على الرقم — وليس من الفورم أو الـAPI.":"Telegram linking is done from the suppliers bot with a verification code sent to the number — not from the form or the API.",
+"تأمين البضاعة: اكتب شركة التأمين (ins_company) قبل مبلغ التأمين — المبلغ لا يدخل الفاتورة بدونها":"Cargo insurance: enter the insurer (ins_company) before the insurance amount — the amount does not enter the invoice without it",
+"— القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.":"— the rule: the owner's phone + national ID card + a licence name matching the card name.",
+"نوع الطرف إجباري — اختار النوع قبل الحفظ":"The party type is required — choose the type before saving",
+"تغيير موعد الصرف يحتاج سببًا مكتوبًا في «pay_due_reason» — التأجيل لا يتم بالسكوت.":"Changing the payout date needs a written reason in \"pay_due_reason\" — deferral is not done silently.",
+"مفيش دليل من غير رقم شاشة ورقم زرار":"No evidence without a screen id and a button id",
+"مش موجود في الشاشة":"Not found on the screen",
+"الملف ليس JSON صحيحًا":"The file is not valid JSON",
+"طلب منحة صلاحية IT":"IT permission grant request",
+"هذا هو الجهاز الحالي. استخدم تسجيل الخروج":"This is the current device. Use sign out",
+"هذا هو الجهاز الحالي: لا يمكن إلغاء تسجيله وأنت عليه":"This is the current device: it cannot be deregistered while you are on it",
+"دور المبيعات مقفول — يتفتح من الإعدادات الأول (sales_enabled).":"The sales role is off — enable it from settings first (sales_enabled).",
+"القوايم لازم تكون كائن: اسم القايمة ← سطر لكل قيمة. مفيش أي حاجة اتغيرت.":"Lists must be an object: list name ← one line per value. Nothing was changed.",
+"مفتاح طوارئ البريد: لازم يكون في المستقبل وبحد أقصى 6 ساعات من الآن":"Email emergency key: it must be in the future and at most 6 hours from now",
+"هذه القناة غير مفعّلة بعد — تحتاج مزودًا من المالك":"This channel is not enabled yet — it needs a provider from the owner",
+"ربط I-Score: نوع المستند لازم national أو commercial":"I-Score link: the document type must be national or commercial",
+"لا توجد بوليصة صادرة وسارية على النقلة — التسوية ممنوعة قبل إصدار البوليصة. أصدرها من شاشة العمليات (زر «إصدار البوليصة») أو من شاشة «بوالص الشحن المكتملة»، والإصدار لمدير النظام أو المدير التنفيذي.":"There is no issued, valid waybill on the trip — settlement is not allowed before the waybill is issued. Issue it from the Operations screen (\"Issue waybill\") or the \"Completed waybills\" screen; issuing is for the system manager or the CEO.",
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
 "الطرف المرتبط بالحساب غير موجود":"The party linked to this account was not found",
 "الرحلة غير موجودة":"Trip not found",
@@ -539,6 +556,69 @@ TPL.push(
   [/^نقطة رقم ([0-9]+): التاريخ لازم YYYY-MM-DD زي 2026-12-16 — عدّله وابعت تاني\.$/,
     (m) => 'Stop ' + m[1] + ': the date must be YYYY-MM-DD, e.g. 2026-12-16 — correct it and resend.']
 );
+
+// ERR-TEXT-TEMPLATES-024 (٣٠ ديسمبر ٢٠٢٦): رسائل فيها بيانات (${...}) — مفتاح النص الثابت مش بيمسكها.
+// الجدول تحت بيدوّر كل ${...} كـ«أي حاجة» ويحط نفس الترتيب في الإنجليزي.
+const TPL2 = [
+  ["${f.l}: النسبة بين 0 و 100%", "${f.l}: the percentage must be between 0 and 100%"],
+  ["لا توجد مقطورة مسجّلة بالرقم (${v}). إن كانت مقطورة جديدة فسجّلها من زر (إضافة مقطورة).", "No trailer is registered with number (${v}). If it is a new trailer, register it from (Add trailer)."],
+  ["${u.name || u.username} سجّل ${qty} ${unit} على النقلة ${code} بعد التحميل. اعتمدها أو ارفضها.", "${u.name || u.username} recorded ${qty} ${unit} on trip ${code} after loading. Approve or reject it."],
+  ["السائق ماسك رحلة نشطة: ${other.code} (${other.truck}) — اقفلها أو أسند لسائق تاني.", "The driver is on an active trip: ${other.code} (${other.truck}) — close it or assign another driver."],
+  ["المقطورة مربوطة بالقاطرة ${other.code} (${other.head_plate}) وهي في رحلة جارية", "The trailer is attached to tractor ${other.code} (${other.head_plate}) and is on a running trip"],
+  ["الكمية المتفق عليها قبل التحميل: مطلوبة مع طريقة الحساب (${full.calc}). اكتبها في العرض أو على النقلة.", "The agreed pre-loading quantity is required with the calculation method (${full.calc}). Enter it on the quote or on the trip."],
+  ["الكمية المتفق عليها قبل التحميل: مطلوبة مع طريقة الحساب (${full.calc})", "The agreed pre-loading quantity is required with the calculation method (${full.calc})"],
+  ["سنة الصنع: لازم تكون بين 1970 و ${maxYr}", "Year of manufacture: it must be between 1970 and ${maxYr}"],
+  ["لوحة الرأس موجودة بالفعل (${dup.code})", "The tractor plate already exists (${dup.code})"],
+  ["العميل المحتمل ${ld.code} اتحول للعميل ${ld.client}، فالعرض لازم يكون على نفس العميل", "Lead ${ld.code} was converted to client ${ld.client}, so the quote must be on the same client"],
+  ["العميل ${cl.name} (${cl.code}) مرفوض من الإدارة، ولا يمكن بدء التشغيل", "Client ${cl.name} (${cl.code}) is rejected by management; execution cannot start"],
+  ["العميل ${cl.name} (${cl.code}) غير معتمد بعد. أكمل بياناته (الرقم القومي / السجل التجاري، الرقم الضريبي، العنوان، المسؤول) وتعتمده الإدارة قبل التشغيل.", "Client ${cl.name} (${cl.code}) is not approved yet. Complete their details (national ID / commercial register, tax number, address, contact person) and have management approve them before execution."],
+  ["العرض ${of_.code} طلب ${of_.trucks_needed} شاحنة وتم فتح ${mine} عمليات بالفعل", "Quote ${of_.code} requested ${of_.trucks_needed} trucks and ${mine} operations have already been opened"],
+  ["الشاحنة ${full.truck} في عملية جارية أخرى", "Truck ${full.truck} is on another running operation"],
+  ["مورد الشاحنة (${sp.code}) غير معتمد من الإدارة بعد", "The truck's supplier (${sp.code}) is not approved by management yet"],
+  ["الشاحنة ${t.code} حالتها «${t.status}» ولا يمكن إسنادها لنقلة. غيّر حالتها إلى «متاحة» أولًا أو اختر شاحنة أخرى.", "Truck ${t.code} is in status \"${t.status}\" and cannot be assigned to a trip. Set it to \"available\" first or choose another truck."],
+  ["النقلة ${existing.code} في انتظار اعتماد ${_who} — لا يمكن بدء التنفيذ قبل اكتمال الاعتماد.", "Trip ${existing.code} is awaiting approval from ${_who} — execution cannot start before approval is complete."],
+  ["النقلة ${existing.code} ما زالت تنتظر اعتماد الإدارة، ولن تتحرك قبله.", "Trip ${existing.code} is still awaiting management approval and will not move before it."],
+  ["تاريخ التسليم (${dd}) قبل تاريخ بداية التشغيل (${sd}). صحّح تاريخ التسليم.", "The delivery date (${dd}) is before the execution start date (${sd}). Correct the delivery date."],
+  ["الوزن / العدد لازم يكون أكبر من صفر ولا يزيد عن ${TONS_MAX} طن (سيبه فاضي بس لو النولون مبلغ مقطوع)", "The weight / quantity must be greater than zero and not more than ${TONS_MAX} tons (leave it empty only if the freight is a lump sum)"],
+  ["النقلة ${o9.code} حسابها مع هذا الطرف بعملة (${mine.join(' / ')}). سجّل الحركة بنفس العملة.", "Trip ${o9.code} is accounted with this party in (${mine.join(' / ')}). Record the movement in the same currency."],
+  ["العملية ${o.code} تخص العميل ${cl}", "Operation ${o.code} belongs to client ${cl}"],
+  ["الطرف ${full.party} ليس من أطراف العملية ${o.code}", "Party ${full.party} is not a party to operation ${o.code}"],
+  ["العملية ${o.code} ملغاة ولا تُسجَّل عليها حركات", "Operation ${o.code} is void and no movements can be recorded on it"],
+  ["العملية ${o.code} لا تزال بدون إثبات تسليم (POD) مرفوع — لا يمكن تسجيل تحصيل أو خصم من حساب العميل عليها قبل رفعه.", "Operation ${o.code} still has no uploaded proof of delivery (POD) — a collection or deduction on the client's account cannot be recorded before it is uploaded."],
+  ["النقلة ${o.code} تابعة لأمر الشغل ${o.offer || '—'} وليس ${full.offer}", "Trip ${o.code} belongs to work order ${o.offer || '—'}, not ${full.offer}"],
+  ["العرض ${f.code} ليس أمر شغل (حالته ${f.status || '—'})", "Quote ${f.code} is not a work order (its status is ${f.status || '—'})"],
+  ["أمر الشغل ${f.code} يخص العميل ${f.client}", "Work order ${f.code} belongs to client ${f.client}"],
+  ["الطرف ${full.party} ليس على أي نقلة في أمر الشغل ${f.code}. أضف السيارة أولًا، ثم سجّل الدفعة.", "Party ${full.party} is not on any trip in work order ${f.code}. Add the vehicle first, then record the payment."],
+  ["السداد هيعدّي مستحق المورد على النقلة ${o.code}: المستحق ${o.sinv}، المسدد قبل الدفعة ${o.samt}، الدفعة ${amt}.", "The payment exceeds the supplier's due on trip ${o.code}: due ${o.sinv}, paid before this payment ${o.samt}, payment ${amt}."],
+  ["النقلة ${existing.code} في انتظار اعتماد ${who} — لا يمكن بدء التنفيذ قبل اكتمال الاعتماد.", "Trip ${existing.code} is awaiting approval from ${who} — execution cannot start before approval is complete."],
+  ["${tu.username} سجل بجوجل بإيميل ${em} والحساب مالوش إيميل. راجع الرقم والإيميل واعتمد من شاشة المستخدمين.", "${tu.username} signed up with Google using ${em} and the account has no email. Check the number and the email, then approve from the Users screen."],
+  ["${r.username} طلب إضافة ${r.email} لاسترجاع كلمة المرور. أضفه من شاشة المستخدمين.", "${r.username} asked to add ${r.email} for password recovery. Add it from the Users screen."],
+  ["الإدارة وافقت على فك ربطك بالشاحنة ${lk.truck}.", "Management approved unlinking you from truck ${lk.truck}."],
+  ["الإدارة وافقت على فك الربط بالشاحنة ${lk.truck}.", "Management approved unlinking truck ${lk.truck}."],
+  ["هناك ${_act} رحلة جارية. تعديل الشروط يجب أن يكون مسجلًا بسبب مكتوب (terms_reason، ٥ أحرف على الأقل) — لا تعديل صامت والشروط تتغير على رحلات شغالة.", "There are ${_act} running trips. Changing the terms must be recorded with a written reason (terms_reason, at least 5 characters) — no silent edits while terms change on live trips."],
+  ["الشاحنة في عملية جارية (${act[0].code})، أنهِها أولاً", "The truck is on a running operation (${act[0].code}); finish it first"],
+  ["تم تحويله بالفعل إلى ${ex.client}", "Already converted to ${ex.client}"],
+  ["النقلة ${o.code} ملغاة", "Trip ${o.code} is void"],
+  ["النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.", "Trip ${o.code} is financially closed. Accounts must reopen it first if a correction is needed."],
+  ["النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. الإدارة تلغي اعتماد التسوية أولاً.", "Trip ${o.code} is approved for payout and the supplier's account on it is closed. Management must cancel the settlement approval first."],
+  ["عطلة استرشادية على الرحلة ${o.code}: ${r.c_amount} ${r.c_cur}. راجعها ووافق أو ارفض.", "Indicative holiday on trip ${o.code}: ${r.c_amount} ${r.c_cur}. Review it and approve or reject."],
+  ["عطلة النقلة ${o.code}: ${note}", "Trip ${o.code} holiday: ${note}"],
+  ["كمية النقلة ${o.code} (${o.tons} ${unit}) اتعتمدت ودخلت الحساب.", "Trip ${o.code} quantity (${o.tons} ${unit}) was approved and posted."],
+  ["كمية النقلة ${o.code}: ${note}", "Trip ${o.code} quantity: ${note}"],
+  ["العملية ${o.code} لا تزال بدون إثبات تسليم (POD) مرفوع — لا يمكن اعتماد تحصيل أو خصم من حساب العميل عليها قبل رفعه.", "Operation ${o.code} still has no uploaded proof of delivery (POD) — a collection or deduction on the client's account cannot be approved before it is uploaded."],
+  ["${u.name || u.username} سجّل فاتورة إيجار على النقلة ${out.operation} عن الفترة ${out.from_date} ← ${out.to_date}. اعتمدها أو ارفضها.", "${u.name || u.username} recorded a rent invoice on trip ${out.operation} for the period ${out.from_date} ← ${out.to_date}. Approve or reject it."],
+];
+function tplRegex(arTpl) {
+  const parts = String(arTpl).split(/\$\{[^}]*\}/);
+  const body = parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)');
+  return new RegExp('^' + body + '$');
+}
+function tplFill(enTpl) {
+  const parts = String(enTpl).split(/\$\{[^}]*\}/);
+  return (m) => { let out = parts[0]; for (let i = 1; i < parts.length; i++) out += (m[i] || '') + parts[i]; return out; };
+}
+for (const [a, b] of TPL2) TPL.push([tplRegex(a), tplFill(b), true]);   // true = القيمة اللي جوه القالب ممكن تكون عربي (اسم/كود عربي) وده مش ترجمة ناقصة
+
 const KEYS = Object.keys(IDX).sort((a, b) => b.length - a.length);
 let _miss = 0;
 function missLog(msg) {
@@ -550,7 +630,7 @@ function en(msg) {
   if (!s) return null;
   if (IDX[s]) return IDX[s];
   for (const k of KEYS) { if (s.length > k.length && s.startsWith(k)) { const v = IDX[k], rest = s.slice(k.length); const out = /\s$/.test(v) ? v + rest.replace(/^\s+/, '') : v + rest; if (!/[\u0600-\u06FF]/.test(out)) return out; } }   // 2026-12-15: لو الباقي عربي، هذه ليست ترجمة
-  for (const [re, fn] of TPL) { const m = re.exec(s); if (m) { const v = fn(m); if (!/[\u0600-\u06FF]/.test(String(v || ''))) return v; } }   // 2026-12-15: ترجمة فيها عربي = ليست ترجمة
+  for (const ent of TPL) { const re = ent[0], fn = ent[1], allowAr = ent[2] === true; const m = re.exec(s); if (m) { const v = fn(m); if (v && (allowAr || !/[\u0600-\u06FF]/.test(String(v)))) return v; } }   // 2026-12-15: ترجمة فيها عربي = ليست ترجمة · 2026-12-30: قوالب 024 مسموح لها تحتفظ بالقيمة عربي
   missLog(s);
   return null;
 }

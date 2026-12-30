@@ -3,13 +3,13 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2143,
-   "ui": 94849,
+   "err": 2160,
+   "ui": 94947,
    "enum": 1
   },
   "counts": {
-   "total": 20563,
-   "error": 2089,
+   "total": 20678,
+   "error": 2106,
    "ui": 17421,
    "enum": 238
   }
@@ -102508,6 +102508,483 @@
   "ui.94848": {
    "ar": "الوزن المكتوب (${typed} طن) مختلف عن العدد × ${uw} = ${calc} طن — بيتخزن زي ما هو، والستاف بيشوف تنبيه بالفرق",
    "en": "The entered weight (${typed} tons) differs from the count × ${uw} = ${calc} tons — it is stored as entered, and staff see a difference alert"
+  },
+  "ui.94849": {
+   "ar": "المرجع: سجل القرارات (sys_decisions) · الشاشة بتقراه ومبتعدّلش فيه",
+   "en": "Reference: the decisions log (sys_decisions) · the screen reads it and does not edit it"
+  },
+  "ui.94850": {
+   "ar": "بيكتب…",
+   "en": "Typing…"
+  },
+  "ui.94851": {
+   "ar": "الصوت",
+   "en": "Voice"
+  },
+  "ui.94852": {
+   "ar": "محادثة",
+   "en": "Conversation"
+  },
+  "ui.94853": {
+   "ar": "يتسجل",
+   "en": "Recorded"
+  },
+  "ui.94854": {
+   "ar": "— تتحدث عاديًا، وترسل صورة أو ملفًا أو فويس.",
+   "en": "— talk normally, and send a photo, a file or a voice note."
+  },
+  "ui.94855": {
+   "ar": "— كل قرار يصدر برقم، ولا يُنفَّذ شيء من غيره.",
+   "en": "— every decision is issued with a number, and nothing is executed without one."
+  },
+  "ui.94856": {
+   "ar": "— العمل يسير من أداة النشر، وليس يدويًا على الملفات.",
+   "en": "— work runs from the publishing tool, not manually on files."
+  },
+  "ui.94857": {
+   "ar": "— بعد كل تنفيذ صورة ولوج، وليس كلامًا.",
+   "en": "— after every execution, a screenshot of the entry, not words."
+  },
+  "ui.94858": {
+   "ar": "— القرار والتنفيذ والإثبات في سجل واحد بالرقم.",
+   "en": "— the decision, the execution and the proof in one log, by number."
+  },
+  "ui.94859": {
+   "ar": "مستعرض",
+   "en": "Viewer"
+  },
+  "ui.94860": {
+   "ar": "المستعرض لم يُبنَ بعد. والشريط والصلاحية أُنجزا في EX-000060، والشاشة نفسها تأتي بعد ذلك.",
+   "en": "The viewer is not built yet. The bar and the permission were done in EX-000060, and the screen itself comes after that."
+  },
+  "ui.94861": {
+   "ar": "→ المحادثة والقرارات",
+   "en": "→ Conversation and decisions"
+  },
+  "ui.94862": {
+   "ar": "مستني مفتاح المزوّد — الردود تحت عيّنة",
+   "en": "Waiting for the provider key — the replies below are a sample"
+  },
+  "ui.94863": {
+   "ar": "المساعد ينتظر مفتاح المزود. والرسائل أدناه عيّنة لترى الشكل — لا رد حقيقي، ولا شيء يُنفّذ من هذه الشاشة.",
+   "en": "The assistant is waiting for the provider key. The messages below are a sample so you can see the shape — no real replies, and nothing is executed from this screen."
+  },
+  "ui.94864": {
+   "ar": "اتحدثت",
+   "en": "Updated"
+  },
+  "ui.94865": {
+   "ar": "+ تذكرة جديدة",
+   "en": "+ New ticket"
+  },
+  "ui.94866": {
+   "ar": "التذاكر",
+   "en": "Tickets"
+  },
+  "ui.94867": {
+   "ar": "فُتحت",
+   "en": "Opened"
+  },
+  "ui.94868": {
+   "ar": "المهلة",
+   "en": "SLA"
+  },
+  "ui.94869": {
+   "ar": "الحل",
+   "en": "Resolution"
+  },
+  "ui.94870": {
+   "ar": "تقييمات",
+   "en": "Ratings"
+  },
+  "ui.94871": {
+   "ar": "التوزيع",
+   "en": "Distribution"
+  },
+  "ui.94872": {
+   "ar": "نجوم",
+   "en": "Stars"
+  },
+  "ui.94873": {
+   "ar": "المتوسط",
+   "en": "Average"
+  },
+  "ui.94874": {
+   "ar": "مفيش تقييمات في الشهر ده.",
+   "en": "No ratings this month."
+  },
+  "ui.94875": {
+   "ar": "تقييمات ١–٢ (محتاجة متابعة)",
+   "en": "Ratings 1–2 (need follow-up)"
+  },
+  "ui.94876": {
+   "ar": "التعليق",
+   "en": "Comment"
+  },
+  "ui.94877": {
+   "ar": "السطر",
+   "en": "Line"
+  },
+  "ui.94878": {
+   "ar": "مقفول — ممنوع قيد جديد فيه",
+   "en": "Closed — no new entry allowed in it"
+  },
+  "ui.94879": {
+   "ar": "مقفول — ممنوع الترحيل فيه",
+   "en": "Closed — posting is not allowed in it"
+  },
+  "ui.94880": {
+   "ar": "مقفول — ممنوع قيد عكسي فيه",
+   "en": "Closed — no reversing entry allowed in it"
+  },
+  "ui.94881": {
+   "ar": "— القيود المرحّلة بتتلغي بقيد عكسي بس",
+   "en": "— posted entries are cancelled only by a reversing entry"
+  },
+  "ui.94882": {
+   "ar": "بضاعة",
+   "en": "Cargo"
+  },
+  "ui.94883": {
+   "ar": "• معلن",
+   "en": "• Posted"
+  },
+  "ui.94884": {
+   "ar": "الحمل",
+   "en": "Load"
+  },
+  "ui.94885": {
+   "ar": "طلب حمل",
+   "en": "Load request"
+  },
+  "ui.94886": {
+   "ar": "نقلة بلا عربية —",
+   "en": "Trip with no vehicle —"
+  },
+  "ui.94887": {
+   "ar": "حمل منشور بلا طلبات —",
+   "en": "Posted load with no requests —"
+  },
+  "ui.94888": {
+   "ar": "مستندات عربية بتنتهي —",
+   "en": "Vehicle documents expiring —"
+  },
+  "ui.94889": {
+   "ar": "رخصة سواق بتنتهي —",
+   "en": "Driver licence expiring —"
+  },
+  "ui.94890": {
+   "ar": "أمر صيانة واقف —",
+   "en": "Stalled maintenance order —"
+  },
+  "ui.94891": {
+   "ar": "ضمان أصل بيخلص —",
+   "en": "Asset warranty expiring —"
+  },
+  "ui.94892": {
+   "ar": "حساب بلا تحقق بخطوتين —",
+   "en": "Account without two-factor —"
+  },
+  "ui.94893": {
+   "ar": "شاشة بلا إثبات —",
+   "en": "Screen without proof —"
+  },
+  "ui.94894": {
+   "ar": "عميل محتمل بلا تواصل —",
+   "en": "Lead with no contact —"
+  },
+  "ui.94895": {
+   "ar": "محتوى معاده عدى —",
+   "en": "Overdue content —"
+  },
+  "ui.94896": {
+   "ar": "بوست مستني موافقة —",
+   "en": "Post awaiting approval —"
+  },
+  "ui.94897": {
+   "ar": "مراجعة اعتماد متأخرة —",
+   "en": "Overdue approval review —"
+  },
+  "ui.94898": {
+   "ar": "طلب إجازة مستني قرار —",
+   "en": "Leave request awaiting a decision —"
+  },
+  "ui.94899": {
+   "ar": "عقد بينتهي —",
+   "en": "Contract expiring —"
+  },
+  "ui.94900": {
+   "ar": "مهلة متأخرة —",
+   "en": "Overdue SLA —"
+  },
+  "ui.94901": {
+   "ar": "«${labelOf(key)}» اتقرأ آليًا ومحتاج تأكيدك من الصورة قبل الحفظ. راجعه في الصورة وبعدين علّم عليه.",
+   "en": "\"${labelOf(key)}\" was read automatically and needs your confirmation from the image before saving. Check it on the image, then tick it."
+  },
+  "ui.94902": {
+   "ar": "أيقونة",
+   "en": "Icon"
+  },
+  "ui.94903": {
+   "ar": "512×512 — بخلفية شفافة",
+   "en": "512×512 — transparent background"
+  },
+  "ui.94904": {
+   "ar": "هذا التوكن يظهر مرة واحدة فقط. احفظه في الخزنة.",
+   "en": "This token is shown once only. Store it in the vault."
+  },
+  "ui.94905": {
+   "ar": "نسخة المقاس أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.",
+   "en": "The size variant is larger than ${Math.round(VARIANT_MAX_BYTES / MB)} MB."
+  },
+  "ui.94906": {
+   "ar": "مقاس «${spec.title}» لازم يكون ${spec.w}×${spec.h} بالظبط (وصل ${dim.w}×${dim.h}).",
+   "en": "The \"${spec.title}\" size must be exactly ${spec.w}×${spec.h} (received ${dim.w}×${dim.h})."
+  },
+  "ui.94907": {
+   "ar": "حجم المعاينة أكبر من ${Math.round(VARIANT_MAX_BYTES / MB)} ميجا.",
+   "en": "The preview is larger than ${Math.round(VARIANT_MAX_BYTES / MB)} MB."
+  },
+  "ui.94908": {
+   "ar": "المعاينة أكبر من ${MAX_IMG_SIDE} بكسل.",
+   "en": "The preview is larger than ${MAX_IMG_SIDE} pixels."
+  },
+  "ui.94909": {
+   "ar": "المعاينة أكبر من ${Math.round(MAX_IMG_BYTES / 1024)} كيلو.",
+   "en": "The preview is larger than ${Math.round(MAX_IMG_BYTES / 1024)} KB."
+  },
+  "ui.94910": {
+   "ar": "المستند فيه ${pr.pages.length} صفحة — لا صفحة ${pg}.",
+   "en": "The document has ${pr.pages.length} pages — no page ${pg}."
+  },
+  "ui.94911": {
+   "ar": "«عام» = شركة نقل مرخّصة (سجل تجاري + رخصة نقل بري). «فرد» = مالك عربية بصفته الشخصية (رقم قومي). «خدمة» = مزود خدمة (قطع غيار/سولار/زيوت..) مش ناقل. إجباري عند إنشاء مورد جديد.",
+   "en": "\"Company\" = a licensed transport company (commercial register + road transport licence). \"Individual\" = a vehicle owner in their own capacity (national ID). \"Service\" = a service provider (spare parts / diesel / oils..) who is not a carrier. Required when creating a new supplier."
+  },
+  "ui.94912": {
+   "ar": "بند ٢: بمجرد تجاوز التاريخ لا يُسند هذا الناقل لأي نقلة (لا مهلة سماح). وإشعارات ٣٠/١٥/٧/يوم قبل التاريخ.",
+   "en": "Item 2: once the date passes, this carrier cannot be assigned to any trip (no grace period). Notifications at 30/15/7/day before the date."
+  },
+  "ui.94913": {
+   "ar": "اختياري — عربية المالك الفرد لها مالك وليس موردًا. والمورد يفيد عندما تشتري ديزل عربية أو تستلمها من جهة.",
+   "en": "Optional — an individual owner's vehicle has an owner, not a supplier. The supplier matters when you buy a vehicle's diesel or receive it from a party."
+  },
+  "ui.94914": {
+   "ar": "من قائمة تكوينات المحاور المعتمدة — الحد القانوني يُحسب من الوزن المطبوع للتكوين، ولا رقم يُكتب يدويًا.",
+   "en": "From the approved axle configuration list — the legal limit is calculated from the configuration's plated weight, and no number is entered manually."
+  },
+  "ui.94915": {
+   "ar": "املأها فقط إن لم يكن الجسم في القائمة (الجسم = أخرى).",
+   "en": "Fill it only if the body is not in the list (body = other)."
+  },
+  "ui.94916": {
+   "ar": "مين اعتمد الصورة المرجعية وامتى — بيتملي من شاشة اعتماد الصور.",
+   "en": "Who approved the reference image and when — filled from the image approval screen."
+  },
+  "ui.94917": {
+   "ar": "JSON: [{desc,len,wid,hgt,qty,weight,price}] — بتيجي من التطبيق.",
+   "en": "JSON: [{desc,len,wid,hgt,qty,weight,price}] — comes from the app."
+  },
+  "ui.94918": {
+   "ar": "UJ-ORDER-04: يتحمل رسوم التخليص والتخزين في المنفذ. فاضي = حسب الاتفاق.",
+   "en": "UJ-ORDER-04: bears clearance and port storage fees. Empty = as agreed."
+  },
+  "ui.94919": {
+   "ar": "JSON: [{seq,type:load|unload,place,date,notes}] — بحد أقصى 12 نقطة (2026-12-15)",
+   "en": "JSON: [{seq,type:load|unload,place,date,notes}] — at most 12 stops (2026-12-15)"
+  },
+  "ui.94920": {
+   "ar": "التسوية ممكن تكون بأجل عادي. لو القفل المالي قبل اعتماد تسوية المورد، يسجّل مدير النظام الأجل (سبب + تاريخ) هنا.",
+   "en": "A settlement can be on normal credit. If the financial close comes before the supplier settlement is approved, the system manager records the credit (reason + date) here."
+  },
+  "ui.94921": {
+   "ar": "trips, money, tasks, requests, bols — مفصولة بفاصلة. فاضية = كل اللي دوره يسمح بيه.",
+   "en": "trips, money, tasks, requests, bols — comma separated. Empty = everything their role allows."
+  },
+  "ui.94922": {
+   "ar": "بند ٦٤٣ (٢٠٢٦-١٢-١٨): «شريك» = المهمة تظهر في بوابة صاحب العربية/المورد المرتبط بعمود party. «داخلي» (الافتراضي) يبقيها بين الستاف بس. اختَر «شريك» فقط لمهمة مالها علاقة بطرف واحد وتفاصيلها آمن تتشاف برّه الشركة.",
+   "en": "Item 643 (2026-12-18): \"partner\" = the task appears in the portal of the vehicle owner/supplier linked to the party column. \"Internal\" (the default) keeps it among staff only. Choose \"partner\" only for a task relating to one party whose details are safe to be seen outside the company."
+  },
+  "ui.94923": {
+   "ar": "مصاريف الطريق الافتراضي «على العميل» إلا لو الشركة قالت غير كده. سيبها «—» والنظام هياخد المسؤول الافتراضي لنوع المصروف (expbearer).",
+   "en": "Trip expenses default to \"on the client\" unless the company says otherwise. Leave it \"—\" and the system takes the default bearer for the expense type (expbearer)."
+  },
+  "ui.94924": {
+   "ar": "شريك حصص: له نسبة في الشركة. شريك تجاري: بيجيب عملاء وله عمولة. شريك تشغيلي: بيدير جزء من التشغيل.",
+   "en": "Equity partner: holds a share in the company. Commercial partner: brings clients and earns a commission. Operational partner: runs part of the operation."
+  },
+  "ui.94925": {
+   "ar": "نسبة التأسيس وقت دخول الشريك. الحصة الحالية = الافتتاحية + حركة الحصص.",
+   "en": "The founding percentage at the partner's entry. The current share = opening + share movements."
+  },
+  "ui.94926": {
+   "ar": "WP-27: نقل الحصة لطرف خارجي أو إصدار حصة جديدة لازم موافقة ٧٥٪ من الحصص (اتفاقية الشريك §٦).",
+   "en": "WP-27: transferring a share to an outside party or issuing a new share needs 75% of shares to approve (partnership agreement §6)."
+  },
+  "ui.94927": {
+   "ar": "الرحلة ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.",
+   "en": "Trip ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}."
+  },
+  "ui.94928": {
+   "ar": "اتضاف مستخدم (${row.username}) بدور ${row.role}.",
+   "en": "User (${row.username}) added with role ${row.role}."
+  },
+  "ui.94929": {
+   "ar": "اتضافت الشاحنة ${code}${plate ? ' (' + plate + ')' : ''}.",
+   "en": "Truck ${code}${plate ? ' (' + plate + ')' : ''} added."
+  },
+  "ui.94930": {
+   "ar": "نقلة جديدة بانتظار اعتمادك",
+   "en": "A new trip is awaiting your approval"
+  },
+  "ui.94931": {
+   "ar": "مدير الأوبريشن أنشأ النقلة ${code}. محتاجة اعتماد المدير التنفيذي والأدمن.",
+   "en": "The operations manager created trip ${code}. It needs the CEO's and the admin's approval."
+  },
+  "ui.94932": {
+   "ar": "نقلة بانتظار اعتمادك",
+   "en": "A trip is awaiting your approval"
+  },
+  "ui.94933": {
+   "ar": "القيد ${code}${row && row.type ? ' (' + row.type + ')' : ''} اتلغى. راجع سجل الحسابات.",
+   "en": "Entry ${code}${row && row.type ? ' (' + row.type + ')' : ''} was voided. Check the accounts log."
+  },
+  "ui.94934": {
+   "ar": "النقلة ${code}: اتقفلت تسويتها. راجع كشف حسابك للتفاصيل.",
+   "en": "Trip ${code}: its settlement is closed. Check your statement for details."
+  },
+  "ui.94935": {
+   "ar": "بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.",
+   "en": "Shortage report ${code} on trip ${row && row.operation || ''}. Review it and decide."
+  },
+  "ui.94936": {
+   "ar": "البلاغ ${code}${row.title ? ' (' + String(row.title).slice(0, 60) + ')' : ''}: ${String(row.status || '')}.",
+   "en": "Report ${code}${row.title ? ' (' + String(row.title).slice(0, 60) + ')' : ''}: ${String(row.status || '')}."
+  },
+  "ui.94937": {
+   "ar": "اتسجل السائق ${row && row.name || code}.",
+   "en": "Driver ${row && row.name || code} registered."
+  },
+  "ui.94938": {
+   "ar": "مصروف ${code}${row && row.category ? ' (' + row.category + ')' : ''} بانتظار الاعتماد.",
+   "en": "Expense ${code}${row && row.category ? ' (' + row.category + ')' : ''} awaiting approval."
+  },
+  "ui.94939": {
+   "ar": "العهدة ${code} على النقلة ${row && row.operation || ''}: ${t}.",
+   "en": "Advance ${code} on trip ${row && row.operation || ''}: ${t}."
+  },
+  "ui.94940": {
+   "ar": "فاتورة الإيجار ${code} على النقلة ${row && row.operation || ''}: ${t}.",
+   "en": "Rent invoice ${code} on trip ${row && row.operation || ''}: ${t}."
+  },
+  "ui.94941": {
+   "ar": "المفاتيح دي من إشعارات فعلية اتبعتت. ضيف أي مفتاح منها في settings.notif_priority عشان ياخد أولوية (urgent / normal / low).",
+   "en": "These keys come from notifications actually sent. Add any of them to settings.notif_priority to give it priority (urgent / normal / low)."
+  },
+  "ui.94942": {
+   "ar": "نسبة الحصة لازم تكون بين ٠ و١٠٠٪.",
+   "en": "The share percentage must be between 0 and 100%."
+  },
+  "ui.94943": {
+   "ar": "نسبة الحركة لازم تكون أكبر من صفر وأقل من أو تساوي ١٠٠٪.",
+   "en": "The movement percentage must be greater than zero and at most 100%."
+  },
+  "ui.94944": {
+   "ar": "منسحب — مفيش حركة حصص عليه.",
+   "en": "Withdrawn — no share movements apply to them."
+  },
+  "ui.94945": {
+   "ar": "معتمد — التعديل بعد الاعتماد ممنوع. أي تصحيح بيتسجل بملحق اجتماع جديد بتاريخ جديد.",
+   "en": "Approved — editing after approval is not allowed. Any correction is recorded in a new meeting addendum with a new date."
+  },
+  "ui.94946": {
+   "ar": "مفيش طرف مرتبط بالشريك — اربطه من شاشة الشركاء عشان الأداء يتحسب.",
+   "en": "No party is linked to the partner — link it from the Partners screen so performance is calculated."
+  },
+  "err.2143": {
+   "ar": "ربط تليجرام يتم من بوت الموردين بكود تحقق على الرقم — وليس من الفورم أو الـAPI.",
+   "en": "Telegram linking is done from the suppliers bot with a verification code sent to the number — not from the form or the API.",
+   "src": "error"
+  },
+  "err.2144": {
+   "ar": "تأمين البضاعة: اكتب شركة التأمين (ins_company) قبل مبلغ التأمين — المبلغ لا يدخل الفاتورة بدونها",
+   "en": "Cargo insurance: enter the insurer (ins_company) before the insurance amount — the amount does not enter the invoice without it",
+   "src": "error"
+  },
+  "err.2145": {
+   "ar": "— القاعدة: تليفون المالك + بطاقة الرقم القومي + اسم الرخصة مطابق لاسم البطاقة.",
+   "en": "— the rule: the owner's phone + national ID card + a licence name matching the card name.",
+   "src": "error"
+  },
+  "err.2146": {
+   "ar": "نوع الطرف إجباري — اختار النوع قبل الحفظ",
+   "en": "The party type is required — choose the type before saving",
+   "src": "error"
+  },
+  "err.2147": {
+   "ar": "تغيير موعد الصرف يحتاج سببًا مكتوبًا في «pay_due_reason» — التأجيل لا يتم بالسكوت.",
+   "en": "Changing the payout date needs a written reason in \"pay_due_reason\" — deferral is not done silently.",
+   "src": "error"
+  },
+  "err.2148": {
+   "ar": "مفيش دليل من غير رقم شاشة ورقم زرار",
+   "en": "No evidence without a screen id and a button id",
+   "src": "error"
+  },
+  "err.2149": {
+   "ar": "مش موجود في الشاشة",
+   "en": "Not found on the screen",
+   "src": "error"
+  },
+  "err.2150": {
+   "ar": "الملف ليس JSON صحيحًا",
+   "en": "The file is not valid JSON",
+   "src": "error"
+  },
+  "err.2151": {
+   "ar": "طلب منحة صلاحية IT",
+   "en": "IT permission grant request",
+   "src": "error"
+  },
+  "err.2152": {
+   "ar": "هذا هو الجهاز الحالي. استخدم تسجيل الخروج",
+   "en": "This is the current device. Use sign out",
+   "src": "error"
+  },
+  "err.2153": {
+   "ar": "هذا هو الجهاز الحالي: لا يمكن إلغاء تسجيله وأنت عليه",
+   "en": "This is the current device: it cannot be deregistered while you are on it",
+   "src": "error"
+  },
+  "err.2154": {
+   "ar": "دور المبيعات مقفول — يتفتح من الإعدادات الأول (sales_enabled).",
+   "en": "The sales role is off — enable it from settings first (sales_enabled).",
+   "src": "error"
+  },
+  "err.2155": {
+   "ar": "القوايم لازم تكون كائن: اسم القايمة ← سطر لكل قيمة. مفيش أي حاجة اتغيرت.",
+   "en": "Lists must be an object: list name ← one line per value. Nothing was changed.",
+   "src": "error"
+  },
+  "err.2156": {
+   "ar": "مفتاح طوارئ البريد: لازم يكون في المستقبل وبحد أقصى 6 ساعات من الآن",
+   "en": "Email emergency key: it must be in the future and at most 6 hours from now",
+   "src": "error"
+  },
+  "err.2157": {
+   "ar": "هذه القناة غير مفعّلة بعد — تحتاج مزودًا من المالك",
+   "en": "This channel is not enabled yet — it needs a provider from the owner",
+   "src": "error"
+  },
+  "err.2158": {
+   "ar": "ربط I-Score: نوع المستند لازم national أو commercial",
+   "en": "I-Score link: the document type must be national or commercial",
+   "src": "error"
+  },
+  "err.2159": {
+   "ar": "لا توجد بوليصة صادرة وسارية على النقلة — التسوية ممنوعة قبل إصدار البوليصة. أصدرها من شاشة العمليات (زر «إصدار البوليصة») أو من شاشة «بوالص الشحن المكتملة»، والإصدار لمدير النظام أو المدير التنفيذي.",
+   "en": "There is no issued, valid waybill on the trip — settlement is not allowed before the waybill is issued. Issue it from the Operations screen (\"Issue waybill\") or the \"Completed waybills\" screen; issuing is for the system manager or the CEO.",
+   "src": "error"
   }
  }
 }
