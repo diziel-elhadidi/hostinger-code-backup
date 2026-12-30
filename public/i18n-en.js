@@ -19824,5 +19824,20 @@ window.I18N_EN={
   "بيانات الشحنة ناقصة":"Shipment data is incomplete",
   "محتاج النولون والحمولة بالأرقام":"Freight and load must be entered as numbers",
   "نولون مكافئ للطن — استرشادي للمقارنة، مش بيغيّر أي سعر":"Equivalent freight per ton — indicative for comparison only; it does not change any price",
-  "اكتب كود النقلة في المسار: /api/offlinemaps/<كود النقلة>":"Enter the trip code in the path: /api/offlinemaps/<trip code>"
+  "اكتب كود النقلة في المسار: /api/offlinemaps/<كود النقلة>":"Enter the trip code in the path: /api/offlinemaps/<trip code>",
+  "شروط الدفع المطابقة":"Matching payment terms",
+  "بتطابق العرض مع الناقلين على شروط الدفع — السلفة اللي الناقل بيطلبها، مدّة صبره، وطريقة الدفع — وتقول سبب كل ترتيب. قراءة بس: مفيش أي تغيير في حسابات.":"Matches the offer against carriers on payment terms - the advance the carrier asks for, how long it can wait, and the payment method - and states the reason behind every ranking. Read-only: no accounting is changed.",
+  "سجّل المطابقة":"Save the match",
+  "طابق":"Match",
+  "جاري المطابقة…":"Matching…",
+  "مفيش ناقلين بيسجلوا شروط — راجع بيانات الأطراف":"No carriers have recorded terms - check the party data",
+  "كود الناقل":"Carrier code",
+  "سلفة الناقل":"Carrier advance",
+  "صبر الناقل":"Carrier patience",
+  "مفيش اعتراض":"No objection",
+  "آخر عمليات المطابقة المسجلة":"Last saved matches",
+  "العرض {v} · شروط العميل: {t} · سلفة {a}% · صبر {d} يوم":"Offer {v} · client terms: {t} · advance {a}% · patience {d} days",
+  " (سلفة {v}%)":" (advance {v}%)",
+  " (العميل {v1} يوم · الناقل {v2})":" (client {v1} days · carrier {v2})",
+  " ({v})":" ({v})"
 };

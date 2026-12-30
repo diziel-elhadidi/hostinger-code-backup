@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94361,
+   "ui": 94376,
    "enum": 1
   },
   "counts": {
-   "total": 20075,
+   "total": 20090,
    "error": 2089,
    "ui": 17421,
    "enum": 238
@@ -100556,6 +100556,66 @@
    "ar": "اكتب كود النقلة في المسار: /api/offlinemaps/<كود النقلة>",
    "en": "Enter the trip code in the path: /api/offlinemaps/<trip code>",
    "src": "ui"
+  },
+  "ui.94361": {
+   "ar": "شروط الدفع المطابقة",
+   "en": "Matching payment terms"
+  },
+  "ui.94362": {
+   "ar": "بتطابق العرض مع الناقلين على شروط الدفع — السلفة اللي الناقل بيطلبها، مدّة صبره، وطريقة الدفع — وتقول سبب كل ترتيب. قراءة بس: مفيش أي تغيير في حسابات.",
+   "en": "Matches the offer against carriers on payment terms - the advance the carrier asks for, how long it can wait, and the payment method - and states the reason behind every ranking. Read-only: no accounting is changed."
+  },
+  "ui.94363": {
+   "ar": "سجّل المطابقة",
+   "en": "Save the match"
+  },
+  "ui.94364": {
+   "ar": "طابق",
+   "en": "Match"
+  },
+  "ui.94365": {
+   "ar": "جاري المطابقة…",
+   "en": "Matching…"
+  },
+  "ui.94366": {
+   "ar": "مفيش ناقلين بيسجلوا شروط — راجع بيانات الأطراف",
+   "en": "No carriers have recorded terms - check the party data"
+  },
+  "ui.94367": {
+   "ar": "كود الناقل",
+   "en": "Carrier code"
+  },
+  "ui.94368": {
+   "ar": "سلفة الناقل",
+   "en": "Carrier advance"
+  },
+  "ui.94369": {
+   "ar": "صبر الناقل",
+   "en": "Carrier patience"
+  },
+  "ui.94370": {
+   "ar": "مفيش اعتراض",
+   "en": "No objection"
+  },
+  "ui.94371": {
+   "ar": "آخر عمليات المطابقة المسجلة",
+   "en": "Last saved matches"
+  },
+  "ui.94372": {
+   "ar": "العرض {v} · شروط العميل: {t} · سلفة {a}% · صبر {d} يوم",
+   "en": "Offer {v} · client terms: {t} · advance {a}% · patience {d} days"
+  },
+  "ui.94373": {
+   "ar": " (سلفة {v}%)",
+   "en": " (advance {v}%)"
+  },
+  "ui.94374": {
+   "ar": " (العميل {v1} يوم · الناقل {v2})",
+   "en": " (client {v1} days · carrier {v2})"
+  },
+  "ui.94375": {
+   "ar": " ({v})",
+   "en": " ({v})"
   }
  }
 }
