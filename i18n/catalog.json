@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94361,
+   "ui": 94440,
    "enum": 1
   },
   "counts": {
-   "total": 20075,
+   "total": 20154,
    "error": 2089,
    "ui": 17421,
    "enum": 238
@@ -100556,6 +100556,322 @@
    "ar": "اكتب كود النقلة في المسار: /api/offlinemaps/<كود النقلة>",
    "en": "Enter the trip code in the path: /api/offlinemaps/<trip code>",
    "src": "ui"
+  },
+  "ui.94361": {
+   "ar": "غرفة المالك",
+   "en": "Owner room"
+  },
+  "ui.94362": {
+   "ar": "غرفة المالك للمالك والإدارة بس.",
+   "en": "The owner room is for the owner and management only."
+  },
+  "ui.94363": {
+   "ar": "غرفة المالك لم تُحمّل.",
+   "en": "The owner room did not load."
+  },
+  "ui.94364": {
+   "ar": "كل رقم جنبه مصدره",
+   "en": "Every number shows its source"
+  },
+  "ui.94365": {
+   "ar": "نقلات اليوم",
+   "en": "Trips today"
+  },
+  "ui.94366": {
+   "ar": "إيراد اليوم",
+   "en": "Revenue today"
+  },
+  "ui.94367": {
+   "ar": "هامش اليوم",
+   "en": "Margin today"
+  },
+  "ui.94368": {
+   "ar": "متأخرات العملاء",
+   "en": "Customer dues"
+  },
+  "ui.94369": {
+   "ar": "عربيات شغالة",
+   "en": "Trucks running"
+  },
+  "ui.94370": {
+   "ar": "طلبات مفتوحة",
+   "en": "Open orders"
+  },
+  "ui.94371": {
+   "ar": "من غير عربية",
+   "en": "unassigned"
+  },
+  "ui.94372": {
+   "ar": "الأرقام مش متاحة",
+   "en": "Numbers are not available"
+  },
+  "ui.94373": {
+   "ar": "مفيش بيانات خطط",
+   "en": "No plan data"
+  },
+  "ui.94374": {
+   "ar": "مبني مستني إثبات",
+   "en": "built, awaiting proof"
+  },
+  "ui.94375": {
+   "ar": "باب",
+   "en": "chapters"
+  },
+  "ui.94376": {
+   "ar": "موانع",
+   "en": "launch blockers"
+  },
+  "ui.94377": {
+   "ar": "الباب",
+   "en": "Chapter"
+  },
+  "ui.94378": {
+   "ar": "بنود",
+   "en": "Items"
+  },
+  "ui.94379": {
+   "ar": "صحة النظام",
+   "en": "System health"
+  },
+  "ui.94380": {
+   "ar": "طابور القرارات",
+   "en": "Decision queue"
+  },
+  "ui.94381": {
+   "ar": "مفيش قرارات",
+   "en": "No decisions"
+  },
+  "ui.94382": {
+   "ar": "مفيش قرارات مفتوحة",
+   "en": "No open decisions"
+  },
+  "ui.94383": {
+   "ar": "اتصرف",
+   "en": "Acted on"
+  },
+  "ui.94384": {
+   "ar": "اللي بيوقفه",
+   "en": "Blocked by"
+  },
+  "ui.94385": {
+   "ar": "أثره",
+   "en": "Impact"
+  },
+  "ui.94386": {
+   "ar": "اتخطّاه",
+   "en": "Override"
+  },
+  "ui.94387": {
+   "ar": "وقّفه",
+   "en": "Stop"
+  },
+  "ui.94388": {
+   "ar": "مفيش تنبيهات",
+   "en": "No alerts"
+  },
+  "ui.94389": {
+   "ar": "الفريق",
+   "en": "Team"
+  },
+  "ui.94390": {
+   "ar": "بشري",
+   "en": "humans"
+  },
+  "ui.94391": {
+   "ar": "الفريق مش متاح",
+   "en": "Team is not available"
+  },
+  "ui.94392": {
+   "ar": "شغّله",
+   "en": "Turn on"
+  },
+  "ui.94393": {
+   "ar": "اقفله",
+   "en": "Turn off"
+  },
+  "ui.94394": {
+   "ar": "نبض التشغيل",
+   "en": "Operations pulse"
+  },
+  "ui.94395": {
+   "ar": "مفيش نقلات",
+   "en": "No trips"
+  },
+  "ui.94396": {
+   "ar": "الشيت: خطة الإقفال النهائية",
+   "en": "Sheet: final closure plan"
+  },
+  "ui.94397": {
+   "ar": "بعد التصفير — الحالات بتترجع بالفحص",
+   "en": "After the reset — statuses come back through review"
+  },
+  "ui.94398": {
+   "ar": "الشيت: محتاجين قرار",
+   "en": "Sheet: needs a decision"
+  },
+  "ui.94399": {
+   "ar": "تاب «محتاجين قرار» لسه مش موجود في الشيت",
+   "en": "The «needs a decision» tab does not exist in the sheet yet"
+  },
+  "ui.94400": {
+   "ar": "مفيش snapshot من الشيت على السيرفر — شغّل scripts/owner-room-sync.js",
+   "en": "No sheet snapshot on the server — run scripts/owner-room-sync.js"
+  },
+  "ui.94401": {
+   "ar": "مفيش قرار محدد",
+   "en": "No decision selected"
+  },
+  "ui.94402": {
+   "ar": "مفيش رقم طلب",
+   "en": "No request id"
+  },
+  "ui.94403": {
+   "ar": "مفتاح المزامنة غلط",
+   "en": "Wrong sync key"
+  },
+  "ui.94404": {
+   "ar": "السيرفر · operations.start_date = النهاردة",
+   "en": "Server · operations.start_date = today"
+  },
+  "ui.94405": {
+   "ar": "السيرفر · مجموع سعر العميل لنقلات النهاردة",
+   "en": "Server · sum of client price for today's trips"
+  },
+  "ui.94406": {
+   "ar": "السيرفر · مجموع هامش نقلات النهاردة",
+   "en": "Server · sum of margin for today's trips"
+  },
+  "ui.94407": {
+   "ar": "السيرفر · مستحقات العملاء (لوحة التحكم)",
+   "en": "Server · customer receivables (dashboard)"
+  },
+  "ui.94408": {
+   "ar": "السيرفر · عربيات على نقلات شغالة",
+   "en": "Server · trucks on active trips"
+  },
+  "ui.94409": {
+   "ar": "السيرفر · عروض مفتوحة (جديد/تسعير/مرسل/تفاوض)",
+   "en": "Server · open offers (new/pricing/sent/negotiation)"
+  },
+  "ui.94410": {
+   "ar": "الشيت: خطة الإقفال النهائية (F الحالة · Y البند الكبير · Z المرحلة · AB يمنع الإطلاق)",
+   "en": "Sheet: final closure plan (F status · Y epic · Z phase · AB launch blocker)"
+  },
+  "ui.94411": {
+   "ar": "السيرفر · agent_status + users",
+   "en": "Server · agent_status + users"
+  },
+  "ui.94412": {
+   "ar": "السيرفر · operations",
+   "en": "Server · operations"
+  },
+  "ui.94413": {
+   "ar": "السيرفر · shortages",
+   "en": "Server · shortages"
+  },
+  "ui.94414": {
+   "ar": "السيرفر · incidents",
+   "en": "Server · incidents"
+  },
+  "ui.94415": {
+   "ar": "السيرفر · invoices",
+   "en": "Server · invoices"
+  },
+  "ui.94416": {
+   "ar": "ملفات السيرفر",
+   "en": "Server files"
+  },
+  "ui.94417": {
+   "ar": "سجل التيستات",
+   "en": "Test log"
+  },
+  "ui.94418": {
+   "ar": "بوابة النشر",
+   "en": "Deploy gate"
+  },
+  "ui.94419": {
+   "ar": "مجلد النسخ",
+   "en": "Backups folder"
+  },
+  "ui.94420": {
+   "ar": "المراقبة",
+   "en": "Monitoring"
+  },
+  "ui.94421": {
+   "ar": "عدّى",
+   "en": "Passed"
+  },
+  "ui.94422": {
+   "ar": "راسب",
+   "en": "Failed"
+  },
+  "ui.94423": {
+   "ar": "غير متاح",
+   "en": "Not available"
+  },
+  "ui.94424": {
+   "ar": "فيه تنبيه",
+   "en": "Alert raised"
+  },
+  "ui.94425": {
+   "ar": "قاعدة البيانات متاحة",
+   "en": "Database reachable"
+  },
+  "ui.94426": {
+   "ar": "قاعدة البيانات مش متاحة",
+   "en": "Database unreachable"
+  },
+  "ui.94427": {
+   "ar": "آخر تعديل على ملفات السيرفر ({h} ساعة)",
+   "en": "Server files last changed ({h} h ago)"
+  },
+  "ui.94428": {
+   "ar": "مفيش وقت نشر مسجّل",
+   "en": "No recorded deploy time"
+  },
+  "ui.94429": {
+   "ar": "آخر رن {at}",
+   "en": "Last run {at}"
+  },
+  "ui.94430": {
+   "ar": "مفيش سجل رن محفوظ على السيرفر",
+   "en": "No saved test run on the server"
+  },
+  "ui.94431": {
+   "ar": "مفيش سجل بوابة نشر",
+   "en": "No deploy gate record"
+  },
+  "ui.94432": {
+   "ar": "آخر نسخة ({h} ساعة)",
+   "en": "Last backup ({h} h ago)"
+  },
+  "ui.94433": {
+   "ar": "مفيش نسخة محفوظة على السيرفر",
+   "en": "No backup saved on the server"
+  },
+  "ui.94434": {
+   "ar": "مفيش سجل مراقبة على السيرفر",
+   "en": "No monitoring record on the server"
+  },
+  "ui.94435": {
+   "ar": "{n} بلاغ عجز مستني القرار",
+   "en": "{n} shortage reports awaiting a decision"
+  },
+  "ui.94436": {
+   "ar": "{n} نزاع/حادث مفتوح",
+   "en": "{n} open disputes/incidents"
+  },
+  "ui.94437": {
+   "ar": "{n} فاتورة مستحقة أو متأخرة",
+   "en": "{n} invoices due or overdue"
+  },
+  "ui.94438": {
+   "ar": "{n} نقلة شغالة من أكتر من ٣ أيام",
+   "en": "{n} trips running for more than 3 days"
+  },
+  "ui.94439": {
+   "ar": "تعذّر حساب الأرقام",
+   "en": "Could not compute the numbers"
   }
  }
 }
