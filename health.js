@@ -45,7 +45,12 @@ const QUOTA_REFRESH_MS = 5 * 60 * 1000;
 // 2026-12-15 18:08 (main): حد التقادم لازم يبقى أكبر من دورة إعادة القياس،
 // وإلا نص كل ساعة الصفحة تقول degraded والاستخدام ٢٠٪. ٧٥ دقيقة = ساعة + ربع ساعة سماحية.
 const QUOTA_STALE_MS = 75 * 60 * 1000;
-let _q = { used: null, at: 0, busy: false, loaded: false };
+// 2026-12-30 (عطل quota:checking المعلّق): الـchild كان بلا مهلة، و_busy بيتصفّر على close/error بس.
+// لو الـchild علّق، busy يفضل true للأبد و«checking» يفضل ظاهر للأبد. المهلة دي حد أقصى للقياس.
+const QUOTA_CHILD_TIMEOUT_MS = 15 * 1000;
+// بعد فشل أو خرج غير صالح: إعادة محاولة بعد ٥ دقايق — مش مع كل health request.
+const QUOTA_RETRY_MS = 5 * 60 * 1000;
+let _q = { used: null, at: 0, busy: false, loaded: false, startedAt: 0, failedAt: 0, lastError: null };
 const quotaStateFile = (dataDir) => path.join(dataDir || __dirname, 'quota-state.json');
 // آخر قيمة محفوظة: restart مايخلّيش الحالة تنزل لتحذير
 function quotaLoad(dataDir) {
@@ -56,7 +61,28 @@ function quotaLoad(dataDir) {
   } catch (e) { /* أول مرة: مفيش ملف */ }
 }
 function quotaRefresh(home, dataDir) {
-  if (_q.busy) return; _q.busy = true;
+  if (_q.busy) return;
+  // فشل قريب: استنى الدورة، مش محاولة مع كل طلب
+  if (_q.failedAt && (Date.now() - _q.failedAt) < QUOTA_RETRY_MS) return;
+  _q.busy = true; _q.startedAt = Date.now(); _q.failedAt = 0; _q.lastError = null;
+  let timer = null;
+  let done = false;
+  // finishOnce: الطريق الوحيد للخروج — بيمسح المؤقت ويصفّر busy مرة واحدة مهما حصل
+  const finishOnce = (bytes, why) => {
+    if (done) return; done = true;
+    if (timer) { try { clearTimeout(timer); } catch (e) {} timer = null; }
+    if (bytes > 0) {
+      _q.used = bytes / 1073741824; _q.at = Date.now(); _q.failedAt = 0; _q.lastError = null;
+      // بنحافظ على أي مفاتيح تانية في الملف (زي reclaimable اللي بيكتبه الحارس)
+      let prev = {}; try { prev = JSON.parse(fs.readFileSync(quotaStateFile(dataDir), 'utf8')) || {}; } catch (e) { prev = {}; }
+      try { fs.writeFileSync(quotaStateFile(dataDir), JSON.stringify(Object.assign({}, prev, { used: _q.used, at: _q.at }))); } catch (e) {}
+    } else {
+      // فشل/مهلة/خرج غير صالح: الحالة «مش عارف» — منمسحش آخر رقم، بس منسجّلش قياس جديد
+      _q.failedAt = Date.now(); _q.lastError = why || 'invalid';
+    }
+    _q.busy = false; _q.startedAt = 0;
+  };
+  let p = null;
   try {
     // 2026-12-15 18:08 (main): مجلدات الحفر المؤقتة مستبعدة — وجودها وقت القياس بيدي رقم كاذب
     // قرار main 2026-12-20: du -sk بيعدّ بلوكات ٤ كيلو فبيقرا أعلى من الحقيقة (٩٣.٣٩ مقابل ٩١.١٤).
@@ -69,32 +95,51 @@ function quotaRefresh(home, dataDir) {
     const p = spawn(process.execPath, ['-e', script, qgPath, home], { stdio: ['ignore', 'pipe', 'ignore'] });
     let out = '';
     p.stdout.on('data', (b) => { out += b; });
-    p.on('close', () => {
+    timer = setTimeout(() => {
+      try { p.kill('SIGKILL'); } catch (e) {}
+      finishOnce(0, 'timeout');
+    }, QUOTA_CHILD_TIMEOUT_MS);
+    p.on('close', (code) => {
       const bytes = parseInt(String(out).trim(), 10);
-      if (bytes > 0) {
-        _q.used = bytes / 1073741824; _q.at = Date.now();
-        // بنحافظ على أي مفاتيح تانية في الملف (زي reclaimable اللي بيكتبه الحارس)
-        let prev = {}; try { prev = JSON.parse(fs.readFileSync(quotaStateFile(dataDir), 'utf8')) || {}; } catch (e) { prev = {}; }
-        try { fs.writeFileSync(quotaStateFile(dataDir), JSON.stringify(Object.assign({}, prev, { used: _q.used, at: _q.at }))); } catch (e) {}
-      }
-      _q.busy = false;
+      finishOnce(code === 0 && bytes > 0 ? bytes : 0, code === 0 ? 'invalid-output' : 'exit-' + code);
     });
-    p.on('error', () => { _q.busy = false; });
-  } catch (e) { _q.busy = false; }
+    p.on('error', (e) => { finishOnce(0, 'error:' + ((e && e.code) || 'spawn')); });
+  } catch (e) { finishOnce(0, 'throw:' + ((e && e.message) || e)); }
 }
 const acctHome = (h) => String(h || '').replace(/\/domains\/[^\/]+$/, '') || String(h || '');
 function quotaCheck(home, dataDir) {
   try {
     quotaLoad(dataDir);
-    const age = _q.at ? Date.now() - _q.at : Infinity;
-    if (age > QUOTA_REFRESH_MS) quotaRefresh(acctHome(home), dataDir);
-    if (!_q.used) return { status: 'checking', note: 'كوتا الحساب: أول قياس لا يزال جاريًا', quota_gb: QUOTA_GB };
+    const now = Date.now();
+    const age = _q.at ? now - _q.at : Infinity;
+    // ١) قياس جاري فعلًا: «checking» وليه deadline. لو عدّى المهلة وما اتقفلش، اقفله واعتبره فشل.
+    if (_q.busy) {
+      const ran = now - (_q.startedAt || now);
+      if (ran <= QUOTA_CHILD_TIMEOUT_MS + 3000) {
+        return { status: 'checking', note: 'كوتا الحساب: قياس شغال دلوقتي (بدأ من ' + Math.round(ran / 1000) + ' ثانية)', quota_gb: QUOTA_GB };
+      }
+      _q.busy = false; _q.startedAt = 0; _q.failedAt = now; _q.lastError = 'overdue';
+    }
+    // ٢) مفيش قياس خالص: جرّب، ولو مش شغال = «مش عارف» مش «checking» للأبد
+    if (!_q.used) {
+      quotaRefresh(acctHome(home), dataDir);
+      if (_q.busy) return { status: 'checking', note: 'كوتا الحساب: أول قياس جاري', quota_gb: QUOTA_GB };
+      return { status: 'unknown', note: 'كوتا الحساب: مفيش قياس صالح' + (_q.lastError ? ' (آخر محاولة: ' + _q.lastError + ')' : '') + ' — إعادة محاولة بعد ٥ دقايق', quota_gb: QUOTA_GB };
+    }
     const used = r1(_q.used), free = r1(Math.max(0, QUOTA_GB - _q.used));
     const base = { used_gb: used, free_gb: free, quota_gb: QUOTA_GB, measured_at: new Date(_q.at).toISOString() };
-    // رقم قديم = «بيتقاس» ومش «تحت» — القرار (down) من قياس عمره ٥ دقايق أو أقل بس
-    if (age > QUOTA_REFRESH_MS) return Object.assign({ status: 'checking', note: 'كوتا الحساب: قياس جديد شغال دلوقتي (آخر رقم من ' + Math.round(age / 60000) + ' دقيقة)' }, base);
-    //     2026-12-15 18:08 (main): القياس القديم معناه «لا أعرف» لا «هناك مشكلة» — unknown لا warn
-    if (age > QUOTA_STALE_MS) return Object.assign({ status: 'unknown', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة — الحالة غير معروفة' }, base);
+    // ٣) التقادم الكبير (٧٥ دقيقة) قبل دورة الخمس دقايق — وإلا «unknown» عمره ما بيتوصل
+    if (age > QUOTA_STALE_MS) {
+      quotaRefresh(acctHome(home), dataDir);
+      if (_q.busy) return Object.assign({ status: 'checking', note: 'كوتا الحساب: قياس جديد شغال دلوقتي (آخر رقم من ' + Math.round(age / 60000) + ' دقيقة)' }, base);
+      return Object.assign({ status: 'unknown', note: 'كوتا الحساب: القياس واقف من ' + Math.round(age / 60000) + ' دقيقة — الحالة غير معروفة' }, base);
+    }
+    // ٤) رقم أحدث من ٧٥ دقيقة بس أقدم من ٥ دقايق: قياس جديد شغال
+    if (age > QUOTA_REFRESH_MS) {
+      quotaRefresh(acctHome(home), dataDir);
+      if (_q.busy) return Object.assign({ status: 'checking', note: 'كوتا الحساب: قياس جديد شغال دلوقتي (آخر رقم من ' + Math.round(age / 60000) + ' دقيقة)' }, base);
+      return Object.assign({ status: 'unknown', note: 'كوتا الحساب: آخر قياس من ' + Math.round(age / 60000) + ' دقيقة ومحاولة التحديث فشلت' + (_q.lastError ? ' (' + _q.lastError + ')' : '') }, base);
+    }
     return Object.assign({ status: lvl(used < QUOTA_WARN_GB, used < QUOTA_DOWN_GB) }, base);
   } catch (e) { return { status: 'warn', error: 'quota: ' + ((e && e.message) || e), quota_gb: QUOTA_GB }; }
 }
@@ -316,4 +361,4 @@ function serve(ctx) {
   return true;
 }
 
-module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck, quotaCheck, testBypassCheck, partiesTestTaggedCheck } };
+module.exports = { serve, collect, TH, CACHE_MS, BUILD_SHA, liveSha, QUOTA_CHILD_TIMEOUT_MS, QUOTA_RETRY_MS, _quotaState: () => Object.assign({}, _q), _quotaTestAge: (ms) => { _q.failedAt = Date.now() - Number(ms || 0); }, _checks: { diskCheck, memCheck, dbCheck, filesCheck, backupCheck, procsCheck, orphansCheck, alertsCheck, quotaCheck, testBypassCheck, partiesTestTaggedCheck } };
