@@ -5219,3 +5219,20 @@ CREATE TABLE IF NOT EXISTS scale_readings (
   created_by TEXT
 );
 CREATE INDEX IF NOT EXISTS scale_readings_op ON scale_readings(operation, side);
+
+-- 2026-12-29 (AFTER-HOURS-MONITOR-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS after_hours_alerts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation TEXT NOT NULL,
+  kind TEXT,
+  severity TEXT,
+  count INTEGER,
+  first_at TEXT,
+  last_at TEXT,
+  off_hours_minutes INTEGER,
+  detail TEXT,
+  day TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS after_hours_alerts_day ON after_hours_alerts(day, severity);

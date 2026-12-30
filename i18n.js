@@ -2,6 +2,15 @@
 // 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
 // الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
+  // 2026-12-29 (AFTER-HOURS-MONITOR-1229): أنواع التنبيهات ودرجة خطورتها
+  after_hours_kinds: {
+    'حركة عربية خارج الوقت': ['MOVE', 'Truck movement outside hours'],
+    'تغيير حالة خارج الوقت': ['STATUS', 'Status change outside hours'],
+    'إشارة تتبع خارج الوقت': ['PING', 'Tracking ping outside hours'],
+    'عالي': ['HIGH', 'High'],
+    'متوسط': ['MEDIUM', 'Medium'],
+    'منخفض': ['LOW', 'Low'],
+  },
   // 2026-12-29 (SCALE-INTEGRATION-1229): أسباب قبول أو رفض قراءة الميزان
   scale_reading_reasons: {
     'مقبولة': ['OK', 'Accepted'],
