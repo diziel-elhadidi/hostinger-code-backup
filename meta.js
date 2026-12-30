@@ -870,16 +870,9 @@ function tripScopes(lists) {
 const TRUCK_TYPES_EN = {"تريلا ستارة": "Curtain-side trailer", "تريلا جوانب (صندوق)": "Box-body trailer", "تريلا فرش (سطحة)": "Flatbed trailer", "تريلا قلاب": "Tipper trailer", "تريلا مبردة": "Refrigerated trailer", "تريلا حاويات": "Container trailer", "تريلا لوبد (معدات ثقيلة)": "Low-bed trailer", "تريلا صهريج": "Tanker trailer", "تريلا سيارات (ناقلة)": "Car carrier", "دينا": "Dyna light truck", "جامبو": "Jumbo truck", "ونش / رافعة": "Crane / recovery truck", "أخرى": "Other", "رأس": "Tractor unit", "فرداني": "Single-unit truck"};
 const truckTypesI18n = (list) => (Array.isArray(list) ? list : []).map((n) => ({ name_ar: n, name_en: TRUCK_TYPES_EN[String(n || '').trim()] || String(n || '') }));
 
-// دور seed (طلب وكيل الأمان عبر main، 2026-12-20): بيزرع بيانات اختبار على الكيانات التشغيلية بس.
-// مش في BASE_ROLES عن قصد، فمش بيدخل في ALL — يعني مالوش قراءة تلقائية على users/settings/itperms.
-// وممنوع عليه del على أي كيان، وممنوع عليه أي مسار اعتماد/تسوية/ترحيل (محروسة بدورها).
-const SEED_ENTITIES = ['parties','operations','trucks','trailers','drivers','offers','tasks','ledger','expenses','shortages','custody','tax_payments','rent_bills'];
-for (const _k of SEED_ENTITIES) {
-  const _e = entities[_k]; if (!_e) continue;
-  for (const _act of ['read', 'create', 'update']) {
-    if (Array.isArray(_e[_act]) && !_e[_act].includes('seed')) _e[_act] = _e[_act].concat(['seed']);
-  }
-  if (Array.isArray(_e.del)) _e.del = _e.del.filter((r) => r !== 'seed');
-}
+// SEED-CLOSED (2026-12-30، قرار محمد عبر main): اتشال منح دور 'seed' التلقائي على الـ١٣ كيان.
+// السبب: الحساب الوحيد بالدور ده على برود (shot, id=378) كان حي بكلمة سر وبيقرا/يكتب ١٣ كيان أساسي،
+// ومش معلّم كتيست. سكربتات البذور بتتنادى بحساب موظف حقيقي (server.js: /api/demo action:'seed')،
+// فمش محتاجة دور عام. أي حاجة محتاجة 'seed' بعد كده تتكتب بقايمة صريحة وقت الاستخدام.
 
 module.exports = { isOpenLead, CLOSED_STAGES, tripScopes, truckSpecs, truckMinTons, billableQty, qtyInUnit, detBlockCharge, TRUCK_MIN_TONS_DEFAULT, quoteMarkup, DET_KINDS, DET_HOURLY, DET_CWAIT, DET_CNO, DETC_WAIT, DETC_OK, DETC_NO, detKindOf, detProfileError, detProfileClean, detHourly, detHoursAmount, detHourlyError, BASE_CUR, WHT_C, WHT_S, WHT_TYPES, PAY_C, PAY_S, TAX_VAT, TAX_WHT, TAX_SETTLE, VAT_YES, VAT_NO, VAT_OPEN, CYCLE_MONTH, CYCLE_ONCE, BILL_CYCLES, RENT_CALCS, RB_WAIT, RB_OK, RB_NO, RB_VOID, RENT_DUE, RENT_WAIT, RENT_OK, RENT_NONE, CALCS, CALC_LUMP, CALC_UNIT, QTY_NONE, QTY_WAIT, QTY_OK, QTY_NO, DEALS, DET_PLACES, DET_WAIT, DET_OK, DET_NO, LEAD, BASE_ROLES, DEPTS, MONEY, PRICING, FIN_ATTACH_KINDS, APPROVAL_BADGE, FOLLOW_BADGE, CLOSED_STAGES, MANAGERS, ATTACH_ENTITIES, ROLES, ALL, FINANCE, PARTY_TYPES, FIXED, DEFAULT_LISTS, DEFAULT_SETTINGS, LOAD_CATS, entities, truckTypesI18n };
