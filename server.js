@@ -329,7 +329,9 @@ function visibleRow(e, row, u) {
   if ('national_id' in out) out.national_id = require('./nidguard').forDisplay(out.national_id, u);
   if (row.nid_placeholder) out.nid_placeholder = 1;   // علم الرقم القومي المؤقت لازم يوصل للشاشة (2026-12-09)
   out.id = row.id; if (D.isTestVal(row.is_test)) out.is_test = 1; if (def.rowScoped) out.created_by = row.created_by || null; if (e === 'tasks') { if (out.status === 'منفذ') out.status = 'مكتملة'; out.scope = String(out.kind || '') === 'وظيفة دور' ? 'فريق AI' : 'شغل'; }
-  return out;
+  // UJ-ORG-14/14.1 (قرار محمد ٣٠ ديسمبر): العمولة وتكلفة/هامش التأمين مش للسيلز — من finvis (مصدر واحد).
+  // هنا نقطة الاختناق: القايمة والكارت والتفاصيل والطباعة كلهم بيعدّوا من visibleRow.
+  try { return require('./finvis').mask(e, out, u); } catch (err) { return out; }
 }
 // تفضيلات العرض لكل مستخدم (اللغة والثيم): عرض بس، ما بتغيّرش أي بيانات
 const PREFS = { lang: ['ar', 'en'], theme: ['light', 'dark', 'system'] };
