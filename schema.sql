@@ -5199,3 +5199,23 @@ CREATE TABLE IF NOT EXISTS unload_plans (
   by TEXT
 );
 CREATE INDEX IF NOT EXISTS unload_plans_day ON unload_plans(day, receiver);
+
+-- 2026-12-29 (SCALE-INTEGRATION-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS scale_readings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket TEXT NOT NULL UNIQUE,
+  operation TEXT,
+  side TEXT,
+  gross REAL,
+  tare REAL,
+  net_ton REAL,
+  unit TEXT,
+  stable INTEGER DEFAULT 1,
+  at TEXT,
+  source TEXT,
+  accepted INTEGER DEFAULT 0,
+  reason TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE INDEX IF NOT EXISTS scale_readings_op ON scale_readings(operation, side);

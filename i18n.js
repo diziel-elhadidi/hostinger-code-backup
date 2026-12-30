@@ -2,6 +2,15 @@
 // 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
 // الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
+  // 2026-12-29 (SCALE-INTEGRATION-1229): أسباب قبول أو رفض قراءة الميزان
+  scale_reading_reasons: {
+    'مقبولة': ['OK', 'Accepted'],
+    'القراءة مش مستقرة': ['UNSTABLE', 'Reading is not stable'],
+    'الفارغ أكبر من القائم': ['TARE_OVER_GROSS', 'Tare is greater than gross'],
+    'وحدة الوزن غير معروفة': ['BAD_UNIT', 'Unknown weight unit'],
+    'التذكرة مسجلة قبل كده': ['DUPLICATE', 'Ticket already recorded'],
+    'الفرق عن الوزن المتوقع أكبر من السماح': ['DEVIATION', 'Deviation from expected weight exceeds tolerance'],
+  },
   // 2026-12-29 (UNLOAD-PLAN-1229): أسباب وحالات تخطيط التفريغ
   unload_plan_reasons: {
     'مفيش سعة عند المستقبل': ['NO_CAPACITY', 'No capacity at the receiver'],
