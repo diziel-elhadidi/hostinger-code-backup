@@ -1770,6 +1770,7 @@ async function apiInner(req, res, url) {
   if (await require('./vipumbrella').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-NEW-10: شغل تحت مظلة ديزل (VIP)
   if (await require('./ereceipt').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-NEW-15: الإيصال الإلكتروني
   if (await require('./geofence').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // GEOFENCE-ENTRY-EXIT-ALERT: دخول/خروج المناطق
+  if (await require('./routeplan').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-NEW-20: المسار المخطط والفعلي
   if (await require('./heavyhaul').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // HEAVY-HAUL-OVERSIZE: النقل الثقيل والأوزان الاستثنائية
   if (await require('./loadconsolidation').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // LOAD-CONSOLIDATION: تجميع حمولات متعددة
   if (await require('./opsarchive').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-CORE-02: أرشفة النقلات الأقدم من سنة + تصدير Excel
