@@ -14,6 +14,12 @@ try {
   ok(/input\.change_reason \|\| input\.reason/.test(S), '٤) بدون سبب ⇒ مرفوض (المكتب)');
   ok(/truck_change_reason/.test(P) && /reason: _why\.slice/.test(P), '٥) السبب بيتسجل في التدقيق مع من/متى/من-إلى');
   ok(/driver_ok: null/.test(P) && /owner_ok: null/.test(P), '٦) قاعدة الإرجاع زي ما هي (لسه بتصفّر الموافقتين)');
+  ok(/supplier_snap: \(tk\.supplier \|\| null\)/.test(P), '٧) المورد بيتحدّث مع العربية الجديدة (نفس المالك أو مالك تاني)');
+  ok(/client_ok: \(String\(o\.truck \|\| ''\) !== String\(tk\.code \|\| ''\) \? 'بانتظار موافقة العميل'/.test(P), '٨) العميل يرجع «بانتظار موافقته» لما العربية تتغيّر');
+  ok(/reason: _why\.slice\(0, 300\)/.test(P) && /D\.audit\(u\.username, 'truck_change_reason'/.test(P), '٩) السبب + مين + وقت في السجل');
+  ok(/CLIENT-NOTIFY-TRUCK-CHANGE/.test(P) && /_notifyTyped\(\[_uid\]/.test(P), '١٠) العميل بيتبلغ بالعربية القديمة والجديدة والسبب');
+  ok(/kind: 'تبليغ تغيير عربية'/.test(P) && /notified_at=\?/.test(P), '١١) التبليغ يتسجل (مين اتبلغ ومتى)');
+  ok(/done: 0, created_at: _now/.test(P) && /AND notified_at IS NULL/.test(P), '١٢) لو التبليغ فشل يفضل في «محتاج تبليغ»');
 } catch (e) { bad++; console.log('✗ استثناء: ' + (e && e.message)); }
 console.log('\nالنتيجة: نجح ' + n + ' · فشل ' + bad);
 if (bad) process.exitCode = 1;

@@ -1643,10 +1643,21 @@ function _assignOp(xa, u, o, ba) {
   { const _tc = String(oldA.truck || '') !== String(tk.code || ''); const _dc = String(oldA.driver || '') !== String(dcode || '');
     const _why = String(ba.change_reason || ba.reason || '').trim();
     if ((_tc || _dc) && _why.length < 3) throw bad('تغيير العربية أو السواق ممنوع إلا بسبب مسجّل (عطل · حادث · عربية خرجت من الخدمة). اكتب السبب.');
+    // CLIENT-NOTIFY-TRUCK-CHANGE (٣٠/١٢/٢٠٢٦، محمد 313734763): «والعميل يتبلغ» — إشعار بالعربية القديمة والجديدة والسبب،
+    //   والتبليغ يتسجل (مين اتبلغ ومتى). لو التبليغ فشل أو مفيش حساب للعميل بيفضل في «محتاج تبليغ» (activities مفتوح).
+    if (_tc) { try {
+      const _now = new Date().toISOString();
+      let _cl = ''; try { const _of = o.offer ? D.get('offers', o.offer) : null; _cl = (_of && _of.client) || o.client || ''; } catch (e) {}
+      let _uid = 0; try { const _pt = _cl ? D.get('parties', _cl) : null; _uid = _pt && _pt.user_id ? +_pt.user_id : 0; } catch (e) {}
+      const _msg = 'اتغيرت عربية النقلة ' + o.code + ': من ' + (oldA.truck || '—') + ' إلى ' + tk.code + '. السبب: ' + _why;
+      D.insert('activities', { ref_e: 'operation', ref_code: o.code, kind: 'تبليغ تغيير عربية', note: _msg, done: 0, created_at: _now, created_by: u.username });
+      if (_uid) { const _n = _notifyTyped([_uid], { title: 'تغيير عربية في نقلتك', body: _msg, url: '#/ops/' + o.code, tag: 'truck_change:' + o.code }, 'truck_change');
+        if (_n) { try { D.run("UPDATE activities SET notified_at=?, done=1 WHERE ref_code=? AND kind='تبليغ تغيير عربية' AND notified_at IS NULL", [_now, o.code]); } catch (e) {} } }
+    } catch (e) {} }
     if (_why) { try { D.audit(u.username, 'truck_change_reason', 'operations', o.code, { from: oldA, to: { truck: tk.code, driver: dcode }, reason: _why.slice(0, 300), truck_changed: _tc, driver_changed: _dc }); } catch (e) {} } }
   const atA = D.now();
   D.tx(() => {
-    D.update('operations', o.code, { truck: tk.code, driver: dcode, supplier_snap: (tk.supplier || null), assigned_at: atA, assigned_by: u.username, assigned_source: (xa.kind === 'agent' ? 'agent_portal' : 'owner_portal'), owner_ok: null, owner_ok_at: null, owner_ok_by: null, owner_ok_note: null, driver_ok: null, driver_ok_at: null, driver_ok_by: null, driver_ok_note: null }, u.username);
+    D.update('operations', o.code, { truck: tk.code, driver: dcode, supplier_snap: (tk.supplier || null), assigned_at: atA, assigned_by: u.username, assigned_source: (xa.kind === 'agent' ? 'agent_portal' : 'owner_portal'), client_ok: (String(o.truck || '') !== String(tk.code || '') ? 'بانتظار موافقة العميل' : o.client_ok), client_ok_at: (String(o.truck || '') !== String(tk.code || '') ? null : o.client_ok_at), owner_ok: null, owner_ok_at: null, owner_ok_by: null, owner_ok_note: null, driver_ok: null, driver_ok_at: null, driver_ok_by: null, driver_ok_note: null }, u.username);
     D.audit(u.username, 'op_owner_assign', 'operations', o.code, { from: oldA, to: { truck: tk.code, driver: dcode }, at: atA });
     try { require('./pflow').event(o.code, 'owner_assign', xa.kind, u.username, null, (oldA.truck || '—') + ' → ' + tk.code + ' · ' + (oldA.driver || '—') + ' → ' + dcode, 'portal'); } catch (e) {}
   });
