@@ -1638,6 +1638,12 @@ function _assignOp(xa, u, o, ba) {
   //   الدالة بترجّع القيمة والراوت هو اللي بيبعت (زي باقي الفروع).
   if (String(o.truck || '') === tk.code && String(o.driver || '') === dcode) return { ok: true, unchanged: true, truck: tk.code, driver: dcode };
   const oldA = { truck: o.truck || null, driver: o.driver || null };
+  // TRUCK-CHANGE-NEEDS-REASON (٢٠٢٦-١٢-٣٠، قرار محمد 313726452): تغيير العربية أو السواق ممنوع إلا بسبب مسجّل.
+  //   العربية بالسواق اتحاد واحد — التغيير بلا سبب بيضيّع قبول السواق وموافقة المالك ويبوّظ الرحلة.
+  { const _tc = String(oldA.truck || '') !== String(tk.code || ''); const _dc = String(oldA.driver || '') !== String(dcode || '');
+    const _why = String(ba.change_reason || ba.reason || '').trim();
+    if ((_tc || _dc) && _why.length < 3) throw bad('تغيير العربية أو السواق ممنوع إلا بسبب مسجّل (عطل · حادث · عربية خرجت من الخدمة). اكتب السبب.');
+    if (_why) { try { D.audit(u.username, 'truck_change_reason', 'operations', o.code, { from: oldA, to: { truck: tk.code, driver: dcode }, reason: _why.slice(0, 300), truck_changed: _tc, driver_changed: _dc }); } catch (e) {} } }
   const atA = D.now();
   D.tx(() => {
     D.update('operations', o.code, { truck: tk.code, driver: dcode, supplier_snap: (tk.supplier || null), assigned_at: atA, assigned_by: u.username, assigned_source: (xa.kind === 'agent' ? 'agent_portal' : 'owner_portal'), owner_ok: null, owner_ok_at: null, owner_ok_by: null, owner_ok_note: null, driver_ok: null, driver_ok_at: null, driver_ok_by: null, driver_ok_note: null }, u.username);
