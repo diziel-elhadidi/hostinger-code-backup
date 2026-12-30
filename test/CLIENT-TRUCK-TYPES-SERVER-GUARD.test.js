@@ -73,7 +73,11 @@ ok(iQuoteCall > -1 && iQuoteInsert > iQuoteCall, 'طلب العرض: الحار�
 const readHits = P.split('\n').filter((l) => l.includes(CALL) && /method === 'GET'|export|csv|xlsx|listOf|view\(/.test(l));
 ok(readHits.length === 0, 'مفيش نداء للحارس على مسار قراءة أو تصدير', readHits);
 const srv = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
-ok(!srv.includes('clienttrucktypes'), 'server.js (التشغيل الداخلي) متلمسش — الحارس على بوابة العميل بس');
+// ٣٠/١٢: الاستخدام المسموح الوحيد في server.js هو **تنقية القايمة اللي بتتبعت للعميل** (القسم ٧ في نفس الملف)
+//   وجوه فرع دور العميل. الحارس على مسارات التشغيل الداخلي نفسه ممنوع — وده اللي بيتحقق هنا.
+const srvHits = srv.split('\n').map((l, i) => ({ l, i })).filter((x) => x.l.includes('clienttrucktypes'));
+ok(srvHits.every((x) => /PT\.ROLE|role === 'portal'|clientTruckTypes\(/.test(x.l)), 'server.js: الحارس مش على مسار تشغيل داخلي — بس تنقية القايمة للعميل', srvHits.map((x) => x.l.slice(0, 120)));
+ok(srvHits.length <= 1, 'server.js: استخدام واحد بس للحارس (تنقية القايمة)', srvHits.length);
 
 
 // ---------- ٧) تنقية المصدر: القايمة اللي السيرفر بيبعتها للعميل ----------

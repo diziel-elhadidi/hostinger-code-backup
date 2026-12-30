@@ -33,8 +33,10 @@ ok(!/pmOpts = \['/.test(APP), 'مفيش قايمة مصفوفة بديلة');
 const warnLine = (APP.match(/const pmWarn = pmOpts\.length \? null : h\([^\n]*\n/) || [''])[0];
 ok(warnLine.length > 0, 'فيه تحذير لما القايمة تيجي فاضية');
 ok(/class: 'err'/.test(warnLine) && /مش واصلة من السيرفر/.test(warnLine), 'التحذير ظاهر للمستخدم بنص واضح', warnLine.slice(0, 90));
-const iField = APP.indexOf("fld('pay_method'");
-const fieldSrc = APP.slice(iField, iField + 120);
+// ٣٠/١٢: الملف فيه أكتر من فورم فيها pay_method (فورم التشغيل الداخلي كمان).
+//   الخانة المقصودة هي فورم طلب العميل: fld('pay_method', 'طريقة الدفع', ...) — مش أول مطابقة في الملف.
+const iField = APP.indexOf("fld('pay_method', 'طريقة الدفع'");
+const fieldSrc = APP.slice(iField, iField + 160);
 ok(/pmWarn/.test(fieldSrc), 'التحذير بيتعرض جوّه خانة طريقة الدفع نفسها', fieldSrc);
 ok(APP.indexOf('const pmWarn') < iField, 'التحذير معرّف قبل مكان رسمه');
 
