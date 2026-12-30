@@ -71,6 +71,15 @@ function decree() {
     ton_equivalent: (o.ton_equivalent != null ? !!o.ton_equivalent : DECREE_907.ton_equivalent) !== false,
   };
 }
+// 2026-12-30: إجراء «منع الكوبري» إعداد مش كود مثبّت — 'flag' (افتراضي) أو 'block'. مفيش صف بيتزرع.
+const BRIDGE_ACTION_KEY = 'overload_bridge_action';
+const BRIDGE_ACTIONS = ['flag', 'block'];
+function bridgeAction() {
+  let st = {}; try { st = D.getSettings() || {}; } catch (e) { st = {}; }
+  const v = String(st[BRIDGE_ACTION_KEY] == null ? '' : st[BRIDGE_ACTION_KEY]).trim().toLowerCase();
+  return BRIDGE_ACTIONS.indexOf(v) >= 0 ? v : 'flag';
+}
+
 // غرامة الشرائح: الأطنان الزايدة بتتقسم على الشرائح بنسبة الزيادة، وكل شريحة بسعرها
 function feeFromBrackets(overTons, limitTons, cfgOverride) {
   const r2 = (n) => Math.round(Number(n || 0) * 100) / 100;
@@ -228,10 +237,13 @@ function assess(weightKg, limitKg) {
   const fee_egp = band === 'fine' ? feeFromBrackets(fine_tons, lim / 1000, _d907) : 0;
   // منع الكوبري: نسبة منفصلة عن سقف التحرك — مفيش رقم قبل قرار محمد (null = مش مطبّق)
   const bridge_banned = (_d907.bridge_ban_pct != null) && over_pct > _d907.bridge_ban_pct;
-  return { band, weight_kg: w, limit_kg: lim, grace_limit_kg, block_limit_kg, over_kg, over_pct, over_tons, grace_tons, fine_tons, fee_egp, fee_per_ton: feePerTon, fine_base: mode, grace_pct: gracePct, allow_pct: allowPct, bridge_banned, bridge_ban_pct: _d907.bridge_ban_pct, decree: _d907.number, decree_advisory: _d907.advisory === true, brackets_applied: _d907.brackets.length > 1 || (_d907.brackets[0] && _d907.brackets[0].to_pct != null) };
+  const _bAct = bridgeAction();
+  const bridge_state = !bridge_banned ? 'NONE' : (_bAct === 'block' ? 'BLOCK' : 'FLAG');
+  return { band, weight_kg: w, limit_kg: lim, grace_limit_kg, block_limit_kg, over_kg, over_pct, over_tons, grace_tons, fine_tons, fee_egp, fee_per_ton: feePerTon, fine_base: mode, grace_pct: gracePct, allow_pct: allowPct, bridge_banned, bridge_ban_pct: _d907.bridge_ban_pct, bridge_action: _bAct, bridge_state, decree: _d907.number, decree_advisory: _d907.advisory === true, brackets_applied: _d907.brackets.length > 1 || (_d907.brackets[0] && _d907.brackets[0].to_pct != null) };
 }
 
-function check(cfg, weight, limitOverride, tareTonsOverride) {
+function optsFreight(o) { const v = o && o.freight != null ? Number(o.freight) : null; return v != null && isFinite(v) && v > 0 ? v : null; }
+function check(cfg, weight, limitOverride, tareTonsOverride, opts) {
   const cargoT = weight == null || weight === '' ? null : Number(weight);
   if (!cfg || cargoT == null || !isFinite(cargoT) || cargoT <= 0) return null;
   const r2 = (n) => Math.round(Number(n || 0) * 100) / 100;
@@ -253,6 +265,8 @@ function check(cfg, weight, limitOverride, tareTonsOverride) {
     allow_pct: a.allow_pct, grace_pct: a.grace_pct, weight: grossT,
     excess_over_legal: r2(a.over_kg / 1000), excess_over_grace: r2((a.over_kg - (a.grace_limit_kg - a.limit_kg)) / 1000),
     fine_base: a.fine_tons, fine_base_kind: a.fine_base, fee_egp: a.fee_egp, fee_per_ton: a.fee_per_ton,
+    bridge_banned: a.bridge_banned, bridge_ban_pct: a.bridge_ban_pct, bridge_action: a.bridge_action, bridge_state: a.bridge_state,
+    ton_equivalent_ref: (optsFreight(opts) != null ? tonEquivalent(optsFreight(opts), grossT) : null), ton_equivalent_advisory: true,
     net_payload: r2(limitT - tareT), msg: msg + (cfg.verified ? '' : ' (الحد مؤقت — تعارض في المصدر لحد ما يتأكد)')
   });
 }
@@ -270,6 +284,14 @@ function gateOp(full, u, bad, opts) {
   const c = check(cfg, w, _pl, _tare); if (!c) return null;
   const who = (u && u.username) || 'system';
   if ((cfgSrc === 'settings' || cfgSrc === 'derived') && c.band !== 'ok') { try { D.audit(who, 'axle_default_limit_warn', 'operations', full.code || '', { side: 'op', truck: full.truck, limit: c.limit, weight: c.weight, pct: c.pct, band: c.band, source: cfgSrc, note: cfgSrc === 'derived' ? 'الحد مشتق من عدد المحاور — العربية ملهاش حد مكتوب، تحذير بس' : 'الحد من الإعدادات — العربية ملهاش حد مكتوب، تحذير بس' }); } catch (e) { } }   // 2026-12-21: حد افتراضي = تحذير مسجّل
+  // 2026-12-30 (٢٧٩٠): منع الكوبري فوق ٢٥٪ — 'block' يرفض، 'flag' يعدّي ويسجّل مراجعة تشغيل
+  if (c.bridge_state === 'BLOCK') {
+    try { D.audit(who, 'axle_bridge_block', 'operations', full.code || '', { side: 'op', truck: full.truck, limit: c.limit, weight: c.weight, pct: c.pct, bridge_ban_pct: c.bridge_ban_pct }); } catch (e) { }
+    throw bad('ممنوع كوبري: الزيادة ' + c.pct + '% فوق الحد (' + c.limit + ' طن) وأكتر من ' + c.bridge_ban_pct + '% — القرار ٩٠٧/٢٠٢٦ بيمنع المرور على الكباري فوق النسبة دي. نزّل الحمولة أو غيّر الطريق.');
+  }
+  if (c.bridge_state === 'FLAG') {
+    try { D.audit(who, 'axle_bridge_flag', 'operations', full.code || '', { side: 'op', truck: full.truck, limit: c.limit, weight: c.weight, pct: c.pct, bridge_ban_pct: c.bridge_ban_pct, note: 'ممنوع كوبري — زيادة فوق ' + c.bridge_ban_pct + '% (مراجعة تشغيل)' }); } catch (e) { }
+  }
   if (c.band === 'block') {
     // 2026-12-21: warngate — off = نفس السلوك القديم (يرمي)، warn بيسجل وبيعدي.
     const _g = require('./warngate').gate('axleload', true, full.code || '', { side: 'op', truck: full.truck, limit: c.limit, weight: c.weight, pct: c.pct, limit_source: cfgSrc });
@@ -357,11 +379,20 @@ function meta() {
     return { code: t.code, head_plate: t.head_plate || '', axles: t.axles == null || t.axles === '' ? null : Number(t.axles), limit_ton: _c ? _c.effective_tons : null, limit_source: _c ? _c.default_source : 'none', title: _c ? _c.title : 'عدد المحاور مش مسجل — مفيش حد' };
   });
   const params = Object.fromEntries(Object.entries(PARAMS).map(([k, v]) => [k, { value: v.value, source: v.source, read_at: v.read_at, note: v.note }]));
-  return { fine_base_mode: fineBaseMode(), default_limit_ton: _dl, trucks_using_default: _defList, trucks_using_default_count: _defList.length, trucks_using_default_no_limit: _defList.filter((x) => x.limit_source === 'none').length, default_limit_source: _dl ? 'settings' : 'derived', coverage: coverage(), configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, physical_axles: physicalAxles(r.axles), payload_allowed: payloadFor(r).payload_allowed, limit_after_allowance: Math.round((r.effective_tons != null ? r.effective_tons : r.printed_tons) * (1 + PARAMS.allow_pct.value / 100) * 100) / 100, tare_tons: payloadFor(r).tare_tons, tare_source: payloadFor(r).tare_source, tare_estimate: payloadFor(r).tare_estimate, axle_payload: payloadFor(r).axle_payload, impossible: payloadFor(r).impossible, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
+  return { overload_bridge_action: bridgeAction(), fine_base_mode: fineBaseMode(), default_limit_ton: _dl, trucks_using_default: _defList, trucks_using_default_count: _defList.length, trucks_using_default_no_limit: _defList.filter((x) => x.limit_source === 'none').length, default_limit_source: _dl ? 'settings' : 'derived', coverage: coverage(), configs: all().map(r => ({ code: r.code, seq: r.seq, title: r.title, vehicle: r.vehicle, axles: r.axles, count: r.axle_count, tons: r.printed_tons, effective: r.effective_tons, provisional: !!r.provisional, physical_axles: physicalAxles(r.axles), payload_allowed: payloadFor(r).payload_allowed, limit_after_allowance: Math.round((r.effective_tons != null ? r.effective_tons : r.printed_tons) * (1 + PARAMS.allow_pct.value / 100) * 100) / 100, tare_tons: payloadFor(r).tare_tons, tare_source: payloadFor(r).tare_source, tare_estimate: payloadFor(r).tare_estimate, axle_payload: payloadFor(r).axle_payload, impossible: payloadFor(r).impossible, sum: r.axle_sum, verified: !!r.verified, note: r.note })), ladder: LADDER, rules: RULES, source: 'ملحق (أ) — بيان الحمولات المسموح المرور بها على شبكة الطرق والكباري', source_url: SOURCE_URL, source_read_at: SOURCE_READ_AT, params };
 }
 
 async function route(ctx) {
-  const { p, method, u, send, forbid, res } = ctx;
+  const { p, method, u, send, forbid, res, bad } = ctx;
+  // 2026-12-30 (٢٧٩٠): النولون المكافئ للطن — رقم مرجعي استرشادي، مش بيغيّر أي سعر
+  if (p && p[0] === 'axleload' && p[1] === 'ton-equivalent' && method === 'GET') {
+    if (!u) { forbid('سجّل الدخول'); return true; }
+    const url = new URL('http://x' + String((ctx.req && ctx.req.url) || ''));
+    const freight = Number(url.searchParams.get('freight')), tons = Number(url.searchParams.get('tons'));
+    if (!(freight > 0) || !(tons > 0)) { bad('محتاج النولون والحمولة بالأرقام'); return true; }
+    send(res, 200, { freight, tons, per_ton: tonEquivalent(freight, tons), advisory: true, note: 'نولون مكافئ للطن — استرشادي للمقارنة، مش بيغيّر أي سعر' });
+    return true;
+  }
   if (!p || p[0] !== 'axle-configs' || method !== 'GET' || !u) return false;
   const READ = ['admin', 'executive', 'data', 'operations', 'sales', 'accountant', 'reviewer'];
   if (!READ.includes(u.role)) { forbid('هذه الشاشة ليست من صلاحيتك'); return true; }
@@ -369,4 +400,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { PARAMS, FINE_BASE, FINE_BASE_KEY, FINE_BASE_MODES, fineBaseMode, DECREE_907, DECREE_SETTING_KEY, decree, feeFromBrackets, tonEquivalent, assess, check, coverage, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, applySettings, defaultCfg, defaultLimitTons, derivedLimitTons, DERIVED_RULES, PARAM_KEYS, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
+module.exports = { BRIDGE_ACTION_KEY, BRIDGE_ACTIONS, bridgeAction, PARAMS, FINE_BASE, FINE_BASE_KEY, FINE_BASE_MODES, fineBaseMode, DECREE_907, DECREE_SETTING_KEY, decree, feeFromBrackets, tonEquivalent, assess, check, coverage, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, applySettings, defaultCfg, defaultLimitTons, derivedLimitTons, DERIVED_RULES, PARAM_KEYS, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
