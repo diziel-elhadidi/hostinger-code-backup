@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94477,
+   "ui": 94512,
    "enum": 1
   },
   "counts": {
-   "total": 20191,
+   "total": 20226,
    "error": 2089,
    "ui": 17421,
    "enum": 238
@@ -101020,6 +101020,146 @@
   "ui.94476": {
    "ar": "+ إيصال",
    "en": "+ Receipt"
+  },
+  "ui.94477": {
+   "ar": "كود (فاضي = تلقائي)",
+   "en": "Code (blank = automatic)"
+  },
+  "ui.94478": {
+   "ar": "منطقة تنبيه",
+   "en": "Alert zone"
+  },
+  "ui.94479": {
+   "ar": "الاسم عربي",
+   "en": "Name in Arabic"
+  },
+  "ui.94480": {
+   "ar": "الاسم إنجليزي",
+   "en": "Name in English"
+  },
+  "ui.94481": {
+   "ar": "نصف القطر (متر)",
+   "en": "Radius (metres)"
+  },
+  "ui.94482": {
+   "ar": "اتحفظت المنطقة",
+   "en": "The zone was saved"
+  },
+  "ui.94483": {
+   "ar": "مناطق نشطة: {n}",
+   "en": "Active zones: {n}"
+  },
+  "ui.94484": {
+   "ar": "نصف القطر",
+   "en": "Radius"
+  },
+  "ui.94485": {
+   "ar": "مفيش مناطق مسجلة",
+   "en": "No zones are recorded"
+  },
+  "ui.94486": {
+   "ar": "+ منطقة",
+   "en": "+ Zone"
+  },
+  "ui.94487": {
+   "ar": "جاري فحص النقلة…",
+   "en": "Scanning the trip…"
+  },
+  "ui.94488": {
+   "ar": "النقلة {v1} · أحداث: {v2} · اتسجل منها: {v3}",
+   "en": "Trip {v1} · events: {v2} · saved: {v3}"
+  },
+  "ui.94489": {
+   "ar": "المسافة (متر)",
+   "en": "Distance (m)"
+  },
+  "ui.94490": {
+   "ar": "مفيش أحداث دخول/خروج في النقلة دي",
+   "en": "No entry/exit events on this trip"
+  },
+  "ui.94491": {
+   "ar": "مفيش أحداث مسجلة للنقلة دي",
+   "en": "No events are recorded for this trip"
+  },
+  "ui.94492": {
+   "ar": "مناطق التنبيه",
+   "en": "Alert zones"
+  },
+  "ui.94493": {
+   "ar": "مناطق بنصف قطر، وأحداث دخول/خروج لكل نقلة من نقاط التتبع — والحدث بيتسجل ويتقال مرة واحدة. الإضافة والتعديل لمدير التشغيل أو الإدارة.",
+   "en": "Zones with a radius, and entry/exit events for every trip from its tracking points - each event is recorded and reported once. Adding and editing is limited to the ops manager or management."
+  },
+  "ui.94494": {
+   "ar": "افحص النقلة",
+   "en": "Scan the trip"
+  },
+  "ui.94495": {
+   "ar": "أحداث النقلة",
+   "en": "Trip events"
+  },
+  "ui.94496": {
+   "ar": "المناطق",
+   "en": "Zones"
+  },
+  "ui.94497": {
+   "ar": "على الخطة",
+   "en": "On plan"
+  },
+  "ui.94498": {
+   "ar": "خارج المسار",
+   "en": "Off route"
+  },
+  "ui.94499": {
+   "ar": "وقفة فاتت",
+   "en": "Waypoint missed"
+  },
+  "ui.94500": {
+   "ar": "مفيش تتبع",
+   "en": "No tracking"
+  },
+  "ui.94501": {
+   "ar": "مخطط {v1} كم · فعلي {v2} كم · فرق {v3} كم · التزام الوقفات {v4}%",
+   "en": "Planned {v1} km · actual {v2} km · delta {v3} km · waypoint compliance {v4}%"
+  },
+  "ui.94502": {
+   "ar": "وقفات: {v1} · عدّت {v2} · فاتت {v3} · أقصى بعد عن المسار {v4} متر · دقايق خارج الحد {v5}",
+   "en": "Waypoints: {v1} · hit {v2} · missed {v3} · max distance from route {v4} m · minutes over tolerance {v5}"
+  },
+  "ui.94503": {
+   "ar": "الوقفة",
+   "en": "Waypoint"
+  },
+  "ui.94504": {
+   "ar": "الوصول المخطط",
+   "en": "Planned arrival"
+  },
+  "ui.94505": {
+   "ar": "الوصول الفعلي",
+   "en": "Actual arrival"
+  },
+  "ui.94506": {
+   "ar": "الفارق (دقيقة)",
+   "en": "Delta (minutes)"
+  },
+  "ui.94507": {
+   "ar": "عدّت",
+   "en": "Hit"
+  },
+  "ui.94508": {
+   "ar": "فاتت",
+   "en": "Missed"
+  },
+  "ui.94509": {
+   "ar": "المسار المخطط والفعلي",
+   "en": "Planned vs actual route"
+  },
+  "ui.94510": {
+   "ar": "المسار المخطط بنقاطه مقابل الفعلي من التتبع: الكيلومترات والفرق، والوقفات اللي عدّت واللي فاتت، ونسبة الالتزام.",
+   "en": "The planned route with its waypoints against the actual track: kilometres and the delta, which waypoints were hit or missed, and the compliance percentage."
+  },
+  "ui.94511": {
+   "ar": "اعرض المسار",
+   "en": "Show route"
   }
  }
 }
