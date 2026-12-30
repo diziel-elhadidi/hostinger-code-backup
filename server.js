@@ -4957,7 +4957,7 @@ const SETTINGS_NOT_SAVED = [];
 }
 
 // ---------- static ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.apk': 'application/vnd.android.package-archive', '.wasm': 'application/wasm', '.otf': 'font/otf', '.ttf': 'font/ttf', '.map': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json; charset=utf-8', '.woff2': 'font/woff2', '.woff': 'font/woff', '.txt': 'text/plain; charset=utf-8', '.apk': 'application/vnd.android.package-archive', '.wasm': 'application/wasm', '.otf': 'font/otf', '.ttf': 'font/ttf', '.map': 'application/json', '.webmanifest': 'application/manifest+json; charset=utf-8' };   // MANIFEST-404 (٣٠ ديسمبر): الملف static في public/manifest.webmanifest كان بيتخدم text/plain فالمتصفح بيرفضه كمانيفست
 // أربعة تطبيقات تُثبَّت كلٌّ بأيقونته من مسارها: /client/ و /supplier/ و /driver/ و /staff/ (نفس الواجهة، تتكيف حسب الحساب)
 const APPS = { client: 'العملاء', supplier: 'الموردين', driver: 'السائقين', staff: 'الموظفين', agent: 'الوكلاء' };
 // أسماء مخصوصة لبعض التطبيقات (التاب وشاشة الموبايل)
