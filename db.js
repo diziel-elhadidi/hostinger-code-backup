@@ -1067,6 +1067,16 @@ function update(e, code, patch, user) {
   if (e === 'users' && String(patch.party || '').trim()) { const _pc = String(patch.party).trim(); let _ok = true; try { _ok = !!db.prepare('SELECT 1 FROM parties WHERE code=?').get(_pc); } catch (err) { _ok = true; } if (!_ok) throw Object.assign(new Error('كود الطرف «' + _pc + '» غير موجود في جدول الأطراف — أنشئ الطرف أولًا قبل ربط الحساب.'), { status: 400 }); }   // db-syscols: أعمدة النظام لا تُكتب من التعديل
   if (e === 'operations' && patch && 'c_rate' in patch) patch.priced_by = 'manual';   // تعديل السعر بيد = manual لا agreement
   let _beforeRow0 = null; try { _beforeRow0 = db.prepare(`SELECT * FROM "${e}" WHERE code=?`).get(code) || null; } catch (err) { _beforeRow0 = null; }
+  // APPROVAL-STATE-AUDIT (٢٠٢٦-١٢-٣٠، أمر main): أي كتابة على driver_ok/owner_ok/client_ok على النقلة بتتسجل في التدقيق
+  //   بقيمة قبل/بعد ومين عملها. السبب: الإسناد من بوابة المالك كان بيصفّر driver_ok وowner_ok جوه الـpatch
+  //   من غير أي أثر، فقبول السواق «ضاع» ومحدش عرف مين ولا امتى.
+  if (e === 'operations' && patch && ['driver_ok', 'owner_ok', 'client_ok'].some((k) => k in patch)) {
+    try {
+      const _b = _beforeRow0 || {}; const _chg = {};
+      for (const k of ['driver_ok', 'owner_ok', 'client_ok']) if (k in patch && String(_b[k] == null ? '' : _b[k]) !== String(patch[k] == null ? '' : patch[k])) _chg[k] = { before: _b[k] == null ? null : _b[k], after: patch[k] == null ? null : patch[k] };
+      if (Object.keys(_chg).length) audit(user, 'approval_state_change', 'operations', code, _chg);
+    } catch (err) { /* التدقيق مايعطّلش الكتابة */ }
+  }
   if ('name' in patch || 'name_ar' in patch || 'name_en' in patch) patch = _fillNames(e, patch, _beforeRow0);   // 2026-12-15: لو تغيّر الاسم العربي وما فيش إنجليزي، الإنجليزي يُولَّد — والمكتوب بيد لا يُلمس
   // 429-ب (٢٥ ديسمبر — قرار main): النقلة متتقفلش ماليًا من غير فاتورة أو سبب مكتوب.
   // البوابة اسمها finclose في warngate — وضعها من finclose_gate_mode (warn يسجل / block يمنع)،
