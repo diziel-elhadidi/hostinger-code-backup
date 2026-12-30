@@ -426,6 +426,12 @@ async function route(ctx) {
   if ((p[0] === 'agent' || p[0] === 'portal') && p[1] === 'truck-defects') return defectRoutes(ctx);
   // UJ-MGR-1/2/6/8: شاشة المدير وتقاريره ومتابعة فريقه وتفويضه — الراوت بيتنادى من هنا
   // لأن server.js بيتحكم في سلسلة الموديولات (ومش من ملفاتي)، والـctx كامل عندنا.
+  // UJ-MT-03 (٣٠ ديسمبر ٢٠٢٦): أوامر الصيانة — الطرف على عربياته (portal/agent)، والموظف بصلاحيته.
+  // الموديول بيحرس الدور والنطاق بنفسه، وهنا بس بنوصّله بالـHTTP من غير ما نعيد كتابة أي منطق.
+  if (p[0] === 'maint-orders' || ((p[0] === 'portal' || p[0] === 'agent') && p[1] === 'maint-orders')) {
+    const sub = (p[0] === 'maint-orders') ? ctx : Object.assign({}, ctx, { p: p.slice(1) });
+    return require('./maintorders').route(sub);
+  }
   if (p[0] === 'manager') return require('./mgrdesk').route(ctx);
   if (p[0] === 'cand-rules') return require('./candrules').route(ctx);
   if (p[0] === 'agent-acq') return require('./agentacq').route(ctx);   // UJ-AQA-4/5/6: أول نقلة · إثبات الوكيل · الاستمرارية

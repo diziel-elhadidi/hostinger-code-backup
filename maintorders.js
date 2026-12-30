@@ -20,6 +20,41 @@ const ALL = OPEN.concat(['منتهي', 'ملغي']);
 const MONEY_ROLES = ['admin', 'executive', 'fin_mgr', 'acc_mgr', 'accountant'];   // مين يعتمد تكلفة الصيانة
 const WRITE_ROLES = ['admin', 'executive', 'operations', 'ops_mgr', 'fleet_mgr', 'fleet_data', 'accountant', 'fin_mgr', 'acc_mgr'];
 const READ_ROLES = WRITE_ROLES.concat(['reviewer', 'reports', 'data']);
+// UJ-MT-03 (٣٠ ديسمبر ٢٠٢٦): الطرف (مالك/وكيل) بيفتح أمر صيانة على عربيته هو بس، والاعتماد المالي يفضل للموظف.
+const PARTY_ROLES = ['portal', 'agent'];
+const TRUCK_IN_MAINT = 'في صيانة';   // meta.js: truck_status
+function partySide(u) {
+  if (!u) return null;
+  if (u.role === 'agent') return { side: 'agent', code: u.party };
+  if (u.role !== 'portal') return null;
+  let type = '';
+  try { const r = D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(u.party || '')); type = String((r && r.type) || ''); } catch (e) {}
+  return { side: (type.indexOf('وكيل') >= 0) ? 'agent' : 'owner', code: u.party };
+}
+function myTrucks(u) {
+  const s = partySide(u); if (!s || !s.code) return [];
+  try { return (require('./caracct').trucksOf(s.side, s.code) || []).map(String); } catch (e) { return []; }
+}
+function partyOwns(u, truck) { return myTrucks(u).indexOf(String(truck || '')) >= 0; }
+function settingVal(k) { try { const r = D.db.prepare('SELECT value FROM settings WHERE key=?').get(String(k)); return r ? r.value : null; } catch (e) { return null; } }
+function receiptRequired() { const v = settingVal('maint_order_receipt_required'); return v == null ? true : !(String(v) === 'لا' || String(v) === 'off' || String(v) === '0'); }
+function setTruckMaint(truck, orderCode, u) {
+  try {
+    const t = D.db.prepare('SELECT status FROM trucks WHERE 1=1' + D.noTest('trucks') + ' AND code=?').get(String(truck || ''));
+    if (!t) return;
+    const prev = String(t.status || '');
+    if (prev === TRUCK_IN_MAINT) return;
+    D.db.prepare('UPDATE maint_orders SET truck_status_before=? WHERE code=?').run(prev, String(orderCode));
+    D.update('trucks', truck, { status: TRUCK_IN_MAINT }, (u && u.username) || 'system');
+  } catch (e) { console.error('[swallow-fixed] maintorders.setTruckMaint —', e && e.message); }
+}
+function clearTruckMaint(r, u) {
+  try {
+    if (!r || !r.truck) return;
+    D.update('trucks', r.truck, { status: String(r.truck_status_before || 'متاحة') }, (u && u.username) || 'system');
+  } catch (e) { console.error('[swallow-fixed] maintorders.clearTruckMaint —', e && e.message); }
+}
+
 
 D.db.exec(`CREATE TABLE IF NOT EXISTS maint_orders (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -51,6 +86,14 @@ D.db.exec('CREATE INDEX IF NOT EXISTS maint_orders_truck ON maint_orders(truck, 
 // UJ-DISP-11-3 (٢١ ديسمبر): أمر الصيانة بيتفتح من الحادث/العطل نفسه — العمود بيربط الاتنين
 try { if (!D.db.prepare('PRAGMA table_info(maint_orders)').all().some((c) => c.name === 'incident')) D.db.exec('ALTER TABLE maint_orders ADD COLUMN incident TEXT'); } catch (e) {
     console.error('[swallow-fixed] maintorders.js:52 — الكتابة فشلت:', e && e.message);
+}
+
+// UJ-MT-03 (٣٠ ديسمبر ٢٠٢٦): الإيصال اللي بيقفل الأمر، وحالة العربية قبل الأمر عشان ترجع زي ما كانت.
+try { if (!D.db.prepare('PRAGMA table_info(maint_orders)').all().some((c) => c.name === 'receipt_doc')) D.db.exec('ALTER TABLE maint_orders ADD COLUMN receipt_doc TEXT'); } catch (e) {
+    console.error('[swallow-fixed] maintorders.js:receipt_doc — الكتابة فشلت:', e && e.message);
+}
+try { if (!D.db.prepare('PRAGMA table_info(maint_orders)').all().some((c) => c.name === 'truck_status_before')) D.db.exec('ALTER TABLE maint_orders ADD COLUMN truck_status_before TEXT'); } catch (e) {
+    console.error('[swallow-fixed] maintorders.js:truck_status_before — الكتابة فشلت:', e && e.message);
 }
 D.db.exec(`CREATE TABLE IF NOT EXISTS maint_order_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, at TEXT NOT NULL,
@@ -84,6 +127,7 @@ function create(b, u) {
   const truck = clip(b && b.truck, 40);
   if (!truck) throw err('اكتب كود العربية');
   if (!truckExists(truck)) throw err('العربية ' + truck + ' مش موجودة في الأسطول');
+  if (PARTY_ROLES.includes(u && u.role) && !partyOwns(u, truck)) throw forbid('أمر الصيانة على عربياتك بس');
   const kind = clip(b && b.kind, 80);
   if (!kind) throw err('اكتب نوع الصيانة');
   const code = nextCode();
@@ -98,6 +142,7 @@ function create(b, u) {
     (b && b.odometer_km != null && b.odometer_km !== '') ? num(b.odometer_km) : null,
     parts, labor, other, total, 'مفتوح', opened, (u && u.username) || null, clip(b && b.note, 400) || null, D.now(), D.now());
   log(code, 'open', null, 'مفتوح', clip(b && b.description, 200), u);
+  setTruckMaint(truck, code, u);
   try { D.audit((u && u.username) || 'system', 'maint_order_open', 'trucks', truck, { code, kind, total }); } catch (e) { }
   return get(code);
 }
@@ -138,6 +183,10 @@ function downtimeHours(r) {
 function move(code, action, b, u) {
   const r = get(code); if (!r) throw nf('أمر الصيانة غير موجود');
   const from = String(r.status || '');
+  if (PARTY_ROLES.includes(u && u.role)) {
+    if (action === 'approve') throw forbid('اعتماد تكلفة الصيانة للحسابات والإدارة');
+    if (!partyOwns(u, r.truck)) throw forbid('أمر الصيانة على عربياتك بس');
+  }
   if (!OPEN.includes(from)) throw err('الأمر ' + r.code + ' حالته «' + from + '» — مقفول ومايتحركش');
   if (action === 'start') {
     if (from !== 'مفتوح') throw err('الأمر بدأ خلاص');
@@ -152,16 +201,19 @@ function move(code, action, b, u) {
     for (const [k, v] of [['قطع الغيار', parts], ['المصنعية', labor], ['مصاريف أخرى', other]]) if (!Number.isFinite(v) || v < 0) throw err('تكلفة ' + k + ' غير صحيحة');
     const total = Math.round((parts + labor + other) * 100) / 100;
     if (total <= 0) throw err('التكلفة الإجمالية لازم تكون أكبر من صفر قبل التقديم للاعتماد');
-    D.db.prepare("UPDATE maint_orders SET status='بانتظار الاعتماد', parts_cost=?, labor_cost=?, other_cost=?, total_cost=?, submitted_at=?, updated_at=? WHERE code=?")
-      .run(parts, labor, other, total, D.now(), D.now(), r.code);
+    const receipt = clip(b && b.receipt_doc, 120) || r.receipt_doc || null;
+    D.db.prepare("UPDATE maint_orders SET status='بانتظار الاعتماد', parts_cost=?, labor_cost=?, other_cost=?, total_cost=?, receipt_doc=?, submitted_at=?, updated_at=? WHERE code=?")
+      .run(parts, labor, other, total, receipt, D.now(), D.now(), r.code);
     log(r.code, 'submit', from, 'بانتظار الاعتماد', 'الإجمالي ' + total, u); return get(r.code);
   }
   if (action === 'approve') {
     if (from !== 'بانتظار الاعتماد') throw err('الأمر مااتقدمش للاعتماد — قدّمه الأول بتكلفته');
     if (!u || !MONEY_ROLES.includes(u.role)) throw forbid('اعتماد تكلفة الصيانة للحسابات والإدارة');
     if (String(r.opened_by || '') === String(u.username || '')) throw forbid('اللي فتح أمر الصيانة مايعتمدش تكلفته بنفسه');
+    if (receiptRequired() && !String(r.receipt_doc || '').trim()) throw err('أمر الصيانة مايتقفلش من غير إيصال — ارفع الإيصال في (receipt_doc) الأول');
     const at = D.now();
     D.db.prepare("UPDATE maint_orders SET status='منتهي', approved_by=?, approved_at=?, closed_at=?, updated_at=? WHERE code=?").run(u.username, at, at, at, r.code);
+    clearTruckMaint(r, u);
     log(r.code, 'approve', from, 'منتهي', 'اعتماد تكلفة ' + (r.total_cost || 0), u);
     // تاريخ الصيانة بالكيلومترات: مصدر واحد (truckmaint) — لو النوع معروف والعداد متسجل
     let maint_row = null;
@@ -178,6 +230,7 @@ function move(code, action, b, u) {
     const why = clip(b && b.reason, 300);
     if (!why) throw err('اكتب سبب إلغاء أمر الصيانة');
     D.db.prepare("UPDATE maint_orders SET status='ملغي', cancel_reason=?, closed_at=?, updated_at=? WHERE code=?").run(why, D.now(), D.now(), r.code);
+    clearTruckMaint(r, u);
     log(r.code, 'cancel', from, 'ملغي', why, u);
     try { D.audit((u && u.username) || 'system', 'maint_order_cancel', 'trucks', r.truck, { code: r.code, reason: why }); } catch (e) { }
     return get(r.code);
@@ -247,11 +300,13 @@ async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'maint-orders') return false;
   if (!u) throw forbid('محتاج تسجيل دخول');
-  if (!READ_ROLES.includes(u.role)) throw forbid('أوامر الصيانة للتشغيل والأسطول والحسابات والإدارة');
+  if (!READ_ROLES.includes(u.role) && !PARTY_ROLES.includes(u.role)) throw forbid('أوامر الصيانة للتشغيل والأسطول والحسابات والإدارة');
   if (method === 'GET' && p[1] === 'report') { send(ctx.res, 200, report(Object.fromEntries((ctx.url && ctx.url.searchParams) || []))); return true; }
   if (method === 'GET' && !p[1]) {
     const q = ctx.url && ctx.url.searchParams;
-    send(ctx.res, 200, { rows: list({ status: q && q.get('status'), truck: q && q.get('truck'), open: q && q.get('open') === '1' }) });
+    let rows = list({ status: q && q.get('status'), truck: q && q.get('truck'), open: q && q.get('open') === '1' });
+    if (partySide(u)) { const mine = myTrucks(u); rows = rows.filter((r) => mine.indexOf(String(r.truck)) >= 0); }
+    send(ctx.res, 200, { rows });
     return true;
   }
   if (method === 'GET' && p[1]) { const r = get(decodeURIComponent(p[1])); if (!r) throw nf('أمر الصيانة غير موجود'); send(ctx.res, 200, Object.assign(r, { events: events(r.code), downtime_hours: downtimeHours(r) })); return true; }
@@ -260,14 +315,14 @@ async function route(ctx) {
     send(ctx.res, 200, fromIncident(decodeURIComponent(p[2]), await readBody(ctx.req), u)); return true;
   }
   if (method === 'POST' && !p[1]) {
-    if (!WRITE_ROLES.includes(u.role)) throw forbid('فتح أمر صيانة للتشغيل والأسطول');
+    if (!WRITE_ROLES.includes(u.role) && !PARTY_ROLES.includes(u.role)) throw forbid('فتح أمر صيانة للتشغيل والأسطول');
     send(ctx.res, 200, create(await readBody(ctx.req), u)); return true;
   }
   if (method === 'POST' && p[1] && p[2]) {
-    if (!WRITE_ROLES.includes(u.role)) throw forbid('تحريك أمر صيانة للتشغيل والأسطول');
+    if (!WRITE_ROLES.includes(u.role) && !PARTY_ROLES.includes(u.role)) throw forbid('تحريك أمر صيانة للتشغيل والأسطول');
     send(ctx.res, 200, move(decodeURIComponent(p[1]), String(p[2]), await readBody(ctx.req), u)); return true;
   }
   return false;
 }
 
-module.exports = { create, fromIncident, downtimeHours, move, get, list, report, events, nextCode, OPEN, ALL, MONEY_ROLES, route };
+module.exports = { create, fromIncident, downtimeHours, move, get, list, report, events, nextCode, OPEN, ALL, MONEY_ROLES, route, partySide, myTrucks, partyOwns, receiptRequired, setTruckMaint, clearTruckMaint, PARTY_ROLES };
