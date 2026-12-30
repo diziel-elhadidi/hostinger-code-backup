@@ -60,7 +60,7 @@ function bootCheck(db, onFound) {
     if (!bad.length) return [];
     const names = bad.map((b) => b.name + ' على ' + b.table);
     console.error('[DQTRIG] ' + bad.length + ' مشغل بنص بين تنصيص مزدوج — الحذف على الجداول دي بيرمي no such column: ' + names.join(' · '));
-    try { require('./procsafe').alert('dq_triggers', new Error(names.join(' · ')), { where: 'dqtrig:boot', count: bad.length }); } catch (e) {}
+    try { require('./procsafe').note('dq_triggers', new Error(names.join(' · ')), { where: 'dqtrig:boot', count: bad.length }); } catch (e) {}
     try { if (typeof onFound === 'function') onFound(bad); } catch (e) {}
     return bad;
   } catch (e) { return []; }

@@ -3411,7 +3411,7 @@ async function route(ctx) {
           D.audit(u.username, 'truck_expense_add', 'trucks', tk.code, { expense: code2, amount: inp.amount, category: inp.category });
           return code2;
         });
-        if (_capFlag) { try { D.db.prepare('UPDATE expenses SET details=? WHERE code=?').run(((String(inp.details || '') + ' \u2022 ' + _capFlag).trim()), exCode); D.audit(u.username, 'expense_no_cap', 'expenses', exCode, { truck: tk.code, amount: inp.amount }); } catch (e) { require('./procsafe').alert('audit_write_failed', e, { where: 'portal.js:1824' }); } }
+        if (_capFlag) { try { D.db.prepare('UPDATE expenses SET details=? WHERE code=?').run(((String(inp.details || '') + ' \u2022 ' + _capFlag).trim()), exCode); D.audit(u.username, 'expense_no_cap', 'expenses', exCode, { truck: tk.code, amount: inp.amount }); } catch (e) { require('./procsafe').note('audit_write_failed', e, { where: 'portal.js:1824' }); } }
         D.bump(); return send(res, 200, { ok: true, code: exCode }), true;
       }
       if (p[1] === 'trucks' && p[2] && p[3] === 'trailer' && (kind === 'supplier' || kind === 'owner')) {   // ربط/فك مقطورة بعد الإنشاء (قرار محمد 2026-12-08)
@@ -3943,7 +3943,7 @@ async function route(ctx) {
         D.db.prepare('INSERT INTO audit(at,"user",action,entity,code,detail,ip) VALUES(?,?,?,?,?,?,?)')
           .run(D.now(), u.username || 'anon', 'bol_printed', 'bols', row.bol_no,
             JSON.stringify({ op_code: row.op_code, version: row.version, copy: _copyKey, preview: false, source: 'portal-print', gate: 'open', kind: x.kind }), null);
-      } catch (e) { require('./procsafe').alert('audit_write_failed', e, { where: 'portal.js:2209' }); }
+      } catch (e) { require('./procsafe').note('audit_write_failed', e, { where: 'portal.js:2209' }); }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(html);
       return true;
@@ -3997,7 +3997,7 @@ async function route(ctx) {
         _bal = 0; for (const v of _vars) _bal = Math.round((_bal + _IV.creditOf(v.pc, v.cur)) * 100) / 100;
       } catch (e) {
         _bal = null; _why = 'تعذّر تحميل الرصيد — الرقم مش معروض لحد ما القراءة ترجع.';
-        try { require('./procsafe').alert('portal_credit_read', e, { where: 'portal.js:credit' }); } catch (e2) {}
+        try { require('./procsafe').note('portal_credit_read', e, { where: 'portal.js:credit' }); } catch (e2) {}
       }
       const _S = require('./credits')(D).summary(xc.p.code);
       return send(res, 200, Object.assign({}, _S, { balance: _bal, unavailable: _bal === null, message_ar: _why, message_en: _bal === null ? 'Could not load the balance — no figure is shown until the read works.' : null })), true;
