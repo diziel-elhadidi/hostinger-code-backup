@@ -54,7 +54,8 @@ function check(opCode, comp, deps) {
     out.credit_text_only = true;   // آجل مكتوب بس الفئة مش مسموح لها بالآجل
     out.client_class = cls0 || null;
   }
-  const due = r2(num(o.cinv) || num(o.client_price));
+  // DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS (٣٠/١٢/٢٠٢٦): نفس دالة المستحق الواحدة في paygate (cinv، ولو مفيش فاتورة سعر النقلة + الإداري)
+  const due = r2(require('./paygate').clientTotalDue(o));
   out.due = due;
   if (!(due > 0)) { out.why = 'NO_PRICE'; out.message = 'سعر العميل مش محسوب على النقلة — مفيش مبلغ نقفله.'; return out; }
   let paid = null;
