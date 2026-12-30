@@ -5587,3 +5587,29 @@ CREATE TABLE IF NOT EXISTS geofence_events (
   UNIQUE(operation, zone, kind, ts)
 );
 CREATE INDEX IF NOT EXISTS geofence_events_op ON geofence_events(operation, ts);
+
+-- SHEET-ITEMS-034 (٣٠ ديسمبر ٢٠٢٦): نسخة محلية من بنود شيت «خطة الإقفال النهائية».
+-- الشاشة بتقرا من هنا — **مش من الشيت**. المزامنة بتقرا الشيت وتكتب هنا (اتجاه واحد).
+CREATE TABLE IF NOT EXISTS sheet_items (
+  code TEXT PRIMARY KEY,
+  title TEXT,
+  role TEXT,
+  dept TEXT,
+  status TEXT,               -- الحالة كما هي في الشيت بالحرف
+  state TEXT,                -- open | closed (المشتق اللي الشاشة بتعدّ بيه)
+  build_state TEXT,
+  evidence_state TEXT,
+  evidence TEXT,
+  notes TEXT,
+  sort_row INTEGER,          -- ترتيب الصف في الشيت (للثبات)
+  updated_at TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_sheet_items_state ON sheet_items(state);
+CREATE INDEX IF NOT EXISTS ix_sheet_items_role ON sheet_items(role);
+CREATE INDEX IF NOT EXISTS ix_sheet_items_dept ON sheet_items(dept);
+-- آخر مزامنة: المصدر والعدد والوقت — الشاشة بتعرضها فوق عشان تعرف البيانات قديمة ولا لأ.
+CREATE TABLE IF NOT EXISTS sheet_sync_meta (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  sheet_id TEXT, sheet_name TEXT, rows INTEGER, header_row INTEGER,
+  synced_at TEXT, synced_by TEXT, error TEXT
+);
