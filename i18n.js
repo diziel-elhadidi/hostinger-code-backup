@@ -2,6 +2,20 @@
 // 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
 // الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
+  // 2026-12-30 (HEAVY-HAUL-OVERSIZE): تصنيف النقل الثقيل وأنواع تصاريحه وحالاتها
+  heavy_haul: {
+    'عادي': ['NORMAL', 'Normal'],
+    'ثقيل': ['HEAVY', 'Heavy'],
+    'خارج المقاسات': ['OVERSIZE', 'Oversize'],
+    'ثقيل جدًا': ['SUPER', 'Super heavy'],
+    'تصريح نقل ثقيل': ['HEAVY_PERMIT', 'Heavy transport permit'],
+    'تصريح مرور': ['PASS_PERMIT', 'Pass permit'],
+    'مرافقة (دورية)': ['ESCORT', 'Escort'],
+    'موافقة إدارة المرور': ['TRAFFIC_APPROVAL', 'Traffic authority approval'],
+    'ناقص': ['MISSING', 'Missing'],
+    'منتهي': ['EXPIRED', 'Expired'],
+    'ساري': ['VALID', 'Valid'],
+  },
   // 2026-12-30 (LOAD-CONSOLIDATION): أسباب وحالات تجميع الحمولات
   load_consolidation_reasons: {
     'مجموع الطن أكبر من سعة العربية': ['NO_CAPACITY', 'Total tons exceed the truck capacity'],

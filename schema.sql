@@ -5260,3 +5260,30 @@ CREATE TABLE IF NOT EXISTS load_group_items (
   tons REAL
 );
 CREATE INDEX IF NOT EXISTS load_group_items_day ON load_group_items(day, group_code);
+
+-- 2026-12-30 (HEAVY-HAUL-OVERSIZE): تصاريح النقل الثقيل وفحوص التصنيف — سجل مستقل
+CREATE TABLE IF NOT EXISTS heavy_permits (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  number TEXT,
+  authority TEXT,
+  issued_at TEXT,
+  expires_at TEXT,
+  status TEXT,
+  note TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE INDEX IF NOT EXISTS heavy_permits_op ON heavy_permits(operation, kind);
+CREATE TABLE IF NOT EXISTS heavy_checks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation TEXT NOT NULL,
+  class TEXT,
+  flags TEXT,
+  required TEXT,
+  ready INTEGER DEFAULT 0,
+  missing TEXT,
+  at TEXT,
+  by TEXT
+);
