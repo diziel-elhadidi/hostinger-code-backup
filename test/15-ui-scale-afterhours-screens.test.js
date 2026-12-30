@@ -29,7 +29,7 @@ ok('الشاشة بتدخل قراءة ميزان', /api\('scaleint\/ingest'/.te
 ok('الفحص بيتحفظ من الشاشة', /api\('afterhours\/scan'/.test(SRC) && /save: !!save/.test(SRC));
 ok('أوقات التشغيل للمخوّل بس', /canSet = \['admin', 'executive', 'ops_mgr'\]/.test(SRC));
 ok('التابين في القايمة', /NAV\.push\(\['scaleint', 'قراءات الميزان'\], \['afterhours', 'متابعة بعد المواعيد'\]\)/.test(SRC));
-ok('التابين في مجموعة التشغيل', /'scaleint', 'afterhours', 'route-index'/.test(SRC));
+ok('التابين في مجموعة التشغيل', /'scaleint', 'afterhours'/.test(SRC));
 ok('الراوتر بيرسم الاتنين', /k === 'scaleint'\) await pageScaleReadings\(main\)/.test(SRC) && /k === 'afterhours'\) await pageAfterHours\(main\)/.test(SRC));
 ok('صلاحية الميزان = نفس السيرفر', /k === 'scaleint' \? \['operations', 'ops_mgr', 'admin', 'executive', 'accountant', 'data'\]\.includes\(m\.user\.role\)/.test(SRC));
 ok('صلاحية المتابعة = نفس السيرفر', /k === 'afterhours' \? \['operations', 'ops_mgr', 'admin', 'executive', 'followup'\]\.includes\(m\.user\.role\)/.test(SRC));

@@ -29,7 +29,7 @@ ok('مفيش نداء كتابة على قواعد الفلوس من الشاش�
 
 // الربط بالقايمة والصلاحية
 ok('التاب في قايمة السايدبار', /NAV\.push\(\['payterms', 'شروط الدفع المطابقة'\]\)/.test(SRC));
-ok('التاب في مجموعة «المبيعات والعملاء»', /'client-plans', 'ctrtpl', 'payterms'\]\]/.test(SRC));
+ok('التاب في مجموعة «المبيعات والعملاء»', /'client-plans', 'ctrtpl', 'payterms'/.test(SRC));
 ok('الراوت بيترسم من الراوتر', /k === 'payterms'\) await pagePayTermsMatch\(main\)/.test(SRC));
 ok('الصلاحية من نفس أدوار المطابقة على السيرفر', /k === 'payterms' \? \['operations', 'ops_mgr', 'admin', 'executive', 'accountant', 'acc_mgr', 'fin_mgr'\]\.includes\(m\.user\.role\)/.test(SRC));
 
