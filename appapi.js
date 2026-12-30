@@ -435,6 +435,7 @@ async function route(ctx) {
   if (p[0] === 'owner-refresh') return require('./ownerrefresh').route(ctx);   // UJ-OWNER-13-5: تحديث بيانات المالك كل ٦ شهور أو عند تغيير الحالة
   if (p[0] === 'truck-photos') return require('./truckphotos').route(ctx);     // UJ-AQO-7: صور العربية بالزوايا والناقص   // UJ-AQH-8/8.1/8.2/8.3: شروط قبول المرشح
   if (p[0] === 'agent-changes' || (p[0] === 'staff' && p[1] === 'agent-changes')) return adminChangeRoutes(ctx);
+  if (p[0] === 'offlinemaps') return require('./offlinemaps').route(ctx);   // UJ-NEW-23: حزم الخرائط أوفلاين (قراءة فقط)
   return false;
 }
 
