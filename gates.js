@@ -107,7 +107,10 @@ const CANCEL_MSG = {
 };
 // ٢٨ ديسمبر ٢٠٢٦ — الطلب قبل الإسناد بيتلغي من العميل في كل مراحل التسعير:
 // قيد التسعير / مرسل للعميل / تفاوض (قرار محمد: العميل مايتقفلش عليه طلب لسه بيتسعّر).
-const CANCELABLE_KEYS = ['submitted', 'under_review', 'pricing', 'sent_to_client', 'negotiating', 'priced', 'approved'];
+// TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-CANCEL-RETURNS-UNKNOWN-STATE): المسودة ('مسودة') كانت
+// معروفة في statuskeys بس مش في القايمة دي، فإلغاء طلب لسه مسودة كان بيرجّع «حالة الطلب غير معروفة»
+// والطلب بيفضل مسودة. المسودة طلب العميل نفسه ولسه ماوصلش للعمليات — إلغاؤها مسموح.
+const CANCELABLE_KEYS = ['draft', 'submitted', 'under_review', 'pricing', 'sent_to_client', 'negotiating', 'priced', 'approved'];
 function clientCanCancel(order, trips) {
   const o = order || {};
   const k = SK.resolveStatusKey(o.status);
