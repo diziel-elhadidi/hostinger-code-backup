@@ -4,7 +4,7 @@
 const named = require('./_named')('SITE-BETA-BANNER');
 const fs = require('node:fs'), path = require('node:path');
 const ROOT = path.join(__dirname, '..', 'public/site-preview');
-const AR = 'الموقع ده نسخة تجريبية', EN = 'This site is in beta';
+const AR = 'الموقع تحت التجربة', EN = 'This site is in beta. Features are being added and improved.';
 function walk(dir, out) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
@@ -34,6 +34,6 @@ try {
   const css = one.slice(one.indexOf('dz-beta-banner-css'), one.indexOf('</style>', one.indexOf('dz-beta-banner-css')));
   named.ok(!/position:\s*fixed/.test(css), 'البانر في الفلو مش fixed');
   named.ok(/height:40px/.test(css) && /min-width:768px/.test(css) && /height:56px/.test(css), 'ارتفاع ٤٠ موبايل / ٥٦ ديسكتوب');
-  named.ok(/var\(--dz-cyan/.test(css) && /var\(--dz-line/.test(css), 'بيستخدم توكِنات الهوية');
+  named.ok(/var\(--ink/.test(css) && /var\(--brand/.test(css) && /var\(--bg/.test(css), 'بيستخدم توكِنات الموقع نفسها');
   named.done();
 } catch (e) { named.ok(false, 'الفحص وقع', String(e && e.message || e)); named.done(); }
