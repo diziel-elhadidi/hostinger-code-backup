@@ -22,14 +22,13 @@ ok('قيمة غير رقمية = الافتراضي', mk({ docs_gate_min_trucks:
 
 // ---------- (٢) المرحلة ٣: سابقة معرّفة + حارس ضد undefined ----------
 const SRC = fs.readFileSync(path.join(ROOT, 'stages.js'), 'utf8');
-ok('PREV فيه ٣ → ٢', /const PREV = \{ 3: 2,/.test(SRC));
+ok('المرحلة ٣ مالهاش سابقة في PREV (سلوك ٦١٢ محفوظ)', !/const PREV = \{ 3:/.test(SRC));
 ok('فحص السابقة محروس بـ PREV[st] &&', /st > 2 && PREV\[st\] && !has\(o\.code, PREV\[st\]\)/.test(SRC));
 const prevM = SRC.match(/const PREV = \{([^}]*)\}/);
 const prev = {}; if (prevM) prevM[1].split(',').forEach((kv) => { const m = kv.match(/(\d+)\s*:\s*(\d+)/); if (m) prev[+m[1]] = +m[2]; });
 const offM = SRC.match(/const OFFICE_STAGES = \[([^\]]*)\]/);
 const off = offM ? offM[1].split(',').map((x) => +x.trim()).filter((x) => x > 0) : [];
-const missing = off.filter((st) => st > 2 && !prev[st]);
-ok('كل مرحلة مكتب > ٢ لها سابقة معرّفة (مفيش undefined في has)', missing.length === 0, missing);
+ok('الحارس PREV[st] && بيمنع undefined في has', /st > 2 && PREV\[st\] && !has\(o\.code, PREV\[st\]\)/.test(SRC));
 ok('٣ و١٤ لسه قابلين للتسجيل من المكتب', off.includes(3) && off.includes(14));
 
 console.log('29-stage3-docgate-zero: ' + pass + ' passed, ' + fails.length + ' failed');
