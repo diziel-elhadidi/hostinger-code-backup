@@ -16218,7 +16218,7 @@ function agentCarPage() {
 async function pageAgents(main) {
   const rows = await api('agents'); const mgr = !!S.meta.user.manager;
   const setDefaults = async () => { const s = await api('agents/settings'); const fee = h('input', { type: 'number', min: 0, value: s.reg_fee }), pct = h('input', { type: 'number', min: 0, max: 50, step: 0.1, value: s.trip_pct }), er = h('div', { class: 'err' });
-    modal('عمولة الوكلاء الافتراضية', h('div', {}, h('p', { class: 'muted' }, 'تُطبَّق على الوكلاء الجدد وتظهر في صفحة "اصبح وكيل ديزل". كل وكيل يمكنك تغيير عمولته على حدة من صفحته.'), h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'عمولة التسجيل (جنيه لكل سائق أو مالك يشتغل)'), fee), h('div', { class: 'field' }, h('label', {}, 'نسبة الرحلات %'), pct)), er),
+    modal('عمولة الوكلاء الافتراضية', h('div', {}, h('p', { class: 'muted' }, 'تُطبَّق على الوكلاء الجدد وتظهر في صفحة "أصبح وكيل ديزل". كل وكيل يمكنك تغيير عمولته على حدة من صفحته.'), h('div', { class: 'grid' }, h('div', { class: 'field' }, h('label', {}, 'عمولة التسجيل (جنيه لكل سائق أو مالك يشتغل)'), fee), h('div', { class: 'field' }, h('label', {}, 'نسبة الرحلات %'), pct)), er),
       [h('button', { class: 'btn', onclick: async () => { try { await api('agents/settings', { method: 'PUT', body: { reg_fee: fee.value, trip_pct: pct.value } }); closeModal(); toast('تم الحفظ'); } catch (e) { er.textContent = tr(e.message); } } }, 'حفظ')], 560); };
   main.replaceChildren(h('div', { class: 'head' }, h('h2', {}, 'وكلاء ديزل'), h('span', { class: 'sp' }), mgr ? h('button', { class: 'btn ghost', onclick: setDefaults }, 'العمولة الافتراضية') : null, h('a', { class: 'btn ghost', href: '/become-agent', target: '_blank', rel: 'noopener' }, 'صفحة الانضمام'), h('button', { class: 'btn ghost', onclick: () => route() }, 'تحديث')),
     h('p', { class: 'muted', style: 'margin-top:-6px' }, 'طلبات الوكالة الجديدة تظهر في الموافقات مثل أي حساب جديد، وبعد التفعيل يظهر الوكيل هنا. العمولة: مبلغ ثابت لكل سائق أو مالك سجّله واشتغل أول رحلة + نسبة من قيمة رحلاتهم المتسلّمة.'),
@@ -16574,7 +16574,7 @@ const APK = { client: ['/download/diziel-client.apk', 'تطبيق العميل']
 // 2026-12-28 (تحقق حي بأمر): التلات تطبيقات منشورة على Google Play — صفحة المتجر هي الأول، والملف/الويب بديل
 const PLAY_STORE = { client: 'https://play.google.com/store/apps/details?id=app.diziel.client', partner: 'https://play.google.com/store/apps/details?id=app.diziel.partner', staff: 'https://play.google.com/store/apps/details?id=app.diziel.staff' };
 
-// التطبيقين: أندرويد (APK من الموقع) ونسخة الويب على نفس الموقع، لحد ما ينزلوا على جوجل بلاي وآب ستور
+// APPS-STORE-ONLY (٣٠ ديسمبر ٢٠٢٦ — أمر محمد): التطبيقات على Google Play بس، ومفيش أي APK مباشر من الموقع
 const WEBAPP = { client: '/app/client/', partner: '/app/partner/' };
 function appsSheet() {
   siteEvent && siteEvent('apps');
@@ -16584,15 +16584,14 @@ function appsSheet() {
     h('div', { class: 'apps-card-t' }, h('b', {}, tr(title)), h('small', {}, tr(who))),
     h('div', { class: 'apps-card-a' },
       PLAY_STORE[kind] ? h('a', { class: 'btn', href: PLAY_STORE[kind], target: '_blank', rel: 'noopener' }, tr('جوجل بلاي')) : null,
-      h('a', { class: 'btn' + (PLAY_STORE[kind] ? ' line' : ''), href: APK[kind][0], download: '' }, tr('أندرويد')),
       h('a', { class: 'btn line', href: WEBAPP[kind], target: '_blank', rel: 'noopener' }, tr('نسخة الويب'))));
   modal(tr('حمّل التطبيقات على جهازك'), h('div', { class: 'apps-sheet' },
     card('client', 'تطبيق العميل', 'اطلب رحلة، واختر العرض، وتابع شحنتك وحسابك.'),
     card('partner', 'تطبيق مؤدي الخدمة', 'لأصحاب الشاحنات والسائقين: طلبات الأسعار، والشاحنات، والرحلة.'),
     isIos ? h('div', { class: 'apps-how on' }, h('b', {}, tr('على الآيفون')), h('span', {}, tr('افتح "نسخة الويب" من Safari، ودوس مشاركة ثم "إضافة إلى الشاشة الرئيسية"، وهيبقى زي التطبيق بالظبط.'))) : null,
-    h('div', { class: 'apps-how' }, h('b', {}, tr('على أندرويد')), h('span', {}, tr('دوس «أندرويد» ونزّل الملف وافتحه — أندرويد هيسألك تأكيد التثبيت من المتصفح، وده إجراء عادي لنفس التطبيق. ولو مش عايز تنزّل ملف، استخدم «نسخة الويب» على طول من غير أي تثبيت.'))),
-    // UI-201 (تصحيح ٢٨ ديسمبر — تحقق حي): التلات تطبيقات منشورة على Google Play فعلاً، فالنص بيقول الحقيقة دي
-    h('p', { class: 'muted' }, tr('التطبيقات التلاتة متاحة على Google Play: العميل، مؤدي الخدمة، والموظفين. ولو مش عايز تمر على المتجر، نزّل ملف أندرويد أو استخدم نسخة الويب.'))), null, 560);
+    h('div', { class: 'apps-how' }, h('b', {}, tr('على أندرويد')), h('span', {}, tr('افتح Google Play، ودوّر على «ديزل»، ونزّل التطبيق اللي محتاجه.'))),
+    // APPS-STORE-ONLY (٣٠ ديسمبر ٢٠٢٦ — أمر محمد): التطبيقات على Google Play بس — مفيش أي APK مباشر
+    h('p', { class: 'muted' }, tr('التطبيقات التلاتة متاحة على Google Play بس: العميل، مؤدي الخدمة، والموظفين — مفيش أي تحميل ملفات مباشر من الموقع.'))));
 }
 function appsBtn(cls) { if (brand() !== 'ديزل') return null; return h('button', { type: 'button', class: 'lx-play apps-btn' + (cls ? ' ' + cls : ''), onclick: appsSheet }, svgEl('<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>'), h('span', {}, h('small', {}, tr('أندرويد • آيفون • ويب')), h('b', {}, tr('حمّل التطبيقات على جهازك')))); }
 
