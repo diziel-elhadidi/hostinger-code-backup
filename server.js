@@ -581,7 +581,19 @@ function prepare(e, input, u, existing, opts = {}) {
   for (const f of def.fields) {
     if (f.computed || f.auto || f.noform) continue;
     if (!(f.k in input)) continue;
-    if (!mbPriceEdit(f) && !require('./fieldgate').canWriteField(f, u, def, existing, opts)) {   // PORTAL-FAKE-SALES-ROLE: قايمة صريحة (allowFields) بدل رول مزوّر
+    // 2026-12-30 (قرار محمد 313616668): المكتب يسعّر — c_rate/s_rate على النقلة مسموحين لدور التشغيل،
+    //   وكل كتابة من المكتب على سعر بيتسجل price_on_behalf في التدقيق (السعر اللي حدده المكتب ≠ اللي حدده المالك).
+    const _opsPrice = (() => {
+      try {
+        if (e !== 'operations') return false;
+        if (!['operations', 'ops_mgr'].includes(String(u.role || ''))) return false;
+        if (!['c_rate', 's_rate'].includes(String(f.k || ''))) return false;
+        const _changed = !existing || String(existing[f.k] ?? '') !== String(input[f.k] ?? '');
+        if (_changed) { try { D.audit(u.username, 'price_on_behalf', 'operations', String((existing && existing.code) || ''), { field: f.k, before: existing ? (existing[f.k] ?? null) : null, after: input[f.k] ?? null, by_role: u.role }); } catch (x) {} }
+        return true;
+      } catch (x) { return false; }
+    })();
+    if (!mbPriceEdit(f) && !_opsPrice && !require('./fieldgate').canWriteField(f, u, def, existing, opts)) {   // PORTAL-FAKE-SALES-ROLE: قايمة صريحة (allowFields) بدل رول مزوّر
       const _opsConv = (e === 'offers' && u.role === 'operations' && f.k === 'status' && String(input[f.k] || '') === 'تم الاتفاق');   // EX-092: مدير التشغيل يحوّل طلب معتمد لأمر شغل (المسار الضيق فوق بيمنع أي حقل تاني)
       if (!_opsConv && ((f.fin && !finSee(u, f)) || (f.not && f.not.includes(u.role)))) throw forbid('لا تملك صلاحية تعديل البيانات المالية');   // حقل لا يراه المستخدم: الرفض واحد مهما كانت القيمة (لا يُستدل منه على القيمة المخزنة)
       if (!_opsConv && existing && String(existing[f.k] ?? '') !== String(input[f.k] ?? '')) throw forbid(`لا تملك صلاحية تعديل: ${f.l}`); if (!_opsConv) continue; }
