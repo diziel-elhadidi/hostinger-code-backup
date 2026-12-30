@@ -40,12 +40,7 @@ function hasCompletePod(opCode) {
   const code = String(opCode || '');
   if (!code) return false;
   let pod = false, sig = false;
-  try { pod = !!require('./payproof').hasPod(code); } catch (e) { pod = false; }
-  try {
-    const D = require('./db');
-    const r = D.db.prepare("SELECT COUNT(*) c FROM bol_signatures s JOIN bols b ON b.id=s.bol_id WHERE b.op_code=? AND s.role IN ('receiver','client','shipper')").get(code);
-    sig = !!(r && +r.c > 0);
-  } catch (e) { sig = false; }
+  try { const PP = require('./payproof'); pod = !!PP.hasPod(code); sig = !!(PP.receiverSig && PP.receiverSig(code)); } catch (e) { pod = false; sig = false; }
   return pod && sig;
 }
 const POD_MSG = 'مفيش إثبات تسليم مكتمل: لازم صورة إثبات التسليم (POD) **و** توقيع المستلم على البوليصة. ارفع الاتنين وبعدها سجّل.';
