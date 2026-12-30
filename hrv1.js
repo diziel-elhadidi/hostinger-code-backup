@@ -173,6 +173,23 @@ function empList() {
   });
 }
 
+// UJ-ORG-6 (٣٠ ديسمبر ٢٠٢٦): مين يعيّن ويعزل — الأدمن/التنفيذي دايمًا، ومدير القسم **جوّه قسمه بس**.
+function deptManagerOf(u) {
+  if (!u || !u.username) return [];
+  try { return D.db.prepare('SELECT d.dept, d.manager_code FROM dept_manager d JOIN employees e ON e.code = d.manager_code WHERE e.name = ? OR e.code = ?').all(u.username, u.employee || '').map((r) => String(r.dept)); } catch (e) { return []; }
+}
+function canManageEmployee(u, code) {
+  if (isAdmin(u)) return 'admin';
+  const mgrDepts = deptManagerOf(u);
+  if (!mgrDepts.length) return null;
+  const emp = D.db.prepare('SELECT dept FROM employees WHERE code=?').get(String(code)) || {};
+  const d = String(emp.dept || '');
+  if (d && mgrDepts.indexOf(d) >= 0) return 'dept_manager';
+  // القسم ممكن يتخزن بالكود أو بالاسم — بنطابق الاتنين
+  if (d) { const row = D.db.prepare('SELECT key, label FROM dept WHERE key=? OR label=?').get(d, d); if (row && mgrDepts.indexOf(String(row.key)) >= 0) return 'dept_manager'; }
+  return null;
+}
+
 function patchEmp(u, code, body, bad, forbid) {
   const emp = D.db.prepare('SELECT id, code, name, status, scope FROM employees WHERE code=?').get(String(code));
   if (!emp) { const e = new Error('الموظف مش موجود'); e.status = 404; throw e; }
@@ -185,7 +202,8 @@ function patchEmp(u, code, body, bad, forbid) {
     if (!_sc0) throw bad('مينفعش تفعّل موظف من غير نطاق — حدّد النطاق الأول (scope) وبعدين فعّله');
   }
   if ('active' in body) {
-    if (!isAdmin(u)) throw forbid('التعطيل للأدمن أو التنفيذي بس');
+    const _basis = canManageEmployee(u, code);
+    if (!_basis) throw forbid('التعيين والعزل للأدمن أو التنفيذي أو مدير القسم التابع له الموظف');
     if (linked) { D.db.prepare('UPDATE users SET active=? WHERE id=?').run(body.active ? 1 : 0, linked.id); done.push('users.active');
       // 2026-12-21 (تدقيق — بند ٤٧٩): التعطيل من شاشة الموظفين ماكانش بيلغي الجلسات ولا توكنات التحديث.
       // الفحص على active بيقفل الجلسة وقتها، بس لو الحساب رجع نشط الجلسة القديمة كانت بترجع تعمل.
@@ -242,7 +260,7 @@ function patchEmp(u, code, body, bad, forbid) {
     }
   }
   if (!done.length) throw bad('مفيش حقل للتعديل (active · hr_officer · account)');
-  try { D.audit(u.username, 'hr_employee_patch', 'employees', String(code), { fields: Object.keys(body), applied: done }); } catch (e) {}
+  try { D.audit(u.username, 'hr_employee_patch', 'employees', String(code), { fields: Object.keys(body), applied: done, basis: ('active' in body ? canManageEmployee(u, code) : (isAdmin(u) ? 'admin' : 'hr')) }); } catch (e) {}
   return { ok: true, applied: done };
 }
 
@@ -378,4 +396,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, report, deptRows, setDept, accessMatrix, leaveList, myAttendance, punch, tasks, setTask, empList, patchEmp, STATUSES, PRIORITIES, isoDay, __isoDay: isoDay };   // __isoDay: تصدير للاختبار (hr-shift-cairo-day بينادي عليه)
+module.exports = { route, report, deptRows, setDept, accessMatrix, deptManagerOf, canManageEmployee, leaveList, myAttendance, punch, tasks, setTask, empList, patchEmp, STATUSES, PRIORITIES, isoDay, __isoDay: isoDay };   // __isoDay: تصدير للاختبار (hr-shift-cairo-day بينادي عليه)
