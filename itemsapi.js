@@ -35,6 +35,16 @@ function counts(q) {
   return out;
 }
 
+function kpi(q) {
+  // SHEET-ITEMS-037: الأربع أرقام اللي فوق الشاشة — على نفس الفلاتر، من غير state/limit.
+  const w = where(q);
+  const r = D.db.prepare(`SELECT COUNT(*) AS total,
+      SUM(CASE WHEN COALESCE(state,'open')='open' AND COALESCE(build_state,'') NOT LIKE '%مبني%' THEN 1 ELSE 0 END) AS need_build,
+      SUM(CASE WHEN COALESCE(state,'open')='open' AND COALESCE(evidence_state,'') NOT LIKE '%مفحوص%' AND COALESCE(evidence_state,'') NOT LIKE '%موثّق%' THEN 1 ELSE 0 END) AS need_evidence,
+      SUM(CASE WHEN COALESCE(status,'') LIKE '%خارج%' OR COALESCE(build_state,'') LIKE '%خارج%' THEN 1 ELSE 0 END) AS out_of_code
+    FROM sheet_items` + w.sql).get(...w.args) || {};
+  return { total: Number(r.total || 0), need_build: Number(r.need_build || 0), need_evidence: Number(r.need_evidence || 0), out_of_code: Number(r.out_of_code || 0) };
+}
 function list(q) {
   const w = where(q);
   const limit = clampInt(q.limit, 50, 1, 500);
@@ -43,7 +53,7 @@ function list(q) {
   const items = D.db.prepare('SELECT code,title,role,dept,status,state,build_state,evidence_state,evidence,notes,sort_row,updated_at FROM sheet_items' + w.sql + ' ORDER BY sort_row ASC, code ASC LIMIT ? OFFSET ?').all(...w.args, limit, offset);
   const m = S.meta();
   const stale = !m || !m.synced_at ? true : (Date.now() - Date.parse(m.synced_at) > 3 * 3600 * 1000);   // SHEET-ITEMS-035: ٣ ساعات — بعدها الشاشة تقول «البيانات قديمة»
-  return { ok: true, items, count: items.length, total, limit, offset, counts: counts(q), sync: m ? { synced_at: m.synced_at, rows: m.rows, by: m.synced_by, error: m.error || null, stale } : { synced_at: null, rows: 0, by: '', error: null, stale: true } };
+  return { ok: true, items, count: items.length, total, limit, offset, counts: counts(q), kpi: kpi(q), sync: m ? { synced_at: m.synced_at, rows: m.rows, by: m.synced_by, error: m.error || null, stale } : { synced_at: null, rows: 0, by: '', error: null, stale: true } };
 }
 
 
@@ -104,4 +114,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, list, counts, packages, roles };
+module.exports = { route, list, counts, kpi, packages, roles };
