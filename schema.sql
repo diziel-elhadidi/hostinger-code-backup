@@ -5154,3 +5154,16 @@ CREATE TABLE IF NOT EXISTS pay_term_matches (
   by TEXT
 );
 CREATE INDEX IF NOT EXISTS pay_term_matches_offer ON pay_term_matches(offer);
+
+-- 2026-12-29 (CARRIER-SPECIALTY-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS carrier_specialty (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  supplier TEXT NOT NULL UNIQUE,
+  kind TEXT,
+  value TEXT,
+  trips INTEGER,
+  share REAL,
+  confidence REAL,
+  detail TEXT,
+  computed_at TEXT
+);
