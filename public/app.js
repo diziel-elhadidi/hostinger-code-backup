@@ -772,7 +772,7 @@ async function loginByEmailCode() {
         if (gb) gb.click(); else if (window.google && google.accounts && google.accounts.id) google.accounts.id.prompt();
       } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); }
     } },
-      h('img', { src: 'https://developers.google.com/identity/images/g-logo.png', alt: '', width: 18, height: 18, style: 'width:18px;height:18px;margin-inline-end:8px;vertical-align:middle' }),
+      h('img', { src: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHBhdGggZmlsbD0iI0VBNDMzNSIgZD0iTTI0IDkuNWMzLjU0IDAgNi43MSAxLjIyIDkuMjEgMy42bDYuODUtNi44NUMzNS45IDIuMzggMzAuNDcgMCAyNCAwIDE0LjYyIDAgNi41MSA1LjM4IDIuNTYgMTMuMjJsNy45OCA2LjE5QzEyLjQzIDEzLjcyIDE3Ljc0IDkuNSAyNCA5LjV6Ii8+PHBhdGggZmlsbD0iIzQyODVGNCIgZD0iTTQ2Ljk4IDI0LjU1YzAtMS41Ny0uMTUtMy4wOS0uMzgtNC41NUgyNHY5LjAyaDEyLjk0Yy0uNTggMi45Ni0yLjI2IDUuNDgtNC43OCA3LjE4bDcuNzMgNmM0LjUxLTQuMTggNy4wOS0xMC4zNiA3LjA5LTE3LjY1eiIvPjxwYXRoIGZpbGw9IiNGQkJDMDUiIGQ9Ik0xMC41MyAyOC41OWMtLjQ4LTEuNDUtLjc2LTIuOTktLjc2LTQuNTlzLjI3LTMuMTQuNzYtNC41OWwtNy45OC02LjE5Qy45MiAxNi40NiAwIDIwLjEyIDAgMjRjMCAzLjg4LjkyIDcuNTQgMi41NiAxMC43OGw3Ljk3LTYuMTl6Ii8+PHBhdGggZmlsbD0iIzM0QTg1MyIgZD0iTTI0IDQ4YzYuNDggMCAxMS45My0yLjEzIDE1Ljg5LTUuODFsLTcuNzMtNmMtMi4xNSAxLjQ1LTQuOTIgMi4zLTguMTYgMi4zLTYuMjYgMC0xMS41Ny00LjIyLTEzLjQ3LTkuOTFsLTcuOTggNi4xOUM2LjUxIDQyLjYyIDE0LjYyIDQ4IDI0IDQ4eiIvPjwvc3ZnPg=='   /* LOGIN-GOOGLE-ICON-CSP (٣٠/١٢/٢٠٢٦): كان رابط خارجي والـCSP img-src 'self' بيحجبه ⇒ مربع فاضي */, alt: '', width: 18, height: 18, style: 'width:18px;height:18px;margin-inline-end:8px;vertical-align:middle' }),
       h('span', { style: 'vertical-align:middle' }, tr('الدخول بجوجل'))), gHidden);
   const resend = async () => { err.textContent = '';
     try { if (stage === 'fg-code') { await api('pwreset/request', { method: 'POST', body: { key: fgKey } }); resendLeft = 60; tick2(); cells2.clear(); return; }
@@ -21516,3 +21516,11 @@ async function pagePallets(main) {
 }
 
 
+
+// LOGIN-I18N-BEFORE-DICT (٣٠/١٢/٢٠٢٦): شاشة الدخول كانت بترسم قبل ما قاموس الإنجليزي يوصل (بوت بيستنى
+//   L10N.ready بحد أقصى ١٥٠٠ms)، فمحمد على EN كان بيشوف الشاشة عربي. هنا نعيد رسمها مرة واحدة لما القاموس يوصل.
+try {
+  if (L10N && L10N.ready && L10N.lang === 'en') {
+    L10N.ready.then(() => { try { if (!(window.S && S.account) && document.querySelector('#login') && typeof showLogin === 'function') showLogin(); } catch (e) { } });
+  }
+} catch (e) { }
