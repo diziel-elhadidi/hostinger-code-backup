@@ -5287,3 +5287,18 @@ CREATE TABLE IF NOT EXISTS heavy_checks (
   at TEXT,
   by TEXT
 );
+
+-- 2026-12-30 (UJ-NEW-29): حركات البالتات بالكميات — جدول مستقل عن pallets و pallet_moves
+CREATE TABLE IF NOT EXISTS pallet_unit_moves (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  party TEXT NOT NULL,
+  unit TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  qty REAL NOT NULL,
+  operation TEXT,
+  at TEXT,
+  note TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE INDEX IF NOT EXISTS ix_pallet_unit_party ON pallet_unit_moves(party, unit);
