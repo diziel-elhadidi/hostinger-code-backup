@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94288,
+   "ui": 95110,
    "enum": 1
   },
   "counts": {
-   "total": 19945,
-   "error": 2089,
-   "ui": 17348,
+   "total": 20767,
+   "error": 2106,
+   "ui": 18480,
    "enum": 181
   }
  },
@@ -100496,6 +100496,2590 @@
   "ui.95109": {
    "ar": "كل بنود الخطة، وحالة كل بند من الدليل: إثبات معتمد = مقفول بدليل · إثبات بانتظار المراجعة = ينتظر مراجعة · لا إثبات = بلا دليل. والبنود التي تمنع الإطلاق هي بنود بوابات الإطلاق التي لم تُقفل بدليل بعد.",
    "en": "All plan items, and the evidence status of each: approved evidence = closed with evidence · evidence awaiting review = awaiting review · no evidence = without evidence. The items that block launch are the launch-gate items that are not yet closed with evidence."
+  },
+  "ui.94288": {
+   "ar": "من نحن: رسالتنا ورؤيتنا وقيمنا | ديزل",
+   "en": "About us: mission, vision and values | Diziel"
+  },
+  "ui.94289": {
+   "ar": "مساعدة خطوة بخطوة",
+   "en": "Step-by-step help"
+  },
+  "ui.94290": {
+   "ar": "تخطَّ إلى المحتوى",
+   "en": "Skip to content"
+  },
+  "ui.94291": {
+   "ar": "التنقل",
+   "en": "Main"
+  },
+  "ui.94292": {
+   "ar": "تتبّع شحنة",
+   "en": "Track"
+  },
+  "ui.94293": {
+   "ar": "الوضع",
+   "en": "Theme"
+  },
+  "ui.94294": {
+   "ar": "داكن",
+   "en": "Dark"
+  },
+  "ui.94295": {
+   "ar": "الوضع الحالي: داكن. اضغط للتبديل",
+   "en": "Current theme: Dark. Tap to switch"
+  },
+  "ui.94296": {
+   "ar": "معًا لنقل أذكى",
+   "en": "Together for smarter transport"
+  },
+  "ui.94297": {
+   "ar": "رسالتنا",
+   "en": "Our mission"
+  },
+  "ui.94298": {
+   "ar": "ربط أطراف النقل بتكنولوجيا تخلق قيمة حقيقية للمجتمع",
+   "en": "To connect the parties of transport with technology that creates real value for society"
+  },
+  "ui.94299": {
+   "ar": "رؤيتنا",
+   "en": "Our vision"
+  },
+  "ui.94300": {
+   "ar": "نبني ثقة تجعل ديزل أول اسم يخطر ببال كل من لديه بضاعة تتحرك في مصر والمنطقة",
+   "en": "To build trust that makes Diziel the first name that comes to mind for anyone moving cargo in Egypt and the region"
+  },
+  "ui.94301": {
+   "ar": "القيم",
+   "en": "Values"
+  },
+  "ui.94302": {
+   "ar": "الابتكار",
+   "en": "Innovation"
+  },
+  "ui.94303": {
+   "ar": "الشراكة",
+   "en": "Partnership"
+  },
+  "ui.94304": {
+   "ar": "ما نبنيه",
+   "en": "What we build"
+  },
+  "ui.94305": {
+   "ar": "ديزل منصة لوجستيات تقنية للنقل البري. بنينا المنصة أولًا ثم استخدمناها في الوساطة على الأحمال: الوساطة أول استخدام للمنصة، وليست آخرها.",
+   "en": "Diziel is a logistics technology platform for road freight. We built the platform first, then used it for freight brokerage: brokerage is the platform's first use, not its last."
+  },
+  "ui.94306": {
+   "ar": "ثلاث تطبيقات ولوحة واحدة",
+   "en": "Three apps, one dashboard"
+  },
+  "ui.94307": {
+   "ar": "تطبيق للعميل، وتطبيق للشريك وفيه وضع السائق، وتطبيق لفريق التشغيل، ولوحة إدارة واحدة للطلب والتسعير وتوثيق الشحنة.",
+   "en": "A client app, a partner app with a driver mode, a staff app, and one admin dashboard for ordering, pricing and shipment documentation."
+  },
+  "ui.94308": {
+   "ar": "التشغيل داخل النظام",
+   "en": "Operations inside the system"
+  },
+  "ui.94309": {
+   "ar": "قواعد الطلب والإسناد والتسعير والتسوية مكتوبة في النظام، لا في مكالمات.",
+   "en": "Request, dispatch, pricing and settlement rules live in the system, not in phone calls."
+  },
+  "ui.94310": {
+   "ar": "ملف لكل رحلة",
+   "en": "A file for every trip"
+  },
+  "ui.94311": {
+   "ar": "بيانات الرحلة ومستنداتها وصورها ومراحلها محفوظة معها.",
+   "en": "The trip's data, documents, photos and stages are kept with it."
+  },
+  "ui.94312": {
+   "ar": "البيانات مقاسة",
+   "en": "Data that is measured"
+  },
+  "ui.94313": {
+   "ar": "كل رحلة تسجّل بياناتها، وعليها يُبنى التسعير والتشغيل.",
+   "en": "Every trip records its data, and pricing and operations are built on it."
+  },
+  "ui.94314": {
+   "ar": "أطراف المنصة",
+   "en": "The people on the platform"
+  },
+  "ui.94315": {
+   "ar": "صاحب الشحنة الذي يطلب ويتابع ويستلم.",
+   "en": "The shipper who requests, follows and receives."
+  },
+  "ui.94316": {
+   "ar": "ينفذ الرحلة ويثبت التحميل والتسليم.",
+   "en": "Runs the trip and proves loading and delivery."
+  },
+  "ui.94317": {
+   "ar": "يمثل شركاء وسائقين ويتابع رحلاتهم.",
+   "en": "Represents partners and drivers and follows their trips."
+  },
+  "ui.94318": {
+   "ar": "يدير المنصة ويتابع التشغيل والأرقام.",
+   "en": "Runs the platform and follows operations and numbers."
+  },
+  "ui.94319": {
+   "ar": "شاحنة شريك على الطريق في ضباب",
+   "en": "A partner truck on a foggy road"
+  },
+  "ui.94320": {
+   "ar": "السلامة قبل كل شيء",
+   "en": "Safety before anything"
+  },
+  "ui.94321": {
+   "ar": "سلامتك أهم من أي رحلة",
+   "en": "Your safety matters more than any trip"
+  },
+  "ui.94322": {
+   "ar": "كل رحلة يرتبها أشخاص يعرفون الطريق، والسائق يتابع التحميل والتسليم خطوة بخطوة من التطبيق.",
+   "en": "Every trip is arranged by people who know the road, and the driver follows loading and delivery step by step in the app."
+  },
+  "ui.94323": {
+   "ar": "صورة حقيقية من رحلة نفّذها شريك.",
+   "en": "A real photo from a partner-run trip."
+  },
+  "ui.94324": {
+   "ar": "ديزل، إحدى خدمات الشبكة العنكبوتية للنقل البري",
+   "en": "Diziel, a service of the Spider Web Land Transport Network"
+  },
+  "ui.94325": {
+   "ar": "تواصل معنا على واتساب",
+   "en": "Chat with us on WhatsApp"
+  },
+  "ui.94326": {
+   "ar": "البضائع العامة",
+   "en": "General cargo"
+  },
+  "ui.94327": {
+   "ar": "النقل الخفيف",
+   "en": "Light transport"
+  },
+  "ui.94328": {
+   "ar": "كن شريكًا",
+   "en": "Become a partner"
+  },
+  "ui.94329": {
+   "ar": "ابدأ",
+   "en": "Start"
+  },
+  "ui.94330": {
+   "ar": "ديزل، شركة الشبكة العنكبوتية للنقل البري، وسيط شحن مرخّص، وتتعاقد باسمها لحساب العميل بصفة وكيل بالعمولة للنقل. ديزل ليست ناقلًا ولا تملك الوحدة الناقلة، والنقل بتنفّذه الجهة المشغّلة المذكورة في بوليصة الشحن، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. الشروط الكاملة على diziel.com/terms.",
+   "en": "Diziel (Spider Network Transport) is a licensed freight broker and contracts in its own name for the customer's account as a commission agent for carriage. Diziel is not a carrier and does not own the carrying vehicle. Carriage is performed by the operator named on the waybill, who is responsible for the goods from collection to delivery. Full terms at diziel.com/terms."
+  },
+  "ui.94331": {
+   "ar": "© ديزل",
+   "en": "© Diziel"
+  },
+  "ui.94332": {
+   "ar": "٣ تطبيقات ديزل | ديزل",
+   "en": "Three Diziel apps | Diziel"
+  },
+  "ui.94333": {
+   "ar": "٣ تطبيقات ديزل",
+   "en": "Three Diziel apps"
+  },
+  "ui.94334": {
+   "ar": "واحد للعميل، وواحد للشريك (وفيه وضع السائق)، وواحد لفريق التشغيل ولوحة الإدارة. حمّل مباشرة من الملف، أو امسح رمز QR، أو افتح نسخة الويب داخل التطبيق.",
+   "en": "One for the client, one for the partner (with a driver mode), and one for staff and the dashboard. Download the file directly, scan the QR, or open the web version inside the app."
+  },
+  "ui.94335": {
+   "ar": "شحنتي",
+   "en": "My shipment"
+  },
+  "ui.94336": {
+   "ar": "القاهرة ← أسوان",
+   "en": "Cairo → Aswan"
+  },
+  "ui.94337": {
+   "ar": "تتبّع",
+   "en": "Track"
+  },
+  "ui.94338": {
+   "ar": "اطلب شحنة، قارن العروض، وتابع الرحلة، واستلم البوليصة.",
+   "en": "Request a shipment, compare offers, follow the trip and receive the waybill."
+  },
+  "ui.94339": {
+   "ar": "تريلا · حمولة ثقيلة",
+   "en": "Semi-trailer · heavy load"
+  },
+  "ui.94340": {
+   "ar": "اقبل الرحلة",
+   "en": "Accept the trip"
+  },
+  "ui.94341": {
+   "ar": "استلم الرحلات، وأكد التحميل، وارفع إثبات التسليم، وشاهد أرباحك. أزرار كبيرة تُرى في الشمس.",
+   "en": "Receive trips, confirm loading, upload proof of delivery and see your earnings. Big buttons you can read in the sun."
+  },
+  "ui.94342": {
+   "ar": "من متجر Google Play.",
+   "en": "From the Google Play store."
+  },
+  "ui.94343": {
+   "ar": "احصل عليه من Google Play",
+   "en": "Get it on Google Play"
+  },
+  "ui.94344": {
+   "ar": "شاشات التطبيق",
+   "en": "App screens"
+  },
+  "ui.94345": {
+   "ar": "تصميم شاشات التطبيق بنفس الهوية: طلب شحنة، تتبع، ولوحات العميل والسائق والعمليات.",
+   "en": "App screen designs in the same identity: request, tracking, and the client, driver and operations boards."
+  },
+  "ui.94346": {
+   "ar": "شاهد الشاشات",
+   "en": "See the screens"
+  },
+  "ui.94347": {
+   "ar": "امسح للتنزيل من Google Play",
+   "en": "Scan to get it on Google Play"
+  },
+  "ui.94348": {
+   "ar": "امسح للتنزيل أو الفتح",
+   "en": "Scan to download or open"
+  },
+  "ui.94349": {
+   "ar": "تطبيق أصلي للموبايل",
+   "en": "A native mobile app"
+  },
+  "ui.94350": {
+   "ar": "التطبيق مبني خصيصًا للموبايل، وليس صفحة ويب داخل متصفح، فيفتح بسرعة ويعمل بثبات.",
+   "en": "The app is built natively for mobile, not a web page in a browser, so it opens fast and runs steady."
+  },
+  "ui.94351": {
+   "ar": "الدخول والتوثيق",
+   "en": "Sign-in and verification"
+  },
+  "ui.94352": {
+   "ar": "دخول بجوجل وتوثيق الحسابات",
+   "en": "Google sign-in and account verification"
+  },
+  "ui.94353": {
+   "ar": "دخول بحساب جوجل (قريبًا)",
+   "en": "Sign in with Google (coming soon)"
+  },
+  "ui.94354": {
+   "ar": "تستطيع الدخول بضغطة واحدة بحساب جوجل: الاسم والبريد والصورة تُجلب تلقائيًا.",
+   "en": "You will be able to sign in with one tap using your Google account: name, email and profile photo pulled in automatically."
+  },
+  "ui.94355": {
+   "ar": "توثيق حسابات السوشيال ميديا (قريبًا)",
+   "en": "Social media verification (coming soon)"
+  },
+  "ui.94356": {
+   "ar": "يستطيع أي مستخدم توثيق حساباته على السوشيال ميديا من داخل المنصة، خطوة بخطوة.",
+   "en": "Any user will be able to verify their social media accounts from inside the platform, step by step."
+  },
+  "ui.94357": {
+   "ar": "مستوى ثقة يرتفع",
+   "en": "A rising trust level"
+  },
+  "ui.94358": {
+   "ar": "كل توثيق تقوم به يرفع مستوى الثقة في ملفك، وشارة التوثيق تظهر للطرف الآخر قبل التعامل معك.",
+   "en": "Every verification you complete raises the trust level on your profile, and the badge shows to the other side before they deal with you."
+  },
+  "ui.94359": {
+   "ar": "نقل برسيم حجازي (دريس) في مصر | ديزل",
+   "en": "Alfalfa (dreis) freight in Egypt | Diziel"
+  },
+  "ui.94360": {
+   "ar": "نقل الشحنات",
+   "en": "Cargo"
+  },
+  "ui.94361": {
+   "ar": "نقل برسيم حجازي (دريس) في مصر",
+   "en": "Alfalfa (dreis) freight in Egypt"
+  },
+  "ui.94362": {
+   "ar": "اطلب عرض سعر، ونرشّح لك المركبة المناسبة، ونتابع الرحلة، وتستلم بإثبات تسليم.",
+   "en": "Ask for a quote. We suggest the right vehicle, follow the trip, and you receive with proof of delivery."
+  },
+  "ui.94363": {
+   "ar": "برسيم حجازي (دريس)",
+   "en": "Alfalfa (dreis)"
+  },
+  "ui.94364": {
+   "ar": "نرتّب الشاحنة المناسبة لأي نوع حمولة",
+   "en": "We arrange the right truck for every cargo type"
+  },
+  "ui.94365": {
+   "ar": "جامبو وما فوق للحمولات الصغيرة والمتوسطة، لا طرود",
+   "en": "Jumbo and up for small and medium loads — no parcels"
+  },
+  "ui.94366": {
+   "ar": "تريلا ولوبد للمعدات والبضائع الثقيلة بين المحافظات",
+   "en": "Trailers and lowbeds for equipment and heavy cargo between governorates"
+  },
+  "ui.94367": {
+   "ar": "نقل بنجر في مصر | ديزل",
+   "en": "Beet freight in Egypt | Diziel"
+  },
+  "ui.94368": {
+   "ar": "نقل بنجر في مصر",
+   "en": "Beet freight in Egypt"
+  },
+  "ui.94369": {
+   "ar": "بنجر",
+   "en": "Beet"
+  },
+  "ui.94370": {
+   "ar": "نقل طوب في مصر | ديزل",
+   "en": "Bricks freight in Egypt | Diziel"
+  },
+  "ui.94371": {
+   "ar": "نقل طوب في مصر",
+   "en": "Bricks freight in Egypt"
+  },
+  "ui.94372": {
+   "ar": "طوب",
+   "en": "Bricks"
+  },
+  "ui.94373": {
+   "ar": "نقل سجاد في مصر | ديزل",
+   "en": "Carpets freight in Egypt | Diziel"
+  },
+  "ui.94374": {
+   "ar": "نقل سجاد في مصر",
+   "en": "Carpets freight in Egypt"
+  },
+  "ui.94375": {
+   "ar": "سجاد",
+   "en": "Carpets"
+  },
+  "ui.94376": {
+   "ar": "نقل كراتين في مصر | ديزل",
+   "en": "Cartons freight in Egypt | Diziel"
+  },
+  "ui.94377": {
+   "ar": "نقل كراتين في مصر",
+   "en": "Cartons freight in Egypt"
+  },
+  "ui.94378": {
+   "ar": "كراتين",
+   "en": "Cartons"
+  },
+  "ui.94379": {
+   "ar": "صورة حقيقية من عملنا",
+   "en": "A real photo from our work"
+  },
+  "ui.94380": {
+   "ar": "نقل أسمنت في مصر | ديزل",
+   "en": "Cement freight in Egypt | Diziel"
+  },
+  "ui.94381": {
+   "ar": "نقل أسمنت في مصر",
+   "en": "Cement freight in Egypt"
+  },
+  "ui.94382": {
+   "ar": "أسمنت",
+   "en": "Cement"
+  },
+  "ui.94383": {
+   "ar": "نقل سيراميك في مصر | ديزل",
+   "en": "Ceramics freight in Egypt | Diziel"
+  },
+  "ui.94384": {
+   "ar": "نقل سيراميك في مصر",
+   "en": "Ceramics freight in Egypt"
+  },
+  "ui.94385": {
+   "ar": "سيراميك",
+   "en": "Ceramics"
+  },
+  "ui.94386": {
+   "ar": "نقل كلنكر في مصر | ديزل",
+   "en": "Clinker freight in Egypt | Diziel"
+  },
+  "ui.94387": {
+   "ar": "نقل كلنكر في مصر",
+   "en": "Clinker freight in Egypt"
+  },
+  "ui.94388": {
+   "ar": "كلنكر",
+   "en": "Clinker"
+  },
+  "ui.94389": {
+   "ar": "نقل حاويات في مصر | ديزل",
+   "en": "Containers freight in Egypt | Diziel"
+  },
+  "ui.94390": {
+   "ar": "نقل حاويات في مصر",
+   "en": "Containers freight in Egypt"
+  },
+  "ui.94391": {
+   "ar": "نقل فلسبار في مصر | ديزل",
+   "en": "Feldspar freight in Egypt | Diziel"
+  },
+  "ui.94392": {
+   "ar": "نقل فلسبار في مصر",
+   "en": "Feldspar freight in Egypt"
+  },
+  "ui.94393": {
+   "ar": "فلسبار",
+   "en": "Feldspar"
+  },
+  "ui.94394": {
+   "ar": "نقل فايبرجلاس في مصر | ديزل",
+   "en": "Fiberglass freight in Egypt | Diziel"
+  },
+  "ui.94395": {
+   "ar": "نقل فايبرجلاس في مصر",
+   "en": "Fiberglass freight in Egypt"
+  },
+  "ui.94396": {
+   "ar": "فايبرجلاس",
+   "en": "Fiberglass"
+  },
+  "ui.94397": {
+   "ar": "نقل دقيق في مصر | ديزل",
+   "en": "Flour freight in Egypt | Diziel"
+  },
+  "ui.94398": {
+   "ar": "نقل دقيق في مصر",
+   "en": "Flour freight in Egypt"
+  },
+  "ui.94399": {
+   "ar": "دقيق",
+   "en": "Flour"
+  },
+  "ui.94400": {
+   "ar": "نقل مساعدات غذائية في مصر | ديزل",
+   "en": "Food aid freight in Egypt | Diziel"
+  },
+  "ui.94401": {
+   "ar": "نقل مساعدات غذائية في مصر",
+   "en": "Food aid freight in Egypt"
+  },
+  "ui.94402": {
+   "ar": "مساعدات غذائية",
+   "en": "Food aid"
+  },
+  "ui.94403": {
+   "ar": "نقل حبوب ومحاصيل في مصر | ديزل",
+   "en": "Grain and crops freight in Egypt | Diziel"
+  },
+  "ui.94404": {
+   "ar": "نقل حبوب ومحاصيل في مصر",
+   "en": "Grain and crops freight in Egypt"
+  },
+  "ui.94405": {
+   "ar": "حبوب ومحاصيل",
+   "en": "Grain and crops"
+  },
+  "ui.94406": {
+   "ar": "نقل صناعات خفيفة في مصر | ديزل",
+   "en": "Light industry freight in Egypt | Diziel"
+  },
+  "ui.94407": {
+   "ar": "نقل صناعات خفيفة في مصر",
+   "en": "Light industry freight in Egypt"
+  },
+  "ui.94408": {
+   "ar": "صناعات خفيفة",
+   "en": "Light industry"
+  },
+  "ui.94409": {
+   "ar": "نقل ورق في مصر | ديزل",
+   "en": "Paper freight in Egypt | Diziel"
+  },
+  "ui.94410": {
+   "ar": "نقل ورق في مصر",
+   "en": "Paper freight in Egypt"
+  },
+  "ui.94411": {
+   "ar": "ورق",
+   "en": "Paper"
+  },
+  "ui.94412": {
+   "ar": "نقل بطاطس في مصر | ديزل",
+   "en": "Potatoes freight in Egypt | Diziel"
+  },
+  "ui.94413": {
+   "ar": "نقل بطاطس في مصر",
+   "en": "Potatoes freight in Egypt"
+  },
+  "ui.94414": {
+   "ar": "نقل حديد في مصر | ديزل",
+   "en": "Steel freight in Egypt | Diziel"
+  },
+  "ui.94415": {
+   "ar": "نقل حديد في مصر",
+   "en": "Steel freight in Egypt"
+  },
+  "ui.94416": {
+   "ar": "حديد",
+   "en": "Steel"
+  },
+  "ui.94417": {
+   "ar": "نقل قش وتبن في مصر | ديزل",
+   "en": "Straw freight in Egypt | Diziel"
+  },
+  "ui.94418": {
+   "ar": "نقل قش وتبن في مصر",
+   "en": "Straw freight in Egypt"
+  },
+  "ui.94419": {
+   "ar": "قش وتبن",
+   "en": "Straw"
+  },
+  "ui.94420": {
+   "ar": "نقل سكر في مصر | ديزل",
+   "en": "Sugar freight in Egypt | Diziel"
+  },
+  "ui.94421": {
+   "ar": "نقل سكر في مصر",
+   "en": "Sugar freight in Egypt"
+  },
+  "ui.94422": {
+   "ar": "سكر",
+   "en": "Sugar"
+  },
+  "ui.94423": {
+   "ar": "ديزل للعميل | طلب الحمولة وعروض السعر والتتبع وإثبات التسليم",
+   "en": "Diziel for clients | Request, quotes, tracking and proof of delivery"
+  },
+  "ui.94424": {
+   "ar": "للعميل",
+   "en": "For clients"
+  },
+  "ui.94425": {
+   "ar": "للموظفين",
+   "en": "For staff"
+  },
+  "ui.94426": {
+   "ar": "ديزل للعميل",
+   "en": "Diziel for clients"
+  },
+  "ui.94427": {
+   "ar": "من إدخال تفاصيل الحمولة إلى إثبات التسليم، كل خطوة أمامك في مكان واحد.",
+   "en": "From the load details to proof of delivery, every step is in one place."
+  },
+  "ui.94428": {
+   "ar": "كل ميزة في صفحتها",
+   "en": "Every feature on its own page"
+  },
+  "ui.94429": {
+   "ar": "طلب الحمولة",
+   "en": "Load request"
+  },
+  "ui.94430": {
+   "ar": "أدخل تفاصيل الحمولة والمسار، وأرسل الطلب إلى الشبكة في خطوة واحدة.",
+   "en": "Enter the load details and the route, and send the request to the network in one step."
+  },
+  "ui.94431": {
+   "ar": "اعرف أكثر →",
+   "en": "Learn more →"
+  },
+  "ui.94432": {
+   "ar": "عروض السعر",
+   "en": "Quotes"
+  },
+  "ui.94433": {
+   "ar": "تستلم عروض السعر من مقدمي الخدمة وتقارنها في شاشة واحدة قبل الاختيار.",
+   "en": "Receive quotes from carriers and compare them on one screen before you choose."
+  },
+  "ui.94434": {
+   "ar": "تابع مرحلة الرحلة وموقع الشاحنة على الخريطة أثناء التنفيذ.",
+   "en": "Follow the trip stage and the truck position on the map while the trip runs."
+  },
+  "ui.94435": {
+   "ar": "صورة إيصال الاستلام الموقّع تُحفظ مع الرحلة وتبقى في حسابك.",
+   "en": "A photo of the signed receipt is stored with the trip and stays in your account."
+  },
+  "ui.94436": {
+   "ar": "الفواتير والتحصيلات",
+   "en": "Invoices and collections"
+  },
+  "ui.94437": {
+   "ar": "كل رحلة لها فاتورتها، وسجل التحصيل يوضّح ما تم سداده وما تبقّى.",
+   "en": "Every trip has its invoice, and the collection record shows what was paid and what remains."
+  },
+  "ui.94438": {
+   "ar": "نزّل تطبيق العميل",
+   "en": "Download the client app"
+  },
+  "ui.94439": {
+   "ar": "تحتاج شاحنة أو لديك سؤال؟",
+   "en": "Need a truck, or have a question?"
+  },
+  "ui.94440": {
+   "ar": "فريق ديزل يرد على واتساب في وقت العمل.",
+   "en": "Diziel's team answers on WhatsApp during working hours."
+  },
+  "ui.94441": {
+   "ar": "💬 واتساب",
+   "en": "WhatsApp"
+  },
+  "ui.94442": {
+   "ar": "ديزل، إحدى خدمات الشبكة العنكبوتية للنقل البري. منصة لوجستيات تقنية للنقل البري في مصر.",
+   "en": "Diziel is a service of Al-Shabaka Al-Ankabutia for Land Transport. A logistics technology platform for road freight in Egypt."
+  },
+  "ui.94443": {
+   "ar": "المستخدمون",
+   "en": "Users"
+  },
+  "ui.94444": {
+   "ar": "الخصوصية",
+   "en": "Terms"
+  },
+  "ui.94445": {
+   "ar": "© Diziel — جميع الحقوق محفوظة.",
+   "en": "© Diziel — All rights reserved."
+  },
+  "ui.94446": {
+   "ar": "الفواتير والتحصيلات | ديزل",
+   "en": "Invoices and collections | Diziel"
+  },
+  "ui.94447": {
+   "ar": "ما تحصل عليه",
+   "en": "What you get"
+  },
+  "ui.94448": {
+   "ar": "فاتورة لكل رحلة",
+   "en": "An invoice for every trip"
+  },
+  "ui.94449": {
+   "ar": "إجمالي الفواتير في شاشة واحدة",
+   "en": "Total invoices on one screen"
+  },
+  "ui.94450": {
+   "ar": "سجل التحصيلات والمستحقات",
+   "en": "Collection record and outstanding amounts"
+  },
+  "ui.94451": {
+   "ar": "كيف يعمل",
+   "en": "How it works"
+  },
+  "ui.94452": {
+   "ar": "تُصدر الفاتورة على الرحلة",
+   "en": "The invoice is issued on the trip"
+  },
+  "ui.94453": {
+   "ar": "يُسجّل التحصيل عند السداد",
+   "en": "The collection is recorded when it is paid"
+  },
+  "ui.94454": {
+   "ar": "تراجع المستحقات المتبقية من حسابك",
+   "en": "You review what is still outstanding"
+  },
+  "ui.94455": {
+   "ar": "مسار الرحلة",
+   "en": "The trip"
+  },
+  "ui.94456": {
+   "ar": "ست مراحل ثابتة في كل رحلة، يراها العميل والشريك وفريق التشغيل في الوقت نفسه.",
+   "en": "Six fixed stages in every trip, visible to the client, the partner and the operations team at the same time."
+  },
+  "ui.94457": {
+   "ar": "تم الطلب",
+   "en": "Requested"
+  },
+  "ui.94458": {
+   "ar": "وصلت العروض",
+   "en": "Quotes in"
+  },
+  "ui.94459": {
+   "ar": "تم إسناد السائق",
+   "en": "Driver assigned"
+  },
+  "ui.94460": {
+   "ar": "جاري التحميل",
+   "en": "Loading"
+  },
+  "ui.94461": {
+   "ar": "إثبات التسليم | ديزل",
+   "en": "Proof of delivery (POD) | Diziel"
+  },
+  "ui.94462": {
+   "ar": "صورة الإيصال والتوقيع عند التسليم",
+   "en": "Receipt photo and signature at delivery"
+  },
+  "ui.94463": {
+   "ar": "محفوظ داخل الرحلة نفسها",
+   "en": "Stored inside the trip itself"
+  },
+  "ui.94464": {
+   "ar": "متاح للعميل والشريك وفريق التشغيل",
+   "en": "Available to the client, the partner and the operations team"
+  },
+  "ui.94465": {
+   "ar": "يُسلّم السائق الحمولة",
+   "en": "The driver hands over the load"
+  },
+  "ui.94466": {
+   "ar": "يرفع صورة الإيصال الموقّع على الرحلة",
+   "en": "The signed receipt photo is uploaded to the trip"
+  },
+  "ui.94467": {
+   "ar": "يظهر إثبات التسليم في حسابك مع الرحلة",
+   "en": "Proof of delivery appears in your account with the trip"
+  },
+  "ui.94468": {
+   "ar": "عروض السعر | ديزل",
+   "en": "Quotes | Diziel"
+  },
+  "ui.94469": {
+   "ar": "مقارنة السعر بين العروض في مكان واحد",
+   "en": "Compare the price of every offer in one place"
+  },
+  "ui.94470": {
+   "ar": "اختيار العرض الأنسب لشحنتك",
+   "en": "Choose the offer that fits your shipment"
+  },
+  "ui.94471": {
+   "ar": "صلاحية الاختيار تُمنح من الشخص المفوَّض في شركتك",
+   "en": "Choosing is granted by the authorised person in your company"
+  },
+  "ui.94472": {
+   "ar": "يصل طلبك إلى الشبكة",
+   "en": "Your request reaches the network"
+  },
+  "ui.94473": {
+   "ar": "تستلم عروض السعر",
+   "en": "You receive the quotes"
+  },
+  "ui.94474": {
+   "ar": "تختار العرض المناسب ويبدأ التنفيذ",
+   "en": "You choose the offer and the trip starts"
+  },
+  "ui.94475": {
+   "ar": "طلب الحمولة | ديزل",
+   "en": "Load request | Diziel"
+  },
+  "ui.94476": {
+   "ar": "تفاصيل الحمولة: الأبعاد، عدد القطع، الوزن، والحجم",
+   "en": "Load details: dimensions, piece count, weight and volume"
+  },
+  "ui.94477": {
+   "ar": "مكان التحميل ومكان التسليم على الخريطة",
+   "en": "Loading point and delivery point on the map"
+  },
+  "ui.94478": {
+   "ar": "موعد التحميل وعدد الشاحنات المطلوبة",
+   "en": "Loading date and the number of trucks needed"
+  },
+  "ui.94479": {
+   "ar": "سجّل بيانات الحمولة والمسار",
+   "en": "Enter the load details and the route"
+  },
+  "ui.94480": {
+   "ar": "حدّد موعد التحميل وعدد الشاحنات",
+   "en": "Set the loading date and the number of trucks"
+  },
+  "ui.94481": {
+   "ar": "أرسل الطلب وتابعه من شاشة الرحلات",
+   "en": "Send the request and follow it from the trips screen"
+  },
+  "ui.94482": {
+   "ar": "تواصل معنا على واتساب | ديزل",
+   "en": "Contact us on WhatsApp | Diziel"
+  },
+  "ui.94483": {
+   "ar": "أسرع طريق إلينا: واتساب",
+   "en": "The fastest way to us: WhatsApp"
+  },
+  "ui.94484": {
+   "ar": "أرسل بيانات الشحنة أو سؤالك، ونرد.",
+   "en": "Send your shipment details or your question and we reply."
+  },
+  "ui.94485": {
+   "ar": "نغطي مسارات بين",
+   "en": "We cover routes between"
+  },
+  "ui.94486": {
+   "ar": "القائمة أمثلة للمدن الرئيسية، ومدن أخرى بالطلب.",
+   "en": "The list shows main cities, and others on request."
+  },
+  "ui.94487": {
+   "ar": "نقل بضائع داخل مصر بين كل المحافظات | ديزل",
+   "en": "Freight across Egypt — every governorate | Diziel"
+  },
+  "ui.94488": {
+   "ar": "ديزل | منصة لوجستيات تقنية للنقل البري في مصر",
+   "en": "Diziel | A logistics technology platform for road freight in Egypt"
+  },
+  "ui.94489": {
+   "ar": "منصة لوجستيات تقنية للنقل البري",
+   "en": "A logistics technology platform for road freight"
+  },
+  "ui.94490": {
+   "ar": "ديزل منصة لوجستيات تقنية للنقل البري في مصر. المنصة هي الأصل: ثلاث تطبيقات ولوحة إدارة واحدة للطلب والتسعير وتوثيق الشحنة وبيانات كل رحلة، والوساطة في النقل أول استخدام لها وليست آخرها. اطلب حمولتك، جامبو أو تريلا أو سطحة أو لوبد أو مبرد، بسعر مؤكد قبل التحرك، وتتبع مباشر على الخريطة، وإثبات تسليم بالصورة والتوقيع.",
+   "en": "Diziel is a logistics technology platform for road freight in Egypt. The platform came first: three apps and one admin dashboard for ordering, pricing, shipment documentation and the data of every trip. Freight brokerage is its first use, not its last. Book jumbo, trailer, flatbed, lowbed or reefer with a clear price before departure, follow the trip live on the map, and receive proof of delivery by photo and signature."
+  },
+  "ui.94491": {
+   "ar": "عملنا كله بالشاحنات: أقل تشغيل هو الجامبو، ولا نقبل طرود ٥ أو ١٠ كيلو.",
+   "en": "All our work is by truck: the minimum run is a jumbo, and we do not take 5 or 10 kg parcels."
+  },
+  "ui.94492": {
+   "ar": "مستهدفنا",
+   "en": "Our goal"
+  },
+  "ui.94493": {
+   "ar": "٩٥٪",
+   "en": "95%"
+  },
+  "ui.94494": {
+   "ar": "من الطلبات تُنجز برسالة واحدة، دون مكالمات كثيرة ولا لف ودوران.",
+   "en": "of orders wrapped up in a single message, with no long calls and no runaround."
+  },
+  "ui.94495": {
+   "ar": "رسالة واتساب أو سجّل طلبك",
+   "en": "Message us or register the order"
+  },
+  "ui.94496": {
+   "ar": "أرسل المستندات",
+   "en": "Send the documents"
+  },
+  "ui.94497": {
+   "ar": "اتفاق واضح من البداية",
+   "en": "A clear agreement from the start"
+  },
+  "ui.94498": {
+   "ar": "مراحل الرحلة",
+   "en": "Trip stages"
+  },
+  "ui.94499": {
+   "ar": "مثال توضيحي",
+   "en": "Illustrative example"
+  },
+  "ui.94500": {
+   "ar": "التعاون طريقنا",
+   "en": "Cooperation is our way"
+  },
+  "ui.94501": {
+   "ar": "التعاون هو ما يوصل إلى النظام الحقيقي",
+   "en": "Cooperation is what reaches the real system"
+  },
+  "ui.94502": {
+   "ar": "شركات نقل ومقاولون ووسطاء، السوق كله يعمل معًا، ولا يكبر أحدنا وحده.",
+   "en": "Transport companies, contractors and brokers: the whole market works together, and none of us grows alone."
+  },
+  "ui.94503": {
+   "ar": "تعلمنا خبرتنا على أيدي الكبار، وما زلنا نتعلم من السوق كل يوم. هل نخطئ؟ طبيعي، لكن كل خطأ درس، وكل درس يجعلنا نكبر أسرع.",
+   "en": "We learned our craft at the hands of the elders, and we still learn from the market every day. Do we make mistakes? Naturally. But every mistake is a lesson, and every lesson grows us faster."
+  },
+  "ui.94504": {
+   "ar": "ودورنا أن نجمع الجميع على نظام واحد حقيقي: طلب واضح، وسعر واضح، ورحلة متتبعة من أولها إلى آخرها. وعندما تلتقي الخبرة بالتنظيم، يكبر السوق كله.",
+   "en": "Our role is to bring everyone onto one real system: a clear request, a clear price, and a trip tracked from start to finish. When experience meets organisation, the whole market grows."
+  },
+  "ui.94505": {
+   "ar": "لديك خبرة في السوق؟ مكانك معنا، ورحلاتك تصلك منظمة على التطبيق.",
+   "en": "Have experience in the market? Your place is with us, and your trips reach you organised in the app."
+  },
+  "ui.94506": {
+   "ar": "انضم كشريك",
+   "en": "Join as a partner"
+  },
+  "ui.94507": {
+   "ar": "التشغيل لحظة بلحظة",
+   "en": "Operations moment by moment"
+  },
+  "ui.94508": {
+   "ar": "شاهد الشحنات وهي تتحرك",
+   "en": "Watch shipments as they move"
+  },
+  "ui.94509": {
+   "ar": "هذه صورة من لوحة التشغيل في ديزل: كل شاحنة على الخريطة في مكانها، وكل تحديث يظهر أولًا بأول، دون أن تكلم أحدًا.",
+   "en": "This is what the Diziel ops board looks like: every truck on the map in its place, and every update showing as it happens, without a single call."
+  },
+  "ui.94510": {
+   "ar": "هذه اللوحة محاكاة للعرض: كل الأرقام والتحركات والتحديثات فيها بيانات توضيحية غير حقيقية.",
+   "en": "This board is a display simulation: every number, movement and update in it is illustrative demo data, not real."
+  },
+  "ui.94511": {
+   "ar": "محاكاة مباشرة",
+   "en": "Live simulation"
+  },
+  "ui.94512": {
+   "ar": "بيانات توضيحية للعرض",
+   "en": "Illustrative demo data"
+  },
+  "ui.94513": {
+   "ar": "خريطة محاكاة لتحركات الشحنات",
+   "en": "Simulated shipment movement map"
+  },
+  "ui.94514": {
+   "ar": "رحلة على الطريق الآن",
+   "en": "trips on the road now"
+  },
+  "ui.94515": {
+   "ar": "عروض قيد التسعير",
+   "en": "quotes being priced"
+  },
+  "ui.94516": {
+   "ar": "آخر التحديثات",
+   "en": "Latest updates"
+  },
+  "ui.94517": {
+   "ar": "تريلا — القاهرة ← أسوان",
+   "en": "Trailer — Cairo to Aswan"
+  },
+  "ui.94518": {
+   "ar": "تجاوز أسيوط · قبل ٤ دقائق",
+   "en": "Passed Asyut · 4 min ago"
+  },
+  "ui.94519": {
+   "ar": "جامبو — القاهرة ← الغردقة",
+   "en": "Jumbo — Cairo to Hurghada"
+  },
+  "ui.94520": {
+   "ar": "في الطريق · قبل ١١ دقيقة",
+   "en": "On the road · 11 min ago"
+  },
+  "ui.94521": {
+   "ar": "سطحة — القاهرة ← الإسكندرية",
+   "en": "Flatbed — Cairo to Alexandria"
+  },
+  "ui.94522": {
+   "ar": "قرب التسليم · قبل ١٨ دقيقة",
+   "en": "Near delivery · 18 min ago"
+  },
+  "ui.94523": {
+   "ar": "لوبد — العين السخنة ← السويس",
+   "en": "Lowbed — Ain Sokhna to Suez"
+  },
+  "ui.94524": {
+   "ar": "تم التحميل وتحرّك · قبل ٢٥ دقيقة",
+   "en": "Loaded and moving · 25 min ago"
+  },
+  "ui.94525": {
+   "ar": "تريلا — القاهرة ← بورسعيد",
+   "en": "Trailer — Cairo to Port Said"
+  },
+  "ui.94526": {
+   "ar": "تجاوز الإسماعيلية · قبل ٣٢ دقيقة",
+   "en": "Passed Ismailia · 32 min ago"
+  },
+  "ui.94527": {
+   "ar": "جامبو — سفاجا ← قنا",
+   "en": "Jumbo — Safaga to Qena"
+  },
+  "ui.94528": {
+   "ar": "تم التسليم · قبل ٤٤ دقيقة",
+   "en": "Delivered · 44 min ago"
+  },
+  "ui.94529": {
+   "ar": "عرض توضيحي — كل ما تراه في اللوحة بيانات عرض ثابتة، وليست تشغيلًا حقيقيًا ولا تغطية فعلية.",
+   "en": "Illustrative display — everything on this board is fixed demo data, not live operations or actual coverage."
+  },
+  "ui.94530": {
+   "ar": "الرحلة على الخريطة",
+   "en": "The trip on the map"
+  },
+  "ui.94531": {
+   "ar": "اختر طريقك، وشاهد الرحلة قبل أن تبدأ",
+   "en": "Pick your route and see the trip before it starts"
+  },
+  "ui.94532": {
+   "ar": "اضغط على مدينة التحميل ثم مدينة التسليم. المسافات والمدد تقريبية للتخطيط.",
+   "en": "Tap the loading city, then the delivery city. Distances and durations are planning estimates."
+  },
+  "ui.94533": {
+   "ar": "خريطة الطرق",
+   "en": "Road map"
+  },
+  "ui.94534": {
+   "ar": "اختر مدينة",
+   "en": "Choose a city"
+  },
+  "ui.94535": {
+   "ar": "التسليم إلى",
+   "en": "Deliver to"
+  },
+  "ui.94536": {
+   "ar": "٨٨٠ كم",
+   "en": "880 km"
+  },
+  "ui.94537": {
+   "ar": "مدة القيادة",
+   "en": "Driving time"
+  },
+  "ui.94538": {
+   "ar": "نحو ١٦ ساعة",
+   "en": "about 16 h"
+  },
+  "ui.94539": {
+   "ar": "القاهرة ← المنيا ← أسيوط ← الأقصر ← أسوان",
+   "en": "Cairo → Minya → Asyut → Luxor → Aswan"
+  },
+  "ui.94540": {
+   "ar": "تقدير للتخطيط على متوسط ٥٥ كم/ساعة. السعر بعد مراجعة الشحنة.",
+   "en": "Planning estimate at an average of 55 km/h. Price comes after shipment review."
+  },
+  "ui.94541": {
+   "ar": "أكمل طلب عرض السعر",
+   "en": "Continue to the quote"
+  },
+  "ui.94542": {
+   "ar": "احسب سعر هذه الرحلة فورًا",
+   "en": "Estimate this trip instantly"
+  },
+  "ui.94543": {
+   "ar": "شركاء النقل",
+   "en": "Transport partners"
+  },
+  "ui.94544": {
+   "ar": "ثلاث فئات نقل، ومنصة واحدة",
+   "en": "Three freight categories, one platform"
+  },
+  "ui.94545": {
+   "ar": "كل فئة لها علامة وشكل ولون، فتفرّقها حتى دون ألوان.",
+   "en": "Each category has a label, a shape and a colour, so you can tell them apart even without colour."
+  },
+  "ui.94546": {
+   "ar": "الزخم حول الرجل الجالس",
+   "en": "The motion around the seated man"
+  },
+  "ui.94547": {
+   "ar": "جالس في راحته يشرب قهوته، والشاحنات تعمل.",
+   "en": "Sitting comfortably with his coffee while the trucks work"
+  },
+  "ui.94548": {
+   "ar": "معظم عمل النقل تنسيق وحل مشكلات، وهذا عملنا الأساسي. الصور تعبيرية من إنتاج الذكاء الاصطناعي، وليست صور فريق فعلي.",
+   "en": "Most of transport work is coordination and problem-solving, and that is our core job. Images are AI-generated illustrations, not photos of a real team."
+  },
+  "ui.94549": {
+   "ar": "فريق يتابع كل رحلة على الشاشات، من أول الطلب حتى التسليم.",
+   "en": "A team follows every trip on screen, from request to delivery."
+  },
+  "ui.94550": {
+   "ar": "أزمة تُحل",
+   "en": "A crisis being solved"
+  },
+  "ui.94551": {
+   "ar": "عطل أو تأخير على الطريق؟ التنسيق يجد حلًا ويطمئن العميل أولًا بأول.",
+   "en": "A breakdown or a delay on the road? Coordination finds a fix and reassures the client right away."
+  },
+  "ui.94552": {
+   "ar": "التحميل مستمر",
+   "en": "Loading never stops"
+  },
+  "ui.94553": {
+   "ar": "شاحنات تُحمّل وتخرج إلى الطريق ليلًا ونهارًا.",
+   "en": "Trucks load and roll out day and night."
+  },
+  "ui.94554": {
+   "ar": "شاحنات شركائنا على الطريق",
+   "en": "Our partners' trucks on the road"
+  },
+  "ui.94555": {
+   "ar": "صور حقيقية من عملنا",
+   "en": "Real photos from our work"
+  },
+  "ui.94556": {
+   "ar": "صور فعلية من رحلات نفّذها شركاء ديزل، وليست صورًا تعبيرية.",
+   "en": "Actual photos from trips run by Diziel partners, not illustrations."
+  },
+  "ui.94557": {
+   "ar": "تريلا بشحنة صاج وألواح",
+   "en": "Trailer with a steel-sheet load"
+  },
+  "ui.94558": {
+   "ar": "سطحة بألواح معدنية",
+   "en": "Flatbed with metal sheets"
+  },
+  "ui.94559": {
+   "ar": "سطحة بأسياخ حديد",
+   "en": "Flatbed with steel rebars"
+  },
+  "ui.94560": {
+   "ar": "بضاعة مغطاة بالمشمع",
+   "en": "Tarpaulin-covered cargo"
+  },
+  "ui.94561": {
+   "ar": "لوبد شاحن لودر",
+   "en": "Lowbed hauling a loader"
+  },
+  "ui.94562": {
+   "ar": "تريلا حبوب في رحلة ليلية",
+   "en": "A grain trailer on a night run"
+  },
+  "ui.94563": {
+   "ar": "نقل مبرد ومجمد",
+   "en": "Chilled and frozen transport"
+  },
+  "ui.94564": {
+   "ar": "تريلا ستارة بشحنة شكاير",
+   "en": "Curtain-side trailer with sacked goods"
+  },
+  "ui.94565": {
+   "ar": "أين نعمل",
+   "en": "Where we move"
+  },
+  "ui.94566": {
+   "ar": "من الموانئ إلى المزارع، ومن المصانع إلى الحدود",
+   "en": "From ports to farms, from factories to borders"
+  },
+  "ui.94567": {
+   "ar": "الصور تعبيرية من إنتاج الذكاء الاصطناعي، وليست صور مركبات فعلية.",
+   "en": "Images are AI-generated illustrations, not photos of real vehicles."
+  },
+  "ui.94568": {
+   "ar": "الجيزة والأهرامات",
+   "en": "Giza and the Pyramids"
+  },
+  "ui.94569": {
+   "ar": "شحنات من وإلى الجيزة والمنطقة الصناعية القريبة.",
+   "en": "Shipments to and from Giza and the nearby industrial belt."
+  },
+  "ui.94570": {
+   "ar": "القاهرة الكبرى",
+   "en": "Greater Cairo"
+  },
+  "ui.94571": {
+   "ar": "نقل داخل العاصمة وحواليها، من الجامبو للتريلا.",
+   "en": "Moves inside and around the capital, from jumbo to trailer."
+  },
+  "ui.94572": {
+   "ar": "محاصيل ومنتجات زراعية من الصحراء الغربية للأسواق.",
+   "en": "Crops and farm produce from the Western Desert to the markets."
+  },
+  "ui.94573": {
+   "ar": "مشروع مستقبل مصر",
+   "en": "Future of Egypt project"
+  },
+  "ui.94574": {
+   "ar": "حبوب وأعلاف وبالات من مشروعات الاستصلاح الكبيرة.",
+   "en": "Grain, fodder and bales from the large land-reclamation projects."
+  },
+  "ui.94575": {
+   "ar": "الموانئ الجديدة وشرق التفريعة",
+   "en": "New ports and East Port Said"
+  },
+  "ui.94576": {
+   "ar": "حاويات وبضائع من وإلى الموانئ، وتركيزنا الأكبر هنا.",
+   "en": "Containers and goods to and from the ports, our biggest focus."
+  },
+  "ui.94577": {
+   "ar": "خارج مصر",
+   "en": "Beyond Egypt"
+  },
+  "ui.94578": {
+   "ar": "شحنات مساعدات وبضائع عابرة للحدود، بترتيب خاص.",
+   "en": "Aid and cross-border cargo, arranged case by case."
+  },
+  "ui.94579": {
+   "ar": "الشحنات والمناطق",
+   "en": "Cargo and zones"
+  },
+  "ui.94580": {
+   "ar": "نقل أي شحنة، من أي منطقة صناعية",
+   "en": "Any cargo, from any industrial zone"
+  },
+  "ui.94581": {
+   "ar": "الصناعات التي نخدمها",
+   "en": "The industries we serve"
+  },
+  "ui.94582": {
+   "ar": "زراعة ومحاصيل",
+   "en": "Farming and crops"
+  },
+  "ui.94583": {
+   "ar": "بناء ومقاولات",
+   "en": "Construction"
+  },
+  "ui.94584": {
+   "ar": "صناعات خفيفة وسلع",
+   "en": "Light industry and goods"
+  },
+  "ui.94585": {
+   "ar": "موانئ وحاويات",
+   "en": "Ports and containers"
+  },
+  "ui.94586": {
+   "ar": "مساعدات",
+   "en": "Aid"
+  },
+  "ui.94587": {
+   "ar": "المناطق الصناعية",
+   "en": "Industrial zones"
+  },
+  "ui.94588": {
+   "ar": "وخارج مصر أيضًا",
+   "en": "And beyond Egypt"
+  },
+  "ui.94589": {
+   "ar": "شحنات مساعدات وبضائع عابرة للحدود خارج مصر، وكل رحلة بترتيب خاص حسب المعابر والتشغيل.",
+   "en": "Aid and cross-border cargo beyond Egypt; every trip is arranged case by case, subject to crossings and operations."
+  },
+  "ui.94590": {
+   "ar": "الخليج والدول العربية",
+   "en": "The Gulf and Arab countries"
+  },
+  "ui.94591": {
+   "ar": "شحنات مساعدات حسب المعابر",
+   "en": "Aid shipments subject to crossings"
+  },
+  "ui.94592": {
+   "ar": "كل رحلة تُؤكد مع العمليات",
+   "en": "Every trip confirmed with operations"
+  },
+  "ui.94593": {
+   "ar": "الوجهات الدولية حسب التشغيل الفعلي والمعابر لكل رحلة. ملاحظة استرشادية تُؤكد مع العمليات.",
+   "en": "International destinations depend on actual routing and crossings per trip. Advisory, confirmed with operations."
+  },
+  "ui.94594": {
+   "ar": "دورة الرحلة",
+   "en": "Trip cycle"
+  },
+  "ui.94595": {
+   "ar": "من الطلب حتى التحصيل، كل شيء مسجّل",
+   "en": "From request to payout, all on record"
+  },
+  "ui.94596": {
+   "ar": "كل الخطوات دي بتتم دون مكالمات كثيرة: رسالة واحدة أو طلب مسجل، مستنداتك، واتفاق واضح من البداية، والباقي علينا.",
+   "en": "Every step here happens without long call chains: one message or a registered order, your documents, and a clear agreement from the start; we handle the rest."
+  },
+  "ui.94597": {
+   "ar": "طلب",
+   "en": "Request"
+  },
+  "ui.94598": {
+   "ar": "تحدد المسار والحمولة",
+   "en": "You set route and load"
+  },
+  "ui.94599": {
+   "ar": "مهلة العرض ٢٤ ساعة",
+   "en": "Offer window of 24 hours"
+  },
+  "ui.94600": {
+   "ar": "سائق ومركبة مناسبان",
+   "en": "A matching driver and vehicle"
+  },
+  "ui.94601": {
+   "ar": "بوليصة رقمية",
+   "en": "Digital waybill"
+  },
+  "ui.94602": {
+   "ar": "تتبع موقع مباشر",
+   "en": "Live location tracking"
+  },
+  "ui.94603": {
+   "ar": "صورة وتوقيع المستلم",
+   "en": "Photo and receiver signature"
+  },
+  "ui.94604": {
+   "ar": "أرباح وتسوية واضحة",
+   "en": "Clear earnings and payout"
+  },
+  "ui.94605": {
+   "ar": "ضمانات وحماية",
+   "en": "Protection and guarantees"
+  },
+  "ui.94606": {
+   "ar": "حماية لك وللشحنة، قبل الرحلة وأثناءها وبعدها",
+   "en": "Protection for you and the shipment, before, during and after the trip"
+  },
+  "ui.94607": {
+   "ar": "توثيق البضاعة والسائق",
+   "en": "Cargo and driver documentation"
+  },
+  "ui.94608": {
+   "ar": "كل رحلة موثقة بالبيانات والصور من التحميل للتسليم، والسائق معروف ببياناته.",
+   "en": "Every trip is documented with details and photos from loading to delivery, and the driver is known by his details."
+  },
+  "ui.94609": {
+   "ar": "تصفية الحسابات بعد التسليم",
+   "en": "Settlement after delivery"
+  },
+  "ui.94610": {
+   "ar": "بعد إثبات التسليم، تُصفّى المستحقات بشكل واضح ومكتوب.",
+   "en": "After proof of delivery, dues are settled clearly and in writing."
+  },
+  "ui.94611": {
+   "ar": "طوارئ أثناء الرحلة",
+   "en": "Emergencies during the trip"
+  },
+  "ui.94612": {
+   "ar": "تواصل مع فريق ديزل مباشرة في أي وقت أثناء الرحلة.",
+   "en": "Reach the Diziel team directly at any time during the trip."
+  },
+  "ui.94613": {
+   "ar": "تسجيل وتوثيق الحالات",
+   "en": "Case logging"
+  },
+  "ui.94614": {
+   "ar": "أي حالة أو ملاحظة تُسجل بالصور والوقت والمكان في ملف الرحلة.",
+   "en": "Any case or remark is logged with photos, time and place in the trip record."
+  },
+  "ui.94615": {
+   "ar": "حل النزاعات بمشاركة ديزل",
+   "en": "Dispute resolution with Diziel"
+  },
+  "ui.94616": {
+   "ar": "إذا حدث خلاف، يشارك فريق ديزل في حله حتى يُغلق بتسوية.",
+   "en": "If a dispute comes up, the Diziel team takes part until it is settled."
+  },
+  "ui.94617": {
+   "ar": "جرد وتصوير الحمولة",
+   "en": "Load inventory and photos"
+  },
+  "ui.94618": {
+   "ar": "تُجرد الحمولة وتُصوَّر عند التحميل، والصور محفوظة مع الرحلة.",
+   "en": "The load is inventoried and photographed at loading, kept with the trip."
+  },
+  "ui.94619": {
+   "ar": "مميزات ديزل",
+   "en": "Diziel perks"
+  },
+  "ui.94620": {
+   "ar": "أمور تريحك في كل رحلة",
+   "en": "Things that make every trip easier"
+  },
+  "ui.94621": {
+   "ar": "سعر قبل التحرك، بدون تسجيل",
+   "en": "A price before departure, no sign-up"
+  },
+  "ui.94622": {
+   "ar": "احسب سعر رحلتك وشاهده دون حساب ولا تسجيل.",
+   "en": "Estimate and see your trip price with no account and no sign-up."
+  },
+  "ui.94623": {
+   "ar": "دون مكالمات كثيرة",
+   "en": "No long call chains"
+  },
+  "ui.94624": {
+   "ar": "هدفنا إن ٩٥٪ من الطلبات تخلص برسالة واحدة: طلبك، مستنداتك، واتفاق واضح من البداية، من غير لف ودوران.",
+   "en": "Our goal is 95% of orders done in one message: your request, your documents, and a clear agreement from the start, no runaround."
+  },
+  "ui.94625": {
+   "ar": "اختر المركبة والموعد",
+   "en": "Choose the vehicle and the time"
+  },
+  "ui.94626": {
+   "ar": "حدد نوع المركبة وموعد التحميل الذي يناسبك.",
+   "en": "You set the vehicle type and the loading time that suit you."
+  },
+  "ui.94627": {
+   "ar": "حمولة جزئية وحمولة رجوع بخصم",
+   "en": "Partial loads and discounted backhaul"
+  },
+  "ui.94628": {
+   "ar": "مكان فارغ في شاحنة جامبو أو أكبر بسعر عادل، وخصم عندما تعود المركبة فارغة في اتجاهك.",
+   "en": "Free space on a jumbo or larger at a fair price, and a discount when a vehicle returns empty your way."
+  },
+  "ui.94629": {
+   "ar": "تقييمات بعد كل رحلة",
+   "en": "Ratings after every trip"
+  },
+  "ui.94630": {
+   "ar": "تقيّم السائق والخدمة، والتقييم يؤثر في اختيار الشركاء.",
+   "en": "You rate the driver and the service, and ratings shape partner selection."
+  },
+  "ui.94631": {
+   "ar": "عمل رسمي وواضح",
+   "en": "Formal and documented"
+  },
+  "ui.94632": {
+   "ar": "ديزل إحدى خدمات الشبكة العنكبوتية للنقل البري. كل اتفاق مكتوب، وكل رحلة موثّقة.",
+   "en": "Diziel is a service of the Spider Web Land Transport Network. Every agreement is written and every trip is documented."
+  },
+  "ui.94633": {
+   "ar": "دعم واتساب",
+   "en": "WhatsApp support"
+  },
+  "ui.94634": {
+   "ar": "واتساب أسرع طريقة للوصول إلينا.",
+   "en": "WhatsApp is the fastest way to reach us."
+  },
+  "ui.94635": {
+   "ar": "للسائقين وأصحاب الشاحنات",
+   "en": "For drivers and truck owners"
+  },
+  "ui.94636": {
+   "ar": "لديك شاحنة؟ اجعل الرحلات تصلك.",
+   "en": "Own a truck? Let the trips come to you."
+  },
+  "ui.94637": {
+   "ar": "سجّل كشريك، وارفع مستنداتك، وبعد التحقق تستلم عروض رحلات على تطبيق السائق. الشاشة كبيرة وواضحة، وتعمل في الشمس.",
+   "en": "Register as a partner, upload your documents and, once verified, receive trip offers in the driver app. The screen is big and clear, and it works in the sun."
+  },
+  "ui.94638": {
+   "ar": "شاهد التطبيق",
+   "en": "See the app"
+  },
+  "ui.94639": {
+   "ar": "لماذا ديزل",
+   "en": "Why Diziel"
+  },
+  "ui.94640": {
+   "ar": "أمور صغيرة تفرق في الشحنة",
+   "en": "Small things that change a shipment"
+  },
+  "ui.94641": {
+   "ar": "تتبع على الخريطة",
+   "en": "Map tracking"
+  },
+  "ui.94642": {
+   "ar": "شاهد مرحلة الرحلة وموقع الشاحنة بكود الشحنة.",
+   "en": "See the trip stage and truck position with your shipment code."
+  },
+  "ui.94643": {
+   "ar": "بوليصة بـQR تُصدر عند التحميل وتُرسل لك.",
+   "en": "A waybill with a QR issued at loading and sent to you."
+  },
+  "ui.94644": {
+   "ar": "سائقون ببيانات متراجعة",
+   "en": "Drivers with checked details"
+  },
+  "ui.94645": {
+   "ar": "بيانات السائق والمركبة تُراجع قبل القبول.",
+   "en": "Driver and vehicle details are checked before acceptance."
+  },
+  "ui.94646": {
+   "ar": "إثبات تسليم",
+   "en": "Proof of delivery"
+  },
+  "ui.94647": {
+   "ar": "صورة للحمولة وتوقيع المستلم مسجلين مع الرحلة.",
+   "en": "A photo of the load and the receiver signature kept with the trip."
+  },
+  "ui.94648": {
+   "ar": "عروض في ٢٤ ساعة",
+   "en": "Offers in 24 hours"
+  },
+  "ui.94649": {
+   "ar": "مهلة واضحة للعروض بدل الانتظار المفتوح.",
+   "en": "A clear offer window instead of open-ended waiting."
+  },
+  "ui.94650": {
+   "ar": "واتساب في كل خطوة",
+   "en": "WhatsApp at every step"
+  },
+  "ui.94651": {
+   "ar": "كلمنا أو أرسل طلبك على واتساب في أي وقت.",
+   "en": "Talk to us or send your request on WhatsApp any time."
+  },
+  "ui.94652": {
+   "ar": "هل تشحنون طرود ٥ أو ١٠ كيلو؟",
+   "en": "Do you ship 5 or 10 kg parcels?"
+  },
+  "ui.94653": {
+   "ar": "لا. عملنا نقل بالشاحنات ويبدأ من تشغيل الجامبو وما فوق. إذا كانت حمولتك تحتاج جامبو أو أكبر، اطلب عرض سعر ونخدمك.",
+   "en": "No. Our work is truck transport, starting from a jumbo run and up. If your load fills a jumbo or more, request a quote and we will take it from there."
+  },
+  "ui.94654": {
+   "ar": "كيف أطلب عرض سعر؟",
+   "en": "How do I get a quote?"
+  },
+  "ui.94655": {
+   "ar": "اختر الخدمة والمسار وبيانات الشحنة في صفحة طلب عرض السعر، وأرسلها على واتساب. نعود إليك بالعروض خلال ٢٤ ساعة.",
+   "en": "Pick the service, the route and the shipment details on the quote page and send them on WhatsApp. We come back with offers within 24 hours."
+  },
+  "ui.94656": {
+   "ar": "كيف يُحدد السعر؟",
+   "en": "How is the price set?"
+  },
+  "ui.94657": {
+   "ar": "السعر بعد مراجعة الشحنة والمسافة ونوع المركبة. أي رقم تراه على الموقع قبل المراجعة تقدير مبدئي، وليس عرضًا ملزمًا.",
+   "en": "The price comes after we review the shipment, the distance and the vehicle type. Any figure you see on the site before review is an estimate, not a binding offer."
+  },
+  "ui.94658": {
+   "ar": "كيف أتابع شحنتي؟",
+   "en": "How do I follow my shipment?"
+  },
+  "ui.94659": {
+   "ar": "أدخل كود الشحنة في صفحة التتبع، أو افتح تطبيق العميل. ترى مرحلة الرحلة وموقع الشاحنة.",
+   "en": "Enter your shipment code on the tracking page, or open the client app. You see the trip stage and the truck location."
+  },
+  "ui.94660": {
+   "ar": "ما الذي يثبت أن الشحنة سُلّمت؟",
+   "en": "What proves the shipment was delivered?"
+  },
+  "ui.94661": {
+   "ar": "السائق يرفع صورة للحمولة وتوقيع المستلم، وتُسجل مع الرحلة والبوليصة الرقمية.",
+   "en": "The driver uploads a photo of the load and the receiver signature, recorded with the trip and the digital waybill."
+  },
+  "ui.94662": {
+   "ar": "لدي شاحنة، كيف أنضم؟",
+   "en": "I own a truck. How do I join?"
+  },
+  "ui.94663": {
+   "ar": "سجّل بياناتك وبيانات مركبتك من صفحة الشركاء، وارفع المستندات، وبعد التحقق والقبول تبدأ في استلام عروض رحلات.",
+   "en": "Register yourself and your vehicle on the partners page, upload your documents, and once verified and accepted you start receiving trip offers."
+  },
+  "ui.94664": {
+   "ar": "إذا أُلغيت الرحلة؟",
+   "en": "What if a trip is cancelled?"
+  },
+  "ui.94665": {
+   "ar": "للإلغاء أسباب محددة تُسجل في الرحلة. وفريق الدعم على واتساب يساعدك في إعادة الإسناد.",
+   "en": "Cancellation has fixed reasons recorded on the trip. Our support on WhatsApp helps you reassign."
+  },
+  "ui.94666": {
+   "ar": "تحتاج ردًا سريعًا؟",
+   "en": "Need a quick answer?"
+  },
+  "ui.94667": {
+   "ar": "أسرع طريق إلينا هو واتساب. أرسل بيانات الشحنة ونرد.",
+   "en": "The fastest way to us is WhatsApp. Send the shipment details and we reply."
+  },
+  "ui.94668": {
+   "ar": "نقل دولي وحاويات من مصر — الخليج والسودان وليبيا | ديزل",
+   "en": "International freight and containers from Egypt | Diziel"
+  },
+  "ui.94669": {
+   "ar": "نقل متعدد العربيات للكميات الموسمية | ديزل",
+   "en": "Multi-truck freight for seasonal volumes | Diziel"
+  },
+  "ui.94670": {
+   "ar": "المستندات والتراخيص للشريك | ديزل",
+   "en": "Documents and licences for partners | Diziel"
+  },
+  "ui.94671": {
+   "ar": "نزّل تطبيق الشريك",
+   "en": "Get the partner app"
+  },
+  "ui.94672": {
+   "ar": "المستندات والتراخيص",
+   "en": "Documents and licences"
+  },
+  "ui.94673": {
+   "ar": "ارفع المستندات المطلوبة لدورك، وتابع حالتها حتى اكتمال الحساب.",
+   "en": "Upload the documents your role requires and follow their state until the account is complete."
+  },
+  "ui.94674": {
+   "ar": "قائمة المستندات المطلوبة لكل دور",
+   "en": "The document list for each role"
+  },
+  "ui.94675": {
+   "ar": "حالة كل مستند ورخصة",
+   "en": "The state of every document and licence"
+  },
+  "ui.94676": {
+   "ar": "تنبيه للمستندات القريبة من الانتهاء",
+   "en": "Alerts for documents close to expiry"
+  },
+  "ui.94677": {
+   "ar": "تعرف المستندات المطلوبة لدورك",
+   "en": "You see the documents your role requires"
+  },
+  "ui.94678": {
+   "ar": "ترفع كل مستند من التطبيق",
+   "en": "You upload each document from the app"
+  },
+  "ui.94679": {
+   "ar": "يُستكمل حسابك بعد المراجعة",
+   "en": "Your account is completed after review"
+  },
+  "ui.94680": {
+   "ar": "الرحلات المتاحة",
+   "en": "Available trips"
+  },
+  "ui.94681": {
+   "ar": "تقديم العروض",
+   "en": "Sending quotes"
+  },
+  "ui.94682": {
+   "ar": "تأكيد التحميل",
+   "en": "Confirming loading"
+  },
+  "ui.94683": {
+   "ar": "المستحقات للشريك | ديزل",
+   "en": "Earnings for partners | Diziel"
+  },
+  "ui.94684": {
+   "ar": "تابع قيمة كل رحلة ومستحقاتك في شاشة واحدة.",
+   "en": "Follow the value of every trip and your earnings on one screen."
+  },
+  "ui.94685": {
+   "ar": "قيمة كل رحلة منفصلة",
+   "en": "The value of each trip separately"
+  },
+  "ui.94686": {
+   "ar": "إجمالي المستحقات",
+   "en": "Total earnings"
+  },
+  "ui.94687": {
+   "ar": "نسبة الوكيل على الرحلات إن كنت وكيلاً",
+   "en": "The agent share on trips if you are an agent"
+  },
+  "ui.94688": {
+   "ar": "تُغلق الرحلة بإثبات التسليم",
+   "en": "The trip closes with proof of delivery"
+  },
+  "ui.94689": {
+   "ar": "يُسجّل المبلغ على الرحلة",
+   "en": "The amount is recorded on the trip"
+  },
+  "ui.94690": {
+   "ar": "تراجع المستحقات في حسابك",
+   "en": "You review your earnings in your account"
+  },
+  "ui.94691": {
+   "ar": "ديزل للشريك | استلام الرحلات وتقديم العروض وإثبات التسليم والمستحقات",
+   "en": "Diziel for partners | Trips, quotes, proof of delivery and earnings"
+  },
+  "ui.94692": {
+   "ar": "ديزل للشريك",
+   "en": "Diziel for partners"
+  },
+  "ui.94693": {
+   "ar": "سائق أو صاحب شاحنة أو وكيل: حساب واحد، والأدوار تتغيّر من داخله.",
+   "en": "Driver, truck owner or agent: one account, and the roles switch inside it."
+  },
+  "ui.94694": {
+   "ar": "استلم الطلبات المناسبة لشاحنتك ومسارك، واختر ما يناسبك.",
+   "en": "Receive the requests that fit your truck and your route, and choose what suits you."
+  },
+  "ui.94695": {
+   "ar": "قدّم عرض سعر على الطلبات المفتوحة، وتابع العروض المقبولة في حسابك.",
+   "en": "Send a quote on open requests and follow the accepted quotes in your account."
+  },
+  "ui.94696": {
+   "ar": "أكّد التحميل وسجّل بدء الرحلة ليظهر التحديث للعميل في الحال.",
+   "en": "Confirm loading and record the trip start so the client sees the update right away."
+  },
+  "ui.94697": {
+   "ar": "ارفع صورة الإيصال الموقّع عند التسليم، ليُحفظ إثبات التسليم مع الرحلة.",
+   "en": "Upload the signed receipt photo at delivery so proof of delivery is stored with the trip."
+  },
+  "ui.94698": {
+   "ar": "تأكيد التحميل للشريك | ديزل",
+   "en": "Confirming loading for partners | Diziel"
+  },
+  "ui.94699": {
+   "ar": "تأكيد مكان وميعاد التحميل",
+   "en": "Confirm the loading point and time"
+  },
+  "ui.94700": {
+   "ar": "تسجيل بدء الرحلة",
+   "en": "Record the trip start"
+  },
+  "ui.94701": {
+   "ar": "تحديث مرحلة الرحلة للعميل",
+   "en": "Update the trip stage for the client"
+  },
+  "ui.94702": {
+   "ar": "تصل إلى مكان التحميل",
+   "en": "You arrive at the loading point"
+  },
+  "ui.94703": {
+   "ar": "تؤكّد التحميل من التطبيق",
+   "en": "You confirm loading from the app"
+  },
+  "ui.94704": {
+   "ar": "تبدأ الرحلة ويظهر التحديث للعميل",
+   "en": "The trip starts and the client sees the update"
+  },
+  "ui.94705": {
+   "ar": "تقديم العروض للشريك | ديزل",
+   "en": "Sending quotes for partners | Diziel"
+  },
+  "ui.94706": {
+   "ar": "عرض سعر لكل طلب مفتوح",
+   "en": "A quote for every open request"
+  },
+  "ui.94707": {
+   "ar": "حالة العرض: مفتوح أو مُسند",
+   "en": "Quote state: open or assigned"
+  },
+  "ui.94708": {
+   "ar": "سجل العروض والرحلات في حسابك",
+   "en": "A record of quotes and trips in your account"
+  },
+  "ui.94709": {
+   "ar": "اختر الطلب المناسب",
+   "en": "Choose the request that fits"
+  },
+  "ui.94710": {
+   "ar": "أرسل عرض السعر",
+   "en": "Send the quote"
+  },
+  "ui.94711": {
+   "ar": "يُسند إليك الطلب بعد الموافقة",
+   "en": "The request is assigned to you after approval"
+  },
+  "ui.94712": {
+   "ar": "رفع إثبات التسليم للشريك | ديزل",
+   "en": "Uploading proof of delivery for partners | Diziel"
+  },
+  "ui.94713": {
+   "ar": "تصوير إيصال الاستلام الموقّع",
+   "en": "Photograph the signed receipt"
+  },
+  "ui.94714": {
+   "ar": "رفع الصورة على الرحلة",
+   "en": "Upload the photo to the trip"
+  },
+  "ui.94715": {
+   "ar": "إغلاق الرحلة بعد التسليم",
+   "en": "Close the trip after delivery"
+  },
+  "ui.94716": {
+   "ar": "يُسلّم الحمولة للعميل",
+   "en": "You hand over the load"
+  },
+  "ui.94717": {
+   "ar": "تصوّر الإيصال الموقّع وترفعه",
+   "en": "You photograph the signed receipt and upload it"
+  },
+  "ui.94718": {
+   "ar": "تُغلق الرحلة ويظهر الإثبات للعميل",
+   "en": "The trip closes and the client sees the proof"
+  },
+  "ui.94719": {
+   "ar": "الرحلات المتاحة للشريك | ديزل",
+   "en": "Available trips for partners | Diziel"
+  },
+  "ui.94720": {
+   "ar": "الطلبات معروضة مع تفاصيل الحمولة والمسار",
+   "en": "Requests shown with the load details and the route"
+  },
+  "ui.94721": {
+   "ar": "تقديم عرض سعر على الطلب",
+   "en": "Sending a quote on the request"
+  },
+  "ui.94722": {
+   "ar": "متابعة الرحلة بعد الإسناد",
+   "en": "Following the trip after assignment"
+  },
+  "ui.94723": {
+   "ar": "سجّل بياناتك ومستنداتك",
+   "en": "Register your details and documents"
+  },
+  "ui.94724": {
+   "ar": "استلم الطلبات المتاحة",
+   "en": "Receive the available requests"
+  },
+  "ui.94725": {
+   "ar": "قدّم عرضك وابدأ بعد الإسناد",
+   "en": "Send your quote and start after assignment"
+  },
+  "ui.94726": {
+   "ar": "اطلب عرض سعر شحن | ديزل",
+   "en": "Request a freight quote | Diziel"
+  },
+  "ui.94727": {
+   "ar": "طلب عرض سعر",
+   "en": "Request a quote"
+  },
+  "ui.94728": {
+   "ar": "ثلاث خطوات، والعروض في ٢٤ ساعة",
+   "en": "Three steps, offers within 24 hours"
+  },
+  "ui.94729": {
+   "ar": "املأ الطلب، وأرسله على واتساب، ونعود إليك بعروض.",
+   "en": "Fill in the request, send it on WhatsApp and we come back with offers."
+  },
+  "ui.94730": {
+   "ar": "الخدمة",
+   "en": "Service"
+  },
+  "ui.94731": {
+   "ar": "أقل تشغيل: جامبو. الخدمة بالشاحنات فقط، لا طرود ٥ أو ١٠ كيلو.",
+   "en": "Minimum run: jumbo. Truck transport only — no 5 or 10 kg parcels."
+  },
+  "ui.94732": {
+   "ar": "وجهة دولية، خارج مصر (اختياري)",
+   "en": "International destination (optional)"
+  },
+  "ui.94733": {
+   "ar": "داخل مصر",
+   "en": "Inside Egypt"
+  },
+  "ui.94734": {
+   "ar": "الشحن إلى دول الخليج يمر بمعابر برية (مثل عبور الأردن إلى السعودية)، وخط السير والسعر يُحددان مع العمليات لكل رحلة.",
+   "en": "Overland freight to the Gulf crosses land borders (e.g. via Jordan for Saudi Arabia); routing and price are set with operations per trip."
+  },
+  "ui.94735": {
+   "ar": "الشحنة وبياناتك",
+   "en": "Shipment and your details"
+  },
+  "ui.94736": {
+   "ar": "حبوب",
+   "en": "Grain"
+  },
+  "ui.94737": {
+   "ar": "برسيم حجازي / دريس",
+   "en": "Alfalfa (dreis)"
+  },
+  "ui.94738": {
+   "ar": "قش",
+   "en": "Straw"
+  },
+  "ui.94739": {
+   "ar": "مثال: حديد تسليح، ١٠ باليتات",
+   "en": "e.g. rebar, 10 pallets"
+  },
+  "ui.94740": {
+   "ar": "الوزن التقريبي (اختياري)",
+   "en": "Approx. weight (optional)"
+  },
+  "ui.94741": {
+   "ar": "مثال: ٨ طن",
+   "en": "e.g. 8 tonnes"
+  },
+  "ui.94742": {
+   "ar": "رقم الموبايل أو واتساب",
+   "en": "Mobile or WhatsApp number"
+  },
+  "ui.94743": {
+   "ar": "تذكرة الطلب",
+   "en": "Request ticket"
+  },
+  "ui.94744": {
+   "ar": "تتحدث لحظيًا",
+   "en": "Updates live"
+  },
+  "ui.94745": {
+   "ar": "بعد المراجعة",
+   "en": "After review"
+  },
+  "ui.94746": {
+   "ar": "أرسل الطلب على واتساب",
+   "en": "Send the request on WhatsApp"
+  },
+  "ui.94747": {
+   "ar": "اختر المدينتين واكتب الحمولة ليتفعّل الزر.",
+   "en": "Choose both cities and write the cargo to enable the button."
+  },
+  "ui.94748": {
+   "ar": "يفتح واتساب برسالة جاهزة. لا تُحفظ بيانات على الموقع.",
+   "en": "Opens WhatsApp with a ready message. Nothing is stored on the site."
+  },
+  "ui.94749": {
+   "ar": "نقل مبرد ومجمد في مصر — تريلات مبردة | ديزل",
+   "en": "Refrigerated and frozen freight in Egypt | Diziel"
+  },
+  "ui.94750": {
+   "ar": "البضائع العامة والنقل الخفيف والثقيل | ديزل",
+   "en": "General cargo, light and heavy transport | Diziel"
+  },
+  "ui.94751": {
+   "ar": "حمولات المقاولات والمصانع والموانئ، بشاحنات ثقيلة وسائقين معروفين ببياناتهم ومسار رحلة مراقب.",
+   "en": "Contracting, factory and port cargo on heavy trucks, with drivers known by their details and a monitored trip route."
+  },
+  "ui.94752": {
+   "ar": "المركبات والخدمات",
+   "en": "Vehicles and services"
+  },
+  "ui.94753": {
+   "ar": "لوبد للمعدات",
+   "en": "Lowbed for equipment"
+  },
+  "ui.94754": {
+   "ar": "سطحة ونقل حاويات",
+   "en": "Flatbed and container haulage"
+  },
+  "ui.94755": {
+   "ar": "حديد ومواد بناء",
+   "en": "Steel and building materials"
+  },
+  "ui.94756": {
+   "ar": "معدات وآلات",
+   "en": "Machinery and equipment"
+  },
+  "ui.94757": {
+   "ar": "حاويات من وإلى الموانئ",
+   "en": "Containers to and from ports"
+  },
+  "ui.94758": {
+   "ar": "حبوب ومحاصيل ومواد غذائية",
+   "en": "Grain, crops and food goods"
+  },
+  "ui.94759": {
+   "ar": "أسمنت وسيراميك وطوب",
+   "en": "Cement, ceramics and bricks"
+  },
+  "ui.94760": {
+   "ar": "وعدنا",
+   "en": "Our promise"
+  },
+  "ui.94761": {
+   "ar": "ترتيب التحميل والبوليصة قبل التحرك",
+   "en": "Loading and waybill arranged before departure"
+  },
+  "ui.94762": {
+   "ar": "متابعة الموقع طوال الرحلة",
+   "en": "Location followed all trip long"
+  },
+  "ui.94763": {
+   "ar": "تحصيل وتسليم موثقان",
+   "en": "Documented collection and handover"
+  },
+  "ui.94764": {
+   "ar": "لمن؟",
+   "en": "Who is it for?"
+  },
+  "ui.94765": {
+   "ar": "شركات مقاولات، مصانع، موردو حديد وخامات، وشركات استيراد وتصدير.",
+   "en": "Contractors, factories, steel and materials suppliers, import and export companies."
+  },
+  "ui.94766": {
+   "ar": "الفئات الأخرى",
+   "en": "The other categories"
+  },
+  "ui.94767": {
+   "ar": "أي حمولة لها الشاحنة المناسبة عندنا",
+   "en": "Every load has its right truck with us"
+  },
+  "ui.94768": {
+   "ar": "اختر الفئة التي تناسب حمولتك، أو اترك لنا الاختيار.",
+   "en": "Pick the category that fits your load, or let us choose."
+  },
+  "ui.94769": {
+   "ar": "كيف نختلف عن الوساطة التقليدية",
+   "en": "How we differ from traditional brokerage"
+  },
+  "ui.94770": {
+   "ar": "عروض مقارنة",
+   "en": "Compared offers"
+  },
+  "ui.94771": {
+   "ar": "بدلًا من رقم واحد بالهاتف، ترى عروضًا ومدة واضحة.",
+   "en": "Instead of one number by phone, you see offers and a clear window."
+  },
+  "ui.94772": {
+   "ar": "كل شيء مسجل",
+   "en": "Everything on record"
+  },
+  "ui.94773": {
+   "ar": "من الطلب للتسليم والتحصيل، في مكان واحد.",
+   "en": "From request to delivery and payout, in one place."
+  },
+  "ui.94774": {
+   "ar": "سائق ليس وحده",
+   "en": "The driver is not alone"
+  },
+  "ui.94775": {
+   "ar": "تطبيق السائق يرتب التحميل والإثبات خطوة بخطوة.",
+   "en": "The driver app guides loading and proof step by step."
+  },
+  "ui.94776": {
+   "ar": "لا تعرف ماذا تختار؟",
+   "en": "Not sure which one?"
+  },
+  "ui.94777": {
+   "ar": "أخبرنا ما الحمولة ونختار المركبة المناسبة.",
+   "en": "Tell us the load and we pick the right vehicle."
+  },
+  "ui.94778": {
+   "ar": "حمولات الأفراد والمحلات داخل المدينة وبين المدن، بمركبات جامبو سريعة الإسناد. أقل تشغيل عندنا جامبو، لا طرود ٥ أو ١٠ كيلو.",
+   "en": "Loads for individuals and shops, inside the city and between cities, on jumbo vehicles that get assigned fast. Our minimum run is a jumbo — no 5 or 10 kg parcels."
+  },
+  "ui.94779": {
+   "ar": "جامبو مبرد ومجمد",
+   "en": "Chilled and frozen jumbo"
+  },
+  "ui.94780": {
+   "ar": "عربيات تغطية وصندوق مفتوح",
+   "en": "Covered and open-bed vehicles"
+  },
+  "ui.94781": {
+   "ar": "بضائع محلات ومخازن صغيرة",
+   "en": "Shop and small warehouse goods"
+  },
+  "ui.94782": {
+   "ar": "عفش وأجهزة",
+   "en": "Furniture and appliances"
+  },
+  "ui.94783": {
+   "ar": "شحنات في نفس اليوم",
+   "en": "Same-day shipments"
+  },
+  "ui.94784": {
+   "ar": "خضار وبطاطس في صناديق",
+   "en": "Vegetables and potatoes in crates"
+  },
+  "ui.94785": {
+   "ar": "بالات برسيم وتبن",
+   "en": "Alfalfa and straw bales"
+  },
+  "ui.94786": {
+   "ar": "إسناد سريع لأقرب سائق متاح",
+   "en": "Quick assignment to the nearest free driver"
+  },
+  "ui.94787": {
+   "ar": "سعر واضح قبل التأكيد",
+   "en": "A clear price before you confirm"
+  },
+  "ui.94788": {
+   "ar": "تتبع الرحلة على الموبايل",
+   "en": "Follow the trip on your phone"
+  },
+  "ui.94789": {
+   "ar": "أصحاب المحلات، الأفراد، النقل داخل المدن، ونقل العفش والبضائع بحجم جامبو.",
+   "en": "Shop owners, individuals, in-city moves, furniture and goods at jumbo size."
+  },
+  "ui.94790": {
+   "ar": "أنت تحدد الشحنة، وديزل تختار لك المركبة والسائق المناسبين، وتتابع الرحلة حتى إثبات التسليم.",
+   "en": "You describe the shipment. Diziel picks the right vehicle and driver, then follows the trip through to proof of delivery."
+  },
+  "ui.94791": {
+   "ar": "مطابقة تلقائية لنوع المركبة حسب الحمولة",
+   "en": "Automatic vehicle matching by load"
+  },
+  "ui.94792": {
+   "ar": "عروض من أكثر من شريك لنفس الشحنة",
+   "en": "Offers from several partners for one shipment"
+  },
+  "ui.94793": {
+   "ar": "عقود شحن منتظمة للشركات",
+   "en": "Standing freight contracts for businesses"
+  },
+  "ui.94794": {
+   "ar": "شحنات مختلطة",
+   "en": "Mixed shipments"
+  },
+  "ui.94795": {
+   "ar": "بضائع مصانع ومخازن",
+   "en": "Factory and warehouse goods"
+  },
+  "ui.94796": {
+   "ar": "شحنات متكررة بين نفس المدن",
+   "en": "Repeat runs between the same cities"
+  },
+  "ui.94797": {
+   "ar": "عروض خلال ٢٤ ساعة",
+   "en": "Offers within 24 hours"
+  },
+  "ui.94798": {
+   "ar": "تتبع مباشر من التحميل للتسليم",
+   "en": "Live tracking from loading to delivery"
+  },
+  "ui.94799": {
+   "ar": "إثبات تسليم بصورة وتوقيع",
+   "en": "Proof of delivery with photo and signature"
+  },
+  "ui.94800": {
+   "ar": "شركات ومصانع ومتاجر عندها شحنات منتظمة وتريد عروضًا مقارنة وبوليصة رقمية وتقارير.",
+   "en": "Companies, factories and shops with regular shipments that want compared offers, a digital waybill and reports."
+  },
+  "ui.94801": {
+   "ar": "ديزل لفريق التشغيل | الموافقات والإسناد والالتزام والتحصيلات",
+   "en": "Diziel for the operations team | Approvals, dispatch, compliance and collections"
+  },
+  "ui.94802": {
+   "ar": "ديزل لفريق التشغيل",
+   "en": "Diziel for the operations team"
+  },
+  "ui.94803": {
+   "ar": "شاشة واحدة للموافقات والإسناد والالتزام، بصلاحيات محددة لكل موظف.",
+   "en": "One screen for approvals, dispatch and compliance, with defined permissions for each employee."
+  },
+  "ui.94804": {
+   "ar": "لا تبدأ أي رحلة قبل موافقة الأدمن أو مسؤول التشغيل.",
+   "en": "No trip starts before an admin or operations manager approves it."
+  },
+  "ui.94805": {
+   "ar": "الإسناد والمتابعة",
+   "en": "Dispatch and follow-up"
+  },
+  "ui.94806": {
+   "ar": "أسند الرحلات وتابع كل رحلة من لوحة واحدة.",
+   "en": "Assign trips and follow every trip from one board."
+  },
+  "ui.94807": {
+   "ar": "الالتزام والمستندات",
+   "en": "Compliance and documents"
+  },
+  "ui.94808": {
+   "ar": "تابع مستندات الشركاء وتراخيصهم، واعرف ما ينقص قبل الإسناد.",
+   "en": "Follow partner documents and licences, and know what is missing before assignment."
+  },
+  "ui.94809": {
+   "ar": "تابع فواتير الرحلات والتحصيلات والمستحقات من شاشة واحدة.",
+   "en": "Follow trip invoices, collections and amounts due on one screen."
+  },
+  "ui.94810": {
+   "ar": "الأدمن يضيف حسابات الموظفين ويحدّد صلاحيات كل واحد.",
+   "en": "The admin adds employee accounts and sets each one's permissions."
+  },
+  "ui.94811": {
+   "ar": "الشروط والأحكام — ديزل",
+   "en": "Terms of Service — Diziel"
+  },
+  "ui.94812": {
+   "ar": "تتبع الرحلة | ديزل",
+   "en": "Trip tracking | Diziel"
+  },
+  "ui.94813": {
+   "ar": "مراحل الرحلة محدّثة أولاً بأول",
+   "en": "Trip stages updated as they happen"
+  },
+  "ui.94814": {
+   "ar": "موقع الشاحنة على الخريطة",
+   "en": "Truck position on the map"
+  },
+  "ui.94815": {
+   "ar": "مشاركة الموقع تتوقف بعد التسليم، ويمكن إيقافها في أي وقت",
+   "en": "Location sharing stops after delivery and can be stopped at any time"
+  },
+  "ui.94816": {
+   "ar": "يفتح الشريك مشاركة الموقع مع بدء الرحلة",
+   "en": "The partner shares location when the trip starts"
+  },
+  "ui.94817": {
+   "ar": "تتابع المرحلة والموقع من شاشة الرحلة",
+   "en": "You follow the stage and position from the trip screen"
+  },
+  "ui.94818": {
+   "ar": "تنتهي المشاركة تلقائياً عند التسليم",
+   "en": "Sharing ends automatically at delivery"
+  },
+  "ui.94819": {
+   "ar": "نقل بضائع من وإلى العاشر من رمضان | ديزل",
+   "en": "Freight to and from 10th of Ramadan | Diziel"
+  },
+  "ui.94820": {
+   "ar": "نقل بضائع من وإلى العاشر من رمضان",
+   "en": "Freight to and from 10th of Ramadan"
+  },
+  "ui.94821": {
+   "ar": "نقل بضائع من وإلى السادس من أكتوبر | ديزل",
+   "en": "Freight to and from 6th of October | Diziel"
+  },
+  "ui.94822": {
+   "ar": "نقل بضائع من وإلى السادس من أكتوبر",
+   "en": "Freight to and from 6th of October"
+  },
+  "ui.94823": {
+   "ar": "نقل بضائع من وإلى بني سويف | ديزل",
+   "en": "Freight to and from Beni Suef | Diziel"
+  },
+  "ui.94824": {
+   "ar": "نقل بضائع من وإلى بني سويف",
+   "en": "Freight to and from Beni Suef"
+  },
+  "ui.94825": {
+   "ar": "نقل بضائع من وإلى برج العرب | ديزل",
+   "en": "Freight to and from Borg El Arab | Diziel"
+  },
+  "ui.94826": {
+   "ar": "نقل بضائع من وإلى برج العرب",
+   "en": "Freight to and from Borg El Arab"
+  },
+  "ui.94827": {
+   "ar": "نقل بضائع من وإلى العبور | ديزل",
+   "en": "Freight to and from Obour | Diziel"
+  },
+  "ui.94828": {
+   "ar": "نقل بضائع من وإلى العبور",
+   "en": "Freight to and from Obour"
+  },
+  "ui.94829": {
+   "ar": "نقل بضائع من وإلى مدينة السادات | ديزل",
+   "en": "Freight to and from Sadat City | Diziel"
+  },
+  "ui.94830": {
+   "ar": "نقل بضائع من وإلى مدينة السادات",
+   "en": "Freight to and from Sadat City"
+  },
+  "ui.94831": {
+   "ar": ". مدة الاحتفاظ بالبيانات موضحة في",
+   "en": ". The data retention period is explained in"
+  },
+  "ui.94832": {
+   "ar": "© 2026 ديزل. كل الحقوق محفوظة.",
+   "en": "© 2026 Diziel. All rights reserved."
+  },
+  "ui.94833": {
+   "ar": "«ديزل» هي الشبكة العنكبوتية للنقل البري، وتعمل بالاسم التجاري «ديزل». «المنصة» هي موقع ديزل وتطبيقاتها ولوحات التشغيل التابعة لها. «العميل» هو من يطلب نقل بضاعة. «الناقل» هو الجهة المشغّلة التي تنفّذ النقل فعليًا، سواء كانت شركة نقل مرخصة أو مالك عربية يتعاقد على تنفيذ النقل. «البوليصة» هي مستند النقل الذي يصدر من المنصة برقم تحقق.",
+   "en": "\"Diziel\" is Spider Network Transport, operating under the trade name \"Diziel\". \"The Platform\" means the Diziel website, its applications and the related operations dashboards. \"The Client\" means the party requesting the transport of goods. \"The Carrier\" means the operating party that actually performs the transport, whether a licensed transport company or a truck owner contracting to perform it. \"The Waybill\" means the transport document issued by the Platform with a verification number."
+  },
+  "ui.94834": {
+   "ar": "آخر تحديث: ٣٠ ديسمبر ٢٠٢٦",
+   "en": "Last updated: 30 December 2026"
+  },
+  "ui.94835": {
+   "ar": "أقصى حمولة:",
+   "en": "Maximum payload:"
+  },
+  "ui.94836": {
+   "ar": "أندرويد • ويب",
+   "en": "Android • Web"
+  },
+  "ui.94837": {
+   "ar": "أو بمراسلة",
+   "en": "Or by messaging"
+  },
+  "ui.94838": {
+   "ar": "أي عجز أو تلف أو ضياع يُثبت كتابةً على البوليصة وقت الاستلام مع الكمية والسبب والصور، ويُخطر به ديزل كتابةً خلال ٧ أيام من التسليم، وتُوجّه المطالبة إلى الناقل وتأمينه. ولا يُعتد بأي مطالبة لم تُثبت وقت الاستلام أو لم تُخطر في الميعاد.",
+   "en": "Any shortage, damage or loss must be recorded in writing on the waybill at the time of receipt, with quantity, cause and photos, and Diziel must be notified in writing within 7 days of delivery; the claim is directed to the Carrier and its insurer. No claim that was not recorded at receipt or not notified in time will be considered."
+  },
+  "ui.94839": {
+   "ar": "كيف تُحتسب التكلفة؟",
+   "en": "How is it priced?"
+  },
+  "ui.94840": {
+   "ar": "متى تحتاجه؟",
+   "en": "When do you need it?"
+  },
+  "ui.94841": {
+   "ar": "أرسل تفاصيل الكمية والمواعيد، ونرد عليك بخطة تحميل وعرض سعر.",
+   "en": "Send the quantity details and dates, and we will reply with a loading plan and a price offer."
+  },
+  "ui.94842": {
+   "ar": "احسب المسافة",
+   "en": "Calculate distance"
+  },
+  "ui.94843": {
+   "ar": "اسم «ديزل» وشعارها وتصميم المنصة وشاشاتها وكودها ملك شخصي لمحمد الحديدي، وشركة الشبكة العنكبوتية للنقل البري مرخّص لها استخدامهم في تشغيل الخدمة. لا يجوز استخدامها أو نسخها أو إعادة بيعها بدون إذن كتابي. بيانات المستخدم ومستنداته تفضل ملكه، وبيُسمح للشركة باستخدامها لغرض تنفيذ الخدمة فقط.",
+   "en": "The \"Diziel\" name, logo, and the Platform's design, screens and code are the personal property of Mohamed Elhadidi, and Spider Network Transport is licensed to use them to operate the service. They may not be used, copied or resold without written permission. User data and documents remain the user's property, and the company may use them only for the purpose of performing the service."
+  },
+  "ui.94844": {
+   "ar": "اطلب عرض سعر واكتب نوع البضاعة والوزن ومن/إلى وتاريخ التحميل، ونرد عليك خلال ساعتين في وقت العمل.",
+   "en": "Request a quote with the cargo type, weight, from/to and loading date, and we will reply within two hours during business time."
+  },
+  "ui.94845": {
+   "ar": "اطلب عرض سعر ونرد عليك خلال ساعتين في وقت العمل.",
+   "en": "Request a quote and we will reply within two hours during business time."
+  },
+  "ui.94846": {
+   "ar": "الإصدار ٧ · ٣٠ ديسمبر ٢٠٢٦ · الشبكة العنكبوتية للنقل البري — الاسم التجاري «ديزل»",
+   "en": "Version 7 · 30 December 2026 · Spider Network Transport — trade name \"Diziel\""
+  },
+  "ui.94847": {
+   "ar": "الإلغاء بإشعار كتابي قبل ١٥ يومًا. وبعد التحميل يتحمل العميل التكاليف الفعلية، ويُحاسب الناقل فعليًا حتى تاريخ الإنهاء. انسحاب الناقل بعد قبول النقلة يخضع لمهلة الانسحاب المعلنة في المنصة.",
+   "en": "Cancellation is by written notice 15 days in advance. After loading, the Client bears the actual costs, and the Carrier is paid for the work actually performed up to the termination date. A Carrier's withdrawal after accepting a trip is subject to the withdrawal period announced on the Platform."
+  },
+  "ui.94848": {
+   "ar": "البريد الإلكتروني:",
+   "en": "Email:"
+  },
+  "ui.94849": {
+   "ar": "البضاعة التي تحتاج تحكمًا في الحرارة تحتاج عربية مبردة معزولة بوحدة تبريد تعمل، وسائقًا يدرك أن أي توقف إضافي يؤثر على الشحنة. ديزل توفر هذا النوع من العربيات وتنسّق الرحلة من التحميل إلى التسليم.",
+   "en": "Temperature-sensitive cargo needs an insulated reefer truck with a working cooling unit, and a driver who understands that any extra stop affects the shipment. Diziel provides this type of truck and coordinates the trip from loading to delivery."
+  },
+  "ui.94850": {
+   "ar": "البوليصة تحمل سطر إحالة يوضّح وكيل ديزل الذي سجّل العميل، ورقم الإحالة إن وُجد. هذا السطر للتوثيق فقط: لا يغيّر السعر، ولا يخلق أي التزام على العميل، ولا يمنحه أي حق في مواجهة ديزل أو الجهة المشغّلة. عمولة الوكيل تتحملها ديزل من عمولتها، ولا تُضاف على العميل، ونسبتها الحالية ٢٪ من قيمة النقلة بعد خصم قسط التأمين.",
+   "en": "The waybill carries a referral line showing the Diziel agent who registered the Client, and the referral number if any. This line is for documentation only: it does not change the price, creates no obligation on the Client and grants no right against Diziel or the operating party. The agent's commission is borne by Diziel from its own commission, is not added to the Client, and currently stands at 2% of the trip value after deducting the insurance premium."
+  },
+  "ui.94851": {
+   "ar": "البوليصة تصدر إلكترونيًا برقم تحقق وكود QR، وتُطبع في ثلاث نسخ: الأصل للعميل، ونسخة للناقل والسائق، ونسخة للمستلم. صحة البوليصة تُتحقق بمسح الكود أو بكتابة الرقم في صفحة التحقق. توقيع المستلم إقرار باستلام سليم، وأي اعتراض يُسجَّل وقت التسليم.",
+   "en": "The waybill is issued electronically with a verification number and a QR code, and is printed in three copies: the original for the Client, a copy for the Carrier and driver, and a copy for the consignee. Its validity is verified by scanning the code or entering the number on the verification page. The consignee's signature is an acknowledgement of sound receipt, and any objection must be recorded at the time of delivery."
+  },
+  "ui.94852": {
+   "ar": "الحساب يُفتح ببيانات صحيحة ومستندات سارية. لديزل حق طلب تحديث المستندات في أي وقت، وإيقاف الحساب إذا كان المستند منتهيًا أو غير مطابق. المستخدم مسؤول عن سرية بيانات الدخول وعن كل نشاط يتم من حسابه. الخدمة للأشخاص ١٨ سنة أو أكثر وللشركات المسجلة.",
+   "en": "The account is opened with accurate data and valid documents. Diziel may request updated documents at any time and suspend the account if a document is expired or inconsistent. The user is responsible for the confidentiality of login credentials and for all activity carried out from their account. The service is for persons aged 18 or over and for registered companies."
+  },
+  "ui.94853": {
+   "ar": "الخطوط الدولية:",
+   "en": "International routes:"
+  },
+  "ui.94854": {
+   "ar": "الخطوط:",
+   "en": "Routes:"
+  },
+  "ui.94855": {
+   "ar": "الخليج والسعودية والسودان وليبيا، ومنفذ رفح. الخط يُحدَّد حسب نوع البضاعة والمستندات المطلوبة والموعد.",
+   "en": "The Gulf, Saudi Arabia, Sudan and Libya, and the Rafah crossing. The route is set according to the cargo type, the required documents and the timing."
+  },
+  "ui.94856": {
+   "ar": "الشبكة العنكبوتية للنقل البري | Spider Network Transport | الاسم التجاري: «ديزل» | الإصدار ٧ · ٣٠ ديسمبر ٢٠٢٦ | قيد المراجعة القانونية",
+   "en": "Spider Network Transport | Trade name: \"Diziel\" | Version 7 · 30 December 2026 | Under legal review"
+  },
+  "ui.94857": {
+   "ar": "الشكوى تُقدَّم من خلال المنصة أو على بيانات التواصل المعلنة، وتُسجَّل برقم مرجعي. ديزل ترد في مدة أقصاها ٣٠ يومًا من استلام الشكوى المستوفاة. المطالبات المالية تُوجَّه للناقل، وديزل تتابع مستنداتها.",
+   "en": "Complaints are submitted through the Platform or via the announced contact details and are recorded under a reference number. Diziel replies within a maximum of 30 days from receiving a complete complaint. Financial claims are directed to the Carrier, and Diziel follows up their documents."
+  },
+  "ui.94858": {
+   "ar": "الطلبات التي تحتاج أكثر من ١٠ عربيات تُنسَّق كخطة تحميل واحدة: نقاط التحميل، والترتيب، ونوع كل عربية.",
+   "en": "Orders needing more than 10 trucks are coordinated as a single loading plan: loading points, sequence, and the type of each truck."
+  },
+  "ui.94859": {
+   "ar": "العميل مسؤول عن صحة وصف البضاعة والوزن والكمية والوجهة وبيانات المستلم، وعن تعبئة البضاعة وتغليفها بما يناسب النقل، وعن توفير المستندات والتصاريح المطلوبة قبل التحميل. ويُحظر نقل أي بضاعة محظورة أو خطرة إلا بتصريح كتابي.",
+   "en": "The Client is responsible for the accuracy of the cargo description, weight, quantity, destination and consignee details, for packing and wrapping the goods suitably for transport, and for providing the required documents and permits before loading. Transporting any prohibited or hazardous goods is forbidden without written permission."
+  },
+  "ui.94860": {
+   "ar": "الكميات الموسمية (حاصلات، أعلاف، أسمنت، مشروعات)، والعقود الشهرية، والتحميل من ميناء أو مصنع في يوم واحد، والشحنات التي تُقسم على أكثر من نوع عربية.",
+   "en": "Seasonal volumes (crops, feed, cement, projects), monthly contracts, loading from a port or factory in a single day, and shipments split across more than one truck type."
+  },
+  "ui.94861": {
+   "ar": "ما نتفق عليه قبل التحميل:",
+   "en": "What we agree on before loading:"
+  },
+  "ui.94862": {
+   "ar": "ما نحتاجه منك لإصدار عرض سعر:",
+   "en": "What we need from you to issue a quote:"
+  },
+  "ui.94863": {
+   "ar": "المتابعة:",
+   "en": "Follow-up:"
+  },
+  "ui.94864": {
+   "ar": "المدة المجانية للتحميل والتفريغ وسعر العطلة تُحدَّد في عرض السعر، وتُطبع على البوليصة. الأوقات تُسجَّل من تطبيق السائق. الزيادة التي تتجاوز ١٠٪ من الوقت المسموح تُراجع من التشغيل قبل الفاتورة. جزاء التأخير عن ميعاد التسليم ٠.٥٪ من النولون عن كل يوم، وبحد أقصى ١٠٪ من النولون.",
+   "en": "Free loading and unloading time and the demurrage rate are set in the quote and printed on the waybill. Times are recorded from the driver app. Any excess beyond 10% of the allowed time is reviewed by operations before invoicing. The late-delivery penalty is 0.5% of the freight per day, capped at 10% of the freight."
+  },
+  "ui.94865": {
+   "ar": "المستندات:",
+   "en": "Documents:"
+  },
+  "ui.94866": {
+   "ar": "الموقع تحت التجربة، نطوّره ونضيف ميزات باستمرار.",
+   "en": "The site is in trial, and we keep developing it and adding features."
+  },
+  "ui.94867": {
+   "ar": "الناقل مسؤول عن البضاعة من وقت استلامها حتى تسليمها للمرسل إليه بنفس الحالة والعدد أو الوزن المثبت في البوليصة.",
+   "en": "The Carrier is responsible for the goods from the time of receipt until delivery to the consignee in the same condition and count or weight recorded on the waybill."
+  },
+  "ui.94868": {
+   "ar": "الناقل يلتزم بتنفيذ النقل بنفسه أو بوسائله، بشاحنة وسائق مطابقين للبيانات المعتمدة، وبرخص سارية. ويسجّل أوقات التحميل والتفريغ من تطبيق السائق بالوقت والموقع، وينهي النقلة بإثبات تسليم موقّع. ولا يجوز تغيير الشاحنة أو السائق بعد بدء النقلة إلا بإخطار ديزل واعتمادها.",
+   "en": "The Carrier undertakes to perform the transport itself or through its own means, with a truck and driver matching the approved data and with valid licences. It records loading and unloading times from the driver app with time and location, and closes the trip with a signed proof of delivery. The truck or driver may not be changed after the trip starts without notifying Diziel and obtaining its approval."
+  },
+  "ui.94869": {
+   "ar": "النقل الدولي (حسب التشغيل والمعابر) النقل البري للبضائع الحمولات الثقيلة أنواع الحمولات",
+   "en": "International transport (per operations and crossings) Land freight Heavy loads Load types"
+  },
+  "ui.94870": {
+   "ar": "النقل الدولي ليس نقلة طويلة فقط: مستندات، ومنافذ، ومواعيد، وطرف آخر ينتظر على الحدود. ديزل تنسّق الرحلة كاملة وتبقى نقطة تواصل واحدة من التحميل حتى التسليم.",
+   "en": "International transport is not just a long trip: documents, crossings, timings, and another party waiting at the border. Diziel coordinates the whole journey and remains a single point of contact from loading to delivery."
+  },
+  "ui.94871": {
+   "ar": "بأي عربيات؟",
+   "en": "With which trucks?"
+  },
+  "ui.94872": {
+   "ar": "بضائع عامة على البالتات والأجولة والكراتين، حديد ومواسير وألواح، أسمنت معبأ ومواد بناء، حاصلات ومنتجات زراعية، معدات وماكينات، وخضار وفاكهة وأغذية تحتاج تحكم في الحرارة.",
+   "en": "General cargo on pallets, sacks and cartons, steel, pipes and sheets, bagged cement and building materials, crops and agricultural products, equipment and machinery, and vegetables, fruit and food requiring temperature control."
+  },
+  "ui.94873": {
+   "ar": "نراجع مستندات العربية والسائق قبل التحرك، ونطلب منك مستندات الشحنة التي يطلبها المنفذ أو الجهة المستقبلة قبل الحجز.",
+   "en": "We review the truck and driver documents before departure, and we ask you for the shipment documents required by the crossing or the receiving party before booking."
+  },
+  "ui.94874": {
+   "ar": "ماذا ننقل؟",
+   "en": "What do we move?"
+  },
+  "ui.94875": {
+   "ar": "تخضع هذه الشروط لأحكام القانون المصري. ويُحاول حل النزاع وديًا بين الطرفين، فإن تعذّر عُرض على المحكمة المختصة قانونًا. وإذا كانت المحكمة الاقتصادية هي المختصة نوعيًا، تكون محكمة القاهرة الاقتصادية.",
+   "en": "These terms are governed by Egyptian law. Disputes are first resolved amicably between the parties; failing that, they are referred to the court with legal jurisdiction. Where the economic court has subject-matter jurisdiction, it is the Cairo Economic Court."
+  },
+  "ui.94876": {
+   "ar": "تطبيقات الهاتف المحمول",
+   "en": "Mobile apps"
+  },
+  "ui.94877": {
+   "ar": "يمكنك طلب حذف حسابك والبيانات المرتبطة به في أي وقت من",
+   "en": "You can request deletion of your account and related data at any time from"
+  },
+  "ui.94878": {
+   "ar": "حمّل تطبيقات ديزل على هاتفك أو افتحها من المتصفح: للعملاء وأصحاب الشاحنات.",
+   "en": "Download the Diziel apps on your phone or open them in the browser: for clients and truck owners."
+  },
+  "ui.94879": {
+   "ar": "خدمة",
+   "en": "Service"
+  },
+  "ui.94880": {
+   "ar": "خضار وفاكهة، ألبان ومنتجات ألبان، لحوم ودواجن، مجمدات، حلويات ومخبوزات، وأدوية ومستلزمات تحتاج سلسلة تبريد.",
+   "en": "Vegetables and fruit, dairy and dairy products, meat and poultry, frozen goods, sweets and bakery, and medicines and supplies requiring a cold chain."
+  },
+  "ui.94881": {
+   "ar": "درجة الحرارة المطلوبة، ومدة الرحلة التقديرية، ونوع التحميل (مبرد أو مجمد)، وهل التحميل من أكثر من نقطة. كل ذلك يُكتب في عرض السعر ليعرف الطرفان التزامهما.",
+   "en": "The required temperature, the estimated trip duration, the loading type (chilled or frozen), and whether loading is from more than one point. All of this is written into the quote so both parties know their obligation."
+  },
+  "ui.94882": {
+   "ar": "ديزل تجمع البيانات اللازمة لتشغيل النقل والتحقق من الحسابات والفوترة فقط، وتعالجها وفق سياسة الخصوصية المنشورة، ووفق قانون حماية البيانات الشخصية رقم ١٥١ لسنة ٢٠٢٠. بيانات الموقع تُستخدم للتتبع وإثبات أوقات التحميل والتفريغ. وللمستخدم حق الاطلاع والتصحيح والحذف وسحب الموافقة.",
+   "en": "Diziel collects only the data needed to operate transport, verify accounts and invoice, and processes it in accordance with the published privacy policy and Law No. 151 of 2020 on Personal Data Protection. Location data is used for tracking and for proving loading and unloading times. The user has the right to access, correct, delete and withdraw consent."
+  },
+  "ui.94883": {
+   "ar": "ديزل وسيط نقل بري وليست ناقلًا. تتعاقد ديزل باسمها مع الجهة المشغّلة لحساب العميل، وتتقاول عمولة وساطة، ولا تتولى النقل بوسائلها. النقل تنفّذه الجهة المشغّلة المذكورة في البوليصة، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. مسؤولية ديزل تجاه العميل محدودة على النحو المبيّن في البند ١٠ (المسؤولية وحدودها). واستخدام المنصة يعني قبول هذه الشروط.",
+   "en": "Diziel is a road freight broker, not a carrier. Diziel contracts in its own name with the operating party on behalf of the Client, charges a brokerage commission, and does not perform transport with its own means. Transport is performed by the operating party named on the waybill, which is responsible for the goods from receipt to delivery. Diziel's liability to the Client is limited as set out in clause 10 (Liability and its limits). Using the Platform means accepting these terms."
+  },
+  "ui.94884": {
+   "ar": "ديزل وسيط نقل بري: نوصّل بضاعتك عبر ناقلين وعربيات نراجع مستنداتها، ونعطيك سعرًا مكتوبًا قبل التحرك، وتتابع الشحنة على الخريطة حتى التسليم.",
+   "en": "Diziel is a road freight broker: we move your goods through carriers and trucks whose documents we verify, give you a written price before departure, and you track the shipment on the map until delivery."
+  },
+  "ui.94885": {
+   "ar": "ديزل — الرئيسية",
+   "en": "Diziel — Home"
+  },
+  "ui.94886": {
+   "ar": "ديزل — شركة الشبكة العنكبوتية للنقل البري. ٦٦ شارع جامعة الدول العربية، الدور العاشر، المهندسين، الجيزة، مصر ·",
+   "en": "Diziel — Spider Network Transport. 66 Gamet El Dowal El Arabeya St., 10th floor, Mohandessin, Giza, Egypt ·"
+  },
+  "ui.94887": {
+   "ar": "ديزل — شركة الشبكة العنكبوتية للنقل البري. ٦٦ شارع جامعة الدول العربية، الدور العاشر، المهندسين، الجيزة، مصر.",
+   "en": "Diziel — Spider Network Transport. 66 Gamet El Dowal El Arabeya St., 10th floor, Mohandessin, Giza, Egypt."
+  },
+  "ui.94888": {
+   "ar": "سبعة أنواع: جامبو، مبردة، ستائر، جوانب، مسطح، كونتر صب، لوبيد. ونرشّح النوع حسب البضاعة: الستائر والجوانب للأجولة والكراتين، والمسطح للحديد والمواسير والمعدات، والمبردة للأغذية، واللوبيد للمعدات العالية، والكونتر صب للحاويات.",
+   "en": "Seven types: jumbo, reefer, curtainsider, side-loading, flatbed, container chassis and lowbed. We recommend the type by cargo: curtainsiders and side-loaders for sacks and cartons, flatbeds for steel, pipes and equipment, reefers for food, lowbeds for tall equipment, and container chassis for containers."
+  },
+  "ui.94889": {
+   "ar": "شحنات أخرى",
+   "en": "Other shipments"
+  },
+  "ui.94890": {
+   "ar": "صفحة حذف الحساب",
+   "en": "Account deletion page"
+  },
+  "ui.94891": {
+   "ar": "على موقعنا الإلكتروني فقط (لا داخل التطبيقات): نستخدمها لجمع إحصائيات الزيارات — عدد الزوار، والصفحات الأكثر مشاهدة، ومصدر الزيارة. الخدمة تستخدم ملفات تعريف ارتباط (cookies) وتنشئ معرّفات زيارة عشوائية لا ترتبط باسمك ولا ببريدك، ولا نرسل لها بيانات حسابك. ويمكنك منعها من إعدادات المتصفح أو بإضافة إيقاف Google Analytics.",
+   "en": "On our website only (not inside the apps): we use them to collect visit statistics — visitor count, most-viewed pages and referral source. The service uses cookies and creates random visit identifiers that are not linked to your name or email, and we do not send them your account data. You can block them from your browser settings or with a Google Analytics opt-out add-on."
+  },
+  "ui.94892": {
+   "ar": "كل الأسعار استرشادية وقبل ضريبة القيمة المضافة، والسعر النهائي يصلك مكتوبًا بعد مراجعة تفاصيل الشحنة. احسب سعرًا مبدئيًا من الحاسبة، أو اطلب عرض سعر ونرد عليك خلال ساعتين في وقت العمل.",
+   "en": "All prices are indicative and exclude VAT; the final price reaches you in writing after reviewing the shipment details. Calculate an initial price with the calculator, or request a quote and we will reply within two hours during business time."
+  },
+  "ui.94893": {
+   "ar": "كل رحلة لها متابعة على الخريطة وإثبات تسليم مستقل، ويمكنك متابعتها من حساب واحد.",
+   "en": "Every trip has map tracking and its own proof of delivery, and you can follow them all from a single account."
+  },
+  "ui.94894": {
+   "ar": "كل عربية تُحاسب على حدة عن النقلة التي نفّذتها فعلًا، والسعر يُكتب لكل عربية قبل التحرك.",
+   "en": "Each truck is billed separately for the trip it actually performed, and the price is written for each truck before departure."
+  },
+  "ui.94895": {
+   "ar": "حتى ٤٠ طنًا صافيًا، وإذا كانت الكمية أكبر نقسمها على أكثر من عربية.",
+   "en": "Up to 40 net tonnes; larger volumes are split across more than one truck."
+  },
+  "ui.94896": {
+   "ar": "عندما تزيد الكمية عن عربية واحدة، فالمشكلة ليست السعر فقط: المشكلة في الجدول. من يتحمّل أولًا، وأي عربية فين، ومتى تصل. ديزل تدير النقلة كخطة واحدة بأكثر من عربية.",
+   "en": "When the volume exceeds one truck, the problem is not only price: it is the schedule. Who loads first, which truck goes where, and when it arrives. Diziel manages the move as one plan with multiple trucks."
+  },
+  "ui.94897": {
+   "ar": "من الموانئ والمناطق الصناعية لكل المحافظات، بما فيها خطوط الصعيد والبحر الأحمر وسيناء، وخطوط دولية للخليج والسعودية والسودان وليبيا ومنفذ رفح عند الحاجة.",
+   "en": "From the ports and industrial zones to all governorates, including Upper Egypt, the Red Sea and Sinai routes, and international routes to the Gulf, Saudi Arabia, Sudan and Libya, and the Rafah crossing when needed."
+  },
+  "ui.94898": {
+   "ar": "من موانئ الإسكندرية والدخيلة ودمياط وبورسعيد وشرق بورسعيد والعين السخنة والسويس وسفاجا، ومن المناطق الصناعية مثل العاشر من رمضان والسادس من أكتوبر وبرج العرب والسادات، إلى كل محافظات مصر: الدلتا والقناة والصعيد والبحر الأحمر وسيناء والوادي الجديد.",
+   "en": "From the ports of Alexandria, Dekheila, Damietta, Port Said, East Port Said, Ain Sokhna, Suez and Safaga, and from industrial zones such as 10th of Ramadan, 6th of October, Borg El Arab and Sadat, to all governorates of Egypt: the Delta, the Canal, Upper Egypt, the Red Sea, Sinai and the New Valley."
+  },
+  "ui.94899": {
+   "ar": "من وإلى الموانئ المصرية (الإسكندرية، الدخيلة، دمياط، بورسعيد، شرق بورسعيد، العين السخنة، السويس، سفاجا) بكونتر صب، ومن الميناء إلى المخزن أو المنطقة الصناعية والعكس.",
+   "en": "To and from Egyptian ports (Alexandria, Dekheila, Damietta, Port Said, East Port Said, Ain Sokhna, Suez, Safaga) by container chassis, and from the port to the warehouse or industrial zone and back."
+  },
+  "ui.94900": {
+   "ar": "من ١٠ عربيات فأكثر:",
+   "en": "From 10 trucks and more:"
+  },
+  "ui.94901": {
+   "ar": "مناطق أخرى",
+   "en": "Other areas"
+  },
+  "ui.94902": {
+   "ar": "من أين إلى أين؟",
+   "en": "From where to where?"
+  },
+  "ui.94903": {
+   "ar": "مواعيد العمل: مفتوح ٢٤ ساعة طوال أيام الأسبوع",
+   "en": "Working hours: open 24 hours, all week"
+  },
+  "ui.94904": {
+   "ar": "موقع diziel.com بنسختيه العربية والإنجليزية.",
+   "en": "The diziel.com website in its Arabic and English versions."
+  },
+  "ui.94905": {
+   "ar": "حمّل تطبيق السائق",
+   "en": "Download the driver app"
+  },
+  "ui.94906": {
+   "ar": "نسخة تجريبية",
+   "en": "Trial version"
+  },
+  "ui.94907": {
+   "ar": "نقل الحاويات:",
+   "en": "Container transport:"
+  },
+  "ui.94908": {
+   "ar": "نقل بضائع داخل مصر",
+   "en": "Freight within Egypt"
+  },
+  "ui.94909": {
+   "ar": "نقل دولي ونقل حاويات",
+   "en": "International transport and container transport"
+  },
+  "ui.94910": {
+   "ar": "نقل متعدد العربيات",
+   "en": "Multi-truck transport"
+  },
+  "ui.94911": {
+   "ar": "نوع البضاعة، والوزن، ومن/إلى بالتفصيل (الميناء أو المنفذ)، وتاريخ التحميل، والمستندات المتاحة.",
+   "en": "Cargo type, weight, from/to in detail (port or crossing), loading date, and the documents available."
+  },
+  "ui.94912": {
+   "ar": "١. الأطراف والتعريفات",
+   "en": "1. Parties and definitions"
+  },
+  "ui.94913": {
+   "ar": "١. ديزل وسيط نقل بري وليست ناقلًا، والناقل مسؤول عن البضاعة من وقت تحميلها حتى تسليمها، وفقًا للقانون ولعقد النقل، ومسؤوليته في حدود القيمة المعلنة في البوليصة. ٢. تلتزم ديزل بالتحقق من مستندات الناقل والسائق والمركبة، ومتابعة الرحلة، وتوثيق حالة البضاعة بالصور عند التحميل والتسليم. ٣. في حالة تلف البضاعة أو فقدها، تتلقى ديزل الشكوى وتحقق فيها بالصور وبيانات التتبع، وتعاون العميل في المطالبة لدى الناقل أو جهة التأمين، وتوقف مستحقات الناقل عن النقلة إلى أن تُحسم المطالبة. ٤. مسؤولية ديزل مقصورة على اختيار ناقل مرخص والتعاقد معه وتوثيق النقلة، ولا تتحمل تعويضًا عن تلف أو نقص أو ضياع أو تأخير إلا إذا ثبت خطؤها الجسيم أو غشها، وتعويضها في هذه الحالة محدود بسقف ثلث قيمة البضاعة المعلنة على النحو المبيّن في البوليصة. ٥. يلتزم العميل بالإفصاح الصحيح عن نوع البضاعة وقيمتها، وتغليفها تغليفًا مناسبًا، وتدوين أي ملاحظة على إيصال التسليم وقت الاستلام.",
+   "en": "1. Diziel is a road freight broker and not a carrier; the Carrier is responsible for the goods from the time of loading until delivery, in accordance with the law and the contract of carriage, and its liability is limited to the value declared on the waybill. 2. Diziel undertakes to verify the Carrier's, driver's and vehicle's documents, to follow up the trip, and to document the condition of the goods with photos at loading and delivery. 3. In the event of damage or loss, Diziel receives the complaint and investigates it using photos and tracking data, assists the Client in claiming against the Carrier or the insurer, and suspends the Carrier's dues for the trip until the claim is settled. 4. Diziel's liability is confined to selecting a licensed carrier, contracting with it and documenting the trip, and it bears no compensation for damage, shortage, loss or delay unless gross negligence or fraud on its part is proven; in that case its compensation is capped at one third of the declared cargo value as set out on the waybill. 5. The Client undertakes to disclose the cargo type and value accurately, to pack it appropriately, and to note any remark on the delivery receipt at the time of receipt."
+  },
+  "ui.94914": {
+   "ar": "١٠. المسؤولية وحدودها",
+   "en": "10. Liability and its limits"
+  },
+  "ui.94915": {
+   "ar": "١١. التأمين",
+   "en": "11. Insurance"
+  },
+  "ui.94916": {
+   "ar": "١٢. الشكاوى والمطالبات",
+   "en": "12. Complaints and claims"
+  },
+  "ui.94917": {
+   "ar": "١٣. حماية البيانات",
+   "en": "13. Data protection"
+  },
+  "ui.94918": {
+   "ar": "١٤. الملكية الفكرية",
+   "en": "14. Intellectual property"
+  },
+  "ui.94919": {
+   "ar": "١٥. تعديل الشروط وإصداراتها",
+   "en": "15. Amending the terms and their versions"
+  },
+  "ui.94920": {
+   "ar": "١٦. القانون والاختصاص",
+   "en": "16. Law and jurisdiction"
+  },
+  "ui.94921": {
+   "ar": "١٧. سطر الإحالة",
+   "en": "17. Referral line"
+  },
+  "ui.94922": {
+   "ar": "١٨. التواصل",
+   "en": "18. Contact"
+  },
+  "ui.94923": {
+   "ar": "١٩. حذف الحساب",
+   "en": "19. Account deletion"
+  },
+  "ui.94924": {
+   "ar": "٢. طبيعة الخدمة",
+   "en": "2. Nature of the service"
+  },
+  "ui.94925": {
+   "ar": "٣. تسجيل الحساب والتحقق",
+   "en": "3. Account registration and verification"
+  },
+  "ui.94926": {
+   "ar": "٤. واجبات العميل",
+   "en": "4. Client obligations"
+  },
+  "ui.94927": {
+   "ar": "٤٠ طنًا صافيًا للنقلة الواحدة. الشحنة الأكبر تُقسم على أكثر من عربية، وتنسيقها يتم مع فريق التشغيل.",
+   "en": "40 net tonnes per trip. Larger shipments are split across more than one truck, coordinated with the operations team."
+  },
+  "ui.94928": {
+   "ar": "٥. واجبات الناقل",
+   "en": "5. Carrier obligations"
+  },
+  "ui.94929": {
+   "ar": "٦. الأسعار والسداد",
+   "en": "6. Pricing and payment"
+  },
+  "ui.94930": {
+   "ar": "٦٦ شارع جامعة الدول العربية، الدور العاشر، المهندسين، الجيزة، مصر",
+   "en": "66 Gamet El Dowal El Arabeya St., 10th floor, Mohandessin, Giza, Egypt"
+  },
+  "ui.94931": {
+   "ar": "٧. البوليصة وإثبات التسليم",
+   "en": "7. Waybill and proof of delivery"
+  },
+  "ui.94932": {
+   "ar": "٨. العطلة والانتظار والتأخير",
+   "en": "8. Demurrage, waiting and delay"
+  },
+  "ui.94933": {
+   "ar": "٩. الإلغاء",
+   "en": "9. Cancellation"
   }
  }
 }
