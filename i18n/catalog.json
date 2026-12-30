@@ -99792,6 +99792,710 @@
   "ui.94287": {
    "ar": "المدة بالشهور بين ١ و٦٠",
    "en": "Retention in months must be between 1 and 60"
+  },
+  "ui.94934": {
+   "ar": "· العنوان: ٦٦ شارع جامعة الدول العربية، الدور العاشر، المهندسين، الجيزة، مصر.",
+   "en": "· Address: 66 Gamet El Dowal El Arabeya St., 10th floor, Mohandessin, Giza, Egypt."
+  },
+  "ui.94935": {
+   "ar": "إدارة ديزل تراجع الطلب. التنفيذ يحتاج موافقتين من شخصين مختلفين، ولا يتم قبل ميعاد الثلاثين يومًا.",
+   "en": "Diziel management reviews the request. Execution requires approval from two different people and does not happen before the 30-day date."
+  },
+  "ui.94936": {
+   "ar": "إصدار ٢ · ١٧ ديسمبر ٢٠٢٦ · قيد المراجعة القانونية",
+   "en": "Version 2 · 17 December 2026 · Under legal review"
+  },
+  "ui.94937": {
+   "ar": "افتح «حسابي» في تطبيق العميل أو تطبيق مؤدي الخدمة، واختر «حذف الحساب»، واكتب كلمة «حذف» في خانة التأكيد. هذا الطلب متاح لصاحب الحساب فقط، لا للمفوَّض أو عضو المؤسسة.",
+   "en": "Open \"My account\" in the client app or the service-provider app, choose \"Delete account\", and type the word \"delete\" in the confirmation field. This request is available only to the account owner, not to a delegate or a company member."
+  },
+  "ui.94938": {
+   "ar": "الاسم على الحساب يُستبدل بـ«[محذوف]» مع كود الحساب، ويُزال رقم الموبايل والبريد من الحساب.",
+   "en": "The name on the account is replaced with \"[deleted]\" together with the account code, and the mobile number and email are removed from the account."
+  },
+  "ui.94939": {
+   "ar": "البريد الإلكتروني: info@diziel.com · واتساب:",
+   "en": "Email: info@diziel.com · WhatsApp:"
+  },
+  "ui.94940": {
+   "ar": "الحذف لا يمحو سجل النقل نفسه. هذه البيانات تبقى لأن القانون يلزمنا بها أو لأنها تحمي حقك وحقنا في أي مطالبة:",
+   "en": "Deletion does not erase the transport record itself. This data remains because the law requires it or because it protects your rights and ours in any claim:"
+  },
+  "ui.94941": {
+   "ar": "الحساب يُقفل نهائيًا، ويُمنع الدخول، ولا استرجاع بعد ذلك.",
+   "en": "The account is permanently closed, sign-in is blocked, and there is no recovery afterwards."
+  },
+  "ui.94942": {
+   "ar": "هذه الحسابات تُنشأ وتُقفل من إدارة ديزل. اطلب من الإدارة على بيانات التواصل أدناه. وقد نطلب ما يثبت هويتك قبل التنفيذ، مثل رقم آخر رحلة أو بيانات مسجّلة في الحساب، حتى لا يُحذف حساب بالخطأ.",
+   "en": "These accounts are created and closed by Diziel management. Request it from management using the contact details below. We may ask for proof of identity before execution, such as the number of the last trip or data registered on the account, so that no account is deleted by mistake."
+  },
+  "ui.94943": {
+   "ar": "الرحلات والبوالص والفواتير وكشوف الحساب:",
+   "en": "Trips, waybills, invoices and account statements:"
+  },
+  "ui.94944": {
+   "ar": "السجلات المالية تبقى باسم معمّى، كما هو مشروح في البند التالي.",
+   "en": "Financial records remain under an anonymised name, as explained in the next item."
+  },
+  "ui.94945": {
+   "ar": "هذه الصفحة تشرح كيف تطلب حذف حسابك، وما يحدث للحساب ولبياناتك، وما يبقى في النظام ولماذا.",
+   "en": "This page explains how to request deletion of your account, what happens to the account and your data, and what remains in the system and why."
+  },
+  "ui.94946": {
+   "ar": "يُسجَّل الطلب في النظام برقم، ويُحدَّد ميعاد تنفيذ مقترح بعد ٣٠ يومًا من تاريخ الطلب.",
+   "en": "The request is recorded in the system under a number, and a proposed execution date is set 30 days after the request date."
+  },
+  "ui.94947": {
+   "ar": "المستندات والصور المرتبطة بالنقلات:",
+   "en": "Documents and photos linked to trips:"
+  },
+  "ui.94948": {
+   "ar": "النسخ الاحتياطية:",
+   "en": "Backups:"
+  },
+  "ui.94949": {
+   "ar": "بالبريد أو واتساب:",
+   "en": "By email or WhatsApp:"
+  },
+  "ui.94950": {
+   "ar": "تُمسح بعد ٣٠ يومًا من تاريخها.",
+   "en": "Deleted 30 days after their date."
+  },
+  "ui.94951": {
+   "ar": "تُمسح تلقائيًا بعد ٩٠ يومًا من تسجيلها، ولا ترتبط بقرار الحذف.",
+   "en": "Deleted automatically 90 days after being recorded, independently of the deletion decision."
+  },
+  "ui.94952": {
+   "ar": "تبقى ضمن سجل الصرف.",
+   "en": "Remains within the disbursement record."
+  },
+  "ui.94953": {
+   "ar": "تبقى للمدة التي يلزمنا بها القانون (٥ سنوات تالية للفترة الضريبية التي قُدّم عنها الإقرار، وفق قانون الإجراءات الضريبية الموحد ٢٠٦ لسنة ٢٠٢٠).",
+   "en": "Remains for the period required by law (the 5 years following the tax period for which the return was filed, under Unified Tax Procedures Law No. 206 of 2020)."
+  },
+  "ui.94954": {
+   "ar": "بيانات الحساب البنكي الذي تم الصرف عليه:",
+   "en": "Bank account details used for payment:"
+  },
+  "ui.94955": {
+   "ar": "يبقى مرتبطًا بالرحلات والفواتير هذه، حتى يبقى السجل المالي مكتملًا.",
+   "en": "Remains linked to these trips and invoices so the financial record stays complete."
+  },
+  "ui.94956": {
+   "ar": "حسابات الموظفين والسواقين:",
+   "en": "Employee and driver accounts:"
+  },
+  "ui.94957": {
+   "ar": "سجل الطرف (اسم المؤسسة أو السجل التجاري):",
+   "en": "Party record (company name or commercial registration):"
+  },
+  "ui.94958": {
+   "ar": "صور إثبات التسليم والإيصالات الموقّعة تبقى ضمن سجل النقلة، لأنها إثبات التنفيذ.",
+   "en": "Proof-of-delivery photos and signed receipts remain within the trip record, as they are evidence of performance."
+  },
+  "ui.94959": {
+   "ar": "كل جلسات الدخول تُقفل على أجهزتك. الحساب نفسه يبقى عاملًا حتى التنفيذ، ويمكنك الدخول مرة أخرى إن غيّرت رأيك قبل الميعاد.",
+   "en": "All sign-in sessions are closed on your devices. The account itself remains active until execution, and you can sign in again if you change your mind before the date."
+  },
+  "ui.94960": {
+   "ar": "لك حق الاطلاع على بياناتك وطلب نسخة منها وتصحيحها وتقييد استخدامها، ونرد على طلبك في مدة أقصاها ٣٠ يومًا. وإن رأيت أننا مخالفون، فلك حق تقديم شكوى إلى مركز حماية البيانات الشخصية وفقًا لقانون حماية البيانات الشخصية رقم ١٥١ لسنة ٢٠٢٠.",
+   "en": "You have the right to access your data, request a copy, correct it and restrict its use, and we reply within a maximum of 30 days. If you believe we are in breach, you have the right to complain to the Personal Data Protection Center under Personal Data Protection Law No. 151 of 2020."
+  },
+  "ui.94961": {
+   "ar": "إن غيّرت رأيك قبل التنفيذ، كلّمنا على بيانات التواصل أدناه ونلغي الطلب.",
+   "en": "If you change your mind before execution, contact us on the details below and we cancel the request."
+  },
+  "ui.94962": {
+   "ar": "إن وُجدت التزامات مفتوحة (رحلة جارية، عهدة معلّقة، نزاع مفتوح، أو فواتير غير مسددة) يُرفض الطلب من البداية، ويُوضَّح لك ما يجب إغلاقه قبل الطلب مرة أخرى.",
+   "en": "If there are open obligations (an ongoing trip, a pending custody item, an open dispute, or unpaid invoices) the request is refused upfront, and you are told what must be closed before requesting again."
+  },
+  "ui.94963": {
+   "ar": "مستنداتك وملفاتك الشخصية تُمسح.",
+   "en": "Your documents and personal files are deleted."
+  },
+  "ui.94964": {
+   "ar": "لا مهلة رجوع بعد تنفيذ الحذف، ولا استرجاع تلقائي للحساب بعد إقفاله. إن غيّرت رأيك، كلّمنا على بيانات التواصل أدناه في أسرع وقت قبل تنفيذ الطلب.",
+   "en": "There is no grace period after deletion is executed, and no automatic recovery once the account is closed. If you change your mind, contact us on the details below as soon as possible before the request is executed."
+  },
+  "ui.94965": {
+   "ar": "من البريد أو الرقم المسجّل في حسابك، واكتب فيه «حذف حساب» ورقم الموبايل المسجّل.",
+   "en": "From the email or number registered on your account, writing \"delete account\" and the registered mobile number."
+  },
+  "ui.94966": {
+   "ar": "من التطبيق:",
+   "en": "From the app:"
+  },
+  "ui.94967": {
+   "ar": "نقاط موقع الرحلة:",
+   "en": "Trip location points:"
+  },
+  "ui.94968": {
+   "ar": "١. كيف تطلب الحذف",
+   "en": "1. How to request deletion"
+  },
+  "ui.94969": {
+   "ar": "٢. ما يحدث عند طلب الحذف",
+   "en": "2. What happens when you request deletion"
+  },
+  "ui.94970": {
+   "ar": "٣. ما يحدث وقت التنفيذ",
+   "en": "3. What happens at execution"
+  },
+  "ui.94971": {
+   "ar": "٤. ما يبقى في النظام ولماذا",
+   "en": "4. What remains in the system and why"
+  },
+  "ui.94972": {
+   "ar": "٥. ما لا يوجد",
+   "en": "5. What does not exist"
+  },
+  "ui.94973": {
+   "ar": "٦. حقوقك الأخرى",
+   "en": "6. Your other rights"
+  },
+  "ui.94974": {
+   "ar": "٧. التواصل",
+   "en": "7. Contact"
+  },
+  "ui.94975": {
+   "ar": "، بدون تسجيل دخول.",
+   "en": ", without signing in."
+  },
+  "ui.94976": {
+   "ar": "، والشروط في",
+   "en": ", and the terms in"
+  },
+  "ui.94977": {
+   "ar": "كيف أتابع الشحنة؟",
+   "en": "How do I track the shipment?"
+  },
+  "ui.94978": {
+   "ar": "أثناء الرحلة",
+   "en": "During the trip"
+  },
+  "ui.94979": {
+   "ar": "أسئلة شائعة — ديزل",
+   "en": "FAQ — Diziel"
+  },
+  "ui.94980": {
+   "ar": "أكثر ما يُسأل قبل أول شحنة، بإجابات مختصرة. وإن لم يكن سؤالك هنا، كلّمنا على واتساب الشركة.",
+   "en": "The most-asked questions before a first shipment, with short answers. If your question is not here, message us on the company WhatsApp."
+  },
+  "ui.94981": {
+   "ar": "أرسل لنا تفاصيل الشحنة، ونرد عليك بعرض مكتوب بالسعر وشروطه.",
+   "en": "Send us the shipment details and we will reply with a written offer with the price and its terms."
+  },
+  "ui.94982": {
+   "ar": "البنود المكتوبة في العرض هي التي تُعتمد. وأي إضافة مثل العطلة أو الانتظار أو التصاريح تُتفق وتُكتب قبل التنفيذ.",
+   "en": "The items written in the offer govern. Any addition such as demurrage, waiting or permits is agreed and written before execution."
+  },
+  "ui.94983": {
+   "ar": "التأمين على البضاعة إجباري؟",
+   "en": "Is cargo insurance mandatory?"
+  },
+  "ui.94984": {
+   "ar": "التفاصيل في",
+   "en": "Details in"
+  },
+  "ui.94985": {
+   "ar": "الحد يُحسب قبل التحميل. وإن وُجدت زيادة تُسجَّل بموافقة صريحة قبل أن تتحرك العربية.",
+   "en": "The limit is calculated before loading. If there is an excess, it is recorded with explicit approval before the truck moves."
+  },
+  "ui.94986": {
+   "ar": "متى يكون الحساب واضحًا؟",
+   "en": "When is the account clear?"
+  },
+  "ui.94987": {
+   "ar": "الخصوصية والشكاوى",
+   "en": "Privacy and complaints"
+  },
+  "ui.94988": {
+   "ar": "متى يُحدَّد السعر؟",
+   "en": "When is the price set?"
+  },
+  "ui.94989": {
+   "ar": "هل يتغيّر السعر بعد الاتفاق؟",
+   "en": "Does the price change after agreement?"
+  },
+  "ui.94990": {
+   "ar": "كيف تُحسب العطلة والانتظار؟",
+   "en": "How are demurrage and waiting calculated?"
+  },
+  "ui.94991": {
+   "ar": "أين تُحفظ المستندات؟",
+   "en": "Where are the documents stored?"
+  },
+  "ui.94992": {
+   "ar": "المستندات والحساب",
+   "en": "Documents and billing"
+  },
+  "ui.94993": {
+   "ar": "تختار في الطلب إن كانت البضاعة مؤمّنة أو غير مؤمّنة، ويظهر الاختيار في العرض.",
+   "en": "In the request you choose whether the cargo is insured or not, and the choice appears in the offer."
+  },
+  "ui.94994": {
+   "ar": "برقم النقلة من",
+   "en": "With the trip number from"
+  },
+  "ui.94995": {
+   "ar": "بعد إثبات التسليم، بفاتورة وتسوية مكتوبة على نفس الرحلة.",
+   "en": "After proof of delivery, with an invoice and a written settlement for the same trip."
+  },
+  "ui.94996": {
+   "ar": "كيف تُعالَج بياناتي؟",
+   "en": "How is my data handled?"
+  },
+  "ui.94997": {
+   "ar": "هل ديزل شركة نقل؟",
+   "en": "Is Diziel a transport company?"
+  },
+  "ui.94998": {
+   "ar": "سائق تابع لمورد أو مالك عربية. بياناته ومستندات الشاحنة تُراجع قبل الإسناد.",
+   "en": "A driver belonging to a supplier or truck owner. His data and the truck documents are reviewed before assignment."
+  },
+  "ui.94999": {
+   "ar": "صفحة التتبع",
+   "en": "The tracking page"
+  },
+  "ui.95000": {
+   "ar": "على ملف الرحلة: البوليصة الإلكترونية، وصور التحميل، وتوقيع المستلم.",
+   "en": "On the trip file: the electronic waybill, loading photos and the consignee's signature."
+  },
+  "ui.95001": {
+   "ar": "هناك مدة مجانية، وبعدها سعر لليوم أو للبلوك، ومن يتحملها يُكتب في العرض قبل التنفيذ.",
+   "en": "There is free time, then a daily or per-block rate, and who bears it is written in the offer before execution."
+  },
+  "ui.95002": {
+   "ar": "قبل التحرك، في عرض مكتوب فيه السعر وشروطه ومدة صلاحيته.",
+   "en": "Before departure, in a written offer stating the price, its terms and its validity period."
+  },
+  "ui.95003": {
+   "ar": "قبل الشحنة",
+   "en": "Before the shipment"
+  },
+  "ui.95004": {
+   "ar": "كلّمنا من رقم الشركة على واتساب أو من حسابك، وفريق التشغيل يتابع الحالة معك.",
+   "en": "Contact us from the company number on WhatsApp or from your account, and the operations team follows up with you."
+  },
+  "ui.95005": {
+   "ar": "لا. ديزل وسيط شحن: توصّل الشحنة بشاحنة مرخّصة من مورد أو مالك عربية، وتعلن السعر قبل التحرك، وتثبت التسليم.",
+   "en": "No. Diziel is a freight broker: it moves the shipment with a licensed truck from a supplier or truck owner, announces the price before departure, and proves delivery."
+  },
+  "ui.95006": {
+   "ar": "هل ما زال لديك سؤال؟",
+   "en": "Still have a question?"
+  },
+  "ui.95007": {
+   "ar": "إن كانت الحمولة فوق الحد المسموح؟",
+   "en": "If the load exceeds the allowed limit?"
+  },
+  "ui.95008": {
+   "ar": "إن حدثت مشكلة؟",
+   "en": "If a problem occurs?"
+  },
+  "ui.95009": {
+   "ar": "مساعدة",
+   "en": "Help"
+  },
+  "ui.95010": {
+   "ar": "من يقود الشاحنة؟",
+   "en": "Who drives the truck?"
+  },
+  "ui.95011": {
+   "ar": "أُلغي",
+   "en": "Cancelled"
+  },
+  "ui.95012": {
+   "ar": "لا يوجد نص مكتوب افتراضيًا. اكتب كل نص كمسودة، يراجعها المحامي، ثم انشره. النسخة المنشورة لا تُعدَّل (تُنشأ نسخة جديدة وتبقى القديمة محفوظة).",
+   "en": "No text is written by default. Write each text as a draft, have the lawyer review it, then publish it. A published version is not edited (a new version is created and the old one stays saved)."
+  },
+  "ui.95013": {
+   "ar": "رحلات بعملات أخرى (كل عملة على حدة، وليست مجمَّعة مع الجنيه):",
+   "en": "Trips in other currencies (each currency on its own, not grouped with the Egyptian pound):"
+  },
+  "ui.95014": {
+   "ar": "لا توجد تقارير متاحة لدورك.",
+   "en": "No reports are available for your role."
+  },
+  "ui.95015": {
+   "ar": "تعذّرت قراءة تقرير القنوات",
+   "en": "Could not read the channels report"
+  },
+  "ui.95016": {
+   "ar": "التحويل = التسجيلات التي أصبح لها عميل ÷ تسجيلات القناة. القنوات من قائمة واحدة، وأي قيمة خارجها تُحسب «أخرى» — ولا تختفي.",
+   "en": "Conversion = registrations that got a client ÷ channel registrations. Channels come from one list, and any value outside it is counted as \"other\" — it does not disappear."
+  },
+  "ui.95017": {
+   "ar": "الكود مرتبط بهذا الرقم فقط، ويُستخدم مرة واحدة. أرسله على واتساب بنفسك.",
+   "en": "The code is linked to this number only and is used once. Send it on WhatsApp yourself."
+  },
+  "ui.95018": {
+   "ar": "يُرسل بإيميل الشركة، ويصل الرد إلى إيميلك. استخدمت ${t.used_today} من ${t.limit} اليوم.",
+   "en": "Sent from the company email, and the reply reaches your email. You used ${t.used_today} of ${t.limit} today."
+  },
+  "ui.95019": {
+   "ar": "تصميم بالهوية يُولَّد في المتصفح. اكتب النص ونزّل الصورة. الصور الحقيقية من عملك ترفعها أنت على القناة. راجع النص قبل النشر.",
+   "en": "Brand design is generated in the browser. Write the text and download the image. Real photos from your work you upload to the channel yourself. Review the text before publishing."
+  },
+  "ui.95020": {
+   "ar": "اوصف المشكلة: أين تحدث؟ ومتى؟ وما الذي يظهر؟",
+   "en": "Describe the problem: where does it happen? When? And what appears?"
+  },
+  "ui.95021": {
+   "ar": "لا توجد تعليقات",
+   "en": "No comments"
+  },
+  "ui.95022": {
+   "ar": "نسخ Google Drive غير مضبوط",
+   "en": "Google Drive backup is not configured"
+  },
+  "ui.95023": {
+   "ar": "إيميل الشركة غير مضبوط",
+   "en": "The company email is not configured"
+  },
+  "ui.95024": {
+   "ar": "الإلزام مفعّل في الإعدادات، لكنه يبدأ بمجرد إضافة خزنة شغّالة (حتى لا نغلق شغل الحسابات قبل تعريف الخزائن).",
+   "en": "Enforcement is on in settings, but it starts as soon as a working safe is added (so we do not close the accounts work before the safes are defined)."
+  },
+  "ui.95025": {
+   "ar": "تم حفظ التوقّع",
+   "en": "Forecast saved"
+  },
+  "ui.95026": {
+   "ar": "أُلغي الحجز",
+   "en": "Booking cancelled"
+  },
+  "ui.95027": {
+   "ar": "» في منطقة الخط وغير محجوزة ولا عليها نقلة في اليوم المختار. المتوقع = توقّع مسجّل، أو متوسط التاريخ الفعلي إن لم يوجد توقّع.",
+   "en": "\" in the line area and not booked and with no trip on the chosen day. Expected = a recorded forecast, or the average of the actual date if there is no forecast."
+  },
+  "ui.95028": {
+   "ar": "لا توجد خطوط عليها عمل مسجّل بعد.",
+   "en": "No lines have recorded work yet."
+  },
+  "ui.95029": {
+   "ar": "لا توجد حجوزات في هذه الفترة.",
+   "en": "No bookings in this period."
+  },
+  "ui.95030": {
+   "ar": "في هذه المحادثة؟ ستختفي رسائله عندك.",
+   "en": "In this conversation? His messages will disappear on your side."
+  },
+  "ui.95031": {
+   "ar": "المتصفح لا يدعم تحديد الموقع",
+   "en": "The browser does not support location"
+  },
+  "ui.95032": {
+   "ar": "الصورة مُرسلة من قبل",
+   "en": "The image was sent before"
+  },
+  "ui.95033": {
+   "ar": "المتصفح لا يدعم التسجيل الصوتي",
+   "en": "The browser does not support voice recording"
+  },
+  "ui.95034": {
+   "ar": "أُلغي التسجيل",
+   "en": "Recording cancelled"
+  },
+  "ui.95035": {
+   "ar": "تم إنشاء المجموعة",
+   "en": "Group created"
+  },
+  "ui.95036": {
+   "ar": "تم تفعيل الإشعارات على هذا الجهاز",
+   "en": "Notifications are enabled on this device"
+  },
+  "ui.95037": {
+   "ar": "لا يوجد عميل بهذا الاسم.",
+   "en": "No client with this name."
+  },
+  "ui.95038": {
+   "ar": "لا توجد مستندات من ديزل على هذا العميل بعد.",
+   "en": "No Diziel documents on this client yet."
+  },
+  "ui.95039": {
+   "ar": "مستندات الشركة التي تُسلَّم للعميل: عقد موقّع · فاتورة · إشعار دائن · كشف حساب · بوليصة · تصريح دخول · شهادة تأمين. الرفع للتشغيل والمالية، والعميل يراها في «مستنداتي» بعلامة أنها من ديزل.",
+   "en": "Company documents handed to the client: signed contract · invoice · credit note · account statement · waybill · entry permit · insurance certificate. Upload is for operations and finance, and the client sees them in \"My documents\" marked as from Diziel."
+  },
+  "ui.95040": {
+   "ar": "نقلات قديمة نُقلت إلى الأرشيف — تُفتح البوليصة للاطلاع فقط، ولا تُحسب ضمن النقلات الحالية.",
+   "en": "Old trips were moved to the archive — the waybill opens for viewing only, and is not counted among current trips."
+  },
+  "ui.95041": {
+   "ar": "كود الإحالة الخاص بك",
+   "en": "Your referral code"
+  },
+  "ui.95042": {
+   "ar": "لا توجد فواتير في هذه الفترة.",
+   "en": "No invoices in this period."
+  },
+  "ui.95043": {
+   "ar": "النسبة = المحصّل في الفترة ÷ المفوتر في الفترة. الفواتير الملغاة والمسودات لا تُحسب، والدفعات الملغاة لا تُحسب.",
+   "en": "Ratio = collected in the period ÷ invoiced in the period. Cancelled invoices and drafts are not counted, and cancelled payments are not counted."
+  },
+  "ui.95044": {
+   "ar": "المتبقّي = مستحق − محصّل من العميل. هذا ليس مدفوعًا للمورد — مدفوعات المورد تظهر في التسوية.",
+   "en": "Remaining = due − collected from the client. This is not paid to the supplier — supplier payments appear in the settlement."
+  },
+  "ui.95045": {
+   "ar": "لا توجد نقلات منفّذة في هذه الفترة.",
+   "en": "No executed trips in this period."
+  },
+  "ui.95046": {
+   "ar": "يتوقف العميل عندما يكون عليه متأخر ≥ هذا المبلغ، وأقدم فاتورة متأخرة ≥ هذه الأيام. في وضع «منع» يُرفض إنشاء عمل جديد للعميل، والاستثناء لمسؤول مالي بسبب مكتوب ويُسجَّل باسمه. يُرفع التوقف تلقائيًا بمجرد التحصيل.",
+   "en": "The client is suspended when the overdue amount is ≥ this amount and the oldest overdue invoice is ≥ these days. In \"block\" mode, creating new work for the client is refused, and the exception is for a finance officer with a written reason recorded under his name. The suspension is lifted automatically as soon as payment is collected."
+  },
+  "ui.95047": {
+   "ar": "لا توجد مستحقات.",
+   "en": "No dues."
+  },
+  "ui.95048": {
+   "ar": "انضم إلى ديزل من هذا الرابط:",
+   "en": "Join Diziel from this link:"
+  },
+  "ui.95049": {
+   "ar": "لا توجد خطط بهذه الحالة.",
+   "en": "No plans in this status."
+  },
+  "ui.95050": {
+   "ar": "لا توجد خطط نقل بعد — أنشئ خطة جديدة",
+   "en": "No transport plans yet — create a new plan"
+  },
+  "ui.95051": {
+   "ar": "لا توجد مواعيد سداد على هذه الخطة.",
+   "en": "No payment dates on this plan."
+  },
+  "ui.95052": {
+   "ar": "لا توجد إصدارات قديمة — هذه أول نسخة.",
+   "en": "No old versions — this is the first version."
+  },
+  "ui.95053": {
+   "ar": "لا توجد خطط مطابقة.",
+   "en": "No matching plans."
+  },
+  "ui.95054": {
+   "ar": "سيُحفظ إصدار جديد، وستعود الخطة مسودة تنتظر الاعتماد. الطلبات المتولدة من قبل تبقى بسعرها وإصدارها.",
+   "en": "A new version will be saved, and the plan returns to draft awaiting approval. Previously generated orders keep their price and version."
+  },
+  "ui.95055": {
+   "ar": "تم حفظ إصدار جديد — عادت الخطة مسودة",
+   "en": "New version saved — the plan returned to draft"
+  },
+  "ui.95056": {
+   "ar": "لا يوجد جدول سداد على الخطة.",
+   "en": "There is no payment schedule on the plan."
+  },
+  "ui.95057": {
+   "ar": "لا توجد تذاكر بعد.",
+   "en": "No tickets yet."
+  },
+  "ui.95058": {
+   "ar": "لا توجد تقييمات في هذا الشهر.",
+   "en": "No ratings this month."
+  },
+  "ui.95059": {
+   "ar": "لا توجد مستندات أطراف تنتظر الاعتماد.",
+   "en": "No party documents awaiting approval."
+  },
+  "ui.95060": {
+   "ar": "مستند مطلوب — لا يمكنك بدء أول نقلة قبل رفعها واعتمادها.",
+   "en": "Document required — you cannot start the first trip before it is uploaded and approved."
+  },
+  "ui.95061": {
+   "ar": "لا توجد مقارنة",
+   "en": "No comparison"
+  },
+  "ui.95062": {
+   "ar": "هذه الأرقام توضح على كم نقلة حُسبت النسبة فعلًا، حتى لا تُحسب نسبة على بيانات ناقصة.",
+   "en": "These figures show over how many trips the ratio was actually calculated, so that no ratio is taken on incomplete data."
+  },
+  "ui.95063": {
+   "ar": "لا توجد نقلات منفّذة في هذا الشهر.",
+   "en": "No executed trips this month."
+  },
+  "ui.95064": {
+   "ar": "لا توجد مهام في هذا الشهر.",
+   "en": "No tasks this month."
+  },
+  "ui.95065": {
+   "ar": "لا يوجد وكلاء مسجلون في التقرير.",
+   "en": "No agents registered in the report."
+  },
+  "ui.95066": {
+   "ar": "على عربيات غير مرتبطة بأي وكيل.",
+   "en": "on trucks not linked to any agent."
+  },
+  "ui.95067": {
+   "ar": "هذه الأهداف هي التي تحدد لون كل مؤشر على اللوحة (أخضر/أصفر/أحمر)، وتستخدمها شاشة الطاقة الاستيعابية وشاشة خدمة العملاء كذلك.",
+   "en": "These targets set the colour of each indicator on the dashboard (green/yellow/red), and the capacity screen and the customer-service screen use them too."
+  },
+  "ui.95068": {
+   "ar": "تم الحفظ:",
+   "en": "Saved:"
+  },
+  "ui.95069": {
+   "ar": "النسخ غير متاح — حدد النص وانسخه",
+   "en": "Copy is not available — select the text and copy it"
+  },
+  "ui.95070": {
+   "ar": "الوكلاء يُرفعون مقفولين. أول تشغيل قرارك: اضغط «شغّل الوكيل» على من تريد.",
+   "en": "Agents are uploaded paused. The first run is your decision: press \"Run agent\" on the ones you want."
+  },
+  "ui.95071": {
+   "ar": "لم يُبنَ بعد",
+   "en": "Not built yet"
+  },
+  "ui.95072": {
+   "ar": "لا توجد اقتراحات مفتوحة الآن. شغّل أي وكيل من أعلى، أو انتظر الدورة القادمة.",
+   "en": "No open suggestions right now. Run any agent above, or wait for the next cycle."
+  },
+  "ui.95073": {
+   "ar": "مسودة جاهزة — لا إرسال من النظام. راجعها وأرسلها بنفسك.",
+   "en": "Draft ready — nothing is sent from the system. Review it and send it yourself."
+  },
+  "ui.95074": {
+   "ar": "اكتب كود النقلة لعرض العربية والرسوم المتوقعة للإلغاء قبل أي تعديل.",
+   "en": "Enter the trip code to see the truck and the expected cancellation fee before any change."
+  },
+  "ui.95075": {
+   "ar": "هذه هي نفس العربية الحالية (",
+   "en": "This is the same current truck ("
+  },
+  "ui.95076": {
+   "ar": "النقطة غير موجودة.",
+   "en": "The point does not exist."
+  },
+  "ui.95077": {
+   "ar": "لا يوجد طابور متاح لحسابك.",
+   "en": "No queue is available for your account."
+  },
+  "ui.95078": {
+   "ar": "لا يوجد عمل في طابورك الآن.",
+   "en": "No work in your queue right now."
+  },
+  "ui.95079": {
+   "ar": "المجموع يجب أن يساوي ١٠٠٪ — الآن",
+   "en": "The total must equal 100% — currently"
+  },
+  "ui.95080": {
+   "ar": "تم إنشاء طلب",
+   "en": "Request created"
+  },
+  "ui.95081": {
+   "ar": "تم إنشاء عقد سعر ثابت",
+   "en": "Fixed-price contract created"
+  },
+  "ui.95082": {
+   "ar": "خطتك = مسارك المحفوظ. تُسعَّر فورًا، وتتحول إلى طلب بضغطة، ويمكنك مشاركتها أو تحويلها إلى عقد سعر ثابت. الخطة المستخدمة تُقفل وتبقى سجلًا.",
+   "en": "Your plan = your saved route. It is priced instantly, turns into a request in one click, and you can share it or convert it into a fixed-price contract. A plan that is used is locked and stays as a record."
+  },
+  "ui.95083": {
+   "ar": "لا توجد خطط بعد. اضغط «خطة جديدة» واحفظ مسارك أولًا.",
+   "en": "No plans yet. Press \"New plan\" and save your route first."
+  },
+  "ui.95084": {
+   "ar": "تعذّرت قراءة الرادار",
+   "en": "Could not read the radar"
+  },
+  "ui.95085": {
+   "ar": "الرادار يعرض العربيات التي ليست في نقلة (ليست مسلَّمة ولا مقفولة ولا ملغاة). الموقع يأتي من تطبيق السائق كل ٥ دقائق، وما تجاوز ١٥ دقيقة يُحسب «قديمًا». الوكيل والمالك من ملف العربية.",
+   "en": "The radar shows trucks that are not on a trip (not delivered, not locked and not cancelled). Location comes from the driver app every 5 minutes, and anything older than 15 minutes counts as \"stale\". The agent and owner come from the truck file."
+  },
+  "ui.95086": {
+   "ar": "لا يوجد موقع",
+   "en": "No location"
+  },
+  "ui.95087": {
+   "ar": "تم إنشاء الطلب",
+   "en": "Request created"
+  },
+  "ui.95088": {
+   "ar": "هل تلغي طلب العرض هذا؟",
+   "en": "Cancel this quote request?"
+  },
+  "ui.95089": {
+   "ar": "واتساب يُوثَّق يدويًا من موظف ديزل. كود التحقق الخاص بك:",
+   "en": "WhatsApp is verified manually by a Diziel employee. Your verification code:"
+  },
+  "ui.95090": {
+   "ar": "تم حفظ الإجراء",
+   "en": "Action saved"
+  },
+  "ui.95091": {
+   "ar": "الخطوة «التلقائية» تُقرأ من بيانات النقلة نفسها (بوليصة · إثبات تسليم · تحديد الميعاد · فاتورة · تسوية) — لا تقييم بغير دليل. والخطوة اليدوية تُعلَّم من الشاشة.",
+   "en": "The \"automatic\" step is read from the trip data itself (waybill · proof of delivery · scheduled time · invoice · settlement) — no rating without evidence. The manual step is marked from the screen."
+  },
+  "ui.95092": {
+   "ar": "لا توجد مهام مسندة لأحد.",
+   "en": "No tasks assigned to anyone."
+  },
+  "ui.95093": {
+   "ar": "كل موظف بأرقامه: بنوده في كل مرحلة، وما بلا دليل بالرقم، وآخر حركة عملها، والمرحلة التي يقف فيها وما ينتظره. الضغط على الكارت يفلتر اللوحة على بنوده.",
+   "en": "Each employee with his numbers: his items at every stage, what has no evidence with the number, his last action, the stage he is at and what he is waiting for. Clicking the card filters the board to his items."
+  },
+  "ui.95094": {
+   "ar": "تم حفظ البند",
+   "en": "Item saved"
+  },
+  "ui.95095": {
+   "ar": "هل تغلق النافذة؟ ما كُتب فيها سيضيع.",
+   "en": "Close the window? What was written in it will be lost."
+  },
+  "ui.95096": {
+   "ar": "تعذّر جلب المناقصات:",
+   "en": "Could not fetch the tenders:"
+  },
+  "ui.95097": {
+   "ar": "لا توجد مناقصات مسجلة بعد — اضغط «+ مناقصة جديدة».",
+   "en": "No tenders registered yet — press \"+ New tender\"."
+  },
+  "ui.95098": {
+   "ar": "لم يُقدَّم بعد",
+   "en": "Not submitted yet"
+  },
+  "ui.95099": {
+   "ar": "لا توجد بنود — سعّر مسارًا أو أكثر أولًا.",
+   "en": "No items — price one or more routes first."
+  },
+  "ui.95100": {
+   "ar": "حدّد البنود الفائزة واكتب سعر الترسية إن اختلف عن سعرنا:",
+   "en": "Mark the winning items and write the award price if it differs from ours:"
+  },
+  "ui.95101": {
+   "ar": "لا توجد مستندات — كراسة الشروط والتأمين والعروض.",
+   "en": "No documents — the terms booklet, insurance and offers."
+  },
+  "ui.95102": {
+   "ar": "الإجبارية مفعّلة — لا يوجد اعتماد للوحدة وصورها الإجبارية ناقصة. المدير فقط يتجاوز بسبب مكتوب.",
+   "en": "Enforcement is on — the unit is not approved and its mandatory photos are missing. Only the admin can override with a written reason."
+  },
+  "ui.95103": {
+   "ar": "الإجبارية مقفولة — تُفعَّل من الإعدادات. سجّل الصور من الآن؛ وعند تفعيلها يكون كل شيء جاهزًا.",
+   "en": "Enforcement is off — it is enabled from settings. Record the photos from now; when it is enabled everything will be ready."
+  },
+  "ui.95104": {
+   "ar": "الاعتماد يُقفل حتى تكتمل الزوايا الخمس (عند تفعيل الإجبارية). المدير فقط يستطيع التجاوز بسبب مكتوب.",
+   "en": "Approval is locked until the five corners are complete (when enforcement is on). Only the admin can override with a written reason."
+  },
+  "ui.95105": {
+   "ar": "هل تحذف هذا الوزن؟",
+   "en": "Delete this weight?"
+  },
+  "ui.95106": {
+   "ar": "أُلغي الاستثناء",
+   "en": "Exception cancelled"
+  },
+  "ui.95107": {
+   "ar": "لا يوجد دليل مسجّل لهذا البند.",
+   "en": "No recorded evidence for this item."
+  },
+  "ui.95108": {
+   "ar": "لا توجد بنود بهذا الفلتر.",
+   "en": "No items with this filter."
+  },
+  "ui.95109": {
+   "ar": "كل بنود الخطة، وحالة كل بند من الدليل: إثبات معتمد = مقفول بدليل · إثبات بانتظار المراجعة = ينتظر مراجعة · لا إثبات = بلا دليل. والبنود التي تمنع الإطلاق هي بنود بوابات الإطلاق التي لم تُقفل بدليل بعد.",
+   "en": "All plan items, and the evidence status of each: approved evidence = closed with evidence · evidence awaiting review = awaiting review · no evidence = without evidence. The items that block launch are the launch-gate items that are not yet closed with evidence."
   }
  }
 }
