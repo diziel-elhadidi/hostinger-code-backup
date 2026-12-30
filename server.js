@@ -2868,6 +2868,7 @@ async function apiInner(req, res, url) {
       }
     }
   }   // الشروط والخصوصية والإقرارات (بعد الدخول: حالة/قبول + إدارة النصوص للإدارة)
+  if (await require('./ownerdash').route(ctx)) return;   // غرفة المالك: الأرقام والخطط والقرارات والفريق (المالك/الإدارة، 2026-12-30)
   if (await require('./ownerroom').route(ctx)) return;   // غرفتي + مهام الفريق + صفحة الوكيل (المالك فقط، 2026-12-08)
   if (await require('./documents').route(ctx)) return;   // مستودع المستندات
   if (await require('./acquire').route({ res, url, p, method, u, send, forbid })) return;
