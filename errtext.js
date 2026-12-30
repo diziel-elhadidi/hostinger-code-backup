@@ -476,6 +476,7 @@ const MAP = {
 "طلب الأقساط حُسم من قبل:":"The instalment request has already been decided:",
 "عندك طلب أو ارتباط قائم على نفس الشاحنة":"You already have an open request or link on this same truck",
 "السائق مرتبط بنفس الشاحنة بالفعل":"This driver is already linked to this same truck",
+"عمولة ديزل وتكلفة/هامش التأمين مش من صلاحية السيلز: ":"Diesel commission and insurance cost/margin are not available to the sales role: ",
 };
 const IDX = {};
 for (const k of Object.keys(MAP)) { const kt = k.trim(); let v = MAP[k]; if (/[\s:]$/.test(k) && !/\s$/.test(v)) v = v + ' '; IDX[kt] = v; }   // 2026-12-15: توحيد المسافات — الرسائل بتتبني بـtemplate literals فالمسافة الأخيرة بتضيع
