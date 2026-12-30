@@ -2,6 +2,16 @@
 // 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
 // الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
+  // 2026-12-30 (LOAD-CONSOLIDATION): أسباب وحالات تجميع الحمولات
+  load_consolidation_reasons: {
+    'مجموع الطن أكبر من سعة العربية': ['NO_CAPACITY', 'Total tons exceed the truck capacity'],
+    'خط مختلف عن باقي الشحنة': ['DIFFERENT_LANE', 'Different lane from the rest of the load'],
+    'نوع بضاعة مختلف — مينفعش يتخلط': ['DIFFERENT_CARGO', 'Different cargo kind - cannot be mixed'],
+    'المواعيد مش متقاطعة': ['TIME_WINDOW', 'Time windows do not overlap'],
+    'بيانات الشحنة ناقصة': ['BAD_DATA', 'Shipment data is incomplete'],
+    'متجمّعة': ['GROUPED', 'Grouped'],
+    'لوحدها': ['ALONE', 'Alone'],
+  },
   // 2026-12-29 (UJ-CORE-02): أسباب إن النقلة ما تدخلش الأرشيف + أعمدة التصدير
   ops_archive_reasons: {
     'النقلة مش مقفولة مالياً': ['NOT_CLOSED', 'Trip is not financially closed'],
