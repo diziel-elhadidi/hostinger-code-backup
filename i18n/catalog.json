@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94530,
+   "ui": 94552,
    "enum": 1
   },
   "counts": {
-   "total": 20244,
+   "total": 20266,
    "error": 2089,
    "ui": 17421,
    "enum": 238
@@ -101232,6 +101232,94 @@
   "ui.94529": {
    "ar": "بلاطات الحزمة",
    "en": "Package tiles"
+  },
+  "ui.94530": {
+   "ar": "اتسجلت الحركة · الرصيد {v}",
+   "en": "Movement recorded · balance {v}"
+  },
+  "ui.94531": {
+   "ar": "النولون (جنيه)",
+   "en": "Freight (EGP)"
+  },
+  "ui.94532": {
+   "ar": "قرار ٩٠٧/٢٠٢٦ — منع الكوبري",
+   "en": "Decree 907/2026 - bridge crossing prohibited"
+  },
+  "ui.94533": {
+   "ar": "إجراء الكوبري الحالي: {v}",
+   "en": "Current bridge action: {v}"
+  },
+  "ui.94534": {
+   "ar": "علم ومراجعة (flag)",
+   "en": "Flag and review"
+  },
+  "ui.94535": {
+   "ar": "الزيادة فوق {v}% من الحد القانوني = ممنوع كوبري. الإجراء بيتغيّر من الإعدادات (overload_bridge_action) مش من الكود.",
+   "en": "An excess above {v}% of the legal limit means no bridge crossing. The action is changed from settings (overload_bridge_action), not from the code."
+  },
+  "ui.94536": {
+   "ar": "النولون المرجعي للطن: {v} جنيه — استرشادي",
+   "en": "Reference freight per ton: {v} EGP - indicative"
+  },
+  "ui.94537": {
+   "ar": "احسب المرجع",
+   "en": "Calculate the reference"
+  },
+  "ui.94538": {
+   "ar": "الوحدة (بالتة خشب/بلاستيك…)",
+   "en": "Unit (wooden/plastic pallet…)"
+  },
+  "ui.94539": {
+   "ar": "خارج (مع الطرف)",
+   "en": "Out (with the party)"
+  },
+  "ui.94540": {
+   "ar": "راجع (من الطرف)",
+   "en": "Returned (by the party)"
+  },
+  "ui.94541": {
+   "ar": "رقم النقلة (اختياري)",
+   "en": "Trip code (optional)"
+  },
+  "ui.94542": {
+   "ar": "رصيد الوحدات (بالكميات)",
+   "en": "Unit balance (by quantity)"
+  },
+  "ui.94543": {
+   "ar": "أطراف عليهم وحدات: {v1} · إجمالي المفتوح: {v2}",
+   "en": "Parties holding units: {v1} · total outstanding: {v2}"
+  },
+  "ui.94544": {
+   "ar": "خرج",
+   "en": "Out"
+  },
+  "ui.94545": {
+   "ar": "رجع",
+   "en": "Returned"
+  },
+  "ui.94546": {
+   "ar": "مفيش حركات وحدات مسجلة.",
+   "en": "No unit movements are recorded."
+  },
+  "ui.94547": {
+   "ar": "متأخر (أكتر من {v} يوم)",
+   "en": "Overdue (more than {v} days)"
+  },
+  "ui.94548": {
+   "ar": "أيام من آخر حركة",
+   "en": "Days since the last movement"
+  },
+  "ui.94549": {
+   "ar": "أيام تأخير",
+   "en": "Days late"
+  },
+  "ui.94550": {
+   "ar": "مفيش وحدات متأخرة.",
+   "en": "No units are overdue."
+  },
+  "ui.94551": {
+   "ar": "حركة وحدة",
+   "en": "Unit movement"
   }
  }
 }
