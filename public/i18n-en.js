@@ -19839,5 +19839,19 @@ window.I18N_EN={
   "العرض {v} · شروط العميل: {t} · سلفة {a}% · صبر {d} يوم":"Offer {v} · client terms: {t} · advance {a}% · patience {d} days",
   " (سلفة {v}%)":" (advance {v}%)",
   " (العميل {v1} يوم · الناقل {v2})":" (client {v1} days · carrier {v2})",
-  " ({v})":" ({v})"
+  " ({v})":" ({v})",
+  "تخصص الناقلين":"Carrier specialties",
+  "كل ناقل وتصنيفه من تاريخه الفعلي: متخصص خط، متخصص بضاعة، متنوع، ولا جديد. اكتب خط أو نوع بضاعة والنظام يرتب اللي يغطيها.":"Every carrier and how it is classified from its actual history: lane specialist, cargo specialist, mixed, or new. Enter a lane or a cargo type and the system ranks who covers it.",
+  "الخط (من ← إلى)":"Lane (from → to)",
+  "أعد الحساب":"Recompute",
+  "الدرجة / الحصة":"Score / share",
+  "مفيش ناقلين مصنّفين — دوس «أعد الحساب» بعد ما تكون النقلات مسجلة":"No carriers are classified yet - press Recompute once trips are recorded",
+  "دوس على أي ناقل تشوف تفصيل خطوطه وبضاعته.":"Tap any carrier to see its lanes and cargo breakdown.",
+  "عدد الناقلين: {n}":"Carriers: {n}",
+  "تخصص الناقل {v}":"Carrier specialty {v}",
+  "التصنيف: {v} · النقلات: {n}":"Class: {v} · trips: {n}",
+  "أعلى خط: {v}":"Top lane: {v}",
+  "أعلى بضاعة: {v}":"Top cargo: {v}",
+  "آخر حساب: {v}":"Last computed: {v}",
+  "اتحسب تاني: {n} ناقل":"Recomputed: {n} carriers"
 };
