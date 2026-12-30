@@ -41,7 +41,13 @@ function hasCompletePod(opCode) {
   if (!code) return false;
   let pod = false, sig = false;
   try { const PP = require('./payproof'); pod = !!PP.hasPod(code); sig = !!(PP.receiverSig && PP.receiverSig(code)); } catch (e) { pod = false; sig = false; }
-  return pod && sig;
+  if (pod && sig) return true;
+  // SETTLE-REJECTS-ALREADY-CLOSED-TRIP (٣٠/١٢/٢٠٢٦): البوابة متكسرش داتا قديمة. نقلة اتسجل عليها «تم التسليم»
+  //   قبل التشديد (POD موجود بس توقيع المستلم مش مسجل) بتعدّي — والشرط الكامل يبقى إلزامي من دلوقتي ورايح.
+  if (pod) {
+    try { if (require('./stages').has(code, 13)) return true; } catch (e) { }
+  }
+  return false;
 }
 const POD_MSG = 'مفيش إثبات تسليم مكتمل: لازم صورة إثبات التسليم (POD) **و** توقيع المستلم على البوليصة. ارفع الاتنين وبعدها سجّل.';
 
