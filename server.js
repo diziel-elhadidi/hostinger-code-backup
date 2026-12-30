@@ -2031,6 +2031,7 @@ async function apiInner(req, res, url) {
   if (await require('./fintestkey').route({ res, method, p, u: getUser(req), send, forbid })) return;   // بند 433: مفتاح مؤقت (ساعة) للتقارير المالية على بيئة التيست
   if (await require('./perms').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad })) return;
   if (await require('./privacy').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad, nf, ip: clientIp(req) })) return;   // بند ٢٩٤
+  if (await require('./itemsapi').route({ req, res, url, method, u: getUser(req), send, readBody, forbid, bad, nf })) return;   // SHEET-ITEMS-034: شاشة البنود بتقرا من sheet_items — مش من الشيت
   if (await require('./agenttargets').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad, nf })) return;   // بند ٢٠٣
   if (await require('./truckfile').route({ req, res, p, method, u: getUser(req), send, forbid, bad, nf })) return;   // بند ٣٨٣
   if (await require('./escalation').route({ req, res, p, method, u: getUser(req), send, readBody, forbid, bad, nf })) return;   // بند ٣٥٩
