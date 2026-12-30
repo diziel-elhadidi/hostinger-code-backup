@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94376,
+   "ui": 94390,
    "enum": 1
   },
   "counts": {
-   "total": 20090,
+   "total": 20104,
    "error": 2089,
    "ui": 17421,
    "enum": 238
@@ -100616,6 +100616,62 @@
   "ui.94375": {
    "ar": " ({v})",
    "en": " ({v})"
+  },
+  "ui.94376": {
+   "ar": "تخصص الناقلين",
+   "en": "Carrier specialties"
+  },
+  "ui.94377": {
+   "ar": "كل ناقل وتصنيفه من تاريخه الفعلي: متخصص خط، متخصص بضاعة، متنوع، ولا جديد. اكتب خط أو نوع بضاعة والنظام يرتب اللي يغطيها.",
+   "en": "Every carrier and how it is classified from its actual history: lane specialist, cargo specialist, mixed, or new. Enter a lane or a cargo type and the system ranks who covers it."
+  },
+  "ui.94378": {
+   "ar": "الخط (من ← إلى)",
+   "en": "Lane (from → to)"
+  },
+  "ui.94379": {
+   "ar": "أعد الحساب",
+   "en": "Recompute"
+  },
+  "ui.94380": {
+   "ar": "الدرجة / الحصة",
+   "en": "Score / share"
+  },
+  "ui.94381": {
+   "ar": "مفيش ناقلين مصنّفين — دوس «أعد الحساب» بعد ما تكون النقلات مسجلة",
+   "en": "No carriers are classified yet - press Recompute once trips are recorded"
+  },
+  "ui.94382": {
+   "ar": "دوس على أي ناقل تشوف تفصيل خطوطه وبضاعته.",
+   "en": "Tap any carrier to see its lanes and cargo breakdown."
+  },
+  "ui.94383": {
+   "ar": "عدد الناقلين: {n}",
+   "en": "Carriers: {n}"
+  },
+  "ui.94384": {
+   "ar": "تخصص الناقل {v}",
+   "en": "Carrier specialty {v}"
+  },
+  "ui.94385": {
+   "ar": "التصنيف: {v} · النقلات: {n}",
+   "en": "Class: {v} · trips: {n}"
+  },
+  "ui.94386": {
+   "ar": "أعلى خط: {v}",
+   "en": "Top lane: {v}"
+  },
+  "ui.94387": {
+   "ar": "أعلى بضاعة: {v}",
+   "en": "Top cargo: {v}"
+  },
+  "ui.94388": {
+   "ar": "آخر حساب: {v}",
+   "en": "Last computed: {v}"
+  },
+  "ui.94389": {
+   "ar": "اتحسب تاني: {n} ناقل",
+   "en": "Recomputed: {n} carriers"
   }
  }
 }
