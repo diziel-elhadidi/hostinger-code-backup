@@ -5063,8 +5063,14 @@ const BUILD_SHA = (() => {
   //   و.deployed_sha آخر خيار لأنه أثبت إنه بيكدب (فضل 6b9c387b بعد نشرة 6b4d42c0).
   const fs2 = require('node:fs'); const path2 = require('node:path');
   const rd = (p) => { try { const v = String(fs2.readFileSync(p, 'utf8')).trim(); return v ? v.slice(0, 10) : null; } catch (e) { return null; } };
+  // ٢٠٢٦-١٢-٣٠ (أمر main): الدليل لازم يبقى منقول من النشر نفسه مش من HEAD الشجرة.
+  //   النسخ اليدوي (نقل شجرة فرع على التيست) مابيحركش HEAD، فالصحة كانت بتقول sha قديم —
+  //   دليل كاذب. الترتيب بقى: ختم النشر (.deployed_commit اللي scripts/stamp-deploy.sh بيكتبه)
+  //   وبعده .deployed-commit وبعده .deployed_sha، وآخر حاجة git (لما الشجرة نفسها هي اللي شغالة).
+  const stamp = rd(path2.join(__dirname, 'hbuilds', '.deployed_commit')) || rd(path2.join(__dirname, 'hbuilds', '.deployed-commit')) || rd(path2.join(__dirname, 'hbuilds', '.deployed_sha'));
+  if (stamp) return stamp;
   try { const g = String(require('node:child_process').execSync('git rev-parse HEAD', { cwd: __dirname, timeout: 2000 })).trim(); if (g) return g.slice(0, 10); } catch (e) {}
-  return rd(path2.join(__dirname, 'hbuilds', '.deployed_commit')) || rd(path2.join(__dirname, 'hbuilds', '.deployed_sha')) || null;
+  return null;
 })();
 const assetV = (() => { let v = null, stamp = null; return () => {
   // ASSETV-MTIME (٢٩ ديسمبر ٢٠٢٦): الرقم كان بيتحسب مرة واحدة لكل عملية، فأي ملف بيتغيّر بدون إعادة تشغيل
