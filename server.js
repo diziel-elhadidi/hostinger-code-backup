@@ -1665,6 +1665,10 @@ async function apiInner(req, res, url) {
   if (method === 'GET' && p[0] === 'dup-findings') {   // 2026-12-19: تقرير التكرار المحتمل — للعرض بس، مفيش حذف
     const _u = getUser(req); if (!_u) throw forbid('مطلوب تسجيل الدخول');
     const qs2 = new URL(url, 'http://x').searchParams;
+    // DUP-SCOPE-1229 (٣٠ ديسمبر ٢٠٢٦ — قرار محمد): التقرير ده كان بيرجع كل الصفوف لأي مسجّل،
+    //   بما فيهم العميل والسواق والوكيل والمورد — بيانات فحص داخلية بره نطاقهم. بقى للمراجعة والإدارة بس.
+    const _DUP_ROLES = ['admin', 'executive', 'data', 'reviewer'];
+    if (!_DUP_ROLES.includes(String(_u.role || '').trim())) throw forbid('تقرير التكرار الداخلي — للمراجعة والإدارة فقط');
     const kind = String(qs2.get('kind') || '').trim();
     // 2026-12-19 (CI): الجدول بيتعمل من scripts/dup-scan.js — قاعدة جديدة من غير سكان كانت بتضرب no such table
     try { D.db.exec('CREATE TABLE IF NOT EXISTS dup_findings (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, a TEXT, b TEXT, score REAL, at TEXT)'); } catch (e) { /* موجود */ }
@@ -4302,6 +4306,10 @@ const SETTINGS_NOT_SAVED = [];
   if (q.get('action')) { _w.push('action=?'); _a.push(String(q.get('action'))); }
   if (q.get('from')) { _w.push('at >= ?'); _a.push(String(q.get('from'))); }
   if (q.get('to')) { _w.push('at <= ?'); _a.push(String(q.get('to')) + 'T23:59:59.999Z'); }
+  // AUDIT-NO-WIDE-1229 (٣٠ ديسمبر ٢٠٢٦ — قرار محمد): المراجع مايسحبش السجل كله، والاستعلام مايتكوّنش بلا WHERE.
+  //   admin: افتراضي آخر ٣٠ يوم. reviewer: لازم يحدد فلتر صفوف بنفسه.
+  if (u.role === 'reviewer' && !_w.length) throw forbid('المراجع لازم يحدد فلتر صفوف (كيان/كود/مستخدم/إجراء/فترة) — مفيش سحب للسجل كله');
+  if (!_w.length) { _w.push('at >= ?'); _a.push(new Date(Date.now() - 30 * 86400000).toISOString()); }
   const _lim = Math.min(500, Math.max(1, parseInt(q.get('limit') || '200', 10) || 200));
   const rows = D.db.prepare('SELECT * FROM audit' + (_w.length ? ' WHERE ' + _w.join(' AND ') : '') + ' ORDER BY id DESC LIMIT ' + _lim).all(..._a); return send(res, 200, rows); }
   if (p[0] === 'actlog' && method === 'GET') { if (u.role !== 'admin' && u.role !== 'reviewer') throw forbid('سجل النشاط لمدير النظام والمراجع المستقل فقط'); ITG('actlog'); return send(res, 200, require('./actlog').list(u, url.searchParams)); }   // سجل النشاط الموحد (قرار 50242112/50271174، تنفيذ p54h17)
