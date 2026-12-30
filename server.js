@@ -937,7 +937,12 @@ function prepare(e, input, u, existing, opts = {}) {
     if (moved && _OAO && ['operations', 'ops_mgr'].indexOf(String(u.role || '')) >= 0) {
       const _OA = require('./opsaccept');
       const _own = (t) => !!t && _OA.sidesOf(t).length > 0;
-      if (_own(_OA.truckOf(full.truck)) || _own(existing ? _OA.truckOf(existing.truck) : null)) throw forbid('هذه العربية عليها مالك — الإسناد للمالك أو وكيله فقط (قرار محمد 2026-12-15)');
+      // 2026-12-30 (قرار محمد 313575789): المكتب والمالك الاتنين يسندوا — المكتب بيساعد مش بيستولي.
+      //   البوابة القديمة كانت بتمنع المكتب تمامًا (وبتمنع الإنشاء من المكتب على أي عربية بمالك).
+      //   دلوقتي المكتب مسموح، وكل إسناد من المكتب على عربية عليها مالك بيتسجل في التدقيق بالنيابة.
+      if (_own(_OA.truckOf(full.truck)) || _own(existing ? _OA.truckOf(existing.truck) : null)) {
+        try { D.audit(u.username, 'assign_on_behalf', 'operations', String(full.code || (existing && existing.code) || ''), { truck: full.truck, by_role: u.role, owner_truck: true, note: 'المكتب أسند بالنيابة عن المالك — قرار محمد 313575789' }); } catch (e) {}
+      }
     }
     if (moved) {
       if (existing && !act.includes(existing.status)) throw bad('لا يمكن تغيير الشاحنة أو السائق بعد انتهاء الرحلة');
