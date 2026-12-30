@@ -712,6 +712,17 @@ function prepare(e, input, u, existing, opts = {}) {
     try { const _ofv = comp.maps.off.get(full.offer); const _cv = _ofv ? _ofv.cargo_value : null;
       if (_cv != null && _cv !== '') { out.declared_value = full.declared_value = _cv; } } catch (x) {}
   }
+  // BOL-RECEIVER-FROM-OFFER (٣٠/١٢/٢٠٢٦): نفس عيب القيمة المعلنة — المستلم اللي بيتكتب على العرض
+  //   عمره ما بيوصل للنقلة، وبوابة البوليصة (bol.js:160) بترفض الإصدار: «اسم المستلم مطلوب» + «رقم موبايل المستلم مطلوب».
+  //   بننسخ الاسم والرقم من العرض وقت الإنشاء لو فاضيين — ومش بنلمس قيمة موجودة.
+  if (e === 'operations' && !existing) {
+    try { const _ofr = comp.maps.off.get(full.offer);
+      if (_ofr) {
+        if ((full.receiver_name == null || full.receiver_name === '') && _ofr.receiver_name) { out.receiver_name = full.receiver_name = _ofr.receiver_name; }
+        if ((full.receiver_phone == null || full.receiver_phone === '') && _ofr.receiver_phone) { out.receiver_phone = full.receiver_phone = _ofr.receiver_phone; }
+        if ((full.receiver_address == null || full.receiver_address === '') && _ofr.receiver_address) { out.receiver_address = full.receiver_address = _ofr.receiver_address; }
+      } } catch (x) {}
+  }
   if (e === 'operations' && !existing) { const of0 = comp.maps.off.get(full.offer); if (of0) {
     // BOL-DECLARED-VALUE-NO-WRITER (٣٠/١٢/٢٠٢٦): القيمة المعلنة للبضاعة بتتنقل من العرض للنقلة أول مرة — وبعدها بتتكتب من المكتب/السيلز
     if ((full.declared_value == null || String(full.declared_value).trim() === '') && of0.cargo_value != null && String(of0.cargo_value).trim() !== '') { out.declared_value = full.declared_value = Number(of0.cargo_value); }

@@ -11,5 +11,7 @@ ok(/!existing && \(full\.declared_value == null \|\| full\.declared_value === ''
 ok(/_ofv\.cargo_value/.test(S), '٣) المصدر: cargo_value من العرض');
 ok(/out\.declared_value = full\.declared_value = _cv/.test(S), '٤) القيمة بتتحط في الصف الجديد');
 ok(/declared_value: trip\.declared_value != null \? trip\.declared_value : null/.test(B), '٥) البوليصة لسه بتقرا قيمة النقلة (السلوك ما اتغيّرش)');
+ok(/BOL-RECEIVER-FROM-OFFER/.test(S), '6) المستلم (اسم/رقم/عنوان) بيتنسخ من العرض وقت الإنشاء');
+ok(/_ofr\.receiver_phone/.test(S) && /full\.receiver_phone === ''/.test(S), '7) النسخ بس لما الحقل فاضي');
 console.log('\nالنتيجة: نجح ' + n + ' · فشل ' + bad);
 if (bad) process.exitCode = 1;
