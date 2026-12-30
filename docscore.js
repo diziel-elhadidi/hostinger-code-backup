@@ -30,7 +30,7 @@ const DEFAULTS = {
       { k: 'trailer_licence', ar: 'رخصة المقطورة', en: 'Trailer licence', w: 10, req: false, any: [{ kind: 'رخصة مقطورة' }, { kind: 'رخصة المقطورة' }] }
     ],
     drivers: [
-      { k: 'national_id', ar: 'الرقم القومي', en: 'National ID', w: 25, req: true, any: [{ field: 'national_id', valid: 'national_id' }, { kind: 'صورة الرقم القومي' }, { kind: 'بطاقة الرقم القومي' }] },
+      { k: 'national_id', ar: 'الرقم القومي', en: 'National ID', w: 25, req: true, any: [{ field: 'national_id', valid: 'national_id' }, { kind: 'صورة الرقم القومي' }, { kind: 'بطاقة الرقم القومي' }, { kind: 'بطاقة / سجل تجاري' }] },   // PERMS/DOC-17: النوع اللي رفع السواق بيقبله فعلًا لازم يعدّي البند — من غير ما نخلط السجل التجاري بالرقم القومي في attachkinds
       { k: 'driver_licence', ar: 'رخصة القيادة', en: 'Driving licence', w: 25, req: true, any: [{ kind: 'رخصة قيادة' }, { kind: 'رخصة القيادة' }, { field: 'license_no', valid: 'filled' }] },
       { k: 'face', ar: 'صورة الوش المعتمدة', en: 'Approved face photo', w: 20, req: true, any: [{ field: 'face_ref_approved', valid: 'filled' }] },
       { k: 'driver_licence_exp', ar: 'تاريخ انتهاء الرخصة', en: 'Licence expiry', w: 15, req: true, any: [{ field: 'license_exp', valid: 'future' }] },
