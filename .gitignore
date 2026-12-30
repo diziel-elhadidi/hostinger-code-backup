@@ -1,0 +1,48 @@
+# runtime data / database (never commit)
+data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+node_modules/
+# deploy build output
+*.zip
+# تطبيقات أندرويد بتترفع على السيرفر مباشرة (كبيرة)
+public/download/*.apk
+public/app/
+!public/app/.htaccess
+.gemini-key
+.easykash-key
+.easykash-channel
+
+# سجلات وقت التشغيل (2026-12-14)
+console.log
+stderr.log
+*.log
+
+# سجلات التشغيل مش بتتتبع (2026-12-14) — logrotate على السيرفر
+stderr.log
+*.bak*
+__pycache__/
+.tts-cache/
+.deployed-commit
+*.mp4
+# 2026-12-15 (قرار محمد): حزمة التطبيق المبنية 46 ميجا — أرتيفاكت نشر، مش كود. الجيت للكود.
+app-private/
+
+# بيانات اختبار محلية (2026-12-18)
+.testdata*/
+
+# مجلد بيانات حارس العقد (يتولد كل تشغيل)
+.mcdata/
+.drill
+quota-state.json
+/node_modules/
+
+# 2026-12-22 (أمر محمد 045): ملفات تشغيل التيست والباتشات ماتدخلش git
+.wp09data/
+*.patch
+
+# مخرجات بناء الواجهة (بتتولد عند البناء)
+_bundle/

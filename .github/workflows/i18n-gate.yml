@@ -1,0 +1,63 @@
+name: i18n-logic-gate
+# بوابة قيم المنطق: أي نص عربي مخزّن/بيتقارن/بيتبعت كـvalue مايتغيّرش مع دفعات الترجمة.
+# السبب: دفعة i18n-msa-v4 (18 ديسمبر 2026) غيّرت 'لسه' → 'لم يتم بعد' في doccenter.js،
+# وكانت هتخلي عدّاد «لم يتم بعد» صفر بدل ١٢٩ صف مخزّن.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  logic-values:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: بوابة قيم المنطق
+        id: logic
+        run: node test/i18n-logic-values.test.js
+
+      # ٢٢ ديسمبر ٢٠٢٦ (أمر main): كل نص ظاهر له زوج عربي/إنجليزي، والترجمة على مسار العرض بس.
+      - name: بوابة النص الظاهر (زوج عربي/إنجليزي لكل نص)
+        id: visible
+        run: node test/i18n-visible-strings.test.js
+
+      - name: تطبيع مفتاح الترجمة على الطرفين (فاصلة/تشكيل/تطويل/أرقام)
+        id: norm
+        run: node test/i18n-norm.test.js
+
+      - name: بوابة الترجمة على مسار العرض (ممنوع tr في منطق/SQL/مقارنة)
+        id: displayonly
+        run: node test/i18n-display-only.test.js
+
+      - name: أبلغ نتيجة الـCI (الوكيل بيقراها من issues الريبو)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHA: ${{ github.sha }}
+          BRANCH: ${{ github.ref_name }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOB: ${{ job.status }}
+          S_LOGIC: ${{ steps.logic.outcome }}
+          S_VISIBLE: ${{ steps.visible.outcome }}
+          S_DISPLAY: ${{ steps.displayonly.outcome }}
+          S_NORM: ${{ steps.norm.outcome }}
+        run: |
+          set +e
+          BODY=$(printf 'workflow=i18n-logic-gate\nsha=%s\nbranch=%s\nstatus=%s\nrun=%s\nat=%s\nlogic=%s\nvisible=%s\ndisplay_only=%s\nnorm=%s\n' \
+            "$SHA" "$BRANCH" "$JOB" "$RUN_URL" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$S_LOGIC" "$S_VISIBLE" "$S_DISPLAY" "$S_NORM")
+          echo "----- CI-STATUS -----"
+          echo "$BODY"
+          NUM=$(gh issue list --search 'CI-STATUS in:title' --state all --limit 1 --json number --jq '.[0].number // empty')
+          if [ -z "$NUM" ]; then
+            gh issue create --title 'CI-STATUS' --body "$BODY" >/dev/null && echo "issue_created"
+          else
+            gh issue edit "$NUM" --body "$BODY" >/dev/null && echo "issue_updated=$NUM"
+          fi
+          exit 0

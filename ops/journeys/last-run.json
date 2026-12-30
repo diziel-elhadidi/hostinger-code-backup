@@ -1,0 +1,604 @@
+{
+ "at": "2026-12-24T03:18:29.868Z",
+ "base": "https://test.diziel.app",
+ "rows": [
+  {
+   "code": "ENTRY",
+   "name": "قنوات الدخول",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 10
+  },
+  {
+   "code": "UJ-AQC",
+   "name": "جذب العملاء",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 11
+  },
+  {
+   "code": "UJ-AQA",
+   "name": "جذب الوكلاء",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 10
+  },
+  {
+   "code": "UJ-AQO",
+   "name": "جذب الملاك",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 11
+  },
+  {
+   "code": "UJ-AQD",
+   "name": "جذب السائقين",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 10
+  },
+  {
+   "code": "UJ-AQH",
+   "name": "جذب الكوادر",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 11
+  },
+  {
+   "code": "UJ-CLIENT",
+   "name": "العميل",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 21
+  },
+  {
+   "code": "UJ-DRIVER",
+   "name": "السائق",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 17
+  },
+  {
+   "code": "UJ-DRV",
+   "name": "السواق يطلب عربية",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 11
+  },
+  {
+   "code": "UJ-OWNER",
+   "name": "مالك العربية",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 21
+  },
+  {
+   "code": "UJ-AGENT",
+   "name": "الوكيل",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 9
+  },
+  {
+   "code": "UJ-OPS",
+   "name": "مكتب التشغيل",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 13
+  },
+  {
+   "code": "UJ-ACC",
+   "name": "المحاسبة",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 10
+  },
+  {
+   "code": "UJ-ADMIN",
+   "name": "الإدارة",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 9
+  },
+  {
+   "code": "UJ-AI",
+   "name": "المساعد الذكي",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 10
+  },
+  {
+   "code": "UJ-VENDOR",
+   "name": "مزود الخدمة",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 14
+  },
+  {
+   "code": "UJ-SCORE",
+   "name": "نسبة التوثيق",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 15
+  },
+  {
+   "code": "UJ-PROJ",
+   "name": "المشاريع وموظفين العميل",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 17
+  },
+  {
+   "code": "UJ-ORDER",
+   "name": "شاشة إنشاء الطلب",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 19
+  },
+  {
+   "code": "UJ-PRICE",
+   "name": "مراجعة المكتب والتسعير",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 21
+  },
+  {
+   "code": "UJ-PLAN",
+   "name": "خطة النقل",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 21
+  },
+  {
+   "code": "UJ-TRUCK",
+   "name": "اعتماد الشاحنة وتحركها",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 16
+  },
+  {
+   "code": "UJ-DEP",
+   "name": "الرادار والديبوزيت",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 31
+  },
+  {
+   "code": "UJ-EXP",
+   "name": "مصاريف الطريق والعهدة",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 30
+  },
+  {
+   "code": "UJ-LOAD",
+   "name": "التحميل",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 17
+  },
+  {
+   "code": "UJ-LOAD",
+   "name": "التفريغ",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 17
+  },
+  {
+   "code": "UJ-DISP",
+   "name": "النزاعات والحوادث والعجز",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 66
+  },
+  {
+   "code": "UJ-CP",
+   "name": "التعويضات",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 13
+  },
+  {
+   "code": "UJ-CLOSE",
+   "name": "الإقفال مع العميل",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 16
+  },
+  {
+   "code": "UJ-PAY",
+   "name": "الدفع والمطالبات",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 30
+  },
+  {
+   "code": "UJ-MK",
+   "name": "التسويق والوصول",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "حملات ومحتوى — مالهاش مسار في التطبيق",
+   "steps": 9
+  },
+  {
+   "code": "UJ-VR",
+   "name": "التسجيل والتحقق من الهوية",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 10
+  },
+  {
+   "code": "UJ-CT",
+   "name": "العقود والتوقيع الإلكتروني",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 9
+  },
+  {
+   "code": "UJ-CS",
+   "name": "خدمة العملاء والدعم",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 7
+  },
+  {
+   "code": "UJ-NT",
+   "name": "الإشعارات والتنبيهات",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 7
+  },
+  {
+   "code": "UJ-SC",
+   "name": "الصلاحيات والأمان",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 8
+  },
+  {
+   "code": "UJ-RP",
+   "name": "التقارير والتحليلات",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 12
+  },
+  {
+   "code": "UJ-AR",
+   "name": "الأرشفة والاحتفاظ",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 6
+  },
+  {
+   "code": "UJ-TX",
+   "name": "الضرائب والإقرارات",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 7
+  },
+  {
+   "code": "UJ-KA",
+   "name": "كبار العملاء",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 17
+  },
+  {
+   "code": "UJ-RF",
+   "name": "الإحالات والمكافآت",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 14
+  },
+  {
+   "code": "UJ-TR",
+   "name": "إنهاء الخدمة وحذف البيانات",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 5
+  },
+  {
+   "code": "UJ-LG",
+   "name": "التقاضي والتحصيل القانوني",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 5
+  },
+  {
+   "code": "UJ-ORG",
+   "name": "الهيكل الوظيفي والصلاحيات",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 19
+  },
+  {
+   "code": "UJ-GV",
+   "name": "الحوكمة والشركاء",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 9
+  },
+  {
+   "code": "UJ-HR",
+   "name": "الموظفين والرواتب",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 19
+  },
+  {
+   "code": "UJ-TN",
+   "name": "المناقصات والعقود الكبيرة",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 10
+  },
+  {
+   "code": "UJ-RT",
+   "name": "إدارة الأسعار لكل خط",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 10
+  },
+  {
+   "code": "UJ-CAP",
+   "name": "الطاقة الاستيعابية",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 8
+  },
+  {
+   "code": "UJ-PLN",
+   "name": "الخطط والمهام",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "خطط إدارية — مالهاش مسار",
+   "steps": 11
+  },
+  {
+   "code": "UJ-SLS",
+   "name": "المبيعات",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 10
+  },
+  {
+   "code": "UJ-MKT",
+   "name": "التسويق",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "حملات — مالهاش مسار",
+   "steps": 9
+  },
+  {
+   "code": "UJ-WEB",
+   "name": "الموقع الإلكتروني",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "موقع عام مش منشور على التيست كنسخة كاملة",
+   "steps": 10
+  },
+  {
+   "code": "UJ-SOC",
+   "name": "السوشيال ميديا",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "قنوات خارجية",
+   "steps": 8
+  },
+  {
+   "code": "UJ-VID",
+   "name": "الفيديوهات والبوستات",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "محتوى خارجي",
+   "steps": 8
+  },
+  {
+   "code": "UJ-HQ",
+   "name": "المقر",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "مقر وعمليات بشرية",
+   "steps": 8
+  },
+  {
+   "code": "UJ-I",
+   "name": "الترجمة",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "ملفات ترجمة — بتتقاس بفحص ثابت مش برحلة",
+   "steps": 9
+  },
+  {
+   "code": "UJ-PRV",
+   "name": "الخصوصية وأمن المعلومات",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "سياسات — مالهاش مسار مستخدم",
+   "steps": 10
+  },
+  {
+   "code": "UJ-IT",
+   "name": "الـIT",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "بنية تحتية",
+   "steps": 10
+  },
+  {
+   "code": "UJ-SOP",
+   "name": "الأوبريشن اللي بيربط",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "إجراءات تشغيل ورقية",
+   "steps": 10
+  },
+  {
+   "code": "UJ-MGR",
+   "name": "المديرين",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "إدارة بشرية",
+   "steps": 8
+  },
+  {
+   "code": "UJ-OFF",
+   "name": "الأوراق الرسمية للشركة",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "مستندات قانونية",
+   "steps": 13
+  },
+  {
+   "code": "UJ-SEO",
+   "name": "الـSEO",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "محتوى ومحركات بحث",
+   "steps": 8
+  },
+  {
+   "code": "UJ-GEO",
+   "name": "الـGEO",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "محتوى ومحركات بحث",
+   "steps": 8
+  },
+  {
+   "code": "UJ-SEM",
+   "name": "محركات البحث",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "حملات مدفوعة",
+   "steps": 7
+  },
+  {
+   "code": "UJ-ADS",
+   "name": "الإعلانات",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "حملات مدفوعة",
+   "steps": 9
+  },
+  {
+   "code": "UJ-EVT",
+   "name": "الفعاليات",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "فعاليات خارجية",
+   "steps": 8
+  },
+  {
+   "code": "UJ-INV",
+   "name": "المستثمرين",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "علاقات مستثمرين",
+   "steps": 8
+  },
+  {
+   "code": "UJ-PTN",
+   "name": "الشركاء",
+   "status": "محجوبة",
+   "step": "—",
+   "why": "شراكات خارجية",
+   "steps": 8
+  },
+  {
+   "code": "UJ-EXPS",
+   "name": "مصاريف الشركة",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 10
+  },
+  {
+   "code": "UJ-MT",
+   "name": "الأصول: الصيانة والورش",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 5
+  },
+  {
+   "code": "UJ-PT",
+   "name": "الأصول: قطع الغيار والمخزون",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 4
+  },
+  {
+   "code": "UJ-IN",
+   "name": "الأصول: التأمين ووثائقه",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 5
+  },
+  {
+   "code": "UJ-FL",
+   "name": "الأصول: الوقود والأسطول",
+   "status": "—",
+   "step": "—",
+   "why": "",
+   "steps": 6
+  }
+ ],
+ "total": 74,
+ "passed": 0,
+ "failed": 0,
+ "blocked": 20,
+ "uncovered": 0,
+ "verdict": "NO"
+}

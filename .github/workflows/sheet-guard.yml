@@ -1,0 +1,72 @@
+name: sheet-guard
+# 2026-12-21 (بند UJ-CI-03): حارس الشيت — أي صف بحالة متقدمة لازم دليله تيست موجود وبيعدّي.
+# 2026-12-22 (قرار محمد): الخطوة **مانعة** مش تحذيرية — «ولو حصل مشكلة يضرب الكود».
+# أي صف دليله غلط = البناء يفشل، والرسالة بتقول السبب بالعربي.
+#
+# مصدر الشيت: SHEET_SYNC_KEY + SHEET_SYNC_URL (رابط /api/sheet-key والهيدر X-Sync-Key)،
+# أو SHEET_API_KEY (مفتاح Google API والشيت متشارك للقراءة). مفيش مفتاح = الحارس محجوب مش بايت.
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+  workflow_dispatch:
+
+jobs:
+  sheet-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: تثبيت الاعتماديات
+        run: |
+          if [ -f package-lock.json ]; then npm ci || npm install; else npm install; fi
+
+      - name: قاعدة مصدر للتيستات (من schema.sql)
+        env:
+          NODE_ENV: test
+        run: node scripts/ci-src-db.js
+
+      - name: حارس الشيت (مانع)
+        env:
+          NODE_ENV: test
+          DZ_ENVGUARD_CI: '1'
+          DZ_SRC_DB: ${{ github.workspace }}/ops-data/app.db
+          TMPDIR: ${{ runner.temp }}
+          SHEET_API_KEY: ${{ secrets.SHEET_API_KEY }}
+          SHEET_SYNC_KEY: ${{ secrets.SHEET_SYNC_KEY }}
+          SHEET_SYNC_URL: ${{ vars.SHEET_SYNC_URL }}
+        run: |
+          rc=0
+          if [ -n "$SHEET_SYNC_KEY" ] && [ -n "$SHEET_SYNC_URL" ]; then
+            node tools/sheet-guard/guard.mjs --strict --run-tests --budget 1500 --test-timeout 180 \
+              --url "$SHEET_SYNC_URL" --header "X-Sync-Key: $SHEET_SYNC_KEY" \
+              --out sheet-guard-report.json || rc=$?
+          elif [ -n "$SHEET_API_KEY" ]; then
+            node tools/sheet-guard/guard.mjs --strict --run-tests --budget 1500 --test-timeout 180 \
+              --out sheet-guard-report.json || rc=$?
+          else
+            # 2026-12-25 (أمر محمد): المفتاح مش مضبوط في الـCI = مفيش فشل أحمر.
+            # المرجع: الحارس على السيرفر (~/.sheet-guard.env) اللي بوابة النشر بتقراه.
+            echo "sheet-guard: المفتاح مش مضبوط في الـCI — الفحص اتخطى، بوابة النشر على السيرفر هي اللي بتحكم"
+            echo "::warning title=حارس الشيت::sheet-guard: المفتاح مش مضبوط في الـCI — الفحص اتخطى، بوابة النشر على السيرفر هي اللي بتحكم"
+            exit 0
+          fi
+          if [ "$rc" -ne 0 ]; then
+            echo "::error title=حارس الشيت::البناء واقف — فيه صف في الشيت دليله مش موجود أو التيست بتاعه فاشل. التفاصيل في sheet-guard-report.json وفي اللوج فوق (النتيجة: عدّى/فشل/مااتحققش)."
+            exit "$rc"
+          fi
+          echo "حارس الشيت عدّى — كل صف بحالة متقدمة دليله موجود وبيعدّي"
+
+      - name: ارفع تقرير حارس الشيت
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sheet-guard-report
+          path: sheet-guard-report.json
+          if-no-files-found: ignore

@@ -1,0 +1,73 @@
+<!doctype html>
+<html dir="rtl" lang="ar"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>سجل القرارات — ديزل</title>
+<script>(function(){var d="dark";try{var p=JSON.parse(localStorage.getItem("dz-prefs")||"{}")||{};var t=p.theme;if(t==="light"||t==="dark"){d=t}else if(t==="auto"||t==="system"){d=(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light"}}catch(e){}document.documentElement.setAttribute("data-theme",d);})();</script>
+<style>
+:root{--navy:#0b2240;--teal:#0f766e;--amber:#b45309;--red:#b91c1c;--line:#dbe4ee;--bg:#f4f7fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#12232e;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
+header{background:linear-gradient(160deg,#0b2240,#123b63);color:#fff;padding:18px 16px 14px}
+header h1{margin:0 0 4px;font-size:20px}
+header .sub{opacity:.85;font-size:12.5px}
+main{padding:12px;max-width:1200px;margin:0 auto 40px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 14px}
+.bar input,.bar select{font:inherit;font-size:13px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:#fff;min-width:0}
+.bar input[type=search]{flex:1 1 180px}
+.bar select{flex:1 1 120px;max-width:46%}
+.bar a.btn{font:inherit;font-size:13px;padding:7px 12px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--navy);text-decoration:none}
+section{background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 11px 4px;margin:10px 0;box-shadow:0 1px 2px rgba(11,34,64,.04)}
+section h2{font-size:14.5px;margin:0 0 6px;color:var(--navy);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.n{background:var(--navy);color:#fff;border-radius:7px;font-size:12px;padding:1px 8px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:right;font-size:11px;color:#64748b;font-weight:600;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px 6px;border-bottom:1px solid #eef2f7;vertical-align:top}
+tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#f8fafc}
+td.c{white-space:nowrap;font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--teal);font-weight:600}
+td.when{white-space:nowrap;font-size:11px;color:#475569}
+.st{font-size:11px;border-radius:7px;padding:1px 7px;white-space:nowrap;display:inline-block;background:#eef2f7;color:#334155}
+.st.معتمد{background:#eef2ff;color:#4338ca;font-weight:600}
+.st.مستني{background:#fefce8;color:#a16207}
+.st.منفذ{background:#ecfdf5;color:#047857}
+.st.ملغي{background:#fef2f2;color:#b91c1c}
+.empty{padding:26px;text-align:center;color:#64748b;font-size:13px}
+a.ev{color:var(--teal);font-size:12px;text-decoration:none;border-bottom:1px dotted var(--teal)}
+#theme-sw{display:inline-flex;gap:4px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:3px;margin-inline-start:8px;vertical-align:middle}
+#theme-sw button{font:inherit;font-size:12px;padding:3px 9px;border-radius:7px;border:none;background:transparent;color:#fff;cursor:pointer;opacity:.85}
+#theme-sw button.on{background:#fff;color:#0b2240;opacity:1}
+html[data-theme=dark]{--bg:#0b1220;--line:#1e2c40;--teal:#2dd4bf;--red:#f87171}
+html[data-theme=dark] body{background:#0b1220;color:#e6edf5}
+html[data-theme=dark] section{background:#111b2b;border-color:#1e2c40;box-shadow:none}
+html[data-theme=dark] section h2{color:#e6edf5}
+html[data-theme=dark] .bar input,html[data-theme=dark] .bar select,html[data-theme=dark] .bar a.btn{background:#111b2b;color:#e6edf5;border-color:#1e2c40}
+html[data-theme=dark] th{color:#93a4b8;border-color:#1e2c40}
+html[data-theme=dark] td{border-color:#182437}
+html[data-theme=dark] tbody tr:hover{background:#152134}
+html[data-theme=dark] td.when{color:#b6c4d4}
+html[data-theme=dark] .st{background:#182437;color:#b6c4d4}
+html[data-theme=dark] .st.معتمد{background:#1e1b4b;color:#a5b4fc}
+html[data-theme=dark] .st.مستني{background:#2c2205;color:#fde68a}
+html[data-theme=dark] .st.منفذ{background:#052e22;color:#6ee7b7}
+html[data-theme=dark] .st.ملغي{background:#2c0a0a;color:#fca5a5}
+html[data-theme=dark] .empty{color:#93a4b8}
+@media(max-width:640px){th.h-w,td.h-w{display:none}}
+</style></head>
+<body>
+<header>
+  <a id="v-back" href="https://ops.diziel.app/dashboard" style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.16);color:#fff;text-decoration:none;padding:6px 12px;border-radius:9px;font-size:13px;margin-bottom:8px">→ رجوع لسجل البنود</a>
+  <span id="theme-sw" role="group" aria-label="الوضع"><button type="button" data-t="dark">غامق</button><button type="button" data-t="light">فاتح</button><button type="button" data-t="auto">حسب الجهاز</button></span>
+  <h1 id="ttl">سجل القرارات</h1>
+  <div class="sub" id="sub">تحميل…</div>
+</header>
+<main>
+  <div class="bar">
+    <input type="search" id="q" placeholder="ابحث في نص القرار أو الكود…">
+    <select id="f-section"><option value="">كل الأقسام</option></select>
+    <select id="f-status"><option value="">كل الحالات</option></select>
+  </div>
+  <div id="body"><div class="empty">تحميل…</div></div>
+</main>
+<script src="/dash-decisions.js?v=20261211104700"></script>
+</body></html>

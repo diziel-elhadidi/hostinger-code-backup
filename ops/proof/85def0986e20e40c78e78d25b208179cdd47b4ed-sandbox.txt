@@ -1,0 +1,8 @@
+# إثبات فحوص الساندبوكس — ops/gate-sandbox-checks.sh
+commit=85def0986e20e40c78e78d25b208179cdd47b4ed
+ran_at=2026-12-24T07:28:55Z
+host=modal
+command=bash ops/gate-sandbox-checks.sh --proof <هذا الملف>
+totals=pass:1 fail:1 unknown:0
+check=regression|FAIL|ساندبوكس · rc=1 · [api500] Error: EACCES: permission denied, open '/root/.dz-security/keys/other/backup-sync
+check=qa-tester-265|PASS|ساندبوكس · loopback

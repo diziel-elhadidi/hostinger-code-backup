@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجل الأعطال — ديزل</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#15202b; --muted:#68737d; --line:#e3e7ec; --gold:#b8860b; --bad:#c0392b; --ok:#1e7b4f; }
+  *{box-sizing:border-box} body{margin:0;font-family:"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:#0f1c2e;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+  main{padding:18px;max-width:1100px;margin:0 auto;display:grid;gap:16px}
+  h2{font-size:16px;margin:0 0 8px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);font-size:14px}
+  th{background:#eef1f5;color:#3b4754}
+  tr:last-child td{border-bottom:0}
+  form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+  label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+  input,select,button{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  button{background:var(--gold);color:#fff;border:0;cursor:pointer}
+  button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .bad{color:var(--bad);font-weight:700} .ok{color:var(--ok)} .muted{color:var(--muted);font-size:13px}
+  .err{color:var(--bad);font-size:13px}
+  .pill{padding:2px 8px;border-radius:20px;font-size:12px;background:#eef1f5}
+  .pill.open{background:#fdecea;color:var(--bad)} .pill.fix{background:#fff4e0;color:#8a5a00} .pill.done{background:#e6f5ec;color:var(--ok)}
+</style>
+</head>
+<body>
+<header><b>سجل الأعطال</b><span id="who" class="muted" style="color:#c9d3df"></span></header>
+<main>
+  <div class="err" id="err"></div>
+  <section>
+    <h2>عطل جديد</h2>
+    <form id="f">
+      <label>العربية<select id="truck"></select></label>
+      <label>نوع العطل<select id="kind"></select></label>
+      <label>التاريخ<input id="date" placeholder="يوم/شهر/سنة" maxlength="10" dir="ltr"></label>
+      <label>الورشة<input id="workshop" placeholder="اسم الورشة"></label>
+      <label>التكلفة<input id="cost" inputmode="decimal" placeholder="اتركها فاضية لو مش مقيّم"></label>
+      <label>الحالة<select id="status"></select></label>
+      <label>ملاحظة<input id="note" placeholder="اختياري"></label>
+      <button type="submit">سجّل العطل</button>
+    </form>
+  </section>
+  <section>
+    <h2>الأعطال المسجلة</h2>
+    <table>
+      <thead><tr><th>العربية</th><th>المجموعة</th><th>النوع</th><th>التاريخ</th><th>الورشة</th><th>التكلفة</th><th>الحالة</th><th>مرفق</th><th></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p class="muted" id="note2"></p>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const err = (m) => { $('err').textContent = m || ''; };
+const SCOPE = { own: { ar: 'عربياتي', en: 'My trucks' }, managed: { ar: 'عربيات الغير', en: 'Managed trucks' } };
+const STATUS = { 'مفتوح': { ar: 'مفتوح', en: 'Open', cls: 'open' }, 'قيد الإصلاح': { ar: 'قيد الإصلاح', en: 'Under repair', cls: 'fix' }, 'تم الإصلاح': { ar: 'تم الإصلاح', en: 'Repaired', cls: 'done' }, 'ملغي': { ar: 'ملغي', en: 'Cancelled', cls: '' } };
+const toISO = (v) => { const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
+const fmtDate = (iso) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || '—'); };
+const money = (v) => (v == null ? 'غير مقيّم' : Number(v).toLocaleString('en-US') + ' ج.م');
+async function api(p, opts) {
+  const r = await fetch('/api/' + p, Object.assign({ headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' } }, opts || {}));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+let BASE = 'portal/truck-defects';
+async function boot() {
+  err('');
+  try {
+    let trucks = [];
+    try { const s = await api('portal/car-account'); trucks = (s.trucks || []).map((t) => ({ code: t.truck, plate: t.plate, group: t.group })); }
+    catch (e) { BASE = 'agent/truck-defects'; const s = await api('agent/car-account'); trucks = (s.trucks || []).map((t) => ({ code: t.truck, plate: t.plate, group: t.group })); }
+    $('truck').innerHTML = trucks.map((t) => `<option value="${t.code}">${t.plate || t.code} — ${(SCOPE[t.group] || {}).ar || ''}</option>`).join('');
+    const d = await api(BASE);
+    $('kind').innerHTML = d.kinds.map((k) => `<option>${k}</option>`).join('');
+    $('status').innerHTML = d.statuses.map((s) => `<option>${s}</option>`).join('');
+    render(d);
+  } catch (e) { err(e.message); }
+}
+function render(d) {
+  $('rows').innerHTML = (d.defects || []).map((x) => {
+    const st = STATUS[x.status] || { ar: x.status, en: x.status, cls: '' };
+    return `<tr>
+      <td>${x.plate || x.truck}</td>
+      <td title="${(SCOPE[x.group] || {}).en || ''}">${(SCOPE[x.group] || {}).ar || '—'}</td>
+      <td>${x.kind}</td><td>${fmtDate(x.date)}</td><td>${x.workshop || '—'}</td>
+      <td class="${x.cost == null ? 'muted' : ''}">${money(x.cost)}</td>
+      <td><span class="pill ${st.cls}" title="${st.en}">${st.ar}</span></td>
+      <td>${x.attachment ? '📎 ' + x.attachment.name : '—'}</td>
+      <td>${x.status !== 'تم الإصلاح' ? `<button class="ghost" data-close="${x.id}">تم الإصلاح</button>` : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="9" class="muted">مفيش أعطال مسجلة</td></tr>';
+  $('note2').textContent = d.note || '';
+}
+$('f').addEventListener('submit', async (e) => {
+  e.preventDefault(); err('');
+  try {
+    const body = { truck: $('truck').value, kind: $('kind').value, date: toISO($('date').value) || undefined, workshop: $('workshop').value, cost: $('cost').value === '' ? null : $('cost').value, status: $('status').value, note: $('note').value };
+    await api(BASE, { method: 'POST', body: JSON.stringify(body) });
+    $('workshop').value = ''; $('cost').value = ''; $('note').value = '';
+    render(await api(BASE));
+  } catch (e2) { err(e2.message); }
+});
+document.addEventListener('click', async (e) => {
+  const id = e.target && e.target.getAttribute && e.target.getAttribute('data-close');
+  if (!id) return;
+  try { await api(BASE + '/' + id, { method: 'PUT', body: JSON.stringify({ status: 'تم الإصلاح' }) }); render(await api(BASE)); } catch (e2) { err(e2.message); }
+});
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+'use strict';
+// UJ-PLAN-18.1 — تصريح ناقص أو منتهي
+const { named } = require('./ujv-harness.cjs');
+const N = named('UJ-PLAN-18-1');
+const { boot, PLAN } = require('./ujplan-harness.cjs');
+const { p, clock } = boot();
+clock.t = '2026-12-20T09:00:00Z';
+const noExp = p.create('CL01', Object.assign({}, PLAN, { permit_req: 'مطلوب تصريح ميناء' }), 'c');
+const a1 = p.alertsOf(noExp.id, true).find((x) => x.kind === 'تصريح');
+N.ok(!!a1 && /مفيش تاريخ صلاحية/.test(a1.text), 'تصريح مطلوب من غير تاريخ → تنبيه', a1 && a1.text);
+const exp = p.create('CL01', Object.assign({}, PLAN, { permit_req: 'مطلوب تصريح نقل', permit_exp: '2026-12-01' }), 'c');
+const a2 = p.alertsOf(exp.id, true).find((x) => x.kind === 'تصريح');
+N.ok(!!a2 && /منتهي/.test(a2.text) && a2.level === 'خطر', 'تصريح منتهي → خطر', a2 && a2.text);
+const soon = p.create('CL01', Object.assign({}, PLAN, { permit_req: 'مطلوب تصريح نقل', permit_exp: '2026-12-24' }), 'c');
+const a3 = p.alertsOf(soon.id, true).find((x) => x.kind === 'تصريح');
+N.ok(!!a3 && /هينتهي/.test(a3.text), 'تصريح هينتهي خلال أسبوع → تحذير', a3 && a3.text);
+const ok1 = p.create('CL01', Object.assign({}, PLAN, { permit_req: 'مطلوب تصريح نقل', permit_exp: '2027-06-01' }), 'c');
+N.ok(!p.alertsOf(ok1.id, true).some((x) => x.kind === 'تصريح'), 'تصريح ساري مفيش تنبيه', true);
+const none = p.create('CL01', Object.assign({}, PLAN, { permit_req: 'لا تصاريح' }), 'c');
+N.ok(!p.alertsOf(none.id, true).some((x) => x.kind === 'تصريح'), '«لا تصاريح» مبيطلّعش تنبيه', true);
+N.done();

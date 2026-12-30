@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شاشة المدير — ديزل</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#15202b; --muted:#68737d; --line:#e3e7ec; --gold:#b8860b; --bad:#c0392b; --ok:#1e7b4f; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Tahoma, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#0f1c2e; color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; }
+  header b { font-size:18px; }
+  main { padding:18px; max-width:1100px; margin:0 auto; display:grid; gap:16px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card span { display:block; color:var(--muted); font-size:13px; }
+  .card b { font-size:24px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th, td { padding:9px 10px; text-align:right; border-bottom:1px solid var(--line); font-size:14px; }
+  th { background:#eef1f5; color:#3b4754; font-weight:600; }
+  tr:last-child td { border-bottom:0; }
+  .bad { color:var(--bad); font-weight:700; }
+  .ok { color:var(--ok); }
+  h2 { font-size:16px; margin:0 0 8px; }
+  form { display:flex; flex-wrap:wrap; gap:8px; align-items:end; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  label { display:grid; gap:4px; font-size:13px; color:var(--muted); }
+  input, select, button { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  button { background:var(--gold); color:#fff; border:0; cursor:pointer; }
+  .err { color:var(--bad); font-size:13px; }
+  .muted { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header><b>شاشة المدير</b><span id="who" class="muted" style="color:#c9d3df"></span></header>
+<main>
+  <div class="err" id="err"></div>
+
+  <form id="periodForm">
+    <label>الفترة من<input id="pfrom" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10" dir="ltr" title="From (dd/mm/yyyy)"></label>
+    <label>إلى<input id="pto" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10" dir="ltr" title="To (dd/mm/yyyy)"></label>
+    <button type="submit">اعرض الفترة</button>
+    <span class="muted" id="periodNote"></span>
+  </form>
+
+  <section>
+    <h2>ملخص الفريق</h2>
+    <div class="cards" id="totals"></div>
+  </section>
+
+  <section>
+    <h2>تقاريره (الفترة المختارة)</h2>
+    <table>
+      <thead><tr><th>الموظف</th><th>خلصت</th><th>مفتوحة</th><th>متأخرة</th><th>نقلات مسلّمة</th><th>نقلات جارية</th><th>متابعات</th><th>الإنتاجية</th></tr></thead>
+      <tbody id="reports"></tbody>
+    </table>
+    <p class="muted" id="repNote"></p>
+  </section>
+
+  <section>
+    <h2>فريقي</h2>
+    <table>
+      <thead><tr><th>الموظف</th><th>مهام مفتوحة</th><th>متأخرة</th><th>خلصت (30 يوم)</th><th>نقلات جارية</th><th>اتسلّمت</th><th>متابعات</th><th>آخر حركة</th></tr></thead>
+      <tbody id="team"></tbody>
+    </table>
+    <p class="muted" id="teamNote"></p>
+  </section>
+
+  <section>
+    <h2>متابعة فريقه</h2>
+    <p class="muted">الأعضاء اللي محتاجين وقفة: مهام متأخرة، أو مفيش حركة منهم الشهر ده، أو مفيش أي نشاط مسجّل.</p>
+    <table>
+      <thead><tr><th>الموظف</th><th>السبب</th><th>متأخرة</th><th>آخر حركة</th></tr></thead>
+      <tbody id="attention"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>تفويض وقت الغياب</h2>
+    <form id="delForm">
+      <label>المفوَّض له<select id="delegate"></select></label>
+      <label>من<input id="from" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10" dir="ltr" title="From (dd/mm/yyyy)"></label>
+      <label>إلى<input id="to" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10" dir="ltr" title="To (dd/mm/yyyy)"></label>
+      <label>النطاق<select id="scope"></select></label>
+      <label>السبب<input id="reason" placeholder="سفر / إجازة"></label>
+      <button type="submit">سجّل التفويض</button>
+    </form>
+    <table style="margin-top:10px">
+      <thead><tr><th>المفوَّض له</th><th>من</th><th>إلى</th><th>النطاقات</th><th>الحالة</th><th></th></tr></thead>
+      <tbody id="dels"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const err = (m) => { $('err').textContent = m || ''; };
+async function api(path, opts) {
+  const r = await fetch('/api/' + path, Object.assign({ headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'app' } }, opts || {}));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+  return j;
+}
+const num = (v) => (v == null ? '—' : v);
+// كل قيمة ليها عربي وإنجليزي (قاعدة محمد): العربي بيتعرض والإنجليزي في التلميح
+const SCOPE = { team: { ar: 'الفريق', en: 'Team' }, reports: { ar: 'التقارير', en: 'Reports' }, tasks: { ar: 'المهام', en: 'Tasks' }, approvals: { ar: 'الاعتمادات', en: 'Approvals' } };
+const SCOPE_AR = (k) => (SCOPE[k] ? SCOPE[k].ar : k);
+const SCOPE_EN = (k) => (SCOPE[k] ? SCOPE[k].en : k);
+const ST = { active: { ar: 'شغال', en: 'Active' }, ended: { ar: 'منتهي', en: 'Ended' }, notstarted: { ar: 'لسه ما بدأش', en: 'Not started' }, revoked: { ar: 'مسحوب', en: 'Revoked' } };
+// التاريخ بيتعرض يوم/شهر/سنة — والمدخل النصي بيتحول لـYYYY-MM-DD قبل الإرسال
+const toISO = (v) => { const m = String(v || '').trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : ''; };
+const fmtDate = (iso) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${m[3]}/${m[2]}/${m[1]}` : (iso || '—'); };
+// أي فعل في «آخر حركة» بيتعرض بتسمية عربي وإنجليزي — مفيش كود داخلي في الواجهة
+const ACTION = {
+  login: { ar: 'دخول', en: 'Sign in' }, logout: { ar: 'خروج', en: 'Sign out' },
+  offer_edit: { ar: 'تعديل طلب', en: 'Offer edited' }, offer_create: { ar: 'طلب جديد', en: 'Offer created' },
+  party_update: { ar: 'تحديث طرف', en: 'Party updated' }, car_entry: { ar: 'قيد على عربية', en: 'Truck entry' },
+  ship_approve: { ar: 'موافقة شحنة', en: 'Shipment approved' }, ship_reject: { ar: 'رفض شحنة', en: 'Shipment rejected' },
+  team_create: { ar: 'إضافة عضو فريق', en: 'Team member added' }, mgr_delegate: { ar: 'تفويض', en: 'Delegation' },
+};
+const ACT = (k) => ACTION[k] || { ar: 'حركة على النظام', en: 'System activity' };
+const fmtWhen = (a) => { if (!a) return 'مفيش'; const d = String(a.at || ''); const [day, time] = d.split(' '); return (day || '') + (time ? ' · ' + time : ''); };
+// UJ-MGR-1: الفترة (من/إلى) — الشاشة كانت بتطلب manager/screen من غير فترة فمفيش تقرير لفترة خالص
+const isoToday = () => new Date().toISOString().slice(0, 10);
+const isoMinus = (days) => { const d = new Date(); d.setUTCDate(d.getUTCDate() - days); return d.toISOString().slice(0, 10); };
+const period = () => {
+  const f = toISO($('pfrom').value) || isoMinus(29);
+  const t = toISO($('pto').value) || isoToday();
+  return { from: f, to: t };
+};
+$('pfrom').value = fmtDate(isoMinus(29)); $('pto').value = fmtDate(isoToday());
+$('periodForm').addEventListener('submit', (e) => { e.preventDefault(); const p = period(); if (p.to < p.from) { err('تاريخ النهاية قبل البداية'); return; } load(); });
+async function load() {
+  err('');
+  try {
+    const me = await api('manager/me');
+    if (!me.manager) { err('الشاشة دي لمدراء الأقسام والإدارة العليا.'); return; }
+    $('who').textContent = (me.dept_label || '') + (me.delegated_from ? ' · مفوَّض من ' + me.delegated_from : '');
+    const p = period();
+    $('periodNote').textContent = 'الفترة: ' + fmtDate(p.from) + ' ← ' + fmtDate(p.to);
+    const s = await api('manager/screen?from=' + encodeURIComponent(p.from) + '&to=' + encodeURIComponent(p.to));
+    $('totals').innerHTML = [
+      ['أعضاء الفريق', s.totals.members], ['مهام مفتوحة', s.totals.tasks_open], ['متأخرة', s.totals.tasks_overdue],
+      ['خلصت (30 يوم)', s.totals.tasks_done], ['نقلات جارية', s.totals.ops_active], ['متابعات مفتوحة', s.totals.followups_open],
+    ].map(([k, v]) => `<div class="card"><span>${k}</span><b class="${k === 'متأخرة' && v > 0 ? 'bad' : ''}">${num(v)}</b></div>`).join('');
+    $('team').innerHTML = s.team.map((m) => `<tr>
+      <td>${m.name}${m.lead ? ' <small class="muted">(مدير)</small>' : ''}</td>
+      <td>${num(m.tasks_open)}</td><td class="${m.tasks_overdue > 0 ? 'bad' : ''}">${num(m.tasks_overdue)}</td>
+      <td>${num(m.tasks_done)}</td><td>${num(m.ops_active)}</td><td>${num(m.ops_delivered)}</td>
+      <td>${num(m.followups_open)}</td><td class="muted" title="${m.last_action ? ACT(m.last_action.action).en : ''}">${fmtWhen(m.last_action)}${m.last_action ? ' · ' + ACT(m.last_action.action).ar : ''}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">مفيش أعضاء في قسمك</td></tr>';
+    $('teamNote').textContent = 'الأرقام من المهام والنقلات والمتابعات المسجلة على النظام.';
+    // UJ-MGR-2: التقرير نفسه — كان فيه مسار manager/reports على السيرفر ومفيش شاشة بتناديه
+    const rep = await api('manager/reports?from=' + encodeURIComponent(p.from) + '&to=' + encodeURIComponent(p.to));
+    $('reports').innerHTML = (rep.rows || []).map((m) => `<tr>
+      <td>${m.name}</td><td>${num(m.tasks_done)}</td><td>${num(m.tasks_open)}</td><td class="${m.tasks_overdue > 0 ? 'bad' : ''}">${num(m.tasks_overdue)}</td>
+      <td>${num(m.ops_delivered)}</td><td>${num(m.ops_active)}</td><td>${num(m.followups_open)}</td>
+      <td>${m.productivity == null ? '—' : m.productivity + '%'}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">مفيش بيانات في الفترة دي</td></tr>';
+    $('repNote').textContent = 'من ' + fmtDate(rep.from) + ' إلى ' + fmtDate(rep.to) + ' — ' + (rep.note || '');
+    // UJ-MGR-6: متابعة الفريق — مسار manager/team كان موجود والشاشة مكانتش بتناديه
+    const ft = await api('manager/team');
+    const why = (m) => {
+      const w = [];
+      if (m.tasks_overdue > 0) w.push('مهام متأخرة');
+      if (!m.last_action) w.push('مفيش أي نشاط مسجّل');
+      else if (String(m.last_action.at || '') < isoToday().slice(0, 7)) w.push('آخر حركة قبل الشهر ده');
+      return w.join(' · ') || 'متابعة دورية';
+    };
+    $('attention').innerHTML = (ft.attention || []).map((m) => `<tr>
+      <td>${m.name}</td><td>${why(m)}</td><td class="${m.tasks_overdue > 0 ? 'bad' : ''}">${num(m.tasks_overdue)}</td>
+      <td class="muted" title="${m.last_action ? ACT(m.last_action.action).en : ''}">${fmtWhen(m.last_action)}</td></tr>`).join('')
+      || '<tr><td colspan="4" class="ok">مفيش حد محتاج وقفة دلوقتي</td></tr>';
+    $('delegate').innerHTML = s.team.filter((m) => !m.lead).map((m) => `<option value="${m.username}">${m.name}</option>`).join('');
+    $('from').value = ''; $('to').value = '';
+    $('scope').innerHTML = s.scopes.map((x) => `<option value="${x.key}">${x.label}</option>`).join('');
+    renderDels(s.delegations);
+  } catch (e) { err(e.message); }
+}
+function renderDels(list) {
+  const now = new Date().toISOString().slice(0, 10);
+  $('dels').innerHTML = (list || []).map((d) => {
+    const st = d.revoked_at ? ST.revoked : d.active ? ST.active : (String(d.to_date) < now ? ST.ended : ST.notstarted);
+    const who = d.delegate_name || d.delegate;
+    return `<tr>
+    <td>${who}</td><td>${fmtDate(d.from_date)}</td><td>${fmtDate(d.to_date)}</td>
+    <td title="${d.scopes.map(SCOPE_EN).join(' · ')}">${d.scopes.map(SCOPE_AR).join(' · ')}</td>
+    <td class="${st === ST.active ? 'ok' : 'muted'}" title="${st.en}${d.reason ? ' — ' + d.reason : ''}">${st.ar}</td>
+    <td>${d.active ? `<button data-revoke="${d.id}">اسحب</button>` : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="muted">مفيش تفويضات</td></tr>';
+}
+$('delForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); err('');
+  try {
+    const f = toISO($('from').value), t = toISO($('to').value);
+    if (!f || !t) { err('التواريخ بصيغة يوم/شهر/سنة — مثال 22/12/2026'); return; }
+    await api('manager/delegations', { method: 'POST', body: JSON.stringify({ delegate: $('delegate').value, from_date: f, to_date: t, scopes: [$('scope').value], reason: $('reason').value }) });
+    $('reason').value = ''; load();
+  } catch (e2) { err(e2.message); }
+});
+document.addEventListener('click', async (e) => {
+  const id = e.target && e.target.getAttribute && e.target.getAttribute('data-revoke');
+  if (!id) return;
+  try { await api('manager/delegations/' + id + '/revoke', { method: 'POST', body: '{}' }); load(); } catch (e2) { err(e2.message); }
+});
+load();
+</script>
+</body>
+</html>

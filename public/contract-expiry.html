@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>انتهاء العقود — ديزل</title>
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1c2530;--mut:#6b7a8d;--line:#e3e8ee;--acc:#0f6d5c;--btn:#B8892B;--btn-ink:#fff;--bad:#b3261e;--warn:#8a5a00}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI",Tahoma,Arial,sans-serif}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+  h1{font-size:19px;margin:0}.sub{color:var(--mut);font-size:13px}
+  main{padding:18px;display:grid;gap:16px;max-width:1100px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  h2{font-size:15px;margin:0 0 4px}.hint{color:var(--mut);font-size:12.5px;margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+  th{color:var(--mut);font-weight:600;font-size:12.5px}
+  .pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;background:#eef2f6;color:var(--mut)}
+  .pill.bad{background:#fdecea;color:var(--bad)}.pill.warn{background:#fff4e0;color:var(--warn)}.pill.ok{background:#e7f5ec;color:#1b6b3a}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:10px}
+  label{display:grid;gap:3px;font-size:12.5px;color:var(--mut)}
+  input,button{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  button{background:var(--btn);color:var(--btn-ink);border-color:transparent;cursor:pointer}
+  .empty{color:var(--mut);font-size:13px;padding:10px 0}
+  .err{background:#fdecea;color:var(--bad);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px;display:none}
+  .okmsg{background:#e7f5ec;color:#1b6b3a;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px;display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>انتهاء العقود</h1>
+  <span class="sub">النظام بينبّه في وقته — التجديد أو الإغلاق بإخطار قرار بشري، مفيش أي إجراء تلقائي على العقد</span>
+</header>
+<main>
+  <div class="err" id="err"></div>
+  <div class="okmsg" id="ok"></div>
+  <section>
+    <h2>المستحق</h2>
+    <p class="hint" id="lead">عقد مفتوح: الاستحقاق = نهاية العقد − مدة الإشعار المكتوبة في العقد. عقد موقّع: المهلة من الإعدادات (contract_expiry_lead_days).</p>
+    <table><thead><tr><th>النوع</th><th>العقد</th><th>العميل</th><th>ينتهي</th><th>الباقي</th><th>مدة الإشعار</th><th>الحالة</th></tr></thead><tbody id="due"><tr><td colspan="7" class="empty">جاري التحميل…</td></tr></tbody></table>
+    <div class="row"><button id="sweep">شغّل التنبيه دلوقتي</button></div>
+  </section>
+  <section>
+    <h2>اللي اتنبّه عليه</h2>
+    <p class="hint">التنبيه بيتسجل مرة واحدة لكل عقد/تاريخ — مفيش تكرار كل دورة.</p>
+    <table><thead><tr><th>النوع</th><th>العقد</th><th>تاريخ الاستحقاق</th><th>اتنبّه</th><th>الباقي وقت التنبيه</th></tr></thead><tbody id="log"><tr><td colspan="5" class="empty">جاري التحميل…</td></tr></tbody></table>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtDate = (v) => { const s = String(v == null ? '' : v); const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (s ? s.slice(0, 10) : '—'); };
+const fmtAt = (v) => { const s = String(v == null ? '' : v); const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + ':' + m[5] : (s ? s.slice(0, 16) : '—'); };
+const KINDS = { open: { ar: 'عقد مفتوح', en: 'Open contract' }, signed: { ar: 'عقد موقّع', en: 'Signed contract' } };
+const kindLabel = (k) => (KINDS[k] || { ar: k, en: k });
+function fail(e) { const el = $('err'); el.style.display = 'block'; el.textContent = String((e && e.message) || e); $('ok').style.display = 'none'; }
+function good(t) { const el = $('ok'); el.style.display = 'block'; el.textContent = t; $('err').style.display = 'none'; }
+async function api(path, opts) {
+  const r = await fetch('/api/contract-sign/' + path, Object.assign({ credentials: 'same-origin', headers: { 'Content-Type': 'application/json' } }, opts || {}));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || j.message || ('خطأ ' + r.status));
+  return j;
+}
+async function load() {
+  const d = await api('expiry/due');
+  const lead = $('lead');
+  if (d.lead_days == null) {
+    lead.innerHTML = '<span class="pill bad">محتاج إعداد</span> مهلة إشعار انتهاء العقد الموقّع مش مضبوطة — ضبطها من الإعدادات (contract_expiry_lead_days). العقود المفتوحة شغالة بمدة الإشعار اللي في العقد نفسه.';
+  } else {
+    lead.textContent = 'مهلة العقد الموقّع: ' + d.lead_days + ' يوم قبل الانتهاء. المستحق دلوقتي: ' + (d.rows || []).length + ' عقد.';
+  }
+  const el = $('due');
+  if (!d.rows || !d.rows.length) { el.innerHTML = '<tr><td colspan="7" class="empty">مفيش عقود داخلة مدة الإشعار.</td></tr>'; return; }
+  el.innerHTML = d.rows.map((x) => {
+    const k = kindLabel(x.kind);
+    const st = x.expired ? '<span class="pill bad">انتهى</span>' : '<span class="pill warn">قرب ينتهي</span>';
+    return '<tr><td title="' + esc(k.en) + '">' + esc(k.ar) + '</td><td>' + esc(x.contract_no || x.ref) + '</td><td>' + esc(x.client_name || x.client || '—') + '</td><td>' + esc(fmtDate(x.end_date)) + '</td><td>' + (x.expired ? '<span class="pill bad">متأخر ' + Math.abs(x.days_left) + ' يوم</span>' : x.days_left + ' يوم') + '</td><td>' + (x.notice_days == null ? '—' : x.notice_days + ' يوم') + '</td><td>' + st + '</td></tr>';
+  }).join('');
+}
+async function loadLog() {
+  const el = $('log');
+  const kinds = ['open', 'signed'];
+  const rows = [];
+  for (const k of kinds) {
+    let j; try { j = await api('expiry/notices?kind=' + k + '&ref='); } catch (e) { continue; }
+    for (const r of (j.rows || [])) rows.push(r);
+  }
+  if (!rows.length) { el.innerHTML = '<tr><td colspan="5" class="empty">مفيش تنبيهات مسجّلة بعد.</td></tr>'; return; }
+  el.innerHTML = rows.map((r) => {
+    const k = kindLabel(r.kind);
+    return '<tr><td title="' + esc(k.en) + '">' + esc(k.ar) + '</td><td>' + esc(r.ref) + '</td><td>' + esc(fmtDate(r.due_date)) + '</td><td>' + esc(fmtAt(r.notified_at)) + '</td><td>' + (r.days_left == null ? '—' : r.days_left + ' يوم') + '</td></tr>';
+  }).join('');
+}
+$('sweep').onclick = async () => {
+  try {
+    const r = await api('expiry/sweep', { method: 'POST' });
+    good('الفحص خلص — المستحق: ' + r.due + ' · تنبيهات اتبعتت: ' + r.sent + ' · اتنبّه قبل كده: ' + r.already + (r.need_setting ? ' · ' + r.need_setting.reason : ''));
+    load(); loadLog();
+  } catch (e) { fail(e); }
+};
+(async () => { try { await load(); await loadLog(); } catch (e) { fail(e); } })();
+</script>
+</body>
+</html>
