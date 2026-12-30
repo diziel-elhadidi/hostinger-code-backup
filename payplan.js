@@ -116,6 +116,18 @@ function planFor(opCode) {
   D.tx(() => { for (const [k, s] of seqs) { const pt = partOf(k); const amt = pt && pt.amount != null ? r2(pt.amount) : r2(total * P[k] / 100); ins.run(code, s, k, labelOf(k, P[k]), P[k], amt, dueAt(k), ST.due, now(), now()); } });
   return D.db.prepare('SELECT * FROM dz_trip_payplan WHERE op_code=? ORDER BY seq').all(code);
 }
+// PAYPLAN-BUILD-IGNORES-OFFER-FIX (٣٠/١٢/٢٠٢٦): planFor بيرجّع الصفوف المخزّنة لو موجودة، فخطة اتولّدت
+//   غلط (٥٥٣٬٦٢٥) كانت بتفضل غلط للأبد حتى بعد إصلاح المولّد. build بقى بيعيد البناء لو مفيش دفعات مسجلة.
+function rebuild(opCode) {
+  ensure();
+  const code = String(opCode || '');
+  let rows = [];
+  try { rows = D.db.prepare('SELECT * FROM dz_trip_payplan WHERE op_code=?').all(code); } catch (e) { rows = []; }
+  const touched = rows.some((r) => String(r.status || '') !== ST.due);
+  if (touched) return { rebuilt: false, why: 'في دفعات مسجلة على الخطة — مش هعيد البناء', plan: rows };
+  if (rows.length) { D.db.prepare('DELETE FROM dz_trip_payplan WHERE op_code=?').run(code); }
+  return { rebuilt: true, plan: planFor(code) };
+}
 function mark(id, status, opts) {
   ensure(); opts = opts || {};
   const r = D.db.prepare('SELECT * FROM dz_trip_payplan WHERE id=?').get(Number(id) || 0);
@@ -252,10 +264,10 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   const WRITE = ['admin', 'accountant', 'fin_mgr'];
   const role = String(u.role || '');
   if (method === 'GET' && p[1]) { if (!READ.includes(role)) throw forbid('ليس من صلاحيتك.'); return send(res, 200, { ok: true, plan: planFor(p[1]), can_start: canStart(p[1]), gate_mode: mode(), warn_count: warnCount() }), true; }
-  if (method === 'POST' && p[1] === 'build') { const b = await readBody(req, 4096); if (!WRITE.includes(role) && !READ.includes(role)) throw forbid('ليس من صلاحيتك.'); return send(res, 200, { ok: true, plan: planFor(String(b.op_code || '')) }), true; }
+  if (method === 'POST' && p[1] === 'build') { const b = await readBody(req, 4096); if (!WRITE.includes(role) && !READ.includes(role)) throw forbid('ليس من صلاحيتك.'); const _r = rebuild(String(b.op_code || '')); return send(res, 200, { ok: true, rebuilt: _r.rebuilt, why: _r.why || null, plan: _r.plan }), true; }
   if (method === 'POST' && p[1] === 'mark') { const b = await readBody(req, 4096); if (!WRITE.includes(role)) throw forbid('تحصيل الدفعات للمحاسبة والمالية بس.'); return send(res, 200, { ok: true, line: mark(b.id, String(b.status || ST.paid), b) }), true; }
   if (method === 'POST' && p[1] === 'cancel') { const b = await readBody(req, 4096); if (!WRITE.includes(role)) throw forbid('قرار الإلغاء للمحاسبة والمالية بس.'); return send(res, 200, Object.assign({ ok: true }, cancel(String(b.op_code || ''), b))), true; }
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { tripClientTotal, route, ensure, planFor, mark, canStart, isTrustedCompany, depositPaid, cancel, tripTotal, pcts, ST, mode, warnCount, warnLog, migrate, isGrandfathered, MODES, KEY, DEF_MODE };
+module.exports = { tripClientTotal, rebuild, route, ensure, planFor, mark, canStart, isTrustedCompany, depositPaid, cancel, tripTotal, pcts, ST, mode, warnCount, warnLog, migrate, isGrandfathered, MODES, KEY, DEF_MODE };
