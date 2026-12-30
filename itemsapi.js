@@ -30,8 +30,8 @@ function counts(q) {
   const base = Object.assign({}, q); delete base.state;
   const w = where(base);
   const rows = D.db.prepare('SELECT state, COUNT(*) c FROM sheet_items' + w.sql + ' GROUP BY state').all(...w.args);
-  const out = { open: 0, closed: 0, total: 0 };
-  for (const r of rows) { const k = r.state === 'closed' ? 'closed' : 'open'; out[k] += r.c; out.total += r.c; }
+  const out = { open: 0, closed: 0, canceled: 0, total: 0 };
+  for (const r of rows) { const k = (r.state === 'closed' || r.state === 'canceled') ? r.state : 'open'; out[k] += r.c; out.total += r.c; }
   return out;
 }
 
@@ -42,7 +42,7 @@ function list(q) {
   const total = D.db.prepare('SELECT COUNT(*) c FROM sheet_items' + w.sql).get(...w.args).c;
   const items = D.db.prepare('SELECT code,title,role,dept,status,state,build_state,evidence_state,evidence,notes,sort_row,updated_at FROM sheet_items' + w.sql + ' ORDER BY sort_row ASC, code ASC LIMIT ? OFFSET ?').all(...w.args, limit, offset);
   const m = S.meta();
-  const stale = !m || !m.synced_at ? true : (Date.now() - Date.parse(m.synced_at) > 24 * 3600 * 1000);
+  const stale = !m || !m.synced_at ? true : (Date.now() - Date.parse(m.synced_at) > 3 * 3600 * 1000);   // SHEET-ITEMS-035: ٣ ساعات — بعدها الشاشة تقول «البيانات قديمة»
   return { ok: true, items, count: items.length, total, limit, offset, counts: counts(q), sync: m ? { synced_at: m.synced_at, rows: m.rows, by: m.synced_by, error: m.error || null, stale } : { synced_at: null, rows: 0, by: '', error: null, stale: true } };
 }
 
@@ -54,7 +54,7 @@ async function route(ctx) {
   if (!u || !STAFF.includes(role)) throw forbid('شاشة البنود لفريق ديزل بس');
   if (path === '/api/items' && method === 'GET') {
     const q = { role: qs(url.searchParams.get('role')), dept: qs(url.searchParams.get('dept')), status: qs(url.searchParams.get('status')), state: qs(url.searchParams.get('state')), build_state: qs(url.searchParams.get('build_state')), q: qs(url.searchParams.get('q'), 60), limit: url.searchParams.get('limit'), offset: url.searchParams.get('offset') };
-    if (q.state && q.state !== 'open' && q.state !== 'closed') throw bad('state لازم يكون open أو closed');
+    if (q.state && ['open', 'closed', 'canceled'].indexOf(q.state) < 0) throw bad('state لازم يكون open أو closed أو canceled');
     return send(res, 200, list(q)), true;
   }
   if (path === '/api/items/sync') {
