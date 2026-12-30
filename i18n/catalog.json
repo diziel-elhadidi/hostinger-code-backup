@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94358,
+   "ui": 94361,
    "enum": 1
   },
   "counts": {
-   "total": 20072,
+   "total": 20075,
    "error": 2089,
-   "ui": 17418,
+   "ui": 17421,
    "enum": 238
   }
  },
@@ -100541,6 +100541,21 @@
    "src": "enum",
    "category": "load_consolidation_reasons",
    "code": "ALONE"
+  },
+  "ui.94358": {
+   "ar": "محتاج النولون والحمولة بالأرقام",
+   "en": "Freight and load must be entered as numbers",
+   "src": "ui"
+  },
+  "ui.94359": {
+   "ar": "نولون مكافئ للطن — استرشادي للمقارنة، مش بيغيّر أي سعر",
+   "en": "Equivalent freight per ton — indicative for comparison only; it does not change any price",
+   "src": "ui"
+  },
+  "ui.94360": {
+   "ar": "اكتب كود النقلة في المسار: /api/offlinemaps/<كود النقلة>",
+   "en": "Enter the trip code in the path: /api/offlinemaps/<trip code>",
+   "src": "ui"
   }
  }
 }

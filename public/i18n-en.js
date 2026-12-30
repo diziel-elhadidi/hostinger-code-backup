@@ -19821,5 +19821,8 @@ window.I18N_EN={
   "ما وصلش":"Not reached",
   "مكان من غير إحداثيات":"Place with no coordinates",
   "وقفة":"Stop",
-  "بيانات الشحنة ناقصة":"Shipment data is incomplete"
+  "بيانات الشحنة ناقصة":"Shipment data is incomplete",
+  "محتاج النولون والحمولة بالأرقام":"Freight and load must be entered as numbers",
+  "نولون مكافئ للطن — استرشادي للمقارنة، مش بيغيّر أي سعر":"Equivalent freight per ton — indicative for comparison only; it does not change any price",
+  "اكتب كود النقلة في المسار: /api/offlinemaps/<كود النقلة>":"Enter the trip code in the path: /api/offlinemaps/<trip code>"
 };
