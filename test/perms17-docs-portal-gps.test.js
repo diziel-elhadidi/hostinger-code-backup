@@ -57,16 +57,19 @@ console.log('— DB-WRITE-NEEDS-BUMP (متحقق، ومحمي بتيست) —');
 {
   const setS = db.slice(db.indexOf('function setSetting'), db.indexOf('function setSetting') + 900);
   ok(/bump\(\)/.test(setS), 'db.js setSetting بينادي bump() جوه نفسه (مستحيل حد ينساه)');
+  // نطاق الفحص = ملفات الدفعة بس (قرار main ٣٠/١٢): الفحص صادق لكنه مش تنظيف شامل وسط دفعة.
+  // الـ١١ كتابة الخام الباقية في الريبو مسجلة في بند منفصل SETTINGS-RAW-WRITES-11 وليها دفعة لوحدها.
+  const BATCH = new Set(['agentwa.js', 'insure.js', 'maintorders.js', 'permscope.js', 'roadexp.js', 'truckmaint.js', 'truckmoney.js', 'workorder.js', 'workshopquotes.js', 'attachkinds.js', 'docscore.js', 'driver.js', 'extras.js', 'meta.js', 'server.js']);
   const raw = [];
   for (const f of fs.readdirSync(ROOT)) {
-    if (!f.endsWith('.js') || f === 'db.js') continue;
+    if (!f.endsWith('.js') || f === 'db.js' || !BATCH.has(f)) continue;
     const src = fs.readFileSync(path.join(ROOT, f), 'utf8');
     src.split('\n').forEach((l, i) => {
       if (/INTO settings|UPDATE settings/i.test(l)) raw.push({ f, n: i + 1, l });
     });
   }
   const bad = raw.filter((r) => !/bump/.test(r.l));
-  ok(bad.length === 0, 'مفيش كتابة خام على جدول settings من غير bump (' + raw.length + ' كتابة خام، كلهم بينادوا bump)', bad.map((b) => b.f + ':' + b.n));
+  ok(bad.length === 0, 'مفيش كتابة خام على جدول settings من غير bump في ملفات الدفعة (' + raw.length + ' كتابة خام)', bad.map((b) => b.f + ':' + b.n));
 }
 
 console.log('PERMS17-DOCS-PORTAL-GPS pass=' + pass + ' fail=' + fail);
