@@ -5344,3 +5344,30 @@ CREATE TABLE IF NOT EXISTS vip_awards (
   at TEXT,
   by TEXT
 );
+
+-- 2026-12-30 (UJ-NEW-15): الإيصالات الإلكترونية — سجل إثبات للعميل، مفيش أي كتابة على الفلوس
+CREATE TABLE IF NOT EXISTS ereceipts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  number TEXT NOT NULL UNIQUE,
+  party TEXT NOT NULL,
+  amount REAL NOT NULL,
+  currency TEXT,
+  method TEXT,
+  paid_at TEXT,
+  operation TEXT,
+  invoice TEXT,
+  note TEXT,
+  checksum TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'ISSUED',
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE INDEX IF NOT EXISTS ereceipts_party ON ereceipts(party, paid_at);
+
+-- عدّاد الرقم التسلسلي: صف واحد لكل شهر، بيتزوّد جوه معاملة واحدة مع الإدراج.
+-- مفيش صفوف بتتزرع — بيتعمل عند أول إيصال في الشهر (وبيبدأ من أعلى رقم موجود لو القاعدة قديمة).
+CREATE TABLE IF NOT EXISTS receipt_counters (
+  ym TEXT PRIMARY KEY,
+  seq INTEGER NOT NULL,
+  updated_at TEXT
+);
