@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94512,
+   "ui": 94530,
    "enum": 1
   },
   "counts": {
-   "total": 20226,
+   "total": 20244,
    "error": 2089,
    "ui": 17421,
    "enum": 238
@@ -101160,6 +101160,78 @@
   "ui.94511": {
    "ar": "اعرض المسار",
    "en": "Show route"
+  },
+  "ui.94512": {
+   "ar": "جاري تجهيز الحزمة…",
+   "en": "Building the package…"
+  },
+  "ui.94513": {
+   "ar": "إحداثيات مسجلة",
+   "en": "Coordinates recorded"
+  },
+  "ui.94514": {
+   "ar": "مفيش إحداثيات",
+   "en": "No coordinates"
+  },
+  "ui.94515": {
+   "ar": "النقلة {v1} · الحزمة جاهزة: {v2} · الإصدار {v3}",
+   "en": "Trip {v1} · package ready: {v2} · version {v3}"
+  },
+  "ui.94516": {
+   "ar": "أيوه",
+   "en": "Yes"
+  },
+  "ui.94517": {
+   "ar": "لأ",
+   "en": "No"
+  },
+  "ui.94518": {
+   "ar": "مفتاح بلاطات الخرائط ناقص: {v}",
+   "en": "The map tile key is missing: {v}"
+  },
+  "ui.94519": {
+   "ar": "بلاطات: {v1} · أقل تقريب {v2} · أكبر تقريب {v3} · الحجم التقديري {v4} ميجا",
+   "en": "Tiles: {v1} · min zoom {v2} · max zoom {v3} · estimated size {v4} MB"
+  },
+  "ui.94520": {
+   "ar": "الإطار: {v1}, {v2} → {v3}, {v4}",
+   "en": "Bounds: {v1}, {v2} → {v3}, {v4}"
+  },
+  "ui.94521": {
+   "ar": "نقاط من غير إحداثيات: {v}",
+   "en": "Points without coordinates: {v}"
+  },
+  "ui.94522": {
+   "ar": "النقطة",
+   "en": "Point"
+  },
+  "ui.94523": {
+   "ar": "مفيش نقاط في خطة النقلة دي",
+   "en": "This trip has no plan waypoints"
+  },
+  "ui.94524": {
+   "ar": "بلاطات النقلة {v1} · الإصدار {v2} · المصدر {v3}",
+   "en": "Trip tiles {v1} · version {v2} · source {v3}"
+  },
+  "ui.94525": {
+   "ar": "أقل تقريب {v1} · أكبر تقريب {v2}",
+   "en": "Min zoom {v1} · max zoom {v2}"
+  },
+  "ui.94526": {
+   "ar": "حزم الخرائط أوفلاين",
+   "en": "Offline map packages"
+  },
+  "ui.94527": {
+   "ar": "حزمة خرائط لكل نقلة: نقاطها وإحداثياتها وإطارها وعدد البلاطات والحجم التقديري والإصدار — عشان التشغيل يتأكد إن السواق ينزل حزمة كاملة قبل التحرك. التنزيل نفسه على جهاز السواق في تطبيق السواق.",
+   "en": "A map package for every trip: its waypoints and coordinates, bounds, tile count, estimated size and version - so operations can confirm the driver downloads a complete package before departure. The download itself happens on the driver’s device in the driver app."
+  },
+  "ui.94528": {
+   "ar": "جهّز الحزمة",
+   "en": "Build the package"
+  },
+  "ui.94529": {
+   "ar": "بلاطات الحزمة",
+   "en": "Package tiles"
   }
  }
 }
