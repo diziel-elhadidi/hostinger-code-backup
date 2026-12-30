@@ -386,7 +386,7 @@ function migrate() {
     if (tc.has('trailer_plate')) { const ts = new Date().toISOString(); const ID = require('./identity'); let n = db.prepare('SELECT COUNT(*) c FROM trailers').get().c; const seen = new Map();
       const TY = new Set(M.FIXED.trailer_types); db.exec('BEGIN');
       try {
-        for (const t of db.prepare("SELECT code, type, trailer_plate, trailer_exp, supplier, approval, created_by FROM trucks WHERE trailer_plate IS NOT NULL AND trim(trailer_plate) != '' AND (trailer IS NULL OR trailer = '') ORDER BY id").all()) {
+        for (const t of db.prepare("SELECT code, type, trailer_plate" + (tc.has('trailer_exp') ? ", trailer_exp" : "") + ", supplier, approval, created_by FROM trucks WHERE trailer_plate IS NOT NULL AND trim(trailer_plate) != '' AND (trailer IS NULL OR trailer = '') ORDER BY id").all()) {
           const key = ID.plateKey(t.trailer_plate); if (seen.has(key)) continue;   // نفس المقطورة على شاحنتين: تتربط بالأولى بس
           const code = 'TL-' + String(++n).padStart(3, '0'); const ty = String(t.type || '').replace(/^تريلا\s*/, ''); 
           db.prepare('INSERT INTO trailers(code,plate,type,status,supplier,license_exp,approval,approval_by,approval_at,source,created_at,updated_at,created_by,updated_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)').run(code, ID.canonPlate(t.trailer_plate), TY.has(ty) ? ty : 'أخرى', 'متاحة', t.supplier || null, t.trailer_exp || null, t.approval || 'معتمد', 'تحويل تلقائي', ts.slice(0, 10), 'تحويل تلقائي', ts, ts, t.created_by || 'system', 'system');

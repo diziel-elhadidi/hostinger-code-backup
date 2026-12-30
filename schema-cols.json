@@ -34652,6 +34652,13 @@
     "pk": 0
    },
    {
+    "name": "trailer_exp",
+    "type": "TEXT",
+    "notnull": 0,
+    "dflt": null,
+    "pk": 0
+   },
+   {
     "name": "insurance_doc_id",
     "type": "INTEGER",
     "notnull": 0,

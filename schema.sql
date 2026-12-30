@@ -2986,6 +2986,8 @@ CREATE TABLE IF NOT EXISTS "trucks" (
   "license_approved_at" TEXT,
   "license_drive_file_id" TEXT,
   license_exp TEXT,
+  "trailer_plate" TEXT,
+  "trailer_exp" TEXT,
   insurance_doc_id INTEGER,
   driver_photo_state TEXT,
   driver_photo_note TEXT,
