@@ -77,15 +77,22 @@ const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10
   const noTruck = await call(['portal', 'requests'], 'POST', CLIENT, Object.assign({}, base, { truck_type: '' }));
   N.ok(noTruck.status === 400 && /نوع النقل/.test(String(noTruck.error || '')), '٧) طلب من غير نوع نقل بيترفض برسالة عن نوع النقل', { status: noTruck.status, error: noTruck.error });
 
-  // ── ٥) المعالج على الشاشة ──────────────────────────────────────────────
+  // ── ٥) إلغاء طلب لسه مسودة (ORDER-CANCEL-RETURNS-UNKNOWN-STATE) ─────────
+  const G = require('../gates');
+  const cancelDraft = G.clientCanCancel({ status: 'مسودة', created_at: D.now() }, []);
+  N.ok(cancelDraft.ok === true && cancelDraft.code === 'OK', '٨) العميل يقدر يلغي طلب لسه مسودة — مش «حالة غير معروفة»', { code: cancelDraft.code, key: cancelDraft.key });
+  const cancelFresh = G.clientCanCancel({ status: 'جديد' }, []);
+  N.ok(cancelFresh.ok === true, '٩) وإلغاء طلب «جديد» زي ما كان', cancelFresh.code);
+
+  // ── ٦) المعالج على الشاشة ──────────────────────────────────────────────
   const APP = fs.readFileSync(path.join(__dirname, '..', 'public', 'app.js'), 'utf8');
-  N.ok(/const numberWizard = \(\) => \{/.test(APP) && /numberWizard\(\);/.test(APP), '٨) ترقيم خطوات المعالج بيتحسب من ترتيب الخطوات، مش أرقام مكتوبة بالإيد', 'numberWizard مش موجود');
+  N.ok(/const numberWizard = \(\) => \{/.test(APP) && /numberWizard\(\);/.test(APP), '١٠) ترقيم خطوات المعالج بيتحسب من ترتيب الخطوات، مش أرقام مكتوبة بالإيد', 'numberWizard مش موجود');
   const iR = APP.indexOf('const reviewNodes = () => {');
   const rv = APP.slice(iR, iR + 3500);
-  N.ok(/add\('وحدة الحساب'/.test(rv), '٩) مراجعة الطلب بتعرض وحدة الحساب', 'ناقصة');
-  N.ok(/add\('سعر الوحدة'/.test(rv), '١٠) مراجعة الطلب بتعرض سعر الوحدة', 'ناقصة');
-  N.ok(/add\('طريقة الدفع'/.test(rv), '١١) مراجعة الطلب بتعرض طريقة الدفع', 'ناقصة');
-  N.ok(/const syncJumboLbl = \(\) =>/.test(APP) && /needsLen\(\) \? 'طول الشاحنة \*'/.test(APP), '١٢) علامة «طول الشاحنة» بتتبع نفس شرط التحقق (مش اختياري في الظاهر وإجباري في الفحص)', 'syncJumboLbl مش موجود');
+  N.ok(/add\('وحدة الحساب'/.test(rv), '١١) مراجعة الطلب بتعرض وحدة الحساب', 'ناقصة');
+  N.ok(/add\('سعر الوحدة'/.test(rv), '١٢) مراجعة الطلب بتعرض سعر الوحدة', 'ناقصة');
+  N.ok(/add\('طريقة الدفع'/.test(rv), '١٣) مراجعة الطلب بتعرض طريقة الدفع', 'ناقصة');
+  N.ok(/const syncJumboLbl = \(\) =>/.test(APP) && /needsLen\(\) \? 'طول الشاحنة \*'/.test(APP), '١٤) علامة «طول الشاحنة» بتتبع نفس شرط التحقق (مش اختياري في الظاهر وإجباري في الفحص)', 'syncJumboLbl مش موجود');
 
   N.done();
 })().catch((e) => { console.log('✗ x TRIP-01: CRASH — ' + String((e && e.stack) || e).split('\n').slice(0, 3).join(' | ')); process.exit(1); });
