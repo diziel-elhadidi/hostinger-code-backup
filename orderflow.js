@@ -208,7 +208,10 @@ function pricingBlocker(code, o) {
   o = o || {};
   const r = rowOf(code);
   if (!r) return 'الطلب غير موجود';
-  if (String(r.approval || '') !== APPROVED) return 'الطلب لسه في المراجعة — مفيش تسعير قبل الاعتماد.';
+  // PRICE-APPROVAL-DEADLOCK (قرار محمد ٣٠ ديسمبر ٢٠٢٦، عبر main): التسعير مابقاش مستني الاعتماد.
+  //   كان: التسعير مرفوض لحد ما approval='معتمد'، والاعتماد الوحيد (offers-accept) بيرفض لو price<=0
+  //   ⇒ أي عرض اتعمل من غير سعر مالوش أي مسار يتسعّر. الترتيب الصح: سعّر الأول، والاعتماد يتحقق من السعر.
+  //   الاعتماد لسه بيتحقق من السعر (offers-accept.js: price>0) — الشرط اتشال من التسعير بس، مش من الاعتماد.
   if (!String(r.sales_emp || '').trim()) return 'الطلب لسه مش موزّع على مبيعات — وزّعه الأول من طابور توزيع المبيعات.';
   const d = docsInfo(code);
   if (d.state !== DOCS_PASSED) {
