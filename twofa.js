@@ -201,16 +201,9 @@ function reviewCodeOk(row, code) {
   const a = Buffer.from(sha(got)), b = Buffer.from(want);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
-// بترجع {ok:false, error, need_review_code:true} لو الحساب تجريبي ومحتاج الكود الثابت
-function reviewGate(row, b) {
-  if (!row || !row.review_account) return { ok: true };
-  if (row.totp_enabled) return { ok: true };            // لو الحساب التجريبي مفعّل تطبيق توثيق، كود التطبيق كافي
-  const S = D.getSettings() || {};
-  if (!S.twofa_review_code) return { ok: true };
-  if (reviewCodeOk(row, (b || {}).code)) return { ok: true };
-  return { ok: false, error: (b || {}).code ? 'كود المراجعة غير صحيح' : 'أدخل كود المراجعة الثابت', need_review_code: true };
-}
-
+// ISTEST-LOGIN-MESSAGE-DEAD (٣٠ ديسمبر ٢٠٢٦): كان هنا reviewGate() — بوابة «كود المراجعة الثابت» للحساب التجريبي،
+// معرّفة ومُصدَّرة ومش متنادى عليها من أي مكان (الكود الميت اللي البند بيشاور عليه). مسار الدخول بيتعامل مع
+// الحساب التجريبي في server.js (_skipLoginCode)، والقرار الأمني «هل يفضل كده بعد الإطلاق؟» مسجّل كبند مستقل.
 // ---------- ٤) مساعدات الصلاحية والتدقيق ----------
 const isAdmin = (u) => !!u && (u.role === 'admin' || isOwnerName(u.username));
 function adminOnly(u) { if (!isAdmin(u)) throw new Error('FORBID:'); }
@@ -426,5 +419,5 @@ async function route(ctx) {
 
 module.exports = { GRACE_DEFAULT, graceDays, sensitiveWrite, SENSITIVE_ROLES, MONEY_ENTITIES,
   route, policy, classOf, enforced, enforcedRow, graceOf, info, graceUntil,
-  reviewGate, reviewCodeOk, isAdmin, userView, overview, summary, DEFAULT_MANDATORY, DEFAULT_OPTIONAL, STAFF_ROLES, PARTY_ROLES, EXEMPT_ROLES,
+  reviewCodeOk, isAdmin, userView, overview, summary, DEFAULT_MANDATORY, DEFAULT_OPTIONAL, STAFF_ROLES, PARTY_ROLES, EXEMPT_ROLES,
 };

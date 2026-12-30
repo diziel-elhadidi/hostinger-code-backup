@@ -10092,7 +10092,6 @@ window.I18N_EN={
   "تنزيل ملف":"Download a file",
   "أكواد الطوارئ للتحقق بخطوتين":"Two-step verification backup codes",
   "كل كود بيشتغل مرة واحدة. التاريخ:":"Each code works once. Date:",
-  "حساب تجريبي":"Demo account",
   "كود ثابت":"Fixed code",
   "مفعّل":"Enabled",
   "إجباري":"Mandatory",
