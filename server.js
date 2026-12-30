@@ -4936,7 +4936,7 @@ const SETTINGS_NOT_SAVED = [];
       const _of = K.computeAll().maps.off.get(String(b.offer)); if (!_of) throw bad('العرض غير موجود.');
       if (String(_of.status) !== 'تم الاتفاق' && String(_of.source || '') !== 'api') throw bad('لا يمكن فتح نقلة على عرض حالته «' + _of.status + '» — العرض لازم يكون «تم الاتفاق» الأول.');
     }
-    const { out, full, after, creditWarn } = prepare(e, b, u, null);
+    let { out, full, after, creditWarn } = prepare(e, b, u, null);
     if (e === 'expenses') require('./roadexp').validateNew(out, u);   // 2026-12-20: سقف النثريات اليومي — فوقه مرفوض قبل الحفظ (مفيش صرف تلقائي)
     // BR-05 (قرار محمد ٣٠/١٢/٢٠٢٦): سقف اعتماد المصروف ٥٠٠٠ ج — فوقه بيدخل «بانتظار الاعتماد» بدل ما يتحفظ معتمد
     if (e === 'expenses') {
