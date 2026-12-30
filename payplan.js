@@ -105,7 +105,7 @@ function planFor(opCode) {
   // OFFER-PAY-SCHEDULE-TOTAL-WRONG (٣٠/١٢/٢٠٢٦): الأساس = سعر العميل على النقلة (cinv، فيه الإداري)،
   //   مش قيمة البضاعة × الوزن (cargo_value × tons) اللي كانت بتطلع ٥٥٣٬٦٢٥ لعرض سعره ٢١٬٥٠٠.
   //   لو مفيش سعر على النقلة نرجع لسعر العرض، ولو مفيش الاتنين = مفيش خطة (مش تخمين).
-  const total = tripClientTotal(op, code) || (S && S.total > 0 ? r2(S.total) : 0);
+  const total = tripClientTotal(op, code) || (S && S.total > 0 ? r2(S.total) : 0) || tripTotal(op);   // OFFER-PAY-SCHEDULE-TOTAL-WRONG: آخر ملاذ = سعر النقلة الخام (توافق خلفي)
   if (!(total > 0)) return [];
   const partOf = (k) => (S && S.parts ? (S.parts.find((x) => x.key === (k === 'on_arrival' ? 'after_load' : k)) || null) : null);
   const ins = D.db.prepare('INSERT INTO dz_trip_payplan(op_code,seq,key,label,pct,amount,due_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
