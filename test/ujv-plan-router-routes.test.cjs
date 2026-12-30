@@ -5,7 +5,7 @@ const N = named('UJ-PLAN-ROUTER-ROUTES');
 const H = require('./_evharness').boot('ujv-planrouter');
 const PLAN = { from_place: 'العاشر من رمضان', to_place: 'الإسكندرية', tons: 20, truck_type: 'تريلا ستارة', cargo_type: 'جاف' };
 (async () => {
-  H.ins('parties', { code: 'CD-PR', name: 'عميل خطط', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد' });
+  H.ins('parties', { code: 'CD-PR', name: 'عميل خطط', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد', national_id: '29001011234551' });
   const uid = H.user('cl_pr', 'portal', { party: 'CD-PR', perms: JSON.stringify({ owner: true, request: true }) });
   const ck = H.sess(uid);
   let r = await H.call('GET', '/api/portal/plans', { cookie: ck });

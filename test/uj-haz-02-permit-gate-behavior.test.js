@@ -6,7 +6,7 @@ const H = require('./_evharness').boot('haz02b');
 const D = H.D;
 (async () => {
   const P = 'C-HZ2';
-  H.ins('parties', { client_class: 'فرد', code: P, name: 'عميل خطرة ٢', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000122', email: 'hz2@x.co', is_test: 0 });
+  H.ins('parties', { client_class: 'فرد', national_id: '29001011234546', code: P, name: 'عميل خطرة ٢', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', phone: '01000000122', email: 'hz2@x.co', is_test: 0 });
   H.ins('attachments', { entity: 'parties', ref_code: P, kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', review: 'معتمد', created_at: '2026-12-20', created_by: 'ops' });
   const uid = H.user('haz2_u', 'portal', { party: P, perms: JSON.stringify({ accounts: true, request: true }) });
   const sid = H.user('haz2_s', 'admin');

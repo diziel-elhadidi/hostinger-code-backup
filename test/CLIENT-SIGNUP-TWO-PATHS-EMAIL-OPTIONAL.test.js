@@ -29,7 +29,7 @@ server.listen(0, '127.0.0.1', async () => {
     ok(!!c2, '٤) التسجيل بلا إيميل بيرجّع جلسة (دخول فوري)', ck(p2.headers).slice(0, 60));
     if (c2) { const meta = await _inproc('GET', '/api/meta', { cookie: c2 }); ok(meta.status === 200 && meta.json && meta.json.user, '٥) الجلسة شغالة: /api/meta بيرجّع المستخدم', meta.status); }
 
-    const p1 = await _inproc('POST', '/api/signup', { body: { kind: 'client', name: 'عميل بريد', phone: '01001119202', password: 'Abc12345', email: 'two.paths.1229@gmail.com', client_class: 'فرد', accept_terms: true } });
+    const p1 = await _inproc('POST', '/api/signup', { body: { kind: 'client', name: 'عميل بريد', phone: '01001119202', password: 'Abc12345', email: 'two.paths.1229@gmail.com', client_class: 'فرد', national_id: '29001011234506', accept_terms: true } });
     ok(p1.status === 200, '٦) تسجيل بإيميل بينجح', p1.status + ' ' + String(p1.body).slice(0, 140));
     ok(p1.json && p1.json.need_email_otp === true, '٧) مسار الإيميل بيطلب كود تحقق', JSON.stringify(p1.json).slice(0, 140));
     ok(!sess(p1.headers), '٨) مفيش جلسة قبل كود البريد في مسار الإيميل');
