@@ -339,7 +339,12 @@ function accessMatrix() {
   const byDept = {};
   for (const s of staff) { (byDept[s.dept] = byDept[s.dept] || []).push({ username: s.username, level: s.level, can_add: !!s.p_add, can_edit: !!s.p_edit, can_delete: !!s.p_del, can_decide: !!s.p_dec }); }
   for (const d of depts) d.staff = byDept[d.key] || [];
-  return { ok: true, roles, depts, screens: Array.from(new Set(roles.reduce((a, r) => a.concat(r.screens), []))).sort() };
+  // UJ-ORG-15 (٣٠ ديسمبر ٢٠٢٦): مصفوفة واحدة للداخلي والخارجي — صلاحيات موظف العميل بتيجي من
+  // clientemployees.PERMS (المصدر الوحيد)، ومراحل السواق من K.STAGES لو متاحة. مفيش تعريف تاني هنا.
+  let external = { client_employee: [], driver_stages: [] };
+  try { external.client_employee = (require('./clientemployees').PERMS || []).map((p) => ({ key: p.k, title: p.ar })); } catch (e) { }
+  try { const K = require('./compute'); const st = (K && (K.STAGES || (K.T && K.T.STAGES))) || []; external.driver_stages = Array.isArray(st) ? st.slice() : Object.keys(st || {}); } catch (e) { }
+  return { ok: true, roles, depts, external, screens: Array.from(new Set(roles.reduce((a, r) => a.concat(r.screens), []))).sort() };
 }
 
 // ---------- UJ-ORG-4 (٣٠ ديسمبر ٢٠٢٦): الدرجات الوظيفية ----------
