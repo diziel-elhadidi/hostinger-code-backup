@@ -4,14 +4,14 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94288,
+   "ui": 94358,
    "enum": 1
   },
   "counts": {
-   "total": 19945,
+   "total": 20072,
    "error": 2089,
-   "ui": 17348,
-   "enum": 181
+   "ui": 17418,
+   "enum": 238
   }
  },
  "entries": {
@@ -99792,6 +99792,755 @@
   "ui.94287": {
    "ar": "المدة بالشهور بين ١ و٦٠",
    "en": "Retention in months must be between 1 and 60"
+  },
+  "ui.94288": {
+   "ar": "اكتب رقم الإيصال",
+   "en": "Enter the receipt number",
+   "src": "ui"
+  },
+  "ui.94289": {
+   "ar": "مناطق:",
+   "en": "Areas:",
+   "src": "ui"
+  },
+  "ui.94290": {
+   "ar": "اكتب كود النقلة",
+   "en": "Enter the trip code",
+   "src": "ui"
+  },
+  "ui.94291": {
+   "ar": "نوع التصريح لازم يكون واحد من:",
+   "en": "The permit type must be one of:",
+   "src": "ui"
+  },
+  "ui.94292": {
+   "ar": "الحد الائتماني: العميل",
+   "en": "Credit limit: the client",
+   "src": "ui"
+  },
+  "ui.94293": {
+   "ar": "اكتب كود الطلب",
+   "en": "Enter the request code",
+   "src": "ui"
+  },
+  "ui.94294": {
+   "ar": "مقدّم العرض مطلوب",
+   "en": "The bidder is required",
+   "src": "ui"
+  },
+  "ui.94295": {
+   "ar": "إعدادات المظلة ناقصة:",
+   "en": "The umbrella settings are incomplete:",
+   "src": "ui"
+  },
+  "ui.94296": {
+   "ar": "— الميزة مش بتشتغل بأرقام افتراضية",
+   "en": "— the feature does not run on default figures",
+   "src": "ui"
+  },
+  "ui.94297": {
+   "ar": "اكتب كود الطلب ومقدّم العرض",
+   "en": "Enter the request code and the bidder",
+   "src": "ui"
+  },
+  "ui.94298": {
+   "ar": "— مفيش ترسية بأرقام افتراضية",
+   "en": "— no award on default figures",
+   "src": "ui"
+  },
+  "ui.94299": {
+   "ar": "العرض مش صالح للترسية",
+   "en": "The offer is not valid for award",
+   "src": "ui"
+  },
+  "ui.94300": {
+   "ar": "نسب الصرف لازم تجمع ١٠٠٪ (المجموع الحالي",
+   "en": "The payout shares must total 100% (the current total",
+   "src": "ui"
+  },
+  "ui.94301": {
+   "ar": "المواعيد مش متقاطعة",
+   "en": "The schedules do not overlap",
+   "src": "ui"
+  },
+  "ui.94302": {
+   "ar": "بيانات الشحنة ناقصة (طن أو خط)",
+   "en": "Shipment data is incomplete (tons or route)",
+   "src": "ui"
+  },
+  "ui.94303": {
+   "ar": "تجميع الحمولات للتشغيل أو المبيعات أو الإدارة",
+   "en": "Load consolidation for operations, sales or management",
+   "src": "ui"
+  },
+  "ui.94304": {
+   "ar": "خط مختلف عن باقي الشحنة",
+   "en": "A different route from the rest of the shipment",
+   "src": "ui"
+  },
+  "ui.94305": {
+   "ar": "لوحدها",
+   "en": "On its own",
+   "src": "ui"
+  },
+  "ui.94306": {
+   "ar": "متجمّعة",
+   "en": "Consolidated",
+   "src": "ui"
+  },
+  "ui.94307": {
+   "ar": "مجموع الطن أكبر من سعة العربية",
+   "en": "The total tonnage exceeds the truck capacity",
+   "src": "ui"
+  },
+  "ui.94308": {
+   "ar": "مفيش عربية متاحة بالسعة المطلوبة",
+   "en": "No truck is available with the required capacity",
+   "src": "ui"
+  },
+  "ui.94309": {
+   "ar": "نوع بضاعة مختلف — مينفعش يتخلط",
+   "en": "A different cargo type — cannot be mixed",
+   "src": "ui"
+  },
+  "ui.94310": {
+   "ar": "الارتفاع فوق الحد",
+   "en": "Height over the limit",
+   "src": "ui"
+  },
+  "ui.94311": {
+   "ar": "الطول فوق الحد",
+   "en": "Length over the limit",
+   "src": "ui"
+  },
+  "ui.94312": {
+   "ar": "العرض فوق الحد",
+   "en": "Width over the limit",
+   "src": "ui"
+  },
+  "ui.94313": {
+   "ar": "النقل الثقيل للتشغيل أو الأسطول أو الإدارة",
+   "en": "Heavy haul for operations, fleet or management",
+   "src": "ui"
+  },
+  "ui.94314": {
+   "ar": "الوزن فوق الحد العادي",
+   "en": "Weight over the normal limit",
+   "src": "ui"
+  },
+  "ui.94315": {
+   "ar": "تصريح مرور",
+   "en": "Traffic permit",
+   "src": "ui"
+  },
+  "ui.94316": {
+   "ar": "ثقيل",
+   "en": "Heavy",
+   "src": "ui"
+  },
+  "ui.94317": {
+   "ar": "ثقيل جدًا",
+   "en": "Very heavy",
+   "src": "ui"
+  },
+  "ui.94318": {
+   "ar": "خارج المقاسات",
+   "en": "Out of gauge",
+   "src": "ui"
+  },
+  "ui.94319": {
+   "ar": "مرافقة (دورية)",
+   "en": "Escort (patrol)",
+   "src": "ui"
+  },
+  "ui.94320": {
+   "ar": "مفيش مقاسات مسجلة",
+   "en": "No dimensions recorded",
+   "src": "ui"
+  },
+  "ui.94321": {
+   "ar": "موافقة إدارة المرور",
+   "en": "Traffic authority approval",
+   "src": "ui"
+  },
+  "ui.94322": {
+   "ar": "الرجوع أكبر من اللي خرج",
+   "en": "The return is greater than what went out",
+   "src": "ui"
+  },
+  "ui.94323": {
+   "ar": "الطرف مش مسجّل في الأطراف",
+   "en": "The party is not registered among the parties",
+   "src": "ui"
+  },
+  "ui.94324": {
+   "ar": "الطرف مطلوب",
+   "en": "The party is required",
+   "src": "ui"
+  },
+  "ui.94325": {
+   "ar": "الوحدة مطلوبة (بالتة · صندوق · برميل)",
+   "en": "The unit is required (pallet · box · drum)",
+   "src": "ui"
+  },
+  "ui.94326": {
+   "ar": "تالف",
+   "en": "Damaged",
+   "src": "ui"
+  },
+  "ui.94327": {
+   "ar": "حركة بالتات بالكميات للتشغيل",
+   "en": "Pallet movement with quantities for operations",
+   "src": "ui"
+  },
+  "ui.94328": {
+   "ar": "مسدّد",
+   "en": "Settled",
+   "src": "ui"
+  },
+  "ui.94329": {
+   "ar": "مع الطرف",
+   "en": "With the party",
+   "src": "ui"
+  },
+  "ui.94330": {
+   "ar": "المظلة للتشغيل أو المبيعات أو الإدارة",
+   "en": "The umbrella for operations, sales or management",
+   "src": "ui"
+  },
+  "ui.94331": {
+   "ar": "بعد التحميل",
+   "en": "After loading",
+   "src": "ui"
+  },
+  "ui.94332": {
+   "ar": "تقييمه أقل من الحد",
+   "en": "Its rating is below the limit",
+   "src": "ui"
+  },
+  "ui.94333": {
+   "ar": "شروط دفعه أطول من شروط العميل",
+   "en": "Its payment terms are longer than the client's terms",
+   "src": "ui"
+  },
+  "ui.94334": {
+   "ar": "عربون",
+   "en": "Advance",
+   "src": "ui"
+  },
+  "ui.94335": {
+   "ar": "قبل التفريغ",
+   "en": "Before unloading",
+   "src": "ui"
+  },
+  "ui.94336": {
+   "ar": "مرسّى",
+   "en": "Awarded",
+   "src": "ui"
+  },
+  "ui.94337": {
+   "ar": "مستنداته ناقصة",
+   "en": "Its documents are incomplete",
+   "src": "ui"
+  },
+  "ui.94338": {
+   "ar": "مفيش سعر",
+   "en": "There is no price",
+   "src": "ui"
+  },
+  "ui.94339": {
+   "ar": "إيصال ناقص",
+   "en": "A missing receipt",
+   "src": "ui"
+  },
+  "ui.94340": {
+   "ar": "الإيصالات للحسابات والمبيعات والإدارة",
+   "en": "Receipts for accounting, sales and management",
+   "src": "ui"
+  },
+  "ui.94341": {
+   "ar": "البصمة مش مطابقة — الإيصال اتغيّر بعد الإصدار",
+   "en": "The fingerprint does not match — the receipt changed after issuance",
+   "src": "ui"
+  },
+  "ui.94342": {
+   "ar": "بطاقة",
+   "en": "Card",
+   "src": "ui"
+  },
+  "ui.94343": {
+   "ar": "صادر",
+   "en": "Issued",
+   "src": "ui"
+  },
+  "ui.94344": {
+   "ar": "طريقة الدفع غير معروفة",
+   "en": "Unknown payment method",
+   "src": "ui"
+  },
+  "ui.94345": {
+   "ar": "إضافة أو تعديل منطقة للإدارة أو مدير التشغيل",
+   "en": "Add or edit an area for management or the operations manager",
+   "src": "ui"
+  },
+  "ui.94346": {
+   "ar": "محطة",
+   "en": "Station",
+   "src": "ui"
+  },
+  "ui.94347": {
+   "ar": "مخزن",
+   "en": "Warehouse",
+   "src": "ui"
+  },
+  "ui.94348": {
+   "ar": "مصنع",
+   "en": "Factory",
+   "src": "ui"
+  },
+  "ui.94349": {
+   "ar": "مفيش مناطق معرّفة — ضيف منطقة الأول",
+   "en": "No areas are defined — add an area first",
+   "src": "ui"
+  },
+  "ui.94350": {
+   "ar": "مفيش نقاط تتبع للنقلة دي",
+   "en": "No tracking points for this trip",
+   "src": "ui"
+  },
+  "ui.94351": {
+   "ar": "مناطق التنبيه للتشغيل أو المتابعة أو الإدارة",
+   "en": "Alert areas for operations, follow-up or management",
+   "src": "ui"
+  },
+  "ui.94352": {
+   "ar": "ميناء",
+   "en": "Port",
+   "src": "ui"
+  },
+  "ui.94353": {
+   "ar": "المسار المخطط والفعلي للتشغيل والسواق والإدارة",
+   "en": "Planned and actual route for operations, the driver and management",
+   "src": "ui"
+  },
+  "ui.94354": {
+   "ar": "النقلة ملهاش مسار مخطط (مكان تحميل وتنزيل)",
+   "en": "The trip has no planned route (loading and unloading place)",
+   "src": "ui"
+  },
+  "ui.94355": {
+   "ar": "ما وصلش",
+   "en": "Not reached",
+   "src": "ui"
+  },
+  "ui.94356": {
+   "ar": "مكان من غير إحداثيات",
+   "en": "Place with no coordinates",
+   "src": "ui"
+  },
+  "ui.94357": {
+   "ar": "وقفة",
+   "en": "Stop",
+   "src": "ui"
+  },
+  "enum.OFFLINE_MAPS.FROM": {
+   "ar": "تحميل",
+   "en": "Pickup",
+   "src": "enum",
+   "category": "offline_maps",
+   "code": "FROM"
+  },
+  "enum.OFFLINE_MAPS.STOP": {
+   "ar": "وقفة",
+   "en": "Stop",
+   "src": "enum",
+   "category": "offline_maps",
+   "code": "STOP"
+  },
+  "enum.OFFLINE_MAPS.TO": {
+   "ar": "تنزيل",
+   "en": "Delivery",
+   "src": "enum",
+   "category": "offline_maps",
+   "code": "TO"
+  },
+  "enum.ROUTE_PLAN.FROM": {
+   "ar": "تحميل",
+   "en": "Pickup",
+   "src": "enum",
+   "category": "route_plan",
+   "code": "FROM"
+  },
+  "enum.ROUTE_PLAN.STOP": {
+   "ar": "وقفة",
+   "en": "Stop",
+   "src": "enum",
+   "category": "route_plan",
+   "code": "STOP"
+  },
+  "enum.ROUTE_PLAN.TO": {
+   "ar": "تنزيل",
+   "en": "Delivery",
+   "src": "enum",
+   "category": "route_plan",
+   "code": "TO"
+  },
+  "enum.ROUTE_PLAN.HIT": {
+   "ar": "وصل",
+   "en": "Reached",
+   "src": "enum",
+   "category": "route_plan",
+   "code": "HIT"
+  },
+  "enum.ROUTE_PLAN.MISSED": {
+   "ar": "ما وصلش",
+   "en": "Not reached",
+   "src": "enum",
+   "category": "route_plan",
+   "code": "MISSED"
+  },
+  "enum.ROUTE_PLAN.NO_COORDS": {
+   "ar": "مكان من غير إحداثيات",
+   "en": "Place has no coordinates",
+   "src": "enum",
+   "category": "route_plan",
+   "code": "NO_COORDS"
+  },
+  "enum.GEOFENCE.ENTRY": {
+   "ar": "دخول",
+   "en": "Entry",
+   "src": "enum",
+   "category": "geofence",
+   "code": "ENTRY"
+  },
+  "enum.GEOFENCE.EXIT": {
+   "ar": "خروج",
+   "en": "Exit",
+   "src": "enum",
+   "category": "geofence",
+   "code": "EXIT"
+  },
+  "enum.GEOFENCE.PORT": {
+   "ar": "ميناء",
+   "en": "Port",
+   "src": "enum",
+   "category": "geofence",
+   "code": "PORT"
+  },
+  "enum.GEOFENCE.FACTORY": {
+   "ar": "مصنع",
+   "en": "Factory",
+   "src": "enum",
+   "category": "geofence",
+   "code": "FACTORY"
+  },
+  "enum.GEOFENCE.STATION": {
+   "ar": "محطة",
+   "en": "Station",
+   "src": "enum",
+   "category": "geofence",
+   "code": "STATION"
+  },
+  "enum.GEOFENCE.WAREHOUSE": {
+   "ar": "مخزن",
+   "en": "Warehouse",
+   "src": "enum",
+   "category": "geofence",
+   "code": "WAREHOUSE"
+  },
+  "enum.GEOFENCE.OTHER": {
+   "ar": "أخرى",
+   "en": "Other",
+   "src": "enum",
+   "category": "geofence",
+   "code": "OTHER"
+  },
+  "enum.E_RECEIPT.CASH": {
+   "ar": "نقدي",
+   "en": "Cash",
+   "src": "enum",
+   "category": "e_receipt",
+   "code": "CASH"
+  },
+  "enum.E_RECEIPT.BANK": {
+   "ar": "تحويل بنكي",
+   "en": "Bank transfer",
+   "src": "enum",
+   "category": "e_receipt",
+   "code": "BANK"
+  },
+  "enum.E_RECEIPT.INSTAPAY": {
+   "ar": "إنستاباي",
+   "en": "InstaPay",
+   "src": "enum",
+   "category": "e_receipt",
+   "code": "INSTAPAY"
+  },
+  "enum.E_RECEIPT.CHEQUE": {
+   "ar": "شيك",
+   "en": "Cheque",
+   "src": "enum",
+   "category": "e_receipt",
+   "code": "CHEQUE"
+  },
+  "enum.E_RECEIPT.WALLET": {
+   "ar": "محفظة إلكترونية",
+   "en": "E-wallet",
+   "src": "enum",
+   "category": "e_receipt",
+   "code": "WALLET"
+  },
+  "enum.E_RECEIPT.CARD": {
+   "ar": "بطاقة",
+   "en": "Card",
+   "src": "enum",
+   "category": "e_receipt",
+   "code": "CARD"
+  },
+  "enum.E_RECEIPT.ISSUED": {
+   "ar": "صادر",
+   "en": "Issued",
+   "src": "enum",
+   "category": "e_receipt",
+   "code": "ISSUED"
+  },
+  "enum.E_RECEIPT.VOID": {
+   "ar": "ملغي",
+   "en": "Void",
+   "src": "enum",
+   "category": "e_receipt",
+   "code": "VOID"
+  },
+  "enum.VIP_UMBRELLA.OPEN": {
+   "ar": "منشور",
+   "en": "Open",
+   "src": "enum",
+   "category": "vip_umbrella",
+   "code": "OPEN"
+  },
+  "enum.VIP_UMBRELLA.AWARDED": {
+   "ar": "مرسّى",
+   "en": "Awarded",
+   "src": "enum",
+   "category": "vip_umbrella",
+   "code": "AWARDED"
+  },
+  "enum.VIP_UMBRELLA.CLOSED": {
+   "ar": "مقفول",
+   "en": "Closed",
+   "src": "enum",
+   "category": "vip_umbrella",
+   "code": "CLOSED"
+  },
+  "enum.VIP_UMBRELLA.TERMS_MISMATCH": {
+   "ar": "شروط دفعه أطول من شروط العميل",
+   "en": "Payout terms longer than the client terms",
+   "src": "enum",
+   "category": "vip_umbrella",
+   "code": "TERMS_MISMATCH"
+  },
+  "enum.VIP_UMBRELLA.BELOW_RATING": {
+   "ar": "تقييمه أقل من الحد",
+   "en": "Rating below the minimum",
+   "src": "enum",
+   "category": "vip_umbrella",
+   "code": "BELOW_RATING"
+  },
+  "enum.VIP_UMBRELLA.NO_PRICE": {
+   "ar": "مفيش سعر",
+   "en": "No price",
+   "src": "enum",
+   "category": "vip_umbrella",
+   "code": "NO_PRICE"
+  },
+  "enum.VIP_UMBRELLA.MISSING_DOCS": {
+   "ar": "مستنداته ناقصة",
+   "en": "Documents are incomplete",
+   "src": "enum",
+   "category": "vip_umbrella",
+   "code": "MISSING_DOCS"
+  },
+  "enum.VIP_UMBRELLA.DEPOSIT": {
+   "ar": "عربون",
+   "en": "Deposit",
+   "src": "enum",
+   "category": "vip_umbrella",
+   "code": "DEPOSIT"
+  },
+  "enum.VIP_UMBRELLA.AFTER_LOAD": {
+   "ar": "بعد التحميل",
+   "en": "After loading",
+   "src": "enum",
+   "category": "vip_umbrella",
+   "code": "AFTER_LOAD"
+  },
+  "enum.VIP_UMBRELLA.BEFORE_UNLOAD": {
+   "ar": "قبل التفريغ",
+   "en": "Before unloading",
+   "src": "enum",
+   "category": "vip_umbrella",
+   "code": "BEFORE_UNLOAD"
+  },
+  "enum.PALLET_UNITS.OUT": {
+   "ar": "خروج",
+   "en": "Out",
+   "src": "enum",
+   "category": "pallet_units",
+   "code": "OUT"
+  },
+  "enum.PALLET_UNITS.IN": {
+   "ar": "رجوع",
+   "en": "Return",
+   "src": "enum",
+   "category": "pallet_units",
+   "code": "IN"
+  },
+  "enum.PALLET_UNITS.OPEN": {
+   "ar": "مع الطرف",
+   "en": "With the party",
+   "src": "enum",
+   "category": "pallet_units",
+   "code": "OPEN"
+  },
+  "enum.PALLET_UNITS.OVERDUE": {
+   "ar": "متأخر",
+   "en": "Overdue",
+   "src": "enum",
+   "category": "pallet_units",
+   "code": "OVERDUE"
+  },
+  "enum.PALLET_UNITS.CLOSED": {
+   "ar": "مسدّد",
+   "en": "Settled",
+   "src": "enum",
+   "category": "pallet_units",
+   "code": "CLOSED"
+  },
+  "enum.HEAVY_HAUL.NORMAL": {
+   "ar": "عادي",
+   "en": "Normal",
+   "src": "enum",
+   "category": "heavy_haul",
+   "code": "NORMAL"
+  },
+  "enum.HEAVY_HAUL.HEAVY": {
+   "ar": "ثقيل",
+   "en": "Heavy",
+   "src": "enum",
+   "category": "heavy_haul",
+   "code": "HEAVY"
+  },
+  "enum.HEAVY_HAUL.OVERSIZE": {
+   "ar": "خارج المقاسات",
+   "en": "Oversize",
+   "src": "enum",
+   "category": "heavy_haul",
+   "code": "OVERSIZE"
+  },
+  "enum.HEAVY_HAUL.SUPER": {
+   "ar": "ثقيل جدًا",
+   "en": "Super heavy",
+   "src": "enum",
+   "category": "heavy_haul",
+   "code": "SUPER"
+  },
+  "enum.HEAVY_HAUL.HEAVY_PERMIT": {
+   "ar": "تصريح نقل ثقيل",
+   "en": "Heavy transport permit",
+   "src": "enum",
+   "category": "heavy_haul",
+   "code": "HEAVY_PERMIT"
+  },
+  "enum.HEAVY_HAUL.PASS_PERMIT": {
+   "ar": "تصريح مرور",
+   "en": "Pass permit",
+   "src": "enum",
+   "category": "heavy_haul",
+   "code": "PASS_PERMIT"
+  },
+  "enum.HEAVY_HAUL.ESCORT": {
+   "ar": "مرافقة (دورية)",
+   "en": "Escort",
+   "src": "enum",
+   "category": "heavy_haul",
+   "code": "ESCORT"
+  },
+  "enum.HEAVY_HAUL.TRAFFIC_APPROVAL": {
+   "ar": "موافقة إدارة المرور",
+   "en": "Traffic authority approval",
+   "src": "enum",
+   "category": "heavy_haul",
+   "code": "TRAFFIC_APPROVAL"
+  },
+  "enum.HEAVY_HAUL.MISSING": {
+   "ar": "ناقص",
+   "en": "Missing",
+   "src": "enum",
+   "category": "heavy_haul",
+   "code": "MISSING"
+  },
+  "enum.HEAVY_HAUL.EXPIRED": {
+   "ar": "منتهي",
+   "en": "Expired",
+   "src": "enum",
+   "category": "heavy_haul",
+   "code": "EXPIRED"
+  },
+  "enum.HEAVY_HAUL.VALID": {
+   "ar": "ساري",
+   "en": "Valid",
+   "src": "enum",
+   "category": "heavy_haul",
+   "code": "VALID"
+  },
+  "enum.LOAD_CONSOLIDATION_REASONS.NO_CAPACITY": {
+   "ar": "مجموع الطن أكبر من سعة العربية",
+   "en": "Total tons exceed the truck capacity",
+   "src": "enum",
+   "category": "load_consolidation_reasons",
+   "code": "NO_CAPACITY"
+  },
+  "enum.LOAD_CONSOLIDATION_REASONS.DIFFERENT_LANE": {
+   "ar": "خط مختلف عن باقي الشحنة",
+   "en": "Different lane from the rest of the load",
+   "src": "enum",
+   "category": "load_consolidation_reasons",
+   "code": "DIFFERENT_LANE"
+  },
+  "enum.LOAD_CONSOLIDATION_REASONS.DIFFERENT_CARGO": {
+   "ar": "نوع بضاعة مختلف — مينفعش يتخلط",
+   "en": "Different cargo kind - cannot be mixed",
+   "src": "enum",
+   "category": "load_consolidation_reasons",
+   "code": "DIFFERENT_CARGO"
+  },
+  "enum.LOAD_CONSOLIDATION_REASONS.TIME_WINDOW": {
+   "ar": "المواعيد مش متقاطعة",
+   "en": "Time windows do not overlap",
+   "src": "enum",
+   "category": "load_consolidation_reasons",
+   "code": "TIME_WINDOW"
+  },
+  "enum.LOAD_CONSOLIDATION_REASONS.BAD_DATA": {
+   "ar": "بيانات الشحنة ناقصة",
+   "en": "Shipment data is incomplete",
+   "src": "enum",
+   "category": "load_consolidation_reasons",
+   "code": "BAD_DATA"
+  },
+  "enum.LOAD_CONSOLIDATION_REASONS.GROUPED": {
+   "ar": "متجمّعة",
+   "en": "Grouped",
+   "src": "enum",
+   "category": "load_consolidation_reasons",
+   "code": "GROUPED"
+  },
+  "enum.LOAD_CONSOLIDATION_REASONS.ALONE": {
+   "ar": "لوحدها",
+   "en": "Alone",
+   "src": "enum",
+   "category": "load_consolidation_reasons",
+   "code": "ALONE"
   }
  }
 }
