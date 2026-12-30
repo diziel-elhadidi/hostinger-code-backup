@@ -7,7 +7,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   return (j && j.error) ? String(j.error) : '';
 };
 
-// صفحة "اصبح وكيل ديزل": حاسبة الدخل التوضيحية + فورم تسجيل الوكيل (بيعمل حساب تحت المراجعة ويدخل على تطبيق الوكلاء لرفع المستندات)
+// صفحة "أصبح وكيل ديزل": حاسبة الدخل التوضيحية + فورم تسجيل الوكيل (بيعمل حساب تحت المراجعة ويدخل على تطبيق الوكلاء لرفع المستندات)
 (function () {
   const $ = (id) => document.getElementById(id);
   const n0 = (v) => Math.round(+v || 0).toLocaleString('en-US');

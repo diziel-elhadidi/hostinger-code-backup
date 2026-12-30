@@ -3379,7 +3379,7 @@ window.I18N_EN={
   "متابعات اليوم":"Today's follow-ups",
   "متابعات اليوم والمتأخرة":"Today's and overdue follow-ups",
   "متابعات متأخرة":"Overdue follow-ups",
-  "متابعة":"Follow-up",
+  "متابعة":"Continue",
   "متابعة {}: {}":"Follow-up {}: {}",
   "متابعة {}: {} (عميل محتمل)":"Follow-up {}: {} (lead)",
   "متابعة العملاء (CRM)":"Client follow-up (CRM)",
