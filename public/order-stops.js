@@ -49,7 +49,7 @@
   function remove(list, index) {
     const arr = (Array.isArray(list) ? list : []).slice();
     const i = +index;
-    if (!(i >= 0 && i < arr.length)) return { ok: false, list: arr, error: 'النقطة مش موجودة.' };
+    if (!(i >= 0 && i < arr.length)) return { ok: false, list: arr, error: 'النقطة غير موجودة.' };
     arr.splice(i, 1);
     return { ok: true, list: arr, error: null };
   }

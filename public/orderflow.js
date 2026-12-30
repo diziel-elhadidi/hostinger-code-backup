@@ -49,7 +49,7 @@ window.DZ_ORDERFLOW = async function (main) {
       onclick: () => { active = q.key; drawTabs(); }
     }, q.title + ' (' + q.count + ')')));
     const q = queues.find((x) => x.key === active);
-    if (!q) { pane.replaceChildren(h('div', { class: 'panel muted' }, 'مفيش طابور متاح لحسابك.')); return; }
+    if (!q) { pane.replaceChildren(h('div', { class: 'panel muted' }, 'لا يوجد طابور متاح لحسابك.')); return; }
     pane.replaceChildren(drawQueue(q));
   };
 
@@ -158,7 +158,7 @@ window.DZ_ORDERFLOW = async function (main) {
           h('thead', {}, h('tr', {}, ['الكود', 'التفاصيل', 'الحالة', 'التاريخ'].map((x) => h('th', {}, x)))),
           h('tbody', {}, mine.rows.map((r) => h('tr', {},
             h('td', {}, r.code || '—'), h('td', {}, r.label || '—'), h('td', {}, r.status || '—'), h('td', {}, r.date || '—')))))
-        : h('p', { class: 'muted' }, mine.why || 'مفيش شغل في طابورك دلوقتي.'));
+        : h('p', { class: 'muted' }, mine.why || 'لا يوجد عمل في طابورك الآن.'));
   }
 
   await reload();

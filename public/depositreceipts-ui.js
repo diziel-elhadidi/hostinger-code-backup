@@ -102,11 +102,11 @@
   function errText(e) {
     if (!e) return '';
     var d = e.data || {};
-    if (d.code === 'DEPOSIT_RECEIPT_EXISTS') return 'الحركة دي عليها إيصال بالفعل';
+    if (d.code === 'DEPOSIT_RECEIPT_EXISTS') return 'هذه الحركة عليها إيصال بالفعل';
     if (d.code === 'AMOUNT_OVER_NET') return 'المبلغ أكبر من صافي التحصيل';
     if (d.error) return String(d.error);
-    if (e.status === 403 || d.status === 403) return 'مش عندك صلاحية';
-    if (e.status === 404 || d.status === 404) return 'الإيصال مش موجود';
+    if (e.status === 403 || d.status === 403) return 'لا تملك صلاحية';
+    if (e.status === 404 || d.status === 404) return 'الإيصال غير موجود';
     return String(e.message || '');
   }
 

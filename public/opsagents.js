@@ -6,12 +6,12 @@ window.DZ_OPSAGENTS = async function (main) {
   const me = (S && S.meta && S.meta.user) || {};
   const canToggle = ['admin', 'executive'].includes(me.role) || me.is_owner;
   const money = (v) => (v == null ? '—' : fmtNum(v));
-  const when = (t) => (t ? String(t).slice(0, 16).replace('T', ' ') : 'لسه ما اشتغلش');
+  const when = (t) => (t ? String(t).slice(0, 16).replace('T', ' ') : 'لم يعمل بعد');
 
   const head = h('div', { class: 'card' },
     h('h2', {}, 'وكلاء التشغيل'),
     h('p', { class: 'muted' }, 'كل وكيل بيقرأ بيانات التشغيل ويطلّع اقتراح مكتوب بسببه. صفر إرسال تلقائي لأي حد، وصفر قرار مالي تلقائي: كل اعتماد بضغطة إنسان، وكل وكيل له مفتاح إيقاف.'),
-    h('p', { class: 'muted', style: 'font-size:13px' }, 'الوكلاء بيترفعوا مقفولين. أول تشغيل بيبقى قرارك: اضغط شغّل الوكيل على اللي تحبه.'));
+    h('p', { class: 'muted', style: 'font-size:13px' }, 'الوكلاء يُرفعون مقفولين. أول تشغيل قرارك: اضغط «شغّل الوكيل» على من تريد.'));
   const cards = h('div', { class: 'row', style: 'gap:10px;flex-wrap:wrap' });
   const list = h('div', {});
   main.append(head, cards, h('h3', { style: 'margin-top:18px' }, 'الاقتراحات المفتوحة'), list);
@@ -28,7 +28,7 @@ window.DZ_OPSAGENTS = async function (main) {
       return;
     }
     for (const a of data.agents) {
-      const badge = h('span', { class: 'muted', style: 'font-size:12px' }, a.built ? (a.on ? 'شغال' : 'مقفول') : 'لسه مش مبني');
+      const badge = h('span', { class: 'muted', style: 'font-size:12px' }, a.built ? (a.on ? 'شغال' : 'مقفول') : 'لم يُبنَ بعد');
       const runBtn = (a.built && a.on) ? h('button', { class: 'btn sm', type: 'button', onclick: async (ev) => {
         ev.target.disabled = true; ev.target.textContent = '...';
         try { await api('opsagents/run', { method: 'POST', body: { agent: a.key } }); toast('الوكيل اشتغل'); await draw(); }
@@ -50,7 +50,7 @@ window.DZ_OPSAGENTS = async function (main) {
     }
     try { data.suggestions = await api('opsagents/suggestions?status=pending'); } catch (e) { data.suggestions = []; }
     if (!data.suggestions.length) {
-      list.append(h('div', { class: 'card muted' }, 'مفيش اقتراحات مفتوحة دلوقتي. شغّل أي وكيل من فوق، أو استنى الدورة الجاية.'));
+      list.append(h('div', { class: 'card muted' }, 'لا توجد اقتراحات مفتوحة الآن. شغّل أي وكيل من أعلى، أو انتظر الدورة القادمة.'));
       return;
     }
     const nameOf = {}; for (const a of data.agents) nameOf[a.key] = a.name;
@@ -68,12 +68,12 @@ window.DZ_OPSAGENTS = async function (main) {
         (p.candidates && p.candidates.length) && h('div', { style: 'margin-top:6px;font-size:13px' },
           p.candidates.map((c, i) => h('div', { class: 'muted' }, (i + 1) + '. ' + (c.plate || c.truck) + ' — ' + c.capacity + ' طن' + (c.km_from_pickup != null ? ' · ' + c.km_from_pickup + ' كم من التحميل' : '') + (c.fits ? '' : ' · أقل من الوزن المطلوب')))),
         p.draft && h('div', { style: 'margin-top:8px' },
-          h('div', { class: 'muted', style: 'font-size:12px' }, 'مسودة جاهزة — مفيش إرسال من النظام. راجعها وابعتـها بنفسك.'),
+          h('div', { class: 'muted', style: 'font-size:12px' }, 'مسودة جاهزة — لا إرسال من النظام. راجعها وأرسلها بنفسك.'),
           h('pre', { style: 'white-space:pre-wrap;background:#0f172a0a;border:1px solid #e2e8f0;border-radius:8px;padding:10px;font-size:13px;line-height:1.7' }, p.draft),
           h('div', { class: 'row', style: 'gap:6px;margin-top:6px' },
             h('button', { class: 'btn ghost sm', type: 'button', onclick: async (ev) => {
               try { await navigator.clipboard.writeText(p.draft); toast('المسودة اتنسخت'); }
-              catch (e) { toast('النسخ مش متاح — حدد النص وانسخه', true); }
+              catch (e) { toast('النسخ غير متاح — حدد النص وانسخه', true); }
             } }, 'انسخ المسودة'),
             p.phone && h('a', { class: 'btn ghost sm', href: 'https://wa.me/' + String(p.phone).replace(/[^0-9]/g, ''), target: '_blank', rel: 'noopener' }, 'واتساب العميل'))),
         det,

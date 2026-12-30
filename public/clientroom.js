@@ -131,7 +131,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
     if (!list || !list.length) return null;
     return h('div', {},
       h('h2', { class: 'rv-h2' }, 'بوالص من الأرشيف'),
-      h('p', { class: 'muted rv-hint' }, 'نقلات قديمة اتنقلت للأرشيف — البوليصة بتفتح للاطلاع بس، ومش بتتحسب ضمن النقلات الحالية.'),
+      h('p', { class: 'muted rv-hint' }, 'نقلات قديمة نُقلت إلى الأرشيف — تُفتح البوليصة للاطلاع فقط، ولا تُحسب ضمن النقلات الحالية.'),
       h('div', { class: 'rv-grid' }, list.map(function (b) {
         return h('div', { class: 'rv-card' },
           h('div', { class: 'rv-card-top' }, h('b', { class: 'mono', dir: 'ltr' }, b.no), badge('أرشيف', 'neutral')),
@@ -177,7 +177,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
         });
         refBox.replaceChildren(
           h('div', { class: 'panel', style: 'padding:12px' },
-            h('h3', { style: 'margin:0 0 6px' }, 'كود الإحالة بتاعك'),
+            h('h3', { style: 'margin:0 0 6px' }, 'كود الإحالة الخاص بك'),
             h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
               h('b', { class: 'mono', dir: 'ltr', style: 'font-size:22px;letter-spacing:2px' }, r.code),
               copyBtn('نسخ الكود', r.code), copyBtn('نسخ اللينك', r.share_link),

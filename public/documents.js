@@ -508,7 +508,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       let s = null;
       try { s = await api('documents/' + full.id + '/suggestions'); } catch { return; }
       if (s && s.reading) {
-        host.append(el('div', { class: 'muted', style: 'font-size:13px;margin:8px 0' }, 'بنقرا الصفحات… الملفات الممسوحة بتاخد شوية وقت. الصفحة بتتحدّث لوحدها.'));
+        host.append(el('div', { class: 'muted', style: 'font-size:13px;margin:8px 0' }, 'نقرأ الصفحات… الملفات الممسوحة تستغرق بعض الوقت. تتحدّث الصفحة تلقائيًا.'));
         setTimeout(() => { if (host.isConnected) renderFields(host, full, canEdit); }, 4000);
         return;
       }
@@ -795,7 +795,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
       drop.ondragleave = () => drop.classList.remove('hot');
       drop.ondrop = (e) => { stop(e); drop.classList.remove('hot'); start([...(e.dataTransfer ? e.dataTransfer.files : [])]); };
       inp.onchange = () => start([...inp.files]);
-      modal('رفع ملفات للمستودع', box, [el('span', { class: 'muted', style: 'font-size:12px' }, 'الرفع بيبدأ فور اختيار الملفات، والنتيجة بتظهر تحت كل ملف.')], 640);
+      modal('رفع ملفات للمستودع', box, [el('span', { class: 'muted', style: 'font-size:12px' }, 'يبدأ الرفع فور اختيار الملفات، وتظهر النتيجة أسفل كل ملف.')], 640);
 
       const ext = (n) => (String(n).match(/\.[^.]+$/) || [''])[0].toLowerCase();
       const VIDEO = VIDEO_EXT;
@@ -857,7 +857,7 @@ if (typeof window !== 'undefined' && !window.dzToday) window.dzToday = function 
                     it.row.append(el('div', { class: 'muted', style: 'font-size:12px;margin-top:2px' }, `معاينة للعرض: ${fmtSize(c.blob.size)} (${c.w}×${c.h}) — الأصل زي ما هو`));
                     it.st.textContent = 'تم — الأصل محفوظ';
                   } catch (e) {
-                    it.row.append(el('div', { class: 'err', style: 'font-size:12px;margin-top:2px' }, 'الأصل اتحفظ، المعاينة ما اتعملتش: ' + (e.message || String(e))));
+                    it.row.append(el('div', { class: 'err', style: 'font-size:12px;margin-top:2px' }, 'تم حفظ الأصل، ولم تُنشأ المعاينة: ' + (e.message || String(e))));
                   }
                 }
               }

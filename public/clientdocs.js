@@ -20,7 +20,7 @@
       try { r = await api('client-docs/parties?q=' + encodeURIComponent(term)); }
       catch (e) { results.replaceChildren(h('div', { class: 'err' }, e.message)); return; }
       const rows = r.parties || [];
-      if (!rows.length) { results.replaceChildren(h('div', { class: 'muted' }, 'مفيش عميل بالاسم ده.')); return; }
+      if (!rows.length) { results.replaceChildren(h('div', { class: 'muted' }, 'لا يوجد عميل بهذا الاسم.')); return; }
       results.replaceChildren(h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
         h('thead', {}, h('tr', {}, ['الكود', 'الاسم', 'الموبايل', ''].map((x) => h('th', {}, x)))),
         h('tbody', {}, rows.map((p) => h('tr', {},
@@ -84,14 +84,14 @@
             ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
               h('thead', {}, h('tr', {}, ['النوع', 'الملف', 'الانتهاء', 'الملاحظة', 'رفعه', 'الوقت', ''].map((x) => h('th', {}, x)))),
               h('tbody', {}, rows)))
-            : h('p', { class: 'muted' }, 'مفيش مستندات من ديزل على العميل ده لسه.')),
+            : h('p', { class: 'muted' }, 'لا توجد مستندات من ديزل على هذا العميل بعد.')),
         uploadForm(r.kinds || []));
     };
 
     q.addEventListener('keydown', (e) => { if (e.key === 'Enter') search(); });
     main.replaceChildren(
       h('h3', { style: 'margin:0 0 4px' }, 'مستندات ديزل على العميل'),
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'ورق الشركة اللي بيتسلّم للعميل: عقد موقّع · فاتورة · إشعار دائن · كشف حساب · بوليصة · تصريح دخول · شهادة تأمين. الرفع للتشغيل والماليات، والعميل بيشوفها في «مستنداتي» بعلامة إنها من ديزل.'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'مستندات الشركة التي تُسلَّم للعميل: عقد موقّع · فاتورة · إشعار دائن · كشف حساب · بوليصة · تصريح دخول · شهادة تأمين. الرفع للتشغيل والمالية، والعميل يراها في «مستنداتي» بعلامة أنها من ديزل.'),
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, q, h('button', { class: 'btn ghost', onclick: search }, 'ابحث')),
       results,
       panel,

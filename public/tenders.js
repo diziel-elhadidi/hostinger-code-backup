@@ -96,7 +96,7 @@
 
   function modalBox(title, body, actions, width) {
     styleOnce();
-    var ov = h('div', { class: 'tn-ov', onclick: async function (e) { if (e.target !== ov) return; if (!await askConfirm('تقفل النافذة؟ اللي اتكتب فيها هيضيع.')) return; ov.remove(); } });
+    var ov = h('div', { class: 'tn-ov', onclick: async function (e) { if (e.target !== ov) return; if (!await askConfirm('هل تغلق النافذة؟ ما كُتب فيها سيضيع.')) return; ov.remove(); } });
     var md = h('div', { class: 'tn-md', style: width ? 'width:min(' + width + 'px,100%)' : null },
       h('div', { class: 'tn-bar' }, h('h3', {}, title), h('span', { style: 'flex:1' }),
         h('button', { class: 'tn-btn ghost', onclick: function () { ov.remove(); } }, 'إغلاق')),
@@ -131,7 +131,7 @@
       body.textContent = '';
       body.appendChild(h('p', { class: 'tn-note' }, 'بيتحمّل…'));
       var b, rows;
-      try { b = await api('tenders/board'); rows = await api('tenders'); } catch (e) { body.textContent = ''; body.appendChild(h('div', { class: 'tn-alert' }, 'مش قادر أجيب المناقصات: ' + e.message)); return; }
+      try { b = await api('tenders/board'); rows = await api('tenders'); } catch (e) { body.textContent = ''; body.appendChild(h('div', { class: 'tn-alert' }, 'تعذّر جلب المناقصات: ' + e.message)); return; }
       if (!Array.isArray(rows)) rows = (rows && rows.rows) || [];
       body.textContent = '';
       var c = b.counts || {}, m = b.money || {};
@@ -146,7 +146,7 @@
         h('b', {}, 'مواعيد تقديم قريبة (٣٠ يوم): '),
         b.upcoming.map(function (t) { return h('div', {}, '• ' + t.code + ' — ' + esc(t.title) + ' — ' + esc(t.deadline) + (t.days_left === 0 ? ' (النهاردة)' : ' (فاضل ' + t.days_left + ' يوم)')); })));
       body.appendChild(h('h4', {}, 'كل المناقصات (' + rows.length + ')'));
-      if (!rows.length) { body.appendChild(h('p', { class: 'tn-note' }, 'مفيش مناقصات مسجلة لسه — اضغط «+ مناقصة جديدة».')); return; }
+      if (!rows.length) { body.appendChild(h('p', { class: 'tn-note' }, 'لا توجد مناقصات مسجلة بعد — اضغط «+ مناقصة جديدة».')); return; }
       var head = ['الكود', 'رقم الجهة', 'الموضوع', 'الجهة', 'آخر ميعاد', 'الحالة', 'عرضنا', 'الترسية', 'قناة'];
       body.appendChild(h('div', { style: 'overflow:auto' }, h('table', { class: 'tn' },
         h('thead', {}, h('tr', {}, head.map(function (x) { return h('th', {}, x); }))),
@@ -213,7 +213,7 @@
       h('div', { class: 'tn-grid' },
         field('التأمين الابتدائي', h('div', { class: 'tn-note' }, nf(t.bond_value) + ' — ' + esc(t.bond_status))),
         field('القيمة التقديرية', h('div', { class: 'tn-note' }, nf(t.estimated_value) + ' ' + esc(t.currency || ''))),
-        field('تقديم', h('div', { class: 'tn-note' }, (t.submitted_by ? esc(t.submitted_by) + ' — ' + esc(t.submitted_at) : 'لسه ما اتقدمتش') + (t.submission_ref ? ' • إيصال ' + esc(t.submission_ref) : ''))),
+        field('تقديم', h('div', { class: 'tn-note' }, (t.submitted_by ? esc(t.submitted_by) + ' — ' + esc(t.submitted_at) : 'لم يُقدَّم بعد') + (t.submission_ref ? ' • إيصال ' + esc(t.submission_ref) : ''))),
         field('النتيجة', h('div', { class: 'tn-note' }, t.result_at ? esc(t.result_at) : 'لسه') )));
 
     // ----- البنود -----
@@ -222,7 +222,7 @@
       itemsBox.textContent = '';
       itemsBox.appendChild(h('div', { class: 'tn-bar' }, h('b', {}, 'بنود التسعير (' + (t.items || []).length + ')'),
         h('span', { style: 'flex:1' }), h('button', { class: 'tn-btn ghost', onclick: function () { itemForm(null); } }, '+ بند')));
-      if (!(t.items || []).length) { itemsBox.appendChild(h('p', { class: 'tn-note' }, 'مفيش بنود — سعّر مسار أو أكتر الأول.')); return; }
+      if (!(t.items || []).length) { itemsBox.appendChild(h('p', { class: 'tn-note' }, 'لا توجد بنود — سعّر مسارًا أو أكثر أولًا.')); return; }
       itemsBox.appendChild(h('div', { style: 'overflow:auto' }, h('table', { class: 'tn' },
         h('thead', {}, h('tr', {}, ['#', 'من', 'إلى', 'نوع العربية', 'البضاعة', 'طن', 'نقلات', 'سعرنا/نقلة', 'تكلفتنا/نقلة', 'إجمالي', 'فايز', ''].map(function (x) { return h('th', {}, x); }))),
         h('tbody', {}, t.items.map(function (x) {
@@ -244,7 +244,7 @@
         [h('button', { class: 'tn-btn', onclick: async function () {
           try {
             await api('tenders/' + t.code + '/items', { method: 'POST', body: { id: x ? x.id : null, from_place: iFrom.value, to_place: iTo.value, truck_type: iTruck.value, cargo: iCargo.value, tons: iTons.value, trips: iTrips.value, unit_price: iP.value, cost_price: iC.value, note: iN.value } });
-            fm.close(); t = await api('tenders/' + t.code + '/card'); drawItems(); toast('اتحفظ البند');
+            fm.close(); t = await api('tenders/' + t.code + '/card'); drawItems(); toast('تم حفظ البند');
           } catch (e) { toast(e.message, true); }
         } }, 'حفظ')]);
     }
@@ -285,7 +285,7 @@
         pick.appendChild(h('div', { class: 'tn-bar' }, cb, h('span', { style: 'min-width:220px' }, esc(x.seq) + '. ' + esc(x.from_place) + ' ← ' + esc(x.to_place)), pv));
         cb._x = x; cb._p = pv;
       });
-      var winBox = h('div', {}, h('h4', {}, 'الفوز'), h('div', { class: 'tn-grid' }, field('قيمة الترسية *', val), field('تاريخ النتيجة', at)), h('p', { class: 'tn-note' }, 'علّم البنود اللي فازت واكتب سعر الترسية لوختلف عن سعرنا:'), pick);
+      var winBox = h('div', {}, h('h4', {}, 'الفوز'), h('div', { class: 'tn-grid' }, field('قيمة الترسية *', val), field('تاريخ النتيجة', at)), h('p', { class: 'tn-note' }, 'حدّد البنود الفائزة واكتب سعر الترسية إن اختلف عن سعرنا:'), pick);
       var loseBox = h('div', {}, h('h4', {}, 'الخسارة'), h('div', { class: 'tn-grid' }, field('سبب الخسارة *', why), field('المنافس الفايز', lostTo), field('تاريخ النتيجة', at)));
       modalBox('نتيجة ' + t.code, h('div', {}, field('النتيجة', kind), winBox, loseBox, field('ملاحظة', note, true)),
         [h('button', { class: 'tn-btn', onclick: async function () {
@@ -312,7 +312,7 @@
           };
           rd.readAsDataURL(f);
         } }, 'رفع')));
-      if (!(t.docs || []).length) { docsBox.appendChild(h('p', { class: 'tn-note' }, 'مفيش مستندات — كراسة الشروط والتأمين والعروض.')); return; }
+      if (!(t.docs || []).length) { docsBox.appendChild(h('p', { class: 'tn-note' }, 'لا توجد مستندات — كراسة الشروط والتأمين والعروض.')); return; }
       docsBox.appendChild(h('table', { class: 'tn' }, h('thead', {}, h('tr', {}, ['النوع', 'الملف', 'رفعه', 'التاريخ', ''].map(function (x) { return h('th', {}, x); }))),
         h('tbody', {}, t.docs.map(function (d) {
           return h('tr', {}, h('td', {}, esc(d.kind)), h('td', {}, esc(d.name)), h('td', {}, esc(d.created_by)), h('td', {}, esc(String(d.created_at || '').slice(0, 16).replace('T', ' '))),

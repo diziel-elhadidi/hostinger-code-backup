@@ -223,7 +223,7 @@
     }));
 
     document.querySelectorAll('button.del[data-part]').forEach((b) => b.addEventListener('click', async (ev) => {
-      const btn = ev.currentTarget; if (!confirm('تحذف الوزن ده؟')) return;
+      const btn = ev.currentTarget; if (!confirm('هل تحذف هذا الوزن؟')) return;
       busy(btn, true);
       try { await api('part/' + btn.dataset.part, { method: 'DELETE' }); toast('اتحذف الوزن'); renderTicket(code); }
       catch (e) { fail(e); busy(btn, false); }
@@ -256,7 +256,7 @@
     });
     on('btn-unskip', async (ev) => {
       const btn = ev.currentTarget; busy(btn, true);
-      try { await api('skip', { method: 'POST', body: { code, clear: true } }); toast('اتلغى الاستثناء'); renderTicket(code); }
+      try { await api('skip', { method: 'POST', body: { code, clear: true } }); toast('أُلغي الاستثناء'); renderTicket(code); }
       catch (e) { fail(e); busy(btn, false); }
     });
 

@@ -275,7 +275,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   function showErr(m) { errBox.hidden = !m; errBox.textContent = m || ''; }
 
-  var SUGGEST = ['عايز أعرف السعر', 'عندي شحنة', 'بتوصلوا فين؟', 'عايز أتكلم مع حد'];
+  var SUGGEST = ['أريد معرفة السعر', 'عندي شحنة', 'إلى أين تصلون؟', 'أريد التحدث مع أحد'];
   SUGGEST.forEach(function (t) {
     var c = document.createElement('button'); c.className = 'chip'; c.type = 'button'; c.textContent = t;
     c.addEventListener('click', function () { inp.value = t; inp.focus(); });
@@ -304,7 +304,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       S.busy = false; render(); inp.focus();
     }).catch(function (e) {
       S.busy = false;
-      showErr(e && e.message ? e.message : 'مقدرناش نبعت دلوقتي. جرّب تاني أو كلّمنا على واتساب.');
+      showErr(e && e.message ? e.message : 'تعذّر الإرسال الآن. حاول مرة أخرى أو كلّمنا على واتساب.');
       inp.value = text; render();
     });
   }

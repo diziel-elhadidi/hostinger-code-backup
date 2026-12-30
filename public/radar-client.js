@@ -1,7 +1,7 @@
 /* radar-client.js — شاشة «خريطة الرادار» للعميل (UJ-RADAR-CLIENT-SCREEN + RADAR-ANIMATED)
    بتعرض: شعاع بيلف حوالين «موقعك» · نقط بلون نوع العربية · عدّاد «لقينا ن» · أزرار النطاق من الإعدادات ·
    كارت لكل نقطة (النوع · المسافة · توصلك خلال · آخر تحديث · «اطلب عربية زي دي») · العربيات القديمة متلمومة ·
-   وحالة «مفيش عربيات في ٢٥ كم» بزرار «جرّب ٥٠ كم».
+   وحالة «لا توجد عربيات في ٢٥ كم» بزرار «جرّب ٥٠ كم».
    دالة نقية: بتاخد بيانات الرادار وبترجّع HTML — عشان تتختبر من غير متصفح.
    الحركة CSS خفيفة وبتقف عند prefers-reduced-motion، والنقط ليها وصف لقارئ الشاشة وبتشتغل بالكيبورد. */
 (function (root) {
@@ -9,7 +9,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function km(x) { return (Math.round((+x || 0) * 10) / 10).toLocaleString('en-US'); }
   function ago(min) {
-    if (min == null) return 'مفيش موقع';
+    if (min == null) return 'لا يوجد موقع';
     if (min < 1) return 'دلوقتي';
     if (min < 60) return 'آخر تحديث قبل ' + Math.round(min) + ' دقيقة';
     var h = Math.round(min / 60);
@@ -96,7 +96,7 @@
 
   function emptyState(data) {
     var act = activeKm(data), nx = nextRadius(data);
-    return '<div class="rdr-empty"><p class="rdr-empty-t">مفيش عربيات في ' + (act ? act + ' كم' : 'النطاق ده') + '</p>' +
+    return '<div class="rdr-empty"><p class="rdr-empty-t">لا توجد عربيات في ' + (act ? act + ' كم' : 'هذا النطاق') + '</p>' +
       (nx ? '<button type="button" class="rdr-try" data-km="' + nx + '">جرّب ' + nx + ' كم</button>' : '') + '</div>';
   }
 
@@ -195,14 +195,14 @@
   }
   function foundHtml(n) {
     var v = +n || 0;
-    if (v <= 0) return 'مفيش عربيات';
+    if (v <= 0) return 'لا توجد عربيات';
     if (v === 1) return 'لقينا عربية واحدة';
     if (v === 2) return 'لقينا عربيتين';
     return 'لقينا <b data-found>' + v + '</b> ' + countWord(v);
   }
   function foundText(n) {
     var v = +n || 0;
-    if (v <= 0) return 'مفيش عربيات';
+    if (v <= 0) return 'لا توجد عربيات';
     if (v === 1) return 'لقينا عربية واحدة';
     if (v === 2) return 'لقينا عربيتين';
     if (v <= 10) return 'لقينا ' + v + ' عربيات';
@@ -270,7 +270,7 @@
   }
   function typeChooser(data) {
     var list = ((data && data.types) || []).filter(Boolean);
-    return '<div class="rdr-choose"><p class="rdr-choose-t">اختار نوع العربية الأول عشان تشوف الرادار</p>' +
+    return '<div class="rdr-choose"><p class="rdr-choose-t">اختر نوع العربية أولًا لعرض الرادار</p>' +
       (list.length ? '<div class="rdr-choose-b">' + list.map(function (t) {
         return '<button type="button" class="rdr-typebtn" data-type="' + esc(t) + '">' + esc(t) + '</button>';
       }).join('') + '</div>' : '') + '</div>';
@@ -286,7 +286,7 @@
     var nearest = live.length ? live[0] : null;
     var footText = function () {
       var road = rowsAll.filter(function (t) { return t.distance_kind === 'road'; });
-      if (!road.length) return 'المسافة خط مستقيم (تقريبي) — مش مسافة الطريق.';
+      if (!road.length) return 'المسافة خط مستقيم (تقريبي) — وليست مسافة الطريق.';
       var m = (nearest && nearest.distance_kind === 'road') ? nearest.road_minutes : road[0].road_minutes;
       return 'مسافة الطريق الفعلية' + (m != null ? ' · ' + m + ' دقيقة للوصول' : '') + '.';
     };
@@ -317,7 +317,7 @@
           ? '<text x="' + p.x + '" y="' + (p.y + 2.5) + '" text-anchor="middle" font-size="6" font-weight="700" fill="#fff" data-label="' + esc(p.truck) + '" data-inside="1">' + esc(String(p.index)) + '</text>'
           : '<text x="' + labels[i].x + '" y="' + labels[i].y + '" text-anchor="' + labels[i].anchor + '" font-size="8" fill="#31485a" data-label="' + esc(p.truck) + '">' + esc(p.label) + '</text>') + '</g>';
     }).join('');
-    var oldLine = old.length ? '<details class="rdr-old"><summary>' + oldText(old.length) + ' — مش محسوبة في المتاح</summary><ul>' +
+    var oldLine = old.length ? '<details class="rdr-old"><summary>' + oldText(old.length) + ' — غير محسوبة في المتاح</summary><ul>' +
       old.map(function (p) {
         return '<li>' + esc(p.label) + ' · ' + esc(p.type || '—') + ' · ' + (p.distance_km != null ? km(p.distance_km) + ' كم' : '—') + ' · موقع قديم · ' + esc(ago(p.age_min)) + '</li>';
       }).join('') + '</ul></details>' : '';
@@ -340,7 +340,7 @@
       dotSvg +
       '</svg>' +
       '<table class="rdr-tbl"><thead><tr><th>العربية</th><th>النوع</th><th>المسافة</th><th>آخر تحديث</th></tr></thead><tbody>' +
-      (rows || '<tr><td colspan="4">مفيش عربيات متاحة في النطاق ده دلوقتي</td></tr>') + '</tbody></table></div>' +
+      (rows || '<tr><td colspan="4">لا توجد عربيات متاحة في هذا النطاق دلوقتي</td></tr>') + '</tbody></table></div>' +
       (rowsAll.length ? '' : emptyState(d)) +
       oldLine +
       '<div class="rdr-cards">' + pts.map(function (p, i) { return cardOf(p, i); }).join('') + '</div>' +

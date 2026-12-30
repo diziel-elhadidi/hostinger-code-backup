@@ -104,7 +104,7 @@
       h('div', { class: 'cap-c ' + (r.alerts.length ? 'warn' : 'ok') }, h('div', { class: 'l' }, 'تنبيهات'), h('div', { class: 'n' }, r.alerts.length))));
     if (r.alerts.length) r.alerts.slice(0, 8).forEach(function (a) { body.append(h('div', { class: 'cap-al ' + (a.level || 'info') }, a.text)); });
     body.append(h('div', { class: 'panel' }, h('h4', {}, 'عربيات متاحة لكل خط · الطلب المتوقع · الفجوة'),
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'المتاح = عربيات حالتها «' + 'متاحة' + '» في منطقة الخط ومش محجوزة ولا عليها نقلة في اليوم المختار. المتوقع = توقّع مسجّل، أو متوسط التاريخ الفعلي لو مفيش توقّع.'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'المتاح = عربيات حالتها «' + 'متاحة' + '» في منطقة الخط وغير محجوزة ولا عليها نقلة في اليوم المختار. المتوقع = توقّع مسجّل، أو متوسط التاريخ الفعلي إن لم يوجد توقّع.'),
       table(['الخط', 'نطاق العرض', 'متاح', 'متوقع', 'الفجوة', 'مصدر التوقّع', ''], r.routes.map(function (x) {
         return h('tr', {},
           h('td', {}, x.route),
@@ -114,7 +114,7 @@
           h('td', { class: 'n', style: 'color:' + (x.gap < 0 ? '#b3261e' : '#1a7f4b') }, nf(x.gap, 1)),
           h('td', { class: 'muted', style: 'font-size:12px' }, x.basis),
           h('td', {}, h('button', { class: 'btn ghost sm', onclick: function () { forecastModal(x, function () { window.pageCapacity(main); }); } }, 'توقّع')));
-      })), r.routes.length ? null : h('div', { class: 'muted' }, 'مفيش خطوط عليها شغل مسجّل لسه.')));
+      })), r.routes.length ? null : h('div', { class: 'muted' }, 'لا توجد خطوط عليها عمل مسجّل بعد.')));
   }
 
   function forecastModal(row, done) {
@@ -125,7 +125,7 @@
       var save = h('button', { class: 'btn gold' }, 'حفظ التوقّع');
       save.onclick = async function () {
         msg.textContent = ''; save.disabled = true;
-        try { await api('capacity/forecast', { method: 'POST', body: { route: row.route, period: MONTH, expected: exp.value, note: note.value } }); toast('اتحفظ التوقّع'); close(); done && done(); }
+        try { await api('capacity/forecast', { method: 'POST', body: { route: row.route, period: MONTH, expected: exp.value, note: note.value } }); toast('تم حفظ التوقّع'); close(); done && done(); }
         catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
       };
       box.append(h('h3', {}, 'الطلب المتوقع — ' + row.route), h('label', {}, 'عدد النقلات المتوقعة في ' + fmtM(MONTH)), exp, h('label', {}, 'ملاحظة'), note, msg,
@@ -156,8 +156,8 @@
     body.append(h('div', { class: 'panel' }, h('div', { class: 'cap-row', style: 'justify-content:space-between' }, h('h4', { style: 'margin:0' }, 'حجوزات الـ٣٠ يوم القادمة'), add),
       table(['الحجز', 'العربية', 'الخط', 'من', 'إلى', 'الحالة', 'بواسطة', ''], r.rows.map(function (x) {
         return h('tr', {}, h('td', {}, x.code), h('td', {}, x.truck), h('td', {}, x.route || '—'), h('td', { class: 'n' }, fmtD(x.from_date)), h('td', { class: 'n' }, fmtD(x.to_date)), h('td', {}, x.status), h('td', {}, x.by || '—'),
-          h('td', {}, x.status !== 'ملغي' ? h('button', { class: 'btn ghost sm', onclick: async function () { if (!await askConfirm('تلغي الحجز ' + x.code + '؟', 'الغاء', true)) return; try { await api('capacity/reservations/' + encodeURIComponent(x.code), { method: 'POST', body: { status: 'ملغي' } }); toast('اتلغى الحجز'); window.pageCapacity(main); } catch (e) { toast(e.message, true); } } }, 'إلغاء') : null));
-      })), r.rows.length ? null : h('div', { class: 'muted' }, 'مفيش حجوزات في الفترة دي.')));
+          h('td', {}, x.status !== 'ملغي' ? h('button', { class: 'btn ghost sm', onclick: async function () { if (!await askConfirm('تلغي الحجز ' + x.code + '؟', 'الغاء', true)) return; try { await api('capacity/reservations/' + encodeURIComponent(x.code), { method: 'POST', body: { status: 'ملغي' } }); toast('أُلغي الحجز'); window.pageCapacity(main); } catch (e) { toast(e.message, true); } } }, 'إلغاء') : null));
+      })), r.rows.length ? null : h('div', { class: 'muted' }, 'لا توجد حجوزات في هذه الفترة.')));
   }
 
   function reserveModal(done) {

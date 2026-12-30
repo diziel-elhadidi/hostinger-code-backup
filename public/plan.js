@@ -121,7 +121,7 @@
       if (pl.can_order) acts.push(h('button', { type: 'button', class: 'btn sm gold', onclick: async () => {
         if (!await askConfirm('تحوّل الخطة لطلب نقل بالسعر التقديري ' + money(pl.est_price, pl.est_cur) + '؟ الشركة هتراجع السعر وتأكده.', 'اطلب', false)) return;
         const r = await act('portal/plans/' + pl.id + '/order', {}, null);
-        if (r && r.offer) toast('اتعمل طلب ' + r.offer);
+        if (r && r.offer) toast('تم إنشاء طلب ' + r.offer);
       } }, 'اطلب بضغطة'));
       if (pl.can_edit) acts.push(h('button', { type: 'button', class: 'btn sm ghost', onclick: () => form(pl, draw) }, 'تعديل'));
       acts.push(h('button', { type: 'button', class: 'btn sm ghost', onclick: async () => { if (!await askConfirm('تعمل نسخة من الخطة؟', 'انسخ', false)) return; await act('portal/plans/' + pl.id + '/copy', {}, 'اتعملت نسخة'); } }, 'نسخة'));
@@ -132,7 +132,7 @@
       } }, 'مشاركة'));
       if (pl.est_price) acts.push(h('button', { type: 'button', class: 'btn sm ghost', onclick: async () => {
         if (!await askConfirm('تحوّل الخطة لعقد سعر ثابت بالسعر ' + money(pl.est_price, pl.est_cur) + '؟', 'اعمل عقد', false)) return;
-        await act('portal/plans/' + pl.id + '/contract', { duration: pl.frequency === 'مرة واحدة' ? 'نقلة واحدة' : pl.frequency }, 'اتعمل عقد سعر ثابت');
+        await act('portal/plans/' + pl.id + '/contract', { duration: pl.frequency === 'مرة واحدة' ? 'نقلة واحدة' : pl.frequency }, 'تم إنشاء عقد سعر ثابت');
       } }, 'عقد سعر ثابت'));
       acts.push(h('button', { type: 'button', class: 'btn sm ghost', onclick: async () => { await act('portal/plans/' + pl.id + '/price-check', {}, null); toast('اتفحص سعر الخط'); } }, 'افحص السعر'));
 
@@ -155,8 +155,8 @@
         h('div', { class: 'head' }, h('h1', { class: 'dz-h1' }, 'خطط النقل'),
           h('span', { class: 'sp' }),
           h('button', { type: 'button', class: 'btn gold', onclick: () => form(null, draw) }, icon(IC.plus, 18), h('span', {}, 'خطة جديدة'))),
-        h('p', { class: 'muted', style: 'margin-top:-4px' }, 'خطتك = مسارك المحفوظ. بتتسعّر فورًا، وبتتحول لطلب بضغطة، وتقدر تشاركها أو تحوّلها لعقد سعر ثابت. الخطة اللي بتُستخدم بتتقفل وبتفضل سجل.'),
-        rows.length ? h('div', {}, rows) : h('div', { class: 'panel muted' }, 'مفيش خطط لسه. اضغط «خطة جديدة» واحفظ مسارك الأول.'),
+        h('p', { class: 'muted', style: 'margin-top:-4px' }, 'خطتك = مسارك المحفوظ. تُسعَّر فورًا، وتتحول إلى طلب بضغطة، ويمكنك مشاركتها أو تحويلها إلى عقد سعر ثابت. الخطة المستخدمة تُقفل وتبقى سجلًا.'),
+        rows.length ? h('div', {}, rows) : h('div', { class: 'panel muted' }, 'لا توجد خطط بعد. اضغط «خطة جديدة» واحفظ مسارك أولًا.'),
         an.length ? h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'خطوطك المتكررة'), h('p', { class: 'muted', style: 'margin-top:0' }, 'متوسط سعرك على كل خط مقارنة بوسط السوق — والوفر التقديري.'), h('div', {}, an)) : null);
     };
 

@@ -178,7 +178,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       });
       var j = null; try { j = await r.json(); } catch (e) {}
       if (!r.ok) {
-        var m = dzErrOf(j) || (r.status === 404 ? 'خدمة الصوت لسه مش متفعّلة على السيرفر.' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وجرب تاني.' : r.status === 413 ? 'التسجيل أطول من المسموح.' : 'مش قادر أكمّل دلوقتي. حاول تاني.');
+        var m = dzErrOf(j) || (r.status === 404 ? 'خدمة الصوت غير مفعّلة على الخادم بعد.' : r.status === 429 ? 'محاولات كتير في وقت قصير. استنى دقيقة وجرب تاني.' : r.status === 413 ? 'التسجيل أطول من المسموح.' : 'مش قادر أكمّل دلوقتي. حاول تاني.');
         state(m, true); if (body) body.replaceChildren(mk('div', { class: 'dzv-turn' }, [mk('div', { class: 'dzv-a', text: m })]));
         return;
       }
@@ -194,7 +194,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var body = panelBody(); if (!body) return;
     var wrap = mk('div', {});
     var q = mk('div', { class: 'dzv-turn' }, [
-      mk('div', { class: 'dzv-q' }, ['إنت قلت: ', mk('b', { text: j.text || '—' })]),
+      mk('div', { class: 'dzv-q' }, ['قلت: ', mk('b', { text: j.text || '—' })]),
       mk('div', { class: 'dzv-a', text: j.answer || '' })
     ]);
     var row = mk('div', { class: 'dzv-row' });

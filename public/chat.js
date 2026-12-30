@@ -335,7 +335,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       .catch(function (e) { toast(e.message, true); });
   }
   function blockUser(m) {
-    if (!confirm('تحجب ' + (m.who || 'المرسل') + ' في المحادثة دي؟ رسايله هتختفي عندك.')) return;
+    if (!confirm('تحجب ' + (m.who || 'المرسل') + ' في هذه المحادثة؟ ستختفي رسائله عندك.')) return;
     api(BASE + '/block', { method: 'POST', body: { role: m.role } })
       .then(function () { toast('تم الحجب — رسايله اتخفت'); reload(); })
       .catch(function (e) { toast(e.message, true); });
@@ -532,7 +532,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
   }
 
   function previewLocation() {
-    if (!navigator.geolocation) { toast('المتصفح مش بيدعم تحديد الموقع', true); return; }
+    if (!navigator.geolocation) { toast('المتصفح لا يدعم تحديد الموقع', true); return; }
     toast('بنجيب موقعك…');
     navigator.geolocation.getCurrentPosition(function (pos) {
       var lat = pos.coords.latitude, lng = pos.coords.longitude;
@@ -557,7 +557,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     if (p.kind === 'img') {
       api(BASE + '/img', { method: 'POST', body: { name: p.name, data: p.data } })
         .then(function (r) {
-          if (r.duplicate) { toast(r.message || 'الصورة مبعوتة قبل كده'); done(); reload(); return; }
+          if (r.duplicate) { toast(r.message || 'الصورة مُرسلة من قبل'); done(); reload(); return; }
           state.atBottom = true;
           appendMsgs([{ id: r.id, role: state.me.role, who: state.me.label, body: '', at: r.at, kind: 'img', status: 'sent', file: r.img, reply: null }], { force: true });
           markRead(); toast(r.compressed ? 'اتحفظت الصورة (فيه نسخة مضغوطة للعرض)' : 'اتحفظت الصورة'); done();
@@ -578,7 +578,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
 
   // ===== تسجيل صوتي =====
   function startRec() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast('المتصفح مش بيدعم التسجيل الصوتي', true); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast('المتصفح لا يدعم التسجيل الصوتي', true); return; }
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
       var mime = '';
       ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'].forEach(function (m) { if (!mime && window.MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) mime = m; });
@@ -614,7 +614,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     });
   }
   function stopRec() { if (state.rec && state.rec.mr && state.rec.mr.state !== 'inactive') state.rec.mr.stop(); }
-  function cancelRec() { try { if (state.rec && state.rec.mr) { state.rec.mr.onstop = function () {}; state.rec.mr.stop(); } } catch (e) {} clearInterval(state.rec && state.rec.timer); $('rec').hidden = true; state.rec = null; toast('اتلغى التسجيل'); }
+  function cancelRec() { try { if (state.rec && state.rec.mr) { state.rec.mr.onstop = function () {}; state.rec.mr.stop(); } } catch (e) {} clearInterval(state.rec && state.rec.timer); $('rec').hidden = true; state.rec = null; toast('أُلغي التسجيل'); }
 
   // ===== البحث في المحادثة =====
   function applySearch(q) {
@@ -704,7 +704,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
           if (!ps.length) { toast('اختار طرف واحد على الأقل', true); return; }
           mk.disabled = true;
           api(BASE + '/groups', { method: 'POST', body: { name: nm.value || '', parties: ps } })
-            .then(function (res2) { draw(res2); toast('الجروب اتعمل'); })
+            .then(function (res2) { draw(res2); toast('تم إنشاء المجموعة'); })
             .catch(function (e) { toast((e && e.message) || 'تعذّر إنشاء المجموعة', true); })
             .then(function () { mk.disabled = false; });
         };
@@ -735,7 +735,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         fetch('/api/notify', { credentials: 'same-origin', headers: { 'X-Requested-With': 'app', 'x-app-area': 'chat' } })
           .then(function (r) { return r.json(); })
           .then(function (j) {
-            if (!j || !j.push_key) throw new Error('مفيش مفتاح إشعارات على السيرفر');
+            if (!j || !j.push_key) throw new Error('لا يوجد مفتاح إشعارات على الخادم');
             return navigator.serviceWorker.ready.then(function (r) {
               return r.pushManager.getSubscription().then(function (ex) {
                 return ex || r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(j.push_key) });
@@ -745,7 +745,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
                 .then(function (r) { return r.json(); });
             });
           })
-          .then(function (res) { if (!res || !res.ok) throw new Error((res && res.error) || 'تعذر الحفظ'); hide(); toast('الإشعارات اتفعّلت على الجهاز ده'); })
+          .then(function (res) { if (!res || !res.ok) throw new Error((res && res.error) || 'تعذر الحفظ'); hide(); toast('تم تفعيل الإشعارات على هذا الجهاز'); })
           .catch(function (e) { btn.disabled = false; show('تعذر تفعيل الإشعارات: ' + ((e && e.message) || '')); });
       });
     });
@@ -774,7 +774,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       .catch(function (e) {
         if (e.status === 401) deniedScreen('سجّل الدخول الأول', 'افتح المحادثة من التطبيق وانت مسجّل دخول بحسابك.');
         else if (e.status === 403) deniedScreen('لست من أطراف هذه الرحلة', 'هذه المحادثة للسائق والعميل والأوبريشن فقط. وإن كان المفروض أن تكون طرفًا فيها، فتواصل مع الأوبريشن.');
-        else deniedScreen('تعذّر فتح المحادثة', e.message || 'حاول تاني بعد شوية.');
+        else deniedScreen('تعذّر فتح المحادثة', e.message || 'حاول مرة أخرى بعد قليل.');
       });
   }
 

@@ -35,7 +35,7 @@
       h('div', { class: 'panel' }, h('div', { class: 'otk-row' }, code, go), msg), body);
     go.onclick = function () { CODE = code.value.trim(); if (CODE) window.pageOptruck(main); };
     code.onkeydown = function (e) { if (e.key === 'Enter') go.click(); };
-    if (!CODE) { body.append(h('p', { class: 'muted' }, 'اكتب كود النقلة عشان تشوف العربية والرسوم المتوقعة للإلغاء قبل أي تعديل.')); return; }
+    if (!CODE) { body.append(h('p', { class: 'muted' }, 'اكتب كود النقلة لعرض العربية والرسوم المتوقعة للإلغاء قبل أي تعديل.')); return; }
     try { await draw(body, main); } catch (e) { msg.textContent = e.message; }
   };
 
@@ -60,7 +60,7 @@
       var nw = truck.value.trim();
       msg.textContent = '';
       if (!nw) { msg.textContent = 'اكتب كود العربية الجديدة الأول.'; truck.focus(); return; }
-      if (nw === (d.truck || '')) { msg.textContent = 'دي نفس العربية الحالية (' + nw + ').'; return; }
+      if (nw === (d.truck || '')) { msg.textContent = 'هذه هي نفس العربية الحالية (' + nw + ').'; return; }
       var ok = await askConfirm('تحوّل النقلة ' + CODE + ' من العربية «' + (d.truck || '—') + '» إلى «' + nw + '»؟'
         + (clr.checked ? ' والسواق هيتشال من النقلة.' : ' والسواق هيفضل زي ما هو.')
         + ' التغيير بيتسجل في سجل التدقيق.', 'غيّر العربية');

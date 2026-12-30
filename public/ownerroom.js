@@ -336,7 +336,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       });
 
       var grantsSec = el('div', 'or-sec');
-      grantsSec.append(el('h3', '', ['مين مسموح له يدخل', el('span', 'n', 'افتراضي: إنت بس')]));
+      grantsSec.append(el('h3', '', ['مين مسموح له يدخل', el('span', 'n', 'افتراضي: أنت فقط')]));
       var gbar = el('div', 'or-bar');
       var gu = el('input'); gu.type = 'text'; gu.placeholder = 'اسم مستخدم تديله دخول (اختياري)';
       var gb = el('button', 'or-btn sm', 'منح');
@@ -398,7 +398,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     var kpis = el('div', 'or-kpis');
     var body = el('div', 'or-wrap');
     var hd = el('div', 'or-head');
-    hd.append(el('div', '', [el('h2', 'or-title', 'مهام الفريق'), el('p', 'or-sub', 'كل المهام المفتوحة على كل الأدوار في مكان واحد: مين شغال على إيه، الحالة، المتأخر، وآخر تحديث. تقدر تعلّق أو تطلب تحديث من صاحب المهمة.')]));
+    hd.append(el('div', '', [el('h2', 'or-title', 'مهام الفريق'), el('p', 'or-sub', 'كل المهام المفتوحة على كل الأدوار في مكان واحد: من يعمل على ماذا، والحالة، والمتأخر، وآخر تحديث. يمكنك التعليق أو طلب تحديث من صاحب المهمة.')]));
     wrap.append(hd, kpis, body);
     main.replaceChildren(wrap);
 

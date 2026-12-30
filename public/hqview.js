@@ -243,7 +243,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
       top.appendChild(ico);
       var mid = el('div', 'flex:1;min-width:0');
       mid.appendChild(el('div', 'font-size:16px;font-weight:900;line-height:1.35', 'سند'));
-      mid.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-top:2px', 'الشبكة العنكبوتية للنقل البري (ديزل) · اتفعّل ٢٢ نوفمبر ٢٠٢٦'));
+      mid.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-top:2px', 'الشبكة العنكبوتية للنقل البري (ديزل) · فُعِّل في ٢٢ نوفمبر ٢٠٢٦'));
       mid.appendChild(el('div', 'font-size:11.5px;color:' + MUT + ';margin-top:2px', 'الإدارة العليا · مسؤول عن الفريق كله والـ٢٤ وكيل'));
       top.appendChild(mid);
       c.appendChild(top);

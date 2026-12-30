@@ -19,7 +19,7 @@
       try { d = await api('tasks/by-emp'); } catch (e) { err.textContent = tr(e.message || 'تعذر التحميل'); box.replaceChildren(); return; }
       err.textContent = '';
       const rows = (d.rows || []);
-      if (!rows.length) { box.replaceChildren(h('p', { class: 'muted' }, 'مفيش مهام مسندة لحد.')); return; }
+      if (!rows.length) { box.replaceChildren(h('p', { class: 'muted' }, 'لا توجد مهام مسندة لأحد.')); return; }
       const grid = h('div', { style: 'display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px' }, rows.map((r) => {
         const card = h('div', { role: 'button', tabindex: '0', title: 'اضغط لعرض بنود ' + r.name + ' على اللوحة', style: 'border:1px solid ' + NAVY + ';border-radius:12px;padding:12px;background:var(--card);cursor:pointer;display:flex;flex-direction:column;gap:8px' },
           h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap' },
@@ -46,7 +46,7 @@
       h('div', { class: 'head' }, h('h2', {}, 'المهام — بالموظف'),
         h('span', { class: 'sp' }),
         h('button', { class: 'btn ghost sm', onclick: () => load() }, 'تحديث')),
-      h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'كل موظف بأرقامه: بنوده في كل مرحلة، واللي بلا دليل بالرقم، وآخر حركة عملها، والمرحلة اللي واقف فيها والمستني منه. الدوس على الكارت يفلتر اللوحة على بنوده.'),
+      h('p', { class: 'muted', style: 'margin:0 0 8px' }, 'كل موظف بأرقامه: بنوده في كل مرحلة، وما بلا دليل بالرقم، وآخر حركة عملها، والمرحلة التي يقف فيها وما ينتظره. الضغط على الكارت يفلتر اللوحة على بنوده.'),
       err, box);
     await load();
   }

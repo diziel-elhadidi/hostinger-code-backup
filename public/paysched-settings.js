@@ -22,7 +22,7 @@
       out[k] = n;
     }
     const sum = out.deposit + out.after_load + out.before_unload;
-    if (Math.abs(sum - 100) > 1e-9) return { ok: false, error: 'المجموع لازم ١٠٠٪ — دلوقتي ' + sum + '٪' };
+    if (Math.abs(sum - 100) > 1e-9) return { ok: false, error: 'المجموع يجب أن يساوي ١٠٠٪ — الآن ' + sum + '٪' };
     return { ok: true, value: out };
   }
 

@@ -51,5 +51,5 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
     for (const s of [country, from, to, truck]) s.addEventListener('change', refresh);
     const countries = uniq(all.map(r => r.country)); fill(country, countries, 'اختار الدولة'); if (lock) country.value = lock;
     root.replaceChildren(el('div', { class: 'ib-grid' }, lock ? null : lc, lf, lt, lk), out); refresh();
-  }).catch(() => { root.replaceChildren(el('p', { class: 'sx-note' }, 'تعذّر تحميل الأسعار دلوقتي، جرّب تاني بعد شوية.')); });
+  }).catch(() => { root.replaceChildren(el('p', { class: 'sx-note' }, 'تعذّر تحميل الأسعار الآن، حاول مرة أخرى بعد قليل.')); });
 })();

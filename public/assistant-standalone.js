@@ -178,7 +178,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
   function renderTurn(j) {
     clear();
     var w = el('div', 'dzv-turn');
-    w.append(el('div', 'dzv-q', 'إنت قلت: ' + (j.text || '—')));
+    w.append(el('div', 'dzv-q', 'قلت: ' + (j.text || '—')));
     var a = el('div', 'dzv-a', j.answer || ''); w.append(a);
     var row = el('div', 'dzv-row');
     if (j.answer) {
@@ -221,7 +221,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
       box.append(el('div', 'dzv-q', a.ar || a.id));
       if (r.need_confirm) {
         (r.preview && r.preview.lines || []).forEach(function (l) { box.append(el('div', 'dzv-a', l)); });
-        box.append(el('div', 'dzv-muted', 'راجع قبل التنفيذ — مفيش حاجة اتعملت لسه.'));
+        box.append(el('div', 'dzv-muted', 'راجع قبل التنفيذ — لم يُنفَّذ شيء بعد.'));
         var ok = el('button', 'dzv-chip', '✅ نفّذ'); ok.type = 'button';
         ok.addEventListener('click', function () { doAction(a, Object.assign({}, body, { confirm: true })); });
         var no = el('button', 'dzv-chip', 'إلغاء'); no.type = 'button';
@@ -267,9 +267,9 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
         box.append(t);
         if (sec.link) { var b = el('button', 'dzv-chip', 'افتح'); b.type = 'button'; b.addEventListener('click', function () { openRoute(sec.link); }); box.append(b); }
       });
-      if (!(r.sections || []).length) box.append(el('div', 'dzv-muted', 'مفيش أرقام متاحة لدورك دلوقتي.'));
+      if (!(r.sections || []).length) box.append(el('div', 'dzv-muted', 'لا توجد أرقام متاحة لدورك الآن.'));
       push(box);
-    } catch (e) { clear(); push(el('div', 'dzv-turn', e.message || 'التقرير مش متاح')); }
+    } catch (e) { clear(); push(el('div', 'dzv-turn', e.message || 'التقرير غير متاح')); }
   }
 
   function listBlock(title, items, render) {

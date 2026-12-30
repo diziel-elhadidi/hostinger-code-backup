@@ -23,7 +23,7 @@
         ? h('a', { href: f.url, target: '_blank', rel: 'noopener noreferrer' }, '🔗 ' + (f.title || f.url))
         : h('a', { href: '/api/workflow/proof/' + f.id, target: '_blank', rel: 'noopener' }, '📎 ' + (f.title || f.name))),
       h('div', { class: 'muted', style: 'font-size:.85em' }, f.review_status + (f.review_by ? ' · ' + f.review_by : '') + ' · ' + (f.at || '').slice(0, 10))));
-    modal(T('دليل {}: {}', item.code, item.title), h('div', {}, rows.length ? rows : h('p', { class: 'muted' }, 'مفيش دليل مسجل للبند ده.')), [], 760);
+    modal(T('دليل {}: {}', item.code, item.title), h('div', {}, rows.length ? rows : h('p', { class: 'muted' }, 'لا يوجد دليل مسجّل لهذا البند.')), [], 760);
   }
 
   async function pageWorkflow(main) {
@@ -79,7 +79,7 @@
         st.counts = d.counts || {}; st.matched = d.matched || 0; st.next = d.next_offset;
         st.rows = st.rows.concat(d.rows || []);
         st.offset = st.offset + (d.rows || []).length;
-        tbody.replaceChildren(...(st.rows.length ? st.rows.map(rowEl) : [h('tr', {}, h('td', { colspan: 6, class: 'muted' }, 'مفيش بنود بالفلتر ده.'))]));
+        tbody.replaceChildren(...(st.rows.length ? st.rows.map(rowEl) : [h('tr', {}, h('td', { colspan: 6, class: 'muted' }, 'لا توجد بنود بهذا الفلتر.'))]));
         setCounters();
         foot.replaceChildren(
           h('span', { class: 'muted' }, T('المعروض {} من {} بند', st.rows.length, st.matched)),
@@ -92,7 +92,7 @@
       h('div', { class: 'head' }, h('h2', {}, 'سير العمل'),
         h('span', { class: 'sp' }),
         h('button', { class: 'btn ghost sm', onclick: () => load(true) }, 'تحديث')),
-      h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'كل بنود الخطة، وحالة كل بند من الدليل: إثبات معتمد = مقفول بدليل · إثبات بانتظار المراجعة = مستني مراجعة · مفيش إثبات = بلا دليل. والبنود اللي بتمنع الإطلاق هي بنود بوابات الإطلاق اللي لسه مش مقفولة بدليل.'),
+      h('p', { class: 'muted', style: 'margin:0 0 6px' }, 'كل بنود الخطة، وحالة كل بند من الدليل: إثبات معتمد = مقفول بدليل · إثبات بانتظار المراجعة = ينتظر مراجعة · لا إثبات = بلا دليل. والبنود التي تمنع الإطلاق هي بنود بوابات الإطلاق التي لم تُقفل بدليل بعد.'),
       counter,
       h('div', { class: 'panel', style: 'display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0' }, chipBar),
       err,

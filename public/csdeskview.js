@@ -95,7 +95,7 @@
           h('td', {}, x.code), h('td', {}, x.party_name || x.party || '—'), h('td', {}, x.subject), h('td', {}, x.category || '—'), h('td', {}, x.priority || '—'),
           h('td', {}, x.overdue ? h('span', { style: 'color:#b3261e;font-weight:700' }, x.status + ' ⚠') : x.status),
           h('td', { class: 'n' }, fmtD(x.opened_at)), h('td', { class: 'n' }, fmtD(x.due_at)), h('td', {}, x.assignee || '—'));
-      })), r.rows.length ? null : h('div', { class: 'muted' }, 'مفيش تذاكر لسه.')));
+      })), r.rows.length ? null : h('div', { class: 'muted' }, 'لا توجد تذاكر بعد.')));
   }
 
   function ticketModal(row, done) {
@@ -144,7 +144,7 @@
         return h('div', { style: 'margin:6px 0' }, h('div', { class: 'csd-row', style: 'justify-content:space-between' }, h('span', {}, d.score + ' نجوم'), h('span', { class: 'muted' }, d.n + ' (' + share + '%)')), h('div', { class: 'csd-bar' }, h('i', { style: 'width:' + share + '%' })));
       })));
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الرضا لكل عميل'),
-      table(['العميل', 'تقييمات', 'المتوسط'], s.clients.map(function (c) { return h('tr', {}, h('td', {}, c.client), h('td', { class: 'n' }, c.n), h('td', { class: 'n' }, nf(c.avg, 2))); })), s.clients.length ? null : h('div', { class: 'muted' }, 'مفيش تقييمات في الشهر ده.')));
+      table(['العميل', 'تقييمات', 'المتوسط'], s.clients.map(function (c) { return h('tr', {}, h('td', {}, c.client), h('td', { class: 'n' }, c.n), h('td', { class: 'n' }, nf(c.avg, 2))); })), s.clients.length ? null : h('div', { class: 'muted' }, 'لا توجد تقييمات في هذا الشهر.')));
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'الاتجاه — ٦ شهور'),
       table(['الشهر', 'المتوسط', 'عدد التقييمات'], s.trend.map(function (t) { return h('tr', {}, h('td', {}, fmtM(t.month)), h('td', { class: 'n' }, t.avg == null ? '—' : nf(t.avg, 2)), h('td', { class: 'n' }, t.n)); }))));
     if (s.low && s.low.length) body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'تقييمات ١–٢ (محتاجة متابعة)'),

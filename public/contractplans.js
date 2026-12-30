@@ -75,7 +75,7 @@
     };
     const sumRows = () => Math.round(rows.reduce((s, r) => s + (Number(r.amount) || 0), 0) * 100) / 100;
     const live = () => {
-      sumLine.textContent = 'مجموع الجدول: ' + money(sumRows(), cur.value) + ' — السيرفر بيقارنه بقيمة الخطة ويرفض لو مش متساوي';
+      sumLine.textContent = 'مجموع الجدول: ' + money(sumRows(), cur.value) + ' — يقارنه الخادم بقيمة الخطة ويرفضه إن لم يكن مطابقًا';
       sumLine.style.color = '';
     };
     qty.oninput = live; price.oninput = live; cur.oninput = live;
@@ -134,7 +134,7 @@
       box.replaceChildren(h('div', { class: 'panel muted' }, 'جاري التحميل…'));
       const st = flt.value;
       const shown = st ? plans.filter((p) => p.status === st) : plans;
-      if (!shown.length) { box.replaceChildren(h('div', { class: 'panel muted' }, st ? 'مفيش خطط بالحالة دي.' : 'مفيش خطط نقل لسه — اعمل خطة جديدة')); return; }
+      if (!shown.length) { box.replaceChildren(h('div', { class: 'panel muted' }, st ? 'لا توجد خطط بهذه الحالة.' : 'لا توجد خطط نقل بعد — أنشئ خطة جديدة')); return; }
       const meters = await Promise.all(shown.slice(0, 40).map((p) => api(C + '/' + p.id + '/meter').catch(() => null)));
       box.replaceChildren(...shown.map((p, i) => {
         const m = meters[i];
@@ -181,11 +181,11 @@
         h('h4', { style: 'margin-top:14px' }, 'جدول السداد'),
         sch.length ? h('div', { class: 'tbl' }, h('table', {},
           h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'الموعد'), h('th', {}, 'المبلغ'), h('th', {}, 'الطريقة'), h('th', {}, 'الحالة'), h('th', {}, 'المدفوع'))),
-          h('tbody', {}, rows))) : h('div', { class: 'panel muted' }, 'مفيش مواعيد سداد على الخطة دي.'),
+          h('tbody', {}, rows))) : h('div', { class: 'panel muted' }, 'لا توجد مواعيد سداد على هذه الخطة.'),
         pay ? h('div', { class: 'muted', style: 'margin-top:6px' }, ['المتسدد: ' + money(pay.paid_total, p.cur), 'المتبقي: ' + money(pay.outstanding, p.cur)].join(' • ')) : null,
         h('h4', { style: 'margin-top:14px' }, 'الإصدارات'),
         versions.length ? h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'الإصدار'), h('th', {}, 'سبب التعديل'), h('th', {}, 'التاريخ'))), h('tbody', {}, versions)))
-          : h('div', { class: 'panel muted' }, 'مفيش إصدارات قديمة — دي أول نسخة.'),
+          : h('div', { class: 'panel muted' }, 'لا توجد إصدارات قديمة — هذه أول نسخة.'),
         h('p', { class: 'muted', style: 'margin-top:12px' }, 'الاعتماد والتشغيل والتعديل من ديزل. أي تعديل بيرجّع الخطة مسودة وتستنى اعتماد جديد.'));
     } catch (e) { box.replaceChildren(h('div', { class: 'err' }, e.message)); }
     return h('div', {}, head, box);
@@ -214,7 +214,7 @@
     const draw = () => {
       tbl.replaceChildren();
       const shown = plans.filter((p) => (!fSt.value || p.status === fSt.value) && (!fPaused.value || (fPaused.value === 'موقوفة' ? p.paused : !p.paused)));
-      if (!shown.length) { tbl.append(h('tr', {}, h('td', { colspan: 7, class: 'muted' }, 'مفيش خطط مطابقة.'))); return; }
+      if (!shown.length) { tbl.append(h('tr', {}, h('td', { colspan: 7, class: 'muted' }, 'لا توجد خطط مطابقة.'))); return; }
       shown.forEach((p) => tbl.append(h('tr', { style: 'cursor:pointer', onclick: () => { location.hash = '#/contractplans/' + p.id; } },
         h('td', { dir: 'ltr' }, p.party_code || '—'), h('td', {}, p.name || '—'),
         h('td', {}, num(p.total_qty) + ' ' + (p.qty_unit || '')), h('td', {}, money(p.total_value, p.cur)),
@@ -343,7 +343,7 @@
           h('div', { style: 'margin-top:6px' }, h('button', { type: 'button', class: 'btn sm ghost', onclick: () => { rvRows.push({ due_date: today(), amount: '', method: (p.methods || ['نقدي'])[0], note: '' }); rvDraw(); } }, 'أضف موعد')),
           rvSum,
           fld('سبب التعديل', rvReason),
-          h('div', { class: 'muted', style: 'margin:6px 0;font-size:12px' }, 'هيتحفظ إصدار جديد، والخطة هترجع مسودة تستنى اعتماد. الطلبات المتولدة قبل كده بتفضل بسعرها وإصدارها.'),
+          h('div', { class: 'muted', style: 'margin:6px 0;font-size:12px' }, 'سيُحفظ إصدار جديد، وستعود الخطة مسودة تنتظر الاعتماد. الطلبات المتولدة من قبل تبقى بسعرها وإصدارها.'),
           h('button', { type: 'button', class: 'btn gold', onclick: async () => {
             await act('revise', {
               name: rvName.value, from_place: rvFrom.value, to_place: rvTo.value, cargo: rvCargo.value,
@@ -352,7 +352,7 @@
               contractor: rvContr.value, start_date: rvStart.value || null, end_date: rvEnd.value || null,
               notes: rvNotes.value, reason: rvReason.value,
               schedule: rvRows.map((r) => ({ due_date: r.due_date, amount: r.amount, method: r.method, note: r.note })),
-            }, 'اتحفظ إصدار جديد — الخطة رجعت مسودة');
+            }, 'تم حفظ إصدار جديد — عادت الخطة مسودة');
           } }, 'احفظ التعديل')),
 
         h('h4', { style: 'margin-top:14px' }, 'إيقاف / استئناف'),
@@ -367,7 +367,7 @@
         h('h4', { style: 'margin-top:14px' }, 'مطابقة السداد'),
         h('div', { class: 'panel' },
           sch.length ? h('div', { class: 'tbl' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, '#'), h('th', {}, 'الموعد'), h('th', {}, 'المبلغ'), h('th', {}, 'الطريقة'), h('th', {}, 'الحالة'), h('th', {}, 'المدفوع'))), h('tbody', {}, schRows)))
-            : h('div', { class: 'muted' }, 'مفيش جدول سداد على الخطة.'),
+            : h('div', { class: 'muted' }, 'لا يوجد جدول سداد على الخطة.'),
           h('div', { class: 'muted', style: 'margin-top:6px' }, ['القيمة: ' + money(p.total_value, p.cur), 'المتسدد: ' + money(paid, p.cur), 'المتبقي: ' + money(Math.round((tv - paid) * 100) / 100, p.cur)].join(' • '))),
         err);
     };

@@ -39,7 +39,7 @@
       '<div class="tl-head"><h2>رحلة الطلب ' + esc(d.code || '') + '</h2>' +
       '<div class="tl-sub">' + esc(d.status || '') + ' · ' + doneCount + ' من ' + STAGES.length + ' مراحل</div></div>' +
       '<ol class="tl-list">' + rows + '</ol>' +
-      '<div class="tl-foot">كل المراحل من مصدر واحد — نفس الترتيب اللي بيشوفه فريق ديزل.</div>' +
+      '<div class="tl-foot">كل المراحل من مصدر واحد — بنفس الترتيب الذي يراه فريق ديزل.</div>' +
       '</div>';
   }
   var api = { render: render, STAGES: STAGES };

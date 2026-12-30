@@ -95,7 +95,7 @@
     add.onclick = function () { defModal(function () { draw(body, main); }); };
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' },
       h('div', { class: 'sop-row', style: 'justify-content:space-between;margin-bottom:6px' }, h('h4', { style: 'margin:0' }, 'الإجراءات المعرّفة'), add),
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'الخطوة «التلقائية» بتتقري من بيانات النقلة نفسها (بوليصة · إثبات تسليم · تحديد الميعاد · فاتورة · تسوية) — مفيش تقييم من غير دليل. الخطوة اليدوية بتتعلّم من الشاشة.'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'الخطوة «التلقائية» تُقرأ من بيانات النقلة نفسها (بوليصة · إثبات تسليم · تحديد الميعاد · فاتورة · تسوية) — لا تقييم بغير دليل. والخطوة اليدوية تُعلَّم من الشاشة.'),
       table(['الكود', 'الإجراء', 'القسم', 'خطوات', 'الحالة'], r.rows.map(function (s) { return h('tr', {}, h('td', {}, s.code), h('td', {}, s.name), h('td', {}, s.dept || '—'), h('td', { class: 'n' }, s.steps.length), h('td', {}, s.pct == null ? '—' : nf(s.pct, 1) + '%')); }))));
   }
 
@@ -113,7 +113,7 @@
         var arr = String(steps.value || '').split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
           var p = l.split('|'); return { label: (p[0] || '').trim(), key: (p[1] || '').trim() || null };
         });
-        try { await api('sop/defs', { method: 'POST', body: { name: name.value, dept: dept.value, steps: arr } }); toast('اتحفظ الإجراء'); close(); done && done(); }
+        try { await api('sop/defs', { method: 'POST', body: { name: name.value, dept: dept.value, steps: arr } }); toast('تم حفظ الإجراء'); close(); done && done(); }
         catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
       };
       box.append(h('h3', {}, 'إجراء جديد'), h('label', {}, 'الاسم'), name, h('label', {}, 'القسم'), dept,

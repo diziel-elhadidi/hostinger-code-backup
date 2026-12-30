@@ -23,8 +23,8 @@
     note: { ar: 'مؤقتة لحد جلسة التسعير. بتتحفظ في إعدادات التسعير وبتتطبق على أي حساب جديد.', en: 'Temporary until the pricing session. Saved in the pricing settings and applied to every new quote.' },
     save: { ar: 'حفظ', en: 'Save' },
     saving: { ar: 'بيتحفظ…', en: 'Saving…' },
-    saved: { ar: 'اتحفظ ✓', en: 'Saved ✓' },
-    readFail: { ar: 'مش قادر أقرا الإعدادات: ', en: 'Could not read the settings: ' },
+    saved: { ar: 'تم الحفظ ✓', en: 'Saved ✓' },
+    readFail: { ar: 'تعذّرت قراءة الإعدادات: ', en: 'Could not read the settings: ' },
     needNumber: { ar: ': اكتب رقم', en: ': enter a number' },
     readOnly: { ar: 'تعديل التسعير للإدارة فقط — الأرقام للعرض.', en: 'Only admin can change pricing — numbers are shown read-only.' },
     fields: [

@@ -53,7 +53,7 @@
     var state = { items: [], platforms: [] };
 
     function codeHelp(it) {
-      if (it.platform === 'whatsapp') return h('div', { class: 'sc-code' }, 'واتساب بيتوثّق يدويًا من موظف ديزل. كود التحقق بتاعك: ', h('code', {}, it.code), ' أرسله لنا من نفس رقم الواتساب الذي سجّلته وسنوثّقه.');
+      if (it.platform === 'whatsapp') return h('div', { class: 'sc-code' }, 'واتساب يُوثَّق يدويًا من موظف ديزل. كود التحقق الخاص بك: ', h('code', {}, it.code), ' أرسله لنا من نفس رقم الواتساب الذي سجّلته وسنوثّقه.');
       if (it.platform === 'website') return h('div', { class: 'sc-code' }, 'ضع هذا السطر داخل <head> في الصفحة الرئيسية: ', h('code', {}, '<meta name="diziel-site-verification" content="' + it.code + '">'), ' أو اعمل ملف /.well-known/diziel-verify.txt جواه الكود ', h('code', {}, it.code), ' بس.');
       return h('div', { class: 'sc-code' }, 'اكتب هذا الكود في وصف/بيو الصفحة (يمكنك مسحه بعد التوثيق): ', h('code', {}, it.code));
     }

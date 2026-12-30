@@ -52,7 +52,7 @@ if (typeof window !== 'undefined' && !window.dzErrOf) window.dzErrOf = function 
         saveBtn.disabled = !canWrite;
         // 2026-12-21: dzErrOf معرّفة فوق في نفس الملف — شيلت الـfallback الخام لرسالة الخطأ
         if (!x.ok) { say(dzErrOf(x.j) || 'مقدرش يحفظ', true); return; }
-        say('اتحفظ: ' + x.j.person.name + ' (' + x.j.person.code + ')');
+        say('تم الحفظ: ' + x.j.person.name + ' (' + x.j.person.code + ')');
         form.reset(); load();
       })
       .catch(function () { saveBtn.disabled = !canWrite; say('مشكلة في الاتصال', true); });

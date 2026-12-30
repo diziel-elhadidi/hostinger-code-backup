@@ -132,7 +132,7 @@
   function readingNote(at, now) {
     var m = ageMinutes(at, now);
     if (m == null || m < STALE_MIN) return null;
-    return 'القراءة أقدم من ساعة (قبل ' + ageText(m) + ') — الأرقام دي مش لحظية، وممكن الخدمة اتغيرت بعدها.';
+    return 'القراءة أقدم من ساعة (قبل ' + ageText(m) + ') — هذه الأرقام ليست لحظية، وربما تغيّرت الخدمة بعدها.';
   }
 
   function summary(data, now) {

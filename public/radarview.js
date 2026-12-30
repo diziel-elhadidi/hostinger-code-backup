@@ -49,7 +49,7 @@
     async function draw(target) {
       var r;
       try { r = await api('radar/empty-trucks'); }
-      catch (e) { target.replaceChildren(h('div', { class: 'err' }, e.message || 'مش قادر أقرا الرادار')); return; }
+      catch (e) { target.replaceChildren(h('div', { class: 'err' }, e.message || 'تعذّرت قراءة الرادار')); return; }
       var rows = (r.trucks || []);
       var agents = {};
       rows.forEach(function (t) { if (t.agent) agents[t.agent] = t.agent_name || t.agent; });
@@ -74,7 +74,7 @@
           card('مواقع قديمة', nf(stale), stale ? 'warn' : ''),
           card('بدون موقع', nf(none), none ? 'bad' : ''),
           card('عليها وكيل', nf(withAgent) + ' / ' + nf(rows.length), withAgent === rows.length ? 'ok' : 'warn')),
-        h('p', { class: 'muted' }, 'الرادار بيعرض العربيات اللي مش في نقلة (مش مسلَّمة ولا مقفولة ولا ملغاة). الموقع بييجي من تطبيق السواق كل ٥ دقايق، وأقدم من ١٥ دقيقة بيتحسب «قديم». الوكيل والمالك من ملف العربية.'),
+        h('p', { class: 'muted' }, 'الرادار يعرض العربيات التي ليست في نقلة (ليست مسلَّمة ولا مقفولة ولا ملغاة). الموقع يأتي من تطبيق السائق كل ٥ دقائق، وما تجاوز ١٥ دقيقة يُحسب «قديمًا». الوكيل والمالك من ملف العربية.'),
         table(['العربية', 'اللوحة', 'النوع', 'الحمولة', 'حالة العربية', 'الوكيل', 'المالك', 'المورد', 'آخر موقع', 'دقة الموقع'], list.map(function (t) {
           return h('tr', {},
             h('td', { dir: 'ltr' }, t.truck),
@@ -85,9 +85,9 @@
             h('td', {}, t.agent ? (t.agent_name || '—') + ' · ' + t.agent : '—'),
             h('td', {}, t.owner || '—'),
             h('td', {}, t.supplier || '—'),
-            h('td', {}, t.last ? h('span', { class: t.last.state === 'live' ? 'rd-live' : 'rd-stale' }, 'من ' + nf(t.last.age_min) + ' د') : h('span', { class: 'rd-none' }, 'مفيش موقع')),
+            h('td', {}, t.last ? h('span', { class: t.last.state === 'live' ? 'rd-live' : 'rd-stale' }, 'من ' + nf(t.last.age_min) + ' د') : h('span', { class: 'rd-none' }, 'لا يوجد موقع')),
             h('td', { class: 'n' }, t.last && t.last.acc != null ? Math.round(t.last.acc) + ' م' : '—'));
-        })), 'مفيش عربيات فاضية مطابقة.');
+        })), 'لا توجد عربيات فارغة مطابقة.');
     }
     await draw(box);
   };

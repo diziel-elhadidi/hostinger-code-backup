@@ -114,7 +114,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
           h('td', { class: 'lic-mut' }, r.category || '—'),
           h('td', {}, inp),
           h('td', {}, h('button', { class: 'dz-btn sm ghost', onclick: async function () {
-            try { st = await api('liccalc/service', { method: 'POST', body: { id: r.id, fee: inp.value } }); toast('اتحفظ: ' + r.name); draw(); } catch (e) { toast(e.message); }
+            try { st = await api('liccalc/service', { method: 'POST', body: { id: r.id, fee: inp.value } }); toast('تم الحفظ: ' + r.name); draw(); } catch (e) { toast(e.message); }
           } }, 'حفظ')),
           h('td', {}, money(r.price)),
           h('td', { class: 'lic-mut' }, r.note || '—')

@@ -78,8 +78,8 @@
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'لكل عميل'),
       table(['العميل', 'مفوتر', 'محصّل', 'النسبة', 'متبقّي على العميل'], r.clients.map(function (c) {
         return h('tr', {}, h('td', {}, c.client), h('td', { class: 'n' }, money(c.invoiced)), h('td', { class: 'n' }, money(c.collected)), h('td', { class: 'n' }, c.rate == null ? '—' : nf(c.rate, 1) + '%'), h('td', { class: 'n' }, money(c.outstanding)));
-      })), r.clients.length ? null : h('div', { class: 'muted' }, 'مفيش فواتير في الفترة دي.')));
-    body.append(h('p', { class: 'muted', style: 'margin-top:8px' }, 'النسبة = المحصّل في الفترة ÷ المفوتر في الفترة. الفواتير الملغاة والمسودات مش بتتحسب، والدفعات الملغاة مش بتتحسب.'));
+      })), r.clients.length ? null : h('div', { class: 'muted' }, 'لا توجد فواتير في هذه الفترة.')));
+    body.append(h('p', { class: 'muted', style: 'margin-top:8px' }, 'النسبة = المحصّل في الفترة ÷ المفوتر في الفترة. الفواتير الملغاة والمسودات لا تُحسب، والدفعات الملغاة لا تُحسب.'));
   }
 
   async function opsTab(body, main) {
@@ -96,7 +96,7 @@
           h('td', { class: 'n' }, fmtD(x.delivered)), h('td', { class: 'n' }, x.days == null ? '—' : x.days),
           h('td', { class: 'n' }, money(x.due)), h('td', { class: 'n' }, money(x.collected)), h('td', { class: 'n', style: x.left > 0 ? 'color:#b3261e;font-weight:700' : '' }, money(x.left)),
           h('td', {}, x.no_due ? h('span', { class: 'col-badge' }, 'بلا ميعاد صرف') : h('span', { class: 'col-badge ok' }, 'فاتورة صادرة')));
-      })), h('p', { class: 'muted', style: 'margin-top:8px' }, 'متبقّي = مستحق − محصّل من العميل. ده مش مدفوع للمورد — مدفوعات المورد بتظهر في التسوية.'), o.rows.length ? null : h('div', { class: 'muted' }, 'مفيش نقلات منفذة في الفترة دي.')));
+      })), h('p', { class: 'muted', style: 'margin-top:8px' }, 'المتبقّي = مستحق − محصّل من العميل. هذا ليس مدفوعًا للمورد — مدفوعات المورد تظهر في التسوية.'), o.rows.length ? null : h('div', { class: 'muted' }, 'لا توجد نقلات منفّذة في هذه الفترة.')));
   }
 
   async function stopTab(body, main) {
@@ -126,9 +126,9 @@
       msg.textContent = ''; if (save.disabled) return;
       if (mode.value === 'block' && cfg.service_stop_mode !== 'block') {
         var n = wouldStop();
-        var okGo = await askConfirm('هتحوّل قاعدة إيقاف الخدمة على «منع»؟ ده بيوقف ' + n + ' عميل عن طلب شغل جديد فورًا'
+        var okGo = await askConfirm('ستحوّل قاعدة إيقاف الخدمة إلى «منع»؟ هذا يوقف ' + n + ' عميل عن طلب شغل جديد فورًا'
           + ' (متأخر ≥ ' + (+minAmt.value || 0) + ' وأقدم تأخير ≥ ' + (+days.value || 0) + ' يوم).'
-          + ' الرجوع لـ«تحذير» بعد كده مش بيرجّع الطلبات اللي اترفضت.', 'حوّل على منع');
+          + ' الرجوع إلى «تحذير» بعد ذلك لا يعيد الطلبات التي رُفضت.', 'حوّل على منع');
         if (!okGo) return;
       }
       save.disabled = true;
@@ -139,11 +139,11 @@
       h('h4', {}, 'قاعدة إيقاف الخدمة'),
       h('div', { class: 'col-row' }, h('span', {}, 'الوضع'), mode, h('span', {}, 'أيام التأخر'), days, h('span', {}, 'أقل مبلغ'), minAmt, save),
       msg,
-      h('p', { class: 'muted', style: 'margin-top:6px' }, 'العميل بيتوقف لما يبقى عليه متأخر ≥ المبلغ ده، وأقدم فاتورة متأخرة ≥ الأيام دي. في وضع «منع» إنشاء شغل جديد للعميل بيترفض، والاستثناء لمسؤول مالي بسبب مكتوب وبيتسجل باسمه. التوقف بيرفع لوحده أول ما يتحصّل.')));
+      h('p', { class: 'muted', style: 'margin-top:6px' }, 'يتوقف العميل عندما يكون عليه متأخر ≥ هذا المبلغ، وأقدم فاتورة متأخرة ≥ هذه الأيام. في وضع «منع» يُرفض إنشاء عمل جديد للعميل، والاستثناء لمسؤول مالي بسبب مكتوب ويُسجَّل باسمه. يُرفع التوقف تلقائيًا بمجرد التحصيل.')));
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'العملاء'),
       table(['العميل', 'مستحق', 'متأخر', 'أقدم تأخر (يوم)', 'الحالة', 'السبب'], st.clients.map(function (c) {
         return h('tr', {}, h('td', {}, c.client), h('td', { class: 'n' }, money(c.outstanding)), h('td', { class: 'n' }, money(c.overdue)), h('td', { class: 'n' }, c.oldest_days || 0),
           h('td', {}, c.suspended ? h('span', { class: 'col-badge' }, 'موقوف') : h('span', { class: 'col-badge ok' }, 'منتظم')), h('td', { class: 'muted', style: 'font-size:12px' }, c.why || '—'));
-      })), st.clients.length ? null : h('div', { class: 'muted' }, 'مفيش مستحقات.')));
+      })), st.clients.length ? null : h('div', { class: 'muted' }, 'لا توجد مستحقات.')));
   }
 })();

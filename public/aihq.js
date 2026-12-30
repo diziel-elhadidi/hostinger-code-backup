@@ -778,7 +778,7 @@ if (typeof window !== 'undefined' && !window.dzLoc) window.dzLoc = function () {
     return el('div', 'hq-empty', [
       el('div', 'hq-tile lg', svgIcon('building', 24)),
       el('h3', '', 'دوس على أي مكتب'),
-      el('p', '', 'كل مكتب في الصالة دي لوكيل من وكلاء ديزل. اللي شغال بيطلع من مكتبه ويمشي في الصالة لحد مكتب تاني ويساعد، اللي مستني بيتحرك بالراحة حوالين مكتبه، واللي واقف قاعد ثابت.'),
+      el('p', '', 'كل مكتب في هذه القاعة لوكيل من وكلاء ديزل. العامل يخرج من مكتبه ويمشي في القاعة إلى مكتب آخر ويساعد، والمنتظر يتحرك بهدوء حول مكتبه، والواقف يبقى ثابتًا.'),
       el('div', 'hq-leg', [legRow('working', counts.working), legRow('waiting', counts.waiting), legRow('idle', counts.idle)]),
       srcNote(cfg)
     ]);

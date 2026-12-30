@@ -37,7 +37,7 @@
   function money(v) { return v == null || v === '' ? '—' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 }); }
   function pctTxt(v) { return v == null ? '—' : nf(v, 1) + '%'; }
   function deltaTxt(v, unit, invert) {
-    if (v == null) return h('span', { class: 'muted' }, 'مفيش مقارنة');
+    if (v == null) return h('span', { class: 'muted' }, 'لا توجد مقارنة');
     var up = v >= 0, good = invert ? !up : up;
     return h('span', { style: 'color:' + (good ? '#1a7f4b' : '#b3261e') }, (up ? '▲ ' : '▼ ') + nf(Math.abs(v), 1) + (unit || ''));
   }
@@ -105,7 +105,7 @@
       }))));
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' },
       h('h4', {}, 'جودة التسجيل'),
-      h('p', { class: 'muted', style: 'margin-top:0' }, 'الأرقام دي بتوريك على كام نقلة النسبة اتحسبت فعلًا، عشان ما تاخدش نسبة على بيانات ناقصة.'),
+      h('p', { class: 'muted', style: 'margin-top:0' }, 'هذه الأرقام توضح على كم نقلة حُسبت النسبة فعلًا، حتى لا تُحسب نسبة على بيانات ناقصة.'),
       table(['البند', 'العدد'], [
         h('tr', {}, h('td', {}, 'نقلات منفّذة'), h('td', { class: 'n' }, nf(d.current.delivered, 0))),
         h('tr', {}, h('td', {}, 'مسجّل عليها «تمت في الميعاد؟»'), h('td', { class: 'n' }, nf(d.current.on_time.rated, 0))),
@@ -125,7 +125,7 @@
     body.append(h('div', { class: 'panel' }, h('h4', {}, 'لوحة المبيعات — لكل موظف'),
       table(['الموظف', 'نقلات', 'إيراد', 'هامش', 'هامش %', 'عملاء', 'متوسط النقلة', 'نصيب من الإيراد'], b.rows.map(function (x) {
         return h('tr', {}, h('td', {}, x.name), h('td', { class: 'n' }, nf(x.ops, 0)), h('td', { class: 'n' }, money(x.revenue)), h('td', { class: 'n' }, money(x.margin)), h('td', { class: 'n' }, pctTxt(x.margin_pct)), h('td', { class: 'n' }, nf(x.clients, 0)), h('td', { class: 'n' }, money(x.avg_price)), h('td', { class: 'n' }, pctTxt(x.share_pct)));
-      })), b.rows.length ? null : h('div', { class: 'muted' }, 'مفيش نقلات منفّذة في الشهر ده.')));
+      })), b.rows.length ? null : h('div', { class: 'muted' }, 'لا توجد نقلات منفّذة في هذا الشهر.')));
     body.append(h('div', { class: 'panel', style: 'margin-top:10px' }, h('h4', {}, 'تقرير مبيعات لكل موظف — ٣ شهور'),
       table(['الموظف', fmtM(pe.months[0]), fmtM(pe.months[1]), fmtM(pe.months[2]), 'الفرق', 'أفضل عميل'], pe.rows.map(function (x) {
         return h('tr', {}, h('td', {}, x.name),
@@ -145,7 +145,7 @@
     body.append(h('div', { class: 'panel' }, h('h4', {}, 'الإنتاجية لكل موظف'),
       table(['الموظف', 'مهام', 'منجزة', 'مفتوحة', 'متأخرة', 'في الموعد', 'نسبة الإنجاز', 'متوسط التأخير (يوم)'], t.rows.map(function (x) {
         return h('tr', {}, h('td', {}, x.name), h('td', { class: 'n' }, nf(x.total, 0)), h('td', { class: 'n' }, nf(x.done, 0)), h('td', { class: 'n' }, nf(x.open, 0)), h('td', { class: 'n' }, nf(x.overdue, 0)), h('td', { class: 'n' }, pctTxt(x.on_time_pct)), h('td', { class: 'n' }, pctTxt(x.done_pct)), h('td', { class: 'n' }, nf(x.avg_delay_days, 1)));
-      })), t.rows.length ? null : h('div', { class: 'muted' }, 'مفيش مهام في الشهر ده.')));
+      })), t.rows.length ? null : h('div', { class: 'muted' }, 'لا توجد مهام في هذا الشهر.')));
   }
 
   // UJ-RP-12: تقرير الوكيل والوقود — كل وكيل بشهره مع استهلاك الوقود على العربيات اللي بيديرها
@@ -164,8 +164,8 @@
         return h('tr', {}, h('td', {}, x.name + ' '), h('td', { class: 'n' }, pctTxt(x.trip_pct)), h('td', { class: 'n' }, nf(x.month_trips, 0)), h('td', { class: 'n' }, money(x.month_commission)),
           h('td', { class: 'n' }, nf(x.trucks, 0)), h('td', { class: 'n' }, nf(x.fuel_liters, 0)), h('td', { class: 'n' }, money(x.fuel_egp)), h('td', { class: 'n' }, money(x.fuel_per_trip)),
           h('td', { class: 'n' }, pctTxt(x.fuel_share_pct)), h('td', { class: 'n' }, money(x.balance)));
-      })), (d.rows || []).length ? null : h('div', { class: 'muted' }, 'مفيش وكلاء مسجلين في التقرير.')));
-    body.append(h('p', { class: 'muted', style: 'font-size:12px' }, 'النقلات والعمولة من نفس أرقام غرفة الوكلاء. الوقود من تعبئات الشهر على العربيات المرتبطة بالوكيل (ربط نشط). «وقود على عربيات بلا وكيل» إجمالي الشهر كله ' + money(t.all_egp) + ' جنيه، منه ' + money(t.no_agent_egp) + ' على عربيات مش مرتبطة بأي وكيل.'));
+      })), (d.rows || []).length ? null : h('div', { class: 'muted' }, 'لا يوجد وكلاء مسجلون في التقرير.')));
+    body.append(h('p', { class: 'muted', style: 'font-size:12px' }, 'النقلات والعمولة من نفس أرقام غرفة الوكلاء. الوقود من تعبئات الشهر على العربيات المرتبطة بالوكيل (ربط نشط). «وقود على عربيات بلا وكيل» إجمالي الشهر كله ' + money(t.all_egp) + ' جنيه، منه ' + money(t.no_agent_egp) + ' على عربيات غير مرتبطة بأي وكيل.'));
     body.append(h('div', { class: 'dz-acts', style: 'margin-top:10px' }, h('button', { class: 'btn ghost', onclick: function () { window.print(); } }, 'طباعة')));
   }
 
@@ -207,6 +207,6 @@
       try { await api('kpi/settings', { method: 'POST', body: b }); toast('اتحفظت الأهداف'); } catch (e) { msg.textContent = e.message; } finally { save.disabled = false; }
     };
     body.append(h('div', { class: 'dz-acts', style: 'margin-top:10px' }, save), msg,
-      h('p', { class: 'muted' }, 'الأهداف دي هي اللي بتحدد لون كل مؤشر على اللوحة (أخضر/أصفر/أحمر)، وبتستخدمها شاشة الطاقة الاستيعابية وشاشة خدمة العملاء كمان.'));
+      h('p', { class: 'muted' }, 'هذه الأهداف هي التي تحدد لون كل مؤشر على اللوحة (أخضر/أصفر/أحمر)، وتستخدمها شاشة الطاقة الاستيعابية وشاشة خدمة العملاء كذلك.'));
   }
 })();
