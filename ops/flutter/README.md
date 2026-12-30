@@ -19,3 +19,9 @@ flutter build web --release --no-wasm-dry-run --no-web-resources-cdn \
 ```
 
 بيئة البناء المستخدمة: Flutter 3.50.1 (stable) · Dart 3.14.0 · على السيرفر في `~/flutter`.
+
+## app-theme-action-color.patch
+
+`app_theme.dart` في اللوحة **الفاتحة** كان `blue: #00798C` و`onBrand: #FFFFFF` — يعني زرار الدخول الأساسي بيطلع غامق بتكست أبيض، مش على قاعدة الهوية (`#4CB3CD` + تكست غامق). الباتش بيضيف توكنين `actionFill`/`onAction` (‏`#4CB3CD` / `#04222B`، تباين 6.81:1) في اللوحتين وبيستخدمهم في `filledButtonTheme`، فكل الأزرار الأساسية بقت على القاعدة من غير ما نلمس باقي التوكنز (نص البراند على سطح فاتح فضل `#1B6E88`).
+
+طبّقه من جذر ريبو التطبيقات: `git apply ops/flutter/app-theme-action-color.patch` (أو `patch -p1`).
