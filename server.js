@@ -5818,6 +5818,16 @@ async function handle(req, res) {
           return res.end(JSON.stringify({ error: 'ملف معرفة صفحة الطلب غير متاح', error_en: 'Landing knowledge file unavailable' }));
         }
       }
+      // SEO-DIR-INDEX (2026-12-30): صفحات ثابتة جوه مجلدات (public/<path>/index.html) — /ar/ · /ar/about/ · /trucks/ …
+      // بيدوّر على index.html للمسار اللي بينتهي بـ/ بس، وبيمنع أي خروج برّه public (.. أو رموز غريبة).
+      const _seoP = url.pathname;
+      if ((req.method === 'GET' || req.method === 'HEAD') && _seoP.length > 1 && /\/$/.test(_seoP) && !/\.\.|\/\/|[^A-Za-z0-9_\-\/]/.test(_seoP)) {
+        const _di = path.join(PUB, _seoP, 'index.html');
+        if (_di.indexOf(PUB + path.sep) === 0 && fs.existsSync(_di)) {
+          let _body = null; try { _body = fs.readFileSync(_di, 'utf8'); } catch (e) { _body = null; }
+          if (_body != null) { res.writeHead(200, Object.assign(SEC(false), { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' })); return res.end(_body); }
+        }
+      }
       serveStatic(req, res, url);
     } }
   catch (err) {
