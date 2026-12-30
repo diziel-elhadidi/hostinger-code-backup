@@ -73,6 +73,7 @@ try { require('./credit-holds').ensure(); } catch (e) { console.error('credit-ho
 try { require('./ownerrecovery').ensure(); } catch (e) { console.error('ownerrecovery.ensure', e.message); }
 try { require('./legal').warnIfMissing(); } catch (e) { console.error('legal.enforceState', e.message); }   // 2026-12-15: تحذير واضح في اللوج لو مفتاح الإجبار القانوني غايب
 try { require('./combination').ensure(); } catch (e) { console.error('combination.ensure', e.message); }   // 2026-12-15: تشكيلة الرحلة (قاطرة + مقطورة)
+try { require('./unloadplan').ensure(); } catch (e) { console.error('unloadplan.ensure', e.message); }   // 2026-12-29 (UNLOAD-PLAN-1229)
 try { require('./loadplan').ensure(); } catch (e) { console.error('loadplan.ensure', e.message); }   // 2026-12-29 (LOAD-PLAN-1229)
 try { require('./carrierspecialty').ensure(); } catch (e) { console.error('carrierspecialty.ensure', e.message); }   // 2026-12-29 (CARRIER-SPECIALTY-1229)
 try { require('./paytermsmatch').ensure(); } catch (e) { console.error('paytermsmatch.ensure', e.message); }   // 2026-12-29 (MATCH-PAY-TERMS-1229)
@@ -1758,6 +1759,7 @@ async function apiInner(req, res, url) {
   if (await require('./entrypermits').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;
   if (await require('./datagaps').route({ req, res, p, method, u: getUser(req), send, forbid })) return;   // بيانات ناقصة: السواقين والعربيات المتوقفة (2026-12-14) // تصاريح الدخول من العميل (2026-12-14) // العقود المفتوحة: إغلاق بإخطار إجباري + ربط الطلبات + حساب العقد (2026-12-14)
   if (await require('./weighmatch').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // تسعير عقود العملاء (تطبيق العميل) — شاشة العمليات
+  if (await require('./unloadplan').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UNLOAD-PLAN-1229
   if (await require('./loadplan').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // LOAD-PLAN-1229
   if (await require('./carrierspecialty').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // CARRIER-SPECIALTY-1229
   if (await require('./paytermsmatch').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // MATCH-PAY-TERMS-1229

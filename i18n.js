@@ -2,6 +2,14 @@
 // 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
 // الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
+  // 2026-12-29 (UNLOAD-PLAN-1229): أسباب وحالات تخطيط التفريغ
+  unload_plan_reasons: {
+    'مفيش سعة عند المستقبل': ['NO_CAPACITY', 'No capacity at the receiver'],
+    'المستقبل مش متسجل بمواعيد': ['NO_RECEIVER', 'Receiver has no schedule'],
+    'مفيش وقت وصول': ['UNKNOWN_ETA', 'No ETA'],
+    'متأخرة': ['LATE', 'Late'],
+    'في الميعاد': ['ON_TIME', 'On time'],
+  },
   // 2026-12-29 (LOAD-PLAN-1229): أسباب النقلة اللي مش لاقية موعد تحميل
   load_plan_reasons: {
     'مفيش سعة': ['NO_CAPACITY', 'No free capacity'],

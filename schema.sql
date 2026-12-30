@@ -5182,3 +5182,20 @@ CREATE TABLE IF NOT EXISTS load_plans (
   by TEXT
 );
 CREATE INDEX IF NOT EXISTS load_plans_day ON load_plans(day, dock);
+
+-- 2026-12-29 (UNLOAD-PLAN-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS unload_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  receiver TEXT,
+  slot_start TEXT,
+  slot_end TEXT,
+  eta TEXT,
+  tons REAL,
+  late INTEGER DEFAULT 0,
+  status TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS unload_plans_day ON unload_plans(day, receiver);
