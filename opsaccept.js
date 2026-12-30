@@ -177,7 +177,11 @@ function decideOwner(u, partyCode, opCode, ok, note) {
   if (!auth.ok) throw err(auth.code === 'company' ? 400 : 403, auth.why);
   const st = stateOf(o);
   require('./assignmentgates').need(o, 'owner');   // ASSIGNMENT-GATES: owner needs client first
-  if (st !== 'pending_owner') throw err(400, st === 'pending_driver' || st === 'accepted' ? 'الرحلة عدّت مرحلة موافقة المالك' : 'الرحلة ' + label(st));
+  // OWNER-GATE-MESSAGE-TRUTH (٣٠/١٢/٢٠٢٦): الرسالة كانت بتقول «عدّت مرحلة موافقة المالك» لأي حالة مش pending_owner،
+  //   حتى لو البوابة مش مطبّقة أصلًا لأن وضع السعر مش «بانتظار موافقة المورد». الرسالة بقت تقول السبب الحقيقي.
+  if (st !== 'pending_owner') throw err(400, (st === 'pending_driver' || st === 'accepted')
+    ? (isWaitPrice(o.price_mode) ? 'الرحلة عدّت مرحلة موافقة المالك' : 'موافقة المالك مش مطلوبة في وضع السعر الحالي (' + String(o.price_mode || '—') + ') — البوابة بتتحقق في وضع «بانتظار موافقة المورد على السعر»')
+    : 'الرحلة ' + label(st));
   const why = String(note || '').trim().slice(0, 300);
   if (!ok && !why) throw err(400, 'اكتب سبب الرفض');
   const at = D.now(), by = u.name || u.username || 'المالك';

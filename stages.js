@@ -56,7 +56,10 @@ function ensureAssigned(code) { try {
   const o = D.db.prepare('SELECT code,driver,truck,assigned_at,assigned_by FROM operations WHERE code=?').get(String(code || '')); if (!o) return false;
   if (!(String(o.driver || '').trim() && String(o.truck || '').trim())) return false;
   if (has(code, NUM.ASSIGN)) return false;
-  if (!has(code, NUM.ACCEPT)) rec(code, NUM.ACCEPT, { user: 'system', role: 'system', approx: 1, reason: 'مكمّلة تلقائياً' });
+  // TRIP-CREATED-ALREADY-STARTED-OWNER-OK-UNSET (٣٠/١٢/٢٠٢٦): الإنشاء بإسناد كان بيكتب «قبول» مكمّل تلقائياً وبعده «إسناد»،
+  //   فالنقلة بتتولد وهي عدّاة مرحلة القبول وموافقة المالك مش بتتسأل أصلًا. مفيش قبول بيتكتب من نفسه: الإسناد بيتسجل
+  //   بعد قبول مسجّل بجد، وإلا النقلة بتفضل مستنية القبول.
+  if (!has(code, NUM.ACCEPT)) return false;
   rec(code, NUM.ASSIGN, { user: o.assigned_by || 'system', role: o.assigned_by ? 'staff' : 'system', event_at: o.assigned_at || undefined, approx: o.assigned_at ? 0 : 1, reason: 'إسناد العربية والسواق' });
   return true;
 } catch (e) { return false; } }
