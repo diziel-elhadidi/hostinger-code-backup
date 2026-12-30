@@ -5,7 +5,7 @@
  *  ١) حزمة المسار: نقاط التحميل والوقفات والتنزيل بإحداثياتها واسمها — من `operations` و`places` (قراءة بس).
  *  ٢) مربع التغطية (bbox) حوالين المسار بهامش بالأمتار.
  *  ٣) قايمة البلاطات المطلوبة لكل مستوى تكبير (z/x/y) من مزود الخرائط اللي في الإعدادات — بنفس القالب
- *     `tile_url` و`tile_max_zoom`، فمفيش مزود مكتوب في الكود.
+ *     `tile_url` و`tile_max_zoom`، الافتراضي مزود OSM (meta.js)، وبيتغيّر من الإعدادات.
  *  ٤) بصمة إصدار (etag) على الحزمة: لو المسار أو الأماكن أو إعدادات الخريطة اتغيّرت، البصمة تتغيّر والتطبيق يعيد التنزيل.
  * ⚠ صفر كتابة: مفيش جدول جديد، ومفيش تعديل على أي صف. الموديول بيقرا ويحسب بس.
  */
@@ -18,7 +18,7 @@ const LABELS = {
     TO: { ar: 'تنزيل', en: 'Delivery' },
   },
   errors: {
-    MISSING_TILE_URL: { ar: 'إعداد مزود الخرائط ناقص: مفتاح tile_url مش موجود في الإعدادات — مفيش مزود افتراضي في الكود', en: 'Map provider setting missing: tile_url is not set - there is no hardcoded fallback provider' },
+    MISSING_TILE_URL: { ar: 'إعداد مزود الخرائط فاضي: tile_url متسجّل بقيمة فاضية — الافتراضي OSM من الإعدادات الافتراضية (meta.js) وبيتغيّر من الإعدادات', en: 'Map provider setting is empty: tile_url is set to an empty value - the default is OSM from the default settings (meta.js) and it changes from settings' },
     BAD_TILE_URL: { ar: 'قالب tile_url غير صحيح — لازم يبدأ بـ https:// أو http:// ويحتوي على {z} و{x} و{y}', en: 'tile_url is invalid - it must start with https:// or http:// and contain {z}, {x} and {y}' },
     NO_OPERATION: { ar: 'النقلة غير موجودة', en: 'Operation not found' },
     NO_PLAN: { ar: 'النقلة ملهاش مسار (مكان تحميل وتنزيل)', en: 'Operation has no route' },
@@ -91,7 +91,7 @@ function tilePlan(bbox, opts) {
   return { min_zoom: minZoom, max_zoom: hi, capped, cap, count: tiles.length, per_zoom: perZoom, tiles };
 }
 
-// إعدادات مزود البلاطات — من `settings` بس. مفيش مزود مكتوب في الكود: لو tile_url ناقص، الميزة بترفض.
+// إعدادات مزود البلاطات — من `settings` بس. الافتراضي مزود OSM (meta.js)؛ لو tile_url فاضي، الميزة بترفض.
 // القيمة الافتراضية الوحيدة هي أقصى تكبير (١٨) وبتتعرّف هنا وبس.
 const TILE_DEFAULTS = { max_zoom: 18 };
 function tileConfig(settings) {
