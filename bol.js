@@ -1081,9 +1081,10 @@ function printHtmlRaw(bol, copyKey, opts) {
     secs.push(section(N(), 'نقاط الرحلة', `<table class="t"><tr><th>#</th><th>النوع</th><th>المكان</th>${_stHasDate ? '<th>التاريخ</th>' : ''}<th>ملاحظات</th></tr>${_stRows}</table>`));
   }
 
+  // 2026-12-28 (قرار محمد): هاتف السائق ما بين أطراف مقدّمي الخدمة بس — ملاحظة للمطوّرين، مش بتتطبع على البوليصة.
   secs.push(section(N(), 'العربية والسائق', `<table class="t">
     ${row2('النوع', esc(T.type || '—'), 'اللوحة', `${esc(T.plate || '—')} · المقطورة: ${esc(T.trailer || '—')}`)}
-    ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')}${LAY === 'carrier' ? ' · الهاتف: ' + esc((T.driver && T.driver.phone) || '—') : ''}`)}   // قرار محمد ٢٨ ديسمبر: هاتف السائق مابين أطراف مقدّمي الخدمة بس
+    ${row2('السائق', esc((T.driver && T.driver.name) || '—'), 'الرخصة', `${esc((T.driver && T.driver.license_no) || '—')}${LAY === 'carrier' ? ' · الهاتف: ' + esc((T.driver && T.driver.phone) || '—') : ''}`)}
     ${T.license_unit ? row2('رخصة النقل', esc(T.license_unit), '', '') : ''}
     ${T.traffic_dept ? row2('وحدة المرور', esc(T.traffic_dept), '', '') : ''}
     ${T.head_exp ? row2('انتهاء رخصة العربية', esc(String(T.head_exp).slice(0, 10)), '', '') : ''}
@@ -1203,11 +1204,21 @@ function printHtmlRaw(bol, copyKey, opts) {
   // كانوا بيتقصّوا في آخر صفحة ١ (الصندوق ٢٩٠مم وoverflow:hidden). التقسيم بقى قبل «العربية والسائق»
   // فصفحة ١ = الأطراف · المسار والأوقات · مراحل الرحلة · الشحنة · نقاط الرحلة، وصفحة ٢ = العربية والسائق
   // والتأمين والتسليم وباقي الأقسام. ولو قسم مالقاش مكانه، بنقسّم على أول قسم بعد الرابعة.
-  let splitAt = secs.findIndex((h) => String(h).includes('العربية والسائق'));
-  if (splitAt < 0) splitAt = secs.findIndex((h) => String(h).includes('تسليم البضاعة'));
+  // BOL-PRINT-2P (٣٠ ديسمبر ٢٠٢٦): الفصل بقى قبل «تسليم البضاعة» — صفحة ١ كانت بتسيب ~١٠٠مم فاضية
+  // والشرط كان بيتدفع لصفحة تالتة. صفحة ١ = الأطراف…التأمين · صفحة ٢ = التسليم…الشروط وبيانات الوسيط.
+  let splitAt = secs.findIndex((h) => String(h).includes('تسليم البضاعة'));
+  if (splitAt < 0) splitAt = secs.findIndex((h) => String(h).includes('العربية والسائق'));
   if (splitAt < 0) splitAt = Math.max(0, secs.length - 4);
   const page1Secs = secs.slice(0, splitAt);
   const page2Secs = secs.slice(splitAt);
+  // BOL-PRINT-ORDER (٣٠ ديسمبر ٢٠٢٦): «إقرار التضامن» (١٠) كان بيترندر بعد «تأكيد الأطراف» (١١) — الترتيب بقى بالرقم.
+  const page2SecsOrdered = (() => {
+    const a = page2Secs.slice();
+    const i = a.findIndex((h) => String(h).includes('تأكيد الأطراف'));
+    if (i >= 0) a.splice(i, 0, jointSec); else a.push(jointSec);
+    return a;
+  })();
+
   // مسودة على الوجه: إن كانت البوابة مقفولة، فأي نسخة تُرى أو تُطبع يجب أن تقول إنها غير صالحة للشحن
   const DRAFT = (opts.gate && reasons.length) ? '<span class="draft">مسودة — غير صالحة للشحن</span>' : '';
   const TOC_TERMS = '<span class="strip-note">الشروط وبنود الاتفاق (' + esc(C.agr) + ') — صفحة ٢</span>';
@@ -1226,8 +1237,7 @@ function printHtmlRaw(bol, copyKey, opts) {
   // ورقم الصفحة يُكتب في الفوتر بالحساب، لا بدعم المتصفح.
   const page2 = `<div class="page" style="border-color:${C.color}">
     <div class="p2head">${esc(bol.bol_no)} · ${esc(C.label)} · تابع لصفحة ١</div>
-    ${page2Secs.join('')}
-    ${jointSec}
+    ${page2SecsOrdered.join('')}
     <div class="sec sec-flow"><div class="sec-h">الشروط وبنود الاتفاق · <span dir="ltr" style="font-size:11.5px">${esc(C.agr)}</span></div>
       <div class="agree">الاتفاق: <b dir="ltr">${esc(C.agr)}</b> (${LAY === 'carrier' ? 'الجهة المشغّلة' : 'العميل'}) · وافق عليه: ${esc(opts.agr_by || '—')} · الوقت: ${dtm(opts.agr_at)} · الطريقة: ${esc(opts.agr_method || 'كود على الإيميل')}</div>
       ${s.terms_version_date ? `<div class="agree">سريان الشروط: <b dir="ltr">${esc(s.terms_version_date)}</b> — بند ١٥ (الشروط والأحكام)</div>` : ''}
@@ -1321,7 +1331,7 @@ function printHtmlRaw(bol, copyKey, opts) {
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
     table.t th,table.t td{padding:.35mm 2mm;font-size:9.2px}
-    .terms{column-count:1;column-gap:0}
+    .terms{column-count:2;column-gap:4mm}
     .term{font-size:12.8px;line-height:1.8;margin-bottom:1.5mm}
     .term p{line-height:1.8}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
