@@ -13682,8 +13682,12 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   const tDescSel = sheetPicker(() => DESC_LIST, 'اختار وصف الشاحنة');   // WIZ-DESC-LIST   // 2026-12-07 (محمد): «وصف الشاحنة» ← «وصف الشاحنة»
   // 2026-12-07 (محمد): جامبو ← 4 متر ولا 6 متر (قايمة صغيرة جنبها)
   const jumboSel = sel(['4 متر', '6 متر', '8 متر', '12 متر', '13.6 متر', '15 متر'], '— اختياري —');
-  const jumboWrap = h('div', { class: 'field' }, h('label', {}, 'طول الشاحنة'), jumboSel);   // 2026-12-07 (محمد — 74545392): طول الشاحنة حقل عام لكل الأنواع مش للجامبو بس
-  const syncJumbo = () => {};
+  const jumboLbl = h('label', {}, 'طول الشاحنة');
+  // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-WIZARD-REQUIRED-MISMATCH): الخانة كانت مكتوب عليها «اختياري»
+  // والتحقق بيرفضها للأنواع اللي الطول بيفرق فيها (جامبو/تريلا/مبردة). العلامة بقت تتبع نفس شرط needsLen.
+  const syncJumboLbl = () => { try { jumboLbl.textContent = needsLen() ? 'طول الشاحنة *' : 'طول الشاحنة'; } catch (e) {} };
+  const jumboWrap = h('div', { class: 'field' }, jumboLbl, jumboSel);   // 2026-12-07 (محمد — 74545392): طول الشاحنة حقل عام لكل الأنواع مش للجامبو بس
+  const syncJumbo = () => { syncJumboLbl(); };
   vehP.addEventListener('change', syncJumbo); tDescSel.addEventListener('change', syncJumbo);
   const axlesIn = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'مثال: 3' });
   const capIn = h('input', { type: 'text', inputmode: 'decimal', placeholder: 'مثال: 30' });
@@ -14090,6 +14094,21 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   });
   stepOps.addEventListener('change', (e) => { const needAuth = !!(w.permit_req && w.permit_req.value === 'مطلوب'); authFld.style.display = needAuth ? '' : 'none'; });
   const panes = [stepType, stepPlace, stepGoods, stepOps, stepPay, stepReview];
+  // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-WIZARD-NUMBERING-SKIP): الأرقام كانت مكتوبة بالإيد على كل حقل،
+  // وبعد ما الحقول اتوزّعت على ٦ خطوات بقى الظاهر في الخطوة الأولى «1.» وبعدها «4.» (٢ و٣ اتنقلوا لخطوة تانية)،
+  // وخطوة الدفع (13/14) بقت بعد خطوة التشغيل (15/16/17). الترقيم بقى بيتحسب من ترتيب الخطوات نفسها على الشاشة.
+  const numberWizard = () => {
+    let n = 0;
+    for (const pane of panes) {
+      pane.querySelectorAll('.dz-sec-h, .dz-mode-l, .field > label').forEach((el) => {
+        const t = String(el.textContent || '');
+        if (!/^\s*\d+\s*\.\s*/.test(t)) return;
+        n++; el.textContent = t.replace(/^\s*\d+\s*\.\s*/, n + '. ');
+      });
+    }
+    return n;
+  };
+  numberWizard();
   // UJ-ORDER-19-FORM-HARNESS: panes فيها شاشة واحدة، فـpanes[step-1] بترجّع undefined لأي خطوة فوق ١ —
   // العنصر بيتشال بالـfilter والشاشة تختفي ويفضل div.err. activePane بترجّع الشاشة الوحيدة دايمًا.
   const activePane = (step) => panes[Math.min(Math.max(1, Number(step) || 1), panes.length) - 1] || panes[0];
@@ -14110,7 +14129,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (cur && !ok.includes(cur)) { tDescSel.value = ''; }
       paintTypeBox();
     };
-    tt.addEventListener('change', syncType); tt.addEventListener('input', syncType); syncType();
+    tt.addEventListener('change', syncType); tt.addEventListener('input', syncType); syncType(); syncJumboLbl();
   }
   {   // رجوع من مرحلة لمرحلة: استرجاع اللي اتكتب
     const d0 = PORTAL.reqDraft;
@@ -14190,11 +14209,16 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     add('من', w.from_place && w.from_place.value); add('إلى', w.to_place && w.to_place.value);
     add('وصف الشاحنة', w.truck_desc && w.truck_desc.value);
     add('البضاعة', w.cargo && w.cargo.value); add('الوزن (طن)', tons.value);
+    // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب ORDER-REVIEW-HIDES-PAYMENT): خطوة المراجعة كانت بتخفي وحدة الحساب
+    // وسعر الوحدة وطريقة الدفع — العميل بيراجع قبل الإرسال من غير أهم تلات حقول.
+    add('وحدة الحساب', unitSel && unitSel.value);
+    add('سعر الوحدة', String((unitPriceIn && unitPriceIn.value) || '').trim() ? (fmtNum(unitPriceIn.value) + ' ج.م') : '');
     add('التأمين', w.ins_type && w.ins_type.value); add('قيمة الشحنة', w.ins_type && w.ins_type.value === 'مؤمن' ? cvIn.value : '');
     add('التصريح', w.permit_req && w.permit_req.value); add('أوراق التفريغ', unloadPapersSel && unloadPapersSel.value);
     add('المستلم', [rcvName.value, rcvPhone.value].filter(Boolean).join(' — '));
     add('ملاحظات', w.notes && w.notes.value);
     add('طريقة الدفع', w.pay_method && w.pay_method.value); add('ميعاد الدفع', w.pay_terms && w.pay_terms.value);
+    add('أساس السعر', basisSel && basisSel.value);
     return [
       h('div', { class: 'dz-sec-h' }, 'مراجعة الطلب'),
       h('div', { class: 'muted', style: 'font-size:12px;margin-bottom:8px' }, 'دي كل اللي هيتسجل في الطلب. تقدر ترجع لأي خطوة تعدّل قبل الإرسال.'),
