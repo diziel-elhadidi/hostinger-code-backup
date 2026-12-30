@@ -106,8 +106,14 @@ function isFinance(u) { return !!u && ['admin', 'executive', 'accountant', 'acc_
 async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, bad, forbid, nf } = ctx;
   if (p[0] === 'operations' && p[1] && p[2] === 'expenses' && method === 'GET') {
-    if (!isStaff(u)) throw forbid('كشف مصاريف النقلة للتشغيل والحسابات');
-    const d = tripExpenses(decodeURIComponent(p[1])); if (!d) throw nf('النقلة غير موجودة');
+    const _code = decodeURIComponent(p[1]);
+    // PERMS-17 / UJ-DRIVER-12: سواق النقلة بيشوف مصاريف نقلته هو (كان بيسجّل ومش شايف).
+    if (!isStaff(u)) {
+      const _my = String((u && (u.party || u.driver)) || '').trim();
+      let _op = null; try { _op = D.db.prepare('SELECT driver FROM operations WHERE code=?').get(_code); } catch (e) { _op = null; }
+      if (!(_my && _op && String(_op.driver || '') === _my)) throw forbid('كشف مصاريف النقلة للتشغيل والحسابات، أو لسواق النقلة');
+    }
+    const d = tripExpenses(_code); if (!d) throw nf('النقلة غير موجودة');
     return send(res, 200, d), true;
   }
   if (p[0] === 'trucks' && p[1] && p[2] === 'expenses' && method === 'GET') {
