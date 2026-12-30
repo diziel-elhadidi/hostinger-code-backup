@@ -753,7 +753,7 @@ async function loginByEmailCode() {
       if (stage === 'otp') { if (S.devCode) body.device_code = cells.value(); else body.otp = cells.value(); if (rem.checked) body.remember = 1; }
       if (stage === 'totp') { body.code = cells.value(); if (rem.checked) body.remember = 1; }
       if (stage === 'addmail' || stage === 'addmail-otp') { body.new_email = emIn.value.trim(); if (stage === 'addmail-otp') body.new_email_otp = cells.value(); }
-      await api('login', { method: 'POST', body }); window.__dzOtpPending = null; S.tmpPw = p.value; await boot();
+      await api('login', { method: 'POST', body }); window.__dzOtpPending = null; S.tmpPw = p.value; await boot(); dzLoginNext();
     } catch (e) { const d = e.data || {};
       if (d.need_staff_email) { stage = d.need_email_otp2 ? 'addmail-otp' : 'addmail'; if (stage === 'addmail-otp') { otpSay(otpMsg, e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); } else err.textContent = dzSilent(e) ? '' : tr(e.message); draw(); }
       else if (d.need_device_code) { S.devCode = true; stage = 'otp'; otpSay(otpMsg, e.message); err.textContent = ''; resendLeft = 30; tick(); cells.clear(); draw(); }
@@ -11604,6 +11604,14 @@ function stepper(s, stages, times) {
 const P_STAGES = ['جاري التنفيذ', 'تم التحميل', 'في الطريق', 'تم التسليم'];
 // لما العميل/المورد يرجع للتطبيق بعد ما كان في الخلفية: حدّث الصفحة عشان يشوف أي جديد (مثلاً رحلة مستنية موافقته)
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !S.meta || !S.meta.portal || !PORTAL.home) return; if (document.querySelector('.overlay') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return; portalRoute(); });
+// LOGIN-NEXT (٣٠ ديسمبر ٢٠٢٦ — قرار main): بعد الدخول، لو فيه ?next داخلي على /app/ ابدأ بيه.
+// الحدود: لازم يبدأ بـ'/' ومش '//' (مش تحويل خارجي) وقاصر على /app/ — أي حاجة تانية بتتجاهل.
+function dzLoginNext() {
+  try {
+    const nx = new URLSearchParams(location.search).get('next') || '';
+    if (/^\/(?!\/)/.test(nx) && nx.indexOf('/app/') === 0) location.href = nx;
+  } catch (e) { }
+}
 async function portalRoute() {
   clearInterval(PORTAL.timer); const parts = location.hash.replace(/^#\//, '').split('/'); const k = parts[0] || 'home'; if (PORTAL.last !== location.hash) { PORTAL.last = location.hash; window.scrollTo(0, 0); }
   try {
