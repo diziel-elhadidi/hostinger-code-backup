@@ -80,8 +80,9 @@ function paidFor(comp, opCode) {
   //   فالبوابة كانت بتقرا «المتحصل = ٠» رغم إن الدفعة مسجلة ومدفوعة. بنحسب الدفعات المدفوعة على النقلة بنفس عملتها.
   //   (لو الدفعة اتحوّلت لليدجر بعدين لازم تتشال من هنا عشان ما تتعدّش مرتين.)
   let payments = 0;
-  try { const _pr = D.db.prepare("SELECT amount, cur FROM bol_payments WHERE operation=? AND status='مدفوعة'").all(opCode);
-    for (const r of _pr) { if (K.curOf(r.cur) === cur) payments += num(r.amount); } }
+  // GATES-179: مفيش نص عربي في شرط SQL — بنجيب الحالة الخام والقرار في JS.
+  try { const _pr = D.db.prepare('SELECT amount, cur, status FROM bol_payments WHERE operation=?').all(opCode);
+    for (const r of _pr) { if (K.curOf(r.cur) === cur && String(r.status || '').trim() === 'مدفوعة') payments += num(r.amount); } }
   catch (e) { require('./gatefail').throwGate('paygate.paidFor.payments', e, { op: String(opCode || '') }); }
   return { own: r2(own), offer_level: r2(offerLevel), share: r2(share), payments: r2(payments), collected: r2(own + share + payments) };
 }
