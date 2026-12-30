@@ -1638,7 +1638,7 @@ function _assignOp(xa, u, o, ba) {
   const oldA = { truck: o.truck || null, driver: o.driver || null };
   const atA = D.now();
   D.tx(() => {
-    D.update('operations', o.code, { truck: tk.code, driver: dcode, assigned_at: atA, assigned_by: u.username, assigned_source: (xa.kind === 'agent' ? 'agent_portal' : 'owner_portal'), owner_ok: null, owner_ok_at: null, owner_ok_by: null, owner_ok_note: null, driver_ok: null, driver_ok_at: null, driver_ok_by: null, driver_ok_note: null }, u.username);
+    D.update('operations', o.code, { truck: tk.code, driver: dcode, supplier_snap: (tk.supplier || null), assigned_at: atA, assigned_by: u.username, assigned_source: (xa.kind === 'agent' ? 'agent_portal' : 'owner_portal'), owner_ok: null, owner_ok_at: null, owner_ok_by: null, owner_ok_note: null, driver_ok: null, driver_ok_at: null, driver_ok_by: null, driver_ok_note: null }, u.username);
     D.audit(u.username, 'op_owner_assign', 'operations', o.code, { from: oldA, to: { truck: tk.code, driver: dcode }, at: atA });
     try { require('./pflow').event(o.code, 'owner_assign', xa.kind, u.username, null, (oldA.truck || '—') + ' → ' + tk.code + ' · ' + (oldA.driver || '—') + ' → ' + dcode, 'portal'); } catch (e) {}
   });
