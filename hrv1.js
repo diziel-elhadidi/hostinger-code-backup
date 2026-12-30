@@ -291,6 +291,27 @@ function setDept(u, body, bad, forbid) {
   return { ok: true, dept: deptRows().find((d) => d.key === key) };
 }
 
+// ---------- UJ-ORG-13 (٣٠ ديسمبر ٢٠٢٦): مصفوفة مين يشوف إيه ----------
+// مصدر الحقيقة الوحيد هو perms.js (ROLE_SCREENS + dept_staff) — الدالة دي بتجمّعها للعرض بس،
+// مابتعرّفش صلاحية جديدة. أي دور جديد في perms.js بيظهر هنا لوحده.
+function accessMatrix() {
+  const P = require('./perms');
+  const roles = Object.keys(P.ROLE_SCREENS || {}).map((r) => ({
+    role: r,
+    title: P.ROLE_SCREENS[r].title || r,
+    screens: (P.ROLE_SCREENS[r].screens || []).slice(),
+    limits: P.roleLimits(r) || {},
+  }));
+  let depts = [];
+  try { depts = (P.depts() || []).map((d) => ({ key: d.key, label: d.label, parent: d.parent || '', active: !!d.active })); } catch (e) { depts = []; }
+  let staff = [];
+  try { staff = D.db.prepare('SELECT dept, username, level, p_add, p_edit, p_del, p_dec FROM dept_staff ORDER BY dept, username').all(); } catch (e) { staff = []; }
+  const byDept = {};
+  for (const s of staff) { (byDept[s.dept] = byDept[s.dept] || []).push({ username: s.username, level: s.level, can_add: !!s.p_add, can_edit: !!s.p_edit, can_delete: !!s.p_del, can_decide: !!s.p_dec }); }
+  for (const d of depts) d.staff = byDept[d.key] || [];
+  return { ok: true, roles, depts, screens: Array.from(new Set(roles.reduce((a, r) => a.concat(r.screens), []))).sort() };
+}
+
 // ---------- الراوتر ----------
 async function route(ctx) {
   const { req, res, url, method, u, send, bad, forbid, readBody } = ctx;
@@ -334,6 +355,10 @@ async function route(ctx) {
     const body = await readBody(req);
     return send(res, 200, setTask(u, p[1], body, bad)), true;
   }
+  if (p[0] === 'access-matrix' && method === 'GET') {
+    if (!isReader(u)) throw forbid('مصفوفة الصلاحيات للإدارة والـHR بس');
+    return send(res, 200, accessMatrix()), true;
+  }
   if (p[0] === 'departments' && method === 'GET') {
     if (!isReader(u)) throw forbid('قايمة الأقسام للإدارة والـHR بس');
     return send(res, 200, { ok: true, departments: deptRows() }), true;
@@ -353,4 +378,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, report, deptRows, setDept, leaveList, myAttendance, punch, tasks, setTask, empList, patchEmp, STATUSES, PRIORITIES, isoDay, __isoDay: isoDay };   // __isoDay: تصدير للاختبار (hr-shift-cairo-day بينادي عليه)
+module.exports = { route, report, deptRows, setDept, accessMatrix, leaveList, myAttendance, punch, tasks, setTask, empList, patchEmp, STATUSES, PRIORITIES, isoDay, __isoDay: isoDay };   // __isoDay: تصدير للاختبار (hr-shift-cairo-day بينادي عليه)
