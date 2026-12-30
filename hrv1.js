@@ -55,7 +55,7 @@ function range(q, bad) {
 // السكيما الحقيقية: employees(code, name, name_ar, name_en, role, phone, status, dept, manager_code, national_id, is_placeholder)
 // والربط بالحساب في الاتجاه التاني: users.employee = كود الموظف · users.hr_officer · users.active
 function empRows() {
-  try { return D.db.prepare('SELECT id, code, name, name_ar, name_en, role, phone, status, dept, manager_code FROM employees').all(); } catch (e) { return []; }
+  try { return D.db.prepare('SELECT id, code, name, name_ar, name_en, role, phone, status, dept, manager_code, scope FROM employees').all(); } catch (e) { return []; }
 }
 function usersByEmp() {
   try { return new Map(D.db.prepare("SELECT id, username, employee, hr_officer, active FROM users WHERE COALESCE(employee,'')<>''").all().map((r) => [String(r.employee), r])); } catch (e) { return new Map(); }
@@ -169,15 +169,21 @@ function empList() {
   const um = usersByEmp();
   return empRows().map((e) => {
     const u = um.get(String(e.code));
-    return { employee: e.code, name: e.name_ar || e.name || e.name_en || '', role: e.role || '', active: activeOf(e, u), account: u ? (u.username || '') : '', hr_officer: u ? !!u.hr_officer : false };
+    return { employee: e.code, scope: e.scope || '', name: e.name_ar || e.name || e.name_en || '', role: e.role || '', active: activeOf(e, u), account: u ? (u.username || '') : '', hr_officer: u ? !!u.hr_officer : false };
   });
 }
 
 function patchEmp(u, code, body, bad, forbid) {
-  const emp = D.db.prepare('SELECT id, code, name, status FROM employees WHERE code=?').get(String(code));
+  const emp = D.db.prepare('SELECT id, code, name, status, scope FROM employees WHERE code=?').get(String(code));
   if (!emp) { const e = new Error('الموظف مش موجود'); e.status = 404; throw e; }
   const linked = D.db.prepare('SELECT id, username, employee, hr_officer, active FROM users WHERE employee=?').get(String(code));
   const done = [];
+  // UJ-ORG-5.2 (٣٠ ديسمبر ٢٠٢٦): الحارس قبل أي كتابة — التفعيل من غير نطاق بيترفض **قبل** ما الحالة تتغيّر.
+  // (الحقل موجود في employees.scope من الأول؛ اللي كان ناقص هو الإلزام.)
+  if ('active' in body && body.active) {
+    const _sc0 = String((D.db.prepare('SELECT scope FROM employees WHERE code=?').get(String(code)) || {}).scope || '').trim();
+    if (!_sc0) throw bad('مينفعش تفعّل موظف من غير نطاق — حدّد النطاق الأول (scope) وبعدين فعّله');
+  }
   if ('active' in body) {
     if (!isAdmin(u)) throw forbid('التعطيل للأدمن أو التنفيذي بس');
     if (linked) { D.db.prepare('UPDATE users SET active=? WHERE id=?').run(body.active ? 1 : 0, linked.id); done.push('users.active');
@@ -186,6 +192,15 @@ function patchEmp(u, code, body, bad, forbid) {
       if (!body.active) { try { require('./sessionkill').killAll(D, linked.id, 'hr_deactivate'); done.push('sessions.killed'); } catch (e) { } }
     }
     else { D.db.prepare('UPDATE employees SET status=? WHERE code=?').run(body.active ? 'active' : 'inactive', String(code)); done.push('employees.status'); }
+  }
+  // UJ-ORG-5.2 (٣٠ ديسمبر ٢٠٢٦): حقل النطاق إجباري على كل موظف — مفيش موظف شغال من غير نطاق.
+  // النطاق نص حر (مش قايمة ثابتة): الحقل موجود في employees.scope من الأول، اللي كان ناقص هو الإلزام.
+  if ('scope' in body) {
+    if (!isAdmin(u) && !isReader(u)) throw forbid('تحديد نطاق الموظف للإدارة والـHR بس');
+    const sc = String(body.scope == null ? '' : body.scope).trim();
+    if (sc.length > 60) throw bad('نطاق الموظف أطول من ٦٠ حرف — اختصره');
+    D.db.prepare('UPDATE employees SET scope=? WHERE code=?').run(sc || null, String(code));
+    emp.scope = sc || null; done.push('employees.scope=' + (sc || '(فاضي)'));
   }
   if ('hr_officer' in body) {
     if (!isAdmin(u)) throw forbid('تعيين مسؤول الموارد البشرية للأدمن أو التنفيذي بس');
