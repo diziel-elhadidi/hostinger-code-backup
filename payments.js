@@ -117,7 +117,9 @@ module.exports = function createPayments(D) {
         // الصف المحسوب غير موجود (نقلة جديدة لم تدخل بعد دورة الحساب): نحسب بالنولون + المصاريف.
         // ولو عليها عطلات محتاجة الحساب المحسوب، منرجعش رقم ناقص — بنرفض لحد ما الحساب يتحدّث.
         if (K.detHas && K.detHas(raw)) return { cur: String(raw.c_cur || cur).trim() || cur, due: null, operation: raw.code };
-        t = K.clientTotal(raw);   // الصف الخام مفيهوش client_price/cinv — الحساب من النولون زي الأصل
+        // PAYMENTS-BASE-EXCLUDES-ADMIN-FEE (٣٠/١٢/٢٠٢٦): الصف الخام مش في computeAll (نقلة فحص) — لازم نفس دالة
+        //   المستحق الواحدة dueFor (ريت × كمية + الإداري ٣٪) بدل K.clientTotal اللي بترجّع الصافي بس.
+        t = dueFor(null, raw, K);
       }
       const c = String((row && row.c_cur) || raw.c_cur || cur).trim() || cur;
       return { cur: c, due: (t != null && Number.isFinite(+t)) ? r2(+t) : null, operation: raw.code };
