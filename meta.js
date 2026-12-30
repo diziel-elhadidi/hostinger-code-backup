@@ -229,6 +229,9 @@ const DEFAULT_SETTINGS = {
   // 1718 FM-12 / INSURANCE-DECLARATION-REQUIRED-FM12: إقرار التأمين إجباري على الإفصاح (مش على الشراء).
   //   محمد لو طلب تخفيفه: المفتاح ده بيتحوّل false — والمنطق كله في reqsteps.js (مكان واحد).
   req_insurance_required: true,
+  // UJ-MT-03 (٣٠ ديسمبر ٢٠٢٦): إعدادات أمر الصيانة — إيصال إجباري عند القفل (مفتاح true/نعم)، وفتح الطرف
+  // (مالك/وكيل) على عربياته هو بس، والقيمة اللي بتتحط في trucks.status أثناء الأمر (من truck_status).
+  maint_order_receipt_required: 'نعم', maint_order_party_can_open: 'نعم', maint_order_truck_status: 'في صيانة',
   // 2675: بوابة سعر العميل جوه db.update — 'off' | 'monitor' (افتراضي: مراقبة) | 'enforce'
   price_gate_in_db_update: 'monitor',
 };   // 2026-12-11 (EX-000048): حدود حارس «الإجمالي في خانة الوحدة»
