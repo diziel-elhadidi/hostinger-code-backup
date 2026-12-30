@@ -74,6 +74,7 @@ try { require('./credit-holds').ensure(); } catch (e) { console.error('credit-ho
 try { require('./ownerrecovery').ensure(); } catch (e) { console.error('ownerrecovery.ensure', e.message); }
 try { require('./legal').warnIfMissing(); } catch (e) { console.error('legal.enforceState', e.message); }   // 2026-12-15: تحذير واضح في اللوج لو مفتاح الإجبار القانوني غايب
 try { require('./combination').ensure(); } catch (e) { console.error('combination.ensure', e.message); }   // 2026-12-15: تشكيلة الرحلة (قاطرة + مقطورة)
+try { require('./vipumbrella').ensure(); } catch (e) { console.error('vipumbrella.ensure', e.message); }   // 2026-12-30 (UJ-NEW-10)
 try { require('./heavyhaul').ensure(); } catch (e) { console.error('heavyhaul.ensure', e.message); }   // 2026-12-30 (HEAVY-HAUL-OVERSIZE)
 try { require('./loadconsolidation').ensure(); } catch (e) { console.error('loadconsolidation.ensure', e.message); }   // 2026-12-30 (LOAD-CONSOLIDATION)
 try { require('./opsarchive').ensure(); } catch (e) { console.error('opsarchive.ensure', e.message); }   // 2026-12-29 (UJ-CORE-02)
@@ -1526,6 +1527,7 @@ async function apiInner(req, res, url) {
   const p = url.pathname.replace(/^\/api\//, '').split('/').filter(Boolean).map(decodeURIComponent); const method = req.method;
   if (await require('./loadconsolidation').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // LOAD-CONSOLIDATION: تجميع حمولات متعددة
   if (await require('./heavyhaul').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // HEAVY-HAUL-OVERSIZE: النقل الثقيل والأوزان الاستثنائية
+  if (await require('./vipumbrella').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-NEW-10: شغل تحت مظلة ديزل (VIP)
   if (p[0] === 'me' && p[1] === 'password') throw nf('مسار غير موجود');   // 2026-12-29 (أمر main): المسار مش موجود — 404 صريح بدل 403 إذن مضلل. الصح POST /api/password
   const ip = clientIp(req);
   /* L3: بوابة CSRF قبل أي مسار — المسارات اللي بتتبعت قبل الحارس العام كانت بتاخد كتابة بجلسة كوكي من غير الهيدر */

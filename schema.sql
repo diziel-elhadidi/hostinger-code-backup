@@ -5484,3 +5484,45 @@ CREATE TABLE IF NOT EXISTS pallet_unit_moves (
   created_by TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_pallet_unit_party ON pallet_unit_moves(party, unit);
+
+-- 2026-12-30 (UJ-NEW-10): مظلة ديزل — طلبات · عروض الوكلاء · الترسيات
+CREATE TABLE IF NOT EXISTS vip_jobs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE,
+  client TEXT,
+  from_place TEXT,
+  to_place TEXT,
+  cargo TEXT,
+  tons REAL,
+  ready_at TEXT,
+  due_at TEXT,
+  client_days REAL,
+  status TEXT,
+  note TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE TABLE IF NOT EXISTS vip_bids (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  job TEXT NOT NULL,
+  bidder TEXT NOT NULL,
+  price REAL,
+  currency TEXT,
+  payout_days REAL,
+  rating REAL,
+  docs_complete INTEGER DEFAULT 1,
+  note TEXT,
+  status TEXT,
+  at TEXT
+);
+CREATE INDEX IF NOT EXISTS vip_bids_job ON vip_bids(job, status);
+CREATE TABLE IF NOT EXISTS vip_awards (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  job TEXT NOT NULL,
+  bidder TEXT NOT NULL,
+  price REAL,
+  total_cost REAL,
+  payout_plan TEXT,
+  at TEXT,
+  by TEXT
+);

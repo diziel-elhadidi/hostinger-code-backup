@@ -2,6 +2,19 @@
 // 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
 // الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
+  // 2026-12-30 (UJ-NEW-10): حالات وأسباب مظلة ديزل (VIP) وبنود خطة الصرف
+  vip_umbrella: {
+    'منشور': ['OPEN', 'Open'],
+    'مرسّى': ['AWARDED', 'Awarded'],
+    'مقفول': ['CLOSED', 'Closed'],
+    'شروط دفعه أطول من شروط العميل': ['TERMS_MISMATCH', 'Payout terms longer than the client terms'],
+    'تقييمه أقل من الحد': ['BELOW_RATING', 'Rating below the minimum'],
+    'مفيش سعر': ['NO_PRICE', 'No price'],
+    'مستنداته ناقصة': ['MISSING_DOCS', 'Documents are incomplete'],
+    'عربون': ['DEPOSIT', 'Deposit'],
+    'بعد التحميل': ['AFTER_LOAD', 'After loading'],
+    'قبل التفريغ': ['BEFORE_UNLOAD', 'Before unloading'],
+  },
   // 2026-12-30 (UJ-NEW-29): حركة البالتات بالكميات — الوحدات والحالات
   pallet_units: {
     'خروج': ['OUT', 'Out'],
