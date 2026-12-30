@@ -161,7 +161,9 @@ function moveGateSince(write) {
 }
 // نفس تجميع المدخلات اللي GET move-ready بيعمله — دالة واحدة
 function moveReadyOf(code, o) {
-  const op = o || // MOVE-GATE-READS-STALE-APPROVALS (٣٠/١٢/٢٠٢٦): الـSELECT كان بيجيب client_ok بس من غير owner_ok/driver_ok/price_mode،
+  // دفاع: أي صف جاي من برّه ناقص أعمدة الموافقات بيتقرا تاني من القاعدة — مفيش بوابة بتقرا undefined.
+  const _need = (x) => !x || x.owner_ok === undefined || x.driver_ok === undefined || x.price_mode === undefined;
+  const op = (_need(o) ? null : o) || // MOVE-GATE-READS-STALE-APPROVALS (٣٠/١٢/٢٠٢٦): الـSELECT كان بيجيب client_ok بس من غير owner_ok/driver_ok/price_mode،
   //   فـ opsaccept.stateOf كان بيشوفهم undefined ويرجّع «مستنية قبول السواق» حتى بعد ما الاتنين «نعم» في القاعدة.
   D.db.prepare('SELECT code, truck, driver, client_ok, owner_ok, driver_ok, price_mode, status, created_at FROM operations WHERE code=?' + D.noTest('operations')).get(String(code || ''));
   if (!op) return null;
@@ -260,7 +262,8 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   // UJ-DEP-27 (2026-12-21): شروط «تحرك للتحميل» — كل الشروط بتظهر (المتحقق والناقص)، والزر يظهر لما تتحقق كلها
   if (p[0] === 'op-stages' && p[1] && p[2] === 'move-ready' && method === 'GET') {
     const code = decodeURIComponent(p[1]);
-    const o = D.db.prepare('SELECT code, truck, driver, client_ok, status FROM operations WHERE code=?' + D.noTest('operations')).get(code);
+    // MOVE-GATE-READS-STALE-APPROVALS (٣٠/١٢/٢٠٢٦): الراوت كان بيبعت صف ناقص لـmoveReadyOf فالبوابة تقرا undefined ⇒ «مستنية قبول السواق» دايمًا.
+    const o = D.db.prepare('SELECT code, truck, driver, client_ok, owner_ok, driver_ok, price_mode, status FROM operations WHERE code=?' + D.noTest('operations')).get(code);
     if (!o) throw nf('الرحلة غير موجودة');
     if (!(u && (OFFICE.includes(u.role) || u.role === 'accountant' || (driverOf(u) && driverOf(u) === o.driver)))) throw forbid('غير مسموح');
     const ready = moveReadyOf(code, o);

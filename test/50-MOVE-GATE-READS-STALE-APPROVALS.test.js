@@ -11,6 +11,8 @@ const C = fs.readFileSync(path.join(__dirname, '..', 'clientapprove.js'), 'utf8'
 const sel = (S.match(/SELECT code, truck, driver[^']*FROM operations WHERE code=\?/) || [''])[0];
 ok(/owner_ok/.test(sel) && /driver_ok/.test(sel), '١) استعلام بوابة التحرك بيجيب owner_ok و driver_ok');
 ok(/price_mode/.test(sel), '٢) وبيجيب price_mode (بوابة المالك بتقرأه)');
+ok(/client_ok, owner_ok, driver_ok, price_mode, status FROM operations/.test(S), '٢-ب) الراوت نفسه بيبعت الصف كامل لـmoveReadyOf');
+ok(/_need\(o\) \? null : o/.test(S), '٢-ج) دفاع: صف ناقص بيتقرا تاني من القاعدة');
 ok(/MOVE-GATE-READS-STALE-APPROVALS/.test(S), '٣) تعليق البند موجود عند الاستعلام');
 ok(!/if \(!o\.client_ok\) throw bad\('هذه الرحلة لا تحتاج موافقتك على السيارة'\)/.test(P), '٤) العميل مش بياخد ٤٠٠ لما client_ok فاضي');
 ok(/موافقتك على السيارة مسجلة بالفعل/.test(P), '٥) الرفض بقى للحالة المسجّلة فعلًا بس');
