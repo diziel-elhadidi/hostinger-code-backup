@@ -76,15 +76,24 @@ function paidFor(comp, opCode) {
     const mine = num(o.client_price);
     if (totalVal > 0 && mine > 0) share = offerLevel * mine / totalVal;
   }
-  return { own: r2(own), offer_level: r2(offerLevel), share: r2(share), collected: r2(own + share) };
+  // PAYMENTS-TO-LEDGER (٣٠/١٢/٢٠٢٦): الدفعات اللي بتتسجل من POST /api/payments بتروح bol_payments ومفيش كود بيحوّلها لليدجر،
+  //   فالبوابة كانت بتقرا «المتحصل = ٠» رغم إن الدفعة مسجلة ومدفوعة. بنحسب الدفعات المدفوعة على النقلة بنفس عملتها.
+  //   (لو الدفعة اتحوّلت لليدجر بعدين لازم تتشال من هنا عشان ما تتعدّش مرتين.)
+  let payments = 0;
+  try { const _pr = D.db.prepare("SELECT amount, cur FROM bol_payments WHERE operation=? AND status='مدفوعة'").all(opCode);
+    for (const r of _pr) { if (K.curOf(r.cur) === cur) payments += num(r.amount); } }
+  catch (e) { require('./gatefail').throwGate('paygate.paidFor.payments', e, { op: String(opCode || '') }); }
+  return { own: r2(own), offer_level: r2(offerLevel), share: r2(share), payments: r2(payments), collected: r2(own + share + payments) };
 }
 
-// المستحق عند التحميل = (عربون + عند الوصول) × سعر النقلة للعميل قبل الضريبة
+// LOAD-GATE-DEPOSIT-ONLY (٣٠/١٢/٢٠٢٦، قاعدة محمد: ١٠٪ عربون · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ):
+//   البوابة كانت بتطلب (عربون + عند الوصول) = ٦٠٪ **قبل** التحميل، والـ٥٠٪ موعدها بعد التحميل مش قبله.
+//   المطلوب قبل التحميل = العربون بس (p[0])، زي بوابة التحرك بالحرف (requiredMove).
 function required(comp, opCode) {
   const o = comp.maps.ops.get(opCode);
   if (!o) return 0;
   const p = PS.pcts();
-  return r2(num(o.client_price) * (p[0] + p[1]) / 100);
+  return r2(num(o.client_price) * p[0] / 100);
 }
 
 // DEAD-GUARDS-NEVER-WIRED (٢٥ ديسمبر ٢٠٢٦): اتشالت requiredDeposit — كانت نسخة بالحرف من
