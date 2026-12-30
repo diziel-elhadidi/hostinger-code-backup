@@ -2,6 +2,14 @@
 // 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
 // الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
+  // 2026-12-29 (UJ-CORE-02): أسباب إن النقلة ما تدخلش الأرشيف + أعمدة التصدير
+  ops_archive_reasons: {
+    'النقلة مش مقفولة مالياً': ['NOT_CLOSED', 'Trip is not financially closed'],
+    'أحدث من المدة المحددة': ['TOO_NEW', 'Newer than the retention period'],
+    'مؤرشفة بالفعل': ['ARCHIVED', 'Already archived'],
+    'عليها نزاع أو عجز مفتوح': ['OPEN_DISPUTE', 'Open incident or shortage'],
+    'مفيش تاريخ للنقلة': ['NO_DATE', 'Trip has no date'],
+  },
   // 2026-12-29 (AFTER-HOURS-MONITOR-1229): أنواع التنبيهات ودرجة خطورتها
   after_hours_kinds: {
     'حركة عربية خارج الوقت': ['MOVE', 'Truck movement outside hours'],
