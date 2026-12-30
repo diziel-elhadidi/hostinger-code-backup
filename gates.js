@@ -107,13 +107,15 @@ const CANCEL_MSG = {
 };
 // ٢٨ ديسمبر ٢٠٢٦ — الطلب قبل الإسناد بيتلغي من العميل في كل مراحل التسعير:
 // قيد التسعير / مرسل للعميل / تفاوض (قرار محمد: العميل مايتقفلش عليه طلب لسه بيتسعّر).
-const CANCELABLE_KEYS = ['submitted', 'under_review', 'pricing', 'sent_to_client', 'negotiating', 'priced', 'approved'];
+// ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): المسودة قابلة للإلغاء في أي وقت — مش محتاجة نافذة سماح ولا عروض.
+const CANCELABLE_KEYS = ['draft', 'submitted', 'under_review', 'pricing', 'sent_to_client', 'negotiating', 'priced', 'approved'];
 function clientCanCancel(order, trips) {
   const o = order || {};
   const k = SK.resolveStatusKey(o.status);
   const base = { key: k.key, known: k.known, op: o.code || null };
   const out = (ok, code, extra) => Object.assign(base, { ok: ok, code: code, message_ar: CANCEL_MSG[code].ar, message_en: CANCEL_MSG[code].en }, extra || {});
   if (!k.known) return out(false, 'UNKNOWN_STATUS');
+  if (k.key === 'draft') return out(true, 'OK');   // ORDER-DRAFT-LOCKOUT: المسودة تتلغي في أي وقت
   if (k.key === 'cancelled' || k.key === 'rejected' || k.key === 'closed') return out(false, 'ALREADY_CLOSED');
   if (hasStartedTrip(trips)) return out(false, 'TRIP_STARTED');
   if ((Array.isArray(trips) ? trips : []).some((t) => SK.resolveStatusKey(t && t.status).key === 'delivered')) return out(false, 'TRIP_DELIVERED');
