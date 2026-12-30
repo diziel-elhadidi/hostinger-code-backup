@@ -47,7 +47,8 @@ const ins = D.db.prepare("INSERT INTO ledger(code,date,type,party,operation,net,
 ins.run('TX-57-60', '2026-12-30', 'تحصيل من عميل', 'QA2-CL1', OP, 11072.5, 'جنيه', 'معتمد', '', '2026-12-30 20:05:00');
 const d1 = DG.check(OP, comp);
 ok('قيد الليدجر المعتمد بيتحسب في بوابة التسليم (٦٠٪ ⇒ ١٣٬٢٨٧)', d1.collected === 13287, d1.collected);
-ok('الباقي ٨٬٨٥٨ لسه مقفول على التسليم', d1.ok === false && d1.missing === 8858, { ok: d1.ok, missing: d1.missing });
+// ٣٠/١٢/٢٠٢٦ (DELIVERY-GATE-ON-PRICE): المستحق عند التسليم بقى سعر العميل ٢١٬٥٠٠ ⇒ الباقي ٨٬٢١٣ مش ٨٬٨٥٨ (التوقع القديم اتغيّر بقرار)
+ok('الباقي ٨٬٢١٣ لسه مقفول على التسليم', d1.ok === false && d1.missing === 8213, { ok: d1.ok, missing: d1.missing });
 ins.run('TX-57-40', '2026-12-30', 'تحصيل من عميل', 'QA2-CL1', OP, 8858, 'جنيه', 'معتمد', '', '2026-12-30 20:10:00');
 const d2 = DG.check(OP, comp);
 ok('الدورة قفلت: المتحصل ٢٢٬١٤٥ والباقي صفر', d2.collected === 22145 && d2.missing === 0 && d2.ok === true, { c: d2.collected, m: d2.missing, ok: d2.ok });
@@ -60,7 +61,8 @@ ok('قيد بانتظار الاعتماد مش داخل في المتحصل', P
 console.log('== ٤) الكود: سقف ١٠٠٪ ومصدر واحد ==');
 ok('سقف التحصيل قبل التسليم = ١٠٠٪ من مستحق العميل', /_cap = Math\.round\(\(\(require\('\.\/paygate'\)\.clientTotalDue\(o\)\) \+ Number\.EPSILON\) \* 100\) \/ 100;/.test(SRC));
 ok('السقف مش محسوب على client_price الخام', !/\(\+o\.client_price \|\| 0\) \* \(\(\+_ps\[0\]/.test(SRC));
-ok('بوابة التسليم بتاخد المستحق من نفس الدالة', /const due = r2\(require\('\.\/paygate'\)\.clientTotalDue\(o\)\);/.test(DGSRC));
+// ٣٠/١٢/٢٠٢٦ (DELIVERY-GATE-ON-PRICE): القرار اتغيّر — بوابة التسليم على سعر العميل (price) مش cinv
+ok('بوابة التسليم بتقارن على سعر العميل (price)', /const due = r2\(num\(o\.client_price\) \|\| require\('\.\/paygate'\)\.clientTotalDue\(o\)\);/.test(DGSRC));
 ok('بوابة التسليم بتقرا المتحصل من paygate.paidFor (ليدجر + bol_payments)', /require\('\.\/paygate'\)\.paidFor\(comp, opCode\)/.test(DGSRC));
 ok('البوابة بتحسب على clientTotalDue مش client_price', /const base = clientTotalDue\(o\);/.test(PGSRC));
 
