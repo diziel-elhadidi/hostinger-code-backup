@@ -45,7 +45,7 @@ const call = (method, url, body) => new Promise((resolve) => {
   const SPEC = require('../meta').FIXED.provider_specialties[0];
   const KINDS = [
     ['driver', { kind: 'driver', name: 'سواق فحص', email: 'd1@x.co', national_id: '29001011234567' }],
-    ['client-فرد', { kind: 'client', client_class: 'فرد', name: 'عميل فرد', email: 'c1@x.co' }],
+    ['client-فرد', { kind: 'client', client_class: 'فرد', national_id: '29001011234535', name: 'عميل فرد', email: 'c1@x.co' }],
     ['client-شركة', { kind: 'client', client_class: 'شركة', name: 'شركة عميل', email: 'c2@x.co' }],
     ['supplier-عام', { kind: 'supplier', supplier_class: 'عام', name: 'مورد عام', email: 's1@x.co' }],
     ['supplier-فرد', { kind: 'supplier', supplier_class: 'فرد', name: 'مورد فرد', email: 's2@x.co' }],

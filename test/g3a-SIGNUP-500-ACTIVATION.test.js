@@ -4,7 +4,7 @@
 const N = require('./_named')('SIGNUP-500-ACTIVATION');
 const H = require('./_evharness').boot('g3a-signup');
 (async () => {
-  const body = { kind: 'client', name: 'محمد التسجيل', phone: '01000000021', password: 'secret123', client_class: 'فرد', accept_terms: true,
+  const body = { kind: 'client', name: 'محمد التسجيل', phone: '01000000021', password: 'secret123', client_class: 'فرد', national_id: '29001011234516', accept_terms: true,
     attachments: [{ name: 'national_id.jpg', data: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==' }] };
   const r = await H.call('POST', '/api/signup', { body });
   N.ok(r.status !== 500, 'التسجيل بمرفقات مابيرجعش ٥٠٠', r.status + ' ' + r.body.slice(0, 240));

@@ -10,7 +10,7 @@ const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + ' — ' + 
 
 // عميل فرد (tax_class = فرد) نشط ومعتمد
 H.ins('parties', { code: 'CHQ-IND', name: 'عميل فرد شيك', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد',
-  tax_class: 'فرد', credit_limit: 100000, client_class: 'فرد', phone: '01000000881', is_test: 0 });
+  tax_class: 'فرد', credit_limit: 100000, client_class: 'فرد', national_id: '29001011234523', phone: '01000000881', is_test: 0 });
 // طلب/رحلة للعميل — المسار بيربط الإيصال بـref موجود
 H.ins('offers', { code: 'REQ-CHQ-1', client: 'CHQ-IND', status: 'مسودة', date: '2026-12-22', from_place: 'القاهرة', to_place: 'الإسكندرية', cargo: 'حديد', tons: 20, is_test: 0 });
 const uid = H.user('chq_ind', 'portal', { party: 'CHQ-IND', perms: JSON.stringify({ owner: true, accounts: true, request: true }) });

@@ -18,7 +18,7 @@ const keyLeak = (body) => INTERNAL.filter((k) => new RegExp('"' + k + '"\\s*:').
   let pass = 0, fail = 0;
   const ok = (c, l, x) => { if (c) { pass++; console.log('✓ UJ-PORTAL-FIELDS-02 · ' + l); } else { fail++; console.log('✗ UJ-PORTAL-FIELDS-02 · ' + l + (x !== undefined ? ' — ' + String(x).slice(0, 240) : '')); } };
 
-  H.ins('parties', { code: 'CD-PF1', name: 'عميل حقول', type: 'عميل مباشر', client_class: 'فرد', status: 'نشط', approval: 'معتمد' });
+  H.ins('parties', { code: 'CD-PF1', name: 'عميل حقول', type: 'عميل مباشر', client_class: 'فرد', national_id: '29001011234508', status: 'نشط', approval: 'معتمد' });
   H.ins('places', { code: 'PL-PF1', name: 'القاهرة', kind: 'مدينة' });
   const ck = H.sess(H.user('pf_client', 'portal', { party: 'CD-PF1', perms: JSON.stringify({ accounts: true, prices: true, request: true }) }));
 

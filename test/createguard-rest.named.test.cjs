@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const N = require('./_named')('CREATE-GUARD-REST');
 const H = require('./_evharness').boot('cgrest');
 (async () => {
-  H.ins('parties', { code: 'CR-LATE', name: 'عميل متأخر خارجي', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, client_class: 'فرد', phone: '01000000961', is_test: 0 });
+  H.ins('parties', { code: 'CR-LATE', name: 'عميل متأخر خارجي', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', credit_limit: 0, client_class: 'فرد', national_id: '29001011234513', phone: '01000000961', is_test: 0 });
   H.ins('invoices', { invoice_no: 'INV-CR-1', party_code: 'CR-LATE', party_name: 'عميل متأخر خارجي', issue_date: '2026-01-01', due_date: '2026-02-01', subtotal: 50000, total: 50000, status: 'صادرة', currency: 'جنيه', created_at: '2026-01-01T00:00:00Z' });
   H.ins('attachments', { entity: 'parties', ref_code: 'CR-LATE', kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', created_at: '2026-01-01T00:00:00Z' });
   const RAW = 'CGKEY-' + crypto.randomBytes(6).toString('hex');

@@ -12,7 +12,7 @@ const R = require('../refundrule');
 let fails = 0;
 const ok = (c, l, x) => { if (!c) { fails++; console.log('✗ ' + l + ' — ' + JSON.stringify(x || '')); } else console.log('✓ ' + l); };
 
-H.ins('parties', { code: 'CL-RF', name: 'عميل استرداد', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد', is_test: 0 });
+H.ins('parties', { code: 'CL-RF', name: 'عميل استرداد', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد', national_id: '29001011234528', is_test: 0 });
 // العميل بييجي من العرض — operations مالوش عمود client
 const op = (code, extra) => {
   H.ins('offers', { code: 'OF-' + code, client: 'CL-RF', status: 'منفذ', date: '2026-12-20', is_test: 0 });

@@ -10,7 +10,7 @@ PT.route = function (ctx) {
   return orig.call(this, Object.assign(ctx, { prepare: (e, input, u, ex, o) => { if (e === 'offers') seen.push(u && u.role); return p(e, input, u, ex, o); } }));
 };
 (async () => {
-  H.ins('parties', { code: 'CD-N1', name: 'عميل بوابة', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد', phone: '01000000901', is_test: 0 });
+  H.ins('parties', { code: 'CD-N1', name: 'عميل بوابة', type: 'عميل مباشر', status: 'نشط', approval: 'معتمد', client_class: 'فرد', national_id: '29001011234524', phone: '01000000901', is_test: 0 });
   H.ins('attachments', { entity: 'parties', ref_code: 'CD-N1', kind: 'بطاقة الرقم القومي', name: 'id.pdf', mime: 'application/pdf', size: 1, stored: 'test/id.pdf', review: 'معتمد', created_at: '2026-12-20' });
   const uid = H.user('named_portal', 'portal', { party: 'CD-N1', perms: JSON.stringify({ owner: true, request: true }) });
   H.D.bump && H.D.bump();
