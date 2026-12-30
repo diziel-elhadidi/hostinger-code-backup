@@ -88,7 +88,9 @@ const RULES = {
     if (u.role === 'fin_mgr') return true;   // 2026-12-07: كشوف الحساب محتاجة النقلات
     if (u.role === 'accountant') return true;
     if (u.role === 'sales') return see('parties', c.maps.par.get(o.client), u, c);
-    if (u.role === 'operations') return u.lead || (!!emp(u) && o.ops_emp === emp(u)) || !o.ops_emp || mine(o, u);   // PH-07-F15: النقلات بدون موظف أوبريشن بتظهر لقائمة الأوبريشن بوسم «غير مسندة»
+    // UJ-ORG-5.1 (٣٠ ديسمبر ٢٠٢٦): قاعدة واحدة للنقلات — tripVisible. كانت مكتوبة بالإيد هنا،
+    // فكل شاشة بتعيد نفس الشرط بطريقة مختلفة. النطاق بقى هو اللي يحكم (شوف tripScope تحت).
+    if (u.role === 'operations') return tripVisible(o, u, c);
     return false;
   },
   trucks(t, u, c) { return u.role === 'data' || (u.role === 'operations' && (u.lead || opsSet(u, c).trucks.has(t.code))); },
@@ -164,6 +166,61 @@ function seeRow(e, row, u) { if (!row) return false; if (!testAllowed(u) && K.TE
 function safeSee(e, row, u, c) { try { return see(e, row, u, c) === true; } catch (err) { return false; } }
 const seeCode = (e, code, u) => { const c = K.computeAll(); return see(e, rowOf(e, code, c), u, c); };
 
+// ---------- UJ-ORG-5.1 (٣٠ ديسمبر ٢٠٢٦): نطاق النقلات — قاعدة واحدة لكل الشاشات ----------
+// العيب: الشرط كان مكتوب بالإيد في RULES.operations، وكل شاشة بتبني فلترها بنفسها، ومفيش
+// قاعدة بتقرا حقل النطاق (employees.scope) اللي UJ-ORG-5.2 خلاه إجباري على كل موظف.
+// القاعدة دلوقتي (مصدر واحد): الإدارة والتنفيذي والمالية والمراجع = كل النقلات ·
+// مدير التشغيل = نقلات قسمه · الموظف حسب نطاقه:
+//   «كل الأقسام» = كل النقلات · «قسم واحد» = نقلات قسمه · «مشاريع محددة» = مشاريعه (project_members) ·
+//   مفيش نطاق (حساب قديم) = نقلاته هو بس + غير المسندة (النقلة من غير مسؤول بتفضل ظاهرة لحد ما تتسند).
+const SCOPE_ALL = ['كل الأقسام', 'all', '*'];
+const SCOPE_DEPT = ['قسم واحد', 'dept'];
+const SCOPE_PROJ = ['مشاريع محددة', 'project'];
+const _deptOfEmp = (c, code) => {
+  if (!code) return '';
+  c._empDept = c._empDept || new Map();
+  const k = String(code);
+  if (!c._empDept.has(k)) {
+    let d = '';
+    try { d = String((D.db.prepare('SELECT dept FROM employees WHERE code=?').get(k) || {}).dept || ''); } catch (e) { d = ''; }
+    c._empDept.set(k, d);
+  }
+  return c._empDept.get(k);
+};
+function tripScope(u, c) {
+  c = c || K.computeAll();
+  const all = { mode: 'all', emp: '', dept: '', why: '' };
+  if (!u || u.id == null) return Object.assign({}, all, { why: 'نظام' });
+  const v = ROLES.view(u);
+  if (ROLES.isUnknown(v)) return { mode: 'none', emp: '', dept: '', why: 'دور غير معروف' };
+  if (ROLES.isReviewer(v) || top(v)) return Object.assign({}, all, { why: 'إدارة أو مراجع' });
+  if (isExt(v) || sys(v)) return Object.assign({}, all, { why: 'حساب خارجي — الملكية تحكمه' });
+  const myEmp = String(emp(v) || '');
+  const myDept = _deptOfEmp(c, myEmp);
+  if (['accountant', 'fin_mgr'].includes(v.role)) return Object.assign({}, all, { why: 'مالية' });
+  if (v.role === 'sales') return { mode: 'client', emp: myEmp, dept: myDept, why: 'السيلز على عملائه' };
+  if (v.role !== 'operations') return { mode: 'none', emp: myEmp, dept: myDept, why: 'الدور مش على النقلات' };
+  if (v.lead) return { mode: 'dept', emp: myEmp, dept: myDept, why: 'مدير التشغيل' };
+  let sc = '';
+  try { sc = String((D.db.prepare('SELECT scope FROM employees WHERE code=?').get(myEmp) || {}).scope || '').trim(); } catch (e) { sc = ''; }
+  if (SCOPE_ALL.includes(sc)) return { mode: 'all', emp: myEmp, dept: myDept, why: 'نطاقه: كل الأقسام' };
+  if (SCOPE_DEPT.includes(sc)) return { mode: 'dept', emp: myEmp, dept: myDept, why: 'نطاقه: قسمه' };
+  if (SCOPE_PROJ.includes(sc)) return { mode: 'project', emp: myEmp, dept: myDept, why: 'نطاقه: مشاريعه' };
+  return { mode: 'own', emp: myEmp, dept: myDept, why: 'من غير نطاق — نقلاته' };
+}
+// هل النقلة في نطاق الموظف؟ (القاعدة الوحيدة اللي كل شاشة بتسأل عليها)
+function tripVisible(o, u, c) {
+  if (!o) return false;
+  c = c || K.computeAll();
+  const s = tripScope(u, c);
+  if (s.mode === 'all') return true;
+  if (s.mode === 'none') return false;
+  if (s.mode === 'dept') return (!!s.dept && _deptOfEmp(c, o.ops_emp) === s.dept) || !o.ops_emp || mine(o, u);
+  if (s.mode === 'project') return inProject(u, c, projOfOpRow(o, c));   // WP-06 نفسه
+  // own: نقلاته + غير المسندة (PH-07-F15: النقلة من غير مسؤول بتظهر بوسم «غير مسندة»)
+  return !o.ops_emp || (!!s.emp && o.ops_emp === s.emp) || mine(o, u);
+}
+
 // ---------- اعتماد شغل القسم: مدير القسم يعتمد قسمه، والإدارة العليا تعتمد الكل ----------
 function canApprove(u, e, row) {
   if (!u || u.id == null) return false; u = ROLES.view(u); if (ROLES.isUnknown(u)) return false;
@@ -211,4 +268,4 @@ function hasPerm(_u, key) {
 }
 const termsEdit = (_u) => hasPerm(_u, 'terms_edit');
 
-module.exports = { norm, safeSee, see, seeRow, seeCode, rowOf, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, PERMS, hasPerm, termsEdit, projectScope, inProject, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };
+module.exports = { norm, safeSee, see, seeRow, seeCode, rowOf, tripScope, tripVisible, canApprove, approves, moneyBoss, acctApprove, partySides, partyTypeOk, scopedR, rolesWithLeads, isClient, top, LEAD, PERMS, hasPerm, termsEdit, projectScope, inProject, reviewerSee: (e, u) => require('./moneyroles').reviewerSee(e, u) };

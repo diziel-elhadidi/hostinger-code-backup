@@ -426,6 +426,12 @@ async function route(ctx) {
     const body = await readBody(req);
     return send(res, 200, setGrade(u, body, bad, forbid)), true;
   }
+  // UJ-ORG-5.1 (٣٠ ديسمبر ٢٠٢٦): نطاق النقلات — القاعدة اللي كل شاشة بتحكم بيها، معروضة لصاحبها
+  if (p[0] === 'trip-scope' && method === 'GET') {
+    if (!u) throw forbid('سجّل الدخول');
+    const SC = require('./scope');
+    return send(res, 200, { ok: true, scope: SC.tripScope(u) }), true;
+  }
   if (p[0] === 'access-matrix' && method === 'GET') {
     if (!isReader(u)) throw forbid('مصفوفة الصلاحيات للإدارة والـHR بس');
     return send(res, 200, accessMatrix()), true;
