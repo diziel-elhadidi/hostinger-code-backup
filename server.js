@@ -1479,6 +1479,7 @@ try { setTimeout(warmPillsBoot, 6000).unref(); } catch (e) { }
 // ٢١ ديسمبر ٢٠٢٦: مزامنة المهام طلعت من مسار الطلب — كانت بتشتغل جوّه /api/tasks (٢٫٤ ثانية لرد ٢ بايت).
 // بقت مؤقت في الخلفية كل دقيقة (maybeRun عندها حارس دقيقتين)، والطلب بيقرا اللي متسجل.
 try { setTimeout(() => { try { require('./tasksync').maybeRun(D); } catch (e) { } }, 8000).unref(); setInterval(() => { try { require('./tasksync').maybeRun(D); } catch (e) { } }, 60000).unref(); } catch (e) { }
+try { setTimeout(() => { try { require('./itemssync').maybeRun(); } catch (e) { } }, 30000).unref(); setInterval(() => { try { require('./itemssync').maybeRun(); } catch (e) { } }, 3600 * 1000).unref(); } catch (e) { }   // SHEET-ITEMS-035: مزامنة بنود الشيت كل ساعة (وقرار main: زرار يدوي كمان)
 const pillsKey = (u) => [u.id, u.role, u.employee || '', u.party || '', u.lead ? 1 : 0, u.is_owner ? 1 : 0].join('|');
 
 // ---------- routes ----------
