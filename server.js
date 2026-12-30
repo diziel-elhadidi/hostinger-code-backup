@@ -705,6 +705,13 @@ function prepare(e, input, u, existing, opts = {}) {
   //   لو رجعنا نسخة قديمة أو المفتاح اتغير، النقلة تفضل على النظام اللي بدأت بيه.
   if (e === 'operations' && !existing) { let _dwOn = false; try { _dwOn = require('./invoices').dwellInvoiceOn(); } catch (e2) { _dwOn = false; } out.dwell_system = full.dwell_system = _dwOn ? 'dwell_fee' : 'c_det'; }
   if (e === 'operations' && !existing) { const of9 = comp.maps.off.get(full.offer); if (of9) { if (!full.c_cur && of9.currency !== M.BASE_CUR) out.c_cur = full.c_cur = of9.currency; if (!full.s_cur && of9.s_currency !== M.BASE_CUR) out.s_cur = full.s_cur = of9.s_currency; if (!full.k_cur && of9.comm_currency !== K.curOf(full.c_cur)) out.k_cur = full.k_cur = of9.comm_currency; } }   // العملات من العرض (الفاضي = جنيه)
+  // BOL-GATE-READS-OFFER-NOT-TRIP (٣٠/١٢/٢٠٢٦): القيمة المعلنة للبضاعة كانت بتفضل فاضية على النقلة المولودة من عرض
+  //   (bol.js:507 بياخد trip.declared_value بس)، وبوابة البوليصة (bol.js:849) بتقف عليها. بننسخها من العرض وقت الإنشاء
+  //   لو الحقل فاضي — ومش بنلمس قيمة كتبها حد.
+  if (e === 'operations' && !existing && (full.declared_value == null || full.declared_value === '')) {
+    try { const _ofv = comp.maps.off.get(full.offer); const _cv = _ofv ? _ofv.cargo_value : null;
+      if (_cv != null && _cv !== '') { out.declared_value = full.declared_value = _cv; } } catch (x) {}
+  }
   if (e === 'operations' && !existing) { const of0 = comp.maps.off.get(full.offer); if (of0) {
     // BOL-DECLARED-VALUE-NO-WRITER (٣٠/١٢/٢٠٢٦): القيمة المعلنة للبضاعة بتتنقل من العرض للنقلة أول مرة — وبعدها بتتكتب من المكتب/السيلز
     if ((full.declared_value == null || String(full.declared_value).trim() === '') && of0.cargo_value != null && String(of0.cargo_value).trim() !== '') { out.declared_value = full.declared_value = Number(of0.cargo_value); }
