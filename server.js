@@ -4955,6 +4955,7 @@ const SETTINGS_NOT_SAVED = [];
     D.tx(() => { if (ntl) { patch.trailer = D.insert('trailers', ntl, u.username); D.audit(u.username, 'trailer_new', 'trailers', patch.trailer, { truck: p[1], plate: ntl.plate }); } if (Object.keys(patch).length) { D.update(e, p[1], patch, u.username); } if (e === 'operations' && Object.keys(patch).length) { try { if (EXT_MEV) EXT_MEV.fromPatch(p[1], patch, ex, u); } catch (e1) {} } if (after) after(p[1]); });
     if (e === 'tasks') { try { TRV.after(ex, patch, u); } catch (e2) {} }   // سجل المراجعة append-only + reviewed_at
     if (e === 'operations') { try { bolAutoTry(p[1], u, 'update'); } catch (e2) {} }   // bol-auto
+    if (e === 'operations') { try { require('./stages').syncFromStatus(p[1], { user: (u && u.username) || 'system', role: (u && u.role) || 'system', source: 'operations.update' }); } catch (e2) { require('./notifyfail').record({ module: 'stages.syncFromStatus', error: String((e2 && e2.message) || e2) }); } }
     if (e === 'operations') { try { require('./stages').syncMoneyStage(p[1], { user: (u && u.username) || 'system', role: (u && u.role) || 'system' }); } catch (e2) { require('./notifyfail').record({ module: 'stages.syncMoneyStage', ref: String(p[1] || '') }, e2); } }   // أي حالة فلوس بتتغير لازم تسجل حدث مرحلة
     if (e === 'operations' && 'status' in patch) NT.tripStage(p[1], patch.status, u);
     // 2026-12-23 (قرار محمد): تفعيل «نعم» على نقلة موجودة بيعمل سجل العهدة فورًا — نفس مسار الإنشاء
