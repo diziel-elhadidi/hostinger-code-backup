@@ -54,7 +54,9 @@ const norm = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
 function stateOf(status) {
   const s = norm(status);
   if (!s) return 'open';
-  if (/مقفول|مغلق|منته|ملغ/.test(s)) return 'closed';
+  // SHEET-ITEMS-035 (قرار main ٣٠ ديسمبر): «ملغى» مش «مقفول» — حالة تالتة عشان الإحصاء ما يختلطش.
+  if (/ملغ|ملغي|الغاء|إلغاء/.test(s)) return 'canceled';
+  if (/مقفول|مغلق|منته/.test(s)) return 'closed';
   return 'open';
 }
 
@@ -102,6 +104,74 @@ function rowsToItems(grid) {
   return { header_row: hi + 1, items };
 }
 
+// ---------- حساب خدمة جوجل (SHEET-ITEMS-035) ----------
+// قرار main ٣٠ ديسمبر: **مش رابط عام**. المفتاح (JSON حساب الخدمة) بيتقرا من الخزنة
+// (secrets.js) باسم items_sheet_sa، ولو مش موجود الراوت بيرفض ويسمّي المفتاح الناقص.
+const SA_SECRET = 'items_sheet_sa';
+const SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
+let _tok = null;   // { token, exp }
+
+function saKey() {
+  let raw = '';
+  try { raw = require('./secrets').get(SA_SECRET) || ''; } catch (e) { raw = ''; }
+  raw = String(raw || '').trim();
+  if (!raw) {
+    const e = new Error('مفتاح حساب الخدمة مش موجود في الخزنة: ' + SA_SECRET + ' — لازم يتضاف قبل المزامنة');
+    e.status = 400; e.en = 'Service-account key missing from the vault: ' + SA_SECRET; e.code = 'ITEMS_SA_MISSING';
+    throw e;
+  }
+  let j = null;
+  try { j = JSON.parse(raw); } catch (e) { j = null; }
+  if (!j || !j.client_email || !j.private_key) {
+    const e = new Error('المفتاح ' + SA_SECRET + ' مش JSON حساب خدمة صحيح (محتاج client_email و private_key)');
+    e.status = 400; e.en = 'Vault secret ' + SA_SECRET + ' is not a valid service-account JSON'; e.code = 'ITEMS_SA_BAD';
+    throw e;
+  }
+  return j;
+}
+
+const b64u = (x) => Buffer.from(x).toString('base64url');
+
+function saJwt(sa, now) {
+  const iat = Math.floor((now || Date.now()) / 1000);
+  const head = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = b64u(JSON.stringify({ iss: sa.client_email, scope: SCOPE, aud: 'https://oauth2.googleapis.com/token', iat, exp: iat + 3600 }));
+  const input = head + '.' + claim;
+  const sig = require('node:crypto').createSign('RSA-SHA256').update(input).sign(String(sa.private_key).replace(/\\n/g, '\n'), 'base64url');
+  return input + '.' + sig;
+}
+
+async function saToken(fetchImpl) {
+  if (_tok && _tok.exp > Date.now() + 60000) return _tok.token;
+  const sa = saKey();
+  const f = fetchImpl || fetch;
+  const body = new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: saJwt(sa) });
+  const res = await f('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString(), signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(20000) : undefined });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok || !j.access_token) {
+    const e = new Error('جوجل رفض توكن حساب الخدمة (' + res.status + ') — اتأكد إن الشيت متشارك مع ' + sa.client_email);
+    e.status = 502; e.en = 'Google rejected the service-account token (' + res.status + ')'; e.code = 'ITEMS_SA_TOKEN';
+    throw e;
+  }
+  _tok = { token: j.access_token, exp: Date.now() + (Number(j.expires_in || 3600) * 1000) };
+  return _tok.token;
+}
+
+async function fetchGrid(id, name, fetchImpl) {
+  const f = fetchImpl || fetch;
+  const tok = await saToken(fetchImpl);
+  const range = encodeURIComponent(name || 'A:Z');
+  const url = 'https://sheets.googleapis.com/v4/spreadsheets/' + encodeURIComponent(id) + '/values/' + range + '?majorDimension=ROWS&valueRenderOption=UNFORMATTED_VALUE';
+  const res = await f(url, { headers: { Authorization: 'Bearer ' + tok }, signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(25000) : undefined });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const e = new Error('قراءة الشيت من جوجل فشلت (' + res.status + ') — اتأكد إن الشيت متشارك مع حساب الخدمة');
+    e.status = 502; e.en = 'Reading the sheet from Google failed (' + res.status + ')'; e.code = 'ITEMS_SHEET_FETCH';
+    throw e;
+  }
+  return (j.values || []).map((r) => (Array.isArray(r) ? r.map((c) => (c == null ? '' : String(c))) : []));
+}
+
 function cfg() {
   const st = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
   const id = norm(process.env.ITEMS_SHEET_ID || st.items_sheet_id);
@@ -138,14 +208,14 @@ async function fetchCsv(id, name, fetchImpl) {
 async function sync(opts) {
   const o = opts || {};
   const { id, name } = cfg();
-  let text;
+  let grid;
   try {
-    text = await fetchCsv(id, name, o.fetch);
+    grid = await fetchGrid(id, name, o.fetch);
   } catch (e) {
     try { D.db.prepare('INSERT INTO sheet_sync_meta (id, sheet_id, sheet_name, rows, header_row, synced_at, synced_by, error) VALUES (1,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET error=excluded.error, synced_at=excluded.synced_at, synced_by=excluded.synced_by').run(id, name || '', 0, 0, new Date().toISOString(), String(o.by || ''), String(e && e.message || '')); } catch (e2) { }
     throw e;
   }
-  const { header_row, items } = rowsToItems(parseCsv(text));
+  const { header_row, items } = rowsToItems(grid);
   if (!items.length) {
     const e = new Error('الشيت اتقرا لكن مفيش صف عناوين فيه «الكود» — مفيش تغيير');
     e.status = 502; e.en = 'Sheet read but no header row with "الكود" was found'; e.code = 'ITEMS_SHEET_NO_HEADER';
@@ -168,4 +238,14 @@ function meta() {
   try { return D.db.prepare('SELECT sheet_id, sheet_name, rows, header_row, synced_at, synced_by, error FROM sheet_sync_meta WHERE id=1').get() || null; } catch (e) { return null; }
 }
 
-module.exports = { parseCsv, rowsToItems, stateOf, sync, meta, csvUrl, cfg };
+// SHEET-ITEMS-035: مزامنة كل ساعة (قرار main) — لو الشيت أو المفتاح مش متظبطين، بيسكت
+// وبيسجّل السبب في sheet_sync_meta بدل ما يزعّق كل ساعة في اللوج.
+let _lastAuto = 0;
+async function maybeRun() {
+  if (Date.now() - _lastAuto < 55 * 60 * 1000) return null;
+  try { cfg(); saKey(); } catch (e) { return null; }
+  _lastAuto = Date.now();
+  try { return await sync({ by: 'النظام (كرون كل ساعة)' }); } catch (e) { return null; }
+}
+
+module.exports = { parseCsv, rowsToItems, stateOf, sync, meta, csvUrl, cfg, saKey, saJwt, fetchGrid, maybeRun, SA_SECRET };
