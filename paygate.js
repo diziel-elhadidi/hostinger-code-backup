@@ -87,6 +87,31 @@ function paidFor(comp, opCode) {
   return { own: r2(own), offer_level: r2(offerLevel), share: r2(share), payments: r2(payments), collected: r2(own + share + payments) };
 }
 
+// DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS (٣٠/١٢/٢٠٢٦): مصدر واحد للمبلغ اللي على العميل.
+//   البوابات كانت بتحسب النسب على client_price (سعر النقلة قبل الإداري)، والفاتورة (cinv) بتحمل الإداري ٣٪،
+//   فبوابة التسليم طلبت ٢٢٬١٤٥ وبوابة التحميل طلبت ١٠٪ من ٢١٬٥٠٠ = ٢٬١٥٠. الرقم بقى واحد للاتنين.
+//   الافتراضي بيجيب الإداري من نفس مصدر الفاتورة (adminfee.feeOf) — مفيش نسبة مكتوبة في الملف ده.
+function clientTotalDue(o) {
+  if (!o) return 0;
+  const inv = num(o.cinv);
+  if (inv > 0) return r2(inv);
+  const cp = num(o.client_price);
+  if (!(cp > 0)) return 0;
+  let admin = 0;
+  try { admin = num(require('./adminfee').feeOf(o)); } catch (e) { admin = 0; }
+  return r2(cp + admin);
+}
+// تفصيل الرقم اللي البوابة بتقيس عليه: سعر النقلة + الإداري + أي بند تاني في الفاتورة + الإجمالي.
+//   الهدف: الإداري مايبقاش رقم غامض — يظهر بنسبته ومبلغه في رد البوابة.
+function moneyBreakdown(o) {
+  const cp = num(o && o.client_price);
+  let admin = 0, pct = 0;
+  try { admin = num(require('./adminfee').feeOf(o)); } catch (e) { admin = 0; }
+  try { pct = num(require('./adminfee').rateFor(o && o.code)); } catch (e) { pct = 0; }
+  const total = clientTotalDue(o);
+  return { price: r2(cp), admin_fee: r2(admin), admin_fee_pct: pct, extra: r2(total - cp - admin), total: r2(total) };
+}
+
 // LOAD-GATE-DEPOSIT-ONLY (٣٠/١٢/٢٠٢٦، قاعدة محمد: ١٠٪ عربون · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ):
 //   البوابة كانت بتطلب (عربون + عند الوصول) = ٦٠٪ **قبل** التحميل، والـ٥٠٪ موعدها بعد التحميل مش قبله.
 //   المطلوب قبل التحميل = العربون بس (p[0])، زي بوابة التحرك بالحرف (requiredMove).
@@ -94,7 +119,8 @@ function required(comp, opCode) {
   const o = comp.maps.ops.get(opCode);
   if (!o) return 0;
   const p = PS.pcts();
-  return r2(num(o.client_price) * p[0] / 100);
+  // DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS: النسبة على مستحق العميل (فيه الإداري) مش على سعر النقلة الخام
+  return r2(clientTotalDue(o) * p[0] / 100);
 }
 
 // DEAD-GUARDS-NEVER-WIRED (٢٥ ديسمبر ٢٠٢٦): اتشالت requiredDeposit — كانت نسخة بالحرف من
@@ -106,7 +132,10 @@ function check(opCode, comp) {
   const o = comp.maps.ops.get(opCode);
   if (!o) return { ok: true, why: 'NO_OP', mode: mode() };
   if (String(o.status || '') === ST.OP_CANCELED) return { ok: true, why: 'CANCELED', mode: mode() };
-  const base = num(o.client_price);
+  // DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS (٣٠/١٢/٢٠٢٦): الأساس = مستحق العميل زي الفاتورة (سعر النقلة + الإداري ٣٪).
+  //   قبل كده: base = client_price ⇒ البوابة طلبت ٢٬١٥٠ والفاتورة ٢٢٬١٤٥، والـ٦٤٥ (admin_fee_pct 0.03) ماكانتش ظاهرة في أي تفصيل.
+  const base = clientTotalDue(o);
+  const bd = moneyBreakdown(o);
   const m = mode();
   if (m === 'off') return { ok: true, why: 'OFF', mode: m };
   // TRIP-MOVES-WITH-NO-PRICE (بند 104): «مفيش سعر» = البوابة مقفولة. قبل كده كانت ok:true،
@@ -122,6 +151,7 @@ function check(opCode, comp) {
     ok: missing <= 0.009, mode: m, cur: K.curOf(o.c_cur),
     required: req, collected: paid.collected, missing,
     own: paid.own, offer_share: paid.share, base,
+    price: bd.price, admin_fee: bd.admin_fee, admin_fee_pct: bd.admin_fee_pct, extra: bd.extra, money: bd,
     pcts: PS.pcts(), collection: collection,
   };
 }
@@ -143,8 +173,8 @@ function clientCollectionDue(op, payments) {
   const k = SK.resolveStatusKey(o.status);
   const paidRaw = payments == null ? 0 : (payments.collected != null ? payments.collected : (payments.paid != null ? payments.paid : payments));
   const paid = num(paidRaw);
-  const amountRaw = (o.client_price != null && num(o.client_price) !== 0) ? o.client_price : o.cinv;
-  const amount = num(amountRaw);
+  // DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS: المستحق = مستحق العميل زي الفاتورة (فيه الإداري)، مش سعر النقلة الخام
+  const amount = clientTotalDue(o);
   const base = { op: o.code || null, key: k.key, known: k.known, amount: r2(amount), paid: r2(paid) };
   const no = (code, extra) => Object.assign(base, { ok: false, due: 0, code: code, message_ar: DUE_MSG[code].ar, message_en: DUE_MSG[code].en }, extra || {});
   if (!k.known) return no('UNKNOWN_STATUS');
@@ -211,7 +241,8 @@ function requiredMove(comp, opCode) {
   const o = comp.maps.ops.get(opCode);
   if (!o) return 0;
   const p = PS.pcts();
-  return r2(num(o.client_price) * p[0] / 100);
+  // DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS: النسبة على مستحق العميل (فيه الإداري) مش على سعر النقلة الخام
+  return r2(clientTotalDue(o) * p[0] / 100);
 }
 
 function checkMove(opCode, comp) {
@@ -336,4 +367,4 @@ async function route({ res, p, method, u, send, forbid, nf }) {
   throw nf();
 }
 
-module.exports = { mode, moveMode, check, checkMove, guard, guardMove, paidFor, required, requiredMove, clientCollectionDue, status, route, MODES, KEY, MOVE_KEY, DEF_MODE };
+module.exports = { clientTotalDue, moneyBreakdown, mode, moveMode, check, checkMove, guard, guardMove, paidFor, required, requiredMove, clientCollectionDue, status, route, MODES, KEY, MOVE_KEY, DEF_MODE };

@@ -1205,21 +1205,14 @@ function prepare(e, input, u, existing, opts = {}) {
       //   (١٠٪ عربون · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ) اللي بتقتضي تحصيل قبل التسليم. بقى: مسموح لحد **المستحق قبل التسليم**
       //   (عربون + بعد التحميل) بدون POD، وأي تحصيل فوق النسبة دي (شريحة «قبل التفريغ») لسه محتاج POD.
       if (!existing && isCl && !o._pod) {
-        const _ps = require('./paysched').pcts();
-        const _cap = Math.round(((+o.client_price || 0) * ((+_ps[0] || 0) + (+_ps[1] || 0)) / 100 + Number.EPSILON) * 100) / 100;
+        // DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS (٣٠/١٢/٢٠٢٦): السقف بقى ١٠٠٪ من مستحق العميل (كان ٦٠٪ = عربون + بعد
+        //   التحميل، ومحسوب على client_price قبل الإداري). سياسة محمد: ١٠٪ + ٥٠٪ + ٤٠٪ كلها قبل التفريغ، والـPOD للقفل النهائي.
+        const _cap = Math.round(((require('./paygate').clientTotalDue(o)) + Number.EPSILON) * 100) / 100;
+        // مصدر واحد للتحصيل: ليدجر معتمد + bol_payments (كان هنا ليدجر بس، فدفعة مسجلة في bol_payments ماكانتش بتتخصم من السقف)
         let _paid = 0;
-        try {
-          const _rows = D.db.prepare("SELECT net, currency, type, review, void, operation, offer FROM ledger WHERE operation=? OR (offer=? AND COALESCE(operation,'')='')").all(o.code, o.offer || '');
-          const SK = require('./statuskeys');
-          for (const r of _rows) {
-            if (String(r.void || '').trim() === 'نعم') continue;
-            if (SK.resolveStatusKey(r.review).key !== 'approved') continue;
-            if (String(r.type || '') !== 'تحصيل من عميل') continue;
-            _paid += Number(r.net) || 0;
-          }
-        } catch (e) { _paid = 0; }
+        try { _paid = Number(require('./paygate').paidFor(comp, o.code).collected) || 0; } catch (e) { _paid = 0; }
         const _new = _paid + (Number(full.net) || 0);
-        if (_new > _cap + 0.009) throw bad('العملية ' + o.code + ' بدون إثبات تسليم (POD): التحصيل قبل التسليم مسموح لحد ' + _cap.toLocaleString('en-US') + ' (عربون + بعد التحميل)، والمتحصل ' + _paid.toLocaleString('en-US') + ' — الباقي بعد رفع POD.');
+        if (_new > _cap + 0.009) throw bad('العملية ' + o.code + ' بدون إثبات تسليم (POD): التحصيل قبل التسليم مسموح لحد ' + _cap.toLocaleString('en-US') + ' (عربون + بعد التحميل)، والمتحصل ' + _paid.toLocaleString('en-US') + ' — أي مبلغ فوق المستحق محتاج تصحيح أو POD.');
       }
       // دفعات المورد على النقلة مسموحة من أول ما السيارة تتضاف (دفعة مقدمة / تحت الحساب / آخر دفعة): قبل اعتماد التسوية بتبان في كشفه رصيد مدين لحد ما فاتورته تتعتمد
       if (full.offer && full.offer !== o.offer) throw bad(`النقلة ${o.code} تابعة لأمر الشغل ${o.offer || '—'} وليس ${full.offer}`);
@@ -4794,8 +4787,21 @@ const SETTINGS_NOT_SAVED = [];
   }
   if (p[0] === 'assign-gate' && p[1] === 'report' && method === 'GET') {   // 2026-12-17: شاشة بوابة الإسناد — كل سواق وحالته في التلاتة (رخصة · رقم قومي · صورة وجه) والناقص عنده
     if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('هذه الشاشة ليست من صلاحيتك');
+    // NATIONAL-ID-EXPOSURE (٣٠/١٢/٢٠٢٦): بوابة الإسناد كانت بترجّع الرقم القومي الخام لأي حد عنده drivers.view
+    // (موظف التشغيل كمان). بنمرّره على نفس nidguard اللي /api/drivers بيستخدمه: كامل للأدمن/HR · مقنّع لغيره.
+    const _maskGateNid = (o) => {
+      try {
+        if (!o || typeof o !== 'object') return o;
+        const NGm = require('./nidguard');
+        const full = NGm.canSeeFull(u);
+        return Object.assign({}, o, { nid: NGm.forDisplay(String(o.nid || ''), u), birth: full ? o.birth : null });
+      } catch (e) { return Object.assign({}, o || {}, { nid: '', birth: null }); }
+    };
     const _agr = require('./assigngate').report({ today: K.todayISO(), all: url.searchParams.get('blocked') !== '1' });
-    return send(res, 200, _agr);
+    const _agrOut = Object.assign({}, _agr, {
+      rows: (Array.isArray(_agr && _agr.rows) ? _agr.rows : []).map((r) => Object.assign({}, r, { nid: _maskGateNid(r && r.nid) })),
+    });
+    return send(res, 200, _agrOut);
   }
   if (p[0] === 'assign-gate' && p[1] === 'check' && method === 'GET') {   // فحص سائق واحد قبل الإسناد — نفس دالة البوابة التي ترفض الحفظ
     if (!M.entities.drivers.read.includes(u.role) && !require('./perms').can(u, 'drivers', 'view')) throw forbid('هذه الشاشة ليست من صلاحيتك');
@@ -4803,7 +4809,7 @@ const SETTINGS_NOT_SAVED = [];
     if (!_agc) throw bad('اكتب كود السائق');
     const _AG = require('./assigngate'); const _agr2 = _AG.check(_agc, { today: K.todayISO() });
     if (!_agr2.driver) throw nf('السواق غير موجود');
-    return send(res, 200, { driver: _agr2.code, name: _agr2.name, ok: _agr2.ok, missing: _agr2.missing, missing_labels: _agr2.missing.map((k) => _AG.WHY[k]), detail: _agr2.detail, message: _agr2.message, license: _agr2.license, nid: _agr2.nid, face: _agr2.face });
+    return send(res, 200, { driver: _agr2.code, name: _agr2.name, ok: _agr2.ok, missing: _agr2.missing, missing_labels: _agr2.missing.map((k) => _AG.WHY[k]), detail: _agr2.detail, message: _agr2.message, license: _agr2.license, nid: _maskGateNid(_agr2.nid), face: _agr2.face });
   }
   if (p[0] === 'operations' && p[1] === 'today' && method === 'GET') {   // كارت الموبايل: نقلات النهاردة بحقول قليلة من غير computeAll للصفوف (قرار Main 2026-12-10)
     if (!M.entities.operations.read.includes(u.role)) throw forbid();

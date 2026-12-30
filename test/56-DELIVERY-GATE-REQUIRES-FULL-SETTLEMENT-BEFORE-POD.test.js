@@ -7,9 +7,10 @@ const ok = (c, m) => { n++; if (!c) { bad++; console.log('✗ ' + m); } else con
 const S = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
 ok(/DELIVERY-GATE-REQUIRES-FULL-SETTLEMENT-BEFORE-POD/.test(S), '١) البند معلَّم');
 ok(!/if \(!existing && isCl && !o\._pod\) throw bad\(/.test(S), '٢) مفيش منع مطلق للتحصيل قبل POD');
-ok(/_cap = Math\.round\(\(\(\+o\.client_price \|\| 0\) \* \(\(\+_ps\[0\] \|\| 0\) \+ \(\+_ps\[1\] \|\| 0\)\) \/ 100/.test(S), '٣) السقف = (عربون + بعد التحميل) من سعر العميل');
+// ٣٠/١٢/٢٠٢٦ (DELIVERY-GATE-IGNORES-LEDGER-COLLECTIONS): السقف اتغيّر بقرار — ١٠٠٪ من مستحق العميل بدل ٦٠٪ من سعر النقلة
+ok(/_cap = Math\.round\(\(\(require\('\.\/paygate'\)\.clientTotalDue\(o\)\) \+ Number\.EPSILON\) \* 100\) \/ 100;/.test(S), '٣) السقف = ١٠٠٪ من مستحق العميل');
 ok(/_new > _cap \+ 0\.009/.test(S), '٤) المنع بقى لما التحصيل يعدي السقف');
-ok(/الباقي بعد رفع POD/.test(S), '٥) الرسالة بتقول الباقي بعد POD');
+ok(/أي مبلغ فوق المستحق محتاج تصحيح أو POD/.test(S), '٥) الرسالة بتقول المبلغ فوق المستحق محتاج تصحيح أو POD');
 ok(/if \(!existing && isCl && !o\._pod\) \{/.test(S), '٦) الشرط لسه مربوط بغياب POD بس مش بمنع كامل');
 console.log('\nالنتيجة: نجح ' + n + ' · فشل ' + bad);
 if (bad) process.exitCode = 1;
