@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 95571,
+   "ui": 95642,
    "enum": 1
   },
   "counts": {
-   "total": 21228,
+   "total": 21299,
    "error": 2106,
-   "ui": 18941,
+   "ui": 19012,
    "enum": 181
   }
  },
@@ -104924,6 +104924,290 @@
   "ui.95570": {
    "ar": "نقل بضائع لكل محافظات مصر — Diziel - ديزل",
    "en": "Freight to all governorates of Egypt — Diziel"
+  },
+  "ui.95571": {
+   "ar": "اختر المدينة لمعرفة المسافة والسعر الاسترشادي للنقل من وإليها.",
+   "en": "Choose the city to see the distance and indicative freight price to and from it."
+  },
+  "ui.95572": {
+   "ar": "الموقع تحت التجربة، نطوّره ونضيف ميزات باستمرار.",
+   "en": "The site is in trial, and we keep developing it and adding features."
+  },
+  "ui.95573": {
+   "ar": "Diziel — Spider Network Transport (شركة الشبكة العنكبوتية للنقل البري) · آخر تحديث: 23 ديسمبر 2026 · الإصدار 3 · قيد المراجعة القانونية",
+   "en": "Diziel — Spider Network Transport · Last updated: 23 December 2026 · Version 3 · Under legal review"
+  },
+  "ui.95574": {
+   "ar": "بعد أن تبدأ الرحلة يشارك السائق موقعه من تطبيق السائقين أو رابط التتبع، ويُحدَّث الموقع كل 20 ثانية على الخريطة عندك وعند عميلك. وترى كذلك مراحل الرحلة: بدأت، ثم حُمّلت، ثم في الطريق، ثم سُلِّمت. ويمكنك متابعة رحلتك بعد تسجيل الدخول بحسابك: اكتب رقم الرحلة من الصفحة الرئيسية وسجّل دخولك.",
+   "en": "After the trip starts, the driver shares his location from the driver app or the tracking link, and the location updates every 20 seconds on your map and your client's. You also see the trip stages: started, loaded, en route, delivered. You can follow your trip after signing in: enter the trip number from the home page and sign in."
+  },
+  "ui.95575": {
+   "ar": "النقل الثقيل في مصر — تريلات وشاحنات لكل الحمولات | Diziel - ديزل",
+   "en": "Heavy transport in Egypt — trailers and trucks for every load | Diziel"
+  },
+  "ui.95576": {
+   "ar": "ديزل منصة لوجستيات تقنية للنقل الثقيل: تربط أصحاب البضائع بشاحنات وتريلات بعد مراجعة مستنداتها، على خطوط محافظات مصر، بسعر استرشادي معلن وتتبع مباشر حتى التسليم.",
+   "en": "Diziel is a logistics technology platform for heavy transport: it connects cargo owners with trucks and trailers whose documents are verified, on routes across Egypt's governorates, with a published indicative price and live tracking until delivery."
+  },
+  "ui.95577": {
+   "ar": "أقصى حمولة صافية",
+   "en": "Maximum net payload"
+  },
+  "ui.95578": {
+   "ar": "40 طنًا للنقلة الواحدة",
+   "en": "40 tonnes per trip"
+  },
+  "ui.95579": {
+   "ar": "ماذا ننقل",
+   "en": "What we move"
+  },
+  "ui.95580": {
+   "ar": "تريلا ستارة · تريلا جوانب (صندوق) · تريلا فرش (سطحة) · تريلا مبردة · تريلا كونتر صب · تريلا لوبيد (معدات ثقيلة) · جامبو",
+   "en": "Curtainsider trailer · box trailer · flatbed trailer · reefer trailer · container chassis trailer · lowbed trailer (heavy equipment) · jumbo"
+  },
+  "ui.95581": {
+   "ar": "اطلب: من أين إلى أين، ونوع الحمولة ووزنها.",
+   "en": "Request: from where to where, and the load type and weight."
+  },
+  "ui.95582": {
+   "ar": "نؤكد: نراجع الطلب ونرسل لك السعر والشاحنة المقترحة.",
+   "en": "We confirm: we review the request and send you the price and the proposed truck."
+  },
+  "ui.95583": {
+   "ar": "نحمّل: شاحنة وسائق مُراجَعان، وأنت توافق عليهما.",
+   "en": "We load: a reviewed truck and driver, which you approve."
+  },
+  "ui.95584": {
+   "ar": "تتابع: الشاحنة على الخريطة حتى التسليم ورفع إثبات التسليم.",
+   "en": "You follow: the truck on the map until delivery, and the proof of delivery is uploaded."
+  },
+  "ui.95585": {
+   "ar": "تريد معرفة سعر شحنتك؟",
+   "en": "Want to know your shipment price?"
+  },
+  "ui.95586": {
+   "ar": "ما معنى نقل ثقيل؟",
+   "en": "What does heavy transport mean?"
+  },
+  "ui.95587": {
+   "ar": "نقل الحمولات الكبيرة على التريلات والشاحنات الكبيرة، عادة من 10 طن وأكثر حتى 40 طنًا صافيًا، مثل الحديد والأسمنت والمعدات والمواد الخام.",
+   "en": "Moving large loads on trailers and large trucks, usually from 10 tonnes up to 40 net tonnes, such as steel, cement, equipment and raw materials."
+  },
+  "ui.95588": {
+   "ar": "كيف أختار الشاحنة المناسبة؟",
+   "en": "How do I choose the right truck?"
+  },
+  "ui.95589": {
+   "ar": "حسب نوع الحمولة ووزنها: الحديد على فرش، والأسمنت المعبأ على ستارة أو جوانب، والمعدات العالية على لوبد.",
+   "en": "By load type and weight: steel on a flatbed, bagged cement on a curtainsider or box, tall equipment on a lowbed."
+  },
+  "ui.95590": {
+   "ar": "أسعار النقل الثقيل في مصر، تُحسب أمامك",
+   "en": "Heavy freight prices in Egypt, calculated in front of you"
+  },
+  "ui.95591": {
+   "ar": "ديزل تنشر طريقة حساب سعر النقل كاملة: سعر للطن لكل كيلو يقل كلما طالت المسافة. وكل الأسعار هنا استرشادية ومحسوبة بنفس الحاسبة الموجودة في الموقع.",
+   "en": "Diziel publishes the full freight pricing method: a price per tonne per kilometre that falls as distance grows. All prices here are indicative and calculated with the same calculator on the site."
+  },
+  "ui.95592": {
+   "ar": "مثال: الإسكندرية ← أسيوط",
+   "en": "Example: Alexandria ← Assiut"
+  },
+  "ui.95593": {
+   "ar": "المسافة نحو 580 كم (تقريبية). سعر الطن 890 جنيهًا، وسعر النقلة:",
+   "en": "Distance about 580 km (approximate). Price per tonne EGP 890, and the trip price:"
+  },
+  "ui.95594": {
+   "ar": "26,700 جنيه",
+   "en": "EGP 26,700"
+  },
+  "ui.95595": {
+   "ar": "أسعار خطوط مطلوبة (سعر النقلة)",
+   "en": "Popular route prices (trip price)"
+  },
+  "ui.95596": {
+   "ar": "السعر استرشادي وغير ملزم. والسعر النهائي بعد مراجعة فريق ديزل لتفاصيل الشحنة. والمسافات التقريبية محسوبة من إحداثيات المدن، والسعر النهائي يُؤكَّد بعد مراجعة تفاصيل الشحنة.",
+   "en": "The price is indicative and non-binding. The final price follows the Diziel team's review of the shipment details. Approximate distances are calculated from city coordinates, and the final price is confirmed after reviewing the shipment details."
+  },
+  "ui.95597": {
+   "ar": "ديزل وسيط نقل بري وليست ناقلًا. تتعاقد ديزل باسمها مع الجهة المشغّلة لحساب العميل، وتتقاول عمولة وساطة، ولا تتولى النقل بوسائلها. النقل تنفّذه الجهة المشغّلة المذكورة في البوليصة، وهي المسؤولة عن البضاعة من الاستلام حتى التسليم. مسؤولية ديزل تجاه العميل محدودة على النحو المبيّن في البند ١٠ (المسؤولية وحدودها). واستخدام المنصة يعني قبول هذه الشروط.",
+   "en": "Diziel is a road freight broker, not a carrier. Diziel contracts in its own name with the operating party on behalf of the Client, charges a brokerage commission, and does not perform transport with its own means. Transport is performed by the operating party named on the waybill, which is responsible for the goods from receipt to delivery. Diziel's liability to the Client is limited as set out in clause 10 (Liability and its limits). Using the Platform means accepting these terms."
+  },
+  "ui.95598": {
+   "ar": "الحساب يُفتح ببيانات صحيحة ومستندات سارية. ولديزل حق طلب تحديث المستندات في أي وقت، وإيقاف الحساب إذا كان المستند منتهيًا أو غير مطابق. والمستخدم مسؤول عن سرية بيانات الدخول وعن كل نشاط يتم من حسابه. والخدمة للأشخاص ١٨ سنة أو أكثر وللشركات المسجلة.",
+   "en": "The account is opened with accurate data and valid documents. Diziel may request updated documents at any time and suspend the account if a document is expired or inconsistent. The user is responsible for the confidentiality of login credentials and for all activity carried out from their account. The service is for persons aged 18 or over and for registered companies."
+  },
+  "ui.95599": {
+   "ar": "البوليصة تصدر إلكترونيًا برقم تحقق وكود QR، وتُطبع في ثلاث نسخ: الأصل للعميل، ونسخة للناقل والسائق، ونسخة للمستلم. وصحة البوليصة تُتحقق بمسح الكود أو بكتابة الرقم في صفحة التحقق. وتوقيع المستلم إقرار باستلام سليم، وأي اعتراض يُسجَّل وقت التسليم.",
+   "en": "The waybill is issued electronically with a verification number and a QR code, and is printed in three copies: the original for the Client, a copy for the Carrier and driver, and a copy for the consignee. Its validity is verified by scanning the code or entering the number on the verification page. The consignee's signature is an acknowledgement of sound receipt, and any objection must be recorded at the time of delivery."
+  },
+  "ui.95600": {
+   "ar": "المدة المجانية للتحميل والتفريغ وسعر العطلة تُحدَّد في عرض السعر، وتُطبع على البوليصة. والأوقات تُسجَّل من تطبيق السائق. والزيادة التي تتجاوز ١٠٪ من الوقت المسموح تُراجع من التشغيل قبل الفاتورة. وجزاء التأخير عن ميعاد التسليم ٠.٥٪ من النولون عن كل يوم، وبحد أقصى ١٠٪ من النولون.",
+   "en": "Free loading and unloading time and the demurrage rate are set in the quote and printed on the waybill. Times are recorded from the driver app. Any excess beyond 10% of the allowed time is reviewed by operations before invoicing. The late-delivery penalty is 0.5% of the freight per day, capped at 10% of the freight."
+  },
+  "ui.95601": {
+   "ar": "الشكوى تُقدَّم من خلال المنصة أو على بيانات التواصل المعلنة، وتُسجَّل برقم مرجعي. وديزل ترد في مدة أقصاها ٣٠ يومًا من استلام الشكوى المستوفاة. والمطالبات المالية تُوجَّه للناقل، وديزل تتابع مستنداتها.",
+   "en": "Complaints are submitted through the Platform or via the announced contact details and are recorded under a reference number. Diziel replies within a maximum of 30 days from receiving a complete complaint. Financial claims are directed to the Carrier, and Diziel follows up their documents."
+  },
+  "ui.95602": {
+   "ar": "ديزل تجمع البيانات اللازمة لتشغيل النقل والتحقق من الحسابات والفوترة فقط، وتعالجها وفق سياسة الخصوصية المنشورة، ووفق قانون حماية البيانات الشخصية رقم ١٥١ لسنة ٢٠٢٠. وبيانات الموقع تُستخدم للتتبع وإثبات أوقات التحميل والتفريغ. وللمستخدم حق الاطلاع والتصحيح والحذف وسحب الموافقة.",
+   "en": "Diziel collects only the data needed to operate transport, verify accounts and invoice, and processes it in accordance with the published privacy policy and Law No. 151 of 2020 on Personal Data Protection. Location data is used for tracking and for proving loading and unloading times. The user has the right to access, correct, delete and withdraw consent."
+  },
+  "ui.95603": {
+   "ar": "البوليصة تحمل سطر إحالة يوضّح وكيل ديزل الذي سجّل العميل، ورقم الإحالة إن وُجد. وهذا السطر للتوثيق فقط: لا يغيّر السعر، ولا يخلق أي التزام على العميل، ولا يمنحه أي حق في مواجهة ديزل أو الجهة المشغّلة. وعمولة الوكيل تتحملها ديزل من عمولتها، ولا تُضاف على العميل، ونسبتها الحالية ٢٪ من قيمة النقلة بعد خصم قسط التأمين.",
+   "en": "The waybill carries a referral line showing the Diziel agent who registered the Client, and the referral number if any. This line is for documentation only: it does not change the price, creates no obligation on the Client and grants no right against Diziel or the operating party. The agent's commission is borne by Diziel from its own commission, is not added to the Client, and currently stands at 2% of the trip value after deducting the insurance premium."
+  },
+  "ui.95604": {
+   "ar": "يمكنك طلب حذف حسابك والبيانات المرتبطة به في أي وقت من",
+   "en": "You can request deletion of your account and related data at any time from"
+  },
+  "ui.95605": {
+   "ar": "أنواع التريلات والشاحنات لنقل البضائع في مصر — دليل Diziel - ديزل",
+   "en": "Types of trailers and trucks for freight in Egypt — Diziel guide"
+  },
+  "ui.95606": {
+   "ar": "اختيار نوع الشاحنة الصحيح يوفر في السعر ويحمي البضاعة. وهذا دليل مختصر لكل نوع والبضائع المناسبة له.",
+   "en": "Choosing the right truck type saves cost and protects the cargo. This is a short guide to each type and the cargo suited to it."
+  },
+  "ui.95607": {
+   "ar": "صندوق مغلق بسعة كبيرة، يُحمَّل من الخلف أو من الجانب، ويستوعب كمية كبيرة في النقلة الواحدة.",
+   "en": "A closed box with large capacity, loaded from the rear or the side, holding a large volume in a single trip."
+  },
+  "ui.95608": {
+   "ar": "البضائع العامة والأجولة والكراتين والسلع الغذائية الجافة ومواد التعبئة.",
+   "en": "General cargo, sacks, cartons, dry foodstuffs and packaging materials."
+  },
+  "ui.95609": {
+   "ar": "صندوق معزول بوحدة تبريد تحافظ على درجة حرارة ثابتة طوال الرحلة.",
+   "en": "An insulated box with a cooling unit that keeps a constant temperature throughout the trip."
+  },
+  "ui.95610": {
+   "ar": "الأغذية المبردة والمجمدة، والخضار والفاكهة، ومنتجات الألبان، والمنتجات التي تحتاج حرارة مضبوطة.",
+   "en": "Chilled and frozen food, vegetables and fruit, dairy products, and products needing controlled temperature."
+  },
+  "ui.95611": {
+   "ar": "صندوق جوانبه من قماش (ستارة) يُفتح من الجانب، فالتحميل والتفريغ بالكلارك يكون من الجانب بسهولة، والحمولة مغطاة من الشمس والمطر.",
+   "en": "A box with fabric sides (curtains) that open sideways, so forklift loading and unloading from the side is easy, and the load is covered from sun and rain."
+  },
+  "ui.95612": {
+   "ar": "الأجولة والكراتين ومواد البناء والبضائع التي تحتاج جوانب صلبة تمسكها.",
+   "en": "Sacks, cartons, building materials and cargo needing solid sides to hold it."
+  },
+  "ui.95613": {
+   "ar": "أرضية مفتوحة دون جوانب، والحمولة تُربط بالأحزمة والجنازير.",
+   "en": "An open deck with no sides, and the load is secured with straps and chains."
+  },
+  "ui.95614": {
+   "ar": "حديد التسليح والمواسير والأخشاب والألواح والمعدات والبضائع الكبيرة التي تُحمَّل بالونش من فوق أو من الجانب.",
+   "en": "Rebar, pipes, timber, sheets, equipment and large cargo loaded by crane from above or the side."
+  },
+  "ui.95615": {
+   "ar": "تريلا كونتر صب",
+   "en": "Container chassis trailer"
+  },
+  "ui.95616": {
+   "ar": "تريلا لوبيد (معدات ثقيلة)",
+   "en": "Lowbed trailer (heavy equipment)"
+  },
+  "ui.95617": {
+   "ar": "أرضية منخفضة قريبة من الأرض حتى يبقى ارتفاع الحمولة الكلي في الحد المسموح.",
+   "en": "A low deck close to the ground so the total load height stays within the allowed limit."
+  },
+  "ui.95618": {
+   "ar": "غير متأكد من اختيار أي نوع؟",
+   "en": "Not sure which type to choose?"
+  },
+  "ui.95619": {
+   "ar": "225 كم",
+   "en": "225 km"
+  },
+  "ui.95620": {
+   "ar": "16,900 جنيه",
+   "en": "EGP 16,900"
+  },
+  "ui.95621": {
+   "ar": "145 كم",
+   "en": "145 km"
+  },
+  "ui.95622": {
+   "ar": "12,450 جنيه",
+   "en": "EGP 12,450"
+  },
+  "ui.95623": {
+   "ar": "205 كم",
+   "en": "205 km"
+  },
+  "ui.95624": {
+   "ar": "16,000 جنيه",
+   "en": "EGP 16,000"
+  },
+  "ui.95625": {
+   "ar": "150 كم",
+   "en": "150 km"
+  },
+  "ui.95626": {
+   "ar": "12,750 جنيه",
+   "en": "EGP 12,750"
+  },
+  "ui.95627": {
+   "ar": "580 كم",
+   "en": "580 km"
+  },
+  "ui.95628": {
+   "ar": "365 كم",
+   "en": "365 km"
+  },
+  "ui.95629": {
+   "ar": "22,200 جنيه",
+   "en": "EGP 22,200"
+  },
+  "ui.95630": {
+   "ar": "275 كم",
+   "en": "275 km"
+  },
+  "ui.95631": {
+   "ar": "19,150 جنيه",
+   "en": "EGP 19,150"
+  },
+  "ui.95632": {
+   "ar": "485 كم",
+   "en": "485 km"
+  },
+  "ui.95633": {
+   "ar": "25,300 جنيه",
+   "en": "EGP 25,300"
+  },
+  "ui.95634": {
+   "ar": "850 كم",
+   "en": "850 km"
+  },
+  "ui.95635": {
+   "ar": "30,750 جنيه",
+   "en": "EGP 30,750"
+  },
+  "ui.95636": {
+   "ar": "320 كم",
+   "en": "320 km"
+  },
+  "ui.95637": {
+   "ar": "20,850 جنيه",
+   "en": "EGP 20,850"
+  },
+  "ui.95638": {
+   "ar": "375 كم",
+   "en": "375 km"
+  },
+  "ui.95639": {
+   "ar": "22,500 جنيه",
+   "en": "EGP 22,500"
+  },
+  "ui.95640": {
+   "ar": "340 كم",
+   "en": "340 km"
+  },
+  "ui.95641": {
+   "ar": "21,450 جنيه",
+   "en": "EGP 21,450"
   }
  }
 }
