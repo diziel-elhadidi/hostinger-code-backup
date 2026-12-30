@@ -5601,12 +5601,14 @@ CREATE TABLE IF NOT EXISTS sheet_items (
   evidence_state TEXT,
   evidence TEXT,
   notes TEXT,
+  package TEXT,              -- الحزمة/المرحلة اللي البند تابع لها (مصدرها إعداد items_package_source)
   sort_row INTEGER,          -- ترتيب الصف في الشيت (للثبات)
   updated_at TEXT
 );
 CREATE INDEX IF NOT EXISTS ix_sheet_items_state ON sheet_items(state);
 CREATE INDEX IF NOT EXISTS ix_sheet_items_role ON sheet_items(role);
 CREATE INDEX IF NOT EXISTS ix_sheet_items_dept ON sheet_items(dept);
+CREATE INDEX IF NOT EXISTS ix_sheet_items_package ON sheet_items(package);
 -- آخر مزامنة: المصدر والعدد والوقت — الشاشة بتعرضها فوق عشان تعرف البيانات قديمة ولا لأ.
 CREATE TABLE IF NOT EXISTS sheet_sync_meta (
   id INTEGER PRIMARY KEY CHECK (id = 1),
