@@ -313,7 +313,7 @@ function computeAll(opts) {
     o.requester_role = of_ ? String(of_.requester_role || '') || (of_.client ? 'client' : '') : '';
     o.requester_label = o.requester_role === 'agent' ? 'وكيل' : o.requester_role === 'owner' ? 'مالك' : o.requester_role === 'client' ? 'عميل' : '';
     o.requester_terms = of_ ? { pay_terms: of_.pay_terms || null, pay_method: of_.pay_method || null, credit_days: of_.credit_days ?? null, advance_pct: of_.advance_pct ?? null, price_basis: of_.price_basis || null, special_terms: of_.special_terms || null } : null;
-    o.plate = t ? t.head_plate : ''; o.supplier = o.supplier_snap || (t ? t.supplier || '' : ''); const osp = par.get(o.supplier); o.supplier_name = osp ? osp.name : (o.supplier ? 'كود غير موجود' : '');
+    o.plate = t ? t.head_plate : ''; o.supplier = o.supplier_snap || (t ? (t.supplier || t.owner1 || '') : '');   /* TRIP-SUPPLIER-NOT-SET-ON-ASSIGN (٣٠/١٢): لو العربية مالهاش مورد، المالك هو المورّد — من غيره البوليصة مستحيلة (operator.name) */ const osp = par.get(o.supplier); o.supplier_name = osp ? osp.name : (o.supplier ? 'كود غير موجود' : '');
     // OPS-EMP-UNASSIGNED (٢٩ ديسمبر ٢٠٢٦): الحقل المسجّل على النقلة هو المصدر — كود العربية كان بيطمسه
     // (o.ops_emp = t.ops_emp)، فأي موظف أوبريشن مسند على النقلة كان يظهر «غير مسندة».
     const _oeCode = String((o.ops_emp == null ? '' : o.ops_emp) || (t && t.ops_emp) || '').trim();
