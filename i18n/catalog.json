@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2160,
-   "ui": 94947,
+   "ui": 95005,
    "enum": 1
   },
   "counts": {
-   "total": 20678,
+   "total": 20736,
    "error": 2106,
    "ui": 17421,
    "enum": 238
@@ -102985,6 +102985,238 @@
    "ar": "لا توجد بوليصة صادرة وسارية على النقلة — التسوية ممنوعة قبل إصدار البوليصة. أصدرها من شاشة العمليات (زر «إصدار البوليصة») أو من شاشة «بوالص الشحن المكتملة»، والإصدار لمدير النظام أو المدير التنفيذي.",
    "en": "There is no issued, valid waybill on the trip — settlement is not allowed before the waybill is issued. Issue it from the Operations screen (\"Issue waybill\") or the \"Completed waybills\" screen; issuing is for the system manager or the CEO.",
    "src": "error"
+  },
+  "ui.94947": {
+   "ar": "معلَّق فردة: زيادة مسموحة ٤ أطنان",
+   "en": "Suspended single axle: 4 tons allowed extra"
+  },
+  "ui.94948": {
+   "ar": "معلَّق جوز: زيادة مسموحة ٦ أطنان",
+   "en": "Suspended tandem: 6 tons allowed extra"
+  },
+  "ui.94949": {
+   "ar": "مسموح",
+   "en": "Allowed"
+  },
+  "ui.94950": {
+   "ar": "مسموح بدون غرامة",
+   "en": "Allowed with no fine"
+  },
+  "ui.94951": {
+   "ar": "ممنوع — مخالفة قانون المرور + منع من الكباري",
+   "en": "Not allowed — traffic law violation + bridges ban"
+  },
+  "ui.94952": {
+   "ar": "النقلة ${o.code} لا تزال في انتظار موافقة الإدارة",
+   "en": "Trip ${o.code} is still awaiting management approval"
+  },
+  "ui.94953": {
+   "ar": "النقلة ${o.code} ملغاة",
+   "en": "Trip ${o.code} is void"
+  },
+  "ui.94954": {
+   "ar": "النقلة ${o.code} مقفلة مالياً. الحسابات تفتحها أولاً لو فيه تصحيح.",
+   "en": "Trip ${o.code} is financially closed. Accounts must reopen it first if a correction is needed."
+  },
+  "ui.94955": {
+   "ar": "النقلة ${o.code} معتمدة للصرف وحساب المورد عليها اتقفل. مدير النظام يلغي اعتماد التسوية أولاً.",
+   "en": "Trip ${o.code} is approved for payout and the supplier's account on it is closed. The system manager must cancel the settlement approval first."
+  },
+  "ui.94956": {
+   "ar": "النقلة ${o.code}: عملة حساب العميل (${o.c_cur}) غير عملة حساب المورد (${o.s_cur}). العهدة تتسجل على طرف واحد (العميل فقط أو المورد فقط) بعملة حسابه.",
+   "en": "Trip ${o.code}: the client's account currency (${o.c_cur}) differs from the supplier's (${o.s_cur}). An advance is recorded on one party only (client only or supplier only) in its own account currency."
+  },
+  "ui.94957": {
+   "ar": "مجموع عهدة المورد على النقلة سيكون أكبر من إجمالي النقلة للمورد (${o.supplier_price})",
+   "en": "The total supplier advance on the trip would exceed the trip total for the supplier (${o.supplier_price})"
+  },
+  "ui.94958": {
+   "ar": "مجموع عهدة العميل على النقلة سيكون أكبر من قيمة النقلة للعميل (${o.client_price + n(o.c_vat_amt)})",
+   "en": "The total client advance on the trip would exceed the trip value for the client (${o.client_price + n(o.c_vat_amt)})"
+  },
+  "ui.94959": {
+   "ar": "مفيش مبلغ مطالبة على الحادث — سجّل قيمة المطالبة الأول",
+   "en": "There is no claim amount on the incident — record the claim value first"
+  },
+  "ui.94960": {
+   "ar": "خصم العميل (${ca}) أكبر من إجمالي النقلة للعميل (${o.client_price})",
+   "en": "The client deduction (${ca}) is larger than the trip total for the client (${o.client_price})"
+  },
+  "ui.94961": {
+   "ar": "الخصم على المورد (${sa}) أكبر من إجمالي النقلة للمورد (${o.supplier_price})",
+   "en": "The supplier deduction (${sa}) is larger than the trip total for the supplier (${o.supplier_price})"
+  },
+  "ui.94962": {
+   "ar": "أسعار النقل الثقيل في مصر ${new Date().getFullYear()} — ${brandT()}",
+   "en": "Heavy transport prices in Egypt ${new Date().getFullYear()} — ${brandT()}"
+  },
+  "ui.94963": {
+   "ar": "سعر استرشادي لنقلة ${c.base_tons} طن",
+   "en": "Indicative price for a ${c.base_tons}-ton trip"
+  },
+  "ui.94964": {
+   "ar": "خطوط النقل الثقيل بين محافظات مصر — المسافات والأسعار | ${brandT()}",
+   "en": "Heavy transport routes between Egypt's governorates — distances and prices | ${brandT()}"
+  },
+  "ui.94965": {
+   "ar": "نقل بضائع من وإلى ${a} — المسافات والأسعار | ${brandT()}",
+   "en": "Cargo transport to and from ${a} — distances and prices | ${brandT()}"
+  },
+  "ui.94966": {
+   "ar": "نقل بضائع من وإلى ${a}: المسافة والسعر الاسترشادي من القاهرة والإسكندرية والعين السخنة وبورسعيد ودمياط والعاشر من رمضان، وتتبع مباشر للشاحنة.",
+   "en": "Cargo transport to and from ${a}: distance and indicative price from Cairo, Alexandria, Ain Sokhna, Port Said, Damietta and 10th of Ramadan, with live truck tracking."
+  },
+  "ui.94967": {
+   "ar": "نقل بضائع لكل محافظات مصر — ${brandT()}",
+   "en": "Cargo transport to every governorate in Egypt — ${brandT()}"
+  },
+  "ui.94968": {
+   "ar": "أنواع التريلات والشاحنات لنقل البضائع في مصر — دليل ${brandT()}",
+   "en": "Trailer and truck types for cargo transport in Egypt — the ${brandT()} guide"
+  },
+  "ui.94969": {
+   "ar": "${t.n} لنقل البضائع — الاستخدامات والسعر | ${brandT()}",
+   "en": "${t.n} for cargo transport — uses and price | ${brandT()}"
+  },
+  "ui.94970": {
+   "ar": "${t.n}: ${t.d} مناسبة لـ ${t.use}",
+   "en": "${t.n}: ${t.d} suitable for ${t.use}"
+  },
+  "ui.94971": {
+   "ar": "أسئلة شائعة عن نقل البضائع والأسعار والتتبع | ${brandT()}",
+   "en": "FAQ about cargo transport, prices and tracking | ${brandT()}"
+  },
+  "ui.94972": {
+   "ar": "أصبح وكيل ${b} — اكسب من تسجيل السائقين ومن كل نقلة | ${brandT()}",
+   "en": "Become a ${b} agent — earn from driver registrations and every trip | ${brandT()}"
+  },
+  "ui.94973": {
+   "ar": "اشتغل وكيل رسمي لـ${b} في منطقتك: ${fee} جنيه لكل سائق أو مالك يتسجّل ويشتغل، و${pct}% من قيمة نقلاتهم. سجّل طلبك أونلاين.",
+   "en": "Work as an official ${b} agent in your area: ${fee} EGP for each driver or owner who registers and works, and ${pct}% of the value of their trips. Apply online."
+  },
+  "ui.94974": {
+   "ar": "الصفحة مش موجودة — ${brandT()}",
+   "en": "Page not found — ${brandT()}"
+  },
+  "ui.94975": {
+   "ar": "${g.n} بالنقل الثقيل في مصر | ${brandT()}",
+   "en": "${g.n} in heavy transport in Egypt | ${brandT()}"
+  },
+  "ui.94976": {
+   "ar": "نقل البضائع حسب نوع الحمولة: حديد، أسمنت، معدات، حاصلات | ${brandT()}",
+   "en": "Cargo transport by load type: steel, cement, equipment, crops | ${brandT()}"
+  },
+  "ui.94977": {
+   "ar": "النقل الثقيل في مصر — تريلات وشاحنات لكل الحمولات | ${brandT()}",
+   "en": "Heavy transport in Egypt — trailers and trucks for every load | ${brandT()}"
+  },
+  "ui.94978": {
+   "ar": "${brandT()} للنقل الثقيل في مصر: تريلات فرش وستارة وقلاب ولوبد وحاويات لنقل الحديد والأسمنت والمعدات والمواد الخام بين كل المحافظات، بسعر معلن وتتبع مباشر.",
+   "en": "${brandT()} for heavy transport in Egypt: flatbed, curtain, tipper, lowbed and container trailers for steel, cement, equipment and raw materials between all governorates, at a published price with live tracking."
+  },
+  "ui.94979": {
+   "ar": "النقل البري للبضائع بين محافظات مصر — خطوط وأسعار | ${brandT()}",
+   "en": "Road cargo transport between Egypt's governorates — routes and prices | ${brandT()}"
+  },
+  "ui.94980": {
+   "ar": "نقل حمولات 40 و50 و60 طن — الأسعار | ${brandT()}",
+   "en": "Hauling 40, 50 and 60-ton loads — prices | ${brandT()}"
+  },
+  "ui.94981": {
+   "ar": "النقل البري للبضائع من مصر ${c.to} | ${brandT()}",
+   "en": "Road cargo transport from Egypt ${c.to} | ${brandT()}"
+  },
+  "ui.94982": {
+   "ar": "النقل البري الدولي من مصر للسعودية وليبيا والسودان | ${brandT()}",
+   "en": "International road transport from Egypt to Saudi Arabia, Libya and Sudan | ${brandT()}"
+  },
+  "ui.94983": {
+   "ar": "نقل بري للبضائع من مصر للسعودية وليبيا والسودان مع ${brandT()}: المنافذ والطرق والمستندات وشوف السعر واحجز أونلاين.",
+   "en": "Road cargo transport from Egypt to Saudi Arabia, Libya and Sudan with ${brandT()}: crossings, routes, documents, see the price and book online."
+  },
+  "ui.94984": {
+   "ar": "مفيش بنود تسعير — سعّر البنود الأول قبل ما تطلب مراجعة",
+   "en": "No priced line items — price the items first before requesting a review"
+  },
+  "ui.94985": {
+   "ar": "مناقصة محتاجة مراجعة تسعير",
+   "en": "Tender needs a pricing review"
+  },
+  "ui.94986": {
+   "ar": "• عرضنا",
+   "en": "• Our offer"
+  },
+  "ui.94987": {
+   "ar": "مناقصة جاهزة للتقديم",
+   "en": "Tender ready to submit"
+  },
+  "ui.94988": {
+   "ar": "مفيش بنود تسعير — التقديم من غير تسعير مرفوض",
+   "en": "No priced line items — submitting without pricing is rejected"
+  },
+  "ui.94989": {
+   "ar": "تاريخ التقديم لازم يكون YYYY-MM-DD",
+   "en": "The submission date must be YYYY-MM-DD"
+  },
+  "ui.94990": {
+   "ar": "نوع النتيجة غير معروف (win / lose / cancel / withdraw)",
+   "en": "Unknown result type (win / lose / cancel / withdraw)"
+  },
+  "ui.94991": {
+   "ar": "مفيش بنود مسعّرة للتحويل — سعّر بنود المناقصة الأول",
+   "en": "No priced line items to convert — price the tender's items first"
+  },
+  "ui.94992": {
+   "ar": "مناقصة اتحولت لعقد وطلبات",
+   "en": "Tender converted to a contract and requests"
+  },
+  "ui.94993": {
+   "ar": "الحركات",
+   "en": "Movements"
+  },
+  "ui.94994": {
+   "ar": "شاحناتك",
+   "en": "Your trucks"
+  },
+  "ui.94995": {
+   "ar": "الكروت",
+   "en": "Cards"
+  },
+  "ui.94996": {
+   "ar": "الفلاتر",
+   "en": "Filters"
+  },
+  "ui.94997": {
+   "ar": "الملخص",
+   "en": "Summary"
+  },
+  "ui.94998": {
+   "ar": "الربط",
+   "en": "Linking"
+  },
+  "ui.94999": {
+   "ar": "نقلاتهم المتسلّمة",
+   "en": "Their delivered trips"
+  },
+  "ui.95000": {
+   "ar": "الأرقام",
+   "en": "Figures"
+  },
+  "ui.95001": {
+   "ar": "الفلترة",
+   "en": "Filtering"
+  },
+  "ui.95002": {
+   "ar": "عروضك",
+   "en": "Your quotes"
+  },
+  "ui.95003": {
+   "ar": "فريقك",
+   "en": "Your team"
+  },
+  "ui.95004": {
+   "ar": "وافق على السيارة",
+   "en": "Approve the vehicle"
   }
  }
 }
