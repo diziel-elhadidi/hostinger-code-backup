@@ -39,8 +39,8 @@ function kpi(q) {
   // SHEET-ITEMS-037: الأربع أرقام اللي فوق الشاشة — على نفس الفلاتر، من غير state/limit.
   const w = where(q);
   const r = D.db.prepare(`SELECT COUNT(*) AS total,
-      SUM(CASE WHEN COALESCE(state,'open')='open' AND COALESCE(build_state,'') NOT LIKE '%مبني%' THEN 1 ELSE 0 END) AS need_build,
-      SUM(CASE WHEN COALESCE(state,'open')='open' AND COALESCE(evidence_state,'') NOT LIKE '%مفحوص%' AND COALESCE(evidence_state,'') NOT LIKE '%موثّق%' THEN 1 ELSE 0 END) AS need_evidence,
+      SUM(CASE WHEN COALESCE(state,'open')='open' AND COALESCE(build_state,'') NOT LIKE 'مبني%' AND COALESCE(build_state,'') NOT LIKE '%خارج%' THEN 1 ELSE 0 END) AS need_build,
+      SUM(CASE WHEN COALESCE(state,'open')='open' AND COALESCE(evidence_state,'') NOT LIKE 'مفحوص%' AND COALESCE(evidence_state,'') NOT LIKE 'موثّق%' THEN 1 ELSE 0 END) AS need_evidence,
       SUM(CASE WHEN COALESCE(status,'') LIKE '%خارج%' OR COALESCE(build_state,'') LIKE '%خارج%' THEN 1 ELSE 0 END) AS out_of_code
     FROM sheet_items` + w.sql).get(...w.args) || {};
   return { total: Number(r.total || 0), need_build: Number(r.need_build || 0), need_evidence: Number(r.need_evidence || 0), out_of_code: Number(r.out_of_code || 0) };
