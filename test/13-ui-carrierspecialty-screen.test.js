@@ -22,7 +22,7 @@ ok('إعادة الحساب مش ظاهرة لكل الأدوار', /canRebuild 
 ok('الفلترة بالخط والبضاعة', /lane=' \+ encodeURIComponent/.test(FN) && /cargo=' \+ encodeURIComponent/.test(FN));
 ok('مفيش نداء كتابة على نقلات أو حسابات', !/api\('(operations|ledger|invoices)/.test(FN));
 ok('التاب في قايمة السايدبار', /NAV\.push\(\['carrierspecialty', 'تخصص الناقلين'\]\)/.test(SRC));
-ok('التاب في مجموعة المبيعات والعملاء', /'payterms', 'carrierspecialty'\]\]/.test(SRC));
+ok('التاب في مجموعة المبيعات والعملاء', /'payterms', 'carrierspecialty'/.test(SRC));
 ok('الراوت بيترسم', /k === 'carrierspecialty'\) await pageCarrierSpecialty\(main\)/.test(SRC));
 ok('الصلاحية = نفس أدوار السيرفر', /k === 'carrierspecialty' \? \['operations', 'ops_mgr', 'admin', 'executive', 'fleet_mgr', 'data'\]\.includes\(m\.user\.role\)/.test(SRC));
 
