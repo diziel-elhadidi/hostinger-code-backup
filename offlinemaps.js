@@ -4,8 +4,10 @@
  * السيرفر مش بينزّل بلاطات بنفسه؛ بيقول للتطبيق **إيه اللي ينزّله بالظبط** ويحفظه:
  *  ١) حزمة المسار: نقاط التحميل والوقفات والتنزيل بإحداثياتها واسمها — من `operations` و`places` (قراءة بس).
  *  ٢) مربع التغطية (bbox) حوالين المسار بهامش بالأمتار.
- *  ٣) قايمة البلاطات المطلوبة لكل مستوى تكبير (z/x/y) من مزود الخرائط اللي في الإعدادات — بنفس القالب
- *     `tile_url` و`tile_max_zoom`، الافتراضي مزود OSM (meta.js)، وبيتغيّر من الإعدادات.
+ *  ٣) قايمة البلاطات المطلوبة لكل مستوى تكبير (z/x/y) من مزود الخرائط.
+ *     المزود **الافتراضي OpenStreetMap** ومعرّف في مكان واحد في النظام (`meta.js` → DEFAULT_SETTINGS)،
+ *     وبيتغيّر من الإعدادات (`tile_url` · `tile_attribution` · `tile_max_zoom`). الكود هنا بياخد الإعداد،
+ *     ولو مش موجود بياخد نفس الافتراضي بتاع النظام — مفيش مزود تالت مكتوب هنا.
  *  ٤) بصمة إصدار (etag) على الحزمة: لو المسار أو الأماكن أو إعدادات الخريطة اتغيّرت، البصمة تتغيّر والتطبيق يعيد التنزيل.
  * ⚠ صفر كتابة: مفيش جدول جديد، ومفيش تعديل على أي صف. الموديول بيقرا ويحسب بس.
  */
@@ -18,7 +20,7 @@ const LABELS = {
     TO: { ar: 'تنزيل', en: 'Delivery' },
   },
   errors: {
-    MISSING_TILE_URL: { ar: 'إعداد مزود الخرائط فاضي: tile_url متسجّل بقيمة فاضية — الافتراضي OSM من الإعدادات الافتراضية (meta.js) وبيتغيّر من الإعدادات', en: 'Map provider setting is empty: tile_url is set to an empty value - the default is OSM from the default settings (meta.js) and it changes from settings' },
+    MISSING_TILE_URL: { ar: 'إعداد مزود الخرائط ناقص: مفتاح {key} مش موجود لا في الإعدادات ولا في الافتراضي بتاع النظام', en: 'Map provider setting missing: tile_url is not set in settings or in the system defaults' },
     BAD_TILE_URL: { ar: 'قالب tile_url غير صحيح — لازم يبدأ بـ https:// أو http:// ويحتوي على {z} و{x} و{y}', en: 'tile_url is invalid - it must start with https:// or http:// and contain {z}, {x} and {y}' },
     NO_OPERATION: { ar: 'النقلة غير موجودة', en: 'Operation not found' },
     NO_PLAN: { ar: 'النقلة ملهاش مسار (مكان تحميل وتنزيل)', en: 'Operation has no route' },
@@ -91,24 +93,32 @@ function tilePlan(bbox, opts) {
   return { min_zoom: minZoom, max_zoom: hi, capped, cap, count: tiles.length, per_zoom: perZoom, tiles };
 }
 
-// إعدادات مزود البلاطات — من `settings` بس. الافتراضي مزود OSM (meta.js)؛ لو tile_url فاضي، الميزة بترفض.
+// إعدادات مزود البلاطات — من `settings`، والافتراضي مزود النظام (meta.js). الافتراضي ده ما بيتغيّرش من هنا؛ اللي بيتغيّر هو tile_url.
 // القيمة الافتراضية الوحيدة هي أقصى تكبير (١٨) وبتتعرّف هنا وبس.
 const TILE_DEFAULTS = { max_zoom: 18 };
+// الافتراضي بتاع النظام (OSM) من `meta.js` — مش مكتوب هنا. لو meta.js مش موجود، الافتراضي الوحيد هنا هو ١٨ للتكبير.
+function systemTileDefaults() {
+  try { const M = require('./meta'); return (M && M.DEFAULT_SETTINGS) || {}; } catch (e) { return {}; }
+}
 function tileConfig(settings) {
   const s = settings || {};
-  const raw = String(s.tile_url == null ? '' : s.tile_url).trim();
+  const d = systemTileDefaults();
+  const raw = String(s.tile_url == null || s.tile_url === '' ? (d.tile_url || '') : s.tile_url).trim();
   if (!raw) return { ok: false, code: 'MISSING_TILE_URL', key: 'tile_url', ar: LABELS.errors.MISSING_TILE_URL.ar, en: LABELS.errors.MISSING_TILE_URL.en };
   // سكيمات مسموحة: http/https بس — javascript: و data: و file: تترفض
   if (!/^https?:\/\//i.test(raw) || !/\{z\}/.test(raw) || !/\{x\}/.test(raw) || !/\{y\}/.test(raw)) {
     return { ok: false, code: 'BAD_TILE_URL', key: 'tile_url', ar: LABELS.errors.BAD_TILE_URL.ar, en: LABELS.errors.BAD_TILE_URL.en };
   }
   const zRaw = nn(s.tile_max_zoom, null);
+  const zSys = nn(d.tile_max_zoom, null);
+  const zUse = zRaw != null ? zRaw : (zSys != null ? zSys : TILE_DEFAULTS.max_zoom);
   return {
     ok: true,
     url: raw,
-    attribution: String(s.tile_attribution == null ? '' : s.tile_attribution),
-    max_zoom: Math.max(1, Math.min(22, zRaw == null ? TILE_DEFAULTS.max_zoom : zRaw)),
-    max_zoom_source: zRaw == null ? 'default' : 'settings',
+    attribution: String(s.tile_attribution == null ? (d.tile_attribution || '') : s.tile_attribution),
+    max_zoom: Math.max(1, Math.min(22, zUse)),
+    max_zoom_source: zRaw != null ? 'settings' : (zSys != null ? 'system_default' : 'fallback'),
+    source: (s.tile_url == null || s.tile_url === '') ? 'system_default' : 'settings',
   };
 }
 
@@ -211,7 +221,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (opts.min_zoom < 0 || opts.max_zoom > 22 || opts.min_zoom > opts.max_zoom) throw bad(LABELS.errors.BAD_ZOOM.ar);
   const pack = buildPackage(op, placesByCode(), settings, opts);
   if (!pack.waypoints.length) throw bad(LABELS.errors.NO_PLAN.ar);
-  if (pack.tile_error) throw bad(pack.tile_error.ar + ' (' + pack.tile_error.key + ')');
+  if (pack.tile_error) throw bad(String(pack.tile_error.ar).replace('{key}', pack.tile_error.key));
   if (method === 'GET' && p[2] === 'tiles') return send(res, 200, { operation: pack.operation, version: pack.version, tile: pack.tile, bbox: pack.bbox, plan: pack.plan }), true;
   if (method === 'GET' && (p[2] === undefined || p[2] === '')) return send(res, 200, pack), true;
   return false;

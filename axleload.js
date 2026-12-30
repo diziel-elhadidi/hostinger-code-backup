@@ -45,6 +45,32 @@ const DECREE_907 = {
   ton_equivalent: true,     // نولون مكافئ للطن: استرشادي — بيظهر للمقارنة ويدخل التسعير كمرجع، مش بيحسب سعر أوتوماتيك
 };
 const DECREE_SETTING_KEY = 'decree_907';
+
+// 2026-12-30: كل رسالة للمستخدم **قالب كامل في سطر واحد** بمتغيّراته — مش أجزاء متلزّقة،
+// عشان البوابة تقراها رسالة واحدة كاملة وتترجمها.
+const MSG = {
+  BRIDGE_BLOCK: 'ممنوع كوبري: الزيادة {pct}% فوق الحد ({limit} طن) وأكتر من {ban}% — القرار ٩٠٧/٢٠٢٦ بيمنع المرور على الكباري فوق النسبة دي. نزّل الحمولة أو غيّر الطريق.',
+  BRIDGE_FLAG: 'ممنوع كوبري — زيادة {pct}% فوق {ban}% (مراجعة تشغيل)',
+  BLOCK_OP: 'الحمولة فوق الحد القانوني بأكثر من {block}%: الوزن {weight} طن والحد {limit} طن والمسموح {allowed} طن ({pct}%). العربية بتتوقف قبل التحرك — فوق {block}% دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية.',
+  BLOCK_WEIGH: 'وزن {weight} طن فوق الحد القانوني للعربية ({limit} طن) بـ{pct}% — فوق {block}% ممنوع التحميل. نزّل الوزن لحد {allowed} طن أو غيّر العربية.',
+  NO_TARE: 'لا يوجد وزن فارغ للشاحنة — وبدونه لا نعرف الحمولة المسموحة. سجّل الوزن الفارغ.',
+  WITHIN: 'داخل الحد القانوني ({limit} طن إجمالي، الحمولة المسموحة {payload} طن)',
+  GRACE: 'زيادة {pct}% عن الحد ({limit} طن) — لحد {grace}% مسموح بدون غرامة',
+  FINE: 'زيادة {pct}% عن الحد ({limit} طن) — الغرامة {fee} جنيه ({over} طن × {per_ton})',
+  OVER_BLOCK: 'زيادة {pct}% عن الحد ({limit} طن) — فوق السقف المسموح ({allow}%): ممنوع التحرك، قلّل الحمولة أو غيّر العربية',
+  PROVISIONAL: '(الحد مؤقت — تعارض في المصدر لحد ما يتأكد)',
+  LADDER_OK: 'داخل الحد',
+  LADDER_GRACE: 'زيادة لحد {grace}%',
+  LADDER_FINE: 'زيادة من {grace}% لـ{allow}%',
+  LADDER_FINE_NOTE: 'مسموح بغرامة {fine} جنيه على كل طن',
+  LADDER_BLOCK: 'زيادة فوق {allow}%',
+  LADDER_BLOCK_NOTE: 'ممنوع — مخالفة قانون المرور + منع من الكباري',
+  DERIVED_TITLE: 'حد مشتق من عدد المحاور ({axles} محاور: {front} أمامي مفرد + {rear_tons} {rear})',
+  CONFIG_LABEL: '{code} · {tons} طن',
+  OPTION_LABEL: '{code} — {title} ({tons} طن)',
+};
+const fill = (tpl, v) => String(tpl).replace(/\{(\w+)\}/g, (m, k) => (v && v[k] != null ? String(v[k]) : m));
+
 // نفس الشكل ممكن يتعدل من الإعدادات من غير نشر — والقراءة من المكان الواحد ده برضه
 function decree() {
   let st = {}; try { st = D.getSettings() || {}; } catch (e) { st = {}; }
@@ -138,7 +164,7 @@ function defaultCfg(truck) {
   if (lim) return { code: 'DEFAULT', title: 'حد افتراضي من الإعدادات', seq: '', axles: [], effective_tons: lim, printed_tons: lim, verified: false, default_source: 'settings' };
   const d = derivedLimitTons(truck);
   if (!d) return null;
-  return { code: 'DERIVED-' + d.axles, title: 'حد مشتق من عدد المحاور (' + d.axles + ' محاور: ' + d.front_tons + ' أمامي مفرد + ' + d.rear_tons + ' ' + d.rear + ')', seq: '', axles: [], effective_tons: d.tons, printed_tons: d.tons, verified: false, default_source: 'derived', derived: d };
+  return { code: 'DERIVED-' + d.axles, title: fill(MSG.DERIVED_TITLE, { axles: d.axles, front: d.front_tons, rear_tons: d.rear_tons, rear: d.rear }), seq: '', axles: [], effective_tons: d.tons, printed_tons: d.tons, verified: false, default_source: 'derived', derived: d };
 }
 // أساس الغرامة إعداد في النظام (ليس رقمًا مدفونًا): over_legal = من أول طن فوق الحد · over_grace = من أول طن فوق السماح المجاني
 const FINE_BASE_KEY = 'fine_base_mode';
@@ -149,10 +175,10 @@ const FINE_BASE_MODES = ['over_legal', 'over_grace'];
 function fineBaseMode() { return 'over_legal'; }
 const FINE_BASE = 'over_legal';   // الافتراضي — القراءة الفعلية من الإعداد في كل حساب
 const LADDER = [
-  { band: 'ok', label: 'داخل الحد', note: 'مسموح' },
-  { band: 'grace', label: 'زيادة لحد ' + PARAMS.grace_pct.value + '%', note: 'مسموح بدون غرامة' },
-  { band: 'fine', label: 'زيادة من ' + PARAMS.grace_pct.value + '% لـ' + PARAMS.allow_pct.value + '%', note: 'مسموح بغرامة ' + PARAMS.fine_egp_per_ton.value + ' جنيه على كل طن' },
-  { band: 'block', label: 'زيادة فوق ' + PARAMS.allow_pct.value + '%', note: 'ممنوع — مخالفة قانون المرور + منع من الكباري' },
+  { band: 'ok', label: MSG.LADDER_OK, note: 'مسموح' },
+  { band: 'grace', label: fill(MSG.LADDER_GRACE, { grace: PARAMS.grace_pct.value }), note: 'مسموح بدون غرامة' },
+  { band: 'fine', label: fill(MSG.LADDER_FINE, { grace: PARAMS.grace_pct.value, allow: PARAMS.allow_pct.value }), note: fill(MSG.LADDER_FINE_NOTE, { fine: PARAMS.fine_egp_per_ton.value }) },
+  { band: 'block', label: fill(MSG.LADDER_BLOCK, { allow: PARAMS.allow_pct.value }), note: MSG.LADDER_BLOCK_NOTE },
 ];
 
 const SEED = [
@@ -200,9 +226,9 @@ function all() {
   catch (e) { _cache = []; }
   return _cache;
 }
-function labels() { return all().map(r => r.code + ' · ' + r.printed_tons + ' طن'); }
+function labels() { return all().map(r => fill(MSG.CONFIG_LABEL, { code: r.code, tons: r.printed_tons })); }
 // 2026-12-15: قائمة الاختيار في فورم الشاحنة تُولَّد من نفس الجدول (مصدر واحد، لا قائمة موازية)
-function optionNames() { try { ensure(); return all().map(r => r.code + ' — ' + r.title + ' (' + r.printed_tons + ' طن)'); } catch (e) { return []; } }
+function optionNames() { try { ensure(); return all().map(r => fill(MSG.OPTION_LABEL, { code: r.code, title: r.title, tons: r.printed_tons })); } catch (e) { return []; } }
 function resolve(v) {
   if (v == null || v === '') return null;
   const m = String(v).trim().match(/^A\d{2}/i); const code = m ? m[0].toUpperCase() : null;
@@ -252,13 +278,13 @@ function check(cfg, weight, limitOverride, tareTonsOverride, opts) {
   let tareT = tareTonsOverride != null && Number(tareTonsOverride) > 0 ? Number(tareTonsOverride) : null;
   if (tareT == null) { try { const p = payloadFor(cfg); tareT = p && p.tare_tons != null ? Number(p.tare_tons) : null; } catch (e) { tareT = null; } }
   const base = { config: cfg.code, verified: !!cfg.verified, provisional: !cfg.verified, limit: limitT, cargo_tons: r2(cargoT), tare_tons: tareT == null ? null : r2(tareT) };
-  if (tareT == null) return Object.assign(base, { band: 'no_tare', gross_tons: null, fee_egp: 0, pct: null, msg: 'لا يوجد وزن فارغ للشاحنة — وبدونه لا نعرف الحمولة المسموحة. سجّل الوزن الفارغ.' });
+  if (tareT == null) return Object.assign(base, { band: 'no_tare', gross_tons: null, fee_egp: 0, pct: null, msg: MSG.NO_TARE });
   const grossT = r2(tareT + cargoT);
   const a = assess(Math.round(grossT * 1000), Math.round(limitT * 1000));
-  const msg = a.band === 'ok' ? 'داخل الحد القانوني (' + limitT + ' طن إجمالي، الحمولة المسموحة ' + r2(limitT - tareT) + ' طن)'
-    : a.band === 'grace' ? 'زيادة ' + a.over_pct + '% عن الحد (' + limitT + ' طن) — لحد ' + a.grace_pct + '% مسموح بدون غرامة'
-      : a.band === 'fine' ? 'زيادة ' + a.over_pct + '% عن الحد (' + limitT + ' طن) — الغرامة ' + a.fee_egp + ' جنيه (' + a.over_tons + ' طن × ' + a.fee_per_ton + ')'
-        : 'زيادة ' + a.over_pct + '% عن الحد (' + limitT + ' طن) — فوق السقف المسموح (' + a.allow_pct + '%): ممنوع التحرك، قلّل الحمولة أو غيّر العربية';
+  const msg = a.band === 'ok' ? fill(MSG.WITHIN, { limit: limitT, payload: r2(limitT - tareT) })
+    : a.band === 'grace' ? fill(MSG.GRACE, { pct: a.over_pct, limit: limitT, grace: a.grace_pct })
+      : a.band === 'fine' ? fill(MSG.FINE, { pct: a.over_pct, limit: limitT, fee: a.fee_egp, over: a.over_tons, per_ton: a.fee_per_ton })
+        : fill(MSG.OVER_BLOCK, { pct: a.over_pct, limit: limitT, allow: a.allow_pct });
   return Object.assign(base, {
     band: a.band, gross_tons: grossT, pct: a.over_pct,
     grace_limit: r2(limitT * (1 + a.grace_pct / 100)), limit_after_allowance: r2(limitT * (1 + a.allow_pct / 100)), block_limit: r2(limitT * (1 + a.allow_pct / 100)),
@@ -267,7 +293,7 @@ function check(cfg, weight, limitOverride, tareTonsOverride, opts) {
     fine_base: a.fine_tons, fine_base_kind: a.fine_base, fee_egp: a.fee_egp, fee_per_ton: a.fee_per_ton,
     bridge_banned: a.bridge_banned, bridge_ban_pct: a.bridge_ban_pct, bridge_action: a.bridge_action, bridge_state: a.bridge_state,
     ton_equivalent_ref: (optsFreight(opts) != null ? tonEquivalent(optsFreight(opts), grossT) : null), ton_equivalent_advisory: true,
-    net_payload: r2(limitT - tareT), msg: msg + (cfg.verified ? '' : ' (الحد مؤقت — تعارض في المصدر لحد ما يتأكد)')
+    net_payload: r2(limitT - tareT), msg: cfg.verified ? msg : fill('{msg} {note}', { msg: msg, note: MSG.PROVISIONAL })
   });
 }
 
@@ -287,10 +313,10 @@ function gateOp(full, u, bad, opts) {
   // 2026-12-30 (٢٧٩٠): منع الكوبري فوق ٢٥٪ — 'block' يرفض، 'flag' يعدّي ويسجّل مراجعة تشغيل
   if (c.bridge_state === 'BLOCK') {
     try { D.audit(who, 'axle_bridge_block', 'operations', full.code || '', { side: 'op', truck: full.truck, limit: c.limit, weight: c.weight, pct: c.pct, bridge_ban_pct: c.bridge_ban_pct }); } catch (e) { }
-    throw bad('ممنوع كوبري: الزيادة ' + c.pct + '% فوق الحد (' + c.limit + ' طن) وأكتر من ' + c.bridge_ban_pct + '% — القرار ٩٠٧/٢٠٢٦ بيمنع المرور على الكباري فوق النسبة دي. نزّل الحمولة أو غيّر الطريق.');
+    throw bad(fill(MSG.BRIDGE_BLOCK, { pct: c.pct, limit: c.limit, ban: c.bridge_ban_pct }));
   }
   if (c.bridge_state === 'FLAG') {
-    try { D.audit(who, 'axle_bridge_flag', 'operations', full.code || '', { side: 'op', truck: full.truck, limit: c.limit, weight: c.weight, pct: c.pct, bridge_ban_pct: c.bridge_ban_pct, note: 'ممنوع كوبري — زيادة فوق ' + c.bridge_ban_pct + '% (مراجعة تشغيل)' }); } catch (e) { }
+    try { D.audit(who, 'axle_bridge_flag', 'operations', full.code || '', { side: 'op', truck: full.truck, limit: c.limit, weight: c.weight, pct: c.pct, bridge_ban_pct: c.bridge_ban_pct, note: fill(MSG.BRIDGE_FLAG, { pct: c.pct, ban: c.bridge_ban_pct }) }); } catch (e) { }
   }
   if (c.band === 'block') {
     // 2026-12-21: warngate — off = نفس السلوك القديم (يرمي)، warn بيسجل وبيعدي.
@@ -298,7 +324,7 @@ function gateOp(full, u, bad, opts) {
     try { D.audit(who, 'axle_overload_block', 'operations', full.code || '', { truck: full.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
     if (cfgSrc === 'settings' || cfgSrc === 'derived') return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc });   // 2026-12-21: حد افتراضي = تحذير مش رفض
     if (opts && opts.warn) { return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc, would_block: true }); }   // 2026-12-25: الصف بيتسجل في warngate.gate فوق — التسجيل التاني هنا كان بيكتب صفين للحدث الواحد
-    throw bad('الحمولة فوق الحد القانوني بأكثر من ' + PARAMS.block_pct.value + '%: الوزن ' + c.weight + ' طن والحد ' + c.limit + ' طن والمسموح ' + c.limit_after_allowance + ' طن (' + c.pct + '%). العربية بتتوقف قبل التحرك — فوق ' + PARAMS.block_pct.value + '% دراسة فنية + ضريبة قيمة مضافة على الزيادة + عقوبة تأديبية.');
+    throw bad(fill(MSG.BLOCK_OP, { block: PARAMS.block_pct.value, weight: c.weight, limit: c.limit, allowed: c.limit_after_allowance, pct: c.pct }));
   }
   if (c.band !== 'ok') { try { D.audit(who, 'axle_overload_' + c.band, 'operations', full.code || '', { truck: full.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { } }
   return cfgSrc === 'truck' ? c : Object.assign({}, c, { limit_source: cfgSrc });   // 2026-12-21: مصدر الحد ظاهر في الرد
@@ -316,10 +342,10 @@ function gateWeigh(op, weight, me, bad, opts) {
   // 2026-12-30 (٢٧٩٠): نفس إجراء الكوبري على بوابة الوزن
   if (c.bridge_state === 'BLOCK') {
     try { D.audit(me, 'axle_bridge_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, limit: c.limit, weight: c.weight, pct: c.pct, bridge_ban_pct: c.bridge_ban_pct }); } catch (e) { }
-    throw bad('ممنوع كوبري: الزيادة ' + c.pct + '% فوق الحد (' + c.limit + ' طن) وأكتر من ' + c.bridge_ban_pct + '% — القرار ٩٠٧/٢٠٢٦ بيمنع المرور على الكباري فوق النسبة دي. نزّل الحمولة أو غيّر الطريق.');
+    throw bad(fill(MSG.BRIDGE_BLOCK, { pct: c.pct, limit: c.limit, ban: c.bridge_ban_pct }));
   }
   if (c.bridge_state === 'FLAG') {
-    try { D.audit(me, 'axle_bridge_flag', 'operations', op.code || '', { side: 'weigh', truck: op.truck, limit: c.limit, weight: c.weight, pct: c.pct, bridge_ban_pct: c.bridge_ban_pct, note: 'ممنوع كوبري — زيادة فوق ' + c.bridge_ban_pct + '% (مراجعة تشغيل)' }); } catch (e) { }
+    try { D.audit(me, 'axle_bridge_flag', 'operations', op.code || '', { side: 'weigh', truck: op.truck, limit: c.limit, weight: c.weight, pct: c.pct, bridge_ban_pct: c.bridge_ban_pct, note: fill(MSG.BRIDGE_FLAG, { pct: c.pct, ban: c.bridge_ban_pct }) }); } catch (e) { }
   }
   if ((cfgSrc === 'settings' || cfgSrc === 'derived') && c.band !== 'ok') { try { D.audit(me, 'axle_default_limit_warn', 'operations', op.code || '', { side: 'weigh', truck: op.truck, limit: c.limit, weight: c.weight, pct: c.pct, band: c.band, source: cfgSrc, note: cfgSrc === 'derived' ? 'الحد مشتق من عدد المحاور — تحذير بس' : 'الحد من الإعدادات — تحذير بس' }); } catch (e) { } }   // 2026-12-21: نفس القاعدة على الوزن
   if (c.band === 'block') {
@@ -330,7 +356,7 @@ function gateWeigh(op, weight, me, bad, opts) {
     try { D.audit(me, 'axle_overload_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { }
     if (cfgSrc === 'settings' || cfgSrc === 'derived') return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc });   // 2026-12-21: حد افتراضي = تحذير مش رفض
     if (opts && opts.warn) { return Object.assign({}, c, { band: 'fine', limit_source: cfgSrc, would_block: true }); }   // 2026-12-25: التسجيل في warngate.gate — صف واحد لكل حدث
-    throw bad('وزن ' + c.weight + ' طن فوق الحد القانوني للعربية (' + c.limit + ' طن) بـ' + c.pct + '% — فوق ' + PARAMS.block_pct.value + '% ممنوع التحميل. نزّل الوزن لحد ' + c.limit_after_allowance + ' طن أو غيّر العربية.');
+    throw bad(fill(MSG.BLOCK_WEIGH, { weight: c.weight, limit: c.limit, pct: c.pct, block: PARAMS.block_pct.value, allowed: c.limit_after_allowance }));
   }
   if (c.band !== 'ok') { try { D.audit(me, 'axle_overload_' + c.band, 'operations', op.code || '', { side: 'weigh', truck: op.truck, config: c.config, limit: c.limit, weight: c.weight, pct: c.pct }); } catch (e) { } }
   return cfgSrc === 'truck' ? c : Object.assign({}, c, { limit_source: cfgSrc });
@@ -408,4 +434,4 @@ async function route(ctx) {
   return true;
 }
 
-module.exports = { BRIDGE_ACTION_KEY, BRIDGE_ACTIONS, bridgeAction, PARAMS, FINE_BASE, FINE_BASE_KEY, FINE_BASE_MODES, fineBaseMode, DECREE_907, DECREE_SETTING_KEY, decree, feeFromBrackets, tonEquivalent, assess, check, coverage, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, applySettings, defaultCfg, defaultLimitTons, derivedLimitTons, DERIVED_RULES, PARAM_KEYS, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };
+module.exports = { MSG, fill, BRIDGE_ACTION_KEY, BRIDGE_ACTIONS, bridgeAction, PARAMS, FINE_BASE, FINE_BASE_KEY, FINE_BASE_MODES, fineBaseMode, DECREE_907, DECREE_SETTING_KEY, decree, feeFromBrackets, tonEquivalent, assess, check, coverage, optionNames,  ensure, all, labels, resolve, ofTruck, check, gateOp, applySettings, defaultCfg, defaultLimitTons, derivedLimitTons, DERIVED_RULES, PARAM_KEYS, gateWeigh, meta, route, LADDER, RULES, seqText, SEED };

@@ -147,6 +147,15 @@ const ok = (name, cond, extra) => { if (cond) { pass++; } else { fails.push(name
   ok('عند الحد بالظبط: مفيش منع كوبري', !!okRow && okRow.bridge_state === 'NONE', okRow && okRow.bridge_state);
   db.prepare("UPDATE operations SET tons=18 WHERE code='OP-1'").run();
 
+  // ---------- الرسايل قوالب كاملة مش أجزاء ----------
+  ok('قالب منع الكوبري كامل بمتغيّراته', /\{pct\}/.test(A.MSG.BRIDGE_BLOCK) && /\{limit\}/.test(A.MSG.BRIDGE_BLOCK) && /\{ban\}/.test(A.MSG.BRIDGE_BLOCK), A.MSG.BRIDGE_BLOCK);
+  const filled = A.fill(A.MSG.BRIDGE_BLOCK, { pct: 30, limit: 20, ban: 25 });
+  ok('التعبئة ما بتسيبش متغيّر فاضي', !/\{\w+\}/.test(filled), filled);
+  ok('الرسالة النهائية جملة واحدة فيها الأرقام', /ممنوع كوبري/.test(filled) && /30%/.test(filled) && /20 طن/.test(filled) && /25%/.test(filled), filled);
+  ok('قالب الوزن كامل', /\{weight\}/.test(A.MSG.BLOCK_WEIGH) && /\{allowed\}/.test(A.MSG.BLOCK_WEIGH), A.MSG.BLOCK_WEIGH);
+  ok('قالب التحميل كامل', /\{weight\}/.test(A.MSG.BLOCK_OP) && /\{block\}/.test(A.MSG.BLOCK_OP), A.MSG.BLOCK_OP);
+  ok('سلّم الحالات قوالب', /\{grace\}/.test(A.MSG.LADDER_GRACE) && /\{allow\}/.test(A.MSG.LADDER_BLOCK), A.MSG.LADDER_GRACE);
+
   // ---------- meta بيوري الإجراء الحالي ----------
   const m = A.meta();
   ok('meta فيه إجراء الكوبري', m.overload_bridge_action === 'flag', m.overload_bridge_action);

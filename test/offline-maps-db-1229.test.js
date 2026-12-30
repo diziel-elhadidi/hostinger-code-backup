@@ -94,7 +94,7 @@ const counts = () => ({ ops: db.prepare('SELECT COUNT(*) c FROM operations').get
   const keep = SETTINGS;
   SETTINGS = { tile_attribution: '© X' };
   const noProvider = await call(['offlinemaps', 'OP-1'], 'GET');
-  ok('tile_url ناقص = 400 وبيسمّي المفتاح', noProvider.threw && noProvider.status === 400 && /tile_url/.test(noProvider.message), noProvider.message);
+  ok('من غير tile_url: بياخد الافتراضي بتاع النظام (OSM) و200', noProvider.status === 200 && /openstreetmap/.test(noProvider.body.tile.url) && noProvider.body.tile.source === 'system_default', noProvider.body && noProvider.body.tile);
   SETTINGS = { tile_url: 'javascript:alert(1)//{z}/{x}/{y}' };
   const jsUrl = await call(['offlinemaps', 'OP-1'], 'GET');
   ok('javascript: مرفوض على الراوت', jsUrl.threw && jsUrl.status === 400, jsUrl.message);
