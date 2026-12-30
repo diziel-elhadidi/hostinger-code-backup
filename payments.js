@@ -76,13 +76,16 @@ module.exports = function createPayments(D) {
       if (!raw) throw fail(400, 'النقلة غير موجودة');
       const R = K.computeAll();
       const row = (R.operations || []).find(x => String(x.code) === String(raw.code)) || null;
+      // PAYMENTS-CAP-INCLUDES-ADMIN-FEE (٣٠/١٢/٢٠٢٦): السقف = مستحق العميل زي الفاتورة (cinv، فيه الإداري ٣٪)
+      //   مش K.clientTotal = سعر النقلة الخام. كان الرسم الإداري (٦٤٥ على ٢١٬٥٠٠) مستحيل يتسجل.
+      const _due = require('./paygate').clientTotalDue;
       let t = null;
-      if (row) t = K.clientTotal(row);
+      if (row) t = _due(row);
       else {
         // الصف المحسوب غير موجود (نقلة جديدة لم تدخل بعد دورة الحساب): نحسب بالنولون + المصاريف.
         // ولو عليها عطلات محتاجة الحساب المحسوب، منرجعش رقم ناقص — بنرفض لحد ما الحساب يتحدّث.
         if (K.detHas && K.detHas(raw)) return { cur: String(raw.c_cur || cur).trim() || cur, due: null, operation: raw.code };
-        t = K.clientTotal(raw);
+        t = _due(raw);
       }
       const c = String((row && row.c_cur) || raw.c_cur || cur).trim() || cur;
       return { cur: c, due: (t != null && Number.isFinite(+t)) ? r2(+t) : null, operation: raw.code };
