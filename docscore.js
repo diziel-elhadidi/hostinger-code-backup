@@ -384,6 +384,10 @@ function approve(o) {
   const at = new Date().toISOString();
   D().db.prepare('INSERT INTO docscore_approvals(entity, ref_code, kind, attachment_id, state, expires_at, by_user, at, note) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(entity, code, kind, attId, 'معتمد', o.expires_at || null, String(o.by || ''), at, String(o.note || '').slice(0, 300));
+  // DOC-SINGLE-SOURCE (٣٠ ديسمبر ٢٠٢٦): الاعتماد كان بيتكتب في docscore_approvals بس، وحارس الإسناد
+  // (assigngate: FACE_SQL / approvedDoc) بيقرا attachments.review — فمستند معتمد كان بيبان «مستني اعتماد».
+  // المصدر واحد دلوقتي: نفس المرفق بيتكتب فيه الحكم، وصف docscore_approvals يفضل أثر التدقيق.
+  try { D().db.prepare("UPDATE attachments SET review='معتمد', review_by=?, review_at=?, review_note=? WHERE id=?").run(String(o.by || ''), at, String(o.note || '').slice(0, 200) || null, attId); D().bump(); } catch (e) { }
   try { D().audit(String(o.by || ''), 'doc_approved', entity, code, { kind, attachment_id: attId, expires_at: o.expires_at || null }); } catch (e) {}
   return { ok: true, entity, code, kind, attachment_id: attId, state: 'معتمد', at, score: compute(entity, code) };
 }
@@ -395,6 +399,8 @@ function reject(o) {
   const at = new Date().toISOString();
   D().db.prepare('INSERT INTO docscore_approvals(entity, ref_code, kind, attachment_id, state, expires_at, by_user, at, note) VALUES(?,?,?,?,?,?,?,?,?)')
     .run(entity, code, kind, attId, 'مرفوض', null, String(o.by || ''), at, String(o.note || '').slice(0, 300));
+  // DOC-SINGLE-SOURCE: الرفض كذلك — الحارس بيقرا attachments.review، فالحكم لازم يوصله.
+  if (attId) { try { D().db.prepare("UPDATE attachments SET review='مرفوض', review_by=?, review_at=?, review_note=? WHERE id=?").run(String(o.by || ''), at, String(o.note || '').slice(0, 200) || null, attId); D().bump(); } catch (e) { } }
   try { D().audit(String(o.by || ''), 'doc_rejected', entity, code, { kind, attachment_id: attId, note: String(o.note || '').slice(0, 300) }); } catch (e) {}
   return { ok: true, entity, code, kind, state: 'مرفوض', at, score: compute(entity, code) };
 }
