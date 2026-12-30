@@ -33,6 +33,23 @@ function decision(base, ok, code, extra) {
 const num = (v) => (Number.isFinite(+v) ? +v : 0);
 const isCancelled = (k) => k === 'cancelled' || k === 'void';
 
+// POD-MISSING-TWO-SOURCES (٣٠/١٢/٢٠٢٦): تعريف واحد لإثبات التسليم المكتمل — **صورة POD + توقيع المستلم**.
+//   كان بيتحقق في بوابة العميل بس (settle-ok)، بينما ١٣ عند السواق و١٥ عند المكتب بيعدّوا من غيره.
+//   كل اللي بيسأل «فيه إثبات تسليم؟» بينادي الدالة دي، مفيش شرط مكتوب مرتين.
+function hasCompletePod(opCode) {
+  const code = String(opCode || '');
+  if (!code) return false;
+  let pod = false, sig = false;
+  try { pod = !!require('./payproof').hasPod(code); } catch (e) { pod = false; }
+  try {
+    const D = require('./db');
+    const r = D.db.prepare("SELECT COUNT(*) c FROM bol_signatures s JOIN bols b ON b.id=s.bol_id WHERE b.op_code=? AND s.role IN ('receiver','client','shipper')").get(code);
+    sig = !!(r && +r.c > 0);
+  } catch (e) { sig = false; }
+  return pod && sig;
+}
+const POD_MSG = 'مفيش إثبات تسليم مكتمل: لازم صورة إثبات التسليم (POD) **و** توقيع المستلم على البوليصة. ارفع الاتنين وبعدها سجّل.';
+
 // ---------- GATES-187: الموافقة على التسوية ----------
 // مسموح لما مفتاح الرحلة `delivered`، وكمان فيه إثبات تسليم بالوزن أو الكمية المستلمة.
 function canApproveSettlement(op, delivery) {
@@ -217,4 +234,4 @@ function modeWord(word) {
   return '';
 }
 
-module.exports = { canApproveSettlement, canCloseSettlement, canAcknowledgeCustody, isIndividualParty, isApprovedDoc, modeWord, hasNonCancelledTrip, hasOpenTrip, hasStartedTrip, clientCanCancel, orderHasBlockingTrip, clientCanEditOrder, isApprovedOrLater, MSG, CANCEL_MSG, EDIT_MSG, ACK_MSG };
+module.exports = { hasCompletePod, POD_MSG, canApproveSettlement, canCloseSettlement, canAcknowledgeCustody, isIndividualParty, isApprovedDoc, modeWord, hasNonCancelledTrip, hasOpenTrip, hasStartedTrip, clientCanCancel, orderHasBlockingTrip, clientCanEditOrder, isApprovedOrLater, MSG, CANCEL_MSG, EDIT_MSG, ACK_MSG };

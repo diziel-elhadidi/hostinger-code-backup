@@ -244,6 +244,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === 8) { try { require('./paygate').guard(o.code, u, b); } catch (e) { if (e && e.code === 'PAY_GATE') throw bad(e.message); throw e; } }   // UJ-DEP-26-MOVE-WIRING (٢٥ ديسمبر): بوابة الدفع قبل «تم التحميل» في مسار السواق — كانت مدفونة جوه تعليق بعد دمج، فالمسار كان بيعدّي من غيرها
     if (st === 13) require('./delivergate').guard(o.code, u, b);   // DELIVER-GATE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): البضاعة ماتتسلمش والحساب مفتوح — اتحاد مع cc7c26e
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
+    if ((st === 13 || st === 15) && !require('./gates').hasCompletePod(o.code)) throw bad(require('./gates').POD_MSG);   // POD-MISSING-TWO-SOURCES
     if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     const at = goodTime(b.event_at || new Date().toISOString(), false); if (!at) throw bad('وقت الحدث غير صالح أو أقدم من ساعة. حدّث الصفحة.');
     const to = STATUS_OF[st];
@@ -309,6 +310,7 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
     if (st === 8) { const _ag = require('./tripagree').startGate(o.code); if (!_ag.ok) { const _e = bad(_ag.reason); _e.extra = { agree_gate: _ag, code: o.code }; throw _e; } }   // TRIP-AGREE-GATE (مسار المكتب)
     if (st === 13) require('./delivergate').guard(o.code, u, b);   // DELIVER-GATE (قرار محمد ٢٢ ديسمبر ٢٠٢٦): البضاعة ماتتسلمش والحساب مفتوح — اتحاد مع cc7c26e
     if (st === 13) { const _dp = deliveryProofOk(o.code); if (!_dp.ok) throw bad(_dp.why); }
+    if ((st === 13 || st === 15) && !require('./gates').hasCompletePod(o.code)) throw bad(require('./gates').POD_MSG);   // POD-MISSING-TWO-SOURCES
     if (st === 10 || st === 13) { const _wb = weightBlock(o.code); if (!_wb.ok) throw bad(_wb.why); }
     const odo = (b.odo != null && isFinite(+b.odo) && +b.odo > 0) ? +b.odo : null;   // 2026-12-21: العدّاد من شاشة المكتب كمان (٧ بداية · ١٣ نهاية)
     const to = STATUS_OF[st];   // 2026-12-22: ١٠ (تحرك للتسليم) بتحرّك حالة النقلة لـ«في الطريق» زي مسار السواق — من غيرها النقلة تفضل «تم التحميل» والسواق ما يقدرش يسجّل «وصلت للتسليم» (١٢)

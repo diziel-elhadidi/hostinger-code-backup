@@ -3153,7 +3153,7 @@ async function route(ctx) {
         const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة');
         if (o._settled) throw bad('التسوية معتمدة بالفعل — لا شيء يتطلب موافقتك');
         // GATES-187: البوابة بقت دالة نقية واحدة (gates.canApproveSettlement) — مفيش مقارنة نص هنا.
-        const _AP = require('./gates').canApproveSettlement(o);
+        const _AP = require('./gates').canApproveSettlement(o, { pod: require('./gates').hasCompletePod(o.code), qty: o.qty, weight: o.weight_kg });   // POD-MISSING-TWO-SOURCES: نفس الدالة الواحدة
         if (!_AP.ok) { const _e = bad(_AP.message_ar); _e.code = _AP.code; throw _e; }
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب عدم الموافقة');
         // UJ-CLOSE-05-2 (قرار محمد 2026-12-22): مفيش إقفال حساب رحلة قبل شرطين مع بعض:
