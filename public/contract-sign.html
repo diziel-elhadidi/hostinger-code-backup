@@ -32,7 +32,7 @@
 <body>
 <header>
   <h1>توقيع العقد</h1>
-  <span class="sub">التوقيع بيتم على نسخة ثابتة من العقد — بعد التوقيع مفيش تعديل</span>
+  <span class="sub">يتم التوقيع على نسخة ثابتة من العقد — بعد التوقيع لا تعديل</span>
 </header>
 <main>
   <div class="err" id="err"></div>
@@ -40,35 +40,35 @@
 
   <section>
     <h2>١) اطلب كود التوقيع</h2>
-    <p class="hint" id="ttl">الكود بيتبعت على حسابك في التطبيق. مدة صلاحية الكود بتتحدد من الإعدادات.</p>
+    <p class="hint" id="ttl">يُرسَل الكود إلى حسابك في التطبيق. وتُحدَّد مدة صلاحية الكود من الإعدادات.</p>
     <div class="row">
       <label>رقم العقد<input id="cid" placeholder="123" inputmode="numeric"></label>
-      <button id="start">ابعت الكود</button>
+      <button id="start">أرسل الكود</button>
     </div>
     <div class="box" id="startinfo" style="display:none;margin-top:10px"></div>
   </section>
 
   <section>
     <h2>٢) وقّع</h2>
-    <p class="hint">اكتب اسمك الكامل زي ما هو في العقد، والكود اللي وصلك. التوقيع بيتم على النسخة اللي اتبعتتلك — لو العقد اتغيّر، الطلب بيترفض.</p>
+    <p class="hint">اكتب اسمك الكامل كما هو في العقد، والكود الذي وصلك. يتم التوقيع على النسخة التي أُرسلت إليك — إذا تغيّر العقد، يُرفض الطلب.</p>
     <div class="row">
       <label>الاسم الكامل<input id="name" placeholder="محمد أحمد علي"></label>
       <label>الكود<input id="code" placeholder="000000" inputmode="numeric" autocomplete="one-time-code"></label>
-      <button id="sign">أوقّع العقد</button>
+      <button id="sign">وقّع العقد الآن</button>
     </div>
   </section>
 
   <section>
     <h2>سجل التوقيع</h2>
-    <p class="hint">الاسم · الوقت · IP · بصمة النسخة · إصدار العقد. التصدير للستاف (المحامي).</p>
-    <table><thead><tr><th>#</th><th>الإصدار</th><th>الحالة</th><th>الاسم</th><th>وقت التوقيع</th><th>IP</th><th>بصمة النسخة</th></tr></thead><tbody id="log"><tr><td colspan="7" class="empty">اكتب رقم العقد فوق وشوف السجل.</td></tr></tbody></table>
+    <p class="hint">الاسم · الوقت · IP · بصمة النسخة · إصدار العقد. التصدير لفريق العمل (المحامي).</p>
+    <table><thead><tr><th>#</th><th>الإصدار</th><th>الحالة</th><th>الاسم</th><th>وقت التوقيع</th><th>IP</th><th>بصمة النسخة</th></tr></thead><tbody id="log"><tr><td colspan="7" class="empty">اكتب رقم العقد أعلاه واطّلع على السجل.</td></tr></tbody></table>
     <div class="row"><button id="export">تصدير السجل (CSV)</button></div>
   </section>
 
   <section>
     <h2>أرشيف العقد الموقّع</h2>
-    <p class="hint">كل توقيع بيتحفظ منه ملف كامل بره الموقع ببصمة SHA-256. أي تغيير في الملف بيتكشف من البصمة.</p>
-    <table><thead><tr><th>#</th><th>الاسم</th><th>وقت التوقيع</th><th>بصمة الملف</th><th>الحالة</th><th>الملف</th></tr></thead><tbody id="arch"><tr><td colspan="6" class="empty">اكتب رقم العقد فوق وشوف الأرشيف.</td></tr></tbody></table>
+    <p class="hint">يُحفظ لكل توقيع ملف كامل خارج الموقع ببصمة SHA-256. وأي تغيير في الملف يُكشف من البصمة.</p>
+    <table><thead><tr><th>#</th><th>الاسم</th><th>وقت التوقيع</th><th>بصمة الملف</th><th>الحالة</th><th>الملف</th></tr></thead><tbody id="arch"><tr><td colspan="6" class="empty">اكتب رقم العقد أعلاه واطّلع على الأرشيف.</td></tr></tbody></table>
     <div class="row"><button id="verifyAll">تحقق من الأرشيف</button></div>
   </section>
 </main>

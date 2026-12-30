@@ -35,50 +35,50 @@
 <body>
 <header>
   <h1>رسائل الوكلاء</h1>
-  <span class="sub">واتساب للملاك والوكلاء — تحقق الرقم · سقف في الساعة · سجل كامل · مفيش رسالة من غير ما حد يشوف نصها</span>
+  <span class="sub">واتساب للملاك والوكلاء — التحقق من الرقم · سقف في الساعة · سجل كامل · لا تُرسَل رسالة قبل أن يرى أحد نصها</span>
 </header>
 <main>
   <div class="err" id="err"></div>
   <div class="okmsg" id="ok"></div>
 
   <section>
-    <h2>المفتاحين</h2>
-    <p class="hint">المفتاحين هنا مش في الإعدادات — الإرسال مقفول افتراضيًا، والسقف لازم رقم.</p>
+    <h2>المفتاحان</h2>
+    <p class="hint">المفتاحان هنا مش في الإعدادات — الإرسال مقفول افتراضيًا، والسقف لازم رقم.</p>
     <div class="kv" id="cfg"><span class="muted">جاري التحميل…</span></div>
     <div class="row">
       <label>المفتاح<select id="cfg_on"><option value="on">مفتوح</option><option value="off">مقفول</option></select></label>
       <label>أقصى رسائل في الساعة<input id="cfg_cap" type="number" min="1" inputmode="numeric" placeholder="مثال 20"></label>
-      <button id="cfg_save">حفظ المفتاحين</button>
+      <button id="cfg_save">حفظ المفتاحان</button>
       <button id="flush" class="ghost">إرسال الطابور</button>
     </div>
   </section>
 
   <section>
     <h2>الوكلاء والملاك</h2>
-    <p class="hint">الرقم بيظهر مقنّع. «أكّد الرقم» معناه إنك اتأكدت بنفسك إن الرقم ده بتاعه — أي رقم يتغيّر بعد كده بيرجع «محتاج تأكيد».</p>
+    <p class="hint">يظهر الرقم مقنّعًا. ومعنى «أكّد الرقم» أنك تحققت بنفسك من أن هذا الرقم يخصه — وأي رقم يتغير بعد ذلك يعود إلى «يحتاج تأكيد».</p>
     <div class="row"><label>بحث<input id="q" placeholder="اسم أو كود"></label><button id="search" class="ghost">بحث</button></div>
-    <table><thead><tr><th>الكود</th><th>الاسم</th><th>النوع</th><th>الرقم</th><th>حالة الرقم</th><th>اتأكد امتى</th><th></th></tr></thead><tbody id="agents"><tr><td colspan="7" class="empty">جاري التحميل…</td></tr></tbody></table>
+    <table><thead><tr><th>الكود</th><th>الاسم</th><th>النوع</th><th>الرقم</th><th>حالة الرقم</th><th>وقت التأكيد</th><th></th></tr></thead><tbody id="agents"><tr><td colspan="7" class="empty">جاري التحميل…</td></tr></tbody></table>
   </section>
 
   <section>
-    <h2>ابعت رسالة</h2>
-    <p class="hint">اختار الوكيل والقالب — النص بيظهر تحت قبل الإرسال، ومفيش رسالة بتخرج من غير ما تشوفها.</p>
+    <h2>أرسل رسالة</h2>
+    <p class="hint">اختر الوكيل والقالب — يظهر النص أدناه قبل الإرسال، ولا تُرسَل رسالة قبل أن تراها.</p>
     <div class="row">
       <label>الوكيل<input id="s_party" placeholder="كود الطرف"></label>
       <label>القالب<select id="s_tpl"><option value="quote_request">طلب عرض سعر</option><option value="quote_award">ترسية نقلة</option><option value="price_change">تغيير سعر</option><option value="custom">رسالة حرة</option></select></label>
       <label>المرجع (رقم النقلة/العرض)<input id="s_ref" placeholder="OP-2026-014"></label>
-      <button id="s_preview" class="ghost">شوف النص</button>
+      <button id="s_preview" class="ghost">اعرض النص</button>
     </div>
     <div class="row">
-      <label style="flex:1">نص الرسالة (تقدر تعدّله قبل الإرسال)<textarea id="s_body" rows="3" style="width:100%"></textarea></label>
+      <label style="flex:1">نص الرسالة (يمكنك تعديله قبل الإرسال)<textarea id="s_body" rows="3" style="width:100%"></textarea></label>
     </div>
     <div class="preview" id="s_show" style="display:none"></div>
-    <div class="row"><button id="s_send">ابعت</button></div>
+    <div class="row"><button id="s_send">أرسل</button></div>
   </section>
 
   <section>
     <h2>السجل</h2>
-    <p class="hint">كل رسالة: لمين · امتى · الحالة · السبب. الرقم مقنّع دايمًا.</p>
+    <p class="hint">كل رسالة: إلى مَن · متى · الحالة · السبب. الرقم مقنّع دائمًا.</p>
     <table><thead><tr><th>#</th><th>الطرف</th><th>الرقم</th><th>القالب</th><th>الحالة</th><th>السبب</th><th>الوقت</th><th>مين</th></tr></thead><tbody id="log"><tr><td colspan="8" class="empty">جاري التحميل…</td></tr></tbody></table>
   </section>
 </main>

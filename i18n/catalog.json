@@ -4,13 +4,13 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2164,
-   "ui": 95970,
+   "ui": 96122,
    "enum": 1
   },
   "counts": {
-   "total": 21619,
+   "total": 21771,
    "error": 2106,
-   "ui": 19332,
+   "ui": 19484,
    "enum": 181
   }
  },
@@ -106488,6 +106488,614 @@
   "ui.95969": {
    "ar": "نقلات مسلَّمة",
    "en": "Delivered trips"
+  },
+  "ui.95970": {
+   "ar": "أحمال خفيفة",
+   "en": "Light loads"
+  },
+  "ui.95971": {
+   "ar": "أحمال صغيرة",
+   "en": "Small loads"
+  },
+  "ui.95972": {
+   "ar": "أحمال متوسطة",
+   "en": "Medium loads"
+  },
+  "ui.95973": {
+   "ar": "أنواع الشاحنات والمقطورات — ديزل",
+   "en": "Truck and trailer types — Diesel"
+  },
+  "ui.95974": {
+   "ar": "أنواع الشاحنات: كل نوع وما يناسبه",
+   "en": "Truck types: what each one suits"
+  },
+  "ui.95975": {
+   "ar": "كيف تختار",
+   "en": "How to choose"
+  },
+  "ui.95976": {
+   "ar": "الأنواع التي تظهر في الطلب",
+   "en": "The types that appear on the order"
+  },
+  "ui.95977": {
+   "ar": "السائق والمراجعة قبل الإسناد",
+   "en": "The driver and review before assignment"
+  },
+  "ui.95978": {
+   "ar": "السوائل",
+   "en": "Liquids"
+  },
+  "ui.95979": {
+   "ar": "تُختار الشاحنة حسب نوع البضاعة ووزنها وطريقة التحميل. وكل شاحنة تأتي مع سائقها وبياناتها، والمراجعة تتم قبل الإسناد لا بعده.",
+   "en": "The truck is chosen by cargo type, weight and loading method. Every truck comes with its driver and details, and the review happens before assignment, not after."
+  },
+  "ui.95980": {
+   "ar": "تعمل الشاحنة بسائق تابع لمورد أو مالك مركبة. تُراجع بيانات السائق ومستندات الشاحنة قبل إسناد الرحلة، حتى يكون من يتحرك معروفًا ومستنداته سليمة.",
+   "en": "The truck runs with a driver belonging to a supplier or a vehicle owner. The driver's details and the truck's documents are reviewed before the trip is assigned, so whoever moves is known and properly documented."
+  },
+  "ui.95981": {
+   "ar": "تُحدَّد مع فريق التشغيل",
+   "en": "Agreed with the operations team"
+  },
+  "ui.95982": {
+   "ar": "بضائع جافة تحتاج تحميلًا جانبيًا",
+   "en": "Dry goods that need side loading"
+  },
+  "ui.95983": {
+   "ar": "بضائع مبردة أو مجمدة",
+   "en": "Chilled or frozen goods"
+  },
+  "ui.95984": {
+   "ar": "بضائع معبأة تحتاج حماية",
+   "en": "Packaged goods that need protection"
+  },
+  "ui.95985": {
+   "ar": "بيانات السائق تُراجَع قبل الإسناد",
+   "en": "Driver details are reviewed before assignment"
+  },
+  "ui.95986": {
+   "ar": "يناسب",
+   "en": "Suits"
+  },
+  "ui.95987": {
+   "ar": "تحميل المعدات وتنزيلها",
+   "en": "Loading and unloading equipment"
+  },
+  "ui.95988": {
+   "ar": "ديل",
+   "en": "Dhow"
+  },
+  "ui.95989": {
+   "ar": "رأس",
+   "en": "Tractor head"
+  },
+  "ui.95990": {
+   "ar": "رمل وزلط ومواد بناء",
+   "en": "Sand, gravel and building materials"
+  },
+  "ui.95991": {
+   "ar": "فرداني",
+   "en": "Flatbed"
+  },
+  "ui.95992": {
+   "ar": "قاطرة تسحب مقطورة",
+   "en": "A tractor pulling a trailer"
+  },
+  "ui.95993": {
+   "ar": "تُراجع مستندات الشاحنة والمقطورة معًا",
+   "en": "Truck and trailer documents are reviewed together"
+  },
+  "ui.95994": {
+   "ar": "لا حاجة لاختيار النوع بنفسك: اكتب البضاعة ووزنها ومكان التحميل، وتتولى الحاسبة والمراجعة تحديد نوع المركبة المناسب.",
+   "en": "You don't need to pick the type yourself: enter the cargo, its weight and the loading location, and the calculator and review determine the right vehicle type."
+  },
+  "ui.95995": {
+   "ar": "معدات ثقيلة ومركبات",
+   "en": "Heavy equipment and vehicles"
+  },
+  "ui.95996": {
+   "ar": "معدات وأحمال طويلة",
+   "en": "Equipment and long loads"
+  },
+  "ui.95997": {
+   "ar": "نقل الحاويات من وإلى المنافذ",
+   "en": "Container transport to and from ports"
+  },
+  "ui.95998": {
+   "ar": "نقل المركبات",
+   "en": "Vehicle transport"
+  },
+  "ui.95999": {
+   "ar": "نقل مسافات قصيرة",
+   "en": "Short-distance transport"
+  },
+  "ui.96000": {
+   "ar": "يُكتب نوع الشاحنة والمقطورة في العرض والبوليصة",
+   "en": "The truck and trailer type is written on the quote and the bill of lading"
+  },
+  "ui.96001": {
+   "ar": "أقصى رسائل في الساعة",
+   "en": "Max messages per hour"
+  },
+  "ui.96002": {
+   "ar": "إرسال الطابور",
+   "en": "Send queue"
+  },
+  "ui.96003": {
+   "ar": "أرسل",
+   "en": "Send"
+  },
+  "ui.96004": {
+   "ar": "أرسل رسالة",
+   "en": "Send a message"
+  },
+  "ui.96005": {
+   "ar": "وقت التأكيد",
+   "en": "Confirmation time"
+  },
+  "ui.96006": {
+   "ar": "اختر الوكيل والقالب — يظهر النص أدناه قبل الإرسال، ولا تُرسَل رسالة قبل أن تراها.",
+   "en": "Choose the agent and template — the text appears below before sending, and no message goes out before you see it."
+  },
+  "ui.96007": {
+   "ar": "اسم أو كود",
+   "en": "Name or code"
+  },
+  "ui.96008": {
+   "ar": "يظهر الرقم مقنّعًا. ومعنى «أكّد الرقم» أنك تحققت بنفسك من أن هذا الرقم يخصه — وأي رقم يتغير بعد ذلك يعود إلى «يحتاج تأكيد».",
+   "en": "The number appears masked. “Confirm number” means you verified yourself that this number belongs to them — any number changed afterwards returns to “needs confirmation”."
+  },
+  "ui.96009": {
+   "ar": "المرجع (رقم النقلة/العرض)",
+   "en": "Reference (trip/quote number)"
+  },
+  "ui.96010": {
+   "ar": "المفتاحان",
+   "en": "The two keys"
+  },
+  "ui.96011": {
+   "ar": "المفتاحان هنا وليسا في الإعدادات — الإرسال معطّل افتراضيًا، والسقف يتطلب رقمًا.",
+   "en": "The two keys are here, not in settings — sending is off by default, and the cap requires a number."
+  },
+  "ui.96012": {
+   "ar": "الوكلاء والملاك",
+   "en": "Agents and owners"
+  },
+  "ui.96013": {
+   "ar": "ترسية نقلة",
+   "en": "Trip award"
+  },
+  "ui.96014": {
+   "ar": "تغيير سعر",
+   "en": "Price change"
+  },
+  "ui.96015": {
+   "ar": "حالة الرقم",
+   "en": "Number status"
+  },
+  "ui.96016": {
+   "ar": "حفظ المفتاحين",
+   "en": "Save the two keys"
+  },
+  "ui.96017": {
+   "ar": "رسائل الوكلاء",
+   "en": "Agent messages"
+  },
+  "ui.96018": {
+   "ar": "رسائل الوكلاء — ديزل",
+   "en": "Agent messages — Diesel"
+  },
+  "ui.96019": {
+   "ar": "رسالة حرة",
+   "en": "Free message"
+  },
+  "ui.96020": {
+   "ar": "اعرض النص",
+   "en": "Show the text"
+  },
+  "ui.96021": {
+   "ar": "كل رسالة: إلى مَن · متى · الحالة · السبب. الرقم مقنّع دائمًا.",
+   "en": "Every message: to whom · when · status · reason. The number is always masked."
+  },
+  "ui.96022": {
+   "ar": "مثال 20",
+   "en": "Example 20"
+  },
+  "ui.96023": {
+   "ar": "نص الرسالة (يمكنك تعديله قبل الإرسال)",
+   "en": "Message text (you can edit it before sending)"
+  },
+  "ui.96024": {
+   "ar": "واتساب للملاك والوكلاء — التحقق من الرقم · سقف في الساعة · سجل كامل · لا تُرسَل رسالة قبل أن يرى أحد نصها",
+   "en": "WhatsApp for owners and agents — number verification · hourly cap · full log · no message is sent before someone sees its text"
+  },
+  "ui.96025": {
+   "ar": "أرشيف العقد الموقّع",
+   "en": ""
+  },
+  "ui.96026": {
+   "ar": "وقّع العقد الآن",
+   "en": "Sign the contract now"
+  },
+  "ui.96027": {
+   "ar": "أرسل الكود",
+   "en": "Send the code"
+  },
+  "ui.96028": {
+   "ar": "اكتب اسمك الكامل كما هو في العقد، والكود الذي وصلك. يتم التوقيع على النسخة التي أُرسلت إليك — إذا تغيّر العقد، يُرفض الطلب.",
+   "en": "Write your full name as it appears in the contract, and the code you received. The signature is applied to the copy sent to you — if the contract changes, the request is rejected."
+  },
+  "ui.96029": {
+   "ar": "اكتب رقم العقد أعلاه واطّلع على الأرشيف.",
+   "en": "Enter the contract number above and view the archive."
+  },
+  "ui.96030": {
+   "ar": "اكتب رقم العقد أعلاه واطّلع على السجل.",
+   "en": "Enter the contract number above and view the log."
+  },
+  "ui.96031": {
+   "ar": "الاسم · الوقت · IP · بصمة النسخة · إصدار العقد. التصدير لفريق العمل (المحامي).",
+   "en": "Name · time · IP · copy fingerprint · contract version. Export for staff (the lawyer)."
+  },
+  "ui.96032": {
+   "ar": "الاسم الكامل",
+   "en": ""
+  },
+  "ui.96033": {
+   "ar": "يتم التوقيع على نسخة ثابتة من العقد — بعد التوقيع لا تعديل",
+   "en": "The signature is applied to a fixed copy of the contract — no edits after signing"
+  },
+  "ui.96034": {
+   "ar": "يُرسَل الكود إلى حسابك في التطبيق. وتُحدَّد مدة صلاحية الكود من الإعدادات.",
+   "en": "The code is sent to your account in the app. The code's validity period is set in settings."
+  },
+  "ui.96035": {
+   "ar": "بصمة الملف",
+   "en": ""
+  },
+  "ui.96036": {
+   "ar": "بصمة النسخة",
+   "en": ""
+  },
+  "ui.96037": {
+   "ar": "تحقق من الأرشيف",
+   "en": ""
+  },
+  "ui.96038": {
+   "ar": "تصدير السجل (CSV)",
+   "en": ""
+  },
+  "ui.96039": {
+   "ar": "توقيع العقد",
+   "en": ""
+  },
+  "ui.96040": {
+   "ar": "توقيع العقد — ديزل",
+   "en": ""
+  },
+  "ui.96041": {
+   "ar": "رقم العقد",
+   "en": ""
+  },
+  "ui.96042": {
+   "ar": "سجل التوقيع",
+   "en": ""
+  },
+  "ui.96043": {
+   "ar": "يُحفظ لكل توقيع ملف كامل خارج الموقع ببصمة SHA-256. وأي تغيير في الملف يُكشف من البصمة.",
+   "en": "A full file is stored for every signature outside the site with a SHA-256 fingerprint. Any change to the file is detected from the fingerprint."
+  },
+  "ui.96044": {
+   "ar": "محمد أحمد علي",
+   "en": ""
+  },
+  "ui.96045": {
+   "ar": "وقت التوقيع",
+   "en": ""
+  },
+  "ui.96046": {
+   "ar": "١) اطلب كود التوقيع",
+   "en": ""
+  },
+  "ui.96047": {
+   "ar": "٢) وقّع",
+   "en": ""
+  },
+  "ui.96048": {
+   "ar": "أنواع المركبات للأحمال الثقيلة",
+   "en": "Vehicle types for heavy loads"
+  },
+  "ui.96049": {
+   "ar": "أي زيادة فوق الحد ليها تأكيد مسجّل باسم صاحبه ووقته",
+   "en": ""
+  },
+  "ui.96050": {
+   "ar": "الأحمال الثقيلة تحتاج مركبة مخصصة وحسابًا للوزن قبل التحرك. نحدد نوع المركبة، والحد المسموح على المحاور، والتصريح المطلوب، وكل ذلك يُكتب في العرض قبل التنفيذ.",
+   "en": "Heavy loads need a dedicated vehicle and a weight calculation before moving. We determine the vehicle type, the permitted axle limit and the required permit, and all of it is written on the quote before execution."
+  },
+  "ui.96051": {
+   "ar": "يُحدَّد التصريح في الطلب، ويُكتب في العرض مع باقي الشروط:",
+   "en": "The permit is determined on the order and written on the quote with the rest of the terms:"
+  },
+  "ui.96052": {
+   "ar": "يُحدَّد الحد الإجمالي على المحاور حسب تكوين المحاور",
+   "en": "The total axle limit is determined by the axle configuration"
+  },
+  "ui.96053": {
+   "ar": "الحد الإجمالي على المحاور ناقص الوزن الفارغ للمركبة يعطي الحمولة الصافية المسموحة. ويُحسب ذلك في النظام قبل التحميل، وإذا تجاوزت الحمولة الحد، تُسجَّل الزيادة بمن أكّدها ووقتها — ولا تُترك للتفاهم أثناء الطريق.",
+   "en": "The total axle limit minus the vehicle's empty weight gives the permitted net load. This is calculated in the system before loading, and if the load exceeds the limit, the excess is recorded with who confirmed it and when — not left to an understanding on the road."
+  },
+  "ui.96054": {
+   "ar": "يُحسب الحد القانوني للحمولة قبل التحميل",
+   "en": "The legal load limit is calculated before loading"
+  },
+  "ui.96055": {
+   "ar": "تظهر الحمولة الصافية المسموحة قبل التحميل",
+   "en": "The permitted net load appears before loading"
+  },
+  "ui.96056": {
+   "ar": "النقل الثقيل في مصر — ديزل",
+   "en": ""
+  },
+  "ui.96057": {
+   "ar": "النقل الثقيل: لوبد وقلاب وصهريج — والحد القانوني قبل التحميل",
+   "en": ""
+  },
+  "ui.96058": {
+   "ar": "يُسجَّل الوزن الفارغ للمركبة حتى يصح الحساب",
+   "en": "The vehicle's empty weight is recorded so the calculation is correct"
+  },
+  "ui.96059": {
+   "ar": "تصريح مصنع",
+   "en": ""
+  },
+  "ui.96060": {
+   "ar": "تصريح نقل",
+   "en": ""
+  },
+  "ui.96061": {
+   "ar": "اذكر لنا نوع المعدة أو الحمل ووزنه ومكان التحميل، وسنرسل إليك عرضًا مكتوبًا.",
+   "en": "Tell us the type of equipment or load, its weight and the loading location, and we will send you a written quote."
+  },
+  "ui.96062": {
+   "ar": "للرمل والزلط ومواد البناء التي تُفرَّغ بالقلب.",
+   "en": "For sand, gravel and building materials discharged by tipping."
+  },
+  "ui.96063": {
+   "ar": "للسوائل، ويُحدَّد نوعها وسعتها قبل التسعير.",
+   "en": "For liquids; the type and capacity are determined before pricing."
+  },
+  "ui.96064": {
+   "ar": "للمعدات الثقيلة والمركبات التي لا تنزل من الرصيف وحدها.",
+   "en": "For heavy equipment and vehicles that cannot come off the ramp on their own."
+  },
+  "ui.96065": {
+   "ar": "لنقل المركبات بالعدد.",
+   "en": ""
+  },
+  "ui.96066": {
+   "ar": "إذا كان التصريح مسؤوليتك، نكتب ذلك. وإذا احتجت إلى ترتيب منّا، نكتبه بندًا منفصلًا في العرض.",
+   "en": "If the permit is your responsibility, we write that. If you need us to arrange it, we write it as a separate line on the quote."
+  },
+  "ui.96067": {
+   "ar": "أسعار النقل — ديزل",
+   "en": ""
+  },
+  "ui.96068": {
+   "ar": "كيف نحسب سعر النقلة، وما الذي يُكتب في العرض",
+   "en": "How we calculate the trip price, and what goes on the quote"
+  },
+  "ui.96069": {
+   "ar": "كيف يدخل في الحساب",
+   "en": "How it enters the calculation"
+  },
+  "ui.96070": {
+   "ar": "إضافات",
+   "en": ""
+  },
+  "ui.96071": {
+   "ar": "احسبها بنفسك",
+   "en": ""
+  },
+  "ui.96072": {
+   "ar": "الإضافات ومن يتحملها",
+   "en": ""
+  },
+  "ui.96073": {
+   "ar": "تعطيك الحاسبة تقديرًا للسعر على الخط والحمولة قبل إرسال الطلب، ويأتي العرض النهائي بعد المراجعة.",
+   "en": "The calculator gives you a price estimate for the route and load before you send the order, and the final quote comes after review."
+  },
+  "ui.96074": {
+   "ar": "من ماذا يُحسب السعر",
+   "en": "What the price is calculated from"
+  },
+  "ui.96075": {
+   "ar": "السعر قبل التحرك، لا بعد التسليم",
+   "en": "The price before moving, not after delivery"
+  },
+  "ui.96076": {
+   "ar": "السعر ليس رقمًا واحدًا يُقال في الهاتف. يُحسب من المسافة والوزن ونوع المركبة، ويصلك في عرض مكتوب بالسعر وشروطه ومدة صلاحيته.",
+   "en": "The price is not a single number said over the phone. It is calculated from distance, weight and vehicle type, and reaches you in a written quote with the price, its terms and its validity period."
+  },
+  "ui.96077": {
+   "ar": "العرض المكتوب",
+   "en": ""
+  },
+  "ui.96078": {
+   "ar": "للعطلة مدة مجانية وسعر لليوم بعدها ومن يتحملها، ويُحسب الانتظار بالطريقة نفسها. وتُتفق هذه الأمور قبل التنفيذ وتُكتب في العرض، ولا تظهر في الفاتورة لأول مرة.",
+   "en": "Downtime has a free period, a price for each day after it and a party who bears it, and waiting is calculated the same way. These are agreed before execution and written on the quote, not seen for the first time on the invoice."
+  },
+  "ui.96079": {
+   "ar": "العطلة والانتظار",
+   "en": ""
+  },
+  "ui.96080": {
+   "ar": "العنصر",
+   "en": ""
+  },
+  "ui.96081": {
+   "ar": "الوزن أو الكمية",
+   "en": ""
+  },
+  "ui.96082": {
+   "ar": "انتظار، وعطلة، وتصاريح، ورسوم طريق — كل واحدة بند منفصل",
+   "en": "Waiting, downtime, permits and road tolls — each is a separate line"
+  },
+  "ui.96083": {
+   "ar": "تُقسَّم شرائح كيلومترات، ولكل شريحة سعرها",
+   "en": "Divided into kilometre bands, each with its own price"
+  },
+  "ui.96084": {
+   "ar": "يُضرب سعر الطن أو الوحدة في الكمية المتفق عليها",
+   "en": "The price per tonne or unit is multiplied by the agreed quantity"
+  },
+  "ui.96085": {
+   "ar": "طريقة الحساب والكمية المتفق عليها",
+   "en": ""
+  },
+  "ui.96086": {
+   "ar": "لكل نوع معامل بيعكس تكلفته",
+   "en": ""
+  },
+  "ui.96087": {
+   "ar": "مدة صلاحية العرض",
+   "en": ""
+  },
+  "ui.96088": {
+   "ar": "2% من قيمة كل نقلة تنفذها السيارات والسائقون الذين سجّلتهم، طوال عملهم.",
+   "en": ""
+  },
+  "ui.96089": {
+   "ar": "2% من قيمة كل نقلة سُلّمت واعتمدتها الإدارة، لأي سائق أو سيارة سجّلتها. تظهر لك في حسابك نقلة بنقلة.",
+   "en": ""
+  },
+  "ui.96090": {
+   "ar": "500 جنيه لكل سائق أو مالك سيارات تسجّله، أول ما يتفعّل وينفّذ أول نقلة.",
+   "en": ""
+  },
+  "ui.96091": {
+   "ar": "اعمل وكيلًا رسميًا لديزل في منطقتك: استقطب سائقين وأصحاب سيارات للتسجيل على المنصة، وتابع تشغيلهم، واكسب عمولة على كل تسجيل وعلى كل نقلة ينفذونها. الوكيل عندنا ليس مجرد مسوّق، بل شريك نمو وتشغيل محلي.",
+   "en": ""
+  },
+  "ui.96092": {
+   "ar": "النقل الدولي (السعودية، ليبيا، السودان)النقل البري للبضائعالحمولات الثقيلةأنواع الحمولات",
+   "en": ""
+  },
+  "ui.96093": {
+   "ar": "بعد التسجيل ستدخل حسابك فورًا وترفع المستندات. الإدارة ستراجعها وتفعّل حسابك كوكيل.",
+   "en": ""
+  },
+  "ui.96094": {
+   "ar": "بعد التفعيل تستلم رابطًا خاصًا فيه كود الوكيل الخاص بك. أي سائق أو مالك يسجّل من هذا الرابط (أو يكتب الكود أثناء التسجيل) يُحسب لك تلقائيًا.",
+   "en": ""
+  },
+  "ui.96095": {
+   "ar": "على كل نقلة سُلّمت للسيارات والسائقين الذين سجّلتهم",
+   "en": ""
+  },
+  "ui.96096": {
+   "ar": "عندما يتفعّل السائق أو مالك السيارة الذي سجّلته على ديزل وينفّذ أول نقلة ويسلّمها. التسجيل وحده دون عمل لا يُحسب، لأن الهدف سائقون يعملون فعلًا.",
+   "en": ""
+  },
+  "ui.96097": {
+   "ar": "كيف يُسجّل السائقون باسمي؟",
+   "en": ""
+  },
+  "ui.96098": {
+   "ar": "مثال للتوضيح بالنسب الحالية، وليس وعدًا بدخل ثابت. دخلك الفعلي حسب عدد السائقين العاملين وقيمة نقلاتهم.",
+   "en": ""
+  },
+  "ui.96099": {
+   "ar": "مواعيد العمل: مفتوح 24 ساعة طوال أيام الأسبوع",
+   "en": ""
+  },
+  "ui.96100": {
+   "ar": "نبدأ بعدد محدود من الوكلاء في كل منطقة، والطلبات تُراجع بعناية. سجّل مبكرًا لتحجز منطقتك.",
+   "en": ""
+  },
+  "ui.96101": {
+   "ar": "نعم. تستطيع إدارة سيارات بعض الملاك على التطبيق وأخذ عمولة إدارة تتفق عليها معهم، وهي غير عمولة ديزل.",
+   "en": ""
+  },
+  "ui.96102": {
+   "ar": "نعم، الوكيل يعمل معنا بشكل رسمي بعقد. إذا لم يكن لديك عقد بعد، سجّل طلبك ونوضّح لك المطلوب. والضرائب على دخلك مسؤوليتك حسب وضعك القانوني.",
+   "en": ""
+  },
+  "ui.96103": {
+   "ar": "افتح حساب مورد من الموقع، وارفع مستنداتك، وبعد المراجعة أضف شاحناتك وسائقيك (كل واحد يُراجع)، وبعدها تستلم رحلات وتتابع مستحقاتك من تطبيق الموردين.",
+   "en": ""
+  },
+  "ui.96104": {
+   "ar": "الحاسبة تُخرج السعر الاسترشادي في ثوانٍ دون تسجيل، وبعد التأكيد تتابع الشاحنة على الخريطة.",
+   "en": ""
+  },
+  "ui.96105": {
+   "ar": "السائق يرفع صورة إثبات التسليم (إيصال الاستلام الموقّع) من تطبيقه، وتُسجل على الرحلة. أي عجز أو تلف يجب أن يُكتب على بوليصة النقل وقت الاستلام قبل التوقيع.",
+   "en": ""
+  },
+  "ui.96106": {
+   "ar": "بعد أن تبدأ الرحلة، يشارك السائق موقعه من تطبيق السائقين أو رابط التتبع، ويُحدّث الموقع كل 20 ثانية على الخريطة عندك وعند عميلك. وكذلك ترى مراحل الرحلة: بدأت، ثم حُمّلت، ثم في الطريق، ثم سُلّمت. وتستطيع متابعة رحلتك بعد تسجيل الدخول بحسابك: اكتب رقم الرحلة من الصفحة الرئيسية وسجّل دخولك.",
+   "en": ""
+  },
+  "ui.96107": {
+   "ar": "تحتاج سعرًا دقيقًا لشحنتك؟",
+   "en": ""
+  },
+  "ui.96108": {
+   "ar": "ديزل تعمل 24 ساعة طوال أيام الأسبوع. تستطيع طلب نقلة أو عرض سعر، ومتابعة شحنتك على الخريطة في أي وقت، والتواصل متاح على الهاتف والواتساب طوال اليوم.",
+   "en": ""
+  },
+  "ui.96109": {
+   "ar": "لا، هذا سعر استرشادي وغير ملزم، وهو قبل ضريبة القيمة المضافة. السعر النهائي يُؤكد بعد مراجعة فريق ديزل لتفاصيل الشحنة: نوع البضاعة، ومواعيد التحميل، وظروف الطريق.",
+   "en": ""
+  },
+  "ui.96110": {
+   "ar": "للعميل (شركة): السجل التجاري، والبطاقة الضريبية، وبطاقة الرقم القومي للمسؤول. لصاحب الشاحنات (مورد): بطاقة الرقم القومي، والسجل التجاري أو البطاقة الضريبية. للسائق: بطاقة الرقم القومي، ورخصة القيادة. المستندات تُراجع قبل تفعيل الحساب.",
+   "en": ""
+  },
+  "ui.96111": {
+   "ar": "يُحدد السعر لكل شحنة حسب المسافة والوزن ونوع الشاحنة، وبعد مراجعة الشحنة يصلك سعر مكتوب. اطلب عرض سعر ونرد عليك.",
+   "en": ""
+  },
+  "ui.96112": {
+   "ar": "كيف تُحسب؟",
+   "en": "How is it calculated?"
+  },
+  "ui.96113": {
+   "ar": "أرسل تفاصيل الكمية والمواعيد، ونعود إليك بخطة تحميل وعرض سعر.",
+   "en": "Send the quantity and schedule details, and we will come back to you with a loading plan and a quote."
+  },
+  "ui.96114": {
+   "ar": "الطلبات التي تحتاج أكثر من ١٠ مركبات تُنسَّق كخطة تحميل واحدة: نقاط التحميل، والترتيب، ونوع كل مركبة.",
+   "en": "Orders needing more than 10 vehicles are coordinated as a single loading plan: loading points, sequence, and the type of each vehicle."
+  },
+  "ui.96115": {
+   "ar": "الكميات الموسمية (محاصيل، أعلاف، أسمنت، مشروعات)، والعقود الشهرية، والتحميل من ميناء أو مصنع في يوم واحد، والشحنات التي تُقسَّم على أكثر من نوع مركبة.",
+   "en": "Seasonal quantities (crops, feed, cement, projects), monthly contracts, loading from a port or factory in a single day, and shipments split across more than one vehicle type."
+  },
+  "ui.96116": {
+   "ar": "النقل الدولي (حسب التشغيل والمعابر)النقل البري للبضائعالحمولات الثقيلةأنواع الحمولات",
+   "en": ""
+  },
+  "ui.96117": {
+   "ar": "لكل رحلة متابعة على الخريطة وإثبات تسليم مستقل، ويمكنك متابعتها من حساب واحد.",
+   "en": "Each trip has map tracking and its own proof of delivery, and you can follow them all from one account."
+  },
+  "ui.96118": {
+   "ar": "كل مركبة تُحاسَب على حدة عن النقلة التي نفّذتها فعلًا، ويُكتب السعر لكل مركبة قبل التحرك.",
+   "en": "Each vehicle is billed separately for the trip it actually made, and the price is written for each vehicle before moving."
+  },
+  "ui.96119": {
+   "ar": "عندما تزيد الكمية عن مركبة واحدة، المشكلة ليست السعر فقط: المشكلة الجدول. مَن يتحمّل أولًا، وأي مركبة فين، ومتى تصل. ديزل تدير النقلة كخطة واحدة بأكثر من مركبة.",
+   "en": "When the quantity exceeds one vehicle, the problem isn't only price: it's the schedule. Who loads first, which vehicle is where, and when it arrives. Diesel runs the trip as one plan across several vehicles."
+  },
+  "ui.96120": {
+   "ar": "من ١٠ عربيات وأكثر:",
+   "en": ""
+  },
+  "ui.96121": {
+   "ar": "بعد أن تبدأ الرحلة، يشارك السائق موقعه من تطبيق السائقين أو رابط التتبع، وكذلك ترى مراحل الرحلة: بدأت، ثم حُمّلت، ثم في الطريق، ثم سُلّمت. وإذا كان لديك رابط تتبع من ديزل، افتحه وتابع منه.",
+   "en": "Once the trip starts, the driver shares his location from the drivers' app or the tracking link, and you also see the trip stages: started, loaded, on the way, delivered. If you have a tracking link from Diesel, open it and follow from there."
   }
  }
 }
