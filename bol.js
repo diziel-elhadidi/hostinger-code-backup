@@ -1199,10 +1199,10 @@ function printHtmlRaw(bol, copyKey, opts) {
   // كانوا بيتقصّوا في آخر صفحة ١ (الصندوق ٢٩٠مم وoverflow:hidden). التقسيم بقى قبل «العربية والسائق»
   // فصفحة ١ = الأطراف · المسار والأوقات · مراحل الرحلة · الشحنة · نقاط الرحلة، وصفحة ٢ = العربية والسائق
   // والتأمين والتسليم وباقي الأقسام. ولو قسم مالقاش مكانه، بنقسّم على أول قسم بعد الرابعة.
-  // BOL-PRINT-2P (٣٠ ديسمبر ٢٠٢٦): الفصل بقى قبل «تسليم البضاعة» — صفحة ١ كانت بتسيب ~١٠٠مم فاضية
-  // والشرط كان بيتدفع لصفحة تالتة. صفحة ١ = الأطراف…التأمين · صفحة ٢ = التسليم…الشروط وبيانات الوسيط.
-  let splitAt = secs.findIndex((h) => String(h).includes('تسليم البضاعة'));
-  if (splitAt < 0) splitAt = secs.findIndex((h) => String(h).includes('العربية والسائق'));
+  // BOL-2P-PAGEFIT (٣٠ ديسمبر ٢٠٢٦): نقطة التقسيم زي قرارها المثبّت — قبل «العربية والسائق» (بند ٥).
+  // اللي اتغيّر للورقتين: ضغط المسافات والخطوط في الطباعة، مش مكان الفصل.
+  let splitAt = secs.findIndex((h) => String(h).includes('العربية والسائق'));
+  if (splitAt < 0) splitAt = secs.findIndex((h) => String(h).includes('تسليم البضاعة'));
   if (splitAt < 0) splitAt = Math.max(0, secs.length - 4);
   const page1Secs = secs.slice(0, splitAt);
   const page2Secs = secs.slice(splitAt);
@@ -1326,9 +1326,9 @@ function printHtmlRaw(bol, copyKey, opts) {
     .strip{padding:1.3mm 6mm}
     .head{padding:1.5mm 6mm}
     table.t th,table.t td{padding:.35mm 2mm;font-size:9.2px}
-    .terms{column-count:2;column-gap:4mm}
-    .term{font-size:12.8px;line-height:1.8;margin-bottom:1.5mm}
-    .term p{line-height:1.8}
+    .terms{column-count:1;column-gap:0}
+    .term{font-size:10.2px;line-height:1.42;margin-bottom:1mm}
+    .term p{line-height:1.42}
     /* 2026-12-14 (طلب محمد عبر main): الفوتر في حد الصفحة في كل صفحة، لا بعد آخر محتوى */
     .sec{break-inside:avoid;page-break-inside:avoid;position:static;overflow:visible}   /* BOL-PRINT-OVERLAP: قسم ٥ كان بيتداخل مع بلوك التوقيعات */
     .page{height:auto !important;min-height:297mm;overflow:visible;position:relative;break-after:page;page-break-after:always}   /* 2026-12-21: كان بيقص التوقيعات وبنود الأجرة عند الطباعة */
