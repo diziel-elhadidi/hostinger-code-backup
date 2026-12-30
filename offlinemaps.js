@@ -18,6 +18,8 @@ const LABELS = {
     TO: { ar: 'تنزيل', en: 'Delivery' },
   },
   errors: {
+    MISSING_TILE_URL: { ar: 'إعداد مزود الخرائط ناقص: مفتاح tile_url مش موجود في الإعدادات — مفيش مزود افتراضي في الكود', en: 'Map provider setting missing: tile_url is not set - there is no hardcoded fallback provider' },
+    BAD_TILE_URL: { ar: 'قالب tile_url غير صحيح — لازم يبدأ بـ https:// أو http:// ويحتوي على {z} و{x} و{y}', en: 'tile_url is invalid - it must start with https:// or http:// and contain {z}, {x} and {y}' },
     NO_OPERATION: { ar: 'النقلة غير موجودة', en: 'Operation not found' },
     NO_PLAN: { ar: 'النقلة ملهاش مسار (مكان تحميل وتنزيل)', en: 'Operation has no route' },
     BAD_ZOOM: { ar: 'مستوى التكبير غير صحيح', en: 'Invalid zoom range' },
@@ -89,13 +91,24 @@ function tilePlan(bbox, opts) {
   return { min_zoom: minZoom, max_zoom: hi, capped, cap, count: tiles.length, per_zoom: perZoom, tiles };
 }
 
-// قالب رابط البلاطة من إعدادات السيرفر — مفيش مزود مكتوب في الكود
+// إعدادات مزود البلاطات — من `settings` بس. مفيش مزود مكتوب في الكود: لو tile_url ناقص، الميزة بترفض.
+// القيمة الافتراضية الوحيدة هي أقصى تكبير (١٨) وبتتعرّف هنا وبس.
+const TILE_DEFAULTS = { max_zoom: 18 };
 function tileConfig(settings) {
   const s = settings || {};
+  const raw = String(s.tile_url == null ? '' : s.tile_url).trim();
+  if (!raw) return { ok: false, code: 'MISSING_TILE_URL', key: 'tile_url', ar: LABELS.errors.MISSING_TILE_URL.ar, en: LABELS.errors.MISSING_TILE_URL.en };
+  // سكيمات مسموحة: http/https بس — javascript: و data: و file: تترفض
+  if (!/^https?:\/\//i.test(raw) || !/\{z\}/.test(raw) || !/\{x\}/.test(raw) || !/\{y\}/.test(raw)) {
+    return { ok: false, code: 'BAD_TILE_URL', key: 'tile_url', ar: LABELS.errors.BAD_TILE_URL.ar, en: LABELS.errors.BAD_TILE_URL.en };
+  }
+  const zRaw = nn(s.tile_max_zoom, null);
   return {
-    url: String(s.tile_url || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
-    attribution: String(s.tile_attribution || '© OpenStreetMap'),
-    max_zoom: Math.max(1, Math.min(22, nn(s.tile_max_zoom, 19))),
+    ok: true,
+    url: raw,
+    attribution: String(s.tile_attribution == null ? '' : s.tile_attribution),
+    max_zoom: Math.max(1, Math.min(22, zRaw == null ? TILE_DEFAULTS.max_zoom : zRaw)),
+    max_zoom_source: zRaw == null ? 'default' : 'settings',
   };
 }
 
@@ -160,14 +173,15 @@ function buildPackage(op, placeByCode, settings, opts) {
   const wps = waypointsOf(op, placeByCode);
   const tile = tileConfig(settings);
   const bbox = bboxOf(wps.filter((w) => w.has_coords), o.pad_m);
-  const plan = bbox ? tilePlan(bbox, { min_zoom: o.min_zoom, max_zoom: Math.min(nn(o.max_zoom, 14), tile.max_zoom), cap: o.cap }) : null;
+  const plan = (bbox && tile.ok) ? tilePlan(bbox, { min_zoom: o.min_zoom, max_zoom: Math.min(nn(o.max_zoom, 14), tile.max_zoom), cap: o.cap }) : null;
   return {
     operation: String(op && op.code || '').toUpperCase(),
     driver: op && op.driver || null, truck: op && op.truck || null, status: op && op.status || null,
     waypoints: wps,
     bbox, tile, plan,
     version: packVersion(wps, tile, plan),
-    offline_ready: !!(bbox && plan && plan.count > 0),
+    offline_ready: !!(tile.ok && bbox && plan && plan.count > 0),
+    tile_error: tile.ok ? null : { code: tile.code, key: tile.key, ar: tile.ar, en: tile.en },
     missing_coords: wps.filter((w) => !w.has_coords).map((w) => w.code || w.name || ('#' + w.seq)),
   };
 }
@@ -197,9 +211,10 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid, nf }
   if (opts.min_zoom < 0 || opts.max_zoom > 22 || opts.min_zoom > opts.max_zoom) throw bad(LABELS.errors.BAD_ZOOM.ar);
   const pack = buildPackage(op, placesByCode(), settings, opts);
   if (!pack.waypoints.length) throw bad(LABELS.errors.NO_PLAN.ar);
+  if (pack.tile_error) throw bad(pack.tile_error.ar + ' (' + pack.tile_error.key + ')');
   if (method === 'GET' && p[2] === 'tiles') return send(res, 200, { operation: pack.operation, version: pack.version, tile: pack.tile, bbox: pack.bbox, plan: pack.plan }), true;
   if (method === 'GET' && (p[2] === undefined || p[2] === '')) return send(res, 200, pack), true;
   return false;
 }
 
-module.exports = { LABELS, bboxOf, tileX, tileY, tilesForBbox, tilePlan, tileConfig, packVersion, waypointsOf, parseStops, buildPackage, getOperation, placesByCode, ensure: () => {}, route, canView };
+module.exports = { LABELS, TILE_DEFAULTS, bboxOf, tileX, tileY, tilesForBbox, tilePlan, tileConfig, packVersion, waypointsOf, parseStops, buildPackage, getOperation, placesByCode, ensure: () => {}, route, canView };

@@ -37,19 +37,28 @@ ok('السقف بيقصّ أعلى تكبير', capped.capped === true && capped
 ok('العدد تحت السقف', capped.count <= 20, capped.count);
 
 // ---------- مزود الخرائط من الإعدادات ----------
-const def = O.tileConfig({});
-ok('المزود الافتراضي OpenStreetMap', /openstreetmap/.test(def.url) && def.max_zoom === 19, def);
+const missing = O.tileConfig({});
+ok('مفيش tile_url = رفض صريح', missing.ok === false && missing.code === 'MISSING_TILE_URL', missing);
+ok('الرفض بيسمّي المفتاح', missing.key === 'tile_url', missing.key);
+const js = O.tileConfig({ tile_url: 'javascript:alert(1)' });
+ok('javascript: مرفوض', js.ok === false && js.code === 'BAD_TILE_URL', js);
+ok('data: مرفوض', O.tileConfig({ tile_url: 'data:image/png;base64,xx' }).code === 'BAD_TILE_URL', null);
+ok('file: مرفوض', O.tileConfig({ tile_url: 'file:///etc/passwd/{z}/{x}/{y}' }).code === 'BAD_TILE_URL', null);
+ok('قالب من غير {z}/{x}/{y} مرفوض', O.tileConfig({ tile_url: 'https://tiles.example.com/all.png' }).code === 'BAD_TILE_URL', null);
 const custom = O.tileConfig({ tile_url: 'https://tiles.example.com/{z}/{x}/{y}.png', tile_attribution: '© Example', tile_max_zoom: '17' });
-ok('المزود من الإعدادات', custom.url === 'https://tiles.example.com/{z}/{x}/{y}.png' && custom.max_zoom === 17, custom);
+ok('المزود من الإعدادات', custom.ok === true && custom.url === 'https://tiles.example.com/{z}/{x}/{y}.png' && custom.max_zoom === 17, custom);
 ok('النسبة متسجلة', custom.attribution === '© Example', custom.attribution);
+const noZoom = O.tileConfig({ tile_url: 'https://t.example.com/{z}/{x}/{y}.png' });
+ok('max_zoom ناقص = ١٨ من مكان واحد', noZoom.max_zoom === 18 && noZoom.max_zoom_source === 'default' && O.TILE_DEFAULTS.max_zoom === 18, noZoom);
+ok('http مسموح', O.tileConfig({ tile_url: 'http://t.example.com/{z}/{x}/{y}.png' }).ok === true, null);
 
 // ---------- بصمة الإصدار ----------
 const wps = [{ kind: 'FROM', code: 'A', lat: 30, lng: 31 }, { kind: 'TO', code: 'B', lat: 30.1, lng: 31.1 }];
-const v1 = O.packVersion(wps, def, plan);
+const v1 = O.packVersion(wps, custom, plan);
 ok('البصمة ١٦ حرف', typeof v1 === 'string' && v1.length === 16, v1);
-ok('نفس الحزمة = نفس البصمة', O.packVersion(wps, def, plan) === v1, null);
-ok('المسار اتغير = البصمة اتغيرت', O.packVersion([{ kind: 'FROM', code: 'A', lat: 30, lng: 31 }, { kind: 'TO', code: 'B', lat: 30.2, lng: 31.1 }], def, plan) !== v1, null);
-ok('إعدادات الخريطة اتغيرت = البصمة اتغيرت', O.packVersion(wps, O.tileConfig({ tile_url: 'https://x/{z}/{x}/{y}.png' }), plan) !== v1, null);
+ok('نفس الحزمة = نفس البصمة', O.packVersion(wps, custom, plan) === v1, null);
+ok('المسار اتغير = البصمة اتغيرت', O.packVersion([{ kind: 'FROM', code: 'A', lat: 30, lng: 31 }, { kind: 'TO', code: 'B', lat: 30.2, lng: 31.1 }], custom, plan) !== v1, null);
+ok('إعدادات الخريطة اتغيرت = البصمة اتغيرت', O.packVersion(wps, O.tileConfig({ tile_url: 'https://y.example.com/{z}/{x}/{y}.png' }), plan) !== v1, null);
 
 // ---------- الوقفات ----------
 ok('وقفات JSON بأكواد', O.parseStops('["P2"]')[0].code === 'P2', O.parseStops('["P2"]'));

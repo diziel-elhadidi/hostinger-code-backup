@@ -103,22 +103,49 @@ const ok = (name, cond, extra) => { if (cond) { pass++; } else { fails.push(name
 
   const bad = (m) => Object.assign(new Error(m), { status: 400 });
   const full = db.prepare("SELECT * FROM operations WHERE code='OP-1'").get();
+  const rowBefore = JSON.stringify(db.prepare("SELECT * FROM operations WHERE code='OP-1'").get());
+
+  // ---------- flag: النقلة بتعدي وبتتسجل ----------
   AUDITS.length = 0;
   const flagged = A.gateOp(full, { username: 'ops1' }, bad);
-  ok('flag: النقلة عدّت', !!flagged && flagged.band === 'fine', flagged && flagged.band);
+  ok('flag: النقلة عدّت', !!flagged, flagged);
+  ok('flag: الحمولة اتقرأت صح (مش no_tare)', flagged && flagged.band === 'fine', flagged && flagged.band);
+  ok('flag: الوزن الإجمالي ٢٦ طن', flagged && flagged.weight === 26, flagged && flagged.weight);
+  ok('flag: الحد ٢٠ طن', flagged && flagged.limit === 20, flagged && flagged.limit);
+  ok('flag: الزيادة ٣٠٪', flagged && flagged.pct === 30, flagged && flagged.pct);
   ok('flag: الغرامة ٣٢٠', flagged && flagged.fee_egp === 320, flagged && flagged.fee_egp);
   ok('flag: حالة الكوبري FLAG', flagged && flagged.bridge_state === 'FLAG', flagged && flagged.bridge_state);
   ok('flag: سجل مراجعة تشغيل', AUDITS.some((x) => x.action === 'axle_bridge_flag' && /كوبري/.test(x.extra.note || '')), AUDITS.map((x) => x.action));
+  ok('flag: صف النقلة ما اتغيّرش', JSON.stringify(db.prepare("SELECT * FROM operations WHERE code='OP-1'").get()) === rowBefore, null);
 
+  // ---------- block: النقلة بتترفض وصفها ما بيتغيّرش ----------
   db.prepare('INSERT OR REPLACE INTO settings (k,v) VALUES (?,?)').run('overload_bridge_action', JSON.stringify('block'));
   AUDITS.length = 0;
   let threw = null;
   try { A.gateOp(full, { username: 'ops1' }, bad); } catch (e) { threw = e; }
   ok('block: النقلة اترفضت', !!threw && threw.status === 400, threw && threw.message);
-  ok('block: الرسالة بتقول كوبري والزيادة', !!threw && /كوبري/.test(threw.message) && /30%/.test(threw.message), threw && threw.message);
-  ok('block: اترفض قبل أي تعديل على النقلة', db.prepare("SELECT status FROM operations WHERE code='OP-1'").get().status === 'planned', null);
+  ok('block: الرسالة بتقول كوبري والنسبة', !!threw && /كوبري/.test(threw.message) && /30%/.test(threw.message) && /25/.test(threw.message), threw && threw.message);
+  ok('block: صف النقلة زي ما هو بالحرف', JSON.stringify(db.prepare("SELECT * FROM operations WHERE code='OP-1'").get()) === rowBefore, db.prepare("SELECT * FROM operations WHERE code='OP-1'").get());
   ok('block: سجل منع', AUDITS.some((x) => x.action === 'axle_bridge_block'), AUDITS.map((x) => x.action));
+  ok('block: مفيش سجل flag', !AUDITS.some((x) => x.action === 'axle_bridge_flag'), AUDITS.map((x) => x.action));
+
+  // ---------- نفس الحالة من بوابة الوزن ----------
+  let threwW = null;
+  try { A.gateWeigh(full, 18, 'ops1', bad); } catch (e) { threwW = e; }
+  ok('block: بوابة الوزن بترفض كمان', !!threwW && threwW.status === 400 && /كوبري/.test(threwW.message), threwW && threwW.message);
+  ok('block: صف النقلة لسه زي ما هو بعد بوابة الوزن', JSON.stringify(db.prepare("SELECT * FROM operations WHERE code='OP-1'").get()) === rowBefore, null);
+
+  // ---------- رجوع flag: نفس النقلة بتعدي ----------
+  db.prepare('INSERT OR REPLACE INTO settings (k,v) VALUES (?,?)').run('overload_bridge_action', JSON.stringify('flag'));
+  const flagged2 = A.gateOp(full, { username: 'ops1' }, bad);
+  ok('رجوع flag: النقلة عدّت تاني', !!flagged2 && flagged2.bridge_state === 'FLAG', flagged2 && flagged2.bridge_state);
   db.prepare('DELETE FROM settings WHERE k=?').run('overload_bridge_action');
+
+  // ---------- نقلة زيادة بسيطة: مفيش كوبري ----------
+  db.prepare("UPDATE operations SET tons=12 WHERE code='OP-1'").run();   // ٨ + ١٢ = ٢٠ = الحد بالظبط
+  const okRow = A.gateOp(db.prepare("SELECT * FROM operations WHERE code='OP-1'").get(), { username: 'ops1' }, bad);
+  ok('عند الحد بالظبط: مفيش منع كوبري', !!okRow && okRow.bridge_state === 'NONE', okRow && okRow.bridge_state);
+  db.prepare("UPDATE operations SET tons=18 WHERE code='OP-1'").run();
 
   // ---------- meta بيوري الإجراء الحالي ----------
   const m = A.meta();

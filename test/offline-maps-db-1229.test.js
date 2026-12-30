@@ -10,7 +10,7 @@ const db = new DatabaseSync(':memory:');
 const dbPath = path.join(__dirname, '..', 'db.js');
 const madeStub = !fs.existsSync(dbPath);
 if (madeStub) fs.writeFileSync(dbPath, 'module.exports = {};\n');
-const SETTINGS = { tile_url: 'https://tiles.example.com/{z}/{x}/{y}.png', tile_attribution: '© Example Maps', tile_max_zoom: 18 };
+let SETTINGS = { tile_url: 'https://tiles.example.com/{z}/{x}/{y}.png', tile_attribution: '© Example Maps', tile_max_zoom: 18 };
 const stub = {
   db, now: () => new Date().toISOString(), tx: (fn) => fn(), audit: () => {}, noTest: () => '',
   getSettings: () => SETTINGS, setSetting: () => {}, bump: () => {},
@@ -89,6 +89,19 @@ const counts = () => ({ ops: db.prepare('SELECT COUNT(*) c FROM operations').get
   const partial = await call(['offlinemaps', 'OP-2'], 'GET');
   ok('مكان من غير إحداثيات بيتقال', partial.status === 200 && partial.body.missing_coords.join(',') === 'NOCRD', partial.body && partial.body.missing_coords);
   ok('لسه فيه بلاطات من الباقي', partial.body && partial.body.plan.count > 0, partial.body && partial.body.plan.count);
+
+  // ---------- مزود الخرائط: ناقص أو مسموم = رفض ----------
+  const keep = SETTINGS;
+  SETTINGS = { tile_attribution: '© X' };
+  const noProvider = await call(['offlinemaps', 'OP-1'], 'GET');
+  ok('tile_url ناقص = 400 وبيسمّي المفتاح', noProvider.threw && noProvider.status === 400 && /tile_url/.test(noProvider.message), noProvider.message);
+  SETTINGS = { tile_url: 'javascript:alert(1)//{z}/{x}/{y}' };
+  const jsUrl = await call(['offlinemaps', 'OP-1'], 'GET');
+  ok('javascript: مرفوض على الراوت', jsUrl.threw && jsUrl.status === 400, jsUrl.message);
+  SETTINGS = { tile_url: 'data:text/html,{z}{x}{y}' };
+  const dataUrl = await call(['offlinemaps', 'OP-1'], 'GET');
+  ok('data: مرفوض على الراوت', dataUrl.threw && dataUrl.status === 400, dataUrl.message);
+  SETTINGS = keep;
 
   // ---------- صلاحيات وأخطاء ----------
   const missing = await call(['offlinemaps', 'OP-NONE'], 'GET');

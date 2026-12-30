@@ -313,6 +313,14 @@ function gateWeigh(op, weight, me, bad, opts) {
   const _pl = _tk && Number(_tk.gross_kg) > 0 ? Number(_tk.gross_kg) / 1000 : null;
   const _tare = _tk && Number(_tk.empty_kg) > 0 ? Number(_tk.empty_kg) / 1000 : null;
   const c = check(cfg, weight, _pl, _tare); if (!c) return null;
+  // 2026-12-30 (٢٧٩٠): نفس إجراء الكوبري على بوابة الوزن
+  if (c.bridge_state === 'BLOCK') {
+    try { D.audit(me, 'axle_bridge_block', 'operations', op.code || '', { side: 'weigh', truck: op.truck, limit: c.limit, weight: c.weight, pct: c.pct, bridge_ban_pct: c.bridge_ban_pct }); } catch (e) { }
+    throw bad('ممنوع كوبري: الزيادة ' + c.pct + '% فوق الحد (' + c.limit + ' طن) وأكتر من ' + c.bridge_ban_pct + '% — القرار ٩٠٧/٢٠٢٦ بيمنع المرور على الكباري فوق النسبة دي. نزّل الحمولة أو غيّر الطريق.');
+  }
+  if (c.bridge_state === 'FLAG') {
+    try { D.audit(me, 'axle_bridge_flag', 'operations', op.code || '', { side: 'weigh', truck: op.truck, limit: c.limit, weight: c.weight, pct: c.pct, bridge_ban_pct: c.bridge_ban_pct, note: 'ممنوع كوبري — زيادة فوق ' + c.bridge_ban_pct + '% (مراجعة تشغيل)' }); } catch (e) { }
+  }
   if ((cfgSrc === 'settings' || cfgSrc === 'derived') && c.band !== 'ok') { try { D.audit(me, 'axle_default_limit_warn', 'operations', op.code || '', { side: 'weigh', truck: op.truck, limit: c.limit, weight: c.weight, pct: c.pct, band: c.band, source: cfgSrc, note: cfgSrc === 'derived' ? 'الحد مشتق من عدد المحاور — تحذير بس' : 'الحد من الإعدادات — تحذير بس' }); } catch (e) { } }   // 2026-12-21: نفس القاعدة على الوزن
   if (c.band === 'block') {
     // 2026-12-21: warngate — off = نفس السلوك القديم (يرمي)، warn بيسجل وبيعدي.
