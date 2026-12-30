@@ -137,7 +137,10 @@ const READS = ['/api/ledger', '/api/audit', '/api/operations'];
   const rf = await call('POST', '/api/auth/refresh', { cookie: ck, body: {} });
   ok(!(rf.status === 403 && gateMsg(rf)), 'مسارات الجلسة (refresh) مش بتتقفل ببوابة المراجع', { status: rf.status, body: String(rf.body || '').slice(0, 160) });
   const sg = await call('POST', '/api/signup', { cookie: ck, body: { name: 'x' } });
-  ok(sg.status === 403 && gateMsg(sg), 'reviewer مابيفتحش حساب جديد (signup اتقفل)', { status: sg.status, body: String(sg.body || '').slice(0, 160) });
+  // 2026-12-30: قفل البيئة (401 «البيئة دي مقفولة») رد الحارس برضه — المهم إن التسجيل ما اتمش.
+  const sgEnvLocked = sg.status === 401 && /البيئة دي مقفولة|environment is locked/i.test(String(sg.body || ''));
+  ok((sg.status === 403 && gateMsg(sg)) || sgEnvLocked, 'reviewer مابيفتحش حساب جديد (signup اتقفل)', { status: sg.status, body: String(sg.body || '').slice(0, 160) });
+  ok(sg.status !== 200 && sg.status !== 201, 'تسجيل حساب reviewer ما نجحش بأي حال', sg.status);
 
   // ---- ٥) مفيش دور تاني اتأثر: البوابة نفسها ----
   const roles = new Set([].concat(Object.keys(M.ROLES || {}), R.BASE || [], Object.keys(R.LEAD || {}), R.EXT || [], R.NAMED || []));

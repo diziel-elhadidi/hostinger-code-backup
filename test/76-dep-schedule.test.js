@@ -81,7 +81,7 @@ const metaSrc = fs.readFileSync(path.join(__dirname, '..', 'meta.js'), 'utf8');
 ok(/pay_sched_after_load: 50/.test(metaSrc) && /pay_sched_before_unload: 40/.test(metaSrc), 'افتراضي الإعدادات في meta: ٥٠ و٤٠');
 ok(!/pay_sched_after_load: 60/.test(metaSrc), 'مفيش ٦٠ متبقي في افتراضي meta');
 const srv = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-ok(/g\('after_load', 50\)/.test(srv) && /g\('before_unload', 40\)/.test(srv), 'حفظ جدول السداد على السيرفر بياخد ٥٠/٤٠ افتراضي');
+ok(/g\('after_load',\s*_dflt\('pay_sched_after_load',\s*50\)\)/.test(srv) && /g\('before_unload',\s*_dflt\('pay_sched_before_unload',\s*40\)\)/.test(srv), 'حفظ جدول السداد على السيرفر بياخد ٥٠/٤٠ افتراضي');
 
 console.log(fail ? '\nFAILED 76 — ' + fail + '/' + (pass + fail) : '\nOK 76 — ' + pass + '/' + pass + ' فحص: جدول السداد ١٠/٥٠/٤٠');
 process.exit(fail ? 1 : 0);
