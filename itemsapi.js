@@ -46,16 +46,53 @@ function list(q) {
   return { ok: true, items, count: items.length, total, limit, offset, counts: counts(q), sync: m ? { synced_at: m.synced_at, rows: m.rows, by: m.synced_by, error: m.error || null, stale } : { synced_at: null, rows: 0, by: '', error: null, stale: true } };
 }
 
+
+// SHEET-ITEMS-036: تاب «الحزم وحالاتها» — التجميع في SQL مش في الواجهة.
+function packages(q) {
+  const w = where({ role: q.role, dept: q.dept, status: q.status, build_state: q.build_state, q: q.q });
+  const rows = D.db.prepare(`SELECT COALESCE(NULLIF(package,''),'—') AS key, COUNT(*) AS total,
+      SUM(CASE WHEN state='open' THEN 1 ELSE 0 END) AS open,
+      SUM(CASE WHEN state='closed' THEN 1 ELSE 0 END) AS closed,
+      SUM(CASE WHEN state='canceled' THEN 1 ELSE 0 END) AS canceled
+    FROM sheet_items` + w.sql + ' GROUP BY key ORDER BY total DESC, key ASC').all(...w.args);
+  const bs = D.db.prepare(`SELECT COALESCE(NULLIF(package,''),'—') AS key, COALESCE(NULLIF(build_state,''),'—') AS bs, COUNT(*) c
+    FROM sheet_items` + w.sql + ' GROUP BY key, bs').all(...w.args);
+  const byKey = {};
+  for (const r of bs) { (byKey[r.key] = byKey[r.key] || {})[r.bs] = r.c; }
+  const out = rows.map((r) => ({ key: r.key, name: r.key, total: r.total, open: r.open, closed: r.closed, canceled: r.canceled, by_build_state: byKey[r.key] || {} }));
+  const m = S.meta();
+  return { ok: true, packages: out, count: out.length, total: out.reduce((n, p) => n + p.total, 0), sync: m ? { synced_at: m.synced_at, stale: !m.synced_at || (Date.now() - Date.parse(m.synced_at) > 3 * 3600 * 1000) } : { synced_at: null, stale: true } };
+}
+
+// تاب «المستخدمين»: الدور · العدد · النسبة · مقفول · مبني.
+function roles(q) {
+  const w = where({ dept: q.dept, status: q.status, q: q.q });
+  const rows = D.db.prepare(`SELECT COALESCE(NULLIF(role,''),'—') AS role, COUNT(*) AS total,
+      SUM(CASE WHEN state='closed' THEN 1 ELSE 0 END) AS closed,
+      SUM(CASE WHEN state='canceled' THEN 1 ELSE 0 END) AS canceled,
+      SUM(CASE WHEN build_state LIKE '%مبني%' OR evidence_state LIKE '%مبني%' THEN 1 ELSE 0 END) AS built
+    FROM sheet_items` + w.sql + ' GROUP BY role ORDER BY total DESC, role ASC').all(...w.args);
+  const all = rows.reduce((n, r) => n + r.total, 0) || 1;
+  const out = rows.map((r) => ({ role: r.role, total: r.total, pct: Math.round((r.total * 1000) / all) / 10, closed: r.closed, canceled: r.canceled, built: r.built }));
+  return { ok: true, roles: out, count: out.length, total: rows.reduce((n, r) => n + r.total, 0) };
+}
+
 async function route(ctx) {
   const { req, res, url, method, u, send, bad, forbid } = ctx;
   const path = String(url.pathname || '');
-  if (path !== '/api/items' && path !== '/api/items/sync') return false;
+  if (['/api/items', '/api/items/sync', '/api/items/packages', '/api/items/roles'].indexOf(path) < 0) return false;
   const role = String((u && u.role) || '');
   if (!u || !STAFF.includes(role)) throw forbid('شاشة البنود لفريق ديزل بس');
   if (path === '/api/items' && method === 'GET') {
     const q = { role: qs(url.searchParams.get('role')), dept: qs(url.searchParams.get('dept')), status: qs(url.searchParams.get('status')), state: qs(url.searchParams.get('state')), build_state: qs(url.searchParams.get('build_state')), q: qs(url.searchParams.get('q'), 60), limit: url.searchParams.get('limit'), offset: url.searchParams.get('offset') };
     if (q.state && ['open', 'closed', 'canceled'].indexOf(q.state) < 0) throw bad('state لازم يكون open أو closed أو canceled');
     return send(res, 200, list(q)), true;
+  }
+  if (path === '/api/items/packages' && method === 'GET') {
+    return send(res, 200, packages({ role: qs(url.searchParams.get('role')), dept: qs(url.searchParams.get('dept')), status: qs(url.searchParams.get('status')), build_state: qs(url.searchParams.get('build_state')), q: qs(url.searchParams.get('q'), 60) })), true;
+  }
+  if (path === '/api/items/roles' && method === 'GET') {
+    return send(res, 200, roles({ dept: qs(url.searchParams.get('dept')), status: qs(url.searchParams.get('status')), q: qs(url.searchParams.get('q'), 60) })), true;
   }
   if (path === '/api/items/sync') {
     if (method !== 'POST') throw bad('المزامنة POST بس');
@@ -67,4 +104,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, list, counts };
+module.exports = { route, list, counts, packages, roles };
