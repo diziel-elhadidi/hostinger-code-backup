@@ -5167,3 +5167,18 @@ CREATE TABLE IF NOT EXISTS carrier_specialty (
   detail TEXT,
   computed_at TEXT
 );
+
+-- 2026-12-29 (LOAD-PLAN-1229): جدول الميزة — يتعمل مع schemaboot عند الإقلاع (IF NOT EXISTS)
+CREATE TABLE IF NOT EXISTS load_plans (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  dock TEXT,
+  slot_start TEXT,
+  slot_end TEXT,
+  tons REAL,
+  status TEXT,
+  at TEXT,
+  by TEXT
+);
+CREATE INDEX IF NOT EXISTS load_plans_day ON load_plans(day, dock);

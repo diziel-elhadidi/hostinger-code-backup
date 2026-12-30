@@ -2,6 +2,13 @@
 // 2026-12-14 (طلب محمد عبر Main): كل قائمة في /api/public ترجع أيضًا <name>_i18n بنفس الترتيب — {code, ar, en}.
 // الكود ثابت إنجليزي، والـen ترجمة مهنية. القائمة الأصلية تبقى كما هي (إضافة لا استبدال) من أجل التطبيقات القديمة.
 const T = {
+  // 2026-12-29 (LOAD-PLAN-1229): أسباب النقلة اللي مش لاقية موعد تحميل
+  load_plan_reasons: {
+    'مفيش سعة': ['NO_CAPACITY', 'No free capacity'],
+    'جاهزة بعد آخر ميعاد': ['AFTER_WINDOW', 'Ready after the last slot'],
+    'مفيش بوابة متاحة': ['NO_DOCKS', 'No dock available'],
+    'بيانات النقلة ناقصة': ['BAD_TRIP', 'Trip data is incomplete'],
+  },
   // 2026-12-29 (CARRIER-SPECIALTY-1229): أنواع تخصص الناقل
   carrier_specialty_kinds: {
     'جديد': ['NEW', 'New'],
