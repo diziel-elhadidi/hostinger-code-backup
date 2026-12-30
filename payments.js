@@ -7,9 +7,19 @@
 function dueFor(row, raw, K) {
   const r2n = (x) => Math.round((Number(x) + Number.EPSILON) * 100) / 100;
   const rr = row || raw || {};
-  if (rr.cinv != null && +rr.cinv > 0) return r2n(rr.cinv);
-  if (rr.client_price != null && +rr.client_price > 0) return r2n(require('./paygate').clientTotalDue(rr));
-  return row ? K.clientTotal(row) : K.clientTotal(raw);
+  if (rr.cinv != null && +rr.cinv > 0) return r2n(rr.cinv);                                   // ١) الفاتورة لو محسوبة
+  if (rr.client_price != null && +rr.client_price > 0) return r2n(require('./paygate').clientTotalDue(rr));   // ٢) سعر النقلة + الإداري
+  // ٣) الصف الخام: K.clientTotal، ولو رجّع null (نقلة مش في الحساب) نحسب من الريت × الكمية.
+  //    وبعدها الإداري ٣٪ من الإعدادات — نفس مصدر الفاتورة. (PAYMENTS-REMAINING-NEGATIVE، ٣٠/١٢/٢٠٢٦)
+  let base = row ? K.clientTotal(row) : K.clientTotal(raw);
+  if (base == null || !(+base > 0)) {
+    const cp = +rr.c_rate || 0, q = +rr.qty_plan || 1;
+    if (cp > 0) base = cp * q;
+  }
+  if (base == null || !(+base > 0)) return null;
+  let pct = 0;
+  try { pct = Number(require('./adminfee').rateFor(rr.code)) || 0; } catch (e) { pct = 0; }
+  return r2n(+base * (1 + pct));
 }
 module.exports = function createPayments(D) {
   const nowISO = () => new Date().toISOString();
