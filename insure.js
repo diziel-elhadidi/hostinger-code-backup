@@ -3,6 +3,7 @@
 // القاعدة (قرار محمد عبر main 2026-12-17): مستند تأمين مربوط + تاريخ ساري وقت البدء + مبلغ > 0. ناقص أي واحد = النقلة مبتنطلقش.
 // مفيش مساس بإنشاء الطلب ولا الإسناد.
 const D = require('./db');
+const PS = require('./permscope');   // PERMS-17 / UJ-IN-05: المالك بيقرا تجديدات عربيته
 
 // بند 525 (2026-12-18): رقم وثيقة تأمين الناقل وشركة التأمين — إضافة فقط، NULL على الصفوف القديمة.
 // رقم الوثيقة لازم يطبع على كل بوليصة، فمكانه على الوحدة (عربية/قاطرة) اللي الوثيقة بتاعتها.
@@ -210,7 +211,8 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send, readBody, forbid, nf } = ctx;
   if (!p || (p[0] !== 'insure-renewals' && p[0] !== 'insure-sale')) return false;
   const role = String((u && u.role) || '');
-  const canRead = !!u && ['admin', 'executive', 'operations', 'accountant', 'fin_mgr'].includes(role);
+  const STAFF_READ = ['admin', 'executive', 'operations', 'accountant', 'fin_mgr'];
+  const canRead = !!u && (STAFF_READ.includes(role) || PS.isSideAccount(u));   // UJ-IN-05: المالك كان بيجدّد ومش قادر يقرا
   const canWrite = !!u && (['admin', 'executive', 'operations'].includes(role) || (() => { try { return require('./itperms').isOwner(u) === true; } catch (e) { return false; } })());
   if (p[0] === 'insure-sale') {   // بند خارجي ٥: بيع التأمين على النقلة — مقفول بمفتاح insurance_sale_enabled لحد التعاقد
     const EXT = require('./extgates');
@@ -223,8 +225,10 @@ async function route(ctx) {
   }
   if (method === 'GET') {
     if (!canRead) throw forbid('تجديدات التأمين للعمليات والإدارة والمالية');
-    if (p[1] === 'due') return send(res, 200, renewalsDue()), true;
-    return send(res, 200, { rows: renewalsList(url.searchParams.get('status')), lead_days: renewLeadDays(), can_write: canWrite }), true;
+    const staffRead = STAFF_READ.includes(role);
+    if (p[1] === 'due') { const dd = renewalsDue(); return send(res, 200, staffRead ? dd : (dd || []).filter((r) => PS.hasTruck(u, r && r.unit_code))), true; }
+    const rws = renewalsList(url.searchParams.get('status'));
+    return send(res, 200, { rows: staffRead ? rws : (rws || []).filter((r) => PS.hasTruck(u, r && r.unit_code)), lead_days: renewLeadDays(), can_write: canWrite }), true;
   }
   if (method !== 'POST') throw nf();
   if (!canWrite) throw forbid('تأكيد التجديد للعمليات والإدارة');

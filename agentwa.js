@@ -232,9 +232,19 @@ async function route(ctx) {
   const { req, res, url, p, method, u, send: out, readBody, bad, forbid, nf } = ctx;
   if (!p || p[0] !== 'agent-wa') return false;
   const canWrite = !!u && ['admin', 'executive', 'sales', 'sales_mgr', 'ops_mgr', 'operations'].includes(String(u.role));
-  const canRead = !!u && ['admin', 'executive', 'sales', 'sales_mgr', 'ops_mgr', 'operations', 'accountant', 'data'].includes(String(u.role));
+  const isAgentAcct = !!u && String(u.role) === 'agent';   // PERMS-17 / UJ-PRICE-11
+  const canRead = !!u && (['admin', 'executive', 'sales', 'sales_mgr', 'ops_mgr', 'operations', 'accountant', 'data'].includes(String(u.role)) || isAgentAcct);
   if (method === 'GET') {
     if (!canRead) throw forbid('رسائل الوكلاء للمبيعات والتشغيل والإدارة');
+    // UJ-PRICE-11: الوكيل بيشوف رسايله هو بس — لا قايمة وكلاء ولا ملخص كل الوكلاء ولا معاينة.
+    if (isAgentAcct) {
+      const _mine = String((u && u.party) || '').trim();
+      if (!_mine) throw forbid('حساب الوكيل مش مربوط بطرف');
+      const a0 = p[1] || '';
+      if (a0 === 'log') return out(res, 200, logList({ party: _mine, limit: +url.searchParams.get('limit') })), true;
+      if (a0 === 'state') return out(res, 200, state(_mine)), true;
+      throw forbid('رسايل الوكيل: السجل وحالته بس');
+    }
     const a = p[1] || '';
     if (!a) return out(res, 200, overview()), true;
     if (a === 'log') return out(res, 200, logList({ party: url.searchParams.get('party'), limit: +url.searchParams.get('limit') })), true;

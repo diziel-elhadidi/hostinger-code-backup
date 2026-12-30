@@ -32,6 +32,7 @@ const Q_WAIT = 'مطلوب', Q_GOT = 'مستلم', Q_CHOSEN = 'مختار', Q_LO
 const err = (m) => { const e = new Error(m); e.status = 400; return e; };
 const nf = (m) => { const e = new Error(m); e.status = 404; return e; };
 const forbid = (m) => { const e = new Error(m); e.status = 403; return e; };
+const PS = require('./permscope');   // PERMS-17 / UJ-MT-05 · UJ-NOTIF-09
 const need = (u, roles, msg) => { if (!u || !roles.includes(u.role)) throw forbid(msg); };
 const clip = (v, n) => String(v == null ? '' : v).trim().slice(0, n || 300);
 const num = (v) => { if (v === '' || v == null) return 0; const n = Number(String(v).replace(/,/g, '')); return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN; };
@@ -102,8 +103,11 @@ function rankQuotes(list) {
 }
 
 function openRequest(b, u) {
-  need(u, WRITE, 'فتح طلب عروض للتشغيل والأسطول');
-  const truckCode = clip(b && b.truck, 40);
+  // PERMS-17 (UJ-MT-05): صاحب العربية يفتح طلب عروض على عربيته هو؛ الباقي للتشغيل.
+  const _truck0 = clip(b && b.truck, 40);
+  const _own = PS.isSideAccount(u) && PS.hasTruck(u, _truck0);
+  if (!_own) need(u, WRITE, 'فتح طلب عروض للتشغيل والأسطول');
+  const truckCode = _truck0;
   if (!truckCode) throw err('اكتب كود العربية');
   const t = truckOf(truckCode);
   if (!t) throw err('العربية ' + truckCode + ' مش موجودة في الأسطول');
@@ -199,10 +203,12 @@ async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'workshop-quotes') return false;
   if (!u) throw forbid('محتاج تسجيل دخول');
-  if (!READ.includes(u.role)) throw forbid('عروض الورش للتشغيل والأسطول والحسابات والإدارة');
-  if (method === 'GET' && !p[1]) { const q = ctx.url && ctx.url.searchParams; send(ctx.res, 200, { rows: list({ status: q && q.get('status'), truck: q && q.get('truck') }) }); return true; }
-  if (method === 'GET' && p[1]) { send(ctx.res, 200, card(decodeURIComponent(p[1]))); return true; }
-  if (method === 'POST' && !p[1]) { if (!WRITE.includes(u.role)) throw forbid('فتح طلب عروض للتشغيل والأسطول'); send(ctx.res, 200, openRequest(await readBody(ctx.req), u)); return true; }
+  // PERMS-17 (٣٠ ديسمبر ٢٠٢٦): صاحب العربية بيقرا عروض ورش عربيته ويفتح طلب عليها؛ اختيار العرض يفضل للتشغيل.
+  const side = PS.isSideAccount(u);
+  if (!READ.includes(u.role) && !side) throw forbid('عروض الورش للتشغيل والأسطول والحسابات والإدارة');
+  if (method === 'GET' && !p[1]) { const q = ctx.url && ctx.url.searchParams; let rows = list({ status: q && q.get('status'), truck: q && q.get('truck') }); if (side && !READ.includes(u.role)) rows = rows.filter((r) => PS.hasTruck(u, r.truck)); send(ctx.res, 200, { rows }); return true; }
+  if (method === 'GET' && p[1]) { const v = card(decodeURIComponent(p[1])); if (side && !READ.includes(u.role) && !PS.hasTruck(u, v && v.truck)) throw forbid('عروض عربية مش بتاعتك'); send(ctx.res, 200, v); return true; }
+  if (method === 'POST' && !p[1]) { const b = await readBody(ctx.req); if (side && !WRITE.includes(u.role)) { if (!PS.hasTruck(u, b && b.truck)) throw forbid('فتح طلب عروض لعربية مش بتاعتك'); } else if (!WRITE.includes(u.role)) throw forbid('فتح طلب عروض للتشغيل والأسطول'); send(ctx.res, 200, openRequest(b, u)); return true; }
   if (method === 'POST' && p[1] && p[2] === 'submit') { if (!WRITE.includes(u.role)) throw forbid('تقديم عرض للتشغيل والأسطول'); send(ctx.res, 200, submit(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
   if (method === 'POST' && p[1] && p[2] === 'select') { if (!WRITE.includes(u.role)) throw forbid('اختيار عرض للتشغيل والأسطول'); send(ctx.res, 200, select(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
   if (method === 'POST' && p[1] && p[2] === 'cancel') { if (!WRITE.includes(u.role)) throw forbid('إلغاء الطلب للتشغيل والأسطول'); send(ctx.res, 200, cancel(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }

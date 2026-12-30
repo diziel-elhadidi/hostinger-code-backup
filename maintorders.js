@@ -14,6 +14,7 @@
 // ============================================================================
 const D = require('./db');
 const K = require('./compute');
+const PS = require('./permscope');   // PERMS-17 / UJ-MT-03: صاحب العربية على عربيته
 
 const OPEN = ['مفتوح', 'قيد التنفيذ', 'بانتظار الاعتماد'];
 const ALL = OPEN.concat(['منتهي', 'ملغي']);
@@ -247,21 +248,31 @@ async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'maint-orders') return false;
   if (!u) throw forbid('محتاج تسجيل دخول');
-  if (!READ_ROLES.includes(u.role)) throw forbid('أوامر الصيانة للتشغيل والأسطول والحسابات والإدارة');
-  if (method === 'GET' && p[1] === 'report') { send(ctx.res, 200, report(Object.fromEntries((ctx.url && ctx.url.searchParams) || []))); return true; }
+  // PERMS-17 (٣٠ ديسمبر ٢٠٢٦): صاحب العربية (الدور في الشيت: مالك) بيقرا أوامر عربيته ويفتح أمر عليها.
+  //   تحريك الأمر واعتماد تكلفته يفضل للتشغيل والحسابات — الاعتماد المالي مش بيتفتح للطرف.
+  const side = PS.isSideAccount(u);
+  if (!READ_ROLES.includes(u.role) && !side) throw forbid('أوامر الصيانة للتشغيل والأسطول والحسابات والإدارة');
+  if (method === 'GET' && p[1] === 'report') {
+    if (side && !READ_ROLES.includes(u.role)) throw forbid('تقرير أوامر الصيانة للتشغيل والأسطول والحسابات والإدارة');
+    send(ctx.res, 200, report(Object.fromEntries((ctx.url && ctx.url.searchParams) || []))); return true;
+  }
   if (method === 'GET' && !p[1]) {
     const q = ctx.url && ctx.url.searchParams;
-    send(ctx.res, 200, { rows: list({ status: q && q.get('status'), truck: q && q.get('truck'), open: q && q.get('open') === '1' }) });
+    let rows = list({ status: q && q.get('status'), truck: q && q.get('truck'), open: q && q.get('open') === '1' });
+    if (side && !READ_ROLES.includes(u.role)) rows = rows.filter((r) => PS.hasTruck(u, r.truck));   // أوامر عربيته بس
+    send(ctx.res, 200, { rows });
     return true;
   }
-  if (method === 'GET' && p[1]) { const r = get(decodeURIComponent(p[1])); if (!r) throw nf('أمر الصيانة غير موجود'); send(ctx.res, 200, Object.assign(r, { events: events(r.code), downtime_hours: downtimeHours(r) })); return true; }
+  if (method === 'GET' && p[1]) { const r = get(decodeURIComponent(p[1])); if (!r) throw nf('أمر الصيانة غير موجود'); if (side && !READ_ROLES.includes(u.role) && !PS.hasTruck(u, r.truck)) throw forbid('أمر صيانة عربية مش بتاعتك'); send(ctx.res, 200, Object.assign(r, { events: events(r.code), downtime_hours: downtimeHours(r) })); return true; }
   if (method === 'POST' && p[1] === 'from-incident' && p[2]) {   // UJ-DISP-11-3: أمر صيانة من الحادث
     if (!WRITE_ROLES.includes(u.role)) throw forbid('فتح أمر صيانة للتشغيل والأسطول');
     send(ctx.res, 200, fromIncident(decodeURIComponent(p[2]), await readBody(ctx.req), u)); return true;
   }
   if (method === 'POST' && !p[1]) {
-    if (!WRITE_ROLES.includes(u.role)) throw forbid('فتح أمر صيانة للتشغيل والأسطول');
-    send(ctx.res, 200, create(await readBody(ctx.req), u)); return true;
+    const b = await readBody(ctx.req);
+    if (side && !WRITE_ROLES.includes(u.role)) { if (!PS.hasTruck(u, b && b.truck)) throw forbid('فتح أمر صيانة لعربية مش بتاعتك'); }
+    else if (!WRITE_ROLES.includes(u.role)) throw forbid('فتح أمر صيانة للتشغيل والأسطول');
+    send(ctx.res, 200, create(b, u)); return true;
   }
   if (method === 'POST' && p[1] && p[2]) {
     if (!WRITE_ROLES.includes(u.role)) throw forbid('تحريك أمر صيانة للتشغيل والأسطول');
