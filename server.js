@@ -1200,7 +1200,27 @@ function prepare(e, input, u, existing, opts = {}) {
         if (mine) { if (!full.currency) { if (mine[0] !== M.BASE_CUR) out.currency = full.currency = mine[0]; } else if (!mine.includes(K.curOf(full.currency))) throw bad(`النقلة ${o9.code} حسابها مع هذا الطرف بعملة (${mine.join(' / ')}). سجّل الحركة بنفس العملة.`); } } }
     if (full.operation) { const o = comp.maps.ops.get(full.operation); if (!o) throw bad('كود العملية غير موجود'); const cl = o.client, sp = o.supplier; if (isCl && full.party !== cl) throw bad(`العملية ${o.code} تخص العميل ${cl}`); if (!isCl && ![sp, o._o1, o._o2, o.broker].includes(full.party)) throw bad(`الطرف ${full.party} ليس من أطراف العملية ${o.code}`);
       if (!existing && o.status === 'ملغاة') throw bad(`العملية ${o.code} ملغاة ولا تُسجَّل عليها حركات`);
-      if (!existing && isCl && !o._pod) throw bad(`العملية ${o.code} لا تزال بدون إثبات تسليم (POD) مرفوع — لا يمكن تسجيل تحصيل أو خصم من حساب العميل عليها قبل رفعه.`);   // PH-04: الإيراد مرتبط بإثبات التسليم زي العمولة بالظبط (p54h37)
+      // DELIVERY-GATE-REQUIRES-FULL-SETTLEMENT-BEFORE-POD (٣٠/١٢/٢٠٢٦): كان التحصيل من العميل ممنوع **كله** قبل POD،
+      //   والـPOD بعد التسليم (١٣)، والتسليم ممنوع قبل القفل بالكامل ⇒ دورة مقفولة مستحيل تخلص، ومخالفة لسياسة محمد
+      //   (١٠٪ عربون · ٥٠٪ بعد التحميل · ٤٠٪ قبل التفريغ) اللي بتقتضي تحصيل قبل التسليم. بقى: مسموح لحد **المستحق قبل التسليم**
+      //   (عربون + بعد التحميل) بدون POD، وأي تحصيل فوق النسبة دي (شريحة «قبل التفريغ») لسه محتاج POD.
+      if (!existing && isCl && !o._pod) {
+        const _ps = require('./paysched').pcts();
+        const _cap = Math.round(((+o.client_price || 0) * ((+_ps[0] || 0) + (+_ps[1] || 0)) / 100 + Number.EPSILON) * 100) / 100;
+        let _paid = 0;
+        try {
+          const _rows = D.db.prepare("SELECT net, currency, type, review, void, operation, offer FROM ledger WHERE operation=? OR (offer=? AND COALESCE(operation,'')='')").all(o.code, o.offer || '');
+          const SK = require('./statuskeys');
+          for (const r of _rows) {
+            if (String(r.void || '').trim() === 'نعم') continue;
+            if (SK.resolveStatusKey(r.review).key !== 'approved') continue;
+            if (String(r.type || '') !== 'تحصيل من عميل') continue;
+            _paid += Number(r.net) || 0;
+          }
+        } catch (e) { _paid = 0; }
+        const _new = _paid + (Number(full.net) || 0);
+        if (_new > _cap + 0.009) throw bad('العملية ' + o.code + ' بدون إثبات تسليم (POD): التحصيل قبل التسليم مسموح لحد ' + _cap.toLocaleString('en-US') + ' (عربون + بعد التحميل)، والمتحصل ' + _paid.toLocaleString('en-US') + ' — الباقي بعد رفع POD.');
+      }
       // دفعات المورد على النقلة مسموحة من أول ما السيارة تتضاف (دفعة مقدمة / تحت الحساب / آخر دفعة): قبل اعتماد التسوية بتبان في كشفه رصيد مدين لحد ما فاتورته تتعتمد
       if (full.offer && full.offer !== o.offer) throw bad(`النقلة ${o.code} تابعة لأمر الشغل ${o.offer || '—'} وليس ${full.offer}`);
       if (!full.offer && o.offer) out.offer = full.offer = o.offer; }
