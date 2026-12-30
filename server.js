@@ -2789,6 +2789,7 @@ async function apiInner(req, res, url) {
   if (await require('./actionlog').route(ctx)) return;   // GOV-003
   if (await require('./requests').route(ctx)) return;   // سجل الطلبات والأوامر (staff)
   if (await require('./growth').route(ctx)) return;   // مركز النمو: المحتوى والحملات والمكافآت (إدارة/مبيعات/حسابات)
+  if (await require('./salescomm').route(ctx)) return;   // BR-04: عمولة المبيعات ٠٫٢٥٪ من قيمة النقلة (salescomm.js)
   if (await require('./reviews').route(ctx)) return;   // مراجعات المدققين (ستاف بس)
   if (await require('./dueswatch').route(ctx)) return;   // قايمة التحصيلات المستحقة (قراءة: إدارة/تنفيذي/تشغيل)
   if (await require('./payplan').route(ctx)) return;   // خطة سداد النقلة (payplan.js) — كانت مكتوبة وغير موصولة، اتوصلت مع شاشتها
@@ -3708,20 +3709,20 @@ const SETTINGS_NOT_SAVED = [];
       const _deny = (msg, act, ks) => { try { D.audit(u.username, act, 'settings', String(ks).slice(0, 80), { role: u.role }); } catch (e) {} throw forbid(msg); };
       const _money = ['credit_gate_off', 'vat_rate','wht_client_rate','wht_supplier_rate','dzl_comm_pct','admin_fee_pct','commission_pct','commission_base','driver_pct','price_component_bearers','det_hourly','paper_bol_fee','agent_commission_pct','insurance_pct'].filter((k) => k in b);
       if (_money.length && !_own) _deny('الأرقام المالية للمالك فقط: ' + _money.join(' · '), 'money_settings_denied', _money.join(','));
-      const _oa = ['sos_phone', 'truck_photos_required', 'lists', 'fine_base_mode', 'axle_limits', 'axle_gate_mode', 'discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains', 'late_delivery', 'reftariff_spread'].filter((k) => k in b);
+      const _oa = ['sos_phone', 'truck_photos_required', 'lists', 'fine_base_mode', 'axle_limits', 'axle_gate_mode', 'discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains', 'late_delivery', 'decree_907', 'reftariff_spread'].filter((k) => k in b);
       if (_oa.length && !(_own || _adm)) _deny('الإعداد ده للمالك أو الأدمن فقط: ' + _oa.join(' · '), 'settings_owner_admin_denied', _oa.join(','));
       if ('pay_sched' in b && !_own) _deny('جدول السداد للمالك فقط', 'pay_sched_denied', 'pay_sched');
       const _ad = ['sales_enabled', 'gps_required_on_pod', 'pricing_factor', 'ai_staff_block', 'otp_channel', 'casual_leave_cap', 'gl_approve_limit', 'truck_type_factor', 'truck_type_min_tons', 'device_single_account', 'drvgate_enabled', 'iscore_cfg', 'drvgate_drivers', 'emergency_whatsapp', 'google_client_id', 'discount_cap', 'maint_intervals', 'equip_kinds', 'equip_check_days', 'dead_email_domains', 'install_ledger_mode'].filter((k) => k in b);
       if (_ad.length && !_adm) _deny('الإعداد ده لمدير النظام فقط: ' + _ad.join(' · '), 'settings_admin_denied', _ad.join(','));
     }
     {   // 2026-12-14: لا 200 كاذبة — أي مفتاح غير معروف يُرفض باسمه، ولا صف تدقيق ولا رد «نجح» بدون تغيير فعلي
-      const KNOWN = ['ai_staff_block','otp_channel','late_delivery','reftariff_spread','weather_alerts','vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','discount_cap','maint_intervals','equip_kinds','equip_check_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','axle_allow_pct','axle_grace_pct','axle_fine_egp_per_ton','axle_block_pct','axle_susp_single_tons','axle_susp_bogie_tons','axle_default_limit_ton','axleload_gate_mode','axleweigh_gate_mode','credithold_gate_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until','eta_enabled','ETA_MODE','ETA_DRY_RUN','ETA_LIVE_SEND_CONFIRMED','ETA_SELLER_TRN','ETA_SELLER_NAME','ETA_SELLER_BRANCH_ID','ETA_ACTIVITY_CODE','ETA_SELLER_ADDRESS','gl_approve_limit','install_ledger_mode','insure_policy_gate','pi_insurer','pi_policy_no','pi_exp','sales_enabled','custody_client_ack_mode','custody_client_ack_signer','custody_client_ack_gate','custody_client_ack_decided','truck_photos_required','whatsapp_enabled','eta_receipt_enabled','contract_esign_enabled','insurance_sale_enabled','telematics_enabled','iscore_enabled','wallet_payout_enabled','invoice_factoring_enabled','iscore_cfg','notif_priority','notif_quiet','notif_whatsapp','move_pay_gate_mode','load_pay_gate_mode','payout_gate_mode','payplan_gate_mode','credit_gate_mode','paper_bol_fee','commission_pct','commission_base','price_component_bearers','agent_commission_pct','insurance_pct','insurance_base','credit_gate_off','dwell_fee_invoice','password_policy','price_units'];   // بند 500: سقف اعتماد ترحيل قيود اليومية (gl.js) — موجود على برود بقيمة افتراضية، الناقص عرضه/تعديله من شاشة الإعدادات   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد ؛ بند 465 (فاتورة إلكترونية ETA، وضع sandbox): مفاتيح الإعداد فقط — مفيش سر مكتوب هنا، الأسرار (ETA_CLIENT_ID/SECRET) من خزنة secrets.js
+      const KNOWN = ['ai_staff_block','otp_channel','late_delivery','decree_907','reftariff_spread','weather_alerts','vat_rate','wht_client_rate','wht_supplier_rate','alert_days','idle_days','credit_warn','quote_commission_pct','dzl_comm_pct','admin_fee_pct','det_hourly','pay_sched','licgate_allow','gps_required_on_pod','pricing_factor','truck_type_factor','truck_type_min_tons','quote_cancel_minutes','quote_valid_days','discount_cap','maint_intervals','equip_kinds','equip_check_days','device_single_account','drvgate_enabled','drvgate_drivers','leave_days_default','company_name','company_address','company_phone','company_tax_id','company_cr','company_hours','waybill_terms','agreement_terms','vehicle_required_docs','docs_gate_enforce','owner_gate_enforce','price_confirm_enforce','data_confirm_enforce','brand_name','emergency_whatsapp','sos_phone','google_client_id','require_2fa','dead_email_domains','lists','fine_base_mode','axle_allow_pct','axle_grace_pct','axle_fine_egp_per_ton','axle_block_pct','axle_susp_single_tons','axle_susp_bogie_tons','axle_default_limit_ton','axleload_gate_mode','axleweigh_gate_mode','credithold_gate_mode','sos_escalate1_seconds','sos_escalate2_seconds','casual_leave_cap','otp_breakglass_until','eta_enabled','ETA_MODE','ETA_DRY_RUN','ETA_LIVE_SEND_CONFIRMED','ETA_SELLER_TRN','ETA_SELLER_NAME','ETA_SELLER_BRANCH_ID','ETA_ACTIVITY_CODE','ETA_SELLER_ADDRESS','gl_approve_limit','install_ledger_mode','insure_policy_gate','pi_insurer','pi_policy_no','pi_exp','sales_enabled','custody_client_ack_mode','custody_client_ack_signer','custody_client_ack_gate','custody_client_ack_decided','truck_photos_required','whatsapp_enabled','eta_receipt_enabled','contract_esign_enabled','insurance_sale_enabled','telematics_enabled','iscore_enabled','wallet_payout_enabled','invoice_factoring_enabled','iscore_cfg','notif_priority','notif_quiet','notif_whatsapp','move_pay_gate_mode','load_pay_gate_mode','payout_gate_mode','payplan_gate_mode','credit_gate_mode','paper_bol_fee','commission_pct','commission_base','price_component_bearers','agent_commission_pct','insurance_pct','insurance_base','credit_gate_off','dwell_fee_invoice','password_policy','price_units','expense_approve_limit','sales_commission_pct'];   // بند 500: سقف اعتماد ترحيل قيود اليومية (gl.js) — موجود على برود بقيمة افتراضية، الناقص عرضه/تعديله من شاشة الإعدادات   // بند 340 (الموانع): مفتاح طوارئ مؤقت وقت عطل البريد — بديل آمن عن تعطيل staff_login_otp للأبد ؛ بند 465 (فاتورة إلكترونية ETA، وضع sandbox): مفاتيح الإعداد فقط — مفيش سر مكتوب هنا، الأسرار (ETA_CLIENT_ID/SECRET) من خزنة secrets.js
       const unknown = Object.keys(b || {}).filter((k) => !KNOWN.includes(k));
       if (unknown.length) { try { D.audit(u.username, 'settings_unknown_key', 'settings', unknown.slice(0, 5).join(','), { keys: unknown }); } catch (e) {} throw bad('مفتاح إعداد غير معروف: ' + unknown.slice(0, 5).join('، ') + ' — لم يتغير أي شيء.'); }
       { const _ns = Object.keys(b || {}).filter((k) => SETTINGS_NOT_SAVED.includes(k)); if (_ns.length) { try { D.audit(u.username, 'settings_not_saved', 'settings', _ns.slice(0, 5).join(','), { keys: _ns }); } catch (e) {} throw bad('الإعداد ده مش بيتحفظ لسه — محتاج كود: ' + _ns.join('، ') + '. مفيش أي حاجة اتغيرت.'); } }
       var _beforeSnap = JSON.stringify(D.getSettings());
     }
-    { const cur0 = D.getSettings(); const chg0 = ['quote_commission_pct','dzl_comm_pct','admin_fee_pct','wht_client_rate','wht_supplier_rate','vat_rate','agent_commission_pct','insurance_pct'].filter(k => k in b && String(+b[k]) !== String(+cur0[k])); if ('det_hourly' in b && JSON.stringify(b.det_hourly) !== JSON.stringify(cur0.det_hourly)) chg0.push('det_hourly'); if ('late_delivery' in b && JSON.stringify(b.late_delivery) !== JSON.stringify(cur0.late_delivery || {})) chg0.push('late_delivery'); if ('reftariff_spread' in b && String(+b.reftariff_spread) !== String(+cur0.reftariff_spread)) chg0.push('reftariff_spread'); if (chg0.length) stepup(u, _spB); }   // PH-14-F05: تعديل نسب العمولة والضرائب
+    { const cur0 = D.getSettings(); const chg0 = ['quote_commission_pct','dzl_comm_pct','admin_fee_pct','wht_client_rate','wht_supplier_rate','vat_rate','agent_commission_pct','insurance_pct'].filter(k => k in b && String(+b[k]) !== String(+cur0[k])); if ('det_hourly' in b && JSON.stringify(b.det_hourly) !== JSON.stringify(cur0.det_hourly)) chg0.push('det_hourly'); if ('late_delivery' in b && JSON.stringify(b.late_delivery) !== JSON.stringify(cur0.late_delivery || {})) chg0.push('late_delivery'); if ('reftariff_spread' in b && String(+b.reftariff_spread) !== String(+cur0.reftariff_spread)) chg0.push('reftariff_spread'); if ('decree_907' in b && JSON.stringify(b.decree_907) !== JSON.stringify(cur0.decree_907 || {})) chg0.push('decree_907'); if (chg0.length) stepup(u, _spB); }   // PH-14-F05: تعديل نسب العمولة والضرائب
     { // 2026-12-14 (قرار محمد: الأرقام المالية للمالك وحده — لا وكيل ولا موظف ولا أدمن يغيرها)
       const OWNER_ONLY = ['vat_rate','wht_client_rate','wht_supplier_rate','dzl_comm_pct','det_hourly','paper_bol_fee','commission_pct','commission_base','price_component_bearers','agent_commission_pct','insurance_pct','insurance_base'];
       // admin_fee_pct خرجت من OWNER_ONLY بقرار محمد 268694572: المالك + مدير الحسابات (acc_mgr).
@@ -3817,6 +3818,35 @@ const SETTINGS_NOT_SAVED = [];
       const nextL = { pct_per_day: numL('pct_per_day', 0, 100), cap_pct: numL('cap_pct', 0, 100), grace_hours: numL('grace_hours', 0, 720) };
       const curL2 = (D.getSettings() || {}).late_delivery || {};
       if (JSON.stringify(curL2) !== JSON.stringify(nextL)) { D.setSetting('late_delivery', nextL); D.audit(u.username, 'settings_late_delivery', 'settings', 'late_delivery', { before: curL2, after: nextL }); }
+    }
+    // OVERLOAD-DECREE-907 (٣٠ ديسمبر ٢٠٢٦): شرائح قرار ٩٠٧/٢٠٢٦ وسقف منع الكوبري إعداد — بدل ما يكونوا أرقام ثابتة في axleload.js.
+    //   الأرقام المعتمدة (محمد ٢٩ ديسمبر ٢٠٢٦ — استرشادي) هي الافتراضي في الكود؛ البلوك ده بيخليها تتعدل من غير نشر، وكل تعديل متدقّق.
+    //   axleload.decree() بيقرا settings.decree_907 ويدمجها فوق الافتراضي — مفيش منطق حساب جديد هنا.
+    if ('decree_907' in b) {
+      if (!(require('./itperms').isOwner(u) || u.role === 'admin')) throw forbid('شرائح الحمولة الزائدة للمالك أو الأدمن فقط');
+      const raw = b.decree_907;
+      if (raw == null || typeof raw !== 'object' || Array.isArray(raw)) throw bad('إعداد قرار ٩٠٧ لازم يكون كائن {enabled, advisory, brackets, bridge_ban_pct} — مفيش أي حاجة اتغيرت.');
+      const cur907 = (D.getSettings() || {}).decree_907 || {};
+      const brackets = Array.isArray(raw.brackets) ? raw.brackets : (cur907.brackets || []);
+      if (!brackets.length) throw bad('قرار ٩٠٧: لازم شريحة واحدة على الأقل. مفيش أي حاجة اتغيرت.');
+      let prevTop = -1;
+      const bks = brackets.map((x, i) => {
+        const from = Number(x && x.from_pct); const to = (x && x.to_pct == null) ? null : Number(x && x.to_pct); const egp = Number(x && x.egp_per_ton);
+        if (!Number.isFinite(from) || from < 0 || from > 100) throw bad('قرار ٩٠٧: بداية الشريحة ' + (i + 1) + ' لازم من ٠ لـ ١٠٠.');
+        if (to != null && (!Number.isFinite(to) || to <= from || to > 100)) throw bad('قرار ٩٠٧: نهاية الشريحة ' + (i + 1) + ' لازم أكبر من بدايتها وحتى ١٠٠ (أو فاضية لآخر شريحة).');
+        if (!Number.isFinite(egp) || egp < 0 || egp > 100000) throw bad('قرار ٩٠٧: جنيه/طن في الشريحة ' + (i + 1) + ' لازم رقم من ٠ لـ ١٠٠٬٠٠٠.');
+        if (from < prevTop) throw bad('قرار ٩٠٧: الشرائح لازم تكون تصاعدية ومش متداخلة.');
+        prevTop = (to == null) ? 100 : to;
+        return { from_pct: from, to_pct: to, egp_per_ton: egp };
+      });
+      const n907 = (k, min, max, dflt) => { if (!(k in raw) || raw[k] === '' || raw[k] == null) return dflt; const v = Number(raw[k]); if (!Number.isFinite(v) || v < min || v > max) throw bad('قرار ٩٠٧: ' + k + ' لازم رقم بين ' + min + ' و' + max + '.'); return v; };
+      const next907 = {
+        enabled: ('enabled' in raw) ? !!raw.enabled : (cur907.enabled !== false),
+        advisory: ('advisory' in raw) ? !!raw.advisory : (cur907.advisory !== false),
+        brackets: bks,
+        bridge_ban_pct: n907('bridge_ban_pct', 0, 60, cur907.bridge_ban_pct == null ? 25 : cur907.bridge_ban_pct),
+      };
+      if (JSON.stringify(cur907) !== JSON.stringify(next907)) { D.setSetting('decree_907', next907); D.audit(u.username, 'settings_decree_907', 'settings', 'decree_907', { before: cur907, after: next907 }); }
     }
     // REFTARIFF-SPREAD-SETTING: هامش ±حوالين تعريفة مرادكو — إعداد (كسر ٠..١) بدل const في الكود.
     if ('reftariff_spread' in b) {
@@ -4840,6 +4870,17 @@ const SETTINGS_NOT_SAVED = [];
     }
     const { out, full, after, creditWarn } = prepare(e, b, u, null);
     if (e === 'expenses') require('./roadexp').validateNew(out, u);   // 2026-12-20: سقف النثريات اليومي — فوقه مرفوض قبل الحفظ (مفيش صرف تلقائي)
+    // BR-05 (قرار محمد ٣٠/١٢/٢٠٢٦): سقف اعتماد المصروف ٥٠٠٠ ج — فوقه بيدخل «بانتظار الاعتماد» بدل ما يتحفظ معتمد
+    if (e === 'expenses') {
+      const _s5 = D.getSettings() || {};
+      const _cap5 = (() => { const v = Number(_s5.expense_approve_limit); return Number.isFinite(v) && v >= 0 ? v : 5000; })();
+      const _amt5 = Number(out.amount);
+      const _st5 = String(out.status || '');
+      if (Number.isFinite(_amt5) && _amt5 > _cap5 && (_st5 === '' || _st5 === 'معتمد')) {
+        out.status = 'بانتظار الاعتماد';
+        out.decision_note = 'فوق سقف اعتماد المصروف (' + _cap5 + ' ج) — محتاج اعتماد مدير';
+      }
+    }
     if (e === 'expenses' && !String(out.bearer || '').trim()) out.bearer = require('./expbearer').defaultFor(out.category);   // UJ-EXP-07: المسؤول الافتراضي لكل نوع مصروف — بيتثبت وقت التسجيل، فتغيير الافتراضي بعد كده مايغيّرش مصاريف قديمة
     // 2026-12-15 (قرار محمد): السند القانوني قبل أي التزام تعاقدي أو مالي — نقلة أو تحصيل
     if (e === 'operations' || e === 'ledger') {

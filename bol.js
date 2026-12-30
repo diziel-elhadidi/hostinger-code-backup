@@ -1095,8 +1095,9 @@ function printHtmlRaw(bol, copyKey, opts) {
   }
 
   secs.push(section(N(), 'تسليم البضاعة', `<table class="t">
-    ${row2('الحالة', DL.received_full ? '✓ اتسلمت كاملة' : esc(DL.status || '—'), 'المستلم', `${esc(DL.count || '—')} · ${esc(DL.weight || '—')}`)}
-    ${row2('العجز', esc(DL.shortage || 'لا يوجد'), 'صور التسليم', esc((DL.photos || []).join('، ') || '—'))}
+    ${row2('الحالة', DL.received_full ? '✓ اتسلمت كاملة' : esc(DL.status || '—'), 'المستلم', `<b>${esc((P.receiver && P.receiver.name) || '—')}</b>${(P.receiver && P.receiver.phone) ? ' · ' + esc(P.receiver.phone) : ''}`)}
+    ${row2('الكمية المستلمة', `${esc(DL.count || '—')} · ${esc(DL.weight || '—')}`, 'صور التسليم', esc((DL.photos || []).join('، ') || '—'))}
+    ${row2('العجز', esc(DL.shortage || 'لا يوجد'), '', '')}
     ${row2('ملاحظات', esc(DL.notes || '—'), '', '')}
   </table>`));
 
