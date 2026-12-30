@@ -1532,6 +1532,7 @@ async function apiInner(req, res, url) {
   if (await require('./vipumbrella').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-NEW-10: شغل تحت مظلة ديزل (VIP)
   if (await require('./ereceipt').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-NEW-15: الإيصال الإلكتروني
   if (await require('./geofence').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // GEOFENCE-ENTRY-EXIT-ALERT: دخول/خروج المناطق
+  if (await require('./routeplan').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-NEW-20: المسار المخطط والفعلي
   if (p[0] === 'me' && p[1] === 'password') throw nf('مسار غير موجود');   // 2026-12-29 (أمر main): المسار مش موجود — 404 صريح بدل 403 إذن مضلل. الصح POST /api/password
   const ip = clientIp(req);
   /* L3: بوابة CSRF قبل أي مسار — المسارات اللي بتتبعت قبل الحارس العام كانت بتاخد كتابة بجلسة كوكي من غير الهيدر */
