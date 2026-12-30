@@ -21,8 +21,9 @@ const op = { code: 'OP-2026-130068', status: 'في الطريق', client_price: 
 
 console.log('== ١) السقف = مستحق العميل (فيه الإداري) ==');
 ok('PAYMENTS-CAP-INCLUDES-ADMIN-FEE البند معلَّم', /PAYMENTS-CAP-INCLUDES-ADMIN-FEE/.test(SRC));
-ok('dueOf بياخد clientTotalDue من paygate', /const _due = require\('\.\/paygate'\)\.clientTotalDue;/.test(SRC));
-ok('مفيش سقف على K.clientTotal في dueOf', !/t = K\.clientTotal\(row\)/.test(SRC) && !/t = K\.clientTotal\(raw\)/.test(SRC));
+ok('المستحق بييجي من clientTotalDue (cinv أولًا)', /rr\.cinv != null && \+rr\.cinv > 0\) return r2n\(rr\.cinv\)/.test(SRC) && /require\('\.\/paygate'\)\.clientTotalDue\(rr\)/.test(SRC));
+// ٣٠/١٢/٢٠٢٦ (PAYMENTS-REMAINING-NEGATIVE): الصف الخام بيرجع لحساب النولون (مفيهوش client_price/cinv) — التوقع القديم اتغيّر بعد الرجوع
+ok('الصف المحسوب مايستخدمش K.clientTotal مباشرة', !/if \(row\) t = K\.clientTotal/.test(SRC));
 ok('المستحق = ٢٢٬١٤٥ مش ٢١٬٥٠٠', PG.clientTotalDue(op) === 22145, PG.clientTotalDue(op));
 
 console.log('== ٢) الدورة: لحد ٢٢٬١٤٥ تعدّي · ٢٢٬١٤٦ تترفض ==');

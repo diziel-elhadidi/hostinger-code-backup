@@ -1,6 +1,16 @@
 'use strict';
 // دفعات البوليصة وقنوات الدفع — موديول مستقل. غير مربوط بـserver.js (كود ميت حتى التوصيل بعد الباكدج).
 // المصادر: 56484313 · 56492201/56495634 · 56496611 · 56499942 + 56503915
+// PAYMENTS-REMAINING-NEGATIVE (٣٠/١٢/٢٠٢٦): دالة واحدة لمستحق النقلة — بتشتغل على الصف المحسوب وعلى الصف الخام.
+//   الخطأ في ٦٣٥: clientTotalDue اتنادت على الصف الخام (مفيهوش client_price ولا cinv) فرجّعت ٠،
+//   والمتبقي بقى ٠ − ٢١٬٥٠٠ = −٢١٬٥٠٠ فكل دفعة اتّرفت. القاعدة: cinv لو موجود، وإلا client_price + الإداري، وإلا النولون.
+function dueFor(row, raw, K) {
+  const r2n = (x) => Math.round((Number(x) + Number.EPSILON) * 100) / 100;
+  const rr = row || raw || {};
+  if (rr.cinv != null && +rr.cinv > 0) return r2n(rr.cinv);
+  if (rr.client_price != null && +rr.client_price > 0) return r2n(require('./paygate').clientTotalDue(rr));
+  return row ? K.clientTotal(row) : K.clientTotal(raw);
+}
 module.exports = function createPayments(D) {
   const nowISO = () => new Date().toISOString();
   const fail = (status, msg) => { const e = new Error(msg); e.status = status; return e; };
@@ -78,14 +88,13 @@ module.exports = function createPayments(D) {
       const row = (R.operations || []).find(x => String(x.code) === String(raw.code)) || null;
       // PAYMENTS-CAP-INCLUDES-ADMIN-FEE (٣٠/١٢/٢٠٢٦): السقف = مستحق العميل زي الفاتورة (cinv، فيه الإداري ٣٪)
       //   مش K.clientTotal = سعر النقلة الخام. كان الرسم الإداري (٦٤٥ على ٢١٬٥٠٠) مستحيل يتسجل.
-      const _due = require('./paygate').clientTotalDue;
       let t = null;
-      if (row) t = _due(row);
+      if (row) t = dueFor(row, null, K);
       else {
         // الصف المحسوب غير موجود (نقلة جديدة لم تدخل بعد دورة الحساب): نحسب بالنولون + المصاريف.
         // ولو عليها عطلات محتاجة الحساب المحسوب، منرجعش رقم ناقص — بنرفض لحد ما الحساب يتحدّث.
         if (K.detHas && K.detHas(raw)) return { cur: String(raw.c_cur || cur).trim() || cur, due: null, operation: raw.code };
-        t = _due(raw);
+        t = K.clientTotal(raw);   // الصف الخام مفيهوش client_price/cinv — الحساب من النولون زي الأصل
       }
       const c = String((row && row.c_cur) || raw.c_cur || cur).trim() || cur;
       return { cur: c, due: (t != null && Number.isFinite(+t)) ? r2(+t) : null, operation: raw.code };
@@ -157,3 +166,4 @@ module.exports = function createPayments(D) {
 
   return { KINDS, STATUSES, channels, addChannel, updateChannel, addPayment, listPayments, summary };
 };
+module.exports.dueFor = dueFor;   // PAYMENTS-REMAINING-NEGATIVE: دالة مستحق النقلة الواحدة (مصدَّرة للتيست)
