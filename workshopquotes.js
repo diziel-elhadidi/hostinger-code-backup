@@ -26,6 +26,34 @@ const NT = require('./notify');
 
 const WRITE = ['admin', 'executive', 'operations', 'ops_mgr', 'fleet_mgr', 'fleet_data', 'accountant', 'fin_mgr', 'acc_mgr'];
 const READ = WRITE.concat(['reviewer', 'reports', 'data']);
+// UJ-MT-05 (٣٠ ديسمبر ٢٠٢٦): الطرف (مالك/وكيل) يفتح طلب عروض ويختار على عربيته هو بس.
+const PARTY_ROLES = ['portal', 'agent'];
+function partySide(u) {
+  if (!u) return null;
+  if (u.role === 'agent') return { side: 'agent', code: u.party };
+  if (u.role !== 'portal') return null;
+  let type = '';
+  try { const r = D.db.prepare('SELECT type FROM parties WHERE code=?').get(String(u.party || '')); type = String((r && r.type) || ''); } catch (e) {}
+  return { side: (type.indexOf('وكيل') >= 0) ? 'agent' : 'owner', code: u.party };
+}
+function myTrucks(u) {
+  const s = partySide(u); if (!s || !s.code) return [];
+  try { return (require('./caracct').trucksOf(s.side, s.code) || []).map(String); } catch (e) { return []; }
+}
+function partyOwns(u, truck) { return myTrucks(u).indexOf(String(truck || '')) >= 0; }
+// بوابة واحدة للصلاحية: موظف بصلاحية الكتابة، أو طرف على عربيته
+function gate(u, truck, what) {
+  if (u && WRITE.includes(u.role)) return;
+  if (u && PARTY_ROLES.includes(u.role) && partyOwns(u, truck)) return;
+  throw forbid(what + ': للتشغيل والأسطول، أو للطرف على عربياته هو بس');
+}
+// القايمة الأولى في الشاشة: الورش المسجلة كأطراف — والاسم الحر يفضل اختيار تاني واضح
+function providers() {
+  try {
+    return D.db.prepare("SELECT code, name, phone FROM parties WHERE COALESCE(status,'') <> 'موقوف' AND (type LIKE '%ورشة%' OR type LIKE '%صيانة%') ORDER BY name LIMIT 500").all();
+  } catch (e) { return []; }
+}
+
 const OPEN = 'مفتوح', CLOSED = 'مقفول', CANCELLED = 'ملغي';
 const Q_WAIT = 'مطلوب', Q_GOT = 'مستلم', Q_CHOSEN = 'مختار', Q_LOST = 'مرفوض';
 
@@ -102,8 +130,8 @@ function rankQuotes(list) {
 }
 
 function openRequest(b, u) {
-  need(u, WRITE, 'فتح طلب عروض للتشغيل والأسطول');
   const truckCode = clip(b && b.truck, 40);
+  gate(u, truckCode, 'فتح طلب عروض');
   if (!truckCode) throw err('اكتب كود العربية');
   const t = truckOf(truckCode);
   if (!t) throw err('العربية ' + truckCode + ' مش موجودة في الأسطول');
@@ -126,8 +154,8 @@ function openRequest(b, u) {
 }
 
 function submit(code, b, u) {
-  need(u, WRITE, 'تقديم عرض للتشغيل والأسطول');
   const R = req(code); if (!R) throw nf('طلب عروض الصيانة غير موجود');
+  gate(u, R.truck, 'تقديم عرض');
   if (String(R.status) !== OPEN) throw err('الطلب ' + R.code + ' حالته «' + R.status + '» — مش مفتوح');
   const key = clip(b && (b.code || b.workshop), 120);
   if (!key) throw err('اكتب كود عرض الورشة أو كود الورشة');
@@ -153,8 +181,8 @@ function card(code) {
 }
 
 function select(code, b, u) {
-  need(u, WRITE, 'اختيار عرض للتشغيل والأسطول');
   const R = req(code); if (!R) throw nf('طلب عروض الصيانة غير موجود');
+  gate(u, R.truck, 'اختيار عرض');
   if (String(R.status) !== OPEN) throw err('الطلب ' + R.code + ' حالته «' + R.status + '» — مقفول');
   const key = clip(b && b.quote, 60);
   if (!key) throw err('اختار العرض اللي هيتنفّذ');
@@ -177,8 +205,8 @@ function select(code, b, u) {
 }
 
 function cancel(code, b, u) {
-  need(u, WRITE, 'إلغاء الطلب للتشغيل والأسطول');
   const R = req(code); if (!R) throw nf('طلب عروض الصيانة غير موجود');
+  gate(u, R.truck, 'إلغاء الطلب');
   if (String(R.status) !== OPEN) throw err('الطلب ' + R.code + ' حالته «' + R.status + '» — مقفول');
   const why = clip(b && b.reason, 300); if (!why) throw err('اكتب سبب الإلغاء');
   D.db.prepare('UPDATE workshop_requests SET status=?, closed_at=?, close_reason=?, updated_at=? WHERE code=?').run(CANCELLED, D.now(), why, D.now(), R.code);
@@ -199,14 +227,20 @@ async function route(ctx) {
   const { p, method, u, send, readBody } = ctx;
   if (!p || p[0] !== 'workshop-quotes') return false;
   if (!u) throw forbid('محتاج تسجيل دخول');
-  if (!READ.includes(u.role)) throw forbid('عروض الورش للتشغيل والأسطول والحسابات والإدارة');
-  if (method === 'GET' && !p[1]) { const q = ctx.url && ctx.url.searchParams; send(ctx.res, 200, { rows: list({ status: q && q.get('status'), truck: q && q.get('truck') }) }); return true; }
+  if (!READ.includes(u.role) && !PARTY_ROLES.includes(u.role)) throw forbid('عروض الورش للتشغيل والأسطول والحسابات والإدارة');
+  if (method === 'GET' && p[1] === 'providers') { send(ctx.res, 200, { providers: providers(), note: 'الورش المسجلة كأطراف. الاسم الحر اختيار تاني في نفس الشاشة.' }); return true; }
+  if (method === 'GET' && !p[1]) {
+    const q = ctx.url && ctx.url.searchParams;
+    let rows = list({ status: q && q.get('status'), truck: q && q.get('truck') });
+    if (partySide(u)) { const mine = myTrucks(u); rows = rows.filter((r) => mine.indexOf(String(r.truck)) >= 0); }
+    send(ctx.res, 200, { rows }); return true;
+  }
   if (method === 'GET' && p[1]) { send(ctx.res, 200, card(decodeURIComponent(p[1]))); return true; }
-  if (method === 'POST' && !p[1]) { if (!WRITE.includes(u.role)) throw forbid('فتح طلب عروض للتشغيل والأسطول'); send(ctx.res, 200, openRequest(await readBody(ctx.req), u)); return true; }
-  if (method === 'POST' && p[1] && p[2] === 'submit') { if (!WRITE.includes(u.role)) throw forbid('تقديم عرض للتشغيل والأسطول'); send(ctx.res, 200, submit(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
-  if (method === 'POST' && p[1] && p[2] === 'select') { if (!WRITE.includes(u.role)) throw forbid('اختيار عرض للتشغيل والأسطول'); send(ctx.res, 200, select(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
-  if (method === 'POST' && p[1] && p[2] === 'cancel') { if (!WRITE.includes(u.role)) throw forbid('إلغاء الطلب للتشغيل والأسطول'); send(ctx.res, 200, cancel(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
+  if (method === 'POST' && !p[1]) { send(ctx.res, 200, openRequest(await readBody(ctx.req), u)); return true; }
+  if (method === 'POST' && p[1] && p[2] === 'submit') { send(ctx.res, 200, submit(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
+  if (method === 'POST' && p[1] && p[2] === 'select') { send(ctx.res, 200, select(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
+  if (method === 'POST' && p[1] && p[2] === 'cancel') { send(ctx.res, 200, cancel(decodeURIComponent(p[1]), await readBody(ctx.req), u)); return true; }
   return false;
 }
 
-module.exports = { route, openRequest, submit, select, cancel, card, list, rankQuotes, quotesOf, req, OPEN, CLOSED, CANCELLED, Q_WAIT, Q_GOT, Q_CHOSEN, Q_LOST, WRITE, READ };
+module.exports = { route, openRequest, submit, select, cancel, card, list, rankQuotes, quotesOf, req, providers, partySide, myTrucks, partyOwns, OPEN, CLOSED, CANCELLED, Q_WAIT, Q_GOT, Q_CHOSEN, Q_LOST, WRITE, READ, PARTY_ROLES };
