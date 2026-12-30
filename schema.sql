@@ -5371,3 +5371,35 @@ CREATE TABLE IF NOT EXISTS receipt_counters (
   seq INTEGER NOT NULL,
   updated_at TEXT
 );
+
+-- 2026-12-30 (GEOFENCE-ENTRY-EXIT-ALERT): مناطق التنبيه وأحداث الدخول/الخروج
+-- قراءة بس من track_points — مفيش جدول تتبع جديد ومفيش أي كتابة على النقلة
+CREATE TABLE IF NOT EXISTS geofence_zones (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT UNIQUE,
+  name_ar TEXT,
+  name_en TEXT,
+  kind TEXT,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  radius_m REAL NOT NULL DEFAULT 150,
+  active INTEGER NOT NULL DEFAULT 1,
+  note TEXT,
+  created_at TEXT,
+  created_by TEXT
+);
+CREATE TABLE IF NOT EXISTS geofence_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  operation TEXT NOT NULL,
+  zone TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  at TEXT,
+  ts INTEGER,
+  lat REAL,
+  lng REAL,
+  distance_m REAL,
+  created_at TEXT,
+  alerted INTEGER NOT NULL DEFAULT 0,
+  UNIQUE(operation, zone, kind, ts)
+);
+CREATE INDEX IF NOT EXISTS geofence_events_op ON geofence_events(operation, ts);
