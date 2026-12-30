@@ -14022,7 +14022,8 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       fld('unload_papers', 'البوليصة: إزاي تتسلم؟ *', unloadPapersSel, false, 'لو «ورقية من العميل»: بنستلم البوليصة من العميل ونوصّلها، والعمولة عليه، وتكلفة إرسال الورق عليه، وبنبعتله عنوان التفريغ. لو «تسليم واتساب» أو «توقيع إلكتروني مجاني»: مفيش ورق ومفيش تكلفة.'),
       papersNote),
     h('div', { class: 'dz-sec-h' }, 'السعر شامل أم غير شامل؟'),
-    h('div', { class: 'field full' }, h('label', {}, 'أساس السعر *'), basisSel),
+    h('div', { class: 'field full' }, h('label', {}, 'أساس السعر *'), basisSel,
+      h('small', { class: 'muted', style: 'display:block;margin-top:4px' }, 'شامل = شامل مصروفات الطريق وأي إيصالات، وقد تشمل مصروفات التحميل. غير شامل = كل المصروفات على العميل.')),
     exclWrap,
     specialWrap,
     priceBox);
@@ -14205,7 +14206,6 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       { const _om = reqOpsMissing(w); if (_om.length) miss.push(..._om); }   // UI-127: فحص حقول التصريح بقى في reqOpsMissing
     }
     if (n === 2) {
-      if (!String(basisSel.value || '')) miss.push('السعر شامل ولا غير شامل');
       if (String(basisSel.value) !== 'غير شامل') { if (!w.ins_type.value) miss.push('التأمين على البضاعة'); else if (w.ins_type.value === 'مؤمن' && !insOk()) miss.push('القيمة المعلنة للبضاعة'); }
       if (!ptCode()) miss.push('ميعاد الدفع'); else if (!payOk()) miss.push(ptCode() === 'advance' ? 'نسبة المقدم (من 1 لـ99)' : 'عدد أيام الآجل');
       if (!w.det_load_yn.value) miss.push('حسبة عطلة التحميل');
@@ -14213,6 +14213,10 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
       if (papersReq() && !w.unload_papers.value) miss.push('البوليصة: إزاي تتسلم؟');
       if (!priceState) miss.push('ردّك على السعر (أوافق / أقترح سعر / أطلب تسعير من الموردين)');
       if (priceState === 'counter' && !(+counterIn.value > 0)) miss.push('السعر المقترح');
+    }
+    if (n === 4) {
+      // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): «أساس السعر» بيتحقق في الخطوة اللي الحقل ظاهر فيها (٤) مش في ٢.
+      if (!String(basisSel.value || '')) miss.push('أساس السعر');
     }
     return miss;
   };
@@ -14224,7 +14228,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
     1: ['الميعاد', 'تاريخ التحميل', 'وقت التحميل', 'آخر ميعاد تسليم'],
     2: ['وصف الشاحنة', 'طول الشاحنة', 'محلي/دولي', 'نوع الشاحنة', 'مكان التحميل', 'مكان التفريغ', 'نقطة التحميل', 'نقطة التسليم', 'سفتي', 'العدد'],
     3: ['البضاعة', 'الحمولة', 'الوزن', 'الأبعاد', 'التأمين', 'القيمة المعلنة', 'أمان البضاعة'],
-    4: ['التصريح', 'البوليصة', 'تفويض', 'المستلم'],
+    4: ['التصريح', 'البوليصة', 'تفويض', 'المستلم', 'أساس السعر'],
     5: ['الدفع', 'السداد', 'المقدم', 'الآجل'],
     6: []
   };
@@ -14303,7 +14307,7 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
   };
   const send = async () => {
     clearMissMarks();   // UI-133: كل إرسال بيبدأ من غير علامات قديمة
-    { for (const n of [1, 2]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
+    { for (const n of [1, 2, 4]) { const m2 = validate(n); if (m2.length) { openAccs(); err.textContent = missMsg(m2); markMissing(m2); focusMissing(m2); return; } } }   // PH-REQMSG
     if (mode.value === 'حجز مسبق' && !isoDate(pdate.value)) { err.textContent = 'تاريخ التحميل لازم يكون تاريخ صحيح'; return; }
     if (mode.value === 'حجز مسبق' && pdate.value && dlv.value && isoDate(dlv.value) && isoDate(pdate.value) && isoDate(dlv.value) < isoDate(pdate.value)) { err.textContent = 'آخر ميعاد تسليم مينفعش يكون قبل تاريخ التحميل'; return; }
     const b = { pickup_mode: mode.value === 'حجز مسبق' ? 'scheduled' : 'now', truck_type: truckTypeBare(), from_place: w.from_place.value.trim(), to_place: w.to_place.value.trim(), calc: CALC_CANON(unitSel.value), tons: +tons.value, trucks_needed: trucksFor(+tons.value, capOf()), from_lat: pts.from.lat, from_lng: pts.from.lng, to_lat: pts.to.lat, to_lng: pts.to.lng };

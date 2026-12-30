@@ -905,6 +905,8 @@ function cancelInfo(f, c) {
   const _G = require('./gates');
   if (!f || ['cancelled', 'rejected', 'closed', 'approved'].indexOf(require('./statuskeys').resolveStatusKey(f.status).key) >= 0) return no;
   if (c && c.R && Array.isArray(c.R.operations) && _G.hasNonCancelledTrip(c.R.operations.filter(o => o.offer === f.code))) return no;
+  // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): المسودة قابلة للإلغاء في أي وقت — مفيش نافذة سماح، والزرار لازم يظهر.
+  if (require('./statuskeys').resolveStatusKey(f.status).key === 'draft') return { can_cancel: true, cancel_left: '0:00' };
   const t0 = Date.parse(f.created_at || ''); if (!(t0 > 0)) return no;
   const left = t0 + CANCEL_MIN * 60000 - Date.now(); if (!(left > 0)) return no;
   const s = Math.ceil(left / 1000); return { can_cancel: true, cancel_left: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') };
