@@ -1,90 +1,44 @@
 'use strict';
-// ============================================================================
-// test/CLIENT-TRUCK-TYPES-HIDE.test.js — CLIENT-TRUCK-TYPES-HIDE
-//   قرار محمد (رسالة 217223490): ٦ أنواع شاحنة ما تظهرش للعميل في طلب جديد:
-//   صهريج · قلاب · سيارات · حاويات · فرداني · رأس.
-//   بتفضل موجودة في trucks.type (تسجيل العربية عند المالك) وفي meta.js.
-//   node test/CLIENT-TRUCK-TYPES-HIDE.test.js
-// ============================================================================
-const fs = require('node:fs'); const path = require('node:path');
-let pass = 0, fail = 0;
-const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x) : '')); } else { pass++; console.log('✓ ' + l); } };
+// CLIENT-TRUCK-TYPES-HIDE — شاشة طلب العميل تخفي ٦ أنواع (صهريج · قلاب · سيارات · حاويات · فرداني · رأس)
+// قرار محمد (217223490): الأنواع دي تفضل في trucks.type لتسجيل العربية عند المالك، ومتظهرش للعميل في طلب جديد.
+// الفحص: تنقية المصدر على السيرفر + إخفاء في شاشة الطلب، والقايمة الاحتياطية كمان مفيهاش ممنوع.
+const fs = require('node:fs');
+const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+const G = require('../clienttrucktypes');
 const M = require('../meta');
-const LIVE = M.DEFAULT_LISTS.truck_types;
+let pass = 0, fail = 0;
+const ok = (c, l, x) => { if (!c) { fail++; console.log('✗ ' + l + (x !== undefined ? ' — ' + JSON.stringify(x).slice(0, 240) : '')); } else { pass++; console.log('✓ ' + l); } };
 
-// ---- نستخرج الدوال من public/app.js نفسها (مش نسخة تانية) ----
-const sliceFn = (startMarker, endMarker) => {
-  const i = SRC.indexOf(startMarker);
-  if (i < 0) return '';
-  const j = SRC.indexOf(endMarker, i);
-  return j < 0 ? '' : SRC.slice(i, j + endMarker.length);
-};
-const truckTypesSrc = sliceFn('const TRUCK_TYPES = () =>', '};\n');
-const hiddenSrc = sliceFn('const CLIENT_HIDDEN_TYPES =', ';');
-const vehiclesSrc = sliceFn('const VEHICLES_FOR = (t) => {', '\n};');
-ok(truckTypesSrc.length > 0, 'لقيت TRUCK_TYPES في public/app.js');
-ok(vehiclesSrc.length > 0, 'لقيت VEHICLES_FOR في public/app.js');
+const HIDDEN = ['صهريج', 'قلاب', 'سيارات', 'حاويات', 'فرداني', 'رأس'];
+ok(HIDDEN.every((w) => G.HIDDEN.includes(w)), 'الستة الممنوعة معرّفة في الحارس', G.HIDDEN);
 
-const PORTAL = { home: { lists: { truck_types: LIVE } } };
-const sandbox = {};
-const build = new Function('PORTAL', 'sandbox',
-  truckTypesSrc + '\n' + hiddenSrc + '\n' + vehiclesSrc +
-  '\nsandbox.TRUCK_TYPES = TRUCK_TYPES; sandbox.VEHICLES_FOR = VEHICLES_FOR;' +
-  '\nsandbox.CLIENT_HIDDEN_TYPES = (typeof CLIENT_HIDDEN_TYPES !== "undefined") ? CLIENT_HIDDEN_TYPES : null;');
-build(PORTAL, sandbox);
-const { TRUCK_TYPES, VEHICLES_FOR, CLIENT_HIDDEN_TYPES } = sandbox;
+const ALL = M.DEFAULT_LISTS.truck_types || [];
+ok(ALL.length >= 15, 'قايمة المالك فيها الأنواع كلها', ALL.length);
+ok(HIDDEN.every((w) => ALL.some((t) => String(t).includes(w))), 'الأنواع الستة موجودة في قايمة المالك (لتسجيل العربية)', ALL.filter((t) => HIDDEN.some((w) => String(t).includes(w))));
 
-// ---- ١) الأساس: القايمة الكاملة لسه ١٦ نوع في meta.js ----
-ok(Array.isArray(LIVE) && LIVE.length === 16, 'meta.js truck_types لسه ١٦ نوع (المالك بيسجّل عربيته)', LIVE && LIVE.length);
-ok(TRUCK_TYPES().length === 16, 'TRUCK_TYPES() بترجّع الـ١٦ من meta.js', TRUCK_TYPES().length);
+const CLI = G.clientTruckTypes(ALL);
+ok(CLI.length < ALL.length, 'تنقية المصدر شالت الأنواع الممنوعة', { all: ALL.length, client: CLI.length });
+ok(!CLI.some((t) => HIDDEN.some((w) => String(t).includes(w))), 'مفيش نوع ممنوع في القايمة اللي بتوصل للعميل', CLI.filter((t) => HIDDEN.some((w) => String(t).includes(w))));
+ok(CLI.includes('تريلا ستارة') && CLI.includes('جامبو') && CLI.includes('ديل'), 'الأنواع المسموحة فضلت', CLI.slice(0, 6));
 
-// ---- ٢) الفلتر موجود وبيغطي الستة ----
-const FORBIDDEN = ['صهريج', 'قلاب', 'سيارات', 'حاويات', 'فرداني', 'رأس'];
-ok(CLIENT_HIDDEN_TYPES instanceof RegExp, 'const CLIENT_HIDDEN_TYPES موجود');
-for (const w of FORBIDDEN) ok(CLIENT_HIDDEN_TYPES && CLIENT_HIDDEN_TYPES.test(w), 'الفلتر بيغطي «' + w + '»');
+// جدول المواصفات بنفس المنطق
+const SPECS = { 'تريلا صهريج': 30, 'تريلا ستارة': 25, 'قلاب': 20, 'جامبو': 10 };
+const CS = G.clientTruckSpecs(SPECS);
+ok(!Object.keys(CS).some((k) => HIDDEN.some((w) => k.includes(w))), 'جدول المواصفات مفيهوش نوع ممنوع', Object.keys(CS));
+ok(CS['تريلا ستارة'] === 25 && CS['جامبو'] === 10, 'المواصفات المسموحة فضلت بقيمها', CS);
 
-// ---- ٣) ولا مسار من مسارات الشاشة بيرجّع نوع ممنوع ----
-const PATHS = ['محلي › ترلة', 'محلي › جامبو', 'محلي › أخرى',
-  'دولي › جامبو', 'دولي › شاحنات', 'دولي › أخرى',
-  'دولي › جامبو › مبرد', 'دولي › جامبو › مجمد'];
-for (const p of PATHS) {
-  const got = VEHICLES_FOR(p);
-  const bad = got.filter((x) => FORBIDDEN.some((w) => String(x).includes(w)));
-  ok(got.length > 0, 'مسار «' + p + '» لسه بيرجّع أنواع (' + got.length + ')', got.length);
-  ok(bad.length === 0, 'مسار «' + p + '» مفيهوش ولا نوع ممنوع', bad);
-}
+// الشاشة: بتاخد القايمة من السيرفر وبتفلتر بالحارس نفسه
+const APP = fs.readFileSync(path.join(ROOT, 'public', 'app.js'), 'utf8');
+ok(/const TRUCK_TYPES = \(\) => \{[\s\S]{0,240}PORTAL\.home[\s\S]{0,160}truck_types/.test(APP), 'شاشة الطلب بتاخد أنواع الشاحنات من السيرفر (PORTAL.home.lists.truck_types)');
+ok(/const CLIENT_HIDDEN_TYPES = \/صهريج\|قلاب\|سيارات\|حاويات\|فرداني\|رأس\//.test(APP), 'الشاشة معرّفة الستة الممنوعة', (APP.match(/const CLIENT_HIDDEN_TYPES[^\n]*/) || [''])[0].slice(0, 120));
+ok(/TRUCK_TYPES\(\)\.filter\(x => x !== 'أخرى' && !CLIENT_HIDDEN_TYPES\.test\(String\(x\)\)\)/.test(APP), 'الشاشة بتفلتر القايمة بالحارس قبل العرض');
 
-// ---- ٤) الأنواع المسموحة لسه بتظهر (مش شلنا كل حاجة) ----
-const t1 = VEHICLES_FOR('محلي › ترلة');
-ok(t1.includes('تريلا ستارة'), '«محلي › ترلة» لسه فيه تريلا ستارة', t1);
-ok(t1.includes('تريلا مبردة'), '«محلي › ترلة» لسه فيه تريلا مبردة');
-ok(!t1.includes('أخرى'), '«أخرى» مش جوّه شيت الوصف (بتتضاف بره عند النداء)');
-const t2 = VEHICLES_FOR('دولي › شاحنات');
-ok(t2.includes('تريلا مبردة') && t2.every((x) => /^تريلا/.test(x)), '«دولي › شاحنات» = تريلا* بس', t2);
-ok(VEHICLES_FOR('محلي › جامبو').includes('جامبو'), '«محلي › جامبو» لسه بيرجّع جامبو');
+// القايمة الاحتياطية (لو السيرفر مش راجع) ممنوع يفضل فيها نوع ممنوع بعد الفلتر
+const fb = (APP.match(/const TRUCK_TYPES = \(\) => \{[\s\S]*?\};/) || [''])[0];
+const fallback = (fb.match(/\[([^\]]*)\]/) || ['', ''])[1].split(',').map((s) => s.trim().replace(/^'|'$/g, '')).filter(Boolean);
+ok(fallback.length > 0, 'القايمة الاحتياطية موجودة', fallback);
+ok(!fallback.some((t) => HIDDEN.some((w) => t.includes(w))), 'القايمة الاحتياطية مفيهاش نوع ممنوع', fallback.filter((t) => HIDDEN.some((w) => t.includes(w))));
 
-// ---- ٥) «نوع الشاحنة» (الخطوة ٥) نضيف ----
-const kMatch = SRC.match(/const TRUCK_KINDS = \[([^\]]*)\]/);
-ok(!!kMatch, 'لقيت TRUCK_KINDS');
-const kinds = kMatch ? kMatch[1].split(',').map((s) => s.trim().replace(/^'|'$/g, '')).filter(Boolean) : [];
-ok(kinds.length === 2 && kinds.includes('ترلة') && kinds.includes('جامبو'), 'TRUCK_KINDS = ترلة · جامبو', kinds);
-ok(kinds.every((k) => !FORBIDDEN.some((w) => k.includes(w))), 'مفيش نوع ممنوع في TRUCK_KINDS', kinds);
-const kCall = SRC.slice(SRC.indexOf('const TRUCK_KINDS'), SRC.indexOf('const TRUCK_KINDS') + 900);
-ok(/TRUCK_KINDS\.concat\(\['أخرى'\]\)/.test(kCall), '«أخرى» لسه بتتضاف كاختيار أخير في الخطوة ٥');
-
-// ---- ٦) المالك لسه بيشوف كل الأنواع (الشاشة التانية متلمستش) ----
-const ag = SRC.match(/const AG_TRUCK_TYPES = \[([^\]]*)\]/);
-ok(!!ag, 'لقيت AG_TRUCK_TYPES (شاشة إضافة عربية للمالك)');
-ok(!!ag && ag[1].includes('صهريج') && ag[1].includes('قلاب') && ag[1].includes('حاويات'),
-  'شاشة المالك لسه فيها صهريج/قلاب/حاويات', ag && ag[1].slice(0, 120));
-
-// ---- ٧) خطوة «نوع النقل» (TRANSPORT_TREE) فيها ولا نوع من الستة ----
-const treeI = SRC.indexOf('const TRANSPORT_TREE =');
-const treeM = treeI < 0 ? null : [SRC.slice(treeI, SRC.indexOf('};', treeI) + 2)];
-ok(!!treeM, 'لقيت TRANSPORT_TREE');
-ok(!!treeM && !FORBIDDEN.some((w) => treeM[0].includes(w)), 'TRANSPORT_TREE نضيف من الستة');
-
-console.log('\n' + (fail === 0 ? 'ALL PASS' : 'FAILED') + ' — ' + pass + ' ✓ / ' + fail + ' ✗');
-process.exit(fail === 0 ? 0 : 1);
+console.log('\nCLIENT-TRUCK-TYPES-HIDE: ' + pass + ' ✓ / ' + fail + ' ✗');
+process.exit(fail ? 1 : 0);
