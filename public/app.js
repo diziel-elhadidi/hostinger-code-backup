@@ -2730,13 +2730,28 @@ async function pageAxleLoads(main) {
     axMiss.length ? axMissTbl : h('p', { class: 'muted' }, 'كل الشاحنات لديها بيانات.'));
   const ladTbl = h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, ['الحالة', 'الحد', 'ما يحدث'].map(x => h('th', {}, x)))),
     h('tbody', {}, lad.map(l => h('tr', {}, h('td', {}, l.label), h('td', {}, l.band === 'ok' ? 'الوزن حتى الحد' : l.band === 'grace' ? 'من الحد حتى +5%' : l.band === 'fine' ? 'من +5% لحد +25%' : 'أكتر من +25%'), h('td', {}, l.note)))));
+  const AXLE_ADV_ROLES = ['admin', 'executive', 'ops_mgr', 'operations', 'data', 'sales', 'accountant', 'reviewer'];
+  const axRole = String((S.meta && S.meta.user && S.meta.user.role) || '');
+  const canAdv = AXLE_ADV_ROLES.indexOf(axRole) >= 0;
+  const teFreight = h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'النولون (جنيه)', style: 'width:140px' });
+  const teTons = h('input', { type: 'number', min: '0', step: '0.01', placeholder: 'الحمولة (طن)', style: 'width:130px' });
+  const teOut = h('span', { class: 'muted' }, '—');
+  const bridgeBox = h('div', { class: 'panel', style: 'margin:10px 0' },
+    h('div', { class: 'bar', style: 'align-items:center;gap:8px;flex-wrap:wrap' }, h('b', {}, 'قرار ٩٠٧/٢٠٢٦ — منع الكوبري'),
+      h('span', { class: 'muted' }, trf('إجراء الكوبري الحالي: {v}', { v: (d.overload_bridge_action === 'block' ? 'منع (block)' : 'علم ومراجعة (flag)') }))),
+    h('p', { class: 'muted', style: 'font-size:12px;margin:2px 0 6px' }, trf('الزيادة فوق {v}% من الحد القانوني = ممنوع كوبري. الإجراء بيتغيّر من الإعدادات (overload_bridge_action) مش من الكود.', { v: fmtNum(25) })),
+    canAdv ? h('div', { class: 'bar', style: 'gap:8px;flex-wrap:wrap;align-items:center' }, teFreight, teTons,
+      h('button', { class: 'btn ghost sm', onclick: async () => {
+        try { const r = await api('axleload/ton-equivalent?freight=' + encodeURIComponent(teFreight.value) + '&tons=' + encodeURIComponent(teTons.value)); teOut.textContent = trf('النولون المرجعي للطن: {v} جنيه — استرشادي', { v: fmtNum(r.per_ton) }); }
+        catch (e) { teOut.textContent = '—'; toast(tr(e.message), true); }
+      } }, 'احسب المرجع'), teOut) : null);
   main.append(h('h2', {}, 'حدود الحمولة القانونية — ملحق (أ)'),
     h('p', { class: 'muted' }, trf('المصدر: {v}', { v: (d.source || 'ملحق (أ)') }) + (d.source_url ? ' — ' + d.source_url : '') + (d.source_read_at ? ' — قراءة ' + d.source_read_at : '') + '. الحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة، والحد القانوني بيتحدد تلقائيًا من تكوين محاور الشاحنة — مفيش رقم حمولة مكتوب بإيد.'),
     h('div', { class: 'info', style: 'margin:8px 0' }, trf('شاحنات مسجّلة بتكوين محاور: {v1} من {v2}. ما ليس له تكوين محاور بياخد الحد الافتراضي من الإعدادات، وبيتسجل تحذير في التدقيق بدل الرفض.', { v1: withCfg, v2: trucks.length })),
     bands, axEditor, axDefBox, calculator, h('h3', {}, 'الجدول (13 تكوين)'), tbl, axPayBlock,
     conflicts.length ? h('div', { class: 'err', style: 'margin:8px 0;padding:10px;border:2px solid #b00020;border-radius:8px' }, h('b', {}, 'تعارض مسجّل في الصورة: '), conflicts.map(c => h('div', {}, c.code + ': ' + c.note))) : null,
     h('h3', {}, 'شروط الملحق'), h('ul', {}, rules.map(r => h('li', {}, r))),
-    h('h3', {}, 'سلّم العقوبات'), ladTbl,
+    h('h3', {}, 'سلّم العقوبات'), ladTbl, bridgeBox,
     h('p', { class: 'muted' }, 'التطبيق: أي نقلة أو وزن فوق الحد القانوني يُحذر على الشاشة ويُسجَّل؛ وفوق 25% يمنع النظام الحفظ/التحميل تمامًا.'));
 }
 
@@ -21444,6 +21459,9 @@ async function pageClientPlans(main) {
 
 // ---------- #/pallets — تتبع البالتات والمرتجع ----------
 async function pagePallets(main) {
+  const PAL_UNIT_WRITE = ['admin', 'executive', 'operations', 'ops_mgr', 'data', 'fleet_mgr'];
+  const palRole = String((S.meta && S.meta.user && S.meta.user.role) || '');
+  const canUnit = PAL_UNIT_WRITE.indexOf(palRole) >= 0;
   const st = h('select', {}, h('option', { value: '' }, 'كل الحالات'), h('option', { value: 'في المخزن' }, 'في المخزن'), h('option', { value: 'عند العميل' }, 'عند العميل'), h('option', { value: 'تالف' }, 'تالف'));
   const PLP = await dzCodePicker('parties', (p) => [p.name || p.name_ar, p.phone].filter(Boolean).join(' · '));
   const cli = h('input', { list: PLP.id, placeholder: 'اكتب اسم العميل أو كوده (فلتر)', style: 'width:210px' });
@@ -21456,12 +21474,22 @@ async function pagePallets(main) {
       catch (e) { toast(e.message, true); }
     } }, 'إضافة')], 460);
   };
+  const unitForm = () => {
+    const party = h('input', { list: PLP.id, placeholder: 'كود الطرف' }), unit = h('input', { placeholder: 'الوحدة (بالتة خشب/بلاستيك…)' });
+    const kind = h('select', {}, h('option', { value: 'OUT' }, 'خارج (مع الطرف)'), h('option', { value: 'IN' }, 'راجع (من الطرف)'));
+    const qty = h('input', { type: 'number', min: '0.01', step: '0.01', value: '1' }), op = h('input', { placeholder: 'رقم النقلة (اختياري)' }), note = h('input', { placeholder: 'ملاحظة (اختياري)' });
+    modal(trf('حركة وحدة'), h('div', { class: 'form' }, party, unit, kind, qty, op, note), [h('button', { class: 'btn', onclick: async () => {
+      try { const r = await api('pallets/unit/move', { method: 'POST', body: { party: party.value, unit: unit.value, kind: kind.value, qty: Number(qty.value), operation: op.value, note: note.value } }); closeModal(); toast(trf('اتسجلت الحركة · الرصيد {v}', { v: (r.balance ? r.balance.outstanding : '—') })); load(); }
+      catch (e) { toast(tr(e.message), true); }
+    } }, 'سجل')], 480);
+  };
   const load = async () => {
     box.replaceChildren(h('div', { class: 'muted' }, 'جاري التحميل…'));
     try {
       const q = [st.value ? 'state=' + encodeURIComponent(st.value) : '', cli.value ? 'client=' + encodeURIComponent(cli.value) : ''].filter(Boolean).join('&');
       const r = await api('pallets' + (q ? '?' + q : ''));
       const bal = await api('pallets/balance'); const od = await api('pallets/overdue');
+      const ubal = await api('pallets/unit/balance'); const uod = await api('pallets/unit/overdue');
       const rows = (r.rows || []).map(p => h('tr', { style: 'cursor:default' },
         h('td', { dir: 'ltr' }, p.code), h('td', {}, p.type || '—'), h('td', {}, p.size || '—'),
         h('td', {}, dzBadge(p.state, p.state === 'في المخزن' ? '#C6EFCE' : p.state === 'تالف' ? '#F8CBAD' : '#FFF2CC')),
@@ -21477,6 +21505,11 @@ async function pagePallets(main) {
         h('div', { class: 'info', style: 'margin:8px 0' }, 'بالتات: ' + fmtNum(r.count) + ' · عند عملاء: ' + fmtNum((bal.rows || []).reduce((s, x) => s + x.n, 0)) + ' · متأخرة الرجوع: ' + fmtNum(od.count)),
         rows.length ? dzFeatTbl(['الكود', 'النوع', 'المقاس', 'الحالة', 'عند العميل', 'خروج', 'ميعاد الرجوع', ''], rows) : h('p', { class: 'muted' }, 'مفيش بالتات مسجلة.'),
         (bal.rows || []).length ? h('div', {}, h('h3', {}, 'رصيد العملاء'), dzFeatTbl(['العميل', 'عدد البالتات', 'متأخر'], bal.rows.map(x => h('tr', {}, h('td', { dir: 'ltr' }, x.client), h('td', {}, fmtNum(x.n)), h('td', {}, fmtNum(x.overdue)))))) : null,
+        h('div', { style: 'margin-top:12px' }, h('h3', {}, 'رصيد الوحدات (بالكميات)'),
+          h('div', { class: 'info', style: 'margin:6px 0' }, trf('أطراف عليهم وحدات: {v1} · إجمالي المفتوح: {v2}', { v1: fmtNum((ubal.totals || {}).parties), v2: fmtNum((ubal.totals || {}).outstanding) })),
+          (ubal.rows || []).length ? dzFeatTbl(['الطرف', 'الوحدة', 'خرج', 'رجع', 'المفتوح', 'الحالة'], ubal.rows.map(x => h('tr', {}, h('td', { dir: 'ltr' }, x.party), h('td', {}, x.unit), h('td', {}, fmtNum(x.out)), h('td', {}, fmtNum(x.ret)), h('td', {}, fmtNum(x.outstanding)), h('td', {}, dzBadge(x.state, x.state === 'مسدّد' ? '#C6EFCE' : '#FFF2CC'))))) : h('p', { class: 'muted' }, 'مفيش حركات وحدات مسجلة.')),
+        h('div', { style: 'margin-top:12px' }, h('h3', {}, trf('متأخر (أكتر من {v} يوم)', { v: fmtNum((uod || {}).grace_days) })),
+          (uod.rows || []).length ? dzFeatTbl(['الطرف', 'الوحدة', 'المفتوح', 'أيام من آخر حركة', 'أيام تأخير'], uod.rows.map(x => h('tr', {}, h('td', { dir: 'ltr' }, x.party), h('td', {}, x.unit), h('td', {}, fmtNum(x.outstanding)), h('td', {}, fmtNum(x.days_since_last)), h('td', {}, fmtNum(x.days_late))))) : h('p', { class: 'muted' }, 'مفيش وحدات متأخرة.')),
         h('div', { class: 'panel', style: 'margin-top:10px' }, h('div', { class: 'bar', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center' }, scanCode, h('button', { class: 'btn ghost sm', onclick: async () => {
           try { const s = await api('pallets/scan?code=' + encodeURIComponent(scanCode.value)); modal(trf('بالتة {v}', { v: s.pallet.code }), h('div', {}, h('p', {}, 'الحالة: ' + s.pallet.state + trf(' · عند: {v}', { v: (s.pallet.client || '—') })), dzFeatTbl(['الحركة', 'التاريخ', 'بواسطة', 'ملاحظة'], (s.moves || []).map(m => h('tr', {}, h('td', {}, m.kind), h('td', {}, String(m.at || '').slice(0, 16)), h('td', {}, m.by || ''), h('td', {}, m.note || ''))))), [], 520); }
           catch (e) { toast(e.message, true); }
@@ -21485,7 +21518,8 @@ async function pagePallets(main) {
   };
   main.replaceChildren(
     dzFeatHead('تتبع البالتات والمرتجع', 'كل بالتة بكود QR، وخروجها ورجوعها متسجلين. النظام بيقول مين عنده كام، وإيه اللي فات ميعاد رجوعه.'),
-    h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center' }, st, cli, h('button', { class: 'btn ghost sm', onclick: load }, 'اعرض'), h('button', { class: 'btn sm', onclick: addForm }, '+ بالتات'))),
+    h('div', { class: 'panel' }, h('div', { class: 'bar', style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center' }, st, cli, h('button', { class: 'btn ghost sm', onclick: load }, 'اعرض'), h('button', { class: 'btn sm', onclick: addForm }, '+ بالتات'),
+      canUnit ? h('button', { class: 'btn ghost sm', onclick: unitForm }, trf('حركة وحدة')) : null)),
     box);
   load();
 }
