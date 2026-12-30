@@ -5209,7 +5209,11 @@ function serveStatic(req, res, url) {
   }
   // UJ-SEO-10 (2026-12-22): /privacy/ar و/terms/ar كانوا 404 على الداشبورد (والمتاجر بتطلب روابط ثابتة).
   // النسخة العربية هي نفس ملف /privacy و/terms، والـcanonical على الدومين العام diziel.com.
-  { const _lg = { '/privacy/ar': ['privacy.html', 'https://diziel.com/privacy/', 1], '/terms/ar': ['terms.html', 'https://diziel.com/terms/', 0], '/privacy/en': ['en/privacy.html', 'https://diziel.com/privacy/en/', 1], '/privacy/': ['privacy.html', 'https://diziel.com/privacy/', 1] }[(pth.replace(/\/+$/, '') || '/')];
+  // UJ-SEO-10 (٣٠ ديسمبر ٢٠٢٦): /en/privacy/ و/privacy/en/ كانوا نفس المحتوى بـ٢ canonical مختلفين
+  // (والـ/en/privacy كان بيخرج من الملف الثابت بدون حقن canonical أصلًا). الأساسي بقى /privacy/en/
+  // والمسارات التانية بتحوّل عليه 301 دائم — تحويل مؤقت بيسيب الصفحتين في الفهرس.
+  if (req.method === 'GET' && /^\/en\/privacy\/?$/.test(pth)) { res.writeHead(301, Object.assign(SEC(false), { Location: '/privacy/en/', 'Cache-Control': 'public, max-age=3600' })); return res.end(); }
+  { const _lg = { '/privacy/ar': ['privacy.html', 'https://diziel.com/privacy/', 1], '/terms/ar': ['terms.html', 'https://diziel.com/terms/', 0], '/privacy/en': ['en/privacy.html', 'https://diziel.com/privacy/en/', 1], '/privacy/en/': ['en/privacy.html', 'https://diziel.com/privacy/en/', 1], '/privacy/': ['privacy.html', 'https://diziel.com/privacy/', 1] }[(pth.replace(/\/+$/, '') || '/')];
     if (req.method === 'GET' && _lg) {
       const _fp = (() => { const _a = path.join(LEGAL_DIR, _lg[0]); return fs.existsSync(_a) ? _a : path.join(__dirname, 'public', _lg[0]); })();   // PROD-STATIC-LEGAL-BYPASS
       if (fs.existsSync(_fp)) {
