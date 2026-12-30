@@ -169,6 +169,47 @@ function offerLabel(offerCode) {
   try { const D = require('./db'); const o = D.db.prepare('SELECT from_place,to_place FROM offers WHERE code=?').get(x); return tripLabel(o || {}); } catch (e) { return { ar: '', en: '', has_route: false }; }
 }
 
+
+// NOTIFY-EN-026 (٣٠ ديسمبر ٢٠٢٦): رسائل الإشعارات بتتبعت كـtitle/body نص جاهز، فقاموس الواجهة مش بيمسكها.
+// القالب هنا بيحوّل النص اللي فيه بيانات (${...}) للإنجليزي والقيمة بتفضل زي ما هي (اسم/مكان/كود).
+const TPL = [
+  ["الرحلة ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}.", "Trip ${code} (${o.from_place || ''} ← ${o.to_place || ''}): ${m[1]}."],
+  ["اتضاف مستخدم (${row.username}) بدور ${row.role}.", "User (${row.username}) added with role ${row.role}."],
+  ["اتضافت الشاحنة ${code}${plate ? ' (' + plate + ')' : ''}.", "Truck ${code}${plate ? ' (' + plate + ')' : ''} added."],
+  ["نقلة جديدة بانتظار اعتمادك", "A new trip is awaiting your approval"],
+  ["مدير الأوبريشن أنشأ النقلة ${code}. محتاجة اعتماد المدير التنفيذي والأدمن.", "The operations manager created trip ${code}. It needs the CEO's and the admin's approval."],
+  ["نقلة بانتظار اعتمادك", "A trip is awaiting your approval"],
+  ["القيد ${code}${row && row.type ? ' (' + row.type + ')' : ''} اتلغى. راجع سجل الحسابات.", "Entry ${code}${row && row.type ? ' (' + row.type + ')' : ''} was voided. Check the accounts log."],
+  ["النقلة ${code}: اتقفلت تسويتها. راجع كشف حسابك للتفاصيل.", "Trip ${code}: its settlement is closed. Check your statement for details."],
+  ["بلاغ عجز ${code} على النقلة ${row && row.operation || ''}. راجعه وخذ قرارك.", "Shortage report ${code} on trip ${row && row.operation || ''}. Review it and decide."],
+  ["البلاغ ${code}${row.title ? ' (' + String(row.title).slice(0, 60) + ')' : ''}: ${String(row.status || '')}.", "Report ${code}${row.title ? ' (' + String(row.title).slice(0, 60) + ')' : ''}: ${String(row.status || '')}."],
+  ["اتسجل السائق ${row && row.name || code}.", "Driver ${row && row.name || code} registered."],
+  ["مصروف ${code}${row && row.category ? ' (' + row.category + ')' : ''} بانتظار الاعتماد.", "Expense ${code}${row && row.category ? ' (' + row.category + ')' : ''} awaiting approval."],
+  ["العهدة ${code} على النقلة ${row && row.operation || ''}: ${t}.", "Advance ${code} on trip ${row && row.operation || ''}: ${t}."],
+  ["فاتورة الإيجار ${code} على النقلة ${row && row.operation || ''}: ${t}.", "Rent invoice ${code} on trip ${row && row.operation || ''}: ${t}."],
+  ["المفاتيح دي من إشعارات فعلية اتبعتت. ضيف أي مفتاح منها في settings.notif_priority عشان ياخد أولوية (urgent / normal / low).", "These keys come from notifications actually sent. Add any of them to settings.notif_priority to give it priority (urgent / normal / low)."],
+];
+function tplRegex(t) {
+  const parts = String(t).split(/\$\{[^}]*\}/);
+  return new RegExp('^' + parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)') + '$');
+}
+function tplFill(e) {
+  const parts = String(e).split(/\$\{[^}]*\}/);
+  return (m) => { let out = parts[0]; for (let i = 1; i < parts.length; i++) out += (m[i] || '') + parts[i]; return out; };
+}
+const TPLP = TPL.map(([a, b]) => [tplRegex(a), tplFill(b)]);
+function tplEn(src) {
+  for (const [re, fn] of TPLP) {
+    const m = re.exec(src);
+    if (!m) continue;
+    const v = fn(m);
+    // الإنجليزي الناتج لازم ميكونش فيه عربي من القالب نفسه (القيم اللي جوه قد تكون عربي وده مقبول)
+    const skeleton = String(fn(m.map((x, i) => (i === 0 ? '' : 'X')))).replace(/X/g, '');
+    if (!/[\u0600-\u06FF]/.test(skeleton)) return v;
+  }
+  return null;
+}
+
 const AR = /[\u0600-\u06FF]/;
 function en(text) {
   const src = String(text == null ? '' : text).trim();
@@ -177,6 +218,9 @@ function en(text) {
   let out = src;
   for (const [ar, e] of MAP) { if (out.indexOf(ar) >= 0) out = out.split(ar).join(' ' + e + ' '); }
   out = out.replace(/\s{2,}/g, ' ').replace(/\s+([،.:;!?])/g, '$1').trim();
-  return AR.test(out) ? null : out;
+  if (!AR.test(out)) return out;
+  const t = tplEn(src);   // NOTIFY-EN-026: قوالب الإشعارات (فيها بيانات) قبل التسليم بلا ترجمة
+  if (t) return t;
+  return null;
 }
 module.exports = { en, MAP, cleanName, humanKey, sanitize, problems, placeName, tripLabel, tripLabelByCode, offerLabel };
