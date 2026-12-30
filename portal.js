@@ -3113,7 +3113,9 @@ async function route(ctx) {
       }
       if (p[1] === 'shipments' && p[2] && p[3] === 'truck' && kind === 'client') {   // العميل يوافق على السيارة والسائق المرشحين لرحلته أو يرفضهم بسبب
         if (!x.perms.approve_truck) throw forbid('حسابك لا يملك صلاحية الموافقة على السيارات. تواصل مع الشخص المفوَّض في مؤسستك.');
-        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة'); if (!o.client_ok) throw bad('هذه الرحلة لا تحتاج موافقتك على السيارة');
+        const o = mineOps(c, party.code, kind).find(r => r.code === p[2]); if (!o) throw nf('الرحلة غير موجودة'); // MOVE-GATE-CLIENT-WINDOW-CLOSES (٣٠/١٢/٢٠٢٦): النافذة كانت بتتقفل بمجرد إن client_ok فاضي (أو المالك/السواق وافقوا قبل العميل)،
+        //   والعميل كان بياخد ٤٠٠ «مش محتاجة موافقتك» والبوابة مستنية موافقته. النافذة مفتوحة لحد ما مرحلة التحرك تعدي.
+        if (require('./statuskeys').isApproved(o.client_ok) || String(o.client_ok || '') === 'مرفوض') throw bad('موافقتك على السيارة مسجلة بالفعل');
         if (o.status !== STG.OP_IN_PROGRESS || (() => { try { return require('./stages').has(o.code, SG.NUM.MOVE_LOAD); } catch (e) { return false; } })()) throw bad('الرحلة بدأت بالفعل'); if (o.client_ok === STG.CLIENT_APPROVED) throw bad('وافقت على هذه السيارة بالفعل');
         const ok = b.ok === true; const note = String(b.note || '').trim().slice(0, 300); if (!ok && !note) throw bad('اكتب سبب الرفض لنرشّح سيارة مناسبة');
         // أمر-١٨١: صاحب الحساب = العميل نفسه. عضو فريق عنده = موظف عند العميل مسؤول عن التشغيل،
