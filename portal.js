@@ -1356,7 +1356,9 @@ function oneShipment(u, code) {
     s.close = {
       code: o.code,
       pod: _pod,
-      owner: _own,
+      // CLIENT-SEES-SUPPLIER-SHARE (٣٠/١٢/٢٠٢٦): كان بيتبعت للعميل owner.amount = حق صاحب العربية (١٩٬٥٠٠ = سعر المورد).
+      //   العميل ميشوفش سعر المورد ولا كلمة «محجوز» — يشوف بس إن إثبات التسليم موجود (pod) والفرق.
+      owner: { locked: !!_own.locked },
       // UJ-CLOSE-05-1-FACTS (أمر main ٢٢ ديسمبر): _due هو نفس المفتاح اللي cinv بيتحسب منه في compute.js:448
       //   (o.cinv = o._due && hasC ? ... : 0). فـ final=0 مع is_due=false معناها «لسه مش مستحق» مش «صفر» —
       //   والتطبيق لازم يفرّق بينهم بالحقل ده، مش يخمّن من الرقم.

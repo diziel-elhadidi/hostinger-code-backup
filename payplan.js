@@ -70,6 +70,19 @@ function tripTotal(op) {
   for (const k of ['agreed_price', 'calc', 'client_price', 'price', 'total', 'amount']) if (N(op[k])) return r2(N(op[k]));
   return 0;
 }
+// OFFER-PAY-SCHEDULE-TOTAL-WRONG: سعر العميل على النقلة من مصدر واحد (compute → paygate.clientTotalDue)،
+//   ولو النقلة مش في الحساب: الريت × الكمية + الإداري. صفر = مفيش خطة.
+function tripClientTotal(op, code) {
+  try {
+    const K = require('./compute');
+    const R = K.computeAll();
+    const row = (R.operations || []).find((x) => String(x.code) === String(code));
+    if (row) { const t = require('./paygate').clientTotalDue(row); if (t > 0) return r2(t); }
+  } catch (e) { }
+  const cp = N(op && op.c_rate) * (N(op && op.qty_plan) || 1);
+  if (cp > 0) { let pct = 0; try { pct = Number(require('./adminfee').rateFor(code)) || 0; } catch (e) { pct = 0; } return r2(cp * (1 + pct)); }
+  return 0;
+}
 function planFor(opCode) {
   ensure();
   const code = String(opCode || '');
@@ -89,7 +102,11 @@ function planFor(opCode) {
   //   الدفعات نفسها بتتاخد من paysched (آخر دفعة بتمتص فرق التقريب) فالمجموع = الإجمالي بالقرش.
   let S = null;
   try { const ofr = op.offer ? D.db.prepare('SELECT * FROM offers WHERE code=?').get(String(op.offer)) : null; S = ofr ? PS.schedule(ofr) : null; } catch (e) { S = null; }
-  const total = S && S.total > 0 ? r2(S.total) : tripTotal(op);
+  // OFFER-PAY-SCHEDULE-TOTAL-WRONG (٣٠/١٢/٢٠٢٦): الأساس = سعر العميل على النقلة (cinv، فيه الإداري)،
+  //   مش قيمة البضاعة × الوزن (cargo_value × tons) اللي كانت بتطلع ٥٥٣٬٦٢٥ لعرض سعره ٢١٬٥٠٠.
+  //   لو مفيش سعر على النقلة نرجع لسعر العرض، ولو مفيش الاتنين = مفيش خطة (مش تخمين).
+  const total = tripClientTotal(op, code) || (S && S.total > 0 ? r2(S.total) : 0);
+  if (!(total > 0)) return [];
   const partOf = (k) => (S && S.parts ? (S.parts.find((x) => x.key === (k === 'on_arrival' ? 'after_load' : k)) || null) : null);
   const ins = D.db.prepare('INSERT INTO dz_trip_payplan(op_code,seq,key,label,pct,amount,due_at,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)');
   const start = String(op.start_date || op.load_date || '').slice(0, 10);
@@ -241,4 +258,4 @@ async function route({ req, res, p, method, u, send, readBody, bad, forbid }) {
   throw bad('مسار غير معروف.');
 }
 
-module.exports = { route, ensure, planFor, mark, canStart, isTrustedCompany, depositPaid, cancel, tripTotal, pcts, ST, mode, warnCount, warnLog, migrate, isGrandfathered, MODES, KEY, DEF_MODE };
+module.exports = { tripClientTotal, route, ensure, planFor, mark, canStart, isTrustedCompany, depositPaid, cancel, tripTotal, pcts, ST, mode, warnCount, warnLog, migrate, isGrandfathered, MODES, KEY, DEF_MODE };
