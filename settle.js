@@ -34,8 +34,14 @@ function settle(opCode, opts) {
   // العربية: سعرها المسجّل بالظبط؛ من غير سعر مورد ⇒ نسبة احتياطية من الإعدادات
   const truck = cost > 0 ? cost : r2(P * v(rates.truck_pct));
   const truckSource = cost > 0 ? 'supplier_price' : 'truck_pct';
-  // ديزل = الباقي بعد العربية والوكيل والتأمين المحجوز
-  const diesel = r2(P - truck - agent - insuranceReserved);
+  // ٢٠٢٦-١٢-٣٠ (قرار محمد ٣٠/١٢ ٩:٤٩ص عبر main): التأمين **١٣٪ على المالك** — نفس رياضة pricelayer:
+  //   صافي المالك = نصيب العربية − التأمين · ديزل = P − العربية − الوكيل (التأمين مايلمسهوش) ·
+  //   العميل مايدفعش تأمين (مش بند على الفاتورة). قبل كده كان بيتخصم من ديزل ويتضاف على العميل.
+  const ownerInsurance = r2(insuranceReserved);
+  const truckNet = r2(truck - ownerInsurance);
+  if (ownerInsurance > truck) throw mk('OWNER_INSURANCE_OVER_SHARE', 'تأمين المالك ' + ownerInsurance + ' أكبر من نصيب العربية ' + truck + ' — راجع النسبة أو الأساس');
+  // ديزل = الباقي بعد العربية والوكيل — التأمين بيتحملّه المالك مش ديزل
+  const diesel = r2(P - truck - agent);
   // البوليصة الورقية: بند مستقل — بس لو العميل طلبها
   // البوليصة الورقية: المصدر الوحيد bolfee (تجاوز على النقلة أو الإعداد) — وبتتحسب بس لو العميل طلبها.
   // ملاحظة (٢٨ ديسمبر): مفيش عمود «طلب البوليصة» في السكيما؛ التجاوز المسجل على النقلة (op_bol_fee) أو
@@ -46,7 +52,7 @@ function settle(opCode, opts) {
     const explicit = !!(bf && (bf.override || bf.source === 'override' || bf.set_by));
     if (wantsPaperBol(op) || o.paperBol === true || explicit) bolFee = r2(bf && bf.fee != null ? bf.fee : v(rates.paper_bol_fee));
   } catch (e) { if (wantsPaperBol(op) || o.paperBol === true) bolFee = r2(v(rates.paper_bol_fee)); }
-  const subtotal = r2(P + admin + bolFee);   // القسط المحجوز بيتضاف على الفاتورة (بند مستقل) — تحت
+  const subtotal = r2(P + admin + bolFee);   // ٢٠٢٦-١٢-٣٠: القسط المحجوز **مش** بند على العميل — بيتخصم من المالك
   // وعاء الضريبة: «الإجمالي» (سعر العميل + الإداري + البوليصة) أو «عمولة» (نصيب ديزل)
   const vatMode = String(o.vatBaseMode || rates.vat_base_mode && rates.vat_base_mode.value || 'total');
   const vatRate = v(rates.vat_rate);
@@ -67,10 +73,10 @@ function settle(opCode, opts) {
   }
   return {
     ok: true, operation: op.code || String(opCode || ''), price: P, truck, truck_source: truckSource, agent, insurance_reserved: insuranceReserved,
-    diesel, admin, paper_bol_fee: bolFee, subtotal: r2(subtotal + insuranceReserved), vat_mode: vatMode, vat_rate: vatRate, vat_applies: vatApplies, vat_base: vatBase, vat, total,
+    diesel, admin, paper_bol_fee: bolFee, subtotal: subtotal, owner_insurance: ownerInsurance, truck_net: truckNet, vat_mode: vatMode, vat_rate: vatRate, vat_applies: vatApplies, vat_base: vatBase, vat, total,
     diesel_share: dieselShare, rates, sources: Object.fromEntries(Object.entries(rates).filter(([k]) => k !== '__contract_source').map(([k, x]) => [k, x && x.source])),
     contract_source: rates.__contract_source || null, warnings,
-    check: r2(r2(truck) + r2(agent) + r2(diesel) + r2(insuranceReserved)) === r2(P) && r2(subtotal + vat) === r2(total)
+    check: r2(r2(truckNet) + r2(ownerInsurance) + r2(agent) + r2(diesel)) === r2(P) && r2(subtotal + vat) === r2(total)
   };
 }
 function v(x) { return x && x.value != null ? x.value : null; }
