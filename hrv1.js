@@ -169,7 +169,7 @@ function empList() {
   const um = usersByEmp();
   return empRows().map((e) => {
     const u = um.get(String(e.code));
-    return { employee: e.code, scope: e.scope || '', name: e.name_ar || e.name || e.name_en || '', role: e.role || '', active: activeOf(e, u), account: u ? (u.username || '') : '', hr_officer: u ? !!u.hr_officer : false };
+    return { employee: e.code, scope: e.scope || '', manager: e.manager_code || '', name: e.name_ar || e.name || e.name_en || '', role: e.role || '', active: activeOf(e, u), account: u ? (u.username || '') : '', hr_officer: u ? !!u.hr_officer : false };
   });
 }
 
@@ -201,6 +201,27 @@ function patchEmp(u, code, body, bad, forbid) {
     if (sc.length > 60) throw bad('نطاق الموظف أطول من ٦٠ حرف — اختصره');
     D.db.prepare('UPDATE employees SET scope=? WHERE code=?').run(sc || null, String(code));
     emp.scope = sc || null; done.push('employees.scope=' + (sc || '(فاضي)'));
+  }
+  // UJ-ORG-3 (٣٠ ديسمبر ٢٠٢٦): تسلسل الإبلاغ — المدير لازم يكون موجود، ومش نفسه، ومفيش دايرة مقفولة.
+  // employees.manager_code موجود في السكيما من الأول؛ اللي كان ناقص هو التحقق.
+  if ('manager' in body || 'manager_code' in body) {
+    if (!isAdmin(u) && !isReader(u)) throw forbid('تحديد مدير الموظف للإدارة والـHR بس');
+    const mg = String((('manager' in body) ? body.manager : body.manager_code) || '').trim();
+    if (!mg) { D.db.prepare('UPDATE employees SET manager_code=NULL WHERE code=?').run(String(code)); done.push('employees.manager_code=NULL'); }
+    else {
+      if (mg === String(code)) throw bad('الموظف مينفعش يكون مدير نفسه');
+      const mrow = D.db.prepare('SELECT code FROM employees WHERE code=?').get(mg);
+      if (!mrow) throw bad('المدير مش موجود: ' + mg);
+      // لف على السلسلة من المدير لفوق — لو رجع للموظف نفسه يبقى دايرة مقفولة
+      let cur = mg; const seen = new Set();
+      while (cur && !seen.has(cur)) {
+        if (cur === String(code)) throw bad('تسلسل إبلاغ مقفول: ' + mg + ' بيتبع ' + code + ' في الآخر');
+        seen.add(cur);
+        const up = D.db.prepare('SELECT manager_code FROM employees WHERE code=?').get(cur);
+        cur = up && up.manager_code ? String(up.manager_code) : null;
+      }
+      D.db.prepare('UPDATE employees SET manager_code=? WHERE code=?').run(mg, String(code)); done.push('employees.manager_code=' + mg);
+    }
   }
   if ('hr_officer' in body) {
     if (!isAdmin(u)) throw forbid('تعيين مسؤول الموارد البشرية للأدمن أو التنفيذي بس');
