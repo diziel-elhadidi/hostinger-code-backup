@@ -157,6 +157,29 @@ function build(prev) {
   return { catalog, stats, conflicts };
 }
 
+
+// نص جاهز للحقن في ملف JS: JSON.stringify + هرّب فواصل السطر اليونيكودي
+function jsStr(v) {
+  return JSON.stringify(String(v == null ? '' : v))
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+// فحص إن الملف الناتج JS صالح فعلاً — أي نص بيكسره يطلع باسمه بدل ملف مكسور في الإنتاج
+function assertParsable(web, catalog) {
+  try {
+    // eslint-disable-next-line no-new-func
+    new Function(web);
+    return null;
+  } catch (err) {
+    for (const [id, e] of Object.entries(catalog.entries || {})) {
+      if (!e || !e.ar) continue;
+      const one = 'window.X={' + jsStr(e.ar) + ':' + jsStr(e.en || '') + '};';
+      try { new Function(one); } catch (e2) { return { id, ar: String(e.ar).slice(0, 80), error: String(e2 && e2.message) }; }
+    }
+    return { id: null, error: String(err && err.message) };
+  }
+}
+
 function webBuild(catalog) {
   // نفس شكل الملف القديم (نص عربي → إنجليزي) عشان app.js والوثائق تفضل شغالة
   const lines = [
@@ -172,9 +195,11 @@ function webBuild(catalog) {
     // 2026-12-24 (أمر محمد عبر main): قيم القوايم (enum) كانت بتترمي من كتالوج الواجهة —
     // القاعدة إن كل كلمة في النظام ليها عربي وإنجليزي، فبتتخرج زي أي نص تاني.
     // I18N-DUPLICATE-KEYS-132 (release): نفس العربي بيتكتب مرة واحدة — مفيش مفتاح مكرر في الملف الناتج.
-    if (!seenAr.has(e.ar)) { seenAr.add(e.ar); rows.push('  ' + JSON.stringify(e.ar) + ':' + JSON.stringify(e.en)); }
+    // I18N-BUILD-ESCAPE-1230 (٣٠ ديسمبر ٢٠٢٦): النص اللي فيه سطر جديد أو U+2028/U+2029 كان بيكسر الملف الناتج.
+    //   JSON.stringify بيهرّب \n بس مش بيهرّب فاصل السطر اليونيكودي، والملف بيتحمّل كـ<script> في المتصفح.
+    if (!seenAr.has(e.ar)) { seenAr.add(e.ar); rows.push('  ' + jsStr(e.ar) + ':' + jsStr(e.en)); }
     // مفاتيح صريحة (dash.* · ctx:*) — الشاشات اللي بتنادي بالمفتاح مش بالنص العربي
-    if (e.key && !seenKey.has(e.key)) { seenKey.add(e.key); rows.push('  ' + JSON.stringify(e.key) + ':' + JSON.stringify(e.en)); }
+    if (e.key && !seenKey.has(e.key)) { seenKey.add(e.key); rows.push('  ' + jsStr(e.key) + ':' + jsStr(e.en)); }
   }
   lines.push(rows.join(',\n'));
   lines.push('};');
@@ -188,6 +213,8 @@ function main() {
   const prev = readCatalog();
   const { catalog, stats, conflicts } = build(prev);
   const web = webBuild(catalog);
+  const parseBad = assertParsable(web, catalog);
+  if (parseBad) { console.error('الملف الناتج مش JS صالح — مفتاح ' + (parseBad.id || '?') + ' :: ' + parseBad.error + (parseBad.ar ? ' :: ' + parseBad.ar : '')); process.exit(1); }
 
   const catalogText = JSON.stringify(catalog, null, 1) + '\n';
   const before = prev.entries ? Object.keys(prev.entries).length : 0;
