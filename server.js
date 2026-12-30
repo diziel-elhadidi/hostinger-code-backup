@@ -2282,7 +2282,10 @@ async function apiInner(req, res, url) {
     if (!_row) { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('<meta charset="utf-8"><p style="font:16px system-ui;padding:24px">اللينك غير صالح أو اتستخدم قبل كده.</p>'), true; }
     // فلتر العلامات (marksfilter) بيخفي صفوف is_test عن prepare العادي — والحساب هنا لازم يكون is_test، فالقراءة داخل withTest.
     const _u2 = D.withTest(() => D.db.prepare('SELECT id,username,active,is_test FROM users WHERE id=?').get(_row.user_id));
-    if (!_u2 || !_u2.active || !Number(_u2.is_test)) { res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('<meta charset="utf-8"><p style="font:16px system-ui;padding:24px">اللينك ده لحسابات الفحص بس.</p>'), true; }
+    // QA-ENTRY-1230b: is_test=1 لوحده مينفعش — فلتر العلامات بيخفي صف المستخدم عن sessUser فالجلسة تبقى 401.
+    //   البوابة بقت: حساب فحص بالاسم (qa.*) أو is_test=1. حساب حقيقي مش بيدخل من هنا في الحالتين.
+    const _isQa = Number(_u2 && _u2.is_test) || /^qa[.]/i.test(String((_u2 && _u2.username) || ''));
+    if (!_u2 || !_u2.active || !_isQa) { res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('<meta charset="utf-8"><p style="font:16px system-ui;padding:24px">اللينك ده لحسابات الفحص بس.</p>'), true; }
     D.db.prepare('UPDATE auth_tokens SET revoked_at=?, last_used=? WHERE id=?').run(_now, _now, _row.id);
     const _ck = newSession(_u2.id, 'sid', 0.02);   // ≈ ٢٩ دقيقة
     res.writeHead(302, { 'Set-Cookie': _ck, Location: '/app/staff/', 'Cache-Control': 'no-store' });
