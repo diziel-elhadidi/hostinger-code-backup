@@ -246,6 +246,51 @@ function patchEmp(u, code, body, bad, forbid) {
   return { ok: true, applied: done };
 }
 
+// ---------- UJ-ORG-1 + UJ-ORG-2 (٣٠ ديسمبر ٢٠٢٦): الأقسام ومدير كل قسم ----------
+// dept موجود في السكيما من الأول (key/label/parent/active)، ومدير القسم في dept_manager.
+// القاعدة: المدير موظف موجود ونشط، ومينفعش قسم يدير نفسه مرتين ولا موظف يدير قسمين بنفس الاسم.
+function deptRows() {
+  const ds = D.db.prepare('SELECT key, label, parent, active, note FROM dept ORDER BY key').all();
+  const mgr = new Map(D.db.prepare('SELECT dept, manager_code FROM dept_manager').all().map((r) => [String(r.dept), String(r.manager_code)]));
+  const cnt = new Map(D.db.prepare("SELECT COALESCE(dept,'') d, COUNT(*) c FROM employees GROUP BY d").all().map((r) => [String(r.d), r.c]));
+  return ds.map((d) => ({ key: d.key, label: d.label, parent: d.parent || '', active: d.active ? true : false, manager: mgr.get(String(d.key)) || '', employees: cnt.get(String(d.key)) || 0, note: d.note || '' }));
+}
+
+function setDept(u, body, bad, forbid) {
+  if (!isAdmin(u)) throw forbid('إدارة الأقسام لمدير النظام أو التنفيذي بس');
+  const key = String((body && body.key) || '').trim();
+  const label = String((body && body.label) || '').trim();
+  if (!key) throw bad('كود القسم مطلوب');
+  if (!/^[A-Za-z0-9_-]{2,40}$/.test(key)) throw bad('كود القسم: حروف إنجليزية وأرقام و- و_ بس (٢ إلى ٤٠)');
+  if (!label) throw bad('اسم القسم مطلوب');
+  const parent = String((body && body.parent) || '').trim();
+  if (parent) {
+    if (parent === key) throw bad('القسم مينفعش يكون أب نفسه');
+    const p = D.db.prepare('SELECT key FROM dept WHERE key=?').get(parent);
+    if (!p) throw bad('القسم الأب مش موجود: ' + parent);
+    let cur = parent; const seen = new Set();
+    while (cur && !seen.has(cur)) { if (cur === key) throw bad('تسلسل أقسام مقفول: ' + parent + ' بيرجع لـ' + key); seen.add(cur); const up = D.db.prepare('SELECT parent FROM dept WHERE key=?').get(cur); cur = up && up.parent ? String(up.parent) : null; }
+  }
+  const active = body && 'active' in body ? (body.active ? 1 : 0) : 1;
+  D.db.prepare('INSERT INTO dept (key,label,parent,active,created_at,note) VALUES (?,?,?,?,?,?) ON CONFLICT(key) DO UPDATE SET label=excluded.label, parent=excluded.parent, active=excluded.active, note=excluded.note')
+    .run(key, label, parent || null, active, new Date().toISOString(), String((body && body.note) || '').slice(0, 300));
+  // مدير القسم (اختياري في نفس النداء)
+  if (body && 'manager' in body) {
+    const mc = String(body.manager || '').trim();
+    if (!mc) D.db.prepare('DELETE FROM dept_manager WHERE dept=?').run(key);
+    else {
+      const e = D.db.prepare('SELECT code, name, status, dept FROM employees WHERE code=?').get(mc);
+      if (!e) throw bad('مدير القسم لازم يكون موظف موجود: ' + mc);
+      if (String(e.status || '') === 'inactive') throw bad('مدير القسم لازم يكون موظف نشط: ' + mc);
+      const ed = String(e.dept || '').trim();
+      if (ed && ed !== key && ed !== label) throw bad('الموظف ' + mc + ' تابع لقسم تاني (' + ed + ') — مينفعش يدير ' + label);
+      D.db.prepare('INSERT INTO dept_manager (dept,manager_code,set_by,set_at) VALUES (?,?,?,?) ON CONFLICT(dept) DO UPDATE SET manager_code=excluded.manager_code, set_by=excluded.set_by, set_at=excluded.set_at').run(key, mc, u.username, new Date().toISOString());
+    }
+  }
+  try { D.audit(u.username, 'hr_dept_set', 'dept', key, { label, parent: parent || null, manager: (body && body.manager) || null }); } catch (e) { }
+  return { ok: true, dept: deptRows().find((d) => d.key === key) };
+}
+
 // ---------- الراوتر ----------
 async function route(ctx) {
   const { req, res, url, method, u, send, bad, forbid, readBody } = ctx;
@@ -289,6 +334,14 @@ async function route(ctx) {
     const body = await readBody(req);
     return send(res, 200, setTask(u, p[1], body, bad)), true;
   }
+  if (p[0] === 'departments' && method === 'GET') {
+    if (!isReader(u)) throw forbid('قايمة الأقسام للإدارة والـHR بس');
+    return send(res, 200, { ok: true, departments: deptRows() }), true;
+  }
+  if (p[0] === 'departments' && (method === 'POST' || method === 'PUT')) {
+    const body = await readBody(req);
+    return send(res, 200, setDept(u, body, bad, forbid)), true;
+  }
   if (p[0] === 'employees' && method === 'GET') {
     if (!isReader(u)) throw forbid('قايمة الموظفين للإدارة والـHR بس');
     return send(res, 200, empList()), true;
@@ -300,4 +353,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, report, leaveList, myAttendance, punch, tasks, setTask, empList, patchEmp, STATUSES, PRIORITIES, isoDay, __isoDay: isoDay };   // __isoDay: تصدير للاختبار (hr-shift-cairo-day بينادي عليه)
+module.exports = { route, report, deptRows, setDept, leaveList, myAttendance, punch, tasks, setTask, empList, patchEmp, STATUSES, PRIORITIES, isoDay, __isoDay: isoDay };   // __isoDay: تصدير للاختبار (hr-shift-cairo-day بينادي عليه)

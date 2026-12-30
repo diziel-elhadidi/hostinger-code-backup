@@ -622,6 +622,8 @@ CREATE TABLE IF NOT EXISTS deleted_rows(
 CREATE TABLE IF NOT EXISTS demo_hidden (entity TEXT NOT NULL, code TEXT NOT NULL, hidden INTEGER NOT NULL DEFAULT 1, by TEXT, at TEXT, PRIMARY KEY(entity,code));
 CREATE TABLE IF NOT EXISTS demo_pref (username TEXT PRIMARY KEY, on_ INTEGER NOT NULL DEFAULT 0, at TEXT);
 CREATE TABLE IF NOT EXISTS dept (key TEXT PRIMARY KEY, label TEXT NOT NULL, parent TEXT, active INTEGER DEFAULT 1, created_at TEXT, note TEXT);
+-- UJ-ORG-2 (٣٠ ديسمبر ٢٠٢٦): مدير كل قسم — كود موظف (employees.code)، مش اسم مستخدم.
+CREATE TABLE IF NOT EXISTS dept_manager (dept TEXT PRIMARY KEY, manager_code TEXT NOT NULL, set_by TEXT, set_at TEXT);
 CREATE TABLE IF NOT EXISTS dept_decisions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   dept TEXT NOT NULL,
