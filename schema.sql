@@ -5236,3 +5236,27 @@ CREATE TABLE IF NOT EXISTS after_hours_alerts (
   by TEXT
 );
 CREATE INDEX IF NOT EXISTS after_hours_alerts_day ON after_hours_alerts(day, severity);
+
+-- 2026-12-30 (LOAD-CONSOLIDATION): خطط تجميع الحمولات — سجل مستقل، مفيش أي تعديل على الطلبات
+CREATE TABLE IF NOT EXISTS load_groups (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  code TEXT NOT NULL,
+  day TEXT,
+  lane TEXT,
+  cargo TEXT,
+  tons REAL,
+  capacity_tons REAL,
+  utilization REAL,
+  status TEXT,
+  at TEXT,
+  by TEXT,
+  UNIQUE(code, day)
+);
+CREATE TABLE IF NOT EXISTS load_group_items (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  group_code TEXT NOT NULL,
+  day TEXT,
+  shipment TEXT NOT NULL,
+  tons REAL
+);
+CREATE INDEX IF NOT EXISTS load_group_items_day ON load_group_items(day, group_code);
