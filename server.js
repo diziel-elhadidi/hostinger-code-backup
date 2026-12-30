@@ -2271,6 +2271,23 @@ async function apiInner(req, res, url) {
     if (p[1] === 'confirm' && method === 'POST') { const b = await readBody(req); const r = await PWR.confirm(b.reset_token || b.link_token, b.password, b.password2); /* توكن الكود أو توكن لينك الإيميل (٣٠ دقيقة، مرة واحدة) */ if (r.error) throw new HttpErr(400, r.error); return send(res, 200, { ok: true }); }
     throw nf();
   }
+  // QA-ENTRY-1230 (٣٠ ديسمبر ٢٠٢٦ — طلب main، حساب فحص): لينك دخول لمرة واحدة لحساب فحص.
+  //   القيود: توكن عشوائي ٣٢ بايت مخزّن هاش في auth_tokens (kind='qa_entry')، صلاحية ٣٠ دقيقة،
+  //   يُحرق من أول استخدام، ويرفض أي حساب مش is_test — يعني مسار مش قابل للاستخدام على حساب حقيقي.
+  if (method === 'GET' && p[0] === 'qa-entry' && p[1]) {
+    const _tok = String(p[1]);
+    const _h = crypto.createHash('sha256').update(_tok).digest('hex');
+    const _now = new Date().toISOString();
+    const _row = D.db.prepare("SELECT id,user_id FROM auth_tokens WHERE hash=? AND kind='qa_entry' AND revoked_at IS NULL AND expires > ?").get(_h, _now);
+    if (!_row) { res.writeHead(404, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('<meta charset="utf-8"><p style="font:16px system-ui;padding:24px">اللينك غير صالح أو اتستخدم قبل كده.</p>'), true; }
+    // فلتر العلامات (marksfilter) بيخفي صفوف is_test عن prepare العادي — والحساب هنا لازم يكون is_test، فالقراءة داخل withTest.
+    const _u2 = D.withTest(() => D.db.prepare('SELECT id,username,active,is_test FROM users WHERE id=?').get(_row.user_id));
+    if (!_u2 || !_u2.active || !Number(_u2.is_test)) { res.writeHead(403, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); return res.end('<meta charset="utf-8"><p style="font:16px system-ui;padding:24px">اللينك ده لحسابات الفحص بس.</p>'), true; }
+    D.db.prepare('UPDATE auth_tokens SET revoked_at=?, last_used=? WHERE id=?').run(_now, _now, _row.id);
+    const _ck = newSession(_u2.id, 'sid', 0.02);   // ≈ ٢٩ دقيقة
+    res.writeHead(302, { 'Set-Cookie': _ck, Location: '/app/staff/', 'Cache-Control': 'no-store' });
+    return res.end(), true;
+  }
   if (p[0] === 'login' && method === 'POST') {
     const b = await readBody(req); const raw = String(b.username || '').trim().toLowerCase().slice(0, 120); const un = OB.phoneNorm(raw) || raw;   // رقم الموبايل يُقبل بأي صيغة
     if (throttled(ip, un)) { note429(ip, un, 'login'); throw new HttpErr(429, 'محاولات كثيرة، حاول بعد ساعة'); }
