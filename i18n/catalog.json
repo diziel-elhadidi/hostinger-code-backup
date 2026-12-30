@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94552,
+   "ui": 94849,
    "enum": 1
   },
   "counts": {
-   "total": 20266,
+   "total": 20563,
    "error": 2089,
    "ui": 17421,
    "enum": 238
@@ -101320,6 +101320,1194 @@
   "ui.94551": {
    "ar": "حركة وحدة",
    "en": "Unit movement"
+  },
+  "ui.94552": {
+   "ar": "اتضاف ${r.added}",
+   "en": "Added ${r.added}"
+  },
+  "ui.94553": {
+   "ar": "تم استيراد ${r2.created} سجل",
+   "en": "Imported ${r2.created} records"
+  },
+  "ui.94554": {
+   "ar": "تم إرسال الطلب (${r.days} يوم)",
+   "en": "Request sent (${r.days} days)"
+  },
+  "ui.94555": {
+   "ar": "اسم غير صالح: من غير \\\\ / : * ? \" < > | ومن غير نقطة في الأول",
+   "en": "Invalid name: must not contain \\\\ / : * ? \" < > | or start with a dot"
+  },
+  "ui.94556": {
+   "ar": "اترحّل ${r.posted} موظف",
+   "en": "Posted ${r.posted} employees"
+  },
+  "ui.94557": {
+   "ar": "— اتساب ${r.skipped.length} (من غير راتب)",
+   "en": "— ${r.skipped.length} skipped (no salary)"
+  },
+  "ui.94558": {
+   "ar": "اتنشر الطلب لـ ${r.created.length} مورد",
+   "en": "Request published to ${r.created.length} suppliers"
+  },
+  "ui.94559": {
+   "ar": "اتبعت لـ ${r.created.length} مورد جديد",
+   "en": "Sent to ${r.created.length} new suppliers"
+  },
+  "ui.94560": {
+   "ar": "«${r.name}» موجود بالفعل في القائمة",
+   "en": "\"${r.name}\" is already in the list"
+  },
+  "ui.94561": {
+   "ar": "تم إصدار العرض ${r.no}",
+   "en": "Quote ${r.no} issued"
+  },
+  "ui.94562": {
+   "ar": "تم تسجيل عرض السعر ${r.code}",
+   "en": "Quote ${r.code} recorded"
+  },
+  "ui.94563": {
+   "ar": "تم تسجيل عرض السعر ${r.code} — بانتظار موافقة الإدارة",
+   "en": "Quote ${r.code} recorded — awaiting management approval"
+  },
+  "ui.94564": {
+   "ar": "تم تسجيل التسوية ${r.code}",
+   "en": "Settlement ${r.code} recorded"
+  },
+  "ui.94565": {
+   "ar": "تم تسجيل سداد الضريبة ${r.code}",
+   "en": "Tax payment ${r.code} recorded"
+  },
+  "ui.94566": {
+   "ar": "تم تسجيل الخصم الضريبي ${x.code}",
+   "en": "Tax deduction ${x.code} recorded"
+  },
+  "ui.94567": {
+   "ar": "تم تسجيل فاتورة الإيجار ${r.code} ودخلت الحساب",
+   "en": "Rent invoice ${r.code} recorded and posted to accounts"
+  },
+  "ui.94568": {
+   "ar": "تم تسجيل فاتورة الإيجار ${r.code} — بانتظار اعتماد الحسابات",
+   "en": "Rent invoice ${r.code} recorded — awaiting accounts approval"
+  },
+  "ui.94569": {
+   "ar": "اتسجل تصحيح ${r.correction.code} بتاريخ النهاردة عن شهر ${r.correction.month} — بانتظار الاعتماد",
+   "en": "Correction ${r.correction.code} recorded today for month ${r.correction.month} — awaiting approval"
+  },
+  "ui.94570": {
+   "ar": "اتحفظ ${r.count} سطر، والأسعار ظهرت في الموقع",
+   "en": "Saved ${r.count} rows; prices now show on the site"
+  },
+  "ui.94571": {
+   "ar": "تم اختيار العرض. المورد عنده ${r.minutes} دقيقة يعترض، وهنبلّغك لو اعتذر.",
+   "en": "Quote selected. The supplier has ${r.minutes} minutes to object; we will notify you if they decline."
+  },
+  "ui.94572": {
+   "ar": "اتمسحت",
+   "en": "Deleted"
+  },
+  "ui.94573": {
+   "ar": "لم يصلك الكود؟ تقدر تطلبه تاني بعد ${resendLeft} ثانية",
+   "en": "Didn't get the code? You can request it again in ${resendLeft} seconds"
+  },
+  "ui.94574": {
+   "ar": "اختار صورة (JPEG أو PNG أو WebP). بتتصغر تلقائيًا لـ 256 بكسل وبتتحفظ كصورة شخصية ليك بس.",
+   "en": "Choose an image (JPEG, PNG or WebP). It is resized automatically to 256 pixels and saved as your own profile photo."
+  },
+  "ui.94575": {
+   "ar": "إلغاء المفتاح «${k.name}»؟ أي نظام بيستخدمه هيقف فورًا.",
+   "en": "Revoke key \"${k.name}\"? Any system using it will stop immediately."
+  },
+  "ui.94576": {
+   "ar": "النظام بيبعت POST لرابطك عند الأحداث المختارة، والتوقيع في هيدر X-Diziel-Signature بصيغة t=…,v1=HMAC-SHA256(secret, t + \".\" + body). فشل الإرسال بيتعاد 5 مرات.",
+   "en": "The system sends a POST to your URL on the selected events, with the signature in the X-Diziel-Signature header as t=…,v1=HMAC-SHA256(secret, t + \".\" + body). A failed send is retried 5 times."
+  },
+  "ui.94577": {
+   "ar": "— بيتحمّل… (الصفحة اللي فاتت لسه ظاهرة)",
+   "en": "— Loading… (the previous page is still shown)"
+  },
+  "ui.94578": {
+   "ar": "نقلة اتعملت قبل تفعيل بوابة العربون — مستثناة من البوابة وبتتحرك زي ما هي.",
+   "en": "Trip completed before the deposit gate was enabled — exempt from the gate and moves as is."
+  },
+  "ui.94579": {
+   "ar": "بوابة العربون مقفولة حاليًا (الوضع off) — مفيش منع.",
+   "en": "The deposit gate is currently off — nothing is blocked."
+  },
+  "ui.94580": {
+   "ar": "شركة التأمين: —",
+   "en": "Insurer: —"
+  },
+  "ui.94581": {
+   "ar": "الحدود دي هي اللي بتحكم كل عربية. تكوين المحاور المكتوب على العربية بيكسب دايمًا؛ ولو العربية ملهاش تكوين، بتتحسب على الحد الافتراضي اللي تحت — ولو الخانة دي فاضية، بيتحسب حد مشتق من عدد المحاور بقواعد هيئة الطرق والكباري. كله تحذير في التدقيق، مش رفض.",
+   "en": "These limits govern every vehicle. The axle configuration recorded on the vehicle always wins; if the vehicle has no configuration, the default limit below applies — and if that field is empty, a limit derived from the axle count using Egyptian Roads and Bridges Authority rules is used. All of it is an audit warning, not a rejection."
+  },
+  "ui.94582": {
+   "ar": "الحد القانوني في مصر على المحور مش رقم واحد: المفرد الأمامي ٧ طن · المفرد الخلفي ١٣ · المزدوج الضيق ٢٠ · الثلاثي الضيق ٣٠ (هيئة الطرق والكباري — garb.gov.eg/PermissibleLoads.aspx، قراءة ٢٠٢٦-١٢-٢١). فالعربية اللي ملهاش تكوين محاور بيتحسب لها حد من عدد محاورها؛ ولو عدد المحاور نفسه مش مسجل، مفيش حد ومفيش تخمين. ولو المالك حدد رقم افتراضي من الإعدادات، رقمه هو اللي يمشي. كله تحذير مسجّل في التدقيق — مش رفض.",
+   "en": "Egypt's legal axle limit is not a single number: front single 7 t · rear single 13 · narrow tandem 20 · narrow tridem 30 (Egyptian Roads and Bridges Authority — garb.gov.eg/PermissibleLoads.aspx, read 2026-12-21). A vehicle without an axle configuration gets a limit derived from its axle count; if the axle count itself is not recorded, there is no limit and no guess. If the owner sets a default in settings, that number is used. All of it is a logged audit warning — not a rejection."
+  },
+  "ui.94583": {
+   "ar": "التطبيق: أي نقلة أو وزن فوق الحد القانوني يُحذر على الشاشة ويُسجَّل؛ وفوق 25% يمنع النظام الحفظ/التحميل تمامًا.",
+   "en": "Enforcement: any trip or weight above the legal limit is flagged on screen and logged; above 25% the system blocks saving/loading entirely."
+  },
+  "ui.94584": {
+   "ar": "البيانات التجريبية مخفية من الأرقام (${ex} سجل).",
+   "en": "Test data is excluded from the figures (${ex} records)."
+  },
+  "ui.94585": {
+   "ar": "هيتم استبدال بيانات ${sel.length} جدول بنسخة ${f.name}. بعد نسخة أمان تلقائية. للتأكيد اكتب: استرجاع",
+   "en": "The data of ${sel.length} tables will be replaced with the backup ${f.name}, after an automatic safety copy. To confirm type: استرجاع"
+  },
+  "ui.94586": {
+   "ar": "إظهار كل الملفات (${bd.files.length})",
+   "en": "Show all files (${bd.files.length})"
+  },
+  "ui.94587": {
+   "ar": "• ملفات ${bd.files.length} • بيتجهز عليها شغل: ${bd.wip_count || 0}",
+   "en": "• ${bd.files.length} files • with work in progress: ${bd.wip_count || 0}"
+  },
+  "ui.94588": {
+   "ar": "نسخ محفوظة: ${d.files.length} من ${d.keep} • الأقدم بيتمسح تلقائيًا",
+   "en": "Saved copies: ${d.files.length} of ${d.keep} • the oldest is deleted automatically"
+  },
+  "ui.94589": {
+   "ar": "في القديمة ${d.old_leads} عميل محتمل • هيتضاف ${d.will_add} • مكرر (موجود) ${d.duplicates} • فاضي ${d.empty}",
+   "en": "In the old data: ${d.old_leads} leads • ${d.will_add} will be added • ${d.duplicates} duplicates (already present) • ${d.empty} empty"
+  },
+  "ui.94590": {
+   "ar": "إضافة ${d.will_add} عميل محتمل؟ بيتاخد نسخة احتياطية قبلها، وإضافة فقط من غير مسح أو كتابة فوق.",
+   "en": "Add ${d.will_add} leads? A backup is taken first; this only adds, it never deletes or overwrites."
+  },
+  "ui.94591": {
+   "ar": "الإجمالي: ${d.tables.length} جدول • ${d.total_rows} صف",
+   "en": "Total: ${d.tables.length} tables • ${d.total_rows} rows"
+  },
+  "ui.94592": {
+   "ar": "إجمالي التاب الحالي من /api/taskstats",
+   "en": "Current tab total from /api/taskstats"
+  },
+  "ui.94593": {
+   "ar": "صفحة ${ui.page + 1} من ${pages}",
+   "en": "Page ${ui.page + 1} of ${pages}"
+  },
+  "ui.94594": {
+   "ar": "عداد تشخيصي: إجمالي السيرفر مقابل عدّاد /api/taskstats",
+   "en": "Diagnostic counter: server total versus the /api/taskstats counter"
+  },
+  "ui.94595": {
+   "ar": "سيتم استيراد ${rep.created} صف صالح.",
+   "en": "${rep.created} valid rows will be imported."
+  },
+  "ui.94596": {
+   "ar": "تأكيد الاستيراد (${rep.created} سجل)",
+   "en": "Confirm import (${rep.created} records)"
+  },
+  "ui.94597": {
+   "ar": "أرشفة ${row.code}؟ هيختفي من القايمة ويفضل في زرار (الأرشيف).",
+   "en": "Archive ${row.code}? It disappears from the list and stays under (Archive)."
+  },
+  "ui.94598": {
+   "ar": "رجوع ${row.code} من الأرشيف للقايمة؟",
+   "en": "Restore ${row.code} from the archive to the list?"
+  },
+  "ui.94599": {
+   "ar": "حذف ${row.code}؟ لا يمكن التراجع.",
+   "en": "Delete ${row.code}? This cannot be undone."
+  },
+  "ui.94600": {
+   "ar": "مرفوض من الإدارة${row.approval_note ? ': ' + row.approval_note : ''}",
+   "en": "Rejected by management${row.approval_note ? ': ' + row.approval_note : ''}"
+  },
+  "ui.94601": {
+   "ar": "العميل رفض السيارة${row.client_ok_note ? ': ' + row.client_ok_note : ''}. غيّر الشاحنة أو السائق وهتتبعت لموافقته تاني.",
+   "en": "The client rejected the vehicle${row.client_ok_note ? ': ' + row.client_ok_note : ''}. Change the truck or the driver and it will be sent for approval again."
+  },
+  "ui.94602": {
+   "ar": "الحسابات رفضت الفاتورة${row.review_note ? ': ' + row.review_note : ''}. لا تدخل الحساب.",
+   "en": "Accounts rejected the invoice${row.review_note ? ': ' + row.review_note : ''}. It is not posted."
+  },
+  "ui.94603": {
+   "ar": "فاتورة ملغاة${row.void_reason ? ': ' + row.void_reason : ''}. لا تدخل الحساب.",
+   "en": "Invoice voided${row.void_reason ? ': ' + row.void_reason : ''}. It is not posted."
+  },
+  "ui.94604": {
+   "ar": "قيد ملغى${row.void_reason ? ': ' + row.void_reason : ''}. لا يدخل في أي رصيد.",
+   "en": "Entry voided${row.void_reason ? ': ' + row.void_reason : ''}. It affects no balance."
+  },
+  "ui.94605": {
+   "ar": "المورد الحالي: ${truck.supplier_name || truck.supplier}. التغيير يتم فقط بعد موافقة الإدارة.",
+   "en": "Current supplier: ${truck.supplier_name || truck.supplier}. A change is made only after management approval."
+  },
+  "ui.94606": {
+   "ar": "كشف حساب بتاريخ ${fmtDate(todayISO())}",
+   "en": "Statement dated ${fmtDate(todayISO())}"
+  },
+  "ui.94607": {
+   "ar": "· آخر تحديث: ${updAt}",
+   "en": "· Last update: ${updAt}"
+  },
+  "ui.94608": {
+   "ar": "مستثنى من الأرقام: ${fmtNum(t.test_excluded)} سجل بيانات اختبار",
+   "en": "Excluded from the figures: ${fmtNum(t.test_excluded)} test-data records"
+  },
+  "ui.94609": {
+   "ar": "· تأخير ${r.late_min} د",
+   "en": "· Late ${r.late_min} min"
+  },
+  "ui.94610": {
+   "ar": "· انصراف مبكر ${r.early_min} د",
+   "en": "· Early leave ${r.early_min} min"
+  },
+  "ui.94611": {
+   "ar": "الموظفين المعيّنين: ${d.assign.length}",
+   "en": "Assigned employees: ${d.assign.length}"
+  },
+  "ui.94612": {
+   "ar": "المُوزّع بيشغّل ${d.roles.length} دور على نبض التطبيق (مفيش cron على الاستضافة). آخر تحديث: ${fmt(d.now)}",
+   "en": "The scheduler runs ${d.roles.length} roles on the app heartbeat (no cron on the host). Last update: ${fmt(d.now)}"
+  },
+  "ui.94613": {
+   "ar": "• آخر مرة: ${tm(a.last_at)} ${a.last_ok ? '✔ ' + (a.newest || '') : '✘ ' + (a.last_note || '')}",
+   "en": "• Last run: ${tm(a.last_at)} ${a.last_ok ? '✔ ' + (a.newest || '') : '✘ ' + (a.last_note || '')}"
+  },
+  "ui.94614": {
+   "ar": "مفتاح النسخة الليلية: كود ${a.keypair_kid} • بصمة ${a.keypair_fingerprint} • اتولّد ${tm(a.keypair_created_at)}. السيرفر شايف العام بس — الخاص عندك إنت، محفوظ بره السيرفر.",
+   "en": "Nightly backup key: ID ${a.keypair_kid} • fingerprint ${a.keypair_fingerprint} • created ${tm(a.keypair_created_at)}. The server sees only the public half — the private key is yours, kept off the server."
+  },
+  "ui.94615": {
+   "ar": "شغّال دلوقتي${st.note ? ': ' + st.note : ''}. الكتابة والدخول متوقفين لغيرك.",
+   "en": "Running now${st.note ? ': ' + st.note : ''}. Writing and sign-in are paused for everyone else."
+  },
+  "ui.94616": {
+   "ar": "حالة التوثيق والأمان: ${d.ok} من ${d.total} مؤكد",
+   "en": "Security and verification status: ${d.ok} of ${d.total} confirmed"
+  },
+  "ui.94617": {
+   "ar": "المؤكد (${okd.length})",
+   "en": "Confirmed (${okd.length})"
+  },
+  "ui.94618": {
+   "ar": "ملفات الصفحة على هوستنجر (${a.root || ''}) والنظام ما بيقراهاش. وكيل الاستضافة بيرفع هنا: (أ) قائمة هاشات دايمًا، و(ب) ZIP بعد كل نشر للصفحة. الـZIP بيتشفر بكلمة سر النسخة الليلية ويتحفظ آخر ${a.keep_zip || 5} نسخ.",
+   "en": "The site files on Hostinger (${a.root || ''}) are not read by the system. The hosting agent uploads here: (a) a hash list every time, and (b) a ZIP after each site deploy. The ZIP is encrypted with the nightly backup password and the last ${a.keep_zip || 5} copies are kept."
+  },
+  "ui.94619": {
+   "ar": "• ZIP محفوظة: ${a.zips_kept || 0}",
+   "en": "• ZIPs kept: ${a.zips_kept || 0}"
+  },
+  "ui.94620": {
+   "ar": "كلمة السر هذه تشفر النسخة (AES-256). لا توجد طريقة لفتح النسخة بدونها.",
+   "en": "This password encrypts the backup (AES-256). The backup cannot be opened without it."
+  },
+  "ui.94621": {
+   "ar": "⚠ نُزل في مجلد التنزيلات. لا يمكن التأكد من مكانه. انقله بنفسك إلى مجلد خاص وامسحه من التنزيلات.",
+   "en": "⚠ Downloaded to the Downloads folder. Its location cannot be verified. Move it yourself to a private folder and delete it from Downloads."
+  },
+  "ui.94622": {
+   "ar": "آخر تعديل: ${r.updated_by || '—'} · ${fmtT(r.updated_at)}",
+   "en": "Last edited: ${r.updated_by || '—'} · ${fmtT(r.updated_at)}"
+  },
+  "ui.94623": {
+   "ar": "· بواسطة ${r.doc_by} · ${fmtT(r.doc_at)}",
+   "en": "· By ${r.doc_by} · ${fmtT(r.doc_at)}"
+  },
+  "ui.94624": {
+   "ar": "الحالة: ${r.status} • ${r.pct_eff == null ? 0 : r.pct_eff}%",
+   "en": "Status: ${r.status} • ${r.pct_eff == null ? 0 : r.pct_eff}%"
+  },
+  "ui.94625": {
+   "ar": "المسؤول: ${r.owner} (${r.owner_kind})",
+   "en": "Owner: ${r.owner} (${r.owner_kind})"
+  },
+  "ui.94626": {
+   "ar": "المسؤول: ${r.owner} (${r.owner_kind}) • القسم: ${r.dept || '—'} • ${phName(r.phase)} • الخطة: ${planNameOf(r.plan_id) || '—'}",
+   "en": "Owner: ${r.owner} (${r.owner_kind}) • Department: ${r.dept || '—'} • ${phName(r.phase)} • Plan: ${planNameOf(r.plan_id) || '—'}"
+  },
+  "ui.94627": {
+   "ar": "بحث: الاسم أو المسلسل (PL-0017 أو 17) أو المشغل أو الملاحظة",
+   "en": "Search: name or serial (PL-0017 or 17), assignee, or note"
+  },
+  "ui.94628": {
+   "ar": "${g[1]} — ${gt.n} بند · خلص ${gt.done} من ${gt.live} (${gt.pctDone}%) · متوسط ${gt.pctAvg}%",
+   "en": "${g[1]} — ${gt.n} items · ${gt.done} of ${gt.live} done (${gt.pctDone}%) · average ${gt.pctAvg}%"
+  },
+  "ui.94629": {
+   "ar": "الأقسام — ${dt.n} بند · خلص ${dt.done} من ${dt.live} (${dt.pctDone}%) · متوسط ${dt.pctAvg}%",
+   "en": "Departments — ${dt.n} items · ${dt.done} of ${dt.live} done (${dt.pctDone}%) · average ${dt.pctAvg}%"
+  },
+  "ui.94630": {
+   "ar": "مستندات القسم (${cur.docs.n}): ${stTxt(cur.docs.status_counts)} • نسبة المستندات ${cur.docs.pct}%",
+   "en": "Department documents (${cur.docs.n}): ${stTxt(cur.docs.status_counts)} • document rate ${cur.docs.pct}%"
+  },
+  "ui.94631": {
+   "ar": "كل الشغالين (${prow.length})",
+   "en": "All in progress (${prow.length})"
+  },
+  "ui.94632": {
+   "ar": "جاري (${by('wip').length})",
+   "en": "In progress (${by('wip').length})"
+  },
+  "ui.94633": {
+   "ar": "جاي (${by('next').length}) — مرتب بالأولوية",
+   "en": "Upcoming (${by('next').length}) — sorted by priority"
+  },
+  "ui.94634": {
+   "ar": "خلص (${by('done').length})، ومنهم بدون إثبات ${noProof.length}",
+   "en": "Done (${by('done').length}), of which ${noProof.length} without proof"
+  },
+  "ui.94635": {
+   "ar": "مؤجل (${by('def').length})",
+   "en": "Deferred (${by('def').length})"
+  },
+  "ui.94636": {
+   "ar": "الكل (${d.rows.filter(r => !dp || r.role === dp).length})",
+   "en": "All (${d.rows.filter(r => !dp || r.role === dp).length})"
+  },
+  "ui.94637": {
+   "ar": "ملفات${r.files ? ' (' + r.files + ')' : ''}",
+   "en": "Files${r.files ? ' (' + r.files + ')' : ''}"
+  },
+  "ui.94638": {
+   "ar": "القرارات المتخذة: ${deptName}",
+   "en": "Decisions made: ${deptName}"
+  },
+  "ui.94639": {
+   "ar": "و${late.length - 5} كمان",
+   "en": "and ${late.length - 5} more"
+  },
+  "ui.94640": {
+   "ar": "ترحيل مرتب ${r.name} عن شهر ${ui.month}؟ الصافي ${money2(r.net)}",
+   "en": "Post ${r.name}'s salary for ${ui.month}? Net ${money2(r.net)}"
+  },
+  "ui.94641": {
+   "ar": "(${(v.comm_ops || []).length} رحلة)",
+   "en": "(${(v.comm_ops || []).length} trips)"
+  },
+  "ui.94642": {
+   "ar": "ترحيل مرتب ${e.name} عن شهر ${ui.month}؟ الصافي ${money2(c.net)}. بعد الترحيل الأرقام والمؤثرات بتتقفل.",
+   "en": "Post ${e.name}'s salary for ${ui.month}? Net ${money2(c.net)}. After posting, the figures and their effects are locked."
+  },
+  "ui.94643": {
+   "ar": "حذف ${a.kind} ${money2(a.amount)}؟",
+   "en": "Delete ${a.kind} ${money2(a.amount)}?"
+  },
+  "ui.94644": {
+   "ar": "شغال — هيقفل لوحده خلال ${mins} دقيقة تقريبًا (آخر تفعيل: ${cur.granted_by || ''}).",
+   "en": "Active — it will close on its own in about ${mins} minutes (last activated: ${cur.granted_by || ''})."
+  },
+  "ui.94645": {
+   "ar": "• من ${st.fresh_hours} ساعة",
+   "en": "• from ${st.fresh_hours} hours"
+  },
+  "ui.94646": {
+   "ar": "• المرفقات: ${st.files}",
+   "en": "• Attachments: ${st.files}"
+  },
+  "ui.94647": {
+   "ar": "(باقي ${st.missing} للمرة الجاية)",
+   "en": "(the remaining ${st.missing} next time)"
+  },
+  "ui.94648": {
+   "ar": "المنحة بتدول ${d.days} يوم افتراضيًا وتنتهي تلقائيًا، وبتتسجل في سجل التدقيق. الأقسام المعلّمة «للمالك فقط» لا تُمنح أبدًا (قرار المالك).",
+   "en": "A grant lasts ${d.days} days by default and ends automatically, and is recorded in the audit log. Sections marked \"owner only\" are never granted (owner's decision)."
+  },
+  "ui.94649": {
+   "ar": "سحب منحة «${sc.label}» من ${a.name}؟",
+   "en": "Revoke the \"${sc.label}\" grant from ${a.name}?"
+  },
+  "ui.94650": {
+   "ar": "منح «${sc.label}» للأدمن ${a.name} لمدة ${d.days} يوم؟",
+   "en": "Grant \"${sc.label}\" to admin ${a.name} for ${d.days} days?"
+  },
+  "ui.94651": {
+   "ar": "حساب الشريك يتعمل من شاشة المستخدمين بدور «شريك الشركة»، ومن هنا بتحددله كل شاشة: بدون / مشاهدة / إدارة. الأرقام الحساسة بنود منفصلة، والإدارة المالية بمنح لوحدها. كل حفظ بيجدد المنحة ${d.days} يوم من تاريخه، وبعدها الدخول يتقفل تلقائيًا لحد التجديد. زر الإيقاف يقفل الحساب وجلساته فورًا.",
+   "en": "A partner account is created from the Users screen with the \"company partner\" role, and here you set each screen for it: none / view / manage. Sensitive figures are separate items, and financial administration needs its own grants. Each save renews the grant for ${d.days} days from that date, after which sign-in is locked automatically until renewal. The stop button closes the account and its sessions immediately."
+  },
+  "ui.94652": {
+   "ar": "شغال — يتبقى ${pt.days_left} يوم",
+   "en": "Active — ${pt.days_left} days left"
+  },
+  "ui.94653": {
+   "ar": "حفظ صلاحيات الشريك ${pt.name}؟ الحفظ يجدد المنحة ${d.days} يوم",
+   "en": "Save ${pt.name}'s partner permissions? Saving renews the grant for ${d.days} days"
+  },
+  "ui.94654": {
+   "ar": "إيقاف الشريك ${pt.name} فورًا؟ جلساته المفتوحة هتتقفل",
+   "en": "Stop partner ${pt.name} immediately? Their open sessions will be closed"
+  },
+  "ui.94655": {
+   "ar": "مفيش شركاء مسجلين لسه — ابدأ من «سجل الشركاء».",
+   "en": "No partners registered yet — start from \"Partners Register\"."
+  },
+  "ui.94656": {
+   "ar": "— صافي الربح",
+   "en": "— Net profit"
+  },
+  "ui.94657": {
+   "ar": "معلّق (اعتماد/صرف)",
+   "en": "Pending (approval/payout)"
+  },
+  "ui.94658": {
+   "ar": "مفيش حركة على الشريك في العملة دي.",
+   "en": "No movement on this partner in this currency."
+  },
+  "ui.94659": {
+   "ar": "مفيش شركاء مسجلين — ابدأ من «سجل الشركاء».",
+   "en": "No partners registered — start from \"Partners Register\"."
+  },
+  "ui.94660": {
+   "ar": "يحسب نصيب كل شريك من صافي ربح الشهر في قائمة الدخل الرسمية، ويحوّله لخزنة الأرباح كرصيد مستحق بعد الاعتماد.",
+   "en": "Calculates each partner's share of the month's net profit from the official income statement and moves it to the profit vault as a payable balance after approval."
+  },
+  "ui.94661": {
+   "ar": "مفيش شركاء مسجلين — النموذج بيتعبّى من سجل الشركاء.",
+   "en": "No partners registered — the form is filled from the Partners Register."
+  },
+  "ui.94662": {
+   "ar": "كل أحداث النظام في مكان واحد (تدقيق، نسخ احتياطي، بريد). الاحتفاظ ${d.retention_days || 180} يوم والأقدم بيتحذف تلقائيًا.",
+   "en": "All system events in one place (audit, backup, email). Retention ${d.retention_days || 180} days; the oldest is deleted automatically."
+  },
+  "ui.94663": {
+   "ar": "حذف المرفق \"${a.name}\"؟",
+   "en": "Delete the attachment \"${a.name}\"?"
+  },
+  "ui.94664": {
+   "ar": "مرجع الدليل (كوميت / لينك / اسم ملف)",
+   "en": "Evidence reference (commit / link / file name)"
+  },
+  "ui.94665": {
+   "ar": "اعتماد العجز ${x.code} — الرحلة ${x.operation}",
+   "en": "Approve the shortage ${x.code} — trip ${x.operation}"
+  },
+  "ui.94666": {
+   "ar": "على الرحلة عُهد سارية بمبلغ ${fmtNum(cuTot, 0)} مخصومة من حسابها. تفاصيل سجلات العُهد ظاهرة للحسابات فقط.",
+   "en": "The trip carries active advances of ${fmtNum(cuTot, 0)} deducted from its account. Advance details are visible to accounts only."
+  },
+  "ui.94667": {
+   "ar": "محتاجة سائق (${need.length})",
+   "en": "Needs a driver (${need.length})"
+  },
+  "ui.94668": {
+   "ar": "شاحنات متاحة ${s.trucks_free} من ${s.trucks}",
+   "en": "Trucks available ${s.trucks_free} of ${s.trucks}"
+  },
+  "ui.94669": {
+   "ar": "اشتغل على الخط ${s.route_trips} مرة",
+   "en": "Worked this route ${s.route_trips} times"
+  },
+  "ui.94670": {
+   "ar": "بيرد على ${pctTxt(s.response_rate)} من الطلبات",
+   "en": "Responds to ${pctTxt(s.response_rate)} of requests"
+  },
+  "ui.94671": {
+   "ar": "متوسط الرد ${hrsTxt(s.avg_hours)}",
+   "en": "Average response ${hrsTxt(s.avg_hours)}"
+  },
+  "ui.94672": {
+   "ar": "آخر سعر على الخط ${fmtNum(s.last_route.total)}",
+   "en": "Last price on this route ${fmtNum(s.last_route.total)}"
+  },
+  "ui.94673": {
+   "ar": "اتبعت الطلب لـ ${res.created.length} مورد",
+   "en": "Request sent to ${res.created.length} suppliers"
+  },
+  "ui.94674": {
+   "ar": "رد المورد ${q.supplier_name} — ${q.code}",
+   "en": "Supplier reply ${q.supplier_name} — ${q.code}"
+  },
+  "ui.94675": {
+   "ar": "• سعرنا الحالي للعميل: ${moneyC(d.offer.price, d.offer.currency)}",
+   "en": "• Our current price to the client: ${moneyC(d.offer.price, d.offer.currency)}"
+  },
+  "ui.94676": {
+   "ar": "تسعير من عروض الموردين: تكلفة ${cost} + عمولة",
+   "en": "Pricing from supplier quotes: cost ${cost} + commission"
+  },
+  "ui.94677": {
+   "ar": "(${fmtNum(q.per_truck)} للشاحنة)",
+   "en": "(${fmtNum(q.per_truck)} per truck)"
+  },
+  "ui.94678": {
+   "ar": "• سعر العميل ${fmtNum(q.client_price)}",
+   "en": "• Client price ${fmtNum(q.client_price)}"
+  },
+  "ui.94679": {
+   "ar": "تم إبلاغ العميل (${q.client_notified_by})",
+   "en": "Client notified (${q.client_notified_by})"
+  },
+  "ui.94680": {
+   "ar": "عدّل سعره ${q.rounds - 1} مرة",
+   "en": "Adjusted their price ${q.rounds - 1} times"
+  },
+  "ui.94681": {
+   "ar": "اتطلب من ${s.asked}",
+   "en": "Requested from ${s.asked}"
+  },
+  "ui.94682": {
+   "ar": "رد بسعر ${s.replied}",
+   "en": "Replied with a price ${s.replied}"
+  },
+  "ui.94683": {
+   "ar": "مستني ${s.waiting}",
+   "en": "Waiting ${s.waiting}"
+  },
+  "ui.94684": {
+   "ar": "متأخر ${s.late}",
+   "en": "Late ${s.late}"
+  },
+  "ui.94685": {
+   "ar": "اعتذر ${s.declined}",
+   "en": "Declined ${s.declined}"
+  },
+  "ui.94686": {
+   "ar": "مقبول ${s.accepted_trucks} من ${s.needed} شاحنة",
+   "en": "Accepted ${s.accepted_trucks} of ${s.needed} trucks"
+  },
+  "ui.94687": {
+   "ar": "سعر العميل = سعر المورد للشاحنة + عمولة ديزل (العرض بالطن × حمولة الطلب). بعد القبول المورد يقدر ينسحب خلال ${d.cancel_minutes} دقيقة بس، والرحلة الجديدة بتاخد الأسعار من العرض المقبول.",
+   "en": "Client price = supplier price per truck + Dizel commission (offer per ton × the order's load). After acceptance the supplier can withdraw only within ${d.cancel_minutes} minutes, and the new trip takes its prices from the accepted offer."
+  },
+  "ui.94688": {
+   "ar": "كل الأسعار (الأحدث أولاً) — ${fmtNum(d.total)}",
+   "en": "All prices (newest first) — ${fmtNum(d.total)}"
+  },
+  "ui.94689": {
+   "ar": "معروض آخر ${d.rows.length} سعر من ${fmtNum(d.total)}. استخدم البحث أو التصدير.",
+   "en": "Showing the last ${d.rows.length} prices of ${fmtNum(d.total)}. Use search or export."
+  },
+  "ui.94690": {
+   "ar": "الأرشيف (${fmtNum(d.archived)})",
+   "en": "Archive (${fmtNum(d.archived)})"
+  },
+  "ui.94691": {
+   "ar": "قائمة ${f.list} (دولي): القاع ${money(f.floor_price)} ${curOf(f.currency)}",
+   "en": "${f.list} list (international): floor ${money(f.floor_price)} ${curOf(f.currency)}"
+  },
+  "ui.94692": {
+   "ar": "· هامش ${money(f.margin_local)}",
+   "en": "· margin ${money(f.margin_local)}"
+  },
+  "ui.94693": {
+   "ar": "· الرسمي ${money(f.official)}",
+   "en": "· official ${money(f.official)}"
+  },
+  "ui.94694": {
+   "ar": "● خط جديد بدون أسعار سابقة. ${money(hs.calc.price)} سعر استرشادي من حاسبة التسعير (${money(hs.calc.km)} كم).",
+   "en": "● New route with no previous prices. ${money(hs.calc.price)} is an indicative price from the pricing calculator (${money(hs.calc.km)} km)."
+  },
+  "ui.94695": {
+   "ar": "سجل أسعار الخط (${hs.same.length + hs.other.length})",
+   "en": "Route price log (${hs.same.length + hs.other.length})"
+  },
+  "ui.94696": {
+   "ar": "· هامش ${Math.round((1 - hs.supplier.price / l.price) * 100)}%",
+   "en": "· margin ${Math.round((1 - hs.supplier.price / l.price) * 100)}%"
+  },
+  "ui.94697": {
+   "ar": "هيتعمل طلب (أمر شغل) بحالة «تم الاتفاق» لكل خط من خطوط العرض (${q.lines.length})، بنفس العميل والسعر والعملة وشروط العطلة، والعرض هيبقى «محوَّل للعمليات» ومش هيتعدّل بعد كده. العملية نفسها بتتفتح من الطلب. هل تريد المتابعة؟",
+   "en": "A request (work order) will be created in \"agreed\" status for each line of the quote (${q.lines.length}), with the same client, price, currency and holiday terms, and the quote becomes \"converted to operations\" and can no longer be edited. The operation itself is opened from the request. Do you want to continue?"
+  },
+  "ui.94698": {
+   "ar": "هيتعمل عقد عميل لكل سطر فيه سعر (${q.lines.length})، بنفس السعر والعملة والشروط وصلاحية العرض، والعقد يدخل «بانتظار العميل» عشان يوقّعه. مش هيتحسب سعر جديد. هل تريد المتابعة؟",
+   "en": "A client contract will be created for each priced line (${q.lines.length}), with the same price, currency, terms and quote validity, and the contract enters \"awaiting client\" for signing. No new price is calculated. Do you want to continue?"
+  },
+  "ui.94699": {
+   "ar": "• حوّله ${q.converted_by} ${fmtDate(q.converted_at)}",
+   "en": "• Converted by ${q.converted_by} ${fmtDate(q.converted_at)}"
+  },
+  "ui.94700": {
+   "ar": "أعدّه ${q.created_name}",
+   "en": "Prepared by ${q.created_name}"
+  },
+  "ui.94701": {
+   "ar": "• سبب الرفض: ${q.reason}",
+   "en": "• Rejection reason: ${q.reason}"
+  },
+  "ui.94702": {
+   "ar": "لمتابعة الرحلة: ${location.host} — رقم الرحلة ${o.code}",
+   "en": "To track the trip: ${location.host} — trip number ${o.code}"
+  },
+  "ui.94703": {
+   "ar": "سعر الشاحنة (${curOf(f.currency)})",
+   "en": "Truck price (${curOf(f.currency)})"
+  },
+  "ui.94704": {
+   "ar": "ضريبة القيمة المضافة (${+(s.vat_rate * 100).toFixed(2)}%)",
+   "en": "Value added tax (${+(s.vat_rate * 100).toFixed(2)}%)"
+  },
+  "ui.94705": {
+   "ar": "عروض الأسعار (${sq.length})",
+   "en": "Quotes (${sq.length})"
+  },
+  "ui.94706": {
+   "ar": "الطلبات وأوامر الشغل (${rows.length})",
+   "en": "Requests and work orders (${rows.length})"
+  },
+  "ui.94707": {
+   "ar": "ظاهر آخر ${max} من ${rows.length}. الباقي في صفحة الطلبات والعروض.",
+   "en": "Showing the last ${max} of ${rows.length}. The rest are on the Requests and Quotes page."
+  },
+  "ui.94708": {
+   "ar": "الشاحنات اللي لسه ما اتنفذتش (${c.left} × ${fmtNum(c.price)})",
+   "en": "Trucks not yet executed (${c.left} × ${fmtNum(c.price)})"
+  },
+  "ui.94709": {
+   "ar": "الإيراد (${p.trips} رحلة اتنفذت)",
+   "en": "Revenue (${p.trips} trips executed)"
+  },
+  "ui.94710": {
+   "ar": "النتيجة (${pc(p.pct)} من الإيراد)",
+   "en": "Result (${pc(p.pct)} of revenue)"
+  },
+  "ui.94711": {
+   "ar": "السيارات: ${w.used} من ${w.need}",
+   "en": "Vehicles: ${w.used} of ${w.need}"
+  },
+  "ui.94712": {
+   "ar": "عروض العملاء: ${r.offers}",
+   "en": "Client quotes: ${r.offers}"
+  },
+  "ui.94713": {
+   "ar": "كسبنا ${r.won} وخسرنا ${r.lost}",
+   "en": "We won ${r.won} and lost ${r.lost}"
+  },
+  "ui.94714": {
+   "ar": "من ${mny(r.s_min)} إلى ${mny(r.s_max)}",
+   "en": "From ${mny(r.s_min)} to ${mny(r.s_max)}"
+  },
+  "ui.94715": {
+   "ar": "موردين: ${r.suppliers}",
+   "en": "Suppliers: ${r.suppliers}"
+  },
+  "ui.94716": {
+   "ar": "رحلات: ${r.trips}",
+   "en": "Trips: ${r.trips}"
+  },
+  "ui.94717": {
+   "ar": "من ${d.response.answered} رد",
+   "en": "of ${d.response.answered} replies"
+  },
+  "ui.94718": {
+   "ar": "التحليل بيقرأ عروض أسعار العملاء وعروض الموردين والرحلات المنفذة. نسبة الربح = الربح ÷ سعر العميل (ونسبة التكلفة محفوظة للحسابات)، والمستهدف ${tp}% (عمولة ديزل من الإعدادات).",
+   "en": "The analysis reads client quotes, supplier quotes and executed trips. Profit rate = profit ÷ client price (the cost rate is kept for accounts), and the target is ${tp}% (Dizel commission from settings)."
+  },
+  "ui.94719": {
+   "ar": "تأكيد ضريبة ${pctLabel(rate)} على الإضافات اللي على الرحلة ${r.code} نفسها (بياتات / عطلات / رسوم)؟ فواتير الإيجار ضريبتها بتتأكد على كل فاتورة لوحدها.",
+   "en": "Confirm tax ${pctLabel(rate)} on the surcharges on trip ${r.code} itself (nights / holidays / fees)? Rent invoices have their tax confirmed per invoice."
+  },
+  "ui.94720": {
+   "ar": "تأكيد إضافة ضريبة القيمة المضافة ${pctLabel(rate)} على فاتورة الرحلة ${r.code}؟ الضريبة ${fmtNum(would)} ${curOf(r.c_cur)} على إجمالي ${fmtNum(base)} ${curOf(r.c_cur)}، وهتدخل كشف حساب العميل وحساب الضريبة.",
+   "en": "Confirm adding VAT ${pctLabel(rate)} to trip invoice ${r.code}? The tax is ${fmtNum(would)} ${curOf(r.c_cur)} on a total of ${fmtNum(base)} ${curOf(r.c_cur)}, and will enter the client statement and the tax account."
+  },
+  "ui.94721": {
+   "ar": "إلغاء ضريبة القيمة المضافة من فاتورة الرحلة ${r.code}؟ هتتشال من كشف حساب العميل ومن حساب الضريبة.",
+   "en": "Remove VAT from trip invoice ${r.code}? It will be removed from the client statement and the tax account."
+  },
+  "ui.94722": {
+   "ar": "تأكيد إضافة ضريبة ${pctLabel(d.rate)} على ${x.ref}؟ الضريبة ${m0(x.would)} ${curOf(d.currency)} على إجمالي ${m0(x.base)} ${curOf(d.currency)}.",
+   "en": "Confirm adding tax ${pctLabel(d.rate)} to ${x.ref}? The tax is ${m0(x.would)} ${curOf(d.currency)} on a total of ${m0(x.base)} ${curOf(d.currency)}."
+  },
+  "ui.94723": {
+   "ar": "تسجيل ${x.ref} بدون ضريبة قيمة مضافة؟",
+   "en": "Record ${x.ref} without VAT?"
+  },
+  "ui.94724": {
+   "ar": "فواتير نهائية لم تتأكد ضريبتها (${d.open.length})",
+   "en": "Final invoices whose tax is not confirmed (${d.open.length})"
+  },
+  "ui.94725": {
+   "ar": "سداد الضريبة للمصلحة (${d.payments.length})",
+   "en": "Tax payments to the authority (${d.payments.length})"
+  },
+  "ui.94726": {
+   "ar": "الفواتير اللي عليها ضريبة مؤكدة (${d.totals.invoices})",
+   "en": "Invoices with confirmed tax (${d.totals.invoices})"
+  },
+  "ui.94727": {
+   "ar": "تأكيد إضافة ضريبة القيمة المضافة على فاتورة الإيجار ${b.code}؟ هتتحسب على إجمالي الفاتورة (${moneyC(b.c_total, b.c_cur || row.c_cur)}) وتدخل كشف العميل وحساب الضريبة.",
+   "en": "Confirm adding VAT to rent invoice ${b.code}? It is calculated on the invoice total (${moneyC(b.c_total, b.c_cur || row.c_cur)}) and enters the client statement and the tax account."
+  },
+  "ui.94728": {
+   "ar": "عرض المورد: ${fmtNum(c.quote.price)} ${c.quote.basis}",
+   "en": "Supplier offer: ${fmtNum(c.quote.price)} ${c.quote.basis}"
+  },
+  "ui.94729": {
+   "ar": "نولون العميل ${per}",
+   "en": "Client freight ${per}"
+  },
+  "ui.94730": {
+   "ar": "بنفس طريقة العميل (× ${fmtNum(P.qty_plan)} ${P.unit})",
+   "en": "Same basis as the client (× ${fmtNum(P.qty_plan)} ${P.unit})"
+  },
+  "ui.94731": {
+   "ar": "تقديري على الكمية المتفق عليها (${fmtNum(P.qty_plan)} ${P.unit})، والفاتورة النهائية على الكمية الفعلية المعتمدة بعد التحميل.",
+   "en": "Estimated on the agreed quantity (${fmtNum(P.qty_plan)} ${P.unit}); the final invoice is on the actual approved quantity after loading."
+  },
+  "ui.94732": {
+   "ar": "${x.trips} رحلة معانا",
+   "en": "${x.trips} trips with us"
+  },
+  "ui.94733": {
+   "ar": "نولون المورد ${per} — للوحدة",
+   "en": "Supplier freight ${per} — per unit"
+  },
+  "ui.94734": {
+   "ar": "المبلغ ده ${per} مش إجمالي — الإجمالي بيتحسب تحت.",
+   "en": "This amount is ${per}, not the total — the total is calculated below."
+  },
+  "ui.94735": {
+   "ar": "التحميل: ${dn(r.det_load_hours)} ساعة",
+   "en": "Loading: ${dn(r.det_load_hours)} hours"
+  },
+  "ui.94736": {
+   "ar": "التعتيق: ${dn(r.det_unload_hours)} ساعة",
+   "en": "Unloading: ${dn(r.det_unload_hours)} hours"
+  },
+  "ui.94737": {
+   "ar": "النوع: ${r.det_kind_eff}${r.det_kind_src ? ' (' + r.det_kind_src + ')' : ''}",
+   "en": "Type: ${r.det_kind_eff}${r.det_kind_src ? ' (' + r.det_kind_src + ')' : ''}"
+  },
+  "ui.94738": {
+   "ar": "بيات: ${dn(r.det_nights)}",
+   "en": "Nights: ${dn(r.det_nights)}"
+  },
+  "ui.94739": {
+   "ar": "العميل: ${r.det_client}${r.det_client_by ? ' (' + r.det_client_by + ')' : ''}${r.det_client_note ? ' — ' + r.det_client_note : ''}",
+   "en": "Client: ${r.det_client}${r.det_client_by ? ' (' + r.det_client_by + ')' : ''}${r.det_client_note ? ' — ' + r.det_client_note : ''}"
+  },
+  "ui.94740": {
+   "ar": "التحميل: ${dn(r.det_load_days)} يوم",
+   "en": "Loading: ${dn(r.det_load_days)} days"
+  },
+  "ui.94741": {
+   "ar": "التعتيق: ${dn(r.det_unload_days)} يوم",
+   "en": "Unloading: ${dn(r.det_unload_days)} days"
+  },
+  "ui.94742": {
+   "ar": "المحتسب على العميل: ${dn(r.det_days)} يوم",
+   "en": "Charged to the client: ${dn(r.det_days)} days"
+  },
+  "ui.94743": {
+   "ar": "المحتسب للمورد: ${dn(r.det_days_s)} يوم",
+   "en": "Charged to the supplier: ${dn(r.det_days_s)} days"
+  },
+  "ui.94744": {
+   "ar": "المحتسب بعد السماح: ${dn(r.det_days)} يوم",
+   "en": "Charged after grace: ${dn(r.det_days)} days"
+  },
+  "ui.94745": {
+   "ar": "بعد خصم ${fmtNum(e.ded, 2)} (خصم مكتب وعجز)",
+   "en": "After deducting ${fmtNum(e.ded, 2)} (office deduction and shortage)"
+  },
+  "ui.94746": {
+   "ar": "ظاهر أحدث ${d.shown} قيد من ${d.total}. ضيّق الفترة أو صدّر CSV.",
+   "en": "Showing the newest ${d.shown} entries of ${d.total}. Narrow the period or export CSV."
+  },
+  "ui.94747": {
+   "ar": "معاينة: ${preview.rows.length} سطر صالح",
+   "en": "Preview: ${preview.rows.length} valid rows"
+  },
+  "ui.94748": {
+   "ar": "احفظ الأسعار دي (${preview.rows.length} سطر) مكان القديمة",
+   "en": "Save these prices (${preview.rows.length} rows) in place of the old ones"
+  },
+  "ui.94749": {
+   "ar": "آخر تحديث: ${fmtDate(cur.updated_at)}",
+   "en": "Last update: ${fmtDate(cur.updated_at)}"
+  },
+  "ui.94750": {
+   "ar": "آخر 30 يوم (من ${d.from}). العدّاد بسيط ومن غير كوكيز: الزيارة بتتحسب مرة واحدة لكل جلسة.",
+   "en": "Last 30 days (from ${d.from}). The counter is simple and cookie-free: a visit counts once per session."
+  },
+  "ui.94751": {
+   "ar": "خطة ${d.months} شهر من ${fmtDate(d.today)} — كل شهر: إيرادات متوقعة · التزامات · الصافي · الرصيد التراكمي. الإيرادات من مستحقات العملاء على تواريخ استحقاقها (زي شاشة أعمار المديونيات) + البنود اليدوية، والالتزامات من مستحقات الموردين + المصروفات الثابتة والمتكررة. العملة: ${d.currency}.",
+   "en": "A ${d.months}-month plan from ${fmtDate(d.today)} — each month: expected revenue · obligations · net · running balance. Revenue comes from client receivables at their due dates (like the ageing screen) + manual items, and obligations from supplier payables + fixed and recurring expenses. Currency: ${d.currency}."
+  },
+  "ui.94752": {
+   "ar": "مديونيات العملاء مقسّمة بعمر الفاتورة، بمقاصة الدفعات على أقدم فاتورة. تاريخ التقرير: ${fmtDate(d.today)} — العملة: ${d.currency || BASE_CUR}",
+   "en": "Client debts split by invoice age, with payments offset against the oldest invoice. Report date: ${fmtDate(d.today)} — currency: ${d.currency || BASE_CUR}"
+  },
+  "ui.94753": {
+   "ar": "آخر تواصل (منذ ${p.days_idle} يوم)",
+   "en": "Last contact (${p.days_idle} days ago)"
+  },
+  "ui.94754": {
+   "ar": "(آخر 15 من ${d.ops_total})",
+   "en": "(the last 15 of ${d.ops_total})"
+  },
+  "ui.94755": {
+   "ar": "(اكتب ${p.code} في خانة \"كود مرتبط\" عند إنشاء المهمة)",
+   "en": "(enter ${p.code} in the \"linked code\" field when creating the task)"
+  },
+  "ui.94756": {
+   "ar": "طلبات المستندات المفتوحة (${open.length})",
+   "en": "Open document requests (${open.length})"
+  },
+  "ui.94757": {
+   "ar": "نتائج البحث (${r.results.length})",
+   "en": "Search results (${r.results.length})"
+  },
+  "ui.94758": {
+   "ar": "معروض أول ${a.rows.length} من ${a.total}.",
+   "en": "Showing the first ${a.rows.length} of ${a.total}."
+  },
+  "ui.94759": {
+   "ar": "أنواع البضاعة (${(d.cargo || []).length})",
+   "en": "Cargo types (${(d.cargo || []).length})"
+  },
+  "ui.94760": {
+   "ar": "أنواع المقطورات (${(d.trailers || []).length})",
+   "en": "Trailer types (${(d.trailers || []).length})"
+  },
+  "ui.94761": {
+   "ar": "منتهي ${r.expired}",
+   "en": "Expired ${r.expired}"
+  },
+  "ui.94762": {
+   "ar": "باقي ${d.days} يوم",
+   "en": "${d.days} days left"
+  },
+  "ui.94763": {
+   "ar": "كل الحالات (${list.length})",
+   "en": "All statuses (${list.length})"
+  },
+  "ui.94764": {
+   "ar": "الكل (${base.length})",
+   "en": "All (${base.length})"
+  },
+  "ui.94765": {
+   "ar": "آخر موقع: ${new Date(lv.at).toLocaleString(dzLoc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}",
+   "en": "Last location: ${new Date(lv.at).toLocaleString(dzLoc(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}"
+  },
+  "ui.94766": {
+   "ar": "• السرعة ${lv.speed} كم/س",
+   "en": "• Speed ${lv.speed} km/h"
+  },
+  "ui.94767": {
+   "ar": "• الدقة ${lv.acc} متر",
+   "en": "• Accuracy ${lv.acc} m"
+  },
+  "ui.94768": {
+   "ar": "إصدار كلمة مرور مؤقتة جديدة للحساب ${a.username}؟ القديمة هتتلغي.",
+   "en": "Issue a new temporary password for ${a.username}? The old one is cancelled."
+  },
+  "ui.94769": {
+   "ar": "عربياتي وتعيين الوكيل (${assigns.length})",
+   "en": "My vehicles and agent assignment (${assigns.length})"
+  },
+  "ui.94770": {
+   "ar": "أهلاً ⁨${S.meta.user.name}⁩،",
+   "en": "Hello ⁨${S.meta.user.name}⁩,"
+  },
+  "ui.94771": {
+   "ar": "عندك ${tripsWord(s.active)} على الطريق الآن.",
+   "en": "You have ${tripsWord(s.active)} on the road now."
+  },
+  "ui.94772": {
+   "ar": "— عمولتك على النقلات المنفذة — بتتخصم من حساب العربية وبتستحق لك. مفيش آجل على طلباتك.",
+   "en": "— your commission on executed trips — it is deducted from the vehicle's account and is due to you. There is no credit on your requests."
+  },
+  "ui.94773": {
+   "ar": "وصلك عروض أسعار على ${s.offers_open} طلبات.",
+   "en": "You have quotes on ${s.offers_open} requests."
+  },
+  "ui.94774": {
+   "ar": "فيه ${s.quotes_open} طلبات عروض أسعار مستنية ردّك.",
+   "en": "${s.quotes_open} quote requests are waiting for your reply."
+  },
+  "ui.94775": {
+   "ar": "فيه ${s.need_ok} رحلات مستنية موافقتك على السيارة.",
+   "en": "${s.need_ok} trips are waiting for your vehicle approval."
+  },
+  "ui.94776": {
+   "ar": "عرض المزيد (${rows.length - shown.length} فاضل)",
+   "en": "Show more (${rows.length - shown.length} left)"
+  },
+  "ui.94777": {
+   "ar": "أهلاً ⁨${S.meta.user.name}⁩، ابعت طلبك وتابع حالته من هنا.",
+   "en": "Hello ⁨${S.meta.user.name}⁩, send your request and follow its status from here."
+  },
+  "ui.94778": {
+   "ar": "طريقة الدفع المحفوظة (${d.saved}) مش متاحة لحسابك دلوقتي.",
+   "en": "The saved payment method (${d.saved}) is not available on your account right now."
+  },
+  "ui.94779": {
+   "ar": "الموظف المسند لمشروع بيشوف نقلات وفلوس المشروع ده بس. من غير تحديد صلاحيات = كل اللي دوره يسمح بيه.",
+   "en": "An employee assigned to a project sees only that project's trips and money. With no permissions set = everything their role allows."
+  },
+  "ui.94780": {
+   "ar": "خط العرض ${req.to_lat} • خط الطول ${req.to_lng}",
+   "en": "Latitude ${req.to_lat} • Longitude ${req.to_lng}"
+  },
+  "ui.94781": {
+   "ar": "رحلات مستنية موافقتك (${pend.length})",
+   "en": "Trips awaiting your approval (${pend.length})"
+  },
+  "ui.94782": {
+   "ar": "رحلة ${s.code} • بدأت ${fmtDate(s.start_date)}",
+   "en": "Trip ${s.code} • started ${fmtDate(s.start_date)}"
+  },
+  "ui.94783": {
+   "ar": "رفضت السيارة دي${s.client_ok_note ? ' (' + s.client_ok_note + ')' : ''}. هنرشح لك سيارة تانية، ولو غيّرت رأيك تقدر توافق.",
+   "en": "You rejected this vehicle${s.client_ok_note ? ' (' + s.client_ok_note + ')' : ''}. We will suggest another one; if you change your mind you can approve."
+  },
+  "ui.94784": {
+   "ar": "كشف حساب ${PORTAL.home.party.name} بتاريخ ${fmtDate(todayISO())}",
+   "en": "${PORTAL.home.party.name} statement dated ${fmtDate(todayISO())}"
+  },
+  "ui.94785": {
+   "ar": "السعر اللي تقترحه (${curOf(x.currency)}) *",
+   "en": "Your proposed price (${curOf(x.currency)}) *"
+  },
+  "ui.94786": {
+   "ar": "متاح ${o.trucks} شاحنة",
+   "en": "${o.trucks} trucks available"
+  },
+  "ui.94787": {
+   "ar": "نفذ معانا ${o.trips} رحلة",
+   "en": "Executed ${o.trips} trips with us"
+  },
+  "ui.94788": {
+   "ar": "التزام بالميعاد ${Math.round(o.on_time * 100)}%",
+   "en": "On-time rate ${Math.round(o.on_time * 100)}%"
+  },
+  "ui.94789": {
+   "ar": "اقترحت ${pMoney(o.counter, x.currency)} — مستني رد الوكيل",
+   "en": "You proposed ${pMoney(o.counter, x.currency)} — awaiting the agent's reply"
+  },
+  "ui.94790": {
+   "ar": "العرض اتحجز لك. المورد لسه عنده فرصة يعتذر لحد ${fmtCairo(o.firm_at)}",
+   "en": "The offer is held for you. The supplier can still decline until ${fmtCairo(o.firm_at)}"
+  },
+  "ui.94791": {
+   "ar": "تم تنفيذ ${x.trips} رحلة",
+   "en": "${x.trips} trips executed"
+  },
+  "ui.94792": {
+   "ar": "عربيات الطلب (${x.trucks_needed})",
+   "en": "Order vehicles (${x.trucks_needed})"
+  },
+  "ui.94793": {
+   "ar": "مطلوب ${x.trucks_needed} شاحنة",
+   "en": "${x.trucks_needed} trucks required"
+  },
+  "ui.94794": {
+   "ar": "السعر (${curOf(x.currency)}) *",
+   "en": "Price (${curOf(x.currency)}) *"
+  },
+  "ui.94795": {
+   "ar": "آخر ميعاد للرد: ${fmtDT(x.deadline)} (${leftTxt(x.deadline)})",
+   "en": "Reply deadline: ${fmtDT(x.deadline)} (${leftTxt(x.deadline)})"
+  },
+  "ui.94796": {
+   "ar": "شاحنات: ${x.trucks}",
+   "en": "Trucks: ${x.trucks}"
+  },
+  "ui.94797": {
+   "ar": "العميل اقترح ${pMoney(x.client_counter, x.currency)} للشاحنة. اقبل سعر العميل أو ابعت سعرك.",
+   "en": "The client proposed ${pMoney(x.client_counter, x.currency)} per truck. Accept the client's price or send yours."
+  },
+  "ui.94798": {
+   "ar": "عربياتي (${T.length})",
+   "en": "My vehicles (${T.length})"
+  },
+  "ui.94799": {
+   "ar": "حساب ${s.kind_name}",
+   "en": "${s.kind_name} account"
+  },
+  "ui.94800": {
+   "ar": "وصلت للحد (${d.max_requests} طلبات) قبل التفعيل.",
+   "en": "You reached the limit (${d.max_requests} requests) before activation."
+  },
+  "ui.94801": {
+   "ar": "أيام الانتظار في التحميل: ${fmtNum(t.det.load_days || 0)}",
+   "en": "Waiting days at loading: ${fmtNum(t.det.load_days || 0)}"
+  },
+  "ui.94802": {
+   "ar": "أيام الانتظار في التعتيق: ${fmtNum(t.det.unload_days || 0)}",
+   "en": "Waiting days at unloading: ${fmtNum(t.det.unload_days || 0)}"
+  },
+  "ui.94803": {
+   "ar": "شغالين من اللي سجّلتهم (${fmtNum(a.reg_fee)} ج لكل واحد)",
+   "en": "Active from those you registered (${fmtNum(a.reg_fee)} EGP each)"
+  },
+  "ui.94804": {
+   "ar": "طلبات إدارة عربيات (${pend} مستني ردك)",
+   "en": "Vehicle management requests (${pend} awaiting your reply)"
+  },
+  "ui.94805": {
+   "ar": "طلبات إدارة عربيات (${trucks.length})",
+   "en": "Vehicle management requests (${trucks.length})"
+  },
+  "ui.94806": {
+   "ar": "عربيات اقترحتها على ملّاك (${requests.length})",
+   "en": "Vehicles you proposed to owners (${requests.length})"
+  },
+  "ui.94807": {
+   "ar": "طلبات تغيير الوكيل (${changes.length})",
+   "en": "Agent change requests (${changes.length})"
+  },
+  "ui.94808": {
+   "ar": "السائقين (${rows.length})",
+   "en": "Drivers (${rows.length})"
+  },
+  "ui.94809": {
+   "ar": "الملاك تحت وكالتك (${list.length})",
+   "en": "Owners under your agency (${list.length})"
+  },
+  "ui.94810": {
+   "ar": "أهلاً ${a.name}",
+   "en": "Hello ${a.name}"
+  },
+  "ui.94811": {
+   "ar": "عمولة التسجيل ${fmtNum(a.reg_fee)} ج لكل سائق أو مالك يشتغل، و${a.trip_pct}% من قيمة رحلاتهم",
+   "en": "Registration commission ${fmtNum(a.reg_fee)} EGP per active driver or owner, and ${a.trip_pct}% of the value of their trips"
+  },
+  "ui.94812": {
+   "ar": "عربياتي (${(fl.own || []).length})",
+   "en": "My vehicles (${(fl.own || []).length})"
+  },
+  "ui.94813": {
+   "ar": "عربيات بتديرها لملّاك (${fl.managed.length})",
+   "en": "Vehicles you manage for owners (${fl.managed.length})"
+  },
+  "ui.94814": {
+   "ar": "رحلاتهم المتسلّمة (${x.trips})",
+   "en": "Their delivered trips (${x.trips})"
+  },
+  "ui.94815": {
+   "ar": "عربياتك (${trucks.length})",
+   "en": "Your vehicles (${trucks.length})"
+  },
+  "ui.94816": {
+   "ar": "السائقين والملاك (${a.recruits.length})",
+   "en": "Drivers and owners (${a.recruits.length})"
+  },
+  "ui.94817": {
+   "ar": "عربيات الوكيل (${(a.trucks || []).length})",
+   "en": "Agent vehicles (${(a.trucks || []).length})"
+  },
+  "ui.94818": {
+   "ar": "الرحلات المتسلّمة (${a.trips.length})",
+   "en": "Delivered trips (${a.trips.length})"
+  },
+  "ui.94819": {
+   "ar": "بيانات تجريبية مستبعدة (${TESTROWS.length})",
+   "en": "Test data excluded (${TESTROWS.length})"
+  },
+  "ui.94820": {
+   "ar": "طلبات إنشاء الحسابات (${d.signups.length})",
+   "en": "Account sign-up requests (${d.signups.length})"
+  },
+  "ui.94821": {
+   "ar": "رفع ${s.docs_uploaded} من ${s.docs_total} مستند",
+   "en": "Uploaded ${s.docs_uploaded} of ${s.docs_total} documents"
+  },
+  "ui.94822": {
+   "ar": "موظفو العملاء والموردين (${d.team.length})",
+   "en": "Client and supplier staff (${d.team.length})"
+  },
+  "ui.94823": {
+   "ar": "بيانات متكررة اتسجلت قبل منع التكرار (${d.duplicates.length})",
+   "en": "Duplicate records created before the duplicate block (${d.duplicates.length})"
+  },
+  "ui.94824": {
+   "ar": "إلغاء طلب \"${x.title}\"؟",
+   "en": "Cancel the request \"${x.title}\"?"
+  },
+  "ui.94825": {
+   "ar": "طلبات نقل بعتها للتجربة (${s.requests.length})",
+   "en": "Trial transport requests you sent (${s.requests.length})"
+  },
+  "ui.94826": {
+   "ar": "تم تفعيل حساب ${s.name}${r.ref ? ' — ' + r.ref : ''}. حسابه اتحوّل للتطبيق لوحده.",
+   "en": "Account ${s.name} activated${r.ref ? ' — ' + r.ref : ''}. Their account was switched to the app automatically."
+  },
+  "ui.94827": {
+   "ar": "من ${pcMoney(sl.from)} إلى ${pcMoney(sl.to)} كم",
+   "en": "From ${pcMoney(sl.from)} to ${pcMoney(sl.to)} km"
+  },
+  "ui.94828": {
+   "ar": "كلمة مرور مؤقتة جديدة للحساب ${m.username}؟ القديمة هتتلغي.",
+   "en": "A new temporary password for ${m.username}? The old one is cancelled."
+  },
+  "ui.94829": {
+   "ar": "مثال: ${opt.base_tons || 30}",
+   "en": "Example: ${opt.base_tons || 30}"
+  },
+  "ui.94830": {
+   "ar": "الوزن الأساسي ${pcMoney(t.base_tons)} طن. الحمولة الأقل بتتحاسب كرحلة كاملة.",
+   "en": "Base weight ${pcMoney(t.base_tons)} tons. A lighter load is charged as a full trip."
+  },
+  "ui.94831": {
+   "ar": "سؤال ${i + 1} من ${steps.length}",
+   "en": "Question ${i + 1} of ${steps.length}"
+  },
+  "ui.94832": {
+   "ar": "استخدم ${pcMoney(q.price)} جنيه كسعر العرض",
+   "en": "Use ${pcMoney(q.price)} EGP as the quote price"
+  },
+  "ui.94833": {
+   "ar": "نهاية الشريحة ${i + 1}",
+   "en": "Band end ${i + 1}"
+  },
+  "ui.94834": {
+   "ar": "سعر الشريحة ${i + 1}",
+   "en": "Band price ${i + 1}"
+  },
+  "ui.94835": {
+   "ar": "نهاية شريحة الوزن ${i + 1}",
+   "en": "Weight band end ${i + 1}"
+  },
+  "ui.94836": {
+   "ar": "زيادة شريحة الوزن ${i + 1}",
+   "en": "Weight band increment ${i + 1}"
+  },
+  "ui.94837": {
+   "ar": "لأقرب ${x} جنيه",
+   "en": "To the nearest ${x} EGP"
+  },
+  "ui.94838": {
+   "ar": "دليل خطواتك — ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "en": "Your step guide — ${GUIDE_ROLE_NAME[g.role] || g.role}"
+  },
+  "ui.94839": {
+   "ar": "دليل خطواتك · ${GUIDE_ROLE_NAME[g.role] || g.role}",
+   "en": "Your step guide · ${GUIDE_ROLE_NAME[g.role] || g.role}"
+  },
+  "ui.94840": {
+   "ar": "أكملت ${g.done_count} من ${g.total} خطوات (${g.pct}%). كل خطوة بتكتمل تلقائياً عند تنفيذها فعلياً.",
+   "en": "You completed ${g.done_count} of ${g.total} steps (${g.pct}%). Each step completes automatically when it is actually done."
+  },
+  "ui.94841": {
+   "ar": "عربيات الوقود (${T.length})",
+   "en": "Fuel vehicles (${T.length})"
+  },
+  "ui.94842": {
+   "ar": "مفيش بيانات: مفيش تصنيفات كبار عملاء مضبوطة أصلًا. التصنيفات بتتظبط من إعدادات النظام (key_accounts.tiers) أو من جدول key_tiers، وبعدها الأطراف اللي تصنيفها من القايمة دي بتظهر هنا.",
+   "en": "No data: no key-account tiers are configured at all. Tiers are configured from system settings (key_accounts.tiers) or from the key_tiers table, and then parties whose tier is in that list appear here."
+  },
+  "ui.94843": {
+   "ar": "كبار العملاء = الأطراف اللي تصنيفها موجود في قايمة تصنيفات كبار العملاء. الأرقام من النقلات المسجّلة بس.",
+   "en": "Key accounts = parties whose tier is in the key-account tier list. Figures come only from recorded trips."
+  },
+  "ui.94844": {
+   "ar": "كل مرة حد يطلب مستندًا محكومًا أو يفتحه أو يُمنع منه بتتسجل هنا: مين، إمتى، من أنهي طلب، وبأي دور. السجل للقراءة فقط: مفيش تعديل ولا حذف (مقفول بقاعدة على مستوى قاعدة البيانات).",
+   "en": "Every time someone requests a governed document, opens it, or is denied it, it is logged here: who, when, from which request, and in which role. The log is read-only: no edits and no deletions (locked by a database-level rule)."
+  },
+  "ui.94845": {
+   "ar": "مفتاح التشفير (DIZIEL_SECRET_KEY) مش مضبوط على السيرفر — أي قيمة جديدة هتتخزن نص عادي لحد ما المفتاح يتظبط وتشغل migrate.",
+   "en": "The encryption key (DIZIEL_SECRET_KEY) is not set on the server — any new value will be stored as plain text until the key is set and you run migrate."
+  },
+  "ui.94846": {
+   "ar": "عروض الأسعار (${q.length})",
+   "en": "Quotes (${q.length})"
+  },
+  "ui.94847": {
+   "ar": "الوزن محسوب تلقائي: ${n} × ${uw} طن = ${calc} طن",
+   "en": "Weight calculated automatically: ${n} × ${uw} tons = ${calc} tons"
+  },
+  "ui.94848": {
+   "ar": "الوزن المكتوب (${typed} طن) مختلف عن العدد × ${uw} = ${calc} طن — بيتخزن زي ما هو، والستاف بيشوف تنبيه بالفرق",
+   "en": "The entered weight (${typed} tons) differs from the count × ${uw} = ${calc} tons — it is stored as entered, and staff see a difference alert"
   }
  }
 }
