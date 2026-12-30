@@ -114,8 +114,8 @@ function rowsToItems(grid, opts) {
 
 // ---------- حساب خدمة جوجل (SHEET-ITEMS-035) ----------
 // قرار main ٣٠ ديسمبر: **مش رابط عام**. المفتاح (JSON حساب الخدمة) بيتقرا من الخزنة
-// (secrets.js) باسم items_sheet_sa، ولو مش موجود الراوت بيرفض ويسمّي المفتاح الناقص.
-const SA_SECRET = 'items_sheet_sa';
+// (secrets.js) باسم items_sheet_sa_key، ولو مش موجود الراوت بيرفض ويسمّي المفتاح الناقص.
+const SA_SECRET = 'items_sheet_sa_key';
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
 let _tok = null;   // { token, exp }
 
