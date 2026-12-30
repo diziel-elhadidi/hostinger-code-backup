@@ -419,6 +419,14 @@ function create(opts) {
       })();
       require('./createguard').guard(String(party), by || {}, r || {}, { value: Number(r.est_price) || 0, where: 'transportplans.order', payTerms: _pt });
     }
+    // TRIP-01 (٣١ ديسمبر ٢٠٢٦ — عيب DOCS-GATE-BYPASSED-VIA-PLAN-ORDER): «اطلب بضغطة» من خطة النقل كان
+    // بينشئ طلب من غير بوابة أوراق العميل اللي على /api/portal/requests (اتلقى ٤ طلبات على حساب واحد
+    // ناقص مستندات). الطلب واحد مهما كان بابه — نفس البوابة هنا، والفشل مقفول مش مفتوح.
+    try { require('./reqquote').assertClientDocs({ p: { code: String(party) } }, (m) => Object.assign(new Error(m), { status: 400 })); }
+    catch (e) {
+      if (e && e.status) throw e;
+      const _e = new Error('تعذر فحص أوراق العميل — الطلب متوقف.'); _e.status = 409; _e.code = 'DOCS_GATE_FOREIGN_DB'; throw _e;
+    }
     let code;
     if (insertOffer) code = insertOffer(row, by);
     else {
