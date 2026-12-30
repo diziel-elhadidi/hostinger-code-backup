@@ -624,6 +624,8 @@ CREATE TABLE IF NOT EXISTS demo_pref (username TEXT PRIMARY KEY, on_ INTEGER NOT
 CREATE TABLE IF NOT EXISTS dept (key TEXT PRIMARY KEY, label TEXT NOT NULL, parent TEXT, active INTEGER DEFAULT 1, created_at TEXT, note TEXT);
 -- UJ-ORG-2 (٣٠ ديسمبر ٢٠٢٦): مدير كل قسم — كود موظف (employees.code)، مش اسم مستخدم.
 CREATE TABLE IF NOT EXISTS dept_manager (dept TEXT PRIMARY KEY, manager_code TEXT NOT NULL, set_by TEXT, set_at TEXT);
+-- UJ-ORG-4 (٣٠ ديسمبر ٢٠٢٦): الدرجات الوظيفية — سجل مستقل، والدرجة على الموظف في employees.grade_code.
+CREATE TABLE IF NOT EXISTS job_grades (code TEXT PRIMARY KEY, title TEXT NOT NULL, rank INTEGER NOT NULL, active INTEGER DEFAULT 1, note TEXT, created_at TEXT, created_by TEXT);
 CREATE TABLE IF NOT EXISTS dept_decisions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   dept TEXT NOT NULL,
@@ -1069,7 +1071,8 @@ CREATE TABLE IF NOT EXISTS "employees" (
   "id_is_placeholder" INTEGER DEFAULT 0,
   name_ar TEXT,
   name_en TEXT,
-  "scope" TEXT
+  "scope" TEXT,
+  "grade_code" TEXT
 );
 CREATE TABLE IF NOT EXISTS entry_permits (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

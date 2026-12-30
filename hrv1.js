@@ -220,6 +220,18 @@ function patchEmp(u, code, body, bad, forbid) {
     D.db.prepare('UPDATE employees SET scope=? WHERE code=?').run(sc || null, String(code));
     emp.scope = sc || null; done.push('employees.scope=' + (sc || '(فاضي)'));
   }
+  // UJ-ORG-4: درجة الموظف
+  if ('grade' in body) {
+    if (!isAdmin(u) && !isReader(u)) throw forbid('تحديد درجة الموظف للإدارة والـHR بس');
+    const g = String(body.grade || '').trim();
+    if (!g) { D.db.prepare('UPDATE employees SET grade_code=NULL WHERE code=?').run(String(code)); done.push('employees.grade_code=NULL'); }
+    else {
+      const row = D.db.prepare('SELECT code, active FROM job_grades WHERE code=?').get(g);
+      if (!row) throw bad('الدرجة مش موجودة: ' + g);
+      if (!row.active) throw bad('الدرجة متوقفة: ' + g);
+      D.db.prepare('UPDATE employees SET grade_code=? WHERE code=?').run(g, String(code)); done.push('employees.grade_code=' + g);
+    }
+  }
   // UJ-ORG-3 (٣٠ ديسمبر ٢٠٢٦): تسلسل الإبلاغ — المدير لازم يكون موجود، ومش نفسه، ومفيش دايرة مقفولة.
   // employees.manager_code موجود في السكيما من الأول؛ اللي كان ناقص هو التحقق.
   if ('manager' in body || 'manager_code' in body) {
@@ -330,6 +342,34 @@ function accessMatrix() {
   return { ok: true, roles, depts, screens: Array.from(new Set(roles.reduce((a, r) => a.concat(r.screens), []))).sort() };
 }
 
+// ---------- UJ-ORG-4 (٣٠ ديسمبر ٢٠٢٦): الدرجات الوظيفية ----------
+// العمود بيتضاف لو مش موجود (قواعد قديمة اتعملت قبل الدرجات) — نفس نمط بقية الموديولات.
+try { D.db.exec('ALTER TABLE employees ADD COLUMN grade_code TEXT'); } catch (e) { }
+// سجل مستقل (code/title/rank/active) + ربط بالموظف في employees.grade_code. الرقم الوظيفي (rank)
+// فريد — درجتين بنفس الترتيب معناها ترتيب إبلاغ غامض.
+function gradeRows() {
+  const gs = D.db.prepare('SELECT code, title, rank, active, note FROM job_grades ORDER BY rank').all();
+  const cnt = new Map(D.db.prepare("SELECT COALESCE(grade_code,'') g, COUNT(*) c FROM employees GROUP BY g").all().map((r) => [String(r.g), r.c]));
+  return gs.map((g) => ({ code: g.code, title: g.title, rank: g.rank, active: !!g.active, note: g.note || '', employees: cnt.get(String(g.code)) || 0 }));
+}
+
+function setGrade(u, body, bad, forbid) {
+  if (!isAdmin(u)) throw forbid('إدارة الدرجات الوظيفية لمدير النظام أو التنفيذي بس');
+  const code = String((body && body.code) || '').trim();
+  const title = String((body && body.title) || '').trim();
+  const rank = parseInt(String((body && body.rank) == null ? '' : body.rank), 10);
+  if (!code || !/^[A-Za-z0-9_-]{1,30}$/.test(code)) throw bad('كود الدرجة: حروف إنجليزية وأرقام و- و_ بس (١ إلى ٣٠)');
+  if (!title) throw bad('اسم الدرجة مطلوب');
+  if (!isFinite(rank) || rank < 1 || rank > 99) throw bad('الرقم الوظيفي لازم يكون رقم من ١ إلى ٩٩');
+  const clash = D.db.prepare('SELECT code FROM job_grades WHERE rank=? AND code<>?').get(rank, code);
+  if (clash) throw bad('فيه درجة تانية بنفس الرقم الوظيفي (' + rank + '): ' + clash.code);
+  const active = body && 'active' in body ? (body.active ? 1 : 0) : 1;
+  D.db.prepare('INSERT INTO job_grades (code,title,rank,active,note,created_at,created_by) VALUES (?,?,?,?,?,?,?) ON CONFLICT(code) DO UPDATE SET title=excluded.title, rank=excluded.rank, active=excluded.active, note=excluded.note')
+    .run(code, title, rank, active, String((body && body.note) || '').slice(0, 300), new Date().toISOString(), u.username);
+  try { D.audit(u.username, 'hr_grade_set', 'job_grades', code, { title, rank, active }); } catch (e) { }
+  return { ok: true, grade: gradeRows().find((g) => g.code === code) };
+}
+
 // ---------- الراوتر ----------
 async function route(ctx) {
   const { req, res, url, method, u, send, bad, forbid, readBody } = ctx;
@@ -373,6 +413,14 @@ async function route(ctx) {
     const body = await readBody(req);
     return send(res, 200, setTask(u, p[1], body, bad)), true;
   }
+  if (p[0] === 'grades' && method === 'GET') {
+    if (!isReader(u)) throw forbid('الدرجات الوظيفية للإدارة والـHR بس');
+    return send(res, 200, { ok: true, grades: gradeRows() }), true;
+  }
+  if (p[0] === 'grades' && (method === 'POST' || method === 'PUT')) {
+    const body = await readBody(req);
+    return send(res, 200, setGrade(u, body, bad, forbid)), true;
+  }
   if (p[0] === 'access-matrix' && method === 'GET') {
     if (!isReader(u)) throw forbid('مصفوفة الصلاحيات للإدارة والـHR بس');
     return send(res, 200, accessMatrix()), true;
@@ -396,4 +444,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, report, deptRows, setDept, accessMatrix, deptManagerOf, canManageEmployee, leaveList, myAttendance, punch, tasks, setTask, empList, patchEmp, STATUSES, PRIORITIES, isoDay, __isoDay: isoDay };   // __isoDay: تصدير للاختبار (hr-shift-cairo-day بينادي عليه)
+module.exports = { route, report, deptRows, setDept, gradeRows, setGrade, accessMatrix, deptManagerOf, canManageEmployee, leaveList, myAttendance, punch, tasks, setTask, empList, patchEmp, STATUSES, PRIORITIES, isoDay, __isoDay: isoDay };   // __isoDay: تصدير للاختبار (hr-shift-cairo-day بينادي عليه)
