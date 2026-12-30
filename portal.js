@@ -924,6 +924,8 @@ function cancelRule(o) {
     const _err = _d.code === 'TRIP_STARTED' || _d.code === 'TRIP_DELIVERED' ? LATE_CANCEL_MSG : _d.message_ar;
     return { ok: false, code: _d.code === 'ALREADY_CLOSED' ? 400 : 409, reason: _reason, cancel_requested: _d.cancel_requested === true, error: _err, gate: _d.code };
   }
+  // ORDER-DRAFT-LOCKOUT: المسودة مش مربوطة بنافذة سماح — تتلغي في أي وقت.
+  try { if (require('./statuskeys').resolveStatusKey(x.status).key === 'draft') return { ok: true, left_ms: 0, minutes_left: 0 }; } catch (e) {}
   const t0 = Date.parse(x.created_at || ''); const left = t0 > 0 ? t0 + CANCEL_MIN * 60000 - (+x.now || Date.now()) : 0;
   if (!(left > 0)) return { ok: false, code: 409, reason: 'window', error: LATE_CANCEL_MSG };
   return { ok: true, left_ms: left, minutes_left: Math.round(left / 60000) };
@@ -2551,7 +2553,11 @@ async function route(ctx) {
       if (p[1] === 'requests' && p[2] === 'draft' && !p[3] && REQ_ACCT(x)) {   // 2026-12-06 (تليجرام 67459358): مسودة برقم من أول الفلو   // WP-01: الوكيل بيطلب كعميل
         if (OT.permsForAccount(u, x).request !== true) throw forbid('حسابك لا يملك صلاحية طلب نقل. تواصل مع الشخص المفوَّض في مؤسستك.');
         { const _lg = firstRequestLegalGate(u); if (_lg) return send(res, 403, _lg), true; }   // OLD-CLIENT-TERMS-FIRST-LOGIN: الشروط قبل أي طلب (حتى المسودة)
-        if (waiting('offers', r => r.client === party.code && r.status === STG.OFFER_DRAFT) >= 5) throw bad('عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.');
+        // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): الرسالة لازم تدّي العميل طريق — أكواد مسوداته نفسه عشان
+        // الشاشة تعرضها بلينك مباشر بدل ما يقف عند سدّ من غير مخرج.
+        const c = x.c;
+        const _drafts = (c.R.offers || []).filter(r => String(r.client || '') === String(party.code) && String(r.status || '') === String(STG.OFFER_DRAFT)).map(r => String(r.code));
+        if (_drafts.length >= 5) return send(res, 400, { error: 'عندك مسودات كتير مفتوحة. كمّل واحدة منها الأول.', error_en: 'You have too many open drafts. Finish one first.', code: 'TOO_MANY_DRAFTS', drafts: _drafts }), true;
         // WIZ-DRAFT-EMPTY (٢٩ ديسمبر ٢٠٢٦): المسودة كانت بتتعمل بصف فاضي (from_place/to_place فاضيين ومفيش نوع نقل)،
         //   فأي مسودة بتتفتح من «تعديل بيانات الطلب» تلاقي نوع النقل فاضي والفحص يطلبه ومفيش كنترول. بقى بنحفظ
         //   بيانات الخطوة اللي العميل واقف عليها (نوع النقل · الميعاد · الأطراف · الوزن · طريقة الحساب · السداد).

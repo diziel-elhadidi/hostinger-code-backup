@@ -11610,7 +11610,9 @@ async function portalRoute() {
     PORTAL.home = await api('portal/home'); const hm = PORTAL.home;
     if (k === 'shipment' && parts[1]) return await portalShipment(decodeURIComponent(parts[1]));
     if (k === 'order' && parts[1] && hm.requests) return portalOrder(decodeURIComponent(parts[1]));
-    if (k === 'request' && parts[1] && parts[2] === 'edit' && hm.requests && hm.perms.request) return await portalReqEdit(decodeURIComponent(parts[1]));   // بند ٤١٤
+    // ORDER-DRAFT-LOCKOUT (٣٠ ديسمبر): اللينك في «طلباتي» بيبني #/requests/CODE/edit (جمع)،
+    // والراوتر كان بيقبل 'request' (مفرد) بس — فالتعديل كان بيرجع لقايمة الطلبات بصمت.
+    if ((k === 'request' || k === 'requests') && parts[1] && parts[2] === 'edit' && hm.requests && hm.perms.request) return await portalReqEdit(decodeURIComponent(parts[1]));   // بند ٤١٤
     if (k === 'request' && hm.requests && hm.perms.request) { history.replaceState(null, '', '#/requests'); portalRequests(); return startRequest(); }
     if (k === 'roles') return portalRoles();   // WP-01: الدور النشط والصلاحيات
     if (k === 'me') return portalMe();
@@ -14270,7 +14272,11 @@ const requestForm = async (startStep) => {   // 2026-12-06 (تليجرام 67387
         if (ptCode()) { o.pay_terms = ptCode(); if (o.pay_terms === 'advance') o.advance_pct = String(toN(advIn.value)); if (o.pay_terms === 'credit') o.pay_days = String(toN(credIn.value)); }
         return o;
       })();
-      try { const d = await api('portal/requests/draft', { method: 'POST', body: _draftBody }); draftCode = d.code; draftStatus = d.status || 'مسودة'; PORTAL.home = null; portalRoute(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message); return; }
+      try { const d = await api('portal/requests/draft', { method: 'POST', body: _draftBody }); draftCode = d.code; draftStatus = d.status || 'مسودة'; PORTAL.home = null; portalRoute(); } catch (e) { err.textContent = dzSilent(e) ? '' : tr(e.message);
+        // ORDER-DRAFT-LOCKOUT: رسالة حد المسودات لازم يكون معاها طريق — لينكات مسوداته نفسه.
+        const _ds = (e && e.data && Array.isArray(e.data.drafts)) ? e.data.drafts : [];
+        if (_ds.length) { const _box = h('div', { style: 'margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center' }, h('span', { class: 'muted' }, 'مسوداتك:')); for (const _c of _ds) _box.append(h('a', { class: 'btn ghost sm', href: '#/requests/' + encodeURIComponent(_c) + '/edit' }, _c)); err.append(_box); }
+        return; }
     }
     step++; snapshot(); render(); const mbx = modalEl && modalEl.querySelector('.modal-b'); if (mbx) mbx.scrollTop = 0;
   };
