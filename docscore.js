@@ -64,8 +64,8 @@ function cfg() {
   // DOCS-GATE-MIN-SETTING (٣٠ ديسمبر، أمر محمد عبر main): الحد من الإعدادات بدل ثابت في الكود.
   // الافتراضي يفضل ٧٠/٦٠ — مفتاح غايب أو غير رقمي = الافتراضي، مفيش تغيير سلوك.
   const _mt = Number(st.docs_gate_min_trucks), _md = Number(st.docs_gate_min_drivers);
-  if (Number.isFinite(_mt) && _mt > 0) out.gates.trucks = Object.assign({}, out.gates.trucks, { min: _mt });
-  if (Number.isFinite(_md) && _md > 0) out.gates.drivers = Object.assign({}, out.gates.drivers, { min: _md });
+  if (Number.isFinite(_mt) && _mt >= 0) out.gates.trucks = Object.assign({}, out.gates.trucks, { min: _mt });
+  if (Number.isFinite(_md) && _md >= 0) out.gates.drivers = Object.assign({}, out.gates.drivers, { min: _md });
   return out;
 }
 
