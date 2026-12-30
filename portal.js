@@ -1802,6 +1802,32 @@ async function route(ctx) {
       catch (e) { if (e.status === 403) throw forbid(e.message); if (e.status === 404) throw nf(e.message); throw bad(e.message); }
     }
     // ---- إسناد/تغيير العربية والسواق من المالك أو المورد (قرار محمد 2026-12-15: لازم مالك العربية يسند عربيته) ----
+    // ---- OWNER-CANNOT-CREATE-TRIP (٣٠/١٢/٢٠٢٦): المالك ينشئ نقلة — على عربيته هو بس، ومن غير أي حقول فلوس ----
+    if (p[1] === 'ops' && !p[2] && method === 'POST') {
+      const xo3 = context(u); if (!xo3) throw noParty();
+      if (xo3.kind !== 'owner') throw forbid('إنشاء النقلة من حساب المالك فقط في المسار ده');
+      const b3 = (await readBody(req, 4000)) || {};
+      const truck3 = String(b3.truck || '').trim();
+      if (!truck3) throw bad('اختر العربية');
+      let owns3 = false;
+      try { owns3 = require('./linking').ownsTruck(truck3, xo3.p.code); } catch (e) { owns3 = false; }
+      if (!owns3) throw forbid('العربية ' + truck3 + ' مش على حسابك — المالك ينشئ نقلات على عربيته بس.');
+      // الحقول المسموحة للمالك: بيانات الرحلة بس. مفيش أسعار ولا عميل ولا مورد ولا أي مبلغ.
+      const row3 = {
+        truck: truck3,
+        driver: String(b3.driver || '').trim() || null,
+        from_place: String(b3.from_place || '').trim() || null,
+        to_place: String(b3.to_place || '').trim() || null,
+        cargo: String(b3.cargo || '').trim() || null,
+        tons: b3.tons != null && b3.tons !== '' ? +b3.tons : null,
+        start_date: String(b3.start_date || '').trim() || null,
+        status: 'طلب'
+      };
+      const code3 = D.insert('operations', row3, u.username);
+      try { require('./stages').rec(code3, 1, { user: u.username, role: 'owner' }); } catch (e) { }
+      try { D.audit(u.username, 'owner_create_trip', 'operations', code3, { truck: truck3, party: xo3.p.code }); } catch (e) { }
+      return send(res, 200, { ok: true, code: code3, truck: truck3 }), true;
+    }
     if (p[1] === 'ops' && p[2] && p[3] === 'assign') {
       if (method !== 'POST') throw nf('طريقة غير مدعومة');
       const xa = context(u); if (!xa) throw noParty();
