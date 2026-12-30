@@ -207,7 +207,8 @@ const send = (res, status, body, headers = {}) => {
   if (res.headersSent || res.writableEnded) { try { return res.end(); } catch (e) { return; } }
   if (status === 429) { try { require('./ratelog').note(res.req && res.req.url, body); } catch (e) { } headers = Object.assign({ 'Retry-After': '60' }, headers); if (typeof body === 'object' && body) { if (!body.code) body.code = 'RATE_LIMITED'; if (!body.error_en) body.error_en = 'Too many requests. Wait a minute and try again.'; if (!body.error) body.error = 'محاولات كثيرة. انتظر دقيقة وحاول مرة أخرى.'; } }   // EX-135 (2026-12-12): لا يُكتب الهيدر مرتين — هذا ما كان يوقف العملية كلها
   const isStr = typeof body === 'string';
-  if (!isStr && body && typeof body === 'object' && body.error && !body.error_en) { try { const _t = require('./errtext').en(body.error) || (require('./imgsrc').EN || {})[body.error]; body.error_en = _t || 'Something went wrong. Try again, and contact support if it keeps happening.'; } catch (e) { } }   // error_en (2026-12-15 — قرار محمد): نسخة إنجليزية جنب كل رسالة خطأ للمستخدم
+  // 2026-12-30 (قرار محمد): لو مفيش ترجمة مطابقة، مايتحطش error_en خالص — النص العام بيكذب والعربي أدق (عقد errtext.js: بلا ترجمة = بلا error_en).
+  if (!isStr && body && typeof body === 'object' && body.error && !body.error_en) { try { const _t = require('./errtext').en(body.error) || (require('./imgsrc').EN || {})[body.error]; if (_t) body.error_en = _t; } catch (e) { } }   // error_en (2026-12-15 — قرار محمد): نسخة إنجليزية جنب كل رسالة خطأ للمستخدم
   const s = isStr ? body : JSON.stringify(body);
   const ae = (res.req && res.req.headers && res.req.headers['accept-encoding']) || '';
   if (!isStr && s.length > 1200 && /\bgzip\b/.test(ae) && !headers['Content-Encoding']) {
