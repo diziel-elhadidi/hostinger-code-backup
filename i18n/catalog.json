@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94390,
+   "ui": 94409,
    "enum": 1
   },
   "counts": {
-   "total": 20104,
+   "total": 20123,
    "error": 2089,
    "ui": 17421,
    "enum": 238
@@ -100672,6 +100672,82 @@
   "ui.94389": {
    "ar": "اتحسب تاني: {n} ناقل",
    "en": "Recomputed: {n} carriers"
+  },
+  "ui.94390": {
+   "ar": "اختار التاريخ",
+   "en": "Pick the date"
+  },
+  "ui.94391": {
+   "ar": "جاري التخطيط…",
+   "en": "Planning…"
+  },
+  "ui.94392": {
+   "ar": "نقلات: {v1} · مخططة: {v2} · مش مخططة: {v3} · حمولة: {v4} طن من {v5} · الاستغلال: {v6}%",
+   "en": "Trips: {v1} · planned: {v2} · unplanned: {v3} · load: {v4} tons of {v5} · utilization: {v6}%"
+  },
+  "ui.94393": {
+   "ar": "نقلات: {v1} · مخططة: {v2} · متأخرة: {v3} · مش مخططة: {v4}",
+   "en": "Trips: {v1} · planned: {v2} · late: {v3} · unplanned: {v4}"
+  },
+  "ui.94394": {
+   "ar": "الرصيف",
+   "en": "Dock"
+  },
+  "ui.94395": {
+   "ar": "الأطنان",
+   "en": "Tons"
+  },
+  "ui.94396": {
+   "ar": "الوصول المتوقع",
+   "en": "Expected arrival"
+  },
+  "ui.94397": {
+   "ar": "الوصول",
+   "en": "Arrival"
+  },
+  "ui.94398": {
+   "ar": "مفيش نقلات مخططة لليوم ده",
+   "en": "No trips are planned for this day"
+  },
+  "ui.94399": {
+   "ar": "مش مخططة وليه",
+   "en": "Unplanned and why"
+  },
+  "ui.94400": {
+   "ar": "اتحفظت خطة {v}",
+   "en": "The plan for {v} was saved"
+  },
+  "ui.94401": {
+   "ar": "مفيش خطة محفوظة لليوم ده",
+   "en": "No saved plan for this day"
+  },
+  "ui.94402": {
+   "ar": "خطة التحميل",
+   "en": "Loading plan"
+  },
+  "ui.94403": {
+   "ar": "خطة التنزيل",
+   "en": "Unloading plan"
+  },
+  "ui.94404": {
+   "ar": "توزيع نقلات اليوم على الأرصدة والمواعيد: مين يتحمّل فين وإمتى، والأطنان مقابل سعة الرصيف، والاستغلال. اللي مش داخل الخطة بيظهر بسببه.",
+   "en": "Distributes the day’s trips across docks and times: who loads where and when, tons against dock capacity, and utilization. Anything left out of the plan is shown with its reason."
+  },
+  "ui.94405": {
+   "ar": "ترتيب التنزيل ومواعيد وصول كل نقلة عند المستلم، والمتأخر عن ميعاده بيبان. اللي مش داخل الخطة بيظهر بسببه.",
+   "en": "Unloading order and each trip’s arrival time at the receiver; anything late against its slot is flagged. Anything left out of the plan is shown with its reason."
+  },
+  "ui.94406": {
+   "ar": "خطّط",
+   "en": "Plan"
+  },
+  "ui.94407": {
+   "ar": "احفظ الخطة",
+   "en": "Save the plan"
+  },
+  "ui.94408": {
+   "ar": "اعرض المحفوظة",
+   "en": "Show saved"
   }
  }
 }
