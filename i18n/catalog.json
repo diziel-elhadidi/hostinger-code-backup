@@ -3,14 +3,14 @@
   "version": 1,
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
-   "err": 2143,
-   "ui": 95642,
+   "err": 2164,
+   "ui": 95970,
    "enum": 1
   },
   "counts": {
-   "total": 21299,
+   "total": 21619,
    "error": 2106,
-   "ui": 19012,
+   "ui": 19332,
    "enum": 181
   }
  },
@@ -105208,6 +105208,1286 @@
   "ui.95641": {
    "ar": "21,450 جنيه",
    "en": "EGP 21,450"
+  },
+  "ui.95650": {
+   "ar": "وصلتك عروض أسعار على ${s.offers_open} طلبات.",
+   "en": "You have received quotes on ${s.offers_open} requests."
+  },
+  "ui.95651": {
+   "ar": "لا توجد طلبات بعد. اضغط «اطلب الآن» وأرسل أول طلب.",
+   "en": "No requests yet. Press \"Order now\" and send your first request."
+  },
+  "ui.95652": {
+   "ar": "لا توجد طلبات على حسابك بعد.",
+   "en": "No requests on your account yet."
+  },
+  "ui.95653": {
+   "ar": "لا توجد رحلات بعد. بمجرد تنفيذ طلبك ستجده هنا.",
+   "en": "No trips yet. As soon as your request is performed you will find it here."
+  },
+  "ui.95654": {
+   "ar": "لا توجد شاحنات ترسل موقعًا في هذا المشروع الآن.",
+   "en": "No trucks are sending location in this project now."
+  },
+  "ui.95655": {
+   "ar": "لا توجد مشاريع على حسابك الآن.",
+   "en": "No projects on your account now."
+  },
+  "ui.95656": {
+   "ar": "الدفع الأونلاين غير مفعّل حاليًا — استخدم التحويل البنكي.",
+   "en": "Online payment is not enabled now — use bank transfer."
+  },
+  "ui.95657": {
+   "ar": "تعذّرت قراءة الملف.",
+   "en": "Could not read the file."
+  },
+  "ui.95658": {
+   "ar": "هذا الإيصال مطالبة تُراجع من المالية. ولا يُخصم من رصيدك ولا يُسجَّل دفعة حتى تُعتمد.",
+   "en": "This receipt is a claim reviewed by finance. It is not deducted from your balance and is not recorded as a payment until approved."
+  },
+  "ui.95659": {
+   "ar": "إيصال التحويل يُرسل للمالية للمراجعة. ورصيدك لا يتغيّر منه حتى تعتمده المالية.",
+   "en": "The transfer receipt is sent to finance for review. Your balance does not change from it until finance approves it."
+  },
+  "ui.95660": {
+   "ar": "لا توجد إيصالات تحويل مرفوعة بعد.",
+   "en": "No transfer receipts uploaded yet."
+  },
+  "ui.95661": {
+   "ar": "لا توجد أقساط على حسابك الآن.",
+   "en": "No instalments on your account now."
+  },
+  "ui.95662": {
+   "ar": "خدمة التقسيط غير مفعّلة على النظام بعد، ولا توجد أقساط مسجّلة على حسابك.",
+   "en": "The instalment service is not enabled on the system yet, and no instalments are recorded on your account."
+  },
+  "ui.95663": {
+   "ar": "طريقة الدفع المحفوظة (${d.saved}) غير متاحة لحسابك الآن.",
+   "en": "The saved payment method (${d.saved}) is not available for your account now."
+  },
+  "ui.95664": {
+   "ar": "لا توجد مشاريع أو عقود مفتوحة على حسابك. اضغط «مشروع جديد».",
+   "en": "No open projects or contracts on your account. Press \"New project\"."
+  },
+  "ui.95665": {
+   "ar": "لا توجد مشاريع أو عقود مفتوحة على حسابك.",
+   "en": "No open projects or contracts on your account."
+  },
+  "ui.95666": {
+   "ar": "أتزيل ${t.name || t.username || 'الموظف'} (${t.role || 'بلا دور'}) من فريق المشروع؟ لن يرى نقلات المشروع ولا أمواله بعد ذلك.",
+   "en": "Remove ${t.name || t.username || 'the employee'} (${t.role || 'no role'}) from the project team? He will no longer see the project's trips or money."
+  },
+  "ui.95667": {
+   "ar": "لا يوجد موظفون مسندون على المشروع. والموظف المسند يرى نقلات هذا المشروع وأمواله فقط.",
+   "en": "No employees assigned to the project. An assigned employee sees only this project's trips and money."
+  },
+  "ui.95668": {
+   "ar": "لا توجد نقلات على هذا المشروع بعد.",
+   "en": "No trips on this project yet."
+  },
+  "ui.95669": {
+   "ar": "لا يوجد موظفون على حساب مؤسستك — أضفهم من «الموظفين» أولًا",
+   "en": "No employees on your organisation account — add them from \"Employees\" first"
+  },
+  "ui.95670": {
+   "ar": "الموظف المسند لمشروع يرى نقلات هذا المشروع وأمواله فقط. وبلا تحديد صلاحيات = كل ما يسمح به دوره.",
+   "en": "An employee assigned to a project sees only this project's trips and money. With no permissions specified = everything his role allows."
+  },
+  "ui.95671": {
+   "ar": "غير محددة",
+   "en": "Not specified"
+  },
+  "ui.95672": {
+   "ar": "اكتب ما حدث",
+   "en": "Write what happened"
+  },
+  "ui.95673": {
+   "ar": "اختر المرحلة التي حدثت فيها المشكلة — يُربط البلاغ بها ويظهر في سجل الرحلة.",
+   "en": "Choose the stage where the problem occurred — the report is linked to it and appears in the trip log."
+  },
+  "ui.95674": {
+   "ar": "المستحق النهائي (الذي عليه)",
+   "en": "Final due (what remains)"
+  },
+  "ui.95675": {
+   "ar": "لم يُرفع بعد. وبمجرد رفعه سيظهر هنا وفي «غرفتي».",
+   "en": "Not uploaded yet. As soon as it is uploaded it appears here and in \"My room\"."
+  },
+  "ui.95676": {
+   "ar": "راجع بنود الإقفال والفرق والمستندات. وموافقتك هي التي تفتح صرف مستحق المورد — وبغيرها الصرف متوقف.",
+   "en": "Review the closing items, the difference and the documents. Your approval is what releases the supplier's due — without it payment is stopped."
+  },
+  "ui.95677": {
+   "ar": "الرحلة لا تزال تحت التسوية لدى الحسابات.",
+   "en": "The trip is still under settlement with accounts."
+  },
+  "ui.95678": {
+   "ar": "غير صادرة",
+   "en": "Not issued"
+  },
+  "ui.95679": {
+   "ar": "تعذّرت قراءة هذا الطلب",
+   "en": "Could not read this request"
+  },
+  "ui.95680": {
+   "ar": "ما نوع الطلب؟",
+   "en": "What is the request type?"
+  },
+  "ui.95681": {
+   "ar": "طلب العرض يُرسل للعمليات لتسعيره والرد عليك — وليس نموذج نقل كاملًا.",
+   "en": "A quote request is sent to operations to price it and reply to you — it is not a full transport form."
+  },
+  "ui.95682": {
+   "ar": "أُنشئ طلب {v}",
+   "en": "Request {v} created"
+  },
+  "ui.95683": {
+   "ar": "أتحذف «${p.name || 'المكان'}» من أماكني؟ يُزال من القائمة المحفوظة — والطلبات القديمة لا تتأثر.",
+   "en": "Delete \"${p.name || 'the place'}\" from your places? It is removed from the saved list — old requests are not affected."
+  },
+  "ui.95684": {
+   "ar": "لا توجد أماكن محفوظة بعد — أي مكان تستخدمه في طلب يُحفظ هنا تلقائيًا.",
+   "en": "No saved places yet — any place you use in a request is saved here automatically."
+  },
+  "ui.95685": {
+   "ar": "وسائل الدفع لم تصل من الخادم — أعد تحميل الصفحة، وإن استمرت المشكلة كلّم الدعم.",
+   "en": "Payment methods did not arrive from the server — reload the page, and if the problem persists contact support."
+  },
+  "ui.95686": {
+   "ar": "اختر التاريخ — لا قبل اليوم",
+   "en": "Choose the date — not before today"
+  },
+  "ui.95687": {
+   "ar": "توقيع إلكتروني مجاني — لا ورق ولا عمولة.",
+   "en": "Free e-signature — no paper and no commission."
+  },
+  "ui.95688": {
+   "ar": "غير مطلوب",
+   "en": "Not required"
+  },
+  "ui.95689": {
+   "ar": "البوليصة: كيف تُسلَّم؟ *",
+   "en": "Waybill: how is it delivered? *"
+  },
+  "ui.95690": {
+   "ar": "إن كان «ورقية من العميل»: نستلم البوليصة من العميل ونوصّلها، والعمولة عليه، وتكلفة إرسال الورق عليه، ونرسل له عنوان التفريغ. وإن كان «تسليم واتساب» أو «توقيع إلكتروني مجاني»: لا ورق ولا تكلفة.",
+   "en": "For \"paper from the client\": we collect the waybill from the client and deliver it, the commission is on him, the cost of sending the paper is on him, and we send him the unloading address. For \"WhatsApp delivery\" or \"free e-signature\": no paper and no cost."
+  },
+  "ui.95691": {
+   "ar": "لا توجد نقاط إضافية. إن كان في الرحلة أكثر من تحميل وتسليم، أضفها هنا.",
+   "en": "No extra stops. If the trip has more than one loading and delivery, add them here."
+  },
+  "ui.95692": {
+   "ar": "تعذّرت إضافة نقطة الآن.",
+   "en": "Could not add a stop now."
+  },
+  "ui.95693": {
+   "ar": "البوليصة: كيف تُسلَّم؟",
+   "en": "Waybill: how is it delivered?"
+  },
+  "ui.95694": {
+   "ar": "هذا كل ما سيُسجَّل في الطلب. ويمكنك الرجوع لأي خطوة للتعديل قبل الإرسال.",
+   "en": "This is everything that will be recorded in the request. You can go back to any step to edit before sending."
+  },
+  "ui.95695": {
+   "ar": "⚠ هذا العرض فات ميعاده (آخر ميعاد للرد مضى) — السعر غير ملزم للمورد وربما يعتذر.",
+   "en": "⚠ This offer has expired (the reply deadline has passed) — the price is not binding on the supplier and he may decline. "
+  },
+  "ui.95696": {
+   "ar": "السعر الحالي ${pMoney(o.price, x.currency)} للشاحنة. اكتب السعر الذي تقترحه، ويقبل الوكيل أو يرسل سعره.",
+   "en": "The current price is ${pMoney(o.price, x.currency)} for the truck. Write the price you propose, and the agent accepts or sends his own."
+  },
+  "ui.95697": {
+   "ar": "السعر الذي تقترحه (${curOf(x.currency)}) *",
+   "en": "The price you propose (${curOf(x.currency)}) *"
+  },
+  "ui.95698": {
+   "ar": "حُجز لك العرض. والمورد لا يزال أمامه فرصة الاعتذار حتى ${fmtCairo(o.firm_at)}",
+   "en": "The offer is held for you. The supplier can still decline until ${fmtCairo(o.firm_at)}"
+  },
+  "ui.95699": {
+   "ar": "الورقة التي تثبت أن العربية ملكك — عقد البيع أو مستند المصدر.",
+   "en": "The paper proving the truck is yours — the sale contract or source document."
+  },
+  "ui.95700": {
+   "ar": "غير مسجّل",
+   "en": "Not recorded"
+  },
+  "ui.95701": {
+   "ar": "غير مسجّل — يمكنك تسجيله لاحقًا",
+   "en": "Not recorded — you can record it later"
+  },
+  "ui.95702": {
+   "ar": "صورة — لن تُعتمد العربية قبل رفعها.",
+   "en": " photo — the truck will not be approved before it is uploaded."
+  },
+  "ui.95703": {
+   "ar": "صورة (غير إجبارية الآن).",
+   "en": " photo (not mandatory now)."
+  },
+  "ui.95704": {
+   "ar": "لا يوجد ملف مختار",
+   "en": "No file chosen"
+  },
+  "ui.95705": {
+   "ar": "لم تختر بعد: {v}",
+   "en": "Not chosen yet: {v}"
+  },
+  "ui.95706": {
+   "ar": "وحالتها «بانتظار توكيل» — ارفع التوكيل لتُعتمد",
+   "en": " and its status is \"awaiting authorisation\" — upload the authorisation for approval"
+  },
+  "ui.95707": {
+   "ar": "غير مسجّلة",
+   "en": "Not recorded"
+  },
+  "ui.95708": {
+   "ar": "أُنشئ سجل السائق {v}",
+   "en": "Driver record {v} created"
+  },
+  "ui.95709": {
+   "ar": "غير مرتبط",
+   "en": "Not linked"
+  },
+  "ui.95710": {
+   "ar": "لا توجد طلبات ربط منتظرة الآن. وبمجرد أن يطلب سائق الربط بعربية من عربياتك، سيظهر الطلب هنا ويمكنك مراجعة مستنداته والموافقة أو الرفض بسبب.",
+   "en": "No pending link requests now. As soon as a driver requests linking to one of your trucks, the request appears here and you can review his documents and approve or reject with a reason."
+  },
+  "ui.95711": {
+   "ar": "كلمتا المرور غير متطابقتين",
+   "en": "The two passwords do not match"
+  },
+  "ui.95712": {
+   "ar": "كل نوع يفتح نموذجًا مختلفًا — العميل يشحن، والمورد لديه شاحنات.",
+   "en": "Each type opens a different form — a client ships, a supplier has trucks."
+  },
+  "ui.95713": {
+   "ar": "موظف في ديزل؟ حسابك يُنشأ من إدارة الشركة — كلّمنا على واتساب.",
+   "en": "A Diziel employee? Your account is created by company management — contact us on WhatsApp."
+  },
+  "ui.95714": {
+   "ar": "إلغاء هذا الطلب؟",
+   "en": "Cancel this request?"
+  },
+  "ui.95715": {
+   "ar": "لم تطلب كودًا بعد",
+   "en": "You have not requested a code yet"
+  },
+  "ui.95716": {
+   "ar": "نحتاج التأكد أن الرقم المسجّل على حسابك هو رقمك. اطلب كودًا وسيصلك من الشركة على واتساب، ثم اكتبه هنا.",
+   "en": "We need to confirm the number on your account is yours. Request a code and it will arrive from the company on WhatsApp, then enter it here."
+  },
+  "ui.95717": {
+   "ar": "لا يوجد رقم مسجّل على حسابك — كلّم الإدارة لتسجيله أولًا.",
+   "en": "No number registered on your account — contact management to register it first."
+  },
+  "ui.95718": {
+   "ar": "لم تطلب بعد",
+   "en": "Not requested yet"
+  },
+  "ui.95719": {
+   "ar": "لا يوجد رقم",
+   "en": "No number"
+  },
+  "ui.95720": {
+   "ar": "لا توجد حسابات سائقين.",
+   "en": "No driver accounts."
+  },
+  "ui.95721": {
+   "ar": "نص الإقرار غير متاح — افتح الشاشة مرة أخرى",
+   "en": "The acknowledgement text is not available — open the screen again"
+  },
+  "ui.95722": {
+   "ar": "أتسحب طلب الربط؟ ستصبح الشاحنة متاحة لسائق آخر.",
+   "en": "Withdraw the link request? The truck will become available to another driver."
+  },
+  "ui.95723": {
+   "ar": "استغاثتك مفتوحة — التشغيل يراها، وموقعك يُرسل كل دقيقة.",
+   "en": "Your emergency is open — operations sees it, and your location is sent every minute."
+  },
+  "ui.95724": {
+   "ar": "أترسل استغاثة للتشغيل بموقعك الآن؟",
+   "en": "Send an emergency to operations with your location now?"
+  },
+  "ui.95725": {
+   "ar": "استغاثة — أبلغ التشغيل الآن",
+   "en": "Emergency — alert operations now"
+  },
+  "ui.95726": {
+   "ar": "لم ينفّذ أول رحلة بعد",
+   "en": "Has not completed a first trip yet"
+  },
+  "ui.95727": {
+   "ar": "عاملون من الذين سجّلتهم (${fmtNum(a.reg_fee)} ج لكل واحد)",
+   "en": "Working from those you registered (EGP ${fmtNum(a.reg_fee)} each)"
+  },
+  "ui.95728": {
+   "ar": "رحلات هذا الشهر — عمولتها ${agMoney(x.month_commission)} (${a.trip_pct}%)",
+   "en": "This month's trips — commission ${agMoney(x.month_commission)} (${a.trip_pct}%)"
+  },
+  "ui.95729": {
+   "ar": "أتقبل الدعوة؟ ستصبح مرتبطًا بحسابه ويمكنك إدارة عربياته.",
+   "en": "Accept the invitation? You will be linked to his account and able to manage his trucks."
+  },
+  "ui.95730": {
+   "ar": "أتقبل إدارة هذه العربية للمالك؟",
+   "en": "Accept managing this truck for the owner?"
+  },
+  "ui.95731": {
+   "ar": "لا توجد طلبات إدارة عربيات بعد.",
+   "en": "No truck management requests yet."
+  },
+  "ui.95732": {
+   "ar": "أرسل هذا الرابط للسائق أو صاحب السيارات. وأي شخص يسجّل منه يُحسب لك تلقائيًا، أو يكتب كود الوكيل ${a.code} أثناء التسجيل.",
+   "en": "Send this link to the driver or vehicle owner. Anyone who registers through it is counted for you automatically, or writes the agent code ${a.code} during registration."
+  },
+  "ui.95733": {
+   "ar": "إيراد ومصروف وربح كل عربية على حسابك، والقيود التي تسجّلها، ودفعات الإصلاح. ديزل لا تراها وليست داخلًا في دفاترها.",
+   "en": "Revenue, expense and profit for each truck on your account, the entries you record, and repair payments. Diziel does not see them and they are not part of its books."
+  },
+  "ui.95734": {
+   "ar": "السائقون والملاك الذين سجّلوا عن طريقك (${d.recruits.length + (d.signups || []).filter(s => s.status !== 'معتمد').length})",
+   "en": "The drivers and owners who registered through you (${d.recruits.length + (d.signups || []).filter(s => s.status !== 'معتمد').length})"
+  },
+  "ui.95735": {
+   "ar": "أُلغي القيد",
+   "en": "Entry cancelled"
+  },
+  "ui.95736": {
+   "ar": "إيراد ومصروف وربح كل عربية على حسابك، والقيود التي تسجّلها، ودفعات الإصلاح. حساب خاص بك — ديزل لا تراه وليس داخلًا في دفاترها.",
+   "en": "Revenue, expense and profit for each truck on your account, the entries you record, and repair payments. Your own account — Diziel does not see it and it is not part of its books."
+  },
+  "ui.95737": {
+   "ar": "حذف هذه الدفعة؟",
+   "en": "Delete this payment?"
+  },
+  "ui.95738": {
+   "ar": "هذه حسابات وسجلات تبدو تجريبية (اسمها فيه «تجريبي» أو test). ولا تُحسب في العدادات ولا تظهر في قوائم الموافقات، ولم يُمسح شيء. وزر «رجّع للقوائم» يعيدها كما كانت.",
+   "en": "These accounts and records look like test data (their name contains \"trial\" or test). They are not counted in the indicators and do not appear in approval lists, and nothing was deleted. The \"Return to lists\" button restores them as they were."
+  },
+  "ui.95739": {
+   "ar": "الدور يحدد ما يراه وما يعدّله",
+   "en": "The role determines what is seen and edited"
+  },
+  "ui.95740": {
+   "ar": "المتقدّم لم يكتب رقم موبايله بعد.",
+   "en": "The applicant has not entered his mobile number yet."
+  },
+  "ui.95741": {
+   "ar": "فعّل الآن",
+   "en": "Enable now"
+  },
+  "ui.95742": {
+   "ar": "اضغط «أندرويد» ونزّل الملف وافتحه — سيسألك أندرويد تأكيد التثبيت من المتصفح، وهذا إجراء عادي لنفس التطبيق. وإن لم ترغب في تنزيل ملف، استخدم «نسخة الويب» مباشرة بغير أي تثبيت.",
+   "en": "Press \"Android\", download the file and open it — Android will ask you to confirm installing from the browser, which is normal for the same app. If you prefer not to download a file, use the web version directly with no installation."
+  },
+  "ui.95743": {
+   "ar": "التطبيقات الثلاثة متاحة على Google Play: العميل، ومؤدي الخدمة، والموظفون. وإن لم ترغب في المرور على المتجر، نزّل ملف أندرويد أو استخدم نسخة الويب.",
+   "en": "The three apps are available on Google Play: client, service provider and staff. If you prefer not to go through the store, download the Android file or use the web version."
+  },
+  "ui.95744": {
+   "ar": "المنصة موجهة لأصحاب البضاعة الذين يحتاجون نقل شحناتهم بسهولة، وكذلك لموردي النقل وأصحاب العربيات والوكلاء الذين يبحثون عن عمل وتنسيق أوضح لرحلاتهم.",
+   "en": "The platform serves cargo owners who need their shipments moved easily, as well as transport suppliers, truck owners and agents looking for work and clearer coordination of their trips."
+  },
+  "ui.95745": {
+   "ar": "ديزل منصة ماذا بالضبط؟",
+   "en": "What exactly is Diziel?"
+  },
+  "ui.95746": {
+   "ar": "أين تُسجَّل المستندات؟",
+   "en": "Where are documents recorded?"
+  },
+  "ui.95747": {
+   "ar": "المشكلة التي تواجه أصحاب الشحنات",
+   "en": "The problem cargo owners face"
+  },
+  "ui.95748": {
+   "ar": "كيف تحلّها ديزل",
+   "en": "How Diziel solves it"
+  },
+  "ui.95749": {
+   "ar": "نقل المعدات والحمولات التي تحتاج عربيات مخصوصة، بحساب الحد الأدنى للحمولة ونوع العربية قبل التسعير.",
+   "en": "Moving equipment and loads needing special trucks, calculating the minimum payload and truck type before pricing."
+  },
+  "ui.95750": {
+   "ar": "الموقع المباشر متاح من رابط التتبع الذي وصلك في رسالة الشحنة.",
+   "en": "Live location is available from the tracking link you received in the shipment message."
+  },
+  "ui.95751": {
+   "ar": "الحاسبة غير متاحة الآن",
+   "en": "The calculator is not available now"
+  },
+  "ui.95752": {
+   "ar": "الأسعار المعلنة غير متاحة للحساب الذاتي حاليًا. اطلب عرض سعر ونرد عليك بسعر النقلة.",
+   "en": "The published prices are not available for self-calculation now. Request a quote and we will reply with the trip price."
+  },
+  "ui.95753": {
+   "ar": "استخدم هذا الدور",
+   "en": "Use this role"
+  },
+  "ui.95754": {
+   "ar": "الحساب الواحد قد يكون له أكثر من دور (وكيل، مالك، عميل). والدور النشط هو الذي يحدد الشاشات والصلاحيات.",
+   "en": "One account may have more than one role (agent, owner, client). The active role determines the screens and permissions."
+  },
+  "ui.95755": {
+   "ar": "الصلاحيات تُحدَّد من نوع الدور. وإن احتجت صلاحية إضافية على حسابك فكلّم الشركة.",
+   "en": "Permissions are determined by the role type. If you need an extra permission on your account, contact the company."
+  },
+  "ui.95756": {
+   "ar": "ديزل لا تموّل — الائتمان صفر إلا لشركات موثوقة بحد يحدده المدير. وما في المحفظة هو مالك أنت.",
+   "en": "Diziel does not fund — credit is zero except for trusted companies with a limit set by the admin. What is in the wallet is your own money."
+  },
+  "ui.95757": {
+   "ar": "لا توجد حركة بعد.",
+   "en": "No movement yet."
+  },
+  "ui.95758": {
+   "ar": "لا توجد طلبات معلّقة.",
+   "en": "No pending requests."
+  },
+  "ui.95759": {
+   "ar": "لا توجد نتيجة للبحث.",
+   "en": "No search result."
+  },
+  "ui.95760": {
+   "ar": "الاستيراد من الجهاز غير متاح في هذا المتصفح — أضف الجهة يدويًا، أو استخدم تطبيق العميل.",
+   "en": "Importing from the device is not available in this browser — add the party manually, or use the client app."
+  },
+  "ui.95761": {
+   "ar": "لا توجد بيانات إحالة على حسابك.",
+   "en": "No referral data on your account."
+  },
+  "ui.95762": {
+   "ar": "الذين أحضرتهم",
+   "en": "Those you brought in"
+  },
+  "ui.95763": {
+   "ar": "لم يسجّل أحد بكودك بعد. شارك الرابط وستجد كل واحد هنا.",
+   "en": "No one has registered with your code yet. Share the link and you will find each one here."
+  },
+  "ui.95764": {
+   "ar": "اطلب نقلة بهذا السعر",
+   "en": "Order a trip at this price"
+  },
+  "ui.95765": {
+   "ar": "إن أُلغي التصريح فلن تقبله جهة التحميل.",
+   "en": "If the permit is cancelled, the loading party will not accept it."
+  },
+  "ui.95766": {
+   "ar": "أُلغي التصريح",
+   "en": "Permit cancelled"
+  },
+  "ui.95767": {
+   "ar": "لا توجد تصاريح على حسابك بعد. اختر نقلة وأصدر أول تصريح.",
+   "en": "No permits on your account yet. Choose a trip and issue the first permit."
+  },
+  "ui.95768": {
+   "ar": "سجّلنا طلب ربط حسابك، والتشغيل يراجعه ويربطه بحسابك في النظام. لا تحتاج الإرسال مرة أخرى — بمجرد إتمام الربط ستفتح شاشاتك مباشرة.",
+   "en": "We recorded your account link request, and operations reviews it and links it to your account in the system. You do not need to resend — once linking is done your screens open immediately."
+  },
+  "ui.95769": {
+   "ar": "الكود الذي كتبته",
+   "en": "The code you entered"
+  },
+  "ui.95770": {
+   "ar": "اسم الشركة التي تتعامل بها مع ديزل، أو أي تفصيل يساعدنا في إيجاد حسابك",
+   "en": "The name of the company you deal with Diziel through, or any detail that helps us find your account"
+  },
+  "ui.95771": {
+   "ar": "حسابك غير مرتبط بحسابك في ديزل بعد",
+   "en": "Your account is not yet linked to your Diziel account"
+  },
+  "ui.95772": {
+   "ar": "حسابك مسجّل ويعمل، لكنه غير موصول بحساب الشركة التي تتعامل بها مع ديزل — فلا تظهر هنا طلبات ولا فواتير. أرسل هذا الطلب وسيربطه التشغيل في أقرب وقت.",
+   "en": "Your account is registered and working, but not connected to the company account you deal with Diziel through — so no requests or invoices appear here. Send this request and operations will link it as soon as possible."
+  },
+  "ui.95773": {
+   "ar": "الكود يبدأ بـ CD- أو SP- — وإن لم يكن معك فاتركه فارغًا.",
+   "en": "The code starts with CD- or SP- — if you do not have it, leave it empty."
+  },
+  "ui.95774": {
+   "ar": "دفتر واحد: كل مكان أو عنوان تستخدمه معنا. وما له نقطة على الخريطة يُختار في التحميل والتسليم من «اختر من أماكني» بدل الخريطة في كل مرة. والافتراضي والمثبَّت يظهر أولًا.",
+   "en": "One address book: every place or address you use with us. What has a map point is chosen for loading and delivery from \"Choose from my places\" instead of the map each time. The default and pinned appear first."
+  },
+  "ui.95775": {
+   "ar": "المناطق التي تحب العمل فيها. ويستخدمها النظام في ترشيح الرحلات التي تظهر لك.",
+   "en": "The areas you prefer to work in. The system uses them to filter the trips shown to you."
+  },
+  "ui.95776": {
+   "ar": "دفتر واحد فيه أماكنك وعناوينك معًا. وما له نقطة على الخريطة يُختار في طلب النقل من «اختر من أماكني»، والعنوان وحده يُسجَّل معك للعقود والفواتير.",
+   "en": "One address book with your places and addresses together. What has a map point is chosen in the transport request from \"Choose from my places\", and the address alone is recorded for contracts and invoices."
+  },
+  "ui.95777": {
+   "ar": "تعذّر تحميل الرصيد — الرقم غير معروض حتى ترجع القراءة.",
+   "en": "Could not load the balance — the figure is not shown until the reading returns."
+  },
+  "ui.95778": {
+   "ar": "تظهر على بروفايل حسابك — اختيارية.",
+   "en": "Shown on your account profile — optional."
+  },
+  "ui.95779": {
+   "ar": "لا توجد شيكات مسجّلة.",
+   "en": "No cheques recorded."
+  },
+  "ui.95780": {
+   "ar": "يُقارن الحد بالرصيد المستحق. وقيمة أوامر الشغل التي لم تُنفَّذ بعد معروضة للتوضيح — والرصيد المستحق يشملها أصلًا.",
+   "en": "The limit is compared with the outstanding balance. The value of work orders not yet performed is shown for clarity — the outstanding balance already includes them."
+  },
+  "ui.95781": {
+   "ar": "نسجّل طلب حذف ونخرجك من كل الأجهزة. ويبقى حسابك عاملًا حتى يوم التنفيذ (٣٠ يومًا)، ويمكنك إلغاء الطلب قبل ذلك. ونحتفظ بالفواتير وبوالص النقل والسجلات المحاسبية للمدة التي يلزمنا بها القانون.",
+   "en": "We record a deletion request and sign you out of all devices. Your account stays active until the execution date (30 days), and you can cancel the request before then. We retain invoices, waybills and accounting records for the period required by law."
+  },
+  "ui.95782": {
+   "ar": "هذا حسابك على ${brand()}:\\n${location.origin}\\nاسم المستخدم: ${c.username}\\nكلمة المرور المؤقتة: ${c.password}\\nسيُطلب منك تغييرها بمجرد الدخول.",
+   "en": "This is your account on ${brand()}:\\n${location.origin}\\nUsername: ${c.username}\\nTemporary password: ${c.password}\\nYou will be asked to change it as soon as you sign in."
+  },
+  "ui.95783": {
+   "ar": "كلمة المرور المؤقتة تظهر مرة واحدة فقط.",
+   "en": "The temporary password appears only once."
+  },
+  "ui.95784": {
+   "ar": "بريد الموظف — يُرسل إليه كود الدخول",
+   "en": "The employee's email — the login code is sent to it"
+  },
+  "ui.95785": {
+   "ar": "اكتب بريد الموظف — يُرسل إليه كود الدخول.",
+   "en": "Enter the employee's email — the login code is sent to it."
+  },
+  "ui.95786": {
+   "ar": "وأين ستُسلِّم؟",
+   "en": "And where will you deliver?"
+  },
+  "ui.95787": {
+   "ar": "حُفظ على",
+   "en": "Saved on "
+  },
+  "ui.95788": {
+   "ar": "حُفظ على القسط",
+   "en": "Saved to the instalment"
+  },
+  "ui.95789": {
+   "ar": "أُنشئ قيد تسوية مسودة",
+   "en": "Draft settlement entry created"
+  },
+  "ui.95790": {
+   "ar": "سطور لا تزال تحتاج قرارًا",
+   "en": "Lines still needing a decision"
+  },
+  "ui.95791": {
+   "ar": "المطابقة تربط سطر الكشف بحركة من النظام بنفس المبلغ والاتجاه (±7 أيام). والبند الذي ليس له حركة يُنشأ له قيد تسوية مسودة، ويُرحَّل من دفتر اليومية.",
+   "en": "Matching links a statement line to a system transaction of the same amount and direction (±7 days). An item with no transaction gets a draft settlement entry, posted from the journal."
+  },
+  "ui.95792": {
+   "ar": ". الترحيل نهائي — والتصحيح بقيد عكسي لا بالحذف.",
+   "en": ". Posting is final — correction is by a reversing entry, not deletion."
+  },
+  "ui.95793": {
+   "ar": "أُنشئ قيد عكسي للقيد",
+   "en": "A reversing entry was created for entry "
+  },
+  "ui.95794": {
+   "ar": "لنبدأ",
+   "en": "Let's start"
+  },
+  "ui.95795": {
+   "ar": "التالي:",
+   "en": "Next: "
+  },
+  "ui.95796": {
+   "ar": "لا توجد عقود تنتظر التسعير الآن.",
+   "en": "No contracts awaiting pricing now."
+  },
+  "ui.95797": {
+   "ar": "لا توجد عقود في هذه الحالة.",
+   "en": "No contracts in this status."
+  },
+  "ui.95798": {
+   "ar": "هذا الطلب أُنشئ بالفعل:",
+   "en": "This request was already created: "
+  },
+  "ui.95799": {
+   "ar": "لا توجد عقود بعد. اضغط «طلب جديد» واختر «طلبات متعددة» أو «عقد مفتوح».",
+   "en": "No contracts yet. Press \"New request\" and choose \"multiple requests\" or \"open contract\"."
+  },
+  "ui.95800": {
+   "ar": "حُفظ السعر الاسترشادي",
+   "en": "Indicative price saved"
+  },
+  "ui.95801": {
+   "ar": "غير متأكد",
+   "en": "Not sure"
+  },
+  "ui.95802": {
+   "ar": "ميزتنا — لا عند المنافس",
+   "en": "Our advantage — not the competitor's"
+  },
+  "ui.95803": {
+   "ar": "القالب الافتراضي هو الذي يُطبَّق على العقود الجديدة. وأي قالب آخر يمكنك تعديله أو إيقافه، والعقود القديمة تبقى ببنودها.",
+   "en": "The default template is what applies to new contracts. Any other template you can edit or disable, and old contracts keep their own clauses."
+  },
+  "ui.95804": {
+   "ar": "هذه الشاشة تحتاج صلاحية:",
+   "en": "This screen needs permission: "
+  },
+  "ui.95805": {
+   "ar": "السائق لن يبدأ نقلة:",
+   "en": "The driver will not start a trip: "
+  },
+  "ui.95806": {
+   "ar": "البوابة على هذا السائق:",
+   "en": "The gate on this driver: "
+  },
+  "ui.95807": {
+   "ar": "لا يوجد مخزن بعد",
+   "en": "No warehouse yet"
+  },
+  "ui.95808": {
+   "ar": "لا توجد أصناف في هذا المخزن بعد.",
+   "en": "No items in this warehouse yet."
+  },
+  "ui.95809": {
+   "ar": "ديزل لا تطلب تحويلًا إلى أي حساب غير المكتوب هنا — وللتأكيد كلّمنا على واتساب",
+   "en": "Diziel does not request a transfer to any account other than the one written here — and to confirm, contact us on WhatsApp"
+  },
+  "ui.95810": {
+   "ar": "⚠ آخر نسخة فاشلة أو غير متحقّقة:",
+   "en": "⚠ The last backup failed or was not verified: "
+  },
+  "ui.95811": {
+   "ar": "· لم تُرسل بعد",
+   "en": " · not sent yet"
+  },
+  "ui.95812": {
+   "ar": "لا توجد بنود",
+   "en": "No items"
+  },
+  "ui.95813": {
+   "ar": "لا توجد مهام مسجّلة على هذا المشروع.",
+   "en": "No tasks recorded on this project."
+  },
+  "ui.95814": {
+   "ar": "لا توجد مشاريع مطابقة للفلتر.",
+   "en": "No projects matching the filter."
+  },
+  "ui.95815": {
+   "ar": "لا توجد مشاريع مسجّلة بعد — أول مشروع يُضاف من الجدول الكامل.",
+   "en": "No projects recorded yet — the first project is added from the full table."
+  },
+  "ui.95816": {
+   "ar": "ليس من كبار العملاء",
+   "en": "Not a key account"
+  },
+  "ui.95817": {
+   "ar": "لا يوجد عملاء مصنّفون كبار عملاء الآن — التصنيفات مضبوطة (",
+   "en": "No clients classified as key accounts now — the tiers are configured ("
+  },
+  "ui.95818": {
+   "ar": ") لكن لا يوجد طرف مصنّف بها.",
+   "en": ") but no party is classified under them."
+  },
+  "ui.95819": {
+   "ar": "لا توجد بيانات: لا توجد تصنيفات كبار عملاء مضبوطة أصلًا. والتصنيفات تُضبط من إعدادات النظام (key_accounts.tiers) أو من جدول key_tiers، وبعدها تظهر هنا الأطراف التي تصنيفها من هذه القائمة.",
+   "en": "No data: no key-account tiers are configured at all. Tiers are set from system settings (key_accounts.tiers) or from the key_tiers table, after which parties classified under them appear here."
+  },
+  "ui.95820": {
+   "ar": "كبار العملاء = الأطراف التي تصنيفها موجود في قائمة تصنيفات كبار العملاء. والأرقام من النقلات المسجّلة فقط.",
+   "en": "Key accounts = parties whose classification is in the key-account tiers list. Figures come from recorded trips only."
+  },
+  "ui.95821": {
+   "ar": "لا توجد تصنيفات مضبوطة — ستبقى الشاشة فارغة حتى تُضبط التصنيفات.",
+   "en": "No tiers configured — the screen stays empty until the tiers are set."
+  },
+  "ui.95822": {
+   "ar": "تقرير للقراءة فقط — لا إجراء مالي من هذه الشاشة.",
+   "en": "A read-only report — no financial action from this screen."
+  },
+  "ui.95823": {
+   "ar": "حُفظ الصنف",
+   "en": "Item saved"
+  },
+  "ui.95824": {
+   "ar": ". الرصيد يُحسب من الحركات فقط، ولا رصيد يُكتب بيد.",
+   "en": ". The balance is calculated from transactions only, and no balance is written by hand."
+  },
+  "ui.95825": {
+   "ar": "لا توجد حركات على هذا الصنف.",
+   "en": "No transactions on this item."
+  },
+  "ui.95826": {
+   "ar": "لا توجد أصناف مطابقة للفلتر.",
+   "en": "No items matching the filter."
+  },
+  "ui.95827": {
+   "ar": "لا توجد أصناف مسجّلة في المخزن بعد.",
+   "en": "No items recorded in the warehouse yet."
+  },
+  "ui.95828": {
+   "ar": "ما تحت الحد فقط",
+   "en": "Below the threshold only"
+  },
+  "ui.95829": {
+   "ar": "الرصيد يُحسب من الحركات (توريد − صرف + تسويات) ولا يُكتب بيد. ويُسجَّل الصرف باسم من صرفه ووقته، وأي صنف يصل حد إعادة الطلب يُرسل تنبيهًا للمسؤولين.",
+   "en": "The balance is calculated from transactions (supply − issue + adjustments) and is not written by hand. Each issue is recorded with who issued it and when, and any item reaching its reorder point sends an alert to the responsible people."
+  },
+  "ui.95830": {
+   "ar": "لا توجد سجلات بالإجراء المختار.",
+   "en": "No records with the selected action."
+  },
+  "ui.95831": {
+   "ar": "لا توجد أي سجلات وصول في الفترة المختارة.",
+   "en": "No access records in the selected period."
+  },
+  "ui.95832": {
+   "ar": "كل مرة يطلب فيها أحد مستندًا محكومًا أو يفتحه أو يُمنع منه تُسجَّل هنا: من، ومتى، ومن أي طلب، وبأي دور. والسجل للقراءة فقط: لا تعديل ولا حذف (مقفول بقاعدة على مستوى قاعدة البيانات).",
+   "en": "Every time someone requests, opens or is denied a governed document it is recorded here: who, when, from which request, and in which role. The log is read-only: no editing and no deletion (locked by a database-level rule)."
+  },
+  "ui.95833": {
+   "ar": "البيانات الشخصية تظهر مقنّعة. والكشف الكامل يُسجَّل باسمك ووقته وسببه، ولا كشف بغير سبب.",
+   "en": "Personal data appears masked. Full disclosure is recorded with your name, time and reason, and there is no disclosure without a reason."
+  },
+  "ui.95834": {
+   "ar": "لا توجد أطراف مطابقة.",
+   "en": "No matching parties."
+  },
+  "ui.95835": {
+   "ar": "لا توجد أطراف مطابقة للبحث.",
+   "en": "No parties matching the search."
+  },
+  "ui.95836": {
+   "ar": "البيانات الشخصية تظهر مقنّعة، والكشف الكامل يُسجَّل باسم المستخدم والسبب والوقت.",
+   "en": "Personal data appears masked, and full disclosure is recorded with the user's name, the reason and the time."
+  },
+  "ui.95837": {
+   "ar": "لا يوجد حساب بدور «مسؤول الخصوصية» معيَّن الآن — المالك وحده يرى الشاشة.",
+   "en": "No account is assigned the \"data protection officer\" role now — only the owner sees the screen."
+  },
+  "ui.95838": {
+   "ar": "لا توجد عمليات كشف بعد.",
+   "en": "No disclosure operations yet."
+  },
+  "ui.95839": {
+   "ar": "الخزنة غير مسجّلة بعد، والتسجيل الأول يحتاج نافذة تُفتح من الخادم (لا من الويب) حتى لا يستطيع أحد تسجيل تطبيق توثيق من الخارج.",
+   "en": "The safe is not registered yet, and the first registration needs a window opened from the server (not the web) so that no one can register an authenticator app from outside."
+  },
+  "ui.95840": {
+   "ar": "بعد ذلك ارجع لهذه الشاشة واضغط «تحديث». والنافذة تُقفل تلقائيًا.",
+   "en": "After that, return to this screen and press \"Refresh\". The window closes automatically."
+  },
+  "ui.95841": {
+   "ar": "هذه أكواد الاسترجاع — كل كود يعمل مرة واحدة إن ضاع الموبايل. احفظها في مكان آمن الآن: لن تظهر مرة أخرى.",
+   "en": "These are the recovery codes — each works once if the phone is lost. Save them somewhere safe now: they will not appear again."
+  },
+  "ui.95842": {
+   "ar": "لا توجد أكواد استرجاع في الرد — اطلب توليدها من داخل الخزنة.",
+   "en": "No recovery codes in the response — request generation from inside the safe."
+  },
+  "ui.95843": {
+   "ar": "امسح الكود بتطبيق المصادقة (Google Authenticator أو أي تطبيق TOTP)، أو اكتب المفتاح بيدك. ثم اكتب الكود الذي ظهر في التطبيق.",
+   "en": "Scan the code with the authenticator app (Google Authenticator or any TOTP app), or type the key manually. Then enter the code that appears in the app."
+  },
+  "ui.95844": {
+   "ar": "المفتاح اليدوي (Base32) — إن لم يعمل الماسح.",
+   "en": "The manual key (Base32) — if the scanner does not work."
+  },
+  "ui.95845": {
+   "ar": "اكتب الكود في تطبيق المصادقة لتفتح الخزنة. والجلسة ١٥ دقيقة، وبعدها تُقفل تلقائيًا.",
+   "en": "Enter the code from the authenticator app to open the safe. The session lasts 15 minutes, then closes automatically."
+  },
+  "ui.95846": {
+   "ar": "حُفظ مشفّرًا",
+   "en": "Saved encrypted"
+  },
+  "ui.95847": {
+   "ar": "حُفظ — لكن مفتاح التشفير غير مضبوط على الخادم",
+   "en": "Saved — but the encryption key is not configured on the server"
+  },
+  "ui.95848": {
+   "ar": "القيمة لن تُرجع أبدًا من أي مسار في النظام. والكتابة تُسجَّل باسمك في سجل الخزنة.",
+   "en": "The value will never be returned from any path in the system. Writing is recorded under your name in the safe log."
+  },
+  "ui.95849": {
+   "ar": "التسجيل يحجز الاسم في الخزنة فقط. والقيمة تُحفظ بعد ذلك من صف الجدول.",
+   "en": "Registration only reserves the name in the safe. The value is saved afterwards from the table row."
+  },
+  "ui.95850": {
+   "ar": "مفتاح التشفير (DIZIEL_SECRET_KEY) غير مضبوط على الخادم — أي قيمة جديدة ستُخزَّن نصًا عاديًا حتى يُضبط المفتاح وتُشغّل migrate.",
+   "en": "The encryption key (DIZIEL_SECRET_KEY) is not configured on the server — any new value will be stored in plain text until the key is set and you run migrate."
+  },
+  "ui.95851": {
+   "ar": "أسرار مخزّنة نصًا عاديًا (غير مشفّرة): {v}",
+   "en": "Secrets stored in plain text (unencrypted): {v}"
+  },
+  "ui.95852": {
+   "ar": "لا توجد حركة على الخزنة بعد.",
+   "en": "No movement on the safe yet."
+  },
+  "ui.95853": {
+   "ar": "القيم نفسها لا تُرجع من أي مسار في الـAPI (أسماء وحالة وسجل فقط). والصلاحية للمالك فقط، وكل فتح للخزنة يحتاج كودًا من تطبيق المصادقة.",
+   "en": "The values themselves are not returned from any API path (names, status and log only). Permission is for the owner only, and every opening of the safe needs a code from the authenticator app."
+  },
+  "ui.95854": {
+   "ar": "السقف اليومي والشهري لكل حساب تحويل (بنكي · إنستاباي · فودافون كاش). والحساب الذي وصل استهلاكه الشهري السقف يتخطاه النظام تلقائيًا عند اختيار الحساب.",
+   "en": "The daily and monthly cap for each transfer account (bank · InstaPay · Vodafone Cash). An account whose monthly usage has reached the cap is skipped automatically when choosing the account."
+  },
+  "ui.95855": {
+   "ar": "لا توجد حسابات تحويل مسجّلة بعد. أضف حسابًا من شاشة إعدادات التحصيل.",
+   "en": "No transfer accounts recorded yet. Add an account from the collection settings screen."
+  },
+  "ui.95856": {
+   "ar": "حُفظ {a} طلب · رُفض {b}",
+   "en": "Saved {a} requests · rejected {b}"
+  },
+  "ui.95857": {
+   "ar": "· أعمدة غير معروفة:",
+   "en": " · unknown columns: "
+  },
+  "ui.95858": {
+   "ar": "الصفوف التي فيها خطأ لن تُحفظ، والباقي يُحفظ عاديًا.",
+   "en": "Rows with an error will not be saved, and the rest are saved normally."
+  },
+  "ui.95859": {
+   "ar": "نزّل القالب، واملأ الصفوف، وارفع الملف. وكل صف يُفحص على حدة: الخطأ يُرجع بصفه وسببه، والسليم يُحفظ.",
+   "en": "Download the template, fill the rows and upload the file. Each row is checked separately: an error comes back with its row and reason, and the valid ones are saved."
+  },
+  "ui.95860": {
+   "ar": "هذا النص الذي وُلد (",
+   "en": "This is the generated text ("
+  },
+  "ui.95861": {
+   "ar": "لا يوجد رقم مسجّل للعميل — سجّله من كارت العميل ليكون للواتساب طريق.",
+   "en": "No number registered for the client — record it from the client card so WhatsApp has a way through."
+  },
+  "ui.95862": {
+   "ar": "لا توجد مستندات وصلت درجة تذكير في هذا التاريخ.",
+   "en": "No documents reached the reminder level on this date."
+  },
+  "ui.95863": {
+   "ar": "تذكيرات مستحقة (لم تُرسل بعد)",
+   "en": "Due reminders (not sent yet)"
+  },
+  "ui.95864": {
+   "ar": "لا توجد تذكيرات مستحقة. اضغط «ولّد التذكيرات» بعد مراجعة المستحقات.",
+   "en": "No due reminders. Press \"Generate reminders\" after reviewing the dues."
+  },
+  "ui.95865": {
+   "ar": "لا توجد أسعار مسجّلة في هذا الأسبوع.",
+   "en": "No prices recorded this week."
+  },
+  "ui.95866": {
+   "ar": "هذه الأرقام من سجل أسعار السوق (price_log) فقط. والخط الذي أسعاره أقل من الحد الأدنى يظهر «بيانات غير كافية» — لا رقم مخترع.",
+   "en": "These figures come from the market price log (price_log) only. A route with fewer prices than the minimum shows \"insufficient data\" — no invented number."
+  },
+  "ui.95867": {
+   "ar": "تجميع أسبوعي من سجل أسعار السوق: لكل خط عدد الأسعار وأقل/متوسط/أعلى سعر. والمنتج يُفتح للمشتركين — لا اشتراك مفتوح للجميع.",
+   "en": "A weekly aggregation from the market price log: for each route the number of prices and the low/average/high. The product opens to subscribers — no open access for everyone."
+  },
+  "ui.95868": {
+   "ar": "حُفظ {n} تنبيه",
+   "en": "Saved {n} alerts"
+  },
+  "ui.95869": {
+   "ar": "الاستهلاك من قراءات العدّاد في تعبئات السولار. والمرجع: الرقم المسجّل للعربية، وإن لم يكن موجودًا فوسيط الأسطول. ولا قراءة عدّاد = العربية غير داخلة الحساب.",
+   "en": "Consumption comes from odometer readings in diesel refuels. The reference is the figure recorded for the truck, and if absent the fleet median. No odometer reading = the truck is not included."
+  },
+  "ui.95870": {
+   "ar": "هذه الشاشة تخص التشغيل والحسابات — محفظة الوقود وحدود العربيات.",
+   "en": "This screen is for operations and accounts — the fuel wallet and truck limits."
+  },
+  "ui.95871": {
+   "ar": "المحفظة لدى بترو اب، وديزل هي التي تشحن وتعتمد. والشحن لا يُحسب في الرصيد قبل اعتماد الإدارة. آخر تحديث للرصيد:",
+   "en": "The wallet is with Petro App, and Diziel loads and approves. A load is not counted in the balance before management approval. Last balance update: "
+  },
+  "ui.95872": {
+   "ar": "لا يوجد شحن مسجّل.",
+   "en": "No loads recorded."
+  },
+  "ui.95873": {
+   "ar": "لا توجد تنبيهات مفتوحة.",
+   "en": "No open alerts."
+  },
+  "ui.95874": {
+   "ar": "لا توجد عربيات على المحفظة.",
+   "en": "No trucks on the wallet."
+  },
+  "ui.95875": {
+   "ar": "لا توجد إطارات مسجّلة.",
+   "en": "No tyres recorded."
+  },
+  "ui.95876": {
+   "ar": "العداد الحالي يُؤخذ من آخر قراءة عدّاد في تعبئات السولار لنفس العربية. ولا قراءة = لا حساب عمر، والنظام يقول ذلك بدلًا من التخمين.",
+   "en": "The current odometer is taken from the last odometer reading in diesel refuels for the same truck. No reading = no life calculation, and the system says so instead of guessing."
+  },
+  "ui.95877": {
+   "ar": "لا توجد باقات بعد. ابدأ بباقة جديدة — السعر يُكتب منك، ولا سعر افتراضي.",
+   "en": "No packages yet. Start with a new package — the price is entered by you, with no default price."
+  },
+  "ui.95878": {
+   "ar": "لا توجد باقة سارية لهذا العميل.",
+   "en": "No active package for this client."
+  },
+  "ui.95879": {
+   "ar": "لا توجد بالتات مسجّلة.",
+   "en": "No pallets recorded."
+  },
+  "ui.95880": {
+   "ar": "كل بالتة بكود QR، وخروجها ورجوعها مسجّلان. والنظام يوضّح من عنده كم، وما فات ميعاد رجوعه.",
+   "en": "Each pallet has a QR code, and its exit and return are recorded. The system shows who holds how many, and what is overdue for return."
+  },
+  "ui.95881": {
+   "ar": "أنواع البضائع في النظام",
+   "en": "Cargo types in the system"
+  },
+  "ui.95882": {
+   "ar": "أنواع الحمولات التي ننقلها، وما نسأل عنه قبل السعر",
+   "en": "The load types we move, and what we ask about before pricing"
+  },
+  "ui.95883": {
+   "ar": "أنواع الحمولات — ديزل",
+   "en": "Load types — Diziel"
+  },
+  "ui.95884": {
+   "ar": "الأبعاد والتغليف",
+   "en": "Dimensions and packing"
+  },
+  "ui.95885": {
+   "ar": "التأمين على البضاعة: مؤمّنة أو غير مؤمّنة",
+   "en": "Cargo insurance: insured or uninsured"
+  },
+  "ui.95886": {
+   "ar": "التصريح المطلوب لنقلها",
+   "en": "The permit required to move it"
+  },
+  "ui.95887": {
+   "ar": "التغطية والحماية من الرطوبة",
+   "en": "Cover and protection from moisture"
+  },
+  "ui.95888": {
+   "ar": "التغليف أو طريقة التحميل",
+   "en": "Packing or loading method"
+  },
+  "ui.95889": {
+   "ar": "التهوية ودرجة الحرارة",
+   "en": "Ventilation and temperature"
+  },
+  "ui.95890": {
+   "ar": "الحجم والوزن",
+   "en": "Volume and weight"
+  },
+  "ui.95891": {
+   "ar": "الخطوة التالية",
+   "en": "The next step"
+  },
+  "ui.95892": {
+   "ar": "يُعلن السعر قبل التحرك، ويصلك العرض مكتوبًا بالسعر وشروطه ومدة صلاحيته.",
+   "en": "The price is announced before departure, and the offer reaches you in writing with the price, its terms and its validity period."
+  },
+  "ui.95893": {
+   "ar": "ما نحتاجه منك للتسعير",
+   "en": "What we need from you to price it"
+  },
+  "ui.95894": {
+   "ar": "ما نسأل عنه قبل السعر",
+   "en": "What we ask about before the price"
+  },
+  "ui.95895": {
+   "ar": "الوزن أو الحجم: طن، أو متر مكعب، أو عدد",
+   "en": "Weight or volume: tonnes, cubic metres, or units"
+  },
+  "ui.95896": {
+   "ar": "الوزن الفعلي والتغليف",
+   "en": "Actual weight and packing"
+  },
+  "ui.95897": {
+   "ar": "الوزن الفعلي ومكان التفريغ",
+   "en": "Actual weight and unloading point"
+  },
+  "ui.95898": {
+   "ar": "الوزن على المحاور وطريقة التحميل",
+   "en": "Axle weight and loading method"
+  },
+  "ui.95899": {
+   "ar": "بضائع معبأة أو سائبة، تحتاج عربية ستارة أو جوانب أو فرش حسب طريقة التحميل.",
+   "en": "Packed or loose cargo, needing a curtainsider, box or flatbed depending on the loading method."
+  },
+  "ui.95900": {
+   "ar": "ننقل بضائع جافة ومبردة ومجمدة بين محافظات مصر. ونوع البضاعة هو الذي يحدد نوع العربية، والتغليف، والمستندات، والتصريح المطلوب — لذلك نبدأ منه قبل أي سعر.",
+   "en": "We move dry, chilled and frozen cargo between Egypt's governorates. The cargo type determines the truck type, packing, documents and required permit — so we start from it before any price."
+  },
+  "ui.95901": {
+   "ar": "تثبيت الحمولة وطريقة التحميل",
+   "en": "Securing the load and the loading method"
+  },
+  "ui.95902": {
+   "ar": "هل التصريح مطلوب أم لا",
+   "en": "Whether a permit is required"
+  },
+  "ui.95903": {
+   "ar": "تغطية الحمولة والحد الأقصى للعربية",
+   "en": "Load cover and the truck's maximum"
+  },
+  "ui.95904": {
+   "ar": "ثلاث حالات للبضاعة",
+   "en": "Three cargo states"
+  },
+  "ui.95905": {
+   "ar": "حالة صندوق العربية ونظافته",
+   "en": "The condition and cleanliness of the truck box"
+  },
+  "ui.95906": {
+   "ar": "درجة الحرارة والمستندات المرفقة",
+   "en": "Temperature and attached documents"
+  },
+  "ui.95907": {
+   "ar": "رقم الحاوية ونوعها ووزنها",
+   "en": "Container number, type and weight"
+  },
+  "ui.95908": {
+   "ar": "إن كانت الحمولة أكبر من حد العربية نقسّمها على أكثر من عربية، وتُكتب في العرض بالعدد.",
+   "en": "If the load exceeds the truck's limit we split it across more than one truck, and it is written in the offer by count."
+  },
+  "ui.95909": {
+   "ar": "تحتاج درجة حرارة محددة، فتُحدَّد في الطلب وتُكتب في العرض.",
+   "en": "It needs a specific temperature, set in the request and written in the offer."
+  },
+  "ui.95910": {
+   "ar": "تحتاج عربية مبردة على درجة التجميد، وتُراجع المستندات قبل التحميل.",
+   "en": "It needs a reefer truck at freezing temperature, and documents are reviewed before loading."
+  },
+  "ui.95911": {
+   "ar": "مكان التحميل ومكان التفريغ",
+   "en": "Loading point and unloading point"
+  },
+  "ui.95912": {
+   "ar": "ميعاد التحميل الذي يناسبك",
+   "en": "The loading date that suits you"
+  },
+  "ui.95913": {
+   "ar": "نوع البضاعة وحالتها (جاف / مبرد / مجمد)",
+   "en": "Cargo type and state (dry / chilled / frozen)"
+  },
+  "ui.95914": {
+   "ar": "أسئلة سريعة",
+   "en": "Quick questions"
+  },
+  "ui.95915": {
+   "ar": "أنت تطلب، ونحن نراجع الشحنة ونكتب السعر وشروطه قبل أن تتحرك العربية. وهذه الخطوات تتكرر في كل نقلة، ونموذج التأهيل أدناه يستغرق دقيقتين.",
+   "en": "You request, and we review the shipment and write the price and its terms before the truck moves. These steps repeat on every trip, and the qualification form below takes two minutes."
+  },
+  "ui.95916": {
+   "ar": "استرشادي؛ والسعر النهائي في عرض مكتوب بعد مراجعة الشحنة.",
+   "en": "Indicative; the final price is in a written offer after reviewing the shipment."
+  },
+  "ui.95917": {
+   "ar": "الخطوات الأربع",
+   "en": "The four steps"
+  },
+  "ui.95918": {
+   "ar": "التسوية تُكتب بعد إثبات التسليم على نفس الرحلة.",
+   "en": "The settlement is written after proof of delivery on the same trip."
+  },
+  "ui.95919": {
+   "ar": "التقدير الفوري على",
+   "en": "Instant estimate on"
+  },
+  "ui.95920": {
+   "ar": "الخط (من ← إلى)",
+   "en": "The route (from ← to)"
+  },
+  "ui.95921": {
+   "ar": "السعر يُقال قبل أن تتحرك العربية، ولا إضافة بغير موافقة مكتوبة.",
+   "en": "The price is stated before the truck moves, and no addition without written approval."
+  },
+  "ui.95922": {
+   "ar": "متى يظهر السعر؟",
+   "en": "When does the price appear?"
+  },
+  "ui.95923": {
+   "ar": "السعر وشروطه ومدته تصلك مكتوبة قبل أي تحرك — لا رقم شفهي.",
+   "en": "The price, its terms and its duration reach you in writing before any movement — no verbal figure."
+  },
+  "ui.95924": {
+   "ar": "القاهرة ← الإسكندرية",
+   "en": "Cairo ← Alexandria"
+  },
+  "ui.95925": {
+   "ar": "ما نلتزم به",
+   "en": "What we commit to"
+  },
+  "ui.95926": {
+   "ar": "أين تعملون؟",
+   "en": "Where do you operate?"
+  },
+  "ui.95927": {
+   "ar": "تقول البضاعة والوزن والخط والميعاد، ونراجع نوع العربية المناسب للحمولة.",
+   "en": "You state the cargo, weight, route and timing, and we review the truck type suited to the load."
+  },
+  "ui.95928": {
+   "ar": "بعد إثبات التسليم تصلك فاتورة وتسوية مكتوبة على نفس الرحلة.",
+   "en": "After proof of delivery you receive an invoice and a written settlement for the same trip."
+  },
+  "ui.95929": {
+   "ar": "نراجع العربية والسائق والمستندات قبل الإسناد، وكل ورقة تُحفظ على ملف الرحلة.",
+   "en": "We review the truck, driver and documents before assignment, and every paper is saved to the trip file."
+  },
+  "ui.95930": {
+   "ar": "بيانات العربية والسائق تُراجع قبل الإسناد، لا بعد التحميل.",
+   "en": "Truck and driver details are reviewed before assignment, not after loading."
+  },
+  "ui.95931": {
+   "ar": "بين محافظات مصر، ونقل دولي لمحطات محددة. والتفاصيل في",
+   "en": "Across Egypt's governorates, and international transport to specific destinations. Details in"
+  },
+  "ui.95932": {
+   "ar": "عدد الشاحنات التي تحتاجها في الشهر",
+   "en": "The number of trucks you need per month"
+  },
+  "ui.95933": {
+   "ar": "كل مستند يدخل ملف الرحلة: البوليصة، وصور التحميل، وتوقيع المستلم.",
+   "en": "Every document enters the trip file: the waybill, loading photos and the consignee's signature."
+  },
+  "ui.95934": {
+   "ar": "كيف نعمل معك — ديزل",
+   "en": "How we work with you — Diziel"
+  },
+  "ui.95935": {
+   "ar": "كيف نعمل معك: أربع خطوات من الطلب إلى التسليم",
+   "en": "How we work with you: four steps from request to delivery"
+  },
+  "ui.95936": {
+   "ar": "إن كنت تشحن بشكل متكرر، املأ هذه البيانات وسنكلّمك على الرقم نفسه.",
+   "en": "If you ship regularly, fill in these details and we will call you on the same number."
+  },
+  "ui.95937": {
+   "ar": "هل أحتاج أن أسجّل لأطلب؟",
+   "en": "Do I need to register to order?"
+  },
+  "ui.95938": {
+   "ar": "نموذج التأهيل",
+   "en": "Qualification form"
+  },
+  "ui.95939": {
+   "ar": "١) الطلب",
+   "en": "1) Request"
+  },
+  "ui.95940": {
+   "ar": "٢) العرض المكتوب",
+   "en": "2) Written offer"
+  },
+  "ui.95941": {
+   "ar": "٣) التشغيل",
+   "en": "3) Operations"
+  },
+  "ui.95942": {
+   "ar": "٤) التسليم والتسوية",
+   "en": "4) Delivery and settlement"
+  },
+  "ui.95943": {
+   "ar": "آخر مراجعة",
+   "en": "Last review"
+  },
+  "ui.95944": {
+   "ar": "إجمالي الملاك",
+   "en": "Total owners"
+  },
+  "ui.95945": {
+   "ar": "الحافز",
+   "en": "Incentive"
+  },
+  "ui.95946": {
+   "ar": "يُحسب الحافز من النقلات المسلَّمة فعلًا في الشهر، ويُسجَّل «مستحق» — والصرف ليس من هنا.",
+   "en": "The incentive is calculated from trips actually delivered in the month and recorded as \"due\" — payment is not from here."
+  },
+  "ui.95947": {
+   "ar": "السياسة",
+   "en": "Policy"
+  },
+  "ui.95948": {
+   "ar": "الصور المطلوبة: أمامي · خلفي · جانبي يمين · جانبي شمال · لوحة الأرقام.",
+   "en": "Required photos: front · rear · right side · left side · number plate."
+  },
+  "ui.95949": {
+   "ar": "يسقط الطلب تلقائيًا بعد مدة صلاحيته، ويمكن للسائق إلغاء طلبه. وفك الربط ينهي الربط الفعلي بين السائق والعربية.",
+   "en": "The request expires automatically after its validity period, and the driver can cancel his request. Unlinking ends the actual link between the driver and the truck."
+  },
+  "ui.95950": {
+   "ar": "المالك/الوكيل",
+   "en": "Owner/agent"
+  },
+  "ui.95951": {
+   "ar": "الملاك",
+   "en": "Owners"
+  },
+  "ui.95952": {
+   "ar": "الملاك — مركز المتابعة · ديزل",
+   "en": "Owners — follow-up centre · Diziel"
+  },
+  "ui.95953": {
+   "ar": "الوقت المتبقي",
+   "en": "Time remaining"
+  },
+  "ui.95954": {
+   "ar": "مضى عليه",
+   "en": "Elapsed"
+  },
+  "ui.95955": {
+   "ar": "تكلفة الاكتساب",
+   "en": "Acquisition cost"
+  },
+  "ui.95956": {
+   "ar": "تكلفة العميل",
+   "en": "Cost per client"
+  },
+  "ui.95957": {
+   "ar": "تكلفة العميل = المصروف ÷ العملاء الجدد. والقناة التي فيها مصروف وبلا عملاء جدد تظهر «—» لا صفر.",
+   "en": "Cost per client = spend ÷ new clients. A channel with spend and no new clients shows \"—\", not zero."
+  },
+  "ui.95958": {
+   "ar": "حوافز الملاك",
+   "en": "Owner incentives"
+  },
+  "ui.95959": {
+   "ar": "صور العربية",
+   "en": "Truck photos"
+  },
+  "ui.95960": {
+   "ar": "طلبات السواقين",
+   "en": "Driver requests"
+  },
+  "ui.95961": {
+   "ar": "طلبات السواقين · الحوافز · تكلفة الاكتساب · المراجعات · صور العربيات",
+   "en": "Driver requests · incentives · acquisition cost · reviews · truck photos"
+  },
+  "ui.95962": {
+   "ar": "طلبات منتظرة",
+   "en": "Pending requests"
+  },
+  "ui.95963": {
+   "ar": "عملاء جدد",
+   "en": "New clients"
+  },
+  "ui.95964": {
+   "ar": "عند تغيير الحالة",
+   "en": "On status change"
+  },
+  "ui.95965": {
+   "ar": "كل ٦ شهور",
+   "en": "Every 6 months"
+  },
+  "ui.95966": {
+   "ar": "مراجعة مستحقة",
+   "en": "Review due"
+  },
+  "ui.95967": {
+   "ar": "ملغية",
+   "en": "Cancelled"
+  },
+  "ui.95968": {
+   "ar": "نسبة الصور",
+   "en": "Photo rate"
+  },
+  "ui.95969": {
+   "ar": "نقلات مسلَّمة",
+   "en": "Delivered trips"
   }
  }
 }

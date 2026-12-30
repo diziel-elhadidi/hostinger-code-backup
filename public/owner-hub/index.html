@@ -67,25 +67,25 @@
       <thead><tr><th>السواق</th><th>الرخصة</th><th>العربية</th><th>المالك/الوكيل</th><th>الحالة</th><th>الوقت المتبقي</th><th>اتعمل</th><th>ينتهي</th><th></th></tr></thead>
       <tbody id="req-rows"><tr><td colspan="9" class="empty">بيحمّل…</td></tr></tbody>
     </table>
-    <div class="note">الطلب بيسقط لوحده بعد مدة صلاحيته، والسواق يقدر يلغي طلبه. فك الربط بينهي الربط الفعلي بين السواق والعربية.</div>
+    <div class="note">يسقط الطلب تلقائيًا بعد مدة صلاحيته، ويمكن للسائق إلغاء طلبه. وفك الربط ينهي الربط الفعلي بين السائق والعربية.</div>
   </section>
 
   <section class="panel" id="p-inc" style="display:none">
     <div class="bar"><label>الشهر <input id="inc-month" class="num" placeholder="YYYY-MM" style="width:110px"></label><button class="act" onclick="loadInc()">اعرض</button><span class="mut" id="inc-total"></span></div>
     <table>
-      <thead><tr><th>المالك</th><th>نقلات مسلّمة</th><th>عربيات</th><th>الحافز</th><th>المبلغ</th><th>الحالة</th></tr></thead>
+      <thead><tr><th>المالك</th><th>نقلات مسلَّمة</th><th>عربيات</th><th>الحافز</th><th>المبلغ</th><th>الحالة</th></tr></thead>
       <tbody id="inc-rows"><tr><td colspan="6" class="empty">بيحمّل…</td></tr></tbody>
     </table>
-    <div class="note">الحافز بيتحسب من النقلات المسلّمة فعلاً في الشهر، وبيتسجل «مستحق» — الصرف مش من هنا.</div>
+    <div class="note">يُحسب الحافز من النقلات المسلَّمة فعلًا في الشهر، ويُسجَّل «مستحق» — والصرف ليس من هنا.</div>
   </section>
 
   <section class="panel" id="p-cac" style="display:none">
     <div class="bar"><label>الشهر <input id="cac-month" class="num" placeholder="YYYY-MM" style="width:110px"></label><button class="act" onclick="loadCac()">اعرض</button></div>
     <table>
-      <thead><tr><th>القناة</th><th>المصروف</th><th>عملاء جداد</th><th>تكلفة العميل</th></tr></thead>
+      <thead><tr><th>القناة</th><th>المصروف</th><th>عملاء جدد</th><th>تكلفة العميل</th></tr></thead>
       <tbody id="cac-rows"><tr><td colspan="4" class="empty">بيحمّل…</td></tr></tbody>
     </table>
-    <div class="note">تكلفة العميل = المصروف ÷ العملاء الجدد. القناة اللي فيها مصروف ومفيش عملاء جداد تظهر «—» مش صفر.</div>
+    <div class="note">تكلفة العميل = المصروف ÷ العملاء الجدد. والقناة التي فيها مصروف وبلا عملاء جدد تظهر «—» لا صفر.</div>
   </section>
 
   <section class="panel" id="p-ref" style="display:none">
@@ -96,7 +96,7 @@
       <div class="card"><span>أو</span><b style="font-size:15px">عند تغيير الحالة</b></div>
     </div>
     <table>
-      <thead><tr><th>المالك</th><th>الحالة</th><th>عربيات</th><th>آخر مراجعة</th><th>بقاله</th><th>السبب</th><th></th></tr></thead>
+      <thead><tr><th>المالك</th><th>الحالة</th><th>عربيات</th><th>آخر مراجعة</th><th>مضى عليه</th><th>السبب</th><th></th></tr></thead>
       <tbody id="ref-rows"><tr><td colspan="7" class="empty">بيحمّل…</td></tr></tbody>
     </table>
   </section>
