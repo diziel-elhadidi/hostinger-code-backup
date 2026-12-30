@@ -1634,7 +1634,9 @@ function _assignOp(xa, u, o, ba) {
   if (!mineD) throw forbid('هذا السواق ليس على حسابك');
   if (!AP.isApproved(dr)) throw bad('السواق غير معتمد من الإدارة');
   try { require('./assigngate').assertAssign(dcode); } catch (_ag) { if (_ag && _ag.status === 400) throw bad(_ag.message); throw _ag; }   // 2026-12-17 (أمر محمد): بوابة الإسناد نفسها — هذا المسار يكتب على النقلة دون أن يمر على server.js
-  if (String(o.truck || '') === tk.code && String(o.driver || '') === dcode) return send(res, 200, { ok: true, unchanged: true, truck: tk.code, driver: dcode }), true;
+  // OWNER-APPROVE-ASSIGN-500 (٢٠٢٦-١٢-٣٠): كان بينادي send() جوه _assignOp وsend مش في نطاقها ⇒ ReferenceError ⇒ ٥٠٠ لكل إسناد من المالك.
+  //   الدالة بترجّع القيمة والراوت هو اللي بيبعت (زي باقي الفروع).
+  if (String(o.truck || '') === tk.code && String(o.driver || '') === dcode) return { ok: true, unchanged: true, truck: tk.code, driver: dcode };
   const oldA = { truck: o.truck || null, driver: o.driver || null };
   const atA = D.now();
   D.tx(() => {
