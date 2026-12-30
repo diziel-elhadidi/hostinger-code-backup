@@ -4,11 +4,11 @@
   "note": "القاموس المرجعي الواحد: مفتاح ثابت + عربي + إنجليزي. متعدّلش المفاتيح؛ عدّل النص.",
   "next": {
    "err": 2143,
-   "ui": 94409,
+   "ui": 94444,
    "enum": 1
   },
   "counts": {
-   "total": 20123,
+   "total": 20158,
    "error": 2089,
    "ui": 17421,
    "enum": 238
@@ -100748,6 +100748,146 @@
   "ui.94408": {
    "ar": "اعرض المحفوظة",
    "en": "Show saved"
+  },
+  "ui.94409": {
+   "ar": "كود النقلة",
+   "en": "Trip code"
+  },
+  "ui.94410": {
+   "ar": "تفريغ",
+   "en": "Unload"
+  },
+  "ui.94411": {
+   "ar": "{t}: تذكرة {v1} · صافي {v2} طن · {v3}",
+   "en": "{t}: ticket {v1} · net {v2} tons · {v3}"
+  },
+  "ui.94412": {
+   "ar": "{t}: مفيش قراءة",
+   "en": "{t}: no reading"
+  },
+  "ui.94413": {
+   "ar": "آخر تحميل",
+   "en": "Last load"
+  },
+  "ui.94414": {
+   "ar": "آخر تفريغ",
+   "en": "Last unload"
+  },
+  "ui.94415": {
+   "ar": "مقبولة {v1} · مرفوضة {v2}",
+   "en": "Accepted {v1} · rejected {v2}"
+  },
+  "ui.94416": {
+   "ar": "فارغ",
+   "en": "Tare"
+  },
+  "ui.94417": {
+   "ar": "صافي طن",
+   "en": "Net tons"
+  },
+  "ui.94418": {
+   "ar": "مفيش قراءات مسجلة للنقلة دي",
+   "en": "No readings are recorded for this trip"
+  },
+  "ui.94419": {
+   "ar": "رقم التذكرة",
+   "en": "Ticket number"
+  },
+  "ui.94420": {
+   "ar": "الوزن المسجل (اختياري)",
+   "en": "Recorded weight (optional)"
+  },
+  "ui.94421": {
+   "ar": "إدخال قراءة ميزان",
+   "en": "Enter a scale reading"
+  },
+  "ui.94422": {
+   "ar": "الوزن قائم (طن)",
+   "en": "Gross weight (tons)"
+  },
+  "ui.94423": {
+   "ar": "الوزن فارغ (طن)",
+   "en": "Tare weight (tons)"
+  },
+  "ui.94424": {
+   "ar": "الوزن المسجل (طن)",
+   "en": "Recorded weight (tons)"
+  },
+  "ui.94425": {
+   "ar": "القراءة اتقبلت",
+   "en": "The reading was accepted"
+  },
+  "ui.94426": {
+   "ar": "القراءة اترفضت: {v}",
+   "en": "The reading was rejected: {v}"
+  },
+  "ui.94427": {
+   "ar": "قراءات الميزان",
+   "en": "Scale readings"
+  },
+  "ui.94428": {
+   "ar": "آخر قراءة تحميل وتفريغ، وعدد المقبول والمرفوض، وكل قراءات النقلة الواحدة بالصافي والسبب. الوزن المسجل بيتقارن بالقراءة والفرق بيبان.",
+   "en": "The latest load and unload reading, accepted and rejected counts, and every reading for a trip with its net and reason. The recorded weight is compared with the reading and the difference is shown."
+  },
+  "ui.94429": {
+   "ar": "اعرض القراءات",
+   "en": "Show readings"
+  },
+  "ui.94430": {
+   "ar": "إدخال قراءة",
+   "en": "Enter reading"
+  },
+  "ui.94431": {
+   "ar": "أوقات التشغيل: من {v1} إلى {v2}",
+   "en": "Operating hours: {v1} to {v2}"
+  },
+  "ui.94432": {
+   "ar": "أوقات التشغيل",
+   "en": "Operating hours"
+  },
+  "ui.94433": {
+   "ar": "اتحفظت",
+   "en": "Saved"
+  },
+  "ui.94434": {
+   "ar": "أحداث مفحوصة: {v1} · تنبيهات: {v2} · عالي {v3} · متوسط {v4} · منخفض {v5}",
+   "en": "Events scanned: {v1} · alerts: {v2} · high {v3} · medium {v4} · low {v5}"
+  },
+  "ui.94435": {
+   "ar": "عدد الأحداث",
+   "en": "Events"
+  },
+  "ui.94436": {
+   "ar": "أول حدث",
+   "en": "First event"
+  },
+  "ui.94437": {
+   "ar": "آخر حدث",
+   "en": "Last event"
+  },
+  "ui.94438": {
+   "ar": "دقايق خارج الوقت",
+   "en": "Minutes off-hours"
+  },
+  "ui.94439": {
+   "ar": "مفيش أحداث خارج أوقات التشغيل في اليوم ده",
+   "en": "No off-hours events on this day"
+  },
+  "ui.94440": {
+   "ar": "اتحفظت تنبيهات {v}",
+   "en": "Alerts for {v} were saved"
+  },
+  "ui.94441": {
+   "ar": "مفيش تنبيهات محفوظة لليوم ده",
+   "en": "No saved alerts for this day"
+  },
+  "ui.94442": {
+   "ar": "متابعة بعد المواعيد",
+   "en": "Off-hours monitoring"
+  },
+  "ui.94443": {
+   "ar": "أحداث حصلت خارج أوقات التشغيل ومحدش اتكلم: النقلة ونوع الحدث وخطورته وعدد المرات. الموافقة المكتوبة مش بتنبه.",
+   "en": "Events that happened outside operating hours with nobody speaking up: the trip, event type, severity and count. A written approval is not an alert."
   }
  }
 }
