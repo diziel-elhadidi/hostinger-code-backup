@@ -4928,6 +4928,12 @@ const SETTINGS_NOT_SAVED = [];
     // 2677 PARTY-CLIENT-CLASS-EMPTY (قرار محمد ٢٨ ديسمبر، عبر main): تصنيف الطرف إجباري على أي حساب
     // حقيقي من أي مسار إنشاء. العميل المحتمل (lead) مستثنى — التصنيف بيتطلب لما يتحول لحساب.
     if (e === 'parties') require('./partyclass').checkCreate(out);
+    // TRIP-ROW-ON-FAILED-GATE (٢٠٢٦-١٢-٣٠): بوابة بيانات مالك العربية بتتفحص **قبل** الكتابة.
+    //   كانت بعد الـtx (سطر ~٤٩٥٧)، فالصف بيتكتب والرد ٤٠٠ ⇒ صفوف وهمية (OP-2026-130066/067).
+    if (e === 'operations' && out.truck) {
+      const _ogPre = require('./ownergate').checkTruck(String(out.truck));
+      if (_ogPre && _ogPre.ok === false && _ogPre.enforce) throw bad('بيانات مالك العربية ناقصة: ' + (_ogPre.violations || []).map((v) => v.ar).join(' · '));
+    }
     const code = D.tx(() => { if (ntl) out.trailer = D.insert('trailers', ntl, u.username); const c = D.insert(e, out, u.username); if (after) after(c);
       // 2026-12-15 18:20 (main): تثبيت سماحية الميزان داخل معاملة الإنشاء نفسها — وفشله يوقف الإنشاء (rollback)، وليس يُسجل ونكمل
       if (e === 'operations') require('./weighmatch').freezeTol(c, u.username, { inTx: true });
