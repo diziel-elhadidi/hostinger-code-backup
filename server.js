@@ -691,6 +691,8 @@ function prepare(e, input, u, existing, opts = {}) {
   if (e === 'operations' && !existing) { let _dwOn = false; try { _dwOn = require('./invoices').dwellInvoiceOn(); } catch (e2) { _dwOn = false; } out.dwell_system = full.dwell_system = _dwOn ? 'dwell_fee' : 'c_det'; }
   if (e === 'operations' && !existing) { const of9 = comp.maps.off.get(full.offer); if (of9) { if (!full.c_cur && of9.currency !== M.BASE_CUR) out.c_cur = full.c_cur = of9.currency; if (!full.s_cur && of9.s_currency !== M.BASE_CUR) out.s_cur = full.s_cur = of9.s_currency; if (!full.k_cur && of9.comm_currency !== K.curOf(full.c_cur)) out.k_cur = full.k_cur = of9.comm_currency; } }   // العملات من العرض (الفاضي = جنيه)
   if (e === 'operations' && !existing) { const of0 = comp.maps.off.get(full.offer); if (of0) {
+    // BOL-DECLARED-VALUE-NO-WRITER (٣٠/١٢/٢٠٢٦): القيمة المعلنة للبضاعة بتتنقل من العرض للنقلة أول مرة — وبعدها بتتكتب من المكتب/السيلز
+    if ((full.declared_value == null || String(full.declared_value).trim() === '') && of0.cargo_value != null && String(of0.cargo_value).trim() !== '') { out.declared_value = full.declared_value = Number(of0.cargo_value); }
     if (of0.has_custody === 'نعم' && !('has_custody' in input)) out.has_custody = full.has_custody = 'نعم';
     if (of0.custody_hint != null && full.custody_hint == null) out.custody_hint = full.custody_hint = of0.custody_hint;
     if (of0.need_waybill === 'نعم' && !('need_waybill' in input)) out.need_waybill = full.need_waybill = 'نعم';

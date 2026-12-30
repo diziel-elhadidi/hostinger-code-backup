@@ -570,7 +570,7 @@ F('driver_wage','أجرة السواق (يكتبها المالك)','money',Obje
       F('load_weight','وزن التحميل (طن)','number',{group:'docs',edit:['admin','executive','operations','accountant']}), F('unload_weight','وزن التفريغ (طن)','number',{group:'docs',edit:['admin','executive','operations','accountant']}), C('weight_diff','فرق الوزن (العجز)','number',{group:'docs'}),
       C('cash','الربح النقدي (محصّل − مسدد − مصاريف)','money',{fin:true}), C('flag','تنبيه','text',{badBad:true}), F('notes','ملاحظات','textarea'),
       // لقطة لمورد وملاك الشاحنة وقت فتح العملية (داخلية): تغيير مورد الشاحنة لاحقاً لا ينقل العمليات القديمة للمورد الجديد
-      F('supplier_snap','مورد الشاحنة وقت التنفيذ','text',{noform:true,hidden:true}), F('owner1_snap','المالك 1 وقت التنفيذ','text',{noform:true,hidden:true}), F('owner2_snap','المالك 2 وقت التنفيذ','text',{noform:true,hidden:true}), ...approvalFields(null) ],
+      F('declared_value','القيمة المعلنة للبضاعة','money',{edit:['admin','executive','operations','sales'],update:['admin','executive','operations','sales'],hint:'BOL-DECLARED-VALUE (٣٠/١٢): القيمة اللي البوليصة بتطبعها في خانة القيمة المعلنة. بتتنقل من العرض أول مرة، وبعدها المكتب أو السيلز بيعدّلها.'}), F('supplier_snap','مورد الشاحنة وقت التنفيذ','text',{noform:true,hidden:true}), F('owner1_snap','المالك 1 وقت التنفيذ','text',{noform:true,hidden:true}), F('owner2_snap','المالك 2 وقت التنفيذ','text',{noform:true,hidden:true}), ...approvalFields(null) ],
     groups:{ cl:'تفاصيل حساب العميل', sp:'تفاصيل حساب المورد', det:'العطلات', docs:'الأذون والمقطورة' }, hiddenGroups:['cl','sp','det','docs'],
     badge_status:{ 'جاري التنفيذ':G.info,'تم التحميل':G.warn,'في الطريق':G.bad,'تم التسليم':G.ok,'مقفلة مالياً':'#A9D08E','ملغاة':'#BFBFBF' } },
 
