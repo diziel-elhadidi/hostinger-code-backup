@@ -27,6 +27,7 @@ const HEADER_KEYS = {
   evidence_state: ['حالة الدليل', 'evidence_state'],
   evidence: ['الدليل', 'evidence'],
   notes: ['ملاحظات', 'notes'],
+  package: ['الحزمة', 'حزمة', 'المرحلة', 'epic', 'phase', 'package'],
 };
 
 // ---------- CSV (RFC4180) ----------
@@ -60,18 +61,22 @@ function stateOf(status) {
   return 'open';
 }
 
-function headerMap(cells) {
+function headerMap(cells, packageSource) {
   const out = {};
   const normed = cells.map((c) => norm(c).toLowerCase());
   for (const [key, names] of Object.entries(HEADER_KEYS)) {
     const i = normed.findIndex((h) => names.some((n) => h === n.toLowerCase()));
     if (i >= 0) out[key] = i;
   }
+  // SHEET-ITEMS-036: اسم عمود الحزمة بييجي من الإعدادات (items_package_source) — يتغيّر من غير كود.
+  const ps = norm(packageSource).toLowerCase();
+  if (ps) { const i = normed.findIndex((h) => h === ps); if (i >= 0) out.package = i; }
   return out;
 }
 
 // بيحوّل شبكة الشيت لبنود. بيرجّع { header_row, items } — header_row رقم الصف (1-based) في الشيت.
-function rowsToItems(grid) {
+function rowsToItems(grid, opts) {
+  const o = opts || {};
   const rows = Array.isArray(grid) ? grid : [];
   let hi = -1;
   for (let i = 0; i < rows.length; i++) {
@@ -79,7 +84,7 @@ function rowsToItems(grid) {
     if (first === 'الكود' || first === 'code') { hi = i; break; }
   }
   if (hi < 0) return { header_row: null, items: [] };
-  const map = headerMap(rows[hi]);
+  const map = headerMap(rows[hi], o.packageSource);
   if (map.code == null) return { header_row: hi + 1, items: [] };
   const items = [];
   for (let i = hi + 1; i < rows.length; i++) {
@@ -87,6 +92,8 @@ function rowsToItems(grid) {
     const code = norm(r[map.code]);
     if (!code) continue;
     const pick = (k) => (map[k] == null ? '' : norm(r[map[k]]));
+    // SHEET-ITEMS-036: الحزمة بتيجي من عمود الشيت لو موجود، وإلا من dept (قرار main).
+    const pkg = pick('package') || pick('dept');
     items.push({
       code,
       title: pick('title'),
@@ -98,6 +105,7 @@ function rowsToItems(grid) {
       evidence_state: pick('evidence_state'),
       evidence: pick('evidence'),
       notes: pick('notes'),
+      package: pkg,
       sort_row: i + 1,
     });
   }
@@ -172,6 +180,10 @@ async function fetchGrid(id, name, fetchImpl) {
   return (j.values || []).map((r) => (Array.isArray(r) ? r.map((c) => (c == null ? '' : String(c))) : []));
 }
 
+function packageSource() {
+  try { const st = D.getSettings() || {}; return norm(st.items_package_source); } catch (e) { return ''; }
+}
+
 function cfg() {
   const st = (() => { try { return D.getSettings() || {}; } catch (e) { return {}; } })();
   const id = norm(process.env.ITEMS_SHEET_ID || st.items_sheet_id);
@@ -215,20 +227,20 @@ async function sync(opts) {
     try { D.db.prepare('INSERT INTO sheet_sync_meta (id, sheet_id, sheet_name, rows, header_row, synced_at, synced_by, error) VALUES (1,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET error=excluded.error, synced_at=excluded.synced_at, synced_by=excluded.synced_by').run(id, name || '', 0, 0, new Date().toISOString(), String(o.by || ''), String(e && e.message || '')); } catch (e2) { }
     throw e;
   }
-  const { header_row, items } = rowsToItems(grid);
+  const { header_row, items } = rowsToItems(grid, { packageSource: packageSource() });
   if (!items.length) {
     const e = new Error('الشيت اتقرا لكن مفيش صف عناوين فيه «الكود» — مفيش تغيير');
     e.status = 502; e.en = 'Sheet read but no header row with "الكود" was found'; e.code = 'ITEMS_SHEET_NO_HEADER';
     throw e;
   }
   const at = new Date().toISOString();
-  const up = D.db.prepare(`INSERT INTO sheet_items (code,title,role,dept,status,state,build_state,evidence_state,evidence,notes,sort_row,updated_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+  const up = D.db.prepare(`INSERT INTO sheet_items (code,title,role,dept,status,state,build_state,evidence_state,evidence,notes,package,sort_row,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
     ON CONFLICT(code) DO UPDATE SET title=excluded.title, role=excluded.role, dept=excluded.dept, status=excluded.status,
       state=excluded.state, build_state=excluded.build_state, evidence_state=excluded.evidence_state,
-      evidence=excluded.evidence, notes=excluded.notes, sort_row=excluded.sort_row, updated_at=excluded.updated_at`);
+      evidence=excluded.evidence, notes=excluded.notes, package=excluded.package, sort_row=excluded.sort_row, updated_at=excluded.updated_at`);
   D.tx(() => {
-    for (const it of items) up.run(it.code, it.title, it.role, it.dept, it.status, it.state, it.build_state, it.evidence_state, it.evidence, it.notes, it.sort_row, at);
+    for (const it of items) up.run(it.code, it.title, it.role, it.dept, it.status, it.state, it.build_state, it.evidence_state, it.evidence, it.notes, it.package, it.sort_row, at);
     D.db.prepare('INSERT INTO sheet_sync_meta (id, sheet_id, sheet_name, rows, header_row, synced_at, synced_by, error) VALUES (1,?,?,?,?,?,?,NULL) ON CONFLICT(id) DO UPDATE SET sheet_id=excluded.sheet_id, sheet_name=excluded.sheet_name, rows=excluded.rows, header_row=excluded.header_row, synced_at=excluded.synced_at, synced_by=excluded.synced_by, error=NULL').run(id, name || '', items.length, header_row, at, String(o.by || ''));
   });
   return { ok: true, rows: items.length, header_row, synced_at: at };
@@ -248,4 +260,4 @@ async function maybeRun() {
   try { return await sync({ by: 'النظام (كرون كل ساعة)' }); } catch (e) { return null; }
 }
 
-module.exports = { parseCsv, rowsToItems, stateOf, sync, meta, csvUrl, cfg, saKey, saJwt, fetchGrid, maybeRun, SA_SECRET };
+module.exports = { parseCsv, rowsToItems, stateOf, sync, meta, csvUrl, cfg, packageSource, saKey, saJwt, fetchGrid, maybeRun, SA_SECRET };
