@@ -3544,7 +3544,8 @@ async function route(ctx) {
         if (r.status !== 'pending') throw bad('تم البتّ في الطلب بالفعل');
         const NT = require('./notify'); const now = D.now();
         if (p[3] === 'approve') {
-          if (D.db.prepare("SELECT 1 FROM driver_links WHERE driver=? AND status='active' AND id<>?").get(r.driver, r.id)) throw bad('السائق مربوط بشاحنة أخرى الآن. يجب فكه أولًا.');
+          // UJ-ORG-12 (٣٠ ديسمبر ٢٠٢٦): السواق بيتربط بأكتر من عربية — كان ممنوع هنا كمان.
+          // القيد الباقي: عربية واحدة = سواق واحد نشط (السطر اللي تحت).
           if (D.db.prepare("SELECT 1 FROM driver_links WHERE truck=? AND status='active' AND id<>?").get(r.truck, r.id)) throw bad('الشاحنة مربوطة بسائق آخر بالفعل.');
           const others = D.db.prepare("SELECT * FROM driver_links WHERE truck=? AND status='pending' AND id<>?").all(r.truck, r.id);
           D.tx(() => {

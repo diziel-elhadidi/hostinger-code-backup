@@ -485,7 +485,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
         const lk = lkCurrent(d.code);
         const hist = D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status IN ('ended','withdrawn') ORDER BY id DESC LIMIT 20").all(d.code);
         const rq = lk ? lkUnlinkOf(lk.id) : null;
-        return send(res, 200, { link: lk ? Object.assign(lkCard(c, lk), { unlink: rq ? { id: rq.id, side: rq.by_side, reason: rq.reason, admin_needed: !!rq.admin_needed } : null, busy: lkBusy(c, lk) }) : null, history: hist.map(r => lkCard(c, r)), can_request: !lk }), true;
+        // UJ-ORG-12: السواق ممكن يكون على أكتر من عربية — بنرجّع كل الارتباطات النشطة، وlink الأول للتوافق.
+        const act = D.db.prepare("SELECT * FROM driver_links WHERE driver=? AND status='active' ORDER BY id").all(d.code).map(r => Object.assign(lkCard(c, r), { busy: lkBusy(c, r) }));
+        return send(res, 200, { link: lk ? Object.assign(lkCard(c, lk), { unlink: rq ? { id: rq.id, side: rq.by_side, reason: rq.reason, admin_needed: !!rq.admin_needed } : null, busy: lkBusy(c, lk) }) : null, links: act, history: hist.map(r => lkCard(c, r)), can_request: true }), true;
       }
       if (method === 'GET' && p[2] === 'trucks') {   // الشاحنات المتاحة: اللوحة والنوع والحمولة والمنطقة بس
         const q = String(url.searchParams.get('q') || '').trim().toUpperCase().replace(/\s+/g, '');
@@ -497,12 +499,15 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (method === 'POST' && !p[2]) {
         if (TR.tooMany('drvlink|' + u.id, 10)) return send(res, 429, { error: 'محاولات كثيرة، انتظر دقيقة' }), true;
         if (!AP.isApproved(d) || d.status === 'غير نشط') throw bad('حسابك في انتظار اعتماد الإدارة أو غير نشط');
-        if (D.db.prepare(`SELECT 1 FROM driver_links WHERE driver=? AND status IN ${LK_OPEN}`).get(d.code)) throw bad('لديك طلب أو ارتباط قائم بالفعل. اسحب طلبك أولًا إذا أردت تغيير الشاحنة.');
+        // UJ-ORG-12 (٣٠ ديسمبر ٢٠٢٦): السواق بيتربط بأكتر من عربية بموافقة المالك — كان مربوط بعربية واحدة بس.
+        // القيد اللي فضل: عربية واحدة = سواق واحد نشط، ومفيش طلبين مفتوحين على نفس العربية من نفس السواق.
         const b = await readBody(req); const q = String(b.truck || b.plate || '').trim(); if (!q) throw bad('اكتب لوحة الشاحنة');
         const key = q.toUpperCase().replace(/\s+/g, '');
         const t = c.R.trucks.find(x => x.code.toUpperCase() === key || String(x.head_plate || '').toUpperCase().replace(/\s+/g, '') === key);
         if (!t) throw nf('الشاحنة غير موجودة. راجع اللوحة أو تواصل مع صاحب الشاحنة.');
         if (!AP.isApproved(t)) throw bad('الشاحنة في انتظار اعتماد الإدارة');
+        // UJ-ORG-12: الترتيب مقصود — ارتباطك أنت بالعربية دي الأول (رسالة واضحة)، وبعدين ارتباط سواق تاني.
+        if (D.db.prepare(`SELECT 1 FROM driver_links WHERE driver=? AND truck=? AND status IN ${LK_OPEN}`).get(d.code, t.code)) throw bad('عندك طلب أو ارتباط قائم على نفس الشاحنة');
         if (D.db.prepare("SELECT 1 FROM driver_links WHERE truck=? AND status='active'").get(t.code)) throw bad('هذه الشاحنة مرتبطة بسائق آخر الآن');
         const note = String(b.note || '').trim().slice(0, 200) || null; const party = t.supplier || t.owner1 || null;
         const id = Number(D.db.prepare("INSERT INTO driver_links(driver,truck,party,status,note,requested_by,requested_at) VALUES(?,?,?,'pending',?,?,?)").run(d.code, t.code, party, note, u.username, D.now()).lastInsertRowid);
@@ -570,8 +575,9 @@ async function route({ req, res, url, p, method, u, send, readBody, bad, forbid,
       if (dr.is_archived) throw bad('السواق مؤرشف — رجّعه من الأرشيف الأول');
       const tr = D.db.prepare('SELECT code,head_plate,is_archived FROM trucks WHERE code=?').get(tc); if (!tr) throw nf('العربية غير موجودة');
       if (tr.is_archived) throw bad('العربية مؤرشفة — رجّعها من الأرشيف الأول');
-      if (D.db.prepare("SELECT 1 FROM driver_links WHERE driver=? AND status='active'").get(dc)) throw bad('هذا السائق مرتبط بشاحنة بالفعل — افكك الارتباط أولًا');
+      // UJ-ORG-12: السواق بياخد أكتر من عربية؛ القيد على العربية نفسها بس (سواق واحد نشط).
       if (D.db.prepare("SELECT 1 FROM driver_links WHERE truck=? AND status='active'").get(tc)) throw bad('هذه الشاحنة مرتبطة بسائق آخر — افكك الارتباط أولًا');
+      if (D.db.prepare("SELECT 1 FROM driver_links WHERE driver=? AND truck=? AND status='active'").get(dc, tc)) throw bad('السائق مرتبط بنفس الشاحنة بالفعل');
       const now = D.now();
       require('./actionlog').log({ action: 'create', entity: 'driver_links', entity_id: dc + ':' + tc, after: { driver: dc, truck: tc, status: 'active' }, username: u.username });
       const id = Number(D.db.prepare("INSERT INTO driver_links(driver,truck,party,status,note,requested_by,requested_at,decided_by,decided_at) VALUES(?,?,?,'active',?,?,?,?,?)").run(dc, tc, null, String(b.note || '').slice(0, 200), u.username, now, u.username, now).lastInsertRowid);

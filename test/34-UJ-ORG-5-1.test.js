@@ -72,6 +72,6 @@ const codes = (r) => ((Array.isArray(r.json) ? r.json : (r.json && r.json.rows) 
 
     console.log('\n34-UJ-ORG-5-1: ' + pass + ' passed, ' + fails.length + ' failed');
     if (fails.length) { for (const f of fails.slice(0, 12)) console.log('x ' + f); process.exitCode = 1; }
-    H.done();
-  } catch (e) { console.log('ERR ' + (e && e.stack || e)); process.exitCode = 1; try { H.done(); } catch (x) { } }
+    H.done(null, { pass, fail: fails.length });
+  } catch (e) { console.log('ERR ' + (e && e.stack || e)); process.exitCode = 1; try { H.done(null, { pass, fail: fails.length }); } catch (x) { } }
 })();
