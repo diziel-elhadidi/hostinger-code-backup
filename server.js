@@ -4403,6 +4403,7 @@ const SETTINGS_NOT_SAVED = [];
   // ---- بروفايل عطلة خاص بعميل: بيحدد مبلغ العميل بس، ومش بيأثر على الشاحنة ولا على عملاء تانيين. null = يرجع لمعادلة النقلة ----
   //   POST /api/parties/<code>/det-profile   { profile: {...} | null }
   if (await require('./contactlog').route({ req, res, p, method, u, send, readBody, bad, forbid })) return;   // أزرار واتساب/اتصال للموظفين + تسجيل الضغطات (64621500)
+  if (await require('./offlinemaps').route({ req, res, p, method, u: getUser(req), send, readBody, bad, forbid, nf })) return;   // UJ-NEW-23: خرائط أوفلاين للسواق
   if (p[0] === 'parties' && p[1] && p[2] === 'det-profile' && method === 'POST') {
     if (!['admin', 'executive'].includes(u.role)) throw forbid('بروفايل العطلة للإدارة فقط'); const pty = D.db.prepare('SELECT code, det_profile_c FROM parties WHERE code=?').get(p[1]); if (!pty) throw nf('الطرف غير موجود');
     const b = await readBody(req); const pr = b.profile == null ? null : b.profile; if (pr) { const err = M.detProfileError(pr, lists().currencies); if (err) throw bad('بروفايل العطلة: ' + err); }
@@ -5097,6 +5098,7 @@ const SV_STAGES = (() => {
   } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'server.js:stagevalues' }); } catch (e2) {} return null; }
 })();
 if (SV_STAGES) { try { SV_STAGES.ensure(); } catch (e) { try { require('./procsafe').note('swallowed_write', e, { where: 'server.js:stagevalues.ensure' }); } catch (e2) {} } }
+try { require('./offlinemaps').ensure(); } catch (e) { console.error('offlinemaps.ensure', e.message); }   // 2026-12-30 (UJ-NEW-23)
 function internalPath(req, res, url) {
   let d = url.pathname; try { d = decodeURIComponent(d); } catch (e) {}
   d = path.posix.normalize(d.replace(/\\/g, '/'));
