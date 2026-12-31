@@ -96,6 +96,14 @@ function nextCode(table, prefix) {
   return prefix + '-' + String(n).padStart(4, '0');
 }
 
+// ---------- سقف الحمولة الصافية ----------
+// TRUCK-MAX-PAYLOAD-40T (٣١ ديسمبر ٢٠٢٦): قرار محمد ١٥ ديسمبر (`ingressevent-01M9WJN9QS3CGX1HBM71Z2CF8M`):
+//   العربية بقت تحمل **٤٠ طن صافي كحد أقصى** (قبل حدود الحمولة كانت ٨٠). السقف بيتطبّق على
+//   **الحمولة المطلوبة على الحمل** (tons) — مش على وزن العربية — وبيترفض قبل النشر،
+//   والتحميل اللي أكبر منه مايتطابقش مع أي عربية.
+const MAX_NET_TONS = 40;
+const MAX_NET_TONS_MSG = 'الحمولة المطلوبة أكبر من الحد الأقصى ٤٠ طن صافي — قسّمها على عربيتين أو راجع الوزن';
+
 // ---------- المطابقة (منطق نقي — بيختبر لوحده) ----------
 // بترجّع { ok, why[] } — أي سبب واحد = مش مطابقة.
 function matchTruck(load, truck) {
@@ -106,6 +114,7 @@ function matchTruck(load, truck) {
   if (load.truck_type && String(truck.type || '') !== String(load.truck_type)) why.push('نوع العربية مختلف');
   if (load.body_type && String(truck.body_type || '') !== String(load.body_type)) why.push('مواصفات الجسم مختلفة');
   const tons = Number(load.tons) || 0;
+  if (tons > MAX_NET_TONS) why.push(MAX_NET_TONS_MSG);
   if (tons > 0) {
     const cap = Number(truck.payload_tons || truck.tons || 0);
     if (!cap) why.push('حمولة العربية غير مسجلة');
@@ -178,6 +187,7 @@ function create(b, u) {
   if (!to) throw err('اكتب مكان التفريغ');
   const tons = num(b && b.tons);
   if (tons == null || tons <= 0) throw err('اكتب وزن البضاعة بالطن (أكبر من صفر)');
+  if (tons > MAX_NET_TONS) throw err(MAX_NET_TONS_MSG);
   const price = num(b && b.price);
   if (price != null && price < 0) throw err('السعر المعلن مايكونش بالسالب');
   const ready = clip(b && b.ready_at, 10);
@@ -333,4 +343,4 @@ async function route(ctx) {
   return false;
 }
 
-module.exports = { route, matchTruck, create, closeLoad, claim, decide, boardFor, list, claims, get, ownerTrucks, LOAD_OPEN, LOAD_STATUS, CLAIM_PENDING, CLAIM_STATUS, PUBLISH, DECIDE, READ };
+module.exports = { route, matchTruck, create, MAX_NET_TONS, closeLoad, claim, decide, boardFor, list, claims, get, ownerTrucks, LOAD_OPEN, LOAD_STATUS, CLAIM_PENDING, CLAIM_STATUS, PUBLISH, DECIDE, READ };

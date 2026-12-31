@@ -166,8 +166,20 @@ function legalLimit(o, S, M) {
   const light = isLightType(typeName);
   let sp = null; try { sp = (M.truckSpecs(S.lists) || {})[typeName] || null; } catch (e) { sp = null; }
   // 2026-12-15 (قرار محمد عبر main): الوزن الفارغ الافتراضي — تريلا/جرار ٢٢٠٠٠، جامبو ٣٠٠٠. الجامبو ليس تقديرًا: قرار.
-  const DEFAULT_EMPTY = [['تريلا', 22000], ['جرار', 22000], ['جامبو', 3000]];
-  const defaultEmpty = (name) => { const t = String(name || '').trim(); for (const [k, v] of DEFAULT_EMPTY) if (t.indexOf(k) >= 0) return v; return null; };
+  // TRUCK-TWO-TAXONOMIES (٣١ ديسمبر ٢٠٢٦): القايمة كانت مكتوبة بالإيد هنا (تريلا/جرار/جامبو) —
+  //   تصنيف تاني جنب تصنيف الكود (meta.js lists.truck_types + truck_type_specs). بقت **أرقام فقط**
+  //   والأسماء بتيجي من تصنيف الكود؛ أي نوع مش في التصنيف مابياخدش رقم افتراضي (بيرجع null ⇒ الرسالة بتطلب تسجيل الوزن).
+  const DEFAULT_EMPTY_KG = { 'تريلا': 22000, 'جرار': 22000, 'جامبو': 3000 };
+  const _canonTypes = (() => { try { const L = (S && S.lists) || {}; return Array.isArray(L.truck_types) ? L.truck_types.map((x) => String(x || '').trim()).filter(Boolean) : []; } catch (e) { return []; } })();
+  const defaultEmpty = (name) => {
+    const t = String(name || '').trim();
+    if (!t) return null;
+    for (const ty of _canonTypes) {
+      if (DEFAULT_EMPTY_KG[ty] == null) continue;
+      if (t === ty || t.indexOf(ty) === 0) return DEFAULT_EMPTY_KG[ty];
+    }
+    return null;
+  };
   let empty = null, empty_src = null;
   if (tr && Number(tr.empty_kg) > 0) { empty = Number(tr.empty_kg); empty_src = 'truck'; }
   else if (sp && Number(sp.empty_kg) > 0) { empty = Number(sp.empty_kg); empty_src = 'type_spec'; }
