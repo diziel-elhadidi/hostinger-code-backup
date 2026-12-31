@@ -331,7 +331,7 @@ function clean(b, bad) {
       const rows = Array.isArray(pr.rows) ? pr.rows.slice(0, 60).map((r, i) => ({ from: txt(r.from, `الصف ${i + 1}: من`, 40), to: txt(r.to, `الصف ${i + 1}: إلى`, 40),
         km: num(r.km, `الصف ${i + 1}: المسافة`, 1, 5000), per_ton: num(r.per_ton, `الصف ${i + 1}: سعر الطن`, 0, 1e6) })) : [];
       out.proposal = { tons: num(pr.tons ?? 40, 'وزن المقترح (طن)', 1, 200), jumbo_per_ton: num(pr.jumbo_per_ton ?? 0, 'علاوة الجامبو لكل طن', 0, 1e6), note: String(pr.note || '').trim().slice(0, 300), rows };
-    } else out.proposal = (cur0.proposal && typeof cur0.proposal === 'object') ? cur0.proposal : d.proposal; }
+    } else out.proposal = (cur0.proposal && typeof cur0.proposal === 'object') ? cur0.proposal : defaults().proposal; }   // PRICING-D-DEFAULTS: d كان اسم حر جوه clean
   out.note = String(b.note ?? '').trim().slice(0, 300);
   return out;
 }

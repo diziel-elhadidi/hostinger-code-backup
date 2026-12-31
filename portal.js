@@ -1350,7 +1350,7 @@ function oneShipment(u, code) {
   try { s.doc_access = require('./shipdoc').forShipment(x.c, o); } catch (e) { s.doc_access = { error: 'docs_unavailable' }; }   // 2026-12-15: رخص السواق والعربية والرقم القومي للعميل — على نقلته وبعد موافقة السواق   // المطلوب والناقص على النقلة
   try { Object.assign(s, require('./pflow').state(o.code)); } catch (e) {}
   // WP-09 (UJ-LOAD-37): التحويلات على النقلة — المفتوحة والتاريخ — وتقدر تطلب واحدة لو الشحنة اتحركت
-  try { const TD = require('./tripdiversion'); const _op = TD.openOf(o.code); s.diversions = TD.list(o.code).slice(0, 10).map(TD.view); s.diversion_open = TD.view(_op); s.can_diversion = TD.MOVED.includes(String(o.status || '')) && !_op && (kind !== 'client' || !!x.perms.request); } catch (e) { s.diversions = []; s.diversion_open = null; s.can_diversion = false; }
+  try { const TD = require('./tripdiversion'); const _op = TD.openOf(o.code); s.diversions = TD.list(o.code).slice(0, 10).map(TD.view); s.diversion_open = TD.view(_op); s.can_diversion = TD.MOVED.includes(String(o.status || '')) && !_op && (x.kind !== 'client' || !!x.perms.request); } catch (e) { s.diversions = []; s.diversion_open = null; s.can_diversion = false; }
   // UJ-CLOSE-05 + UJ-CLOSE-05-1 (2026-12-22): العميل بيشوف شاشة موافقة الإقفال — بنود الإقفال والفرق والمستندات.
   //   قبل كده كان بيشوف «تم التسليم» وبس، والراوت (settle-ok) موجود من غير واجهة بتناديه.
   if (x.kind === 'client') {
@@ -1506,8 +1506,11 @@ function geoAlert(code, plate, why, ll) {
   try { console.warn('[geo-guard] ' + code + ' | ' + (plate || '') + ' | ' + why + ' | ' + (+ll[0]).toFixed(5) + ',' + (+ll[1]).toFixed(5)); } catch (e) {}
   try { if (typeof D.audit === 'function') D.audit('system', 'geo_pos_alert', 'operations', code, { why: why, lat: +ll[0], lng: +ll[1], plate: plate || null }); } catch (e) {}
   try { const NT = require('./notify');
+        // PORTAL-GEOALERT-OUT (٣١ ديسمبر ٢٠٢٦): `out` مكانش معرّف في geoAlert ⇒ ReferenceError جوه try
+        // ⇒ تنبيه الموقع + مهمة «ناقص بيانات» ماكانوش بيوصلوا أبدًا. بنقرا سجل النقلة هنا.
+        const out = D.db.prepare('SELECT * FROM operations WHERE code=?').get(code) || {};
         if (out.status === require('./terms').T.OP_INCOMPLETE) {   // مهمة لمسؤول التشغيل يكمّل البيانات قبل ما الرحلة تتسند لسواق
-          try { const asg = NT.opsEmployee(); if (asg) D.insert('tasks', { title: ('ناقص بيانات — ' + code + ' ' + (out.from_place || '') + ' ← ' + (out.to_place || '')).slice(0, 200), assignee: asg, status: 'جديدة', priority: 'عالية', kind: 'مخرج', scope: 'شغل', related: code, party: party.code, link_state: 'مرتبط تلقائي', details: ('الطلب ناقص: ' + out.missing_data + '. المطلوب: تكميل البيانات قبل ما الرحلة تتسند لسواق.').slice(0, 600), requested_by: u.username, needs_approval: 'لا' }, u.username); } catch (e) { console.error('missing task', e.message); }
+          try { const asg = NT.opsEmployee(); if (asg) D.insert('tasks', { title: ('ناقص بيانات — ' + code + ' ' + (out.from_place || '') + ' ← ' + (out.to_place || '')).slice(0, 200), assignee: asg, status: 'جديدة', priority: 'عالية', kind: 'مخرج', scope: 'شغل', related: code, party: (out.client || out.supplier || ''), link_state: 'مرتبط تلقائي', details: ('الطلب ناقص: ' + out.missing_data + '. المطلوب: تكميل البيانات قبل ما الرحلة تتسند لسواق.').slice(0, 600), requested_by: 'system', needs_approval: 'لا' }, 'system'); } catch (e) { console.error('missing task', e.message); }
         } _notifyTyped(NT.staff(['operations', 'admin', 'executive']), { title: 'تنبيه موقع عربية', body: (plate || code) + ': ' + why, url: '/staff/#/operations/' + code, tag: 'geo-' + code }, 'trip'); } catch (e) {}
 }
 function lastRaw(opCode) {
@@ -4077,7 +4080,7 @@ async function route(ctx) {
           return { code: r.ref, provider: r.provider || '', method: '', tenor: r.n ?? null, fee_pct: r.rate_pct ?? null, cash: r.total ?? null, deposit: r.down_payment ?? null, financed: r.financed_amount ?? null, total: r.total_payable || (Number(r.total) || 0) + (Number(r.interest_amount) || 0), monthly: null, first_due: r.first_due || null, due_day: null, status: r.status || '', operation: null, invoice_no: r.invoice_ref || null, paid, remaining: null, currency: r.currency || null, lines: lines.map(q => ({ seq: q.seq, due: q.due_date, amount: q.amount, paid_at: q.paid_at || null, paid_amount: null, late_fee: null, status: q.status || '' })) };
         });
       }
-        try { out.next_due = require('./payfields').nextDue(xc.p.code); } catch (e) { out.next_due = []; }   // 2026-12-14: القسط الجاي بتاريخه ووسيلته للعميل
+        try { out.next_due = require('./payfields').nextDue(x.p.code); } catch (e) { out.next_due = []; }   // 2026-12-14: القسط الجاي بتاريخه ووسيلته للعميل
       return send(res, 200, out), true;
     }
     if (p[1] === 'credit' && !p[2] && method === 'GET') {   // رصيد العميل الدائن (عرض بس)

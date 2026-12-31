@@ -1,54 +1,12 @@
 {
-  "generated_at": "2026-12-31T05:06:28.345Z",
+  "generated_at": "2026-12-31T05:07:51.881Z",
   "bad": [
     {
       "file": "portal.js",
       "name": "b",
       "kind": "undeclared",
       "severity": "block",
-      "line": 1775
-    },
-    {
-      "file": "portal.js",
-      "name": "kind",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 1353
-    },
-    {
-      "file": "portal.js",
-      "name": "out",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 1509
-    },
-    {
-      "file": "portal.js",
-      "name": "party",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 1510
-    },
-    {
-      "file": "portal.js",
-      "name": "u",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 1510
-    },
-    {
-      "file": "portal.js",
-      "name": "xc",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 4080
-    },
-    {
-      "file": "pricing.js",
-      "name": "d",
-      "kind": "undeclared",
-      "severity": "block",
-      "line": 334
+      "line": 1778
     },
     {
       "file": "server.js",
