@@ -113,7 +113,7 @@ function createApplicant({ kind, name, phone, username, salt, hash, email, googl
     // و«غير نشط» (مش بيدخل قوايم التشغيل ولا حسابات الفلوس)، وconvert بيعيد استخدامه بدل ما يعمل طرف تاني.
     if (kind === 'client' || kind === 'supplier') {
       try {
-        const _pc = D.insert('parties', { name, type: kind === 'client' ? 'عميل مباشر' : 'مورد', phone: phone || null, contact: contact || null, address: address || null, reg_date: String(D.now()).slice(0, 10), status: 'غير نشط', approval: 'بانتظار الموافقة', source: 'تطبيق', client_class: kind === 'client' ? (client_class || undefined) : undefined, national_id: (kind === 'client' && national_id) ? require('./persons').normNid(national_id) : undefined, notes: note || null }, username);   // UJ-CLIENT-01: الرقم القومي بيتحفظ على الطرف نفسه، والـD.insert بيعمل الشخص ويربطه
+        const _pc = D.insert('parties', { name, type: kind === 'client' ? 'عميل مباشر' : 'مورد', phone: phone || null, contact: contact || null, address: address || null, reg_date: String(D.now()).slice(0, 10), status: 'غير نشط', approval: 'بانتظار الموافقة', source: 'تطبيق', client_class: kind === 'client' ? (client_class || null) : null, national_id: (kind === 'client' && national_id) ? require('./persons').normNid(national_id) : null, notes: note || null }, username);   // UJ-CLIENT-01: الرقم القومي بيتحفظ على الطرف نفسه، والـD.insert بيعمل الشخص ويربطه
         D.db.prepare('UPDATE users SET party=? WHERE id=?').run(_pc, uid);
         // CLIENT-AUTO-APPROVE (٢٩ ديسمبر ٢٠٢٦، قرار محمد): العميل الجديد بيتفتح على طول — مفيش «قيد المراجعة».
         //   الصلاحيات زي ما هي (نفس permsOf) — الفتح معناه «مفيش انتظار مراجعة»، مش صلاحيات أوسع.
