@@ -71,7 +71,14 @@ ok(/closeFacts\(c, s, mny\)/.test(APP), 'closeBox بتستخدم closeFacts');
 const iFacts = APP.indexOf('closeFacts(c, s, mny)');
 const iItems = APP.indexOf('items, diffBox, docsBox');
 ok(iFacts > -1 && iItems > iFacts, 'الحقائق بترسم قبل بنود الإقفال');
-ok(/pod: _pod,/.test(PORTAL) && /owner: _own,/.test(PORTAL), 'السيرفر بيبعت pod وowner للعميل');
+// ٣١ ديسمبر: الفحص كان بيلزم إرسال owner كامل للعميل. قرار ٣٠ ديسمبر (CLIENT-SEES-SUPPLIER-SHARE)
+// شال owner.amount — لأنه كان بيسرّب حق صاحب العربية (= سعر المورد) للعميل. القاعدة الأمنية:
+// الحقل الداخلي مايتبعتش أصلًا، مش يتخبى في الواجهة. الفحص بقى يلزم الاتنين: pod يتبعت، والـamount لأ.
+ok(/pod: _pod,/.test(PORTAL), 'السيرفر بيبعت إثبات التسليم (pod) للعميل — ده حقه يشوفه');
+ok(/owner: \{ locked: !!_own\.locked \}/.test(PORTAL), 'owner للعميل = locked بس');
+ok(!/owner: _own/.test(PORTAL), 'مفيش إرسال owner كامل — كان بيسرّب سعر المورد');
+ok(!/owner: \{[^}]{0,120}amount/.test(PORTAL), 'owner اللي بيتعتمد للعميل مفيهوش مبلغ خالص');
+ok(/CLIENT-SEES-SUPPLIER-SHARE/.test(PORTAL), 'سبب الاستبعاد مكتوب في الكود (قرار ٣٠ ديسمبر)');
 ok(/deliveryProofOk\(o\.code\)/.test(PORTAL), 'إثبات التسليم من stages.deliveryProofOk');
 ok(/ownerlock'\)\.isLocked\(o\.code\)|_OL\.isLocked\(o\.code\)/.test(PORTAL), 'قفل حق صاحب العربية من ownerlock.isLocked');
 ok(/code: o\.code,\n\s+pod: _pod,/.test(PORTAL), 'كود النقلة جوّه s.close');
