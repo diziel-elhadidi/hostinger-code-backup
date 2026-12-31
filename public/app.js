@@ -3683,7 +3683,10 @@ async function pageTaskCheck(main) {
   const dt = (v) => v ? fmtDate(v) : '—';
   // UI-239: رابط الإثبات بيجي من المستخدم — بنسمح بـhttp/https بس (javascript:/data: بتتنفذ عند الضغط)
   const dzSafeHref = (u) => { const s = String(u || '').trim(); return /^https?:\/\//i.test(s) ? s : ''; };
-  const pf = (r) => { const u = dzSafeHref(r.proof_url); return u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, 'فتح الإثبات') : (String(r.proof_url || '').trim() ? h('b', { class: 'err' }, 'رابط الإثبات مش http/https — مرفوض') : h('b', { class: 'err' }, 'لا يوجد إثبات')); };
+  // UI-276 (٣١/١٢/٢٠٢٦): بادج الإثبات كان span/نص بلا اسم مقروء — بقى عنصر تفاعلي حقيقي
+  //   (رابط بـhref، مش span) عليه class badge وaria-label بيسمّي المهمة، فقارئ الشاشة بيقول
+  //   «افتح الإثبات: <عنوان المهمة>» بدل ما يقول «زر» من غير اسم.
+  const pf = (r) => { const u = dzSafeHref(r.proof_url); return u ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer', class: 'badge', 'aria-label': 'افتح الإثبات: ' + String(r.title || r.code || '') }, 'فتح الإثبات') : (String(r.proof_url || '').trim() ? h('b', { class: 'err' }, 'رابط الإثبات مش http/https — مرفوض') : h('b', { class: 'err' }, 'لا يوجد إثبات')); };
   const tbl = (list, kind) => h('div', { class: 'tblwrap' }, h('table', { class: 'tbl' },
     h('thead', {}, h('tr', {}, h('th', {}, 'المهمة'), h('th', {}, 'العنوان'), h('th', {}, 'المكلّف'), h('th', {}, 'الاستحقاق'), h('th', {}, 'أنشأها'), h('th', {}, 'القرار'), h('th', {}, 'الإثبات'), kind === 'late' ? h('th', {}, 'متأخرة') : null)),
     h('tbody', {}, list.map((r) => h('tr', {}, h('td', {}, h('a', { href: '#/tasks/' + r.code }, r.code)), h('td', { style: 'white-space:normal' }, r.title), h('td', {}, nm(r)), h('td', {}, dt(r.due)),
